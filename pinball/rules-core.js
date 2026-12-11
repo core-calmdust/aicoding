@@ -98,6 +98,8 @@
     C.tick = (dt) => {
       C.t += dt;
       for (let i = 0; i < C.timers.length; i++) { const o = C.timers[i]; if (C.t >= o.at) { C.timers.splice(i--, 1); o.fn(); } }
+      // a safety net: a ball never stays in a scoop (a tilt, a missed rule) for more than 6 s
+      T.scoops.forEach(S => { if (S.held.length) { S.wd = (S.wd || 0) + dt; if (S.wd > 6) { S.wd = 0; W.eject(S.id); } } else S.wd = 0; });
       C.on.tick && C.on.tick(dt);
     };
     /* ---- the display ---- */

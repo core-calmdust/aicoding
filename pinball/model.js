@@ -327,7 +327,7 @@
           const v = get(i, l) || null, base = l.color || [1, 1, 1];
           const k = v ? v[3] : 0, c = v ? v : base;
           // an unlit insert: its own colour, dark (a tinted plastic over a black playfield hole)
-          dim.setRGB(base[0] * .09 + .02, base[1] * .09 + .02, base[2] * .09 + .02);
+          dim.setRGB(base[0] * .15 + .025, base[1] * .15 + .025, base[2] * .15 + .025);
           lampCol.setRGB(c[0], c[1], c[2]).multiplyScalar(.5 + 2.6 * k).lerp(dim, 1 - Math.min(1, k * 1.6));
           const mm = lampMeta[i]; mm.im.setColorAt(mm.j, lampCol); used.add(mm.im);
           lampCol.setRGB(c[0], c[1], c[2]).multiplyScalar(k * (l.glow || .55) * 1.6); glow.setColorAt(i, lampCol);

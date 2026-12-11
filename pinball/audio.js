@@ -87,6 +87,8 @@
       chime(n, lvl) { const t = ctx.currentTime, o = out(null, .55, .5); const notes = [293.66, 369.99, 440, 587.33, 739.99, 880, 1174.66]; const seq = { s: [0, 2], m: [0, 2, 4], l: [0, 2, 4, 6], x: [0, 2, 4, 6, 4, 6] }[lvl || 's']; seq.forEach((k, i) => { const f = notes[(k + (n || 0)) % notes.length]; const tt = t + i * .085; tone(o, tt, 'sine', f, null, .32, .002, .9); tone(o, tt, 'sine', f * 2, null, .08, .002, .5); tone(o, tt, 'triangle', f * 3.01, null, .03, .002, .25); }); },
       bell(f, g) { const t = ctx.currentTime, o = out(null, g || .5, .6); metal(o, t, f || 880, .4, 1.6); },
       whoosh() { const t = ctx.currentTime, o = out(null, .6, .4); const n = noise(o, t, .7, 'bandpass', 400, 1.2, .6, .25, .45); n.fl.frequency.exponentialRampToValueAtTime(3200, t + .6); },
+      // the round's last seconds: a clockwork tick
+      tick() { const t = ctx.currentTime, o = out(null, .4, .2); metal(o, t, 2600, .16, .07); tone(o, t, 'square', 1900, null, .04, .001, .025); },
       rumble(d) { const t = ctx.currentTime, o = out(null, .8, .5); tone(o, t, 'sine', 48, 38, .9, .2, d || 1.4); noise(o, t, d || 1.4, 'lowpass', 160, .7, .5, .2, d || 1.4); },
     };
 
