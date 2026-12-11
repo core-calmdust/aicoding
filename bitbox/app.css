@@ -87,3 +87,29 @@ body:not(.hall) .cabnav,body:not(.attract) .cabnav{display:none}
 #cabDots i{width:8px;height:8px;border-radius:50%;background:rgba(207,198,255,.28);transition:background .2s,transform .2s}
 #cabDots i.on{background:var(--yel);transform:scale(1.25);box-shadow:0 0 8px rgba(255,210,63,.6)}
 body:not(.hall) #cabDots,body:not(.attract) #cabDots{display:none}
+/* a touch screen held sideways, in front of the screen (app.js lsp / placeTop): the bar folds away, its icons stand in two
+   short columns at the left and right edges, so the screen can take the whole height (こあ 2026-12-11) */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+body.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}   /* turned: the phone's top edge is on the left */
+body.lsp #top{bottom:0;height:auto;padding:0;background:none;border:0;pointer-events:none}
+body.lsp #top>*{pointer-events:auto}
+body.lsp #top .brand,body.lsp #top .sp{display:none}
+body.lsp #top .home,body.lsp #top .hb{position:absolute;width:36px;height:36px;background:rgba(10,6,25,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+body.lsp #top .home,body.lsp #top #btnRot,body.lsp #top #btnHow{left:calc(var(--sl) + 8px)}
+body.lsp #top #btnGames,body.lsp #top #btnPause,body.lsp #top #btnOpt{right:calc(var(--sr) + 8px)}
+body.lsp .pop{top:8px;right:calc(var(--sr) + 52px);max-height:calc(100% - 16px);overflow:auto}
+body.lsp #pad{padding:0 calc(var(--sr) + 10px) 0 calc(var(--sl) + 10px)}
+body.lsp #pad .btns{gap:12px}
+body.lsp #pad .pbA{margin-bottom:22px}
+#pad.over .dpad,#pad.over .pb{opacity:.6}
+#pad.over .pb.on{opacity:.85}
+body.lsp #startHint{padding:6px 16px;font-size:14px}
+#pad.ghost .dpad,#pad.ghost .pb{opacity:1}
+#pad.ghost .dpad{background:rgba(20,15,45,.18);box-shadow:inset 0 0 0 2px rgba(220,210,255,.42)}
+#pad.ghost .dpad i{opacity:.4}
+#pad.ghost .dpad b{background:rgba(255,90,120,.28);box-shadow:inset 0 0 0 2px rgba(255,140,160,.6)}
+#pad.ghost .pb{background:rgba(10,6,25,.16);text-shadow:0 1px 2px #000}
+#pad.ghost .pbA{color:#ffd23f;box-shadow:inset 0 0 0 2.5px rgba(255,210,63,.75)}
+#pad.ghost .pbB{color:#7fe3f7;box-shadow:inset 0 0 0 2.5px rgba(46,196,230,.75)}
+#pad.ghost .pb.on{transform:none;background:rgba(255,255,255,.22)}
+#pad.ghost .pb small{font-size:10px}

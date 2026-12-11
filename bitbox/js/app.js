@@ -114,6 +114,11 @@ const disp = $('disp'), dg = disp.getContext('2d');
 const mid = document.createElement('canvas'), mg = mid.getContext('2d');
 const isTouch = () => matchMedia('(pointer:coarse)').matches || IN.last === 'touch';
 const HDR = 46;
+// a touch screen held sideways (こあ 2026-12-11「スマホ横持ち：UIよりゲームのメイン画面をしっかり大きく」): in front of the screen
+// the header bar folds away into two short columns of icons at the left and right edges, and the screen takes the whole
+// height; the stick and A/B sit low in the margins beside it (laid over the screen's corners when the margins are narrow)
+const lsp = () => isTouch() && VW() > VH();
+const SIDE = 54;   // the narrowest margin kept beside the screen: the icon columns never cover it
 // where the screen goes: { cx, cy, h } in CSS px
 function layout(w, h) {
   const portrait = h > w;
@@ -121,11 +126,9 @@ function layout(w, h) {
     const sh = Math.min(w / AR, (h - HDR) * 0.62);
     return { cx: w / 2, cy: Math.max(HDR + sh / 2 + 4, h / 2), h: sh };
   }
-  const touch = isTouch(), avail = h - HDR - (touch ? 4 : 10);
-  let sh;
-  if (touch) { const P = padSize(w, h), side = Math.max(P.dp + 26, 2 * P.pbs + 46); sh = Math.min(avail * 0.98, (w - 2 * side) / AR); }
-  else sh = Math.min(avail * 0.92, (w * 0.64) / AR);   // leave the bezel art visible beside the screen
-  return { cx: w / 2, cy: HDR + avail / 2 + (touch ? 2 : 0), h: sh };
+  if (isTouch()) { const sh = Math.min(h - 6, (w - 2 * SIDE) / AR); return { cx: w / 2, cy: h / 2, h: sh }; }
+  const avail = h - HDR - 10, sh = Math.min(avail * 0.92, (w * 0.64) / AR);   // leave the bezel art visible beside the screen
+  return { cx: w / 2, cy: HDR + avail / 2, h: sh };
 }
 let rect = null;
 function placeScreen() {
@@ -140,8 +143,19 @@ function placeScreen() {
   buildScan();
   placePad();
 }
-function padSize(w, h) { const dp = Math.max(104, Math.min(170, h * 0.38)); return { dp, pbs: Math.min(88, dp * 0.55) }; }
+function padSize(w, h) { const dp = Math.max(104, Math.min(156, h * 0.42)); return { dp, pbs: Math.min(78, dp * 0.52) }; }
+// the header's icons in two columns at the sides while playing sideways on a touch screen (lsp); otherwise the bar
+const HB_L = ['home', 'btnRot', 'btnHow'], HB_R = ['btnGames', 'btnPause', 'btnOpt'];
+function placeTop() {
+  const on = view === 'play' && lsp(), b = document.body;
+  b.classList.toggle('lsp', on);
+  for (const col of [HB_L, HB_R]) {
+    let y = 8;
+    for (const id of col) { const el = $(id); if (!on) { el.style.top = ''; continue; } el.style.top = y + 'px'; if (!el.hidden && getComputedStyle(el).display !== 'none') y += 44; }
+  }
+}
 function placePad() {
+  placeTop();
   const pad = $('pad'); const show = isTouch() && (view === 'play' || game.playing());
   pad.hidden = !show; if (!show) return;
   const w = VW(), h = VH(), portrait = h > w;
@@ -150,9 +164,15 @@ function placePad() {
     const dp = Math.max(120, Math.min(190, room * 0.8, w * 0.44));
     pad.style.top = top + 'px'; pad.style.height = room + 'px'; pad.style.bottom = '';
     pad.style.setProperty('--dp', dp + 'px'); pad.style.setProperty('--pbs', Math.min(96, dp * 0.56) + 'px');
+    pad.classList.remove('over', 'ghost');
   } else {
-    const P = padSize(w, h);
-    pad.style.top = ''; pad.style.bottom = Math.max(10, h * 0.06) + 'px'; pad.style.height = 'auto';
+    const P = padSize(w, h), gut = rect ? rect.x : w;
+    // margins too narrow for the stick or A/B: they lie over the screen's lower corners — a little: a bit see-through;
+    // a lot (a phone turned with the rotate button, the browser's bars eating the width): smaller, drawn as outlines only
+    const ov = Math.max(P.dp, 2 * P.pbs + 12) + 14 - gut, ghost = ov > 44;
+    if (ghost) { P.dp = Math.min(P.dp, 128); P.pbs = Math.min(P.pbs, 62); }
+    pad.classList.toggle('over', ov > 0); pad.classList.toggle('ghost', ghost);
+    pad.style.top = ''; pad.style.bottom = Math.max(8, h * 0.04) + 'px'; pad.style.height = 'auto';
     pad.style.setProperty('--dp', P.dp + 'px'); pad.style.setProperty('--pbs', P.pbs + 'px');
   }
 }
@@ -278,7 +298,7 @@ function hint() {
   if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'X' : 'Esc'; m.append(k, ' ' + T('back')); el.appendChild(m); }
   if (view === 'show' && has3d && !isTouch() && IN.last !== 'pad') { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = '⟲'; m.append(k, ' ' + T('orbit')); el.appendChild(m); }
   if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
-  const hb = isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : 24;
+  const hb = isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : view === 'play' && lsp() ? 8 : 24;
   el.style.bottom = hb + 'px';
   $('cabDots').style.bottom = (hb + el.offsetHeight + 14) + 'px';
 }
