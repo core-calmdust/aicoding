@@ -25,8 +25,16 @@ const FONT = G7;
 
 /* ---------------- sprites ---------------- */
 // A sprite is rows of palette characters, '.' transparent. Canvases are cached per (sprite, flip, tint).
-const SPR = {}, SCACHE = new Map();
-function defSprites(map) { for (const k in map) { const rows = Array.isArray(map[k]) ? map[k] : map[k].trim().split(/\s+/); SPR[k] = { rows, w: rows[0].length, h: rows.length }; } }
+// The hall holds several games in one page (switched without reloading, app.js): each game's sprites are kept under its
+// id (BB.loading names the game whose scripts are running) and put back with BB.useSprites(id) when it is played or drawn
+const SPR = {}, SCACHE = new Map(), SPRSETS = {};
+function defSprites(map) {
+  const set = BB.loading ? (SPRSETS[BB.loading] = SPRSETS[BB.loading] || {}) : null;
+  for (const k in map) { const rows = Array.isArray(map[k]) ? map[k] : map[k].trim().split(/\s+/); SPR[k] = { rows, w: rows[0].length, h: rows.length }; if (set) set[k] = SPR[k]; }
+  SCACHE.clear();
+}
+let sprNow = null;
+function useSprites(id) { if (id === sprNow || !SPRSETS[id]) return; sprNow = id; Object.assign(SPR, SPRSETS[id]); SCACHE.clear(); }
 function sprCanvas(name, flip, tint) {
   const key = name + '|' + (flip ? 1 : 0) + '|' + (tint || '');
   let c = SCACHE.get(key); if (c) return c;
@@ -121,5 +129,5 @@ const STORE = 'bitbox-v2';
 function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
 function save(o) { try { localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
 
-window.BB = { PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, sprCanvas, pollPad, rng, load, save, GAMES: [], add(g) { this.GAMES.push(g); } };
+window.BB = { PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, GAMES: [], add(g) { this.GAMES.push(g); } };
 })();

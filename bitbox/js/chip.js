@@ -199,6 +199,11 @@ const Chip = {
     const names = insts.map(i => i.name);
     this.bank = { list: insts, idx: n => { const k = names.indexOf(n); if (k < 0) throw new Error('no instrument ' + n); return k; } };
   },
+  // another game takes the cabinet (the hall switches games without reloading): its instruments, songs and effects
+  useMusic(m) {
+    this.stop(); this.defineBank(m.insts); this.songs = {}; this.sfxs = {}; this.addSongs(m.songs); this.addSfx(m.sfx);
+    this.post({ type: 'insts', insts: this.bank.list, samples: SAMPLES });
+  },
   addSongs(defs) { for (const k in defs) this.songs[k] = compileSong(defs[k], this.bank); },
   addSfx(defs) {
     for (const k in defs) {
