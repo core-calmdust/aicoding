@@ -270,7 +270,7 @@ title_hi:
   ldy #24
   ldx #6
   jsr num_at
-  TXT 27, 8, w_copy, 15
+  TXT 28, 8, w_copy, 15
   rts
 w_normal: TX "NORMAL "
 w_arcade: TX "ARCADE "

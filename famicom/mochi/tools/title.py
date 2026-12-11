@@ -7,7 +7,8 @@ from story import stars
 TITLE_SPLIT = 13          # tile row where the IRQ switches to the lower half's CHR (characters, dango, font)
 # P0 logo + Pyon, P1 moon + yellow / white text (font letters colour 3, digits colour 2), P2 Kurobane, P3 dango
 TITLE_PALS = [[0x0F, 0x05, 0x26, 0x30], [0x0F, 0x38, 0x30, 0x27], [0x0F, 0x02, 0x16, 0x12], [0x0F, 0x26, 0x30, 0x2A]]
-TITLE_ROWS = {'push': 22, 'hi': 24, 'copy': 27}
+TITLE_ROWS = {'push': 22, 'hi': 24, 'copy': 28}
+TITLE_SEL = 25            # rows 25-26: SELECT > the other language (in the picture)
 
 def logo_en(p, cx, y):
     txt = 'PETTANTAN!'; s = 3; w = len(txt) * 8 * s; x = cx - w // 2
@@ -32,12 +33,15 @@ def title_screen(ja):
         if ja: logo_ja(p, 128, 28)
         else: logo_en(p, 128, 38)
         p.text('DANGO COLLECTOR', 128, 70, 'm', 1, 'c')
+        # the language switch, named in the other language's own script (こあ 2026-12-11「英語verのみ？」)
+        if ja: p.text('SELECT > ENGLISH', 128, TITLE_SEL * 8 + 4, 'm', 1, 'c')
+        else: p.jtext('SELECT > にほんご', 128, TITLE_SEL * 8, 'm', 1, 'c')
         p.spr('py_cheer', 72, 120, 2)
         p.spr('tg_idle%d' % kf, 160, 104, 2, flip=True)
         for i in range(5): p.spr('dango_p', 106 + i * 11, 148 + ((i + bob) % 2))
         S.base.append(p.c)
     # the font rows: PUSH START, the best scores, the copyright (written by the ROM): palette 1
-    for name, r in TITLE_ROWS.items():
+    for r in list(TITLE_ROWS.values()) + [TITLE_SEL + 1]:
         for bx in range(16): S.attr_force[(bx, r // 2)] = 1
     S.blank = [(r, 0, 32, 1) for r in TITLE_ROWS.values()]
     # the logo's blocks: palette 0; the moon's: 1

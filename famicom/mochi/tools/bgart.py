@@ -25,6 +25,7 @@ TID_FONT = {ch: R3 + i for i, ch in enumerate(FONT_CHARS)}       # 192..235
 TID_LIFE = R3 + len(FONT_CHARS)                                  # 236
 TID_METER = TID_LIFE + 1                                         # 237..245: 0..8 px of the fan meter
 TID_FANICO = TID_METER + 9                                       # 246
+TID_ONE = TID_METER                                              # 237: the HUD's 1UP '1' in the letters' red (こあ 2026-12-11; the HUD meter is gone)
 TID_CONVL = TID_FANICO + 1                                       # 247
 TID_CONVR = TID_CONVL + 1                                        # 248
 TID_BLINK = TID_CONVR + 1                                        # 249
@@ -942,7 +943,7 @@ def _hud():
     def text(c, sr, t):
         for i, ch in enumerate(t):
             if ch != ' ': h[(c + i, sr)] = TID_FONT[ch]
-    text(1, 1, '1UP'); text(11, 1, 'BONUS STAGE'); text(27, 1, 'TIME')
+    text(1, 1, '1UP'); h[(1, 1)] = TID_ONE; text(11, 1, 'BONUS STAGE'); text(27, 1, 'TIME')
     text(16, 2, '/%d' % sum(len(r) - 1 for r in LV[5]['bonus']['rows']))
     return h
 BONUS_HUD = _hud()
@@ -1035,6 +1036,7 @@ def bonus_r3():
             elif ch in 's6': life[j][i] = 3
     put(TID_LIFE, life)
     put(TID_METER + 2, font_tile('=', 3))          # '=' where the picture font has it (TX)
+    put(TID_ONE, font_tile('1', 3))
     for i in range(4):
         for on in (0, 1):
             t = [[0] * 8 for _ in range(8)]; h = 2 + 2 * i
@@ -1102,6 +1104,7 @@ def build_banks(st):
             t[2][x] = 1; t[6][x] = 1
             for y in (3, 4, 5): t[y][x] = 3 if x < n else 1
         put(TID_METER + n, t)
+    put(TID_ONE, font_tile('1', 3))
     fi = [[0] * 8 for _ in range(8)]
     for j, row in enumerate(SPR['fan_ico'][:8]):
         for i, ch in enumerate(row[:8]):
@@ -1167,7 +1170,7 @@ def emit(stages):
     for ch, t in TID_FONT.items():
         nm = {'!': 'EXCL', '?': 'QUES', '-': 'DASH', '.': 'DOT', '>': 'GT', ':': 'COLON', '/': 'SLASH', "'": 'APOS'}.get(ch, ch)
         L.append('TID_%s = %d' % (nm if not ch.isdigit() else 'D' + ch, t))
-    for n in ('LIFE', 'METER', 'FANICO', 'CONVL', 'CONVR', 'BLINK', 'BOX'): L.append('TID_%s = %d' % (n, globals()['TID_' + n]))
+    for n in ('LIFE', 'METER', 'ONE', 'FANICO', 'CONVL', 'CONVR', 'BLINK', 'BOX'): L.append('TID_%s = %d' % (n, globals()['TID_' + n]))
     for si, st in enumerate(stages):
         L.append('bg%d_pal:' % si)
         L.append('  .byte ' + ', '.join('$%02X' % c for p in st['P'] for c in p))
