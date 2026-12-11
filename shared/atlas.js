@@ -674,6 +674,7 @@
   // apps: also the JSON save files of the sudoku / SameGame apps — only from the portal (never while that app is open)
   const TAG = '＠PORTAL';   // online games entered from the portal (3D skin) show the player as "name＠PORTAL"
   const untag = n => String(n || '').replace(/[＠@]PORTAL$/i, '');
+  const signedIn = () => { try { const A = window.AtlasAccount; return !!(A && A.state && A.state().user); } catch (e) { return false; } };
   function shareName(name, apps, here) {
     name = cleanName(untag(name)); if (!name) return;
     const mine = here && /[?&]skin=atlas/.test(location.search) ? nameKey(here) : '';
@@ -688,7 +689,8 @@
     const nmr = J('aicoding-neonmirror'); if (nmr && typeof nmr === 'object' && nmr.name !== n12) { nmr.name = n12; lsSet('aicoding-neonmirror', JSON.stringify(nmr)); }
     const hs = J('aicoding-hashi'); if (hs && typeof hs === 'object' && hs.name !== n12) { hs.name = n12; lsSet('aicoding-hashi', JSON.stringify(hs)); }
     const zo = J('aicoding-zeroone'); if (zo && typeof zo === 'object' && zo.name !== n12) { zo.name = n12; lsSet('aicoding-zeroone', JSON.stringify(zo)); }
-    const qt = J('aicoding-quilt'); if (qt && typeof qt === 'object' && qt.name !== n12) { qt.name = n12; lsSet('aicoding-quilt', JSON.stringify(qt)); }
+    // ほしぞら (2026-12-11 user「大百科でログインしている場合は大百科の名前に」): only a signed-in player's name follows the portal; signed out, the name set in the game stays
+    const qt = signedIn() ? J('aicoding-quilt') : null; if (qt && typeof qt === 'object' && qt.name !== n12) { qt.name = n12; lsSet('aicoding-quilt', JSON.stringify(qt)); }
     const sx = J('aicoding-sumcross'); if (sx && typeof sx === 'object' && sx.name !== n12) { sx.name = n12; lsSet('aicoding-sumcross', JSON.stringify(sx)); }
     const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }
     const sl = J('aicoding-slither'); if (sl && typeof sl === 'object' && sl.name !== n12) { sl.name = n12; lsSet('aicoding-slither', JSON.stringify(sl)); }
