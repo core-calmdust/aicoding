@@ -138,24 +138,17 @@ void wait_vblank(void) {
 /* ---- pad (3- and 6-button) ---- */
 u16 pad_h, pad_p, pad_r;
 u8 pad6;
+/* The 3-button read only: TH high, then low, then back high (one TH cycle a frame). A 6-button pad counts TH changes
+   and shows X Y Z MODE in place of the pad from the third low within 1.5 ms, so reading more steps (as this did) left
+   6-button pads on that page in some players and the d-pad dead. The game needs no X Y Z MODE. */
 void pad_read(void) {
-  u8 a, b; u16 v = 0, old = pad_h;
-  PAD1_DATA = 0x40; __asm__ volatile("nop\n nop");
+  u8 a, b; u16 v, old = pad_h;
+  PAD1_DATA = 0x40; __asm__ volatile("nop\n nop\n nop\n nop");
   a = PAD1_DATA;                 /* ? 1 C B R L D U */
-  PAD1_DATA = 0x00; __asm__ volatile("nop\n nop");
+  PAD1_DATA = 0x00; __asm__ volatile("nop\n nop\n nop\n nop");
   b = PAD1_DATA;                 /* ? 0 S A 0 0 D U */
-  v = (~a & 0x3F) | ((~b & 0x30) << 2);
-  /* 6-button: two more toggles show X Y Z MODE */
-  PAD1_DATA = 0x40; __asm__ volatile("nop\n nop"); PAD1_DATA = 0x00; __asm__ volatile("nop\n nop");
-  PAD1_DATA = 0x40; __asm__ volatile("nop\n nop"); PAD1_DATA = 0x00; __asm__ volatile("nop\n nop");
-  b = PAD1_DATA;
-  if ((b & 0x0F) == 0) {          /* a 6-button pad answers with the low bits clear */
-    PAD1_DATA = 0x40; __asm__ volatile("nop\n nop");
-    a = PAD1_DATA;               /* ? 1 C B M X Y Z */
-    v |= ((~a & 0x01) << 10) | ((~a & 0x02) << 8) | ((~a & 0x04) << 6) | ((~a & 0x08) << 8);
-    pad6 = 1;
-  }
   PAD1_DATA = 0x40;
+  v = (~a & 0x3F) | ((~b & 0x30) << 2);
   pad_h = v; pad_p = v & ~old; pad_r = old & ~v;
 }
 
