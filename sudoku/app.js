@@ -2109,7 +2109,7 @@ function hbTab() {
   return { k: 'hb', title: t('hb.title'), col: '#3fa27a', count: L.length, have,
     ic: '<path d="M3 18.5l5-6 4 4.5 3-3.5 6 5"/><circle cx="16.5" cy="7.5" r="2.2"/><path d="M3 21h18"/>',
     hero: () => { const c = cur(), h = have();
-      return `<div class="axband zkb" style="--pc:#3fa27a;--mo:${AxBook.motifUrl('sudoku')}"><span class="zkpic hb">${hbPic(c, 120, 120)}</span><div class="axbt"><b>${esc(hbNm(c))}</b><span class="zkdesc">${hbSp() ? esc(t('hb.spdesc')) : esc(t('hb.desc')) + (SPD ? ' ' + esc(t('hb.spdesc')) : '')}</span></div>
+      return `<div class="axband zkb" style="--pc:#3fa27a;--mo:${AxBook.motifUrl('sudoku')}"><span class="zkpic hb">${hbPic(c, 120, 120)}</span><div class="axbt"><b>${esc(hbNm(c))}</b><span class="zkdesc">${MODE !== 'speed' && hbSp() ? esc(t('hb.spdesc')) : esc(t('hb.desc')) + (SPD ? ' ' + esc(t('hb.spdesc')) : '')}</span></div>
         <span class="axring">${AxBook.ring(h / Math.max(1, L.length))}<b class="num">${h}<small>/${L.length}</small></b></span></div>`; },
     book: (el, redraw) => {
       const c = cur(), sk = skinOn();
