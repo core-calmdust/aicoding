@@ -32,7 +32,7 @@ const PAGES = [
   { id: 'moon', m: 'opt', optKeys: ['o0', 'o13', 'o26'], a: 2 },
   { id: 'end', m: 'seat', a: 2, end: true },
 ];
-const IMG = '../images/icons/hearts.svg?v=1';
+const IMG = '../../images/icons/hearts.svg?v=1';
 let tour = null, view = 'rules';
 const R = (id, k) => t('r.' + id + '.' + k);
 function overview() {

@@ -168,7 +168,7 @@ const PICS = {
   score: () => `<div class="tp-pics grid"><div class="tp-row"><span class="tp-big">120</span><small>${esc(T('tu.pTrick'))}</small></div><div class="tp-row"><span class="tp-big">2</span><small>${esc(T('tu.pGame'))}</small></div><div class="tp-row"><span class="tp-big">+700</span><small>${esc(T('tu.pRubber'))}</small></div></div>`,
 };
 
-/* ---------- spotlight + bubble (as in hearts/tutorial.js), with Jesterkit ---------- */
+/* ---------- spotlight + bubble (as in card/hearts/tutorial.js), with Jesterkit ---------- */
 function ensure() {
   if (layer) return;
   layer = document.createElement('div'); layer.id = 'tutLayer'; layer.className = 'gd-tl ht-tl br-tl';

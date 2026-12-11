@@ -10,7 +10,7 @@ const { chromium } = require(process.env.PW || '/opt/npm-tools/node_modules/play
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push('PE ' + e.message + ' ' + (e.stack || '').split('\n')[1])); p.on('console', m => { if (m.type() === 'error' && !/AppCheck|firebase|recaptcha/i.test(m.text())) errs.push('CE ' + m.text()); });
   await p.addInitScript(() => { try { localStorage.setItem('aicoding-hearts', JSON.stringify({ set: { speed: 'normal', lvl: 5 } })); } catch (e) {} });
-  await p.goto((process.env.BASE || 'http://127.0.0.1:8765') + '/hearts/?lang=' + lang); await p.waitForTimeout(2200);
+  await p.goto((process.env.BASE || 'http://127.0.0.1:8765') + '/card/hearts/?lang=' + lang); await p.waitForTimeout(2200);
   const offer = await p.evaluate(() => !!document.querySelector('#tutOffer'));
   if (+shots) await p.screenshot({ path: outdir + '/offer.png' });
   if (offer) await p.click('#toGo'); else await p.evaluate(() => HtTut.start());

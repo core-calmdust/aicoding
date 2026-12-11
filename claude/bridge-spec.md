@@ -3,7 +3,7 @@
 - 公開：2026-12-04（ALPHA）。カードゲーム（2Dのみ。大百科の3D表示はほかのカードゲームと同じく2D専用の案内＝`atlas/app.js` の CARD2D）。
 - トップページ `index.html` の GAMES で hearts の直後（`id:'bridge'`、サムネ `images/bridge.webp`、アイコン `images/icons/bridge.svg`）。大百科（`shared/atlas.js`）にカードゲームとして登録。
 - オンライン対戦は未実装（新規ゲームの「オンライン」は「近日」表示）。
-- 画面の型はハーツ（hearts/）を土台にした共通カードゲームの型（body に `pk gd ht br`）。ヘッダー・新規ゲームの3タブ・RulesOffer・GameRecord・Resign・RuleTour・PZBook v2・CardBar は共通部品をそのまま使う。
+- 画面の型はハーツ（card/hearts/）を土台にした共通カードゲームの型（body に `pk gd ht br`）。ヘッダー・新規ゲームの3タブ・RulesOffer・GameRecord・Resign・RuleTour・PZBook v2・CardBar は共通部品をそのまま使う。
 
 ## 出典（ルール・得点・歴史）
 - ルールと得点：WBF「Laws of Duplicate Bridge 2017」（オークション・プレイ・Law 77 の得点表、Law 2 のボード番号とバルネラブル）。

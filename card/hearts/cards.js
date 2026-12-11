@@ -3,7 +3,7 @@
    mapped to the shared face layout (suits ♠♥♦♣ = s0..s3, the symbols #s0..#s3 in index.html). */
 (function () {
 'use strict';
-const IMG = '../solitaire/img/';
+const IMG = '../../solitaire/img/';
 const RK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const PIPS = {
   1: [[.5, .5]], 2: [[.5, 0], [.5, 1]], 3: [[.5, 0], [.5, .5], [.5, 1]], 4: [[0, 0], [1, 0], [0, 1], [1, 1]],

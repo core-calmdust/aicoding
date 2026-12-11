@@ -2190,7 +2190,7 @@
       const a = pcStand(pcCard(pcFace('as', 'A', 0), .14), .34, .12, 1.06); a.position.set(.25, 0, .2); g0.add(a);
       return g0;
     },
-    hearts() {   // ハーツ (hearts/, 2026-12-05): the game's royal-blue felt (#2a5cbc → #0b1f58) with an ivory border; the black lady — the
+    hearts() {   // ハーツ (card/hearts/, 2026-12-05): the game's royal-blue felt (#2a5cbc → #0b1f58) with an ivory border; the black lady — the
       // queen of spades, 13 points — standing big and leaning back, a plush red heart standing in front of her, and a fan of hearts
       // (A♥ K♥ 9♥: the point cards nobody wants) lying at the left
       const g0 = new T.Group();
