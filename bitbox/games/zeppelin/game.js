@@ -1015,10 +1015,10 @@ const G = {
     }
     D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(5, S.lives - 1); i++) D.spr('life', 36 + i * 16, 0);
     D.text(D.num(S.score), 8, 8, '7');
-    if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(def.name, 160, 8, '7', { a: 'c' }); }
+    if (!(S.spot > 0) && ((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(def.name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'n', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
     D.text(S.gm === 'arcade' ? 'ARCADE' : S.gm === 'easy' ? 'EASY' : 'NORMAL', 312, 0, '9', { a: 'r', sh: false });
-    if (S.spot > 0 && (S.frame >> 3) & 1) D.text('SPOTTED FIRE x2', 312, 8, 'p', { a: 'r' });
+    if (S.spot > 0 && (S.frame >> 3) & 1) D.text('SPOTTED FIRE x2', 160, 8, 'p', { a: 'c' });
   },
   drawGauges() {
     const S = this.S, y = OY + PH, f = S.frame;
@@ -1159,7 +1159,7 @@ const G = {
     const S = this.S, t = S.t, f = S.frame;
     D.clear('0');
     if (S.mode === 'title') {
-      SC.back(STAGES[0], f * 0.5, f, S);
+      SC.back(STAGES[0], f * 0.5, f, S, 1);
       // the ALBATROSS rides through, a squadron of GNATs crosses behind
       for (let k = 0; k < 5; k++) { const dx = ((t * 1.1 + k * 30) % 520) - 80; D.spr('gnat' + ((f >> 1) & 1), 330 - dx, 120 + k * 8 + Math.round(Math.sin((t + k * 20) / 14) * 3)); }
       this.paintShip(108, 132 + Math.round(Math.sin(t / 30) * 2), { aim: -0.5 + Math.sin(t / 70) * 0.3, prop: f % 8, f });
