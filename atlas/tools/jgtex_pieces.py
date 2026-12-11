@@ -1,16 +1,17 @@
-# The janggi pieces' pictures (atlas/tools/janggi-tex.py): pc-<set> — 7 × 2 octagonal faces (row 0 Cho 楚, written in a running
-# cursive hand; row 1 Han 漢, in a regular hand; columns: general, guard, elephant, horse, chariot, cannon, soldier), each face
+# The janggi pieces' pictures (atlas/tools/janggi-tex.py): pc-<set> — 7 × 2 octagonal faces (row 0 Cho 楚, in true grass script
+# 草書 (Liu Jian Mao Cao); row 1 Han 漢, in a brush regular hand 楷書 (Yuji Syuku) — 2026-12-12; columns: general, guard, elephant, horse, chariot, cannon, soldier), each face
 # filling its 320 px cell (the octagon's flats on the cell's sides); pcs-<set> — the eight sides of the piece, unrolled
 # (u round the piece, v up its side; the top half Cho, the bottom half Han). Each with a "-m" map (R height, G roughness, B metal).
 import math, numpy as np
 from scipy import ndimage
 from PIL import Image
 from jgtex_common import glyph, blur, smooth, fbm, vnoise, put, mmap
-from xqtex_wood import wood as wood2
+from xqtex_wood import wood as wood2, SP as WSP
+WSP.setdefault('jujube', dict(a=(150, 70, 42), b=(112, 46, 28), c=(80, 30, 18), rw=.012, pore=.12, fib=.14, streak=.12, tone=.12, late=(.7, .95), lc=.3))
 
 C = 320; R = C / 2
 GL = ['楚士象马车包卒', '漢士象馬車包兵']   # (Cho's chariot and horse in the cursive's own forms 车 / 马, as the grass script writes them)
-SETS = ['boxwood', 'horn', 'silk', 'dancheong', 'celadon', 'iron']
+SETS = ['boxwood', 'horn', 'jujube', 'bone', 'celadon', 'iron']
 SQ2 = math.sqrt(2)
 def xy():
     y, x = np.mgrid[0:C, 0:C].astype(np.float32) + .5; return x - R, y - R
@@ -21,13 +22,15 @@ def oct_ring(rr, wd):
     x, y = xy(); return np.clip(wd / 2 - np.abs(octd(x, y) - rr) + .5, 0, 1)
 def oct_fill(rr):
     x, y = xy(); return np.clip(rr - octd(x, y) + .5, 0, 1)
-def gmask(ch, kind, frac, bold=0, dy=0):
-    g = glyph(ch, kind, round(C * frac * 2), bold * 2); g = g.resize((max(1, round(g.size[0] / 2)), max(1, round(g.size[1] / 2))), Image.LANCZOS)
+def gmask(ch, kind, frac, bold=0, dy=0, sx=1.0):
+    g = glyph(ch, kind, round(C * frac * 2), bold * 2)
+    if sx != 1: g = g.resize((round(g.size[0] * sx), g.size[1]), Image.LANCZOS)
+    g = g.resize((max(1, round(g.size[0] / 2)), max(1, round(g.size[1] / 2))), Image.LANCZOS)
     im = Image.new('L', (C, C), 0); im.paste(g, (round(R - g.size[0] / 2), round(R - g.size[1] / 2 + dy * C))); return np.asarray(im, np.float32) / 255
 def glyph_of(col, k):
     ch = GL[col][k]
-    if col == 0: return gmask(ch, 'cursive', .66 if k == 0 else .62, 1)
-    return gmask(ch, 'kai', .62 if k == 0 else .58, 3)
+    if col == 0: return gmask(ch, 'grass', .8 if k == 0 else .76, 7, sx=1.2)   # (the grass hand's hairlines thickened to a brush's weight)
+    return gmask(ch, 'brush', .66 if k == 0 else .6, 1)
 def metal(h, w, base, seed, k=.16):
     br = vnoise(h, w, 50, 1.2, seed); cl = fbm(h, w, 40, 40, seed + 3, 3)
     return np.array(base, np.float32) * (.86 + (br - .5) * k + (cl - .5) * .2)[..., None]
@@ -54,11 +57,36 @@ def cell(s, col, k, seed):
         nonlocal rgb
         rgb = rgb * (1 - (m * a)[..., None]) + np.asarray(c, np.float32)[None, None, :] * (m * a)[..., None] if np.ndim(c) == 1 else rgb * (1 - (m * a)[..., None]) + c * (m * a)[..., None]
     X = (x + R) / 380 + seed * .37; Y = (y + R) / 380; Z = np.zeros_like(X)
+    def carve(m, fill, depth=.85, wall=2.2, paint_k=.92, rp=.32):
+        # a V-cut letter: the walls slope in over `wall` px to the bottom; the paint (lacquer) lies in the cut, short of the rim, so a
+        # sliver of bare cut wood shows round each stroke — lit on the side facing the light (up-left), in shadow on the other
+        nonlocal rgb, rough, hg
+        a = m > .5; din = ndimage.distance_transform_edt(a); prof = np.clip(din / wall, 0, 1) ** .8 * np.clip(m * 1.6, 0, 1)
+        z = -prof * depth; hg += blur(z, .6)
+        gy, gx = np.gradient(blur(z, .8)); lit = np.clip((-gx - gy) * 2.2, -1, 1) * (1 - np.clip(prof * 1.2 - .2, 0, 1))
+        cutw = rgb * (.86 + lit[..., None] * .22) * np.array([1, .97, .92], np.float32)   # the freshly cut wall: a little paler, lit or shaded
+        rim = np.clip(m * 1.4, 0, 1); rgb = rgb * (1 - rim[..., None]) + cutw * rim[..., None]
+        pm = np.clip((din - .9) / 1.2, 0, 1) * np.clip(m * 1.3, 0, 1) * paint_k
+        pv = .95 + (fbm(h, w, 40, 40, seed + 77, 3)[..., None] - .5) * .08   # the lacquer a little uneven, pooling darker
+        rgb = rgb * (1 - pm[..., None]) + np.asarray(fill, np.float32) * pv * pm[..., None]
+        rough = rough * (1 - pm) + rp * pm
+        ao = np.clip(blur(a.astype(np.float32), 3.5) - prof, 0, 1) * (1 - pm); rgb *= (1 - ao * .25)[..., None]
     if s == 'boxwood':
-        # 黄楊: close yellow boxwood, the characters cut deep and filled with colour (Cho green, Han red), an octagon line cut round them
-        rgb = wood2(X, Y, Z, 'box', dict(cx=.4 + seed * .05, cz=-1.6, tz=.05), h, w, 900 + seed); rough[:] = .42
-        ink = CHO_GREEN if col == 0 else HAN_RED
-        engrave(oct_ring(R * .85, 4.2), ink * .92, .55); engrave(G, ink, .8)
+        # 회양목 (boxwood): pale close-grained wood, the characters cut deep and filled with lacquer — Cho green, Han vermilion; no border
+        rgb = wood2(X, Y, Z, 'box', dict(cx=.4 + seed * .05, cz=-1.6, tz=.05), h, w, 900 + seed); rough[:] = .46
+        carve(G, ([20, 96, 62] if col == 0 else [184, 30, 20]), .85)
+    elif s == 'jujube':
+        # 대추나무 (jujube): the classic dense red-brown wood of good janggi sets, oiled; the cuts filled with bright lacquer
+        rgb = wood2(X, Y, Z, 'jujube', dict(cx=.3 + seed * .07, cz=-1.1, tz=.06), h, w, 1900 + seed) ; rough[:] = .38
+        carve(G, ([44, 150, 96] if col == 0 else [236, 74, 44]), .9, paint_k=.96)
+    elif s == 'bone':
+        # 우골 (ox bone): creamy bone with its fine pores and a warm patina toward the edges; the cuts filled with ink-green and red
+        q = fbm(h, w, 50, 70, 1500 + seed, 4); rgb = np.ones((h, w, 3), np.float32) * np.array([238, 228, 204], np.float32) * (.95 + .08 * q)[..., None]
+        streak = vnoise(h, w, 1.2, 40, 1503 + seed); rgb *= (1 - smooth(.7, .9, streak) * .05)[..., None]
+        pores = smooth(.82, .92, vnoise(h, w, 1.0, 3.2, 1505 + seed)); rgb *= (1 - pores * .14)[..., None]
+        d = octd(x, y) / R; pat = smooth(.55, 1.0, d) * .22 + (fbm(h, w, 90, 90, 1507 + seed, 3) - .5) * .08
+        rgb = rgb * (1 - np.clip(pat, 0, 1)[..., None]) + np.array([196, 160, 104], np.float32) * np.clip(pat, 0, 1)[..., None]; rough[:] = .34
+        carve(G, ([16, 62, 50] if col == 0 else [170, 28, 22]), .7, 1.8, .95, .3)
     elif s == 'horn':
         # 華角: thin ox-horn over a painted ground — Cho a deep celadon-teal, Han vermilion; the character in shell-white with a gold
         # line round it, a gold octagon, small gold dots at its corners; the horn's fibres and gloss over it all
@@ -77,36 +105,6 @@ def cell(s, col, k, seed):
         # the horn layer itself: a warm amber tint that deepens toward the edge, fine fibres
         d = octd(x, y) / R; amber = smooth(.6, 1, d) * .25
         rgb = rgb * (1 - amber[..., None]) + np.array([120, 72, 24], np.float32) * amber[..., None]
-    elif s == 'silk':
-        # 비단과 자수: ivory silk damask (tone-on-tone cloud scrolls), the character in satin stitch (Cho green / Han red silk), a
-        # couched gold thread round the octagon
-        rgb = np.ones((h, w, 3), np.float32) * np.array([244, 236, 216], np.float32)
-        wv = (np.sin(x * 2.4) * np.sin(y * 2.4)) * .5 + .5
-        cloud = damask(x, y)
-        rgb *= (.95 + .05 * wv - cloud * .06)[..., None]; rough[:] = .62 - cloud * .2
-        thread = CHO_GREEN * 1.05 if col == 0 else HAN_RED * 1.02
-        st = satin(G, seed)
-        m = np.clip(G * 1.1, 0, 1)
-        rgb = rgb * (1 - m[..., None]) + (thread[None, None, :] * (.72 + .5 * st[..., None])) * m[..., None]
-        rough = rough * (1 - m) + (.38 - st * .12) * m; hg += blur(G, 1.2) * .7 + (st - .5) * .12 * m
-        # the gold thread: a twisted cord couched down every few px
-        ring = oct_ring(R * .86, 4.6)
-        ang = np.arctan2(y, x); tw = .5 + .5 * np.sin(ang * 90 + octd(x, y) * 1.4)
-        nonlocal_rgb = rgb
-        rgb = rgb * (1 - ring[..., None]) + metal(h, w, GOLD, seed + 3)[..., :] * (.75 + .35 * tw[..., None]) * ring[..., None]
-        met = met * (1 - ring) + ring * .9; rough = rough * (1 - ring) + .3 * ring; hg += blur(ring, 1) * .6
-    elif s == 'dancheong':
-        # 丹青: Cho the green of the palace beams (뇌록 / 석록), Han the vermilion of the pillars; the character in gold leaf; a white line
-        # with black either side round the octagon (긋기), and inside it a thin band of the other colour
-        base = np.array([52, 128, 98], np.float32) if col == 0 else np.array([190, 58, 36], np.float32)
-        rgb = np.ones((h, w, 3), np.float32) * base * (.94 + .1 * fbm(h, w, 60, 60, 930 + seed, 3))[..., None]; rough[:] = .2
-        paint(oct_ring(R * .9, 7.5), np.array([18, 16, 16], np.float32)); paint(oct_ring(R * .9, 4.2), np.array([246, 242, 230], np.float32))
-        other = np.array([200, 72, 44], np.float32) if col == 0 else np.array([46, 112, 150], np.float32)
-        paint(oct_ring(R * .8, 3.6), other)
-        # the character in white (분선) edged in ink, as the beams' patterns are drawn — it reads across the room
-        edge = np.clip(np.clip(blur(G, 2.6) * 3.2, 0, 1) - np.clip(blur(G, .5) * 1.2, 0, 1), 0, 1)
-        paint(edge, np.array([20, 18, 18], np.float32)); paint(np.clip(G * 1.1, 0, 1), np.array([248, 244, 232], np.float32))
-        hg += blur(G, 1.0) * .25
     elif s == 'celadon':
         if col == 0:
             # 象嵌青磁: the jade-green glaze, the character inlaid in white slip with a black slip line round it, a double line
@@ -133,7 +131,7 @@ def cell(s, col, k, seed):
         inlay(G, SILVER if col == 0 else GOLD, .22, .08, .12)   # (Han's in brass-gold: copper on the russet iron read too dim)
         inlay(oct_ring(R * .87, 3.0), SILVER, .25, .05); inlay(oct_ring(R * .8, 1.6), SILVER if col == 0 else GOLD, .25, .03)
     # the face meets the chamfer: a soft darkening right at the edge
-    rgb *= (1 - smooth(R * .955, R, octd(x, y)) * .18)[..., None]
+    rgb *= (1 - smooth(R * .955, R, octd(x, y)) * .06)[..., None]
     return rgb, rough, met, hg
 
 def damask(x, y):
@@ -165,7 +163,7 @@ def iron(h, w, seed, col=0):
     return np.array([48, 54, 68] if col == 0 else [92, 58, 42], np.float32) * (.8 + .35 * q[..., None] + (hm[..., None] - .5) * .25)
 
 # ---------- the sides: 512 × 256 (top half Cho, bottom half Han); v runs up the side (the image's bottom row = the piece's foot) ----------
-SW, SHh = 512, 128
+SW, SHh = 1024, 256
 def side(s, col, seed):
     h, w = SHh, SW; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); v = 1 - (yy + .5) / h; uu = (xx + .5) / w
     rough = np.full((h, w), .4, np.float32); met = np.zeros((h, w), np.float32); hg = np.zeros((h, w), np.float32)
@@ -177,21 +175,15 @@ def side(s, col, seed):
         am = smooth(.55, .8, fbm(h, w, 40, 120, 995 + seed, 3)); rgb = rgb * (1 - am[..., None] * .6) + np.array([150, 92, 36], np.float32) * am[..., None] * .6
         band = (np.abs(v - .86) < .035).astype(np.float32); band = blur(band, .6)
         rgb = rgb * (1 - band[..., None]) + metal(h, w, GOLD, seed) * band[..., None]; met += band; rough[:] = .32; rough = rough * (1 - band) + .3 * band   # (the upright sides a little satin: mirror-smooth they only showed the room)
-    elif s == 'silk':
-        base = np.array([22, 86, 60], np.float32) if col == 0 else np.array([150, 28, 26], np.float32)
-        wv = (np.sin(xx * 2.6) * .5 + .5) * .5 + (np.sin(yy * 2.6) * .5 + .5) * .5
-        rgb = base * (.86 + .22 * wv[..., None] + (fbm(h, w, 8, 60, 1000 + seed, 2)[..., None] - .5) * .1); rough[:] = .6
-        band = blur((np.abs(v - .9) < .05).astype(np.float32), .7); tw = .5 + .5 * np.sin(xx * 1.4 + yy * 1.4)
-        rgb = rgb * (1 - band[..., None]) + metal(h, w, GOLD, seed) * (.75 + .35 * tw[..., None]) * band[..., None]; met += band * .9; rough = rough * (1 - band) + .3 * band
-    elif s == 'dancheong':
-        if col == 0: bands = [(.97, [246, 242, 230]), (.935, [180, 214, 196]), (.9, [96, 168, 140]), (.865, [34, 96, 72]), (.83, [18, 16, 16])]; base = [52, 128, 98]
-        else: bands = [(.97, [246, 242, 230]), (.935, [246, 196, 150]), (.9, [224, 120, 74]), (.865, [150, 36, 24]), (.83, [18, 16, 16])]; base = [190, 58, 36]
-        rgb = np.ones((h, w, 3), np.float32) * np.array(base, np.float32) * (.94 + .08 * fbm(h, w, 30, 60, 1010 + seed, 3))[..., None]
-        for top, c in bands:
-            m = np.clip((v - (top - .035)) * h, 0, 1) * np.clip((top - v) * h + 1, 0, 1); rgb = rgb * (1 - m[..., None]) + np.array(c, np.float32) * m[..., None]
-        rough[:] = .48
+    elif s == 'jujube':
+        X = uu * 2.2 + seed; Y = v * .25; rgb = wood2(X, Y, np.zeros_like(X), 'jujube', dict(cx=.3, cz=-1.1, tz=.06), h, w, 1980 + seed, 'x'); rough[:] = .4
+    elif s == 'bone':
+        q = fbm(h, w, 20, 80, 1580 + seed, 4); rgb = np.ones((h, w, 3), np.float32) * np.array([232, 220, 194], np.float32) * (.93 + .1 * q)[..., None]
+        st = vnoise(h, w, 30, 1.2, 1583 + seed); rgb *= (1 - smooth(.65, .9, st) * .07)[..., None]   # the bone's growth lines run up the side
+        pores = smooth(.84, .93, vnoise(h, w, 2.6, 1.0, 1585 + seed)); rgb *= (1 - pores * .12)[..., None]
+        foot = smooth(.25, 0, v) * .25; rgb = rgb * (1 - foot[..., None]) + np.array([190, 152, 98], np.float32) * foot[..., None]; rough[:] = .38
     elif s == 'celadon':
-        rgb = celadon(h, w, 1020 + seed) if col == 0 else np.ones((h, w, 3), np.float32) * np.array([242, 244, 242], np.float32)
+        rgb = celadon(h, w, 1020 + seed) * .86 if col == 0 else np.ones((h, w, 3), np.float32) * np.array([242, 244, 242], np.float32)
         if col == 0: rgb *= (1 - crackle(h, w, 1025 + seed, 18) * .1)[..., None]
         foot = smooth(.08, .03, v); rgb = rgb * (1 - foot[..., None]) + np.array([176, 140, 104], np.float32) * foot[..., None]
         rough[:] = .24; rough = rough * (1 - foot) + .7 * foot
