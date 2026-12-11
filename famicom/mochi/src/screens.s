@@ -1189,7 +1189,7 @@ intro_enter:
   ; ROUND n (rounds 2+), small, over STAGE n
   lda g_round
   cmp #2
-  bcc :+
+  bcc @noround              ; (round 1: nothing; an anonymous label here used to land on num_at → "0000")
   TXT 8, 12, w_round, 6
   lda g_round
   jsr round_digits
@@ -1200,7 +1200,8 @@ intro_enter:
 : lda #8
   ldy #18
   jsr num_at
-: jmp scr_on
+@noround:
+  jmp scr_on
 w_round: TX "ROUND "
 round_digits:             ; A (1-99) → sc_dig[4..5], [0..3] = 0
   ldx #0
