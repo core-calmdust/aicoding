@@ -3,7 +3,7 @@ name: icon render tmp
 on:
   push:
     branches: [icon-render-tmp]
-    paths: [tools/icon-render-tmp.mjs, .github/workflows/icon-render-tmp.yml]
+    paths: [tools/icon-render-tmp.mjs, .github/workflows/icon-render-tmp.yml, atlas/icons3d.js]
 permissions:
   contents: write
 jobs:

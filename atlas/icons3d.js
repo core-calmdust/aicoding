@@ -1889,8 +1889,8 @@
         const tex = X.canvasTex('ic-smx' + a + '-' + d, 256, 256, (c, W) => {
           c.fillStyle = SL; c.fillRect(0, 0, W, W); c.strokeStyle = 'rgba(251,243,223,.85)'; c.lineWidth = 10; c.lineCap = 'round';
           c.beginPath(); c.moveTo(22, 22); c.lineTo(W - 22, W - 22); c.stroke();
-          c.fillStyle = CR; c.font = '700 104px Fredoka, "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-          if (a) c.fillText(String(a), W * .7, W * .3 + 6); if (d) c.fillText(String(d), W * .3, W * .7 + 6); });
+          c.fillStyle = CR; c.font = '700 150px Fredoka, "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          if (a) c.fillText(String(a), W * .71, W * .29 + 8); if (d) c.fillText(String(d), W * .29, W * .71 + 8); });
         const top = mesh(new T.PlaneGeometry(.8, .8), M({ map: tex, roughness: .5 })); top.rotation.x = -Math.PI / 2; top.position.y = .505;
         return grp(rbox(1, .5, 1, .18, C(parseInt(SL.slice(1), 16), { roughness: .45 })), top);
       };
