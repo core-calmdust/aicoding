@@ -1316,7 +1316,27 @@ const G = {
     }
   },
   // the title (こあ 2026-12-11 改題「ぺったんたん！」/ 英語版「PETTANTAN! – Dango Collector」)
+  // dot-art copy of the printed logo (こあ 2026-12-11「ゲーム内タイトルも今のロゴっぽく」): the cabinet's own logo() drawn small,
+  // then every pixel snapped to the palette (no blending: half-covered edge pixels are dropped or kept whole)
+  dotLogo(ja) {
+    const CA = window.MOCHI_CAB, key = ja ? 'ja' : 'en';
+    if (this._dl && this._dl.k === key) return this._dl.c;
+    if (!CA || !CA.logo || !CA.ready) return null;
+    const W = 300, H = 92, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const was = CA.lang; CA.lang = key; try { CA.logo(g, W / 2, 50, 236, ja ? 46 : 42); } finally { CA.lang = was; }
+    const im = g.getImageData(0, 0, W, H), d = im.data, keys = '17spqrlmnoxyz6', pal = [...keys].map(k => BB.RGB[k]);
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+      const a = d[i + 3] / 255, r = d[i] / a, gg = d[i + 1] / a, b = d[i + 2] / a; let best = 0, bd = 1e9;
+      pal.forEach((q, j) => { const e = (q[0] - r) ** 2 * 0.3 + (q[1] - gg) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < bd) { bd = e; best = j; } });
+      d[i] = pal[best][0]; d[i + 1] = pal[best][1]; d[i + 2] = pal[best][2]; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    this._dl = { k: key, c }; return c;
+  },
   logo(cx, y) {
+    const dl = this.dotLogo(this.ja());
+    if (dl) { D.g.drawImage(dl, Math.round(cx - dl.width / 2), y - 46); D.text('DANGO COLLECTOR', cx, y + 30, 'm', { a: 'c' }); return; }
     if (this.ja()) {
       this.jtext(JA.title, cx, y - 8, 'p', { a: 'c', s: 2, layers: [['1', 3, 3], ['1', 4, 3], ['r', 2, 2], ['r', 3, 2], ['p', 0, 0], ['p', 1, 0], ['s', 0, 0, 5], ['s', 1, 0, 5], ['7', 0, 0, 2], ['7', 1, 0, 2]] });
       D.text('DANGO COLLECTOR', cx, y + 28, 'm', { a: 'c' });
