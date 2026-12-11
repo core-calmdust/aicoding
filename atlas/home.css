@@ -1468,7 +1468,7 @@ button.nct[data-go]:hover{transform:translateY(-1px);box-shadow:0 3px 0 var(--li
 .skc.locked .skn{background:#f4f2ec}.skc.locked .skn b{color:#9a9890}.skc.locked .skn .rar{opacity:.55}
 .skc .lk{position:absolute;right:8px;top:8px;width:20px;height:20px;border-radius:50%;background:rgba(43,48,68,.72);color:#fff;display:grid;place-items:center;z-index:2}.skc .lk svg{width:12px;height:12px}
 .skc.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--sky)}
-.skc:not(.vis) .rfx::before{animation-play-state:paused}
+.skc:not(.vis) .rfx::before{animation:none;will-change:auto}
 .skp{position:relative;display:block;aspect-ratio:16/10;border-radius:13px 13px 0 0;overflow:hidden}
 .skp.def{background:#fff6e2 radial-gradient(circle at 1px 1px,rgba(200,150,60,.24) 1.2px,transparent 1.4px) 0 0/9px 9px}
 .skp i{position:absolute;display:block}
@@ -1518,7 +1518,10 @@ button.nct[data-go]:hover{transform:translateY(-1px);box-shadow:0 3px 0 var(--li
 .dic.r4 .rl{box-shadow:0 0 6px 1px rgba(255,190,60,.85),0 0 0 1px rgba(255,255,255,.7)}
 .dic.r3 .rl{box-shadow:0 0 6px 1px rgba(180,107,255,.75),0 0 0 1px rgba(255,255,255,.55)}
 .dic.locked.r3::before,.dic.locked.r4::before{content:none}
-.dic:not(.vis) .rfx::before,.dic:not(.vis)::after,.dic:not(.vis) .art::after,.dic:not(.vis) .art::before{animation-play-state:paused}
+/* (2026-12-11 iPhone fix) off screen the effects are not just paused but stopped: a paused transform / opacity animation (and the
+   will-change) still kept a GPU layer per SSR / UR cell — with a hundred or more of them iOS Safari ran out of layer memory and
+   painted the cells (and the name card) empty */
+.dic:not(.vis) .rfx::before,.dic:not(.vis)::after,.dic:not(.vis) .art::after,.dic:not(.vis) .art::before{animation:none;will-change:auto}
 /* (the rarity effects run also with the system's reduce-motion setting on: they are the reward's look, 2026-11-11) */
 /* the name card wearing an SSR / UR: the same running light round its edge, a soft glow, a twinkle in the corner */
 /* (.dprev stays position:sticky — a 'position:relative' here un-stuck the SSR / UR card and it drifted down, 2026-11-10) */
