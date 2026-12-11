@@ -688,7 +688,8 @@
     const bh = J('aicoding-blackhole'); if (bh && typeof bh === 'object' && bh.name !== n12) { bh.name = n12; lsSet('aicoding-blackhole', JSON.stringify(bh)); }
     const nmr = J('aicoding-neonmirror'); if (nmr && typeof nmr === 'object' && nmr.name !== n12) { nmr.name = n12; lsSet('aicoding-neonmirror', JSON.stringify(nmr)); }
     const hs = J('aicoding-hashi'); if (hs && typeof hs === 'object' && hs.name !== n12) { hs.name = n12; lsSet('aicoding-hashi', JSON.stringify(hs)); }
-    const zo = J('aicoding-zeroone'); if (zo && typeof zo === 'object' && zo.name !== n12) { zo.name = n12; lsSet('aicoding-zeroone', JSON.stringify(zo)); }
+    // ゼロイチならべ (2026-12-11, as ほしぞら): signed out, the name set in the game stays
+    const zo = signedIn() ? J('aicoding-zeroone') : null; if (zo && typeof zo === 'object' && zo.name !== n12) { zo.name = n12; lsSet('aicoding-zeroone', JSON.stringify(zo)); }
     // ほしぞら (2026-12-11 user「大百科でログインしている場合は大百科の名前に」): only a signed-in player's name follows the portal; signed out, the name set in the game stays
     const qt = signedIn() ? J('aicoding-quilt') : null; if (qt && typeof qt === 'object' && qt.name !== n12) { qt.name = n12; lsSet('aicoding-quilt', JSON.stringify(qt)); }
     const sx = J('aicoding-sumcross'); if (sx && typeof sx === 'object' && sx.name !== n12) { sx.name = n12; lsSet('aicoding-sumcross', JSON.stringify(sx)); }

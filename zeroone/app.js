@@ -537,9 +537,10 @@ function renderRecords() {
 }
 // the hero's live board: the digits of the next stage go down one by one by themselves (silent), the finished lines light up; then
 // the board is cleared and it starts again (it rests after a few rounds, and when home is left or hidden)
-let demoB = null, demoRun = 0, demoLoops = 0;
+let demoB = null, demoRun = 0, demoLoops = 0, demoKey = '', keepDemo = false;
 function startDemo(J, scene) {
   const cv = $('#heroDemo'); if (!cv) return;
+  const dk = JSON.stringify(J) + '|' + (scene || 'mint'); if (keepDemo && demoB && dk === demoKey) return; demoKey = dk;
   if (!demoB) demoB = HB.create(cv, { mini: true, passive: true, topGap: () => { const g = $('#heroTag'); return g && g.textContent ? g.offsetTop + g.offsetHeight + 6 : 0; }, theme: scene, sound: null, haptics: () => false,
     onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1900); } });
   demoB.setTheme(scene || 'mint'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'mint'].bg);
@@ -1218,10 +1219,16 @@ function wireSync() {
 }
 function redrawSync() { const e = $('#sSync'); if (e) { e.outerHTML = syncBox(); wireSync(); } }
 // the account wrote newer saves (another device): read them again, unless a stage is being played (then the next visit does)
+// (2026-12-11 ユーザー「ゼロイチ：こちらも書き直しが入ります」, as ほしぞら) the account's merge can write the same save back with its keys in
+// another order: nothing really changed, so the page is left as it is. A real change draws home again, but the hero's demo board keeps
+// running when its stage is the same (it used to start over: a visible redraw a moment after the page opened, signed in)
+const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, q) => (o[q] = x[q], o), {}) : x);
 function syncedReload() {
   if (document.body.dataset.screen === 'play') return;
-  try { DB = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); DD = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return; }
-  if (STAGES && document.body.dataset.screen === 'home') renderHome();
+  let nDB, nDD; try { nDB = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); nDD = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return; }
+  if (canon(nDB) === canon(DB) && canon(nDD) === canon(DD)) return;
+  DB = nDB; DD = nDD;
+  if (STAGES && document.body.dataset.screen === 'home') { keepDemo = true; try { renderHome(); } finally { keepDemo = false; } }
 }
 addEventListener('atlas-synced', syncedReload);
 (function hookAcc(n) { if (window.AtlasAccount && AtlasAccount.on) { AtlasAccount.on(() => redrawSync()); return; } if (n < 40) setTimeout(() => hookAcc(n + 1), 250); })(0);
