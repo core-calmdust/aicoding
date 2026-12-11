@@ -243,6 +243,8 @@ function setMode(m) { R.mode.dataset.m = m; R.mode.querySelector('b').textConten
 // ---------------------------------------------------------- the board of a page
 let demoOn = false;
 const SND = new Proxy({}, { get: (_, k) => { const f = A.SND[k]; if (typeof f !== 'function') return f; return (...a) => demoOn ? undefined : f.apply(A.SND, a); } });
+// the largest cell of the course's board: never less than a third of the stage (shared/pcscale.js RuleBoard), so small examples fill it
+const RBC = cap => window.RuleBoard ? RuleBoard.cell(R.board, cap) : cap || 96;
 function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null; } if (hero) { hero.b.destroy(); hero = null; } }
 function startBoard(P, my, cleared) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas><i class="hfr-finger" aria-hidden="true"></i><div class="hfr-shield" hidden></div>';
@@ -250,7 +252,7 @@ function startBoard(P, my, cleared) {
   // (2026-12-05 ユーザー「スマホでチュートリアルが操作しにくい」) on a phone the board keeps only the room the 「お手本」 chip and the
   // 「お手本を見る」 button really take (60 / 58 px left a strip of sea on an iPhone with Safari's bars: islands r≈9px)
   const narrow = () => matchMedia('(max-width:760px)').matches;
-  const b = HB.create(cv, { mini: true, noTurn: false, cellMax: innerWidth <= 760 ? 96 : 120 * ((window.PCZ && PCZ.k) || 1),   /* (2026-12-08 PC: the islands a size larger, × the wide-window scale) */ topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 38 : 58, theme: ['lagoon', 'morning', 'coral', 'lagoon', 'morning', 'coral', 'sunset', 'night'][page] || 'lagoon', sound: SND, haptics: () => !demoOn && A.DB.vib,
+  const b = HB.create(cv, { mini: true, noTurn: false, get cellMax() { return RBC(innerWidth <= 760 ? 96 : 120 * ((window.PCZ && PCZ.k) || 1)); },   /* (2026-12-11 ユーザー「ルールコースの盤が小さいのも共通で修正」) RuleBoard: the board fills the stage */   /* (2026-12-08 PC: the islands a size larger, × the wide-window scale) */ topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 38 : 58, theme: ['lagoon', 'morning', 'coral', 'lagoon', 'morning', 'coral', 'sunset', 'night'][page] || 'lagoon', sound: SND, haptics: () => !demoOn && A.DB.vib,
     onMove: (st, ev) => { if (demoOn || !live) return; if (ev.type === 'blocked') say(T('g.blocked'), 'ng'); else say(''); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(pok(P), 'ok');
       const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;
@@ -303,7 +305,7 @@ function finger(p, appear, down) {
 function heroBoard(my, fin) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas>';
   const cv = R.board.querySelector('canvas'), Pz = HE.parse(PZ.hero); Pz.sol = HE.solve(Pz);
-  const b = HB.create(cv, { mini: true, passive: true, theme: fin ? 'sunset' : 'lagoon', sound: null, onDone: () => { setTimeout(() => { if (gen === my && hero) { hero.b.reset(); setTimeout(loop, 900); } }, 2200); } });
+  const b = HB.create(cv, { mini: true, passive: true, get cellMax() { return RBC(0); }, theme: fin ? 'sunset' : 'lagoon', sound: null, onDone: () => { setTimeout(() => { if (gen === my && hero) { hero.b.reset(); setTimeout(loop, 900); } }, 2200); } });
   hero = { b };
   const loop = async () => { if (gen !== my || !hero) return; for (let e = 0; e < Pz.E; e++) for (let v = 1; v <= Pz.sol[e]; v++) { await sleep(fin ? 120 : 330); if (gen !== my || !hero) return; b.set(e, v); } };
   requestAnimationFrame(() => { if (gen !== my) return; b.load(Pz); setTimeout(loop, 500); });
