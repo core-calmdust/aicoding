@@ -50,5 +50,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'comet-plus': 'arcade/comet-plus',
   'go': 'board/go',
   'gomoku': 'board/gomoku',
+  'connect4': 'board/connect4',
   /*MOVED-END*/
 });

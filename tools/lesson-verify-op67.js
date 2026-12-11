@@ -86,7 +86,7 @@ const AD = {
       probs: O.sets.flatMap(s => (s.problems || []).map((P, j) => ({ set: s.id, q: j + 1, done: !!s.verified, pos: pos(P), ok: (P.sc || []).filter(x => G.pts(P.sc, x[0], G.WINT || W) === 20).map(x => E.sqOf(x[0])) }))) };
   },
   connect4() {
-    const L = J('connect4/lessons.json'), MAIN = '44444432655555323332267623526661117777711';
+    const L = J('board/connect4/lessons.json'), MAIN = '44444432655555323332267623526661117777711';
     const mir = s => [...s].map(c => String(8 - +c)).join('');
     // the position = the board of a move string; the key: the board (columns bottom-up) and its mirror
     const bd = s => { const g = [[], [], [], [], [], [], []]; [...s].forEach((c, i) => g[+c - 1].push(i & 1 ? 'o' : 'x')); return g.map(c => c.join('')).join('|'); };

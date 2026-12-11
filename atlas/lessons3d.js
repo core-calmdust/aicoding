@@ -5990,9 +5990,9 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     rampAnsMk(it) { const m = amByName(it.s, (it.ok || [])[0]); return this.rampMarks(it).concat(m != null ? [{ m, cls: 'ok' }] : []); },
     rampSeq(it) { const E = window.AmazonsEngine; if (!E) return []; let p = E.Pos.from(it.s); const out = []; for (const nm of it.seq || []) { const m = p.moves().find(x => E.name(p, x) === nm); if (m === undefined) break; out.push(m); p = p.clone().play(m); } return out; },
   };
-  /* connect four (2026-11-15): connect4/lessons.json (23 steps of 3–4 one-move problems: any column in P.answer is right, = connect4/index.html
+  /* connect four (2026-11-15): board/connect4/lessons.json (23 steps of 3–4 one-move problems: any column in P.answer is right, = board/connect4/index.html
      lessonAnswer). Progress = the full game's ('aicoding-connect4-v2-lessons' { id: { best: right answers, clear: all but one right } }).
-     Texts: connect4/i18n.js + learn.js (a sandbox). Columns are named by their marks (no letters on the 3D tower); the warm-ups play here
+     Texts: board/connect4/i18n.js + learn.js (a sandbox). Columns are named by their marks (no letters on the 3D tower); the warm-ups play here
      too, with texts without coordinates (atlas/nocoord/connect4.json, 2026-11-16). A position: { moves, me }. */
   const C4M = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の列' : k === 'hl' ? '金の印の列' : '赤い印の列') + '\u0002' : `<i class="ls-spot ${k}"></i>`;
   const c4Grid = mv => { const g = Array.from({ length: 7 }, () => []); for (let i = 0; i < mv.length; i++) g[mv.charCodeAt(i) - 49].push(i & 1 ? 2 : 1); return g; };
@@ -6002,7 +6002,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-connect4-v2-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../connect4/lessons.json?v=30261204a4'), Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261123l15'].map(u => fetch(u).then(r => r.text()).catch(() => '')))])
+      return (this.p = Promise.all([getJ('../board/connect4/lessons.json?v=30261204a4'), Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261123l15'].map(u => fetch(u).then(r => r.text()).catch(() => '')))])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T.join('\n'))(w); } catch (e) { console.warn('[lessons3d] connect4 texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -6025,10 +6025,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }),
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, n = Math.round(pts / PTS), cnt = Math.round(max / PTS), pass = n >= cnt - 1; pr[s.id] = { best: Math.max(o.best || 0, n), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, c) { return P.answer.includes(c) ? 20 : 0; },   // (= connect4/index.html lessonAnswer)
+    points(P, c) { return P.answer.includes(c) ? 20 : 0; },   // (= board/connect4/index.html lessonAnswer)
     spOk: lang => C4M('ok', lang),
     introPos(cc) { const s = this.data.ls.steps.find(x => x.id === cc.id), it = s && s.ramp && s.ramp[0], mv = it ? it.moves : s && s.problems && s.problems[0] && s.problems[0].moves; return mv != null ? { pos: { moves: mv, me: mv.length & 1 ? 2 : 1, lock: true } } : null; },
-    // the warm-up (= connect4/index.html loadRamp / rampMarks): marks are cells [c, r, cls] (a dotted threat → gold), a try's right
+    // the warm-up (= board/connect4/index.html loadRamp / rampMarks): marks are cells [c, r, cls] (a dotted threat → gold), a try's right
     // columns are it.ok; the disc names %P1% / %P2% are the 3D set's
     rampTx: (x, lang) => String(x || '').replace(/%P([12])%/g, (_, n) => (window.Atlas3D && Atlas3D.connect4 && Atlas3D.connect4.names ? Atlas3D.connect4.names(lang) : ['Gold', 'Silver'])[n - 1]),
     rampPos: it => ({ moves: it.moves, me: it.moves.length & 1 ? 2 : 1 }), rampBody(it, lang) { return this.rampTx(L(it.body, lang), lang); },
@@ -6042,7 +6042,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   /* (2026-11-21 lesson loop) the connect four lessons in ポトンウサ's words, Japanese, for the 3D tower (no column letters): his own
      intros, five questions a lesson, two hints, and after the answer why the column works / what yours misses, read from the board
      (c4F: a four now, the opponent's four next, a cell under the opponent's winning cell, new winning cells and their row, two at once /
-     stacked) and the solver's result of every column (C4SOL, connect4/engine.js with the book and tree: A the lesson's answer, W a win,
+     stacked) and the solver's result of every column (C4SOL, board/connect4/engine.js with the book and tree: A the lesson's answer, W a win,
      w a slower win, D a draw, L a loss, - a full column). */
   const C4SOL = {"four":["DLAwwww","wwwwAww","LDALLLL","wDwAwww"],"block":["LLLLLAL","LLLALLL","LLALLLL"],"centre":["LLDADLL","LLLALLL","LLLALDL"],"early":["LLLALLL","LLALLLL","LLLLALL","LLLALLL"],"threat":["LALLLLL","ALLLLLL","DAL-LLL"],"open":["LDAwwwD","LLwADLL","LALLLLL","LwALLLL"],"diag":["LLLALLL","LLLLLAL","LLLADwD","LLLLLAL"],"double":["A-L---L","-L-L--A","L-L-AL-"],"stack":["LALLwwL","wwwLwAw","wAwwLww","LwDLLLA"],"force":["wAwwwwD","wwAwwww","LLwwALL","LLAwwLL"],"parity":["D-D-DAD","AD-L-DD","DDADDDD"],"zugz":["-D--L-A","LA----L","DA----D","AL---LL"],"follow":["LLLLALL","LLALLLL","wLLALLL","LLLALLL"],"first":["LALLLLL","LLLALLL","LLLLALL","DLALLLL"],"second":["LADLLwL","LLALLLL","LLLADDL","LDALDDL"],"op1":["LLLALLL","LLLALLL","LLDALLL","LLLALLL"],"op2":["LDLDLAL","LLDDADL","DLLDDLA"],"op3":["LDL-LAL","LLL-ALL","LLA-LDL"],"count":["A-L---L","L---LA-","DDA---D","L----LA"],"endwin":["DA--DD-","L-AD---","AL-L-L-","LL---LA"],"miss":["ALLLLLL","wLLLALL","LALLLLL","wLLLALL"],"under":["wLL-ALL","LLw-LwA","DLLAwLL","LLLALLL"],"edge":["LLALLLL","LLALLLL","LLLDALL","LLLLALL"]};
   const C4J_LS = {

@@ -398,7 +398,7 @@ const CHECKS = {
   // new winning cell, the number of open 4-lines through the cell, the cell under the opponent's winning cell, a win missed; a hint
   // naming the green / red marks only where the lesson shows them.
   connect4() {
-    const L = J('connect4/lessons.json'), G = 'connect4', vm = require('vm');
+    const L = J('board/connect4/lessons.json'), G = 'connect4', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
     const s1 = src.slice(src.indexOf('  const C4M = '), src.indexOf('  const CONNECT4 = {')), s2 = src.slice(src.indexOf('  const C4_ANS = '), src.indexOf('  /* hnefatafl (2026-11-15)'));
     const X = vm.runInNewContext(s1 + s2 + '\n;({ c4LsJa, C4SOL })', {});
@@ -441,7 +441,7 @@ const CHECKS = {
       }); });
     // (2026-11-23 第2期：問題の検証) the strict check of every problem of the lessons in C4_DONE (the verified ones; the rest are counted
     // and listed as pending, not failed, until a loop run fixes and adds them — see claude/lesson-quality.md 「検証の進み具合」):
-    //  ① the exact solver (connect4/engine.js solveMove, every column) gives the stored sc, and the answers are exactly the best columns
+    //  ① the exact solver (board/connect4/engine.js solveMove, every column) gives the stored sc, and the answers are exactly the best columns
     //     (weak problems: the best result); the lesson's own move is what the answer does (four now / block / a new threat / two
     //     immediate threats in the answer's row / a new diagonal three / stacked winning cells / a threat that wins within 3 moves)
     //  ② no other column as good: when the answer wins (not at once), no other column wins within one move of it; a drawn answer, no
@@ -451,15 +451,15 @@ const CHECKS = {
     //  (⑧ the words: the checks above; ⑨ the 2D lesson reads the same lessons.json.)  C4_SOLVE=0 skips the solver (① only from sc).
     const C4_DONE = new Set(['four', 'block', 'centre', 'early', 'threat', 'open', 'diag', 'double', 'stack', 'force', 'count', 'endwin', 'parity', 'zugz', 'follow', 'first', 'second', 'miss', 'under', 'edge', 'op1', 'op2', 'op3']);
     // (2026-11-24 第2期 担当B：定跡 op1〜op3) the opening lessons: under 5 discs the solver is too slow, so the stored sc is checked against
-    //  the Lv8 opening tree (connect4/tree.bin, solved offline by the exact C solver) — every column's result, independent of the stored
+    //  the Lv8 opening tree (board/connect4/tree.bin, solved offline by the exact C solver) — every column's result, independent of the stored
     //  table; ③ a weak (result) problem keeps at most 2 answers and 3 wrong columns; ④ op1 = the centre column is the only answer, op2 =
     //  after d1 and a reply off the centre the first player's only winning columns, op3 = a position of the main line (C4_MAIN, the
     //  solver's best line, ORDER ties) and its next move; ⑤ two openings under 5 discs are also compared: within 2 discs (mirror too) is
     //  the same problem; ⑥ the line goes on (more discs each problem).
     const C4_MAIN = '44444432655555323332267623526661117777711';
-    let C4T = null; const treeRes = mv => { if (!C4T) { C4T = require(path.join(ROOT, 'connect4/engine.js')); C4T.setTree(C4T.decodeTree(fs.readFileSync(path.join(ROOT, 'connect4/tree.bin')))); }
+    let C4T = null; const treeRes = mv => { if (!C4T) { C4T = require(path.join(ROOT, 'board/connect4/engine.js')); C4T.setTree(C4T.decodeTree(fs.readFileSync(path.join(ROOT, 'board/connect4/tree.bin')))); }
       const tl = C4T.treeList(mv); return tl && [0, 1, 2, 3, 4, 5, 6].map(c => { const e = tl.find(x => x.c === c); return e ? Math.sign(e.v) : null; }); };
-    const E4 = require(path.join(ROOT, 'connect4/engine.js')), SOLVE = process.env.C4_SOLVE !== '0';
+    const E4 = require(path.join(ROOT, 'board/connect4/engine.js')), SOLVE = process.env.C4_SOLVE !== '0';
     const cset = (mv, mir) => { const g = grid(mv), m = new Map(); g.forEach((col, c) => col.forEach((p, r) => m.set((mir ? 6 - c : c) + ',' + r, p))); return m; };
     const cdist = (a, b) => { let d = 0; for (const [k, v] of a) if (b.get(k) !== v) d++; for (const k of b.keys()) if (!a.has(k)) d++; return d; };
     const pool = []; L.steps.forEach(st => { (st.problems || []).forEach((P, j) => pool.push([`${st.id} q${j + 1}`, P.moves])); (st.ramp || []).forEach((R, j) => { if (R.moves != null) pool.push([`${st.id} warm-up ${j + 1}`, R.moves]); }); });

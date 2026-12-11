@@ -11,8 +11,8 @@
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 function connect4() {
-  const E = require(path.join(ROOT, 'connect4/engine.js')), U = require(path.join(ROOT, 'connect4/tools/c4util.js'));
-  const L = require(path.join(ROOT, 'connect4/lessons.json'));
+  const E = require(path.join(ROOT, 'board/connect4/engine.js')), U = require(path.join(ROOT, 'board/connect4/tools/c4util.js'));
+  const L = require(path.join(ROOT, 'board/connect4/lessons.json'));
   const out = [];
   const add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // (2026-11-23 第2期) the 奇数・偶数 / 先手・後手 / 失敗例 lessons (sc = the stored solver values, checked against the solver in

@@ -2,13 +2,13 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=3"><script src="../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
+<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../../atlas/skin/loading.css?v=3"><script src="../../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=10">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
 <style>:root{--gob-base:#112c31;--gob-face:#314043;--gob-face-h:#394a4d;--gob-face-a:#2a383b;--gob-face-d:#263335;--gob-rim:#495d61;--gob-rim-h:#60787d;--gob-rim-d:#3e595f;--gob-rim2:#3b6067;--gob-rim2-h:#5a8790;--gob-ink:#eeece1;--gob-sub:#c9d4cb;--gob-ink-d:#627e84}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #112c31 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
-<script src="../shared/latinfs.js?v=2l14"></script>
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <meta name="theme-color" content="#061315">
 <script>try { var _bd = localStorage.getItem('connect4-skin'); if (['classic', 'walnut', 'neon', 'porcelain'].indexOf(_bd) >= 0) document.documentElement.dataset.bd = _bd; } catch (e) {}</script>
 <meta name="description" content="完全読みのAI・レッスン・詰めパズルを備えた、美しいブラウザ版コネクトフォー（四目並べ）。">
@@ -17,12 +17,12 @@
 <meta property="og:title" content="Connect Four — 完全読みAIのコネクトフォー">
 <meta property="og:description" content="先手必勝を読み切る8段階AI、レッスン、詰めパズル。登録不要でスマホでも遊べます。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/connect4/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/board/connect4/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/connect4_v2.webp">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
 <style>
 :root{
   /* site theme "Lagoon" (2026-10-28): deep petrol teal + copper — a palette no other game on the site uses */
@@ -967,7 +967,7 @@ body .info-line{font-size:12.5px}
 .modal-actions:has(#btnLessonNextStep) .mbtn{flex:1 1 auto!important;min-width:max-content!important;width:auto!important;white-space:nowrap!important;padding-left:12px!important;padding-right:12px!important;letter-spacing:.02em}
 .modal-actions:has(#btnLessonNextStep) #btnLessonNextStep{flex-basis:100%!important}
 </style>
-<script src="../shared/rangetouch.js?v=1l14"></script>
+<script src="../../shared/rangetouch.js?v=1l14"></script>
 </head>
 <body>
 <div class="app">
@@ -995,8 +995,8 @@ body .info-line{font-size:12.5px}
 
   <aside class="side">
     <div class="brand">
-      <div class="brand-l"><a class="series" href="../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back">Connect Four</h1></div>
-      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><a href="../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
+      <div class="brand-l"><a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back">Connect Four</h1></div>
+      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><a href="../../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
     </div>
     <div class="side-in">
 
@@ -1223,32 +1223,32 @@ body .info-line{font-size:12.5px}
 </div>
 
 <script src="i18n.js?v=20261201nv"></script>
-<script src="../shared/luxintro.js?v=3"></script><script src="learn.js?v=20261123l15"></script><!-- lessons / puzzles strings -->
+<script src="../../shared/luxintro.js?v=3"></script><script src="learn.js?v=20261123l15"></script><!-- lessons / puzzles strings -->
 <script src="rvcoach.js?v=20261107l14sq-ls"></script><!-- 振り返り解説 -->
 <script src="rvbox.js?v=20261107l14b"></script><!-- 振り返りボックス (PC): 候補手・読み筋・検討 -->
-<script src="../shared/placement.js?v=3rs"></script>
-<script src="../shared/rulesoffer.js?v=24l14j"></script>
-<script src="../shared/pzbook.js?v=10sk"></script>
-<script src="../shared/headerbar.js?v=75"></script>
-<script src="../shared/lessonkeys.js?v=3"></script>
-<script src="../shared/flipbtn.js?v=5fs"></script>
-<script src="../shared/cardbar.js?v=16l14"></script>
-<script src="../shared/watchpause.js?v=2l14"></script>
-<script src="../shared/resign.js?v=3l14"></script><script src="../shared/gamesave.js?v=7"></script>
-<script src="../shared/ruletour.js?v=40tw"></script>
-<script src="../shared/tick.js?v=2l14"></script>
+<script src="../../shared/placement.js?v=3rs"></script>
+<script src="../../shared/rulesoffer.js?v=24l14j"></script>
+<script src="../../shared/pzbook.js?v=10sk"></script>
+<script src="../../shared/headerbar.js?v=75"></script>
+<script src="../../shared/lessonkeys.js?v=3"></script>
+<script src="../../shared/flipbtn.js?v=5fs"></script>
+<script src="../../shared/cardbar.js?v=16l14"></script>
+<script src="../../shared/watchpause.js?v=2l14"></script>
+<script src="../../shared/resign.js?v=3l14"></script><script src="../../shared/gamesave.js?v=7"></script>
+<script src="../../shared/ruletour.js?v=40tw"></script>
+<script src="../../shared/tick.js?v=2l14"></script>
 <script src="i18n-online.js?v=l14-hb1"></script>
 <script src="firebase-config.js?v=ac1sh1"></script>
-<script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
+<script src="../../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=stale2pfas1tqsh1"></script>
-<script src="../shared/coachkit.js?v=17l14"></script>
-<script src="../shared/record.js?v=17"></script>
-<script src="../shared/playtime.js?v=1" data-g="connect4"></script>
+<script src="../../shared/coachkit.js?v=17l14"></script>
+<script src="../../shared/record.js?v=17"></script>
+<script src="../../shared/playtime.js?v=1" data-g="connect4"></script>
 <script src="coach.js?v=8sq-ls-rv"></script>
 <script src="coach-i18n.js?v=6"></script>
-<script src="../shared/export.js?v=9l14"></script>
-<script src="../shared/mtengine.js?v=15"></script><script src="../shared/mtsplit.js?v=7"></script>
-<script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="mt.js?v=3"></script>
+<script src="../../shared/export.js?v=9l14"></script>
+<script src="../../shared/mtengine.js?v=15"></script><script src="../../shared/mtsplit.js?v=7"></script>
+<script src="../../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="mt.js?v=3"></script>
 <script>
 'use strict';
 // ====================================================================== rules
@@ -2065,7 +2065,7 @@ function tourToMove(g) { let n = 0; for (const c of g) n += c.length; return n &
 // page 1: what the game is (history / how to win / culture), read only — common spec
 const introPage = img => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img, origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const RULE_PAGES = [
-  introPage('../images/atlas/connect4.webp'),
+  introPage('../../images/atlas/connect4.webp'),
   tourPage('drop', ['', '', '1', '12', '2', '', ''], { hl: 3, play(api, S, c) {
     if (c !== 3) { api.ng(t('ru.drop.ng'), { reset: false }); return; }
     S.drop0(c, P1); S.done = true; S.marks = [[3, 2, 'ok']]; S.draw(); api.ok(t('ru.drop.ok'));
@@ -3260,7 +3260,7 @@ function c4Alg(str) { const h = [0, 0, 0, 0, 0, 0, 0], tk = []; [...str].forEach
 function c4Record() {
   const st = statusOf(moves), res = st.winner === P1 ? '1-0' : st.winner === P2 ? '0-1' : st.draw ? '1/2-1/2' : '*';
   const q = v => String(v || '?').replace(/["\\]/g, ''), d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/connect4"]\n[Date "${date}"]\n[First "${q(playerName(P1))}"]\n[Second "${q(playerName(P2))}"]\n[Result "${res}"]\n\n${RecordExport.lines(c4Alg(moves).concat(res))}\n`;
+  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/board/connect4"]\n[Date "${date}"]\n[First "${q(playerName(P1))}"]\n[Second "${q(playerName(P2))}"]\n[Result "${res}"]\n\n${RecordExport.lines(c4Alg(moves).concat(res))}\n`;
 }
 async function c4Diagram(mode) {
   const RX = RecordExport, str = moves.slice(0, cur), g = gridOf(str), S = 66, W = S * COLS, H = S * ROWS, M = 30;
@@ -3445,25 +3445,25 @@ document.addEventListener('keydown', e => {
 (function () {
   if (!/[?&]skin=atlas\b/.test(location.search)) return;
   document.documentElement.classList.add('atlas-skin');
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=104sk'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../../atlas/skin/skin.css?v=104sk'; document.head.appendChild(css);
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=244')).then(() => load('../atlas/tables3d.js?v=166')).then(() => load('../atlas/skin/common.js?v=144')).then(() => load('../atlas/models/connect4.js?v=6l14')).then(() => load('../atlas/games/connect4-tiles.js?v=3l14')).then(() => load('../atlas/skin/connect4.js?v=7l14-aim-ol1'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15'))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=244')).then(() => load('../../atlas/tables3d.js?v=166')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/connect4.js?v=6l14')).then(() => load('../../atlas/games/connect4-tiles.js?v=3l14')).then(() => load('../../atlas/skin/connect4.js?v=7l14-aim-ol1'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/atlas.js?v=20261211bitmmmmm" defer></script>
-<script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
-<script src="../shared/atlas-account.js?v=20261211prl" defer></script>
-<script src="../shared/infotabs.js?v=24" defer></script>
-<script src="../shared/pickdrop.js?v=8l14"></script>
-<script src="../shared/ngtabs.js?v=38"></script>
-<script src="../shared/nglux.js?v=24l16"></script><script src="../shared/ngdisp.js?v=1-nd1"></script>
-<script src="../shared/resumeng.js?v=1l14"></script>
-<script src="../shared/langsel.js?v=2l14" defer></script>
-<script src="../shared/rulelink.js?v=1l14"></script>
-<script src="../shared/praline-badge.js?v=8" defer></script>
+<script src="../../shared/atlas.js?v=20261211bitmmmmm" defer></script>
+<script src="../../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
+<script src="../../shared/atlas-account.js?v=20261211prl" defer></script>
+<script src="../../shared/infotabs.js?v=24" defer></script>
+<script src="../../shared/pickdrop.js?v=8l14"></script>
+<script src="../../shared/ngtabs.js?v=38"></script>
+<script src="../../shared/nglux.js?v=24l16"></script><script src="../../shared/ngdisp.js?v=1-nd1"></script>
+<script src="../../shared/resumeng.js?v=1l14"></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/rulelink.js?v=1l14"></script>
+<script src="../../shared/praline-badge.js?v=8" defer></script>
 </body>
 </html>

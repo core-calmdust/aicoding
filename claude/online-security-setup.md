@@ -15,7 +15,7 @@
 | `checkers-multiplay` | チェッカー | ウゴルキ `ugolki/`・ファノロナ `fanorona/`・アルケルケ `alq/` | `checkers/database.rules.json` |
 | `tafl-multiplay`（表示名 **Tafl-Agon-Group**、2026-11-19 改名。プロジェクトIDは変わらない） | タフル | アゴン `agon/`・ラトルンクロルム `latrunculi/`・狐とガチョウ `foxgeese/`（2026-11-19 追加、もとのプロジェクトはないので公開までは「準備中」。これで満員） | `tafl/database.rules.json` |
 | `backgammon-multi` | バックギャモン | ウル `ur/`・セネト `senet/`・カーリングリバーシ `icereversi/`（2026-12-09、パトリの枠を使用） | `backgammon/database.rules.json` |
-| `ninemens-multiplay` | モリス | マンカラ `board/mancala/`・コネクトフォー `connect4/`・ドット＆ボックス `dots/` | `morris/database.rules.json` |
+| `ninemens-multiplay` | モリス | マンカラ `board/mancala/`・コネクトフォー `board/connect4/`・ドット＆ボックス `dots/` | `morris/database.rules.json` |
 | `konane-multiplay` | コナネ | アマゾンズ `amazons/`（2026-11-16 追加。もとのプロジェクトはないので、公開までは「準備中」）・ルドー・パチーシ `ludo/`（2026-11-16 追加、同じく公開までは「準備中」）・アルティメット三目並べ `uttt/`（2026-12-09 追加、5本目＝secrules の MAX_OF。公開までは「準備中」） | `konane/database.rules.json` |
 | `connect4-multiplay`（表示名 **Flick-Action-Group**、2026-11-17 改名。プロジェクトIDは変わらない。おはじき系。旧コネクトフォーのプロジェクトを再利用、2026-11-16） | （なし） | キャロム `board/carrom/`・クロキノール `board/crokinole/`・フチボウ `botao/`（2026-11-17、ルール公開済み）・ドミノ `domino/`（2026-12-01 追加、公開までは「準備中」。これで満員） | `shared/flick.database.rules.json` |
 
@@ -38,7 +38,7 @@
 - **おはじき系（`connect4-multiplay`＝表示名 Flick-Action-Group、2026-11-16）**：キャロム・クロキノール・フチボウのオンライン（大百科の3D卓、`atlas/online3d.js`）。ルートにゲームのない
   データベース（`secrules.py` の `HOSTS = {'flick': 'shared/flick.database.rules.json'}`。各ゲームは `host=('flick', '<node>')`）。
   手順（**モリスの系統＝`ninemens-multiplay` のルールを公開して、コネクトフォーが移ったあとに**）：
-  1. `connect4-multiplay` の「Realtime Database → データ」でルートの︙から**データを全部削除**する（旧コネクトフォーのレート・対局。コネクトフォーは ninemens-multiplay の `connect4/` で 1500 からやり直し済み）。
+  1. `connect4-multiplay` の「Realtime Database → データ」でルートの︙から**データを全部削除**する（旧コネクトフォーのレート・対局。コネクトフォーは ninemens-multiplay の `board/connect4/` で 1500 からやり直し済み）。
   2. 「ルール」に `shared/flick.database.rules.json` の中身を全部貼って公開する（`https://raw.githubusercontent.com/core-calmdust/aicoding/main/shared/flick.database.rules.json`）。
   3. （任意）プロジェクトの表示名を「flick-multiplay」などに変える（projectId は変わらないので設定ファイルはそのまま）。Authentication（匿名・Google）、承認済みドメイン、App Check のキーは今のままでよい。
   - 公開前は各ゲームのカードで「オンライン（準備中）」と出て選べない（前のプロジェクトがないので `rehome()` の戻り先はなく、節 `<node>secv` が読めないことで判定）。公開後は次に開いたときから使える。
