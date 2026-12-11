@@ -104,10 +104,10 @@ const MAN = ['一', '二', '三', '四', '伍', '六', '七', '八', '九'];
 const HONOR = ['東', '南', '西', '北', '', '發', '中'];
 
 // 2026-11-14: the faces of 上海 (大百科) — characters and pictures traced from photos of real Japanese tiles
-// (atlas/tools/shanghai-glyphs.py → ../atlas/img/shanghai-glyphs.png: ink per channel R black / G red / B green, 8×3 cells;
+// (atlas/tools/shanghai-glyphs.py → ../../atlas/img/shanghai-glyphs.png: ink per channel R black / G red / B green, 8×3 cells;
 // shanghai-art.png: RGBA pictures, 8×4 cells: 0–8 筒子, 9–17 索子). Drawn once the two sheets are in (MJTiles.ready()); until then
 // (or if they fail) the older drawn faces below.
-const GW = 280, GH = 390, SHEET = new URL('../atlas/img/', (document.currentScript && document.currentScript.src) || location.href).href;
+const GW = 280, GH = 390, SHEET = new URL('../../atlas/img/', (document.currentScript && document.currentScript.src) || location.href).href;
 let gImg = null, aImg = null, readyP = null;
 function ready() {
   // (2026-11-29 ユーザー「フォントがこういう状態のままになることがある」: on a slow line a sheet came in after the 5 s wait — ready() had

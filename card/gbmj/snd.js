@@ -1,5 +1,5 @@
-// 国標麻将の音：大百科のリーチ麻雀（card/riichi/ ＝ mahjong/app.js の SND）と同じ録音・同じ鳴らし方・同じ音量の扱い。
-// mahjong/app.js の SND の中身を、国標で使う分だけ写したもの（あちらは閉じた関数の中なので読み込めない）。
+// 国標麻将の音：大百科のリーチ麻雀（card/riichi/ ＝ card/mahjong/app.js の SND）と同じ録音・同じ鳴らし方・同じ音量の扱い。
+// card/mahjong/app.js の SND の中身を、国標で使う分だけ写したもの（あちらは閉じた関数の中なので読み込めない）。
 // 効果音：牌（tile1〜3）・点棒（stick1〜3）・声（チー・ポン・カン・ツモ・ロン）。BGM：大百科のリーチ麻雀と同じ笛の曲（bgm-flute）と得点の短い曲（score-jingle）。
 // 音量：効果音 seP・BGM bgQ（0〜100、既定 80）、それぞれのミュート seOn・bgOn、全体 snd（riichi と同じ鍵の名前）。
 (function () {

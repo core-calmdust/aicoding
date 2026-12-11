@@ -67,7 +67,7 @@
       name: N("コントラクトブリッジ", "Contract Bridge", "桥牌", "콘트랙트 브리지", "Bridge de contrato", "Bridge contrat", "Bridge de contrato", "Kontrakt-Bridge", "कॉन्ट्रैक्ट ब्रिज", "بريدج العقود", "Контрактный бридж", "橋牌", "Bridge Kontrak", "Kontrakt Briç") },
     { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'card/hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
       name: N('花札', 'Hanafuda', '花札', '하나후다', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'हानाफ़ुदा', 'هانافودا', 'Ханафуда', '花札', 'Hanafuda', 'Hanafuda') },
-    { id: 'riichi', cat: 'card', store: ['riichi-v1'], href: 'card/riichi/', color: '#2f7a5a', released: '2026-11-27', official: '2026-12-09', tags: ['classic', 'ai', 'online', 'lessons', 'mobile'], total: { ls: 40 },   /* (雀華 mahjong/ の土台をスキルなし・キャラなしで。2026-11-27) */
+    { id: 'riichi', cat: 'card', store: ['riichi-v1'], href: 'card/riichi/', color: '#2f7a5a', released: '2026-11-27', official: '2026-12-09', tags: ['classic', 'ai', 'online', 'lessons', 'mobile'], total: { ls: 40 },   /* (雀華 card/mahjong/ の土台をスキルなし・キャラなしで。2026-11-27) */
       name: N('麻雀', 'Riichi Mahjong', '立直麻将', '리치 마작', 'Mahjong riichi', 'Mahjong riichi', 'Mahjong riichi', 'Riichi-Mahjong', 'रीची माहजोंग', 'ماجونغ ريتشي', 'Риичи-маджонг', '立直麻將', 'Mahjong Riichi', 'Riichi Mahjong') },
     { id: 'gbmj', cat: 'card', store: ['gbmj-v1'], href: 'card/gbmj/', color: '#9b2d30', released: '2026-11-29', official: '2026-12-09', tags: ['classic', 'ai', 'rated', 'lessons', 'mobile'], total: { ls: 34 },   /* (中国の公式ルール MCR 2006。2026-11-29 ユーザー「国標麻将をBETAとして出して」。2026-12-05 レッスン34本：カードにレッスンのタブ) */
       name: N('国標麻将', 'Chinese Official Mahjong', '国标麻将', '국표마작', 'Mahjong Oficial Chino', 'Mahjong officiel chinois', 'Mahjong Oficial Chinês', 'Chinesisches Wettkampf-Mahjong', 'चीनी आधिकारिक माहजोंग', 'الماجونغ الصيني الرسمي', 'Китайский спортивный маджонг', '國標麻將', 'Mahjong Resmi Tiongkok', 'Çin Resmî Mahjongu') },
@@ -393,7 +393,7 @@
       const d = J('aicoding-hanafuda') || {}, ls = J('aicoding-hanafuda-lessons') || {};
       return { hd: d.hands || 0, ls: Object.values(ls).filter(Boolean).length, rt: rated('aicoding-hanafuda-rated'), ru: rules('hanafuda') };
     },
-    riichi: () => {   // hands played (the stats' counters), the rules course and lessons passed (the save of card/riichi/: ../mahjong/app.js with JANKA_CLASSIC)
+    riichi: () => {   // hands played (the stats' counters), the rules course and lessons passed (the save of card/riichi/: ../card/mahjong/app.js with JANKA_CLASSIC)
       const d = J('riichi-v1') || {}, ps = d.pstats || {}, h = ((ps.std && ps.std.hands) || 0) + ((ps.old && ps.old.hands) || 0);
       return { hd: h, ls: cntClear(d.lessons, 'pass'), ru: rules('riichi') };
     },

@@ -3,7 +3,7 @@
 // 問題の条件（lesson-quality.md の①〜⑨に合わせる）：答えが合法で一意（正解の牌は2種類まで）、答えでない牌が3種類以上、
 // 2番目の手との差がある、テーマに合う、同じ局面がない、易→難（差の大きい順）。不正解の文は、選んだ牌ごとに盤の事実（遠のく枚数・受け入れ・点）で言う。
 global.window = global;
-const MJ = require('../../../mahjong/engine.js'); global.MJ = MJ;
+const MJ = require('../../mahjong/engine.js'); global.MJ = MJ;
 const GB = require('../engine.js'); global.GB = GB;
 const GBFan = require('../fan.js'); global.GBFan = GBFan;
 const GBAI = require('../ai.js');

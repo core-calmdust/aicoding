@@ -5,7 +5,7 @@
      its round display (東1局) and the four score windows; the four walls of jade-backed tiles (144 tiles: 18 stacks of two a side),
      one of them broken open where the deal began; each player's 13 tiles standing (8点縛り-ready hands of the Chinese rules),
      the discards of each river, and each player's flowers laid face up beside the hand (花牌, no dora, no riichi stick).
-   Tile faces: the game's own painter (mahjong/tiles.js MJTiles.canvas, flowers 34–41), loaded with this file.
+   Tile faces: the game's own painter (card/mahjong/tiles.js MJTiles.canvas, flowers 34–41), loaded with this file.
    The game itself is played on its own page (card/gbmj/?go=…, from the card): the portal's 3D table only shows it.
    ===================================================================== */
 (function () {
@@ -25,7 +25,7 @@
     });
     const m = M({ map: tex, roughness: .3, bump: false }); faces.push([m, t, red]); return m;
   });
-  // (2026-11-28 ユーザー「牌のフォントをゲーム中のものと同じに（負荷は変えずに）」) the game's own tile art (上海's two sheets, mahjong/tiles.js) is
+  // (2026-11-28 ユーザー「牌のフォントをゲーム中のものと同じに（負荷は変えずに）」) the game's own tile art (上海's two sheets, card/mahjong/tiles.js) is
   // fetched once; when it is in, the faces already drawn with the stand-in glyphs are painted again in place — same textures, same cost
   const faces = []; let artOn = false;
   function artLater() {

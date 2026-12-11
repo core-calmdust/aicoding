@@ -47,7 +47,7 @@
 
 ### 主なフォルダ
 - ボードゲーム：`shogi/ chess/ reversi/ gomoku/ checkers/ go/ xiangqi/ morris/ dots/ connect4/ mancala/ backgammon/ tafl/ hex/ fanorona/ alquerque/ ugolki/ agon/ ur/ konane/ amazons/`（アマゾンズは2026-11-10 BETA、`claude/amazons-spec.md`）
-- カードゲーム（2D専用）：`card/poker/ card/blackjack/ card/baccarat/ solitaire/`、麻雀：`mahjong/`
+- カードゲーム（2D専用）：`card/poker/ card/blackjack/ card/baccarat/ solitaire/`、麻雀：`card/mahjong/`
 - パズル系ポータル（別ルール）：`sudoku/`（まいにち数独）`speed-sudoku/` `samegame/` `jailbreak/`
 - 3D専用（2D版なし、大百科の3D卓が本体）：`carrom/` `crokinole/` `hockey/` `botao/`（フチボウ・ジ・ボタン、2026-11-15 ALPHA、`claude/botao-spec.md`）（engine.js・worker.js のみ。画面は `atlas/games/<id>.js`）
 - 開発室（アルファ）：`hexdeck/`（NUMBERLANDS）、`wyrm/`（WYRMSPHERE）
@@ -346,7 +346,7 @@
 - **zh-TW**：簡体字の機械的な字形変換で済ませない。台湾の用語・表記に直す（例：网络→網路、视频→影片、菜单→選單、积分→積分、设置→設定）。ブラウザの言語判定は `zh-TW`・`zh-HK`・`zh-Hant` を zh-TW に、それ以外の zh を zh に振り分ける（`startsWith('zh')` だけで判定しない）。
 - **用語の目安**：ru は「ИИ」（AI）、tr は「yapay zekâ／YZ」、id は「AI」、zh-TW は「AI」。チェッカーは ru「шашки」、tr「dama」、id「dam」。バックギャモンは ru「нарды」、tr「tavla」。マンカラは tr「mangala」、id「congklak」を添える。
 - **対局者名などの「AI」**（「AI Lv.6」「AI 10級」、振り返りの側名、情報行）：直書きせず各ゲームの `AIW()`（ru「ИИ」、tr「YZ」、他は「AI」。将棋は `aiP()`）で表示する。戦績に保存する `opp`・棋譜の書き出し（PGN/SGF）・オンラインのデータは従来どおり「AI」のまま（2026-11-07）。
-- **対応状況（2026-11-07）**：公開中の全ゲーム・大百科ポータル・トップページ・共通部品（`shared/*.js`、`shared/atlas.js` 含む）が14言語対応済み。**対象外（開発中のため保留、完成時に14言語にする）**：COMET（comet/）・NUMBERLANDS（hexdeck/）・クイズ（quiz/）・WYRMSPHERE（wyrm/）・麻雀（mahjong/、プレアルファ前）。言語判定は html の lang を先頭2文字だけで見ない（zh-TW が zh になる）。
+- **対応状況（2026-11-07）**：公開中の全ゲーム・大百科ポータル・トップページ・共通部品（`shared/*.js`、`shared/atlas.js` 含む）が14言語対応済み。**対象外（開発中のため保留、完成時に14言語にする）**：COMET（comet/）・NUMBERLANDS（hexdeck/）・クイズ（quiz/）・WYRMSPHERE（wyrm/）・麻雀（card/mahjong/、プレアルファ前）。言語判定は html の lang を先頭2文字だけで見ない（zh-TW が zh になる）。
 - **言語メニュー**：`shared/langsel.js` は言語が9つ以上なら2列表示。インドネシア語の表示名は「Indonesian」。
 - **道具**：`node tools/i18n-langs.js coverage` でゲームごとの未翻訳数、`extract <file> out.json` → 訳を書いた JSON を `apply <file> tr.json` で、`ar` の直後に4言語を同じ書式で差し込む（`{ ja:…, en:…, …, ar:… }` 形式のみ。`I18N.zh = {…}` のような言語ごとの代入形式は `missing <dir>` で一覧を出し、手で `I18N.ru = {…}` 等を足す）。HTML 内に直接書いた辞書と、コーチの `XxxCoach.merge({…})`（coach.js の ja/en と別ファイル）は数えられないので、手で確認する。生成スクリプトで作る翻訳ファイル（lessons.json・openings.json・i18n.js など）は、スクリプト側にも14言語を入れておく。10言語しか持たない生成スクリプト（ramps・gen_lessons・gen_openings など）は、書き出す直前に `tools/keep-langs.js` の `keepLangs(データ, 出力ファイル)` を通す（英文が同じ文言の ru／zh-TW／id／tr を今のファイルと HEAD から引き継ぐ。英文を変えた文言は一覧が出るので訳を足す）。生成物（i18n.js・lessons.json など）だけを手で直さず、元データも直す（作り直すと消える）。
 

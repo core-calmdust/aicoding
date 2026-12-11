@@ -6,7 +6,7 @@
      round display (東1局) and the four score windows; the four walls of blue-backed tiles, one of them broken open with the
      dora indicator turned up; each player's 13 tiles standing (the near hand faces the viewer, the others show their backs),
      the six discards of each river, and a riichi stick laid out at the right seat.
-   Tile faces: the game's own painter (mahjong/tiles.js MJTiles.canvas), loaded with this file.
+   Tile faces: the game's own painter (card/mahjong/tiles.js MJTiles.canvas), loaded with this file.
    The game itself is played on its own page (card/riichi/?go=…, from the card): the portal's 3D table only shows it.
    ===================================================================== */
 (function () {
@@ -26,7 +26,7 @@
     });
     const m = M({ map: tex, roughness: .3, bump: false }); faces.push([m, t, red]); return m;
   });
-  // (2026-11-28 ユーザー「牌のフォントをゲーム中のものと同じに（負荷は変えずに）」) the game's own tile art (上海's two sheets, mahjong/tiles.js) is
+  // (2026-11-28 ユーザー「牌のフォントをゲーム中のものと同じに（負荷は変えずに）」) the game's own tile art (上海's two sheets, card/mahjong/tiles.js) is
   // fetched once; when it is in, the faces already drawn with the stand-in glyphs are painted again in place — same textures, same cost
   const faces = []; let artOn = false;
   function artLater() {

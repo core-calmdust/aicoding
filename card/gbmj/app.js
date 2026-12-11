@@ -1,5 +1,5 @@
 // 国標麻将（gbmj/）の画面：ホーム・対局（3D全自動卓＋手牌）・和了の内訳・対局設定・レート戦・戦績・番種図鑑。
-// ルールと進行は game.js（GBRound / GBMatch）、番は fan.js、思考は ai.js、卓は ../../mahjong/table3d.js（144枚・花牌・赤なし）。
+// ルールと進行は game.js（GBRound / GBMatch）、番は fan.js、思考は ai.js、卓は ../mahjong/table3d.js（144枚・花牌・赤なし）。
 (function () {
 'use strict';
 const $ = s => document.querySelector(s);
@@ -16,7 +16,7 @@ function fitRoot() {
   const w = innerWidth, h = innerHeight, de = document.documentElement, rot = PHONE && h > w;
   de.classList.toggle('lp', PHONE); de.classList.toggle('rot', rot);
   de.style.setProperty('--W', (rot ? h : w) + 'px'); de.style.setProperty('--H', (rot ? w : h) + 'px');
-  // PC：riichi/（mahjong/app.js fitRoot）と同じ目盛り。対局の HUD は大きな窓で --hz 倍に育つ
+  // PC：riichi/（card/mahjong/app.js fitRoot）と同じ目盛り。対局の HUD は大きな窓で --hz 倍に育つ
   de.classList.toggle('ds', !PHONE);
   if (!PHONE) {
     const GW = Math.min(w, h * 2.4), GH = Math.min(h, w / 1.36);
@@ -222,7 +222,7 @@ function ensureTable() {
   TB.setQuality && TB.setQuality('high');
   TB.warm && TB.warm();
   const faces = () => { MJTiles.reset(); if (TB.shots) TB.shots.clear(); TB.refaces && TB.refaces(); TB.dirty = true; renderHand(); };
-  MJTiles.ready().then(faces); addEventListener('mjtiles-late', faces);   // (a tile sheet that came in after ready()'s wait — mahjong/tiles.js)
+  MJTiles.ready().then(faces); addEventListener('mjtiles-late', faces);   // (a tile sheet that came in after ready()'s wait — card/mahjong/tiles.js)
 }
 async function startMatch(o) {
   const RS = o.resume || null;   // （レジューム：ページが閉じられた・読み直された対局をその局の頭から。gbResumeAsk）

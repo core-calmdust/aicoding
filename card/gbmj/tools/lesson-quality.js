@@ -1,6 +1,6 @@
 // 国標麻将のレッスン（練習問題）の品質検査：node gbmj/tools/lesson-quality.js
 // gen-lessons.js とは別に、答えと文をエンジンで一から確かめる（claude/lesson-quality.md の①〜⑨に合わせた合否。1つでも NG なら終了コード1）。
-//  ① 答えが正しい：打牌は目標までの距離（ai.js）／4面子1雀頭の向聴数と受け入れ（mahjong/engine.js）／待ちごとの点（fan.js）で一番、
+//  ① 答えが正しい：打牌は目標までの距離（ai.js）／4面子1雀頭の向聴数と受け入れ（card/mahjong/engine.js）／待ちごとの点（fan.js）で一番、
 //     点のクイズは fan.js の計算と同じ数、払いのクイズは 8点の決まりの計算と同じ数。
 //  ② 答えがはっきり：打牌の2番目との差（目標の距離1枚以上・同じ近さなら受け入れ4枚以上・待ちの8点牌3枚以上）、正解は2種類まで。
 //  ③ 簡単すぎない：答えでない牌が3種類以上、クイズの選択肢は2つ以上（数のクイズは3つ）。
@@ -17,7 +17,7 @@
 //      答え＝ロン8点以上の牌がいちばん多い組み合わせ（ほかより3枚以上多い。全求人の単騎はほかが0枚）、どの組み合わせも8点に届かなければ「見送る」。
 //      英語：「1 tiles」「a 8-point」、番の英語名の取りちがえ（Fully Concealed (2)・Concealed Hand (4)）。
 global.window = global;
-const MJ = require('../../../mahjong/engine.js'); global.MJ = MJ;
+const MJ = require('../../mahjong/engine.js'); global.MJ = MJ;
 const GB = require('../engine.js'); global.GB = GB;
 const GBFan = require('../fan.js'); global.GBFan = GBFan;
 const GBAI = require('../ai.js');

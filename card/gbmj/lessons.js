@@ -266,7 +266,7 @@ setInterval(() => { if (on && layer && !layer.classList.contains('idle')) { cons
 const api = { makeRound, begin, gate, botAct, allow, waiting, next, stop, onResult, halted: isHalted, nextStage, hasStage, finish, get coach() { return !!(LS && LS.coach); } };
 
 /* ---------------------------------------------------------------- ルール・レッスンの部屋（ユーザー 2026-11-30：ホームから一覧を見て選べるように。
-   リーチ麻雀の openLessons（mahjong/app.js、lx-）と同じ組み立て：左に案内役（チュン）と一言・全体の進み具合の輪、右に大きな2つのタブ。
+   リーチ麻雀の openLessons（card/mahjong/app.js、lx-）と同じ組み立て：左に案内役（チュン）と一言・全体の進み具合の輪、右に大きな2つのタブ。
    ルール＝金の線でつないだメダルの道（g1 → チュートリアル → g2〜g9 → 番種図鑑。合格は金に✓、次の1つが光る）。
    レッスン＝カテゴリのタブ（色・合格数）、説明、手牌の扇・題名・要点・星（合格★、最高90以上★★、100★★★）の漆のカード。見た目は app.css の gx-） */
 let rmTab = null, rmCat = 'plan';

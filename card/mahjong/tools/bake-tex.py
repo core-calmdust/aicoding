@@ -13,7 +13,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         pg = await (await b.new_context(viewport={'width': 800, 'height': 600})).new_page()
-        await pg.goto('http://localhost:8765/mahjong/?nobake&nofreeze'); await pg.wait_for_timeout(1500)
+        await pg.goto('http://localhost:8765/card/mahjong/?nobake&nofreeze'); await pg.wait_for_timeout(1500)
         urls = await pg.evaluate("""(()=>{const d=document.createElement('div');d.style.cssText='width:200px;height:100px';document.body.appendChild(d);new Table3D(d);
           const o={};for(const k in window.JANKA_TEXGEN)o[k]=window.JANKA_TEXGEN[k].toDataURL('image/png');return o})()""")
         await b.close()

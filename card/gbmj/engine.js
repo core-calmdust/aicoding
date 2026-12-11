@@ -1,9 +1,9 @@
 // 国標麻将（MCR）の牌・向聴数。ブラウザ（window.GB）と node（module.exports）の両方で動く。
-// 牌の id：0〜135 が数牌・字牌（種類 = id>>2、雀華・リーチ麻雀の mahjong/engine.js と同じ並び）、136〜143 が花牌（種類 34〜41：春夏秋冬梅蘭竹菊）。
-// 一般形・七対・国士の向聴数は mahjong/engine.js（MJ）の核をそのまま使い、全不靠・組合龍の向聴数をここで足す。
+// 牌の id：0〜135 が数牌・字牌（種類 = id>>2、雀華・リーチ麻雀の card/mahjong/engine.js と同じ並び）、136〜143 が花牌（種類 34〜41：春夏秋冬梅蘭竹菊）。
+// 一般形・七対・国士の向聴数は card/mahjong/engine.js（MJ）の核をそのまま使い、全不靠・組合龍の向聴数をここで足す。
 (function (root) {
 'use strict';
-const MJ = root.MJ || (typeof require !== 'undefined' ? require('../../mahjong/engine.js') : null);
+const MJ = root.MJ || (typeof require !== 'undefined' ? require('../mahjong/engine.js') : null);
 const GBFan = root.GBFan || (typeof require !== 'undefined' ? require('./fan.js') : null);
 
 const N_TILES = 144;

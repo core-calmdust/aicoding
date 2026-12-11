@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // 雀華 QA — 変更のたびに回す整合性チェック（2026-11-16、ユーザー「追加仕様の相互作用の問題をチェック。整合性をチェックする体制を」）
-// 使い方: node mahjong/tools/qa.js [--base http://localhost:8765/mahjong/] [--only static,discard,...]
+// 使い方: node mahjong/tools/qa.js [--base http://localhost:8765/card/mahjong/] [--only static,discard,...]
 //   要: ローカルの静的サーバ（リポジトリの根で python3 -m http.server 8765 など）、Playwright と Chrome。
 // 失敗が1つでもあれば終了コード1。各チェックは「以前に実際に起きた不具合」を見張る（下のコメントに経緯）。
 'use strict';
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..'), MJ = path.join(ROOT, 'mahjong');
 const arg = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : null; };
-const BASE = arg('base') || 'http://localhost:8765/mahjong/', ONLY = arg('only') ? arg('only').split(',') : null;
+const BASE = arg('base') || 'http://localhost:8765/card/mahjong/', ONLY = arg('only') ? arg('only').split(',') : null;
 const res = []; const ok = (name, pass, info = '') => { res.push([name, pass, info]); console.log((pass ? '  ok   ' : '  FAIL ') + name + (info ? '  — ' + info : '')); };
 const want = n => !ONLY || ONLY.includes(n);
 

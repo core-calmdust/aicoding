@@ -12,7 +12,7 @@ const frozen = () => !!(window.__focusGate && window.__focusGate.frozen);
 const PACE = .8;   // the game's waits (and with them the cut-ins and result screens) run this much of their written length (ユーザー 2026-11-14: a little quicker)
 const sleep = ms => new Promise(r => { const end = performance.now() + ms * FAST * PACE;
   (function tick() { const left = end - performance.now(); if (left <= 0 && !frozen()) return r(); setTimeout(tick, Math.max(16, Math.min(left, 150))); })(); });
-const ASSETS = window.JANKA_ASSETS || '../images/mahjong/';
+const ASSETS = window.JANKA_ASSETS || '../../images/mahjong/';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // (2026-11-27, ユーザー「大百科用のマジメな麻雀を雀華をベースに」) the same code runs 世界のボドゲ大百科's 麻雀 (card/riichi/): window.JANKA_CLASSIC
 // turns off the characters, the skills, the gacha and the coins — plain seats (あなた・CPU), a green felt, no hands over the table,
@@ -98,7 +98,7 @@ function partnerKey(id) {
 }
 // 大百科の麻雀 (card/riichi/, 2026-11-28 ユーザー「あなたの時には自分のアトラモを、CPUもランダムに今いるアトラモを」): the player's seat
 // shows the avatar chosen in the Atlas (shared/atlas.js .av.icon = av-<species>-<tier>), the CPUs a random Atlamo each game (card/riichi/atlamo.js)
-const AV_DIR = '../images/atlas/av/';
+const AV_DIR = '../../images/atlas/av/';
 function clMyAv() { try { const d = window.Atlas && Atlas.load ? Atlas.load() : JSON.parse(localStorage.getItem('atlas-v1') || 'null') || { av: { icon: 'av-dice-0' } }, m = /^av-([a-z0-9-]+)-(\d)$/.exec((d && d.av && d.av.icon) || ''); return m ? AV_DIR + m[1] + '-' + m[2] + '.webp' : null; } catch (e) { return null; } }
 function clCpuSeat(i, used) {
   const L = window.RIICHI_ATLAMO; if (!L || !L.length) return classicSeat(i);
@@ -720,7 +720,7 @@ const lvLabel = lv => CLASSIC ? clLvName(clLvOf(lv)) : t('lv')[Math.max(0, Math.
 // ---- 大百科の麻雀: the Atlas' AI bosses (atlas/npc/roster.js BOSSES.riichi, one per three levels: Lv.1–3 スズメチュン … Lv.10 サンゲンドラ).
 // The boss of the level sits across the table (the other two are CPU), and a 1st place gives the Atlas' reward of that level, as on the
 // portal's 3D table: Lv.1 N, Lv.2 R, Lv.3 SR, Lv.4 N … (AtlasNPC.tier) — an avatar into the Atlas' wallet (shared/atlas.js), once.
-const BOSS_IMG = '../images/atlas/av/';
+const BOSS_IMG = '../../images/atlas/av/';
 function clBoss(n) {   // n: Lv.1–10 → { i (0-based band), tier, name, img }
   const N = window.AtlasNPC, L = N && N.BOSSES && N.BOSSES.riichi; if (!L) return null;
   const i = N.band('riichi', n), b = L[i]; if (!b) return null;
@@ -1648,7 +1648,7 @@ $('#gExit').addEventListener('click', async () => {
 // &lv=1..10): a game starts at once, a list opens over the empty table. When nothing is left on screen (the game quit, the list
 // closed) the page goes back to the card. Without ?go it goes straight to the card (?home: the old home, for checks).
 // (2026-11-28 ユーザー「戻る時はホームではなく大百科の麻雀3Dビュー」) always the Atlas's 3D view of the game, whatever page came before
-const ATLAS_CARD = '../atlas/#home/riichi';
+const ATLAS_CARD = '../../atlas/#home/riichi';
 function toAtlas() { if (window.AtlasLoading && !toAtlas.on) { toAtlas.on = 1; AtlasLoading.show(); } setTimeout(() => { location.href = ATLAS_CARD; }, 60); }   // (the curtain first: the Atlas shows the same one until its 3D view is up)
 // the curtain lifts when the table (or the list over it) is on screen — two frames after, as the full games do (atlas/skin/common.js)
 function clReady() { if (!window.AtlasLoading) return; (Table3D.baked || Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => AtlasLoading.hide(), 350)))); }

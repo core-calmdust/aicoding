@@ -124,6 +124,6 @@ def recolor_block(css, skip=False):
     return ''.join(out)
 
 css = open(SRC, encoding='utf-8').read()
-out = '/* 自動生成：riichi/tools/classic-css.py — 雀華 mahjong/app.css の色だけを置きかえた写し（紫 → 緑、牌の背は青）。手で直さない */\n' + minify(recolor_block(css))
+out = '/* 自動生成：riichi/tools/classic-css.py — 雀華 card/mahjong/app.css の色だけを置きかえた写し（紫 → 緑、牌の背は青）。手で直さない */\n' + minify(recolor_block(css))
 open(OUT, 'w', encoding='utf-8').write(out)
 print(OUT, len(out), 'bytes')

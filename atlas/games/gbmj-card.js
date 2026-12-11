@@ -42,7 +42,7 @@
   function save() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   const go = q => { if (window.AtlasLoading) AtlasLoading.show(document.documentElement.lang); setTimeout(() => { location.href = '../gbmj/?go=' + q; }, 300); };   // (the curtain first, as a full game opens: the game page shows the same one until its table is up)
   const LENS = [4, 8, 16];
-  // the rules course's list: the tutorial and the fan list (each card a small fan of tiles drawn with the game's faces, mahjong/tiles.js)
+  // the rules course's list: the tutorial and the fan list (each card a small fan of tiles drawn with the game's faces, card/mahjong/tiles.js)
   function fan(ids) {
     const U = window.MJTiles; if (!U) return '';
     const m = (ids.length - 1) / 2;

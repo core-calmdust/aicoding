@@ -5,7 +5,7 @@
 // 解説が150字超・台本が174字超（PC 58字×3ページ）。目安（警告）：口ぐせ「クジャ」が全体の20%未満、1つの吹き出しで「〜よ」止めが続く。
 'use strict';
 const path = require('path'), fs = require('fs');
-const M = p => path.join(__dirname, '../../../mahjong', p);
+const M = p => path.join(__dirname, '../../mahjong', p);
 global.window = global;
 const MJ = require(M('engine.js')); global.MJ = MJ;
 const MJGame = require(M('game.js')); global.MJGame = MJGame;
