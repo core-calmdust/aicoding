@@ -36,6 +36,7 @@
   window.RuleBoard = {
     cell: function (el, cap) {
       var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null, w = el ? Math.max(el.clientWidth || 0, r ? r.width : 0) : 0, h = el ? Math.max(el.clientHeight || 0, r ? r.height : 0) : 0;
+      if (innerWidth > 760) return +cap || 0;   /* (2026-12-11 ユーザー「PCは多分大丈夫、スマホだけ」) PC keeps each game's own cap */
       return Math.max(+cap || 0, Math.min(w, h) / 3);
     }
   };
