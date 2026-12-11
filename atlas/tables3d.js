@@ -229,6 +229,8 @@
     // shogi (atlas/models/shogi.js LOOK, 2026-11-11): 'atlas-shogi-look' — 本榧 (the default) · 蒔絵 · 新榧 · 漆黒 · 寄木細工 · 山桜
     shogi: { list: ['kaya', 'makie', 'grain', 'ink', 'yosegi', 'sakura'], get: () => { const v = ls.get('atlas-shogi-look'); return ['makie', 'grain', 'ink', 'yosegi', 'sakura'].includes(v) ? v : 'kaya'; }, set: k => ls.set('atlas-shogi-look', k) },
     // xiangqi (atlas/models/xiangqi.js, 2026-11-14): 'atlas-xiangqi-board3' — 朱漆と雷文 (the default) · 本榧 · ウォルナットと真鍮 · 紅木と金線 · 黒漆と螺鈿 · 翡翠と金
+    // janggi (atlas/models/janggi.js, 2026-12-11): 'atlas-janggi-board3' — 銀杏の脚付き盤 (the default) · 華角 · チョガッポ · 丹青 · 象嵌青磁 · 欅と鉄の金具
+    janggi: { list: ['ginkgo', 'hwagak', 'jogakbo', 'dancheong', 'celadon', 'bandaji'], get: () => { const v = ls.get('atlas-janggi-board3'); return BOARDS.janggi.list.includes(v) ? v : 'ginkgo'; }, set: k => ls.set('atlas-janggi-board3', k) },
     xiangqi: { list: ['lacquer', 'kaya', 'walnut', 'hongmu', 'raden', 'jade'], get: () => { const v = ls.get('atlas-xiangqi-board3'); return BOARDS.xiangqi.list.includes(v) ? v : 'lacquer'; }, set: k => ls.set('atlas-xiangqi-board3', k) },
     // checkers (atlas/models/checkers.js, 2026-11-14): 'atlas-checkers-look' — 赤と黒の大理石 (the default) · 黒漆 · アールデコ · ラピスラズリ · 金箔押しの革 · ブール象嵌
     // reversi (atlas/models/reversi.js, 2026-11-15): 'atlas-reversi-look' — クラシック (the default) · 昭和のおもちゃ · 墨と和紙 · 月と夜空 · チョコレート · ピクセル
@@ -498,6 +500,14 @@
     raden: { ja: '黒檀と螺鈿', en: 'Ebony & mother-of-pearl', zh: '乌木嵌螺钿', 'zh-TW': '烏木嵌螺鈿', ko: '흑단과 자개', es: 'Ébano y nácar', fr: 'Ébène et nacre', pt: 'Ébano e madrepérola', de: 'Ebenholz & Perlmutt', ru: 'Эбен и перламутр', tr: 'Abanoz ve sedef', id: 'Eboni & kerang mutiara', hi: 'आबनूस और सीप', ar: 'أبنوس وصدف' },
     lacquer: { ja: '朱漆と雷文', en: 'Vermilion lacquer', zh: '朱漆雷纹', 'zh-TW': '朱漆雷紋', ko: '주칠과 뇌문', es: 'Laca bermellón', fr: 'Laque vermillon', pt: 'Laca vermelhão', de: 'Zinnoberlack', ru: 'Киноварный лак', tr: 'Vermilyon lake', id: 'Pernis merah', hi: 'सिंदूरी लाख', ar: 'ورنيش قرمزي' },
     jade: { ja: '翡翠と金', en: 'Jade & gold', zh: '翡翠与金', 'zh-TW': '翡翠與金', ko: '비취와 금', es: 'Jade y oro', fr: 'Jade et or', pt: 'Jade e ouro', de: 'Jade & Gold', ru: 'Нефрит и золото', tr: 'Yeşim ve altın', id: 'Giok & emas', hi: 'जेड और सोना', ar: 'يشم وذهب' } },
+  janggi: {   // (atlas/models/janggi.js, 2026-12-11)
+    ginkgo: { ja: "銀杏の脚付き盤", en: "Ginkgo board on legs", zh: "银杏腿脚棋盘", 'zh-TW': "銀杏腿腳棋盤", ko: "은행나무 다리 판", es: "Tablero de ginkgo con patas", fr: "Plateau en ginkgo sur pieds", pt: "Tabuleiro de ginkgo com pés", de: "Ginkgo-Brett auf Beinen", ru: "Доска из гинкго на ножках", tr: "Ayaklı ginkgo tahta", id: "Papan ginkgo berkaki", hi: "पायों वाला जिन्को बोर्ड", ar: "رقعة جنكة بأرجل" },
+    hwagak: { ja: "華角", en: "Painted ox horn", zh: "华角", 'zh-TW': "華角", ko: "화각", es: "Cuerno pintado", fr: "Corne peinte", pt: "Chifre pintado", de: "Bemaltes Horn", ru: "Расписной рог", tr: "Boyalı boynuz", id: "Tanduk lukis", hi: "चित्रित सींग", ar: "قرن مرسوم" },
+    jogakbo: { ja: "チョガッポ", en: "Jogakbo patchwork", zh: "韩式拼布", 'zh-TW': "韓式拼布", ko: "조각보", es: "Patchwork jogakbo", fr: "Patchwork jogakbo", pt: "Patchwork jogakbo", de: "Jogakbo-Patchwork", ru: "Лоскутное чогакпо", tr: "Jogakbo yama işi", id: "Tambal sulam jogakbo", hi: "जोगाकबो पैचवर्क", ar: "رقع جوغاكبو" },
+    dancheong: { ja: "丹青", en: "Dancheong palace paint", zh: "丹青", 'zh-TW': "丹青", ko: "단청", es: "Pintura dancheong", fr: "Peinture dancheong", pt: "Pintura dancheong", de: "Dancheong-Malerei", ru: "Роспись танчхон", tr: "Dancheong boyama", id: "Lukisan dancheong", hi: "दानचियोंग चित्रकारी", ar: "زخرفة دانتشونغ" },
+    celadon: { ja: "象嵌青磁", en: "Inlaid celadon", zh: "镶嵌青瓷", 'zh-TW': "鑲嵌青瓷", ko: "상감청자", es: "Celadón con incrustaciones", fr: "Céladon incrusté", pt: "Celadon incrustado", de: "Eingelegtes Seladon", ru: "Инкрустированный селадон", tr: "Kakmalı seladon", id: "Seladon bertatah", hi: "जड़ाऊ सेलाडॉन", ar: "سيلادون مطعّم" },
+    bandaji: { ja: "欅と鉄の金具", en: "Zelkova & iron fittings", zh: "榉木与铁饰", 'zh-TW': "櫸木與鐵飾", ko: "느티나무와 무쇠 장석", es: "Zelkova y herrajes de hierro", fr: "Zelkova et ferrures", pt: "Zelkova e ferragens", de: "Zelkove & Eisenbeschläge", ru: "Дзельква и железная оковка", tr: "Zelkova ve demir aksam", id: "Zelkova & besi tempa", hi: "ज़ेल्कोवा और लोहे की फिटिंग", ar: "زيلكوفا وتجهيزات حديدية" },
+  },
   konane: {   // (atlas/models/konane.js, 2026-12-11: the stone papamū and the quilt keep their first names)
     alii: { ja: '星の羅針盤', en: 'Star compass', zh: '星辰罗盘', 'zh-TW': '星辰羅盤', ko: '별의 나침반', es: 'Brújula de estrellas', fr: 'Boussole des étoiles', pt: 'Bússola das estrelas', de: 'Sternenkompass', ru: 'Звёздный компас', tr: 'Yıldız pusulası', id: 'Kompas bintang', hi: 'तारों का दिशासूचक', ar: 'بوصلة النجوم' },
     horizon: { ja: '水平線', en: 'Horizon', zh: '海平线', 'zh-TW': '海平線', ko: '수평선', es: 'Horizonte', fr: 'Horizon', pt: 'Horizonte', de: 'Horizont', ru: 'Горизонт', tr: 'Ufuk', id: 'Cakrawala', hi: 'क्षितिज', ar: 'الأفق' },
@@ -873,6 +883,19 @@
       ceramic: { ja: '陶器と真鍮', en: 'Porcelain & brass', zh: '瓷与黄铜', 'zh-TW': '瓷與黃銅', ko: '자기와 황동', es: 'Porcelana y latón', fr: 'Porcelaine et laiton', pt: 'Porcelana e latão', de: 'Porzellan & Messing', ru: 'Фарфор и латунь', tr: 'Porselen ve pirinç', id: 'Porselen & kuningan', hi: 'चीनी मिट्टी और पीतल', ar: 'خزف ونحاس' },
       cowrie: { ja: 'タカラガイ', en: 'Cowrie shells', zh: '宝贝贝壳', 'zh-TW': '寶螺貝殼', ko: '개오지 조개', es: 'Cauris', fr: 'Cauris', pt: 'Búzios', de: 'Kaurischnecken', ru: 'Ракушки каури', tr: 'Kauri kabukları', id: 'Kerang cowrie', hi: 'कौड़ियाँ', ar: 'أصداف الودع' },
       pearl: { ja: '黒蝶真珠と白蝶真珠', en: 'Black & white pearls', zh: '黑珍珠与白珍珠', 'zh-TW': '黑珍珠與白珍珠', ko: '흑진주와 백진주', es: 'Perlas negras y blancas', fr: 'Perles noires et blanches', pt: 'Pérolas negras e brancas', de: 'Schwarze & weiße Perlen', ru: 'Чёрный и белый жемчуг', tr: 'Siyah ve beyaz inciler', id: 'Mutiara hitam & putih', hi: 'काले और सफ़ेद मोती', ar: 'لآلئ سوداء وبيضاء' },
+    } };
+  // janggi (atlas/models/janggi.js SETS, 2026-12-11): 'atlas-janggi-pc3'; never picked → the set the board came with
+  PIECES.janggi = { list: ['boxwood', 'horn', 'silk', 'dancheong', 'celadon', 'iron'],
+    get: () => { const v = ls.get('atlas-janggi-pc3'); if (PIECES.janggi.list.includes(v)) return v; return { ginkgo: 'boxwood', hwagak: 'horn', jogakbo: 'silk', dancheong: 'dancheong', celadon: 'celadon', bandaji: 'iron' }[BOARDS.janggi.get()] || 'boxwood'; },
+    set: k => ls.set('atlas-janggi-pc3', k),
+    thumb: k => new URL('img/pc3-janggi-' + k + '.webp?v=1', ME).href,
+    names: {
+      boxwood: { ja: "黄楊（つげ）", en: "Boxwood", zh: "黄杨木", 'zh-TW': "黃楊木", ko: "회양목", es: "Boj", fr: "Buis", pt: "Buxo", de: "Buchsbaum", ru: "Самшит", tr: "Şimşir", id: "Kayu boks", hi: "बॉक्सवुड", ar: "خشب البقس" },
+      horn: { ja: "華角", en: "Painted horn", zh: "华角", 'zh-TW': "華角", ko: "화각", es: "Cuerno pintado", fr: "Corne peinte", pt: "Chifre pintado", de: "Bemaltes Horn", ru: "Расписной рог", tr: "Boyalı boynuz", id: "Tanduk lukis", hi: "चित्रित सींग", ar: "قرن مرسوم" },
+      silk: { ja: "絹と刺繍", en: "Silk & embroidery", zh: "丝绸与刺绣", 'zh-TW': "絲綢與刺繡", ko: "비단과 자수", es: "Seda y bordado", fr: "Soie et broderie", pt: "Seda e bordado", de: "Seide & Stickerei", ru: "Шёлк и вышивка", tr: "İpek ve nakış", id: "Sutra & sulaman", hi: "रेशम और कढ़ाई", ar: "حرير وتطريز" },
+      dancheong: { ja: "丹青", en: "Dancheong lacquer", zh: "丹青漆", 'zh-TW': "丹青漆", ko: "단청", es: "Laca dancheong", fr: "Laque dancheong", pt: "Laca dancheong", de: "Dancheong-Lack", ru: "Лак танчхон", tr: "Dancheong lake", id: "Pernis dancheong", hi: "दानचियोंग लाख", ar: "ورنيش دانتشونغ" },
+      celadon: { ja: "青磁と白磁", en: "Celadon & white porcelain", zh: "青瓷与白瓷", 'zh-TW': "青瓷與白瓷", ko: "청자와 백자", es: "Celadón y porcelana blanca", fr: "Céladon et porcelaine blanche", pt: "Celadon e porcelana branca", de: "Seladon & weißes Porzellan", ru: "Селадон и белый фарфор", tr: "Seladon ve beyaz porselen", id: "Seladon & porselen putih", hi: "सेलाडॉन और सफ़ेद पोर्सिलेन", ar: "سيلادون وخزف أبيض" },
+      iron: { ja: "鉄と入糸", en: "Iron & silver-gold inlay", zh: "铁胎嵌丝", 'zh-TW': "鐵胎嵌絲", ko: "무쇠와 입사", es: "Hierro con plata y oro", fr: "Fer incrusté d’argent et d’or", pt: "Ferro com prata e ouro", de: "Eisen mit Silber & Gold tauschiert", ru: "Железо с насечкой серебром и золотом", tr: "Gümüş ve altın kakmalı demir", id: "Besi bertatah perak & emas", hi: "चाँदी-सोने की जड़ाई वाला लोहा", ar: "حديد مطعّم بالفضة والذهب" },
     } };
   // fanorona (atlas/models/fanorona.js SETS, 2026-12-11): 'atlas-fanorona-pc3'; never picked → the set the board came with
   PIECES.fanorona = { list: ['lacquer', 'wood', 'ceramic', 'pebble', 'horn', 'gem'],
