@@ -36,18 +36,22 @@
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const DONE = new Set(['b_place', 'b_mill', 'b_take', 'b_block', 'b_move', 'b_reopen', 'b_fly', 'b_win']);
+const TW_SC = new Set(['remove', 'fork', 'counter', 'openmill', 'mobility', 'blockade', 'defend', 'endgame']);
+const ENGS = {};
 let ENG = null;
-function engine() {
-  if (ENG) return ENG;
+// (2026-12-11) the twelve board too (verify({ variant: 'twelve' })): the same engine without evalnet (twelve has none: the site's
+// twelve levels search with the hand-made evaluation), one wasm instance per board
+function engine(v) {
+  v = v || 'nine'; if (ENGS[v]) return (v === 'nine' ? (ENG = ENGS[v]) : ENGS[v]);
   const W = path.join(ROOT, 'board', 'morris'), E = require(path.join(W, 'engine.js'));
   const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(W, 'engine_simd.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports, mem = X.memory;
-  const b = fs.readFileSync(path.join(W, 'evalnet.bin')), dv = new DataView(b.buffer, b.byteOffset), H = dv.getUint32(4, true);
-  const f = new Float32Array(b.buffer.slice(b.byteOffset + 8, b.byteOffset + 8 + 4 * (71 * H + 2 * H + 1)));
-  new Float32Array(mem.buffer, X.net_ptr(), f.length).set(f); X.net_on(H);
-  const G = E.geom('nine'), a = [G.n, G.pieces, G.fly ? 1 : 0, G.mills.length]; for (const m of G.mills) a.push(...m); a.push(0);
+  if (v === 'nine') { const b = fs.readFileSync(path.join(W, 'evalnet.bin')), dv = new DataView(b.buffer, b.byteOffset), H = dv.getUint32(4, true);
+    const f = new Float32Array(b.buffer.slice(b.byteOffset + 8, b.byteOffset + 8 + 4 * (71 * H + 2 * H + 1)));
+    new Float32Array(mem.buffer, X.net_ptr(), f.length).set(f); X.net_on(H); }
+  const G = E.geom(v), a = [G.n, G.pieces, G.fly ? 1 : 0, G.mills.length]; for (const m of G.mills) a.push(...m); a.push(0);
   const io = () => new Int32Array(mem.buffer, X.io_ptr(), 8192); io().set(a); X.set_geometry();
-  const rv = (spec, D) => { X.new_game(); io().set(E.setupIO('nine', spec, [])); X.setup(); X.set_limit(0, 0); if (!X.root_values(D)) return null; const q = io(), M = new Map(); for (let k = 0; k < q[0]; k++) M.set(q[1 + 2 * k], q[2 + 2 * k]); return M; };
-  return (ENG = { E, G, rv });
+  const rv = (spec, D) => { X.new_game(); io().set(E.setupIO(v, spec, [])); X.setup(); X.set_limit(0, 0); if (!X.root_values(D)) return null; const q = io(), M = new Map(); for (let k = 0; k < q[0]; k++) M.set(q[1 + 2 * k], q[2 + 2 * k]); return M; };
+  ENGS[v] = { E, G, rv }; if (v === 'nine') ENG = ENGS[v]; return ENGS[v];
 }
 // = board/morris/index.html problemPoints on a full value map (P.sc form)
 function ptsOf(E, V, m) {
@@ -73,14 +77,16 @@ function words3d() {
   return vm.runInNewContext(src.slice(a, b) + '\n;({ mrLsJa, MRJ_LS })', { console });
 }
 function verify(opt) {
-  const { E, G, rv } = engine(), NO = E.NONE, out = [], add = (sid, q, m) => out.push({ step: sid, q, msg: m });
-  const L = (opt && opt.nine) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/morris/lessons.json'), 'utf8'));
+  const VV = (opt && opt.variant) || 'nine', TW = VV === 'twelve';
+  const { E, G, rv } = engine(VV), NO = E.NONE, out = [], add = (sid, q, m) => out.push({ step: TW ? 'twelve ' + sid : sid, q, msg: m });
+  const L = TW ? (opt && opt.twelve) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/morris/lessons-twelve.json'), 'utf8'))
+    : (opt && opt.nine) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/morris/lessons.json'), 'utf8'));
   const W = words3d(), SY = syms(G);
   // every other nine board (lessons / warm-ups / diagrams / puzzles)
   const others = [];
   L.steps.forEach(st => { (st.problems || []).forEach((P, j) => others.push({ w: `${st.id} q${j + 1}`, b: P.s.b }));
     (st.ramp || []).forEach((R, j) => R.s && others.push({ w: `${st.id} warm-up ${j + 1}`, b: R.s.b })); });
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/morris/puzzles.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, TW ? 'board/morris/puzzles-twelve.json' : 'board/morris/puzzles.json'), 'utf8'));
   (PZ.themes || []).forEach(t => (t.puzzles || []).forEach((p, j) => p.s && others.push({ w: `puzzle ${t.id} ${j + 1}`, b: p.s.b })));
   const dist = (a, b) => { let best = 99; for (const T of SY) for (const sw of [0, 1]) { let d = 0; for (let i = 0; i < G.n; i++) { let v = +b[T[i]]; if (sw && v) v = 3 - v; if (+a[i] !== v) d++; } if (d < best) best = d; } return best; };
   const millPts = (pos, side) => { const c = pos.clone(); c.side = side; const S = new Set(); for (const x of c.moves()) if (E.mRm(x) !== NO) S.add(E.mTo(x)); return S; };
@@ -206,8 +212,13 @@ function verify(opt) {
   //  ミルを狙えます」) ⑦ junction: a wrong point named in the words (角・辺のまん中・交差点) is the board's / counter: every wrong move leaves the
   //  opponent a mill point (the words say so)
   //  (2026-12-04 18:30 担当A2) defend（ただ一つの受け）: ①②③⑤⑥⑦ as above by (from → to), ④ see below
-  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame', 'defend']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame', 'defend']), d6 = {};
-  const keyOf = {}; { let k = 0; L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
+  //  (2026-12-11) twelve（トゥエルブ）: the 8 tactics lessons left in 第3期 (TW_SC) by the same ①〜⑧ — the depth 9・10 values of the engine
+  //  without evalnet (= tools/lesson-verify.js morrisTwelve), ⑤ against every twelve board (lessons・warm-ups・puzzles-twelve), mill・block・
+  //  junction・tw_diag・tw_dblock stay in morrisTwelve. node -e "require('./tools/lesson-verify-mmbasic.js').verify({ variant: 'twelve' }).forEach(f => console.log(f))"
+  const DONE_SC = TW ? TW_SC : new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame', 'defend']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame', 'defend']), d6 = {};
+  // the 3D list index (atlas/lessons3d.js: nine → six → twelve, the steps with problems): モリフク's voice turns on it
+  const keyOf = {}; { let k = TW ? ['lessons.json', 'lessons-six.json'].reduce((a, f) => a + JSON.parse(fs.readFileSync(path.join(ROOT, 'board/morris', f), 'utf8')).steps.filter(s => s.problems && s.problems.length).length, 0) : 0;
+    L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
   L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
     st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
       const my = millPts(pos, me), op = millPts(pos, o), after = m => { const c = pos.clone(); c.play(m); return millPts(c, o).size; };
@@ -228,7 +239,7 @@ function verify(opt) {
       if (id === 'counter') { const c = pos.clone(); c.play(P.best);
         if (pos.hand[me] || pos.hand[o]) add(id, q, '④ not the moving phase'); if (!op.size || after(P.best) || !millPts(c, me).size) add(id, q, `④ the answer: the opponent's mill points ${op.size} → ${after(P.best)} (want 1+ → 0), yours after ${millPts(c, me).size} (want 1+)`);
         ms.filter(m => key(m) !== key(P.best)).forEach(m => { if (!after(m)) add(id, q, `⑦ ${pos.name(m)} also closes the opponent's mill point (the words say it stays open)`); }); }
-      if (id === 'junction') { const Wd = W.mrLsJa(E, Object.assign({ v: 'nine' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', keyOf[id]), dn = n => n >= 4 ? '交差点' : n === 3 ? '辺のまん中' : '角';
+      if (id === 'junction') { const Wd = W.mrLsJa(E, Object.assign({ v: VV }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', keyOf[id]), dn = n => n >= 4 ? '交差点' : n === 3 ? '辺のまん中' : '角';
         ms.filter(m => m !== P.best).forEach(m => { const t = Wd.ng(m), k = (t.match(/赤の手(?:は|の)(角|辺のまん中|交差点)/) || [])[1]; if (k && k !== dn(G.adj[E.mTo(m)].length)) add(id, q, `⑦ ${pos.name(m)} is a ${dn(G.adj[E.mTo(m)].length)}, the words say ${k}: ${t}`); }); }
       // (2026-12-04 15:10 担当A2) mobility（動ける形を残す）④ the last placements (1〜2 in your hand), no mill point on either side, the answer a
       //  quiet placement (no mill, no new mill point for either side: 2D「置き終わったあとも動ける形」) whose (your steps − the opponent's steps)
@@ -242,7 +253,12 @@ function verify(opt) {
       //  封じ込められません」), the answer makes no mill and leaves the opponent no move (2D ls.blockade.why「その場で勝ち」); ①② as above
       if (id === 'blockade') { const c = pos.clone(); c.play(P.best);
         if (pos.hand[me] || pos.hand[o] || pos.cnt[o] < 4) add(id, q, `④ not the moving phase against 4+ pieces (the opponent ${pos.cnt[o]})`);
-        if (E.mRm(P.best) !== NO || c.moves().length) add(id, q, `④ the answer ${E.mRm(P.best) !== NO ? 'makes a mill' : 'leaves the opponent ' + c.moves().length + ' move(s)'}`); }
+        // (2026-12-11) twelve: like six, a blockade that is read out to the end (P.wk = why2「勝ちまで読み切れます」) leaves the opponent 2 steps or
+        //  fewer and is a win at both depths; the others shut the opponent in at once (why「その場で勝ち」)
+        const om = new Set(c.moves().map(key)).size, w2 = TW && P.wk === 'why2';
+        if (E.mRm(P.best) !== NO || (w2 ? om > 2 : om)) add(id, q, `④ the answer ${E.mRm(P.best) !== NO ? 'makes a mill' : 'leaves the opponent ' + om + ' move(s)'}`);
+        if (w2) for (const D of [9, 10]) { const Vv = rv(P.s, D); if (Vv && !(Vv.get(P.best) > E.WINT)) add(id, q, `⑧ why2「勝ちまで読み切れます」but the answer is not a win at depth ${D}`); }
+        if (!w2 && P.wk) add(id, q, `⑧ P.wk ${P.wk}`); }
       // (2026-12-04 17:00 担当A2) fly（3枚の攻防）④ the moving phase, you fly (3 pieces), you have no mill point and the opponent exactly one;
       //  the answer flies onto it (makes no mill), leaves the opponent none and you a mill point (2D ls.fly.why「脅威をふさぎ、次の自分のミルにつなげます」)
       if (id === 'fly') { const c = pos.clone(); c.play(P.best);
@@ -278,8 +294,9 @@ function verify(opt) {
           if (op.has(E.mTo(P.best))) add(id, q, '④ the answer\'s mill point is the opponent\'s mill point too (the placement blocks: the removal does not matter)');
           if (ms.filter(m => key(m) === key(P.best) && m !== P.best).length < 2) add(id, q, '③ fewer than 2 other removals of the answer\'s mill'); }
         if (id === 'fork') { if (op.size || my.size) add(id, q, `④ mill points before: yours ${my.size}, the opponent's ${op.size} (want 0 and 0)`);
+          if (TW && !(pos.hand[me] > 0)) add(id, q, '⑧ not the placing phase (2D ls.fork.hint「置いたあとに」)');
           if (E.mRm(P.best) !== NO || myA < 2 || after(P.best)) add(id, q, `④ the answer: a mill ${E.mRm(P.best) !== NO}, your mill points ${myA} (want 2+), the opponent's ${after(P.best)}`); }
-        const Wd = W.mrLsJa(E, Object.assign({ v: 'nine' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', keyOf[id]);
+        const Wd = W.mrLsJa(E, Object.assign({ v: VV }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', keyOf[id]);
         ms.filter(m => m !== P.best && ptsOf(E, S, m) < 16).forEach(m => { const t = Wd.ng(m), c2 = pos.clone(); c2.play(m); const oa = millPts(c2, o).size, mn = millPts(c2, me).size;
           if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残|ミルのねらいが生まれ|3つ目があいて|そろえられる点ができ/.test(t) && !oa) add(id, q, `⑦ ${pos.name(m)}: the words say the opponent has a mill point, but they have none: ${t}`);
           if (/(?<!戻っても)ミルにならない|そろわない|そろわず|減らないんだ|数はそのまま/.test(t) && E.mRm(m) !== NO) add(id, q, `⑦ ${pos.name(m)} makes a mill, but the words say it does not: ${t}`);
@@ -292,6 +309,6 @@ function verify(opt) {
         ms.filter(m => m !== P.best).forEach(m => { if (!after(m)) add(id, q, `⑦ ${pos.name(m)} also closes the opponent's mill point (the words say it stays open)`); }); } }); });
   return out;
 }
-function V20(V, m) { return ptsOf(ENG.E, V, m); }
+function V20(V, m) { return ptsOf((ENG || Object.values(ENGS)[0]).E, V, m); }
 module.exports = { verify, DONE, engine, ptsOf, syms, words3d };
 if (require.main === module) { const f = verify(); f.forEach(x => console.log(`NG ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK morris basics ' + [...DONE].join('・')); process.exit(f.length ? 1 : 0); }

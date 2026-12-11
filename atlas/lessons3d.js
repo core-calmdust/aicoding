@@ -7391,7 +7391,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../board/morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a3mb`))), Promise.all(['../board/morris/i18n.js?v=20261204-a2', '../board/morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../board/morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261211-tw`))), Promise.all(['../board/morris/i18n.js?v=20261204-a2', '../board/morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -7706,7 +7706,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     .catch(e => { this.p = null; throw e; })); } };
   /* breakthrough (2026-12-05): the data is board/breakthrough/lessons.json (the 2D's, the engine's exact answers); ビショパカ's words and the
      marks are in atlas/ls-breakthrough.js (loaded the first time) */
-  const BREAKTHROUGH = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsBreakthrough) return res(); const sc = document.createElement('script'); sc.src = 'ls-breakthrough.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const BREAKTHROUGH = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsBreakthrough) return res(); const sc = document.createElement('script'); sc.src = 'ls-breakthrough.js?v=4'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsBreakthrough.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* uttt (2026-12-05): the data is board/uttt/lessons.json (the 2D's), the words the 2D's over board/uttt/ls-facts.js — atlas/ls-uttt.js (loaded the first time) */
