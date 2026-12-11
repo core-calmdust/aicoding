@@ -555,14 +555,17 @@ function startDemo(J, scene) {
 function demoLoop(id) {
   if (id !== demoRun || !demoB || !demoB.puzzle) return;
   const alive = () => id === demoRun && document.body.dataset.screen === 'home' && !document.hidden;
-  if (!alive() || demoLoops++ >= 3) return;
+  // a phone that switches apps hides the page mid-demo: pick the demo up again when it comes back, instead of leaving it frozen half-filled
+  const later = f => { if (id === demoRun && document.hidden) document.addEventListener('visibilitychange', function h() { if (document.hidden) return; document.removeEventListener('visibilitychange', h); f(); }); };
+  if (!alive()) { later(() => demoLoop(id)); return; }
+  if (demoLoops++ >= 3) return;
   const P = demoB.puzzle, sol = P.sol || (P.sol = HE.solve(P)); if (!sol) return;
   // the order a person might fill them: the solve's rounds (easy first), then whatever is left
   const L = HE.solveLogic(P), order = []; L.rounds.forEach(r => r.placed.forEach(i => { if (!order.includes(i)) order.push(i); }));
   for (let i = 0; i < P.N; i++) if (!order.includes(i)) order.push(i);
   const moves = order.map(i => [i, sol[i]]);
   const gap = Math.max(170, Math.min(420, 7000 / moves.length));
-  let i = 0; const step = () => { if (!alive()) return; if (i >= moves.length) return; const [c, d] = moves[i++]; demoB.set(c, d); setTimeout(step, gap); };
+  let i = 0; const step = () => { if (!alive()) { later(step); return; } if (i >= moves.length) return; const [c, d] = moves[i++]; demoB.set(c, d); setTimeout(step, gap); };
   step();
 }
 
