@@ -184,27 +184,37 @@ function artFor(e) {
   const tate = e.ori === 'tate', still = document.createElement('canvas'); still.width = tate ? 240 : 320; still.height = tate ? 320 : 240;
   const sg = still.getContext('2d'); sg.fillStyle = '#000'; sg.fillRect(0, 0, still.width, still.height);
   const CAo = () => { const g = gameOf(e.id); return g && g.cab; };
+  // the title screen's logo, drawn where the game draws it (game.logoAt, else the middle of the top) and cut to what it
+  // covers; before the game's scripts are in, its name in the arcade font. Drawn into the box mw×mh round (cx, cy).
+  const dotLogo = (g, cx, cy, mw, mh) => {
+    const gm = gameOf(e.id);
+    const c = document.createElement('canvas'); c.width = gm ? gm.w : 320; c.height = gm ? gm.h : 240; const cg = c.getContext('2d'); const prev = D.use(cg);
+    if (gm && gm.logo) { const at = gm.logoAt || [gm.w / 2, gm.h * 0.2]; BB.useSprites(gm.id); gm.logo(at[0], at[1]); BB.useSprites(game.id); }
+    else D.text(e.title, 160, 100, 'm', { a: 'c', s: 2, sh: '1' });
+    D.use(prev);
+    const px = cg.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (px[(y * c.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return;
+    const lw = x1 - x0 + 1, lh = y1 - y0 + 1, k = Math.max(1, Math.floor(Math.min(mw / lw, mh / lh) * 4) / 4);
+    g.imageSmoothingEnabled = false; g.drawImage(c, x0, y0, lw, lh, Math.round(cx - lw * k / 2), Math.round(cy - lh * k / 2), lw * k, lh * k);
+  };
   return (ARTS[e.id] = {
     id: e.id, aspect: tate ? 'tate' : 'yoko', screenCanvas: still,
     marquee(g, w, h) {
       const CA = CAo(); if (CA) return CA.marquee(g, w, h);
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b1450'); gr.addColorStop(1, '#0d0820'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      const gm = gameOf(e.id);
-      // the title screen's logo, drawn where the game draws it (game.logoAt, else the middle of the top) and cut to what it
-      // covers; before the game's scripts are in, its name in the arcade font
-      const c = document.createElement('canvas'); c.width = gm ? gm.w : 320; c.height = gm ? gm.h : 240; const cg = c.getContext('2d'); const prev = D.use(cg);
-      if (gm && gm.logo) { const at = gm.logoAt || [gm.w / 2, gm.h * 0.2]; BB.useSprites(gm.id); gm.logo(at[0], at[1]); BB.useSprites(game.id); }
-      else D.text(e.title, 160, 100, 'm', { a: 'c', s: 2, sh: '1' });
-      D.use(prev);
-      const px = cg.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
-      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (px[(y * c.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      if (x1 < 0) return;
-      const lw = x1 - x0 + 1, lh = y1 - y0 + 1, k = Math.floor(Math.min((w * 0.86) / lw, (h * 0.84) / lh) * 4) / 4;
-      g.imageSmoothingEnabled = false; g.drawImage(c, x0, y0, lw, lh, Math.round((w - lw * k) / 2), Math.round((h - lh * k) / 2), lw * k, lh * k);
+      dotLogo(g, w / 2, h / 2, w * 0.86, h * 0.84);
+    },
+    // the game's name on the painted front under the control panel: the printed logo (game.cab.logo), else the title
+    // screen's dot logo
+    front(g, cx, cy, mw, mh) {
+      const CA = CAo();
+      if (CA && CA.logo) { g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowOffsetY = mh * 0.03; g.shadowBlur = mh * 0.04; CA.logo(g, cx, cy, mw, Math.min(mh * 0.42, mw * 0.16)); return; }
+      dotLogo(g, cx, cy, mw, mh * 0.8);
     },
     card(g, w, h, side) { const CA = CAo(); if (CA) return CA.card(g, w, h, side); g.fillStyle = '#120d2a'; g.fillRect(0, 0, w, h); },
     panel(g, w, h, L) { const CA = CAo(); if (CA) return CA.panel(g, w, h, L); g.fillStyle = '#1b1640'; g.fillRect(0, 0, w, h); },
-    side(g, w, h, s) { const CA = CAo(); if (CA) CA.side(g, w, h, s); },
+    side(g, w, h, s) { const CA = CAo(); if (!CA) return false; CA.side(g, w, h, s); return true; },   // false: the cabinet paints a plain one
   });
 }
 // the tube of a game standing beside the one played: its own attract loop (title, cast, scores …), kept in the art (a.S)
