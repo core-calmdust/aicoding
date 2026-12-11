@@ -10,16 +10,21 @@
    Cab.view('show'|'play', layoutFn)  Cab.frame(now)  Cab.screenRect()  Cab.resize()  Cab.redraw() (art changed: language, fonts, images) */
 (function () {
 'use strict';
-let THREE, R, scene, cam, cv, o, cab, cabShadow, scrMesh, scrTex, dims;
+let THREE, R, scene, cam, cv, o, cab, scrMesh, scrTex, dims, rig;
 let still = null, sg = null;
 const arts = [];                    // { tex, draw } — redrawn by Cab.redraw()
 // the BITBOX logo (logo.svg, tools/bitbox-logo.py): printed on the speaker panel and under the tube
 const LOGO = new Image();
 let mode = 'show', anim = null, dirty = true, lastT = 0, layoutFn = null;
-// stepping to the next cabinet in the hall: this one rolls away sideways along the row and the page fades to the room's dark;
-// the next page's cabinet rolls in from the other side (Cab.slideOut / Cab.slideIn, app.js goGame)
-let slide = null;
-const SLIDE_X = 15, SLIDE_OUT = 430, SLIDE_IN = 640;
+// The hall is a row of cabinets (こあ 2026-12-11「横に何台か筐体を並べて」): the other games stand either side, SP apart, so
+// the side art of each shows. Only the one in the middle is played; the others show their printed parts and a still of
+// their title screen (Cab.row). Stepping along the row walks the camera (and the light pool over the middle cabinet) one
+// place sideways (Cab.slideOut); the game there is then switched in on the same page (app.js) and the row is laid out
+// again around it (Cab.row, Cab.setLive, Cab.settle) — the same picture, so nothing is seen to change.
+const SP = 9.7, SLIDE_MS = 560, ARRIVE_MS = 320;
+let slide = null, camX = 0, fadeIn = 0, liveId = null;
+const built = {};                   // game id → its cabinet, built once (userData: dims, scr: the tube, tex, art)
+let placed = [];                    // the cabinets standing in the row now
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 function canvasTex(w, h, draw, opt = {}) {
@@ -30,6 +35,7 @@ function canvasTex(w, h, draw, opt = {}) {
   a.draw(); if (!opt.once) arts.push(a);
   return t;
 }
+function stillTex(c) { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; return t; }
 // the slim build has no Lambert: standard materials, rough unless said otherwise
 const mat = (p) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.72, metalness: 0 }, p));
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -50,14 +56,15 @@ function envMap() {
   return env;
 }
 
-function build() {
+function build(main) {
+  const art = o;   // this cabinet's printed parts (the draw functions below are kept and called again by Cab.redraw)
   const small = Math.min(screen.width, screen.height) < 700, Q = small ? 0.62 : 1;   // phones: lighter sheets for what is seen small
-  const yoko = o.aspect !== 'tate';
+  const yoko = art.aspect !== 'tate';
   const sw = yoko ? 4 : 3, sh = yoko ? 3 : 4;                       // screen
   const bw = sw + (yoko ? 2.3 : 2.1), bh = sh + 1.1;                // bezel: an instruction card each side of the screen
   const hw = bw / 2, top = bh / 2, bot = -bh / 2, FL = -8;          // FL: the floor
   dims = { sw, sh, bw, bh };
-  cab = new THREE.Group(); scene.add(cab);
+  cab = new THREE.Group(); if (main) scene.add(cab);
   const lam = mat({ color: 0x17141f, roughness: 0.5, envMapIntensity: 0.5 });             // black laminate
   const lamIn = mat({ color: 0x0b0a10, roughness: 0.8 });
   const tmold = mat({ color: 0xffc22e, roughness: 0.32, envMapIntensity: 0.9 });         // T-molding
@@ -83,7 +90,7 @@ function build() {
   // one printed sheet for both sides: the right side reads it with u mirrored, so its text still reads the right way
   const sideTex = canvasTex(Math.round(sideW * Q), Math.round(sideH * Q), (g, w, h) => {
     g.fillStyle = '#121019'; g.fillRect(0, 0, w, h);
-    if (o.side) o.side(g, w, h, 'L');
+    if (art.side) art.side(g, w, h, 'L');
     noise(g, w, h, 3000, 0.05);
   });
   const sideMat = mat({ map: sideTex, roughness: 0.45, envMapIntensity: 0.6 });
@@ -93,9 +100,9 @@ function build() {
     const pts = prof.getPoints(18), shp = new THREE.Shape(s === 'L' ? pts : pts.map(p => new THREE.Vector2(-p.x, p.y)));
     const ag = new THREE.ShapeGeometry(shp, 18), uv = ag.attributes.uv, pos = ag.attributes.position;
     for (let i = 0; i < uv.count; i++) { const z = s === 'L' ? pos.getX(i) : -pos.getX(i); uv.setXY(i, s === 'L' ? zN(z) : 1 - zN(z), yN(pos.getY(i))); }
-    const art = new THREE.Mesh(ag, sideMat);
-    art.rotation.y = s === 'L' ? -Math.PI / 2 : Math.PI / 2;
-    art.position.x = (s === 'L' ? -1 : 1) * (hw + TH + 2 * BV + 0.003); cab.add(art);
+    const sa = new THREE.Mesh(ag, sideMat);
+    sa.rotation.y = s === 'L' ? -Math.PI / 2 : Math.PI / 2;
+    sa.position.x = (s === 'L' ? -1 : 1) * (hw + TH + 2 * BV + 0.003); cab.add(sa);
   }
 
   /* ---- bezel, screen, instruction cards, glass ---- */
@@ -112,13 +119,14 @@ function build() {
   cab.add(bezel);
   // the frame the bezel sits in (inside of the cabinet between the side panels)
   const sill = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.06, C.cpBack + 0.1), lam); sill.position.set(0, bot - 0.03, (C.cpBack + 0.1) / 2 - 0.05); cab.add(sill);
-  scrTex = new THREE.CanvasTexture(o.screenCanvas); scrTex.magFilter = THREE.NearestFilter; scrTex.minFilter = THREE.LinearFilter; scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.generateMipmaps = false;
+  scrTex = new THREE.CanvasTexture(art.live || art.screenCanvas); scrTex.magFilter = THREE.NearestFilter; scrTex.minFilter = THREE.LinearFilter; scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.generateMipmaps = false;
   scrMesh = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false }));
   scrMesh.position.z = 0.01; cab.add(scrMesh);
+  cab.userData = { dims, scr: scrMesh, art, live: art.live ? scrTex : null, still: art.live ? null : scrTex };
   // instruction cards (portrait, 1:4) left and right of the tube
   const GAPC = 0.24, chh = Math.min(bh - 0.6, ((bw - sw) / 2 - GAPC - 0.07) * 4), cw = chh / 4;   // a little air between the tube and the cards (こあ 2026-12-11)   // fits a laptop window under the header
   for (const s of ['L', 'R']) {
-    const tex = canvasTex(512, Math.round(512 * chh / cw), (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); if (o.card) o.card(g, w, h, s); });
+    const tex = canvasTex(512, Math.round(512 * chh / cw), (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); if (art.card) art.card(g, w, h, s); });
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     const card = new THREE.Mesh(new THREE.PlaneGeometry(cw, chh), mat({ map: tex, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }));
     card.position.set((s === 'L' ? -1 : 1) * (sw / 2 + GAPC + cw / 2), 0, 0.006); cab.add(card);
@@ -149,7 +157,7 @@ function build() {
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(bw, spLen), mat({ map: grille, roughness: 0.6 }));
   sp.rotation.x = -(Math.PI / 2 - spAng); sp.position.set(0, top + 0.27, (C.mqz + 0.08) / 2 - 0.04); cab.add(sp);
   const mqH = C.roof - 0.26 - (top + 0.56), mqY = top + 0.56 + mqH / 2;
-  const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (o.marquee) o.marquee(g, w, h); });
+  const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); });
   const lit = new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false });
   const mq = new THREE.Mesh(new THREE.BoxGeometry(bw, mqH, 0.5), [lamIn, lamIn, lamIn, lamIn, lit, lamIn]);
   mq.position.set(0, mqY, C.mqz - 0.3); cab.add(mq);
@@ -160,8 +168,8 @@ function build() {
 
   /* ---- control panel ---- */
   const cpLen = Math.hypot(C.cpz - C.cpBack, bot - C.cpTop), cpAng = Math.atan2(bot - C.cpTop, C.cpz - C.cpBack);
-  const L = o.layoutPanel || { stick: [-2.05, 0.05], a: [1.15, 0.12], b: [2.05, -0.02], start: [-0.1, -0.42] };
-  const cpTex = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * cpLen / bw), (g, w, h) => { if (o.panel) o.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); });
+  const L = art.layoutPanel || { stick: [-2.05, 0.05], a: [1.15, 0.12], b: [2.05, -0.02], start: [-0.1, -0.42] };
+  const cpTex = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * cpLen / bw), (g, w, h) => { if (art.panel) art.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); });
   const cp = new THREE.Group(); cp.rotation.x = cpAng; cp.position.set(0, (bot + C.cpTop) / 2, (C.cpz + C.cpBack) / 2); cab.add(cp);
   const cpSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, cpLen), [lam, lam, mat({ map: cpTex, roughness: 0.38, envMapIntensity: 0.7 }), lam, lam, lam]);
   cpSlab.position.y = -0.05; cp.add(cpSlab);
@@ -234,7 +242,8 @@ function build() {
   for (const x of [-hw + 0.1, hw - 0.1]) for (const z of [-3.3, 1.3]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 20), blackPl); f.position.set(x, FL + 0.025, z); cab.add(f); }
   // a soft contact shadow under the cabinet
   const shTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { once: true });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 3.2, 7.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, -0.9); scene.add(shadow); cabShadow = shadow;
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 3.2, 7.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, -0.9); cab.add(shadow);
+  if (!main) return;
 
   /* ---- the hall: a carpet with a cosmic pattern, dark walls ---- */
   const carpet = canvasTex(512, 512, (g, w, h) => {
@@ -251,14 +260,17 @@ function build() {
       g.restore();
     }
   }, { repeat: 7, once: true });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), mat({ map: carpet, roughness: 0.95, envMapIntensity: 0.1 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, FL, -1); scene.add(floor);
+  carpet.repeat.set(7 * 130 / 44, 7);   // the row runs far to either side
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(130, 44), mat({ map: carpet, roughness: 0.95, envMapIntensity: 0.1 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, FL, -1); scene.add(floor);
   // lights: a cool key from the front left, warm marquee spill, the screen's glow
   scene.add(new THREE.HemisphereLight(0x8a80c8, 0x140c22, 0.9));
   const key = new THREE.DirectionalLight(0xfff2e6, 1.7); key.position.set(-6, 7, 10); scene.add(key);
   const rim = new THREE.DirectionalLight(0x7a8cff, 0.9); rim.position.set(8, 4, -6); scene.add(rim);
-  const sglow = new THREE.PointLight(0x7fd0ff, 10, 7, 2); sglow.position.set(0, -0.6, 2.2); scene.add(sglow);
-  const mglow = new THREE.PointLight(0xffc4e0, 6, 5, 2); mglow.position.set(0, C.roof + 0.2, 1.8); scene.add(mglow);
-  const pool = new THREE.SpotLight(0xffe6c8, 60, 30, 0.5, 0.7, 1.6); pool.position.set(0, 12, 6); pool.target.position.set(0, -4, 0.5); scene.add(pool, pool.target);
+  // the lights of the cabinet in front of you: they walk along with the camera
+  rig = new THREE.Group(); scene.add(rig);
+  const sglow = new THREE.PointLight(0x7fd0ff, 10, 7, 2); sglow.position.set(0, -0.6, 2.2); rig.add(sglow);
+  const mglow = new THREE.PointLight(0xffc4e0, 6, 5, 2); mglow.position.set(0, C.roof + 0.2, 1.8); rig.add(mglow);
+  const pool = new THREE.SpotLight(0xffe6c8, 60, 30, 0.5, 0.7, 1.6); pool.position.set(0, 12, 6); pool.target.position.set(0, -4, 0.5); rig.add(pool, pool.target);
 }
 const Cab = {
   ok: false,
@@ -271,7 +283,8 @@ const Cab = {
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x07050f); scene.fog = new THREE.Fog(0x07050f, 30, 62);
     scene.environment = envMap();
     cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    build(); this.ok = true; this.resize();
+    build(true); built[o.id] = cab; liveId = o.id; this.ok = true; this.resize();
+    this.arrive();
     LOGO.onload = () => this.redraw(); LOGO.src = (o.logo || 'logo.svg') + '?v=1';
     return true;
   },
@@ -298,53 +311,83 @@ const Cab = {
     const yc = (L.cy - h / 2) * Hv / h, xc = -(L.cx - w / 2) * Wv / w;
     return { p: new THREE.Vector3(xc, yc, d), q: new THREE.Quaternion() };
   },
-  showPose(t) {
-    const a = 0.42 + Math.sin(t * 0.00018) * 0.16, dist = 24, w = cv.clientWidth, h = cv.clientHeight;
+  // the slow sway runs on the wall clock, so the page opened by a step picks it up exactly where the last one left it
+  showPose() {
+    const a = 0.42 + Math.sin(Date.now() * 0.00018) * 0.16, dist = 24, w = cv.clientWidth, h = cv.clientHeight;
     const portrait = h > w * 1.1, k = portrait ? Math.min(1.75, 0.95 * h / w) : 1;
-    const p = new THREE.Vector3(Math.sin(a) * dist * k, 1.6, Math.cos(a) * dist * k);
-    const m = new THREE.Matrix4().lookAt(p, new THREE.Vector3(0, -1.7, 0), new THREE.Vector3(0, 1, 0));
+    const p = new THREE.Vector3(camX + Math.sin(a) * dist * k, 1.6, Math.cos(a) * dist * k);
+    const m = new THREE.Matrix4().lookAt(p, new THREE.Vector3(camX, -1.7, 0), new THREE.Vector3(0, 1, 0));
     return { p, q: new THREE.Quaternion().setFromRotationMatrix(m) };
   },
   place(pose) { cam.position.copy(pose.p); cam.quaternion.copy(pose.q); cam.updateMatrixWorld(); },
-  view(m, lay) {
+  view(m, lay, instant) {
     if (!this.ok) { mode = m; return; }
     if (lay) layoutFn = lay;
+    if (instant) { mode = m; anim = null; this.place(m === 'play' ? this.playPose() : this.showPose()); dirty = true; return; }   // the page opening: no swing in from nowhere
     const from = { p: cam.position.clone(), q: cam.quaternion.clone() };
     mode = m; anim = { from, t0: performance.now(), dur: m === 'play' ? 900 : 1100 };
     dirty = true;
   },
   mode() { return mode; },
   busy() { return !!anim || !!slide; },
-  // dir +1: on to the next cabinet (this one leaves to the left), -1: back to the previous one. done() runs once it is gone
+  // the row: [{ k, id, art }] — the cabinet of game id at position k (…, -1 left, 0 the one played, +1 right, …). art is
+  // like Cab.init's (its aspect, printed parts, and screenCanvas: a still of its title screen). A game's cabinet is built
+  // once; where it stands twice the copies share its meshes and textures. Beyond ±2 they wait out of sight and are shown
+  // only while walking along the row.
+  row(list) {
+    if (!this.ok) return;
+    for (const c of placed) scene.remove(c);
+    placed = [];
+    for (const { k, id, art } of list) {
+      if (!built[id]) {
+        const keep = [o, cab, scrMesh, scrTex, dims];
+        o = art; build(false); built[id] = cab;
+        [o, cab, scrMesh, scrTex, dims] = keep;
+      }
+      const c = built[id].parent ? built[id].clone() : built[id];
+      c.position.x = k * SP; c.userData.k = k; c.visible = Math.abs(k) <= 2; scene.add(c); placed.push(c);
+    }
+    dirty = true;
+  },
+  // the game played now: its tube shows canvas (the live screen); the one before goes back to its still
+  setLive(id, canvas) {
+    if (!this.ok || !built[id]) return;
+    const old = built[liveId];
+    if (old && liveId !== id) { const u = old.userData; if (!u.still) u.still = stillTex(u.art.screenCanvas); u.still.needsUpdate = true; u.scr.material.map = u.still; u.scr.material.needsUpdate = true; }
+    const u = built[id].userData;
+    if (!u.live || u.live.image !== canvas) { if (u.live) u.live.dispose(); u.live = stillTex(canvas); }
+    u.scr.material.map = u.live; u.scr.material.needsUpdate = true;
+    liveId = id; scrTex = u.live; scrMesh = u.scr; dims = u.dims; dirty = true;
+  },
+  // a still was redrawn (a game's title arrived, the language changed)
+  touch() { for (const id in built) { const u = built[id].userData; if (id !== liveId && u.still) u.still.needsUpdate = true; } dirty = true; },
+  // dir +1: walk on to the next cabinet on the right, -1: back to the one on the left. done() runs on arrival; the walk
+  // then holds there (busy) until Cab.settle()
   slideOut(dir, done) {
     if (!this.ok || mode !== 'show') { done(); return; }
-    slide = { t0: performance.now(), dur: SLIDE_OUT, a: 0, b: -dir * SLIDE_X, out: true, done };
-    cv.style.transition = `opacity ${SLIDE_OUT * 0.55}ms ease-in ${SLIDE_OUT * 0.45}ms`; cv.style.opacity = '0';
+    for (const c of placed) c.visible = true;
+    slide = { t0: performance.now(), dir, done };
   },
-  // the page opened by a step: the cabinet arrives from the side it was stepped towards, out of the dark
-  slideIn(dir) {
-    if (!this.ok) return;
-    slide = { t0: 0, wait: 2, dur: SLIDE_IN, a: dir * SLIDE_X, b: 0, out: false };   // the clock starts after the first frames (shaders, textures) are drawn
-    this.shift(slide.a); cv.style.transition = 'none'; cv.style.opacity = '0';
-    requestAnimationFrame(() => { cv.style.transition = `opacity ${SLIDE_IN * 0.5}ms ease-out`; cv.style.opacity = '1'; });
-  },
-  shift(x) { cab.position.x = x; cabShadow.position.x = x; },
+  // after the row was laid out around the cabinet walked to: the camera is back at 0 in front of it — the same view
+  settle() { if (!this.ok) return; slide = null; camX = 0; rig.position.x = 0; for (const c of placed) c.visible = Math.abs(c.userData.k) <= 2; dirty = true; },
+  // the page opens: the hall comes up out of the dark once the first frames (shaders, textures) are drawn
+  arrive() { fadeIn = 3; cv.style.transition = 'none'; cv.style.opacity = '0'; },
+  // a quick dip to the dark and back (switching to a game that is not next to this one)
+  dip(mid) { cv.style.transition = 'opacity 140ms ease-in'; cv.style.opacity = '0'; setTimeout(() => Promise.resolve(mid()).then(() => { fadeIn = 2; }), 150); },
   // called every animation frame; returns true when it drew
   frame(now) {
     if (!this.ok) return false;
-    if (slide) {
-      if (slide.wait > 0 && --slide.wait === 0) { slide.t0 = now; cv.style.transition = `opacity ${SLIDE_IN * 0.5}ms ease-out`; cv.style.opacity = '1'; }
-      const k = slide.wait > 0 ? 0 : Math.min(1, (now - slide.t0) / slide.dur);
-      const e = slide.out ? k * k * k : 1 - Math.pow(1 - k, 3);   // leaves gathering speed, arrives settling
-      this.shift(slide.a + (slide.b - slide.a) * e);
-      if (mode === 'show') this.place(this.showPose(now));
-      this.thaw(); scrTex.needsUpdate = true; R.render(scene, cam);
-      if (k >= 1) { const f = slide.done; slide = null; if (f) f(); }
+    if (fadeIn && --fadeIn === 0) { cv.style.transition = `opacity ${ARRIVE_MS}ms ease-out`; cv.style.opacity = '1'; }   // after the first frames (shaders, textures)
+    if (slide && slide.t0 != null) {
+      const k = Math.min(1, (now - slide.t0) / SLIDE_MS);
+      camX = slide.dir * SP * ease(k); rig.position.x = camX;
+      this.place(this.showPose()); this.thaw(); scrTex.needsUpdate = true; R.render(scene, cam);
+      if (k >= 1) { const f = slide.done; slide.done = null; if (f) f(); }   // holds (busy) until the game is switched in and Cab.settle()
       return true;
     }
     if (anim) {
       const k = Math.min(1, (now - anim.t0) / anim.dur), e = ease(k);
-      const to = mode === 'play' ? this.playPose() : this.showPose(now);
+      const to = mode === 'play' ? this.playPose() : this.showPose();
       cam.position.lerpVectors(anim.from.p, to.p, e); cam.quaternion.slerpQuaternions(anim.from.q, to.q, e); cam.updateMatrixWorld();
       if (k >= 1) { anim = null; if (mode === 'play') { this.place(this.playPose()); dirty = true; } }
       else this.thaw();
@@ -353,7 +396,7 @@ const Cab = {
     if (mode === 'show') {
       this.thaw();
       if (now - lastT < 33) return false; lastT = now;
-      this.place(this.showPose(now)); scrTex.needsUpdate = true; R.render(scene, cam); return true;
+      this.place(this.showPose()); scrTex.needsUpdate = true; R.render(scene, cam); return true;
     }
     // the frozen frame lies under #scr: draw its tube black, so an edge of it peeking past #scr never shows an old picture
     if (dirty) { dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }

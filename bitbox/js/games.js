@@ -11,7 +11,7 @@ window.BB_LIST = [
   { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=2', 'games/roller/stages.js?v=3', 'games/roller/music.js?v=2', 'games/roller/game.js?v=4', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=1'] },
   { id: 'fizz', dev: true, ori: 'yoko', title: 'FIZZ FORCE', files: ['games/fizz/sprites.js?v=1', 'games/fizz/physics.js?v=2', 'games/fizz/stages.js?v=2', 'games/fizz/music.js?v=2', 'games/fizz/i18n.js?v=2', 'games/fizz/game.js?v=3', 'games/fizz/cab/art.js?v=2', 'games/fizz/cab/cabinet.js?v=2'] },
 ];
-window.BB_APP = 'js/app.js?v=23';
+window.BB_APP = 'js/app.js?v=24';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);
@@ -21,13 +21,25 @@ window.BB_APP = 'js/app.js?v=23';
   if (!ids.includes(id)) id = ids[0];
   try { localStorage.setItem('bitbox-last', id); } catch (e) {}
   window.BB_GAME = id;
-  const files = BB_LIST.find(g => g.id === id).files.concat([BB_APP]);
-  // one after another (each game script expects the ones before it), from this page's folder
-  (function next(i) {
-    if (i >= files.length) return;
-    const s = document.createElement('script'); s.src = files[i]; s.async = false;
-    s.onload = () => next(i + 1);
-    s.onerror = () => { console.error('BITBOX: could not load ' + files[i]); next(i + 1); };
-    document.body.appendChild(s);
-  })(0);
+  // BB_LOAD(id): a game's scripts, one after another (each expects the ones before it), each file once. The hall loads
+  // the games beside the one played too (their cabinets stand in the row, and stepping to one switches without a reload)
+  const done = new Set(), jobs = {};
+  function script(src) {
+    if (done.has(src)) return Promise.resolve();
+    return new Promise(res => {
+      const s = document.createElement('script'); s.src = src; s.async = false;
+      s.onload = () => { done.add(src); res(); };
+      s.onerror = () => { console.error('BITBOX: could not load ' + src); res(); };
+      document.body.appendChild(s);
+    });
+  }
+  let chain = Promise.resolve();   // one game at a time: BB.loading must name the game whose scripts are running
+  window.BB_LOAD = gid => jobs[gid] || (jobs[gid] = chain = chain.then(async () => {
+    const e = BB_LIST.find(g => g.id === gid); if (!e) return null;
+    BB.loading = gid;
+    for (const f of e.files) await script(f);
+    BB.loading = null;
+    return BB.GAMES.find(g => g.id === gid) || null;
+  }));
+  BB_LOAD(id).then(() => script(BB_APP));
 })();
