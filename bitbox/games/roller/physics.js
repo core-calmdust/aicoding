@@ -12,7 +12,7 @@ const K = {
   ACC: 0.07, ACC_HI: 0.035, FRICT: 0.008, BRAKE: 0.14, TOP0: 2.2, TOP_STEP: 0.28, CRUISE: 1.2,
   JUMP: 4.5, G_UP: 0.22, G_UPREL: 0.5, G_DOWN: 0.32, VMAX: 6,
   RAMP_V: 2.8, RAMP_K: 0.7, GRIND_ACC: 0.015, POP: 4.0, POP_VX: 0.35,
-  STEP: 8, H: 22, HC: 14, W: 8, FALL_Y: 270,
+  AIR_ACC: 0.05, AIR_TO: 1.6, STEP: 8, H: 22, HC: 14, W: 8, FALL_Y: 270,
 };
 const PH = {
   K,
@@ -82,8 +82,10 @@ const PH = {
         return ev;
       }
     }
-    // in the air
+    // in the air: a little steering (→ pushes up to cruising speed, ← eases off), so a standing jump still gets you onto a ledge
     if (P.jh && !inp.jh) P.jh = false;
+    if (inp.r && P.vx < K.AIR_TO) P.vx = Math.min(K.AIR_TO, P.vx + K.AIR_ACC);
+    else if (inp.l) P.vx = Math.max(0, P.vx - K.AIR_ACC);
     P.vy += P.vy < 0 ? (P.jh ? K.G_UP : P.ramp ? K.G_UP : K.G_UPREL) : K.G_DOWN;
     if (P.vy > K.VMAX) P.vy = K.VMAX;
     const ox = P.x, oy = P.y;

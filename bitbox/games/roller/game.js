@@ -11,7 +11,8 @@ const SW = 320, SH = 240, TOPH = 16, BOTY = 224;
 const RECKEY = 'roller';
 const SPIN = 22;                 // frames for one turn of a trick
 const TRICK_PTS = [0, 500, 1200, 2500, 4000, 6000];
-const IDLE_T = 120;              // frames on the ground without a move before FLOW drains
+const IDLE_T = 90;               // frames going slow before FLOW drains
+const CRUISE_FLOW = 0.03;        // FLOW per frame while holding top speed (one speed level in about 7 s)
 const NAMES = { cone: 'CONE', punk: 'PUNK', bull: 'BULL', biker: 'BIKER', pot: 'POT' };
 
 /* ---------------- backgrounds: four layers per theme, baked once ---------------- */
@@ -175,6 +176,7 @@ const G = {
     S.frame++;
     if (S.mode === 'intro') { if (S.t === 1) Chip.play('start'); if (S.t > 130) { S.mode = 'play'; S.t = 0; Chip.play(this.def().music); } this.camStep(); return; }
     if (S.mode === 'miss') return this.stepMiss();
+    if (S.mode === 'play' && S.stop > 0) { S.stop--; return; }   // hit-stop: the world holds still for a beat on a big hit
     if (S.mode === 'clear') return this.stepClear();
     this.stepPlay();
   },
@@ -211,8 +213,12 @@ const G = {
     }
     if (S.kick) S.kick--; if (S.kcd) S.kcd--;
     if (S.spin) { S.spin++; if (S.spin > SPIN) { S.turns++; S.spinQ--; this.addFlow(6); S.spin = S.spinQ > 0 ? 1 : 0; if (S.spin) Chip.sfx('spin'); } }
-    // FLOW drains when you just roll along
-    if (P.on === 'ground' && !S.kick) { S.idle++; if (S.idle > IDLE_T) S.flow = Math.max(0, S.flow - 0.12); }
+    // FLOW: holding your top speed keeps building it (slowly; the moves build it fast); it drains only when you slow down
+    if (P.on === 'ground' && !S.kick) {
+      const top = Ph.top(this.lv()) * this.spd();
+      if (P.vx >= top * 0.92 && IN.h('r')) { S.idle = 0; if (S.flow < 100) this.addFlow(CRUISE_FLOW); }
+      else if (P.vx < top * 0.6) { S.idle++; if (S.idle > IDLE_T) S.flow = Math.max(0, S.flow - 0.2); }
+    }
     if (S.hurt) S.hurt--; if (S.inv) S.inv--;
     // time
     if (S.time > 0 && S.boss == null) { S.time--; if (S.time <= 15 * 60 && S.time % 60 === 0) Chip.sfx('tick'); if (S.time === 15 * 60) { Chip.sfx('warn'); this.pop(P.x, 90, 'HURRY UP!', 'p', 90, 1); } if (S.time === 0) return this.miss(false); }
@@ -424,7 +430,7 @@ const G = {
   carPlat(a) { const L = this.L; a.pi = L.plat.length; L.plat.push({ k: 'plat', x0: a.x - 20, x1: a.x + 20, y: a.y - 17, car: 1 }); },
   knock(a, pts, up) {
     const S = this.S;
-    a.st = 'ko'; a.vx = S.P.vx + 2.5; a.vy = -up; a.rot = 0;
+    a.st = 'ko'; a.vx = S.P.vx + 2.5; a.vy = -up; a.rot = 0; if (a.k !== 'cone') S.stop = 4;
     this.addScore(pts, a.x, a.y - 24, 'm'); this.addFlow(5); S.idle = 0;
     Chip.sfx(a.k === 'cone' ? 'cone' : 'smack'); this.stars(a.x, a.y - 10);
     if (a.k !== 'cone') S.shake = 3;
@@ -460,7 +466,7 @@ const G = {
   },
   hitBaron(a) {
     const S = this.S;
-    a.hits = (a.hits || 0) + 1; a.flash = 30; S.shake = 8; Chip.sfx('bossHit'); this.stars(a.x, a.y - 20); this.addScore(2000, a.x, a.y - 40, 'm');
+    a.hits = (a.hits || 0) + 1; a.flash = 30; S.shake = 8; S.stop = 7; Chip.sfx('bossHit'); this.stars(a.x, a.y - 20); this.addScore(2000, a.x, a.y - 40, 'm');
     if (a.hits >= a.hp) { a.st = 'down'; a.t = 0; a.vy = -4; a.y0 = a.y; a.dy = 0; Chip.stop(); Chip.sfx('bossDown'); this.addScore(20000, a.x, a.y - 52, 'p', true); this.pop(S.cam + 160, 80, 'BARON DOWN!', 'm', 150, 1); }
   },
   boom(x, y) { for (let i = 0; i < 6; i++) { const t = i / 6 * Math.PI * 2; this.S.fx.push({ k: 'boom', x, y, vx: Math.cos(t) * 1.2, vy: Math.sin(t) * 1.2 - 0.5, t: 18 }); } },
@@ -570,7 +576,9 @@ const G = {
     // geometry
     ctx.translate(-cam, 0);
     const x0 = cam - 8, x1 = cam + SW + 8;
+    this.drawPits(x0, x1, th);
     for (const s of L.solid) { if (s.x1 < x0 || s.x0 > x1) continue; this.drawSolid(s, th, s.y === GY || s.y > GY - 16); }
+    this.drawPitEdges(x0, x1);
     for (const r of L.ramp) { if (r.x1 < x0 || r.x0 > x1) continue; this.drawRamp(r); }
     for (const p of L.plat) { if (p.x1 < x0 || p.x0 > x1) continue; this.drawPlat(p, th); }
     for (const r of L.rail) { if (r.x1 < x0 || r.x0 > x1) continue; this.drawRail(r, th); }
@@ -589,8 +597,42 @@ const G = {
     }
     for (const p of S.pops) D.text(p.n, p.fix ? cam + 160 : p.x, p.y - 8, p.c, { a: 'c' });
     ctx.restore();
+    // speed lines once the FLOW is high: thin streaks rushing past, more and longer the faster you go
+    { const lv = this.lv(); if (lv >= 3 && S.mode === 'play' && S.P.vx > 2) { const n = (lv - 2) * 3, f = S.frame;
+      for (let i = 0; i < n; i++) { const y = 40 + ((i * 53 + 17) % 150), sp = 6 + (i % 3) * 3, len = 10 + lv * 3 + (i % 4) * 4, x = SW - ((f * sp + i * 97) % (SW + 60)); D.rect(x, y, len, 1, i % 3 ? '6' : '7'); } } }
     // bikers' warning at the left edge
     for (const a of S.act) if (a.k === 'biker' && a.st === 'warn' && (a.t >> 3) & 1) { D.rect(2, 150, 18, 30, 'p'); D.frame(2, 150, 18, 30, '7'); D.text('!', 8, 158, '7', { s: 2, sh: false }); D.text('<', 6, 182, 'p'); }
+  },
+  // the gaps in the road: a dark drop (water at the harbour), so a pit reads as a pit and not as more city
+  pits(x0, x1) {
+    const L = this.L, out = []; let a = null;
+    for (let x = x0; x <= x1; x += 2) { const open = !isFinite(Ph.ground(L, x)); if (open && a == null) a = x; if ((!open || x + 2 > x1) && a != null) { out.push([a, open ? x1 : x]); a = null; } }
+    // each gap with the top of its drop: the lower of the two edges (a road, or the roofs either side of an alley)
+    return out.map(([a, b]) => { const l = Ph.ground(L, a - 3), r = Ph.ground(L, b + 1); return [a, b, Math.max(isFinite(l) ? l : 0, isFinite(r) ? r : 0) || GY]; });
+  },
+  drawPits(x0, x1, th) {
+    const sea = this.def().theme === 'harbor', f = this.S.frame;
+    for (const [a, b, top] of this.pits(x0, x1)) {
+      const w = b - a;
+      if (top < GY - 16) {   // an alley between rooftops: the walls fall away into the dark
+        D.rect(a, top + 6, w, BOTY - top - 6, '1'); D.rect(a, top + 30, w, BOTY - top - 30, '0');
+        for (let y = top + 8; y < top + 30; y += 2) D.rect(a, y, w, 1, '0');
+        continue;
+      }
+      D.rect(a, top, w, BOTY - top, '0'); D.rect(a, top + 2, w, 3, '1');
+      if (sea) { D.rect(a, top + 14, w, BOTY - top - 14, 'A'); for (let x = a; x < b; x += 2) { const y = top + 14 + ((((x >> 2) + (f >> 3)) & 3) === 0 ? -1 : 0); D.px(x, y, 'y'); } }
+      else { for (let x = a + 2; x < b - 2; x += 6) D.px(x, top + 10 + ((x * 7) % 9), '2'); }
+    }
+  },
+  // hazard stripes on the road where it ends at a pit, and a warning cone painted on the last metres
+  drawPitEdges(x0, x1) {
+    for (const [a, b] of this.pits(x0, x1)) {
+      for (const [x, dir] of [[a, -1], [b, 1]]) {
+        const gy = Ph.ground(this.L, x + dir * 2); if (!isFinite(gy) || gy < GY - 16) continue;
+        for (let i = 0; i < 16; i += 4) D.rect(dir < 0 ? x - 16 + i : x + i, gy, 2, 2, 'm');
+        D.rect(dir < 0 ? x - 1 : x, gy, 1, BOTY - gy, '1');
+      }
+    }
   },
   drawSolid(s, th, road) {
     const y = s.y, x0 = s.x0, w = s.x1 - s.x0;
