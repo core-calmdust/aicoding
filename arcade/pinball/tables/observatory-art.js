@@ -503,14 +503,15 @@
     /* the orrery: a gilded sun, four planets on arms, an armillary ring, hung over the top lanes from a brass column in the
        cabinet's corner; its catching arm (a fifth arm with a magnet on a drop rod) takes the ball from the top arch */
     const OC = (T.meta && T.meta.orr) || [356, 990], MG = T.magnets && T.magnets[0];
-    const orr = new THREE.Group(); orr.position.copy(P(OC[0], OC[1], 118)); pf.add(orr);
+    const OZ = 140;   // the sun's height (over the right ramp's loop round it)
+    const orr = new THREE.Group(); orr.position.copy(P(OC[0], OC[1], OZ)); pf.add(orr);
     const colX = 500, colY = 962;
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(2.8 * S, 3.6 * S, 124 * S, 14), brass); col.position.copy(P(colX, colY, 62)); pf.add(col);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(2.8 * S, 3.6 * S, (OZ + 6) * S, 14), brass); col.position.copy(P(colX, colY, (OZ + 6) / 2)); pf.add(col);
     const colFoot = new THREE.Mesh(new THREE.CylinderGeometry(7 * S, 9 * S, 6 * S, 16), brass); colFoot.position.copy(P(colX, colY, 3)); pf.add(colFoot);
-    const colCap = new THREE.Mesh(new THREE.SphereGeometry(4.4 * S, 14, 10), brass); colCap.position.copy(P(colX, colY, 124)); pf.add(colCap);
-    { const L = Math.hypot(colX - OC[0], colY - OC[1]); const arm = new THREE.Mesh(new THREE.CylinderGeometry(1.9 * S, 1.9 * S, L * S, 10), brass); arm.rotation.order = 'YXZ'; arm.rotation.y = Math.atan2(colY - OC[1], colX - OC[0]); arm.rotation.z = Math.PI / 2; arm.position.copy(P((colX + OC[0]) / 2, (colY + OC[1]) / 2, 120)); pf.add(arm);
+    const colCap = new THREE.Mesh(new THREE.SphereGeometry(4.4 * S, 14, 10), brass); colCap.position.copy(P(colX, colY, OZ + 6)); pf.add(colCap);
+    { const L = Math.hypot(colX - OC[0], colY - OC[1]); const arm = new THREE.Mesh(new THREE.CylinderGeometry(1.9 * S, 1.9 * S, L * S, 10), brass); arm.rotation.order = 'YXZ'; arm.rotation.y = Math.atan2(colY - OC[1], colX - OC[0]); arm.rotation.z = Math.PI / 2; arm.position.copy(P((colX + OC[0]) / 2, (colY + OC[1]) / 2, OZ + 2)); pf.add(arm);
       // a scrolled bracket under the arm (a quarter ring) where it leaves the column
-      const br = new THREE.Mesh(new THREE.TorusGeometry(14 * S, 1.1 * S, 6, 16, Math.PI / 2), brass); br.rotation.order = 'YXZ'; br.rotation.y = Math.atan2(colY - OC[1], colX - OC[0]) + Math.PI; br.position.copy(P(colX - (colX - OC[0]) / L * 14, colY - (colY - OC[1]) / L * 14, 106)); pf.add(br); }
+      const br = new THREE.Mesh(new THREE.TorusGeometry(14 * S, 1.1 * S, 6, 16, Math.PI / 2), brass); br.rotation.order = 'YXZ'; br.rotation.y = Math.atan2(colY - OC[1], colX - OC[0]) + Math.PI; br.position.copy(P(colX - (colX - OC[0]) / L * 14, colY - (colY - OC[1]) / L * 14, OZ - 12)); pf.add(br); }
     const sunM = new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xff9a30, emissiveIntensity: 1.2, metalness: .3, roughness: .3 });
     const sun = new THREE.Mesh(new THREE.SphereGeometry(9 * S, 28, 18), sunM); orr.add(sun);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(58 * S, 1.1 * S, 8, 64), brass); ring.rotation.x = Math.PI / 2 - .35; orr.add(ring);
@@ -543,9 +544,38 @@
     { const bell = new THREE.Mesh(new THREE.CylinderGeometry(3.4 * S, 6.4 * S, 6 * S, 20, 1, true), brass); bell.position.y = 3 * S; cBell.add(bell);
       const top = new THREE.Mesh(new THREE.SphereGeometry(3.4 * S, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), brass); top.position.y = 6 * S; cBell.add(top);
       const coil = new THREE.Mesh(new THREE.TorusGeometry(5.2 * S, 1.3 * S, 8, 22), coilM); coil.rotation.x = Math.PI / 2; coil.position.y = 2.2 * S; cBell.add(coil); }
-    let cupZ = 96, cAng = MA, cGlow = 0;
+    let cupZ = OZ - 22, cAng = MA, cGlow = 0, cRad = MR;
     // under the magnet, on the arch: a brass ring set in the playfield (where the arm takes the ball)
     if (MG) { const ring = new THREE.Mesh(new THREE.TorusGeometry(15 * S, 1.2 * S, 6, 32), brass); ring.rotation.x = Math.PI / 2; ring.position.copy(P(MG.x, MG.y, .6)); pf.add(ring); }
+
+    /* the loop's lights: a row of jewel lamps on brass cups along the outer wire of the right ramp's loop round the orrery.
+       They idle in a slow chase, run with the ball (a bright head and a fading tail) and flash gold when the loop is made */
+    const loopR = T.rails.find(r => r.id === 'rampR'), LR = (T.meta && T.meta.loopR) || 76, loopJ = [];
+    if (loopR) {
+      const pp = loopR.path, cand = [];
+      pp.forEach((p, i) => { if (i > 0 && i < pp.length - 1 && Math.abs(Math.hypot(p[0] - OC[0], p[1] - OC[1]) - LR) < 2.5) cand.push(i); });
+      for (let k = 0; k < cand.length; k += 2) { const i = cand[k], a = pp[i - 1], b = pp[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, fx = -(b[1] - a[1]) / d, fy = (b[0] - a[0]) / d, p = pp[i];
+        loopJ.push({ x: p[0] - fx * 21, y: p[1] - fy * 21, z: p[2] + 15, s: loopR.cum[i] }); }
+    }
+    const jewG = new THREE.SphereGeometry(3.3 * S, 14, 10), jewM = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: true });
+    const jewels = new THREE.InstancedMesh(jewG, jewM, Math.max(1, loopJ.length)), cupsJ = new THREE.InstancedMesh(new THREE.CylinderGeometry(3.6 * S, 2.2 * S, 2.6 * S, 12), brass, Math.max(1, loopJ.length));
+    { const m = new THREE.Matrix4(); loopJ.forEach((j, k) => { m.makeTranslation(P(j.x, j.y, j.z).x, P(j.x, j.y, j.z).y, P(j.x, j.y, j.z).z); jewels.setMatrixAt(k, m); m.makeTranslation(P(j.x, j.y, j.z - 2.4).x, P(j.x, j.y, j.z - 2.4).y, P(j.x, j.y, j.z - 2.4).z); cupsJ.setMatrixAt(k, m); jewels.setColorAt(k, new THREE.Color(0, 0, 0)); }); }
+    if (loopJ.length) { pf.add(jewels); pf.add(cupsJ); }
+    let loopMade = 0, loopT = 0, loopBallS = -1;
+    const jc = new THREE.Color();
+    function loopLights(world, dt) {
+      if (!loopJ.length) return;
+      loopT += dt; loopMade = Math.max(0, loopMade - dt);
+      const rb = world.balls.find(b => b.mode === 'rail' && b.rail === loopR);
+      if (rb) loopBallS = rb.s; else if (loopBallS > 0 && loopBallS > loopR.len * .7) { loopMade = 1.2; loopBallS = -1; } else loopBallS = -1;
+      loopJ.forEach((j, k) => {
+        let r = .1 + .12 * Math.max(0, Math.sin(loopT * 2.2 - k * .55)), g = r * 1.1, b2 = r * 1.8;          // the idle chase (ice blue)
+        if (loopBallS >= 0) { const ds = loopBallS - j.s; const h = ds < -14 ? 0 : ds < 14 ? 1 : Math.exp(-(ds - 14) / 70); r += 6 * h; g += 5.4 * h; b2 += 7 * h; }
+        if (loopMade > 0) { const f = loopMade / 1.2, on = (Math.floor(loopT * 14) + k) % 2 ? 1 : .35; r += 7 * f * on; g += 4.6 * f * on; b2 += 1.2 * f * on; }
+        jewels.setColorAt(k, jc.setRGB(r, g, b2));
+      });
+      jewels.instanceColor.needsUpdate = true;
+    }
 
     /* the locked balls: on a brass cradle at the front of the dome's gallery, in a row (they come and go with the locks) */
     const lockSlots = [-34, 0, 34].map(d => { const a = (d - 90) * Math.PI / 180; return [Math.cos(a) * 43, Math.sin(a) * 43]; });
@@ -565,14 +595,17 @@
       update(world, dt) {
         const st = this.state;
         /* the catching arm: parked over the magnet; lowered (its coil glowing) while armed; follows the ball on its ride */
+        loopLights(world, dt);
         const cb = world.carrying ? world.carrying() : null;
-        let wantZ = 96, wantA = MA;
-        if (cb) { wantA = cb.mode === 'carry' ? Math.atan2(cb.y - OC[1], cb.x - OC[0]) : MA; wantZ = cb.z + 28; }
+        let wantZ = OZ - 22, wantA = MA, wantR = MR;
+        if (cb) { wantA = cb.mode === 'carry' ? Math.atan2(cb.y - OC[1], cb.x - OC[0]) : MA; wantZ = cb.z + 28; if (cb.mode === 'carry') wantR = Math.hypot(cb.x - OC[0], cb.y - OC[1]); }
         else if (st.orrery) wantZ = 31 + Math.sin(performance.now() / 260) * 1.5;
         if (cb && cb.mode === 'carry') { let d = wantA - cAng; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; cAng += d; cupZ = wantZ; }
         else { let d = wantA - cAng; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; cAng += d * Math.min(1, dt * 3); cupZ += (wantZ - cupZ) * Math.min(1, dt * (cb ? 14 : 3)); }
         catcher.rotation.y = cAng;
-        const drop = Math.max(1, 112 - 7 - cupZ);   // (the catcher hangs 7 mm under the orrery's 118 mm)
+        cRad = cb && cb.mode === 'carry' ? wantR : cRad + (wantR - cRad) * Math.min(1, dt * 3);   // (the head slides along the arm)
+        cHead.position.x = cRad * S; cArm.scale.x = cRad / MR; cArm.position.x = cRad / 2 * S;
+        const drop = Math.max(1, OZ - 6 - 7 - cupZ);   // (the catcher hangs 7 mm under the sun)
         cRod.scale.y = drop; cRod.position.y = (-drop / 2) * S; cBell.position.y = (-drop - 6) * S;
         cGlow += (((cb ? 1 : 0) || (st.orrery ? .55 + .45 * Math.sin(performance.now() / 160) : 0)) - cGlow) * Math.min(1, dt * 8);
         coilM.emissiveIntensity = cGlow * 2.6;
@@ -601,6 +634,24 @@
     };
   }
 
+  /* the metal ramp's floor: brushed nickel, an engraved gilt rule along each edge (a scale of degrees, the ecliptic), small
+     stars between; one tile is 120 mm of ramp (u across, v along) */
+  function rampFloorTex(THREE) {
+    const c = canvas(256, 512), g = c.getContext('2d'), r = rng(77);
+    const gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, '#8d949c'); gr.addColorStop(.5, '#c9cfd6'); gr.addColorStop(1, '#8d949c');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 512);
+    for (let i = 0; i < 1400; i++) { const y = r() * 512, a = .03 + r() * .06; g.fillStyle = r() < .5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`; g.fillRect(0, y, 256, .6 + r() * .8); }
+    // the dark enamel middle band and its gilt rules
+    g.fillStyle = 'rgba(14,22,54,.78)'; g.fillRect(52, 0, 152, 512);
+    g.fillStyle = '#e2b860'; g.fillRect(46, 0, 4, 512); g.fillRect(206, 0, 4, 512);
+    g.fillStyle = 'rgba(226,184,96,.75)'; for (let k = 0; k < 32; k++) { const y = k * 16, L = k % 4 === 0 ? 14 : 7; g.fillRect(50, y, L, 2); g.fillRect(206 - L, y, L, 2); }
+    // stars on the enamel
+    const star = (x, y, R, col) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R * .42 : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+    star(128, 128, 22, '#f0c870'); star(128, 384, 22, '#f0c870');
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(220,232,255,${.35 + r() * .5})`; g.beginPath(); g.arc(62 + r() * 132, r() * 512, .8 + r() * 1.6, 0, 7); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+
   /* ---------------- the theme ---------------- */
   function make(THREE) {
     const bumperTops = [compassTex(THREE, '#ffd27a'), compassTex(THREE, '#9cc8ff'), compassTex(THREE, '#ffb27a')];
@@ -616,6 +667,7 @@
         dropMat: () => new THREE.MeshStandardMaterial({ map: dropT, roughness: .35 }),
         moverMat: () => new THREE.MeshStandardMaterial({ map: cometT, roughness: .3, emissive: 0xffffff, emissiveMap: cometT, emissiveIntensity: .35 }),
         moverDeco: cometDeco,
+        rampFloor: () => { const t = rampFloorTex(THREE); return new THREE.MeshStandardMaterial({ map: t, metalness: .6, roughness: .3, side: THREE.DoubleSide }); },
         plastic: (pts, kind) => kind === 'sling' && pts && pts.length >= 2 ? slingPlastic(THREE, pts, pts[0][0] < 238 ? 'L' : 'R') : plasticM,
         apronMat: T => new THREE.MeshStandardMaterial({ map: apron(T), roughness: .32, metalness: 0 }),
         toys,

@@ -320,6 +320,16 @@ function drawPole(g, x, y, th, r) {
 const RECKEY = 'mochi';
 const G = {
   id: 'mochi', name: 'PETTANTAN!', screen: 'yoko', w: SW, h: SH, color: '#ffd23f',
+  // what the hall (app.js) asks of every game (spec §1)
+  music: window.MochiMusic,
+  get cab() { return window.MOCHI_CAB || null; },   // cab/cabinet.js loads after this file
+  resumeSong(S) { return STAGES[S.stage].music; },
+  saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
+  padLabels: { a: 'jump', b: 'fan' },
+  howKeys(touch) {
+    return touch ? [['✚', 'kMove'], ['A', 'kJump'], ['B', 'kFan'], ['↑', 'kPole'], ['↓+A', 'kDrop']]
+      : [['← → ↑ ↓ / WASD', 'kMove'], ['Z / Space', 'kJump'], ['X / Shift', 'kFan'], ['↓ + Z', 'kDrop']];
+  },
   S: null, L: null, bg: null, fg: null, bgStage: -1,
   bake(theme, n) { for (const k of ['bg', 'fg']) { this[k] = this[k] || document.createElement('canvas'); this[k].width = 320; this[k].height = 224; } drawBackdrop(this.bg.getContext('2d'), this.L, theme, n, this.fg.getContext('2d')); },
   boot() { this.S = this.attractState(); },

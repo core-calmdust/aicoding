@@ -6,7 +6,9 @@
      · the shots in a fan, each facing the other flipper: the drop bank (left bulge), the left orbit (spinner), the left
        ramp, the dome (scoop) between two stand-ups, the right ramp, the right orbit, the extra-ball stand-ups (right bulge)
      · the ramps come back to their own side's inlane (left ramp → left flipper → right ramp → right flipper: a combo loop);
-       the orbits join over the top
+       the right ramp is the big one: a metal ramp up the right, a wireform once round the orrery, down the right side
+     · the right orbit and the plunge go round the arch and down the left orbit; a ball round the arch from the left orbit
+       is turned back by the top-right gate into the top lanes and the pops
      · upper right: three pop bumpers under the top lanes
    ===================================================================== */
 (function (root) {
@@ -14,10 +16,11 @@
   const P = root.PinPhys || (typeof require !== 'undefined' ? require('../engine.js') : null);
   const W = 514, H = 1080, CX = 238;           // the playfield (20.25 in wide); CX: the middle of the play area (left of the shooter lane)
   const D2R = Math.PI / 180;
-  const ORR = [356, 990];                       // the orrery's centre (its sun) over the top lanes and the bumpers
+  const ORR = [356, 984];                       // the orrery's centre (its sun) over the top lanes and the bumpers
+  const LOOP_R = 76;                            // the right ramp's wireform circles the orrery at this radius
 
   function build() {
-    const B = P.Builder({ W, H, slope: 6.5, balls: 4, drainY: -30, meta: { name: 'observatory', CX, pace: .8, orr: ORR } });
+    const B = P.Builder({ W, H, slope: 6.5, balls: 4, drainY: -30, meta: { name: 'observatory', CX, pace: .8, orr: ORR, loopR: LOOP_R } });
     const mx = x => 2 * CX - x, mir = p => [mx(p[0]), p[1]];
     const ARC_C = [265, 830], ARC_R = 247;
     const rail3 = (ctrl, n) => { const pts = []; for (let i = 0; i < ctrl.length - 1; i++) { const a = ctrl[i], c = ctrl[i + 1]; for (let k = 0; k < n; k++) { const t = k / n; pts.push([0, 1, 2].map(j => a[j] + (c[j] - a[j]) * t)); } } pts.push(ctrl[ctrl.length - 1].slice()); return smooth(pts); };
@@ -91,12 +94,24 @@
       const q = rampL.path[bi];
       B.branch('rampL', { at: rampL.cum[bi] / rampL.len, into: 'scoop', path: rail3([q, [140, 892, q[2] - 4], [184, 910, q[2] - 10], [222, 904, q[2] - 18], [240, 884, 30], [238, 866, 20], [238, 852, 12]], 5).slice(1) });
     }
-    /* ---- the right ramp (eclipse): faces the left flipper; up, then over the right orbit down to the RIGHT inlane ---- */
+    /* ---- the right ramp (eclipse): faces the left flipper. A polished metal ramp climbs the right side past the pop bumpers,
+       a chrome wireform carries the ball once round the orrery (an orbit round the sun, rising as it goes), crosses over its
+       own climb and comes down the right side to the RIGHT inlane ---- */
     const rrA = [326, 617], rrB = [388, 593];
     B.wall([[318, 604], rrA, [322, 700]], { r: 2, mat: 'plastic', h: 30, style: 'rampSide' });
     B.wall([[396, 576], rrB, [386, 690]], { r: 2, mat: 'plastic', h: 30, style: 'rampSide' });
     B.post(rrA[0], rrA[1], 5, { style: 'metalPost' }); B.post(rrB[0], rrB[1], 5, { style: 'metalPost' });
-    B.rail('rampR', { entry: { a: rrB, b: rrA }, path: rail3([[357, 620, 0], [358, 690, 22], [364, 736, 36], [396, 758, 48], [438, 752, 56], [456, 700, 60], [458, 620, 56], [458, 530, 44], [452, 450, 30], [432, 396, 16], [416, 368, 6]], 6), exit: { at: [404, 350], dir: -102 * D2R, k: .4 }, style: 'clear', wireFrom: .45 });
+    {
+      const climb = rail3([[357, 620, 0], [358, 690, 20], [372, 752, 34], [404, 806, 44], [428, 862, 52], [434, 914, 58]], 6);
+      // the loop climbs steadily in true height (the playfield's tilt counted: the wire rises most where the loop comes down the
+      // table), so a ball that doesn't make it always rolls back out of the mouth (never rests in a hollow)
+      const SN = Math.sin(6.5 * D2R), CS = Math.cos(6.5 * D2R), zFor = (y, h) => (h - y * SN) / CS;
+      const loop = [], th0 = -20 * D2R, th1 = 282 * D2R, LN = 38, H0 = 62 * CS + (ORR[1] + Math.sin(th0) * LOOP_R) * SN;
+      for (let k = 0; k <= LN; k++) { const t = k / LN, a = th0 + (th1 - th0) * t, y = ORR[1] + Math.sin(a) * LOOP_R; loop.push([ORR[0] + Math.cos(a) * LOOP_R, y, zFor(y, H0 + 28 * t)]); }
+      const hE = H0 + 28, down = rail3([loop[LN], [410, 914, zFor(914, hE + 2)], [444, 904, zFor(904, hE + 3)], [466, 876, zFor(876, hE + 1)], [471, 800, 84], [468, 700, 70], [460, 600, 55], [458, 530, 44], [452, 450, 30], [432, 396, 16], [416, 368, 6]], 6).slice(1);
+      const path = smooth(climb.concat(loop.slice(1), down));
+      B.rail('rampR', { entry: { a: rrB, b: rrA }, path, exit: { at: [404, 350], dir: -102 * D2R, k: .4 }, style: 'metal', wireFrom: climb.length, side: .02 });
+    }
 
     /* ---- the centre: the dome (scoop) on the middle line with a wide mouth, the two green stand-ups either side ---- */
     B.wall([[205, 698], [212, 730], [212, 770], [226, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
@@ -106,8 +121,18 @@
     B.scoop('scoop', 238, 774, { r: 20, vmax: 6500, eject: [-96 * D2R, 1250] });
     // the dome's stone base stands on the playfield: a ball going up past the scoop glances off it
     B.post(238, 834, 36, { vis: false, mat: 'wood' });
-    B.target('t1', [168, 660], [180, 674]);
-    B.target('t2', [296, 674], [308, 660]);
+    // (each stand-up stands a full ball and more off the mouth's post: the channel between the telescope ramp's wall and the
+    // dome must let a ball out)
+    B.target('t1', [164, 652], [176, 666]);
+    B.target('t2', [300, 666], [312, 652]);
+    // behind each stand-up, a guide from the ramp's wall down onto its top end: a ball in the pocket beside the dome rolls off
+    // toward the mouth's post (out), never into the corner between the wall and the target
+    B.wall([[156, 688], [176, 667]], { r: 2, mat: 'metal', h: 30, style: 'guide' });
+    B.wall([[322, 688], [300, 667]], { r: 2, mat: 'metal', h: 30, style: 'guide' });
+    // and the pocket is closed from above: a wall from each ramp's inner wall up to the dome's stone base (a ball coming down
+    // behind the dome slides off it under the ramp and out of the ramp's mouth)
+    B.wall([[156, 700], [178, 768], [206, 812]], { r: 2, mat: 'metal', h: 36, style: 'guide' });
+    B.wall([[322, 700], [298, 768], [270, 812]], { r: 2, mat: 'metal', h: 36, style: 'guide' });
     // the comet: a moving target that sweeps across the front of the dome in a slot (up during a round and the eclipse)
     B.mover('comet', [188, 612], [288, 612], { w: 26, speed: 125, pause: .4 });
     // the dome's doors: two brass blades that rise at the mouth's posts and fan out into a wide funnel (the extra ball, the wizard)
@@ -118,12 +143,16 @@
     B.rollover('lane1', 313, 944); B.rollover('lane2', 359, 944); B.rollover('lane3', 405, 944);
     B.bumper('pop1', 318, 866); B.bumper('pop2', 396, 862); B.bumper('pop3', 356, 800);
     B.wall([[284, 930], [282, 892]], { r: 2, mat: 'metal', h: 32, style: 'guide' });
+    // the top-right one-way gate across the arch: the plunge and the right orbit go through it; a ball round the arch from the
+    // left orbit is turned back off it into the top lanes, down through the pop bumpers
+    B.gate('g_top', [431, 960], [459, 981], { dir: 1 });
     B.post(284, 934, 4.5, { style: 'rubberPost' });
     // the orrery's magnet: on the top arch, where every orbit passes (under the orrery's catching arm). Armed, it catches the
     // ball, the arm lifts it, swings it round the gilded sun as a planet and sets it down in the middle top lane
     {
-      const OC = ORR, R = 47.5, a0 = Math.atan2(1031 - OC[1], 380 - OC[0]), a1 = Math.atan2(944 - OC[1], 359 - OC[0]) + Math.PI * 2, ride = [[380, 1031, 40], [380, 1031, 95]];
-      for (let k = 1; k <= 40; k++) { const a = a0 + (a1 - a0) * k / 40; ride.push([OC[0] + Math.cos(a) * R, OC[1] + Math.sin(a) * R, 95]); }
+      // (it moves in under the loop's wireform before it rises, then circles inside it, high over the lanes)
+      const OC = ORR, R = 40, a0 = Math.atan2(1031 - OC[1], 380 - OC[0]), a1 = Math.atan2(944 - OC[1], 359 - OC[0]) + Math.PI * 2, ride = [[380, 1031, 16], [OC[0] + Math.cos(a0) * R, OC[1] + Math.sin(a0) * R, 24], [OC[0] + Math.cos(a0) * R, OC[1] + Math.sin(a0) * R, 117]];
+      for (let k = 1; k <= 40; k++) { const a = a0 + (a1 - a0) * k / 40; ride.push([OC[0] + Math.cos(a) * R, OC[1] + Math.sin(a) * R, 117]); }
       ride.push([359, 944, 40], [359, 944, 0]);
       B.magnet('orrery', 380, 1031, { r: 26, hold: .55, ride, rideT: 3.4, out: [-90 * D2R, 260] });
     }
@@ -160,7 +189,7 @@
     // the top lanes
     [313, 359, 405].forEach((x, i) => L('lane' + (i + 1), x, 912, { shape: 'circle', size: 6, color: GOLD }));
     // the stand-ups and drops
-    L('t1', 186, 654, { shape: 'circle', size: 5.5, color: GRN }); L('t2', 290, 654, { shape: 'circle', size: 5.5, color: GRN });
+    L('t1', 182, 646, { shape: 'circle', size: 5.5, color: GRN }); L('t2', 294, 646, { shape: 'circle', size: 5.5, color: GRN });
     DK.forEach(([k0, k1], i) => { const p = ep((k0 + k1) / 2, 18); L('u' + (3 - i), p[0], p[1], { shape: 'circle', size: 5.5, color: VIO }); });
     DK.forEach(([k0, k1], i) => { const p = dp((k0 + k1) / 2, 22); L('d' + (i + 1), p[0], p[1], { shape: 'rect', size: 4, sx: 1.6, rot: -24 + 90, color: RED }); });
     L('orbR', 455, 690, { shape: 'circle', size: 5.5, color: ICE });
@@ -172,7 +201,7 @@
   // a light smoothing of a rail path (a few passes of neighbour averaging, ends kept)
   function smooth(pts) { let p = pts; for (let k = 0; k < 3; k++) p = p.map((q, i) => i === 0 || i === p.length - 1 ? q : [0, 1, 2].map(j => (p[i - 1][j] + 2 * q[j] + p[i + 1][j]) / 4)); return p; }
 
-  const api = { build, W, H, CX, ORR };
+  const api = { build, W, H, CX, ORR, LOOP_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   (root.PinTables = root.PinTables || {}).observatory = api; root.PinTable = api;
 })(typeof self !== 'undefined' ? self : this);
