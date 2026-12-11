@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>thumb</title>
+<!-- ともしびギャラリー — the 1200×900 card picture (images/gallery.webp): node tools/pzthumb.js gallery
+     A 10×10 gallery in the oak room, its lamps set from the upper left until about two thirds of them are lit. -->
+<link href="../../../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../../../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
+<link href="../../../tools/pzthumb.css?v=1" rel="stylesheet">
+<style>:root{--bg:radial-gradient(ellipse 72% 66% at 62% 46%,#fdf6ea,#f3e3c8 60%,#e4c99f);--panel:#5a3a24;--panel-edge:0 40px 80px -42px rgba(70,40,16,.65);
+--ink:#4a2c18;--glow:0 3px 0 rgba(255,255,255,.85),0 0 34px rgba(255,200,110,.75);--sub:#a0602a;--bar:linear-gradient(90deg,#ffd88a,#d9822b,#8a5a2a);--barsh:0 0 18px rgba(217,130,43,.5);--fs:78px}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}</style>
+</head><body><div class="ttl"><h1>ともしび<br>ギャラリー</h1><div class="bar"></div><p>LAMPLIGHT GALLERY</p></div><div class="wrap"><canvas id="c"></canvas></div>
+<script src="../engine.js"></script><script src="../board.js"></script>
+<script>
+const E = GalleryEngine, PART = .66;
+const J = E.daily('2026-12-11', 'h');
+const P = E.parse(J), st = E.newState(P), L = E.solveLogic(P);
+const lamps = [...Array(J.n * J.n).keys()].filter(i => L.s[i] === 2).sort((a, b) => (a % J.n + (a / J.n | 0) * .9) - (b % J.n + (b / J.n | 0) * .9));
+lamps.slice(0, Math.round(lamps.length * PART)).forEach(i => E.set(P, st, i, 2));
+const B = GalleryBoard.create(document.getElementById('c'), { theme: 'oak', topGap: () => 44, botGap: () => 44 });
+B.load(P, st);
+setTimeout(() => { document.title = 'ready'; }, 1800);
+</script></body></html>
