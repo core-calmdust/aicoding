@@ -133,7 +133,9 @@ class Chip extends AudioWorkletProcessor {
     }
     const out = iv > 0 && v.vol > 0 ? Math.max(1, Math.ceil(iv * v.vol / 15)) : 0;
     let arp = 0;
-    if (inst.arp && inst.arp.length) { const [val, nx] = this.seq(inst.arp, inst.arpLoop, -1, v.ia, false); arp = val; v.ia = nx; }
+    // arpX: arp steps per 60 Hz tick (2 = a 120 Hz arpeggio, switched mid-tick in process(): こあ「startのアルペジオ、もう少し早めがいい」)
+    let arps = null;
+    if (inst.arp && inst.arp.length) { const k = inst.arpX || 1; arps = []; for (let j = 0; j < k; j++) { const [val, nx] = this.seq(inst.arp, inst.arpLoop, -1, v.ia, false); arps.push(val); v.ia = nx; } arp = arps[0]; }
     if (inst.pit && inst.pit.length) {
       if (v.ip < inst.pit.length) { v.pacc += inst.pit[v.ip]; v.ip++; if (v.ip >= inst.pit.length && inst.pitLoop != null && inst.pitLoop >= 0) v.ip = inst.pitLoop; }
     }
@@ -150,11 +152,13 @@ class Chip extends AudioWorkletProcessor {
       const idx = Math.max(0, Math.min(15, Math.round(v.pitch) + arp));
       v.nper = NOISE_P[idx]; v.outVol = out; return;
     }
-    const f = mtof(v.pitch + arp + v.pacc / 16 + vib);
-    let per;
-    if (v.kind === 't') { per = Math.max(2, Math.min(2047, Math.round(CPU / (32 * f) - 1))); v.freq = CPU / (32 * (per + 1)); }
-    else if (v.kind === 's') { per = Math.max(1, Math.min(4095, Math.round(CPU / (14 * f) - 1))); v.freq = CPU / (14 * (per + 1)); }
-    else { per = Math.max(8, Math.min(v.kind === 'v' ? 4095 : 2047, Math.round(CPU / (16 * f) - 1))); v.freq = CPU / (16 * (per + 1)); }
+    const qf = a => {   // the frequency the chip's period register can really make
+      const f = mtof(v.pitch + a + v.pacc / 16 + vib); let per;
+      if (v.kind === 't') { per = Math.max(2, Math.min(2047, Math.round(CPU / (32 * f) - 1))); return CPU / (32 * (per + 1)); }
+      if (v.kind === 's') { per = Math.max(1, Math.min(4095, Math.round(CPU / (14 * f) - 1))); return CPU / (14 * (per + 1)); }
+      per = Math.max(8, Math.min(v.kind === 'v' ? 4095 : 2047, Math.round(CPU / (16 * f) - 1))); return CPU / (16 * (per + 1));
+    };
+    v.freq = qf(arp); v.arpF = arps && arps.length > 1 ? arps.map(qf) : null;
     v.outVol = v.kind === 't' ? (out > 0 ? 1 : 0) : out;
   }
   // per-sample generators -------------------------------------------------------------
@@ -229,6 +233,7 @@ class Chip extends AudioWorkletProcessor {
       if (this.playing && !this.paused) {
         this.macc = (this.macc || 0) + this.tempo;
         if (this.macc >= this.spt) { this.macc -= this.spt; this.stepMusic(); }
+        for (const v of mv) if (v.arpF) v.freq = v.arpF[Math.min(v.arpF.length - 1, (this.macc / this.spt * v.arpF.length) | 0)];
       }
       let m = 0;
       // pause: the sequencer stops and the held notes fade out in ~10 ms (they must not ring on under the pause menu)
