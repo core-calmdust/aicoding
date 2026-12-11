@@ -1187,7 +1187,7 @@ body.sskdark .sech h2,body.sskdark .hwrap>h2{color:#fff}
 @media (min-width:1040px){ #play{background:var(--hfb)} #play .pboard{box-shadow:0 20px 60px -30px rgba(80,50,20,.6)} }
 .hdemo{background:#f6efe3;border-radius:20px;overflow:hidden}
 .hdemo-tag{background:rgba(70,45,22,.5);color:#fbf4e6}
-.hfr-stage{--hfb:#f6efe3;background:#f6efe3}
+.hfr-stage{--hfb:#f6efe3;background:#f6efe3;--text:#3b2b1f;--mute:#7a6656;--card:rgba(255,255,255,.9);--line:rgba(80,50,30,.14)}   /* (2026-12-11) the stage is light in every theme: the お手本 tag and the replay button take dark ink (they were near-white on it) */
 .hfr-ric{display:inline-grid;place-items:center;width:1.25em;height:1.25em;margin-inline-end:.35em;vertical-align:-.18em;border-radius:.4em;background:var(--soft);color:var(--acc)}
 .hfr-ric svg{width:.82em;height:.82em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lvart canvas,.stt canvas,.dart canvas,.vpic canvas{border-radius:12px}
