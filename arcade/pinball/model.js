@@ -60,6 +60,7 @@
         steel: std({ color: 0xe8e8ec, metalness: 1, roughness: .17 }),
         steelDull: std({ color: 0xb8bcc4, metalness: 1, roughness: .32, roughnessMap: brushed }),
         chrome: std({ color: 0xffffff, metalness: 1, roughness: .04 }),
+        rampMetal: std({ color: 0xc8ced6, metalness: .55, roughness: .34, roughnessMap: brushed, side: THREE.DoubleSide }),
         rubber: std({ color: theme.rubber || 0xf0ede4, roughness: .55 }),
         rubberBlack: std({ color: 0x151515, roughness: .5 }),
         rubberRed: std({ color: theme.flipperRubber || 0xb3242a, roughness: .45 }),
@@ -233,34 +234,52 @@
       });
       T.kickers.forEach(k => { const m = new THREE.Mesh(new THREE.CircleGeometry(9 * S, 24), mats.black); m.rotation.x = -Math.PI / 2; m.position.copy(P(k.x, k.y - 20, .3)); pf.add(m); });
 
+      /* a rail's support: the nearest wall within reach (a post up from its top, a bracket across); out past the top arch, a
+         post down to the playfield; otherwise none (nothing ever stands in a lane) */
+      const wallSegs = T.prims.filter(q => q.t === 's' && (q.kind === 'wall') && q.h >= 25 && q.vis !== false);
+      function support(me2, p, r, half) {
+        let best = null, bd = 1e9;
+        for (const q of wallSegs) { const ex = q.bx - q.ax, ey = q.by - q.ay, L2 = ex * ex + ey * ey || 1, t = Math.max(0, Math.min(1, ((p[0] - q.ax) * ex + (p[1] - q.ay) * ey) / L2)), x = q.ax + ex * t, y = q.ay + ey * t, d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = [x, y, q.h]; } }
+        const reach = (half || 17) + 26;
+        if (best && bd < reach && best[2] < p[2] - 4) {
+          const hw = half || 17, ux = (best[0] - p[0]) / (bd || 1), uy = (best[1] - p[1]) / (bd || 1), ez = p[2] + (half ? 20 : 14);
+          const ex = p[0] + ux * Math.min(hw, bd), ey = p[1] + uy * Math.min(hw, bd);
+          cyl(me2, best[0], best[1], 1.7, ez - best[2], best[2], 8);
+          if (bd > hw + 1) tube(me2, [[best[0], best[1], ez], [ex, ey, ez]], 1.3, false, 3);
+        }
+      }
       /* rails: clear ramps and wireforms */
       const railMeshes = [];
       T.rails.forEach(r => {
         const path = r.path, n = path.length, wf = Math.max(1, Math.round((r.wireFrom != null ? (r.wireFrom < 1 ? r.wireFrom * (n - 1) : r.wireFrom) : n)));
-        const w = r.width / 2, floor = Mesher(), side = Mesher(), wire = Mesher();
+        const w = r.width / 2, floor = Mesher(), side = Mesher(), wire = Mesher(), WH = r.style === 'metal' ? 24 : 30;
         const frame = i => { const a = path[Math.max(0, i - 1)], b = path[Math.min(n - 1, i + 1)]; let dx = b[0] - a[0], dy = b[1] - a[1]; const d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; };
         // the plastic part: a floor and two walls
         for (let i = 0; i < Math.min(wf, n - 1); i++) {
           const p0 = path[i], p1 = path[i + 1], f0 = frame(i), f1 = frame(i + 1);
           const L0 = [p0[0] + f0[0] * w, p0[1] + f0[1] * w], R0 = [p0[0] - f0[0] * w, p0[1] - f0[1] * w], L1 = [p1[0] + f1[0] * w, p1[1] + f1[1] * w], R1 = [p1[0] - f1[0] * w, p1[1] - f1[1] * w];
           const up = new V3(0, 1, 0);
-          floor.quad(P(L0[0], L0[1], p0[2] - 1), P(R0[0], R0[1], p0[2] - 1), P(R1[0], R1[1], p1[2] - 1), P(L1[0], L1[1], p1[2] - 1), up);
-          [[L0, L1, f0], [R1, R0, f0]].forEach(([a, b, f], k) => { const z0 = k ? p1[2] : p0[2], z1 = k ? p0[2] : p1[2], n2 = P(f[0] * (k ? -1 : 1), f[1] * (k ? -1 : 1), 0).normalize(); side.quad(P(a[0], a[1], z0 - 1), P(b[0], b[1], z1 - 1), P(b[0], b[1], z1 + 30), P(a[0], a[1], z0 + 30), n2); });
+          const v0 = r.cum[i] / 120, v1 = r.cum[i + 1] / 120;
+          floor.quad(P(L0[0], L0[1], p0[2] - 1), P(R0[0], R0[1], p0[2] - 1), P(R1[0], R1[1], p1[2] - 1), P(L1[0], L1[1], p1[2] - 1), up, [[0, v0], [1, v0], [1, v1], [0, v1]]);
+          [[L0, L1, f0], [R1, R0, f0]].forEach(([a, b, f], k) => { const z0 = k ? p1[2] : p0[2], z1 = k ? p0[2] : p1[2], n2 = P(f[0] * (k ? -1 : 1), f[1] * (k ? -1 : 1), 0).normalize(); side.quad(P(a[0], a[1], z0 - 1), P(b[0], b[1], z1 - 1), P(b[0], b[1], z1 + WH), P(a[0], a[1], z0 + WH), n2); });
         }
         // the plastic walls' rolled top edges (they catch the light and draw the ramp's shape)
-        if (wf > 1) { const ed = Mesher(); [1, -1].forEach(k => { const pts = path.slice(0, Math.min(wf, n - 1) + 1).map((p, i) => { const f = frame(i); return [p[0] + f[0] * w * k, p[1] + f[1] * w * k, p[2] + 30]; }); tube(ed, pts, 1.4, false, pts.length * 2); const lo = path.slice(0, Math.min(wf, n - 1) + 1).map((p, i) => { const f = frame(i); return [p[0] + f[0] * w * k, p[1] + f[1] * w * k, p[2] - 1]; }); tube(ed, lo, .9, false, lo.length * 2); }); const em = new THREE.Mesh(ed.build(), mats.plasticEdge); em.renderOrder = 3; pf.add(em); }
+        if (wf > 1) { const ed = Mesher(); [1, -1].forEach(k => { const pts = path.slice(0, Math.min(wf, n - 1) + 1).map((p, i) => { const f = frame(i); return [p[0] + f[0] * w * k, p[1] + f[1] * w * k, p[2] + WH]; }); tube(ed, pts, r.style === 'metal' ? 2 : 1.4, false, pts.length * 2); const lo = path.slice(0, Math.min(wf, n - 1) + 1).map((p, i) => { const f = frame(i); return [p[0] + f[0] * w * k, p[1] + f[1] * w * k, p[2] - 1]; }); tube(ed, lo, .9, false, lo.length * 2); }); const em = new THREE.Mesh(ed.build(), r.style === 'metal' ? mats.chrome : mats.plasticEdge); if (r.style !== 'metal') em.renderOrder = 3; pf.add(em); }
         // the wireform: four wires (two under the ball, two at the sides)
         if (wf < n - 1) {
           const seg = path.slice(Math.max(0, wf - 1));
           const off = (dx, dz) => seg.map((p, j) => { const i = Math.max(0, wf - 1) + j, f = frame(i); return [p[0] + f[0] * dx, p[1] + f[1] * dx, p[2] + dz]; });
           [[-9, 0], [9, 0], [-17, 14], [17, 14]].forEach(([dx, dz]) => tube(wire, off(dx, dz), 1.5, false, seg.length * 3));
-          // supports down to the playfield every ~180 mm
-          for (let j = 0; j < seg.length; j += 10) { const p = seg[j]; if (p[2] < 12) continue; cyl(wire, p[0], p[1], 1.6, p[2] - 2, 0, 8); }
+          // supports every ~10 points: a post up from the nearest wall (never one standing in a lane) and a bracket across to the wire
+          for (let j = 4; j < seg.length - 2; j += 9) { const p = seg[j]; if (p[2] < 14) continue; support(wire, p, r); }
         }
-        // the plastic part's posts
-        for (let i = 8; i < wf; i += 14) { const p = path[i]; if (p[2] > 14) cyl(me('steel'), p[0], p[1], 2, p[2] - 1, 0, 10); }
-        const fm = new THREE.Mesh(floor.build(), r.style === 'tint' ? mats.plasticTint : mats.plasticClear); fm.renderOrder = 2; pf.add(fm);
-        const sm = new THREE.Mesh(side.build(), mats.plasticClear); sm.renderOrder = 3; pf.add(sm);
+        // the ramp's own posts (from the nearest wall, as the wireform's)
+        for (let i = 8; i < wf; i += 14) { const p = path[i]; if (p[2] > 14) support(me('steel'), p, r, w); }
+        // the table's extra hangers for this rail ([x, y, z] on the rail → a strut to a point [x2, y2, z2])
+        (r.hang || []).forEach(h => { tube(me('brass'), [[h[0], h[1], h[2]], [h[3], h[4], h[5]]], 1.8, false, 4); });
+        const metal = r.style === 'metal';
+        const fm = new THREE.Mesh(floor.build(), metal ? (art.rampFloor ? art.rampFloor(r) : mats.rampMetal) : r.style === 'tint' ? mats.plasticTint : mats.plasticClear); if (!metal) fm.renderOrder = 2; pf.add(fm);
+        const sm = new THREE.Mesh(side.build(), metal ? mats.rampMetal : mats.plasticClear); if (!metal) sm.renderOrder = 3; pf.add(sm);
         if (!wire.empty()) pf.add(new THREE.Mesh(wire.build(), mats.steel));
         railMeshes.push({ r, fm, sm });
       });
@@ -273,7 +292,7 @@
         const frame = i => { const a = seg[Math.max(0, i - 1)], b = seg[Math.min(n - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; };
         const off = (dx, dz) => seg.map((p, i) => { const f = frame(i); return [p[0] + f[0] * dx, p[1] + f[1] * dx, p[2] + dz]; });
         [[-9, 0], [9, 0], [-17, 14], [17, 14]].forEach(([dx, dz]) => tube(wire, off(dx, dz), 1.5, false, n * 3));
-        for (let j = 6; j < n - 2; j += 10) { const p = seg[j]; if (p[2] > 12) cyl(wire, p[0], p[1], 1.6, p[2] - 2, 0, 8); }
+        for (let j = 6; j < n - 2; j += 10) { const p = seg[j]; if (p[2] > 14) support(wire, p, br); }
         pf.add(new THREE.Mesh(wire.build(), mats.steel));
         // the flap: pivots at the fork on the branch's outer side; lies along the main rail (off) or swings across it (on)
         const p0 = seg[0], q1 = seg[Math.min(n - 1, 3)], a = r.path;

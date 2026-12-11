@@ -102,7 +102,9 @@
       rail(id, o) {
         const P = o.path, seg = []; let s = 0; const cum = [0];
         for (let i = 1; i < P.length; i++) { const d = hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]); s += d; cum.push(s); }
-        const r = { id, entry: o.entry, path: P, cum, len: s, exit: o.exit, wire: !!o.wire, minV: o.minV || 0, drag: o.drag != null ? o.drag : (o.wire ? .018 : .012), side: o.side != null ? o.side : .035, made: o.made || .97, vis: o.vis !== false, width: o.width || 52, style: o.style };
+        const r = { id, entry: o.entry, path: P, cum, len: s, exit: o.exit, wire: !!o.wire, minV: o.minV || 0, drag: o.drag != null ? o.drag : (o.wire ? .018 : .012), side: o.side != null ? o.side : .035, made: o.made || .97, vis: o.vis !== false, width: o.width || 52, style: o.style, wireFrom: o.wireFrom, hang: o.hang };
+        // where the wireform begins (mm along the rail; wireFrom: a fraction of the rail, or a path index from 1 on)
+        r.wireS = o.wireFrom == null ? null : o.wireFrom < 1 ? o.wireFrom * s : cum[Math.min(cum.length - 1, Math.round(o.wireFrom))];
         T.rails.push(r); return r;
       },
       // a diverter on a rail: past the fraction 'at' of the rail, while it is switched on (W.setDiverter), the ball leaves on
@@ -257,6 +259,8 @@
         b.x += nx * pen; b.y += ny * pen;
         const vn = -(b.vx * nx + b.vy * ny);
         const J = contact(b, nx, ny, 0, 0, p.m, 0, p.kind);
+        // balanced on the crown of a post (or a wall's end): no real ball stays there, a hair of imperfection tips it off
+        if (ny > .9 && hyp(b.vx, b.vy) < 30 && (p.t !== 's' || (qx === p.ax && qy === p.ay) || (qx === p.bx && qy === p.by))) b.vx += (nx > 0 || (nx === 0 && rnd() < .5) ? 1 : -1) * .05;   // (per 1/2400 s step: about 120 mm/s², a half-degree of unevenness)
         if (J > 0) {
           hitEvent(b, p, vn, qx, qy);
           if (p.kind === 'bumper') { const B2 = T.bumpers.find(q => q.p === p); if (B2 && W.t - B2.t > .06 && !W.tilted) { B2.t = W.t; const out = b.vx * nx + b.vy * ny, k = p.kick * (.92 + rnd() * .16); if (out < k) { b.vx += nx * (k - out); b.vy += ny * (k - out); } emit('sw', { id: p.id, dev: 'bumper', ball: b.id, x: p.x, y: p.y }); } }
