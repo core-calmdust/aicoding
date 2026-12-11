@@ -43,3 +43,4 @@ URL: https://core-calmdust.github.io/aicoding/sumcross/ ／ 2026-12-11 ALPHA 公
 - ユーザー「大百科の方のアイコンはルールが決まっているのでそちらに合わせて変更 / calm〜のTOPの方は今のでOK」：大百科のアイコンは他のゲームと同じ台座つきの3D盤（atlas/icons3d.js の ICONS.sumcross：ヒントのマス3つ・白マスに赤えんぴつの数字、最後のマスの5が浮く）。images/atlas/sumcross.webp は atlas/tools/icons.html で描いて icon-post.py で整える。CALMDUST トップのアイコン（images/icons/sumcross.svg）はそのまま。
 - ユーザー「大百科の方のゲーム一覧SSはゲーム盤面オンリーで良いです（CALMDUSTトップとは違うSS）」：atlas/shots/sumcross.webp は盤面だけ。トップの images/sumcross.webp はタイトルカード（tools/thumb.html）。
 - ランキングは共通部品 AxBook.rank（表彰台つき2ペイン）。実績・図鑑・スタンプ帳の模様とスタンプは shared/axbook.js の sumcross（ヒントのマスと白マス）。
+- 2026-12-11 描画：リモートのブラウザには WebGL がなく icons.html が描けない（`?dbg=1` で「Error creating WebGL context」）。ヘッドレス Chrome（`--use-gl=swiftshader`、`?s=1920`）で描いた PNG を icon-post.py で 320×320 に。ヒントの数字は 150px（104px では小さくて読めなかった）。大百科の一覧SSは本番の今日の問題（ふつう）を数マス解いた盤だけを切り出して 520×390。
