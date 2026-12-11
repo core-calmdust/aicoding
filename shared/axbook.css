@@ -505,6 +505,9 @@ body[data-theme=night] .axb.axrk ol.rkl>li.me .rkn{color:color-mix(in srgb,var(-
   :is(.modal,.axbox).axb.axrk .rknm{font-size:14.5px}
   :is(.modal,.axbox).axb.axrk .rkv{font-size:15px}
   :is(.modal,.axbox).axb.axrk .rkme{height:68px;padding:8px 14px 8px 10px;border-radius:18px}
+  :is(.modal,.axbox).axb.axrk .rkjoin{gap:4px;padding:6px 10px}
+  :is(.modal,.axbox).axb.axrk .rkjt{font-size:12px;line-height:15px}
+  :is(.modal,.axbox).axb.axrk .rkjr :is(input,.btn){height:34px}
   :is(.modal,.axbox).axb.axrk .rkmav{width:46px;height:46px;border-radius:14px}
   :is(.modal,.axbox).axb.axrk .rkmr b{font-size:22px}
 }
