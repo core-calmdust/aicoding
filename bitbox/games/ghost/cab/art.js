@@ -18,30 +18,65 @@ function shaded(d, fill, shade, shadeD, opt = {}) {
 const eye = (x, y, rx = 7, ry = 10.5) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${OL}"/><ellipse cx="${x + rx * 0.32}" cy="${y - ry * 0.42}" rx="${rx * 0.44}" ry="${ry * 0.34}" fill="#fff"/><circle cx="${x - rx * 0.35}" cy="${y + ry * 0.42}" r="${rx * 0.2}" fill="#fff" opacity=".8"/>`;
 const blush = (x, y, r = 9, c = '#ff7aa2') => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.58}" fill="${c}" opacity=".6"/>`;
 
-/* ---------- Lumi: orange cap, brown ponytail, yellow raincoat, the flashlight held out in front ---------- */
+/* ---------- Lumi: orange cap, brown ponytail, yellow raincoat, the flashlight held out in front ----------
+   Drawn as an anime heroine: a soft face with a small chin, big glossy eyes (two-tone iris, lash line, two catch-lights),
+   swept bangs and side locks under the cap, a full ponytail with a shine band, blush strokes. */
+const HAIR = '#9a4a28', HAIR_D = '#5e2614', HAIR_L = '#d98a52', SKIN = '#ffe0c8', SKIN_D = '#f2a98a';
+// one anime eye facing a little to the right: white, two-tone iris, pupil, lash line with a flick, two catch-lights
+function aEye(x, y, flip) {
+  const id = 'ir' + (++uid), k = flip ? -1 : 1;
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#173a7a"/><stop offset=".55" stop-color="#2a7fd4"/><stop offset="1" stop-color="#7fe0ff"/></linearGradient></defs>
+    <path d="M${x - 10} ${y - 6}C${x - 10} ${y - 15} ${x + 10} ${y - 15} ${x + 10} ${y - 6}L${x + 10} ${y + 6}C${x + 10} ${y + 15} ${x - 10} ${y + 15} ${x - 10} ${y + 6}Z" fill="#fff"/>
+    <ellipse cx="${x + k * 1}" cy="${y + 1}" rx="8.2" ry="12.4" fill="url(#${id})"/>
+    <ellipse cx="${x + k * 1}" cy="${y + 2}" rx="4" ry="6.4" fill="#0b1a3a"/>
+    <path d="M${x - 6} ${y + 7}C${x - 2} ${y + 11} ${x + 4} ${y + 11} ${x + 8} ${y + 6}" fill="none" stroke="#bff4ff" stroke-width="1.6" opacity=".9"/>
+    <ellipse cx="${x + k * 3.4}" cy="${y - 4}" rx="3.2" ry="4" fill="#fff"/><circle cx="${x - k * 3.2}" cy="${y + 5}" r="1.6" fill="#fff"/>
+    <path d="M${x - 12} ${y - 8}C${x - 6} ${y - 16} ${x + 6} ${y - 16} ${x + 12} ${y - 9}" fill="none" stroke="${OL}" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M${x + k * 11} ${y - 9}L${x + k * 15} ${y - 12}" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/>
+`;
+}
+// a closed happy eye (^) with a little lash
+const aHappy = (x, y) => `<path d="M${x - 9} ${y + 3}C${x - 5} ${y - 7} ${x + 5} ${y - 7} ${x + 9} ${y + 3}" fill="none" ${sw(3.6)}/><path d="M${x + 9} ${y + 3}L${x + 12} ${y}" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/>`;
+// blush: a soft oval with three short strokes
+const aBlush = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="4.4" fill="#ff8fb0" opacity=".55"/><path d="M${x - 4} ${y + 1.5}l2 -4M${x} ${y + 1.5}l2 -4M${x + 4} ${y + 1.5}l2 -4" stroke="#ff5f8f" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>`;
 function lumiBody(pose) {
   const cheer = pose === 'cheer';
-  // ponytail streaming back (behind the head)
-  const tail = `<path d="M62 70C40 60 18 66 8 84C22 80 30 84 34 92C20 96 14 108 16 120C28 106 42 104 54 104Z" fill="#a8532e" ${sw(4)}/>
-    <path d="M20 86C30 82 40 84 48 90M22 112C30 102 40 100 50 100" fill="none" stroke="#6b2e1b" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="60" cy="86" r="8" fill="#ff4d6d" ${sw(3)}/>`;
+  // ponytail: a full, curling tail streaming back, a shine band, a red scrunchie
+  const tail = shaded('M66 64C44 54 18 60 8 80C4 92 8 106 16 116C14 104 20 96 28 94C22 108 26 122 38 130C36 118 42 108 52 104C58 96 64 84 66 64Z', HAIR, HAIR_D, 'M8 100C20 112 34 122 44 128L44 140L0 140Z', { w: 4, hi: 'M22 74C32 68 44 66 54 70C44 72 34 76 26 82Z', hiC: HAIR_L, hiA: 0.9 })
+    + `<path d="M22 92C30 88 40 88 48 92M30 110C36 104 44 100 52 100" fill="none" stroke="${HAIR_D}" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="64" cy="72" rx="7" ry="10" fill="#ff4d6d" ${sw(3)} transform="rotate(-20 64 72)"/><path d="M61 66q3 4 1 10" fill="none" stroke="#ffb3c7" stroke-width="2" stroke-linecap="round"/>`;
+  // back hair: the mass behind the face, falling to the shoulders
+  const back = shaded('M54 78C50 52 70 30 100 30C130 30 150 52 146 78C148 98 146 116 138 130L62 130C54 116 52 98 54 78Z', HAIR, HAIR_D, 'M50 112L150 112L150 140L50 140Z', { w: 4 });
   // the coat: yellow, collar, buttons, a hood seam
   const coat = shaded('M58 128C56 150 52 176 50 206L156 206C152 176 148 150 144 128C130 120 74 120 58 128Z', '#ffd23f', '#f29b1d', 'M120 118L170 118L170 210L132 210C134 176 130 146 120 118Z', { hi: 'M66 136C64 152 62 168 62 184L70 184C70 168 72 152 76 136Z', hiA: 0.55 })
     + `<path d="M76 126L100 150L124 126" fill="#fff27a" ${sw(3.5)}/><path d="M100 150V204" stroke="${OL}" stroke-width="3"/>
+    <path d="M92 130L100 138L108 130" fill="#ff4d6d" ${sw(2.4)}/>
     <circle cx="108" cy="166" r="3.6" fill="#d9561c" ${sw(2)}/><circle cx="108" cy="186" r="3.6" fill="#d9561c" ${sw(2)}/>`;
-  // head
-  const head = shaded('M100 34C128 34 148 54 148 82C148 110 128 128 100 128C72 128 52 110 52 82C52 54 72 34 100 34Z', '#f5c6a0', '#e08a5a', 'M52 96C70 118 112 126 150 104L150 140L50 140Z', { w: 4 })
-    + `<path d="M58 76C60 60 70 52 82 50C80 60 74 66 66 70C74 70 80 66 86 60C88 68 84 74 80 78C92 74 98 64 100 56C104 66 104 72 100 80C110 74 116 64 118 56" fill="#a8532e" ${sw(3)}/>`;
-  // cap: a round crown with a stripe and the brim jutting forward (to the right)
-  const cap = shaded('M54 72C52 44 72 24 100 24C128 24 148 44 146 72C120 64 80 64 54 72Z', '#f29b1d', '#d9561c', 'M118 20L160 20L160 80L126 66C128 50 124 34 118 20Z', { hi: 'M70 46C76 36 86 30 98 30C88 34 80 40 76 48Z', hiA: 0.6 })
-    + `<path d="M58 60C82 52 120 52 144 60" fill="none" stroke="#fff27a" stroke-width="5"/><path d="M58 60C82 52 120 52 144 60" fill="none" stroke="${OL}" stroke-width="1.5" opacity=".4"/>
-    <path d="M124 66C144 62 166 64 180 74C166 80 144 80 126 76Z" fill="#d9561c" ${sw(3.5)}/>
-    <circle cx="100" cy="22" r="5" fill="#fff27a" ${sw(2.5)}/>`;
-  const face = cheer
-    ? `<path d="M100 86q8 -9 16 0M126 86q8 -9 16 0" fill="none" ${sw(3.6)}/>${blush(92, 102, 8)}${blush(142, 100, 7)}
-       <path d="M110 104C114 116 132 116 136 104Z" fill="#c81e3a" ${sw(3)}/><path d="M116 110C120 114 128 114 130 110" fill="#ff7aa8"/>`
-    : `${eye(108, 88, 6, 9.5)}${eye(132, 88, 6, 9.5)}${blush(94, 104, 8)}${blush(144, 102, 7)}
-       <path d="M114 106C117 114 129 114 132 106Z" fill="#c81e3a" ${sw(2.8)}/><path d="M118 110C121 112 126 112 128 110" fill="#ff7aa8"/>`;
+  // face: round cheeks, a small soft chin a little to the right (she looks ahead), a neck under it
+  const face = `<path d="M92 118L92 132L112 132L112 118Z" fill="${SKIN_D}" ${sw(3)}/>`
+    + shaded('M58 76C58 50 80 40 102 40C124 40 146 52 146 78C146 100 136 118 118 126C110 130 102 130 96 127C74 118 58 100 58 76Z', SKIN, SKIN_D, 'M60 100C74 116 94 120 112 118C100 124 92 126 84 122Z', { w: 3.6 });
+  // bangs: swept strands over the forehead, two side locks framing the face (with a shine on each)
+  // bangs: soft strands swept to one side (each strand bows, then curls to a point), side locks framing the face
+  const tips = [[143, 84], [130, 90], [115, 88], [100, 90], [85, 86], [70, 92]], vals = [[136, 66], [122, 70], [107, 68], [92, 70], [78, 66]];
+  let bd = 'M57 66C62 46 82 40 102 40C124 40 142 48 147 66';
+  tips.forEach((t, i) => { const v = i ? vals[i - 1] : [147, 66]; bd += `Q${v[0] + 2} ${(v[1] + t[1]) / 2 + 4} ${t[0]} ${t[1]}`; const n = vals[i]; if (n) bd += `Q${t[0] - 3} ${t[1] - 10} ${n[0]} ${n[1]}`; });
+  bd += 'Q62 80 57 66Z';
+  const bangs = shaded(bd, HAIR, HAIR_D, 'M56 76L148 76L148 96L56 96Z', { w: 3.2, hi: 'M76 54C90 48 114 47 130 52C114 52 94 54 80 60Z', hiC: HAIR_L, hiA: 0.85,
+      extra: `<path d="M96 46Q92 60 100 76M120 48Q120 62 124 74M76 52Q72 64 78 72" fill="none" stroke="${HAIR_D}" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>` })
+    + shaded('M59 64C50 86 52 110 62 126C64 116 66 104 66 92C68 84 69 76 70 70Z', HAIR, HAIR_D, '', { w: 3, hi: 'M59 82C57 94 58 104 61 112C61 102 62 92 64 84Z', hiC: HAIR_L, hiA: 0.8 })
+    + shaded('M145 64C154 86 152 110 142 126C140 116 138 104 138 92C136 84 135 76 134 70Z', HAIR, HAIR_D, '', { w: 3, hi: 'M146 82C148 94 147 104 143 112C143 102 142 92 141 84Z', hiC: HAIR_L, hiA: 0.8 });
+  const features = cheer
+    ? `${aHappy(89, 98)}${aHappy(123, 98)}${aBlush(78, 112)}${aBlush(134, 112)}
+       <path d="M99 111C101 124 119 124 121 111Z" fill="#c81e3a" ${sw(2.8)}/><path d="M104 118C108 122 113 122 116 118" fill="#ff7aa8"/><path d="M101 112L119 112" stroke="#fff" stroke-width="2" opacity=".9"/>`
+    : `${aEye(89, 97, true)}${aEye(123, 97)}${aBlush(78, 112)}${aBlush(134, 112)}
+       <path d="M110 109l1.6 1.6" stroke="${SKIN_D}" stroke-width="2.2" stroke-linecap="round"/>
+       <path d="M103 117C106 123 114 123 117 116C113 118 107 118 103 117Z" fill="#c81e3a" ${sw(2.2)}/><path d="M106 120C109 122 112 122 114 120" fill="none" stroke="#ff7aa8" stroke-width="2" stroke-linecap="round"/>`;
+  // cap: pushed back on the head so the bangs show, a stripe, the brim jutting forward (to the right)
+  const cap = shaded('M58 58C58 34 78 18 102 18C126 18 146 34 146 58C122 50 82 50 58 58Z', '#f29b1d', '#d9561c', 'M120 14L162 14L162 70L128 54C130 40 126 26 120 14Z', { hi: 'M72 40C78 30 88 24 100 24C90 28 82 34 78 42Z', hiA: 0.6 })
+    + `<path d="M60 48C84 40 120 40 144 48" fill="none" stroke="#fff27a" stroke-width="5"/><path d="M60 48C84 40 120 40 144 48" fill="none" stroke="${OL}" stroke-width="1.5" opacity=".4"/>
+    <path d="M124 54C144 50 168 52 182 62C168 68 146 68 126 64Z" fill="#d9561c" ${sw(3.5)}/><path d="M132 58C148 56 162 57 172 61" fill="none" stroke="#f29b1d" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="102" cy="16" r="5" fill="#fff27a" ${sw(2.5)}/>
+    <g transform="translate(84 34)"><path d="M0 -7L2 -2L7 -2L3 1L4.5 6L0 3L-4.5 6L-3 1L-7 -2L-2 -2Z" fill="#fff27a" ${sw(1.6)}/></g>`;
   // the arm and the flashlight, held out ahead (ride) or raised high (cheer)
   const torch = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})">
       <rect x="-4" y="-8" width="40" height="16" rx="5" fill="#9aa0b5" ${sw(3.2)}/><rect x="2" y="-5" width="26" height="4" rx="2" fill="#fff" opacity=".6"/>
@@ -49,11 +84,11 @@ function lumiBody(pose) {
       <path d="M36 -12L52 -16L52 16L36 12Z" fill="#c3c8ff" ${sw(3.2)}/><path d="M50 -14L50 14" stroke="#fff27a" stroke-width="5"/><path d="M52 -16L52 16" stroke="${OL}" stroke-width="3"/></g>`;
   const arm = cheer
     ? `<path d="M132 138C146 120 152 96 154 76" fill="none" stroke="${OL}" stroke-width="21" stroke-linecap="round"/><path d="M132 138C146 120 152 96 154 76" fill="none" stroke="#ffd23f" stroke-width="13" stroke-linecap="round"/>
-       ${torch(150, 66, -78)}<circle cx="154" cy="72" r="10" fill="#f5c6a0" ${sw(3.4)}/>
-       <path d="M66 138C52 126 46 114 44 100" fill="none" stroke="${OL}" stroke-width="21" stroke-linecap="round"/><path d="M66 138C52 126 46 114 44 100" fill="none" stroke="#ffd23f" stroke-width="13" stroke-linecap="round"/><circle cx="44" cy="96" r="10" fill="#f5c6a0" ${sw(3.4)}/>`
+       ${torch(150, 66, -78)}<circle cx="154" cy="72" r="10" fill="${SKIN}" ${sw(3.4)}/>
+       <path d="M66 138C52 126 46 114 44 100" fill="none" stroke="${OL}" stroke-width="21" stroke-linecap="round"/><path d="M66 138C52 126 46 114 44 100" fill="none" stroke="#ffd23f" stroke-width="13" stroke-linecap="round"/><circle cx="44" cy="96" r="10" fill="${SKIN}" ${sw(3.4)}/>`
     : `<path d="M128 140C146 142 160 134 170 124" fill="none" stroke="${OL}" stroke-width="21" stroke-linecap="round"/><path d="M128 140C146 142 160 134 170 124" fill="none" stroke="#ffd23f" stroke-width="13" stroke-linecap="round"/>
-       ${torch(176, 118, -16)}<circle cx="174" cy="122" r="10" fill="#f5c6a0" ${sw(3.4)}/>`;
-  return tail + coat + head + face + cap + arm;
+       ${torch(176, 118, -16)}<circle cx="174" cy="122" r="10" fill="${SKIN}" ${sw(3.4)}/>`;
+  return tail + back + coat + face + features + bangs + cap + arm;
 }
 function lumi(pose) { return svg(240, 210, lumiBody(pose)); }
 
