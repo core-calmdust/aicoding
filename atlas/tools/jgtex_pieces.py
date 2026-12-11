@@ -29,8 +29,8 @@ def gmask(ch, kind, frac, bold=0, dy=0, sx=1.0):
     im = Image.new('L', (C, C), 0); im.paste(g, (round(R - g.size[0] / 2), round(R - g.size[1] / 2 + dy * C))); return np.asarray(im, np.float32) / 255
 def glyph_of(col, k):
     ch = GL[col][k]
-    if col == 0: return gmask(ch, 'grass', .8 if k == 0 else .76, 7, sx=1.2)   # (the grass hand's hairlines thickened to a brush's weight)
-    return gmask(ch, 'brush', .66 if k == 0 else .6, 1)
+    if col == 0: return gmask(ch, 'grass', .64 if k == 0 else .6, 3)   # (the running hand a little fuller, as the cut is filled: legible like the real sets)
+    return gmask(ch, 'brush', .62 if k == 0 else .56, 2)
 def metal(h, w, base, seed, k=.16):
     br = vnoise(h, w, 50, 1.2, seed); cl = fbm(h, w, 40, 40, seed + 3, 3)
     return np.array(base, np.float32) * (.86 + (br - .5) * k + (cl - .5) * .2)[..., None]
