@@ -14,8 +14,8 @@
 // Usage: node konane/tools/ls_open_gen.js [--write]
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
-const E = require(path.join(ROOT, 'konane/engine.js'));
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/konane/engine.js'));
 E.setRule('s8');
 const N = 8, SYM = []; for (let t = 0; t < 8; t++) SYM.push((r, c) => { let a = r, b = c; if (t & 4) [a, b] = [b, a]; if (t & 1) a = N - 1 - a; if (t & 2) b = N - 1 - b; return a * N + b; });
 const canon = (b, side) => SYM.map(f => { const x = Array(64).fill('.'); for (let i = 0; i < 64; i++) x[f((i / 8) | 0, i % 8)] = b[i]; return x.join(''); }).sort()[0] + side;
@@ -49,7 +49,7 @@ console.log('closest two boards:', bestMin, 'squares apart');
 for (const P of pick) console.log(P.d, P.s.n, P.s.side, P.L, P.js.join(','), E.name(E.Pos.from(P.s), P.best), P.s.b);
 console.log(pick.length, 'classes');
 if (process.argv.includes('--write')) {
-  const f = path.join(ROOT, 'konane/lessons.json'), LS = JSON.parse(fs.readFileSync(f, 'utf8')), st = LS.steps.find(s => s.id === 'b_open');
+  const f = path.join(ROOT, 'board/konane/lessons.json'), LS = JSON.parse(fs.readFileSync(f, 'utf8')), st = LS.steps.find(s => s.id === 'b_open');
   st.problems = pick.map(P => ({ s: P.s, ok: P.ok, best: P.best }));
   fs.writeFileSync(f, JSON.stringify(LS));
   console.log('wrote', st.problems.length);

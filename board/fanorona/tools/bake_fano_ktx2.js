@@ -6,7 +6,7 @@
    使い方: node fanorona/tools/bake_fano_ktx2.js [look ...]   （npm で ktx2-encoder を一時フォルダに。縮小は Python の Pillow）
    絵を作り直したら models/fanorona.js の KV（KTX2）と V（WebP）を上げる。 */
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
-const ROOT = path.resolve(__dirname, '../..'), IMG = path.join(ROOT, 'fanorona/img'), OUT = path.join(IMG, 'k'), SRC = process.env.FN_OUT || '/tmp/fano3d';
+const ROOT = path.resolve(__dirname, '..', '..', '..'), IMG = path.join(ROOT, 'board/fanorona/img'), OUT = path.join(IMG, 'k'), SRC = process.env.FN_OUT || '/tmp/fano3d';
 const tmp = path.join(os.tmpdir(), 'ktx2-encoder-0.6');
 if (!fs.existsSync(path.join(tmp, 'node_modules/ktx2-encoder/package.json'))) { fs.mkdirSync(tmp, { recursive: true }); execFileSync('npm', ['i', '--prefix', tmp, '--no-save', '--no-package-lock', 'ktx2-encoder@0.6.0'], { stdio: 'inherit' }); }
 fs.mkdirSync(OUT, { recursive: true });

@@ -1,4 +1,4 @@
-// Kōnane: the texts that differ from Checkers (the page reuses checkers/i18n.js and these override it). ja / en here,
+// Kōnane: the texts that differ from Checkers (the page reuses board/checkers/i18n.js and these override it). ja / en here,
 // the other 8 languages in i18n-kn-more.js.
 // Rules checked 2026-11: Wikipedia "Kōnane", likonane.org, Board Game Arena, mindsports.nl (Black removes a centre or
 // corner stone, White an orthogonal neighbour; orthogonal jumps only, multiple jumps in one direction, may stop; the

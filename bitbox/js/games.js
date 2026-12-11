@@ -5,13 +5,15 @@
    ori: 'yoko' (320×240, 4:3) or 'tate' (240×320, 3:4). title: as printed on the marquee (arcade English).
    dev: true — still being made: not in the hall's list (open it with ?g=<id>), never picked as the last game played. */
 window.BB_LIST = [
-  { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=17', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=9', 'games/mochi/music.js?v=16', 'games/mochi/jpfont.js?v=7', 'games/mochi/game.js?v=41', 'games/mochi/cab/art.js?v=2', 'games/mochi/cab/cabinet.js?v=7'] },
-  { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=2', 'games/roller/stages.js?v=3', 'games/roller/music.js?v=2', 'games/roller/game.js?v=4', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=1'] },
-  { id: 'sonar', dev: true, ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=1', 'games/sonar/stages.js?v=1', 'games/sonar/music.js?v=1', 'games/sonar/game.js?v=2', 'games/sonar/i18n.js?v=1'] },
-  { id: 'fizz', dev: true, ori: 'yoko', title: 'FIZZ FORCE', files: ['games/fizz/sprites.js?v=1', 'games/fizz/physics.js?v=1', 'games/fizz/stages.js?v=1', 'games/fizz/music.js?v=1', 'games/fizz/i18n.js?v=1', 'games/fizz/game.js?v=2', 'games/fizz/cab/art.js?v=1', 'games/fizz/cab/cabinet.js?v=1'] },
-  { id: 'ghost', dev: true, ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=1', 'games/ghost/physics.js?v=1', 'games/ghost/stages.js?v=1', 'games/ghost/music.js?v=1', 'games/ghost/game.js?v=1', 'games/ghost/cab/art.js?v=1', 'games/ghost/cab/cabinet.js?v=1'] },
+  { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=17', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=9', 'games/mochi/music.js?v=16', 'games/mochi/jpfont.js?v=7', 'games/mochi/game.js?v=42', 'games/mochi/cab/art.js?v=2', 'games/mochi/cab/cabinet.js?v=8'] },
+  { id: 'ghost', ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=1', 'games/ghost/physics.js?v=1', 'games/ghost/stages.js?v=4', 'games/ghost/music.js?v=1', 'games/ghost/jpfont.js?v=1', 'games/ghost/game.js?v=5', 'games/ghost/cab/art.js?v=1', 'games/ghost/cab/cabinet.js?v=3'] },
+  { id: 'sonar', ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=2', 'games/sonar/stages.js?v=2', 'games/sonar/music.js?v=2', 'games/sonar/scenery.js?v=1', 'games/sonar/game.js?v=3', 'games/sonar/i18n.js?v=2', 'games/sonar/cab/cabinet.js?v=1'] },
+  { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=2', 'games/roller/stages.js?v=3', 'games/roller/music.js?v=2', 'games/roller/game.js?v=4', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=2'] },
+  { id: 'shadow', dev: true, ori: 'yoko', title: 'SHADOWPLAY', files: ['games/shadow/sprites.js?v=1', 'games/shadow/physics.js?v=1', 'games/shadow/stages.js?v=1', 'games/shadow/music.js?v=1', 'games/shadow/game.js?v=1'] },
+  { id: 'fizz', dev: true, ori: 'yoko', title: 'FIZZ FORCE', files: ['games/fizz/sprites.js?v=1', 'games/fizz/physics.js?v=2', 'games/fizz/stages.js?v=2', 'games/fizz/music.js?v=2', 'games/fizz/i18n.js?v=3', 'games/fizz/game.js?v=4', 'games/fizz/cab/art.js?v=2', 'games/fizz/cab/cabinet.js?v=4'] },
+  { id: 'zeppelin', dev: true, ori: 'yoko', title: 'IRON ZEPPELIN', files: ['games/zeppelin/sprites.js?v=1', 'games/zeppelin/stages.js?v=1', 'games/zeppelin/scenery.js?v=1', 'games/zeppelin/music.js?v=1', 'games/zeppelin/game.js?v=1', 'games/zeppelin/bosses.js?v=1', 'games/zeppelin/i18n.js?v=1'] },
 ];
-window.BB_APP = 'js/app.js?v=22';
+window.BB_APP = 'js/app.js?v=27';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);
@@ -21,13 +23,25 @@ window.BB_APP = 'js/app.js?v=22';
   if (!ids.includes(id)) id = ids[0];
   try { localStorage.setItem('bitbox-last', id); } catch (e) {}
   window.BB_GAME = id;
-  const files = BB_LIST.find(g => g.id === id).files.concat([BB_APP]);
-  // one after another (each game script expects the ones before it), from this page's folder
-  (function next(i) {
-    if (i >= files.length) return;
-    const s = document.createElement('script'); s.src = files[i]; s.async = false;
-    s.onload = () => next(i + 1);
-    s.onerror = () => { console.error('BITBOX: could not load ' + files[i]); next(i + 1); };
-    document.body.appendChild(s);
-  })(0);
+  // BB_LOAD(id): a game's scripts, one after another (each expects the ones before it), each file once. The hall loads
+  // the games beside the one played too (their cabinets stand in the row, and stepping to one switches without a reload)
+  const done = new Set(), jobs = {};
+  function script(src) {
+    if (done.has(src)) return Promise.resolve();
+    return new Promise(res => {
+      const s = document.createElement('script'); s.src = src; s.async = false;
+      s.onload = () => { done.add(src); res(); };
+      s.onerror = () => { console.error('BITBOX: could not load ' + src); res(); };
+      document.body.appendChild(s);
+    });
+  }
+  let chain = Promise.resolve();   // one game at a time: BB.loading must name the game whose scripts are running
+  window.BB_LOAD = gid => jobs[gid] || (jobs[gid] = chain = chain.then(async () => {
+    const e = BB_LIST.find(g => g.id === gid); if (!e) return null;
+    BB.loading = gid;
+    for (const f of e.files) await script(f);
+    BB.loading = null;
+    return BB.GAMES.find(g => g.id === gid) || null;
+  }));
+  BB_LOAD(id).then(() => script(BB_APP));
 })();

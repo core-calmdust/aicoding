@@ -1,5 +1,5 @@
 'use strict';
-// シャンチー（中国象棋）コーチ (common spec: shared/COACH.md, shared/coachkit.js; model: shogi/coach.js) — shown while the player
+// シャンチー（中国象棋）コーチ (common spec: shared/COACH.md, shared/coachkit.js; model: board/shogi/coach.js) — shown while the player
 // is to move against the AI (and in local two-player games): the position at a glance (形勢・布局・陣形・駒割り), the
 // recommended plan with its reason, the candidate directions (分かれ道: each candidate's plan explained, moves shown on hover / tap,
 // with arrows on the board), prioritized "how to think" tips read from the position (王手・詰み・狙われている駒・

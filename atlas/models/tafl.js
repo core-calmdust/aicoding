@@ -17,7 +17,7 @@
      'teak'     Danish modern (2026-12-11, in place of Baltic amber — ユーザー「琥珀の盤駒がちょっといまいち」): oiled teak with the grain
                 turned square by square, fumed-oak start squares, sterling stringing, a row of sterling beads on a fumed-oak strip round
                 the frame, repoussé blossom bosses at its corners, sterling refuges (a blossom disc; the throne a planished plaque)
-   (tafl/tools/gen_tafl3d.py bakes tafl/img/3d-<look>-c|n|r.webp — the top: frame, margin and the field's ground —,
+   (board/tafl/tools/gen_tafl3d.py bakes board/tafl/img/3d-<look>-c|n|r.webp — the top: frame, margin and the field's ground —,
     3d-<look>-a-c|n|r.webp — an atlas of the cell swatches and the marks — and 3d-<look>-s|sn|sr.webp — the sides; the rule set's
     field (n × n, corner or edge escape, the attackers' start squares) is laid out from the atlas here, at run time)
    Sets: 'carved' (walnut and bone, the oak board's), 'royal' (ebony and boxwood with gold), 'mono' (black pucks, white spheres, a
@@ -40,7 +40,7 @@
   const lookOk = k => LOOKS.includes(OLD[k] || k) ? OLD[k] || k : 'oak', setOk = k => SETS.includes(OLDS[k] || k) ? OLDS[k] || k : 'carved';
   const curLook = () => { try { const B = X.BOARDS && X.BOARDS.tafl; if (B) return lookOk(B.get()); } catch (e) {} return 'oak'; };
   const curSet = look => { try { const P = X.PIECES && X.PIECES.tafl; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[look] || 'carved'; };
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../tafl/img/', s).href; } catch (e) {} return '../tafl/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/tafl/img/', s).href; } catch (e) {} return '../board/tafl/img/'; })();
   const V = 1;   // the pictures' version (?v=)
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
@@ -134,7 +134,7 @@
       return true;
     });
   }
-  // baked fields (KTX2, tafl/tools/bake_tafl_ktx2.js, 2026-12-11): the three canvases of a look and rule, laid out ahead and GPU-
+  // baked fields (KTX2, board/tafl/tools/bake_tafl_ktx2.js, 2026-12-11): the three canvases of a look and rule, laid out ahead and GPU-
   // compressed (ETC1S, 2048, the same on phones) — no layout on the page, a quarter to an eighth
   // of the GPU memory. KTX[look]: the rule keys baked (n + 'e' for an edge escape + the rule's own key). Anything else, or a file
   // that will not load, is laid out on canvases as before.

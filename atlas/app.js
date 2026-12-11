@@ -1421,7 +1421,7 @@
   const CARD2D = { bridge: true, poker: true, blackjack: true, baccarat: true, guandan: true, solitaire: true, hanafuda: true, hearts: true };
   const pref = (() => { try { return JSON.parse(localStorage.getItem('atlas-play') || '{}'); } catch (e) { return {}; } })();
   // reversi's AI ladder: 2026-11-11 its 25 levels became 28 (Lv.17–27 by depth, the strongest is Lv.28). The saved choice moves to
-  // the new level of about the same strength (reversi/index.html LV_25TO28); 'reversi:lvV' 2 = the 25-level ladder (also when unset), 3 = 28.
+  // the new level of about the same strength (board/reversi/index.html LV_25TO28); 'reversi:lvV' 2 = the 25-level ladder (also when unset), 3 = 28.
   // (Done here, not in games/reversi.js: that loads after the sheet is drawn, and this object is written back as it is.)
   // カーリングリバーシ 2026-12-08: 10 → 20 levels (Lv.1–10 new weaker ones, Lv.11–20 = the old Lv.1–10): the saved choice keeps its strength
   if ((+pref['icereversi:lvV'] || 0) < 2) {
@@ -1439,7 +1439,7 @@
     if (M[n]) pref['reversi:lv'] = M[n];
     pref['reversi:lvV'] = 3; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
   }
-  // 2026-11-13: 28 → 36 levels (Lv.1–28 = the old Lv.1–20 and 8 new ones; 天上 Lv.29–36 = the old Lv.21–28: reversi/index.html LV_28TO36).
+  // 2026-11-13: 28 → 36 levels (Lv.1–28 = the old Lv.1–20 and 8 new ones; 天上 Lv.29–36 = the old Lv.21–28: board/reversi/index.html LV_28TO36).
   // (The portal's picker shows the 天上 levels too since the same day: the boss is a gacha-only UR and a win gives nothing.)
   if (pref['reversi:lvV'] !== 4) {
     const n = Math.round(+pref['reversi:lv']) || 0, M = [0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 16, 18, 20, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36];
@@ -2327,14 +2327,14 @@
   function pzLbl(g) { return (g && g.pzName && (g.pzName[lang] || g.pzName.en)) || t('pg.pz'); }
   const MX_LBL = { ai: 'bv.m.vs', rated: 'bv.m.rated', puzzle: 'pg.pz', lesson: 'pg.ls' };
   const OTC = { shogi: [{ id: 'fast', main: 300, byo: 30 }, { id: 'long', main: 600, byo: 30 }, { id: 'blitz', byo: 30 }, { id: 'fis', main: 300, inc: 10 }],
-    reversi: [{ id: 'fast', main: 300, byo: 30 }, { id: 'long', main: 600, byo: 30 }, { id: 'blitz', byo: 30 }, { id: 'fis', main: 300, inc: 10 }],   // (reversi/online.js TC — the same four as shogi, 2026-11-13)
+    reversi: [{ id: 'fast', main: 300, byo: 30 }, { id: 'long', main: 600, byo: 30 }, { id: 'blitz', byo: 30 }, { id: 'fis', main: 300, inc: 10 }],   // (board/reversi/online.js TC — the same four as shogi, 2026-11-13)
     chess: [{ id: 'blitz', main: 180, inc: 2 }, { id: 'rapid', main: 600, inc: 5 }, { id: 'classical', main: 900, inc: 10 }],
     go: [{ id: '9', size: 9, main: 300, inc: 5 }, { id: '13', size: 13, main: 600, inc: 10 }, { id: '19', size: 19, main: 1200, inc: 15 }],   // (board/go/online.js: the board size decides the clock)
     gomoku: [{ id: 'blitz', main: 180, inc: 2 }, { id: 'rapid', main: 600, inc: 5 }, { id: 'classical', main: 900, inc: 10 }],   // (board/gomoku/online.js TC, 2026-11-13)
     checkers: [{ id: 'english', main: 300, inc: 5 }],
     xiangqi: [{ id: 'standard', main: 600, inc: 5 }],
     hex: [{ id: 's9', size: 9, main: 180, inc: 3 }, { id: 's11', size: 11, main: 300, inc: 5 }, { id: 's13', size: 13, main: 420, inc: 5 }],   // (board/hex/online.js TC: the board size decides the clock, 2026-11-15)
-    backgammon: [{ id: 'g1', main: 180, dly: 12 }] };   // (board/backgammon/online.js FORMATS.g1: the rated single game without the cube — 12 s free per action, then a 3-minute reserve. Rated games against the AI as well since 2026-11-15: RTG.backgammon)   // (board/xiangqi/online.js TC: one clock, 2026-11-14)   // (checkers/online.js TC: one clock, 2026-11-14)
+    backgammon: [{ id: 'g1', main: 180, dly: 12 }] };   // (board/backgammon/online.js FORMATS.g1: the rated single game without the cube — 12 s free per action, then a 3-minute reserve. Rated games against the AI as well since 2026-11-15: RTG.backgammon)   // (board/xiangqi/online.js TC: one clock, 2026-11-14)   // (board/checkers/online.js TC: one clock, 2026-11-14)
   const rtList = (id, opp) => opp === 'online' ? OTC[id] : RTG[id] ? [RTG[id].tc] : null;   // (the AI's rated games: the full game's fixed clock)
   const rtOpp = id => pref[id + ':rtOpp'] === 'online' && !RT_NO_ONLINE[id] && !ol3Soon(id) ? 'online' : 'ai';
   const olNowTxt = id => { let o = null; try { o = JSON.parse(localStorage.getItem(id + '-online-rt') || 'null'); } catch (e) {} if (!o && id !== 'shogi' && !(window.Atlas3D && Atlas3D[id] && Atlas3D[id].online)) return null; return o && o.n > 0 && typeof o.r === 'number' ? 'R ' + o.r : UNPL[lang] || UNPL.en; };   // (null: a game whose full page does not save its online rating yet — no box)
@@ -2402,19 +2402,19 @@
       lv: [0, 520, 610, 700, 780, 860, 930, 1000, 1070, 1140, 1210, 1280, 1350, 1420, 1490, 1560, 1630, 1700, 1770, 1840, 1910] },
     shogi: { key: 'shogi-rated-v1', start: 900, flag: 'k', off: 1, from: 0, tc: { id: 'rt', main: 600, byo: 30 },
       lv: [100, 180, 255, 330, 405, 510, 610, 715, 815, 915, 1020, 1120, 1225, 1325, 1430, 1530, 1630, 1735, 1835, 1910, 1990, 2090, 2195, 2295, 2400, 2500, 2700, 2800, 2900, 3000] },
-    reversi: { key: 'reversi-rated-v1', start: 1000, flag: 'lvV', off: 0, from: 1, tc: { id: 'rt', main: 600, byo: 30 },   // (reversi/index.html RT_LV / RT_CLOCK)
+    reversi: { key: 'reversi-rated-v1', start: 1000, flag: 'lvV', off: 0, from: 1, tc: { id: 'rt', main: 600, byo: 30 },   // (board/reversi/index.html RT_LV / RT_CLOCK)
       lv: (window.Atlas3D && Atlas3D.reversi && Atlas3D.reversi.ratings) || [0, 100, 150, 225, 300, 390, 515, 630, 705, 780, 860, 945, 1070, 1165, 1260, 1360, 1460, 1585, 1710, 1805, 1900, 1990, 2080, 2145, 2210, 2270, 2310, 2400, 2500, 2700, 2800, 2900, 3000, 3100, 3200, 3300, 3400], flagV: 4 },   // (= RT_LV, Lv.1–28 since #1692)
     go: { key: 'aicoding-go-rated', start: 1000, flag: 'k3', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, byo: 20 },   // (board/go/app.js RT_STORE / RT_LV (EGF) / RT_SIZE 9 / RT_CLOCK, 2026-11-13)
       lv: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1850, 1900, 1950, 2000, 2050, 2100, 2150, 2200, 2250, 2300, 2350, 2400, 2450, 2500, 2700, 2800, 2900, 3000, 3100] },
     xiangqi: { key: 'aicoding-xiangqi-rated', start: 1000, flag: 'k', off: 0, from: 1, tc: { id: 'rt', main: 600, inc: 5 },   // (board/xiangqi/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-14)
       lv: [0, 100, 195, 355, 485, 625, 820, 985, 1155, 1280, 1530, 1635, 1695, 1805, 1925, 2065, 2165, 2205, 2230, 2430, 2500] },
-    checkers: { key: 'aicoding-checkers-rated', start: 1000, flag: 'k', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (checkers/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-14)
+    checkers: { key: 'aicoding-checkers-rated', start: 1000, flag: 'k', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (board/checkers/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-14)
       lv: [0, 100, 255, 410, 570, 725, 880, 1040, 1195, 1350, 1505, 1660, 1820, 1975, 2075, 2150, 2225, 2290, 2350, 2440, 2500] },
     gomoku: { key: 'aicoding-gomoku-rated', start: 1000, flag: 'k', off: 0, from: 1, size: 1, tc: { id: 'rt', main: 600, inc: 5 },   // (board/gomoku/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-13)
       lv: [0, 100, 200, 305, 405, 510, 610, 715, 815, 915, 1020, 1120, 1225, 1325, 1430, 1530, 1685, 1885, 2090, 2295, 2500] },
     hex: { key: 'aicoding-hex-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 11, tc: { id: 'rt', main: 300, inc: 3 },   // (board/hex/app.js RT_STORE / RT_LV / rtClock: 11×11 with the swap rule, 5 min + 3 s, 2026-11-15)
       lv: [0, 100, 270, 440, 695, 950, 1205, 1510, 1705, 1805, 1950, 2015, 2075, 2130, 2160, 2190, 2220, 2285, 2345, 2405, 2500] },
-    tafl: { key: 'aicoding-tafl-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 11, randSide: true, tc: { id: 'rt', main: 420, inc: 4 },   // (tafl/app.js RT_STORE / RT_LV / RT_CLOCK: Copenhagen, sides at random, 7 min + 4 s, 2026-11-15)
+    tafl: { key: 'aicoding-tafl-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 11, randSide: true, tc: { id: 'rt', main: 420, inc: 4 },   // (board/tafl/app.js RT_STORE / RT_LV / RT_CLOCK: Copenhagen, sides at random, 7 min + 4 s, 2026-11-15)
       lv: [0, 100, 230, 340, 470, 560, 655, 735, 810, 920, 1050, 1135, 1255, 1330, 1400, 1505, 1620, 1735, 1850, 1965, 2035, 2105, 2240, 2320, 2400, 2500, 2700, 2800, 2900, 3000, 3100],
       adj: (lv, side) => { const A = [0, 30, 30, 30, 30, 70, 70, 70, 70, 70, 200, 350]; const a = A[Math.max(1, Math.min(11, lv || 1))]; return side === 2 ? a : -a; } },   // (RT_SIDE: the defenders are expected to score more)
     morris: { key: 'aicoding-morris-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, inc: 3 },   // (board/morris/index.html RT_STORE / RT_LV / RT_CLOCK: Nine Men's Morris, 5 min + 3 s, 2026-11-16)
@@ -2719,7 +2719,7 @@
     $('bvLsK').addEventListener('change', () => { pref[id + ':lsk'] = $('bvLsK').value; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (x) {} const cl = $('bv2d') || $('bvi').querySelector('.R .act > a.btn'); if (cl && M() === 'lesson') cl.href = mx2d(g, 'lesson'); });
     // レート戦's time control: a picker button + list sheet (the same UI as the level); its list follows 相手
     const bt = $('bvRtTc'), paint = () => { const opp = $('bvRtOpp').value, c = rtTc(id, opp); $('bvRtTcL').hidden = !c || !!(Atlas3D[id] && Atlas3D[id].mx); $('bvRtNote').hidden = !!c || opp === 'online' || !!(Atlas3D[id] && Atlas3D[id].mx) || !RTG[id]; /* (a rated game that opens the full game keeps that game's own clock — patolli: 30 s a move — so no "no clock" note) */ if (c) { bt.dataset.v = c.id; bt.innerHTML = `<span>${esc(tcName(c))}</span><i>▾</i>`; } };
-    const rtNow = () => { const el = $('bvRtNow'); if (!el) return; const rec = $('bvRtRec'); if (rec) { if (rec.previousElementSibling !== el) { el.after(rec); rec.classList.add('rtrec'); } rec.hidden = !(RTG[id] || EXT) || M() !== 'rated'; }   /* (戦績 (the cup) sits right of the current rating, 2026-11-14) */ const ol = $('bvRtOpp').value === 'online'; const solo = !!el.closest('.rtonly'); el.hidden = !(RTG[id] || EXT) || M() !== 'rated' || (ol && olNowTxt(id) === null && !solo && !EXT); /* (beside 種目: the right half, rated games only) */ if (!el.hidden && EXT && ad.rtNow) { const x = ad.rtNow(ol ? 'online' : 'ai', lang); if (!x) { el.hidden = true; return; } el.innerHTML = `<small>${esc(x[0])}</small><b>${esc(x[1])}</b>`; return; } if (!el.hidden) { const tx = ol ? olNowTxt(id) || UNPL[lang] || UNPL.en : rtNowTxt(id, $('bvVar') ? $('bvVar').dataset.v || '' : rtRuleV(id)); el.classList.toggle('unpl', !/^R\s*\d/.test(tx));   /* (2026-12-07 ユーザー：「未プレイ」は「R 595」より幅をとり、種目の行が2段に崩れた → 文字を小さく) */ el.innerHTML = `<small>${esc(t('rec.rtNow'))}</small><b>${esc(tx)}</b>`; } };   // (online: the account's one online rating, as the full page last saw it — shogi/online.js cacheRt)
+    const rtNow = () => { const el = $('bvRtNow'); if (!el) return; const rec = $('bvRtRec'); if (rec) { if (rec.previousElementSibling !== el) { el.after(rec); rec.classList.add('rtrec'); } rec.hidden = !(RTG[id] || EXT) || M() !== 'rated'; }   /* (戦績 (the cup) sits right of the current rating, 2026-11-14) */ const ol = $('bvRtOpp').value === 'online'; const solo = !!el.closest('.rtonly'); el.hidden = !(RTG[id] || EXT) || M() !== 'rated' || (ol && olNowTxt(id) === null && !solo && !EXT); /* (beside 種目: the right half, rated games only) */ if (!el.hidden && EXT && ad.rtNow) { const x = ad.rtNow(ol ? 'online' : 'ai', lang); if (!x) { el.hidden = true; return; } el.innerHTML = `<small>${esc(x[0])}</small><b>${esc(x[1])}</b>`; return; } if (!el.hidden) { const tx = ol ? olNowTxt(id) || UNPL[lang] || UNPL.en : rtNowTxt(id, $('bvVar') ? $('bvVar').dataset.v || '' : rtRuleV(id)); el.classList.toggle('unpl', !/^R\s*\d/.test(tx));   /* (2026-12-07 ユーザー：「未プレイ」は「R 595」より幅をとり、種目の行が2段に崩れた → 文字を小さく) */ el.innerHTML = `<small>${esc(t('rec.rtNow'))}</small><b>${esc(tx)}</b>`; } };   // (online: the account's one online rating, as the full page last saw it — board/shogi/online.js cacheRt)
     rtNowHook = rtNow; rtNow();
     $('bvRtOpp').addEventListener('change', () => { rtNow(); pref[id + ':rtOpp'] = $('bvRtOpp').value; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (x) {} paint(); mxLayout(M()); });
     paint();
@@ -3246,12 +3246,12 @@
     fitStage(); Table3D.play(true);
   }
   // the list of lessons / openings (the card's レッスン tab → 一覧): a sheet like the level list; a row starts it on the 3D table
-  /* ---------- 将棋: the illustrated lists of the full game (shared/pzbook.js + shogi/lists-ui.js), in a dark sheet like the shogi page (2026-11-11) ----------
+  /* ---------- 将棋: the illustrated lists of the full game (shared/pzbook.js + board/shogi/lists-ui.js), in a dark sheet like the shogi page (2026-11-11) ----------
      詰将棋: hero · today's two · tabs (手数別 / テーマ別 / 実戦) · set cards with a position → a set's stage grid with thumbnails → that problem on the 3D table.
      レッスン: tabs by band (入門 / 初級 / 中級 / 有段) · lesson cards with a position → that lesson on the 3D table. */
   const loadJs = (src, ok) => ok() ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = src; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); });
-  const needBooks = () => loadJs('../shared/pzbook.js?v=10sk', () => window.PZBook).then(() => loadJs('../shogi/lists-ui.js?v=20261107l14', () => window.ShogiLX));
-  const TS_TIER = { p1: 0, p3: 1, p5: 2, p7: 3, p9: 4, art: 5, c3: 0, c5: 1, c7: 2, c9: 3, c13: 5, t_sac: 1, t_funari: 2, t_touchi: 2, t_uchifu: 3, t_aigoma: 3, t_aki: 2, t_kwalk: 4 };   // (= shogi/index.html)
+  const needBooks = () => loadJs('../shared/pzbook.js?v=10sk', () => window.PZBook).then(() => loadJs('../board/shogi/lists-ui.js?v=20261107l14', () => window.ShogiLX));
+  const TS_TIER = { p1: 0, p3: 1, p5: 2, p7: 3, p9: 4, art: 5, c3: 0, c5: 1, c7: 2, c9: 3, c13: 5, t_sac: 1, t_funari: 2, t_touchi: 2, t_uchifu: 3, t_aigoma: 3, t_aki: 2, t_kwalk: 4 };   // (= board/shogi/index.html)
   const TS_ICON = { t_sac: '捨', t_funari: '不', t_touchi: '遠', t_uchifu: '歩', t_aigoma: '合', t_aki: '開', t_kwalk: '追' };
   const TS_CDESC = { ja: { comp: '3手詰から長手数まで、手数で分けた基本コース。短い詰みから少しずつ読みを長くしよう。', theme: '捨て駒・不成・遠打など、詰将棋の手筋をテーマごとに練習。', prac: '実戦に現れた詰みの局面。玉の逃げ道を読み切ろう。' },
     en: { comp: 'The core course by length, from mate-in-3 to long problems. Read a little further each time.', theme: 'Practise the classic tsume techniques one theme at a time: sacrifices, non-promotion, long-range drops…', prac: 'Mates from real games. Read every escape of the king.' },

@@ -23,6 +23,38 @@ def load_jp():
     for m in re.finditer(r"'(.)':'([0-9a-f]{64})'", src): g[m.group(1)] = m.group(2)
     return g
 JP = load_jp()
+# glyphs the browser version's lines don't use, made the same way (tools/bitbox-jpfont.py, DotGothic16 SIL OFL 1.1)
+JP.update({'ほ': '00000000100017fe20102010201027fe20102010201023f02410241c23e20000'})
+
+# The Famicom's pixels are 8:7 (a 4:3 picture stretches 256 dots ~14% wide), so a 16x16 glyph looks wide:
+# take two columns out (14 wide, centred in the 16 cell) — empty edge columns first, then a column equal to its
+# neighbour (the run of a horizontal stroke gets 1 shorter), then a doubled gap; never a column that alone keeps
+# two strokes apart. (こあ 2026-12-11「4:3表示だと…文字を正方形状にするために調整」)
+_JN = {}
+def jnarrow(ch):
+    if ch in _JN: return _JN[ch]
+    hx = JP[ch]
+    g = [[(int(hx[r * 4:r * 4 + 4], 16) >> (15 - b)) & 1 for b in range(16)] for r in range(16)]
+    cols = [tuple(g[r][b] for r in range(16)) for b in range(16)]
+    for _ in range(2):
+        n = len(cols); best = None
+        for i in range(n):
+            c = cols[i]; ink = sum(c)
+            if ink == 0 and (i == 0 or i == n - 1): cost = 0
+            elif ink == 0 and ((i > 0 and sum(cols[i - 1]) == 0) or (i < n - 1 and sum(cols[i + 1]) == 0)): cost = 1
+            elif (i > 0 and cols[i - 1] == c) or (i < n - 1 and cols[i + 1] == c): cost = 2 + ink * 0.01
+            else:
+                # merging the neighbours: what is lost is the column's ink not covered by either neighbour
+                l = cols[i - 1] if i > 0 else (0,) * 16; rr = cols[i + 1] if i < n - 1 else (0,) * 16
+                lost = sum(1 for k in range(16) if c[k] and not (l[k] or rr[k]))
+                cost = 10 + lost * 3 + ink * 0.1 + (30 if ink == 0 else 0)
+            if best is None or cost < best[0] or (cost == best[0] and abs(i - 7.5) > abs(best[1] - 7.5)): best = (cost, i)
+        cols.pop(best[1])
+    out = [[0] * 16 for _ in range(16)]
+    for b, c in enumerate(cols):
+        for r in range(16): out[r][b + 1] = c[r]
+    _JN[ch] = out
+    return out
 
 # ---------------- an RGB canvas in arcade colours ----------------
 class Pic:
@@ -64,11 +96,10 @@ class Pic:
                     if f[r * 7 + q] == '#': self.rect(x + (k * 8 + q) * scale, y + r * scale, scale, scale, col)
         return x
     def jglyph(self, ch, x, y, col, s=1, rows=16):
-        hx = JP[ch]
+        g = jnarrow(ch)
         for r in range(min(rows, 16)):
-            bits = int(hx[r * 4:r * 4 + 4], 16)
             for b in range(16):
-                if bits & (0x8000 >> b): self.rect(x + b * s, y + r * s, s, s, col)
+                if g[r][b]: self.rect(x + b * s, y + r * s, s, s, col)
     def jtext(self, s, x, y, col, scale=1, align='l', layers=None):
         w = sum(8 if ord(ch) < 128 else 16 for ch in s) * scale
         if align == 'c': x = x - w // 2

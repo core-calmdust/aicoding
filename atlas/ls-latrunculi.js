@@ -143,7 +143,7 @@
       LKEY: 'aicoding-latrunculi-lessons', data: null, I: null, JA, READY,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../board/latrunculi/lessons.json?v=4'), ld('../board/latrunculi/i18n-lt.js?v=7'), ld('../board/latrunculi/i18n-lt-more.js?v=8'), ld('../board/latrunculi/i18n-lt-ls.js?v=1'),
+        return this.p || (this.p = Promise.all([getJ('../board/latrunculi/lessons.json?v=4'), ld('../board/latrunculi/i18n-lt.js?v=8'), ld('../board/latrunculi/i18n-lt-more.js?v=9'), ld('../board/latrunculi/i18n-lt-ls.js?v=1'),
           loadJs(ENG, () => !!window.LatrEngine).then(() => loadJs('../board/latrunculi/ls-facts.js?v=1', () => !!window.LatrLsFacts))])
           .then(([d, a, b, c]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const src of [a, b, c]) try { new Function('window', 'I18N', src)(w, w.I18N); } catch (e) { console.warn('[lessons3d] latrunculi texts', e); }
             this.I = w.I18N; this.data = d; return this; })

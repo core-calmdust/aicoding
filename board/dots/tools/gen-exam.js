@@ -5,13 +5,13 @@
 // only when tools/lesson-verify.js dots passes it as a problem of that lesson (every check of the lesson, ハコピヨ's words for it, ⑤ no
 // other dots problem — every lesson but the exam, the puzzles, the opening book — within 2 lines in the 8 symmetries).
 // node dots/tools/gen-exam.js <kind> <n> [count] [seed] [tries] > out.jsonl     kind: control | parity | sacrifice | loop | count
-const path = require('path'), fs = require('fs'), ROOT = path.join(__dirname, '../..');
-const E = require(path.join(ROOT, 'dots/engine.js')), V = require(path.join(ROOT, 'tools/lesson-verify.js'));
+const path = require('path'), fs = require('fs'), ROOT = path.join(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/dots/engine.js')), V = require(path.join(ROOT, 'tools/lesson-verify.js'));
 const DK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const kind = process.argv[2], n = +process.argv[3], want = +(process.argv[4] || 10); let seed = +(process.argv[5] || 1); const maxTries = +(process.argv[6] || 4000);
 const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };   // (mulberry32)
 const pick = a => a[Math.floor(rnd() * a.length)];
-const G = E.geom(n, n), L0 = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/lessons.json'), 'utf8'));
+const G = E.geom(n, n), L0 = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/lessons.json'), 'utf8'));
 // the other lessons as a pool only (renamed: not checked), the candidate as the one checked step
 const poolSteps = L0.steps.filter(s => s.id !== 'exam').map(s => Object.assign({}, s, { id: 'zz_' + s.id }));
 const enc = (p, own) => { const e = p.edges().map(x => DK[x]).join(''), o = own.map(x => x < 0 ? '.' : String(x)).join('');

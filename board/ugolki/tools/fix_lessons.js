@@ -13,7 +13,7 @@
 // The ramps (the 2D warm-ups) and the other steps are kept. Usage: node ugolki/tools/fix_lessons.js [--dry]
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 const E = require('../engine.js'); E.setRule('c33');
 const V = require(path.join(ROOT, 'tools/lesson-verify-ugolki-ls.js'));
 let seed = 91124; const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -31,8 +31,8 @@ for (let g = 0; g < 420; g++) {
 }
 for (let i = POS.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [POS[i], POS[j]] = [POS[j], POS[i]]; }
 console.error('positions', POS.length);
-const file = path.join(ROOT, 'ugolki/lessons.json'), LS = JSON.parse(fs.readFileSync(file, 'utf8'));
-const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/puzzles.json'), 'utf8'));
+const file = path.join(ROOT, 'board/ugolki/lessons.json'), LS = JSON.parse(fs.readFileSync(file, 'utf8'));
+const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/puzzles.json'), 'utf8'));
 const IDS = ['b_step', 'b_jump', 'b_enter', 'b_finish'];
 // the pool the new problems must stay away from: the puzzles, the other lessons, every ramp
 const pool = [];

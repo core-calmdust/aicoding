@@ -5,7 +5,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), { execSync } = require('child_process');
 const { chromium } = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 const args = process.argv.slice(2), flag = k => { const i = args.indexOf(k); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
 const mobile = args.includes('--mobile'); if (mobile) args.splice(args.indexOf('--mobile'), 1);
 const js = flag('--js'), wait = +(flag('--wait') || 1500), steps = flag('--steps');

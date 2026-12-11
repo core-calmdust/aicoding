@@ -20,7 +20,9 @@ const SOON = ['patolli'];   // online play not written yet: the config stays nul
 const FLICK = { carrom: 1, crokinole: 1, botao: 1, domino: 1, golf: 1 };   // (golf 2026-12-04: on the 3D table too, but in konane-multiplay — the flick database was full)
 GAMES.push(...Object.keys(FLICK));
 const scriptOf = g => g === 'alquerque' ? 'board/fanorona/online.js' : FLICK[g] ? 'atlas/online3d.js' : g + '/online.js';
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+// (a path that starts with a game id: the game's folder, also after a move into a category folder — board/chess/…)
+const { dirOf } = require('../../tools/gamedirs.js');
+const read = f => fs.readFileSync(path.join(ROOT, f.replace(/^[a-z0-9-]+(?=\/)/, dirOf)), 'utf8');
 
 function sandbox(game, mode) {
   const store = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };

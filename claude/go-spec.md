@@ -35,7 +35,7 @@ URL: https://core-calmdust.github.io/aicoding/board/go/ （2026-10-22 main に�
 - puzzles.json：詰碁10テーマ×50＝500問（取る・シチョウゲタ・ウッテガエシ・生き/殺し1手3手・5手以上・攻め合い・手筋）。ソルバー tsumego.js（GoTsumego.solve/reached）、生成 tools/gen-tsumego.mjs、検証 tools/test-tsumego.mjs。対象の石に△印。今日の一問あり。
 
 ## オンライン
-- Firebase はリバーシのプロジェクト reversi-multiplay の節 board/go/（FIREBASE_ROOT）（2026-11-16 統合）。ルールは reversi/database.rules.json に入る（secrules.py 生成の改ざん対策版）。App Check は reCAPTCHA Enterprise サイトキー設定済み（強制は確認済みリクエストが十分になってから Realtime Database のみ）。共通アカウントの GAME_AUTH に 'go' 追加済み。
+- Firebase はリバーシのプロジェクト reversi-multiplay の節 board/go/（FIREBASE_ROOT）（2026-11-16 統合）。ルールは board/reversi/database.rules.json に入る（secrules.py 生成の改ざん対策版）。App Check は reCAPTCHA Enterprise サイトキー設定済み（強制は確認済みリクエストが十分になってから Realtime Database のみ）。共通アカウントの GAME_AUTH に 'go' 追加済み。
 - online.js（window.GoOnline）／online-ui.js。日本ルール・コミ6.5固定、盤 v=9/13/19、フィッシャー（9路5分+5秒、13路10分+10秒、19路20分+15秒）。手は K64 2文字（パス '__'）。
 - 部屋で対戦の設定（2026-12-09）：部屋を作る人が盤のサイズ（5〜19路）・ルール（日本／中国、8路以下は中国）・コミ（自動＝ルールの既定／0.5〜7.5）・置石（2〜9、7路以上、コミ0.5）・自分の色（ランダム／黒／白）を選べる（shared/olroom.js、localStorage go-room-opts）。部屋とゲームに `o`（"n=13;r=cn;k=auto;h=2;c=b"）、持ち時間 v はサイズに近い 9/13/19 のもの（tcForN）。online.js `gspec(g)` が o を読み、`rp(g, s)` で置石の初期局面から再生する。置石の対局は黒（下手）が最初に自動でパス '__' を送り、白が先に打つ（記録の1手目は必ずパス、UI は olOff() で1手ずらす）。レート戦は従来どおり（日本ルール・コミ6.5・置石なし）。
 - パス2回後は両クライアントが軽量ネットで死に石判定→先着がトランザクションで結果確定、res/<uid> 一致でレート反映。

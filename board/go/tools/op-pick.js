@@ -4,12 +4,12 @@
 //   node go/tools/op-pick.js --sets id,id [--write]
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..', '..'), R = require(path.join(ROOT, 'go/rules.js'));
+const ROOT = path.resolve(__dirname, '..', '..', '..'), R = require(path.join(ROOT, 'board/go/rules.js'));
 const args = process.argv.slice(2), SETS = (args[args.indexOf('--sets') + 1] || '').split(','), WRITE = args.includes('--write');
 // --skip 'id:手,手;…'（2026-11-26 担当B）：同じ形の答え（同じ手筋）が2問にならないよう、候補を外して選ぶ
 const SKIP = new Set((args.includes('--skip') ? args[args.indexOf('--skip') + 1] : '').split(';').filter(Boolean));
 const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-const C = {}, ALL = []; for (const f of fs.readdirSync(path.join(ROOT, 'go/tools/data'))) if (/^op-cand.*\.json$/.test(f)) { const o = J('go/tools/data/' + f); ALL.push(o); Object.assign(C, o); }
+const C = {}, ALL = []; for (const f of fs.readdirSync(path.join(ROOT, 'board/go/tools/data'))) if (/^op-cand.*\.json$/.test(f)) { const o = J('go/tools/data/' + f); ALL.push(o); Object.assign(C, o); }
 const O = J('go/openings.json');
 function specFrom(o) { const n = o.n || 19, a = Array(n * n).fill('.'); for (const s of o.ab || []) a[R.parseCoord(s, n)] = 'b'; for (const s of o.aw || []) a[R.parseCoord(s, n)] = 'w'; return { n, stones: a.join(''), turn: o.turn || 1 }; }
 function startOf(g) { const n = g.n || 19; if (g.start) return specFrom(Object.assign({ n }, g.start)); if (g.handi) { const a = Array(n * n).fill('.'); R.handicapPoints(n, g.handi).forEach(i => { a[i] = 'b'; }); return { n, stones: a.join(''), turn: 2 }; } return { n, stones: '.'.repeat(n * n), turn: 1 }; }
@@ -67,4 +67,4 @@ for (const id of SETS) { const g = O.sets.find(x => x.id === id), N = g.n || 19,
       return on ? { at: x.c.mv.length, ok: [x.c.top[0][0]] } : { at: x.c.mv.length, mv: x.c.mv, ok: [x.c.top[0][0]] }; });
     g.verified = true; }
 }
-if (WRITE) { fs.writeFileSync(path.join(ROOT, 'go/openings.json'), JSON.stringify(O)); fs.writeFileSync(path.join(ROOT, 'go/tools/data/openings-reads.json'), JSON.stringify(RD)); }
+if (WRITE) { fs.writeFileSync(path.join(ROOT, 'board/go/openings.json'), JSON.stringify(O)); fs.writeFileSync(path.join(ROOT, 'board/go/tools/data/openings-reads.json'), JSON.stringify(RD)); }

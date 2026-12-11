@@ -332,7 +332,7 @@ hud_labels:               ; NT row 2: 1UP ... HI-SCORE ... BONUS (once per stage
   sta hc_side
   rts
 hud_row2:
-  .byte TID_D1, TID_U, TID_P, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, TID_B, TID_O, TID_N, TID_U, TID_S
+  .byte TID_ONE, TID_U, TID_P, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, TID_B, TID_O, TID_N, TID_U, TID_S
 
 ; hud_update: whatever changed (queued writes)
 hud_update:

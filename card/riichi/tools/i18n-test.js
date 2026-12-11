@@ -3,7 +3,7 @@
 // 役の名前はレッスン（card/mahjong/lesson-l10n/<lang>.js の yaku 表）とも突き合わせる（大文字小文字は問わない。三元牌は画面の「Yakuhai: 」などの前置きを外して比べてよい）。
 // node riichi/tools/i18n-test.js
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = path.join(__dirname, '..', '..', '..');
 global.window = global; window.JANKA_CLASSIC = true;
 global.localStorage = { getItem: () => null, setItem() {} }; global.document = { readyState: 'complete', documentElement: {} };
 require(path.join(ROOT, 'card/mahjong/i18n.js'));
@@ -18,7 +18,7 @@ const tags = s => (String(s).match(/<\/?\w+>/g) || []).length;
 let bad = 0;
 for (const code of I18N.CODES) {
   if (code === 'ja' || code === 'en') continue;
-  const f = path.join(ROOT, 'riichi/i18n', code + '.js');
+  const f = path.join(ROOT, 'card/riichi/i18n', code + '.js');
   if (!fs.existsSync(f)) { console.log(code, 'ファイルなし'); bad++; continue; }
   require(f);
   const S = I18N.S[code] || {}, Y = I18N.YAKU[code] || {}, D = I18N.YDESC[code] || {}, O = I18N.OL[code] || {}, err = [];

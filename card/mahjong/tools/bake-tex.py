@@ -7,7 +7,7 @@ table3d.js の生成コードそのもの（?nobake で強制的に描かせる�
 import asyncio, base64, io, os
 from PIL import Image
 from playwright.async_api import async_playwright
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'images', 'mahjong', 'tex')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'images', 'mahjong', 'tex')
 Q = {'felt': 88, 'wood': 90, 'woodb': 92, 'stone': 90}
 async def main():
     async with async_playwright() as p:

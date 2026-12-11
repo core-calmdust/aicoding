@@ -25,7 +25,7 @@ TGF_ANGRY = 3
 TGF_FLY0 = 4
 TGF_FLY1 = 5
 .segment "SCRDATA"
-spr_pal: .byte $0F, $0F, $30, $25, $0F, $0F, $30, $16, $0F, $0F, $12, $21, $0F, $0F, $17, $28   ; colour 0 is taken from the sky
+spr_pal: .byte $0F, $0F, $30, $25, $0F, $0F, $30, $16, $0F, $0F, $12, $38, $0F, $0F, $17, $28   ; colour 0 is taken from the sky
 .segment "GAME"
 ms_fan_ico: .byte 8
   .byte 0, 0, $05, $02
@@ -44,20 +44,20 @@ ms_wind0: .byte 16
   .byte 8, 0, $0F, $00
   .byte $80
 ms_wind1: .byte 16
-  .byte 0, 0, $11, $02
+  .byte 0, 0, $11, $00
   .byte 8, 0, $13, $00
   .byte $80
 ms_burst0: .byte 16
-  .byte 0, 0, $15, $00
-  .byte 8, 0, $15, $40
+  .byte 0, 0, $15, $02
+  .byte 8, 0, $15, $42
   .byte $80
 ms_burst1: .byte 16
-  .byte 0, 0, $17, $00
-  .byte 8, 0, $17, $40
+  .byte 0, 0, $17, $02
+  .byte 8, 0, $17, $42
   .byte $80
 ms_burst2: .byte 16
-  .byte 0, 0, $19, $03
-  .byte 8, 0, $19, $43
+  .byte 0, 0, $19, $02
+  .byte 8, 0, $19, $42
   .byte $80
 ms_pop0: .byte 8
   .byte 0, 0, $1B, $00
@@ -180,30 +180,30 @@ ms_onibi1: .byte 16
   .byte $80
 ms_crow0: .byte 16
   .byte 0, 0, $61, $02
-  .byte 8, 0, $63, $03
+  .byte 8, 0, $63, $02
   .byte $80
 ms_crow1: .byte 16
   .byte 0, 0, $65, $02
-  .byte 8, 0, $63, $03
+  .byte 8, 0, $67, $02
   .byte $80
 ms_daruma0: .byte 16
-  .byte 0, 0, $67, $01
-  .byte 8, 0, $67, $41
+  .byte 0, 0, $69, $01
+  .byte 8, 0, $69, $41
   .byte $80
 ms_daruma_side: .byte 16
-  .byte 0, 0, $69, $01
-  .byte 8, 0, $6B, $01
+  .byte 0, 0, $6B, $01
+  .byte 8, 0, $6D, $01
   .byte $80
 ms_daruma_back: .byte 16
-  .byte 0, 0, $6D, $01
-  .byte 8, 0, $6D, $41
+  .byte 0, 0, $6F, $01
+  .byte 8, 0, $6F, $41
   .byte $80
 ms_kine: .byte 16
-  .byte 0, 0, $6F, $03
-  .byte 8, 0, $71, $03
+  .byte 0, 0, $71, $03
+  .byte 8, 0, $73, $03
   .byte $80
 ms_handle: .byte 8
-  .byte 0, 0, $73, $03
+  .byte 0, 0, $75, $02
   .byte $80
 ms_tg_idle0: .byte 24
   .byte 0, 0, $41, $02
@@ -266,8 +266,8 @@ ms_taiyaki: .byte 16
   .byte 8, 0, $4F, $03
   .byte $80
 ms_sakura: .byte 16
-  .byte 0, 0, $4D, $00
-  .byte 8, 0, $4F, $00
+  .byte 0, 0, $4D, $02
+  .byte 8, 0, $4F, $02
   .byte $80
 ms_carrot: .byte 16
   .byte 0, 0, $4D, $03
@@ -356,7 +356,7 @@ ms_oni_s0: .byte 24
   .byte $80
 ms_oni_s1: .byte 24
   .byte 0, 0, $D9, $02
-  .byte 0, 16, $DB, $00
+  .byte 0, 16, $DB, $02
   .byte 8, 0, $DD, $02
   .byte 8, 16, $DF, $02
   .byte 16, 0, $D5, $02
@@ -382,12 +382,12 @@ ms_stars: .byte 8
   .byte 0, 0, $F9, $03
   .byte $80
 ms_puff0: .byte 16
-  .byte 0, 0, $FB, $00
-  .byte 8, 0, $FB, $40
+  .byte 0, 0, $FB, $02
+  .byte 8, 0, $FB, $42
   .byte $80
 ms_puff1: .byte 16
-  .byte 0, 0, $FD, $00
-  .byte 8, 0, $FD, $40
+  .byte 0, 0, $FD, $02
+  .byte 8, 0, $FD, $42
   .byte $80
 ms_puff2: .byte 16
   .byte 0, 0, $FF, $00

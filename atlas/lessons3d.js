@@ -1,6 +1,6 @@
 /* =====================================================================
    Lessons and openings (定跡) on the 3D table (2026-11-10) — shogi and chess
-   The same lessons as the full games (../shogi/lessons.json + openings*.json, ../chess/lessons.json + openings.json),
+   The same lessons as the full games (../board/shogi/lessons.json + openings*.json, ../board/chess/lessons.json + openings.json),
    played on the portal's 3D board through the puzzle mode of the table adapters (atlas/games/*.js ctx.pz), with the
    puzzles' guide character (atlas/puzzles.js AtlasPuzzles.G) explaining. The progress is the full game's own (same
    localStorage keys and pass rules: 20 points a problem, −4 for a hint, 75 % to pass), so a lesson passed here is passed there.
@@ -73,7 +73,7 @@
       pass: 'Geçtin! {p} / {m}', fail: '{p} / {m}. Geçmek için {q} — tekrar dene!', step: 'Hamle {i} / {n}', end: 'Varyant bu kadar. Şimdi alıştırma pozisyonları!', endOnly: 'Temel varyant bu kadar. Aferin!',
       tsume: '<b>{n} hamlede mat</b>. Şah üstüne şah çek, şahı yakala!', escaped: 'Şah kaçtı…', hintSay: 'Parlayan karelere bak.', opGoal: 'Güçlü oyuncular burada en çok hangi hamleyi seçti?', drill: 'Bu ders tam sürümde.', full: 'Tam sürümü aç' },
   };
-  // shogi opening categories (= shogi/openings-ui.js tabs)
+  // shogi opening categories (= board/shogi/openings-ui.js tabs)
   const OPCAT = {"ja":{"beg":"初級","mid":"中級","adv":"上級","sp":"特殊","new":"流行","castle":"囲い","handi":"駒落ち"},"en":{"beg":"Beginner","mid":"Standard","adv":"Advanced","sp":"Surprise","new":"Trending","castle":"Castles","handi":"Handicap"},"zh":{"beg":"入门","mid":"中级","adv":"高级","sp":"奇袭","new":"流行","castle":"围","handi":"让子"},"ko":{"beg":"초급","mid":"중급","adv":"고급","sp":"특수","new":"유행","castle":"성","handi":"접장기"},"es":{"beg":"Inicial","mid":"Medio","adv":"Avanzado","sp":"Sorpresa","new":"Moda","castle":"Castillos","handi":"Hándicap"},"fr":{"beg":"Débutant","mid":"Moyen","adv":"Avancé","sp":"Surprise","new":"Tendance","castle":"Châteaux","handi":"Handicap"},"pt":{"beg":"Inicial","mid":"Médio","adv":"Avançado","sp":"Surpresa","new":"Moda","castle":"Castelos","handi":"Handicap"},"de":{"beg":"Einstieg","mid":"Mittel","adv":"Profi","sp":"Exoten","new":"Trend","castle":"Burgen","handi":"Vorgabe"},"hi":{"beg":"शुरुआती","mid":"मध्यम","adv":"उन्नत","sp":"अनोखे","new":"ट्रेंड","castle":"किले","handi":"हैंडीकैप"},"ar":{"beg":"مبتدئ","mid":"متوسط","adv":"متقدم","sp":"مفاجآت","new":"رائج","castle":"القلاع","handi":"الإعاقة"},"ru":{"beg":"Начальный","mid":"Стандарт","adv":"Продвинутый","sp":"Сюрпризы","new":"Тренды","castle":"Крепости","handi":"Фора"},"zh-TW":{"beg":"入門","mid":"標準","adv":"進階","sp":"奇襲","new":"流行","castle":"圍","handi":"讓子"},"id":{"beg":"Pemula","mid":"Standar","adv":"Mahir","sp":"Kejutan","new":"Tren","castle":"Benteng","handi":"Handikap"},"tr":{"beg":"Başlangıç","mid":"Standart","adv":"İleri","sp":"Sürpriz","new":"Popüler","castle":"Kaleler","handi":"Handikap"}};
   let autoCssDone = false;
   function autoCss() {   // the auto-advance meter: a bar filling the 次へ button (shared/cardbar.js .cb-auto)
@@ -603,7 +603,7 @@
     return A[i % A.length];
   }
   /* (2026-11-22 ユーザー：「AIの評価が下がるから」は最悪。その手でどういう理由で不利になるかを解説する) — what goes wrong after the move
-     played, said from the board: the opponent's best answer (SH_REP, shogi/tools/lesson-replies.js) and what it does — mates, takes the
+     played, said from the board: the opponent's best answer (SH_REP, board/shogi/tools/lesson-replies.js) and what it does — mates, takes the
      piece just moved, takes a piece that was left attacked, takes another piece, checks, promotes — or, when the answer is quiet, what
      the right move does that yours does not (its capture, its check, the lesson's own explanation). Never "the AI says". */
   let SH_REP = {};
@@ -709,7 +709,7 @@
       else if (gid === 'k12' && F) { const nm = shLNm(F.piece.t), k = F.took && shLChk(P.sfen, u) ? at([`{x}は${px}を取る受け。`, `{x}で王手の${px}を取ったね。`, `{x}は王手の${px}を取る手。`, `{x}で${px}を取って王手を消したね。`, `{x}は${px}を取る受けだね。`]) : F.piece.t === 'k' ? (F.took ? at([`{x}は${px}を取りながら玉が逃げる受け。`, `{x}で玉が${px}を取って逃げたね。`, `{x}は玉が${px}を取って逃げる手。`, `{x}で${px}を取りつつ玉を逃がしたね。`, `{x}は${px}を取って玉が逃げる受けだね。`]) : at(['{x}は玉が逃げる受け。', '{x}で玉を逃がしたね。', '{x}は玉をよける手。', '{x}で玉が逃げたね。', '{x}は玉が逃げる受けだね。'])) : at([`{x}は${nm}の合駒。`, `{x}で${nm}を間に入れたね。`, `{x}は${nm}で王手をさえぎる手。`, `{x}は${nm}を間に置く受け。`, `{x}で${nm}の合駒をしたね。`]);   // (2026-11-25 第2期: the king taking the checker is 取る; the opponent's answer on the board, mate or the piece it takes)
         why = k + (rw || shLoss(winP(best, 600) - winP(s, 600), i + o)); }
       else if (!sc.has(u) && back) why = at([`{x}で${px}は取れるけど、相手の駒が届くから取り返されちゃうの。`, `{x}の${px}取りは、相手の駒が届いているから取り返されるの。`, `{x}で${px}を取っても、相手の駒が利いているから取り返されるコン。`, `{x}で取った駒は、守りの駒がいるから、すぐ取り返されちゃうの。`, `{x}の${px}は守られていて、取っても取り返されるから損なの。`]);
-      else if (gid === 'k3' && rw && /詰[まんむ]/.test(rw)) why = rw;   // (2026-11-27 第2期 k3: every move but the answer is mated within three — the opponent's first mating move, shogi/lesson-replies.json)
+      else if (gid === 'k3' && rw && /詰[まんむ]/.test(rw)) why = rw;   // (2026-11-27 第2期 k3: every move but the answer is mated within three — the opponent's first mating move, board/shogi/lesson-replies.json)
       else if (s <= -29000) why = at(['{x}だと、相手に詰まされちゃうの。', '{x}では玉が詰んじゃうから、それだけはだめなの。', '{x}のあと、相手に詰み筋が残るコン。']);
       else if (best >= 29000) why = '{x}だと、詰みをのがしちゃうの。';
       else if (gid === 'k3') { const d = winP(best, 600) - winP(s, 600); why = rw && /詰ま/.test(rw) ? rw : at(['{x}でも詰みはひとまず防げるの。', '{x}も受けにはなっているの。', '{x}で詰めろは消えるの。', '{x}でも玉は助かるの。', '{x}も悪くない受け。']) + (rw ? 'でも、' + rw.replace(/^\{x\}(だと|では|のあと)、?/, '') : shLoss(d, i + o)); }
@@ -741,7 +741,7 @@
     dubL: ['少しむりのある手だけど、『{n}』はこの手で相手をゆさぶるのが持ち味なの。', 'ちょっと強引だけど、相手をゆさぶるのがこの戦法の味なの！', '相手が正しく受けると苦しい手。でも、それがこの戦法のおもしろさコン。'],
     altL: ['{x}でも大丈夫コン！ 手順では{m}が先だけど、順番が入れかわっても同じ『{n}』の形になるの。', 'それもあり！ {x}を先に指しても、最後は同じ『{n}』の形に組めるコン。'],
     leadL: ['『{n}』の手順は{m}。', '正解は{m}だったコン。', 'ここは{m}を指したかったね。', '手順の次の手は{m}なの。', '次は{m}の番だったコン。', '手順どおりなら{m}！', '答えは{m}だったの。'],
-    // (2026-11-28 第2期・担当B) the castles off the shown line (P.off, shogi/tools/openings/castleprobs.js): the opponent played other moves, the castle is 1〜3 moves short
+    // (2026-11-28 第2期・担当B) the castles off the shown line (P.off, board/shogi/tools/openings/castleprobs.js): the opponent played other moves, the castle is 1〜3 moves short
     askC: ['相手が見本とちがう手を指してきたコン。『{n}』を組み上げる{s}の一手は？', '見本とは相手の形がちがうコン。{s}の番、『{n}』に近づける手はどれ？', '『{n}』はまだ完成していないの。この局面で{s}が指したい一手は？', '相手は見本どおりに来なかったコン。それでも『{n}』を組むなら、{s}はどう指す？', '{s}の番！ 『{n}』の完成まであと少し。いま指すならどの手？'],
     tailC: ['完成に、また一歩近づいたの！', '囲いの形が一つ整ったコン！', '組み上がりが見えてきたの！', '囲いの完成がまた近づいたコン。', '相手の形がちがっても、ちゃんと組めているの！'],
     altC: ['{x}でも大丈夫コン！ {m}と同じように、『{n}』の完成に一歩近づく手なの。', 'それもあり！ {x}も『{n}』の形に近づく手で、{m}とほとんど同じくらい良いコン。'],
@@ -1011,10 +1011,10 @@
     LKEY: 'shogi-kaya-lessons-v1', OKEY: 'shogi-kaya-open-v1', CATS: ['beg', 'mid', 'adv', 'sp', 'new', 'castle', 'handi'], data: null,
     load() {
       if (this.p) return this.p;
-      const voice = fetch('../shogi/voice-fox-ja.js?v=10').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
-      const rep = getJ('../shogi/lesson-replies.json?v=9').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: shogi/tools/lesson-replies.js)
-      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261204d3'), getJ('../shogi/openings.json?v=20261204b11'),
-        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b11`).catch(() => ({ sets: [] })))])
+      const voice = fetch('../board/shogi/voice-fox-ja.js?v=10').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
+      const rep = getJ('../board/shogi/lesson-replies.json?v=9').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: board/shogi/tools/lesson-replies.js)
+      return (this.p = Promise.all([voice, rep, getJ('../board/shogi/lessons.json?v=30261204d3'), getJ('../board/shogi/openings.json?v=20261204b11'),
+        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../board/shogi/openings-${c}.json?v=20261204b11`).catch(() => ({ sets: [] })))])
         .then(([_, _r, ls, op, ...more]) => {
           const sets = op.sets.slice(); more.forEach((m, i) => (m.sets || []).forEach(s => { s.cat = s.cat || ['beg', 'mid', 'adv', 'sp', 'new', 'castle'][i]; if (!sets.some(x => x.id === s.id)) sets.push(s); }));
           sets.forEach(s => { if (!s.cat) s.cat = s.handi ? 'handi' : 'mid'; });
@@ -1033,7 +1033,7 @@
       const g = this.data.ls.grades[+key]; if (!g) return null;
       const pool = g.problems.filter(p => !p.variant && (p.kind === 'best' || p.kind === 'tsume'));
       const probs = g.rules ? pool : shuffle(pool).slice(0, 5).sort((a, b) => pool.indexOf(a) - pool.indexOf(b));   // (the pool's order: easy → hard, 2026-11-24 第2期)
-      // the warm-up (lessons.json grade.ramp, shogi/tools/ramps.js; 2026-11-15 on the 3D table): the 2D form → the runner's (fen, hl, ar)
+      // the warm-up (lessons.json grade.ramp, board/shogi/tools/ramps.js; 2026-11-15 on the 3D table): the 2D form → the runner's (fen, hl, ar)
       const HLC = { ng: 'hang', ok: 'ok', hl: '' };
       const V = lang === 'ja' ? (this.V || {}) : {}, vo = k => V[k] != null ? { ja: V[k], __voice: true } : null;   // (ショウギツネ's lines win over the plain texts and atlas/nocoord)
       const ramp = (g.ramp || []).map((it, j) => { const o = Object.assign({}, it, { fen: it.sfen, hl: (it.marks || []).map(([q, c]) => [q, HLC[c] ?? '']), ar: (it.arrows || []).map(([a, b]) => [a, b, '']) });
@@ -1052,7 +1052,7 @@
       const s = this.data.sets.find(x => x.id === key); if (!s) return null;
       const probs = (s.problems || []).length ? (s.handi ? s.problems.map((p, i) => i) : shuffle(s.problems.map((p, i) => i))).slice(0, 5).sort((a, b) => a - b).map(i => s.problems[i]) : [];   // (the pool's order: easy → hard, 2026-11-24 第2期・担当B)
       // (2026-11-21) sets with few game-based problems (the castles, 鬼殺し, 立石流 …): filled up with "the line's next move" problems
-      // (lineProbs, shogi/tools/openings/lineprobs.js), in the line's order
+      // (lineProbs, board/shogi/tools/openings/lineprobs.js), in the line's order
       if (probs.length < 5 && (s.lineProbs || []).length) probs.push(...shuffle(s.lineProbs.slice()).slice(0, 5 - probs.length).sort((a, b) => (a.off ? a.dd : a.ply) - (b.off ? b.dd : b.ply)));   // (the castles off the line: easy → hard by dd, 2026-11-28 担当B)
       const nc = NC.shogi || {}, notes = Object.assign({}, s.study && s.study.notes || {}); Object.keys(nc).forEach(k => { const m = k.match(/^op:(.+)\/n(\d+)$/); if (m && m[1] === s.id) notes[m[2]] = nc[k]; });   // (3D: the notes without coordinates)
       const ja = lang === 'ja', nm = L(s.title, 'ja'), hs = s.id.length * 3, sh = String(L(nc['op:' + s.id + '/short'] || s.short, lang) || '');
@@ -1067,7 +1067,7 @@
     },
     introPos() { return { pos: 'lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1', lock: true }; },
     rampBody: (it, lang) => L(it.body, lang),   // (no diagram in lessons.json: the starting position, for looking only, while the intro is read)
-    points(P, u) {   // = shogi/index.html movePoints (without the engine's runtime score)
+    points(P, u) {   // = board/shogi/index.html movePoints (without the engine's runtime score)
       if (P.mode === 'line') { if (P.accept.includes(u)) return PTS; const ref = Math.max(...P.cand.filter(c => P.accept.includes(c[0])).map(c => c[1])), c = P.cand.find(x => x[0] === u), s = c ? c[1] : P.floor; return Math.max(0, Math.min(12, Math.round(12 * (1 - (ref - s) / 500)))); }   // (the line's next move, 3D only: another move is partial at most)
       if (P.mode === 'material' || P.mode === 'freq') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u); return c ? Math.round(PTS * c[1] / best) : 0; }
       if (P.mode === 'free') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u); return c ? Math.max(0, Math.round(PTS * c[1] / best)) : 0; }
@@ -1308,7 +1308,7 @@
   /* (2026-11-21 lesson loop) the chess lesson problems (check, escape, mate, special rules, stalemate, tactics) in ナイトン's words,
      Japanese: a varied question, a hint about what to look at, and after the answer why the move works or what yours misses —
      from the board (check, the king's ways out, the pieces a move hits, lines through two pieces, pieces left to be taken)
-     and the stored values (chess/lessons.json sc). {m} / {x} = the best move / yours, filled by the runner. */
+     and the stored values (board/chess/lessons.json sc). {m} / {x} = the best move / yours, filled by the runner. */
   function chHits(b, z) {   // the squares the piece on z attacks
     const ch = b[z]; if (!ch) return []; const lo = ch.toLowerCase(), w = chW(ch), r = z >> 3, f = z & 7, out = [], ok = (rr, ff) => rr >= 0 && rr < 8 && ff >= 0 && ff < 8;
     if (lo === 'p') { for (const df of [-1, 1]) if (ok(r + (w ? 1 : -1), f + df)) out.push((r + (w ? 1 : -1)) * 8 + f + df); return out; }
@@ -1545,7 +1545,7 @@
   /* (2026-11-21 lesson loop, user: 駒の動き8本にも手順から問題を作る) chess's beginner ★ drills: after the ★ stages, 3 problems from
      the stages' shortest routes — 「次にどこへ動かす？」 at a position on a shortest route (right = every move that keeps the route
      shortest; a 'safe' stage bars the squares a black piece attacks, as the drill does). Solved here by a breadth-first search over
-     (square, piece, black pieces left, ★ left) — the black pieces never move, a ★ is taken by landing on it (= chess/app.js drillMove). */
+     (square, piece, black pieces left, ★ left) — the black pieces never move, a ★ is taken by landing on it (= board/chess/app.js drillMove). */
   // the words, per language (2026-11-22 user: ほかの言語もナイトンらしく): ask / hint by the piece, praise good(x, R) + R (why it is right),
   // a miss ng(m, x, W) + W (what yours costs). R / W entries: a string or p => string, p = { r: moves left after, e: moves lost, cp: the black
   // piece taken (in the form the line needs), how (ja), k: the king, t: the right move took a ★, M: n → 'n moves' }. Each list has 3 so the
@@ -2198,7 +2198,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204pr1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m2'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/chess/lessons.json?v=30261204pr1'), getJ('../board/chess/openings.json?v=20261126o2'), txt('../board/chess/i18n.js?v=20261107pro2-i14-p61'), txt('../board/chess/i18n_basics.js?v=20261204m2'), txt('../board/chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
@@ -2214,7 +2214,7 @@
       return D.ls.steps.map((s, i) => ({ key: String(i), cat: s.course || 'tactics', catName: this.tx('course.' + (s.course || 'tactics'), lang), title: this.tx('ls.' + s.id + '.title', lang) || s.id, sub: this.tx('ls.' + s.id + '.sub', lang), svg: mini((s.diagram && s.diagram.fen) || ((s.problems || [])[0] || {}).fen || ((s.stages || [])[0] || {}).fen),
         st: pr[s.id] ? (pr[s.id].clear ? 'pass' : 'try') : '', full: false }));   // (the beginner drills play on the 3D table too, 2026-11-13)
     },
-    introPos(c) {   // the lesson's diagram (chess/lessons.json step.diagram: fen, dots, hl, arrows), shown locked while the intro is read
+    introPos(c) {   // the lesson's diagram (board/chess/lessons.json step.diagram: fen, dots, hl, arrows), shown locked while the intro is read
       const s = this.data.ls.steps.find(x => x.id === c.id), d = s && s.diagram; if (!d || !d.fen) return null;
       const fen = d.fen.split(' ').length > 1 ? d.fen.split(' ')[0] + ' w - - 0 1' : d.fen + ' w - - 0 1';
       return { pos: fen, drill: { stars: [], lock: true }, annot: [...(d.dots || []).map(q => ({ at: q, cls: 'ok' })), ...(d.hl || []).map(q => ({ at: q, cls: 'hang' })), ...(d.arrows || []).map(([a, b]) => ({ arrow: [a, b], cls: '' }))] };
@@ -2224,7 +2224,7 @@
       const T = k => this.tx('ls.' + s.id + '.' + k, lang);
       if (s.kind === 'drill') return { id: s.id, title: T('title'), intro: T('intro'), goal: T('goal'), drill: s.stages, dx: k => this.tx(k, lang),
         probs: CDQ[lang] ? (() => { try { return chDrillQs(s, lang); } catch (e) { console.warn('[lessons3d] chess drill problems', e); return []; } })() : [],   // (2026-11-21 lesson loop: 3 problems from the stages' shortest routes, after the ★ — every language, 2026-11-22)
-        qsave: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= 75; pr[s.id] = { best: o.best || 0, clear: o.clear || pass }; put(this.LKEY, pr); return pass; },   // ★ stages (= chess/app.js drillMove: 3 ★ within par, 2 within par + 2, else 1; always passed)
+        qsave: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= 75; pr[s.id] = { best: o.best || 0, clear: o.clear || pass }; put(this.LKEY, pr); return pass; },   // ★ stages (= board/chess/app.js drillMove: 3 ★ within par, 2 within par + 2, else 1; always passed)
         save: (n, max, q) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }; pr[s.id] = { best: Math.max(o.best || 0, n), clear: o.clear || !q }; put(this.LKEY, pr); return true; } };   // (q: problems follow — cleared by them)
       const V = lang === 'ja' ? (this.V || {}) : {};
       const RU = (k, v) => fill(V['ui:' + k] != null ? V['ui:' + k] : L((this.data.ls.rampUi || {})[k], lang), v || {});
@@ -2247,8 +2247,8 @@
         probs: probs.map((p, i) => { const o = { pos: p.fen, kind: 'best', P: p, ans: p.cand && p.cand[0][0] }; if (ja && o.ans) try { Object.assign(o, chOpJa(o, L(s.title, 'ja'), CV, i)); } catch (e) { console.warn('[lessons3d] chess opening', e); } return o; }),
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[s.id] || { best: 0, pass: false }, pass = pts >= 75; pr[s.id] = { best: Math.max(o.best || 0, pts), pass: o.pass || pass }; put(this.OKEY, pr); return pass; } };
     },
-    points(P, u) {   // = chess/app.js problemPoints (the stored scores)
-      if (P.cand) { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }   // (acc: the moves as good and as often played as the most played one — openings.json, chess/tools/op_curate.js)
+    points(P, u) {   // = board/chess/app.js problemPoints (the stored scores)
+      if (P.cand) { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }   // (acc: the moves as good and as often played as the most played one — openings.json, board/chess/tools/op_curate.js)
       if (P.ok) return P.ok.includes(u) ? 20 : 0;
       if (!P.sc) return u === P.best ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), MT = 20000, mine = val.has(u) ? val.get(u) : -30000;
@@ -2260,7 +2260,7 @@
     },
   };
   /* reversi (2026-11-11): the steps of lessons.json (5 problems: one move each, scored by the stored per-move values like the full
-     game's problemPoints) and the opening course (reversi/opcourse.js: a step per named line — the line played move by move,
+     game's problemPoints) and the opening course (board/reversi/opcourse.js: a step per named line — the line played move by move,
      then up to 5 of its positions, the line move 20 points, others by the stored evaluations). Progress: 'reversi-emerald-lessons'
      ({ best: 0–100, clear } per lesson id, and per 'opl:<moves>' for the course). A position here is '<64 cells>:<side to move>'. */
   const RV_TABS = ['op-tiger', 'op-tigervar', 'op-compos', 'op-rosebill', 'op-rabbit', 'op-roseswallow', 'op-cow', 'op-bull', 'op-cowdeep'];
@@ -2282,7 +2282,7 @@
   const rvDirTx = D => D.map(x => `${x.nm}に${x.n}枚`).join('と');
   const rvLegal = (c, me) => { const a = Array.isArray(c) ? c : String(c).split('').map(Number), out = []; for (let q = 0; q < 64; q++) if (rvFlips(a, q, me).length) out.push(q); return out; };
   const RV_MK = { focus: 'hl', danger: 'ng', flip: 'ok', front: 'ok', best: 'ok' };
-  function rvAid(it) {   // = reversi/index.html warmFacts + warmAids: what the step tells the player to look at
+  function rvAid(it) {   // = board/reversi/index.html warmFacts + warmAids: what the step tells the player to look at
     const c = String(it.cells).split('').map(Number), me = +it.toMove, op = 3 - me, CN = [0, 7, 56, 63], opL = rvLegal(c, op), out = [];
     const nbr = q => { const r = q >> 3, k = q & 7, o = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = k + dc; if ((dr || dc) && rr >= 0 && rr < 8 && cc >= 0 && cc < 8) o.push(rr * 8 + cc); } return o; };
     const front = (b, s) => { let n = 0; for (let q = 0; q < 64; q++) if (b[q] === s && nbr(q).some(y => !b[y])) n++; return n; };
@@ -2309,7 +2309,7 @@
   }
   /* (2026-11-22 lesson loop) the reversi lessons in リバガメ's words, Japanese, 3D only: his own intros and warm-up lines (RVJ_LS.intro /
      RVJ_LS.ramp — the 2D texts in lessons.json / warm3d.json stay), five questions and five hints per step, and after the answer the
-     praise with why or, for a miss, the green square and what yours misses — from the stored move facts (= reversi/index.html
+     praise with why or, for a miss, the green square and what yours misses — from the stored move facts (= board/reversi/index.html
      lessonReason) f[sq] = [value, flips, open, opponent's moves after, gives a corner, empty region, opponent passes]. No coordinates:
      the best squares are framed green on the board, yours red. Cheers the player on (RV_CH; the openers in a different order in each
      lesson). Other languages: the marks and the plain line. */
@@ -2325,7 +2325,7 @@
       parity: '終盤、空きマスはいくつかの<b>塊</b>に分かれる。<b>奇数の塊には先に入る</b>のが基本なんだ。<br>塊の最後の1手を打てば、直前に返された石を取り返せる。だから最後に打つほうが得ってわけ！',
       finish: '終盤は、格言より<b>正確に読むこと</b>がいちばん！ ここでは勝ち（か引き分け）を守れる手が、ひとつしかないんだ。<br>まず探したいのは<b>相手をパスさせる手</b>。相手が打てなければ、こっちは続けて打てるからね。',
     },
-    // the warm-ups (reversi/warm3d.json keys; pp: the practice questions in order, h: the hints of the tries in order)
+    // the warm-ups (board/reversi/warm3d.json keys; pp: the practice questions in order, h: the hints of the tries in order)
     ramp: {
       rules: { t1: 'はさんだら、ひっくり返る！', c1: '自分の石で相手の石を<b>縦・横・ななめ</b>にはさむと、はさんだ石がぜんぶ自分の色に変わる！<br>緑の枠が、いま黒が打てる場所。1枚も返せないマスには打てないんだ。<br>打てる場所がなければパス。どちらも打てなくなったら終わりで、石の多いほうが勝ちだね。',
         g1: '黒の番！ 緑の枠のどこかに、ぽんと打ってみて。', h1: '緑の枠なら、どこでも相手の石をはさめるよ。', y1: 'ひっくり返ったね！ はさんだ石は、こうして自分の色になるんだ。',
@@ -2674,7 +2674,7 @@
     if (info) { const last = out[String(n - 1)], both = last ? last + '<br>' + info : info, r = rvEnds(both, ''); out[String(n - 1)] = r.t.replace(/<[^>]+>/g, '').length <= 130 ? r.t : rvEnds(info, '').t; }
     return out;
   }
-  /* (2026-11-24 第2期・担当B) off: a practice problem off the study line (reversi/opcourse-probs.json, tools/op_curate.js — the line was
+  /* (2026-11-24 第2期・担当B) off: a practice problem off the study line (board/reversi/opcourse-probs.json, tools/op_curate.js — the line was
      just played on the board, so its own next move is no question, 追1): the best move after a move that leaves the line, and no word
      of 「定石の手・手順・覚えた」 (the answer is the engine's best of the position, not the line's move). A wrong move is told by what it
      gives on the board: a corner, X / C, openness, the opponent's moves, the flips, or how few moves are left after the reply (rvReplyMob). */
@@ -2743,7 +2743,7 @@
     LKEY: 'reversi-emerald-lessons', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../reversi/lessons.json?v=30261127x1'), getJ('../reversi/openings.json?v=20261107l14'), getJ('../reversi/opcourse-evals.json?v=2').catch(() => ({})), getJ('../reversi/warm3d.json?v=4').catch(() => ({})), getJ('../reversi/opcourse-probs.json?v=13').catch(() => ({}))])
+      return (this.p = Promise.all([getJ('../board/reversi/lessons.json?v=30261127x1'), getJ('../board/reversi/openings.json?v=20261107l14'), getJ('../board/reversi/opcourse-evals.json?v=2').catch(() => ({})), getJ('../board/reversi/warm3d.json?v=4').catch(() => ({})), getJ('../board/reversi/opcourse-probs.json?v=13').catch(() => ({}))])
         .then(([ls, op, ev, wt, opp]) => { this.WT = wt || {}; this.OPP = opp || {};
           const by = new Map(op.sets.map(x => [x.id, x])), steps = [];
           RV_TABS.forEach(id => { const st = by.get(id); if (st) st.lines.forEach(ln => steps.push({ set: st, ln })); });
@@ -2758,7 +2758,7 @@
       return D.ls.lessons.map((l, i) => { const T = this.T(l, lang); const p0 = (l.problems || [])[0]; return { key: String(i), cat: 'lesson', catName: '', title: T.title || l.id, sub: T.short || '', desc: T.goal || '', svg: p0 ? rvSvg(p0.cells) : '', st: this.pr(l.id) }; });
     },
     introPos() { return { pos: rvAfter(''), lock: true }; },   // (no diagram in lessons.json: the four starting discs, for looking only, while the intro is read)
-    // the warm-up (reversi/lessons.json l.warm + reversi/warm3d.json texts, 2026-11-15): the 2D aids drawn on the 3D board
+    // the warm-up (board/reversi/lessons.json l.warm + board/reversi/warm3d.json texts, 2026-11-15): the 2D aids drawn on the 3D board
     rampPos: it => it.pos, rampBody: (it, lang) => L(it.b, lang),
     rampMarks(it) { const out = it.k === 'explain' || it.guided ? rvAid(it) : []; for (const q in it.marks || {}) out.push([+q, RV_MK[it.marks[q]] || 'hl']); for (const ar of it.arrows || []) out.push({ arrow: ar, cls: 'ok' }); return out; },
     rampLook: it => it.guided ? [] : rvAid(it), rampAns: it => it.ans,
@@ -2791,9 +2791,9 @@
         take(std.filter(p => !probs.includes(p) && !this.near(cs(P0), cs(p))), 5 - probs.length);
       }
       // (2026-11-24 第2期 ⑥) the exact endgames from easy to hard: fewer empties (= a shorter read) first, the exception (trap) last
-      if (probs.length && probs.every(p => p.type === 'flips')) probs.sort((a, b) => (a.d || 0) - (b.d || 0));   // (2026-11-25 第2期 ⑥: counting from easy to hard, = reversi/index.html)
+      if (probs.length && probs.every(p => p.type === 'flips')) probs.sort((a, b) => (a.d || 0) - (b.d || 0));   // (2026-11-25 第2期 ⑥: counting from easy to hard, = board/reversi/index.html)
       if (probs.length && probs.every(p => p.type === 'exact')) probs.sort((a, b) => (a.trap ? 1 : 0) - (b.trap ? 1 : 0) || rvEmpt(a) - rvEmpt(b));
-      if (probs.length && probs.every(p => p.type === 'eval' && p.d != null)) probs.sort((a, b) => (a.trap ? 1 : 0) - (b.trap ? 1 : 0) || a.d - b.d);   // (2026-11-25 第2期 ⑥ 担当A: corner from easy to hard, the exception last, = reversi/index.html)
+      if (probs.length && probs.every(p => p.type === 'eval' && p.d != null)) probs.sort((a, b) => (a.trap ? 1 : 0) - (b.trap ? 1 : 0) || a.d - b.d);   // (2026-11-25 第2期 ⑥ 担当A: corner from easy to hard, the exception last, = board/reversi/index.html)
       if (!ramp.every(it => (it.k === 'explain' ? it.b : it.g))) ramp = [];   // (texts missing: no warm-up rather than an empty one)
       const look = W('look'), RU = (k, v) => fill(k === 'look' && look ? L(look, lang) : L(WT['ui/' + k], lang) || '', v || {});
       return { id: l.id, title: T.title || l.id, intro: ja && RVJ_LS.intro[l.id] ? RVJ_LS.intro[l.id] : (Array.isArray(T.intro) ? T.intro.join('<br>') : T.intro || ''), ramp: ramp.length ? ramp : null, RU,
@@ -2819,7 +2819,7 @@
       const V = ja ? rvOpVoice(key) : null, names = {}; if (ja) this.data.steps.forEach(x => { names[x.ln.moves] = L(x.ln.name, lang); });
       return { id: 'opl:' + key, title: name, intro: `<b>${aim}</b>` + (ja ? '<br>' + RVJ_OP.intro[hs % RVJ_OP.intro.length] : ''), start: rvAfter(''),   // (no move list in coordinates: the line is played on the board next. 2026-11-23: start was inside this comment — the study line began on an empty board)
         steps: mv.map(rvSq), notes: ja ? rvStepNotesJa(mv, names, rvCleanInfo(info), V) : info ? { [String(n - 1)]: info } : {},
-        // (2026-11-24 第2期・担当B) a line with its verified pool (reversi/opcourse-probs.json: 5 positions off the study line, the engine's
+        // (2026-11-24 第2期・担当B) a line with its verified pool (board/reversi/opcourse-probs.json: 5 positions off the study line, the engine's
         // best in two searches, every other move 2+ discs below) asks those, in the pool's order (easy → hard); the others, the line's own moves
         probs: (this.OPP[key] || []).length >= 5 ? this.OPP[key].slice(0, 5).map((P, i) => { const o = { pos: P.pos, kind: 'best', ask: fill(RV_ASKO[lang] || RV_ASKO.en, { n: name }), P: { rv: 'op', ans: rvSq(P.best), ev: P.sc }, ans: String(rvSq(P.best)) };
           if (ja) Object.assign(o, rvOpJa(o, name, i, V, true)); else { o.good = () => ''; o.ng = () => ''; }
@@ -2831,12 +2831,12 @@
     },
     points(P, u) {
       u = +u;
-      if (P.rv === 'op') {   // = reversi/opcourse.js rate (one move): the line move 20; another move by how far below the best it is
+      if (P.rv === 'op') {   // = board/reversi/opcourse.js rate (one move): the line move 20; another move by how far below the best it is
         if (u === P.ans) return PTS; if (!P.ev) return 0;
         const sc = new Map(P.ev.map(([m, v]) => [rvSq(m), v])), best = Math.max(...P.ev.map(x => x[1])); if (!sc.has(u)) return 0;
         return Math.max(0, Math.min(14, Math.round(14 - 2.5 * (best - sc.get(u)))));
       }
-      const F = P.f || {}, all = Object.values(F).map(x => x[0]), mine = F[u] ? F[u][0] : -1e9, best = Math.max(...all);   // = reversi/index.html problemPoints
+      const F = P.f || {}, all = Object.values(F).map(x => x[0]), mine = F[u] ? F[u][0] : -1e9, best = Math.max(...all);   // = board/reversi/index.html problemPoints
       if (all.length <= 1 || mine >= best - 1e-9) return PTS;
       if (P.type === 'eval' && P.d != null) return Math.max(0, Math.round(12 * (all.length - 1 - all.filter(v => v > mine + 1e-9).length) / (all.length - 1)));   // (2026-11-25 第2期 ②⑨ 担当A: a verified engine-value step — corner — has one answer)
       if (P.type === 'flips' || P.type === 'exact') return Math.max(0, Math.round((P.type === 'exact' ? 8 : 12) * (all.length - 1 - all.filter(v => v > mine + 1e-9).length) / (all.length - 1)));   // (2026-11-25 第2期 ①②⑨: one answer — another move is never 「正解」)
@@ -3660,17 +3660,17 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       return { pos: { spec: sp, me: sp.turn || 1, view: d.view || goCrop(sp), lock: true }, marks: (d.marks || []).map(([q, k]) => [goPc(q, N), GO_CLS[k] || 'hl']).filter(x => x[0] != null && x[0] >= 0) };
     },
   };
-  /* checkers (2026-11-14): the lessons (checkers/lessons.json: 13 steps of 5 one-move problems — 'ok' kinds (any listed move is
-     right) and 'sc' kinds scored by the engine's values (= checkers/app.js problemPoints) — a warm-up ramp before the shot / defence
+  /* checkers (2026-11-14): the lessons (board/checkers/lessons.json: 13 steps of 5 one-move problems — 'ok' kinds (any listed move is
+     right) and 'sc' kinds scored by the engine's values (= board/checkers/app.js problemPoints) — a warm-up ramp before the shot / defence
      steps) and the 19 named openings (openings.json: the line move by move with its notes, then 5 practice positions scored by the
      stored values). Progress = the full game's ('aicoding-checkers-lessons' { id: { best, clear } }, 'aicoding-checkers-open'
-     { id: { best, pass } }). Texts: checkers/i18n.js (a sandbox) and lux.json (each opening's story). The 3D board has no square numbers:
+     { id: { best, pass } }). Texts: board/checkers/i18n.js (a sandbox) and lux.json (each opening's story). The 3D board has no square numbers:
      the moves the texts name ({m}, {x}) become their arrows on the board, the ramps' and openings' own texts come from atlas/nocoord. A
-     position here is { spec: { b, side } (null = the start), me }. Moves: checkers/engine.js move numbers. */
-  const CK_ENG = '../checkers/engine.js?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm';   // (the table adapter's file: one cache)
+     position here is { spec: { b, side } (null = the start), me }. Moves: board/checkers/engine.js move numbers. */
+  const CK_ENG = '../board/checkers/engine.js?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm';   // (the table adapter's file: one cache)
   const ckEng = () => window.CheckersEngine ? Promise.resolve(window.CheckersEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = CK_ENG; sc.onload = () => window.CheckersEngine ? res(window.CheckersEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   const CK_WIN = 30000, CK_WINT = 29000;
-  const ckS = v => v > CK_WINT ? 0.9 + 0.1 * Math.min(1, 6 / (CK_WIN - v + 1)) : v < -CK_WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (CK_WIN + v + 1))) : v > CK_WINT - 1000 ? 0.88 : v < -(CK_WINT - 1000) ? -0.88 : Math.tanh(v / 260) * 0.82;   // (= checkers/app.js sOfV)
+  const ckS = v => v > CK_WINT ? 0.9 + 0.1 * Math.min(1, 6 / (CK_WIN - v + 1)) : v < -CK_WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (CK_WIN + v + 1))) : v > CK_WINT - 1000 ? 0.88 : v < -(CK_WINT - 1000) ? -0.88 : Math.tanh(v / 260) * 0.82;   // (= board/checkers/app.js sOfV)
   const CKM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の矢印の手' : '赤い矢印の手') + '\u0002' : `<i class="ls-spot ${k}"></i>`;   // (a move named by its arrow)
   const ckByName = (spec, nm) => { const E = window.CheckersEngine; if (!E) return null; const p = E.Pos.from(spec); return p.moves().find(m => E.name(p, m) === nm) || null; };
   /* (2026-11-21 lesson loop) the checkers openings in チェッカニ's words, Japanese, for the 3D table (no square numbers): his own intro,
@@ -4011,7 +4011,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-checkers-lessons', OKEY: 'aicoding-checkers-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../checkers/lessons.json?v=30261127bk1-ts1-td1-tb1'), getJ('../checkers/openings.json?v=7'), getJ('../checkers/lux.json?v=1').catch(() => ({})), fetch('../checkers/i18n.js?v=20261107l14-nd1-bk1-bs1-ts1-td1-tb1').then(r => r.text()), ckEng(), fetch('../checkers/voice-crab-ja.js?v=8').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/checkers/lessons.json?v=30261127bk1-ts1-td1-tb1'), getJ('../board/checkers/openings.json?v=7'), getJ('../board/checkers/lux.json?v=1').catch(() => ({})), fetch('../board/checkers/i18n.js?v=20261107l14-nd1-bk1-bs1-ts1-td1-tb1').then(r => r.text()), ckEng(), fetch('../board/checkers/voice-crab-ja.js?v=8').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, lux, tx, , vc]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] checkers texts', e); } this.I = w.I18N || {}; this.data = { ls, op, lux };
           try { const v = {}; new Function('window', vc)(v); this.V = ((v.I18N || {})['ja@crab']) || {}; } catch (e) { this.V = {}; }   // (チェッカニ's own lines, 3D, ja)
           return this; })
@@ -4055,7 +4055,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }),
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[g.id] || { best: 0, pass: false }, pass = pts >= max * .75; pr[g.id] = { best: Math.max(o.best || 0, pts), pass: o.pass || pass }; put(this.OKEY, pr); return pass; } };
     },
-    points(P, m) {   // = checkers/app.js problemPoints
+    points(P, m) {   // = board/checkers/app.js problemPoints
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -CK_WIN;
       if (mine >= best - 6 && !(best > CK_WINT && mine < best)) return 20;
@@ -4676,7 +4676,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-xiangqi-lessons', OKEY: 'aicoding-xiangqi-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1'), getJ('../board/xiangqi/openings.json?v=6'), getJ('../board/xiangqi/lux.json?v=1').catch(() => ({})), fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../board/xiangqi/voice-fox-ja.js?v=3').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1'), getJ('../board/xiangqi/openings.json?v=6'), getJ('../board/xiangqi/lux.json?v=1').catch(() => ({})), fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../board/xiangqi/voice-fox-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, lux, tx, , vf]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] xiangqi texts', e); } this.I = w.I18N || {}; this.data = { ls, op, lux };
           try { const v = {}; new Function('window', vf)(v); this.V = ((v.I18N || {})['ja@fox']) || {}; } catch (e) { this.V = {}; }   // (ショウギツネ's own lines, 3D, ja)
           return this; })
@@ -5729,7 +5729,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   };
   const HXM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の点' : k === 'hl' ? '金の印の点' : '赤い印の点') + '\u0002' : `<i class="ls-spot ${k}"></i>`;   // (a cell named by its mark)
   /* amazons (2026-11-15): board/amazons/lessons.json (8 steps of 5 one-move problems: any move in P.ok is right — 20 points or 0, = board/amazons/app.js
-     lessonAnswer). Progress = the full game's ('aicoding-amazons-lessons' { id: { best, clear } }). Texts: checkers/i18n.js + board/amazons/
+     lessonAnswer). Progress = the full game's ('aicoding-amazons-lessons' { id: { best, clear } }). Texts: board/checkers/i18n.js + board/amazons/
      i18n-am*.js (the page's own order), read into a sandbox. The 3D board has no coordinates: the moves the texts name ({m}, {x}) are
      their marks on the board (the amazon's square ring, the destination dot, the arrow's diamond). The warm-ups (step.ramp) play here
      too, with texts without coordinates (atlas/nocoord/amazons.json, 2026-11-16); an intro's notation paragraph is dropped.
@@ -5951,7 +5951,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-amazons-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      const tx = ['../checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1', '../board/amazons/i18n-am.js?v=4', '../board/amazons/i18n-am-more.js?v=4', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
+      const tx = ['../board/checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1', '../board/amazons/i18n-am.js?v=5', '../board/amazons/i18n-am-more.js?v=5', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
       return (this.p = Promise.all([getJ('../board/amazons/lessons.json?v=7'), Promise.all(tx.map(u => fetch(u).then(r => r.text()).catch(() => ''))), amEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + T.slice(1).join('\n'))(w); } catch (e) { console.warn('[lessons3d] amazons texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -6224,12 +6224,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     };
     return { ask, hintTx, good, ng, own: true };
   }
-  /* hnefatafl (2026-11-15): tafl/lessons.json (16 steps of 5 problems): one move from P.ok (20 or 0), a strategy move scored by the
-     engine's values P.sc (= tafl/app.js problemPoints), or N moves that keep a forced escape / capture (P.n > 1, = seqAnswer: the engine's
+  /* hnefatafl (2026-11-15): board/tafl/lessons.json (16 steps of 5 problems): one move from P.ok (20 or 0), a strategy move scored by the
+     engine's values P.sc (= board/tafl/app.js problemPoints), or N moves that keep a forced escape / capture (P.n > 1, = seqAnswer: the engine's
      puzzle solver checks each move, the most stubborn defence answers). Progress = the full game's ('aicoding-tafl-lessons' { id: { best:
-     points, clear } }). Texts: tafl/i18n.js (a sandbox). The 3D board has no coordinates: the moves the texts name are their marks (a ring
+     points, clear } }). Texts: board/tafl/i18n.js (a sandbox). The 3D board has no coordinates: the moves the texts name are their marks (a ring
      on the piece, the destination square); the warm-ups name squares, so they stay in the full game; a notation paragraph is dropped. */
-  const TF_ENG = '../tafl/engine.js?v=nn2sr-lv25-zf1';   // (the table adapter's file: one cache)
+  const TF_ENG = '../board/tafl/engine.js?v=nn2sr-lv25-zf1';   // (the table adapter's file: one cache)
   const tfEng = () => window.TaflEngine ? Promise.resolve(window.TaflEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = TF_ENG; sc.onload = () => window.TaflEngine ? res(window.TaflEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   const TFM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の手' : '赤い印の手') + '\u0002' : `<i class="ls-spot ${k}"></i>`;
   /* (2026-11-21 lesson loop) the tafl openings in タフリン's words, Japanese, for the 3D table (no coordinates): her own intro, the
@@ -6237,7 +6237,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
      room widened / narrowed, a capture threat, a defender to the edge / a corner — with the stored AI verdict when it changes), a
      question naming the side to move, a hint from what the best move does (never where), and after the answer why it is played and
      what yours gives up (the king let out / caught, a piece left to be sandwiched, a capture missed, the king's room, openings.json sc). */
-  const TF_BLOCK = new Set([2, 12, 22, 8, 20, 32, 88, 100, 112, 98, 108, 118]);   // (the corner guard squares, = tafl/tools/gen_openings.js)
+  const TF_BLOCK = new Set([2, 12, 22, 8, 20, 32, 88, 100, 112, 98, 108, 118]);   // (the corner guard squares, = board/tafl/tools/gen_openings.js)
   function tfFacts(E, pos, m) {   // what a tafl move does (Copenhagen 11×11)
     const f = E.mFrom(m), t = E.mTo(m), att = pos.turn === 1, king = pos.at(f) === 3, n = pos.n, F = pos.G.F, me = pos.turn, op = me === 1 ? 2 : 1;
     const after = pos.clone().play(m), caps = after.lastCaps.length;
@@ -6785,7 +6785,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-tafl-lessons', OKEY: 'aicoding-tafl-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../tafl/lessons.json?v=18'), fetch('../tafl/i18n.js?v=6ek-nd1-bm2-bs1-tu1-sc1-br1-sq1-tb1').then(r => r.text()).catch(() => ''), tfEng().catch(() => null), getJ('../tafl/openings.json?v=20261125o').catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/tafl/lessons.json?v=18'), fetch('../board/tafl/i18n.js?v=6ek-nd1-bm2-bs1-tu1-sc1-br1-sq1-tb1').then(r => r.text()).catch(() => ''), tfEng().catch(() => null), getJ('../board/tafl/openings.json?v=20261125o').catch(() => null)])
         .then(([ls, T, _, op]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] tafl texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -6803,13 +6803,13 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       const intro = String(T('intro') || '').replace(/<p>[^<]*?[a-k](?:1[01]|[1-9])-[a-k](?:1[01]|[1-9])[^]*?<\/p>/g, '');
       const sp = { m: TFM('ok', lang), x: TFM('ng', lang) };
       const RU = (k, v) => fill(L((this.data.ls.rampUi || {})[k], lang), v || {});
-      return { id: s.id, title: T('title'), intro: lang === 'ja' && TFJ_LS.intro[s.id] || intro, ramp: s.ramp && s.ramp.length ? s.ramp.slice() : null, RU,   // (the warm-up: tafl/lessons.json step.ramp — texts without coordinates from atlas/nocoord/tafl.json)
+      return { id: s.id, title: T('title'), intro: lang === 'ja' && TFJ_LS.intro[s.id] || intro, ramp: s.ramp && s.ramp.length ? s.ramp.slice() : null, RU,   // (the warm-up: board/tafl/lessons.json step.ramp — texts without coordinates from atlas/nocoord/tafl.json)
         probs: (s.problems || []).map(P => { const me = P.s.side === 2 ? 2 : 1, good = P.ok || [P.best], seq = (P.n || 1) > 1;
           return { pos: { spec: P.s, me }, kind: seq ? 'tfseq' : 'best', P, n: P.n || 1, me, ask: T('goal', { n: P.n || 1 }), ans: seq ? null : P.best != null ? P.best : good[0], hintTx: T('hint'), hint: E ? [...new Set(good.map(E.mFrom))] : null,
             why: '', good: () => T('why', sp), ng: () => T(seq ? 'ng' : 'why', Object.assign({ n: P.n || 1 }, sp)) }; }).map((o, i) => { if (lang === 'ja' && E) try { Object.assign(o, tfLsJa(E, s, o.P, i, k => TFM(k, lang), +key) || {}); } catch (e) { console.warn('[lessons3d] tafl lesson', e); } return o; }),   // (2026-11-21 lesson loop: タフリン's question, hint, why / what yours misses)
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= max * .75; pr[s.id] = { best: Math.max(o.best || 0, pts), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, m) {   // (= tafl/app.js problemPoints)
+    points(P, m) {   // (= board/tafl/app.js problemPoints)
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       if (!P.sc) return m === P.best ? 20 : 0;
       const WIN = 30000, WINT = 29000, sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : Math.tanh(v / 450) * 0.85;
@@ -6822,12 +6822,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
     spOk: lang => TFM('ok', lang),
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), it = s && s.ramp && s.ramp[0]; if (it) return { pos: { spec: it.s, me: it.s.side === 2 ? 2 : 1, lock: true } }; const P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: P.s.side === 2 ? 2 : 1, lock: true } } : null; },
-    // the warm-up (= tafl/app.js loadRamp / rampMarks): the example move played out, the marked squares, the right moves
+    // the warm-up (= board/tafl/app.js loadRamp / rampMarks): the example move played out, the marked squares, the right moves
     rampPos: it => ({ spec: it.s, me: it.s.side === 2 ? 2 : 1 }), rampBody: (it, lang) => L(it.body, lang),
     rampMarks: it => (it.marks || []).map(([q, c]) => [q, c === 'ng' ? 'ng' : c === 'ok' ? 'ok' : 'hl']),
     rampOk: (it, u) => (it.ok || []).includes(u), rampAns: it => ({ m: (it.ok || [])[0] }), rampLook: it => (it.look || []).map(q => [q, 'ring']),
     rampSeq(it) { const E = window.TaflEngine; if (!E) return []; let p = E.Pos.from(it.s, it.s.v); const out = []; for (const [nm] of it.seq || []) { const m = p.moves().find(x => E.name(p, x) === nm); if (m === undefined) break; out.push(m); p = p.clone().play(m); } return out; },
-    // the openings (tafl/openings.json: 8 plans of the Copenhagen rules — the line to study, then 5 positions where the engine's move is the
+    // the openings (board/tafl/openings.json: 8 plans of the Copenhagen rules — the line to study, then 5 positions where the engine's move is the
     // answer, scored as the lessons; progress = the full game's 'aicoding-tafl-open' { id: { best, pass } })
     opening(key, lang) {
       const g = this.data.op && this.data.op.sets.find(x => x.id === key); if (!g) return null;
@@ -7676,17 +7676,17 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     .then(() => { const U = AtlasLsPatolli.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* fox and geese (2026-11-24 担当C): the data, ドミダック's words and the board facts are in atlas/ls-foxgeese.js (loaded the first time) */
-  const FOXGEESE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFoxgeese) return res(); const sc = document.createElement('script'); sc.src = 'ls-foxgeese.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const FOXGEESE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFoxgeese) return res(); const sc = document.createElement('script'); sc.src = 'ls-foxgeese.js?v=4'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsFoxgeese.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* kōnane (2026-11-25 担当C): the data, パパモー's words and the board facts are in atlas/ls-konane.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsKonane.READY — tools/lesson-verify-konane.js --lessons) */
-  const KONANE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsKonane) return res(); const sc = document.createElement('script'); sc.src = 'ls-konane.js?v=8'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const KONANE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsKonane) return res(); const sc = document.createElement('script'); sc.src = 'ls-konane.js?v=9'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsKonane.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* ugolki (2026-11-24 担当D): the data, モリフク's words and the board facts are in atlas/ls-ugolki.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsUgolki.READY — tools/lesson-verify-ugolki-ls.js) */
-  const UGOLKI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUgolki) return res(); const sc = document.createElement('script'); sc.src = 'ls-ugolki.js?v=6'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const UGOLKI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUgolki) return res(); const sc = document.createElement('script'); sc.src = 'ls-ugolki.js?v=7'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUgolki.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* fanorona (2026-11-27 担当E): the data, チェッカニ's words and the board facts are in atlas/ls-fanorona.js (loaded the first time; only the
@@ -7696,21 +7696,21 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     .catch(e => { this.p = null; throw e; })); } };
   /* agon (2026-11-27 担当F): the data, キンダイスン's words and the board facts are in atlas/ls-agon.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsAgon.READY — tools/lesson-verify-agon-ls.js) */
-  const AGON = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsAgon) return res(); const sc = document.createElement('script'); sc.src = 'ls-agon.js?v=12'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const AGON = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsAgon) return res(); const sc = document.createElement('script'); sc.src = 'ls-agon.js?v=13'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsAgon.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* latrunculi (2026-11-27 担当C): the data, ポンメェ's words and the board facts are in atlas/ls-latrunculi.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsLatrunculi.READY — tools/lesson-verify-latrunculi-ls.js) */
-  const LATRUNCULI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsLatrunculi) return res(); const sc = document.createElement('script'); sc.src = 'ls-latrunculi.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const LATRUNCULI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsLatrunculi) return res(); const sc = document.createElement('script'); sc.src = 'ls-latrunculi.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsLatrunculi.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* breakthrough (2026-12-05): the data is board/breakthrough/lessons.json (the 2D's, the engine's exact answers); ビショパカ's words and the
      marks are in atlas/ls-breakthrough.js (loaded the first time) */
-  const BREAKTHROUGH = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsBreakthrough) return res(); const sc = document.createElement('script'); sc.src = 'ls-breakthrough.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const BREAKTHROUGH = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsBreakthrough) return res(); const sc = document.createElement('script'); sc.src = 'ls-breakthrough.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsBreakthrough.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* uttt (2026-12-05): the data is board/uttt/lessons.json (the 2D's), the words the 2D's over board/uttt/ls-facts.js — atlas/ls-uttt.js (loaded the first time) */
-  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=4'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUttt.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* diamond (2026-11-30 担当G): the data, ビーダマライム's words and the board facts are board/diamond/lessons.json + board/diamond/lessons.js,
@@ -7844,7 +7844,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         else pz().load(pos, sol || []);
       });
     }
-    /* ---------- the warm-up before a lesson's problems (chess lessons.json step.ramp = chess/app.js loadRamp / rampMove): first the
+    /* ---------- the warm-up before a lesson's problems (chess lessons.json step.ramp = board/chess/app.js loadRamp / rampMove): first the
        idea on a board with arrows and frames (explain), then a guided move or two (try: any move in ok; a miss is taken back) ---------- */
     const rmk = it => [...(it.hl || []).map(([q, c]) => ({ at: q, cls: c })), ...(it.ar || []).map(([a, b, c]) => ({ arrow: [a, b], cls: c || '' }))];
     async function ramp(i) {
@@ -8062,7 +8062,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (p.kind === 'tfseq') return tfSeq(p, u, info);
       scored(p, D.points(p.P, u, p), undefined, u);
     }
-    // tafl: N moves that keep a forced escape / capture (= tafl/app.js seqAnswer); a move that lets it slip is taken back, a working one shown
+    // tafl: N moves that keep a forced escape / capture (= board/tafl/app.js seqAnswer); a move that lets it slip is taken back, a working one shown
     async function tfSeq(p, u, info) {
       const win = () => { p.why = p.good ? p.good() : ''; scored(p, PTS); }, used0 = Math.ceil(pz().moves().length / 2) - 1, left = p.n - used0, pre = pz().moves().slice(0, -1), here = () => !stopped && cur && cur.probs[cur.k] === p;
       say(D.tx('pz.checking', ctx.lang));

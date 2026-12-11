@@ -1,10 +1,10 @@
 'use strict';
-// (2026-11-28 第2期 担当A) tafl v_tablut「タブルットの脱出」: the facts of one problem, read with the rules (tafl/engine.js, tablut 9×9:
+// (2026-11-28 第2期 担当A) tafl v_tablut「タブルットの脱出」: the facts of one problem, read with the rules (board/tafl/engine.js, tablut 9×9:
 // the king escapes on any edge square; away from the throne he is taken by two). The defenders to move. tablutFacts(E, P) → { p, all,
 // C (per move: king?, win now, routes = the king's open lines to the edge after it (kingLines), forced = every attacker reply leaves the
 // king an escape at once, oppWin / capKing = some reply wins / takes the king), goal (the forced moves), wrong, d (the king's wrong moves
 // that open just one line: the near-misses), kd (the king's wrong moves), bad (①②③④⑦ of the board) }.
-// Used by tools/lesson-verify.js tafl and by the maker (tafl/tools/mk-tablut.js).
+// Used by tools/lesson-verify.js tafl and by the maker (board/tafl/tools/mk-tablut.js).
 const n = 9;
 function tablutFacts(E, P) {
   const p = E.Pos.from(P.s), me = p.turn, all = p.moves(), bad = [], nm = m => E.name(p, m);

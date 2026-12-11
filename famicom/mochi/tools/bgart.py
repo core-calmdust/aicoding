@@ -25,6 +25,7 @@ TID_FONT = {ch: R3 + i for i, ch in enumerate(FONT_CHARS)}       # 192..235
 TID_LIFE = R3 + len(FONT_CHARS)                                  # 236
 TID_METER = TID_LIFE + 1                                         # 237..245: 0..8 px of the fan meter
 TID_FANICO = TID_METER + 9                                       # 246
+TID_ONE = TID_METER                                              # 237: the HUD's 1UP '1' in the letters' red (こあ 2026-12-11; the HUD meter is gone)
 TID_CONVL = TID_FANICO + 1                                       # 247
 TID_CONVR = TID_CONVL + 1                                        # 248
 TID_BLINK = TID_CONVR + 1                                        # 249
@@ -76,19 +77,20 @@ def grid_at(L, c, r):
 PALS = {
     # night grove under an indigo sky (as the arcade's): far stalks 0B, near stalks 0A lit 1A; the moon and stars in
     # the HUD's
-    'bamboo':   [[0x01, 0x25, 0x30, 0x2A], [0x01, 0x0A, 0x1A, 0x2A], [0x01, 0x0B, 0x0A, 0x1A], [0x01, 0x10, 0x30, 0x38]],
-    # a navy night (the backdrop), the torii's black kasagi, black seigaiha waves, grey flagstones
-    'shrine':   [[0x01, 0x25, 0x30, 0x2A], [0x01, 0x06, 0x16, 0x27], [0x01, 0x0F, 0x16, 0x06], [0x01, 0x00, 0x30, 0x38]],
+    'bamboo':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x0A, 0x1A, 0x2A], [0x0F, 0x0B, 0x0A, 0x1A], [0x0F, 0x27, 0x30, 0x16]],
+    # a black night (こあ: the blue was too strong), the torii, dark-red seigaiha waves, grey stone lanterns and flagstones
+    'shrine':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x06, 0x16, 0x27], [0x0F, 0x00, 0x16, 0x06], [0x0F, 0x00, 0x30, 0x16]],
     # a dim wooden hall: red-brown walls (the backdrop) under a black kumiko lattice, black beams, warm lanterns
-    'workshop': [[0x07, 0x25, 0x30, 0x2A], [0x07, 0x0F, 0x17, 0x38], [0x07, 0x0F, 0x27, 0x38], [0x07, 0x27, 0x30, 0x38]],
+    'workshop': [[0x07, 0x25, 0x30, 0x2A], [0x07, 0x0F, 0x17, 0x38], [0x07, 0x0F, 0x17, 0x27], [0x07, 0x27, 0x30, 0x16]],
     # a blood-red dusk: an indigo sky (the backdrop), the keep in black, a dim deep-red sun and maroon smoke
     # (the arcade toned its sun down: こあ「4面がちょっとギラギラしてて見づらい」), grey ishigaki in the HUD's
-    'castle':   [[0x03, 0x25, 0x30, 0x2A], [0x03, 0x0F, 0x1B, 0x2B], [0x03, 0x0F, 0x05, 0x16], [0x03, 0x00, 0x30, 0x38]],
-    # the moon: white-jade floors with gold; the palace and the Earth in navy / blue / green; grey regolith in the HUD's
-    'moon':     [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x01, 0x28, 0x30], [0x0F, 0x01, 0x11, 0x2A], [0x0F, 0x00, 0x30, 0x38]],
+    'castle':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x08, 0x18, 0x28], [0x0F, 0x08, 0x18, 0x16], [0x0F, 0x00, 0x30, 0x16]],
+    # the moon: white-jade floors with gold over grey; the palace in jade-grey, red and gold; the Earth's crescent,
+    # stars and grey regolith in the HUD's
+    'moon':     [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x00, 0x28, 0x30], [0x0F, 0x00, 0x10, 0x30], [0x0F, 0x00, 0x30, 0x16]],
     # the bonus stage: 0 dango + the sakura cushion, 1 lacquer bowls / sanbo stands, 2 the yomogi cushion,
     # 3 HUD (digits colour 1, letters 3), the plain cushion, the moon and the hills
-    'night':    [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x06, 0x16, 0x30], [0x0F, 0x2A, 0x30, 0x1A], [0x0F, 0x30, 0x13, 0x38]],
+    'night':    [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x06, 0x16, 0x30], [0x0F, 0x2A, 0x30, 0x1A], [0x0F, 0x30, 0x13, 0x16]],
 }
 
 # conveyors: workshop's are black belts with cream chevrons in the scenery palette (2)
@@ -109,6 +111,19 @@ def draw_grid(cv, L, th, P):
             elif v == T_STICKY: sticky_tile(cv, x, y, c, P)
             elif v == T_SPIKE: spike_tile(cv, x, y, P)
             if v in (T_LAD, T_LTOP): ladder_tile(cv, x, y, th, P, v == T_LTOP)
+    # floor spans: the structure hanging under each floor (the row under a floor is in the floor's attribute block)
+    # and the spans' ends
+    FL = (T_PLAT, T_LTOP)
+    for r in range(27):
+        for c in range(32):
+            if grid_at(L, c, r) not in FL: continue
+            x = c * 8; y = r * 8
+            lend = c == 0 or grid_at(L, c - 1, r) not in FL
+            rend = c == 31 or grid_at(L, c + 1, r) not in FL
+            if lend and c > 0: end_cap(cv, x, y, th, P, -1)
+            if rend and c < 31: end_cap(cv, x, y, th, P, 1)
+            if r + 1 < 27 and grid_at(L, c, r + 1) == T_E:
+                under_tile(cv, x, y + 8, c, th, P, lend and c > 0, rend and c < 31)
     for p in L.get('poles', []):
         for r in range(p['r0'], p['r1'] + 1): pole_tile(cv, p['c'] * 8, r * 8, r, th, P)
     # the ground below the bottom floor (screen rows 28-29)
@@ -116,48 +131,110 @@ def draw_grid(cv, L, th, P):
         for c in range(32): ground_tile(cv, c * 8, r * 8, c, r, th, P)
 
 def plat_tile(cv, x, y, c, th, P):
-    F = P[1]; dk, md, lt = F[1], F[2], F[3]
-    if th == 'bamboo':     # a bamboo pole lying flat: light top, body, dark underside; a node every other tile
-        rows = [lt, lt, md, md, md, md, dk, cv.bg]
-        for i, k in enumerate(rows): cv.rect(x, y + i, 8, 1, k, True)
-        if c & 1 == 0: cv.rect(x + 7, y + 1, 1, 5, dk, True); cv.px(x + 6, y + 1, lt, True)
-    elif th == 'shrine':   # red lacquer beam with a gold-orange top edge
-        rows = [lt, md, md, md, md, dk, dk, cv.bg]
-        for i, k in enumerate(rows): cv.rect(x, y + i, 8, 1, k, True)
-        if c % 4 == 0: cv.rect(x, y + 1, 1, 4, dk, True)
-    elif th == 'workshop': # planks
-        rows = [lt, md, md, md, dk, md, dk, cv.bg]
-        for i, k in enumerate(rows): cv.rect(x, y + i, 8, 1, k, True)
-        if c % 3 == 0: cv.rect(x + 7, y + 1, 1, 5, dk, True)
-        if c % 3 == 1: cv.px(x + 3, y + 2, dk, True)
-    elif th == 'castle':   # kawara: rounded tile ends
-        rows = [lt, md, md, md, md, md, dk, cv.bg]
-        for i, k in enumerate(rows): cv.rect(x, y + i, 8, 1, k, True)
-        for k in (0, 4): cv.rect(x + k, y + 1, 1, 4, dk, True); cv.rect(x + k + 1, y + 1, 1, 2, lt, True)
-        cv.rect(x + 3, y + 6, 2, 1, cv.bg, True); cv.px(x + 7, y + 6, cv.bg, True)
-    elif th == 'moon':     # white jade with a gold rail
-        rows = [lt, lt, lt, lt, md, md, dk, cv.bg]
-        for i, k in enumerate(rows): cv.rect(x, y + i, 8, 1, k, True)
-        if c & 1 == 0: cv.rect(x + 2, y + 2, 2, 1, md, True); cv.rect(x + 4, y + 3, 2, 1, md, True)
-        else: cv.rect(x + 7, y + 1, 1, 3, md, True)
+    F = P[1]; dk, md, lt = F[1], F[2], F[3]; bg = cv.bg
+    def rows(ks):
+        for i, k in enumerate(ks): cv.rect(x, y + i, 8, 1, k, True)
+    if th == 'bamboo':     # a thick pole lying flat, lit from above: a long shine, a node ridge every other tile,
+        rows([lt, lt, md, md, md, dk, dk, bg])          # a rope lashing every fourth
+        cv.rect(x + (0 if c & 1 else 1), y + 2, 4 if c & 1 else 3, 1, lt, True)
+        if c & 1 == 0:
+            cv.rect(x + 6, y, 1, 6, lt, True); cv.rect(x + 7, y, 1, 7, dk, True); cv.px(x + 6, y + 5, md, True)
+        if c % 4 == 3:                                  # the lashing: three wraps of rope
+            for k in (1, 3, 5):
+                cv.rect(x + k, y, 1, 7, md, True); cv.px(x + k, y + 1, lt, True); cv.px(x + k, y + 5, dk, True)
+    elif th == 'shrine':   # a red lacquer beam: a gold edge, a lit face, gold fittings
+        rows([lt, md, md, md, md, dk, dk, bg])
+        if c % 4 == 0:                                  # kanagu: a gold plate with a rivet and a shadow
+            cv.rect(x + 1, y + 1, 5, 4, lt, True); cv.rect(x + 2, y + 5, 5, 1, dk, True); cv.rect(x + 6, y + 2, 1, 3, dk, True)
+            cv.px(x + 3, y + 2, md, True)
+        else:
+            cv.rect(x + (c * 3) % 6, y + 1, 2, 1, lt, True)   # a glint on the lacquer
+    elif th == 'workshop': # planks: a lit edge, grain, joints and nail heads
+        rows([lt, md, md, md, dk, md, dk, bg])
+        if c % 3 == 0: cv.rect(x + 7, y + 1, 1, 5, dk, True); cv.px(x + 6, y + 2, lt, True)
+        if c % 3 == 1: cv.px(x + 3, y + 2, dk, True); cv.rect(x + 1, y + 3, 3, 1, dk, True)
+        if c % 3 == 2: cv.rect(x + 2, y + 5, 4, 1, lt, True)
+    elif th == 'castle':   # kawara: a lit ridge over channels of round tiles
+        rows([lt, lt, md, md, md, md, dk, bg])
+        for k in (0, 4):
+            cv.rect(x + k, y + 2, 1, 4, dk, True); cv.rect(x + k + 1, y + 2, 1, 4, lt, True)
+        if c % 4 == 0: cv.rect(x + 3, y, 2, 2, md, True)
+    elif th == 'moon':     # white jade with a gold inlay and a navy underside
+        rows([lt, lt, md, lt, lt, dk, dk, bg])
+        if c & 1 == 0: cv.rect(x + 3, y + 1, 2, 3, md, True); cv.px(x + 3, y + 2, lt, True)
+        else: cv.px(x + 6, y + 4, md, True)
     else:
-        for i, k in enumerate([lt, md, md, dk, dk, cv.bg, cv.bg, cv.bg]): cv.rect(x, y + i, 8, 1, k, True)
+        for i, k in enumerate([lt, md, md, dk, dk, bg, bg, bg]): cv.rect(x, y + i, 8, 1, k, True)
+
+def end_cap(cv, x, y, th, P, side):
+    # the end of a floor span (side -1 left, 1 right), inside the end tile
+    F = P[1]; dk, md, lt = F[1], F[2], F[3]; bg = cv.bg
+    ex = x if side < 0 else x + 7          # the outermost column
+    inn = 1 if side < 0 else -1
+    if th == 'bamboo':     # the pole's cut end: a pale ring around the hollow
+        cv.rect(ex, y, 1, 7, dk, True); cv.rect(ex + inn, y, 1, 7, lt, True)
+        cv.rect(ex + inn * 2, y + 2, 1, 3, dk, True)
+    elif th == 'shrine':   # kibana: a gold-capped beam end
+        cv.rect(min(ex, ex + inn * 2), y, 3, 7, lt, True); cv.rect(ex, y + 5, 1, 2, dk, True)
+        cv.px(ex + inn, y + 3, dk, True)
+    elif th == 'castle':   # onigawara: a dark end tile with a lit rim
+        cv.rect(min(ex, ex + inn * 3), y, 4, 7, dk, True); cv.rect(min(ex, ex + inn * 3), y, 4, 1, lt, True)
+        cv.px(ex + inn, y + 2, lt, True); cv.px(ex + inn * 2, y + 3, md, True)
+    elif th == 'workshop': # end grain
+        cv.rect(ex, y, 1, 7, dk, True); cv.px(ex + inn, y + 2, lt, True); cv.px(ex + inn, y + 4, dk, True)
+    elif th == 'moon':     # a gold cap
+        cv.rect(min(ex, ex + inn), y, 2, 7, md, True); cv.px(ex, y, lt, True)
+
+def under_tile(cv, x, y, c, th, P, lend, rend):
+    # the row under a floor (same attribute block, so the floor's palette); drawn only into empty cells
+    F = P[1]; dk, md, lt = F[1], F[2], F[3]
+    if th == 'bamboo':     # a second, thinner pole lashed under the first
+        for i, k in enumerate([dk, lt, md, md, dk]): cv.rect(x, y + i, 8, 1, k)
+        if c & 1: cv.rect(x + 3, y + 1, 1, 3, dk); cv.px(x + 4, y + 1, lt)
+        if c % 4 == 2:
+            for i in range(5):
+                cv.px(x + 2 + (i & 1), y + i, lt if i & 1 else dk); cv.px(x + 4 - (i & 1), y + i, dk if i & 1 else lt)
+        if lend: cv.rect(x, y, 2, 5, cv.bg)
+        if rend: cv.rect(x + 6, y, 2, 5, cv.bg)
+    elif th == 'shrine':   # the underside: a dark board, rafter ends and, here and there, a hanging lantern
+        cv.rect(x, y, 8, 1, dk)
+        for k in (1, 5): cv.rect(x + k, y + 1, 2, 2, md); cv.px(x + k, y + 1, lt)
+        if c % 6 == 3:
+            cv.rect(x + 3, y + 1, 1, 1, dk)
+            cv.rect(x + 1, y + 2, 5, 1, dk); cv.rect(x, y + 3, 7, 3, lt); cv.rect(x + 1, y + 6, 5, 1, dk)
+            cv.rect(x + 1, y + 3, 5, 1, md); cv.px(x + 3, y + 4, md)
+            cv.rect(x + 3, y + 7, 1, 1, lt)
+    elif th == 'castle':   # the eave's front: a row of round tile ends, each lit at its top-left
+        for k in (0, 4):
+            cv.rect(x + k + 1, y, 2, 1, md); cv.rect(x + k, y + 1, 4, 2, md); cv.rect(x + k + 1, y + 3, 2, 1, dk)
+            cv.px(x + k + 1, y + 1, lt); cv.px(x + k + 2, y + 2, dk)
+    elif th == 'workshop': # a black joist with a lit lower edge
+        cv.rect(x, y, 8, 3, dk); cv.rect(x, y + 3, 8, 1, md)
+        if c % 4 == 0: cv.px(x + 3, y + 1, md)
+    elif th == 'moon':     # the eave: a dark board, round tile ends lit white at the top-left, a gold fringe
+        cv.rect(x, y, 8, 1, dk)
+        for k in (0, 4):
+            cv.rect(x + k, y + 1, 4, 3, dk); cv.px(x + k + 1, y + 1, lt); cv.px(x + k + 2, y + 1, md if False else lt)
+            cv.px(x + k + 1, y + 2, md)
+        cv.rect(x, y + 4, 8, 1, dk)
+        cv.rect(x, y + 5, 8, 1, md); cv.px(x + 1, y + 6, md); cv.px(x + 5, y + 6, md)
+        cv.px(x + 3, y + 7, md)
 
 def ground_tile(cv, x, y, c, r, th, P):
     F = P[1]; dk, md, lt = F[1], F[2], F[3]
-    if th == 'bamboo':     # the top row: grass over the earth; below: dark green soil with pebbles
-        cv.rect(x, y, 8, 8, dk, True)
+    if th == 'bamboo':     # the top row: lit grass over black earth; below: roots and pebbles
+        cv.rect(x, y, 8, 8, cv.bg, True)
         if r == 27:
-            cv.rect(x, y, 8, 1, lt, True); cv.rect(x, y + 1, 8, 2, md, True)
-            for k in range(3):            # grass blades hanging over the edge
-                bx = (c * 5 + k * 3) % 8; cv.px(x + bx, y + 3, md, True)
-            if c % 3 == 0: cv.px(x + (c * 7) % 8, y, md, True)
-            cv.px(x + (c * 3) % 8, y + 6, cv.bg, True)
+            cv.rect(x, y, 8, 1, lt, True); cv.rect(x, y + 1, 8, 2, md, True); cv.rect(x, y + 3, 8, 1, dk, True)
+            for k in range(4):            # grass blades hanging over the edge, a lit tip on some
+                bx = (c * 5 + k * 2) % 8; cv.rect(x + bx, y + 3, 1, 1 + (k + c) % 2 * 2, md if k % 2 else dk, True)
+            cv.px(x + (c * 3) % 4 * 2, y + 1, lt, True)
         else:
-            k = (c * 7 + r * 5) % 6
-            if k == 0: cv.rect(x + 2, y + 2, 2, 1, md, True); cv.rect(x + 2, y + 3, 2, 1, cv.bg, True)
-            elif k == 3: cv.px(x + 5, y + 5, md, True); cv.px(x + 5, y + 6, cv.bg, True)
-            cv.px(x + (c * 5 + r) % 8, y + (r * 3) % 8, cv.bg, True)
+            k = (c * 3 + r * 5) % 8
+            if k == 0: cv.rect(x + 2, y + 2, 3, 2, dk, True); cv.px(x + 2, y + 2, md, True)          # a pebble
+            elif k == 5: cv.rect(x + 5, y + 5, 2, 1, dk, True); cv.px(x + 5, y + 5, md, True)
+            elif k in (2, 3):                                                                        # a root
+                for j in range(8): cv.px(x + j, y + 4 + (j // 3) % 2, dk, True)
     elif th == 'shrine':   # grey flagstones, navy joints, a lit top edge
         cv.rect(x, y, 8, 8, 0x00, True)
         if r == 27: cv.rect(x, y, 8, 1, 0x30, True); cv.rect(x, y + 7, 8, 1, cv.bg, True); cv.rect(x + (0 if c & 1 else 7), y + 1, 1, 6, cv.bg, True)
@@ -176,7 +253,7 @@ def ground_tile(cv, x, y, c, r, th, P):
         cv.rect(x, y + 7, 8, 1, cv.bg, True); cv.rect(x + ((off + 3) & 7), y, 1, 7, cv.bg, True)
         cv.rect(x, y, 8, 1, 0x30, True) if r == 27 else cv.rect(x + ((off + 4) & 7), y, 3, 1, 0x30, True)
         cv.px(x + ((off + 4) & 7), y + 1, 0x30, True)
-        if (c * 5 + r * 3) % 7 == 0: cv.px(x + ((off + 6) & 7), y + 4, 0x38, True)
+        if (c * 5 + r * 3) % 7 == 0: cv.px(x + ((off + 6) & 7), y + 4, 0x30, True)
     elif th == 'moon':     # grey regolith with craters (lit rims), a pale top edge
         cv.rect(x, y, 8, 8, 0x00, True)
         if r == 27: cv.rect(x, y, 8, 1, 0x30, True); cv.px(x + (c * 5) % 8, y + 1, 0x30, True)
@@ -201,7 +278,7 @@ def grid_at_tile(cv, x, y): return False
 
 def pole_tile(cv, x, y, r, th, P):
     Hh = P[3]; F = P[1]
-    a, b = {'bamboo': (0x2A, 0x1A), 'shrine': (0x30, 0x10), 'workshop': (0x38, 0x0F)}.get(th, (0x30, 0x10))
+    a, b = {'bamboo': (0x2A, 0x1A), 'shrine': (0x30, 0x00), 'workshop': (0x27, 0x0F)}.get(th, (0x30, 0x00))
     cv.rect(x + 2, y, 4, 8, b, True); cv.rect(x + 3, y, 2, 8, a, True)
     if r % 2 == 0: cv.rect(x + 2, y + 3, 4, 1, b, True)
 
@@ -226,7 +303,7 @@ def blink_tile(cv, x, y, on, P, force=True):
 
 def sticky_tile(cv, x, y, c, P):
     Hh = P[3]
-    rows = [0x30, 0x30, 0x38, 0x38, 0x30, 0x38, 0x30, Hh[1]]
+    rows = [0x30, 0x30, 0x30, Hh[1], 0x30, 0x30, Hh[1], Hh[1]]
     for i, k in enumerate(rows): cv.rect(x, y + i, 8, 1, k, True)
     if c % 3 == 0: cv.rect(x + 2, y + 8, 2, 2, 0x30, True); cv.px(x + 2, y + 10, 0x30, True)
 
@@ -240,12 +317,81 @@ def stars(cv, R, n, ymax, cols):
         x = int(R.random() * W); y = 24 + int(R.random() * (ymax - 24))
         cv.px(x, y, cols[0] if R.random() < 0.3 else cols[1])
 
+# ---------------- accents (こあ 2026-12-11「モノトーンの階調…差し色を入れたらリッチに」) ----------------
+def grid_clear(L, c0, r0, w, h):
+    # no floor, ladder or pole in these cells, nor a floor just above (its under-row structure)
+    FLR = (T_PLAT, T_LTOP, T_CONVL, T_CONVR, T_BLINK, T_STICKY, T_SOLID)
+    for r in range(r0, r0 + h):
+        for c in range(c0, c0 + w):
+            if grid_at(L, c, r) != T_E or grid_at(L, c, r - 1) in FLR: return False
+    for p in L.get('poles', []):
+        if c0 <= p['c'] < c0 + w and p['r0'] <= r0 + h - 1 and p['r1'] >= r0: return False
+    return True
+
+def plain_blocks(cv, L, y0, y1):
+    """16x16 attribute blocks (in screen pixels) between y0 and y1 holding only the backdrop and nothing kept"""
+    out = []
+    for sr in range(y0 // 8, y1 // 8):
+        if nt_row(sr) % 2 or nt_row(sr + 1) != nt_row(sr) + 1: continue
+        y = sr * 8
+        for bx in range(16):
+            x = bx * 16
+            if (cv.p[y:y + 16, x:x + 16] == cv.bg).all() and not cv.keep[y:y + 16, x:x + 16].any() and grid_clear(L, bx * 2, sr, 2, 2): out.append((x, y))
+    return out
+
+def accent_lanterns(cv, L, n):
+    # paper lanterns in the HUD's palette ($27 body, $38 glow, $30 shine), each alone in its block: in plain sky,
+    # or in front of a far stalk that the lantern's body hides
+    got = []
+    cand = []
+    for sr in range(32 // 8, 200 // 8):
+        if nt_row(sr) % 2 or nt_row(sr + 1) != nt_row(sr) + 1: continue
+        y = sr * 8
+        for bx in range(16):
+            x = bx * 16
+            blk = cv.p[y:y + 16, x:x + 16]
+            if cv.keep[y:y + 16, x:x + 16].any() or not grid_clear(L, bx * 2, sr, 2, 2): continue
+            ys, xs = np.nonzero(blk != cv.bg)
+            if len(xs) and (not (blk[blk != cv.bg] == 0x0B).all() or xs.min() < 3 or xs.max() > 11): continue
+            cand.append((x, y))
+    for (x, y) in sorted(cand, key=lambda b: ((b[0] * 7 + b[1] * 3) % 17)):
+        if any(abs(x - q) < 40 and abs(y - r) < 60 for q, r in got): continue
+        got.append((x, y))
+        if len(got) == n: break
+    for (x, y) in got:
+        cv.rect(x, y, 16, 16, cv.bg)
+        cv.rect(x + 7, y, 1, 3, 0x27)
+        cv.rect(x + 5, y + 3, 5, 1, 0x27)
+        cv.rect(x + 3, y + 4, 9, 9, 0x27); cv.rect(x + 4, y + 4, 7, 1, 0x16); cv.rect(x + 4, y + 12, 7, 1, 0x16)
+        cv.rect(x + 2, y + 6, 11, 5, 0x27)
+        cv.rect(x + 6, y + 5, 3, 7, 0x30); cv.px(x + 7, y + 7, 0x30); cv.px(x + 7, y + 8, 0x30)
+        for yy in (y + 6, y + 9): cv.rect(x + 3, yy, 3, 1, cv.bg); cv.rect(x + 9, yy, 3, 1, cv.bg)
+        cv.rect(x + 5, y + 13, 5, 1, 0x27); cv.rect(x + 7, y + 14, 1, 2, 0x16)
+
+def accent_sakura(cv, L, n, R, y0=32, y1=200):
+    # cherry blossoms in the dango's palette ($25 pink, $30 white), a cluster of two or three five-petal flowers
+    # alone in a block of plain sky (no green, so nothing reads as a dango)
+    blocks = plain_blocks(cv, L, y0, y1)
+    R.shuffle(blocks)
+    got = []
+    for (x, y) in blocks:
+        if any(abs(x - q) < 32 and abs(y - r) < 32 for q, r in got): continue
+        got.append((x, y))
+        if len(got) == n: break
+    def flower(fx, fy):
+        for (dx, dy) in ((0, -2), (-2, -1), (2, -1), (-1, 2), (1, 2)):
+            cv.rect(fx + dx - (1 if dx < 0 else 0), fy + dy, 2 if dx else 1, 1, 0x25)
+            cv.px(fx + dx, fy + dy + (1 if dy < 0 else -1), 0x25)
+        cv.rect(fx - 1, fy - 1, 3, 3, 0x25); cv.px(fx, fy, 0x30)
+    for (x, y) in got:
+        flower(x + 5 + R.randrange(6), y + 5 + R.randrange(6))
+
 def paint_bamboo(cv, L, P):
     R = random.Random(11)
     # the moon, upper right
     cx, cy = 204, 44
-    cv.disc(cx, cy, 22, 0x38); cv.disc(cx, cy, 20, 0x30)
-    for (dx, dy, r) in ((-7, -5, 4), (6, 6, 3), (3, -9, 2), (-3, 8, 2)): cv.disc(cx + dx, cy + dy, r, 0x10)
+    cv.disc(cx, cy, 22, 0x27); cv.disc(cx, cy, 20, 0x30)   # a warm rim of glow
+    for (dx, dy, r) in ((-7, -5, 4), (6, 6, 3), (3, -9, 2), (-3, 8, 2)): [cv.px(cx + dx + i, cy + dy + j, 0x27) for i in range(-r, r + 1) for j in range(-r, r + 1) if i * i + j * j <= r * r and (i + j) % 2 == 0]
     # bamboo stalks in two depths, placed where the dango blocks cut them least (a dango's 16x16 block can only
     # hold the dango's colours: a stalk through it shows a gap)
     def cut(x, w):
@@ -284,43 +430,63 @@ def paint_bamboo(cv, L, P):
                 for j in range(6): put(bx + d * j, y - j // 2, c)
                 for (lx, ly) in ((5, -3), (7, -2), (6, -4), (3, -1)):
                     put(bx + d * lx, y + ly, c); put(bx + d * (lx + 1), y + ly, c)
+    # the canopy: sprays of narrow leaves hanging from the top of the screen, far ones dark, near ones lit along
+    # one edge; not across the moon
+    def leaf(x0, y0, d, ln, c, hi):
+        for j in range(ln):
+            xx = x0 + d * j; yy = y0 + j // 2 + (j * j) // 24
+            put(xx, yy, c); put(xx, yy + 1, c)
+            if hi and j % 2 == 0 and j < ln - 1: put(xx, yy, hi)
+    for (x, far) in picks:
+        top = 24 + (x * 7) % 9
+        c, hi = (0x0B, None) if far else (0x0A, 0x1A)
+        for k in range(4 if far else 6):
+            d = 1 if k % 2 else -1
+            sx = x + (5 if d > 0 else 0) if not far else x + (3 if d > 0 else 0)
+            sy = top + k * 4 + (k % 3)
+            if abs(sx - cx) < 34 and sy < cy + 28: continue
+            leaf(sx, sy, d, 7 + (k % 3) * 2, c, hi)
     # stars (the HUD's palette) only in blocks of plain sky: a star in a stalk's block would turn the stalk grey
     for i in range(70):
         x = int(R.random() * W); y = 24 + int(R.random() * 150)
         bx, by = x & ~15, y & ~15
         if (cv.p[by:by + 16, bx:bx + 16] != cv.bg).any() or cv.keep[by:by + 16, bx:bx + 16].any(): continue
-        cv.px(x, y, 0x30 if R.random() < 0.3 else 0x10)
+        cv.px(x, y, 0x30 if R.random() < 0.3 else 0x27)
+    accent_lanterns(cv, L, 3)
 
 def paint_shrine(cv, L, P):
     R = random.Random(23)
     stars(cv, R, 36, 140, [0x30, 0x00])
-    cv.disc(40, 44, 16, 0x38); cv.disc(40, 44, 14, 0x30)
-    for (dx, dy, r) in ((-4, -3, 3), (5, 4, 2), (2, -7, 1)): cv.disc(40 + dx, 44 + dy, r, 0x38)
+    cv.disc(40, 44, 16, 0x00); cv.disc(40, 44, 14, 0x30)
+    for (dx, dy, r) in ((-4, -3, 3), (5, 4, 2), (2, -7, 1)): [cv.px(40 + dx + i, 44 + dy + j, 0x00) for i in range(-r, r + 1) for j in range(-r, r + 1) if i * i + j * j <= r * r and (i + j) % 2 == 0]
     # seigaiha waves (black on the navy) near the bottom; not in the row under a floor (it shares the floor's block)
     under = {r + 1 for r in range(28) for c in range(32) if grid_at(L, c, r) in (T_PLAT, T_LTOP, T_CONVL, T_CONVR, T_BLINK, T_STICKY)}
     for y in range(144, 216, 8):
         for x in range(((y // 8) % 2) * 8 - 8, W, 16):
-            for r in (7, 5, 3):
+            for r in (7, 4):      # the outer arc whole, the inner one dotted: a texture, not a pattern
                 for a in range(24):
+                    if r == 4 and a % 2: continue
                     t = math.pi + a / 23 * math.pi
                     px, py = round(x + 8 + math.cos(t) * r), round(y + 8 + math.sin(t) * r)
-                    if 144 <= py < 216 and (py // 8) not in under: cv.px(px, py, 0x0F)
+                    if 144 <= py < 216 and (py // 8) not in under: cv.px(px, py, 0x06)
     # the great torii behind the perch: pillars (with the kamebara base), nuki, shimaki, kasagi
     for px in (88, 160):
         for y in range(36, 216):
             ex = round((y - 36) / 180 * 1.5); x0 = px - ex; w = 9 + ex * 2
             cv.rect(x0, y, w, 1, 0x16); cv.rect(x0 + w - 3, y, 2, 1, 0x06); cv.px(x0 + 1, y, 0x06)
-        cv.rect(px - 3, 204, 15, 12, 0x0F); cv.rect(px - 2, 204, 13, 1, 0x06)
+        cv.rect(px - 3, 204, 15, 12, 0x06); cv.rect(px - 3, 204, 15, 1, 0x16); cv.rect(px - 3, 209, 15, 1, 0x00)
     cv.rect(76, 46, 104, 6, 0x16); cv.rect(76, 51, 104, 1, 0x06)                     # nuki
-    cv.rect(122, 36, 12, 12, 0x0F); cv.rect(124, 38, 8, 8, 0x06); cv.rect(126, 40, 4, 4, 0x16)   # gakuzuka plaque
+    cv.rect(122, 36, 12, 12, 0x06); cv.rect(123, 37, 10, 10, 0x00); cv.rect(125, 39, 6, 6, 0x16); cv.rect(127, 40, 2, 4, 0x06)   # gakuzuka plaque
     cv.rect(68, 32, 120, 4, 0x16); cv.rect(68, 35, 120, 1, 0x06)                     # shimaki
     for x in range(56, 200):                                                         # kasagi: black, upswept ends
-        e = max(0, abs(x - 128) - 50); lift = round(e * e / 70)
-        cv.rect(x, 26 - lift, 1, 6, 0x0F, True)
+        e = max(0, abs(x - 128) - 50); lift = min(2, round(e * e / 70))
+        cv.rect(x, 26 - lift, 1, 6, 0x06, True); cv.px(x, 26 - lift, 0x16, True); cv.px(x, 31 - lift, 0x00, True)
     # stone lanterns at the sides (dim, behind the poles)
     for x in (20, 226):
-        cv.rect(x - 2, 174, 14, 3, 0x0F); cv.rect(x + 1, 177, 8, 7, 0x0F); cv.rect(x + 3, 179, 4, 3, 0x06)
-        cv.rect(x, 184, 10, 3, 0x0F); cv.rect(x + 3, 187, 4, 29, 0x0F)
+        cv.rect(x - 2, 174, 14, 3, 0x00); cv.rect(x - 1, 173, 12, 1, 0x00); cv.rect(x + 4, 171, 2, 2, 0x00)
+        cv.rect(x + 1, 177, 8, 7, 0x00); cv.rect(x + 3, 178, 4, 5, 0x16); cv.rect(x + 4, 179, 2, 3, 0x06)
+        cv.rect(x, 184, 10, 3, 0x00); cv.rect(x + 3, 187, 4, 29, 0x00); cv.rect(x + 1, 212, 8, 4, 0x00)
+    accent_sakura(cv, L, 7, random.Random(5))
 
 def paint_workshop(cv, L, P):
     # a timber-framed hall: red-brown plaster panels (the backdrop), black posts placed clear of the dango (a
@@ -344,81 +510,192 @@ def paint_workshop(cv, L, P):
                 if (xx + yy) % 4 == 0 or (xx - yy) % 4 == 0: cv.px(xx, yy, 0x0F)
         cv.rect(c * 8, y + 7, 8, 1, 0x0F)
     cv.rect(0, 24, W, 5, 0x0F); cv.rect(0, 28, W, 1, 0x17)
-    for (x, y) in ((10, 34), (118, 30), (232, 38), (72, 120), (176, 116)):
+    # under each wooden floor's beam (its own 8px strip, clear of the dango; see paint_moon): a paper transom lit
+    # from behind, its kumiko bars dark, the glow falling off in ordered dither to the dark wall where the dango sit
+    for (c, r) in beams:
+        y = (r + 1) * 8
+        if y >= 216 or grid_at(L, c, r + 1) != T_E: continue
+        for j in range(8):
+            for i in range(8):
+                x = c * 8 + i
+                if j == 0: k = 0x0F
+                elif j in (1, 2, 3): k = 0x0F if i % 4 == 3 else (0x27 if j == 2 or i % 4 == 1 else 0x17)
+                elif j == 4: k = 0x0F
+                elif j == 5: k = 0x17 if (i + j) & 1 else 0x0F
+                elif j == 6: k = 0x17 if i % 4 == 0 else cv.bg
+                else: k = 0x17 if i % 4 == 2 else cv.bg
+                if k != cv.bg: cv.px(x, y + j, k)
+    # two paper lanterns on cords in the top corners (the floors' palette: brown paper, a cream glow, black caps)
+    for (x, y) in ((10, 34), (232, 38)):
         cv.rect(x + 4, 24, 1, y - 24, 0x0F)
         cv.rect(x + 1, y, 7, 2, 0x0F)                                     # cap
-        cv.disc(x + 4, y + 9, 7, 0x27); cv.rect(x + 1, y + 4, 7, 10, 0x38); cv.rect(x + 3, y + 3, 3, 12, 0x38)
-        for k in (5, 9, 13): cv.rect(x - 2, y + k, 13, 1, 0x27)            # ribs
-        cv.rect(x + 1, y + 16, 7, 2, 0x0F); cv.px(x + 4, y + 18, 0x27)    # bottom cap and tassel
+        cv.disc(x + 4, y + 9, 7, 0x17); cv.rect(x + 1, y + 4, 7, 10, 0x38); cv.rect(x + 3, y + 3, 3, 12, 0x38)
+        for k in (5, 9, 13): cv.rect(x - 2, y + k, 13, 1, 0x17)            # ribs
+        cv.rect(x + 1, y + 16, 7, 2, 0x0F); cv.px(x + 4, y + 18, 0x17)    # bottom cap and tassel
+
+def workshop_seams(cv, P):
+    # board seams over the wall, last (after the floors and props): only in blocks whose colours a palette with
+    # black can show
+    for by in range(24, 216, 8):
+        for x in range(4, W, 16):
+            bx = x // 16 * 16
+            ys = (by // 8) * 8
+            sr = ys // 8; mate = sr + 1 if nt_row(sr) % 2 == 0 else sr - 1
+            if nt_row(mate) // 2 != nt_row(sr) // 2: mate = sr
+            y0, y1 = min(sr, mate) * 8, max(sr, mate) * 8 + 8
+            blk = set(np.unique(cv.p[y0:y1, bx:bx + 16]).tolist()) | {0x0F}
+            if cv.keep[y0:y1, bx:bx + 16].any(): continue
+            if not any(blk <= set(P[k]) for k in (1, 2)): continue
+            for y in range(max(30, ys), ys + 8):
+                if cv.p[y, x] == cv.bg: cv.px(x, y, 0x0F)
+                g = x + 7 + (y // 24) % 2 * 2
+                if (y % 24) in (5, 6, 7, 17, 18) and cv.p[y, g] == cv.bg and (blk | {0x17}) <= set(P[2]) | set(P[1]): cv.px(g, y, 0x17)
+
+def eave_glow(cv, L, hi, md, lo=None, ok=None):
+    """the 8px strip under each floor's under-row (clear of the dango, see paint_moon): light falling off in ordered
+    dither from hi through md to the backdrop; only into the backdrop"""
+    for r in range(28):
+        for c in range(32):
+            if grid_at(L, c, r) not in (T_PLAT, T_LTOP, T_CONVL, T_CONVR, T_BLINK, T_STICKY): continue
+            y = (r + 2) * 8
+            if y >= 216 or grid_at(L, c, r + 2) != T_E or grid_at(L, c, r + 1) not in (T_E, T_LAD): continue
+            for j in range(8):
+                for i in range(8):
+                    x = c * 8 + i
+                    if cv.p[y + j, x] != cv.bg: continue
+                    if j == 0: k = hi
+                    elif j == 1: k = hi if (i + j) & 1 else md
+                    elif j == 2: k = md
+                    elif j == 3: k = md if (i + j) & 1 else (lo or cv.bg)
+                    elif j == 4: k = md if i % 4 == 0 else (lo or cv.bg)
+                    elif j == 5: k = md if i % 4 == 2 else cv.bg
+                    elif j == 6: k = (lo or md) if i % 8 == 0 else cv.bg
+                    else: k = cv.bg
+                    if k != cv.bg: cv.px(x, y + j, k)
 
 def paint_castle(cv, L, P):
     R = random.Random(41)
-    # the setting sun, half under the horizon below the keep: a deep-red disc in a maroon ring, cut by maroon
-    # bands of cloud that widen towards the horizon
-    cx, cy, r = 128, 198, 40
-    for y in range(-r, 0):
+    # a blood-red moon low behind the keep's top: a red face in a maroon rim, maroon cloud bands across it
+    cx, cy, r = 128, 46, 30
+    for y in range(-r, r + 1):
         for x in range(-r, r + 1):
             d = x * x + y * y
             if d > r * r: continue
-            band = y > -22 and ((y + 22) % 6) >= 4 - (y + 22) // 8
-            cv.px(cx + x, cy + y, 0x05 if (band or d > (r - 4) ** 2) else 0x16)
-    cv.rect(cx - 58, 197, 116, 1, 0x05); cv.rect(cx - 40, 194, 8, 1, 0x05); cv.rect(cx + 36, 192, 10, 1, 0x05)
-    # smoke drifting across the dusk: long overlapping puffs on a flat base, a dark streak along the underside
-    for (y0, x0, n) in ((40, 150, 10), (62, 0, 8), (84, 186, 8), (120, 4, 7), (162, 192, 7)):
-        for k in range(n):
-            px, py, pr = (x0 + k * 7) % W, y0 - (k % 3 == 1) - 2 * (k % 4 == 2), 3 + (k % 3 == 1) + (k % 4 == 2)
-            cv.disc(px, py, pr, 0x05)
-        for k in range(n * 7 - 4):
-            cv.rect((x0 - 2 + k) % W, y0, 1, 3, 0x05); cv.px((x0 + k) % W, y0 + 3, 0x0F)
-    # the oni keep in the middle, black against the dusk: upswept eaves, every window burning
-    kx = 104
-    def roof(x, y, w):
-        for k in range(5): cv.rect(x - k, y + k, w + k * 2, 1, 0x0F)
-        cv.rect(x - 7, y + 3, 2, 1, 0x0F); cv.rect(x + w + 5, y + 3, 2, 1, 0x0F)
-        cv.px(x - 7, y + 2, 0x0F); cv.px(x + w + 6, y + 2, 0x0F)            # upturned eaves
-        cv.rect(x - 4, y + 4, w + 8, 1, 0x05)                                 # the glow on the eaves' lip
-    cv.rect(kx, 100, 48, 36, 0x0F); roof(kx - 4, 94, 56)
-    cv.rect(kx + 8, 70, 32, 26, 0x0F); roof(kx + 4, 64, 40)
-    cv.rect(kx + 14, 44, 20, 22, 0x0F); roof(kx + 10, 38, 28)
-    for gx in (kx + 12, kx + 33):                                             # karahafu gables on the middle roof
-        cv.rect(gx, 61, 3, 3, 0x0F); cv.px(gx + 1, 60, 0x0F)
-    cv.rect(kx + 22, 30, 4, 8, 0x0F)
-    for sx in (kx + 20, kx + 26):                                             # shachihoko: tails up, in the glow
-        cv.rect(sx, 34, 2, 4, 0x0F); cv.px(sx + (0 if sx < kx + 24 else 1), 32, 0x0F); cv.px(sx + (0 if sx < kx + 24 else 1), 33, 0x05)
-    for (x, y) in ((kx + 12, 76), (kx + 22, 76), (kx + 32, 76), (kx + 6, 108), (kx + 18, 108), (kx + 28, 108), (kx + 40, 108), (kx + 22, 50)):
-        cv.rect(x, y, 4, 6, 0x05); cv.rect(x + 1, y + 1, 2, 4, 0x16)
-    # crows far off
+            band = (y + 4) % 9 >= 7 and y > -12
+            cv.px(cx + x, cy + y, 0x08 if (band or d > (r - 3) ** 2) else 0x16)
+    for (x, y) in ((-12, -14), (8, -6), (-4, 10), (14, 14)):                    # maria, darker
+        cv.disc(cx + x, cy + y, 3, 0x08)
+    # the oni keep, stepped to the stage's roofs (the floors are its eaves): black walls with grey edges and posts,
+    # grey tiled roofs, every window burning
+    def wall(x, y, w, h, wins):
+        cv.rect(x, y, w, h, 0x0F); cv.rect(x, y, 1, h, 0x18); cv.rect(x + w - 1, y, 1, h, 0x18)
+        for xx in range(x + 8, x + w - 4, 8): cv.rect(xx, y, 1, h, 0x18)       # posts
+        for (wx, wy) in wins:
+            cv.rect(wx - 1, wy - 1, 6, 8, 0x0F); cv.rect(wx, wy, 4, 6, 0x08); cv.rect(wx + 1, wy + 1, 2, 4, 0x16)
+            cv.rect(wx, wy + 3, 4, 1, 0x08)
+    def roof(x0, x1, y0, y1, xb0, xb1):     # a hip roof: top edge x0..x1 at y0 out to xb0..xb1 at y1
+        for y in range(y0, y1):
+            t = (y - y0) / max(1, y1 - y0 - 1)
+            a = round(x0 + (xb0 - x0) * t); b = round(x1 + (xb1 - x1) * t)
+            cv.rect(a, y, b - a, 1, 0x18 if (y - y0) % 2 == 0 else 0x0F)
+            cv.px(a, y, 0x18); cv.px(b - 1, y, 0x18)
+            if (y - y0) % 2:
+                for xx in range(a + 2, b - 2, 3): cv.px(xx, y, 0x18)
+    # the top storey against the moon, its roof running out into the top floor (row 7)
+    wall(118, 36, 20, 14, [(126, 40)])
+    roof(122, 134, 28, 36, 112, 144)
+    cv.rect(122, 26, 12, 2, 0x18)                                                # the ridge
+    for (sx, d) in ((120, -1), (134, 1)):                                        # shachihoko, tails up
+        cv.rect(sx, 20, 2, 4, 0x0F); cv.px(sx + d, 19, 0x0F); cv.px(sx + d * 2, 18, 0x0F); cv.px(sx, 20, 0x18)
+    roof(104, 152, 50, 56, 92, 164)
+    # the second storey, between the ladders, its roof meeting the row-12 floors
+    wall(104, 72, 48, 18, [(112, 76), (126, 76), (140, 76)])
+    roof(100, 156, 90, 96, 96, 160)
+    cv.rect(96, 96, 64, 8, 0x0F); cv.rect(96, 96, 64, 1, 0x08)                  # the eave's lit lip
+    # the third storey
+    wall(88, 104, 80, 30, [(98, 112), (114, 112), (138, 112), (154, 112)])
+    # the base below the row-17 roof: a gate in the ishigaki
+    for y in range(152, 216):
+        t = (y - 152) / 63
+        a = round(84 - 8 * t); b = round(172 + 8 * t)
+        for x in range(a, b):     # dark dressed stones, their top-left edges catching the light
+            k = ((x - (y // 6) % 2 * 6) % 12 == 0) or y % 6 == 0
+            cv.px(x, y, 0x0F if k else 0x08)
+        cv.px(a, y, 0x18 if y % 6 else 0x0F)
+    cv.rect(112, 176, 32, 40, 0x0F)                                              # the gate
+    cv.rect(110, 172, 36, 4, 0x08); cv.rect(110, 172, 36, 1, 0x18)
+    for xx in range(114, 144, 6): cv.rect(xx, 180, 1, 36, 0x16)                  # its studded doors, glowing through
+    # crows far off, lit from below
     for (x, y) in ((40, 30), (50, 36), (62, 28), (214, 60), (226, 54)):
-        for (dx, dy) in ((0, 0), (1, 1), (2, 0), (-1, -1), (3, -1)): cv.px(x + dx, y + dy, 0x0F)
+        for (dx, dy) in ((0, 0), (1, 1), (2, 0), (-1, -1), (3, -1)): cv.px(x + dx, y + dy, 0x08)
     # embers drifting up
     for i in range(16): cv.px(int(R.random() * W), 40 + int(R.random() * 160), 0x16)
+    eave_glow(cv, L, 0x18, 0x08)
 
 def paint_moon(cv, L, P):
+    # (こあ「洗練されたグラデ表現・タイル分割の工夫」) The stage's rows fall into fixed strips: each floor and the row
+    # under it share the floors' blocks; the next row is an 8px strip of its own (the IRQ skips its partner NT row)
+    # that no dango touches; then the dango's 16px strip. So every storey is drawn into those strips: an eave of round
+    # tile ends under the floor (under_tile), then a frieze in the scenery greys whose light falls off in ordered
+    # dither to black, where the dango sit. The patterns repeat every 8px: a handful of tiles. Above the top floor,
+    # the top hall between the King's dango; the Earth shaded in four greys.
     R = random.Random(53)
-    stars(cv, R, 70, 190, [0x30, 0x00])
-    # the Earth: blue seas, green land, a night side
-    ex, ey, er = 46, 44, 18
-    cv.disc(ex, ey, er, 0x11)
-    for (x, y, r) in ((-6, -5, 6), (-2, 2, 5), (5, -8, 4), (7, 5, 5), (-10, 7, 3)): cv.disc(ex + x, ey + y, r, 0x2A)
+    for i in range(34):
+        x = int(R.random() * W); y = 24 + int(R.random() * 64)
+        cv.px(x, y, 0x30 if R.random() < 0.3 else 0x00)
+    # the Earth: a sphere lit from the left, its terminator dithered through the greys
+    ex, ey, er = 54, 40, 15
     for y in range(-er, er + 1):
         for x in range(-er, er + 1):
             if x * x + y * y > er * er: continue
-            if (x - 13) ** 2 + y * y < 16 * 16: cv.px(ex + x, ey + y, 0x01)
-    # the Mochi King's palace: its tiers hang under the floors (the row under a floor is in the floor's block: navy
-    # roofs with a gold edge fit its palette), blue-lit windows in the free row below, navy pillars
-    tiers = ((8, 168, 232), (13, 156, 244), (18, 146, 252), (23, 140, 256))
-    for (row, x0, x1) in tiers:
-        y = row * 8
-        for x in range(x0, min(x1, W)):
-            e = min(x - x0, x1 - 1 - x); lift = 2 if e < 2 else (1 if e < 5 else 0)
-            cv.rect(x, y - lift, 1, 1, 0x28); cv.rect(x, y + 1 - lift, 1, 5 + lift, 0x01)
-            if (x - x0) % 4 == 0: cv.px(x, y + 3, 0x0F)
-        for x in range(x0 + 6, min(x1, W) - 4, 12):
-            cv.rect(x, y + 8, 6, 7, 0x11); cv.rect(x + 2, y + 8, 1, 7, 0x01); cv.rect(x, y + 11, 6, 1, 0x01)
-        for x in range(x0 + 2, min(x1, W), 12): cv.rect(x, y + 6, 2, 34 if row < 23 else 26, 0x01)
-    cx = 200
-    cv.rect(cx - 1, 34, 2, 20, 0x28); cv.disc(cx, 32, 2, 0x28); cv.rect(cx - 4, 50, 8, 2, 0x28)
-    for k in range(3): cv.rect(cx - 3 + k, 44 - k * 4, 6 - k * 2, 1, 0x28)
+            l = (-x * 0.8 - y * 0.35) / er + 0.25          # lighting, -1..1
+            if x * x + y * y > (er - 1) ** 2: l -= 0.25    # the limb darkens
+            b = (x + y) & 1; q = ((x & 1) << 1) | (y & 1)
+            if l > 0.62: c = 0x30
+            elif l > 0.45: c = 0x30 if b else 0x10
+            elif l > 0.22: c = 0x10
+            elif l > 0.05: c = 0x10 if b else 0x00
+            elif l > -0.15: c = 0x00
+            elif l > -0.32: c = 0x00 if q == 0 else cv.bg
+            else: c = cv.bg
+            cv.px(ex + x, ey + y, c)
+    # the top hall, between the King's dango (columns 14-17), on the highest floor
+    x0, x1 = 112, 144
+    for y in range(30, 40):                                # its roof: a white ridge, the tiles shading down
+        k = y - 30; hw = 6 + k * 2 if k < 6 else 16
+        for x in range(128 - hw, 128 + hw):
+            if not (x0 <= x < x1): continue
+            if k == 0: c = 0x30
+            elif k < 3: c = 0x10
+            elif k < 5: c = 0x10 if (x + y) & 1 else 0x00
+            elif k < 8: c = 0x00
+            else: c = 0x30 if (x % 4 == 1 and k == 8) else 0x00
+            cv.px(x, y, c)
+    cv.rect(127, 24, 2, 6, 0x30); cv.px(126, 26, 0x10); cv.px(129, 26, 0x10)
+    for y in range(40, 56):                                # pillars, shaded round, a glowing door
+        for x in range(x0 + 2, x1 - 2):
+            u = (x - x0 - 2) % 7
+            c = (0x00, 0x30, 0x10, 0x00)[u] if u < 4 else (0x0F if (y - 40) < 2 else (0x00 if (x + y) & 1 and y < 44 else 0x0F))
+            cv.px(x, y, c)
+    for y in range(44, 56):
+        for x in range(124, 132): cv.px(x, y, 0x30 if 126 <= x < 130 and y > 46 else 0x10)
+    # the friezes under the floors' eaves
+    floors = [(c, r) for r in range(28) for c in range(32) if grid_at(L, c, r) in (T_PLAT, T_LTOP, T_CONVL, T_CONVR, T_BLINK, T_STICKY)]
+    for (c, r) in floors:
+        y = (r + 2) * 8
+        if y >= 216 or grid_at(L, c, r + 2) != T_E or grid_at(L, c, r + 1) not in (T_E, T_LAD): continue
+        for j in range(8):
+            for i in range(8):
+                x = c * 8 + i
+                if j == 0: k = 0x10
+                elif j == 1: k = 0x30 if i % 4 == 1 else 0x10
+                elif j == 2: k = 0x10 if (i + j) & 1 else 0x00
+                elif j == 3: k = 0x00
+                elif j == 4: k = 0x00 if (i + j) & 1 else cv.bg
+                elif j == 5: k = 0x00 if i % 4 == 0 else cv.bg
+                elif j == 6: k = 0x00 if i % 4 == 2 else cv.bg
+                else: k = cv.bg
+                if k != cv.bg: cv.px(x, y + j, k)
 
 def paint_night(cv, L, P):
     # MOCHI BOUNCE: a clear night, a big full moon rising behind low hills (palette 3), stars
@@ -435,7 +712,7 @@ def paint_night(cv, L, P):
             d2 = x * x + y * y
             if d2 > mr * mr: continue
             lit = (x - 2) ** 2 + (y - 2) ** 2 > (mr - 1) ** 2
-            cv.px(mx + x, my + y, 0x30 if lit else 0x38)
+            cv.px(mx + x, my + y, 0x30)
     for (dx, dy, r) in ((-9, -5, 4), (7, -11, 3), (8, 3, 5), (-3, 9, 3)):
         for y in range(-r, r + 1):
             for x in range(-r, r + 1):
@@ -451,7 +728,7 @@ def paint_night(cv, L, P):
         if int(h2) < 184: cv.px(x, int(h2), 0x13)
     for x in (22, 41, 150, 171, 236):
         y = int(172 + math.sin(x / 37.0 + 4.0) * 5 + math.sin(x / 13.0 + 2)) - 2
-        cv.px(x, y, 0x38)
+        cv.px(x, y, 0x16)
 
 PAINT_UNUSED = None
 PAINT = {'bamboo': paint_bamboo, 'shrine': paint_shrine, 'workshop': paint_workshop, 'castle': paint_castle, 'moon': paint_moon, 'night': paint_night}
@@ -648,7 +925,7 @@ def build_stage(si):
             cv2 = Cv(cv.bg); cv2.p = cv.p.copy()
             cv2.rect(m['x'], m['y'] - 16, 24, 6, cv.bg, True)
             cv2.spr('usu', m['x'], m['y'] - 13, {'1': 0x0F, 'b': P[1][3], 'c': P[1][2], 'd': P[1][2], 'e': cv.bg} if th == 'workshop' else {'1': 0x0F, 'b': P[1][3], 'c': P[1][2], 'd': P[1][1], 'e': P[1][1]})
-            cv2.spr('usu_mochi_flat', m['x'] + 3, m['y'] - 15, {'1': 0x0F, '7': 0x30, 'D': 0x30, 'E': 0x38})
+            cv2.spr('usu_mochi_flat', m['x'] + 3, m['y'] - 15, {'1': 0x0F, '7': 0x30, 'D': 0x30, 'E': 0x00})
             c0 = m['x'] // 8; sr = m['y'] // 8 - 2
             alts.append(('usu', [(c0 + i, sr) for i in range(3)], [tid_of(cell_idx(cv2.p, c0 + i, sr)) for i in range(3)]))
         protect_alts = [t for a in alts for t in a[2]]
@@ -725,7 +1002,7 @@ def stage_extras(cv, L, th, P):
         x, y = m['x'], m['y']
         cmap = {'1': 0x0F, 'b': F[3], 'c': F[2], 'd': F[2], 'e': cv.bg} if th == 'workshop' else {'1': 0x0F, 'b': F[3], 'c': F[2], 'd': F[1], 'e': F[1]}
         cv.spr('usu', x, y - 13, cmap)
-        cv.spr('usu_mochi', x + 3, y - 16, {'1': 0x0F, '7': F[3], 'D': F[3], 'E': F[3]} if th == 'workshop' else {'1': 0x0F, '7': 0x30, 'D': 0x30, 'E': 0x38})
+        cv.spr('usu_mochi', x + 3, y - 16, {'1': 0x0F, '7': F[3], 'D': F[3], 'E': F[3]} if th == 'workshop' else {'1': 0x0F, '7': 0x30, 'D': 0x30, 'E': 0x00})
     return out
 
 def draw_spring(cv, x, y, sq, P):
@@ -757,7 +1034,7 @@ def _hud():
     def text(c, sr, t):
         for i, ch in enumerate(t):
             if ch != ' ': h[(c + i, sr)] = TID_FONT[ch]
-    text(1, 1, '1UP'); text(11, 1, 'BONUS STAGE'); text(27, 1, 'TIME')
+    text(1, 1, '1UP'); h[(1, 1)] = TID_ONE; text(11, 1, 'BONUS STAGE'); text(27, 1, 'TIME')
     text(16, 2, '/%d' % sum(len(r) - 1 for r in LV[5]['bonus']['rows']))
     return h
 BONUS_HUD = _hud()
@@ -850,6 +1127,7 @@ def bonus_r3():
             elif ch in 's6': life[j][i] = 3
     put(TID_LIFE, life)
     put(TID_METER + 2, font_tile('=', 3))          # '=' where the picture font has it (TX)
+    put(TID_ONE, font_tile('1', 3))
     for i in range(4):
         for on in (0, 1):
             t = [[0] * 8 for _ in range(8)]; h = 2 + 2 * i
@@ -917,6 +1195,7 @@ def build_banks(st):
             t[2][x] = 1; t[6][x] = 1
             for y in (3, 4, 5): t[y][x] = 3 if x < n else 1
         put(TID_METER + n, t)
+    put(TID_ONE, font_tile('1', 3))
     fi = [[0] * 8 for _ in range(8)]
     for j, row in enumerate(SPR['fan_ico'][:8]):
         for i, ch in enumerate(row[:8]):
@@ -982,7 +1261,7 @@ def emit(stages):
     for ch, t in TID_FONT.items():
         nm = {'!': 'EXCL', '?': 'QUES', '-': 'DASH', '.': 'DOT', '>': 'GT', ':': 'COLON', '/': 'SLASH', "'": 'APOS'}.get(ch, ch)
         L.append('TID_%s = %d' % (nm if not ch.isdigit() else 'D' + ch, t))
-    for n in ('LIFE', 'METER', 'FANICO', 'CONVL', 'CONVR', 'BLINK', 'BOX'): L.append('TID_%s = %d' % (n, globals()['TID_' + n]))
+    for n in ('LIFE', 'METER', 'ONE', 'FANICO', 'CONVL', 'CONVR', 'BLINK', 'BOX'): L.append('TID_%s = %d' % (n, globals()['TID_' + n]))
     for si, st in enumerate(stages):
         L.append('bg%d_pal:' % si)
         L.append('  .byte ' + ', '.join('$%02X' % c for p in st['P'] for c in p))

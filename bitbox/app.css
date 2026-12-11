@@ -21,6 +21,7 @@ body.attract #btnPause{display:none}
 .pop .tg[aria-pressed=true] i{background:#45d6a0}.pop .tg[aria-pressed=true] i::after{left:19px;background:#fff}
 #hall{position:fixed;inset:0}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media (hover:hover) and (pointer:fine){body.hall #gl{cursor:grab}body.hall.orbiting #gl{cursor:grabbing}}
 #scr{position:absolute;overflow:hidden;background:#000;z-index:2}
 #disp{display:block;width:100%;height:100%;image-rendering:auto}
 #scr .crt{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px rgba(0,0,0,.5),inset 0 0 8px rgba(0,0,0,.6);border-radius:3px}
@@ -82,3 +83,7 @@ kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;borde
 .cabnav:hover{background:rgba(40,28,80,.8)}
 #cabPrev{left:max(14px,4vw)}#cabNext{right:max(14px,4vw)}
 body:not(.hall) .cabnav,body:not(.attract) .cabnav{display:none}
+#cabDots{position:absolute;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:10px;padding:7px 13px;border-radius:999px;background:rgba(10,6,25,.75);border:1px solid var(--line);pointer-events:none}
+#cabDots i{width:8px;height:8px;border-radius:50%;background:rgba(207,198,255,.28);transition:background .2s,transform .2s}
+#cabDots i.on{background:var(--yel);transform:scale(1.25);box-shadow:0 0 8px rgba(255,210,63,.6)}
+body:not(.hall) #cabDots,body:not(.attract) #cabDots{display:none}

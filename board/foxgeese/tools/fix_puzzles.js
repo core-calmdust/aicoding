@@ -5,9 +5,9 @@
 // is ordered by d (near misses × 2 + wrong first moves) so the 10-puzzle stages get no easier.
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 const E = require('../engine.js'), V = require(path.join(ROOT, 'tools/lesson-verify-foxgeese.js'));
-const FILE = path.join(ROOT, 'foxgeese/puzzles.json'), PZ = JSON.parse(fs.readFileSync(FILE, 'utf8')), LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/lessons.json'), 'utf8'));
+const FILE = path.join(ROOT, 'board/foxgeese/puzzles.json'), PZ = JSON.parse(fs.readFileSync(FILE, 'utf8')), LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/lessons.json'), 'utf8'));
 const RULE = PZ.rule; E.setRule(RULE);
 const SECS = +process.argv[2] || 300;
 let seed = +(process.env.SEED || 20261124); const rand = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };

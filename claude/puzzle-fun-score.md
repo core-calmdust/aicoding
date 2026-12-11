@@ -7,16 +7,16 @@
 |---|---|---|---|
 | まいにち数独 | puzzle/sudoku/tools/fun.js（生成は gen_fun.js） | 70 | 489（詳細は sudoku-puzzle-quality.md） |
 | 五目並べ・連珠 | board/gomoku/tools/fun.js | 70 | 55/500 |
-| チェッカー | checkers/tools/fun.js | 60（満点条件が厳しい尺度） | 221/500 |
+| チェッカー | board/checkers/tools/fun.js | 60（満点条件が厳しい尺度） | 221/500 |
 | バックギャモン | board/backgammon/tools/fun.js | 70 | 122（残り35：ブリッツ・レース・ベアオフ） |
 | ドット＆ボックス | board/dots/tools/fun.js | 70 | 19 |
 | さめがめ | puzzle/samegame/tools/fun.js | 70 | 86/750（残り1） |
 | モリス（3ルール） | board/morris/tools/fun.js | 70 | 451/1781 |
-| リバーシ | reversi/tools/fun.js | 60（新問は70以上） | 182/1000（残り53） |
+| リバーシ | board/reversi/tools/fun.js | 60（新問は70以上） | 182/1000（残り53） |
 | 四目並べ | board/connect4/tools/fun.js | 70 | 85/306 |
 | マンカラ | board/mancala/tools/fun.js | 70 | 193（残り47） |
-| チェス | chess/tools/fun.js | 70 | 83/445 |
-| 将棋（詰将棋） | shogi/tools/fun.js（検証 tools/tsume/solve.js） | 70 | 47（残り90：主に9手以上。実戦詰将棋は対象外） |
+| チェス | board/chess/tools/fun.js | 70 | 83/445 |
+| 将棋（詰将棋） | board/shogi/tools/fun.js（検証 tools/tsume/solve.js） | 70 | 47（残り90：主に9手以上。実戦詰将棋は対象外） |
 | アマゾンズ | board/amazons/tools/fun.js（2026-11-11、版2で全問入れ替え。同日 w2・w3・t2 を作り直し、t3・d2 を追加） | 70 | 163（w2・w3・t2・t3・e3 各30、d2 13） |
 | アルケルケ | board/alquerque/tools/fun.js（2026-11-14 新設。生成 gen_puzzles.js が採用時に使う） | 70 | 新規 240（8テーマ×30） |
 | 雀華（レッスンの練習問題） | card/mahjong/tools/gen-drills.js（2026-11-19 新設。生成と評価を一体で、drills.js に書く。中身は mahjong-spec.md） | 70 | 新規 168（28レッスン×6：牌効率・待ち・役作り・点数・守備・押し引き） |

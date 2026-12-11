@@ -23,6 +23,9 @@ Keep the K table, INITIAL and time controls here in sync with <game>/online.js.
 import json, os, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# a game id → its folder (since 2026-12-11 most games live in a category folder: board/reversi …; the table of 404.html)
+import re as _re
+MOVED = dict(_re.findall(r"'([a-z0-9-]+)': '([a-z]+/[a-z0-9-]+)'", open(os.path.join(ROOT, '404.html'), encoding='utf8').read()))
 
 SLACK = 5000            # latency allowance (ms) for clock checks
 FB = 300000             # a lone result report becomes final after 5 min when the opponent is gone (or never answered)
@@ -642,7 +645,7 @@ def main():
         if only and name not in only:
             continue
         # a host-only database (HOSTS): no game at the root, only the nodes below
-        path = os.path.join(ROOT, name, 'database.rules.json') if P is not None else os.path.join(ROOT, HOSTS[name])
+        path = os.path.join(ROOT, MOVED.get(name, name), 'database.rules.json') if P is not None else os.path.join(ROOT, HOSTS[name])
         R = build(name, P) if P is not None else {'rules': {}}
         for gn, GP in GAMES.items():   # games that share this database under their own node
             if GP.get('host', (None,))[0] == name:

@@ -101,7 +101,7 @@ static int ttGen;
 #define PL_TT_IN TTB
 #define PL_TT_USED(w, c) ((w) >> 63)
 #define PL_TT_SCORE(w, c) (!((w) >> 63) ? -1000 : (int)(signed char)((w) & 255) - ((c) != (u64)ttGen ? 8 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 static int tlook(u32 h1, u32 h2, int *d, int *f, int *v, int *m, int *rs) {
   if (!abExact) { u64 a, c; if (!plttFind((u64)h1 | (u64)h2 << 32, h1, &a, &c)) return 0;
     if (!(a >> 63) || ((a >> 41) & 0x3FFFFF) != (h2 & 0x3FFFFF)) return 0;
@@ -414,7 +414,7 @@ typedef int Move;
 #define LMR_I 8   /* (the one-thread loop: i >= 8) */
 #define PL_SP_FIELDS P pos; int rhn; short lg[SP_MV]; u32 rh1[SP_HK], rh2[SP_HK];
 #define stopFlag stopF
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 static TLS double tEnd = 1e300;
 static inline void mtCheck(void) {
   if (now() > tEnd || nodes > nodeLimit || __atomic_load_n(&gStop, __ATOMIC_RELAXED)) stopF = 1;
@@ -540,7 +540,7 @@ static void spCutoff(const SPt *s, int i) { if (s->ply >= 0 && s->ply < MAXPLY) 
 static inline int spTop(void) { return 0; }
 static void waitCheck(void) { SIM_IDLE(); mtCheck(); }
 static void spIdleReset(int fresh) { nodes = 0; tEnd = 1e300; nodeLimit = 1e300; if (fresh) for (int i = 0; i < MAXPLY; i++) killers[i] = 0; }
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #endif
 static P ROOTP;
 EXPORT(evalpos) int evalpos(void) {   // the evaluation of the position in SQ / CAP / IO[8 …] (tools/nnue/check_net.js)

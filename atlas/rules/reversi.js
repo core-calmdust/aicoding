@@ -1,7 +1,7 @@
 /* =====================================================================
    Reversi rules — a guided tour on the 3D table, told by the guide
    character (Flipturtle). Built from the full game's illustrated rules
-   (reversi/i18n.js rl.*), turned into a short hands-on scenario.
+   (board/reversi/i18n.js rl.*), turned into a short hands-on scenario.
    Contract: AtlasRules[id] = { start(ctx) → { stop() } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onClose() }
    ===================================================================== */

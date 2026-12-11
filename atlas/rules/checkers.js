@@ -1,11 +1,11 @@
 /* =====================================================================
    Checkers (English draughts) rules — a guided tour on the 3D table (the lacquer
    board, atlas/models/checkers.js), told by the guide character (Checkrab).
-   The same lessons as the full game's hands-on rules (checkers/app.js TOUR_PAGES),
+   The same lessons as the full game's hands-on rules (board/checkers/app.js TOUR_PAGES),
    turned into a short scenario in friendlier words: the board, a man's step, a capture
    by jumping, compulsory capture, the multi-jump, kinging, the king going backwards,
    two ways to win, draws, let's play.
-   Every task is checked live by the game's own rules (../checkers/engine.js); you play
+   Every task is checked live by the game's own rules (../board/checkers/engine.js); you play
    the gold pieces (Black, moves first) at the bottom, as at the table.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
@@ -14,7 +14,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/g-crab.webp', ENG = '../checkers/engine.js?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm';
+  const GUIDE = '../images/atlas/g-crab.webp', ENG = '../board/checkers/engine.js?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm';
   const loadEngine = () => window.CheckersEngine ? Promise.resolve(window.CheckersEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.CheckersEngine ? res(window.CheckersEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   // me / meK: the player's men / kings, op / opK: the opponent's (square numbers of the full game's tour) → an engine spec, gold (Black) to move
   const SP = o => { const a = Array(32).fill('.'); (o.me || []).forEach(x => { a[32 - x] = 'b'; }); (o.meK || []).forEach(x => { a[32 - x] = 'B'; }); (o.op || []).forEach(x => { a[32 - x] = 'w'; }); (o.opK || []).forEach(x => { a[32 - x] = 'W'; }); return { b: a.join(''), side: 1 }; };

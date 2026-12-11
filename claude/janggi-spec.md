@@ -35,7 +35,7 @@
 
 ## オンライン
 - Firebase は将棋のプロジェクト（shogi-multiplay）を共用（2026-11-16 統合）。データはすべて `board/janggi/` 配下（FIREBASE_ROOT）。
-- ルールは shared/tools/secrules.py の janggi（シャンチーと同じ設定、host＝shogi）で shogi/database.rules.json に入る（board/janggi/tools/make_rules.py は廃止）。
+- ルールは shared/tools/secrules.py の janggi（シャンチーと同じ設定、host＝shogi）で board/shogi/database.rules.json に入る（board/janggi/tools/make_rules.py は廃止）。
 
 ## 3D（大百科）
 - atlas/models/janggi.js：木製の厚い盤＋八角形の駒（将が大、士・兵が小）。 駒面は八角の平らな辺が上下、文字は正立（CircleGeometry を rotateZ したら UV を位置から振り直す。rotateZ は UV ごと回るので文字が22.5°傾く）。icons3d.js の jgPiece も同じ。
@@ -93,7 +93,7 @@
 - `engine_mt.wasm?v=5`（`app.js`・`bench.html`）、`pro/` は `?v=5`。
 
 ## 探索 v2（2026-11-13、学習なしの強化）
-ユーザーの方針：Mac の CPU が将棋の学習で埋まっている間は、学習のいらない強化をする。タフルの探索 v2（`tafl/MODEL_CARD.md`）と同じ考えで `engine.c` の枝刈りを強めた。評価関数は手作りのまま。
+ユーザーの方針：Mac の CPU が将棋の学習で埋まっている間は、学習のいらない強化をする。タフルの探索 v2（`board/tafl/MODEL_CARD.md`）と同じ考えで `engine.c` の枝刈りを強めた。評価関数は手作りのまま。
 
 | 項目 | 前 | v2 |
 |---|---|---|

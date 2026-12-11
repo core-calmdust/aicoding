@@ -29,7 +29,13 @@ K_G_DOWN    = 141
 K_MAXFALL   = 1280
 K_APEX_UP   = -230
 K_APEX_DN   = 179
-K_SPRING    = 2022
+; the jump pad, as the arcade (physics.js SPRING 4.75 with its own gravity: up 0.21, near the apex 0.13, down
+; 0.34, at most 3.8 a frame; ~52 px, apex at 24 f, on the floor above at 37 f)
+K_SPRING    = 1216
+K_GS_UP     = 54
+K_GS_APEX   = 33
+K_GS_DOWN   = 87
+K_SPR_MAXF  = 973
 K_CLIMB     = 294
 K_POLE_HOP  = 783
 K_POLE_DROP = 128
@@ -418,12 +424,44 @@ player_step:
   lda p_st
   cmp #ST_AIR
   beq @grav
+  lda #0
+  sta p_spr
   jmp @nograv
 @grav:
   inc p_airt
   bne :+
   dec p_airt                ; stays at 255
-: lda p_vy+1
+: lda p_spr
+  bne @spad
+  jmp @gnorm
+@spad:
+  ; off a jump pad: softer, and the same with A held or not
+  lda p_vy+1
+  bpl @sdown
+  LDI16 pw_nx, K_APEX_UP
+  CMPS16 pw_nx, p_vy        ; -230 < vy → apex
+  bmi @sapex
+  LDI16 pw_tmp, K_GS_UP
+  jmp @sadd
+@sdown:
+  LDI16 pw_nx, K_APEX_DN
+  CMPS16 p_vy, pw_nx
+  bpl @sfall
+@sapex:
+  LDI16 pw_tmp, K_GS_APEX
+  jmp @sadd
+@sfall:
+  LDI16 pw_tmp, K_GS_DOWN
+@sadd:
+  ADD16 p_vy, pw_tmp
+  LDI16 pw_tmp, K_SPR_MAXF
+  CMPS16 p_vy, pw_tmp
+  bmi @sok
+  MOV16 p_vy, pw_tmp
+@sok:
+  jmp @nograv
+@gnorm:
+  lda p_vy+1
   bpl @gdown
   lda in_bits
   and #BTN_A
@@ -615,6 +653,7 @@ player_step:
   LDI16 p_vy, -K_SPRING
   lda #1
   sta p_hop
+  sta p_spr
   lda #0
   sta p_airt
   lda #12

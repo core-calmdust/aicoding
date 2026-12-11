@@ -1,4 +1,4 @@
-// Ludus latrunculorum: the texts that differ from Checkers (the page reuses checkers/i18n.js and these override it). ja / en here,
+// Ludus latrunculorum: the texts that differ from Checkers (the page reuses board/checkers/i18n.js and these override it). ja / en here,
 // the other languages in i18n-lt-more.js.
 // The ancient rules are lost: the rule sets are modern reconstructions (claude/latrunculi-spec.md). Checked 2026-11:
 // Locus Ludi (Univ. Fribourg) rules sheet "Ludus latrunculorum — Seneca variant / Piso variant" after U. Schädler (1994, 2001);

@@ -1,4 +1,4 @@
-// Xiangqi — the 3D portal's guide ショウギツネ (きつね, 一人称「わたし」, 相手を「きみ」; the same voice as shogi/voice-fox-ja.js)
+// Xiangqi — the 3D portal's guide ショウギツネ (きつね, 一人称「わたし」, 相手を「きみ」; the same voice as board/shogi/voice-fox-ja.js)
 // in her own words (2026-11-15). Written by hand for the 3D lessons in Japanese (I18N['ja@fox']), read before xiangqi/i18n.js:
 // i18n keys (ls.<step>.intro / goal / hint / why / ng) as they are, ramp:<step>/<index>/<field>, ui:<key>.
 // No board coordinates (the 3D board has none). Checked by tools/voice-lint.js.

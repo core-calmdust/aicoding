@@ -1,6 +1,6 @@
 # コーチ・戦績・スマホ下タブ — 全ボードゲーム共通テンプレ
 
-手本（完成形）：**将棋** `shogi/coach.js` ＋ `shogi/coach-i18n.js` ＋ `shogi/index.html` の組み込み。
+手本（完成形）：**将棋** `board/shogi/coach.js` ＋ `board/shogi/coach-i18n.js` ＋ `board/shogi/index.html` の組み込み。
 共通部品：`shared/coachkit.js`（見た目・スイッチ・用語解説）、`shared/record.js`（戦績）、`shared/infotabs.js`（スマホ下タブ）。
 **共通部品は書き換えない**（足りない機能があれば、そのゲームの coach.js 側で実装する）。
 

@@ -1,6 +1,6 @@
 # Writes images/atlas/shogi-glyphs-<set>.png for the 3D piece sets made from 2D SVGs (菱湖 ryoko, 水無瀬 minase, 錦旗 kinki,
 # 一字 ichiji) — 2026-11-11, second version (replaces shogi-glyphs.html / .py).
-# The inscription is reproduced exactly as the 2D piece draws it (shogi/pieces/<set>/0<code>.svg): the ink paths are rendered on
+# The inscription is reproduced exactly as the 2D piece draws it (board/shogi/pieces/<set>/0<code>.svg): the ink paths are rendered on
 # their own (with the SVG's own transforms, so 菱湖's 3° correction stays), clipped to the piece's top face (the light #f5e5c6 path
 # minus the grey #908768 band, so the maker's mark in the band is left out), and placed in the 256×296 cell at the same place and the
 # same size relative to the face as on the 2D piece. Nothing is re-centred or re-fitted: the calligraphy keeps the balance of the
@@ -123,7 +123,7 @@ async def render(pg, svg):
 async def cell(pg, folder, code, set_):
     global FACE, BAND
     _, FACE, BAND, layered = SETS[set_]
-    svg = open(os.path.join(ROOT, 'shogi', 'pieces', folder, '0' + code + '.svg')).read()
+    svg = open(os.path.join(ROOT, 'board/shogi', 'pieces', folder, '0' + code + '.svg')).read()
     face = (await render(pg, only(svg, 'face')))[:, :, 3] > 128
     band = (await render(pg, only(svg, 'band')))[:, :, 3] > 40
     INK = await render(pg, only(svg, 'ink')); ink = INK[:, :, 3].astype(np.float32) / 255

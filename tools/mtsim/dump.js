@@ -22,7 +22,7 @@ if (G === 'xiangqi' || G === 'janggi') {
       out.push('P ' + Array.from(s, c => c.charCodeAt(0)).join(' '));
     }
   }
-  fs.writeFileSync('net_chess.bin', gunzip(W + '/chess/nnue.bin.gz'));
+  fs.writeFileSync('net_chess.bin', gunzip(W + '/board/chess/nnue.bin.gz'));
 } else if (G === 'shogi') {   // board (81), hand (16), side, then the moves (engine codes)
   const SFEN = E.START_SFEN || 'lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1';
   while (out.length < NPOS) {
@@ -34,10 +34,10 @@ if (G === 'xiangqi' || G === 'janggi') {
       out.push('P ' + a.join(' '));
     }
   }
-  fs.writeFileSync('net_shogi.bin', gunzip(W + '/shogi/nnue.bin.gz'));
+  fs.writeFileSync('net_shogi.bin', gunzip(W + '/board/shogi/nnue.bin.gz'));
   if (E.defaultWeights) fs.writeFileSync('w_shogi.bin', Buffer.from(Int16Array.from(E.defaultWeights()).buffer));
 }
-if (G === 'tafl') {   // (2026-11-11) Copenhagen: tafl/bench.html's positions, IO = [variant, side, cells, nmoves, moves]
+if (G === 'tafl') {   // (2026-11-11) Copenhagen: board/tafl/bench.html's positions, IO = [variant, side, cells, nmoves, moves]
   const V = 'copenhagen';
   while (out.length < NPOS) {
     const pos = E.Pos.from(null, V), moves = [], len = 10 + rnd(30); let ok = true;
@@ -47,14 +47,14 @@ if (G === 'tafl') {   // (2026-11-11) Copenhagen: tafl/bench.html's positions, I
     a.push(moves.length); for (const m of moves) a.push(E.mFrom(m) | (E.mTo(m) << 8));
     out.push('P ' + a.join(' '));
   }
-  fs.writeFileSync('net_tafl.bin', gunzip(W + '/tafl/nnue-copenhagen.bin.gz'));
+  fs.writeFileSync('net_tafl.bin', gunzip(W + '/board/tafl/nnue-copenhagen.bin.gz'));
 }
 if (G === 'reversi') {   // (2026-11-13) bench.html's MID (36 empties) + self-play from seeded 8-ply openings to 36 empties;
   // pos_reversi_end.txt: bench.html's END (24 empties) and self-play, NEND (12) positions at END_E (20) empties. 64 cells + side.
-  let b = fs.readFileSync(W + '/reversi/weights.bin.gz'); fs.writeFileSync('weights.bin.gz', b);
+  let b = fs.readFileSync(W + '/board/reversi/weights.bin.gz'); fs.writeFileSync('weights.bin.gz', b);
   if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b);
-  E.setWeights(new Int16Array(b.buffer, b.byteOffset, b.length >> 1), JSON.parse(fs.readFileSync(W + '/reversi/weights.json', 'utf8')).nphase);
-  const html = fs.readFileSync(W + '/reversi/bench.html', 'utf8'), arr = k => JSON.parse(html.match(new RegExp('const ' + k + ' = (\\[[^\\]]*\\])'))[1]);
+  E.setWeights(new Int16Array(b.buffer, b.byteOffset, b.length >> 1), JSON.parse(fs.readFileSync(W + '/board/reversi/weights.json', 'utf8')).nphase);
+  const html = fs.readFileSync(W + '/board/reversi/bench.html', 'utf8'), arr = k => JSON.parse(html.match(new RegExp('const ' + k + ' = (\\[[^\\]]*\\])'))[1]);
   const dec = s => ({ cells: s.slice(0, 64).split('').map(Number), side: s[64] === 'b' ? 1 : 2 });
   const line = p => 'P ' + p.cells.join(' ') + ' ' + p.side, emp = p => p.cells.filter(x => !x).length;
   const play = (p, m) => {   // m: a square, or -1 (pass)

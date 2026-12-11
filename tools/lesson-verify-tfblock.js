@@ -1,11 +1,11 @@
 'use strict';
-// (2026-11-27 第2期 担当A) tafl t_block「逃げ道をふさぐ」: the facts of one problem, read with the rules (tafl/engine.js).
+// (2026-11-27 第2期 担当A) tafl t_block「逃げ道をふさぐ」: the facts of one problem, read with the rules (board/tafl/engine.js).
 // The attackers to move, the king with one open line to a corner (a ライチ). blockFacts(E, P) → { all, C (per move: on the line,
 // esc1 = the defender wins at once after it, esc2 = the defender forces a win within his 2 moves, how (a king move to two lines / another
 // way), opened = the move closes the line but uncovers another), goal (the moves after which the defender cannot win within 2 moves:
 // the lesson's question「2手以内に逃げられないように」), wrong, blocks (the moves onto the line), d (the blocks that still lose: the
 // near-misses) } and the faults (①②③④ and what the words lean on). Used by tools/lesson-verify.js tafl and by the maker
-// (tafl/tools/mk-block.js).
+// (board/tafl/tools/mk-block.js).
 const n = 11;
 function blockFacts(E, P, cornerOnly) {
   const p = E.Pos.from(P.s), me = p.turn, F = p.G.F, all = p.moves(), bad = [], CORNER = i => !!(F[i] & 2), EDGE = i => !!(F[i] & 1);

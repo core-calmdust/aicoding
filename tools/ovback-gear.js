@@ -6,6 +6,7 @@
    iPhone 13 相当（390×844・DPR3・タッチ）と PC（1366×768）。サーバー不要（リポジトリのファイルを返す）。失敗があれば終了コード 1。 */
 'use strict';
 const path = require('path'), fs = require('fs');
+const { fixUrl } = require('./gamedirs.js');   // (a page opened by the game's old folder → its folder now, board/chess/…)
 const PW = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.join(__dirname, '..'), HOST = 'ovg.test', BASE = `http://${HOST}/`;
 const games = process.argv.slice(2).length ? process.argv.slice(2) : ['chess', 'reversi', 'checkers'];
@@ -39,7 +40,7 @@ async function one(browser, g, skin, phone) {
   page.on('dialog', d => d.dismiss().catch(() => {}));
   try {
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });   // (a page before the game: the back that leaves lands here)
-    await page.goto(BASE + g + '/' + (skin ? '?skin=atlas' : ''), { waitUntil: 'load', timeout: 120000 }); await page.waitForTimeout(3000);
+    await page.goto(fixUrl(BASE + g + '/' + (skin ? '?skin=atlas' : '')), { waitUntil: 'load', timeout: 120000 }); await page.waitForTimeout(3000);
     // first-run dialogs out of the way (by their own close buttons)
     for (let k = 0; k < 3; k++) { const c = await page.evaluate(() => { const o = document.querySelector('.overlay.show'); if (!o) return 0; const b = o.querySelector('[data-close], .close, #pfLater, .later, .x, [aria-label="閉じる"]'); if (b) b.click(); else o.classList.remove('show'); return 1; }); if (!c) break; await page.waitForTimeout(700); }
     const gs = await gearSel(page); if (!gs) { bad(tag, '歯車が見つからない'); return; }
@@ -65,7 +66,7 @@ async function one(browser, g, skin, phone) {
       await page.goBack({ timeout: 6000 }).catch(() => {}); await page.waitForTimeout(1200);
       if (inGame(page, g)) bad(tag, 'パネルを外のタップで閉じたあと、戻るが1回空振りする（履歴が残った）');
       await page.goForward({ timeout: 6000 }).catch(() => {}); await page.waitForTimeout(3000);
-      if (!inGame(page, g)) { await page.goto(BASE + g + '/' + (skin ? '?skin=atlas' : ''), { waitUntil: 'load' }); await page.waitForTimeout(3000); }
+      if (!inGame(page, g)) { await page.goto(fixUrl(BASE + g + '/' + (skin ? '?skin=atlas' : '')), { waitUntil: 'load' }); await page.waitForTimeout(3000); }
     }
     // 4. nested: a dialog, then the panel can't stack over it in a harmful way — open a dialog from the page (新規対局 / ルール),
     //    the back closes it and the game stays; a second back leaves

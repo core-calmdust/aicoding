@@ -11,11 +11,11 @@
 // Usage: node konane/tools/ls_jump_gen.js [--write]
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
-const E = require(path.join(ROOT, 'konane/engine.js')), F = require(path.join(ROOT, 'konane/ls-facts.js'));
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/konane/engine.js')), F = require(path.join(ROOT, 'board/konane/ls-facts.js'));
 let seed = +(process.env.SEED || 20261128); const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/lessons.json'), 'utf8'));
-const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/puzzles.json'), 'utf8'));
+const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/lessons.json'), 'utf8'));
+const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/puzzles.json'), 'utf8'));
 E.setRule('s8');
 const N = 8, SYM = []; for (let t = 0; t < 8; t++) SYM.push((r, c) => { let a = r, b = c; if (t & 4) [a, b] = [b, a]; if (t & 1) a = N - 1 - a; if (t & 2) b = N - 1 - b; return a * N + b; });
 const vars = b => { const o = []; for (const f of SYM) for (const sw of [0, 1]) { const x = Array(64).fill('.'); for (let i = 0; i < 64; i++) { const ch = b[i]; x[f((i / 8) | 0, i % 8)] = ch === '.' ? '.' : sw ? (ch === 'b' ? 'w' : 'b') : ch; } o.push(x.join('')); } return o; };
@@ -61,6 +61,6 @@ for (const c of pick) { const p = E.Pos.from(c.spec); console.log('b_jump d', c.
 if (process.argv.includes('--write')) {
   if (pick.length < 5) { console.log('only', pick.length, '— not written'); process.exit(1); }
   LS.steps.find(s => s.id === 'b_jump').problems = pick.map(c => ({ s: { b: c.spec.b, side: c.spec.side }, ok: [c.best], best: c.best }));
-  fs.writeFileSync(path.join(ROOT, 'konane/lessons.json'), JSON.stringify(LS));
+  fs.writeFileSync(path.join(ROOT, 'board/konane/lessons.json'), JSON.stringify(LS));
   console.log('written');
 }

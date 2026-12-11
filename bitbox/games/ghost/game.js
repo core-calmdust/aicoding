@@ -31,6 +31,33 @@ const ENDING = [
   { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', 'MOONLIGHT LAND CAME BACK ON.'] },
   { sc: 'party', l: ['THE GHOSTS WERE NEVER BAD.', 'THEY ONLY WANTED TO RIDE.', 'SEE YOU AGAIN AT MIDNIGHT!'] },
 ];
+/* JA */
+// the Japanese lines (game.lang === 'ja'): drawn in the 16×16 glyphs of jpfont.js (tools/bitbox-jpfont.py ghost keeps only these characters)
+const JA = {
+  park: ['真夜中のムーンライトランド。', 'とっくに閉園した遊園地に、', 'もう何年も明かりはない…'],
+  train: ['なのに今夜、古いおばけ列車が', 'ひとりでに走り出した。', 'おばけたちが逃げ出したのだ！'],
+  lumi: ['ルミは懐中電灯をにぎった。', '「おばけを全部つかまえて、', '明かりを取りもどすんだ！」'],
+  lights: ['屋敷はため息をついて止まった。', 'ムーンライトランドの明かりが', 'ひとつ、またひとつともどる。'],
+  party: ['おばけたちは悪くなかった。', 'ただ乗り物に乗りたかったんだ。', 'また真夜中に会おうね！'],
+  intro: ['出発進行！全部つかまえろ！', '見えるものが本物とはかぎらない…', 'ショーはつづくよ！', 'ライトを消すな！', '屋敷が目を覚ました！'],
+  again: 'もう一度！',
+  bonus: 'ライトが切れる前につかまえろ！',
+  keys: 'ＺＸＡＢ',   // {J}/{F} in the lesson lines become these (keyboard Z/X, touch and pads A/B/X)
+  cast: { LUMI: 'ルミ', SHEETY: 'シーツおばけ', POPCORN: 'ポップコーン', 'RAIL IMP': 'レールこぞう', PEEKABOO: 'ピーカブー', BALLOON: 'ふうせんおばけ' },
+  tut: [
+    ['→で加速、←でブレーキ。', '駅までトロッコで走ろう！'],
+    ['切れたレールは{J}でジャンプ！', '長押しで高く跳べる。'],
+    ['{F}を押すとライトがつく。', 'おばけを照らし続けてつかまえよう！'],
+    ['↑↓でライトの向きが変わる。', '上と下のおばけもつかまえよう！'],
+    ['ライトを消さずに続けてつかまえると', '得点が倍々！3匹まとめてねらおう。'],
+    ['電池が減ると光が短くなる。', '電池を拾ってパワーを回復しよう！'],
+    ['分かれ道は↑↓で選べる。', '↑を押して上の道を通ろう！'],
+    ['ピーカブーは光の中でしか見えない。', 'ライトで照らして探し出そう！'],
+    ['レールこぞうはレールの上で跳ねる。', '{J}でよけるか、照らしてつかまえよう。'],
+    ['これで準備OK！おばけを', 'つかまえながら駅まで走りきろう！'],
+  ],
+};
+/* /JA */
 const INTRO_Q = ['ALL ABOARD! CATCH THEM ALL!', 'NOTHING IS WHAT IT SEEMS...', 'THE SHOW MUST GO ON!', 'KEEP THE LIGHT ON!', 'THE MANOR IS AWAKE!'];
 
 /* ================= backgrounds ================= */
@@ -140,20 +167,20 @@ const G = {
   padLabels: { a: 'jump', b: 'gLight' },
   get cab() { return window.GHOST_CAB || null; },   // cab/cabinet.js loads after this file
   i18n: {
-    ja: { gLight: 'ライト', gAim: 'ライトの向き・分岐', gSpeed: 'ブレーキ・加速' },
-    en: { gLight: 'Light', gAim: 'Aim the light · pick the route', gSpeed: 'Brake · speed up' },
-    zh: { gLight: '手电筒', gAim: '手电筒方向・选择路线', gSpeed: '刹车・加速' },
-    'zh-TW': { gLight: '手電筒', gAim: '手電筒方向・選擇路線', gSpeed: '剎車・加速' },
-    ko: { gLight: '손전등', gAim: '손전등 방향 · 갈림길 선택', gSpeed: '브레이크 · 가속' },
-    es: { gLight: 'Linterna', gAim: 'Apuntar la luz · elegir ruta', gSpeed: 'Frenar · acelerar' },
-    fr: { gLight: 'Lampe', gAim: 'Viser la lampe · choisir la voie', gSpeed: 'Freiner · accélérer' },
-    pt: { gLight: 'Lanterna', gAim: 'Mirar a luz · escolher a rota', gSpeed: 'Frear · acelerar' },
-    de: { gLight: 'Lampe', gAim: 'Lampe richten · Weg wählen', gSpeed: 'Bremsen · beschleunigen' },
-    ru: { gLight: 'Фонарик', gAim: 'Направить свет · выбрать путь', gSpeed: 'Тормоз · ускорение' },
-    tr: { gLight: 'Fener', gAim: 'Feneri çevir · yolu seç', gSpeed: 'Fren · hızlan' },
-    id: { gLight: 'Senter', gAim: 'Arahkan senter · pilih jalur', gSpeed: 'Rem · percepat' },
-    hi: { gLight: 'टॉर्च', gAim: 'टॉर्च की दिशा · रास्ता चुनें', gSpeed: 'ब्रेक · तेज़' },
-    ar: { gLight: 'مصباح', gAim: 'توجيه الضوء · اختيار المسار', gSpeed: 'فرملة · تسريع' },
+    ja: { gLight: 'ライト', gAim: 'ライトの向き・分岐', gSpeed: 'ブレーキ・加速', gTut1: "→で加速、←でブレーキ。駅までトロッコで走ろう！", gTut2: "切れたレールは{J}でジャンプ！長押しで高く跳べる。", gTut3: "{F}を押すとライトがつく。おばけを照らし続けてつかまえよう！", gTut4: "↑↓でライトの向きが変わる。上と下のおばけもつかまえよう！", gTut5: "ライトを消さずに続けてつかまえると得点が倍々！3匹まとめてねらおう。", gTut6: "電池が減ると光が短くなる。電池を拾ってパワーを回復しよう！", gTut7: "分かれ道は↑↓で選べる。↑を押して上の道を通ろう！", gTut8: "ピーカブーは光の中でしか見えない。ライトで照らして探し出そう！", gTut9: "レールこぞうはレールの上で跳ねる。{J}でよけるか、照らしてつかまえよう。", gTut10: "これで準備OK！おばけをつかまえながら駅まで走りきろう！" },
+    en: { gLight: 'Light', gAim: 'Aim the light · pick the route', gSpeed: 'Brake · speed up', gTut1: "Ride with → to speed up and ← to brake. Roll on to the station!", gTut2: "Jump the broken rails with {J}. Hold it to jump higher.", gTut3: "Hold {F} for the light. Keep a ghost in the beam to catch it!", gTut4: "↑ and ↓ swing the light. Catch the high and low ghosts too!", gTut5: "Keep the light on to catch several in a row: x2, x4, x8! Catch 3 in one beam.", gTut6: "A weak battery means a short beam. Grab batteries to power up!", gTut7: "At a fork, ↑ or ↓ picks the track. Hold ↑ to take the high road!", gTut8: "Peekaboo only shows in the light. Sweep the beam to find it!", gTut9: "Rail imps hop on the track. Jump over them with {J}, or catch them!", gTut10: "All set! Catch ghosts and ride all the way to the station!" },
+    zh: { gLight: '手电筒', gAim: '手电筒方向・选择路线', gSpeed: '刹车・加速', gTut1: "按→加速，按←刹车。坐着矿车跑到车站吧！", gTut2: "断掉的轨道按{J}跳过去！按住可以跳得更高。", gTut3: "按住{F}打开手电筒。一直照住幽灵就能抓住它！", gTut4: "↑↓可以改变手电筒的方向。上面和下面的幽灵也抓住吧！", gTut5: "手电筒不关、连续抓住，分数一路翻倍！一道光抓住3只吧。", gTut6: "电池越少光越短。捡电池恢复电量吧！", gTut7: "岔路口用↑↓选择。按住↑走上面的路吧！", gTut8: "躲猫猫只有在光里才看得见。用手电筒照着找出来！", gTut9: "轨道小鬼在轨道上蹦跳。按{J}躲开，或者照住抓住它！", gTut10: "准备完毕！一边抓幽灵，一边跑到车站吧！" },
+    'zh-TW': { gLight: '手電筒', gAim: '手電筒方向・選擇路線', gSpeed: '剎車・加速', gTut1: "按→加速，按←煞車。坐著礦車跑到車站吧！", gTut2: "斷掉的軌道按{J}跳過去！按住可以跳得更高。", gTut3: "按住{F}打開手電筒。一直照住幽靈就能抓住它！", gTut4: "↑↓可以改變手電筒的方向。上面和下面的幽靈也抓住吧！", gTut5: "手電筒不關、連續抓住，分數一路翻倍！一道光抓住3隻吧。", gTut6: "電池越少光越短。撿電池恢復電量吧！", gTut7: "岔路口用↑↓選擇。按住↑走上面的路吧！", gTut8: "躲貓貓只有在光裡才看得見。用手電筒照著找出來！", gTut9: "軌道小鬼在軌道上蹦跳。按{J}躲開，或者照住抓住它！", gTut10: "準備完畢！一邊抓幽靈，一邊跑到車站吧！" },
+    ko: { gLight: '손전등', gAim: '손전등 방향 · 갈림길 선택', gSpeed: '브레이크 · 가속', gTut1: "→로 가속, ←로 브레이크. 수레를 타고 역까지 달리자!", gTut2: "끊어진 레일은 {J}로 점프! 길게 누르면 높이 뛴다.", gTut3: "{F}를 누르면 손전등이 켜진다. 유령을 계속 비춰서 잡자!", gTut4: "↑↓로 손전등 방향을 바꾼다. 위아래 유령도 잡자!", gTut5: "불을 끄지 않고 연달아 잡으면 점수가 두 배씩! 한 번에 3마리를 노리자.", gTut6: "건전지가 줄면 빛이 짧아진다. 건전지를 주워 충전하자!", gTut7: "갈림길은 ↑↓로 고른다. ↑를 눌러 위쪽 길로 가자!", gTut8: "까꿍이는 빛 속에서만 보인다. 손전등으로 비춰 찾아내자!", gTut9: "레일 꼬마는 레일 위에서 뛴다. {J}로 피하거나 비춰서 잡자!", gTut10: "준비 완료! 유령을 잡으며 역까지 달려가자!" },
+    es: { gLight: 'Linterna', gAim: 'Apuntar la luz · elegir ruta', gSpeed: 'Frenar · acelerar', gTut1: "Acelera con → y frena con ←. ¡Rueda hasta la estación!", gTut2: "Salta los rieles rotos con {J}. Mantenlo para saltar más alto.", gTut3: "Mantén {F} para la linterna. ¡Ilumina a un fantasma hasta atraparlo!", gTut4: "↑ y ↓ mueven la luz. ¡Atrapa también los fantasmas de arriba y abajo!", gTut5: "Sin apagar la luz, atrapa varios seguidos: ¡x2, x4, x8! Atrapa 3 en un haz.", gTut6: "Con poca batería el haz es corto. ¡Recoge pilas para recargar!", gTut7: "En un desvío, ↑ o ↓ elige la vía. ¡Mantén ↑ para ir por arriba!", gTut8: "Cucú solo se ve con la luz. ¡Barre con el haz para encontrarlo!", gTut9: "Los diablillos saltan en la vía. ¡Esquívalos con {J} o atrápalos!", gTut10: "¡Listo! Atrapa fantasmas y llega hasta la estación." },
+    fr: { gLight: 'Lampe', gAim: 'Viser la lampe · choisir la voie', gSpeed: 'Freiner · accélérer', gTut1: "→ pour accélérer, ← pour freiner. Roule jusqu’à la gare !", gTut2: "Saute les rails cassés avec {J}. Maintiens pour sauter plus haut.", gTut3: "Maintiens {F} pour la lampe. Garde un fantôme dans le faisceau pour l’attraper !", gTut4: "↑ et ↓ orientent la lampe. Attrape aussi les fantômes en haut et en bas !", gTut5: "Sans éteindre, attrape-en plusieurs d’affilée : x2, x4, x8 ! Attrape-en 3 d’un coup.", gTut6: "Pile faible, faisceau court. Ramasse des piles pour recharger !", gTut7: "À un aiguillage, ↑ ou ↓ choisit la voie. Maintiens ↑ pour passer en haut !", gTut8: "Coucou n’apparaît que dans la lumière. Balaie avec la lampe pour le trouver !", gTut9: "Les diablotins sautent sur la voie. Évite-les avec {J} ou attrape-les !", gTut10: "C’est parti ! Attrape les fantômes et file jusqu’à la gare !" },
+    pt: { gLight: 'Lanterna', gAim: 'Mirar a luz · escolher a rota', gSpeed: 'Frear · acelerar', gTut1: "→ acelera, ← freia. Siga até a estação!", gTut2: "Pule os trilhos quebrados com {J}. Segure para pular mais alto.", gTut3: "Segure {F} para a lanterna. Mantenha o fantasma na luz para pegá-lo!", gTut4: "↑ e ↓ movem a luz. Pegue também os fantasmas de cima e de baixo!", gTut5: "Sem apagar a luz, pegue vários seguidos: x2, x4, x8! Pegue 3 num só feixe.", gTut6: "Bateria fraca, luz curta. Pegue pilhas para recarregar!", gTut7: "Na bifurcação, ↑ ou ↓ escolhe o trilho. Segure ↑ para ir por cima!", gTut8: "Achou só aparece na luz. Varra com a lanterna para encontrá-lo!", gTut9: "Os diabretes pulam nos trilhos. Desvie com {J} ou pegue-os!", gTut10: "Tudo pronto! Pegue fantasmas e vá até a estação!" },
+    de: { gLight: 'Lampe', gAim: 'Lampe richten · Weg wählen', gSpeed: 'Bremsen · beschleunigen', gTut1: "→ beschleunigt, ← bremst. Fahr bis zum Bahnhof!", gTut2: "Spring mit {J} über kaputte Schienen. Halten für höhere Sprünge.", gTut3: "Halte {F} für die Lampe. Halte einen Geist im Licht, um ihn zu fangen!", gTut4: "↑ und ↓ richten die Lampe. Fang auch die Geister oben und unten!", gTut5: "Lass das Licht an und fang mehrere hintereinander: x2, x4, x8! Fang 3 in einem Lichtkegel.", gTut6: "Schwache Batterie, kurzer Lichtkegel. Sammle Batterien zum Aufladen!", gTut7: "An der Weiche wählt ↑ oder ↓ das Gleis. Halte ↑ für den oberen Weg!", gTut8: "Kuckuck ist nur im Licht zu sehen. Such ihn mit dem Lichtkegel!", gTut9: "Schienenkobolde hüpfen auf dem Gleis. Spring mit {J} drüber oder fang sie!", gTut10: "Alles klar! Fang Geister und fahr bis zum Bahnhof!" },
+    ru: { gLight: 'Фонарик', gAim: 'Направить свет · выбрать путь', gSpeed: 'Тормоз · ускорение', gTut1: "→ — разгон, ← — тормоз. Доедь до станции!", gTut2: "Перепрыгивай сломанные рельсы кнопкой {J}. Держи — прыжок выше.", gTut3: "Держи {F} — фонарик горит. Держи призрака в луче, чтобы поймать!", gTut4: "↑ и ↓ направляют свет. Лови и верхних, и нижних призраков!", gTut5: "Не гаси свет и лови подряд: x2, x4, x8! Поймай 3 одним лучом.", gTut6: "Батарейка садится — луч короче. Собирай батарейки!", gTut7: "На развилке ↑ или ↓ выбирает путь. Держи ↑, чтобы ехать поверху!", gTut8: "Ку-ку видно только в свете. Води лучом, чтобы найти!", gTut9: "Рельсовые бесята прыгают по путям. Перепрыгни их кнопкой {J} или поймай!", gTut10: "Готово! Лови призраков и доедь до станции!" },
+    tr: { gLight: 'Fener', gAim: 'Feneri çevir · yolu seç', gSpeed: 'Fren · hızlan', gTut1: "→ hızlandırır, ← fren yapar. İstasyona kadar sür!", gTut2: "Kırık rayları {J} ile atla. Basılı tutarsan daha yükseğe zıplarsın.", gTut3: "Fener için {F}’ye basılı tut. Hayaleti ışıkta tutarak yakala!", gTut4: "↑ ve ↓ ışığı çevirir. Yukarıdaki ve aşağıdaki hayaletleri de yakala!", gTut5: "Işığı kapatmadan art arda yakala: x2, x4, x8! Tek ışıkta 3 tane yakala.", gTut6: "Pil azalınca ışık kısalır. Pilleri toplayıp şarj et!", gTut7: "Ayrımda ↑ ya da ↓ hattı seçer. Üst yoldan gitmek için ↑’ye bas!", gTut8: "Ce-ee yalnızca ışıkta görünür. Işıkla tarayıp bul!", gTut9: "Ray cinleri rayda zıplar. {J} ile üstlerinden atla ya da yakala!", gTut10: "Hazırsın! Hayaletleri yakalayıp istasyona kadar git!" },
+    id: { gLight: 'Senter', gAim: 'Arahkan senter · pilih jalur', gSpeed: 'Rem · percepat', gTut1: "→ untuk ngebut, ← untuk rem. Melaju sampai stasiun!", gTut2: "Lompati rel yang putus dengan {J}. Tahan untuk lompat lebih tinggi.", gTut3: "Tahan {F} untuk senter. Sorot hantu terus untuk menangkapnya!", gTut4: "↑ dan ↓ mengarahkan senter. Tangkap juga hantu di atas dan bawah!", gTut5: "Jangan matikan senter, tangkap beruntun: x2, x4, x8! Tangkap 3 dalam satu sinar.", gTut6: "Baterai lemah, sinar pendek. Ambil baterai untuk mengisi!", gTut7: "Di persimpangan, ↑ atau ↓ memilih jalur. Tahan ↑ untuk lewat atas!", gTut8: "Cilukba hanya terlihat dalam cahaya. Sapu dengan senter untuk menemukannya!", gTut9: "Jin rel melompat di rel. Lompati dengan {J} atau tangkap!", gTut10: "Siap! Tangkap hantu dan melaju sampai stasiun!" },
+    hi: { gLight: 'टॉर्च', gAim: 'टॉर्च की दिशा · रास्ता चुनें', gSpeed: 'ब्रेक · तेज़', gTut1: "→ से तेज़, ← से ब्रेक। स्टेशन तक चलो!", gTut2: "टूटी पटरी को {J} से कूदो। दबाए रखो तो ऊँची छलाँग।", gTut3: "टॉर्च के लिए {F} दबाए रखो। भूत को रोशनी में रखो और पकड़ो!", gTut4: "↑ और ↓ से टॉर्च घुमाओ। ऊपर-नीचे के भूत भी पकड़ो!", gTut5: "रोशनी बुझाए बिना लगातार पकड़ो: x2, x4, x8! एक रोशनी में 3 पकड़ो।", gTut6: "बैटरी कम तो रोशनी छोटी। बैटरी उठाकर चार्ज करो!", gTut7: "दोराहे पर ↑ या ↓ से रास्ता चुनो। ऊपर के रास्ते के लिए ↑ दबाए रखो!", gTut8: "झाँकू सिर्फ़ रोशनी में दिखता है। टॉर्च घुमाकर ढूँढो!", gTut9: "पटरी शैतान पटरी पर उछलते हैं। {J} से कूदकर बचो या पकड़ लो!", gTut10: "तैयार! भूत पकड़ते हुए स्टेशन तक पहुँचो!" },
+    ar: { gLight: 'مصباح', gAim: 'توجيه الضوء · اختيار المسار', gSpeed: 'فرملة · تسريع', gTut1: "→ للتسريع و← للفرملة. انطلق حتى المحطة!", gTut2: "اقفز فوق القضبان المكسورة بـ {J}. اضغط مطوّلًا لتقفز أعلى.", gTut3: "اضغط {F} باستمرار ليضيء المصباح. أبقِ الشبح في الضوء لتصطاده!", gTut4: "↑ و↓ يوجّهان الضوء. اصطد أشباح الأعلى والأسفل أيضًا!", gTut5: "لا تطفئ الضوء واصطد عدة أشباح متتالية: x2 وx4 وx8! اصطد 3 بضوء واحد.", gTut6: "البطارية الضعيفة تعني ضوءًا قصيرًا. التقط البطاريات لتشحن!", gTut7: "عند التفرع يختار ↑ أو ↓ المسار. اضغط ↑ لتسلك الطريق العلوي!", gTut8: "بيكابو لا يظهر إلا في الضوء. حرّك الضوء لتجده!", gTut9: "عفاريت القضبان تقفز على السكة. اقفز فوقها بـ {J} أو اصطدها!", gTut10: "جاهز! اصطد الأشباح وانطلق حتى المحطة!" },
   },
   howKeys(touch) {
     return touch ? [['✚ ← →', 'gSpeed'], ['✚ ↑ ↓', 'gAim'], ['A', 'jump'], ['B', 'gLight']]
@@ -167,7 +194,8 @@ const G = {
   scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'LMI', s: 50000 }, { n: 'BOO', s: 40000 }, { n: 'GHO', s: 30000 }, { n: 'STT', s: 25000 }, { n: 'POP', s: 20000 }, { n: 'IMP', s: 15000 }, { n: 'PEK', s: 10000 }, { n: 'BAL', s: 8000 }, { n: 'BIT', s: 5000 }, { n: 'BOX', s: 3000 }]; },
   hi(gm) { return this.scores(gm)[0].s; },
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },
-  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, sel: g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
+  // the mode select: EASY / NORMAL / ARCADE / TUTORIAL (someone who has never played starts on TUTORIAL)
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, sel: fresh ? 3 : g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
@@ -179,11 +207,15 @@ const G = {
   easy() { return this.S.gm === 'easy'; },
   spd() { return this.easy() ? 0.8 : Math.min(2, 1 + (this.S.round - 1) * 0.2); },
   capMul() { return this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.15; },
-  drain() { return 0.3 * (this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.1); },
+  drain() { if (this.S.bonusRun) return 0.5; return 0.3 * (this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.1); },
   loadStage(fresh) {
     const S = this.S;
-    this.L = ST.build(S.stage); this.L.cruise = this.easy() ? 1.45 : Ph.K.CRUISE;
-    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.miss = 0; S.boss = null; S.bat = 100; }
+    this.L = S.tut ? ST.buildTut(S.tut.i) : S.bonusRun ? ST.buildBonus() : ST.build(S.stage); this.L.cruise = this.easy() ? 1.45 : Ph.K.CRUISE;
+    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.miss = 0; S.boss = null; S.bat = 100; S.tPlay = 0; }
+    if (S.tut) {   // a lesson starts at once, its music running on
+      const d = ST.TUT[S.tut.i]; S.bat = d.bat != null ? d.bat : 100; this.spawnAt(S.cp); S.bat = d.bat != null ? d.bat : 100;
+      Object.assign(S.tut, { ok: 0, okT: 0, c: 0, bat: 0 }); S.mode = 'intro'; S.t = 70; S.stageF = S.frame; if (this.onTut) this.onTut(); return;
+    }
     this.spawnAt(S.cp);
     S.mode = 'intro'; S.t = 0; S.stageF = S.frame;
     Chip.stop(); Chip.play('start');
@@ -202,7 +234,7 @@ const G = {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
     if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
   },
-  resumeSong(S) { return S.boss && !S.boss.dead && S.boss.st !== 'wait' ? 'boss' : ST.DEFS[S.stage].music; },
+  resumeSong(S) { return S.boss && !S.boss.dead && S.boss.st !== 'wait' ? 'boss' : ST.DEFS[S.stage].music; },   // (no saving in the tutorial or the bonus stage)
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
 
   /* ================= step ================= */
@@ -216,13 +248,14 @@ const G = {
     if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     S.frame++;
     this.stepFx();
-    if (S.mode === 'intro') { this.stepCam(); if (S.t > 130) { S.mode = 'play'; S.t = 0; Chip.play(ST.DEFS[S.stage].music); } return; }
+    if (S.mode === 'intro') { this.stepCam(); if (S.t > 130) { S.mode = 'play'; S.t = 0; if (!S.tut) Chip.play(this.def().music); } return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
     this.stepPlay();
   },
   stepPlay() {
     const S = this.S, L = this.L, C = S.C;
+    if (!S.tut && !S.bonusRun) S.tPlay = (S.tPlay || 0) + 1;   // the stage clock (play only; a miss costs the time back to the checkpoint)
     const inp = { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a') };
     const ev = Ph.step(C, inp, L);
     for (const e of ev) {
@@ -232,6 +265,7 @@ const G = {
       else if (e === 'clack' && C.vx > 0.9) Chip.sfx(S.frame & 32 ? 'clack' : 'clack2');
     }
     if (C.inv > 0) C.inv--;
+    if (S.bonusRun) C.inv = 2;   // nothing hurts in the parade
     // the light
     const want = IN.h('u') ? AIM.u : IN.h('d') ? AIM.d : AIM.n;
     S.aim += Math.max(-0.12, Math.min(0.12, want - S.aim));
@@ -240,7 +274,7 @@ const G = {
     if (on && !S.lit) S.chain = 0;
     S.lit = on ? 1 : 0;
     if (on) { S.bat = Math.max(0, S.bat - this.drain()); S.litT++; if (S.bat === 0) Chip.sfx('dud'); if (S.litT % 20 === 0) Chip.sfx('hum'); }
-    else { S.litT = 0; if (S.bat < 25) S.bat = Math.min(25, S.bat + 0.05); }
+    else { S.litT = 0; if (S.bat < 25 && !S.bonusRun) S.bat = Math.min(25, S.bat + 0.05); }
     if (S.bat < 20 && on && S.frame % 40 === 0) Chip.sfx('low');
     // checkpoints
     while (S.cpi < L.cps.length && C.x >= L.cps[S.cpi]) { S.cp = L.cps[S.cpi]; S.cpi++; Chip.sfx('cp'); S.pops.push({ x: S.cp, y: C.y - 40, t: 60, n: 'CHECK!', c: 'C' }); }
@@ -249,15 +283,15 @@ const G = {
       if (S.got[i]) return;
       if (Math.abs(it.x - C.x) < 14 && it.y > C.y - 34 && it.y < C.y + 4) {
         S.got[i] = 1;
-        if (it.k === 'tk') { S.tickets++; S.tchain = S.tchainT > 0 ? Math.min(11, S.tchain + 1) : 0; S.tchainT = 50; Chip.sfx('tk' + S.tchain); this.addScore(10); this.sparks(it.x, it.y, 3, 's'); }
-        else if (it.k === 'bat') { S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: it.x, y: it.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(it.x, it.y, 10, 'h'); }
+        if (it.k === 'tk') { S.tickets++; S.tchain = S.tchainT > 0 ? Math.min(11, S.tchain + 1) : 0; S.tchainT = 50; Chip.sfx('tk' + S.tchain); this.sparks(it.x, it.y, 3, 's'); }   // each ticket is 100 at the station
+        else if (it.k === 'bat') { if (S.tut) S.tut.bat = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: it.x, y: it.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(it.x, it.y, 10, 'h'); }
         else { this.addScore(ITEM_PTS[it.k], it.x, it.y - 10, 'm'); Chip.sfx('item'); this.sparks(it.x, it.y, 10, 'm'); }
       }
     });
     if (S.tchainT > 0) S.tchainT--;
     // ghost waves
     while (S.wi < L.waves.length && L.waves[S.wi][0] < S.cam.x + 340) { this.spawnWave(L.waves[S.wi]); S.wi++; }
-    if (S.gm === 'arcade' && !S.boss && S.frame % 420 === 210 && C.x < (L.goal || 1e9) - 400) this.spawnWave([0, 'peek', S.cam.y + 40 + (rng(S) * 80 | 0)]);
+    if (S.gm === 'arcade' && !S.boss && !S.bonusRun && S.frame % 420 === 210 && C.x < (L.goal || 1e9) - 400) this.spawnWave([0, 'peek', S.cam.y + 40 + (rng(S) * 80 | 0)]);
     // the boss
     if (L.boss && !S.boss && C.x >= L.bossX) this.bossStart();
     if (S.boss) this.stepBoss();
@@ -266,6 +300,8 @@ const G = {
     this.stepCam();
     // fell off
     if (C.y > L.H + 24) return this.die('fall');
+    if (S.tut) return this.stepTut();
+    if (S.bonusRun) return this.stepBonus();
     // the goal
     if (L.goal && C.x >= L.goal && (!S.boss || S.boss.dead)) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); S.tally = this.tally(); }
   },
@@ -286,7 +322,7 @@ const G = {
   spawnWave(w) {
     const S = this.S, L = this.L, [x, k, y, o] = w, sp = this.spd(), cy = S.cam.y;
     const ex = S.cam.x + 336;
-    if (k === 'sheet') S.gh.push({ k, x: ex, y: y + (L.H > PH ? 0 : 0), by: y, t: 0, cap: 0, ph: rng(S) * 6, sp });
+    if (k === 'sheet') S.gh.push({ k, x: ex + ((o && o.dx) || 0), y, by: y, t: 0, cap: 0, ph: o && o.fix ? (x % 7) : rng(S) * 6, sp, fix: o && o.fix });
     else if (k === 'pop') { const n = (o && o.n) || 4; S.pack = (S.pack || 0) + 1; for (let i = 0; i < n; i++) S.gh.push({ k, x: ex + i * 16, y, by: y, t: -i * 8, cap: 0, i, pack: S.pack, n, sp }); }
     else if (k === 'peek') S.gh.push({ k, x: ex, y, t: 0, cap: 0, sp });
     else if (k === 'bal') { }
@@ -331,7 +367,7 @@ const G = {
       if (g.t < 0) continue;
       const sp = g.sp;
       if (g.k === 'sheet') {
-        g.x -= 0.45 * sp; g.by += Math.sign(C.y - 20 - g.by) * 0.12 * sp * (g.x > C.x ? 1 : 0);
+        g.x -= 0.45 * sp; if (!g.fix) g.by += Math.sign(C.y - 20 - g.by) * 0.12 * sp * (g.x > C.x ? 1 : 0);
         g.y = g.by + Math.sin(g.t / 18 + g.ph) * 9;
       } else if (g.k === 'pop') {
         g.x -= 0.9 * sp; g.y = g.by + Math.sin((g.t) / 13) * 18;
@@ -361,7 +397,8 @@ const G = {
     const mult = Math.min(16, 1 << S.chain); S.chain++;
     const pts = D0.pts * mult; this.addScore(pts, g.x, g.y - 12, mult >= 4 ? 'm' : '7');
     S.pops.push({ x: g.x, y: g.y - 22, t: 40, n: 'GOTCHA!', c: 'x' });
-    S.bat = Math.min(100, S.bat + 4); S.caught++;
+    S.bat = Math.min(100, S.bat + (S.bonusRun ? 7 : 4)); S.caught++;
+    if (S.tut) { const d = ST.TUT[S.tut.i]; if (!d.kind || d.kind === g.k) S.tut.c++; }
     Chip.sfx('catch' + Math.min(4, S.chain - 1));
     this.sparks(g.x, g.y, 10, 'l');
     if (g.k === 'pop') { const left = S.gh.filter(o => o.pack === g.pack && o.k === 'pop' && o !== g && o.st !== 'caught').length; S.packCaught = S.packCaught || {}; S.packCaught[g.pack] = (S.packCaught[g.pack] || 0) + 1; if (S.packCaught[g.pack] === g.n) { this.addScore(1000, g.x, g.y - 34, 'm'); S.pops.push({ x: g.x, y: g.y - 44, t: 70, n: 'ALL CAUGHT!', c: 'm' }); Chip.sfx('item'); } }
@@ -479,16 +516,84 @@ const G = {
     setTimeout(() => { if (this.S === S && S.mode === 'play') Chip.play(ST.DEFS[S.stage].music); }, 2500);
   },
 
+  /* ---------------- the bonus stage between rounds (stages.js bonus) ---------------- */
+  stepBonus() {
+    const S = this.S, L = this.L, C = S.C;
+    if (S.bat <= 0 && !S.lit && !S.bonusOut) { S.bonusOut = 1; S.pops.push({ x: C.x + 70, y: C.y - 60, t: 100, n: 'OUT OF POWER!', c: 'p' }); Chip.sfx('dud'); }
+    if (S.bonusOut && ++S.bonusOut > 80 || (L.goal && C.x >= L.goal)) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); S.tally = this.tally(); }
+  },
+  tallyBonus() {
+    const S = this.S, n = S.caught - S.caught0, rows = [['GHOSTS', n, 500]];
+    if (n >= this.L.total) rows.push(['PERFECT!', 1, 20000]);
+    return { rows, i: 0, sh: 0 };
+  },
+  /* ---------------- the tutorial: ten short lessons on real track (stages.js TUT) ---------------- */
+  startTutorial() {
+    this.S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, tut: { i: 0 } };
+    this.loadStage(true); Chip.stop(); Chip.play('st1');
+  },
+  tutInfo() { const S = this.S; return S && S.tut && S.mode !== 'clear' ? { key: ST.TUT[S.tut.i].key, n: S.tut.i + 1, of: ST.TUT.length, ok: !!S.tut.ok } : null; },
+  // the lesson's line, drawn on the screen itself: Japanese in the 16px glyphs, other languages in the arcade font when every
+  // letter is in it (English, Indonesian…); null leaves it to the page's caption (accents, other scripts)
+  tutLines() {
+    const S = this.S; if (!S || !S.tut || S.mode === 'clear') return null;
+    const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
+    if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
+    const t = this.tutStr && this.tutStr(ST.TUT[S.tut.i].key); if (!t) return null;
+    const u = sub(t).replace(/[\u2018\u2019]/g, "'").toUpperCase();
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const l = []; let cur = '';
+    for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 37 && cur) { l.push(cur); cur = w; } else cur = n; }
+    if (cur) l.push(cur);
+    return l.length > 3 ? null : { ja: 0, l };
+  },
+  drawTutCap() {
+    const S = this.S, T = this.tutLines(); if (!T) return;
+    const g = D.g, lh = T.ja ? 18 : 10, h = T.l.length * lh + (T.ja ? 6 : 8);
+    const w = Math.min(312, Math.max(...T.l.map(s => T.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
+    // see-through while the cart or a ghost is behind it
+    const C = S.C, cy = C ? C.y - S.cam.y + PY : 999, under = cy - 30 < y + h;
+    g.globalAlpha = under ? 0.35 : 0.82; D.rect(x + 1, y, w - 2, h, '0'); D.rect(x, y + 1, w, h - 2, '0');
+    g.globalAlpha = under ? 0.5 : 1;
+    const bc = S.tut.ok ? 'm' : '4'; D.rect(x + 2, y, w - 4, 1, bc); D.rect(x + 2, y + h - 1, w - 4, 1, bc); D.rect(x, y + 2, 1, h - 4, bc); D.rect(x + w - 1, y + 2, 1, h - 4, bc);
+    D.px(x + 1, y + 1, bc); D.px(x + w - 2, y + 1, bc); D.px(x + 1, y + h - 2, bc); D.px(x + w - 2, y + h - 2, bc);
+    const c = S.tut.ok ? 'm' : '7';
+    T.l.forEach((s, i) => { if (T.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
+    g.globalAlpha = 1;
+  },
+  // the lesson's goal; once met: OK!, nothing can spoil it, and the next lesson starts a little later
+  stepTut() {
+    const S = this.S, T = S.tut, d = ST.TUT[T.i], L = this.L, C = S.C;
+    const atGoal = L.goal && C.x >= L.goal;
+    let met = false;
+    if (d.goal === 'goal') met = atGoal;
+    else if (d.goal === 'catch') met = T.c >= d.n;
+    else if (d.goal === 'chain') met = S.chain >= d.n;
+    else if (d.goal === 'bat') met = !!T.bat;
+    else if (d.goal === 'up') met = (L.tups || []).some(u => C.x > u.x && C.x < u.x + 160 && C.y < u.y + 12);
+    if (!T.ok && met) {
+      T.ok = 1; T.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: C.x, y: C.y - 44, t: 70, n: 'OK!', c: 'm' }); this.sparks(C.x, C.y - 20, 12, 'm'); if (this.onTut) this.onTut();
+    }
+    if (T.ok) { C.inv = Math.max(C.inv || 0, 2); if (++T.okT > 75) { if (T.i + 1 >= ST.TUT.length) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); if (this.onTut) this.onTut(); return; } T.i++; S.cp = -200; S.cpi = 0; this.loadStage(true); } return; }
+    // at the station without the goal: the lesson starts again
+    if (atGoal) { S.cp = -200; S.cpi = 0; this.loadStage(true); S.pops.push({ x: S.C.x + 60, y: S.C.y - 50, t: 90, n: 'TRY AGAIN!', c: 'p' }); Chip.sfx('dud'); }
+  },
+  endTutorial(done) {
+    if (done) { const r = BB.load(); r.tut = r.tut || {}; r.tut[RECKEY] = 1; BB.save(r); }
+    this.selectMode(); if (done) this.S.sel = 1; Chip.stop(); Chip.play('title'); if (this.onTut) this.onTut();
+  },
+
   /* ---------------- miss, clear, continue ---------------- */
   die(why) {
-    const S = this.S; if (S.mode !== 'play') return;
+    const S = this.S; if (S.mode !== 'play' || (S.tut && S.tut.ok)) return;
     S.mode = 'dying'; S.t = 0; S.why = why; S.miss++;
-    Chip.stop(); Chip.sfx(why === 'fall' ? 'fall' : 'scream');
+    if (!S.tut) Chip.stop(); Chip.sfx(why === 'fall' ? 'fall' : 'scream');
     S.C.dvx = 1.2; S.C.dvy = why === 'fall' ? 0 : -3.5; S.C.rot = 0;
   },
   stepDying() {
     const S = this.S, C = S.C;
-    if (S.t === 30) Chip.play('miss');
+    if (S.t === 30 && !S.tut) Chip.play('miss');
+    if (S.tut && S.t > 100) { S.cp = -200; S.cpi = 0; S.got = null; this.loadStage(true); return; }   // a lesson just starts again
     if (S.why !== 'fall') { C.x += C.dvx; C.y += C.dvy; C.dvy += 0.18; C.rot += 0.15; }
     for (const g of S.gh) g.t++;
     if (S.t > 150) {
@@ -512,17 +617,22 @@ const G = {
     if (IN.p('b') || S.t > 600) this.gameOver();
   },
   tally() {
-    const S = this.S;
-    const rows = [['TICKETS', S.tickets, 10], ['GHOSTS', S.caught, 50], ['BATTERY', Math.round(S.bat), 10]];
+    const S = this.S; if (S.bonusRun) return this.tallyBonus();
+    // the station tally (ticket rows are worth 100 each here); the time bonus: every second under the stage's par is 200
+    const rows = [['TICKETS', S.tickets, 100], ['GHOSTS', S.caught, 50], ['BATTERY', Math.round(S.bat), 10]];
+    const sec = Math.floor((S.tPlay || 0) / 60), left = Math.max(0, this.par() - sec);
+    if (left > 0) rows.push(['TIME BONUS', left, 200]);
     if (!S.miss) rows.push(['NO MISS', 1, 5000]);
     return { rows, i: 0, sh: 0 };
   },
   stepClear() {
     const S = this.S, T = S.tally;
+    if (S.tut) { Ph.step(S.C, {}, this.L); this.stepCam(); if (S.t > 260 || (S.t > 90 && IN.p('a'))) this.endTutorial(true); return; }
     // the cart rolls on through the station gate
     Ph.step(S.C, {}, this.L); this.stepCam();
     if (S.t > 90 && T.i < T.rows.length && S.t % 24 === 0) { const r = T.rows[T.i]; this.addScore(r[1] * r[2]); T.i++; Chip.sfx('tally'); }
     if (S.t > 90 + 24 * T.rows.length + 120 || (S.t > 120 && T.i >= T.rows.length && IN.p('a'))) {
+      if (S.bonusRun) { S.bonusRun = 0; S.bonusOut = 0; S.round++; S.stage = 0; this.loadStage(true); return; }
       if (S.stage + 1 >= ST.count) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('ending'); return; }
       S.stage++; this.loadStage(true);
     }
@@ -539,15 +649,15 @@ const G = {
       if (S.sp >= panels.length) {
         if (S.mode === 'opening') { S.stage = 0; this.loadStage(true); }
         else if (this.easy()) { S.mode = 'gameover'; S.t = 0; S.fin = 1; Chip.play('ending'); }
-        else { S.round++; S.stage = 0; this.loadStage(true); }
+        else { S.bonusRun = 1; S.caught0 = S.caught; this.loadStage(true); }   // the parade, then the next round
       }
     }
   },
   stepSelect() {
     const S = this.S;
-    if (IN.p('u')) { S.sel = (S.sel + 2) % 3; Chip.sfx('move'); }
-    if (IN.p('d')) { S.sel = (S.sel + 1) % 3; Chip.sfx('move'); }
-    if (IN.p('a') || IN.p('st')) { Chip.sfx('coin'); this.newGame(['easy', 'normal', 'arcade'][S.sel]); }
+    if (IN.p('u')) { S.sel = (S.sel + 3) % 4; Chip.sfx('move'); }
+    if (IN.p('d')) { S.sel = (S.sel + 1) % 4; Chip.sfx('move'); }
+    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('coin'); if (S.sel === 3) { this.startTutorial(); return; } this.newGame(['easy', 'normal', 'arcade'][S.sel]); }
     else if (IN.p('b')) { this.S = this.attractState(); Chip.play('title'); if (this.onEnd) this.onEnd(); }
   },
   afterGame() {
@@ -603,6 +713,12 @@ const G = {
     this.drawWorld(ctx);
     ctx.restore();
     this.drawHud();
+    if (S.tut) {
+      this.drawTutCap();
+      if (S.mode === 'intro' && S.t > 74) D.text('LESSON ' + (S.tut.i + 1), 160, 120, (S.t >> 3) & 1 ? 'm' : '7', { a: 'c', s: 2 });
+      if (S.mode === 'clear') { if (S.t > 30) this.banner('TUTORIAL CLEAR!', 'm', -16); if (S.t > 90) D.text('NOW PICK A MODE AND RIDE!', 160, 136, '7', { a: 'c' }); }
+      return;
+    }
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
@@ -651,7 +767,24 @@ const G = {
     for (const p of S.pops) D.text(p.n, p.x - cx, p.y - cy - 8, p.c, { a: 'c' });
     if (S.tchainT > 0 && S.tchain >= 3) D.text('x' + (S.tchain + 1), S.C.x - cx, S.C.y - cy - 44, 'm', { a: 'c' });
   },
-  def() { return ST.DEFS[this.S.stage]; },
+  par() { return Math.round(ST.DEFS[this.S.stage].par * (Ph.K.CRUISE / ((this.L && this.L.cruise) || Ph.K.CRUISE))); },   // seconds (EASY rides slower)
+  clock(f) { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
+  def() { return this.S.tut || this.S.bonusRun ? this.L : ST.DEFS[this.S.stage]; },
+  ja() { return this.lang === 'ja' && window.GhostJP; },
+  // a line of mixed text: kanji/kana as 16×16 glyphs, ASCII in the 8×8 arcade font (centred in the 16px row)
+  jw(str, sc) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w * (sc || 1); },
+  jtext(str, x, y, c, o) {
+    o = o || {}; const sc = o.s || 1, w = this.jw(str, sc), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
+    const layers = o.layers || [['0', 1, 1], [c, 0, 0]];
+    for (const ch of str) {
+      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4 * sc, c, { s: sc }); x0 += 8 * sc; continue; }
+      const hx = GhostJP.g[ch]; if (hx) for (const [col, dx, dy] of layers) {
+        g.fillStyle = BB.PAL[col];
+        for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b * sc + dx, y + r * sc + dy, sc, sc); }
+      }
+      x0 += 16 * sc;
+    }
+  },
   drawFerris(g, x, y) {
     const S = this.S, R0 = 52, a0 = S.frame / 600, lit = S.stage > 0 || S.mode === 'ending';
     fill(g, '2');
@@ -661,6 +794,13 @@ const G = {
   },
   drawAmbient(g, th) {
     const S = this.S, f = S.frame, cx = S.cam.x;
+    if (S.bonusRun) {   // the parade: fireworks over the park, now that its lights are back on
+      for (let k = 0; k < 3; k++) {
+        const per = 150 + k * 37, t = (f + k * 61) % per, n = Math.floor((f + k * 61) / per), x = 40 + ((n * 97 + k * 83) % 240), y = 30 + ((n * 53 + k * 29) % 50), col = 'pmxlCt'[(n + k) % 6];
+        if (t < 24) { for (let i = 0; i < t; i += 3) R(g, x, y + 70 - i * 3, 1, 2, '8'); }
+        else if (t < 80) { const r = Math.min(22, (t - 24) * 1.2), a = 1 - Math.max(0, t - 56) / 24; g.globalAlpha = a; for (let i = 0; i < 14; i++) { const an = i / 14 * Math.PI * 2; R(g, x + Math.cos(an) * r, y + Math.sin(an) * r + (t - 24) * 0.1, 2, 2, col); R(g, x + Math.cos(an) * r * 0.6, y + Math.sin(an) * r * 0.6, 1, 1, '7'); } g.globalAlpha = 1; }
+      }
+    }
     if (th === 'midway') { // string lights swinging over the midway
       for (let k = 0; k < 6; k++) { const x0 = ((k * 90 - cx * 0.5) % 540 + 540) % 540 - 60; for (let i = 0; i < 9; i++) { const x = x0 + i * 10, y = 30 + Math.round(Math.sin(i / 8 * Math.PI) * 10); R(g, x, y, 1, 1, '1'); if (i % 2 === 0) R(g, x - 1, y + 1, 3, 3, ((i + k + (f >> 4)) % 4 === 0) ? 'l' : 'pmxC'[(i + k) % 4]); } }
     } else if (th === 'mirror') {
@@ -759,7 +899,7 @@ const G = {
     { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[96, 0.2, 0.35], [70, 0.14, 0.5]]) { d.globalAlpha = a; d.beginPath(); d.moveTo(hx, hy); d.lineTo(hx + l, hy - l * w); d.lineTo(hx + l, hy + l * w * 1.6); d.closePath(); d.fill(); } }
     if (S.lit && !(S.bat < 15 && S.frame % 7 < 2)) { const o = this.lamp(), len = this.beamLen(), h = this.beamHalf(); d.globalAlpha = 1; d.beginPath(); d.moveTo(o.x - cx, o.y - cy); for (let k = -8; k <= 8; k++) { const t = o.a + h * 1.1 * k / 8; d.lineTo(o.x - cx + Math.cos(t) * len, o.y - cy + Math.sin(t) * len); } d.closePath(); d.fill(); }
     for (const gp of L.gaps) { const x = gp.x - 6 - cx; if (x < -40 || x > SW + 40) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (rb && (S.frame >> 3) & 1) hole(x + 1, rb.y - cy - 24, 16, 0.7); }
-    for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45);
+    for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45); else if (gh.t % 24 < 4) hole(gh.x - cx, gh.y - cy, 9, 0.7); else if ((gh.t >> 2) & 1) hole(gh.x - cx, gh.y - cy - 1, 4, 0.8);
     for (const b of S.shots) hole(b.x - cx, b.y - cy, 6, 0.6);
     L.items.forEach((it, i) => { if (!S.got[i] && it.k === 'bat') hole(it.x - cx, it.y - cy, 8, 0.6); });
     d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
@@ -771,15 +911,15 @@ const G = {
     const shake = gh.lit ? ((S.frame & 2) ? 1 : -1) : 0, f = (gh.t >> 3) & 1;
     if (gh.st === 'caught') { const k = 1 - gh.ct / 15; g.globalAlpha = Math.max(0.2, k); D.spr(D0.spr + '_lit', x - 8 * k, y - 8 * k, { s: Math.max(0.3, k) }); g.globalAlpha = 1; return; }
     if (gh.k === 'peek') {
-      // seen only in the light, and for a moment every half second as a shimmer
-      const shimmer = (gh.t % 32) < 2;
-      if (!gh.lit && !shimmer) return;
-      if (!gh.lit) { g.globalAlpha = 0.35; D.spr('peek0', x - 8, y - 8); g.globalAlpha = 1; return; }
+      // seen only in the light, and for a moment every 0.4 s as a shimmer (its eyes glint in between, so it can be found)
+      const shimmer = (gh.t % 24) < 4;
+      if (!gh.lit && !shimmer) { if ((gh.t >> 2) & 1) { R(g, x - 3, y - 2, 1, 2, 'x'); R(g, x + 2, y - 2, 1, 2, 'x'); } return; }
+      if (!gh.lit) { g.globalAlpha = 0.45; D.spr('peek0', x - 8, y - 8); g.globalAlpha = 1; return; }
     }
     if (gh.k === 'bal' && gh.st !== 'caught') { const bx = x, by = y - 16; line(g, x, y - 6, bx + Math.sin(gh.t / 15) * 2, by + 6, '8'); disc(g, bx, by, 6, gh.lit ? 'p' : 'u'); disc(g, bx - 2, by - 2, 2, gh.lit ? 's' : 'w'); R(g, bx - 1, by + 6, 2, 2, gh.lit ? 'p' : 'u'); }
     const w = gh.k === 'pop' ? 4 : gh.k === 'imp' || gh.k === 'bal' ? 6 : 8;
     if (gh.lit) D.spr('glow', x - 7, y - 7, { a: 0.35, tint: 'l' });
-    D.spr(D0.spr + (gh.lit ? '_lit' : f ? '1' : '0'), x - w + shake, y - w - (gh.k === 'imp' ? 6 : 0) + (gh.k === 'imp' ? 0 : 0), { flip: false });
+    D.spr(D0.spr + (gh.lit ? '_lit' : f && BB.SPR[D0.spr + '1'] ? '1' : '0'),   /* bal has one frame */ x - w + shake, y - w - (gh.k === 'imp' ? 6 : 0) + (gh.k === 'imp' ? 0 : 0), { flip: false });
     // the capture ring fills round a ghost in the light
     if (gh.cap > 0) { const k = gh.cap / (D0.cap * this.capMul()), rr = w + 4, y = gh.k === 'imp' ? gh.y - S.cam.y - 6 : gh.y - S.cam.y; fill(g, 'x'); for (let i = 0; i < 24 * k; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2; g.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); } }
   },
@@ -862,11 +1002,17 @@ const G = {
   drawHud() {
     const S = this.S, L = this.L;
     D.rect(0, 0, SW, 16, '0');
+    if (S.tut) {   // the lesson count instead of score / lives / stage
+      D.text('TUTORIAL', 8, 4, 'm'); D.text((S.tut.i + 1) + ' / ' + ST.TUT.length, 312, 4, '7', { a: 'r' });
+      for (let i = 0; i < ST.TUT.length; i++) D.rect(112 + i * 10, 6, 7, 4, i < S.tut.i || (i === S.tut.i && S.tut.ok) ? 'm' : i === S.tut.i ? '7' : '2');
+    } else {
     D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(5, S.lives - 1); i++) D.spr('life', 36 + i * 9, 0);
     D.text(D.num(S.score), 8, 8, '7');
-    if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(L.name, 160, 8, '7', { a: 'c' }); }
+    if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text(S.bonusRun ? 'BONUS STAGE' : 'STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(L.name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
-    D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(String(S.caught).padStart(3, '0'), 312, 8, '7', { a: 'r' });
+    if (!S.bonusRun) { const over = (S.tPlay || 0) >= this.par() * 60; D.text('TIME', 226, 0, 'l'); D.text(this.clock(S.tPlay || 0), 226, 8, over ? '8' : '7'); }
+    D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(S.bonusRun ? (S.caught - S.caught0) + '/' + L.total : String(S.caught).padStart(3, '0'), 312, 8, '7', { a: 'r' });
+    }
     // bottom: the battery, the speed, the route ahead
     const by = 228; D.rect(0, by, SW, 12, '0'); D.rect(0, by, SW, 1, '2');
     const low = S.bat < 20, c = S.bat > 50 ? 'h' : S.bat > 20 ? 'm' : 'p';
@@ -882,15 +1028,22 @@ const G = {
     const S = this.S, def = this.def(), k = Math.min(1, S.t / 16);
     if (S.t > 110) return;
     D.rect(0, 84, SW, 70 * k, '0'); D.rect(0, 84, SW, 1, 'x'); D.rect(0, 84 + 70 * k - 1, SW, 1, 'x');
+    if (S.bonusRun) {
+      if (S.t > 16) { D.text('BONUS STAGE', 160, 92, 'p', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
+      if (S.t > 40) { if (this.ja()) this.jtext(JA.bonus, 160, 128, 'm', { a: 'c' }); else D.text('CATCH THEM BEFORE THE LIGHT RUNS OUT!', 160, 130, 'm', { a: 'c' }); }
+      return;
+    }
     if (S.t > 16) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'x', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 40) D.text(S.miss || S.t0 ? 'TRY AGAIN!' : INTRO_Q[S.stage], 160, 130, 'm', { a: 'c' });
+    if (S.t > 40) { const again = S.miss || S.t0; if (this.ja()) this.jtext(again ? JA.again : JA.intro[S.stage], 160, 128, 'm', { a: 'c' }); else D.text(again ? 'TRY AGAIN!' : INTRO_Q[S.stage], 160, 130, 'm', { a: 'c' }); }
   },
   drawClear() {
     const S = this.S, T = S.tally;
     if (S.t < 30) return;
-    D.rect(60, 56, 200, 34 + T.rows.length * 14, '0'); D.frame(60, 56, 200, 34 + T.rows.length * 14, 'm');
-    D.text('STAGE CLEAR!', 160, 64, 'm', { a: 'c', s: 2 });
-    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = 88 + i * 14; D.text(r[0], 72, y, 'x'); D.text(r[0] === 'NO MISS' ? '' : r[1] + ' x ' + r[2], 190, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 250, y, 'm', { a: 'r' }); });
+    const tm = !S.bonusRun, y0 = tm ? 100 : 88, h = (y0 - 56) + T.rows.length * 14 + 8;
+    D.rect(40, 56, 240, h, '0'); D.frame(40, 56, 240, h, 'm');
+    D.text(S.bonusRun ? 'PARADE OVER!' : 'STAGE CLEAR!', 160, 64, 'm', { a: 'c', s: 2 });
+    if (tm) D.text('TIME ' + this.clock(S.tPlay || 0) + '   PAR ' + this.clock(this.par() * 60), 160, 84, '7', { a: 'c' });
+    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = y0 + i * 14; D.text(r[0], 52, y, r[0] === 'TIME BONUS' ? 'l' : 'x'); D.text(r[0] === 'NO MISS' || r[0] === 'PERFECT!' ? '' : r[1] + ' x ' + r[2], 212, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 268, y, 'm', { a: 'r' }); });
   },
   drawContinue() {
     const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
@@ -905,12 +1058,12 @@ const G = {
     const S = this.S, t = S.t; D.clear('0');
     this.nightBack(t);
     D.text('SELECT MODE', 160, 22, 'x', { a: 'c', s: 2 });
-    const rows = [['EASY', 'CONTINUE x 2', 'SLOWER GHOSTS - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'THE REAL RIDE'], ['ARCADE', 'NO CONTINUE', '+ PEEKABOO EVERYWHERE']];
+    const rows = [['EASY', 'CONTINUE x 2', 'SLOWER GHOSTS - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'THE REAL RIDE'], ['ARCADE', 'NO CONTINUE', '+ PEEKABOO EVERYWHERE'], ['TUTORIAL', '10 SHORT LESSONS', 'LEARN BY PLAYING']];
     rows.forEach((r, i) => {
-      const y = 50 + i * 48, on = S.sel === i;
-      D.rect(48, y, 224, 42, on ? '2' : '0'); D.frame(48, y, 224, 42, on ? 'x' : '9');
-      D.spr(on ? ((t >> 4) & 1 ? 'lumi_jump' : 'lumi') : 'lumi_blink', 58, y + 13, { a: on ? 1 : 0.5 });
-      D.text(r[0], 84, y + 6, on ? 'm' : '8', { s: 2 }); D.text(r[1], 84, y + 23, on ? 'x' : '9'); D.text(r[2], 84, y + 32, on ? '7' : '9');
+      const y = 44 + i * 41, on = S.sel === i;
+      D.rect(48, y, 224, 38, on ? '2' : '0'); D.frame(48, y, 224, 38, on ? (i === 3 ? 'C' : 'x') : '9');
+      D.spr(on ? ((t >> 4) & 1 ? 'lumi_jump' : 'lumi') : 'lumi_blink', 58, y + 11, { a: on ? 1 : 0.5 });
+      D.text(r[0], 84, y + 4, on ? 'm' : '8', { s: 2 }); D.text(r[1], 84, y + 20, on ? 'x' : '9'); D.text(r[2], 84, y + 29, on ? '7' : '9');
     });
     D.text('A / START = GO', 160, 212, '8', { a: 'c' });
   },
@@ -973,7 +1126,7 @@ const G = {
       this.nightBack(t);
       D.text('- CAST -', 160, 10, 'x', { a: 'c', s: 2 });
       const rows = [['lumi', 'LUMI', 'GHOST CATCHER - B = LIGHT', 'm', 0], ['sheet0', 'SHEETY', 'DRIFTS IN WAVES', '7', 200], ['pop0', 'POPCORN', 'FLIES IN A FLOCK - CATCH ALL 1000', 'l', 100], ['imp0', 'RAIL IMP', 'HOPS ON THE TRACK - LIGHT OR JUMP', 'C', 300], ['peek0', 'PEEKABOO', 'SEEN ONLY IN THE LIGHT', 'x', 500], ['bal0', 'BALLOON', 'DROPS IN FROM ABOVE', 'w', 300]];
-      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 34 + i * 28, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 10, 5, 'u'); line(g, 48, y - 5, 48, y, '8'); } D.spr(r[0], 40 + w, y + w); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
+      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 34 + i * 28, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 10, 5, 'u'); line(g, 48, y - 5, 48, y, '8'); } D.spr(r[0], 40 + w, y + w); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, r[3]); else D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 11, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
       if (t > 220) { D.text('CATCH IN ONE BEAM = x2 x4 x8 x16', 160, 212, 'm', { a: 'c' }); D.text('MIND THE BATTERY!', 160, 224, 'l', { a: 'c' }); }
     } else {
       this.nightBack(t);
@@ -1005,7 +1158,8 @@ const G = {
     }
     D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, 'x');
     let n = Math.floor(t / 2);
-    pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 18, 178 + i * 14, i === 0 ? 'x' : '7'); });
+    if (this.ja()) { const L = JA[sc]; n = Math.floor(t / 3); L.forEach((ln, i) => { const v = [...ln].slice(0, Math.max(0, n)).join(''); n -= [...ln].length; if (v) this.jtext(v, 18, 174 + i * 18, i === 0 ? 'x' : '7'); }); }
+    else pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 18, 178 + i * 14, i === 0 ? 'x' : '7'); });
     if (S.mode === 'opening') D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
   },
   drawTheEnd() {
@@ -1027,7 +1181,7 @@ const G = {
   // ---- save support ----
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
   restore(S) { this.S = S; this.L = ST.build(S.stage); this.L.cruise = S.gm === 'easy' ? 1.45 : Ph.K.CRUISE; this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; },
-  canSave() { const m = this.S && this.S.mode; return (m === 'play' || m === 'intro') && !(this.S.boss && !this.S.boss.dead); },
+  canSave() { const m = this.S && this.S.mode; return !this.S.tut && !this.S.bonusRun && (m === 'play' || m === 'intro') && !(this.S.boss && !this.S.boss.dead); },
   playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores'].includes(m); },
   noPause: ['entry', 'select', 'continue', 'opening', 'ending'],
 };

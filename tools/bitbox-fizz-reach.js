@@ -1,14 +1,16 @@
 // BITBOX FIZZ FORCE: prove that every cap, can, heart and the boss room of every stage can be reached with the game's
 // own physics (bitbox/games/fizz/physics.js). Breadth-first search over standing positions; each action is simulated
 // frame by frame: walks, standing and running jumps (short and full, left / right / none, a change of direction on the
-// way), the fizz jet fired at several heights, drop-through, riding the steam vents. Enemies are left out; crates
-// count as solid (no item may need one broken); syrup and spikes end the try.
-//   node tools/bitbox-fizz-reach.js [stageNumber] [--nojet]
+// way), drop-through, riding the steam vents, and flights on the can: from the ground or a jump, spraying down or
+// down-and-back (and switching between them), all of a full can or part of it. Pip can always shake the can full on
+// the ground, so every flight starts full; shaking in the air is left out. Enemies are left out; crates count as solid
+// (no item may need one broken); syrup and spikes end the try.
+//   node tools/bitbox-fizz-reach.js [stageNumber] [--nospray]
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const sb = { console, Math, Uint8Array, Object, Array, Error }; sb.window = sb; vm.createContext(sb);
 for (const f of ['physics.js', 'stages.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../bitbox/games/fizz', f), 'utf8'), sb);
 const Ph = sb.FizzPhys, ST = sb.FizzStages, T = Ph.T, TS = Ph.TS;
-const only = +process.argv[2] || 0, noJet = process.argv.includes('--nojet');
+const only = +process.argv[2] || 0, noSpray = process.argv.includes('--nospray');
 let bad = 0;
 const PICK = ['can', 'cap', 'gold', 'heart', 'oneup'];
 ST.forEach((def, si) => {
@@ -30,9 +32,12 @@ ST.forEach((def, si) => {
   };
   const clone = P => Object.assign({}, P);
   function sim(P0, inpAt, maxF) {
-    const P = clone(P0);
+    const P = clone(P0); let fz = Ph.PRESS_MAX;
     for (let f = 0; f < maxF; f++) {
-      const inp = inpAt(f, P); Ph.step(P, inp, L);
+      const inp = inpAt(f, P);
+      if (inp.spray && fz <= 0) inp.spray = false;
+      inp.pow = fz / Ph.PRESS_MAX; if (inp.spray) fz -= Ph.K.DRAIN;
+      Ph.step(P, inp, L);
       if (hazard(P)) return null;
       mark(P);
       if (f > 2 && P.st === 'ground' && Math.abs(P.vx) < 0.05) return P;
@@ -40,8 +45,9 @@ ST.forEach((def, si) => {
     return P.st === 'ground' ? P : null;
   }
   const start = Ph.newPlayer(L); push(start); mark(start);
-  const jetAt = noJet ? [-1] : [-1, 4, 10, 16, 22, 30, 40];
   const turnAt = [-1, 10, 24, 40];
+  // spray plans: [aim before the switch, aim after, switch frame]; aims are 'D' (down) or 'B' (down and back)
+  const PLANS = [['D', 'D', -1], ['B', 'B', -1], ['D', 'B', 30], ['D', 'B', 60], ['B', 'D', 30], ['D', 'N', 40], ['D', 'N', 80]];
   while (Q.length) {
     const P = Q.shift();
     for (const d of [-1, 1]) {
@@ -50,13 +56,23 @@ ST.forEach((def, si) => {
     }
     // drop through a catwalk
     if (Ph.tile(L, Math.floor(P.x / TS), P.y / TS) === T.PLAT) { const R = sim(P, f => ({ d: f < 3, jp: f === 0, jh: false }), 200); if (R) push(R); }
-    for (const run of [0, 1]) for (const d of [-1, 0, 1]) for (const hold of [4, 40]) for (const j of jetAt) for (const tt of turnAt) for (const d2 of tt < 0 ? [d] : [-1, 0, 1].filter(x => x !== d)) {
+    for (const run of [0, 1]) for (const d of [-1, 0, 1]) for (const hold of [4, 40]) for (const tt of turnAt) for (const d2 of tt < 0 ? [d] : [-1, 0, 1].filter(x => x !== d)) {
       if (run && !d) continue;
       const pre = run ? 10 : 0;
       const R = sim(P, (f) => {
         const k = f - pre, dd = k >= 0 && tt >= 0 && k >= tt ? d2 : d;
-        return { l: dd < 0, r: dd > 0, jp: k === 0 || (j >= 0 && k === j), jh: k >= 0 && (k < hold || (j >= 0 && k >= j && k < j + 30)), jet: true };
+        return { l: dd < 0, r: dd > 0, jp: k === 0, jh: k >= 0 && k < hold };
       }, 320);
+      if (R) push(R);
+    }
+    if (!noSpray) for (const jump of [0, 1]) for (const d of [-1, 1]) for (const at of [0, 12, 24]) for (const [a1, a2, sw] of PLANS) {
+      if (!jump && at) continue;
+      // flying toward d: 'B' sprays down and away from d (the push goes up and toward d); after it, drift toward d
+      const R = sim(P, (f) => {
+        const k = f - at, a = k < 0 ? null : sw >= 0 && k >= sw ? a2 : a1;
+        if (!a || a === 'N') return { l: d < 0, r: d > 0, jp: jump && f === 0, jh: jump && f < 40 };
+        return { d: true, l: a === 'B' && d > 0, r: a === 'B' && d < 0, jp: jump && f === 0, jh: true, spray: true };
+      }, 400);
       if (R) push(R);
     }
   }

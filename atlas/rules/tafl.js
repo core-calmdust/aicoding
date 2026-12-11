@@ -1,12 +1,12 @@
 /* =====================================================================
    Hnefatafl rules — a guided tour on the 3D table, told by the guide
    character (Taflin, a puffin in a horned helmet). Built from the full
-   game's illustrated rules (tafl/app.js TOUR_PAGES: shared/ruletour.js),
+   game's illustrated rules (board/tafl/app.js TOUR_PAGES: shared/ruletour.js),
    turned into a short hands-on scenario on the Copenhagen 11 × 11 board.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    Squares are given in the game's notation ('e4': files a–k from the left, rank 1 at the bottom).
-   Every scenario was checked against tafl/engine.js (legal move, captures, the result).
+   Every scenario was checked against board/tafl/engine.js (legal move, captures, the result).
    ===================================================================== */
 (function () {
   'use strict';

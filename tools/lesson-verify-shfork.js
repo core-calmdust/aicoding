@@ -1,5 +1,5 @@
 // (2026-11-28 第2期 担当A) shogi k5「両取りと駒得の手筋」(src fork, mode cp): the strict ①〜⑨ for every problem, called from
-// tools/lesson-verify.js shogi(). From the rules (shogi/engine.js) and the material search shogi/tools/fork-lib.js, afresh:
+// tools/lesson-verify.js shogi(). From the rules (board/shogi/engine.js) and the material search board/shogi/tools/fork-lib.js, afresh:
 // the mover is not in check, neither side wins material by a capture now (capture-only search, and the same after a pass), no mate
 // within three for the mover; ① the answer is a fork — the moved piece attacks two targets (P.tg = exactly them: two pieces worth a
 // lance or more, or the king and a piece worth a knight or more), our move + every reply + captures gives it +2.5 or more, and after
@@ -17,7 +17,7 @@
 const path = require('path'), fs = require('fs');
 module.exports = function shFork({ ROOT, E, L, X, pool, brd, dist, add, src, app }) {
   const T = E.typeOf, g = L.grades.find(x => x.id === 'k5'); if (!g) return;
-  const F = require(path.join(ROOT, 'shogi/tools/fork-lib.js'))(E);
+  const F = require(path.join(ROOT, 'board/shogi/tools/fork-lib.js'))(E);
   const pos = s => { const p = new E.Position(); p.setSfen(s); return p; };
   const NM = ['', '歩', '香車', '桂馬', '銀', '角', '飛車', '金', '玉', 'と金', '成香', '成桂', '成銀', '馬', '竜'];
   const ZEN = '０１２３４５６７８９', KAN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'], sqJ = u => ZEN[+u[2]] + KAN[u.charCodeAt(3) - 96];
@@ -25,10 +25,10 @@ module.exports = function shFork({ ROOT, E, L, X, pool, brd, dist, add, src, app
   const real = tg => { const nk = tg.filter(x => x[1] !== 8).map(x => F.V(x[1])), ck = tg.some(x => x[1] === 8); return ck ? nk.some(v => v >= 4.05) : nk.filter(v => v >= 3.15).length >= 2; };
   const CP = "if (P.mode === 'cp') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u), s = c ? c[1] : P.floor; return Math.max(0, Math.min(PTS - 1, Math.round(PTS * (1 - (best - s) / 500)))); }";
   if (!src.includes(CP)) add('k5', -1, '⑨ the 3D SHOGI.points (cp) changed');
-  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('k5', -1, '⑨ shogi/index.html movePoints (cp) changed');
+  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('k5', -1, '⑨ board/shogi/index.html movePoints (cp) changed');
   for (const x of ["case 'fork': {", "if (pr.accept.includes(usi)) return t(ck ? 'r.fkChk' : 'r.fkOk', { m: M, a: X });", "if (rp && rp[0] && rp[1] && rp[1] !== OU && rp[2] <= -0.5) {", "return w + ' ' + t(ck ? 'r.fkCouldChk' : 'r.fkCould', { m: B, a: X });"])
-    if (!app.includes(x)) add('k5', -1, '⑨ shogi/index.html lessonReason (fork) changed: ' + x.slice(0, 60));
-  const I18 = fs.readFileSync(path.join(ROOT, 'shogi/i18n.js'), 'utf8'); for (const k of ['r.fkOk', 'r.fkChk', 'r.fkNo', 'r.fkCould', 'r.fkCouldChk', 'r.evTake']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k5', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
+    if (!app.includes(x)) add('k5', -1, '⑨ board/shogi/index.html lessonReason (fork) changed: ' + x.slice(0, 60));
+  const I18 = fs.readFileSync(path.join(ROOT, 'board/shogi/i18n.js'), 'utf8'); for (const k of ['r.fkOk', 'r.fkChk', 'r.fkNo', 'r.fkCould', 'r.fkCouldChk', 'r.evTake']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k5', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
   if (g.problems.length < 8) add('k5', -1, `${g.problems.length} problems (8 or more)`);
   let prevD = -1; const movers = new Set(), kinds = { check: 0, two: 0 };
   g.problems.forEach((P, j) => { const a = m => add('k5', j, m);

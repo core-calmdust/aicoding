@@ -314,7 +314,7 @@ main{padding:18px;display:flex;justify-content:center}
 
   /* ---------- the game ---------- */
   let P = null, snaps = [], sel = null, selHand = null, busy = false, over = null, lastTo = -1, worker = null, reqId = 0, gameCost = 0, myKills = 0;
-  try { worker = new Worker('ok-ai.js?v=2'); } catch (e) { worker = null; }
+  try { worker = new Worker('ok-ai.js?v=3'); } catch (e) { worker = null; }
   function startGame() {
     P = E.newGame(deckBoard()); snaps = [E.clonePos(P)]; sel = null; selHand = null; busy = false; over = null; lastTo = -1; myKills = 0;
     gameCost = E.deckCost(deckBoard());

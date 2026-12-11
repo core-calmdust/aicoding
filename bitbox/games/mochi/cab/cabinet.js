@@ -290,20 +290,68 @@ function marquee(g, w, h) {
   // edge vignette: lightbox falloff
   const v = g.createLinearGradient(0, 0, w, 0); v.addColorStop(0, 'rgba(0,0,0,.35)'); v.addColorStop(0.12, 'rgba(0,0,0,0)'); v.addColorStop(0.88, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
 }
-// the side of the cabinet (canvas has the cabinet's front on the right)
+// the side of the cabinet (canvas has the cabinet's front on the right; the upper right is cut away for the screen):
+// a tall night print — the moon with the Mochi King's shadow in it, Tsukimi leaping across, gold cloud bands, the tengu,
+// the dango scattered like stars, and the yokai coming up out of the blue-sea waves (こあ 2026-12-11「アート性の高い側面」)
 function side(g, w, h) {
-  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0e0a2a'); gr.addColorStop(0.55, '#2a1460'); gr.addColorStop(1, '#0a0716'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  stars(g, 0, 0, w, h * 0.6, 160, 3);
-  moonDisc(g, w * 0.5, h * 0.2, w * 0.2);
-  pic(g, 'king', w * 0.48, h * 0.2, w * 0.3, { alpha: 0.9 });
-  // three swooping stripes (the BITBOX colours) running toward the front
-  const cols = ['#ff3d6e', '#ffc22e', '#22b8e8'];
-  cols.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h * 0.62 + i * 34); g.bezierCurveTo(w * 0.35, h * 0.56 + i * 34, w * 0.65, h * 0.44 + i * 34, w, h * 0.42 + i * 34); g.lineTo(w, h * 0.42 + i * 34 + 22); g.bezierCurveTo(w * 0.65, h * 0.44 + i * 34 + 22, w * 0.35, h * 0.56 + i * 34 + 22, 0, h * 0.62 + i * 34 + 22); g.fill(); });
-  pic(g, 'pyonJ', w * 0.7, h * 0.33, w * 0.32, { shadow: 'rgba(0,0,0,.5)' });
-  pic(g, 'tengu', w * 0.26, h * 0.4, w * 0.24, { shadow: 'rgba(0,0,0,.5)' });
-  pic(g, 'oni', w * 0.3, h * 0.78, w * 0.26); pic(g, 'wisp', w * 0.55, h * 0.8, w * 0.1); pic(g, 'tanuki', w * 0.7, h * 0.82, w * 0.12); pic(g, 'daruma', w * 0.86, h * 0.8, w * 0.1);
-  const sz = logo(g, w * 0.55, h * 0.58, w * 0.62, w * 0.1);
-  text(g, 'DANGO COLLECTOR', w * 0.55, h * 0.58 + sz * 0.75, w * 0.026, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.008, ls: 4 });
+  const K = window.BBArt; if (!K) return;
+  const I = CAB.img;
+  K.vgrad(g, 0, 0, w, h, [[0, '#070726'], [0.3, '#15125a'], [0.55, '#2b1a6a'], [0.72, '#1a2a6e'], [1, '#081a3a']]);
+  // washi fibres
+  { const r = K.rnd(11); g.save(); g.strokeStyle = 'rgba(255,240,210,.035)'; for (let i = 0; i < 260; i++) { const x = r() * w, y = r() * h, l = 20 + r() * 60; g.lineWidth = 0.6 + r(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.5, y + (r() - 0.5) * 20, x + l, y + (r() - 0.5) * 12); g.stroke(); } g.restore(); }
+  K.stars(g, 0, 0, w, h * 0.62, 150, 5, '#fff6d8');
+  // the moon: a halo, gold rings, the disc, and the Mochi King's shadow in it
+  const mx = w * 0.43, my = h * 0.165, mr = w * 0.4;
+  K.glow(g, mx, my, mr * 2.1, 'rgba(255,214,140,.5)', 0.8);
+  g.save(); g.strokeStyle = 'rgba(232,196,103,.55)'; for (const [k, lw] of [[1.18, 3], [1.32, 1.5], [1.5, 1]]) { g.lineWidth = lw; g.beginPath(); g.arc(mx, my, mr * k, 0, 7); g.stroke(); } g.restore();
+  moonDisc(g, mx, my, mr);
+  K.tint(g, I.king, mx + mr * 0.08, my + mr * 0.12, mr * 1.25, 'rgba(70,40,90,.78)');
+  // gold cloud bands across the moon's foot and down the sky
+  const gold = '#e6b34e', goldInk = '#6e3f10';
+  let cs = 3; const band = (x, y, bw, bh) => K.cloud(g, x, y, bw, bh * 1.3, ['#fff0b8', gold, '#c88a2a'], goldInk, cs++);
+  band(-w * 0.2, h * 0.255, w * 0.78, h * 0.028); band(w * 0.32, h * 0.29, w * 0.6, h * 0.022);
+  // Tsukimi leaping across the moon
+  pic(g, 'pyonJ', w * 0.56, h * 0.215, w * 0.5, { rot: 0.12, shadow: 'rgba(20,0,40,.55)' });
+  // the tengu riding a cloud, fan up
+  band(w * 0.02, h * 0.405, w * 0.62, h * 0.03);
+  pic(g, 'tengu', w * 0.3, h * 0.37, w * 0.38, { shadow: 'rgba(20,0,40,.5)' });
+  band(-w * 0.1, h * 0.46, w * 0.5, h * 0.02);
+  // far off: a bamboo grove on the left, the castle roofs on the right, in the night's own colour
+  { const r = K.rnd(41); g.save(); g.fillStyle = 'rgba(10,8,48,.75)';
+    for (let i = 0; i < 6; i++) { const x = w * (0.01 + i * 0.045 + r() * 0.02), bw = w * (0.018 + r() * 0.012), top = h * (0.42 + r() * 0.08); g.fillRect(x, top, bw, h * 0.3);
+      for (let y = top + h * 0.03; y < h * 0.7; y += h * (0.03 + r() * 0.02)) g.fillRect(x - bw * 0.2, y, bw * 1.4, bw * 0.25);
+      for (let k = 0; k < 3; k++) { const ly = top + r() * h * 0.15, d = r() < 0.5 ? -1 : 1; g.beginPath(); g.moveTo(x + bw / 2, ly); g.quadraticCurveTo(x + bw / 2 + d * w * 0.06, ly - h * 0.005, x + bw / 2 + d * w * 0.1, ly + h * 0.012); g.quadraticCurveTo(x + bw / 2 + d * w * 0.05, ly + h * 0.004, x + bw / 2, ly + h * 0.006); g.fill(); } }
+    // castle roofs: three tiers with curling eaves
+    const cx = w * 0.84, base = h * 0.665; [[0.3, 0.03], [0.22, 0.026], [0.14, 0.022]].forEach(([rw, rh], i) => { const y = base - i * h * 0.03, hw = w * rw / 2;
+      g.beginPath(); g.moveTo(cx - hw * 1.15, y); g.quadraticCurveTo(cx - hw * 0.7, y - h * 0.004, cx - hw * 0.45, y - h * rh); g.lineTo(cx + hw * 0.45, y - h * rh); g.quadraticCurveTo(cx + hw * 0.7, y - h * 0.004, cx + hw * 1.15, y); g.closePath(); g.fill(); g.fillRect(cx - hw * 0.6, y, hw * 1.2, h * 0.012); });
+    g.restore(); }
+  // the dango and fruit scattered like falling stars
+  { const r = K.rnd(29); const ks = ['dango', 'dango', 'kaki', 'momo', 'sakura', 'dango', 'taiyaki', 'dango'];
+    ks.forEach((k, i) => { const x = w * (0.12 + r() * 0.74), y = h * (0.47 + i * 0.012 + r() * 0.05); g.save(); g.strokeStyle = 'rgba(255,240,200,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - w * 0.08, y - w * 0.16); g.lineTo(x, y); g.stroke(); g.restore(); pic(g, k, x, y, w * (k === 'dango' ? 0.13 : 0.09), { rot: r() - 0.5 }); }); }
+  // the title
+  const sz = logo(g, w * 0.5, h * 0.575, w * 0.9, w * 0.17);
+  text(g, 'DANGO COLLECTOR', w * 0.5, h * 0.575 + sz * 0.8, w * 0.045, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.012, ls: 4 });
+  // the sea: blue-sea waves rising to the foot, gold-lined
+  const sy = h * 0.68;
+  g.save(); g.beginPath(); g.moveTo(0, sy + h * 0.03); g.bezierCurveTo(w * 0.3, sy - h * 0.02, w * 0.6, sy + h * 0.05, w, sy); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.clip();
+  K.seigaiha(g, 0, sy - h * 0.03, w, h * 0.4, w * 0.11, ['#173a8a', '#1f4fa8', '#2b66c4', '#173a8a', '#0f2a6a'], 'rgba(230,179,78,.6)');
+  K.vgrad(g, 0, sy, w, h * 0.35, [[0, 'rgba(8,10,40,0)'], [1, 'rgba(4,6,24,.55)']]);
+  g.restore();
+  g.save(); g.strokeStyle = gold; g.lineWidth = w * 0.012; g.beginPath(); g.moveTo(0, sy + h * 0.03); g.bezierCurveTo(w * 0.3, sy - h * 0.02, w * 0.6, sy + h * 0.05, w, sy); g.stroke(); g.restore();
+  // the yokai rising out of the waves: the oni big at the back, the little ones riding the crests
+  K.glow(g, w * 0.3, h * 0.78, w * 0.5, 'rgba(120,160,255,.35)', 0.8);
+  pic(g, 'oni', w * 0.32, h * 0.775, w * 0.56, { shadow: 'rgba(0,0,30,.6)' });
+  pic(g, 'kasa', w * 0.78, h * 0.735, w * 0.22, { rot: 0.15, shadow: 'rgba(0,0,30,.5)' });
+  K.glow(g, w * 0.66, h * 0.86, w * 0.18, 'rgba(120,200,255,.6)');
+  pic(g, 'wisp', w * 0.66, h * 0.86, w * 0.14);
+  pic(g, 'tanuki', w * 0.2, h * 0.9, w * 0.2, { rot: -0.1 });
+  pic(g, 'daruma', w * 0.86, h * 0.93, w * 0.16, { rot: 0.1 });
+  // a red seal
+  g.save(); g.translate(w * 0.5, h * 0.955); g.rotate(-0.06); g.fillStyle = '#d8323a'; g.fillRect(-w * 0.07, -w * 0.07, w * 0.14, w * 0.14);
+  g.strokeStyle = '#fff2e0'; g.lineWidth = w * 0.008; g.strokeRect(-w * 0.058, -w * 0.058, w * 0.116, w * 0.116);
+  g.fillStyle = '#fff2e0'; g.font = `900 ${w * 0.09}px 'Hiragino Mincho ProN', 'Yu Mincho', serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('月', 0, w * 0.004); g.restore();
+  K.vignette(g, w, h, 0.35);
+  K.grain(g, w, h, 5000, 0.06, 7);
 }
 function panel(g, w, h, L) {
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1d1450'); gr.addColorStop(1, '#0d0a24'); g.fillStyle = gr; g.fillRect(0, 0, w, h);

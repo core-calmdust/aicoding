@@ -5,7 +5,7 @@
 # Ravensburger's "Sogo" (1974), also known as "Vier gewinnt Professional", in the GDR "Raummühle"; Hasbro sold it in the UK as
 # "Connect Four Advanced". (Trademarked names appear only as history, never as the game's own name.)
 import json, os
-ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..')
+ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..', '..')
 S = {"map": {"pts": [[-93.27, 44.98], [-72.51, 42.06], [9.61, 47.78], [-74.0, 40.71]], "route": [[3, 0], [3, 1], [3, 2]], "st": [0, 1, 2, 3]},
      "board": {"t": "cube4", "m": [15, 31, 10, 11, 0, 26, 42, 5, 8, 47, 21, 58, 63], "win": [0, 21, 42, 63]}, "vars": [],
      "vars2": [{"e": "🪵"}, {"e": "🇩🇪"}, {"e": "🇬🇧"}, {"e": "🔴"}]}

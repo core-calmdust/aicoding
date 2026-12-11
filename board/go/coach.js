@@ -1,5 +1,5 @@
 'use strict';
-// 囲碁コーチ (common spec: shared/COACH.md, model: shogi/coach.js) — shown while the player is to move against the AI (and in
+// 囲碁コーチ (common spec: shared/COACH.md, model: board/shogi/coach.js) — shown while the player is to move against the AI (and in
 // local two-player games): the position at a glance (形勢・アゲハマ・局面・布石の型・隅と弱い石), the recommended plan with its reason,
 // the candidate directions (分かれ道: the AI's top candidates classified into plans — 石を取る・助ける・アタリ・切る・つなぐ・空き隅・
 // シマリ・カカリ・三々入り・ヒラキ・大場・攻め・補強・ヨセ …, each titled with where it is played; the points are shown on demand and

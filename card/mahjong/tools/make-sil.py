@@ -4,7 +4,7 @@
 import os
 from PIL import Image, ImageFilter
 from rembg import new_session, remove
-D = os.path.join(os.path.dirname(__file__), '..', '..', 'images', 'mahjong', 'chara')
+D = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'images', 'mahjong', 'chara')
 S = new_session('isnet-anime')
 ids = sorted({f[:-5] for f in os.listdir(D) if f.endswith('.webp') and '-' not in f})
 import sys

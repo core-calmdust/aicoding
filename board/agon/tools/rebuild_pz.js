@@ -8,10 +8,10 @@
 // node agon/tools/rebuild_pz.js [cache.jsonl …]  → writes agon/puzzles.json (the analysis takes ~15 min on 2 cores without a cache)
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 const V = require(path.join(ROOT, 'tools/lesson-verify-agon.js'));
-const E = require(path.join(ROOT, 'agon/engine.js')); E.setRule('std');
-const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'agon/puzzles.json'), 'utf8'));
+const E = require(path.join(ROOT, 'board/agon/engine.js')); E.setRule('std');
+const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/agon/puzzles.json'), 'utf8'));
 const SIZE = { x2: 8, w3: 24, b3: 24, w4: 24, b4: 24, w5: 24, b5: 24 };
 function candidates() {
   const C = [], seen = new Set();
@@ -58,4 +58,4 @@ for (const T of PZ.themes) {
   themes.push({ id: T.id, grp: T.grp, puzzles: out.map(c => ({ s: c.s, n: c.n, a: c.a })) });
 }
 const res = Object.assign({}, PZ, { version: (PZ.version | 0) + 1, themes });
-fs.writeFileSync(path.join(ROOT, 'agon/puzzles.json'), JSON.stringify(res));
+fs.writeFileSync(path.join(ROOT, 'board/agon/puzzles.json'), JSON.stringify(res));

@@ -1,7 +1,7 @@
 'use strict';
-// (2026-11-25 第2期・担当A) リバーシ「石の数より『打てる場所の数』」（reversi/lessons.json mobility）の問題の検証。
+// (2026-11-25 第2期・担当A) リバーシ「石の数より『打てる場所の数』」（board/reversi/lessons.json mobility）の問題の検証。
 // node tools/lesson-verify-rvmob.js（tools/lesson-verify.js reversi から呼ぶ）
-//  ① 保存した手＝ルールの合法手、保存値＝エンジン（reversi/engine.js、毎回 TT を消して深さ14）の読み、答え＝深さ14と深さ10の両方で最善
+//  ① 保存した手＝ルールの合法手、保存値＝エンジン（board/reversi/engine.js、毎回 TT を消して深さ14）の読み、答え＝深さ14と深さ10の両方で最善
 //  ② 2番目との差が両方の深さで3石以上（tol より大きい）、2D・3D の点で答え以外は16点未満（12点まで）
 //  ③ 合法手6つ以上
 //  ④ 主題：答え＝打ったあと相手の打てる場所がいちばん少ない手（ただ1つ）。答えはいちばん多く返す手ではない（ほかにもっと返す手がある）、
@@ -24,7 +24,7 @@ const SY = []; for (let t = 0; t < 8; t++) { const m = []; for (let q = 0; q < 6
 const dist = (a, b) => { let best = 99; for (const m of SY) { let n = 0; for (let q = 0; q < 64 && n < best; q++) if (a[q] !== b[m[q]]) n++; best = Math.min(best, n); } return best; };
 const nm = q => 'abcdefgh'[q & 7] + ((q >> 3) + 1);
 let E = null;
-function eng() { if (E) return E; E = require(path.join(ROOT, 'reversi/engine.js')); const raw = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'reversi/weights.bin.gz'))); E.setWeights(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), 30); return E; }
+function eng() { if (E) return E; E = require(path.join(ROOT, 'board/reversi/engine.js')); const raw = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'board/reversi/weights.bin.gz'))); E.setWeights(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), 30); return E; }
 function read(c, me, depth) { const e = eng(), out = {}; for (const m of legal(c, me)) { e.clearTT(); out[m] = Math.round(e.searchMove(c, me, m, depth, -1e9, 1e9, 'mid') / e.SCALE * 10) / 10; } return out; }
 function boardF(c, me) { const F = {}; for (const m of legal(c, me)) { const fl = flips(c, m, me), n = play(c, m, me), seen = new Set(); fl.forEach(q => nbr(q).forEach(y => { if (!n[y]) seen.add(y); })); const ol = legal(n, 3 - me); F[m] = [fl.length, seen.size, ol.length, ol.some(q => CN.includes(q)) ? 1 : 0, region(c, m), ol.length ? 0 : 1]; } return F; }
 const GIVE = /隅を取れるようになっ|隅への道が開いちゃう|隅に打てるようになる|隅をプレゼント|隅を取られちゃう/, EVAL = /石ほど|差は小さい|ほんの少し|わずか|AI|評価|形勢|かも[？?]/;
@@ -32,26 +32,26 @@ const diff = (B, lg, a) => { const others = lg.filter(q => q !== a).map(q => B[q
 
 function mobility(opt) {
   opt = opt || {};
-  const L = opt.lessons || JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/lessons.json'), 'utf8'));
-  const src = opt.src || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = opt.app || fs.readFileSync(path.join(ROOT, 'reversi/index.html'), 'utf8');
+  const L = opt.lessons || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/lessons.json'), 'utf8'));
+  const src = opt.src || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = opt.app || fs.readFileSync(path.join(ROOT, 'board/reversi/index.html'), 'utf8');
   const out = [], id = 'mobility', add = (j, m) => out.push({ step: id, q: j + 1, msg: m });
   const l = L.lessons.find(x => x.id === id), li = L.lessons.indexOf(l); if (!l) { add(-1, 'no mobility lesson'); return out; }
   const pre = ['  const fill = ', '  const L = (o, lang)'].map(k => { const i = src.indexOf(k); return src.slice(i, src.indexOf('\n', i)); }).join('\n');
   const X = vm.runInNewContext(pre + '\n' + src.slice(src.indexOf('  const RV_TABS = '), src.indexOf('  const rvNC = ')) + '\n;({ rvLsJa, RVJ_LS })', {});
   // ②⑥⑨ the code both versions run (shared with corner)
-  if (!/if \(pr && pr\.type === 'eval' && pr\.d != null\) return Math\.max\(0, Math\.round\(12 \* \(n - 1 - r\) \/ \(n - 1\)\)\);/.test(app)) add(-1, '②⑨ reversi/index.html problemPoints gives a verified eval problem\'s 2nd move 16+ points');
+  if (!/if \(pr && pr\.type === 'eval' && pr\.d != null\) return Math\.max\(0, Math\.round\(12 \* \(n - 1 - r\) \/ \(n - 1\)\)\);/.test(app)) add(-1, '②⑨ board/reversi/index.html problemPoints gives a verified eval problem\'s 2nd move 16+ points');
   if (!/if \(P\.type === 'eval' && P\.d != null\) return Math\.max\(0, Math\.round\(12 \* \(all\.length - 1 - all\.filter\(v => v > mine \+ 1e-9\)\.length\) \/ \(all\.length - 1\)\)\);/.test(src)) add(-1, '②⑨ the 3D REVERSI.points gives a verified eval problem\'s 2nd move 16+ points');
   const SORT = /probs\.every\(p => p\.type === 'eval' && p\.d != null\)\) probs\.sort\(\(a, b\) => \(a\.trap \? 1 : 0\) - \(b\.trap \? 1 : 0\) \|\| a\.d - b\.d\)/;
-  if (!SORT.test(app)) add(-1, '⑥⑨ reversi/index.html startLesson does not sort by P.d');
+  if (!SORT.test(app)) add(-1, '⑥⑨ board/reversi/index.html startLesson does not sort by P.d');
   if (!SORT.test(src)) add(-1, '⑥ the 3D REVERSI.lesson does not sort by P.d');
   if (!/case 'mobility':\n\s+out\.push\(t\('r\.mob'\) \+ cmp\(3, 'u\.place'\)/.test(app)) add(-1, '⑦⑨ 2D lessonReason: mobility does not compare the opponent\'s moves');
   // ⑤ the pool to compare with
   const others = []; L.lessons.forEach(x => { if (x.id !== id) x.problems.forEach((p, j) => others.push([`${x.id} q${j + 1}`, String(p.cells)])); (x.warm || []).forEach((w, j) => others.push([`${x.id} warm ${w.k || j + 1}`, String(w.cells)])); });
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/puzzles.json'), 'utf8')); (PZ.levels || []).forEach(lv => lv.puzzles.forEach((p, j) => others.push([`puzzle ${lv.id} ${j + 1}`, String(p.cells)])));
-  const OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/openings.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/puzzles.json'), 'utf8')); (PZ.levels || []).forEach(lv => lv.puzzles.forEach((p, j) => others.push([`puzzle ${lv.id} ${j + 1}`, String(p.cells)])));
+  const OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/openings.json'), 'utf8'));
   for (const st of OP.sets) for (const ln of st.lines) { let b = new Array(64).fill(0); b[27] = 2; b[28] = 1; b[35] = 1; b[36] = 2; let s = 1;
     for (const m of ln.moves.match(/../g) || []) { const q = (m.charCodeAt(0) - 97) + (+m[1] - 1) * 8; let f = flips(b, q, s); if (!f.length) { s = 3 - s; f = flips(b, q, s); } if (!f.length) break; b = play(b, q, s); s = 3 - s; others.push([`opening ${ln.moves.slice(0, 20)}…`, b.join('')]); } }
-  try { const opp = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/opcourse-probs.json'), 'utf8')); for (const k in opp) (opp[k] || []).forEach((p, j) => others.push([`opening practice ${k} ${j + 1}`, String(p.pos).split(':')[0]])); } catch (e) { /* none */ }
+  try { const opp = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/opcourse-probs.json'), 'utf8')); for (const k in opp) (opp[k] || []).forEach((p, j) => others.push([`opening practice ${k} ${j + 1}`, String(p.pos).split(':')[0]])); } catch (e) { /* none */ }
   (l.warm || []).forEach(w => others.push([`mobility warm ${w.k}`, String(w.cells)]));
   const P0 = l.problems, ds = [];
   if (P0.length < 16) add(-1, `⑤ only ${P0.length} problems`);

@@ -1,5 +1,5 @@
 // (2026-11-27 第2期 担当A) shogi k2「5手詰」(kind tsume, n 5): the strict ①〜⑨ for every problem, called from tools/lesson-verify.js
-// shogi(). From the rules (shogi/engine.js), afresh, over every legal move (as tools/lesson-verify-shmate3.js for the mates in three):
+// shogi(). From the rules (board/shogi/engine.js), afresh, over every legal move (as tools/lesson-verify-shmate3.js for the mates in three):
 //  ① the stored line is legal, sol[0] checks, every defence after it is mated within three more, sol[1] is a longest defence (after it
 //    no mate in one), sol[2] is the only move that mates within three after it, sol[3] is legal and sol[4] mates after it;
 //  ② the goal set (every first move that mates within five) is exactly { sol[0] }, no mate in one or in three at the start, sol[4] the
@@ -15,7 +15,7 @@
 //    words say what it does (the king takes / the king steps away / another piece takes / a block, naming the piece); a third move after
 //    sol[0], sol[1] that is no check → said so (the 3D fails it at once); for every fifth move after the stored four that does not
 //    mate: the words of that board (no check / the king takes / the king escapes / taken or blocked);
-//  ⑨ the 2D and the 3D flow (shogi/index.html: no check fails at once, mate ends it, the stored line with P.u; the 3D: P.ref, the
+//  ⑨ the 2D and the 3D flow (board/shogi/index.html: no check fails at once, mate ends it, the stored line with P.u; the 3D: P.ref, the
 //    stored line), the warm-up (an explain whose line is a mate in five, the king running twice as its words say).
 module.exports = function shMate5({ E, L, X, pool, brd, dist, add, src, app }, GID = 'k2') {
   const g = L.grades.find(x => x.id === GID); if (!g) return;
@@ -28,7 +28,7 @@ module.exports = function shMate5({ E, L, X, pool, brd, dist, add, src, app }, G
     if (!rs.length || (n > 1 && rs.every(r => { p.doMove(r); const v = within(p, n - 2).length > 0; p.undoMove(); return v; }))) o.push(p.toUsi(m)); } p.undoMove(); } return o; };
   const NOCHK = /王手じゃない|王手にならない|王手でない|王手がかからない/;
   for (const x of ["if (!p.inCheck()) return fail(t('ts.notCheck'), pr.n > 1);", "if (!p.legalMoves(false).length) return lessonScored(Math.max(0, PTS - pen), { solved: true, alt: !!lesson.offline });", "const res = onLine && pr.u && pr.sol[moves.length] ? { reply: pr.sol[moves.length], mate: true }"])
-    if (!app.includes(x)) add(GID, -1, '⑨ shogi/index.html (tsume) changed: ' + x.slice(0, 50));
+    if (!app.includes(x)) add(GID, -1, '⑨ board/shogi/index.html (tsume) changed: ' + x.slice(0, 50));
   for (const x of ["if (F && !F.check) { p.pre = mv.slice(0, -1); return scored(p, 0, undefined, last); }", "if (mv.length === 1 && !onLine && p.P.ref[mv[0]]) { await sleep(120); await pz().play(p.P.ref[mv[0]]);", "let reply = onLine && sol[mv.length] ? sol[mv.length] : null;"])
     if (!src.includes(x)) add(GID, -1, '⑨ the 3D mate flow changed: ' + x.slice(0, 50));
   const nDrop = [0, 0], kinds = new Set(), shapes = new Map(); let prevD = -1, runs = 0;

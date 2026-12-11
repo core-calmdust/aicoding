@@ -1,19 +1,26 @@
-tafl/nnwork*/
-tafl/data*/
+# 2026-12-11 カテゴリフォルダへ移す前の場所（Mac の学習データを新しい場所へ移し終えるまで残す）
+/chess/
+/checkers/
+/tafl/
+/reversi/
+/shogi/
+
+board/tafl/nnwork*/
+board/tafl/data*/
 *.nnue.pt
-checkers/nnwork*/
-chess/nnwork*/
-checkers/egdb.d/
+board/checkers/nnwork*/
+board/chess/nnwork*/
+board/checkers/egdb.d/
 *.nnue.npz
-reversi/tools/book-work*/nodes.jsonl
+board/reversi/tools/book-work*/nodes.jsonl
 board/morris/tools/solve
 board/amazons/tools/cand-*.jsonl
 board/foxgeese/.fgdata/
 
-# shogi/tools/nnue/gtrain.py: the decoder built on first use
-shogi/tools/nnue/libgfeed.*
+# board/shogi/tools/nnue/gtrain.py: the decoder built on first use
+board/shogi/tools/nnue/libgfeed.*
 __pycache__/
-tafl/tools/.curate/
+board/tafl/tools/.curate/
 
 # atlas-share Worker (local only)
 workers/atlas-share/.dev.vars
@@ -25,3 +32,6 @@ wasmcheck-probe.txt
 /*.png
 !/favicon.png
 /t[0-9]*.html
+
+# macOS が作るフォルダの表示設定
+.DS_Store

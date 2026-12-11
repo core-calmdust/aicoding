@@ -4,13 +4,13 @@
 ユーザーの問題意識：**学習や読みをここまで深めても強さが伸びず、先手（黒）で弱い。根本的なところに何か問題があるのでは。**
 
 関係するファイル：
-- `reversi/engine.c`（探索・評価・終盤の C。wasm にする）
-- `reversi/engine.js`（レベル表 `LEVELS`、定石、think の流れ）
-- `reversi/tools/train/`（学習：`rvtrain.c`・`rvlabel.c`・`patterns.h`・README）
-- `reversi/tools/book-gen.js`・`BOOK.md`（定石）
-- `reversi/tools/book-match.js`（定石どうしの対局）
-- `reversi/tools/levelmatch.js`（レベルや重みどうしの対局）
-- `reversi/MODEL_CARD.md`（すべての記録。特に「先後の偏り」以降の節）
+- `board/reversi/engine.c`（探索・評価・終盤の C。wasm にする）
+- `board/reversi/engine.js`（レベル表 `LEVELS`、定石、think の流れ）
+- `board/reversi/tools/train/`（学習：`rvtrain.c`・`rvlabel.c`・`patterns.h`・README）
+- `board/reversi/tools/book-gen.js`・`BOOK.md`（定石）
+- `board/reversi/tools/book-match.js`（定石どうしの対局）
+- `board/reversi/tools/levelmatch.js`（レベルや重みどうしの対局）
+- `board/reversi/MODEL_CARD.md`（すべての記録。特に「先後の偏り」以降の節）
 
 ---
 
@@ -138,7 +138,7 @@
 
 ---
 
-## 5. 測る道具（Mac：M4 Pro 14コア・Mac mini、`reversi/tools` で実行）
+## 5. 測る道具（Mac：M4 Pro 14コア・Mac mini、`board/reversi/tools` で実行）
 
 ```sh
 # 同じ定石どうしの自己対局：白黒の偏りを見る（Lv.20、400局で数分）
@@ -182,7 +182,7 @@ cd tools/train && ./rvtrain train pairs.bin games.bin --out w.bin.gz --init ../.
 
 ## 8. 調査結果と次の一手（2026-11-12、引き継ぎ先のアカウント）
 
-数字と表は `reversi/MODEL_CARD.md`「根本原因の調査」。
+数字と表は `board/reversi/MODEL_CARD.md`「根本原因の調査」。
 
 ### 聞かれたことへの答え
 1. **偶奇の片寄りは 4.1 で説明できるか。直すと強くなるか。**
@@ -197,7 +197,7 @@ cd tools/train && ./rvtrain train pairs.bin games.bin --out w.bin.gz --init ../.
 
 ### 次の一手（Mac、上から順に）
 ```sh
-cd reversi/tools/train && git pull
+cd board/reversi/tools/train && git pull
 cc -O3 -pthread -o rvtrain rvtrain.c -lz -lm
 cc -O3 -shared -fPIC -DENGINE_ALLOC=malloc -DENGINE_OWN_NOW -o rveng.so ../../engine.c
 cc -O3 -o rvmatch rvmatch.c -ldl -lz -lm
@@ -212,12 +212,12 @@ cc -O3 -o rvmatch rvmatch.c -ldl -lz -lm
 学習データ（Egaroucid の公開データ。再配布不可）と、試しに学習した重み S・L は残していない。同じものは Mac で `rvtrain train pairs.bin games.bin --tie 1 --window 0 --max-pos 2000000 --iters 150` で作れる。
 
 ## 9. 探索 v7（2026-11-13、読みを速く）
-上の「4. 強さを上げるなら：読みを速くする」の1つ目。1スレッドの同じ深さまでの時間が中盤で約0.7倍、完全読みで約0.76〜0.86倍（wasm、局面数は −11〜−24%）。深さ固定の強さは同じ。詳細は `reversi/MODEL_CARD.md`「探索 v7」。Mac で `bench.html`（1スレッドの行）と `levelmatch --plan top` の測り直しが必要。
+上の「4. 強さを上げるなら：読みを速くする」の1つ目。1スレッドの同じ深さまでの時間が中盤で約0.7倍、完全読みで約0.76〜0.86倍（wasm、局面数は −11〜−24%）。深さ固定の強さは同じ。詳細は `board/reversi/MODEL_CARD.md`「探索 v7」。Mac で `bench.html`（1スレッドの行）と `levelmatch --plan top` の測り直しが必要。
 Mac の実測（2026-11-13）：1スレッドの中盤 毎秒 +45%・平均深さ 25.1 → 26.4、10スレッド 29.9 → 30.8、終盤 1スレッド 29.2 → 21.9秒。レベルの測り直しは速さの作業が終わってからまとめて（ユーザーの決定）。
 
 ## 10. 探索 v8（2026-11-13、中盤を厚く）
-中盤の読みの約7割は MPC の試しの読み。MPC を残り深さ2から（試しは静的評価）にして、同じ深さまでの時間が約0.65倍、同じ深さの手の質は揺れの内、同じ時間（1手100ms・600局）で +24 Elo。置換表の1件を16バイトに（局面数・値は同じ）。完全読みは全一致。詳細は `reversi/MODEL_CARD.md`「探索 v8」。残っている候補：MPC の t（1.3 でさらに速いが同じ時間の得失は未確認）、評価の表引き（wasm の時間の2割強）。
+中盤の読みの約7割は MPC の試しの読み。MPC を残り深さ2から（試しは静的評価）にして、同じ深さまでの時間が約0.65倍、同じ深さの手の質は揺れの内、同じ時間（1手100ms・600局）で +24 Elo。置換表の1件を16バイトに（局面数・値は同じ）。完全読みは全一致。詳細は `board/reversi/MODEL_CARD.md`「探索 v8」。残っている候補：MPC の t（1.3 でさらに速いが同じ時間の得失は未確認）、評価の表引き（wasm の時間の2割強）。
 
 ## 11. 探索 v9（2026-11-14、調べただけ・エンジンは v8 のまま）
 同じ時間（1手100ms、各600〜1,200局、先後の別も）で、MPC の t（1.1・1.3）、反復深化の止め方（時間の予想）、並べ替えの深さの表、PV の節の MPC を試したが、どれも揺れの内（t = 1.3 が +12 Elo で最も良いが標準誤差の約1.2倍）。黒番だけ弱くなる・強くなるものもなかった。
-ユーザーの対 Egaroucid の負け（Lv.29 黒 −6）は、完全読みで見ると 30マス空きですでに −4。28〜24マスの手は 37手目（24マス、2石）を除いて最善だった。強くするなら：(1) 32マス以上の中盤の質（深さ18の解析も読み違えている）、(2) 深さ固定のレベルの完全読みを 24〜26マスへ広げる（ラダーの測り直しと一緒に）。詳細と読み切りの時間は `reversi/MODEL_CARD.md`「探索 v9」。
+ユーザーの対 Egaroucid の負け（Lv.29 黒 −6）は、完全読みで見ると 30マス空きですでに −4。28〜24マスの手は 37手目（24マス、2石）を除いて最善だった。強くするなら：(1) 32マス以上の中盤の質（深さ18の解析も読み違えている）、(2) 深さ固定のレベルの完全読みを 24〜26マスへ広げる（ラダーの測り直しと一緒に）。詳細と読み切りの時間は `board/reversi/MODEL_CARD.md`「探索 v9」。

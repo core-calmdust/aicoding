@@ -66,7 +66,7 @@
 ## 6. AI
 - **実装済み（強いAI）**：`arcade/overkill/okengine.c` → `okengine.wasm` / `okengine_simd.wasm`（`arcade/overkill/tools/build-wasm.sh`）。Worker は `arcade/overkill/ok-ai.js`。
   - 将棋本体のエンジンと同じ探索（反復深化・aspiration・PVS・置換表・null move・LMR・killer/history・静止探索・王手延長）。
-  - 評価は将棋本体の NNUE（`shogi/nnue.bin.gz`、H=512）を通常駒に使い、特殊駒は価値表＋相手玉への寄り（ポーンは前進）を足す。
+  - 評価は将棋本体の NNUE（`board/shogi/nnue.bin.gz`、H=512）を通常駒に使い、特殊駒は価値表＋相手玉への寄り（ポーンは前進）を足す。
   - 盤の層は新規：特殊駒18種の動きと能力（射撃・居食い・鉄砲・錬金・蘇生・爆発・結界・影武者〔玉の数で判定〕）。
   - 返す手は必ず `engine.js` の `legal()`（審判）と照合する。wasm が読めないときは旧JSの探索（`engine.js` の `search`）。
   - テスト：ランダム局面3.5万で合法手が `engine.js` と一致、6万手で指した後の局面が一致。旧JS AI（0.5秒）に4戦4勝（0.5秒で深さ10前後）。

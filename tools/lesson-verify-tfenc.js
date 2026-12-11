@@ -1,11 +1,11 @@
 'use strict';
-// (2026-11-27 第2期 担当A) tafl t_encircle「包囲で勝つ」: the facts of one problem, read with the rules (tafl/engine.js).
+// (2026-11-27 第2期 担当A) tafl t_encircle「包囲で勝つ」: the facts of one problem, read with the rules (board/tafl/engine.js).
 // The attackers to move, every defender shut in by a ring with one gap. encFacts(E, P) → { all, C (per move: res / why after it, the
 // defenders' replies: a capture of a ring piece, a piece of theirs out through the gap, a win; force = the attackers still encircle at once
 // whatever the defenders do), goal (the moves that encircle at once), wrong, FR (the defenders' room after the answer), FW (the ring:
 // the attackers next to that room), gaps (the squares the goal moves go to), d (the wrong moves to within 2 of a gap: the near-misses),
 // diag (the ring holds a diagonal link) } and the faults (①②③④⑦ for the problem; the words are checked by tools/lesson-verify.js).
-// Used by tools/lesson-verify.js tafl and by the maker (tafl/tools/mk-enc.js).
+// Used by tools/lesson-verify.js tafl and by the maker (board/tafl/tools/mk-enc.js).
 const n = 11;
 // the defenders' room: the squares their pieces reach through non-attacker squares (4 ways), and the attackers next to it
 function roomOf(p) { const b = p.b, seen = new Set(), st = [], ring = new Set(); let edge = false;

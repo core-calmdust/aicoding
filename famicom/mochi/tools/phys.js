@@ -8,7 +8,7 @@ const W = 32, H = 28;
 const K = {
   WALK: 410, WALK_STICKY: 179, START: 256, ACC: 77, DEC: 72, SKID: 115, AIR_ACC: 77, AIR_DRAG: 10, AIR_RUN: 410,
   JUMP: 1178, JUMP_STICKY: 883, G_UP: 92, G_APEX: 46, G_CUT: 218, G_DOWN: 141, MAXFALL: 1280, APEX_UP: -230, APEX_DN: 179,
-  SPRING: 2022, CLIMB: 294, POLE_HOP: 783, POLE_DROP: 128, DROP: 154, SKIDV: -154,
+  SPRING: 1216, G_SPR_UP: 54, G_SPR_APEX: 33, G_SPR_DOWN: 87, SPR_MAXFALL: 973, CLIMB: 294, POLE_HOP: 783, POLE_DROP: 128, DROP: 154, SKIDV: -154,
   COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 13, CONV: 141,
 };
 const PX = 256;
@@ -147,9 +147,12 @@ function step(P, inp, L) {
   }
   if (P.st === 'air') {
     P.airT = Math.min(255, P.airT + 1);
-    const gg = P.vy < 0 ? (inp.jh ? (P.vy > K.APEX_UP ? K.G_APEX : K.G_UP) : K.G_CUT) : (inp.jh && P.vy < K.APEX_DN ? K.G_APEX : K.G_DOWN);
-    P.vy = Math.min(K.MAXFALL, P.vy + gg);
-  }
+    if (P.spr) { const gs = P.vy < 0 ? (P.vy > K.APEX_UP ? K.G_SPR_APEX : K.G_SPR_UP) : (P.vy < K.APEX_DN ? K.G_SPR_APEX : K.G_SPR_DOWN); P.vy = Math.min(K.SPR_MAXFALL, P.vy + gs); }
+    else {
+      const gg = P.vy < 0 ? (inp.jh ? (P.vy > K.APEX_UP ? K.G_APEX : K.G_UP) : K.G_CUT) : (inp.jh && P.vy < K.APEX_DN ? K.G_APEX : K.G_DOWN);
+      P.vy = Math.min(K.MAXFALL, P.vy + gg);
+    }
+  } else P.spr = false;
   // x, with solid walls (rows of the body at y-13, y-9, y-5, y-1)
   let nx = P.x + P.vx + carry;
   const py = pix(P.y);
@@ -174,7 +177,7 @@ function step(P, inp, L) {
     const px = pix(P.x);
     for (const s of L.springs) {
       const sy = (s.y - 6) * PX;
-      if (y0 <= sy && ny >= sy && px + K.FOOT > s.x + 2 && px - K.FOOT < s.x + s.w - 2) { P.vy = -K.SPRING; P.hop = true; P.airT = 0; ev.push('spring'); s.hit = 12; P.y = sy; return ev; }
+      if (y0 <= sy && ny >= sy && px + K.FOOT > s.x + 2 && px - K.FOOT < s.x + s.w - 2) { P.vy = -K.SPRING; P.hop = true; P.spr = true; P.airT = 0; ev.push('spring'); s.hit = 12; P.y = sy; return ev; }
     }
     for (let r = (pix(y0) >> 3) + 1; r * 8 * PX <= ny; r++) {
       if (r * 8 === P.dropY) continue;

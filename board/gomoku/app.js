@@ -3354,7 +3354,7 @@ $('#langSel').onchange = e => {
   if ($('#puzzleOverlay').classList.contains('show')) { if (!$('#pzListView').classList.contains('hidden')) openPuzzles(); else openPzGrid(pzLevel); }
   if ($('#lessonOverlay').classList.contains('show') && !$('#lessonListView').classList.contains('hidden') && $('#lsListTitle').textContent === t('op.title')) openOpenings();
 };
-// ---- the portal's 3D view card opens this page at a part of it (2026-11-13, as chess/app.js): ?mode=puzzle|lesson|rated|online &sub=… &tc=…
+// ---- the portal's 3D view card opens this page at a part of it (2026-11-13, as board/chess/app.js): ?mode=puzzle|lesson|rated|online &sub=… &tc=…
 // (the 3D skin calls it from its start(); the plain 2D page on load, below). null: not ready yet (called again)
 window.AtlasDeep = function (mode, sub, tc) {
   if (typeof openPuzzles !== 'function' || typeof openNewDialog !== 'function' || !$('#btnStart')) return null;

@@ -1,5 +1,5 @@
 'use strict';
-// ヘックス・コーチ (common spec shared/COACH.md, model: shogi/coach.js; look and behaviour: shared/coachkit.js) — shown while the
+// ヘックス・コーチ (common spec shared/COACH.md, model: board/shogi/coach.js; look and behaviour: shared/coachkit.js) — shown while the
 // player is to move against the AI (and in local two-player games): the position at a glance (形勢・局面・開局の型・連結の状態 for
 // both sides), the recommended plan with its reason, the candidate directions (分かれ道: the AI's top cells classified into Hex plans —
 // connect / block / bridge / edge template / intrusion …, each explained, the cells shown on hover / tap and ringed on the board),

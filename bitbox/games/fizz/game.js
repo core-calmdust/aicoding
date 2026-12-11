@@ -1,6 +1,6 @@
 /* FIZZ FORCE — BITBOX ARCADE (YOKO 320×240). A side-scrolling run-and-gun: Pip shakes his soda can (waggle the lever
-   left-right) to build pressure, then spends it on a jet jump, a piercing POP shot or a FIZZ RUSH through the Flatbots'
-   factory. claude/bitbox-fizz-spec.md is the design; physics.js the movement; stages.js the maps. */
+   left-right) to build fizz, then opens it: the spray is his weapon and its recoil his flight. Fizzed Flatbots swell into
+   balloons that pop in chains; shaken past full the can runs HOT for a geyser, or bursts in his hand. claude/bitbox-fizz-spec.md is the design; physics.js the movement; stages.js the maps. */
 (function () {
 'use strict';
 const { D, IN } = BB;
@@ -9,22 +9,27 @@ const SW = 320, SH = 240, OY = 16, FH = 208;          // playfield: y 16..224 on
 const PMAX = Ph.PRESS_MAX, SEG = Ph.SEG;
 const RECKEY = 'fizz';
 const SHAKE_ADD = 15;                                   // pressure per lever reversal (about 7 reversals a segment)
-const OVER_BURST = 7;                                   // reversals past full before the can bursts
-const CHARGE0 = 18, CHARGE_STEP = 20;                   // B held: first POP level after 18 frames, then one more every 20
-const RUSH_T = 26, RUSH_V = 5.2, RUSH_COST = 200;
+// the can fills by itself as Pip plays: running sloshes it, landings and stomps jolt it, every pop splashes back in.
+// Shaking is only a quick top-up, and the one way past full (the hot-can gamble)
+const RUN_FILL = 1.15, IDLE_FILL = 0.35, LAND_FILL = 8, STOMP_FILL = 30, POP_FILL = 10;
+const SPRAY_HOLD = 8;                                   // B held this long opens the can
+const SPRAY_PUFF = 0.45, BUBBLE_PUFF = 1.5;             // fizz one spray blob / one bubble puts into a bot
+const BAL_T = 360, POP_R = 46;                          // a balloon floats this long; a pop's ring reaches this far
+const OVER_ADD = 10, OVER_MAX = 100, FUSE = 180, FUSE_CUT = 8;   // the hot can: each shake past full, and its fuse
 const INV_T = 100;
+const TUG = 40;                                          // fizz it takes to blow the Baron's hose back
 const MAXB = 3;                                         // bubbles on screen at once
 
 /* ---------------- enemies ---------------- */
-// w,h: hit box (feet at y, centred on x); hp; pts; fly: no gravity
+// w,h: hit box (feet at y, centred on x); cap: fizz it takes to turn into a balloon; pts (popped); fly: no gravity
 const EN = {
-  walker: { w: 14, h: 13, hp: 2, pts: 100 },
-  hopper: { w: 12, h: 14, hp: 2, pts: 200 },
-  drone: { w: 14, h: 10, hp: 1, pts: 200, fly: true },
-  turret: { w: 14, h: 15, hp: 4, pts: 300 },
-  tank: { w: 22, h: 18, hp: 12, pts: 1000 },
-  bomber: { w: 14, h: 8, hp: 2, pts: 300, fly: true },
-  spinner: { w: 14, h: 14, hp: 3, pts: 300 },
+  walker: { w: 14, h: 13, cap: 5, pts: 100 },
+  hopper: { w: 12, h: 14, cap: 5, pts: 200 },
+  drone: { w: 14, h: 10, cap: 4, pts: 200, fly: true },
+  turret: { w: 14, h: 15, cap: 8, pts: 300, heavy: true },
+  tank: { w: 22, h: 18, cap: 10, pts: 1000, heavy: true },
+  bomber: { w: 14, h: 8, cap: 5, pts: 300, fly: true },
+  spinner: { w: 14, h: 14, cap: 6, pts: 300 },
 };
 const CAST = [
   ['pip_stand', 'PIP', 'THE LAST FIZZ IN TOWN', 'p'],
@@ -109,16 +114,24 @@ function bakeTiles(L, theme) {
   return c;
 }
 
+// the flattened streets: the same tiles with every pixel pushed to one of five greys (palette colours only)
+function greyCopy(src) {
+  const c = mk(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, G5 = ['0', '1', '9', '8', '7'].map(k => BB.RGB[k]);
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const l = (d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15) / 255, q = G5[Math.min(4, Math.round(l * 4.2))]; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; }
+  g.putImageData(im, 0, 0); return c;
+}
+
 /* ---------------- the game object ---------------- */
 const G = {
   id: 'fizz', name: 'FIZZ FORCE', screen: 'yoko', w: SW, h: SH, color: '#45d6a0',
   S: null, L: null, lay: null, strip: null, layKey: '',
-  padLabels: { a: 'fzJump', b: 'fzShot' },
+  padLabels: { a: 'fzJump', b: 'fzB' },
   noPause: ['entry', 'select', 'continue', 'opening', 'ending'],
   howKeys(touch) {
     return touch
-      ? [['✚', 'fzMove'], ['← → ← →', 'fzShake'], ['A', 'fzJump'], ['A … A', 'fzJet'], ['B', 'fzShot'], ['↑ + B', 'fzAim'], ['B ———', 'fzPop'], ['↓ + B', 'fzRush'], ['↓ + A', 'fzDrop']]
-      : [['← → / A D', 'fzMove'], ['← → ← →', 'fzShake'], ['Z / Space', 'fzJump'], ['Z … Z', 'fzJet'], ['X / Shift', 'fzShot'], ['↑ + X', 'fzAim'], ['X ———', 'fzPop'], ['↓ + X', 'fzRush'], ['↓ + Z', 'fzDrop']];
+      ? [['✚', 'fzMove'], ['← → ← →', 'fzShake'], ['A', 'fzJump'], ['B', 'fzShot'], ['B ———', 'fzSpray'], ['↓ + B ———', 'fzFly'], ['★', 'fzBal'], ['← → ← → …', 'fzHot'], ['↓ + A', 'fzDrop']]
+      : [['← → / A D', 'fzMove'], ['← → ← →', 'fzShake'], ['Z / Space', 'fzJump'], ['X / Shift', 'fzShot'], ['X ———', 'fzSpray'], ['↓ + X ———', 'fzFly'], ['★', 'fzBal'], ['← → ← → …', 'fzHot'], ['↓ + Z', 'fzDrop']];
   },
   keys() { const k = this.tutKeys ? this.tutKeys() : { J: 'A', F: 'B' }; return { A: k.J, B: k.F }; },
   boot() { this.S = this.attractState(); },
@@ -147,7 +160,11 @@ const G = {
     if (fresh) { S.taken = {}; S.chk = null; S.crates = {}; S.hp = this.maxHp(); S.signN = 0; }
     for (const k in S.crates) this.L.hp[k] = 0, this.L.g[k] = T.E;
     const key = S.stage + '|' + def.theme;
-    if (this.layKey !== key) { this.lay = bakeLayers(def.theme); this.strip = bakeTiles(this.L, def.theme); this.layKey = key; }
+    if (this.layKey !== key) { this.lay = bakeLayers(def.theme); this.strip = bakeTiles(this.L, def.theme); this.grey = greyCopy(this.strip); this.layKey = key; }
+    if (fresh || !S.fizzed) S.fizzed = {};
+    // the grey tiles of the flattened streets (solid or catwalk) and how many there are
+    this.flatN = 0; const L = this.L;
+    for (const [c0, c1] of def.flat || []) for (let c = c0; c <= Math.min(c1, L.W - 1); c++) for (let r = 0; r < 13; r++) { const v = L.g[r * L.W + c]; if (v && v !== T.SYRUP && v !== T.SPIKE) this.flatN++; }
     this.respawn();
     S.mode = 'intro'; S.t = 0; S.stageF = S.frame || 0;
     Chip.stop(); Chip.play('start');
@@ -157,9 +174,9 @@ const G = {
     const S = this.S, L = this.L;
     const P = Ph.newPlayer(L);
     if (S.chk) { P.x = S.chk.x; P.y = S.chk.y; }
-    P.inv = 90; P.hurt = 0; P.rush = 0;
+    P.inv = 90; P.hurt = 0;
     S.P = P; S.cam = clamp(P.x - 96, 0, L.W * TS - SW); P.minX = S.cam;
-    S.en = []; S.shots = []; S.esh = []; S.fx = []; S.pops = []; S.chg = 0; S.over = 0; S.burst = 0; S.drops = [];
+    S.en = []; S.shots = []; S.sprays = []; S.bursts = []; S.esh = []; S.fx = []; S.pops = []; S.over = 0; S.fuse = 0; S.drops = []; S.chain = 0; S.geyT = 0; S.bHeld = 0;
     S.spawned = {}; S.boss = null; S.lock = null; S.bossT = 0; S.frame = S.frame || 0; S.dieT = 0; S.clearT = 0; S.warnT = 0;
     S.hp = this.maxHp();
     if (S.fz < SEG) S.fz = SEG;     // every life starts with one segment in the can
@@ -195,49 +212,36 @@ const G = {
   /* ---- play ---- */
   stepPlay() {
     const S = this.S, L = this.L, P = S.P;
-    const ctl = P.hurt <= 0 && P.rush <= 0;
-    const inp = ctl ? { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a'), jet: S.fz >= SEG } : { jh: P.rush > 0 };
+    const ctl = P.hurt <= 0;
+    // B: a tap blows a bubble; held, it opens the can (the spray) while there is pressure left
+    // (↓ in the air means "fly": the can opens at once, no bubble first)
+    const flyNow = P.st !== 'ground' && IN.h('d') && S.fz > 0 && !S.over;
+    if (ctl && IN.p('b')) { if (flyNow) S.bHeld = SPRAY_HOLD - 1; else { S.bHeld = 0; this.fire(); } }
+    S.bHeld = ctl && IN.h('b') ? (S.bHeld || 0) + 1 : 0;
+    const spraying = S.bHeld >= SPRAY_HOLD && S.fz > 0 && !S.over;
+    const inp = ctl ? { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a'), spray: spraying, pow: S.fz / PMAX } : { jh: false };
     P.minX = S.cam;
-    // ---- the rush: straight ahead, no gravity
-    if (P.rush > 0) {
-      P.rush--; P.vy = 0; P.vx = P.face * RUSH_V;
-      const ox = P.x; let left = RUSH_V;
-      while (left > 0) { const nx = P.x + P.face * Math.min(1, left); if (Ph.boxHitsSolid(L, nx, P.y) || nx - 5 < P.minX) { this.rushCrate(nx); break; } P.x = nx; left -= 1; }
-      if (P.x === ox && P.rush > 4) { P.rush = 4; S.shake = 6; Chip.sfx('crate'); }
-      if (S.frame % 2 === 0) this.foam(P.x - P.face * 8, P.y - 10, 2, -P.face);
-      if (P.rush === 0) { P.inv = Math.max(P.inv, 24); P.vx = P.face * 1.2; P.st = Ph.floorAt(L, P.x, P.y) != null ? 'ground' : 'air'; }
-    } else {
-      if (P.hurt > 0) P.hurt--;
-      if (P.aimT > 0) P.aimT--;
-      const ev = Ph.step(P, inp, L);
-      for (const e of ev) {
-        if (e === 'jump') { Chip.sfx('jump'); this.dust(P.x, P.y, 3); }
-        else if (e === 'land') { Chip.sfx('land'); this.dust(P.x, P.y, 4); }
-        else if (e === 'jet') { S.fz -= SEG; Chip.sfx('jet'); for (let i = 0; i < 10; i++) this.foam(P.x + (i - 5), P.y, 1, 0, 2 + i % 3); }
-        else if (e === 'rev') this.shook();
-      }
-      if (P.jetT > 0 && S.frame % 2 === 0) this.foam(P.x + (rr(S) * 6 - 3), P.y + 2, 1, 0, 2.2);
+    if (P.hurt > 0) P.hurt--;
+    const ev = Ph.step(P, inp, L);
+    for (const e of ev) {
+      if (e === 'jump') { Chip.sfx('jump'); this.dust(P.x, P.y, 3); }
+      else if (e === 'land') { Chip.sfx('land'); this.dust(P.x, P.y, 4); this.addFizz(LAND_FILL); }
+      else if (e === 'lift') { this.dust(P.x, P.y, 6); }
+      else if (e === 'rev') this.shook();
+    }
+    if (spraying) this.spray(); else if (S.sprayT) { S.sprayT = 0; Chip.sfx('sprayEnd'); }
+    // the can fills as Pip moves (and slowly while he stands); not while it is open
+    if (!spraying && ctl && S.mode === 'play') this.addFizz(P.st === 'ground' ? IDLE_FILL + RUN_FILL * Math.min(1, Math.abs(P.vx) / K.WALK) : IDLE_FILL);
+    if (S.bHeld === SPRAY_HOLD && S.fz <= 0 && !S.over) { Chip.sfx('dud'); S.pops.push({ x: P.x, y: P.y - 34, t: 40, n: 'EMPTY!', c: 'p' }); }
+    // the gamble: past full the can is hot. B lets it blow as a geyser; wait too long and it blows in Pip's hand
+    if (S.over) {
+      S.fuse--;
+      if (S.fuse % Math.max(6, S.fuse >> 2) === 0) Chip.sfx('tick');
+      if (ctl && IN.p('b')) this.geyser();
+      else if (S.fuse <= 0) this.canBlows();
     }
     if (P.inv > 0) P.inv--;
-    // over-shaking: the can is full and still going → it bursts and loses half
-    if (S.over > 0 && P.shake <= 0) S.over = Math.max(0, S.over - 0.1);
-    if (S.burst > 0) S.burst--;
-    // ---- buttons: B = bubble (and charge), ↓+B = rush
-    if (ctl) {
-      if (IN.p('b')) {
-        if (IN.h('d') && S.fz >= RUSH_COST) { S.fz -= RUSH_COST; P.rush = RUSH_T; P.inv = RUSH_T + 4; P.shake = 0; S.chg = 0; P.hits = {}; Chip.sfx('rush'); S.shake = 4; }
-        else if (IN.h('d') && S.fz < RUSH_COST) { Chip.sfx('dud'); S.pops.push({ x: P.x, y: P.y - 34, t: 40, n: 'NEED 2!', c: 'p' }); }
-        else this.fire();
-      }
-      if (IN.h('b') && !IN.h('d') && P.rush <= 0) {
-        S.chg++;
-        const lv = this.chargeLv();
-        if (lv > (S.chgLv || 0)) { S.chgLv = lv; Chip.sfx('charge' + lv); }
-      } else {
-        if (S.chg && IN.r('b')) { const lv = this.chargeLv(); if (lv > 0) this.popShot(lv); }
-        S.chg = 0; S.chgLv = 0;
-      }
-    }
+    if (S.geyT > 30) { P.vy = Math.min(P.vy, -3.2); P.st = 'air'; }   // riding the geyser's column
     // ---- camera: only forward; locks on the boss room
     const room = L.boss;
     if (!S.lock && room && P.x > room.x + 40) { S.lock = room.x; S.bossT = 0; Chip.stop(); Chip.sfx('warn'); S.warnT = 150; }
@@ -246,103 +250,114 @@ const G = {
     if (S.lock != null && S.cam >= S.lock) { S.cam = S.lock; P.minX = S.lock; if (!S.boss && S.warnT <= 0) this.startBoss(); }
     if (S.warnT > 0) { S.warnT--; if (S.warnT % 30 === 0 && S.warnT > 0) Chip.sfx('warn'); }
     if (P.x + 5 > L.W * TS) P.x = L.W * TS - 5;
-    // ---- checkpoints and signs
+    if (P.y < 22) { P.y = 22; if (P.vy < 0) P.vy = 0; }
+    // ---- checkpoints
     for (const k of L.checks) if (P.x >= k.x && (!S.chk || S.chk.x < k.x)) { S.chk = { x: k.x, y: k.y }; Chip.sfx('check'); S.pops.push({ x: k.x, y: k.y - 40, t: 70, n: 'CHECK!', c: 'C' }); }
     // ---- spawn what comes into view
     L.ents.forEach((e, i) => {
       if (S.spawned[i] || e.x > S.cam + SW + 24) return;
       S.spawned[i] = 1;
-      if (EN[e.type]) { const d = EN[e.type]; S.en.push({ type: e.type, x: e.x, y: e.y, vx: 0, vy: 0, dir: e.x > P.x ? -1 : 1, hp: d.hp * (S.round > 2 ? 1.5 : 1) | 0, t: (rr(S) * 60) | 0, st: 'go', home: e.y, flash: 0, id: i }); }
+      if (EN[e.type]) S.en.push({ type: e.type, x: e.x, y: e.y, vx: 0, vy: 0, dir: e.x > P.x ? -1 : 1, puff: 0, t: (rr(S) * 60) | 0, st: 'go', home: e.y, flash: 0, id: i });
       else if (!S.taken[i]) S.drops.push({ type: e.type, x: e.x, y: e.y, id: i, t: 0 });
     });
     this.stepEnemies();
     this.stepShots();
+    this.stepBursts();
     if (S.boss) this.stepBoss();
     this.stepPickups();
     this.stepFx();
     if (S.shake > 0) S.shake--;
+    if (S.chainT > 0 && --S.chainT === 0) S.chain = 0;
     // ---- hazards
     if (P.y > FH + 24) return this.die('fall');
     if (this.touchTile(P, T.SYRUP)) return this.die('sink');
-    if (this.touchTile(P, T.SPIKE) && P.rush <= 0) { this.hurt(P.x + P.face, true); P.vy = -4.2; P.st = 'air'; }
-    for (const pr of L.presses) { const b = this.pressBox(pr); if (b && P.rush <= 0 && hit(this.pbox(), b)) this.hurt(pr.x + 8); }
+    if (this.touchTile(P, T.SPIKE)) { this.hurt(P.x + P.face, true); P.vy = -4.2; P.st = 'air'; }
+    for (const pr of L.presses) { const b = this.pressBox(pr); if (b && hit(this.pbox(), b)) this.hurt(pr.x + 8); }
   },
   touchTile(P, kind) {
-    const L = this.L, c0 = Math.floor((P.x - 4) / TS), c1 = Math.floor((P.x + 4) / TS), r0 = Math.floor((P.y - 14) / TS), r1 = Math.floor((P.y - 1) / TS);
+    const c0 = Math.floor((P.x - 4) / TS), c1 = Math.floor((P.x + 4) / TS), r0 = Math.floor((P.y - 14) / TS), r1 = Math.floor((P.y - 1) / TS);
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (Ph.tile(this.L, c, r) === kind) return true;
     return false;
   },
   pbox() { const P = this.S.P; return { x0: P.x - 4, x1: P.x + 4, y0: P.y - 18, y1: P.y - 1 }; },
+  // fizz into the can (never past full here): a chime and a number at each new segment
+  addFizz(n, shk) {
+    const S = this.S, P = S.P; if (S.fz >= PMAX || S.over || n <= 0) return;
+    const was = Math.floor(S.fz / SEG); S.fz = Math.min(PMAX, S.fz + n); const now = Math.floor(S.fz / SEG);
+    if (now > was || S.fz >= PMAX) { Chip.sfx(S.fz >= PMAX ? 'full' : 'seg'); S.pops.push({ x: P.x, y: P.y - 34, t: 30, n: S.fz >= PMAX ? 'MAX!' : now + '!', c: S.fz >= PMAX ? 'p' : 'C' }); }
+    else if (shk) Chip.sfx('shk');
+  },
   shook() {
     const S = this.S, P = S.P;
-    if (S.fz < PMAX) {
-      const was = Math.floor(S.fz / SEG); S.fz = Math.min(PMAX, S.fz + SHAKE_ADD);
-      Chip.sfx(S.fz >= PMAX ? 'full' : Math.floor(S.fz / SEG) > was ? 'seg' : 'shk');
-      if (Math.floor(S.fz / SEG) > was) S.pops.push({ x: P.x, y: P.y - 34, t: 30, n: S.fz >= PMAX ? 'MAX!' : Math.floor(S.fz / SEG) + '!', c: S.fz >= PMAX ? 'p' : 'C' });
-    } else {
-      S.over += 1; Chip.sfx('over');
-      if (S.over >= OVER_BURST) {   // the can blows: half of it sprays out, Pip is pushed back
-        S.over = 0; S.fz = PMAX / 2; S.burst = 40; P.vx = -P.face * 2.2; P.shake = 0;
-        Chip.sfx('burst'); S.pops.push({ x: P.x, y: P.y - 36, t: 60, n: 'PSSHH!', c: 'x' });
-        for (let i = 0; i < 24; i++) { const a = -Math.PI / 2 + (i / 23 - 0.5) * 2.2; S.fx.push({ k: 'foam', x: P.x + P.face * 6, y: P.y - 14, vx: Math.cos(a) * (1.5 + (i % 4)), vy: Math.sin(a) * (2 + (i % 3)), t: 40 }); }
-      }
+    if (S.fz < PMAX) this.addFizz(SHAKE_ADD, true);
+    else {
+      // past full: the can heats up. Each shake raises the geyser's multiplier and shortens the fuse
+      if (!S.over) { S.fuse = FUSE; S.pops.push({ x: P.x, y: P.y - 36, t: 50, n: 'DANGER!', c: 'p' }); }
+      S.over = Math.min(OVER_MAX, S.over + OVER_ADD); S.fuse -= FUSE_CUT;
+      Chip.sfx('over'); S.shake = Math.max(S.shake, 2);
     }
     for (let i = 0; i < 2; i++) S.fx.push({ k: 'drop', x: P.x + P.face * 5 + (rr(S) * 6 - 3), y: P.y - 22, vx: (rr(S) - 0.5) * 1.6, vy: -1 - rr(S) * 1.2, t: 26 });
   },
-  // ↑ aims: straight up, or up and forward while a direction is held too (the flying bosses, drones)
-  aim() { const P = this.S.P; if (!IN.h('u')) return { x: P.face, y: 0 }; if (IN.h('l') || IN.h('r')) return { x: P.face * 0.72, y: -0.72 }; return { x: 0, y: -1 }; },
-  chargeLv() { const S = this.S; if (S.chg < CHARGE0) return 0; return Math.min(4, Math.floor(S.fz / SEG), 1 + Math.floor((S.chg - CHARGE0) / CHARGE_STEP)); },
-  canPos() { const P = this.S.P; return IN.h('u') ? { x: P.x + P.face * 4, y: P.y - 20 } : { x: P.x + P.face * 6, y: P.y - 10 }; },
+  // the multiplier the geyser pays: ×2 at the first hot shake, up to ×5
+  overMul() { return 1 + Math.min(4, Math.ceil(this.S.over / (OVER_MAX / 4))); },
+  canPos() { const P = this.S.P; return { x: P.x + P.ax * 7, y: P.y - 11 + P.ay * 9 }; },
   fire() {
     const S = this.S, P = S.P;
-    if (S.shots.filter(s => !s.pop).length >= MAXB) return;
-    const c = this.canPos(), a = this.aim();
-    S.shots.push({ x: c.x + a.x * 3, y: c.y - 2 + a.y * 6, vx: a.x * 4.8 + (a.y ? 0 : P.vx * 0.3), vy: a.y * 4.8, t: 0, life: 42, dmg: 1, r: 2, w: S.frame });
-    Chip.sfx('shot'); if (a.y) P.aimT = 14;
+    if (S.shots.length >= MAXB) return;
+    const a = { x: P.face, y: IN.h('u') ? -0.8 : 0 }; if (a.y) a.x *= 0.6;
+    S.shots.push({ x: P.x + P.face * 7, y: P.y - 12 + a.y * 6, vx: a.x * 4.4 + P.vx * 0.3, vy: a.y * 4.4, t: 0, life: 44, w: S.frame });
+    Chip.sfx('shot');
   },
-  popShot(lv) {
-    const S = this.S, P = S.P, c = this.canPos();
-    S.fz -= lv * SEG;
-    const a = this.aim(), sp = 4.2 + lv * 0.4;
-    S.shots.push({ x: c.x + a.x * 6, y: c.y - 2 + a.y * 8, vx: a.x * sp, vy: a.y * sp, t: 0, life: 70, dmg: 2 + lv * 3, r: 4 + lv * 2, pop: lv, pierce: [], chain: 0, w: S.frame });
-    if (a.y) P.aimT = 20;
-    Chip.sfx('pop' + lv); S.shake = 2 + lv;
-    if (!a.y) P.vx -= P.face * (0.6 + lv * 0.4);   // a little kick back
-    for (let i = 0; i < 6 + lv * 3; i++) this.foam(c.x, c.y, 1, P.face, 1 + rr(S) * 2);
+  // the open can: a stream of foam along the aim; each blob carries fizz into what it hits
+  spray() {
+    const S = this.S, P = S.P;
+    S.fz = Math.max(0, S.fz - K.DRAIN); S.sprayT = (S.sprayT || 0) + 1;
+    if (S.sprayT % 5 === 1) Chip.sfx('spray');
+    const c = this.canPos(), sp = 5.2 + 1.4 * S.fz / PMAX;
+    for (let i = 0; i < 2; i++) {
+      const j = (rr(S) - 0.5) * 0.28, ax = P.ax * Math.cos(j) - P.ay * Math.sin(j), ay = P.ax * Math.sin(j) + P.ay * Math.cos(j), v = sp * (0.8 + rr(S) * 0.35);
+      S.sprays.push({ x: c.x + ax * 3 * i, y: c.y + ay * 3 * i, vx: ax * v + P.vx * 0.5, vy: ay * v + P.vy * 0.5, t: 0, life: 15 + (rr(S) * 5 | 0) });
+    }
+    if (S.fz <= 0) { Chip.sfx('dud'); S.pops.push({ x: P.x, y: P.y - 34, t: 40, n: 'EMPTY!', c: 'p' }); }
   },
-  rushCrate(nx) { const L = this.L, P = this.S.P; const c = Math.floor((nx + P.face * 5) / TS); for (const r of [Math.floor((P.y - 4) / TS), Math.floor((P.y - 16) / TS)]) if (Ph.tile(L, c, r) === T.CRATE) this.breakCrate(c, r); },
-  breakCrate(c, r) {
-    const S = this.S, L = this.L, k = r * L.W + c;
-    L.g[k] = T.E; L.hp[k] = 0; S.crates[k] = 1; Chip.sfx('crate'); this.addScore(50, c * TS + 8, r * TS + 4);
-    for (let i = 0; i < 8; i++) S.fx.push({ k: 'chip', x: c * TS + 8, y: r * TS + 8, vx: (rr(S) - 0.5) * 3, vy: -1 - rr(S) * 2.5, t: 30, c: i % 2 ? 'd' : 'c' });
-    if (rr(S) < 0.3) S.drops.push({ type: rr(S) < 0.5 ? 'can' : 'cap', x: c * TS + 8, y: (r + 1) * TS, t: 0, fall: true, vy: -2 });
+  // the geyser: the hot can is let go. Every bot on screen fills and pops in one chain; Pip rides the column up
+  geyser() {
+    const S = this.S, P = S.P, mul = this.overMul();
+    S.over = 0; S.fz = 0; S.fuse = 0; S.flash = 10; S.shake = 16; S.geyT = 50; S.geyMul = mul;
+    Chip.sfx('geyser');
+    S.pops.push({ x: P.x, y: P.y - 48, t: 90, n: 'GEYSER x' + mul + '!', c: 'm' });
+    P.vy = -5.4; P.st = 'air'; P.inv = Math.max(P.inv, 60);
+    for (let i = 0; i < 40; i++) { const a = -Math.PI / 2 + (rr(S) - 0.5) * 1.1; S.fx.push({ k: 'foam', x: P.x, y: P.y, vx: Math.cos(a) * (1 + rr(S) * 3), vy: Math.sin(a) * (2 + rr(S) * 4), t: 40 + (rr(S) * 20 | 0) }); }
+    // a wave of fizz from Pip outwards across the screen
+    S.bursts.push({ x: P.x, y: P.y - 12, r: 0, rMax: 360, grow: 9, chain: 0, mul, gey: 1 });
+    if (S.boss && S.boss.vul) this.puffBoss(S.boss.cap * 0.6 * mul / 3, S.boss.x, 60);
+    S.esh.forEach(e => { if (e.shootable || e.k === 'pellet' || e.k === 'coin' || e.k === 'ice' || e.k === 'bomb') { e.dead = 1; this.popFx(e.x, e.y, 1); } });
+  },
+  // too late: the can bursts in Pip's hand
+  canBlows() {
+    const S = this.S, P = S.P;
+    S.over = 0; S.fz = 0; S.fuse = 0; S.shake = 12; S.flash = 6;
+    Chip.sfx('burst'); S.pops.push({ x: P.x, y: P.y - 40, t: 70, n: 'KABOOM!', c: 'p' });
+    for (let i = 0; i < 30; i++) { const a = rr(S) * Math.PI * 2; S.fx.push({ k: 'foam', x: P.x + P.face * 5, y: P.y - 12, vx: Math.cos(a) * (1 + rr(S) * 3), vy: Math.sin(a) * (1 + rr(S) * 3), t: 40 }); }
+    P.inv = 0; this.hurt(P.x + P.face * 10);
+    if (S.mode === 'play') { P.vx = -P.face * 3; P.vy = -4.6; }
   },
   stepShots() {
     const S = this.S, L = this.L;
+    // bubbles: one blob of fizz each
     for (const s of S.shots) {
-      s.t++; s.x += s.vx; s.y += s.vy;
-      if (!s.pop) s.y += Math.sin((s.t + s.w) / 3) * 0.35;
+      s.t++; s.x += s.vx; s.y += s.vy + Math.sin((s.t + s.w) / 3) * 0.35;
       if (s.t > s.life || s.x < S.cam - 20 || s.x > S.cam + SW + 20) { s.dead = 1; continue; }
-      // walls: bubbles pop, POP shots smash crates and stop on metal
-      const c = Math.floor(s.x / TS), r = Math.floor(s.y / TS), v = Ph.tile(L, c, r);
-      if (v === T.CRATE) { if (s.pop) { this.breakCrate(c, r); } else { const k = r * L.W + c; L.hp[k]--; Chip.sfx('tink'); if (L.hp[k] <= 0) this.breakCrate(c, r); s.dead = 1; this.popFx(s.x, s.y, 0); continue; } }
-      else if (Ph.isSolid(v)) { s.dead = 1; this.popFx(s.x, s.y, s.pop || 0); continue; }
-      const sb = { x0: s.x - s.r, x1: s.x + s.r, y0: s.y - s.r, y1: s.y + s.r };
-      for (const e of S.en) {
-        if (e.dead || (s.pierce && s.pierce.includes(e))) continue;
-        if (!hit(sb, this.ebox(e))) continue;
-        let dmg = s.dmg;
-        if (e.type === 'tank' && !s.pop && Math.sign(s.vx) === -e.dir && s.y > e.y - 14) { dmg = 0; Chip.sfx('tink'); this.spark(s.x, s.y); }   // the shield
-        if (dmg) this.damage(e, dmg, s);
-        if (s.pop) { s.pierce.push(e); s.chain++; } else { s.dead = 1; break; }
-      }
-      if (!s.dead && S.boss && S.boss.vul) {
-        for (const b of this.bossBoxes()) if (hit(sb, b)) { this.hitBoss(s.dmg, s.x, s.y, s); if (!s.pop) s.dead = 1; else s.life = Math.min(s.life, s.t + 2); break; }
-      }
-      // enemy bullets can be shot down
-      for (const e of S.esh) if (!e.dead && e.shootable && Math.abs(e.x - s.x) < s.r + 4 && Math.abs(e.y - s.y) < s.r + 4) { e.dead = 1; this.boom(e.x, e.y, 0); this.addScore(50, e.x, e.y - 8); if (!s.pop) s.dead = 1; }
+      if (this.blobHits(s, BUBBLE_PUFF, 3)) { s.dead = 1; this.popFx(s.x, s.y, 0); }
     }
     S.shots = S.shots.filter(s => !s.dead);
+    // the spray
+    for (const s of S.sprays) {
+      s.t++; s.x += s.vx; s.y += s.vy; s.vy += 0.06; s.vx *= 0.97;
+      if (s.t > s.life) { s.dead = 1; continue; }
+      if (this.blobHits(s, SPRAY_PUFF, 4)) { s.dead = 1; if (S.frame % 2) this.foam(s.x, s.y, 1, 0); }
+    }
+    S.sprays = S.sprays.filter(s => !s.dead);
     // enemy bullets
     const P = S.P, pb = this.pbox();
     for (const e of S.esh) {
@@ -360,7 +375,7 @@ const G = {
       if (e.life && e.t > e.life) e.dead = 1;
       if (e.k !== 'puddle' && e.k !== 'blast' && e.k !== 'wave' && (e.x < S.cam - 30 || e.x > S.cam + SW + 30 || e.y > FH + 20 || e.y < -40)) e.dead = 1;
       if (e.k === 'pellet' || e.k === 'shell' || e.k === 'coin' || e.k === 'missile' || e.k === 'ice') { if (Ph.isSolid(Ph.tile(L, Math.floor(e.x / TS), Math.floor(e.y / TS)))) { e.dead = 1; this.popFx(e.x, e.y, 0); } }
-      if (e.dead || P.inv > 0 || P.rush > 0) continue;
+      if (e.dead || P.inv > 0 || S.geyT > 0) continue;
       const r = e.r || 3;
       let eb;
       if (e.k === 'puddle') eb = { x0: e.x - 12, x1: e.x + 12, y0: e.y - 4, y1: e.y };
@@ -371,33 +386,110 @@ const G = {
     }
     S.esh = S.esh.filter(e => !e.dead);
   },
-  ebox(e) { const d = EN[e.type]; return { x0: e.x - d.w / 2, x1: e.x + d.w / 2, y0: e.y - d.h, y1: e.y }; },
-  damage(e, n, src) {
+  // a blob of fizz (bubble or spray) against walls, crates, bots, balloons, the boss and shootable bullets
+  blobHits(s, puff, r) {
+    const S = this.S, L = this.L;
+    const c = Math.floor(s.x / TS), row = Math.floor(s.y / TS), v = Ph.tile(L, c, row);
+    if (v === T.CRATE) { const k = row * L.W + c; L.hp[k] -= puff >= 1 ? 1 : 0.12; if (L.hp[k] <= 0) this.breakCrate(c, row); else if (puff >= 1) Chip.sfx('tink'); this.fizzTile(c, row); return true; }
+    if (Ph.isSolid(v)) { this.fizzTile(c, row); return true; }
+    const sb = { x0: s.x - r, x1: s.x + r, y0: s.y - r, y1: s.y + r };
+    for (const e of S.en) {
+      if (e.dead || !hit(sb, this.ebox(e))) continue;
+      // a balloon: a bubble bursts it; the spray only blows it along (herd them together, then pop one)
+      if (e.bal) { if (puff >= 1) this.popEnemy(e, 0); else { e.vx = clamp((e.vx || 0) + s.vx * 0.05, -2, 2); e.vy += s.vy * 0.03; } return true; }
+      // BULK's shield: fizz from the front, below the hatch, splashes off
+      if (e.type === 'tank' && Math.sign(s.vx) === -e.dir && Math.abs(s.vx) > Math.abs(s.vy) * 0.5 && s.y > e.y - 14) { if (puff >= 1 || S.frame % 4 === 0) { Chip.sfx('tink'); this.spark(s.x, s.y); } return true; }
+      this.inflate(e, puff, s.vx);
+      return true;
+    }
+    if (S.boss && S.boss.st === 'suck' && S.boss.t > 40 && !S.boss.stun) {
+      const nz = this.nozzle();
+      if (Math.hypot(s.x - nz.x, s.y - nz.y) < 22) {
+        const b = S.boss; b.tug = (b.tug || 0) + puff * 2.2;
+        if (b.tug >= TUG) { b.tug = 0; S.pops.push({ x: nz.x, y: nz.y - 24, t: 70, n: 'BACKFIRE!', c: 'm' }); Chip.sfx('backfire'); b.puff = b.cap; b.calm = 0; this.puffBoss(0.01, nz.x, nz.y); }
+        else if (S.frame % 3 === 0) { Chip.sfx('bhit'); this.spark(nz.x, nz.y); }
+        return true;
+      }
+    }
+    if (S.boss && S.boss.vul) for (const b of this.bossBoxes()) if (hit(sb, b)) { this.puffBoss(puff, s.x, s.y); return true; }
+    for (const e of S.esh) if (!e.dead && e.shootable && Math.abs(e.x - s.x) < r + 4 && Math.abs(e.y - s.y) < r + 4) { e.hp = (e.hp || 2) - puff; if (e.hp <= 0) { e.dead = 1; this.boom(e.x, e.y, 0); this.addScore(50, e.x, e.y - 8); } return true; }
+    return false;
+  },
+  // fizz lands on a grey street tile: it and its neighbours get their colour back
+  isFlat(c) { const f = this.def().flat; if (!f) return false; for (const [a, b] of f) if (c >= a && c <= b) return true; return false; },
+  fizzTile(c, r) {
+    const S = this.S, L = this.L;
+    if (!this.isFlat(c)) return;
+    let n = 0;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const cc = c + dc, rr2 = r + dr; if (rr2 < 0 || rr2 > 12 || !this.isFlat(cc)) continue;
+      const k = rr2 * L.W + cc, v = L.g[k]; if (!v || v === T.SYRUP || v === T.SPIKE || S.fizzed[k]) continue;
+      S.fizzed[k] = S.frame; n++;
+    }
+    if (n) { this.addScore(10 * n); if (S.frame % 3 === 0) Chip.sfx('color'); for (let i = 0; i < n; i++) S.fx.push({ k: 'spark', x: c * TS + 8 + (rr(S) - 0.5) * 20, y: r * TS + 8 + (rr(S) - 0.5) * 16, vx: 0, vy: -0.6, t: 16 }); }
+  },
+  fizzPct() { return this.flatN ? Math.round(100 * Object.keys(this.S.fizzed || {}).length / this.flatN) : 0; },
+  ebox(e) { const d = EN[e.type], k = 1 + (e.puff / d.cap) * 0.7; return { x0: e.x - d.w * k / 2, x1: e.x + d.w * k / 2, y0: e.y - d.h * k, y1: e.y }; },
+  // fizz goes in: the bot swells; full, it turns into a balloon (harmless, floating, poppable, bounces Pip)
+  inflate(e, n, push) {
+    const S = this.S, d = EN[e.type];
+    if (e.bal) return;
+    e.puff += n; e.flash = 2; e.calm = 30;
+    if (push && !d.heavy) e.x += Math.sign(push) * 0.25;
+    if (e.puff >= d.cap) {
+      e.puff = d.cap; e.bal = BAL_T; e.vx = 0; e.vy = -0.4; e.st = 'bal';
+      Chip.sfx('inflate'); this.addScore(10, e.x, e.y - d.h * 1.7);
+    } else if (n >= 1 || S.frame % 6 === 0) Chip.sfx('puff');
+  },
+  // a balloon bursts: points doubled by the chain it belongs to, and a ring of fizz that fills (and pops) its neighbours
+  popEnemy(e, chain) {
+    const S = this.S, d = EN[e.type];
+    if (e.dead) return;
+    e.dead = 1; this.addFizz(POP_FILL);
+    const mul = Math.min(16, 1 << chain) * (S.geyMulNow || 1), pts = d.pts * mul;
+    S.chain = Math.max(S.chain || 0, chain + 1); S.chainT = 90;
+    this.addScore(pts, e.x, e.y - d.h * 1.7, chain ? 'm' : '7');
+    if (chain) S.pops.push({ x: e.x, y: e.y - d.h * 1.7 - 10, t: 50, n: 'CHAIN ' + (chain + 1), c: 'x' });
+    Chip.sfx('pop' + Math.min(4, 1 + chain));
+    S.shake = Math.max(S.shake, 3 + Math.min(5, chain));
+    const cy = e.y - d.h * 0.9;
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; S.fx.push({ k: 'foam', x: e.x, y: cy, vx: Math.cos(a) * 2.2, vy: Math.sin(a) * 2.2, t: 22 }); }
+    for (let i = 0; i < 3; i++) S.fx.push({ k: 'bolt', x: e.x, y: cy, vx: (rr(S) - 0.5) * 3, vy: -1.5 - rr(S) * 2, t: 40 });
+    S.bursts.push({ x: e.x, y: cy, r: 0, rMax: POP_R + (e.type === 'tank' ? 16 : 0), grow: 4, chain: chain + 1 });
+    // drops: BULK always leaves a can; others sometimes a cap, rarely a can
+    const q = rr(S);
+    if (e.type === 'tank' || q < 0.12) S.drops.push({ type: 'can', x: e.x, y: e.y - 4, t: 0, fall: true, vy: -2.5 });
+    else if (q < 0.35) S.drops.push({ type: 'cap', x: e.x, y: e.y - 4, t: 0, fall: true, vy: -2.5 });
+  },
+  // pop rings spread; whatever they reach fills up, balloons in reach burst a moment later (the chain)
+  stepBursts() {
     const S = this.S;
-    e.hp -= n; e.flash = 6;
-    if (e.hp <= 0) {
-      e.dead = 1; const d = EN[e.type];
-      const chain = src && src.pop ? Math.min(8, 1 << src.chain) : 1;
-      this.addScore(d.pts * chain, e.x, e.y - d.h - 6, chain > 1 ? 'm' : '7');
-      this.boom(e.x, e.y - d.h / 2, e.type === 'tank' ? 2 : 1); Chip.sfx(e.type === 'tank' ? 'bigboom' : 'boom');
-      for (let i = 0; i < 4; i++) S.fx.push({ k: 'bolt', x: e.x, y: e.y - d.h / 2, vx: (rr(S) - 0.5) * 3, vy: -1.5 - rr(S) * 2, t: 40 });
-      // drops: tanks always leave a can; others sometimes a cap, rarely a can
-      const q = rr(S);
-      if (e.type === 'tank' || q < 0.12) S.drops.push({ type: 'can', x: e.x, y: e.y - 4, t: 0, fall: true, vy: -2.5 });
-      else if (q < 0.35) S.drops.push({ type: 'cap', x: e.x, y: e.y - 4, t: 0, fall: true, vy: -2.5 });
-    } else Chip.sfx('hit');
+    for (const b of S.bursts) {
+      const r0 = b.r; b.r = Math.min(b.rMax, b.r + b.grow);
+      for (const e of S.en) {
+        if (e.dead) continue;
+        const d = EN[e.type], dist = Math.hypot(e.x - b.x, e.y - d.h / 2 - b.y);
+        if (dist > b.r || dist < r0 - 12) continue;
+        if (b.gey) { if (!e.bal) { e.puff = d.cap; e.bal = BAL_T; e.st = 'bal'; } e.popAt = S.frame + 4 + (dist / 30 | 0); e.popChain = b.chain; e.popMul = b.mul; continue; }
+        if (e.bal) { if (!e.popAt) { e.popAt = S.frame + 6; e.popChain = b.chain; } }
+        else this.inflate(e, d.cap * 0.75, 0);
+      }
+      if (b.r >= b.rMax) b.dead = 1;
+    }
+    S.bursts = S.bursts.filter(b => !b.dead);
+    for (const e of S.en) if (e.popAt && S.frame >= e.popAt) { S.geyMulNow = e.popMul || 1; this.popEnemy(e, e.popChain || 0); S.geyMulNow = 1; }
   },
   hurt(fromX, soft) {
     const S = this.S, P = S.P;
-    if (P.inv > 0 || P.rush > 0 || S.mode !== 'play') return;
-    S.hp--; S.chg = 0;
+    if (P.inv > 0 || S.mode !== 'play' || S.geyT > 0) return;
+    S.hp--;
     if (S.hp <= 0) return this.die('hit');
     P.inv = INV_T; P.hurt = 18; P.vx = (P.x < fromX ? -1 : 1) * 1.8; P.vy = -3; P.st = 'air'; P.shake = 0;
     Chip.sfx('hurt'); S.shake = 6;
   },
   die(how) {
     const S = this.S, P = S.P;
-    S.mode = 'dying'; S.t = 0; S.how = how; P.vy = how === 'fall' ? 0 : -3.5; S.chg = 0;
+    S.mode = 'dying'; S.t = 0; S.how = how; P.vy = how === 'fall' ? 0 : -3.5; S.over = 0;
     Chip.stop(); Chip.sfx(how === 'sink' ? 'sink' : 'die');
   },
   stepDying() {
@@ -431,6 +523,7 @@ const G = {
     if (S.t === 20) Chip.play('clear');
     if (S.t > 140 && S.hp > 0 && S.t % 8 === 0) { S.hp--; this.addScore(1000); Chip.sfx('tick'); S.hpBonus = (S.hpBonus || 0) + 1; }
     if (S.t > 150 && S.fz >= 20 && S.t % 3 === 0) { S.fz -= 20; this.addScore(20); }
+    if (S.t === 200 && this.flatN) { S.townPct = this.fizzPct(); this.addScore(S.townPct * 100); Chip.sfx(S.townPct >= 100 ? 'oneup' : 'gold'); if (S.townPct >= 100) S.pops.push({ x: S.cam + 160, y: 60, t: 120, n: 'PERFECT FIZZ!', c: 'm' }); }
     if (S.t > 330) {
       S.hpBonus = 0;
       if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.play('ending'); return; }
@@ -493,6 +586,11 @@ const G = {
       if (e.dead) continue;
       e.t++; if (e.flash > 0) e.flash--;
       const dx = P.x - e.x, adx = Math.abs(dx);
+      if (e.bal) { this.stepBalloon(e); continue; }
+      if (e.fallBack) { e.vx = 0; this.fall(e); if (e.landed) e.fallBack = 0; else { if (e.y > FH + 40) e.dead = 1; continue; } }
+      // fizz leaks back out of a half-filled bot; while it holds some, it is sluggish
+      if (e.calm > 0) e.calm--; else if (e.puff > 0) e.puff = Math.max(0, e.puff - 0.02);
+      if (e.puff > EN[e.type].cap * 0.4 && e.t % 2) { e.t--; continue; }
       const onFloor = (x, y) => Ph.floorAt(L, x, y) != null;
       if (e.type === 'walker' || e.type === 'tank') {
         const v = (e.type === 'tank' ? 0.32 : 0.6) * sp;
@@ -527,10 +625,25 @@ const G = {
         if (e.st === 'roll') { e.vx = e.dir * 1.35 * sp; this.fall(e, true); }
       }
       if (e.x < S.cam - 64 || e.y > FH + 40) { e.dead = 1; continue; }
-      if (P.rush > 0 && hit(pb, this.ebox(e))) { if (!P.hits[e.id]) { P.hits[e.id] = 1; this.damage(e, 10, null); S.shake = 4; } continue; }
       if (hit(pb, this.ebox(e))) this.hurt(e.x);
     }
     S.en = S.en.filter(e => !e.dead);
+  },
+  // a balloon: rises slowly and bobs; Pip landing on it pops it and bounces off; its time up, it sags back into a bot
+  stepBalloon(e) {
+    const S = this.S, P = S.P, d = EN[e.type];
+    e.bal--;
+    const top = 40 + (e.id % 5) * 6;
+    e.vy = e.y - d.h > top ? Math.max(-0.5, e.vy - 0.02) : e.vy * 0.9 + 0.01;
+    e.y += e.vy; e.x += Math.sin((e.t + e.id * 17) / 24) * 0.25 + (e.vx || 0); e.vx = (e.vx || 0) * 0.94;
+    if (Ph.boxHitsSolid(this.L, e.x, e.y - d.h * 1.6)) { e.y -= e.vy; e.vy = 0; }
+    const b = this.ebox(e);
+    if (S.mode === 'play' && hit(this.pbox(), b)) {
+      if (P.vy > 0.5 && P.y < b.y0 + 8) { P.vy = -5.6; P.st = 'air'; Chip.sfx('boing'); this.addFizz(STOMP_FILL); this.popEnemy(e, 0); return; }   // stomp: pop and bounce
+      e.vx = Math.sign(e.x - P.x) * 0.8;   // a nudge
+    }
+    if (e.bal < 90 && (e.bal >> 2) % 2) e.flash = 1;
+    if (e.bal <= 0) { e.bal = 0; e.puff = 0; e.st = 'go'; e.t = 0; e.vy = 0; Chip.sfx('deflate'); if (!d.fly) { e.fallBack = 1; e.home = e.y; } else e.home = e.y; }
   },
   // gravity + walls for the walking kinds (hopper in the air, spinner)
   fall(e, roll) {
@@ -585,8 +698,9 @@ const G = {
   startBoss() {
     const S = this.S, def = this.def(), rx = this.L.boss.x, fy = 11 * TS;
     const base = { type: def.boss, t: 0, ph: 0, st: 'in', vul: false, flash: 0, x: rx + 240, y: fy, dieT: 0 };
-    const HP = { vendo: 80, chiller: 90, grinder: 100, baron: 150 }[def.boss];
-    base.hp = base.max = Math.round(HP * (1 + (S.round - 1) * 0.3) * (S.gm === 'easy' ? 0.75 : 1));
+    const CAP = { vendo: 40, chiller: 30, grinder: 40, baron: 46 }[def.boss];
+    base.cap = Math.round(CAP * (1 + (S.round - 1) * 0.3) * (S.gm === 'easy' ? 0.75 : 1)); base.puff = 0;
+    base.pops = base.maxPops = def.boss === 'baron' ? 4 : 3;
     if (def.boss === 'chiller') { base.x = rx + 220; base.y = 60; }
     if (def.boss === 'grinder') { base.x = rx + 160; base.y = 40; base.cy = 40; }
     if (def.boss === 'baron') { base.x = rx + 250; }
@@ -600,18 +714,30 @@ const G = {
     if (b.type === 'baron') return b.ph < 2 ? [{ x0: b.x - 26, x1: b.x + 26, y0: b.y - 70, y1: b.y - 8 }] : [{ x0: b.x - 26, x1: b.x + 26, y0: b.y - 30, y1: b.y + 14 }];
     return [];
   },
-  hitBoss(n, x, y, src) {
-    const S = this.S, b = S.boss; if (!b || !b.vul || b.dieT) return;
-    if (src && src.pop) { b.popHit = b.popHit || {}; if (b.popHit[src.w || src.t + ':' + src.x | 0]) return; }
-    if (b.type === 'grinder' && b.st === 'grind') n = Math.round(n * 1.5);   // the core is low and open while it grinds
-    b.hp -= n; b.flash = 5; this.addScore(10 * n);
-    Chip.sfx('bhit'); this.spark(x, y);
-    if (b.hp <= b.max / 2 && !b.half) { b.half = 1; b.ph = Math.max(b.ph, 1); S.pops.push({ x: b.x, y: 40, t: 60, n: 'ANGRY!', c: 'p' }); if (b.type === 'baron') { b.st = 'lift'; b.t = 0; b.ph = 2; } }
-    if (b.hp <= 0) { b.hp = 0; b.dieT = 1; b.vul = false; Chip.stop(); Chip.sfx('bossdie'); S.esh = []; this.addScore(20000 * (S.round), b.x, 60, 'm'); }
+  // the Baron's hose mouth (in front of him, low on the roller, under him in the air)
+  nozzle() { const b = this.S.boss, air = b.ph >= 2 && b.y < 11 * TS - 20; return air ? { x: b.x - 30, y: b.y + 22 } : { x: b.x - 52, y: b.y - 26 }; },
+  // fizz into the boss: it swells; full, it bursts (one of its POPS gone) and sags for a moment, then fills again
+  puffBoss(n, x, y) {
+    const S = this.S, b = S.boss; if (!b || !b.vul || b.dieT || b.stun) return;
+    if (b.type === 'grinder' && b.st === 'grind') n *= 1.5;   // the core is low and open while it grinds
+    if (b.type === 'chiller' && b.st === 'vent' && b.t > 20) n *= 1.5;   // defrosting, door open
+    b.puff += n; b.calm = 40; b.flash = 2; this.addScore(Math.max(1, Math.round(n * 4)));
+    if (S.frame % 4 === 0) { Chip.sfx('bhit'); this.spark(x, y); }
+    if (b.puff < b.cap) return;
+    b.pops--; b.puff = 0; b.stun = 70; b.flash = 12; S.shake = 14; S.flash = 6;
+    Chip.sfx('bigpop'); this.addScore(3000 * S.round, b.x, 50, 'm');
+    const bx = this.bossBoxes()[0], cx = (bx.x0 + bx.x1) / 2, cy = (bx.y0 + bx.y1) / 2;
+    for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; S.fx.push({ k: 'foam', x: cx, y: cy, vx: Math.cos(a) * (2 + rr(S) * 2), vy: Math.sin(a) * (2 + rr(S) * 2), t: 34 }); }
+    S.bursts.push({ x: cx, y: cy, r: 0, rMax: 120, grow: 6, chain: 1 });
+    S.pops.push({ x: cx, y: Math.max(40, bx.y0 - 10), t: 60, n: 'POP!', c: 'x' });
+    if (b.pops <= Math.floor(b.maxPops / 2) && !b.half) { b.half = 1; b.ph = Math.max(b.ph, 1); S.pops.push({ x: b.x, y: 40, t: 60, n: 'ANGRY!', c: 'p' }); if (b.type === 'baron') { b.st = 'lift'; b.t = 0; b.ph = 2; } }
+    if (b.pops <= 0) { b.pops = 0; b.dieT = 1; b.vul = false; Chip.stop(); Chip.sfx('bossdie'); S.esh = []; this.addScore(20000 * S.round, b.x, 60, 'm'); }
   },
   stepBoss() {
     const S = this.S, b = S.boss, P = S.P, rx = this.L.boss.x, fy = 11 * TS, fm = this.fireMul(), sp = this.spd();
     b.t++; if (b.flash > 0) b.flash--;
+    if (b.calm > 0) b.calm--; else if (b.puff > 0) b.puff = Math.max(0, b.puff - 0.05);
+    if (b.stun > 0 && !b.dieT) { b.stun--; if (b.stun === 0 && b.st !== 'in') { b.st = b.type === 'grinder' ? 'up' : b.type === 'baron' && b.ph >= 2 ? 'lift' : 'idle'; b.t = 0; b.tug = 0; } }
     if (b.dieT) {
       b.dieT++;
       if (b.dieT % 6 === 0) { const bx = this.bossBoxes()[0] || { x0: b.x - 20, x1: b.x + 20, y0: b.y - 40, y1: b.y }; this.boom(bx.x0 + rr(S) * (bx.x1 - bx.x0), bx.y0 + rr(S) * (bx.y1 - bx.y0), 2); Chip.sfx('bigboom'); S.shake = 4; }
@@ -619,8 +745,10 @@ const G = {
       return;
     }
     const pb = this.pbox();
-    const touch = box => { if (P.rush > 0) { if (!P.hits.boss) { P.hits.boss = 1; this.hitBoss(10, P.x, P.y - 10, null); } return; } if (hit(pb, box)) this.hurt(b.x); };
-    if (b.type === 'vendo') {
+    const touch = box => { if (hit(pb, box)) this.hurt(b.x); };
+    if (b.stun > 0) {
+      // sagging after a POP: no attacks, just wobble (the ice blocks below still slide)
+    } else if (b.type === 'vendo') {
       // VENDO-MAX: a giant vending machine. Toss cans (they fizz on the floor) · spit coins low/high · hop and slam
       if (b.st === 'in') { b.x = Math.max(rx + 268, b.x - 1); if (b.x <= rx + 268) { b.st = 'idle'; b.t = 0; b.vul = true; } }
       else if (b.st === 'idle') { if (b.t > (b.ph ? 40 : 70)) { b.st = ['toss', 'coins', 'hop'][b.n = ((b.n || 0) + 1) % 3]; b.t = 0; } }
@@ -644,9 +772,17 @@ const G = {
     } else if (b.type === 'chiller') {
       // CHILLER: a flying freezer. Drops ice blocks (shadow first) that slide and stay a while as steps · a frost wave
       // along the floor (stand on a block or jump) · icicle fans
-      b.x += Math.sin(b.t / 50) * 0.8; b.x = clamp(b.x, rx + 40, rx + 280); b.y = 56 + Math.sin(b.t / 23) * 6;
+      // every few attacks it sinks low to DEFROST: the door hangs open, it drips, and fizz goes in half again as well
+      if (b.st !== 'vent') b.x += Math.sin(b.t / 50) * 0.8;
+      b.x = clamp(b.x, rx + 40, rx + 280); b.hy = b.hy == null ? 56 : b.hy;
+      b.hy += ((b.st === 'vent' && b.t < 130 ? 112 : 56) - b.hy) * 0.06; b.y = b.hy + Math.sin(b.t / 23) * (b.st === 'vent' ? 2 : 6);
       if (b.st === 'in') { if (b.t > 60) { b.st = 'idle'; b.t = 0; b.vul = true; } }
-      else if (b.st === 'idle') { if (b.t > (b.ph ? 40 : 70)) { b.st = ['blocks', 'wave', 'icicles'][b.n = ((b.n || 0) + 1) % 3]; b.t = 0; } }
+      else if (b.st === 'idle') { if (b.t > (b.ph ? 40 : 70)) { b.st = ['blocks', 'wave', 'vent', 'icicles'][b.n = ((b.n || 0) + 1) % 4]; b.t = 0; } }
+      else if (b.st === 'vent') {
+        if (b.t === 1) { Chip.sfx('warnlo'); S.pops.push({ x: b.x, y: 40, t: 50, n: 'DEFROST!', c: 'C' }); }
+        if (b.t > 30 && b.t < 130 && S.frame % 4 === 0) S.fx.push({ k: 'drop', x: b.x + (rr(S) - 0.5) * 44, y: b.y + 22, vx: 0, vy: 0.5, t: 30 });
+        if (b.t > (b.ph ? 150 : 170)) { b.st = 'idle'; b.t = 0; }
+      }
       else if (b.st === 'blocks') {
         const n = b.ph ? 3 : 2;
         if (b.t % 50 === 1 && b.t < n * 50) { const tx = clamp(P.x + (rr(S) - 0.5) * 40, rx + 24, rx + 296); S.esh.push({ k: 'shadow', x: tx, y: fy, vx: 0, vy: 0, t: 0, life: 40 }); b.drop = (b.drop || []).concat([{ x: tx, at: b.t + 40 }]); Chip.sfx('warnlo'); }
@@ -677,7 +813,21 @@ const G = {
       // BARON FLAT: on his roller — sends flat-rollers along the floor (jump them), homing flat-missiles (shoot them down);
       // at half health he takes off and stamps from the air (shadows), then lands to roll again
       if (b.st === 'in') { b.x = Math.max(rx + 250, b.x - 1); if (b.x <= rx + 250) { b.st = 'idle'; b.t = 0; b.vul = true; } }
-      else if (b.st === 'idle') { b.y = fy; if (b.t > (b.ph ? 40 : 60)) { b.st = b.ph >= 2 ? ['stamp', 'missiles', 'stamp', 'roll'][b.n = ((b.n || 0) + 1) % 4] : ['roll', 'missiles'][b.n = ((b.n || 0) + 1) % 2]; b.t = 0; if (b.st === 'stamp' && b.ph >= 2) b.st = 'lift'; } }
+      else if (b.st === 'idle') { b.y = fy; if (b.t > (b.ph ? 40 : 60)) { b.st = b.ph >= 2 ? ['stamp', 'suck', 'missiles', 'stamp', 'roll', 'suck'][b.n = ((b.n || 0) + 1) % 6] : ['roll', 'missiles', 'suck'][b.n = ((b.n || 0) + 1) % 3]; b.t = 0; b.tug = 0; if (b.st === 'stamp' && b.ph >= 2) b.st = 'lift'; } }
+      else if (b.st === 'suck') {
+        // the hose: it drinks the fizz out of Pip's can and drags him in. Spray straight into it to blow it back
+        const nz = this.nozzle(), on = b.t > 40 && b.t < 260;
+        if (b.t < 40 && b.t % 10 === 0) Chip.sfx('warnlo');
+        if (on) {
+          if (b.t % 8 === 0) Chip.sfx('suck');
+          const dx = nz.x - P.x, dy = nz.y - (P.y - 10), d = Math.hypot(dx, dy) || 1, pull = 0.16 * sp * Math.min(1, 140 / d);
+          if (S.mode === 'play' && !P.inv) { P.x += dx / d * pull * 4.5; if (P.st !== 'ground') P.vy += dy / d * pull * 0.5; if (!S.over) S.fz = Math.max(0, S.fz - 0.8); }
+          if (S.frame % 2 === 0) { const a = rr(S) * Math.PI * 2, r = 30 + rr(S) * 40; S.fx.push({ k: 'suck', x: nz.x + Math.cos(a) * r, y: nz.y + Math.sin(a) * r, tx: nz.x, ty: nz.y, t: 16 }); }
+          b.tug = Math.max(0, (b.tug || 0) - 0.25);
+          touch({ x0: nz.x - 8, x1: nz.x + 8, y0: nz.y - 8, y1: nz.y + 8 });
+        }
+        if (b.t > 280) { b.st = b.ph >= 2 ? 'lift' : 'idle'; b.t = 0; b.tug = 0; }
+      }
       else if (b.st === 'roll') {
         if (b.t === 20 || (b.ph && b.t === 75)) { S.esh.push({ k: 'roller', x: b.x - 34, y: fy - 11, vx: -2.1 * sp, vy: 0, t: 0, r: 11 }); Chip.sfx('roll'); }
         if (b.t > 140) { b.st = 'idle'; b.t = 0; }
@@ -713,7 +863,7 @@ const G = {
     for (const k of S.blocks) {
       if (k.vy) continue;
       const top = k.y - 16;
-      if (P.x > k.x - 14 && P.x < k.x + 14 && P.vy >= 0 && P.y >= top && P.y <= top + 5 && P.st !== 'ground') { P.y = top; P.vy = 0; P.st = 'ground'; P.onFloor = T.ICE; P.jetUsed = false; P.jetT = 0; P.coyote = 0; P.onBlock = k; }
+      if (P.x > k.x - 14 && P.x < k.x + 14 && P.vy >= 0 && P.y >= top && P.y <= top + 5 && P.st !== 'ground') { P.y = top; P.vy = 0; P.st = 'ground'; P.onFloor = T.ICE; P.coyote = 0; P.onBlock = k; }
     }
     if (P.onBlock) {
       const k = P.onBlock;
@@ -736,6 +886,7 @@ const G = {
       f.x += f.vx || 0; f.y += f.vy || 0;
       if (f.k === 'drop' || f.k === 'chip' || f.k === 'bolt' || f.k === 'sugar') f.vy += 0.15;
       if (f.k === 'foam') { f.vy -= 0.02; f.vx *= 0.96; }
+      if (f.k === 'suck') { f.x += (f.tx - f.x) * 0.18; f.y += (f.ty - f.y) * 0.18; }
     }
     S.fx = S.fx.filter(f => f.t > 0 || (f.k === 'boom' && f.t >= 0));
     for (const p of S.pops) { p.t--; p.y -= 0.35; }
@@ -765,6 +916,7 @@ const G = {
     this.drawSigns(cam);
     this.drawVents(cam);
     ctx.drawImage(this.strip, cam, 0, SW, FH, cam, 0, SW, FH);
+    this.drawFlat(cam);
     this.drawLive(cam, th);
     this.drawChecks();
     for (const d of S.drops) this.drawDrop(d);
@@ -775,9 +927,12 @@ const G = {
     for (const e of S.esh) this.drawEShot(e);
     this.drawPlayer();
     for (const s of S.shots) this.drawShot(s);
+    this.drawSpray();
+    this.drawBursts();
     this.drawFx();
-    for (const p of S.pops) D.text(p.n, p.x, p.y - 8, p.c, { a: 'c' });
+    for (const p of S.pops) { const w = D.tw(p.n) / 2 + 2; D.text(p.n, clamp(p.x, cam + w, cam + SW - w), p.y - 8, p.c, { a: 'c' }); }
     ctx.restore();
+    if (S.flash > 0) { if (S.flash-- & 1) { ctx.globalAlpha = 0.5; D.rect(0, 0, SW, SH, '7'); ctx.globalAlpha = 1; } }
     this.drawHud();
     if (S.warnT > 0 && (S.warnT >> 3) % 2) { D.rect(0, 92, SW, 34, 'r'); D.rect(0, 94, SW, 30, 'q'); D.text('WARNING!', 160, 98, 'l', { a: 'c', s: 2 }); D.text('A HUGE FLATBOT IS COMING', 160, 115, '7', { a: 'c' }); }
     if (S.mode === 'intro') this.drawIntro();
@@ -794,6 +949,24 @@ const G = {
       D.px(x, y, th.farHi); if (i % 3 === 0) { D.px(x + 1, y, th.farHi); D.px(x, y + 1, th.farHi); }
     }
   },
+  // grey over the flattened streets' tiles not fizzed yet; a just-fizzed tile flashes white once
+  drawFlat(cam) {
+    const S = this.S, L = this.L, f = this.def().flat; if (!f) return;
+    const c0 = Math.floor(cam / TS), c1 = c0 + 21;
+    for (const [a, b] of f) for (let c = Math.max(a, c0); c <= Math.min(b, c1, L.W - 1); c++) for (let r = 0; r < 13; r++) {
+      const k = r * L.W + c, v = L.g[k]; if (!v || v === T.SYRUP || v === T.SPIKE) continue;
+      const t = S.fizzed[k];
+      if (!t) D.g.drawImage(this.grey, c * TS, r * TS, TS, TS, c * TS, r * TS, TS, TS);
+      else if (S.frame - t < 6) D.rect(c * TS, r * TS, TS, TS, '7');
+    }
+    // a hint over a grey street: the town's name board, faded
+    for (const [a] of f) if (a * TS > cam - SW && a * TS < cam + SW) { const pct = this.zonePct(a); if (pct < 100) D.text('BUBBLE TOWN ' + pct + '%', a * TS + 8, 22, pct > 60 ? 'C' : '8'); }
+  },
+  zonePct(a) {
+    const S = this.S, L = this.L, f = this.def().flat.find(z => z[0] === a); let n = 0, m = 0;
+    for (let c = f[0]; c <= Math.min(f[1], L.W - 1); c++) for (let r = 0; r < 13; r++) { const k = r * L.W + c, v = L.g[k]; if (!v || v === T.SYRUP || v === T.SPIKE) continue; n++; if (S.fizzed[k]) m++; }
+    return n ? Math.round(100 * m / n) : 100;
+  },
   drawSigns(cam) {
     const S = this.S, L = this.L, sg = this.def().signs; if (!sg || !sg.length) return;
     const k = this.keys();
@@ -806,26 +979,32 @@ const G = {
       for (let i = 0; i < w; i += 8) D.px(x + i + ((f >> 3) % 8), y + 1, (i >> 3) % 2 ? 'm' : 'C');   // chasing bulbs
       const cx = x + 22, cy = y + 24;
       if (kind === 'shake') {
-        const ph = (f >> 3) & 1; D.text(ph ? '←' : '→', cx - 12, y + 6, 'm'); D.text(ph ? '→' : '←', cx + 4, y + 6, 'm');
-        D.spr(ph ? 'pip_shake' : 'pip_stand', cx - 8, cy - 8 + 0, { s: 1 }); D.spr(ph ? 'can_hot' : 'can', cx + (ph ? 1 : -2), cy - 6 + (ph ? -6 : 2));
-        D.text('SHAKE!', x + 44, y + 8, 'C'); D.text('= FIZZ', x + 44, y + 20, '7');
+        // the can fills by itself as Pip runs (bubbles rise out of it); the gauge fills along
+        const fr = (f >> 3) % 3; D.spr('pip_run' + fr, cx - 8, cy - 8 + (fr === 1 ? -1 : 0)); D.spr('can', cx + 4, cy + 2);
+        for (let i = 0; i < 3; i++) D.px(cx + 6 + i * 2, cy - 2 - ((f + i * 9) % 18) / 2, i % 2 ? '7' : 'B');
+        D.text('RUN =', x + 44, y + 8, 'C'); D.text('FIZZ UP', x + 44, y + 20, '7');
         for (let i = 0; i < 4; i++) D.rect(x + 44 + i * 13, y + 32, 11, 6, i <= (f >> 5) % 4 ? 'C' : '2');
-      } else if (kind === 'shot') {
-        D.spr('pip_stand', cx - 8, cy - 8); D.spr('can', cx - 2, cy + 2);
-        const bx = cx + 6 + ((f * 2) % 30); D.spr('bubble', bx, cy + 4);
-        D.text(k.B + ' SHOT', x + 44, y + 10, 'm'); D.text('BUBBLES', x + 44, y + 24, '7');
-      } else if (kind === 'jet') {
-        const ph = (f % 90), up = ph < 30 ? ph : ph < 60 ? 30 : 90 - ph;
-        D.spr(up > 10 ? 'pip_jump' : 'pip_stand', cx - 8, cy - 4 - up * 0.5); if (up > 16 && up < 30) for (let i = 0; i < 3; i++) D.px(cx + i - 1, cy + 22 - up * 0.5 + i * 2, 'x');
-        D.text(k.A + ' ' + k.A, x + 44, y + 8, 'm'); D.text('FIZZ JET', x + 44, y + 20, '7'); D.text('USES 1', x + 44, y + 32, 'C');
+      } else if (kind === 'spray') {
+        const ph = f % 90, on = ph > 20 && ph < 70, back = on ? (ph - 20) * 0.5 : ph >= 70 ? 25 : 0;
+        D.spr('pip_stand', cx - 8 - back * 0.4, cy - 8); D.spr('can', cx - 2 - back * 0.4, cy + 2);
+        if (on) for (let i = 0; i < 6; i++) D.px(cx + 6 - back * 0.4 + ((f * 3 + i * 7) % 30), cy + 5 + ((i * 5 + f) % 5) - 2, i % 2 ? '7' : 'B');
+        D.text('HOLD ' + k.B, x + 44, y + 8, 'm'); D.text('SPRAY!', x + 44, y + 20, '7'); D.text('PUSHES', x + 44, y + 32, 'C');
+      } else if (kind === 'fly') {
+        const ph = f % 100, up = ph < 50 ? ph * 0.5 : Math.max(0, 25 - (ph - 50) * 0.5);
+        D.spr(up > 2 ? 'pip_jump' : 'pip_stand', cx - 8, cy - 8 - up); D.spr('can_d', cx - 3, cy + 12 - up);
+        if (ph < 50) for (let i = 0; i < 5; i++) D.px(cx + ((i * 3 + f) % 5) - 2, cy + 18 - up + i * 3 + ((f >> 1) % 3), i % 2 ? '7' : 'B');
+        D.text('↓+' + k.B, x + 44, y + 8, 'm'); D.text('FLY UP', x + 44, y + 20, '7'); D.text('AIM=GO', x + 44, y + 32, 'C');
       } else if (kind === 'pop') {
-        const ph = f % 100, lv = Math.min(3, ph / 25 | 0);
-        D.spr('pip_stand', cx - 8, cy - 8); D.spr(lv ? 'can_hot' : 'can', cx - 2, cy + 2);
-        if (ph > 80) { const r = 6 + (ph - 80); D.g.strokeStyle = BB.PAL.x; D.g.beginPath(); D.g.arc(cx + 10 + (ph - 80) * 2, cy + 6, 4 + 3, 0, 7); D.g.stroke(); }
-        D.text('HOLD ' + k.B, x + 44, y + 8, 'm'); D.text('POP SHOT', x + 44, y + 20, '7'); D.text('PIERCES', x + 44, y + 32, 'C');
-      } else if (kind === 'rush') {
-        const ph = f % 80; D.spr(ph > 30 && ph < 56 ? 'pip_rush' : 'pip_stand', cx - 12 + (ph > 30 && ph < 56 ? (ph - 30) : 0) * 0.5, cy - 8);
-        D.text('↓ + ' + k.B, x + 44, y + 8, 'm'); D.text('FIZZ RUSH', x + 44, y + 20, '7'); D.text('USES 2', x + 44, y + 32, 'C');
+        const ph = f % 120, sc = ph < 50 ? 1 + ph / 70 : ph < 90 ? 1.7 : 0;
+        D.spr('pip_stand', cx - 14, cy - 8); D.spr('can', cx - 8, cy + 2);
+        if (sc) { D.g.save(); D.g.translate(cx + 14, cy + 16); D.g.scale(sc, sc); D.spr('walker0', -8, -16 - (ph > 50 ? (ph - 50) * 0.05 : 0)); D.g.restore(); }
+        else { D.g.strokeStyle = BB.PAL.x; D.g.beginPath(); D.g.arc(cx + 14, cy + 4, 4 + (ph - 90) * 0.6, 0, 7); D.g.stroke(); }
+        D.text('FILL IT', x + 44, y + 8, 'm'); D.text('POP IT', x + 44, y + 20, '7'); D.text('CHAIN!', x + 44, y + 32, 'x');
+      } else if (kind === 'hot') {
+        const ph = (f >> 3) & 1;
+        D.text(ph ? '←' : '→', cx - 12, y + 6, 'm'); D.text(ph ? '→' : '←', cx + 4, y + 6, 'm');
+        D.spr(ph ? 'pip_shake' : 'pip_stand', cx - 8, cy - 8); D.spr('can_hot', cx + (ph ? 1 : -2), cy - 6 + (ph ? -6 : 2));
+        D.text('MAX AND', x + 44, y + 8, 'p'); D.text('SHAKE ON', x + 44, y + 20, '7'); D.text(k.B + ' BLOW!', x + 44, y + 32, 'm');
       }
     }
   },
@@ -897,8 +1076,19 @@ const G = {
     D.rect(x + 6, pr.top + 2, 4, 3, c >= 70 && c < 100 && (c >> 2) % 2 ? 'p' : 'r');
   },
   drawEnemy(e) {
-    const S = this.S, f = S.frame, flip = e.dir < 0, tint = e.flash > 0 && (e.flash & 1) ? '7' : null;
-    const o = { flip, tint };
+    const S = this.S, f = S.frame, flip = e.dir < 0, fl = e.flash > 0 && (e.flash & 1);
+    const tint = e.bal ? (fl ? { 9: '7', 8: '7' } : { 9: 't', 8: 's', 2: 'u', 3: 'u' }) : fl ? '7' : null;
+    const o = { flip, tint }, d = EN[e.type];
+    // swelling: drawn scaled about its middle; a balloon gets a string and a shine
+    const k = e.bal ? 1.7 + Math.sin(e.t / 9) * 0.05 : 1 + (e.puff / d.cap) * 0.5;
+    if (k !== 1) { const g = D.g, cy = e.y - d.h / 2; g.save(); g.translate(e.x, cy); g.scale(k, k * (e.bal ? 0.95 : 1)); g.translate(-e.x, -cy);
+      if (e.bal) { D.px(e.x, e.y + 2, '8'); D.px(e.x + 1, e.y + 4, '8'); D.px(e.x, e.y + 6, '8'); } }
+    this.drawBot(e, o, f);
+    if (k !== 1) { D.g.restore(); if (e.bal) { const r = d.h * 0.85; D.rect(e.x - r * 0.45, e.y - d.h * 1.25, 2, 2, '7'); D.px(e.x - r * 0.45 + 2, e.y - d.h * 1.25 + 2, '7'); } }
+    if (e.puff > 0 && !e.bal && (f >> 2) % 2) D.px(e.x + ((f >> 1) % 5) - 2, e.y - d.h * (1 + e.puff / d.cap * 0.5) - 2, 'B');
+  },
+  drawBot(e, o, f) {
+    const tint = o.tint;
     if (e.type === 'walker') D.spr('walker' + ((e.t >> 3) & 1), e.x - 8, e.y - 16, o);
     else if (e.type === 'hopper') D.spr(e.st === 'air' ? 'hopper1' : 'hopper0', e.x - 8, e.y - 16 + (e.st === 'crouch' ? 2 : 0), o);
     else if (e.type === 'drone') D.spr('drone' + ((f >> 1) & 1), e.x - 8, e.y - 12, o);
@@ -923,15 +1113,16 @@ const G = {
     else if (e.k === 'roller') { const g = D.g; g.fillStyle = BB.PAL['1']; g.beginPath(); g.arc(e.x, e.y, 12, 0, 7); g.fill(); g.fillStyle = BB.PAL['9']; g.beginPath(); g.arc(e.x, e.y, 10, 0, 7); g.fill(); const a = e.t / 5; for (let i = 0; i < 4; i++) D.rect(e.x + Math.cos(a + i * Math.PI / 2) * 6 - 1, e.y + Math.sin(a + i * Math.PI / 2) * 6 - 1, 3, 3, '8'); D.rect(e.x - 2, e.y - 2, 4, 4, 'q'); }
     else if (e.k === 'missile') { const a = Math.atan2(e.vy, e.vx); D.g.save(); D.g.translate(e.x, e.y); D.g.rotate(a); D.rect(-6, -2, 10, 4, '8'); D.rect(-6, -2, 10, 1, '7'); D.rect(4, -1, 2, 2, 'q'); D.rect(-8, -3, 2, 6, '9'); D.rect(-10 - (f & 1) * 2, -1, 3, 2, 'n'); D.g.restore(); }
   },
-  drawShot(s) {
-    if (!s.pop) { D.spr('bubble', s.x - 2, s.y - 2); return; }
-    const g = D.g, r = s.r, f = this.S.frame;
-    g.fillStyle = BB.PAL.y; g.beginPath(); g.arc(s.x, s.y, r + 1, 0, 7); g.fill();
-    g.fillStyle = BB.PAL.x; g.beginPath(); g.arc(s.x, s.y, r, 0, 7); g.fill();
-    g.fillStyle = BB.PAL.B; g.beginPath(); g.arc(s.x - r * 0.3, s.y - r * 0.3, r * 0.55, 0, 7); g.fill();
-    D.rect(s.x - r * 0.5, s.y - r * 0.6, 2, 2, '7');
-    const m = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / m, uy = s.vy / m;
-    for (let i = 0; i < s.pop + 1; i++) { const a = f / 4 + i * 2.1, k = r + 3 + i * 3, w = Math.sin(a) * r * 0.7; D.px(s.x - ux * k - uy * w, s.y - uy * k + ux * w, i % 2 ? '7' : 'x'); }
+  drawShot(s) { D.spr('bubble', s.x - 2, s.y - 2); },
+  drawSpray() {
+    const S = this.S, g = D.g;
+    for (const s of S.sprays) { const k = s.t / s.life, r = 1.5 + k * 2.5; g.fillStyle = BB.PAL[k < 0.3 ? '7' : k < 0.7 ? 'B' : 'x']; g.beginPath(); g.arc(s.x, s.y, r, 0, 7); g.fill(); }
+    // the geyser: a column of foam under Pip while it lasts
+    if (S.geyT > 0) { const P = S.P; S.geyT--; for (let i = 0; i < 6; i++) { const y = P.y + i * 18 + ((S.frame * 4) % 18), w = 6 + i * 3 + ((S.frame + i) % 3); g.fillStyle = BB.PAL[i % 2 ? 'B' : '7']; g.beginPath(); g.arc(P.x + Math.sin(S.frame / 3 + i) * 2, y, w, 0, 7); g.fill(); } }
+  },
+  drawBursts() {
+    const g = D.g;
+    for (const b of this.S.bursts) { const a = 1 - b.r / b.rMax; g.globalAlpha = Math.max(0.15, a); g.strokeStyle = BB.PAL[b.gey ? 'm' : 'x']; g.lineWidth = b.gey ? 3 : 2; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.stroke(); g.lineWidth = 1; g.globalAlpha = 1; }
   },
   drawBlock(k) {
     const x = k.x - 12, y = k.y - 16, fl = k.t > 280 && (k.t >> 2) % 2;
@@ -941,34 +1132,45 @@ const G = {
   drawPlayer() {
     const S = this.S, P = S.P; if (!P) return;
     if (S.mode === 'dying' && S.how === 'fall') return;
-    if (P.inv > 0 && P.inv < 900 && S.mode === 'play' && P.rush <= 0 && (P.inv >> 2) % 2) return;
+    if (P.inv > 0 && P.inv < 900 && S.mode === 'play' && !S.geyT && (P.inv >> 2) % 2) return;
     const f = S.frame, flip = P.face < 0, x = Math.round(P.x - 8), y = Math.round(P.y - 24);
     let name = 'pip_stand';
-    const shaking = P.shake > 0 && P.st === 'ground';
+    const shaking = P.shake > 0, spraying = P.spray > 0 && S.mode === 'play';
     if (S.mode === 'dying') name = 'pip_hurt';
     else if (S.mode === 'clear') name = S.t > 60 ? 'pip_run' + ((S.t >> 3) % 3) : 'pip_cheer';
-    else if (P.rush > 0) name = 'pip_rush';
     else if (P.hurt > 0) name = 'pip_hurt';
-    else if (shaking || (P.aimT > 0 || IN.h('u')) && S.mode === 'play') name = 'pip_shake';
+    else if (shaking) name = 'pip_shake';
+    else if (spraying) name = P.st !== 'ground' ? (P.ay > 0.3 ? 'pip_jump' : 'pip_fall') : P.ay < -0.3 ? 'pip_shake' : 'pip_stand';
     else if (P.st !== 'ground') name = P.vy < 0 ? 'pip_jump' : 'pip_fall';
     else if (Math.abs(P.vx) > 0.2) name = 'pip_run' + ((P.t >> 3) % 3);
     else if ((f % 200) < 6) name = 'pip_blink';
     const bob = name.startsWith('pip_run') && ((P.t >> 3) % 3) === 1 ? -1 : 0;
     D.spr(name, x, y + bob, { flip });
-    // the can: in the hand, waggled while shaking, nozzle down for the jet, behind for the rush
-    const hot = S.fz >= PMAX || S.chg >= CHARGE0 && (f >> 2) & 1;
+    // the can: in the hand, waggled while shaking, pointed along the spray; hot and swelling past full
+    const hot = S.fz >= PMAX && ((f >> 2) & 1 || S.over);
     if (S.mode === 'dying' || name === 'pip_hurt') return;
-    if (P.rush > 0) { D.spr('can', flip ? x + 14 : x - 3, y + 13, { flip, rot: flip ? -Math.PI / 2 : Math.PI / 2 }); return; }
-    if (P.jetT > 0 || (P.st !== 'ground' && P.jetUsed && P.vy < 0)) { D.spr('can_d', flip ? x + 1 : x + 6, y + 20, { flip }); return; }
-    if (!shaking && name === 'pip_shake') { const dia = IN.h('l') || IN.h('r'); D.spr(hot ? 'can_hot' : 'can', flip ? x + 2 - (dia ? 2 : 0) : x + 9 + (dia ? 2 : 0), y + 2, { flip, rot: dia ? (flip ? -0.6 : 0.6) : 0 }); return; }
-    if (shaking || name === 'pip_cheer') { const k = (P.t >> 1) % 3; D.spr(hot ? 'can_hot' : 'can', flip ? x + 3 - (k === 1 ? 1 : 0) : x + 8 + (k === 1 ? 1 : 0), y + 4 - k * 2, { flip, rot: (k - 1) * 0.35 * (flip ? -1 : 1) }); return; }
-    D.spr(hot ? 'can_hot' : 'can', flip ? x + 3 : x + 8, y + 11 + bob, { flip });
-    if (S.chg >= CHARGE0) { const lv = this.chargeLv(), c = this.canPos(); for (let i = 0; i < 3 + lv; i++) { const a = f / 3 + i * 2.1, r = 9 - ((f + i * 5) % 9); D.px(c.x + Math.cos(a) * r, c.y - 2 + Math.sin(a) * r, lv >= 3 ? 'm' : 'x'); } }
+    const can = S.over ? ((f >> (S.fuse < 50 ? 1 : 2)) & 1 ? 'can_hot' : 'can') : hot ? 'can_hot' : 'can';
+    if (spraying) {
+      if (P.ay > 0.5 && Math.abs(P.ax) < 0.5) { D.spr('can_d', flip ? x + 1 : x + 6, y + 20, { flip }); return; }
+      const rot = Math.atan2(P.ay, Math.abs(P.ax)) * (flip ? -1 : 1);
+      D.spr(can, flip ? x + 1 : x + 10, y + 9 + P.ay * 6, { flip, rot: rot + (flip ? -Math.PI / 2 : Math.PI / 2) });
+      return;
+    }
+    if (shaking || name === 'pip_cheer') {
+      const k = (P.t >> 1) % 3, sw = S.over ? 1 + (S.over / OVER_MAX) * 0.6 : 1;
+      if (sw > 1) { const cx2 = flip ? x + 5 : x + 10, cy2 = y + 8 - k * 2; D.g.save(); D.g.translate(cx2, cy2); D.g.scale(sw, sw); D.g.translate(-cx2, -cy2); }
+      D.spr(can, flip ? x + 3 - (k === 1 ? 1 : 0) : x + 8 + (k === 1 ? 1 : 0), y + 4 - k * 2, { flip, rot: (k - 1) * 0.35 * (flip ? -1 : 1) });
+      if (sw > 1) D.g.restore();
+      return;
+    }
+    if (S.over) { const sw = 1 + (S.over / OVER_MAX) * 0.6, cx2 = flip ? x + 5 : x + 10, cy2 = y + 15; D.g.save(); D.g.translate(cx2, cy2); D.g.scale(sw, sw); D.g.translate(-cx2, -cy2); D.spr(can, flip ? x + 3 : x + 8, y + 11 + bob, { flip }); D.g.restore(); return; }
+    D.spr(can, flip ? x + 3 : x + 8, y + 11 + bob, { flip });
   },
   drawFx() {
     for (const f of this.S.fx) {
       if (f.k === 'foam') { D.px(f.x, f.y, f.t > 12 ? '7' : f.t > 6 ? 'B' : 'x'); if (f.t > 14) D.px(f.x + 1, f.y, '7'); }
       else if (f.k === 'drop') D.px(f.x, f.y, f.t > 12 ? 'B' : 'C');
+      else if (f.k === 'suck') D.px(f.x, f.y, f.t > 8 ? '6' : '5');
       else if (f.k === 'dust') D.px(f.x, f.y, f.t > 8 ? '8' : '9');
       else if (f.k === 'spark') D.px(f.x, f.y, f.t & 2 ? 'l' : '7');
       else if (f.k === 'chip') D.rect(f.x, f.y, 2, 2, f.c);
@@ -978,10 +1180,26 @@ const G = {
       else if (f.k === 'boom') { const n = f.t < 6 ? 0 : f.t < 14 ? 1 : 2, s = f.big ? 2 : 1; D.spr('boom' + n, f.x - 4 * s - (n === 2 ? s : 0), f.y - 4 * s, { s }); }
     }
   },
+  // the boss swells as fizz goes in (and wobbles near bursting); after a POP it sags for a moment
   drawBoss() {
+    const S = this.S, b = S.boss, f = S.frame;
+    if (b.dieT && (b.dieT >> 2) % 2) return;
+    if (b.type === 'grinder') { const rx = this.L.boss.x, R = D.rect; R(rx, 8, 320, 6, '1'); R(rx, 9, 320, 3, 'F'); for (let k = 0; k < 320; k += 16) R(rx + k, 9, 2, 3, 'e'); }
+    const k = b.cap ? clamp(b.puff / b.cap, 0, 1) : 0, st = b.stun > 0 ? Math.min(1, b.stun / 20) : 0;
+    let sx = 1 + 0.16 * k, sy = 1 + 0.12 * k;
+    if (k > 0.7) { const w = Math.sin(f * 0.9) * 0.025 * (k - 0.7) / 0.3; sx += w; sy -= w; }
+    sx += 0.12 * st; sy -= 0.16 * st;
+    const bx = this.bossBoxes()[0], g = D.g;
+    if (!bx || (sx === 1 && sy === 1)) return this.drawBossBody();
+    // anchor: the floor for the ones standing on it, the middle for the flyers
+    const ax = (bx.x0 + bx.x1) / 2, ay = b.type === 'vendo' || (b.type === 'baron' && b.y >= 11 * TS - 1) ? bx.y1 + (b.type === 'baron' ? 8 : 0) : (bx.y0 + bx.y1) / 2;
+    g.save(); g.translate(ax, ay); g.scale(sx, sy); g.translate(-ax, -ay); this.drawBossBody(); g.restore();
+    // near bursting: fizz leaks out of the seams
+    if (k > 0.75 && f % 3 === 0) S.fx.push({ k: 'foam', x: bx.x0 + rr(S) * (bx.x1 - bx.x0), y: bx.y0 + rr(S) * (bx.y1 - bx.y0), vx: (rr(S) - 0.5) * 1.5, vy: -0.6, t: 16 });
+  },
+  drawBossBody() {
     const S = this.S, b = S.boss, f = S.frame, fl = b.flash > 0 && (b.flash & 1), fy = 11 * TS;
     const R = (x, y, w, h, c) => D.rect(x, y, w, h, fl ? '7' : c);
-    if (b.dieT && (b.dieT >> 2) % 2) return;
     if (b.type === 'vendo') {
       const x = Math.round(b.x - 28), y = Math.round(b.y - 96 + (b.hopY || 0)), angry = b.ph > 0;
       R(x - 1, y - 1, 58, 98, '1'); R(x, y, 56, 96, angry ? 'q' : 'p'); R(x, y, 56, 3, 's'); R(x + 53, y, 3, 96, 'r');
@@ -1000,6 +1218,7 @@ const G = {
     } else if (b.type === 'chiller') {
       const x = Math.round(b.x - 24), y = Math.round(b.y - 20);
       R(x - 1, y - 1, 50, 42, '1'); R(x, y, 48, 40, '6'); R(x, y, 48, 2, '7'); R(x + 46, y, 2, 40, '5'); R(x, y + 18, 48, 2, '5');
+      if (b.st === 'vent' && b.t > 20) { R(x + 2, y + 20, 44, 18, '1'); R(x + 4, y + 22, 40, 14, 'C'); for (let i = 0; i < 4; i++) R(x + 7 + i * 10, y + 24, 6, 10, (f >> 3) + i & 1 ? '7' : 'A'); R(x - 10, y + 20, 10, 18, '6'); R(x - 10, y + 20, 10, 1, '7'); }
       R(x + 6, y + 4, 36, 12, '1'); const eye = b.st === 'wave' && b.t < 30 ? 'p' : 'y'; R(x + 8, y + 6, 12, 8, eye); R(x + 28, y + 6, 12, 8, eye); R(x + 10 + Math.round(Math.sin(f / 20) * 2), y + 8, 4, 4, '1'); R(x + 30 + Math.round(Math.sin(f / 20) * 2), y + 8, 4, 4, '1');
       R(x + 40, y + 22, 3, 12, '8');
       for (let i = 0; i < 6; i++) R(x + 4 + i * 8, y + 40, 4, 3 + (i % 2) * 3, 'x');
@@ -1008,7 +1227,6 @@ const G = {
       if (f % 3 === 0) S.fx.push({ k: 'foam', x: b.x + (rr(S) - 0.5) * 40, y: b.y + 22, vx: 0, vy: 0.6, t: 20 });
     } else if (b.type === 'grinder') {
       const rx = this.L.boss.x, x = Math.round(b.x), cy = Math.round(b.cy);
-      R(rx, 8, 320, 6, '1'); R(rx, 9, 320, 3, 'F'); for (let k = 0; k < 320; k += 16) R(rx + k, 9, 2, 3, 'e');   // the rail
       R(x - 12, 4, 24, 12, '1'); R(x - 11, 5, 22, 10, 'F'); R(x - 9, 6, 18, 2, 'E');
       R(x - 2, 16, 4, cy - 16, '9'); R(x - 1, 16, 1, cy - 16, '8');
       // the core: a jar of glowing syrup
@@ -1035,6 +1253,13 @@ const G = {
       R(x - 15, by + 7, 3, 20, '5');
       R(x - 26, by + 32, 52, 10, '2'); for (let i = 0; i < 6; i++) R(x - 22 + i * 8, by + 34, 5, 6, ((f >> 3) + i) % 3 ? 'q' : 'p');
       R(x - 34, by + 10, 8, 20, '9'); R(x + 26, by + 10, 8, 20, '9'); R(x - 36, by + 30, 12, 6, '8'); R(x + 24, by + 30, 12, 6, '8');   // arms
+      // the hose: out and drinking in 'suck' (the mouth swells red as Pip blows back into it)
+      if (b.st === 'suck' && !b.stun) {
+        const nz = this.nozzle(), ext = Math.min(1, b.t / 30), hx = x - 30, hy = by + 30, mx = Math.round(hx + (nz.x - hx) * ext), my = Math.round(hy + (nz.y - hy) * ext);
+        for (let i = 0; i <= 8; i++) { const k = i / 8, px = hx + (mx - hx) * k, py = hy + (my - hy) * k + Math.sin(k * Math.PI) * 6 + Math.sin(f / 3 + i) * (b.t > 40 ? 1 : 0); R(Math.round(px) - 3, Math.round(py) - 3, 6, 6, '1'); R(Math.round(px) - 2, Math.round(py) - 2, 4, 4, i % 2 ? 'e' : 'F'); }
+        const tg = clamp((b.tug || 0) / TUG, 0, 1), sw = Math.round(tg * 4), mc = tg > 0.6 && (f >> 1) & 1 ? 'p' : tg > 0.3 ? 'q' : '9';
+        R(mx - 7 - sw, my - 8 - sw, 9 + sw, 16 + sw * 2, '1'); R(mx - 6 - sw, my - 7 - sw, 7 + sw, 14 + sw * 2, mc); R(mx - 6 - sw, my - 4, 3, 8, '0'); R(mx - 2, my - 5, 3, 10, '8');
+      }
       R(x + 20, by - 8, 6, 8, '8'); if (b.st === 'missiles') R(x + 21, by - 10, 4, 2, (f >> 2) & 1 ? 'p' : 'n');
     }
   },
@@ -1057,10 +1282,13 @@ const G = {
       if (k > 0) D.rect(x + 1, 229, Math.round(25 * k), 7, full ? ((f >> 2) & 1 ? 'p' : 'n') : ready ? 'C' : 'i');
       if (ready && !full) { D.rect(x + 1, 229, Math.round(25 * k), 1, 'B'); for (let j = 0; j < 3; j++) D.px(x + 4 + ((f / 2 + j * 9) % 22), 234 - ((f + j * 5) % 5), '7'); }
     }
-    if (S.chg >= CHARGE0) { const lv = this.chargeLv(); D.text('POP ' + lv, 168, 229, (f >> 2) & 1 ? 'x' : '7'); }
-    else if (S.over > 2) D.text('STOP!', 168, 229, (f >> 2) & 1 ? 'p' : 'l');
-    else if (S.burst > 0) D.text('PSSHH', 168, 229, 'x');
-    if (S.boss) { D.text('BOSS', 218, 229, 'p'); D.rect(252, 229, 62, 7, '1'); D.rect(253, 230, Math.round(60 * S.boss.hp / S.boss.max), 5, S.boss.hp < S.boss.max / 2 && (f >> 3) & 1 ? 'n' : 'p'); }
+    // the hot can: the geyser's multiplier and the fuse burning down
+    if (S.over) { D.text('HOT x' + this.overMul(), 162, 229, (f >> 2) & 1 ? 'p' : 'l'); D.rect(162, 237, Math.round(48 * clamp(S.fuse / FUSE, 0, 1)), 2, S.fuse < 50 ? 'p' : 'n'); }
+    else if (S.geyT > 0) D.text('GEYSER!', 162, 229, (f >> 1) & 1 ? 'm' : '7');
+    else if (S.chain > 1) D.text('CHAIN ' + S.chain, 162, 229, 'x');
+    // the boss: its POPS left (bubbles), and how full it is
+    if (S.boss) { const b = S.boss; for (let i = 0; i < b.maxPops; i++) { const on = i < b.pops; D.g.fillStyle = BB.PAL[on ? 'x' : '2']; D.g.beginPath(); D.g.arc(222 + i * 8, 232, 3, 0, 7); D.g.fill(); if (on) D.px(221 + i * 8, 231, '7'); }
+      const bx = 224 + b.maxPops * 8; D.rect(bx, 229, 312 - bx, 7, '1'); D.rect(bx + 1, 230, Math.round((310 - bx) * Math.min(1, b.puff / b.cap)), 5, b.puff > b.cap * 0.75 && (f >> 2) & 1 ? 'm' : 'C'); }
     else if (S.mode === 'play') { const pct = Math.min(1, S.cam / Math.max(1, (this.L.boss ? this.L.boss.x : this.L.W * TS - SW))); D.text('>>', 218, 229, '9'); D.rect(236, 232, 76, 1, '2'); D.rect(236 + Math.round(72 * pct), 230, 4, 5, 'C'); D.rect(310, 230, 2, 5, 'p'); }
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
@@ -1068,13 +1296,14 @@ const G = {
     const S = this.S, def = this.def(), k = Math.min(1, S.t / 16);
     D.rect(0, 82, 320, 60 * k, '0'); D.rect(0, 82, 320, 1, 'C'); D.rect(0, 82 + 60 * k - 1, 320, 1, 'C');
     if (S.t > 16) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'C', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 40 && S.stage === 0 && S.round === 1) D.text('SHAKE THE CAN!  ← → ← →', 160, 128, 'm', { a: 'c' });
+    if (S.t > 40 && S.stage === 0 && S.round === 1) D.text('RUN AND THE CAN FIZZES UP!', 160, 128, 'm', { a: 'c' });
   },
   drawClear() {
     const S = this.S;
     if (S.t > 20) this.banner('STAGE CLEAR!', 'C', -30);
     if (S.t > 140) D.text('LIFE BONUS  1000 x ' + (S.hpBonus || 0), 160, 116, '7', { a: 'c' });
     if (S.t > 150) D.text('FIZZ BONUS', 160, 128, 'x', { a: 'c' });
+    if (S.t > 200 && this.flatN) D.text('TOWN FIZZED ' + S.townPct + '%  ' + S.townPct * 100, 160, 140, S.townPct >= 100 ? 'm' : 'C', { a: 'c' });
   },
   drawContinue() {
     const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
@@ -1152,7 +1381,7 @@ const G = {
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'C', { a: 'c', s: 2 });
       CAST.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 28; const big = r[0].startsWith('tank'); D.spr(r[0], big ? 36 : 40, y - (r[0].startsWith('pip') ? 8 : big ? 4 : 0), { flip: false }); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); });
-      if (t > 220) { D.text('SHAKE ← → TO FILL THE FIZZ', 160, 212, 'C', { a: 'c' }); D.text('JET  POP SHOT  RUSH', 160, 224, '7', { a: 'c' }); }
+      if (t > 220) { D.text('RUN TO FIZZ UP  SHAKE ← → FOR MORE', 160, 212, 'C', { a: 'c' }); D.text('HOLD SHOT TO SPRAY  POP THE BALLOONS', 160, 224, '7', { a: 'c' }); }
     } else {
       const bd = S.board || 'normal';
       D.text('BEST 10', 160, 8, 'C', { a: 'c', s: 2 }); D.text(bd.toUpperCase(), 160, 28, bd === 'arcade' ? 'p' : bd === 'easy' ? 'm' : 'x', { a: 'c' });
@@ -1182,7 +1411,7 @@ const G = {
     D.spr('pip_cheer', 152, 190); D.spr('can_hot', 160, 186);
   },
   // ---- save support: a save resumes the stage from its last checkpoint ----
-  snapshot() { const S = this.S; return JSON.parse(JSON.stringify({ stage: S.stage, round: S.round, score: S.score, lives: S.lives, nextLife: S.nextLife, seed: S.seed, sid: S.sid, gm: S.gm, cont: S.cont, conts: S.conts, fz: S.fz, taken: S.taken, chk: S.chk, crates: S.crates, hp: S.hp, frame: S.frame })); },
+  snapshot() { const S = this.S; return JSON.parse(JSON.stringify({ stage: S.stage, round: S.round, score: S.score, lives: S.lives, nextLife: S.nextLife, seed: S.seed, sid: S.sid, gm: S.gm, cont: S.cont, conts: S.conts, fz: S.fz, taken: S.taken, chk: S.chk, crates: S.crates, fizzed: S.fizzed, hp: S.hp, frame: S.frame })); },
   restore(o) {
     this.S = Object.assign({ mode: 'ready', t: 0 }, o);
     const hp = this.S.hp; this.layKey = ''; this.loadStage(false); this.S.hp = hp; this.S.mode = 'ready'; this.S.t = 0;

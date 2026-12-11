@@ -1,7 +1,7 @@
 # python3 ludo/tools/gen_historia.py → atlas/historia/<lang>/ludo.json + atlas/historia/s/ludo.json
 # Ludo & Pachisi chapter of Historia (14 languages). Pins: 0 Fatehpur Sikri (India), 1 London, 2 New York, 3 Madrid, 4 Munich.
 import json, os
-ROOT = os.path.join(os.path.dirname(__file__), '..', '..', 'atlas', 'historia')
+ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'atlas', 'historia')
 
 S = {"map": {"pts": [[77.66, 27.09], [-0.13, 51.5], [-74.0, 40.71], [-3.7, 40.42], [11.58, 48.14]], "route": [[0, 1], [1, 2], [1, 3], [1, 4]], "st": [0, 0, 1, 2, 3, 4]},
      "board": {"t": "ludo", "pcs": ["2,11,r", "4,11,r", "6,13,r", "2,2,g", "4,4,g", "8,3,y", "11,2,y", "13,8,u", "11,11,u", "6,10,g"]},

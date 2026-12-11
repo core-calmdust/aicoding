@@ -47,7 +47,7 @@ URL: https://core-calmdust.github.io/aicoding/board/uttt/ ／ トップは「コ
 - 検証：tools/lesson-verify-uttt.js（①〜⑧＋全パズルの正解の一意性をコアの証明器で再確認。改ざん検出つき）→「48 lesson problems, 150 puzzles — all OK」（2026-11-28）。
 
 ## 多言語
-- 14言語。ja/en は i18n-ut.js、ほか12言語は i18n-ut-more.js（元データ tools/i18n/*.js、`node board/uttt/tools/build-i18n.js` で生成・キーと {変数} の照合）。コーチは coach-i18n.js（元データ tools/i18n/coach-*.js、`node board/uttt/tools/build-coach-i18n.js`）。基本の UI 文は checkers/i18n.js を共有。
+- 14言語。ja/en は i18n-ut.js、ほか12言語は i18n-ut-more.js（元データ tools/i18n/*.js、`node board/uttt/tools/build-i18n.js` で生成・キーと {変数} の照合）。コーチは coach-i18n.js（元データ tools/i18n/coach-*.js、`node board/uttt/tools/build-coach-i18n.js`）。基本の UI 文は board/checkers/i18n.js を共有。
 - ar は RTL。英語の書名は `<bdi>` で囲む。ru の「盤面を見る」は結果ダイアログのボタンに収まる短い語（К доске）。
 
 ## デザイン採点（2026-11-28、各5点・全項目4以上が条件）

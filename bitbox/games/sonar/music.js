@@ -331,33 +331,35 @@ const story = {
 };
 
 /* =====================================================================================================
-   STAGE 1 — "Sunlit Shelf" (C major, 150 bpm). Bright and open, the bass bouncing like light on the water.
+   STAGE 1 — "Wreck Shelf" (E minor, 150 bpm). A march into the war zone: a galloping bass, snare rolls, stabs on the
+   off-beats, a lead that climbs like a call to arms.
    ===================================================================================================== */
 const st1 = tune({
-  t16: 6, intro: 'C G', A: 'C Em F G C Em F|G C', B: 'Am F G C Am F Dm G', scale: SCALE(0, MAJ),
-  lead: 'r1 r1 | L @lead v13 ~3,5 ' +
-    'o5 e8 g8 o6 c8 o5 g8 a8 g8 e8 c8 | o5 d8 e8 g4 b4 g4 | o5 a8 o6 c8 o5 a8 f8 g8 a8 o6 c4 | o6 d4. c8 o5 b4 g4 |' +
-    'o5 e8 g8 o6 c8 e8 d8 c8 o5 a8 g8 | o5 g4 e8 g8 b4 o6 d4 | o6 c8 o5 a8 f8 a8 b8 o6 d8 g8 f8 | o6 e2 r4 o5 g8 a8 |' +
-    'o6 c4. o5 b8 a4 e4 | o5 f4 a8 o6 c8 o5 a2 | o5 g8 a8 b8 o6 d8 c8 o5 b8 g8 d8 | o5 e4 g4 o6 c2 |' +
-    'o6 e4. d8 c4 o5 a4 | o5 f8 g8 a8 o6 c8 f4 e8 d8 | o6 d4 c8 o5 a8 f4 a4 | o5 b2 o6 d4 r4',
-  bass: ['1-8-5-8-1-8-5-8-', '1-8-5-8-3-1-5-a-'],
-  arpA: ['0123454321012345', '0213243502132435'], arpB: ['0-2-4-5-3-2-1-3-', '0-2-4-5-4-3-2-1-'],
-  drums: 'k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 R4 S8 S8 | L [k8 h8 s8 h8 k8 k8 s8 h16 h16]7 k8 h8 s8 h8 R4 s8 S8 | [k8 g16 g16 s8 h8 k8 k8 s8 o8]7 k8 s16 s16 s8 Z4 S8 c8 h8',
+  t16: 6, intro: 'Em Em', A: 'Em C D Em Em C D B', B: 'C D Bm Em Am Bm C B', scale: SCALE(4, HMIN),
+  lead: 'r1 r1 | L @lead v13 ~2,4 ' +
+    'o5 e4. b8 o6 e8 f+8 g4 | o6 g4. f+8 e4 c4 | o5 f+4. d8 f+8 g8 a8 b8 | o5 g4 e4 o4 b4 o5 e4 |' +
+    'o5 e8 e8 g8 b8 a8 g8 f+8 e8 | o5 g4 o6 c4 o5 b8 a8 g8 e8 | o5 f+4 a4 o6 d4 c8 o5 a8 | o5 d+2 f+4 b4 |' +
+    'o5 g4. e8 c4 e4 | o5 f+4. d8 o4 a4 o5 d4 | o5 f+8 g8 a8 b8 o6 d4 o5 b4 | o6 e2 o5 b4 g4 |' +
+    'o5 a4. g8 e4 c4 | o5 d4. f+8 b4 a4 | o5 g8 a8 b8 o6 c8 d8 e8 f+8 g8 | o6 f+2 d+4 o5 b4',
+  bass: ['1.1.8.1.1.1.8.1.', '1.1.8.1.5.5.8.a.'],
+  arpA: ['0.12.34.5.43.21.', '0.13.24.5.42.31.'], arpB: ['F-F-F--.F-F-F-F-', 'F---F-F-F-F-F---'],
+  S: '@sstab v10 ' + gen('Em Em Em C D Em Em C D B C D Bm Em Am Bm C B', '..5...5...5..5.5', 47),
+  drums: 'k8 h8 s8 h8 k8 k8 s8 h8 | k8 h8 s8 h8 s16 s16 s16 s16 S8 S8 | L [k8 h8 s8 h8 k8 k8 s8 s16 s16]7 k8 h8 s8 h8 s16 s16 s16 s16 S8 S8 | [k8 h8 s8 k8 k8 h8 s8 h8]7 k8 s16 s16 s8 s16 s16 Z4 S8 c8',
 });
 const train = Object.assign({}, tune({
-  t16: 7, intro: 'C G', A: 'C Em F G C Em F|G C', B: 'Am F G C Am F Dm G', scale: SCALE(0, MAJ),
+  t16: 7, intro: 'Em Em', A: 'Em C D Em Em C D B', B: 'C D Bm Em Am Bm C B', scale: SCALE(4, HMIN),
   lead: 'r1 r1 | L @lead12 v11 ~3,5 ' +
-    'o5 e8 g8 o6 c8 o5 g8 a8 g8 e8 c8 | o5 d8 e8 g4 b4 g4 | o5 a8 o6 c8 o5 a8 f8 g8 a8 o6 c4 | o6 d4. c8 o5 b4 g4 |' +
-    'o5 e8 g8 o6 c8 e8 d8 c8 o5 a8 g8 | o5 g4 e8 g8 b4 o6 d4 | o6 c8 o5 a8 f8 a8 b8 o6 d8 g8 f8 | o6 e2 r4 o5 g8 a8 |' +
-    'o6 c4. o5 b8 a4 e4 | o5 f4 a8 o6 c8 o5 a2 | o5 g8 a8 b8 o6 d8 c8 o5 b8 g8 d8 | o5 e4 g4 o6 c2 |' +
-    'o6 e4. d8 c4 o5 a4 | o5 f8 g8 a8 o6 c8 f4 e8 d8 | o6 d4 c8 o5 a8 f4 a4 | o5 b2 o6 d4 r4',
-  bass: ['1---8---5---8---', '1---8---3---a---'], accVol: 6,
+    'o5 e4. b8 o6 e8 f+8 g4 | o6 g4. f+8 e4 c4 | o5 f+4. d8 f+8 g8 a8 b8 | o5 g4 e4 o4 b4 o5 e4 |' +
+    'o5 e8 e8 g8 b8 a8 g8 f+8 e8 | o5 g4 o6 c4 o5 b8 a8 g8 e8 | o5 f+4 a4 o6 d4 c8 o5 a8 | o5 d+2 f+4 b4 |' +
+    'o5 g4. e8 c4 e4 | o5 f+4. d8 o4 a4 o5 d4 | o5 f+8 g8 a8 b8 o6 d4 o5 b4 | o6 e2 o5 b4 g4 |' +
+    'o5 a4. g8 e4 c4 | o5 d4. f+8 b4 a4 | o5 g8 a8 b8 o6 c8 d8 e8 f+8 g8 | o6 f+2 d+4 o5 b4',
+  bass: ['1---8---1-1-8---', '1---8---5---a---'], accVol: 6,
   arpA: ['0-2-4-5-3-2-1-3-'], arpB: ['0-2-4-5-4-3-2-1-'],
-  drums: 'k4 h4 s4 h4 | k4 h4 s4 h4 | L [k4 h8 h8 s4 h8 h8]15 k4 h8 h8 s8 s8 c4',
+  drums: 'k4 h4 s4 h4 | k4 h4 s8 s8 s8 s8 | L [k4 h8 h8 s4 h8 h8]15 k4 h8 h8 s8 s8 c4',
 }));
 
 /* =====================================================================================================
-   STAGE 2 — "Kelp Canyon" (A minor, 150 bpm). A syncopated groove; the saw doubles the bass in the B part.
+   STAGE 2 — "Mine Forest" (A minor, 150 bpm). A syncopated, uneasy groove; the saw doubles the bass in the B part.
    ===================================================================================================== */
 const st2 = tune({
   t16: 6, intro: 'Am Am', A: 'Am Am F G Am Am Dm E', B: 'F G Em Am F G E E', scale: SCALE(9, HMIN),
@@ -373,7 +375,7 @@ const st2 = tune({
 });
 
 /* =====================================================================================================
-   STAGE 3 — "Twilight Trench" (F# minor, 129 bpm). Long notes on a thin pulse, a pad that breathes, the ping returns.
+   STAGE 3 — "Pipeline Trench" (F# minor, 129 bpm). Long notes on a thin pulse, a pad that breathes, the ping returns.
    ===================================================================================================== */
 const st3 = tune({
   t16: 7, intro: 'F#m F#m', A: 'F#m D E C#m F#m D Bm C#', B: 'D E F#m F#m Bm C#m D C#', scale: SCALE(6, HMIN),
@@ -390,19 +392,19 @@ const st3 = tune({
 });
 
 /* =====================================================================================================
-   STAGE 4 — "Midnight Reef" (E dorian, 150 bpm). Glass bells over a busy arpeggio; the reef glitters in the dark.
+   STAGE 4 — "Iron Tide Base" (C minor, 150 bpm). Machinery: a pounding bass, metal hits, a lead in hard 8ths.
    ===================================================================================================== */
 const st4 = tune({
-  t16: 6, intro: 'Em7 A', A: 'Em7 A Em7 A Cmaj7 D Em7 Em7', B: 'Am7 D Gmaj7 Cmaj7 Am7 B7 Em7 B7', scale: SCALE(4, DOR),
-  lead: 'r1 r1 | L @glass v13 ' +
-    'o5 b8 o6 d8 e8 g8 f+8 e8 d8 o5 b8 | o6 c+4 e4 o5 a4 r4 | o5 b8 o6 d8 e8 f+8 g8 f+8 e8 d8 | o6 e2 c+4 r4 |' +
-    'o5 g8 b8 o6 e8 g8 f+8 e8 d8 o5 b8 | o6 d4. f+8 a4 f+4 | o6 g8 f+8 e8 d8 e4 o5 b4 | o6 e2 r2 |' +
-    '@lead v13 ~3,5 o6 c4 e4 g4 e8 c8 | o6 d4 f+8 a8 f+4 d4 | o5 b8 o6 d8 f+8 d8 g4 f+4 | o6 e2 g4 e4 |' +
-    'o6 c8 o5 b8 a8 g8 a8 o6 c8 e8 g8 | o6 f+4 d+8 f+8 a4 o5 b4 | o6 e8 g8 b8 g8 f+8 e8 d8 o5 b8 | o5 b2 o6 d+4 f+4',
-  bass: ['1-818-818-818-8-', '1-818-818-85a-a-'],
-  arpA: ['0123454321012345'], arpB: ['F---F--.F-F-F---', 'F-F-F--.F---F-F-'], accBase: 52,
-  drums: 'T8 h8 s8 h8 T8 h8 s8 h8 | T8 h8 s8 h8 R4 S8 S8 | L [T8 h8 s8 h8 T8 T8 s8 h16 h16]7 T8 h8 s8 h8 R4 s8 S8 | [T8 g16 g16 s8 h8 T8 T8 s8 o8]7 T8 s16 s16 s8 Z4 S8 c8 h8',
-  echoT: 12,
+  t16: 6, intro: 'Cm Cm', A: 'Cm Ab Bb Cm Cm Ab Fm G', B: 'Ab Bb Cm Cm Fm G Ab G', scale: SCALE(0, HMIN),
+  lead: 'r1 r1 | L @lead v13 ~2,4 ' +
+    'o5 c8 e-8 g8 c8 o6 c8 o5 g8 e-8 c8 | o5 a-4. g8 f4 e-4 | o5 d8 f8 b-8 d8 o6 d8 c8 o5 b-8 f8 | o5 g2 r4 g8 a-8 |' +
+    'o5 b-4. a-8 g4 e-4 | o5 c4 e-8 a-8 o6 c4 o5 a-4 | o5 a-4. g8 f4 a-4 | o5 g4 b4 o6 d4 f4 |' +
+    'o6 e-4. c8 o5 a-4 e-4 | o6 d4. o5 b-8 f4 d4 | o5 e-8 f8 g8 b-8 o6 c8 d8 e-8 g8 | o6 g2 f8 e-8 d8 c8 |' +
+    'o6 c4. o5 a-8 f4 a-4 | o5 b4. d8 g4 b4 | o6 c8 o5 b-8 a-8 g8 a-8 b-8 o6 c8 e-8 | o6 d2 o5 b4 g4',
+  bass: ['1.1.1.1.8.8.5.5.', '1.1.1.1.8.8.a.8.'],
+  arpA: ['0.12.34.5.43.21.'], arpB: ['F-F-F--.F-F-F-F-', 'F-F-F-F-F--.F-F-'], accBase: 50,
+  S: '@sstab v10 ' + gen('Cm Cm Cm Ab Bb Cm Cm Ab Fm G Ab Bb Cm Cm Fm G Ab G', '5..5..5...5..5..', 47),
+  drums: 'T8 T8 x8 T8 T8 x8 R4 | T8 T8 x8 T8 Z4 S8 S8 | L [T8 h8 x8 h8 T8 T8 x8 h16 h16]7 T8 x8 T8 x8 R4 S8 S8 | [T8 x8 T8 x8 T8 T8 x8 c8]7 T8 x16 x16 x8 T8 Z4 S8 c8',
 });
 
 /* =====================================================================================================

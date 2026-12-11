@@ -15,7 +15,7 @@ const minOf = a => a.reduce((x, y) => (y < x ? y : x));
 // each adapter: { lines: [[who, start, moves[]]], probs: [{ who, set, q, done, pos, ok[] }], key(pos), after(pos, m) }
 const AD = {
   tafl() {
-    const E = require(path.join(ROOT, 'tafl/engine.js')), CU = require(path.join(ROOT, 'tafl/tools/curate_openings.js')), O = J('tafl/openings.json');
+    const E = require(path.join(ROOT, 'board/tafl/engine.js')), CU = require(path.join(ROOT, 'board/tafl/tools/curate_openings.js')), O = J('board/tafl/openings.json');
     const S = [(r, c) => [r, c], (r, c) => [r, 10 - c], (r, c) => [10 - r, c], (r, c) => [10 - r, 10 - c], (r, c) => [c, r], (r, c) => [c, 10 - r], (r, c) => [10 - c, r], (r, c) => [10 - c, 10 - r]];
     const key = p => { const b = p.spec().b; return p.turn + ':' + minOf(S.map(T => { const o = Array(121); for (let i = 0; i < 121; i++) { const [r, c] = T((i / 11) | 0, i % 11); o[r * 11 + c] = b[i]; } return o.join(''); })) + (p.res ? '!' : ''); };
     return { key, after: (p, m) => p.clone().play(m), start: () => E.Pos.from(null, 'copenhagen'), legal: (p, m) => p.moves().includes(m), name: (p, m) => E.name(p, m),
@@ -23,7 +23,7 @@ const AD = {
       probs: O.sets.flatMap(g => (g.problems || []).map((P, j) => ({ set: g.id, q: j + 1, done: !!g.verified, pos: E.Pos.from(P.s), ok: CU.acc ? CU.acc(P.sc) : P.sc.filter(x => CU.points(P.sc, x[0]) === 20).map(x => x[0]) }))) };
   },
   checkers() {
-    const E = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync().E, O = J('checkers/openings.json');
+    const E = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync().E, O = J('board/checkers/openings.json');
     const DONE = new Set(['cross', 'old14', 'alma', 'souter', 'fife', 'whilter', 'edinburgh', 'double', 'dcross', 'pioneer', 'denny', 'kelso', 'bristol', 'bcross', 'dundee', 'single', 'ayrshire', 'glasgow', 'laird']);   // (= lesson-verify.js CKO_DONE)
     const sw = { b: 'w', w: 'b', B: 'W', W: 'B', '.': '.' };
     const key = p => { const s = p.spec(), a = s.b + s.side, r = [...s.b].reverse().map(c => sw[c] || c).join('') + (3 - s.side); return a < r ? a : r; };
@@ -44,9 +44,9 @@ const AD = {
       probs: O.sets.flatMap(g => (g.problems || []).map((P, j) => ({ set: g.id, q: j + 1, done: !!g.verified, pos: E.Pos.from(P.s), ok: CU.acc(P.sc) }))) };
   },
   shogi() {
-    const E = require(path.join(ROOT, 'shogi/engine.js')), sets = [];
+    const E = require(path.join(ROOT, 'board/shogi/engine.js')), sets = [];
     ['beg', 'mid', 'adv', 'sp', 'new', 'castle'].forEach(c => J(`shogi/openings-${c}.json`).sets.forEach(s => sets.push(s)));
-    J('shogi/openings.json').sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
+    J('board/shogi/openings.json').sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
     const src = fs.readFileSync(path.join(ROOT, 'tools/lesson-verify.js'), 'utf8'), DONE = new Set(eval(src.match(/const SHO_DONE = new Set\((\[[^\]]*\])\)/)[1]));
     const pos = sf => { const p = new E.Position(); p.setSfen(sf); return p; };
     const sq = t => { const o = []; t.split('/').forEach(r => { for (let i = 0; i < r.length; i++) { const c = r[i]; if (/\d/.test(c)) for (let k = 0; k < +c; k++) o.push('.'); else if (c === '+') { o.push('+' + r[++i]); } else o.push(c); } }); return o; };
@@ -60,7 +60,7 @@ const AD = {
       lines, probs: sets.flatMap(s => (s.problems || []).concat(s.lineProbs || []).map((P, j) => ({ set: s.id, q: j + 1, done: DONE.has(s.id), pos: pos(P.sfen), ok: ok(P) }))) };
   },
   chess() {
-    const E = require(path.join(ROOT, 'chess/engine.js')), O = J('chess/openings.json');
+    const E = require(path.join(ROOT, 'board/chess/engine.js')), O = J('board/chess/openings.json');
     const brd = f => { const R = f.split(' ')[0].split('/').map(r => r.replace(/\d/g, d => '.'.repeat(+d))); return R; };
     const sc = c => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase());
     const key = p => { const f = p.fen().split(' '), R = brd(p.fen()), a = R.join('/') + ' ' + f[1] + ' ' + f[2];
@@ -96,7 +96,7 @@ const AD = {
       probs: L.steps.flatMap(st => (st.problems || []).map((P, j) => ({ set: st.id, q: j + 1, done: true, pos: P.moves, ok: P.answer.slice() }))) };
   },
   reversi() {   // (2026-11-25 担当B) a position = the move string that reaches it (rvAfter: legal, a side with no move passes)
-    const RV = require('./lesson-verify-rvopen.js'), X = RV.rx(), ST = RV.steps(), OPP = J('reversi/opcourse-probs.json');
+    const RV = require('./lesson-verify-rvopen.js'), X = RV.rx(), ST = RV.steps(), OPP = J('board/reversi/opcourse-probs.json');
     const SY = []; for (let t = 0; t < 8; t++) { const m = []; for (let q = 0; q < 64; q++) { let r = q >> 3, c = q & 7; if (t & 1) c = 7 - c; if (t & 2) r = 7 - r; if (t & 4) [r, c] = [c, r]; m.push(r * 8 + c); } SY.push(m); }
     const memo = new Map(), at = s => { if (!memo.has(s)) memo.set(s, X.rvAfter(s)); return memo.get(s); };
     // the key: the 8 symmetries and the colours swapped (with the side to move), the end of the game marked

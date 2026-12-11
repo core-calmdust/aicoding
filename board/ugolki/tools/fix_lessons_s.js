@@ -11,7 +11,7 @@
 // Usage: node ugolki/tools/fix_lessons_s.js [--dry] [--games N]
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 const E = require('../engine.js'); E.setRule('c33');
 const V = require(path.join(ROOT, 'tools/lesson-verify-ugolki-ls.js'));
 const IDS = (process.argv.find(a => a.startsWith('--ids=')) || '--ids=s_far,s_ladder,s_road').slice(6).split(',');
@@ -31,8 +31,8 @@ for (let g = 0; g < ng; g++) {
 }
 for (let i = POS.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [POS[i], POS[j]] = [POS[j], POS[i]]; }
 console.error('positions', POS.length);
-const file = path.join(ROOT, 'ugolki/lessons.json'), LS = JSON.parse(fs.readFileSync(file, 'utf8'));
-const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/puzzles.json'), 'utf8'));
+const file = path.join(ROOT, 'board/ugolki/lessons.json'), LS = JSON.parse(fs.readFileSync(file, 'utf8'));
+const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/puzzles.json'), 'utf8'));
 const pool = [];
 PZ.themes.forEach(T => T.puzzles.forEach(P => pool.push(P.s.b)));
 LS.steps.forEach(st => { (st.ramp || []).forEach(r => r.s && pool.push(r.s.b)); if (!IDS.includes(st.id)) st.problems.forEach(P => pool.push(P.s.b)); });

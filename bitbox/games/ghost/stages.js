@@ -61,10 +61,10 @@ function c2() {
     .hill(160, 30).flat(320).mark('goal').flat(560);
   const o = t.done();
   o.waves = [
-    [450, 'sheet', 110], [760, 'pop', 100, { n: 4 }], [1000, 'peek', 70], [1160, 'imp', 0, { route: 'down' }], [1300, 'peek', 40],
-    [1700, 'sheet', 100], [1850, 'sheet', 130], [2100, 'imp', 0], [2300, 'peek', 90], [2500, 'pop', 80, { n: 5 }],
-    [2850, 'sheet', 110], [3000, 'imp', 0, { route: 'down' }], [3200, 'peek', 60], [3400, 'peek', 120],
-    [3700, 'pop', 100, { n: 4 }], [3900, 'imp', 0], [4150, 'sheet', 90], [4250, 'peek', 60], [4500, 'sheet', 120],
+    [450, 'sheet', 110], [760, 'pop', 100, { n: 4 }], [1000, 'peek', 70], [1160, 'imp', 0, { route: 'down' }],
+    [1700, 'sheet', 100], [1850, 'sheet', 130], [2100, 'imp', 0], [2300, 'pop', 80, { n: 5 }], [2580, 'peek', 90],
+    [2850, 'sheet', 110], [3300, 'imp', 0], [3500, 'peek', 120],
+    [3700, 'pop', 100, { n: 4 }], [4100, 'imp', 0], [4260, 'sheet', 90], [4420, 'peek', 60], [4620, 'sheet', 120],
   ];
   o.H = 300;
   return o;
@@ -87,7 +87,7 @@ function c3() {
   const o = t.done();
   o.waves = [
     [450, 'sheet', 60], [700, 'balloon', 0], [900, 'sheet', 40], [1100, 'pop', 70, { n: 4 }], [1350, 'balloon', 0],
-    [1500, 'balloon', 0, { dx: 60 }], [1800, 'sheet', 50], [1900, 'imp', 0], [2200, 'pop', 40, { n: 5 }], [2500, 'balloon', 0],
+    [1500, 'balloon', 0, { dx: 60 }], [1800, 'sheet', 50], [2200, 'pop', 40, { n: 5 }], [2340, 'imp', 0], [2560, 'balloon', 0],
     [2700, 'sheet', 90], [2900, 'balloon', 0], [3100, 'pop', 60, { n: 4 }],
   ];
   o.boss = 'ring';
@@ -108,9 +108,9 @@ function c4() {
     .dip(176, 36).flat(64).hill(176, 36).flat(320).mark('goal').flat(560);
   const o = t.done();
   o.waves = [
-    [420, 'sheet', 60], [640, 'peek', 50], [900, 'pop', 60, { n: 4 }], [1100, 'imp', 0], [1300, 'sheet', 40], [1450, 'peek', 90],
-    [1700, 'balloon', 0], [1950, 'sheet', 60], [2100, 'peek', 40], [2350, 'pop', 80, { n: 5 }], [2600, 'imp', 0],
-    [2800, 'sheet', 50], [2950, 'peek', 100], [3200, 'balloon', 0], [3450, 'pop', 50, { n: 5 }], [3700, 'peek', 70],
+    [420, 'sheet', 60], [640, 'peek', 50], [900, 'pop', 60, { n: 4 }], [1220, 'imp', 0], [1340, 'sheet', 40], [1450, 'peek', 90],
+    [1700, 'balloon', 0], [2040, 'sheet', 60], [2180, 'peek', 40], [2350, 'pop', 80, { n: 5 }], [2720, 'imp', 0],
+    [2900, 'sheet', 50], [3140, 'peek', 100], [3260, 'balloon', 0], [3450, 'pop', 50, { n: 5 }], [3700, 'peek', 70],
     [3900, 'sheet', 40], [4050, 'imp', 0], [4300, 'sheet', 90],
   ];
   o.dark = true;
@@ -132,9 +132,9 @@ function c5() {
   t.flat(320).mark('goal').flat(560);
   const o = t.done();
   o.waves = [
-    [450, 'sheet', 50], [650, 'peek', 80], [850, 'pop', 60, { n: 5 }], [1100, 'balloon', 0], [1250, 'imp', 0],
-    [1450, 'sheet', 40], [1550, 'sheet', 90], [1800, 'peek', 60], [2050, 'pop', 40, { n: 5 }], [2300, 'balloon', 0],
-    [2500, 'imp', 0], [2700, 'peek', 50], [2850, 'sheet', 100], [3000, 'pop', 70, { n: 4 }],
+    [450, 'sheet', 50], [650, 'peek', 80], [850, 'pop', 60, { n: 5 }], [1100, 'balloon', 0],
+    [1650, 'sheet', 60], [1800, 'imp', 0], [2050, 'pop', 40, { n: 5 }], [2250, 'peek', 60], [2420, 'balloon', 0],
+    [2700, 'peek', 50], [2800, 'imp', 0], [2960, 'sheet', 100], [3080, 'pop', 70, { n: 4 }],
   ];
   o.boss = 'manor';
   return o;
@@ -152,6 +152,7 @@ function finish(o, def) {
     else if (m.k === 'arc') for (let i = 0; i < m.n; i++) { const f = (i + 0.5) / m.n, x = m.x - 4 + f * (m.w + 8), base = (top(m.x - 1) || m.y); L.items.push({ k: 'tk', x, y: base - 12 - Math.sin(Math.PI * f) * m.h }); }
     else if (m.k === 'bat' || m.k === 'candy' || m.k === 'apple') { const y = top(x0); L.items.push({ k: m.k, x: x0, y: (y != null ? y : m.y) - m.h }); }
     else if (m.k === 'cp') L.cps.push(m.x);
+    else if (m.k === 'tup') (L.tups = L.tups || []).push({ x: m.x, y: m.y });
     else if (m.k === 'goal') L.goal = m.x;
     else if (m.k === 'sign') L.signs.push({ x: m.x, y: m.y });
     else if (m.k === 'gap') L.gaps.push({ x: m.x, w: m.w });
@@ -160,13 +161,64 @@ function finish(o, def) {
   L.x1 = Math.max(...L.rails.map(r => r.x1));
   return L;
 }
+// par: the stage's par time in seconds for the time bonus (about cruise speed all the way; full speed is ~2/3 of it)
 const DEFS = [
-  { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1' },
-  { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2' },
-  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3' },
-  { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4' },
-  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5' },
+  { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1', par: 60 },
+  { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2', par: 60 },
+  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3', par: 60 },
+  { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55 },
+  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80 },
 ];
 function build(i) { const d = DEFS[i]; return finish(d.make(), { name: d.name, theme: d.theme, music: d.music, n: i }); }
-root.GhostStages = { DEFS, build, count: DEFS.length };
+
+/* ---------------- the tutorial: ten short lessons on real track (claude/bitbox-ghost-spec.md §12) ----------------
+   goal: 'goal' reach the station · 'catch' catch n ghosts · 'chain' catch n in one beam · 'bat' pick up a battery ·
+   'up' take the upper track at the fork (the 'tup' mark on it) · the lesson starts again on a miss, or at the station
+   when its goal was not met. bat: the battery it starts with. */
+const flatRun = (t, n, w) => { for (let i = 0; i < n; i++) t.flat(w); return t; };
+const TUT = [
+  { key: 'gTut1', goal: 'goal', make() { const t = new Track(-240, 150); t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -120 }).hill(176, 30).flat(96).mark('tk', { n: 5, sp: 14, h: 20, dx: -80 }).dip(176, 30).flat(96).hill(208, 40).flat(160).mark('goal').flat(560); const o = t.done(); o.waves = []; return o; } },
+  { key: 'gTut2', goal: 'goal', make() { const t = new Track(-240, 150); t.flat(520).gap(32).mark('arc', { n: 4, w: 32, h: 30 }).flat(176).gap(40).mark('arc', { n: 4, w: 40, h: 34 }).flat(176).hill(144, 24).flat(64).gap(44).mark('arc', { n: 5, w: 44, h: 38 }).flat(96).gap(40).flat(64).gap(40).flat(176).mark('goal').flat(560); const o = t.done(); o.waves = []; return o; } },
+  { key: 'gTut3', goal: 'catch', n: 3, make() { const t = new Track(-240, 150); flatRun(t, 12, 200).mark('goal').flat(560); const o = t.done(); o.waves = [[300, 'sheet', 108], [620, 'sheet', 112], [940, 'sheet', 104], [1260, 'sheet', 110], [1580, 'sheet', 106], [1900, 'sheet', 112]]; return o; } },
+  { key: 'gTut4', goal: 'catch', n: 3, make() { const t = new Track(-240, 150); flatRun(t, 12, 200).mark('goal').flat(560); const o = t.done(); o.waves = [[300, 'sheet', 62], [600, 'sheet', 168], [900, 'sheet', 58], [1200, 'sheet', 170], [1500, 'sheet', 64], [1800, 'sheet', 166], [2100, 'sheet', 60]]; return o; } },
+  { key: 'gTut5', goal: 'chain', n: 3, make() { const t = new Track(-240, 150); flatRun(t, 14, 200).mark('goal').flat(560); const o = t.done(); o.waves = [[300, 'pop', 108, { n: 4 }], [800, 'pop', 104, { n: 4 }], [1300, 'pop', 110, { n: 5 }], [1800, 'pop', 106, { n: 5 }], [2300, 'pop', 108, { n: 5 }]]; return o; } },
+  { key: 'gTut6', goal: 'bat', bat: 12, make() { const t = new Track(-240, 150); t.flat(560).mark('bat', { dx: -40, h: 24 }).flat(400).mark('bat', { dx: -40, h: 24 }).hill(176, 30).mark('bat', { dx: -88, h: 56 }).flat(400).mark('bat', { dx: -40, h: 24 }).flat(240).mark('goal').flat(560); const o = t.done(); o.waves = [[260, 'sheet', 108], [700, 'sheet', 104]]; return o; } },
+  { key: 'gTut7', goal: 'up', make() { const t = new Track(-240, 170); t.flat(480).mark('sign').flat(64)
+      .fork(a => a.flat(96).dip(160, 24).flat(96).flat(128),
+            b => b.ramp(112, -80).flat(64).mark('tup').mark('tk', { n: 6, sp: 14, h: 20, dx: -40 }).flat(144).ramp(112, 80).flat(48))
+      .flat(96).mark('sign').flat(64)
+      .fork(a => a.flat(96).dip(160, 24).flat(96).flat(128),
+            b => b.ramp(112, -80).flat(64).mark('tup').mark('tk', { n: 6, sp: 14, h: 20, dx: -40 }).flat(144).ramp(112, 80).flat(48))
+      .flat(160).mark('goal').flat(560); const o = t.done(); o.H = 240; o.waves = []; return o; } },
+  { key: 'gTut8', goal: 'catch', n: 1, kind: 'peek', make() { const t = new Track(-240, 150); flatRun(t, 12, 200).mark('goal').flat(560); const o = t.done(); o.waves = [[300, 'peek', 104], [800, 'peek', 112], [1300, 'peek', 100], [1800, 'peek', 108]]; return o; } },
+  { key: 'gTut9', goal: 'goal', make() { const t = new Track(-240, 150); t.flat(960).hill(176, 28).flat(400).mark('goal').flat(560); const o = t.done(); o.waves = [[280, 'imp', 0], [600, 'imp', 0], [920, 'imp', 0], [1240, 'imp', 0]]; return o; } },
+  { key: 'gTut10', goal: 'goal', make() { const t = new Track(-240, 150); t.flat(480).mark('tk', { n: 5, sp: 14, h: 20, dx: -100 }).gap(36).mark('arc', { n: 4, w: 36, h: 30 }).flat(160).hill(176, 32).mark('bat', { dx: -88, h: 60 }).flat(128).gap(44).mark('arc', { n: 5, w: 44, h: 36 }).flat(144).dip(160, 28).flat(240).mark('goal').flat(560); const o = t.done();
+      o.waves = [[300, 'sheet', 104], [560, 'pop', 108, { n: 4 }], [900, 'sheet', 62], [1120, 'imp', 0], [1400, 'sheet', 110], [1500, 'peek', 100]]; return o; } },
+];
+/* ---------------- the bonus stage between rounds: GHOST PARADE ----------------
+   The ghosts ride with Lumi now: they float by in formations, nothing can hurt the cart and there are no gaps. The light
+   is the limit: the battery drains faster than in a stage and only catches refill it, so the parade ends early when it
+   runs dry. Catch every one for PERFECT. Formations: a row (one beam catches it all), a column (sweep ↑↓), a popcorn
+   flock, balloons dropping in. */
+function bonus() {
+  const t = new Track(-240, 150); t.flat(400);
+  for (let i = 0; i < 6; i++) t.waves(2, 160, 14).flat(96);
+  t.flat(240).mark('goal').flat(560);
+  const o = t.done(), w = [];
+  const F = [
+    x => [[x, 'sheet', 108, { fix: 1 }], [x + 22, 'sheet', 108, { fix: 1 }], [x + 44, 'sheet', 108, { fix: 1 }]],
+    x => [[x, 'sheet', 60, { fix: 1 }], [x, 'sheet', 104, { fix: 1, dx: 4 }], [x, 'sheet', 160, { fix: 1, dx: 8 }]],
+    x => [[x, 'pop', 96, { n: 5 }]],
+    x => [[x, 'balloon', 0, { dx: -20 }], [x + 90, 'balloon', 0, { dx: 30 }]],
+    x => [[x, 'sheet', 70, { fix: 1 }], [x + 26, 'sheet', 88, { fix: 1 }], [x + 52, 'sheet', 106, { fix: 1 }], [x + 78, 'sheet', 124, { fix: 1 }]],
+    x => [[x, 'pop', 70, { n: 4 }], [x + 120, 'pop', 130, { n: 4 }]],
+  ];
+  for (let i = 0; i < 12; i++) w.push(...F[i % F.length](260 + i * 230));
+  o.waves = w.sort((a, b) => a[0] - b[0]);
+  o.total = w.reduce((n, v) => n + (v[1] === 'pop' ? v[3].n : 1), 0);
+  return o;
+}
+function buildBonus() { return finish(bonus(), { name: 'GHOST PARADE', theme: 'midway', music: 'ending', n: 0, bonus: 1 }); }
+function buildTut(i) { const d = TUT[i]; return finish(d.make(), { name: 'TUTORIAL', theme: 'midway', music: 'st1', n: 0, tut: d }); }
+root.GhostStages = { DEFS, build, count: DEFS.length, TUT, buildTut, buildBonus };
 })(typeof window !== 'undefined' ? window : globalThis);

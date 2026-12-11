@@ -1056,9 +1056,11 @@ gust_hits:
   adc #2
   adc t0
   cmp e_yh,x
-  bcs :+
+  beq @gno                  ; (strict: e.y - top < gust.y + 2; this used to be "beq :-", which looped forever
+  bcs @ghit                 ;  back to the sty above when the two were equal: the stage-3 hang)
+@gno:
   jmp @n
-: beq :-
+@ghit:
   ; hit
   lda e_type,x
   cmp #A_CROW
@@ -1561,6 +1563,28 @@ en_wait:
   beq :+
   rts
 : lda e_type,x
+  cmp #A_ONI
+  bne @onefine
+  ; one oni about at a time (こあ: several at once were too much): wait again while another is out
+  ldy #NA-1
+@oy:
+  tya
+  sta t0
+  cpx t0
+  beq @onx
+  lda e_type,y
+  cmp #A_ONI
+  bne @onx
+  lda e_st,y
+  beq @onx                  ; (still waiting)
+  lda #240
+  sta e_wl,x
+  rts
+@onx:
+  dey
+  bpl @oy
+@onefine:
+  lda e_type,x
   cmp #A_CROW
   bne @ncrow
   lda #ES_FLY

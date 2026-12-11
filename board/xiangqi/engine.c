@@ -431,7 +431,7 @@ static inline int vFromTT(int v, int ply) { return v > WINT ? v - ply : v < -WIN
 #define PL_TT_BITS TTM_BITS
 #define PL_TT_USED(w, c) ((w) >> 58)
 #define PL_TT_SCORE(w, c) (!((w) >> 58) ? -1000 : (int)(i8)((w) >> 32) - ((((w) >> 48) & 255) != ttAge ? 16 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 static inline void ttGet(u64 key, TTE *e) {
   u64 w, c;
   if (plttFind(key, key, &w, &c)) { e->key = key; e->v = (i16)(w & 0xFFFF); e->m = (u16)(w >> 16); e->d = (i8)(w >> 32); e->flag = (u8)((w >> 40) & 3); e->age = (u8)(w >> 48); return; }
@@ -459,7 +459,7 @@ static void ttStore(u64 key, int d, int flag, int v, Move m, int ply) {
   int inChk, nnue; u64 key, bb[2][2]; int side, hn, hirr, ksq[2]; \
   u8 lg[SP_MV], gc[SP_MV];   /* the moves' place (LMR, futility) and gives check */ \
   u8 B[90]; u8 hc[SP_HK]; u64 hk[SP_HK];   /* the board, the repetition history since the last capture */
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 EXPORT(new_game) void new_game(void) { memset(PL_TT, 0, sizeof(PL_TT)); memset(busyT, 0, sizeof(busyT)); ttAge = 0; }
 #define TT_PROBE(k) TTE e_, *e = &e_; ttGet((k), e)
 #else
@@ -877,7 +877,7 @@ static void spIdleReset(int fresh) {   // mt_idle: a helper's search state (fres
     memset(killers, 0, sizeof(killers));
   }
 }
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #endif
 
 // ---------------------------------------------------------------- root / host interface

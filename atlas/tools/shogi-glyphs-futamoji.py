@@ -1,5 +1,5 @@
 # Writes images/atlas/shogi-glyphs-futofude.png: the 3D piece set 「浮木」 from sunfish-shogi's two-character pieces
-# (shogi/pieces/futamoji/piece.svg, https://github.com/sunfish-shogi/shogi-images, CC0 1.0) — 2026-11-11.
+# (board/shogi/pieces/futamoji/piece.svg, https://github.com/sunfish-shogi/shogi-images, CC0 1.0) — 2026-11-11.
 # The sheet's pieces are drawn at 20× (filters off), each piece's light face (#ffe680) found, and its inscription (everything on the
 # face that is not face colour) reproduced as drawn: same place on the face, one scale (the mean of the face's width and height
 # scales: the 2D face is squatter than the 3D one). The height is the raised lacquer of 盛り上げ: a rounded ridge along each stroke,
@@ -18,7 +18,7 @@ ORDER = ['OU', 'HI', 'KA', 'KI', 'GI', 'KE', 'KY', 'FU', 'GY', 'RY', 'UM', 'NG',
 CODES = ['FU', 'KY', 'KE', 'GI', 'KA', 'HI', 'KI', 'GY', 'TO', 'NY', 'NK', 'NG', 'UM', 'RY', 'OU']
 
 async def render():
-    s = open(os.path.join(ROOT, 'shogi', 'pieces', 'futamoji', 'piece.svg')).read()
+    s = open(os.path.join(ROOT, 'board/shogi', 'pieces', 'futamoji', 'piece.svg')).read()
     s = re.sub(r'filter:url\([^)]*\);?', '', s); s = re.sub(r'\sfilter="[^"]*"', '', s)
     s = s.replace('width="280mm"', 'width="5600"').replace('height="148.00003mm"', 'height="2960"')
     async with async_playwright() as p:

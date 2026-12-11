@@ -1,5 +1,5 @@
 'use strict';
-// モリス・コーチ (common spec: shared/COACH.md, model: shogi/coach.js) — shown while the player is to move against the AI
+// モリス・コーチ (common spec: shared/COACH.md, model: board/shogi/coach.js) — shown while the player is to move against the AI
 // (and in local two-player games): the position at a glance (形勢・駒数・段階・序盤の型・陣形), the recommended plan with its
 // reason, the candidate directions (分かれ道: each candidate's plan, which piece / which point; moves shown on hover / tap, marked on
 // the board on hover), prioritized "how to think" tips read from the position (ミル・相手のねらい・ダブルミル・動ける手・飛び …),

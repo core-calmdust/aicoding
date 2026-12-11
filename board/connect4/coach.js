@@ -1,5 +1,5 @@
 'use strict';
-// Connect Four coach (common spec: shared/COACH.md, model: shogi/coach.js) — shown while the player is to move against the AI
+// Connect Four coach (common spec: shared/COACH.md, model: board/shogi/coach.js) — shown while the player is to move against the AI
 // (and in local two-player games): the position at a glance (形勢・局面・序盤の型・勝ちマスの数と効く段・中央列), the recommended
 // plan with its reason, the candidate directions (分かれ道: the solver's top columns classified into Connect Four plans —
 // win / block / double threat / make a winning cell / centre / cut the opponent's line / extend your line / follow-up / wait),

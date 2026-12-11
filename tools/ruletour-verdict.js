@@ -2,6 +2,7 @@
 // 各ページで：判定文（長め2行）を出して、操作帯・画面下・課題の札の外に隠れないか／本文が課題の札の下にもぐらないか／
 // 12px 未満の文字（盤の外）／本文の切れ を数える。
 const path = require('path'), { execSync } = require('child_process');
+const { fixUrl } = require('./gamedirs.js');   // (a page opened by the game's old folder → its folder now, board/chess/…)
 const pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
 const [g, SIZES, LANG = 'ja', SKIN = '', SHOT = ''] = process.argv.slice(2);
 const BASE = process.env.RT_BASE || 'http://localhost:8833', OUT = process.env.RT_OUT || '/tmp/rt-verdict';
@@ -20,7 +21,7 @@ const MSG = { ja: 'ちがいます。ビショップはナナメにしか進め�
     await ctx.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 120)));
     await p.addInitScript(HOOK + `try{localStorage.setItem('aicoding-lang','${LANG}');localStorage.setItem('aicoding-${g}-rules-seen','1');localStorage.setItem('atlas-profile-asked','1');}catch(e){}`);
-    await p.goto(`${BASE}/${g}/?lang=${LANG}${SKIN ? '&skin=' + SKIN : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await p.goto(fixUrl(`${BASE}/${g}/?lang=${LANG}${SKIN ? '&skin=' + SKIN : ''}`), { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.waitForTimeout(SKIN ? 8000 : 2500);
     const n = await p.evaluate(async () => { const sleep = ms => new Promise(r => setTimeout(r, ms));
       for (let k = 0; k < 60 && !(window.__rtT && window.__rtT.length) && !document.getElementById('btnRules') && !document.querySelector('[data-v=rules]'); k++) await sleep(100);

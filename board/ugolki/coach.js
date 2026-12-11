@@ -1,5 +1,5 @@
 'use strict';
-// ウゴルキのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via checkers/coach.js) — shown while the player is to
+// ウゴルキのコーチ (common spec: shared/COACH.md, model: board/shogi/coach.js via board/checkers/coach.js) — shown while the player is to
 // move against the AI (and in two-player games on one device): the position at a glance (形勢・レースの手数差・陣地・自陣の残り・
 // 定跡), the recommended plan with its reason, the candidate directions (分かれ道: each candidate's plan explained, moves shown on
 // hover / tap with arrows on the board), prioritized "how to think" tips read from the position (長い跳び・道・取り残し・40手

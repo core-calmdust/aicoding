@@ -10,7 +10,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 const RULES = { ugolki: 'c33', agon: 'std', konane: 's8' };
-function engine(game) { const sb = { module: { exports: {} }, console }; vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(ROOT, game, 'engine.js'), 'utf8'), sb); return sb.module.exports; }
+function engine(game) { const sb = { module: { exports: {} }, console }; vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(ROOT, require('../../tools/gamedirs.js').dirOf(game), 'engine.js'), 'utf8'), sb); return sb.module.exports; }
 if (isMainThread) {
   const [game, nkA, nkB, pairs] = [process.argv[2], +process.argv[3], +process.argv[4], +process.argv[5] || 20];
   const NW = +process.argv[6] || 2, seed0 = +process.argv[7] || 1;

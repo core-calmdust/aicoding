@@ -6,7 +6,7 @@
    使い方: NODE_PATH=$(npm root -g) node konane/tools/bake_konane_ktx2.js [look ...]   （npm で ktx2-encoder を一時フォルダに）
    盤面の絵を作り直したら焼き直し、models/konane.js の KV を上げる。 */
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
-const ROOT = path.resolve(__dirname, '../..'), OUT = path.join(ROOT, 'konane/img/k'), PNG = process.env.PNG || '/tmp/konane3d-png';
+const ROOT = path.resolve(__dirname, '..', '..', '..'), OUT = path.join(ROOT, 'board/konane/img/k'), PNG = process.env.PNG || '/tmp/konane3d-png';
 fs.mkdirSync(OUT, { recursive: true });
 const tmp = path.join(os.tmpdir(), 'ktx2-encoder-0.6');
 if (!fs.existsSync(path.join(tmp, 'node_modules/ktx2-encoder/package.json'))) { fs.mkdirSync(tmp, { recursive: true }); execFileSync('npm', ['i', '--prefix', tmp, '--no-save', '--no-package-lock', 'ktx2-encoder@0.6.0'], { stdio: 'inherit' }); }

@@ -1,5 +1,5 @@
 // (2026-11-28 第2期 担当A) shogi k1「中盤の次の一手」and (2026-12-04 第3期 担当A4) d3「難問（深い読みの一手）」: the same reading, 3 problems or more (the answer may be quiet, a check or a capture) (src deep, mode cp): the strict ①〜⑨ for every problem, called from
-// tools/lesson-verify.js shogi(). From the rules (shogi/engine.js) and the material reading shogi/tools/deep-lib.js, afresh:
+// tools/lesson-verify.js shogi(). From the rules (board/shogi/engine.js) and the material reading board/shogi/tools/deep-lib.js, afresh:
 // the mover is not in check, no capture wins material now, NO legal move wins material at 2 plies (our move, every reply, captures:
 // ≤ +0.95 — 「浅い読みでは見つからない」), the answer itself +0.5 or less (「この手だけでは駒得にならない」), no mate within three for the
 // mover, nor for the opponent after the answer; ① the answer wins +2.5 or more at 3 plies whatever the opponent replies (deep-lib v3);
@@ -16,7 +16,7 @@
 const path = require('path'), fs = require('fs');
 module.exports = function shDeep({ ROOT, E, L, X, pool, brd, dist, add, src, app }) {
   const T = E.typeOf;
-  const D = require(path.join(ROOT, 'shogi/tools/deep-lib.js'))(E);
+  const D = require(path.join(ROOT, 'board/shogi/tools/deep-lib.js'))(E);
   const pos = s => { const p = new E.Position(); p.setSfen(s); return p; };
   const NM = ['', '歩', '香車', '桂馬', '銀', '角', '飛車', '金', '玉', 'と金', '成香', '成桂', '成銀', '馬', '竜'];
   const KF = ['', '歩', '香', '桂', '銀', '角', '飛', '金', '玉', 'と', '成香', '成桂', '成銀', '馬', '龍'];
@@ -26,10 +26,10 @@ module.exports = function shDeep({ ROOT, E, L, X, pool, brd, dist, add, src, app
   const plain = t => String(t).replace(/<[^>]+>/g, '');
   const CP = "if (P.mode === 'cp') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u), s = c ? c[1] : P.floor; return Math.max(0, Math.min(PTS - 1, Math.round(PTS * (1 - (best - s) / 500)))); }";
   if (!src.includes(CP)) add('k1', -1, '⑨ the 3D SHOGI.points (cp) changed');
-  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('k1', -1, '⑨ shogi/index.html movePoints (cp) changed');
+  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('k1', -1, '⑨ board/shogi/index.html movePoints (cp) changed');
   for (const x of ["case 'deep': {", "return t('r.dpOk', { m: M, r: R, y: kan1(q.sfen(), ex[1]), p: NAME[ex[2]] });", "const w = rp[1] && rp[1] !== OU && rp[2] <= -0.5 ? t('r.evTake', { m: M, r: R, p: NAME[rp[1]] }) : rp[2] <= -2.5 ? t('r.dpLoss', { m: M, r: R }) : t('r.dpNo', { m: M, r: R });", "return w + ' ' + t('r.dpCould', { m: B });"])
-    if (!app.includes(x)) add('k1', -1, '⑨ shogi/index.html lessonReason (deep) changed: ' + x.slice(0, 60));
-  const I18 = fs.readFileSync(path.join(ROOT, 'shogi/i18n.js'), 'utf8'); for (const k of ['r.dpOk', 'r.dpNo', 'r.dpLoss', 'r.dpCould', 'r.evTake']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k1', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
+    if (!app.includes(x)) add('k1', -1, '⑨ board/shogi/index.html lessonReason (deep) changed: ' + x.slice(0, 60));
+  const I18 = fs.readFileSync(path.join(ROOT, 'board/shogi/i18n.js'), 'utf8'); for (const k of ['r.dpOk', 'r.dpNo', 'r.dpLoss', 'r.dpCould', 'r.evTake']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k1', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
   for (const gid of ['k1', 'd3']) { const g = L.grades.find(x => x.id === gid); if (process.env.SH_ONLY && !process.env.SH_ONLY.split(',').includes(gid)) continue; if (!g || !(gid === 'k1' || (g.problems.length && g.problems.every(P => P.src === 'deep')))) continue;
     for (const [w, tx] of [['2D', JSON.stringify(g.intro || {}) + JSON.stringify(g.short || {}) + JSON.stringify(g.note || {})], ['3D', String((X.SHJ2.intro || {})[gid] || '')]])
       if (/\bAI\b|ＡＩ|評価|形勢|\b(engine|moteur|motor|Engine)\b/.test(tx)) add(gid, -1, `⑧ the ${w} intro gives the AI / evaluation as the reason`);
