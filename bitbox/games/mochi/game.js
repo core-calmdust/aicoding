@@ -916,6 +916,11 @@ const G = {
     D.spr(name, P.x - 8, P.y - 16, { flip: P.face < 0 });
     // holding the fan: it rides on her back and flickers as time runs out
     if (S.pow > 0 && P.fanT <= 0 && P.st !== 'lad' && P.st !== 'pole' && (S.pow > 120 || (S.frame >> 2) & 1)) D.spr('fan_ico', P.x - (P.face > 0 ? 11 : -3), P.y - 15);
+    // a small fan meter over her head, cyan → yellow → red as it runs out (こあ 2026-12-11「うちわのメーターはプレイヤーの頭上にも、小さめで色が変わる」)
+    if (S.pow > 0) {
+      const k = S.pow / POW_T, c = k > 0.5 ? 'x' : k > 0.2 ? 'm' : 'p', bx = Math.round(P.x) - 7, by = Math.round(P.y) - 21;
+      if (k > 0.2 || (S.frame >> 2) & 1) { D.rect(bx, by, 14, 4, '1'); D.rect(bx + 1, by + 1, 12, 2, '2'); D.rect(bx + 1, by + 1, Math.max(1, Math.ceil(12 * k)), 2, c); }
+    }
   },
   drawHud() {
     const S = this.S;
@@ -924,7 +929,7 @@ const G = {
     D.text(D.num(S.score), 8, 8, '7');
     D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' });
     D.text('BONUS', 312, 0, 'p', { a: 'r' }); D.text(D.num(S.bonus, 4), 312, 8, S.bonus <= 1000 && (S.frame >> 4) & 1 ? 'p' : '7', { a: 'r' });
-    if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 32, 4, '1'); D.rect(74, 10, Math.ceil(32 * S.pow / POW_T), 4, S.pow > 120 ? 'x' : 'p'); }
+    if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 32, 4, '1'); D.rect(74, 10, Math.ceil(32 * S.pow / POW_T), 4, S.pow / POW_T > 0.5 ? 'x' : S.pow / POW_T > 0.2 ? 'm' : 'p'); }
     D.text((S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 240, 8, 'm', { a: 'r' });
   },
   drawIntro() {
