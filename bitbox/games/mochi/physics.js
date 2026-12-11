@@ -13,7 +13,7 @@ const K = {
   // a snappy arc: fast rise, a short hang at the top while A is held, a faster fall; ~23 frames, 29px high
   JUMP: 4.6, JUMP_STICKY: 3.45, G_UP: 0.36, G_APEX: 0.18, G_CUT: 0.85, G_DOWN: 0.55, MAXFALL: 5,
   SPRING: 7.9, CLIMB: 1.15, POLE_HOP: 3.06,
-  COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 28,   // Pyon is two tiles tall (16×32 sprite) CONV: 0.55,
+  COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 13, CONV: 0.55,
 };
 
 function makeLevel(def) {
