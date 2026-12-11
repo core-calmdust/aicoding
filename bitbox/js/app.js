@@ -28,13 +28,14 @@ ls.addEventListener('change', () => { lang = ls.value; try { localStorage.setIte
 const rec = BB.load(); const SET = Object.assign({ snd: true, crt: true }, rec.set || {});
 function saveSet() { const r = BB.load(); r.set = SET; BB.save(r); }
 function applySet() {
-  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optCrt').setAttribute('aria-pressed', SET.crt);
+  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optFull').hidden = !canFull(); $('optCrt').setAttribute('aria-pressed', SET.crt);
   document.body.classList.toggle('nocrt', !SET.crt); Chip.setVol(SET.snd ? 0.9 : 0, SET.snd ? 0.9 : 0);
 }
 $('btnOpt').onclick = e => { e.stopPropagation(); $('optPop').hidden = !$('optPop').hidden; };
 document.addEventListener('pointerdown', e => { if (!$('optPop').hidden && !e.target.closest('#optPop,#btnOpt,.lsel-pop')) $('optPop').hidden = true; });
 $('optSnd').onclick = () => { SET.snd = !SET.snd; saveSet(); applySet(); unlock(); };
 $('optCrt').onclick = () => { SET.crt = !SET.crt; saveSet(); applySet(); };
+$('optFull').onclick = () => toggleFull();
 
 /* ---------------- sound ---------------- */
 Chip.defineBank(MochiMusic.insts); Chip.addSongs(MochiMusic.songs); Chip.addSfx(MochiMusic.sfx);
@@ -196,6 +197,8 @@ function hint() {
   el.hidden = !show; if (!show) return;
   el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
   if (Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
+  // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
+  if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
   el.style.bottom = (isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : 24) + 'px';
 }
 // the tutorial's line: the game draws it on the screen (Japanese, and the languages the arcade font can spell); for the others
@@ -326,7 +329,9 @@ $('gl').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') IN
 $('scr').addEventListener('pointerdown', e => { if (!game.playing() && !ovKind) startFromAttract(); });
 addEventListener('touchstart', () => { if (IN.last !== 'touch') { IN.last = 'touch'; placeScreen(); hint(); } }, { passive: true });
 
-/* ---------------- full screen (F key) ---------------- */
+/* ---------------- full screen (F key, the options) ---------------- */
+function canFull() { const el = document.documentElement; return !!(el.requestFullscreen || el.webkitRequestFullscreen); }
+function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
 function toggleFull() {
   const d = document, el = d.documentElement;
   if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
@@ -336,7 +341,7 @@ addEventListener('keydown', e => {
   if (e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,textarea')) return;
   e.preventDefault(); toggleFull();
 });
-for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (has3d) Cab.resize(); placeScreen(); hint(); });
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (has3d) Cab.resize(); placeScreen(); hint(); $('optFull').setAttribute('aria-pressed', isFull()); });
 
 /* ---------------- the loop ---------------- */
 // Steps are locked to the display when it runs at 60 Hz (one step every frame) or 120 Hz (every other frame). A plain

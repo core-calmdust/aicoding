@@ -8,7 +8,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 #top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #top .hb:hover,#top .home:hover{background:rgba(255,255,255,.1)}
 .brand{display:flex;align-items:baseline;gap:6px;margin-left:4px;white-space:nowrap}
-.brand b{font-size:19px;letter-spacing:.08em;color:var(--yel);text-shadow:0 0 10px rgba(255,210,63,.45)}
+.brand{align-items:center}.brand img{height:26px;width:auto;display:block;image-rendering:pixelated}
 .brand span{font-size:12px;letter-spacing:.2em;color:var(--cyan)}
 .brand i{font-style:normal;font-size:10px;padding:1px 5px;border-radius:4px;background:#45d6a0;color:#05070d;letter-spacing:.08em}
 .sp{flex:1}
@@ -71,3 +71,7 @@ body.rot .card{width:min(440px,calc(100% - 28px));max-height:calc(100% - 40px)}
 #top #btnRot{display:none}
 @media (pointer:coarse){#top #btnRot{display:grid}}
 #top #btnRot[aria-pressed="true"]{border-color:var(--yel);color:var(--yel)}
+/* the F key: in the options and under the start hint */
+kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;border:1px solid rgba(207,198,255,.55);border-bottom-width:2px;font:inherit;font-size:.85em;line-height:1.35;text-align:center;color:#efeaff;background:rgba(255,255,255,.06)}
+.pop .row kbd{margin-left:6px;opacity:.8}
+#startHint small.fk{color:#a49bd0}
