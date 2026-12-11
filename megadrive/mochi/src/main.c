@@ -36,11 +36,11 @@ int main(void) {
 #ifdef TESTPLAN
     /* SRAM 90..95: frames of play that ran past their V-blank, frames counted, the lowest stack pointer */
     { static u16 it, late, n; u16 d = vframe - v0; extern u16 minsp;
-      if (S.mode == M_PLAY) it++;
+      if ((S.mode == M_PLAY || S.mode == M_BPLAY)) it++;
 #ifdef VBTEST
-      { extern u8 tm_on; tm_on = it >= 30 && it < 630 && S.mode == M_PLAY; }
+      { extern u8 tm_on; tm_on = it >= 30 && it < 630 && (S.mode == M_PLAY || S.mode == M_BPLAY); }
 #endif
-      if (it >= 30 && it < 630 && S.mode == M_PLAY) { n++; if (d) late++;
+      if (it >= 30 && it < 630 && (S.mode == M_PLAY || S.mode == M_BPLAY)) { n++; if (d) late++;
 #ifdef VBTEST
         { extern u32 vb_sum, tm_acc[5]; extern u16 tm_n; u16 v = VDP_HV >> 8; tm_n++; v = v >= 0xE0 ? v - 0xE0 : v + 38; vb_sum += v + (u32)d * 262; }   /* lines from the blank to the end of the frame's work */
 #endif

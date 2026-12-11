@@ -202,17 +202,22 @@ static void route(Actor *e) {
   e->has_tgt = 0;
   if (ABS(py - e->y) < FX(6)) { e->has_tgt = 1; e->tgt_x = PX(P->x); e->tgt_lad = -1; e->tgt_dir = 0; return; }
   up = py < e->y;
+  /* the floor's reach each way from e (the first 4 px step with nothing underfoot), walked once rather than once per
+     ladder and side: a chaser's re-plan walked up to 75 steps for each, a burst of ~2 frames on the busy stages
+     (こあ「5面が重い」); the same answers as the browser's walk per ladder */
+  { s32 reach[2] = { -1, -1 };
   for (i = 0; i < L.nladder; i++) {
     const Ladder *l = &L.ladder[i];
     if (up ? FX(l->bot) != e->y : FX(l->top) != e->y) continue;
     for (dir = -1; dir <= 1; dir += 2) {
-      s32 d = wdx(FX(l->cx), e->x) * dir, k, cost; u8 ok = 1;
+      s32 d = wdx(FX(l->cx), e->x) * dir, k, cost, *rc = &reach[dir > 0]; u8 ok;
       if (d < 0) d += FX(320); if (d > FX(300)) continue;
-      for (k = FX(4); k < d; k += FX(4)) if (!sup(wrapX(e->x + dir * k), e->y)) { ok = 0; break; }
+      if (*rc < 0) { for (k = FX(4); k < FX(300); k += FX(4)) if (!sup(wrapX(e->x + dir * k), e->y)) break; *rc = k; }
+      ok = *rc >= d;
       cost = d + (ABS(wdx(FX(l->cx), P->x)) * 90 >> 8);
       if (ok && cost < bd) { bd = cost; e->has_tgt = 1; e->tgt_x = l->cx; e->tgt_lad = i; e->tgt_dir = dir; }
     }
-  }
+  } }
 }
 static void step_enemy(Actor *e, s32 sp0) {
   Player *P = &S.P; s32 sp;
@@ -600,6 +605,9 @@ static void bonus_move(u8 live) {
       s8 pd = pad_at(P->x);
       if (pd >= 0) { P->st = ST_SINK; S.b_on = pd; S.b_sink = 0; P->y = FX(BONUS_TOP); P->vx = P->vx * 154 >> 8; snd_sfx(SFX_LAND); return; }
     }
+#ifdef NODIE
+    if (live && P->y > FX(206)) { P->y = FX(BONUS_TOP - 40); P->vy = -1024; return; }   /* test builds: back up instead of the splash */
+#endif
     if (live && P->y > FX(206)) end_bonus(2);
   }
 }

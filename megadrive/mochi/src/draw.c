@@ -125,6 +125,7 @@ void play_screen(u8 lv) {
   /* write the queued plane A cells now (display is off) */
   wait_vblank();
   spr_init(VT_SPR, 336);
+  if (lv == STAGE_BONUS) spr_slots(3, 48);   /* the three bridges (draw_bonus_sprites) */
   cv_setup(0x0C);
   { u8 l; for (l = 0; l < N_LETTERS; l++) { u16 want = LETTER_MD[l], bd = 0xFFFF; u8 p, k, b = 0x21;
       for (p = 2; p < 4; p++) for (k = 1; k < 16; k++) { u16 c = pal_buf[p * 16 + k]; s16 r = ((c >> 1) & 7) - ((want >> 1) & 7), g = ((c >> 5) & 7) - ((want >> 5) & 7), bl = ((c >> 9) & 7) - ((want >> 9) & 7); u16 d = 3 * r * r + 4 * g * g + 2 * bl * bl; if (d < bd) { bd = d; b = (p << 4) | k; } }
@@ -412,7 +413,7 @@ static void draw_fx(void) {
 static void draw_pops(void) {
   u8 i;
   for (i = 0; i < MAX_POPS; i++) { Pop *p = &S.pops[i]; if (p->t > 0) spr_text(p->s, PX(p->x), PX(p->y) - 8, p->col, 1); }
-  if (S.chainT > 0 && S.chain >= 2) { char t[4] = "X"; game_num(S.chain, t + 1, 1); spr_text(t, PX(S.P.x), PX(S.P.y) - 30, S.chain >= 5 ? 1 : 0, 1); }
+  if (S.chainT > 0 && S.chain >= 2) { char t[4] = "x"; game_num(S.chain, t + 1, 1); spr_text(t, PX(S.P.x), PX(S.P.y) - 30, S.chain >= 5 ? 1 : 0, 1); }
 }
 static void draw_player(s16 wx) {
   Player *P = &S.P; s16 x = PX(P->x) + wx, y = PX(P->y); u16 f = F_PY_STAND; u8 fl = P->face < 0 ? SF_H : 0;
@@ -537,7 +538,7 @@ static void draw_bonus_sprites(void) {
     s32 d = S.pad_d[i]; s16 di = (s16)((d + (d >= 0 ? 128 : -128)) / 256); u16 f;
     if (di < -4) di = -4; if (di > 8) di = 8;
     f = F_PAD8_0 + i * 13 + (di + 4);
-    spr_frame(f, (BONUS_PADS[i][0] + BONUS_PADS[i][1]) / 2, BONUS_TOP, 0);
+    spr_slot_frame(i, f, (BONUS_PADS[i][0] + BONUS_PADS[i][1]) / 2, BONUS_TOP, 0);
   }
 }
 static void set_scroll(void) {
