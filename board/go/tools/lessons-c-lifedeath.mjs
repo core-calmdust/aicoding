@@ -24,21 +24,24 @@ export const steps = [
   hint: { ja: '一手で「確実な眼」が2つできる点を探しましょう。', en: 'Find the move that makes two certain eyes at once.' },
   diagram: { rows: ldRows(9, ['C1', 'D1', 'E1', 'F1', 'D2'], [], { empty: ['G2', 'G1'] }), view: VS, marks: [['D1', 'ok']] },
   problems: [
-    ld(['C1', 'D1', 'E1', 'F1', 'E2'], ['B2', 'B1'], 1, 'D3', { ok: ['E1'],
-      why: { ja: '<bdi>E1</bdi>で<bdi>E2</bdi>と<bdi>F1</bdi>の2つの眼が同時に確定します。左側をどう攻められても、もう生きています。', en: '<bdi>E1</bdi> secures two eyes at once: <bdi>E2</bdi> and <bdi>F1</bdi>. Whatever White does on the left, Black is alive.' },
-      ng: { ja: '白に<bdi>E1</bdi>を打たれると<bdi>E2</bdi>も<bdi>F1</bdi>も眼にならず、左側だけでは二眼ができません。', en: 'If White takes <bdi>E1</bdi>, neither <bdi>E2</bdi> nor <bdi>F1</bdi> becomes an eye, and the left side alone cannot make two.' } }),
-    ld(['C1', 'D1', 'E1', 'F1', 'D2'], ['G2', 'G1'], 1, 'C3', { ok: ['D1'],
-      why: { ja: '<bdi>D1</bdi>で<bdi>D2</bdi>と<bdi>C1</bdi>の二眼ができます。右側から白がハネてきても関係ありません。', en: '<bdi>D1</bdi> makes two eyes, <bdi>D2</bdi> and <bdi>C1</bdi>. White’s hane from the right no longer matters.' },
-      ng: { ja: '<bdi>D1</bdi>を白に打たれると、<bdi>D2</bdi>の眼も<bdi>C1</bdi>の眼もなくなります。', en: 'If White plays <bdi>D1</bdi>, both the <bdi>D2</bdi> eye and the <bdi>C1</bdi> eye disappear.' } }),
+    { rows: ['.........', '.........', '.........', '.........', '.........', '.........', '.OOOOOOO.', '.OXXX.XO.', '.OX.X.X.O'], turn: 1, view: [0, 3, 8, 8], ok: ['F2'],
+      chk: [{ goal: 'live', tgt: ['C2'], region: ['F2', 'D1', 'F1', 'H1'], depth: 12 }],   // (2026-12-12) = lessons.json (was edited there directly)
+      why: { ja: '<bdi>F2</bdi>で壁のすき間をふさげば、<bdi>D1</bdi>と<bdi>F1</bdi>がどちらも確かな眼になります。', en: 'Closing the gap in the wall at <bdi>F2</bdi> makes both <bdi>D1</bdi> and <bdi>F1</bdi> real eyes.' },
+      ng: { ja: '白に<bdi>F2</bdi>を打たれると<bdi>F1</bdi>が眼にならず、<bdi>D1</bdi>の一眼だけになります。', en: 'If White plays <bdi>F2</bdi>, <bdi>F1</bdi> is no eye and only the one eye at <bdi>D1</bdi> is left.' } },
+    { rows: ['.........', '.........', '.........', '.........', '.........', '.........', 'OOOOOOO..', 'XXX.XXO..', '..X..XO..'], turn: 1, view: [0, 3, 8, 8], ok: ['D2'],
+      chk: [{ goal: 'live', tgt: ['A2'], region: ['D2', 'A1', 'B1', 'D1', 'E1'], depth: 12 }],   // (2026-12-12) = lessons.json (was edited there directly)
+      why: { ja: '<bdi>D2</bdi>でつなげば、隅の<bdi>A1</bdi>・<bdi>B1</bdi>と、<bdi>D1</bdi>・<bdi>E1</bdi>の2つの眼ができます。', en: 'Connecting at <bdi>D2</bdi> gives two eyes: <bdi>A1</bdi>–<bdi>B1</bdi> in the corner and <bdi>D1</bdi>–<bdi>E1</bdi>.' },
+      ng: { ja: '白に<bdi>D2</bdi>を打たれると黒が2つに切れて、どちらの空間も一眼だけになります。', en: 'If White plays <bdi>D2</bdi>, Black is cut in two and each part has only one eye.' } },
     ld(['A1', 'B1', 'C1', 'A2', 'B2'], [], 1, 'A3', { ok: ['B1'], view: VC,
       why: { ja: '隅の5つの空き点（花五）は、3つの点に接する<bdi>B1</bdi>が急所。黒が打てば<bdi>C1</bdi>と<bdi>A1</bdi>側に眼が分かれます。', en: 'Five points in a bulky shape: the vital point is <bdi>B1</bdi>, which touches three of them. Black plays there and gets eyes at <bdi>C1</bdi> and on the <bdi>A1</bdi> side.' },
       ng: { ja: '<bdi>B1</bdi>を白に打たれると、眼の空間が1つのかたまりのまま二眼になりません。', en: 'If White takes <bdi>B1</bdi>, the space stays one lump and never becomes two eyes.' } }),
     ld(['A1', 'B1', 'C1', 'A2', 'B2', 'C2'], ['D1'], 1, 'A3', { ok: ['B1'], view: VC,
       why: { ja: '隅の急所「二の一」の<bdi>B1</bdi>。ここを占めれば、白が<bdi>D1</bdi>からハネてきても二眼を確保できます。', en: 'The corner’s vital “2-1 point”, <bdi>B1</bdi>. With it, Black keeps two eyes even if White hanes at <bdi>D1</bdi>.' },
       ng: { ja: '白に<bdi>B1</bdi>（二の一）を打たれると、眼を2つに分けられなくなります。', en: 'If White gets the 2-1 point <bdi>B1</bdi>, Black can no longer split the space into two eyes.' } }),
-    ld(['C1', 'D1', 'E1', 'F1'], ['G1'], 1, 'B2', { ok: ['G1', 'D1'],
-      why: { ja: '<bdi>G1</bdi>と下がれば一線に4つ並んだ眼形（直四）で生き。<bdi>D1</bdi>で<bdi>C1</bdi>と<bdi>E1</bdi>側に眼を分けても生きです。', en: 'Blocking at <bdi>G1</bdi> leaves a straight four on the edge, which lives. <bdi>D1</bdi>, dividing eyes at <bdi>C1</bdi> and on the <bdi>E1</bdi> side, also lives.' },
-      ng: { ja: '白に<bdi>G1</bdi>とハネられ、さらに中に置かれると眼が1つしかできません。眼を広げるか分けるかしましょう。', en: 'If White hanes at <bdi>G1</bdi> and then plays inside, Black gets only one eye. Widen the space or divide it.' } }),
+    { rows: ['.........', '.........', '.........', '.........', '.........', '.........', 'OOOOOOOO.', 'OXXXXXXO.', 'O.X.X...O'], turn: 1, view: [0, 3, 8, 8], ok: ['G1'],
+      chk: [{ goal: 'live', tgt: ['B2'], region: ['B1', 'D1', 'F1', 'G1', 'H1'], depth: 12 }],   // (2026-12-12) = lessons.json (was edited there directly)
+      why: { ja: '<bdi>G1</bdi>で右の空間を区切れば、<bdi>D1</bdi>と<bdi>F1</bdi>の二眼。<bdi>H1</bdi>まで広げようとすると、白に<bdi>G1</bdi>を打たれて間に合いません。', en: 'Marking off the right side at <bdi>G1</bdi> gives two eyes, <bdi>D1</bdi> and <bdi>F1</bdi>. Reaching for <bdi>H1</bdi> is too slow: White plays <bdi>G1</bdi>.' },
+      ng: { ja: '白に<bdi>G1</bdi>を打たれると<bdi>F1</bdi>が眼にならず、<bdi>D1</bdi>の一眼だけになります。', en: 'If White plays <bdi>G1</bdi>, <bdi>F1</bdi> is no eye and only the one eye at <bdi>D1</bdi> is left.' } },
   ] },
 // ------------------------------------------------------------------ 2
 { id: 'kill', course: 'lifedeath',
@@ -49,7 +52,7 @@ export const steps = [
     en: '<p>To kill a group, you only have to stop it from making two eyes.</p><p>The basic tools: <b>narrow the eye space from outside (hane)</b> and <b>play the vital point inside</b>. The point your opponent wants for life is also your key point.</p><p>Ask yourself: “Where would I play to live if I were Black?”</p>' },
   goal: { ja: '白番。黒石を殺してください', en: 'White to play and kill' },
   hint: { ja: '黒が打てば生きる点が、白の急所です。', en: 'The point that would let Black live is White’s vital point.' },
-  diagram: { rows: ldRows(9, ['C1', 'D1', 'E1', 'F1', 'G1'], [], { empty: ['B1', 'H1'] }), view: VS, marks: [['B1', 'ok'], ['H1', 'ok'], ['E1', 'ok']], arrows: [['A1', 'B1']] },
+  diagram: { rows: ldRows(9, ['D1', 'D2', 'E2', 'F2'], [], { empty: ['C1'] }), turn: 2, view: VS, marks: [['C1', 'ok'], ['E2', 'ok']] },   // (2026-12-12) not a problem's board (⑤)
   problems: [
     ld(['C1', 'D1', 'E1', 'F1'], ['G1'], 2, 'B2', { ok: ['G1', 'D1'],
       why: { ja: '<bdi>G1</bdi>とハネて眼の空間を狭めれば、残りは中手で殺せます。<bdi>D1</bdi>に置いて眼を分けさせない手も正解です。', en: 'The hane at <bdi>G1</bdi> shrinks the space, and the rest can be killed with a placement. Placing at <bdi>D1</bdi> right away also works.' },
@@ -76,7 +79,7 @@ export const steps = [
     en: '<p>Some small eye spaces become a single eye once the opponent plays in the middle. That move is called <b>nakade</b>.</p><p>Shapes to remember: <b>straight three / bent three</b> (the middle), <b>pyramid four</b> (the centre of the T), <b>bulky five</b> (the point touching three others). Whoever plays the vital point first decides life or death.</p><p>Among four-point spaces, <b>straight four</b> and <b>bent four</b> live, while the <b>square four</b> is dead even without a move.</p>' },
   goal: { ja: '白番。中手で黒石を殺してください', en: 'White to play: kill with nakade' },
   hint: { ja: '眼の空間の「真ん中」はどこ？', en: 'Where is the middle of the eye space?' },
-  diagram: { rows: ldRows(9, ['C1', 'D1', 'E1', 'D2'], []), view: VS, marks: [['D1', 'ok']] },
+  diagram: { rows: ldRows(9, ['C2', 'D2', 'E2'], []), turn: 2, view: VS, marks: [['D2', 'ok']] },   // (2026-12-12) not a problem's board (⑤)
   problems: [
     ld(['C1', 'D1', 'E1'], [], 2, 'B2', { ok: ['D1'], line: ['D1'],
       why: { ja: '直三の真ん中<bdi>D1</bdi>。黒は<bdi>C1</bdi>と<bdi>E1</bdi>に分かれた眼を作れません。', en: 'The middle of the straight three, <bdi>D1</bdi>. Black can no longer make separate eyes at <bdi>C1</bdi> and <bdi>E1</bdi>.' },
@@ -90,9 +93,10 @@ export const steps = [
     ld(['B1', 'C1', 'D1', 'B2', 'C2'], [], 2, 'A3', { ok: ['C1'], view: VC, line: ['C1'],
       why: { ja: '花五は3つの点に接する<bdi>C1</bdi>が急所。ここに置けば黒は二眼になれません。', en: 'Bulky five: the vital point is <bdi>C1</bdi>, which touches three other points. With White there, Black cannot get two eyes.' },
       ng: { ja: '<bdi>C1</bdi>以外に打つと、黒に<bdi>C1</bdi>を打たれて眼が2つに分かれます。', en: 'Anywhere else, and Black plays <bdi>C1</bdi> to split the space into two eyes.' } }),
-    ld(['A1', 'B1', 'C1', 'A2', 'B2'], [], 2, 'A3', { ok: ['B1'], view: VC, line: ['B1'],
-      why: { ja: '隅の花五。急所は<bdi>B1</bdi>です。前のレッスンの「生き」の問題と同じ点が、殺す側の急所にもなります。', en: 'A bulky five in the corner. The vital point is <bdi>B1</bdi> — the same point Black used to live in the previous lesson.' },
-      ng: { ja: '黒に<bdi>B1</bdi>を打たれると生きてしまいます。生きる急所＝殺す急所です。', en: 'If Black gets <bdi>B1</bdi>, Black lives. The vital point for life is the vital point for killing.' } }),
+    { rows: ['.........', '.........', '.........', '.........', '.........', 'OOO......', 'XXOO.....', '.XXO.....', '..XO.....'], turn: 2, view: [0, 3, 5, 8], ok: ['A1'], line: ['A1'],
+      chk: [{ goal: 'kill', tgt: ['A3'], region: ['A2', 'A1', 'B1'], depth: 12 }],   // (2026-12-12) = lessons.json (was edited there directly)
+      why: { ja: '隅の曲がり三。曲がり角は隅の<bdi>A1</bdi>です。盤のはしでも、形の急所は変わりません。', en: 'A bent three in the corner. The corner of the bend is the corner point <bdi>A1</bdi> itself: the vital point of a shape stays the same at the edge.' },
+      ng: { ja: '黒に<bdi>A1</bdi>を打たれると、<bdi>A2</bdi>と<bdi>B1</bdi>の二眼で生きてしまいます。', en: 'If Black plays <bdi>A1</bdi>, <bdi>A2</bdi> and <bdi>B1</bdi> become two eyes and Black lives.' } },
   ] },
 // ------------------------------------------------------------------ 4
 { id: 'corner', course: 'lifedeath',
@@ -103,7 +107,7 @@ export const steps = [
     en: '<p>Two sides of the corner are the board edge, so eyes are easy to surround there. In exchange, the corner has its own vital points, such as the <b>2-1 point</b>.</p><p>The <b>bent four in the corner</b> is a special shape that is simply counted as dead under Japanese rules.</p><p>In corner shapes, think about two things: closing the gap, and the 2-1 point.</p>' },
   goal: { ja: '黒は生き／白は殺し', en: 'Black lives / White kills' },
   hint: { ja: 'すき間（ハネられる所）と、二の一の点に注目。', en: 'Look at the gap where the opponent can hane, and at the 2-1 point.' },
-  diagram: { rows: ldRows(9, ['A1', 'B1', 'C1', 'A2', 'B2', 'C2'], [], { empty: ['D1'] }), view: VC, marks: [['B1', 'ok'], ['D1', 'x']] },
+  diagram: { rows: ldRows(9, ['A1', 'B1', 'C1', 'D1', 'E1'], [], { empty: ['A2', 'F1'] }), view: VC, marks: [['A2', 'ok']] },   // (2026-12-12) not a problem's board (⑤)
   problems: [
     ld(['A1', 'B1', 'C1', 'D1'], ['A2'], 1, 'B2', { ok: ['A2'], view: VC,
       why: { ja: '<bdi>A2</bdi>ですき間をふさげば、一線の4つの空き点（直四）が残って生きです。', en: 'Closing the gap at <bdi>A2</bdi> leaves a straight four on the first line, which is alive.' },
@@ -111,14 +115,16 @@ export const steps = [
     ld(['A1', 'B1', 'C1', 'A2'], ['A3'], 1, 'B3', { ok: ['B1'], view: VC,
       why: { ja: '<bdi>B1</bdi>で<bdi>C1</bdi>と<bdi>A1</bdi>側の眼が分かれます。上から<bdi>A3</bdi>とハネられても生きています。', en: '<bdi>B1</bdi> separates the eyes at <bdi>C1</bdi> and on the <bdi>A1</bdi> side. Black lives even if White hanes at <bdi>A3</bdi>.' },
       ng: { ja: '白に<bdi>B1</bdi>を打たれると眼が分かれず死んでしまいます。', en: 'If White takes <bdi>B1</bdi>, the eyes cannot be separated and Black dies.' } }),
-    ld(['A1', 'B1', 'C1', 'A2'], ['A3'], 2, 'B3', { ok: ['B1', 'A3'], view: VC,
-      why: { ja: '前の問題と同じ形で白番。急所の<bdi>B1</bdi>に置くか、<bdi>A3</bdi>とハネて眼の空間を狭めれば殺せます。', en: 'The same shape as the previous problem, White to play. Placing at the vital point <bdi>B1</bdi> or narrowing the space with the hane at <bdi>A3</bdi> both kill.' },
-      ng: { ja: '黒に<bdi>B1</bdi>を打たれると生きてしまいます。急所かすき間、どちらかに打ちましょう。', en: 'If Black gets <bdi>B1</bdi>, Black lives. Play the vital point or the gap.' } }),
+    { rows: ['.........', '.........', '.........', '.........', '.........', '.........', 'OOOOO....', 'XXXXO....', '...XO....'], turn: 2, view: [0, 3, 5, 8], ok: ['B1'],
+      chk: [{ goal: 'kill', tgt: ['A2'], region: ['A1', 'B1', 'C1'], depth: 12 }],   // (2026-12-12) = lessons.json (was edited there directly)
+      why: { ja: '隅の直三も、真ん中の二の一<bdi>B1</bdi>が急所。置けば、黒は<bdi>A1</bdi>と<bdi>C1</bdi>を2つの眼に分けられません。', en: 'A straight three in the corner too: the middle, the 2-1 point <bdi>B1</bdi>, is vital. After the placement Black cannot split <bdi>A1</bdi> and <bdi>C1</bdi> into two eyes.' },
+      ng: { ja: '黒に<bdi>B1</bdi>を打たれると、<bdi>A1</bdi>と<bdi>C1</bdi>が1つずつの眼になって生きてしまいます。', en: 'If Black plays <bdi>B1</bdi>, <bdi>A1</bdi> and <bdi>C1</bdi> become one eye each and Black lives.' } },
     ld(['A1', 'B1', 'C1', 'D1', 'A2', 'B2'], ['E2', 'E1'], 1, 'A3', { ok: ['B1'], view: VC,
       why: { ja: '隅の二の一<bdi>B1</bdi>が生きの急所。<bdi>E1</bdi>の方からハネられても、<bdi>A1</bdi>側と<bdi>C1</bdi>側に眼が分かれます。', en: 'The corner’s 2-1 point <bdi>B1</bdi> is the key to life. Even if White hanes in from <bdi>E1</bdi>, eyes form on the <bdi>A1</bdi> side and the <bdi>C1</bdi> side.' },
       ng: { ja: '<bdi>B1</bdi>を白に置かれると、眼を2つに分けられません。', en: 'If White places at <bdi>B1</bdi>, Black cannot divide the space into two eyes.' } }),
-    ld(['A1', 'B1', 'C1', 'D1'], ['E1'], 2, 'B2', { ok: ['B1', 'E1'], view: VC,
-      why: { ja: '<bdi>E1</bdi>とハネて狭めても、<bdi>B1</bdi>に置いても殺せます。どちらも黒に直四を作らせない手です。', en: 'Both the hane at <bdi>E1</bdi> and the placement at <bdi>B1</bdi> kill: neither lets Black make a straight four.' },
-      ng: { ja: '黒に<bdi>E1</bdi>とふさがれると、一線に4つ並んだ直四で生きてしまいます。', en: 'If Black closes at <bdi>E1</bdi>, the straight four on the first line lives.' } }),
+    { rows: ['.........', '.........', '.........', '.........', '.........', '.........', 'OOOOOO...', 'XXXXXO...', '......O..'], turn: 2, view: [0, 3, 8, 8], ok: ['B1'], line: ['B1', 'C1', 'E1', 'A1', 'F1'],
+      chk: [{ goal: 'kill', tgt: ['A2'], region: ['A1', 'B1', 'C1', 'D1', 'E1', 'F1'], depth: 12, alsoWin: ['E1'] }],   // (2026-12-12) = lessons.json (was edited there directly); E1 kills only through ko (strict reading and tsumego.js exact: B1 only)
+      why: { ja: 'ここも二の一<bdi>B1</bdi>が急所。黒が<bdi>C1</bdi>と取りにきたら、<bdi>E1</bdi>・<bdi>F1</bdi>と外からせまくして、眼は1つだけになります。', en: 'Here too the 2-1 point <bdi>B1</bdi> is vital. If Black comes to capture with <bdi>C1</bdi>, narrow the space from outside with <bdi>E1</bdi> and <bdi>F1</bdi>: only one eye remains.' },
+      ng: { ja: '外から<bdi>F1</bdi>とハネても、黒に<bdi>B1</bdi>を打たれると隅と右に眼が分かれて生きてしまいます。この形は二の一が先です。', en: 'Even the hane at <bdi>F1</bdi> from outside fails: if Black gets <bdi>B1</bdi>, the eyes split into the corner and the right, and Black lives. In this shape the 2-1 point comes first.' } },
   ] },
 ];
