@@ -340,6 +340,7 @@
     mines: () => fromIcon('mines'),
     nobiru: () => fromIcon('nobiru'),
     hashi: () => fromIcon('hashi', [1, 2]),
+    zeroone: () => fromIcon('zeroone', [1, 2]),
     cube4: () => {   // a post on its plywood foot with a black and a white bead on it, a gold one coming down
       const g = new T.Group(), post = C(0xefd6a6, { roughness: .45 });
       g.add(puck(.62, .2, M({ map: X.wood('icc4b', '#d9ae74', '#b0814a'), roughness: .5 }), .4));
@@ -1236,6 +1237,16 @@
       g.add(at(bridge(L, .28), 0, by, -S - .22)); g.add(at(bridge(L, .28), 0, by, -S + .22));   // the double bridge 2 — 3
       g.add(HERO(at(bridge(L), S, by, 0, 0, Math.PI / 2, 0), 2));   // the single bridge 3 — 2
       g.add(at(bridge(L), 0, by, S));   // the last one 2 — 1: every island has its count — solved
+      return g;
+    },
+    zeroone() {   // ゼロイチならべ (2026-12-11): a 3×3 patch of the grid — teal 0 tiles and coral 1 tiles (no three alike, the game's
+      // colours), one cell still empty, and a coral 1 coming down into it (the row and the column both need a 1 there)
+      const g = new T.Group(), Z = '#2f9c8a', O = '#e8805c';
+      const cells = ['0', '1', '1', '1', '0', null, '1', '0', '0'];
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * 1.1, z = ((i / 3 | 0) - 1) * 1.1, c = cells[i];
+        const t = c ? numTile(c, 1, c === '0' ? Z : O, '#ffffff') : rbox(1, .42, 1, .18, C(0xe2eee8));
+        g.add(at(i === 4 ? HERO(t, 2) : t, x, 0, z)); }
+      g.add(HERO(at(numTile('1', 1.15, O, '#ffffff'), 1.25, 1.55, -.05, .35, .3, -.2)));
       return g;
     },
     vanished() {   // 消えた所蔵品 (2026-12-08): a corner of the museum's great hall — marble floor with a star inlay, the robbed display
@@ -2798,7 +2809,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], zeroone: [0xeaf5f0, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
