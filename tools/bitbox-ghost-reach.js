@@ -25,11 +25,16 @@ function tryJump(L, C0, base, k, hold, endX) {
   }
   return false;
 }
-for (let si = 0; si < ST.count; si++) {
-  let L;
-  try { L = ST.build(si); } catch (e) { console.log('STAGE ' + (si + 1) + ' BUILD ERROR: ' + e.message); bad++; continue; }
+// the five stages, the tutorial's lessons and the bonus stage
+const COURSES = [];
+for (let i = 0; i < ST.count; i++) COURSES.push({ lab: 'stage ' + (i + 1), make: () => ST.build(i) });
+ST.TUT.forEach((d, i) => COURSES.push({ lab: 'lesson ' + (i + 1), make: () => ST.buildTut(i) }));
+COURSES.push({ lab: 'bonus', make: () => ST.buildBonus() });
+for (let si = 0; si < COURSES.length; si++) {
+  let L; const lab = COURSES[si].lab;
+  try { L = COURSES[si].make(); } catch (e) { console.log(lab.toUpperCase() + ' BUILD ERROR: ' + e.message); bad++; continue; }
   // every rail stays inside the world: not under the ground, not into the HUD
-  for (const r of L.rails) for (let x = r.x0; x < r.x1; x += 4) { const y = Ph.yAt(r, x); if (y > L.H - 16 || y < 40) { console.log(`  stage ${si + 1}: rail out of bounds at x=${Math.round(x)} y=${Math.round(y)} (world height ${L.H})`); bad++; break; } }
+  for (const r of L.rails) for (let x = r.x0; x < r.x1; x += 4) { const y = Ph.yAt(r, x); if (y > L.H - 16 || y < 40) { console.log(`  ${lab}: rail out of bounds at x=${Math.round(x)} y=${Math.round(y)} (world height ${L.H})`); bad++; break; } }
   for (const route of ['n', 'u', 'd']) {
     const base = { l: false, r: false, u: route === 'u', d: route === 'd', jp: false, jh: false };
     const C = Ph.newCart(L, -200);
@@ -49,7 +54,7 @@ for (let si = 0; si < ST.count; si++) {
             good.forEach((g, k) => { if (g) { cur++; if (cur > best) { best = cur; bs = k - cur + 1; } } else cur = 0; });
             const tap = []; for (let k = 0; k < 220; k++) tap.push(tryJump(L, C, base, k, false, r.x1));
             const tapW = tap.filter(Boolean).length;
-            const msg = `  stage ${si + 1} route ${route} gap at x=${Math.round(r.x1)} (vx ${C.vx.toFixed(2)}): window ${best}f${free ? ' (also clears without a jump)' : ''}, tap ${tapW}f`;
+            const msg = `  ${lab} route ${route} gap at x=${Math.round(r.x1)} (vx ${C.vx.toFixed(2)}): window ${best}f${free ? ' (also clears without a jump)' : ''}, tap ${tapW}f`;
             if (!free && best < MIN_WIN) { console.log(msg + '  << TOO TIGHT'); bad++; ok = false; }
             else if (verbose) console.log(msg);
             minW = Math.min(minW, free ? 99 : best);
@@ -64,10 +69,10 @@ for (let si = 0; si < ST.count; si++) {
         }
       }
       Ph.step(C, base, L); frames++;
-      if (C.y > L.H + 40) { console.log(`  stage ${si + 1} route ${route}: fell at x=${Math.round(C.x)}`); bad++; ok = false; break; }
+      if (C.y > L.H + 40) { console.log(`  ${lab} route ${route}: fell at x=${Math.round(C.x)}`); bad++; ok = false; break; }
     }
-    if (C.x < L.goal && ok) { console.log(`  stage ${si + 1} route ${route}: did not reach the goal (x=${Math.round(C.x)})`); bad++; }
-    console.log(`stage ${si + 1} ${L.name.padEnd(17)} route ${route}: ${gaps} gaps, tightest window ${minW === 99 ? '-' : minW + 'f'}, ${(frames / 60).toFixed(0)}s${ok ? '' : '  FAIL'}`);
+    if (C.x < L.goal && ok) { console.log(`  ${lab} route ${route}: did not reach the goal (x=${Math.round(C.x)})`); bad++; }
+    console.log(`${lab.padEnd(9)} ${L.name.padEnd(17)} route ${route}: ${gaps} gaps, tightest window ${minW === 99 ? '-' : minW + 'f'}, ${(frames / 60).toFixed(0)}s${ok ? '' : '  FAIL'}`);
   }
 }
 function tryJumpFree(L, C0, base) {
