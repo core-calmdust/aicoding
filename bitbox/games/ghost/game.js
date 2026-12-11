@@ -211,7 +211,7 @@ const G = {
   loadStage(fresh) {
     const S = this.S;
     this.L = S.tut ? ST.buildTut(S.tut.i) : S.bonusRun ? ST.buildBonus() : ST.build(S.stage); this.L.cruise = this.easy() ? 1.45 : Ph.K.CRUISE;
-    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.miss = 0; S.boss = null; S.bat = 100; }
+    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.miss = 0; S.boss = null; S.bat = 100; S.tPlay = 0; }
     if (S.tut) {   // a lesson starts at once, its music running on
       const d = ST.TUT[S.tut.i]; S.bat = d.bat != null ? d.bat : 100; this.spawnAt(S.cp); S.bat = d.bat != null ? d.bat : 100;
       Object.assign(S.tut, { ok: 0, okT: 0, c: 0, bat: 0 }); S.mode = 'intro'; S.t = 70; S.stageF = S.frame; if (this.onTut) this.onTut(); return;
@@ -255,6 +255,7 @@ const G = {
   },
   stepPlay() {
     const S = this.S, L = this.L, C = S.C;
+    if (!S.tut && !S.bonusRun) S.tPlay = (S.tPlay || 0) + 1;   // the stage clock (play only; a miss costs the time back to the checkpoint)
     const inp = { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a') };
     const ev = Ph.step(C, inp, L);
     for (const e of ev) {
@@ -282,7 +283,7 @@ const G = {
       if (S.got[i]) return;
       if (Math.abs(it.x - C.x) < 14 && it.y > C.y - 34 && it.y < C.y + 4) {
         S.got[i] = 1;
-        if (it.k === 'tk') { S.tickets++; S.tchain = S.tchainT > 0 ? Math.min(11, S.tchain + 1) : 0; S.tchainT = 50; Chip.sfx('tk' + S.tchain); this.addScore(10); this.sparks(it.x, it.y, 3, 's'); }
+        if (it.k === 'tk') { S.tickets++; S.tchain = S.tchainT > 0 ? Math.min(11, S.tchain + 1) : 0; S.tchainT = 50; Chip.sfx('tk' + S.tchain); this.sparks(it.x, it.y, 3, 's'); }   // each ticket is 100 at the station
         else if (it.k === 'bat') { if (S.tut) S.tut.bat = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: it.x, y: it.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(it.x, it.y, 10, 'h'); }
         else { this.addScore(ITEM_PTS[it.k], it.x, it.y - 10, 'm'); Chip.sfx('item'); this.sparks(it.x, it.y, 10, 'm'); }
       }
@@ -617,7 +618,10 @@ const G = {
   },
   tally() {
     const S = this.S; if (S.bonusRun) return this.tallyBonus();
-    const rows = [['TICKETS', S.tickets, 10], ['GHOSTS', S.caught, 50], ['BATTERY', Math.round(S.bat), 10]];
+    // the station tally (ticket rows are worth 100 each here); the time bonus: every second under the stage's par is 200
+    const rows = [['TICKETS', S.tickets, 100], ['GHOSTS', S.caught, 50], ['BATTERY', Math.round(S.bat), 10]];
+    const sec = Math.floor((S.tPlay || 0) / 60), left = Math.max(0, this.par() - sec);
+    if (left > 0) rows.push(['TIME BONUS', left, 200]);
     if (!S.miss) rows.push(['NO MISS', 1, 5000]);
     return { rows, i: 0, sh: 0 };
   },
@@ -763,6 +767,8 @@ const G = {
     for (const p of S.pops) D.text(p.n, p.x - cx, p.y - cy - 8, p.c, { a: 'c' });
     if (S.tchainT > 0 && S.tchain >= 3) D.text('x' + (S.tchain + 1), S.C.x - cx, S.C.y - cy - 44, 'm', { a: 'c' });
   },
+  par() { return Math.round(ST.DEFS[this.S.stage].par * (Ph.K.CRUISE / ((this.L && this.L.cruise) || Ph.K.CRUISE))); },   // seconds (EASY rides slower)
+  clock(f) { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
   def() { return this.S.tut || this.S.bonusRun ? this.L : ST.DEFS[this.S.stage]; },
   ja() { return this.lang === 'ja' && window.GhostJP; },
   // a line of mixed text: kanji/kana as 16×16 glyphs, ASCII in the 8×8 arcade font (centred in the 16px row)
@@ -1004,6 +1010,7 @@ const G = {
     D.text(D.num(S.score), 8, 8, '7');
     if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text(S.bonusRun ? 'BONUS STAGE' : 'STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(L.name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
+    if (!S.bonusRun) { const over = (S.tPlay || 0) >= this.par() * 60; D.text('TIME', 226, 0, 'l'); D.text(this.clock(S.tPlay || 0), 226, 8, over ? '8' : '7'); }
     D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(S.bonusRun ? (S.caught - S.caught0) + '/' + L.total : String(S.caught).padStart(3, '0'), 312, 8, '7', { a: 'r' });
     }
     // bottom: the battery, the speed, the route ahead
@@ -1032,9 +1039,11 @@ const G = {
   drawClear() {
     const S = this.S, T = S.tally;
     if (S.t < 30) return;
-    D.rect(60, 56, 200, 34 + T.rows.length * 14, '0'); D.frame(60, 56, 200, 34 + T.rows.length * 14, 'm');
+    const tm = !S.bonusRun, y0 = tm ? 100 : 88, h = (y0 - 56) + T.rows.length * 14 + 8;
+    D.rect(40, 56, 240, h, '0'); D.frame(40, 56, 240, h, 'm');
     D.text(S.bonusRun ? 'PARADE OVER!' : 'STAGE CLEAR!', 160, 64, 'm', { a: 'c', s: 2 });
-    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = 88 + i * 14; D.text(r[0], 72, y, 'x'); D.text(r[0] === 'NO MISS' || r[0] === 'PERFECT!' ? '' : r[1] + ' x ' + r[2], 190, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 250, y, 'm', { a: 'r' }); });
+    if (tm) D.text('TIME ' + this.clock(S.tPlay || 0) + '   PAR ' + this.clock(this.par() * 60), 160, 84, '7', { a: 'c' });
+    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = y0 + i * 14; D.text(r[0], 52, y, r[0] === 'TIME BONUS' ? 'l' : 'x'); D.text(r[0] === 'NO MISS' || r[0] === 'PERFECT!' ? '' : r[1] + ' x ' + r[2], 212, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 268, y, 'm', { a: 'r' }); });
   },
   drawContinue() {
     const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));

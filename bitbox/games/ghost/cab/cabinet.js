@@ -301,7 +301,7 @@ function cardCast(g, w, h) {
     text(g, T('chain'), m + 156, y + 4, 26, { align: 'left', max: iw - 180 });
     y += 70;
     text(g, T('item'), w / 2, y, 26, { color: '#7a6a8a', max: iw - 40 }); y += 58;
-    [['ticket', 10, 40], ['candy', 500, 74], ['apple', 1000, 72]].forEach(([k, p, ih], i) => { const cx = m + iw / 2 + (i - 1) * (iw - 120) / 2; pic(g, k, cx, y, ih); text(g, String(p), cx, y + 54, 22, { font: FDL, weight: 400, color: '#d81b52' }); });
+    [['ticket', 100, 40], ['candy', 500, 74], ['apple', 1000, 72]].forEach(([k, p, ih], i) => { const cx = m + iw / 2 + (i - 1) * (iw - 120) / 2; pic(g, k, cx, y, ih); text(g, String(p), cx, y + 54, 22, { font: FDL, weight: 400, color: '#d81b52' }); });
     y += 96;
     g.fillStyle = '#fff0c4'; rr(g, m + 18, y, iw - 36, 54, 27); g.fill();
     text(g, T('ext'), w / 2, y + 28, 26, { color: '#a85200', max: iw - 64 });
