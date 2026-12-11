@@ -111,6 +111,7 @@ function bakeTheme(name) {
 const G = {
   id: 'roller', name: 'ROLLER BLAZE', screen: 'yoko', w: SW, h: SH, color: '#ff7aa8',
   music: window.RollerMusic,
+  get cab() { return window.ROLLER_CAB || null; },   // cab/cabinet.js loads after this file
   resumeSong(S) { return STAGES[S.stage].music; },
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   padLabels: { a: 'jump', b: 'rbTrick' },
