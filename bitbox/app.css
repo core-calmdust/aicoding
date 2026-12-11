@@ -45,10 +45,9 @@ body.nocrt #disp{filter:none}
 .pbA{background:radial-gradient(circle at 40% 32%,#fff3a8,#ffd23f 55%,#d9a400);box-shadow:0 6px 0 #6b5200,0 0 0 3px rgba(0,0,0,.35);margin-bottom:26px}
 .pbB{background:radial-gradient(circle at 40% 32%,#c8f6ff,#2ec4e6 55%,#127e98);box-shadow:0 6px 0 #0b4a5a,0 0 0 3px rgba(0,0,0,.35)}
 .pb.on{transform:translateY(5px);box-shadow:0 1px 0 #000,0 0 0 3px rgba(0,0,0,.35)}
-#tutCap{position:fixed;transform:translateX(-50%);width:max-content;box-sizing:border-box;z-index:4;padding:9px 18px;border-radius:14px;background:rgba(10,6,25,.86);border:1px solid var(--line);color:#fff;font-size:16px;line-height:1.45;text-align:center;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-@media (max-width:560px){#tutCap{font-size:14px;padding:7px 12px}}
-#tutCap b{color:var(--yel);margin-right:.6em;font-weight:700}
-#tutCap.ok{border-color:var(--yel)}
+/* the tutorial line for scripts the arcade font can't spell: the in-game box, laid over the top of the screen */
+#tutCap{position:fixed;transform:translateX(-50%);width:max-content;box-sizing:border-box;z-index:4;padding:.3em .8em;border-radius:3px;background:rgba(0,0,0,.82);border:2px solid #5b5fb5;color:#fff;font-weight:700;line-height:1.35;text-align:center;pointer-events:none}
+#tutCap.ok{border-color:#ffd23f;color:#ffd23f}
 .card .tnote{margin:12px 0 4px;color:#cfc6ff;font-size:14px;text-align:center}
 #startHint small{display:block;margin-top:5px;font-size:12px;letter-spacing:.03em;color:#cfc6ff;text-align:center}
 #startHint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;padding:10px 22px;border-radius:999px;background:rgba(10,6,25,.75);border:1px solid var(--line);color:var(--yel);font-size:17px;letter-spacing:.06em;animation:blink 1.2s steps(2) infinite;pointer-events:none;white-space:nowrap}
