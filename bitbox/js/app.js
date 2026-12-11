@@ -6,7 +6,11 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const { D, IN } = BB;
-const game = BB.GAMES[0];
+const game = BB.GAMES.find(g => g.id === window.BB_GAME) || BB.GAMES[0];
+const AR = game.w / game.h;   // 4:3 (yoko) or 3:4 (tate)
+// the game's own words (pad labels, its how-to lines …) are mixed into the hall's table
+if (game.i18n) for (const l in game.i18n) BB_I18N[l] = Object.assign(BB_I18N[l] || {}, game.i18n[l]);
+const PADL = Object.assign({ a: 'jump', b: 'fan' }, game.padLabels || {});
 const SAVE = 'bitbox-save-' + game.id;
 
 /* ---------------- language ---------------- */
@@ -15,7 +19,8 @@ let lang = (() => { let l = null; try { l = localStorage.getItem('aicoding-lang'
 const T = k => (BB_I18N[lang] && BB_I18N[lang][k]) || BB_I18N.en[k] || k;
 function applyLang() {
   game.lang = lang;   // the story is drawn in Japanese for 'ja'
-  if (window.MOCHI_CAB && game.id === 'mochi') { MOCHI_CAB.lang = lang; if (window.Cab && Cab.ok) Cab.redraw(); }   // the printed cards follow the language
+  if (CAB()) { CAB().lang = lang; if (window.Cab && Cab.ok) Cab.redraw(); }   // the printed cards follow the language
+  $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b;
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   $('btnHow').setAttribute('aria-label', T('howto')); $('btnPause').setAttribute('aria-label', T('pause'));
@@ -38,7 +43,7 @@ $('optCrt').onclick = () => { SET.crt = !SET.crt; saveSet(); applySet(); };
 $('optFull').onclick = () => toggleFull();
 
 /* ---------------- sound ---------------- */
-Chip.defineBank(MochiMusic.insts); Chip.addSongs(MochiMusic.songs); Chip.addSfx(MochiMusic.sfx);
+Chip.defineBank(game.music.insts); Chip.addSongs(game.music.songs); Chip.addSfx(game.music.sfx);
 // The chip is made as the page opens. The cabinet stands silent in the hall; choosing it zooms in to the screen, the title
 // comes up there and the title song (the OP) starts once the camera has arrived (こあ 2026-12-11「筐体を選択したら画面が拡大して、
 // タイトル画面が出て、音楽がなる」). Without the 3D hall the screen is in front from the start and the OP plays as before.
@@ -102,20 +107,20 @@ const HDR = 46;
 function layout(w, h) {
   const portrait = h > w;
   if (portrait) {   // the screen edge to edge across the width, in the middle of the window; header above, pad below
-    const sh = Math.min(w * 3 / 4, (h - HDR) * 0.62);
+    const sh = Math.min(w / AR, (h - HDR) * 0.62);
     return { cx: w / 2, cy: Math.max(HDR + sh / 2 + 4, h / 2), h: sh };
   }
   const touch = isTouch(), avail = h - HDR - (touch ? 4 : 10);
   let sh;
-  if (touch) { const P = padSize(w, h), side = Math.max(P.dp + 26, 2 * P.pbs + 46); sh = Math.min(avail * 0.98, (w - 2 * side) * 3 / 4); }
-  else sh = Math.min(avail * 0.92, (w * 0.64) * 3 / 4);   // leave the bezel art visible beside the screen
+  if (touch) { const P = padSize(w, h), side = Math.max(P.dp + 26, 2 * P.pbs + 46); sh = Math.min(avail * 0.98, (w - 2 * side) / AR); }
+  else sh = Math.min(avail * 0.92, (w * 0.64) / AR);   // leave the bezel art visible beside the screen
   return { cx: w / 2, cy: HDR + avail / 2 + (touch ? 2 : 0), h: sh };
 }
 let rect = null;
 function placeScreen() {
   const w = VW(), h = VH();
   if (Cab.ok) rect = Cab.screenRect();
-  if (!rect || !Cab.ok) { const L = layout(w, h); rect = { x: L.cx - L.h * 2 / 3, y: L.cy - L.h / 2, w: L.h * 4 / 3, h: L.h }; }
+  if (!rect || !Cab.ok) { const L = layout(w, h); rect = { x: L.cx - L.h * AR / 2, y: L.cy - L.h / 2, w: L.h * AR, h: L.h }; }
   const s = $('scr'); s.style.left = rect.x + 'px'; s.style.top = rect.y + 'px'; s.style.width = rect.w + 'px'; s.style.height = rect.h + 'px';
   const dpr = Math.min(3, devicePixelRatio || 1);
   disp.width = Math.round(rect.w * dpr); disp.height = Math.round(rect.h * dpr);
@@ -159,9 +164,11 @@ function present() {
 
 /* ---------------- the cabinet ---------------- */
 let view = 'show';
-const CA = window.MOCHI_CAB && game.id === 'mochi' ? window.MOCHI_CAB : null;   // the game's printed cabinet art
+// the game's printed cabinet art (game.cab: marquee/card/panel/side, lang, ready, onReady, like MOCHI_CAB); without it a plain one
+function CAB() { return game.cab || null; }
+const CA = CAB();
 const art = {
-  aspect: 'yoko', screenCanvas: low,
+  aspect: AR < 1 ? 'tate' : 'yoko', screenCanvas: low,
   marquee(g, w, h) {
     if (CA) return CA.marquee(g, w, h);
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b1450'); gr.addColorStop(1, '#0d0820'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -187,6 +194,7 @@ function setView(v) {
   if (v === 'play' && view === 'play') { document.body.classList.remove('attract'); placePad(); hint(); return; }   // already in front of the screen
   view = v === 'play' || !has3d ? 'play' : 'show';
   document.body.classList.toggle('attract', v !== 'play');
+  document.body.classList.toggle('hall', view === 'show');
   if (has3d) { Cab.view(v, layout); $('scr').hidden = true; }
   else { $('scr').hidden = false; placeScreen(); }
   placePad(); hint(); tutCap();
@@ -210,7 +218,7 @@ function tutCap() {
   el.hidden = !ti || !!ovKind || !!game.tutLines(); if (el.hidden) return;
   el.textContent = T(ti.key).replace(/\{J\}/g, game.tutKeys().J).replace(/\{F\}/g, game.tutKeys().F);
   el.classList.toggle('ok', ti.ok);
-  const q = rect || { x: 0, y: 0, w: VW(), h: VH() }, k = q.w / 320;   // the screen in layout coordinates
+  const q = rect || { x: 0, y: 0, w: VW(), h: VH() }, k = q.w / game.w;   // the screen in layout coordinates
   el.style.maxWidth = Math.round(q.w * 0.96) + 'px'; el.style.left = (q.x + q.w / 2) + 'px'; el.style.top = Math.round(q.y + 20 * k) + 'px';
   el.style.fontSize = Math.max(11, Math.min(20, Math.round(q.w / 30))) + 'px';
 }
@@ -237,15 +245,16 @@ function stepOv() {
   else if (IN.p('b') || IN.p('st')) closeOv('back');
 }
 function howBody() {
-  const keys = isTouch()
-    ? [['✚', T('kMove')], ['A', T('kJump')], ['B', T('kFan')], ['↑', T('kPole')], ['↓+A', T('kDrop')]]
-    : [['← → ↑ ↓ / WASD', T('kMove')], ['Z / Space', T('kJump')], ['X / Shift', T('kFan')], ['↓ + Z', T('kDrop')], ['Enter / P / Esc', T('kPause')], ['F', T('kFull')]];
+  // the game lists its keys (i18n keys for the words); the hall adds pause and full screen for keyboards
+  const touch = isTouch();
+  const keys = (game.howKeys ? game.howKeys(touch) : touch ? [['✚', 'kMove'], ['A', PADL.a], ['B', PADL.b]] : [['← → ↑ ↓ / WASD', 'kMove'], ['Z / Space', PADL.a], ['X / Shift', PADL.b]])
+    .map(([k, v]) => [k, T(v)]).concat(touch ? [] : [['Enter / P / Esc', T('kPause')], ['F', T('kFull')]]);
   // no wall of text any more (こあ 2026-12-11「文字だらけのは誰も読みません」): the keys, and the tutorial to learn by playing
-  return `<div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div><p class="tnote">${T('tutNote')}</p>`;
+  return `<div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>${game.startTutorial ? `<p class="tnote">${T(game.tutNote || 'tutNote')}</p>` : ''}`;
 }
 function showHow(after) {
   pausedForOv();
-  const can = !game.playing() || game.S.mode === 'select';   // from the title or the mode select the tutorial can start right away
+  const can = !!game.startTutorial && (!game.playing() || game.S.mode === 'select');   // from the title or the mode select the tutorial can start right away
   overlay('how', T('howT'), (can ? [{ k: 'tut', label: T('tutGo') }] : []).concat([{ k: 'ok', label: T('close') }]), howBody(), k => {
     if (k === 'tut') { resume(); Chip.sfx('coin'); game.startTutorial(); runSid = null; setView('play'); return; }
     if (after) after();
@@ -255,7 +264,7 @@ $('btnHow').onclick = () => { if (ovKind) return; const wasPlay = game.canSave()
 let paused = false;
 function pausedForOv() { if (game.playing()) { paused = true; Chip.pause(true); } }
 function pauseMenu() {
-  if (!game.playing() || ['gameover', 'entry', 'ending'].includes(game.S.mode)) return;
+  if (!game.playing() || (game.noPauseMenu || ['gameover', 'entry', 'ending']).includes(game.S.mode)) return;
   paused = true; Chip.pause(true); Chip.sfx('pause');
   const items = [{ k: 'resume', label: T('resume') }, { k: 'restart', label: T('restart') }, { k: 'how', label: T('howto') }];
   if (!GameSave.phone() && game.canSave()) items.push({ k: 'save', label: T('save') });
@@ -290,9 +299,9 @@ let runSid = null;
 function startFromAttract() {
   const sv = GameSave.get(SAVE);
   if (sv && sv.S) {
-    overlay('cont', T('contQ'), [{ k: 'cont', label: T('cont') + ' — STAGE ' + (sv.S.stage + 1) + (sv.S.round > 1 ? ' / ROUND ' + sv.S.round : '') }, { k: 'new', label: T('newg') }], `<p style="text-align:center;color:#a49bd0">${GameSave.when(sv.at, lang)}</p>`, k => {
+    overlay('cont', T('contQ'), [{ k: 'cont', label: T('cont') + ' — ' + (game.saveLabel ? game.saveLabel(sv.S) : 'STAGE ' + (sv.S.stage + 1) + (sv.S.round > 1 ? ' / ROUND ' + sv.S.round : '')) }, { k: 'new', label: T('newg') }], `<p style="text-align:center;color:#a49bd0">${GameSave.when(sv.at, lang)}</p>`, k => {
       // a save is good for one go (こあ 2026-12-11「再開したらセーブデータは消して、テンポラリなセーブに」): taken out as it is resumed
-      if (k === 'cont') { Chip.sfx('coin'); GameSave.clear(SAVE); game.restore(JSON.parse(JSON.stringify(sv.S))); runSid = sv.sid; Chip.play(MochiStages[game.S.stage].music); setView('play'); }
+      if (k === 'cont') { Chip.sfx('coin'); GameSave.clear(SAVE); game.restore(JSON.parse(JSON.stringify(sv.S))); runSid = sv.sid; Chip.play(game.resumeSong(game.S)); setView('play'); }
       else if (k === 'new') startNew();
     });
     return;
@@ -347,6 +356,28 @@ addEventListener('keydown', e => {
 });
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (has3d) Cab.resize(); placeScreen(); hint(); $('optFull').setAttribute('aria-pressed', isFull()); });
 
+/* ---------------- other games (spec §1) ---------------- */
+// one game per page (?g=<id>, see games.js): switching loads the page for the other game. In the hall ◀ ▶ step through
+// the cabinets; the header's list picks one from anywhere (asking to save first while a game is on, like the home link)
+const LIST = window.BB_LIST || [], gi = LIST.findIndex(g => g.id === game.id);
+function goGame(id) {
+  if (id === game.id) return;
+  const go = () => { location.href = '?g=' + encodeURIComponent(id); };
+  if (game.playing() && game.canSave()) { paused = true; Chip.pause(true); askQuit(go, () => resume()); } else go();
+}
+if (LIST.length > 1) {
+  const gp = $('gamesPop');
+  gp.innerHTML = LIST.map(g => `<button class="row gm" data-id="${g.id}" aria-current="${g.id === game.id}"><b>${g.title}</b><small>${g.ori === 'tate' ? 'TATE' : 'YOKO'}</small></button>`).join('');
+  gp.querySelectorAll('.gm').forEach(b => b.onclick = () => { gp.hidden = true; goGame(b.dataset.id); });
+  $('btnGames').hidden = false;
+  $('btnGames').onclick = e => { e.stopPropagation(); $('optPop').hidden = true; gp.hidden = !gp.hidden; };
+  document.addEventListener('pointerdown', e => { if (!gp.hidden && !e.target.closest('#gamesPop,#btnGames')) gp.hidden = true; });
+  const step = d => goGame(LIST[(gi + d + LIST.length) % LIST.length].id);
+  $('cabPrev').onclick = () => step(-1); $('cabNext').onclick = () => step(1);
+  $('cabPrev').hidden = $('cabNext').hidden = false;
+  addEventListener('keydown', e => { if (view !== 'show' || game.playing() || ovKind || (has3d && Cab.busy())) return; if (e.code === 'ArrowLeft' || e.code === 'KeyA') step(-1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') step(1); });
+}
+
 /* ---------------- the loop ---------------- */
 // Steps are locked to the display when it runs at 60 Hz (one step every frame) or 120 Hz (every other frame). A plain
 // accumulator sat right on the step boundary there (the first frame time is one whole step), so the tiny jitter of frame
@@ -373,7 +404,7 @@ function loop(now) {
     while (acc >= th && n < 4) {
       acc -= STEP; n++;
       if (!game.playing()) { if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) (view === 'show' ? approach : startFromAttract)(); } }
-      else if (IN.p('st') && !['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear'].includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
+      else if (IN.p('st') && !(game.noPause || ['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear']).includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       game.step();
       IN.endStep();
     }
