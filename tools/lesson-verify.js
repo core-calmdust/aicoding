@@ -3110,7 +3110,7 @@ function shogiOpen(opt) {
   if (!shoW) shoW = require(path.join(ROOT, 'board/shogi/tools/openings/wasm-engine.js')).loadSync();
   const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/shogi/index.html'), 'utf8');
   const CATS = ['beg', 'mid', 'adv', 'sp', 'new', 'castle'], sets = [];
-  CATS.forEach(c => JSON.parse(fs.readFileSync(path.join(ROOT, `shogi/openings-${c}.json`), 'utf8')).sets.forEach(s => sets.push(s)));
+  CATS.forEach(c => JSON.parse(fs.readFileSync(path.join(ROOT, `board/shogi/openings-${c}.json`), 'utf8')).sets.forEach(s => sets.push(s)));
   JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/openings.json'), 'utf8')).sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
   if (opt && opt.sets) opt.sets.forEach(s => { const i = sets.findIndex(x => x.id === s.id); if (i >= 0) sets[i] = s; });
   const SRC = {}; CATS.forEach(c => require(path.join(ROOT, `board/shogi/tools/openings/src/${c}.js`)).forEach(e => { SRC[e.id] = e; }));
@@ -3131,7 +3131,7 @@ function shogiOpen(opt) {
   const NM = { 1: '歩', 2: '香', 3: '桂', 4: '銀', 5: '角', 6: '飛車', 7: '金', 8: '玉' };
   for (const s of sets) { const id = s.id; if (!SHO_DONE.has(id)) continue; if (process.env.SHO_ONLY && !process.env.SHO_ONLY.split(',').includes(id)) continue;   // (SHO_ONLY=id,…: only those sets, for a quick run while making them)
     if (s.noPractice) { if ((s.problems || []).length || (s.lineProbs || []).length) add(id, -1, `③ a study-only set (noPractice) has ${(s.problems || []).length} problems and ${(s.lineProbs || []).length} line problems`); continue; }   // (noPractice: none of the games' problems passes ①②④⑤ — the study line only, 2D and 3D; fujii, 2026-12-04 14:47 第3期・担当B1)
-    const HD = !!s.handi, e = HD ? { side: 'b', pat: '' } : SRC[id] || SHO_CORE[id], P0 = s.problems || [], side = e.side === 'w' ? 1 : 0, C0 = HD ? null : CU.compile(e.pat, false), C1 = e.mirror ? CU.compile(e.pat, true) : null;   // (HD: the handicap sets, mode cp, 2026-12-04 第3期・担当B1)
+    const HD = !!s.handi, EG = !!s.eng, CP = HD || EG, e = HD ? { side: 'b', pat: '' } : SRC[id] || SHO_CORE[id], P0 = s.problems || [], side = e.side === 'w' ? 1 : 0, C0 = HD ? null : CU.compile(e.pat, false), C1 = e.mirror ? CU.compile(e.pat, true) : null;   // (HD: the handicap sets, mode cp, 2026-12-04 第3期・担当B1)
     if (HD && !src.includes('(s.handi ? s.problems.map((p, i) => i) : shuffle(')) add(id, -1, '⑨ the 3D handicap practice no longer shows the pool from the top');
     if (HD && P0.length !== 5) add(id, -1, `⑨ ${P0.length} handicap problems: the 3D shows the first 5 and the 2D draws 5, so the pool is exactly 5`);
     if (P0.length < (s.few ? 2 : 5)) add(id, -1, `③ ${P0.length} problems in the pool (${s.few ? 'few: 2 or more' : '5 are drawn'})`);   // (few: only 2〜4 pass ①〜⑤ in the games, 2026-12-04 第3期; kakushiken 2, 14:35)
@@ -3140,16 +3140,22 @@ function shogiOpen(opt) {
     P0.forEach((P, j) => { const a = m => add(id, j, m), p = new E.Position(); p.setSfen(P.sfen); const ms = p.legalMoves(true), U = m => p.toUsi(m), legal = new Set(ms.map(U));
       const C = P.cand || [], A = (P.accept || [])[0];
       // ① ② ③
-      if (P.kind !== 'best' || P.mode !== (HD ? 'cp' : 'freq')) { a(`① not a ${HD ? 'cp' : 'freq'} problem`); return; }
+      if (P.kind !== 'best' || P.mode !== (CP ? 'cp' : 'freq')) { a(`① not a ${CP ? 'cp' : 'freq'} problem`); return; }
       if ((P.accept || []).length !== 1 || A !== (C[0] || [])[0] || (P.pv || [])[0] !== A) a(`① accept ${P.accept} / pv ${P.pv} is not the most played ${(C[0] || [])[0]}`);
       C.forEach(([u, n], k) => { if (!legal.has(u)) a(`① candidate ${u} is not legal`); if (k && n > C[k - 1][1]) a('① cand is not most played first'); });
       const n1 = (C[0] || [0, 0])[1], n2 = (C[1] || [0, 0])[1], tot = P.total || C.reduce((x, c) => x + c[1], 0);
       if (C.reduce((x, c) => x + c[1], 0) > tot) a('⑧ the total is below the counts');
       shoW = require(path.join(ROOT, 'board/shogi/tools/openings/wasm-engine.js')).loadSync();   // (a new engine for every problem = the same values whatever was read before; 2026-11-28 担当B)
       const r = shoW.analyze(P.sfen, { depth: 8 }), sc = u => (r.find(x => x.usi === u) || { s: -1e9 }).s, best = r[0].s;
-      if (HD) {   // (cp: ① the engine's own best move; ② the second 200+ below in the engine AND the stored values = 12 points or less)
+      if (CP) {   // (cp: ① the engine's own best move; ② the second 200+ below in the engine AND the stored values = 12 points or less)
         if (r[0].usi !== A) a(`① the engine's best is ${r[0].usi}, not the answer ${A}`);
         if (r[1] && r[0].s - r[1].s < 200) a(`② the engine's second ${r[1].usi} is only ${r[0].s - r[1].s} below`);
+        if (EG) {   // (2026-12-11 the engine-made sets, engprobs.js: the same at depth 9 with a new engine — 追84 — and not decided)
+          const r9 = require(path.join(ROOT, 'board/shogi/tools/openings/wasm-engine.js')).loadSync().analyze(P.sfen, { depth: 9 });
+          if (r9[0].usi !== A) a(`① depth 9: the engine's best is ${r9[0].usi}, not the answer ${A}`);
+          if (r9[1] && r9[0].s - r9[1].s < 200) a(`② depth 9: the second ${r9[1].usi} is only ${r9[0].s - r9[1].s} below`);
+          if (Math.abs(r[0].s) > 2500) a(`④ decided (${r[0].s})`);
+          if ((P.src || '') !== 'eng') a('① not an engine-made problem (src eng)'); }
         if (C[1] && shPts(P, C[1][0]) > 12) a(`② the stored second ${C[1][0]} scores ${shPts(P, C[1][0])} points`);
       } else {
       if (best - sc(A) > 150) a(`① the engine puts the answer ${best - sc(A)} below its best ${r[0].usi}`);
@@ -3168,7 +3174,7 @@ function shogiOpen(opt) {
       // 追1 (2026-12-04 第3期・担当B1): not the study line shown before the practice — a position 4 squares or less from one of its plies with that ply's move as the answer
       if (s.study) { const q = new E.Position(); q.setSfen(s.study.start); for (const [u] of s.study.steps) { const dd = CU.dist(B, CU.brd(q.sfen())); if (dd <= 4 && u === A) { a(`追1 ${dd} squares from the study line, whose next move is the answer ${A}`); break; } q.doMove(q.fromUsi(u)); q.sp = 0; } }
       // ⑥
-      const d = HD ? CU.dist(B, CU.brd(s.study.start)) : CU.dist(B, S0) + 20 * n2 / n1; if (d < prevD) a(`⑥ easier than the problem before (d ${d.toFixed(1)} after ${prevD.toFixed(1)})`); prevD = Math.max(prevD, d);
+      const d = HD ? CU.dist(B, CU.brd(s.study.start)) : EG ? CU.dist(B, S0) : CU.dist(B, S0) + 20 * n2 / n1; if (d < prevD) a(`⑥ easier than the problem before (d ${d.toFixed(1)} after ${prevD.toFixed(1)})`); prevD = Math.max(prevD, d);
       // ⑦⑧ the words at every place in the lesson
       const N = tot || 1, pc = c => Math.max(1, Math.round(c / N * 100)), cnt = new Map(C);
       const facts0 = u => { const q = new E.Position(); q.setSfen(P.sfen); const m = q.fromUsi(u), drop = E.isDrop(m), fr = drop ? -1 : E.mFrom(m), to = E.mTo(m), pt = drop ? E.dropType(m) : E.typeOf(q.board[fr]), cap = q.board[to];
@@ -3193,7 +3199,8 @@ function shogiOpen(opt) {
           const sw = w.match(/「(中飛車|四間飛車|三間飛車|向かい飛車|袖飛車)」/); if (sw && !(F.pt === 6 && F.horiz && { 中飛車: 5, 四間飛車: 6, 三間飛車: 7, 向かい飛車: 8, 袖飛車: 3 }[sw[1]] === F.file)) bad(`not a swing to ${sw[1]}`);
           return w; };
         const g = claims(Q.good(A), FA, 'the answer');
-        const pcs = [...g.matchAll(/(\d+)%/g)].map(x => +x[1]); if (HD ? pcs.length : !pcs.length || pcs.some(x => x !== pc(n1))) a(`⑧ the praise gives ${pcs.join('/') || 'no'}% (the answer is ${pc(n1)}%) 「${g}」`);
+        if (!HD && /駒落ち|駒の多さ|上手|下手/.test(ask + g)) a(`⑧ an even game told as a handicap game 「${ask}」「${g}」`);
+        const pcs = [...g.matchAll(/(\d+)%/g)].map(x => +x[1]); if (CP ? pcs.length : !pcs.length || pcs.some(x => x !== pc(n1))) a(`⑧ the praise gives ${pcs.join('/') || 'no'}% (the answer is ${pc(n1)}%) 「${g}」`);
         if (/角道を(開け|開く|通す)|角道が開/.test(g) && !(FA.b1 > FA.b0 + 1)) a(`⑦ the answer: the bishop's line is not opened 「${g}」`);
         if (/取る手|取り返|いただく/.test(g) && !FA.cap) a(`⑦ the answer takes nothing 「${g}」`);
         { // 追41: the answer moves a piece the opponent could win (SEE > 0 if it stayed), to a square where it cannot be won — the praise says so, and only then
@@ -3272,7 +3279,7 @@ function shogiOpen(opt) {
         ms.map(U).forEach(u => { if (!P.accept.includes(u) && pts(P, u) > 12) a(`② ${u} ${pts(P, u)} points`); });
         if (ms.length - P.accept.length < 3) a(`③ ${ms.length - P.accept.length} moves outside the set`);
         const left = cd(p.board); if (p.side !== 0 || p.inCheck() || left < 1 || left > 3 || E.typeOf(p.board[rookSq]) !== 6 || E.colorOf(p.board[rookSq]) !== 0) a(`④ side ${p.side} / check / ${left} castle moves left / the rook off its square`);
-        if (ms.some(m => !E.isDrop(m) && p.board[E.mTo(m)])) a('④ a piece can be taken (not a quiet castle position)');
+        if (ms.some(m => !E.isDrop(m) && p.board[E.mTo(m)] && (id !== 'c_millennium' || p.see(m) > 0))) a('④ a piece can be taken (not a quiet castle position)');   // (c_millennium: its bishop on 6f always sees a piece — there only a capture that wins material counts, castleprobs.js SEEQ, 2026-12-11)
         { const q2 = new E.Position(); q2.setSfen(P.sfen.replace(/ b /, ' w ')); let w2 = 0; for (const m of q2.legalMoves(true)) if (!E.isDrop(m) && q2.board[E.mTo(m)]) w2 = Math.max(w2, q2.see(m)); if (w2 > 0) a(`④ the opponent threatens to win material (SEE ${w2}: not a quiet castle position)`); }   // (2026-11-28 担当B, c_furiana)
         { const [bb, , hh] = P.sfen.split(' '), c = {}; for (const ch of bb.replace(/\+/g, '')) if (/[a-z]/i.test(ch)) c[ch] = (c[ch] || 0) + 1; if (hh !== '-' || !'plnsgbrk'.split('').every(x => (c[x] || 0) === (c[x.toUpperCase()] || 0))) a('④ uneven material / pieces in hand (not an opening position)'); }
         if (p.board.some(x => x && E.typeOf(x) > 8) || Math.abs(P.cand[0][1]) > 300) a(`④ not an even, quiet opening (a promoted piece on the board / best ${P.cand[0][1]})`);   // (2026-11-28 c_yagura・c_funa)
@@ -3596,7 +3603,7 @@ function openLines(opt) {
   { // shogi
     const E = require(path.join(ROOT, 'board/shogi/engine.js')), CU = require(path.join(ROOT, 'board/shogi/tools/openings/curate.js'));
     const CATS = ['beg', 'mid', 'adv', 'sp', 'new', 'castle'], sets = [];
-    CATS.forEach(c => J(`shogi/openings-${c}.json`).sets.forEach(s => sets.push(s)));
+    CATS.forEach(c => J(`board/shogi/openings-${c}.json`).sets.forEach(s => sets.push(s)));
     J('board/shogi/openings.json').sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
     if (opt && opt.shogi) opt.shogi.forEach(s => { const i = sets.findIndex(x => x.id === s.id); if (i >= 0) sets[i] = s; });
     const SRC = {}; CATS.forEach(c => require(path.join(ROOT, `board/shogi/tools/openings/src/${c}.js`)).forEach(e => { SRC[e.id] = e; }));

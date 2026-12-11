@@ -73,4 +73,7 @@ B のソナーを打つと、暗闇の敵と地形が一瞬浮かび上がり、
 
 ## 9. 筐体の印刷物
 
-- `games/sonar/cab/cabinet.js`（SONAR_CAB、`BB_CABS.sonar` に登録）。仮デザインを作り直し（こあ 2026-12-11「Deep〜は丸ごと作り替える」）：本体は紺×黄。サイドは水深図（海面の光→沈没船→機雷の林→海底基地 IRON TIDE と Dreadclaw→深淵、左に 0〜6500M のゲージと面名）、ロゴは DEEP／SONAR の金属文字＋ソナーの輪。マーキーは横長のパノラマ。インストカードとコントロールパネルの絵は未。
+- `games/sonar/cab/cabinet.js`（SONAR_CAB、`BB_CABS.sonar` に登録）。仮デザインを作り直し（こあ 2026-12-11「Deep〜は丸ごと作り替える」）：本体は紺×黄。サイドは水深図（海面の光→沈没船→機雷の林→海底基地 IRON TIDE と Dreadclaw→深淵、左に 0〜6500M のゲージと面名）、ロゴは DEEP／SONAR の金属文字＋ソナーの輪。マーキーは横長のパノラマ。
+- インストカード（こあ 2026-12-11「インストとパネル作って」）：左＝ロゴ・ATTACK SUB PEARL・丸いソナースコープ（真鍮の縁、PEARL の輪・ロックした DART・魚雷）・キャッチ・あそびかた3つ（ソナー→ロック／サルボ／敵も目を覚ます）・そうさ（8方向・A 魚雷・B ソナー、P で3段、AIR の説明）・料金。右＝PEARL・IRON TIDE の敵7種と点（名前はゲームと同じ英語）・得点表（サルボの×k、PERFECT SALVO、AIR ボーナス、1UP）・下に WARNING と DREADCLAW。枠は真鍮（金）とリベット。14言語。フォントは `python3 tools/bitbox-cabfont.py <Dela> <MPLUSRounded> sonar`（DS Dela／DS Round）。
+- コントロールパネル：海図の格子、レバーの周りにソナーの輪、A 魚雷・B ソナー／サルボ、手前に警戒色の帯。
+- 自前の cab を持たないので `BB_CABS.sonar` に登録。app.js は言語と onReady を `cabOf(game)`（game.cab か BB_CABS）に渡す。

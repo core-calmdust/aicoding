@@ -9,7 +9,7 @@ const id = process.argv[2], N = +(process.argv.find(a => a.startsWith('n=')) || 
 const C = []; fs.readdirSync(__dirname).filter(f => f.startsWith(`castleprobs-${id}-`)).forEach(f => JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')).forEach(p => { if (!C.some(x => x.sfen === p.sfen)) C.push(p); }));
 const ROOT = path.join(__dirname, '..', '..', '..', '..'), others = [];
 for (const c of ['beg', 'mid', 'adv', 'sp', 'new', 'castle']) {
-  JSON.parse(fs.readFileSync(path.join(ROOT, `shogi/openings-${c}.json`), 'utf8')).sets.forEach(s => (s.problems || []).concat(s.id === id ? [] : s.lineProbs || []).forEach(p => others.push(CU.brd(p.sfen))));
+  JSON.parse(fs.readFileSync(path.join(ROOT, `board/shogi/openings-${c}.json`), 'utf8')).sets.forEach(s => (s.problems || []).concat(s.id === id ? [] : s.lineProbs || []).forEach(p => others.push(CU.brd(p.sfen))));
   require(`./src/${c}.js`).forEach(e => { const q = new E.Position(); q.setSfen(e.start || KIF.START); for (const u of KIF.conv(e.line, e.start).usi) { q.doMove(q.fromUsi(u)); q.sp = 0; others.push(CU.brd(q.sfen())); } });
 }
 JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/openings.json'), 'utf8')).sets.forEach(s => (s.problems || []).forEach(p => others.push(CU.brd(p.sfen))));

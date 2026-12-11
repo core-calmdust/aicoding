@@ -729,6 +729,10 @@
     ask: ['{s}の番だコン。『{n}』で、強いソフトの対局でいちばん多い手はどれかな？', '『{n}』のこの場面、{s}ならどう指す？', 'さあ{s}の一手！ 定跡どおりに指せるかな？', '{s}がここでいちばんよく選ぶ手、わかる？', '{s}の番。手順を思い出して、本筋の手を指してみて！'],
     askCp: ['{s}の番だコン。ここでいちばん良い手はどれかな？', '駒落ちのこの場面、{s}ならどう指す？', 'さあ{s}の一手！ 駒の多さを生かせる手を探してみて。', '{s}の番。いちばん良い手、わかるかな？', '{s}の一手を考えてみて！ 定跡の形を思い出してね。'],
     pct: ['強いソフトどうしの対局の{a}%が、この手を選んでいるコン。', '実戦では{a}%がこの手。いちばん多いの！', '強いソフトの対局の{a}%で指された、定跡の本筋の手。', 'この場面では{a}%の対局がこれを選ぶの。覚えておいてね。', '{a}%の対局で選ばれた、いちばん多い手なの。', '実戦の{a}%で指されている、おなじみの手！'],
+    // (2026-12-11) the engine-made problems of the even-game openings Floodgate never plays (s.eng: 筋違い角・鬼殺し … engprobs.js)
+    askE: ['{s}の番だコン。相手が手順から外れたよ。いちばん良い手はどれかな？', '『{n}』のこの場面、{s}ならどう指す？', 'さあ{s}の一手！ 相手の手をよく見て、いちばん良い手を探してみて。', '{s}の番。ここではっきり良い手が一つあるの。わかるかな？', '手順を外れた『{n}』だコン。{s}の一手を考えてみて！'],
+    cpE: ['相手が手順から外れたところを、見のがさない一手コン。', 'ここは、この手がいちばん確かなの。', '手順を外れられても、あわてずにこの手！', '筋のいい一手コン。覚えておいてね！'],
+    leadE: ['正解は{m}だったコン。', 'ここは{m}を指したかったね。', 'いちばんは{m}！', '答えは{m}！'],
     cp: ['駒落ちの定跡でも、この手が本筋だコン。', 'この形では、これがいちばん確かな手なの。', 'ほかの手より、駒の働きがはっきり良くなる手。', '駒の多さを生かす、まっすぐな一手！', '上手の手薄なところをつく手なの。', '下手らしい、筋のいい手コン！'],
     lead: ['{m}が定跡の手。', '正解は{m}だったコン。', 'ここは{m}を指したかったね。', '本筋は{m}なの。', 'いちばんは{m}！', '定跡は{m}だったの。', 'ここは{m}が本筋コン。', '答えは{m}！'],
     // (2026-11-22 lesson loop) the praise, the soft words after a miss, the push on — each opening takes them in its own order (shOpVoice)
@@ -978,9 +982,9 @@
     const P = o.P, C = P.cand || [], A = o.ans, sente = String(o.pos).split(' ')[1] !== 'w', cp = P.mode === 'cp', k = hs + i;
     const side = handi ? (sente ? '下手' : '上手') : sente ? '☗先手' : '☖後手', N = P.total || C.reduce((s, x) => s + x[1], 0) || 1;
     const pc = c => Math.max(1, Math.round(c / N * 100)), cnt = new Map(C), FA = shFacts(o.pos, A), rep = (t, q) => t.replace(/\{([ns])\}/g, (_, x) => q[x]);
-    const ask = rep((cp ? SHJ_OP.askCp : SHJ_OP.ask)[k % 5], { n: name, s: side });
-    const w = shWhyJa(FA, v), t0 = cp ? v('cpT', SHJ_OP.cp) : v('pct', SHJ_OP.pct).replace('{a}', pc(cnt.get(A) || 0)), t = /コン/.test(w) ? t0.replace('コン。', 'の。').replace('コン！', '！') : t0;
-    const fq = v('fq', [0, 1, 2, 3]), ct = v('ct', [0, 1, 2, 3]), lead = v('lead', SHJ_OP.lead), ch = V.cheer(i), so = V.soft(i), pu = V.push(i), sh = shShortJa(FA), hint = shHintJa(FA, k, cp, v);
+    const eg = cp && !handi, ask = rep((eg ? SHJ_OP.askE : cp ? SHJ_OP.askCp : SHJ_OP.ask)[k % 5], { n: name, s: side });
+    const w = shWhyJa(FA, v), t0 = eg ? v('cpE', SHJ_OP.cpE) : cp ? v('cpT', SHJ_OP.cp) : v('pct', SHJ_OP.pct).replace('{a}', pc(cnt.get(A) || 0)), t = /コン/.test(w) ? t0.replace('コン。', 'の。').replace('コン！', '！') : t0;
+    const fq = v('fq', [0, 1, 2, 3]), ct = v('ct', [0, 1, 2, 3]), lead = eg ? v('leadE', SHJ_OP.leadE) : v('lead', SHJ_OP.lead), ch = V.cheer(i), so = V.soft(i), pu = V.push(i), sh = shShortJa(FA), hint = shHintJa(FA, k, cp, v);
     const good = u => {
       if (u && u !== A && cnt.has(u)) return shJoin(ch, cp ? `{x}も悪くない手コン。でも{m}なら${sh}から、ほんの少し上なの。` : `{x}もよく指される手！ 実戦では${pc(cnt.get(u))}%、いちばん多い{m}も${pc(cnt.get(A))}%で、どっちも本筋なの。`);
       const fl = shFleeJa(o.pos, A), fw = fl ? [`ねらわれていた${fl}を、取られないマスへ逃がす手。`, `${fl}がねらわれていたから、まずは安全なマスへよける手。`][k % 2] : '';
@@ -5602,7 +5606,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-hex-lessons', OKEY: 'aicoding-hex-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/hex/lessons.json?v=30261123b'), getJ('../board/hex/openings.json?v=20261204f6r2'), fetch('../board/hex/i18n.js?v=20261124-p61').then(r => r.text()), hxEng().catch(() => null), getJ('../board/hex/ramps3d.json?v=3').catch(() => ({})), fetch('../board/hex/voice-pen-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/hex/lessons.json?v=30261123b'), getJ('../board/hex/openings.json?v=20261211f6r3'), fetch('../board/hex/i18n.js?v=20261124-p61').then(r => r.text()), hxEng().catch(() => null), getJ('../board/hex/ramps3d.json?v=3').catch(() => ({})), fetch('../board/hex/voice-pen-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, tx, , rt, vp]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] hex texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; this.RT = rt || {};
           try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
           return this; })
