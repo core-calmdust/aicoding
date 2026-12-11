@@ -304,7 +304,15 @@
         if (v.gone && y <= MD.DOWN + .001) { freeMole(g); vis.delete(m.id); m.shown = true; }
       }
       vis.forEach((v, id) => { if (!live.has(id)) { freeMole(v.g); vis.delete(id); } });
+      // the lids: open while a mole is out over that hole, shut again once it is back down
+      const ldt = Math.min(.05, Math.max(0, (now - (lidT || now)) / 1000)); lidT = now;
+      if (board.userData.lid) {
+        lidWant.fill(0); vis.forEach((v, id) => { const m = G.moles.find(x => x.id === id); if (m) lidWant[m.sq] = 1; });
+        const K = board.userData.lidK;
+        for (let sq = 0; sq < 64; sq++) { const w = lidWant[sq], k = K[sq]; if (k !== w) board.userData.lid(sq, w > k ? Math.min(w, k + ldt / .09) : Math.max(w, k - ldt / .2)); }
+      }
     }
+    let lidT = 0; const lidWant = new Uint8Array(64);
 
     /* ---------- hammers: a swing onto the mole's head (yours from the near side, the AI's from the far side) ---------- */
     const swings = [];

@@ -152,7 +152,7 @@ for (const name of SONGS) C.songs[name].ch[3] = C.songs[name].ch[3].filter(e => 
 { const HARP = Object.keys(FV.V).indexOf('harp'), ACC = M.insts.findIndex(i => i.name === 'acc'), PL = M.insts.findIndex(i => i.name === 'vpluck');
   const FIG = [[0, 1, 2, 3, 2, 1, 2, 3, 4, 3, 2, 3, 4, 5, 4, 3], [0, 2, 1, 3, 2, 4, 3, 5, 4, 2, 3, 1, 2, 0, 1, 2],
     [0, 1, 2, 3, 2, 1, 2, 3, 4, 3, 2, 3, 4, 5, 4, 3], [5, 4, 3, 2, 4, 3, 2, 1, 3, 2, 1, 0, 2, 1, 0, 1]];
-  for (const name of SONGS) { if (!FV.PHRASE.has(name)) continue; const s = C.songs[name], t16 = M.songs[name].t16 || 6, ev = s.ch[1], out = [], echo = [];
+  for (const name of SONGS) { if (FV.PHRASE[name] == null) continue; const g = Math.pow(10, FV.PHRASE[name] / 20), s = C.songs[name], t16 = M.songs[name].t16 || 6, ev = s.ch[1], out = [], echo = [];
     const ch = ev.filter(e => FV.voiceOf((M.insts[e[3]] || {}).name || '')[0] === 'chord'); if (!ch.length) continue;
     const L = Math.max(60, Math.min(70, Math.round(ch.reduce((a, e) => a + e[1], 0) / ch.length) + 5)), ev_ = (FV.EXTRA[name] || {}).spark;
     ev.forEach((e, i) => { const ins = M.insts[e[3]] || {};
@@ -161,7 +161,7 @@ for (const name of SONGS) C.songs[name].ch[3] = C.songs[name].ch[3].filter(e => 
       const tones = []; for (let p = L; p <= L + 20; p++) if (pcs.has(p % 12)) tones.push(p);
       const n = tones.length;
       for (let t = Math.ceil(e[0] / t16) * t16; t < end; t += t16) { const st = Math.round(t / t16), f = FIG[Math.floor(st / 16) % 4][st % 16];
-        const k = f < n ? f : Math.max(0, 2 * (n - 1) - f), v = Math.max(1, e[4] - (st % 4 === 0 ? 0 : st % 2 === 0 ? 1 : 2));
+        const k = f < n ? f : Math.max(0, 2 * (n - 1) - f), v = Math.max(1, Math.min(15, Math.round(e[4] * g * (st % 4 === 0 ? 1 : st % 2 === 0 ? 0.85 : 0.72))));
         out.push([t, tones[k], Math.min(t16, end - t), ACC, v, 0, 0, 0, -1, 0, HARP]);
         if (PL >= 0 && t + 3 * t16 < s.len) echo.push([t + 3 * t16, tones[k] + 12, t16, PL, ev_ ? Math.max(1, ev_[1] - 2) : 5, 0, 0, 0, -1, 0]); } });
     s.ch[1] = out;
@@ -241,7 +241,7 @@ c += `const u8 SND_Z80[${ZD.bytes.length}] = {${[...ZD.bytes].join(',')}};\n`;
 h += `#define Z80_VARS 0x${ZD.VARS.toString(16)}\n#define Z80_TRIPAGE 0x${ZD.TRIPAGE.toString(16)}\nextern const u8 SND_Z80[${ZD.bytes.length}];\n`;
 // the 2A03 mixer: triangle step t adds t/8227, a DPCM level d adds d/22638 (same nonlinear stage): in DAC units the
 // triangle step is worth 22638/8227 ≈ 2.75 DPCM levels. The DAC: 1 DPCM level = KD units around 0x80.
-const KD = 0.9, KT = KD * 22638 / 8227, DK = 110;   /* the drums' peak on the DAC (of ±127) */
+const KD = 0.9, KT = KD * 22638 / 8227, DK = 96;   /* headroom (こあ「全体の音量が少し大きいのか音割れ」) */   /* the drums' peak on the DAC (of ±127) */
 const TRI = new Array(256).fill(0);   /* the bass is on FM now: the Z80's triangle path adds nothing */ void KT;
 c += `const u8 SND_TRI[256] = {${TRI.join(',')}};\n`;
 h += 'extern const u8 SND_TRI[256];\n';

@@ -1431,7 +1431,7 @@
         : G.run ? ['{x}はチェックだけど、キングに逃げ道が残っちゃう。', '{x}の王手は、キングにすっと逃げられちゃう。', '{x}だと、キングの逃げるマスがまだ空いている。'] : ['{x}のチェックは、あいだに駒を置かれて防がれちゃう。', '{x}だと、あいだに駒をはさまれて止められちゃう。'];
     } else if (sid === 'b_special') {
       const kd = FA.castle ? 'castle' : FA.ep ? 'ep' : 'promo', long = FA.castle && (chSq(ans.slice(2, 4)) & 7) === 2;
-      ask = pick({ castle: ['特別なルールを使ってみよう！ キングを安全にする手は？', 'キングとルークを、1手でいっしょに動かせるかな？'], ep: ['相手のポーンが2マス進んできた！ 特別な取り方、わかる？', 'いまだけできる取り方があるピョン。どれかな？'], promo: ['ポーンが奥の段まであと1歩！ どうする？'] }[kd]);
+      ask = pick({ castle: ['特別なルールを使ってみよう！ キングを安全にする手は？', 'キングとルークを、1手でいっしょに動かせるかな？'], ep: ['相手のポーンが2マス進んできた！ 特別な取り方、わかる？', 'いまだけできる取り方があるピョン。どれかな？'], promo: ['ポーンが奥の段まであと1歩！ クイーンにするには、どうする？'] }[kd]);
       hints = { castle: [long ? 'キングを、ルークのいる左へ2マス。ルークがキングを飛びこえて、となりに来るんだ。' : 'キングを横に2マス動かすと、ルークがとなりに来るピョン。'], ep: ['黒のポーンが、いま真横に並んだところ。ナナメ前のあいたマスに注目してね！', 'となりに並んだ相手のポーン。その後ろのマスへ、ナナメに進めないかな？'], promo: ['ポーンが奥の段に着いたら、いちばん強い駒に成れるね。'] }[kd];
       goods = { castle: long ? ['クイーン側へのキャスリング！ キングは端へ、ルークは真ん中の近くへ出てきた。', '{x}は長いほうのキャスリング！ ルークがキングを飛びこえて、真ん中で働きはじめる。'] : ['{x}でキャスリング！ キングは端の安全な場所へ、ルークは真ん中へ出てきたピョン。', '{x}で、キングとルークがいっぺんに動いた！ キングは隅で安心、ルークも戦える。'],
         ep: ['{x}でアンパッサン！ 真横のポーンを、ナナメ前に進んで取れた。', '{x}、アンパッサン成功！ 横を通りすぎようとしたポーンをつかまえたピョン。'], promo: ['{x}でクイーンに昇格！ いちばん強い駒が、もう1つ増えたピョン。'] }[kd];
@@ -2203,7 +2203,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../board/chess/lessons.json?v=30261204pr1'), getJ('../board/chess/openings.json?v=20261126o2'), txt('../board/chess/i18n.js?v=20261107pro2-i14-p61'), txt('../board/chess/i18n_basics.js?v=20261204m2'), txt('../board/chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/chess/lessons.json?v=30261204pr1'), getJ('../board/chess/openings.json?v=20261126o2'), txt('../board/chess/i18n.js?v=20261107pro2-i14-p61-fk32'), txt('../board/chess/i18n_basics.js?v=20261204m2-q37'), txt('../board/chess/voice-knight-ja.js?v=6').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
@@ -5452,7 +5452,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       t_stop: '相手が2手でつながりそうなとき、片方の道をふさぐだけでは足りないんだ。<br>2つの狙いが両方通る、弱いつなぎ目を探して切ろう！ ブリッジは切れないから、そこはねらわないペン。',
       t_ladder: '辺の近くで、相手が1段目をふさぐあいだに2段目を押して進む形を<b>ラダー</b>っていうんだ。<br>その先に自分の石（<b>ラダーエスケープ</b>）が待っていれば、ラダーは勝ち！ 進める前に、行き先を確かめるペン。',
       t_edge3: '3段目の石も、下の決まった範囲が空いていれば辺とつながっているんだ。この形を<b>ジッグラト</b>っていうよ。<br>割りこまれたら、その範囲の中で受けよう！ 受けたあとに辺への形が残れば、まだ大丈夫ペン。',
-      s_center: 'ここからは作戦！ スワップがなければ、先手は中央か、鈍角の角どうしを結ぶ線の上から始めると強いんだ。<br>どっちの辺にも近いからね。まん中に近い手ほど点が高いペン！',
+      s_center: 'ここからは作戦！ スワップがなければ、先手は中央か、鈍角の角どうしを結ぶ線の上から始めると強いんだ。<br>どっちの辺にも近いからね。空いた盤なら、まん中に近い手ほど点が高いペン！<br>もう石が置いてあるときは、自分の石からブリッジで辺のほうへのばす手が強いことも多いよ。',
       s_swap: 'スワップありでは、青は赤の1手目を見て、その石をもらう（スワップ）か、自分で打つかを決めるんだ。<br>中央に近い手は強いからもらう、ふちの手はたいてい弱いから打つ。スワップは上のボタンで選べるペン！',
       s_block: '相手の石のすぐとなりで止めても、ブリッジでするっと回りこまれちゃうんだ。<br>少し離れて、相手の進む先に打とう！ その石は、自分の道にも役立つペン。',
       s_plan: '中盤は、自分と相手、両方のいちばん短い道を見くらべるんだ。<br>いい手はたいてい、自分の道を助けながら相手の道もふさぐ手！ 両方を数えてから打つペン。',
@@ -5467,7 +5467,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       t_stop: ['相手の2手の狙いを、1手で止めてみて！', '相手の狙いを、2つまとめて消せる点はどこかな？', 'このままだと相手の両ねらい！ どこで切る？', '相手の道の、切れやすいところを探してみよう！', '守りどころだペン。急所はどこ？'],
       t_ladder: ['ラダーを使って、辺までつないでみて！', 'ラダーが勝ちになる進め方はどこかな？', 'ラダーを進める次の1手、わかる？', '2段目を押して進む点を探してみよう！', '行き先は確かめたペン？ さあ、どこに打つ？'],
       t_edge3: ['辺とのつながりを守ってみて！', '割りこみに、テンプレートの中で受けるならどこかな？', '辺へのつながりを残す1手はどこ？', 'ジッグラトを守る受けを探してみよう！', '割りこまれても落ち着いてペン。受ける場所は？'],
-      s_center: ['いちばん強い最初の1手を打ってみて！', 'どこから始めると、両方の辺に近いかな？', '先手の1手目、きみならどこに打つ？', '盤全体を見て、いちばん働く点を探してみよう！', '最初の1手が大事だペン！ どこにする？'],
+      s_center: ['いちばん強い最初の1手を打ってみて！', 'どこから始めると、両方の辺に近いかな？', '先手の1手目、きみならどこに打つ？', '盤全体を見て、いちばん働く点を探してみよう！', 'もう石が置いてあるね。きみの石を、どっちへのばす？'],
       s_swap: ['スワップする？ それとも自分で打つ？', 'この1手目、もらうと得かな？', '青の番だね。いちばんいい選び方はどれ？', '赤の石の強さを見て、決めてみよう！', 'スワップか、打つか。きみの判断はどっちペン？'],
       s_block: ['相手の道を止める、いちばんいい手を選んでみて！', '相手の道を、どこでふさぐのがいいかな？', 'くっつける？ 離れる？ 止め方を選んでみよう！', '相手の進む先を読んで、先回りできる？', '止めながら自分も得する点はどこペン？'],
       s_plan: ['中盤のいちばんいい手を選んでみて！', '自分の道と相手の道、両方に効く点はどこかな？', '中盤の急所、わかる？', 'つなぐ手とふさぐ手を兼ねる点を探してみよう！', 'ここが勝負どころペン！ どこに打つ？'],
@@ -5482,10 +5482,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       t_stop: ['相手の2本の道が、どこで重なっているか見てみて！', 'ブリッジは切れないから、ほかのつなぎ目をねらうペン。', '相手が次に打ったら2通りになる点、先に取れないかな？', '片方の道だけふさいでも、もう片方が残っちゃう。', '相手の目線で、いちばん打ちたい点を探してみよう！'],
       t_ladder: ['2段目の石を、辺にそって進める向きはどっち？', 'ラダーの行き先に、助けてくれる自分の石はある？', '相手は1段目をふさぐしかない。次はどこを押す？', 'エスケープの石がある方へ進めるペン！', '進めたあと、1手でつながる点がいくつできるかな？'],
       t_edge3: ['割りこまれた石のまわりを見てみて！', '受けたあとも、辺へ届く形が残るかな？', 'テンプレートの範囲の外に打つと、切られちゃうペン。', 'この問題は、受け方が2通りあることも。どっちでもOK！', '3段目の石から辺まで、道をたどってみよう！'],
-      s_center: ['盤のまん中あたりを見てみて！', '鈍角の角どうしを結ぶ線を思い浮かべてみよう。', 'ふちに近い点は、相手に止められやすいペン。', '赤の2つの辺、どっちにも近い点はどこかな？', 'まん中に近いほど、行ける方向が多いんだ。'],
+      s_center: ['盤のまん中あたりを見てみて！', '鈍角の角どうしを結ぶ線を思い浮かべてみよう。', 'ふちに近い点は、相手に止められやすいペン。', '赤の2つの辺、どっちにも近い点はどこかな？', 'きみの赤い石から、ブリッジで辺のほうへのばせる点はどこかな？'],
       s_swap: ['赤の石は中央に近い？ ふちに近い？', '強い石ならもらっちゃうのが得ペン。', 'ふちの石なら、自分で打つほうがいいかも！', 'もらったら、その石は青の石になるんだ。役に立ちそう？', 'スワップしないなら、中央あたりで応じるのが基本だね。'],
       s_block: ['相手の石にくっつけず、2〜3マス先を見てみて！', '相手がブリッジで回りこめない場所はどこかな？', '止める石が、自分の道にもなる点を探すペン。', '相手の進む向きを読んでみよう！', 'すぐとなりで止めると、するっとかわされちゃう。'],
-      s_plan: ['自分の道と相手の道、両方を数えてみて！', 'つなぐ手とふさぐ手、1手で両方できる点はないかな？', '相手のいちばん短い道はどこを通る？', '自分のブリッジに割りこまれていないかも見てみるペン。', 'いちばん大事な場所は、2つの道が交わるところかも！'],
+      s_plan: ['自分の道と相手の道、両方を数えてみて！', 'つなぐ手とふさぐ手、1手で両方できる点はないかな？', '自分の石と辺のつながり、もう安全かな？ 先に固める手もあるペン。', '自分のブリッジに割りこまれていないかも見てみるペン。', '自分の道を1マスでも短くできる点はどこかな？'],
     },
     // why the right cell works (plain clauses: {n} = cells the opponent still needs)
     why: {
@@ -5607,7 +5607,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-hex-lessons', OKEY: 'aicoding-hex-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/hex/lessons.json?v=30261123b'), getJ('../board/hex/openings.json?v=20261212ea'), fetch('../board/hex/i18n.js?v=20261124-p61').then(r => r.text()), hxEng().catch(() => null), getJ('../board/hex/ramps3d.json?v=3').catch(() => ({})), fetch('../board/hex/voice-pen-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/hex/lessons.json?v=30261123b'), getJ('../board/hex/openings.json?v=20261212ea'), fetch('../board/hex/i18n.js?v=20261124-p61-c45').then(r => r.text()), hxEng().catch(() => null), getJ('../board/hex/ramps3d.json?v=3').catch(() => ({})), fetch('../board/hex/voice-pen-ja.js?v=5c').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, tx, , rt, vp]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] hex texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; this.RT = rt || {};
           try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
           return this; })
@@ -7737,7 +7737,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     const id = ctx.id, D = DATA[id], ad = ctx.adapter, GD = (window.AtlasPuzzles && AtlasPuzzles.G || {})[id] || {};
     const VO = (VOICE[id] || {})[ctx.lang] || {}, X = Object.assign({}, TX[ctx.lang] || TX.en, VO);
     const LN = ((window.AtlasPuzzleLines || {})[id] || {})[ctx.lang] || {}, line = k => { const a = LN[k]; return a && a.length ? a[Math.floor(Math.random() * a.length)] : ''; };
-    const okLine = () => { const a = (LN.solved || []).filter(t => !/詰|参りました|降参|mate|メイト/i.test(t)); return a.length ? a[Math.floor(Math.random() * a.length)] : ''; };   // (2026-11-21 lesson loop: a best-move or opening problem is not praised with 「詰んだ！」)
+    const okLine = () => { const a = (LN.solved || []).filter(t => !/詰|参りました|降参|mate|メイト|메이트|외통|将杀|將殺|將死|将死|绝杀|絕殺|matt|мат|मात|مات|(^|[^a-z])mat([^a-z]|$)|gives up|bows/i.test(t)); return a.length ? a[Math.floor(Math.random() * a.length)] : ''; };   // (2026-11-21 lesson loop: a best-move or opening problem is not praised with 「詰んだ！」)
     const lsv = h => { const m = (LSV.d || {})[id]; if (!m) return h; const ks = LSV[id] || (LSV[id] = Object.keys(m).sort((a, b) => b.length - a.length)); for (const k of ks) if (h.includes(k)) h = h.split(k).join(m[k]); return h; };   // (the problem lines in the guide's own words: atlas/lsvoice-ja.js, 2026-11-21)
     const voice = h => ctx.lang === 'ja' && !POLITE[id] ? varyJa(lsv(guideJa(h, id)), id) : h;   // (each guide's own way of talking, 2026-11-15)
     let greeted = false;

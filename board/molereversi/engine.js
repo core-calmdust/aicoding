@@ -388,7 +388,7 @@
     };
   }
   // level → s (fitted: tools/ladder.js)
-  const LVS = [0, 0, .396, .441, .513, .539, .569, .601, .639, .677, .714, .75, .781, .813, .846, .891, .92, .945, .964, .982, 1];  // 2026-12-11 v1.3 AI（盤の読みの強化・手札の読み・角の即応）で取り直し（84組×120局、隣のレベルに約59%）
+  const LVS = [0, 0, .3, .37, .41, .44, .47, .505, .539, .577, .62, .667, .714, .758, .797, .838, .891, .926, .954, .978, 1];  // 2026-12-12 ユーザー「調整でだいぶ強くなったので、今のLv5をLv8にするくらいの感じで」：v1.3 の表の Lv5（s .539）を Lv8 に。Lv1〜8 は s 0〜.539 に広げ、Lv8〜20 は旧 Lv5〜20 を詰めた（Lv20 は同じ）。s 0〜.3 はほぼでたらめ打ちで差が出ない（見送っても自動で置かれるため、それより弱くはできない）
   function lvS(level) { const L = Math.max(1, Math.min(20, +level || 1)), i = Math.min(19, Math.floor(L)), f = L - i; return lerp(LVS[i], LVS[Math.min(20, i + 1)], f); }
   const LV = [null]; for (let n = 1; n <= 20; n++) LV.push(prof(lvS(n)));
   function gauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }

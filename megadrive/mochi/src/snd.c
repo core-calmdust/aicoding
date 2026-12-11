@@ -215,11 +215,11 @@ void snd_pause(u8 on) { paused = on; }
 u8 snd_playing(void) { return playing; }
 
 /* ---- once per frame ---- */
-static const u8 TRIM[5] = { 4, 9, 6, 12, 19 };   /* the melody 3 dB down (こあ「アルペジオがまだ小さい（主旋律が大きい）」) */   /* per FM channel (lead, accompaniment, bass, V2, saw) */
-#define V1_ATT 2   /* the PSG echo voice, against the FM */
-#define NZ_ATT 0
-#define H_ATT 2    /* the second voice under the melody (PSG tone 1) */
-#define S_ATT 1    /* the high broken-chord figure (PSG tone 2) */   /* music noise (hats, cymbals) */
+static const u8 TRIM[5] = { 8, 13, 10, 16, 23 };   /* all 3 dB down for headroom (こあ「音割れ」): two carriers at full level clip inside the YM2612's channel */   /* per FM channel (lead, accompaniment, bass, V2, saw) */
+#define V1_ATT 3   /* the PSG echo voice, against the FM */
+#define NZ_ATT 1
+#define H_ATT 3    /* the second voice under the melody (PSG tone 1) */
+#define S_ATT 2    /* the high broken-chord figure (PSG tone 2) */   /* music noise (hats, cymbals) */
 /* what a channel should hold this frame, worked out before the Z80's bus is taken (the drums stall while it is held) */
 static u8 fm_on[5], fm_pi[5], fm_tlv[5]; static u16 fm_fr[5]; static s16 fm_lp[5] = { -32768, -32768, -32768, -32768, -32768 };
 static inline __attribute__((always_inline)) void fm_calc(u8 ch, Voice *v, u8 duck) {
