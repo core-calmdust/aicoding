@@ -205,6 +205,7 @@ nmi:
   lda bank8
   pha
   jsr snd_tick
+nmi_snd_done:
   pla
   sta VRC_PRG8          ; back to whatever the main thread had (its shadow is still bank8)
   pla

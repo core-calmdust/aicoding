@@ -20,15 +20,56 @@ pic_rvn:   .res 1          ; entries left
 pic_alt:   .res 2
 pic_dig:   .res 2
 pic_t:     .res 2
-pic_pc:    .res 1          ; the data's piece
+pic_pc:    .res 1          ; the data's 16 KB bank
+pic_sv:    .res 1          ; the caller's bank
+pic_a:     .res 1
 
 PF_SPLIT = 1
 PF_FONT  = 2
 PF_ALTS  = 4
 PF_DIGIT = 8
 
-.segment "SCREENS"
+.segment "FIXED"
 .include "gen/pics.inc"
+
+; the picture data sit in their own 16 KB banks at $8000 (so $C000 can keep the DPCM samples): every entry point
+; maps the picture's bank, and gives the caller's bank back on the way out
+pic_load:
+  lda pic_bank,x
+  sta pic_pc
+  txa
+  jmp pic_wrap_load
+pic_tick:
+  ldy #0
+  .byte $2C
+pic_reveal:
+  ldy #2
+  .byte $2C
+pic_alt_put:
+  ldy #4
+  .byte $2C
+pic_digit:
+  ldy #6
+  .byte $2C
+pic_wrap_load:
+  ldy #8
+  sta pic_a
+  lda bank8
+  sta pic_sv
+  lda pic_pc
+  jsr set_bank8
+  lda pic_a
+  jsr @go
+  lda pic_sv
+  jmp set_bank8
+@go:
+  lda pic_go+1,y
+  pha
+  lda pic_go,y
+  pha
+  lda pic_a
+  rts                       ; into the routine (its address - 1 is on the stack)
+pic_go: .word pi_tick-1, pi_reveal-1, pi_alt_put-1, pi_digit-1, pi_load-1
 
 pic_rd:                    ; A = next byte of the picture data (flags from A)
   ldy #0
@@ -40,10 +81,7 @@ pic_rd:                    ; A = next byte of the picture data (flags from A)
   rts
 
 ; pic_load: X = picture; rendering must be off. Leaves the palettes, banks and nametable set, the IRQ split armed.
-pic_load:
-  lda pic_piece,x
-  sta pic_pc
-  jsr set_bankC
+pi_load:
   lda pic_lo,x
   sta pic_ptr
   lda pic_hi,x
@@ -218,12 +256,12 @@ pic_skip:                  ; skip A bytes
 : rts
 
 ; pic_tick: a frame of the picture — its CHR frame and the reveal entries that are due
-pic_tick:
+pi_tick:
   inc pic_t
   bne :+
   inc pic_t+1
 : jsr pic_anim
-  jmp pic_reveal
+  jmp pi_reveal
 
 ; pic_anim: frame = phase * nk + (t >> kshift) & kmask; phase = thresholds passed
 pic_anim:
@@ -279,7 +317,7 @@ pic_anim:
   rts
 
 ; pic_reveal: the entries whose time has come, as many as the VRAM queue takes this frame
-pic_reveal:
+pi_reveal:
   lda pic_rvn
   bne :+
   rts
@@ -347,7 +385,7 @@ pic_reveal:
   lda pic_ptr+1
   sta pic_rv+1
   dec pic_rvn
-  jmp pic_reveal
+  jmp pi_reveal
 @r:
   rts
 
@@ -360,7 +398,7 @@ pic_to_full:
   rts
 
 ; pic_alt_put: A = alternate, X = 0 (first look) / 1 (second look)
-pic_alt_put:
+pi_alt_put:
   sta t4
   stx t5
   lda pic_alt
@@ -417,7 +455,7 @@ pic_alt_put:
   rts
 
 ; pic_digit: A = 0-9 at the digit cell, X = cells to the left (0, or the tens: 2 glyph / 1 font cells)
-pic_digit:
+pi_digit:
   sta t4
   stx t5
   lda pic_dig

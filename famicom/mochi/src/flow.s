@@ -236,10 +236,15 @@ ready_step:
   jsr box_close
 : rts
 
-stage_music:
+stage_music:              ; (after a miss in the HURRY!, the song comes back at the HURRY! tempo, as in the arcade)
   ldy g_stage
   lda stage_song,y
-  jmp mus_play
+  jsr mus_play
+  lda g_hurry
+  beq :+
+  lda #MUS_TEMPO_UP
+  jmp mus_tempo
+: rts
 stage_song: .byte MUS_ST1, MUS_SHRINE, MUS_ST2, MUS_ST3, MUS_PALACE
 
 ; ---------------- play ----------------
@@ -253,7 +258,7 @@ play_frame:
   lda #BAN_PAUSE
   jsr banner_show
   jsr mus_pause
-  lda #SFX_SELECT
+  lda #SFX_PAUSE
   jsr sfx
   rts
 : jsr play_step

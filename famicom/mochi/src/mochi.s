@@ -24,6 +24,7 @@
 .include "pics.s"
 .include "screens.s"
 .include "main.s"
+.include "music.s"
 .include "gen/chr.inc"
 .include "gen/stages.inc"
 .include "gen/bg.inc"
