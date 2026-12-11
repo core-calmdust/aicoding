@@ -285,13 +285,15 @@ function countLine(P) { const q = R.tk.querySelector('.hfr-qt'); if (q && live) 
 // ---------------------------------------------------------- the board of a page
 let demoOn = false;
 const SND = new Proxy({}, { get: (_, k) => { const f = A.SND[k]; if (typeof f !== 'function') return f; return (...a) => demoOn ? undefined : f.apply(A.SND, a); } });
+// the largest cell of the course's board: never less than a third of the stage (shared/pcscale.js RuleBoard), so small examples fill it
+const RBC = cap => window.RuleBoard ? RuleBoard.cell(R.board, cap) : cap || 96;
 function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null; } if (hero) { hero.b.destroy(); hero = null; } }
 function startBoard(P, my, cleared) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas><i class="hfr-finger" aria-hidden="true"></i><div class="hfr-shield" hidden></div>';
   const cv = R.board.querySelector('canvas');
   // on a phone the board keeps only the room the 「お手本」 chip and the 「お手本を見る」 button really take
   const narrow = () => matchMedia('(max-width:760px)').matches;
-  const b = HB.create(cv, { mini: true, cellMax: innerWidth <= 760 ? 96 : 120 * ((window.PCZ && PCZ.k) || 1), topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, topGapW: () => narrow() ? Math.max(R.mode.offsetLeft + R.mode.offsetWidth, R.replay.hidden ? 0 : R.stage.clientWidth - R.replay.offsetLeft) : 0, botGap: () => narrow() ? 6 : 58, theme: P.sc || 'dusk', sound: SND, haptics: () => !demoOn && A.DB.vib,
+  const b = HB.create(cv, { mini: true, get cellMax() { return RBC(innerWidth <= 760 ? 96 : 120 * ((window.PCZ && PCZ.k) || 1)); },   /* (2026-12-11 ユーザー「ルールコースの盤が小さいのも共通で修正」) RuleBoard: the board fills the stage */ topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, topGapW: () => narrow() ? Math.max(R.mode.offsetLeft + R.mode.offsetWidth, R.replay.hidden ? 0 : R.stage.clientWidth - R.replay.offsetLeft) : 0, botGap: () => narrow() ? 6 : 58, theme: P.sc || 'dusk', sound: SND, haptics: () => !demoOn && A.DB.vib,
     onMove: (st, ev) => {
       if (!live || gen !== my) return;
       if (ev.type === 'shot') { if (!demoOn) say(outcome(live.P, ev.shot)); if (P.id === 'fire') { countLine(P); if (!demoOn && st.shots.length >= 3) win(P, my); } }
@@ -367,7 +369,7 @@ function finger(p, appear, down) {
 function heroBoard(my, fin) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas>';
   const cv = R.board.querySelector('canvas'), Pz = HE.parse(PZ.hero);
-  const b = HB.create(cv, { mini: true, passive: true, theme: fin ? 'dawn' : 'dusk', sound: null });
+  const b = HB.create(cv, { mini: true, passive: true, get cellMax() { return RBC(0); }, theme: fin ? 'dawn' : 'dusk', sound: null });
   hero = { b };
   const ok = () => gen === my && hero && hero.b === b;
   const loop = async () => {

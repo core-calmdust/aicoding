@@ -122,6 +122,7 @@ let showN = 0;
 // entries at once (before, the dialog's late back was read as the screen's and the ‹ did nothing — the ranking from the clear card, ×, ‹)
 function histBack(up) { const n0 = showN; clearTimeout(histBack.t); let k = 1;
   if (mHist && $('#mw').hidden && history.state && history.state.mTop === mId) { clearTimeout(mBackT); mHist = false; k = 2; }
+  if (window.PauseVeil && PauseVeil.leave) k += PauseVeil.leave();   // (2026-12-11) paused: the veil's own entry goes with this back (before, the veil ate the move and ‹ waited for the 650 ms fallback)
   try { history.go(-k); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (showN === n0) up(); }, 650); }
 addEventListener('popstate', e => {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
@@ -133,6 +134,11 @@ addEventListener('popstate', e => {
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
   if (!$('#mw').hidden) { closeModal(true); return; }
+  // (2026-12-11 ユーザー「ポップアップが出るやつ全てダメそう」: 設定・実績・ルールコースなどを閉じるとデイリーとランキングが書き直し) a dialog closed by
+  // its ✕ / Esc / backdrop takes its own history entry off with a back. Where that back reaches this handler before the dialog's own
+  // (the order the listeners run in differs between browsers), it lands on the screen already shown: nothing is drawn again
+  // (the home tabs' spare entry going still brings ホーム back)
+  { const s0 = e.state || { scr: 'home' }; if (s0.scr === document.body.dataset.screen) { const ns = navState(s0.scr); if (Object.keys(ns).every(k => ns[k] === s0[k])) { if (s0.scr === 'home' && wasHome && !s0.htab && curTab !== 'daily') setTab('daily'); return; } } }
   const st = e.state || { scr: 'home' };
   closeOverlays();
   if (document.body.dataset.screen === 'play') { saveCur(); stopTimer(); }
@@ -548,9 +554,10 @@ function renderRecords() {
 }
 // the hero's live board: the stars of the next stage are sewn in one by one by themselves (silent), in the order the logic finds
 // them; the light runs over the quilt, then it is cleared and starts again (it rests after a few rounds, and when home is left or hidden)
-let demoB = null, demoRun = 0, demoLoops = 0;
+let demoB = null, demoRun = 0, demoLoops = 0, demoKey = '', keepDemo = false;
 function startDemo(J, scene) {
   const cv = $('#heroDemo'); if (!cv) return;
+  const dk = JSON.stringify(J) + '|' + (scene || 'cream'); if (keepDemo && demoB && dk === demoKey) return; demoKey = dk;
   if (!demoB) demoB = HB.create(cv, { mini: true, passive: true, topGap: () => { const g = $('#heroTag'); return g && g.textContent ? g.offsetTop + g.offsetHeight + 6 : 0; }, theme: scene, sound: null, haptics: () => false,
     onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1900); } });
   demoB.setTheme(scene || 'cream'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'cream'].bg);
@@ -738,7 +745,10 @@ function sideInfo() {
     const rs = RULES_OF(G.l);
     h += `<div class="psbox"><small>${esc(t('p.tech'))}</small><div class="pstech">${['f', 'n', 'l', 'c', 't'].map(x => `<button type="button" class="rtag r${x}${rs.includes(x) ? '' : ' off'}" data-rp="${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</button>`).join('')}</div></div>`;
     h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
-  } else if (G.mode === 'daily') h += `<div class="psbox"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>` + (G.dv ? `<div class="psbox"><small>${esc(t('v.title'))}</small><button type="button" class="rtag rv" data-vk="${G.dv}">${VIC[G.dv]}${esc(t('v.' + G.dv))}</button></div>` : '');
+  } else if (G.mode === 'daily') h += `<div class="psbox"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b><span class="pssz">${esc(t('h.size', { n: G.P.n, k: G.P.K }))}</span></div>`
+    // (2026-12-11) the day's technique (its page of the rules tour) and today's best time, so the panel is not left empty on PC
+    + `<div class="psbox"><small>${esc(t('d.rules'))}</small><div class="pstech"><button type="button" class="rtag r${G.kk}" data-rp="${G.kk}">${RULE_IC[G.kk]}${esc(t('rule.' + G.kk))}</button></div><span class="pssz">${esc(t('rule.' + G.kk + '.s'))}</span></div>`
+    + (((DD.days[G.date] || {})[G.tier]) ? `<div class="psbox"><small>${esc(t('c.best'))}</small><b class="num">${fmt(DD.days[G.date][G.tier].t)}</b></div>` : '') + (G.dv ? `<div class="psbox"><small>${esc(t('v.title'))}</small><button type="button" class="rtag rv" data-vk="${G.dv}">${VIC[G.dv]}${esc(t('v.' + G.dv))}</button></div>` : '');
   else if (G.mode === 'var') h += `<div class="psbox"><small>${esc(t('v.title'))}</small><b>${esc(t('v.' + G.vk + '.s'))}</b></div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-rp]').forEach(b => { b.onclick = () => openRules(RULE_PAGE[b.dataset.rp] || 0); });
@@ -897,7 +907,7 @@ function playDaily(k) {
   const J = dailyJ(d, k);
   if (!J) { toastHome('…'); dvLoad().then(() => { if (document.body.dataset.screen === 'home') playDaily(k); }); return; }
   const P = HE.parse(J);
-  G = { mode: 'daily', dv: J.vr || '', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  G = { mode: 'daily', dv: J.vr || '', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.SC_ORDER[HB.palOfDaily(d, k)], kk: J.kk || 'f', P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
   setupPlay(P, [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a stroke left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
@@ -1218,10 +1228,16 @@ function wireSync() {
 }
 function redrawSync() { const e = $('#sSync'); if (e) { e.outerHTML = syncBox(); wireSync(); } }
 // the account wrote newer saves (another device): read them again, unless a stage is being played (then the next visit does)
+// (2026-12-11 ユーザー「ボックスを開くとポータルに書き換えが入ったりする」) the account's merge can write the same save back with its keys in
+// another order: nothing really changed, so the page is left as it is. A real change draws home again, but the hero's stitching board
+// keeps running when its stage is the same (it used to start over, a visible redraw a moment after the page opened).
+const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, q) => (o[q] = x[q], o), {}) : x);
 function syncedReload() {
   if (document.body.dataset.screen === 'play') return;
-  try { DB = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); DD = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return; }
-  if (STAGES && document.body.dataset.screen === 'home') renderHome();
+  let nDB, nDD; try { nDB = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); nDD = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return; }
+  if (canon(nDB) === canon(DB) && canon(nDD) === canon(DD)) return;
+  DB = nDB; DD = nDD;
+  if (STAGES && document.body.dataset.screen === 'home') { keepDemo = true; try { renderHome(); } finally { keepDemo = false; } }
 }
 addEventListener('atlas-synced', syncedReload);
 (function hookAcc(n) { if (window.AtlasAccount && AtlasAccount.on) { AtlasAccount.on(() => redrawSync()); return; } if (n < 40) setTimeout(() => hookAcc(n + 1), 250); })(0);
@@ -1280,7 +1296,7 @@ function wire() {
   document.addEventListener('pointerdown', e => { if (autoT && !e.target.closest('#cNext')) cancelAuto(); }, true);
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { closeClear(); $('#pauseOv').hidden = true; if (G && G.mode === 'stage') openLevel(G.l); else if (G && G.mode === 'var' && vSet(G.vk)) openVSet(G.vk); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
+  $('#pBack').onclick = () => { saveCur(); stopTimer(); $('#pauseOv').hidden = true; const up = () => { closeClear(); $('#pauseOv').hidden = true; if (G && G.mode === 'stage') openLevel(G.l); else if (G && G.mode === 'var' && vSet(G.vk)) openVSet(G.vk); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;

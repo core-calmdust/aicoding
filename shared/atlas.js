@@ -226,7 +226,7 @@
   const updText = (u, l) => placeWord(l === 'ja' ? u[2] : l === 'en' ? u[3] : (u[4] && u[4][l]) || u[3], l);
   const UPD_LAST = window.ATLAS_UPD_LAST || {};   // (games whose latest line is archived: shared/atlas-updates-archive.js, tools/news-archive.js 2026-11-17)
   // a line's games: its id, or a list of ids for a group line (one card for several games with the same news, 2026-12-11)
-  const updIds = u => Array.isArray(u[1]) ? u[1] : [u[1]];
+  const updIds = u => Array.isArray(u[1]) ? u[1].filter(x => x[0] !== '#') : [u[1]];   // (a group line may start with a '#label' for its card's name)
   const lastUpdate = id => (UPDATES.find(u => updIds(u).includes(id)) || [])[0] || UPD_LAST[id] || null;
   // Badges — at most 2, in this priority (common rules 2026-11-08, claude/game-conventions-addendum.md):
   //   ALPHA    g.alpha (alone, like BETA; new titles start as alpha from 2026-11-15, then beta, until the owner says)
@@ -674,6 +674,7 @@
   // apps: also the JSON save files of the sudoku / SameGame apps — only from the portal (never while that app is open)
   const TAG = '＠PORTAL';   // online games entered from the portal (3D skin) show the player as "name＠PORTAL"
   const untag = n => String(n || '').replace(/[＠@]PORTAL$/i, '');
+  const signedIn = () => { try { const A = window.AtlasAccount; return !!(A && A.state && A.state().user); } catch (e) { return false; } };
   function shareName(name, apps, here) {
     name = cleanName(untag(name)); if (!name) return;
     const mine = here && /[?&]skin=atlas/.test(location.search) ? nameKey(here) : '';
@@ -687,9 +688,12 @@
     const bh = J('aicoding-blackhole'); if (bh && typeof bh === 'object' && bh.name !== n12) { bh.name = n12; lsSet('aicoding-blackhole', JSON.stringify(bh)); }
     const nmr = J('aicoding-neonmirror'); if (nmr && typeof nmr === 'object' && nmr.name !== n12) { nmr.name = n12; lsSet('aicoding-neonmirror', JSON.stringify(nmr)); }
     const hs = J('aicoding-hashi'); if (hs && typeof hs === 'object' && hs.name !== n12) { hs.name = n12; lsSet('aicoding-hashi', JSON.stringify(hs)); }
-    const zo = J('aicoding-zeroone'); if (zo && typeof zo === 'object' && zo.name !== n12) { zo.name = n12; lsSet('aicoding-zeroone', JSON.stringify(zo)); }
-    const qt = J('aicoding-quilt'); if (qt && typeof qt === 'object' && qt.name !== n12) { qt.name = n12; lsSet('aicoding-quilt', JSON.stringify(qt)); }
-    const sx = J('aicoding-sumcross'); if (sx && typeof sx === 'object' && sx.name !== n12) { sx.name = n12; lsSet('aicoding-sumcross', JSON.stringify(sx)); }
+    // ゼロイチならべ (2026-12-11, as ほしぞら): signed out, the name set in the game stays
+    const zo = signedIn() ? J('aicoding-zeroone') : null; if (zo && typeof zo === 'object' && zo.name !== n12) { zo.name = n12; lsSet('aicoding-zeroone', JSON.stringify(zo)); }
+    // ほしぞら (2026-12-11 user「大百科でログインしている場合は大百科の名前に」): only a signed-in player's name follows the portal; signed out, the name set in the game stays
+    const qt = signedIn() ? J('aicoding-quilt') : null; if (qt && typeof qt === 'object' && qt.name !== n12) { qt.name = n12; lsSet('aicoding-quilt', JSON.stringify(qt)); }
+    // サムクロス (2026-12-11, as ほしぞら): signed out, the name set in the game stays
+    const sx = signedIn() ? J('aicoding-sumcross') : null; if (sx && typeof sx === 'object' && sx.name !== n12) { sx.name = n12; lsSet('aicoding-sumcross', JSON.stringify(sx)); }
     const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }
     const sl = J('aicoding-slither'); if (sl && typeof sl === 'object' && sl.name !== n12) { sl.name = n12; lsSet('aicoding-slither', JSON.stringify(sl)); }
     const mw = J('aicoding-mines'); if (mw && typeof mw === 'object' && mw.name !== n12) { mw.name = n12; lsSet('aicoding-mines', JSON.stringify(mw)); }

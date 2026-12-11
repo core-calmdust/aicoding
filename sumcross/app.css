@@ -1185,7 +1185,7 @@ body.sskdark .sech h2,body.sskdark .hwrap>h2{color:#fff}
 @media (min-width:1040px){ #play{background:var(--hfb)} #play .pboard{box-shadow:0 20px 60px -30px rgba(10,60,70,.6)} }
 .hdemo{background:var(--hfb,#e4f1ee);border-radius:20px;overflow:hidden}
 .hdemo-tag{background:rgba(10,45,55,.4);color:#f4fbfa}
-.hfr-stage{--hfb:#e4f1ee;background:#e4f1ee}
+.hfr-stage{--hfb:#e4f1ee;background:#e4f1ee;--text:#1d363c;--mute:#5f7a78;--card:rgba(255,255,255,.9);--line:rgba(20,60,70,.14)}   /* (2026-12-11) the stage is light in every theme: the お手本 tag and the replay button take dark ink (they were near-white on it) */
 .hfr-ric{display:inline-grid;place-items:center;width:1.25em;height:1.25em;margin-inline-end:.35em;vertical-align:-.18em;border-radius:.4em;background:var(--soft);color:var(--acc)}
 .hfr-ric svg{width:.82em;height:.82em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lvart canvas,.stt canvas,.dart canvas,.vpic canvas{border-radius:12px}
@@ -1614,3 +1614,23 @@ button.drule.dvar{width:100%;border:0;font:inherit;color:inherit;text-align:star
 @media (max-width:760px){.hfr-pad{grid-template-columns:repeat(5,1fr);gap:5px;margin-top:7px}.hfr-pad button{height:38px;font-size:19px}}
 @media (max-width:760px) and (max-height:700px){.hfr-pad button{height:34px;font-size:17px}}
 .hfr-finger{transition:opacity .25s,transform .26s cubic-bezier(.3,.7,.3,1)}
+
+/* (2026-12-11 ユーザー「極力スクロールしないで済むようなレイアウトにしてほしい（大きさはOK）」) phones, a rule step: the board stays as large,
+   and the step fits one screen — a tighter top (step label, ✕, dots), smaller step number and title, the words at 14.5px, a one-line
+   answer line and 42px buttons; the words take only their own height (not the tallest page's), and the stage gets all the rest, never
+   less than min(screen width - 40px, 38% of the screen height — (2026-12-11 サムクロスで説明文が切れた) the words are never cut, the board gives way first) — on an iPhone SE-height screen it may still scroll a little. */
+@media (max-width:760px){
+  .hfr:not(.is-intro):not(.is-fin){grid-template-rows:auto minmax(min-content,auto) minmax(min(calc(100vw - 40px),38svh),1fr) auto auto;overflow-y:auto;overscroll-behavior:contain}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-top{padding-top:6px;padding-bottom:0;row-gap:0}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-x{width:32px;height:32px}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-prog{height:26px}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-head{padding-top:0;padding-bottom:4px;max-height:30svh}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-num{font-size:22px;margin-inline-end:6px}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-head h2{font-size:17px}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-body{margin-top:3px;font-size:14.5px;line-height:1.55}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-q{padding:6px 10px;font-size:13.5px;line-height:1.4}
+  .hfr:not(.is-intro):not(.is-fin):not(.is-board) .hfr-tk{padding-top:4px}
+  .hfr:not(.is-intro):not(.is-fin):not(.is-board) .hfr-fb{min-height:1.6em;padding-top:2px;font-size:13.5px}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-nav{padding-top:6px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-nav button{min-height:42px;padding-top:7px;padding-bottom:7px}
+}

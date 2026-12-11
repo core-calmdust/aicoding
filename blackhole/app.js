@@ -97,6 +97,7 @@ let showN = 0;
 // entries at once (before, the dialog's late back was read as the screen's and the ‹ did nothing — the ranking from the clear card, ×, ‹)
 function histBack(up) { const n0 = showN; clearTimeout(histBack.t); let k = 1;
   if (mHist && $('#mw').hidden && history.state && history.state.mTop === mId) { clearTimeout(mBackT); mHist = false; k = 2; }
+  if (window.PauseVeil && PauseVeil.leave) k += PauseVeil.leave();   // (2026-12-11) paused: the veil's own entry goes with this back (before, the veil ate the move and ‹ waited for the 650 ms fallback)
   try { history.go(-k); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (showN === n0) up(); }, 650); }
 addEventListener('popstate', e => {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
@@ -108,6 +109,11 @@ addEventListener('popstate', e => {
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
   if (!$('#mw').hidden) { closeModal(true); return; }
+  // (2026-12-11 ユーザー「ポップアップが出るやつ全てダメそう」: 設定・実績・ルールコースなどを閉じるとデイリーとランキングが書き直し) a dialog closed by
+  // its ✕ / Esc / backdrop takes its own history entry off with a back. Where that back reaches this handler before the dialog's own
+  // (the order the listeners run in differs between browsers), it lands on the screen already shown: nothing is drawn again
+  // (the home tabs' spare entry going still brings ホーム back)
+  { const s0 = e.state || { scr: 'home' }; if (s0.scr === document.body.dataset.screen) { const ns = navState(s0.scr); if (Object.keys(ns).every(k => ns[k] === s0[k])) { if (s0.scr === 'home' && wasHome && !s0.htab && curTab !== 'daily') setTab('daily'); return; } } }
   const st = e.state || { scr: 'home' };
   closeOverlays();
   if (document.body.dataset.screen === 'play') { saveCur(); stopTimer(); }
@@ -1226,7 +1232,7 @@ function wire() {
   document.addEventListener('pointerdown', e => { if (autoT && !e.target.closest('#cNext')) cancelAuto(); }, true);
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { closeClear(); $('#pauseOv').hidden = true; if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
+  $('#pBack').onclick = () => { saveCur(); stopTimer(); $('#pauseOv').hidden = true; const up = () => { closeClear(); $('#pauseOv').hidden = true; if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;

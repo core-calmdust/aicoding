@@ -110,6 +110,7 @@ let showN = 0;
 // entries at once (before, the dialog's late back was read as the screen's and the ‹ did nothing — the ranking from the clear card, ×, ‹)
 function histBack(up) { const n0 = showN; clearTimeout(histBack.t); let k = 1;
   if (mHist && $('#mw').hidden && history.state && history.state.mTop === mId) { clearTimeout(mBackT); mHist = false; k = 2; }
+  if (window.PauseVeil && PauseVeil.leave) k += PauseVeil.leave();   // (2026-12-11) paused: the veil's own entry goes with this back (before, the veil ate the move and ‹ waited for the 650 ms fallback)
   try { history.go(-k); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (showN === n0) up(); }, 650); }
 addEventListener('popstate', e => {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
@@ -121,6 +122,11 @@ addEventListener('popstate', e => {
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
   if (!$('#mw').hidden) { closeModal(true); return; }
+  // (2026-12-11 ユーザー「ポップアップが出るやつ全てダメそう」: 設定・実績・ルールコースなどを閉じるとデイリーとランキングが書き直し) a dialog closed by
+  // its ✕ / Esc / backdrop takes its own history entry off with a back. Where that back reaches this handler before the dialog's own
+  // (the order the listeners run in differs between browsers), it lands on the screen already shown: nothing is drawn again
+  // (the home tabs' spare entry going still brings ホーム back)
+  { const s0 = e.state || { scr: 'home' }; if (s0.scr === document.body.dataset.screen) { const ns = navState(s0.scr); if (Object.keys(ns).every(k => ns[k] === s0[k])) { if (s0.scr === 'home' && wasHome && !s0.htab && curTab !== 'daily') setTab('daily'); return; } } }
   const st = e.state || { scr: 'home' };
   closeOverlays();
   if (document.body.dataset.screen === 'play') { saveCur(); stopTimer(); }
@@ -537,9 +543,10 @@ function renderRecords() {
 }
 // the hero's live board: the digits of the next stage go down one by one by themselves (silent), the finished lines light up; then
 // the board is cleared and it starts again (it rests after a few rounds, and when home is left or hidden)
-let demoB = null, demoRun = 0, demoLoops = 0;
+let demoB = null, demoRun = 0, demoLoops = 0, demoKey = '', keepDemo = false;
 function startDemo(J, scene) {
   const cv = $('#heroDemo'); if (!cv) return;
+  const dk = JSON.stringify(J) + '|' + (scene || 'mint'); if (keepDemo && demoB && dk === demoKey) return; demoKey = dk;
   if (!demoB) demoB = HB.create(cv, { mini: true, passive: true, topGap: () => { const g = $('#heroTag'); return g && g.textContent ? g.offsetTop + g.offsetHeight + 6 : 0; }, theme: scene, sound: null, haptics: () => false,
     onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1900); } });
   demoB.setTheme(scene || 'mint'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'mint'].bg);
@@ -1218,10 +1225,16 @@ function wireSync() {
 }
 function redrawSync() { const e = $('#sSync'); if (e) { e.outerHTML = syncBox(); wireSync(); } }
 // the account wrote newer saves (another device): read them again, unless a stage is being played (then the next visit does)
+// (2026-12-11 ユーザー「ゼロイチ：こちらも書き直しが入ります」, as ほしぞら) the account's merge can write the same save back with its keys in
+// another order: nothing really changed, so the page is left as it is. A real change draws home again, but the hero's demo board keeps
+// running when its stage is the same (it used to start over: a visible redraw a moment after the page opened, signed in)
+const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, q) => (o[q] = x[q], o), {}) : x);
 function syncedReload() {
   if (document.body.dataset.screen === 'play') return;
-  try { DB = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); DD = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return; }
-  if (STAGES && document.body.dataset.screen === 'home') renderHome();
+  let nDB, nDD; try { nDB = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); nDD = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return; }
+  if (canon(nDB) === canon(DB) && canon(nDD) === canon(DD)) return;
+  DB = nDB; DD = nDD;
+  if (STAGES && document.body.dataset.screen === 'home') { keepDemo = true; try { renderHome(); } finally { keepDemo = false; } }
 }
 addEventListener('atlas-synced', syncedReload);
 (function hookAcc(n) { if (window.AtlasAccount && AtlasAccount.on) { AtlasAccount.on(() => redrawSync()); return; } if (n < 40) setTimeout(() => hookAcc(n + 1), 250); })(0);
@@ -1280,7 +1293,7 @@ function wire() {
   document.addEventListener('pointerdown', e => { if (autoT && !e.target.closest('#cNext')) cancelAuto(); }, true);
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { closeClear(); $('#pauseOv').hidden = true; if (G && G.mode === 'stage') openLevel(G.l); else if (G && G.mode === 'var' && vSet(G.vk)) openVSet(G.vk); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
+  $('#pBack').onclick = () => { saveCur(); stopTimer(); $('#pauseOv').hidden = true; const up = () => { closeClear(); $('#pauseOv').hidden = true; if (G && G.mode === 'stage') openLevel(G.l); else if (G && G.mode === 'var' && vSet(G.vk)) openVSet(G.vk); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;

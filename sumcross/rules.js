@@ -164,12 +164,14 @@ function firstEmpty() { if (!live) return; const st = live.b.state; let i = 0; w
 // ---------------------------------------------------------- the board of a page
 let demoOn = false;
 const SND = new Proxy({}, { get: (_, k) => { const f = A.SND[k]; if (typeof f !== 'function') return f; return (...a) => demoOn ? undefined : f.apply(A.SND, a); } });
+// the largest cell of the course's board: never less than a third of the stage (shared/pcscale.js RuleBoard), so small examples fill it
+const RBC = cap => window.RuleBoard ? RuleBoard.cell(R.board, cap) : cap || 96;
 function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null; } if (hero) { hero.b.destroy(); hero = null; } }
 function startBoard(P, my, cleared) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas><i class="hfr-finger" aria-hidden="true"></i><div class="hfr-shield" hidden></div>';
   const cv = R.board.querySelector('canvas');
   const narrow = () => matchMedia('(max-width:760px)').matches;
-  const b = HB.create(cv, { mini: true, cellMax: innerWidth <= 760 ? 88 : 104 * ((window.PCZ && PCZ.k) || 1), topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 38 : 58,
+  const b = HB.create(cv, { mini: true, get cellMax() { return RBC(innerWidth <= 760 ? 88 : 104 * ((window.PCZ && PCZ.k) || 1)); },   /* (2026-12-11 ユーザー「ルールコースの盤が小さいのも共通で修正」) RuleBoard: the board fills the stage */ topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 38 : 58,
     theme: ['mint', 'mint', 'sky', 'peach', 'lilac', 'sand', 'sky', 'night'][page] || 'mint', sound: SND, haptics: () => !demoOn && A.DB.vib, tidy: () => true,
     onSelect: () => pad(), onMove: () => { if (demoOn || !live) return; say(''); pad(); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(pok(P), 'ok');
@@ -224,7 +226,7 @@ function finger(p, appear, down) {
 function heroBoard(my, fin) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas>';
   const cv = R.board.querySelector('canvas'), Pz = HE.parse(PZ.hero);
-  const b = HB.create(cv, { mini: true, passive: true, theme: fin ? 'peach' : 'mint', sound: null, onDone: () => { setTimeout(() => { if (gen === my && hero) { hero.b.reset(); setTimeout(loop, 900); } }, 2200); } });
+  const b = HB.create(cv, { mini: true, passive: true, get cellMax() { return RBC(0); }, theme: fin ? 'peach' : 'mint', sound: null, onDone: () => { setTimeout(() => { if (gen === my && hero) { hero.b.reset(); setTimeout(loop, 900); } }, 2200); } });
   hero = { b };
   const L = HE.solveLogic(Pz), order = []; L.rounds.forEach(r => r.placed.forEach(i => { if (!order.includes(i)) order.push(i); })); for (let i = 0; i < Pz.N; i++) if (!order.includes(i)) order.push(i);
   const loop = async () => { if (gen !== my || !hero) return; for (const i of order) { await sleep(fin ? 110 : 300); if (gen !== my || !hero) return; b.set(i, Pz.ans[i]); } };

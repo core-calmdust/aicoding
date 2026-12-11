@@ -160,13 +160,15 @@ function setMode(m) { R.mode.dataset.m = m; R.mode.querySelector('b').textConten
 // ---------------------------------------------------------- the board of a page
 let demoOn = false;
 const SND = new Proxy({}, { get: (_, k) => { const f = A.SND[k]; if (typeof f !== 'function') return f; return (...a) => demoOn ? undefined : f.apply(A.SND, a); } });
+// the largest cell of the course's board: never less than a third of the stage (shared/pcscale.js RuleBoard), so small examples fill it
+const RBC = cap => window.RuleBoard ? RuleBoard.cell(R.board, cap) : cap || 96;
 function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null; } if (hero) { hero.b.destroy(); hero = null; } }
 function startBoard(P, my, cleared) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas><i class="hfr-finger" aria-hidden="true"></i><div class="hfr-shield" hidden></div>';
   const cv = R.board.querySelector('canvas');
   // on a phone the board keeps only the room the 「お手本」 chip and the 「お手本を見る」 button really take
   const narrow = () => matchMedia('(max-width:760px)').matches;
-  const b = HB.create(cv, { mini: true, theme: 'mint', cellMax: innerWidth <= 760 ? 72 : 84 * ((window.PCZ && PCZ.k) || 1), topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 44 : 58, sound: SND,
+  const b = HB.create(cv, { mini: true, theme: 'mint', get cellMax() { return RBC(innerWidth <= 760 ? 72 : 84 * ((window.PCZ && PCZ.k) || 1)); },   /* (2026-12-11 ユーザー「ルールコースの盤が小さいのも共通で修正」) RuleBoard: the board fills the stage */ topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 44 : 58, sound: SND,
     onMove: (st, ev) => { if (demoOn || !live) return; const er = HE.errors(live.P, st.v); say(er.any ? T('g.hintWrong') : '', er.any ? 'ng' : ''); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(pok(P), 'ok');
       const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;
@@ -218,7 +220,7 @@ function finger(p, appear, down) {
 function heroBoard(my, fin) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas>';
   const cv = R.board.querySelector('canvas'), Pz = HE.parse(pz('hero')), order = readOrder(HE.parse(pz('hero')));
-  const b = HB.create(cv, { mini: true, passive: true, theme: fin ? 'peach' : 'mint', sound: null, onDone: () => { setTimeout(() => { if (gen === my && hero) { hero.b.reset(); setTimeout(loop, 900); } }, 2200); } });
+  const b = HB.create(cv, { mini: true, passive: true, get cellMax() { return RBC(0); }, theme: fin ? 'peach' : 'mint', sound: null, onDone: () => { setTimeout(() => { if (gen === my && hero) { hero.b.reset(); setTimeout(loop, 900); } }, 2200); } });
   hero = { b };
   const loop = async () => { if (gen !== my || !hero) return; for (const o of order) { await sleep(fin ? 90 : 240); if (gen !== my || !hero) return; b.set(o.i, o.v); } };
   requestAnimationFrame(() => { if (gen !== my) return; b.load(Pz); setTimeout(loop, 500); });

@@ -77,7 +77,8 @@
 
   /* ---------- sounds (WebAudio, the portal's sound switch) ---------- */
   const SND = (() => {
-    let C = null;
+    let C = null, bgmBuf = null, bgmSrc = null, bgmG = null, bgmOn = false, bgmAt = 0, bgmT0 = 0, bgmK = 0;
+    const BGM_VOL = .32, away = () => document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus());
     const ac = () => { try { if (localStorage.getItem('atlas-sfx') === '0') return null; } catch (e) {} try { C = C || window.__atlasAC || (window.__atlasAC = new (window.AudioContext || window.webkitAudioContext)()); if (C.state === 'suspended') C.resume(); return C; } catch (e) { return null; } };
     const tone = (a, t0, f0, f1, dur, vol, type) => { const o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .006); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + .02); };
     const noise = (a, t0, dur, vol, f, q) => { const n = a.createBufferSource(), b = a.createBuffer(1, Math.max(1, a.sampleRate * dur | 0), a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); n.buffer = b; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q || 1; const g = a.createGain(); g.gain.value = vol; n.connect(bp); bp.connect(g); g.connect(a.destination); n.start(t0); };
@@ -95,6 +96,26 @@
       beep: hi => at((a, t) => { tone(a, t, hi ? 1320 : 660, 0, hi ? .32 : .15, .09, 'square'); }),
       win: () => at((a, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(a, t + i * .09, f, 0, .26, .08, 'triangle')); }),
       lose: () => at((a, t) => { [392, 330, 262].forEach((f, i) => tone(a, t + i * .11, f, 0, .22, .07, 'triangle')); }),
+      // the music (2026-12-11 ユーザー「モグラのBGMをこれにしてください」: フレンチカンカン, molereversi/snd/bgm.mp3, looped) — loaded when
+      // a game opens, on from the 「スタート！」 to the end; it fades out and holds its place while the window is away (the game
+      // pauses then too: shared/focusgate.js), and starts again from there
+      bgmLoad() { const c = ac(); if (!c || bgmBuf) return; bgmBuf = 'loading'; fetch(new URL('../molereversi/snd/bgm.mp3?v=2', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { bgmBuf = b; if (bgmOn) this.bgmPlay(); }).catch(() => { bgmBuf = null; }); },
+      bgmStart() { bgmOn = true; bgmAt = 0; this.bgmPlay(); },
+      bgmPlay() {
+        const c = ac(); if (!c || !bgmOn || !bgmBuf || bgmBuf === 'loading' || bgmSrc || away()) return;
+        const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + .02; s.buffer = bgmBuf; s.loop = true; s.connect(g); g.connect(c.destination);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(BGM_VOL, t + (bgmAt > 0 ? .4 : .15));
+        const off = bgmAt % bgmBuf.duration; s.start(t, off); bgmT0 = t - off; bgmSrc = s; bgmG = g;
+      },
+      bgmPause(out) {
+        const c = window.__atlasAC; if (!bgmSrc || !c) return;
+        const s = bgmSrc, g = bgmG, t = c.currentTime; bgmAt = Math.max(0, t - bgmT0); bgmSrc = null;
+        try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(.0001, t + (out || .15)); s.stop(t + (out || .15) + .02); } catch (e) { try { s.stop(); } catch (e2) {} }
+      },
+      bgmStop(out) { bgmOn = false; this.bgmPause(out); },
+      // (the portal's sound switch, flipped in the middle of a game: checked a few times a second from the frame loop)
+      bgmTick() { if (!bgmOn || ++bgmK % 20) return; let off = false; try { off = localStorage.getItem('atlas-sfx') === '0'; } catch (e) {} if (off) this.bgmPause(); else if (!bgmSrc) { if (!bgmBuf) this.bgmLoad(); else this.bgmPlay(); } },
+      bgmAway() { if (!bgmOn) return; if (away()) this.bgmPause(); else this.bgmPlay(); },
     };
   })();
 
@@ -375,7 +396,7 @@
         if (G.over) finishGame();
         if (ctx.hud) hud();
       }
-      lockFx();
+      lockFx(); SND.bgmTick();
       // tweens
       for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; if (now < a.t0) continue; const k = Math.min(1, (now - a.t0) / a.dur); a.f(k); if (k >= 1) { anims.splice(i, 1); if (a.done) a.done(); } }
       moleFrame(now); swingFrame(now); instFrame();
@@ -386,7 +407,7 @@
     function countdown() {
       phase = 'count'; hud();
       [3, 2, 1].forEach((n, i) => later(() => { big(String(n)); SND.beep(false); }, i * 650));
-      later(() => { big(tr('go', lang), 'g', 900); SND.beep(true); phase = 'play'; last = 0; hudKey = ''; hud(); if (ctx.onTurn) ctx.onTurn(-1); }, 3 * 650);
+      later(() => { big(tr('go', lang), 'g', 900); SND.beep(true); SND.bgmStart(); phase = 'play'; last = 0; hudKey = ''; hud(); if (ctx.onTurn) ctx.onTurn(-1); }, 3 * 650);
     }
     const helmSvg = k => `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="38" r="17" fill="#9a6a44"/><circle cx="23" cy="38" r="2.6" fill="#1a1414"/><circle cx="37" cy="38" r="2.6" fill="#1a1414"/><ellipse cx="30" cy="45" rx="4" ry="3" fill="#f28aa0"/><path d="M12 30a18 18 0 0 1 36 0z" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width="1"/>${k === 3 ? '<path d="M30 12a18 18 0 0 1 18 18H30z" fill="#f4f1e8" stroke="#555" stroke-width="1"/>' : ''}<rect x="10" y="29" width="40" height="3.4" rx="1.7" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width=".8"/></svg>`;
     const lockSvg = '<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="14" y="26" width="32" height="24" rx="5" fill="#2f86c8"/><path d="M21 26v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#2f86c8" stroke-width="5"/><circle cx="30" cy="37" r="4" fill="#fff"/></svg>';
@@ -404,6 +425,8 @@
     // phones: the shadow map every other frame (the moles move all the time: a full shadow pass each frame was half the GPU time)
     if (T3.coarse && T3.shadowEvery) T3.shadowEvery(2);
     raf = requestAnimationFrame(frame);
+    const bgmH = () => SND.bgmAway();
+    if (!TOUR) { SND.bgmLoad(); addEventListener('blur', bgmH); addEventListener('focus', bgmH); document.addEventListener('visibilitychange', bgmH); }
     if (TOUR) {} else if (howOff || RS) later(countdown, 500); else later(showHow, 350);
 
     /* ---------- the end ---------- */
@@ -411,6 +434,7 @@
       if (over) return; over = true; phase = 'end';
       const r = E.result(G);
       if (TOUR) { if (TOUR.onOver) later(() => TOUR.onOver(r), 700); return; }
+      SND.bgmStop(1.2);
       later(() => { big(tr('end', lang), 'g', 1000); }, 450);
       later(() => {
         if (ended) return; ended = true;
@@ -420,7 +444,7 @@
       }, 1500);
     }
     function finish(why) {   // resign / time
-      if (over) return; over = true; phase = 'end'; ended = true;
+      if (over) return; over = true; phase = 'end'; ended = true; SND.bgmStop(.6);
       ctx.onEnd({ win: false, draw: false, level, score: ctx.t(why === 'time' ? 'act.timeout' : 'act.resigned') });
     }
 
@@ -433,6 +457,7 @@
       snap: () => stopped || over || rated || !G.n ? null : Object.assign(E.snap(G), { ply: G.n }),
       stop() {
         stopped = true; current = null; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+        SND.bgmStop(.3); removeEventListener('blur', bgmH); removeEventListener('focus', bgmH); document.removeEventListener('visibilitychange', bgmH);
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('resize', onResize);
         css.remove(); if (toastEl) toastEl.remove(); if (howEl) howEl.remove(); lkV.remove(); if (lkPop) lkPop.remove();
         if (T3.shadowEvery) T3.shadowEvery(0);

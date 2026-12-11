@@ -174,18 +174,19 @@
     // the focus: in play, the lowest active ball (weighted to the one coming down)
     let best = null, by = 1e9;
     world.balls.forEach(b => { if (b.mode === 'gone' || b.mode === 'held') return; const y = b.mode === 'rail' ? b.y + 40 : b.y; const score = y - Math.min(0, b.vy) * .08; if (score < by) { by = score; best = b; } });
-    if (best) { view.fy += (by - view.fy) * Math.min(1, dt * 3.2); view.fx += (best.x - view.fx) * Math.min(1, dt * 2.5); }
+    if (best) { view.fy += (by - view.fy) * Math.min(1, dt * 12); view.fx += (best.x - view.fx) * Math.min(1, dt * 6); }
     else { view.fy += (220 - view.fy) * Math.min(1, dt * 1.5); }
     const tp = tmpA, tl = tmpB;
     if (view.mode === 'attract') attractCam(tp, tl, now);
     else playCam(tp, tl);
     if (!camS.init) { camS.pos.copy(tp); camS.look.copy(tl); camS.init = true; }
-    const w = view.mode === 'attract' ? 2 : view.fly > 0 ? 2.2 : 5.5;
+    const w = view.mode === 'attract' ? 2 : view.fly > 0 ? 3 : 9.5;
     view.fly = Math.max(0, (view.fly || 0) - dt);
     springV(camS.pos, camS.vp, tp, w, dt); springV(camS.look, camS.vl, tl, w * 1.1, dt);
     cam.position.copy(camS.pos); cam.lookAt(camS.look);
     // nudge / tilt shake
-    const N = world.nudge; if (N) { cam.position.x += N.x * .00004; cam.position.z -= N.y * .00004; }
+    const N = world.nudge; if (N) { cam.position.x += N.x * .001; cam.position.z -= N.y * .001; }
+    if (!isFinite(cam.position.x + cam.position.y + cam.position.z)) { camS.init = false; camS.vp.set(0, 0, 0); camS.vl.set(0, 0, 0); }
     if (view.shake > 0) { view.shake = Math.max(0, view.shake - dt * 3); cam.position.x += (Math.random() - .5) * view.shake * .004; cam.position.y += (Math.random() - .5) * view.shake * .004; }
   }
 

@@ -100,7 +100,9 @@ function appBack() { if (appDepth > 0 && history.state && history.state.scr && h
 // (2026-12-04 ユーザー「戻るボタンが効かない」) the ← buttons go back through the history, and the popstate shows the screen. A back that
 // never shows anything new — a history move still on its way swallowed it, or it landed on a leftover entry of the same screen (a dialog's)
 // — left the button dead: after 650 ms on the same screen, the screen above is shown directly.
-function histBack(up) { const s0 = document.body.dataset.screen; clearTimeout(histBack.t); try { history.back(); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (document.body.dataset.screen === s0) up(); }, 650); }
+function histBack(up) { const s0 = document.body.dataset.screen; clearTimeout(histBack.t);
+  // (2026-12-11) paused: the veil's own entry goes with this back (before, the veil ate the move and ‹ waited for the 650 ms fallback)
+  const k = 1 + (window.PauseVeil && PauseVeil.leave ? PauseVeil.leave() : 0); try { history.go(-k); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (document.body.dataset.screen === s0) up(); }, 650); }
 addEventListener('popstate', e => {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
   // a dialog first: the shared ones (gacha, book, skins — shared code with its own history entry and close) are left to their own
@@ -111,6 +113,11 @@ addEventListener('popstate', e => {
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
   if (!$('#mw').hidden) { closeModal(true); return; }
+  // (2026-12-11 ユーザー「ポップアップが出るやつ全てダメそう」: 設定・実績・ルールコースなどを閉じるとデイリーとランキングが書き直し) a dialog closed by
+  // its ✕ / Esc / backdrop takes its own history entry off with a back. Where that back reaches this handler before the dialog's own
+  // (the order the listeners run in differs between browsers), it lands on the screen already shown: nothing is drawn again
+  // (the home tabs' spare entry going still brings ホーム back)
+  { const s0 = e.state || { scr: 'home' }; if (s0.scr === document.body.dataset.screen) { const ns = navState(s0.scr); if (Object.keys(ns).every(k => ns[k] === s0[k])) { if (s0.scr === 'home' && wasHome && !s0.htab && curTab !== 'daily') setTab('daily'); return; } } }
   const st = e.state || { scr: 'home' };
   closeOverlays();
   if (document.body.dataset.screen === 'play') { saveCur(); stopTimer(); }
@@ -1139,7 +1146,7 @@ function wire() {
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
+  $('#pBack').onclick = () => { saveCur(); stopTimer(); $('#pauseOv').hidden = true; const up = () => { if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;

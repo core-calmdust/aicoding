@@ -28,4 +28,16 @@
     get k0() { return last0 > 0 ? last0 : 1; },
     of: function (el) { return (el && el.currentCSSZoom) || 1; }
   };
+  /* The rules course's board (every puzzle; 2026-12-11 ユーザー「ルールコースの盤が小さいのも共通で修正、今後も大きめにすること」).
+     The example board fills its stage: a game's own largest cell (cap) never keeps it small, because a cell may always grow to a
+     third of the board area's shorter side — a 4×4 or 3×3 example reaches the stage's edges, a 2×2 one two thirds of it.
+     RuleBoard.cell(el, cap): the largest cell for a board drawn in el (the stage's board box), at least cap. Read it at layout time
+     (a getter on the board's options), so a resize or a turned phone gets it again. New puzzles use it the same way. */
+  window.RuleBoard = {
+    cell: function (el, cap) {
+      var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null, w = el ? Math.max(el.clientWidth || 0, r ? r.width : 0) : 0, h = el ? Math.max(el.clientHeight || 0, r ? r.height : 0) : 0;
+      if (innerWidth > 760) return +cap || 0;   /* (2026-12-11 ユーザー「PCは多分大丈夫、スマホだけ」) PC keeps each game's own cap */
+      return Math.max(+cap || 0, Math.min(w, h) / 3);
+    }
+  };
 })();

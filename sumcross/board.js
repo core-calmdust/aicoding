@@ -221,7 +221,7 @@ function thumb(cv, P, scene, o) {
   const gap = Math.max(.5, c * .05);
   for (let gg = 0; gg < P.W * P.H; gg++) { const x = x0 + (gg % P.W) * c, y = y0 + Math.floor(gg / P.W) * c, i = P.at[gg];
     if (i < 0) { if (big) drawClue(g, T, x, y, c, P, P.clue.get(gg), null, null); else { g.fillStyle = T.blk; rr(g, x + gap, y + gap, c - gap * 2, c - gap * 2, c * .16); g.fill(); } continue; }
-    const on = i < nShow; g.fillStyle = on ? rgb(mix(C.cell, C.ok, .22)) : T.cell; rr(g, x + gap, y + gap, c - gap * 2, c - gap * 2, c * .16); g.fill();
+    const on = i < nShow; g.fillStyle = on ? rgb(mix(C.cell, C.ok, .22)) : T.dark ? rgb(mix(C.cell, C.clue, .28)) : T.cell; rr(g, x + gap, y + gap, c - gap * 2, c - gap * 2, c * .16); g.fill();   // (night: the empty cells lifted, or a small card reads as one dark block)
     if (P.par[i] === 2) { g.fillStyle = T.dark ? 'rgba(255,255,255,.1)' : rgb(C.blk, .13); g.beginPath(); g.arc(x + c / 2, y + c / 2, c * .3, 0, 7); g.fill(); }
     if (on && big) { g.fillStyle = T.ink; g.font = FONT(600, c * .52); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(P.ans[i]), x + c / 2, y + c / 2 + c * .03); }
     else if (on && c >= 5) { g.fillStyle = rgb(C.ink, .55); g.beginPath(); g.arc(x + c / 2, y + c / 2, c * .12, 0, 7); g.fill(); } }

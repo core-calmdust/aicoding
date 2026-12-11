@@ -166,13 +166,13 @@
   // TH: the slab; bv: its bevel; cr: corner radius; set: the stones that come with it; top / side: the finish;
   // plinth: a recessed black base (a shadow gap) / feet: ball feet
   const SPEC = {
-    alii: { TH: .52, bv: .07, cr: .2, set: 'kukui', top: { ns: .8, cc: .7, ccr: .22, env: .85 }, side: { ns: .8, cc: .7, ccr: .22, env: .85 } },
+    alii: { TH: .42, bv: .035, cr: .12, set: 'kukui', top: { ns: .6, cc: 1, ccr: .05, env: 1 }, side: { ns: .5, cc: 1, ccr: .05, env: 1 } },   // the star compass (the key from the first design)
     horizon: { TH: .3, bv: .018, cr: .04, set: 'ceramic', top: { ns: 1, env: .8 }, side: { ns: .6, env: .7 }, plinth: { h: .16, inset: .22, color: '#121212', rough: .6 } },
     surf: { TH: .4, bv: .13, cr: .55, set: 'cowrie', top: { ns: .8, cc: 1, ccr: .03, env: 1.05 }, side: { ns: .5, cc: 1, ccr: .03, env: 1.05 } },
     heirloom: { TH: .4, bv: .05, cr: .16, set: 'pearl', top: { ns: .6, cc: 1, ccr: .03, env: 1.1 }, side: { ns: .6, cc: 1, ccr: .04, env: 1.1 },
       feet: { h: .14, r: .15, inset: .5, color: '#d9dde0' } },
   };
-  const KV = 3, PV = 3;   // the KTX2 files' / the WebP pictures' version (?v=)
+  const KV = 6, PV = 6;   // the KTX2 files' / the WebP pictures' version (?v=)
   const KTX = { alii: [6, 8, 10], horizon: [6, 8, 10], surf: [6, 8, 10], heirloom: [6, 8, 10] };
   const tops2 = {};
   function topMat2(n, look) {
@@ -182,7 +182,8 @@
     const tx = [P.ground || '#8a7a66', '#8080ff', '#00c000'].map(stand);
     const M0 = phys(Object.assign({ map: tx[0], normalMap: tx[1], normalScale: new TT.Vector2(m.ns, m.ns), roughnessMap: tx[2], metalnessMap: tx[2], roughness: 1, metalness: 1, color: '#ffffff', envMapIntensity: m.env },
       m.cc ? { clearcoat: m.cc, clearcoatRoughness: m.ccr, clearcoatMap: tx[2] } : {}));
-    const use = t => { t.forEach(x => { x.anisotropy = 8; }); M0.map = t[0]; M0.normalMap = t[1]; M0.roughnessMap = M0.metalnessMap = t[2]; if (M0.clearcoatMap !== undefined && m.cc) M0.clearcoatMap = t[2]; M0.needsUpdate = true; if (X.kick) X.kick(400); };
+    const use = t => { let an = 8; try { an = Math.min(16, X.renderer().capabilities.getMaxAnisotropy()) || 8; } catch (e) {} t.forEach(x => { x.anisotropy = an; });   // (all the GPU gives, up to 16: the board is seen at a slant)
+      M0.map = t[0]; M0.normalMap = t[1]; M0.roughnessMap = M0.metalnessMap = t[2]; if (M0.clearcoatMap !== undefined && m.cc) M0.clearcoatMap = t[2]; M0.needsUpdate = true; if (X.kick) X.kick(400); };
     const webp = () => { const L = new TT.TextureLoader(); let k = 0; const t = ['c', 'n', 'r'].map((s, i) => { const x = L.load(IMG + `3d-${look}-${n}-${s}.webp?v=${PV}`, () => { if (++k === 3) use(t); }); if (i === 0) x.encoding = TT.sRGBEncoding; return x; }); };
     if ((KTX[look] || []).includes(n) && X.ktx2) Promise.all(['c', 'n', 'r'].map(s => X.ktx2(IMG + `k/${look}-${n}-${s}${LO() ? '-h' : ''}.ktx2?v=${KV}`))).then(kt => {
       if (kt.every(Boolean)) { use(kt); return; }
@@ -194,7 +195,7 @@
   function sideMat2(look) {
     return mat('side2-' + look, () => {
       const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); }, P = SPEC[look].side;
-      const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=${PV}`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; t.anisotropy = 4; return t; };
+      const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=${PV}`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; t.anisotropy = 8; return t; };
       const r = ld('sr');
       return phys(Object.assign({ map: ld('s', true), normalMap: ld('sn'), normalScale: new TT.Vector2(P.ns || 1, P.ns || 1), roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 1, color: '#ffffff', envMapIntensity: P.env || 1 },
         P.cc ? { clearcoat: P.cc, clearcoatRoughness: P.ccr, clearcoatMap: r } : {}));
@@ -235,7 +236,9 @@
     };
     const topG = build(top, (x, y, z) => [x / W + .5, .5 - z / H]);
     const per = 2 * (W + H);
-    const sideG = build(side, (x, y, z, nx, nz) => { const along = Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? W + (z + H / 2) : 2 * W + H + (H / 2 - z)) : (nz > 0 ? W + H + (W / 2 - x) : x + W / 2); return [along / per * Math.round(per / 2.4), y / TH0]; });
+    const split = P.side.split;   // (split: the picture's upper part the long edges, its lower part the ends — the end grain; 256 + 16 px each of 544)
+    const sideG = build(side, (x, y, z, nx, nz) => { const ends = Math.abs(nx) <= Math.abs(nz), along = !ends ? (nx > 0 ? W + (z + H / 2) : 2 * W + H + (H / 2 - z)) : (nz > 0 ? W + H + (W / 2 - x) : x + W / 2);
+      const t = Math.min(1, Math.max(0, y / TH0)); return [along / per * Math.round(per / 2.4), !split ? t : ends ? t * 256 / 544 : 1 - (1 - t) * 256 / 544]; });
     g0.dispose(); if (g !== g0) g.dispose();
     return (geos2[key] = { topG, sideG });
   }

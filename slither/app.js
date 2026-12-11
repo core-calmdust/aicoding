@@ -138,6 +138,11 @@ addEventListener('popstate', e => {
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
   if (!$('#mw').hidden) { closeModal(true); return; }
+  // (2026-12-11 ユーザー「ポップアップが出るやつ全てダメそう」: 設定・実績・ルールコースなどを閉じるとデイリーとランキングが書き直し) a dialog closed by
+  // its ✕ / Esc / backdrop takes its own history entry off with a back. Where that back reaches this handler before the dialog's own
+  // (the order the listeners run in differs between browsers), it lands on the screen already shown: nothing is drawn again
+  // (the home tabs' spare entry going still brings ホーム back)
+  { const s0 = e.state || { scr: 'home' }; if (s0.scr === document.body.dataset.screen) { const ns = navState(s0.scr); if (Object.keys(ns).every(k => ns[k] === s0[k])) { if (s0.scr === 'home' && wasHome && !s0.htab && curTab !== 'daily') setTab('daily'); return; } } }
   const st = Object.assign({}, e.state || { scr: 'home' });
   // (an entry left from before LEVEL 1 「ちいさな輪」 came in front names a level one lower)
   if (typeof st.l === 'number' && st.lv !== LVV && (st.scr === 'level' || st.scr === 'play')) st.l += 1;

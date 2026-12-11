@@ -31,3 +31,8 @@ NODES=370000 DEPTHS="5 6" GAMES=60 bash shogi/tools/match/run-gikou.sh
 | `DEPTHS` | `5 6 7` | 技巧の読みの深さ |
 | `GAMES` | 40 | 深さごとの対局数 |
 | `NET` | `shogi/nnue.bin.gz` | 評価関数ファイル（512幅も可） |
+
+## 木の突き合わせ（treecmp.sh、2026-12-11）
+
+`bash shogi/tools/match/treecmp.sh <開始局面の番号 1〜100> <深さ> [表示行数]`：同じ局面・同じ深さ・同じ評価関数で、こちらの探索と やねうら王の探索の節点を1行ずつ書き出し、最初に食い違う所から並べて表示する（`claude/shogi-search-comparison.md` 0.93）。`PARAMS=` で こちらの設定（既定は `spsa.py` の Y2）。
+
