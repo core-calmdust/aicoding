@@ -32,11 +32,11 @@ function applyLang() {
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------------- settings ---------------- */
-const SET = Object.assign({ snd: true, scan: true, ra: true }, LS.get('retro-set', {}));
+const SET = Object.assign({ snd: true, scan: true, ra: true, spr: true }, LS.get('retro-set', {}));
 const saveSet = () => LS.set('retro-set', SET);
 function syncOpts() {
   $('optSnd').setAttribute('aria-pressed', SET.snd); $('optScan').setAttribute('aria-pressed', SET.scan);
-  $('optRa').setAttribute('aria-pressed', SET.ra);
+  $('optRa').setAttribute('aria-pressed', SET.ra); $('optSpr').setAttribute('aria-pressed', SET.spr);
   $('optFull').setAttribute('aria-pressed', !!fsEl()); $('optFull').hidden = !canFull;
   document.body.classList.toggle('nocrt', !SET.scan);
 }
@@ -45,6 +45,8 @@ document.addEventListener('pointerdown', (e) => { if (!$('optPop').hidden && !$(
 $('optSnd').onclick = () => { SET.snd = !SET.snd; saveSet(); syncOpts(); applyVol(); };
 $('optScan').onclick = () => { SET.scan = !SET.scan; saveSet(); syncOpts(); dirty = true; };
 $('optRa').onclick = () => { SET.ra = !SET.ra; saveSet(); syncOpts(); };
+// Famicom: lift the 8-sprites-a-line limit (こあ 2026-12-11, default on; off = as on real hardware)
+$('optSpr').onclick = () => { SET.spr = !SET.spr; saveSet(); syncOpts(); if (M && M.sys === 'nes') M.n.setSpriteLimit(!SET.spr); dirty = true; };
 $('optFull').onclick = () => toggleFull();
 
 /* ---------------- fullscreen (F) ---------------- */
@@ -120,7 +122,7 @@ const big = document.createElement('canvas'), bctx = big.getContext('2d', { alph
 let srcImg = null;
 
 function nesMachine(rom) {
-  const n = new RetroNES(rom, { sampleRate: ac ? ac.sampleRate : 48000 });
+  const n = new RetroNES(rom, { sampleRate: ac ? ac.sampleRate : 48000, noSpriteLimit: SET.spr });
   const B = RetroNES.BTN;
   return {
     sys: 'nes', n, fps: 1789773 / 29780.5,
@@ -136,7 +138,7 @@ function nesMachine(rom) {
     hasBattery() { return n.hasBattery(); }, getSram() { return n.getSram().slice(); }, setSram(b) { n.setSram(b); },
     sramDirty() { const d = n.sramDirty; n.sramDirty = false; return d; },
     snap() { return n.snap(); }, unsnap(s) { n.unsnap(s); },
-    saveState() { return n.saveState(); }, loadState(s) { n.loadState(s); return true; },
+    saveState() { return n.saveState(); }, loadState(s) { n.loadState(s); n.setSpriteLimit(!SET.spr); return true; },
   };
 }
 async function mdMachine(rom) {
@@ -540,6 +542,7 @@ if (game) {
   $('lobby').hidden = true; $('play').hidden = false;
   $('home').href = './';
   $('optRa').hidden = false;
+  $('optSpr').hidden = game.sys !== 'nes';
   $('btnHelp').hidden = false;
   buildPad(); layout();
   audioInit();
@@ -549,7 +552,7 @@ if (game) {
     return fetch(game.rom).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { romBytes = new Uint8Array(b); romId = romHash(romBytes); autoStart(); });
   }).catch((e) => titleCard(T('err') + ' (' + e.message + ')'));
 } else {
-  $('optRa').hidden = true; $('optScan').hidden = true;
+  $('optRa').hidden = true; $('optScan').hidden = true; $('optSpr').hidden = true;
   renderLobby();
   Promise.all(RETRO_GAMES.map(checkRom)).then(renderLobby);
 }

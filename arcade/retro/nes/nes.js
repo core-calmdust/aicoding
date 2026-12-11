@@ -531,7 +531,9 @@
     for (let i = 0; i < 64; i++) {
       const sy = oam[i * 4], row = y - sy;
       if (row < 0 || row >= h) continue;
-      if (n === 8) { this.status |= 0x20; break; }
+      // the 9th sprite on a line sets the overflow flag; the real PPU stops there. With the limit lifted
+      // (option, こあ 2026-12-11) the rest are drawn too, so nothing flickers or vanishes.
+      if (n >= 8) { if (n === 8) this.status |= 0x20; if (!this.noLimit || n >= this.nX.length) break; }
       if (i === 0) this.nextZero = true;
       const tile = oam[i * 4 + 1], at = oam[i * 4 + 2], sx = oam[i * 4 + 3];
       let r = (at & 0x80) ? h - 1 - row : row, addr;
@@ -630,7 +632,8 @@
     this.ram = new Uint8Array(2048);
     this.cpu = { a: 0, x: 0, y: 0, s: 0xFD, p: I | U, pc: 0, cycles: 0 };
     this.ppu = new PPU(this);
-    this.ppu.nX = new Int32Array(8); this.ppu.nLo = new Uint8Array(8); this.ppu.nHi = new Uint8Array(8); this.ppu.nAt = new Uint8Array(8); this.ppu.nN = 0;
+    this.ppu.nX = new Int32Array(64); this.ppu.nLo = new Uint8Array(64); this.ppu.nHi = new Uint8Array(64); this.ppu.nAt = new Uint8Array(64); this.ppu.nN = 0;
+    this.ppu.noLimit = !!opts.noSpriteLimit;
     this.apu = new APU(this);
     this.mapper = makeMapper(this, this.cart);
     this.pads = [0, 0]; this.padSh = [0, 0]; this.strobe = 0;
@@ -1032,6 +1035,7 @@
     }
   }
   function putArr(cur, v) { if (!Array.isArray(cur)) return v.map(capV); v.forEach((e, i) => { if (e !== null && typeof e === 'object' && !ArrayBuffer.isView(e)) put(cur[i], e); else cur[i] = ArrayBuffer.isView(e) ? e.slice() : e; }); return cur; }
+  NES.prototype.setSpriteLimit = function (on) { this.ppu.noLimit = !on; };
   NES.prototype.snap = function () {
     return { m: cap(this), ms: this.mapper.saveState(), chr: this.cart.chrRam ? this.cart.chr.slice() : null };
   };
