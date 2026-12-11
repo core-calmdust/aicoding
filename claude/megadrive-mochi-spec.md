@@ -25,6 +25,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
   - 音：FM のレジスタ値は Z80 バスを取る前に `fm_calc` で計算し、バスを取っている間は書くだけ（`fm_out`）。
   - `MQ_WORDS 1200`。スタックの余裕は約730バイト（TESTPLAN ビルドで最低スタックを記録）。
   - 計測：`sh tools/perf.sh late 面`（600フレーム中の遅れたフレーム数）、`prof`・`late-prof`・`fine`（H割り込みで関数ごとの時間）。ビルドの `STAGETEST=周*10+面番号（0始まり）`、`NODIE=1`（死なない）、`PROF`・`PROFTOP`・`PROFLATE`。いまは 1〜4面で遅れ 0〜6%、5面で約5〜6%。
+- 遅くなるもちの床：ブラウザ版は毎フレーム描く（drawDynTiles。泡・したたり）ので drawBackdrop には入らない。`gfx.js` が drawSticky の1コマ（f=60）を背景に焼き込む。
 - 確認：mednafen を Xvfb で `tools/run-emu.sh rom 秒 out.mov`（映像と音を mov に録る → ffmpeg で取り出す）。試験ビルド：`TEST=plan.txt`（入力列）、`SONGTEST=n`（曲だけ鳴らす）、`SOLO=c`（1パートだけ）、`STORYTEST=1`（エンディングから）、`BENCH=1`、`SNDTEST=1`。
 
 ## 2. 操作

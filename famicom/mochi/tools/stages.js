@@ -110,7 +110,7 @@ const STAGES = [
       F(27, 0, 31, 'solid'),
       F(22, 0, 6), F(22, 7, 11, 'blink'), F(22, 12, 19), F(22, 20, 24, 'blink'), F(22, 25, 31),
       F(17, 0, 10), F(17, 21, 31), F(17, 11, 20, 'blink'),
-      F(12, 3, 12), F(12, 19, 28), F(12, 13, 18, 'sticky'),
+      F(12, 3, 11), F(12, 18, 28), F(12, 12, 17, 'sticky'),   // the goo on even columns: its attribute blocks are the dango palette's
       F(7, 9, 22),
       ['spring', 2, 27], ['spring', 28, 27],
       ['cloud', 6, 60, 52, 60, 24, 300], ['cloud', 226, 60, 180, 60, 24, 300],

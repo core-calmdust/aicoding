@@ -140,9 +140,11 @@ const G = {
   resumeSong(S) { return this.def().music; },
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   padLabels: { a: 'zBS', b: 'zAim' },
+  padR: 'a',   // RB / RT / R3 fire the broadside too (こあ 2026-12-12), with the right stick aiming
+
   howKeys(touch) {
     return touch ? [['✚', 'zMoveL'], ['B + ✚', 'zAimL'], ['☝', 'zTwinT'], ['A', 'zBSL']]
-      : [['← → ↑ ↓ / WASD', 'zMoveL'], ['X / Shift + ← → ↑ ↓', 'zAimL'], ['🖱 / R-STICK', 'zTwinM'], ['Z / Space / 🖱 CLICK', 'zBSL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
+      : [['← → ↑ ↓ / WASD', 'zMoveL'], ['X / Shift + ← → ↑ ↓', 'zAimL'], ['🖱 / R-STICK', 'zTwinM'], ['Z / Space / 🖱 CLICK / R1 R2 R3', 'zBSL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
   },
   tutNote: 'zTutNote',
   logoAt: [160, 58],

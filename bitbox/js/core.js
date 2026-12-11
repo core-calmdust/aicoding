@@ -110,13 +110,15 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) { e.preventDefault(); IN.up(a, 1); } });
 addEventListener('blur', () => IN.clear());
 let padPrev = {};
-function pollPad() {
+function pollPad(padR) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; let p = null;
   for (const q of ps) if (q && q.connected) { p = q; break; }
   if (!p) return;
   // A・B (bottom/right) = A (jump), X・Y (left/top) and RB/RT = B (fan) — the console versions use the same (こあ 2026-12-11)
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = i => !!(p.buttons[i] && p.buttons[i].pressed);
-  const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13), a: b(0) || b(1), b: b(2) || b(3) || b(5) || b(7), st: b(9) || b(8) };
+  // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12)
+  const rA = padR === 'a', rr = b(5) || b(7);
+  const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13), a: b(0) || b(1) || (rA && (rr || b(11))), b: b(2) || b(3) || (!rA && rr), st: b(9) || b(8) };
   for (const k in now) { if (now[k] && !padPrev[k]) { IN.last = 'pad'; IN.down(k, 2); } else if (!now[k] && padPrev[k]) IN.up(k, 2); }
   padPrev = now;
 }

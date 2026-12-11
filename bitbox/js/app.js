@@ -590,7 +590,7 @@ const STEP = 1000 / 60;
 let acc = 0, last = performance.now(), wasBusy = false, avgDt = STEP, seenDt = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  BB.pollPad();
+  BB.pollPad(game.padR);
   let dt = now - last; last = now; if (dt > 100) dt = 100;
   if (dt > 2 && dt < 40) { avgDt += (dt - avgDt) * 0.1; seenDt++; }
   const per = Math.max(1, Math.round(STEP / avgDt)), fr = STEP / per;
