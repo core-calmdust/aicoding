@@ -202,9 +202,9 @@
     });
 
     // 7) the shots' name plates (brass cartouches under the arrows) and the small engraved labels
-    plaque('ORBIT', 38, 524, R(4.6)); plaque('TELESCOPE', 154, 522, R(4.6)); plaque('DOME', 209, 624, R(5.2)); plaque('ECLIPSE', 312, 570, R(4.8)); plaque('ORBIT', 454, 550, R(4.6));
-    plaque('LIGHT DOME', 256, 622, R(3.3)); plaque('+10 SEC', 132, 418, R(3.6));
-    label('EXTRA BALL', 238, 534, R(4)); label('JACKPOT', 160, 486, R(4.2));
+    plaque('ORBIT', 40, 522, R(4.6)); plaque('TELESCOPE', 150, 528, R(4.6)); plaque('DOME', 238, 612, R(5.2)); plaque('ECLIPSE', 328, 528, R(4.8)); plaque('ORBIT', 440, 546, R(4.6));
+    plaque('LIGHT DOME', 190, 607, R(3.3)); plaque('+10 SEC', 132, 418, R(3.6)); plaque('EXTRA BALL', 402, 420, R(3.4));
+    label('EXTRA BALL', 238, 542, R(3.8)); label('JACKPOT', 238, 582, R(4));
     label('2×', 196, 280, R(4.2)); label('3×', 224, 288, R(4.2)); label('4×', 252, 288, R(4.2)); label('5×', 280, 280, R(4.2));
     label('SHOOT AGAIN', 238, 214, R(4.4)); label('KICKBACK', 34, 172, R(3.4));
 
@@ -424,7 +424,7 @@
     const brass = mats.brass, copper = new THREE.MeshStandardMaterial({ color: 0xb87a48, metalness: 1, roughness: .32 });
     const patina = new THREE.MeshStandardMaterial({ color: 0x5f9a86, metalness: .4, roughness: .5 });
     /* the dome */
-    const dome = new THREE.Group(); dome.position.copy(P(209, 834, 0)); pf.add(dome);
+    const dome = new THREE.Group(); dome.position.copy(P(238, 834, 0)); pf.add(dome);
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(30 * S, 31 * S, 16 * S, 40, 1, true), mats.wood); drum.position.y = 8 * S; dome.add(drum);
     const drumTop = new THREE.Mesh(new THREE.TorusGeometry(30.5 * S, 1.4 * S, 8, 40), brass); drumTop.rotation.x = Math.PI / 2; drumTop.position.y = 16 * S; dome.add(drumTop);
     // the plinth (dressed stone, eight sides), the brass bands, the lit windows round the drum, the gallery railing
