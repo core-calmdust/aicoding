@@ -1,6 +1,6 @@
-# サムクロス（sumcross/）仕様
+# サムクロス（puzzle/sumcross/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/sumcross/ ／ 2026-12-11 ALPHA 公開。大百科のパズル枠に単独で置く新作（橋をかけろ・さんすうクロスと同じ扱い）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。
+URL: https://core-calmdust.github.io/aicoding/puzzle/sumcross/ ／ 2026-12-11 ALPHA 公開。大百科のパズル枠に単独で置く新作（橋をかけろ・さんすうクロスと同じ扱い）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。
 
 ## 名前
 - 「カックロ」はニコリの名前なので使わない（ユーザー指示）。日本語は **サムクロス**、英語 **Sum Cross**。各言語：zh 加总十字／zh-TW 加總十字／ko 합계 크로스／es Sumas cruzadas／pt Soma Cruzada／de Summenkreuz／hi जोड़ क्रॉस、ほかは Sum Cross。
@@ -34,11 +34,11 @@ URL: https://core-calmdust.github.io/aicoding/sumcross/ ／ 2026-12-11 ALPHA 公
 - 保存 `localStorage['aicoding-sumcross']`（st: 'L-S' → { s, t }、vst: '<rule>-<n>'）、今日の問題 `aicoding-sumcross-daily`、講座 `aicoding-sumcross-rules(-seen)`。ランキングは `sudoku/database.rules.json` の `sumcross`（橋をかけろと同じ形）。
 
 ## テスト
-- `node sumcross/tools/test.js`（`--fast` で今日の問題を20日分に）：全問 1解・論理で解ける・手筋の上限、レベルのグループの難しさ、変わり種ごとの条件、講座の盤、14言語のキー。
-- `node sumcross/tools/layout.js`：PC・スマホの盤とクリア画面（ブラウザが必要）。
+- `node puzzle/sumcross/tools/test.js`（`--fast` で今日の問題を20日分に）：全問 1解・論理で解ける・手筋の上限、レベルのグループの難しさ、変わり種ごとの条件、講座の盤、14言語のキー。
+- `node puzzle/sumcross/tools/layout.js`：PC・スマホの盤とクリア画面（ブラウザが必要）。
 
 ## ほかの登録先
-- トップ `index.html`（GAMES・JSON-LD・14言語の説明 `smx.*`）、`shared/atlas.js`（GAMES・記録・名前）、`shared/atlas-account.js`（マージ）、`shared/atlas-updates.js`、`atlas/i18n.js`（about・hist）、`atlas/gamelist(-i18n).js`、ヒストリア（`atlas/historia/*/sumcross.json`、`historia.js` の `sumx` 盤）、`tools/pzthumb.js`（`sumcross/tools/thumb.html`）。
+- トップ `index.html`（GAMES・JSON-LD・14言語の説明 `smx.*`）、`shared/atlas.js`（GAMES・記録・名前）、`shared/atlas-account.js`（マージ）、`shared/atlas-updates.js`、`atlas/i18n.js`（about・hist）、`atlas/gamelist(-i18n).js`、ヒストリア（`atlas/historia/*/sumcross.json`、`historia.js` の `sumx` 盤）、`tools/pzthumb.js`（`puzzle/sumcross/tools/thumb.html`）。
 
 ## 2026-12-11 大百科のアイコン・ランキング
 - ユーザー「大百科の方のアイコンはルールが決まっているのでそちらに合わせて変更 / calm〜のTOPの方は今のでOK」：大百科のアイコンは他のゲームと同じ台座つきの3D盤（atlas/icons3d.js の ICONS.sumcross：ヒントのマス3つ・白マスに赤えんぴつの数字、最後のマスの5が浮く）。images/atlas/sumcross.webp は atlas/tools/icons.html で描いて icon-post.py で整える。CALMDUST トップのアイコン（images/icons/sumcross.svg）はそのまま。
