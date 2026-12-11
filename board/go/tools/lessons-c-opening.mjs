@@ -17,7 +17,7 @@ export const steps = [
     en: '<p>In the opening (<b>fuseki</b>), the basic order is <b>corners → sides → centre</b>.</p><p>In a corner two board edges help you, so a few stones surround territory efficiently. A side has one edge, the centre none.</p><p>If a corner is still empty, play there first. The 4-4 point (hoshi), the 3-4 point (komoku) and the 3-3 point (san-san) are typical choices.</p>' },
   goal: { ja: '布石で一番大きいところに打ってください', en: 'Play the biggest point in the opening' },
   hint: { ja: 'まだ誰も打っていない隅はありませんか？', en: 'Is there a corner nobody has played in yet?' },
-  diagram: { n: 13, moves: ['D4'], marks: [['K10', 'ok'], ['K4', 'ok'], ['D10', 'ok'], ['G7', 'x']] },
+  diagram: { n: 13, ab: ['C4', 'E3'], aw: [], turn: 2, marks: [['K10', 'ok'], ['K4', 'ok'], ['D10', 'ok'], ['G7', 'x']] },   // (2026-12-12) not a problem's board (⑤): every empty-corner move -11.72〜-12.56, the rest -13.9 or less
   problems: [
     { n: 13, moves: ['D4'], ok: ['K10', 'K4', 'D10'],
       eng: ENG({ top: [{ m: 'K10', n: 113, lead: 0.15 }, { m: 'D10', n: 53, lead: 0.05 }, { m: 'K4', n: 24, lead: 0.03 }], vals: { K10: 0.19, K4: 0.04, D10: 0.06, G7: -1.67, D7: -1.3, G4: -1.32 }, wrong: ['G7', 'D7', 'G4'] }),
