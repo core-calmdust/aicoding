@@ -75,3 +75,10 @@ body.rot .card{width:min(440px,calc(100% - 28px));max-height:calc(100% - 40px)}
 kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;border:1px solid rgba(207,198,255,.55);border-bottom-width:2px;font:inherit;font-size:.85em;line-height:1.35;text-align:center;color:#efeaff;background:rgba(255,255,255,.06)}
 .pop .row kbd{margin-left:6px;opacity:.8}
 #startHint small.fk{color:#a49bd0}
+/* more than one game: the header's list, and ◀ ▶ beside the cabinet in the hall (spec §1) */
+.pop .gm{justify-content:flex-start;gap:10px}.pop .gm b{font-weight:700;letter-spacing:.04em}.pop .gm small{margin-left:auto;opacity:.55;font-size:12px}
+.pop .gm[aria-current=true]{background:rgba(255,210,63,.12);color:var(--yel)}
+.cabnav{position:absolute;top:50%;z-index:3;width:54px;height:76px;margin-top:-38px;border-radius:14px;border:1px solid var(--line);background:rgba(10,6,25,.6);color:var(--yel);font-size:24px;cursor:pointer}
+.cabnav:hover{background:rgba(40,28,80,.8)}
+#cabPrev{left:max(14px,4vw)}#cabNext{right:max(14px,4vw)}
+body:not(.hall) .cabnav,body:not(.attract) .cabnav{display:none}
