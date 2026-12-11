@@ -524,7 +524,7 @@ def lambared(b):
     P = lambda c, r: ((c + 1.5) * kx, ((NR - 1 - r) + 2) * ky)   # point (c, r) of the 2D picture (r = 0 at the near side)
     E0, BW = .16, .92                                             # the raffia piping; the woven band (centred on the groove's axis at GM)
     y0 = int(round(E0 * ky)); bh = int(round(BW * ky))
-    geo = dict(S=k, W=b.Wp, H=b.Hp, P=P, cr=range(-3, NC + 2), rr=range(-3, NR + 2), bands=[(y0, bh), (b.Hp - y0 - bh, bh)])
+    geo = dict(S=k, W=b.Wp, H=b.Hp, P=P, cr=range(-3, NC + 2), rr=range(-3, NR + 2), bands=[(y0, bh), (b.Hp - y0 - bh, bh)], xin=b.Wp / 2 - E0 * kx - bh * .45)
     sd = {'sivy': 11, 'dimy': 23, 'telo': 5}[b.rule] + 100
     alb, tex = gen_lamba.render(b.rule, NC, NR, sd, 'lambared', geo)
     h = (tex - .5) * .0016
