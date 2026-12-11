@@ -71,7 +71,7 @@ const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
 
 /* ---------------- backdrops ---------------- */
-function drawBackdrop(g, L, theme, stageNo) {
+function drawBackdrop(g, L, theme, stageNo, gf) {
   const prev = D.use(g); const th = THEMES[theme];
   const W = 320, H = 224;
   // sky: two-colour ordered dither, darker at the top
@@ -138,8 +138,7 @@ function drawBackdrop(g, L, theme, stageNo) {
     for (const [x, y] of [[kx + 14, 68], [kx + 26, 68], [kx + 38, 68], [kx + 8, 102], [kx + 20, 102], [kx + 32, 102], [kx + 44, 102], [kx + 24, 44]]) { D.rect(x, y, 4, 6, 'q'); D.rect(x + 1, y + 1, 2, 4, 'o'); }
     // stone base of the keep
     for (let y = 150; y < H; y += 6) for (let x = kx - 10 + ((y / 6) % 2) * 5; x < kx + 66; x += 10) { D.rect(x, y, 9, 5, '2'); D.rect(x, y, 9, 1, '9'); }
-    // embers rising out of the town
-    for (let i = 0; i < 26; i++) { const x = R() * W | 0, y = 40 + R() * 150 | 0; D.px(x, y, R() < 0.4 ? 'o' : 'q'); }
+    // (the embers rising out of the town are animated: drawAmbient)
     // crows in the distance
     for (const [x, y] of [[120, 40], [132, 46], [146, 38], [268, 64], [280, 58]]) { D.px(x, y, '1'); D.px(x + 1, y + 1, '1'); D.px(x + 2, y, '1'); D.px(x - 1, y - 1, '1'); D.px(x + 3, y - 1, '1'); }
   } else if (theme === 'moon') {
@@ -173,7 +172,8 @@ function drawBackdrop(g, L, theme, stageNo) {
     // kikkou (hexagon) lattice in the lower half
     g.fillStyle = BB.PAL.H; for (let y = 140; y < H; y += 12) for (let x = ((y / 12) % 2) * 10; x < W; x += 20) { g.fillRect(x + 3, y, 7, 1); g.fillRect(x, y + 6, 3, 1); g.fillRect(x + 10, y + 6, 3, 1); }
   }
-  // tiles
+  // tiles go on their own canvas so the background's life (drawAmbient) moves between the scenery and them
+  D.use(gf); gf.clearRect(0, 0, W, H);
   for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) {
     const v = L.g[r * Ph.W + c], x = c * 8, y = r * 8;
     if (v === T.SOLID) drawTile(g, x, y, th.ground, th, c, r);
@@ -184,6 +184,87 @@ function drawBackdrop(g, L, theme, stageNo) {
   for (const p of L.poles) for (let r = p.r0; r <= p.r1; r++) drawPole(g, p.c * 8, r * 8, th, r);
   for (const s of L.springs) { D.rect(s.x + 1, s.y - 1, 14, 1, '1'); }
   D.use(prev);
+}
+// the background's life (こあ 2026-12-11「背景を多重アニメーションするように。ただし派手すぎてゲームの邪魔にならないように」):
+// drawn every frame between the baked sky/scenery and the baked tiles, in layers that move at different speeds
+// (far mist slow, near things faster), all slow, small, half-transparent and close to the sky's own colours
+const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+const AMB_LANTERNS = { workshop: [[44, 28], [154, 38], [274, 30], [100, 128], [234, 126]], moon: [[194, 140], [270, 140]] };
+const AMB_WINDOWS = [[44, 68], [56, 68], [68, 68], [38, 102], [50, 102], [62, 102], [74, 102], [54, 44]];
+function drawAmbient(g, theme, f) {
+  const A = a => { g.globalAlpha = a; }, wrap = (v, m) => ((v % m) + m) % m;
+  const disc = (cx, cy, r, c) => { g.fillStyle = BB.PAL[c]; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } };
+  // a star now and then brightens into a small cross and fades back
+  const twinkle = (n, ymax, sd) => {
+    for (let i = 0; i < n; i++) {
+      const per = 200 + (hsh(i, sd) * 260 | 0), ph = wrap(f + (hsh(i, sd + 1) * per | 0), per); if (ph > 30) continue;
+      const x = hsh(i, sd + 2) * 320 | 0, y = hsh(i, sd + 3) * ymax | 0, peak = ph > 10 && ph < 20;
+      A(peak ? 0.9 : 0.5); D.px(x, y, '7'); if (peak) { A(0.4); D.px(x - 1, y, '6'); D.px(x + 1, y, '6'); D.px(x, y - 1, '6'); D.px(x, y + 1, '6'); }
+    }
+  };
+  // long soft bands drifting sideways (mist, smoke, thin cloud): the far layer
+  const drift = (y, h, spd, c, a, sd, n) => {
+    A(a);
+    for (let i = 0; i < (n || 3); i++) { const w = 70 + (hsh(i, sd) * 80 | 0), x = Math.round(wrap(hsh(i, sd + 1) * 480 + f * spd, 320 + w) - w), yy = y + (hsh(i, sd + 2) * 18 | 0); D.rect(x + 5, yy, w - 10, 1, c); D.rect(x, yy + 1, w, h - 2, c); D.rect(x + 5, yy + h - 1, w - 10, 1, c); }
+  };
+  // small things falling (leaves, petals) or rising (embers, steam) with a sway: the near layer
+  const motes = (n, sd, cols, vy, sway, a, y0, y1) => {
+    const span = y1 - y0;
+    for (let i = 0; i < n; i++) {
+      const sp = Math.abs(vy) * (0.7 + hsh(i, sd) * 0.6), t = wrap(f * sp + hsh(i, sd + 1) * span, span);
+      const y = Math.round(vy > 0 ? y0 + t : y1 - t), x = Math.round(wrap(hsh(i, sd + 2) * 320 + Math.sin((f + i * 61) / (34 + i * 3)) * sway, 320));
+      const fade = Math.min(1, t / 20, (span - t) / 20); A(a * fade); g.fillStyle = BB.PAL[cols[i % cols.length]]; g.fillRect(x, y, 1, 1);
+      if (vy > 0 && ((f + i * 17) >> 4) & 1) g.fillRect(x + 1, y, 1, 1); else if (vy > 0) g.fillRect(x, y + 1, 1, 1);   // a leaf or petal turning over
+    }
+  };
+  const glow = (x, y, r, c, a) => { A(a); disc(x, y, r, c); };
+  const flick = i => 0.6 + 0.25 * Math.sin(f / 7 + i * 2.1) + 0.15 * Math.sin(f / 2.9 + i * 5.3);
+  if (theme === 'bamboo') {
+    twinkle(10, 130, 1);
+    drift(138, 6, 0.05, '3', 0.16, 2); drift(176, 8, 0.11, '3', 0.2, 3);
+    for (let i = 0; i < 5; i++) {   // fireflies wandering low among the stalks, glowing on and off
+      const x = Math.round(wrap(hsh(i, 4) * 320 + Math.sin(f / (90 + i * 13) + i) * 30 + f * 0.04, 320)), y = Math.round(150 + hsh(i, 5) * 50 + Math.sin(f / (47 + i * 7) + i * 2) * 12);
+      const on = Math.max(0, Math.sin(f / (40 + i * 9) + i * 1.7)); if (on <= 0.05) continue;
+      glow(x, y, 2, 'l', 0.12 * on); A(0.8 * on); D.px(x, y, 'l');
+    }
+    motes(6, 6, ['i', 'h'], 0.22, 10, 0.7, -4, 224);
+  } else if (theme === 'shrine') {
+    twinkle(10, 120, 7);
+    drift(26, 5, 0.05, '3', 0.35, 8, 2);   // thin cloud passing over the moon
+    for (let i = 0; i < 7; i++) {   // moonlight glinting on the waves
+      const row = 150 + (hsh(i, 9) * 9 | 0) * 8, x = Math.round(wrap(hsh(i, 10) * 320 + f * 0.15, 330)) - 5, a = Math.max(0, Math.sin(f / 50 + i * 2.3));
+      A(0.45 * a); D.rect(x, row + 2, 3, 1, '4');
+    }
+    for (const [i, x] of [[0, 30], [1, 286]]) { const k = flick(i); glow(x + 6, 182, 9, 'm', 0.07 * k); A(0.45 * k); D.rect(x + 3, 181, 6, 2, 'l'); }
+    motes(7, 11, ['s', 't'], 0.25, 12, 0.65, -4, 224);
+  } else if (theme === 'workshop') {
+    AMB_LANTERNS.workshop.forEach(([x, y], i) => { const k = flick(i); glow(x, y, 12, 'm', 0.06 * k); glow(x, y, 7, 'l', 0.07 * k); });
+    motes(12, 12, ['E', 'D'], -0.08, 18, 0.35, 10, 220);   // dust in the lantern light
+    for (let i = 0; i < 3; i++) {   // steam drifting up from the floor
+      const t = wrap(f * 0.25 + i * 40, 120), x = 60 + i * 100 + Math.round(Math.sin((f + i * 40) / 30) * 4), y = 214 - t, a = 0.18 * Math.min(1, t / 20) * (1 - t / 120);
+      A(a); D.rect(x - 2, y, 5, 3, 'D'); D.rect(x - 1, y - 1, 3, 1, 'D');
+    }
+  } else if (theme === 'castle') {
+    drift(44, 5, 0.06, 'v', 0.22, 13); drift(92, 6, 0.13, 'r', 0.2, 14);
+    AMB_WINDOWS.forEach(([x, y], i) => { const k = flick(i); A(0.35 * k); D.rect(x + 1, y + 1, 2, 4, 'o'); });
+    motes(16, 15, ['o', 'q', 'n'], -0.3, 8, 0.8, 30, 214);   // embers rising out of the town
+    for (let i = 0; i < 2; i++) {   // crows crossing the sky, slowly
+      const x = Math.round(wrap(f * (0.18 + i * 0.07) + i * 170, 360)) - 20, y = 34 + i * 22 + Math.round(Math.sin(f / 60 + i) * 4), up = ((f >> 3) + i) & 1;
+      A(0.85); D.px(x, y, '1'); D.px(x + 1, y, '1'); D.px(x - 1, y - (up ? 1 : 0), '1'); D.px(x + 2, y - (up ? 1 : 0), '1'); D.px(x - 2, y - (up ? 2 : -1), '1'); D.px(x + 3, y - (up ? 2 : -1), '1');
+    }
+  } else if (theme === 'moon') {
+    twinkle(16, 180, 17);
+    const sp = wrap(f, 720); if (sp < 26) {   // a shooting star every 12 seconds, faint and short
+      const n = (f / 720 | 0), x0 = 120 + (hsh(n, 18) * 160 | 0), y0 = 10 + (hsh(n, 19) * 40 | 0), k = sp / 26;
+      for (let j = 0; j < 8; j++) { A(0.7 * (1 - j / 8) * (1 - k * 0.6)); D.px(Math.round(x0 - sp * 3 + j * 2), Math.round(y0 + sp * 1.5 - j), j ? '6' : '7'); }
+    }
+    AMB_LANTERNS.moon.forEach(([x, y], i) => { glow(x, y, 7, 'q', 0.12 * flick(i)); });
+    drift(196, 3, 0.04, '8', 0.18, 20, 2);   // moon dust drifting along the surface
+  } else if (theme === 'night') {
+    twinkle(14, 200, 21);
+    drift(70, 4, 0.06, 'H', 0.4, 22); drift(150, 5, 0.12, '2', 0.3, 23);
+  }
+  A(1);
 }
 function rngLocal(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function drawTile(g, x, y, rows, th, c, r) {
@@ -235,7 +316,8 @@ function drawPole(g, x, y, th, r) {
 const RECKEY = 'mochi';
 const G = {
   id: 'mochi', name: 'PETTANTAN!', screen: 'yoko', w: SW, h: SH, color: '#ffd23f',
-  S: null, L: null, bg: null, bgStage: -1,
+  S: null, L: null, bg: null, fg: null, bgStage: -1,
+  bake(theme, n) { for (const k of ['bg', 'fg']) { this[k] = this[k] || document.createElement('canvas'); this[k].width = 320; this[k].height = 224; } drawBackdrop(this.bg.getContext('2d'), this.L, theme, n, this.fg.getContext('2d')); },
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0, page: 0 }; },
   // NORMAL and ARCADE keep separate tables (こあ 2026-12-11「アーケードモードとNORMALはスコアを分けて」)
@@ -249,7 +331,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: gm === 'easy' ? 5 : 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0 };
+    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0 };
     this.S = S; this.loadStage(true);
     S.mode = 'opening'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('palace');
   },
@@ -260,7 +342,7 @@ const G = {
     this.L.dango.forEach((d, i) => { d.got = !!S.got[i]; });
     S.mode = 'intro'; S.t = 0;
     this.resetActors();
-    if (this.bgStage !== S.stage) { this.bg = this.bg || document.createElement('canvas'); this.bg.width = 320; this.bg.height = 224; drawBackdrop(this.bg.getContext('2d'), this.L, def.theme, S.stage + 1); this.bgStage = S.stage; }
+    if (this.bgStage !== S.stage) { this.bake(def.theme, S.stage + 1); this.bgStage = S.stage; }
     Chip.stop(); Chip.play('start');
   },
   resetActors() {
@@ -614,7 +696,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.gm === 'easy' ? 5 : 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     // countdown over: stop whatever is still ringing and play the game-over jingle (こあ 2026-12-11「最後の音がロングで流れ続けるのでゲームオーバージングルに」)
@@ -629,7 +711,7 @@ const G = {
     S.P = { x: 160, y: BONUS.top, vx: 0, vy: 0, face: 1, st: 'sink', fanT: 0, inv: 0 };
     S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
     S.mode = 'bintro'; S.t = 0;
-    if (this.bgStage !== 'B') { this.bg = this.bg || document.createElement('canvas'); this.bg.width = 320; this.bg.height = 224; drawBackdrop(this.bg.getContext('2d'), this.L, BONUS.theme, 6); this.bgStage = 'B'; }
+    if (this.bgStage !== 'B') { this.bake(BONUS.theme, 6); this.bgStage = 'B'; }
     Chip.stop(); Chip.play('start');
   },
   endBonus(res) {
@@ -703,7 +785,7 @@ const G = {
     const S = this.S, P = S.P, B = S.bon, ctx = D.g, top = BONUS.top;
     D.clear('0');
     ctx.save(); ctx.translate(0, OY);
-    ctx.drawImage(this.bg, 0, 0);
+    ctx.drawImage(this.bg, 0, 0); drawAmbient(ctx, BONUS.theme, S.frame); ctx.drawImage(this.fg, 0, 0);
     // pots of zenzai in the gaps: lacquer bowls of red-bean soup, shiratama bobbing, steam rising
     for (let i = 0; i + 1 < B.pads.length; i++) {
       const x0 = B.pads[i].x1 - 2, x1 = B.pads[i + 1].x0 + 2, w = x1 - x0, cx = (x0 + x1) / 2;
@@ -859,7 +941,7 @@ const G = {
     const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
     D.clear('0');
     ctx.save(); ctx.translate(sh[0], OY + sh[1]);
-    ctx.drawImage(this.bg, 0, 0);
+    ctx.drawImage(this.bg, 0, 0); drawAmbient(ctx, STAGES[S.stage].theme, S.frame); ctx.drawImage(this.fg, 0, 0);
     this.drawDynTiles();
     // springs
     for (const s of L.springs) { const sq = s.hit > 0 ? (s.hit--, 2) : 0; D.rect(s.x + 1, s.y - 6 + sq, 14, 6 - sq, 'q'); D.rect(s.x + 1, s.y - 6 + sq, 14, 1, 'D'); D.rect(s.x + 1, s.y - 1, 14, 1, 'r'); D.rect(s.x, s.y - 6 + sq, 1, 6 - sq, '1'); D.rect(s.x + 15, s.y - 6 + sq, 1, 6 - sq, '1'); D.rect(s.x + 4, s.y - 4 + sq, 8, 2, 'm'); }
@@ -1187,7 +1269,7 @@ const G = {
   // ---- save support ----
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
   restore(S) { if (S.gm === 'easy' && S.cont > 2) S.cont = 2;   // saves from when EASY had unlimited continues
-    this.S = S; this.L = Ph.makeLevel(STAGES[S.stage]); this.L.dango.forEach((d, i) => { d.got = !!S.got[i]; }); this.bgStage = -1; this.bg = this.bg || document.createElement('canvas'); this.bg.width = 320; this.bg.height = 224; drawBackdrop(this.bg.getContext('2d'), this.L, STAGES[S.stage].theme, S.stage + 1); this.bgStage = S.stage; S.mode = 'ready'; S.t = 0; },
+    this.S = S; this.L = Ph.makeLevel(STAGES[S.stage]); this.L.dango.forEach((d, i) => { d.got = !!S.got[i]; }); this.bgStage = -1; this.bake(STAGES[S.stage].theme, S.stage + 1); this.bgStage = S.stage; S.mode = 'ready'; S.t = 0; },
   canSave() { const m = this.S && this.S.mode; return m === 'play' || m === 'ready'; },
   playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores'].includes(m); },
   // bezel art: drawn into the cabinet's side panels (2D canvas, its own size)
