@@ -10,10 +10,10 @@
 'use strict';
 const WH = 224;
 const K = {
-  VMAX: 1.6, ACC: 0.24, DEC: 0.32, AIRACC: 0.17, AIRDRAG: 0.02,
+  VMAX: 1.9, ACC: 0.3, DEC: 0.38, AIRACC: 0.2, AIRDRAG: 0.02,
   JUMP: 4.15, G_HOLD: 0.2, G_REL: 0.46, G_FALL: 0.3, VFALL: 4.6,
   COYOTE: 6, BUFFER: 8, STEP: 3, SNAP: 4,
-  LAMPV: 1.8, LAMPA: 0.22, LAMPV0: 0.5,
+  LAMPV: 2.8, LAMPA: 0.35, LAMPV0: 0.8,
   BW: 8, BH: 15,              // Kage's box: 8 wide, 15 tall, feet on the row y
 };
 
