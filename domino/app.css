@@ -603,7 +603,7 @@ html[data-court=antique] .fr.face .fc img{box-shadow:0 0 0 1px #222}
 }
 
 /* =====================================================================
-   POKER (poker/app.css, below: everything specific to the poker table)
+   POKER (card/poker/app.css, below: everything specific to the poker table)
    ===================================================================== */
 body.pk{background:radial-gradient(1100px 700px at 25% -10%,#232327 0%,transparent 62%),radial-gradient(900px 600px at 110% 110%,rgba(176,18,31,.10),transparent 60%),var(--bg)}
 .pk-left{display:flex;flex-direction:column;gap:10px;min-width:0}

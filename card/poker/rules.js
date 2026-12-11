@@ -1111,7 +1111,7 @@ tr: {
 }
 };
 const L = () => A.LANG, T = v => ((RT[L()] || RT.en)[v]) || RT.en[v], U = (k, o) => { let x = ((RT[L()] || RT.en).ui || {})[k]; if (x === undefined) x = RT.en.ui[k]; if (o) x = x.replace(/\{(\w+)\}/g, (_, y) => o[y]); return x; };
-const IMG = '../images/icons/poker.svg';
+const IMG = '../../images/icons/poker.svg';
 let cur = null; const tours = {}, mounts = {};
 function overview(v) {
   const f = (T(v).facts || '').split('|').filter(Boolean);
