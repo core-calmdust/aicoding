@@ -39,6 +39,7 @@ ins('ans', Object.assign(sus([12, 15, 14, 13, 12, 11, 11, 10, 10, 9], [6, 4, 2, 
 ins('ansV', Object.assign(sus([11, 13, 12, 11, 10, 10, 9, 9], [5, 3, 1, 0]), { duty: [5] }));
 // bass and saw
 ins('tbass', { vol: [15] });
+ins('tbassP', { vol: [15], pit: [64, -24, -24, -16] });   // attack blip: starts 4 semitones up and drops in 3 frames
 ins('tkick', { vol: [15, 15, 15, 0], pit: [-24, -24, -24] });          // triangle thump layered on kicks in some songs
 ins('sbass', Object.assign(sus([12, 12, 11, 11, 10, 10, 10, 9], [5, 2, 0])));
 ins('slead', Object.assign(sus([8, 10, 11, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9], [6, 3, 1, 0])));
@@ -55,6 +56,8 @@ ins('dsnareL', { vol: [15, 14, 13, 12, 11, 10, 9, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 
 ins('dhat', { vol: [9, 5, 3, 1, 0] });
 ins('dohat', { vol: [9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0] });
 ins('dcrash', { vol: [13, 12, 11, 11, 10, 10, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0] });
+ins('drise', { vol: [2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 0], arp: [0, 0, -1, -1, -2, -2, -3, -3, -4, -4, -5, -5, -6, -6, -7, -7, -8, -8, -9, -9, -10, -10, -11] });
+ins('drev', { vol: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13, 0] });
 ins('drim', { vol: [12, 7, 3, 0], mode: 1 });
 // sound effects
 ins('sjump', { vol: [12, 12, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], pit: [0, 14, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5], duty: [1] });
@@ -267,11 +270,11 @@ const title = {
   t16: 7,
   P1: ttP1,
   P2: accomp(TT_A + ' ' + TT_B, ['0123432101234543', '0213243502132435'], { base: 50, vol: 7, mask: leadMask(ttP1, 7, 256), scale: F_MAJ }),
-  T: '@tbass q7 ' + bassline(TT_A + ' ' + TT_B, ['1.8.1.8.1.8.5.8.', '1.8.1.8.1.8.5.a.'], 29),
+  T: '@tbassP q7 ' + bassline(TT_A + ' ' + TT_B, ['1.8.1.8.1.8.5.8.', '1.8.5.8.1.8.5.a.'], 36),
   V1: '',
   V2: '@vpad ' + guide(TT_A, '1-------1-------', 62, 9) + ' @vlead v10 ' + gen(TT_B, '1---3---5---3---', 60),
   S: '@sstab v9 ' + gen(TT_A + ' ' + TT_B, '..5...5...5...5.', 48),
-  drums: '[k8 h8 s8 h8 k8 k8 s8 h16 h16]7 k8 h8 s8 h8 k8 s16 s16 s8 S8 | [k8 h8 s8 h8 k8 k8 s8 o8]7 k8 s16 s16 s8 s16 s16 S8 S8 c8 h8',
+  drums: '[k8 h8 s8 h8 k8 k8 s8 h16 h16]7 k8 h8 s8 h8 R4 s8 S8 | [k8 g16 g16 s8 h8 k8 k8 s8 o8]7 k8 s16 s16 s8 Z4 S8 c8 h8',
   echo: [['V1', 'P1', 10, 7, 0, 'vecho']],
 };
 
@@ -312,13 +315,13 @@ const st1 = {
   // A: rolling two-octave arpeggios; B: denser 16ths under the octave lead; C: broader, rising shapes
   P2: accomp(S1_I + ' ' + S1_ALL, sec([[2, ['0123454321012345']], [16, ['0123454321012345', '0123454321012345', '0123454321023454', '0123450123432101']], [8, ['0213243502132435']], [8, ['0-2-4-5-3-2-1-3-', '0-2-4-5-4-3-2-1-']]]),
     { base: 50, vol: 7, mask: leadMask(st1P1, 6, 34 * 16), scale: D_MAJ, from: 32 }),
-  T: '@tbass q7 ' + bassline(S1_I, '1.8.1.8.1.8.1.a.', 28) + bassline(S1_A + ' ' + S1_A2, ['1.8.1.8.1.8.5.8.', '1.8.1.8.1.5.8.a.'], 28) +
-     bassline(S1_B, ['1.1.8.1.1.8.1.8.', '1.1.8.1.1.8.5.a.'], 28) + bassline(S1_C, ['1---5---8---5-a-', '1---5---8.8.5.b.'], 28),
+  T: '@tbassP q7 ' + bassline(S1_I, '1.8.1.8.1.8.1.a.', 38) + bassline(S1_A + ' ' + S1_A2, ['1.8.1.8.1.8.5.8.', '1.8.1.8.5.8.8.a.'], 38) +
+     bassline(S1_B, ['1.18.1.8.1.8.18.', '1.18.1.8.1.8.5a.'], 38) + bassline(S1_C, ['1-8-5-8-1-8-5-a-', '1-8-5-8-8.8.5.b.'], 38),
   V1: rest(2) + ' ' + rest(16) + ' @vlead v9 ' + s1melB + ' @vpad ' + guide(S1_C, '1-------1-------', 62, 10),
   V2: rest(2) + ' @vpad ' + guide(S1_A + ' ' + S1_A2, '1-------1---1---', 62, 8) + ' @vpad ' + guide(S1_B, '1---1---1---1---', 58, 7) + ' ' + rest(8),
   S: '@sstab v8 ' + gen(S1_I, '..5...5...5...5.', 48) + gen(S1_A + ' ' + S1_A2, '..5...5...5...5.', 48) + ' @slead v10 ~3,6 ' + s1melB.replace(/o5/g, 'o4').replace(/o4 b8/g, 'o3 b8').replace(/o4 a8/g, 'o3 a8') + ' @sbass v9 ' + gen(S1_C, '1.1.1.1.1.1.1.1.', 40),
-  drums: 'k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 s16 s16 s16 s16 S8 S8 | L' +
-    '[k8 h8 s8 h8 k8 k16 h16 s8 h8]7 k8 h8 s8 h8 k8 s16 s16 S8 c8 |' +
+  drums: 'k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 R4 S8 S8 | L' +
+    '[k8 g16 g16 s8 h8 k8 k16 h16 s8 h8]7 k8 h8 s8 h8 k8 s16 s16 S8 c8 |' +
     '[k8 h8 s8 h8 k8 k16 h16 s8 o8]7 k8 h8 s8 h8 s16 s16 s16 s16 S8 c8 |' +
     '[k8 h16 h16 s8 h16 k16 h8 k8 s8 o8]7 k8 h16 h16 s8 h8 S16 S16 s16 s16 S8 c8 |' +
     '[k4 h8 h8 s4 h8 h8]6 k4 s8 s8 t8 t8 u8 u8 | k8 t16 t16 u8 u16 u16 S16 S16 s16 s16 S8 c8',
@@ -347,12 +350,13 @@ const st2 = {
   // the pounding: syncopated wide arps that jump octaves on the off-beats
   P2: accomp(S2_I + ' ' + S2_ALL, sec([[2, ['0.12.34.5.43.21.']], [8, ['0.12.34.5.43.21.', '0.13.24.5.42.31.']], [8, ['0-2-4-1-3-5-4-2-']], [8, ['0.12.34.5.43.21.', '0.13.24.5.42.31.']], [8, ['0.24.13.5.24.13.', '0.24.13.5.43.21.']]]),
     { base: 50, vol: 7, mask: leadMask(st2P1, 6, 34 * 16), scale: G_MIN, from: 32 }),
-  T: '@tbass q6 ' + bassline(S2_I, ['1.11.11.1.11.11.', '1.11.11.1.11.5a.'], 31) + bassline(S2_A + ' ' + S2_B + ' ' + S2_A, ['1.11.11.1.11.11.', '1.11.11.1.11.5a.'], 31) + bassline(S2_C, ['1-.1-.1.8-.8-.5.', '1-.1-.1.8.8.5.a.'], 31),
+  // the bass sits in the second octave and keeps jumping to the octave above so it reads as a bass line (こあ「低い音しか鳴らしてないとベースっぽく聞こえない」)
+  T: '@tbassP q6 ' + bassline(S2_I, ['1.18.18.1.18.18.', '1.18.18.1.18.5a.'], 43) + bassline(S2_A + ' ' + S2_B + ' ' + S2_A, ['1.18.18.1.18.18.', '1.18.18.1.85.5a.', '1.18.18.1.18.18.', '1.18.85.1.18.5a.'], 43) + bassline(S2_C, ['1-.8-.1.8-.8-.5.', '1-.8-.1.8.8.5.a.'], 43),
   V1: rest(2) + rest(8) + ' @vlead v10 ' + s2melB.replace(/o5/g, 'o4').replace(/o4 a8/g, 'o3 a8').replace(/o4 b-/g, 'o3 b-') + rest(8) + ' @vpluck v11 ' + s2melC,
   V2: rest(2) + ' @vpad ' + guide(S2_A + ' ' + S2_B + ' ' + S2_A, '1-------1-------', 62, 8) + ' @vpad ' + guide(S2_C, '1---1---1---1---', 62, 9),
   S: '@sbass v10 ' + gen(S2_I, '..8...8...8...8.', 43) + ' @sstab v9 ' + gen(S2_A, '..5...5...5..5..', 48) + ' @slead v11 ~3,6 ' + s2melB.replace(/o5/g, 'o4').replace(/o4 a8/g, 'o3 a8').replace(/o4 b-/g, 'o3 b-') +
      ' @sstab v9 ' + gen(S2_A, '..5...5...5..5..', 48) + ' @sbass v9 ' + gen(S2_C, '1...1...1...1...', 43),
-  drums: 'T8 h8 x8 h8 T8 h8 x8 h8 | T8 h8 x8 h8 s16 s16 s16 s16 S8 S8 | L' +
+  drums: 'T8 h8 x8 h8 T8 h8 x8 h8 | T8 h8 x8 h8 Z4 S8 S8 | L' +
     '[T8 h16 h16 s8 h8 k8 T16 h16 s8 h8]7 T8 h8 s8 h8 s16 s16 s16 s16 S8 c8 |' +
     '[k8 h16 h16 s8 o8 k16 k16 h8 s8 o8]7 k8 h8 s8 h8 S8 S8 S8 c8 |' +
     '[T8 h16 h16 s8 h8 k8 T16 h16 s8 h8]7 T8 h8 s8 h8 s16 s16 s16 s16 S8 c8 |' +
@@ -382,11 +386,11 @@ const st3 = {
     { base: 52, vol: 6, mask: leadMask(st3P1, 5, 26 * 16), scale: E_MIN, from: 32 }),
   // the bass leads this one (こあ「4面はベースを効かせて」): a hard galloping triangle with octave pops and approach notes,
   // doubled by the VRC6 saw an octave up all the way through, and a deep DPCM kick on every beat
-  T: '@tbass q8 ' + bassline(S3_I, ['1.11.11.1.11.11.', '1.11.11.1.88.5a.'], 28) + bassline(S3_A + ' ' + S3_A2, ['1.18.18.1.18.18.', '1.18.18.1.18.5a.'], 28) + bassline(S3_B, ['1.11.88.1.11.88.', '1.11.88.5.55.ab.'], 28),
+  T: '@tbassP q8 ' + bassline(S3_I, ['1.18.18.1.18.18.', '1.18.18.1.88.5a.'], 40) + bassline(S3_A + ' ' + S3_A2, ['1.18.18.1.18.18.', '1.18.18.1.18.5a.'], 40) + bassline(S3_B, ['1.18.88.1.18.88.', '1.18.88.5.85.ab.'], 40),
   V1: '',
   V2: rest(2) + ' @vpad ' + guide(S3_A + ' ' + S3_A2, '1-------1-------', 62, 8) + ' @vlead v10 ' + s3melB.replace(/o6/g, 'o5').replace(/o5 ([a-g])/g, 'o4 $1').replace(/o4 ([a-g][+-]?8 ?)o4/g, 'o4 $1o4'),
-  S: '@sbass v13 ' + bassline(S3_I, '1.11.11.1.11.11.', 40) + bassline(S3_A + ' ' + S3_A2, ['1.11.11.1.11.11.', '1.11.11.1.11.5a.'], 40) + bassline(S3_B, ['1.11.11.1.11.11.', '1.11.11.5.55.ab.'], 40),
-  drums: 'T8 s8 T8 s8 T8 s8 T8 s8 | T16 s16 s16 s16 s16 s16 s16 s16 S8 S8 S8 c8 | L' +
+  S: '@sbass v12 ' + bassline(S3_I, '1.11.11.1.11.11.', 52) + bassline(S3_A + ' ' + S3_A2, ['1.11.11.1.11.11.', '1.11.11.1.11.5a.'], 52) + bassline(S3_B, ['1.11.11.1.11.11.', '1.11.11.5.55.ab.'], 52),
+  drums: 'T8 s8 T8 s8 T8 s8 T8 s8 | R2 S8 S8 S8 c8 | L' +
     '[T8 h8 s8 h8 T8 k8 s8 h8]3 T8 h8 s8 h8 T8 k16 k16 s8 S8 | [T8 h8 s8 h8 T8 k8 s8 h8]3 T8 h8 s8 h8 s16 s16 S16 S16 S8 c8 |' +
     '[T8 h8 s8 k8 T8 h8 s8 o8]3 T8 h8 s8 k8 T8 s16 s16 S8 S8 | [T8 h8 s8 k8 T8 h8 s8 o8]3 T8 s16 s16 S8 s16 s16 S8 S8 S8 c8 |' +
     '[T8 o8 s8 o8 T8 T8 s8 o8]6 T8 t8 u8 t8 S8 S8 S8 S8 | T16 s16 s16 s16 S16 S16 S16 S16 t8 u8 S8 c8',
@@ -427,7 +431,7 @@ const entry = {
   t16: 8,
   P1: enP1,
   P2: accomp(EN, ['0-2-4-3-1-3-5-3-', '0-2-4-5-4-3-2-1-'], { base: 50, vol: 7, mask: leadMask(enP1, 8, 128), scale: [10, 0, 2, 3, 5, 7, 9], lift: 1 }),
-  T: '@tbass q7 ' + gen(EN, '1---5---8---5---', 34),
+  T: '@tbassP q7 ' + bassline(EN, ['1---5---8---5---', '1---5---8-5-3-a-'], 39),
   V1: '',
   V2: '@vpad v8 ' + gen(EN, '3-------7-------', 60),
   drums: '[k4 h8 h8 x4 h8 h8]8',
@@ -440,7 +444,7 @@ const allclear = {
   t16: 7, loop: false,
   P1: acP1,
   P2: accomp(ALLC, ['0123432101234543', '0213243502132435'], { base: 50, vol: 8, mask: leadMask(acP1, 7, 128), scale: F_MAJ }),
-  T: '@tbass q7 ' + bassline(ALLC, ['1.8.1.8.1.8.5.8.', '1.8.1.8.1.8.5.a.'], 29),
+  T: '@tbassP q7 ' + bassline(ALLC, ['1.8.1.8.1.8.5.8.', '1.8.5.8.1.8.5.a.'], 36),
   V2: '@vpad ' + guide(ALLC, '1-------1-------', 62, 9),
   S: '@sstab v9 ' + gen(ALLC, '..5...5...5...5.', 48),
   drums: '[k8 h8 s8 h8 k8 k8 s8 h16 h16]7 c1',
