@@ -10,7 +10,7 @@
 | チェッカー | checkers/tools/fun.js | 60（満点条件が厳しい尺度） | 221/500 |
 | バックギャモン | board/backgammon/tools/fun.js | 70 | 122（残り35：ブリッツ・レース・ベアオフ） |
 | ドット＆ボックス | board/dots/tools/fun.js | 70 | 19 |
-| さめがめ | samegame/tools/fun.js | 70 | 86/750（残り1） |
+| さめがめ | puzzle/samegame/tools/fun.js | 70 | 86/750（残り1） |
 | モリス（3ルール） | board/morris/tools/fun.js | 70 | 451/1781 |
 | リバーシ | reversi/tools/fun.js | 60（新問は70以上） | 182/1000（残り53） |
 | 四目並べ | board/connect4/tools/fun.js | 70 | 85/306 |

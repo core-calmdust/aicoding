@@ -1018,7 +1018,7 @@ function shareBtn(m) {
 function shareOpen(r) {
   const T = 'SameGame POP!', TJ = lang === 'ja' ? 'さめが〜め POP!' : T;
   let av = ''; try { av = A.charSVG(DB.icon) || ''; } catch (e) {}
-  ShareCard.open({ id: 'samegame', lang, color: '#2e6f8e', color2: '#f2cb57', brandColor: '#d9622b', pic: '../images/atlas/samegame.webp', game: TJ, tag: r.tag, head: r.head, sub: r.sub, name: DB.name || '', avatar: av,
+  ShareCard.open({ id: 'samegame', lang, color: '#2e6f8e', color2: '#f2cb57', brandColor: '#d9622b', pic: '../../images/atlas/samegame.webp', game: TJ, tag: r.tag, head: r.head, sub: r.sub, name: DB.name || '', avatar: av,
     text: `${TJ} ${r.line}`, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'samegame-pop.png', toast });
 }
 function resultAct(a) {

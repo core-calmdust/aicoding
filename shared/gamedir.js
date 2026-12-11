@@ -81,5 +81,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'botao': 'board/botao',
   'sudoku': 'puzzle/sudoku',
   'jailbreak': 'puzzle/jailbreak',
+  'samegame': 'puzzle/samegame',
   /*MOVED-END*/
 });
