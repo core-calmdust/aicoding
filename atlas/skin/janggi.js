@@ -3,8 +3,8 @@
    pale wood, ink lines, both palaces with diagonals) and the octagonal pieces in three sizes; the cannon hops like the horse.
    The full xiangqi page keeps every feature (AI, rated games, lessons, puzzles,
    openings, review / analysis, online play with the 2D version …). This file:
-     • draws the chosen one of the six janggi boards (atlas/models/janggi.js: ginkgo on tiger legs, hwagak, jogakbo,
-       dancheong, inlaid celadon, the zelkova chest) with the 3D table; 「3D盤」/「3D駒」 rows pick the board and the set.
+     • draws the chosen one of the six janggi boards (atlas/models/janggi.js: ginkgo on turned legs, hwagak, jogakbo,
+       the black stone slab, the folding scorched paulownia, zelkova with drawers — 2026-12-12) with the 3D table; 「3D盤」/「3D駒」 rows pick the board and the set.
        The camera is aligned to the DOM board (#board, 9 × 10 points), which stays on top
        (transparent) for clicks, the selection ring, move dots, hints and lesson marks
      • mirrors the page's pieces (pcEls) into the octagonal pieces of the chosen set:

@@ -2130,6 +2130,18 @@
     const tfReached = (p, st) => st.over && st.winner === p.me;
     function tfBlunder(p, before, m) { const after = before.clone().play(m); if (after.res) return null; return after.moves().some(x => { const q = after.clone().play(x); return q.res && q.res !== p.me; }) ? 'lose' : null; }
     const tfOut = p => { p.failed = true; p.state = 'fail'; streak = 0; chime(false); say(fill(TA.out, { n: p.n }) + ' ' + (line('retry') || X.retry)); buttons(); };
+    /* (2026-12-12 担当A, 追42・追20) after a move off the solution the opponent's reply is marked red and タフリン says what it did on the
+       board (took pieces / closed the king's road / came next to the king / the king moved, a road opened / a defender came beside the king /
+       moved — board/tafl/pzwhy.js) and, from the solver, whether the goal is still there in the moves left (tools/lesson-verify-tfstray.js). */
+    let tfJ = 0;
+    async function tfStray(p, mid, r) {
+      const E = pz().engine(), W = window.TaflPzWhy, w = W.why(E, mid, r, p.goal), left = p.n - p.used, own = ctx.lang === 'ja' ? W.OWN.ja : null;
+      try { pz().mark([{ m: r, cls: 'ng' }]); } catch (e) {}
+      if (pz().state().over || left <= 0) { p.failed = true; p.state = 'fail'; streak = 0; chime(false); say(W.say(ctx.lang, w, null, 0, p.goal, own, tfJ++) + ' ' + fill(TA.out, { n: p.n }) + ' ' + (line('retry') || X.retry)); buttons(); return; }
+      const L = await pz().puzzle(left, false); if (p !== cur || stopped) return;
+      const reach = (L || []).some(e => e.need > 0 && e.need <= left);
+      say(W.say(ctx.lang, w, reach, left, p.goal, own, tfJ++)); p.state = 'play'; pz().wait(); buttons();
+    }
     async function tfMoved(p, m, info) {
       const before = info.before, pre = pz().moves().slice(0, -1), left = p.n - p.used, E = pz().engine();
       say(B.tx('pz.checking', ctx.lang));
@@ -2146,9 +2158,10 @@
         const r = await pz().think(16); if (p !== cur || stopped) return;
         await sleep(250); if (p !== cur) return;
         if (r == null) return tfOut(p);
+        const mid = pz().pos();
         await pz().play(r); if (p !== cur) return;
-        if (pz().state().over || p.used >= p.n) return tfOut(p);
-        say(B.tx('pz.stray', ctx.lang) + ' ' + fill(TA.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons(); return;
+        if (window.TaflPzWhy) return tfStray(p, mid, r);   // (2026-12-12 追42・追20: the reply's fact on the board, no praise)
+        return tfOut(p);   // (the words of the reply are not loaded: no stray line that says nothing of the board — 追42)
       }
       // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await pz().puzzle(p.n - p.used, true); if (p !== cur || stopped) return;

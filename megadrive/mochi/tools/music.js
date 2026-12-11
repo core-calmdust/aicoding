@@ -141,6 +141,17 @@ for (const name of SONGS) C.songs[name].ch[3] = C.songs[name].ch[3].filter(e => 
         const tones = []; for (let p = lo; p < lo + 15; p++) if (ch.includes(p % 12)) tones.push(p);
         if (tones.length < 2) continue; const f = FIG[j % FIG.length] % tones.length;
         s.ch[9].push([t, tones[f], Math.max(2, t16 - 1), si_, cfg.spark[1], 0, 0, 0, -1, 0]); } } } }
+// ---- the fast chord arpeggios → arpeggio phrases (fmvoices.js PHRASE): each chord's tones (its arpeggio intervals) over
+// two octaves from its root, in 16th notes up and down, each note struck on the harp voice
+{ const HARP = Object.keys(FV.V).indexOf('harp'), ACC = M.insts.findIndex(i => i.name === 'acc');
+  for (const name of SONGS) { if (!FV.PHRASE.has(name)) continue; const s = C.songs[name], t16 = M.songs[name].t16 || 6, ev = s.ch[1], out = [];
+    ev.forEach((e, i) => { const ins = M.insts[e[3]] || {};
+      if (FV.voiceOf(ins.name || '')[0] !== 'chord') { out.push(e); return; }
+      const end = Math.min(i + 1 < ev.length ? ev[i + 1][0] : s.len, e[0] + Math.max(e[2], t16)), ivs = [...new Set(ins.arp || [0])].map(v => ((v % 12) + 12) % 12).sort((a, b) => a - b);
+      const tones = []; for (let o = 0; o < 2; o++) for (const v of ivs) tones.push(e[1] + 12 * o + v); tones.push(e[1] + 24);
+      const fig = tones.map((_, k) => k).concat(tones.map((_, k) => k).slice(1, -1).reverse());
+      for (let t = e[0], k = 0; t < end; t += t16, k++) out.push([t, tones[fig[k % fig.length]], Math.min(t16, end - t), ACC, e[4], 0, 0, 0, -1, 0, HARP]); });
+    s.ch[1] = out; } }
 SONGS.forEach((name, si) => {
   const s = C.songs[name]; if (!s) throw new Error('no song ' + name);
   const bytes = [], offs = [];
