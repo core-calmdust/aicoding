@@ -65,7 +65,7 @@
         rubberRed: std({ color: theme.flipperRubber || 0xb3242a, roughness: .45 }),
         flipper: phy({ color: 0xf6f3ea, roughness: .28, clearcoat: .6 }),
         plasticClear: phy({ color: 0xe6f0ff, roughness: .04, metalness: 0, transparent: true, opacity: .085, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, envMapIntensity: 1.6 }),
-        plasticEdge: std({ color: 0xdfeaff, roughness: .1, transparent: true, opacity: .55, emissive: 0x24324a, depthWrite: false }),
+        plasticEdge: std({ color: 0xd4e4ff, roughness: .1, transparent: true, opacity: .38, emissive: 0x18243a, depthWrite: false }),
         plasticTint: phy({ color: theme.rampTint || 0x7fb4ff, roughness: .08, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1 }),
         whitePlastic: std({ color: 0xf4f1e8, roughness: .35 }),
         black: std({ color: 0x0c0c10, roughness: .7 }),
@@ -358,7 +358,9 @@
       // the apron (covers the drain end) with its cards
       const apron = Mesher();
       { const sh = new THREE.Shape(); const pts = [[0, -60], [W - 40, -60], [W - 40, 44], [380, 44], [330, 30], [146, 30], [96, 44], [0, 44]]; pts.forEach((p, i) => i ? sh.lineTo(p[0] * S, p[1] * S) : sh.moveTo(p[0] * S, p[1] * S)); const g = new THREE.ExtrudeGeometry(sh, { depth: 3 * S, bevelEnabled: false }); apron.geo(g, mat4(P(0, 0, 30), new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -Math.PI / 2))); g.dispose(); }
-      const apronM = new THREE.Mesh(apron.build(), art.apronMat ? art.apronMat() : mats.whitePlastic); pf.add(apronM);
+      const apronG = apron.build();
+      { const ps = apronG.attributes.position, uv = apronG.attributes.uv; for (let i = 0; i < ps.count; i++) uv.setXY(i, ps.getX(i) / S / W, (-ps.getZ(i) / S + 60) / 104); uv.needsUpdate = true; }
+      const apronM = new THREE.Mesh(apronG, art.apronMat ? art.apronMat(T) : mats.whitePlastic); pf.add(apronM);
       // the apron's front wall down to the playfield
       box(W - 40, 30, 3, (W - 40) / 2, -58, 15, mats.whitePlastic).parent.remove(cab.children[cab.children.length - 1]);
       const glass = new THREE.Mesh(new THREE.PlaneGeometry((W + 4) * S, (H + 80) * S), mats.glass); glass.rotation.x = -Math.PI / 2; glass.position.copy(P(W / 2, (H - 80) / 2, sideH - 4)); glass.renderOrder = 9; pf.add(glass);

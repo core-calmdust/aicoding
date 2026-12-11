@@ -13,6 +13,13 @@
   const $ = id => document.getElementById(id);
   const clampN = (v, a, b) => v < a ? a : v > b ? b : v;
 
+  /* ---------------- words ---------------- */
+  const UI = (window.PinI18n && window.PinI18n.ui) || {};
+  document.documentElement.lang = (window.PinI18n && window.PinI18n.lang) || 'ja';
+  document.querySelectorAll('[data-t]').forEach(el => { const v = UI[el.dataset.t]; if (v != null) el.textContent = v; });
+  if (UI.sub) document.title = 'Clockwork Observatory — ' + UI.sub;
+  $('plHint').textContent = UI.plunge || '';
+
   /* ---------------- the table, its art, the machine ---------------- */
   const tdef = window.PinTables[TABLE], theme = window.PinArt[TABLE](THREE);
   const T = tdef.build();
@@ -144,9 +151,9 @@
     out.copy(wp(lx, ly - back, hgt));
   }
   function attractCam(out, look, t) {
-    const a = Math.sin(t * .11) * .55, r = 1.85, c = wp(T.W / 2, T.H * .45, 0);
+    const asp = cam.aspect, a = Math.sin(t * .11) * (asp < 1 ? .35 : .55), r = asp < 1 ? 1.25 + .6 / asp : 1.85, c = wp(T.W / 2, T.H * (asp < 1 ? .52 : .45), 0);
     look.copy(c).add(tmpA.set(0, .05, 0));
-    out.set(c.x + Math.sin(a) * r, c.y + .95 + Math.sin(t * .07) * .1, c.z + Math.cos(a) * r);
+    out.set(c.x + Math.sin(a) * r, c.y + (asp < 1 ? .55 + .35 / asp : .95) + Math.sin(t * .07) * .1, c.z + Math.cos(a) * r);
   }
   function updateCam(dt, now) {
     // the focus: in play, the lowest active ball (weighted to the one coming down)
@@ -258,7 +265,7 @@
   $('bResume').onclick = togglePause;
   $('bPause').onclick = togglePause;
   $('bQuit').onclick = () => { location.reload(); };
-  function gameOver() { started = false; view.mode = 'attract'; $('hud').hidden = true; zone.hidden = true; $('title').hidden = false; $('lastScore').textContent = rules.score ? rules.score.toLocaleString() : ''; }
+  function gameOver() { started = false; view.mode = 'attract'; $('hud').hidden = true; zone.hidden = true; $('title').hidden = false; $('lastScore').textContent = rules.score ? (UI.last ? UI.last + '  ' : '') + rules.score.toLocaleString() : ''; $('plHint').hidden = true; }
 
   /* ---------------- the loop ---------------- */
   function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1 ? 52 : 40; cam.updateProjectionMatrix(); post.size(w, h); }
@@ -280,12 +287,12 @@
     mc.setLamps((i, l) => rules.lamp(i, l, now));
     flashV.multiplyScalar(Math.max(0, 1 - dt * 6));
     if (now - dmdT > 1 / 30) { dmdT = now; drawDMD(now); }
-    if (started) { $('sc').textContent = (rules.score || 0).toLocaleString(); $('bl').textContent = rules.ballLabel ? rules.ballLabel() : 'BALL ' + rules.ball; }
+    if (started) { const show = coarse && ballAtPlunger() && !held.plunger.size && !rules.core.multiball; if ($('plHint').hidden === show) $('plHint').hidden = !show; }
     updateCam(dt, now);
     post.render(scene, cam, flashV);
   }
   // the attract mode: the display and the lamps run their show while the title is up
   $('title').hidden = false; $('hud').hidden = true; zone.hidden = true;
   requestAnimationFrame(frame);
-  window.PIN = { world, T, mc, cam, view, rules, renderer, scene, start: startGame, LITE };
+  window.PIN = { world, T, mc, cam, view, rules, renderer, scene, start: startGame, LITE, camS, playCam };
 })();
