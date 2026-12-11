@@ -30,6 +30,13 @@ static const u8 MKIND[8] = { K_P, K_P, K_T, K_N, K_D, K_V, K_V, K_S };   /* V1 (
 static const SndSong *song; static u16 tick, macc, tempo = 256; static u8 playing, paused, sfx_pri[3], sfx_live[3];
 static u8 drum_go; static u16 drum_ptr, drum_len;
 
+/* The 68000's own divides: gcc sends every int division to a ~600-cycle library call, and the driver runs in the V-blank */
+static inline u32 divu_w(u32 n, u16 d) { __asm__("divu.w %1,%0" : "+d"(n) : "dmi"(d)); return n; }   /* quotient low, remainder high */
+static inline s16 divs_w(s32 n, s16 d) { __asm__("divs.w %1,%0" : "+d"(n) : "dmi"(d)); return (s16)n; }
+/* pitch (1/16 semitones) -> octave from 960 (floored) and the step 0..191 inside it */
+#define OCT_BIAS 32
+static inline s16 oct_of(s16 p, u16 *sub) { u32 q = divu_w((u32)(u16)(p - 960 + 192 * OCT_BIAS), 192); *sub = q >> 16; return (s16)(u16)q - OCT_BIAS; }
+
 /* ---- hardware ---- */
 static void z80_take(void) { Z80_BUSREQ = 0x100; while (Z80_BUSREQ & 0x100) { } }
 static void z80_give(void) { YM_A0 = 0x2A; Z80_BUSREQ = 0; }   /* the DAC register back in the latch (see tools/zdriver.js) */
@@ -104,7 +111,7 @@ static void frame(Voice *v) {
   if (!v->on) { v->out = 0; return; }
   if (v->gate) { v->gate--; if (!v->gate) { release(v); if (!v->on) return; } }
   if (in->vol != 0xFFFF) { u8 old = v->iv; seq_step(in->vol, &v->iv, v->rel, &val); iv = val; if (v->rel && v->iv == old && val == 0) { voff(v); return; } }
-  v->out = iv && v->vol ? (u8)((iv * v->vol + 14) / 15) : 0;
+  v->out = iv && v->vol ? (u8)divu_w((u16)(iv * v->vol + 14), 15) : 0;
   v->arp = 0;
   if (in->arp != 0xFFFF) { seq_step(in->arp, &v->ia, 0, &val); v->arp = (s8)val; }
   if (in->pit != 0xFFFF) { const u8 *r = SND_SEQ + in->pit; u8 n = r[0]; if (v->ip < n) { v->pacc += (s8)r[1 + v->ip]; v->ip = r[1 + n + v->ip]; } }
@@ -113,7 +120,7 @@ static void frame(Voice *v) {
 }
 static s16 p16(Voice *v) {   /* pitch in 1/16 semitones */
   s16 p = (v->pitch + v->arp) * 16 + v->pacc;
-  if (v->vibd) p += (SND_SIN[v->vibp] * v->vibd) / 127;
+  if (v->vibd) p += divs_w((s16)SND_SIN[v->vibp] * v->vibd, 127);
   return p;
 }
 /* one tick of a stream: returns 0 when the stream has ended */
@@ -200,25 +207,34 @@ u8 snd_playing(void) { return playing; }
 static const u8 TRIM[5] = { 0, 9, 6, 12, 19 };   /* per FM channel (lead, accompaniment, bass, V2, saw) */
 #define V1_ATT 2   /* the PSG echo voice, against the FM */
 #define NZ_ATT 0   /* music noise (hats, cymbals) */
-static void fm_out(u8 ch, Voice *v, u8 duck) {
-  u8 pi, tl; u16 fr; s16 p;
-  if (!v->on || v->rel || paused || !v->in) {
+/* what a channel should hold this frame, worked out before the Z80's bus is taken (the drums stall while it is held) */
+static u8 fm_on[5], fm_pi[5], fm_tlv[5]; static u16 fm_fr[5];
+static void fm_calc(u8 ch, Voice *v, u8 duck) {
+  u8 pi, tl; s16 p;
+  if (!v->on || v->rel || paused || !v->in) { fm_on[ch] = 0; return; }
+  fm_on[ch] = 1;
+  pi = v->vo != 255 ? v->vo : SND_IPATCH[v->sinst][0];
+  p = p16(v); { u16 sub; s16 o = oct_of(p, &sub); s16 bl = 4 + o; u16 fn = SND_FNUM[sub];
+    while (bl < 0) { fn >>= 1; bl++; } if (bl > 7) bl = 7; fm_fr[ch] = (bl << 11) | (fn & 0x7FF); }
+  tl = SND_TLV[v->vol] + (v->vo != 255 ? SND_VLV[pi] : SND_IPATCH[v->sinst][1]) + duck + TRIM[ch]; if (tl > 127) tl = 127;
+  fm_pi[ch] = pi; fm_tlv[ch] = tl;
+}
+static void fm_out(u8 ch, Voice *v) {
+  u8 pi, tl; u16 fr;
+  if (!fm_on[ch]) {
     if (v->keyed) { fm_key(ch, 0); v->keyed = 0; }
     v->kon = 0;
     return;
   }
-  pi = v->vo != 255 ? v->vo : SND_IPATCH[v->sinst][0];
+  pi = fm_pi[ch]; tl = fm_tlv[ch]; fr = fm_fr[ch];
   if (pi != v->hw_patch) { if (v->keyed) { fm_key(ch, 0); v->keyed = 0; } fm_patch(ch, pi); v->hw_patch = pi; v->hw_tl = 0xFF; }
-  p = p16(v); { s16 o = p >= 960 ? (p - 960) / 192 : -((960 - p + 191) / 192); u16 sub = p - 960 - o * 192; s16 bl = 4 + o; u16 fn = SND_FNUM[sub];
-    while (bl < 0) { fn >>= 1; bl++; } if (bl > 7) bl = 7; fr = (bl << 11) | (fn & 0x7FF); }
   if (fr != v->hw_freq) { ymc(ch, 0xA4, fr >> 8); ymc(ch, 0xA0, fr & 0xFF); v->hw_freq = fr; }
-  tl = SND_TLV[v->vol] + (v->vo != 255 ? SND_VLV[pi] : SND_IPATCH[v->sinst][1]) + duck + TRIM[ch]; if (tl > 127) tl = 127;
   if (tl != v->hw_tl) { fm_tl(ch, pi, tl); v->hw_tl = tl; }
   if (v->kon || !v->keyed) { if (v->keyed) fm_key(ch, 0); fm_key(ch, 1); v->keyed = 1; v->kon = 0; }
 }
 static void psg_voice(u8 ch, Voice *v, u8 on, s8 att) {   /* SFX pulses on PSG tone 0, 1 · V1 on tone 2 */
   if (!on || !v->out || paused) { psg_vol(ch, 15); return; }
-  { s16 p = p16(v), o = p >= 960 ? (p - 960) / 192 : -((960 - p + 191) / 192); u16 sub = p - 960 - o * 192; u16 per = SND_PSGP[sub];
+  { u16 sub; s16 p = p16(v), o = oct_of(p, &sub); u16 per = SND_PSGP[sub];
     s16 sh = 4 + o; psg_tone(ch, sh >= 0 ? per >> sh : (u16)MIN(1023, (u32)per << -sh)); }
   { s8 a = (att < 0 ? SND_PSGV[v->out] : SND_PSGT[v->out] + att); psg_vol(ch, a > 15 ? 15 : a); }
 }
@@ -228,8 +244,9 @@ void snd_vblank(void) {
   if (playing && !paused) { macc += tempo; while (macc >= 256) { macc -= 256; step_music(); if (!playing) break; } }
   busy = step_sfx();
   duck = busy ? 2 : 0;
+  fm_calc(0, &mus[0], duck); fm_calc(1, &mus[1], duck); fm_calc(2, &mus[2], duck); fm_calc(3, &mus[6], duck); fm_calc(4, &mus[7], duck);
   z80_take();
-  fm_out(0, &mus[0], duck); fm_out(1, &mus[1], duck); fm_out(2, &mus[2], duck); fm_out(3, &mus[6], duck); fm_out(4, &mus[7], duck);
+  fm_out(0, &mus[0]); fm_out(1, &mus[1]); fm_out(2, &mus[2]); fm_out(3, &mus[6]); fm_out(4, &mus[7]);
   { volatile u8 *z = Z80_RAM + Z80_VARS;
     z[2] = 0; z[3] = 0;
     if (drum_go || paused) { u16 n = paused ? 0 : drum_len, a = 0x8000 + drum_ptr; z[4] = n & 255; z[5] = n >> 8; z[6] = a & 255; z[7] = a >> 8; drum_go = 0; if (paused) drum_len = 0; } }

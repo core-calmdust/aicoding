@@ -18,6 +18,13 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - 絵・文・曲はブラウザ版のコードを Node で動かして変換する（`tools/mdart.js` が game.js の描画を偽の canvas で動かす）：`gfx.js`（タイル・スプライト・パレット）、`stages.js`、`texts.js`（日本語はブラウザ版のドット文字）、`title.js`（月とロゴ。ロゴは `art/logo_*.png` ＝ブラウザ版 dotLogo の書き出し）、`story.js`（物語の場面）、`music.js`（曲・効果音・ドラム）。ブラウザ版が変わったら再生成すると追従する。
 - VRAM：面 BG 1-399、動くタイル 400-、団子 440-、フォント 496-、HUD 624-、文字 704-、スプライト 1200-1535。メニューは plane B 全面のキャンバス（タイル 1-1120）。
 - 処理の重さ：68000 は見積もりの約3倍遅い。メニューの文字は asm の `blit_stream`、タイトルの月とロゴは事前に焼き、キャンバスの色表（cv_setup、約4フレーム）は画面ごとに1回だけ作る。
+- プレイ中の重さ（PR：激重の対策）：V割り込み（DMA・マップ転送・音）は約16ライン でVブランク内に終わるので、メインは1フレーム約246ライン使える。
+  - スプライト：`src/spr68k.s` の `spr_frame_r`（レジスタ渡し、`spr.h` の `spr_frame` がインライン asm で呼ぶ）。部品の大きさバイトは `SprPart.sz`（`tools/gfx.js` が出す）。
+  - gcc は combine を切っているため、変数どうしの掛け算・割り算・`%` が `__mulsi3`/`__divsi3`（数百サイクル）になる。`(s16)` を付けても変わらない。`md.h` の `muls16`・`mulu16`・`mul_s16u16`・`udiv16`・`sdiv16`・`umod32_16`（muls/divu 1命令）を使う。定数との掛け算は muls.w になる。
+  - 団子：行ごとの並び（`lv_serial` でキャッシュ）を ±32px の行だけ調べる。揺れは1/3ずつ。点滅床は横の連なりを1回のマップ転送にまとめる。効果は `fx_hi` まで回す。
+  - 音：FM のレジスタ値は Z80 バスを取る前に `fm_calc` で計算し、バスを取っている間は書くだけ（`fm_out`）。
+  - `MQ_WORDS 1200`。スタックの余裕は約730バイト（TESTPLAN ビルドで最低スタックを記録）。
+  - 計測：`sh tools/perf.sh late 面`（600フレーム中の遅れたフレーム数）、`prof`・`late-prof`・`fine`（H割り込みで関数ごとの時間）。ビルドの `STAGETEST=周*10+面番号（0始まり）`、`NODIE=1`（死なない）、`PROF`・`PROFTOP`・`PROFLATE`。いまは 1〜4面で遅れ 0〜6%、5面で約5〜6%。
 - 確認：mednafen を Xvfb で `tools/run-emu.sh rom 秒 out.mov`（映像と音を mov に録る → ffmpeg で取り出す）。試験ビルド：`TEST=plan.txt`（入力列）、`SONGTEST=n`（曲だけ鳴らす）、`SOLO=c`（1パートだけ）、`STORYTEST=1`（エンディングから）、`BENCH=1`、`SNDTEST=1`。
 
 ## 2. 操作

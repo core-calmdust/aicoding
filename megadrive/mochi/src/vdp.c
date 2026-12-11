@@ -97,7 +97,7 @@ void put_map_row(u16 base, u8 x, u8 y, const u16 *src, u8 n) {
 }
 
 /* ---- plane map writes, queued for the V-blank (the data is copied) ---- */
-#define MQ_WORDS 1800
+#define MQ_WORDS 1200   /* > a whole plane (1120); was 1800, and the stack (top of RAM, ~1 KB left) overflowed into the bss */
 #define MQ_N 96
 static u16 mq_data[MQ_WORDS]; static u16 mq_used;
 static struct { u16 addr, off; u8 n; } mq[MQ_N];
@@ -113,12 +113,21 @@ void map_queue(u16 addr, const u16 *src, u8 n) {
   mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = n; mq_n++;
   memcpy(mq_data + mq_used, src, n * 2); mq_used += n;
 }
-void map_queue1(u16 addr, u16 v) { map_queue(addr, &v, 1); }
+void map_queue1(u16 addr, u16 v) {   /* one cell, without map_queue's memcpy call */
+  if (mq_n >= MQ_N || mq_used + 1 > MQ_WORDS) { map_queue(addr, &v, 1); return; }
+  mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = 1; mq_n++; mq_data[mq_used++] = v;
+}
 
 /* ---- V-blank ---- */
 extern void game_vblank(void);   /* scroll and the like: everything that must land in the blank */
 u16 lag;
+#ifdef TESTPLAN
+u16 minsp = 0xFFFF;   /* the deepest stack seen at a V-int (the stack has ~1.2 KB above the bss) */
+#endif
 void vint(void) {
+#ifdef TESTPLAN
+  { u32 sp; __asm__ volatile("move.l %%sp,%0" : "=r"(sp)); if ((u16)sp < minsp) minsp = (u16)sp; }
+#endif
   vframe++;
   if (vflag) {   /* the main loop finished its frame: push its DMA queue and palettes */
     if (pal_dirty) { dma_any(1, 0, pal_buf, 64); pal_dirty = 0; }
@@ -128,7 +137,9 @@ void vint(void) {
     vflag = 0;
   } else lag++;
   extern void snd_vblank(void);
+#ifndef PROF   /* PROF builds run the driver from the main loop, where the H-int profiler can see it */
   snd_vblank();
+#endif
 }
 void wait_vblank(void) {
   vflag = 1;

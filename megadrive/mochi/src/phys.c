@@ -6,8 +6,10 @@
 
 static void set_g(Level *L, s16 c, s16 r, u8 v) { if (c >= 0 && c < LW && r >= 0 && r < LH) L->g[r * LW + c] = v; }
 
+u8 lv_serial;   /* bumped per level built: caches over the level's lists rebuild on a change */
 void lv_make(Level *L, const s16 *op) {
   u16 i; s16 c, r;
+  lv_serial++;
   for (i = 0; i < LW * LH; i++) L->g[i] = T_E;
   L->nspring = L->ncloud = L->ndango = L->nladder = L->npole = L->nmallet = L->nspawn = L->nfan = L->nitem = 0;
   L->blinkOn = 1;
@@ -43,15 +45,13 @@ void lv_make(Level *L, const s16 *op) {
   }
 }
 
-u8 tile_at(const Level *L, s16 c, s16 r) {
+u8 tile_at_far(const Level *L, s16 c, s16 r) {
   if (r < 0) return T_E;
   if (r >= LH) return T_SOLID;
-  c %= LW; if (c < 0) c += LW;
+  if ((u16)c >= LW) { if (c >= LW && c < 2 * LW) c -= LW; else if (c < 0 && c >= -LW) c += LW; else { c %= LW; if (c < 0) c += LW; } }
   return L->g[r * LW + c];
 }
-s32 wrapX(s32 x) { x %= WRAPW; if (x < 0) x += WRAPW; return x; }
-s32 wdx(s32 a, s32 b) { s32 d = a - b; while (d > WRAPW / 2) d -= WRAPW; while (d < -WRAPW / 2) d += WRAPW; return d; }
-u8 is_top(u8 v, const Level *L) { return v == T_SOLID || v == T_PLAT || v == T_LTOP || v == T_CONVL || v == T_CONVR || v == T_STICKY || (v == T_BLINK && L->blinkOn); }
+s32 wrapX_far(s32 x) { if (x >= WRAPW && x < 2 * WRAPW) return x - WRAPW; if (x < 0 && x >= -WRAPW) return x + WRAPW; x %= WRAPW; if (x < 0) x += WRAPW; return x; }
 static s16 col(s32 xfx) { return (s16)(xfx >> 11); }   /* floor(x / 8) for FX x */
 
 u8 support(const Level *L, s32 x, s32 y, s8 *cl) {
@@ -237,15 +237,16 @@ u8 player_step(Player *P, const Input *in, Level *L) {
 /* sin(2 pi i / 256) * 16384 */
 const s16 SIN256[256] = {0,402,804,1205,1606,2006,2404,2801,3196,3590,3981,4370,4756,5139,5520,5897,6270,6639,7005,7366,7723,8076,8423,8765,9102,9434,9760,10080,10394,10702,11003,11297,11585,11866,12140,12406,12665,12916,13160,13395,13623,13842,14053,14256,14449,14635,14811,14978,15137,15286,15426,15557,15679,15791,15893,15986,16069,16143,16207,16261,16305,16340,16364,16379,16384,16379,16364,16340,16305,16261,16207,16143,16069,15986,15893,15791,15679,15557,15426,15286,15137,14978,14811,14635,14449,14256,14053,13842,13623,13395,13160,12916,12665,12406,12140,11866,11585,11297,11003,10702,10394,10080,9760,9434,9102,8765,8423,8076,7723,7366,7005,6639,6270,5897,5520,5139,4756,4370,3981,3590,3196,2801,2404,2006,1606,1205,804,402,0,-402,-804,-1205,-1606,-2006,-2404,-2801,-3196,-3590,-3981,-4370,-4756,-5139,-5520,-5897,-6270,-6639,-7005,-7366,-7723,-8076,-8423,-8765,-9102,-9434,-9760,-10080,-10394,-10702,-11003,-11297,-11585,-11866,-12140,-12406,-12665,-12916,-13160,-13395,-13623,-13842,-14053,-14256,-14449,-14635,-14811,-14978,-15137,-15286,-15426,-15557,-15679,-15791,-15893,-15986,-16069,-16143,-16207,-16261,-16305,-16340,-16364,-16379,-16384,-16379,-16364,-16340,-16305,-16261,-16207,-16143,-16069,-15986,-15893,-15791,-15679,-15557,-15426,-15286,-15137,-14978,-14811,-14635,-14449,-14256,-14053,-13842,-13623,-13395,-13160,-12916,-12665,-12406,-12140,-11866,-11585,-11297,-11003,-10702,-10394,-10080,-9760,-9434,-9102,-8765,-8423,-8076,-7723,-7366,-7005,-6639,-6270,-5897,-5520,-5139,-4756,-4370,-3981,-3590,-3196,-2801,-2404,-2006,-1606,-1205,-804,-402};
 s32 fx_cos01(u32 t, u32 period) {   /* (1 - cos(2 pi t / period)) / 2, as 0..65536 */
-  u32 a = (t % period) * 256 / period;
+  u32 a = period < 65536 ? udiv16((u32)umod32_16(t, (u16)period) << 8, (u16)period) : (t % period) * 256 / period;   /* divu.w: no library divide per cloud */
   return ((s32)16384 - SIN256[(a + 64) & 255]) * 2;
 }
 void clouds_step(Level *L, u32 t) {
   u8 i;
   for (i = 0; i < L->ncloud; i++) {
     Cloud *c = &L->cloud[i]; s32 k = fx_cos01(t, c->period);
-    s32 nx = FX(c->x0) + (((s32)(c->x1 - c->x0) * k) >> 8);
-    s32 ny = FX(c->y0 + (((s32)(c->y1 - c->y0) * k + 32768) >> 16));
+    u16 kh = (u16)(k >> 1);   /* k is even and <= 65536: the products as one mulu.w (gcc's 32-bit multiply is a library call) */
+    s32 nx = FX(c->x0) + ((mul_s16u16(c->x1 - c->x0, kh) * 2) >> 8);
+    s32 ny = FX(c->y0 + ((mul_s16u16(c->y1 - c->y0, kh) * 2 + 32768) >> 16));
     c->dx = nx - c->x; c->dy = ny - c->y; c->x = nx; c->y = ny;
   }
 }

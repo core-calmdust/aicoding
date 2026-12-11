@@ -2,14 +2,14 @@
 #include "spr.h"
 #include "gfx.h"
 
-static u16 sat[80 * 4];
-static u8 nspr;
+u16 sat[80 * 4];
+u8 nspr;
 s16 spr_dx, spr_dy;
 static u16 pool0, pooln;
-static u16 fc_v[N_FRAMES];          /* VRAM tile of a cached frame, 0 = not in VRAM */
-static u16 fc_t[N_FRAMES];          /* the frame counter when it was last drawn */
+u16 fc_v[N_FRAMES];          /* VRAM tile of a cached frame, 0 = not in VRAM */
+u16 fc_t[N_FRAMES];          /* the frame counter when it was last drawn */
 static u16 owner[400];              /* pool cell -> frame + 1 */
-static u16 now;
+u16 now;
 
 void spr_init(u16 pool, u16 n) { pool0 = pool; pooln = n > 400 ? 400 : n; spr_flush_cache(); }
 void spr_flush_cache(void) { memset(fc_v, 0, sizeof fc_v); memset(owner, 0, sizeof owner); }
@@ -21,14 +21,12 @@ void spr_end(void) {
   for (i = 0; i < nspr; i++) sat[i * 4 + 1] = (sat[i * 4 + 1] & 0x0F00) | (i + 1 < nspr ? i + 1 : 0);
   vdp_dma_vram(VR_SAT, sat, nspr * 4);
 }
+/* The 68000 pays ~1000 cycles for a C call with six arguments, so the hot paths below write the table directly. */
+#define PUT_SPR(hx, hy, size, attr) { u16 *e_ = sat + ((u16)nspr << 2); e_[0] = (hy); e_[1] = (size); e_[2] = (attr); e_[3] = (hx) < 1 ? 1 : (hx); nspr++; }
 void spr_tile(u16 tile, s16 x, s16 y, u8 w, u8 h, u16 attr) {
-  s16 hx, hy; u16 *e;
-  x += spr_dx; y += spr_dy;
-  if (nspr >= 80 || x <= -(s16)(w * 8) || x >= 320 || y <= -(s16)(h * 8) || y >= 224) return;
-  hx = x + 128; hy = y + 128; if (hx < 1) hx = 1;
-  e = sat + nspr * 4;
-  e[0] = hy; e[1] = (u16)(((w - 1) << 2) | (h - 1)) << 8; e[2] = attr | tile; e[3] = hx;
-  nspr++;
+  s16 hx = x + spr_dx + 128, hy = y + spr_dy + 128, pw = (s16)w << 3, ph = (s16)h << 3;
+  if (nspr >= 80 || hx <= 128 - pw || hx >= 448 || hy <= 128 - ph || hy >= 352) return;
+  PUT_SPR(hx, hy, (u16)(((w - 1) << 2) | (h - 1)) << 8, attr | tile);
 }
 static void evict_one(void) {
   u16 i, best = 0xFFFF, bf = 0xFFFF;
@@ -47,32 +45,20 @@ static u16 alloc(u16 f, u16 n) {
   }
   return 0;
 }
-u8 spr_frame(u16 f, s16 x, s16 y, u8 flags) {
-  const SprFrame *F = &SPR_FRAMES[f]; u16 v, i; s16 bx, by;
-  bx = x + F->ox; by = y + F->oy;
-  if (bx + spr_dx >= 320 || by + spr_dy >= 224 || bx + F->w + spr_dx <= 0 || by + F->h + spr_dy <= 0) return 0;
-  v = fc_v[f];
-  if (!v) {
-    v = alloc(f, F->tiles); if (!v) return 0;
-    fc_v[f] = v;
-    vdp_dma_vram(v * 32, SPR_TILES + SPR_PARTS[F->p0].t * 8, F->tiles * 16);
-  }
-  fc_t[f] = now;
-  for (i = 0; i < F->n; i++) {
-    const SprPart *p = &SPR_PARTS[F->p0 + i]; s16 dx = p->dx, dy = p->dy;
-    if (flags & SF_H) dx = F->w - dx - p->w * 8;
-    if (flags & SF_V) dy = F->h - dy - p->h * 8;
-    spr_tile(v + (p->t - SPR_PARTS[F->p0].t), bx + dx, by + dy, p->w, p->h,
-             ((flags & SF_PRI) ? 0x8000 : 0) | ((u16)p->pal << 13) | ((flags & SF_V) ? 0x1000 : 0) | ((flags & SF_H) ? 0x0800 : 0));
-  }
-  return 1;
+/* a frame not in VRAM: find it room (evicting the oldest) and queue its tiles; spr_frame itself is in spr68k.s */
+u16 spr_load(u16 f) {
+  const SprFrame *F = &SPR_FRAMES[f]; u16 v = alloc(f, F->tiles);
+  if (!v) return 0;
+  fc_v[f] = v;
+  vdp_dma_vram(v * 32, SPR_TILES + SPR_PARTS[F->p0].t * 8, F->tiles * 16);
+  return v;
 }
 /* rot: 16 steps of 22.5 degrees; frames base (0°) and base@1..7 (22.5°..157.5°, 24×24 at -4,-4); half a turn = both mirrors.
    The browser mirrors first and then turns, so a mirrored sprite turns the other way. */
 extern const u16 ROT_BASE[];
 void spr_rot(u16 base, s16 x, s16 y, s32 rot, u8 flip) {
-  s32 k = (rot * 16 + 804) / 1608;          /* 1608 = 2 pi in 1/256 rad, +half a step to round */
-  u8 st = (u8)(((k % 16) + 16) % 16), fl = 0; u16 f;
+  s32 n = rot * 16 + 804; s16 k = n > -52690000 && n < 52690000 ? sdiv16(n, 1608) : (s16)(n / 1608);   /* 1608 = 2 pi in 1/256 rad, +half a step to round */
+  u8 st = (u8)(k & 15), fl = 0; u16 f;
   if (flip) { st = (16 - st) & 15; fl = SF_H; }
   if (st >= 8) { st -= 8; fl ^= SF_H | SF_V; }
   f = st == 0 ? base : ROT_BASE[base] + st - 1;
@@ -84,8 +70,15 @@ void spr_char(char ch, s16 x, s16 y, u8 col) {
   spr_tile(VT_FONT + (col & 1) * 64 + fi, x, y, 1, 1, (u16)(2 + (col >> 1)) << 13);
 }
 s16 spr_text(const char *s, s16 x, s16 y, u8 col, u8 align) {
-  s16 n = 0, w; while (s[n]) n++;
+  extern const u8 FONT_IDX[128];
+  s16 n = 0, w, hy = y + spr_dy + 128, hx; u16 tb = VT_FONT + (col & 1) * 64, attr = (u16)(2 + (col >> 1)) << 13;
+  while (s[n]) n++;
   w = n * 8 - 1; x = align == 1 ? x - w / 2 : align == 2 ? x - w : x;
-  while (*s) { spr_char(*s++, x, y, col); x += 8; }
+  if (hy <= 120 || hy >= 352) return w;
+  for (hx = x + spr_dx + 128; *s; s++, hx += 8) {
+    if (*s == ' ' || hx <= 120 || hx >= 448) continue;
+    if (nspr >= 80) break;
+    PUT_SPR(hx, hy, 0, attr | (tb + FONT_IDX[(u8)*s & 127]));
+  }
   return w;
 }

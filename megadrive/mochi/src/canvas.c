@@ -12,7 +12,7 @@ static void tmark(Canvas *c, u16 t, u8 pc) {
   u8 idx = pc & 15;
   if (idx > 1) { u8 p = pc >> 4; if (c->tpal[t] != p) { c->tpal[t] = p; c->mapdirty = 1; } }
   else if (idx && c->tpal[t] == 0xFF) { c->tpal[t] = 2; c->mapdirty = 1; }
-  c->dirty[t] = 1;
+  c->dirty[t] = 1; c->anyd = 1;
 }
 
 static u16 cdist(u16 a, u16 b) {
@@ -42,7 +42,7 @@ void cv_init(Canvas *c, u16 plane, u8 cx, u8 cy, u8 cw, u8 ch, u16 vbase, u32 *r
 }
 void cv_clear(Canvas *c) {
   u16 n = (u16)c->cw * c->ch;
-  memset(c->tiles, 0, (u32)n * 32); memset(c->tpal, 0xFF, n); memset(c->dirty, 1, n); c->mapdirty = 1;
+  memset(c->tiles, 0, (u32)n * 32); memset(c->tpal, 0xFF, n); memset(c->dirty, 1, n); c->anyd = 1; c->mapdirty = 1;
 }
 /* one row of one tile: set the pixels of mask to pc */
 static void put(Canvas *c, u16 t, u8 row, u32 mask, u8 pc) {
@@ -50,7 +50,7 @@ static void put(Canvas *c, u16 t, u8 row, u32 mask, u8 pc) {
   *w = (*w & ~mask) | (COLW[idx] & mask);
   if (idx > 1) { u8 p = pc >> 4; if (c->tpal[t] != p) { c->tpal[t] = p; c->mapdirty = 1; } }
   else if (c->tpal[t] == 0xFF) { c->tpal[t] = 2; c->mapdirty = 1; }
-  c->dirty[t] = 1;
+  c->dirty[t] = 1; c->anyd = 1;
 }
 /* rows of up to 16 pixels (bit 15 leftmost), each drawn rep times downwards: the fast path for all glyphs.
    The clipped rows go to blit_core (lib68k.s), which walks the tile rows; the touched tiles are marked at the end. */
@@ -109,7 +109,7 @@ void cv_star(Canvas *c, s16 x, s16 y, u8 pc, u8 on) {
   cur = (u8)((*p >> sh) & 15); tp = c->tpal[t];
   if (tp != 0xFF && tp != (pc >> 4)) pc = pc_in(pc, tp);
   if (on) { if (cur) return; *p |= (u32)(pc & 15) << sh; tmark(c, t, pc); }
-  else if (cur == (pc & 15)) { *p &= ~m; c->dirty[t] = 1; }
+  else if (cur == (pc & 15)) { *p &= ~m; c->dirty[t] = 1; c->anyd = 1; }
 }
 void cv_px(Canvas *c, s16 x, s16 y, u8 pc) {
   s16 lx = x - c->ox, ly = y - c->oy; u16 t; u32 *p, m;
@@ -189,7 +189,7 @@ static void sb_draw(Canvas *c, s16 x, s16 y, u8 rep, u8 pc) {
               ((u16)cw << 5) - 32, used + m0, EXP);
   { s16 m; u8 idx = pc & 15, pal = pc >> 4; u16 t0 = (u16)(ly >> 3) * cw + tx;
     for (m = m0; m <= m1; m++) { u8 u = used[m]; u16 t = t0 + m;
-      while (u) { if (u & 1) { c->dirty[t] = 1; if (idx > 1) { if (c->tpal[t] != pal) { c->tpal[t] = pal; c->mapdirty = 1; } } else if (c->tpal[t] == 0xFF) { c->tpal[t] = 2; c->mapdirty = 1; } } u >>= 1; t += cw; } } }
+      while (u) { if (u & 1) { c->dirty[t] = 1; c->anyd = 1; if (idx > 1) { if (c->tpal[t] != pal) { c->tpal[t] = pal; c->mapdirty = 1; } } else if (c->tpal[t] == 0xFF) { c->tpal[t] = 2; c->mapdirty = 1; } } u >>= 1; t += cw; } } }
 }
 static void sb_text7(const char *s, u8 sc) {   /* the 7×7 font, 8 px pitch (sc 1) or 16 (sc 2) */
   for (; *s && sb_m < SB_W - 4; s++) {
@@ -244,21 +244,21 @@ s16 cv_wtext(Canvas *c, const u16 *s, s16 x, s16 y, u8 pc, u8 align, s16 maxch) 
 extern void map_queue(u16 addr, const u16 *src, u8 n);
 void cv_flush(Canvas *c) {
   u16 i, n = (u16)c->cw * c->ch;
-  for (i = 0; i < n; ) {   /* runs of dirty tiles go up in one DMA each */
+  if (c->anyd) for (i = 0; i < n; ) {   /* runs of dirty tiles go up in one DMA each */
     u16 j;
     if (!c->dirty[i]) { i++; continue; }
     j = i; while (j < n && c->dirty[j]) { c->dirty[j] = 0; j++; }
     vdp_dma_vram((c->vbase + i) * 32, c->tiles + i * 8, (j - i) * 16);
     i = j;
   }
+  c->anyd = 0;
   if (c->mapdirty || !c->shown || c->maprows) {
     u16 row[40]; u8 x, y; u32 rows = (c->mapdirty || !c->shown) ? 0xFFFFFFFFUL : c->maprows;
-    for (y = 0; y < c->ch; y++) {
+    u16 base = TILE_ATTR(0, c->pri, 0, 0, c->vbase), k = 0; u8 pa = c->plane == VR_PLANEA;
+    for (y = 0; y < c->ch; y++, k += c->cw) {
+      const u8 *tp = c->tpal + k; u16 a = base + k, *o = row; const u16 *sh = planeA_shadow + (c->cy + y) * 40 + c->cx;
       if (!((rows >> y) & 1)) continue;
-      for (x = 0; x < c->cw; x++) {
-        u16 k = y * c->cw + x; u8 tp = c->tpal[k];
-        row[x] = tp == 0xFF ? (c->plane == VR_PLANEA ? planeA_shadow[(c->cy + y) * 40 + c->cx + x] : 0) : TILE_ATTR(tp & 3, c->pri, 0, 0, c->vbase + k);
-      }
+      for (x = c->cw; x; x--, tp++, a++, sh++) { u8 t = *tp; *o++ = t == 0xFF ? (pa ? *sh : 0) : a | ((u16)(t & 3) << 13); }
       map_queue(c->plane + ((u16)(c->cy + y) * PLANE_W + c->cx) * 2, row, c->cw);
     }
     c->mapdirty = 0; c->maprows = 0;
@@ -279,4 +279,70 @@ void cv_hide(Canvas *c) {
 void cv_tilepal(Canvas *c, u8 cx, u8 cy, u8 cw, u8 ch, u8 pal) {   /* re-colour cells (canvas cells) by their palette */
   u8 x, y;
   for (y = cy; y < cy + ch && y < c->ch; y++) for (x = cx; x < cx + cw && x < c->cw; x++) { u16 t = (u16)y * c->cw + x; if (c->tpal[t] != 0xFF && c->tpal[t] != pal) { c->tpal[t] = pal; c->maprows |= 1UL << y; } }
+}
+
+
+/* ---- fast cell text: whole 8×8 cells (background + 7×7 glyphs), for the play HUD that redraws numbers often.
+   The text's tile row must be cell aligned (y on a multiple of 8); x may sit anywhere. Same pixels as cv_rect over
+   the cells the text spans followed by cv_text (sc 1, no shadow), at a fraction of the cost. When the glyphs sit in
+   their cells (x offset 0 or 1) and old is given, cells whose character is unchanged are left alone.
+   Returns 0 (and draws nothing) when the text does not fit that form. */
+static u8 DIGR[2][10][7], digr_ok;   /* digit glyph rows at x offset 0 and 1 */
+static void cell_put(Canvas *c, u16 t, const u8 *a, u32 col, u32 bw, u8 pc) {
+  u32 *p = c->tiles + ((u32)t << 3); u8 r;
+  for (r = 0; r < 7; r++) { u32 m = EXP[a[r]]; *p++ = (bw & ~m) | (col & m); }
+  *p = bw;
+  { u8 idx = pc & 15;   /* tmark, inline */
+    if (idx > 1) { u8 pl = pc >> 4; if (c->tpal[t] != pl) { c->tpal[t] = pl; c->mapdirty = 1; } }
+    else if (idx && c->tpal[t] == 0xFF) { c->tpal[t] = 2; c->mapdirty = 1; }
+    c->dirty[t] = 1; c->anyd = 1; }
+}
+u8 cv_celltext(Canvas *c, const char *s, const char *old, s16 x, s16 y, u8 pc, u8 align, u8 bg) {
+  u8 n = 0, k, r, sh, ncell; s16 lx, ly, tx; u16 t; u32 col = COLW[pc & 15], bw = COLW[bg & 15];
+  while (s[n]) n++;
+  if (!n || n > 22) return 0;
+  if (align == 1) x -= (n * 8 - 1) / 2; else if (align == 2) x -= n * 8 - 1;
+  lx = x - c->ox; ly = y - c->oy;
+  if ((ly & 7) || ly < 0 || ly + 8 > c->ch * 8 || lx < 0) return 0;
+  sh = lx & 7; tx = lx >> 3; ncell = sh > 1 ? n + 1 : n;
+  if (tx + ncell > c->cw) return 0;
+  t = (u16)(ly >> 3) * c->cw + tx;
+  if (sh <= 1) {   /* one cell per glyph */
+    if (!digr_ok) { u8 d, o; for (o = 0; o < 2; o++) for (d = 0; d < 10; d++) for (r = 0; r < 7; r++) DIGR[o][d][r] = (u8)(FONT_BITS[FONT_IDX['0' + d] * 7 + r] << 1) >> o; digr_ok = 1; }
+    for (k = 0; k < n; k++, t++) {
+      u8 ch = (u8)s[k], a[7];
+      if (old && old[k] == ch) continue;
+      if (ch >= '0' && ch <= '9') { cell_put(c, t, DIGR[sh][ch - '0'], col, bw, pc); continue; }
+      { const u8 *g = FONT_BITS + FONT_IDX[ch & 127] * 7; for (r = 0; r < 7; r++) a[r] = (u8)(g[r] << 1) >> sh; }
+      cell_put(c, t, a, col, bw, pc);
+    }
+    return 1;
+  }
+  { u8 rb[23 * 7];
+    memset(rb, 0, ncell * 7);
+    for (k = 0; k < n; k++) {
+      const u8 *g = FONT_BITS + FONT_IDX[(u8)s[k] & 127] * 7; u8 *a = rb + k * 7;
+      for (r = 0; r < 7; r++) { u16 v = (u16)((u8)(g[r] << 1)) << (8 - sh); a[r] |= v >> 8; a[7 + r] |= (u8)v; }
+    }
+    for (k = 0; k < ncell; k++, t++) cell_put(c, t, rb + k * 7, col, bw, pc); }
+  return 1;
+}
+/* whole cells to one colour (cx, cy, w in cells of the canvas) */
+void cv_fillcells(Canvas *c, u8 cx, u8 cy, u8 w, u8 pc) {
+  u16 t = (u16)cy * c->cw + cx; u32 col = COLW[pc & 15];
+  if (cx + w > c->cw || cy >= c->ch) return;
+  fill32(c->tiles + ((u32)t << 3), col, (u32)w * 8);
+  while (w--) tmark(c, t++, pc);
+}
+/* a horizontal bar in one tile row: [x, x+w) × [y, y+h) in pcBg, its first fw pixels in pcFill (the HUD fan meter) */
+static u32 nib_mask(s16 a, s16 b) { u32 m = a <= 0 ? 0xFFFFFFFFUL : a >= 8 ? 0 : 0xFFFFFFFFUL >> (a * 4); if (b < 8) m &= b <= 0 ? 0 : ~(0xFFFFFFFFUL >> (b * 4)); return m; }
+void cv_hbar(Canvas *c, s16 x, s16 y, s16 w, s16 h, s16 fw, u8 pcFill, u8 pcBg) {
+  s16 lx = x - c->ox, ly = y - c->oy, cx, r0 = ly & 7; u32 cf = COLW[pcFill & 15], cb = COLW[pcBg & 15];
+  if (lx < 0 || ly < 0 || r0 + h > 8 || ((lx + w - 1) >> 3) >= c->cw || (ly >> 3) >= c->ch) { cv_rect(c, x, y, w, h, pcBg); if (fw > 0) cv_rect(c, x, y, fw, h, pcFill); return; }
+  for (cx = lx >> 3; cx <= (lx + w - 1) >> 3; cx++) {
+    s16 b0 = cx * 8; u32 ma = nib_mask(lx - b0, lx + w - b0), mf = nib_mask(lx - b0, lx + fw - b0) & ma, mb = ma & ~mf, v;
+    u16 t = (u16)(ly >> 3) * c->cw + cx; u32 *p = c->tiles + ((u32)t << 3) + r0; s16 r;
+    for (r = 0; r < h; r++, p++) { v = *p; *p = (v & ~ma) | (cf & mf) | (cb & mb); }
+    if (mf) tmark(c, t, pcFill); if (mb) tmark(c, t, pcBg);
+  }
 }

@@ -43,7 +43,7 @@ typedef struct {
   u8 mode, gm, ja; u16 t;
   u8 stage, round, lives, cont, conts; u32 score, nextLife;
   u32 frame, stageF;
-  u8 got[MAX_DANGO]; s16 bonus; u8 itemsShown, hurry; u8 fanGot[MAX_FANS];
+  u8 got[MAX_DANGO] __attribute__((aligned(2))); s16 bonus;   /* read 4 at a time */ u8 itemsShown, hurry; u8 fanGot[MAX_FANS];
   Player P; u8 inv; u8 fanT;
   Actor en[MAX_EN]; u8 nen; Actor dar[MAX_DAR];
   Fx fx[MAX_FX]; Pop pops[MAX_POPS]; Wind winds[MAX_WINDS];

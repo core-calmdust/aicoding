@@ -88,6 +88,20 @@ u32 rnd32(u32 *seed);
 s16 isin(u16 a);     /* a: 0..1023 = 0..2pi, returns -256..256 */
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
+/* n % d with the 68000's divu.w (two steps, so any 32-bit n): gcc would call a ~600-cycle library routine */
+static inline u16 umod32_16(u32 n, u16 d) {
+  u32 a = n >> 16, b;
+  __asm__("divu.w %1,%0" : "+d"(a) : "dmi"(d));
+  b = (a & 0xFFFF0000UL) | (n & 0xFFFF);
+  __asm__("divu.w %1,%0" : "+d"(b) : "dmi"(d));
+  return (u16)(b >> 16);
+}
+/* n / d with divu.w / divs.w: only when the quotient fits 16 bits */
+static inline u16 udiv16(u32 n, u16 d) { __asm__("divu.w %1,%0" : "+d"(n) : "dmi"(d)); return (u16)n; }
+static inline s32 muls16(s16 a, s16 b) { s32 r = a; __asm__("muls.w %1,%0" : "+d"(r) : "dmi"(b)); return r; }   /* gcc (combine off) calls a library routine for a 16x16 product of two variables */
+static inline u32 mulu16(u16 a, u16 b) { u32 r = a; __asm__("mulu.w %1,%0" : "+d"(r) : "dmi"(b)); return r; }
+static inline s32 mul_s16u16(s16 a, u16 b) { return a < 0 ? -(s32)mulu16((u16)-a, b) : (s32)mulu16((u16)a, b); }   /* a × b, b up to 65535 */
+static inline s16 sdiv16(s32 n, s16 d) { __asm__("divs.w %1,%0" : "+d"(n) : "dmi"(d)); return (s16)n; }
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define SGN(x) ((x) > 0 ? 1 : (x) < 0 ? -1 : 0)
 #endif

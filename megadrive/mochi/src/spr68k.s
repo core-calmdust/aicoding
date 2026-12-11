@@ -1,0 +1,150 @@
+| PETTANTAN! (Mega Drive) — spr_frame in assembly: the hot path of the sprite table (see spr.c).
+| gcc spent ~2500 cycles a call here (u8/s16 mixing, the flags tested per part); this is ~400 + ~150 a part.
+| u8 spr_frame(u16 f, s16 x, s16 y, u8 flags): a frame of SPR_FRAMES with its top-left at x,y.
+| SprFrame { u16 p0; u8 n; s8 ox, oy; u8 w, h; u8 tiles; }   SprPart { u16 t; u8 w, h, pal; s8 dx, dy; pad }
+| PETTANTAN! (Mega Drive) — spr_frame in assembly: the hot path of the sprite table (see spr.c).
+| gcc spent ~2500 cycles a call here (u8/s16 mixing, the flags tested per part); this is ~450 + ~180 a part.
+| u8 spr_frame(u16 f, s16 x, s16 y, u8 flags): a frame of SPR_FRAMES with its top-left at x,y.
+| spr.h calls spr_frame_r with the arguments in d0-d3 (and every register but sp clobbered), which spares the
+| pushes and the register saves (~250 cycles a call); spr_frame is the same with the C calling convention.
+| SprFrame { u16 p0; u8 n; s8 ox, oy; u8 w, h; u8 tiles; }   SprPart { u16 t; u8 w, h, pal; s8 dx, dy; u8 sz }
+    .text
+    .globl spr_frame, spr_frame_r
+spr_frame:
+    movem.l %d2-%d7/%a2-%a4, -(%sp)
+    move.w  42(%sp), %d0
+    move.w  46(%sp), %d1
+    move.w  50(%sp), %d2
+    move.b  55(%sp), %d3
+    bsr.s   spr_frame_r
+    movem.l (%sp)+, %d2-%d7/%a2-%a4
+    rts
+FATAB:   | flags 0..7 (H, V, priority) -> the attribute bits
+    .word   0x0000, 0x0800, 0x1000, 0x1800, 0x8000, 0x8800, 0x9000, 0x9800
+| in: d0.w f (< 4096: f*8 stays a positive word), d1.w x, d2.w y, d3.b flags; out: d0 = 1 drawn, 0 off screen
+spr_frame_r:
+    move.w  %d0, %d7
+    and.w   #7, %d3
+    add.w   %d3, %d3
+    move.w  FATAB(%pc,%d3.w), %d5       | fa: priority / mirror bits
+    move.w  %d2, %d3
+    move.w  %d1, %d2
+    lsl.w   #3, %d0
+    lea     SPR_FRAMES, %a4
+    adda.w  %d0, %a4                    | a4 = F
+    move.b  3(%a4), %d0
+    ext.w   %d0
+    add.w   %d0, %d2
+    add.w   spr_dx, %d2                 | bx
+    cmp.w   #320, %d2
+    bge     .Lret0
+    move.b  4(%a4), %d0
+    ext.w   %d0
+    add.w   %d0, %d3
+    add.w   spr_dy, %d3                 | by
+    cmp.w   #224, %d3
+    bge     .Lret0
+    moveq   #0, %d0
+    move.b  5(%a4), %d0                 | fw
+    move.w  %d0, %a2
+    add.w   %d2, %d0
+    ble     .Lret0
+    moveq   #0, %d0
+    move.b  6(%a4), %d0                 | fh
+    move.w  %d0, %a3
+    add.w   %d3, %d0
+    ble     .Lret0
+    add.w   %d7, %d7                    | f*2
+    lea     fc_v, %a1
+    move.w  0(%a1,%d7.w), %d4           | v
+    bne.s   1f
+    lsr.w   #1, %d7
+    move.l  %d7, -(%sp)                 | not in VRAM: spr_load(f) allocates and queues the tiles
+    jsr     spr_load
+    addq.l  #4, %sp
+    move.w  %d0, %d4
+    beq     .Lret0
+    add.w   %d7, %d7
+1:  lea     fc_t, %a1
+    move.w  now, 0(%a1,%d7.w)
+    move.w  (%a4), %d0
+    lsl.w   #3, %d0
+    lea     SPR_PARTS, %a0
+    adda.w  %d0, %a0                    | a0 = first part (p0 < 4096)
+    sub.w   (%a0), %d4                  | tb = v - p->t
+    add.w   #128, %d2
+    add.w   #128, %d3
+    btst    #11, %d5                    | a2 = the edge the parts count from (mirrored: the right edge)
+    bne.s   5f
+    sub.l   %a2, %a2
+5:  add.w   %d2, %a2
+    btst    #12, %d5
+    bne.s   6f
+    sub.l   %a3, %a3
+6:  add.w   %d3, %a3
+    moveq   #0, %d7
+    move.b  2(%a4), %d7
+    beq     .Lret1
+    subq.w  #1, %d7
+    moveq   #0, %d6
+    move.b  nspr, %d6
+    move.w  %d6, %d0
+    lsl.w   #3, %d0
+    lea     sat, %a1
+    adda.w  %d0, %a1                    | a1 = the next table entry
+.Lp:
+    cmp.b   #80, %d6
+    bcc     .Ldone
+    moveq   #0, %d2
+    move.b  2(%a0), %d2
+    lsl.w   #3, %d2                     | pw
+    moveq   #0, %d3
+    move.b  3(%a0), %d3
+    lsl.w   #3, %d3                     | ph
+    move.b  5(%a0), %d0
+    ext.w   %d0
+    btst    #11, %d5
+    beq.s   7f
+    neg.w   %d0
+    sub.w   %d2, %d0
+7:  add.w   %a2, %d0                    | sx
+    move.b  6(%a0), %d1
+    ext.w   %d1
+    btst    #12, %d5
+    beq.s   8f
+    neg.w   %d1
+    sub.w   %d3, %d1
+8:  add.w   %a3, %d1                    | sy
+    cmp.w   #448, %d0
+    bge.s   .Lnext
+    cmp.w   #352, %d1
+    bge.s   .Lnext
+    add.w   %d0, %d2
+    cmp.w   #128, %d2
+    ble.s   .Lnext
+    add.w   %d1, %d3
+    cmp.w   #128, %d3
+    ble.s   .Lnext
+    move.w  %d1, (%a1)
+    move.b  7(%a0), 2(%a1)              | the size nibbles (the link byte below is spr_end's)
+    moveq   #0, %d1
+    move.b  4(%a0), %d1
+    ror.w   #3, %d1                     | pal << 13
+    or.w    %d5, %d1
+    add.w   (%a0), %d1
+    add.w   %d4, %d1                    | + tb + t (< 2048: no carry into the flag bits)
+    move.w  %d1, 4(%a1)
+    move.w  %d0, 6(%a1)
+    addq.l  #8, %a1
+    addq.b  #1, %d6
+.Lnext:
+    addq.l  #8, %a0
+    dbra    %d7, .Lp
+.Ldone:
+    move.b  %d6, nspr
+.Lret1:
+    moveq   #1, %d0
+    rts
+.Lret0:
+    moveq   #0, %d0
+    rts

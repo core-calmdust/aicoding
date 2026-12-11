@@ -30,7 +30,13 @@ void scr_story_enter(void) {
   cv_init(&tb, VR_PLANEA, 0, 15, 40, 13, 1, big_ram, 1);
   sc_shown = 0xFF;
 }
-static void to_first_stage(void) { S.sp = 0; S.stage = 0; snd_stop(); load_stage(1); }
+static void to_first_stage(void) {
+  S.sp = 0; S.stage = 0;
+#ifdef STAGETEST
+  S.stage = STAGETEST % 10;
+#endif
+  snd_stop(); load_stage(1);
+}
 void scr_story_step(void) {
   u16 full = full_len(); u8 a = !!(pad_p & (B_B | B_C));
   if (S.mode == M_OPENING) {

@@ -7,6 +7,12 @@ cd "$(dirname "$0")"
 CC=m68k-linux-gnu-gcc
 mkdir -p build
 CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata"
+if [ -n "$STAGETEST" ]; then CFLAGS="$CFLAGS -DSTAGETEST=$STAGETEST"; fi
+if [ -n "$PROF" ]; then CFLAGS="$CFLAGS -DPROF -g"; fi
+if [ -n "$PROFTOP" ]; then CFLAGS="$CFLAGS -DPROFTOP"; fi
+ASFLAGS=""
+if [ -n "$PROFLATE" ]; then CFLAGS="$CFLAGS -DPROFLATE -DPROFLATE_BASE=$PROFLATE -DPROFLATE_SH=${PROFLATE_SH:-7}"; ASFLAGS="-Wa,--defsym,PROFLATE=1"; fi
+if [ -n "$NODIE" ]; then CFLAGS="$CFLAGS -DNODIE"; fi
 if [ -n "$BENCH" ]; then CFLAGS="$CFLAGS -DBENCH"; fi
 if [ -n "$SNDTEST" ]; then CFLAGS="$CFLAGS -DSNDTEST"; fi
 if [ -n "$SOLO" ]; then CFLAGS="$CFLAGS -DSOLO=$SOLO"; fi
@@ -14,7 +20,7 @@ if [ -n "$STORYTEST" ]; then CFLAGS="$CFLAGS -DSTORYTEST"; fi
 if [ -n "$SONGTEST" ]; then CFLAGS="$CFLAGS -DSONGTEST=$SONGTEST"; fi
 if [ -n "$TEST" ]; then node tools/testplan.js "$TEST" > build/testplan.h; CFLAGS="$CFLAGS -DTESTPLAN=\"testplan.h\" -Ibuild"; fi
 OBJS=""
-for s in src/crt0.s src/lib68k.s; do o=build/$(basename $s .s).o; $CC -m68000 -c $s -o $o; OBJS="$OBJS $o"; done
+for s in src/crt0.s src/lib68k.s src/spr68k.s; do o=build/$(basename $s .s).o; $CC -m68000 $ASFLAGS -c $s -o $o; OBJS="$OBJS $o"; done
 for c in src/*.c data/*.c; do [ -f "$c" ] || continue; o=build/$(basename $c .c).o; $CC $CFLAGS -c $c -o $o; OBJS="$OBJS $o"; done
 $CC -m68000 -nostdlib -T src/link.ld -o build/rom.elf $OBJS -Wl,-Map=build/rom.map -Wl,--build-id=none -Wl,-z,noexecstack
 m68k-linux-gnu-objcopy -O binary build/rom.elf ${OUT:-pettantan.bin}

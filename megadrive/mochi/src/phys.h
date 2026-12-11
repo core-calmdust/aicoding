@@ -98,10 +98,16 @@ enum { OP_END, OP_FLOOR, OP_BLOCK, OP_LADDER, OP_POLE, OP_SPIKE, OP_SPRING, OP_C
 enum { EN_WISP, EN_TANUKI, EN_ONI, EN_CROW, EN_DARUMA, EN_KASA };
 
 void lv_make(Level *L, const s16 *ops);
-u8 tile_at(const Level *L, s16 c, s16 r);
-s32 wrapX(s32 x);
-s32 wdx(s32 a, s32 b);
-u8 is_top(u8 v, const Level *L);
+u8 tile_at_far(const Level *L, s16 c, s16 r);
+/* the common case inline (on the map): rows are 40 = 32 + 8 cells */
+static inline u8 tile_at(const Level *L, s16 c, s16 r) { return (u16)c < LW && (u16)r < LH ? L->g[(u16)((r << 5) + (r << 3) + c)] : tile_at_far(L, c, r); }
+s32 wrapX_far(s32 x);
+/* inline: called several times per actor per frame, and a C call costs the 68000 more than the work */
+static inline s32 wrapX(s32 x) { return (u32)x < (u32)WRAPW ? x : wrapX_far(x); }
+static inline s32 wdx(s32 a, s32 b) { s32 d = a - b; while (d > WRAPW / 2) d -= WRAPW; while (d < -WRAPW / 2) d += WRAPW; return d; }
+/* T_SOLID T_PLAT T_LTOP T_CONVL T_CONVR T_STICKY stand; T_BLINK while it is on */
+#define TOP_MASK ((1 << T_SOLID) | (1 << T_PLAT) | (1 << T_LTOP) | (1 << T_CONVL) | (1 << T_CONVR) | (1 << T_STICKY))
+static inline u8 is_top(u8 v, const Level *L) { return v < 16 && (((TOP_MASK >> v) & 1) || (v == T_BLINK && L->blinkOn)); }
 #define is_solid(v) ((v) == T_SOLID)
 #define is_ladder(v) ((v) == T_LAD || (v) == T_LTOP)
 /* support: 0 none, else tile kind (cloud: T_PLAT and *cl = index) */
