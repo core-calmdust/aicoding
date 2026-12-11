@@ -75,12 +75,13 @@ function rewrite(fileBefore) {
 for (const f of all) rewrite(f);
 
 // 5) bump ?v= of the readers of the outside files that changed
-const outsideChanged = [...changes.keys()].filter(f => !f.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(f));
+let outsideChanged = [...changes.keys()].filter(f => !f.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(f));
 const BASE_REF = (process.argv.find(a => a.startsWith('--base=')) || '--base=origin/main').slice(7), baseCache = new Map();
 const baseHas = f => { if (!baseCache.has(f)) { let t = false; try { t = git('show', `${BASE_REF}:${f}`); } catch (e) {} baseCache.set(f, t); } return baseCache.get(f); };
 const bumpV = v => /^\d+$/.test(v) ? String(+v + 1) : v + 'm';
 let nV = 0;
-if (outsideChanged.length) {
+for (let round = 0, seen = 0; outsideChanged.length > seen && round < 5; round++) {   // (a reader whose ?v= rose has changed too: its own readers rise in the next round — atlas/museum.js reads museum/read.js)
+  seen = outsideChanged.length;
   const VREF = /(["'(=\s])((?:\.\.?\/|[\w-])[\w./-]*\.(?:js|mjs|css|json))\?v=([\w.-]+)/g;
   for (const f of all) {
     const fa = mapPath(f); if (big(f)) continue;
@@ -91,7 +92,7 @@ if (outsideChanged.length) {
       if (baseHas(f) === false || !baseHas(f).includes(`${ref}?v=${v}`)) return m;   // already raised on this branch (an earlier move): once is enough
       nV++; return `${pre}${ref}?v=${bumpV(v)}`;
     });
-    if (next !== cur) changes.set(fa, next);
+    if (next !== cur) { changes.set(fa, next); if (!fa.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(fa) && !outsideChanged.includes(fa)) outsideChanged.push(fa); }
   }
 }
 
