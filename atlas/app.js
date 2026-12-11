@@ -242,8 +242,8 @@
   }
 
   /* ---------- common renderers ---------- */
-  const R3 = new Set(['sumcross', 'quilt', 'molereversi', 'liarsdice', 'vanished', 'blackhole', 'neonmirror', 'uttt', 'hearts', 'slither', 'bridge', 'chaturaji', 'domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj', 'diamond', 'cube4', 'mathcross', 'hitofude', 'golf', 'mines', 'nobiru', 'hashi', 'zeroone', 'icereversi']);   // images/atlas/<id>.webp exists
-  const artSrc = g => R3.has(g.id) ? `../images/atlas/${g.id}.webp?v=31`   /* (?v: also in historia.js artOf and table3d.js — bump together) */ : `../${g.icon}`;
+  const R3 = new Set(['pearl', 'sumcross', 'quilt', 'molereversi', 'liarsdice', 'vanished', 'blackhole', 'neonmirror', 'uttt', 'hearts', 'slither', 'bridge', 'chaturaji', 'domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj', 'diamond', 'cube4', 'mathcross', 'hitofude', 'golf', 'mines', 'nobiru', 'hashi', 'zeroone', 'icereversi']);   // images/atlas/<id>.webp exists
+  const artSrc = g => R3.has(g.id) ? `../images/atlas/${g.id}.webp?v=32`   /* (?v: also in historia.js artOf and table3d.js — bump together) */ : `../${g.icon}`;
   const artImg = (g, extra = '') => `<img src="${artSrc(g)}" alt="" loading="lazy" decoding="async"${R3.has(g.id) ? '' : ' class="flat"'}${extra}>`;
   const g3 = g => `<span class="g3" style="--c:${g.color}">${artImg(g)}</span>`;
   const gno = g => 'No.' + String(A_.GAMES.indexOf(g) + 1).padStart(2, '0');
@@ -617,7 +617,7 @@
       hero = `<span class="hic">📈</span><span class="ht"><small>${esc(t('rec.rtNow'))}</small><b>R ${S.r}</b>${S.n ? `<span class="hk"><span>👑 ${esc(rx('best', { n: sBest }))}</span><span><em class="w">${S.w || 0}${esc(t('rec.w'))}</em> <em class="l">${S.l || 0}${esc(t('rec.l'))}</em>${S.d ? ` <em>${S.d}${esc(t('rec.d'))}</em>` : ''}</span></span>` : ''}</span>${rn ? recRing(rwr, rwr + '<i>%</i>', t('rec.rate')) : ''}`;
       body = rtHtml(g, S, vsw, S.n || S.hist.length ? `<div class="rtrs"><button type="button" class="rtrsb"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2A5 5 0 1 1 3 9.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.6 2.6v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(RSL[lang] || RSL.en)}</button></div>` : '');   // (レートのリセット 2026-12-09: the AI's rating of this game / 種目 — the online games stay)
     } else if (recTab === 'play') {
-      const pa = PROP_ART[g.id], pc = pa ? `<img class="hpc" src="../images/atlas/p-${pa[0]}.webp?v=5" alt="" decoding="async">` : '';
+      const pa = PROP_ART[g.id], pc = pa ? `<img class="hpc" src="../images/atlas/p-${pa[0]}.webp?v=6" alt="" decoding="async">` : '';
       hero = `<span class="hic">📊</span><span class="ht"><small>${esc(plx('days'))}</small><b>${esc(t('pg.days', { n: PD.keys.length }))}</b><span class="hk">${PD.secs >= 60 ? `<span>⏱ ${esc(plx('time'))} ${esc(pHM(PD.secs))}</span>` : ''}${PD.cur ? `<span>🔥 ${esc(plx('now', { n: PD.cur }))}</span>` : ''}${PD.keys.length ? `<span>🌱 ${esc(pDateY(PD.keys[0]))}</span>` : ''}</span></span>${pc}${PD.pr.pct != null ? recRing(PD.pr.pct, PD.pr.pct + '<i>%</i>', t('pg.pct')) : ''}`;
       body = playHtml(g, PD);
     } else {
@@ -696,7 +696,7 @@
     backgammon: ['die', 'bgChecker'], checkers: ['king'], solitaire: ['card'], baccarat: ['cardH'], poker: ['chip'], ugolki: ['gzhel', 'gzhelB'], ur: ['urPiece'],
     connect4: ['c4'], agon: ['agonQueen'], fanorona: ['woodBall'], tafl: ['taflKing'], mancala: ['gem', 'gem2'], sudoku: ['tile'], samegame: ['block'],
     alquerque: ['coin'], hex: ['hexRed'], jailbreak: ['key'], dots: ['dotBar'], morris: ['checker'] };
-  ['speedsudoku', 'mathcross', 'slither', 'hitofude', 'mines', 'nobiru', 'hashi', 'quilt', 'sumcross', 'zeroone', 'cube4', 'blackhole', 'neonmirror', 'vanished', 'hitblow', 'peg', 'diamond',
+  ['speedsudoku', 'mathcross', 'slither', 'hitofude', 'mines', 'nobiru', 'hashi', 'quilt', 'pearl', 'sumcross', 'zeroone', 'cube4', 'blackhole', 'neonmirror', 'vanished', 'hitblow', 'peg', 'diamond',
     'konane', 'patolli', 'senet', 'latrunculi', 'chaturaji', 'amazons', 'breakthrough', 'uttt', 'foxgeese', 'domino', 'golf', 'icereversi', 'molereversi', 'ludo', 'carrom',
     'crokinole', 'hockey', 'botao', 'blackjack', 'guandan', 'hearts', 'liarsdice', 'bridge', 'hanafuda', 'riichi', 'gbmj', 'shanghai'].forEach(id => { PROP_ART[id] = [id]; });
   const PROPS = (() => {   // [piece image, game, x%, y%, width px, rotation] — dealt once per page load (a redraw keeps the same pieces)
@@ -777,7 +777,7 @@
     inFrame('title', fitTitle);
     if (titleOnly && $('props').childElementCount) return;   // (the font arrived: only the title is redrawn, the pieces keep floating)
     const bob = [...$('props').querySelectorAll('.pp img')].map(i => { try { const a = i.getAnimations()[0]; return a ? a.currentTime : null; } catch (e) { return null; } });
-    $('props').innerHTML = PROPS.filter((_, i) => !phone || i < 17).map(([img, gid, x, y, w, r], i) => `<span class="pp" data-g="${gid}" style="--x:${x}%;--y:${y}%;--w:${Math.round(w * (phone ? .44 : 1))}px;--r:${r}deg"><span class="pb"><img src="../images/atlas/p-${img}.webp?v=5" alt="" decoding="async"></span></span>`).join('');
+    $('props').innerHTML = PROPS.filter((_, i) => !phone || i < 17).map(([img, gid, x, y, w, r], i) => `<span class="pp" data-g="${gid}" style="--x:${x}%;--y:${y}%;--w:${Math.round(w * (phone ? .44 : 1))}px;--r:${r}deg"><span class="pb"><img src="../images/atlas/p-${img}.webp?v=6" alt="" decoding="async"></span></span>`).join('');
     $('props').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { hop(b, true); SFX.shimmer(60); SFX.chime(290); setTimeout(() => openBoard(b.dataset.g), 380); });   // (the sparkle a game icon ends on when its board appears)
     startProps();
     if (bob.length) $('props').querySelectorAll('.pp img').forEach((i, k) => { try { const a = i.getAnimations()[0]; if (a && bob[k] != null) a.currentTime = bob[k]; } catch (e) {} });

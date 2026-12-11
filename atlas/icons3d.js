@@ -212,6 +212,23 @@
     g.scale.setScalar(s); return g;
   }
   function pin(hex, s = 1) { const g = new T.Group(); g.add(at(ball(.3, gloss(hex)), 0, .3, 0)); g.scale.setScalar(s); return g; }
+  // パールめぐり (2026-12-11): the pearls and the twisted gold silk cord, shared by its icon scene and its floating piece.
+  // cord(key, ru): the cord's plies as diagonal bands that wrap both ways round a tile, the tile repeated ru times along the tube
+  // (TubeGeometry / TorusGeometry: u runs along, v round) so the twist stays near 45°
+  function pearlKit() {
+    const orient = X.canvasTex('icprl-orient', 128, 128, (c, W, H) => {   // the white pearl's orient: cream with a faint rose and a faint green-blue glow
+      const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#fffdf8'); gr.addColorStop(.42, '#fff6ee'); gr.addColorStop(.62, '#fbe6e4'); gr.addColorStop(.82, '#eef3ef'); gr.addColorStop(1, '#fbf6ee');
+      c.fillStyle = gr; c.fillRect(0, 0, W, H); });
+    const white = M({ color: 0xfffaf2, map: orient, roughness: .16, clearcoat: 1, clearcoatRoughness: .08, bump: false });
+    const black = C(0x262a33, { roughness: .1, metalness: .25, clearcoat: 1, clearcoatRoughness: .03 });
+    const cord = (key, ru) => { const t = X.canvasTex(key, 64, 64, (c, W, H) => {
+      c.fillStyle = '#c9a25a'; c.fillRect(0, 0, W, H); c.lineCap = 'butt';
+      for (let k = -3; k <= 3; k++) { const x = k * W / 3;
+        c.strokeStyle = '#f2cf7a'; c.lineWidth = W / 3 * .66; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + W, H); c.stroke();
+        c.strokeStyle = 'rgba(255,244,206,.85)'; c.lineWidth = W / 3 * .16; c.beginPath(); c.moveTo(x - W * .05, 0); c.lineTo(x + W * .95, H); c.stroke(); } }, 1);
+      t.repeat.set(ru, 1); return M({ map: t, roughness: .42, metalness: .35, bumpScale: .02 }); };
+    return { white, black, cord };
+  }
 
   /* the star piece(s) of an icon scene (marked HERO there), taken out of it with their place and turn in the scene kept (keys: which
      marks; fn(h, g) may move them), then set on the floor and turned as the icon shows them (the piece render turns its model by −.5) */
@@ -344,6 +361,14 @@
     sumcross: () => fromIcon('sumcross'),
     quilt: () => fromIcon('quilt'),
     gallery: () => fromIcon('gallery'),
+    pearl: () => {   // パールめぐり (2026-12-11): a big white pearl threaded on a short loop of the twisted gold cord, a little black pearl on
+      // the loop behind it (the icon's cord is one tube round the whole patch, so the piece is built here)
+      const g = new T.Group(), P = pearlKit(), R = .66;
+      const ring = mesh(new T.TorusGeometry(R, .075, 14, 72), P.cord('icprl-cordp', 9)); ring.rotation.x = Math.PI / 2; g.add(ring);
+      g.add(at(ball(.5, P.white, .94), 0, 0, R, 0, .4, 0));
+      g.add(at(ball(.3, P.black, .94), 0, 0, -R));
+      g.scale.setScalar(1.15); return at(grp(g), 0, 0, 0, .35, 0, -.12);
+    },
     cube4: () => {   // a post on its plywood foot with a black and a white bead on it, a gold one coming down
       const g = new T.Group(), post = C(0xefd6a6, { roughness: .45 });
       g.add(puck(.62, .2, M({ map: X.wood('icc4b', '#d9ae74', '#b0814a'), roughness: .5 }), .4));
@@ -1246,14 +1271,33 @@
       // colours), one cell still empty, and a coral 1 coming down into it (the row and the column both need a 1 there)
       // (2026-12-11: the tiles a size smaller so the plinth shows round the patch, the coming 1 lower so the icon keeps it whole,
       // the digits turned to face the viewer — the icon is seen corner-on, so a tile's own up is 45° off the screen's)
-      const g = new T.Group(), Z = '#2f9c8a', O = '#e8805c', K = .94;
-      const tile = (c, s) => { const t = numTile(c, s, c === '0' ? Z : O, '#ffffff'), top = t.children[1], m = top.material.clone();
-        m.map = label('zo' + c + (c === '0' ? Z : O), c, { bg: c === '0' ? Z : O, fg: '#ffffff', font: '700 230px Fredoka, "Arial Rounded MT Bold", sans-serif', dy: 16 }).clone(); m.map.center.set(.5, .5); m.map.rotation = -Math.PI / 4; top.material = m; return t; };
-      const cells = ['0', '1', '1', '1', '0', null, '1', '0', '0'];
+      // (2026-12-11, ユーザー「もっとデジタルっぽい方がいい」→「合わせる」: the game's digital panel, as its 3D board in table3d.js — the
+      // plinth the dark bezel, a dark glass screen on it, the givens solid lit tiles with dark digits, two placed digits dark tiles
+      // outlined in their colour with the digit glowing, and the lines' LEDs in the bezel: green, dark for the row and the column
+      // of the empty cell)
+      const g = new T.Group(), K = .94, NEON = ['#3fd9b8', '#ff8a5e'], TURN = Math.PI / 4;
+      const face = (d, given) => X.canvasTex('ic-zo2' + d + (given ? 'g' : 'p'), 256, 256, (c, W) => {
+        c.font = `${given ? 700 : 600} 200px Fredoka, "Arial Rounded MT Bold", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        if (given) { const gr = c.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, d ? '#ff8458' : '#2cc8a6'); gr.addColorStop(1, d ? '#d4542a' : '#12927a'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+          c.fillStyle = d ? '#4a2318' : '#0f3b35'; c.fillText(String(d), W / 2, W / 2 + 14); return; }
+        c.fillStyle = d ? '#3a2e2c' : '#1f3e3b'; c.fillRect(0, 0, W, W); c.strokeStyle = NEON[d]; c.lineWidth = 24; c.strokeRect(12, 12, W - 24, W - 24);
+        c.translate(W / 2, W / 2); c.rotate(TURN); c.shadowColor = NEON[d]; c.shadowBlur = 28; c.fillStyle = d ? '#ffc0a8' : '#a6f2e0'; c.fillText(String(d), 0, 14); });   // (the outline stays square with the tile: the digit alone turned)
+      const tile = (d, given) => { const t = face(d, given).clone(); if (given) { t.center.set(.5, .5); t.rotation = -Math.PI / 4; } t.needsUpdate = true;
+        const side = given ? C(d ? 0xcf552c : 0x14a185, { emissive: parseInt(NEON[d].slice(1), 16), emissiveIntensity: .2 }) : C(d ? 0x2e2524 : 0x18302e, { roughness: .35 });
+        const b = rbox(.84, .3, .84, .13, side);
+        const top = mesh(new T.PlaneGeometry(.72, .72), M({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: given ? .22 : .9, roughness: given ? .55 : .3 }));
+        top.rotation.x = -Math.PI / 2; top.position.y = .302; top.castShadow = false; return grp(b, top); };
+      // the screen: dark glass on the bezel, the empty cell a dark square on it
+      g.add(at(rbox(3.08, .08, 3.08, .12, C(0x112528, { roughness: .18 }), true), 0, 0, 0));
+      const cells = ['0', '1', '1', '1', '0', null, '1', '0', '0'], placed = [1, 7];
       for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K, c = cells[i];
-        const t = c ? tile(c, .84) : rbox(.84, .34, .84, .15, C(0xd6e8e0));
-        g.add(at(i === 4 ? HERO(t, 2) : t, x, 0, z)); }
-      g.add(HERO(at(tile('1', .84), K + .02, .78, -.02, .16, .12, -.1)));
+        const t = c ? tile(+c, !placed.includes(i)) : rbox(.84, .05, .84, .1, C(0x1f3235, { roughness: .3 }));
+        g.add(at(i === 4 ? HERO(t, 2) : t, x, .08, z)); }
+      // the LEDs in the bezel: one per row (right), one per column (front); dark where the empty cell's row and column are
+      const on = M({ color: 0x1f9a52, emissive: 0x2fd870, emissiveIntensity: .9, roughness: .3 }), off = C(0x0d1b1d, { roughness: .15 }), ring = C(0x0b1517, { roughness: .3 });
+      const led = (x, z, lit) => { g.add(at(mesh(new T.CylinderGeometry(.15, .15, .04, 24), ring), x, .02, z)); const l = mesh(new T.CylinderGeometry(.1, .12, .08, 24), lit ? on : off); l.castShadow = false; g.add(at(l, x, .06, z)); };
+      const E = 1.74; [-1, 0, 1].forEach(v => { led(E, v * K, v !== 0); led(v * K, E, v !== 1); });
+      g.add(HERO(at(tile(1, true), K + .02, .86, -.02, .16, .12, -.1)));
       return g;
     },
     gallery() {   // ともしびギャラリー (2026-12-11): a 3×3 corner of the gallery floor — honey parquet cells, a plaster wall block with a
@@ -1336,6 +1380,50 @@
       const tip = mesh(new T.ConeGeometry(.022, .14, 12), steel); tip.rotation.z = -Math.PI / 2; tip.position.x = .59; nd.add(tip);
       const eye = mesh(new T.TorusGeometry(.04, .014, 8, 16), steel); eye.position.x = -.56; eye.rotation.x = Math.PI / 2; nd.add(eye);
       const nx = cx(0) + .55, nz = cz(3) - .2; g.add(at(nd, nx, top + .03, nz, 0, .6, 0));
+      return g;
+    },
+    pearl() {   // パールめぐり (2026-12-11): a 3×3 corner of the velvet jewellery tray — puffy dusty-rose velvet cushions with dashed stitches
+      // round them on a deep wine pad, the mitred wooden frame along the two back edges — and the loop solved round them: the twisted gold
+      // silk cord runs straight through the two white pearls (on the two front edges, turning in the cells either side) and turns at the
+      // big black pearl in the back corner (both its arms straight for two cells). Toy-like: the pearls oversized and a little squashed.
+      // (seen corner-on: model (+x, −z) is the back corner, (−x, +z) the front one)
+      const g = new T.Group(), b = new T.Group(), K = 1.0, FW = .5, h = 1.5 * K, P = pearlKit();
+      b.position.set(-FW / 2, 0, FW / 2); g.add(b);   // (the block — cushions and frame — centred on the plinth)
+      let sd = 23; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const velvet = M({ map: X.canvasTex('icprl-vel', 256, 256, (c, W) => {
+        const gr = c.createRadialGradient(W * .45, W * .42, 10, W / 2, W / 2, W * .72); gr.addColorStop(0, '#bd6873'); gr.addColorStop(.6, '#a8545f'); gr.addColorStop(1, '#8a3f4b');
+        c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        for (let k = 0; k < 2600; k++) { c.fillStyle = rnd() < .5 ? `rgba(255,214,220,${(rnd() * .1).toFixed(3)})` : `rgba(80,20,32,${(rnd() * .12).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); }   // the pile
+        const e = 26; c.lineWidth = 9; c.strokeStyle = 'rgba(90,24,36,.28)'; c.strokeRect(e, e + 2, W - 2 * e, W - 2 * e);   // the stitches sink the cloth a little
+        c.setLineDash([16, 11]); c.lineCap = 'round'; c.lineWidth = 5; c.strokeStyle = '#f2c4c0'; c.strokeRect(e, e, W - 2 * e, W - 2 * e); }), roughness: .95, bumpScale: .02 });
+      const wine = C(0x7a2f3a, { roughness: .9 });
+      b.add(rbox(3 * K + .06, .14, 3 * K + .06, .06, wine, true));
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) b.add(at(rbox(K - .05, .24, K - .05, .14, velvet, true), (j - 1) * K, .1, (i - 1) * K, 0, (rnd() - .5) * .03, 0));
+      const vt = .34;   // the cushions' top
+      // the frame: two bars meeting in a mitre at the back corner (the joint a fine V where their bevels meet), cut square at the front
+      const woodT = X.canvasTex('icprl-wood', 256, 256, (c, W) => { c.fillStyle = '#b98250'; c.fillRect(0, 0, W, W);   // (grain along u)
+        for (let y = 0; y < W; y += 2) { c.fillStyle = `rgba(${rnd() < .5 ? '110,62,28' : '255,226,180'},${(.04 + rnd() * .09).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .05) * 2, W, 1 + rnd() * 2); } });
+      const woodM = M({ map: woodT, roughness: .4, clearcoat: .45, clearcoatRoughness: .35, bumpScale: .01 });
+      const FH = .56, bt = .06;
+      const bar = (pts, alongX) => {   // pts: the outline as (x, z) on the tray
+        const sh = new T.Shape(); pts.forEach(([x, z], k) => k ? sh.lineTo(x, -z) : sh.moveTo(x, -z)); sh.closePath();
+        const ge = new T.ExtrudeGeometry(sh, { depth: FH - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: bt, bevelOffset: -bt, bevelSegments: 3, curveSegments: 1 });
+        ge.rotateX(-Math.PI / 2); ge.translate(0, bt, 0); ge.computeVertexNormals();
+        const Pp = ge.attributes.position, UV = ge.attributes.uv, S = 3 * K + FW;   // (UVs inside 0…1: the wood map clamps at its edges)
+        for (let k = 0; k < Pp.count; k++) { const x = Pp.getX(k), y = Pp.getY(k), z = Pp.getZ(k), a = alongX ? x : z, o = alongX ? z : x; UV.setXY(k, (a + h) / S, .5 + (o + y) / S * .5); }
+        return mesh(ge, woodM); };
+      b.add(bar([[-h, -h - FW], [h + FW, -h - FW], [h, -h], [-h, -h]], true));     // along the back-left edge
+      b.add(bar([[h + FW, -h - FW], [h + FW, h], [h, h], [h, -h]], false));       // along the back-right edge
+      // the cord: round the outer ring of cells through their centres, the corners rounded
+      const cy = vt + .05, V = (x, z) => new T.Vector3(x, cy, z), rc = .36, Q = [[-K, -K], [K, -K], [K, K], [-K, K]], cp = new T.CurvePath();
+      const lerp = (a, c, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+      Q.forEach((c, k) => { const p = Q[(k + 3) % 4], n = Q[(k + 1) % 4], s = lerp(c, p, rc / (2 * K)), e = lerp(c, n, rc / (2 * K)), f = lerp(n, c, rc / (2 * K));
+        cp.add(new T.QuadraticBezierCurve3(V(...s), V(...c), V(...e))); cp.add(new T.LineCurve3(V(...e), V(...f))); });
+      b.add(mesh(new T.TubeGeometry(cp, 240, .09, 14, true), P.cord('icprl-cord', 13)));
+      // the pearls: white on the front edges' middle cells, the big black one in the back corner (a turn)
+      b.add(at(ball(.4, P.white, .93), 0, vt + .22, K, 0, .5, 0));
+      b.add(at(ball(.4, P.white, .93), -K, vt + .22, 0, 0, 2.1, 0));
+      b.add(HERO(at(ball(.47, P.black, .93), K, vt + .26, -K)));
       return g;
     },
     vanished() {   // 消えた所蔵品 (2026-12-08): a corner of the museum's great hall — marble floor with a star inlay, the robbed display
@@ -2915,7 +3003,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], gallery: [0x3b2a22, 3.9], zeroone: [0xeaf5f0, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {

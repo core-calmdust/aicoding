@@ -1249,7 +1249,7 @@ static int useMate1 = 1, rfpDepth = S5 ? 20 : 8, rfpMargin = S5 ? 47 : 112, null
    at 300 ms per move, 480 different games each. 24 improving, 28 = 4 null move reduction, 29 + 43 = 300 late move pruning at
    every depth, 30 = 8 futility by the reduced depth, 35 = 6 a ply less without a table move, 37 = 1 reductions from the second
    move, 38 losing captures reduced, 40 losing captures after the quiet moves, 42 = 170 history bonus linear in the depth.) */
-static int P[128] = {[5] = 1, [7] = 1, [9] = S5 ? 7459 : 6749, [12] = 7, [14] = 1, [16] = 123, [22] = 1, [23] = 162, [27] = S5 ? 57 : 85,
+static int P[160] = {[5] = 1, [7] = 1, [9] = S5 ? 7459 : 6749, [12] = 7, [14] = 1, [16] = 123, [22] = 1, [23] = 162, [27] = S5 ? 57 : 85,
                     [24] = 1, [28] = 4, [29] = 1, [30] = 8, [35] = 6, [37] = 1, [38] = 1, [40] = 1, [42] = S5 ? 133 : 170, [43] = S5 ? 119 : 300,
                     [44] = S5, [45] = S5, [46] = S5 ? 8 : 0, [47] = S5 ? 131 : 0, [48] = S5 ? 43 : 0, [52] = S5 ? 6 : 0, [53] = S5 ? 2 : 0, [58] = S5 ? 346 : 0, [62] = S5,
                     [75] = S5 ? 5 : 0, [76] = S5 ? 57 : 0, [77] = S5 ? 46 : 0, [79] = S5 ? 3 : 0,   /* (2026-11-20: the singular extension; 2026-11-26: retuned with search v6) */
@@ -1270,11 +1270,14 @@ static int P[128] = {[5] = 1, [7] = 1, [9] = S5 ? 7459 : 6749, [12] = 7, [14] = 
                        Search v7 again: engine.js SV7 (the list of everything that changed). */
                     [19] = S5 ? 1 : 0, [125] = S5 ? 1 : 0, [8] = S5 ? 1 : 0, [63] = S5 ? 1 : 0, [90] = S5 ? 1 : 0, [117] = S5 ? 1 : 0, [84] = S5 ? 100 : 0, [106] = S5 ? 700 : 0, [107] = S5 ? 90 : 0, [21] = S5 ? 1 : 0, [41] = S5 ? 16 : 0, [78] = S5 ? 187 : 0, [80] = S5 ? 114 : 0, [20] = S5 ? 26 : 0,
                     /* (2026-12-08) the third round of tuning, at 200000 nodes (doc 0.77, 0.78), and the good-capture threshold (13) */
-                    [13] = S5 ? 100 : 0
+                    [13] = S5 ? 100 : 0,
+                    /* (2026-12-11) the root's late quiet moves at a reduced depth first (searchRoot; doc 0.95, 0.96: +21 to +27 Elo at 5000
+                       nodes against YaneuraOu's search with our evaluation, 1000 games each; 70, 100 and 140 alike) */
+                    [130] = S5 ? 2 : 0, [131] = S5 ? 100 : 0
 };   /* (2026-11-08 search v3: [22] history v2, [23] ProbCut, rfpDepth 3 -> 6) */
 static void lmrInit(double div);
 static int h9Epoch = 1;   /* counts the changes of P21 (history v9 on / off): the tables are filled anew, engine.c h9Sync */
-EXPORT(set_param) void set_param(int k, int v) { if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k == 21 && k < 128 && P[k] != v) h9Epoch++; if (k >= 0 && k < 128) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); }
+EXPORT(set_param) void set_param(int k, int v) { if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k == 21 && k < 128 && P[k] != v) h9Epoch++; if (k >= 0 && k < 160) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); }
 /* experimental features (all off by default):
    P5 log-LMR, P6 counter-move ordering, P7 quiet checks in first qsearch ply, P10 razoring, P11 extend all checks, P12 LMP base;
    search v3 (2026-11-08, MODEL_CARD.md): P22 history v2 (gravity, malus, continuation history; on), P23 ProbCut margin (200, on),
@@ -2339,6 +2342,7 @@ static double searchRoot(int depth, double alpha, double beta) {
 #else
   for (int i = 0; i < nRoot; i++) {
     int m = rootM[i];
+    const int rootCap = board[(m >> 7) & 127] != 0 || ((m >> 14) & 1);
     doMove(m);
 #endif
     int chk = inCheck();
@@ -2346,7 +2350,14 @@ static double searchRoot(int depth, double alpha, double beta) {
     double v;
     if (first) v = -search(nd, -beta, -alpha, 1, 1, 1);
     else {
-      v = -search(nd, -alpha - 1, -alpha, 1, 0, 1);
+      /* (P130, 2026-12-11) the root's late quiet moves at a reduced depth first, as at any other node: from the P130-th move,
+         P131 percent of the table's reduction; a move that then beats alpha is searched again at the full depth */
+      int rr = 0;
+#ifndef MT
+      if (P[130] && depth >= 3 && i >= P[130] && !chk && !rootCap) { rr = LMRX[depth < 63 ? depth : 63][i + 1 < 63 ? i + 1 : 63] * P[131] / 102400; if (rr > nd - 1) rr = nd - 1; if (rr < 0) rr = 0; }
+#endif
+      v = -search(nd - rr, -alpha - 1, -alpha, 1, 0, 1);
+      if (rr && v > alpha && !stopFlag) v = -search(nd, -alpha - 1, -alpha, 1, 0, 1);
       if (v > alpha && v < beta) v = -search(nd, -beta, -alpha, 1, 1, 1);
     }
 #ifdef MT

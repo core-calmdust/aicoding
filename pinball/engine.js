@@ -218,7 +218,7 @@
         if (p.t === 's') { const c = segClosest(b.x, b.y, p.ax, p.ay, p.bx, p.by); qx = c[0]; qy = c[1]; } else { qx = p.x; qy = p.y; }
         let dx = b.x - qx, dy = b.y - qy; d = hyp(dx, dy); rr = p.r + BR;
         if (d >= rr) continue;
-        if (p.kind === 'gate') { const G2 = T.gates.find(g => g.p === p); const ex = p.bx - p.ax, ey = p.by - p.ay, side = (b.x - p.ax) * ey - (b.y - p.ay) * ex; const vcross = b.vx * ey - b.vy * ex; if (G2 && (vcross * G2.dir < 0 || side * G2.dir < 0)) { G2.open = 1; if (W.t - (G2.t || 0) > .25) { G2.t = W.t; emit('gate', { id: p.id, ball: b.id }); } continue; } }
+        if (p.kind === 'gate') { const G2 = T.gates.find(g => g.p === p); const ex = p.bx - p.ax, ey = p.by - p.ay, side = (b.x - p.ax) * ey - (b.y - p.ay) * ex; const vcross = b.vx * ey - b.vy * ex; if (G2 && vcross * G2.dir < 0) /* one-way: it swings open only for a ball moving the allowed way */ { G2.open = 1; if (W.t - (G2.t || 0) > .25) { G2.t = W.t; emit('gate', { id: p.id, ball: b.id }); } continue; } }
         if (d < 1e-6) { dx = 0; dy = 1; d = 1; }
         const nx = dx / d, ny = dy / d, pen = rr - d;
         b.x += nx * pen; b.y += ny * pen;

@@ -3,34 +3,35 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script src="../shared/freshpage.js?v=1"></script>
 <script src="../shared/latinfs.js?v=2l14"></script>
 <script src="../shared/pcscale.js?v=4"></script>
 <script src="../shared/titlefit.js?v=1" defer></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=4"></script>
-<meta name="theme-color" content="#e9f4f0">
-<title>ゼロイチならべ</title>
+<meta name="theme-color" content="#10141d">
+<title>ビットパネル</title>
 <meta name="description" content="マスに0と1を置いていく論理パズル。同じ数字は3つ並べず、どの行・列も0と1が半分ずつ、同じ並びの列は作れません。解が一つに決まる1800ステージ、＝×しるし・ブロックなどの変わり種200問、今日の問題とランキング。">
-<meta property="og:title" content="ゼロイチならべ">
+<meta property="og:title" content="ビットパネル">
 <meta property="og:description" content="マスに0と1を置いていく論理パズル。1800ステージと変わり種200問、今日の問題とランキング。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://core-calmdust.github.io/aicoding/zeroone/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/zeroone.webp">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f9c8a'/%3E%3Crect x='7' y='17' width='24' height='30' rx='7' fill='%23e6f5f0'/%3E%3Crect x='33' y='17' width='24' height='30' rx='7' fill='%23ffdcc8'/%3E%3Ctext x='19' y='40' font-family='Arial' font-weight='700' font-size='20' text-anchor='middle' fill='%2323786a'%3E0%3C/text%3E%3Ctext x='45' y='40' font-family='Arial' font-weight='700' font-size='20' text-anchor='middle' fill='%23c05a33'%3E1%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23283b3e'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='%23112528'/%3E%3Crect x='9' y='17' width='22' height='30' rx='6' fill='%231f3235' stroke='%233fd9b8' stroke-width='3'/%3E%3Crect x='33' y='17' width='22' height='30' rx='6' fill='%23ff8a5e'/%3E%3Ctext x='20' y='40' font-family='Arial' font-weight='700' font-size='20' text-anchor='middle' fill='%233fd9b8'%3E0%3C/text%3E%3Ctext x='44' y='40' font-family='Arial' font-weight='700' font-size='20' text-anchor='middle' fill='%233a1a10'%3E1%3C/text%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=37"><link rel="stylesheet" href="../shared/axbook.css?v=18">
+<link rel="stylesheet" href="app.css?v=38"><link rel="stylesheet" href="../shared/axbook.css?v=18">
 </head>
-<body data-theme="mint" data-screen="home">
+<body data-theme="night" data-screen="home">
 <div class="bgscene" aria-hidden="true"></div>
 <div id="app">
   <section class="screen" id="home">
     <header class="top">
       <div class="brand">
         <a class="series" href="../atlas/" data-i18n="series">世界のボドゲ大百科</a>
-        <button class="logo" id="logo" type="button"><svg class="lgmark" viewBox="0 0 64 40" aria-hidden="true"><rect class="lg0" x="3" y="6" width="27" height="28" rx="7"/><rect class="lg1" x="34" y="6" width="27" height="28" rx="7"/><text class="lt0" x="16.5" y="27">0</text><text class="lt1" x="47.5" y="27">1</text></svg><span data-i18n="title">ゼロイチならべ</span></button>
+        <button class="logo" id="logo" type="button"><svg class="lgmark" viewBox="0 0 64 40" aria-hidden="true"><rect class="lg0" x="3" y="6" width="27" height="28" rx="7"/><rect class="lg1" x="34" y="6" width="27" height="28" rx="7"/><text class="lt0" x="16.5" y="27">0</text><text class="lt1" x="47.5" y="27">1</text></svg><span data-i18n="title">ビットパネル</span></button>
       </div>
       <span class="sp"></span>
       <div class="icons">
@@ -100,32 +101,32 @@
 
 <script src="engine.js?v=4"></script>
 <script src="../shared/dailyvar.js?v=1"></script>
-<script src="i18n.js?v=4"></script>
+<script src="i18n.js?v=5"></script>
 <script src="sound.js?v=4"></script>
-<script src="board.js?v=11"></script>
+<script src="board.js?v=13"></script>
 <script src="../sudoku/firebase-config.js?v=ac2"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=2"></script>
 <script src="../shared/chars/roster.js?v=3"></script>
-<script src="../shared/chars/i18n.js?v=7"></script>
+<script src="../shared/chars/i18n.js?v=9"></script>
 <script src="../shared/chars/chars.js?v=8"></script>
 <script src="../shared/chars/talk.js?v=1"></script>
 <script src="../shared/skins/skins.js?v=7"></script>
 <script src="../shared/gacha-econ.js?v=2"></script>
-<script src="../shared/axbook.js?v=23"></script>
+<script src="../shared/axbook.js?v=25"></script>
 <script src="meta.js?v=11"></script>
 <script src="../shared/wheelback.js?v=1"></script>
-<script src="../shared/pauseveil.js?v=3"></script>
+<script src="../shared/pauseveil.js?v=4"></script>
 <script src="../shared/clearcenter.js?v=1"></script>
 <script src="../shared/sharecard.js?v=4"></script>
-<script src="app.js?v=35"></script>
+<script src="app.js?v=36"></script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="rules.js?v=7"></script>
+<script src="rules.js?v=8"></script>
 <script src="../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
 <script src="../shared/homeback.js?v=2"></script>
-<script src="../shared/atlas.js?v=20261211glr"></script>
+<script src="../shared/atlas.js?v=20261211glr2"></script>
 <script src="../shared/playtime.js?v=1" data-g="zeroone"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac2l14"></script>
-<script src="../shared/atlas-account.js?v=20261211glr"></script>
+<script src="../shared/atlas-account.js?v=20261211glr2"></script>
 </body>
 </html>

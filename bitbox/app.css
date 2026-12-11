@@ -8,7 +8,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 #top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #top .hb:hover,#top .home:hover{background:rgba(255,255,255,.1)}
 .brand{display:flex;align-items:baseline;gap:6px;margin-left:4px;white-space:nowrap}
-.brand b{font-size:19px;letter-spacing:.08em;color:var(--yel);text-shadow:0 0 10px rgba(255,210,63,.45)}
+.brand{align-items:center}.brand img{height:26px;width:auto;display:block;image-rendering:pixelated}
 .brand span{font-size:12px;letter-spacing:.2em;color:var(--cyan)}
 .brand i{font-style:normal;font-size:10px;padding:1px 5px;border-radius:4px;background:#45d6a0;color:#05070d;letter-spacing:.08em}
 .sp{flex:1}
@@ -45,6 +45,10 @@ body.nocrt #disp{filter:none}
 .pbA{background:radial-gradient(circle at 40% 32%,#fff3a8,#ffd23f 55%,#d9a400);box-shadow:0 6px 0 #6b5200,0 0 0 3px rgba(0,0,0,.35);margin-bottom:26px}
 .pbB{background:radial-gradient(circle at 40% 32%,#c8f6ff,#2ec4e6 55%,#127e98);box-shadow:0 6px 0 #0b4a5a,0 0 0 3px rgba(0,0,0,.35)}
 .pb.on{transform:translateY(5px);box-shadow:0 1px 0 #000,0 0 0 3px rgba(0,0,0,.35)}
+/* the tutorial line for scripts the arcade font can't spell: the in-game box, laid over the top of the screen */
+#tutCap{position:fixed;transform:translateX(-50%);width:max-content;box-sizing:border-box;z-index:4;padding:.3em .8em;border-radius:3px;background:rgba(0,0,0,.82);border:2px solid #5b5fb5;color:#fff;font-weight:700;line-height:1.35;text-align:center;pointer-events:none}
+#tutCap.ok{border-color:#ffd23f;color:#ffd23f}
+.card .tnote{margin:12px 0 4px;color:#cfc6ff;font-size:14px;text-align:center}
 #startHint small{display:block;margin-top:5px;font-size:12px;letter-spacing:.03em;color:#cfc6ff;text-align:center}
 #startHint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;padding:10px 22px;border-radius:999px;background:rgba(10,6,25,.75);border:1px solid var(--line);color:var(--yel);font-size:17px;letter-spacing:.06em;animation:blink 1.2s steps(2) infinite;pointer-events:none;white-space:nowrap}
 @keyframes blink{50%{opacity:.35}}
@@ -60,3 +64,14 @@ body.nocrt #disp{filter:none}
 .card .keys kbd{font:inherit;font-size:12.5px;padding:2px 7px;border-radius:5px;background:#2b2350;border:1px solid #5b5fb5;color:#fff;white-space:nowrap;justify-self:start}
 @media (hover:hover) and (pointer:fine) and (min-width:760px){.card{width:min(540px,calc(100vw - 40px));padding:26px 26px}.card h2{font-size:26px}.card .mi{font-size:19px;padding:14px}.card p{font-size:16px}.card .keys{font-size:15.5px}}
 html[dir=rtl] .card{direction:rtl}
+
+/* turned sideways on a phone locked upright (app.js applyRot): the body is turned a quarter clockwise, sized VW × VH */
+body.rot{position:fixed;top:0;left:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+body.rot .card{width:min(440px,calc(100% - 28px));max-height:calc(100% - 40px)}
+#top #btnRot{display:none}
+@media (pointer:coarse){#top #btnRot{display:grid}}
+#top #btnRot[aria-pressed="true"]{border-color:var(--yel);color:var(--yel)}
+/* the F key: in the options and under the start hint */
+kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;border:1px solid rgba(207,198,255,.55);border-bottom-width:2px;font:inherit;font-size:.85em;line-height:1.35;text-align:center;color:#efeaff;background:rgba(255,255,255,.06)}
+.pop .row kbd{margin-left:6px;opacity:.8}
+#startHint small.fk{color:#a49bd0}

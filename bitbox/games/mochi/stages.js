@@ -151,6 +151,23 @@ const BONUS = {
     [28, 140, 180],
   ],
 };
+// TUTORIAL (こあ 2026-12-11「文字だらけのあそびかたは誰も読まない。チュートリアルステージを」): ten tiny lessons on the real
+// game, each with one short line (bitbox/js/i18n.js key) and a goal: 'dango' (take them all), 'hop' (jump a small yokai),
+// 'kick' (kick a stunned one), 'moon' (the Moon Mochi). Dying only restarts the lesson.
+const TUT = [
+  { key: 'tut1', goal: 'dango', theme: 'bamboo', start: [6, 27], perch: [18, 7], build: [F(27, 0, 39, 'solid'), Dg(27, [16, 24, 32])] },
+  { key: 'tut2', goal: 'dango', theme: 'bamboo', start: [4, 27], perch: [18, 7], build: [F(27, 0, 39, 'solid'), ['block', 15, 25, 16, 26], ['block', 27, 24, 28, 26], Dg(24, [10]), Dg(24, [28]), Dg(27, [22, 35])] },
+  { key: 'tut3', goal: 'dango', theme: 'bamboo', start: [5, 27], perch: [18, 7], build: [F(27, 0, 39, 'solid'), F(22, 9, 30), Ld(11, 22, 27), Dg(22, [16, 21, 27])] },
+  { key: 'tut4', goal: 'dango', theme: 'shrine', start: [4, 27], perch: [18, 7], build: [F(27, 0, 39, 'solid'), F(22, 10, 30), ['spring', 13, 27], Dg(22, [19, 24, 29])] },
+  { key: 'tut5', goal: 'dango', theme: 'shrine', start: [20, 22], perch: [18, 7], build: [F(27, 0, 39, 'solid'), F(22, 0, 39), Dg(27, [12, 28])] },
+  { key: 'tut6', goal: 'dango', theme: 'shrine', start: [27, 27], perch: [18, 7], build: [F(27, 0, 39, 'solid'), ['block', 18, 20, 19, 26], Dg(27, [4, 11])] },
+  { key: 'tut7', goal: 'hop', theme: 'workshop', start: [5, 27], perch: [18, 7], build: [F(27, 0, 39, 'solid'), En('tanuki', 30, 27, -1)] },
+  { key: 'tut8', goal: 'kick', theme: 'workshop', start: [5, 27], perch: [18, 7], build: [F(27, 0, 39, 'solid'), ['fan', 11, 27], En('wisp', 33, 27, -1)] },
+  { key: 'tut9', goal: 'dango', theme: 'castle', start: [4, 27], perch: [18, 7], oniWait: 60, build: [F(27, 0, 39, 'solid'), F(22, 6, 33), Ld(8, 22, 27), Ld(31, 22, 27), Dg(22, [14, 20, 26]), En('oni', 24, 27, -1)] },
+  { key: 'tut10', goal: 'moon', theme: 'moon', start: [4, 27], perch: [18, 17], build: [F(27, 0, 39, 'solid'), F(22, 4, 35), F(17, 12, 27), Ld(7, 22, 27), Ld(32, 22, 27), Ld(13, 17, 22), Ld(26, 17, 22), Dg(27, [20, 36]), Dg(22, [10, 29]), Dg(17, [15, 25])] },
+];
+TUT.forEach(t => { t.name = 'TUTORIAL'; t.music = 'st1'; t.bonus = 0; t.throwEvery = 1e9; });
+window.MochiTutorial = TUT;
 window.MochiStages = STAGES;
 window.MochiBonus = BONUS;
 })();
