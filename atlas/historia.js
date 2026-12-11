@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { molereversi: 'av/pikomogu-1', icereversi: 'av/hauzarashi-1', blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', vanished: 'av/loupenguin-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', sumcross: 'av/hamster-0', quilt: 'av/teddy-0', zeroone: 'av/buriki-1', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { molereversi: 'av/pikomogu-1', icereversi: 'av/hauzarashi-1', blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', vanished: 'av/loupenguin-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', sumcross: 'av/hamster-0', quilt: 'av/teddy-0', zeroone: 'av/buriki-1', pearl: 'av/jelly-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/gzhelin-1', agon: 'av/hexthrone-1', fanorona: 'av/akashiamo-1',
     alquerque: 'av/linemo-1', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/postmo-1', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/rosetton-1', konane: 'av/papamoo-1', senet: 'av/senetta-1', janggi: 'av/jangpanda-1', ludo: 'av/yadorin-1', carrom: 'av/mannakame-1', crokinole: 'av/nijuppo-1', hockey: 'av/fuwarink-1', botao: 'av/tampinha-1', amazons: 'av/kerodan-1', peg: 'av/anapoko-1', shanghai: 'av/peacock-0', latrunculi: 'av/tabula-1', foxgeese: 'av/jujika-1', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/starhole-1', breakthrough: 'av/goaltan-1', domino: 'av/hariyama-1', patolli: 'av/petaten-1', hitblow: 'av/boss-hitblow-1-0', riichi: 'av/peacock-0', gbmj: 'av/chun-0', chaturaji: 'av/mayuran-1' };
@@ -69,7 +69,7 @@
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
   // (keep atlas/index.html's light Historia IDS the same — the home's buttons read that one before this file is loaded; CI: tools/check-lite.js)
-  const IDS = new Set('molereversi icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished sumcross quilt zeroone'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('molereversi icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished sumcross quilt zeroone pearl'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -1348,6 +1348,40 @@
       const star = (x, y, r) => { let d = ''; for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * .45 : r; d += (q ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); } return d + 'z'; };
       (s.s || []).forEach(([x, y], q) => { const cx = PD + x * S + S / 2, cy = PD + y * S + S / 2;
         body += `<g class="pc" style="--d:${dd + q * 300}ms"><path d="${star(cx, cy + 1.5, 12)}" fill="rgba(90,60,30,.25)"/><path d="${star(cx, cy, 12)}" fill="#f4c64f" stroke="#b9852a" stroke-width="1.3" stroke-linejoin="round"/><path d="${star(cx, cy, 7.6)}" fill="none" stroke="#fff6d6" stroke-width="1" stroke-dasharray="1.8 1.6"/></g>`; });
+    } else if (T === 'pearl') {   // パールめぐり (2026-12-11): a Masyu-type loop on a velvet jewellery tray — s.n the size, s.p = the cells row by row
+      // ('.' empty, 'w' white pearl, 'b' black pearl), s.o = [[x, y]] the loop's cells in order; the gold silk cord is laid along it a step at a time
+      // (the last step closes the loop), the pearls sit on the cord. Dusty-rose velvet in a mitred wooden frame, stitched seams between the cells.
+      const S = 34, n = s.n || 6, P = s.p || '', O = s.o || []; W = n * S + PD * 2; H = n * S + PD * 2;
+      const X = x => PD + x * S + S / 2, Y = y => PD + y * S + S / 2, F = 13, a0 = PD - F, a1 = PD + n * S + F, g0 = PD - 3, gw = n * S + 6;
+      out.push(`<defs><linearGradient id="hsPlWd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c38a55"/><stop offset=".55" stop-color="#a26a3c"/><stop offset="1" stop-color="#83522c"/></linearGradient>`
+        + `<radialGradient id="hsPlVv" cx=".42" cy=".38" r=".75"><stop offset="0" stop-color="#d9a3a8"/><stop offset=".7" stop-color="#c58890"/><stop offset="1" stop-color="#a96a74"/></radialGradient>`
+        + `<radialGradient id="hsPlW" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#f7efe1"/><stop offset=".85" stop-color="#e2d3b9"/><stop offset="1" stop-color="#cdbb9b"/></radialGradient>`
+        + `<radialGradient id="hsPlB" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="#9aa8bf"/><stop offset=".4" stop-color="#4d586e"/><stop offset=".85" stop-color="#262d3d"/><stop offset="1" stop-color="#1a1f2b"/></radialGradient></defs>`);
+      // the frame: four mitred boards with a little grain, a lighter lip where it meets the velvet
+      out.push(`<rect class="bd" x="${a0}" y="${a0}" width="${a1 - a0}" height="${a1 - a0}" rx="6" fill="url(#hsPlWd)" stroke="#6b4124" stroke-width="1.4"/>`);
+      [[a0, a0, g0, g0], [a1, a0, g0 + gw, g0], [a0, a1, g0, g0 + gw], [a1, a1, g0 + gw, g0 + gw]].forEach(([x1, y1, x2, y2]) => out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#5e381d" stroke-opacity=".45" stroke-width="1"/>`));
+      for (let q = 0; q < 3; q++) { const o = 3.2 + q * 3.3, w = 1.2 + (q % 2) * .8, L = a0 + 10 + q * 7, R = a1 - 10 - q * 5;
+        out.push(`<path d="M${L} ${a0 + o}q${(R - L) / 3} ${w} ${(R - L) / 2} 0t${(R - L) / 2} 0M${L + 4} ${a1 - o}q${(R - L) / 3} ${-w} ${(R - L) / 2} 0t${(R - L) / 2 - 4} 0M${a0 + o} ${L + 3}q${w} ${(R - L) / 3} 0 ${(R - L) / 2}t0 ${(R - L) / 2}M${a1 - o} ${L}q${-w} ${(R - L) / 3} 0 ${(R - L) / 2}t0 ${(R - L) / 2}" fill="none" stroke="#5e381d" stroke-opacity=".22" stroke-width=".8"/>`); }
+      out.push(`<rect x="${a0 + 1.5}" y="${a0 + 1.5}" width="${a1 - a0 - 3}" height="${a1 - a0 - 3}" rx="5" fill="none" stroke="#e7b883" stroke-opacity=".45" stroke-width="1"/>`);
+      // the velvet: a soft rose with a nap of tiny specks, shaded in towards the frame
+      out.push(`<rect x="${g0}" y="${g0}" width="${gw}" height="${gw}" rx="3" fill="url(#hsPlVv)"/>`);
+      let nap = ''; for (let q = 0; q < 140; q++) { const h1 = (q * 9301 + 49297) % 233280 / 233280, h2 = (q * 4271 + 12345) % 99991 / 99991;
+        nap += `<circle cx="${(g0 + 2 + h1 * (gw - 4)).toFixed(1)}" cy="${(g0 + 2 + h2 * (gw - 4)).toFixed(1)}" r=".7" fill="${q % 3 ? '#fff' : '#7c3b47'}" opacity="${q % 3 ? .13 : .16}"/>`; }
+      out.push(nap);
+      out.push(`<rect x="${g0 + 2}" y="${g0 + 2}" width="${gw - 4}" height="${gw - 4}" rx="2" fill="none" stroke="#6e2f3a" stroke-opacity=".28" stroke-width="4"/><rect x="${g0 + 4}" y="${g0 + 4}" width="${gw - 8}" height="${gw - 8}" rx="2" fill="none" stroke="#6e2f3a" stroke-opacity=".1" stroke-width="5"/>`);
+      out.push(`<rect x="${g0 - .6}" y="${g0 - .6}" width="${gw + 1.2}" height="${gw + 1.2}" rx="3.5" fill="none" stroke="#f0c896" stroke-opacity=".55" stroke-width="1"/>`);
+      // the stitched seams between the cells, and a row of stitching round the edge of the velvet
+      for (let q = 1; q < n; q++) out.push(`<line x1="${PD + q * S}" y1="${PD + 2}" x2="${PD + q * S}" y2="${PD + n * S - 2}" stroke="#f6dcdc" stroke-opacity=".55" stroke-width="1" stroke-linecap="round" stroke-dasharray="3.2 2.8"/><line x1="${PD + 2}" y1="${PD + q * S}" x2="${PD + n * S - 2}" y2="${PD + q * S}" stroke="#f6dcdc" stroke-opacity=".55" stroke-width="1" stroke-linecap="round" stroke-dasharray="3.2 2.8"/>`);
+      out.push(`<rect x="${PD + 1}" y="${PD + 1}" width="${n * S - 2}" height="${n * S - 2}" rx="2" fill="none" stroke="#f6dcdc" stroke-opacity=".5" stroke-width="1" stroke-dasharray="3.2 2.8"/>`);
+      // the cord: one step of it a cell to the next, each with its shadow, the gold silk and a twist of light along it
+      O.forEach(([x, y], q) => { const [u, v] = O[(q + 1) % O.length], d = `M${X(x)} ${Y(y)}L${X(u)} ${Y(v)}`;
+        body += `<g class="pc" style="--d:${dd + q * 85}ms" fill="none"><path d="M${X(x)} ${Y(y) + 1.6}L${X(u)} ${Y(v) + 1.6}" stroke="rgba(80,25,35,.32)" stroke-width="5" stroke-linecap="round"/><path d="${d}" stroke="#b5862e" stroke-width="4.6" stroke-linecap="round"/>`
+          + `<path d="${d}" stroke="#e3bd5e" stroke-width="3" stroke-linecap="round"/><path d="${d}" stroke="#fff0c0" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="1.6 3" opacity=".85"/></g>`; });
+      // the pearls, strung on the cord: a soft shadow, the nacre and a gleam (white = creamy with a pink rim, black = deep grey-blue)
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = P[y * n + x]; if (c !== 'w' && c !== 'b') continue;
+        const cx = X(x), cy = Y(y), r = 11.5, wt = c === 'w';
+        body += `<g class="cl" style="--d:${(x + y) * 35}ms"><ellipse cx="${cx + 1}" cy="${cy + 3.2}" rx="${r}" ry="${r * .82}" fill="rgba(70,20,30,.3)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${wt ? 'hsPlW' : 'hsPlB'})" stroke="${wt ? '#b7a17c' : '#141923'}" stroke-width=".8"/>`
+          + `<circle cx="${cx}" cy="${cy}" r="${r - 1.4}" fill="none" stroke="${wt ? '#f3c7cf' : '#7fa4b8'}" stroke-opacity="${wt ? .45 : .35}" stroke-width="1.2"/><ellipse cx="${cx - 3.6}" cy="${cy - 4.2}" rx="3.6" ry="2.4" transform="rotate(-30 ${cx - 3.6} ${cy - 4.2})" fill="#fff" opacity="${wt ? .95 : .7}"/><circle cx="${cx + 4.2}" cy="${cy + 4.6}" r="1.1" fill="#fff" opacity="${wt ? .5 : .3}"/></g>`; }
     } else if (T === 'zeroone') {   // ゼロイチならべ (2026-12-11): a binary puzzle on a mint card — s.p = rows of the givens ('0' '1', '.' an empty
       // cell), s.f = [[x, y, d]] the digits that drop in, in the order given; s.m = [[x, y, 'r'|'d', '='|'x']] the variants' marks between a cell and
       // its right / lower neighbour. Teal 0 tiles and coral 1 tiles as in the game, each set a hair askew like a tile put down by hand.
