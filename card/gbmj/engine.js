@@ -3,7 +3,7 @@
 // 一般形・七対・国士の向聴数は mahjong/engine.js（MJ）の核をそのまま使い、全不靠・組合龍の向聴数をここで足す。
 (function (root) {
 'use strict';
-const MJ = root.MJ || (typeof require !== 'undefined' ? require('../mahjong/engine.js') : null);
+const MJ = root.MJ || (typeof require !== 'undefined' ? require('../../mahjong/engine.js') : null);
 const GBFan = root.GBFan || (typeof require !== 'undefined' ? require('./fan.js') : null);
 
 const N_TILES = 144;

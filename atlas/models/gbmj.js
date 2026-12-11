@@ -1,12 +1,12 @@
 /* =====================================================================
-   国標麻将（gbmj/、2026-11-28）— the portal's showcase, the same make as 麻雀 riichi（atlas/models/riichi.js, copied and
+   国標麻将（card/gbmj/、2026-11-28）— the portal's showcase, the same make as 麻雀 riichi（atlas/models/riichi.js, copied and
    changed): an automatic table in play, the table itself being the place.
-     the 臙脂 felt of gbmj/ (a calm deep crimson, as images/mahjong/tex/felt-red.webp) inside walnut rails; the centre console with
+     the 臙脂 felt of card/gbmj/ (a calm deep crimson, as images/mahjong/tex/felt-red.webp) inside walnut rails; the centre console with
      its round display (東1局) and the four score windows; the four walls of jade-backed tiles (144 tiles: 18 stacks of two a side),
      one of them broken open where the deal began; each player's 13 tiles standing (8点縛り-ready hands of the Chinese rules),
      the discards of each river, and each player's flowers laid face up beside the hand (花牌, no dora, no riichi stick).
    Tile faces: the game's own painter (mahjong/tiles.js MJTiles.canvas, flowers 34–41), loaded with this file.
-   The game itself is played on its own page (gbmj/?go=…, from the card): the portal's 3D table only shows it.
+   The game itself is played on its own page (card/gbmj/?go=…, from the card): the portal's 3D table only shows it.
    ===================================================================== */
 (function () {
   'use strict';
@@ -56,7 +56,7 @@
     const body = mesh(RB(S + 1.4, H - .1, S + 1.4, .2, 2), M({ color: 0x241a14, roughness: .55 }), 0, (H - .1) / 2, 0); g.add(body);
     const wm = mat('wood', () => M({ map: wood('gbwood', '#7a4a2a', '#3a2010'), roughness: .28 }));
     for (let k = 0; k < 4; k++) { const r = mesh(RB(S + 1.4, .34, .7, .14, 2), wm, 0, H + .07, S / 2 + .35); const p = new TT.Group(); p.add(r); p.rotation.y = k * Math.PI / 2; g.add(p); }
-    // the felt: gbmj/'s calm 臙脂 (the colour of felt-red.webp on the table)
+    // the felt: card/gbmj/'s calm 臙脂 (the colour of felt-red.webp on the table)
     const felt = canvasTex('gbfelt', 512, 512, c => {
       const gr = c.createRadialGradient(256, 256, 40, 256, 256, 380); gr.addColorStop(0, '#6a2b33'); gr.addColorStop(1, '#3b151b'); c.fillStyle = gr; c.fillRect(0, 0, 512, 512);
       for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},.035)`; c.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 1.5); }

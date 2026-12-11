@@ -238,7 +238,7 @@ function draw() {
   const btn = (st.k === 'info' || st.k === 'result' || (st.k === 'quiz' && okShown) || (st.k === 'task' && okShown && lastStop())) ? `<div class="btns"><button class="btn pri" data-next>${esc(U('next'))}</button></div>` : '';
   layer.innerHTML = `<svg class="tu-veil" width="${W}" height="${H}"><defs><mask id="lsM"><rect width="${W}" height="${H}" fill="white"/>${holes}</mask></defs><rect width="${W}" height="${H}" fill="rgba(20,6,10,${st.k === 'info' || st.k === 'quiz' ? .45 : .28})" mask="url(#lsM)"/></svg>`
     + rings.map(r => `<i class="tu-ring" style="left:${r.l}px;top:${r.t}px;width:${r.r - r.l}px;height:${r.b - r.t}px"></i>`).join('')
-    + `<div class="tu-bub ls-bub${st.center || (st.k === 'info' && !rings.length) || st.k === 'quiz' ? ' center' : ''}"><div class="tu-top"><img class="ls-g" src="../images/atlas/av/chun-0.webp" alt=""><b>${esc(head)}</b><em class="ls-n">${esc(TX(LS.title))}</em><span>${esc(prog)}</span><button class="tu-x" data-x aria-label="close">×</button></div>${body}${wrongLine}${okLine}${btn}</div>`;
+    + `<div class="tu-bub ls-bub${st.center || (st.k === 'info' && !rings.length) || st.k === 'quiz' ? ' center' : ''}"><div class="tu-top"><img class="ls-g" src="../../images/atlas/av/chun-0.webp" alt=""><b>${esc(head)}</b><em class="ls-n">${esc(TX(LS.title))}</em><span>${esc(prog)}</span><button class="tu-x" data-x aria-label="close">×</button></div>${body}${wrongLine}${okLine}${btn}</div>`;
   const b = layer.querySelector('.tu-bub');
   if (side) { b.classList.add('side'); b.style.left = (document.documentElement.dir === 'rtl' ? 10 : W - b.offsetWidth - 10) + 'px'; b.style.top = Math.max(8, (H - b.offsetHeight) / 2) + 'px'; }   // (右から左の言語は結果の表が右、吹き出しは左)
   if (!b.classList.contains('center') && !side) {
@@ -309,9 +309,9 @@ function room0(tab, cat) {
     return `<button class="gx-card${r && r.pass ? ' done' : ''}" data-id="${ls.id}" style="--cc:${CAT_COL[ls.cat] || '#a3283a'}"><span class="gx-no">${String(i + 1).padStart(2, '0')}</span><i class="gx-qn">${esc(t('lxQn', { n: ls.stages.length }))}</i>${fanOf(ls)}
       <b dir="auto">${esc(TX(ls.title))}</b><small dir="auto">${esc(TX(ls.point))}</small><span class="gx-ft2">${starRow(stars(r))}<em>${r ? esc(t('lxBest', { n: r.best || 0 })) : esc(t('lxNew'))}</em></span></button>`; }).join('')}</div>`;
   const html = `<div class="gx">
-    <aside class="gx-side"><div class="gx-say"><b>${esc(t('lxGuide'))}</b>${esc(say)}</div><img class="gx-art" src="../images/atlas/av/chun-0.webp" alt="" draggable="false">
+    <aside class="gx-side"><div class="gx-say"><b>${esc(t('lxGuide'))}</b>${esc(say)}</div><img class="gx-art" src="../../images/atlas/av/chun-0.webp" alt="" draggable="false">
       <div class="gx-prog">${ring}<span><b>${done}</b><small>/ ${all}</small></span><em>${esc(t('lxPassed'))}</em></div></aside>
-    <div class="gx-main"><header class="gx-h"><img class="gx-mini" src="../images/atlas/av/chun-0.webp" alt=""><b class="gx-tt">${esc(t('lxT'))}</b><span class="gx-pm"><b>${done}</b>/${all}</span><button class="gx-x" data-a="close" aria-label="${esc(t('close'))}">✕</button></header>
+    <div class="gx-main"><header class="gx-h"><img class="gx-mini" src="../../images/atlas/av/chun-0.webp" alt=""><b class="gx-tt">${esc(t('lxT'))}</b><span class="gx-pm"><b>${done}</b>/${all}</span><button class="gx-x" data-a="close" aria-label="${esc(t('close'))}">✕</button></header>
       <nav class="gx-tabs"><button class="${rmTab === 'r' ? 'on' : ''}" data-tab="r">${IC_R}<span><b>${esc(t('lxRules'))}</b><small>${rDone} / ${rAll}</small></span></button>
         <button class="${rmTab === 'l' ? 'on' : ''}" data-tab="l">${IC_L}<span><b>${esc(t('lxLessons'))}</b><small>${passN(LL)} / ${LL.length}</small></span></button></nav>
       <div class="gx-body">${rmTab === 'r' ? `<p class="gx-cdesc">${esc(t('lxCourseD'))}</p>${road}` : cats + cards}</div></div></div>`;

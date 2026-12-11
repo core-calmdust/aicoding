@@ -5,7 +5,7 @@
 'use strict';
 const GB = root.GB || (typeof require !== 'undefined' ? require('./engine.js') : null);
 const GBFan = root.GBFan || (typeof require !== 'undefined' ? require('./fan.js') : null);
-const MJ = root.MJ || (typeof require !== 'undefined' ? require('../mahjong/engine.js') : null);
+const MJ = root.MJ || (typeof require !== 'undefined' ? require('../../mahjong/engine.js') : null);
 const T = GB.T;
 const suit = t => t < 27 ? (t / 9 | 0) : 3;
 const num = t => t % 9 + 1;

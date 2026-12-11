@@ -517,7 +517,7 @@
       b('riichi3', { body: 'table', c: [0x8a5a38, 0x1f7a4a, 0x2a477a] }, 'キクチホー|Kikuowl|菊池咕|菊池咕|기쿠치호|Кикуоул|किकुआउल|كيكوأول'),
       b('riichi4', { body: 'sangen', c: [0x2f8a5a, 0xf0f8e8, 0xd8283c], cape: 0xd8283c }, 'サンゲンドラ|Sangendra|三元龙宝|三元龍寶|산겐도라|Сангендра|सांगेंड्रा|سانغيندرا'),
     ],
-    // 国標麻将 (gbmj/, 2026-11-29): the story of the official rules — the pandas of Chengdu (the WMO world championship, 2007), the
+    // 国標麻将 (card/gbmj/, 2026-11-29): the story of the official rules — the pandas of Chengdu (the WMO world championship, 2007), the
     // sparrow who keeps the eight flowers, the old coin of the ancient tile-money (萬 = 10,000 coins), the owl who wrote the 81 fan
     // down, the crane referee of the 1998 rules, the tiger of the 8-point minimum, and the dragon of the Big Four Winds (88 pts, UR)
     gbmj: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/gbmj.js — the 發 tile panda, the flower tiles' sparrow, the cash coins, the 81-fan scroll, the wall's crane referee, the 8-point scoreboard tiger, the four winds' dragon

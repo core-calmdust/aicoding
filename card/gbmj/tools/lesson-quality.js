@@ -17,7 +17,7 @@
 //      答え＝ロン8点以上の牌がいちばん多い組み合わせ（ほかより3枚以上多い。全求人の単騎はほかが0枚）、どの組み合わせも8点に届かなければ「見送る」。
 //      英語：「1 tiles」「a 8-point」、番の英語名の取りちがえ（Fully Concealed (2)・Concealed Hand (4)）。
 global.window = global;
-const MJ = require('../../mahjong/engine.js'); global.MJ = MJ;
+const MJ = require('../../../mahjong/engine.js'); global.MJ = MJ;
 const GB = require('../engine.js'); global.GB = GB;
 const GBFan = require('../fan.js'); global.GBFan = GBFan;
 const GBAI = require('../ai.js');

@@ -1882,7 +1882,7 @@
       [[.55, .95, .2], [.78, .78, .02]].forEach(([x, y, z]) => { const d = ball(.07, dotM); d.position.set(x, y0 + y, z); g.add(d); });
       return g;
     },
-    gbmj() {   // 国標麻将 (gbmj/, 2026-11-29): a corner of the crimson-felt table — three tiles of the hand standing along the far rail
+    gbmj() {   // 国標麻将 (card/gbmj/, 2026-11-29): a corner of the crimson-felt table — three tiles of the hand standing along the far rail
       // (jade backs, as at the game's table), and the big 發 hopping in: the green dragon, China's own mahjong
       const felt = M({ map: X.canvasTex('icgbf', 256, 256, (c, W) => { c.fillStyle = '#5e1a20'; c.fillRect(0, 0, W, W); for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,220,220' : '40,0,6'},${(Math.random() * .05).toFixed(3)})`; c.fillRect(Math.random() * W, Math.random() * W, 2, 2); }
         c.strokeStyle = 'rgba(40,6,10,.45)'; c.lineWidth = 3; c.strokeRect(W * .12, W * .12, W * .76, W * .76); }), roughness: .95 });

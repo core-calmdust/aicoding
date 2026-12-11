@@ -1,6 +1,6 @@
-/* 国標麻将（gbmj/、2026-11-28）— the Atlas' adapter for the game card, the same make as 麻雀 riichi（atlas/games/riichi-card.js）:
+/* 国標麻将（card/gbmj/、2026-11-28）— the Atlas' adapter for the game card, the same make as 麻雀 riichi（atlas/games/riichi-card.js）:
    the portal draws the card as for every game — 対戦 · レート戦, 相手 (Lv.1–20), 対局 (4 / 8 / 16 局), 📖 ルール, the cup for the record —
-   and adapter.ext opens the game page straight onto the table (gbmj/?go=…). The rules course's list (the portal's own list sheet)
+   and adapter.ext opens the game page straight onto the table (card/gbmj/?go=…). The rules course's list (the portal's own list sheet)
    holds the game's two ways in: the tutorial (one hand played at a real table) and the fan list (番種図鑑, all 81 fan).
    The choice is the game's own (gbmj-v1 .set: lv, len), so the card and the game always agree. */
 (function () {
@@ -49,7 +49,7 @@
     return `<span class="gbfan">${ids.map((x, i) => `<img src="${U.url(x)}" alt="" style="--r:${((i - m) * 7).toFixed(1)}deg;--y:${(Math.abs(i - m) * 3).toFixed(1)}px">`).join('')}</span>`;
   }
   { const st = document.createElement('style'); st.textContent = '.gbfan{position:relative;display:flex;justify-content:center;align-items:center;height:100%;width:100%}.gbfan img{width:13%;margin:0 -1%;transform:translateY(var(--y)) rotate(var(--r));filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));border-radius:3px}'; document.head.appendChild(st); }
-  // lessons: the rules course (g1–g14 with the tutorial and the fan list in among them) and the drills — gbmj/lesson-data.js, lesson-drills.js
+  // lessons: the rules course (g1–g14 with the tutorial and the fan list in among them) and the drills — card/gbmj/lesson-data.js, lesson-drills.js
   let lsP = null;
   const lsLoad = () => lsP || (lsP = ['lesson-data.js?v=16', 'lesson-drills.js?v=20'].reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../gbmj/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()).catch(() => { lsP = null; }));
   const ZI = { E: 27, S: 28, W: 29, N: 30, P: 31, F: 32, C: 33 };

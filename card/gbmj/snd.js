@@ -4,7 +4,7 @@
 // 音量：効果音 seP・BGM bgQ（0〜100、既定 80）、それぞれのミュート seOn・bgOn、全体 snd（riichi と同じ鍵の名前）。
 (function () {
 'use strict';
-const ASSETS = window.JANKA_ASSETS || '../images/mahjong/';
+const ASSETS = window.JANKA_ASSETS || '../../images/mahjong/';
 window.GBSnd = function (S) {        // S()：設定（DB.set）を返す関数
   const VKEY = k => k === 'bg' ? 'bgQ' : k + 'P', VBASE = k => k === 'bg' ? 64 : 80;
   function volP(k) { const c = v => Math.max(0, Math.min(100, Math.round(v))); const p = S()[VKEY(k)]; return p != null ? c(+p) : 80; }

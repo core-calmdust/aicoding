@@ -1,5 +1,5 @@
 // 国標麻将（gbmj/）の画面：ホーム・対局（3D全自動卓＋手牌）・和了の内訳・対局設定・レート戦・戦績・番種図鑑。
-// ルールと進行は game.js（GBRound / GBMatch）、番は fan.js、思考は ai.js、卓は ../mahjong/table3d.js（144枚・花牌・赤なし）。
+// ルールと進行は game.js（GBRound / GBMatch）、番は fan.js、思考は ai.js、卓は ../../mahjong/table3d.js（144枚・花牌・赤なし）。
 (function () {
 'use strict';
 const $ = s => document.querySelector(s);
@@ -426,12 +426,12 @@ function tbMeld(m) {
   return { type: m.k === 'minkan' ? 'minkan' : m.k, tiles: m.ids.slice(), from: m.from, called: m.k === 'ankan' ? null : (m.got != null ? m.got : null), added: m.k === 'kakan' ? m.ids[m.ids.length - 1] : null };
 }
 // 席の顔：自分は大百科で選んだアバター（atlas-v1 の av.icon）、CPU は大百科のアトラモから毎回ちがう3体（card/riichi/atlamo.js。リーチ麻雀と同じ）
-const AV_DIR = '../images/atlas/av/';
+const AV_DIR = '../../images/atlas/av/';
 const SEAT_C = ['#a3283a', '#1f7a60', '#2f6fb0', '#8a5a2b'];
 function myAv() { try { const d = window.Atlas && Atlas.load ? Atlas.load() : JSON.parse(localStorage.getItem('atlas-v1') || 'null') || { av: { icon: 'av-dice-0' } }, m = /^av-([a-z0-9-]+)-(\d)$/.exec((d && d.av && d.av.icon) || 'av-dice-0'); return m ? AV_DIR + m[1] + '-' + m[2] + '.webp' : AV_DIR + 'dice-0.webp'; } catch (e) { return AV_DIR + 'dice-0.webp'; } }
 // (2026-11-29 ユーザー「ボスのアトラモ」) 向かいの席（2）はその強さのボス（atlas/npc/roster.js の gbmj：3レベルごとに1体、7体）。
 // 1位で勝つとそのボスのアトラモ（Lv で N / R / SR）が大百科の持ち物に入る。lv を渡さない（チュートリアル）ときは出さない
-const BOSS_IMG = '../images/atlas/av/';
+const BOSS_IMG = '../../images/atlas/av/';
 function gbBoss(lv) {
   const N = window.AtlasNPC, L = N && N.BOSSES && N.BOSSES.gbmj; if (!L || !lv) return null;
   const i = N.band('gbmj', lv), b = L[i]; if (!b) return null;
@@ -852,7 +852,7 @@ const q = new URLSearchParams(location.search), GO = q.get('go');
 if ([4, 8, 16].includes(+q.get('len'))) DB.set.len = +q.get('len');
 if (+q.get('lv') >= 1 && +q.get('lv') <= 20) DB.set.lv = +q.get('lv');
 if (GO) save();
-const ATLAS_CARD = '../atlas/#home/gbmj';
+const ATLAS_CARD = '../../atlas/#home/gbmj';
 function toAtlas() { if (window.AtlasLoading && !toAtlas.on) { toAtlas.on = 1; AtlasLoading.show(); } setTimeout(() => { location.href = ATLAS_CARD; }, 60); }
 function clReady() { if (!window.AtlasLoading) return; (Table3D.baked || Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => AtlasLoading.hide(), 350)))); }   // （卓の焼き込み画像がそろってから：riichi/ と同じ）
 GBApp.fromAtlas = !!GO && !AUTO;
