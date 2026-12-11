@@ -1949,6 +1949,8 @@ function checkers(opt) {
   require('./lesson-verify-ckbasic.js').verify({ E, W: ckW, X, L, pool, ckDist, only }).forEach(o => out.push(o));
   // (2026-11-24 担当A, 追42・追20) the puzzles: the words after a move off the solution — every wrong move × every reply (tools/lesson-verify-ckstray.js)
   if (!only) require('./lesson-verify-ckstray.js').verify({ ck: ckW || (ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync()) }).out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
+  // (2026-12-12 担当A, 追85・追65) the gain puzzles: the net after a recapture, and the words of the clean rule (tools/lesson-verify-ck85.js)
+  if (!only) require('./lesson-verify-ck85.js').verify({ ck: ckW }).out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
   return out;
 }
 // (2026-11-24 第2期 追14) the checkers warm-ups of CK_DONE (lessons.json step.ramp, the 2D words in ja and チェッカニ's 3D lines in
@@ -2541,6 +2543,8 @@ function tafl(opt) {
     }); });
   // (2026-12-12 担当A, 追42・追20) the puzzles: the words after a move off the solution — every wrong move × every reply (tools/lesson-verify-tfstray.js)
   if (!(opt && opt.lessons)) require('./lesson-verify-tfstray.js').verify().out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
+  // (2026-12-12 担当A, 追14・追45) the basics' diagrams, b_hostile's warm-up and the tips (tools/lesson-verify-tftips.js)
+  if (!(opt && opt.lessons)) require('./lesson-verify-tftips.js').verify().forEach(o => out.push({ step: o.step, q: o.q, msg: o.msg }));
   return out;
 }
 // (2026-11-24 第2期) xiangqi: the basics in which a piece of the lesson's kind takes a piece that cannot be taken back (b_rook・b_horse・
@@ -2594,6 +2598,8 @@ function xiangqi(opt) {
       // (the trap: a capture taken back — by the lesson's piece; for the pawn, which loses little, any capture taken back at a loss)
       const trapK = wrongCaps.filter(m => takeBack(p, m) && (K === 7 ? VAL[T(p.at(mFrom(m)))] > VAL[T(p.at(mTo(m)))] : T(p.at(mFrom(m))) === K));
       if (all.length < 3) a(`③ ${all.length} legal moves`);
+      // 追34 the ask names the piece: among that kind's legal moves, the answer and 3 or more wrong ones
+      { const km = all.filter(m => T(p.at(mFrom(m))) === K).length; if (km < 4) a(`追34 the named piece has ${km} legal moves (needs the answer and 3 wrong)`); }
       if (!wrongCaps.length) a('③ the answer is the only capture on the board');
       if (j >= 2 && !trapK.length) a(`③ problem ${j + 1}: no capture that is taken back (the lesson's trap)`);
       // ④ the theme: a piece worth a horse's half or more, not the king; no free capture of as much by another piece
