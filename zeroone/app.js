@@ -892,7 +892,7 @@ function playDaily(k) {
   const J = dailyJ(d, k);
   if (!J) { toastHome('…'); dvLoad().then(() => { if (document.body.dataset.screen === 'home') playDaily(k); }); return; }
   const P = HE.parse(J);
-  G = { mode: 'daily', dv: J.vr || '', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  G = { mode: 'daily', dv: J.vr || '', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.SC_ORDER[HB.palOfDaily(d, k)], P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
   setupPlay(P, [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a board left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
