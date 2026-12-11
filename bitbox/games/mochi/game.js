@@ -27,6 +27,7 @@ const WIND_T = 30;    // frames the gust's look lasts (the hit itself is S.gust,
 const WIND_L = [[-17, 0, 44, -1], [-11, 1, 50, 0], [-6, 0, 54, 0], [-1, 2, 46, 1], [-14, 3, 36, 0]];
 const CURL = [[1, 0], [2, -1], [2, -2], [1, -3], [0, -3], [-1, -2], [-1, -1], [0, -1]];
 const EXTRA = ['tanuki', 'oni', 'wisp', 'crow', 'tanuki'];   // the extra enemy each later round adds (round 2 → 1, round 3 → 2 …)
+const KASA_REST = 30;  // frames a kasa-obake stands between hops
 const WOB_T = 48;     // frames a daruma sits up and wobbles between runs
 // the story (こあ 2026-12-11「ストーリーはもっとブラックに、Cuphead的な」→ カードで「餅の借金取り」): Pyon bit the Mochi
 // King's full-moon mochi and must pay with her soul — unless she collects the dango (the yokai's souls, rolled up) that
@@ -136,8 +137,10 @@ const G = {
   S: null, L: null, bg: null, bgStage: -1,
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0, page: 0 }; },
-  scores() { const r = BB.load(); return (r.scores && r.scores[RECKEY]) || [{ n: 'PYN', s: 30000 }, { n: 'KRB', s: 25000 }, { n: 'MOC', s: 20000 }, { n: 'DNG', s: 15000 }, { n: 'USA', s: 10000 }, { n: 'TSK', s: 8000 }, { n: 'KAG', s: 6000 }, { n: 'NYA', s: 4000 }, { n: 'BIT', s: 2000 }, { n: 'BOX', s: 1000 }]; },
-  hi() { return this.scores()[0].s; },
+  // NORMAL and ARCADE keep separate tables (こあ 2026-12-11「アーケードモードとNORMALはスコアを分けて」)
+  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : RECKEY; },
+  scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'PYN', s: 30000 }, { n: 'KRB', s: 25000 }, { n: 'MOC', s: 20000 }, { n: 'DNG', s: 15000 }, { n: 'USA', s: 10000 }, { n: 'TSK', s: 8000 }, { n: 'KAG', s: 6000 }, { n: 'NYA', s: 4000 }, { n: 'BIT', s: 2000 }, { n: 'BOX', s: 1000 }]; },
+  hi(gm) { return this.scores(gm)[0].s; },
   // NORMAL has continues, a limited stock that grows with the number of games played; ARCADE has none (こあ 2026-12-11)
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },   // at most 2 (こあ 2026-12-11「コンティニューは最大2回まで」)
   selectMode() { const r = BB.load(); this.S = { mode: 'select', t: 0, sel: r.gm && r.gm[RECKEY] === 'arcade' ? 1 : 0 }; },
@@ -164,6 +167,8 @@ const G = {
     S.en = L.spawns.map((s, i) => ({ id: i, type: s.type, x: s.x, y: s.y, dir: s.dir, st: s.type === 'crow' || s.type === 'oni' ? 'wait' : 'walk', t: 0, vx: 0, vy: 0, home: { x: s.x, y: s.y }, wait: s.type === 'crow' ? 240 : s.type === 'oni' ? Math.round((480 + i * 300) / this.oniHaste()) : 0 }));   // the oni come in after a while, one by one
     // later rounds bring more of them (こあ 2026-12-11「周回の難易度はもっと上げて良い・敵を増やしても良い」): from the tengu's perch, the extra oni from an oni door
     const oni = L.spawns.find(s => s.type === 'oni'), extra = EXTRA.slice(0, Math.max(0, S.round - 1));
+    // ARCADE only: the kasa-obake (one from the start of every stage, two from round 3) — こあ「アーケードは専用のちょっと厄介な敵」
+    if (S.gm === 'arcade') for (let k = 0; k < (S.round >= 3 ? 2 : 1); k++) S.en.push({ id: S.en.length, type: 'kasa', x: L.perch.x, y: L.perch.y, dir: k ? 1 : -1, st: 'wait', t: 0, vx: 0, vy: 0, home: { x: L.perch.x, y: L.perch.y }, wait: Math.round((360 + k * 600) / this.oniHaste()), hops: 0 });
     extra.forEach((type, k) => { const h = type === 'oni' && oni ? oni : L.perch; S.en.push({ id: S.en.length, type, x: h.x, y: h.y, dir: k % 2 ? 1 : -1, st: 'wait', t: 0, vx: 0, vy: 0, home: { x: h.x, y: h.y }, wait: Math.round((type === 'oni' ? 900 + k * 240 : type === 'crow' ? 420 : 300 + k * 200) / this.oniHaste()) }); });
     S.dar = []; S.fx = []; S.pops = []; S.item = null; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.pow = 0; S.gcd = 0; S.gust = null; S.winds = []; if (!S.fanGot) S.fanGot = L.fans.map(() => 0);
     S.tengu = { st: 'idle', t: 0, next: 120, side: 1 }; S.onibi = null; S.over = 0; S.dieT = 0; S.clearT = 0; S.frame = S.frame || 0;
@@ -366,7 +371,7 @@ const G = {
     if (e.st === 'wait') { if (--e.wait <= 0) { if (e.type === 'crow') { e.st = 'fly'; e.dir = rng(S) < 0.5 ? 1 : -1; e.x = e.dir > 0 ? -12 : 332; e.y = 40 + rng(S) * 70; e.t = 0; } else if (e.type === 'oni') { e.st = 'spawn'; e.t = 0; e.x = e.home.x; e.y = e.home.y; Chip.sfx('door'); } else { e.st = 'spawn'; e.t = 0; e.x = L.perch.x + 12; e.y = L.perch.y; e.dir = rng(S) < 0.5 ? -1 : 1; } } return; }
     if (e.st === 'spawn') { if (e.t > 60) { e.st = 'walk'; e.dir = Ph.wdx(P.x, e.x) < 0 ? -1 : 1; } return; }
     // a stunned climber stays on its ladder and climbs on afterwards (it used to come round as 'walk' mid-ladder and stick)
-    if (e.st === 'stun') { if (--e.stunT <= 0) { e.st = e.pre === 'climb' && e.lad ? 'climb' : 'walk'; e.pre = null; e.tgtT = 0; } return; }
+    if (e.st === 'stun') { if (--e.stunT <= 0) { e.st = e.pre === 'climb' && e.lad ? 'climb' : 'walk'; e.pre = null; e.tgtT = 0; if (e.type === 'kasa' && !Ph.support(L, e.x, e.y)) { e.st = 'fall'; e.vy = 0; e.vx = 0; } } return; }
     if (e.type === 'crow') {
       if (e.st !== 'fly') { e.st = 'wait'; e.wait = 200; return; }
       e.x += e.dir * 1.0 * spd; e.y += Math.sin(e.t / 22) * 0.7;
@@ -385,6 +390,23 @@ const G = {
       return;
     }
     if (e.st === 'fall') { e.vy = Math.min(4, e.vy + 0.3); const ny = e.y + e.vy; const r = Math.floor(ny / 8); if (ny >= r * 8 && Math.floor(e.y / 8) < r && Ph.support(L, e.x, r * 8)) { e.y = r * 8; e.st = e.roll > 0 ? 'roll' : 'walk'; e.vy = 0; } else e.y = ny; if (e.y > 230) { e.y = 216; e.st = 'walk'; } e.x = Ph.wrapX(e.x + e.vx); return; }
+    // kasa-obake: stands, hops toward Pyon; every third hop is a big one — up a floor if she is above
+    if (e.type === 'kasa') {
+      if (e.st === 'hop') {
+        e.vy = Math.min(4, e.vy + 0.3); const y0 = e.y; e.y += e.vy; e.x = Ph.wrapX(e.x + e.vx);
+        if (Ph.isSolid(Ph.tile(L, Math.floor((e.x + Math.sign(e.vx) * 5) / 8), Math.floor((e.y - 4) / 8)))) e.vx = -e.vx;
+        if (e.vy > 0) for (let r = Math.floor(y0 / 8) + 1; r * 8 <= e.y; r++) if (Ph.support(L, e.x, r * 8)) { e.y = r * 8; e.st = 'walk'; e.vy = 0; e.t = 0; break; }
+        if (e.y > 230) { e.y = 216; e.st = 'walk'; e.t = 0; }
+        return;
+      }
+      if (e.t >= Math.round(KASA_REST / Math.min(1.6, spd))) {
+        e.hops = (e.hops || 0) + 1; const big = e.hops % 3 === 0, dx = Ph.wdx(P.x, e.x);
+        if (rng(S) < 0.75) e.dir = dx < 0 ? -1 : 1;
+        e.st = 'hop'; e.t = 0; e.vx = e.dir * (big ? 1.0 : 1.3) * Math.min(1.4, spd);
+        e.vy = big && P.y < e.y - 8 ? -6.4 : big ? -3.8 : -2.4;
+      }
+      return;
+    }
     if (e.type === 'tanuki') {
       if (e.st === 'crouch') { if (e.t > 22) { e.st = 'roll'; e.t = 0; e.roll = 80; Chip.sfx('throw'); } return; }
       if (e.st === 'roll') {
@@ -447,7 +469,7 @@ const G = {
     if (Ph.isSolid(Ph.tile(L, Math.floor((d.x + d.vx * 6) / 8), Math.floor((d.y - 4) / 8)))) d.vx = -d.vx;
     const la = Ph.ladderBelow(L, d.x, Math.round(d.y));
     if (la && Math.abs(d.x - la.cx) < d.spd && d.lastLad !== la.c * 100 + d.y && !d.back) { d.lastLad = la.c * 100 + d.y; if (rng(S) < 0.22) { d.st = 'lad'; d.lad = la; d.x = la.cx; d.y += 1; return; } }
-    if (!Ph.support(L, d.x, d.y)) { d.st = 'air'; d.vy = 0; d.back = 0; d.hot = 0; }
+    if (!Ph.support(L, d.x, d.y)) { d.st = 'air'; d.vy = 0; d.back = 0; }   // stays hot (harmless to Pyon) when it drops a floor (こあ「転がるダルマ：自分が当たっても死にます」)
   },
   die() {
     const S = this.S; S.mode = 'dying'; S.t = 0; Chip.stop(); Chip.sfx('die'); S.P.vy = -3; S.shake = 14;
@@ -466,8 +488,8 @@ const G = {
   stepClear() {
     const S = this.S;
     if (S.t === 30) Chip.play('clear');
-    if (S.t > 330 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
-    if (S.t > 330 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
+    if (S.t > 410 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
+    if (S.t > 410 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
     if (S.clearT && S.t > S.clearT + 90) {
       if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.ec = 1; Chip.play('palace'); return; }
       S.stage++; this.loadStage(true);
@@ -593,14 +615,14 @@ const G = {
   commitEntry() {
     const S = this.S, r = BB.load(); r.scores = r.scores || {};
     const sc = this.scores().concat([{ n: S.name.join(''), s: S.score, me: 1 }]).sort((a, b) => b.s - a.s).slice(0, 10);
-    r.scores[RECKEY] = sc.map(x => ({ n: x.n, s: x.s })); r.name = S.name.join(''); BB.save(r);
-    this.S = this.attractState(); this.S.mode = 'scores'; this.S.hl = S.name.join('') + S.score;
+    r.scores[this.boardKey(S.gm)] = sc.map(x => ({ n: x.n, s: x.s })); r.name = S.name.join(''); BB.save(r);
+    this.S = this.attractState(); this.S.mode = 'scores'; this.S.board = S.gm; this.S.hl = S.name.join('') + S.score;
     Chip.play('title'); if (this.onEnd) this.onEnd();
   },
   stepAttract() {
     const S = this.S;
     const len = S.mode === 'title' ? 600 : 420;
-    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; }
+    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = (this.boardTurn = (this.boardTurn || 0) + 1) % 2 ? 'normal' : 'arcade'; }
   },
   // particles
   dust(x, y, n) { for (let i = 0; i < n; i++) this.S.fx.push({ k: 'dust', x: x + (i - n / 2) * 3, y: y - 1, vx: (i - n / 2) * 0.25, vy: -0.3 - Math.random() * 0.3, t: 16 }); },
@@ -716,7 +738,7 @@ const G = {
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
     D.text('SELECT MODE', 160, 30, 'm', { a: 'c', s: 2 });
-    const rows = [['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', 'ONE CREDIT ONLY']];
+    const rows = [['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', '+ KASA-OBAKE']];
     rows.forEach((r, i) => {
       const y = 70 + i * 60, on = S.sel === i;
       D.rect(48, y, 224, 46, on ? '2' : '0'); D.frame(48, y, 224, 46, on ? 'm' : '9');
@@ -786,6 +808,7 @@ const G = {
     if (e.type === 'wisp') { name = (side ? 'wisp_s' : 'wisp') + ((e.t >> 4) & 1); y += Math.round(Math.sin(e.t / 9) * 1.5) - 1; }
     else if (e.type === 'tanuki') { name = e.st === 'roll' || (e.st === 'fall' && e.roll) ? 'tanuki_ball' : e.st === 'crouch' ? 'tanuki1' : 'tanuki_s' + ((e.t >> 3) & 1); if (e.st === 'crouch') y += 1; }
     else if (e.type === 'crow') { name = 'crow' + ((e.t >> 3) & 1); flip = e.dir < 0; }
+    else if (e.type === 'kasa') { name = e.st === 'hop' || e.st === 'fall' ? 'kasa1' : 'kasa0'; flip = e.dir < 0; }
     if (e.st === 'spawn') a = (e.t >> 2) & 1 ? 0.3 : 0.9;
     if (e.st === 'kicked') { D.spr(name, x, y, { flip, rot: e.t * 0.4 }); return; }
     if (e.st === 'stun') { D.spr(name, x, y, { flip: (e.t >> 3) & 1, a: e.stunT < 50 && (e.stunT >> 2) & 1 ? 0.5 : 1 }); D.spr('stars', x + 4, y - 6 - ((e.t >> 3) & 1)); return; }
@@ -918,17 +941,18 @@ const G = {
       D.spr('py_cheer', 92, 112, { s: 2 }); D.spr('tg_idle' + ((t >> 4) & 1), 196, 96, { s: 2, flip: true });
       for (let i = 0; i < 5; i++) D.spr('dango_p', 128 + i * 14, 140 + ((i + (t >> 3)) % 2));
       if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 178, 'm', { a: 'c' });
-      D.text('HI-SCORE ' + D.num(this.hi()), 160, 196, 'x', { a: 'c' });
+      D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 196, 'x', { a: 'c' });
       D.text('© 2026 BITBOX', 160, 222, '8', { a: 'c' });
       D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'm', { a: 'c', s: 2 });
-      const rows = [['py_stand', 'PYON', 'THE MOON RABBIT', 'x'], ['tg_idle0', 'KUROBANE', 'CROW TENGU, MOCHI THIEF', 'p'], ['wisp0', 'HITODAMA', 'FAST - FOLLOWS YOU', 'y'], ['tanuki0', 'TANUKI', 'ROLLS AT YOU', 'c'], ['oni0', 'ONI', 'TOO BIG TO JUMP OVER', 'x'], ['daruma0', 'DARUMA', 'JUMP OVER 100', 'q']];
+      const rows = [['py_stand', 'PYON', 'THE MOON RABBIT', 'x'], ['tg_idle0', 'KUROBANE', 'THE MOCHI KING\'S BAILIFF', 'p'], ['wisp0', 'HITODAMA', 'FAST - FOLLOWS YOU', 'y'], ['tanuki0', 'TANUKI', 'ROLLS AT YOU', 'c'], ['oni0', 'ONI', 'TOO BIG TO JUMP OVER', 'x'], ['daruma0', 'DARUMA', 'JUMP OVER 100', 'q']];
       rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 28; D.spr(r[0], r[0] === 'oni0' ? 36 : r[0][0] === 't' && r[0][1] === 'g' ? 36 : 40, y - (r[0] === 'oni0' ? 8 : r[0][1] === 'g' ? 6 : 0)); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); });
       if (t > 220) { D.text('GET THE FAN - B = GUST', 160, 212, 'm', { a: 'c' }); D.text('200  400  800  1600  3200', 160, 224, '7', { a: 'c' }); }
     } else {
-      D.text('BEST 10', 160, 14, 'm', { a: 'c', s: 2 });
-      this.scores().forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
+      const bd = S.board || 'normal';
+      D.text('BEST 10', 160, 8, 'm', { a: 'c', s: 2 }); D.text(bd === 'arcade' ? 'ARCADE' : 'NORMAL', 160, 28, bd === 'arcade' ? 'p' : 'x', { a: 'c' });
+      this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
     }
   },
   logo(cx, y) {
