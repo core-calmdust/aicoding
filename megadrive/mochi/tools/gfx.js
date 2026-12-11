@@ -11,7 +11,7 @@ const OUT = path.join(__dirname, '../data');
 const PREV = '/tmp/mdt'; fs.mkdirSync(PREV, { recursive: true });
 
 /* ---------------- VRAM layout (gameplay) — keep in step with src/game.h ---------------- */
-const VT = { BG: 1, BGMAX: 575, DYN: 576, MISC: 640, HUD: 704, FONT: 784, TEXT: 976, SPR: 1168 };
+const VT = { BG: 1, BGMAX: 399, DYN: 400, DANGO: 440, METER: 446, MISC: 448, FONT: 496, HUD: 624, TEXT: 704, TEXTN: 496, SPR: 1200, SPRN: 336 };
 
 /* ---------------- helpers ---------------- */
 const spr = name => { const s = A.SPR[name]; const rows = Array.isArray(s) ? s : s.trim().split(/\s+/); return { w: rows[0].length, h: rows.length, px: rows.map(r => [...r].map(c => c === '.' ? null : c)) }; };
@@ -50,6 +50,8 @@ const FR = [];   // { name, im, ox, oy } (ox/oy: where the frame's top-left sits
 const addF = (name, im, ox, oy, w) => FR.push({ name, im, ox: ox || 0, oy: oy || 0, w: w || 1 });
 const STORY_ONLY = new Set(['king0', 'king1', 'contract', 'scroll', 'paw', 'fullmoon']);
 for (const k in A.SPR) if (!STORY_ONLY.has(k)) addF(k, spr(k), 0, 0, /^py_/.test(k) ? 6 : /^(tg_|oni|wisp|tanuki|daruma|dango)/.test(k) ? 3 : 1);
+const scale = (s, k) => { const o = img(s.w * k, s.h * k); for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) o.px[y][x] = s.px[(y / k) | 0][(x / k) | 0]; return o; };
+for (const [k, n] of [['py_cheer', 2], ['py_stand', 2], ['tg_idle0', 2], ['tg_idle1', 2], ['moon', 4]]) addF(k + '_x' + n, scale(spr(k), n), 0, 0, 0.5);
 const ROT = ['py_ouch', 'tanuki_ball', 'wisp0', 'tanuki_s0', 'crow0', 'kasa0', 'daruma0', 'daruma_side', 'daruma_back'];
 for (const k of ROT) for (let r = 1; r < 8; r++) addF(k + '@' + r, rotate(spr(k), r * Math.PI / 8, 24), -4, -4, 1);
 // clouds (each theme's colours), springs, the mallet's kine on its handle
@@ -63,6 +65,20 @@ for (const sq of [0, 2]) {
   const cv = new FCanvas(16, 6), D = A.BB.D, prev = D.use(cv.ctx), y = 6;
   D.rect(1, y - 6 + sq, 14, 6 - sq, 'q'); D.rect(1, y - 6 + sq, 14, 1, 'D'); D.rect(1, y - 1, 14, 1, 'r'); D.rect(0, y - 6 + sq, 1, 6 - sq, '1'); D.rect(15, y - 6 + sq, 1, 6 - sq, '1'); D.rect(4, y - 4 + sq, 8, 2, 'm');
   D.use(prev); addF('spring' + (sq ? 1 : 0), fromCanvas(cv, 0, 0, 16, 6), 0, -6, 2);
+}
+{ const im = img(12, 12); for (let i = 0; i < 12; i++) { im.px[0][i] = im.px[11][i] = im.px[i][0] = im.px[i][11] = 'm'; } addF('hotbox', im, 2, 2, 1); }
+// the bonus stage's three mochi cushions, squashed by d = -4..8 px (drawBonus): drawn around their centre, top at BONUS.top
+const BTOP = 4;
+for (const [x0, x1, cc, kk] of A.BONUS.pads) for (let d = -4; d <= 8; d++) {
+  const cv = new FCanvas(100, 32), D = A.BB.D, prev = D.use(cv.ctx);
+  const w = x1 - x0, cx = 50, h = Math.max(8, 14 - d), half = w / 2 + Math.max(0, d) * 0.6, y0 = BTOP + d;
+  for (let r = 0; r < h; r++) {
+    const yy = y0 + r, f = r / h, ww = Math.round(half * Math.pow(1 - Math.pow(1 - Math.min(1, (r + 0.5) / (h * 0.7)), 3), 1 / 3));
+    D.rect(cx - ww, yy, ww * 2, 1, r === 0 ? '1' : f > 0.78 ? kk : cc); D.px(cx - ww - 1, yy, '1'); D.px(cx + ww, yy, '1');
+  }
+  D.rect(cx - half * 0.6, y0 + 3, half * 0.55, 1, '7'); D.rect(cx - half * 0.5, y0 + 4, half * 0.25, 1, '7');
+  D.rect(cx - half, y0 + h, half * 2, 1, '1');
+  D.use(prev); addF('pad' + x0 + '_' + (d + 4), fromCanvas(cv, 0, 0, 100, 32), -50, -BTOP, 2);
 }
 { const im = img(20, 37), k = spr('kine'); for (let y = 0; y < 27; y++) { im.px[y][7] = '1'; im.px[y][8] = 'G'; im.px[y][9] = 'G'; im.px[y][10] = 'c'; im.px[y][11] = '1'; } blit(im, k, 0, 26); addF('kinefull', im, 2, -26, 2); }
 // the gust: 30 frames of the swoosh and wind lines for each of the five line orders (drawn facing right; flipped for left)
@@ -110,7 +126,7 @@ console.log('sprite frames', frames.length, 'parts', parts.length, 'tiles', sprT
 const FONT = A.BB.FONT, FCH = Object.keys(FONT);
 const FONT_CHARS = [' '].concat(FCH).slice(0, 64);
 const fontTiles = [];
-for (const ci of [15, 14, 13]) for (const ch of FONT_CHARS) {
+for (const ci of [15, 14]) for (const ch of FONT_CHARS) {
   const g = FONT[ch], w = [];
   for (let y = 0; y < 8; y++) { let v = 0; for (let x = 0; x < 8; x++) { let i = 0; if (g && y < 7 && x < 7 && g[y * 7 + x] === '#') i = ci; else if (g && y > 0 && x > 0 && y - 1 < 7 && x - 1 < 7 && g[(y - 1) * 7 + x - 1] === '#') i = 1; v = (v << 4) | i; } w.push(v >>> 0); }
   fontTiles.push(...w);
@@ -127,6 +143,25 @@ for (const lv of LV) {
   const def = lv.def, L = Ph.makeLevel(def); G.L = L;
   const bg = new FCanvas(320, 224), fg = new FCanvas(320, 224);
   A.consts.drawBackdrop(bg.ctx, L, def.theme, lv.n, fg.ctx);
+  if (lv.id === 'B') {   // MOCHI BOUNCE: the lacquer bowls of zenzai and the sanbo stands are part of the backdrop (drawBonus)
+    const D = A.BB.D, prev = D.use(bg.ctx), pads = A.BONUS.pads.map(([x0, x1]) => ({ x0, x1 }));
+    for (let i = 0; i + 1 < pads.length; i++) {
+      const x0 = pads[i].x1 - 2, x1 = pads[i + 1].x0 + 2, w = x1 - x0;
+      for (let y = 205; y < 222; y++) { const k = (y - 205) / 17, ins = Math.round(k * k * 7); D.rect(x0 + ins, y, w - ins * 2, 1, '1'); if (y < 218) D.rect(x0 + ins + 1, y, w - ins * 2 - 2, 1, y === 205 ? 'q' : 'I'); }
+      D.rect(x0 + 9, 207, 3, 8, 'r'); D.rect(x0 + 8, 222, w - 16, 2, '1'); D.rect(x0 + 9, 222, w - 18, 1, 'I');
+      D.rect(x0 - 1, 201, w + 2, 4, '1'); D.rect(x0, 202, w, 2, 'q'); D.rect(x0, 202, w, 1, 'p');
+      D.rect(x0 + 1, 203, w - 2, 2, 'e'); D.rect(x0 + 4, 203, w - 12, 1, 'd');
+      for (let b = 0; b < 5; b++) D.px(x0 + 3 + ((b * 7 + i * 3) % (w - 6)), 204, 'f');
+    }
+    for (const p of pads) {
+      const w = p.x1 - p.x0, cx = (p.x0 + p.x1) / 2;
+      D.rect(p.x0 + 6, 214, w - 12, 10, '1'); D.rect(p.x0 + 7, 214, w - 14, 10, 'F'); D.rect(p.x0 + 7, 214, w - 14, 1, 'e');
+      for (let k = -1; k <= 1; k += 2) { D.rect(cx + k * 16 - 5, 216, 10, 8, '1'); D.rect(cx + k * 16 - 4, 217, 8, 7, 'f'); D.rect(cx + k * 16 - 3, 216, 6, 1, '1'); }
+      D.rect(p.x0 - 1, 209, w + 2, 6, '1'); D.rect(p.x0, 210, w, 4, 'E'); D.rect(p.x0, 210, w, 1, 'D');
+      for (let x = p.x0 + 1; x < p.x1 - 1; x += 4) D.rect(x, 212, 2, 1, (x >> 2) & 1 ? 'q' : '7');
+    }
+    D.use(prev);
+  }
   const bgi = fromCanvas(bg, 0, 0, 320, 224);
   // dynamic tiles: blink floors (on: even/odd column art, the sparkle; off: the outline), conveyors (8 phases × 2), spikes
   const th = THEMES[def.theme];
@@ -176,6 +211,9 @@ const dpal = (() => { const h = hist(dango, 0, 0, 8, 16); return PO.itemErr(h, S
 const dangoTiles = [];
 { const a = img(8, 24); blit(a, dango, 0, 0); const b = img(8, 24); blit(b, dango, 0, 1); for (const [im, y] of [[a, 0], [a, 8], [b, 0], [b, 8], [b, 16]]) dangoTiles.push(...tileWords(im, 0, y, SPAL[dpal])); }
 
+const miscTiles = [];
+for (const shape of [[[0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]]]) for (let i = 1; i <= 15; i++) for (let y = 0; y < 8; y++) { let v = 0; for (let x = 0; x < 8; x++) v = (v << 4) | (shape.some(([a, b]) => a === x && b === y) ? i : 0); miscTiles.push(v >>> 0); }
+
 /* ---------------- write C ---------------- */
 let c = '/* generated by megadrive/mochi/tools/gfx.js from the browser version\'s art — do not edit */\n#include "md.h"\n#include "gfx.h"\n';
 let h = '/* generated by megadrive/mochi/tools/gfx.js — do not edit */\n#ifndef GFX_H\n#define GFX_H\n';
@@ -191,11 +229,13 @@ c += `const u32 SPR_TILES[${sprTiles.length}] = {${hexw(sprTiles)}};\n`;
 c += `const SprPart SPR_PARTS[${parts.length}] = {${parts.map(p => `{${p.t},${p.w},${p.h},${p.pal},${p.dx},${p.dy}}`).join(',')}};\n`;
 c += `const SprFrame SPR_FRAMES[${frames.length}] = {${frames.map(f => `{${f.p0},${f.n},${f.ox},${f.oy},${f.w},${f.h},${f.tiles}}`).join(',')}};\n`;
 const fid = n => frames.findIndex(f => f.name === n);
+c += `const u16 ROT_BASE[${frames.length}] = {${frames.map(f => { const i = fid(f.name + '@1'); return i < 0 ? 0 : i; }).join(',')}};\n`;
 h += frames.map((f, i) => `#define F_${f.name.replace(/@/g, '_R').replace(/[^A-Za-z0-9_]/g, '_').toUpperCase()} ${i}`).join('\n') + '\n';
 h += `#define N_FRAMES ${frames.length}\n#define WIND_X0 ${WIND.x0}\n#define WIND_Y0 ${WIND.y0}\n#define WIND_W ${WIND.w}\n`;
 c += `const u32 FONT_TILES[${fontTiles.length}] = {${hexw(fontTiles)}};\n`;
 c += `const char FONT_CHARS[] = ${JSON.stringify(FONT_CHARS.join('')).replace(/[^\x20-\x7e]/g, ch => '\\x' + ({ '♥': '01', '★': '02', '©': '03', '↑': '04', '↓': '05', '→': '06', '←': '07' }[ch] || '3f') + '""')};\n`;
 h += `#define N_FONT ${FONT_CHARS.length}\n#define DANGO_PAL ${2 + dpal}\n`;
+c += `const u32 MISC_TILES[${miscTiles.length}] = {${hexw(miscTiles)}};\n`;
 c += `const u32 DANGO_TILES[${dangoTiles.length}] = {${hexw(dangoTiles)}};\n`;
 const DYNKEYS = ['blink0', 'blink1', 'blinks0', 'blinks1', 'blinkoff', 'spike'].concat([0, 1, 2, 3, 4, 5, 6, 7].map(f => 'convL' + f)).concat([0, 1, 2, 3, 4, 5, 6, 7].map(f => 'convR' + f));
 h += DYNKEYS.map((k, i) => `#define DK_${k.toUpperCase()} ${i}`).join('\n') + `\n#define N_DK ${DYNKEYS.length}\n`;
@@ -209,7 +249,7 @@ levelOut.forEach((o, i) => {
 });
 c += `const LevelGfx LEVEL_GFX[${levelOut.length}] = {${levelOut.map((o, i) => `{lv${i}_tiles,${o.nbg},lv${i}_map,lv${i}_pal,lv${i}_dyn,${o.dynOut.length},lv${i}_dynkey,lv${i}_dynpal}`).join(',')}};\n`;
 h += `#define N_LEVELGFX ${levelOut.length}\n`;
-h += 'extern const u16 LETTER_MD[];\nextern const u8 LIDX[128];\nextern const u16 PAL_SPR[32];\nextern const u32 SPR_TILES[];\nextern const SprPart SPR_PARTS[];\nextern const SprFrame SPR_FRAMES[];\nextern const u32 FONT_TILES[];\nextern const char FONT_CHARS[];\nextern const u32 DANGO_TILES[];\nextern const LevelGfx LEVEL_GFX[];\n#endif\n';
+h += 'extern const u16 LETTER_MD[];\nextern const u8 LIDX[128];\nextern const u16 PAL_SPR[32];\nextern const u32 SPR_TILES[];\nextern const SprPart SPR_PARTS[];\nextern const SprFrame SPR_FRAMES[];\nextern const u32 FONT_TILES[];\nextern const char FONT_CHARS[];\nextern const u32 DANGO_TILES[];\nextern const u32 MISC_TILES[];\nextern const u16 ROT_BASE[];\nextern const LevelGfx LEVEL_GFX[];\n#endif\n';
 fs.writeFileSync(path.join(OUT, 'gfx.c'), c); fs.writeFileSync(path.join(OUT, 'gfx.h'), h);
 console.log('wrote data/gfx.c', (c.length / 1024).toFixed(0), 'KB source');
 

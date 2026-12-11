@@ -25,6 +25,7 @@ const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0);
 const T = {};   // name -> encoded
 const add = (name, s) => { T[name] = enc(s); };
 // story (English: the arcade font, upper case; Japanese: the glyphs)
+add('title_ja', JA.title);
 const PAN = ['bite', 'king', 'deal', 'sign'];
 C.OPENING.forEach((p, i) => p.l.forEach((l, k) => add(`op${i}_${k}_en`, l)));
 PAN.forEach((sc, i) => JA[sc].forEach((l, k) => add(`op${i}_${k}_ja`, l)));

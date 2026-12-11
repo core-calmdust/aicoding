@@ -7,6 +7,7 @@ cd "$(dirname "$0")"
 CC=m68k-linux-gnu-gcc
 mkdir -p build
 CFLAGS="-m68000 -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata"
+if [ -n "$BENCH" ]; then CFLAGS="$CFLAGS -DBENCH"; fi
 if [ -n "$TEST" ]; then node tools/testplan.js "$TEST" > build/testplan.h; CFLAGS="$CFLAGS -DTESTPLAN=\"testplan.h\" -Ibuild"; fi
 OBJS=""
 for s in src/crt0.s src/lib68k.s; do o=build/$(basename $s .s).o; $CC -m68000 -c $s -o $o; OBJS="$OBJS $o"; done

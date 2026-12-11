@@ -96,16 +96,37 @@ void put_map_row(u16 base, u8 x, u8 y, const u16 *src, u8 n) {
   while (n--) VDP_DATA = *src++;
 }
 
+/* ---- plane map writes, queued for the V-blank (the data is copied) ---- */
+#define MQ_WORDS 1800
+#define MQ_N 96
+static u16 mq_data[MQ_WORDS]; static u16 mq_used;
+static struct { u16 addr, off; u8 n; } mq[MQ_N];
+static u8 mq_n;
+static void mq_run(void) {
+  u8 i;
+  vdp_reg(15, 2);
+  for (i = 0; i < mq_n; i++) { const u16 *s = mq_data + mq[i].off; u8 n = mq[i].n; vdp_vram_addr(mq[i].addr); while (n--) VDP_DATA = *s++; }
+  mq_n = 0; mq_used = 0;
+}
+void map_queue(u16 addr, const u16 *src, u8 n) {
+  if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) { /* full: write now (we are between frames) */ wait_vblank(); }
+  mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = n; mq_n++;
+  memcpy(mq_data + mq_used, src, n * 2); mq_used += n;
+}
+void map_queue1(u16 addr, u16 v) { map_queue(addr, &v, 1); }
+
 /* ---- V-blank ---- */
-extern void game_vblank(void);   /* sprite table, scroll, sound: everything that must land in the blank */
+extern void game_vblank(void);   /* scroll and the like: everything that must land in the blank */
+u16 lag;
 void vint(void) {
   vframe++;
   if (vflag) {   /* the main loop finished its frame: push its DMA queue and palettes */
     if (pal_dirty) { dma_any(1, 0, pal_buf, 64); pal_dirty = 0; }
     vdp_flush();
+    mq_run();
     game_vblank();
     vflag = 0;
-  }
+  } else lag++;
   extern void snd_vblank(void);
   snd_vblank();
 }
@@ -139,8 +160,6 @@ void pad_read(void) {
 }
 
 /* ---- small helpers ---- */
-void *memcpy(void *d, const void *s, u32 n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
-void *memset(void *d, int c, u32 n) { u8 *a = d; while (n--) *a++ = (u8)c; return d; }
 u32 rnd32(u32 *seed) { u32 x = *seed; x ^= x << 13; x ^= x >> 17; x ^= x << 5; *seed = x ? x : 0x9E3779B9UL; return *seed; }
 void crash(void) {
   /* a red screen: something went badly wrong */

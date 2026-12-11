@@ -65,6 +65,9 @@ void vdp_flush(void);                                        /* run the DMA queu
 void wait_vblank(void);
 void set_map(u16 base, u8 x, u8 y, u16 attr);
 void put_map_row(u16 base, u8 x, u8 y, const u16 *src, u8 n);
+void map_queue(u16 addr, const u16 *src, u8 n);
+void map_queue1(u16 addr, u16 v);
+extern u16 lag;
 extern volatile u16 vframe;
 extern u16 pal_buf[64];
 extern u8 pal_dirty;
@@ -79,6 +82,7 @@ extern u8 pad6;
 /* misc */
 void *memcpy(void *d, const void *s, u32 n);
 void *memset(void *d, int c, u32 n);
+void fill32(u32 *p, u32 v, u32 n);
 void crash(void);
 u32 rnd32(u32 *seed);
 s16 isin(u16 a);     /* a: 0..1023 = 0..2pi, returns -256..256 */

@@ -71,7 +71,25 @@ __modsi3:
 | d0 / d1 -> quotient d0, remainder d1 (unsigned, shift-subtract; d1 != 0)
 udivmod:
     movem.l %d2-%d3, -(%sp)
-    move.l  %d1, %d3          | divisor
+    cmp.l   #0xFFFF, %d1
+    bhi.s   7f
+    | a 16-bit divisor: two divu.w steps
+    move.l  %d0, %d2
+    clr.w   %d2
+    swap    %d2               | n >> 16
+    divu.w  %d1, %d2          | r_hi : q_hi
+    move.w  %d2, %d3
+    move.w  %d0, %d2          | r_hi : n_lo
+    divu.w  %d1, %d2          | r : q_lo
+    move.w  %d3, %d0
+    swap    %d0
+    move.w  %d2, %d0
+    clr.w   %d2
+    swap    %d2
+    move.l  %d2, %d1
+    movem.l (%sp)+, %d2-%d3
+    rts
+7:  move.l  %d1, %d3          | divisor
     moveq   #0, %d1           | remainder
     moveq   #31, %d2
 4:  add.l   %d0, %d0
@@ -82,4 +100,249 @@ udivmod:
     addq.l  #1, %d0
 5:  dbra    %d2, 4b
     movem.l (%sp)+, %d2-%d3
+    rts
+
+| ---- memset / memcpy / fill32: long-word moves when aligned, 8 per loop ----
+    .globl memset
+memset:                       | (d, c, n)
+    move.l  4(%sp), %a0
+    move.l  8(%sp), %d1
+    move.l  12(%sp), %d0
+    beq.s   9f
+    and.w   #0xFF, %d1
+    move.b  %d1, -(%sp)
+    move.w  (%sp)+, %d1        | high byte = c
+    move.b  11(%sp), %d1       | low byte = c
+    move.w  %d1, -(%sp)
+    swap    %d1
+    move.w  (%sp)+, %d1        | byte replicated x4
+    btst    #0, 7(%sp)          | odd start: one byte
+    beq.s   3f
+    move.b  %d1, (%a0)+
+    subq.l  #1, %d0
+    beq.s   9f
+3:  cmp.l   #32, %d0
+    blo.s   5f
+4:  move.l  %d1, (%a0)+
+    move.l  %d1, (%a0)+
+    move.l  %d1, (%a0)+
+    move.l  %d1, (%a0)+
+    move.l  %d1, (%a0)+
+    move.l  %d1, (%a0)+
+    move.l  %d1, (%a0)+
+    move.l  %d1, (%a0)+
+    sub.l   #32, %d0
+    cmp.l   #32, %d0
+    bhs.s   4b
+5:  tst.l   %d0
+    beq.s   9f
+6:  move.b  %d1, (%a0)+
+    subq.l  #1, %d0
+    bne.s   6b
+9:  move.l  4(%sp), %d0
+    rts
+
+    .globl memcpy
+memcpy:                       | (d, s, n)
+    move.l  4(%sp), %a0
+    move.l  8(%sp), %a1
+    move.w  %a0, %d1
+    move.w  %a1, %d0
+    eor.w   %d0, %d1           | same alignment?  (only bit 0 matters)
+    move.l  12(%sp), %d0
+    beq.s   9f
+    btst    #0, %d1
+    bne.s   6f
+    move.l  %a0, %d1
+    btst    #0, %d1
+    beq.s   3f
+    move.b  (%a1)+, (%a0)+
+    subq.l  #1, %d0
+    beq.s   9f
+3:  cmp.l   #32, %d0
+    blo.s   6f
+4:  move.l  (%a1)+, (%a0)+
+    move.l  (%a1)+, (%a0)+
+    move.l  (%a1)+, (%a0)+
+    move.l  (%a1)+, (%a0)+
+    move.l  (%a1)+, (%a0)+
+    move.l  (%a1)+, (%a0)+
+    move.l  (%a1)+, (%a0)+
+    move.l  (%a1)+, (%a0)+
+    sub.l   #32, %d0
+    cmp.l   #32, %d0
+    bhs.s   4b
+6:  tst.l   %d0
+    beq.s   9f
+7:  move.b  (%a1)+, (%a0)+
+    subq.l  #1, %d0
+    bne.s   7b
+9:  move.l  4(%sp), %d0
+    rts
+
+    .globl fill32
+fill32:                       | (u32 *p, u32 v, u16 n longs) — n passed as int
+    move.l  4(%sp), %a0
+    move.l  8(%sp), %d1
+    move.l  12(%sp), %d0
+    beq.s   9f
+    subq.w  #1, %d0
+1:  move.l  %d1, (%a0)+
+    dbra    %d0, 1b
+9:  rts
+
+| ---- canvas glyph core ----
+| void blit_core(u32 *p, const u16 *rows, int n, int rep, int shift, u32 col, int phase, int skip, u16 *used, const u32 *exp)
+| rows are already clipped/masked; each row: v = row << shift, bytes 0..2 of v go to tiles p, p+8, p+16 (longs);
+| p walks down a long per pixel row, and skip bytes more at each tile-row boundary. used[0..2] get a bit per tile row.
+    .globl blit_core
+blit_core:
+    movem.l %d2-%d7/%a2-%a5, -(%sp)     | 10 regs: args from 44(sp)
+    move.l  44(%sp), %a0
+    move.l  48(%sp), %a1
+    move.l  52(%sp), %d2
+    move.l  56(%sp), %d3
+    move.l  60(%sp), %d4
+    move.l  64(%sp), %d7
+    move.l  68(%sp), %d6
+    move.l  72(%sp), %a3
+    move.l  76(%sp), %a4
+    move.l  80(%sp), %a2
+    moveq   #1, %d5
+    subq.w  #1, %d2
+    bmi     9f
+1:  moveq   #0, %d0
+    move.w  (%a1)+, %d0
+    lsl.l   %d4, %d0
+    move.w  %d3, %a5
+2:  tst.l   %d0
+    beq     6f
+    | byte 0
+    move.l  %d0, %d1
+    clr.w   %d1
+    swap    %d1
+    lsr.w   #8, %d1
+    beq.s   3f
+    add.w   %d1, %d1
+    add.w   %d1, %d1
+    move.l  0(%a2,%d1.w), %d1
+    not.l   %d1
+    and.l   %d1, (%a0)
+    not.l   %d1
+    and.l   %d7, %d1
+    or.l    %d1, (%a0)
+    or.w    %d5, (%a4)
+3:  | byte 1
+    move.l  %d0, %d1
+    swap    %d1
+    and.w   #0xFF, %d1
+    beq.s   4f
+    add.w   %d1, %d1
+    add.w   %d1, %d1
+    move.l  0(%a2,%d1.w), %d1
+    not.l   %d1
+    and.l   %d1, 32(%a0)
+    not.l   %d1
+    and.l   %d7, %d1
+    or.l    %d1, 32(%a0)
+    or.w    %d5, 2(%a4)
+4:  | byte 2
+    move.w  %d0, %d1
+    lsr.w   #8, %d1
+    beq.s   6f
+    add.w   %d1, %d1
+    add.w   %d1, %d1
+    move.l  0(%a2,%d1.w), %d1
+    not.l   %d1
+    and.l   %d1, 64(%a0)
+    not.l   %d1
+    and.l   %d7, %d1
+    or.l    %d1, 64(%a0)
+    or.w    %d5, 4(%a4)
+6:  addq.l  #4, %a0
+    addq.w  #1, %d6
+    cmp.w   #8, %d6
+    bne.s   7f
+    moveq   #0, %d6
+    add.l   %a3, %a0
+    add.w   %d5, %d5
+7:  subq.w  #1, %a5
+    cmp.w   #0, %a5
+    bne     2b
+    dbra    %d2, 1b
+9:  movem.l (%sp)+, %d2-%d7/%a2-%a5
+    rts
+
+| ---- canvas text core: a whole string at once ----
+| void blit_stream(u32 *p, const u8 *sb, int stride, int ncols, int nrows, int rep, int s, u32 col, int phase, int skip,
+|                  u8 *used, const u32 *exp)
+| sb holds nrows rows of stride bytes; column j of the tiles (p + j*8 longs) gets ((sb[r][j] << 8 | sb[r][j+1]) >> s) & 255
+| as its pixel mask in each row r (rep pixel rows per r). used[j] gets a bit per tile row touched.
+    .globl blit_stream
+blit_stream:
+    movem.l %d2-%d7/%a2-%a6, -(%sp)     | 11 regs = 44 bytes: args from 48(sp)
+    move.l  48(%sp), %a6                | p (column start)
+    move.l  52(%sp), %a1                | sb
+    move.l  56(%sp), %a5                | stride
+    move.l  60(%sp), %d2                | ncols
+    subq.w  #1, %d2
+    bmi     9f
+    move.l  72(%sp), %d4                | s
+    move.l  76(%sp), %d7                | col
+    move.l  84(%sp), %a3                | skip
+    move.l  88(%sp), %a4                | used
+    move.l  92(%sp), %a2                | exp
+1:  | ---- one column ----
+    move.l  %a6, %a0
+    move.l  %a1, -(%sp)                 | keep this column's sb start
+    move.w  %d2, -(%sp)                 | and the column counter
+    move.l  6+80(%sp), %d6              | phase
+    moveq   #1, %d5
+    move.l  6+64(%sp), %d2              | nrows
+    subq.w  #1, %d2
+2:  move.b  (%a1), %d0
+    lsl.w   #8, %d0
+    move.b  1(%a1), %d0
+    lsr.w   %d4, %d0
+    and.w   #0xFF, %d0
+    add.l   %a5, %a1
+    move.l  6+68(%sp), %d3              | rep
+    subq.w  #1, %d3
+    tst.w   %d0
+    beq.s   5f
+    add.w   %d0, %d0
+    add.w   %d0, %d0
+    move.l  0(%a2,%d0.w), %d1           | mask
+    move.l  %d1, %d0
+    not.l   %d0                         | ~mask
+    and.l   %d7, %d1                    | col & mask
+3:  and.l   %d0, (%a0)
+    or.l    %d1, (%a0)+
+    or.b    %d5, (%a4)
+    addq.w  #1, %d6
+    cmp.w   #8, %d6
+    bne.s   4f
+    moveq   #0, %d6
+    add.l   %a3, %a0
+    add.b   %d5, %d5
+4:  dbra    %d3, 3b
+    dbra    %d2, 2b
+    bra.s   8f
+5:  | empty row: just walk down rep rows
+    addq.l  #4, %a0
+    addq.w  #1, %d6
+    cmp.w   #8, %d6
+    bne.s   6f
+    moveq   #0, %d6
+    add.l   %a3, %a0
+    add.b   %d5, %d5
+6:  dbra    %d3, 5b
+    dbra    %d2, 2b
+8:  move.w  (%sp)+, %d2
+    move.l  (%sp)+, %a1
+    addq.l  #1, %a1
+    lea     32(%a6), %a6
+    addq.l  #1, %a4
+    dbra    %d2, 1b
+9:  movem.l (%sp)+, %d2-%d7/%a2-%a6
     rts
