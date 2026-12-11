@@ -1,0 +1,405 @@
+; PETTANTAN! (Famicom) — the fixed bank: reset, NMI, bank switching, VRAM queue, pads, random numbers
+.segment "FIXED"
+
+reset:
+  sei
+  cld
+  ldx #$40
+  stx JOY2              ; no APU frame IRQ
+  ldx #$ff
+  txs
+  inx
+  stx PPUCTRL
+  stx PPUMASK
+  stx $4010             ; no DMC IRQ
+  stx VRC_IRQC
+  lda #$A0
+  sta VRC_CTRL          ; PRG RAM on, 1 KB CHR banks, vertical mirroring
+  bit PPUSTATUS
+@vb1:
+  bit PPUSTATUS
+  bpl @vb1
+  ; clear RAM
+  txa
+@clr:
+  sta $000,x
+  sta $100,x
+  sta $300,x
+  sta $400,x
+  sta $500,x
+  sta $600,x
+  sta $700,x
+  inx
+  bne @clr
+  ; clear the work RAM in the cartridge ($6400-$7DFF; the save block above it is kept)
+  lda #$64
+  sta ptr+1
+  lda #0
+  sta ptr
+  tay
+@clrw:
+  sta (ptr),y
+  iny
+  bne @clrw
+  inc ptr+1
+  ldx ptr+1
+  cpx #$7E
+  bne @clrw
+  lda #$ff
+  ldx #0
+@clro:
+  sta oam,x
+  inx
+  bne @clro
+@vb2:
+  bit PPUSTATUS
+  bpl @vb2
+  lda #0
+  jsr set_bank8
+  lda #29
+  jsr set_bankC         ; DPCM samples live at $C000
+  ldx #7
+@chr:
+  txa
+  sta chr_bank,x
+  dex
+  bpl @chr
+  lda #$12
+  sta rng0
+  lda #$34
+  sta rng1
+  lda #$56
+  sta rng2
+  lda #$78
+  sta rng3
+  lda #%10100000        ; NMI on, 8x16 sprites, BG $0000, sprites $1000 (8x16 ignores this bit)
+  sta ppu_ctrl
+  sta PPUCTRL
+  jsr snd_init
+  jmp main
+
+; ---------------- banks ----------------
+set_bank8:              ; A = 16 KB bank
+  sta bank8
+  sta VRC_PRG8
+  rts
+set_bankC:              ; A = 8 KB piece
+  sta bankC
+  sta VRC_PRGC
+  rts
+; jsr to far_ptr in bank A, back to the caller's bank afterwards (A/X/Y pass through to the routine; result in A kept)
+farcall:
+  tay
+  lda bank8
+  pha
+  tya
+  jsr set_bank8
+  jsr @go
+  sta t11
+  pla
+  jsr set_bank8
+  lda t11
+  rts
+@go:
+  jmp (far_ptr)
+
+; ---------------- frame sync ----------------
+wait_nmi:               ; hand the frame to the NMI and wait for it
+  lda #1
+  sta nmi_ready
+@w:
+  lda nmi_ready
+  bne @w
+  rts
+
+ppu_off:                ; finish the frame, then rendering off (for big VRAM loads)
+  lda #0
+  sta ppu_mask
+  jsr wait_nmi
+  lda #0
+  sta PPUMASK
+  lda #0
+  sta nmi_mode
+  rts
+ppu_on:                 ; rendering back on from the next NMI
+  lda #%00011110
+  sta ppu_mask
+  lda #$80
+  sta nmi_mode
+  jmp wait_nmi
+
+nmi:
+  pha
+  ; the split (pictures): arm the scanline IRQ at a fixed time after the NMI
+  lda irq_on
+  beq :+
+  lda irq_latch
+  sta VRC_IRQL
+  lda #%00000010          ; scanline mode, enabled
+  sta VRC_IRQC
+  bne :++
+: sta VRC_IRQC
+: txa
+  pha
+  tya
+  pha
+  lda nmi_ready
+  bne @ready
+  jmp @late
+@ready:
+  lda #0
+  sta OAMADDR
+  lda #>oam
+  sta OAMDMA
+  ; palette
+  lda pal_dirty
+  beq @nopal
+  lda #$3f
+  sta PPUADDR
+  lda #0
+  sta PPUADDR
+  ldx #0
+@pal:
+  lda pal_buf,x
+  sta PPUDATA
+  inx
+  cpx #32
+  bne @pal
+  lda #0
+  sta pal_dirty
+@nopal:
+  jsr vb_write
+  lda #0
+  sta vbuf
+  sta vb_len
+  ; CHR banks
+  lda chr_bank+0
+  sta VRC_R0
+  lda chr_bank+1
+  sta VRC_R1
+  lda chr_bank+2
+  sta VRC_R2
+  lda chr_bank+3
+  sta VRC_R3
+  lda chr_bank+4
+  sta VRC_R4
+  lda chr_bank+5
+  sta VRC_R5
+  lda chr_bank+6
+  sta VRC_R6
+  lda chr_bank+7
+  sta VRC_R7
+  lda ppu_ctrl
+  sta PPUCTRL
+  lda scroll_x
+  sta PPUSCROLL
+  lda scroll_y
+  sta PPUSCROLL
+  lda ppu_mask
+  sta PPUMASK
+  lda #0
+  sta nmi_ready
+@late:
+  inc frame
+  ; music and sound effects run every frame, late frames too
+  lda bank8
+  pha
+  jsr snd_tick
+nmi_snd_done:
+  pla
+  sta VRC_PRG8          ; back to whatever the main thread had (its shadow is still bank8)
+  pla
+  tay
+  pla
+  tax
+  pla
+  rti
+irq:                      ; the split: the lower part's CHR banks
+  pha
+  lda irq_bank+0
+  sta VRC_R0
+  lda irq_bank+1
+  sta VRC_R1
+  lda irq_bank+2
+  sta VRC_R2
+  lda irq_bank+3
+  sta VRC_R3
+  sta VRC_IRQA            ; acknowledge
+  lda #0
+  sta VRC_IRQC
+  pla
+  rti
+
+; ---------------- VRAM queue (main thread) ----------------
+; vb_write: the queue to the PPU (NMI, or the main thread with rendering off)
+vb_write:
+  ; queued VRAM writes: [len (bit 7 = down the column), hi, lo, data...], 0 ends
+  ldx #0
+@vb:
+  lda vbuf,x
+  beq @vbdone
+  tay
+  lda ppu_ctrl
+  and #%11111011
+  cpy #$80
+  bcc @across
+  ora #%00000100
+@across:
+  sta PPUCTRL
+  tya
+  and #$7f
+  tay
+  lda vbuf+1,x
+  sta PPUADDR
+  lda vbuf+2,x
+  sta PPUADDR
+  inx
+  inx
+  inx
+@vbb:
+  lda vbuf,x
+  sta PPUDATA
+  inx
+  dey
+  bne @vbb
+  jmp @vb
+@vbdone:
+  rts
+vb_flush:               ; rendering off: write the queue now
+  jsr vb_write
+  lda #0
+  sta vbuf
+  sta vb_len
+  rts
+; vb_open: start an entry of A bytes at PPU address ptr (Y = 0 across, $80 down); returns X = where to write data
+vb_open:                ; (keeps t0-t9: only vb_t)
+  sta vb_t
+  ; rendering off: what is queued goes now; on: a full queue waits for the next frame
+  lda nmi_mode
+  bne @on
+  lda vb_len
+  beq @go
+  tya
+  pha
+  jsr vb_flush
+  pla
+  tay
+  jmp @go
+@on:
+  lda vb_len
+  clc
+  adc vb_t
+  adc #4
+  cmp #VB_MAX
+  bcc @go
+  tya
+  pha
+  jsr wait_nmi
+  pla
+  tay
+@go:
+  tya
+  ora vb_t
+  ldx vb_len
+  sta vbuf,x
+  lda ptr+1
+  sta vbuf+1,x
+  lda ptr
+  sta vbuf+2,x
+  txa
+  clc
+  adc #3
+  tax
+  clc
+  adc vb_t
+  sta vb_len
+  tay
+  lda #0
+  sta vbuf,y            ; keep it terminated
+  rts
+; vb_free: A = bytes still free in the queue (keeps a little room)
+VB_MAX = 124             ; what one vblank takes besides OAM DMA and a palette
+vb_free:
+  lda #VB_MAX
+  sec
+  sbc vb_len
+  bcs @ok
+  lda #0
+@ok:
+  rts
+
+; ---------------- pads ----------------
+read_pad:               ; DMC-safe: read until two reads agree
+  lda pad
+  sta pad_old
+@again:
+  jsr @read1
+  lda t0
+  sta t1
+  jsr @read1
+  lda t0
+  cmp t1
+  bne @again
+  sta pad
+  lda pad_old
+  eor #$ff
+  and pad
+  sta pad_new
+  rts
+@read1:
+  lda #1
+  sta JOY1
+  lda #0
+  sta JOY1
+  ldx #8
+@bit:
+  lda JOY1
+  and #3
+  cmp #1
+  rol t0
+  dex
+  bne @bit
+  rts
+
+; ---------------- random (xorshift32) ----------------
+rand:                   ; A = random byte
+  lda rng3
+  asl
+  asl
+  asl
+  eor rng3
+  sta rtmp0             ; t = x ^ (x << 11) folded onto bytes (cheap variant)
+  lda rng0
+  lsr
+  eor rng0
+  sta rtmp1
+  lda rng1
+  sta rng0
+  lda rng2
+  sta rng1
+  lda rng3
+  sta rng2
+  lda rtmp1
+  eor rtmp0
+  eor rng2
+  sta rng3
+  rts
+
+; ---------------- OAM ----------------
+oam_clear:              ; hide every sprite
+  lda #0
+  sta oam_i
+oam_clear_rest:         ; hide sprites from oam_i to the end
+  ldx oam_i
+  lda #$ff
+@c:
+  sta oam,x
+  inx
+  inx
+  inx
+  inx
+  bne @c
+  rts
+
+.segment "VECTORS"
+  .word nmi, reset, irq
