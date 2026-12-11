@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { execFile
 const ROOT = path.resolve(__dirname, '../..'), IMG = path.join(ROOT, 'alquerque/img'), OUT = path.join(IMG, 'k');
 const tmp = path.join(os.tmpdir(), 'ktx2-encoder-0.6');
 if (!fs.existsSync(path.join(tmp, 'node_modules/ktx2-encoder/package.json'))) { fs.mkdirSync(tmp, { recursive: true }); execFileSync('npm', ['i', '--prefix', tmp, '--no-save', '--no-package-lock', 'ktx2-encoder@0.6.0'], { stdio: 'inherit' }); }
-const LOOKS = process.argv.slice(2).length ? process.argv.slice(2) : ['cloister', 'alhambra', 'triangles', 'astrolabe', 'rhythm'];
+const LOOKS = process.argv.slice(2).length ? process.argv.slice(2) : ['cloister', 'alhambra', 'triangles', 'astrolabe', 'ultra'];
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const { encodeToKTX2 } = await import(path.join(tmp, 'node_modules/ktx2-encoder/dist/node/index.js'));
