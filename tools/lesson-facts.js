@@ -24,7 +24,7 @@ const CHECKS = {
     const R = require(path.join(ROOT, 'board/go/rules.js')), T = require(path.join(ROOT, 'board/go/tsumego.js')), L = J('board/go/lessons.json'), g = 'go', EX = { exact: true };
     const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'board/go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
     const LD = { live: 'live', kill: 'kill', nakade: 'kill', corner: null, eyes: null };
-    const GO_DUP = new Set(['atari', 'escape', 'connect', 'direction', 'ladder', 'eyes', 'net', 'semeai', 'snapback', 'urgent', 'double', 'tesuji']), GO_ALL = [];
+    const GO_DUP = { has: () => true }, GO_ALL = [];   // (2026-12-12 担当A) ⑤ in every go step (was 12 steps)
     L.steps.forEach(st => { (st.problems || []).forEach((p, i) => GO_ALL.push({ t: `${st.id} problem ${i + 1}`, p, n: p.s.n, s: p.s.stones, turn: p.s.turn }));
       [st.diagram, ...(st.ramp || [])].forEach((r, i) => r && r.s && r.s.stones && GO_ALL.push({ t: `${st.id} ${i ? 'prep ' + i : 'diagram'}`, n: r.s.n, s: r.s.stones, turn: r.s.turn, prep: 1 })); });
     // boards of different sizes (7路 / 9路) are laid corner to corner (4 corners): found 2026-12-04 — つなぐ・切る 2問目 (7路) = 取る方向 2問目 (9路) + 1 stone
@@ -255,6 +255,8 @@ const CHECKS = {
     require('./lesson-verify-mmbasic.js').verify().forEach(fa => bad(g, String(['b_place', 'b_mill', 'b_take', 'b_block'].indexOf(fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-12-11) twelve: the 8 tactics lessons left in 第3期 (remove・fork・counter・openmill・mobility・blockade・defend・endgame) by the nine's ①〜⑧
     require('./lesson-verify-mmbasic.js').verify({ variant: 'twelve' }).forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
+    // (2026-12-12 追42) the puzzles' words after a move off the solution: the reply's class is the board's fact — tools/lesson-verify-mmstray.js
+    require('./lesson-verify-mmstray.js').verify().forEach(fa => bad(g, '-', `stray: ${fa.msg}`));
     // (2026-12-04 担当A2) 追72 on every lesson of the three boards (the right (from → to) a third of the legal ones at most) — tools/lesson-verify.js morris72
     require('./lesson-verify.js').morris72().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-12-04 第3期 担当A2) twelve: ①② at the engine's depths 9 and 10 for the lessons verified in 第3期 — tools/lesson-verify.js morrisTwelve

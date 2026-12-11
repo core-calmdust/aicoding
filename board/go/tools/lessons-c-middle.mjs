@@ -18,16 +18,16 @@ export const steps = [
     en: '<p>The foothold on the side that lets a group make eyes is its <b>base</b>. Stones without a base (<b>weak stones</b>) have to run, and while they run the opponent gains territory and strength.</p><p>To attack a weak group, <b>take away its base from underneath (on the 2nd or 3rd line)</b> rather than chasing it from outside.</p><p>The ideal attack also <b>firms up your own territory</b>. Pushing from outside only makes the opponent stronger.</p>' },
   goal: { ja: '相手の弱い石を攻めてください', en: 'Attack the weak stones' },
   hint: { ja: '相手の石の「眼を作りたい場所」を先に取りましょう。', en: 'Take the place where the opponent wants to make eyes.' },
-  diagram: { n: 13, moves: S1.concat(['L5']), marks: [['L4', 'ok'], ['M6', 'x']] },
+  diagram: { n: 13, ab: ['D10', 'K10', 'D4', 'G10'], aw: ['K4', 'G11', 'J11'], turn: 1, marks: [['F11', 'ok'], ['K11', 'ok'], ['J10', 'x']] },   // (2026-12-12) not a problem's board (⑤): F11 14.53 / K11 14.12, J10 12.97, H10 13.62 (strong net 200/80)
   problems: [
     { n: 13, moves: S1.concat(['L5']), ok: ['L4'], good: ['L8'],
       eng: ENG({ top: [{ m: 'L4', n: 140, lead: -0.63 }, { m: 'L8', n: 15, lead: -1.13 }], vals: { L4: -0.56, M6: -3.28, K5: -1.76, L9: -3.43, M7: -4.79, K6: -1.67, G4: -2.28, L8: -0.89 }, wrong: ['M6', 'L9', 'M7', 'G4'] }),
       why: { ja: '<bdi>L4</bdi>で白のヒラキの先を止め、右下の黒地も固まります。白2子は根拠がなく、これから苦しい戦いになります。', en: '<bdi>L4</bdi> blocks White’s extension and secures Black’s lower-right corner at the same time. The two white stones have no base and face a hard fight.' },
       ng: { ja: '<bdi>M6</bdi>や<bdi>M7</bdi>の二線の手は狭く、白に<bdi>L4</bdi>方面へ進まれます（3目前後の損）。', en: 'Second-line moves like <bdi>M6</bdi> or <bdi>M7</bdi> are too narrow; White expands toward <bdi>L4</bdi> (about three points lost).' } },
-    { n: 13, moves: ['D4', 'K10', 'D10', 'K4', 'G4', 'G10', 'L7', 'K7', 'L5'], ok: ['L4'], good: ['L8'], half: ['K5', 'C7'],
-      eng: ENG({ top: [{ m: 'L4', n: 145, lead: 0.24 }, { m: 'L8', n: 11, lead: -0.61 }], vals: { L4: 0.08, L8: -0.75, M6: -2.49, L9: -1.67, M7: -3.85, K5: -0.81, C7: -0.86 }, wrong: ['M6', 'L9', 'M7'] }),
-      why: { ja: '前の問題と色が逆の形。白も<bdi>L4</bdi>で黒2子のヒラキを止め、右下の隅を固めながら攻めます。', en: 'The previous shape with colours reversed. White also plays <bdi>L4</bdi>, stopping the two black stones from extending while securing the lower-right corner.' },
-      ng: { ja: '二線の<bdi>M6</bdi>・<bdi>M7</bdi>は狭く、<bdi>L9</bdi>は方向違い。黒に<bdi>L4</bdi>方面へヒラかれます。', en: 'The second-line moves <bdi>M6</bdi>, <bdi>M7</bdi> are narrow and <bdi>L9</bdi> faces the wrong way; Black extends toward <bdi>L4</bdi>.' } },
+    { n: 13, moves: ['K10', 'D4', 'D10', 'G4', 'G10', 'E3', 'K4', 'L7'], ok: ['L9', 'L5'], half: ['L4', 'C5', 'C8', 'M5', 'H4', 'K6'],   // (2026-12-12) was the colour-swapped problem 1 (⑤)
+      eng: ENG({ top: [{ m: 'L5', n: 126, lead: 2.72 }, { m: 'L9', n: 26, lead: 2.48 }, { m: 'M5', n: 3, lead: 2.12 }], vals: { L9: 2.82, L5: 2.8, L4: 1.83, C5: 2.01, C8: 1.71, M5: 1.81, H4: 1.82, K7: 1.34, M7: 0.95, L10: 1.07, K6: 1.79, K8: 1.43, C10: 1.32 }, wrong: ['K7', 'M7', 'L10', 'K8', 'C10'] }),
+      why: { ja: '白<bdi>L7</bdi>は黒の星にはさまれ、まだ根拠がありません。<bdi>L9</bdi>か<bdi>L5</bdi>と三線から近づけば、白はヒラく場所がなくなり、黒は自分の隅も固まります。', en: 'White <bdi>L7</bdi> sits between Black’s star points with no base yet. Approaching on the third line at <bdi>L9</bdi> or <bdi>L5</bdi> leaves White no room to extend, and Black’s own corner gets stronger too.' },
+      ng: { ja: '<bdi>K7</bdi>と外からかぶせたり<bdi>M7</bdi>とツケたりすると、白は辺で形を整えて根拠を作れます（1.4目以上の損）。<bdi>L10</bdi>は自分の隅を守るだけの手です。', en: 'Capping from outside at <bdi>K7</bdi> or attaching at <bdi>M7</bdi> lets White settle on the side and make a base (over 1.4 points lost). <bdi>L10</bdi> only guards Black’s own corner.' } },
     { n: 13, moves: ['K10', 'C3', 'D10', 'K4', 'K7', 'G11'], ok: ['J11'], good: ['E11'],
       eng: ENG({ top: [{ m: 'J11', n: 105, lead: 0.59 }, { m: 'E11', n: 45, lead: 0.3 }, { m: 'K3', n: 3, lead: 0.31 }], vals: { E11: 0.35, J11: 0.59, F11: -0.46, H11: -0.68, G10: -0.74, G9: -0.84, F10: -0.56, H10: -0.71 }, wrong: ['H11', 'G10', 'G9', 'H10'] }),
       why: { ja: '上辺に打ち込んだ白<bdi>G11</bdi>を、<bdi>J11</bdi>と三線でハサみます。白は右へヒラけず、左の黒<bdi>D10</bdi>との間もせまいので根拠を作れません。<bdi>E11</bdi>からハサむのも有力です。', en: 'Pincer the white invader <bdi>G11</bdi> on the third line with <bdi>J11</bdi>. White cannot extend to the right, and the space toward black <bdi>D10</bdi> is narrow, so there is no base. Pincering from <bdi>E11</bdi> is also strong.' },
@@ -50,7 +50,7 @@ export const steps = [
     en: '<p>A hoshi stone is strong toward the outside (<b>thickness</b>), but leaves the <b>3-3 point</b> open. Invading at 3-3, you can live inside the opponent’s sphere while taking sure <b>territory</b>.</p><p>On the other hand, playing right next to your own thickness is inefficient. Thickness already works on its own, so play <b>big points away from it</b>.</p><p>Always compare: which is bigger, the move that takes territory or the move that expands a framework?</p>' },
   goal: { ja: '一番大きなところに打ってください', en: 'Play the biggest point' },
   hint: { ja: '相手の陣地の中で、確実に地になる場所はどこ？', en: 'Inside the opponent’s area, where can you make sure territory?' },
-  diagram: { n: 13, moves: ['K10', 'D4', 'K4', 'D10', 'K7', 'D7', 'G10'], marks: [['L11', 'ok'], ['L3', 'ok'], ['H8', 'x']] },
+  diagram: { n: 13, ab: ['D4', 'G4', 'K4', 'C7'], aw: ['C10', 'K10', 'G11'], turn: 2, marks: [['C3', 'ok'], ['L3', 'ok'], ['G7', 'x']] },   // (2026-12-12) not a problem's board (⑤): L3 1.57 / C3 1.24, L4 0.86, G7 -0.19 (strong net 200/80)
   problems: [
     { n: 13, moves: ['K10', 'D4', 'K4', 'D10', 'K7', 'D7', 'G10'], ok: ['L11', 'L3'],
       eng: ENG({ top: [{ m: 'L11', n: 89, lead: 1.75 }, { m: 'L3', n: 63, lead: 1.83 }], vals: { H8: -0.42, G7: -0.46, L6: 0.53, H7: -0.63, G4: 0.13, L8: 0.15, M7: -0.32, L11: 1.9, L3: 1.8 }, wrong: ['H8', 'G7', 'H7', 'M7'] }),

@@ -39,6 +39,9 @@
 
 ## 3D（大百科）
 - atlas/models/janggi.js：木製の厚い盤＋八角形の駒（将が大、士・兵が小）。 駒面は八角の平らな辺が上下、文字は正立（CircleGeometry を rotateZ したら UV を位置から振り直す。rotateZ は UV ごと回るので文字が22.5°傾く）。icons3d.js の jgPiece も同じ。
+- **3D盤6種・駒6組（2026-12-11 作り直し、ユーザー「シャンチーレベルの最高峰のクラフトマンシップ」）**：盤（`atlas-janggi-board3`、この順・先頭が既定）＝銀杏の脚付き盤 ginkgo（淡い銀杏の一枚板、墨の筆線・点のかぎ・二重の枠・隅に朱の落款「棊」、호족반の虎脚と雲形の幕板）・華角 hwagak（牛角の薄板の裏に彩色した花鳥：牡丹・蓮・鶴・蝶・雲・石榴、板の継ぎ目の骨の帯がそのまま盤の線、九宮は緑の板に金の雲、外枠は朱の板に鶴と雲、四隅に太極、黒漆の台と白銅の雲形金具）・チョガッポ jogakbo（苧麻と絹の端切れのパッチワーク、線は紺の組紐を細い糸でとめたもの、藍の縁に赤い縁取りと색동の隅、胡桃の台）・丹青 dancheong（뇌록の緑の盤面に白線＋墨線、九宮は주토の赤、縁は머리초：如意頭の対・青と緑の휘の帯・연화の花、石の礎と赤い柱）・象嵌青磁 celadon（翡翠色の釉と貫入、黒象嵌の線、白黒の二重枠、縁に如意頭文の帯、余白に雲鶴文と白い輪の中の鶴、側面は蓮弁文と土見せの高台、紫檀の台）・欅と鉄の金具 bandaji（欅の箪笥の天板：鏡板を留め継ぎの框で囲む、線は彫って黒漆を入れる、四面に框と鏡板、鉄の隅金具・帯金具と鋲、手前に駒をしまう引き出しと丸い座金・輪の引き手）。駒（`atlas-janggi-pc3`、未選択なら盤の組）＝黄楊 boxwood（彫って緑・赤を入れる）・華角 horn・絹と刺繍 silk・丹青 dancheong（白字に墨の縁）・青磁と白磁 celadon（楚は盤より深い緑の青磁に白象嵌、漢は白磁に辰砂）・鉄と入糸 iron（楚は青みの鉄に銀、漢は赤茶の鉄に金。銅は暗くて読めなかった）。楚は行書（Zhi Mang Xing、車・馬は草書の车・马）、漢は楷書（LXGW WenKai TC）。駒の縦の側面は艶を少し落とす（鏡面だと部屋が映って色が抜けた）。
+- 絵：`python3 atlas/tools/janggi-tex.py [ginkgo … | pc | pc-<組>]`（jgtex_common.py＝盤の寸法・フォント・描画、jgtex_boards.py＝盤、jgtex_pieces.py＝駒、jgtex_motifs.py＝花鳥・雲・如意頭・連華）→ images/atlas/janggi3d/（top-・side-・部品の木と石、それぞれ -m＝R凹凸・G粗さ・B金属）。そのあと -h（mobile-tex.py の HALF に入れた）と `node atlas/tools/img-ktx2.js add images/atlas/janggi3d/<名前>.webp?v=1 …`（KTX2）。見本：atlas/tools/jgview.html（盤＋初期配置）・jgpiece.html（駒の絵 pc3-janggi-<組>.webp）・boardicon.html・boards.html。
+- フル版のデザインタブは「3D盤」「3D駒」の列（xiangqi と同じ作り、skin/janggi.js の rebuild3・paint3）。3D卓の対局中に駒の組を変えるとその場で作り直す（games/janggi.js `atlas-pieces`）。
 - atlas/skin/janggi.js：フル機能版（?skin=atlas）。atlas/games/janggi.js：3D卓プレイ（引き分けボタンなし、HUDの色は楚=緑・漢=赤）。展示盤は scale 1.1（長辺≈10.1）。
 
 ## ポータル・トップ

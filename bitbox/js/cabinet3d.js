@@ -26,6 +26,21 @@ let mode = 'show', anim = null, dirty = true, lastT = 0, layoutFn = null;
 const FLOOR = -9, BACK = -2.6;
 const SP = 9.7, SLIDE_MS = 560, ARRIVE_MS = 320;
 let slide = null, camX = 0, fadeIn = 0, liveId = null;
+// Heat (こあ 2026-12-11「スマホだとかなり熱くなる」): while the view moves, a phone draws the hall at 1.5 device pixels per
+// CSS pixel (a little over half the pixels of 2×; the cabinet is in motion and the print stays readable); the frozen
+// picture under the game is drawn once at the full 2×. The camera's moves are drawn at most 60 times a second (a 120 Hz
+// phone would otherwise draw them twice as often), the slow sway in the hall 30 times.
+const LITE = (() => { try { return (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) || Math.min(screen.width, screen.height) < 700; } catch (e) { return false; } })();
+const PR_MOVE = LITE ? 1.5 : 2, PR_STILL = 2;
+let prCap = PR_MOVE, lastA = -1e9;
+// How often the hall is drawn (こあ 2026-12-11「フレームレートが低い？」): a PC draws every display frame; a phone at most
+// 60 a second. Only once the hall has been left alone for a while (nothing touched, no drag, the view home) does a phone
+// drop the slow sway to 30 a second — the only time the picture changes slowly enough not to show it
+const MOVE_MS = LITE ? 12 : 0, IDLE_MS = 29, IDLE_AFTER = 12000;
+let lastPoke = 0;
+try { for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastPoke = performance.now(); }, { capture: true, passive: true }); } catch (e) {}
+const seenIds = new Set();          // the games whose cabinets were in the picture last drawn (their demos are run, app.js)
+const frus = new (window.THREE ? window.THREE.Frustum : Object)(), pv = window.THREE ? new window.THREE.Matrix4() : null;
 const orb = { yaw: 0, pitch: 0, f: 0, on: false, t: 0 };   // the view turned by dragging (Cab.orbit)
 const built = {};                   // game id → its cabinet, built once (userData: dims, scr: the tube, tex, art)
 let placed = [];                    // the cabinets standing in the row now
@@ -53,11 +68,20 @@ function themeOf(id) {
   return PRESETS[h % PRESETS.length];
 }
 
+// Memory (こあ 2026-12-11「メモリ問題とかスマホでも大丈夫そうですか」): a printed sheet is painted into its canvas, sent to the
+// GPU at once (R.initTexture), and the canvas is then shrunk to 1×1 — the picture lives on the GPU only, not twice. iOS
+// Safari stops drawing canvases past a total size, and seven cabinets of sheets were ~140 MB of canvas. Redrawing a sheet
+// (Cab.redraw: language, fonts, a lost GPU context) gives the canvas its size back, paints, sends and shrinks it again.
 function canvasTex(w, h, draw, opt = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = opt.aniso || 8;
   if (opt.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(opt.repeat, opt.repeat); }
-  const a = { tex: t, draw: () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; draw(g, w, h); t.needsUpdate = true; } };
+  if (!opt.once) t.onUpdate = () => { if (c.width > 1) { c.width = 1; c.height = 1; } };
+  const a = { tex: t, draw: () => {
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; draw(g, w, h); t.needsUpdate = true;
+    if (!opt.once && R) R.initTexture(t);
+  } };
   a.draw(); if (!opt.once) arts.push(a);
   return t;
 }
@@ -83,6 +107,7 @@ function envMap() {
 }
 
 function build(main) {
+  const art0 = arts.length;
   const art = o;   // this cabinet's printed parts (the draw functions below are kept and called again by Cab.redraw)
   const small = Math.min(screen.width, screen.height) < 700, Q = small ? 0.62 : 1;   // phones: lighter sheets for what is seen small
   const yoko = art.aspect !== 'tate';
@@ -159,6 +184,7 @@ function build(main) {
     g.save(); path(); g.clip();
     if (s === 'L') { g.drawImage(sideArt, 0, 0); g.save(); g.translate(2 * aw, 0); g.scale(-1, 1); g.drawImage(sideArt, 0, 0); g.restore(); }
     else { g.save(); g.translate(aw, 0); g.scale(-1, 1); g.drawImage(sideArt, 0, 0); g.restore(); g.drawImage(sideArt, aw, 0); }
+    sideArt.width = sideArt.height = 1;   // only needed while the side is painted (memory, see canvasTex)
     g.lineJoin = 'round';
     const band = (TM.band != null ? TM.band : 0.2) * k, pin = 0.045 * k;
     path(); g.strokeStyle = TM.trim; g.lineWidth = 2 * (band + pin); g.stroke();
@@ -352,6 +378,7 @@ function build(main) {
   // a soft contact shadow under the cabinet
   const shTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { once: true });
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 2.6, C.cpz - C.bk + 1.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, (C.bk + C.cpz) / 2); cab.add(shadow);
+  cab.userData.arts = arts.slice(art0);   // this cabinet's sheets (Cab.row lets go of a cabinet no longer in the row)
   if (!main) return;
 
   /* ---- the hall: a carpet with a cosmic pattern, dark walls ---- */
@@ -387,6 +414,8 @@ const Cab = {
     THREE = window.THREE; if (!THREE) return false;
     cv = canvas; o = opts;
     try { R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' }); } catch (e) { return false; }
+    // the GPU context lost and given back (a phone pausing the tab): the sheets kept no canvas (canvasTex), so paint them again
+    canvas.addEventListener('webglcontextrestored', () => { setTimeout(() => { this.redraw(); this.touch(); dirty = true; }, 0); });
     R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.outputColorSpace = THREE.SRGBColorSpace;
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x07050f); scene.fog = new THREE.Fog(0x07050f, 30, 62);
@@ -405,13 +434,15 @@ const Cab = {
     // buffer is silently clamped while three.js keeps the full-size viewport, so the picture is cut and shifted and the
     // screen no longer lines up with #scr (seams of old screen showing at the top, こあ 2026-12-11)
     const gl = R.getContext(), mx = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, ...(gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [4096]));
-    let pr = Math.min(2, window.devicePixelRatio || 1, mx / w, mx / h);
+    let pr = Math.min(prCap, window.devicePixelRatio || 1, mx / w, mx / h);
     R.setPixelRatio(pr); R.setSize(w, h, false);
     if (gl.drawingBufferWidth < cv.width || gl.drawingBufferHeight < cv.height) { pr *= Math.min(gl.drawingBufferWidth / cv.width, gl.drawingBufferHeight / cv.height) * 0.98; R.setPixelRatio(pr); R.setSize(w, h, false); }
     cam.aspect = w / h; cam.updateProjectionMatrix();
     if (mode === 'play' && !anim) { this.place(this.playPose()); }
     dirty = true;
   },
+  // the drawing buffer's density: PR_MOVE while the view moves, PR_STILL for the frozen frame in play
+  density(cap) { if (cap === prCap) return; prCap = cap; this.resize(); },
   // straight-on pose that puts the screen at the rectangle layoutFn wants ({cx, cy, h} in CSS px)
   playPose() {
     const w = cv.clientWidth, h = cv.clientHeight, L = layoutFn(w, h, dims);
@@ -457,6 +488,12 @@ const Cab = {
   row(list) {
     if (!this.ok) return;
     for (const c of placed) scene.remove(c);
+    // the cabinet built first (Cab.init) stood in the scene on its own as well as in the row: drawn twice over, the same
+    // place, every frame. Every cabinet is now only in the row (the first time a game stands there it is its own build)
+    for (const id in built) if (built[id].parent) built[id].parent.remove(built[id]);
+    // a cabinet no longer in the row (more games than places in it) is let go: its meshes, materials and sheets
+    const keep = new Set(list.map(e => e.id)); keep.add(liveId);
+    for (const id in built) if (!keep.has(id)) this.drop(id);
     placed = [];
     for (const { k, id, art } of list) {
       if (!built[id]) {
@@ -465,9 +502,26 @@ const Cab = {
         [o, cab, scrMesh, scrTex, dims] = keep;
       }
       const c = built[id].parent ? built[id].clone() : built[id];
-      c.position.x = k * SP; c.userData.k = k; c.visible = Math.abs(k) <= 2; scene.add(c); placed.push(c);
+      c.position.x = k * SP; c.userData.k = k; c.userData.id = id; c.visible = Math.abs(k) <= 2; scene.add(c); placed.push(c);
     }
     dirty = true;
+  },
+  // free a built cabinet (GPU buffers and textures; its sheets leave Cab.redraw's list); built again if it comes back
+  drop(id) {
+    const c = built[id]; if (!c) return;
+    const own = new Set(c.userData.arts || []);
+    for (let i = arts.length - 1; i >= 0; i--) if (own.has(arts[i])) arts.splice(i, 1);
+    const seen = new Set();
+    c.traverse(m => {
+      if (m.geometry && !seen.has(m.geometry)) { seen.add(m.geometry); m.geometry.dispose(); }
+      for (const mt of m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []) {
+        if (seen.has(mt)) continue; seen.add(mt);
+        for (const k of ['map', 'emissiveMap']) if (mt[k] && !seen.has(mt[k]) && mt[k] !== scene.environment) { seen.add(mt[k]); mt[k].dispose(); }
+        mt.dispose();
+      }
+    });
+    const u = c.userData; if (u.still) u.still.dispose(); if (u.live && u.live !== scrTex) u.live.dispose();
+    delete built[id];
   },
   // the game played now: its tube shows canvas (the live screen); the one before goes back to its still
   setLive(id, canvas) {
@@ -480,7 +534,18 @@ const Cab = {
     liveId = id; scrTex = u.live; scrMesh = u.scr; dims = u.dims; dirty = true;
   },
   // a still was redrawn (a game's title arrived, the language changed)
-  touch() { for (const id in built) { const u = built[id].userData; if (id !== liveId && u.still) u.still.needsUpdate = true; } dirty = true; },
+  // ids: only these (the demos that moved, app.js); else all
+  touch(ids) { for (const id of ids || Object.keys(built)) { const b = built[id]; if (!b) continue; const u = b.userData; if (id !== liveId && u.still) u.still.needsUpdate = true; } dirty = true; },
+  // is game id's cabinet in the picture (as last drawn)?
+  seen(id) { return seenIds.has(id); },
+  // will the next Cab.frame(now) draw? (app.js draws the game for the tube only then)
+  // the least time between two pictures of the hall (see MOVE_MS)
+  showGap(now) { return LITE && !orb.on && orb.f < 0.02 && !orb.yaw && !orb.pitch && now - Math.max(lastPoke, orb.t) > IDLE_AFTER ? IDLE_MS : MOVE_MS; },
+  due(now) {
+    if (!this.ok) return false;
+    if (slide || anim) return now - lastA >= MOVE_MS;
+    return mode === 'show' && now - lastT >= this.showGap(now);
+  },
   // dir +1: walk on to the next cabinet on the right, -1: back to the one on the left. done() runs on arrival; the walk
   // then holds there (busy) until Cab.settle()
   slideOut(dir, done) {
@@ -499,10 +564,11 @@ const Cab = {
   frame(now) {
     if (!this.ok) return false;
     if (fadeIn && --fadeIn === 0) { cv.style.transition = `opacity ${ARRIVE_MS}ms ease-out`; cv.style.opacity = '1'; }   // after the first frames (shaders, textures)
+    if ((slide && slide.t0 != null) || anim) { if (now - lastA < MOVE_MS) return false; lastA = now; this.density(PR_MOVE); }
     if (slide && slide.t0 != null) {
       const k = Math.min(1, (now - slide.t0) / SLIDE_MS);
       camX = slide.dir * SP * ease(k); rig.position.x = camX;
-      this.place(this.showPose()); this.thaw(); scrTex.needsUpdate = true; R.render(scene, cam);
+      this.place(this.showPose()); this.thaw(); scrTex.needsUpdate = true; this.render();
       if (k >= 1) { const f = slide.done; slide.done = null; if (f) f(); }   // holds (busy) until the game is switched in and Cab.settle()
       return true;
     }
@@ -512,11 +578,12 @@ const Cab = {
       cam.position.lerpVectors(anim.from.p, to.p, e); cam.quaternion.slerpQuaternions(anim.from.q, to.q, e); cam.updateMatrixWorld();
       if (k >= 1) { anim = null; if (mode === 'play') { this.place(this.playPose()); dirty = true; } }
       else this.thaw();
-      scrTex.needsUpdate = true; R.render(scene, cam); return true;
+      scrTex.needsUpdate = true; this.render(); return true;
     }
     if (mode === 'show') {
       this.thaw();
-      if (now - lastT < 33) return false;
+      if (now - lastT < this.showGap(now)) return false;   // (29 for 30 a second: a frame a hair short at 60 / 120 Hz must not skip one)
+      this.density(PR_MOVE);
       const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
       // after a few seconds left alone the turned view comes home the short way round; the neighbours step back in
       if (!orb.on && now - orb.t > 3500) {
@@ -526,11 +593,17 @@ const Cab = {
       }
       const want = orb.on || Math.abs(orb.yaw) > 0.08 || orb.pitch > 0.08 ? 1 : 0;
       orb.f += (want - orb.f) * (1 - Math.exp(-dt * 4));
-      for (const c of placed) { const kq = c.userData.k; if (kq) { c.position.x = kq * SP + Math.sign(kq) * 26 * ease(Math.min(1, orb.f)); c.visible = Math.abs(kq) <= 2 && orb.f < 0.98; } }
-      this.place(this.showPose()); scrTex.needsUpdate = true; R.render(scene, cam); return true;
+      // turning the view (こあ 2026-12-11「筐体回転する時は隣のやつとかも一緒に回るように」): the row stays where it stands and the
+      // camera swings round the whole hall; the far ones (±3) are shown too, and a cabinet the camera passes through is hidden
+      this.place(this.showPose());
+      for (const c of placed) {
+        const kq = c.userData.k; c.position.x = kq * SP;
+        const far = Math.abs(kq) <= 2 || orb.f > 0.02, dx = cam.position.x - c.position.x, dz = cam.position.z + 0.2;
+        c.visible = far && dx * dx + dz * dz > 30;
+      } scrTex.needsUpdate = true; this.render(); return true;
     }
     // the frozen frame lies under #scr: draw its tube black, so an edge of it peeking past #scr never shows an old picture
-    if (dirty) { dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }
+    if (dirty) { this.density(PR_STILL); dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }
     return false;
   },
   // the screen's rectangle in CSS px (valid in 'play' once the move has ended)
@@ -544,6 +617,13 @@ const Cab = {
   // where the control panel sits on screen (to line the touch controls up with it)
   panelY() { if (!this.ok) return null; const v = new THREE.Vector3(0, -dims.bh / 2 - 0.4, 1.2).project(cam); return (1 - v.y) / 2 * cv.clientHeight; },
   invalidate() { dirty = true; },
+  // draw the scene, and note which cabinets are in the picture
+  render() {
+    R.render(scene, cam);
+    pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frus.setFromProjectionMatrix(pv);
+    seenIds.clear();
+    for (const c of placed) if (c.visible && frus.intersectsSphere(new THREE.Sphere(new THREE.Vector3(c.position.x, -2.6, -0.2), 7.8))) seenIds.add(c.userData.id);
+  },
   // tooling (screenshots): look from p at t
   lookFrom(p, t) { mode = 'debug'; anim = null; cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); this.thaw(); R.render(scene, cam); },
   // in play the scene stands still: copy the frame into a plain 2D canvas and put the WebGL canvas away, so the page

@@ -117,9 +117,15 @@ def draw_grid(cv, L, th, P):
                 elif v in (T_CONVL, T_CONVR): conv_tile(cv, x, y, v, 0, P[CONV_PAL.get(th, 1)], True)
                 elif v == T_BLINK: blink_tile(cv, x, y, True, P, True)
                 else: plat_tile(cv, x, y, c, th, P)
-            elif v == T_STICKY: sticky_tile(cv, x, y, c, P)
+            elif v == T_STICKY: sticky_tile(cv, x, y, c, r, L, P)
             elif v == T_SPIKE: spike_tile(cv, x, y, P)
             if v in (T_LAD, T_LTOP): ladder_tile(cv, x, y, th, P, v == T_LTOP)
+            if v == T_LTOP and grid_at(L, c ^ 1, r) == T_STICKY:
+                # a ladder's top sharing an attribute block with the goo (dango palette): a plain white slab, the
+                # ladder in pink, so it still reads as floor and not as a hole in the goo
+                cv.rect(x, y, 8, 7, P[0][2], True); cv.rect(x, y + 7, 8, 1, cv.bg, True)
+                cv.rect(x + 1, y, 1, 8, P[0][1], True); cv.rect(x + 6, y, 1, 8, P[0][1], True)
+                for i in (2, 5): cv.rect(x + 2, y + i, 4, 1, P[0][1], True)
     # floor spans: the structure hanging under each floor (the row under a floor is in the floor's attribute block)
     # and the spans' ends
     FL = (T_PLAT, T_LTOP)
@@ -310,11 +316,28 @@ def blink_tile(cv, x, y, on, P, force=True):
     else:
         cv.rect(x, y, 8, 1, dk, True); cv.rect(x, y + 2, 8, 1, dk, True); cv.px(x, y + 1, dk, True); cv.px(x + 7, y + 1, dk, True)
 
-def sticky_tile(cv, x, y, c, P):
-    Hh = P[3]
-    rows = [0x30, 0x30, 0x30, Hh[1], 0x30, 0x30, Hh[1], Hh[1]]
-    for i, k in enumerate(rows): cv.rect(x, y + i, 8, 1, k, True)
-    if c % 3 == 0: cv.rect(x + 2, y + 8, 2, 2, 0x30, True); cv.px(x + 2, y + 10, 0x30, True)
+def sticky_tile(cv, x, y, c, r, L, P):
+    # sticky mochi in the dango palette (0: sakura pink 25, white 30), as the arcade's pink goo (こあ 2026-12-11
+    # 「5面の遅くなる床の色が普通の床とあまり変わらない」): a white gloss, air pockets, a dithered underside and pink
+    # drips hanging into the row below. build_stage forces these blocks to palette 0 (a run must start on an even column).
+    bg = cv.bg; K, Wt = P[0][1], P[0][2]
+    lend = grid_at(L, c - 1, r) != T_STICKY; rend = grid_at(L, c + 1, r) != T_STICKY
+    cv.rect(x, y, 8, 8, K, True)
+    cv.rect(x + 1 + (c * 3) % 4, y + 1, 3, 1, Wt, True); cv.px(x + (c * 5) % 7, y, Wt, True)
+    if c & 1: cv.px(x + 2, y + 3, Wt, True); cv.px(x + 2, y + 4, bg, True)
+    else: cv.px(x + 5, y + 4, Wt, True); cv.px(x + 5, y + 5, bg, True)
+    for xx in range(8):
+        if (xx + c) & 1: cv.px(x + xx, y + 6, bg, True)
+    if lend: cv.px(x, y, bg, True); cv.px(x, y + 7, bg, True)
+    if rend: cv.px(x + 7, y, bg, True); cv.px(x + 7, y + 7, bg, True)
+    # the row below: drips of mochi, one or two to a tile, of different lengths
+    if r + 1 < 27 and grid_at(L, c, r + 1) == T_E:
+        cv.rect(x, y + 8, 8, 8, bg, True)
+        for (dx, n) in (((1 + c * 3) % 6, 2 + (c * 7) % 4), ((5 + c * 5) % 7, 1 + (c * 3) % 3)):
+            if lend and dx == 0 or rend and dx == 7: continue
+            cv.rect(x + dx, y + 8, 2 if n > 2 else 1, 1, K, True)
+            cv.rect(x + dx, y + 9, 1, n - 1, K, True)
+            if n > 3: cv.px(x + dx, y + 8 + n, K, True)
 
 def spike_tile(cv, x, y, P):
     for i in (0, 4):
@@ -853,6 +876,7 @@ def build_stage(si):
         for r in range(28):
             for c in range(32):
                 v = grid_at(L, c, r)
+                if v == T_STICKY: forced[(c // 2, nt_row(r) // 2)] = 0      # sticky mochi: the dango palette
                 if v in (T_CONVL, T_CONVR, T_BLINK):
                     dyn[(c, r)] = {T_CONVL: TID_CONVL, T_CONVR: TID_CONVR, T_BLINK: TID_BLINK}[v]
                     forced.setdefault((c // 2, nt_row(r) // 2), CONV_PAL.get(th, 1) if v != T_BLINK else 1)
