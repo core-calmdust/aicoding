@@ -275,7 +275,14 @@ const Cab = {
   redraw() { if (!this.ok) return; for (const a of arts) a.draw(); dirty = true; },
   resize() {
     if (!this.ok) return; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-    R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    // keep the drawing buffer within what the browser will give: past it (a big Mac screen at 2x is ~4500 px wide) the
+    // buffer is silently clamped while three.js keeps the full-size viewport, so the picture is cut and shifted and the
+    // screen no longer lines up with #scr (seams of old screen showing at the top, こあ 2026-12-11)
+    const gl = R.getContext(), mx = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, ...(gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [4096]));
+    let pr = Math.min(2, window.devicePixelRatio || 1, mx / w, mx / h);
+    R.setPixelRatio(pr); R.setSize(w, h, false);
+    if (gl.drawingBufferWidth < cv.width || gl.drawingBufferHeight < cv.height) { pr *= Math.min(gl.drawingBufferWidth / cv.width, gl.drawingBufferHeight / cv.height) * 0.98; R.setPixelRatio(pr); R.setSize(w, h, false); }
+    cam.aspect = w / h; cam.updateProjectionMatrix();
     if (mode === 'play' && !anim) { this.place(this.playPose()); }
     dirty = true;
   },
@@ -320,7 +327,8 @@ const Cab = {
       if (now - lastT < 33) return false; lastT = now;
       this.place(this.showPose(now)); scrTex.needsUpdate = true; R.render(scene, cam); return true;
     }
-    if (dirty) { dirty = false; scrTex.needsUpdate = true; R.render(scene, cam); this.freeze(); return true; }
+    // the frozen frame lies under #scr: draw its tube black, so an edge of it peeking past #scr never shows an old picture
+    if (dirty) { dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }
     return false;
   },
   // the screen's rectangle in CSS px (valid in 'play' once the move has ended)

@@ -72,3 +72,7 @@ body.rot .card{width:min(440px,calc(100% - 28px));max-height:calc(100% - 40px)}
 #top #btnRot{display:none}
 @media (pointer:coarse){#top #btnRot{display:grid}}
 #top #btnRot[aria-pressed="true"]{border-color:var(--yel);color:var(--yel)}
+/* the F key: in the options and under the start hint */
+kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;border:1px solid rgba(207,198,255,.55);border-bottom-width:2px;font:inherit;font-size:.85em;line-height:1.35;text-align:center;color:#efeaff;background:rgba(255,255,255,.06)}
+.pop .row kbd{margin-left:6px;opacity:.8}
+#startHint small.fk{color:#a49bd0}
