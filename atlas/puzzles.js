@@ -741,20 +741,20 @@
     guide: '../images/atlas/g-gem.webp',
   };
   const MCX = {
-    ja: { hi: 'マンカラビだよ。種の数を数えて、いちばんいい一手を探そう！', mid: 'いいね！ あと{n}手。', ok: '（金の丸）', ng: '（赤い丸）' },
-    en: { hi: "Gembeetle here! Count the seeds and find the best sowing.", mid: 'Nice! Moves left: {n}.' },
-    zh: { hi: '我是宝石甲虫！数一数种子，找出最好的一步吧！', mid: '不错！还剩{n}步。' },
-    'zh-TW': { hi: '我是寶石甲蟲！數一數種子，找出最好的一步吧！', mid: '不錯！還剩{n}步。' },
-    ko: { hi: '보석풍뎅이야! 씨앗을 세어서 최선의 한 수를 찾아보자!', mid: '좋아! {n}수 남았어.' },
-    es: { hi: '¡Soy Escarabajoya! Cuenta las semillas y busca la mejor siembra.', mid: '¡Bien! Jugadas restantes: {n}.' },
-    fr: { hi: 'C’est Scarabijou ! Compte les graines et trouve le meilleur semis.', mid: 'Bien ! Encore {n}.' },
-    pt: { hi: 'Aqui é o Besourojoia! Conte as sementes e ache a melhor semeadura.', mid: 'Boa! Lances restantes: {n}.' },
-    de: { hi: 'Hier ist Juwelkäfer! Zähl die Samen und finde den besten Zug.', mid: 'Gut! Noch {n}.' },
-    ru: { hi: 'Это Джембитл! Считай камни и ищи лучший посев.', mid: 'Отлично! Осталось ходов: {n}.' },
-    tr: { hi: 'Ben Gembeetle! Taşları say, en iyi hamleyi bul.', mid: 'Güzel! {n} hamle kaldı.' },
-    id: { hi: 'Aku Gembeetle! Hitung bijinya dan cari tebaran terbaik.', mid: 'Bagus! Sisa {n}.' },
-    hi: { hi: 'मैं रत्नू भौंरा हूँ! बीज गिनो और सबसे अच्छी चाल ढूँढो।', mid: 'बढ़िया! {n} बाकी।' },
-    ar: { hi: 'أنا خنفوس الجواهر! عُدَّ البذور وابحث عن أفضل نثر.', mid: 'رائع! بقي {n}.' },
+    ja: { hi: 'マンカラビだよ。種の数を数えて、いちばんいい一手を探そう！', mid: 'あと{n}手。', ok: '（金の丸）', ng: '（赤い丸）' },
+    en: { hi: "Gembeetle here! Count the seeds and find the best sowing.", mid: 'Moves left: {n}.' },
+    zh: { hi: '我是宝石甲虫！数一数种子，找出最好的一步吧！', mid: '还剩{n}步。' },
+    'zh-TW': { hi: '我是寶石甲蟲！數一數種子，找出最好的一步吧！', mid: '還剩{n}步。' },
+    ko: { hi: '보석풍뎅이야! 씨앗을 세어서 최선의 한 수를 찾아보자!', mid: '{n}수 남았어.' },
+    es: { hi: '¡Soy Escarabajoya! Cuenta las semillas y busca la mejor siembra.', mid: 'Jugadas restantes: {n}.' },
+    fr: { hi: 'C’est Scarabijou ! Compte les graines et trouve le meilleur semis.', mid: 'Coups restants : {n}.' },
+    pt: { hi: 'Aqui é o Besourojoia! Conte as sementes e ache a melhor semeadura.', mid: 'Lances restantes: {n}.' },
+    de: { hi: 'Hier ist Juwelkäfer! Zähl die Samen und finde den besten Zug.', mid: 'Verbleibende Züge: {n}.' },
+    ru: { hi: 'Это Джембитл! Считай камни и ищи лучший посев.', mid: 'Осталось ходов: {n}.' },
+    tr: { hi: 'Ben Gembeetle! Taşları say, en iyi hamleyi bul.', mid: '{n} hamle kaldı.' },
+    id: { hi: 'Aku Gembeetle! Hitung bijinya dan cari tebaran terbaik.', mid: 'Sisa {n} langkah.' },
+    hi: { hi: 'मैं रत्नू भौंरा हूँ! बीज गिनो और सबसे अच्छी चाल ढूँढो।', mid: 'बची चालें: {n}.' },
+    ar: { hi: 'أنا خنفوس الجواهر! عُدَّ البذور وابحث عن أفضل نثر.', mid: 'عدد النقلات المتبقية: {n}.' },
   };
   BOOK.tafl = {
     url: '../board/tafl/puzzles.json?v=2', KEY: 'aicoding-tafl-puzzles', LAST: 'aicoding-tafl-pz-last', data: null, I: null,
@@ -1100,36 +1100,36 @@
     ar: { hi: 'أنا ميل أول! درّب حسابك للطواحين بألغاز المورِس.', mid: 'ردّ الخصم. عدد النقلات المتبقية: {n}. ما النقلة التالية؟', out: 'لم ينجح — حدّ النقلات: {n}…' },
   };
   const TFX = {
-    ja: { hi: 'タフリンだよ。詰めタフルで、王を逃がす読み・捕らえる読みをきたえよう！', mid: 'いい手！ あと{n}手。', out: '{n}手では決まらなかった…' },
-    en: { hi: "I'm Taflin! Sharpen your reading with tafl puzzles: free the king, or catch him.", mid: 'Good move! Moves left: {n}.', out: 'Not done — move limit: {n}…' },
-    zh: { hi: '我是塔芙林！用塔夫棋谜题练习让国王逃脱或擒住国王的计算吧！', mid: '好棋！还剩{n}手。', out: '{n}手内没能完成……' },
-    'zh-TW': { hi: '我是塔芙林！用塔夫棋謎題練習讓國王逃脫或擒住國王的計算吧！', mid: '好棋！還剩{n}手。', out: '{n}手內沒能完成……' },
-    ko: { hi: '타플린이야! 타플 퍼즐로 왕을 탈출시키거나 잡는 수읽기를 단련하자!', mid: '좋은 수! {n}수 남았어.', out: '{n}수 안에 끝내지 못했어…' },
-    es: { hi: '¡Soy Taflín! Entrena el cálculo con problemas de tafl: libera al rey o atrápalo.', mid: '¡Buena jugada! Jugadas restantes: {n}.', out: 'No se logró — límite de jugadas: {n}…' },
-    fr: { hi: 'Je suis Taflin ! Entraîne ton calcul avec des problèmes de tafl : libère le roi ou capture-le.', mid: 'Bon coup ! Encore {n}.', out: 'Pas réussi — limite de coups : {n}…' },
-    pt: { hi: 'Sou o Taflin! Treine o cálculo com problemas de tafl: liberte o rei ou capture-o.', mid: 'Boa jogada! Lances restantes: {n}.', out: 'Não deu — limite de lances: {n}…' },
-    de: { hi: 'Ich bin Taflin! Trainiere dein Rechnen mit Tafl-Aufgaben: befreie den König oder fang ihn.', mid: 'Guter Zug! Noch {n}.', out: 'Nicht geschafft – Zuglimit: {n}…' },
-    ru: { hi: 'Я Тафлин! Тренируй расчёт на задачах тафла: выведи короля или поймай его.', mid: 'Хороший ход! Осталось ходов: {n}.', out: 'Не вышло — лимит ходов: {n}…' },
-    tr: { hi: 'Ben Taflin! Tafl bulmacalarıyla hesap gücünü geliştir: kralı kaçır ya da yakala.', mid: 'İyi hamle! {n} kaldı.', out: '{n} hamlede olmadı…' },
-    id: { hi: 'Aku Taflin! Latih perhitungan dengan soal tafl: loloskan raja atau tangkap dia.', mid: 'Langkah bagus! Sisa {n}.', out: 'Tidak berhasil dalam {n} langkah…' },
-    hi: { hi: 'मैं टैफ़लिन हूँ! टैफ़्ल पहेलियों से गणना निखारो: राजा को भगाओ या पकड़ो।', mid: 'बढ़िया चाल! {n} बाकी।', out: 'नहीं हुआ — चालों की सीमा: {n}…' },
-    ar: { hi: 'أنا تافلين! درّب حسابك بألغاز التافل: حرّر الملك أو أمسك به.', mid: 'نقلة جيدة! بقي {n}.', out: 'لم ينجح — حدّ النقلات: {n}…' },
+    ja: { hi: 'タフリンだよ。詰めタフルで、王を逃がす読み・捕らえる読みをきたえよう！', mid: '相手も1手指したよ。あと{n}手、次の一手は？', out: '{n}手では決まらなかった…' },
+    en: { hi: "I'm Taflin! Sharpen your reading with tafl puzzles: free the king, or catch him.", mid: 'The opponent has replied. Moves left: {n} — what next?', out: 'Not done — move limit: {n}…' },
+    zh: { hi: '我是塔芙林！用塔夫棋谜题练习让国王逃脱或擒住国王的计算吧！', mid: '对手也走了一步。还剩{n}步，下一步怎么走？', out: '{n}手内没能完成……' },
+    'zh-TW': { hi: '我是塔芙林！用塔夫棋謎題練習讓國王逃脫或擒住國王的計算吧！', mid: '對手也走了一步。還剩{n}步，下一步怎麼走？', out: '{n}手內沒能完成……' },
+    ko: { hi: '타플린이야! 타플 퍼즐로 왕을 탈출시키거나 잡는 수읽기를 단련하자!', mid: '상대도 한 수 뒀어. {n}수 남았어, 다음 수는?', out: '{n}수 안에 끝내지 못했어…' },
+    es: { hi: '¡Soy Taflín! Entrena el cálculo con problemas de tafl: libera al rey o atrápalo.', mid: 'El rival ya respondió. Jugadas restantes: {n}. ¿Y ahora?', out: 'No se logró — límite de jugadas: {n}…' },
+    fr: { hi: 'Je suis Taflin ! Entraîne ton calcul avec des problèmes de tafl : libère le roi ou capture-le.', mid: 'L’adversaire a répondu. Coups restants : {n}. Et maintenant ?', out: 'Pas réussi — limite de coups : {n}…' },
+    pt: { hi: 'Sou o Taflin! Treine o cálculo com problemas de tafl: liberte o rei ou capture-o.', mid: 'O rival respondeu. Lances restantes: {n}. E agora?', out: 'Não deu — limite de lances: {n}…' },
+    de: { hi: 'Ich bin Taflin! Trainiere dein Rechnen mit Tafl-Aufgaben: befreie den König oder fang ihn.', mid: 'Der Gegner hat geantwortet. Verbleibende Züge: {n} – und jetzt?', out: 'Nicht geschafft – Zuglimit: {n}…' },
+    ru: { hi: 'Я Тафлин! Тренируй расчёт на задачах тафла: выведи короля или поймай его.', mid: 'Соперник ответил. Осталось ходов: {n}. Что дальше?', out: 'Не вышло — лимит ходов: {n}…' },
+    tr: { hi: 'Ben Taflin! Tafl bulmacalarıyla hesap gücünü geliştir: kralı kaçır ya da yakala.', mid: 'Rakip de oynadı. {n} hamle kaldı, sıradaki hamle ne?', out: '{n} hamlede olmadı…' },
+    id: { hi: 'Aku Taflin! Latih perhitungan dengan soal tafl: loloskan raja atau tangkap dia.', mid: 'Lawan sudah membalas. Sisa {n} langkah, langkah berikutnya?', out: 'Tidak berhasil dalam {n} langkah…' },
+    hi: { hi: 'मैं टैफ़लिन हूँ! टैफ़्ल पहेलियों से गणना निखारो: राजा को भगाओ या पकड़ो।', mid: 'विरोधी ने भी चाल चल दी। बची चालें: {n} — अब अगली चाल?', out: 'नहीं हुआ — चालों की सीमा: {n}…' },
+    ar: { hi: 'أنا تافلين! درّب حسابك بألغاز التافل: حرّر الملك أو أمسك به.', mid: 'ردّ الخصم. عدد النقلات المتبقية: {n}. ما النقلة التالية؟', out: 'لم ينجح — حدّ النقلات: {n}…' },
   };
   const AMX = {
-    ja: { hi: 'ケロだよ。アマゾンズのパズルで、相手を追いつめる読みをきたえるケロ！', mid: 'いい調子ケロ！ あと{n}手。', reply: '相手はこう答えたケロ。あと{n}手。', guard: '守れたケロ！ あと{n}回しのごう。' },
-    en: { hi: "Kero here! Let's sharpen your reading with Amazons puzzles.", mid: 'Good! Moves left: {n}.', reply: 'The opponent answered. Moves left: {n}.', guard: 'Held! Times left to hold: {n}.' },
-    zh: { hi: '我是呱呱！用亚马逊棋谜题锻炼计算力吧！', mid: '不错！还剩{n}手。', reply: '对手这样应对。还剩{n}手。', guard: '守住了！还要再守{n}次。' },
-    'zh-TW': { hi: '我是呱呱！用亞馬遜棋謎題鍛鍊計算力吧！', mid: '不錯！還剩{n}手。', reply: '對手這樣應對。還剩{n}手。', guard: '守住了！還要再守{n}次。' },
-    ko: { hi: '케로야! 아마존 퍼즐로 수읽기를 단련하자!', mid: '좋아! {n}수 남았어.', reply: '상대가 이렇게 받았어. {n}수 남았어.', guard: '막았어! {n}번 더 버티자.' },
-    es: { hi: '¡Soy Kero! Entrena tu cálculo con problemas de Amazonas.', mid: '¡Bien! Jugadas restantes: {n}.', reply: 'El rival respondió. Jugadas restantes: {n}.', guard: '¡Aguantaste! Veces por resistir: {n}.' },
-    fr: { hi: 'C’est Kero ! Entraîne ton calcul avec des problèmes d’Amazones.', mid: 'Bien ! Coups restants : {n}.', reply: 'L’adversaire a répondu. Coups restants : {n}.', guard: 'Tenu ! Encore {n} fois.' },
-    pt: { hi: 'Aqui é o Kero! Treine o cálculo com problemas de Amazonas.', mid: 'Boa! Lances restantes: {n}.', reply: 'O rival respondeu. Lances restantes: {n}.', guard: 'Segurou! Vezes por segurar: {n}.' },
-    de: { hi: 'Hier ist Kero! Trainiere dein Rechnen mit Amazonen-Aufgaben.', mid: 'Gut! Verbleibende Züge: {n}.', reply: 'Der Gegner hat geantwortet. Verbleibende Züge: {n}.', guard: 'Gehalten! Noch {n}-mal.' },
-    ru: { hi: 'Это Керо! Тренируем расчёт на задачах по амазонкам.', mid: 'Отлично! Осталось ходов: {n}.', reply: 'Соперник ответил. Осталось ходов: {n}.', guard: 'Удержали! Осталось удержаний: {n}.' },
-    tr: { hi: 'Ben Kero! Amazonlar bulmacalarıyla hesap gücünü geliştirelim.', mid: 'Güzel! {n} hamle kaldı.', reply: 'Rakip cevap verdi. {n} hamle kaldı.', guard: 'Dayandın! {n} kez daha.' },
-    id: { hi: 'Aku Kero! Ayo latih perhitungan dengan soal Amazon.', mid: 'Bagus! Sisa {n} langkah.', reply: 'Lawan menjawab. Sisa {n} langkah.', guard: 'Bertahan! {n} kali lagi.' },
-    hi: { hi: 'मैं केरो हूँ! अमेज़न्स पहेलियों से गणना मज़बूत करें।', mid: 'बढ़िया! बची चालें: {n}।', reply: 'विरोधी ने जवाब दिया। बची चालें: {n}।', guard: 'टिके रहे! {n} बार और।' },
-    ar: { hi: 'أنا كيرو! لنقوِّ الحساب بألغاز الأمازونات.', mid: 'رائع! بقي {n}.', reply: 'ردّ الخصم. بقي {n}.', guard: 'صمدت! المرات المتبقية: {n}.' },
+    ja: { hi: 'ケロだよ。アマゾンズのパズルで、相手を追いつめる読みをきたえるケロ！', mid: '相手も1手指したケロ。あと{n}手、次の一手は？', reply: '相手はこう答えたケロ。あと{n}手。', guard: '守れたケロ！ あと{n}回しのごう。' },
+    en: { hi: "Kero here! Let's sharpen your reading with Amazons puzzles.", mid: 'The opponent has replied. Moves left: {n} — what next?', reply: 'The opponent answered. Moves left: {n}.', guard: 'Held! Times left to hold: {n}.' },
+    zh: { hi: '我是呱呱！用亚马逊棋谜题锻炼计算力吧！', mid: '对手也走了一步。还剩{n}步，下一步怎么走？', reply: '对手这样应对。还剩{n}手。', guard: '守住了！还要再守{n}次。' },
+    'zh-TW': { hi: '我是呱呱！用亞馬遜棋謎題鍛鍊計算力吧！', mid: '對手也走了一步。還剩{n}步，下一步怎麼走？', reply: '對手這樣應對。還剩{n}手。', guard: '守住了！還要再守{n}次。' },
+    ko: { hi: '케로야! 아마존 퍼즐로 수읽기를 단련하자!', mid: '상대도 한 수 뒀어. {n}수 남았어, 다음 수는?', reply: '상대가 이렇게 받았어. {n}수 남았어.', guard: '막았어! {n}번 더 버티자.' },
+    es: { hi: '¡Soy Kero! Entrena tu cálculo con problemas de Amazonas.', mid: 'El rival ya respondió. Jugadas restantes: {n}. ¿Y ahora?', reply: 'El rival respondió. Jugadas restantes: {n}.', guard: '¡Aguantaste! Veces por resistir: {n}.' },
+    fr: { hi: 'C’est Kero ! Entraîne ton calcul avec des problèmes d’Amazones.', mid: 'L’adversaire a répondu. Coups restants : {n}. Et maintenant ?', reply: 'L’adversaire a répondu. Coups restants : {n}.', guard: 'Tenu ! Encore {n} fois.' },
+    pt: { hi: 'Aqui é o Kero! Treine o cálculo com problemas de Amazonas.', mid: 'O rival respondeu. Lances restantes: {n}. E agora?', reply: 'O rival respondeu. Lances restantes: {n}.', guard: 'Segurou! Vezes por segurar: {n}.' },
+    de: { hi: 'Hier ist Kero! Trainiere dein Rechnen mit Amazonen-Aufgaben.', mid: 'Der Gegner hat geantwortet. Verbleibende Züge: {n} – und jetzt?', reply: 'Der Gegner hat geantwortet. Verbleibende Züge: {n}.', guard: 'Gehalten! Noch {n}-mal.' },
+    ru: { hi: 'Это Керо! Тренируем расчёт на задачах по амазонкам.', mid: 'Соперник ответил. Осталось ходов: {n}. Что дальше?', reply: 'Соперник ответил. Осталось ходов: {n}.', guard: 'Удержали! Осталось удержаний: {n}.' },
+    tr: { hi: 'Ben Kero! Amazonlar bulmacalarıyla hesap gücünü geliştirelim.', mid: 'Rakip de oynadı. {n} hamle kaldı, sıradaki hamle ne?', reply: 'Rakip cevap verdi. {n} hamle kaldı.', guard: 'Dayandın! {n} kez daha.' },
+    id: { hi: 'Aku Kero! Ayo latih perhitungan dengan soal Amazon.', mid: 'Lawan sudah membalas. Sisa {n} langkah, langkah berikutnya?', reply: 'Lawan menjawab. Sisa {n} langkah.', guard: 'Bertahan! {n} kali lagi.' },
+    hi: { hi: 'मैं केरो हूँ! अमेज़न्स पहेलियों से गणना मज़बूत करें।', mid: 'विरोधी ने भी चाल चल दी। बची चालें: {n} — अब अगली चाल?', reply: 'विरोधी ने जवाब दिया। बची चालें: {n}।', guard: 'टिके रहे! {n} बार और।' },
+    ar: { hi: 'أنا كيرو! لنقوِّ الحساب بألغاز الأمازونات.', mid: 'ردّ الخصم. عدد النقلات المتبقية: {n}. ما النقلة التالية؟', reply: 'ردّ الخصم. بقي {n}.', guard: 'صمدت! المرات المتبقية: {n}.' },
   };
   const HXX = {
     ja: { hi: 'ゴイシペンだよ。詰めヘックスで、つなぐ読みをきたえよう！', out: '{n}手以内にはつながらなかった…', mid: '相手は金色の印の点に置いたよ。あと{n}手、次はどこに置く？' },
@@ -1149,20 +1149,20 @@
   };
   // the guide's lines for 詰めチェッカー (the rest are the game's own texts)
   const CKX = {
-    ja: { hi: 'チェッカニだよ！ 詰めチェッカーで読みをきたえよう！', out: '{n}手以内に目標に届かなかった…', mid: 'いい調子！ あと{n}手。' },
-    en: { hi: "Checkrab here! Let's sharpen your reading with checkers puzzles!", out: "Couldn't reach the goal — move limit: {n}…", mid: 'Nice! Moves left: {n}.' },
-    zh: { hi: '我是跳棋蟹！用跳棋谜题锻炼计算力吧！', out: '没能在{n}步内达成目标……', mid: '不错！还剩{n}步。' },
-    'zh-TW': { hi: '我是跳棋蟹！用跳棋謎題鍛鍊計算力吧！', out: '沒能在{n}步內達成目標……', mid: '不錯！還剩{n}步。' },
-    ko: { hi: '체카니야! 체커 퍼즐로 수읽기를 단련하자!', out: '{n}수 안에 목표에 닿지 못했어…', mid: '좋아! {n}수 남았어.' },
-    es: { hi: '¡Soy Checkrab! Entrena tu cálculo con problemas de damas.', out: 'No se alcanzó el objetivo — límite de jugadas: {n}…', mid: '¡Bien! Jugadas restantes: {n}.' },
-    fr: { hi: 'C’est Checkrab ! Entraîne ton calcul avec des problèmes de dames.', out: 'Objectif non atteint — limite de coups : {n}…', mid: 'Bien ! Coups restants : {n}.' },
-    pt: { hi: 'Aqui é o Checkrab! Treine o cálculo com problemas de damas.', out: 'Não deu para chegar ao objetivo — limite de lances: {n}…', mid: 'Boa! Lances restantes: {n}.' },
-    de: { hi: 'Hier ist Checkrab! Trainiere dein Rechnen mit Dame-Aufgaben.', out: 'Ziel nicht erreicht – Zuglimit: {n}…', mid: 'Gut! Verbleibende Züge: {n}.' },
-    ru: { hi: 'Это Чекраб! Тренируем расчёт на шашечных задачах.', out: 'Цель не достигнута — лимит ходов: {n}…', mid: 'Отлично! Осталось ходов: {n}.' },
-    tr: { hi: 'Ben Checkrab! Dama bulmacalarıyla hesap gücünü geliştirelim.', out: '{n} hamlede hedefe ulaşılamadı…', mid: 'Güzel! {n} hamle kaldı.' },
-    id: { hi: 'Aku Checkrab! Ayo latih perhitungan dengan soal dam.', out: 'Target tidak tercapai dalam {n} langkah…', mid: 'Bagus! Sisa {n} langkah.' },
-    hi: { hi: 'मैं चेकरैब हूँ! चेकर्स पहेलियों से गणना मज़बूत करें।', out: 'लक्ष्य तक नहीं पहुँचे — चालों की सीमा: {n}…', mid: 'बढ़िया! बची चालें: {n}।' },
-    ar: { hi: 'أنا تشيكراب! لنقوِّ الحساب بألغاز الداما.', out: 'لم يتحقق الهدف — حدّ النقلات: {n}…', mid: 'رائع! بقي {n}.' },
+    ja: { hi: 'チェッカニだよ！ 詰めチェッカーで読みをきたえよう！', out: '{n}手以内に目標に届かなかった…', mid: '相手も1手指したよ。あと{n}手、次の一手は？' },
+    en: { hi: "Checkrab here! Let's sharpen your reading with checkers puzzles!", out: "Couldn't reach the goal — move limit: {n}…", mid: 'The opponent has replied. Moves left: {n} — what next?' },
+    zh: { hi: '我是跳棋蟹！用跳棋谜题锻炼计算力吧！', out: '没能在{n}步内达成目标……', mid: '对手也走了一步。还剩{n}步，下一步怎么走？' },
+    'zh-TW': { hi: '我是跳棋蟹！用跳棋謎題鍛鍊計算力吧！', out: '沒能在{n}步內達成目標……', mid: '對手也走了一步。還剩{n}步，下一步怎麼走？' },
+    ko: { hi: '체카니야! 체커 퍼즐로 수읽기를 단련하자!', out: '{n}수 안에 목표에 닿지 못했어…', mid: '상대도 한 수 뒀어. {n}수 남았어, 다음 수는?' },
+    es: { hi: '¡Soy Checkrab! Entrena tu cálculo con problemas de damas.', out: 'No se alcanzó el objetivo — límite de jugadas: {n}…', mid: 'El rival ya respondió. Jugadas restantes: {n}. ¿Y ahora?' },
+    fr: { hi: 'C’est Checkrab ! Entraîne ton calcul avec des problèmes de dames.', out: 'Objectif non atteint — limite de coups : {n}…', mid: 'L’adversaire a répondu. Coups restants : {n}. Et maintenant ?' },
+    pt: { hi: 'Aqui é o Checkrab! Treine o cálculo com problemas de damas.', out: 'Não deu para chegar ao objetivo — limite de lances: {n}…', mid: 'O rival respondeu. Lances restantes: {n}. E agora?' },
+    de: { hi: 'Hier ist Checkrab! Trainiere dein Rechnen mit Dame-Aufgaben.', out: 'Ziel nicht erreicht – Zuglimit: {n}…', mid: 'Der Gegner hat geantwortet. Verbleibende Züge: {n} – und jetzt?' },
+    ru: { hi: 'Это Чекраб! Тренируем расчёт на шашечных задачах.', out: 'Цель не достигнута — лимит ходов: {n}…', mid: 'Соперник ответил. Осталось ходов: {n}. Что дальше?' },
+    tr: { hi: 'Ben Checkrab! Dama bulmacalarıyla hesap gücünü geliştirelim.', out: '{n} hamlede hedefe ulaşılamadı…', mid: 'Rakip de oynadı. {n} hamle kaldı, sıradaki hamle ne?' },
+    id: { hi: 'Aku Checkrab! Ayo latih perhitungan dengan soal dam.', out: 'Target tidak tercapai dalam {n} langkah…', mid: 'Lawan sudah membalas. Sisa {n} langkah, langkah berikutnya?' },
+    hi: { hi: 'मैं चेकरैब हूँ! चेकर्स पहेलियों से गणना मज़बूत करें।', out: 'लक्ष्य तक नहीं पहुँचे — चालों की सीमा: {n}…', mid: 'विरोधी ने भी चाल चल दी। बची चालें: {n} — अब अगली चाल?' },
+    ar: { hi: 'أنا تشيكراب! لنقوِّ الحساب بألغاز الداما.', out: 'لم يتحقق الهدف — حدّ النقلات: {n}…', mid: 'ردّ الخصم. عدد النقلات المتبقية: {n}. ما النقلة التالية؟' },
   };
   /* ---------- xiangqi (2026-11-14): board/xiangqi/puzzles.json (500 mates: 10 themes × 50, "mate in N" / checks-only 連将), the full game's
      records 'aicoding-xiangqi-puzzles' { '<theme>-<j>': stars }, the last theme 'aicoding-xiangqi-pz-last'. Texts: board/xiangqi/i18n.js (a sandbox). */
@@ -1256,20 +1256,20 @@
   };
   // the guide's lines for the xiangqi mates (the rest are the game's own texts)
   const XQX = {
-    ja: { hi: 'ショウギツネだよ！ シャンチーの詰めで読みをきたえよう！', out: '{n}手以内に詰ませられなかった…', mid: 'いい調子！ あと{n}手。' },
-    en: { hi: "Shogitsune here! Let's train your reading with xiangqi mates!", out: "Couldn't mate — move limit: {n}…", mid: 'Nice! Moves left: {n}.' },
-    zh: { hi: '我是将棋狐！用象棋杀局锻炼计算力吧！', out: '没能在{n}步内将死……', mid: '不错！还剩{n}步。' },
-    'zh-TW': { hi: '我是將棋狐！用象棋殺局鍛鍊計算力吧！', out: '沒能在{n}步內將死……', mid: '不錯！還剩{n}步。' },
-    ko: { hi: '쇼기여우야! 샹치 묘수풀이로 수읽기를 단련하자!', out: '{n}수 안에 외통을 만들지 못했어…', mid: '좋아! {n}수 남았어.' },
-    es: { hi: '¡Soy Shogizorro! Entrena tu cálculo con mates de xiangqi.', out: 'No se logró el mate — límite de jugadas: {n}…', mid: '¡Bien! Jugadas restantes: {n}.' },
-    fr: { hi: 'C’est Shogirenard ! Entraîne ton calcul avec des mats de xiangqi.', out: 'Pas de mat — limite de coups : {n}…', mid: 'Bien ! Coups restants : {n}.' },
-    pt: { hi: 'Aqui é a Shogiraposa! Treine o cálculo com mates de xiangqi.', out: 'Não deu mate — limite de lances: {n}…', mid: 'Boa! Lances restantes: {n}.' },
-    de: { hi: 'Hier ist Shogifuchs! Trainiere dein Rechnen mit Xiangqi-Mattaufgaben.', out: 'Kein Matt – Zuglimit: {n}…', mid: 'Gut! Verbleibende Züge: {n}.' },
-    ru: { hi: 'Это Сёгицунэ! Тренируем расчёт на задачах на мат в сянци.', out: 'Мат не получился — лимит ходов: {n}…', mid: 'Отлично! Осталось ходов: {n}.' },
-    tr: { hi: 'Ben Shogitsune! Xiangqi mat bulmacalarıyla hesap gücünü geliştirelim.', out: '{n} hamlede mat gelmedi…', mid: 'Güzel! {n} hamle kaldı.' },
-    id: { hi: 'Aku Shogitsune! Ayo latih perhitungan dengan soal skakmat xiangqi.', out: 'Skakmat tidak tercapai dalam {n} langkah…', mid: 'Bagus! Sisa {n} langkah.' },
-    hi: { hi: 'मैं शोगित्सुने हूँ! शियांगची मात पहेलियों से गणना मज़बूत करें।', out: 'मात नहीं हुई — चालों की सीमा: {n}…', mid: 'बढ़िया! बची चालें: {n}।' },
-    ar: { hi: 'أنا شوغيتسوني! لنقوِّ الحساب بألغاز المات في الشيانغتشي.', out: 'لم يتحقق المات — حدّ النقلات: {n}…', mid: 'رائع! بقي {n}.' },
+    ja: { hi: 'ショウギツネだよ！ シャンチーの詰めで読みをきたえよう！', out: '{n}手以内に詰ませられなかった…', mid: '相手も1手指したよ。あと{n}手、次の一手は？' },
+    en: { hi: "Shogitsune here! Let's train your reading with xiangqi mates!", out: "Couldn't mate — move limit: {n}…", mid: 'The opponent has replied. Moves left: {n} — what next?' },
+    zh: { hi: '我是将棋狐！用象棋杀局锻炼计算力吧！', out: '没能在{n}步内将死……', mid: '对手也走了一步。还剩{n}步，下一步怎么走？' },
+    'zh-TW': { hi: '我是將棋狐！用象棋殺局鍛鍊計算力吧！', out: '沒能在{n}步內將死……', mid: '對手也走了一步。還剩{n}步，下一步怎麼走？' },
+    ko: { hi: '쇼기여우야! 샹치 묘수풀이로 수읽기를 단련하자!', out: '{n}수 안에 외통을 만들지 못했어…', mid: '상대도 한 수 뒀어. {n}수 남았어, 다음 수는?' },
+    es: { hi: '¡Soy Shogizorro! Entrena tu cálculo con mates de xiangqi.', out: 'No se logró el mate — límite de jugadas: {n}…', mid: 'El rival ya respondió. Jugadas restantes: {n}. ¿Y ahora?' },
+    fr: { hi: 'C’est Shogirenard ! Entraîne ton calcul avec des mats de xiangqi.', out: 'Pas de mat — limite de coups : {n}…', mid: 'L’adversaire a répondu. Coups restants : {n}. Et maintenant ?' },
+    pt: { hi: 'Aqui é a Shogiraposa! Treine o cálculo com mates de xiangqi.', out: 'Não deu mate — limite de lances: {n}…', mid: 'O rival respondeu. Lances restantes: {n}. E agora?' },
+    de: { hi: 'Hier ist Shogifuchs! Trainiere dein Rechnen mit Xiangqi-Mattaufgaben.', out: 'Kein Matt – Zuglimit: {n}…', mid: 'Der Gegner hat geantwortet. Verbleibende Züge: {n} – und jetzt?' },
+    ru: { hi: 'Это Сёгицунэ! Тренируем расчёт на задачах на мат в сянци.', out: 'Мат не получился — лимит ходов: {n}…', mid: 'Соперник ответил. Осталось ходов: {n}. Что дальше?' },
+    tr: { hi: 'Ben Shogitsune! Xiangqi mat bulmacalarıyla hesap gücünü geliştirelim.', out: '{n} hamlede mat gelmedi…', mid: 'Rakip de oynadı. {n} hamle kaldı, sıradaki hamle ne?' },
+    id: { hi: 'Aku Shogitsune! Ayo latih perhitungan dengan soal skakmat xiangqi.', out: 'Skakmat tidak tercapai dalam {n} langkah…', mid: 'Lawan sudah membalas. Sisa {n} langkah, langkah berikutnya?' },
+    hi: { hi: 'मैं शोगित्सुने हूँ! शियांगची मात पहेलियों से गणना मज़बूत करें।', out: 'मात नहीं हुई — चालों की सीमा: {n}…', mid: 'विरोधी ने भी चाल चल दी। बची चालें: {n} — अब अगली चाल?' },
+    ar: { hi: 'أنا شوغيتسوني! لنقوِّ الحساب بألغاز المات في الشيانغتشي.', out: 'لم يتحقق المات — حدّ النقلات: {n}…', mid: 'ردّ الخصم. عدد النقلات المتبقية: {n}. ما النقلة التالية؟' },
   };
   // the guide's lines for the janggi mates (チャンギパンダ, as atlas/rules/janggi.js; the rest are the game's own texts)
   // (mid also follows a move off the line — pz.stray — so it only counts the moves left, no praise: 2026-11-24 追20)
@@ -1306,37 +1306,37 @@
     ar: { hi: 'هاو! أنا دايس باب. لنجد أفضل النقلات في ألغاز الطاولة!', mid: 'بقي {n}.' },
   };
   const GOX = {
-    ja: { hi: 'ゴイシペンだよ。詰碁で読みをきたえよう！', out: '{n}手以内には達成できなかった…', mid: 'その調子！ あと{n}手。' },
-    en: { hi: "Stoneguin here! Let's train your reading with tsumego.", out: "Couldn't do it — move limit: {n}…", mid: 'Good! Moves left: {n}.' },
-    zh: { hi: '我是棋石企鹅！用死活题锻炼计算力吧！', out: '没能在{n}手内达成…', mid: '不错！还剩{n}手。' },
-    'zh-TW': { hi: '我是棋子企鵝！用死活題鍛鍊計算力吧！', out: '沒能在{n}手內達成…', mid: '不錯！還剩{n}手。' },
-    ko: { hi: '바둑돌펭이야! 사활 문제로 수읽기를 단련하자!', out: '{n}수 안에 해내지 못했어…', mid: '좋아! {n}수 남았어.' },
-    es: { hi: '¡Soy Pingüipiedra! Entrena tu lectura con tsumego.', out: 'No se logró — límite de jugadas: {n}…', mid: '¡Bien! Jugadas restantes: {n}.' },
-    fr: { hi: 'C’est Pingopierre ! Entraîne ta lecture avec des tsumego.', out: 'Pas réussi — limite de coups : {n}…', mid: 'Bien ! Coups restants : {n}.' },
-    pt: { hi: 'Aqui é o Pinguipedra! Treine a leitura com tsumego.', out: 'Não deu — limite de lances: {n}…', mid: 'Boa! Lances restantes: {n}.' },
-    de: { hi: 'Hier ist Steinguin! Trainiere dein Lesen mit Tsumego.', out: 'Nicht geschafft – Zuglimit: {n}…', mid: 'Gut! Verbleibende Züge: {n}.' },
-    ru: { hi: 'Это Стоунгвин! Тренируем чтение на цумэго.', out: 'Не получилось — лимит ходов: {n}…', mid: 'Отлично! Осталось ходов: {n}.' },
-    tr: { hi: 'Ben Stoneguin! Tsumego ile okuma gücünü geliştirelim.', out: '{n} hamlede başarılamadı…', mid: 'Güzel! {n} hamle kaldı.' },
-    id: { hi: 'Aku Stoneguin! Ayo latih membaca dengan tsumego.', out: 'Tidak berhasil dalam {n} langkah…', mid: 'Bagus! Sisa {n} langkah.' },
-    hi: { hi: 'मैं स्टोनगुइन हूँ! त्सुमेगो से पढ़ने की क्षमता बढ़ाएँ।', out: 'नहीं हो सका — चालों की सीमा: {n}…', mid: 'बढ़िया! बची चालें: {n}।' },
-    ar: { hi: 'أنا بطريق الحجر! لنقوِّ القراءة بمسائل التسوميغو.', out: 'لم يتحقق — حدّ النقلات: {n}…', mid: 'رائع! بقي {n}.' },
+    ja: { hi: 'ゴイシペンだよ。詰碁で読みをきたえよう！', out: '{n}手以内には達成できなかった…', mid: '相手も1手打ったよ。あと{n}手、次の一手は？' },
+    en: { hi: "Stoneguin here! Let's train your reading with tsumego.", out: "Couldn't do it — move limit: {n}…", mid: 'The opponent has replied. Moves left: {n} — what next?' },
+    zh: { hi: '我是棋石企鹅！用死活题锻炼计算力吧！', out: '没能在{n}手内达成…', mid: '对手也下了一手。还剩{n}手，下一手怎么下？' },
+    'zh-TW': { hi: '我是棋子企鵝！用死活題鍛鍊計算力吧！', out: '沒能在{n}手內達成…', mid: '對手也下了一手。還剩{n}手，下一手怎麼下？' },
+    ko: { hi: '바둑돌펭이야! 사활 문제로 수읽기를 단련하자!', out: '{n}수 안에 해내지 못했어…', mid: '상대도 한 수 뒀어. {n}수 남았어, 다음 수는?' },
+    es: { hi: '¡Soy Pingüipiedra! Entrena tu lectura con tsumego.', out: 'No se logró — límite de jugadas: {n}…', mid: 'El rival ya respondió. Jugadas restantes: {n}. ¿Y ahora?' },
+    fr: { hi: 'C’est Pingopierre ! Entraîne ta lecture avec des tsumego.', out: 'Pas réussi — limite de coups : {n}…', mid: 'L’adversaire a répondu. Coups restants : {n}. Et maintenant ?' },
+    pt: { hi: 'Aqui é o Pinguipedra! Treine a leitura com tsumego.', out: 'Não deu — limite de lances: {n}…', mid: 'O rival respondeu. Lances restantes: {n}. E agora?' },
+    de: { hi: 'Hier ist Steinguin! Trainiere dein Lesen mit Tsumego.', out: 'Nicht geschafft – Zuglimit: {n}…', mid: 'Der Gegner hat geantwortet. Verbleibende Züge: {n} – und jetzt?' },
+    ru: { hi: 'Это Стоунгвин! Тренируем чтение на цумэго.', out: 'Не получилось — лимит ходов: {n}…', mid: 'Соперник ответил. Осталось ходов: {n}. Что дальше?' },
+    tr: { hi: 'Ben Stoneguin! Tsumego ile okuma gücünü geliştirelim.', out: '{n} hamlede başarılamadı…', mid: 'Rakip de oynadı. {n} hamle kaldı, sıradaki hamle ne?' },
+    id: { hi: 'Aku Stoneguin! Ayo latih membaca dengan tsumego.', out: 'Tidak berhasil dalam {n} langkah…', mid: 'Lawan sudah membalas. Sisa {n} langkah, langkah berikutnya?' },
+    hi: { hi: 'मैं स्टोनगुइन हूँ! त्सुमेगो से पढ़ने की क्षमता बढ़ाएँ।', out: 'नहीं हो सका — चालों की सीमा: {n}…', mid: 'विरोधी ने भी चाल चल दी। बची चालें: {n} — अब अगली चाल?' },
+    ar: { hi: 'أنا بطريق الحجر! لنقوِّ القراءة بمسائل التسوميغو.', out: 'لم يتحقق — حدّ النقلات: {n}…', mid: 'ردّ الخصم. عدد النقلات المتبقية: {n}. ما النقلة التالية؟' },
   };
   // the guide's lines for 詰め連珠 (the rest are the game's own texts)
   const GMX = {
-    ja: { hi: 'ゴイシペンだよ。詰め連珠で読みをきたえよう！', out: '{n}手以内に勝ちを決められなかった…', chk: '読んでいるよ…', mid: 'いい調子！ あと{n}手。', ans: '正解の手順を見せるね。', done: 'これが正解の手順だよ。「もう一度」で自分でも打ってみよう！' },
-    en: { hi: "Stoneguin here! Let's train your reading with renju puzzles.", out: "Couldn't settle it — move limit: {n}…", chk: 'Reading…', mid: 'Nice! Moves left: {n}.', ans: "Here's the solution.", done: 'That was the solution. Tap "Retry" and play it yourself!' },
-    zh: { hi: '我是棋石企鹅！用连珠诘题锻炼计算力吧！', out: '没能在{n}手内决出胜负…', chk: '正在计算…', mid: '不错！还剩{n}手。', ans: '给你看正解的手顺。', done: '这就是正解。点「再来一次」自己下一遍吧！' },
-    'zh-TW': { hi: '我是棋子企鵝！用連珠詰題鍛鍊計算力吧！', out: '沒能在{n}手內決出勝負…', chk: '正在計算…', mid: '不錯！還剩{n}手。', ans: '給你看正解的手順。', done: '這就是正解。點「再來一次」自己下一遍吧！' },
-    ko: { hi: '바둑돌펭이야! 연주 묘수풀이로 수읽기를 단련하자!', out: '{n}수 안에 승부를 내지 못했어…', chk: '수읽기 중…', mid: '좋아! {n}수 남았어.', ans: '정답 수순을 보여 줄게.', done: '이게 정답 수순이야. "다시"로 직접 두어 보자!' },
-    es: { hi: '¡Soy Pingüipiedra! Entrena tu cálculo con problemas de renju.', out: 'No se decidió — límite de jugadas: {n}…', chk: 'Calculando…', mid: '¡Bien! Jugadas restantes: {n}.', ans: 'Te enseño la solución.', done: 'Esa era la solución. ¡Pulsa «Reintentar» y juégala tú!' },
-    fr: { hi: 'C’est Pingopierre ! Entraîne ton calcul avec des problèmes de renju.', out: 'Pas de victoire — limite de coups : {n}…', chk: 'Je calcule…', mid: 'Bien ! Coups restants : {n}.', ans: 'Voici la solution.', done: 'C’était la solution. Touche « Réessayer » et joue-la toi-même !' },
-    pt: { hi: 'Aqui é o Pinguipedra! Treine o cálculo com problemas de renju.', out: 'Não deu para vencer — limite de lances: {n}…', chk: 'Calculando…', mid: 'Boa! Lances restantes: {n}.', ans: 'Vou mostrar a solução.', done: 'Essa era a solução. Toque em "Repetir" e jogue você!' },
-    de: { hi: 'Hier ist Steinguin! Trainiere dein Rechnen mit Renju-Aufgaben.', out: 'Nicht entschieden – Zuglimit: {n}…', chk: 'Ich rechne…', mid: 'Gut! Verbleibende Züge: {n}.', ans: 'Ich zeige dir die Lösung.', done: 'Das war die Lösung. Tippe auf „Nochmal“ und spiel sie selbst!' },
-    ru: { hi: 'Это Стоунгвин! Тренируем расчёт на задачах рэндзю.', out: 'Выиграть не удалось — лимит ходов: {n}…', chk: 'Считаю…', mid: 'Отлично! Осталось ходов: {n}.', ans: 'Покажу решение.', done: 'Это было решение. Нажмите «Ещё раз» и сыграйте сами!' },
-    tr: { hi: 'Ben Stoneguin! Renju bulmacalarıyla hesap gücünü geliştirelim.', out: '{n} hamlede kazanılamadı…', chk: 'Hesaplıyorum…', mid: 'Güzel! {n} hamle kaldı.', ans: 'Çözümü göstereyim.', done: 'Çözüm buydu. "Tekrar" ile kendin oyna!' },
-    id: { hi: 'Aku Stoneguin! Ayo latih perhitungan dengan soal renju.', out: 'Tidak bisa menang dalam {n} langkah…', chk: 'Menghitung…', mid: 'Bagus! Sisa {n} langkah.', ans: 'Aku tunjukkan solusinya.', done: 'Itulah solusinya. Ketuk "Ulangi" dan mainkan sendiri!' },
-    hi: { hi: 'मैं स्टोनगुइन हूँ! रेंजू पहेलियों से गणना मज़बूत करें।', out: 'जीत तय नहीं हुई — चालों की सीमा: {n}…', chk: 'सोच रहा हूँ…', mid: 'बढ़िया! बची चालें: {n}।', ans: 'हल दिखाता हूँ।', done: 'यही हल था। "फिर से" दबाकर खुद खेलें!' },
-    ar: { hi: 'أنا بطريق الحجر! لنقوِّ الحساب بألغاز الرنجو.', out: 'لم يُحسم الفوز — حدّ النقلات: {n}…', chk: 'أحسب…', mid: 'رائع! بقي {n}.', ans: 'سأريك الحل.', done: 'هذا هو الحل. اضغط «مرة أخرى» والعبه بنفسك!' },
+    ja: { hi: 'ゴイシペンだよ。詰め連珠で読みをきたえよう！', out: '{n}手以内に勝ちを決められなかった…', chk: '読んでいるよ…', mid: '相手も1手打ったよ。あと{n}手、次の一手は？', ans: '正解の手順を見せるね。', done: 'これが正解の手順だよ。「もう一度」で自分でも打ってみよう！' },
+    en: { hi: "Stoneguin here! Let's train your reading with renju puzzles.", out: "Couldn't settle it — move limit: {n}…", chk: 'Reading…', mid: 'The opponent has replied. Moves left: {n} — what next?', ans: "Here's the solution.", done: 'That was the solution. Tap "Retry" and play it yourself!' },
+    zh: { hi: '我是棋石企鹅！用连珠诘题锻炼计算力吧！', out: '没能在{n}手内决出胜负…', chk: '正在计算…', mid: '对手也下了一手。还剩{n}手，下一手怎么下？', ans: '给你看正解的手顺。', done: '这就是正解。点「再来一次」自己下一遍吧！' },
+    'zh-TW': { hi: '我是棋子企鵝！用連珠詰題鍛鍊計算力吧！', out: '沒能在{n}手內決出勝負…', chk: '正在計算…', mid: '對手也下了一手。還剩{n}手，下一手怎麼下？', ans: '給你看正解的手順。', done: '這就是正解。點「再來一次」自己下一遍吧！' },
+    ko: { hi: '바둑돌펭이야! 연주 묘수풀이로 수읽기를 단련하자!', out: '{n}수 안에 승부를 내지 못했어…', chk: '수읽기 중…', mid: '상대도 한 수 뒀어. {n}수 남았어, 다음 수는?', ans: '정답 수순을 보여 줄게.', done: '이게 정답 수순이야. "다시"로 직접 두어 보자!' },
+    es: { hi: '¡Soy Pingüipiedra! Entrena tu cálculo con problemas de renju.', out: 'No se decidió — límite de jugadas: {n}…', chk: 'Calculando…', mid: 'El rival ya respondió. Jugadas restantes: {n}. ¿Y ahora?', ans: 'Te enseño la solución.', done: 'Esa era la solución. ¡Pulsa «Reintentar» y juégala tú!' },
+    fr: { hi: 'C’est Pingopierre ! Entraîne ton calcul avec des problèmes de renju.', out: 'Pas de victoire — limite de coups : {n}…', chk: 'Je calcule…', mid: 'L’adversaire a répondu. Coups restants : {n}. Et maintenant ?', ans: 'Voici la solution.', done: 'C’était la solution. Touche « Réessayer » et joue-la toi-même !' },
+    pt: { hi: 'Aqui é o Pinguipedra! Treine o cálculo com problemas de renju.', out: 'Não deu para vencer — limite de lances: {n}…', chk: 'Calculando…', mid: 'O rival respondeu. Lances restantes: {n}. E agora?', ans: 'Vou mostrar a solução.', done: 'Essa era a solução. Toque em "Repetir" e jogue você!' },
+    de: { hi: 'Hier ist Steinguin! Trainiere dein Rechnen mit Renju-Aufgaben.', out: 'Nicht entschieden – Zuglimit: {n}…', chk: 'Ich rechne…', mid: 'Der Gegner hat geantwortet. Verbleibende Züge: {n} – und jetzt?', ans: 'Ich zeige dir die Lösung.', done: 'Das war die Lösung. Tippe auf „Nochmal“ und spiel sie selbst!' },
+    ru: { hi: 'Это Стоунгвин! Тренируем расчёт на задачах рэндзю.', out: 'Выиграть не удалось — лимит ходов: {n}…', chk: 'Считаю…', mid: 'Соперник ответил. Осталось ходов: {n}. Что дальше?', ans: 'Покажу решение.', done: 'Это было решение. Нажмите «Ещё раз» и сыграйте сами!' },
+    tr: { hi: 'Ben Stoneguin! Renju bulmacalarıyla hesap gücünü geliştirelim.', out: '{n} hamlede kazanılamadı…', chk: 'Hesaplıyorum…', mid: 'Rakip de oynadı. {n} hamle kaldı, sıradaki hamle ne?', ans: 'Çözümü göstereyim.', done: 'Çözüm buydu. "Tekrar" ile kendin oyna!' },
+    id: { hi: 'Aku Stoneguin! Ayo latih perhitungan dengan soal renju.', out: 'Tidak bisa menang dalam {n} langkah…', chk: 'Menghitung…', mid: 'Lawan sudah membalas. Sisa {n} langkah, langkah berikutnya?', ans: 'Aku tunjukkan solusinya.', done: 'Itulah solusinya. Ketuk "Ulangi" dan mainkan sendiri!' },
+    hi: { hi: 'मैं स्टोनगुइन हूँ! रेंजू पहेलियों से गणना मज़बूत करें।', out: 'जीत तय नहीं हुई — चालों की सीमा: {n}…', chk: 'सोच रहा हूँ…', mid: 'विरोधी ने भी चाल चल दी। बची चालें: {n} — अब अगली चाल?', ans: 'हल दिखाता हूँ।', done: 'यही हल था। "फिर से" दबाकर खुद खेलें!' },
+    ar: { hi: 'أنا بطريق الحجر! لنقوِّ الحساب بألغاز الرنجو.', out: 'لم يُحسم الفوز — حدّ النقلات: {n}…', chk: 'أحسب…', mid: 'ردّ الخصم. عدد النقلات المتبقية: {n}. ما النقلة التالية؟', ans: 'سأريك الحل.', done: 'هذا هو الحل. اضغط «مرة أخرى» والعبه بنفسك!' },
   };
   /* ---------- the daily puzzles: the same problem of the day as the full games, and their streak record ---------- */
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1901,7 +1901,7 @@
         if (window.CheckersPzWhy) return ckStray(p, mid, r);   // (追42・追20: the reply's fact on the board, no praise)
         return ckOut(p);   // (the words of the reply are not loaded: no stray line with CA.mid's praise — 追20)
       }
-      say(B.tx('pz.good', ctx.lang));
+      // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await ckReq(p, p.n - p.used, true); if (p !== cur || stopped) return;
       await sleep(250); if (p !== cur) return;
       if (!dl || !dl.length) return solved(p);
@@ -2150,7 +2150,7 @@
         if (pz().state().over || p.used >= p.n) return tfOut(p);
         say(B.tx('pz.stray', ctx.lang) + ' ' + fill(TA.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons(); return;
       }
-      say(B.tx('pz.good', ctx.lang));
+      // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await pz().puzzle(p.n - p.used, true); if (p !== cur || stopped) return;
       await sleep(250); if (p !== cur) return;
       if (!dl || !dl.length) return solved(p);
@@ -2228,7 +2228,7 @@
         if (mid && window.MorrisPzWhy) return mmStray(p, mid, r);   // (追42: the reply's fact on the board, then whether the goal is still there)
         say(B.tx('pz.stray', ctx.lang) + ' ' + fill(MO.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons(); return;
       }
-      say(B.tx('pz.good', ctx.lang));
+      // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await mmReq(p, p.n - p.used, true); if (p !== cur || stopped) return;
       await sleep(250); if (p !== cur) return;
       if (!dl || !dl.length) return solved(p);
@@ -2935,7 +2935,7 @@
         const q = pz().state(), gain = mcGain(p, q.b);
         if (gain >= p.P.goal) { say(B.tx('pz.solvedTurn', ctx.lang, { n: gain })); return solved(p); }
         if (q.over || (q.side === 0 && mcLeft(p) <= 0) || (p.n <= 1 && q.side !== 0)) return mcOut(p);
-        if (q.side === 0) { say(p.slip ? B.tx('pz.yourMove', ctx.lang) : B.tx('pz.good', ctx.lang) + ' ' + B.tx('pz.again', ctx.lang, { n: p.P.goal - gain }) + (p.n > 1 ? ' ' + fill(MA.mid, { n: mcLeft(p) }) : '')); p.state = 'play'; pz().wait(); buttons(); return; }
+        if (q.side === 0) { say(B.tx('pz.again', ctx.lang, { n: Math.max(0, p.P.goal - gain) }) + (p.n > 1 ? ' ' + fill(MA.mid, { n: mcLeft(p) }) : '')); p.state = 'play'; pz().wait(); buttons(); return; }   // (2026-12-12 追91: the extra turn and the seeds left — the board's facts, the same on and off the solution, no 「正解！」)
         say(B.tx('pz.opp', ctx.lang));
         const E = pz().engine(), R = p.spec.rules; let m = -1;
         for (let j = 0; j < 6 && m < 0; j++) { if (!q.b[7 + j]) continue; const t1 = E.trace(Int8Array.from(q.b), 1, j, R), g1 = t1.board[6] - q.b[6]; if (g1 < p.P.goal - gain && (t1.over || mcReach(t1.board, t1.next, p.P.goal - gain - g1, mcLeft(p), R) === false)) m = j; }
@@ -2949,7 +2949,7 @@
         if (p !== cur || stopped) return;
         const q = pz().state();
         if (q.over) { if (p.slip) return mcOut(p); say(B.tx('pz.solvedEnd', ctx.lang, { a: q.b[6], b: q.b[13] })); return solved(p); }
-        if (q.side === 0) { if (p.slip && mcLeft(p) <= 0) return mcOut(p); say((p.slip ? '' : B.tx('pz.good', ctx.lang) + ' ') + B.tx('pz.yourMove', ctx.lang) + (p.n > 1 ? ' ' + fill(MA.mid, { n: mcLeft(p) }) : '')); p.state = 'play'; pz().wait(); buttons(); return; }
+        if (q.side === 0) { if (p.slip && mcLeft(p) <= 0) return mcOut(p); say(B.tx('pz.yourMove', ctx.lang) + (p.n > 1 ? ' ' + fill(MA.mid, { n: mcLeft(p) }) : '')); p.state = 'play'; pz().wait(); buttons(); return; }   // (2026-12-12 追91: no 「正解！」 on the way)
         say(B.tx('pz.opp', ctx.lang));
         const L = await pz().solve(q.b, 1); if (p !== cur || stopped) return; if (!L || !L.length) return mcOut(p);
         await sleep(350); if (p !== cur) return; await pz().play(mcBest(L));
@@ -3027,7 +3027,7 @@
         if (id === 'xiangqi' && window.XiangqiPzWhy) return jgStray(p, mid, r, window.XiangqiPzWhy);   // (追42・追20: the reply's fact, no praise)
         return xqOut(p);   // (the words of the reply are not loaded: no stray line with QA.mid's praise — 追20)
       }
-      say(B.tx('pz.good', ctx.lang));
+      // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await xqReq(p, p.n - p.used, true); if (p !== cur || stopped) return;
       await sleep(250); if (p !== cur) return;
       if (!dl || !dl.length) return solved(p);
@@ -3113,7 +3113,7 @@
         if (p.used >= p.n) return goOut(p);
         say(B.tx('pz.stray', ctx.lang) + ' ' + fill(GO.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons(); return;
       }
-      say(B.tx('pz.good', ctx.lang));
+      // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await pz().tsumego(p.Pi, p.n - p.used, true); if (p !== cur || stopped) return;
       await sleep(300); if (p !== cur) return;
       if (!dl || !dl.length) return solved(p);

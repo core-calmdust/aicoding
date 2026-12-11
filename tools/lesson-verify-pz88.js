@@ -27,7 +27,7 @@ function scan(src) {
 }
 // (追91) the 3D table's words after the defender's reply in a 詰め puzzle (atlas/puzzles.js <X>.mid, every language) must not judge
 // the move (「いい調子！」「Good!」): it is said after a right move only, so praise tells the player the move was right.
-const MID_DONE = ['HXX', 'C4X', 'MMX'];   // (C4X: 2026-12-04 担当A4 — also the connect4 3D mate flow says the same words on and off the solution)
+const MID_DONE = ['HXX', 'C4X', 'MMX', 'MCX', 'TFX', 'AMX', 'CKX', 'XQX', 'GOX', 'GMX'];   // (2026-12-12 担当A: the last seven — 「相手も1手指したよ／打ったよ。あと{n}手」, mancala「あと{n}手。」)   // (C4X: 2026-12-04 担当A4 — also the connect4 3D mate flow says the same words on and off the solution)
 const PRAISE = /いい調子|いいね|いい手|その調子|ナイス|上手|\b(good|nice|great|well done)\b|¡?bien\b|\bbien !|\bboa\b|\bgut\b|отлично|хорошо|güzel|\bbagus\b|बढ़िया|शाबाश|رائع|أحسنت|不错|不錯|很好|좋아|잘했/i;
 function mids(src) {
   const R = {};
@@ -46,6 +46,10 @@ function verify(opt = {}) {
   }
   // (追91, C4X) the connect4 3D mate flow must not tell an on-track move from an off-track one by its words (pz.good / pz.yourMove only when on track)
   if (/onTrack \? B\.tx\('pz\.good'/.test(atl) || /p\.off \? fill\(C4\.mid/.test(atl)) out.push({ step: 'mid91', q: 'C4X', msg: 'the connect4 3D mate flow says other words after a right move (pz.good / pz.yourMove) than after a wrong one' });
+  // (2026-12-12 追91) no 「良い手です」(pz.good) said on its own after a right move in the 3D 詰め flows (checkers・tafl・morris・xiangqi・go
+  //  said it before the defender's reply, never after a wrong one), and mancala's 「正解！」 on the way; dots announces a deviation (pz.dev) by design
+  if (/\n {6}say\(B\.tx\('pz\.good', ctx\.lang\)\);/.test(atl)) out.push({ step: 'mid91', q: '3D', msg: 'a 3D 詰め flow says pz.good after a right move' });
+  if (/B\.tx\('pz\.good', ctx\.lang\) \+ ' ' \+ B\.tx\('pz\.(again|yourMove)'|p\.slip \? '' : B\.tx\('pz\.good'/.test(atl)) out.push({ step: 'mid91', q: 'MCX', msg: 'the mancala 3D flow says pz.good on the way' });
   const games = require('./gamedirs.js').gameIds(ROOT).filter(d => fs.existsSync(path.join(ROOT, dirOf(d), 'app.js')));
   for (const g of games) {
     const src = opt.src && opt.src[g] != null ? opt.src[g] : fs.readFileSync(path.join(ROOT, dirOf(g), 'app.js'), 'utf8');
