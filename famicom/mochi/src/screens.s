@@ -357,23 +357,23 @@ w_cast: TX "- CAST -"
 CAST_N = 6
 cast_name_lo: .byte <c_py, <c_tg, <c_wi, <c_ta, <c_on, <c_da
 cast_name_hi: .byte >c_py, >c_tg, >c_wi, >c_ta, >c_on, >c_da
-cast_name_n:  .byte 4, 8, 8, 6, 3, 6
+cast_name_n:  .byte 7, 8, 7, 6, 5, 7
 cast_desc_lo: .byte <d_py, <d_tg, <d_wi, <d_ta, <d_on, <d_da
 cast_desc_hi: .byte >d_py, >d_tg, >d_wi, >d_ta, >d_on, >d_da
-cast_desc_n:  .byte 15, 24, 18, 12, 20, 13
+cast_desc_n:  .byte 15, 24, 22, 21, 21, 22
 cast_pal:     .byte 2, 3, 2, 0, 2, 3      ; the name's colour: cyan, pink, cyan, yellow, cyan, red
-c_py: TX "PYON"
+c_py: TX "TSUKIMI"
 c_tg: TX "KUROBANE"
-c_wi: TX "HITODAMA"
-c_ta: TX "TANUKI"
-c_on: TX "ONI"
-c_da: TX "DARUMA"
+c_wi: TX "YURARIN"
+c_ta: TX "PONTAN"
+c_on: TX "AOBEE"
+c_da: TX "KORORIN"
 d_py: TX "THE MOON RABBIT"
 d_tg: TX "THE MOCHI KING'S BAILIFF"
-d_wi: TX "FAST - FOLLOWS YOU"
-d_ta: TX "ROLLS AT YOU"
-d_on: TX "TOO BIG TO JUMP OVER"
-d_da: TX "JUMP OVER 100"
+d_wi: TX "HITODAMA - FOLLOWS YOU"
+d_ta: TX "TANUKI - ROLLS AT YOU"
+d_on: TX "ONI - TOO BIG TO JUMP"
+d_da: TX "DARUMA - JUMP OVER 100"
 w_fan1: TX "GET THE FAN - B = GUST"
 w_fan2: TX "200  400  800  1600  3200"
 cast_step:

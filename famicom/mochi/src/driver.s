@@ -952,9 +952,7 @@ output:
   sta snd_dmc
   lda #$0F
   sta APUSTATUS
-  sta $4010               ; rate 15 (33.1 kHz), no loop, no IRQ
-  lda #64
-  sta $4011
+  sta $4010               ; rate 15 (33.1 kHz), no loop, no IRQ (the DAC level is left where it is: a jump pops)
   lda dpcm_addr,y
   sta $4012
   lda dpcm_len,y

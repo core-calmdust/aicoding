@@ -10,8 +10,8 @@ TEXT_ROWS = [18, 20, 22, 24, 26]
 
 STORY = {
   # sc: (EN lines, JA lines, lines that are the speaker's (pink) as a char range of the arcade's first line)
-  'bite': (['THE NIGHT OF THE FULL MOON.', 'PYON SNUCK INTO THE MOON', "PALACE AND BIT THE KING'S", 'OWN MOCHI.'],
-           ['満月の夜。', 'ピョンは月の宮殿にしのびこみ、', '大王の餅をかじってしまった。'], False),
+  'bite': (['THE NIGHT OF THE FULL MOON.', 'TSUKIMI CREPT INTO THE MOON', "PALACE AND BIT THE KING'S", 'OWN MOCHI.'],
+           ['満月の夜。', 'ツキミは月の宮殿にしのびこみ、', '大王の餅をかじってしまった。'], False),
   'king': (['MOCHI KING: A THIEF IN MY', 'PALACE! THAT BITE WILL COST', 'YOU YOUR SOUL, LITTLE', 'RABBIT...'],
            ['餅大王：わが宮殿にどろぼうめ！', 'そのひとくちの代わりに', 'おまえの魂をもらうぞ、', '子うさぎ…'], True),
   'deal': (['...UNLESS YOU COLLECT MY', 'DEBTS. EVERY YOKAI BELOW', 'OWES ME DANGO - THEIR SOULS,', 'ROLLED UP ROUND.'],
@@ -20,10 +20,10 @@ STORY = {
            ['ひとつ残らず持ってこい。', '見張りは取り立て人クロバネだ。', 'さあ…ここに判を押せ。'], False),
   'throne': (['MOCHI KING: HA! THE DEBT IS', 'PAID... ALMOST. ONE SOUL IS', 'STILL MISSING. SERVE ME', 'FOREVER - OR TEAR IT UP?'],
              ['餅大王：はっは！借金は返った…', '…いや、魂がひとつ足りぬな。', '永遠に仕えるか、契約を破るか？'], True),
-  'serve': (['PYON BOWED AND KISSED THE', 'CONTRACT. NOW SHE COLLECTS', 'FOR THE KING, AND NO ONE ON', 'EARTH SEES HER SMILE.'],
-            ['ピョンはひれ伏し、', '契約に従った。いまは大王の', 'ために取り立てを続け、', '地上で笑うことは二度とない。'], False),
-  'tear': (['PYON TORE THE CONTRACT TO', 'PIECES! MOCHI KING:', 'INSOLENT RABBIT! THEN PAY', 'IT ALL AGAIN - WITH INTEREST!'],
-           ['ピョンは契約書を', 'びりびりに破った！', '餅大王：生意気なうさぎめ！', 'ならば利息をつけて、', 'ぜんぶ払い直せ！'], None),
+  'serve': (['TSUKIMI BOWED AND KEPT HER', 'WORD. NOW SHE COLLECTS FOR', 'THE KING, AND NO ONE ON', 'EARTH SEES HER SMILE.'],
+            ['ツキミはひれ伏し、', '契約に従った。いまは大王の', 'ために取り立てを続け、', '地上で笑うことは二度とない。'], False),
+  'tear': (['TSUKIMI TORE THE CONTRACT', 'APART! MOCHI KING:', 'INSOLENT RABBIT! THEN PAY', 'IT ALL AGAIN - WITH INTEREST!'],
+           ['ツキミは契約書を', 'びりびりに破った！', '餅大王：生意気なうさぎめ！', 'ならば利息をつけて、', 'ぜんぶ払い直せ！'], None),
 }
 # where the speaker's words begin (index into the joined text, spaces between lines not counted): the arcade colours
 # the line with a colon pink ('p')

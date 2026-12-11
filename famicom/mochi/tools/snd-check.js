@@ -78,7 +78,7 @@ function renderLog(file, out) {
     pul(v[0], s.P1, 16); pul(v[1], s.P2, 16);
     v[2].outVol = s.T.vol; v[2].freq = CPU / (32 * (s.T.per + 1));
     v[3].outVol = s.N.vol; v[3].nper = NOISE_P[s.N.per]; v[3].shortMode = !!s.N.mode;
-    if (s.dmc >= 0) { const smp = Chip.SAMPLES[s.dmc]; v[4].dmc = smp; v[4].dpos = 0; v[4].dacc = 0; v[4].dlevel = 64; v[4].drate = CPU / 54; }
+    if (s.dmc >= 0) { const smp = Chip.SAMPLES[s.dmc]; v[4].dmc = smp; v[4].dpos = 0; v[4].dacc = 0; v[4].drate = CPU / 54; }
     else if (s.dmc === -2) v[4].dmc = null;
     pul(v[5], s.V1, 16); pul(v[6], s.V2, 16);
     v[7].outVol = s.S.vol * 15 / 42; v[7].freq = s.S.per ? CPU / (14 * (s.S.per + 1)) : 0;
