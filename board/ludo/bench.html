@@ -63,7 +63,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;color:var(--mut);ma
 <script src="engine.js?v=4"></script>
 <script>
 'use strict';
-// ---- the game's part (the same page for senet/: G changes) ----
+// ---- the game's part (the same page for board/senet/: G changes) ----
 const G = {
   id: 'ludo', E: window.LudoEngine, worker: 'worker.js?v=3', warm: { type: 'ping' }, unit: 'playouts', depths: [[128, '128（形勢カード）'], [32, '32'], [256, '256']],
   positions(k) {   // positions with a throw and 2+ moves, from Lv.18 self-play (2-player ludo, 4-player ludo, pachisi)

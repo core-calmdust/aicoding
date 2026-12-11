@@ -1,16 +1,16 @@
-// tools/lesson-verify-senet.js — セネトのレッスン（senet/lessons.json）の厳しい検証（2026-11-24、担当C、3D対応）。tools/lesson-verify.js senet から呼ぶ。
-// ①② 手の問題は、その局面から到達できる全局面を senet/tools/senet_exact.c（gcc でその場でコンパイル）で解き直し、全合法手の勝率を保存値 ev と照合。
-//    C の手の生成が senet/engine.js と同じことも、小さい局面で JavaScript 版（senet_exact.solveJS）と照合する。
+// tools/lesson-verify-senet.js — セネトのレッスン（board/senet/lessons.json）の厳しい検証（2026-11-24、担当C、3D対応）。tools/lesson-verify.js senet から呼ぶ。
+// ①② 手の問題は、その局面から到達できる全局面を board/senet/tools/senet_exact.c（gcc でその場でコンパイル）で解き直し、全合法手の勝率を保存値 ev と照合。
+//    C の手の生成が board/senet/engine.js と同じことも、小さい局面で JavaScript 版（senet_exact.solveJS）と照合する。
 // ③④⑤⑥⑦⑧・選択問題の答えと誤答の説明（追22）・確率の数え上げ（追23）・ヒントの印（追7）・勝率の文なし（追16）・14言語。
-// 追54・追64：数える問題の誤答は senet/tools/count_facts.js の「よくある誤り」の値（ほかの誤りと重ならない）で説明がその誤りを名指す。追59：問題ごとのヒント（2D・3D）が盤にあることだけを言う。
+// 追54・追64：数える問題の誤答は board/senet/tools/count_facts.js の「よくある誤り」の値（ほかの誤りと重ならない）で説明がその誤りを名指す。追59：問題ごとのヒント（2D・3D）が盤にあることだけを言う。
 // opt.noExact：①の解き直しを省く（壊したデータの検出テスト用。形・順・理由は確かめる）
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 module.exports = function senet(opt = {}) {
-  const E = require(path.join(ROOT, 'senet/engine.js')), F = require(path.join(ROOT, 'senet/tools/senet_lessfacts.js'));
-  const X = require(path.join(ROOT, 'senet/tools/senet_exact.js')), LANGS = require(path.join(ROOT, 'senet/tools/learn_text_exact.js')).LANGS;
-  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'senet/lessons.json'), 'utf8'));
+  const E = require(path.join(ROOT, 'board/senet/engine.js')), F = require(path.join(ROOT, 'board/senet/tools/senet_lessfacts.js'));
+  const X = require(path.join(ROOT, 'board/senet/tools/senet_exact.js')), LANGS = require(path.join(ROOT, 'board/senet/tools/learn_text_exact.js')).LANGS;
+  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/senet/lessons.json'), 'utf8'));
   const out = [], add = (step, q, msg) => out.push({ step, q, msg });
   // 追16：文言に勝率・評価値を書かない（14言語）
   const BAD = /勝率|勝つ見込み|評価値|[Ww]in chance|[Ww]in \{|胜率|勝算|승률|Ganas \{|Gain \{|Vitória \{|Sieg \{|जीत \{|الفوز \{|Победа \{|Menang \{|Kazanma %|\{a\}\s?%|\{x\}\s?%|%\{a\}|%\{x\}/;
@@ -36,7 +36,7 @@ module.exports = function senet(opt = {}) {
     const jobs = [];
     V2.forEach(L => [...(L.problems || []), ...(L.ramp || [])].forEach(q => { if (q.s && q.n && (q.kind === 'move' || q.k === 'try' && q.kind !== 'choice' || q.k === 'explain' && q.seq && q.seq.length)) jobs.push({ seed: S(q.s), qs: [{ s: S(q.s), n: q.n }], q }); }));
     X.run(jobs); jobs.forEach(j => exact.set(JSON.stringify([j.q.s.pos, j.q.n]), j.qs[0].r));
-    // C と senet/engine.js の一致：小さい局面を JavaScript でも解いて全合法手の勝率をくらべる
+    // C と board/senet/engine.js の一致：小さい局面を JavaScript でも解いて全合法手の勝率をくらべる
     let checked = 0;
     for (const j of jobs) { if (j.size > 60000 || checked >= 3) continue; const J = X.solveJS(S(j.q.s)); if (!J) continue; checked++;
       for (const m of E.legalMoves(S(j.q.s), j.q.n)) { const a = J.after(S(j.q.s), m, j.q.n), b = j.qs[0].r.mv[m.from]; if (Math.abs(a - b) > 1e-6) add('exact', 0, `C と JS の勝率がちがう ${a} ≠ ${b}`); } }
@@ -74,7 +74,7 @@ module.exports = function senet(opt = {}) {
   // 追54・追59（2026-11-24 担当C）：数える問題の誤答は「よくある数え方の誤り」で、その値を盤から数え直して一致すること
   // （少なすぎ／多すぎの決まり文句・「その目はない」は不合格）。答えの内訳（why）は盤にあるものだけ。ヒントは問題ごとに持ち、
   // その問題の種類と盤にあること（届く距離・前の相手の駒・ふさがり・入れ替え・上がった駒・ゴール近くの駒）だけを言う。
-  const C = require(path.join(ROOT, 'senet/tools/count_facts.js'));
+  const C = require(path.join(ROOT, 'board/senet/tools/count_facts.js'));
   function count54(L, q, where) {
     const k = q.why && q.why[0], o = q.opts, ngo = q.ngo || [], ramp = typeof where === 'string';
     const bad = (m) => add(L.id, where, '追54 ' + m), bad59 = (m) => add(L.id, where, '追59 ' + m);

@@ -12,7 +12,7 @@ async def main():
     if THREE:
       src = open(THREE).read()
       await ctx.route('**/three.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=src))
-    pg = await ctx.new_page(); await pg.goto('http://localhost:8765/senet/tools/sprites.html'); await pg.wait_for_function('window.ready', timeout=30000)
+    pg = await ctx.new_page(); await pg.goto('http://localhost:8765/board/senet/tools/sprites.html'); await pg.wait_for_function('window.ready', timeout=30000)
     await pg.wait_for_timeout(800)
     out = {}
     def webp(du, q=88):

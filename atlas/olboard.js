@@ -55,7 +55,7 @@
     // ludo / pachisi (two players): the same commit–reveal record; a move is its index in LudoEngine.legalMoves, + 'a' (thrown for an
     // idle player after 10 s) / 'p' (the penalty move after 10 s more — penaltyPick); three penalties in a row lose (why 'idle')
     ludo: { mod: 'LudoOnline', fam: 'D', pre: ['../board/ludo/engine.js?v=4'], cfg: 'firebase-config.js?v=1', js: 'online.js?v=2', V: ['ludo', 'pachisi'], tc: { ludo: { main: 0, byo: 30000 }, pachisi: { main: 0, byo: 30000 } }, size: { ludo: 2, pachisi: 12 } },
-    senet: { mod: 'SenetOnline', fam: 'D', pre: ['../senet/engine.js?v=7'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=1pfas1tqsh1', V: ['std', 'long'], tc: { std: { main: 0, byo: 30000 }, long: { main: 0, byo: 30000 } }, size: { std: 1, long: 2 } },
+    senet: { mod: 'SenetOnline', fam: 'D', pre: ['../board/senet/engine.js?v=7'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=1pfas1tqsh1', V: ['std', 'long'], tc: { std: { main: 0, byo: 30000 }, long: { main: 0, byo: 30000 } }, size: { std: 1, long: 2 } },
     patolli: { mod: 'PatolliOnline', fam: 'D', repG: true, pre: ['../patolli/engine.js?v=2', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=1', js: 'online.js?v=3ro', V: ['bell', 'popular'], tc: { bell: { main: 0, byo: 30000 }, popular: { main: 0, byo: 30000 } }, size: { bell: 1, popular: 2 } },
     morris: { mod: 'MorrisOnline', pre: ['../board/morris/engine.js?v=20261114eg-zf1'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1', V: ['nine', 'twelve', 'six'], tc: { nine: T(300000, 5000), twelve: T(360000, 5000), six: T(180000, 3000) }, size: { nine: 9, twelve: 12, six: 6 } },
   };

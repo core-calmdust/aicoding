@@ -3,7 +3,7 @@
 //   node tools/apply14.js <file> [enFile#marker]   (enFile#marker: where the English dictionary lives when the file has none)
 // Prints the English strings the memory lacks (and changes nothing) when any are missing.
 const fs = require('fs'), path = require('path');
-const { scan } = require('../../tools/i18n-langs.js');
+const { scan } = require('../../../tools/i18n-langs.js');
 const NEW = ['ru', 'zh-TW', 'id', 'tr'];
 const TM = JSON.parse(fs.readFileSync(path.join(__dirname, 'tm14.json'), 'utf8'));
 const lit = t => Function('"use strict";return (' + t + ')')();

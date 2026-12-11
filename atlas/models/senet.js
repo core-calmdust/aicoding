@@ -1,6 +1,6 @@
 /* =====================================================================
    Senet on the 3D table — a game box after Tutankhamun's (Egyptian Museum, Cairo): an ebony casket with gilded edges,
-   its top inlaid with the thirty squares of the 2D board (the very picture of senet/board2d.js: ivory squares with the
+   its top inlaid with the thirty squares of the 2D board (the very picture of board/senet/board2d.js: ivory squares with the
    hieroglyphs on 15 and 26–30), a drawer for the pieces at one end, standing on four lion legs with gilded paws.
    The box follows the 2D design (settings.design): 'tut' ebony · 'faience' blue glaze · 'papyrus' painted wood · 'night' lacquer.
    Pieces: spools (side 0) and cones (side 1), turned on a lathe, in the four looks of the design tab.
@@ -34,14 +34,14 @@
   };
   const DESIGNS = Object.keys(BOX);
 
-  /* ---------- the top: the 2D board's own picture (senet/board2d.js boardSVG) ---------- */
+  /* ---------- the top: the 2D board's own picture (board/senet/board2d.js boardSVG) ---------- */
   const tops = {};
   let b2p = null;
-  function b2Ready() {   // senet/board2d.js draws the top: fetched once when this page hasn't got it yet
+  function b2Ready() {   // board/senet/board2d.js draws the top: fetched once when this page hasn't got it yet
     if (b2p) return b2p;
     return (b2p = new Promise(res => {
       if (window.SenetBoard2D) return res();
-      const sc = document.createElement('script'), base = /\/(atlas|senet)\//.test(location.pathname) ? '../senet/' : 'senet/';
+      const sc = document.createElement('script'), base = /\/(atlas|senet)\//.test(location.pathname) ? '../board/senet/' : 'board/senet/';
       sc.src = base + 'board2d.js?v=6'; sc.onload = () => res(); sc.onerror = () => res(); document.head.appendChild(sc);
     }));
   }

@@ -4,7 +4,7 @@
 'use strict';
 const LANGS = ['ja', 'en', 'zh', 'ko', 'es', 'fr', 'pt', 'de', 'hi', 'ar', 'ru', 'zh-TW', 'id', 'tr'];
 const LL = (...a) => { if (a.length !== LANGS.length) throw new Error('learn_text_exact: ' + a.length + ' ' + a[0]); const o = {}; LANGS.forEach((k, i) => { o[k] = a[i]; }); return o; };
-const UR = require('../../ur/tools/learn_text_lut.js').MSG;
+const UR = require('../../../ur/tools/learn_text_lut.js').MSG;
 // (順：ja en zh ko es fr pt de hi ar ru zh-TW id tr)
 const MSG = {
   'w.swap': LL('ひとりでいる相手の駒と入れ替えて、{f} まで下げる手です。', 'Swap with the lone rival piece and send it back to {f}.', '与单独的对手棋子互换，把它退回到 {f}。', '혼자 있는 상대 말과 교체해 {f}까지 돌려보내는 수예요.', 'Intercambia con la pieza rival sola y mándala de vuelta a la {f}.', 'Échangez avec le pion adverse isolé et renvoyez-le en {f}.', 'Troque com a peça rival sozinha e mande-a de volta para a {f}.', 'Mit der einzelnen gegnerischen Figur tauschen und sie auf {f} zurückschicken.', 'अकेली विरोधी गोटी से अदला-बदली करें और उसे {f} पर वापस भेजें।', 'بادِل القطعة المنفردة للخصم وأعدها إلى {f}.', 'Обменяйтесь с одинокой фишкой соперника и отправьте её назад на {f}.', '與落單的對手棋子交換，把它退回到 {f}。', 'Bertukar dengan bidak lawan yang sendirian dan kirim ia kembali ke {f}.', 'Yalnız rakip taşla takas yap ve onu {f} karesine geri gönder.'),

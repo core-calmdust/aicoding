@@ -2,7 +2,7 @@
    messages: { id, type:'think', state, n, level, cfg? }    → { id, move }   (cfg: PRO mode, engine.js think opts.cfg)
              { id, type:'review', list:[{ state, n }] }      → { id, type:'progress', i, res } … { id, done:true }
                res = { ev:[{ from, to, wp }], wp0 }  (ev: every legal move, best first; wp0: the mover's win chance before rolling)
-   the threads (../shared/mtworkers.js, one task per message):
+   the threads (../../shared/mtworkers.js, one task per message):
              { id, type:'roll', state, n, d, k?, until? }   → { id, v }   (E.rollTask: one move × one throw [× one move: k] of E.splitEval)
              { id, type:'review1', state, n }               → { id, res }  (one position of the review)
              { id, type:'ping' }                            → { id, core }  ('wasm-simd' | 'wasm' | 'js') */
