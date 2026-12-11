@@ -71,6 +71,9 @@ class Chip extends AudioWorkletProcessor {
         this.sfxQ[i] = ev; this.sfxPtr[i] = 0; this.sfxTick[i] = 0; this.sfxPri[i] = d.pri || 0;
         const v = this.sfx[i], k = v.kind; v.reset(); v.kind = k;
       }
+      // start it on the very next sample instead of at the next 60 Hz tick (up to 16.7 ms later): the SFX tick clock
+      // re-phases to this moment (SFX already sounding lose under one tick, which nobody hears). The music has its own clock.
+      this.acc = this.spt - 1;
     }
   }
   seek(t) { // jump the sequencer (used to resume a song after pause screens)

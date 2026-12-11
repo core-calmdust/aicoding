@@ -1,5 +1,6 @@
 /* BITBOX ARCADE — the hall: the 3D cabinet, the screen, input, menus and saving around one game.
-   Fixed 60 Hz game steps (input latched in core.js, read by the very next step); the screen is drawn every display frame.
+   Fixed 60 Hz game steps (input latched in core.js, read by the very next step), locked to the display at 60/120 Hz;
+   the screen is drawn every display frame.
    In play the 3D cabinet stands still (drawn once) and the game canvas sits exactly over its screen. */
 (function () {
 'use strict';
@@ -241,9 +242,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && gam
 
 /* ---------------- touch input ---------------- */
 const dpad = $('dpad');
-let dpId = null;
+let dpId = null, dpRect = null;   // the pad's box is measured once per touch: reading it on every move forced a layout
 function dpSet(x, y) {
-  const r = dpad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+  const r = dpRect || (dpRect = dpad.getBoundingClientRect()), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
   const want = { l: 0, r: 0, u: 0, d: 0 };
   if (d > r.width * 0.12) { const a = Math.atan2(dy, dx), s8 = Math.round(a / (Math.PI / 4)); const m = ((s8 % 8) + 8) % 8;
     if (m === 0 || m === 1 || m === 7) want.r = 1; if (m === 3 || m === 4 || m === 5) want.l = 1; if (m === 1 || m === 2 || m === 3) want.d = 1; if (m === 5 || m === 6 || m === 7) want.u = 1; }
@@ -251,7 +252,7 @@ function dpSet(x, y) {
   const b = dpad.querySelector('b'); b.style.transform = `translate(calc(-50% + ${Math.max(-1, Math.min(1, dx / (r.width / 2))) * 14}px), calc(-50% + ${Math.max(-1, Math.min(1, dy / (r.height / 2))) * 14}px))`;
 }
 function dpClear() { for (const k of ['l', 'r', 'u', 'd']) { IN.up(k, 4); dpad.querySelector('i.' + k).classList.remove('on'); } dpad.querySelector('b').style.transform = ''; }
-dpad.addEventListener('pointerdown', e => { e.preventDefault(); IN.last = 'touch'; dpId = e.pointerId; dpad.setPointerCapture(e.pointerId); dpSet(e.clientX, e.clientY); });
+dpad.addEventListener('pointerdown', e => { e.preventDefault(); IN.last = 'touch'; dpId = e.pointerId; dpRect = dpad.getBoundingClientRect(); dpad.setPointerCapture(e.pointerId); dpSet(e.clientX, e.clientY); });
 dpad.addEventListener('pointermove', e => { if (e.pointerId === dpId) dpSet(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) dpad.addEventListener(ev, e => { if (e.pointerId === dpId) { dpId = null; dpClear(); } });
 document.querySelectorAll('.pb').forEach(b => {
@@ -277,17 +278,30 @@ addEventListener('keydown', e => {
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (has3d) Cab.resize(); placeScreen(); hint(); });
 
 /* ---------------- the loop ---------------- */
-let acc = 0, last = performance.now(), wasBusy = false;
+// Steps are locked to the display when it runs at 60 Hz (one step every frame) or 120 Hz (every other frame). A plain
+// accumulator sat right on the step boundary there (the first frame time is one whole step), so the tiny jitter of frame
+// times left about one frame in eight with no step — a press made then waited a whole extra frame — and the next with
+// two. Locked, frame times are rounded to whole display frames and a step runs once 3/4 of one has built up, so jitter
+// can never tip it. Other refresh rates (75, 90, 144 Hz …) keep the plain accumulator.
+const STEP = 1000 / 60;
+let acc = 0, last = performance.now(), wasBusy = false, avgDt = STEP, seenDt = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   BB.pollPad();
   let dt = now - last; last = now; if (dt > 100) dt = 100;
+  if (dt > 2 && dt < 40) { avgDt += (dt - avgDt) * 0.1; seenDt++; }
+  const per = Math.max(1, Math.round(STEP / avgDt)), fr = STEP / per;
+  let th = STEP;
+  if (seenDt >= 8 && per <= 2 && Math.abs(avgDt - fr) < fr * 0.05) {
+    const k = Math.round(dt / fr); if (Math.abs(dt - k * fr) < fr * 0.25) dt = k * fr;
+    th = STEP * 0.75;
+  }
   if (ovKind) { stepOv(); IN.endStep(); }
   else if (!paused) {
     acc += dt;
     let n = 0;
-    while (acc >= 1000 / 60 && n < 4) {
-      acc -= 1000 / 60; n++;
+    while (acc >= th && n < 4) {
+      acc -= STEP; n++;
       if (!game.playing()) { if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) startFromAttract(); } }
       else if (IN.p('st') && !['entry', 'select', 'continue'].includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       game.step();
