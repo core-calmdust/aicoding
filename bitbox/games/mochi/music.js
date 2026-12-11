@@ -54,6 +54,10 @@ ins('szap', { vol: [12, 10, 12, 10, 12, 10, 8, 6, 4, 2, 0], arp: [0, 12, 0, 12],
 ins('snoise', { vol: [10, 12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], arp: [0, -1, -2, -2, -1, 0, 1, 2], arpLoop: 0 });
 ins('sthud', { vol: [11, 8, 5, 2, 0], arp: [0, 2, 4] });
 ins('scrash', { vol: [14, 13, 12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0] });
+// mochi pounding: the kine's woody "pe-" (a pitch drop), the mortar's low "-ttan" body and a sticky squish
+ins('spetta', { vol: [14, 12, 9, 7, 5, 3, 2, 1, 0], pit: [0, -10, -9, -8, -7, -6, -5], duty: [2] });
+ins('stan', { vol: [15, 14, 12, 10, 8, 6, 4, 3, 2, 1, 0], pit: [0, -4, -4, -3, -3, -2, -2], duty: [2, 1] });
+ins('ssquish', { vol: [9, 11, 9, 7, 5, 3, 1, 0], arp: [0, 1, 2, 3, 4] });
 ins('sgust', { vol: [4, 7, 10, 12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], arp: [4, 3, 2, 1, 1, 2, 3, 4, 5], arpLoop: 0 });
 
 /* ---------------- chord-chart helpers ---------------- */
@@ -309,7 +313,7 @@ const SFX = {
   item: { A: '@scoin =79 3 =83 3 =86 3 =91 12', pri: 3 },
   spring: { A: '@sspring =55 18', pri: 2 },
   throw: { N: '@snoise #6 10', B: '@stone v8 =52 3 =48 6', pri: 1 },
-  bonk: { N: '@sthud #12 6', B: '@stone v10 =43 6', pri: 1 },
+  bonk: { A: '@spetta =67 4 r1 @stan =43 10', B: '@stan v11 =31 12', N: '@sthud #2 2 @ssquish #10 8', pri: 1 },
   warn: { A: '@sbeep =88 5 r4 =88 5 r4 =88 5', pri: 3 },
   move: { A: '@sbeep v9 =76 3', pri: 1 },
   select: { A: '@scoin =72 3 =79 3 =84 10', pri: 2 },

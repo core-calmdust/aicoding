@@ -115,8 +115,13 @@ const G = {
   attractState() { return { mode: 'title', t: 0, page: 0 }; },
   scores() { const r = BB.load(); return (r.scores && r.scores[RECKEY]) || [{ n: 'PYN', s: 30000 }, { n: 'KRB', s: 25000 }, { n: 'MOC', s: 20000 }, { n: 'DNG', s: 15000 }, { n: 'USA', s: 10000 }, { n: 'TSK', s: 8000 }, { n: 'KAG', s: 6000 }, { n: 'NYA', s: 4000 }, { n: 'BIT', s: 2000 }, { n: 'BOX', s: 1000 }]; },
   hi() { return this.scores()[0].s; },
-  newGame() {
-    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now() };
+  // NORMAL has continues, a limited stock that grows with the number of games played; ARCADE has none (こあ 2026-12-11)
+  contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(9, 2 + Math.floor(n / 3)); },
+  selectMode() { const r = BB.load(); this.S = { mode: 'select', t: 0, sel: r.gm && r.gm[RECKEY] === 'arcade' ? 1 : 0 }; },
+  newGame(gm) {
+    gm = gm === 'arcade' ? 'arcade' : 'normal';
+    const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
+    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : this.contStock(), conts: 0 };
     this.S = S; this.loadStage(true);
   },
   loadStage(fresh) {
@@ -147,6 +152,8 @@ const G = {
     const S = this.S; S.t++;
     if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores') return this.stepAttract();
     if (S.mode === 'entry') return this.stepEntry();
+    if (S.mode === 'select') return this.stepSelect();
+    if (S.mode === 'continue') return this.stepContinue();
     if (S.mode === 'gameover') { if (S.t > 300 || (S.t > 60 && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     if (S.mode === 'ending') { if (S.t > 900 || (S.t > 120 && (IN.p('a') || IN.p('st')))) { S.round++; S.stage = 0; this.loadStage(true); } return; }
     const L = this.L;
@@ -412,7 +419,7 @@ const G = {
     if (S.t === 50) Chip.play('miss');
     if (S.t > 200) {
       S.lives--;
-      if (S.lives <= 0) { S.mode = 'gameover'; S.t = 0; Chip.play('over'); return; }
+      if (S.lives <= 0) { if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.stop(); Chip.play('over'); } else { S.mode = 'gameover'; S.t = 0; Chip.play('over'); } return; }
       this.resetActors(); S.mode = 'ready'; S.t = 0;
     }
     this.stepFx();
@@ -427,6 +434,21 @@ const G = {
       S.stage++; this.loadStage(true);
     }
     this.stepFx();
+  },
+  stepSelect() {
+    const S = this.S;
+    if (IN.p('u') || IN.p('d') || IN.p('l') || IN.p('r')) { S.sel ^= 1; Chip.sfx('move'); }
+    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); this.newGame(S.sel ? 'arcade' : 'normal'); if (this.onStart) this.onStart(); }
+  },
+  // CONTINUE? 9..0 — A/START goes on from this stage with 3 lives and the score back to 0; B or the count running out ends the game
+  stepContinue() {
+    const S = this.S, n = 9 - Math.floor(S.t / 60);
+    if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
+      S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; Chip.sfx('coin');
+      this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return;
+    }
+    if (n < 0 || (S.t > 30 && IN.p('b'))) { S.cont = 0; S.mode = 'gameover'; S.t = 61; return; }
+    if (S.t % 60 === 0 && S.t > 0) Chip.sfx('move');
   },
   afterGame() {
     const S = this.S, sc = this.scores();
@@ -474,6 +496,7 @@ const G = {
     const S = this.S; D.use(ctx);
     if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores') return this.drawAttract();
     if (S.mode === 'entry') return this.drawEntry();
+    if (S.mode === 'select') return this.drawSelect();
     const L = this.L;
     const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
     D.clear('0');
@@ -488,7 +511,7 @@ const G = {
     L.dango.forEach((d, i) => { if (!d.got) { const bob = Math.sin((S.frame + i * 9) / 14) > 0.6 ? 1 : 0; D.spr('dango_p', d.x - 4, d.y - 16 + bob); } });
     if (S.item) { if (S.item.t > 120 || (S.item.t >> 3) % 2) D.spr(ITEMS[S.item.kind], S.item.x - 8, S.item.y - 16); }
     // fan pickups: a glowing uchiwa that bobs over its floor
-    L.fans.forEach((f, i) => { if (S.fanGot && S.fanGot[i]) return; const b = Math.round(Math.sin((S.frame + i * 40) / 12) * 2); D.spr('glow', f.x - 8, f.y - 20 + b, { a: 0.35 + 0.25 * Math.sin(S.frame / 7) }); D.spr('fan_ico', f.x - 8, f.y - 18 + b, { s: 2 }); });
+    L.fans.forEach((f, i) => { if (S.fanGot && S.fanGot[i]) return; const b = Math.round(Math.sin((S.frame + i * 40) / 12) * 2); D.spr('glow', f.x - 8, f.y - 20 + b, { a: 0.35 + 0.25 * Math.sin(S.frame / 7) }); D.spr('fan', f.x - 8, f.y - 18 + b); });
     // tengu + moon
     this.drawTengu();
     if (S.moon) { const k = S.moon.t; D.spr('glow', S.moon.x, S.moon.y, { a: 0.5 + 0.5 * Math.sin(k / 6) }); D.spr('moon', S.moon.x, S.moon.y + (k < 30 ? -30 + k : Math.round(Math.sin(k / 10) * 2))); }
@@ -515,7 +538,26 @@ const G = {
     if (S.mode === 'ready' && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.mode === 'clear') { if (S.t > 30) this.banner('STAGE CLEAR!', 'm', -16); if (S.t > 150) { D.text('BONUS ' + D.num(S.bonus, 4), 160, 136, '7', { a: 'c' }); } }
     if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    if (S.mode === 'continue') {
+      const n = Math.max(0, 9 - Math.floor(S.t / 60));
+      D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'm');
+      D.text('CONTINUE?', 160, 84, 'm', { a: 'c', s: 2 });
+      D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
+      D.text('CREDIT ' + S.cont, 160, 136, 'x', { a: 'c' }); D.text('A = YES   B = NO', 160, 148, '8', { a: 'c' });
+    }
     if (S.mode === 'ending') this.drawEnding();
+  },
+  drawSelect() {
+    const S = this.S, t = S.t; D.clear('0');
+    D.text('SELECT MODE', 160, 30, 'm', { a: 'c', s: 2 });
+    const rows = [['NORMAL', 'CONTINUE x ' + this.contStock(), 'MORE AS YOU PLAY'], ['ARCADE', 'NO CONTINUE', 'ONE CREDIT ONLY']];
+    rows.forEach((r, i) => {
+      const y = 70 + i * 60, on = S.sel === i;
+      D.rect(48, y, 224, 46, on ? '2' : '0'); D.frame(48, y, 224, 46, on ? 'm' : '9');
+      if (on && (t >> 4) & 1) D.spr('py_cheer', 58, y + 15); else if (on) D.spr('py_stand', 58, y + 15);
+      D.text(r[0], 84, y + 8, on ? 'm' : '8', { s: 2 }); D.text(r[1], 84, y + 26, on ? 'x' : '9'); D.text(r[2], 84, y + 36, on ? '7' : '9');
+    });
+    D.text('A / START = GO', 160, 206, '8', { a: 'c' });
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
   drawDynTiles() {
@@ -679,7 +721,7 @@ const G = {
       D.rect(bx, y0, bw, 112, '0'); D.frame(bx, y0, bw, 112, 'm');
       D.text('COLLECT ALL', w / 2, y0 + 10, 'm', { a: 'c' }); D.text('DANGO!', w / 2, y0 + 22, 'm', { a: 'c' });
       D.spr('dango_p', bx + 12, y0 + 40); D.text('50 x CHAIN', bx + 30, y0 + 46, '7');
-      D.spr('fan_ico', bx + 10, y0 + 64, { s: 2 }); D.text('FAN 12 SEC', bx + 34, y0 + 66, '7');
+      D.spr('fan', bx + 10, y0 + 62); D.text('FAN 12 SEC', bx + 34, y0 + 66, '7');
       D.spr('life', bx + 12, y0 + 86, { s: 2 }); D.text('20000 UP', bx + 34, y0 + 88, '7');
       D.spr('moon', w / 2 - 32, Math.round(h * 0.72), { s: 4 });
     } else {
