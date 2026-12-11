@@ -12,6 +12,8 @@ const R = p => require(path.join(__dirname, '..', p));
 R('i18n.js'); R('engine.js'); R('tables/' + TABLE + '.js'); R('rules-core.js'); R('tables/' + TABLE + '-rules.js');
 const CONST = { orion: { s: [[0, 0]], l: [] }, cygnus: { s: [[0, 0]], l: [] }, scorpius: { s: [[0, 0]], l: [] }, lyra: { s: [[0, 0]], l: [] }, cassiopeia: { s: [[0, 0]], l: [] }, pegasus: { s: [[0, 0]], l: [] } };
 let seed = +(args[args.indexOf('--seed') + 1]) || 11;
+const UPT = { all: 0, up: 0, top: 0 };
+process.on('exit', () => console.log(`all games — ball time: upper ${(100 * UPT.up / (UPT.all || 1)).toFixed(0)}%  top ${(100 * UPT.top / (UPT.all || 1)).toFixed(0)}%`));
 for (let g = 0; g < games; g++) {
   const T = global.PinTables[TABLE].build(), world = global.PinPhys.World(T, seed++);
   const toys = { state: { ready: false, active: false, spin: 0 } };
@@ -22,7 +24,7 @@ for (let g = 0; g < games; g++) {
   rules.start(1);
   const dt = 1 / 60; let plk = 1, t = 0, flipL = 0, flipR = 0, pull = -1, err = null, held = { left: false, right: false }, hold = { left: 0, right: 0 }, hmax = { left: 0, right: 0 }, cool = { left: 0, right: 0 };
   const count = k => { stats[k] = (stats[k] || 0) + 1; };
-  let helpT = 0;
+  let helpT = 0; const upT = { all: 0, up: 0, top: 0 };
   function deepHelp(now) {
     if (C.state !== 'play' || now - helpT < 4) return;
     const lit = Object.keys(C.lamps).filter(k => /^a[A-Z]/.test(k) && C.lamps[k] && C.lamps[k].m === 'fast');
@@ -53,6 +55,8 @@ for (let g = 0; g < games; g++) {
       if (atP && pull < 0) { pull = 0; plk = .5 + Math.random() * .5; }
       if (pull >= 0) { pull += dt; world.plungerPull(Math.min(1, pull / .9) * plk); if (pull > .9) { world.plungerRelease(); pull = -1; } }
       const evs = world.step(dt);
+      // where the ball spends its time: the upper third (past the shots' mouths) and the top (the lanes, the pops, the loop)
+      for (const b of world.balls) { if (b.mode === 'held' || b.y < 60) continue; upT.all += dt; if (b.y > 640) upT.up += dt; if (b.y > 800) upT.top += dt; }
       for (const e of evs) {
         rules.event(e);
         if (e.type === 'railOut' && e.made) count('ramp:' + e.id);
@@ -62,12 +66,16 @@ for (let g = 0; g < games; g++) {
       rules.tick(dt, t);
       if (DEEP) deepHelp(t);
       // a stuck ball (no movement for 20 s) is a layout or rules fault
+      if (process.env.DBG) for (const b of world.balls) { if (b.mode !== 'pf' || b.y < 120 || Math.hypot(b.vx, b.vy) > 2) { b._st = 0; continue; } b._st = (b._st || 0) + dt; if (b._st > 3 && !b._dumped) { b._dumped = 1;
+        const near = T.prims.filter(q => { const px = q.t === 's' ? (q.ax + q.bx) / 2 : q.x, py = q.t === 's' ? (q.ay + q.by) / 2 : q.y; return Math.hypot(px - b.x, py - b.y) < 60; }).map(q => (q.kind || q.t) + ':' + (q.id || '') + ' on=' + q.on + ' ' + (q.t === 's' ? [q.ax, q.ay, q.bx, q.by] : [q.x, q.y, q.r]).map(v => +(+v).toFixed(1)).join(','));
+        console.log('STUCK', b.x.toFixed(1), b.y.toFixed(1), 'z', b.z, 'vz', b.vz, JSON.stringify(b).slice(0, 300)); console.log(near.join('\n')); console.log('lifts', T.lifts.map(L => L.id + ' up=' + L.up + ' h=' + L.h.toFixed(2)).join(' '), 'movers', T.movers.map(M => M.id + ' up=' + M.up + ' h=' + M.h.toFixed(2) + ' x=' + M.x.toFixed(0)).join(' ')); } }
       t += dt;
     }
   } catch (e) { err = e.stack; }
   const p = C.players[0];
   if (!rules.over) console.log('   balls at end:', world.balls.map(b => b.mode + ' ' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + ' v=' + Math.hypot(b.vx, b.vy).toFixed(0) + (b.held ? ' held:' + b.held : '')).join(' | '), 'C.state=' + C.state, 'timers=' + C.timers.length);
   console.log(`game ${g + 1}: score ${C.fmt(p ? p.score : 0)}  time ${t.toFixed(0)}s  over=${rules.over}  rank=${p && p.rank} obs=${p && p.obs} mb=${p && p.mb} wiz=${p && p.wizards} ebGot=${p && p.ebGot}`);
+  console.log(`    ball time: upper ${(100 * upT.up / (upT.all || 1)).toFixed(0)}%  top ${(100 * upT.top / (upT.all || 1)).toFixed(0)}%`); UPT.up += upT.up; UPT.top += upT.top; UPT.all += upT.all;
   console.log('   ', Object.entries(stats).sort().map(([k, v]) => k + '=' + v).join(' '));
   if (err) console.log('ERROR', err);
 }

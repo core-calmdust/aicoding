@@ -122,7 +122,7 @@
       api.world.balls.forEach(b => {
         if (b.mode === 'gone') return; seen.add(b.id); const v = rollVoice(b.id);
         const sp = Math.hypot(b.vx, b.vy), k = Math.min(1, sp / 2200);
-        const onRail = b.mode === 'rail', wire = onRail && b.rail && (b.rail.wire || (b.rail.wireFrom != null && b.s / b.rail.len > b.rail.wireFrom));
+        const onRail = b.mode === 'rail', wire = onRail && b.rail && (b.rail.wire || (b.rail.wireS != null && b.s > b.rail.wireS));
         const air = !onRail && b.z > 1.5, held = b.mode === 'held';
         const us = onRail ? Math.min(1, Math.abs(b.u || 0) / 2200) : k;
         const wood = held || air ? 0 : (onRail ? (wire ? .05 : .5) : 1) * (.05 + us * .95) * .5;
