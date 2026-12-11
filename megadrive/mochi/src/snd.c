@@ -206,7 +206,7 @@ void snd_pause(u8 on) { paused = on; }
 u8 snd_playing(void) { return playing; }
 
 /* ---- once per frame ---- */
-static const u8 TRIM[5] = { 0, 9, 6, 12, 19 };   /* per FM channel (lead, accompaniment, bass, V2, saw) */
+static const u8 TRIM[5] = { 4, 9, 6, 12, 19 };   /* the melody 3 dB down (こあ「アルペジオがまだ小さい（主旋律が大きい）」) */   /* per FM channel (lead, accompaniment, bass, V2, saw) */
 #define V1_ATT 2   /* the PSG echo voice, against the FM */
 #define NZ_ATT 0
 #define H_ATT 2    /* the second voice under the melody (PSG tone 1) */
