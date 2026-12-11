@@ -4739,19 +4739,19 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
   };
 
-  /* janggi (2026-11-24, 担当D): the lessons of the full game (janggi/lessons.json: steps of 5 one-move problems scored by the engine's
-     values, = janggi/app.js problemPoints) on the janggi table (atlas/games/janggi.js ctx.pz, as xiangqi's). Progress = the full game's
-     'aicoding-janggi-lessons' { id: { best, clear } }. Texts: janggi/i18n.js; in Japanese ショウギツネ's own words (atlas/games/janggi-ls.js
+  /* janggi (2026-11-24, 担当D): the lessons of the full game (board/janggi/lessons.json: steps of 5 one-move problems scored by the engine's
+     values, = board/janggi/app.js problemPoints) on the janggi table (atlas/games/janggi.js ctx.pz, as xiangqi's). Progress = the full game's
+     'aicoding-janggi-lessons' { id: { best, clear } }. Texts: board/janggi/i18n.js; in Japanese ショウギツネ's own words (atlas/games/janggi-ls.js
      AtlasJanggiLs: intro, question, hints, why / what yours misses from the board). Only the checked steps (AtlasJanggiLs.DONE) are
      listed (claude/lesson-quality.md「検証の進み具合」; tools/lesson-verify-janggi.js). No openings on the 3D table (app.js NO_OPEN3D). */
-  const JG_ENG = '../janggi/engine.js?v=8';   // (the table adapter's file: one cache)
+  const JG_ENG = '../board/janggi/engine.js?v=8';   // (the table adapter's file: one cache)
   const jgScript = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = () => ok() ? res() : rej(new Error(src)); sc.onerror = rej; document.head.appendChild(sc); });
-  const jgS = v => { const E = window.JanggiEngine, W = E ? E.WIN : 30000, WT = E ? E.WINT : 29000; return v > WT ? 0.9 + 0.1 * Math.min(1, 6 / (W - v + 1)) : v < -WT ? -(0.9 + 0.1 * Math.min(1, 6 / (W + v + 1))) : v > WT - 1000 ? 0.88 : v < -(WT - 1000) ? -0.88 : Math.tanh(v / 800) * 0.82; };   // (= janggi/app.js sOfV)
+  const jgS = v => { const E = window.JanggiEngine, W = E ? E.WIN : 30000, WT = E ? E.WINT : 29000; return v > WT ? 0.9 + 0.1 * Math.min(1, 6 / (W - v + 1)) : v < -WT ? -(0.9 + 0.1 * Math.min(1, 6 / (W + v + 1))) : v > WT - 1000 ? 0.88 : v < -(WT - 1000) ? -0.88 : Math.tanh(v / 800) * 0.82; };   // (= board/janggi/app.js sOfV)
   const JANGGI = Object.assign({}, XIANGQI, {
     LKEY: 'aicoding-janggi-lessons', OKEY: null, data: null, I: null, V: {},
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../janggi/lessons.json?v=10'), fetch('../janggi/i18n.js?v=8').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=10', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=6', () => window.AtlasMini && window.AtlasMini.janggi)])
+      return (this.p = Promise.all([getJ('../board/janggi/lessons.json?v=10'), fetch('../board/janggi/i18n.js?v=8').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=11', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=7', () => window.AtlasMini && window.AtlasMini.janggi)])
         .then(([ls, tx]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] janggi texts', e); } this.I = w.I18N || {}; const D = (window.AtlasJanggiLs || {}).DONE || [];
           this.data = { ls: Object.assign({}, ls, { steps: ls.steps.filter(x => D.includes(x.id)) }) }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -4771,7 +4771,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= max * .75; pr[s.id] = { best: Math.max(o.best || 0, pts), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
     opening: null,
-    points(P, m) {   // = janggi/app.js problemPoints
+    points(P, m) {   // = board/janggi/app.js problemPoints
       const E = window.JanggiEngine, WIN = E ? E.WIN : 30000, WINT = E ? E.WINT : 29000;
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;

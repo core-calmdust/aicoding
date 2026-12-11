@@ -7,7 +7,7 @@
 //   Mac (all cores, deeper): node janggi/tools/genbook_ext.js --plies 8 --k 3,2,2,1,1 --ms 8000 --workers 12
 'use strict';
 const path = require('path'), fs = require('fs');
-const { emuThread } = require('../../shared/tools/workeremu.js');
+const { emuThread } = require('../../../shared/tools/workeremu.js');
 const DIR = path.join(__dirname, '..');
 const argOf = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const plies = +argOf('plies', 5), KS = String(argOf('k', '2,1')).split(',').map(Number), ms = +argOf('ms', 5000), margin = +argOf('margin', 12);

@@ -1,6 +1,6 @@
 /* =====================================================================
    Xiangqi mates: what the defender's reply did after a move off the solution (2026-11-24 担当A, claude/lesson-quality.md 追42・追20;
-   the same classes as janggi/pzwhy.js).
+   the same classes as board/janggi/pzwhy.js).
    The mates go on after a wrong (not losing) move — it only costs the stars — and the defender answers with the engine's move. The
    words after it say the board's fact of that reply (its point marked red) and whether a mate is still there in the moves left
    (the solver's answer, asked by the caller):

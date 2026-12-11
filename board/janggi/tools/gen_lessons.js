@@ -8,7 +8,7 @@
 // Each middlegame / endgame problem stores the engine value of every legal move (sc), so near-best answers earn partial points.
 const fs = require('fs'), path = require('path');
 const { load } = require('./wasm.js');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));
 const VAL = [0, 0, 300, 300, 500, 1300, 700, 200];   // guard, elephant, horse, chariot, cannon, soldier (×100 of the scoring points)
 let rs = 12345; const rnd = n => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs % n; };
 const flipFen = f => {   // rotate 180 degrees and swap the colours: Han to move becomes Cho to move

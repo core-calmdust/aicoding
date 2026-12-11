@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// (2026-11-24 担当D) janggi on the 3D table: the puzzles (janggi/puzzles.json, 3D atlas/puzzles.js BOOK.janggi = the 2D janggi/app.js
-// puzzleMove) checked against the WebAssembly mate solver the page uses (janggi/engine.wasm) and the rules (janggi/engine.js).
+// (2026-11-24 担当D) janggi on the 3D table: the puzzles (board/janggi/puzzles.json, 3D atlas/puzzles.js BOOK.janggi = the 2D board/janggi/app.js
+// puzzleMove) checked against the WebAssembly mate solver the page uses (board/janggi/engine.wasm) and the rules (board/janggi/engine.js).
 // Every puzzle, ①〜⑨ and 追1〜 (claude/lesson-quality.md):
 //  ① the stored first move is legal and mates within n (checks-only themes: every own move a check); n is exact (no mate in fewer,
 //    a checks-only puzzle has no mate in n−1 by any moves either); the solver's line (attacker: shortest, defender: longest) ends in mate.
@@ -22,8 +22,8 @@ const ROOT = path.resolve(__dirname, '..');
 let E = null;
 function engine() {
   if (E) return E;
-  E = require(path.join(ROOT, 'janggi/engine.js'));
-  const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'janggi/engine.wasm'))), { env: { now: () => Date.now(), progress: () => {} } });
+  E = require(path.join(ROOT, 'board/janggi/engine.js'));
+  const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'board/janggi/engine.wasm'))), { env: { now: () => Date.now(), progress: () => {} } });
   E.setWasm(x.exports); return E;
 }
 const THEME = { mate1: [1, false], mate2: [2, false], mate3: [3, false], ck4: [4, true], ck5: [5, true] };
@@ -42,7 +42,7 @@ function checkOne(P, ck, n) {
   if (win.length !== 1) bad.push(`② ${win.length} first moves mate within ${n}`);
   if (win.some(e => e.need < n)) bad.push('① a mate in fewer than ' + n);
   if (ck && n > 1) { const g = E.puzzle(P.s, [], n - 1, false, false) || []; if (g.some(e => e.need > 0)) bad.push('④ a mate in ' + (n - 1) + ' with any moves'); }
-  // the line: the attacker's shortest mate, the defender's longest resistance (= janggi/tools/build_puzzles.js, the answer button)
+  // the line: the attacker's shortest mate, the defender's longest resistance (= board/janggi/tools/build_puzzles.js, the answer button)
   const line = []; let ok = true;
   for (let step = 0; step < 2 * n; step++) {
     const q = E.replay(P.s, line).pos; if (q.status() !== 0) break;
@@ -76,14 +76,14 @@ function checkOne(P, ck, n) {
 }
 
 function puzzles(opt) {
-  const PZ = (opt && opt.puzzles) || JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/puzzles.json'), 'utf8'));
-  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/lessons.json'), 'utf8'));
+  const PZ = (opt && opt.puzzles) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/puzzles.json'), 'utf8'));
+  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/lessons.json'), 'utf8'));
   const XQ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/puzzles.json'), 'utf8'));
   const out = [], add = (th, j, msg) => out.push({ step: 'puzzle ' + th, q: j + 1, msg });
   // ⑤ the pool: the lessons (problems), the lessons' reserve, xiangqi's puzzles, and the janggi puzzles in order
   const pool = [];
   LS.steps.forEach(st => st.problems.forEach((q, j) => pool.push([`lesson ${st.id} q${j + 1}`, brd(q.s)])));
-  for (const f of ['lesson_mate1.json', 'lesson_mate2.json']) { try { JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/tools', f), 'utf8')).forEach((q, j) => pool.push([`${f} ${j + 1}`, brd(q.s)])); } catch (e) {} }
+  for (const f of ['lesson_mate1.json', 'lesson_mate2.json']) { try { JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/tools', f), 'utf8')).forEach((q, j) => pool.push([`${f} ${j + 1}`, brd(q.s)])); } catch (e) {} }
   XQ.themes.forEach(th => th.puzzles.forEach((q, j) => pool.push([`xiangqi ${th.id} ${j + 1}`, brd(q.s)])));
   const facts = {};
   if (!PZ.themes || PZ.themes.map(t => t.id).join() !== 'mate1,mate2,mate3,ck4,ck5') add('-', -1, '④ the themes changed: ' + (PZ.themes || []).map(t => t.id).join());
@@ -108,8 +108,8 @@ function puzzles(opt) {
     if (ns > 1 && !(st(ns - 1) > st(0))) add(T.id, -1, '⑥ the last stage is not harder than the first');
   }
   // ⑨ the 2D and the 3D judge alike: the 2D puzzleMove and the 3D xqMoved both ask the solver for 'left' and accept need ≤ left
-  const app = fs.readFileSync(path.join(ROOT, 'janggi/app.js'), 'utf8'), p3 = fs.readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8');
-  if (!/if \(!e \|\| !\(e\.need > 0\) \|\| e\.need > left\) \{/.test(app)) add('-', -1, '⑨ janggi/app.js puzzleMove changed');
+  const app = fs.readFileSync(path.join(ROOT, 'board/janggi/app.js'), 'utf8'), p3 = fs.readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8');
+  if (!/if \(!e \|\| !\(e\.need > 0\) \|\| e\.need > left\) \{/.test(app)) add('-', -1, '⑨ board/janggi/app.js puzzleMove changed');
   if (!/if \(!e \|\| !\(e\.need > 0\) \|\| e\.need > left\) \{/.test(p3)) add('-', -1, '⑨ atlas/puzzles.js xqMoved changed');
   if (!/BOOK\.janggi = /.test(p3)) add('-', -1, '⑨ the 3D table has no BOOK.janggi');
   // ⑦⑧ the 3D words: ショウギツネ's lines (atlas/games/janggi-pz.js) for the classes above, with the facts they claim
@@ -132,8 +132,8 @@ function puzzles(opt) {
     if (PRAISE.test((w.AtlasJanggiPz.ja || {})['pz.stray'] || '')) add('-', -1, '追20 pz.stray praises');
   } catch (e) { add('-', -1, '追20 JGX: ' + e.message); }
   // 追42 a move off the solution (cls 'stray': not mated at once, a check if checks-only): the words after the defender's reply say
-  // what that reply did on the board and whether a mate is still there (janggi/pzwhy.js; the 3D atlas/puzzles.js jgStray, the 2D
-  // janggi/app.js puzzleMove). Every puzzle of 2 moves or more × every stray first move × every legal reply: the class read again from
+  // what that reply did on the board and whether a mate is still there (board/janggi/pzwhy.js; the 3D atlas/puzzles.js jgStray, the 2D
+  // board/janggi/app.js puzzleMove). Every puzzle of 2 moves or more × every stray first move × every legal reply: the class read again from
   // the board on its own (a capture → the piece taken and the taker; a check → the general stepped out / another piece stopped it;
   // a quiet move → the general / another piece moved), the words of all 14 languages and ショウギツネ's say the names and leave no
   // placeholder; and per puzzle the first stray move with every reply: the solver's mate-within-the-rest decides reach / noreach.
@@ -141,7 +141,7 @@ function puzzles(opt) {
   return opt && opt.facts ? { out, facts } : out;
 }
 function stray42(PZ, add, W0) {
-  const E = engine(), W = W0 || require(path.join(ROOT, 'janggi/pzwhy.js'));
+  const E = engine(), W = W0 || require(path.join(ROOT, 'board/janggi/pzwhy.js'));
   const w3 = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'atlas/games/janggi-pz.js'), 'utf8'))(w3);
   const OWN = (w3.AtlasJanggiPz.why || {}).ja;
   if (!OWN) { add('-', -1, '追42 no ショウギツネ words for the reply (AtlasJanggiPz.why.ja)'); return; }
@@ -212,7 +212,7 @@ function stray42(PZ, add, W0) {
       }
     });
   }
-  const p3 = fs.readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'janggi/app.js'), 'utf8');
+  const p3 = fs.readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/janggi/app.js'), 'utf8');
   if (!/const L = await xqReq\(p, left, false\);[^\n]*\n\s*const reach = \(L \|\| \[\]\)\.some\(e => e\.need > 0 && e\.need <= left\)/.test(p3)) add('-', -1, '追42 the 3D jgStray does not ask the solver for the moves left');
   if (!/return jgStray\(p, mid, r, null, bl\)/.test(p3) || !/if \(id === 'janggi' && window\.JanggiPzWhy\) return jgMoved\(p, m, info\)/.test(p3)) add('-', -1, '追42 the 3D xqMoved does not call jgMoved / jgStray for janggi');
   // (追88) the 3D jgMoved: no take-back (undo), no right move marked or named, no 「いい手」 on the way; pz.bl.lose answered by W.mateReply
@@ -228,7 +228,7 @@ function stray42(PZ, add, W0) {
 // (2026-11-24 担当D) the lessons on the 3D table (atlas/games/janggi-ls.js DONE: the capture basics b_rook・b_horse・b_elephant・b_cannon・b_pawn), as
 // xiangqi's (tools/lesson-verify.js xiangqi): every problem, ①〜⑨ and 追1〜:
 //  ① the goal set read from the rules = captures by the step's piece that no legal reply can take back (not the general) — the answer
-//    alone; the stored values (sc, = janggi/app.js problemPoints · 3D JANGGI.points) put it alone on top, and a fresh engine search
+//    alone; the stored values (sc, = board/janggi/app.js problemPoints · 3D JANGGI.points) put it alone on top, and a fresh engine search
 //    (--deep ms) agrees. ② the second move is 100 or more worse and scores under 16. ③ 3 legal moves or more, another capture to be
 //    tempted by, and from problem 3 a trap (a capture by the step's piece — for the pawn, any capture at a loss — that is taken back).
 //  ④ the answer takes a piece worth 3 or more (not a 兵), the mover is not in check, no other free capture takes as much; a lesson's
@@ -240,17 +240,17 @@ function stray42(PZ, add, W0) {
 //  ⑨ every legal move valued once; the 2D problemPoints and the 3D JANGGI.points are the same; the 3D lists only the checked steps.
 function lessons(opt) {
   const E = engine(), vm = require('vm'), out = [], add = (id, j, m) => out.push({ step: 'lesson ' + id, q: j + 1, msg: m });
-  const LS = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/lessons.json'), 'utf8'));
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/puzzles.json'), 'utf8'));
+  const LS = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/lessons.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/puzzles.json'), 'utf8'));
   const XL = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/lessons.json'), 'utf8')), XP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/puzzles.json'), 'utf8'));
-  const app = fs.readFileSync(path.join(ROOT, 'janggi/app.js'), 'utf8'), src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
+  const app = fs.readFileSync(path.join(ROOT, 'board/janggi/app.js'), 'utf8'), src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const lsSrc = (opt && opt.lsSrc) || fs.readFileSync(path.join(ROOT, 'atlas/games/janggi-ls.js'), 'utf8');
   const w = {}; try { vm.runInNewContext(lsSrc, { window: w }); } catch (e) { add('-', -1, '⑧ atlas/games/janggi-ls.js: ' + e.message); return out; }
   const JL = w.AtlasJanggiLs, DONE = JL.DONE || [];
   // ⑨ one scoring: 2D problemPoints = 3D JANGGI.points (the same lines, janggi's sOfV with 800)
   const body = t => { const i = t.indexOf('if (P.ok) return P.ok.includes(m) ? 20 : 0;'); return i < 0 ? '' : t.slice(i, t.indexOf('/ 0.5)', i)).replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' '); };
-  const b2 = body(app.slice(app.indexOf('function problemPoints(P, m)'))), b3 = body(src.slice(src.indexOf('points(P, m) {   // = janggi/app.js problemPoints')));
-  if (!b2 || b2.replace(/sOfV\(best\) - sOfV\(mine\)|const loss = |loss/g, '') .length < 50) add('-', -1, '⑨ janggi/app.js problemPoints not found');
+  const b2 = body(app.slice(app.indexOf('function problemPoints(P, m)'))), b3 = body(src.slice(src.indexOf('points(P, m) {   // = board/janggi/app.js problemPoints')));
+  if (!b2 || b2.replace(/sOfV\(best\) - sOfV\(mine\)|const loss = |loss/g, '') .length < 50) add('-', -1, '⑨ board/janggi/app.js problemPoints not found');
   if (!/Math\.tanh\(v \/ 800\)/.test(app) || !/const jgS = [^\n]*Math\.tanh\(v \/ 800\)/.test(src)) add('-', -1, '⑨ the 2D sOfV and the 3D jgS differ');
   for (const k of ['mine >= best - 10 && !(best > WINT && mine < best)) return 20', 'best > WINT && mine > WINT) return 16', "mine > -WINT && mine >= 300 ? 8 : mine > -100 ? 4 : 0", 'mine < -WINT && best >= -WINT) return 0'])
     if (!b2.includes(k) || !b3.includes(k)) add('-', -1, '⑨ the 2D / 3D scoring differs: ' + k);
@@ -269,7 +269,7 @@ function lessons(opt) {
   // ⑤ the pool
   const pool = [];
   LS.steps.forEach(st => st.problems.forEach((q, j) => pool.push([`lesson ${st.id} q${j + 1}`, brd(q.s)])));
-  for (const f of ['lesson_mate1.json', 'lesson_mate2.json']) { try { JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/tools', f), 'utf8')).forEach((q, j) => pool.push([`${f} ${j + 1}`, brd(q.s)])); } catch (e) {} }
+  for (const f of ['lesson_mate1.json', 'lesson_mate2.json']) { try { JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/tools', f), 'utf8')).forEach((q, j) => pool.push([`${f} ${j + 1}`, brd(q.s)])); } catch (e) {} }
   PZ.themes.forEach(th => th.puzzles.forEach((q, j) => pool.push([`puzzle ${th.id} ${j + 1}`, brd(q.s)])));
   XL.steps.forEach(st => st.problems.forEach((q, j) => pool.push([`xiangqi lesson ${st.id} ${j + 1}`, brd(q.s)])));
   XP.themes.forEach(th => th.puzzles.forEach((q, j) => pool.push([`xiangqi ${th.id} ${j + 1}`, brd(q.s)])));
@@ -893,9 +893,9 @@ if (require.main === module) {
   if (json > 0) fs.writeFileSync(process.argv[json + 1], JSON.stringify(out, null, 1));
   const by = {}; for (const o of out) (by[o.step + ' ' + o.q] = by[o.step + ' ' + o.q] || []).push(o.msg);
   for (const k in by) console.log(k + ': ' + by[k].join(' / '));
-  const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/puzzles.json'), 'utf8')), tot = P.themes.reduce((a, t) => a + t.puzzles.length, 0), badN = new Set(out.filter(o => o.q > 0 && /^puzzle /.test(o.step)).map(o => o.step + o.q)).size;
+  const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/puzzles.json'), 'utf8')), tot = P.themes.reduce((a, t) => a + t.puzzles.length, 0), badN = new Set(out.filter(o => o.q > 0 && /^puzzle /.test(o.step)).map(o => o.step + o.q)).size;
   console.log(`janggi puzzles: ${tot - badN}/${tot} pass` + (out.some(o => o.q <= 0) ? ' · general: ' + out.filter(o => o.q <= 0).length : ''));
-  { const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/lessons.json'), 'utf8')), w = {}; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'atlas/games/janggi-ls.js'), 'utf8'), { window: w });
+  { const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/lessons.json'), 'utf8')), w = {}; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'atlas/games/janggi-ls.js'), 'utf8'), { window: w });
     const D = w.AtlasJanggiLs.DONE, n = LS.steps.filter(s => D.includes(s.id)).reduce((a, s) => a + s.problems.length, 0), b = new Set(out.filter(o => /^lesson /.test(o.step) && o.q > 0).map(o => o.step + o.q)).size;
     console.log(`janggi lessons (${D.join('・')}): ${n - b}/${n} pass`); }
   process.exitCode = out.length ? 1 : 0;

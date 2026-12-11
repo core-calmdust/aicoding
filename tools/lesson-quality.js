@@ -296,13 +296,13 @@ function faPuzzleTexts() {
   });
 }
 // (2026-11-24 担当D, 追42) the 3D janggi mates: per theme of 2 moves or more, the goal, the hint, the praise after a right move and, for the
-//  first 5 puzzles, ショウギツネ's words after the first wrong (not taken back) move: the engine's reply and its fact (janggi/pzwhy.js,
+//  first 5 puzzles, ショウギツネ's words after the first wrong (not taken back) move: the engine's reply and its fact (board/janggi/pzwhy.js,
 //  AtlasJanggiPz.why.ja as atlas/puzzles.js jgStray says it), with reach / noreach from the solver — scored as a lesson
 // (2026-11-25 報告, 追84) the engine's reply is drawn with a fixed seed: level 6 has noise and slips (Math.random), and the same main
 //  scored janggi/pz 98.3 and 95.8 (mate2 98 ↔ 88) on two runs. The same data must give the same score.
 const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };   // (mulberry32)
 function jgPuzzleTexts() {
-  const V = require('./lesson-verify-janggi.js'), E = V.engine(), W = require(path.join(ROOT, 'janggi/pzwhy.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/puzzles.json'), 'utf8'));
+  const V = require('./lesson-verify-janggi.js'), E = V.engine(), W = require(path.join(ROOT, 'board/janggi/pzwhy.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/puzzles.json'), 'utf8'));
   const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'atlas/games/janggi-pz.js'), 'utf8'))(w);
   const J = w.AtlasJanggiPz.ja, OWN = w.AtlasJanggiPz.why.ja, L = w.AtlasPuzzleLines.janggi.ja, fill = (x, v) => String(x).replace(/\{(\w+)\}/g, (_, k) => v[k] != null ? v[k] : '');
   let jn = 0; const N = {}, tx = k => { const x = J[k]; return Array.isArray(x) ? x[N[k] = N[k] == null ? 0 : N[k] + 1, N[k] % x.length] : x; };   // (= BOOK.janggi.tx: the variants in turn)

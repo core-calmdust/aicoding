@@ -3,7 +3,7 @@
 チャンギのAIは、探索エンジン `engine.c`（WebAssembly、ブラウザの Web Worker で実行）と手作りの評価関数で動いています。
 探索の土台はシャンチー（`board/xiangqi/MODEL_CARD.md`）と同じで、ルール・評価・序盤ブックはチャンギ用です。仕様の細目は `claude/janggi-spec.md`。
 
-- **ゲーム**: https://core-calmdust.github.io/aicoding/janggi/
+- **ゲーム**: https://core-calmdust.github.io/aicoding/board/janggi/
 - **版**: 探索 v2（2026-11-13）＋ NNUE（2026-11-22 に1周目のネットを採用、Lv.19・20 と解析）＋ 学習ツールの見直し・序盤ブックの拡充（2026-11-20）
 
 ## 仕組み
@@ -77,14 +77,14 @@
 ### Mac で回すコマンド
 ```bash
 cd ~/Documents/GitHub/aicoding && git pull
-bash janggi/tools/nnue/run.sh                                                    # 1周
-ROUNDS=3 DATA="/Volumes/Orico A 8TB/janggi-data" bash janggi/tools/nnue/run.sh   # 3周、データは外付け
+bash board/janggi/tools/nnue/run.sh                                                    # 1周
+ROUNDS=3 DATA="/Volumes/Orico A 8TB/janggi-data" bash board/janggi/tools/nnue/run.sh   # 3周、データは外付け
 ```
 止めても同じコマンドで続きから。時間の目安（Mac mini M4 Pro・全コア）：1周目 データ 3〜4時間＋学習 数十分＋対局 30分〜1時間。2周目以降はネットが先生なのでデータが 1.5〜2倍。詳しくは `tools/nnue/README.md`。
 
 ### NNUE を採用するとき（Claude の作業）
-1. `adopt/nnue.bin.gz` を `janggi/nnue.bin.gz` に置き、`janggi/engine.js` の `NET` と `janggi/pro/pro.js` の `NETV` に同じ版を入れる（空の間はネットを取りに行かない）。
-2. `node janggi/tools/check_wasm.js janggi/nnue.bin.gz 8 /tmp/jg`（wasm 各版とネイティブの一致）、ブラウザで対局・解析・最強解析（`pro/`）。
+1. `adopt/nnue.bin.gz` を `board/janggi/nnue.bin.gz` に置き、`board/janggi/engine.js` の `NET` と `board/janggi/pro/pro.js` の `NETV` に同じ版を入れる（空の間はネットを取りに行かない）。
+2. `node board/janggi/tools/check_wasm.js board/janggi/nnue.bin.gz 8 /tmp/jg`（wasm 各版とネイティブの一致）、ブラウザで対局・解析・最強解析（`pro/`）。
 3. ブラウザ（wasm SIMD）でのネットの速さ（局面数／秒）を手作り（`engine.wasm`）と比べ、Lv.13〜18 の局面数を「前と同じ強さ」に合わせ直す（`duel.py` で新 N 局面 対 旧 M 局面）。Lv.19・20 は時間の上限のまま強くなるので `RT_LV` を測った差 ×0.7 ほど上げる。Lv.1〜12 は手作りのまま（`wNN`）。
 4. `bench.html` の説明文「手作りの評価」、この MODEL_CARD、`claude/janggi-spec.md` を直す。
 
@@ -99,7 +99,7 @@ ROUNDS=3 DATA="/Volumes/Orico A 8TB/janggi-data" bash janggi/tools/nnue/run.sh  
 ### 採用したネット（1周目、2026-11-21 Mac・2026-11-22 採用）
 | 項目 | 内容 |
 |---|---|
-| 学習 | 自己対局 約2,013万局面（先生＝手作り評価、1手1万6千局面、λ0.75、10エポック）。`janggi/nnue.bin.gz`、`engine.js` の `NET = '1'`・`pro/pro.js` の `NETV = '1'` |
+| 学習 | 自己対局 約2,013万局面（先生＝手作り評価、1手1万6千局面、λ0.75、10エポック）。`board/janggi/nnue.bin.gz`、`engine.js` の `NET = '1'`・`pro/pro.js` の `NETV = '1'` |
 | 対局（Mac、手作り評価と各400局） | 同じ局面数（2万）+372 −28（+449）、同じ時間（0.1秒）+395 −5（+759） |
 | WebAssembly（作業機） | `tools/check_wasm.js`：engine.wasm・engine_simd.wasm（手作り・ネット）・engine_mt.wasm 1スレッドがネイティブと一致 |
 | ブラウザ（作業機） | ワーカーが nnue.bin.gz を取得（200）、Lv.13（手作り）・Lv.19（ネット）の手 |
@@ -110,7 +110,7 @@ ROUNDS=3 DATA="/Volumes/Orico A 8TB/janggi-data" bash janggi/tools/nnue/run.sh  
 ## 序盤ブック（`book.json`）
 - 2026-11-15：`shared/tools/genbook.js janggi --starts all`（16通りの配置それぞれ、初手から3手、上位3手、1局面8秒、最善から12点以内の手）。
 - 2026-11-20：`tools/genbook_ext.js` で各配置の木を伸ばした（4手目は上位2手、5手目は最善手の先を、1局面5秒の分析。1,538局面を新たに分析、作業機2プロセスで約1.5時間）。917 → **2,455局面**（手の数 13,915、全部合法を確認）、116KB → 342KB。キーは `<開始FEN>|手,手,…`、使い方は前と同じ（Lv.19・20 と PRO の book が10手目まで。無い局面は普通に読む）。
-- Mac でさらに深く：`node janggi/tools/genbook_ext.js --plies 8 --k 3,2,2,1,1 --ms 8000 --workers 12`（作ってある局面は読み直さない。止めても続きから）。2026-11-20 から workers は本当に並列（1コア1局面、既定はコア数−1。前は1スレッドで順番＝「2プロセス」も実は1コア）。
+- Mac でさらに深く：`node board/janggi/tools/genbook_ext.js --plies 8 --k 3,2,2,1,1 --ms 8000 --workers 12`（作ってある局面は読み直さない。止めても続きから）。2026-11-20 から workers は本当に並列（1コア1局面、既定はコア数−1。前は1スレッドで順番＝「2プロセス」も実は1コア）。
 
 ## 限界
 - 評価は手作り（NNUE は Mac の学習待ち）。人間の棋譜・定跡書は使っていない（序盤ブックもエンジンの読み）。

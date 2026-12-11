@@ -5,7 +5,7 @@
 // also guard the piece but still lose), and the nearest board among the lessons and puzzles (⑤: more than 4 points).
 'use strict';
 const fs = require('fs'), path = require('path');
-const V = require('../../tools/lesson-verify-janggi.js'), E = V.engine(), F = require('./esc_facts.js')(E);
+const V = require('../../../tools/lesson-verify-janggi.js'), E = V.engine(), F = require('./esc_facts.js')(E);
 const T = E.typeOf, mTo = E.mTo, mFrom = E.mFrom, NM = t => ['', '将', '士', '象', '馬', '車', '包', '卒'][t];
 const ROOT = path.join(__dirname, '..', '..');
 const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/puzzles.json'), 'utf8'));

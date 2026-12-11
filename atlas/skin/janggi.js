@@ -1,5 +1,5 @@
 /* =====================================================================
-   Janggi — portal skin (janggi/?skin=atlas), forked from atlas/skin/xiangqi.js: the janggi board (atlas/models/janggi.js:
+   Janggi — portal skin (board/janggi/?skin=atlas), forked from atlas/skin/xiangqi.js: the janggi board (atlas/models/janggi.js:
    pale wood, ink lines, both palaces with diagonals) and the octagonal pieces in three sizes; the cannon hops like the horse.
    The full xiangqi page keeps every feature (AI, rated games, lessons, puzzles,
    openings, review / analysis, online play with the 2D version …). This file:

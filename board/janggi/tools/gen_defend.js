@@ -9,7 +9,7 @@
 // tools/lesson-verify-janggi.js (defendStep) checks the rest.
 'use strict';
 const fs = require('fs');
-const E = require('../../tools/lesson-verify-janggi.js').engine(), F = require('./esc_facts.js')(E);
+const E = require('../../../tools/lesson-verify-janggi.js').engine(), F = require('./esc_facts.js')(E);
 const T = E.typeOf, mTo = E.mTo, mFrom = E.mFrom, PTS = F.VAL;
 const flipFen = f => { const [b, s] = f.split(' '); return b.split('/').reverse().map(r => r.split('').reverse().map(c => /[a-z]/.test(c) ? c.toUpperCase() : c.toLowerCase()).join('')).join('/') + ' ' + (s === 'b' ? 'w' : 'b'); };
 const [ins, outF, msA, maxA] = process.argv.slice(2), ms = +(msA || 1500), MAX = +(maxA || 1e9);

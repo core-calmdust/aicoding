@@ -4121,7 +4121,7 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
       const L = Object.keys(w.I18N); if (L.length < 14) out.push({ step: 'amazons/i18n-am-ls', q: 0, msg: `追81 ${L.length} languages` });
       for (const l of L) { const v = (w.I18N[l] || {})['ru.ng']; if (!v) out.push({ step: 'amazons/i18n-am-ls', q: 0, msg: `追81 no ru.ng in ${l}` }); else if (NEAR.test(v)) out.push({ step: 'amazons/i18n-am-ls', q: 0, msg: `追81 the warm-up's wrong-move line ru.ng.${l} 「${v}」 says the move was close` }); } }
   // 追78 (2026-11-25 担当D): janggi・ugolki -pz.js in every language (ugolki has 14; janggi only ja — the others use the runner's and
-  // janggi/i18n.js pz.* lines): no string says the move was close or praises the moves before it (the 'out' line of a missed count, the
+  // board/janggi/i18n.js pz.* lines): no string says the move was close or praises the moves before it (the 'out' line of a missed count, the
   // 'reach' line after a move off the line, ugolki's far・block・slow・catch・over・last・lastDraw). The comments are not read.
   { const fs = require('fs'), NEARX = /おしい|惜しい|おしかった|あと少し|あと一歩|あとひと息|いい線|いい感じ|順調|近かった|いい勝負|So close|One step short|Almost|Nearly|可惜|差一|아깝|모자라|Casi|Por poco|Presque|Quase|Por pouco|Knapp|Почти|Чуть|yakındı|Az kaldı|Sayang|Sedikit lagi|ज़रा सा|कदम कम|लगभग|قريب|خطوة واحدة/;
     for (const g of (opt && opt.done78d) || ['janggi', 'ugolki']) { const f = path.join(ROOT, 'atlas/games', g + '-pz.js'); if (!fs.existsSync(f)) { out.push({ step: g + '-pz.js', q: 0, msg: '追78 file not found' }); continue; }

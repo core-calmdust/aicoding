@@ -1,11 +1,11 @@
 /* =====================================================================
    Janggi puzzles on the 3D table (2026-11-24, 担当D) — the guide's own words and the small board for the list.
-   The puzzles are the full game's (janggi/puzzles.json: mate in 1–3, checks-only mate in 4 and 5+), played by atlas/puzzles.js
+   The puzzles are the full game's (board/janggi/puzzles.json: mate in 1–3, checks-only mate in 4 and 5+), played by atlas/puzzles.js
    (BOOK.janggi, the same runner as xiangqi's mates, kind 'xq') on the janggi table (atlas/games/janggi.js ctx.pz). Loaded with the
    game's files (atlas/lazy.js). Checked by tools/lesson-verify-janggi.js (the board facts behind each line).
    · AtlasPuzzleLines.janggi.ja — チャンギパンダ (the janggi rules tour's guide, a living janggi board: casual, パン now and then). Other languages use
-     the runner's plain lines and the game's own texts (janggi/i18n.js), as the xiangqi mates do.
-   · AtlasJanggiPz.ja — チャンギパンダ's wording of the game's puzzle texts (janggi/i18n.js pz.*, polite in the 2D page) on the 3D table.
+     the runner's plain lines and the game's own texts (board/janggi/i18n.js), as the xiangqi mates do.
+   · AtlasJanggiPz.ja — チャンギパンダ's wording of the game's puzzle texts (board/janggi/i18n.js pz.*, polite in the 2D page) on the 3D table.
      Each says only what the board shows: pz.bl.lose = after the move the opponent mates at once; pz.bl.nock = the move is not a check
      in a checks-only puzzle; pz.failWhy = the last move of the count that does not mate; pz.stray = off the line, the defender answers (the 2D's line; the 3D says the reply's fact instead: AtlasJanggiPz.why, 追42).
    · AtlasMini.janggi — a small janggi board (no river, the palaces' diagonals, 楚 green · 漢 red) for the puzzle list.
@@ -29,7 +29,7 @@
       allDone: ['用意した問題はぜんぶ解いちゃったね！ すごすぎるパン！'],
     },
   };
-  // チャンギパンダ's wording of janggi/i18n.js pz.* on the 3D table ({m} 赤い印の手 · {b} 緑の手 · {n} · {c} 楚／漢)
+  // チャンギパンダ's wording of board/janggi/i18n.js pz.* on the 3D table ({m} 赤い印の手 · {b} 緑の手 · {n} · {c} 楚／漢)
   window.AtlasJanggiPz = {
     ja: {
       // (a list: the runner says them in turn — atlas/puzzles.js BOOK.janggi.tx)
@@ -48,7 +48,7 @@
     },
   };
   // (追88: mated = the reply mated your general — a move that let the opponent mate at once is played on, not taken back)
-  // (追42) チャンギパンダ's words for the defender's reply after a move off the solution (janggi/pzwhy.js classes; {b} the reply's piece,
+  // (追42) チャンギパンダ's words for the defender's reply after a move off the solution (board/janggi/pzwhy.js classes; {b} the reply's piece,
   // {p} yours it took, {n} the moves left) — the fact on the board (the red point), then whether a mate is still there in n
   window.AtlasJanggiPz.why = {
     ja: {
@@ -63,7 +63,7 @@
       noreach: ['この受けだと、残り{n}手ではもう詰まないの。でも大丈夫、最後まで指して形を覚えよう！', 'これで残り{n}手の詰みは消えちゃった。よくある見落としだから、次は最初の1手をじっくり読もう！', 'ここからは{n}手で詰む筋がなくなったパン。ドンマイ、最後まで指して確かめてみて！', '残念、あと{n}手ではもう届かないね。次は相手の受けを先に数えてみよう！', 'こうなると{n}手以内の詰みはないの。気にしないで、今度は最初の1手から読み直そうパン。'],
     },
   };
-  // the small board: a FEN (janggi/puzzles.json s), the side to move at the bottom
+  // the small board: a FEN (board/janggi/puzzles.json s), the side to move at the bottom
   const JG = { r: { k: '楚', a: '士', b: '象', e: '象', n: '馬', h: '馬', r: '車', c: '包', p: '卒' }, b: { k: '漢', a: '士', b: '象', e: '象', n: '馬', h: '馬', r: '車', c: '包', p: '兵' } };
   window.AtlasMini = window.AtlasMini || {};
   window.AtlasMini.janggi = fen => {

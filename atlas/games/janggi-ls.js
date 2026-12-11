@@ -1,5 +1,5 @@
 /* =====================================================================
-   Janggi lessons on the 3D table (2026-11-24, 担当D) — チャンギパンダ's own words for the lessons of the full game (janggi/lessons.json),
+   Janggi lessons on the 3D table (2026-11-24, 担当D) — チャンギパンダ's own words for the lessons of the full game (board/janggi/lessons.json),
    played by atlas/lessons3d.js (DATA.janggi, the same runner as xiangqi's lessons) on the janggi table (atlas/games/janggi.js ctx.pz).
    Loaded by lessons3d.js (JANGGI.load). Only the steps in DONE are listed on the 3D table (the others are still to be checked:
    claude/lesson-quality.md「検証の進み具合」). Checked by tools/lesson-verify-janggi.js (the board facts behind each line).

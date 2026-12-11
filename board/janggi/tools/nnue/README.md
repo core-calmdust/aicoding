@@ -11,8 +11,8 @@
 ```bash
 cd ~/Documents/GitHub/aicoding
 git pull
-bash janggi/tools/nnue/run.sh                                   # 1周（約2000万局面）
-ROUNDS=3 DATA="/Volumes/Orico A 8TB/janggi-data" bash janggi/tools/nnue/run.sh   # 3周、データは外付けに
+bash board/janggi/tools/nnue/run.sh                                   # 1周（約2000万局面）
+ROUNDS=3 DATA="/Volumes/Orico A 8TB/janggi-data" bash board/janggi/tools/nnue/run.sh   # 3周、データは外付けに
 ```
 
 途中で止めても（Ctrl+C・再起動）、**同じコマンドをもう一度**実行すれば続きから進みます（データは 100局×コア数 ごとに保存。学習の途中で止めた場合はその周の学習をやり直し）。`ROUNDS` を増やして再実行すれば、続きの周を足せます。
@@ -63,7 +63,7 @@ ROUNDS=3 DATA="/Volumes/Orico A 8TB/janggi-data" bash janggi/tools/nnue/run.sh  
 
 ## 終わったら
 
-`~/janggi-nnue-work/adopt/report.txt` の中身（と `log.txt` の最後）を Claude に渡し、`adopt/nnue.bin.gz` をリポジトリに入れてもらってください。採用の作業は `janggi/MODEL_CARD.md`「NNUE を採用するとき」。
+`~/janggi-nnue-work/adopt/report.txt` の中身（と `log.txt` の最後）を Claude に渡し、`adopt/nnue.bin.gz` をリポジトリに入れてもらってください。採用の作業は `board/janggi/MODEL_CARD.md`「NNUE を採用するとき」。
 `adopt/` ができなかった（勝ち越せなかった）ときも `log.txt` を渡してください（周回を増やす・`NODES` を増やすなどを判断します）。
 
 ## ファイル
@@ -74,5 +74,5 @@ ROUNDS=3 DATA="/Volumes/Orico A 8TB/janggi-data" bash janggi/tools/nnue/run.sh  
 | `../native.c` | `jg datagen`（自己対局と記録）、`jg nncheck`（差分更新の一致）、`jg serve`（対局用）、`jg iobest`（wasm との照合）、`jg scale` |
 | `../duel.py` | 2つのエンジンの対局（`jg@net.bin` でネット付き。`JOBS=N` で並列） |
 | `../check_wasm.js` | wasm 各版（engine.wasm・engine_simd.wasm・engine_mt.wasm）とネイティブの一致検査 |
-| `../../../board/xiangqi/tools/nnue/train.c` | 学習器（(1260→256)×2視点→1、SCReLU） |
-| `../../../board/xiangqi/tools/nnue/xq.h` | 記録の形式（1局面 56バイト）と入力特徴 |
+| `../../../xiangqi/tools/nnue/train.c` | 学習器（(1260→256)×2視点→1、SCReLU） |
+| `../../../xiangqi/tools/nnue/xq.h` | 記録の形式（1局面 56バイト）と入力特徴 |

@@ -97,7 +97,7 @@ GAMES = {
     # Xiangqi: one time control (10 min + 5 s); b = red (moves first). Was a hand-edited copy of the checkers file (wrong clock limits)
     'xiangqi': dict(host=('shogi', 'xiangqi'), first='b', alt=True, tckey='tc', tcs={'standard': (600000, 0, 5000)}, legacy_byo=None, free=0, imm=['tc', 'v'],
                     draw=True, abandon=True, hist=True, moves_max=6000, bg=False, variant=('v', ['standard'])),
-    # Janggi: the same settings as Xiangqi (was janggi/tools/make_rules.py, a copy of the Xiangqi rules under janggi/)
+    # Janggi: the same settings as Xiangqi (was board/janggi/tools/make_rules.py, a copy of the Xiangqi rules under board/janggi/)
     'janggi': dict(host=('shogi', 'janggi'), first='b', alt=True, tckey='tc', tcs={'standard': (600000, 0, 5000)}, legacy_byo=None, free=0, imm=['tc', 'v'],
                     draw=True, abandon=True, hist=True, moves_max=6000, bg=False, variant=('v', ['standard'])),
     # Hex: v = board size ('s9' / 's11' / 's13', swap rule always on); moves are 2 characters each (swap 'P_'); no draws
