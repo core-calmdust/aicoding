@@ -4,10 +4,10 @@
      Query: ?px=2048 (size) &view=top|hero|room&r=<room> (one room close up, for the room cards) -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
 <body>
-<script src="../../atlas/vendor/three-r187.min.js"></script>
-<script src="../../atlas/vendor/three-compat.js"></script>
-<script src="../../atlas/table3d.js"></script>
-<script src="../../atlas/models/vanished.js"></script>
+<script src="../../../atlas/vendor/three-r187.min.js"></script>
+<script src="../../../atlas/vendor/three-compat.js"></script>
+<script src="../../../atlas/table3d.js"></script>
+<script src="../../../atlas/models/vanished.js"></script>
 <script>
 (function () {
   const q = new URLSearchParams(location.search), S = +q.get('px') || 2048, view = q.get('view') || 'top', room = +(q.get('r') || 0), H0 = +q.get('h') || S;

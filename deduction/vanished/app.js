@@ -45,7 +45,7 @@ const DET_COL = { d1: '#3a6ad8', d2: '#3a9a5a', d3: '#c9a032', d4: '#d86a9a', d5
 const IMGV = 1;
 function cardImg(c) {
   const id = CARD_ID(c), k = kindOf(c);
-  return k === 0 ? `img/fig-${id}.webp?v=${IMGV}` : k === 1 ? `../images/atlas/ex/${id}.webp` : `img/room-${id}.webp?v=${IMGV}`;
+  return k === 0 ? `img/fig-${id}.webp?v=${IMGV}` : k === 1 ? `../../images/atlas/ex/${id}.webp` : `img/room-${id}.webp?v=${IMGV}`;
 }
 const nameOf = p => p === 0 ? t('you') : t('det.' + DET[p - 1]);
 const detOf = p => p === 0 ? null : DET[p - 1];

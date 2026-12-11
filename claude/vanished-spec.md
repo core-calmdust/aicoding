@@ -1,6 +1,6 @@
 # 消えた所蔵品（vanished）仕様
 
-大百科オリジナルの**手札消去型の推理ゲーム**（だれが・なにを・どこへ型。名前・絵柄・人物はすべてオリジナル）。舞台は大百科の博物館（アトラス博物館）。2D ページ `vanished/`（スマホ・PC）。2026-12-08 公開、**ALPHA**。カテゴリ `deduce`（推理・数あて）。
+大百科オリジナルの**手札消去型の推理ゲーム**（だれが・なにを・どこへ型。名前・絵柄・人物はすべてオリジナル）。舞台は大百科の博物館（アトラス博物館）。2D ページ `deduction/vanished/`（スマホ・PC）。2026-12-08 公開、**ALPHA**。カテゴリ `deduce`（推理・数あて）。
 
 ## ルール
 - カード21枚：犯人6（博物館の職員のぬいぐるみ）、所蔵品6（博物館に実在する展示：ウルの盤・セネト・ルイス島の駒・木画紫檀棊局・オスマンの盤・ガチョウのゲーム）、部屋9（3×3：書庫・地図の間・館長室／カフェ・大ホール・中庭／収蔵庫・修復室・ショップ）。
@@ -13,13 +13,13 @@
 ## ファイル
 | ファイル | 役割 |
 |---|---|
-| `vanished/engine.js` | ルールと推理の核（DOMなし、Node 可。`window.VN`）。`Know`＝カード×持ち主の表（有・無・不明）、手札枚数、「p は S のどれかを持つ」節。`solve(deep)` が伝播＋（deep）不明マスの背理 |
-| `vanished/ai.js` | CPU 探偵（`VNAI.Agent`）。レベル表 `LV`（下記） |
-| `vanished/app.js`・`app.css`・`index.html` | 2D ページ（盤・手札・聞き込みカード・探偵手帳・ログ・戦績） |
-| `vanished/rules.js` | 操作して覚えるルールコース（RuleTour） |
-| `vanished/i18n.js` | ja・en。他12言語は `i18n-src/<lang>.py` → `python3 vanished/tools/i18n-build.py` → `i18n-more.js`（キーと {差し込み} を en と照合） |
+| `deduction/vanished/engine.js` | ルールと推理の核（DOMなし、Node 可。`window.VN`）。`Know`＝カード×持ち主の表（有・無・不明）、手札枚数、「p は S のどれかを持つ」節。`solve(deep)` が伝播＋（deep）不明マスの背理 |
+| `deduction/vanished/ai.js` | CPU 探偵（`VNAI.Agent`）。レベル表 `LV`（下記） |
+| `deduction/vanished/app.js`・`app.css`・`index.html` | 2D ページ（盤・手札・聞き込みカード・探偵手帳・ログ・戦績） |
+| `deduction/vanished/rules.js` | 操作して覚えるルールコース（RuleTour） |
+| `deduction/vanished/i18n.js` | ja・en。他12言語は `i18n-src/<lang>.py` → `python3 deduction/vanished/tools/i18n-build.py` → `i18n-more.js`（キーと {差し込み} を en と照合） |
 | `atlas/models/vanished.js` | 博物館の3D模型（盤の絵の元・大百科の3D飾り盤 `Table3D.MODELS.vanished`） |
-| `vanished/tools/` | `arena.js`（強さ測定）・`duel.js`（1席だけ別レベル）・`quick.js`（速さ・健全性）・`board.html`＋`shot.js`（3D模型→`img/board.webp`・部屋カード `img/room-*.webp`）・`portraits.html`（人物 `img/fig-*.webp`：ボスと同じ組み立て `AtlasBoss3D`、姿は `VN_FIG`）・`page.js`（画面確認：Playwright でリポジトリを直接配信）・`register-atlas.py`＋`atlas-texts.json`（大百科への登録文言） |
+| `deduction/vanished/tools/` | `arena.js`（強さ測定）・`duel.js`（1席だけ別レベル）・`quick.js`（速さ・健全性）・`board.html`＋`shot.js`（3D模型→`img/board.webp`・部屋カード `img/room-*.webp`）・`portraits.html`（人物 `img/fig-*.webp`：ボスと同じ組み立て `AtlasBoss3D`、姿は `VN_FIG`）・`page.js`（画面確認：Playwright でリポジトリを直接配信）・`register-atlas.py`＋`atlas-texts.json`（大百科への登録文言） |
 
 ## 画面
 - PC：左＝手札と「聞き込み」カード（3枚・答えの順と結果）、中央＝盤（正方形、部屋の札・行ける部屋の光・通路の印・コマ・吹き出し・告発の帯）と下の操作帯（メッセージ＋告発・聞き込み・手番終了・結末まで飛ばす、キー A／Space）、右＝探偵手帳と聞き込みの記録。
@@ -34,7 +34,7 @@
 ## CPU（`ai.js`）
 - 各 CPU は自分に見える情報だけで手帳（`Know`）を持つ。強いレベルほど：見せられたカードを必ず記録、答えられなかった人（自分の聞き込み→他人の聞き込み）、他人への見せ（節）、手札枚数、深い推理、未確定の札を優先して聞く（持ち主の候補が少ない順・聞いた回数が少ない順）、行き先の計画、見せるカードを選ぶ（相手が既に見たもの）、うっかり率が下がる、Lv.15〜 は確定前でも標本の一致率がしきい値（.85→.40）を超えたら告発。
 - 試して不採用：相互情報量で聞き込みを選ぶ方式（規則ベースより弱かった）。
-- 強さ（`node vanished/tools/arena.js 3000 4`、混合卓のペア比較で Elo、Lv.1＝0）：
+- 強さ（`node deduction/vanished/tools/arena.js 3000 4`、混合卓のペア比較で Elo、Lv.1＝0）：
 
 | Lv | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

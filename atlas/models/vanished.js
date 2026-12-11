@@ -1,7 +1,7 @@
 /* =====================================================================
-   消えた所蔵品 The Missing Exhibit (vanished/, 2026-12-08) — the museum as a model: nine rooms round the great hall,
+   消えた所蔵品 The Missing Exhibit (deduction/vanished/, 2026-12-08) — the museum as a model: nine rooms round the great hall,
    seen from above with the ceiling taken off. The 2D page's board is this model drawn straight from above
-   (vanished/tools/board.html → vanished/img/board.webp); the 3D table shows it as the game's showcase (the game itself is
+   (deduction/vanished/tools/board.html → deduction/vanished/img/board.webp); the 3D table shows it as the game's showcase (the game itself is
    played on its own page).
      0 図書室 library  · 1 地図の間 maps   · 2 館長室 office
      3 喫茶室 cafe     · 4 大ホール hall   · 5 中庭 garden
