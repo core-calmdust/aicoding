@@ -2455,7 +2455,7 @@
     "cube4": [0, 100, 250, 400, 560, 730, 900, 1100, 1350, 1650, 1950, 2250, 2500],
     "icereversi": [0, 300, 515, 640, 775, 830, 885, 985, 1090, 1165, 1245, 1350, 1450, 1495, 1540, 1580, 1615, 1725, 1830, 1915, 2000],   // (2026-12-09: from the levels' win rates, CPU vs CPU — claude/icereversi-spec.md)
     "golf": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
-    "molereversi": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100]   // (2026-12-10: the levels were set to equal steps by AI-vs-AI ratings — molereversi/tools/ladder.js)
+    "molereversi": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100]   // (2026-12-10: the levels were set to equal steps by AI-vs-AI ratings — board/molereversi/tools/ladder.js)
   };
   Object.keys(OWN_LV).forEach(id => { if (!RTG[id]) RTG[id] = { key: 'atlas-rated-' + id, start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' }, lv: OWN_LV[id], own: true }; });
   // (online rated games exist only where the full game or the adapter has them: the rest offer the AI alone)
