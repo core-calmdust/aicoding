@@ -493,7 +493,7 @@
       b('domino6', { body: 'guppai', c: [0xfbfaf4, 0xffffff, 0xd8283c] }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
       b('domino7', { body: 'box', c: [0xe0a04a, 0xfbf6ea, 0x2a2230] }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
     ],
-    // 麻雀 (riichi/, 2026-11-27): the game's own story — the sparrow of its name (麻雀 = sparrow) from the coast of Ningbo where the oldest
+    // 麻雀 (card/riichi/, 2026-11-27): the game's own story — the sparrow of its name (麻雀 = sparrow) from the coast of Ningbo where the oldest
     // tiles were found, the 1920s American craze (Babcock's rules, 1920; the flappers' mahjong parties), Japan's first parlours and the
     // 日本麻雀連盟 of the writer Kikuchi Kan (1929), and the three dragons of the tiles (白・發・中) for the top (UR in the gacha)
     // (2026-11-28, ユーザー「クジャクパイみたいにしっかり麻雀モチーフなキャラに」) built of the game itself: the sparrow's wings, tail and crest are

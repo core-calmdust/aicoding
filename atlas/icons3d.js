@@ -1859,7 +1859,7 @@
       const q = arc(.36); g.add(HERO(at(marble(0x3d7fe0, .56), q[0], q[1] + .12, q[2])));
       return g;
     },
-    riichi() {   // 麻雀 (riichi/, 2026-11-27): a corner of the green-felt automatic table — the 1000-point riichi stick laid out, a few
+    riichi() {   // 麻雀 (card/riichi/, 2026-11-27): a corner of the green-felt automatic table — the 1000-point riichi stick laid out, a few
       // blue-backed tiles of the hand standing, and the big red 五萬 tile hopping in (not 上海's pile of tiles and 中)
       const felt = M({ map: X.canvasTex('icrif', 256, 256, (c, W) => { c.fillStyle = '#2c6a50'; c.fillRect(0, 0, W, W); for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},.05)`; c.fillRect(Math.random() * W, Math.random() * W, 2, 2); }
         c.strokeStyle = 'rgba(10,30,20,.45)'; c.lineWidth = 3; c.strokeRect(W * .12, W * .12, W * .76, W * .76); }), roughness: .95 });

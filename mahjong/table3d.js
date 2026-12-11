@@ -9,7 +9,7 @@ const W = 1, H = 1.36, D = 0.78;
 // the page opens; if one is not there in time (or ?nobake), the code below draws it as before. Every drawn one is kept in
 // JANKA_TEXGEN for the baking tool.
 const BAKE_V = 4, BAKED = {}, BAKE_P = [];   // (4: rug.webp and stone-green.webp added, the walnut re-encoded lighter — 2026-11-29)
-// (2026-11-27, 大百科の麻雀 riichi/: ユーザー「雀卓は緑系のフェルトの方が良い（オーソドックスに）」) window.JANKA_FELT = 'green': the same cloth
+// (2026-11-27, 大百科の麻雀 card/riichi/: ユーザー「雀卓は緑系のフェルトの方が良い（オーソドックスに）」) window.JANKA_FELT = 'green': the same cloth
 // in a quiet table green (tex/felt-green.webp = felt.webp with its shading kept, recoloured), and no hands over the table (JANKA_NOHANDS)
 const GREEN = root.JANKA_FELT === 'green', RED = root.JANKA_FELT === 'red', NOHANDS = !!root.JANKA_NOHANDS;   // red：国標麻将（臙脂の羅紗・翡翠の牌の背）
 if (!/[?&]nobake\b/.test(location.search)) for (const n of RED ? ['felt', 'wood', 'woodb', 'rug'] : ['felt', 'wood', 'woodb', 'stone', 'rug']) {   // (green: the backs' stone in blue — tex/stone-green.webp, 2026-11-29; red: drawn below; the rug: baked for all, 2026-11-29)

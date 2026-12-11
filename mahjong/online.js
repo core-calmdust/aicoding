@@ -16,7 +16,7 @@
 //   mm/<uid>     : レート戦の待ち { t, r, name, c（招待されたルームの code） }
 //   pl/<uid>     : { r（レート、1500 から）, n（対局数）, name, t }
 //   mm0/<uid>・pl0/<uid> : スキルなし（標準戦）のレート戦の待ちとレート（2026-11-27、ユーザー「スキルなしのレート戦を雀華と共通に」）。
-//                  雀華の「スキルなし」と世界のボドゲ大百科の麻雀（riichi/、window.JANKA_CLASSIC）が同じ列・同じレートで当たる。
+//                  雀華の「スキルなし」と世界のボドゲ大百科の麻雀（card/riichi/、window.JANKA_CLASSIC）が同じ列・同じレートで当たる。
 //                  rooms/<code>/meta.sk（0＝スキルなし、無い・1＝スキルあり）。大百科の麻雀はスキルありのルームには入れない。
 //   ?mock=1 で Firebase の代わりに localStorage の偽データベース（同じブラウザの別タブどうしで対戦できる。テスト用）。
 (function () {
@@ -25,7 +25,7 @@
   const Q = new URLSearchParams(location.search), MOCK = Q.has('mock');
   const FB_VER = '10.12.2';
   const ja = () => !window.I18N || I18N.lang === 'ja';
-  const TX = (j, e) => ja() ? j : window.I18N && I18N.tx ? I18N.tx(e) : e;   // (riichi/: the other 12 languages by the English text, riichi/i18n/<lang>.js OL)
+  const TX = (j, e) => ja() ? j : window.I18N && I18N.tx ? I18N.tx(e) : e;   // (card/riichi/: the other 12 languages by the English text, card/riichi/i18n/<lang>.js OL)
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const J = () => window.JANKA;
   const TURN_MS = 25000, CALL_MS = 9000, DEAL_MS = 9000, ACK_MS = 30000, HB_MS = 8000, STALE_MS = 40000;
@@ -203,7 +203,7 @@
 
   // ================================================================ a room (both sides)
   function code5() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[(Math.random() * A.length) | 0]; return s; }
-  // on the portal's mahjong (riichi/, which loads shared/atlas.js) the name is the portal's profile name; a rename here goes back to it
+  // on the portal's mahjong (card/riichi/, which loads shared/atlas.js) the name is the portal's profile name; a rename here goes back to it
   const portalName = () => { try { const n = window.Atlas && Atlas.load && Atlas.load().name; return String(n || '').replace(/[\u0000-\u001f\u007f<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); } catch (e) { return ''; } };
   const myName = () => { const DB = J() && J().DB; return portalName() || (DB && DB.oname) || TX('プレイヤー', 'Player'); };
   const myCh = () => { const o = J().mySeat(); return { id: o.id, key: MJSkills.key(o.skill, o.tier), pid: o.partner ? o.partner.id : null, pkey: o.partner && o.skill2 ? MJSkills.key(o.skill2, o.tier2) : null }; };

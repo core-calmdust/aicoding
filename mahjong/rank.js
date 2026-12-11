@@ -17,7 +17,7 @@ const RAW = [
   [700, L('覇王', 'Overlord'), 't2'], [750, L('龍姫', 'Dragon Princess'), 't2'], [810, L('鳳凰', 'Phoenix'), 't2'],
   [870, L('天華', 'Heavenly Bloom'), 't3'], [930, L('天后', 'Celestial Empress'), 't3'], [1000, L('雀神', 'Goddess of Mahjong'), 't3'],
 ];
-// the names in the other 12 languages (2026-11-30, riichi/ in 14 languages; the Atlas' card reads them too):
+// the names in the other 12 languages (2026-11-30, card/riichi/ in 14 languages; the Atlas' card reads them too):
 // [見習い, N級, N段 (1 = 初段), 名人 … 雀神 (the ten titles)]
 const T12 = {
   zh: ['见习', n => n + '级', n => (['初', '二', '三', '四', '五', '六', '七', '八', '九', '十'][n - 1]) + '段', ['名人', '雀豪', '雀圣', '雀帝', '霸王', '龙姬', '凤凰', '天华', '天后', '雀神']],

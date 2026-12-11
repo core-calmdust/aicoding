@@ -425,7 +425,7 @@ function shout(p, s) {
 function tbMeld(m) {
   return { type: m.k === 'minkan' ? 'minkan' : m.k, tiles: m.ids.slice(), from: m.from, called: m.k === 'ankan' ? null : (m.got != null ? m.got : null), added: m.k === 'kakan' ? m.ids[m.ids.length - 1] : null };
 }
-// 席の顔：自分は大百科で選んだアバター（atlas-v1 の av.icon）、CPU は大百科のアトラモから毎回ちがう3体（riichi/atlamo.js。リーチ麻雀と同じ）
+// 席の顔：自分は大百科で選んだアバター（atlas-v1 の av.icon）、CPU は大百科のアトラモから毎回ちがう3体（card/riichi/atlamo.js。リーチ麻雀と同じ）
 const AV_DIR = '../images/atlas/av/';
 const SEAT_C = ['#a3283a', '#1f7a60', '#2f6fb0', '#8a5a2b'];
 function myAv() { try { const d = window.Atlas && Atlas.load ? Atlas.load() : JSON.parse(localStorage.getItem('atlas-v1') || 'null') || { av: { icon: 'av-dice-0' } }, m = /^av-([a-z0-9-]+)-(\d)$/.exec((d && d.av && d.av.icon) || 'av-dice-0'); return m ? AV_DIR + m[1] + '-' + m[2] + '.webp' : AV_DIR + 'dice-0.webp'; } catch (e) { return AV_DIR + 'dice-0.webp'; } }
@@ -465,7 +465,7 @@ function renderAll(fresh, discarder) {
     const end = r.phase === 'end';
     if (s !== ME) TB.layoutHand(s, P.hand.slice().sort((a, b) => a - b), null, end && r.result && r.result.type === 'win' && r.result.p === s);
     TB.layoutRiver(s, P.discards.map(d => ({ id: d.id, taken: d.claimed })), discarder === s, null);
-    // 卓の上は手牌・河・副露・山だけ。自分の副露は手牌の行の右（riichi/ と同じ）、花牌は名札の横に（卓には置かない）
+    // 卓の上は手牌・河・副露・山だけ。自分の副露は手牌の行の右（card/riichi/ と同じ）、花牌は名札の横に（卓には置かない）
     if (s !== ME) TB.layoutMelds(s, P.melds.map(tbMeld));
   }
   if (r.robTile != null && r.phase === 'rob') { const g = TB.tile(r.robTile); TB.place(g, r.robber, 0, 6.2, 'flat'); g.visible = true; }
@@ -521,7 +521,7 @@ function placeFlowers() {
     fl.classList.add('lf'); fl.style.setProperty('--lx', lx + 'px');
   }
 }
-// 自分の手牌（riichi/ と同じ行：キー 1〜0 - ^ ¥、ツモ牌は Space。副露は行の右に小さく）
+// 自分の手牌（card/riichi/ と同じ行：キー 1〜0 - ^ ¥、ツモ牌は Space。副露は行の右に小さく）
 const HAND_LABELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '^', '¥'];
 const HAND_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'IntlYen'];
 function renderHand() {
@@ -543,7 +543,7 @@ function renderHand() {
   el.innerHTML = `<div class="hrow">${ids.map((id, i) => hTile(id, cls(id)).replace('</span>', `<kbd class="tk">${HAND_LABELS[i] || ''}</kbd></span>`)).join('')}<span class="gap"></span>${drawn != null ? hTile(drawn, cls(drawn) + ' drawn').replace('</span>', '<kbd class="tk">Space</kbd></span>') : '<span class="tl ph"></span>'}</div>${melds ? `<div class="melds">${melds}</div>` : ''}`;
   el.classList.toggle('active', !!myTurn);
   el.querySelectorAll('.tl[data-id]').forEach(b => {
-    // (2026-11-29 ユーザー「中麻の方にも捨て牌のタップが設定に欲しい」) ダブル：1回目で選んで持ち上げ、同じ牌をもう1回で捨てる（riichi/ と同じ）
+    // (2026-11-29 ユーザー「中麻の方にも捨て牌のタップが設定に欲しい」) ダブル：1回目で選んで持ち上げ、同じ牌をもう1回で捨てる（card/riichi/ と同じ）
     if (UI.picked != null && +b.dataset.id === UI.picked && myTurn) b.classList.add('up');
     b.onclick = () => { if (!UI.wait || UI.wait.kind !== 'turn' || !b.closest('.hrow')) return; const id = +b.dataset.id;
       if (DB.set.tap2 && UI.picked !== id) { UI.picked = id; el.querySelectorAll('.tl.up').forEach(x => x.classList.remove('up')); b.classList.add('up'); SND.pick && SND.pick(); if (TB) TB.highlightType(T(id)); return; }
@@ -553,7 +553,7 @@ function renderHand() {
   });
   renderActs();
 }
-// 鳴き・和了のボタン（riichi/ と同じ丸いボタン：和了は珊瑚色、8点未満の和了は橙、鳴きは空色、パスは白。キー：Enter・C・V・B・Space）
+// 鳴き・和了のボタン（card/riichi/ と同じ丸いボタン：和了は珊瑚色、8点未満の和了は橙、鳴きは空色、パスは白。キー：Enter・C・V・B・Space）
 function renderActs() {
   const acts = $('#acts'), pk = $('#chiPick'); const w = UI && UI.wait;
   pk.hidden = true;
@@ -759,7 +759,7 @@ function showFinal() {
       save();
     }
     try { GameRecord.add({ mode: UI.rated ? 'rated' : 'ai', res: resCode, side: 0, opp: 'AI Lv.' + UI.lv, key: 'ai:' + UI.lv, n: M.hands, why: t('rankN', { n: myRank }) }); } catch (e) {}
-    let gift = '';   // (the boss's Atlamo for a 1st place — riichi/ と同じ)
+    let gift = '';   // (the boss's Atlamo for a 1st place — card/riichi/ と同じ)
     { const c = UI.chars && UI.chars[2], B = c && c.boss; if (B && !AUTO && myRank === 1 && B.tier >= 0 && atlasGift(`av-boss-gbmj-${B.i + 1}-${B.tier}`)) gift = `<p class="gb-gift"><img src="${BOSS_IMG}boss-gbmj-${B.i + 1}-${B.tier}.webp" alt=""><b>${esc(t('bossGift', { name: B.name[L()] || B.name.en, r: ['N', 'R', 'SR'][B.tier] }))}</b></p>`; }
     const hi = Math.max(...M.scores), lo = Math.min(...M.scores);
     const h = `<div class="res fin"><div class="gr-h"><div class="gr-t"><h3>${esc(t('finalTitle'))}</h3><p class="how">${esc(name(ME))} ・ ${esc(t('rankN', { n: myRank }))}</p></div></div><div class="final">${order.map((s, i) => `<div class="gr-fr r${ranks[s]}${s === ME ? ' mine' : ''}" style="--i:${i}"><b class="gr-rk">${ranks[s]}</b><span class="gr-f" style="--c:${SEAT_C[s]}"><img src="${UI.chars && UI.chars[s] ? UI.chars[s].img : ''}" alt="" draggable="false"></span><span class="gr-nm">${esc(name(s))}</span><span class="gr-bar"><i style="width:${hi > lo ? 6 + (M.scores[s] - lo) / (hi - lo) * 94 : 100}%"></i></span><em>${M.scores[s]}</em><small>${esc(t('tableP', { n: tp[s] }))}</small></div>`).join('')}</div>${rateHtml ? `<p class="rate">${rateHtml}</p>` : ''}${gift}
@@ -847,7 +847,7 @@ if (window.Placement) Placement.setLang(() => L());
 renderHome();
 MJTiles.ready().then(() => { MJTiles.reset(); if ($('#home').hidden === false) renderHome(); });
 // 大百科のカード（atlas/games/gbmj-card.js）から ?go=free|rated|tut|dex|stats|settings|lessons（&len=4|8|16 &lv=1..20）で開く。
-// riichi/ と同じく、大百科の幕（AtlasLoading）は卓か一覧が出てから上げ、対局をやめた・一覧を閉じたら大百科の国標麻将の3Dビューへ戻る
+// card/riichi/ と同じく、大百科の幕（AtlasLoading）は卓か一覧が出てから上げ、対局をやめた・一覧を閉じたら大百科の国標麻将の3Dビューへ戻る
 const q = new URLSearchParams(location.search), GO = q.get('go');
 if ([4, 8, 16].includes(+q.get('len'))) DB.set.len = +q.get('len');
 if (+q.get('lv') >= 1 && +q.get('lv') <= 20) DB.set.lv = +q.get('lv');

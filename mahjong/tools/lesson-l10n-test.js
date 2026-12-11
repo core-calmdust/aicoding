@@ -35,7 +35,7 @@ const TKEYS = new Set();
 for (const m of src.matchAll(/E\(([^{]*?), \{/g)) for (const k of m[1].matchAll(/'(\w+)'/g)) TKEYS.add(k[1]);
 const NOTE = ['say', 'sayNo', 'right', 'look', 'star', 'pWin', 'pWeak', 'pBreak', 'dRight', 'dWrong'], WHY = ['gen', 'hon3', 'kabe0', 'suji0', 'hon2', 'hon', 'term', 'mid', 'suji', 'kabe'];
 const YAKU = ['riichi', 'pinfu', 'tanyao', 'iipeikou', 'haku', 'hatsu', 'chun', 'seat_wind', 'round_wind', 'chiitoi', 'chanta', 'ittsu', 'sanshoku', 'sanshoku_k', 'toitoi', 'sanankou', 'shousangen', 'honroutou', 'honitsu', 'junchan', 'ryanpeikou', 'chinitsu', 'dora'];
-const KJ = require('../../riichi/ls-voice.js');   // (the Atlas's guide changes r1's first English line: read after the English above)
+const KJ = require('../../card/riichi/ls-voice.js');   // (the Atlas's guide changes r1's first English line: read after the English above)
 const notes = [];
 for (const th in window.MJDrills) window.MJDrills[th].forEach((d, i) => { if (d.notes) for (const k in d.notes) notes.push([th + '#' + i + ':' + k, d.notes[k].en]); });
 

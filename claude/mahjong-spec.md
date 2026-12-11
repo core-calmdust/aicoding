@@ -474,10 +474,10 @@
 - レッスン中、小町のパネル右上に現在の得点（100点から、ミス・ヒントのたびに減る）を表示。減ったときは数字が赤く跳ねる。
 - 効果音：正解でピンポン、不正解でブッブー（SND.pinpon / SND.buzz）。コース終了画面で成績に応じた音（100点：ファンファーレ、合格：明るい短い曲、不合格：下がる音。SND.grade）。
 
-## 大百科の麻雀（riichi/）との共有（2026-11-27）
-- mahjong/ のコードは riichi/ と共有する。`window.JANKA_CLASSIC` が立っていると「クラシック」（スキルなし・キャラなし・タイトルなし）で動く。雀華の挙動は変えない。詳しくは claude/riichi-spec.md。
+## 大百科の麻雀（card/riichi/）との共有（2026-11-27）
+- mahjong/ のコードは card/riichi/ と共有する。`window.JANKA_CLASSIC` が立っていると「クラシック」（スキルなし・キャラなし・タイトルなし）で動く。雀華の挙動は変えない。詳しくは claude/riichi-spec.md。
 - オンライン：スキルなしのレート戦を追加（mm0・pl0、meta.sk）。雀華のロビーに「スキルあり／なし」の切り替え。
-- mahjong/ のJSを変えたら mahjong/index.html と riichi/index.html の両方の ?v= を上げる。
+- mahjong/ のJSを変えたら mahjong/index.html と card/riichi/index.html の両方の ?v= を上げる。
 
 ### キャラの強さの測定（2026-12-03、`tools/balance-sim.js`）
 - キャラ自体に能力差はない（違いはレア度のコインボーナスだけ）。強さはスキルの種類とレア度で決まる。

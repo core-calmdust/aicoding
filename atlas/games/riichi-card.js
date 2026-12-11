@@ -1,6 +1,6 @@
-/* 麻雀（riichi/、2026-11-27）— the Atlas' adapter for the game (card) (ユーザー「タイトル画面ではなく大百科のUIに統合」):
+/* 麻雀（card/riichi/、2026-11-27）— the Atlas' adapter for the game (card) (ユーザー「タイトル画面ではなく大百科のUIに統合」):
    the right column of the board card picks what to play — 段位戦 / フリー対局 / オンライン, 東風戦 / 半荘戦, the CPU's Lv.1–10 —
-   and the big button opens the game page straight onto the table (riichi/?go=…); ルール・レッスン・戦績 open its lists the same way.
+   and the big button opens the game page straight onto the table (card/riichi/?go=…); ルール・レッスン・戦績 open its lists the same way.
    The choice is the game's own (riichi-v1 .set: mode, len, clv), so the card and the game always agree.
    atlas/app.js: bvCard asks AtlasRiichiCard.html(lang) for the column and calls bind() after drawing it. */
 (function () {
@@ -39,7 +39,7 @@
   const tx = (k, l) => (TX[k] && (TX[k][l] || TX[k].en)) || k;
   const LVD = { ja: ['ルールを覚えたての人向け。鳴きもリーチも素直', '役を意識して手を進める', '押し引きを覚えた中級者', '守りも攻めも手ごわい上級者', '牌効率も読みも鋭い最強クラス'],
     en: ['For those who just learned the rules — plain calls and riichi', 'Builds hands with yaku in mind', 'Knows when to push and when to fold', 'Tough in attack and defence', 'Sharp efficiency and reads — the strongest'],
-    // (2026-11-30) the other 12 languages (the game's own words: riichi/i18n/<lang>.js)
+    // (2026-11-30) the other 12 languages (the game's own words: card/riichi/i18n/<lang>.js)
     zh: ['适合刚学会规则的人，鸣牌和立直都很直接', '会考虑役来推进手牌', '懂得进攻与防守取舍的中级者', '攻守都难缠的高手', '牌效与读牌都很犀利的最强等级'],
     'zh-TW': ['適合剛學會規則的人，鳴牌和立直都很直接', '會考慮役來推進手牌', '懂得進攻與防守取捨的中級者', '攻守都難纏的高手', '牌效與讀牌都很犀利的最強等級'],
     ko: ['규칙을 막 익힌 사람용. 울기도 리치도 솔직하다', '역을 의식하며 패를 진행한다', '밀고 당기기를 익힌 중급자', '공격도 수비도 까다로운 상급자', '패 효율도 읽기도 날카로운 최강 클래스'],
@@ -60,7 +60,7 @@
      and adapter.ext opens the game page there (atlas/app.js: ext / extLabel / rtNow). The table is the portal's showcase only. */
   /* the rules course's list in the 3D view (2026-11-28 ユーザー「ルールコースの一覧メニューは3Dビューで出したい（少し小さくしても良い）」):
      the portal's own list sheet (.lvsheet, as the 相手 list), each step with its point and ✓ once passed (riichi-v1 .lessons);
-     a step opens on the game page (riichi/?go=lesson&id=…). The game's text is ja / en (the game page's languages). */
+     a step opens on the game page (card/riichi/?go=lesson&id=…). The game's text is ja / en (the game page's languages). */
   const RULES = [['r1', '麻雀ってどんなゲーム？', 'What is mahjong?', '4人で点数を取り合うゲーム', 'Four players, one score race'],
     ['r2', '牌の種類', 'The tiles', '萬子・筒子・索子・字牌、各4枚', 'Characters, dots, bamboo, honours — 4 of each'],
     ['r3', 'アガリの形', 'A winning hand', '4つの面子＋1つの雀頭', 'Four sets and a pair'],

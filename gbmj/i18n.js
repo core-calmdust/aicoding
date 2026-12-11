@@ -158,7 +158,7 @@ function detect() {
   return 'en';
 }
 function stored() { try { const d = JSON.parse(localStorage.getItem('gbmj-v1') || '{}'); return d.set && d.set.lang; } catch (e) { return null; } }
-// (2026-11-30) the site's language first (localStorage aicoding-lang, the Atlas' setting — as riichi/ and the other games), then this game's own, then the browser's
+// (2026-11-30) the site's language first (localStorage aicoding-lang, the Atlas' setting — as card/riichi/ and the other games), then this game's own, then the browser's
 function site() { try { const g = localStorage.getItem('aicoding-lang'); return CODES.includes(g) ? g : null; } catch (e) { return null; } }
 const want = site() || (l => CODES.includes(l) ? l : null)(stored()) || detect();
 // ja・en 以外は言語ファイルを読む（最初はページの読み込み中に同期で、切り替えは後から）

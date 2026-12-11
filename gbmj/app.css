@@ -46,7 +46,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .hm-b.dis{opacity:.6}.hm-b.dis i{background:#9aa0b0}
 .hm-note{color:#f3d9c8;font-size:15px;margin-top:22px;text-align:center;max-width:680px;line-height:1.6}
 
-/* ---------- 対局（riichi/ の組み立てと CSS の上に、国標の分だけ：gbmj-game.css 相当はこのファイルの末尾） ---------- */
+/* ---------- 対局（card/riichi/ の組み立てと CSS の上に、国標の分だけ：gbmj-game.css 相当はこのファイルの末尾） ---------- */
 .gt.mini{height:38px;border-radius:5px;box-shadow:0 2px 0 #1c5846}
 .gtb{display:inline-block;aspect-ratio:3/4;height:52px;border-radius:6px;background:linear-gradient(180deg,#2b7a62,#164a3b);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 3px 0 #0f3a2d}
 .gtb.mini{height:34px;border-radius:5px}

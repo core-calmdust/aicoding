@@ -1,5 +1,5 @@
-// UI text. ja / en here (雀華 mahjong/ uses these two). 世界のボドゲ大百科の麻雀 (riichi/, JANKA_CLASSIC) is in 14 languages: the other 12 are
-// riichi/i18n/<lang>.js (I18N.add, only the chosen language is loaded), anything missing falls back to English. Check: node riichi/tools/i18n-test.js
+// UI text. ja / en here (雀華 mahjong/ uses these two). 世界のボドゲ大百科の麻雀 (card/riichi/, JANKA_CLASSIC) is in 14 languages: the other 12 are
+// card/riichi/i18n/<lang>.js (I18N.add, only the chosen language is loaded), anything missing falls back to English. Check: node card/riichi/tools/i18n-test.js
 (function (root) {
 'use strict';
 const S = {
@@ -75,7 +75,7 @@ Object.assign(S.en, { cloudT: 'Save your progress', cloudD: 'Link your Google ac
 // 2026-11-30 (riichi の14言語) words that were written in app.js / online.js
 Object.assign(S.ja, { rkPt: '{n} pt', docTitle: '雀華 〜艶やかなる姫君の雀宴〜', online: 'オンライン', clTier: ['入門', '初級', '中級', '上級', '最上級'], leftShort: '余', cutRiichi: '立直', cutTsumo: '自摸', cutRon: '栄和' });
 Object.assign(S.en, { rkPt: '{n} pt', docTitle: 'JANKA — The Princesses\' Mahjong Banquet', online: 'Online', clTier: ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'], leftShort: 'left', cutRiichi: 'RIICHI', cutTsumo: 'TSUMO', cutRon: 'RON' });
-// 世界のボドゲ大百科の麻雀（riichi/、2026-11-27）：キャラ・スキルなしの言い方
+// 世界のボドゲ大百科の麻雀（card/riichi/、2026-11-27）：キャラ・スキルなしの言い方
 if (root.JANKA_CLASSIC) {
   Object.assign(S.ja, { resumeQ: '途中の対局があります（{r}）。続きから再開しますか？', resumeYes: '続きから', resumeNo: '最初から', exitQ: '対局をやめて大百科に戻りますか？', title: '麻雀', sub: 'リーチ麻雀', series: '世界のボドゲ大百科', rkRuleC: '標準ルール（スキルなし）。相手は段位が上がるにつれて強くなります。級のうちはポイントは減りません。初段からは3位・4位で減り、降段もあります（初段より下には落ちません）。',
     lsDrillsGo: 'ここからは練習問題！ {n}問、だんだんむずかしくなっていくよ。正解したら、わけはぼくが話すね♪', lsListD: 'クジャクパイといっしょに、実際の卓で遊びながら覚えよう', lsSay100: 'かんぺき！ ぼくのしっぽも、うれしくて広がっちゃった♪', lsSayPass: 'やったね、合格クジャ！ この調子で次もいこう。', lsSayFail: 'だいじょうぶ、もう一回やればきっとできる！ ぼくもいっしょに見てるからね。', lsWrong: 'あれれ、ちょっと違うみたい…！ もう一回いってみよう。', bot: 'CPU戦', psBotNote: 'CPUはこの対局の成績を表示しています。', clGift: '🎁 {name}（{r}）をゲット！ 大百科のきせかえで使えます', clGiftGuide: '🎁 ルールコース完走！ クジャクパイ（N）をゲット！ 大百科のきせかえで使えます',
@@ -100,7 +100,7 @@ const YAKU = {
     kokushi: 'Thirteen orphans', suuankou: 'Four concealed triplets', daisangen: 'Big three dragons', shousuushii: 'Little four winds', daisuushii: 'Big four winds', tsuuiisou: 'All honors', ryuuiisou: 'All green',
     chinroutou: 'All terminals', chuuren: 'Nine gates', suukantsu: 'Four kans', tenhou: 'Blessing of heaven', chiihou: 'Blessing of earth' },
 };
-// the 14 languages (riichi/ only; 雀華 keeps ja / en in its own picker)
+// the 14 languages (card/riichi/ only; 雀華 keeps ja / en in its own picker)
 const LANGS = [['ja', '日本語'], ['en', 'English'], ['zh', '简体中文'], ['zh-TW', '繁體中文'], ['ko', '한국어'], ['es', 'Español'], ['fr', 'Français'], ['pt', 'Português'], ['de', 'Deutsch'], ['ru', 'Русский'], ['tr', 'Türkçe'], ['id', 'Bahasa Indonesia'], ['hi', 'हिन्दी'], ['ar', 'العربية']];
 const CODES = LANGS.map(x => x[0]);
 const CLASSIC = !!root.JANKA_CLASSIC;
@@ -112,19 +112,19 @@ const JANKA_ONLY = ['play', 'freePlay', 'rkLocked', 'rkNextGift', 'rkGiftAt', 'r
   'riichiWhy_sealed', 'psSkill', 'psSkillN', 'psChars', 'cloudT', 'cloudD', 'cloudBtn', 'cloudOn', 'cloudSync', 'cloudOff', 'cloudBusy', 'cloudLast', 'cloudErr_rules', 'cloudErr_net', 'cloudErr_fail', 'cloudErr_redir', 'tallView', 'tallHint', 'cloudOffQ', 'cloudAskT', 'cloudAskD',
   'cloudLocal', 'cloudCloud', 'cloudUse', 'cloudLater', 'sumChars', 'sumGames', 'sumCoins', 'sumPt', 'cloudSaved', 'cloudShort', 'cloudErr_tamper', 'tamperNote', 'lesson', 'rules'];
 const RANK = {}, YDESC = {}, OL = {};   // per language: the 段位 names (rank.js order), the yaku notes (yakudesc.js), the online lobby (by its English text)
-const V = 5;   // riichi/i18n/<lang>.js の版。文言を変えたら上げる
+const V = 5;   // card/riichi/i18n/<lang>.js の版。文言を変えたら上げる
 function detect() {
   const ls = (navigator.languages || [navigator.language || 'ja']).map(x => String(x));
   for (const x of ls) { const l = x.toLowerCase(); if (l.startsWith('zh')) return /tw|hk|hant|mo/.test(l) ? 'zh-TW' : 'zh'; const k = l.slice(0, 2); if (CODES.includes(k)) return k; }
   return 'en';
 }
 let lang = 'ja';
-if (CLASSIC) {   // riichi/: the site's language (the Atlas' setting aicoding-lang; else the browser's)
+if (CLASSIC) {   // card/riichi/: the site's language (the Atlas' setting aicoding-lang; else the browser's)
   try { const g = localStorage.getItem('aicoding-lang'); lang = CODES.includes(g) ? g : detect(); } catch (e) { lang = detect(); }
 } else {
   try { const l = localStorage.getItem('janka-lang'); if (l) lang = l; else if (!/^ja/.test(navigator.language)) lang = 'en'; } catch (e) {}
 }
-const src = l => 'i18n/' + l + '.js?v=' + V;   // (relative to the page: riichi/i18n/)
+const src = l => 'i18n/' + l + '.js?v=' + V;   // (relative to the page: card/riichi/i18n/)
 if (CLASSIC && !S[lang] && typeof document !== 'undefined' && document.readyState === 'loading' && document.write) document.write('<script src="' + src(lang) + '"><\/script>');
 const loading = {};
 const pick = (d, key) => key.split('.').reduce((o, k) => o == null ? o : o[k], d);
@@ -161,7 +161,7 @@ root.I18N = {
     if (S[l] || !CODES.includes(l) || !CLASSIC) return Promise.resolve();
     return loading[l] || (loading[l] = new Promise(res => { const el = document.createElement('script'); el.src = src(l); el.onload = el.onerror = () => res(); document.head.appendChild(el); }));
   },
-  // persist: a choice made in the settings (riichi/: written as the site's language, as the Atlas does)
+  // persist: a choice made in the settings (card/riichi/: written as the site's language, as the Atlas does)
   set(l, persist) {
     lang = S[l] ? l : 'en';
     if (persist !== false) try { localStorage.setItem(CLASSIC ? 'aicoding-lang' : 'janka-lang', lang); } catch (e) {}

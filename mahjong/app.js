@@ -14,7 +14,7 @@ const sleep = ms => new Promise(r => { const end = performance.now() + ms * FAST
   (function tick() { const left = end - performance.now(); if (left <= 0 && !frozen()) return r(); setTimeout(tick, Math.max(16, Math.min(left, 150))); })(); });
 const ASSETS = window.JANKA_ASSETS || '../images/mahjong/';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// (2026-11-27, ユーザー「大百科用のマジメな麻雀を雀華をベースに」) the same code runs 世界のボドゲ大百科's 麻雀 (riichi/): window.JANKA_CLASSIC
+// (2026-11-27, ユーザー「大百科用のマジメな麻雀を雀華をベースに」) the same code runs 世界のボドゲ大百科's 麻雀 (card/riichi/): window.JANKA_CLASSIC
 // turns off the characters, the skills, the gacha and the coins — plain seats (あなた・CPU), a green felt, no hands over the table,
 // its own save (window.JANKA_KEY). Everything else (rules, BOTs, 3D table, lessons, stats, online) is shared with 雀華.
 const CLASSIC = !!window.JANKA_CLASSIC;
@@ -74,7 +74,7 @@ function load() {
 const CL_COL = [['#3e7d62', '#173a2c'], ['#5a6f8f', '#1f2a3d'], ['#8a6a3e', '#3a2a14'], ['#7d4f5f', '#341c25']];
 function classicChar(i, name) {
   const [c1, c2] = CL_COL[i % 4];
-  const all = f => Object.fromEntries(I18N.CODES.map(l => [l, f(l)]));   // (riichi/ in 14 languages: あなた in each)
+  const all = f => Object.fromEntries(I18N.CODES.map(l => [l, f(l)]));   // (card/riichi/ in 14 languages: あなた in each)
   const nm = name ? { ja: name, en: name } : i === 0 ? all(l => I18N.tIn(l, 'you')) : { ja: 'CPU ' + i, en: 'CPU ' + i };
   return { id: 'cl' + i, classic: true, ci: i % 4, name: nm, title: { ja: '', en: '' }, profile: { ja: '', en: '' }, color: c1, color2: c2, rarity: 'N', family: '', lines: {}, nail: 'french', skill: 'swap', tier: 0 };
 }
@@ -96,8 +96,8 @@ function partnerKey(id) {
   const ks = partnerSkills(id).filter(x => x.ok).map(x => x.k), o = DB.chars[id];
   return ks.includes(o.puse) ? o.puse : ks.includes(useKey(p.id)) ? useKey(p.id) : ks[0] || null;
 }
-// 大百科の麻雀 (riichi/, 2026-11-28 ユーザー「あなたの時には自分のアトラモを、CPUもランダムに今いるアトラモを」): the player's seat
-// shows the avatar chosen in the Atlas (shared/atlas.js .av.icon = av-<species>-<tier>), the CPUs a random Atlamo each game (riichi/atlamo.js)
+// 大百科の麻雀 (card/riichi/, 2026-11-28 ユーザー「あなたの時には自分のアトラモを、CPUもランダムに今いるアトラモを」): the player's seat
+// shows the avatar chosen in the Atlas (shared/atlas.js .av.icon = av-<species>-<tier>), the CPUs a random Atlamo each game (card/riichi/atlamo.js)
 const AV_DIR = '../images/atlas/av/';
 function clMyAv() { try { const d = window.Atlas && Atlas.load ? Atlas.load() : JSON.parse(localStorage.getItem('atlas-v1') || 'null') || { av: { icon: 'av-dice-0' } }, m = /^av-([a-z0-9-]+)-(\d)$/.exec((d && d.av && d.av.icon) || ''); return m ? AV_DIR + m[1] + '-' + m[2] + '.webp' : null; } catch (e) { return null; } }
 function clCpuSeat(i, used) {
@@ -214,7 +214,7 @@ const SND = (() => {
     main2: { file: 'bgm-main2', vol: .25 * .9, restart: false },
     main3: { file: 'bgm-main3', vol: .235 * .9, restart: false },
     main4: { file: 'bgm-main4', vol: .26 * .9, restart: false },
-    // (2026-11-28, ユーザー「大百科の麻雀の対局中BGMはこちらで（雀華とは別に）」: riichi/'s one track — the Japanese flute, −11.3 LUFS → ≈ −26 like the others)
+    // (2026-11-28, ユーザー「大百科の麻雀の対局中BGMはこちらで（雀華とは別に）」: card/riichi/'s one track — the Japanese flute, −11.3 LUFS → ≈ −26 like the others)
     flute: { file: 'bgm-flute', vol: .166, restart: false },   // (2026-11-16, ユーザー「forbidden echoes を通常BGMに」: −14.3 LUFS → ≈ −26)
     riichi: { file: 'bgm-riichi', vol: .26, restart: true },
     riichi2: { file: 'bgm-riichi2', vol: .182, restart: true },   // (2026-11-16, ユーザー「リーチ2BGM」: −9.2 LUFS → ≈ −24 like the first)
@@ -225,7 +225,7 @@ const SND = (() => {
     // (同日、ユーザー「ルール曲はこちらに（前のは気が散る）」: the rules course's own, acoustic guitar: −16.2 LUFS → ≈ −22)
     rules: { file: 'bgm-guitar', vol: .52, restart: false },   // (ユーザー 2026-11-15: a short piece, once per results screen — no loop)
   };
-  if (CLASSIC) { TRK.lesson = { file: 'bgm-flute', vol: .166, restart: false }; TRK.rules = { file: 'bgm-flute', vol: .166, restart: false }; }   // (2026-11-28 ユーザー「大百科のルールコースは通常ゲーム中のBGMと同じで良い」: riichi/'s lessons play the flute too, carried on from the game's)
+  if (CLASSIC) { TRK.lesson = { file: 'bgm-flute', vol: .166, restart: false }; TRK.rules = { file: 'bgm-flute', vol: .166, restart: false }; }   // (2026-11-28 ユーザー「大百科のルールコースは通常ゲーム中のBGMと同じで良い」: card/riichi/'s lessons play the flute too, carried on from the game's)
   for (const k in TRK) Object.assign(TRK[k], { url: null, el: null, g: null, on: false, t: 0 });
   const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60));
   function mkctx() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return ac; }
@@ -271,8 +271,8 @@ const SND = (() => {
   // (2026-11-16, ユーザー「1ゲームの中でもランダムで切り替わって欲しい」) a new track is drawn for every hand (the game's tracks) and for every
   // riichi that starts the riichi music (another riichi in the same hand keeps it) — never the one just heard. The next one is drawn
   // ahead and fetched in the background, so it is in memory when it is wanted.
-  const MAINS = CLASSIC ? ['flute'] : ['main', 'main2', 'main3', 'main4'], RIIS = CLASSIC ? ['flute'] : ['riichi', 'riichi2', 'riichi3'];   // (riichi/: the flute all game long, through riichi too)
-  const draw = (list, not) => { const l = list.length > 1 ? list.filter(k => k !== not) : list; return l[(Math.random() * l.length) | 0]; };   // (one track only — riichi/: that one)
+  const MAINS = CLASSIC ? ['flute'] : ['main', 'main2', 'main3', 'main4'], RIIS = CLASSIC ? ['flute'] : ['riichi', 'riichi2', 'riichi3'];   // (card/riichi/: the flute all game long, through riichi too)
+  const draw = (list, not) => { const l = list.length > 1 ? list.filter(k => k !== not) : list; return l[(Math.random() * l.length) | 0]; };   // (one track only — card/riichi/: that one)
   let mainKey = MAINS[0], riichiKey = RIIS[0], nextMain = draw(MAINS), nextRii = draw(RIIS), handT = 0;
   function music(name) {
     clearTimeout(handT);
@@ -643,7 +643,7 @@ function applyText() {
 }
 function sndIcons() { for (const b of document.querySelectorAll('.snd')) b.innerHTML = IC.gear; }
 function renderHome() {
-  if (CLASSIC && !/[?&]home\b/.test(location.search)) return;   // (riichi/: no home screen — not drawn at all, 2026-11-29 optimisation)
+  if (CLASSIC && !/[?&]home\b/.test(location.search)) return;   // (card/riichi/: no home screen — not drawn at all, 2026-11-29 optimisation)
   if (typeof fsIcons === 'function') fsIcons();
   applyText();
   $('#coinN').textContent = DB.coins.toLocaleString();
@@ -985,7 +985,7 @@ function openSettings() {
     const row = r.closest('.st-vol'); row.classList.remove('off'); row.querySelector('small b').textContent = r.value; row.querySelector('.st-m').innerHTML = IC.snd;
     SND.unlock(); SND.levels(); SND.resume(); });
   box.addEventListener('change', e => { if (e.target.dataset.k === 'se') SND.tile();
-    // (riichi/: the 14 languages in a list — the chosen one's file is loaded first, then the site's language is set to it)
+    // (card/riichi/: the 14 languages in a list — the chosen one's file is loaded first, then the site's language is set to it)
     if (e.target.dataset.k === 'language') { const v = e.target.value; SND.pick(); I18N.load(v).then(() => { setLang(v); box.innerHTML = draw(); }); } });   // a sample of the effects' level
   box.addEventListener('click', e => {
     if (e.target.closest('[data-a=close]')) { closeModal(); return; }
@@ -1029,7 +1029,7 @@ function applyLite() {
   if (typeof homeFx === 'function' && $('#aaFx')) homeFx();
 }
 $('#gSnd').addEventListener('click', openSettings);
-// (2026-11-28 ユーザー「戦績はアイコンで見られるように」) 大百科の麻雀 (riichi/) has a record button beside the gear
+// (2026-11-28 ユーザー「戦績はアイコンで見られるように」) 大百科の麻雀 (card/riichi/) has a record button beside the gear
 // (2026-11-30) the width of the top-right buttons (how many show differs: phone / PC, full screen) → --tbw, so that the seat across
 // the table (#opp2, beside them on a phone held sideways) never sits under them
 { const tb = document.querySelector('#game .tbtns'); if (tb && window.ResizeObserver) new ResizeObserver(() => { if (tb.offsetWidth) $('#game').style.setProperty('--tbw', tb.offsetWidth + 'px'); }).observe(tb); }
@@ -1722,7 +1722,7 @@ function quitGame() { if (window.MJSkillFx) MJSkillFx.stop();
   if (CLASSIC) { $('#home').hidden = true; clBackSoon(); }   // (大百科の麻雀: no title screen — back to the Atlas' card, unless a list opens next)
 }
 
-// ---- 途中セーブ (2026-12-10 ユーザー「大百科の麻雀にもセーブ機能が欲しい」, shared/gamesave.js): フリー対局 on the Atlas' page (riichi/) —
+// ---- 途中セーブ (2026-12-10 ユーザー「大百科の麻雀にもセーブ機能が欲しい」, shared/gamesave.js): フリー対局 on the Atlas' page (card/riichi/) —
 // not 段位戦 (rated), online or a lesson. The game keeps the start of each hand itself (clResumeSave, riichi-resume-v1: the
 // phone's own safety net when the page is closed); ［セーブ］ at the top right copies it into the Atlas' save of the game
 // (atlas-save-riichi), and 退出 asks ［セーブせずにやめる］［セーブしてやめる］. The card's 続きから writes it back and opens
@@ -1856,8 +1856,8 @@ function refreshTable() {
   // left are on the score unit in the middle of the table)
   const ky = Math.round(g.kyotaku / 100) / 10;
   // (the dora indicators as the 3D tiles of the table — TB.tileShot; no label)
-  // (大百科の麻雀 riichi/, 2026-11-29 ユーザー「スマホでもっさり」: the 3D shots cost a second WebGL context and ~1 s on a phone — the 2D
-  // tile pictures (the same faces, carved: MJTiles.url) dressed as a standing tile in CSS instead: riichi/classic.css .t3.cl)
+  // (大百科の麻雀 card/riichi/, 2026-11-29 ユーザー「スマホでもっさり」: the 3D shots cost a second WebGL context and ~1 s on a phone — the 2D
+  // tile pictures (the same faces, carved: MJTiles.url) dressed as a standing tile in CSS instead: card/riichi/classic.css .t3.cl)
   const shot = CLASSIC ? (id, bk) => bk ? '<span class="t3 cl bk"></span>' : `<span class="t3 cl"><img src="${MJTiles.urlId(id)}" alt="" draggable="false"></span>`
     : (id, bk) => `<span class="t3"><img src="${TB.tileShot(id, bk)}" alt="" draggable="false"></span>`;
   $('#rbox').innerHTML = `<div class="rd" title="${esc(t('dora'))}">${[0, 1, 2, 3, 4].map(i => i < inds.length ? shot(inds[i] * 4 + (inds[i] === 4 || inds[i] === 13 || inds[i] === 22 ? 1 : 0)) : shot(0, true)).join('')}</div>
@@ -2656,7 +2656,7 @@ document.addEventListener('keydown', e => {
 // right one plays on. Score = the beats answered right at the first try (a hint counts as a miss) — 75 or more passes.
 const GUIDE = 'komachi';
 // (大百科の麻雀) the lessons' guide is not a character: the 中 emblem, called ガイド; the rules course leaves out 雀華's skills (r10)
-// (2026-11-27, ユーザー「レッスンもアトラモの喋りに」) the guide is the Atlas' クジャクパイ (riichi/ls-voice.js: his script, and voice()
+// (2026-11-27, ユーザー「レッスンもアトラモの喋りに」) the guide is the Atlas' クジャクパイ (card/riichi/ls-voice.js: his script, and voice()
 // turning the explanations built from the table into his words); without that file, the plain 中 emblem
 const KJ = CLASSIC && window.KJVoice;
 const CL_GUIDE = Object.assign(classicChar(0), KJ ? { id: 'clg', img: KJ.GUIDE.img, name: KJ.GUIDE.name || { ja: KJ.GUIDE.ja, en: KJ.GUIDE.en } } : { id: 'clg', glyph: '中', ci: 0, name: { ja: 'ガイド', en: 'Guide' } });
@@ -2928,7 +2928,7 @@ function cloudInit() {
 let ffxT = 0;
 new MutationObserver(() => { clearTimeout(ffxT); ffxT = setTimeout(() => { if (window.FrameFX) FrameFX.scan(); }, 60); }).observe(document.body, { childList: true, subtree: true });
 I18N.set(I18N.lang, false);
-if (CLASSIC) document.title = t('docTitle');   // (riichi/ has no home screen to set it)
+if (CLASSIC) document.title = t('docTitle');   // (card/riichi/ has no home screen to set it)
 // (2026-11-28 ユーザー「ドラ表示の牌が読み込み中のフォントのまま」) a game begun before the tile sheets / the font arrived (大百科の麻雀 starts at
 // once from ?go=): the dora box's tile pictures (TB.tileShot) were taken with the stand-in faces and kept — taken again, with the box
 function tilesNow() { MJTiles.reset(); ART.clear(); renderHome(); if (TB) { if (TB.shots) TB.shots.clear(); if (TB.refaces) TB.refaces(); } if (G && TB) try { refreshTable(); renderHand(); } catch (e) {} }   // (renderHand: the hand row too — in a lesson it is not drawn again by itself, and kept the stand-in faces, 2026-11-29)

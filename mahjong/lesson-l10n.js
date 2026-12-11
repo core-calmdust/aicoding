@@ -74,7 +74,7 @@ function eachText(LS, fn) {
   for (const k in LS.DALT || {}) LS.DALT[k].forEach((o, i) => fn('dalt.' + k + '.' + i, o));
   (LS.SAY || []).forEach((o, i) => fn('say.' + i, o));
 }
-// the first page of the rules course has three versions: 雀華's 小町, the classic table with no guide, the Atlas's クジャクパイ (riichi/ls-voice.js)
+// the first page of the rules course has three versions: 雀華's 小町, the classic table with no guide, the Atlas's クジャクパイ (card/riichi/ls-voice.js)
 const variant = p => p !== 'r1.intro.0' ? p : root.KJVoice ? p + '#kj' : root.JANKA_CLASSIC ? p + '#classic' : p;
 function apply(LS, lang) {
   const d = D[lang]; if (!LS || !d) return;
