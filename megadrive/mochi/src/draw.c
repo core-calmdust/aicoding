@@ -451,8 +451,13 @@ static void set_scroll(void) {
 void game_vblank(void) {
   {
     vdp_reg(15, 2);
-    vdp_vram_addr(VR_HSCROLL); VDP_DATA = shx; VDP_DATA = shx;
-    vdp_vsram_addr(0); VDP_DATA = -shy; VDP_DATA = -shy;
+    extern s16 st_shx, st_shy;
+    s16 ax = shx, ay = shy, bx = shx, by = shy;
+    if (screen_kind == SK_STORY) { ax = ay = 0; bx = st_shx; by = st_shy; }   /* the story shakes its scene, not its text */
+    else if (screen_kind != SK_PLAY) ax = ay = bx = by = 0;
+    vdp_vram_addr(VR_HSCROLL); VDP_DATA = ax; VDP_DATA = bx;
+    vdp_vsram_addr(0); VDP_DATA = -ay; VDP_DATA = -by;
+    { extern u8 st_disp_on; if (st_disp_on) { st_disp_on = 0; vdp_display(1); } }
   }
 }
 void draw_play(void) {

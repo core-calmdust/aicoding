@@ -10,6 +10,9 @@ int main(void) {
   snd_play(SONGTEST); for (;;) wait_vblank();
 #endif
   game_init();
+#ifdef STORYTEST
+  { extern void scr_story_enter(void); S.mode = M_ENDING; S.t = 0; S.ec = 1; scr_story_enter(); snd_play(MU_PALACE); }
+#endif
   for (;;) {
     pad_read();
 #ifdef TESTPLAN

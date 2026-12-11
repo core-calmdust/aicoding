@@ -1,4 +1,4 @@
-static const unsigned short PLAN[][2] = {{60,0},{2,128},{20,0},{2,2},{10,0},{2,2},{10,0},{2,16},{40,0},{2,128},{100,0},{150,0},{60,8},{20,24},{40,8},{30,4},{20,20},{60,4},{100,0},{0,0}};
+static const unsigned short PLAN[][2] = {{700,0},{2,16},{20,0},{2,16},{3000,0},{0,0}};
 static unsigned short plan_i, plan_n, plan_prev;
 void test_input(void) {
   unsigned short m;

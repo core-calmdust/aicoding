@@ -10,6 +10,7 @@ CFLAGS="-m68000 -mstrict-align -fno-store-merging -O2 -fomit-frame-pointer -ffre
 if [ -n "$BENCH" ]; then CFLAGS="$CFLAGS -DBENCH"; fi
 if [ -n "$SNDTEST" ]; then CFLAGS="$CFLAGS -DSNDTEST"; fi
 if [ -n "$SOLO" ]; then CFLAGS="$CFLAGS -DSOLO=$SOLO"; fi
+if [ -n "$STORYTEST" ]; then CFLAGS="$CFLAGS -DSTORYTEST"; fi
 if [ -n "$SONGTEST" ]; then CFLAGS="$CFLAGS -DSONGTEST=$SONGTEST"; fi
 if [ -n "$TEST" ]; then node tools/testplan.js "$TEST" > build/testplan.h; CFLAGS="$CFLAGS -DTESTPLAN=\"testplan.h\" -Ibuild"; fi
 OBJS=""
