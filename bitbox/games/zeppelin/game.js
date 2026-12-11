@@ -1045,12 +1045,59 @@ const G = {
     D.text('P', 286, y + 3, 'p'); for (let i = 0; i < 3; i++) D.rect(295 + i * 8, y + 4, 6, 5, i < S.power ? 'p' : '2');
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
+  // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): two riveted steel blast
+  // shutters slam shut across the sky with a jolt (hazard stripes on their edges), a bolted brass plate carries the stage
+  // number in heavy brass letters and the area's name stamped into it, two pressure gauges swing up to the mark, and the
+  // captain's orders tick out on a teleprinter strip. The plate lifts away and the shutters part as READY! comes
   drawIntro() {
-    const S = this.S, def = this.def(), k = Math.min(1, S.t / 20), bh = 62;
+    const S = this.S, def = this.def(), t = S.t, C = BBCard;
     if (S.tut) return;
-    D.rect(0, 84, SW, bh * k, '0'); D.rect(0, 84, SW, 1, 'n'); D.rect(0, 84 + bh * k - 1, SW, 1, 'n');
-    if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 50) D.text(['ALL GUNS READY', 'HOLD STEADY IN THE STORM', 'FLAK BELOW - WATCH THE FLOOR', 'STAY OUT OF THE LIGHTS', 'FOR THE SKY ROUTES!'][S.stage] || '', 160, 128, 'n', { a: 'c' });
+    const Y0 = 60, Y1 = 170, cl = C.inn(C.k(t, 0, 12)), op = C.out(C.k(t, 134, 150));
+    const half = Math.round(160 * cl * (1 - op)), jolt = t >= 12 && t < 20 ? ((t & 1) ? 2 : -1) : 0, y0 = Y0 + jolt;
+    if (half <= 0) return;
+    // the shutters: plates, rivets, a seam and hazard stripes along the top and bottom
+    for (const side of [0, 1]) {
+      const x0 = side ? SW - half : 0, w = half;
+      D.rect(x0, y0, w, Y1 - Y0, '9');
+      for (let px = side ? SW - 40 : 0; side ? px > x0 - 40 : px < x0 + w; px += side ? -40 : 40) {
+        const a = Math.max(x0, px), b = Math.min(x0 + w, px + 40); if (b <= a) continue;
+        D.rect(a, y0 + 12, b - a, 1, '8'); D.rect(a, Y1 + jolt - 13, b - a, 1, '2');
+        if (px + 39 < x0 + w && px + 39 >= x0) D.rect(px + 39, y0 + 12, 1, Y1 - Y0 - 24, '2');
+        for (let ry = y0 + 16; ry < Y1 + jolt - 14; ry += 10) for (const rx of [px + 4, px + 35]) if (rx >= a && rx < b - 1) { D.px(rx, ry, '8'); D.px(rx + 1, ry + 1, '2'); }
+      }
+      for (let x = x0; x < x0 + w; x++) for (const yy of [y0, Y1 + jolt - 10]) for (let k = 0; k < 10; k++) D.px(x, yy + k, ((x + k + (side ? 0 : 5)) >> 3) & 1 ? 'm' : '0');
+      const ex = side ? x0 : x0 + w - 2; D.rect(ex, y0, 2, Y1 - Y0, side ? '8' : '2');
+    }
+    if (cl < 1) return;
+    // the brass plate (it rides up and away before the shutters open)
+    const lift = Math.round(C.inn(C.k(t, 122, 136)) * 140), px = 52, pw = 216, py = y0 + 14 - lift, ph = 66, pk = C.out(C.k(t, 12, 22));
+    if (py + ph > 0 && pk > 0) {
+      const g = D.g; g.save(); g.beginPath(); g.rect(160 - pw / 2 * pk, OY, pw * pk, PH); g.clip();
+      D.rect(px + 3, py + 3, pw, ph, '0'); D.rect(px, py, pw, ph, 'n'); D.rect(px + 1, py + 1, pw - 2, 1, 'l'); D.rect(px + 1, py + ph - 2, pw - 2, 1, 'd'); D.rect(px + 2, py + 2, pw - 4, ph - 4, 'm');
+      D.rect(px + 5, py + 5, pw - 10, ph - 10, 'j'); D.frame(px + 4, py + 4, pw - 8, ph - 8, 'd'); D.frame(px + 5, py + 5, pw - 10, 1, 'k'); for (let y = py + 7; y < py + ph - 6; y += 3) D.rect(px + 6, y, pw - 12, 1, 'k');
+      for (const [bx, by] of [[px + 9, py + 9], [px + pw - 10, py + 9], [px + 9, py + ph - 10], [px + pw - 10, py + ph - 10]]) { C.disc(bx, by, 2, 'd'); D.px(bx - 1, by - 1, 'l'); D.rect(bx - 1, by, 3, 1, 'e'); }
+      const head = 'STAGE ' + C.num(S), sty = { s: 3, sp: head.length > 7 ? -2 : 0, fill: ['l', 'm', 'm', 'n', 'n', 'o', 'd'], hi: 'D', lo: 'e', ol: 'e', ol2: 'k', sh: '0', sd: 1, a: 'c' };
+      if (S.round > 1) D.text('ROUND ' + S.round, 160, py + 8, 'm', { a: 'c', sh: 'k' });
+      C.big(head, 160, py + (S.round > 1 ? 18 : 13), Object.assign(sty, { fx: i => t < 22 + i * 2 ? { hide: 1 } : t < 24 + i * 2 ? { dy: -3 } : null }));
+      if (t > 36) { D.rect(px + 30, py + 42, pw - 60, 13, 'n'); D.rect(px + 30, py + 42, pw - 60, 1, 'l'); D.rect(px + 30, py + 54, pw - 60, 1, 'd'); D.text(def.name, 160, py + 45, 'e', { a: 'c', sh: 'l' }); }
+      g.restore();
+      // pressure gauges either side, needles swinging up and settling
+      for (const [gx, sd] of [[px - 22, 0], [px + pw + 21, 1]]) {
+        const gy = py + 33; C.disc(gx, gy, 15, '2'); C.disc(gx, gy, 13, 'D'); C.ring(gx, gy, 13, 'n'); C.ring(gx, gy, 14, 'd');
+        for (let i = 0; i <= 8; i++) { const a = Math.PI * (0.75 + i * 0.1875); D.px(gx + Math.cos(a) * 11, gy + Math.sin(a) * 11, i > 6 ? 'q' : '0'); }
+        const v = C.k(t, 16 + sd * 6, 40 + sd * 6), a = Math.PI * (0.75 + 1.5 * (v * 0.78 + (v >= 1 ? 0.01 * Math.sin(t / 3 + sd) : C.swing(v * 40, 14, 12) * 0.12 * v)));
+        for (let r = 0; r < 10; r++) D.px(gx + Math.cos(a) * r, gy + Math.sin(a) * r, 'q');
+        D.rect(gx - 1, gy - 1, 3, 3, '0');
+      }
+    }
+    // the orders on a teleprinter strip
+    if (t > 48 && t < 134) {
+      const q = 'ORDERS: ' + (['ALL GUNS READY', 'HOLD STEADY IN THE STORM', 'FLAK BELOW - WATCH THE FLOOR', 'STAY OUT OF THE LIGHTS', 'FOR THE SKY ROUTES!'][S.stage] || ''), w = D.tw(q) + 20, y = Y1 + jolt - 27;
+      D.rect(160 - (w >> 1), y, w, 15, 'D'); D.rect(160 - (w >> 1), y + 15, w, 1, 'E');
+      for (let x = 160 - (w >> 1) + 3; x < 160 + (w >> 1) - 2; x += 6) { D.px(x, y + 1, 'E'); D.px(x, y + 13, 'E'); }   // the sprocket holes
+      const n = Math.floor((t - 48) * 0.9), tx = C.type(q, t - 48, 0.9);
+      D.text(tx, 160 - (w >> 1) + 10, y + 4, '1', { sh: false }); if (n < q.length || (t >> 3) & 1) D.rect(160 - (w >> 1) + 10 + tx.length * 8, y + 4, 6, 7, 'q');
+    }
   },
   drawTally() {
     const S = this.S, t = S.t;
