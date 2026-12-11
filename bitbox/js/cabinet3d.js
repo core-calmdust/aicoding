@@ -1,12 +1,13 @@
 /* BITBOX cabinet in 3D (three.js r187, window.THREE). Two bodies: YOKO (4:3 screen) and TATE (3:4 screen).
-   Built like a real upright: curved side panels with T-molding and side art, a lit marquee between aluminium strips, a
-   speaker grille, the monitor bezel with two instruction cards behind glass, a slanted control panel (printed overlay,
+   Built like a real upright, slim and tall: curved side panels with T-molding and side art set in a painted band, a lit
+   marquee framed in the trim colour, the top and back as one sweep, a painted front with the game's name, a speaker grille, the monitor bezel with two instruction cards behind glass, a slanted control panel (printed overlay,
    ball-top lever, buttons, lit 1P START), the coin door with two lit coin entries, kick plate and levelling feet.
    Views: 'show' — a slow three-quarter look at the whole cabinet (attract mode; the game is shown on the screen as a
    texture, the scene re-rendered at 30 fps); 'play' — straight in front, so the screen is an exact rectangle that the
    page covers with the crisp game canvas (claude/bitbox-spec.md §3). In 'play' nothing moves, so the scene is drawn once
    and again only when the window changes size: the cabinet costs nothing while you play.
-   Cab.init(canvas, { aspect, screenCanvas, marquee(g,w,h), card(g,w,h,'L'|'R'), panel(g,w,h), side(g,w,h,'L'|'R') })
+   Cab.init(canvas, { id, aspect, screenCanvas, marquee(g,w,h), card(g,w,h,'L'|'R'), panel(g,w,h), side(g,w,h,'L'|'R') → false: none,
+     front(g,cx,cy,w,h): the game's name, theme?: { body, trim, ink, ball } (else THEMES[id]) })
    Cab.view('show'|'play', layoutFn)  Cab.frame(now)  Cab.screenRect()  Cab.resize()  Cab.redraw() (art changed: language, fonts, images) */
 (function () {
 'use strict';
@@ -21,11 +22,35 @@ let mode = 'show', anim = null, dirty = true, lastT = 0, layoutFn = null;
 // their title screen (Cab.row). Stepping along the row walks the camera (and the light pool over the middle cabinet) one
 // place sideways (Cab.slideOut); the game there is then switched in on the same page (app.js) and the row is laid out
 // again around it (Cab.row, Cab.setLive, Cab.settle) — the same picture, so nothing is seen to change.
+// the floor, and the back of the body (slim: the cabinet is shallow front to back)
+const FLOOR = -9, BACK = -2.6;
 const SP = 9.7, SLIDE_MS = 560, ARRIVE_MS = 320;
 let slide = null, camX = 0, fadeIn = 0, liveId = null;
 const built = {};                   // game id → its cabinet, built once (userData: dims, scr: the tube, tex, art)
 let placed = [];                    // the cabinets standing in the row now
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+// The cabinet's colours, one set a game (こあ 2026-12-11「黄色フレーム一色じゃなくて複数のカラーリング」): body — the painted
+// cabinet (the band round the side art, the front below the panel, the marquee box, the top and back), trim — the T-molding,
+// the marquee frame and the pinstripes, ink — the dark parts (kick plate, the coin door's surround), ball — the lever's top.
+// A game not listed gets one of PRESETS, picked by its id (always the same one).
+const THEMES = {
+  mochi: { body: '#f3ead6', trim: '#e23a55', ink: '#2a1a3a', ball: '#e23a55' },    // rice-cake cream, crimson lacquer
+  ghost: { body: '#16131d', trim: '#7cf0a8', ink: '#0b0a10', ball: '#7cf0a8' },    // midnight black, ghost-light green
+  sonar: { body: '#14397c', trim: '#ffc22e', ink: '#0a1830', ball: '#ffc22e' },    // deep-sea navy, buoy yellow
+  roller: { body: '#f2357f', trim: '#36e2ff', ink: '#2a0a24', ball: '#36e2ff' },   // hot pink, neon cyan
+  fizz: { body: '#19a9d6', trim: '#ff4b3a', ink: '#082a3c', ball: '#ff4b3a' },     // soda blue, can red
+};
+const PRESETS = [
+  { body: '#e8b21e', trim: '#d8321e', ink: '#2a1a08', ball: '#d8321e' },
+  { body: '#1f7a4a', trim: '#ffd23f', ink: '#08261a', ball: '#ffd23f' },
+  { body: '#5a2aa0', trim: '#ff8a2a', ink: '#1a0a30', ball: '#ff8a2a' },
+  { body: '#e9e6ee', trim: '#2a6cf0', ink: '#1a1a2a', ball: '#2a6cf0' },
+];
+function themeOf(id) {
+  if (THEMES[id]) return THEMES[id];
+  let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PRESETS[h % PRESETS.length];
+}
 
 function canvasTex(w, h, draw, opt = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -62,47 +87,102 @@ function build(main) {
   const yoko = art.aspect !== 'tate';
   const sw = yoko ? 4 : 3, sh = yoko ? 3 : 4;                       // screen
   const bw = sw + (yoko ? 2.3 : 2.1), bh = sh + 1.1;                // bezel: an instruction card each side of the screen
-  const hw = bw / 2, top = bh / 2, bot = -bh / 2, FL = -8;          // FL: the floor
+  const hw = bw / 2, top = bh / 2, bot = -bh / 2, FL = FLOOR;     // FL: the floor
   dims = { sw, sh, bw, bh };
   cab = new THREE.Group(); if (main) scene.add(cab);
-  const lam = mat({ color: 0x17141f, roughness: 0.5, envMapIntensity: 0.5 });             // black laminate
+  const TM = Object.assign({}, themeOf(art.id), art.theme || {});
+  const lam = mat({ color: 0x17141f, roughness: 0.5, envMapIntensity: 0.5 });             // black laminate (inside parts)
   const lamIn = mat({ color: 0x0b0a10, roughness: 0.8 });
-  const tmold = mat({ color: 0xffc22e, roughness: 0.32, envMapIntensity: 0.9 });         // T-molding
+  const body = mat({ color: TM.body, roughness: 0.34, envMapIntensity: 0.75 });           // the painted cabinet
+  const bodyIn = mat({ color: new THREE.Color(TM.body).multiplyScalar(0.55), roughness: 0.6, envMapIntensity: 0.4 });
+  const ink = mat({ color: TM.ink, roughness: 0.4, envMapIntensity: 0.6 });
+  const tmold = mat({ color: TM.trim, roughness: 0.28, envMapIntensity: 0.9 });          // T-molding
   const chrome = mat({ color: 0xe6e8f0, metalness: 1, roughness: 0.18 });
   const alu = mat({ color: 0xb8bcc8, metalness: 1, roughness: 0.34 });
   const blackPl = mat({ color: 0x0d0c12, roughness: 0.35, envMapIntensity: 0.8 });
   const glow = (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
 
-  /* ---- side panels: one curved profile (z forward, y up) ---- */
-  const C = { kz: 1.55, cpz: 2.25, cpTop: bot - 0.5, cpBot: bot - 0.98, cpBack: 0.5, bz: 0.36, mqz: 0.92, roof: top + 1.78 };
+  /* ---- side panels: one curved profile (z forward, y up) ----
+     Slim and tall (こあ 2026-12-11「これくらいスマートに」): a shallow body, the top running back from the marquee into one
+     long sweep down the back, the marquee box standing out over a recessed screen, the panel jutting out over the front. */
+  const C = { kz: 1.5, cpz: 2.25, cpTop: bot - 0.5, cpBot: bot - 0.98, cpBack: 0.5, bz: 0.36, mqz: 0.98, roof: top + 1.82, bk: BACK };
   const prof = new THREE.Shape();
-  prof.moveTo(-3.6, FL); prof.lineTo(C.kz, FL); prof.lineTo(C.kz, bot - 1.35);
+  prof.moveTo(C.bk, FL); prof.lineTo(C.kz, FL); prof.lineTo(C.kz, bot - 1.35);
   prof.quadraticCurveTo(C.kz, C.cpBot, C.cpz - 0.25, C.cpBot); prof.quadraticCurveTo(C.cpz, C.cpBot, C.cpz, C.cpBot + 0.22);
   prof.lineTo(C.cpz, C.cpTop - 0.06); prof.quadraticCurveTo(C.cpz, C.cpTop, C.cpz - 0.18, C.cpTop + 0.05);
   prof.lineTo(C.cpBack + 0.2, bot - 0.02); prof.quadraticCurveTo(C.bz, bot + 0.02, C.bz, bot + 0.3);
   prof.lineTo(C.bz, top - 0.2); prof.quadraticCurveTo(C.bz, top + 0.34, C.mqz, top + 0.5);
-  prof.lineTo(C.mqz, C.roof - 0.25); prof.quadraticCurveTo(C.mqz, C.roof, C.mqz - 0.3, C.roof);
-  prof.lineTo(-3.4, C.roof); prof.quadraticCurveTo(-3.6, C.roof, -3.6, C.roof - 0.2); prof.closePath();
-  const TH = 0.16, BV = 0.035;
-  const sideGeo = new THREE.ExtrudeGeometry(prof, { depth: TH, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 3, curveSegments: 18 });
-  const zN = z => (z + 3.6) / (C.mqz + 3.6), yN = y => (y - FL) / (C.roof - FL);
-  const sideH = 1024, sideW = Math.round(sideH * (C.mqz + 3.6) / (C.roof - FL));
-  // one printed sheet for both sides: the right side reads it with u mirrored, so its text still reads the right way
-  const sideTex = canvasTex(Math.round(sideW * Q), Math.round(sideH * Q), (g, w, h) => {
-    g.fillStyle = '#121019'; g.fillRect(0, 0, w, h);
-    if (art.side) art.side(g, w, h, 'L');
-    noise(g, w, h, 3000, 0.05);
+  prof.lineTo(C.mqz, C.roof - 0.4); prof.quadraticCurveTo(C.mqz, C.roof, C.mqz - 0.42, C.roof);
+  // the top and back, one curve: the path the top-and-back shell follows too
+  const shell = [[C.mqz - 0.42, C.roof], [C.bk + 1.7, C.roof], [C.bk + 0.35, C.roof - 0.1], [C.bk, C.roof - 1.5], [C.bk, C.roof - 3.4]];
+  prof.lineTo(shell[1][0], shell[1][1]); prof.bezierCurveTo(shell[2][0], shell[2][1], shell[3][0], shell[3][1], shell[4][0], shell[4][1]);
+  prof.closePath();
+  const TH = 0.14, BV = 0.035;
+  const sideGeo = new THREE.ExtrudeGeometry(prof, { depth: TH, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 3, curveSegments: 24 });
+  const zN = z => (z - C.bk) / (C.cpz - C.bk), yN = y => (y - FL) / (C.roof - FL);
+  const sideH = 1024, sideW = Math.round(sideH * (C.cpz - C.bk) / (C.roof - FL));
+  const ppx = sideH / (C.roof - FL);   // sheet px per unit
+  // the side: the game's side art in a panel inset from the edge, a band of the body colour round it and a pinstripe of
+  // the trim between (the way a printed side sits on a painted cabinet). The right side has its own sheet with the art
+  // turned over, so its text still reads the right way (the band follows the outline on both).
+  const outline = prof.getPoints(24);
+  const sideArt = document.createElement('canvas');
+  // a game without printed side art: the body colour deepening to the floor, three stripes sweeping up to the front
+  // (the trim, white, and the body's own light) and the game's name across them
+  const plainSide = (g, w, h) => {
+    const dk = new THREE.Color(TM.body).multiplyScalar(0.45).getStyle(), gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, dk); gr.addColorStop(1, TM.ink); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const lt = new THREE.Color(TM.body).lerp(new THREE.Color(0xffffff), 0.35).getStyle();
+    [TM.trim, '#f4f0ff', lt].forEach((c, i) => { const y0 = h * 0.66 + i * w * 0.075, y1 = h * 0.4 + i * w * 0.075, t = w * 0.05;
+      g.fillStyle = c; g.beginPath(); g.moveTo(0, y0); g.bezierCurveTo(w * 0.4, y0 - h * 0.02, w * 0.6, y1 + h * 0.06, w, y1); g.lineTo(w, y1 + t); g.bezierCurveTo(w * 0.6, y1 + h * 0.06 + t, w * 0.4, y0 - h * 0.02 + t, 0, y0 + t); g.fill(); });
+    if (art.front) { g.save(); g.translate(w * 0.5, h * 0.3); g.rotate(-0.12); art.front(g, 0, 0, w * 0.82, w * 0.5); g.restore(); }
+  };
+  const sideSheet = s => canvasTex(Math.round(sideW * Q), Math.round(sideH * Q), (g, w, h) => {
+    const k = w / sideW * ppx, X = z => (z - C.bk) * k, Y = y => (C.roof - y) * k;
+    g.fillStyle = TM.body; g.fillRect(0, 0, w, h);
+    // the game paints its side from the back to the front of the marquee (as its sheet has always been laid out); below
+    // the control panel the body reaches further forward, and there the art carries on mirrored, so nothing is smeared
+    const aw = Math.round(X(C.mqz));
+    if (sideArt.width !== aw || sideArt.height !== h) { sideArt.width = aw; sideArt.height = h; }
+    const ag = sideArt.getContext('2d'); ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aw, h);
+    ag.imageSmoothingEnabled = true; ag.imageSmoothingQuality = 'high';
+    ag.fillStyle = '#121019'; ag.fillRect(0, 0, aw, h);
+    if (!art.side || art.side(ag, aw, h, 'L') === false) plainSide(ag, aw, h);
+    const path = () => { g.beginPath(); outline.forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); g.closePath(); };
+    g.save(); path(); g.clip();
+    if (s === 'L') { g.drawImage(sideArt, 0, 0); g.save(); g.translate(2 * aw, 0); g.scale(-1, 1); g.drawImage(sideArt, 0, 0); g.restore(); }
+    else { g.save(); g.translate(aw, 0); g.scale(-1, 1); g.drawImage(sideArt, 0, 0); g.restore(); g.drawImage(sideArt, aw, 0); }
+    g.lineJoin = 'round';
+    const band = (TM.band != null ? TM.band : 0.2) * k, pin = 0.045 * k;
+    path(); g.strokeStyle = TM.trim; g.lineWidth = 2 * (band + pin); g.stroke();
+    path(); g.strokeStyle = TM.body; g.lineWidth = 2 * band; g.stroke();
+    g.restore();
+    noise(g, w, h, 2600, 0.04);
   });
-  const sideMat = mat({ map: sideTex, roughness: 0.45, envMapIntensity: 0.6 });
   for (const s of ['L', 'R']) {
-    const m = new THREE.Mesh(sideGeo, [lamIn, tmold]); m.rotation.y = -Math.PI / 2;
+    const m = new THREE.Mesh(sideGeo, [bodyIn, tmold]); m.rotation.y = -Math.PI / 2;
     m.position.x = s === 'L' ? -hw - BV : hw + TH + BV; cab.add(m);
-    const pts = prof.getPoints(18), shp = new THREE.Shape(s === 'L' ? pts : pts.map(p => new THREE.Vector2(-p.x, p.y)));
-    const ag = new THREE.ShapeGeometry(shp, 18), uv = ag.attributes.uv, pos = ag.attributes.position;
-    for (let i = 0; i < uv.count; i++) { const z = s === 'L' ? pos.getX(i) : -pos.getX(i); uv.setXY(i, s === 'L' ? zN(z) : 1 - zN(z), yN(pos.getY(i))); }
-    const sa = new THREE.Mesh(ag, sideMat);
+    const pts = prof.getPoints(24), shp = new THREE.Shape(s === 'L' ? pts : pts.map(p => new THREE.Vector2(-p.x, p.y)));
+    const ag = new THREE.ShapeGeometry(shp, 24), uv = ag.attributes.uv, pos = ag.attributes.position;
+    for (let i = 0; i < uv.count; i++) { const z = s === 'L' ? pos.getX(i) : -pos.getX(i); uv.setXY(i, zN(z), yN(pos.getY(i))); }
+    const sa = new THREE.Mesh(ag, mat({ map: sideSheet(s), roughness: 0.4, envMapIntensity: 0.65 }));
     sa.rotation.y = s === 'L' ? -Math.PI / 2 : Math.PI / 2;
     sa.position.x = (s === 'L' ? -1 : 1) * (hw + TH + 2 * BV + 0.003); cab.add(sa);
+  }
+  // the top and back: one painted sheet bent along the curve, between the side panels
+  {
+    const bez = (t, i) => { const u = 1 - t; return u * u * u * shell[1][i] + 3 * u * u * t * shell[2][i] + 3 * u * t * t * shell[3][i] + t * t * t * shell[4][i]; };
+    const pts = [new THREE.Vector2(shell[0][0], shell[0][1])];
+    for (let i = 0; i <= 20; i++) pts.push(new THREE.Vector2(bez(i / 20, 0), bez(i / 20, 1)));
+    pts.push(new THREE.Vector2(C.bk, FL + 0.05));
+    const pos = [], nor = [], idx = [];
+    pts.forEach((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tz = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tz, ty) || 1;
+      for (const x of [-hw, hw]) { pos.push(x, p.y, p.x); nor.push(0, -tz / l, ty / l); }
+      if (i) { const j = i * 2; idx.push(j - 2, j - 1, j, j - 1, j + 1, j); }
+    });
+    const gq = new THREE.BufferGeometry(); gq.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gq.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); gq.setIndex(idx);
+    const shellM = new THREE.Mesh(gq, body); shellM.material = body.clone(); shellM.material.side = THREE.DoubleSide; cab.add(shellM);
   }
 
   /* ---- bezel, screen, instruction cards, glass ---- */
@@ -111,7 +191,7 @@ function build(main) {
     g.fillStyle = '#08070c'; g.fillRect(0, 0, w, h);
     // a printed frame round the tube: two thin lines, rounded corners
     g.strokeStyle = '#2e2a44'; g.lineWidth = 3; rr(g, sx - 16, sy - 16, sw * k + 32, sh * k + 32, 14); g.stroke();
-    g.strokeStyle = '#ffc22e'; g.globalAlpha = 0.55; g.lineWidth = 2; rr(g, sx - 22, sy - 22, sw * k + 44, sh * k + 44, 18); g.stroke(); g.globalAlpha = 1;
+    g.strokeStyle = TM.trim; g.globalAlpha = 0.6; g.lineWidth = 2; rr(g, sx - 22, sy - 22, sw * k + 44, sh * k + 44, 18); g.stroke(); g.globalAlpha = 1;
     g.fillStyle = '#000'; rr(g, sx - 12, sy - 12, sw * k + 24, sh * k + 24, 12); g.fill();
     if (LOGO.complete && LOGO.naturalWidth) { const lh = k * 0.11, lw = lh * LOGO.naturalWidth / LOGO.naturalHeight; g.globalAlpha = 0.85; g.drawImage(LOGO, w / 2 - lw / 2, sy + sh * k + k * 0.05, lw, lh); g.globalAlpha = 1; }
   });
@@ -161,29 +241,28 @@ function build(main) {
   const lit = new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false });
   const mq = new THREE.Mesh(new THREE.BoxGeometry(bw, mqH, 0.5), [lamIn, lamIn, lamIn, lamIn, lit, lamIn]);
   mq.position.set(0, mqY, C.mqz - 0.3); cab.add(mq);
-  for (const y of [mqY + mqH / 2, mqY - mqH / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.09, 0.1), alu); b.position.set(0, y, C.mqz - 0.02); cab.add(b); }
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.26, 0.9), lam); cap.position.set(0, C.roof - 0.13, C.mqz - 0.45); cab.add(cap);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, 4.6), lam); roof.position.set(0, C.roof - 0.05, -1.3); cab.add(roof);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(bw, C.roof - FL, 0.1), lam); back.position.set(0, (C.roof + FL) / 2, -3.55); cab.add(back);
+  // the marquee's frame: thin strips of the trim colour top and bottom
+  for (const y of [mqY + mqH / 2, mqY - mqH / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.06, 0.08), tmold); b.position.set(0, y, C.mqz - 0.02); cab.add(b); }
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.2, 0.5), body); cap.position.set(0, C.roof - 0.1 - 0.02, C.mqz - 0.3); cab.add(cap);
 
   /* ---- control panel ---- */
   const cpLen = Math.hypot(C.cpz - C.cpBack, bot - C.cpTop), cpAng = Math.atan2(bot - C.cpTop, C.cpz - C.cpBack);
   const L = art.layoutPanel || { stick: [-2.05, 0.05], a: [1.15, 0.12], b: [2.05, -0.02], start: [-0.1, -0.42] };
   const cpTex = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * cpLen / bw), (g, w, h) => { if (art.panel) art.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); });
   const cp = new THREE.Group(); cp.rotation.x = cpAng; cp.position.set(0, (bot + C.cpTop) / 2, (C.cpz + C.cpBack) / 2); cab.add(cp);
-  const cpSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, cpLen), [lam, lam, mat({ map: cpTex, roughness: 0.38, envMapIntensity: 0.7 }), lam, lam, lam]);
+  const cpSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, cpLen), [ink, ink, mat({ map: cpTex, roughness: 0.38, envMapIntensity: 0.7 }), ink, ink, ink]);
   cpSlab.position.y = -0.05; cp.add(cpSlab);
   // the front edge: rolled, with T-molding
   const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, bw, 16), tmold); lip.rotation.z = Math.PI / 2; lip.position.set(0, -0.06, cpLen / 2 + 0.01); cp.add(lip);
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(bw, C.cpTop - C.cpBot, 0.1), lam); apron.position.set(0, (C.cpTop + C.cpBot) / 2 - 0.08, C.cpz - 0.06); cab.add(apron);
-  const under = new THREE.Mesh(new THREE.PlaneGeometry(bw, Math.hypot(C.cpz - C.kz, 0.3)), lamIn); under.rotation.x = Math.PI / 2 + 0.4; under.position.set(0, C.cpBot - 0.12, (C.cpz + C.kz) / 2); cab.add(under);
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(bw, C.cpTop - C.cpBot, 0.1), body); apron.position.set(0, (C.cpTop + C.cpBot) / 2 - 0.08, C.cpz - 0.06); cab.add(apron);
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(bw, Math.hypot(C.cpz - C.kz, 0.3)), bodyIn); under.rotation.x = Math.PI / 2 + 0.4; under.position.set(0, C.cpBot - 0.12, (C.cpz + C.kz) / 2); cab.add(under);
   const onPanel = (x, along, obj) => { obj.position.set(x, 0, along); cp.add(obj); return obj; };
   // lever: dust washer, chrome shaft, a glossy ball
   const stick = new THREE.Group();
   const washer = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.015, 32), blackPl); washer.position.y = 0.008;
   const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.08, 16), blackPl); boot.position.y = 0.05;
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 12), chrome); shaft.position.y = 0.3;
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.19, 32, 20), mat({ color: 0xe8203f, roughness: 0.16, envMapIntensity: 1.2 })); ball.position.y = 0.6;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.19, 32, 20), mat({ color: TM.ball || 0xe8203f, roughness: 0.16, envMapIntensity: 1.2 })); ball.position.y = 0.6;
   stick.add(washer, boot, shaft, ball); Cab._stick = stick;
   onPanel(L.stick[0], L.stick[1], stick);
   // buttons: a black bezel ring and a concave cap
@@ -203,46 +282,54 @@ function build(main) {
   const stCap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.17), [glow(0xfff2c2), glow(0xfff2c2), new THREE.MeshBasicMaterial({ map: stTex, toneMapped: false }), glow(0xfff2c2), glow(0xfff2c2), glow(0xfff2c2)]);
   stCap.position.y = 0.06; st.add(stRing, stCap); onPanel(L.start[0], L.start[1], st);
 
-  /* ---- lower body, coin door, kick plate, feet ---- */
-  const lowH = (bot - 1.35) - (FL + 0.3);
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(bw, lowH + 0.4, 0.1), lam); lower.position.set(0, FL + 0.3 + lowH / 2 + 0.1, 1.4); cab.add(lower);
-  const doorW = 2.3, doorH = 2.6, doorY = bot - 1.35 - 0.55 - doorH / 2;
+  /* ---- lower body: the painted front with the game's name, the coin door, kick plate, feet ---- */
+  const lowTop = bot - 1.35 + 0.1, lowBot = FL + 0.3, lowH = lowTop - lowBot, fz = C.kz - 0.05;
+  const doorW = 1.8, doorH = 1.62, doorY = lowTop - 0.42 - doorH / 2;
+  const frontTex = canvasTex(Math.round(1024 * Q), Math.round(1024 * Q * lowH / bw), (g, w, h) => {
+    const k = w / bw;
+    g.fillStyle = TM.body; g.fillRect(0, 0, w, h);
+    const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(0,0,0,.28)'); sh.addColorStop(0.18, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.12)'); g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    // pinstripes round the edge, as on the sides
+    g.strokeStyle = TM.trim; g.lineWidth = 0.05 * k; rr(g, 0.2 * k, 0.2 * k, w - 0.4 * k, h - 0.4 * k, 0.22 * k); g.stroke();
+    // the game's name under the coin door
+    const ly = (lowTop - doorY + doorH / 2 + 0.25) * k, lh = 1.5 * k;
+    if (art.front) { g.save(); art.front(g, w / 2, ly + lh / 2, w - 1.4 * k, lh); g.restore(); }
+    noise(g, w, h, 1800, 0.04);
+  });
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(bw, lowH, 0.1), [body, body, body, body, mat({ map: frontTex, roughness: 0.36, envMapIntensity: 0.7 }), body]);
+  lower.position.set(0, lowBot + lowH / 2, fz - 0.05); cab.add(lower);
+  // the coin door: a compact brushed plate with two lit coin entries, set in a dark surround
   const doorTex = canvasTex(512, Math.round(512 * doorH / doorW), (g, w, h) => {
     brushed(g, w, h, '#8d909e');
     const grd = g.createLinearGradient(0, 0, w, h); grd.addColorStop(0, 'rgba(255,255,255,.18)'); grd.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; rr(g, 14, 14, w - 28, h - 28, 10); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; rr(g, 18, 18, w - 36, h - 36, 8); g.stroke();
-    // price labels on the coin entries
-    for (const x of [w * 0.3, w * 0.7]) {
-      g.fillStyle = '#16141c'; rr(g, x - 56, h * 0.035, 112, 46, 6); g.fill();
-      g.fillStyle = '#ffc22e'; g.font = '800 26px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¥100', x, h * 0.035 + 24);
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; rr(g, 12, 12, w - 24, h - 24, 10); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; rr(g, 16, 16, w - 32, h - 32, 8); g.stroke();
+    for (const x of [w * 0.3, w * 0.7]) {   // price labels over the coin entries
+      g.fillStyle = '#16141c'; rr(g, x - 58, h * 0.06, 116, 44, 6); g.fill();
+      g.fillStyle = TM.trim; g.font = '800 26px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¥100', x, h * 0.06 + 23);
     }
-    // the cash box door below
-    g.fillStyle = 'rgba(0,0,0,.18)'; rr(g, w * 0.2, h * 0.62, w * 0.6, h * 0.3, 8); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3; rr(g, w * 0.2, h * 0.62, w * 0.6, h * 0.3, 8); g.stroke();
-    g.fillStyle = '#16141c'; g.font = '700 20px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('1 COIN  1 PLAY', w / 2, h * 0.585);
-    g.font = '600 13px system-ui,sans-serif'; g.fillStyle = 'rgba(22,20,28,.75)'; g.fillText('© 2026 CALMDUST', w / 2, h * 0.965);
-    noise(g, w, h, 2500, 0.08);
+    g.fillStyle = '#16141c'; g.font = '700 22px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1 COIN  1 PLAY', w / 2, h * 0.84);
+    g.font = '600 13px system-ui,sans-serif'; g.fillStyle = 'rgba(22,20,28,.75)'; g.fillText('© 2026 CALMDUST', w / 2, h * 0.93);
+    noise(g, w, h, 2000, 0.08);
   }, { once: true });
-  const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.05), [alu, alu, alu, alu, mat({ map: doorTex, metalness: 0.85, roughness: 0.38 }), alu]);
-  door.position.set(0, doorY, 1.47); cab.add(door);
-  for (const s of [-1, 1]) {   // coin entries: a lit red insert with the slot, a reject button, a return cup
-    const x = s * doorW * 0.2, y = doorY + doorH / 2 - 0.72;   // under the ¥100 plate
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.7, 0.08), mat({ color: 0x24222c, metalness: 0.6, roughness: 0.4 })); body.position.set(x, y, 1.52); cab.add(body);
-    const ins = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.42), glow(0xff3048)); ins.position.set(x, y + 0.04, 1.561); cab.add(ins);
-    const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.26), new THREE.MeshBasicMaterial({ color: 0x1a0306 })); slot.position.set(x, y + 0.05, 1.562); cab.add(slot);
-    const rej = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 20), chrome); rej.rotation.x = Math.PI / 2; rej.position.set(x, y - 0.25, 1.57); cab.add(rej);
-    const cup = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.1), mat({ color: 0x24222c, metalness: 0.6, roughness: 0.4 })); cup.position.set(x, y - 0.6, 1.53); cab.add(cup);
-    const cupIn = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.1), new THREE.MeshBasicMaterial({ color: 0x050507 })); cupIn.position.set(x, y - 0.6, 1.582); cab.add(cupIn);
+  const door = new THREE.Group(); door.position.set(0, doorY, fz); cab.add(door);
+  const surround = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, doorH + 0.16, 0.03), ink); surround.position.z = 0.015; door.add(surround);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.04), [alu, alu, alu, alu, mat({ map: doorTex, metalness: 0.85, roughness: 0.38 }), alu]); plate.position.z = 0.04; door.add(plate);
+  for (const s of [-1, 1]) {   // coin entries: a lit insert with the slot, a reject button, a return cup
+    const x = s * doorW * 0.2, y = doorH / 2 - 0.68;
+    const cb = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.62, 0.07), mat({ color: 0x24222c, metalness: 0.6, roughness: 0.4 })); cb.position.set(x, y, 0.09); door.add(cb);
+    const ins = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.38), glow(0xff3048)); ins.position.set(x, y + 0.04, 0.126); door.add(ins);
+    const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.24), new THREE.MeshBasicMaterial({ color: 0x1a0306 })); slot.position.set(x, y + 0.05, 0.127); door.add(slot);
+    const rej = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 20), chrome); rej.rotation.x = Math.PI / 2; rej.position.set(x, y - 0.23, 0.13); door.add(rej);
+    const cup = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.08), mat({ color: 0x24222c, metalness: 0.6, roughness: 0.4 })); cup.position.set(x, y - 0.5, 0.1); door.add(cup);
+    const cupIn = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.08), new THREE.MeshBasicMaterial({ color: 0x050507 })); cupIn.position.set(x, y - 0.5, 0.141); door.add(cupIn);
   }
-  for (const y of [doorY + doorH / 2 - 0.62 * doorH - 0.42, doorY + doorH / 2 - 1.12]) {   // the cash door's lock, and one between the return cups
-    const lock = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 24), chrome); lock.rotation.x = Math.PI / 2; lock.position.set(0, y, 1.5); cab.add(lock); }
-  const kickTex = canvasTex(512, 64, (g, w, h) => { brushed(g, w, h, '#6d707c'); }, { once: true });
-  const kick = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.4, 0.3, 0.06), [alu, alu, alu, alu, mat({ map: kickTex, metalness: 0.9, roughness: 0.42 }), alu]); kick.position.set(0, FL + 0.17, C.kz + 0.06); cab.add(kick);
-  for (const x of [-hw + 0.1, hw - 0.1]) for (const z of [-3.3, 1.3]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 20), blackPl); f.position.set(x, FL + 0.025, z); cab.add(f); }
+  const lock = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 24), chrome); lock.rotation.x = Math.PI / 2; lock.position.set(0, doorH / 2 - 0.95, 0.07); door.add(lock);
+  const kick = new THREE.Mesh(new THREE.BoxGeometry(bw + 2 * (TH + 2 * BV), 0.3, 0.06), ink); kick.position.set(0, FL + 0.15, C.kz + 0.04); cab.add(kick);
+  for (const x of [-hw + 0.1, hw - 0.1]) for (const z of [C.bk + 0.3, C.kz - 0.25]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 20), blackPl); f.position.set(x, FL + 0.025, z); cab.add(f); }
   // a soft contact shadow under the cabinet
   const shTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { once: true });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 3.2, 7.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, -0.9); cab.add(shadow);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 3.2, C.cpz - C.bk + 2.4), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, (C.bk + C.cpz) / 2); cab.add(shadow);
   if (!main) return;
 
   /* ---- the hall: a carpet with a cosmic pattern, dark walls ---- */
@@ -313,10 +400,11 @@ const Cab = {
   },
   // the slow sway runs on the wall clock, so the page opened by a step picks it up exactly where the last one left it
   showPose() {
-    const a = 0.42 + Math.sin(Date.now() * 0.00018) * 0.16, dist = 24, w = cv.clientWidth, h = cv.clientHeight;
+    const a = 0.42 + Math.sin(Date.now() * 0.00018) * 0.16, w = cv.clientWidth, h = cv.clientHeight;
     const portrait = h > w * 1.1, k = portrait ? Math.min(1.75, 0.95 * h / w) : 1;
-    const p = new THREE.Vector3(camX + Math.sin(a) * dist * k, 1.6, Math.cos(a) * dist * k);
-    const m = new THREE.Matrix4().lookAt(p, new THREE.Vector3(camX, -1.7, 0), new THREE.Vector3(0, 1, 0));
+    const dist = portrait ? 24 : 28;   // a wide window is filled by the cabinet's height, a tall one by its width
+    const p = new THREE.Vector3(camX + Math.sin(a) * dist * k, 1.2, Math.cos(a) * dist * k);
+    const m = new THREE.Matrix4().lookAt(p, new THREE.Vector3(camX, -2.2, 0), new THREE.Vector3(0, 1, 0));
     return { p, q: new THREE.Quaternion().setFromRotationMatrix(m) };
   },
   place(pose) { cam.position.copy(pose.p); cam.quaternion.copy(pose.q); cam.updateMatrixWorld(); },
