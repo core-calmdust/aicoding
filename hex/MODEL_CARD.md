@@ -153,7 +153,7 @@
 
 ## 1スレッドの高速化（2026-11-11、wasm SIMD）
 - 手の選び方は変えず、同じプレイアウト数で同じ手・同じ勝率・同じプレイアウト数（下の照合）。
-- `engine_simd.wasm`（`-msimd128`）と `engine.wasm`（SIMD なし）の2本。engine.js が `WebAssembly.validate` で SIMD の有無を見て選ぶ（go/ と同じ）。`engine_mt.wasm` は SIMD 版のみ（ほかのゲームと同じ）。
+- `engine_simd.wasm`（`-msimd128`）と `engine.wasm`（SIMD なし）の2本。engine.js が `WebAssembly.validate` で SIMD の有無を見て選ぶ（board/go/ と同じ）。`engine_mt.wasm` は SIMD 版のみ（ほかのゲームと同じ）。
 - 直したところ：
   - プレイアウトのブリッジ返し（`saveBridge`）：盤の前に盤外3マス（角・青の辺・赤の辺）を置き、周り6マスの「空き」「自分」を6ビットにしてビット演算で候補を出す（同じ候補・同じ乱数）。プレイアウト後の勝ち判定は上の行の赤石からの深さ優先（`connected` と同じ結果）。
   - 学習した手の予測（`expand`）：全部の空きマスの重みの和を、盤面の状態表と形の表（`pfGeo`）から一度に（`pfSums`、整数の和なので同じ値）。

@@ -4102,7 +4102,7 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
   //  <game>/voice-*-ja.js 'ui:ng') is said whatever the move, so it does not say the move was close (gomoku's 「おしい！」 after e10, a
   //  move nowhere near the three). The games done: N81_DONE; the others are 「追81 未確認」 in claude/lesson-quality.md.
   //  2026-11-25 担当A: all of 担当A's games (N81_DONE), and also hex/ramps3d.json ui/ng, amazons/i18n-am-ls.js ru.ng (every
-  //  language block), the generators <game>/tools/ramps.js and go/tools/data/lessons-i18n.json (so a rebuild does not bring the line
+  //  language block), the generators <game>/tools/ramps.js and board/go/tools/data/lessons-i18n.json (so a rebuild does not bring the line
   //  back); regret openers (可惜・اقتربت・Schade・Dommage・Жаль・Sayang) count too.
   { const fs = require('fs'), NEAR = /おしい|惜しい|いい線|あと少し|あと一歩|Close|Almost|Casi|Presque|Quase|Knapp|^Fast\b|लगभग|करीब|قريب|اقترب|Почти|Жаль|Hampir|Sayang|Az kaldı|아깝|差一点|差一點|可惜|Schade|Dommage|Peccato|अफ़सोस/i;
     const NEAR_SRC = /(['"])(?:おしい！|惜しい！|差一点！|差一點！|還差一點！|可惜！|아깝다! |¡Casi! |Presque ! |Quase! |Fast! |लगभग! |قريب! |اقتربت! |Почти! |Hampir! |Az kaldı! |Close! )/;

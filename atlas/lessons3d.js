@@ -3411,8 +3411,8 @@
       return { pos: { start: { b: gCells(d.b), w: gCells(d.w), side: 1 }, rule: 'free', me: 1, last: -1, lock: true, noForbid: true }, marks: [...gCells(d.o).map(q => [q, 'ok']), ...gCells(d.d).map(q => [q, 'ng'])] };
     },
   };
-  /* go (2026-11-13): go/lessons.json (21 steps of 5 problems on 7–19 boards: ok 20 · good 16 · half 10 points; the right line is played
-     out after the answer; a warm-up ramp before some) and go/openings.json (45 joseki / fuseki: the line move by move with notes and the
+  /* go (2026-11-13): board/go/lessons.json (21 steps of 5 problems on 7–19 boards: ok 20 · good 16 · half 10 points; the right line is played
+     out after the answer; a warm-up ramp before some) and board/go/openings.json (45 joseki / fuseki: the line move by move with notes and the
      AI's values, then 5 practice positions). Progress = the full game's ('aicoding-go-lessons' / 'aicoding-go-open'). The texts are in the
      JSON files themselves (all languages). A position here is { spec: { n, stones, turn }, me, view, marks } (index: row × n + column, row 0 at the top). */
   const GOC = 'ABCDEFGHJKLMNOPQRST';
@@ -3420,7 +3420,7 @@
   const goPcs = (a, N) => (a || []).map(q => goPc(q, N)).filter(x => x != null);
   const goNm = (m, N) => m < 0 ? 'pass' : GOC[m % N] + (N - Math.floor(m / N));
   const goSpec = o => window.AtlasMini && AtlasMini.goSpec ? AtlasMini.goSpec(o) : o;
-  const goCrop = (sp, extra) => {   // = go/app.js cropOf(spec, extra, 9)
+  const goCrop = (sp, extra) => {   // = board/go/app.js cropOf(spec, extra, 9)
     const n = sp.n || 9; if (n <= 9) return null; const S = []; for (let i = 0; i < n * n; i++) if (sp.stones[i] === 'b' || sp.stones[i] === 'w') S.push(i); (extra || []).forEach(i => { if (i >= 0) S.push(i); }); if (!S.length) return null;
     const xs = S.map(i => i % n), ys = S.map(i => Math.floor(i / n)); let x0 = Math.max(0, Math.min(...xs) - 1), x1 = Math.min(n - 1, Math.max(...xs) + 1), y0 = Math.max(0, Math.min(...ys) - 1), y1 = Math.min(n - 1, Math.max(...ys) + 1);
     const grow = (a, b) => { while (b - a + 1 < 9) { if (b < n - 1 && (a <= 0 || n - 1 - b <= a)) b++; else a--; } return [a, b]; }; [x0, x1] = grow(x0, x1); [y0, y1] = grow(y0, y1);
@@ -3429,7 +3429,7 @@
   };
   const GO_CLS = { ok: 'ok', ng: 'ng', hang: 'ng', tri: 'hl', sq: 'hl', dash: 'ring', hl2: 'ring', x: 'ng' };
   let goRulesP = null;
-  const goRules = () => window.GoRules ? Promise.resolve() : goRulesP || (goRulesP = new Promise(res => { const sc = document.createElement('script'); sc.src = '../go/rules.js?v=2'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
+  const goRules = () => window.GoRules ? Promise.resolve() : goRulesP || (goRulesP = new Promise(res => { const sc = document.createElement('script'); sc.src = '../board/go/rules.js?v=2'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
   /* (2026-11-21 lesson loop) the joseki practice in ゴイシペン's words, Japanese: a varied question, a hint from what the line's move is
      for (the note's key word — never the point itself), and after the answer the note's reason; a wrong move gets the right point
      (green), why it is played, and what the other move gives up. */
@@ -3448,7 +3448,7 @@
     side: s => s === 1 ? '黒' : '白',
   };
   /* (2026-11-22 lesson loop) the go lessons in ゴイシペン's words, Japanese: five questions and five hints per step and each problem's
-     own why / what the miss overlooks, written by hand without coordinates (go/voice-pen-ja.js <step>.ask0-4 / .hint0-4 / <step>/<i>.why /
+     own why / what the miss overlooks, written by hand without coordinates (board/go/voice-pen-ja.js <step>.ask0-4 / .hint0-4 / <step>/<i>.why /
      <step>/<i>.ng — a coordinate left in them is named by its mark: the answer green, the player's move red, one other orange). Around
      them: praise for the player, a push on, a soft word after a miss (GO_CH). */
   const GO_CH = {
@@ -3469,7 +3469,7 @@
       ng(u) { this._hl = []; const t = goSpots(n, N, ok, u, false, 'ja', this._hl), part = half.includes(u);
         return [part ? pk(GO_CH.half, k) : pk(GO_CH.soft, o8), t.includes(OKM) ? null : fill(pk(GO_CH.right, k + 1), { m: OKM }), t, part ? null : pk(GO_CH.tail, k)].filter(Boolean).join(' '); } };
   }
-  /* (2026-11-22 lesson loop) the go joseki / fuseki practice in ゴイシペン's words, Japanese, read from the board (go/rules.js): what the
+  /* (2026-11-22 lesson loop) the go joseki / fuseki practice in ゴイシペン's words, Japanese, read from the board (board/go/rules.js): what the
      line's move does (captures, atari, saves a stone in atari, connects, cuts in, touches, the 3-3, a jump / knight / diagonal from a
      friend, an approach, an extension) — goOpF — and, after a miss, what the other side does with the green point (goOpF from the
      opponent's side: takes stones, ataris, cuts in, connects, slides into the corner, touches). Never the engine's opinion. The stored
@@ -3604,7 +3604,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-go-lessons', OKEY: 'aicoding-go-open', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1t'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=23').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
+      return (this.p = Promise.all([getJ('../board/go/lessons.json?v=30261204a1t'), getJ('../board/go/openings.json?v=34'), goRules(), fetch('../board/go/voice-pen-ja.js?v=23').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
         try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
         return this; }).catch(e => { this.p = null; throw e; }));
     },
@@ -3650,12 +3650,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       return { id: g.id, title: L(g.title, lang), intro: lang === 'ja' ? goOpIntroJa(g, LI) : L((NC.go || {})['op:' + g.id + '/story'] || g.story, lang) || L(g.short, lang), start: { spec: st, me: g.side || st.turn || 1, view: g.view || null }, steps: line, notes, probs,
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[g.id] || { best: 0, pass: false }, pass = pts >= max * .75; pr[g.id] = Object.assign(o, { best: Math.max(o.best || 0, pts), pass: o.pass || pass, seen: true }); put(this.OKEY, pr); return pass; } };
     },
-    points: (P, u) => (P.ok || []).includes(u) ? 20 : (P.good || []).includes(u) ? 16 : (P.half || []).includes(u) ? 10 : 0,   // = go/learn.js problemPoints
+    points: (P, u) => (P.ok || []).includes(u) ? 20 : (P.good || []).includes(u) ? 16 : (P.half || []).includes(u) ? 10 : 0,   // = board/go/learn.js problemPoints
     rampPos: it => { const sp = goSpec(it.s); return { spec: sp, me: sp.turn || 1, view: it.view || null }; }, rampBody: (it, lang) => L(it.body, lang),
     rampMarks: it => { const N = goSpec(it.s).n; return (it.marks || []).map(([q, c]) => [goPc(q, N), GO_CLS[c] || 'hl']).filter(x => x[0] != null && x[0] >= 0); },
     rampOk: (it, u) => goPcs(it.ok, goSpec(it.s).n).includes(u), rampAns: it => goPcs(it.ok, goSpec(it.s).n)[0], rampLook: it => goPcs(it.look, goSpec(it.s).n).map(q => [q, 'ring']),
     rampSeq: it => goPcs(it.seq, goSpec(it.s).n), nm: (m, it) => goNm(m, goSpec(it.s).n),
-    introPos(c) {   // the lesson's diagram (go/lessons.json step.diagram: s, marks), shown locked while the intro is read
+    introPos(c) {   // the lesson's diagram (board/go/lessons.json step.diagram: s, marks), shown locked while the intro is read
       const s = this.data.ls.steps.find(x => x.id === c.id), d = s && s.diagram; if (!d || !d.s) return null; const sp = goSpec(d.s), N = sp.n;
       return { pos: { spec: sp, me: sp.turn || 1, view: d.view || goCrop(sp), lock: true }, marks: (d.marks || []).map(([q, k]) => [goPc(q, N), GO_CLS[k] || 'hl']).filter(x => x[0] != null && x[0] >= 0) };
     },

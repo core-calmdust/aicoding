@@ -40,7 +40,7 @@ function tourBoard(api, spec, o) {
 }
 const tP = id => ({ title: () => t('tr.' + id + '.t'), body: () => t('tr.' + id + '.b').split('\n').map(x => `<p>${x}</p>`).join(''), task: () => t('tr.' + id + '.task') });
 const S9 = (rows, turn) => ({ n: rows.length, stones: rows.join('').replace(/x/g, 'b').replace(/o/g, 'w'), turn: turn || P1 });
-const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/go.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
+const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/go.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const TOUR_PAGES = [
   introPage(),
   // 1. place a stone on an intersection

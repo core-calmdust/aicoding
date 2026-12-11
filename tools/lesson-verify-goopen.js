@@ -1,5 +1,5 @@
 // 囲碁の定石・布石の練習問題（go/open、go/openings.json の problems）の厳しい検証（2026-11-24 第2期・担当B、claude/lesson-quality.md）。
-// 読み（強いネット＋探索 300 訪問、go/tools/openings-read.mjs で作る go/tools/data/openings-reads.json。--deep で読み直し＝追26）で、全問：
+// 読み（強いネット＋探索 300 訪問、go/tools/openings-read.mjs で作る board/go/tools/data/openings-reads.json。--deep で読み直し＝追26）で、全問：
 //   ① 読みの首位（訪問数）が正解（ok）に入り、正解の手はすべて首位から 0.5 目以内（読んだ手であること）
 //   ② 正解のほかに同じくらい良い手がない：正解以外で読んだ手（10訪問以上）はすべて首位より 1.0 目以上悪い・正解に訪問数の6割以上。
 //      16点の手（good）は置かない（12点を超える「惜しい」は正解か不正解かはっきりしない＝追3）
@@ -20,7 +20,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-const R = require(path.join(ROOT, 'go/rules.js'));
+const R = require(path.join(ROOT, 'board/go/rules.js'));
 const EPS = 0.5, GAP = 1.0, MINV = 10;
 // ⑤・追1 見本の局面と1〜2石違いで同じ答え：2026-11-27 担当B が見つけた時点の検証済みの本の問題（作り直しのときに直す）
 const LINE_TWIN_PENDING = new Set([]);
@@ -51,18 +51,18 @@ function canon(p) {
   const f = SY[bi], inv = {}; for (let i = 0; i < n * n; i++) { const [u, v] = f(i % n, Math.floor(i / n)); inv[v * n + u] = i; }
   return { key: n + ':' + best, map: i => i < 0 ? i : (([u, v]) => v * n + u)(f(i % n, Math.floor(i / n))), unmap: j => j < 0 ? j : inv[j] };
 }
-// the 3D scoring as written (atlas/lessons3d.js GO.points) and the 2D one (go/learn.js problemPoints)
+// the 3D scoring as written (atlas/lessons3d.js GO.points) and the 2D one (board/go/learn.js problemPoints)
 function scorers() {
   const s3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), m3 = s3.match(/\n\s+points: (\(P, u\) => \(P\.ok \|\| \[\]\)\.includes\(u\) \? 20 [^\n]*?),\s+\/\/ = go\/learn\.js problemPoints/);
-  const s2 = fs.readFileSync(path.join(ROOT, 'go/learn.js'), 'utf8'), a = s2.indexOf('function problemPoints(P, m, n) {'), b = s2.indexOf('\n}', a);
+  const s2 = fs.readFileSync(path.join(ROOT, 'board/go/learn.js'), 'utf8'), a = s2.indexOf('function problemPoints(P, m, n) {'), b = s2.indexOf('\n}', a);
   if (!m3 || a < 0) return null;
   const p3 = vm.runInNewContext(m3[1]), p2 = vm.runInNewContext('(' + s2.slice(a, b + 2) + ')', { gtps: (a, n) => (a || []).map(q => R.parseCoord(q, n)) });
   return { p3, p2 };
 }
-function reads() { try { return J('go/tools/data/openings-reads.json'); } catch (e) { return null; } }
+function reads() { try { return J('board/go/tools/data/openings-reads.json'); } catch (e) { return null; } }
 // the order the problems are given in: 2D and 3D must not draw 5 at random from a longer pool (追9)
 function drawsAtRandom() {
-  const s3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), s2 = fs.readFileSync(path.join(ROOT, 'go/learn.js'), 'utf8');
+  const s3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), s2 = fs.readFileSync(path.join(ROOT, 'board/go/learn.js'), 'utf8');
   const out = [];
   if (/probs = shuffle\(g\.problems \|\| \[\]\)\.slice\(0, 5\)/.test(s3)) out.push('3D（lessons3d.js GO.opening）が problems から shuffle で5問を引く');
   const a = s2.indexOf('function startPractice(gi)'), body = s2.slice(a, s2.indexOf('\n}', a));
@@ -71,13 +71,13 @@ function drawsAtRandom() {
 }
 
 function verify(opt = {}) {
-  const O = opt.O || J('go/openings.json'), RD = opt.reads || reads(), F = [], all = !!opt.all, sc = scorers();
+  const O = opt.O || J('board/go/openings.json'), RD = opt.reads || reads(), F = [], all = !!opt.all, sc = scorers();
   const sets = O.sets.filter(g => all || g.verified);
   // the pool for ⑤: every go/open problem, the lessons and warm-ups, the tsumego
   const pool = [];
   O.sets.forEach(g => (g.problems || []).forEach((P, j) => { const r = play(g, mvOf(g, P)); if (r.pos) pool.push({ who: `${g.id} q${j + 1}`, id: g.id, j, n: g.n || 19, S: stonesOf(r.pos) }); }));
-  const L = J('go/lessons.json'); L.steps.forEach(st => { (st.problems || []).forEach((P, j) => pool.push({ who: `lesson ${st.id} q${j + 1}`, n: P.s.n, S: specStones(P.s) })); (st.ramp || []).forEach((r, j) => { if (r.s) pool.push({ who: `lesson ${st.id} warm-up ${j + 1}`, n: r.s.n, S: specStones(r.s) }); }); });
-  J('go/puzzles.json').themes.forEach(t => (t.puzzles || []).forEach((P, j) => { if (P.s) pool.push({ who: `tsumego ${t.id} ${j + 1}`, n: P.s.n, S: specStones(P.s) }); }));
+  const L = J('board/go/lessons.json'); L.steps.forEach(st => { (st.problems || []).forEach((P, j) => pool.push({ who: `lesson ${st.id} q${j + 1}`, n: P.s.n, S: specStones(P.s) })); (st.ramp || []).forEach((r, j) => { if (r.s) pool.push({ who: `lesson ${st.id} warm-up ${j + 1}`, n: r.s.n, S: specStones(r.s) }); }); });
+  J('board/go/puzzles.json').themes.forEach(t => (t.puzzles || []).forEach((P, j) => { if (P.s) pool.push({ who: `tsumego ${t.id} ${j + 1}`, n: P.s.n, S: specStones(P.s) }); }));
   const rnd = drawsAtRandom();
   // 追67: every move some set's study line (main line or variation) plays from each position, keyed by the canonical position
   // (8 symmetries, colours swapped with the side to move) — a problem at the same position must not score a taught move below 20
@@ -134,7 +134,7 @@ function verify(opt = {}) {
       prev.push(P.at);
       // ①②③ from the stored reading (no reading = NG, 追26)
       const Rd0 = RD && RD.pos && RD.pos[g.id + '@' + (P.mv ? P.mv.join(' ') : P.at)];
-      if (!Rd0) { bad(q, '①②③ 読みがない（go/tools/openings-read.mjs で go/tools/data/openings-reads.json を作る）'); return; }
+      if (!Rd0) { bad(q, '①②③ 読みがない（board/go/tools/openings-read.mjs で board/go/tools/data/openings-reads.json を作る）'); return; }
       if (g.verified && !(Rd0.deep && Rd0.deep.top && Rd0.deep.top.length)) bad(q, '追84 2つ目の読み（deep：1000訪問）がない');
       for (const [Rd, tag] of [[Rd0, ''], [g.verified && Rd0.deep, '（deep）']]) { if (!Rd || !Rd.top) continue; const bad0 = bad; { const bad = (q, m) => bad0(q, m.replace(/^([①-⑨]+)/, '$1' + tag));
       const top = Rd.top.filter(e => e[1] >= MINV), best = Rd.top[0], bl = best[2], val = new Map(Rd.top.map(e => [e[0], e]));
@@ -157,11 +157,11 @@ function verify(opt = {}) {
   return F;
 }
 module.exports = verify;
-module.exports.DONE = () => J('go/openings.json').sets.filter(g => g.verified).map(g => g.id);
+module.exports.DONE = () => J('board/go/openings.json').sets.filter(g => g.verified).map(g => g.id);
 if (require.main === module) {
   const all = process.argv.includes('--all'), F = verify({ all });
   if (all) { const by = {}, probs = new Set(), cnt = {}; F.forEach(f => { const k = (f.msg.match(/^(追\d+|[①-⑨]+)/) || ['?'])[0]; by[k] = (by[k] || 0) + 1; if (f.q) { probs.add(f.step + ' ' + f.q); (cnt[f.step + ' ' + f.q] = cnt[f.step + ' ' + f.q] || []).push(k); } });
-    const O = J('go/openings.json'), tot = O.sets.reduce((a, g) => a + g.problems.length, 0);
+    const O = J('board/go/openings.json'), tot = O.sets.reduce((a, g) => a + g.problems.length, 0);
     console.log(`go/open 全${O.sets.length}本 ${tot}問：不合格 ${probs.size}問、合格 ${tot - probs.size}問`); console.log('項目ごとの指摘数：' + Object.entries(by).map(([k, v]) => k + ' ' + v).join('・'));
     if (process.argv.includes('-v')) F.forEach(f => console.log(`NG ${f.step} q${f.q}: ${f.msg}`)); }
   else { F.forEach(f => console.log(`NG ${f.step} q${f.q}: ${f.msg}`)); console.log(F.length ? `NG ${F.length}` : `OK goOpen（verified: ${module.exports.DONE().join('・') || 'なし'}）`); }

@@ -566,10 +566,10 @@
     look(i, lang) { const L = this.data.levels[i], P = L.puzzles[0]; return { desc: this.tx('pzl.' + L.cat, lang, { n: L.n, k: L.puzzles.length }), board: P ? 'gm:' + P.b + '|' + P.w : '' }; },
     guide: '../images/atlas/g-stone.webp',
   };
-  /* ---------- go (2026-11-13): go/puzzles.json (詰碁 500: 10 themes × 50, groups Cap · LD · Fight), the full game's records
+  /* ---------- go (2026-11-13): board/go/puzzles.json (詰碁 500: 10 themes × 50, groups Cap · LD · Fight), the full game's records
      'aicoding-go-puzzles' { '<theme>-<j>': stars }, the last theme 'aicoding-go-pz-last' (its index), the daily 'aicoding-go-daily'.
-     Judged by the game's own solver in its worker (go/tsumego.js via atlas/games/go.js pz.tsumego / reached). Texts: go/i18n.js. */
-  const goView = (sp, extra) => {   // = go/app.js cropOf(spec, extra, 7): the part of a big board to frame
+     Judged by the game's own solver in its worker (board/go/tsumego.js via atlas/games/go.js pz.tsumego / reached). Texts: go/i18n.js. */
+  const goView = (sp, extra) => {   // = board/go/app.js cropOf(spec, extra, 7): the part of a big board to frame
     const n = sp.n || 9; if (n <= 9) return null; const S = []; for (let i = 0; i < n * n; i++) if (sp.stones[i] === 'b' || sp.stones[i] === 'w') S.push(i); (extra || []).forEach(i => { if (i >= 0) S.push(i); }); if (!S.length) return null;
     const xs = S.map(i => i % n), ys = S.map(i => Math.floor(i / n)); let x0 = Math.max(0, Math.min(...xs) - 1), x1 = Math.min(n - 1, Math.max(...xs) + 1), y0 = Math.max(0, Math.min(...ys) - 1), y1 = Math.min(n - 1, Math.max(...ys) + 1);
     const grow = (a, b) => { while (b - a + 1 < 7) { if (b < n - 1 && (a <= 0 || n - 1 - b <= a)) b++; else a--; } return [a, b]; }; [x0, x1] = grow(x0, x1); [y0, y1] = grow(y0, y1);
@@ -579,7 +579,7 @@
   const goPc = (q, N) => { if (q == null) return null; if (typeof q === 'number') return q; q = String(q).toUpperCase(); if (q === 'PASS') return -1; const x = GO_COLS.indexOf(q[0]), y = N - parseInt(q.slice(1), 10); return x >= 0 && x < N && y >= 0 && y < N ? y * N + x : null; };
   const goPcs = (a, N) => (a || []).map(q => goPc(q, N)).filter(x => x != null);
   BOOK.go = {
-    url: '../go/puzzles.json?v=3', KEY: 'aicoding-go-puzzles', LAST: 'aicoding-go-pz-last', data: null, I: null,
+    url: '../board/go/puzzles.json?v=3', KEY: 'aicoding-go-puzzles', LAST: 'aicoding-go-pz-last', data: null, I: null,
     ICO: { Cap: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', LD: '<path d="M12 21V11M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>', Fight: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>' },
     prep(d) { d.levels = d.themes.map(T => ({ id: T.id, grp: T.grp, title: T.title, sub: T.sub, puzzles: T.puzzles })); return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]) || (I.en && I.en[k]) || (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -587,7 +587,7 @@
     title(i, lang) { const T = this.data.themes[i]; return (T.title && (T.title[lang] || T.title.en)) || T.id; },
     problem(i, j, X, lang) {
       const T = this.data.themes[i], P = T.puzzles[j], sp = window.AtlasMini.goSpec(P.s), N = sp.n, tg = goPcs(P.target, N);
-      const Pi = { s: sp, goal: P.goal, target: tg, region: goPcs(P.region, N), n: P.n, answer: goPc(P.answer, N), line: goPcs(P.line, N) };   // (= go/learn.js pzProblem)
+      const Pi = { s: sp, goal: P.goal, target: tg, region: goPcs(P.region, N), n: P.n, answer: goPc(P.answer, N), line: goPcs(P.line, N) };   // (= board/go/learn.js pzProblem)
       return { i, j, P, Pi, rk: T.id + '-' + j, kind: 'go', spec: sp, me: sp.turn || 1, n: P.n, view: P.view || goView(sp), marks: P.goal !== 'live' && P.goal !== 'kill' ? tg.map(m => [m, 'hl']) : [], count: T.puzzles.length, set: this.title(i, lang) };
     },
     save(p, stars) { const pr = store.get(this.KEY, {}), v = pr[p.rk]; pr[p.rk] = Math.max(v === true ? 3 : +v || 0, stars); store.set(this.KEY, pr); store.set(this.LAST, String(p.i)); },
@@ -1394,7 +1394,7 @@
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: L, j: (h >>> 0) % D.themes[L].puzzles.length };
     }
-    if (id === 'go') {   // (go/learn.js dailyPick: a theme per weekday)
+    if (id === 'go') {   // (board/go/learn.js dailyPick: a theme per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), tid = ids[now.getDay() % ids.length], L = Math.max(0, D.themes.findIndex(x => x.id === tid));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -1828,7 +1828,7 @@
       for (const m of pv) { await sleep(650); if (p !== cur || stopped) return; pz().mark(m); await sleep(350); if (p !== cur) return; await pz().play(m); if (p !== cur) return; }
       p.state = 'answer'; say(GA.done); buttons();
     }
-    /* 詰碁 (= go/learn.js puzzleMove): the solver judges the move on the position before it; reaching the goal solves it. A move off the
+    /* 詰碁 (= board/go/learn.js puzzleMove): the solver judges the move on the position before it; reaching the goal solves it. A move off the
        solution: an obvious mistake (out of the area, hopeless, or the last move) is taken back at once; otherwise the defender answers and the
        player goes on until the count is used up (★2 at best). The defender plays the longest resistance (pass when it has nothing). */
     const goPick = list => { let b = null; for (const e of list) { const v = e.need === 0 ? 99 : e.need; if (!b || v > b.v) b = { m: e.m, v }; } return b ? b.m : pz().pass(); };
@@ -3200,7 +3200,7 @@
     }
     async function hint() {
       const p = cur; if (!p || p.state !== 'play') return;
-      if (p.kind === 'go') {   // the area of the key move (its diagonal neighbours), not the move itself (go/learn.js pzHint)
+      if (p.kind === 'go') {   // the area of the key move (its diagonal neighbours), not the move itself (board/go/learn.js pzHint)
         p.state = 'busy'; buttons(); const L = await pz().tsumego(p.Pi, p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const g = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used)[0]; if (!g) return;
         const N = p.spec.n, x0 = g.m % N, y0 = Math.floor(g.m / N), mk = [];

@@ -10,7 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { specFromRows, solveFirst, legalSetup, after, pt, T } from './lessons-lib.mjs';
 import { createRequire } from 'module';
-const { keepLangs } = createRequire(import.meta.url)('../../tools/keep-langs.js');   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = createRequire(import.meta.url)('../../../tools/keep-langs.js');   // keeps ru / zh-TW / id / tr of unchanged texts
 const DIR = path.dirname(new URL(import.meta.url).pathname), FILE = path.join(DIR, '..', 'lessons.json');
 const LANGS = ['ja', 'en', 'zh', 'ko', 'es', 'fr', 'pt', 'de', 'hi', 'ar'], LANGS14 = LANGS.concat(['ru', 'zh-TW', 'id', 'tr']);
 const L = (...a) => Object.fromEntries(LANGS.map((l, i) => [l, a[i]]));

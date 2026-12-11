@@ -8,7 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
-const { keepLangs } = createRequire(import.meta.url)('../../tools/keep-langs.js');
+const { keepLangs } = createRequire(import.meta.url)('../../../tools/keep-langs.js');
 const DIR = path.dirname(new URL(import.meta.url).pathname);
 const FILE = path.join(DIR, '..', 'openings.json'), OUT = process.argv[2] || FILE;
 const rd = f => JSON.parse(fs.readFileSync(path.join(DIR, 'data', f), 'utf8'));

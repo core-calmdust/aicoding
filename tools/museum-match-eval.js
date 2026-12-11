@@ -63,15 +63,15 @@ function xqEval(moves, ms) {
   return r[0] < 0 ? null : { v: r[1], d: r[2] };
 }
 const xqW = (v, red) => { const s = red ? v : -v; if (Math.abs(s) > XQ.WINT) return s > 0 ? 1 : 0; return 1 / (1 + Math.exp(-s / 220)); };
-// go: go/engine_simd.wasm's PUCT search with the strong net (net_strong.bin.gz, b10c128), GO_VISITS playouts (default 160), the game's komi
+// go: board/go/engine_simd.wasm's PUCT search with the strong net (net_strong.bin.gz, b10c128), GO_VISITS playouts (default 160), the game's komi
 // (G.komi; 0 when none — most games are from before komi; the net takes the komi as an input). The root's win − loss, from the side to move.
 const GO_V = +process.env.GO_VISITS || 160;
 const GO_KOMI = { alphago2016: 7.5, nie1985: 5.5, rui2000: 5.5, cho1983: 5.5, ke2016: 7.5, meijin1963: 5, lc1990: 5.5 };   // (the games' komi when the game itself does not say, from the rooms' texts: 7.5 under Chinese rules in 2016, 5.5 before)
 let goX = null;
 function goEval(moves, n, komi) {   // moves: SGF points ('qd'; '': pass) → Black's chance
   if (!goX) {
-    const E = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'go/engine_simd.wasm'))), {}).exports;
-    const raw = zlib.gunzipSync(fs.readFileSync(path.join(root, 'go/net_strong.bin.gz'))), p = E.galloc(raw.length);
+    const E = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'board/go/engine_simd.wasm'))), {}).exports;
+    const raw = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/go/net_strong.bin.gz'))), p = E.galloc(raw.length);
     new Uint8Array(E.memory.buffer).set(raw, p); if (E.net_load(p, raw.length) < 0) throw new Error('go: the net did not load');
     E.set_seed(20261127); goX = E;
   }

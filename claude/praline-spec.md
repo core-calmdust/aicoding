@@ -90,7 +90,7 @@ wasm の αβ エンジン（`engine_mt.wasm`、`-DMT`）の**仕事を分ける
 | 将棋（`shogi/`） | C（wasm、NNUE） | **YBW**（4）＋busy marks＋10スレッドより先は Lazy SMP（`YBW_MAX`） | mtengine・**praline（移行済み、`PL_VAL` double・読み筋・`PL_IDLE_HOOK`）**・proset・ponder |
 | チェス（`chess/`） | C（wasm、NNUE） | **YBW**（6、予想カット節も）＋busy marks＋10スレッドより先は Lazy SMP（2026-11-12、v3。前は YBW 1＋Lazy SMP） | mtengine・**praline（移行済み、読み筋・カットの印・`PL_MT_SPLIT`）**・proset・ponder |
 | 五目並べ（`gomoku/`） | **C（wasm、2026-11-12）**：盤の形・禁手・VCF/VCT・αβ・評価ネットごと `core.c`（`core_simd.wasm`／`core.wasm`、スレッドは `core_mt.wasm`）。JS は予備（`?nowasm`） | **YBW**（4、読み筋の節は2）＋busy marks、解析は候補手を分割点に | mtengine・**praline（2026-11-12）**・proset |
-| 囲碁（`go/`）・ヘックス（`hex/`） | C（wasm） | 共有木 MCTS（virtual loss） | mtengine・proset |
+| 囲碁（`board/go/`）・ヘックス（`hex/`） | C（wasm） | 共有木 MCTS（virtual loss） | mtengine・proset |
 | アマゾンズ（`amazons/`） | C（wasm、αβ の探索ごと core.c、2026-11-11） | αβ は **YBW**（3）＋busy marks、Lv.19〜23 は共有木 MCTS（同じ `core_mt.wasm`、補助は両方を待つ）。分離できないページは mtsplit の非共有 | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有だけ）。MCTS は評価 v2（2026-11-14、`ev_set`、重みだけ）→ 2026-11-15 から v3（閉じた盤で陣地 t1 を重く）と、最後の手を「訪問が最多の半分以上の手のうち値が最良」に（core.c `P_FIN`）。αβ は Lv.13〜15 だけ v2、ほかは従来の評価。Lv.16〜18 は評価数で決める1スレッドの MCTS（2026-11-14 のレベルの測り直し） |
 | ウゴルキ（`ugolki/`） | C（wasm、ルートのループも 2026-11-11） | **YBW**（3）（`core_mt.wasm`）。分離できないページは mtsplit | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有・予備） |
 | アゴン（`agon/`） | C（wasm、ルートのループも 2026-11-11） | **YBW**（3）（`core_mt.wasm`）。分離できないページは mtsplit | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有・予備） |
@@ -455,8 +455,8 @@ Many cores (nuts) held together by shared memory (caramel).
 ## 囲碁：GPU（WebGPU）でネットを計算（2026-11-18、PRO の「計算」）
 - PRO に「計算：CPU / GPU」（既定 CPU。ブラウザに WebGPU があるときだけ表示。GPU のときスレッド数は灰色）。GPU を選ぶと AI の読みはスレッドのプールでなく1スレッドのワーカーで、葉を 16 局面ずつまとめて GPU で評価する。
 - engine.c（1スレッドの版）：`gpu_collect(B)`（仮想損失をつけて B 回下り、評価中でない葉の入力 FEAT・GLOB・PAT をバッファへ。終局は即採点して `gpu_imm`）→ ページが GPU で計算して `gpu_out` に書く → `gpu_apply(n)`（展開して値を戻す）。`gpu_cpu(n)` は同じバッチを CPU で（試験・GPU が失敗したときの代わり）。`evaluate` を `features` / `map_out`、`expand` を `expand_out` に分けただけで、通常の探索は前と全一致（同じ乱数で 150 回の探索の結果の md5 が一致）。
-- `go/gpunet.js`：ネットのファイル（GONN v2）を JS で読み、WGSL の畳み込み（2026-11-19：64×64 の区画を共有メモリで計算する行列積の形。最初の1出力1スレッドの版は M4 Pro で 217 評価/秒・CPU 1スレッドの約2.9倍で頭打ち → 区画の版で 16 局面 879・64 局面 1008 評価/秒（約12〜13倍）。続けて読み込みの割り算をループの外へ、共有メモリを vec4 で読む）・BN+ReLU・ステムの加算・global pooling＋FC・ヘッドを順に流す。SwiftShader（作業機）で CPU の出力との差は最大 6e-5。
-- `go/gpu-bench.html`：CPU と GPU（まとめる数 1〜64）の評価/秒と一致を測る。速さは機械しだい（作業機の SwiftShader は CPU の 1/100）なので、実機で測ってから既定や 16 を見直す。
+- `board/go/gpunet.js`：ネットのファイル（GONN v2）を JS で読み、WGSL の畳み込み（2026-11-19：64×64 の区画を共有メモリで計算する行列積の形。最初の1出力1スレッドの版は M4 Pro で 217 評価/秒・CPU 1スレッドの約2.9倍で頭打ち → 区画の版で 16 局面 879・64 局面 1008 評価/秒（約12〜13倍）。続けて読み込みの割り算をループの外へ、共有メモリを vec4 で読む）・BN+ReLU・ステムの加算・global pooling＋FC・ヘッドを順に流す。SwiftShader（作業機）で CPU の出力との差は最大 6e-5。
+- `board/go/gpu-bench.html`：CPU と GPU（まとめる数 1〜64）の評価/秒と一致を測る。速さは機械しだい（作業機の SwiftShader は CPU の 1/100）なので、実機で測ってから既定や 16 を見直す。
 - （2026-11-19）共有メモリの vec4 に1成分ずつ別のスレッドが書く版は、Apple の GPU（Metal）で結果が狂った（最大差 37。成分の書き込みが「ベクトルを読んで変えて書き戻す」になり隣のスレッドと競合。SwiftShader では一致していた）。各スレッドが4列分をまとめて1つのベクトルとして書く形に直した。あわせて engine.js は、その GPU の最初のバッチを CPU でも計算して照合し、ずれていたら（誤差 1e-2 超）以後はその GPU を使わず CPU で計算する。
 - （2026-11-19）M4 Pro：1,223 評価/秒（16局面、CPU 1スレッドの16倍）、1,397（64局面）。続けて、畳み込みの前の BN+ReLU を畳み込みの読み込みに合わせた（別の処理で全部の面を書いて読み直していた分を省く。結果は同じ）。16ビット（shader-f16：共有メモリの区画と積を半精度、和は float32）は `GoGPU.create(..., { f16: true })` で試せるが、対局ではまだ使わない（gpu-bench.html で速さと誤差を見てから）。
 - （2026-11-19）M4 Pro：BN+ReLU の融合は差なし（1,218/秒）、16ビットは +10%（1,335/秒）で最大差 1.5e-2 → 対局では使わない（CPU 照合の閾値 1e-2 にもかかる）。対局の探索は2組を交互に流す（`gpu_collect_at` / `gpu_apply_at`：片方を GPU が計算している間に CPU がもう片方を集めて反映）。gpu-bench.html に実際の探索の速さ（CPU 1スレッド・GPU 1組ずつ・2組交互）を追加。

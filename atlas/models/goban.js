@@ -381,7 +381,7 @@
     if (n === 13) return [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]];
     if (n === 9) return [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]];
     if (n === 15) { const a = 3, b = n - 4, c = (n - 1) / 2; return [[a, a], [b, a], [c, c], [a, b], [b, b]]; }   // 15: the gomoku board
-    // other go boards (5 … 18): the same points as the go page (go/rules.js starPoints)
+    // other go boards (5 … 18): the same points as the go page (board/go/rules.js starPoints)
     if (n < 7) return n === 5 ? [[2, 2]] : [];
     const e = n >= 13 ? 3 : 2, b = n - 1 - e, m = (n - 1) >> 1, s = [[e, e], [b, e], [e, b], [b, b]];
     if (n % 2) { s.push([m, m]); if (n >= 15) s.push([e, m], [b, m], [m, e], [m, b]); }

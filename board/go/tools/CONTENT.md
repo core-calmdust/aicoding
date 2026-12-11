@@ -1,6 +1,6 @@
 # Go (囲碁) content formats — lessons / openings / puzzles
 
-All content files live in `go/` and are fetched by `go/app.js`. Text shown to players is embedded as
+All content files live in `board/go/` and are fetched by `board/go/app.js`. Text shown to players is embedded as
 **10-language objects** `{ja, en, zh, ko, es, fr, pt, de, hi, ar}` (the page falls back en → ja when a key is
 missing, so authoring ja + en first and filling the rest later is fine). Text may contain `<b>…</b>` and
 `<br>`; coordinates in text are written as GTP points (`D4`, `Q16`) wrapped in `<bdi>` for Arabic safety, e.g.
@@ -15,8 +15,8 @@ missing, so authoring ja + en first and filling the rest later is fine). Text ma
   (Alternative accepted by the page: `"ab": ["D4","C3"], "aw": [...]` lists instead of `stones`.)
 - `view`: optional `[x0, y0, x1, y1]` (inclusive, 0-based, y from the top) — the part of the board shown
   zoomed (used for corner problems on 19x19 / 13x13). Omit for the whole board.
-- Engine tools: `go/tools/golib.mjs` (node) — `load('light'|'strong')`, `policy`, `analyze`, `verifyLine`,
-  `board`, `show`. Rules: `go/rules.js` (`GoRules.Pos`, `replay`, `score`, `coord`, `parseCoord`).
+- Engine tools: `board/go/tools/golib.mjs` (node) — `load('light'|'strong')`, `policy`, `analyze`, `verifyLine`,
+  `board`, `show`. Rules: `board/go/rules.js` (`GoRules.Pos`, `replay`, `score`, `coord`, `parseCoord`).
 
 ## lessons.json
 ```json
@@ -98,7 +98,7 @@ superseded by AI) honestly. `evals` come from the engine.
 ```
 Groups (tabs): `Cap` 石を取る (アタリ・シチョウ・ゲタ・ウッテガエシ・石の下), `LD` 死活 (生き・殺し 1手/3手/5手+),
 `Fight` 攻め合い・手筋 (攻め合い・連絡・切断・ダメヅマリ). 10 themes × 50 = 500.
-Runtime: `go/tsumego.js` exposes `GoTsumego.solve(problem, moves, left, defend)` → `[{m, need}]`
+Runtime: `board/go/tsumego.js` exposes `GoTsumego.solve(problem, moves, left, defend)` → `[{m, need}]`
 (need = attacker moves still needed to reach the goal after this move, counting the move itself when it is the
 attacker's; 0 = the goal can no longer be reached within `left`) and `GoTsumego.reached(problem, pos)`.
 

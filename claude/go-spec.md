@@ -1,6 +1,6 @@
-# 囲碁（go/）仕様
+# 囲碁（board/go/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/go/ （2026-10-22 main に公開）
+URL: https://core-calmdust.github.io/aicoding/board/go/ （2026-10-22 main に公開）
 
 ## ルール
 - 5〜19路（選択肢 19/13/9/7/5＋その他）。日本ルール（地＋アゲハマ）／中国ルール（面積）。単純コウ＋同形反復（スーパーコウ）禁止。
@@ -35,7 +35,7 @@ URL: https://core-calmdust.github.io/aicoding/go/ （2026-10-22 main に公開�
 - puzzles.json：詰碁10テーマ×50＝500問（取る・シチョウゲタ・ウッテガエシ・生き/殺し1手3手・5手以上・攻め合い・手筋）。ソルバー tsumego.js（GoTsumego.solve/reached）、生成 tools/gen-tsumego.mjs、検証 tools/test-tsumego.mjs。対象の石に△印。今日の一問あり。
 
 ## オンライン
-- Firebase はリバーシのプロジェクト reversi-multiplay の節 go/（FIREBASE_ROOT）（2026-11-16 統合）。ルールは reversi/database.rules.json に入る（secrules.py 生成の改ざん対策版）。App Check は reCAPTCHA Enterprise サイトキー設定済み（強制は確認済みリクエストが十分になってから Realtime Database のみ）。共通アカウントの GAME_AUTH に 'go' 追加済み。
+- Firebase はリバーシのプロジェクト reversi-multiplay の節 board/go/（FIREBASE_ROOT）（2026-11-16 統合）。ルールは reversi/database.rules.json に入る（secrules.py 生成の改ざん対策版）。App Check は reCAPTCHA Enterprise サイトキー設定済み（強制は確認済みリクエストが十分になってから Realtime Database のみ）。共通アカウントの GAME_AUTH に 'go' 追加済み。
 - online.js（window.GoOnline）／online-ui.js。日本ルール・コミ6.5固定、盤 v=9/13/19、フィッシャー（9路5分+5秒、13路10分+10秒、19路20分+15秒）。手は K64 2文字（パス '__'）。
 - 部屋で対戦の設定（2026-12-09）：部屋を作る人が盤のサイズ（5〜19路）・ルール（日本／中国、8路以下は中国）・コミ（自動＝ルールの既定／0.5〜7.5）・置石（2〜9、7路以上、コミ0.5）・自分の色（ランダム／黒／白）を選べる（shared/olroom.js、localStorage go-room-opts）。部屋とゲームに `o`（"n=13;r=cn;k=auto;h=2;c=b"）、持ち時間 v はサイズに近い 9/13/19 のもの（tcForN）。online.js `gspec(g)` が o を読み、`rp(g, s)` で置石の初期局面から再生する。置石の対局は黒（下手）が最初に自動でパス '__' を送り、白が先に打つ（記録の1手目は必ずパス、UI は olOff() で1手ずらす）。レート戦は従来どおり（日本ルール・コミ6.5・置石なし）。
 - パス2回後は両クライアントが軽量ネットで死に石判定→先着がトランザクションで結果確定、res/<uid> 一致でレート反映。
@@ -45,7 +45,7 @@ URL: https://core-calmdust.github.io/aicoding/go/ （2026-10-22 main に公開�
 - shared/atlas.js GAMES/UPDATES/READ/NAME_GAMES、atlas/icons3d.js ICONS.go（images/atlas/go.webp、他と同じ大きさにトリミング）、atlas/table3d.js MODELS.go、atlas/i18n.js about.go/hist.go。
 - 3D（五目並べの碁盤モデル atlas/models/goban.js を共用、MODELS.go(live,{n}) を追加。15路は変更なし）：
   - atlas/rules/go.js：ゴイシペン案内のルール整備10ステップ（9路、10言語）。
-  - atlas/games/go.js：ちゃぶ台対局（9/13/19路、日本ルール、パス2回→自動整地、AIは ../go/engine.js、Lv1〜32（ちゃぶ台は分離していないので最強 I〜V も1スレッド）、レベルの rating はEGF換算）。ボードカードは2行目に「持ち時間｜碁盤サイズ」（1行目の強さ｜手番と同じ列）。
+  - atlas/games/go.js：ちゃぶ台対局（9/13/19路、日本ルール、パス2回→自動整地、AIは ../board/go/engine.js、Lv1〜32（ちゃぶ台は分離していないので最強 I〜V も1スレッド）、レベルの rating はEGF換算）。ボードカードは2行目に「持ち時間｜碁盤サイズ」（1行目の強さ｜手番と同じ列）。
   - atlas/skin/go.js：go/?skin=atlas のフル3D（石の落下・取り上げアニメ、最終手、整地の死に石表示、5〜19路で盤再生成、盤デザイン「榧3D」「漆・沈金3D」）。盤の大きさは2D版とほぼ同じ（手前の側面と脚は少しはみ出す）。フル3Dではレッスン・詰碁の拡大表示はせず全盤表示。
   - 3Dの「漆」盤の側面（2026-11-13 作り直し、五目並べと共通の `atlas/models/goban.js`）：canvas で描いた沈金（ベクター調）をやめ、将棋の蒔絵盤と同じ作り方の絵にした（金粉を粒単位で蒔く・高蒔絵の陰影・毛彫り）。4面：正面＝山水楼閣、右＝松に鶴（月・波）、奥＝扇流し（扇に金の飛鶴）、左＝梅に月（老梅・流水）。絵は `images/atlas/shogi3d/go-lacquer-<0…3>.webp` と `-m`（R高さ・G粗さ・B金属）、`atlas/tools/shogi-tex.html` の `makie('go0…go3')` で描いて `shogi-tex.py` で書き出す。材質は蒔絵盤と同じ（金属度 ×0.5、深い透明漆）。
   - atlas/app.js FULL_SKIN に go。
@@ -55,9 +55,9 @@ URL: https://core-calmdust.github.io/aicoding/go/ （2026-10-22 main に公開�
 
 ## 本編のマルチスレッド（2026-11-08）
 - `engine_mt.wasm`（engine.c を `-DMT`、tools/build.sh）：全スレッドで1本の木を育てる tree-parallel MCTS（virtual loss、葉の評価は1スレッドだけ、両方のネットを共有メモリに `net_sel`）。通常版の wasm は1バイトも変わらない。`sw.js`（light）、`mt-helper.js`、`engine.js?…&mt=1`。
-- ベンチマーク `go/bench.html`（noindex・どこからもリンクしない）：本編と同じ分離（sw.js の DIP）と `engine_mt.wasm` で、9路・19路の各5局面をスレッド数 1, 2, 4, 8, …, `hardwareConcurrency` で一定時間読み、visits/s・1スレッド比・効率・1スレッド長時間の基準との最善手一致を表にする。「結果をコピー」で文字列に。`engine.js` の analyze は `job.nodes`（木のノード数の上限）を受け取る。
+- ベンチマーク `board/go/bench.html`（noindex・どこからもリンクしない）：本編と同じ分離（sw.js の DIP）と `engine_mt.wasm` で、9路・19路の各5局面をスレッド数 1, 2, 4, 8, …, `hardwareConcurrency` で一定時間読み、visits/s・1スレッド比・効率・1スレッド長時間の基準との最善手一致を表にする。「結果をコピー」で文字列に。`engine.js` の analyze は `job.nodes`（木のノード数の上限）を受け取る。
 - スレッドを使う：ヒント・形勢の分析・コーチ・検討ボックス、AI の最強 I〜V（28〜32、全スレッド、レート戦も）。1〜27は1スレッドのまま（同じ訪問数では並列の方が弱い）。PRO のスレッド数（訪問数のレベルは既定1、28〜32は全スレッド）を2以上にすると AI の手もスレッドで。情報行に「visits/s」（全スレッドの合計）。測定は MODEL_CARD.md。
 
 ## 対局設定の Pro モード（2026-11-08）
 対局設定の「AIの強さ」の PRO ボタン（`shared/proset.js`、addendum「対局設定の Pro モード」）。探索するレベル（engine.js LEVELS 21〜27：ネット／探索回数／時間、28〜32：強いネット・時間・全スレッド）を元に、項目：思考の制限（時間 0.1〜60 秒／探索回数 1〜2万）、スレッド数（本編のマルチスレッドがオンのとき、どの制限でも。既定1、訪問数の上限は全スレッドの合計）、評価ネット（軽量／強い）。方策だけで打つレベル（1〜20）で変えると、探索する AI になる。ページの `PRO_GO` は engine.js LEVELS の写し。値は `think` の `job.params`（`net`／`visits`／`time`）。レート戦では使わない。戦績のキーは `ai:pro…`、相手名に「PRO」。
-- （2026-11-19）KataGo との比較：`go/tools/katago-ladder.sh <KataGo net> [strong|xl] [訪問数] [局数] [並列数] [KataGo の訪問数…]`（Mac で KataGo を入れて実行。こちらは PRO の訪問数固定の探索を Node で、KataGo は1スレッド maxVisits）。結果は `go/tools/katago-ladder.txt`。`vs-gnugo.mjs` に `AI_NET` / `AI_VISITS`、`workerhost.mjs` を現在の engine.js に合わせて修正（self.location など）。
+- （2026-11-19）KataGo との比較：`board/go/tools/katago-ladder.sh <KataGo net> [strong|xl] [訪問数] [局数] [並列数] [KataGo の訪問数…]`（Mac で KataGo を入れて実行。こちらは PRO の訪問数固定の探索を Node で、KataGo は1スレッド maxVisits）。結果は `board/go/tools/katago-ladder.txt`。`vs-gnugo.mjs` に `AI_NET` / `AI_VISITS`、`workerhost.mjs` を現在の engine.js に合わせて修正（self.location など）。

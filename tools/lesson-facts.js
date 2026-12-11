@@ -15,13 +15,13 @@ const bad = (g, id, msg) => { ((out[g] = out[g] || {})[id] = out[g][id] || []).p
 
 const CHECKS = {
   // (2026-11-23 lesson loop) the go lessons ('go', key = the step's index): every answer (ok / good / half) is a legal move of the
-  // position (go/rules.js), and the life & death steps (live / kill / nakade / corner) are solved exactly (go/tsumego.js, the puzzle
+  // position (board/go/rules.js), and the life & death steps (live / kill / nakade / corner) are solved exactly (board/go/tsumego.js, the puzzle
   // solver): the moves that reach the goal (live = Black lives, kill = Black dies, with best play) are exactly the stored ok moves,
   // and the side not to move could still change the result by moving first (the status depends on who moves — not already settled).
   // Found: 「二眼をつくる（生き）」1問目 had four more living moves than its answer, scored as wrong in the 2D lesson.
   go() {
-    const R = require(path.join(ROOT, 'go/rules.js')), T = require(path.join(ROOT, 'go/tsumego.js')), L = J('go/lessons.json'), g = 'go', EX = { exact: true };
-    const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
+    const R = require(path.join(ROOT, 'board/go/rules.js')), T = require(path.join(ROOT, 'board/go/tsumego.js')), L = J('board/go/lessons.json'), g = 'go', EX = { exact: true };
+    const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'board/go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
     const LD = { live: 'live', kill: 'kill', nakade: 'kill', corner: null, eyes: null };
     const GO_DUP = new Set(['atari', 'escape', 'connect', 'direction', 'ladder', 'eyes', 'net', 'semeai', 'snapback', 'urgent', 'double', 'tesuji']), GO_ALL = [];
     L.steps.forEach(st => { (st.problems || []).forEach((p, i) => GO_ALL.push({ t: `${st.id} problem ${i + 1}`, p, n: p.s.n, s: p.s.stones, turn: p.s.turn }));
@@ -36,7 +36,7 @@ const CHECKS = {
     L.steps.forEach((st, si) => { const K = String(si);
       (st.problems || []).forEach((p, pi) => { const w = `problem ${pi + 1}`, n = p.s.n, pos = R.Pos.from(p.s);
         [...(p.ok || []), ...(p.good || []), ...(p.half || [])].forEach(m => { const i = R.parseCoord(m, n); if (i == null || i < 0 || !pos.tryPlay(i)) bad(g, K, `${w}: ${m} is not a legal move`); });
-        // (2026-11-23 09:50) the 3D words (go/voice-pen-ja.js <step>/<i>.why / .ng) point ([D1] → the green / red spot) only at an empty
+        // (2026-11-23 09:50) the 3D words (board/go/voice-pen-ja.js <step>/<i>.why / .ng) point ([D1] → the green / red spot) only at an empty
         // point of the board, or ([H7]の黒石) at a stone of that colour — found: 「逃げる」1問目 had kept the old problem's point after a rebuild
         for (const f of ['why', 'ng']) for (const [, q, of] of String(VP[st.id + '/' + pi + '.' + f] || '').matchAll(/\[([A-HJ-T](?:1[0-9]|[1-9]))\](の[黒白]石)?/g)) {
           const i = R.parseCoord(q, n), want = of ? (of[1] === '黒' ? 1 : 2) : 0;
