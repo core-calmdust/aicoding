@@ -100,7 +100,7 @@ function readReview() {
   if (args.includes('--shots')) {
     const out = '/tmp/wl-scenes'; fs.mkdirSync(out, { recursive: true });
     const q = await b.newPage();
-    await q.goto(process.env.URL || 'http://localhost:8765/lampblack/', { waitUntil: 'load' });
+    await q.goto(process.env.URL || 'http://localhost:8765/deduction/lampblack/', { waitUntil: 'load' });
     for (const [w, h, mob, tag] of [[1280, 560, false, 'pc'], [390, 390, true, 'sp']]) {
       await q.setViewport({ width: w, height: h, isMobile: mob });
       for (const kind in SC) for (const loc in SC[kind]) for (const night of [false, true]) {

@@ -1,4 +1,4 @@
-/* 嵐影館 — 音。効果音（鐘・遠吠え・風・糸・頁・会話音）は合成、音楽は ../../lampblack/audio/ の2曲（物語・集会）。
+/* 嵐影館 — 音。効果音（鐘・遠吠え・風・糸・頁・会話音）は合成、音楽は ../lampblack/audio/ の2曲（物語・集会）。
    効果音と音楽は別の経路で音量を分け、最後に圧縮器を通して割れないようにする。 */
 (function (root) {
   'use strict';
@@ -45,8 +45,8 @@
     bgm.gain.setTargetAtTime(BGM * mv, back, .9);
     duckUntil = back;
   }
-  // the recorded bell and howl (../../lampblack/audio/); the synthesised ones below stand in until they load
-  const SAMPLE = { bell: '../../lampblack/audio/bell.mp3?v=1', wolf: '../../lampblack/audio/wolf.mp3?v=1', door: '../../lampblack/audio/door.mp3?v=1' }, smp = {};
+  // the recorded bell and howl (../lampblack/audio/); the synthesised ones below stand in until they load
+  const SAMPLE = { bell: '../lampblack/audio/bell.mp3?v=1', wolf: '../lampblack/audio/wolf.mp3?v=1', door: '../lampblack/audio/door.mp3?v=1' }, smp = {};
   function loadSample(k) { if (!smp[k] && ac) smp[k] = fetch(SAMPLE[k]).then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then(buf => (smp[k + ':buf'] = buf)).catch(() => { delete smp[k]; return null; }); return smp[k]; }
   function playSample(k, gain, t) {
     const buf = smp[k + ':buf']; if (!buf) { loadSample(k); return false; }
@@ -138,7 +138,7 @@
   }
 
   /* ---------- music: two tracks, crossfaded at their ends so they loop without a seam ---------- */
-  const TRACK = { story: { src: '../../lampblack/audio/story.mp3?v=1', from: 0, to: 108.2 }, meeting: { src: '../../lampblack/audio/meeting.mp3?v=1', from: .6, to: 92.6 }, gameover: { src: '../../lampblack/audio/gameover.mp3?v=1', from: 0, to: 149.3 }, clear: { src: '../../lampblack/audio/clear.mp3?v=1', from: 0, to: 180.4 } };
+  const TRACK = { story: { src: '../lampblack/audio/story.mp3?v=1', from: 0, to: 108.2 }, meeting: { src: '../lampblack/audio/meeting.mp3?v=1', from: .6, to: 92.6 }, gameover: { src: '../lampblack/audio/gameover.mp3?v=1', from: 0, to: 149.3 }, clear: { src: '../lampblack/audio/clear.mp3?v=1', from: 0, to: 180.4 } };
   const bufs = {}; let cur = null, want = null;
   function load(name) {
     if (!bufs[name]) bufs[name] = fetch(TRACK[name].src).then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).catch(() => { delete bufs[name]; return null; });
