@@ -919,7 +919,7 @@ const G = {
     if (gh.k === 'bal' && gh.st !== 'caught') { const bx = x, by = y - 16; line(g, x, y - 6, bx + Math.sin(gh.t / 15) * 2, by + 6, '8'); disc(g, bx, by, 6, gh.lit ? 'p' : 'u'); disc(g, bx - 2, by - 2, 2, gh.lit ? 's' : 'w'); R(g, bx - 1, by + 6, 2, 2, gh.lit ? 'p' : 'u'); }
     const w = gh.k === 'pop' ? 4 : gh.k === 'imp' || gh.k === 'bal' ? 6 : 8;
     if (gh.lit) D.spr('glow', x - 7, y - 7, { a: 0.35, tint: 'l' });
-    D.spr(D0.spr + (gh.lit ? '_lit' : f ? '1' : '0'), x - w + shake, y - w - (gh.k === 'imp' ? 6 : 0) + (gh.k === 'imp' ? 0 : 0), { flip: false });
+    D.spr(D0.spr + (gh.lit ? '_lit' : f && BB.SPR[D0.spr + '1'] ? '1' : '0'),   /* bal has one frame */ x - w + shake, y - w - (gh.k === 'imp' ? 6 : 0) + (gh.k === 'imp' ? 0 : 0), { flip: false });
     // the capture ring fills round a ghost in the light
     if (gh.cap > 0) { const k = gh.cap / (D0.cap * this.capMul()), rr = w + 4, y = gh.k === 'imp' ? gh.y - S.cam.y - 6 : gh.y - S.cam.y; fill(g, 'x'); for (let i = 0; i < 24 * k; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2; g.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); } }
   },
