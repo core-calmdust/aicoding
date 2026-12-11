@@ -6,8 +6,8 @@
 // moment of the stage's clockwork (def.period: lifts, elevators, swinging ropes, fading floors; the moment is part of the
 // state). Each action is played frame by frame through physics.js: walks, jumps (short / full, standing / running,
 // steering late), climbs, reaching for the next vine, leaps, letting go, bars, ropes released at many moments, waiting.
-// Falling into the water or off the screen is a miss (not a way). Enemies are not in the search (they move; the game
-// keeps them off the narrow places).
+// Falling into the water or off the screen is a miss (not a way). The sides wrap, as in the game. Enemies are not in the
+// search (they move), but nothing to take may hang in a spider's path (checked apart).
 //   node tools/bitbox-tatan-reach.js [stage | t<lesson> | all]   (stage numbers from 1; "t3" = tutorial lesson 3)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const sb = { console, Math, Uint8Array, Object, Array, Error, JSON }; sb.window = sb; vm.createContext(sb);
@@ -119,5 +119,11 @@ function check(def) {
   L.fans.forEach((d, i) => { if (!fans.has(i)) miss.push(`fan(${(d.x - 4) / 8},${d.y / 8})`); });
   L.items.forEach((d, i) => { if (!items.has(i)) miss.push(`item(${(d.x - 4) / 8},${d.y / 8})`); });
   if (L.goal && !goal) miss.push('GOAL');
+  // what the search cannot see: a spider's thread. Nothing to take may hang in its path (it would be a trap in play)
+  for (const sp of L.spawns) if (sp.type === 'spider') {
+    const y0 = sp.y, y1 = (sp.y1 || 150) + 6 + 14;
+    L.dango.forEach(d => { if (Math.abs(d.x - sp.x) < 16 && d.y > y0 && d.y - 14 < y1) miss.push(`dango(${(d.x - 4) / 8},${(d.y / 8).toFixed(1)}) ON SPIDER THREAD`); });
+    L.fruit.forEach(d => { if (Math.abs(d.x - sp.x) < 14 && d.y > y0 && d.y - 14 < y1) miss.push(`fruit(${d.x},${d.y}) ON SPIDER THREAD`); });
+  }
   return { ok: !miss.length && !trap.length, states: seen.size, dango: `${got.size}/${L.dango.length}`, miss, trap: trap.slice(0, 8).concat(trap.length > 8 ? ['…+' + (trap.length - 8)] : []), ms: Date.now() - t1 };
 }
