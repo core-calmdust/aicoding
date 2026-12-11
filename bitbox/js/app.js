@@ -291,7 +291,8 @@ function startFromAttract() {
   const sv = GameSave.get(SAVE);
   if (sv && sv.S) {
     overlay('cont', T('contQ'), [{ k: 'cont', label: T('cont') + ' — STAGE ' + (sv.S.stage + 1) + (sv.S.round > 1 ? ' / ROUND ' + sv.S.round : '') }, { k: 'new', label: T('newg') }], `<p style="text-align:center;color:#a49bd0">${GameSave.when(sv.at, lang)}</p>`, k => {
-      if (k === 'cont') { Chip.sfx('coin'); game.restore(JSON.parse(JSON.stringify(sv.S))); runSid = sv.sid; Chip.play(MochiStages[game.S.stage].music); setView('play'); }
+      // a save is good for one go (こあ 2026-12-11「再開したらセーブデータは消して、テンポラリなセーブに」): taken out as it is resumed
+      if (k === 'cont') { Chip.sfx('coin'); GameSave.clear(SAVE); game.restore(JSON.parse(JSON.stringify(sv.S))); runSid = sv.sid; Chip.play(MochiStages[game.S.stage].music); setView('play'); }
       else if (k === 'new') startNew();
     });
     return;
