@@ -866,12 +866,59 @@ const G = {
     D.spr('star', 268, 0); D.text(String(S.stars).padStart(2, '0'), 312, 0, 'm', { a: 'r' });
     const pr = Math.max(0, Math.min(1, this.Wd.P.x / L.goal[0])); D.rect(272, 11, 40, 1, '3'); D.rect(272 + Math.round(38 * pr), 9, 3, 5, 'G');
   },
+  // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): the house lights go down,
+  // red curtains swing in with a scalloped valance, a lamp throws a warm circle on the paper screen, and the stage number
+  // rises into it as shadow puppets on sticks (each letter bobbing on its own), Kage cheering beside them; the room's
+  // name hangs on a paper tag. The curtains draw back and the light goes as the show starts
   drawIntro() {
-    const S = this.S, def = this.def(), k = Math.min(1, S.t / 16);
-    if (S.t > 110) return;
-    D.rect(0, 84, SW, 70 * k, '0'); D.rect(0, 84, SW, 1, 'G'); D.rect(0, 84 + 70 * k - 1, SW, 1, 'G');
-    if (S.t > 16) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'G', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 40) { const again = S.t0; if (this.ja()) this.jtext(again ? JA.again : JA.intro[S.stage], 160, 128, 'm', { a: 'c' }); else D.text(again ? 'TRY AGAIN!' : INTRO_Q[S.stage], 160, 130, 'm', { a: 'c' }); }
+    const S = this.S, def = this.def(), t = S.t, C = BBCard, again = S.t0;
+    if (t > 92) return;
+    const shut = C.out(C.k(t, 0, 12)), part = C.inn(C.k(t, 72, 90)), lamp = C.out(C.k(t, 6, 20)) * (1 - C.k(t, 70, 84));
+    C.dim(SW, SH, '0', 10 * shut * (1 - part), PY, SH);
+    // the lamp's circle on the screen: dithered warm rings
+    const cx = 160, cy = 104, rx = Math.round(96 * lamp), ry = Math.round(50 * lamp);
+    if (rx > 4) {
+      const rings = [['c', 1, 8], ['b', 0.86, 12], ['G', 0.72, 16], ['a', 0.52, 16], ['D', 0.3, 16]];
+      for (const [c, f, lv] of rings) {
+        const ax = rx * f, ay = ry * f;
+        for (let y = -Math.floor(ay); y <= ay; y++) { const hw = Math.round(ax * Math.sqrt(1 - (y * y) / (ay * ay))); if (lv >= 16) D.rect(cx - hw, cy + y, hw * 2 + 1, 1, c); else C.dith(cx - hw, cy + y, hw * 2 + 1, 1, c, lv); }
+      }
+    }
+    // the letters: puppets raised on sticks into the light
+    if (t > 12 && lamp > 0.3) {
+      const head = 'STAGE ' + C.num(S), sty = { s: 3, sp: head.length > 7 ? -2 : 0, fill: ['0'], ol2: 'd', ow2: 1, sh: 'c', sd: 2, a: 'c' };
+      const w = C.w(head, sty), x0 = cx - (w >> 1), by = cy - 20;
+      if (S.round > 1) D.text('ROUND ' + S.round, cx, by - 13, 'e', { a: 'c', sh: false });
+      C.big(head, cx, by, Object.assign(sty, { fx: (i, n, ch) => {
+        const k = C.out(C.k(t, 12 + i * 2, 26 + i * 2)); if (k <= 0 || ch === ' ') return { hide: 1 };
+        const dy = Math.round((1 - k) * 50 + Math.sin(t / 6 + i * 1.3) * 1.5), sx = x0 + i * (24 + sty.sp) + 10;
+        for (let y = by + 22 + dy; y < cy + ry - 4; y++) D.px(sx, y, (y & 3) ? '0' : 'e');   // its stick
+        return { dy };
+      } }));
+      // Kage cheering on the left, in the light's edge
+      if (t > 24) D.spr((t >> 4) & 1 ? 'kage_cheer' : 'kage', cx - rx + 6, cy + 6 + Math.round(Math.sin(t / 5) * 1));
+    }
+    // the room's name on a paper tag
+    if (t > 26 && lamp > 0.5) {
+      const k = C.out(C.k(t, 26, 36)), w = D.tw(def.name) + 16, x = cx - (w >> 1), y = cy + 14 - Math.round((1 - k) * 10);
+      D.rect(cx, y - 6, 1, 6, 'e'); D.rect(x + 2, y + 2, w, 13, 'd'); D.rect(x, y, w, 13, 'D'); D.frame(x, y, w, 13, 'F'); D.px(x + 3, y + 3, 'F');
+      D.text(def.name, cx, y + 3, 'e', { a: 'c', sh: false });
+    }
+    // the line under the light
+    if (t > 34 && t < 76) {
+      const q = again ? (this.ja() ? JA.again : 'TRY AGAIN!') : (this.ja() ? JA.intro[S.stage] : INTRO_Q[S.stage]);
+      if (this.ja()) this.jtext(q, cx, cy + ry + 8, 'm', { a: 'c' }); else D.text(q, cx, cy + ry + 12, 'm', { a: 'c' });
+    }
+    // the curtains: a valance along the top and two drapes that close in and then draw back
+    const dw = Math.round(30 * shut * (1 - part));
+    if (dw > 0) for (const side of [0, 1]) {
+      const x0 = side ? SW - dw : 0;
+      D.rect(x0, PY, dw, WH - PY, 'q');
+      for (let x = x0; x < x0 + dw; x++) { const f = ((x - (side ? SW : 0)) % 12 + 12) % 12; if (f < 2) D.rect(x, PY, 1, WH - PY, 'r'); else if (f === 5 || f === 6) D.rect(x, PY, 1, WH - PY, 'p'); }
+      const tx = side ? x0 + 3 : x0 + dw - 9; if (dw > 12) { D.rect(tx, 132, 6, 4, 'm'); D.rect(tx + 1, 136, 4, 8, 'n'); D.rect(tx + 2, 144, 2, 3, 'm'); }
+    }
+    const vh = Math.round(14 * shut * (1 - part));
+    if (vh > 0) { D.rect(0, PY, SW, vh, 'q'); for (let x = 0; x < SW; x += 16) { C.disc(x + 8, PY + vh, 8, 'q'); D.rect(x + 7, PY + vh + 4, 2, 2, 'm'); } D.rect(0, PY + 2, SW, 1, 'm'); }
   },
   drawClear() {
     const S = this.S, T = S.tally;

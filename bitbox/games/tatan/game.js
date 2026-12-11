@@ -943,13 +943,48 @@ const G = {
     else { D.text('BONUS', 312, 0, 'p', { a: 'r' }); D.text(D.num(S.bonus, 4), 312, 8, S.bonus <= 1000 && (S.frame >> 4) & 1 ? 'p' : '7', { a: 'r' }); }
     if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 28, 4, '1'); const pk = S.pow / this.powT(); D.rect(74, 10, Math.ceil(28 * pk), 4, pk > 0.5 ? 'x' : pk > 0.2 ? 'm' : 'p'); }
   },
+  // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): a plank signboard in a
+  // bamboo frame drops on two vines and swings to rest, the stage number hops onto it letter by letter in white paint,
+  // a smaller plank with the stage's name dangles under it a beat behind, Tsukimi climbs the left vine, and the Mochi
+  // King's word sits under it all. The sign is yanked back up as READY! comes
   drawIntro() {
-    const S = this.S, def = STAGES[S.stage], k = Math.min(1, S.t / 20), bh = this.ja() ? 88 : 76;
-    D.rect(0, 84, 320, bh * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + bh * k - 1, 320, 1, 'm');
-    if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 50) {
-      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + JA.round : JA.quotes[S.stage % JA.quotes.length]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 150, '8', { a: 'r' }); }
-      else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage % QUOTES.length]; D.text(q, 160, 132, 'p', { a: 'c' }); D.text('- MOCHI KING', 312, 146, '8', { a: 'r' }); }
+    const S = this.S, def = STAGES[S.stage], t = S.t, C = BBCard, ja = this.ja();
+    C.dim(SW, SH, '1', 9 * C.k(t, 0, 12) * (1 - C.k(t, 134, 150)), OY, SH);
+    const drop = C.out(C.k(t, 0, 16)), up = C.inn(C.k(t, 130, 146));
+    const sway = t >= 16 ? Math.round(C.swing(t - 16, 34, 26) * 6) : 0;
+    const W = 212, H = 50, sx = 160 - W / 2 + sway, sy = Math.round(54 - (1 - drop) * 120 - up * 140 + (t >= 16 && t < 22 ? 2 : 0));
+    if (sy + H + 40 < OY) return;
+    const g = D.g; g.save(); g.beginPath(); g.rect(0, OY, SW, SH - OY); g.clip();
+    // the vines, with leaves
+    for (const vx of [sx + 26, sx + W - 27]) {
+      const x0 = vx - sway; for (let y = OY; y < sy + 2; y++) { const x = Math.round(x0 + (vx - x0) * (y - OY) / Math.max(1, sy - OY)); D.rect(x, y, 2, 1, (y >> 2) & 1 ? 'i' : 'h'); if (y % 11 === 0) { D.rect(x + 2, y - 1, 4, 2, 'g'); D.px(x + 5, y - 2, 'h'); } if (y % 11 === 6) { D.rect(x - 4, y, 4, 2, 'h'); D.px(x - 5, y + 1, 'g'); } }
+    }
+    // the board: three planks with grain, nails, a bamboo frame
+    D.rect(sx + 3, sy + 3, W, H, '0');
+    for (let i = 0; i < 3; i++) { const py = sy + 4 + i * 14; D.rect(sx, py, W, 13, i === 1 ? 'c' : 'd'); D.rect(sx, py, W, 1, 'b'); D.rect(sx, py + 13, W, 1, 'f'); for (let k = 0; k < 5; k++) { const gx = sx + 10 + ((i * 53 + k * 41) % (W - 30)); D.rect(gx, py + 3 + (k % 3) * 3, 12 + (k * 7) % 10, 1, 'e'); } }
+    for (const by of [sy, sy + H - 4]) { D.rect(sx - 4, by, W + 8, 4, 'h'); D.rect(sx - 4, by, W + 8, 1, 'g'); D.rect(sx - 4, by + 3, W + 8, 1, 'i'); for (let x = sx + 8; x < sx + W; x += 26) D.rect(x, by, 1, 4, 'j'); }
+    for (const bx of [sx - 4, sx + W]) { D.rect(bx, sy, 4, H, 'h'); D.rect(bx, sy, 1, H, 'g'); D.rect(bx + 3, sy, 1, H, 'i'); }
+    for (const [nx, ny] of [[sx + 6, sy + 8], [sx + W - 7, sy + 8], [sx + 6, sy + H - 10], [sx + W - 7, sy + H - 10]]) { D.rect(nx - 1, ny - 1, 3, 3, '9'); D.px(nx - 1, ny - 1, '8'); }
+    // the stage number hops on
+    if (S.round > 1) D.text('ROUND ' + S.round, 160 + sway, sy + 6, 'l', { a: 'c', sh: 'e' });
+    const head = 'STAGE ' + C.num(S), sty = { s: 3, sp: head.length > 7 ? -2 : 0, fill: ['7', 'D', 'D', 'a', 'a', 'G', 'b'], ol: 'f', sh: 'e', sd: 2, a: 'c' };
+    C.big(head, 160 + sway, sy + (S.round > 1 ? 16 : 14), Object.assign(sty, { fx: i => { const k = C.k(t, 14 + i * 4, 24 + i * 4); return k <= 0 ? { hide: 1 } : k < 1 ? { dx: -(1 - k) * 18, dy: -Math.sin(k * Math.PI) * 14 } : null; } }));
+    // the name plank, a beat behind the big sign
+    if (t > 30) {
+      const s2 = t >= 34 ? Math.round(C.swing(t - 34, 30, 22) * 8) : 0, nw = D.tw(def.name) + 20, ny = sy + H + 10 + Math.round((1 - C.out(C.k(t, 30, 40))) * -12), nx = 160 - (nw >> 1) + sway + s2;
+      for (const rx of [nx + 6, nx + nw - 7]) for (let y = sy + H; y < ny; y++) D.px(rx + Math.round((sway - (sway + s2)) * (ny - y) / 14), y, (y & 1) ? 'F' : 'E');
+      D.rect(nx + 2, ny + 2, nw, 13, '0'); D.rect(nx, ny, nw, 13, 'e'); D.rect(nx, ny, nw, 1, 'd'); D.rect(nx, ny + 12, nw, 1, 'f');
+      D.text(def.name, nx + (nw >> 1), ny + 3, 'l', { a: 'c', sh: 'f' });
+    }
+    // Tsukimi climbing the left vine
+    if (t > 20) { const k = C.k(t, 20, 120), vx = sx + 27 - Math.round(sway * 0.3), vy = Math.round(sy - 18 - k * 14); D.spr((t >> 3) & 1 ? 'py_climb0' : 'py_climb1', vx - 8, vy); }
+    g.restore();
+    // the Mochi King's word, on a dark band
+    if (t > 50 && t < 132) {
+      const by = 150, bh = ja ? 40 : 30;
+      D.rect(0, by, SW, bh, '0'); D.rect(0, by, SW, 1, 'h'); D.rect(0, by + bh - 1, SW, 1, 'h');
+      if (ja) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + JA.round : JA.quotes[S.stage % JA.quotes.length]; this.jtext(C.type(q, t - 50, 0.5), 160, by + 4, 'p', { a: 'c' }); if (t > 90) this.jtext(JA.sig, 312, by + 22, '8', { a: 'r' }); }
+      else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage % QUOTES.length]; D.text(C.type(q, t - 50, 0.8), 160, by + 6, 'p', { a: 'c' }); if (t > 96) D.text('- MOCHI KING', 312, by + 18, '8', { a: 'r' }); }
     }
   },
   drawSelect() {
