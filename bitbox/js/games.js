@@ -6,7 +6,7 @@
 window.BB_LIST = [
   { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=17', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=9', 'games/mochi/music.js?v=16', 'games/mochi/jpfont.js?v=7', 'games/mochi/game.js?v=41', 'games/mochi/cab/art.js?v=2', 'games/mochi/cab/cabinet.js?v=7'] },
 ];
-window.BB_APP = 'js/app.js?v=20';
+window.BB_APP = 'js/app.js?v=21';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);
