@@ -39,15 +39,15 @@ $('optFull').onclick = () => toggleFull();
 
 /* ---------------- sound ---------------- */
 Chip.defineBank(MochiMusic.insts); Chip.addSongs(MochiMusic.songs); Chip.addSfx(MochiMusic.sfx);
-// The chip is made as the page opens, so the title song (the OP) starts at once where the browser lets a page play
-// sound by itself (e.g. Chrome after a click on this site). Elsewhere the browser holds the audio until the first
-// click / tap / key: the title song is already queued, so it starts on that very first touch, and until then a line
-// under the start hint says so (こあ 2026-12-11「ゲームを読み込んだときにOP曲が流れない」).
+// The chip is made as the page opens. The cabinet stands silent in the hall; choosing it zooms in to the screen, the title
+// comes up there and the title song (the OP) starts once the camera has arrived (こあ 2026-12-11「筐体を選択したら画面が拡大して、
+// タイトル画面が出て、音楽がなる」). Without the 3D hall the screen is in front from the start and the OP plays as before.
+// Where the browser holds audio until the first click / tap / key, a line under the start hint says so.
 let audioOn = false;
 function sndLive() { return !!(Chip.ctx && Chip.ctx.state === 'running'); }
 Chip.init().then(ok => {
   if (!ok) return; applySet();
-  if (!game.playing() && !Chip.cur) Chip.play('title');
+  if (view === 'play' && !game.playing() && !Chip.cur) Chip.play('title');
   Chip.ctx.addEventListener('statechange', hint);
   if (document.hidden || !document.hasFocus()) { away = true; Chip.ctx.suspend(); }
   hint();
@@ -55,7 +55,7 @@ Chip.init().then(ok => {
 function unlock() {
   away = false; Chip.resume();
   if (audioOn) return; audioOn = true;
-  if (Chip.ready && !game.playing() && !Chip.cur) Chip.play('title');
+  if (Chip.ready && view === 'play' && !wantOP && !game.playing() && !Chip.cur) Chip.play('title');
   setTimeout(hint, 50);
 }
 addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
@@ -196,7 +196,7 @@ function hint() {
   const show = !game.playing() && !ovKind;
   el.hidden = !show; if (!show) return;
   el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
-  if (Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
+  if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
   // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
   if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
   el.style.bottom = (isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : 24) + 'px';
@@ -299,7 +299,10 @@ function startFromAttract() {
   }
   startNew();
 }
-function toAttract() { resume(); game.S = game.attractState(); Chip.play('title'); setView('show'); }
+function toAttract() { resume(); game.S = game.attractState(); Chip.stop(); wantOP = false; setView('show'); }
+// from the hall: step up to the cabinet. The camera zooms in to the title screen; the OP starts when it arrives (in loop)
+let wantOP = false;
+function approach() { game.S = game.attractState(); Chip.stop(); Chip.sfx('select'); setView('play'); if (has3d) wantOP = true; else Chip.play('title'); }
 // after a game the camera stays on the screen (title / BEST 10 run there): START or A plays again at once (こあ 2026-12-11)
 game.onEnd = () => { const sv = GameSave.get(SAVE); if (sv && sv.sid === runSid) GameSave.clear(SAVE); runSid = null; document.body.classList.add('attract'); hint(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.playing() && !paused && !ovKind) pauseMenu(); });
@@ -326,8 +329,8 @@ document.querySelectorAll('.pb').forEach(b => {
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { IN.up(k, 4); b.classList.remove('on'); });
 });
 // tap the cabinet / screen to start (attract)
-$('gl').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') IN.last = 'touch'; if (!game.playing() && !ovKind && view === 'show') { if (has3d && Cab.busy()) return; startFromAttract(); } });
-$('scr').addEventListener('pointerdown', e => { if (!game.playing() && !ovKind) startFromAttract(); });
+$('gl').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') IN.last = 'touch'; if (!game.playing() && !ovKind && view === 'show') { if (has3d && Cab.busy()) return; approach(); } });
+$('scr').addEventListener('pointerdown', e => { if (!game.playing() && !ovKind) (view === 'show' ? approach : startFromAttract)(); });
 addEventListener('touchstart', () => { if (IN.last !== 'touch') { IN.last = 'touch'; placeScreen(); hint(); } }, { passive: true });
 
 /* ---------------- full screen (F key, the options) ---------------- */
@@ -369,7 +372,7 @@ function loop(now) {
     let n = 0;
     while (acc >= th && n < 4) {
       acc -= STEP; n++;
-      if (!game.playing()) { if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) startFromAttract(); } }
+      if (!game.playing()) { if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) (view === 'show' ? approach : startFromAttract)(); } }
       else if (IN.p('st') && !['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear'].includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       game.step();
       IN.endStep();
@@ -380,7 +383,7 @@ function loop(now) {
   if (has3d) {
     Cab.frame(now);
     const busy = Cab.busy();
-    if (wasBusy && !busy && view === 'play') { placeScreen(); $('scr').hidden = false; }
+    if (wasBusy && !busy && view === 'play') { placeScreen(); $('scr').hidden = false; if (wantOP) { wantOP = false; if (!game.playing() && !Chip.cur) Chip.play('title'); } }
     if (!wasBusy && busy) $('scr').hidden = true;
     wasBusy = busy;
   }
