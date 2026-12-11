@@ -731,7 +731,7 @@
     pct: ['強いソフトどうしの対局の{a}%が、この手を選んでいるコン。', '実戦では{a}%がこの手。いちばん多いの！', '強いソフトの対局の{a}%で指された、定跡の本筋の手。', 'この場面では{a}%の対局がこれを選ぶの。覚えておいてね。', '{a}%の対局で選ばれた、いちばん多い手なの。', '実戦の{a}%で指されている、おなじみの手！'],
     // (2026-12-11) the engine-made problems of the even-game openings Floodgate never plays (s.eng: 筋違い角・鬼殺し … engprobs.js)
     askE: ['{s}の番だコン。相手が手順から外れたよ。いちばん良い手はどれかな？', '『{n}』のこの場面、{s}ならどう指す？', 'さあ{s}の一手！ 相手の手をよく見て、いちばん良い手を探してみて。', '{s}の番。ここではっきり良い手が一つあるの。わかるかな？', '手順を外れた『{n}』だコン。{s}の一手を考えてみて！'],
-    cpE: ['相手が手順から外れたところを、見のがさない一手コン。', 'ここは、この手がいちばん確かなの。', '手順を外れられても、あわてずにこの手！', '筋のいい一手コン。覚えておいてね！'],
+    cpE: ['相手が手順から外れたところを、見のがさない一手！', 'ここは、この手がいちばん確かなの。', '手順を外れられても、あわてずにこの手！', '筋のいい一手。覚えておいてね！'],
     leadE: ['正解は{m}だったコン。', 'ここは{m}を指したかったね。', 'いちばんは{m}！', '答えは{m}！'],
     cp: ['駒落ちの定跡でも、この手が本筋だコン。', 'この形では、これがいちばん確かな手なの。', 'ほかの手より、駒の働きがはっきり良くなる手。', '駒の多さを生かす、まっすぐな一手！', '上手の手薄なところをつく手なの。', '下手らしい、筋のいい手コン！'],
     lead: ['{m}が定跡の手。', '正解は{m}だったコン。', 'ここは{m}を指したかったね。', '本筋は{m}なの。', 'いちばんは{m}！', '定跡は{m}だったの。', 'ここは{m}が本筋コン。', '答えは{m}！'],
@@ -873,6 +873,7 @@
     if (F.bopen) return Q('b', ['角の通り道を見てみて。', '角のななめの道に注目！', '歩を動かしたら、角の利きはどう変わるかな？', '角が働くには、何が必要？']);
     if (F.clash) return Q('cl', ['相手の歩とのにらみ合いに注目！', '歩と歩の向かい合いを見てみて。', 'そろそろ戦いを始める？']);
     if (F.guard) return Q('gd', ['玉のまわりの守りを見てみて。', '玉のそばに、まだすき間がない？', '囲いを作るなら、どの駒が近づくといいかな？', '守りの駒、玉から遠くない？', '玉をもっと安心させる手は？']);
+    if (cp === 'e') return Q('cpE', ['指したあと、駒がどう働くか想像してみて。', '相手の最後の一手で、何が変わったかな？', '盤全体を見て、いちばん働く手を探してみて。']);   // (the even-game engine problems, s.eng: no handicap words)
     if (cp) return Q('cp2', ['駒の多さを、どう生かすかな？', '指したあと、駒がどう働くか想像してみて。', '駒落ちの定跡の形、思い出せる？']);
     if (line === 'off') return Q('lc', ['完成した形を思い出してみて！', '指したあとの形を想像してみてね。', '囲いの形を頭に浮かべてみて！', '組み上がりまで、あと何手かな？', '囲いのどこが、まだ空いているかな？']);   // (the castles off the line: no line to recall)
     if (line) return Q('ln', ['完成した形を思い出してみて！', '指したあとの形を想像してみてね。', '手順の次の一手、思い出せる？', '囲いの形を頭に浮かべてみて！', '組み上がりまで、あと何手かな？']);
@@ -984,7 +985,7 @@
     const pc = c => Math.max(1, Math.round(c / N * 100)), cnt = new Map(C), FA = shFacts(o.pos, A), rep = (t, q) => t.replace(/\{([ns])\}/g, (_, x) => q[x]);
     const eg = cp && !handi, ask = rep((eg ? SHJ_OP.askE : cp ? SHJ_OP.askCp : SHJ_OP.ask)[k % 5], { n: name, s: side });
     const w = shWhyJa(FA, v), t0 = eg ? v('cpE', SHJ_OP.cpE) : cp ? v('cpT', SHJ_OP.cp) : v('pct', SHJ_OP.pct).replace('{a}', pc(cnt.get(A) || 0)), t = /コン/.test(w) ? t0.replace('コン。', 'の。').replace('コン！', '！') : t0;
-    const fq = v('fq', [0, 1, 2, 3]), ct = v('ct', [0, 1, 2, 3]), lead = eg ? v('leadE', SHJ_OP.leadE) : v('lead', SHJ_OP.lead), ch = V.cheer(i), so = V.soft(i), pu = V.push(i), sh = shShortJa(FA), hint = shHintJa(FA, k, cp, v);
+    const fq = v('fq', [0, 1, 2, 3]), ct = v('ct', [0, 1, 2, 3]), lead = eg ? v('leadE', SHJ_OP.leadE) : v('lead', SHJ_OP.lead), ch = V.cheer(i), so = V.soft(i), pu = V.push(i), sh = shShortJa(FA), hint = shHintJa(FA, k, eg ? 'e' : cp, v);
     const good = u => {
       if (u && u !== A && cnt.has(u)) return shJoin(ch, cp ? `{x}も悪くない手コン。でも{m}なら${sh}から、ほんの少し上なの。` : `{x}もよく指される手！ 実戦では${pc(cnt.get(u))}%、いちばん多い{m}も${pc(cnt.get(A))}%で、どっちも本筋なの。`);
       const fl = shFleeJa(o.pos, A), fw = fl ? [`ねらわれていた${fl}を、取られないマスへ逃がす手。`, `${fl}がねらわれていたから、まずは安全なマスへよける手。`][k % 2] : '';
@@ -1017,8 +1018,8 @@
       if (this.p) return this.p;
       const voice = fetch('../board/shogi/voice-fox-ja.js?v=10').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
       const rep = getJ('../board/shogi/lesson-replies.json?v=9').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: board/shogi/tools/lesson-replies.js)
-      return (this.p = Promise.all([voice, rep, getJ('../board/shogi/lessons.json?v=30261204d3'), getJ('../board/shogi/openings.json?v=20261204b11'),
-        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../board/shogi/openings-${c}.json?v=20261204b11`).catch(() => ({ sets: [] })))])
+      return (this.p = Promise.all([voice, rep, getJ('../board/shogi/lessons.json?v=30261204d3'), getJ('../board/shogi/openings.json?v=20261211e1'),
+        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../board/shogi/openings-${c}.json?v=20261211e1`).catch(() => ({ sets: [] })))])
         .then(([_, _r, ls, op, ...more]) => {
           const sets = op.sets.slice(); more.forEach((m, i) => (m.sets || []).forEach(s => { s.cat = s.cat || ['beg', 'mid', 'adv', 'sp', 'new', 'castle'][i]; if (!sets.some(x => x.id === s.id)) sets.push(s); }));
           sets.forEach(s => { if (!s.cat) s.cat = s.handi ? 'handi' : 'mid'; });
