@@ -73,7 +73,7 @@
 
 ### 段階3の続き（スキン100種・ガチャ1つ・モーダルの閉じる、2026-12-02）
 - 一覧 `claude/shared-skins-sheet.webp`（100種）。描き方 `tools/shared-skins/compose.js`（フェルトの小物 約70種を並べて情景を組む：空・太陽／月／星／雲・遠くの丘と家並み・手前の丘・建物や行事の飾り・ゲームの道具・図鑑のキャラ3〜5体）。1枚ずつ一覧で検品し、手直し：七夕の笹の葉（線→葉の形）、三日月のボート（吊るした星・小舟を足す）、空にのぼるランタン（静止画にもランタン）、パレードの数字（回転の中心のずれ）、全体に小物を1.5倍・遠景の丘と家並み・鳥・旗を足して「すかすか」を解消。
-- 確認：`node tools/shared-chars/modal-check.js`（4作×4幅×14言語＝224画面、問題0）、`node tools/shared-skins/check.js`（数独・すぴーど・さんすうクロス×4画面サイズ×ja/de/ar×明暗）、`PORT=8799 node hitofude/tools/skins.js`（24回、問題0）、`node tools/shared-chars-test.js`（全部合格）、`node tools/gacha-econ-test.js`（187 ok）。モーダルの画像 `claude/shared-modal-check/`（ゲーム×ガチャ／図鑑×320・390幅、ja・de・ru・fr・hi・ar を並べた一覧）。
+- 確認：`node tools/shared-chars/modal-check.js`（4作×4幅×14言語＝224画面、問題0）、`node tools/shared-skins/check.js`（数独・すぴーど・さんすうクロス×4画面サイズ×ja/de/ar×明暗）、`PORT=8799 node puzzle/hitofude/tools/skins.js`（24回、問題0）、`node tools/shared-chars-test.js`（全部合格）、`node tools/gacha-econ-test.js`（187 ok）。モーダルの画像 `claude/shared-modal-check/`（ゲーム×ガチャ／図鑑×320・390幅、ja・de・ru・fr・hi・ar を並べた一覧）。
 - 直したはみ出し：ひとふでの「無料」リボンがボタンの角で切れる（ボタンの overflow:hidden）、10連の説明の「く）」だけ次の行（括弧の塊を折り返さない `SharedChars.nw`）、閉じる×がない／スクロールで消える（4作とも右上に固定の×）、図鑑のタブ「持っているキャラ」が長い（14言語とも短い語 `zk.mine`）、さんすうクロスの見出しでコインと×が重なる、ひとふでの 320 幅でモーダルが画面より広い（画面のグリッドとプロフィールの行の最小幅）。
 
 | 観点 | 点 | 根拠 |

@@ -13,6 +13,7 @@
    - a stage (where the game has stages) shares too. Arabic: the sheet right to left. No page errors.
    --shots: the sheets and the cards (…/<game>-card.png, the 1200×630 picture itself). */
 const path = require('path'), fs = require('fs');
+const { fixUrl } = require('./gamedirs.js');   // (games moved into category folders: open them where they are now)
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const args = process.argv.slice(2), base = (args.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8811/').replace(/\/?$/, '/');
 const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null; if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -123,7 +124,7 @@ const GAMES = {
       const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1366, height: 768 } });
       const p = await ctx.newPage(), errs = []; p.on('pageerror', e => { if (!/Cloudflare Turnstile|turnstile/i.test(e.message)) errs.push(e.message); });
       await p.addInitScript(seed => { if (sessionStorage.getItem('i')) return; sessionStorage.setItem('i', 1); localStorage.setItem('aicoding-lang', 'ja'); for (const k in seed) localStorage.setItem(k, typeof seed[k] === 'string' ? seed[k] : JSON.stringify(seed[k])); }, G.seed);
-      await p.goto(base + G.url, { waitUntil: 'networkidle' }); await p.waitForTimeout(1000);
+      await p.goto(fixUrl(base + G.url), { waitUntil: 'networkidle' }); await p.waitForTimeout(1000);
       const tap = async (x, y) => { if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
       const tapSel = async s => { const r = await p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, s); if (!r) { console.log('    (no ' + s + ')'); return false; } await tap(r[0], r[1]); return true; };
       const closePops = async () => { for (let i = 0; i < 4; i++) { const s = await p.evaluate(() => { const v = e => e && !e.hidden && e.offsetParent !== null; for (const q of ['#mw #mX', '#mX', '.hfr-x', '#rulesWrap .hfr-x', '#lgClose', '.modal.on [data-close]', '#ov:not([hidden]) .dx']) { const e = document.querySelector(q); if (v(e) && !document.querySelector('#clearOv:not([hidden]) .cbox, #mRes.on')) { e.click(); return q; } } return null; }); if (!s) break; await p.waitForTimeout(400); } };
@@ -175,7 +176,7 @@ const GAMES = {
       if (G.stage) { await G.stage(h); await G.solve(h); await p.waitForSelector(G.result, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1600); if (shots) await p.screenshot({ path: path.join(shots, `${g}-${name}-stage.png`) }); await tapSel(G.share); const s3 = await sheet('stage');
         ok(s3 && s3.xtext.startsWith(T[0] + ' ') && /⏱/.test(s3.xtext), `${g} ${name}: the stage line (${s3 && s3.xtext.split('\n')[0]})`); }
       // Arabic (phone)
-      if (phone) { await p.evaluate(() => localStorage.setItem('aicoding-lang', 'ar')); await p.goto(base + G.url.replace('lang=ja', 'lang=ar'), { waitUntil: 'networkidle' }); await p.waitForTimeout(1200); await closePops();
+      if (phone) { await p.evaluate(() => localStorage.setItem('aicoding-lang', 'ar')); await p.goto(fixUrl(base + G.url.replace('lang=ja', 'lang=ar')), { waitUntil: 'networkidle' }); await p.waitForTimeout(1200); await closePops();
         await p.evaluate(([A]) => { const e = document.querySelector(A); if (e) e.scrollIntoView({ block: 'center' }); }, [G.homeBtn.replace(/\[data-[a-z]+="[^"]*"\]/, '')]);
         if (G.home && !G.speed && !/sudoku/.test(g)) { if (G.url.startsWith('mathcross')) {} else { await tapSel('#tabs button[data-t="daily"]'); await p.waitForTimeout(500); } }
         await tapSel(G.homeBtn); await p.waitForSelector('.shcv.on .scimg img', { timeout: 10000 }).catch(() => {});

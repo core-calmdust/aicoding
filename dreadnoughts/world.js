@@ -1,5 +1,5 @@
 // DREADNOUGHTS — the 3D world: one evening ocean with two battle zones (our waters near the camera, theirs further out), the
-// fleets (SeaShips from ../seabattle/ships3d.js), every mark painted into the water so it rides the waves, effects (shells,
+// fleets (SeaShips from ../deduction/seabattle/ships3d.js), every mark painted into the water so it rides the waves, effects (shells,
 // bombs, torpedoes, rockets, depth charges, splashes, fire, smoke, sinking), and a camera director that flies between zones.
 // World.init(canvas) · World.setZone(z, opts) · World.show(pose) · World.fx(z, cell, hit, kind) · World.cellAt(z, e) …
 (function () {

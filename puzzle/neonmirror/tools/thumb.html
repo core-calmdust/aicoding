@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>thumb</title>
+<!-- プリズマティカ — the 1200×900 card picture (images/neonmirror.webp): node tools/pzthumb.js neonmirror
+     A LEVEL 19 board (every kind of piece) in the magenta scene: the CPU's lasers fired, then the board opened — the lasers' true ways
+     and the pieces. -->
+<link href="../../../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../../../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
+<link href="../../../tools/pzthumb.css?v=1" rel="stylesheet">
+<style>:root{--bg:radial-gradient(ellipse 72% 66% at 62% 46%,#2a0f3e,#140a26 60%,#08060f);--panel:#0b0816;--panel-edge:0 40px 80px -42px rgba(0,0,0,.9);
+--ink:#fff1fb;--glow:0 3px 0 rgba(0,0,0,.5),0 0 30px rgba(255,79,200,.75),0 0 60px rgba(255,79,200,.35);--sub:#9ff1ff;--bar:linear-gradient(90deg,#ff4fc8,#36e3ff,#ffe23a);--barsh:0 0 18px rgba(54,227,255,.55);--fs:96px}
+/* the subtitle (2026-12-09) */
+.ttl p.jsub{margin-top:30px;font:800 40px 'Zen Maru Gothic',sans-serif;letter-spacing:.06em;color:#fff1fb;text-shadow:0 0 18px rgba(54,227,255,.55)}.ttl p.jsub+p{margin-top:16px;font-size:28px}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}</style>
+</head><body><div class="ttl"><h1>プリズマ<br>ティカ</h1><div class="bar"></div><p class="jsub">レーザー反射パズル</p><p>PRISMATICA</p></div><div class="wrap"><canvas id="c"></canvas></div>
+<script src="../engine.js"></script><script src="../board.js"></script>
+<script>
+const LV = 18, ST = 11, SCENE = 'magenta';   // LEVEL 19, stage 12
+fetch('../stages.json').then(r => r.json()).then(S => {
+  const E = NeonMirrorEngine, J = S.levels[LV].s[ST], P = E.parse(J);
+  const B = NeonMirrorBoard.create(document.getElementById('c'), { theme: SCENE, passive: true, hq: () => true, topGap: () => 36, botGap: () => 36 });
+  B.load(P);
+  J.o.forEach(p => B.fire(p, 'instant'));
+  P.A.forEach(([c, v]) => B.mark(c, v, 'force'));
+  setTimeout(() => B.reveal('show'), 300);
+  setTimeout(() => { document.title = 'ready'; }, 4200);
+});
+</script></body></html>

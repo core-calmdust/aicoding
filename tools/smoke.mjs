@@ -5,7 +5,7 @@
    外のサイト（Google Fonts の残り・Firebase など）への通信は止めて見る（CI では届かない・遅いことがあるため）。 */
 import puppeteer from 'puppeteer-core';
 const ROOT = (process.argv[2] || 'http://localhost:8000/').replace(/\/?$/, '/');
-const PAGES = ['', 'atlas/', 'atlas/#games', 'atlas/#museum', 'shogi/', 'chess/', 'reversi/', 'go/', 'sudoku/', 'riichi/', 'zeroone/'];
+const PAGES = ['', 'atlas/', 'atlas/#games', 'atlas/#museum', 'shogi/', 'chess/', 'reversi/', 'go/', 'sudoku/', 'riichi/', 'puzzle/zeroone/'];
 const b = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const host = new URL(ROOT).host;
 let fail = 0;
@@ -63,7 +63,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844, isMob
   const errs = []; p.on('pageerror', e => errs.push(String(e && e.message || e).slice(0, 300)));
   const tag = vp.isMobile ? 'スマホ' : 'PC';
   try {
-    await p.goto(ROOT + 'zeroone/', { waitUntil: 'load', timeout: 90000 });
+    await p.goto(ROOT + 'puzzle/zeroone/', { waitUntil: 'load', timeout: 90000 });
     await p.waitForFunction(() => document.body.classList.contains('ready') && window.ZeroApp, { timeout: 30000 });
     const solve = async what => {
       await p.waitForFunction(() => { const A = ZeroApp; return A.G && A.board && A.board.puzzle && A.board.puzzle === A.G.bp && !A.G.done; }, { timeout: 20000 }).catch(() => {});
@@ -82,7 +82,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844, isMob
     await p.evaluate(() => ZeroApp.playDaily('m')); await solve('今日の問題 ふつう');
     for (const k of ['eq', 'bx', 'rg', 'mix']) { await p.evaluate(k => ZeroApp.playVar(k, 0), k); await solve('変わり種 ' + k); }
   } catch (e) { errs.push('確認できない: ' + e.message); }
-  if (errs.length) { fail++; console.log(`::error::zeroone/（${tag}）: ${errs.join(' | ')}`); } else console.log(`ok  zeroone/（${tag}：クリアまで）`);
+  if (errs.length) { fail++; console.log(`::error::zeroone/（${tag}）: ${errs.join(' | ')}`); } else console.log(`ok  puzzle/zeroone/（${tag}：クリアまで）`);
   await p.close();
 }
 await b.close();

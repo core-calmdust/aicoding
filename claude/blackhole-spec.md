@@ -1,9 +1,9 @@
-# ヴォイドスコープ（blackhole/）仕様
+# ヴォイドスコープ（puzzle/blackhole/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/blackhole/ ／ 2026-12-08 ALPHA 公開、2026-12-09 正式版（ユーザー指示）。大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。橋をかけろと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#4a3f8c`（夜空の藍）。
+URL: https://core-calmdust.github.io/aicoding/puzzle/blackhole/ ／ 2026-12-08 ALPHA 公開、2026-12-09 正式版（ユーザー指示）。大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。橋をかけろと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#4a3f8c`（夜空の藍）。
 
 ## 名前
-- 2026-12-09 ユーザー指示で「ブラックホールさがし」から「ヴォイドスコープ」に改名。14言語：ja ヴォイドスコープ・en/es/fr/pt/de/tr/id Voidscope・zh 虚空镜・zh-TW 虛空鏡・ko 보이드스코프・ru Войдскоп・hi वॉइडस्कोप・ar فويدسكوب。フォルダ名・保存キー（blackhole/・aicoding-blackhole）はそのまま。
+- 2026-12-09 ユーザー指示で「ブラックホールさがし」から「ヴォイドスコープ」に改名。14言語：ja ヴォイドスコープ・en/es/fr/pt/de/tr/id Voidscope・zh 虚空镜・zh-TW 虛空鏡・ko 보이드스코프・ru Войдскоп・hi वॉइडस्कोप・ar فويدسكوب。フォルダ名・保存キー（puzzle/blackhole/・aicoding-blackhole）はそのまま。
 - 箱の中の玉を光線で探る推理ゲーム（1970年代にイギリスで考案）の仕組みだけを借り、名前・絵柄はオリジナル。元のゲームの商品名は使わない。
 - ja ヴォイドスコープ／en Voidscope／zh 虚空镜／zh-TW 虛空鏡／ko 보이드스코프／es Voidscope／fr Voidscope／pt Voidscope／de Voidscope／hi वॉइडस्कोप／ar فويدسكوب／ru Войдскоп／id Voidscope／tr Voidscope。
 - サブタイトル（i18n `sub`、2026-12-09）：ja ブラックホール探索パズル／en Black hole hunting puzzle ほか14言語。プリズマティカと同じ形で、ページの `<title>` は「名前 — サブタイトル」、ロゴの右に小さく（幅420px以下では隠す）。トップの絵にも2行で入れる。
@@ -24,16 +24,16 @@ URL: https://core-calmdust.github.io/aicoding/blackhole/ ／ 2026-12-08 ALPHA �
 - 箱と穴の数：5×5・2個（L1）→ 6×6・3〜4個 → 7×7・4個 → 8×8〜9×9・5〜8個（e は 9×9・7〜8個まで）。L1 は吸いこみ・曲がる・はね返りが必ず出る面、L4 は2回曲がり（または曲がってから戻る）が出る面、L6 は穴の数を知らないと決まらない面（穴が別の穴の陰に隠れる）を必須に（タグ `hbrmk`、`tags`）。
 - 難しさ d は par と候補の数から。候補のプールごとに上位6%を除き、前の LEVEL の中央値の98%以上に絞ってから、D 順に30面を等間隔に取り、5面ずつの組の最後が一番難しい並び。同じプールを使う LEVEL は易しい側から分ける。LEVEL の中央値は単調に上がる（test.js で確認）。
 - 解放：LEVEL は前の LEVEL を20面クリアで開く。ただし各グループの最初の LEVEL は最初から開いている（パズル共通の方針）。
-- 作り直し：`node blackhole/tools/gen-stages.js`（候補を作り直す）／`--reselect`（tools/cands.json から選び直すだけ）。
+- 作り直し：`node puzzle/blackhole/tools/gen-stages.js`（候補を作り直す）／`--reselect`（tools/cands.json から選び直すだけ）。
 
 ## 今日の問題（daily.js、tools/gen-daily.js）
 - かんたん 6×6・3個、ふつう 8×8・4個、むずかしい 8×8・5個。
 - 2026-12-01 から1200日分（〜2030-03-14）を前もって作り daily.js に入れる。各段で同じ配置は二度出ない。表の外の日は `dailyGen`（日付と段の種から生成し、その場で par を測る）。
-- 作り直し：`node blackhole/tools/gen-daily.js [日数]`。test.js は今日から2年分が表にあり、重複がないことを確かめる。
+- 作り直し：`node puzzle/blackhole/tools/gen-daily.js [日数]`。test.js は今日から2年分が表にあり、重複がないことを確かめる。
 - 今日の問題のヒントは本数に＋1。
 
 ## ランキング（online.js、まいにち数独の Firebase を共用）
-- `blackhole/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t, r, q }`（最初の記録だけ。順位は q ＝ 本数×10⁸＋タイム）、`blackhole/s/<uid>` ＝ `{ n, i, s: ★の合計（〜1800） }`。ルールは `sudoku/database.rules.json` の `"blackhole"` 節。**公開はユーザーがコンソールで行う**（公開前はランキングが「準備中」になるだけ）。`?mock=1` で端末内の模擬データ。
+- `puzzle/blackhole/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t, r, q }`（最初の記録だけ。順位は q ＝ 本数×10⁸＋タイム）、`puzzle/blackhole/s/<uid>` ＝ `{ n, i, s: ★の合計（〜1800） }`。ルールは `sudoku/database.rules.json` の `"blackhole"` 節。**公開はユーザーがコンソールで行う**（公開前はランキングが「準備中」になるだけ）。`?mock=1` で端末内の模擬データ。
 
 ## 保存
 - `aicoding-blackhole`：`st`（'L-S' → { s, t, r }）、`cur`（途中の光と印 `{ k, s, m, pen, h, ms }`）、hints、theme、snd、vib、auto、name、seenRule、tot、claim など。`aicoding-blackhole-daily`（今日の問題の記録・連続日数）。
@@ -63,7 +63,7 @@ URL: https://core-calmdust.github.io/aicoding/blackhole/ ／ 2026-12-08 ALPHA �
 - 動く演出は CSS（transform・opacity）。光る波・稲妻・コロナは絵の上の位置（BHArt.anchors）に合わせて置き、画面の大きさが変わったら置き直す。事象の地平線のブラックホールは絵に描き込み、まわりを回る光の粒だけ HTML の層（bh-hole、奥の粒は影の後ろを通る）。
 - 暖色（黄〜橙）の空は盤が濁らないよう深い琥珀に寄せ、UI の彩度も落とす（skinVars）。
 
-## 道具（blackhole/tools/）
+## 道具（puzzle/blackhole/tools/）
 - test.js：光の手作りの例・全ステージの一意性・タグ・par・並び・ルールの盤・今日の問題・14言語の文。`--fast` あり。
 - back.js：実機の操作（ルールコースを指で最後まで・戻る操作・クリア）。layout.js：画面の崩れ（はみ出し・切れ・小さい文字・盤の大きさ）を PC／スマホ／横向き × 言語で。どちらも引数なしならリポジトリのファイルを直接返して開く。
 - thumb.html：トップページの絵（`node tools/pzthumb.js blackhole`）。

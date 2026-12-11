@@ -1,14 +1,14 @@
-# BITBOX CONSOLE（retro/）仕様 — ファミコン版・メガドライブ版ROMのプレイヤー
+# BITBOX CONSOLE（arcade/retro/）仕様 — ファミコン版・メガドライブ版ROMのプレイヤー
 
 BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドライブ .bin）にしたものを、ブラウザでそのまま遊べて、ROMもダウンロードできるページ。
 
 ## 1. 構成
-- `retro/index.html`：`?g=<id>` なしは一覧（ロビー）、ありはプレイヤー。
-- `retro/games.js`（`RETRO_GAMES`）：id・sys（`nes`/`md`）・ROMのURL（各ゲームのフォルダのROM。例 `../famicom/mochi/pettantan.nes`、`../megadrive/mochi/pettantan.bin`）・タッチボタン（`pad`/`small`）。ROMが無い（HEADが404）間は「ROMは準備中です」。
-- `retro/nes/nes.js`（`RetroNES`）：このサイトで書いたファミコンのエミュレータ（他のエミュレータのコードなし、nesdev の資料から）。CPU はバスアクセスごとに PPU 3ドット・APU 1サイクル進める。PPU はドット単位の背景パイプライン、APU は5ch＋DMC DMA、マッパー 0/1/2/3/4/7 と VRC6（24/26、拡張音源2パルス＋ノコギリ、スキャンライン/サイクルIRQ）。パレットは NTSC 信号（YIQ）から合成。VRC6 の音量バランスは bitbox の chip-worklet.js と同じ。
-- `retro/md/mdcore.wasm`：mdcore（MIT、GPL・非商用条項のないメガドライブコア）を upstream の build.sh でそのままビルド（`retro/md/README.md` に commit）。`retro/md.js` が wasm の md_* を直接呼ぶ。
-- `retro/audio-worklet.js`：リングバッファ。残量を返し、ページ側でサンプル数を ±0.6% 以内で調整して遅延を一定に保つ。
-- `retro/i18n.js`：14言語。
+- `arcade/retro/index.html`：`?g=<id>` なしは一覧（ロビー）、ありはプレイヤー。
+- `arcade/retro/games.js`（`RETRO_GAMES`）：id・sys（`nes`/`md`）・ROMのURL（各ゲームのフォルダのROM。例 `../famicom/mochi/pettantan.nes`、`../megadrive/mochi/pettantan.bin`）・タッチボタン（`pad`/`small`）。ROMが無い（HEADが404）間は「ROMは準備中です」。
+- `arcade/retro/nes/nes.js`（`RetroNES`）：このサイトで書いたファミコンのエミュレータ（他のエミュレータのコードなし、nesdev の資料から）。CPU はバスアクセスごとに PPU 3ドット・APU 1サイクル進める。PPU はドット単位の背景パイプライン、APU は5ch＋DMC DMA、マッパー 0/1/2/3/4/7 と VRC6（24/26、拡張音源2パルス＋ノコギリ、スキャンライン/サイクルIRQ）。パレットは NTSC 信号（YIQ）から合成。VRC6 の音量バランスは bitbox の chip-worklet.js と同じ。
+- `arcade/retro/md/mdcore.wasm`：mdcore（MIT、GPL・非商用条項のないメガドライブコア）を upstream の build.sh でそのままビルド（`arcade/retro/md/README.md` に commit）。`arcade/retro/md.js` が wasm の md_* を直接呼ぶ。
+- `arcade/retro/audio-worklet.js`：リングバッファ。残量を返し、ページ側でサンプル数を ±0.6% 以内で調整して遅延を一定に保つ。
+- `arcade/retro/i18n.js`：14言語。
 
 ## 2. 表示（こあ 2026-12-11）
 - ドットバイドットではなく常に **4:3**。ファミコンはテレビと同じく上下8ラインを隠した 256×224、メガドラは 320(256)×224 を4:3に。sharp-bilinear（整数倍で最近傍→なめらかに縮小）。

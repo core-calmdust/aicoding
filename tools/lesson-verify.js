@@ -4076,7 +4076,7 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
   { const fs = require('fs'), NEAR = /おしい|惜しい|いい線|あと少し|あと一歩|Close|Almost|Casi|Presque|Quase|Knapp|^Fast\b|लगभग|قريب|Почти|Hampir|Az kaldı|아깝|差一点|差一點/;
     for (const f of fs.readdirSync(path.join(ROOT, 'atlas')).filter(f => /^ls-.*\.js$/.test(f))) { const t = fs.readFileSync(path.join(ROOT, 'atlas', f), 'utf8');
       for (const m of t.matchAll(/\bsoft: \[([^\]]*)\]/g)) for (const w of m[1].matchAll(/'([^']*)'/g)) if (NEAR.test(w[1])) out.push({ step: f, q: 0, msg: `追68 the 0-point opener 「${w[1]}」 (soft) says the answer was close` }); }
-    for (const d of fs.readdirSync(ROOT)) { const f = path.join(ROOT, d, 'lessons.json'); if (!fs.existsSync(f)) continue; let D; try { D = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { continue; }
+    for (const d of require('./gamedirs.js')(ROOT)) { const f = path.join(ROOT, d, 'lessons.json'); if (!fs.existsSync(f)) continue; let D; try { D = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { continue; }
       const w = D && D.ui && D.ui.wrong; if (!w) continue; for (const [l, v] of Object.entries(typeof w === 'string' ? { '-': w } : w)) if (NEAR.test(v)) out.push({ step: d + '/lessons.json', q: 0, msg: `追68 the 2D 0-point heading ui.wrong.${l} 「${v}」 says the answer was close` }); } }
   // 追73 (2026-11-24 担当A, 作業時は追69): the openers of a miss in the lessons' own words on the 3D table (every `soft: [...]` list of
   // atlas/lessons3d.js — 24 games' guides — and the chess course's ng openers) are said whatever the points (in the 'ok' kinds every

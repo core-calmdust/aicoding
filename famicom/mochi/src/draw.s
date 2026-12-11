@@ -1,0 +1,1213 @@
+; PETTANTAN! (Famicom) — the sprites of a play frame: Pyon, the yokai, the tengu, items, clouds, mortars, effects.
+; Pyon goes first; the rest start at a different actor every frame so that crowded lines flicker evenly.
+.segment "WRAM"
+dr_rot:   .res 1
+dr_i:     .res 1
+dr_n:     .res 1
+
+.segment "GAME"
+py_meta_lo: .byte <ms_py_stand, <ms_py_blink, <ms_py_run0, <ms_py_run1, <ms_py_run2, <ms_py_run3, <ms_py_jump, <ms_py_fall, <ms_py_fan, <ms_py_ouch, <ms_py_cheer, <ms_py_climb0, <ms_py_climb1
+py_meta_hi: .byte >ms_py_stand, >ms_py_blink, >ms_py_run0, >ms_py_run1, >ms_py_run2, >ms_py_run3, >ms_py_jump, >ms_py_fall, >ms_py_fan, >ms_py_ouch, >ms_py_cheer, >ms_py_climb0, >ms_py_climb1
+tg_meta_lo: .byte <ms_tg_idle0, <ms_tg_idle1, <ms_tg_throw, <ms_tg_angry, <ms_tg_fly0, <ms_tg_fly1
+tg_meta_hi: .byte >ms_tg_idle0, >ms_tg_idle1, >ms_tg_throw, >ms_tg_angry, >ms_tg_fly0, >ms_tg_fly1
+it_meta_lo: .byte <ms_kaki, <ms_momo, <ms_taiyaki, <ms_sakura, <ms_carrot
+it_meta_hi: .byte >ms_kaki, >ms_momo, >ms_taiyaki, >ms_sakura, >ms_carrot
+pop_meta_lo: .byte <ms_pop0, <ms_pop1, <ms_pop2, <ms_pop3, <ms_pop4, <ms_pop5, <ms_pop6, <ms_pop7, <ms_pop8, <ms_pop9, <ms_pop10, <ms_pop11, <ms_pop12, <ms_pop13, <ms_pop14, <ms_pop15, <ms_pop16
+pop_meta_hi: .byte >ms_pop0, >ms_pop1, >ms_pop2, >ms_pop3, >ms_pop4, >ms_pop5, >ms_pop6, >ms_pop7, >ms_pop8, >ms_pop9, >ms_pop10, >ms_pop11, >ms_pop12, >ms_pop13, >ms_pop14, >ms_pop15, >ms_pop16
+; spin: the four flips a kicked thing tumbles through
+spin_flip: .byte $00, $40, $C0, $80
+
+.macro META name
+  lda #<name
+  sta ptr
+  lda #>name
+  sta ptr+1
+.endmacro
+
+; put: ms_x = A, ms_y = Y (unsigned px; y may be 0-255), then draw ptr
+put_at:
+  sta ms_x
+  sty ms_y
+  lda #0
+  sta ms_y+1
+  jmp draw_meta
+; put_ys: ms_x = A, y = Y - t0 (signed above the top)
+put_up:
+  sta ms_x
+  tya
+  sec
+  sbc t0
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  jmp draw_meta
+
+; ---------------- Pyon ----------------
+draw_pyon:
+  lda #0
+  sta ms_pri
+  lda #$ff
+  sta ms_pal
+  lda p_inv
+  beq :+
+  lda g_frame
+  and #2
+  beq :+
+  rts
+: ldx #PYF_STAND
+  lda g_mode
+  cmp #M_DYING
+  bne @nd
+  ldx #PYF_OUCH
+  lda #0
+  sta ms_flip
+  lda g_t
+  cmp #41
+  bcs @far670
+  jmp @set
+@far670:
+  lsr
+  lsr
+  and #3
+  tay
+  lda spin_flip,y
+  sta ms_flip
+  jmp @set2
+@nd:
+  cmp #M_CLEAR
+  bne @play
+  ldx #PYF_STAND
+  lda g_t
+  and #16
+  beq @set
+  ldx #PYF_CHEER
+  jmp @set
+@play:
+  lda p_st
+  cmp #ST_LAD
+  bcc @nl
+  ; climb: (y / 6) & 1 ≈ (y * 43 >> 8) & 1
+  lda p_y+1
+  ldy #43
+  jsr mul8
+  lda m_p+1
+  and #1
+  clc
+  adc #PYF_CLIMB0
+  tax
+  jmp @set
+@nl:
+  lda p_fant
+  beq :+
+  ldx #PYF_FAN
+  jmp @set
+: lda p_st
+  cmp #ST_AIR
+  bne @gr
+  ldx #PYF_JUMP
+  lda p_vy+1
+  bmi @set
+  ldx #PYF_FALL
+  jmp @set
+@gr:                      ; running when |vx| > 0.2
+  lda p_vx+1
+  bpl :+
+  lda p_vx
+  eor #$ff
+  clc
+  adc #1
+  jmp :++
+: bne @run
+  lda p_vx
+: cmp #52
+  bcc @idle
+@run:
+  lda g_frame
+  lsr
+  lsr
+  lsr
+  and #3
+  clc
+  adc #PYF_RUN0
+  tax
+  jmp @set
+@idle:
+  ; blink when frame % 200 > 192 (here: every 256 frames for 8)
+  lda g_frame
+  cmp #248
+  bcc @set
+  ldx #PYF_BLINK
+@set:
+  lda #0
+  sta ms_flip
+  lda p_face
+  bpl @set2
+  lda #$40
+  sta ms_flip
+@set2:
+  txa
+  clc
+  adc #CHR_PY
+  sta chr_bank+4
+  lda py_meta_lo,x
+  sta ptr
+  lda py_meta_hi,x
+  sta ptr+1
+  lda p_x+1
+  sec
+  sbc #8
+  sta ms_x
+  lda p_y+1
+  sec
+  sbc #16
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  jsr draw_meta
+  ; the fan on her back, flickering in its last two seconds, and the meter over her head
+  lda pow
+  ora pow+1
+  bne :+
+  rts
+: lda g_mode
+  cmp #M_PLAY
+  beq :+
+  rts
+: lda p_st
+  cmp #ST_LAD
+  bcs @meter
+  lda p_fant
+  bne @meter
+  lda pow+1
+  bne :+
+  lda pow
+  cmp #120
+  bcs :+
+  lda g_frame
+  and #4
+  beq @meter
+: META ms_fan_ico
+  lda p_face
+  bmi :+
+  lda p_x+1
+  sec
+  sbc #11
+  jmp :++
+: lda p_x+1
+  clc
+  adc #3
+: sta ms_x
+  lda p_y+1
+  sec
+  sbc #15
+  sta ms_y
+  lda #0
+  sta ms_y+1
+  lda #0
+  sta ms_flip
+  jsr draw_meta
+@meter:
+  ; k = pow / pow_max: > 1/2 cyan, > 1/5 yellow, else red (blinking)
+  lda pow+1
+  sta m_a+1
+  lda pow
+  sta m_a
+  lda pow_max+1
+  lsr
+  sta t0
+  lda pow_max
+  ror
+  sta t1                  ; half
+  ldy #3                  ; segments lit
+  lda #PAL_CYAN
+  sta ms_pal
+  lda m_a+1
+  cmp t0
+  bcc :+
+  bne @mdraw
+  lda m_a
+  cmp t1
+  bcs @mdraw
+: ldy #2
+  lda #PAL_YEL
+  sta ms_pal
+  ; a fifth: pow_max / 5 (720 → 144, 1080 → 216)
+  lda pow_max+1
+  cmp #4
+  bcc @f720
+  lda #216
+  bne :+
+@f720:
+  lda #144
+: sta t1
+  lda m_a+1
+  bne @mdraw
+  lda m_a
+  cmp t1
+  bcs @mdraw
+  ldy #1
+  lda #PAL_RED
+  sta ms_pal
+  lda g_frame
+  and #4
+  bne @mdraw
+  lda #$ff
+  sta ms_pal
+  rts
+@mdraw:
+  lda meter_lo-1,y
+  sta ptr
+  lda meter_hi-1,y
+  sta ptr+1
+  lda #0
+  sta ms_flip
+  lda p_x+1
+  sec
+  sbc #4
+  sta ms_x
+  lda p_y+1
+  sec
+  sbc #28
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  jsr draw_meta
+  lda #$ff
+  sta ms_pal
+  rts
+meter_lo: .byte <ms_meter1, <ms_meter2, <ms_meter3
+meter_hi: .byte >ms_meter1, >ms_meter2, >ms_meter3
+
+; ---------------- one yokai (X) ----------------
+draw_actor:
+  lda e_st,x
+  cmp #ES_WAIT
+  bne :+
+  rts
+: lda e_xx,x
+  beq :+
+  ; a crow outside the screen: only its edge shows (x 248..255 when coming from the left)
+  rts
+: lda #0
+  sta ms_flip
+  sta ms_pri
+  lda #$ff
+  sta ms_pal
+  lda e_dir,x
+  bpl :+
+  lda #$40
+  sta ms_flip
+: lda e_st,x
+  cmp #ES_SPAWN
+  bne :+
+  lda e_t,x
+  and #4
+  bne :+
+  rts                       ; appearing: blinks
+: cmp #ES_STUN
+  bne :+
+  lda e_stun,x
+  cmp #50
+  bcs :+
+  and #4
+  beq :+
+  jmp @stars                ; wearing off: blinks
+: lda e_type,x
+  cmp #A_ONI
+  beq @far3180
+  jmp @small
+@far3180:
+  ; the oni: 24 x 32
+  lda e_st,x
+  cmp #ES_CLIMB
+  bne :+
+  META ms_oni_b0
+  lda e_t,x
+  and #16
+  beq @oni
+  META ms_oni_b1
+  jmp @oni
+: cmp #ES_WALK
+  beq @oside
+  cmp #ES_FALL
+  beq @oside
+  META ms_oni0
+  lda #0
+  sta ms_flip
+  jmp @oni
+@oside:
+  META ms_oni_s0
+  lda e_t,x
+  and #16
+  beq @oni
+  META ms_oni_s1
+@oni:
+  lda e_xh,x
+  sec
+  sbc #12
+  sta ms_x
+  lda e_yh,x
+  sec
+  sbc #32
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  jsr draw_meta
+  lda e_st,x
+  cmp #ES_STUN
+  bne @r
+  lda e_xh,x
+  sec
+  sbc #8
+  sta t0
+  lda e_yh,x
+  sec
+  sbc #38
+  jmp @stars2
+@r:
+  rts
+@small:
+  cmp #A_DARUMA
+  bne :+
+  jmp draw_daruma
+: ; wisp / tanuki on a ladder: their backs
+  lda e_st,x
+  cmp #ES_CLIMB
+  bne @nc
+  lda #0
+  sta ms_flip
+  lda e_type,x
+  cmp #A_WISP
+  bne :+
+  META ms_wisp_b0
+  lda e_t,x
+  and #8
+  bne @far3850
+  jmp @pos
+@far3850:
+  META ms_wisp_b1
+  jmp @pos
+: META ms_tanuki_b0
+  lda e_t,x
+  and #8
+  bne @far3910
+  jmp @pos
+@far3910:
+  META ms_tanuki_b1
+  jmp @pos
+@nc:
+  lda e_type,x
+  cmp #A_WISP
+  bne @nw
+  lda e_st,x
+  cmp #ES_WALK
+  beq :+
+  cmp #ES_FALL
+  beq :+
+  META ms_wisp0
+  lda e_t,x
+  and #16
+  bne @far4060
+  jmp @pos
+@far4060:
+  META ms_wisp1
+  jmp @pos
+: META ms_wisp_s0
+  lda e_t,x
+  and #16
+  bne @far4120
+  jmp @pos
+@far4120:
+  META ms_wisp_s1
+  jmp @pos
+@nw:
+  cmp #A_TANUKI
+  bne @nt
+  lda e_st,x
+  cmp #ES_ROLL
+  beq @ball
+  cmp #ES_FALL
+  bne :+
+  lda e_roll,x
+  bne @ball
+: lda e_st,x
+  cmp #ES_CROUCH
+  bne :+
+  META ms_tanuki1
+  jmp @pos
+: META ms_tanuki_s0
+  lda e_t,x
+  and #8
+  beq @pos
+  META ms_tanuki_s1
+  jmp @pos
+@ball:
+  META ms_tanuki_ball
+  lda e_t,x
+  lsr
+  lsr
+  and #3
+  tay
+  lda spin_flip,y
+  sta ms_flip
+  jmp @pos
+@nt:
+  cmp #A_CROW
+  bne @nk
+  META ms_crow0
+  lda e_t,x
+  and #8
+  beq @pos
+  META ms_crow1
+  jmp @pos
+@nk:                      ; kasa-obake
+  META ms_kasa0
+  lda e_st,x
+  cmp #ES_HOP
+  beq :+
+  cmp #ES_FALL
+  bne @pos
+: META ms_kasa1
+@pos:
+  lda e_st,x
+  cmp #ES_KICK
+  bne :+
+  lda e_t,x
+  lsr
+  lsr
+  and #3
+  tay
+  lda spin_flip,y
+  sta ms_flip
+: lda e_st,x
+  cmp #ES_STUN
+  bne :+
+  lda #0
+  sta ms_flip
+  lda e_t,x
+  and #8
+  beq :+
+  lda #$40
+  sta ms_flip
+: lda e_xh,x
+  sec
+  sbc #8
+  sta ms_x
+  lda e_yh,x
+  sec
+  sbc #16
+  sta t1
+  ; a hitodama floats
+  lda e_type,x
+  cmp #A_WISP
+  bne :+
+  stx t2
+  lda e_t,x
+  jsr mod57
+  tay
+  lda wisp_bob,y
+  ldx t2
+  clc
+  adc t1
+  sta t1
+: lda e_type,x
+  cmp #A_TANUKI
+  bne :+
+  lda e_st,x
+  cmp #ES_CROUCH
+  bne :+
+  inc t1
+: lda t1
+  sta ms_y
+  lda #0
+  sta ms_y+1
+  lda e_yh,x
+  cmp #16
+  bcs :+
+  lda #$ff
+  sta ms_y+1
+: jsr draw_meta
+  lda e_st,x
+  cmp #ES_STUN
+  beq @stars
+  rts
+@stars:
+  lda e_xh,x
+  sec
+  sbc #4
+  sta t0
+  lda e_yh,x
+  sec
+  sbc #22
+@stars2:
+  sta t1
+  lda e_t,x
+  and #8
+  beq :+
+  dec t1
+: META ms_stars
+  lda #0
+  sta ms_flip
+  lda t0
+  sta ms_x
+  lda t1
+  sta ms_y
+  lda #0
+  sta ms_y+1
+  jmp draw_meta
+
+mod57:
+: cmp #57
+  bcc :+
+  sbc #57
+  jmp :-
+: rts
+
+draw_daruma:
+  lda #0
+  sta ms_flip
+  lda e_st,x
+  cmp #ES_LADD
+  bne :+
+  META ms_daruma_back
+  jmp @pos
+: cmp #ES_WOB
+  bne @roll
+  META ms_daruma0
+  ; a little sway that dies down
+  lda e_wt,x
+  cmp #32
+  bcs @pos
+  lsr
+  lsr
+  and #3
+  tay
+  lda dar_sway,y
+  jmp @posd
+@roll:
+  lda e_rot,x
+  and #3
+  tay
+  lda dar_frame_lo,y
+  sta ptr
+  lda dar_frame_hi,y
+  sta ptr+1
+  cpy #3
+  bne :+
+  lda #$40
+  sta ms_flip
+: lda e_st,x
+  cmp #ES_KICK
+  bne @pos
+  lda e_t,x
+  lsr
+  lsr
+  and #3
+  tay
+  lda spin_flip,y
+  sta ms_flip
+@pos:
+  lda #0
+@posd:
+  clc
+  adc e_xh,x
+  sec
+  sbc #8
+  sta ms_x
+  lda e_yh,x
+  sec
+  sbc #16
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  ; blown back (hot): flashes yellow
+  lda e_hot,x
+  beq :+
+  lda g_frame
+  and #2
+  beq :+
+  lda #PAL_YEL
+  sta ms_pal
+: jmp draw_meta
+dar_sway: .byte 1, 0, $ff, 0
+dar_frame_lo: .byte <ms_daruma0, <ms_daruma_side, <ms_daruma_back, <ms_daruma_side
+dar_frame_hi: .byte >ms_daruma0, >ms_daruma_side, >ms_daruma_back, >ms_daruma_side
+
+; ---------------- the stage's things ----------------
+draw_tengu:
+  lda tg_st
+  cmp #TG_GONE
+  bne :+
+  rts
+: lda #0
+  sta ms_flip
+  lda #$ff
+  sta ms_pal
+  lda perch_x
+  sta t0                  ; x
+  lda perch_y
+  sec
+  sbc #24
+  sta t1                  ; y
+  lda #0
+  sta t2                  ; y hi
+  lda g_frame
+  lsr
+  lsr
+  lsr
+  lsr
+  and #1
+  tax                     ; idle0 / idle1
+  lda tg_st
+  cmp #TG_WIND
+  bne :+
+  ldx #TGF_IDLE0
+  lda tg_t
+  cmp #24
+  bcs :+
+  ldx #TGF_THROW
+: lda tg_st
+  cmp #TG_ANGRY
+  bne :+
+  ldx #TGF_ANGRY
+  lda g_frame
+  and #2
+  beq :+
+  inc t0
+  inc t0
+: lda tg_st
+  cmp #TG_FLY
+  bne @face
+  ; fly off: y -= t^2 * 0.03, x += t * 0.6
+  lda g_frame
+  lsr
+  lsr
+  and #1
+  clc
+  adc #TGF_FLY0
+  tax
+  lda tg_t
+  tay
+  jsr mul8
+  lda m_p
+  sta m_a
+  lda m_p+1
+  sta m_a+1
+  lda #8
+  jsr mulq                ; t^2 * 8 / 256 = t^2 * 0.031
+  lda t1
+  sec
+  sbc m_q
+  sta t1
+  lda #0
+  sbc m_q+1
+  sta t2
+  lda tg_t
+  ldy #154
+  jsr mul8
+  lda t0
+  clc
+  adc m_p+1
+  sta t0
+  jmp @draw
+@face:                    ; faces Pyon
+  lda t0
+  clc
+  adc #12
+  cmp p_x+1
+  bcc @draw
+  beq @draw
+  lda #$40
+  sta ms_flip
+@draw:
+  ; the bank holds this frame (and the stage's fruit)
+  stx t3
+  lda item_k
+  asl
+  sta t4
+  asl
+  adc t4                  ; item * 6
+  adc t3
+  adc #CHR_R5
+  sta chr_bank+5
+  ldx t3
+  lda tg_meta_lo,x
+  sta ptr
+  lda tg_meta_hi,x
+  sta ptr+1
+  lda t0
+  sta ms_x
+  lda t1
+  sta ms_y
+  lda t2
+  sta ms_y+1
+  jmp draw_meta
+
+draw_items:
+  lda #$ff
+  sta ms_pal
+  lda #0
+  sta ms_flip
+  ; the fruit (blinks in its last 2 s)
+  lda item_on
+  beq @fans
+  lda item_t+1
+  bne :+
+  lda item_t
+  cmp #120
+  bcs :+
+  and #8
+  beq @fans
+: ldx item_k
+  lda it_meta_lo,x
+  sta ptr
+  lda it_meta_hi,x
+  sta ptr+1
+  lda item_x
+  sec
+  sbc #8
+  ldy item_y
+  sty t0
+  ldy #16
+  sty t1
+  ldy t0
+  sta ms_x
+  tya
+  sec
+  sbc #16
+  sta ms_y
+  lda #0
+  sta ms_y+1
+  jsr draw_meta
+@fans:
+  ldx fan_n
+  beq @moon
+  dex
+@f:
+  lda fan_got,x
+  bne @fn
+  stx t5
+  META ms_fan
+  ; bob ±2 over 75 frames
+  txa
+  asl
+  asl
+  asl
+  asl
+  asl
+  adc g_frame
+  lsr
+  lsr
+  lsr
+  lsr
+  and #3
+  tay
+  lda fan_bob,y
+  sta t6
+  ldx t5
+  lda fan_x,x
+  sec
+  sbc #8
+  sta ms_x
+  lda fan_y,x
+  sec
+  sbc #18
+  clc
+  adc t6
+  sta ms_y
+  lda #0
+  sta ms_y+1
+  jsr draw_meta
+  ldx t5
+@fn:
+  dex
+  bpl @f
+@moon:
+  lda moon_on
+  beq @r
+  META ms_moon
+  lda perch_x
+  clc
+  adc #4
+  sta ms_x
+  lda perch_y
+  sec
+  sbc #16
+  sta t0
+  lda moon_t
+  cmp #30
+  bcs :+
+  ; drops in from 30 px above
+  lda t0
+  sec
+  sbc #30
+  clc
+  adc moon_t
+  sta t0
+  jmp :++
+: lsr
+  lsr
+  lsr
+  and #3
+  tay
+  lda fan_bob,y
+  clc
+  adc t0
+  sta t0
+: lda t0
+  sta ms_y
+  lda #0
+  sta ms_y+1
+  jsr draw_meta
+@r:
+  rts
+fan_bob: .byte 0, 1, 0, $ff
+
+draw_clouds:
+  ldx lv_ncl
+  bne :+
+  rts
+: dex
+  lda #0
+  sta ms_flip
+  ; castle: lit brown, moon: white
+  lda #PAL_YEL
+  ldy stg_theme
+  cpy #4
+  bne :+
+  lda #PAL_PINK
+: sta ms_pal
+@c:
+  stx t5
+  META ms_cloud
+  lda cl_xh,x
+  sta ms_x
+  lda cl_y,x
+  sec
+  sbc #8
+  sta ms_y
+  lda #0
+  sta ms_y+1
+  jsr draw_meta
+  ldx t5
+  dex
+  bpl @c
+  lda #$ff
+  sta ms_pal
+  rts
+
+; the mallets (kine) over the mortars: h by the cycle
+draw_mallets:
+  ldx mal_n
+  bne :+
+  rts
+: dex
+  lda #$ff
+  sta ms_pal
+  lda #0
+  sta ms_flip
+@m:
+  stx t5
+  lda mal_c,x
+  cmp #40
+  bcs :+
+  ; 4 + c * 0.55
+  ldy #141
+  jsr mul8
+  lda m_p+1
+  clc
+  adc #4
+  jmp @h
+: cmp #70
+  bcs :+
+  lda #26
+  jmp @h
+: cmp #74
+  bcs :+
+  ; 26 - (c - 70) * 6.5
+  sec
+  sbc #70
+  ldy #166
+  jsr mul8
+  lda #26
+  sec
+  sbc m_p+1
+  jmp @h
+: cmp #84
+  bcs :+
+  lda #0
+  jmp @h
+: sec
+  sbc #84
+  ldy #90
+  jsr mul8
+  lda m_p+1
+@h:
+  sta t6
+  ldx t5
+  ; hy = y - 22 - h; the kine at (x + 2, hy), its handle above (x + 9 .. +14, hy - 26 .. hy)
+  lda mal_y,x
+  sec
+  sbc #22
+  sec
+  sbc t6
+  sta t7
+  META ms_kine
+  lda mal_x,x
+  clc
+  adc #2
+  sta ms_x
+  lda t7
+  sta ms_y
+  lda #0
+  sta ms_y+1
+  jsr draw_meta
+  ldx t5
+  META ms_handle
+  lda mal_x,x
+  clc
+  adc #9
+  sta ms_x
+  lda t7
+  sec
+  sbc #16
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  jsr draw_meta
+  ldx t5
+  META ms_handle
+  lda mal_x,x
+  clc
+  adc #9
+  sta ms_x
+  lda t7
+  sec
+  sbc #28
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  jsr draw_meta
+  ldx t5
+  dex
+  bmi :+
+  jmp @m
+: rts
+
+draw_fx:
+  lda #0
+  sta ms_flip
+  lda #$ff
+  sta ms_pal
+  ldx #NFX-1
+@f:
+  lda fx_t,x
+  beq @n
+  stx t5
+  ; 3 frames over 18: t 18..13 → 0, 12..7 → 1, 6..1 → 2
+  ldy #2
+  cmp #7
+  bcc :+
+  ldy #1
+  cmp #13
+  bcc :+
+  ldy #0
+: lda fx_k,x
+  cmp #FX_PUFF
+  bne :+
+  lda puff_lo,y
+  sta ptr
+  lda puff_hi,y
+  sta ptr+1
+  jmp :++
+: lda burst_lo,y
+  sta ptr
+  lda burst_hi,y
+  sta ptr+1
+: lda fx_x,x
+  sec
+  sbc #8
+  sta ms_x
+  lda fx_y,x
+  sec
+  sbc #12
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  jsr draw_meta
+  ldx t5
+@n:
+  dex
+  bpl @f
+  ; the wind off the fan
+  lda wind_t
+  beq @pops
+  lda g_frame
+  and #4
+  lsr
+  lsr
+  tay
+  lda wind_lo,y
+  sta ptr
+  lda wind_hi,y
+  sta ptr+1
+  lda #0
+  sta ms_flip
+  lda wind_dir
+  bpl :+
+  lda #$40
+  sta ms_flip
+  lda wind_x
+  sec
+  sbc #28
+  jmp :++
+: lda wind_x
+  clc
+  adc #6
+: sta ms_x
+  lda wind_y
+  sec
+  sbc #16
+  sta ms_y
+  lda #0
+  sta ms_y+1
+  jsr draw_meta
+@pops:
+  lda #0
+  sta ms_flip
+  ldx #NPOP-1
+@p:
+  lda pop_t,x
+  beq @pn
+  stx t5
+  lda pop_pal,x
+  sta ms_pal
+  ldy pop_i,x
+  lda pop_a,y
+  sta t6
+  lda pop_b,y
+  sta t7
+  ldy t6
+  lda pop_meta_lo,y
+  sta ptr
+  lda pop_meta_hi,y
+  sta ptr+1
+  ldx t5
+  lda pop_x,x
+  sec
+  sbc #8
+  ldy t7
+  bpl :+
+  clc
+  adc #4                  ; a single cell: centred
+: sta ms_x
+  lda pop_y,x
+  sec
+  sbc #16
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  jsr draw_meta
+  ldy t7
+  bmi :+
+  lda pop_meta_lo,y
+  sta ptr
+  lda pop_meta_hi,y
+  sta ptr+1
+  lda ms_x
+  clc
+  adc #8
+  sta ms_x
+  jsr draw_meta
+: ldx t5
+@pn:
+  dex
+  bpl @p
+  lda #$ff
+  sta ms_pal
+  rts
+puff_lo: .byte <ms_puff0, <ms_puff1, <ms_puff2
+puff_hi: .byte >ms_puff0, >ms_puff1, >ms_puff2
+burst_lo: .byte <ms_burst0, <ms_burst1, <ms_burst2
+burst_hi: .byte >ms_burst0, >ms_burst1, >ms_burst2
+wind_lo: .byte <ms_wind0, <ms_wind1
+wind_hi: .byte >ms_wind0, >ms_wind1
+
+draw_onibi:
+  lda ob_on
+  bne :+
+  rts
+: lda ob_stun
+  beq :+
+  lda g_frame
+  and #2
+  beq :+
+  rts
+: META ms_onibi0
+  lda g_frame
+  and #8
+  beq :+
+  META ms_onibi1
+: lda #0
+  sta ms_flip
+  lda #$ff
+  sta ms_pal
+  lda ob_xh
+  sec
+  sbc #8
+  sta ms_x
+  lda ob_yh
+  sec
+  sbc #8
+  sta ms_y
+  lda #0
+  sbc #0
+  sta ms_y+1
+  lda ob_yh
+  cmp #240
+  bcc :+
+  lda #$ff
+  sta ms_y+1
+: jmp draw_meta
+
+; ---------------- the whole frame ----------------
+draw_play:
+  lda #0
+  sta oam_i
+  sta ms_pri
+  jsr draw_pyon
+  jsr draw_fx               ; pops and effects in front
+  jsr draw_onibi
+  ; the yokai, starting one further each frame
+  inc dr_rot
+  lda dr_rot
+  and #NA-1
+  sta dr_i
+  lda #NA
+  sta dr_n
+@a:
+  ldx dr_i
+  lda e_type,x
+  beq :+
+  jsr draw_actor
+: lda dr_i
+  clc
+  adc #1
+  and #NA-1
+  sta dr_i
+  dec dr_n
+  bne @a
+  jsr draw_tengu
+  jsr draw_items
+  jsr draw_mallets
+  jsr draw_clouds
+  jmp oam_clear_rest
