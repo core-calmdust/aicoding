@@ -28,7 +28,7 @@ if (fs.existsSync(path.join(ROOT, NEW))) { console.error('もうあります: ' 
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
 
 const TEXT = /\.(html?|js|mjs|cjs|css|json|md|ya?ml|webmanifest|txt|py|sh|svg)$/i;
-const all = git('ls-files').split('\n').filter(f => f && TEXT.test(f) && !/(^|\/)(node_modules|\.git)\//.test(f));
+const all = git('ls-files').split('\n').filter(f => f && (TEXT.test(f) || /(^|\/)\.gitignore$/.test(f)) && !/(^|\/)(node_modules|\.git)\//.test(f));   // (.gitignore: its paths start at the root — tafl/nnwork*/ must follow the folder, or the local training data shows up as new files)
 const inside = f => f === OLD || f.startsWith(OLD + '/');
 const mapPath = t => (t === OLD ? NEW : t.startsWith(OLD + '/') ? NEW + t.slice(OLD.length) : t);   // a repo path before → after the move
 const rel = (fromDir, target, dirLike) => {   // the relative reference from fromDir to target, written the way the source wrote it
@@ -70,10 +70,13 @@ function rewrite(fileBefore) {
   });
   // 4) repo-rooted spellings
   const esc = OLD.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  out = out.replace(new RegExp(`(github\\.io/aicoding/|localhost:\\d+/|127\\.0\\.0\\.1:\\d+/|["'\`(]/)${esc}(?=[/"'\`?#)])`, 'g'), (m, pre) => { nAbs++; return pre + NEW; });
+  out = out.replace(new RegExp(`(github\\.io/aicoding/|GitHub/aicoding/|localhost:\\d+/|127\\.0\\.0\\.1:\\d+/|["'\`(]/)${esc}(?=[/"'\`?#)\\s]|$)`, 'gm'), (m, pre) => { nAbs++; return pre + NEW; });
   if ((!moved || /\.md$/i.test(fileBefore)) && !/\.svg$/i.test(fileBefore)) {   // (an svg's comments: leave them, or its ?v= would have to rise)
     // `seabattle/`, (seabattle/), node seabattle/tools/…, 'seabattle/engine.js' read from the repository root by node tools
-    out = out.replace(new RegExp(`(^|[\\s\`'"(\\[（「『])${esc}/`, 'gm'), (m, pre) => { nAbs++; return pre + NEW + '/'; });
+    // Only when what follows names something in the folder (or nothing): 'go/open', 'foxgeese/pz' are lesson-set labels of the checking tools, not paths.
+    out = out.replace(new RegExp(`(^|[\\s\`'"(\\[（「『])${esc}/([\\w.-]*)`, 'gm'), (m, pre, seg) => {
+      if (seg && !fs.existsSync(path.join(ROOT, OLD, seg))) return m;
+      nAbs++; return pre + NEW + '/' + seg; });
   }
   if (out !== src) changes.set(fileAfter, out);
 }

@@ -1,6 +1,6 @@
 /* =====================================================================
    立体四目並べ (cube4) on the portal's 3D table — a 3D-only title (no 2D page): the game of the 16 posts (remade 2026-11-30).
-   · Rules (../cube4/engine.js): a square base with 4×4 posts; in turn each player drops a bead down a post that has room (4 a post);
+   · Rules (../board/cube4/engine.js): a square base with 4×4 posts; in turn each player drops a bead down a post that has room (4 a post);
      the first to get four of their own in a row — on a level, up a post, or slanting across the levels — wins (76 lines).
    · Modes (the card's tabs, as shogi): 対戦 (二人で対戦 = 相手 Lv.0) · レート戦 (atlas/app.js RTG, own record, sides at random) ·
      パズル (N手で勝ち: win within the set number of moves against the best defence — chapters, the puzzle of the day) ·
@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
-  const VER = '?v=3', BASE = '../cube4/';
+  const VER = '?v=3', BASE = '../board/cube4/';
   const TXo = () => window.CUBE4_TX || { en: {} };
   const tx = (l, k, v) => { const T = TXo(), s = (T[l] && T[l][k] != null ? T[l][k] : T.en[k] != null ? T.en[k] : (T.ja || {})[k]); if (typeof s !== 'string') return s; return v ? s.replace(/\{(\w+)\}/g, (m, q) => v[q] != null ? v[q] : m) : s; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -641,7 +641,7 @@
         else if (a === 'quit') { const q = document.getElementById('bvQuit'); if (q) q.click(); else ctx.onEnd({ solo: true, win: false, draw: false, level: 0, title: nm(), score: '', key: 'pz', why: 'quit' }); }
       });
       function goTo(k) { sStop = true; W.kill(); kit.stop(); panel.remove(); ref = k; AD.lastPend = { set: k.set, i: k.i }; sess = play1(k); }
-      window.__c4pz = { next: () => { const v = E.vcfMove(pos, me, 8, 60000); return v ? kit.scr(v.m) : null; }, pos: () => pos }; window.__c4pzKit = kit;   // (tools: cube4/tools/test_3d.js)
+      window.__c4pz = { next: () => { const v = E.vcfMove(pos, me, 8, 60000); return v ? kit.scr(v.m) : null; }, pos: () => pos }; window.__c4pzKit = kit;   // (tools: board/cube4/tools/test_3d.js)
       return { stop() { sStop = true; W.kill(); kit.stop(); panel.remove(); } };
     }
     return holder;
@@ -777,7 +777,7 @@
       $('[data-a=back]').onclick = () => go(step - 1);
       later(() => go(0), 300);
       let finished = false; const fin0 = finish; finish = function () { finished = true; fin0(); };
-      window.__c4ls = { kit, state: () => { const s = LS.steps[step]; return { step, q: s.kind === 'q', played, ok: s.ok || [], done: finished }; } };   // (tools: cube4/tools/test_3d.js)
+      window.__c4ls = { kit, state: () => { const s = LS.steps[step]; return { step, q: s.kind === 'q', played, ok: s.ok || [], done: finished }; } };   // (tools: board/cube4/tools/test_3d.js)
       const onResize = () => kit.ctlBottom(panel.offsetHeight + 16); addEventListener('resize', onResize); later(onResize, 50);
     }
     return holder;

@@ -2,7 +2,7 @@
    Flick Links — rules tour on the 3D table, told by Greenmo, a living putting green.
    Pages: hello → the pull (a first flick) → shot and putter (a putt into the cup, helped a little) → heights (a ramp up to a
    raised green; a step is a wall) → water and OB (watch: one penalty stroke, back where it was played from) → items and
-   skills (hit the capsule) → par and the scorecard → how to play. Each page lays a small hole of its own (golf/engine.js data).
+   skills (hit the capsule) → par and the scorecard → how to play. Each page lays a small hole of its own (board/golf/engine.js data).
    The flicks use the game's own pull (the same feel as atlas/games/golf.js), so the tour is the controls tutorial too.
    Contract: AtlasRules.golf = { start(ctx) → { stop(), panel } }. Opening the tour sets aicoding-golf-rules-seen.
    ===================================================================== */

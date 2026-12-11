@@ -2,17 +2,17 @@
    Janggi on the portal (forked from games/xiangqi.js: the same play, janggi's engine, board and pieces; no draws —
    a repetition or 200 plies is decided by the points; both sides use the 상마상마 set-up).
    · The board card (levels, sides, modes): level names = the game's 15 kyu … 5 dan,
-     ratings = the game's RT_LV (janggi/app.js).
+     ratings = the game's RT_LV (board/janggi/app.js).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D table itself, with the
-     full game's rules and AI — ../janggi/engine.js on the page (legal moves, mate,
+     full game's rules and AI — ../board/janggi/engine.js on the page (legal moves, mate,
      stalemate, repetition rules) and the same engine as a Worker (WebAssembly search,
-     levels 1..20), exactly as janggi/app.js asks it ({ type:'think', moves, level }).
+     levels 1..20), exactly as board/janggi/app.js asks it ({ type:'think', moves, level }).
      Board and pieces: Table3D.MODELS.janggi (atlas/table3d.js: userData.pt / piece).
    Rendering is on demand: animations kick Table3D; nothing loops while idle.
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../janggi/', VER = '?v=7';   // same file / version as janggi/index.html → shared cache
+  const BASE = '../board/janggi/', VER = '?v=7';   // same file / version as board/janggi/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.JanggiEngine) return Promise.resolve(window.JanggiEngine);
@@ -301,7 +301,7 @@
 
     /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-24, forked from atlas/games/xiangqi.js): a position from the puzzles / lessons, no AI; the
        caller judges each move (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver and the evaluation come from the
-       game's worker, asked as janggi/app.js asks them ({ type: 'puzzle' | 'analyze' | 'think', start, moves }). Marks: points (glows,
+       game's worker, asked as board/janggi/app.js asks them ({ type: 'puzzle' | 'analyze' | 'think', start, moves }). Marks: points (glows,
        gold rings) and arrows — the 3D board has no coordinates, so the guide names moves by their marks. ---------- */
     let pzOn = false, pzW = null, pzJ = 0;
     const pzMk = new TH.Group(); board.add(pzMk);

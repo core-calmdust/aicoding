@@ -1,11 +1,11 @@
 /* =====================================================================
    Kōnane on the 3D table — two boards (Table3D.BOARDS.konane, chosen in the portal's 盤 row and the full game's design tab):
-   · 'quilt'  an artistic board after the 2D page's Hawaiian quilt: an oiled koa-wood tray (konane/img/fr-koa.webp)
-              holding a kapa kuiki — the teal ʻulu appliqué with its echo quilting (konane/img/bd-quilt.webp) — a soft hollow
+   · 'quilt'  an artistic board after the 2D page's Hawaiian quilt: an oiled koa-wood tray (board/konane/img/fr-koa.webp)
+              holding a kapa kuiki — the teal ʻulu appliqué with its echo quilting (board/konane/img/bd-quilt.webp) — a soft hollow
               stitched into the cloth on every square;
-   · 'papamu' (the default, as in the Historia) the primitive papamū of old: one rough slab of weathered basalt (konane/img/bd-stone.webp / fr-stone.webp), its
+   · 'papamu' (the default, as in the Historia) the primitive papamū of old: one rough slab of weathered basalt (board/konane/img/bd-stone.webp / fr-stone.webp), its
               edges hand-dressed and uneven, a cup pecked on every square.
-   The stones are smooth pebbles as in old Hawaiʻi: black basalt and white coral (after konane/img/pc-stone-b/w).
+   The stones are smooth pebbles as in old Hawaiʻi: black basalt and white coral (after board/konane/img/pc-stone-b/w).
    Registers into Table3D:
      Table3D.MODELS.konane(live)   board (+ a game in progress unless live)
      Table3D.konane = { board(n, look), piece, W(n), H(n), R, LOOKS }
@@ -21,7 +21,7 @@
   const BX = .45, BZ = .8, TH = .5, RAD = .5, R = .36, PH = .22, CUP = .4, DEPTH = .07;   // side bands (x) / the bands with the count plates (z)
   const WOf = n => n + 2 * BX, HOf = n => n + 2 * BZ;
   const LOOKS = ['papamu', 'quilt', 'alii', 'horizon', 'surf', 'heirloom'];
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../konane/img/', s).href; } catch (e) {} return '../konane/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/konane/img/', s).href; } catch (e) {} return '../board/konane/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   function phys(o) {   // lite: the standard shader (no clearcoat)
@@ -160,8 +160,8 @@
     return g;
   }
 
-  /* ---------- four boards baked whole (2026-12-11): konane/tools/gen_konane3d.py → konane/img/3d-<look>-<n>-c|n|r.webp (the
-     stand-ins, half size) and konane/tools/bake_konane_ktx2.js → konane/img/k/<look>-<n>-c|n|r.ktx2 (GPU-compressed: 2048 high on
+  /* ---------- four boards baked whole (2026-12-11): board/konane/tools/gen_konane3d.py → board/konane/img/3d-<look>-<n>-c|n|r.webp (the
+     stand-ins, half size) and board/konane/tools/bake_konane_ktx2.js → board/konane/img/k/<look>-<n>-c|n|r.ktx2 (GPU-compressed: 2048 high on
      PCs, 1024 (-h) on phones); the sides 3d-<look>-s|sn|sr.webp. The r map: R clearcoat, G roughness, B metalness ---------- */
   // TH: the slab; bv: its bevel; cr: corner radius; set: the stones that come with it; top / side: the finish;
   // plinth: a recessed black base (a shadow gap) / feet: ball feet

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Connect Four — portal skin (connect4/?skin=atlas)
+   Connect Four — portal skin (board/connect4/?skin=atlas)
    The full Connect Four page keeps every feature (AI up to perfect play, rated games,
    online play with the 2D version, lessons, puzzles, the review box, analysis …).
    This file:

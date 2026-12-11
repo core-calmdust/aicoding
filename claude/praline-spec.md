@@ -69,8 +69,8 @@ wasm の αβ エンジン（`engine_mt.wasm`、`-DMT`）の**仕事を分ける
 
 | 道具 | 使い方 |
 |---|---|
-| `tools/mtsim/`（`gen.py`・`sim.c`・`simcore.h`・`g_<game>.h`・`dump.js`・`wasm1.js`） | wasm の αβ（シャンチー・チャンギ・チェス・将棋・タフル、リバーシ＝`g_reversi.h` が engine.js の反復深化・読み切りの代わり（`SIM_END`・`SIM_YBWN`）、アマゾンズ＝評価数の時計・局面は `amazons/tools/mtsim_pos.js`）の「本当に同時」のシミュレーション：全スレッドが一定の局面数ずつ足並みをそろえ、置換表と busy marks の書き込みはその回の終わりまでほかに見えない。`-DSIM_Q=64`（YBW は細かく）、`SIM_SLOW=k`（k 番以降が 2/5 の速さ＝高効率コア）、`SIM_SLOWSET`・`SIM_MIG`。`wasm1.js` は本物の `engine_mt.wasm` の1スレッドの局面数・手。`gen.py` は Praline のヘッダを取り込んでから書き換える |
-| `checkers/tools/mtsim/`・`morris/tools/mtsim/`・`fanorona/tools/mtsim/` | 同じ方式のゲーム別版（3つとも `gen.py` が Praline のヘッダを取り込んでから書き換える） |
+| `tools/mtsim/`（`gen.py`・`sim.c`・`simcore.h`・`g_<game>.h`・`dump.js`・`wasm1.js`） | wasm の αβ（シャンチー・チャンギ・チェス・将棋・タフル、リバーシ＝`g_reversi.h` が engine.js の反復深化・読み切りの代わり（`SIM_END`・`SIM_YBWN`）、アマゾンズ＝評価数の時計・局面は `board/amazons/tools/mtsim_pos.js`）の「本当に同時」のシミュレーション：全スレッドが一定の局面数ずつ足並みをそろえ、置換表と busy marks の書き込みはその回の終わりまでほかに見えない。`-DSIM_Q=64`（YBW は細かく）、`SIM_SLOW=k`（k 番以降が 2/5 の速さ＝高効率コア）、`SIM_SLOWSET`・`SIM_MIG`。`wasm1.js` は本物の `engine_mt.wasm` の1スレッドの局面数・手。`gen.py` は Praline のヘッダを取り込んでから書き換える |
+| `checkers/tools/mtsim/`・`board/morris/tools/mtsim/`・`board/fanorona/tools/mtsim/` | 同じ方式のゲーム別版（3つとも `gen.py` が Praline のヘッダを取り込んでから書き換える） |
 | `shared/tools/mtsim.js`・`mtstep.js`・`mtlazy.js`・`nodematch.js` | JavaScript エンジン（mtsplit.js）の見積もり：局面数の時計、歩調合わせ（`--slow K:R`）、Lazy SMP、時間2倍の強さ |
 | `<game>/bench.html`・`bench-all.html` | ユーザーの Mac で測るページ（1・2・4・8・10・14スレッド、同じ深さまでの時間・nps・最善手の一致、「結果をコピー」）。`bench-all.html` で全ゲームをまとめて |
 
@@ -80,28 +80,28 @@ wasm の αβ エンジン（`engine_mt.wasm`、`-DMT`）の**仕事を分ける
 
 | ゲーム | エンジン | 方式 | Praline の部品 |
 |---|---|---|---|
-| シャンチー（`xiangqi/`） | C（wasm、NNUE） | **YBW**（分割の深さ3）＋busy marks | mtengine・**praline.h／praline_ybw.h（移行済み）**・proset・ponder |
-| チャンギ（`janggi/`） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset・ponder |
+| シャンチー（`board/xiangqi/`） | C（wasm、NNUE） | **YBW**（分割の深さ3）＋busy marks | mtengine・**praline.h／praline_ybw.h（移行済み）**・proset・ponder |
+| チャンギ（`board/janggi/`） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset・ponder |
 | チェッカー（`checkers/`） | C（wasm、NNUE・終盤DB） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
 | タフル（`tafl/`） | C（wasm、NNUE） | **YBW**（3、busy marks なし） | mtengine・**praline（移行済み）**・proset・ponder |
-| モリス（`morris/`） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
-| ファノロナ（`fanorona/`、アルケルケも 2026-11-14 から） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
+| モリス（`board/morris/`） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
+| ファノロナ（`board/fanorona/`、アルケルケも 2026-11-14 から） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
 | リバーシ（`reversi/`） | C（wasm）＋JS | **YBW**（中盤は深さ5、読み切りは12マス）＋10スレッドより先は Lazy SMP（2026-11-13、v5。busy marks は入れたが効かず既定でなし）。v6（同日）：表で ALL 節と分かる中盤の節（残り深さ7以上）は最初の手を待たずに分ける | mtengine・**praline（2026-11-13、分割点256個・`PL_NO_VALS`・`PL_MT_SPLIT`）**・proset・ponder |
 | 将棋（`shogi/`） | C（wasm、NNUE） | **YBW**（4）＋busy marks＋10スレッドより先は Lazy SMP（`YBW_MAX`） | mtengine・**praline（移行済み、`PL_VAL` double・読み筋・`PL_IDLE_HOOK`）**・proset・ponder |
 | チェス（`chess/`） | C（wasm、NNUE） | **YBW**（6、予想カット節も）＋busy marks＋10スレッドより先は Lazy SMP（2026-11-12、v3。前は YBW 1＋Lazy SMP） | mtengine・**praline（移行済み、読み筋・カットの印・`PL_MT_SPLIT`）**・proset・ponder |
-| 五目並べ（`gomoku/`） | **C（wasm、2026-11-12）**：盤の形・禁手・VCF/VCT・αβ・評価ネットごと `core.c`（`core_simd.wasm`／`core.wasm`、スレッドは `core_mt.wasm`）。JS は予備（`?nowasm`） | **YBW**（4、読み筋の節は2）＋busy marks、解析は候補手を分割点に | mtengine・**praline（2026-11-12）**・proset |
-| 囲碁（`go/`）・ヘックス（`hex/`） | C（wasm） | 共有木 MCTS（virtual loss） | mtengine・proset |
-| アマゾンズ（`amazons/`） | C（wasm、αβ の探索ごと core.c、2026-11-11） | αβ は **YBW**（3）＋busy marks、Lv.19〜23 は共有木 MCTS（同じ `core_mt.wasm`、補助は両方を待つ）。分離できないページは mtsplit の非共有 | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有だけ）。MCTS は評価 v2（2026-11-14、`ev_set`、重みだけ）→ 2026-11-15 から v3（閉じた盤で陣地 t1 を重く）と、最後の手を「訪問が最多の半分以上の手のうち値が最良」に（core.c `P_FIN`）。αβ は Lv.13〜15 だけ v2、ほかは従来の評価。Lv.16〜18 は評価数で決める1スレッドの MCTS（2026-11-14 のレベルの測り直し） |
-| ウゴルキ（`ugolki/`） | C（wasm、ルートのループも 2026-11-11） | **YBW**（3）（`core_mt.wasm`）。分離できないページは mtsplit | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有・予備） |
-| アゴン（`agon/`） | C（wasm、ルートのループも 2026-11-11） | **YBW**（3）（`core_mt.wasm`）。分離できないページは mtsplit | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有・予備） |
-| コナネ（`konane/`） | C（wasm、ルートのループも 2026-11-11） | **YBW**（3）（`core_mt.wasm`）。分離できないページは mtsplit | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有・予備） |
+| 五目並べ（`board/gomoku/`） | **C（wasm、2026-11-12）**：盤の形・禁手・VCF/VCT・αβ・評価ネットごと `core.c`（`core_simd.wasm`／`core.wasm`、スレッドは `core_mt.wasm`）。JS は予備（`?nowasm`） | **YBW**（4、読み筋の節は2）＋busy marks、解析は候補手を分割点に | mtengine・**praline（2026-11-12）**・proset |
+| 囲碁（`board/go/`）・ヘックス（`board/hex/`） | C（wasm） | 共有木 MCTS（virtual loss） | mtengine・proset |
+| アマゾンズ（`board/amazons/`） | C（wasm、αβ の探索ごと core.c、2026-11-11） | αβ は **YBW**（3）＋busy marks、Lv.19〜23 は共有木 MCTS（同じ `core_mt.wasm`、補助は両方を待つ）。分離できないページは mtsplit の非共有 | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有だけ）。MCTS は評価 v2（2026-11-14、`ev_set`、重みだけ）→ 2026-11-15 から v3（閉じた盤で陣地 t1 を重く）と、最後の手を「訪問が最多の半分以上の手のうち値が最良」に（core.c `P_FIN`）。αβ は Lv.13〜15 だけ v2、ほかは従来の評価。Lv.16〜18 は評価数で決める1スレッドの MCTS（2026-11-14 のレベルの測り直し） |
+| ウゴルキ（`board/ugolki/`） | C（wasm、ルートのループも 2026-11-11） | **YBW**（3）（`core_mt.wasm`）。分離できないページは mtsplit | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有・予備） |
+| アゴン（`board/agon/`） | C（wasm、ルートのループも 2026-11-11） | **YBW**（3）（`core_mt.wasm`）。分離できないページは mtsplit | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有・予備） |
+| コナネ（`board/konane/`） | C（wasm、ルートのループも 2026-11-11） | **YBW**（3）（`core_mt.wasm`）。分離できないページは mtsplit | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有・予備） |
 | マンカラ（`board/mancala/`） | **C（wasm、2026-11-11）**：探索・評価・置換表（`engine.c`） | **YBW**（3、2026-11-14 から `engine_mt.wasm`・共有の置換表。分離できないページは mtsplit） | mtengine・**praline（2026-11-14）**・mtsplit・proset |
-| コネクトフォー | JS | 列ごとの完全読み（共有の置換表） | mtsplit＋`connect4/mt.js` |
+| コネクトフォー | JS | 列ごとの完全読み（共有の置換表） | mtsplit＋`board/connect4/mt.js` |
 | ドット＆ボックス | JS＋wasm（5×5） | 手の分担（共有の置換表）・補助 Worker | mtworkers（共有モード）・wasm `dots5mt.wasm` |
-| ウル（`ur/`） | **C（wasm、2026-11-11）**：期待値の探索と評価ネット（`engine.c`、SIMD 版となし版） | 独立な仕事の配り分け（手 × 出目、全コア。各 Worker が C） | mtworkers（`claude/ur-spec.md`） |
-| セネト（`senet/`） | **C（wasm、2026-11-11）**：期待値の探索と評価ネット（`engine.c`、SIMD 版となし版） | 独立な仕事の配り分け（手 × 投げ、全コア。各 Worker が C） | mtworkers（`claude/senet-spec.md`） |
+| ウル（`board/ur/`） | **C（wasm、2026-11-11）**：期待値の探索と評価ネット（`engine.c`、SIMD 版となし版） | 独立な仕事の配り分け（手 × 出目、全コア。各 Worker が C） | mtworkers（`claude/ur-spec.md`） |
+| セネト（`board/senet/`） | **C（wasm、2026-11-11）**：期待値の探索と評価ネット（`engine.c`、SIMD 版となし版） | 独立な仕事の配り分け（手 × 投げ、全コア。各 Worker が C） | mtworkers（`claude/senet-spec.md`） |
 | ルドー | JS | 独立な仕事の配り分け（全コア） | mtworkers |
-| バックギャモン（`backgammon/`） | **C（wasm、2026-11-11）**：評価（速いネット・wildbg・ベアオフ）と期待値の探索（`engine.c`、SIMD 版となし版の2本） | 独立な仕事の配り分け（候補手 × 相手の21の出目、全コア。各 Worker が自分の C エンジン） | mtworkers（`backgammon/MODEL_CARD.md`） |
+| バックギャモン（`board/backgammon/`） | **C（wasm、2026-11-11）**：評価（速いネット・wildbg・ベアオフ）と期待値の探索（`engine.c`、SIMD 版となし版の2本） | 独立な仕事の配り分け（候補手 × 相手の21の出目、全コア。各 Worker が自分の C エンジン） | mtworkers（`board/backgammon/MODEL_CARD.md`） |
 
 ---
 
@@ -188,7 +188,7 @@ JavaScript エンジンは `shared/mtsplit.js`（＋`mttt.js`）、独立な仕�
 
 ### 第2段（2026-11-11）：タフル・モリス・ファノロナ
 - 3ゲームの `engine.c` の分割点・YBW を Praline に移し、つなぎだけを残した（合わせて約 −850 行）。ヘッダは変えていない（シャンチー・チャンギ・チェッカーの wasm はそのまま）。
-- **一致**：通常版 wasm は3ゲームとも前処理後のソースが同じ（作り直していない）。`engine_mt.wasm` の1スレッドは前の配信版と全一致（タフル：`tools/mtsim/wasm1.js` に追加、24局面・深さ9。モリス：`morris/tools/check_wasm.js` の30局面の md5、深さ15・13。ファノロナ：`bench.html` の12局面・深さ14 を Node で）。
+- **一致**：通常版 wasm は3ゲームとも前処理後のソースが同じ（作り直していない）。`engine_mt.wasm` の1スレッドは前の配信版と全一致（タフル：`tools/mtsim/wasm1.js` に追加、24局面・深さ9。モリス：`board/morris/tools/check_wasm.js` の30局面の md5、深さ15・13。ファノロナ：`bench.html` の12局面・深さ14 を Node で）。
 - タフルは busy marks を使わない（共通ヘッダの表は呼ばれないので最適化で消え、宣言するメモリは同じ）。モリスは手が `int`（`typedef int Move`）、停止の変数が `aborted`（`#define stopFlag aborted`）、busy marks の鍵は `busyK(p)`（表の位置は前と同じ `h2` から）。モリスは分割点に根の値の欄が増え、宣言するメモリが 1036 → 1038 ページ（プールの `initial` 1152 のまま）。
 - **マルチスレッド（`tools/mtsim`、64局面ごとに同期、2回の平均）**：同じ深さまでの時間の1スレッド比（全部同じ速さ 2／4／8、遅いコアあり 8／10／14）。
 
@@ -238,7 +238,7 @@ JavaScript エンジンは `shared/mtsplit.js`（＋`mttt.js`）、独立な仕�
 - **共通にしなかったもの（理由）**：①分割点を開く場所（手の生成・順番・枝刈りがゲームごとに違い、関数にすると1スレッドの読みを変えずに書くのが難しく、性能も落ちうる）、②`timeUp`（ゲームごとに確認の間隔・局面数の上限・`gHit` の見方が違う）、③各スレッドの結果の共有 `gRes`（手の詰め方がゲームごと）、④共有の置換表（局面の鍵と項目の詰め方がゲームごと。作りは同じなので、次の段で `praline_tt.h` にまとめる候補）、⑤スレッドの起動（`mt_stack`・`mt_thread`：ゲームの初期化を呼ぶ。シミュレーションの `gen.py` がこの節を切り取る）。
 
 ### アマゾンズ（2026-11-11）：JS の αβ を C に移して Praline に
-- αβ の探索ループ（`search`・解析の全部の手・最善手の反復深化）を `amazons/core.c` に移し、MCTS と同じ `core_mt.wasm` で Praline の YBW（つなぎ：局面は盤100＋アマゾン8＋手番＋鍵2つ、ルートの候補の値 `sc`、`spCutoff` は空＝キラー・履歴なし）。補助は `mt_help` の中で MCTS の木と分割点の両方を待つ。1スレッドは JS の探索と手・値・局面数・評価数が全一致（`amazons/tools/check_ab.js`、246回の探索）。
+- αβ の探索ループ（`search`・解析の全部の手・最善手の反復深化）を `board/amazons/core.c` に移し、MCTS と同じ `core_mt.wasm` で Praline の YBW（つなぎ：局面は盤100＋アマゾン8＋手番＋鍵2つ、ルートの候補の値 `sc`、`spCutoff` は空＝キラー・履歴なし）。補助は `mt_help` の中で MCTS の木と分割点の両方を待つ。1スレッドは JS の探索と手・値・局面数・評価数が全一致（`board/amazons/tools/check_ab.js`、246回の探索）。
 - `tools/mtsim`（評価数の時計）深さ6・8局面：2／4／8 ×1.78／3.07／4.76、遅いコアあり 8／10／14 ×4.82／4.79／4.73。前（mtsplit の共有・YBW＋手伝い、`mtstep` を評価数の時計に）×1.43／2.21／3.39。1スレッドも ×1.22（ループを C に）。詳細は claude/amazons-spec.md「αβ を C に」。
 
 ### ウゴルキ（2026-11-11）：ルートのループを C に、Praline に
@@ -252,9 +252,9 @@ JavaScript エンジンは `shared/mtsplit.js`（＋`mttt.js`）、独立な仕�
 - `shared/tools/mtstep.js`：Worker の `location` を用意（アマゾンズ・ウゴルキ・アゴン・コナネの engine.js が `location.search` の `mt=1` を見るので、それまでアマゾンズで止まっていた）。αβ を C に移したアマゾンズは JS が時計をほとんど呼ばないので、mtstep の値は分離できないページの予備の方式の参考だけ。
 
 ### 五目並べ（2026-11-12）：JS の探索を丸ごと C に移して Praline に
-- 盤の形の差分更新・禁手・VCF/VCT・αβ・評価ネットを `gomoku/core.c` に（`core_simd.wasm`／`core.wasm`／`core_mt.wasm`、表と重みは `engine.js` が写す）。1スレッドは JavaScript と 374回の探索（Lv.10〜16 の `think`・深さ固定の `best`・解析・`resist`）で手・値・深さ・局面数が全一致、`core_mt.wasm` の1スレッドも共有の置換表の JavaScript と全一致（`gomoku/tools/check-core.js`）。CPU 時間で約2〜2.8倍（SIMD 版）。
+- 盤の形の差分更新・禁手・VCF/VCT・αβ・評価ネットを `board/gomoku/core.c` に（`core_simd.wasm`／`core.wasm`／`core_mt.wasm`、表と重みは `engine.js` が写す）。1スレッドは JavaScript と 374回の探索（Lv.10〜16 の `think`・深さ固定の `best`・解析・`resist`）で手・値・深さ・局面数が全一致、`core_mt.wasm` の1スレッドも共有の置換表の JavaScript と全一致（`board/gomoku/tools/check-core.js`）。CPU 時間で約2〜2.8倍（SIMD 版）。
 - つなぎ：分割点に節の `Pos`（約28KB）・各手の順番 `lg`（7手目からの減らし）・相手の脅威 `opp`、`spCutoff` は共有の履歴。各スレッドの状態（勝ち筋の読みの表 4MB）は `mt_thread` の `memory.grow`。分割の深さ4（読み筋の節は2）、busy marks、解析は候補手を深さ2から1つの分割点に。
-- `tools/mtsim`（`g_gomoku.h`、時計は打った手の数、遅らせる書き込みは busy marks だけ）：1手の読み 2／4／8 幾何平均 ×1.44／2.17／2.71（前の JS 版 ×1.40／2.12／2.75）、解析 合計 ×2.02／3.89／5.51（前 ×1.74／2.75／3.80）。詳細は gomoku/MODEL_CARD.md。
+- `tools/mtsim`（`g_gomoku.h`、時計は打った手の数、遅らせる書き込みは busy marks だけ）：1手の読み 2／4／8 幾何平均 ×1.44／2.17／2.71（前の JS 版 ×1.40／2.12／2.75）、解析 合計 ×2.02／3.89／5.51（前 ×1.74／2.75／3.80）。詳細は board/gomoku/MODEL_CARD.md。
 
 ### リバーシ（2026-11-13）：最後の移行、YBW 10＋Lazy SMP
 - `reversi/engine.c` の自前の分割点・YBW（v4／v4.1：Praline の元になったコード）を Praline に置き換え、つなぎだけを残した（`engine.c` は 1155 → 1058 行、busy marks・Lazy の分を含む）。共通ヘッダは変えていない（ほかのゲームの `engine_mt.wasm` はそのまま）。つなぎ：分割点に節の局面（P・O）・種類（中盤／読み切り）・各手の返る石・探索の設定（Multi-ProbCut、読み切りの並べ替え、終盤の表の根の空き）、`spLoadPos` はパターン番号をその段に作り直す、`PL_NO_VALS`、`#define stopFlag aborted`、`PL_MT_SPLIT`（`mt_split(d, e, bd, be, chk, sn)`）。`mt_thread(tls, id)` で busy marks の持ち主の番号を受け取るようにした。
@@ -424,13 +424,13 @@ Many cores (nuts) held together by shared memory (caramel).
 
 ## 序盤ブックの自動作成（2026-11-15）
 - `shared/tools/genbook.js <game>`：初期局面から、各局面をサイトのエンジン（Worker の分析）で `--ms` ミリ秒調べ、最善から `--margin` 点以内の手を記録し、上位 `--k` 手を `--plies` 手先まで広げる。出力 `{v, game, rule, ms, margin, plies, k, pos: {キー: [[手, 評価], …]}}`。エンジンは記録の中から最善に近い手を乱数で選ぶ。`--starts all`（チャンギ：16通りの配置）・`--merge 既存ファイル`。
-- 対応：チャンギ（`janggi/book.json`）、ウゴルキ（`ugolki/book-<ルール>.json`）、チェッカー（`checkers/book.json`）、アゴン（`agon/book-<ルール>.json`）。
-- **並列化（2026-11-20）**：前は `--workers N` でもエンジンの写しを1スレッドに N 個置くだけで、分析が同期処理のため順番に動き、実際は1コアだった。`workeremu.js` に `emuThread`（同じ Worker の模擬を worker_threads の自分のスレッドで動かす）を足し、genbook.js と `janggi/tools/genbook_ext.js` はそれを使う＝N 局面を N コアで同時に分析（既定はコア数−1）。genbook.js は1手ごとにその手の局面をまとめて読み、手順違いの同一局面は1回だけ読む（項目を写す）。書き出しは木の順（手ごと、親の手の順）なので、1ワーカーなら前と同じブック、N ワーカーでも同じキー・同じ並び（時間で読む値だけ揺れる）。1手ごとに `<out>.part` に保存し、同じ設定で再実行すると続きから（完成したら .part は消える）。実測（作業機2コア、1局面1.5秒）：1局面あたりチャンギ 1.05→0.56秒、アゴン 1.52→0.79秒、ウゴルキ 1.53→0.80秒、チェッカー 0.92→0.57秒（チェッカーは分析が時間前に終わる局面と終盤表の読み込みがある）。アマゾン・コナネ・アゴンには book 付きのレベルが無く、ヘックスは既に初手の表（bookMove）がある。
+- 対応：チャンギ（`board/janggi/book.json`）、ウゴルキ（`ugolki/book-<ルール>.json`）、チェッカー（`checkers/book.json`）、アゴン（`agon/book-<ルール>.json`）。
+- **並列化（2026-11-20）**：前は `--workers N` でもエンジンの写しを1スレッドに N 個置くだけで、分析が同期処理のため順番に動き、実際は1コアだった。`workeremu.js` に `emuThread`（同じ Worker の模擬を worker_threads の自分のスレッドで動かす）を足し、genbook.js と `board/janggi/tools/genbook_ext.js` はそれを使う＝N 局面を N コアで同時に分析（既定はコア数−1）。genbook.js は1手ごとにその手の局面をまとめて読み、手順違いの同一局面は1回だけ読む（項目を写す）。書き出しは木の順（手ごと、親の手の順）なので、1ワーカーなら前と同じブック、N ワーカーでも同じキー・同じ並び（時間で読む値だけ揺れる）。1手ごとに `<out>.part` に保存し、同じ設定で再実行すると続きから（完成したら .part は消える）。実測（作業機2コア、1局面1.5秒）：1局面あたりチャンギ 1.05→0.56秒、アゴン 1.52→0.79秒、ウゴルキ 1.53→0.80秒、チェッカー 0.92→0.57秒（チェッカーは分析が時間前に終わる局面と終盤表の読み込みがある）。アマゾン・コナネ・アゴンには book 付きのレベルが無く、ヘックスは既に初手の表（bookMove）がある。
 
 ## 待ち方の改善：パーキング（2026-11-18）
 - **手の空いた補助の待ち方**（`praline_ybw.h`）：`mt_idle` で参加できる分割点も二度読みする手もない空振りが `PL_PARK_SPIN`（2048）回続いたら、`memory.atomic.wait32` で眠る（最長 `PL_PARK_NS`＝0.2ms）。分割点を開いた持ち主（`spRun`）が眠っている補助を起こす（`plWake`：`memory.atomic.notify`）。短い隙間は今までどおり回って待つので、参加の遅れは同じ。長い隙間（深い節の最初の手を持ち主がひとりで読む間、探索の終わり際）に全コアが回り続けない＝発熱・スマホの電池・big.LITTLE のほかのスレッドの取り分のため。探索の結果は変わらない（補助がいつ見直すかだけ）。
 - **分割点のロック**：`spLock` を test-and-test-and-set に（取れなかったスレッドは自分のキャッシュの読みで待ち、比較交換を連打しない）。
-- wasm のスレッド版だけ（`__wasm_atomics__`）。シミュレータ（ネイティブ）と `-DPL_NO_PARK` では入らない。実行中は `mt_park(0)` で切れる：ページの **`?park=0`**（`shared/mtengine.js` がページ自身のインスタンスから呼ぶ。フラグは共有メモリ）で前の待ち方と比べられる（例 `xiangqi/bench.html?park=0`）。
+- wasm のスレッド版だけ（`__wasm_atomics__`）。シミュレータ（ネイティブ）と `-DPL_NO_PARK` では入らない。実行中は `mt_park(0)` で切れる：ページの **`?park=0`**（`shared/mtengine.js` がページ自身のインスタンスから呼ぶ。フラグは共有メモリ）で前の待ち方と比べられる（例 `board/xiangqi/bench.html?park=0`）。
 - 作り直した `engine_mt.wasm`／`core_mt.wasm`：シャンチー・チャンギ・チェッカー・タフル・モリス・ファノロナ（アルケルケ）・チェス・マンカラ・アマゾンズ・ウゴルキ・アゴン・コナネ・五目並べ（将棋・リバーシは別の作業中のため次にその wasm を作るときに入る）。宣言するメモリのページ数は前と同じ。
 - **一致の確認**：1スレッドは配信中の版と全一致（`tools/mtsim/wasm1.js`：シャンチー・チャンギ・タフル深さ9／チェス深さ11、モリス `check_wasm.js` 深さ13、チェッカー・ファノロナ bench の12局面・深さ12、マンカラ `mtcheck.js` 425件、ウゴルキ・アゴン・コナネ `check_ab.js`、アマゾンズ `check_ab.js quick`）。実スレッド：マンカラ `mtcheck.js 3`（解けた8局面が1スレッドと同じ）、五目並べ `check-mt.js 1,2`（手10/10一致）、アマゾンズ MCTS `mt_node.js check 1 2`。headless Chrome の `engine-health.html` で全ゲーム「分離○・オン・組が動作」。シミュレータ（`tools/mtsim`、チャンギ）も生成・実行できる。
 - **リバーシ（2026-11-19）**：`reversi/engine_mt.wasm` を作り直した（`?v=16`、`mt_park` あり。宣言するメモリ・取り込みは前と同じ、`engine.wasm` は同じバイナリ）。1スレッドは配信中の版と全一致（`tools/mt-one.js --quick` の21行）、実スレッドは `tools/mt-bench.js 20 6`（1・2lazy・2split で石差が一致）と `levelmatch --plan L29:L29 --threads 2` の通し対局。`reversi/bench.html?park=0` で前の待ち方と比べられる。PRO（`pro/pro.js`）は自前の組なので `?park=0` は効かない（常にオン）。将棋はまだ。
@@ -455,8 +455,8 @@ Many cores (nuts) held together by shared memory (caramel).
 ## 囲碁：GPU（WebGPU）でネットを計算（2026-11-18、PRO の「計算」）
 - PRO に「計算：CPU / GPU」（既定 CPU。ブラウザに WebGPU があるときだけ表示。GPU のときスレッド数は灰色）。GPU を選ぶと AI の読みはスレッドのプールでなく1スレッドのワーカーで、葉を 16 局面ずつまとめて GPU で評価する。
 - engine.c（1スレッドの版）：`gpu_collect(B)`（仮想損失をつけて B 回下り、評価中でない葉の入力 FEAT・GLOB・PAT をバッファへ。終局は即採点して `gpu_imm`）→ ページが GPU で計算して `gpu_out` に書く → `gpu_apply(n)`（展開して値を戻す）。`gpu_cpu(n)` は同じバッチを CPU で（試験・GPU が失敗したときの代わり）。`evaluate` を `features` / `map_out`、`expand` を `expand_out` に分けただけで、通常の探索は前と全一致（同じ乱数で 150 回の探索の結果の md5 が一致）。
-- `go/gpunet.js`：ネットのファイル（GONN v2）を JS で読み、WGSL の畳み込み（2026-11-19：64×64 の区画を共有メモリで計算する行列積の形。最初の1出力1スレッドの版は M4 Pro で 217 評価/秒・CPU 1スレッドの約2.9倍で頭打ち → 区画の版で 16 局面 879・64 局面 1008 評価/秒（約12〜13倍）。続けて読み込みの割り算をループの外へ、共有メモリを vec4 で読む）・BN+ReLU・ステムの加算・global pooling＋FC・ヘッドを順に流す。SwiftShader（作業機）で CPU の出力との差は最大 6e-5。
-- `go/gpu-bench.html`：CPU と GPU（まとめる数 1〜64）の評価/秒と一致を測る。速さは機械しだい（作業機の SwiftShader は CPU の 1/100）なので、実機で測ってから既定や 16 を見直す。
+- `board/go/gpunet.js`：ネットのファイル（GONN v2）を JS で読み、WGSL の畳み込み（2026-11-19：64×64 の区画を共有メモリで計算する行列積の形。最初の1出力1スレッドの版は M4 Pro で 217 評価/秒・CPU 1スレッドの約2.9倍で頭打ち → 区画の版で 16 局面 879・64 局面 1008 評価/秒（約12〜13倍）。続けて読み込みの割り算をループの外へ、共有メモリを vec4 で読む）・BN+ReLU・ステムの加算・global pooling＋FC・ヘッドを順に流す。SwiftShader（作業機）で CPU の出力との差は最大 6e-5。
+- `board/go/gpu-bench.html`：CPU と GPU（まとめる数 1〜64）の評価/秒と一致を測る。速さは機械しだい（作業機の SwiftShader は CPU の 1/100）なので、実機で測ってから既定や 16 を見直す。
 - （2026-11-19）共有メモリの vec4 に1成分ずつ別のスレッドが書く版は、Apple の GPU（Metal）で結果が狂った（最大差 37。成分の書き込みが「ベクトルを読んで変えて書き戻す」になり隣のスレッドと競合。SwiftShader では一致していた）。各スレッドが4列分をまとめて1つのベクトルとして書く形に直した。あわせて engine.js は、その GPU の最初のバッチを CPU でも計算して照合し、ずれていたら（誤差 1e-2 超）以後はその GPU を使わず CPU で計算する。
 - （2026-11-19）M4 Pro：1,223 評価/秒（16局面、CPU 1スレッドの16倍）、1,397（64局面）。続けて、畳み込みの前の BN+ReLU を畳み込みの読み込みに合わせた（別の処理で全部の面を書いて読み直していた分を省く。結果は同じ）。16ビット（shader-f16：共有メモリの区画と積を半精度、和は float32）は `GoGPU.create(..., { f16: true })` で試せるが、対局ではまだ使わない（gpu-bench.html で速さと誤差を見てから）。
 - （2026-11-19）M4 Pro：BN+ReLU の融合は差なし（1,218/秒）、16ビットは +10%（1,335/秒）で最大差 1.5e-2 → 対局では使わない（CPU 照合の閾値 1e-2 にもかかる）。対局の探索は2組を交互に流す（`gpu_collect_at` / `gpu_apply_at`：片方を GPU が計算している間に CPU がもう片方を集めて反映）。gpu-bench.html に実際の探索の速さ（CPU 1スレッド・GPU 1組ずつ・2組交互）を追加。

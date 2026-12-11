@@ -1,6 +1,6 @@
 /* =====================================================================
    チャトラジ（4人制チャトランガ）on the 3D table — six boards, six piece sets and the long dice (pāśaka).
-   The 8×8 ashtapada: square (c, r) of chaturaji/engine.js at x = c − 3.5, z = 3.5 − r (one square = 1.0; rank 1 toward you).
+   The 8×8 ashtapada: square (c, r) of board/chaturaji/engine.js at x = c − 3.5, z = 3.5 − r (one square = 1.0; rank 1 toward you).
    The frame is wide (the dice are thrown on it, beside the army whose turn it is). Every board and set is an object a
    maharaja could own (user 2026-12-04: 高級で実在感があり、どの角度から見ても美しい, Indian historical crafts):
    Boards (Table3D.BOARDS.chaturaji, 'atlas-chaturaji-look'):

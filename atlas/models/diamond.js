@@ -1,6 +1,6 @@
 /* =====================================================================
    ダイヤモンドゲーム (Chinese checkers) on the 3D table — six boards and six marble sets.
-   The 121 holes come from the game's own engine (diamond/engine.js: CELLS sx / sy, one hole = 1.0 unit; x right, z toward you).
+   The 121 holes come from the game's own engine (board/diamond/engine.js: CELLS sx / sy, one hole = 1.0 unit; x right, z toward you).
    Every board and set is a luxury object (user 2026-11-30: no cheap plastic look) — solid woods, stone, lacquer, leather,
    brass and gold; glass, crystal, metal and stone for the marbles.
    Boards (Table3D.BOARDS.diamond, 'atlas-diamond-look'):

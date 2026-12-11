@@ -2,17 +2,17 @@
    Peg Solitaire on the portal's 3D table (2026-11-11, user: 3Dで遊べるように).
    · The board card: no AI, no sides — the board to play (英国式 / 欧州式 / 三角 / ダイヤ / ドイツ式) in the size row
      (adapter.sizes 1..5 = PegEngine.IDS; adapter.solo: the card shows no level and the end card no Lv.).
-   · start(ctx) plays the free game of peg/ on the table: the board's classic start hole is empty, the goal is its ◎ hole
+   · start(ctx) plays the free game of puzzle/peg/ on the table: the board's classic start hole is empty, the goal is its ◎ hole
      (the classic goal, PegEngine.goalHole) — one marble left = success, on ◎ = perfect. Input as on the page: tap a marble,
      then the hole it jumps to (the holes it can reach glow). The jumped marble rolls off into the groove.
-     The action bar: 待った (any number of jumps back) and ヒント (the page's solver, ../peg/engine.js as a Worker).
-     Texts: the 2D page's own strings (../peg/i18n.js → window.PEG_I18N, loaded with this file by atlas/lazy.js).
+     The action bar: 待った (any number of jumps back) and ヒント (the page's solver, ../puzzle/peg/engine.js as a Worker).
+     Texts: the 2D page's own strings (../puzzle/peg/i18n.js → window.PEG_I18N, loaded with this file by atlas/lazy.js).
      Board and marbles: atlas/models/peg.js (the board / marble designs chosen in the portal = the 2D page's settings).
    Rendering is on demand: animations kick Table3D; nothing loops while idle.
    ===================================================================== */
 (function () {
   'use strict';
-  const ENG = '../peg/engine.js?v=2';
+  const ENG = '../puzzle/peg/engine.js?v=2';
   const loadEngine = () => window.PegEngine ? Promise.resolve(window.PegEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.PegEngine ? res(window.PegEngine) : rej(new Error('engine')); s.onerror = () => rej(new Error('engine')); document.head.appendChild(s); });
   const IDS = ['english', 'french', 'triangle', 'diamond', 'german', 'pyramid'];   // (pyramid: 3D only, 2026-11-14)
   const PT = (k, lang, v) => { const D = window.PEG_I18N && PEG_I18N[k]; let s = D ? D[lang] || D.en || '' : ''; if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; };
@@ -52,7 +52,7 @@
 
   function start(ctx) {
     const T3 = ctx.Table3D, TH = window.THREE, P3 = T3.peg, lang = ctx.lang, tx = (k, v) => PT(k, lang, v);
-    // ctx.pz (atlas/puzzles.js, 2026-11-13): a puzzle — its cells 'board:pegs:goal' (peg/puzzles.json b · p · t); no end card, each
+    // ctx.pz (atlas/puzzles.js, 2026-11-13): a puzzle — its cells 'board:pegs:goal' (puzzle/peg/puzzles.json b · p · t); no end card, each
     // finished jump goes to ctx.pz.moved(u, { over, left, onGoal }) (u = 'from.to'); the puzzle's flow drives the rest
     const PZ = ctx.pz || null, pzParse = c => { const [b, p, t] = String(c || '').split(':'); return { b: IDS.includes(b) ? b : 'english', p: p || '', t: t === undefined || t === '' ? -1 : +t }; };
     let bid = PZ ? pzParse(PZ.cells).b : IDS[(ctx.size || 1) - 1] || 'english';

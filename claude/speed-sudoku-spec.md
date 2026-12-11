@@ -1,18 +1,18 @@
 # すぴーど数独 仕様 v10
 
 4×4（2×2の箱）・数字1〜4の数独を、制限時間内にどれだけ解けるかを競うタイムアタック。
-単独アプリ `puzzle/speed-sudoku/` と、まいにち数独 `sudoku/` の両方で遊べる（まいにち数独ではホームのゲーム選択で「すぴーど」を選ぶ）。
+単独アプリ `puzzle/speed-sudoku/` と、まいにち数独 `puzzle/sudoku/` の両方で遊べる（まいにち数独ではホームのゲーム選択で「すぴーど」を選ぶ）。
 
 ## ファイル
-- `sudoku/speed-engine.js` 4×4生成・解答・難易度判定、デイリー出題（dsec / dgoal で日付ごとの秒数・目標）、変則ルール一覧と同時に出さない組（CLASH）。node でも動く
-- `sudoku/tools/gen-speed.js` → `sudoku/speed_puzzles.json`（40コース・500ステージ。コース名キーは各コースの nk/dk。新しいコースは配列の末尾に足す＝既存コースの問題が変わらない。段階の移動は MOVE、段階内の表示順は `o`）
-- `sudoku/speed.js` / `speed.css` すぴーど本体（ホーム部品・ゲーム画面・結果・実績・ランキング・ごほうび表 REWARD）
-- `sudoku/online.js` ランキング通信（まいにち数独・すぴーど数独で共用）。Firebase の読み込み・ログイン確認には時間切れがあり、止まったままにならずエラー表示になる（読み込み 12秒、ログイン確認 8秒、リダイレクト結果 3秒、匿名ログイン 10秒）
-- キャラは共通キャラ図鑑（`shared/chars/`、`claude/shared-chars-spec.md`）。旧 `sudoku/icons.js`（SP＝すぴーど限定 500〜536）は 2026-12 に廃止してコインに換えた（ファイルは残すが読み込まない）
-- `sudoku/bg.js` 背景（すぴーど用：speedway, clocktown, skyrail, rocketbase, cloudtrack, beachrun, neoncity, rainbowrun）
-- `sudoku/tutorial.js` キャラ「すうぴょん」のチュートリアル（まいにち／すぴーど両方）
-- `sudoku/i18n-speed.js` すぴーど＋チュートリアル＋ゲーム選択の10言語文言（後から変えた文言はファイル末尾、閉じカッコの前の add() で上書き）
-- `sudoku/app.js` / `app.css` 両アプリ共通の本体。`SUDOKU_MODE='speed'` で単独版
+- `puzzle/sudoku/speed-engine.js` 4×4生成・解答・難易度判定、デイリー出題（dsec / dgoal で日付ごとの秒数・目標）、変則ルール一覧と同時に出さない組（CLASH）。node でも動く
+- `puzzle/sudoku/tools/gen-speed.js` → `puzzle/sudoku/speed_puzzles.json`（40コース・500ステージ。コース名キーは各コースの nk/dk。新しいコースは配列の末尾に足す＝既存コースの問題が変わらない。段階の移動は MOVE、段階内の表示順は `o`）
+- `puzzle/sudoku/speed.js` / `speed.css` すぴーど本体（ホーム部品・ゲーム画面・結果・実績・ランキング・ごほうび表 REWARD）
+- `puzzle/sudoku/online.js` ランキング通信（まいにち数独・すぴーど数独で共用）。Firebase の読み込み・ログイン確認には時間切れがあり、止まったままにならずエラー表示になる（読み込み 12秒、ログイン確認 8秒、リダイレクト結果 3秒、匿名ログイン 10秒）
+- キャラは共通キャラ図鑑（`shared/chars/`、`claude/shared-chars-spec.md`）。旧 `puzzle/sudoku/icons.js`（SP＝すぴーど限定 500〜536）は 2026-12 に廃止してコインに換えた（ファイルは残すが読み込まない）
+- `puzzle/sudoku/bg.js` 背景（すぴーど用：speedway, clocktown, skyrail, rocketbase, cloudtrack, beachrun, neoncity, rainbowrun）
+- `puzzle/sudoku/tutorial.js` キャラ「すうぴょん」のチュートリアル（まいにち／すぴーど両方）
+- `puzzle/sudoku/i18n-speed.js` すぴーど＋チュートリアル＋ゲーム選択の10言語文言（後から変えた文言はファイル末尾、閉じカッコの前の add() で上書き）
+- `puzzle/sudoku/app.js` / `app.css` 両アプリ共通の本体。`SUDOKU_MODE='speed'` で単独版
 - `puzzle/speed-sudoku/index.html` 単独版
 
 
@@ -107,15 +107,15 @@
     - 表示：スコア ≥ SOFF の行は「○○ pt」、それより前の行（10/21以前・切替前）は「○問」
   - 〜10/21：解いた数×100000＋(99999−最後に解いた時刻ms)
 - `spd/m/{ym}`, `spd/t`（スコア）, `spd/c`（★と クリア数）
-- ルールは `sudoku/database.rules.json`（プロフィールのアイコンIDは1000未満なので 536 まで問題なし）
+- ルールは `puzzle/sudoku/database.rules.json`（プロフィールのアイコンIDは1000未満なので 536 まで問題なし）
 - 2026-10-22 早朝「今日のランキングが読み込み中のまま」の報告：本番で新規・記録ありの両方を試すと正常表示。端末側で Firebase への接続やログイン確認が返ってこないと待ち続ける作りだったため、時間切れを入れてエラー表示（再表示で再試行）にした
 
-## ヘッダー（2026-12-02、まいにち数独と共通の sudoku/app.css）
+## ヘッダー（2026-12-02、まいにち数独と共通の puzzle/sudoku/app.css）
 - タイトルが右上の丸ボタンの下に潜らないこと（320px・ロシア語で重なっていた）。スマホではロゴの文字を幅に応じて clamp で縮め、それでも入らないときは2行に均等に折り返す。ボタンはどれも44×44pxのタップ領域（見えない ::after、44px以上の間隔）。
-- 検査：`node sudoku/tools/header-check.js [baseURL]`（まいにち数独・すぴーど数独・さんすうクロスのホーム、320/360/375/390/414/430 と PC 1366/1920 × 14言語）。
+- 検査：`node puzzle/sudoku/tools/header-check.js [baseURL]`（まいにち数独・すぴーど数独・さんすうクロスのホーム、320/360/375/390/414/430 と PC 1366/1920 × 14言語）。
 
 ## 結果のシェア（まいにち数独・すぴーど数独、2026-12-07 ユーザー「すうじループと同じ形のシェアを付ける。今の共有文の内容は引き継ぐ」）
-- 文だけの共有（navigator.share／コピー）を、すうじループと同じ `shared/sharecard.js`（ShareCard）のカードとシートに置き換えた。共有文は前と同じ：まいにち数独「まいにち数独 12/8 🥈中級 ⏱12:34 ✨パーフェクト 🏆#12」・コレクション／変わり種「まいにち数独 <名前> #3 ⭐⭐ ⏱…」、すぴーど数独「すぴーど数独 12/8 ⚡45秒 7問 1,840pt 🥈 🏆#5」・問題集「すぴーど数独 <名前> #3 ⭐⭐⭐」。URL は共有の Worker のリンク `…/g/sudoku/<ID>`・`…/g/speed-sudoku/<ID>`（og:image が結果カード、開くと sudoku/・speed-sudoku/。送れないときはそのページのリンク）。sharecard.js がないときは前の文だけの共有。
+- 文だけの共有（navigator.share／コピー）を、すうじループと同じ `shared/sharecard.js`（ShareCard）のカードとシートに置き換えた。共有文は前と同じ：まいにち数独「まいにち数独 12/8 🥈中級 ⏱12:34 ✨パーフェクト 🏆#12」・コレクション／変わり種「まいにち数独 <名前> #3 ⭐⭐ ⏱…」、すぴーど数独「すぴーど数独 12/8 ⚡45秒 7問 1,840pt 🥈 🏆#5」・問題集「すぴーど数独 <名前> #3 ⭐⭐⭐」。URL は共有の Worker のリンク `…/g/sudoku/<ID>`・`…/g/speed-sudoku/<ID>`（og:image が結果カード、開くと puzzle/sudoku/・speed-sudoku/。送れないときはそのページのリンク）。sharecard.js がないときは前の文だけの共有。
 - カード：絵は images/atlas/sudoku.webp・images/atlas/speedsudoku.webp、まいにち数独はピンク・すぴーど数独はオレンジ、アバターはプロフィールのキャラ（胸像）。
 - 置き場所：結果のシートの「結果をシェア」（前の「シェア」ボタンの場所のまま、44px）。ホームの今日の札：まいにち数独は解いた段、すぴーど数独は1問以上解いた段の右上に丸いボタン（当たりは 44px、見た目は 30px の丸）。まいにち数独の日付のシート（過去の日）の札も同じ。
 - 共通の作り：sudoku/app.js の shareCard・shareText・shareLabel（CORE から speed.js へ）。ShareCard のオーバーレイのクラスは shcv（すぴーど数独の盤の覆い .scov と別の名前）。

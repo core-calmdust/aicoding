@@ -1,5 +1,5 @@
 /* =====================================================================
-   Kōnane — portal skin (konane/?skin=atlas)
+   Kōnane — portal skin (board/konane/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, lessons,
    puzzles, the daily puzzle, review / analysis, the coach, the 6×6 / 8×8 / 10×10 boards…).
    This file:

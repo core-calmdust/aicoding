@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..', '..'), OUT = process.argv[2] || '/tmp/mo
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 const LANGS = process.env.ML ? process.env.ML.split(',') : ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const WIDTHS = process.env.MW ? process.env.MW.split(',').map(Number) : [320, 360, 375, 390], SHOT = ['ja', 'de', 'ru', 'fr', 'hi', 'ar'];
-const GAMES = { sudoku: 'sudoku/?debug', speed: 'puzzle/speed-sudoku/?debug', mathcross: 'puzzle/mathcross/', hitofude: 'puzzle/hitofude/' };
+const GAMES = { sudoku: 'puzzle/sudoku/?debug', speed: 'puzzle/speed-sudoku/?debug', mathcross: 'puzzle/mathcross/', hitofude: 'puzzle/hitofude/' };
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(SHEETS, { recursive: true });
 const bad = []; let runs = 0;
 const shots = {};   // game-screen-width → [file, lang]

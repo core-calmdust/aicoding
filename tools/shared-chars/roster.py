@@ -179,7 +179,7 @@ for e in EXTRA.split():
   b,ja,en,*r = e.split(':')
   title,likes = THEME_OF[b]
   G.append(('extra',b,XOPT.get(en,{}),None,title,likes,f'{ja}:{en}'+(':'+r[0] if r else '')))
-# すぴーど数独の特別枠（SP、ガチャに出ない）: spd00…spd36 — the course / achievement rewards of sudoku/speed.js (SPI(n))
+# すぴーど数独の特別枠（SP、ガチャに出ない）: spd00…spd36 — the course / achievement rewards of puzzle/sudoku/speed.js (SPI(n))
 SPN = ('スピーディ:Supiidi ビュンタ:Byunta ハヤテ:Hayate シュンソク:Shunsoku イナズマ:Inazuma ロケッタ:Roketta ゴール:Gooru フラッグ:Furaggu ダッシュ:Dasshu ターボ:Taabo '
        'ジェット:Jetto ソニカ:Sonika ハヤコ:Hayako ビューン:Byuun シュッポ:Shuppo レーサ:Reesa スプリン:Supurin ブーン:Buun ヒュー:Hyuu クイック:Kuikku パッパ:Pappa '
        'セカセカ:Sekaseka イチビョウ:Ichibyou アサイチ:Asaichi ラップ:Rappu スパート:Supaato ゼンリョク:Zenryoku トップ:Toppu ビリビリ:Biribiri キラッシュ:Kirasshu '

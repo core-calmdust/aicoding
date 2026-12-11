@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 let sharp; try { sharp = require('sharp'); } catch (e) { sharp = require('/opt/npm-tools/node_modules/sharp'); }
-const OUT = path.join(__dirname, '..', 'mathcross', 'art'); fs.mkdirSync(OUT, { recursive: true });
+const OUT = path.join(__dirname, '..', 'puzzle', 'mathcross', 'art'); fs.mkdirSync(OUT, { recursive: true });
 
 /* shared filters: paper grain, watercolour edge, ink wobble, soft shadow */
 const DEFS = `

@@ -49,7 +49,7 @@ MAX_OF = {'konane': (5, 0.95)}
 RULES_MAX = 256 * 1024
 # Host-only databases (2026-11-16): a project whose root has no game — only the nodes of the games that name it as their host.
 # name → the rules file to paste (written like the hosts' <game>/database.rules.json). 'flick' = connect4-multiplay re-used
-# for the flick games (board/carrom/, board/crokinole/, botao/, domino/, golf/; claude/online-security-setup.md 0.0).
+# for the flick games (board/carrom/, board/crokinole/, board/botao/, card/domino/, board/golf/; claude/online-security-setup.md 0.0).
 HOSTS = {'flick': 'shared/flick.database.rules.json'}
 
 # per game: first = field of the side that moves first; alt = strict alternation of moves; tckey = record field naming the
@@ -97,7 +97,7 @@ GAMES = {
     # Xiangqi: one time control (10 min + 5 s); b = red (moves first). Was a hand-edited copy of the checkers file (wrong clock limits)
     'xiangqi': dict(host=('shogi', 'xiangqi'), first='b', alt=True, tckey='tc', tcs={'standard': (600000, 0, 5000)}, legacy_byo=None, free=0, imm=['tc', 'v'],
                     draw=True, abandon=True, hist=True, moves_max=6000, bg=False, variant=('v', ['standard'])),
-    # Janggi: the same settings as Xiangqi (was janggi/tools/make_rules.py, a copy of the Xiangqi rules under janggi/)
+    # Janggi: the same settings as Xiangqi (was board/janggi/tools/make_rules.py, a copy of the Xiangqi rules under board/janggi/)
     'janggi': dict(host=('shogi', 'janggi'), first='b', alt=True, tckey='tc', tcs={'standard': (600000, 0, 5000)}, legacy_byo=None, free=0, imm=['tc', 'v'],
                     draw=True, abandon=True, hist=True, moves_max=6000, bg=False, variant=('v', ['standard'])),
     # Hex: v = board size ('s9' / 's11' / 's13', swap rule always on); moves are 2 characters each (swap 'P_'); no draws
@@ -117,12 +117,12 @@ GAMES = {
     'konane': dict(first='b', alt=True, tckey='tc', tcs={'s8': (300000, 0, 5000), 's6': (180000, 0, 3000)},
                    legacy_byo=None, free=0, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=600, bg=False,
                    variant=('v', ['s8', 's6'])),
-    # Amazons: under the node amazons/ of the Kōnane project (konane-multiplay); v = tc = 'std' (10x10, the only board);
+    # Amazons: under the node board/amazons/ of the Kōnane project (konane-multiplay); v = tc = 'std' (10x10, the only board);
     # b = White (moves first); moves are 6 K64 chars each (from, to, arrow: two chars per square 0–99); at most 92 moves; no draws
     'amazons': dict(host=('konane', 'amazons'), first='b', alt=True, tckey='tc', tcs={'std': (600000, 0, 5000)},
                     legacy_byo=None, free=0, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=600, bg=False,
                     variant=('v', ['std'])),
-    # Ultimate Tic-Tac-Toe (2026-12-09): under the node uttt/ of the Kōnane project (the 5th game there, see MAX_OF); v = tc = 'std'
+    # Ultimate Tic-Tac-Toe (2026-12-09): under the node board/uttt/ of the Kōnane project (the 5th game there, see MAX_OF); v = tc = 'std'
     # (5 min + 3 s); b = X (moves first); moves are 2 K64 chars each (the cell 0–80); o = a room game's rule ("fc=0;tie=1;cnt=0",
     # fixed for the game). A game drawn on the board is 'over' with 0.5 + 0.5 (no draw offers).
     'uttt': dict(host=('konane', 'uttt'), first='b', alt=True, tckey='tc', tcs={'std': (300000, 0, 3000)},
@@ -132,13 +132,13 @@ GAMES = {
     'agon': dict(host=('tafl', 'agon'), first='b', alt=True, tckey='tc', tcs={'std': (420000, 0, 5000), 'place': (480000, 0, 5000)},
                  legacy_byo=None, free=0, imm=['tc', 'v'], draw=True, abandon=True, hist=True, moves_max=6000, bg=False,
                  variant=('v', ['std', 'place'])),
-    # Ludus latrunculorum (2026-11-19): under the node latrunculi/ of the Tafl project; v = tc = 'seneca' / 'piso' / 'quintana';
+    # Ludus latrunculorum (2026-11-19): under the node board/latrunculi/ of the Tafl project; v = tc = 'seneca' / 'piso' / 'quintana';
     # b = Black (moves first; the placing phase alternates too); moves are 3 K64 chars each (from, to, the index among the legal
     # moves with that from / to — the removal of a turned-over counter is part of a move); a game can end drawn; draw offers (2026-11-19)
     'latrunculi': dict(host=('tafl', 'latrunculi'), first='b', alt=True, tckey='tc', tcs={'seneca': (480000, 0, 5000), 'piso': (480000, 0, 5000), 'quintana': (420000, 0, 5000)},
                        legacy_byo=None, free=0, imm=['tc', 'v'], draw=True, abandon=True, hist=True, moves_max=6000, bg=False,
                        variant=('v', ['seneca', 'piso', 'quintana'])),
-    # Fox and Geese (2026-11-19): under the node foxgeese/ of the Tafl project; v = tc = 'g15' / 'g17' / 'g13' / 'g13n';
+    # Fox and Geese (2026-11-19): under the node board/foxgeese/ of the Tafl project; v = tc = 'g15' / 'g17' / 'g13' / 'g13n';
     # b = the fox (moves first online, the default quiet limit); moves are 3 K64 chars each (a multiple jump is one move); no draws by the rules, draw offers (2026-11-19)
     'foxgeese': dict(host=('tafl', 'foxgeese'), first='b', alt=True, tckey='tc', tcs={'g15': (300000, 0, 5000), 'g17': (300000, 0, 5000), 'g13': (300000, 0, 5000), 'g13n': (300000, 0, 5000)},
                      legacy_byo=None, free=0, imm=['tc', 'v'], draw=True, abandon=True, hist=True, moves_max=6000, bg=False,
@@ -154,7 +154,7 @@ GAMES = {
     'senet': dict(host=('backgammon', 'senet'), first='b', alt=False, nt=True, dkey=True, tckey='tc', tcs={'std': (0, 0, 0), 'long': (0, 0, 0)},
                   legacy_byo=None, free=30000, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=30000, bg=False,
                   variant=('v', ['std', 'long'])),
-    # カーリングリバーシ (2026-12-09, atlas/games/icereversi.js + atlas/online3d.js): under the node icereversi/ of the Backgammon project
+    # カーリングリバーシ (2026-12-09, atlas/games/icereversi.js + atlas/online3d.js): under the node board/icereversi/ of the Backgammon project
     # (the place kept for Patolli, whose online play is not made). As the flick games: the flicker's client is authoritative — every
     # flick is a token with the resulting state (s, state=True); nt = the next flicker (the order is ABBA: black, white, white, black…).
     # Time (2026-12-09 ユーザー「持ち時間は短め＋フィッシャータイプで良い」): a reserve with an increment per flick — f2 = 2 min + 5 s,
@@ -162,7 +162,7 @@ GAMES = {
     'icereversi': dict(host=('backgammon', 'icereversi'), first='b', alt=False, nt=True, tckey='tc', tcs={'f2': (120000, 0, 5000), 'f1': (60000, 0, 3000)},
                        legacy_byo=None, free=8000, imm=['tc', 'v', 'k'], draw=False, abandon=True, hist=True, moves_max=4000, bg=False,
                        variant=('v', ['f2', 'f1']), state=True),
-    # Ludo & Pachisi (two players only): under the node ludo/ of the Kōnane project. v = tc = 'ludo' / 'pachisi'; b = seat 0
+    # Ludo & Pachisi (two players only): under the node board/ludo/ of the Kōnane project. v = tc = 'ludo' / 'pachisi'; b = seat 0
     # (moves first). As ur: extra throws (Ludo: a 6, a capture, a piece home; Pachisi: graces, captures) and the dice / cowrie
     # commit–reveal tokens: nt names the next writer; every action has 30 s (free), no reserve; dkey. A Pachisi game takes up to
     # ~800 throws (~37 characters each)
@@ -170,7 +170,7 @@ GAMES = {
                  legacy_byo=None, free=30000, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=60000, bg=False,
                  variant=('v', ['ludo', 'pachisi'])),
     # Alquerque: under the node alq/ of the Checkers project (its own players / ratings / lobby / games; the page reuses the
-    # fanorona/ scripts with window.OL_DB_PREFIX = 'alq/'): v = 'alq'; b = the first player
+    # board/fanorona/ scripts with window.OL_DB_PREFIX = 'alq/'): v = 'alq'; b = the first player
     'alquerque': dict(host=('checkers', 'alq'), first='b', alt=True, tckey='tc', tcs={'alq': (300000, 0, 5000), 'alqf': (300000, 0, 5000)}, legacy_byo=None, free=0, imm=['tc', 'v'],
                       draw=True, abandon=True, hist=True, moves_max=6000, bg=False, variant=('v', ['alq', 'alqf'])),
     # Flick games (2026-11-16): Carrom and Crokinole, the 3D-only titles (atlas/games/<id>.js + atlas/online3d.js). A database of their own
@@ -197,8 +197,8 @@ GAMES = {
     'golf': dict(host=('konane', 'golf'), first='b', alt=False, nt=True, tckey='tc', tcs={'h3': (0, 0, 0), 'h9': (0, 0, 0)},
                  legacy_byo=None, free=45000, imm=['tc', 'v', 'k'], draw=False, abandon=True, hist=True, moves_max=20000, bg=False,
                  variant=('v', ['h3', 'h9']), state=True),
-    # Dominoes (2026-12-01, atlas/games/domino.js + domino/mpgame.js): two players, hidden tiles dealt by mental poker
-    # (domino/mpdeal.js). moves holds short tokens only; nt = the next writer (the deal and the draws need the other side's
+    # Dominoes (2026-12-01, atlas/games/domino.js + card/domino/mpgame.js): two players, hidden tiles dealt by mental poker
+    # (card/domino/mpdeal.js). moves holds short tokens only; nt = the next writer (the deal and the draws need the other side's
     # message, the protocol names it). The long messages (encrypted decks, peels, keys) go to xs/<gid>/<i> — write-once, by a
     # player of that game while it is in play, readable by its two players only (xs=True). s = the public score (state=True).
     # v = tc = d100 (Draw to 100) / b100 (Block to 100) / f150 (All Fives to 150). 45 s per action.

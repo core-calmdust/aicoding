@@ -40,14 +40,14 @@ function shogiEval(usi, ms) {   // { v: score for the side to move, d: depth } a
   return mv ? { v: X.res_score(), d: r[1] } : null;
 }
 const shogiW = (v, sente) => { const s = sente ? v : -v; if (Math.abs(s) > SH.MATE - 1000) return s > 0 ? 1 : 0; return 1 / (1 + Math.exp(-s / 600)); };
-// xiangqi: engine_simd.wasm + nnue.bin.gz, loaded as xiangqi/engine.js's worker does; the levels' deep search (best()). The NNUE's
+// xiangqi: engine_simd.wasm + nnue.bin.gz, loaded as board/xiangqi/engine.js's worker does; the levels' deep search (best()). The NNUE's
 // output is the logit of the expected score × 220 (engine.c XQ_K), from the side to move.
-const XQ = require(path.join(root, 'xiangqi/engine.js'));
+const XQ = require(path.join(root, 'board/xiangqi/engine.js'));
 let xqX = null;
 function xqWasm() {
   if (xqX) return xqX;
-  const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'xiangqi/engine_simd.wasm'))), { env: { now: () => Date.now(), progress() {} } }).exports;
-  const buf = zlib.gunzipSync(fs.readFileSync(path.join(root, 'xiangqi/nnue.bin.gz'))), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), H = dv.getInt32(4, true), IN = 1260;
+  const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'board/xiangqi/engine_simd.wasm'))), { env: { now: () => Date.now(), progress() {} } }).exports;
+  const buf = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/xiangqi/nnue.bin.gz'))), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), H = dv.getInt32(4, true), IN = 1260;
   if (dv.getUint32(0, true) !== 0x5845554E || dv.getInt32(8, true) !== IN || H !== X.xq_h()) throw new Error('xiangqi: the net does not fit the build');
   const a = buf.buffer; let o = buf.byteOffset + 12;
   new Int16Array(X.memory.buffer, X.xq_w1_ptr(), IN * H).set(new Int16Array(a.slice(o, o + IN * H * 2))); o += IN * H * 2;
@@ -63,15 +63,15 @@ function xqEval(moves, ms) {
   return r[0] < 0 ? null : { v: r[1], d: r[2] };
 }
 const xqW = (v, red) => { const s = red ? v : -v; if (Math.abs(s) > XQ.WINT) return s > 0 ? 1 : 0; return 1 / (1 + Math.exp(-s / 220)); };
-// go: go/engine_simd.wasm's PUCT search with the strong net (net_strong.bin.gz, b10c128), GO_VISITS playouts (default 160), the game's komi
+// go: board/go/engine_simd.wasm's PUCT search with the strong net (net_strong.bin.gz, b10c128), GO_VISITS playouts (default 160), the game's komi
 // (G.komi; 0 when none — most games are from before komi; the net takes the komi as an input). The root's win − loss, from the side to move.
 const GO_V = +process.env.GO_VISITS || 160;
 const GO_KOMI = { alphago2016: 7.5, nie1985: 5.5, rui2000: 5.5, cho1983: 5.5, ke2016: 7.5, meijin1963: 5, lc1990: 5.5 };   // (the games' komi when the game itself does not say, from the rooms' texts: 7.5 under Chinese rules in 2016, 5.5 before)
 let goX = null;
 function goEval(moves, n, komi) {   // moves: SGF points ('qd'; '': pass) → Black's chance
   if (!goX) {
-    const E = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'go/engine_simd.wasm'))), {}).exports;
-    const raw = zlib.gunzipSync(fs.readFileSync(path.join(root, 'go/net_strong.bin.gz'))), p = E.galloc(raw.length);
+    const E = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'board/go/engine_simd.wasm'))), {}).exports;
+    const raw = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/go/net_strong.bin.gz'))), p = E.galloc(raw.length);
     new Uint8Array(E.memory.buffer).set(raw, p); if (E.net_load(p, raw.length) < 0) throw new Error('go: the net did not load');
     E.set_seed(20261127); goX = E;
   }
@@ -116,25 +116,25 @@ function rvEval(cells, side, ms) {
   RV.clearTT(); const L = RV.analyze(cells, side, { time: ms, exact: 18 }); let b = L[0]; for (const x of L) if (x.score > b.score) b = x;
   return b;
 }
-// gomoku / renju (2026-12-04): gomoku/engine.js's search on the C core (core_simd.wasm) with the renju net (nn48.wasm + nn_renju.bin.gz),
+// gomoku / renju (2026-12-04): board/gomoku/engine.js's search on the C core (core_simd.wasm) with the renju net (nn48.wasm + nn_renju.bin.gz),
 // as the page's worker loads them; analyze() with the renju rule (the games are renju games). The net's output is the logit × 10000,
 // from the side to move; a found win (|v| > WINT) is sure.
 let GM = null;
 function gmEval(moves, ms) {
   if (!GM) {
-    GM = require(path.join(root, 'gomoku/engine.js'));
-    GM.useCore(fs.readFileSync(path.join(root, 'gomoku/core_simd.wasm')), 'wasm-simd');
-    GM.setNN('renju', fs.readFileSync(path.join(root, 'gomoku/nn48.wasm')), (b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length))(zlib.gunzipSync(fs.readFileSync(path.join(root, 'gomoku/nn_renju.bin.gz'))))); GM.coreWeights();
+    GM = require(path.join(root, 'board/gomoku/engine.js'));
+    GM.useCore(fs.readFileSync(path.join(root, 'board/gomoku/core_simd.wasm')), 'wasm-simd');
+    GM.setNN('renju', fs.readFileSync(path.join(root, 'board/gomoku/nn48.wasm')), (b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length))(zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/gomoku/nn_renju.bin.gz'))))); GM.coreWeights();
   }
   const r = GM.analyze('renju', moves, ms); if (!r.list.length) return null; let b = r.list[0]; for (const x of r.list) if (x.v > b.v) b = x;
   return { v: b.v, d: r.depth };
 }
-// backgammon (2026-12-04): backgammon/bg.js with the evaluators the page's AI uses (wildbg's contact / race nets, the bear-off
-// database; backgammon/tools/load.js), JavaScript. The value before the roll of the side to roll, evalRoll depth 2 (each of the 21
+// backgammon (2026-12-04): board/backgammon/bg.js with the evaluators the page's AI uses (wildbg's contact / race nets, the bear-off
+// database; board/backgammon/tools/load.js), JavaScript. The value before the roll of the side to roll, evalRoll depth 2 (each of the 21
 // rolls: the best play after a 1-ply look), cubeless: the chance to win the game. The cube actions (D, T, P) do not move the checkers.
 let BGL = null;
 function bgEval(P, roller, first, depth) {   // P: the museum's checkers ({ b: [[ids]…26], w: … }, own points, 0 off, 25 bar) → the first side's chance
-  if (!BGL) BGL = require(path.join(root, 'backgammon/tools/load.js')).BG;
+  if (!BGL) BGL = require(path.join(root, 'board/backgammon/tools/load.js')).BG;
   const p = new Int8Array(52), sides = [first, first === 'b' ? 'w' : 'b'];
   for (let k = 0; k < 2; k++) for (let i = 0; i < 26; i++) p[k * 26 + i] = (P[sides[k]][i] || []).length;
   const s = roller === first ? 0 : 1, v = BGL.evalRoll(p, s, depth)[0];
@@ -189,7 +189,7 @@ for (const G of M.GAMES) {
     }
     E[G.id] = { e: 'reversi-pattern', ms: MS, w };
   } else if (G.kind === 'gomoku') {
-    const ints = L.mv.map(u => GM ? GM.sqOf(u) : require(path.join(root, 'gomoku/engine.js')).sqOf(u));
+    const ints = L.mv.map(u => GM ? GM.sqOf(u) : require(path.join(root, 'board/gomoku/engine.js')).sqOf(u));
     const lost = [];   // (the side to move is proven lost: whatever it plays, the next position is still a win for the other side)
     for (let i = 0; i <= n; i++) {
       const r = gmEval(ints.slice(0, i), MS);

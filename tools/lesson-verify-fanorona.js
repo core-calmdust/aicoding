@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// (2026-11-25 担当D) Fanorona on the 3D table: the puzzles (fanorona/puzzles.json — "win in N" and "win g pieces in N"; 2D
-// fanorona/app.js puzzleMove, 3D atlas/puzzles.js BOOK.fanorona) checked with the game's own exhaustive puzzle search (engine.c
+// (2026-11-25 担当D) Fanorona on the 3D table: the puzzles (board/fanorona/puzzles.json — "win in N" and "win g pieces in N"; 2D
+// board/fanorona/app.js puzzleMove, 3D atlas/puzzles.js BOOK.fanorona) checked with the game's own exhaustive puzzle search (engine.c
 // puzzle(), the WebAssembly the page runs — the 2D and the 3D accept exactly its first moves).
 // Every puzzle, ①〜⑨ and 追1〜 (claude/lesson-quality.md):
 //  ① the stored answer is the only first move that reaches the goal within n own moves whatever the reply, and none reaches it in
@@ -15,28 +15,28 @@
 //    less; a position on another puzzle's main line (after a move and the reply) is the same puzzle again.
 //  ⑥ easy → hard: d = wrong first moves + 2 × near misses (wrong first moves that win in n+1); each theme in 10-puzzle stages: each
 //    stage's mean d at least the one before's, the last stage's mean above the first's.
-//  ⑦⑧ every stage of the main line (the attacker's quickest winning move, the defender's reply fanorona/pzwhy.js pick — the 2D and
+//  ⑦⑧ every stage of the main line (the attacker's quickest winning move, the defender's reply board/fanorona/pzwhy.js pick — the 2D and
 //    the 3D play the same reply): every wrong move — the last move: the words (pick / facts) say what is left (wLast, gShort, or the
 //    recapture gBack); before it: the reply leaves no way to the goal within the moves left, and facts() names the board (the
 //    pieces the reply took {r}, the opponent's pieces left {k}, taken {a} / lost {b}, the moves left {n}); 追20: the main line's
 //    reply is not clearly worse than an equally stubborn one (the engine's analysis, 150 or more = a piece given away).
-//  ⑨ the 2D says the same facts after a move off the solution (fanorona/app.js uses FanoronaPzWhy), never takes the move back nor
+//  ⑨ the 2D says the same facts after a move off the solution (board/fanorona/app.js uses FanoronaPzWhy), never takes the move back nor
 //    shows the right move by itself (the 詰め rule of the addendum); pz.why words and the 3D words in 14 languages; 追78 the 3D
 //    words after a move off the solution do not open with a closeness word.
 // Usage: node tools/lesson-verify-fanorona.js [--rows] [--selftest] [--file puzzles.json]   (also: node tools/lesson-verify.js fanorona)
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'fanorona/engine.js'));
-const W = require(path.join(ROOT, 'fanorona/pzwhy.js'));
+const E = require(path.join(ROOT, 'board/fanorona/engine.js'));
+const W = require(path.join(ROOT, 'board/fanorona/pzwhy.js'));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 let X = null;
 function init() {   // the page's engine.wasm with the endgame tables (tools/lib.js, synchronous)
   if (X) return;
-  const inst = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'fanorona/engine.wasm'))), { env: { now: () => Date.now(), progress: () => {} } });
+  const inst = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'board/fanorona/engine.wasm'))), { env: { now: () => Date.now(), progress: () => {} } });
   X = inst.exports;
-  const b = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'fanorona/egdb.bin.gz'))); E.loadEG(X, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
-  const nb = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'fanorona/evalnet.bin.gz'))); E.loadNet(X, nb.buffer.slice(nb.byteOffset, nb.byteOffset + nb.byteLength));
+  const b = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'board/fanorona/egdb.bin.gz'))); E.loadEG(X, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const nb = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'board/fanorona/evalnet.bin.gz'))); E.loadNet(X, nb.buffer.slice(nb.byteOffset, nb.byteOffset + nb.byteLength));
   E.attachWasm(X); E.setRule('sivy');
 }
 const lead = (p, me) => p.count(me) - p.count(3 - me);
@@ -55,8 +55,8 @@ function solve(P, line, n, defend, g, base) {
 const rkey = (P, line) => E.replay(P.s, line).pos.key();
 function verify(opt) {
   opt = opt || {}; init();
-  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'fanorona/puzzles.json'), 'utf8'));
-  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'fanorona/lessons.json'), 'utf8'));
+  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'board/fanorona/puzzles.json'), 'utf8'));
+  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/fanorona/lessons.json'), 'utf8'));
   const PICK = opt.pick || W.pick, FACTS = opt.facts || W.facts;
   const out = [], rows = [];
   const add = (id, j, m) => out.push({ theme: id, q: j + 1, msg: m });
@@ -160,12 +160,12 @@ function verify(opt) {
   }
   // ⑨ the 2D and the words
   if (!opt.no2d) {
-    const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'fanorona/app.js'), 'utf8');
+    const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'board/fanorona/app.js'), 'utf8');
     const pm = (app.match(/async function puzzleMove[\s\S]*?\n}\n/) || [''])[0];
-    if (!/FanoronaPzWhy/.test(pm)) add('2D', -1, '⑦⑨ fanorona/app.js puzzleMove does not say what happened after a move off the solution (FanoronaPzWhy)');
-    if (/Pz\.used--|failBack|pz\.best|pzBlunder\(/.test(pm)) add('2D', -1, '⑨ fanorona/app.js takes a move off the solution back or shows the right move (the 詰め rule)');
-    if (/'pz\.good'/.test(pm)) add('2D', -1, '⑨ fanorona/app.js praises a move on the way (the 詰め rule)');
-    const html = fs.readFileSync(path.join(ROOT, 'fanorona/index.html'), 'utf8'); if (!/pzwhy\.js/.test(html)) add('2D', -1, '⑨ fanorona/index.html does not load pzwhy.js');
+    if (!/FanoronaPzWhy/.test(pm)) add('2D', -1, '⑦⑨ board/fanorona/app.js puzzleMove does not say what happened after a move off the solution (FanoronaPzWhy)');
+    if (/Pz\.used--|failBack|pz\.best|pzBlunder\(/.test(pm)) add('2D', -1, '⑨ board/fanorona/app.js takes a move off the solution back or shows the right move (the 詰め rule)');
+    if (/'pz\.good'/.test(pm)) add('2D', -1, '⑨ board/fanorona/app.js praises a move on the way (the 詰め rule)');
+    const html = fs.readFileSync(path.join(ROOT, 'board/fanorona/index.html'), 'utf8'); if (!/pzwhy\.js/.test(html)) add('2D', -1, '⑨ board/fanorona/index.html does not load pzwhy.js');
     for (const k of Object.keys(W.T.ja)) for (const l of LANGS) if (!W.T[l] || !W.T[l][k]) add('2D', -1, `⑨ pz.why ${k} missing in ${l}`);
     const F = opt.words || require(path.join(ROOT, 'atlas/games/fanorona-pz.js'));
     const KEYS = ['hi', 'goalWin', 'goal1', 'goalGain', 'goalCount', 'goalChain', 'mid', 'solved', 'wLast', 'wOver', 'wStuck', 'wTook', 'wRun', 'gShort', 'gBack', 'gTook', 'gRun', 'ans', 'pz.hint1', 'pz.hintText', 'pz.checking', 'pz.showing', 'pz.answerDone'];
@@ -179,7 +179,7 @@ function verify(opt) {
 }
 function selftest() {
   init();
-  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'fanorona/puzzles.json'), 'utf8'));
+  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/fanorona/puzzles.json'), 'utf8'));
   const cut = d => { d.themes = d.themes.filter(T => T.id === 'step2' || T.id === 'gain2').map(T => Object.assign(T, { puzzles: T.puzzles.slice(0, 12) })); return d; };
   const clone = () => cut(JSON.parse(JSON.stringify(base)));
   const cases = [

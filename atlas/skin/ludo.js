@@ -1,5 +1,5 @@
 /* =====================================================================
-   Ludo & Pachisi — portal skin (ludo/?skin=atlas): the full game (AI, rated games, lessons, the coach, review, house rules …)
+   Ludo & Pachisi — portal skin (board/ludo/?skin=atlas): the full game (AI, rated games, lessons, the coach, review, house rules …)
    on the 3D board of the World Board Game Atlas.
      • the board model (atlas/models/ludo.js — the same as the 3D table) lies under the page's own SVG board, aligned to it
        (AtlasSkin.alignTo); the SVG stays on top, transparent, for the taps, the move marks and the arrows

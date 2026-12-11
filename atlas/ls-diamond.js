@@ -1,6 +1,6 @@
 /* =====================================================================
    ダイヤモンドゲーム — the lessons on the 3D table (atlas/lessons3d.js DATA.diamond, 2026-11-30 担当G).
-   The same lessons, words and board facts as the 2D page: diamond/lessons.json + diamond/lessons.js (DiaLessons),
+   The same lessons, words and board facts as the 2D page: board/diamond/lessons.json + board/diamond/lessons.js (DiaLessons),
    told by ビーダマライム / Marblob (the guide of atlas/rules/diamond.js). Progress is shared with the 2D page:
    'aicoding-diamond-lessons' { id: { best (right answers of 5), clear } }. The board shows no coordinates: the right
    move is the green road, yours the red one; the hint rings holes or marbles, never the answer itself.
@@ -14,7 +14,7 @@
     const D = {
       LKEY: 'aicoding-diamond-lessons', data: null, I: null,
       load() {
-        return this.p || (this.p = Promise.all([getJ('../diamond/lessons.json?v=1'), loadJs('../diamond/lessons.js?v=1', () => !!window.DiaLessons), loadJs('../diamond/engine.js?v=4', () => !!window.DiamondEngine)])
+        return this.p || (this.p = Promise.all([getJ('../board/diamond/lessons.json?v=1'), loadJs('../board/diamond/lessons.js?v=1', () => !!window.DiaLessons), loadJs('../board/diamond/engine.js?v=4', () => !!window.DiamondEngine)])
           .then(([d]) => { this.data = d; this.I = window.DiaLessons ? DiaLessons.X : {}; return this; })
           .catch(e => { this.p = null; throw e; }));
       },

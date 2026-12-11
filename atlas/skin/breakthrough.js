@@ -1,5 +1,5 @@
 /* =====================================================================
-   Breakthrough — portal skin (breakthrough/?skin=atlas, 2026-12-05)
+   Breakthrough — portal skin (board/breakthrough/?skin=atlas, 2026-12-05)
    The full page keeps every feature (AI in 23 levels, rated games, two players, lessons, puzzles, the daily puzzle, review /
    analysis, the coach, the 8×8 / 7×7 / 6×6 rules…). This file:
      • draws the 3D board of the portal (atlas/models/breakthrough.js: the look chosen in the portal's 盤 row, the 2D page's own
@@ -49,7 +49,7 @@ html.atlas-breakthrough #fPieces{display:none!important}
     skip: 'lines|\\.pc|\\.rv|reserve|rsv|sqfx|\\.dest|\\.mark|\\.hov|fxsvg|hintlbl|frame|prompt',
     start(lv, side, mode) {
       if (typeof openNewDialog !== 'function' || typeof draft !== 'object' || typeof segSync !== 'function' || !document.getElementById('btnStart')) return null;
-      // the portal's card: straight to the puzzles / the lessons (breakthrough/app.js AtlasDeep)
+      // the portal's card: straight to the puzzles / the lessons (board/breakthrough/app.js AtlasDeep)
       if (/^(puzzle|lesson|online)$/.test(mode)) { if (!window.AtlasDeep) return null; const q = new URLSearchParams(location.search); return AtlasDeep(mode, q.get('sub'), q.get('tc')); }
       openNewDialog();
       draft.mode = mode === 'rated' || mode === 'pvp' ? mode : 'ai';

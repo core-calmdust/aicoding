@@ -1,12 +1,12 @@
 /* =====================================================================
    Ugolki on the 3D table — a Gzhel porcelain board, built from the 2D page's own
-   white-and-cobalt design (ugolki/img/bd-gzhel.webp: the glazed tiles,
-   ugolki/img/fr-gzhel.webp: the hand-painted cobalt flowers of the frame):
+   white-and-cobalt design (board/ugolki/img/bd-gzhel.webp: the glazed tiles,
+   board/ugolki/img/fr-gzhel.webp: the hand-painted cobalt flowers of the frame):
    one glazed porcelain slab with rounded edges, the 8 × 8 field of slightly
    pillowed tiles with grout lines between them (a normal map under a clear,
    glossy glaze), a double cobalt rim round the field, painted flowers on the band;
    the pieces are glazed porcelain pucks, white with a cobalt flower and
-   cobalt with a white flower (drawn here, after ugolki/img/pc-porcelain-1/2).
+   cobalt with a white flower (drawn here, after board/ugolki/img/pc-porcelain-1/2).
    Registers into Table3D:
      Table3D.MODELS.ugolki(live)   board (+ a race in progress unless live)
      Table3D.ugolki = { board, piece, W, H, R }
@@ -20,7 +20,7 @@
   const SZ = v => Math.round(v * (X.texScale ? X.texScale() : 1));
   const LO = () => !!(X.coarse || X.lite);
   const S = 8, W = 8.5, H = 9.5, TH = .42, RAD = .3, R = .4, PH = .2;
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../ugolki/img/', s).href; } catch (e) {} return '../ugolki/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/ugolki/img/', s).href; } catch (e) {} return '../board/ugolki/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const WHITE = '#f3f5fa', COBALT = '#1d3f9a', COBALT2 = '#2b56c0';
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());

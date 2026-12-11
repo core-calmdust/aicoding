@@ -16,8 +16,8 @@
      triangles — a plaster slab with four pinwheels of rays (modern abstract)   mono
      astrolabe — a brass astrolabe plate (Toledo projection, silver inlay)       astro
      hardedge  — contemporary art: a hard-edge supergraphic over the slab and sides  pop (was shagreen → rhythm → ultra → overlap, 2026-12-11)
-   The baked boards' tops come from alquerque/tools/gen_alq3d.py <look> (2048 + -h 1024 webp) and are
-   read as KTX2 (alquerque/tools/bake_alq_ktx2.js → alquerque/img/k, ?noktx turns it off); on failure
+   The baked boards' tops come from board/alquerque/tools/gen_alq3d.py <look> (2048 + -h 1024 webp) and are
+   read as KTX2 (board/alquerque/tools/bake_alq_ktx2.js → board/alquerque/img/k, ?noktx turns it off); on failure
    the WebP is used. Phones read the 1024 copies. Bump V / KV after regenerating.
    Registers into Table3D:
      Table3D.MODELS.alquerque(live, o)   board (+ a game in progress unless live), o.look
@@ -315,8 +315,8 @@
 
   /* =====================================================================
      Six boards and six sets of pieces (2026-12-11; Table3D.BOARDS.alquerque / PIECES.alquerque — 'atlas-alquerque-board3' / -pc3)
-     The new boards' tops are baked whole (alquerque/tools/gen_alq3d.py → alquerque/img/3d-<look>-c|n|r(-h).webp, GPU-compressed
-     copies alquerque/img/k/<look>-c|n|r(-h).ktx2 by alquerque/tools/bake_alq_ktx2.js; the sides 3d-<look>-s|sn|sr): every board
+     The new boards' tops are baked whole (board/alquerque/tools/gen_alq3d.py → board/alquerque/img/3d-<look>-c|n|r(-h).webp, GPU-compressed
+     copies board/alquerque/img/k/<look>-c|n|r(-h).ktx2 by board/alquerque/tools/bake_alq_ktx2.js; the sides 3d-<look>-s|sn|sr): every board
      keeps the slab of the first one (7 × 8, the two trays at ±GZ) so the full page's frame and the grooves stay as they are.
      ===================================================================== */
   const LOOKS = ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'hardedge'];
@@ -325,7 +325,7 @@
   const lookOk = k => LOOKS.includes(k = k === 'shagreen' || k === 'rhythm' || k === 'ultra' || k === 'overlap' ? 'hardedge' : k) ? k : 'damascus', setOk = k => SETS.includes(k = k === 'deco' ? 'pop' : k) ? k : 'brass';
   const curLook = () => { try { const B = X.BOARDS && X.BOARDS.alquerque; if (B) return lookOk(B.get()); } catch (e) {} return 'damascus'; };
   const curSet = look => { try { const P = X.PIECES && X.PIECES.alquerque; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[look || curLook()] || 'brass'; };
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../alquerque/img/', s).href; } catch (e) {} return '../alquerque/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/alquerque/img/', s).href; } catch (e) {} return '../board/alquerque/img/'; })();
   const V = 2, KV = 3;   // the pictures' versions: the WebP (top, sides) and the KTX2 copies
   // TH: the slab; bv: its edge's bevel; rad: its corners; top / side: the material (ns: normal strength, cc / ccr: clearcoat, env);
   // base: the lower part's sides in their own picture (-b) — else the same as the top's; plinth: a recessed foot

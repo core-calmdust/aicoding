@@ -29,7 +29,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/pearl/ ／ 2026-12 ALPHA �
 
 ## 日替わり（daily.json・daily-var.json）
 - やさしい（6×6）・ふつう（8×8）・むずかしい（10×10）× 366日。2026-12-13 から一部の日が変わり種の日（engine `DVAR_PLAN`：ふつう あな・はいいろ・ぜんぶ、むずかしい ＋まぜこぜ）。データにない日は端末で生成（engine `daily()`）。
-- 全国ランキング・☆の合計は online.js（Firebase、`pearl` の節）。**`sudoku/database.rules.json` の pearl の節はユーザーが Firebase に公開する。**
+- 全国ランキング・☆の合計は online.js（Firebase、`pearl` の節）。**`puzzle/sudoku/database.rules.json` の pearl の節はユーザーが Firebase に公開する。**
 
 ## ルールコース（rules.js）
 - はじめに・白い真珠・黒い真珠・輪のきまり・手筋4つ（きほん・わっか・さきよみ・もしも）・おわり。どの盤も解が一つで、手筋のページはその手筋が要る盤（tools/test.js で検査）。スマホでは盤をカード幅いっぱいに、1画面に収める。

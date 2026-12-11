@@ -9,10 +9,11 @@
 // node tools/lesson-verify.js [ur,senet,patolli,connect4,mancala,gomoku,dots,amazons,reversi,checkers,tafl,xiangqi,shogi,shogiOpen,taflOpen]
 'use strict';
 const path = require('path');
+const gameDir = require('./gamedirs.js').dirOf;   // (a game id → its folder, also after a move into a category folder)
 const ROOT = path.join(__dirname, '..');
 function connect4() {
-  const E = require(path.join(ROOT, 'connect4/engine.js')), U = require(path.join(ROOT, 'connect4/tools/c4util.js'));
-  const L = require(path.join(ROOT, 'connect4/lessons.json'));
+  const E = require(path.join(ROOT, 'board/connect4/engine.js')), U = require(path.join(ROOT, 'board/connect4/tools/c4util.js'));
+  const L = require(path.join(ROOT, 'board/connect4/lessons.json'));
   const out = [];
   const add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // (2026-11-23 第2期) the 奇数・偶数 / 先手・後手 / 失敗例 lessons (sc = the stored solver values, checked against the solver in
@@ -359,7 +360,7 @@ function gmForbid(E, id, P, j, st, add, six) {
   const cls = (c, m) => pos.cls[c][E.M2I[m]];
   six(emp.filter(m => !okM.includes(m) && !pos.forbidden(m) && (cls(1, m) >= C.F3 || cls(2, m) >= C.B4)).length);
   // ⑦⑧ the 3D words for every other empty point
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === id), W = X.GMW[id];
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === id), W = X.GMW[id];
   const J = X.gmLsJa(id, { b: B, w: Wt, side: 1 }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const G = X.GML.mk({ b: B, w: Wt }, 'renju'), DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
   const realThrees = u => { const r = G.info(u, 1); let n = 0; G.bd[u] = 1; const p2 = E.setup('renju', { b: B.concat([u]), w: Wt, side: 1 });
@@ -414,7 +415,7 @@ function gmFourThreeB(E, G, P, j, st, add, six) {
   if (P.ok.length * 3 > lg.length) add(`追72 ${P.ok.length} of the ${lg.length} legal points are right`);
   six(lg.filter(m => !P.ok.includes(nm(m)) && (cls(1, m) >= C.F3 || cls(2, m) >= C.B4)).length);
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === 'fourthreeB'), W = X.GMW.fourthree;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === 'fourthreeB'), W = X.GMW.fourthree;
   const J = X.gmLsJa('fourthreeB', { b: B, w: Wt, side: 1 }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const Gm = X.GML.mk({ b: B, w: Wt }, 'renju'), DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
   const realThrees = u => { const r = Gm.info(u, 1); let n = 0; Gm.bd[u] = 1; const p2 = E.setup('renju', { b: B.concat([u]), w: Wt, side: 1 });
@@ -470,7 +471,7 @@ function gmVcf(E, P, j, add, six) {
   else if (R.win) { if (pos.cls[1][E.M2I[ra]] === C.F4 || R.len < 3) add(`④ the answer wins at once (VCF length ${R.len}: an open four / a four-three, not a chase of fours)`); six(R.len); }
   { const pw = E.setup('renju', { b: B, w: Wt, side: 2 }); if (!wWin(pw)) add('④ White has no win if Black does not attack (「相手に休ませない」 has no point)'); }
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === 'vcf'), W = X.GMW.vcf;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === 'vcf'), W = X.GMW.vcf;
   const J = X.gmLsJa('vcf', { b: B, w: Wt, side: 1 }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const has = (t, k) => (W[k] || []).some(x => typeof x === 'string' && t.includes(x));
   for (const m of lg) { if (okM.includes(m)) continue; const th = {}, t = J.ng.call(th, m), r = four.get(m), bad = s => add(`⑧ ${nm(m)}: ${s} — ${t}`);
@@ -542,7 +543,7 @@ function gmDefend(E, P, j, add, six) {
   if (want.join() !== ok.join()) add(`①② the answers are ${ok}, the moves after which the opponent has no forced win ${want}`);
   six(lg.filter(m => !okM.includes(m) && (clsO(m) >= C.F3 || pos.cls[s][E.M2I[m]] >= C.B4)).length);
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'defend'), W = X.GMW.defend;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'defend'), W = X.GMW.defend;
   const J = X.gmLsJa('defend', { b: B, w: Wt, side: s }, rule, okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const has = (t, k) => (W[k] || []).some(x => typeof x === 'string' && t.includes(x));
   const hasF = (t, k, args) => (W[k] || []).some(f => typeof f === 'function' && args.some(a => t.includes(f(a))));
@@ -606,7 +607,7 @@ function gmTrap(E, P, j, add, six) {
     const pf = E.setup('free', { b: B, w: Wt, side: 2 }); pf.make(a); if (!r.fp.some(q => pf.isLegal(q))) add(`④ in the free rule ${nm(a)} is not blockable either (no trap)`); }
   six(other.length + fl.filter(f => !used.has(f.m)).length);
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'trap'), W = X.GMW.trap;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'trap'), W = X.GMW.trap;
   const J = X.gmLsJa('trap', { b: B, w: Wt, side: 2 }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const Gm = X.GML.mk({ b: B, w: Wt }, 'renju'), has = (t, k) => (W[k] || []).some(x => typeof x === 'string' && t.includes(x));
   for (const q of new Set([].concat(...[...four.values()].map(r => r.fp)))) if (Gm.forb(q) !== fk.has(q)) add(`⑧ the 3D's forbidden test at ${nm(q)} (${Gm.forb(q)}) is not the engine's (${fk.has(q)})`);
@@ -659,7 +660,7 @@ function gmVct(E, P, j, add, six) {
   const ra = okM[0]; if (cls(ra) !== C.F3) add(`④ the answer ${nm(ra)} is not a three (class ${cls(ra)})`);
   if (win.get(ra) > 0) six(win.get(ra));
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'vct'), W = X.GMW.vct;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'vct'), W = X.GMW.vct;
   const J = X.gmLsJa('vct', { b: B, w: Wt, side: s }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const has = (t, k) => (W[k] || []).some(x => typeof x === 'string' && t.includes(x));
   const gt = J.good.call({}, ra); if (/で止めさせ/.test(gt) && !/三で止めさせ/.test(gt)) add(`⑧ the praise names the answer's kind wrongly (it is a three) — ${gt}`);
@@ -690,13 +691,13 @@ function gmVctRamp(E, r, a) {
     if (!d) a(`⑧ the hint says the answers are on the diagonals — ${q} is not`); }
 }
 function gomoku(opt) {
-  const E = require(path.join(ROOT, 'gomoku/engine.js')), L = require(path.join(ROOT, 'gomoku/lessons.json')), PZ = require(path.join(ROOT, 'gomoku/puzzles.json'));
+  const E = require(path.join(ROOT, 'board/gomoku/engine.js')), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), PZ = require(path.join(ROOT, 'board/gomoku/puzzles.json'));
   const C = E.C, G = gmWin(E), only = opt && opt.only, out = [];
   const cells = a => String(a || '').split(/\s+/).filter(Boolean).map(E.sqOf), nm = m => E.sqName(m);
   const pool = []; L.steps.forEach(st => { st.problems.forEach((P, j) => pool.push([`${st.id} q${j + 1}`, P])); (st.ramp || []).forEach((r, j) => { if (r.b || r.w) pool.push([`${st.id} warm-up ${j + 1}`, r]); }); });
   const walk = (o, pre) => { if (Array.isArray(o)) o.forEach((x, i) => walk(x, pre + '/' + i)); else if (o && typeof o === 'object') { if (typeof o.b === 'string' && typeof o.w === 'string' && o.side) pool.push(['puzzle' + pre, o]); else for (const k in o) walk(o[k], pre + '/' + k); } };
   walk(PZ.cats, ''); walk(PZ.old || {}, '/old');
-  require(path.join(ROOT, 'gomoku/openings.json')).sets.forEach(g => (g.problems || []).forEach((q, j) => pool.push([`opening ${g.id} ${j + 1}`, q])));   // (⑤ 追1: the openings' problems too, 2026-11-25 担当A)
+  require(path.join(ROOT, 'board/gomoku/openings.json')).sets.forEach(g => (g.problems || []).forEach((q, j) => pool.push([`opening ${g.id} ${j + 1}`, q])));   // (⑤ 追1: the openings' problems too, 2026-11-25 担当A)
   const st2 = P => { const s = []; cells(P.b).forEach(m => s.push([1, m % 15, Math.floor(m / 15)])); cells(P.w).forEach(m => s.push([2, m % 15, Math.floor(m / 15)])); return s; };
   const SY = [(x, y) => [x, y], (x, y) => [-x, y], (x, y) => [x, -y], (x, y) => [-x, -y], (x, y) => [y, x], (x, y) => [-y, x], (x, y) => [y, -x], (x, y) => [-y, -x]];
   const dist = (A, B) => { if (Math.abs(A.length - B.length) > 3) return 99; const Bs = new Set(B.map(([c, x, y]) => c + ',' + x + ',' + y)); let best = 99;
@@ -815,9 +816,9 @@ function gomoku(opt) {
   return out;
 }
 // dots & boxes (2026-11-23 第2期)：the lessons in DT_DONE, every problem (problem 0 is the worked example of the 2D intro and the 3D
-// intro; 1–5 are the 3D lesson; 1 + four of 2–9 the 2D lesson), with the exact solver (dots/engine.js Solver.all, every legal line):
+// intro; 1–5 are the 3D lesson; 1 + four of 2–9 the 2D lesson), with the exact solver (board/dots/engine.js Solver.all, every legal line):
 //   ① the stored value of every legal line equals the solver's   ② the best value is at least one box (2) above the next, and no
-//      worse line counts as right (16+ points) in the 2D (dots/learn.js rankPoints) or the 3D (atlas/lessons3d.js dRank) scoring
+//      worse line counts as right (16+ points) in the 2D (board/dots/learn.js rankPoints) or the 3D (atlas/lessons3d.js dRank) scoring
 //      ⑨ the two scorings agree on every line   ③ at least 3 legal lines and at least 2 worse than the best
 //   ④ the lesson's move: safe = a 3×3 board, no box to take, the best lines are exactly the safe lines; third = the same on a 4×4 with
 //      a trap (an inner line safe on one side, a third side on the other); take = a box to take and every best line takes one;
@@ -831,17 +832,17 @@ function gomoku(opt) {
 const DT_DONE = new Set(['safe', 'third', 'take', 'chain', 'hard', 'double', 'control', 'parity', 'sacrifice', 'loop', 'count', 'open3', 'mid4', 'mid5', 'exam']);
 function dots(opt) {
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'dots/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/lessons.json'), 'utf8'));
+  const E = require(path.join(ROOT, 'board/dots/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/lessons.json'), 'utf8'));
   const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const X = vm.runInNewContext(src.slice(src.indexOf('  const DK = '), src.indexOf('  const DOTS = {')) + '\n;({ dDecE, dDecV, dDecO, dRank, dFacts, dotsJa, DTJ })', {});
-  const lj = fs.readFileSync(path.join(ROOT, 'dots/learn.js'), 'utf8'), rp = lj.slice(lj.indexOf('function rankPoints('), lj.indexOf('\n}\n', lj.indexOf('function rankPoints(')) + 3);
+  const lj = fs.readFileSync(path.join(ROOT, 'board/dots/learn.js'), 'utf8'), rp = lj.slice(lj.indexOf('function rankPoints('), lj.indexOf('\n}\n', lj.indexOf('function rankPoints(')) + 3);
   const RP = vm.runInNewContext(rp + ';rankPoints', {});
   const out = [], only = opt && opt.only, add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   const pool = []; L.steps.forEach(st => st.problems.forEach((q, j) => pool.push([`${st.id} q${j + 1}`, q])));
-  for (const f of fs.readdirSync(path.join(ROOT, 'dots/puzzles'))) { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/puzzles', f), 'utf8'));
+  for (const f of fs.readdirSync(path.join(ROOT, 'board/dots/puzzles'))) { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/puzzles', f), 'utf8'));
     (d.levels || []).forEach((lv, i) => (lv || []).forEach((q, j) => { if (q && q.e) pool.push([`puzzle ${d.cat} ${i + 1}-${j + 1}`, q]); })); }
-  // (2026-11-27 担当A) ⑤ the opening book too for open3 (dots/openings.json: every position along every line, the drill's included)
-  { const OB = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/openings.json'), 'utf8')), DK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  // (2026-11-27 担当A) ⑤ the opening book too for open3 (board/dots/openings.json: every position along every line, the drill's included)
+  { const OB = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/openings.json'), 'utf8')), DK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     for (const set of OB.sets || []) for (const ln of set.lines || []) for (let k = 1; k <= ln.moves.length; k++) pool.push([`opening ${set.id} ${ln.id} move ${k}`, { n: set.n, e: ln.moves.slice(0, k), book: 1 }]); }
   const dist = (a, b) => { if (a.n !== b.n) return 99; const G = E.geom(a.n, a.n), A = X.dDecE(a.e), B = new Set(X.dDecE(b.e)); let best = 99;
     for (const P of G.perms) { const A2 = new Set(A.map(e => P[e])); let d = 0; for (const e of A2) if (!B.has(e)) d++; for (const e of B) if (!A2.has(e)) d++; best = Math.min(best, d); } return best; };
@@ -1050,7 +1051,7 @@ function dots(opt) {
           if (k + rest !== v2 && /箱取られ|箱が相手のものに|ぺろり/.test(W3(x.m))) a(`⑦ the red line ${x.m}: taking the ${k} boxes it hands over is not among the opponent's best replies (yGive 「${k}箱取られる」)`); }
         // 追45: the intros (2D body, 3D intro) recommend no kind of line that is wrong in a problem (the old 「中央の箱の辺や、盤を分断する線」:
         // in 8 of the 10 problems every edge of the centre box was a losing line) — they speak of the safe line that decides who opens first
-        if (j === 0) { const ja = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/content/text.ja.json'), 'utf8')), t = plain([].concat(ja['ls.open3.body'] || []).join(' ') + ' ' + X.DTJ.open3.intro);
+        if (j === 0) { const ja = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/content/text.ja.json'), 'utf8')), t = plain([].concat(ja['ls.open3.body'] || []).join(' ') + ' ' + X.DTJ.open3.intro);
           if (/中央の箱|真ん中の箱|盤を分(け|断)/.test(t)) a(`追45 the open3 intro recommends a kind of line (the centre box / a line that cuts the board): 「${t}」`); }
         d = safe.length;
       } else if (id === 'mid4' || id === 'mid5') {
@@ -1227,7 +1228,7 @@ function dtTakeAll(p0, e) { const p = p0.clone(); p.play(e); for (;;) { const c 
 // there (2+), a line safe on one side only; take = a box to take and the best line takes; chain = no safe line, and 「…と、輪になった
 // ループに分かれ」 only with a loop on the board.
 function dtIntro(L, X, E, lj, add, only) {
-  const fs = require('fs'), vm = require('vm'), ja = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/content/text.ja.json'), 'utf8'));
+  const fs = require('fs'), vm = require('vm'), ja = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/content/text.ja.json'), 'utf8'));
   const cut = (a, b) => lj.slice(lj.indexOf(a), lj.indexOf(b, lj.indexOf(a)));
   const EM = vm.runInNewContext(cut('function exampleMarks(', '\n}\n') + '\n}\n;exampleMarks', {});
   const LF = vm.runInNewContext(cut('const LFIGS = ', '})();') + '})();\n;LFIGS', {});
@@ -1299,19 +1300,19 @@ function dtIntro(L, X, E, lj, add, only) {
 // other amazons position (lessons, warm-ups, puzzles, the 8 symmetries) within 2 squares. ⑥ d never goes down, the last > problem 1.
 // ⑦⑧ ケロ's 3D words (atlas/lessons3d.js amLsJa): the question and hint of problem k fit its board, the praise's facts, and for EVERY
 // wrong move the reason it gives is the board's (short of / past the goal, the wrong way, a blocker, not in line, an arrow shot short,
-// the exits left). ⑨ the 2D (amazons/app.js lessonAnswer) and the 3D (points) both score P.ok.
+// the exits left). ⑨ the 2D (board/amazons/app.js lessonAnswer) and the 3D (points) both score P.ok.
 const AM_DONE = new Set(['b_queen', 'b_arrow', 'b_block', 'b_win', 's_trap', 's_escape', 's_wall', 's_fill']);
 function amazons(opt) {
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'amazons/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'amazons/lessons.json'), 'utf8'));
+  const E = require(path.join(ROOT, 'board/amazons/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/amazons/lessons.json'), 'utf8'));
   const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const X = vm.runInNewContext('const AMAZONS = { data: null };' + src.slice(src.indexOf('  const AMM = '), src.indexOf('  const AMAZONS = {')) + '\n;({ AMJ_LS, amLsJa, AMAZONS, AM_GM })', {});
   const AMGM = X.AM_GM || {};
   X.AMAZONS.data = { ls: L };
   const out = [], only = opt && opt.only, add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑨ both versions score the same list
-  const app = fs.readFileSync(path.join(ROOT, 'amazons/app.js'), 'utf8');
-  if (!/const pts = P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ amazons/app.js lessonAnswer does not score P.ok');
+  const app = fs.readFileSync(path.join(ROOT, 'board/amazons/app.js'), 'utf8');
+  if (!/const pts = P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ board/amazons/app.js lessonAnswer does not score P.ok');
   if (!/points\(P, m\) \{ return \(P\.ok \|\| \[P\.best\]\)\.includes\(m\) \? 20 : 0; \}/.test(src)) add('-', -1, '⑨ the 3D AMAZONS.points does not score P.ok');
   const { mFrom, mTo, mArrow, RC } = E, N = E.sqName;
   const RCo = i => RC[i], al = (f, t) => { if (f == null || t == null) return false; const [r1, c1] = RCo(f), [r2, c2] = RCo(t); return f !== t && (r1 === r2 || c1 === c2 || Math.abs(r1 - r2) === Math.abs(c1 - c2)); };
@@ -1324,7 +1325,7 @@ function amazons(opt) {
   // ⑤ the pool: every position the game shows
   const pool = [];
   L.steps.forEach(st => { st.problems.forEach((q, j) => pool.push([`${st.id} q${j + 1}`, q.s.b])); (st.ramp || []).forEach((r, j) => pool.push([`${st.id} ramp ${j + 1}`, r.s.b])); });
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'amazons/puzzles.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/amazons/puzzles.json'), 'utf8'));
   (PZ.themes || []).forEach(th => (th.puzzles || []).forEach((q, j) => pool.push([`puzzle ${th.id} ${j + 1}`, q.s.b])));
   const SYM = [(r, c) => [r, c], (r, c) => [r, 9 - c], (r, c) => [9 - r, c], (r, c) => [9 - r, 9 - c], (r, c) => [c, r], (r, c) => [c, 9 - r], (r, c) => [9 - c, r], (r, c) => [9 - c, 9 - r]];
   const dist = (a, b) => { let best = 99; for (const S of SYM) { let d = 0; for (let i = 0; i < 100 && d < best; i++) { const [r, c] = S((i / 10) | 0, i % 10); if (a[i] !== b[r * 10 + c]) d++; } best = Math.min(best, d); } return best; };
@@ -1524,11 +1525,11 @@ function amazons(opt) {
   }
   // (2026-11-24 第2期 追14) the warm-ups (ramp: the explanation with its marks and the "try" with its answers) of all eight lessons:
   //  every move named is legal, the marks are the squares the words say, a try's answers are exactly the moves that reach its goal
-  //  (①②, the same goals as the problems), and the facts the 2D words (amazons/i18n-am-ls.js) and the 3D words (ケロ's AMJ_LS.ramp,
+  //  (①②, the same goals as the problems), and the facts the 2D words (board/amazons/i18n-am-ls.js) and the 3D words (ケロ's AMJ_LS.ramp,
   //  then atlas/nocoord/amazons.json) give — the squares, arrows, exits, rooms, counts, directions — are the board's (⑧).
   amWarm();
   function amWarm() {
-    const W2 = {}; try { const w = { I18N: {} }; new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'amazons/i18n-am-ls.js'), 'utf8'))(w, w.I18N); Object.assign(W2, w.I18N.ja || {}); } catch (e) { add('-', -1, '追14 amazons/i18n-am-ls.js does not load'); }
+    const W2 = {}; try { const w = { I18N: {} }; new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board/amazons/i18n-am-ls.js'), 'utf8'))(w, w.I18N); Object.assign(W2, w.I18N.ja || {}); } catch (e) { add('-', -1, '追14 board/amazons/i18n-am-ls.js does not load'); }
     let NC = {}; try { NC = JSON.parse(fs.readFileSync(path.join(ROOT, 'atlas/nocoord/amazons.json'), 'utf8')); } catch (e) {}
     const SQ = '([a-j](?:10|[1-9]))', sqI = s => E.sqIdx(s), DIR8 = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
     const ray = (sq, f, d) => { const o = []; let [r, c] = RCo(f); for (;;) { r += d[0]; c += d[1]; if (r < 0 || r > 9 || c < 0 || c > 9) break; const t = r * 10 + c; o.push(t); if (sq[t]) break; } return o; };   // (the last may be the blocker)
@@ -1658,7 +1659,7 @@ function amazons(opt) {
   //  tells to shoot back has to say when not to (通り道・途中 / passage・middle) once a problem (or that try) has only wrong arrows back.
   am32();
   function am32() {
-    const I = {}; try { const w = { I18N: {} }; ['i18n-am-ls.js'].forEach(f => new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'amazons', f), 'utf8'))(w, w.I18N)); Object.assign(I, w.I18N); } catch (e) { add('-', -1, '追32 amazons/i18n-am-ls.js does not load'); return; }
+    const I = {}; try { const w = { I18N: {} }; ['i18n-am-ls.js'].forEach(f => new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'amazons', f), 'utf8'))(w, w.I18N)); Object.assign(I, w.I18N); } catch (e) { add('-', -1, '追32 board/amazons/i18n-am-ls.js does not load'); return; }
     let NC = {}; try { NC = JSON.parse(fs.readFileSync(path.join(ROOT, 'atlas/nocoord/amazons.json'), 'utf8')); } catch (e) {}
     const plain = t => String(t || '').replace(/<[^>]+>/g, ''), J = I.ja || {}, EN = I.en || {};
     const rampTx = (st, d) => (st.ramp || []).map((r, j) => ['t', 'body', 'g', 'h', 'y'].map(f => typeof r[f] !== 'string' ? '' : d === '3D' ? X.AMJ_LS.ramp[r[f]] || (NC[`${st.id}/${j}/${f}`] || {}).ja || '' : (d === 'en' ? EN : J)[r[f]] || '').join(' ')).join(' ');
@@ -2542,20 +2543,20 @@ function tafl(opt) {
 }
 // (2026-11-24 第2期) xiangqi: the basics in which a piece of the lesson's kind takes a piece that cannot be taken back (b_rook・b_horse・
 // b_cannon・b_pawn). The goal set is read from the rules (a capture by that kind on which no legal move of the opponent can take back),
-// the engine values stored in sc (= xiangqi/app.js problemPoints, the 3D XIANGQI.points) must put that capture alone on top, and
+// the engine values stored in sc (= board/xiangqi/app.js problemPoints, the 3D XIANGQI.points) must put that capture alone on top, and
 // ショウギツネ's words (atlas/lessons3d.js xqLsJa) are read back against the board for the answer and every wrong move.
 const XQ_DONE = new Set(['b_rook', 'b_horse', 'b_cannon', 'b_pawn', 'b_escape', 'b_mate1', 'm_mate2', 'm_hc', 'm_dc', 'm_face', 'e_rook', 't_capture', 't_fork', 'e_pawn', 't_check', 't_defend']);
 function xiangqi(opt) {
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'xiangqi/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/lessons.json'), 'utf8'));
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/puzzles.json'), 'utf8')), OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/openings.json'), 'utf8'));
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'xiangqi/app.js'), 'utf8');
+  const E = require(path.join(ROOT, 'board/xiangqi/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/lessons.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/puzzles.json'), 'utf8')), OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/openings.json'), 'utf8'));
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/xiangqi/app.js'), 'utf8');
   const ctx = { shSeed: s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }, shPerm: (seed, n) => [...Array(n).keys()] };
   const X = vm.runInNewContext(src.slice(src.indexOf('  const XQN ='), src.indexOf('  const XIANGQI = {')) + '\n;({ xqLsJa, XQN, XQV })', ctx);
   const out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑨ the 2D and the 3D score the same way (the stored values, 20 points within 10 of the top)
-  if (!/function problemPoints\(P, m\) \{\n  if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;\n  const val = new Map\(P\.sc\), best = Math\.max\(\.\.\.P\.sc\.map\(e => e\[1\]\)\), mine = val\.has\(m\) \? val\.get\(m\) : -WIN;\n  if \(mine >= best - 10 /.test(app)) add('-', -1, '⑨ xiangqi/app.js problemPoints changed');
-  if (!/points\(P, m\) \{   \/\/ = xiangqi\/app\.js problemPoints[\s\S]{0,400}if \(mine >= best - 10 /.test(src)) add('-', -1, '⑨ the 3D XIANGQI.points changed');
+  if (!/function problemPoints\(P, m\) \{\n  if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;\n  const val = new Map\(P\.sc\), best = Math\.max\(\.\.\.P\.sc\.map\(e => e\[1\]\)\), mine = val\.has\(m\) \? val\.get\(m\) : -WIN;\n  if \(mine >= best - 10 /.test(app)) add('-', -1, '⑨ board/xiangqi/app.js problemPoints changed');
+  if (!/points\(P, m\) \{   \/\/ = (?:board\/)?xiangqi\/app\.js problemPoints[\s\S]{0,400}if \(mine >= best - 10 /.test(src)) add('-', -1, '⑨ the 3D XIANGQI.points changed');
   const WIN = E.WIN, WINT = E.WINT, sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : v > WINT - 1000 ? 0.88 : v < -(WINT - 1000) ? -0.88 : Math.tanh(v / 450) * 0.82;
   const pts = (P, m) => { const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;
     if (mine >= best - 10 && !(best > WINT && mine < best)) return 20; return Math.max(0, Math.round(20 * (1 - (sOfV(best) - sOfV(mine)) / 0.5))); };
@@ -2786,15 +2787,15 @@ function xiangqi(opt) {
   return out;
 }
 // (2026-11-24 担当A, 追42・追20) the xiangqi mates on the 3D table and the 2D page: after a move off the solution (not a blunder that is
-// taken back) the defender's reply is marked red and its fact is said — xiangqi/pzwhy.js classes cap / esc / block / run / move, read
+// taken back) the defender's reply is marked red and its fact is said — board/xiangqi/pzwhy.js classes cap / esc / block / run / move, read
 // from the board before and after the reply for EVERY wrong move × EVERY reply of every mate of 2 moves or more; the pieces named
 // right (the taker, the piece taken, the defender's general); then whether a mate is still there in the moves left (the solver, as
 // the runner's xqReq(p, left, false)); ショウギツネ's own words (OWN.ja) claim exactly the class's fact, plain form, no praise (追20);
 // the 2D's 14 languages have every class, no placeholder left. The 3D xqMoved has no pz.stray + QA.mid line left (QA.mid = 「いい調子！」).
 function xqStray42(PZ, add, W0) {
-  const fs = require('fs'), E = require(path.join(ROOT, 'xiangqi/engine.js'));
-  if (!xqStray42.wasm) { const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'xiangqi/engine.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }); E.setWasm(x.exports); xqStray42.wasm = true; }
-  const W = W0 || require(path.join(ROOT, 'xiangqi/pzwhy.js')), OWN = (W.OWN || {}).ja;
+  const fs = require('fs'), E = require(path.join(ROOT, 'board/xiangqi/engine.js'));
+  if (!xqStray42.wasm) { const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'board/xiangqi/engine.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }); E.setWasm(x.exports); xqStray42.wasm = true; }
+  const W = W0 || require(path.join(ROOT, 'board/xiangqi/pzwhy.js')), OWN = (W.OWN || {}).ja;
   if (!OWN) { add('-', -1, '追42 no ショウギツネ words for the reply (XiangqiPzWhy.OWN.ja)'); return; }
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'], KS = ['cap', 'esc', 'block', 'run', 'move', 'reach', 'noreach'];
   for (const lg of LANGS) for (const k of KS) if (!(W.T[lg] && W.T[lg][k])) add('-', -1, `追42 no 2D words ${lg}.${k}`);
@@ -2841,14 +2842,14 @@ function xqStray42(PZ, add, W0) {
       }
     }
   });
-  const p3 = fs.readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'xiangqi/app.js'), 'utf8');
+  const p3 = fs.readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/xiangqi/app.js'), 'utf8');
   const xq = p3.slice(p3.indexOf('async function xqMoved('), p3.indexOf('async function jgStray('));
   if (!/id === 'xiangqi' && window\.XiangqiPzWhy\) return jgStray\(p, mid, r, window\.XiangqiPzWhy\)/.test(xq)) add('-', -1, '追42 the 3D xqMoved does not say the reply\'s fact for xiangqi');
   if (/pz\.stray/.test(xq.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''))) add('-', -1, '追42/追20 the 3D xqMoved still says pz.stray (with QA.mid「いい調子！」)');
   if (!/const L = await xqReq\(p, left, false\);[^\n]*\n\s*const reach = \(L \|\| \[\]\)\.some\(e => e\.need > 0 && e\.need <= left\)/.test(p3)) add('-', -1, '追42 the 3D jgStray does not ask the solver for the moves left');
   if (!/W\.why\(E, b2, res\.move\)/.test(app) || !/reach = \(L2 \|\| \[\]\)\.some\(x => x\.need > 0 && x\.need <= left2\)/.test(app)) add('-', -1, '追42 the 2D puzzleMove does not say the reply\'s fact');
-  const lz = fs.readFileSync(path.join(ROOT, 'atlas/lazy.js'), 'utf8'), ix = fs.readFileSync(path.join(ROOT, 'xiangqi/index.html'), 'utf8');
-  if (!/"xiangqi": \[[^\]]*"\.\.\/xiangqi\/pzwhy\.js\?v=\d+"/.test(lz)) add('-', -1, '追42 the 3D does not load xiangqi/pzwhy.js (atlas/lazy.js)');
+  const lz = fs.readFileSync(path.join(ROOT, 'atlas/lazy.js'), 'utf8'), ix = fs.readFileSync(path.join(ROOT, 'board/xiangqi/index.html'), 'utf8');
+  if (!/"xiangqi": \[[^\]]*"\.\.\/board\/xiangqi\/pzwhy\.js\?v=\d+"/.test(lz)) add('-', -1, '追42 the 3D does not load board/xiangqi/pzwhy.js (atlas/lazy.js)');
   if (!/<script src="pzwhy\.js\?v=\d+"><\/script>/.test(ix)) add('-', -1, '追42 the 2D page does not load pzwhy.js');
   xqStray42.stats = { moves: nMv, replies: nRe, cnt, reach, noreach };
 }
@@ -3625,7 +3626,7 @@ function openLines(opt) {
     cross('checkers', L); }
   { // xiangqi (2026-11-24 担当B, 追15): the line begins with the named moves (Chinese notation, E.parse), every move legal; boards compared
     // with their left-right mirror (a line played on the other wing is the same line)
-    const E = require(path.join(ROOT, 'xiangqi/engine.js')), O = (opt && opt.xiangqi) || J('xiangqi/openings.json'), L = {};
+    const E = require(path.join(ROOT, 'board/xiangqi/engine.js')), O = (opt && opt.xiangqi) || J('board/xiangqi/openings.json'), L = {};
     const can = q => { const [b, sd] = q.fen().split(' '), mir = b.split('/').map(r => { let o = ''; for (const ch of r) o += /\d/.test(ch) ? '1'.repeat(+ch) : ch; return o.split('').reverse().join(''); }).join('/'), ex = b.split('/').map(r => { let o = ''; for (const ch of r) o += /\d/.test(ch) ? '1'.repeat(+ch) : ch; return o; }).join('/'); return [ex, mir].sort()[0] + ' ' + sd; };
     for (const g of O.sets) { let q = E.Pos.from(null); const ks = [can(q)], defs = String(g.moves || '').split(' ').filter(Boolean), line = (g.study && g.study.line) || [];
       if (!line.length) { add(`xiangqi ${g.id}`, '① no study line'); continue; }
@@ -3797,25 +3798,25 @@ function chessOpen() {
   return out;
 }
 // (2026-11-24 第2期・担当A、追14・追1) hex: the 3D warm-up (atlas/lessons3d.js HEX.lesson: explain = the step's problem 1 with its
-// answers green → try = the same problem turned 180°; texts hex/ramps3d.json ja and ゴイシペン's hex/voice-pen-ja.js ramp:<step>/*):
+// answers green → try = the same problem turned 180°; texts board/hex/ramps3d.json ja and ゴイシペン's board/hex/voice-pen-ja.js ramp:<step>/*):
 // the green cells are the answers (hxOk) and legal, the turned try's answers are the turned cells and do the same job, the words of
 // the explain (body) and of the praise (y) are the board's facts (see below), and the warm-up's problem is not asked again in the 3D
 // problems (追1) — no other problem of the step is it or its 180° turn within 2 cells.
 function hex(opt) {
-  const fs = require('fs'), E = require(path.join(ROOT, 'hex/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'hex/lessons.json'), 'utf8'));
-  const RT = (opt && opt.ramps) || JSON.parse(fs.readFileSync(path.join(ROOT, 'hex/ramps3d.json'), 'utf8'));
+  const fs = require('fs'), E = require(path.join(ROOT, 'board/hex/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/hex/lessons.json'), 'utf8'));
+  const RT = (opt && opt.ramps) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/hex/ramps3d.json'), 'utf8'));
   const src = (opt && opt.src) || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
-  const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'hex/voice-pen-ja.js'), 'utf8'))(w); const o = w.I18N && (w.I18N['ja@pen'] || w.I18N.ja) || w; return (opt && opt.voice) || o; })();
+  const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'board/hex/voice-pen-ja.js'), 'utf8'))(w); const o = w.I18N && (w.I18N['ja@pen'] || w.I18N.ja) || w; return (opt && opt.voice) || o; })();
   const out = [], add = (id, m) => out.push({ step: id, q: 0, msg: 'warm-up: ' + m }), plain = t => String(t || '').replace(/<[^>]+>/g, '');
   const hxOk = P => { if (P.ok) return P.ok.slice(); const best = Math.max(...P.sc.map(e => e[1])); return P.sc.filter(e => e[1] >= best - 15).sort((a, b) => b[1] - a[1]).map(e => e[0]); };
-  const h0 = src.indexOf('LKEY: \'aicoding-hex-lessons\''), HX = src.slice(h0, src.indexOf('points(P, m) {   // = hex/app.js problemPoints', h0));
+  const h0 = src.indexOf('LKEY: \'aicoding-hex-lessons\''), HX = src.slice(h0, src.indexOf('points(P, m) {   // = board/hex/app.js problemPoints', h0));
   if (!HX.includes('ok = hxOk(P0)') || !HX.includes("sr = Object.assign({}, sp, { b: String(sp.b).split('').reverse().join('') })")) add('-', 'the 3D warm-up is no longer problem 1 (explain) and its 180° turn (try): update this check');
   if (!/\}\)\.filter\(\(o, i\) => !\(ramp && i === 0\)\)/.test(HX)) add('-', '追1 the 3D problems ask the warm-up\'s problem again (problem 1 = the explain)');
   const dist = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d; }, rev = b => String(b).split('').reverse().join('');
   // 追32 (2026-11-24): the shapes the problems use are the ones the intro teaches — b_save: every answer is the other cell of an
   // intruded bridge, between two stones or between a second-row stone and the edge; when the edge kind is asked, the intros
   // (2D ja・en, 3D ゴイシペン) say that the edge links up like a stone
-  { const st = L.steps.find(x => x.id === 'b_save'), I = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'hex/i18n.js'), 'utf8'))(w); return w.I18N || {}; })();
+  { const st = L.steps.find(x => x.id === 'b_save'), I = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'board/hex/i18n.js'), 'utf8'))(w); return w.I18N || {}; })();
     const j3 = (src.match(/      b_save: '([^']*)',/) || [])[1] || ''; let edge = 0;
     if (st) st.problems.forEach((P, j) => { const sp = P.s, n = sp.n, N = n * n, q = E.Pos.from(sp), me = sp.side, op = 3 - me, { NB } = E.geo(n), c = P.ok[0];
       const d = x => me === 1 ? Math.min(Math.floor(x / n), n - 1 - Math.floor(x / n)) : Math.min(x % n, n - 1 - x % n);
@@ -3873,7 +3874,7 @@ function hex(opt) {
   // the green mark / the swap), and the 3D board then marks the best green and yours gold (not yours green). 追72: the moves that count
   // as right (16+ points) are at most a third of the legal moves. 追79: the marks after a 16〜19-point right move.
   { const vm = require('vm'), line = t => src.slice(src.indexOf(t)).split('\n')[0] + '\n', sl = (x, y) => src.slice(src.indexOf(x), src.indexOf(y));
-    const pa = src.indexOf('    points(P, m) {   // = hex/app.js problemPoints'), pts = src.slice(pa + 4, src.indexOf('    opening(key, lang) {', pa));
+    const pa = src.indexOf('    points(P, m) {   // = board/hex/app.js problemPoints'), pts = src.slice(pa + 4, src.indexOf('    opening(key, lang) {', pa));
     const X = vm.runInContext(line('  const fill = ') + line('  const shSeed = ') + line('  const shPerm = ') + line('  const HEX_WINT = ') + line('  const HXM = ') + sl('  const HXA = (() => {', '  const HEX = {') + 'const HX = {' + pts + '};\n;({ hxLsJa, HX })', vm.createContext({ window: { HexEngine: E }, console }));
     const pl = t => plain(t).replace(/[\u0001\u0002]/g, '');
     if (!/\(\(right && \(pts >= 20 \|\| p\.ans === u\)\) \|\| !cell\(p\.ans\) \? \[\] : \[\[p\.ans, 'ok'\]\]\)/.test(src) || !/right \? \(pts >= 20 \|\| p\.ans === u \|\| !cell\(p\.ans\) \? 'ok' : 'hl'\)/.test(src)) out.push({ step: '-', q: 0, msg: '追79 the 3D board after a right move worth 16〜19 points does not mark the best green and yours gold' });
@@ -3888,7 +3889,7 @@ function hex(opt) {
 }
 // (2026-11-24 担当D) janggi on the 3D table: the puzzles (all themes) — tools/lesson-verify-janggi.js
 const janggi = () => { const J = require('./lesson-verify-janggi.js'); return J.puzzles().concat(J.lessons()); };
-// (2026-11-24 第2期・担当B) hex openings (hex/open): the practice problems of the sets marked verified (hex/tools/op_curate.js).
+// (2026-11-24 第2期・担当B) hex openings (hex/open): the practice problems of the sets marked verified (board/hex/tools/op_curate.js).
 // ① the stored best is the top of the stored values at two budgets of the engine's search (P.sc the longer, P.sc2 the shorter; with
 // --deep both are searched again with the native engine, /tmp/hexn), best first; ② every other scored move is worth 12 points or
 // less in the 2D problemPoints / 3D HEX.points at both budgets (a move that is not scored counts as the worst − 60, as in the
@@ -3904,23 +3905,23 @@ const HXW = 29000;
 const hxPts = (P, m, sc) => { sc = sc || P.sc; const val = new Map(sc), best = Math.max(...sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : (sc.length ? Math.min(...sc.map(e => e[1])) - 60 : -1000);
   const wr = v => v > HXW ? 1 : v < -HXW ? 0 : Math.max(0, Math.min(1, (v + 1000) / 2000));
   if (mine >= best - 15 && !(best > HXW && mine < best)) return 20; if (best > HXW && mine <= HXW) return mine > 400 ? 8 : 0; if (mine < -HXW && best >= -HXW) return 0;
-  return Math.max(0, Math.round(20 * (1 - (wr(best) - wr(mine)) / 0.25))); };   // (= hex/app.js problemPoints, the 3D HEX.points)
+  return Math.max(0, Math.round(20 * (1 - (wr(best) - wr(mine)) / 0.25))); };   // (= board/hex/app.js problemPoints, the 3D HEX.points)
 const hxSyms = (b, n) => { const N = n * n, sw = x => x === 'r' ? 'b' : x === 'b' ? 'r' : '.', out = [b, '', '', ''];
   for (let i = 0; i < N; i++) { const r = (i / n) | 0, c = i % n; out[1] += b[N - 1 - i]; out[2] += sw(b[c * n + r]); out[3] += sw(b[N - 1 - (c * n + r)]); } return out; };
 const hxDist = (a, b) => { if (a.length !== b.length) return 99; let best = 99; for (const x of hxSyms(b, Math.round(Math.sqrt(b.length)))) { let d = 0; for (let i = 0; i < a.length && d < best; i++) if (a[i] !== x[i]) d++; best = Math.min(best, d); } return best; };
 const hxD = P => (P.s.b.match(/[rb]/g) || []).length + Math.max(0, ...P.sc.filter(e => e[0] !== P.best).map(e => hxPts(P, e[0])));
 function hxCtx(O) {
-  const fs = require('fs'), E = require(path.join(ROOT, 'hex/engine.js')), pool = [];
+  const fs = require('fs'), E = require(path.join(ROOT, 'board/hex/engine.js')), pool = [];
   const walk = (o, who) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach((x, i) => walk(x, who + ' ' + (i + 1))); return; } if (o.s && o.s.b && o.s.n) pool.push([who, o.s.b, null]); for (const k in o) if (k !== 's') walk(o[k], who + (isNaN(+k) ? ' ' + k : '')); };
-  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'hex/lessons.json'), 'utf8')).steps, 'lesson');
-  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'hex/puzzles.json'), 'utf8')).themes, 'puzzle');
+  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'board/hex/lessons.json'), 'utf8')).steps, 'lesson');
+  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'board/hex/puzzles.json'), 'utf8')).themes, 'puzzle');
   O.sets.forEach(g => { const p = new E.Pos(g.n, g.swap); g.study.line.forEach((m, k) => { p.play(m); pool.push([`line ${g.id} ${k + 1}`, p.spec().b, null]); });
     (g.problems || []).forEach((q, j) => pool.push([`open ${g.id} q${j + 1}`, q.s.b, g.id])); });
   return pool;
 }
 const hxNear = (pool, spec, id, extra) => { let d = 99; for (const [, b, own] of pool) if (own !== id) d = Math.min(d, hxDist(spec.b, b)); for (const q of extra || []) if (q.s !== spec) d = Math.min(d, hxDist(spec.b, q.s.b)); return d; };
 function hxProblem(P, P2) {   // ① ② ③ ④ (value side) of one problem from its two stored searches
-  const E = require(path.join(ROOT, 'hex/engine.js')), w = [], q = E.Pos.from(P.s);
+  const E = require(path.join(ROOT, 'board/hex/engine.js')), w = [], q = E.Pos.from(P.s);
   if (q.winner()) return ['④ the game is already over'];
   for (const [nm, X] of [['long', P], ['short', P2]]) { const sc = X.sc || [];
     if (!sc.length) { w.push(`① no ${nm} values`); continue; }
@@ -3935,17 +3936,17 @@ function hxProblem(P, P2) {   // ① ② ③ ④ (value side) of one problem fro
 }
 let hxoX = null;
 function hxX() {
-  const fs = require('fs'), vm = require('vm'), E = require(path.join(ROOT, 'hex/engine.js')), src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
+  const fs = require('fs'), vm = require('vm'), E = require(path.join(ROOT, 'board/hex/engine.js')), src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   if (!hxoX) { const sl = (a, b) => src.slice(src.indexOf(a), src.indexOf(b)), line = a => src.slice(src.indexOf(a)).split('\n')[0] + '\n';
     const W = { HexEngine: E }, ctxV = vm.createContext({ window: W, console });
     hxoX = vm.runInContext(line('  const fill = ') + sl('  const HXA = (() => {', '  function hxNoteJa(') + line('  const HXM = ') +
-      'const HEX_WINT = 29000;\n' + 'const HX = { points' + (() => { const a = src.indexOf('    points(P, m) {   // = hex/app.js problemPoints'); return src.slice(a + 10, src.indexOf('    opening(key, lang) {', a)); })() + 'opJa' + (() => { const a = src.indexOf('    opJa(P, LI, i, probs, used) {'); return src.slice(a + 8, src.indexOf('    // the warm-up: its position, marks, the right moves', a)); })() + '};\n;({ HXA, HXJ_OP, HX, HXOP_K })', ctxV); }
+      'const HEX_WINT = 29000;\n' + 'const HX = { points' + (() => { const a = src.indexOf('    points(P, m) {   // = board/hex/app.js problemPoints'); return src.slice(a + 10, src.indexOf('    opening(key, lang) {', a)); })() + 'opJa' + (() => { const a = src.indexOf('    opJa(P, LI, i, probs, used) {'); return src.slice(a + 8, src.indexOf('    // the warm-up: its position, marks, the right moves', a)); })() + '};\n;({ HXA, HXJ_OP, HX, HXOP_K })', ctxV); }
   return hxoX;
 }
 function hexOpen(opt) {
-  const fs = require('fs'), vm = require('vm'), E = require(path.join(ROOT, 'hex/engine.js'));
-  const O = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'hex/openings.json'), 'utf8'));
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'hex/app.js'), 'utf8');
+  const fs = require('fs'), vm = require('vm'), E = require(path.join(ROOT, 'board/hex/engine.js'));
+  const O = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/hex/openings.json'), 'utf8'));
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/hex/app.js'), 'utf8');
   const out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑨ ⑥ the scoring and the order, 2D and 3D
   const PT = "const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : (P.sc.length ? Math.min(...P.sc.map(e => e[1])) - 60 : -1000);";
@@ -4000,7 +4001,7 @@ function hexOpen(opt) {
     });
   }
   // 追53 (2026-11-24 担当B): the words open with 「おしい・あと一歩・いい線・あと少し」 only for a move worth 10+ points (HEX.points =
-  // hex/app.js problemPoints) that does not lose — every set (verified or not: all are asked), every place, every legal move
+  // board/hex/app.js problemPoints) that does not lose — every set (verified or not: all are asked), every place, every legal move
   for (const g of O.sets) { const LI = O.sets.indexOf(g), P0 = g.problems || [];
     P0.forEach((P, j) => { if (!P.sc || !P.sc.length) return; const q = E.Pos.from(P.s), val = new Map(P.sc), low = Math.min(...P.sc.map(e => e[1])) - 60;
       const legal = []; for (let m = 0; m < g.n * g.n; m++) if (q.legal(m)) legal.push(m); if (P.s.sw) legal.push(1023);
@@ -4019,9 +4020,9 @@ function hxDeep(O, out) {   // ① ② again: the native engine searches every v
     g.problems.forEach((P, j) => { for (const k of [1, 2]) hxDeep1(P, g.n).forEach(m => out.push({ step: g.id, q: j + 1, msg: 'deep' + k + ' ' + m })); });   // (追84: the reads are cut by time and wobble — a problem passes only when two independent re-reads both pass)
   }
 }
-function hxDeep1(P, n) {   // (one problem; also hex/tools/op_curate.js --merge --deep: only the problems that pass the re-read are chosen)
-  const cp = require('child_process'), fs = require('fs'), E = require(path.join(ROOT, 'hex/engine.js')), bin = process.env.HEXN || '/tmp/hexn', MS = { 7: 1500, 9: 2000, 11: 2500 };
-  if (!fs.existsSync(bin)) cp.execSync(`gcc -O3 -march=native -DNATIVE -w -o ${bin} tools/native.c -lm`, { cwd: path.join(ROOT, 'hex') });
+function hxDeep1(P, n) {   // (one problem; also board/hex/tools/op_curate.js --merge --deep: only the problems that pass the re-read are chosen)
+  const cp = require('child_process'), fs = require('fs'), E = require(path.join(ROOT, 'board/hex/engine.js')), bin = process.env.HEXN || '/tmp/hexn', MS = { 7: 1500, 9: 2000, 11: 2500 };
+  if (!fs.existsSync(bin)) cp.execSync(`gcc -O3 -march=native -DNATIVE -w -o ${bin} tools/native.c -lm`, { cwd: path.join(ROOT, 'board', 'hex') });
   const run = cmds => cp.spawnSync(bin, ['serve'], { input: cmds.join('\n') + '\nquit\n', encoding: 'utf8', maxBuffer: 1 << 26 }).stdout.trim().split('\n');
   const sp = s => `setpos ${s.n} ${s.side} ${s.sw ? 1 : 0} ${s.b}`;
   const g = { n }; { const sc = {};
@@ -4034,8 +4035,8 @@ function hxDeep1(P, n) {   // (one problem; also hex/tools/op_curate.js --merge 
 const ur = () => require('./lesson-verify-ur.js')();
 const backgammon = () => require('./lesson-verify-bg.js')();   // (2026-11-24 担当A：バックギャモンの選ぶ問題 shots・race、tools/lesson-verify-bg.js)   // (2026-11-24 担当C：ウルのレッスン、tools/lesson-verify-ur.js)
 const senet = () => require('./lesson-verify-senet.js')();   // (2026-11-24 担当C：セネトのレッスン、tools/lesson-verify-senet.js)
-// (2026-11-24 第2期・担当B) xiangqi openings (xiangqi/open): the practice pool of every opening marked verified (xiangqi/openings.json,
-// chosen by xiangqi/tools/op_curate.js). ① the stored values are the engine's fixed-depth values (depth 8, a fresh game: deterministic)
+// (2026-11-24 第2期・担当B) xiangqi openings (xiangqi/open): the practice pool of every opening marked verified (board/xiangqi/openings.json,
+// chosen by board/xiangqi/tools/op_curate.js). ① the stored values are the engine's fixed-depth values (depth 8, a fresh game: deterministic)
 // of every legal move, the answer first; ② the moves worth 20 points (problemPoints) are the same at depth 7 and 8, at most 2, every
 // other move 12 points or less at both depths (追3, 追4); ③ 3+ legal moves, 2+ moves besides the answers within 300 of the best (not
 // "the one move that does not hang a piece"), the answers a third of the moves at most; ④ the path (P.mv) replays legally from the start
@@ -4076,7 +4077,7 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
   { const fs = require('fs'), NEAR = /おしい|惜しい|いい線|あと少し|あと一歩|Close|Almost|Casi|Presque|Quase|Knapp|^Fast\b|लगभग|قريب|Почти|Hampir|Az kaldı|아깝|差一点|差一點/;
     for (const f of fs.readdirSync(path.join(ROOT, 'atlas')).filter(f => /^ls-.*\.js$/.test(f))) { const t = fs.readFileSync(path.join(ROOT, 'atlas', f), 'utf8');
       for (const m of t.matchAll(/\bsoft: \[([^\]]*)\]/g)) for (const w of m[1].matchAll(/'([^']*)'/g)) if (NEAR.test(w[1])) out.push({ step: f, q: 0, msg: `追68 the 0-point opener 「${w[1]}」 (soft) says the answer was close` }); }
-    for (const d of require('./gamedirs.js')(ROOT)) { const f = path.join(ROOT, d, 'lessons.json'); if (!fs.existsSync(f)) continue; let D; try { D = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { continue; }
+    for (const d of require('./gamedirs.js')(ROOT)) { const f = path.join(ROOT, gameDir(d), 'lessons.json'); if (!fs.existsSync(f)) continue; let D; try { D = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { continue; }
       const w = D && D.ui && D.ui.wrong; if (!w) continue; for (const [l, v] of Object.entries(typeof w === 'string' ? { '-': w } : w)) if (NEAR.test(v)) out.push({ step: d + '/lessons.json', q: 0, msg: `追68 the 2D 0-point heading ui.wrong.${l} 「${v}」 says the answer was close` }); } }
   // 追73 (2026-11-24 担当A, 作業時は追69): the openers of a miss in the lessons' own words on the 3D table (every `soft: [...]` list of
   // atlas/lessons3d.js — 24 games' guides — and the chess course's ng openers) are said whatever the points (in the 'ok' kinds every
@@ -4087,7 +4088,7 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
     for (const m of src.matchAll(/\(m, x, W\) => `([^`]{0,12})/g)) if (NEAR.test(m[1])) out.push({ step: 'lessons3d', q: 0, msg: `追73 a miss opener (ng) says the move was close 「${m[1]}」` }); }
   // 追78 (2026-11-25 担当C, 作業時は追76): the 3D puzzles' words after a first move off the solution (atlas/games/<game>-pz.js, the ja block) are said
   // whatever the move (every wrong first move: the reply refutes it), so none opens with a word that the move was close. The games done:
-  // NEAR76_DONE; the other -pz.js files (janggi・ugolki 担当D, xiangqi/pzwhy.js 担当A) and the other languages are 「追78 未確認」.
+  // NEAR76_DONE; the other -pz.js files (janggi・ugolki 担当D, board/xiangqi/pzwhy.js 担当A) and the other languages are 「追78 未確認」.
   { const fs = require('fs'), NEAR = /おしい|惜しい|おしかった|あと少し|あと一歩|いい線/, DONE = (opt && opt.done76) || ['foxgeese', 'konane'];
     for (const g of DONE) { const f = path.join(ROOT, 'atlas/games', g + '-pz.js'); if (!fs.existsSync(f)) { out.push({ step: g + '-pz.js', q: 0, msg: '追78 file not found' }); continue; }
       const t = (opt && opt.src76 && opt.src76[g]) || fs.readFileSync(f, 'utf8'), a = t.search(/\n\s*ja: \{/), b = t.indexOf('en: {', a); if (a < 0 || b < 0) { out.push({ step: g + '-pz.js', q: 0, msg: '追78 the ja block not found' }); continue; }
@@ -4101,27 +4102,27 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
   // 追81 (2026-11-25 担当A): the line after a wrong move in a warm-up (<game>/lessons.json rampUi.ng, every language, and the 3D voice
   //  <game>/voice-*-ja.js 'ui:ng') is said whatever the move, so it does not say the move was close (gomoku's 「おしい！」 after e10, a
   //  move nowhere near the three). The games done: N81_DONE; the others are 「追81 未確認」 in claude/lesson-quality.md.
-  //  2026-11-25 担当A: all of 担当A's games (N81_DONE), and also hex/ramps3d.json ui/ng, amazons/i18n-am-ls.js ru.ng (every
-  //  language block), the generators <game>/tools/ramps.js and go/tools/data/lessons-i18n.json (so a rebuild does not bring the line
+  //  2026-11-25 担当A: all of 担当A's games (N81_DONE), and also board/hex/ramps3d.json ui/ng, board/amazons/i18n-am-ls.js ru.ng (every
+  //  language block), the generators <game>/tools/ramps.js and board/go/tools/data/lessons-i18n.json (so a rebuild does not bring the line
   //  back); regret openers (可惜・اقتربت・Schade・Dommage・Жаль・Sayang) count too.
   { const fs = require('fs'), NEAR = /おしい|惜しい|いい線|あと少し|あと一歩|Close|Almost|Casi|Presque|Quase|Knapp|^Fast\b|लगभग|करीब|قريب|اقترب|Почти|Жаль|Hampir|Sayang|Az kaldı|아깝|差一点|差一點|可惜|Schade|Dommage|Peccato|अफ़सोस/i;
     const NEAR_SRC = /(['"])(?:おしい！|惜しい！|差一点！|差一點！|還差一點！|可惜！|아깝다! |¡Casi! |Presque ! |Quase! |Fast! |लगभग! |قريب! |اقتربت! |Почти! |Hampir! |Az kaldı! |Close! )/;
-    for (const d of N81_DONE) { let D = null; try { D = JSON.parse(fs.readFileSync(path.join(ROOT, d, 'lessons.json'), 'utf8')); } catch (e) {}
+    for (const d of N81_DONE) { let D = null; try { D = JSON.parse(fs.readFileSync(path.join(ROOT, gameDir(d), 'lessons.json'), 'utf8')); } catch (e) {}
       const w = D && D.rampUi && D.rampUi.ng; if (!w && !N81_NO_RAMPUI.has(d)) out.push({ step: d + '/lessons.json', q: 0, msg: '追81 no rampUi.ng' });
       else if (w) for (const [l, v] of Object.entries(typeof w === 'string' ? { '-': w } : w)) if (NEAR.test(v)) out.push({ step: d + '/lessons.json', q: 0, msg: `追81 the warm-up's wrong-move line rampUi.ng.${l} 「${v}」 says the move was close` });
-      for (const f of ['tools/ramps.js', 'tools/data/lessons-i18n.json']) { let t = ''; try { t = fs.readFileSync(path.join(ROOT, d, f), 'utf8'); } catch (e) { continue; }
+      for (const f of ['tools/ramps.js', 'tools/data/lessons-i18n.json']) { let t = ''; try { t = fs.readFileSync(path.join(ROOT, gameDir(d), f), 'utf8'); } catch (e) { continue; }
         for (const ln of t.split('\n')) if (NEAR_SRC.test(ln) && /もう一度考えて|もう一回考えて|局面を戻す|Think again|再想/.test(ln)) out.push({ step: d + '/' + f, q: 0, msg: `追81 the warm-up line source still opens with a closeness word 「${ln.trim().slice(0, 50)}」` }); }
-      if (d === 'hex') { let R = null; try { R = JSON.parse(fs.readFileSync(path.join(ROOT, 'hex/ramps3d.json'), 'utf8')); } catch (e) {}
-        const v = R && R['ui/ng']; if (!v) out.push({ step: 'hex/ramps3d.json', q: 0, msg: '追81 no ui/ng' }); else for (const [l, x] of Object.entries(v)) if (NEAR.test(x)) out.push({ step: 'hex/ramps3d.json', q: 0, msg: `追81 ui/ng.${l} 「${x}」 says the move was close` }); }
-      if (d === 'amazons') { const t = fs.readFileSync(path.join(ROOT, 'amazons/i18n-am-ls.js'), 'utf8'), m = [...t.matchAll(/'ru\.ng':\s*'((?:[^'\\]|\\.)*)'/g)];
-        if (!m.length) out.push({ step: 'amazons/i18n-am-ls.js', q: 0, msg: '追81 no ru.ng' }); for (const x of m) if (NEAR.test(x[1])) out.push({ step: 'amazons/i18n-am-ls.js', q: 0, msg: `追81 ru.ng 「${x[1]}」 says the move was close` }); }
-      for (const f of fs.readdirSync(path.join(ROOT, d)).filter(f => /^voice-.*-ja\.js$/.test(f))) { const m = fs.readFileSync(path.join(ROOT, d, f), 'utf8').match(/'ui:ng':\s*'([^']*)'/); if (m && NEAR.test(m[1])) out.push({ step: d + '/' + f, q: 0, msg: `追81 the 3D warm-up's wrong-move line ui:ng 「${m[1]}」 says the move was close` }); } } }
+      if (d === 'hex') { let R = null; try { R = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/hex/ramps3d.json'), 'utf8')); } catch (e) {}
+        const v = R && R['ui/ng']; if (!v) out.push({ step: 'board/hex/ramps3d.json', q: 0, msg: '追81 no ui/ng' }); else for (const [l, x] of Object.entries(v)) if (NEAR.test(x)) out.push({ step: 'board/hex/ramps3d.json', q: 0, msg: `追81 ui/ng.${l} 「${x}」 says the move was close` }); }
+      if (d === 'amazons') { const t = fs.readFileSync(path.join(ROOT, 'board/amazons/i18n-am-ls.js'), 'utf8'), m = [...t.matchAll(/'ru\.ng':\s*'((?:[^'\\]|\\.)*)'/g)];
+        if (!m.length) out.push({ step: 'board/amazons/i18n-am-ls.js', q: 0, msg: '追81 no ru.ng' }); for (const x of m) if (NEAR.test(x[1])) out.push({ step: 'board/amazons/i18n-am-ls.js', q: 0, msg: `追81 ru.ng 「${x[1]}」 says the move was close` }); }
+      for (const f of fs.readdirSync(path.join(ROOT, gameDir(d))).filter(f => /^voice-.*-ja\.js$/.test(f))) { const m = fs.readFileSync(path.join(ROOT, gameDir(d), f), 'utf8').match(/'ui:ng':\s*'([^']*)'/); if (m && NEAR.test(m[1])) out.push({ step: d + '/' + f, q: 0, msg: `追81 the 3D warm-up's wrong-move line ui:ng 「${m[1]}」 says the move was close` }); } } }
     // amazons (2026-11-25 03:20 担当A): the warm-up's wrong-move line is ru.ng of amazons/i18n-am-ls*.js (2D app.js rampMove and the 3D RU('ng'), every language)
-    { const fs = require('fs'), NEAR = /おしい|惜しい|いい線|あと少し|あと一歩|Close|Almost|Casi|Presque|Quase|Knapp|^Fast\b|लगभग|करीब|قريب|اقترب|Почти|Hampir|Az kaldı|아깝|差一点|差一點/i, w = { I18N: {} }; try { ['i18n-am-ls.js', 'i18n-am-ls-more.js', 'i18n-am-ls-more2.js'].forEach(f => new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'amazons', f), 'utf8'))(w, w.I18N)); } catch (e) { out.push({ step: 'amazons/i18n-am-ls', q: 0, msg: '追81 does not load' }); }
+    { const fs = require('fs'), NEAR = /おしい|惜しい|いい線|あと少し|あと一歩|Close|Almost|Casi|Presque|Quase|Knapp|^Fast\b|लगभग|करीब|قريب|اقترب|Почти|Hampir|Az kaldı|아깝|差一点|差一點/i, w = { I18N: {} }; try { ['i18n-am-ls.js', 'i18n-am-ls-more.js', 'i18n-am-ls-more2.js'].forEach(f => new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'amazons', f), 'utf8'))(w, w.I18N)); } catch (e) { out.push({ step: 'amazons/i18n-am-ls', q: 0, msg: '追81 does not load' }); }
       const L = Object.keys(w.I18N); if (L.length < 14) out.push({ step: 'amazons/i18n-am-ls', q: 0, msg: `追81 ${L.length} languages` });
       for (const l of L) { const v = (w.I18N[l] || {})['ru.ng']; if (!v) out.push({ step: 'amazons/i18n-am-ls', q: 0, msg: `追81 no ru.ng in ${l}` }); else if (NEAR.test(v)) out.push({ step: 'amazons/i18n-am-ls', q: 0, msg: `追81 the warm-up's wrong-move line ru.ng.${l} 「${v}」 says the move was close` }); } }
   // 追78 (2026-11-25 担当D): janggi・ugolki -pz.js in every language (ugolki has 14; janggi only ja — the others use the runner's and
-  // janggi/i18n.js pz.* lines): no string says the move was close or praises the moves before it (the 'out' line of a missed count, the
+  // board/janggi/i18n.js pz.* lines): no string says the move was close or praises the moves before it (the 'out' line of a missed count, the
   // 'reach' line after a move off the line, ugolki's far・block・slow・catch・over・last・lastDraw). The comments are not read.
   { const fs = require('fs'), NEARX = /おしい|惜しい|おしかった|あと少し|あと一歩|あとひと息|いい線|いい感じ|順調|近かった|いい勝負|So close|One step short|Almost|Nearly|可惜|差一|아깝|모자라|Casi|Por poco|Presque|Quase|Por pouco|Knapp|Почти|Чуть|yakındı|Az kaldı|Sayang|Sedikit lagi|ज़रा सा|कदम कम|लगभग|قريب|خطوة واحدة/;
     for (const g of (opt && opt.done78d) || ['janggi', 'ugolki']) { const f = path.join(ROOT, 'atlas/games', g + '-pz.js'); if (!fs.existsSync(f)) { out.push({ step: g + '-pz.js', q: 0, msg: '追78 file not found' }); continue; }
@@ -4133,7 +4134,7 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
   { const fs = require('fs'), NEARF = /もう一息|もう少し|あと少し|あと一歩|惜し|Almost|Close|Casi|Presque|Quase|Fast!|Почти|Hampir|Az kaldı|조금만|아깝|再加把|差一|लगभग|थोड़ा|تقريب|اقترب|Por poco|Sedikit/;
     // (2026-11-25 05:20 担当A) checkers・chess・go・hex・morris・reversi・tafl・xiangqi too: their 2D lesson end (and the openings' practice in the same
     //  function) — go's in learn.js, morris・reversi's in index.html; reversi/opcourse.js (the openings course) is 担当B's. The key may be in ' or ".
-    for (const g of (opt && opt.done80) || ['janggi', 'fanorona', 'konane', 'foxgeese', 'checkers', 'chess', 'go', 'hex', 'morris', 'reversi', 'tafl', 'xiangqi']) { const I80 = { konane: 'i18n-kn-more.js', foxgeese: 'i18n-fg-more.js' }[g] || 'i18n.js', A80 = { go: 'learn.js', morris: 'index.html', reversi: 'index.html' }[g] || 'app.js'; const app = (opt && opt.app80 && opt.app80[g]) || fs.readFileSync(path.join(ROOT, g, A80), 'utf8'), i18 = (opt && opt.i18n80 && opt.i18n80[g]) || fs.readFileSync(path.join(ROOT, g, I80), 'utf8');
+    for (const g of (opt && opt.done80) || ['janggi', 'fanorona', 'konane', 'foxgeese', 'checkers', 'chess', 'go', 'hex', 'morris', 'reversi', 'tafl', 'xiangqi']) { const I80 = { konane: 'i18n-kn-more.js', foxgeese: 'i18n-fg-more.js' }[g] || 'i18n.js', A80 = { go: 'learn.js', morris: 'index.html', reversi: 'index.html' }[g] || 'app.js'; const app = (opt && opt.app80 && opt.app80[g]) || fs.readFileSync(path.join(ROOT, gameDir(g), A80), 'utf8'), i18 = (opt && opt.i18n80 && opt.i18n80[g]) || fs.readFileSync(path.join(ROOT, gameDir(g), I80), 'utf8');
       if (!/'ls\.failed'/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the lesson end heading ls.failed not found (moved?)' });
       const bare = [...app.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^n \+ 20 >= (75|need) \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim()));
       // (2026-12-04 担当A1) go のゲタは4問：合格の線は問題数×15（need = s.problems.length * 15、5問で75・4問で60）。need を使うときはその定義がなければ不合格
@@ -4154,9 +4155,9 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
   return out; }
 const N81_DONE = ['gomoku', 'amazons', 'checkers', 'chess', 'connect4', 'go', 'hex', 'mancala', 'morris', 'shogi', 'tafl', 'xiangqi', 'konane', 'fanorona'], N81_NO_RAMPUI = new Set(['amazons', 'hex']);
 function xiangqiOpen(opt) {
-  const fs = require('fs'), CU = require(path.join(ROOT, 'xiangqi/tools/op_curate.js')), E = require(path.join(ROOT, 'xiangqi/engine.js'));
-  const OP = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/openings.json'), 'utf8'));
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'xiangqi/app.js'), 'utf8');
+  const fs = require('fs'), CU = require(path.join(ROOT, 'board/xiangqi/tools/op_curate.js')), E = require(path.join(ROOT, 'board/xiangqi/engine.js'));
+  const OP = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/openings.json'), 'utf8'));
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/xiangqi/app.js'), 'utf8');
   const out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m }), W = CU.words();
   const PTS = 'const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;';
   if (!app.includes(PTS) || !src.includes(PTS) || !app.includes('if (mine >= best - 10 && !(best > WINT && mine < best)) return 20;') || !src.includes('if (mine >= best - 10 && !(best > WINT && mine < best)) return 20;')) add('-', -1, '⑨ the 2D problemPoints / the 3D XIANGQI.points changed');
@@ -4265,18 +4266,18 @@ const ugolki = () => require('./lesson-verify-ugolki.js').verify().out.map(o => 
 // (2026-11-25 担当D) fanorona on the 3D table: the puzzles (8 themes, the 2D shares them) — tools/lesson-verify-fanorona.js
 // (2026-11-27 担当E) and its lessons listed on the 3D (atlas/ls-fanorona.js READY) — tools/lesson-verify-fanorona-ls.js (the lines recounted on the board)
 const fanorona = () => require('./lesson-verify-fanorona.js').verify().out.map(o => ({ step: o.theme, q: o.q, msg: o.msg })).concat(require('./lesson-verify-fanorona-ls.js').verify().out.map(o => ({ step: o.id, q: o.q, msg: o.msg })));
-// (2026-11-27 担当F) agon: the puzzles (7 themes, 2D agon/app.js puzzleMove) — tools/lesson-verify-agon.js (exact solver, ①〜⑨)
+// (2026-11-27 担当F) agon: the puzzles (7 themes, 2D board/agon/app.js puzzleMove) — tools/lesson-verify-agon.js (exact solver, ①〜⑨)
 // (2026-11-27 担当F) and its lessons listed on the 3D (atlas/ls-agon.js READY) — tools/lesson-verify-agon-ls.js (the facts recounted on the board)
 const agon = () => require('./lesson-verify-agon.js').verify().out.map(o => ({ step: o.theme, q: o.q, msg: o.msg })).concat(require('./lesson-verify-agon-ls.js').verify().out.map(o => ({ step: o.id, q: o.q, msg: o.msg })));
-// (2026-11-27 担当D) latrunculi: the puzzles (5 themes, 2D latrunculi/app.js puzzleMove) — tools/lesson-verify-latrunculi.js (exact solver, ①〜⑨)
+// (2026-11-27 担当D) latrunculi: the puzzles (5 themes, 2D board/latrunculi/app.js puzzleMove) — tools/lesson-verify-latrunculi.js (exact solver, ①〜⑨)
 const latrunculi = () => require('./lesson-verify-latrunculi.js').verify();
-// (2026-11-27 担当C) and its 7 lessons (2D latrunculi/app.js okAnswer and the hint, latrunculi/ls-facts.js) — tools/lesson-verify-latrunculi-ls.js (recounted on the board)
+// (2026-11-27 担当C) and its 7 lessons (2D board/latrunculi/app.js okAnswer and the hint, board/latrunculi/ls-facts.js) — tools/lesson-verify-latrunculi-ls.js (recounted on the board)
 const latrunculiLs = () => require('./lesson-verify-latrunculi-ls.js').verify().out.map(o => ({ step: 'lesson ' + o.id, q: o.q, msg: o.msg }));
 const reversiOpen = opt => require('./lesson-verify-rvopen.js')(opt);   // (2026-11-24 担当B：リバーシの定跡、tools/lesson-verify-rvopen.js)
 const bgOpen = () => require('./lesson-verify-bgopen.js')();   // (2026-11-24 担当B：バックギャモンの定跡、tools/lesson-verify-bgopen.js)
 const patolli = () => require('./lesson-verify-patolli.js')();   // (2026-11-24 担当C：パトリのレッスン（ベルの復元 v2）、tools/lesson-verify-patolli.js)
 const gomokuOpen = opt => require('./lesson-verify-gmopen.js')(opt);   // (2026-11-24 担当B：五目並べの定跡（珠型）、tools/lesson-verify-gmopen.js)
-// (2026-11-24 担当A, 追58) every game's 3D puzzle guide (atlas/puzzles.js) and xiangqi/pzwhy.js: no number that can be 1 next to a plural word — tools/lesson-verify-plural.js
+// (2026-11-24 担当A, 追58) every game's 3D puzzle guide (atlas/puzzles.js) and board/xiangqi/pzwhy.js: no number that can be 1 next to a plural word — tools/lesson-verify-plural.js
 const plural58 = () => require('./lesson-verify-plural.js').verify().out;
 // (2026-11-25 担当A, 追88) the 2D 詰めパズル keep the 3D's 詰め rule (no take-back, no right move shown, no pz.good on the way:
 // tools/lesson-verify-pz88.js, DONE = hex・fanorona, the others pending) and 詰めヘックス's every wrong move × the defender's reply
@@ -4296,7 +4297,7 @@ function dupkey89() {
   let acorn, walk; try { acorn = require(NM + 'acorn'); walk = require(NM + 'acorn-walk'); } catch (e) { try { acorn = require('acorn'); walk = require('acorn-walk'); } catch (e2) { return [{ step: '-', q: 0, msg: 'acorn not found (npm i acorn acorn-walk)' }]; } }
   const A = path.join(ROOT, 'atlas'), files = [...fs.readdirSync(A).filter(f => /^ls-.*\.js$/.test(f) || ['lessons3d.js', 'puzzles.js', 'lsvoice-ja.js'].includes(f)).map(f => path.join(A, f)),
     ...fs.readdirSync(path.join(A, 'games')).filter(f => /-pz\.js$/.test(f)).map(f => path.join(A, 'games', f)),
-    ...fs.readdirSync(ROOT).map(d => path.join(ROOT, d, 'ls-facts.js')).filter(f => fs.existsSync(f))];
+    ...require('./gamedirs.js')(ROOT).map(d => path.join(ROOT, d, 'ls-facts.js')).filter(f => fs.existsSync(f))];
   for (const f of files) {
     let ast; try { ast = acorn.parse(fs.readFileSync(f, 'utf8'), { ecmaVersion: 'latest', locations: true, allowHashBang: true }); } catch (e) { out.push({ step: path.relative(ROOT, f), q: 0, msg: 'does not parse: ' + e.message }); continue; }
     walk.simple(ast, { ObjectExpression(o) { const seen = new Map(); for (const p of o.properties) { if (p.type !== 'Property' || p.computed || p.kind !== 'init') continue; const k = p.key.type === 'Identifier' ? p.key.name : String(p.key.value);
@@ -4322,21 +4323,21 @@ function chessDrill(opt) {
         if (q.P.ok.length * 3 > q.nLegal) note(s.id, `追72 ${q.P.ok.length} of the ${q.nLegal} moves are right (more than a third): ${q.pos}`); }); } }
   return out;
 }
-// 追72 (2026-11-25 担当A) morris: the moves that count as right (P.ok, or 16 points or more by morris/index.html problemPoints from P.sc)
+// 追72 (2026-11-25 担当A) morris: the moves that count as right (P.ok, or 16 points or more by board/morris/index.html problemPoints from P.sc)
 // and a warm-up try's ok are a third of the legal moves at most — every lesson of the three boards (nine・six・twelve). 2026-11-25 it
 // found 22 problems (six 6・twelve 5・nine 11); all made again by 2026-12-04 (担当A2) and called from lesson-facts.js morris since.
 // ⑤ found 2026-12-04 by the check below (担当A2); PEND5 held the problems to be made again, now none: node -e "require('./tools/lesson-verify.js').morris72({ all: 1 })"
 const PEND5 = new Set([]);   // (2026-12-04 09:23 担当A2: all 10 made again — nine junction q2・mobility q3・fly q4／six sx_nofly q4・sx_win q3・mobility q1・q5・blockade q5・defend q3; six sx_win q4 passes once q3 is new)
 function morris72(opt) {
-  const fs = require('fs'), E = require(path.join(ROOT, 'morris/engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
-  const html = fs.readFileSync(path.join(ROOT, 'morris/index.html'), 'utf8');
-  if (!html.includes('  if (mine >= best - 6 && !(best > WINT && mine < best)) return 20;\n  if (best > WINT && mine > WINT) return 16;')) out.push({ step: '-', q: 0, msg: '⑨ morris/index.html problemPoints changed (update morris72)' });
+  const fs = require('fs'), E = require(path.join(ROOT, 'board/morris/engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
+  const html = fs.readFileSync(path.join(ROOT, 'board/morris/index.html'), 'utf8');
+  if (!html.includes('  if (mine >= best - 6 && !(best > WINT && mine < best)) return 20;\n  if (best > WINT && mine > WINT) return 16;')) out.push({ step: '-', q: 0, msg: '⑨ board/morris/index.html problemPoints changed (update morris72)' });
   const sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : Math.tanh(v / 320) * 0.82;
   const pts = (P, m) => { if (P.ok) return P.ok.includes(m) ? 20 : 0; const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;
     if (mine >= best - 6 && !(best > WINT && mine < best)) return 20; if (best > WINT && mine > WINT) return 16; if (best > WINT && mine <= WINT) return mine > -WINT && mine >= 150 ? 8 : mine > -60 ? 4 : 0;
     if (mine < -WINT && best >= -WINT) return 0; return Math.max(0, Math.round(20 * (1 - (sOfV(best) - sOfV(mine)) / 0.5))); };
   for (const [f, v] of [['lessons.json', 'nine'], ['lessons-six.json', 'six'], ['lessons-twelve.json', 'twelve']]) {
-    const L = (opt && opt[v]) || JSON.parse(fs.readFileSync(path.join(ROOT, 'morris', f), 'utf8')), G = E.geom(v);
+    const L = (opt && opt[v]) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board', 'morris', f), 'utf8')), G = E.geom(v);
     // (2026-12-04 担当A2, 評価の見直し) count the moves by where the piece goes (from → to): the piece to take after a mill is a second
     // choice on the board, so one mill with 3 pieces to take was 3 "right moves" (sx_nofly 3 of 7 — a right step 1 of 5)
     const key = m => E.mFrom(m) + '-' + E.mTo(m);
@@ -4359,12 +4360,12 @@ function morris72(opt) {
   return out;
 }
 // (2026-12-04 第3期 担当A2) twelve men's morris, the lessons verified in 第3期 (TW_DONE): ① the answer scores 20 and ② every other
-// (from → to) under 16 at the engine's two fixed depths 9 and 10 (morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
+// (from → to) under 16 at the engine's two fixed depths 9 and 10 (board/morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
 // to take is a second choice on the same (from → to)); ④ mill: the placing phase (2D ls.mill.hint「置けばミルになる点」) and the answer
 // makes a mill; tw_diag (20:15): the placing phase, a diagonal mill, no other mill (⑧). node -e "console.log(require('./tools/lesson-verify.js').morrisTwelve())"
 const TW_DONE = new Set(['mill', 'junction', 'tw_diag', 'tw_dblock', 'block']);
 function morrisTwelve(opt) {
-  const fs = require('fs'), W = path.join(ROOT, 'morris'), E = require(path.join(W, 'engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
+  const fs = require('fs'), W = path.join(ROOT, 'board', 'morris'), E = require(path.join(W, 'engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(W, 'engine_simd.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports, mem = X.memory;
   const G = E.geom('twelve'), a = [G.n, G.pieces, G.fly ? 1 : 0, G.mills.length]; for (const m of G.mills) a.push(...m); a.push(0);
   const io = () => new Int32Array(mem.buffer, X.io_ptr(), 8192); io().set(a); X.set_geometry();
@@ -4408,7 +4409,7 @@ function morrisTwelve(opt) {
   return out;
 }
 // (2026-12-04 第3期 担当A3（手伝い：担当A2）) six men's morris, the lessons verified in 第3期 (SX_DONE) by the solved database
-// (morris/six.mdb.gz read by morris/perfect.js; the engine's depth 9・10 values disagree with it in six): by (from → to)
+// (board/morris/six.mdb.gz read by board/morris/perfect.js; the engine's depth 9・10 values disagree with it in six): by (from → to)
 // ① the answer is a database win and the only best ② every other (from → to) is a draw or a loss (not 16 points: a slower win would be),
 // P.sc agrees with the database (win > WINT ⇔ win, loss < -WINT ⇔ loss, draw 0) and the answer's value is the exact plies to the end
 // (winner shortest, loser longest: 2D「N手で勝ち」) ④ blockade: the moving phase, the opponent 4+ pieces, the answer makes no mill and
@@ -4416,7 +4417,7 @@ function morrisTwelve(opt) {
 // above the first ⑧ why2「勝ちまで読み切れます」= ① a win. node -e "console.log(require('./tools/lesson-verify.js').morrisSix())"
 const SX_DONE = new Set(['blockade']);
 function morrisSix(opt) {
-  const fs = require('fs'), zlib = require('zlib'), W = path.join(ROOT, 'morris'), E = require(path.join(W, 'engine.js')), PF = require(path.join(W, 'perfect.js')), out = [], WINT = E.WINT;
+  const fs = require('fs'), zlib = require('zlib'), W = path.join(ROOT, 'board', 'morris'), E = require(path.join(W, 'engine.js')), PF = require(path.join(W, 'perfect.js')), out = [], WINT = E.WINT;
   if (!PF.ready('six')) PF.setDB(zlib.gunzipSync(fs.readFileSync(path.join(W, 'six.mdb.gz'))));
   const G = E.geom('six'), key = m => E.mFrom(m) + '-' + E.mTo(m), NO = E.NONE;
   const dtm = (spec, m) => {   // exact plies to the end after m (the database's win / loss prunes the search)
@@ -4458,6 +4459,6 @@ Object.defineProperty(GAMES, '_xqStray', { value: xqStray42 });   // (the xiangq
 if (require.main === module) {
   const a = process.argv.slice(2), games = (a.find(x => !x.startsWith('-')) || 'pz88,dupkey89,chessDrill,chessBasic,morrisBasic,near53,plural58,backgammon,reversiOpen,gomokuOpen,goOpen,open67,connect4,mancala,gomoku,dots,amazons,reversi,checkers,tafl,xiangqi,shogi,shogiOpen,taflOpen,checkersOpen,chessOpen,xiangqiOpen,openLines,janggi,foxgeese,konane,fanorona,agon,latrunculi,latrunculiLs,ugolki,hex,hexOpen,bgOpen').split(',');
   let bad = 0;
-  for (const g of games) { const f = GAMES[g]((g === 'hexOpen' || g === 'reversiOpen' || g === 'gomokuOpen') && a.includes('--deep') ? { deep: true } : undefined); if (!f.length) { console.log(`OK ${g}` + (g === 'morrisBasic' ? ' (モリス（ナイン）のはじめて b_place・b_mill・b_take・b_block・b_move・b_reopen・b_fly・b_win の①〜⑧・追4・追14・追45・追72：ルールで正解の集まり〈空いた交差点／ミルを作る全手／ミルで相手の2つ並びの駒を取る手／相手のただ1つのミルの点をふさぐ手／動かしてミルを作る全手／飛んでミルを作る全手／相手が負けになる全手／相手が入れずミルの点も生まれない、ミルの駒の開き方〉、2D の不正解の文の場合分け、エンジン（engine_simd.wasm＋evalnet）の深さ9と10で正解は20点・ほかは16点未満、16通りの対称で重なりなし、モリフクの文を全合法手で)' : g === 'chessBasic' ? ' (チェスのはじめて b_check・b_escape・b_mate・b_special・b_draw と戦術 capture・escape・mate1 の①〜⑧・追1・追2・追4・追17・追19・追27・追34・追45・追72：ルールで全合法手、b_escape は材料の読みとエンジン2回、ナイトンの文を全合法手の盤の事実で)' : g === 'chessDrill' ? ' (チェスの駒の動き8本：3D の★の問題を種を固定して生成、各3問・追72 正解は手の1/3以下)' : g === 'ugolki' ? ' (勝ち切りパズル全問の①〜⑨・追16・追65、tools/lesson-verify-ugolki.js ＋ 3D のレッスン（READY）全問の①〜⑨・追17・追27・追52、tools/lesson-verify-ugolki-ls.js)' : g === 'bgOpen' ? ' (バックギャモンの定跡 34項目99問の①〜⑨・追63（評価の誤差）・追53、3D の出し方どおり。⑤ レッスンと同じ盤だった10問はすべて2手目の問題 it.rq に（追90：言い回し全部を照合）)' : g === 'open67' ? ' (追67：tafl・checkers・xiangqi・shogi・chess・gomoku・reversi・hex・backgammon の定跡と connect4 の問題の局面が、どの本の見本の局面と同じでも、見本の手が正解（20点）に入っている。検証済みの本は NG、ほかは pending＝node tools/lesson-verify-op67.js --all)' : g === 'goOpen' ? ` (囲碁の定石・布石 ${require('./lesson-verify-goopen.js').DONE().join('・') || 'なし'} の①〜⑨・追4・追9。ほかの本は pending、--all で全問の不合格の内訳)` : g === 'gomokuOpen' ? ` (五目並べの定跡（珠型） ${require('./lesson-verify-gmopen.js').DONE().join('・') || 'なし'} の5問の①〜⑨・追1・追39・追53・追90。①は保存した2つの読みと net の最善で照合、--deep で読み直し)` : g === 'reversiOpen' ? ` (リバーシの定跡 ${[...require('./lesson-verify-rvopen.js').DONE].join('・') || 'なし'} の手順の外の5問の①〜⑨・追1・追43、全定跡の不正解の文の頭＝追53` + (a.includes('--deep') ? '。①②はエンジンで読み直し)' : '。①②は保存した2つの読みで照合、読み直しは --deep)') : g === 'xiangqiOpen' ? ` (シャンチーの定跡 ${JSON.parse(require('fs').readFileSync(path.join(ROOT, 'xiangqi/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id).join('・')} の①〜⑨・追3・追4・追5・追8・追9・追41。ほかの定跡は pending)` : g === 'chessOpen' ? ' (チェスの定跡の drill の①〜⑨・追3・追25。drill のない定跡は pending、プールの全問で追53・追66)' : g === 'connect4' ? ' (count/endwin の⑦⑧)' : g === 'patolli' ? ' (パトリの作り直したレッスン（v2：豆の確率・腕の先・上がり）の①〜⑧・追7・追16・追22・追23・追40。厳密な勝率は C で解き直し)' : g === 'senet' ? ' (セネトのレッスン9本（v2）の①〜⑧・追7・追16・追22・追23・追28・追36・追40・追47・追54・追59・追64。厳密な勝率は C で解き直し、水の家の選ぶ問題は engine.js で数え直し)' : g === 'backgammon' ? ' (選ぶ問題 shots・race の①〜⑨・追22・追23・追40・追54：36通りをルールで数え直し、誤答ごとの説明を14言語で)' : g === 'hex' ? ' (3D の準備13本：緑の印・半回転の try・説明と ほめ言葉の語が盤の事実・追1 準備の問題を本番で出さない)' : g === 'hexOpen' ? ` (ヘックスの定跡 ${JSON.parse(require('fs').readFileSync(path.join(ROOT, 'hex/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id).join('・') || 'なし'} の①〜⑨、全定跡の不正解の文の頭＝追53・16〜19点のほめ言葉＝追71` + (a.includes('--deep') ? '。①②はエンジンで2回読み直し、両方で合格＝追26・追84)' : '。①②は保存した2つの読みで照合、読み直しは --deep＝追26)') : g === 'foxgeese' ? ' (パズル全250問の①〜⑨・追6・追13・追16：厳密なソルバーで手数・正解の集まり・全段階の全不正解手の応手と文、2D の外れた手の文／3D のレッスン（狐：取れるガチョウ・続けて取る・2羽を同時に／ガチョウ：跳ばれない・閉じ込める・2手で閉じ込める）30問の①〜⑧・追3・追7・追16・追52・追70：正解の集まり・全合法手の盤の事実と14言語の文・ヒントの印)' : g === 'latrunculiLs' ? ' (ラトルンクリのレッスン7本35問の①〜⑨・追16・追17・追52・追66・追72：盤で数え直した正解の集まり＝ok（s_two はエンジンの goalGood とも一致）・ヒントの印が答えを1つに絞らない・8通りの対称と色の入れかえで4マス以内の重なりなし・d の易→難、全外れ手の文（latrunculi/ls-facts.js）を相手の応手まで盤で確かめ、14言語)' : g === 'latrunculi' ? ' (ラトルンクリのパズル全250問の①〜⑨・追16・追42・追56・追72・追88：厳密な読み（置換表つき、打ち切りなし）で手数ちょうど・正解の集まり＝ページの goalGood・テーマ（隅と辺・2個はさむを正解手の全部で）・8通りの対称と色の入れかえで4マス以内の重なりなし・段ごとの d の易→難、本手順の全段階の全外れ手×相手の goalReply のあと残り手数では取れない・latrunculi/pzwhy.js の文が盤の事実、14言語)' : g === 'konane' ? ' (コナネのパズル全問の①〜⑨・追13・追16・追56：厳密なソルバーで手数・正解の集まり・テーマ（止まる・続けて跳ぶ）を正解手の全部で・全段階の全不正解手の応手と文、2D の外れた手の文。レッスン（3D の READY）：跳び方を数え直して正解の集まり・全不正解手の盤の事実・ヒントの印・準備の手・14言語)' : g === 'janggi' ? ' (パズル全問・レッスン b_rook・b_horse・b_elephant・b_cannon・b_pawn・b_escape・b_mate1・t_capture・t_fork・t_check・t_defend・m_mate2・m_mate3・e_rook・e_pawn の①〜⑨・追19・追20・追24・追27・追31・追34・追38・追39・追42・追44・追51・追55・追60)' : g === 'ur' ? (require('fs').existsSync(require('path').join(process.env.UR_LUT_DIR || '/tmp/urlut', 'finkel.rgu')) ? ' (ウルのレッスン12本の①〜⑧・追7・追16)' : ' (ウルのレッスン12本の③〜⑧・追7・追16。①②は完全解析表なしで未照合＝追26)') : g === 'plural58' ? ' (全ゲームの3Dパズルの案内文 atlas/puzzles.js とシャンチーの外れた手の文 xiangqi/pzwhy.js、ウゴルキの外れた手の文 atlas/games/ugolki-pz.js・ugolki/i18n-ug-pzwhy.js の数すべて（{k}{n}{b}{s}{o}）、追61 の <game>/i18n.js pz.*（xiangqi・chess・hex・morris・connect4・reversi）：1になりうる数のとなりに複数形の語がない＝追58、前の動詞（quedan・restam・осталось）は大文字小文字を問わない＝追69、en・es・fr・pt・de・ru・hi・ar)' : g === 'pz88' ? ' (追88：2D の詰めパズル（<game>/app.js puzzleMove・blockMove）が外れた手を戻さない・正解の手を出さない・途中で pz.good を言わない（hex・fanorona、ほかは pending）、詰めヘックス全403問の全段階の全外れ手×守りの応手で 2D・3D の文が盤の事実（あと何個・残り何手・相手がつながった・止まらない）と合う。追91：3D の詰めパズルの途中の文 <X>.mid にほめ言葉なし（HXX、ほかは pending）)' : g === 'dupkey89' ? ' (追89：3D のレッスン・パズルの文とデータ（atlas/ls-*.js・games/*-pz.js・lessons3d.js・puzzles.js・lsvoice-ja.js・<game>/ls-facts.js）の1つの辞書に同じ鍵が2度ない＝あとの鍵が前のセリフを黙って上書きしない)' : g === 'near53' ? ' (3D の結果の見出し「いい手だね…」「いい線！」「おしい！」は10点以上だけ＝追53・追57・追66、0点の見出し TX.wrong は14言語とも「惜しい」と言わない、3D レッスン本文の不正解の文の頭 soft にも近さの語なし＝追73、3D パズルの外れた手の文（foxgeese・konane の -pz.js の ja、janggi・ugolki の -pz.js の全言語）にも＝追78、2D レッスンの不合格の見出し「もう一息」は あと1問で合格のときだけ（janggi・fanorona・konane・foxgeese・checkers・chess・go・hex・morris・reversi・tafl・xiangqi）＝追82、2D の準備の外れた手の文 rampUi.ng（gomoku・konane）＝追81)': g === 'openLines' ? ' (shogi・tafl・checkers・xiangqi の定跡の手順：①合法④名前の手・形⑤ほかの定跡と同じ手順・前半・行き着く先が同じでない＝追15)' : ` (${[...(g === 'gomoku' ? GM_DONE : g === 'dots' ? DT_DONE : g === 'amazons' ? AM_DONE : g === 'reversi' ? RV_DONE : g === 'checkers' ? CK_DONE : g === 'tafl' ? TF_DONE : g === 'xiangqi' ? XQ_DONE : g === 'shogi' ? SH_DONE : g === 'shogiOpen' ? SHO_DONE : g === 'checkersOpen' ? CKO_DONE : g === 'taflOpen' ? new Set(JSON.parse(require('fs').readFileSync(path.join(ROOT, 'tafl/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id)) : MC_DONE)].join('・')} の①〜⑧${g === 'xiangqi' ? '、詰め233問の外れた手の文＝追20・追42' : g === 'checkers' ? '、基本 b_move・b_jump・b_multi・b_king・b_safe・b_win とショット t_shot1・t_shot2・ただ一つの受け t_defend・決め手 t_best の全問・準備（lesson-verify-ckbasic.js）、詰めチェッカー527問の外れた手×全応手の文＝追20・追42・追58' : ''})`)); continue; }    bad += f.length; f.forEach(x => console.log(`NG ${g} ${x.step} q${x.q}: ${x.msg}`)); }
+  for (const g of games) { const f = GAMES[g]((g === 'hexOpen' || g === 'reversiOpen' || g === 'gomokuOpen') && a.includes('--deep') ? { deep: true } : undefined); if (!f.length) { console.log(`OK ${g}` + (g === 'morrisBasic' ? ' (モリス（ナイン）のはじめて b_place・b_mill・b_take・b_block・b_move・b_reopen・b_fly・b_win の①〜⑧・追4・追14・追45・追72：ルールで正解の集まり〈空いた交差点／ミルを作る全手／ミルで相手の2つ並びの駒を取る手／相手のただ1つのミルの点をふさぐ手／動かしてミルを作る全手／飛んでミルを作る全手／相手が負けになる全手／相手が入れずミルの点も生まれない、ミルの駒の開き方〉、2D の不正解の文の場合分け、エンジン（engine_simd.wasm＋evalnet）の深さ9と10で正解は20点・ほかは16点未満、16通りの対称で重なりなし、モリフクの文を全合法手で)' : g === 'chessBasic' ? ' (チェスのはじめて b_check・b_escape・b_mate・b_special・b_draw と戦術 capture・escape・mate1 の①〜⑧・追1・追2・追4・追17・追19・追27・追34・追45・追72：ルールで全合法手、b_escape は材料の読みとエンジン2回、ナイトンの文を全合法手の盤の事実で)' : g === 'chessDrill' ? ' (チェスの駒の動き8本：3D の★の問題を種を固定して生成、各3問・追72 正解は手の1/3以下)' : g === 'ugolki' ? ' (勝ち切りパズル全問の①〜⑨・追16・追65、tools/lesson-verify-ugolki.js ＋ 3D のレッスン（READY）全問の①〜⑨・追17・追27・追52、tools/lesson-verify-ugolki-ls.js)' : g === 'bgOpen' ? ' (バックギャモンの定跡 34項目99問の①〜⑨・追63（評価の誤差）・追53、3D の出し方どおり。⑤ レッスンと同じ盤だった10問はすべて2手目の問題 it.rq に（追90：言い回し全部を照合）)' : g === 'open67' ? ' (追67：tafl・checkers・xiangqi・shogi・chess・gomoku・reversi・hex・backgammon の定跡と connect4 の問題の局面が、どの本の見本の局面と同じでも、見本の手が正解（20点）に入っている。検証済みの本は NG、ほかは pending＝node tools/lesson-verify-op67.js --all)' : g === 'goOpen' ? ` (囲碁の定石・布石 ${require('./lesson-verify-goopen.js').DONE().join('・') || 'なし'} の①〜⑨・追4・追9。ほかの本は pending、--all で全問の不合格の内訳)` : g === 'gomokuOpen' ? ` (五目並べの定跡（珠型） ${require('./lesson-verify-gmopen.js').DONE().join('・') || 'なし'} の5問の①〜⑨・追1・追39・追53・追90。①は保存した2つの読みと net の最善で照合、--deep で読み直し)` : g === 'reversiOpen' ? ` (リバーシの定跡 ${[...require('./lesson-verify-rvopen.js').DONE].join('・') || 'なし'} の手順の外の5問の①〜⑨・追1・追43、全定跡の不正解の文の頭＝追53` + (a.includes('--deep') ? '。①②はエンジンで読み直し)' : '。①②は保存した2つの読みで照合、読み直しは --deep)') : g === 'xiangqiOpen' ? ` (シャンチーの定跡 ${JSON.parse(require('fs').readFileSync(path.join(ROOT, 'board/xiangqi/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id).join('・')} の①〜⑨・追3・追4・追5・追8・追9・追41。ほかの定跡は pending)` : g === 'chessOpen' ? ' (チェスの定跡の drill の①〜⑨・追3・追25。drill のない定跡は pending、プールの全問で追53・追66)' : g === 'connect4' ? ' (count/endwin の⑦⑧)' : g === 'patolli' ? ' (パトリの作り直したレッスン（v2：豆の確率・腕の先・上がり）の①〜⑧・追7・追16・追22・追23・追40。厳密な勝率は C で解き直し)' : g === 'senet' ? ' (セネトのレッスン9本（v2）の①〜⑧・追7・追16・追22・追23・追28・追36・追40・追47・追54・追59・追64。厳密な勝率は C で解き直し、水の家の選ぶ問題は engine.js で数え直し)' : g === 'backgammon' ? ' (選ぶ問題 shots・race の①〜⑨・追22・追23・追40・追54：36通りをルールで数え直し、誤答ごとの説明を14言語で)' : g === 'hex' ? ' (3D の準備13本：緑の印・半回転の try・説明と ほめ言葉の語が盤の事実・追1 準備の問題を本番で出さない)' : g === 'hexOpen' ? ` (ヘックスの定跡 ${JSON.parse(require('fs').readFileSync(path.join(ROOT, 'board/hex/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id).join('・') || 'なし'} の①〜⑨、全定跡の不正解の文の頭＝追53・16〜19点のほめ言葉＝追71` + (a.includes('--deep') ? '。①②はエンジンで2回読み直し、両方で合格＝追26・追84)' : '。①②は保存した2つの読みで照合、読み直しは --deep＝追26)') : g === 'foxgeese' ? ' (パズル全250問の①〜⑨・追6・追13・追16：厳密なソルバーで手数・正解の集まり・全段階の全不正解手の応手と文、2D の外れた手の文／3D のレッスン（狐：取れるガチョウ・続けて取る・2羽を同時に／ガチョウ：跳ばれない・閉じ込める・2手で閉じ込める）30問の①〜⑧・追3・追7・追16・追52・追70：正解の集まり・全合法手の盤の事実と14言語の文・ヒントの印)' : g === 'latrunculiLs' ? ' (ラトルンクリのレッスン7本35問の①〜⑨・追16・追17・追52・追66・追72：盤で数え直した正解の集まり＝ok（s_two はエンジンの goalGood とも一致）・ヒントの印が答えを1つに絞らない・8通りの対称と色の入れかえで4マス以内の重なりなし・d の易→難、全外れ手の文（board/latrunculi/ls-facts.js）を相手の応手まで盤で確かめ、14言語)' : g === 'latrunculi' ? ' (ラトルンクリのパズル全250問の①〜⑨・追16・追42・追56・追72・追88：厳密な読み（置換表つき、打ち切りなし）で手数ちょうど・正解の集まり＝ページの goalGood・テーマ（隅と辺・2個はさむを正解手の全部で）・8通りの対称と色の入れかえで4マス以内の重なりなし・段ごとの d の易→難、本手順の全段階の全外れ手×相手の goalReply のあと残り手数では取れない・latrunculi/pzwhy.js の文が盤の事実、14言語)' : g === 'konane' ? ' (コナネのパズル全問の①〜⑨・追13・追16・追56：厳密なソルバーで手数・正解の集まり・テーマ（止まる・続けて跳ぶ）を正解手の全部で・全段階の全不正解手の応手と文、2D の外れた手の文。レッスン（3D の READY）：跳び方を数え直して正解の集まり・全不正解手の盤の事実・ヒントの印・準備の手・14言語)' : g === 'janggi' ? ' (パズル全問・レッスン b_rook・b_horse・b_elephant・b_cannon・b_pawn・b_escape・b_mate1・t_capture・t_fork・t_check・t_defend・m_mate2・m_mate3・e_rook・e_pawn の①〜⑨・追19・追20・追24・追27・追31・追34・追38・追39・追42・追44・追51・追55・追60)' : g === 'ur' ? (require('fs').existsSync(require('path').join(process.env.UR_LUT_DIR || '/tmp/urlut', 'finkel.rgu')) ? ' (ウルのレッスン12本の①〜⑧・追7・追16)' : ' (ウルのレッスン12本の③〜⑧・追7・追16。①②は完全解析表なしで未照合＝追26)') : g === 'plural58' ? ' (全ゲームの3Dパズルの案内文 atlas/puzzles.js とシャンチーの外れた手の文 board/xiangqi/pzwhy.js、ウゴルキの外れた手の文 atlas/games/ugolki-pz.js・ugolki/i18n-ug-pzwhy.js の数すべて（{k}{n}{b}{s}{o}）、追61 の <game>/i18n.js pz.*（xiangqi・chess・hex・morris・connect4・reversi）：1になりうる数のとなりに複数形の語がない＝追58、前の動詞（quedan・restam・осталось）は大文字小文字を問わない＝追69、en・es・fr・pt・de・ru・hi・ar)' : g === 'pz88' ? ' (追88：2D の詰めパズル（<game>/app.js puzzleMove・blockMove）が外れた手を戻さない・正解の手を出さない・途中で pz.good を言わない（hex・fanorona、ほかは pending）、詰めヘックス全403問の全段階の全外れ手×守りの応手で 2D・3D の文が盤の事実（あと何個・残り何手・相手がつながった・止まらない）と合う。追91：3D の詰めパズルの途中の文 <X>.mid にほめ言葉なし（HXX、ほかは pending）)' : g === 'dupkey89' ? ' (追89：3D のレッスン・パズルの文とデータ（atlas/ls-*.js・games/*-pz.js・lessons3d.js・puzzles.js・lsvoice-ja.js・<game>/ls-facts.js）の1つの辞書に同じ鍵が2度ない＝あとの鍵が前のセリフを黙って上書きしない)' : g === 'near53' ? ' (3D の結果の見出し「いい手だね…」「いい線！」「おしい！」は10点以上だけ＝追53・追57・追66、0点の見出し TX.wrong は14言語とも「惜しい」と言わない、3D レッスン本文の不正解の文の頭 soft にも近さの語なし＝追73、3D パズルの外れた手の文（foxgeese・konane の -pz.js の ja、janggi・ugolki の -pz.js の全言語）にも＝追78、2D レッスンの不合格の見出し「もう一息」は あと1問で合格のときだけ（janggi・fanorona・konane・foxgeese・checkers・chess・go・hex・morris・reversi・tafl・xiangqi）＝追82、2D の準備の外れた手の文 rampUi.ng（gomoku・konane）＝追81)': g === 'openLines' ? ' (shogi・tafl・checkers・xiangqi の定跡の手順：①合法④名前の手・形⑤ほかの定跡と同じ手順・前半・行き着く先が同じでない＝追15)' : ` (${[...(g === 'gomoku' ? GM_DONE : g === 'dots' ? DT_DONE : g === 'amazons' ? AM_DONE : g === 'reversi' ? RV_DONE : g === 'checkers' ? CK_DONE : g === 'tafl' ? TF_DONE : g === 'xiangqi' ? XQ_DONE : g === 'shogi' ? SH_DONE : g === 'shogiOpen' ? SHO_DONE : g === 'checkersOpen' ? CKO_DONE : g === 'taflOpen' ? new Set(JSON.parse(require('fs').readFileSync(path.join(ROOT, 'tafl/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id)) : MC_DONE)].join('・')} の①〜⑧${g === 'xiangqi' ? '、詰め233問の外れた手の文＝追20・追42' : g === 'checkers' ? '、基本 b_move・b_jump・b_multi・b_king・b_safe・b_win とショット t_shot1・t_shot2・ただ一つの受け t_defend・決め手 t_best の全問・準備（lesson-verify-ckbasic.js）、詰めチェッカー527問の外れた手×全応手の文＝追20・追42・追58' : ''})`)); continue; }    bad += f.length; f.forEach(x => console.log(`NG ${g} ${x.step} q${x.q}: ${x.msg}`)); }
   process.exit(bad ? 1 : 0);
 }

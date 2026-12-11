@@ -14,7 +14,7 @@
                 the pitch of an old home-console football game — chunky pixels (1 px = 1 cm, drawn without smoothing), two greens
                 in stripes, white pixel lines, a pixel crowd in the stands round it, a brick rail; octagonal buttons in the
                 console palette (red / blue) with pixel numbers, a blocky ball, square trails (atlas/games/botao.js).
-   Field coordinates as in botao/engine.js (cm; x across, y along; side 0 defends y = +H, the near end).
+   Field coordinates as in board/botao/engine.js (cm; x across, y along; side 0 defends y = +H, the near end).
    Registers: Table3D.MODELS.botao(live, look), Table3D.botao = { board, LOOKS, K }
    userData: { top, K, look, xz(x, y), button(side, n) → Group, ball() → Group, keeper(side) → Group, dot(side) → css colour,
                W, L (table, world) }

@@ -7,6 +7,7 @@
 window.BB_LIST = [
   { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=17', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=9', 'games/mochi/music.js?v=16', 'games/mochi/jpfont.js?v=7', 'games/mochi/game.js?v=41', 'games/mochi/cab/art.js?v=2', 'games/mochi/cab/cabinet.js?v=7'] },
   { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=1', 'games/roller/stages.js?v=2', 'games/roller/music.js?v=2', 'games/roller/game.js?v=2'] },
+  { id: 'sonar', dev: true, ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=1', 'games/sonar/stages.js?v=1', 'games/sonar/music.js?v=1', 'games/sonar/game.js?v=1', 'games/sonar/i18n.js?v=1'] },
 ];
 window.BB_APP = 'js/app.js?v=22';
 (function () {

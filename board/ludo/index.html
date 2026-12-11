@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
+<style>:root{--gob-base:#2a2348;--gob-face:#3f3d50;--gob-face-h:#48465b;--gob-face-a:#373546;--gob-face-d:#32313f;--gob-rim:#5b5871;--gob-rim-h:#75718f;--gob-rim-d:#565176;--gob-rim2:#5b5483;--gob-rim2-h:#8179b1;--gob-ink:#f0ebe2;--gob-sub:#d8cfd0;--gob-ink-d:#7b7798}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #2a2348 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../../atlas/skin/loading.css?v=3"><script src="../../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
+<meta name="theme-color" content="#130f22">
+<meta name="description" content="インド生まれの「パチーシ」と、そこから生まれた世界的な「ルドー」。2〜4人で遊べるすごろく。サイコロのルドーと、タカラガイを投げる十字盤のパチーシ。AI（Lv.1–20）と対戦。">
+<title>ルドー・パチーシ — 世界のボドゲ大百科</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23130f22'/%3E%3Crect x='6' y='6' width='22' height='22' rx='4' fill='%23e2403a'/%3E%3Crect x='36' y='6' width='22' height='22' rx='4' fill='%23f2c12e'/%3E%3Crect x='6' y='36' width='22' height='22' rx='4' fill='%232fa65a'/%3E%3Crect x='36' y='36' width='22' height='22' rx='4' fill='%232f7ad8'/%3E%3C/svg%3E">
+<meta property="og:title" content="ルドー・パチーシ — インド生まれのすごろく">
+<meta property="og:description" content="サイコロのルドーと、タカラガイを投げる十字盤のパチーシ。2〜4人、AI対戦。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/board/ludo/">
+<meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/ludo.webp">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="../../shared/fonts/gf-cormorant-garamond-ital-wght-0-600-0-700-1-600.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
+<style>
+/* ================================================================ ルドー・パチーシ — 藍の夜にマリーゴールドと朱（インドの更紗） */
+:root{
+  --bg:#130f22; --bg2:#1b1630; --panel:#1d1834; --panel2:#272046; --line:#3d3466;
+  --text:#f3eefe; --muted:#c3b8e6; --dim:#8a7fb2;
+  --accent:#f4b042; --accent2:#c27b14; --rose:#e2507a; --good:#7fd6a4; --red:#ff7a66;
+  --pad:16px; --side:360px;
+  --font:'Zen Kaku Gothic New','Noto Sans Devanagari','Noto Sans Arabic',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-text-size-adjust:100%}
+body{background:radial-gradient(1200px 700px at 25% -10%, #2c2160 0%, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a1730 0%, transparent 60%), var(--bg);min-height:100lvh}
+button{font:inherit;color:inherit}
+.hidden{display:none!important}
+.app{display:flex;flex-direction:column;gap:8px;padding:10px var(--pad) 24px;max-width:1500px;margin:0 auto}
+/* ---------- brand / menu (phones: on top; PC: HeaderBar moves them into the bar) ---------- */
+.side,.top{display:flex;flex-direction:column;gap:8px;min-width:0}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand-l{min-width:0}
+.series{display:block;font-size:11px;letter-spacing:.14em;color:var(--dim);text-decoration:none}
+.brand h1{margin:2px 0 0;font-family:'Cormorant Garamond','Shippori Mincho B1',serif;font-size:26px;font-weight:700;letter-spacing:.06em;line-height:1.1;color:#fff;white-space:nowrap}
+.brand h1 small{font-size:15px;margin-left:8px;color:var(--accent);letter-spacing:.08em}
+.brand-r{display:flex;align-items:center;gap:6px}
+.snd{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;color:var(--muted);text-decoration:none}
+.snd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.snd.off .on-w{display:none}.snd:not(.off) .off-x{display:none}
+#langSel{height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:0 8px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+/* menu (common spec: one row under the title on phones, icon above a short label — same as senet / shogi) */
+.controls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:8px}
+.btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:10px;background:rgba(0,0,0,.2);border:1px solid var(--line);font-size:11.5px;color:var(--muted);white-space:nowrap;min-width:0;overflow:hidden;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--text)}
+.btn.primary{color:var(--text);border-color:rgba(244,176,66,.5)}
+@media (pointer: coarse) and (max-width: 760px){.controls .btn{font-size:10.5px;padding:7px 0}.controls .btn svg{width:18px;height:18px}.board-area{padding:0}}
+.btn:disabled{opacity:.45;cursor:default}
+/* ---------- board ---------- */
+.board-area{display:flex;justify-content:center;align-items:center;padding:6px 0}
+.frame{position:relative;width:min(100%, calc(100lvh - 260px), 760px);aspect-ratio:1;min-width:280px}
+#bsvg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
+#frame.zoomed #bsvg{overflow:hidden;border-radius:12px}
+.zbtn{position:absolute;z-index:3;right:6px;top:6px;width:38px;height:38px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.9);color:#2b2540;box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer}.zbtn svg{width:20px;height:20px}.zbtn[hidden]{display:none}.zbtn.off{color:#e0662a}
+#bsvg .pc{cursor:default;transition:filter .15s}
+#bsvg .pc.can{cursor:pointer}
+#bsvg .pc.can .pcg{animation:bob 1s ease-in-out infinite}
+#bsvg .pc.hint .pcg{filter:drop-shadow(0 0 .25px #fff) drop-shadow(0 0 .35px var(--accent))}
+@keyframes bob{50%{transform:translateY(-.12px)}}
+/* the dice cup (app.js cupDraw) */
+#bsvg #gCup .cup{transform-box:fill-box;transform-origin:50% 90%}
+#bsvg #gCup .cup.ready{cursor:pointer;animation:cupBob 1.1s ease-in-out infinite}
+#bsvg #gCup .cup.ready .cupb{filter:drop-shadow(0 0 .08px #fff) drop-shadow(0 0 .22px #ffd36b)}
+#bsvg #gCup .cup.slide{animation:cupSlide .38s cubic-bezier(.3,.7,.3,1)}
+#bsvg #gCup .cup.ready.slide{animation:cupSlide .38s cubic-bezier(.3,.7,.3,1),cupBob 1.1s ease-in-out .38s infinite}
+#bsvg #gCup .cup.shake{animation:cupShake calc(.21s * var(--k,1)) ease-in-out infinite}
+#bsvg #gCup .cup.flip{transform-origin:50% 50%;animation:cupFlip calc(.26s * var(--k,1)) cubic-bezier(.5,0,.6,1) forwards}
+#bsvg #gCup .cup.down{animation:cupDown calc(.17s * var(--k,1)) ease-out}
+#bsvg #gCup .cup.lift{animation:cupLift calc(.45s * var(--k,1)) cubic-bezier(.3,.6,.3,1) forwards;pointer-events:none}
+#bsvg #gCup .cupd{animation:cupDice .35s ease-out}
+@keyframes cupBob{50%{transform:translateY(-.1px) scale(1.04)}}
+@keyframes cupSlide{from{transform:translate(var(--dx),var(--dy)) scale(.7);opacity:.4}}
+@keyframes cupShake{0%{transform:translateY(-.25px) rotate(0)}25%{transform:translate(-.12px,-.4px) rotate(-16deg)}50%{transform:translateY(-.3px) rotate(0)}75%{transform:translate(.12px,-.4px) rotate(16deg)}100%{transform:translateY(-.25px) rotate(0)}}
+@keyframes cupFlip{0%{transform:translateY(-.25px) rotate(0)}45%{transform:translateY(-.75px) rotate(100deg)}100%{transform:translateY(0) rotate(180deg)}}
+@keyframes cupDown{0%{transform:scale(1.08,.88)}60%{transform:scale(.97,1.04)}100%{transform:none}}
+@keyframes cupLift{0%{transform:translateY(-.25px)}100%{transform:translate(.75px,-1.05px) rotate(28deg) scale(.82);opacity:0}}
+@keyframes cupDice{from{transform:scale(.6);opacity:0}}
+#bsvg #gCup .cuphint{pointer-events:none}
+#bsvg #gCup .cuphint .chb{transform-box:fill-box;transform-origin:50% 100%;animation:chIn .35s cubic-bezier(.3,1.4,.5,1) both,chFloat 1.8s ease-in-out .35s infinite}
+#bsvg #gCup .cuphint .chr{fill:#fffdf6;stroke:#f0b43c;stroke-width:.035;stroke-linejoin:round}
+#bsvg #gCup .cuphint .chb{filter:drop-shadow(0 .05px .08px rgba(60,40,10,.35))}
+#bsvg #gCup .cuphint .chx{font-size:.33px;font-weight:900;fill:#3a2a10;font-family:inherit}
+@keyframes chIn{from{transform:translateY(.2px) scale(.6);opacity:0}}
+@keyframes chFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-.12px)}}
+#bsvg .dest{cursor:pointer}
+#bsvg .dest circle{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+#bsvg .cnt{font:700 .34px var(--font);fill:#fff;paint-order:stroke;stroke:#000;stroke-width:.06px}
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);padding:10px 22px;border-radius:999px;background:rgba(19,15,34,.9);border:1px solid var(--accent);color:var(--accent);font-weight:700;font-size:18px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;z-index:5}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+/* ---------- players ---------- */
+.seats{display:flex;flex-direction:column;gap:6px;padding:8px}
+.seat{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;border:1px solid transparent;background:rgba(255,255,255,.03)}
+.seat.on{border-color:var(--accent);background:rgba(244,176,66,.1);box-shadow:0 0 0 1px rgba(244,176,66,.3) inset}
+.seat .dot{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px rgba(255,255,255,.15)}
+.seat .nm{font-weight:700;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .sb{font-size:12px;color:var(--muted)}
+.seat .hm{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.seat .tm{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-left:6px}
+/* the players card is compact (common spec): one line per seat — name, colour in small, home count */
+.seat > div{display:flex;align-items:baseline;gap:7px;min-width:0}
+.seats{gap:3px;padding:6px}
+.seat{padding:5px 9px}
+.seat .dot{width:16px;height:16px}
+.seat .nm{font-size:14px}
+html.hb-on .throw .shown:not(.cw){width:60px;height:60px}html.hb-on .throw .shown.cw{width:104px;height:66px}html.hb-on .throw{padding:8px 12px}
+/* ---------- the throw ---------- */
+.throw{display:flex;align-items:center;gap:12px;padding:10px 12px}
+.throw .shown{width:76px;height:76px;flex:none;display:grid;place-items:center}
+.throw .shown.cw{width:120px;height:80px}
+.throw .shown svg{width:100%;height:100%;display:block}
+.throw .shown.roll svg{animation:shake .45s ease-in-out}
+@keyframes shake{20%{transform:rotate(-14deg) translateY(-6px)}45%{transform:rotate(10deg)}70%{transform:rotate(-5deg) translateY(-2px)}}
+.throw .tv{flex:1;min-width:0}
+.throw .val{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:700;color:var(--accent);line-height:1}
+.throw .vsub{font-size:12px;color:var(--muted);margin-top:3px}
+.throw .acts{display:flex;flex-direction:column;gap:6px}
+/* the turn's message sits in the dice card, under the dice (2026-11-17 user: サイコロ下のシステムメッセージを同じボックスに) */
+.throw{flex-wrap:wrap;row-gap:8px}.throw .status{flex:1 0 100%;padding:8px 2px 0;border-top:1px solid rgba(255,255,255,.08)}.throw .status:empty{display:none}
+.rollbtn{height:46px;min-width:108px;padding:0 16px;border-radius:13px;border:1px solid #f8d07e;background:linear-gradient(180deg,#f6c25c,#e09a2a);color:#2a1600;font-weight:800;font-size:17px;cursor:pointer;box-shadow:0 4px 0 #9a6410}
+.rollbtn:disabled{filter:grayscale(.7);opacity:.5;cursor:default;box-shadow:none}
+.passbtn{height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:13px}
+.status{font-size:14px;color:var(--muted);padding:2px 4px;min-height:22px}
+.kifu-card .label{font-size:12px;letter-spacing:.12em;color:var(--dim)}
+.kifu{max-height:180px;overflow-y:auto;font-size:13px;line-height:1.7;margin-top:6px;display:flex;flex-wrap:wrap;gap:2px 10px;color:var(--muted)}
+.kifu .k{white-space:nowrap}.kifu .k i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:1px}
+/* ---------- PC: board left, info right (common spec: the board as large as the window allows, the board + the 360px info column
+   centred together, the info column exactly as tall as the board; the online dock's 46px bar along the bottom) ---------- */
+@media (min-width:1040px) and (min-aspect-ratio:3/4){
+  .app{display:grid;grid-template-columns:minmax(0,1fr) var(--side);grid-template-areas:"top top" "board side";gap:18px 24px;align-items:start;padding-top:18px}
+  .top{grid-area:top}
+  .board-area{grid-area:board;position:sticky;top:12px}
+  .side{grid-area:side}
+  .frame{width:min(100%, calc(100vh - 110px), 860px)}
+  html:is(.hb-on,.hb-atlas){--vh:calc(100vh - var(--hb-h, 56px));--bd:min(calc(var(--vh) - 40px), calc(100vw - var(--side) - 24px - 64px), 1040px)}
+  /* the online dock: its bar + the folded chat strip (108px); 46px while online play is not open (html.ol-soon) */
+  html:is(.hb-on,.hb-atlas).ol-dock{--vh:calc(100vh - var(--hb-h, 56px) - 108px)}
+  html:is(.hb-on,.hb-atlas).ol-dock.ol-soon{--vh:calc(100vh - var(--hb-h, 56px) - 46px)}
+  @supports (height:100dvh){html:is(.hb-on,.hb-atlas){--vh:calc(100dvh - var(--hb-h, 56px))}html:is(.hb-on,.hb-atlas).ol-dock{--vh:calc(100dvh - var(--hb-h, 56px) - 108px)}html:is(.hb-on,.hb-atlas).ol-dock.ol-soon{--vh:calc(100dvh - var(--hb-h, 56px) - 46px)}}
+  html:is(.hb-on,.hb-atlas) body{overflow:hidden}
+  html:is(.hb-on,.hb-atlas) .top{display:none}
+  html:is(.hb-on,.hb-atlas) .app{max-width:none;margin:0;height:var(--vh);grid-template-columns:var(--bd) var(--side);grid-template-areas:"board side";justify-content:center;align-content:center;align-items:stretch;gap:0 24px;padding:20px 32px}
+  html:is(.hb-on,.hb-atlas) .board-area{position:static;padding:0;align-self:center}
+  html:is(.hb-on,.hb-atlas) .frame{width:var(--bd);min-width:0}
+  html:is(.hb-on,.hb-atlas) .side{height:var(--bd);max-height:var(--bd);align-self:center;overflow-y:auto;overscroll-behavior:contain}
+  html:is(.hb-on,.hb-atlas) .side > *{flex:none}
+  html:is(.hb-on,.hb-atlas) .side > :is(#coachCard, .review-card.show){flex:1 1 auto;min-height:140px;overflow-y:auto}
+  html:is(.hb-on,.hb-atlas) .kifu{max-height:96px}
+  html:is(.hb-on,.hb-atlas) .graph{height:40px}
+  /* the portal skin (?skin=atlas): its bar is 64px, and the 3D board's wooden frame reaches a little past the SVG board */
+  html.hb-atlas{--hb-h:64px;--bd:min(calc(var(--vh) - 84px), calc(100vw - var(--side) - 24px - 120px), 1000px)}
+}
+/* ---------- the online dock, the phones' オンライン tab, the online dialog: online.css (online-ui.js) ---------- */
+/* ---------- dialogs ---------- */
+.overlay{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(8,6,16,.62);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .2s;padding:16px}
+.overlay.show{opacity:1;pointer-events:auto}
+/* (2026-12-03) a dialog that is not shown is not painted (it keeps its layout and fades as before): before, every hidden dialog was a full-screen layer with its own blur of the page — about 20 MB each on a phone at 3× (reversi: claude/game-conventions-addendum.md) */
+.overlay{visibility:hidden;transition:opacity .2s,visibility 0s linear .2s}
+.overlay.show{visibility:visible;transition:opacity .2s,visibility 0s}
+.modal{width:min(720px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;background:linear-gradient(180deg,#2a2348,#1b1631);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 40px 80px rgba(0,0,0,.6)}
+.modal h2{margin:0 0 14px;font-size:20px;font-family:'Shippori Mincho B1','Cormorant Garamond',serif;letter-spacing:.06em}
+.field{margin:0 0 14px}
+.field > label{display:block;font-size:12px;letter-spacing:.1em;color:var(--dim);margin-bottom:6px}
+.seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.seg button{flex:1;height:36px;border:0;border-radius:9px;background:none;cursor:pointer;font-size:14px;color:var(--muted);white-space:nowrap}
+.seg button.on{background:rgba(244,176,66,.16);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(244,176,66,.55);font-weight:700}   /* not a filled yellow button (common rule) */
+.seg button:disabled{opacity:.35;cursor:default}
+.ng-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:640px){.ng-cols{grid-template-columns:1fr;gap:0}}
+.ngt-gcards{display:grid;grid-template-columns:repeat(var(--ngt-cols,2),minmax(0,1fr));gap:10px}
+@media (hover: hover) and (pointer: fine) and (min-width: 820px){
+  #newOverlay .modal{width:min(980px, calc(100vw - 64px))!important;max-width:none!important;padding:20px 28px 18px}   /* (common: the wide dialog of the other games) */
+}
+.ngt-gcard{display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;padding:10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer}
+.ngt-gcard.sel{border-color:var(--accent);background:rgba(244,176,66,.1)}
+.ngt-gcard .gart{height:96px;border-radius:10px;overflow:hidden;background:#0d0a18;display:grid;place-items:center}
+.ngt-gcard .gart svg{width:78%;height:auto;max-height:100%}
+.ngt-gcard b{font-size:16px}.ngt-gcard p{margin:0;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.level-wrap{display:flex;flex-direction:column-reverse;gap:6px}
+.level-wrap input{width:100%;margin:0;accent-color:var(--accent);height:32px;touch-action:pan-y}
+.level-name{font-weight:700;color:var(--accent);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:22px}
+.level-name small{font-weight:400;font-size:11px;color:var(--dim)}
+.checks{display:flex;flex-direction:column;gap:7px;font-size:13.5px;color:var(--muted)}
+.checks label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;line-height:1.5}
+.checks input{accent-color:var(--accent);margin-top:3px}
+.dsg{display:flex;flex-wrap:wrap;gap:10px}
+.dsg button{width:92px;padding:6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer;display:flex;flex-direction:column;gap:5px;align-items:center;font-size:12.5px;color:var(--muted)}
+.dsg button.on{border-color:var(--accent);color:var(--text)}
+.dsg button svg{width:76px;height:76px;border-radius:8px}
+/* (2026-11-10) the Luxury dialog (shared/nglux.js): on PC the デザイン tab's boards are its big picture tiles (the grid of nglux) —
+   no fixed width here; the ゲーム tab's two boards drawn big in their cards */
+#newOverlay > .modal.ngl.ngt-pc #bdRow.dsg > button{width:auto}
+#newOverlay > .modal.ngl.ngt-pc #bdRow.dsg > button svg{width:100%;height:auto;aspect-ratio:1/1}
+#newOverlay > .modal.ngt-pc #ruleCards.few .gart svg{height:clamp(160px, calc(min(860px, 100vh - 40px) - 560px), 290px)!important}
+#newOverlay > .modal.ngt-on #ruleCards.few .gart{height:auto!important;min-height:0}
+#newOverlay > .modal.ngt-on #ruleCards.few .gart svg{height:clamp(110px, 34vw, 150px)!important;max-height:none!important}
+@media (max-width:520px){#bdRow.dsg{gap:8px}#bdRow.dsg button{width:calc(25% - 6px);padding:5px 3px;font-size:11.5px}#bdRow.dsg button svg{width:100%;height:auto;aspect-ratio:1}}   /* (4 boards in a row on phones) */
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+.mbtn{height:44px;min-width:120px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:15px;font-weight:600}
+.mbtn.go{background:var(--rt-go-bg,linear-gradient(180deg,#f1efe9,#9c988f));border-color:transparent;color:var(--rt-go-ink,#121212);font-weight:800}
+.result-big{font-family:'Shippori Mincho B1','Cormorant Garamond',serif;font-size:30px;text-align:center;margin:6px 0 4px}
+.result-sub{text-align:center;color:var(--muted);margin-bottom:10px}
+.result-dots{display:flex;justify-content:center;gap:8px;margin-bottom:4px}
+.result-rank{list-style:none;margin:2px auto 14px;padding:0;max-width:380px;display:grid;gap:6px}
+.result-rank li{display:grid;grid-template-columns:3.2em auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.result-rank li.first{background:linear-gradient(90deg,rgba(255,206,84,.18),rgba(255,206,84,.04));border-color:rgba(255,206,84,.55)}
+.result-rank li.me{box-shadow:0 0 0 2px var(--accent)}
+.result-rank .pl{font-family:'Shippori Mincho B1','Cormorant Garamond',serif;font-size:18px;color:var(--accent);text-align:center}
+.result-rank .dots{display:flex;gap:3px}.result-rank .dots i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.result-rank .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.result-rank .hm{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.fx-cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.frame.fx-lose,#frame.fx-lose{animation:fxLose 1.6s ease}
+@keyframes fxLose{0%{filter:none;transform:none}12%{transform:translateX(-6px)}24%{transform:translateX(5px)}36%{transform:translateX(-3px)}48%{transform:none;filter:grayscale(.85) brightness(.7)}80%{filter:grayscale(.85) brightness(.7)}100%{filter:none}}
+.result-dots i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+#resultOverlay .modal{width:min(440px,100%)}
+html[dir=rtl] .ngt-gcard{text-align:right}
+/* ---------- position card, review, coach (common spec; as senet) ---------- */
+.evalrow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:8px}
+.evalrow .val{font-family:'JetBrains Mono','Zen Kaku Gothic New',monospace;font-size:12.5px;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.evalbar{position:relative;height:10px;border-radius:6px;background:linear-gradient(90deg,#3a3a44,#1c1c22);overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.evalbar .fill{position:absolute;inset:0 auto 0 0;width:50%;background:linear-gradient(90deg,#cfc3a3,#f4ecd6);transition:width .5s ease}
+.evalbar .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(244,176,66,.8)}
+.graph{margin-top:8px;width:100%;height:clamp(44px, 9vh, 96px);display:block;cursor:pointer;touch-action:none}
+.graph .zero{stroke:rgba(244,176,66,.35);stroke-dasharray:2 3}
+.graph .cur{stroke:var(--accent);stroke-width:1}
+.shown.two{display:flex;gap:4px;align-items:center}.shown.two .dd{display:block;width:44px;height:44px}.shown.two .dd svg{width:100%;height:100%}.shown.two .dd.used{opacity:.25;filter:grayscale(1)}
+#btnHouse,#btnHouse2{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:start}#btnHouse:hover,#btnHouse2:hover{border-color:var(--accent)}#btnHouse svg,#btnHouse2 svg{width:20px;height:20px;flex:none;color:var(--accent)}#btnHouse span,#btnHouse2 span{flex:1}#btnHouse b,#btnHouse2 b{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--accent);color:#2a1600}#btnHouse b:empty,#btnHouse2 b:empty{display:none}
+.hr-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hr-tags:empty{display:none}   /* the changed house rules as tags (2026-11-09) */
+.seats .hr-tags{margin:4px 2px 0;gap:5px}.seats .lhr-tag{font-size:11px;padding:2px 9px 2px 6px}   /* the house rules in play, under the players (2026-11-09) */
+.navbar{display:none;gap:6px;margin-top:8px}
+body:has(.review-card.show) .navbar, body.reviewing .navbar{display:flex}   /* (2026-11-09: only while reviewing — not during play) */
+.navbar button{flex:1;height:30px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--muted);display:flex;align-items:center;justify-content:center}
+.navbar button:hover{color:var(--text);border-color:var(--accent)}
+.navbar svg{width:15px;height:15px;fill:currentColor;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.navbar .i-pause{display:none}
+.navbar button.playing .i-play{display:none}.navbar button.playing .i-pause{display:block}
+body.rated-live #evalCard .evalrow .val, body.rated-live #evalCard .evalbar, body.rated-live #evalCard .graph{visibility:hidden}
+
+/* ---------------------------------------------------------------- kifu */
+.kifu-card{display:flex;flex-direction:column;min-height:0}
+.kifu{flex:1;min-height:0;overflow-y:auto;display:grid;align-content:start;grid-auto-rows:min-content;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px;line-height:1.45;font-family:'JetBrains Mono','Zen Kaku Gothic New',monospace;font-size:12px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;max-height:200px}
+.kifu button{min-height:24px;flex:none;padding:3px 6px;border-radius:5px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-align:start}
+.kifu button em{font-style:normal;color:var(--dim);font-size:.85em;min-width:1.9em;text-align:end}
+.kifu button i{width:8px;height:8px;border-radius:50%;flex:none}
+.kifu button i.s0{background:var(--light1)}.kifu button i.s1{background:#2a2a30;box-shadow:inset 0 0 0 1px #8a8a94}
+.kifu button .x{color:#ff9b8f}.kifu button .r{color:var(--accent)}
+.kifu button:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.kifu button.cur{background:rgba(244,176,66,.16);color:var(--accent)}
+.kifu button.q-bad{box-shadow:inset 0 -2px 0 #ff6b5b}.kifu button.q-dub{box-shadow:inset 0 -2px 0 #f2c060}
+.kifu .empty{grid-column:1/-1;color:var(--dim);font-family:'Zen Kaku Gothic New';font-size:12px;padding:6px 0}
+
+/* ---------------------------------------------------------------- review card */
+.review-card{display:none}
+.review-card.show{display:block;overflow-y:auto}
+.rv-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.rv-side{padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.rv-side h4{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-bottom:4px;white-space:nowrap;overflow:hidden}
+.rv-side .acc{font-family:"Shippori Mincho B1",serif;font-size:22px;font-weight:700;color:var(--accent);line-height:1.1}
+.rv-side .acc small{font-family:'Zen Kaku Gothic New';font-size:11px;color:var(--dim);margin-inline-start:4px;font-weight:500}
+.rv-side .qc{display:flex;gap:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.qb{color:#8fe3b8}.qg{color:#9fc7ff}.qd{color:#f2c060}.qx{color:#ff8b7d}
+.rv-cur{font-size:13px;line-height:1.65;padding:8px 10px;border-radius:10px;background:rgba(244,176,66,.06);border:1px solid rgba(244,176,66,.25);margin-bottom:8px}
+.rv-cur b{color:var(--accent)}
+.rv-list{display:flex;flex-direction:column;gap:3px}
+.rv-list button{display:flex;gap:8px;align-items:center;text-align:start;font-size:12.5px;padding:4px 8px;border-radius:7px;border:1px solid transparent;color:var(--muted)}
+.rv-list button:hover{border-color:var(--line);color:var(--text);background:rgba(255,255,255,.03)}
+.rv-list .tag{flex:none;font-size:11px;font-weight:700;padding:0 6px;border-radius:5px;color:#0b1110}
+.tag.bad{background:#ff6b5b}.tag.dubious{background:#f2c060}.tag.best{background:#6fd3a0}.tag.good{background:#9fc7ff}
+.rv-prog{height:6px;border-radius:4px;background:rgba(0,0,0,.3);overflow:hidden;margin:6px 0}
+.rv-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0;transition:width .2s}
+.rv-note{font-size:12px;color:var(--dim);line-height:1.6}
+.ck-rvgo,.rv-go{display:inline-block;margin-top:8px;padding:7px 14px;border-radius:9px;font-weight:700;font-size:13px;background:linear-gradient(180deg,#f1d68e,#c9a24f);color:#1b1408;white-space:nowrap}
+
+/* ---------------------------------------------------------------- coach card (shared/coachkit.js styles + ours) */
+.ck-card{overflow-y:auto}
+.ck-card .ck-h{font-family:"Shippori Mincho B1",serif}
+/* coach text a size up (2026-11-05: easier to read) */
+#coachCard h3.ck-h,#coachCard .ck-h{font-size:15px}#coachCard h3.ck-h small{font-size:13px}
+#coachCard .ck-sum span{font-size:14px;padding:4px 11px}
+#coachCard .ck-rec .ck-rb{font-size:17px}
+#coachCard .ck-rec p{font-size:16px;line-height:1.75}
+#coachCard .ck-sec-h{font-size:14.5px}
+#coachCard .ck-intro{font-size:14.5px}
+#coachCard .ck-bt b{font-size:15.5px}#coachCard .ck-bt .mv{font-size:14.5px}#coachCard .ck-bt .tg,#coachCard .ck-bt .gp{font-size:12.5px}
+#coachCard .ck-bi p{font-size:14.8px}
+#coachCard .ck-tips li{font-size:15.2px}
+#coachCard .ck-vd{font-size:15px}#coachCard .ck-vd b{font-size:16px}
+#coachCard .ck-muted{font-size:15px}
+#coachCard .ck-calc{font-size:14.5px}
+.ck-pop{font-size:14.5px}.ck-pop b{font-size:15.5px}
+#coachCard.ck-off{opacity:.92}
+
+.kifu-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kifu-head .label,.evalrow .label{font-size:12px;letter-spacing:.12em;color:var(--dim)}
+.kifu-head .kb button,#rvClose{height:26px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:12px;cursor:pointer}
+.kifu .k{cursor:pointer;border-radius:5px;padding:0 3px}.kifu .k.cur{background:rgba(244,176,66,.18);color:var(--text)}
+.kifu .k.dubious{box-shadow:inset 0 -2px 0 #f2c060}.kifu .k.bad{box-shadow:inset 0 -2px 0 #ff7a66}
+.ev-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:0}
+.graph .mid{stroke:rgba(244,176,66,.35);stroke-dasharray:2 3}.graph .ln{fill:none;stroke:var(--accent);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.navbar button:disabled{opacity:.35}
+.rv-lh{font-size:12px;color:var(--dim);margin:6px 0 4px;letter-spacing:.08em}
+.rv-list .tag.best,.rv-cur .tag.best{background:#7fd6a4}.rv-list .tag.good,.rv-cur .tag.good{background:#9cc8ff}.rv-list .tag.dubious,.rv-cur .tag.dubious{background:#f2c060}.rv-list .tag.bad,.rv-cur .tag.bad{background:#ff7a66}
+.rv-cur .tag{font-size:11px;font-weight:700;padding:0 6px;border-radius:5px;color:#0b1110}
+.rv-side .qc .dubious{color:#f2c060}.rv-side .qc .bad{color:#ff9b8f}.rv-side .qc .best{color:#8fe3b8}
+.rv-list button.on{border-color:var(--accent);color:var(--text)}
+.rt-card{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line)}.rt-top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.rt-l{font-size:12px;color:var(--dim)}.rt-r{font-size:22px;color:var(--accent)}.rt-k{font-size:12.5px;color:var(--muted)}.rt-n{font-size:12.5px;color:var(--muted);margin-top:3px}.rt-h{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.rt-h span{font:11px monospace;padding:1px 6px;border-radius:6px;border:1px solid var(--line)}.rt-h .w{color:#8fe3b8}.rt-h .l{color:#ff9b90}.rt-desc{font-size:12.5px;line-height:1.7;color:var(--muted);margin:8px 0 0}
+.mtabs{display:none;background:linear-gradient(180deg,#221b3d,#130f22);border-top:1px solid var(--line)}
+.mtabs button{background:none;border:0;color:var(--muted);position:relative;cursor:pointer}
+.mtabs button.sel{color:var(--accent)}
+body.reviewing #status{opacity:.5}
+body:has(.review-card.show) #coachCard{display:none!important}
+
+/* ---------- rules / lessons / puzzles (common spec; same markup and look as senet) ---------- */
+/* ---------------------------------------------------------------- lesson / puzzle cards */
+.lesson-card,.puzzle-card{display:none}
+body.in-lesson .lesson-card, body.in-puzzle .puzzle-card{display:block;overflow-y:auto}
+body:is(.in-lesson,.in-puzzle) .cb-bar{padding-bottom:2px}
+.lh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.lt{font-size:11.5px;color:var(--dim);letter-spacing:.06em}
+.dots{display:flex;gap:4px}
+.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12)}
+.dots i.ok{background:var(--good)}.dots i.ng{background:#ff8b7d}.dots i.part{background:#f2c060}.dots i.cur{border-color:var(--accent);box-shadow:0 0 0 2px rgba(244,176,66,.3)}
+.lesson-card h3,.puzzle-card h3{font-family:"Shippori Mincho B1",serif;font-size:17px;letter-spacing:.05em;margin:2px 0 6px;color:var(--text)}
+.lesson-prompt,.pz-goal{font-size:13.5px;line-height:1.75;color:var(--text)}
+.lesson-prompt p{margin-bottom:4px}
+.lesson-prompt b{color:var(--accent)}
+.pz-goal{display:flex;gap:8px;align-items:center}
+.lesson-fb,.pz-status{margin-top:8px;font-size:13px;line-height:1.7;color:var(--muted);min-height:1.7em}
+.lesson-fb b.ok,.pz-status b.ok{color:var(--good)}.lesson-fb b.ng,.pz-status b.ng{color:#ff9b8f}
+.choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.choices button{padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.2);font-size:13px;color:var(--text)}
+.choices button:hover{border-color:var(--accent)}
+.choices button.ok{border-color:var(--good);color:var(--good)}.choices button.ng{border-color:#ff8b7d;color:#ff8b7d}
+.lesson-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.lesson-actions button{flex:1 1 auto;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.2);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.lesson-actions button:hover:not(:disabled){color:var(--text);border-color:var(--accent)}
+.lesson-actions button.go{background:var(--rt-go-bg,linear-gradient(180deg,#f1efe9,#9c988f));border-color:transparent;color:var(--rt-go-ink,#121212);font-weight:800}
+/* rules / lessons / puzzles (tabbed list dialog, fixed size) */
+.ls-tabs{margin-bottom:16px}
+.ls-tabs button{font-size:13.5px;padding:9px 4px}
+/* phones: ルール（ルドー） did not fit — two lines: a small ルール over the name (app-learn.js tabLabels) */
+.ls-tabs button .tl{display:block;font-size:10.5px;font-weight:600;opacity:.75;line-height:1.2}.ls-tabs button .tn{display:block;line-height:1.25;white-space:nowrap}
+.ls-tabs button{min-width:0;overflow:hidden;text-overflow:ellipsis;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.25}
+.ls-tabs button .tl,.ls-tabs button .tn{width:100%;text-align:center}
+/* phones held upright: the dialog's 閉じる and 対局開始 share the row equally (the short 閉じる is the landscape layout) */
+@media (max-width:640px){#newOverlay .modal-actions{justify-content:stretch}#newOverlay .modal-actions .mbtn{flex:1 1 0}}
+#rulesOverlay .modal, #lessonOverlay .modal, #puzzleOverlay .modal{display:flex;flex-direction:column}
+@media (min-width: 900px) and (min-height: 561px){
+  #rulesOverlay .modal, #lessonOverlay .modal, #puzzleOverlay .modal{width:min(1000px,calc(100vw - 64px));height:min(880px,calc(100vh - 32px))!important;height:min(880px,calc(100dvh - 32px))!important;max-height:none!important}
+}
+@media not all and (min-width: 900px) and (min-height: 561px){
+  #rulesOverlay .modal, #lessonOverlay .modal, #puzzleOverlay .modal{width:100%;height:calc(100dvh - 20px)}
+}
+#rulesBody{flex:1;min-height:0;display:flex;flex-direction:column}
+#rulesBody > .rt{flex:1;min-height:0}
+#lessonListView:not(.hidden), #pzListView:not(.hidden), #pzGridView:not(.hidden), #lessonIntroView:not(.hidden), #lessonDoneView:not(.hidden){flex:1 0 auto;display:flex;flex-direction:column}
+#lessonListView > .modal-actions, #pzListView > .modal-actions, #pzGridView > .modal-actions, #lessonIntroView > .modal-actions{position:sticky;bottom:-24px;z-index:3;margin-top:auto;margin-bottom:-24px;padding:14px 0 24px;background:linear-gradient(180deg,rgba(14,22,64,0),#1d1834 34%)}
+/* lesson list (common spec, model: gomoku): category tabs → category header card → card grid (PC 2 columns, phones 1) */
+.ls-cats{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 12px}
+.ls-cats button{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.22);color:var(--muted);font-size:13px;min-width:0}
+.ls-cats button .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls-cats button .ic{flex:none;width:27px;height:27px;border-radius:7px;display:grid;place-items:center;background:rgba(244,176,66,.14);color:var(--accent)}
+.ls-cats button .ic svg,.lx-banner .ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.lx-banner .ic svg{width:26px;height:26px}
+.ls-cats button .ct{flex:none;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim)}.ls-cats button .ct.ok{color:#8fe3b8}
+.ls-cats button.sel{color:var(--text);border-color:var(--accent);background:linear-gradient(180deg,rgba(244,176,66,.2),rgba(244,176,66,.06));box-shadow:inset 0 -2px 0 var(--accent)}
+.lx-banner{display:flex;align-items:center;gap:14px;padding:12px 16px;margin:0 0 12px;border-radius:14px;border:1px solid rgba(244,176,66,.28);background:linear-gradient(120deg,rgba(244,176,66,.14),rgba(0,0,0,.18) 70%)}
+.lx-banner .ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#1a140c;background:linear-gradient(140deg,#f1d68e,#a8843a)}
+.lx-banner .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lx-banner .tx b{font-family:"Shippori Mincho B1",serif;font-size:17px;color:var(--accent)}
+.lx-banner .tx small{font-size:12px;color:var(--muted);line-height:1.6}
+.lx-banner .pg{flex:none;width:130px;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted);text-align:end}
+.lx-bar{display:block;height:5px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.lx-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.lx-bar.ok i{background:linear-gradient(90deg,#2f7d5a,#6fd3a0)}
+.lesson-list{display:block}
+.lx-grid{display:grid;gap:10px}
+.lx-card{display:flex;gap:12px;align-items:stretch;text-align:start;width:100%;padding:10px 12px 10px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.22);color:var(--text);transition:transform .15s,border-color .2s}
+.lx-card:hover{transform:translateY(-1px);border-color:var(--accent)}
+.lx-card.clear{border-color:rgba(111,211,160,.35);background:linear-gradient(120deg,rgba(47,125,90,.16),rgba(0,0,0,.22) 60%)}
+.lx-th{flex:none;width:118px;align-self:center}
+.lx-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lx-top{display:flex;align-items:center;gap:6px}
+.lx-no{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.lx-st{margin-inline-start:auto;font-size:11px;color:var(--muted);white-space:nowrap}.lx-st.ok{color:#8fe3b8;font-weight:700}.lx-st.new{color:var(--dim)}
+.lx-t{font-family:"Shippori Mincho B1",serif;font-size:15px}
+.lx-sub{font-size:12px;color:var(--accent);opacity:.9}
+.lx-desc{font-size:12px;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lx-card .lx-bar{margin-top:auto;height:4px}
+@media (min-width: 900px) and (min-height: 561px){ .lx-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .lx-desc{-webkit-line-clamp:3} .lx-th{width:150px} }
+@media (max-width:560px){ .ls-cats button{flex-direction:column;gap:2px;padding:7px 4px;font-size:11.5px} .ls-cats button .ic{width:22px;height:22px} .lx-banner{flex-wrap:wrap;padding:10px 12px} .lx-banner .pg{width:100%;text-align:start} .lx-th{width:104px} }
+/* mini boards cut out of the board: the cut sides fade out */
+.mb{display:block;position:relative}
+.mb > svg{display:block;width:100%;height:auto;border-radius:8px}
+.mb.cut-l > svg{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%);mask-image:linear-gradient(90deg,transparent,#000 14%)}
+.mb.cut-r > svg{-webkit-mask-image:linear-gradient(270deg,transparent,#000 14%);mask-image:linear-gradient(270deg,transparent,#000 14%)}
+.mb.cut-l.cut-r > svg{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+/* puzzle home: bigger boards */
+#pzLevels .pbh-th .pbh-bd{width:100%!important;max-width:220px}
+@media (max-width:560px){ #pzLevels .pbh-th{width:132px!important} }
+#pzLevels .pbh-bd > .mb > svg{max-height:none}
+#pzLevels .pbh-daily .th{width:110px}
+#pzLevels .pbh-daily .th .mb > svg{max-height:none;box-shadow:none}
+#pzGrid .pb-tile .th .mb > svg{border-radius:4px}
+.lesson-intro{font-size:14px;line-height:1.85;color:var(--text)}
+.lesson-intro p{margin-bottom:8px}
+.lesson-intro b{color:var(--accent)}
+.lesson-intro .dg{max-width:520px;margin:10px auto}
+.pz-grid,#pzGrid{margin-top:8px}
+.pb-tile .th svg{display:block;width:100%;height:auto}
+
+.ls-lead{font-size:13px;color:var(--muted);margin:-8px 0 14px;line-height:1.7}
+.ls-rule{width:min(320px,100%);margin:-6px 0 10px}
+.overlay .modal h2{margin:0 0 12px}
+.hidden{display:none!important}
+.lesson-card,.puzzle-card{border-color:var(--accent)}
+body:is(.in-lesson,.in-puzzle) #players, body:is(.in-lesson,.in-puzzle) .kifu-card, body:is(.in-lesson,.in-puzzle) #status, body:is(.in-lesson,.in-puzzle) #coachCard, body:is(.in-lesson,.in-puzzle) #reviewCard{display:none}
+body:is(.in-lesson,.in-puzzle) .side > :is(.lesson-card,.puzzle-card){order:-1}
+.pz-dot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+@media (max-width:560px){.ls-cats{grid-auto-flow:row;grid-template-columns:1fr 1fr}.ls-cats button{flex-direction:row!important;justify-content:flex-start;padding:7px 8px!important}.ls-cats button .nm{flex:1;text-align:start}}
+
+</style>
+<link rel="stylesheet" href="online.css?v=3">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-l"><a class="series" href="../../" data-i18n="series"></a><h1><span id="ttlName"></span></h1></div>
+      <span class="brand-r"><button id="btnSound" class="snd" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><a href="../../" class="snd home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
+    </div>
+    <div class="card controls">
+      <button class="btn primary" id="btnNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="btn.new"></span></button>
+      <button class="btn" id="btnUndo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span data-i18n="btn.undo"></span></button>
+      <button class="btn" id="btnResign"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span></span></button>
+      <button class="btn" id="btnHint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg><span data-i18n="btn.hint"></span></button>
+      <button class="btn" id="btnRules"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 8h8M8 12h6"/></svg><span data-i18n="btn.rules"></span></button>
+      <button class="btn hidden" id="btnLesson" hidden><svg viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg><span data-i18n="btn.lesson"></span></button>
+    </div>
+  </header>
+  <div class="board-area" id="boardArea">
+    <div class="frame" id="frame">
+      <svg id="bsvg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="card lesson-card" id="lessonCard">
+      <div class="lh"><span class="lt" id="lsStep"></span><div class="dots" id="lsDots"></div></div>
+      <h3 id="lsTitle"></h3>
+      <div class="lesson-prompt" id="lsPrompt"></div>
+      <div class="lesson-fb" id="lsFb"></div>
+      <div class="lesson-actions">
+        <button id="lsHint" data-i18n="ls.hint"></button>
+        <button id="lsNext" class="go"></button>
+        <button id="lsList" data-i18n="ls.list"></button>
+        <button id="lsQuit" data-i18n="ls.quit"></button>
+      </div>
+    </div>
+    <div class="card throw" id="throwCard">
+      <div class="shown" id="shown"></div>
+      <div class="tv"><div class="val" id="tval">—</div><div class="vsub" id="tsub"></div></div>
+      <div class="acts"><button class="rollbtn" id="btnRoll"></button><button class="passbtn hidden" id="btnPass" data-i18n="btn.pass"></button></div>
+      <div class="status" id="status" aria-live="polite"></div>
+    </div>
+    <div class="card seats" id="players"></div>
+    <div class="card ck-card hidden" id="coachCard" aria-live="polite"></div>
+    <div class="card review-card" id="reviewCard" data-itc="coach">
+      <div class="kifu-head"><span class="label" data-rv="head"></span><button id="rvClose" data-rv="close"></button></div>
+      <div id="rvBody"></div>
+    </div>
+    <div class="card" id="evalCard">
+      <div class="evalrow"><span class="label" data-rv="eval"></span><span class="val" id="evalText">—</span></div>
+      <div class="evalbar"><div class="fill" id="evalFill"></div><div class="mid"></div></div>
+      <svg class="graph" id="graph" viewBox="0 0 300 74" preserveAspectRatio="none"></svg>
+      <div class="navbar" id="navBar" dir="ltr">
+        <button data-n="first"><svg viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M18 6 10 12l8 6z"/></svg></button>
+        <button data-n="prev"><svg viewBox="0 0 24 24"><path d="M15 6 8 12l7 6z"/></svg></button>
+        <button data-n="play" id="navPlay"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+        <button data-n="next"><svg viewBox="0 0 24 24"><path d="M9 6l7 6-7 6z"/></svg></button>
+        <button data-n="last"><svg viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M6 6l8 6-8 6z"/></svg></button>
+      </div>
+    </div>
+    <div class="card kifu-card"><div class="kifu-head"><span class="label" data-i18n="kifu"></span><span class="kb"><button id="btnAnalyze" data-rv="btn"></button></span></div><div class="kifu" id="kifu"></div></div>
+  </aside>
+</div>
+
+<nav class="mtabs" id="mtabs"><button data-t="game" class="sel" data-i18n="tab.game"></button></nav>
+
+<!-- new game -->
+<div class="overlay" id="newOverlay">
+  <div class="modal">
+    <h2 data-i18n="ng.title"></h2>
+    <div class="field" id="fRules" data-ng="game">
+      <label data-i18n="ng.rule"></label>
+      <div class="ngt-gcards few" id="ruleCards" style="--ngt-cols:2"></div>
+      <div class="field" id="fOpts" style="margin-top:16px!important"><button type="button" class="hr-btn" id="btnHouse"><span id="hrLbl"></span><b id="hrSum"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><div class="hr-tags" id="hrTags"></div></div>
+    </div>
+    <div class="field" id="fMode">
+      <label data-i18n="ng.mode"></label>
+      <div class="seg" id="segMode"><button data-v="ai" data-i18n="ng.ai"></button><button data-v="rated" data-i18n="ng.rated"></button><button data-v="pvp" data-i18n="ng.pvp"></button><button data-v="watch" data-i18n="ng.watch"></button></div>
+    </div>
+    <div class="field hidden" id="fRatedInfo"><div id="rtStats"></div></div>
+    <div class="ng-cols"><div class="ng-col">
+      <div class="field" id="fPlayers"><label data-i18n="ng.players"></label><div class="seg" id="segPlayers"><button data-v="2"></button><button data-v="3"></button><button data-v="4"></button></div></div>
+      <div class="field" id="fFirst"><label data-i18n="ng.firstp"></label><div class="seg" id="segFirst"><button data-v="0" data-i18n="ng.you"></button><button data-v="r" data-i18n="ng.random"></button></div></div>
+      <div class="field" id="fLevel"><label data-i18n="ng.level"></label><div class="level-wrap"><input type="range" min="1" max="20" step="1" id="levelRange"><div class="level-name" id="levelName"></div></div></div>
+    </div><div class="ng-col">
+      <div class="field" id="fHouse2"><button type="button" class="hr-btn" id="btnHouse2"><span id="hrLbl2"></span><b id="hrSum2"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><div class="hr-tags" id="hrTags2"></div></div><!-- (2026-11-09: the house rules from the ルール tab too) -->
+      <div class="field" id="fDisplay"><label data-i18n="ng.display"></label><div class="checks"><label><input type="checkbox" id="optAutoRoll"><span data-i18n="opt.autoRoll"></span></label><label><input type="checkbox" id="optAutoPick"><span data-i18n="opt.autoPick"></span></label></div></div>
+      <div class="field" id="fDesign" data-ng="design"><label data-i18n="bd.title"></label><div class="dsg" id="bdRow"></div></div>
+    </div></div>
+    <div class="modal-actions"><button class="mbtn" id="btnCancelNew" data-i18n="close"></button><button class="mbtn go" id="btnStart" data-i18n="start"></button></div>
+  </div>
+</div>
+
+<!-- rules (hands-on tutorial: ludo/tour.js on shared/ruletour.js) -->
+<div class="overlay" id="rulesOverlay">
+  <div class="modal">
+    <div class="seg ls-tabs" role="tablist"><button data-v="rules-ludo" role="tab"></button><button data-v="rules-pachisi" role="tab"></button></div>
+    <div id="rulesBody"></div>
+  </div>
+</div>
+
+<!-- lessons (common spec: category tabs → header card → card grid with mini boards) -->
+<div class="overlay" id="lessonOverlay">
+  <div class="modal">
+    <div id="lessonListView">
+      <div class="seg ls-tabs" role="tablist"><button data-v="rules-ludo" role="tab"></button><button data-v="rules-pachisi" role="tab"></button></div>
+      <h2 data-i18n="ls.title"></h2>
+      <p class="ls-lead" data-i18n="ls.desc"></p>
+      <div class="ls-cats" id="lsCats"></div>
+      <div class="lesson-list" id="lessonList"></div>
+      <div class="modal-actions"><button class="mbtn" id="btnLessonClose" data-i18n="close"></button></div>
+    </div>
+    <div id="lessonIntroView" class="hidden">
+      <div class="lt" id="liStep"></div>
+      <h2 id="liTitle" style="margin-top:4px"></h2>
+      <div class="lesson-intro" id="liBody"></div>
+      <div class="modal-actions"><button class="mbtn" id="btnLessonBack" data-i18n="ls.back"></button><button class="mbtn go" id="btnLessonStart" data-i18n="ls.start"></button></div>
+    </div>
+    <div id="lessonDoneView" class="hidden">
+      <div class="result-big" id="ldTitle"></div>
+      <div class="result-sub" id="ldSub" style="font-size:14px"></div>
+      <div class="modal-actions" style="flex-wrap:wrap;justify-content:center"><button class="mbtn" id="btnLessonQuit2" data-i18n="ls.backLs"></button><button class="mbtn" id="btnLessonRetry" data-i18n="ls.retry"></button><button class="mbtn go" id="btnLessonNextStep" data-i18n="ls.nextStep"></button></div>
+    </div>
+  </div>
+</div>
+
+<!-- leaving a rated game -->
+<div class="overlay" id="rtConfirm">
+  <div class="modal" style="width:min(420px,100%)">
+    <p id="rtConfirmText" style="font-size:15px;line-height:1.7;margin:4px 0 14px"></p>
+    <div class="modal-actions"><button class="mbtn" id="rtConfirmNo"></button><button class="mbtn go" id="rtConfirmYes"></button></div>
+  </div>
+</div>
+
+<!-- result -->
+<div class="overlay" id="resultOverlay">
+  <div class="modal">
+    <div class="result-dots" id="resultDots"></div>
+    <div class="result-big" id="resultTitle"></div>
+    <div class="result-sub" id="resultSub"></div>
+    <ol class="result-rank" id="resultRank"></ol>
+    <div class="modal-actions" style="justify-content:center;flex-wrap:wrap"><button class="mbtn" id="btnResClose" data-i18n="close"></button><button class="mbtn" id="btnResAnalyze" data-rv="btn"></button><button class="mbtn go" id="btnAgain" data-i18n="res.again"></button></div>
+  </div>
+</div>
+
+<script src="i18n.js?v=6"></script>
+<script src="i18n-online.js?v=2"></script>
+<script src="../../shared/rulesoffer.js?v=24l14k"></script>
+<script src="../../shared/headerbar.js?v=75"></script>
+<script src="../../shared/lessonkeys.js?v=3"></script>
+<script src="../../shared/resign.js?v=3l14"></script><script src="../../shared/gamesave.js?v=7"></script>
+<script src="../../shared/ruletour.js?v=40twm"></script>
+<script src="engine.js?v=4"></script>
+<script src="board2d.js?v=7"></script>
+<script src="board-art.js?v=3"></script>
+<script src="../../shared/coachkit.js?v=17l14"></script>
+<script src="coach.js?v=4sq-ls-rv"></script>
+<script src="coach-i18n.js?v=1"></script>
+<script src="../../shared/record.js?v=17"></script>
+<script src="../../shared/playtime.js?v=1" data-g="ludo"></script>
+<script src="../../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../../shared/mtworkers.js?v=4"></script>
+<script src="mt.js?v=4"></script>
+<script src="house.js?v=7"></script>
+<script src="app.js?v=27-olt-nl-sv1"></script>
+<script src="review.js?v=3-mt"></script>
+<script src="../../shared/placement.js?v=3rs"></script>
+<script src="rated.js?v=3-rs1"></script>
+<script src="tour.js?v=2-nl"></script>
+<script src="../../shared/luxintro.js?v=3"></script><script src="app-learn.js?v=5-lx1-nl"></script>
+<script src="firebase-config.js?v=1"></script>
+<script src="../../shared/onlinesec.js?v=2l14as1sh1"></script>
+<script src="../../shared/tick.js?v=2l14"></script>
+<script src="online.js?v=2"></script>
+<script src="online-ui.js?v=2"></script>
+<script src="../../shared/cardbar.js?v=16l14"></script>
+<script src="../../shared/ngtabs.js?v=38"></script>
+<script src="../../shared/nglux.js?v=24l16"></script><script src="../../shared/ngdisp.js?v=1-nd1"></script>
+<script src="../../shared/atlas.js?v=20261211glr3m" defer></script>
+<script src="../../shared/atlas-firebase-config.js?v=4l14" defer></script>
+<script src="../../shared/atlas-account.js?v=20261211glr3" defer></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/infotabs.js?v=24" defer></script>
+<!-- World Board Game Atlas portal skin: ludo/?skin=atlas — the 3D board (atlas/models/ludo.js + atlas/skin/ludo.js), the SVG board stays on top for taps (all features kept) -->
+<script>
+(function () {
+  if (!/[?&]skin=atlas\b/.test(location.search)) return;
+  document.documentElement.classList.add('atlas-skin');
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../../atlas/skin/skin.css?v=104sk'; document.head.appendChild(css);
+  const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
+  const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
+  if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15'))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=246')).then(() => load('../../atlas/tables3d.js?v=167')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/ludo.js?v=12')).then(() => load('../../atlas/skin/ludo.js?v=13'))
+    .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
+})();
+</script>
+<script src="../../shared/praline-badge.js?v=8" defer></script>
+</body>
+</html>

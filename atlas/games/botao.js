@@ -1,6 +1,6 @@
 /* =====================================================================
    Futebol de Botão (フチボウ・ジ・ボタン) on the portal — table play (3D only: no 2D page, like carrom).
-   · Rules, physics and AI: ../botao/engine.js (BotaoEngine); the AI thinks in ../botao/worker.js.
+   · Rules, physics and AI: ../board/botao/engine.js (BotaoEngine); the AI thinks in ../board/botao/worker.js.
    · Table and pieces: Table3D.MODELS.botao (atlas/models/botao.js), six tables (the 盤 row and the picker before a game).
    · You are side 0 (the near goal, attacking up the table). "First" = you kick off. Two players on one device: the table
      turns so the side with the ball is at the bottom.
@@ -365,7 +365,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker('../botao/worker.js?v=16'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.move || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker('../board/botao/worker.js?v=16'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.move || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function ask(msgO, local) {
       return new Promise(res => {
         const run = () => setTimeout(() => res(local()), 30);

@@ -2,8 +2,8 @@
 // 「Nice! 1 moves left」「No mate within 1 moves」「Win by 1 discs or more」「Quedan 1 jugadas」「За 1 ходов」「1 चालों में」「1 نقلات」:
 // every text with the number placeholder {n} (the moves left / the limit / the margin / the empties of the 3D puzzles' guide) in
 //   - atlas/puzzles.js: every top-level `const X = { … }` block of words (TX, RV, C4X, MCX, MMX, TFX, AMX, HXX, CKX, XQX, JGX, BGX, GOX, GMX),
-//   - xiangqi/pzwhy.js · hex/pzwhy.js: T and OWN (the words after a move off the solution, 3D and 2D),
-//   - atlas/games/ugolki-pz.js T · ugolki/i18n-ug-pzwhy.js (every count {k} {n} {b} {s} {o}, 2026-11-27 担当D),
+//   - board/xiangqi/pzwhy.js · board/hex/pzwhy.js: T and OWN (the words after a move off the solution, 3D and 2D),
+//   - atlas/games/ugolki-pz.js T · board/ugolki/i18n-ug-pzwhy.js (every count {k} {n} {b} {s} {o}, 2026-11-27 担当D),
 // by language:
 //   en      the word after the number ends in -s (moves, discs, squares, times…) or is "empty" (→ "empty squares");
 //   es · pt the word after ends in -s, or the verb before is plural (Quedan / Faltan / Faltam / Restan);
@@ -17,12 +17,13 @@
 // Usage: node tools/lesson-verify-plural.js   (lesson-verify.js plural58 calls verify(); verify({ src }) for a broken copy in tests)
 'use strict';
 const fs = require('fs'), path = require('path');
+const { dirOf } = require('./gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const ROOT = path.join(__dirname, '..');
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const I18N_DONE = ['xiangqi', 'chess', 'hex', 'morris', 'connect4', 'reversi'];   // (追61) the games whose <game>/i18n.js pz.* words are checked (fixed)
 // (追69) the plural verb before the number is found in any case: 「Te toca (quedan {n})」「Sua vez (restam {n})」「Ваш ход (осталось {n})」 were missed
 // because the rule only knew the capitalised Quedan / Restam / Осталось.
-const NUM = '\\{n\\}';   // ({g} is a piece in xiangqi/pzwhy.js: the general)
+const NUM = '\\{n\\}';   // ({g} is a piece in board/xiangqi/pzwhy.js: the general)
 const after = new RegExp(NUM + '[\\s\\u00a0]+([^\\s<>,.;:!?…()—–।\\-\'"]+)', 'g');
 const RULE = {
   en: { w: w => /s$/i.test(w) || /^empty$/i.test(w) },
@@ -69,26 +70,26 @@ function verify(opt) {
   const B = blocks(src), all = [];
   for (const [name, o] of Object.entries(B)) { if (o && o.__err) { add(name, `atlas/puzzles.js ${name} could not be read: ${o.__err}`); continue; } all.push(...texts('atlas/puzzles.js ' + name, o)); }
   for (const need of ['TX', 'RV', 'C4X', 'MCX', 'MMX', 'TFX', 'AMX', 'HXX', 'CKX', 'XQX', 'JGX', 'BGX', 'GOX', 'GMX']) if (!B[need]) add(need, `atlas/puzzles.js has no ${need} (the check would see nothing)`);
-  const XW = opt.xq || require(path.join(ROOT, 'xiangqi/pzwhy.js'));
-  all.push(...texts('xiangqi/pzwhy.js T', XW.T), ...texts('xiangqi/pzwhy.js OWN', XW.OWN));
-  const HW = opt.hx || require(path.join(ROOT, 'hex/pzwhy.js'));   // (追88) 詰めヘックス's words after a move off the solution
-  all.push(...texts('hex/pzwhy.js T', HW.T), ...texts('hex/pzwhy.js OWN', HW.OWN));
+  const XW = opt.xq || require(path.join(ROOT, 'board/xiangqi/pzwhy.js'));
+  all.push(...texts('board/xiangqi/pzwhy.js T', XW.T), ...texts('board/xiangqi/pzwhy.js OWN', XW.OWN));
+  const HW = opt.hx || require(path.join(ROOT, 'board/hex/pzwhy.js'));   // (追88) 詰めヘックス's words after a move off the solution
+  all.push(...texts('board/hex/pzwhy.js T', HW.T), ...texts('board/hex/pzwhy.js OWN', HW.OWN));
   // (追58, 2026-11-27 担当D) ugolki's words after a move off the solution, 3D (atlas/games/ugolki-pz.js T) and 2D
-  // (ugolki/i18n-ug-pzwhy.js pz.why.*): every count there can be 1 — {k} own pieces outside, {n} moves left, {b} the opponent's pieces
+  // (board/ugolki/i18n-ug-pzwhy.js pz.why.*): every count there can be 1 — {k} own pieces outside, {n} moves left, {b} the opponent's pieces
   // on the corner, {s} the moves needed, {o} the opponent's pieces outside — so each is checked as {n}.
   {
     const U3 = opt.ug3 || require(path.join(ROOT, 'atlas/games/ugolki-pz.js')).T;
-    let U2 = opt.ug2; if (!U2) { const w = { I18N: {} }; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'ugolki/i18n-ug-pzwhy.js'), 'utf8'), { window: w, I18N: w.I18N }); U2 = w.I18N; }
+    let U2 = opt.ug2; if (!U2) { const w = { I18N: {} }; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'board/ugolki/i18n-ug-pzwhy.js'), 'utf8'), { window: w, I18N: w.I18N }); U2 = w.I18N; }
     const as = s => String(s).replace(/\{[kbso]\}/g, '{n}'), before = all.length;
     for (const [lang, o] of Object.entries(U3 || {})) for (const [k, v] of Object.entries(o || {})) [].concat(v).forEach((x, i) => { if (typeof x === 'string' && /\{[knbso]\}/.test(x)) all.push({ where: 'atlas/games/ugolki-pz.js', key: `${lang}.${k}${Array.isArray(v) ? '.' + i : ''}`, lang, s: as(x) }); });
-    for (const [lang, o] of Object.entries(U2 || {})) for (const [k, x] of Object.entries(o || {})) if (typeof x === 'string' && /\{[knbso]\}/.test(x)) all.push({ where: 'ugolki/i18n-ug-pzwhy.js', key: `${lang}.${k}`, lang, s: as(x) });
+    for (const [lang, o] of Object.entries(U2 || {})) for (const [k, x] of Object.entries(o || {})) if (typeof x === 'string' && /\{[knbso]\}/.test(x)) all.push({ where: 'board/ugolki/i18n-ug-pzwhy.js', key: `${lang}.${k}`, lang, s: as(x) });
     if (all.length - before < 40) add('ugolki', `追58 only ${all.length - before} ugolki texts with a count were seen (the words moved?)`);
   }
   // 追61: the game's own 2D words (<game>/i18n.js, pz.*) that the 3D puzzle also says (B.tx: the goal 「mate within 1 moves」, the
   // solved line, the reason of a wrong move). The games in I18N_DONE are checked; the others are counted as pending (追61 未確認).
   const vm = require('vm'), pending = {};
-  for (const g of require('./gamedirs.js')(ROOT)) {
-    const f = path.join(ROOT, g, 'i18n.js'); if (!fs.existsSync(f)) continue;
+  for (const g of require('./gamedirs.js').gameIds(ROOT)) {
+    const f = path.join(ROOT, dirOf(g), 'i18n.js'); if (!fs.existsSync(f)) continue;
     const w = {}; try { vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: w, self: w }); } catch (e) { continue; }
     const I = (opt.i18n && opt.i18n[g]) || w.I18N; if (!I) continue;
     const T = [];
@@ -96,7 +97,7 @@ function verify(opt) {
     if (I18N_DONE.includes(g)) all.push(...T);
     else { const c = T.filter(t => RULE[t.lang] && check(t).length).length; if (c) pending[g] = c; }
   }
-  for (const g of I18N_DONE) if (!fs.existsSync(path.join(ROOT, g, 'i18n.js'))) add(g, `追61 ${g}/i18n.js is missing`);
+  for (const g of I18N_DONE) if (!fs.existsSync(path.join(ROOT, dirOf(g), 'i18n.js'))) add(g, `追61 ${g}/i18n.js is missing`);
   let n = 0;
   for (const t of all) { if (!RULE[t.lang]) continue; n++; const b = check(t); if (b.length) add(`${t.where}.${t.key}`, `${/i18n\.js$/.test(t.where) ? "追61" : "追58"} a number that can be 1 next to a plural word ${b.join(' ')}: ${t.s}`); }
   if (n < 150) add('-', `追58 only ${n} texts with a number were seen (the blocks moved?)`);

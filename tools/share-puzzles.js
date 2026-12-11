@@ -89,7 +89,7 @@ const GAMES = {
   },
   sudoku: {
     seed: { 'mainichi-sudoku-v1': { prof: { name: 'Tester', icon: -1, ch: 3 }, pts: 5000, ptsAll: 9000, icons: {}, ch: { 3: 1 }, mig2: { at: 1, coins: 0, n: 0, rows: [], gift: -1, seen: 1 }, daily: {}, seenTut: 1, seenHelp: 1, gm: 'su', homeTab: 'daily', mt: 1, login, claim: {}, f10: 1, gift: 1 } },
-    url: 'sudoku/?debug=1',
+    url: 'puzzle/sudoku/?debug=1',
     async daily(h) { await h.p.waitForSelector('#todayDiffs .dbtn[data-d="m"]'); await h.tapSel('#todayDiffs .dbtn[data-d="m"]'); await h.p.waitForTimeout(1500); await h.closePops(); },
     async solve(h) {   // every cell but the last set by the game, the last by real taps: the cell, then its digit on the pad
       const last = await h.p.evaluate(() => { const S = window.__sudoku, G = S.G; let last = -1; for (let i = 0; i < 81; i++) if (!G.grid[i]) { if (last < 0) { last = i; continue; } S.setValue(i, G.sol[i]); } return last; });

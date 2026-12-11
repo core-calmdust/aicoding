@@ -212,7 +212,7 @@
     }
     return o + '</svg>';
   };
-  // hex (2026-11-15): a position { n, b: n×n chars '.rb', side } as a small rhombus of hexagons, Red's edges top and bottom (hex/app.js miniSVG)
+  // hex (2026-11-15): a position { n, b: n×n chars '.rb', side } as a small rhombus of hexagons, Red's edges top and bottom (board/hex/app.js miniSVG)
   window.AtlasMini.hex = spec => {
     const n = (spec && spec.n) || 9, b = spec && spec.b ? String(spec.b) : '', R = 40 / (n * 1.5 + .5), w = R * 1.732, W = w * (n + (n - 1) / 2) + w, H = R * 1.5 * (n - 1) + 2 * R;
     const sx = 84 / Math.max(W, H * 1.0) * .96, ox = (84 - W * sx) / 2, oy = (84 - H * sx) / 2, hx = (x, y) => [0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 6 + k * Math.PI / 3; return ((x + R * Math.cos(a)) * sx + ox).toFixed(1) + ',' + ((y + R * Math.sin(a)) * sx + oy).toFixed(1); }).join(' ');
@@ -223,14 +223,14 @@
     }
     return o + '</svg>';
   };
-  // connect four (2026-11-15): a move string on a small 7 × 6 board (connect4/index.html miniBoardSVG)
+  // connect four (2026-11-15): a move string on a small 7 × 6 board (board/connect4/index.html miniBoardSVG)
   window.AtlasMini.connect4 = mv => {
     const g = Array.from({ length: 7 }, () => []); String(mv || '').split('').forEach((ch, i) => { const c = +ch - 1; if (c >= 0 && c < 7) g[c].push(i & 1 ? 2 : 1); });
     let o = '<svg viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="6" fill="#123c42"/><rect x="4" y="11" width="76" height="66" rx="5" fill="#0d6b74"/>';
     for (let c = 0; c < 7; c++) for (let r = 0; r < 6; r++) { const v = g[c][r] || 0, x = 10 + c * 10.6, y = 71 - r * 10.6; o += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.3" fill="${v === 1 ? '#e6b33a' : v === 2 ? '#eef0f2' : '#0a3a40'}"${v ? ` stroke="${v === 1 ? '#8a5a1c' : '#9aa3aa'}" stroke-width=".7"` : ''}/>`; }
     return o + '</svg>';
   };
-  // amazons (2026-11-15): a position { b: 100 chars '.wbx', side } on a small 10×10 board, the side to move at the bottom (amazons/app.js miniSVG)
+  // amazons (2026-11-15): a position { b: 100 chars '.wbx', side } on a small 10×10 board, the side to move at the bottom (board/amazons/app.js miniSVG)
   window.AtlasMini.amazons = spec => {
     const b = spec && spec.b ? String(spec.b) : '', fl = !!spec && spec.side === 2;
     let o = '<svg viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="5" fill="#3a2a1c"/>';
@@ -257,7 +257,7 @@
     const S = { pts: [[0, 0], [2, 0], [4, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [0, 4], [2, 4], [4, 4]], k: 4,
       ln: [[0, 2], [3, 5], [10, 12], [13, 15], [0, 13], [3, 10], [5, 12], [2, 15], [1, 4], [6, 7], [8, 9], [11, 14]] };
     return { nine: N, six: S, twelve: Object.assign({}, N, { ln: N.ln.concat([[0, 6], [2, 6 + 2], [21, 15], [23, 17]]) }) }; })();
-  // dots & boxes (2026-11-16): { n, e: the drawn lines (dots/learn.js 64-letter code), o: the boxes' owners ('.', '0', '1') }
+  // dots & boxes (2026-11-16): { n, e: the drawn lines (board/dots/learn.js 64-letter code), o: the boxes' owners ('.', '0', '1') }
   window.AtlasMini.dots = spec => {
     const K = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', n = +spec.n || 3, HN = (n + 1) * n, u = 64 / n, P = (r, c) => [10 + c * u, 10 + r * u];
     const on = new Set([...String(spec.e || '')].map(c => K.indexOf(c))), own = String(spec.o || '');
@@ -287,8 +287,8 @@
       o += `<circle cx="${x}" cy="${y}" r="${r}" fill="${ch === 'a' ? '#2a1a10' : '#f6ecd4'}" stroke="${ch === 'a' ? '#000' : '#8a7550'}" stroke-width=".6"/>`; if (ch === 'k') o += `<circle cx="${x}" cy="${y}" r="${r * .45}" fill="#e2b13c"/>`; }
     return o + '</svg>';
   };
-  // fox and geese (2026-11-24): a foxgeese/puzzles.json spec { b: 49 chars '.fg' on the 7×7 grid of the cross } (the lines, the fox, the geese)
-  // kōnane (2026-11-24): a konane/puzzles.json spec { b: N×N chars '.bw', side } — the board turned for White to move (as the 2D)
+  // fox and geese (2026-11-24): a board/foxgeese/puzzles.json spec { b: 49 chars '.fg' on the 7×7 grid of the cross } (the lines, the fox, the geese)
+  // kōnane (2026-11-24): a board/konane/puzzles.json spec { b: N×N chars '.bw', side } — the board turned for White to move (as the 2D)
   window.AtlasMini.konane = spec => {
     const b = String(spec && spec.b || ''), N = Math.round(Math.sqrt(b.length)) || 8, fl = spec && spec.side === 2, c = 80 / N;
     let o = `<svg viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="6" fill="#b98b55"/>`;
@@ -296,7 +296,7 @@
       o += ch === 'b' ? `<circle cx="${x}" cy="${y}" r="${c * .4}" fill="#2a2826" stroke="#0b0b0b" stroke-width=".6"/>` : ch === 'w' ? `<circle cx="${x}" cy="${y}" r="${c * .4}" fill="#f6f1e6" stroke="#8d8270" stroke-width=".6"/>` : `<circle cx="${x}" cy="${y}" r="${c * .12}" fill="#7a5530"/>`; }
     return o + '</svg>';
   };
-  // latrunculi (2026-11-27 担当D): a latrunculi/puzzles.json spec { b: 64 chars '.bw' (h v c / H V C: the engine's
+  // latrunculi (2026-11-27 担当D): a board/latrunculi/puzzles.json spec { b: 64 chars '.bw' (h v c / H V C: the engine's
   // face-down letters, a red ring), side } — the 8×8 board of the Roman soldiers' game, turned for White to move (as the 3D table)
   window.AtlasMini.latrunculi = spec => {
     const b = String(spec && spec.b || ''), fl = spec && spec.side === 2, c = 10;
@@ -308,7 +308,7 @@
       o += `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .38}" fill="${bl ? '#1f232c' : '#f4f1e8'}" stroke="${bl ? '#05070a' : '#8a8f86'}" stroke-width=".7"/>` + (down ? `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .44}" fill="none" stroke="#d8423a" stroke-width=".9"/>` : ''); }
     return o + '</svg>';
   };
-  // uttt (2026-12-05): a uttt/puzzles.json / lessons.json spec { b: 81 chars '.xo' (m = board × 9 + cell), w: the small boards' owners
+  // uttt (2026-12-05): a board/uttt/puzzles.json / lessons.json spec { b: 81 chars '.xo' (m = board × 9 + cell), w: the small boards' owners
   // 'x' 'o' 'd', f: the board to play (−1 = anywhere), side } — the school slate in chalk: × white, ○ pink, the board(s) to play framed
   window.AtlasMini.uttt = spec => {
     const b = String(spec && spec.b || ''), w = String(spec && spec.w || ''), f = spec && spec.f != null ? +spec.f : -1, B = 26, c = B / 3, X0 = 3;
@@ -327,7 +327,7 @@
     }
     return o + '</svg>';
   };
-  // breakthrough (2026-12-05): a breakthrough/puzzles.json / lessons.json spec { b: 64 chars '.wb', side } — the walnut board with
+  // breakthrough (2026-12-05): a board/breakthrough/puzzles.json / lessons.json spec { b: 64 chars '.wb', side } — the walnut board with
   // box-wood and ebony pawns, turned for Black to move (as the 3D table)
   window.AtlasMini.breakthrough = spec => {
     const b = String(spec && spec.b || ''), N = Math.round(Math.sqrt(b.length)) || 8, fl = spec && spec.side === 2, c = 80 / N;
@@ -337,7 +337,7 @@
       const ch = b[i]; if (ch === 'w' || ch === 'b') o += `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .36}" fill="${ch === 'w' ? '#f1dcae' : '#2a1c14'}" stroke="${ch === 'w' ? '#9a7442' : '#000'}" stroke-width=".7"/><circle cx="${x + c / 2 - c * .1}" cy="${y + c / 2 - c * .1}" r="${c * .12}" fill="${ch === 'w' ? '#fff8e6' : '#6a5446'}"/>`; }
     return o + '</svg>';
   };
-  // ugolki (2026-11-24): a ugolki/puzzles.json spec { b: 64 chars '.wb', side, n } — the two corners of c33 shaded, the board turned
+  // ugolki (2026-11-24): a board/ugolki/puzzles.json spec { b: 64 chars '.wb', side, n } — the two corners of c33 shaded, the board turned
   // for Black to move (as the 3D table)
   window.AtlasMini.ugolki = spec => {
     const b = String(spec && spec.b || ''), fl = spec && spec.side === 2, c = 10;
@@ -347,7 +347,7 @@
       const ch = b[i]; if (ch === 'w' || ch === 'b') o += `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .38}" fill="${ch === 'w' ? '#fbfaf4' : '#1f2a44'}" stroke="${ch === 'w' ? '#7d8aa0' : '#05080f'}" stroke-width=".7"/>`; }
     return o + '</svg>';
   };
-  // fanorona (2026-11-25): a fanorona/puzzles.json spec { b: 45 chars '.wb' (a1..i1, a2..i2 …), side } — the 9 × 5 lines, the board
+  // fanorona (2026-11-25): a board/fanorona/puzzles.json spec { b: 45 chars '.wb' (a1..i1, a2..i2 …), side } — the 9 × 5 lines, the board
   // turned for Black to move (as the 3D table)
   window.AtlasMini.fanorona = spec => {
     const b = String(spec && spec.b || ''), fl = spec && spec.side === 2, X = c => 6 + (fl ? 8 - c : c) * 9, Y = r => 60 - (fl ? 4 - r : r) * 12;
@@ -357,8 +357,8 @@
     for (let i = 0; i < 45; i++) { const ch = b[i]; if (ch !== 'w' && ch !== 'b') continue; const r = (i / 9) | 0, c = i % 9; o += `<circle cx="${X(c)}" cy="${Y(r)}" r="3.6" fill="${ch === 'w' ? '#f8f1e2' : '#2a1d14'}" stroke="${ch === 'w' ? '#8a7356' : '#0b0705'}" stroke-width=".6"/>`; }
     return o + '</svg>';
   };
-  // agon (2026-11-27 担当F): an agon/puzzles.json spec { b: 91 chars '.wWbB' (+ 'xXyY' captured), side } — the hexagon of 91 cells
-  // (agon/engine.js: rows r = -5…5, q across), the board turned for Black to move (as the 3D table); queens are hexagons, captured
+  // agon (2026-11-27 担当F): an board/agon/puzzles.json spec { b: 91 chars '.wWbB' (+ 'xXyY' captured), side } — the hexagon of 91 cells
+  // (board/agon/engine.js: rows r = -5…5, q across), the board turned for Black to move (as the 3D table); queens are hexagons, captured
   // pieces have a red rim
   window.AtlasMini.agon = spec => {
     const b = String(spec && spec.b || ''), fl = spec && spec.side === 2, k = 7, S = Math.sqrt(3) / 2, cell = [];
@@ -381,7 +381,7 @@
     for (let i = 0; i < 49; i++) { if (!on(i)) continue; const ch = b[i]; o += ch === 'f' ? `<circle cx="${X(i)}" cy="${Y(i)}" r="4.4" fill="#e0662a" stroke="#7a2e0c" stroke-width=".9"/>` : ch === 'g' ? `<circle cx="${X(i)}" cy="${Y(i)}" r="3.8" fill="#fbfaf4" stroke="#7d7a70" stroke-width=".9"/>` : `<circle cx="${X(i)}" cy="${Y(i)}" r="1.3" fill="#6a4a24"/>`; }
     return o + '</svg>';
   };
-  // peg solitaire (2026-11-13): 'board:pegs:goal' (peg/puzzles.json b · p · t) on the board's own hole layout (PegEngine)
+  // peg solitaire (2026-11-13): 'board:pegs:goal' (puzzle/peg/puzzles.json b · p · t) on the board's own hole layout (PegEngine)
   // xiangqi (2026-11-14): a FEN on a small 9×10 board, the side to move at the bottom (pieces: the colour and one character)
   const XQG = { r: { k: '帥', a: '仕', b: '相', e: '相', n: '傌', h: '傌', r: '俥', c: '炮', p: '兵' }, b: { k: '將', a: '士', b: '象', e: '象', n: '馬', h: '馬', r: '車', c: '砲', p: '卒' } };
   window.AtlasMini.xiangqi = fen => {
@@ -396,7 +396,7 @@
       o += `<circle cx="${X(c).toFixed(1)}" cy="${Y(r).toFixed(1)}" r="3.9" fill="#fbf3e2" stroke="${red ? '#c0392b' : '#222'}" stroke-width=".8"/><text x="${X(c).toFixed(1)}" y="${(Y(r) + 2).toFixed(1)}" font-size="5.2" text-anchor="middle" fill="${red ? '#c0392b' : '#222'}" font-weight="700">${g}</text>`; c++; } });
     return o + '</svg>';
   };
-  // ダイヤモンドゲーム (2026-11-30): 'b:t' (diamond/puzzles.json) on the 121-hole star — yours red, the fixed marbles grey, the goal
+  // ダイヤモンドゲーム (2026-11-30): 'b:t' (board/diamond/puzzles.json) on the 121-hole star — yours red, the fixed marbles grey, the goal
   // holes ringed in gold (one goal hole: a star)
   const DMC = (() => { const a = []; for (let z = -8; z <= 8; z++) for (let x = -8; x <= 8; x++) { const y = -x - z; if ((x <= 4 && y <= 4 && z <= 4) || (x >= -4 && y >= -4 && z >= -4)) a.push([x + z / 2, z * Math.sqrt(3) / 2]); } return a.sort((p, q) => p[1] - q[1] || p[0] - q[0]); })();
   window.AtlasMini.diamond = cells => {
@@ -457,10 +457,10 @@
       save(p, stars) { const st = this.stars(); st[p.P.id] = Math.max(st[p.P.id] || 0, stars); store.set(this.KEY, st); store.set(this.LAST, String(p.i)); },
     },
   };
-  // peg solitaire (2026-11-13: the 2D page's collection, played on the 3D table): peg/puzzles.json regrouped as the page does —
+  // peg solitaire (2026-11-13: the 2D page's collection, played on the 3D table): puzzle/peg/puzzles.json regrouped as the page does —
   // 基本 (first · shape · mid · chain), 世界の盤 (a theme per board), 全面; stars per problem in 'aicoding-peg-pz' { '<theme>:<j>': 1..3 }
   BOOK.peg = {
-    url: '../peg/puzzles.json?v=3', KEY: 'aicoding-peg-pz', LAST: 'aicoding-peg-pz-last', data: null,
+    url: '../puzzle/peg/puzzles.json?v=3', KEY: 'aicoding-peg-pz', LAST: 'aicoding-peg-pz-last', data: null,
     prep(d) { const by = id => (d.themes.find(T => T.id === id) || { list: [] }).list, out = [];
       out.push({ id: 'first', grp: 'basic', list: by('first') }, { id: 'shape', grp: 'basic', list: by('shape') }, { id: 'mid', grp: 'basic', list: by('mid') }, { id: 'chain', grp: 'basic', list: by('chain') }, { id: 'edge', grp: 'basic', list: by('edge') }, { id: 'island', grp: 'basic', list: by('island') });
       for (const b of ['triangle', 'french', 'diamond', 'german']) out.push({ id: 'w-' + b, grp: 'world', board: b, list: by('world').filter(P => P.b === b) });
@@ -480,11 +480,11 @@
     guide: '../images/atlas/av/marble-2.webp',
     daily: null,
   };
-  // ダイヤモンドゲーム (2026-11-30): diamond/puzzles.json (chain · reach · all; par = the exact minimum, s = one shortest line),
+  // ダイヤモンドゲーム (2026-11-30): board/diamond/puzzles.json (chain · reach · all; par = the exact minimum, s = one shortest line),
   // the 2D page's records 'aicoding-diamond-puzzles' { '<theme>:<j>': stars }. Over the par the goal still counts as reached but
   // gives no record (the 2D page's pz.late) — nothing is called out on the way (common rule).
   BOOK.diamond = {
-    url: '../diamond/puzzles.json?v=2', KEY: 'aicoding-diamond-puzzles', LAST: 'aicoding-diamond-pz-last', data: null,
+    url: '../board/diamond/puzzles.json?v=2', KEY: 'aicoding-diamond-puzzles', LAST: 'aicoding-diamond-pz-last', data: null,
     prep(d) { const by = id => (d.themes.find(T => T.id === id) || { list: [] }).list; return { themes: [{ id: 'chain', grp: 'jump', list: by('chain') }, { id: 'reach', grp: 'goal', list: by('reach') }, { id: 'all', grp: 'goal', list: by('all') }] }; },
     PT(k, lang, v) { const D = window.DIA_I18N && DIA_I18N[k]; return D ? fill(D[lang] || D.en || D.ja || '', v || {}) : ''; },
     recs(T) { const m = store.get(this.KEY, {}); return T.list.map((_, j) => +m[T.id + ':' + j] || 0); },
@@ -541,13 +541,13 @@
     },
     guide: '../images/atlas/g-disc.webp',
   });
-  /* ---------- gomoku / renju (2026-11-13): gomoku/puzzles.json (詰め連珠 500: cats × levels "win in N"), the full game's records
+  /* ---------- gomoku / renju (2026-11-13): board/gomoku/puzzles.json (詰め連珠 500: cats × levels "win in N"), the full game's records
      'aicoding-gomoku-puzzles' { '<cat>-<n>-<j>': stars } with its pinned old problems ('aicoding-gomoku-pz-old', puzzles.json old / cut),
-     the last set 'gomoku-pz-last' ('<c>:<l>'). Texts: the game's own (gomoku/i18n.js, read into a sandbox). Played under the renju rule. */
+     the last set 'gomoku-pz-last' ('<c>:<l>'). Texts: the game's own (board/gomoku/i18n.js, read into a sandbox). Played under the renju rule. */
   const GM_SQ = s => { const c = s.charCodeAt(0) - 97, r = +s.slice(1) - 1; return r * 15 + c; };
   const gmCells = a => String(a || '').split(/\s+/).filter(Boolean).map(GM_SQ);
   BOOK.gomoku = {
-    url: '../gomoku/puzzles.json?v=20261021f', KEY: 'aicoding-gomoku-puzzles', LAST: 'gomoku-pz-last', PIN: 'aicoding-gomoku-pz-old', data: null, I: null,
+    url: '../board/gomoku/puzzles.json?v=20261021f', KEY: 'aicoding-gomoku-puzzles', LAST: 'gomoku-pz-last', PIN: 'aicoding-gomoku-pz-old', data: null, I: null,
     ICO: { intro: '<path d="M12 21V11M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>', vcf: '<circle cx="5" cy="12" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="20" cy="12" r="2.2"/>', vct: '<circle cx="6" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/>', forbid: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>' },
     prep(d) { d.levels = []; d.cats.forEach((C, c) => C.levels.forEach((L, l) => d.levels.push({ c, l, n: L.n, cat: C.id, puzzles: L.puzzles }))); return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]) || (I.en && I.en[k]) || (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -566,10 +566,10 @@
     look(i, lang) { const L = this.data.levels[i], P = L.puzzles[0]; return { desc: this.tx('pzl.' + L.cat, lang, { n: L.n, k: L.puzzles.length }), board: P ? 'gm:' + P.b + '|' + P.w : '' }; },
     guide: '../images/atlas/g-stone.webp',
   };
-  /* ---------- go (2026-11-13): go/puzzles.json (詰碁 500: 10 themes × 50, groups Cap · LD · Fight), the full game's records
+  /* ---------- go (2026-11-13): board/go/puzzles.json (詰碁 500: 10 themes × 50, groups Cap · LD · Fight), the full game's records
      'aicoding-go-puzzles' { '<theme>-<j>': stars }, the last theme 'aicoding-go-pz-last' (its index), the daily 'aicoding-go-daily'.
-     Judged by the game's own solver in its worker (go/tsumego.js via atlas/games/go.js pz.tsumego / reached). Texts: go/i18n.js. */
-  const goView = (sp, extra) => {   // = go/app.js cropOf(spec, extra, 7): the part of a big board to frame
+     Judged by the game's own solver in its worker (board/go/tsumego.js via atlas/games/go.js pz.tsumego / reached). Texts: go/i18n.js. */
+  const goView = (sp, extra) => {   // = board/go/app.js cropOf(spec, extra, 7): the part of a big board to frame
     const n = sp.n || 9; if (n <= 9) return null; const S = []; for (let i = 0; i < n * n; i++) if (sp.stones[i] === 'b' || sp.stones[i] === 'w') S.push(i); (extra || []).forEach(i => { if (i >= 0) S.push(i); }); if (!S.length) return null;
     const xs = S.map(i => i % n), ys = S.map(i => Math.floor(i / n)); let x0 = Math.max(0, Math.min(...xs) - 1), x1 = Math.min(n - 1, Math.max(...xs) + 1), y0 = Math.max(0, Math.min(...ys) - 1), y1 = Math.min(n - 1, Math.max(...ys) + 1);
     const grow = (a, b) => { while (b - a + 1 < 7) { if (b < n - 1 && (a <= 0 || n - 1 - b <= a)) b++; else a--; } return [a, b]; }; [x0, x1] = grow(x0, x1); [y0, y1] = grow(y0, y1);
@@ -579,7 +579,7 @@
   const goPc = (q, N) => { if (q == null) return null; if (typeof q === 'number') return q; q = String(q).toUpperCase(); if (q === 'PASS') return -1; const x = GO_COLS.indexOf(q[0]), y = N - parseInt(q.slice(1), 10); return x >= 0 && x < N && y >= 0 && y < N ? y * N + x : null; };
   const goPcs = (a, N) => (a || []).map(q => goPc(q, N)).filter(x => x != null);
   BOOK.go = {
-    url: '../go/puzzles.json?v=3', KEY: 'aicoding-go-puzzles', LAST: 'aicoding-go-pz-last', data: null, I: null,
+    url: '../board/go/puzzles.json?v=3', KEY: 'aicoding-go-puzzles', LAST: 'aicoding-go-pz-last', data: null, I: null,
     ICO: { Cap: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', LD: '<path d="M12 21V11M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>', Fight: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>' },
     prep(d) { d.levels = d.themes.map(T => ({ id: T.id, grp: T.grp, title: T.title, sub: T.sub, puzzles: T.puzzles })); return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]) || (I.en && I.en[k]) || (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -587,7 +587,7 @@
     title(i, lang) { const T = this.data.themes[i]; return (T.title && (T.title[lang] || T.title.en)) || T.id; },
     problem(i, j, X, lang) {
       const T = this.data.themes[i], P = T.puzzles[j], sp = window.AtlasMini.goSpec(P.s), N = sp.n, tg = goPcs(P.target, N);
-      const Pi = { s: sp, goal: P.goal, target: tg, region: goPcs(P.region, N), n: P.n, answer: goPc(P.answer, N), line: goPcs(P.line, N) };   // (= go/learn.js pzProblem)
+      const Pi = { s: sp, goal: P.goal, target: tg, region: goPcs(P.region, N), n: P.n, answer: goPc(P.answer, N), line: goPcs(P.line, N) };   // (= board/go/learn.js pzProblem)
       return { i, j, P, Pi, rk: T.id + '-' + j, kind: 'go', spec: sp, me: sp.turn || 1, n: P.n, view: P.view || goView(sp), marks: P.goal !== 'live' && P.goal !== 'kill' ? tg.map(m => [m, 'hl']) : [], count: T.puzzles.length, set: this.title(i, lang) };
     },
     save(p, stars) { const pr = store.get(this.KEY, {}), v = pr[p.rk]; pr[p.rk] = Math.max(v === true ? 3 : +v || 0, stars); store.set(this.KEY, pr); store.set(this.LAST, String(p.i)); },
@@ -630,11 +630,11 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'ck:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/g-crab.webp',
   };
-  /* ---------- hex (2026-11-15): hex/puzzles.json (詰めヘックス: themes "connect in N" (Win, Big) and "stop the connection" (Block,
+  /* ---------- hex (2026-11-15): board/hex/puzzles.json (詰めヘックス: themes "connect in N" (Win, Big) and "stop the connection" (Block,
      P.d = the opponent's moves to connect)), the full game's records 'aicoding-hex-puzzles' { '<theme>-<j>': stars }, the last theme
-     'aicoding-hex-pz-last'. Texts: hex/i18n.js (a sandbox). */
+     'aicoding-hex-pz-last'. Texts: board/hex/i18n.js (a sandbox). */
   BOOK.hex = {
-    url: '../hex/puzzles.json?v=1', KEY: 'aicoding-hex-puzzles', LAST: 'aicoding-hex-pz-last', data: null, I: null,
+    url: '../board/hex/puzzles.json?v=1', KEY: 'aicoding-hex-puzzles', LAST: 'aicoding-hex-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>', Block: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', Big: '<path d="M3 9l4.5 3.5L12 6l4.5 6.5L21 9l-2 9H5z"/>' },
     prep(d) { d.levels = d.themes; return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -651,12 +651,12 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'hx:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/g-stone.webp',
   };
-  /* ---------- connect four (2026-11-15): connect4/puzzles.json (levels: mate = win in N against the exact defender, theme / unique:
+  /* ---------- connect four (2026-11-15): board/connect4/puzzles.json (levels: mate = win in N against the exact defender, theme / unique:
      'b' one only move by the stored exact values, 's' several only moves in a row with stored replies), the full game's records
      'aicoding-connect4-v2-puzzles2' { '<id>:<old index>': stars } (lv.was keeps the old indices), slots refreshed on 2026-10-21 keep the
-     old puzzle for players who had played them (PUZZLES.old / '-pzold'). Texts: connect4/i18n.js + learn.js (a sandbox). */
+     old puzzle for players who had played them (PUZZLES.old / '-pzold'). Texts: board/connect4/i18n.js + learn.js (a sandbox). */
   BOOK.connect4 = {
-    url: '../connect4/puzzles.json?v=20261107l14', KEY: 'aicoding-connect4-v2-puzzles2', LAST: 'aicoding-connect4-v2-pzlast', OLDK: 'aicoding-connect4-v2-pzold', data: null, I: null,
+    url: '../board/connect4/puzzles.json?v=20261107l14', KEY: 'aicoding-connect4-v2-puzzles2', LAST: 'aicoding-connect4-v2-pzlast', OLDK: 'aicoding-connect4-v2-pzold', data: null, I: null,
     ICO: { mate: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>', theme: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', unique: '<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6-5.4-3.2-5.4 3.2 1.3-6-4.5-4 6-.6z"/>' },
     prep(d) { return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -692,12 +692,12 @@
     hi: { hi: 'मैं प्लॉपबन हूँ! कनेक्ट फ़ोर पहेलियों से गणना मज़बूत करें।', mid: 'विरोधी ने भी एक गोटी गिराई। बची चालें: {n} — अगला कौन-सा कॉलम?', out: 'चार नहीं जुड़े — चालों की सीमा: {n}…', bl: 'उफ़, यह गलती है।' },
     ar: { hi: 'أنا بلوب بن! لنقوِّ الحساب بألغاز أربعة في صف.', mid: 'أسقط الخصم قرصًا أيضًا. عدد النقلات المتبقية: {n}. أيّ عمود بعد ذلك؟', out: 'لا أربعة — حدّ النقلات: {n}…', bl: 'عفوًا، هذه نقلة خاطئة.' },
   };
-  /* ---------- amazons (2026-11-15): amazons/puzzles.json (themes of kind duel = immobilise the opponent in N, trap = box in the lit
+  /* ---------- amazons (2026-11-15): board/amazons/puzzles.json (themes of kind duel = immobilise the opponent in N, trap = box in the lit
      amazon in N, guard = keep yours free N times, read = read the ending out; all checked exactly by the engine — engine.js pzGood),
      the full game's records 'aicoding-amazons-puzzles' { '<theme>-<j>': stars }, the last theme 'aicoding-amazons-pz-last'.
      Texts: amazons/i18n-am*.js (a sandbox). */
   BOOK.amazons = {
-    url: '../amazons/puzzles.json?v=2', KEY: 'aicoding-amazons-puzzles', LAST: 'aicoding-amazons-pz-last', data: null, I: null,
+    url: '../board/amazons/puzzles.json?v=2', KEY: 'aicoding-amazons-puzzles', LAST: 'aicoding-amazons-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>', Tac: '<path d="M4 4h16v16H4zM9 4v16M15 4v16M4 9h16M4 15h16"/>', End: '<path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 3"/>' },
     prep(d) { d.levels = d.themes; return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -774,16 +774,16 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'tf:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/g-puffin.webp',
   };
-  /* ---------- fox and geese (2026-11-24 担当C): foxgeese/puzzles.json (13 geese, traditional: w2–w4 the geese shut the fox in within N,
-     t2–t3 the fox takes a goose within N — foxgeese/app.js puzzleMove), the full game's records 'aicoding-foxgeese-puzzles'
-     { '<theme>-<j>': stars }. Texts: foxgeese/i18n-fg.js + i18n-fg-more.js (a sandbox); on the 3D table ドミダック's words
+  /* ---------- fox and geese (2026-11-24 担当C): board/foxgeese/puzzles.json (13 geese, traditional: w2–w4 the geese shut the fox in within N,
+     t2–t3 the fox takes a goose within N — board/foxgeese/app.js puzzleMove), the full game's records 'aicoding-foxgeese-puzzles'
+     { '<theme>-<j>': stars }. Texts: board/foxgeese/i18n-fg.js + i18n-fg-more.js (a sandbox); on the 3D table ドミダック's words
      (atlas/games/foxgeese-pz.js AtlasFoxgeesePz). Checked by tools/lesson-verify-foxgeese.js. ---------- */
   BOOK.foxgeese = {
-    url: '../foxgeese/puzzles.json?v=6', KEY: 'aicoding-foxgeese-puzzles', LAST: 'aicoding-foxgeese-pz-last', data: null, I: null,
+    url: '../board/foxgeese/puzzles.json?v=6', KEY: 'aicoding-foxgeese-puzzles', LAST: 'aicoding-foxgeese-pz-last', data: null, I: null,
     ICO: { Win: '<circle cx="12" cy="12" r="3"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/>', Tac: '<path d="M5 19L19 5M14 5h5v5"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../foxgeese/i18n-fg.js?v=10'), ld('../foxgeese/i18n-fg-more.js?v=15')]).then(([d, a, b]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/foxgeese/i18n-fg.js?v=10'), ld('../board/foxgeese/i18n-fg-more.js?v=15')]).then(([d, a, b]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -803,16 +803,16 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'fg:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/duck-0.webp',
   };
-  /* ---------- kōnane (2026-11-24 担当C): konane/puzzles.json ("win in N": leave the opponent without a jump — w1…w5, the themes stop
-     and chain; konane/app.js puzzleMove), the full game's records 'aicoding-konane-puzzles' { '<theme>-<j>': stars }. Texts:
-     konane/i18n-kn.js + i18n-kn-more.js (a sandbox, over the I18N the page builds from checkers/i18n.js); on the 3D table
+  /* ---------- kōnane (2026-11-24 担当C): board/konane/puzzles.json ("win in N": leave the opponent without a jump — w1…w5, the themes stop
+     and chain; board/konane/app.js puzzleMove), the full game's records 'aicoding-konane-puzzles' { '<theme>-<j>': stars }. Texts:
+     board/konane/i18n-kn.js + i18n-kn-more.js (a sandbox, over the I18N the page builds from checkers/i18n.js); on the 3D table
      パパモー's words (atlas/games/konane-pz.js AtlasKonanePz). Checked by tools/lesson-verify-konane.js. ---------- */
   BOOK.konane = {
-    url: '../konane/puzzles.json?v=6', KEY: 'aicoding-konane-puzzles', LAST: 'aicoding-konane-pz-last', data: null, I: null,
+    url: '../board/konane/puzzles.json?v=6', KEY: 'aicoding-konane-puzzles', LAST: 'aicoding-konane-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../konane/i18n-kn.js?v=3'), ld('../konane/i18n-kn-more.js?v=3-l14n')]).then(([d, a, b]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/konane/i18n-kn.js?v=3'), ld('../board/konane/i18n-kn-more.js?v=3-l14n')]).then(([d, a, b]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -832,20 +832,20 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'kn:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/papamoo-1.webp',
   };
-  /* ---------- ugolki (2026-11-24 担当D): ugolki/puzzles.json ("win within N": the race of the corners, the opponent defends with
-     its most stubborn reply — x2, w3 … b5; ugolki/app.js puzzleMove), the full game's records 'aicoding-ugolki-puzzles'
+  /* ---------- ugolki (2026-11-24 担当D): board/ugolki/puzzles.json ("win within N": the race of the corners, the opponent defends with
+     its most stubborn reply — x2, w3 … b5; board/ugolki/app.js puzzleMove), the full game's records 'aicoding-ugolki-puzzles'
      { '<theme>-<j>': stars }. Texts: ugolki/i18n-ug*.js (a sandbox); on the 3D table モリフク's words (atlas/games/ugolki-pz.js
      AtlasUgolkiPz). Checked by tools/lesson-verify-ugolki.js. ---------- */
-  /* ---------- fanorona (2026-11-25 担当D): fanorona/puzzles.json ("win in N" — capture every piece or leave no move — and "gain g in
-     N"; the opponent defends with its most stubborn reply, fanorona/pzwhy.js pick; fanorona/app.js puzzleMove), the full game's records
-     'aicoding-fanorona-puzzles' { '<theme>-<j>': stars }. Texts: fanorona/i18n.js (a sandbox); on the 3D table チェッカニ's words
+  /* ---------- fanorona (2026-11-25 担当D): board/fanorona/puzzles.json ("win in N" — capture every piece or leave no move — and "gain g in
+     N"; the opponent defends with its most stubborn reply, board/fanorona/pzwhy.js pick; board/fanorona/app.js puzzleMove), the full game's records
+     'aicoding-fanorona-puzzles' { '<theme>-<j>': stars }. Texts: board/fanorona/i18n.js (a sandbox); on the 3D table チェッカニ's words
      (atlas/games/fanorona-pz.js AtlasFanoronaPz). Checked by tools/lesson-verify-fanorona.js. ---------- */
   BOOK.fanorona = {
-    url: '../fanorona/puzzles.json?v=5', KEY: 'aicoding-fanorona-puzzles', LAST: 'aicoding-fanorona-pz-last', data: null, I: null,
+    url: '../board/fanorona/puzzles.json?v=5', KEY: 'aicoding-fanorona-puzzles', LAST: 'aicoding-fanorona-pz-last', data: null, I: null,
     ICO: { Step: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', End: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../fanorona/i18n.js?v=fb5l14-nd1-lf2')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/fanorona/i18n.js?v=fb5l14-nd1-lf2')]).then(([d, ...src]) => {
         const w = { I18N: {} };
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -865,16 +865,16 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'fa:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/g-crab.webp',
   };
-  /* ---------- agon (2026-11-27 担当F): agon/puzzles.json ("win within N": the queen on the throne ringed by her six guards, the
-     opponent defends with its most stubborn reply — x2, w3 … b5; agon/app.js puzzleMove), the full game's records
+  /* ---------- agon (2026-11-27 担当F): board/agon/puzzles.json ("win within N": the queen on the throne ringed by her six guards, the
+     opponent defends with its most stubborn reply — x2, w3 … b5; board/agon/app.js puzzleMove), the full game's records
      'aicoding-agon-puzzles' { '<theme>-<j>': stars }. Texts: agon/i18n-ag*.js (a sandbox); on the 3D table キンダイスン's words
-     (atlas/games/agon-pz.js AtlasAgonPz, the board facts agon/pzwhy.js). Checked by tools/lesson-verify-agon.js. ---------- */
+     (atlas/games/agon-pz.js AtlasAgonPz, the board facts board/agon/pzwhy.js). Checked by tools/lesson-verify-agon.js. ---------- */
   BOOK.agon = {
-    url: '../agon/puzzles.json?v=5', KEY: 'aicoding-agon-puzzles', LAST: 'aicoding-agon-pz-last', data: null, I: null,
+    url: '../board/agon/puzzles.json?v=5', KEY: 'aicoding-agon-puzzles', LAST: 'aicoding-agon-pz-last', data: null, I: null,
     ICO: { Step: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', End: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../agon/i18n-ag.js?v=2lv'), ld('../agon/i18n-ag-more.js?v=2lv-l14n')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/agon/i18n-ag.js?v=2lv'), ld('../board/agon/i18n-ag-more.js?v=2lv-l14n')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -894,17 +894,17 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'ag:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/g-gold.webp',
   };
-  /* ---------- latrunculi (2026-11-27 担当D): latrunculi/puzzles.json ("take a counter within N", Seneca rules: the enclosed counter is
+  /* ---------- latrunculi (2026-11-27 担当D): board/latrunculi/puzzles.json ("take a counter within N", Seneca rules: the enclosed counter is
      removed at the start of the encloser's next turn; the opponent defends with its most stubborn reply — t2 … t4, corner, double;
-     latrunculi/app.js puzzleMove), the full game's records 'aicoding-latrunculi-puzzles' { '<theme>-<j>': stars }. Texts:
+     board/latrunculi/app.js puzzleMove), the full game's records 'aicoding-latrunculi-puzzles' { '<theme>-<j>': stars }. Texts:
      latrunculi/i18n-lt*.js (a sandbox, over the checkers words the page reuses); on the 3D table ポンメェ's words
-     (atlas/games/latrunculi-pz.js AtlasLatrPz, the board facts latrunculi/pzwhy.js). Checked by tools/lesson-verify-latrunculi.js. ---------- */
+     (atlas/games/latrunculi-pz.js AtlasLatrPz, the board facts board/latrunculi/pzwhy.js). Checked by tools/lesson-verify-latrunculi.js. ---------- */
   BOOK.latrunculi = {
-    url: '../latrunculi/puzzles.json?v=5', KEY: 'aicoding-latrunculi-puzzles', LAST: 'aicoding-latrunculi-pz-last', data: null, I: null,
+    url: '../board/latrunculi/puzzles.json?v=5', KEY: 'aicoding-latrunculi-puzzles', LAST: 'aicoding-latrunculi-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../latrunculi/i18n-lt.js?v=7'), ld('../latrunculi/i18n-lt-more.js?v=8')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/latrunculi/i18n-lt.js?v=7'), ld('../board/latrunculi/i18n-lt-more.js?v=8')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -924,17 +924,17 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'lt:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/pawn-0.webp',
   };
-  /* ---------- breakthrough (2026-12-05): breakthrough/puzzles.json (「N手で突破」 w2…w5 · trade · tempo · race = a win within N against
+  /* ---------- breakthrough (2026-12-05): board/breakthrough/puzzles.json (「N手で突破」 w2…w5 · trade · tempo · race = a win within N against
      the most stubborn defence, engine duelGood / duelReply; 「守り切れ」 def = the one move after which the attacker has no win within
-     P.def, engine duelReplies; breakthrough/app.js puzzleMove · pzDefMove), the full game's records 'aicoding-breakthrough-puzzles'
-     { '<theme>-<j>': stars }. Texts: breakthrough/i18n-bt.js (a sandbox, over the checkers words the page reuses); on the 3D table
+     P.def, engine duelReplies; board/breakthrough/app.js puzzleMove · pzDefMove), the full game's records 'aicoding-breakthrough-puzzles'
+     { '<theme>-<j>': stars }. Texts: board/breakthrough/i18n-bt.js (a sandbox, over the checkers words the page reuses); on the 3D table
      ゴールタン's words (atlas/games/breakthrough-pz.js AtlasBtPz). ---------- */
   BOOK.breakthrough = {
-    url: '../breakthrough/puzzles.json?v=1', KEY: 'aicoding-breakthrough-puzzles', LAST: 'aicoding-breakthrough-pz-last', data: null, I: null,
+    url: '../board/breakthrough/puzzles.json?v=1', KEY: 'aicoding-breakthrough-puzzles', LAST: 'aicoding-breakthrough-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Def: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../breakthrough/i18n-bt.js?v=1')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/breakthrough/i18n-bt.js?v=1')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -954,15 +954,15 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'bt:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/bishop-0.webp',
   };
-  /* ---------- uttt (2026-12-05): uttt/puzzles.json (「N手で大盤に3つ並べる」 w1…w4 · send · free = a win within N against the most
-     stubborn defence, engine duelGood / duelReply; uttt/app.js puzzleMove), the full game's records 'aicoding-uttt-puzzles'
-     { '<theme>-<j>': stars }. Texts: uttt/i18n-ut.js + i18n-ut-more.js (a sandbox), a few lines of スレートン (UTX in start()). ---------- */
+  /* ---------- uttt (2026-12-05): board/uttt/puzzles.json (「N手で大盤に3つ並べる」 w1…w4 · send · free = a win within N against the most
+     stubborn defence, engine duelGood / duelReply; board/uttt/app.js puzzleMove), the full game's records 'aicoding-uttt-puzzles'
+     { '<theme>-<j>': stars }. Texts: board/uttt/i18n-ut.js + i18n-ut-more.js (a sandbox), a few lines of スレートン (UTX in start()). ---------- */
   BOOK.uttt = {
-    url: '../uttt/puzzles.json?v=1', KEY: 'aicoding-uttt-puzzles', LAST: 'aicoding-uttt-pz-last', data: null, I: null,
+    url: '../board/uttt/puzzles.json?v=1', KEY: 'aicoding-uttt-puzzles', LAST: 'aicoding-uttt-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../uttt/i18n-ut.js?v=2'), ld('../uttt/i18n-ut-more.js?v=3')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/uttt/i18n-ut.js?v=2'), ld('../board/uttt/i18n-ut-more.js?v=3')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -983,11 +983,11 @@
     guide: '../images/atlas/av/renju-0.webp',
   };
   BOOK.ugolki = {
-    url: '../ugolki/puzzles.json?v=4', KEY: 'aicoding-ugolki-puzzles', LAST: 'aicoding-ugolki-pz-last', data: null, I: null,
+    url: '../board/ugolki/puzzles.json?v=4', KEY: 'aicoding-ugolki-puzzles', LAST: 'aicoding-ugolki-pz-last', data: null, I: null,
     ICO: { Step: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', End: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../ugolki/i18n-ug.js?v=4lv'), ld('../ugolki/i18n-ug-more.js?v=4lv'), ld('../ugolki/i18n-ug-eu.js?v=4lvn'), ld('../ugolki/i18n-ug-hiar.js?v=4lv-l14'), ld('../ugolki/i18n-ug-pzwhy.js?v=2')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/ugolki/i18n-ug.js?v=4lv'), ld('../board/ugolki/i18n-ug-more.js?v=4lv'), ld('../board/ugolki/i18n-ug-eu.js?v=4lvn'), ld('../board/ugolki/i18n-ug-hiar.js?v=4lv-l14'), ld('../board/ugolki/i18n-ug-pzwhy.js?v=2')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -1008,22 +1008,22 @@
     guide: '../images/atlas/g-owl.webp',
   };
   /* ---------- morris (2026-11-16): morris/puzzles(-six|-twelve).json ("win in N" / "mill in N", themes per rule set), the full game's
-     records 'aicoding-morris-puzzles2' { '<six:|twelve:><theme>-<j>': stars } (morris/index.html pzKey). Texts: morris/i18n.js + i18n_more.js (a sandbox). */
+     records 'aicoding-morris-puzzles2' { '<six:|twelve:><theme>-<j>': stars } (board/morris/index.html pzKey). Texts: board/morris/i18n.js + i18n_more.js (a sandbox). */
   const MMV = ['nine', 'six', 'twelve'], MMPRE = v => v === 'nine' ? '' : v + ':';
-  /* ---------- dots & boxes (2026-11-16): dots/puzzles/<theme>.json in the order of puzzles/index.json (easy → hard, by the solver), the
-     full game's records 'dots-puzzles-v2' { '<theme>-<lv>-<k>': 1 · 0.5 · 0.25 } (= dots/learn.js pzKey / pzEnc). Texts: dots/i18n.js +
-     i18n-learn.js (a sandbox) + the long texts content/text.<lang>.json. Played to the end of the game against the solver (dots/learn.js
+  /* ---------- dots & boxes (2026-11-16): board/dots/puzzles/<theme>.json in the order of puzzles/index.json (easy → hard, by the solver), the
+     full game's records 'dots-puzzles-v2' { '<theme>-<lv>-<k>': 1 · 0.5 · 0.25 } (= board/dots/learn.js pzKey / pzEnc). Texts: board/dots/i18n.js +
+     i18n-learn.js (a sandbox) + the long texts content/text.<lang>.json. Played to the end of the game against the solver (board/dots/learn.js
      puzzle v2). */
   const DTG = [['T', ['take', 'double', 'longchain', 'loop', 'sacrifice', 'count']], ['R', ['real3', 'real4', 'real5']]];
   const DTK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const dtE = x => [...x].map(c => DTK.indexOf(c)), dtO = x => [...x].map(c => c === '.' ? -1 : +c), dtV = x => [...x].map((c, e) => c === '.' ? null : [e, DTK.indexOf(c) - 30]).filter(Boolean);
   BOOK.dots = {
-    url: '../dots/puzzles/index.json', KEY: 'dots-puzzles-v2', LAST: 'dots-pz-last3d', data: null, I: null,
+    url: '../board/dots/puzzles/index.json', KEY: 'dots-puzzles-v2', LAST: 'dots-pz-last3d', data: null, I: null,
     fetch() {
       const lang = (document.documentElement.lang || 'ja'), langs = [...new Set(['ja', 'en', lang])];
-      return fetch('../dots/puzzles/index.json?v=20261116').then(r => r.json()).then(ix => Promise.all([
-        Promise.all(DTG.flatMap(g => g[1]).filter(id => ix.cats.some(c => c.id === id)).map(id => fetch(`../dots/puzzles/${id}.json?v=20261116`).then(r => r.json()).then(d => [id, d]))),
-        Promise.all(langs.map(l => fetch(`../dots/content/text.${l}.json?v=20261021L`).then(r => r.json()).then(d => [l, d]).catch(() => [l, {}])))]).then(([F, C]) => ({ ix, F, C })));
+      return fetch('../board/dots/puzzles/index.json?v=20261116').then(r => r.json()).then(ix => Promise.all([
+        Promise.all(DTG.flatMap(g => g[1]).filter(id => ix.cats.some(c => c.id === id)).map(id => fetch(`../board/dots/puzzles/${id}.json?v=20261116`).then(r => r.json()).then(d => [id, d]))),
+        Promise.all(langs.map(l => fetch(`../board/dots/content/text.${l}.json?v=20261021L`).then(r => r.json()).then(d => [l, d]).catch(() => [l, {}])))]).then(([F, C]) => ({ ix, F, C })));
     },
     prep({ ix, F, C }) {
       const files = Object.fromEntries(F), themes = [];
@@ -1064,8 +1064,8 @@
     ar: { hi: 'ألغاز النقاط! واصل رسم أفضل خط حتى النهاية وحقّق الهدف.', opp: 'دور الخصم…', mine: 'دورك.' },
   };
   BOOK.morris = {
-    url: '../morris/puzzles.json?v=20261104pzd', KEY: 'aicoding-morris-puzzles2', LAST: 'aicoding-morris-pz-last3d', data: null, I: null,
-    fetch: () => Promise.all(MMV.map(v => fetch(`../morris/puzzles${v === 'nine' ? '' : '-' + v}.json?v=20261104pzd`).then(r => r.json()))),
+    url: '../board/morris/puzzles.json?v=20261104pzd', KEY: 'aicoding-morris-puzzles2', LAST: 'aicoding-morris-pz-last3d', data: null, I: null,
+    fetch: () => Promise.all(MMV.map(v => fetch(`../board/morris/puzzles${v === 'nine' ? '' : '-' + v}.json?v=20261104pzd`).then(r => r.json()))),
     ICO: { nine: '<rect x="3" y="3" width="18" height="18"/><rect x="7" y="7" width="10" height="10"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>', six: '<rect x="4" y="4" width="16" height="16"/><rect x="8.5" y="8.5" width="7" height="7"/><path d="M12 4v4.5M12 15.5V20M4 12h4.5M15.5 12H20"/>', twelve: '<rect x="3" y="3" width="18" height="18"/><rect x="7" y="7" width="10" height="10"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M3 3l4 4M21 3l-4 4M3 21l4-4M21 21l-4-4"/>' },
     prep(L) { const T = []; L.forEach((d, k) => d.themes.forEach(t => { t.v = MMV[k]; t.puzzles.forEach(P => { P.mv = t.v; }); T.push(t); })); return { themes: T, levels: T }; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -1164,10 +1164,10 @@
     hi: { hi: 'मैं चेकरैब हूँ! चेकर्स पहेलियों से गणना मज़बूत करें।', out: 'लक्ष्य तक नहीं पहुँचे — चालों की सीमा: {n}…', mid: 'बढ़िया! बची चालें: {n}।' },
     ar: { hi: 'أنا تشيكراب! لنقوِّ الحساب بألغاز الداما.', out: 'لم يتحقق الهدف — حدّ النقلات: {n}…', mid: 'رائع! بقي {n}.' },
   };
-  /* ---------- xiangqi (2026-11-14): xiangqi/puzzles.json (500 mates: 10 themes × 50, "mate in N" / checks-only 連将), the full game's
-     records 'aicoding-xiangqi-puzzles' { '<theme>-<j>': stars }, the last theme 'aicoding-xiangqi-pz-last'. Texts: xiangqi/i18n.js (a sandbox). */
+  /* ---------- xiangqi (2026-11-14): board/xiangqi/puzzles.json (500 mates: 10 themes × 50, "mate in N" / checks-only 連将), the full game's
+     records 'aicoding-xiangqi-puzzles' { '<theme>-<j>': stars }, the last theme 'aicoding-xiangqi-pz-last'. Texts: board/xiangqi/i18n.js (a sandbox). */
   BOOK.xiangqi = {
-    url: '../xiangqi/puzzles.json?v=1', KEY: 'aicoding-xiangqi-puzzles', LAST: 'aicoding-xiangqi-pz-last', data: null, I: null,
+    url: '../board/xiangqi/puzzles.json?v=1', KEY: 'aicoding-xiangqi-puzzles', LAST: 'aicoding-xiangqi-pz-last', data: null, I: null,
     ICO: { Mate: '<path d="M7 21h10M9 17h6l1-7 3-3-4-1-3-4-3 4-4 1 3 3z"/>', Check: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', Pattern: '<path d="M3 9l4.5 3.5L12 6l4.5 6.5L21 9l-2 9H5z"/>' },
     prep(d) { d.levels = d.themes; return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -1186,40 +1186,40 @@
     guide: '../images/atlas/g-shogi.webp',
   };
 
-  /* ---------- janggi (2026-11-24, 担当D): janggi/puzzles.json (mate in 1–3, checks-only mate in 4 and 5+; the same "mate in N" runner
+  /* ---------- janggi (2026-11-24, 担当D): board/janggi/puzzles.json (mate in 1–3, checks-only mate in 4 and 5+; the same "mate in N" runner
      as xiangqi, kind 'xq'), the full game's records 'aicoding-janggi-puzzles' { '<theme>-<j>': stars }, the last theme
-     'aicoding-janggi-pz-last', the daily 'aicoding-janggi-daily'. Texts: janggi/i18n.js; on the 3D table in Japanese チャンギパンダ's
+     'aicoding-janggi-pz-last', the daily 'aicoding-janggi-daily'. Texts: board/janggi/i18n.js; on the 3D table in Japanese チャンギパンダ's
      wording (atlas/games/janggi-pz.js AtlasJanggiPz). Checked by tools/lesson-verify-janggi.js. ---------- */
   BOOK.janggi = Object.assign({}, BOOK.xiangqi, {
-    url: '../janggi/puzzles.json?v=3', guide: '../images/atlas/av/jangpanda-1.webp', KEY: 'aicoding-janggi-puzzles', LAST: 'aicoding-janggi-pz-last', data: null, I: null,
+    url: '../board/janggi/puzzles.json?v=3', guide: '../images/atlas/av/jangpanda-1.webp', KEY: 'aicoding-janggi-puzzles', LAST: 'aicoding-janggi-pz-last', data: null, I: null,
     tx(k, lang, v) { const V = (window.AtlasJanggiPz || {})[lang]; let x = V && V[k]; if (x === undefined) return BOOK.xiangqi.tx.call(this, k, lang, v); if (Array.isArray(x)) x = x[(this.txN[k] = ((this.txN[k] == null ? -1 : this.txN[k]) + 1)) % x.length];   /* (ショウギツネ's variants in turn) */ return v ? fill(x, v) : x; },
     txN: {},
     cats(lang) { const has = new Set(this.data.themes.map(T => T.grp)); return BOOK.xiangqi.cats.call(this, lang).filter(c => has.has(c.k)); },
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'xq:jg|' + P.s : '' }; },
   });
 
-  /* ---------- backgammon (2026-11-14): backgammon/puzzles.json (10 categories in 4 groups; a play for a given roll, judged against
+  /* ---------- backgammon (2026-11-14): board/backgammon/puzzles.json (10 categories in 4 groups; a play for a given roll, judged against
      the engine's candidate plays (equity), or a cube decision), the full game's records 'aicoding-backgammon-v2-puzzles' { id: stars },
      replaced puzzles kept for those who met them (pzKeep: 'aicoding-backgammon-v2-pz-keep'), the last category
      'aicoding-backgammon-pz-last', the daily 'aicoding-backgammon-v2-daily'. Texts: the game's i18n*.js (a sandbox). On the 3D table
      you always play the near side: a problem for the other side is turned round (the two halves of the position swapped — the
-     plays are written in the mover's own numbering, so they stay as they are). Rules: backgammon/bg.js (window.BG, loaded by the table). ---------- */
-  const BG_TX = ['../backgammon/i18n.js?v=20261123m0', '../backgammon/i18n-x.js?v=20261111c8', '../backgammon/i18n-ls.js?v=20261204a3', '../backgammon/i18n-op.js?v=20261126rq', '../backgammon/i18n-teach.js?v=1', '../backgammon/i18n-ls2.js?v=3', '../backgammon/voice-dicepup-ja.js?v=3'];
+     plays are written in the mover's own numbering, so they stay as they are). Rules: board/backgammon/bg.js (window.BG, loaded by the table). ---------- */
+  const BG_TX = ['../board/backgammon/i18n.js?v=20261123m0', '../board/backgammon/i18n-x.js?v=20261111c8', '../board/backgammon/i18n-ls.js?v=20261204a3', '../board/backgammon/i18n-op.js?v=20261126rq', '../board/backgammon/i18n-teach.js?v=1', '../board/backgammon/i18n-ls2.js?v=3', '../board/backgammon/voice-dicepup-ja.js?v=3'];
   const bgTexts = () => Promise.all(BG_TX.map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(L => { const w = {}; for (const tx of L) { try { new Function('window', 'var I18N = window.I18N || (window.I18N = {});\n' + tx.replace(/^\s*var I18N = window\.I18N = \{\};/m, ''))(w); } catch (e) { console.warn('[puzzles] backgammon texts', e); } } window.AtlasBgTeach = { name: w.BGTeachName, html: w.BGTeachHTML }; window.AtlasBgChoice = w.BGChoice; return w.I18N || {}; });
-  // the commentary engine (backgammon/explain.js: what a play is for) — after the rules (it reads window.BG when it loads)
+  // the commentary engine (board/backgammon/explain.js: what a play is for) — after the rules (it reads window.BG when it loads)
   const bgScript = (src, test) => test() ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = src; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); });
-  window.AtlasBgExplain = window.AtlasBgExplain || (() => bgScript('../backgammon/bg.js?v=20261115p', () => window.BG && BG.genPlays).then(() => bgScript('../backgammon/explain.js?v=20261115t', () => window.BGX && BGX.teach)));
+  window.AtlasBgExplain = window.AtlasBgExplain || (() => bgScript('../board/backgammon/bg.js?v=20261115p', () => window.BG && BG.genPlays).then(() => bgScript('../board/backgammon/explain.js?v=20261115t', () => window.BGX && BGX.teach)));
   window.AtlasBgTexts = window.AtlasBgTexts || (() => window.__bgTx || (window.__bgTx = bgTexts()));
   const bgTurn = (pos, side) => side === 1 ? String(pos).slice(26) + String(pos).slice(0, 26) : String(pos);   // (the mover always at the near side)
   const bgCk = () => { let ck = ['gold', 'black']; try { const st = (JSON.parse(localStorage.getItem('aicoding-backgammon-v2') || '{}') || {}).settings || {}; if (st.ck && st.ck[0] && st.ck[1] && st.ck[0] !== st.ck[1]) ck = st.ck.slice(); } catch (e) {} return ck; };
   const BG_GROUPS = [['mid', ['opening', 'hit', 'point', 'prime', 'blitz']], ['def', ['safe', 'defense']], ['end', ['race', 'bearoff']], ['cube', ['cube']]];
   const BG_ICO = { mid: '<path d="M4 20 20 4M14 4h6v6"/><path d="M4 14l6 6"/>', def: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', end: '<path d="M5 21V4h13l-2.5 4L18 12H5"/>', cube: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01" stroke-width="3.2"/>' };
   BOOK.backgammon = {
-    url: '../backgammon/puzzles.json?v=20261021fz', KEY: 'aicoding-backgammon-v2-puzzles', LAST: 'aicoding-backgammon-pz-last', KEEP: 'aicoding-backgammon-v2-pz-keep', data: null, I: null,
+    url: '../board/backgammon/puzzles.json?v=20261021fz', KEY: 'aicoding-backgammon-v2-puzzles', LAST: 'aicoding-backgammon-pz-last', KEEP: 'aicoding-backgammon-v2-pz-keep', data: null, I: null,
     prep(d) { d.levels = d.cats; return d; },
-    tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && I['ja@dicepup'] ? I['ja@dicepup'][k] : undefined; if (x === undefined) x = I[lang] && I[lang][k];   /* (ダイスン's own lines first, backgammon/voice-dicepup-ja.js) */ if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]); if (x === undefined) return ''; return v && typeof x === 'string' ? fill(x, v) : x; },
+    tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && I['ja@dicepup'] ? I['ja@dicepup'][k] : undefined; if (x === undefined) x = I[lang] && I[lang][k];   /* (ダイスン's own lines first, board/backgammon/voice-dicepup-ja.js) */ if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]); if (x === undefined) return ''; return v && typeof x === 'string' ? fill(x, v) : x; },
     sv: x => x === true ? 3 : (+x || 0),
-    keep() {   // = backgammon/app.js pzKeep: the replaced puzzles a player had already met stay theirs
+    keep() {   // = board/backgammon/app.js pzKeep: the replaced puzzles a player had already met stay theirs
       const D = this.data; if (!D || !D.old || !D.cut) return [];
       let k = store.get(this.KEEP, null);
       if (!k || k.cut !== D.cut) { const pr = store.get(this.KEY, {}) || {}; k = { cut: D.cut, ids: Object.keys(D.old).filter(id => pr[id] !== undefined && pr[id] !== null) }; store.set(this.KEEP, k); }
@@ -1349,7 +1349,7 @@
       let h = day * 2654435761 >>> 0; h ^= h >>> 15;
       return { date, i: li, j: (h >>> 0) % D.levels[li].puzzles.length };
     }
-    if (id === 'backgammon') {   // (backgammon/app.js dailyPick: a category per day; the stage by the weekday, the weekend the hardest)
+    if (id === 'backgammon') {   // (board/backgammon/app.js dailyPick: a category per day; the stage by the weekday, the weekend the hardest)
       const D = B.data; if (!D || !D.cats || !D.cats.length) return null;
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h >>>= 0;
       const c = day % D.cats.length, n = D.cats[c].puzzles.length, st = Math.max(1, Math.ceil(n / STAGE)), stage = Math.min(st - 1, wd === 0 || wd === 6 ? st - 1 : Math.floor((wd - 1) * st / 5));
@@ -1357,13 +1357,13 @@
       return { date, i: c, j: a + h % Math.max(1, b - a) };
     }
     if (id === 'diamond') { const D = B.data; if (!D || !D.themes) return null; const L = day % D.themes.length; return { date, i: L, j: (day * 7919 + 13) % D.themes[L].list.length }; }   // (ダイヤモンドゲーム: the themes in turn, a puzzle by the date)
-    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt') {   // (xiangqi/app.js · janggi/app.js · foxgeese/app.js · konane/app.js dailyPick: a theme per weekday)
+    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt') {   // (board/xiangqi/app.js · board/janggi/app.js · board/foxgeese/app.js · board/konane/app.js dailyPick: a theme per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: L, j: (h >>> 0) % D.themes[L].puzzles.length };
     }
-    if (id === 'connect4') {   // (connect4/index.html dailyPick: Mon–Tue win in 2, Wed–Thu in 3, Fri–Sun in 4)
+    if (id === 'connect4') {   // (board/connect4/index.html dailyPick: Mon–Tue win in 2, Wed–Thu in 3, Fri–Sun in 4)
       const D = B.data; if (!D || !D.levels) return null;
       const li = D.levels.findIndex(lv => lv.id === (wd >= 1 && wd <= 2 ? 'w2' : wd >= 3 && wd <= 4 ? 'w3' : 'w4')); if (li < 0) return null;
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
@@ -1376,31 +1376,31 @@
       D.themes.forEach((T, L) => T.puzzles.forEach((P, j) => { const k = B.diff(P); if (k >= want[0] && k <= want[1]) pool.push([L, j]); }));
       if (!pool.length) return null; const [L, j] = pool[h % pool.length]; return { date, i: L, j };
     }
-    if (id === 'dots') {   // (dots/learn.js dailyPick: a theme by the day; Mon–Tue its easy third, Wed–Thu the middle, Fri–Sun the hard third)
+    if (id === 'dots') {   // (board/dots/learn.js dailyPick: a theme by the day; Mon–Tue its easy third, Wed–Thu the middle, Fri–Sun the hard third)
       const D = B.data; if (!D || !D.themes || !D.themes.length) return null;
       const w = (now.getDay() + 6) % 7, part = w <= 1 ? 0 : w <= 3 ? 1 : 2; let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15;
       const L = (day * 7 + (h & 3)) % D.themes.length, m = D.themes[L].puzzles.length, a = Math.floor(m * part / 3), b = Math.floor(m * (part + 1) / 3);
       return { date, i: L, j: a + (h >>> 3) % Math.max(1, b - a) };
     }
-    if (id === 'morris') {   // (morris/index.html dailyPick: a theme of Nine Men's Morris per weekday)
+    if (id === 'morris') {   // (board/morris/index.html dailyPick: a theme of Nine Men's Morris per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const want = ['zwick', 'win2', 'fork', 'mill2', 'win3', 'block', 'quiet'][now.getDay()], L = Math.max(0, D.themes.findIndex(x => x.v === 'nine' && x.id === want));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: L, j: (h >>> 0) % D.themes[L].puzzles.length };
     }
-    if (id === 'checkers' || id === 'hex' || id === 'amazons' || id === 'tafl') {   // (tafl/app.js too; checkers/app.js · hex/app.js · amazons/app.js dailyPick: a course per weekday)
+    if (id === 'checkers' || id === 'hex' || id === 'amazons' || id === 'tafl') {   // (tafl/app.js too; checkers/app.js · board/hex/app.js · board/amazons/app.js dailyPick: a course per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: L, j: (h >>> 0) % D.themes[L].puzzles.length };
     }
-    if (id === 'go') {   // (go/learn.js dailyPick: a theme per weekday)
+    if (id === 'go') {   // (board/go/learn.js dailyPick: a theme per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), tid = ids[now.getDay() % ids.length], L = Math.max(0, D.themes.findIndex(x => x.id === tid));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: L, j: (h >>> 0) % D.themes[L].puzzles.length };
     }
-    if (id === 'peg') {   // (peg/app.js dailyIdx: the day of the year; d1 = the day's puzzle, d2 = its EASY one)
+    if (id === 'peg') {   // (puzzle/peg/app.js dailyIdx: the day of the year; d1 = the day's puzzle, d2 = its EASY one)
       const D = B.daily; if (!D) return null;
       const y0 = new Date(now.getFullYear(), 0, 0), k = Math.floor((new Date(date + 'T00:00:00') - y0) / 864e5) % 366, L = which === 'd2' ? D.easy : D.list;
       return L && L[k] ? { date, P: L[k], easy: which === 'd2' } : null;
@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../puzzle/peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../board/morris/i18n.js?v=20261116-p61', '../board/morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../board/janggi/i18n.js?v=8').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -1777,7 +1777,7 @@
         await pz().play(b.move); if (p !== cur) return; rvCount();
       }
     }
-    /* 詰め連珠 (= gomoku/app.js puzzleMove): an obvious mistake ends it at once (the opponent's five not stopped, VCF without a four, a
+    /* 詰め連珠 (= board/gomoku/app.js puzzleMove): an obvious mistake ends it at once (the opponent's five not stopped, VCF without a four, a
        move that is neither four nor three); otherwise the move is played, the defender answers with its longest resistance and the
        player goes on until the count is used up. Winning within it solves it (after leaving the solution line: ★2). */
     const gmLeft = p => p.n - 2 * p.used;
@@ -1809,7 +1809,7 @@
       say(line('mid') || fill(GA.mid, { n: Math.max(1, gmLeft(p)) }));
       p.state = 'play'; gmWait(p); buttons();
     }
-    // the defender: the longest resistance; ties broken by the engine's evaluation (gomoku/app.js pickDefenceBest)
+    // the defender: the longest resistance; ties broken by the engine's evaluation (board/gomoku/app.js pickDefenceBest)
     async function gmDefence(list) {
       const sc = e => e.need === 0 ? 999 : e.need, top = list.length ? Math.max(...list.map(sc)) : 0, tied = list.filter(e => sc(e) === top);
       if (!tied.length) return null; if (tied.length < 2) return tied[0].m;
@@ -1828,7 +1828,7 @@
       for (const m of pv) { await sleep(650); if (p !== cur || stopped) return; pz().mark(m); await sleep(350); if (p !== cur) return; await pz().play(m); if (p !== cur) return; }
       p.state = 'answer'; say(GA.done); buttons();
     }
-    /* 詰碁 (= go/learn.js puzzleMove): the solver judges the move on the position before it; reaching the goal solves it. A move off the
+    /* 詰碁 (= board/go/learn.js puzzleMove): the solver judges the move on the position before it; reaching the goal solves it. A move off the
        solution: an obvious mistake (out of the area, hopeless, or the last move) is taken back at once; otherwise the defender answers and the
        player goes on until the count is used up (★2 at best). The defender plays the longest resistance (pass when it has nothing). */
     const goPick = list => { let b = null; for (const e of list) { const v = e.need === 0 ? 99 : e.need; if (!b || v > b.v) b = { m: e.m, v }; } return b ? b.m : pz().pass(); };
@@ -1910,7 +1910,7 @@
       if (ckReached(p, pz().pos()) && pz().state().turn !== p.me) return solved(p);
       say(line('mid') || fill(CA.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    /* 詰めコネクトフォー (= connect4/index.html puzzleMove / pzStepMove / pzDefend / pzBlunder; puzzles v2): mate — a move off the
+    /* 詰めコネクトフォー (= board/connect4/index.html puzzleMove / pzStepMove / pzDefend / pzBlunder; puzzles v2): mate — a move off the
        solution is not failed at once, the exact defender answers and the count runs on; an obvious mistake (a four missed, the
        opponent's four allowed, the goal out of reach even with help) is taken back with the right columns shown. b / s — the stored only
        move(s): any other move fails with the solver's verdict. Columns are named by their marks (no coordinates on the 3D board). */
@@ -1988,7 +1988,7 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
-    /* アマゾンズ・パズル (= amazons/app.js puzzleMove / pzOpponent / pzAnswer; the common rule of 2026-11-11): a move off the solution is not
+    /* アマゾンズ・パズル (= board/amazons/app.js puzzleMove / pzOpponent / pzAnswer; the common rule of 2026-11-11): a move off the solution is not
        called out — the game goes on, the opponent answers with its most stubborn reply, and the result shows only when the goal is
        reached or can no longer be (the moves used up, the guarded amazon boxed in, the game over). Squares are named by their marks. */
     const amName = c => { const n = window.Atlas3D && Atlas3D.amazons && Atlas3D.amazons.names ? Atlas3D.amazons.names(ctx.lang) : ['White', 'Black']; return n[c - 1]; };
@@ -2031,7 +2031,7 @@
       const left = Math.max(1, p.n - p.used);
       say(p.am === 'guard' ? fill(AA.guard, { n: left }) : line('mid') || fill(AA.reply, { n: left })); p.state = 'play'; pz().wait(); buttons();
     }
-    async function amAuto(p) {   // 答え: the solution for both sides (amazons/app.js pzAnswer)
+    async function amAuto(p) {   // 答え: the solution for both sides (board/amazons/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(B.tx('pz.showing', ctx.lang) || '…');
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -2043,14 +2043,14 @@
       }
       amMarks(p); p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang) || X.retry); buttons();
     }
-    /* 詰めヘックス (= hex/app.js puzzleMove / blockMove; 2026-11-25 担当A 追88): the rule of every 詰め problem — nothing is judged on the
+    /* 詰めヘックス (= board/hex/app.js puzzleMove / blockMove; 2026-11-25 担当A 追88): the rule of every 詰め problem — nothing is judged on the
        way (no 「いい手」), a move off the solution is not taken back and the right cell is not shown by itself (「答え」). After a right
        move the defender answers with its longest resistance (hxDefence, as the 2D) and its cell is marked gold. After a move off the
-       solution the defender's reply (hex/pzwhy.js reply: the same cell as the 2D) is played and marked red, and ゴイシペン says what
+       solution the defender's reply (board/hex/pzwhy.js reply: the same cell as the 2D) is played and marked red, and ゴイシペン says what
        is on the board (HexPzWhy.facts: the stones still needed, the moves left, the opponent connected — tools/lesson-verify-hexpz.js).
        "Stop": a wrong cell stays, the opponent plays its quickest attack (red) and the words say it connects whatever comes. */
     const SPH = k => ctx.lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の点' : '赤い印の点') + '\u0002' : `<i class="ls-spot ${k}"></i>`;
-    async function hxDefence(list) {   // the longest resistance; ties broken by the engine's value (hex/app.js pickDefenceBest)
+    async function hxDefence(list) {   // the longest resistance; ties broken by the engine's value (board/hex/app.js pickDefenceBest)
       const sc = e => e.need === 0 ? 99 : e.need < 0 ? 50 : e.need, top = Math.max(...list.map(sc)), tied = list.filter(e => sc(e) === top);
       if (tied.length < 2) return tied[0].m;
       const an = await pz().analyze(400), v = m => { const e = an.find(x => x.m === m); return e ? e.v : -1e9; };
@@ -2102,7 +2102,7 @@
       pz().mark([[r, 'hl']]);
       say(line('mid') || fill(HA.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    async function hxAuto(p) {   // 答え: the solver's line for both sides (hex/app.js pzAnswer); "stop": the one blocking cell
+    async function hxAuto(p) {   // 答え: the solver's line for both sides (board/hex/app.js pzAnswer); "stop": the one blocking cell
       p.state = 'busy'; buttons(); say(B.tx('pz.showing', ctx.lang));
       if (p.block) {
         const L = await pz().puzzle(p.k, true); if (p !== cur || stopped) return;
@@ -2159,7 +2159,7 @@
       if (tfReached(p, pz().state())) return solved(p);
       say(fill(TA.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    /* ナイン・メンズ・モリスのパズル (= morris/index.html puzzleMove / pzBlunder, v2): "win in N" / "mill in N" — a move off the solution is
+    /* ナイン・メンズ・モリスのパズル (= board/morris/index.html puzzleMove / pzBlunder, v2): "win in N" / "mill in N" — a move off the solution is
        played on (the defender answers with the engine's best move) until N is used up. Obvious mistakes are taken back with the answer shown:
        the right mill but the wrong piece taken, losing at once, handing over a mill, or the goal out of reach (a small exact search). */
     const mmReq = (p, left, defend, mvs) => pz().puzzle(left, defend, p.goal === 'mill', mvs);
@@ -2188,7 +2188,7 @@
       if (left - 1 >= 1 && left - 1 <= 2 && mmCoop(after, left - 1, p.goal, { n: 300000 }, Z) === false) return 'reach';
       return null;
     }
-    async function mmDefence(list) {   // the longest resistance; ties: the engine's best (morris/index.html pickDefenceBest)
+    async function mmDefence(list) {   // the longest resistance; ties: the engine's best (board/morris/index.html pickDefenceBest)
       const sc = e => e.need ? e.need : 99, top = Math.max(...list.map(sc)), tied = list.filter(e => sc(e) === top);
       if (tied.length < 2) return tied[0].m;
       const an = await pz().analyze(400), v = m => { const e = an.find(x => x.m === m); return e ? e.v : -1e9; };
@@ -2223,10 +2223,10 @@
       await pz().play(r); if (p !== cur) return;
       say(fill(MO.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    /* ドットの詰め (= dots/learn.js puzzle v2): the game is played to the end against the solver; the final score must reach the target.
+    /* ドットの詰め (= board/dots/learn.js puzzle v2): the game is played to the end against the solver; the final score must reach the target.
        Off the solution line play goes on (★★ at most); an obvious mistake is taken back at once with the best line shown green:
        take — a box was there to take (and taking was best) but the line closes none; give — a box handed over while a safe line was best. */
-    function dtPos(n, by) {   // the before-position's facts (dots/engine.js Pos: completes / gives / safe lines)
+    function dtPos(n, by) {   // the before-position's facts (board/dots/engine.js Pos: completes / gives / safe lines)
       const HN = (n + 1) * n, E = HN + n * (n + 1), be = bx => { const r = Math.floor(bx / n), c = bx % n; return [r * n + c, (r + 1) * n + c, HN + r * (n + 1) + c, HN + r * (n + 1) + c + 1]; };
       const eb = e => { const o = []; if (e < HN) { const r = Math.floor(e / n), c = e % n; if (r > 0) o.push((r - 1) * n + c); if (r < n) o.push(r * n + c); } else { const f = e - HN, r = Math.floor(f / (n + 1)), c = f % (n + 1); if (c > 0) o.push(r * n + c - 1); if (c < n) o.push(r * n + c); } return o; };
       const cnt = bx => be(bx).filter(e => by[e] >= 0).length, legal = []; for (let e = 0; e < E; e++) if (by[e] < 0) legal.push(e);
@@ -2326,7 +2326,7 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
-    /* 狐とガチョウのパズル (2026-11-24 担当C; = foxgeese/app.js puzzleMove): "shut the fox in within N" (the geese) / "take a goose within N"
+    /* 狐とガチョウのパズル (2026-11-24 担当C; = board/foxgeese/app.js puzzleMove): "shut the fox in within N" (the geese) / "take a goose within N"
        (the fox). The goal set is the engine's goalGood (the 2D asks the same). A move off it is played on (the user's rule for every 詰め
        problem: no "mistake" — it only costs the stars); the defender answers with a move that leaves the goal out of reach (a capture /
        the fox shut in first: AtlasFoxgeesePz.pickReply) and ドミダック says what happened on the board (AtlasFoxgeesePz.why, checked by
@@ -2394,7 +2394,7 @@
       }
       return best;
     }
-    /* コナネのパズル (2026-11-24 担当C; = konane/app.js puzzleMove): "win in N" — after one of your moves the opponent has no jump. The
+    /* コナネのパズル (2026-11-24 担当C; = board/konane/app.js puzzleMove): "win in N" — after one of your moves the opponent has no jump. The
        winning moves are the engine's duelGood (the 2D asks the same). The common rule of every 詰め problem: nothing is judged on the
        way — after a winning move the defender answers with its most stubborn reply (duelReply, as the 2D) and the player goes on; the
        result shows when the opponent is left without a jump, or once the win can no longer be reached: after a move off the solution
@@ -2438,7 +2438,7 @@
       pz().mark([[E.mTo(r), 'hl']]);
       say(knT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    /* ウゴルキのパズル (2026-11-24 担当D; = ugolki/app.js puzzleMove): "win within N" — the race of the corners. The winning moves are the
+    /* ウゴルキのパズル (2026-11-24 担当D; = board/ugolki/app.js puzzleMove): "win within N" — the race of the corners. The winning moves are the
        engine's duelGood (the 2D asks the same, in the engine worker). The common rule of every 詰め problem: nothing is judged on the
        way — after a winning move the defender answers with its most stubborn reply (duelReply, as the 2D) and the player goes on; the
        result shows when the game is won, or once the win can no longer be reached: after a move off the solution the defender's reply
@@ -2483,12 +2483,12 @@
       pz().mark([[E.mTo(r), 'hl']]);
       say(ugT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    /* アゴンのパズル (2026-11-27 担当F; = agon/app.js puzzleMove): "win within N" — the queen on the throne, her six guards round
+    /* アゴンのパズル (2026-11-27 担当F; = board/agon/app.js puzzleMove): "win within N" — the queen on the throne, her six guards round
        it. The winning moves are the engine's duelGood (the 2D asks the same, in the engine worker). The common rule of every 詰め
        problem: nothing is judged on the way — after a winning move the defender answers with its most stubborn reply (duelReply, as
        the 2D) and the player goes on; the result shows when the game is won, or once the win can no longer be reached: after a move
        off the solution the defender's reply (the same duelReply) is played, marked red, and キンダイスン says what is on the board
-       (agon/pzwhy.js facts, the 2D's: wEmpty · wLastQ · wLastG · wLose · wTookQ · wTookG · wReloc · wBlock · wRun · wPass —
+       (board/agon/pzwhy.js facts, the 2D's: wEmpty · wLastQ · wLastG · wLose · wTookQ · wTookG · wReloc · wBlock · wRun · wPass —
        tools/lesson-verify-agon.js ⑦⑧). The right move is never shown by itself (「答え」). */
     const AGP = () => window.AtlasAgonPz, AGW = () => window.AgonPzWhy;
     const agN = {};
@@ -2522,7 +2522,7 @@
       if (r !== E.PASS) Z.mark([[E.mTo(r), 'hl']]);
       say(agT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function agAuto(p) {   // 答え: the solver's line for both sides (agon/app.js pzAnswer)
+    async function agAuto(p) {   // 答え: the solver's line for both sides (board/agon/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(agT(p, 'pz.showing'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -2538,12 +2538,12 @@
       }
       p.state = 'answer'; say(agT(p, 'pz.answerDone')); buttons();
     }
-    /* ラトルンクリのパズル (2026-11-27 担当D; = latrunculi/app.js puzzleMove): "take a counter within N" (Seneca rules). The moves
+    /* ラトルンクリのパズル (2026-11-27 担当D; = board/latrunculi/app.js puzzleMove): "take a counter within N" (Seneca rules). The moves
        that reach the goal are the engine's goalGood (the 2D asks the same, in the engine worker). The common rule of every 詰め
        problem: nothing is judged on the way — after a right move the defender answers with its most stubborn reply (goalReply, as
        the 2D) and the player goes on; the result shows when the goal is met, or once it can no longer be reached: after a move off
        the solution the defender's reply (the same goalReply) is played, marked red, and ポンメェ says what is on the board
-       (latrunculi/pzwhy.js facts, the 2D's: wEnd · wLastPen · wLastBlk · wLast · wFree · wTook · wHit · wRun —
+       (board/latrunculi/pzwhy.js facts, the 2D's: wEnd · wLastPen · wLastBlk · wLast · wFree · wTook · wHit · wRun —
        tools/lesson-verify-latrunculi.js ⑦⑧). The right move is never shown by itself (「答え」). */
     const LTP = () => window.AtlasLatrPz, LTW = () => window.LatrPzWhy;
     const ltN = {};
@@ -2577,7 +2577,7 @@
       Z.mark([[E.mTo(r), 'hl']]);
       say(ltT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function ltAuto(p) {   // 答え: the solver's line for both sides (latrunculi/app.js pzAnswer)
+    async function ltAuto(p) {   // 答え: the solver's line for both sides (board/latrunculi/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(ltT(p, 'pz.showing'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -2593,7 +2593,7 @@
       }
       p.state = 'answer'; say(ltT(p, 'pz.answerDone')); buttons();
     }
-    /* ブレイクスルーのパズル (2026-12-05; = breakthrough/app.js puzzleMove · pzDefMove). 「N手で突破」: the moves that still win within the
+    /* ブレイクスルーのパズル (2026-12-05; = board/breakthrough/app.js puzzleMove · pzDefMove). 「N手で突破」: the moves that still win within the
        moves left are the engine's duelGood (asked in the engine worker, as the 2D); nothing is judged on the way — after a right move the
        defender answers with its most stubborn reply (duelReply) and the player goes on; the result shows when the goal is met or can
        no longer be. After a move off the solution the defender's reply is played, marked red, and ビショパカ says what it did (took /
@@ -2644,7 +2644,7 @@
       Z.mark([[E.mTo(r), 'hl']]);
       say(btT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function btAuto(p) {   // 答え: the solver's line for both sides (breakthrough/app.js pzAnswer)
+    async function btAuto(p) {   // 答え: the solver's line for both sides (board/breakthrough/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(btT(p, 'showing'));
       if (p.def) {
         const L = await pz().saves(p.def); if (p !== cur || stopped) return; const g = L.filter(e => e.need === 0).map(e => e.m);
@@ -2666,7 +2666,7 @@
       }
       p.state = 'answer'; say(btT(p, 'answerDone')); buttons();
     }
-    /* アルティメット三目並べのパズル (2026-12-05; = uttt/app.js puzzleMove). 「N手で大盤に3つ並べる」: the moves that still win within the
+    /* アルティメット三目並べのパズル (2026-12-05; = board/uttt/app.js puzzleMove). 「N手で大盤に3つ並べる」: the moves that still win within the
        moves left are the engine's duelGood (asked in the engine worker, as the 2D); after a right move the defender answers with its most
        stubborn reply (duelReply, gold) and the player goes on. After a move off the solution the defender's reply is played (red) and
        スレートン says what it did (the 2D's pz.why.took / far: the board it won, where it sends you). The right move is never shown by itself.
@@ -2717,7 +2717,7 @@
       Z.mark([{ m: r, cls: 'hl' }]);
       say(B.tx('pz.reply', ctx.lang, { m: utSpot('hl'), n: p.n - p.used })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function utAuto(p) {   // 答え: the solver's line for both sides (uttt/app.js pzAnswer)
+    async function utAuto(p) {   // 答え: the solver's line for both sides (board/uttt/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(utX('show'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -2733,7 +2733,7 @@
       }
       p.state = 'answer'; say(utX('done')); buttons();
     }
-    async function ugAuto(p) {   // 答え: the solver's line for both sides (ugolki/app.js pzAnswer)
+    async function ugAuto(p) {   // 答え: the solver's line for both sides (board/ugolki/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(ugT(p, 'pz.showing'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -2749,10 +2749,10 @@
       }
       p.state = 'answer'; say(ugT(p, 'pz.answerDone')); buttons();
     }
-    /* ファノロナのパズル (2026-11-25 担当D; = fanorona/app.js puzzleMove): "win in N" (capture every ball or leave no move) and "gain g in
+    /* ファノロナのパズル (2026-11-25 担当D; = board/fanorona/app.js puzzleMove): "win in N" (capture every ball or leave no move) and "gain g in
        N". The moves that reach the goal are the engine's exhaustive puzzle search (the 2D's request 'puzzle', in the engine worker).
        The common rule of every 詰め problem: nothing is judged on the way — after a right move the defender answers with its most
-       stubborn reply (fanorona/pzwhy.js pick, the 2D's) and the player goes on; the result shows when the goal is reached, or once it
+       stubborn reply (board/fanorona/pzwhy.js pick, the 2D's) and the player goes on; the result shows when the goal is reached, or once it
        can no longer be: after a move off the solution the defender's reply is played, marked red, and チェッカニ says what is on the
        board (FanoronaPzWhy.facts: the balls the reply took, the balls left, taken / lost, the moves left — tools/lesson-verify-fanorona.js
        ⑦⑧). The right move is never shown by itself (「答え」). */
@@ -2791,7 +2791,7 @@
       Z.mark([[E.mTo(r), 'hl']]);
       say(faT(p, 'mid', { n: p.n - p.used, g: p.g })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function faAuto(p) {   // 答え: the solver's line for both sides (fanorona/app.js pzAnswer)
+    async function faAuto(p) {   // 答え: the solver's line for both sides (board/fanorona/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(faT(p, 'pz.showing'));
       const start = pz().start();
       for (let step = 0; step < 12; step++) {
@@ -2807,7 +2807,7 @@
       }
       p.state = 'answer'; say(faT(p, 'pz.answerDone')); buttons();
     }
-    async function knAuto(p) {   // 答え: the solver's line for both sides (konane/app.js pzAnswer)
+    async function knAuto(p) {   // 答え: the solver's line for both sides (board/konane/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(knT(p, 'pz.showing'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -2822,7 +2822,7 @@
       }
       p.state = 'answer'; say(knT(p, 'pz.answerDone')); buttons();
     }
-    async function fgAuto(p) {   // 答え: the solver's line for both sides (foxgeese/app.js pzAnswer)
+    async function fgAuto(p) {   // 答え: the solver's line for both sides (board/foxgeese/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(fgT(p, 'pz.showing'));
       for (let step = 0; step < 12; step++) {
         if (p !== cur || stopped) return;
@@ -2978,12 +2978,12 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
-    /* xiangqi mates (= xiangqi/app.js puzzleMove, PZBook v2): a move off the solution is not stopped at once — the defender answers with
+    /* xiangqi mates (= board/xiangqi/app.js puzzleMove, PZBook v2): a move off the solution is not stopped at once — the defender answers with
        the engine's move and the player goes on until the count is used up; mating within it still counts (★2). An obvious mistake (getting
        mated at once, or not a check in a checks-only puzzle) is taken back with the right move shown. Moves are named by their arrows. */
     const xqReq = (p, n, defend, mvs) => pz().puzzle(n, defend, p.ck, mvs);
     const xqReached = q => q.status() === -1;
-    function xqBlunder(p, before, m) {   // (= xiangqi/app.js pzBlunder)
+    function xqBlunder(p, before, m) {   // (= board/xiangqi/app.js pzBlunder)
       const after = before.clone().play(m); if (after.status() !== 0) return null;
       if (p.ck && !after.inCheck()) return 'nock';
       for (const x of after.moves()) if (after.clone().play(x).status() === -1) return 'lose';
@@ -2992,7 +2992,7 @@
     const xqPick = (list, left) => { let b = null; for (const e of list || []) if (e.need > 0 && e.need <= left && (!b || e.need < b.need)) b = e; return b && b.m; };
     function xqOut(p) { p.failed = true; p.state = 'fail'; streak = 0; chime(false); say(fill(QA.out, { n: p.n }) + ' ' + (line('retry') || X.retry)); buttons(); }
     async function xqMoved(p, m, info) {
-      if (id === 'janggi' && window.JanggiPzWhy) return jgMoved(p, m, info);   // (追88: janggi's own 詰め rule, = janggi/app.js puzzleMove)
+      if (id === 'janggi' && window.JanggiPzWhy) return jgMoved(p, m, info);   // (追88: janggi's own 詰め rule, = board/janggi/app.js puzzleMove)
       const left = p.n - p.used, before = info.before, pre = pz().moves().slice(0, -1);
       say(B.tx('pz.checking', ctx.lang));
       const list = await xqReq(p, left, false, pre); if (p !== cur || stopped) return;
@@ -3023,9 +3023,9 @@
       say(line('mid') || fill(QA.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
     /* (2026-11-24 担当D, 追42) janggi: after a move off the solution the defender's reply is marked red and ショウギツネ says what it did on
-       the board (took a piece of yours / the general stepped out / a piece blocked the check / moved — janggi/pzwhy.js) and, from the
+       the board (took a piece of yours / the general stepped out / a piece blocked the check / moved — board/janggi/pzwhy.js) and, from the
        solver, whether a mate is still there in the moves left (checked by tools/lesson-verify-janggi.js 追42). */
-    /* (追88, 2026-11-27 担当D) janggi (= janggi/app.js puzzleMove): nothing is judged on the way and nothing is taken back. A move off
+    /* (追88, 2026-11-27 担当D) janggi (= board/janggi/app.js puzzleMove): nothing is judged on the way and nothing is taken back. A move off
        the solution is answered by the defender — after a move that lets it mate at once (pz.bl.lose) with that mate (JanggiPzWhy.mateReply,
        the 2D's), otherwise with the engine's move — and jgStray says what the reply did; a move that is not a check in a checks-only
        puzzle (pz.bl.nock), the last move of the count, or the mate against you end the puzzle. The right move only with 「答え」. */
@@ -3054,7 +3054,7 @@
       say(line('mid') || fill(QA.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
     let jgN = 0;
-    async function jgStray(p, mid, r, W0, bl) {   // (bl: janggi's pz.bl.lose / pz.bl.nock, 追88 — the puzzle ends after the reply)   // (2026-11-24 担当A: xiangqi too, W0 = xiangqi/pzwhy.js with ショウギツネ's own words OWN)
+    async function jgStray(p, mid, r, W0, bl) {   // (bl: janggi's pz.bl.lose / pz.bl.nock, 追88 — the puzzle ends after the reply)   // (2026-11-24 担当A: xiangqi too, W0 = board/xiangqi/pzwhy.js with ショウギツネ's own words OWN)
       const E = pz().engine(), W = W0 || window.JanggiPzWhy, w = W.why(E, mid, r), left = p.n - p.used, own = (W0 ? W0.OWN || {} : (window.AtlasJanggiPz || {}).why || {})[ctx.lang];
       pz().mark(w.k === 'pass' ? null : [[{ m: r }, 'ng'], [E.mTo(r), 'ng']]);   // (the reply: a red arrow and its point)
       if (bl || pz().state().over || left <= 0) { p.failed = true; p.state = 'fail'; streak = 0; chime(false); say((bl === 'nock' ? B.tx('pz.bl.nock', ctx.lang, { n: p.n }) + ' ' : '') + W.say(ctx.lang, w, null, 0, own, jgN++) + (w.k === 'mated' ? '' : ' ' + fill(QA.out, { n: p.n })) + ' ' + (line('retry') || X.retry)); buttons(); return; }
@@ -3062,7 +3062,7 @@
       const reach = (L || []).some(e => e.need > 0 && e.need <= left);
       say(W.say(ctx.lang, w, reach, left, own, jgN++)); p.state = 'play'; pz().wait(); buttons();
     }
-    async function xqAuto(p) {   // 答え: the stored first move, then the solver's best line for both sides (xiangqi/app.js pzAnswer)
+    async function xqAuto(p) {   // 答え: the stored first move, then the solver's best line for both sides (board/xiangqi/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(B.tx('pz.showing', ctx.lang));
       for (let step = 0; step < 24; step++) {
         if (p !== cur || stopped) return;
@@ -3126,7 +3126,7 @@
       p.state = 'fail'; buttons();
     }
 
-    /* ---------- backgammon (2026-11-14, = backgammon/app.js puzzleSubmit / pzAfterStep / pz cube choices) ---------- */
+    /* ---------- backgammon (2026-11-14, = board/backgammon/app.js puzzleSubmit / pzAfterStep / pz cube choices) ---------- */
     const bgNames = () => { const ck = bgCk(); return { c: B.tx('ng.' + ck[0], ctx.lang) || ck[0], o: B.tx('ng.' + ck[1], ctx.lang) || ck[1] }; };
     const bgDec = s0 => { const q = new Int8Array(52); for (let i = 0; i < 52; i++) q[i] = parseInt(s0[i], 16) || 0; return q; };
     function bgPlays(p) {   // the candidate plays: their checker moves (codes), final position key, equity
@@ -3189,7 +3189,7 @@
       say(B.tx('pz.answerDone', ctx.lang, { m: bgN(L[0].moves) }) + bgWhy(p, 0)); p.state = 'answer'; buttons();
     }
     function solved(p) {
-      const n = p.answered ? 1 : p.hinted || p.failed || p.off ? 2 : 3;   // (★3 first try · ★2 after a hint, a miss or leaving the line · ★1 after the answer — gomoku/app.js PZBook.starsFor)
+      const n = p.answered ? 1 : p.hinted || p.failed || p.off ? 2 : 3;   // (★3 first try · ★2 after a hint, a miss or leaving the line · ★1 after the answer — board/gomoku/app.js PZBook.starsFor)
       p.state = 'solved'; p.stars = n; chime(true); stars(n);
       if (p.daily) { dailySolved(p, p.hinted || p.failed); if (id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') B.save(p, n, true); if (id === 'reversi') { const pr = B.pr(); pr[p.rk] = Math.max(B.sv(pr[p.rk]), n); store.set(B.KEY, pr); } if (id === 'chess') { const pr = store.get(B.KEY, {}); pr[p.rk] = Math.max(B.sv(pr[p.rk]), n); store.set(B.KEY, pr); } if (id === 'go') { const pr = store.get(B.KEY, {}), v = pr[p.rk]; pr[p.rk] = Math.max(v === true ? 3 : +v || 0, n); store.set(B.KEY, pr); } }   // (as the full games: chess also keeps the stars, shogi only the streak)
       else B.save(p, n);
@@ -3200,21 +3200,21 @@
     }
     async function hint() {
       const p = cur; if (!p || p.state !== 'play') return;
-      if (p.kind === 'go') {   // the area of the key move (its diagonal neighbours), not the move itself (go/learn.js pzHint)
+      if (p.kind === 'go') {   // the area of the key move (its diagonal neighbours), not the move itself (board/go/learn.js pzHint)
         p.state = 'busy'; buttons(); const L = await pz().tsumego(p.Pi, p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const g = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used)[0]; if (!g) return;
         const N = p.spec.n, x0 = g.m % N, y0 = Math.floor(g.m / N), mk = [];
         for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const xx = x0 + dx, yy = y0 + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N) mk.push([yy * N + xx, 'hl']); }
         p.hinted = true; pz().mark(mk); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'bg') {   // the checkers the best play moves (rings), the position's theme in words (backgammon/app.js pzHint)
+      if (p.kind === 'bg') {   // the checkers the best play moves (rings), the position's theme in words (board/backgammon/app.js pzHint)
         p.hinted = true;
         if (p.cube) { say(B.tx('ls.' + (p.P.q === 'take' ? 'takepoint' : 'racecube') + '.hint', ctx.lang)); return; }
         const L = bgPlays(p), fr = [...new Set(L[0].moves.map(c => BG.mvFrom(c)))];
         pz().reset(); pz().mark(fr.map(f => ({ from: f, cls: 'ring' }))); pz().wait();
         say(B.tx('pz.hintText', ctx.lang, { n: fr.length }) + (p.P.sit ? ' ' + B.tx(p.P.sit[0], ctx.lang, p.P.sit[1]) : p.P.theme ? ' ' + B.tx('pz.themeHint.' + p.P.theme, ctx.lang) : '')); return;
       }
-      if (p.kind === 'xq') {   // the pieces to move (gold rings), not the whole move (xiangqi/app.js pzHint)
+      if (p.kind === 'xq') {   // the pieces to move (gold rings), not the whole move (board/xiangqi/app.js pzHint)
         p.state = 'busy'; buttons(); const L = await xqReq(p, p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const E = pz().engine(), good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length || !E) return;
         p.hinted = true; pz().mark([...new Set(good.map(x => E.mFrom(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
@@ -3225,7 +3225,7 @@
         const good = (L || []).filter(x => x.need && x.need <= left).map(x => x.c); if (!good.length) return;
         p.hinted = true; pz().mark(good.map(c => [c, 'ok'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'am') {   // 1) the theme's idea · 2) the amazons that start a solution · 3) the move (amazons/app.js pzHint)
+      if (p.kind === 'am') {   // 1) the theme's idea · 2) the amazons that start a solution · 3) the move (board/amazons/app.js pzHint)
         p.state = 'busy'; buttons(); const L = await pz().good(p.am, p.n - p.used, p.e); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!L || !L.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         const tg = amTarget(p), base = tg >= 0 ? [[tg, p.am === 'guard' ? 'ok' : 'ng']] : [];
@@ -3240,62 +3240,62 @@
         else { p.state = 'busy'; buttons(); const L = await pz().solve(q.b, 0); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons(); if (L && L.length) k = L.reduce((a, x) => x.v > a.v ? x : a).m; }
         if (k < 0) return; p.hinted = true; pz().mark([{ at: k, cls: 'hl' }]); say(B.tx(p.mk === 'turn' ? 'pz.hintTurn' : 'pz.hintEnd', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'dt') { p.hinted = true; const T = B.data.themes[p.i]; say(B.tx('pz.hintText', ctx.lang, { t: B.tx('pc.' + T.id + '.t', ctx.lang) }) + '<br><small>' + B.tx('pc.' + T.id + '.long', ctx.lang) + '</small>'); return; }   // (dots/learn.js: the theme, never the line)
-      if (p.kind === 'mm') {   // the piece to use, or the point to place on (morris/index.html pzHint)
+      if (p.kind === 'dt') { p.hinted = true; const T = B.data.themes[p.i]; say(B.tx('pz.hintText', ctx.lang, { t: B.tx('pc.' + T.id + '.t', ctx.lang) }) + '<br><small>' + B.tx('pc.' + T.id + '.long', ctx.lang) + '</small>'); return; }   // (board/dots/learn.js: the theme, never the line)
+      if (p.kind === 'mm') {   // the piece to use, or the point to place on (board/morris/index.html pzHint)
         p.state = 'busy'; buttons(); const L = await mmReq(p, p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const Z = pz(), good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length) return;
         p.hinted = true; Z.mark([...new Set(good.map(x => Z.mFrom(x.m) !== Z.NONE ? Z.mFrom(x.m) : Z.mTo(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'fa') {   // 1) the idea (pz.hint1) · 2) the balls that start a solution (gold rings, fanorona/app.js pzHint) · 3) the move
+      if (p.kind === 'fa') {   // 1) the idea (pz.hint1) · 2) the balls that start a solution (gold rings, board/fanorona/app.js pzHint) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(faT(p, 'pz.hint1', { n: left, g: p.g })); return; }
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)))].map(q => [q, 'ring'])); say(faT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'ag') {   // 1) the idea (agon/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
+      if (p.kind === 'ag') {   // 1) the idea (board/agon/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(agT(p, 'pz.hint1', { n: left })); return; }
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)).filter(q => q >= 0 && q < E.N))].map(q => [q, 'ring'])); say(agT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'lt') {   // 1) the idea (latrunculi/app.js pz.hint1) · 2) the counters that start a solution (gold rings) · 3) the move
+      if (p.kind === 'lt') {   // 1) the idea (board/latrunculi/app.js pz.hint1) · 2) the counters that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(ltT(p, 'pz.hint1', { n: left })); return; }
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)).filter(q => q >= 0 && q < E.NN))].map(q => [q, 'ring'])); say(ltT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'bt') {   // 1) the idea (breakthrough/app.js pz.hint1 / hintDef) · 2) the pieces to look at (P.look, gold rings — not the answer alone) · 3) the move
+      if (p.kind === 'bt') {   // 1) the idea (board/breakthrough/app.js pz.hint1 / hintDef) · 2) the pieces to look at (P.look, gold rings — not the answer alone) · 3) the move
         p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(btT(p, p.def ? 'hintDef' : 'hint1', { n: p.n - p.used })); return; }
         if (p.hl === 2 && p.used === 0 && p.P.look && p.P.look.length) { pz().mark(p.P.look.map(q => [q, 'ring'])); say(btT(p, p.def ? 'hintDef2' : 'hintText')); return; }
         p.hl = 3; p.state = 'busy'; buttons(); const good = p.def ? (await pz().saves(p.def)).filter(e => e.need === 0).map(e => e.m) : await pz().good(p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'ut') {   // 1) the idea (uttt/app.js pz.hint1) · 2) the small boards a solution starts in (gold frames) · 3) the move
+      if (p.kind === 'ut') {   // 1) the idea (board/uttt/app.js pz.hint1) · 2) the small boards a solution starts in (gold frames) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(B.tx('pz.hint1', ctx.lang, { n: left })); return; }
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => Math.floor(m / 9)))].map(b => ({ zone: b, cls: 'hl' }))); say(utX('hint2')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'ug') {   // 1) the idea (ugolki/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
+      if (p.kind === 'ug') {   // 1) the idea (board/ugolki/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(ugT(p, 'pz.hint1', { n: left })); return; }
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)))].map(q => [q, 'ring'])); say(ugT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'kn') {   // 1) the idea (konane/app.js pzHint) · 2) the stones that start a solution (gold rings) · 3) the move
+      if (p.kind === 'kn') {   // 1) the idea (board/konane/app.js pzHint) · 2) the stones that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(knT(p, 'pz.hint1', { n: left })); return; }
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)))].map(q => [q, 'ring'])); say(knT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'fg') {   // 1) the idea (foxgeese/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
+      if (p.kind === 'fg') {   // 1) the idea (board/foxgeese/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left, p.goal); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(fgT(p, 'pz.hint1', { n: left })); return; }
@@ -3307,7 +3307,7 @@
         const good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length) return; const E = pz().engine();
         p.hinted = true; pz().mark([...new Set(good.map(x => E.mFrom(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'hx') {   // a dashed ring round the area of the answer (hex/app.js pzHint: the cells around it)
+      if (p.kind === 'hx') {   // a dashed ring round the area of the answer (board/hex/app.js pzHint: the cells around it)
         p.state = 'busy'; buttons(); const L = p.block ? await pz().puzzle(p.k, true) : await pz().puzzle(p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const good = (L || []).filter(x => p.block ? x.need === 0 : x.need > 0 && x.need <= p.n - p.used); if (!good.length) return;
         p.hinted = true; pz().mark(good.slice(0, 3).map(x => [x.m, 'ring'])); say(B.tx(p.block ? 'pz.hintBlock' : 'pz.hintText', ctx.lang) || X.hintSay); return;
@@ -3317,7 +3317,7 @@
         const E = pz().engine(), good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length || !E) return;
         p.hinted = true; pz().mark([...new Set(good.map(x => E.mFrom(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'gm') {   // a small area round the winning moves, not the point itself (gomoku/app.js pzHint)
+      if (p.kind === 'gm') {   // a small area round the winning moves, not the point itself (board/gomoku/app.js pzHint)
         p.state = 'busy'; buttons(); const L = await pz().solve(gmLeft(p)); if (p !== cur) return; p.state = 'play'; gmWait(p); buttons();
         const good = (L || []).filter(x => x.need && x.need <= gmLeft(p)), mk = new Map(), occ = new Set(pz().moves().concat(p.start.b, p.start.w));
         for (const g of good) { const c = g.m % 15, r = Math.floor(g.m / 15); for (const [dc, dr] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) { const cc = c + dc, rr = r + dr, q = rr * 15 + cc; if (cc >= 0 && cc < 15 && rr >= 0 && rr < 15 && !occ.has(q)) mk.set(q, 'hl'); } }

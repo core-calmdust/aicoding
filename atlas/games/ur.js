@@ -1,8 +1,8 @@
 /* =====================================================================
    The Royal Game of Ur on the portal.
-   · The board card (levels, sides, modes): level names = the game's 15 kyu … 5 dan (ur/i18n.js),
-     ratings = the game's RT_LV (ur/app.js), descriptions = its lvd lines.
-   · No table play on the chabudai: "Play" opens the full game in its 3D skin (ur/?skin=atlas,
+   · The board card (levels, sides, modes): level names = the game's 15 kyu … 5 dan (board/ur/i18n.js),
+     ratings = the game's RT_LV (board/ur/app.js), descriptions = its lvd lines.
+   · No table play on the chabudai: "Play" opens the full game in its 3D skin (board/ur/?skin=atlas,
      atlas/skin/ur.js) with the level / side / mode picked here (FULL_SKIN in atlas/app.js).
    ===================================================================== */
 (function () {
@@ -45,7 +45,7 @@
     id: ['Permainan pertama', 'Tahu aturannya', 'Sudah main beberapa kali', 'Pemain rutin', 'Pemain kuat', 'Ahli', 'Master'],
     tr: ['İlk oyun', 'Kuralları biliyor', 'Birkaç oyun oynadı', 'Düzenli oyuncu', 'Güçlü oyuncu', 'Uzman', 'Usta'],
   };
-  // the game's measured rating of each AI level (ur/app.js RT_LV)
+  // the game's measured rating of each AI level (board/ur/app.js RT_LV)
   const RATING = [0, 500, 570, 635, 650, 660, 740, 815, 890, 965, 1060, 1160, 1260, 1360, 1420, 1485, 1550, 1610, 1630, 1650, 1700];
   function levelInfo(n, lang) {
     const name = 'Lv.' + n;
@@ -53,10 +53,10 @@
     return { name, desc: d[n <= 4 ? 0 : n <= 9 ? 1 : n <= 15 ? 2 : 3], rating: RATING[n], who: w[n <= 2 ? 0 : n <= 5 ? 1 : n <= 8 ? 2 : n <= 11 ? 3 : n <= 15 ? 4 : n <= 18 ? 5 : 6] };
   }
   /* ================= table play (ちゃぶ台で遊ぶ) =================
-     A Finkel game on the chabudai with the game's own rules and AI (../ur/engine.js on the page, ../ur/worker.js for the
+     A Finkel game on the chabudai with the game's own rules and AI (../board/ur/engine.js on the page, ../board/ur/worker.js for the
      AI, levels 1..20, the same files as the full game). Two players on one device too. The board, pieces and tetrahedral
      dice are the full game's 3D set (atlas/models/ur.js, through atlas/games/ur-kit.js). Rated games: the full game. */
-  const BASE = '../ur/', EV = '?v=6';   // same files (and cache keys) as ur/index.html
+  const BASE = '../board/ur/', EV = '?v=6';   // same files (and cache keys) as board/ur/index.html
   let engP = null;
   function loadEngine() {
     if (window.UrEngine) return Promise.resolve(window.UrEngine);
@@ -100,7 +100,7 @@
   // 種目 (2026-11-15): the full game's three rule sets; the card's "size" value names one (1 Finkel · 2 Blitz · 3 Masters)
   const RIDS = ['finkel', 'blitz', 'masters'], RN = {"ja": {"n": ["フィンケル", "ブリッツ", "マスターズ"], "d": ["大英博物館のフィンケルが粘土板から復元。各7枚・14マス、中央のロゼットは安全。", "各5枚・マスターズの長い道（16マス）。取るともう一度振れる。ロゼットは安全ではない。", "各7枚・マスターズの長い道（16マス）。サイコロ3個（0は4）。ロゼットは安全ではなく、取っても追加の手番はない。"], "L": "ルール"}, "en": {"n": ["Finkel", "Blitz", "Masters"], "d": ["Reconstructed by Irving Finkel (British Museum) from a clay tablet. 7 pieces, 14 squares, the middle rosette is safe.", "5 pieces on Masters’ long track (16 squares). A capture gives another roll; rosettes are not safe.", "7 pieces on Masters’ long track (16 squares). Three dice (0 counts as 4). Rosettes are not safe and a capture gives no extra roll."], "L": "Rules"}, "zh": {"n": ["芬克尔", "闪电", "马斯特斯"], "d": ["大英博物馆的芬克尔根据泥板复原。各7枚、14格，中央花格安全。", "各5枚，马斯特斯的长路线（16格）。吃子后再掷一次；花格不安全。", "各7枚，马斯特斯的长路线（16格）。3枚骰子（0算作4）。花格不安全，吃子也不能再掷。"], "L": "规则"}, "ko": {"n": ["핑켈", "블리츠", "마스터스"], "d": ["대영박물관의 핑켈이 점토판에서 복원. 각 7개·14칸, 가운데 로제트는 안전.", "각 5개·마스터스의 긴 길(16칸). 잡으면 한 번 더 굴림. 로제트는 안전하지 않음.", "각 7개·마스터스의 긴 길(16칸). 주사위 3개(0은 4). 로제트는 안전하지 않고, 잡아도 추가 차례 없음."], "L": "규칙"}, "es": {"n": ["Finkel", "Blitz", "Masters"], "d": ["Reconstruida por Irving Finkel (Museo Británico) a partir de una tablilla. 7 fichas, 14 casillas, la roseta central es segura.", "5 fichas en el recorrido largo de Masters (16 casillas). Capturar da otra tirada; las rosetas no son seguras.", "7 fichas en el recorrido largo de Masters (16 casillas). Tres dados (0 vale 4). Las rosetas no son seguras y capturar no da tirada extra."], "L": "Reglas"}, "fr": {"n": ["Finkel", "Blitz", "Masters"], "d": ["Reconstituée par Irving Finkel (British Museum) d’après une tablette. 7 pions, 14 cases, la rosace centrale est sûre.", "5 pions sur le long parcours de Masters (16 cases). Une prise donne un nouveau jet ; les rosaces ne protègent pas.", "7 pions sur le long parcours de Masters (16 cases). Trois dés (0 compte pour 4). Les rosaces ne protègent pas et une prise ne donne pas de jet en plus."], "L": "Règles"}, "pt": {"n": ["Finkel", "Blitz", "Masters"], "d": ["Reconstruída por Irving Finkel (Museu Britânico) a partir de uma tábua. 7 peças, 14 casas, a roseta central é segura.", "5 peças no percurso longo de Masters (16 casas). Capturar dá outra jogada; as rosetas não protegem.", "7 peças no percurso longo de Masters (16 casas). Três dados (0 vale 4). As rosetas não protegem e capturar não dá jogada extra."], "L": "Regras"}, "de": {"n": ["Finkel", "Blitz", "Masters"], "d": ["Von Irving Finkel (British Museum) nach einer Tontafel rekonstruiert. 7 Steine, 14 Felder, die mittlere Rosette ist sicher.", "5 Steine auf Masters’ langer Bahn (16 Felder). Schlagen gibt einen weiteren Wurf; Rosetten schützen nicht.", "7 Steine auf Masters’ langer Bahn (16 Felder). Drei Würfel (0 zählt 4). Rosetten schützen nicht, und Schlagen gibt keinen Extrawurf."], "L": "Regeln"}, "hi": {"n": ["फ़िंकेल", "ब्लिट्ज़", "मास्टर्स"], "d": ["ब्रिटिश म्यूज़ियम के इर्विंग फ़िंकेल द्वारा मिट्टी की पट्टिका से पुनर्निर्मित। 7 मोहरे, 14 खाने, बीच का रोज़ेट सुरक्षित।", "मास्टर्स के लंबे रास्ते (16 खाने) पर 5 मोहरे। पकड़ने पर फिर फेंकें; रोज़ेट सुरक्षित नहीं।", "मास्टर्स के लंबे रास्ते (16 खाने) पर 7 मोहरे। तीन पासे (0 = 4)। रोज़ेट सुरक्षित नहीं और पकड़ने पर अतिरिक्त बारी नहीं।"], "L": "नियम"}, "ar": {"n": ["فينكل", "بليتز", "ماسترز"], "d": ["أعاد إيرفنغ فينكل (المتحف البريطاني) بناءها من لوح طيني. 7 قطع و14 مربعاً، والوردة الوسطى آمنة.", "5 قطع على مسار ماسترز الطويل (16 مربعاً). الأسر يمنح رمية أخرى؛ الورود غير آمنة.", "7 قطع على مسار ماسترز الطويل (16 مربعاً). ثلاثة أحجار نرد (0 تُحسب 4). الورود غير آمنة والأسر لا يمنح دوراً إضافياً."], "L": "القواعد"}, "ru": {"n": ["Финкель", "Блиц", "Мастерс"], "d": ["Восстановлены Ирвингом Финкелем (Британский музей) по глиняной табличке. По 7 фишек, 14 клеток, центральная розетка безопасна.", "По 5 фишек на длинном пути Мастерс (16 клеток). Взятие даёт ещё бросок; розетки не безопасны.", "По 7 фишек на длинном пути Мастерс (16 клеток). Три кости (0 считается за 4). Розетки не безопасны, взятие не даёт лишнего броска."], "L": "Правила"}, "zh-TW": {"n": ["芬克爾", "閃電", "大師"], "d": ["大英博物館的芬克爾根據泥板復原。各 7 枚、14 格，中央花格安全。", "各 5 枚，大師規則的長路線（16 格）。吃子後再擲一次；花格不安全。", "各 7 枚，大師規則的長路線（16 格）。3 枚骰子（0 算作 4）。花格不安全，吃子也不能再擲。"], "L": "規則"}, "id": {"n": ["Finkel", "Blitz", "Masters"], "d": ["Direkonstruksi oleh Irving Finkel (British Museum) dari sebuah lempeng tanah liat. 7 bidak, 14 kotak, roset tengah aman.", "5 bidak di jalur panjang Masters (16 kotak). Menangkap memberi lemparan lagi; roset tidak aman.", "7 bidak di jalur panjang Masters (16 kotak). Tiga dadu (0 dihitung 4). Roset tidak aman dan menangkap tidak memberi lemparan tambahan."], "L": "Aturan"}, "tr": {"n": ["Finkel", "Blitz", "Masters"], "d": ["Irving Finkel (British Museum) tarafından bir kil tabletten yeniden kuruldu. 7 taş, 14 kare, ortadaki rozet güvenli.", "Masters'ın uzun yolunda (16 kare) 5 taş. Taş almak bir atış daha verir; rozetler güvenli değil.", "Masters'ın uzun yolunda (16 kare) 7 taş. Üç zar (0, 4 sayılır). Rozetler güvenli değil, taş almak ek atış vermez."], "L": "Kurallar"}}, rn = l => RN[l] || RN.en;
   /* ================= lesson mode (ctx.pz, 2026-11-24 担当C) =================
-     A position from ur/lessons.json on the 3D board for atlas/lessons3d.js (DATA.ur): the dice at rest showing the roll, the
+     A position from board/ur/lessons.json on the 3D board for atlas/lessons3d.js (DATA.ur): the dice at rest showing the roll, the
      player moves one piece (tap it, then where it goes — or the square itself), ctx.pz.moved(from, info) judges it.
        ctx.pz = { ur: { s: { rule, pos }, n, marks, lock }, ready(), moved(from, info) }
        api.pz = { load(spec), wait(), mark(list), play([from, to]) → Promise, undo(), reset(), moves(), state() }
@@ -513,7 +513,7 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  // table: true — ちゃぶ台で遊ぶ (AI / two players, start() above); フル機能 opens ur/?skin=atlas (rated games there)
+  // table: true — ちゃぶ台で遊ぶ (AI / two players, start() above); フル機能 opens board/ur/?skin=atlas (rated games there)
   window.Atlas3D.ur = { online: { lazy: 'olboard', board: true }, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, land: 'side', tableModes: ['ai', 'pvp'], clock: 'bg', kindFirst: true, sizes: [1, 2, 3], size0: 1, sizeLabel: l => rn(l).L,
     sizeName: (z, l) => rn(l).n[(+z || 1) - 1], optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: rn(l).d[(+v || 1) - 1] } : null, levelInfo, start, SND };   // SND: shared with the rules tour (atlas/rules/ur.js)
 })();

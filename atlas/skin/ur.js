@@ -1,5 +1,5 @@
 /* =====================================================================
-   The Royal Game of Ur — portal skin (ur/?skin=atlas)
+   The Royal Game of Ur — portal skin (board/ur/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, lessons,
    puzzles, review, coach…). This file:
      • draws the British Museum board (atlas/models/ur.js) with the 3D table; the camera is
@@ -409,7 +409,7 @@ html.atlas-ur .ur3dnote b{display:block;font-size:14px;color:#2b3044;margin-bott
     if (!same) restDice(s.turn, d);
   }
 
-  /* ---------- the hooks the page calls (ur/SKIN-HOOKS.md) ---------- */
+  /* ---------- the hooks the page calls (board/ur/SKIN-HOOKS.md) ---------- */
   let lastO = null;
   function checkOrient() { const o = vkey(); if (o !== lastO) { lastO = o; orientTo(o); return true; } return false; }
   window.UrSkin3D = {

@@ -1,5 +1,5 @@
 /* Kōnane puzzles on the 3D table (2026-11-24 担当C): パパモー's words (as atlas/rules/konane.js) for the puzzles of
-   konane/puzzles.json (BOOK.konane in atlas/puzzles.js). The rule of every 詰め problem (claude/game-conventions-addendum.md): no
+   board/konane/puzzles.json (BOOK.konane in atlas/puzzles.js). The rule of every 詰め problem (claude/game-conventions-addendum.md): no
    "right / wrong" in the middle; the result only when the goal is reached or can no longer be. After a move off the solution the
    defender answers with the engine's most stubborn reply (E.duelReply, the same as the 2D) and why() names what happened on the
    board: the attacker left without a jump (stuck) or the opponent's jumps still left (far), the stones the reply took ({k}).

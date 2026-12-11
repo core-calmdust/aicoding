@@ -1,6 +1,6 @@
 /* =====================================================================
    Senet — rules tour on the 3D table (Tutankhamun's game box, atlas/models/senet.js), told by the guide character
-   (Senetta, the living senet board). The same pages and words as the full game's tutorial (senet/tour.js, 10 languages — its texts are
+   (Senetta, the living senet board). The same pages and words as the full game's tutorial (board/senet/tour.js, 10 languages — its texts are
    loaded as a fallback), with the guide's own in-character voice on top in all 14 languages:
    the game, the board and the track, the throw sticks, moving, not onto your own piece, swapping, pairs, walls, the extra
    throws, the House of Beauty, the House of Water, bearing off, passing, how to win. Every page after the first has a task
@@ -11,7 +11,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/senetta-1.webp', BASE = '../senet/';
+  const GUIDE = '../images/atlas/av/senetta-1.webp', BASE = '../board/senet/';
   const loadJS = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   const UI = {
     ja: { name: 'セネッタ', next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', rollK: '棒をタップして投げてね', pickN: '数を選んでね', pressPass: 'パスを押してね', tapIt: '光るところをタップ', pass: 'パス', wrong: 'ちがうよ〜。もう一回！' },

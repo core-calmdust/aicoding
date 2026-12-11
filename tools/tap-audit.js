@@ -24,6 +24,7 @@
    新作は公開前にこのテストを通す（claude/game-conventions-addendum.md）。 */
 'use strict';
 const path = require('path'), fs = require('fs');
+const { dirOf } = require('./gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const PW = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.join(__dirname, '..');
 const HOST = 'tap.test', BASE = `http://${HOST}/`;
@@ -38,7 +39,7 @@ function games() {
   if (only.length) return only;
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const s = new Set(); for (const m of html.matchAll(/href:\s*'\.\/([a-z0-9-]+)\/'/g)) s.add(m[1]);
-  return ['atlas', ...[...s].filter(g => g !== 'atlas' && fs.existsSync(path.join(ROOT, g, 'index.html')))];
+  return ['atlas', ...[...s].filter(g => g !== 'atlas' && fs.existsSync(path.join(ROOT, dirOf(g), 'index.html')))];
 }
 
 // ---- in-page helpers (strings so that they run as-is in the page)

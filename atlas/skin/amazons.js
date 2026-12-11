@@ -1,5 +1,5 @@
 /* =====================================================================
-   Amazons — portal skin (amazons/?skin=atlas)
+   Amazons — portal skin (board/amazons/?skin=atlas)
    The full page keeps every feature (AI in 23 levels, rated games, two players, lessons, puzzles, the daily puzzle,
    review / analysis, the coach…). This file:
      • draws the 3D board (atlas/models/amazons.js) with the 3D table, leaning back (tilt 26°); the camera is aligned to the DOM
@@ -161,7 +161,7 @@ html.atlas-skin.atlas-amazons:not(.atlas-2d):not(.atlas-hex):not(.atlas-backgamm
     const [ox, oy] = centreNow();
     setView(z1, view.x + (cx - ox) * (1 - k), view.y + (cy - oy) * (1 - k));
   }
-  // the page's puzzle close-up (amazons/app.js pzzApply): w = { r0, c0, n } on the shown board, null = the whole board — the view
+  // the page's puzzle close-up (board/amazons/app.js pzzApply): w = { r0, c0, n } on the shown board, null = the whole board — the view
   // glides there (0.4 s)
   let zT = 0;
   let zw = null, zR = 0, zD = 0;

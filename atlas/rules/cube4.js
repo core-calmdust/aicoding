@@ -4,7 +4,7 @@
    four up a post · a slant across the levels · the long diagonal · blocking a threat · never under a threat · the view
    (turn, 段ごと, the mini map) → play.
    Contract: AtlasRules.cube4 = { start(ctx) → { stop(), panel } } — ctx = { el, Table3D, lang, panel, onStart(), onExit() }.
-   The kit (framing, taps, marks, the mini map) is atlas/games/cube4.js's makeKit; every check is the engine's (../cube4/engine.js).
+   The kit (framing, taps, marks, the mini map) is atlas/games/cube4.js's makeKit; every check is the engine's (../board/cube4/engine.js).
    Positions: found by a search (the fewest beads with exactly the one threat the page is about).
    ===================================================================== */
 (function () {

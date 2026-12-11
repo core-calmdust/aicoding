@@ -5,13 +5,13 @@
 //   node tools/xqcheck-curate.js <cands.json...> --out <file> [--ms1 1200] [--ms2 3000]
 'use strict';
 const fs = require('fs'), path = require('path');
-const { load } = require(path.join(__dirname, '../xiangqi/tools/wasm.js'));
+const { load } = require(path.join(__dirname, '../board/xiangqi/tools/wasm.js'));
 (async () => {
   const { E } = await load(); const a = process.argv.slice(2), oi = a.indexOf('--out'), out = a[oi + 1];
   const ms1 = +(a[a.indexOf('--ms1') + 1] || 0) || 1200, ms2 = +(a[a.indexOf('--ms2') + 1] || 0) || 3000;
   const files = a.filter((x, i) => !x.startsWith('--') && !(i > 0 && a[i - 1].startsWith('--')));
   const C = []; const seen = new Set(); for (const f of files) for (const c of JSON.parse(fs.readFileSync(f, 'utf8'))) if (!seen.has(c.s)) { seen.add(c.s); C.push(c); }
-  const ROOT = path.join(__dirname, '..'), L = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/lessons.json'))), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/puzzles.json'))), OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/openings.json')));
+  const ROOT = path.join(__dirname, '..'), L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/lessons.json'))), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/puzzles.json'))), OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/openings.json')));
   const brd = fen => { const b = []; for (const row of fen.split(' ')[0].split('/')) for (const ch of row) if (/\d/.test(ch)) for (let k = 0; k < +ch; k++) b.push('.'); else b.push(ch); return b; };
   const dist = (x, y) => { let d1 = 0, d2 = 0; for (let i = 0; i < 90; i++) { if (x[i] !== y[i]) d1++; const r = (i / 9) | 0, c = i % 9; if (x[i] !== y[r * 9 + 8 - c]) d2++; } return Math.min(d1, d2); };
   const pool = []; L.steps.forEach(st => { if (st.id !== 't_check') (st.problems || []).forEach(q => pool.push(brd(q.s))); (st.ramp || []).forEach(r => r.s && pool.push(brd(r.s))); });

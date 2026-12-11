@@ -57,7 +57,7 @@ const GAMES = {
       const ans = await h.p.evaluate(v => String(MathCross.G.debug().P.ans[v]), last);
       await h.p.evaluate(v => document.querySelector(`.c.num[data-v="${v}"]`).click(), last); for (const ch of ans) await h.p.evaluate(ch => document.querySelector(`#pad .tile[data-k="${ch}"]`).click(), ch); } },
   sudoku: { seed: { 'mainichi-sudoku-v1': { prof: { name: 'T', icon: -1, ch: 3 }, pts: 5000, ptsAll: 9000, icons: {}, ch: { 3: 1 }, mig2: { at: 1, coins: 0, n: 0, rows: [], gift: -1, seen: 1 }, daily: {}, seenTut: 1, seenHelp: 1, gm: 'su', homeTab: 'daily', mt: 1, login, claim: {}, f10: 1, gift: 1 } },
-    url: 'sudoku/?debug=1#d/' + today + '/m', play: () => '0', card: '#mRes.on .sheet', top: 'header, .hdr', bar: '#game .gbar, .gbar', band: '#pad, .pad',
+    url: 'puzzle/sudoku/?debug=1#d/' + today + '/m', play: () => '0', card: '#mRes.on .sheet', top: 'header, .hdr', bar: '#game .gbar, .gbar', band: '#pad, .pad',
     async solve(h) { await h.p.waitForTimeout(1200); await h.p.evaluate(() => { const S = window.__sudoku, G = S.G; for (let i = 0; i < 81; i++) if (!G.grid[i]) S.setValue(i, G.sol[i]); }); } },
 };
 

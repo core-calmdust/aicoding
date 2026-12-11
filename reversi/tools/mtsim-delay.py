@@ -1,4 +1,4 @@
-# "Truly concurrent" variant of engine_mt.wasm for tools/mt-sim.js (2026-11-10, as morris/tools/mtsim; MODEL_CARD.md
+# "Truly concurrent" variant of engine_mt.wasm for tools/mt-sim.js (2026-11-10, as board/morris/tools/mtsim; MODEL_CARD.md
 # 「マルチスレッドの見直し その2」). mt-sim.js runs the threads in lockstep (every check of the clock), but every store to the
 # shared table is seen by the others at once, so a thread that comes second always finds the other's finished subtree —
 # on the Mac the threads run at the same time and search the same subtree together (morris: such a simulation said x2.5 at

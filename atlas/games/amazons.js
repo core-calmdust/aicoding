@@ -1,9 +1,9 @@
 /* =====================================================================
    Amazons (10×10) on the portal.
    · The board card (levels, sides, modes): Lv.1 … Lv.23 with the game's descriptions (amazons/i18n-am*.js), ratings = the
-     game's RT_LV (amazons/app.js).
-   · Table play (3Dで遊ぶ): start(ctx) plays on the 3D table itself with the full game's rules and AI — ../amazons/engine.js on
-     the page and the same file as a Worker (the game's levels), asked as amazons/app.js asks it.
+     game's RT_LV (board/amazons/app.js).
+   · Table play (3Dで遊ぶ): start(ctx) plays on the 3D table itself with the full game's rules and AI — ../board/amazons/engine.js on
+     the page and the same file as a Worker (the game's levels), asked as board/amazons/app.js asks it.
      Input as on the page, three taps: your amazon → the square it goes to → the square its arrow burns.
      ctx.mode 'pvp': two players take turns on one device (White first, at the bottom).
      Board and figures: atlas/models/amazons.js (the 3D board chosen in the portal, the 3D pieces 'atlas-amazons-pc3');
@@ -12,7 +12,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../amazons/', VER = '?v=19';   // same file / version as amazons/app.js ENGINE_URL → shared cache
+  const BASE = '../board/amazons/', VER = '?v=19';   // same file / version as board/amazons/app.js ENGINE_URL → shared cache
   let engP = null;
   function loadEngine() {
     if (window.AmazonsEngine) return Promise.resolve(window.AmazonsEngine);
@@ -262,7 +262,7 @@
 
     /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-15): a position from the puzzles / lessons, no AI; the caller judges each move
        (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The engine's puzzle jobs come from the game's worker, asked as
-       amazons/app.js asks them ({ type: 'pzgood' | 'duelReply' | 'think', start, moves }). Marks: squares (ok green · ng red · hl gold ·
+       board/amazons/app.js asks them ({ type: 'pzgood' | 'duelReply' | 'think', start, moves }). Marks: squares (ok green · ng red · hl gold ·
        ring), or a whole move { m, cls } (her square ring, the destination dot, the arrow's diamond). ---------- */
     let pzOn = false, pzW = null, pzJ = 0;
     const pzMk = new TH.Group(); board.add(pzMk);

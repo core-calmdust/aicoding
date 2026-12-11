@@ -4,15 +4,15 @@
    A short hands-on course: the board and its six rings, the queen and the guards, a step inwards,
    never outwards, the throne is the queen's, a sandwich capture, relocating a captured guard
    (and the queen), the cell between two enemies, the throne win, the empty-throne loss, let's play.
-   Every task is checked live by the game's own rules (../agon/engine.js); you play White.
+   Every task is checked live by the game's own rules (../board/agon/engine.js); you play White.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    Cells in the game's notation ('3.5': ring 3, 5th cell of that ring; 'T' the throne).
-   The positions are the 2D page's own tour (agon/app.js TOUR_PAGES).
+   The positions are the 2D page's own tour (board/agon/app.js TOUR_PAGES).
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/hexthrone-1.webp', ENG = '../agon/engine.js?v=12-nn2-bk1';
+  const GUIDE = '../images/atlas/av/hexthrone-1.webp', ENG = '../board/agon/engine.js?v=12-nn2-bk1';
   const loadEngine = () => window.AgonEngine ? Promise.resolve(window.AgonEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.AgonEngine ? res(window.AgonEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   // p: the pieces (W / B queen, w / b guards, x captured); act: what the task accepts; glow: soft gold cells; ok / ng: green / red cells;
   // dest: a piece whose possible steps are shown (green) next to the forbidden ones (red)

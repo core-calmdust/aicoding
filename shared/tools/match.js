@@ -7,7 +7,7 @@
 //     dir:  the game's folder for that side (default: <repo>/<game>) — e.g. a `git worktree` of an older commit, to measure a
 //           change of the engine (evaluation, search) at the same budget: --a 50@/tmp/old/<game> --b 50
 //   games: ugolki agon konane (engine.js, the strong steps' ladder: iterative deepening stopped at the budget), fanorona
-//          alquerque (fanorona/engine.js + engine.wasm; alquerque = rule 'alq' with its endgame tables), mancala (engine.wasm:
+//          alquerque (board/fanorona/engine.js + engine.wasm; alquerque = rule 'alq' with its endgame tables), mancala (engine.wasm:
 //          iterative deepening of mc_rootbest with mc_nodelimit; --rule kalah | oware | mangala | bohnen | ayo | …),
 //          checkers janggi xiangqi tafl morris (2026-11-15: the page's own worker — engine.js run as a Web Worker in a Node vm,
 //          loading its wasm, networks and endgame tables from its folder; the move asked with the PRO mode's cfg, so the search

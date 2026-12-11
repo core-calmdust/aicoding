@@ -5,8 +5,8 @@
 ## 構成
 | ファイル | 役割 |
 |---|---|
-| `botao/engine.js` | ルール・物理・AI（DOMなし。`BotaoEngine`。3D卓・ルールコース・ワーカー・tools/topdown.html で共用） |
-| `botao/worker.js` | AIの思考（`think`）とキーパーの構え（`keeperFor`）をワーカーで |
+| `board/botao/engine.js` | ルール・物理・AI（DOMなし。`BotaoEngine`。3D卓・ルールコース・ワーカー・tools/topdown.html で共用） |
+| `board/botao/worker.js` | AIの思考（`think`）とキーパーの構え（`keeperFor`）をワーカーで |
 | `atlas/models/botao.js` | 3D卓6種とボタン・ボール・キーパー（`Table3D.MODELS.botao`、`Table3D.botao`） |
 | `atlas/games/botao-i18n.js` | 対局の文言（`BOTAO_TXT`・強さの説明 `BOTAO_LVD/WHO`・操作カード `BOTAO_HOWTO`、14言語） |
 | `atlas/games/botao.js` | 3D卓での対局（`Atlas3D.botao`）。操作・カメラ・HUD・シュート宣言とキーパー・試合時計・効果音（笛・ネット・歓声） |
@@ -107,7 +107,7 @@
 - スマホのリスタートの案内（2026-11-17）：「キーパーのボール — …」のようなリスタート名は付けず、操作だけを短く（`placeTaskT`：「ボールのまわりをなぞって向きを決め、ボタンを引いて離す」）。PC はこれまでどおり「リスタート名 — 操作」。
 
 ## オンライン対戦（2026-11-17、ユーザー指定「オンライン対応にして正式リリース」）
-- 大百科の3D卓のまま（`atlas/online3d.js`、キャロム・クロキノールと同じ）。Firebase は flick グループの `botao/`（`botao/firebase-config.js`、ルールは `shared/flick.database.rules.json`＝secrules.py の 'botao'。**公開するまで「オンライン（準備中）」**）。
+- 大百科の3D卓のまま（`atlas/online3d.js`、キャロム・クロキノールと同じ）。Firebase は flick グループの `board/botao/`（`board/botao/firebase-config.js`、ルールは `shared/flick.database.rules.json`＝secrules.py の 'botao'。**公開するまで「オンライン（準備中）」**）。
 - 試合の長さ（v）：`m50`＝前後半 各50手（同点なら引き分け 0.5＋0.5）、`g3`＝3点先取。PK戦はオンラインにない。
 - 1つの操作＝1手（`moves` のトークン x）：はじく＝ボタン番号 0〜19、リスタートでキッカーを回した場合は 20＋番号＋位置コード/1000（ボールの周りの角度 0〜998）／シュート宣言＝45（v＝キッカーの位置コード＋1、動かしていなければ0）／キーパーの構え＝46（v＝横(0.1mm)×100000＋縦）。書き込みに結果の局面 `{ st, m: メッセージ, ph }` を一緒に入れる（はじいた側が正。相手は同じ手を再生してから st を受け取る）。後半の開始（`E.timeUp`）は両側で同じ計算をする（st は前半終了時点のまま書く）。
 - 1操作 45 秒（キーパーの構えは手元の10秒カウントのあと自動で送る）。手の揺らぎは盤に関係なく標準、自分の側が手前（me=1 は卓を180°回す）。待った・ヒントなし、操作カード・盤選びなし、離れたら投了。

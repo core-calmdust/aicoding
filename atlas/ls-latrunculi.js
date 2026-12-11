@@ -1,8 +1,8 @@
 /* =====================================================================
    Ludus latrunculorum — the lessons on the 3D table (atlas/lessons3d.js DATA.latrunculi, 2026-11-27 担当C).
-   latrunculi/lessons.json (Seneca rules; the same file as the 2D lessons, progress the full game's 'aicoding-latrunculi-lessons'
+   board/latrunculi/lessons.json (Seneca rules; the same file as the 2D lessons, progress the full game's 'aicoding-latrunculi-lessons'
    { id: { best, clear } }), told by ポンメェ (Pawnlamb, the guide of atlas/rules/latrunculi.js and the 3D puzzles
-   atlas/games/latrunculi-pz.js). Every reason is a fact of the board, counted by latrunculi/ls-facts.js (the 2D and
+   atlas/games/latrunculi-pz.js). Every reason is a fact of the board, counted by board/latrunculi/ls-facts.js (the 2D and
    tools/lesson-verify-latrunculi-ls.js read the same): goal() the moves that reach the lesson's goal, wrong() what a wrong move does
    (encloses nothing / one counter only / leaves your face-down counter to be taken / leaves a reply enclosing one of yours / an
    enclosure the opponent rescues by enclosing a holder), marks() the counters the hint rings.
@@ -15,7 +15,7 @@
   'use strict';
   const READY = ['b_block', 'b_edge', 'b_corner', 'b_rescue', 's_safe', 's_double', 's_two'];
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
-  const ENG = '../latrunculi/engine.js?v=12';   // (= atlas/games/latrunculi.js and latrunculi/index.html: one cache)
+  const ENG = '../board/latrunculi/engine.js?v=12';   // (= atlas/games/latrunculi.js and board/latrunculi/index.html: one cache)
   // ---------- ポンメェ's words (ja) ----------
   const JA = {
     intro: {
@@ -106,9 +106,9 @@
   }
   const fill0 = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => v[k] !== undefined ? v[k] : m);
   const loadJs = (u, ok) => ok() ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = u; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
-  const engine = () => (typeof window !== 'undefined' && window.LatrEngine) || (typeof require === 'function' ? require('../latrunculi/engine.js') : null);
+  const engine = () => (typeof window !== 'undefined' && window.LatrEngine) || (typeof require === 'function' ? require('../board/latrunculi/engine.js') : null);
   let FX = null;
-  const facts = () => { if (typeof window !== 'undefined' && window.LatrLsFacts) return window.LatrLsFacts; if (!FX && typeof require === 'function') FX = require('../latrunculi/ls-facts.js').make(engine()); return FX; };
+  const facts = () => { if (typeof window !== 'undefined' && window.LatrLsFacts) return window.LatrLsFacts; if (!FX && typeof require === 'function') FX = require('../board/latrunculi/ls-facts.js').make(engine()); return FX; };
   // the ja list a wrong move's words come from (the kind of ls-facts.js wrong())
   const kindOf = (id, w) => w.k === 'ls.b_rescue.ng' ? 'rescue' : w.k === 'ls.s_safe.ng' ? 'safe' : w.k === 'ls.s_double.ng1' ? 'double1' : w.k === 'ls.s_two.ng' ? 'two' : w.k === 'ls.s_two.ng0' ? 'two0' : 'none_' + id;
   // the opponent's reply the words name (gold): s_safe's enclosing reply, s_two's rescue, the tail's enclosure
@@ -143,8 +143,8 @@
       LKEY: 'aicoding-latrunculi-lessons', data: null, I: null, JA, READY,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../latrunculi/lessons.json?v=4'), ld('../latrunculi/i18n-lt.js?v=7'), ld('../latrunculi/i18n-lt-more.js?v=8'), ld('../latrunculi/i18n-lt-ls.js?v=1'),
-          loadJs(ENG, () => !!window.LatrEngine).then(() => loadJs('../latrunculi/ls-facts.js?v=1', () => !!window.LatrLsFacts))])
+        return this.p || (this.p = Promise.all([getJ('../board/latrunculi/lessons.json?v=4'), ld('../board/latrunculi/i18n-lt.js?v=7'), ld('../board/latrunculi/i18n-lt-more.js?v=8'), ld('../board/latrunculi/i18n-lt-ls.js?v=1'),
+          loadJs(ENG, () => !!window.LatrEngine).then(() => loadJs('../board/latrunculi/ls-facts.js?v=1', () => !!window.LatrLsFacts))])
           .then(([d, a, b, c]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const src of [a, b, c]) try { new Function('window', 'I18N', src)(w, w.I18N); } catch (e) { console.warn('[lessons3d] latrunculi texts', e); }
             this.I = w.I18N; this.data = d; return this; })
           .catch(e => { this.p = null; throw e; }));
@@ -175,7 +175,7 @@
         return { id, title: T('title'), intro: ja ? JA.intro[id] : T('intro'), ramp: null, RU: () => '', probs,
           save: pts => { const pr = J(this.LKEY, {}), o = pr[id] || { best: 0, clear: false }, pass = pts >= 75; pr[id] = { best: Math.max(o.best || 0, pts), clear: !!o.clear || pass }; put(this.LKEY, pr); return pass; } };
       },
-      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= latrunculi/app.js problemPoints for a lesson with ok: a move in ok is right)
+      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= board/latrunculi/app.js problemPoints for a lesson with ok: a move in ok is right)
       introPos(c) { const s = this.data.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: P.s.side === 2 ? 2 : 1, lock: true } } : null; },
     };
     return D;
@@ -183,7 +183,7 @@
   // (tools/lesson-verify-latrunculi-ls.js) the words for every move in every language, as the 3D says them (line k of each list)
   let I18N = null;
   function sayText(id, P, u, lang, k) {
-    if (!I18N && typeof require === 'function') { const fs = require('fs'), path = require('path'), w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const f of ['i18n-lt.js', 'i18n-lt-more.js', 'i18n-lt-ls.js']) new Function('window', 'I18N', fs.readFileSync(path.join(__dirname, '../latrunculi', f), 'utf8'))(w, w.I18N); I18N = w.I18N; }
+    if (!I18N && typeof require === 'function') { const fs = require('fs'), path = require('path'), w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const f of ['i18n-lt.js', 'i18n-lt-more.js', 'i18n-lt-ls.js']) new Function('window', 'I18N', fs.readFileSync(path.join(__dirname, '../board/latrunculi', f), 'utf8'))(w, w.I18N); I18N = w.I18N; }
     const tx = (k2, l, v) => { let x = I18N[l] && I18N[l][k2]; if (x === undefined) x = I18N.en[k2]; return fill0(x || '', v || {}); };
     const V = { v: list => list[(k || 0) % list.length] };
     return words(id, P, u, lang, tx, V, false);

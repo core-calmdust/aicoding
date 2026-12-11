@@ -1,6 +1,6 @@
 /* =====================================================================
    The Royal Game of Ur — the lessons on the 3D board (atlas/lessons3d.js DATA.ur, 2026-11-24 担当C).
-   ur/lessons.json (rebuilt with the exact RoyalUr.net tables: ur/tools/gen_lessons_lut.js, checked by tools/lesson-verify.js ur)
+   board/ur/lessons.json (rebuilt with the exact RoyalUr.net tables: board/ur/tools/gen_lessons_lut.js, checked by tools/lesson-verify.js ur)
    on the British Museum board, told by ダイスン (the rules tour's guide, atlas/rules/ur.js). Progress = the full game's
    aicoding-ur-lessons { id: { best, pass } }.
    Japanese: ダイスン's own words — every reason is a fact of the board (a capture, a rosette, the exact roll home, the chance
@@ -147,8 +147,8 @@
     const D = {
       LKEY: 'aicoding-ur-lessons', data: null,
       load() {
-        const eng = window.UrEngine ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = '../ur/engine.js?v=6'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
-        return this.p || (this.p = Promise.all([getJ('../ur/lessons.json?v=20261124f'), eng]).then(([d]) => { this.data = d; return this; }).catch(e => { this.p = null; throw e; }));
+        const eng = window.UrEngine ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = '../board/ur/engine.js?v=6'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
+        return this.p || (this.p = Promise.all([getJ('../board/ur/lessons.json?v=20261124f'), eng]).then(([d]) => { this.data = d; return this; }).catch(e => { this.p = null; throw e; }));
       },
       list(kind, lang) {
         if (kind === 'open') return [];
@@ -215,7 +215,7 @@
         return { id, title: tx(s.title, lang), intro, ramp, RU, probs, first: +key === 0,
           save: pts => { const pr = J(this.LKEY, {}), o = pr[id] || { best: 0, pass: false }, pass = pts >= 75; pr[id] = { best: Math.max(o.best || 0, pts), pass: !!o.pass || pass }; put(this.LKEY, pr); return pass; } };
       },
-      points(P, u, p) { const from = Array.isArray(u) ? u[0] : u; return from === p.ans ? 20 : 0; },   // (= ur/app-learn.js: only the best move is right — 追3)
+      points(P, u, p) { const from = Array.isArray(u) ? u[0] : u; return from === p.ans ? 20 : 0; },   // (= board/ur/app-learn.js: only the best move is right — 追3)
       introPos(c) { const s = this.data.steps.find(x => x.id === c.id); if (!s || !s.diagram) return null; return { pos: this.pos(s.diagram.s, null, s.diagram.marks || [], true) }; },
       // the warm-up
       rampPos(it) { return D.pos(it.s || (it.kind === 'choice' ? null : EMPTY), it.k === 'try' && it.kind !== 'choice' ? it.n : it.k === 'explain' ? it.n : null, [], it.k !== 'try' || it.kind === 'choice'); },

@@ -2,7 +2,7 @@
    Connect Four rules — a guided tour on the 3D table (the leather & walnut tile
    tower, atlas/models/connect4.js, live tiles atlas/games/connect4-tiles.js), told by
    the guide character (Plopbun). The same lessons as the full game's hands-on rules
-   (connect4/index.html RULE_PAGES), in friendlier words: dropping (gravity), taking
+   (board/connect4/index.html RULE_PAGES), in friendlier words: dropping (gravity), taking
    turns, four across / up / diagonally, blocking a three, a full column, the draw,
    let's play. You play gold (moves first); silver answers in the turn-taking task.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }

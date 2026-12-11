@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// (2026-11-27 担当D) Ludus latrunculorum puzzles (latrunculi/puzzles.json — "take a counter within N moves", Seneca rules: a
-// counter enclosed by two enemies is turned face down and removed at the start of the encloser's next turn; 2D latrunculi/app.js
+// (2026-11-27 担当D) Ludus latrunculorum puzzles (board/latrunculi/puzzles.json — "take a counter within N moves", Seneca rules: a
+// counter enclosed by two enemies is turned face down and removed at the start of the encloser's next turn; 2D board/latrunculi/app.js
 // puzzleMove accepts the moves of engine.js goalGood and the defender plays goalReply). Every puzzle, ①〜⑥ and 追1〜追88 that bear on
 // these puzzles (claude/lesson-quality.md):
 //  ① the goal (engine.js goalMet: the mover's lead in captures grows by one and none of its own counters stands face down) is
@@ -23,7 +23,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'latrunculi/engine.js'));
+const E = require(path.join(ROOT, 'board/latrunculi/engine.js'));
 E.setRule('seneca');
 const STAGE = 10, NN = 64;
 const THEME = { t2: 2, t3: 3, t4: 4, corner: 2, double: 2 };
@@ -92,7 +92,7 @@ function near(a, sa, b, sb) {   // a, b: board strings; sa, sb: side to move. 4 
   return best;
 }
 // ---------------------------------------------------------------- the words after a wrong move, recounted on the board
-const WHY = require(path.join(ROOT, 'latrunculi/pzwhy.js'));
+const WHY = require(path.join(ROOT, 'board/latrunculi/pzwhy.js'));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 function whyCheck(f, o) {
   const { cur, m, mid, after, rep, left, over, me, G } = o, opp = 3 - me, lead = p => p.cap[me - 1] - p.cap[2 - me];
@@ -148,7 +148,7 @@ function analyze(P, tid) {
   r.near = g1.filter(m => !g.includes(m)).length; r.d = (L.length - g.length) + 2 * r.near;
   // ⑦⑧⑨ the main line (the 2D / 3D: the first of goalGood, the defender's goalReply) at every stage: the engine's goalGood with the
   // page's budget (the worker's default) gives the exact set; every wrong move → the defender's goalReply → after it the mover can
-  // no longer reach the goal within the moves left (exact), and latrunculi/pzwhy.js names what happened, recounted on the board
+  // no longer reach the goal within the moves left (exact), and board/latrunculi/pzwhy.js names what happened, recounted on the board
   const me = pos.turn, line = []; r.line = []; r.kinds = {};
   for (let used = 0; used < P.n; used++) {
     const cur = E.replay(P.s, line).pos, left = P.n - used;
@@ -183,7 +183,7 @@ function analyze(P, tid) {
   return r;
 }
 // (2026-11-27 担当D) the 3D table: ポンメェ's words (atlas/games/latrunculi-pz.js) — every line in 14 languages (the board facts of a
-// language without its own: latrunculi/pzwhy.js), each variant with the placeholders of the 2D's words; the facts without a red
+// language without its own: board/latrunculi/pzwhy.js), each variant with the placeholders of the 2D's words; the facts without a red
 // mark (wEnd · wLast) never speak of one and the others name it (ja / en: ⑦ the words say what is on the board); the line after a
 // right move (mid) has no praise (追91); atlas/puzzles.js plays the 2D's reply and says facts() (ltMoved), and the table loads both
 // files (atlas/lazy.js)
@@ -209,18 +209,18 @@ function texts3d(A, pzSrc, lzSrc) {
   }
   const pz = pzSrc != null ? pzSrc : fs.readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8'), lz = lzSrc != null ? lzSrc : fs.readFileSync(path.join(ROOT, 'atlas/lazy.js'), 'utf8');
   if (!/async function ltMoved[\s\S]{0,1400}W\.facts\(/.test(pz)) add('⑨ atlas/puzzles.js ltMoved does not say LatrPzWhy facts');
-  if (!/"latrunculi": \[[^\]]*latrunculi\/pzwhy\.js[^\]]*games\/latrunculi-pz\.js/.test(lz)) add('⑨ atlas/lazy.js does not load latrunculi/pzwhy.js and games/latrunculi-pz.js for latrunculi');
+  if (!/"latrunculi": \[[^\]]*latrunculi\/pzwhy\.js[^\]]*games\/latrunculi-pz\.js/.test(lz)) add('⑨ atlas/lazy.js does not load board/latrunculi/pzwhy.js and games/latrunculi-pz.js for latrunculi');
   return out;
 }
 const KINDS = {};
 function verify(opt = {}) {
-  const file = opt.file || path.join(ROOT, 'latrunculi/puzzles.json');
+  const file = opt.file || path.join(ROOT, 'board/latrunculi/puzzles.json');
   const D = opt.data || JSON.parse(fs.readFileSync(file, 'utf8'));
   const out = whyWords().concat(texts3d(opt.pz3d, opt.pzSrc)), rows = {};
   // ⑨ the 2D says the pzwhy words, keeps the 詰め rule (lesson-verify-pz88.js lists latrunculi as DONE)
-  const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'latrunculi/app.js'), 'utf8');
-  if (!/LatrPzWhy/.test(app) || !/W\.facts\(/.test(app)) out.push({ step: 'all', q: 0, msg: '⑨ latrunculi/app.js puzzleMove does not say the pzwhy words' });
-  if (!/pzwhy\.js/.test(fs.readFileSync(path.join(ROOT, 'latrunculi/index.html'), 'utf8'))) out.push({ step: 'all', q: 0, msg: '⑨ latrunculi/index.html does not load pzwhy.js' });
+  const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'board/latrunculi/app.js'), 'utf8');
+  if (!/LatrPzWhy/.test(app) || !/W\.facts\(/.test(app)) out.push({ step: 'all', q: 0, msg: '⑨ board/latrunculi/app.js puzzleMove does not say the pzwhy words' });
+  if (!/pzwhy\.js/.test(fs.readFileSync(path.join(ROOT, 'board/latrunculi/index.html'), 'utf8'))) out.push({ step: 'all', q: 0, msg: '⑨ board/latrunculi/index.html does not load pzwhy.js' });
   if (/勝率|win rate|evaluation|評価値/i.test(JSON.stringify(D))) out.push({ step: 'all', q: 0, msg: '追16 a win rate / evaluation in the data' });
   const all = [];
   for (const T of D.themes) {
@@ -240,7 +240,7 @@ function verify(opt = {}) {
   }
   // ⑤ the puzzles against each other (and their main lines) and the lesson problems
   let les = [];
-  try { const LJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'latrunculi/lessons.json'), 'utf8')); for (const c of LJ.steps || []) for (const q of (c.problems || [])) if (q.s && q.s.b) les.push({ id: 'lesson ' + c.id, b: q.s.b, side: q.s.side }); } catch (e) {}
+  try { const LJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/latrunculi/lessons.json'), 'utf8')); for (const c of LJ.steps || []) for (const q of (c.problems || [])) if (q.s && q.s.b) les.push({ id: 'lesson ' + c.id, b: q.s.b, side: q.s.side }); } catch (e) {}
   if (!opt.only) for (let i = 0; i < all.length; i++) {
     const A = all[i];
     for (let k = i + 1; k < all.length; k++) { const Bp = all[k], dd = near(A.b, A.side, Bp.b, Bp.side); if (dd <= 4) out.push({ step: A.id.split('-')[0], q: +A.id.split('-')[1], msg: `⑤ ${dd} squares from ${Bp.id}` }); }
@@ -250,7 +250,7 @@ function verify(opt = {}) {
   return opt.rows ? { out, rows, kinds: KINDS } : out;
 }
 function selftest() {   // broken copies of a smaller book (t2 · corner · double: 20 each, t3: 10) — the full book takes ~15 min
-  const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'latrunculi/puzzles.json'), 'utf8')), bad = [];
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/latrunculi/puzzles.json'), 'utf8')), bad = [];
   const cp = () => { const d = JSON.parse(JSON.stringify(D)); d.themes = d.themes.filter(T => T.id !== 't4'); d.themes.forEach(T => { T.puzzles = T.puzzles.slice(0, T.id === 't3' ? 10 : 20); }); return d; };
   const th = (d, id) => d.themes.find(T => T.id === id).puzzles;
   const FACTS0 = WHY.facts, AR0 = WHY.T.ar.wRun;

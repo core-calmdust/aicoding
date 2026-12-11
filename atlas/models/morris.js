@@ -286,7 +286,7 @@
   const ROSE = [[.2, 0], [.195, .006], [.18, .014], [.15, .018], [.12, .013], [.095, .02], [.065, .03], [.035, .036], [0, .038]];   // (outside → in: the lathe faces up)
 
   /* ---------- the board (2026-11-15: the three rules — nine 24 points · twelve the same with the four diagonals · six 16 points on
-     two squares, a 5 × 5 lattice; the points as the engine's geom: morris/engine.js) ---------- */
+     two squares, a 5 × 5 lattice; the points as the engine's geom: board/morris/engine.js) ---------- */
   const VAR = {
     nine: { size: 7, pts: [[0, 0], [3, 0], [6, 0], [1, 1], [3, 1], [5, 1], [2, 2], [3, 2], [4, 2], [0, 3], [1, 3], [2, 3], [4, 3], [5, 3], [6, 3], [2, 4], [3, 4], [4, 4], [1, 5], [3, 5], [5, 5], [0, 6], [3, 6], [6, 6]], pieces: 9 },
     six: { size: 5, pts: [[0, 0], [2, 0], [4, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [0, 4], [2, 4], [4, 4]], pieces: 6 },

@@ -4,14 +4,14 @@
    A short hands-on course of the standard reconstruction (Schädler): placing, one step, leaping over one's own
    counters, enclosing (the counter is turned over), the removal at the start of the next turn, rescuing, the
    corner, stepping in between two enemies, how the game ends, the three rule sets.
-   Every task is checked live by the game's own rules (../latrunculi/engine.js); you play Black.
+   Every task is checked live by the game's own rules (../board/latrunculi/engine.js); you play Black.
    The board has no coordinates, so the texts never name a square: the guide says "the glowing square".
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/tabula-1.webp', ENG = '../latrunculi/engine.js?v=12', N = 8;
+  const GUIDE = '../images/atlas/av/tabula-1.webp', ENG = '../board/latrunculi/engine.js?v=12', N = 8;
   const loadEngine = () => window.LatrEngine ? Promise.resolve(window.LatrEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.LatrEngine ? res(window.LatrEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   const row = (r, f) => 'abcdefgh'.split('').map(c => c + r).filter(s => !f || f(s));
   // b / w: Black's and White's counters ('a1' … 'h8': files from the left, rank 1 nearest); x: turned-over counters { square: 'h' 'v' 'c'

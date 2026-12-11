@@ -6,11 +6,11 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 ## 構成
 | ファイル | 役割 |
 |---|---|
-| `golf/engine.js` | ルール・物理・AI（DOMなし。`GolfEngine`、Node・Worker 兼用） |
-| `golf/holes.js` | 162ホールのデータ（`GolfHoles`、`golf/tools/gen_holes.js` で生成。手で直さない） |
-| `golf/worker.js` | AIの思考 |
-| `golf/tools/gen_holes.js` | ホールの生成と価値反復（パー・AIの価値場）。`node golf/tools/gen_holes.js [--only=city,moon] [--threads=2]` |
-| `golf/tools/bench.js` | AIレベルの打数（パー比）。`node golf/tools/bench.js 1,5,10,15,20 2 hills,links` |
+| `board/golf/engine.js` | ルール・物理・AI（DOMなし。`GolfEngine`、Node・Worker 兼用） |
+| `board/golf/holes.js` | 162ホールのデータ（`GolfHoles`、`board/golf/tools/gen_holes.js` で生成。手で直さない） |
+| `board/golf/worker.js` | AIの思考 |
+| `board/golf/tools/gen_holes.js` | ホールの生成と価値反復（パー・AIの価値場）。`node board/golf/tools/gen_holes.js [--only=city,moon] [--threads=2]` |
+| `board/golf/tools/bench.js` | AIレベルの打数（パー比）。`node board/golf/tools/bench.js 1,5,10,15,20 2 hills,links` |
 | `atlas/models/golf.js` | ヘックスタイルの3D（`Table3D.golf.build(h)`）、小物、ボール、アイテム、コース専用の景色（`scenery`）、ポータルの展示（`MODELS.golf`：選んだコースの最初のパー3） |
 | `atlas/games/golf.js` | 3D卓での対局・ステージ・カード（`Atlas3D.golf`） |
 | `atlas/games/golf-i18n.js` | ja/en 以外の12言語（ゲーム `GOLF_TX`・ルールコース `GOLF_RULES_TX`） |
@@ -59,7 +59,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 - 2026-12-04 に「テーブルゴルフ」から改名。ja フリックリンクス / en ほか Flick Links / zh 弹指林克斯 / zh-TW 彈指林克斯 / ko 플릭 링크스 / ru Флик-Линкс / hi फ़्लिक लिंक्स / ar فليك لينكس。
 
 ## オンライン対戦（2026-12-04）
-- `atlas/online3d.js` の共通の仕組み（キャロム・クロキノールと同じ）。DBは `konane-multiplay` の `golf/`（`claude/online-security-setup.md` 0.0.3。ルールを貼るまで「準備中」）。
+- `atlas/online3d.js` の共通の仕組み（キャロム・クロキノールと同じ）。DBは `konane-multiplay` の `board/golf/`（`claude/online-security-setup.md` 0.0.3。ルールを貼るまで「準備中」）。
 - 種類：`h3`（3ホール）・`h9`（9ホール、1コース全部）。コースと開始ホールは対局IDのハッシュで決め、両者で同じ。アイテムは常にあり。
 - 1打の書き込み：`{x, ang, v}`（x = パター 10 ＋ スキル番号 1〜7、v = 強さ×100）と、打った後の試合状態 `{m}`。打った側が結果を決め、相手は同じショットを再生して `m` を受け取る。`m` は同じホール列・確定した打数が変わらない等を確認し、おかしければ異議（dispute）。
 - 手番の持ち時間は共通の時計（HUD に残り秒）。ホール間のスコアカードは自動で閉じる。終局は打数の少ない方の勝ち（同数は引き分け）。
@@ -396,7 +396,7 @@ WebGL の描画命令そのものを数える計測（drawElements などにカ�
 
 ### 2026-12-08 無風のコースを無くす／ヒビの描き方
 - **（ユーザー決定）無風のコースを極力無くす。**全162ホールに風を入れた。屋内系（工場・おもちゃ箱・クロックタワー・クリスタルケイブ・巨人の食卓）は弱いすきま風（5〜12、風レベル1）。海底は「水流」というてい（9〜22、表示も「水流 N」、14言語）。月面・スターダストは弱い太陽風（5〜10）。屋外で風が0に近かったホールも最低5。
-- レイアウトは作り直していない。`node golf/tools/wind_patch.js` が holes.js の `wind` だけを、ホール自身の seed から埋める（何度実行しても同じ結果）。`gen_holes.js` でホールを作り直したら、続けて wind_patch.js を実行する。
+- レイアウトは作り直していない。`node board/golf/tools/wind_patch.js` が holes.js の `wind` だけを、ホール自身の seed から埋める（何度実行しても同じ結果）。`gen_holes.js` でホールを作り直したら、続けて wind_patch.js を実行する。
 - **（ユーザー指摘：ヒビがベクターの落書きに見える）**タイルのヒビは `cracks()`（models/golf.js）で描く：一方向へ小さく折れながら進み、根元が太く先が髪の毛ほどに細り、鋭い角度で短く細い枝に分かれる。暗い割れ目の下側に明るい縁を重ねる。岩（Y）と氷（I）に使用。ランダムウォークの折れ線でヒビを描かない。
 - **（2026-12-08 ユーザー決定）風は全体にもう少し強く、リンクスの最大（70＝風7）はそのまま。**全ホールの風の大きさを 70·(m/70)^0.7 で引き上げた（5→11、10→18、20→29、30→39、50→55、70→70。向きは同じ）。屋内系は風1〜2、海底の水流は風2〜3、グリーンヒルズは風2〜3、リンクスは風4〜7。gen_holes.js の範囲と wind_patch.js の下限も同じ式で更新済み。レイアウトは作り直していない。
 - **（2026-12-08 ユーザー指定）風の幅をさらに広げた**：リンクス 風3〜8、キャニオン 風2〜7、シティ・火山 風1〜5（ユーザー指定）。ほかの屋外も上を1つ上げた：スカイ 2〜6、グリーンヒルズ・スノー 2〜5、海底の水流 2〜4、ジャングル・幽霊屋敷・キャンディ 1〜3。屋内系と月面・スターダストは 風1〜2 のまま（屋内は弱めでよい）。各コースの中で、いまの最小〜最大を新しい幅へ直線で引き伸ばした（向きとレイアウトは同じ）。

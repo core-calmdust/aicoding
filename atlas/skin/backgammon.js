@@ -1,5 +1,5 @@
 /* =====================================================================
-   Backgammon — portal skin (backgammon/?skin=atlas)
+   Backgammon — portal skin (board/backgammon/?skin=atlas)
    The full backgammon page keeps every feature (AI, two players, AI vs AI,
    lessons, puzzles, daily puzzle, doubling cube, matches, review, analysis…).
    This file:
@@ -54,7 +54,7 @@
     skip: 'ck\\b|\\.ck|slab|\\.die|cube|dst|glow|lbl|dice3d|arrows|frame',
     start(lv, side, mode) {
       if (typeof openNewDialog !== 'function' || typeof draft !== 'object' || typeof segSync !== 'function' || !document.getElementById('btnStart')) return null;
-      // the portal's card: straight to the puzzles / the lessons / the online match search (backgammon/app.js AtlasDeep, 2026-11-14)
+      // the portal's card: straight to the puzzles / the lessons / the online match search (board/backgammon/app.js AtlasDeep, 2026-11-14)
       if (/^(puzzle|lesson|online|rated)$/.test(mode)) { if (!window.AtlasDeep) return null; const q = new URLSearchParams(location.search); return AtlasDeep(mode, q.get('sub')); }
       openNewDialog();
       draft.mode = mode === 'pvp' ? 'pvp' : 'ai';
@@ -284,7 +284,7 @@ html.atlas-skin #ckRows .sw.sw3{border-radius:50%}`;
       new MutationObserver(sync).observe(land, { attributes: true, attributeFilter: ['class', 'title'] }); sync();
       bar.insertBefore(rb, home || null);
     }
-    // the game's own landscape layout (backgammon/land.js → html.lnd: a phone held sideways, or the page turned by the 横画面
+    // the game's own landscape layout (board/backgammon/land.js → html.lnd: a phone held sideways, or the page turned by the 横画面
     // button) — the same top row, tab rail and drawer as the 2D page; the portal bar joins its top row as a slim pill
     // (logo · title · game name · 反転 · language · 横画面 · home) in place of the page's title and icons, the 3D board lies
     // under the DOM board straight from above (the camera follows #frame)

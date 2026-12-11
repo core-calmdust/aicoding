@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
+<meta name="theme-color" content="#F3E7CF">
+<title>さめが〜め POP!</title>
+<meta name="description" content="同じ色のブロックをまとめて消すさめがめを、ミッドセンチュリーのデザインで。日替わりのデイリーパズルとランキング、全消しを目指す750ステージ（いわ・こおり・ボム・ライン・プリズム・カメレオンなど）、60秒BLITZやせりあがりのアクションモード、キャラのガチャも。">
+<meta property="og:title" content="さめが〜め POP!">
+<meta property="og:description" content="ミッドセンチュリーデザインのさめがめ。デイリーパズル、750ステージ、アクションモード、ランキング。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/puzzle/samegame/">
+<meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/samegame.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23F2EADB'/%3E%3Crect x='6' y='30' width='26' height='26' fill='%23D9622B'/%3E%3Crect x='32' y='30' width='26' height='26' fill='%23D9622B'/%3E%3Crect x='32' y='6' width='26' height='26' fill='%232E6F8E'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="../../shared/fonts/gf-bangers.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-dela-gothic-one.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-jost-wght-500-600-700-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-kaisei-decol-wght-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-murecho-wght-400-500-700-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=95">
+<link rel="stylesheet" href="../../shared/axbook.css?v=19">
+</head>
+<body data-skin="vintage">
+<div id="bg"></div>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a>
+      <button class="logo" id="logo" type="button" aria-label="さめが〜め POP!"><span class="lg1" data-i18n="title">さめが〜め</span><span class="lg2">POP!</span></button>
+    </div>
+    <span class="sp"></span>
+    <div class="icons">
+      <button class="ib" id="btnAch" data-i18n-title="ach.title"><i class="dot"></i></button>
+      <button class="ib" id="btnHelp" data-i18n-title="set.tut"></button>
+      <button class="ib" id="btnSet" data-i18n-title="set.title"></button>
+      <a href="../../" class="ib" id="homeLink" data-i18n-title="home"></a>
+    </div>
+  </header>
+  <div id="langHold" hidden><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select></div>
+
+  <main>
+    <section class="screen" id="home">
+      <div class="card prof" id="profCard"></div>
+      <nav class="htabs" id="htabs"></nav>
+      <div class="hpanel daily" data-p="daily">
+        <div class="card panel dbox" id="dBox"><div class="dcard" id="dPuzzle"></div><div id="dCal"></div></div>
+        <div class="card panel dcard blitzc" id="dBlitz"></div>
+        <div class="card panel" id="dFree"></div>
+      </div>
+      <div class="hpanel" data-p="stage" hidden><div id="stagePanel"></div></div>
+      <div class="hpanel" data-p="action" hidden><div id="actPanel"></div></div>
+      <div class="hpanel gacha" data-p="gacha" hidden><div class="card panel" id="gachaPanel"></div></div>
+      <div class="hpanel me" data-p="me" hidden></div>
+    </section>
+
+    <section class="screen" id="play" hidden>
+      <div class="gbar">
+        <button class="ib" id="gBack" data-i18n-title="u.back"></button>
+        <div class="gtitle"><b id="gTitle"></b><small id="gTitleSub"></small></div>
+        <div class="gscore"><small data-i18n="u.score">スコア</small><b id="gScore">0</b></div>
+        <div class="gsub" id="gSub"></div>
+      </div>
+      <div class="gmeters">
+        <div class="fever" id="fever" hidden><span class="flab">FEVER</span><span class="fbar"><i id="feverBar"></i></span><b id="comboV"></b></div>
+        <div class="risew" id="riseWrap" hidden><span class="flab">RISE</span><span class="fbar"><i id="riseBar"></i></span></div>
+      </div>
+      <div class="gorder" id="gOrder" hidden></div>
+      <div class="gmain" id="gMain">
+        <div id="boardWrap"><div id="board"></div><div id="preview" hidden></div><div id="gameMsg" hidden></div></div>
+        <div class="gctl" id="gCtl">
+          <div class="gctli"><div class="gtrackw" id="gTrack"></div><div class="blitzi" id="blitzInfo" hidden></div></div>
+          <div class="gfoot" id="gfoot">
+            <button class="btn ibtn" id="gUndo" data-i18n-title="g.undo"><span class="sr" data-i18n="g.undo">待った</span></button>
+            <button class="btn ibtn" id="gRestart" data-i18n-title="g.restart"><span class="sr" data-i18n="g.restart">やりなおし</span></button>
+            <button class="btn ibtn" id="gHint" data-i18n-title="g.hint"><span class="sr" data-i18n="g.hint">ヒント</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="ginfo" id="gInfo"></div>
+    </section>
+  </main>
+</div>
+<nav class="bnav" id="bnav"></nav>
+
+<div class="modal" id="modal" hidden><div class="mbox"><button class="ib mx" id="modalX" aria-label="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="modalBody"></div></div></div>
+<canvas id="fx"></canvas>
+<div id="toast"></div>
+
+<script src="engine.js?v=22"></script>
+<script src="art.js?v=23"></script>
+<script src="i18n.js?v=8"></script>
+<script src="i18n-more.js?v=64"></script>
+<script src="i18n-ach.js?v=1"></script>
+<script src="../../shared/axbook.js?v=26"></script>
+<script src="../sudoku/firebase-config.js?v=ac2"></script>
+<script src="../../shared/onlinesec.js?v=2l14as1sh1"></script>
+<script src="online.js?v=33pf"></script>
+<script src="../../shared/sharecard.js?v=4"></script>
+<script src="app.js?v=93"></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
+<script src="../../shared/homeback.js?v=2"></script>
+<script src="../../shared/backthrough.js?v=2"></script>
+<script src="../../shared/playtime.js?v=1" data-g="samegame"></script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 /* Ludus latrunculorum puzzles on the 3D table (2026-11-27 担当D): ポンメェ's words (as atlas/rules/latrunculi.js) for the puzzles
-   of latrunculi/puzzles.json (BOOK.latrunculi in atlas/puzzles.js): "take a counter within N moves" (Seneca rules: an enclosed
+   of board/latrunculi/puzzles.json (BOOK.latrunculi in atlas/puzzles.js): "take a counter within N moves" (Seneca rules: an enclosed
    counter is turned face down and removed at the start of the encloser's next turn), the opponent defending with its most
    stubborn reply (engine.js goalReply, the same as the 2D).
    The rule of every 詰め problem (claude/game-conventions-addendum.md): no "right / wrong" in the middle; the result only when the
    goal is reached or can no longer be reached. After a move off the solution the defender answers and the words name what is on
-   the board (latrunculi/pzwhy.js facts: wEnd · wLastPen · wLastBlk · wLast · wFree · wTook · wHit · wRun — {n} the moves left,
-   {c} the side to move). The languages without their own lines for those fall back to latrunculi/pzwhy.js (the 2D's 14 languages).
+   the board (board/latrunculi/pzwhy.js facts: wEnd · wLastPen · wLastBlk · wLast · wFree · wTook · wHit · wRun — {n} the moves left,
+   {c} the side to move). The languages without their own lines for those fall back to board/latrunculi/pzwhy.js (the 2D's 14 languages).
    Checked by tools/lesson-verify-latrunculi.js (⑦⑧⑨).
    window.AtlasLatrPz = { T, text() } · module.exports the same (Node). */
 (function () {
@@ -63,10 +63,10 @@
     ar: { p1: 'الأسود', p2: 'الأبيض', hi: 'آفي! أنا باون لامب. لنحسب خطوة بخطوة حصارًا لا يستطيع الخصم إنقاذه مع ألغاز لاترونكولي!', goal: '<b>دور {c}: خذ قطعة من الخصم في عدد النقلات المحدد ({n}).</b> القطعة المحاصرة تُرفع في بداية دورك التالي؛ والخصم يدافع بعناد.', mid: 'تحرك الخصم إلى العلامة الذهبية. النقلات المتبقية: {n}. أي قطعة الآن؟', solved: 'أحسنت، أخذت قطعة دون أن تخسر واحدة! واصل هكذا!', ans: 'اضغط «الإجابة» لرؤية الحل.', 'pz.hint1': 'النقلات المتبقية: {n}. بعد الحصار، احسب هل يستطيع الخصم محاصرة قطعة لك وإنقاذ قطعته.', 'pz.hintText': 'ابدأ بقطعة متوهجة.', 'pz.checking': 'همم، أحسب…', 'pz.showing': 'إليك الحل، ماع!', 'pz.answerDone': 'هذا هو الحل. جرّب بنفسك الآن!' },
   };
   const WK = ['wEnd', 'wLastPen', 'wLastBlk', 'wLast', 'wFree', 'wTook', 'wHit', 'wRun'];
-  const why = () => (typeof window !== 'undefined' && window.LatrPzWhy) || (typeof require === 'function' ? (() => { try { return require('../../latrunculi/pzwhy.js'); } catch (e) { return null; } })() : null);
+  const why = () => (typeof window !== 'undefined' && window.LatrPzWhy) || (typeof require === 'function' ? (() => { try { return require('../../board/latrunculi/pzwhy.js'); } catch (e) { return null; } })() : null);
   const pick = (x, j) => Array.isArray(x) ? x[(j | 0) % x.length] : x;
   const fill = (s, v) => v ? String(s).replace(/\{(\w+)\}/g, (_, q) => v[q] != null ? v[q] : '') : s;
-  // a line of ポンメェ (variant j); the board facts in a language without its own: latrunculi/pzwhy.js (the 2D's 14 languages)
+  // a line of ポンメェ (variant j); the board facts in a language without its own: board/latrunculi/pzwhy.js (the 2D's 14 languages)
   const text = (lang, k, j, v) => {
     const L = T[lang] || T.en; let x = L[k];
     if (x == null && WK.includes(k) && lang !== 'en') { const W = why(); if (W && W.T[lang] && W.T[lang][k] != null) x = W.T[lang][k]; }

@@ -1,7 +1,7 @@
 /* =====================================================================
    Liar's dice on the portal's 3D table (2026-12-05) — Perudo rules (ones wild, palifico, calza), 2–6 players, you and the AI.
    · The board card: Lv.1 … Lv.20 (card/liarsdice/ai.js, the same for every computer player), the number of players (2–6, default 4).
-   · Table play: start(ctx) runs the game with ../liarsdice/engine.js (LD: the rules) and ../liarsdice/ai.js (LDAI.decide, a few
+   · Table play: start(ctx) runs the game with ../card/liarsdice/engine.js (LD: the rules) and ../card/liarsdice/ai.js (LDAI.decide, a few
      milliseconds a move — on the page, no worker). The words are the 2D page's own (card/liarsdice/i18n.js + i18n-more.js, 14 languages,
      read into a sandbox).
    · The round: every cup rattles (shaken, the dice sound) and is turned over onto the cloth; yours is lifted aside and your dice

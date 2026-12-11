@@ -1,11 +1,11 @@
 /* Agon puzzles on the 3D table (2026-11-27 担当F): キンダイスン's words (as atlas/rules/agon.js) for the puzzles of
-   agon/puzzles.json (BOOK.agon in atlas/puzzles.js): "win within N" — the queen on the throne with the six cells round it held
+   board/agon/puzzles.json (BOOK.agon in atlas/puzzles.js): "win within N" — the queen on the throne with the six cells round it held
    by her guards, the opponent defending with its most stubborn reply (engine.js duelReply, the same as the 2D).
    The rule of every 詰め problem (claude/game-conventions-addendum.md): no "right / wrong" in the middle; the result only when the
    game is won or the win can no longer be reached. After a move off the solution the defender answers and the words name what is
-   on the board (agon/pzwhy.js facts: wEmpty · wLastQ · wLastG · wLose · wTookQ · wTookG · wReloc · wBlock · wRun · wPass — {g} the
+   on the board (board/agon/pzwhy.js facts: wEmpty · wLastQ · wLastG · wLose · wTookQ · wTookG · wReloc · wBlock · wRun · wPass — {g} the
    guards on the inner ring, {r} the guards sandwiched, {n} the moves left, {c} the side to move). The languages without their own
-   lines for those fall back to agon/pzwhy.js (the 2D's 14 languages). Checked by tools/lesson-verify-agon.js (⑦⑧⑨).
+   lines for those fall back to board/agon/pzwhy.js (the 2D's 14 languages). Checked by tools/lesson-verify-agon.js (⑦⑧⑨).
    window.AtlasAgonPz = { T, text() } · module.exports the same (Node). */
 (function () {
   'use strict';
@@ -66,10 +66,10 @@
     ar: { p1: 'الأبيض', p2: 'الأسود', hi: 'هاو هاو! أنا غولد باب. لنحسب خطوة بخطوة كيف نوصل الملكة إلى العرش مع ألغاز آغون!', goal: '<b>دور {c}: افز في عدد النقلات المحدد ({n}).</b> الملكة على العرش وحراسك في الخانات الست حولها يعني الفوز؛ والخصم يدافع بعناد.', mid: 'تحرك الخصم إلى العلامة الذهبية. النقلات المتبقية: {n}. أي قطعة الآن؟', solved: 'أحسنت، الملكة على عرشها ومحروسة! واصل هكذا!', ans: 'اضغط «الإجابة» لرؤية الحل.', 'pz.hint1': 'النقلات المتبقية: {n}. بعد كل نقلة، انظر أين يستطيع الخصم محاصرتك أو دخول حلقة العرش.', 'pz.hintText': 'ابدأ بقطعة متوهجة.', 'pz.checking': 'همم، أحسب…', 'pz.showing': 'إليك الحل، هاو!', 'pz.answerDone': 'كان هذا هو الحل. جرّب بنفسك الآن!' },
   };
   const WK = ['wEmpty', 'wLastQ', 'wLastG', 'wLose', 'wTookQ', 'wTookG', 'wReloc', 'wBlock', 'wRun', 'wPass'];
-  const why = () => (typeof window !== 'undefined' && window.AgonPzWhy) || (typeof require === 'function' ? (() => { try { return require('../../agon/pzwhy.js'); } catch (e) { return null; } })() : null);
+  const why = () => (typeof window !== 'undefined' && window.AgonPzWhy) || (typeof require === 'function' ? (() => { try { return require('../../board/agon/pzwhy.js'); } catch (e) { return null; } })() : null);
   const pick = (x, j) => Array.isArray(x) ? x[(j | 0) % x.length] : x;
   const fill = (s, v) => v ? String(s).replace(/\{(\w+)\}/g, (_, q) => v[q] != null ? v[q] : '') : s;
-  // a line of キンダイスン (variant j); the board facts in a language without its own: agon/pzwhy.js (the 2D's 14 languages)
+  // a line of キンダイスン (variant j); the board facts in a language without its own: board/agon/pzwhy.js (the 2D's 14 languages)
   const text = (lang, k, j, v) => {
     const L = T[lang] || T.en; let x = L[k];
     if (x == null && WK.includes(k) && lang !== 'en') { const W = why(); if (W && W.T[lang] && W.T[lang][k] != null) x = W.T[lang][k]; }

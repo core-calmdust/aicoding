@@ -158,7 +158,7 @@ function gameLevel(raw, ls) {
 }
 
 function fgPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/foxgeese-pz.js')), E = require(path.join(ROOT, 'foxgeese/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/foxgeese-pz.js')), E = require(path.join(ROOT, 'board/foxgeese/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/puzzles.json'), 'utf8'));
   E.setRule(PZ.rule);
   return PZ.themes.map((T, ti) => {
     const N = {}, tx = (k, v) => F.text('ja', k, N[k] = N[k] == null ? ti * 2 : N[k] + 1, v);   // (= atlas/puzzles.js fgT: each line's variants in turn)
@@ -179,7 +179,7 @@ function fgPuzzleTexts() {
 //  and the cheer when solved, and for each of the first 5 puzzles the words after its first wrong move (the engine's duelReply, the
 //  fact why() names; a win in 1: the last-move words) — scored as a lesson; whose move from the puzzle (side 1 / 2)
 function knPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/konane-pz.js')), E = require(path.join(ROOT, 'konane/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/konane-pz.js')), E = require(path.join(ROOT, 'board/konane/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/puzzles.json'), 'utf8'));
   E.setRule(PZ.rule);
   const name = c => c === 2 ? '白' : '黒';
   return PZ.themes.map((T, ti) => {
@@ -202,7 +202,7 @@ function knPuzzleTexts() {
 //  and the cheer when solved, and for each of the first 5 puzzles the words after its first wrong move (the engine's duelReply, the
 //  fact why() names) — scored as a lesson; whose move from the puzzle (side 1 = 白 / 2 = 黒)
 function ugPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/ugolki-pz.js')), E = require(path.join(ROOT, 'ugolki/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/ugolki-pz.js')), E = require(path.join(ROOT, 'board/ugolki/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/puzzles.json'), 'utf8'));
   E.setRule('c33');
   const name = c => c === 2 ? '黒' : '白';
   return PZ.themes.map((T, ti) => {
@@ -223,9 +223,9 @@ function ugPuzzleTexts() {
 // (2026-11-27 担当F) the 3D agon puzzles: per theme as a player meets it (atlas/puzzles.js agMoved with キンダイスン's words,
 //  atlas/games/agon-pz.js): the greeting + goal, the hints, after a right move the reply line (no praise on the way: the 詰め rule)
 //  and the cheer when solved, and for each of the first 5 puzzles the words after its first wrong move (the defender's reply
-//  engine.js duelReply, the fact agon/pzwhy.js facts() names) — scored as a lesson; whose move from the puzzle (1 = 白 / 2 = 黒)
+//  engine.js duelReply, the fact board/agon/pzwhy.js facts() names) — scored as a lesson; whose move from the puzzle (1 = 白 / 2 = 黒)
 function agPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/agon-pz.js')), W = require(path.join(ROOT, 'agon/pzwhy.js')), E = require(path.join(ROOT, 'agon/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'agon/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/agon-pz.js')), W = require(path.join(ROOT, 'board/agon/pzwhy.js')), E = require(path.join(ROOT, 'board/agon/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/agon/puzzles.json'), 'utf8'));
   E.setRule('std');
   const name = c => c === 2 ? '黒' : '白';
   return PZ.themes.map((T, ti) => {
@@ -247,9 +247,9 @@ function agPuzzleTexts() {
 // (2026-11-27 担当D) the 3D latrunculi puzzles: per theme as a player meets it (atlas/puzzles.js ltMoved with ポンメェ's words,
 //  atlas/games/latrunculi-pz.js): the greeting + goal, the hints, after a right move the reply line (no praise on the way: the 詰め
 //  rule) and the cheer when solved, and for each of the first 5 puzzles the words after its first wrong move (the defender's reply
-//  engine.js goalReply, the fact latrunculi/pzwhy.js facts() names) — scored as a lesson; whose move from the puzzle (1 = 黒 / 2 = 白)
+//  engine.js goalReply, the fact board/latrunculi/pzwhy.js facts() names) — scored as a lesson; whose move from the puzzle (1 = 黒 / 2 = 白)
 function ltPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/latrunculi-pz.js')), W = require(path.join(ROOT, 'latrunculi/pzwhy.js')), E = require(path.join(ROOT, 'latrunculi/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'latrunculi/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/latrunculi-pz.js')), W = require(path.join(ROOT, 'board/latrunculi/pzwhy.js')), E = require(path.join(ROOT, 'board/latrunculi/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/latrunculi/puzzles.json'), 'utf8'));
   const name = c => c === 2 ? '白' : '黒';
   return PZ.themes.map((T, ti) => {
     const N = {}, tx = (k, v) => F.text('ja', k, ti * 2 + (N[k] = N[k] == null ? 0 : N[k] + 1) * (1 + Math.floor(ti / 5)), v);   // (= atlas/puzzles.js ltT: each line's variants in turn)
@@ -271,9 +271,9 @@ function ltPuzzleTexts() {
 // (2026-11-25 担当D) the 3D fanorona puzzles: per theme as a player meets it (atlas/puzzles.js faMoved with チェッカニ's words,
 //  atlas/games/fanorona-pz.js): the greeting + goal, the hints, after a right move the reply line (no praise on the way: the 詰め rule)
 //  and the cheer when solved, and for each of the first 5 puzzles the words after its first wrong move (the defender's reply
-//  fanorona/pzwhy.js pick, the fact facts() names) — scored as a lesson; whose move from the puzzle (side 1 = 白 / 2 = 黒)
+//  board/fanorona/pzwhy.js pick, the fact facts() names) — scored as a lesson; whose move from the puzzle (side 1 = 白 / 2 = 黒)
 function faPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/fanorona-pz.js')), V = require('./lesson-verify-fanorona.js'), W = require(path.join(ROOT, 'fanorona/pzwhy.js')), E = require(path.join(ROOT, 'fanorona/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'fanorona/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/fanorona-pz.js')), V = require('./lesson-verify-fanorona.js'), W = require(path.join(ROOT, 'board/fanorona/pzwhy.js')), E = require(path.join(ROOT, 'board/fanorona/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/fanorona/puzzles.json'), 'utf8'));
   V.init();
   const name = c => c === 2 ? '黒' : '白', lead = (p, c) => p.count(c) - p.count(3 - c);
   return PZ.themes.map((T, ti) => {
@@ -296,13 +296,13 @@ function faPuzzleTexts() {
   });
 }
 // (2026-11-24 担当D, 追42) the 3D janggi mates: per theme of 2 moves or more, the goal, the hint, the praise after a right move and, for the
-//  first 5 puzzles, ショウギツネ's words after the first wrong (not taken back) move: the engine's reply and its fact (janggi/pzwhy.js,
+//  first 5 puzzles, ショウギツネ's words after the first wrong (not taken back) move: the engine's reply and its fact (board/janggi/pzwhy.js,
 //  AtlasJanggiPz.why.ja as atlas/puzzles.js jgStray says it), with reach / noreach from the solver — scored as a lesson
 // (2026-11-25 報告, 追84) the engine's reply is drawn with a fixed seed: level 6 has noise and slips (Math.random), and the same main
 //  scored janggi/pz 98.3 and 95.8 (mate2 98 ↔ 88) on two runs. The same data must give the same score.
 const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };   // (mulberry32)
 function jgPuzzleTexts() {
-  const V = require('./lesson-verify-janggi.js'), E = V.engine(), W = require(path.join(ROOT, 'janggi/pzwhy.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/puzzles.json'), 'utf8'));
+  const V = require('./lesson-verify-janggi.js'), E = V.engine(), W = require(path.join(ROOT, 'board/janggi/pzwhy.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/puzzles.json'), 'utf8'));
   const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'atlas/games/janggi-pz.js'), 'utf8'))(w);
   const J = w.AtlasJanggiPz.ja, OWN = w.AtlasJanggiPz.why.ja, L = w.AtlasPuzzleLines.janggi.ja, fill = (x, v) => String(x).replace(/\{(\w+)\}/g, (_, k) => v[k] != null ? v[k] : '');
   let jn = 0; const N = {}, tx = k => { const x = J[k]; return Array.isArray(x) ? x[N[k] = N[k] == null ? 0 : N[k] + 1, N[k] % x.length] : x; };   // (= BOOK.janggi.tx: the variants in turn)

@@ -1,7 +1,7 @@
 /* =====================================================================
    Agon (Queen's Guard, London 1842) on the 3D table — six boards and six sets of pieces (2026-12-10: the four historical /
    premium ones added to the first two; boards and pieces picked apart — Table3D.BOARDS.agon / PIECES.agon)
-   (agon/tools/gen_art.py writes agon/img/3d-<look>-c|n|r.webp: the unlit colours, a normal map of
+   (board/agon/tools/gen_art.py writes board/agon/img/3d-<look>-c|n|r.webp: the unlit colours, a normal map of
    its height field, roughness / metalness):
      'folk'       an American folk-art panel: milk paint on one thick pine board, a hundred years of
                   hands on it — craquelure, paint worn to the gesso and to the wood, a split along the
@@ -22,9 +22,9 @@
                   margin, a brass sunburst on the throne; brass bun feet
      'guilloche'  a court jeweller's, c. 1900: translucent enamel over engine-turned gold (royal blue / oyster rings), a ruby throne
                   with rose-cut diamonds, seed pearls round the field, chased-gold wreaths; gold ball feet
-   (agon/tools/gen_art_lux.py: img/3d-<look>-c|n|r.webp, the sides 3d-<look>-s|sn|sr.webp)
+   (board/agon/tools/gen_art_lux.py: img/3d-<look>-c|n|r.webp, the sides 3d-<look>-s|sn|sr.webp)
    Sets: 'bone' (bone / ebony, the Victorian board's), 'folk' (milk paint, the folk board's), and with faces from
-   agon/tools/gen_art_lux_pc.py (img/3p-<set>-<1|2>-<g|q>-c|n|r.webp): 'onyx' (white / black onyx, a pietra dura flower, gold
+   board/agon/tools/gen_art_lux_pc.py (img/3p-<set>-<1|2>-<g|q>-c|n|r.webp): 'onyx' (white / black onyx, a pietra dura flower, gold
    crowns), 'steel' (modern, the slate board's: White stainless steel, Black blackened steel, spun faces; the queens an inlaid hexagon of
    the other metal; it replaced the Tunbridge mosaic set, 2026-12-10), 'boulle' (White brass with a red-shell fleuron,
    Black red shell with a brass fleuron: the two panels of one cut; brass crowns), 'enamel' (oyster / midnight-blue guilloché enamel in gold, seed pearls, gold crowns)
@@ -48,7 +48,7 @@
   // the set a board brings when no set was ever picked (the first two boards had their own pieces)
   const SET_OF = { victorian: 'bone', folk: 'folk', pietra: 'onyx', slate: 'steel', boulle: 'boulle', guilloche: 'enamel' };
   const curSet = look => { try { const P = X.PIECES && X.PIECES.agon; if (P) return P.get(); } catch (e) {} return SET_OF[look] || 'bone'; };
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../agon/img/', s).href; } catch (e) {} return '../agon/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/agon/img/', s).href; } catch (e) {} return '../board/agon/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   function phys(o) {   // lite: the standard shader (no clearcoat)
@@ -287,7 +287,7 @@
       const rim = g.createRadialGradient(c, c, W * .38, c, c, W * .5); rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, side === 1 ? 'rgba(120,85,45,.55)' : 'rgba(150,110,60,.4)'); g.fillStyle = rim; g.fillRect(0, 0, W, W);
     });
   }
-  // the premium sets' faces (agon/tools/gen_art_lux_pc.py): colour, normal map, roughness / metalness
+  // the premium sets' faces (board/agon/tools/gen_art_lux_pc.py): colour, normal map, roughness / metalness
   const fmaps = {};
   function faceMaps(set, side, q) {
     const key = set + side + q; if (fmaps[key]) return fmaps[key];
@@ -345,7 +345,7 @@
     const crown = mat('crown' + side, () => phys(side === 1 ? { map: grainTex('agEbony', [30, 25, 22], [58, 44, 34], 1.6), color: 0xffffff, roughness: .26, metalness: 0, clearcoat: .7, clearcoatRoughness: .12, envMapIntensity: 1.1 } : { color: '#efe3c4', roughness: .3, metalness: 0, clearcoat: .5, clearcoatRoughness: .2, envMapIntensity: 1.1 }));
     return { body, face: null, crown };
   }
-  // kind: 1 White guard, 2 White queen, 3 Black guard, 4 Black queen (agon/app.js)
+  // kind: 1 White guard, 2 White queen, 3 Black guard, 4 Black queen (board/agon/app.js)
   function piece(set, kind) {
     set = setOk(set === 'victorian' ? 'bone' : set);   // (the first boards' names were their sets' too)
     const TT = T(), g = new TT.Group(), side = kind <= 2 ? 1 : 2, queen = kind === 2 || kind === 4, M = pieceMats(set, side), faced = !!M.face, turned = set === 'bone';

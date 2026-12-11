@@ -8,7 +8,7 @@
                  gold corners and hinges; scarlet and ivory leather points
    Checkers: a polished metal ring (gold / platinum / silver) with an inset leather
    face (ivory, black, white, scarlet) — like the classic leather & walnut sets.
-   Units = the game's board units (backgammon/app.js G): the case is 15.85 × H
+   Units = the game's board units (board/backgammon/app.js G): the case is 15.85 × H
    (H = 12, or shorter in the game's flat PC / phone-landscape geometry); x = ux − W/2,
    z = uy − H/2, so the DOM board and the 3D field line up exactly.
    Registers into Table3D:
@@ -835,7 +835,7 @@
     const R = { 1: [0, 0], 6: [Math.PI, 0], 2: [-Math.PI / 2, 0], 5: [Math.PI / 2, 0], 3: [0, Math.PI / 2], 4: [0, -Math.PI / 2] }[v] || [0, 0];
     g.rotation.set(R[0], yaw, R[1], 'YXZ');
   }
-  // the game's own die layout (backgammon/dice3d.js FACES, its frame x right · y down the screen · z up → here x · z · y):
+  // the game's own die layout (board/backgammon/dice3d.js FACES, its frame x right · y down the screen · z up → here x · z · y):
   // used for the rolling dice of the skin (they follow Dice3D's physics) and for the resting-dice renders, so both match
   const GF = [[1, [0, 0, 1], [1, 0, 0], [0, 1, 0]], [6, [0, 0, -1], [1, 0, 0], [0, -1, 0]], [2, [1, 0, 0], [0, 1, 0], [0, 0, 1]], [5, [-1, 0, 0], [0, -1, 0], [0, 0, 1]], [3, [0, -1, 0], [1, 0, 0], [0, 0, 1]], [4, [0, 1, 0], [0, 0, 1], [1, 0, 0]]]
     .map(([v, n, u, w]) => ({ v, n: [n[0], n[2], n[1]], u: [u[0], u[2], u[1]], w: [w[0], w[2], w[1]] }));

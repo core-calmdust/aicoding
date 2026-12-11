@@ -1,19 +1,19 @@
 /* =====================================================================
    Gomoku & Renju on the portal.
    · The board card (levels, sides, modes): level names / descriptions come from
-     the game (gomoku/i18n.js: 15級 … 五段), ratings = the game's RT_LV.
+     the game (board/gomoku/i18n.js: 15級 … 五段), ratings = the game's RT_LV.
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D go board itself with the
-     full game's rules and AI — ../gomoku/engine.js on the page (renju rules: the
+     full game's rules and AI — ../board/gomoku/engine.js on the page (renju rules: the
      opening, black's forbidden 3-3 / 4-4 / overline, exactly five) and the same file
      as a Worker (alpha-beta + threat search + the neural evaluation, levels 1..20),
-     asked exactly as gomoku/app.js asks it ({ type:'think', rule, moves, level }).
+     asked exactly as board/gomoku/app.js asks it ({ type:'think', rule, moves, level }).
      ctx.mode 'pvp': two players take turns on one device (black first).
      Board: atlas/models/goban.js (look as chosen in the game's 3D skin, 'atlas-gomoku-look').
    Rendering is on demand: animations kick Table3D; nothing loops while idle.
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../gomoku/', VER = '?v=20261115nn';   // same file / version as gomoku/index.html → shared cache
+  const BASE = '../board/gomoku/', VER = '?v=20261115nn';   // same file / version as board/gomoku/index.html → shared cache
   const RULE = 'renju';
   // 種目 (2026-11-15): the card's pulldown — 1 連珠 · 2 標準 (exactly five, no forbidden points) · 3 自由 (five or more); the game reads ctx.size
   const RULES3 = ['renju', 'standard', 'free'], RN = {"ja":["ルール","連珠","標準","自由"],"en":["Rules","Renju","Standard","Freestyle"],"zh":["规则","连珠","标准","自由"],"ko":["규칙","렌주","표준","자유"],"es":["Reglas","Renju","Estándar","Libre"],"fr":["Règles","Renju","Standard","Libre"],"pt":["Regras","Renju","Padrão","Livre"],"de":["Regeln","Renju","Standard","Freistil"],"hi":["नियम","रेंजू","स्टैंडर्ड","फ़्रीस्टाइल"],"ar":["القواعد","رينجو","قياسي","حر"],"ru":["Правила","Рэндзю","Стандарт","Свободные"],"zh-TW":["規則","連珠","標準","自由"],"id":["Aturan","Renju","Standar","Bebas"],"tr":["Kurallar","Renju","Standart","Serbest"]};
@@ -28,7 +28,7 @@
       document.head.appendChild(s);
     }));
   }
-  // the game's own words (gomoku/i18n.js): forbidden points, the renju opening, the colours
+  // the game's own words (board/gomoku/i18n.js): forbidden points, the renju opening, the colours
   const TX = {"ja":{"f":"そこは黒の禁手（{k}）なので打てません。","k":["三三","四四","長連"],"o":["連珠ルールの1手目は天元（中央の h8）に打ちます。","連珠ルールの2手目は、天元のすぐ隣（8か所）に打ちます。","連珠ルールの3手目は、天元から2路以内に打ちます。"],"n":["黒","白"],"turn":"{p}の番","win":"{p}の勝ち","five":"五連","full":"盤が埋まって引き分け"},"en":{"f":"That point is forbidden for Black ({k}).","k":["3-3","4-4","overline"],"o":["In renju the first move goes on the centre point (h8).","In renju the second move goes right next to the centre (one of 8 points).","In renju the third move goes within two lines of the centre."],"n":["Black","White"],"turn":"{p} to move","win":"{p} wins","five":"Five in a row","full":"Board full: draw"},"zh":{"f":"该点是黑棋的禁手（{k}），不能下。","k":["三三","四四","长连"],"o":["连珠规则的第1手下在天元（中央的 h8）。","连珠规则的第2手下在天元紧邻的8个点之一。","连珠规则的第3手下在距天元2路以内。"],"n":["黑","白"],"turn":"轮到{p}","win":"{p}胜","five":"五连","full":"棋盘下满，和棋"},"ko":{"f":"그곳은 흑의 금수({k})라서 둘 수 없습니다.","k":["삼삼","사사","장목"],"o":["렌주 규칙의 1수째는 천원(중앙의 h8)에 둡니다.","렌주 규칙의 2수째는 천원 바로 옆(8곳)에 둡니다.","렌주 규칙의 3수째는 천원에서 2줄 이내에 둡니다."],"n":["흑","백"],"turn":"{p} 차례","win":"{p} 승리","five":"오목","full":"판이 가득 차 무승부"},"es":{"f":"Ese punto está prohibido para las negras ({k}).","k":["3-3","4-4","sobrelínea"],"o":["En renju la primera jugada va en el punto central (h8).","En renju la segunda jugada va justo al lado del centro (uno de 8 puntos).","En renju la tercera jugada va a dos líneas del centro como máximo."],"n":["Negras","Blancas"],"turn":"Turno: {p}","win":"Ganan {p}","five":"Cinco en línea","full":"Tablero lleno: tablas"},"fr":{"f":"Ce point est interdit pour Noir ({k}).","k":["3-3","4-4","overline"],"o":["Au renju, le premier coup se joue au point central (h8).","Au renju, le deuxième coup se joue juste à côté du centre (l'un des 8 points).","Au renju, le troisième coup se joue à deux lignes au plus du centre."],"n":["Noir","Blanc"],"turn":"Trait : {p}","win":"Victoire de {p}","five":"Cinq alignés","full":"Plateau plein : nulle"},"pt":{"f":"Esse ponto é proibido para as pretas ({k}).","k":["3-3","4-4","sobrelinha"],"o":["No renju o primeiro lance vai no ponto central (h8).","No renju o segundo lance vai logo ao lado do centro (um de 8 pontos).","No renju o terceiro lance vai a no máximo duas linhas do centro."],"n":["Pretas","Brancas"],"turn":"Vez: {p}","win":"Vitória das {p}","five":"Cinco em linha","full":"Tabuleiro cheio: empate"},"de":{"f":"Dieser Punkt ist für Schwarz verboten ({k}).","k":["3-3","4-4","Überlänge"],"o":["Bei Renju kommt der erste Zug auf den Mittelpunkt (h8).","Bei Renju kommt der zweite Zug direkt neben die Mitte (einer von 8 Punkten).","Bei Renju kommt der dritte Zug höchstens zwei Linien von der Mitte entfernt."],"n":["Schwarz","Weiß"],"turn":"{p} am Zug","win":"{p} gewinnt","five":"Fünf in einer Reihe","full":"Brett voll: Remis"},"hi":{"f":"वह बिंदु काले के लिए वर्जित है ({k})।","k":["3-3","4-4","ओवरलाइन"],"o":["रेंजू में पहली चाल केंद्र बिंदु (h8) पर होती है।","रेंजू में दूसरी चाल केंद्र के ठीक बगल में होती है (8 बिंदुओं में से एक)।","रेंजू में तीसरी चाल केंद्र से दो रेखाओं के भीतर होती है।"],"n":["काला","सफ़ेद"],"turn":"{p} की बारी","win":"{p} की जीत","five":"पाँच एक पंक्ति में","full":"बोर्ड भर गया: ड्रॉ"},"ar":{"f":"هذه النقطة محظورة على الأسود ({k}).","k":["3-3","4-4","خط طويل"],"o":["في رينجو تُلعب النقلة الأولى على نقطة المركز (h8).","في رينجو تُلعب النقلة الثانية بجوار المركز مباشرة (إحدى 8 نقاط).","في رينجو تُلعب النقلة الثالثة ضمن خطين من المركز."],"n":["الأسود","الأبيض"],"turn":"دور {p}","win":"فوز {p}","five":"خمسة في صف","full":"امتلأت الرقعة: تعادل"}, "ru": { "f": "Для чёрных эта точка запрещена ({k}).", "k": ["3-3", "4-4", "длинный ряд"], "o": ["В рэндзю первый ход делается в центр (h8).", "В рэндзю второй ход — вплотную к центру (одна из 8 точек).", "В рэндзю третий ход — не дальше двух линий от центра."], "n": ["Чёрные", "Белые"], "turn": "Ход: {p}", "win": "{p} побеждают", "five": "Пять в ряд", "full": "Доска заполнена: ничья" }, "zh-TW": { "f": "那一點是黑方的禁手（{k}）。", "k": ["三三", "四四", "長連"], "o": ["連珠的第1手要下在天元（h8）。", "連珠的第2手要下在天元旁邊（8個點之一）。", "連珠的第3手要下在距天元2路以內。"], "n": ["黑方", "白方"], "turn": "輪到{p}", "win": "{p}獲勝", "five": "五連", "full": "棋盤已滿：和局" }, "id": { "f": "Titik itu terlarang bagi Hitam ({k}).", "k": ["3-3", "4-4", "baris berlebih"], "o": ["Dalam renju langkah pertama di titik tengah (h8).", "Dalam renju langkah kedua tepat di sebelah tengah (salah satu dari 8 titik).", "Dalam renju langkah ketiga dalam dua garis dari tengah."], "n": ["Hitam", "Putih"], "turn": "Giliran {p}", "win": "{p} menang", "five": "Lima berderet", "full": "Papan penuh: seri" }, "tr": { "f": "O nokta Siyah için yasak ({k}).", "k": ["3-3", "4-4", "uzun sıra"], "o": ["Renju'da ilk hamle merkez noktaya (h8) yapılır.", "Renju'da ikinci hamle merkezin hemen yanına (8 noktadan biri) yapılır.", "Renju'da üçüncü hamle merkeze iki çizgi uzaklık içinde yapılır."], "n": ["Siyah", "Beyaz"], "turn": "Sıra: {p}", "win": "{p} kazandı", "five": "Beşli sıra", "full": "Tahta doldu: berabere" }};
 
   // a slate / shell stone set down on kaya: a sharp "pachi" and a short woody thud (respects the portal's sound switch)
@@ -225,7 +225,7 @@
     ctx.el.addEventListener('click', onClick);
 
     /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-13): a position from the puzzles / lessons, no AI; the caller judges each move
-       (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver and the evaluation come from the game's worker, as gomoku/app.js
+       (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver and the evaluation come from the game's worker, as board/gomoku/app.js
        asks them ({ type: 'solve' | 'analyze', rule, start, moves }) ---------- */
     let pzOn = false, pzMarks = [], pzW = null, pzJ = 0;
     const pzReq = msg => new Promise(res => {
@@ -248,7 +248,7 @@
       all.forEach(([m, col], i) => later(() => place(m, col, true), 40 + i * 28));
       later(() => { showMarks(); pzWait(); if (PZ.ready) PZ.ready(); }, 40 + all.length * 28 + 380);
     }
-    // an "obvious mistake" in a puzzle (gomoku/app.js pzBlunder): '' | 'opp' (the opponent's five is not stopped) | 'four' (VCF: not a four) | 'threat' (neither four nor three)
+    // an "obvious mistake" in a puzzle (board/gomoku/app.js pzBlunder): '' | 'opp' (the opponent's five is not stopped) | 'four' (VCF: not a four) | 'threat' (neither four nor three)
     const fiveCells = (p, col) => { const out = []; for (let q = 0; q < 225; q++) if (!p.at(q) && p.cls[col][E.M2I[q]] === E.C.FIVE) out.push(q); return out; };
     const winCell = (p, col) => { for (let q = 0; q < 225; q++) if (!p.at(q) && p.cls[col][E.M2I[q]] === E.C.F4 && !(col === 1 && p.renju && p.forbidden(q))) return true; return false; };
     function blunder(m, vcf) {

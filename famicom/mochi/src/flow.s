@@ -531,6 +531,8 @@ stage_next:
   cmp #4
   bcs :+
   inc g_stage
+  lda #MUS_START          ; every stage opens with the start jingle, as in the arcade (loadStage)
+  jsr mus_play
   SCRCALL intro_enter
   rts
 : SCRCALL round_end

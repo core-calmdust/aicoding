@@ -1,6 +1,6 @@
 /* =====================================================================
    Patolli — the lessons on the 3D board (atlas/lessons3d.js DATA.patolli, 2026-11-24 担当C).
-   patolli/lessons.json (Bell's rules: rebuilt with the exact win chances of every reachable position — patolli/tools/patolli_exact.c,
+   board/patolli/lessons.json (Bell's rules: rebuilt with the exact win chances of every reachable position — board/patolli/tools/patolli_exact.c,
    gen_lessons_v2.js — and checked by tools/lesson-verify.js patolli) on the 3D mat, told by ダイスン (Dicepup, the guide of the rules
    tour atlas/rules/patolli.js). Progress = the full game's aicoding-patolli-lessons { id: { best, pass } }.
    Japanese: ダイスン's own words — every reason is a fact of the board (an arm end and the throw again, the exact throw home, the
@@ -79,8 +79,8 @@
     const D = {
       LKEY: 'aicoding-patolli-lessons', data: null,
       load() {
-        const eng = window.PatolliEngine ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = '../patolli/engine.js?v=2'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
-        return this.p || (this.p = Promise.all([getJ('../patolli/lessons.json?v=20261124c'), eng]).then(([d]) => { this.data = d; return this; }).catch(e => { this.p = null; throw e; }));
+        const eng = window.PatolliEngine ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = '../board/patolli/engine.js?v=2'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
+        return this.p || (this.p = Promise.all([getJ('../board/patolli/lessons.json?v=20261124c'), eng]).then(([d]) => { this.data = d; return this; }).catch(e => { this.p = null; throw e; }));
       },
       list(kind, lang) {
         if (kind === 'open') return [];
@@ -134,7 +134,7 @@
         return { id, title: tx(s.title, lang), intro, ramp, RU, probs, first: +key === 0,
           save: pts => { const pr = J(this.LKEY, {}), o = pr[id] || { best: 0, pass: false }, pass = pts >= 75; pr[id] = { best: Math.max(o.best || 0, pts), pass: !!o.pass || pass }; put(this.LKEY, pr); return pass; } };
       },
-      points(P, u, p) { const from = Array.isArray(u) ? u[0] : u; return from === p.ans ? 20 : 0; },   // (= patolli/app-learn.js: only the best move is right — 追3)
+      points(P, u, p) { const from = Array.isArray(u) ? u[0] : u; return from === p.ans ? 20 : 0; },   // (= board/patolli/app-learn.js: only the best move is right — 追3)
       introPos(c) { const s = this.data.steps.find(x => x.id === c.id); if (!s || !s.diagram) return null; return { pos: this.pos(s.diagram.s, null, s.diagram.marks || [], true) }; },
       rampPos(it) { return D.pos(it.s || null, it.k === 'try' && it.kind !== 'choice' ? it.n : it.k === 'explain' ? it.n : null, [], it.k !== 'try' || it.kind === 'choice'); },
       rampBody: (it, lang) => it.b,

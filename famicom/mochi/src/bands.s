@@ -38,7 +38,7 @@ ntaddr2:
   bcc :+
   sbc #30
   sta ptr
-  lda #$08                ; $2800, and nt_copy + 1024
+  lda #$02                ; $2800 and nt_copy + 1024 ($08 after the two rol below)
   bne :++
 : sta ptr
   lda #0
@@ -77,7 +77,7 @@ ntaddr:
   bcc :+
   sbc #30
   sta ptr
-  lda #$08
+  lda #$02                ; $08 after the two rol
   bne :++
 : sta ptr
   lda #0

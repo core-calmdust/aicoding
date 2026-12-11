@@ -2,7 +2,7 @@
    チャトラジ（4人制チャトランガ）on the portal's 3D table.
    · The board card: AI strength Lv.1–15, the rule (sizes): 1 同盟戦・棒サイコロ · 2 同盟戦・6面サイコロ · 3 同盟戦・サイコロなし ·
      4 4人ばらばら・点数戦.
-   · Table play: start(ctx) plays with ../chaturaji/engine.js on the page and ../chaturaji/worker.js for the AI. You are red; your
+   · Table play: start(ctx) plays with ../board/chaturaji/engine.js on the page and ../board/chaturaji/worker.js for the AI. You are red; your
      partner (green) and the two enemies are AIs (みんなで: every army on this device). The board turns so that your army is
      in front of you. Each turn: tap the long dice (or the roll button beside them) — they tumble onto the frame beside the
      army whose turn it is — then tap a glowing piece and a square. The end-turn button sits beside the dice too.
@@ -13,7 +13,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../chaturaji/', VER = '?v=4';
+  const BASE = '../board/chaturaji/', VER = '?v=4';
   // (2026-12-05 ユーザー「一人で二つ操作するモードが欲しい」) 5: the partnership game with stick dice, you playing red and green
   const SIZES = [1, 2, 3, 4, 5], RULE_OF = { 1: 'biruni', 2: 'cube', 3: 'nodice', 4: 'ffa', 5: 'biruni' }, DUO = 5;
   const I = () => window.CHT_I18N || {};
@@ -38,7 +38,7 @@
     ar: ['لتعلّم التحريك', 'حين تتقن حماية الملك', 'لمن يقرأ احتمالات النرد', 'للأقوياء: يحسب رميات الخصم'],
   };
   // the AI's rating per level (claude/chaturaji-spec.md: a dice game — no ceiling level; fitted to the self-play ladder, Lv.1 600 → Lv.15 1225)
-  const RATING = [0, 600, 675, 740, 800, 845, 885, 920, 960, 1005, 1045, 1085, 1125, 1160, 1195, 1225];   // (= chaturaji/app.js RT_LV: fitted to the self-play ladder — dice keep the ladder narrow)
+  const RATING = [0, 600, 675, 740, 800, 845, 885, 920, 960, 1005, 1045, 1085, 1125, 1160, 1195, 1225];   // (= board/chaturaji/app.js RT_LV: fitted to the self-play ladder — dice keep the ladder narrow)
   function levelInfo(n, lang) { const b = n <= 3 ? 0 : n <= 7 ? 1 : n <= 11 ? 2 : 3; return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], rating: RATING[n] }; }
 
   /* ---------- sound: wood and bone ---------- */
@@ -368,7 +368,7 @@
     const onRz = () => dockPos(); addEventListener('resize', onRz);
 
     /* ---------- begin ---------- */
-    // a puzzle / lesson: P = { b: [64], d: [a, b], me, o? } (chaturaji/puzzles.json · lessons.json)
+    // a puzzle / lesson: P = { b: [64], d: [a, b], me, o? } (board/chaturaji/puzzles.json · lessons.json)
     let pzRes = null, pzSpec = null;
     function pzState0(P0) { const s = E.newGame('biruni', P0.o || null); s.b = Int8Array.from(P0.b); s.turn = P0.me; s.ph = 'roll'; s.ctrl = [0, 1, 2, 3].map(k => E.kingOn(s, k) ? k : -1); if (s.ctrl[P0.me] < 0) s.ctrl[P0.me] = P0.me; s.kc = s.ctrl.map(c => c < 0 ? 1 : 0); E.roll(s, P0.d); return s; }
     const pzUsed = () => hist.filter(h => h.m).length;
@@ -417,7 +417,7 @@
         state: () => Object.assign(pzState(), { st: st && E.toJSON(st) }),
         engine: () => st,
       },
-      _debug: { pos: j => { tok++; st = E.fromJSON(j); hist.length = 0; sel = -1; hintM = null; over = false; lift(false); dockHide(); rebuild(); placeDice(st.turn, st.dice, st.used); hud(); next(); },   // (tests: chaturaji/tools/buttons3d.js)
+      _debug: { pos: j => { tok++; st = E.fromJSON(j); hist.length = 0; sel = -1; hintM = null; over = false; lift(false); dockHide(); rebuild(); placeDice(st.turn, st.dice, st.used); hud(); next(); },   // (tests: board/chaturaji/tools/buttons3d.js)
         st: () => st, busy: () => ({ busy, tok, stopped, over, pend: Object.keys(wcb).length, wk: !!wk, level }), commit: m => commit(m), roll: () => userRoll(), at: i => { const [x, z] = P(i); return project(x, z, Y); }, dice: () => { const [x, z] = trayXZ(st.turn, 0); return project(x, z, Y); }, duo: () => ({ duo, facing, mine: [0, 1, 2, 3].filter(k => humanSeat(k)) }) },
     };
     window.__chaturajiTable = api;
@@ -428,7 +428,7 @@
   /* =====================================================================
      パズル and レッスン on the table (the card's tabs: atlas/app.js calls dailyHtml / bookSheet / dailyNext and lessonHtml /
      lessonSheet / lessonNext, sets Atlas3D.chaturaji.pending and starts the table). The same puzzles, lessons, words and records as
-     the 2D page (../chaturaji/puzzles.json · lessons.json · lessons.js; 'aicoding-chaturaji-puzzles' { 'theme:j': stars },
+     the 2D page (../board/chaturaji/puzzles.json · lessons.json · lessons.js; 'aicoding-chaturaji-puzzles' { 'theme:j': stars },
      'aicoding-chaturaji-daily', 'aicoding-chaturaji-lessons'), told by マユラン in the common guide panel (.rgd).
      ===================================================================== */
   const PZKEY = 'aicoding-chaturaji-puzzles', DKEY = 'aicoding-chaturaji-daily';

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// (2026-11-27 担当F) Agon puzzles (agon/puzzles.json — "win within N": the queen on the throne with the six guards round it; 2D
-// agon/app.js puzzleMove) checked with the game's own exact solver (agon/engine.js duelGood / duelMin / duelReply — the page's worker
+// (2026-11-27 担当F) Agon puzzles (board/agon/puzzles.json — "win within N": the queen on the throne with the six guards round it; 2D
+// board/agon/app.js puzzleMove) checked with the game's own exact solver (board/agon/engine.js duelGood / duelMin / duelReply — the page's worker
 // runs the same functions, so the 2D accepts exactly the first moves found here and the defender plays the reply found here).
 // Every puzzle, ①〜⑨ and 追1〜追88 (claude/lesson-quality.md):
 //  ① the stored answer wins within n own moves whatever the defence, and there is no win in fewer (duelMin = n); no search ran
@@ -15,7 +15,7 @@
 //    mean d at least the one before's and the last stage's above the first's.
 //  ⑦⑧ the main line (the 2D's answer: the first winning move in the engine's order, the defender's duelReply) at every stage: every
 //    wrong move — on the last move it does not win; before it, after the defender's reply the attacker no longer wins within the
-//    moves left (duelGood with a big budget is empty) and agon/pzwhy.js facts() names what the reply did (captured the queen /
+//    moves left (duelGood with a big budget is empty) and board/agon/pzwhy.js facts() names what the reply did (captured the queen /
 //    guards, placed a captured piece back, stepped into the ring round the throne …) — recounted here on the board.
 //  ⑨ the 2D keeps the 詰め rule (no take-back, no right move shown, no praise on the way: lesson-verify.js pz88 lists agon as
 //    DONE) and says the pzwhy words; the words exist in 14 languages with the same placeholders.
@@ -23,8 +23,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'agon/engine.js'));
-const W = require(path.join(ROOT, 'agon/pzwhy.js'));
+const E = require(path.join(ROOT, 'board/agon/engine.js'));
+const W = require(path.join(ROOT, 'board/agon/pzwhy.js'));
 E.setRule('std');
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const BUD = 6e7, N = 91, STAGE = 10;
@@ -127,7 +127,7 @@ function checkFacts(f, o) {
 function poolOf(PZ) {
   const pool = [];
   PZ.themes.forEach(T => T.puzzles.forEach((P, j) => pool.push({ tag: T.id + '#' + (j + 1), b: P.s.b, side: P.s.side })));
-  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'agon/lessons.json'), 'utf8'));
+  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/agon/lessons.json'), 'utf8'));
   (LS.steps || []).forEach(st => [...(st.problems || []), ...(st.ramp || [])].forEach((P, j) => { if (P && P.s && typeof P.s.b === 'string' && P.s.b.length === N) pool.push({ tag: 'lesson ' + st.id + '#' + (j + 1), b: P.s.b, side: P.s.side }); }));
   return pool;
 }
@@ -135,21 +135,21 @@ function poolOf(PZ) {
 function dist(A, B) { let md = 99; for (const mp of MAPS) for (const sw of [0, 1]) { const s = sw ? 3 - B.side : B.side, d = diff(A.b, sym(B.b, mp, sw)); if (d < md && (d > 0 || s === A.side)) md = d; } return md; }
 function texts(add) {
   for (const L of LANGS) {
-    const T = W.T[L]; if (!T) { add('pzwhy', -1, `⑨ agon/pzwhy.js has no ${L}`); continue; }
+    const T = W.T[L]; if (!T) { add('pzwhy', -1, `⑨ board/agon/pzwhy.js has no ${L}`); continue; }
     for (const k of ['answer'].concat(W.KEYS)) {
       if (!T[k]) { add('pzwhy', -1, `⑨ ${L}.${k} missing`); continue; }
       const ph = s => (s.match(/\{\w+\}/g) || []).sort().join('');
       if (ph(T[k]) !== ph(W.T.ja[k])) add('pzwhy', -1, `⑨ ${L}.${k} placeholders differ from ja`);
     }
   }
-  const app = fs.readFileSync(path.join(ROOT, 'agon/app.js'), 'utf8');
-  if (!/AgonPzWhy/.test(app)) add('2D', -1, '⑨ agon/app.js does not use AgonPzWhy');
+  const app = fs.readFileSync(path.join(ROOT, 'board/agon/app.js'), 'utf8');
+  if (!/AgonPzWhy/.test(app)) add('2D', -1, '⑨ board/agon/app.js does not use AgonPzWhy');
   const P88 = require('./lesson-verify-pz88.js');
   if (!P88.DONE.includes('agon')) add('2D', -1, '⑨ lesson-verify-pz88.js DONE does not list agon');
   texts3d(add);
 }
 // (2026-11-27 担当F) the 3D table: キンダイスン's words (atlas/games/agon-pz.js) — every line in 14 languages (the board facts of a
-// language without its own: agon/pzwhy.js), each variant with the placeholders of the 2D's words; the facts without a red mark
+// language without its own: board/agon/pzwhy.js), each variant with the placeholders of the 2D's words; the facts without a red mark
 // (wEmpty · wLastQ · wLastG · wPass) never speak of one and the others name it (ja / en: ⑦ the words say what is on the board); the
 // line after a right move (mid) has no praise (追91); atlas/puzzles.js plays the 2D's reply and says facts() (agMoved), and the table
 // loads both files (atlas/lazy.js)
@@ -174,11 +174,11 @@ function texts3d(add, A) {
   }
   const pz = fs.readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8'), lz = fs.readFileSync(path.join(ROOT, 'atlas/lazy.js'), 'utf8');
   if (!/async function agMoved[\s\S]{0,1200}W\.facts\(/.test(pz)) add('3D', -1, '⑨ atlas/puzzles.js agMoved does not say AgonPzWhy facts');
-  if (!/"agon": \[[^\]]*agon\/pzwhy\.js[^\]]*games\/agon-pz\.js/.test(lz)) add('3D', -1, '⑨ atlas/lazy.js does not load agon/pzwhy.js and games/agon-pz.js for agon');
+  if (!/"agon": \[[^\]]*agon\/pzwhy\.js[^\]]*games\/agon-pz\.js/.test(lz)) add('3D', -1, '⑨ atlas/lazy.js does not load board/agon/pzwhy.js and games/agon-pz.js for agon');
 }
 function verify(opt) {
   opt = opt || {};
-  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'agon/puzzles.json'), 'utf8'));
+  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'board/agon/puzzles.json'), 'utf8'));
   const out = [], rows = [];
   const add = (id, j, m) => out.push({ theme: id, q: j + 1, msg: m });
   // ⑤ the pool
@@ -214,7 +214,7 @@ module.exports = { verify, analyze, dist, poolOf, MAPS, sym, THEME, texts3d };
 if (require.main === module) {
   const a = process.argv.slice(2), gv = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (a.includes('--selftest')) {
-    const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'agon/puzzles.json'), 'utf8'));
+    const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/agon/puzzles.json'), 'utf8'));
     const T0 = PZ.themes.find(T => T.id === 'w3'), P = T0.puzzles[0];
     const cases = [];
     { const p0 = E.Pos.from(P.s), w = p0.moves().find(m => m !== P.a); cases.push(['a wrong stored answer', 'w3', Object.assign({}, P, { a: w }), /①/]); }

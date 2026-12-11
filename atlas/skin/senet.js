@@ -1,5 +1,5 @@
 /* =====================================================================
-   Senet — portal skin (senet/?skin=atlas)
+   Senet — portal skin (board/senet/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, lessons, puzzles, review, coach…). This file:
      • draws the game box (atlas/models/senet.js: Tutankhamun's ebony casket on its lion-legged stand; its top is the 2D board's
        own picture, so the design tab's four boards all work in 3D) with the 3D table; the camera is aligned to the DOM board
@@ -107,7 +107,7 @@ html.atlas-sn .sn3dnote b{display:block;font-size:14px;color:#2b3044;margin-bott
 
   const skin = AtlasSkin.init({
     margin: 0.12,
-    board: document.getElementById('board') || frameEl,   // (the board itself: when the phone focus slides it inside the frame, the 3D box follows — senet/app.js Z2)
+    board: document.getElementById('board') || frameEl,   // (the board itself: when the phone focus slides it inside the frame, the 3D box follows — board/senet/app.js Z2)
     outer: r => ({ top: r.top, height: r.height }),
     guide: '../images/atlas/g-dice.webp', guideFallback: '../images/atlas/senet.webp',
     bubbles: [['lsPrompt', 'lsFb'], ['pzGoal', 'pzStatus']],
@@ -299,7 +299,7 @@ html.atlas-sn #bdRow button.sn3b::after{content:'3D';position:absolute;top:6px;i
   }
   function stickPlaces(side) {   // four sticks lying across the strip, side by side
     const b = B2.stickBox(O, side), cy = b[1] + b[3] / 2, out = [];
-    // across the strip where the page keeps the (hidden) 2D sticks: PC lays them at the left with the count beside them (senet/app.js placeDock)
+    // across the strip where the page keeps the (hidden) 2D sticks: PC lays them at the left with the count beside them (board/senet/app.js placeDock)
     let cx = b[0] + b[2] / 2;
     const dk = document.getElementById('diceDock'), hs = document.getElementById('diceHost');
     if (O !== 'v' && dk && hs && dk.style.flexDirection === 'row') { const r = dk.getBoundingClientRect(), h = hs.getBoundingClientRect(); if (r.width > 0) cx = b[0] + b[2] * Math.min(.5, Math.max(.12, (h.left + h.width / 2 - r.left) / r.width)); }

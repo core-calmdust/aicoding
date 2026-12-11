@@ -33,7 +33,7 @@ const AD = {
       probs: O.sets.flatMap(g => (g.problems || []).map((P, j) => ({ set: g.id, q: j + 1, done: DONE.has(g.id), pos: E.Pos.from(P.s), ok: (P.sc || []).filter(x => pts20(P.sc, x[0])).map(x => x[0]) }))) };
   },
   xiangqi() {
-    const E = require(path.join(ROOT, 'xiangqi/engine.js')), CU = require(path.join(ROOT, 'xiangqi/tools/op_curate.js')), O = J('xiangqi/openings.json');
+    const E = require(path.join(ROOT, 'board/xiangqi/engine.js')), CU = require(path.join(ROOT, 'board/xiangqi/tools/op_curate.js')), O = J('board/xiangqi/openings.json');
     const rows = f => f.split(' ')[0].split('/').map(r => r.replace(/\d/g, d => '.'.repeat(+d)));
     const sc = c => (c === '.' ? c : c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase());
     const key = p => { const f = p.fen(), R = rows(f), s = f.split(' ')[1], m = R.map(r => [...r].reverse().join('')), V = [[R, s], [m, s]];
@@ -73,7 +73,7 @@ const AD = {
       probs: O.sets.flatMap(s => { const idx = s.drill || s.problems.map((P, k) => k); return idx.map((k, j) => ({ set: s.id, q: s.drill ? j + 1 : k + 1, done: !!s.drill, pos: E.Pos.fromFEN(s.problems[k].fen), ok: ok(s.problems[k]) })); }) };
   },
   gomoku() {
-    const G = require('./lesson-verify-gmopen.js'), E = require(path.join(ROOT, 'gomoku/engine.js')), O = J('gomoku/openings.json');
+    const G = require('./lesson-verify-gmopen.js'), E = require(path.join(ROOT, 'board/gomoku/engine.js')), O = J('board/gomoku/openings.json');
     // a position = { b: Set, w: Set } of cells (15×15); the key: the 8 symmetries and any shift, by the stones' places
     const SY = [(x, y) => [x, y], (x, y) => [-x, y], (x, y) => [x, -y], (x, y) => [-x, -y], (x, y) => [y, x], (x, y) => [-y, x], (x, y) => [y, -x], (x, y) => [-y, -x]];
     const key = p => minOf(SY.map(T => { const s = []; p.b.forEach(m => s.push([1, ...T(m % 15, (m / 15) | 0)])); p.w.forEach(m => s.push([2, ...T(m % 15, (m / 15) | 0)]));
@@ -86,7 +86,7 @@ const AD = {
       probs: O.sets.flatMap(s => (s.problems || []).map((P, j) => ({ set: s.id, q: j + 1, done: !!s.verified, pos: pos(P), ok: (P.sc || []).filter(x => G.pts(P.sc, x[0], G.WINT || W) === 20).map(x => E.sqOf(x[0])) }))) };
   },
   connect4() {
-    const L = J('connect4/lessons.json'), MAIN = '44444432655555323332267623526661117777711';
+    const L = J('board/connect4/lessons.json'), MAIN = '44444432655555323332267623526661117777711';
     const mir = s => [...s].map(c => String(8 - +c)).join('');
     // the position = the board of a move string; the key: the board (columns bottom-up) and its mirror
     const bd = s => { const g = [[], [], [], [], [], [], []]; [...s].forEach((c, i) => g[+c - 1].push(i & 1 ? 'o' : 'x')); return g.map(c => c.join('')).join('|'); };
@@ -111,13 +111,13 @@ const AD = {
     return { key, after: (s, m) => s + m, start: () => '', legal, name: (s, m) => m, lines: ST.map(st => [st.ln.moves, st.mv]), probs };
   },
   hex() {   // (2026-11-25 担当B) the key: the board size, the 180° turn, the board flipped on its long diagonal with the colours swapped
-    const E = require(path.join(ROOT, 'hex/engine.js')), O = J('hex/openings.json'), WINT = 29000;
+    const E = require(path.join(ROOT, 'board/hex/engine.js')), O = J('board/hex/openings.json'), WINT = 29000;
     const key = p => { const n = p.n, b = p.spec().b, V = [], rot = [...b].reverse().join('');
       V.push(b + p.side + (p.swapOk ? 's' : ''), rot + p.side + (p.swapOk ? 's' : ''));
       if (!p.swapOk) { const sw = { '.': '.', r: 'b', b: 'r' }, tr = []; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) tr.push(sw[b[c * n + r]]);
         const t = tr.join(''); V.push(t + (3 - p.side), [...t].reverse().join('') + (3 - p.side)); }
       return n + ':' + minOf(V) + (p.winner() ? '!' : ''); };
-    // the 20-point moves (= atlas/lessons3d.js HEX.points and hex/app.js problemPoints)
+    // the 20-point moves (= atlas/lessons3d.js HEX.points and board/hex/app.js problemPoints)
     const pts = (P, m) => { if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : (P.sc.length ? Math.min(...P.sc.map(e => e[1])) - 60 : -1000);
       const wr = v => v > WINT ? 1 : v < -WINT ? 0 : Math.max(0, Math.min(1, (v + 1000) / 2000));
@@ -128,7 +128,7 @@ const AD = {
       probs: O.sets.flatMap(g => (g.problems || []).map((P, j) => { const pos = E.Pos.from(P.s); return { set: g.id, q: j + 1, done: !!g.verified, pos, ok: pos.moves().filter(m => pts(P, m) === 20) }; })) };
   },
   backgammon() {   // (2026-11-25 担当B) a position seen by the side to move, with the roll; the lines = every item's lines (seq: the moves from the start)
-    const BV = require('./lesson-verify-bgopen.js'), { BG } = require(path.join(ROOT, 'backgammon/tools/load.js')), OP = J('backgammon/openings.json');
+    const BV = require('./lesson-verify-bgopen.js'), { BG } = require(path.join(ROOT, 'board/backgammon/tools/load.js')), OP = J('board/backgammon/openings.json');
     const START = '0000005030000500000000002000000050300005000000000020', hex = q => Array.from(q, v => v.toString(16)).join('');
     const dec = s => { const q = new Int8Array(52); for (let i = 0; i < 52; i++) q[i] = parseInt(s[i], 16) || 0; return q; }, flip = q => { const o = new Int8Array(52); o.set(q.slice(26), 0); o.set(q.slice(0, 26), 26); return o; };
     const play = (q, m) => { const r = q.slice(); for (let i = 0; i + 1 < m.length; i += 2) BG.apply(r, 0, m.charCodeAt(i) - 65, m.charCodeAt(i + 1) - 65); return r; };
@@ -137,7 +137,7 @@ const AD = {
       for (const m of L.slice(a, b).matchAll(/\b([ordh]\d\d\w?): '([^']*)'/g)) o[m[1]] = m[2]; return o; })(), cmp = [];
     const seen = [], probs = [], right = (y, b, rolled, tol) => (rolled ? y.ro : y.ply === 2) && (b.e - y.e <= tol + 1e-9 || (y.ro && b.e - y.e < 2 * Math.hypot(b.se, y.se)));
     for (const id in OP.items) { const it = OP.items[id];
-      // an opening roll's 2nd, 3rd … lines are the book's comparison plays: the 2D book (backgammon/op.js opLineEval) shows each with its
+      // an opening roll's 2nd, 3rd … lines are the book's comparison plays: the 2D book (board/backgammon/op.js opLineEval) shows each with its
       // deficit to the best (op.diff) and the 3D asks only the first line. Such a line is not a sample (見本) of the roll — only when it is
       // more than the tolerance behind on the same rollouts (so the book's own number says it is worse) AND the item's intro (BGJ_OP.intro,
       // the 3D's only words before the problem) says a play falls short (落ちる・次点・危険・及ばない). Otherwise it is a sample like any other.

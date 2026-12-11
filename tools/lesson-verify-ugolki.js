@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// (2026-11-24 担当D) Ugolki on the 3D table: the "win within N" puzzles (ugolki/puzzles.json; 2D ugolki/app.js puzzleMove, 3D
+// (2026-11-24 担当D) Ugolki on the 3D table: the "win within N" puzzles (board/ugolki/puzzles.json; 2D board/ugolki/app.js puzzleMove, 3D
 // atlas/puzzles.js BOOK.ugolki) checked with an exact solver of this file (its own recursion over the engine's move generator and
 // judge: the corner rule, Black's last move, the 40-move rule and the 80-move count all decide as in the game) against the engine's
 // duelGood (what the 2D and the 3D accept; it cuts "more pieces outside than moves left", which is wrong when the 40 / 80-move rule
@@ -10,7 +10,7 @@
 //  ② 1 or 2 winning first moves (both accepted); the best wrong move needs n+1 moves or more (the gap is printed: --rows).
 //  ③ 4 legal moves or more, 3 wrong first moves or more.
 //  ④ the theme: x2 n = 2 (both sides), w3…b5 = the side and n; the collection's promise (pz.desc: "simply racing forward never
-//    works"): the natural move (enter the corner, else the biggest step towards it — ugolki/tools/gen_duel.js greedy) loses.
+//    works"): the natural move (enter the corner, else the biggest step towards it — board/ugolki/tools/gen_duel.js greedy) loses.
 //  ⑤ no two positions (all the puzzles, the lesson problems and ramps) within 4 squares of each other under the board's symmetries
 //    (the diagonal through both corners, the half turn with the colours swapped).
 //  ⑥ easy → hard: d = the near misses (wrong first moves refuted by 1 or 2 replies only) × 2 + the wrong first moves; each theme in
@@ -19,13 +19,13 @@
 //    words say the pieces still outside (last) or the opponent's own last move (lastDraw); before it: the reply the 2D and the 3D
 //    play (E.duelReply) leaves no win within the moves left, and the words (atlas/games/ugolki-pz.js why()) name the board: far (k
 //    outside > n left), block (the opponent's b pieces on the corner), slow (alone it takes s > n), catch (alone s ≤ n), over.
-//  ⑨ the 2D says the same facts after a move off the solution (ugolki/app.js pzWhy, pz.why.* in 14 languages), never takes the move
+//  ⑨ the 2D says the same facts after a move off the solution (board/ugolki/app.js pzWhy, pz.why.* in 14 languages), never takes the move
 //    back nor shows the right move by itself (the 詰め rule of the addendum).
 // Usage: node tools/lesson-verify-ugolki.js [--json out.json] [--file puzzles.json] [--rows] [--selftest]   (also: node tools/lesson-verify.js ugolki)
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'ugolki/engine.js'));
+const E = require(path.join(ROOT, 'board/ugolki/engine.js'));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 E.setRule('c33');
 const R = E.R, HOMEL = E.HOMEL(), DIST = E.DIST();
@@ -64,7 +64,7 @@ const goodSet = (p, k, me) => p.moves().filter(m => m !== E.PASS && wins(p, m, k
 // the fewest own moves (≤ max) after which m still wins, or Infinity
 const needOf = (p, m, me, from, max) => { for (let k = from; k <= max; k++) if (wins(p, m, k, me)) return k; return Infinity; };
 const refutes = (p, m, k, me) => { const q = p.clone().play(m), j = E.judge(q); if (j.over) return j.winner === me ? 0 : 99; let n = 0; for (const r of q.moves()) { const z = q.clone().play(r), jz = E.judge(z); if (jz.over ? jz.winner !== me : !att(z, k - 1, me)) n++; } return n; };
-function greedy(pos) {   // ugolki/tools/gen_duel.js: enter the corner if possible, else the biggest step towards it
+function greedy(pos) {   // board/ugolki/tools/gen_duel.js: enter the corner if possible, else the biggest step towards it
   const me = pos.turn, T = E.target(me), D = DIST[me];
   let best = null, bg = -1e9;
   for (const m of pos.moves()) { const f = E.mFrom(m), t = E.mTo(m), g = (T[t] && !T[f] ? 100 : 0) + (D[f] - D[t]) * 3 - (T[f] ? 50 : 0); if (g > bg) { bg = g; best = m; } }
@@ -78,8 +78,8 @@ const symB = (b, f, sw) => { const o = Array(64).fill('.'); for (let i = 0; i < 
 const diff = (a, b) => { let n = 0; for (let i = 0; i < 64; i++) if (a[i] !== b[i]) n++; return n; };
 function verify(opt) {
   opt = opt || {};
-  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'ugolki/puzzles.json'), 'utf8'));
-  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/lessons.json'), 'utf8'));
+  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'board/ugolki/puzzles.json'), 'utf8'));
+  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/lessons.json'), 'utf8'));
   const UPZ = require(path.join(ROOT, 'atlas/games/ugolki-pz.js')), WHY = opt.why || UPZ.why, REPLY = opt.reply || ((q, left) => E.duelReply(q.spec(), [], left, 'c33').move);
   const out = [], rows = [];
   const add = (id, j, m) => out.push({ theme: id, q: j + 1, msg: m });
@@ -162,10 +162,10 @@ function verify(opt) {
   // ⑨ the 2D: the words after a move off the solution in every language, the move never taken back
   if (!opt.no2d) {
     const I = {}; LANGS.forEach(l => { I[l] = {}; });
-    const src = opt.i18n || ['i18n-ug.js', 'i18n-ug-more.js', 'i18n-ug-eu.js', 'i18n-ug-hiar.js', 'i18n-ug-pzwhy.js'].map(f => fs.readFileSync(path.join(ROOT, 'ugolki', f), 'utf8'));
-    const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'ugolki/app.js'), 'utf8');
-    if (!/function pzWhy\(/.test(app)) add('2D', -1, '⑦⑨ ugolki/app.js does not say why after a move off the solution (pzWhy)');
-    if (/moves = moves\.slice\(0, cur - 1\); cur = moves\.length; Pz\.used--/.test(app)) add('2D', -1, '⑨ ugolki/app.js takes a move off the solution back (the 詰め rule: play on, no right move shown)');
+    const src = opt.i18n || ['i18n-ug.js', 'i18n-ug-more.js', 'i18n-ug-eu.js', 'i18n-ug-hiar.js', 'i18n-ug-pzwhy.js'].map(f => fs.readFileSync(path.join(ROOT, 'board', 'ugolki', f), 'utf8'));
+    const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'board/ugolki/app.js'), 'utf8');
+    if (!/function pzWhy\(/.test(app)) add('2D', -1, '⑦⑨ board/ugolki/app.js does not say why after a move off the solution (pzWhy)');
+    if (/moves = moves\.slice\(0, cur - 1\); cur = moves\.length; Pz\.used--/.test(app)) add('2D', -1, '⑨ board/ugolki/app.js takes a move off the solution back (the 詰め rule: play on, no right move shown)');
     const all = src.join('\n');
     for (const k of ['far', 'block', 'slow', 'catch', 'over', 'last', 'lastDraw']) { const n = (all.match(new RegExp(`'pz\\.why\\.${k}'\\s*:`, 'g')) || []).length; if (n < LANGS.length) add('2D', -1, `⑨ pz.why.${k} in ${n} of ${LANGS.length} languages`); }
   }
@@ -173,7 +173,7 @@ function verify(opt) {
 }
 // --selftest: broken data must be caught
 function selftest() {
-  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/puzzles.json'), 'utf8'));
+  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/puzzles.json'), 'utf8'));
   const cut = d => { d.themes = d.themes.filter(T => T.id === 'x2' || T.id === 'w3').map(T => Object.assign(T, { puzzles: T.puzzles.slice(0, 12) })); return d; };
   const clone = () => cut(JSON.parse(JSON.stringify(base)));
   const F = require(path.join(ROOT, 'atlas/games/ugolki-pz.js'));

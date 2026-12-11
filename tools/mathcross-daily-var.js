@@ -47,7 +47,7 @@ function build(tier, id) {
   return pick.map(x => x.it);
 }
 if (process.argv[2] === '--one') { process.stdout.write(JSON.stringify(build(process.argv[3], process.argv[4]))); return; }
-const file = path.join(__dirname, '..', 'mathcross', 'daily-var.json');
+const file = path.join(__dirname, '..', 'puzzle', 'mathcross', 'daily-var.json');
 const out = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { v: 1, m: {}, h: {} };
 const JOBS = []; for (const t of ['m', 'h']) for (const id of RULES[t]) JOBS.push([t, id]);
 const only = process.argv.slice(2); const jobs = JOBS.filter(([t, id]) => !only.length || only.includes(id) || only.includes(t + ':' + id));

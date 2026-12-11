@@ -8,7 +8,7 @@
               glowing mallet balls and a puck with a light ring.
    · 'air' an air-hockey table (white glossy field with air holes), 'pinball' (purple sunburst, red frame), 'gear'
               (leather and brass gears, walnut frame), 'space' (stars and nebula, violet light) — 2026-11-10: each board has a
-              game of its own (hockey/engine.js BOARDS).
+              game of its own (board/hockey/engine.js BOARDS).
    Everything the special modes add (atlas/games/hockey.js shows / hides them): the turning bar (block), monsters,
    item tokens, bumpers, portals, goal shields.
    Units: K world units per cm (the 66 cm tray ≈ 9.2 world units long). Field coordinates as in hockey/engine.js.

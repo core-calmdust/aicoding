@@ -1,5 +1,5 @@
 /* =====================================================================
-   Nine Men's Morris — portal skin (morris/?skin=atlas)
+   Nine Men's Morris — portal skin (board/morris/?skin=atlas)
    The full morris page keeps every feature (AI, rated games, online play with the
    2D version, lessons, puzzles, the review box, analysis …). This file:
      • draws the jeweller's board (atlas/models/morris.js) with the 3D table. The camera

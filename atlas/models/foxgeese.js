@@ -1,7 +1,7 @@
 /* =====================================================================
    Fox and Geese on the 3D table — the 2D page's six designs in 3D (2026-11-19, remade from the 2D art of 2026-11-18):
    Table3D.BOARDS / PIECES.foxgeese, chosen in the full game's design tab and the portal's 盤 / 駒 rows.
-   Boards (the 2D page's rendered boards, foxgeese/img/2d/bd-<look>.webp — the lines and points are in the picture — on a slab
+   Boards (the 2D page's rendered boards, board/foxgeese/img/2d/bd-<look>.webp — the lines and points are in the picture — on a slab
    wrapped in the frame tile fr-<look>.webp; a light relief from the picture's own shading):
      'meadow' (the default) ひだまり牧場 · 'oak' オーク材 · 'bauhaus' アブストラクト · 'lux' 黒大理石と金 · 'norse' 北欧の石盤 · 'delft' デルフト焼き
    Pieces (the 2D page's piece pictures, img/2d/pc-<set>-f / -g.webp): each is cut out along the picture's outline and made into a
@@ -26,7 +26,7 @@
   const W = N + 2 * BX, H = N + 2 * BZ;
   const LOOKS = ['meadow', 'oak', 'bauhaus', 'lux', 'norse', 'delft'];
   const SETS = ['cute', 'wood', 'bauhaus', 'lux', 'norse', 'delft'];
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../foxgeese/img/2d/', s).href; } catch (e) {} return '../foxgeese/img/2d/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/foxgeese/img/2d/', s).href; } catch (e) {} return '../board/foxgeese/img/2d/'; })();
   const PV = { 'pc-wood-f': 4, 'pc-wood-g': 5 };   // (the 2D page's cache versions, so the browser shares the files)
   const url = k => IMG + k + '.webp?v=' + (PV[k] || (k.startsWith('pc-') ? 2 : 2));
   const lin = c => new (T().Color)(c).convertSRGBToLinear();

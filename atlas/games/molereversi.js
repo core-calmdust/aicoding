@@ -1,6 +1,6 @@
 /* =====================================================================
    モグラたたきリバーシ (Mole Whack Reversi) on the 3D table — real time, no turns (3D only: no 2D page).
-   · Rules, spawner, AI: ../molereversi/engine.js (MoleEngine). Board, moles, hammers: Table3D.MODELS.molereversi
+   · Rules, spawner, AI: ../board/molereversi/engine.js (MoleEngine). Board, moles, hammers: Table3D.MODELS.molereversi
      (atlas/models/molereversi.js). Spec: claude/molereversi-spec.md.
    · You are black, the AI white. Moles pop out of the squares where somebody can play; the helmet says whose: black, white, or
      half and half (both). Tap / click a mole of your colour → your disc goes in and flips, as in reversi. A mole of the other
@@ -96,10 +96,10 @@
       beep: hi => at((a, t) => { tone(a, t, hi ? 1320 : 660, 0, hi ? .32 : .15, .09, 'square'); }),
       win: () => at((a, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(a, t + i * .09, f, 0, .26, .08, 'triangle')); }),
       lose: () => at((a, t) => { [392, 330, 262].forEach((f, i) => tone(a, t + i * .11, f, 0, .22, .07, 'triangle')); }),
-      // the music (2026-12-11 ユーザー「モグラのBGMをこれにしてください」: フレンチカンカン, molereversi/snd/bgm.mp3, looped) — loaded when
+      // the music (2026-12-11 ユーザー「モグラのBGMをこれにしてください」: フレンチカンカン, board/molereversi/snd/bgm.mp3, looped) — loaded when
       // a game opens, on from the 「スタート！」 to the end; it fades out and holds its place while the window is away (the game
       // pauses then too: shared/focusgate.js), and starts again from there
-      bgmLoad() { const c = ac(); if (!c || bgmBuf) return; bgmBuf = 'loading'; fetch(new URL('../molereversi/snd/bgm.mp3?v=2', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { bgmBuf = b; if (bgmOn) this.bgmPlay(); }).catch(() => { bgmBuf = null; }); },
+      bgmLoad() { const c = ac(); if (!c || bgmBuf) return; bgmBuf = 'loading'; fetch(new URL('../board/molereversi/snd/bgm.mp3?v=2', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { bgmBuf = b; if (bgmOn) this.bgmPlay(); }).catch(() => { bgmBuf = null; }); },
       bgmStart() { bgmOn = true; bgmAt = 0; this.bgmPlay(); },
       bgmPlay() {
         const c = ac(); if (!c || !bgmOn || !bgmBuf || bgmBuf === 'loading' || bgmSrc || away()) return;
