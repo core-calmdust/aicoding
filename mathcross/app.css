@@ -1844,7 +1844,21 @@ html.pcz .mxr-top,html.pcz .mxr-copy,html.pcz .mxr-nav{zoom:min(var(--pcz),1.25)
 .brow.dvar .bth .vbg{position:absolute;bottom:-4px;inset-inline-end:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:6px;background:var(--cc);color:#fff;font:700 10.5px var(--num);font-style:normal;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .brow .bt .dvn{display:inline-block;margin-inline-start:8px;padding:1px 8px;border-radius:99px;background:var(--cc);color:#fff;font-size:11.5px;font-weight:800;vertical-align:2px;white-space:nowrap}
 .lv small.dvs,.lvrow.big .lv small.dvs{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--cc);color:#fff;font-weight:800;line-height:1.4;max-width:100%}
-/* (2026-12-11 ユーザー「大きくなってない」— iPhone Safari) phones: the rule course's sheet is never shorter than about its own width. On a short screen (Safari's bars) the sheet only got what the words, tiles and buttons left, so the board fit itself small; now the sheet keeps its floor and the rest scrolls under it. The intro, tools and finish keep their own rows. */
+/* (2026-12-11 ユーザー「極力スクロールしないで済むようなレイアウトにしてほしい（大きさはOK）」) phones, a rule step: the sheet stays as large and the step fits one
+   screen — a tighter top and step dots, a smaller number and title, the words at 14.5px, lower tiles and buttons; the words take only their own
+   height (not the tallest page's) and the sheet gets the rest, never less than min(screen width - 40px, 46% of the screen height). */
 @media (max-width:760px){
-  .mxr:not(.is-read):not(.is-tools):not(.is-last){grid-template-rows:auto minmax(min(calc(100vw - 24px),64svh),1fr) var(--txh,auto) auto auto;overflow-y:auto;overscroll-behavior:contain}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last){grid-template-rows:auto minmax(min(calc(100vw - 40px),46svh),1fr) auto auto auto;overflow-y:auto;overscroll-behavior:contain}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-top{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:0}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-x{width:34px;height:34px}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-steps{height:34px}.mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-steps button{width:28px;height:28px;font-size:13px}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-head{padding-top:6px}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-ti{gap:8px;margin:0 0 2px}.mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-no{font-size:20px}.mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-ti h2{font-size:17px}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-body{font-size:14.5px;line-height:1.55}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-q{margin-top:6px;padding:6px 10px;font-size:13.5px;line-height:1.4}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-tk{padding-top:6px}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-tile{min-height:46px;font-size:22px}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-fb{min-height:1.7em;padding-top:4px;font-size:13.5px}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-nav{padding-top:6px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-nav .btn{min-height:44px;font-size:15.5px}
 }

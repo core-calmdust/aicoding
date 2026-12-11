@@ -1309,16 +1309,16 @@
       // the binding and backing: rose-and-cream stripe on a soft pad
       const bind = M({ map: canvasTex('qtBind', 256, 256, (c, W) => { c.fillStyle = '#c96f63'; c.fillRect(0, 0, W, W);
         c.fillStyle = 'rgba(255,240,226,.55)'; for (let k = -W; k < W * 2; k += 32) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + 14, 0); c.lineTo(k + 14 - W, W); c.lineTo(k - W, W); c.fill(); } weave(c, W, W, .1); }), roughness: .9, bump: false });
-      const B = N * U + .7; g.add(mesh(RB(B, .3, B, .14, 3), bind, 0, .15, 0));
+      const B = N * U + .7; g.add(mesh(RT(B, .3, B, .14, 2, 4, 1), bind, 0, .15, 0));   // (RT: the light rounded block, open underneath)
       const H0 = .3, PH = .3, top = H0 + PH;
       const cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
-      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const p = mesh(RB(U - .04, PH, U - .04, .22, 3), fabM[REG[i][j]], cx(j), H0 + PH / 2, cz(i)); p.rotation.y = (rnd() - .5) * .03; g.add(p); }
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const p = mesh(RT(U - .04, PH, U - .04, .15, 2, 3, 1), fabM[REG[i][j]], cx(j), H0 + PH / 2, cz(i)); p.rotation.y = (rnd() - .5) * .03; g.add(p); }
       // running stitches along the seams between two fabrics, on both sides, a little uneven like hand sewing
-      const thread = M({ color: 0xfff4e0, roughness: .7 });
+      const thread = M({ color: 0xfff4e0, roughness: .7 }), stGeo = share(new TT.CylinderGeometry(.026, .026, 1, 4, 1, true, 0, Math.PI));   // (the half that shows above the cloth: one shared geometry, stretched to each stitch)
       const stitchRow = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(3, Math.round(L / .14)), ang = Math.atan2(z1 - z0, x1 - x0);
         for (let k = 0; k < n; k += 2) { const t = (k + .5 + (rnd() - .5) * .25) / n, l = .09 + rnd() * .03;
-          const st = mesh(new TT.CylinderGeometry(.026, .026, l, 6), thread, x0 + (x1 - x0) * t, top + .004 + (rnd() - .5) * .008, z0 + (z1 - z0) * t);
-          st.rotation.set(0, -ang, Math.PI / 2); st.castShadow = false; g.add(st); } };
+          const st = mesh(stGeo, thread, x0 + (x1 - x0) * t, top + .004 + (rnd() - .5) * .008, z0 + (z1 - z0) * t);
+          st.scale.y = l; st.rotation.set(0, -ang, Math.PI / 2); st.castShadow = false; g.add(st); } };
       const IN = .22;
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
         if (j < N - 1 && REG[i][j] !== REG[i][j + 1]) { const x = -half + (j + 1) * U, z0 = cz(i) - U / 2 + .24, z1 = cz(i) + U / 2 - .24; stitchRow(x - IN, z0, x - IN, z1); stitchRow(x + IN, z0, x + IN, z1); }
@@ -1327,7 +1327,7 @@
       // the gold stars: puffy (bevelled) five-point stars, laid flat on their patches
       const gold = M({ color: 0xf2bd3f, roughness: .3, metalness: .35, clearcoat: .8 });
       const starShape = (R, k0 = .48) => { const sh = new TT.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R * k0 : R; const x = Math.cos(a) * r, y = Math.sin(a) * r; k ? sh.lineTo(x, y) : sh.moveTo(x, y); } sh.closePath(); return sh; };
-      const starGeo = new TT.ExtrudeGeometry(starShape(.4), { depth: .08, bevelEnabled: true, bevelThickness: .06, bevelSize: .05, bevelSegments: 4, curveSegments: 4 }); starGeo.center();
+      const starGeo = new TT.ExtrudeGeometry(starShape(.4), { depth: .08, bevelEnabled: true, bevelThickness: .06, bevelSize: .05, bevelSegments: 2, curveSegments: 1 }); starGeo.center();
       STARS.forEach(([i, j]) => { const st = mesh(starGeo, gold, cx(j), top + .09, cz(i)); st.rotation.set(-Math.PI / 2, 0, (rnd() - .5) * .4); g.add(st); });
       // the sixth star still to sew: a dashed chalk outline on its patch
       const chalk = M({ color: 0xfffaf0, roughness: .9 }), o = starShape(.4).getPoints();
@@ -1336,13 +1336,13 @@
           d.rotation.y = Math.atan2(b.y - a.y, b.x - a.x); d.castShadow = false; g.add(d); } }
       // the needle with its gold thread, on its way to the last star
       const steel = M({ color: 0xd7dde4, roughness: .18, metalness: .9 }), nd = new TT.Group();
-      const shaft = mesh(new TT.CylinderGeometry(.03, .03, 1.3, 12), steel); shaft.rotation.z = Math.PI / 2; nd.add(shaft);
-      const tip = mesh(new TT.ConeGeometry(.03, .18, 12), steel, .74, 0, 0); tip.rotation.z = -Math.PI / 2; nd.add(tip);
-      const eye = mesh(new TT.TorusGeometry(.055, .018, 8, 16), steel, -.7, 0, 0); eye.rotation.x = Math.PI / 2; nd.add(eye);
+      const shaft = mesh(new TT.CylinderGeometry(.03, .03, 1.3, 8), steel); shaft.rotation.z = Math.PI / 2; nd.add(shaft);
+      const tip = mesh(new TT.ConeGeometry(.03, .18, 8, 1, true), steel, .74, 0, 0); tip.rotation.z = -Math.PI / 2; nd.add(tip);
+      const eye = mesh(new TT.TorusGeometry(.055, .018, 6, 12), steel, -.7, 0, 0); eye.rotation.x = Math.PI / 2; nd.add(eye);
       const ex = cx(TODO[1]) + .95, ez = cz(TODO[0]) - .9; nd.position.set(ex + .25, top + .1, ez - .02); nd.rotation.y = 2.4; g.add(nd);
       const eyeW = new TT.Vector3(-.7, 0, 0).applyAxisAngle(new TT.Vector3(0, 1, 0), 2.4).add(nd.position);
       const curve = new TT.CatmullRomCurve3([eyeW, new TT.Vector3(eyeW.x + .3, top + .45, eyeW.z + .4), new TT.Vector3(cx(TODO[1]) + .55, top + .25, cz(TODO[0]) - .2), new TT.Vector3(cx(TODO[1]) + .2, top + .03, cz(TODO[0]) + .05)]);
-      const th = mesh(new TT.TubeGeometry(curve, 40, .018, 6, false), M({ color: 0xe8b13a, roughness: .5 })); th.castShadow = false; g.add(th);
+      const th = mesh(new TT.TubeGeometry(curve, 24, .018, 5, false), M({ color: 0xe8b13a, roughness: .5 })); th.castShadow = false; g.add(th);
       return g;
     },
     zeroone() {   // ゼロイチならべ (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 board on a maple tray with a mint
@@ -1358,10 +1358,10 @@
       const maple = M({ map: canvasTex('zoMaple', 512, 512, (c, W, H) => { c.fillStyle = '#e2bf8c'; c.fillRect(0, 0, W, H);
         for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '150,100,50' : '255,236,200'},${(.05 + rnd() * .09).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .04) * 3, W, 1 + rnd() * 2); }
         for (let k = 0; k < 4; k++) { const x = rnd() * W, y = rnd() * H; c.strokeStyle = 'rgba(140,90,40,.16)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 30, 9, 0, 0, 7); c.stroke(); } }), roughness: .5, clearcoat: .35, clearcoatRoughness: .45, bump: false });
-      const B = N * U + 1.0; g.add(mesh(RB(B, .5, B, .24, 3), maple, 0, .25, 0));
+      const B = N * U + 1.0; g.add(mesh(RT(B, .5, B, .24, 2, 4, 1), maple, 0, .25, 0));   // (RT: the light rounded block, open underneath)
       const felt = M({ map: canvasTex('zoFelt', 256, 256, (c, W) => { c.fillStyle = '#bfe3d6'; c.fillRect(0, 0, W, W);
         for (let k = 0; k < 1400; k++) { c.fillStyle = `rgba(${rnd() < .5 ? '60,120,100' : '255,255,255'},${(rnd() * .08).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * W, 2, 2); } }), roughness: .95, bump: false });
-      g.add(mesh(RB(N * U + .2, .06, N * U + .2, .1, 2), felt, 0, .5, 0));
+      g.add(mesh(RT(N * U + .2, .06, N * U + .2, .03, 1, 2), felt, 0, .5, 0));
       const H0 = .53, cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
       const sideM = {}, topM = {};
       [0, 1].forEach(d => { sideM[d] = M({ color: COL[d][1], roughness: .3, clearcoat: .6 });
@@ -1369,21 +1369,21 @@
           c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.ellipse(W * .32, W * .24, W * .3, W * .1, -.4, 0, 7); c.fill();   // (the glaze's shine)
           c.font = '700 168px Fredoka, "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
           c.fillStyle = 'rgba(0,0,0,.16)'; c.fillText(String(d), W / 2 + 4, W / 2 + 14); c.fillStyle = CR; c.fillText(String(d), W / 2, W / 2 + 10); }), roughness: .28, clearcoat: .6, bump: false }); });
-      const tile = d => mesh(RB(U - .14, .36, U - .14, .2, 3), [sideM[d], sideM[d], topM[d], sideM[d], sideM[d], sideM[d]]);
+      const tile = (d, loose) => mesh(loose ? RB(U - .14, .36, U - .14, .18, 2) : RT(U - .14, .36, U - .14, .18, 2, 3, 2), [sideM[d], sideM[d], topM[d], sideM[d], sideM[d], sideM[d]]);   // (loose: one whose underside can show)
       const holeM = M({ color: 0xa9d6c6, roughness: .9 });
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = cx(j), z = cz(i);
-        if (open(i, j)) { g.add(mesh(RB(U - .2, .05, U - .2, .14, 2), holeM, x, H0 + .03, z)); continue; }
+        if (open(i, j)) { g.add(mesh(RT(U - .2, .05, U - .2, .025, 1, 2), holeM, x, H0 + .03, z)); continue; }
         const t = tile(+SOL[i][j]); t.position.set(x, H0 + .18, z); t.rotation.y = (rnd() - .5) * .08; g.add(t); }
       // the chalk marks between the open cells: × (different) between the first two, = (the same) between the last two
       const markM = k => M({ map: canvasTex('zoMk' + k, 128, 128, (c, W) => { c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 2, 0, 7); c.fill();
         c.strokeStyle = '#3c6f63'; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath();
         if (k === 'x') { c.moveTo(40, 40); c.lineTo(88, 88); c.moveTo(88, 40); c.lineTo(40, 88); } else { c.moveTo(36, 50); c.lineTo(92, 50); c.moveTo(36, 80); c.lineTo(92, 80); } c.stroke(); }), roughness: .8, bump: false });
-      [['x', 3], ['=', 4]].forEach(([k, j]) => { const mk = mesh(new TT.CylinderGeometry(.26, .26, .08, 28), [M({ color: 0xf3ecdc, roughness: .8 }), markM(k), M({ color: 0xf3ecdc })], cx(j) + U / 2, H0 + .1, cz(5)); g.add(mk); });
+      [['x', 3], ['=', 4]].forEach(([k, j]) => { const mk = mesh(new TT.CylinderGeometry(.26, .26, .08, 20), [M({ color: 0xf3ecdc, roughness: .8 }), markM(k), M({ color: 0xf3ecdc })], cx(j) + U / 2, H0 + .1, cz(5)); g.add(mk); });
       // the 1 that goes in the first open cell, lifting off over it, a little turned
-      const hero = tile(+SOL[HERO[0]][HERO[1]]); hero.position.set(cx(HERO[1]) + .15, H0 + 1.9, cz(HERO[0]) + .1); hero.rotation.set(.26, -.3, -.14); g.add(hero);
+      const hero = tile(+SOL[HERO[0]][HERO[1]], true); hero.position.set(cx(HERO[1]) + .15, H0 + 1.9, cz(HERO[0]) + .1); hero.rotation.set(.26, -.3, -.14); g.add(hero);
       // spare tiles beside the tray: a little stack of 0s and a 1 leaning on it
       [[0, 0], [0, .37], [1, .74]].forEach(([d, y], k) => { const t = tile(d); t.position.set(B / 2 + 1.0 + (rnd() - .5) * .12, .18 + y, -1.4 + (rnd() - .5) * .12); t.rotation.y = .4 + k * .25; g.add(t); });
-      const lean = tile(1); lean.position.set(B / 2 + 1.1, .55, .1); lean.rotation.set(0, -.3, .5); g.add(lean);
+      const lean = tile(1, true); lean.position.set(B / 2 + 1.1, .55, .1); lean.rotation.set(0, -.3, .5); g.add(lean);
       return g;
     },
     sumcross() {   // サムクロス (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 sum-cross board on an oak tray — slate clue
@@ -1400,8 +1400,8 @@
       const oak = M({ map: canvasTex('smxOak', 512, 512, (c, W, H) => { c.fillStyle = '#c08a52'; c.fillRect(0, 0, W, H);
         for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '110,66,30' : '236,196,140'},${(.05 + rnd() * .1).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .05) * 2, W, 1 + rnd() * 2); }
         for (let k = 0; k < 5; k++) { const x = rnd() * W, y = rnd() * H; c.strokeStyle = 'rgba(110,66,30,.18)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 26, 8, 0, 0, 7); c.stroke(); } }), roughness: .55, clearcoat: .3, clearcoatRoughness: .5, bump: false });
-      const B = N * U + 1.0; g.add(mesh(RB(B, .5, B, .22, 3), oak, 0, .25, 0));
-      const well = mesh(RB(N * U + .16, .06, N * U + .16, .08, 2), M({ color: 0x6e4a2a, roughness: .8 }), 0, .5, 0); g.add(well);
+      const B = N * U + 1.0; g.add(mesh(RT(B, .5, B, .22, 2, 4, 1), oak, 0, .25, 0));   // (RT: the light rounded block, open underneath)
+      const well = mesh(RT(N * U + .16, .06, N * U + .16, .03, 1, 2), M({ color: 0x6e4a2a, roughness: .8 }), 0, .5, 0); g.add(well);
       const H0 = .52, cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
       const slateSide = M({ color: 0x2b3650, roughness: .5, clearcoat: .25 }), creamSide = M({ color: 0xeadcbc, roughness: .75 });
       const clueTop = (a, d) => M({ map: canvasTex('smxC' + a + '-' + d, 256, 256, (c, W) => {
@@ -1418,14 +1418,14 @@
       const blank = M({ color: 0x2b3650, roughness: .55 });
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = at(i, j), x = cx(j), z = cz(i);
         if (v === '#') { const a = run(i, j, 0, 1), d = run(i, j, 1, 0), h = .52;
-          g.add(mesh(RB(U - .08, h, U - .08, .16, 2), [slateSide, slateSide, a || d ? clueTop(a, d) : blank, slateSide, slateSide, slateSide], x, H0 + h / 2, z)); continue; }
-        const hole = i === HOLE[0] && j === HOLE[1], h = hole ? .26 : .4, t = mesh(RB(U - .1, h, U - .1, .16, 2), [creamSide, creamSide, cellTop(hole ? 0 : +v), creamSide, creamSide, creamSide], x, H0 + h / 2, z);
+          g.add(mesh(RT(U - .08, h, U - .08, .16, 2, 3, 2), [slateSide, slateSide, a || d ? clueTop(a, d) : blank, slateSide, slateSide, slateSide], x, H0 + h / 2, z)); continue; }
+        const hole = i === HOLE[0] && j === HOLE[1], h = hole ? .26 : .4, t = mesh(RT(U - .1, h, U - .1, Math.min(.16, h / 2), 2, 3, 2), [creamSide, creamSide, cellTop(hole ? 0 : +v), creamSide, creamSide, creamSide], x, H0 + h / 2, z);
         t.rotation.y = (rnd() - .5) * .03; g.add(t); }
       // the missing digit: its tile lifting off, a little turned, over its empty cell
       const hv = +at(HOLE[0], HOLE[1]), heroTop = M({ map: canvasTex('smxH' + hv, 256, 256, (c, W) => { c.fillStyle = '#d0543d'; c.fillRect(0, 0, W, W);
         c.fillStyle = '#fff'; c.font = '700 150px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(hv), W / 2, W / 2 + 8); }), roughness: .35, clearcoat: .5, bump: false });
       const heroSide = M({ color: 0xc8462f, roughness: .35, clearcoat: .5 });
-      const hero = mesh(RB(U - .02, .42, U - .02, .18, 3), [heroSide, heroSide, heroTop, heroSide, heroSide, heroSide], cx(HOLE[1]) + .3, H0 + 1.6, cz(HOLE[0]) + .15);
+      const hero = mesh(RB(U - .02, .42, U - .02, .18, 2), [heroSide, heroSide, heroTop, heroSide, heroSide, heroSide], cx(HOLE[1]) + .3, H0 + 1.6, cz(HOLE[0]) + .15);
       hero.rotation.set(.28, -.35, -.16); g.add(hero);
       // the red pencil (hexagonal, cedar cone, red lead, gold ferrule, pink eraser), laid along the tray's front
       const pen = new TT.Group(), part = (geo, mat, y) => { const o = mesh(geo, mat); o.position.y = y; pen.add(o); return o; };
@@ -1436,7 +1436,7 @@
       part(new TT.CylinderGeometry(.17, .17, .38, 16), M({ color: 0xf08aa0, roughness: .7 }), 3.22);
       pen.rotation.z = Math.PI / 2; pen.rotation.y = -.18; pen.position.set(.4, .17, B / 2 + .65); g.add(pen);
       // a white eraser with a slate sleeve, and a few rubbings
-      const er = new TT.Group(); er.add(mesh(RB(1.3, .44, .78, .1, 2), M({ color: 0xfbfbf7, roughness: .8 }), 0, .22, 0)); er.add(mesh(RB(.82, .48, .82, .04, 1), M({ color: 0x34405a, roughness: .6 }), .16, .22, 0));
+      const er = new TT.Group(); er.add(mesh(RT(1.3, .44, .78, .1, 2, 3, 1), M({ color: 0xfbfbf7, roughness: .8 }), 0, .22, 0)); er.add(mesh(RT(.82, .48, .82, .04, 1, 1), M({ color: 0x34405a, roughness: .6 }), .16, .22, 0));
       er.position.set(B / 2 + 1.1, 0, -1.6); er.rotation.y = .55; g.add(er);
       const crumb = M({ color: 0xf1ece0, roughness: .9 });
       for (let k = 0; k < 6; k++) { const c = mesh(new TT.CylinderGeometry(.05, .05, .22 + rnd() * .12, 6), crumb, B / 2 + .6 + rnd() * .9, .05, -.6 + rnd() * .8); c.rotation.set(Math.PI / 2, rnd() * 3, 0); c.castShadow = false; g.add(c); }
@@ -2012,6 +2012,61 @@
     UV.needsUpdate = true;
     P.needsUpdate = N.needsUpdate = true; g.computeBoundingSphere();
     SHARED.add(g); return (rbCache[key] = g);
+  }
+  /* RT(w, h, d, r, m = 2, c = 3): a light rounded block for things that sit on a surface (2026-12-11 ユーザー「簡易3D盤のポリゴン数が
+     多め」): only the top edges are rounded (m steps; c steps round each corner seen from above), straight sides, no bottom. Seen from
+     the table it is RB's look, at ~1/6 of its triangles (RB(…, 3) = 588: its rounded bottom and the grid it lays over every face; RT(…, 2, 3)
+     = 86). Material slots as RB's ([side, side, top, side, side, side]: the top face and the upper half of the rounded edge take slot 2),
+     UVs as RB's planar ones. (Its shadow: show() casts board shadows from both faces, so the open bottom still throws a whole one.)
+     mb > 0: the foot is rounded inwards too, in mb steps (a puffy pillow, as RB's, whose tucked-in foot leaves a shadow between neighbours;
+     r is then at most h / 2). */
+  function RT(w, h, d, r, m = 2, c = 3, mb = 0) {
+    m = Math.max(1, m | 0); c = Math.max(1, c | 0); mb = Math.max(0, mb | 0);
+    r = Math.max(.001, Math.min(r, w / 2 - .0005, d / 2 - .0005, (mb ? h / 2 : h) - .0005));
+    const key = 'rt' + [w, h, d, r, m, c, mb].map(v => +(+v).toFixed(3)).join(',');
+    if (rbCache[key]) return rbCache[key];
+    const TT = T(), hw = w / 2, hh = h / 2, hd = d / 2, ix = hw - r, iz = hd - r, y0 = hh - r;
+    const pos = [], nor = [], uv = [], side = [], top = [];
+    const corner = [[ix, iz, 0], [-ix, iz, 1], [-ix, -iz, 2], [ix, -iz, 3]];   // centres of the four corners (x, z, quarter)
+    const ring = (th, isTop) => {   // one ring of the outline at profile angle th (0 = straight side, 90° = the flat top, below 0: the tucked foot); its vertex indices
+      const ct = Math.cos(th), st = Math.sin(th), rho = r * ct, y = (th < 0 ? -hh + r : y0) + r * st, out = [];
+      corner.forEach(([cx, cz, q]) => { for (let t = 0; t <= c; t++) { const a = (q + t / c) * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
+        const x = cx + rho * ca, z = cz + rho * sa; out.push(pos.length / 3); pos.push(x, y, z); nor.push(ct * ca, st, ct * sa);
+        if (isTop) uv.push(.5 + x / w, .5 - z / d);   // (RB's top face)
+        else uv.push(Math.abs(ca) >= Math.abs(sa) ? .5 + Math.sign(ca) * cz / d : .5 + Math.sign(sa) * cx / w, .5 + y / h); } });   // (sides: u runs on round the block, held still across each corner, so a printed side is not squeezed into it)
+      return out;
+    };
+    const tri = (list, a, b, cc) => {   // wound to face out (along the vertex normals); slivers of nothing are dropped
+      const P = k => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]], A = P(a), B = P(b), C = P(cc);
+      const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      if (Math.hypot(n[0], n[1], n[2]) < 1e-9) return;
+      const s = n[0] * (nor[a * 3] + nor[b * 3] + nor[cc * 3]) + n[1] * (nor[a * 3 + 1] + nor[b * 3 + 1] + nor[cc * 3 + 1]) + n[2] * (nor[a * 3 + 2] + nor[b * 3 + 2] + nor[cc * 3 + 2]);
+      if (s >= 0) list.push(a, b, cc); else list.push(a, cc, b);
+    };
+    const band = (list, A, B) => { const n = A.length; for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(list, A[i], A[j], B[j]); tri(list, A[i], B[j], B[i]); } };
+    const steps = []; for (let j = 0; j < m; j++) steps.push(j * Math.PI / 2 / m);   // the rounded edge's rings, below the flat top
+    const isTopAt = th => th >= Math.PI / 4 - 1e-6;
+    // the straight side (bottom ring → first ring of the rounding)
+    if (mb) {   // the tucked foot: from the bottom's edge (th = -90°, nothing but its four corners) up to the side
+      let prev = ring(-Math.PI / 2, false);
+      for (let j = 1; j <= mb; j++) { const cur = ring(-Math.PI / 2 + j * Math.PI / 2 / mb, false); band(side, prev, cur); prev = cur; }
+      if (y0 > -hh + r + 1e-4) band(side, prev, ring(0, false));
+    } else if (y0 > -hh + 1e-4) { const bot = ring(0, false); for (let k = 0; k < bot.length; k++) pos[bot[k] * 3 + 1] = -hh; for (let k = 0; k < bot.length; k++) uv[bot[k] * 2 + 1] = 0; band(side, bot, ring(0, false)); }
+    // the rounded edge, band by band (a band takes the top's slot from 45° up, as RB's faces split the octant)
+    for (let j = 0; j + 1 < m; j++) { const t = isTopAt((steps[j] + steps[j + 1]) / 2); band(t ? top : side, ring(steps[j], t), ring(steps[j + 1], t)); }
+    // the last band up to the flat top, and the top itself (its four corners)
+    const lastT = isTopAt((steps[m - 1] + Math.PI / 2) / 2), L = ring(steps[m - 1], lastT), list = lastT ? top : side;
+    const tc = corner.map(([cx, cz]) => { const k = pos.length / 3; pos.push(cx, hh, cz); nor.push(0, 1, 0); uv.push(.5 + cx / w, .5 - cz / d); return k; });
+    const tcS = lastT ? tc : corner.map(([cx, cz]) => { const k = pos.length / 3; pos.push(cx, hh, cz); nor.push(0, 1, 0); uv.push(.5 + cx / w, .5 - cz / d); return k; });   // (the band in the side's slot has its own copy)
+    for (let q = 0; q < 4; q++) { const b0 = q * (c + 1), nq = (q + 1) % 4;
+      for (let t = 0; t < c; t++) tri(list, L[b0 + t], L[b0 + t + 1], tcS[q]);
+      tri(list, L[b0 + c], L[nq * (c + 1)], tcS[nq]); tri(list, L[b0 + c], tcS[nq], tcS[q]); }
+    tri(top, tc[0], tc[1], tc[2]); tri(top, tc[0], tc[2], tc[3]);
+    const g = new TT.BufferGeometry();
+    g.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new TT.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new TT.Float32BufferAttribute(uv, 2));
+    g.setIndex(side.concat(top)); g.addGroup(0, side.length, 0); g.addGroup(side.length, top.length, 2);
+    g.computeBoundingSphere(); SHARED.add(g); return (rbCache[key] = g);
   }
   /* ---------- toy-room props: toy chest, brick castle, retro TV game, and the Atlas Mon living in the room ---------- */
   const roomTicks = [];
@@ -3977,5 +4032,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { preContext, opaqueSort, hold, warm, fx: (on, P) => { fxOn = !!on; fxP = Object.assign({}, FXP0, P || {}); if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, ktx2, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, focus, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { preContext, opaqueSort, hold, warm, fx: (on, P) => { fxOn = !!on; fxP = Object.assign({}, FXP0, P || {}); if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, ktx2, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, focus, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, RT, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();
