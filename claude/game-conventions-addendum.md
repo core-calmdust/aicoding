@@ -637,12 +637,17 @@
   - 作り方：`node tools/three-slim.js`（three@0.187.0 と esbuild を一時フォルダに入れ、リポジトリの .js/.html に出てくる three の書き出し名だけを入れてビルド。comet-plus・wyrm は自前の CDN 版なので数えない）。
   - **新しいゲームで three の新しいクラス・定数を使ったら**、`node tools/three-slim.js` でビルドを作り直し、読み込み側の `three-r187-slim.min.js?v=N` をすべて上げる（PR の自動チェック `node tools/three-slim.js --check` が、ビルドにない名前・全部入りを読むページを見つけて落ちる）。`THREE[name]` のような名前の組み立てはしない（数えられない）。
   - 新しいページは `../atlas/vendor/three-r187-slim.min.js?v=1` ＋ `three-compat.js?v=15` を読む。ポータルは `?three=full` で全部入りを読む（足りない名前を疑うときの比較用）。
-- GPU圧縮テクスチャ（KTX2 / Basis Universal、2026-12-11 ユーザー「GPU圧縮」。試験導入：タフル盤と部屋）：`Table3D.ktx2(url)` → Promise<CompressedTexture|null>（最初の1回だけ `atlas/vendor/ktx2.js`（tools/ktx2-bundle.js で three@0.187 の KTX2Loader を IIFE に）と変換器 `atlas/vendor/basis/` を読む。`?noktx` で無効）。GPUメモリは RGBA の約1/4〜1/8、ページ上での絵の展開・ミップマップ作りがなくなる。
-  - 形式は ETC1S（色・法線・粗さとも。q255・ミップマップ込み・上下反転で保存）。UASTC は法線で約4倍重く見た目の差がなかった。
-  - 焼いた絵（img/tex/b）を圧縮するのは `node atlas/tools/tex-ktx2.js <key>…` → `atlas/img/tex/x/<key>.ktx2`、table3d.js の `KTX_TEX` に key → 版。他の絵の材料に描き込まれる鍵（tbl2-sbw など）には使わない。
+- GPU圧縮テクスチャ（KTX2 / Basis Universal、2026-12-11 ユーザー「GPU圧縮」→ タフルで試して「全てのゲームで同様の対応を」）：`Table3D.ktx2(url)` → Promise<CompressedTexture|null>（最初の1回だけ `atlas/vendor/ktx2.js`（tools/ktx2-bundle.js で three@0.187 の KTX2Loader を IIFE に）と変換器 `atlas/vendor/basis/` を読む。`?noktx` で全部無効＝今までどおり）。GPUメモリは RGBA の約1/4〜1/8、ページ上での絵の描画・展開・ミップマップ作りがなくなる。3D の盤・駒・部屋は全部この3つの仕組みで読む：
+  - **絵ファイル**（TextureLoader で読む .webp）：`node atlas/tools/img-ktx2.js add <path>?v=N …` で絵の隣に `<name>.ktx2`。table3d.js の `KTX_IMG`（パス → 絵の版:圧縮版の版(:h)）にあれば、TextureLoader が頼まれた ?v= が同じときだけ KTX2 を読む（読み込み側の変更は不要。絵を描き直して ?v= を上げたら、`img-ktx2.js all` を回すまでは WebP のまま）。一覧は `atlas/img/tex/ktximg.json`。
+  - **ページで描く鍵つきの絵**（`Table3D.canvasTex(key, …)`）と **ゲーム固有の絵**（モデルが自分で描くキャンバス）：ゲーム側は `X.ktxOr(key, texture, draw)` で包む（焼いた版があれば draw せずに KTX2 を読み、なければ draw。キーは絵を決めるもの全部＝盤・ルール・路数を含める。法線・金属の絵を色の絵から作るなら同じ draw で一緒に作る）。`NODE_PATH=$(npm root -g) node atlas/tools/tex-ktx2.js scan <game>:<look> …` が盤を開いて材質に貼られた 512² 以上の絵を焼く → `atlas/img/tex/x/<key>.ktx2`、table3d.js の `KTX_TEX`、一覧 `atlas/img/tex/ktxtex.json`。路数・ルール違いは `go:kaya![{"n":9}]`（モデルの引数）や `<game>:<look>+rule=…`（atlas-play の設定）、部屋は `@room:<卓>`。他の絵の材料に描き込まれる鍵・後から描き足される鍵・画素を読まれる鍵は焼かない（ツールが見分ける）。描き方を変えたら `tex-ktx2.js all`（変わった絵だけ焼き直し）。
   - タフル盤はルールごとに組み上げてから焼く（`tafl/tools/bake_tafl_ktx2.js`、models/tafl.js の `KTX`）。
+  - 形式：ETC1S（品質255・ミップマップ込み・上下反転で保存）。元の絵との差が大きいもの（PSNR が色 33dB・法線や粗さ 30dB 未満：細かい金粉・金線・唐草・宝石の凹凸など）は UASTC（RDO・zstd、3〜5倍の大きさ）。PC の粗さ・金属マップ（-m・-r・-rb、ページで描くものは roughnessMap / metalnessMap に貼られる鍵）はいつも UASTC（ETC1S の4×4ブロックで象嵌線・金線の反射が階段状になる、アルケルケ PR 5806）。圧縮した絵の異方性フィルタは PC では GPU の上限（16まで）。WebGL は圧縮テクスチャの辺が4の倍数でないと読めないので、ツールが4の倍数に揃える。
+  - スマホ（「スマホは全部1024」「通信量は増やさない」）：512 以上の絵はすべてスマホ用の写し（-h.ktx2、1024 を超える絵は 1024 に縮める・小さい絵は拡大しない）を読む。写しは ETC1S 品質128（2〜4割軽く、PSNR は約1dB 下がるだけ。崩れるときは255）、UASTC は色の絵で 28dB 未満のものだけ（法線・粗さ・金属の絵はスマホでは常に ETC1S：UASTC の凹凸の写しは数百KBになる）。結果、スマホの通信量は WebP とほぼ同じ（絵ファイル全体で 19.2→19.9MB）。
+  - 圧縮できない端末・`?noktx`：今までどおり WebP を読むかページで描く（KTX2 の鍵だけあって焼いた WebP のない絵は、描いたキャンバスそのものを絵にする。写しを取ると Worker が後から描く絵が写らず部屋が真っ黒になった）。
+  - 圧縮テクスチャの0段目の辺は4の倍数でなければならない（WebGL の S3TC 仕様。ツールが丸める）。
+  - ユーザー方針：圧縮で軽くなるなら、解像度は下げすぎない（全ゲーム）。ただしスマホの通信量は増やさない。部屋の木目・ラグ（tbl2-*）は品質128。
+  - 対象外：アルケルケ・ファノロナ・コナネ（それぞれの盤作りで最初から KTX2）。
   - コナネの焼いた4盤は大きさ（6・8・10）ごとに盤面を丸ごと焼く（`konane/tools/gen_konane3d.py` → `konane/tools/bake_konane_ktx2.js` → `konane/img/k/<盤>-<n>-{c,n,r}[-h].ktx2`、models/konane.js の `KTX`・`KV`）。r の絵は R=クリアコート・G=粗さ・B=金属（羽毛は艶なし・木は塗装、のように1枚の盤で艶を塗り分ける）。
-  - ユーザー方針：圧縮で軽くなるなら、解像度は下げすぎない（全ゲーム）。ただしスマホの通信量は増やさない（2026-12-11「通信量を下げつつ」）：スマホは 1024 の KTX2（-h）を読み、通信量は以前の WebP とほぼ同じ。ETC1S の品質を下げても2〜3割しか減らず、gzip はほぼ効かない。部屋の木目・ラグは品質128（Q=128）。
 - 局面編集の駒メニュー：ボタンを大きめに、メニューは常に駒の上に（盤の最上段だけ下）。
 - スマホの不具合修正（2026-11-13）：新しい対局の箱の高さ固定・前面化・クレジット位置は PC（.ngt-pc）だけに（スマホで箱が巨大になりボタンに重なっていた）。上部ツール行のボタンは角丸の四角（円にならない）。3D卓でのプラリネのアイコンはスマホも右下。ポータルでゲーム中は全体を文字選択不可（Chrome のダブルタップで拡大鏡が出ないように）。
 - 3D卓の将棋（スマホ縦）：持ち駒の列は盤のモデルの実際の奥行き（縁を含む）の外に置く（盤の下に隠れて見えなかった）。

@@ -80,13 +80,16 @@
   function iceTex(look, pro) {
     const key = look + (pro ? 'p' : '') + SZ(2048); if (texs[key]) return texs[key];
     const TT = T(), W = SZ(2048), c = document.createElement('canvas'); c.width = c.height = W;
-    const g = c.getContext('2d'), L = LK[look];
-    g.fillStyle = L.side; g.fillRect(0, 0, W, W); house(g, W, pro, look);   // (until the picture comes)
     const t = new TT.CanvasTexture(c); t.encoding = TT.sRGBEncoding; t.anisotropy = 8;
-    const img = new Image(); img.decoding = 'async';
-    img.onload = () => { g.clearRect(0, 0, W, W); g.drawImage(img, 0, 0, W, W); house(g, W, pro, look); t.needsUpdate = true; if (X.kick) X.kick(300); };
-    img.src = new URL('../../icereversi/img/ice3d-' + look + '.webp?v=' + (IV[look] || 1), HERE).href;
-    return (texs[key] = t);
+    // (2026-12-11) the picture with its house, composed ahead and GPU-compressed (Table3D.ktxOr); else composed here as before
+    const draw = () => {
+      const g = c.getContext('2d'), L = LK[look];
+      g.fillStyle = L.side; g.fillRect(0, 0, W, W); house(g, W, pro, look);   // (until the picture comes)
+      const img = new Image(); img.decoding = 'async';
+      img.onload = () => { g.clearRect(0, 0, W, W); g.drawImage(img, 0, 0, W, W); house(g, W, pro, look); t.needsUpdate = true; if (X.kick) X.kick(300); };
+      img.src = new URL('../../icereversi/img/ice3d-' + look + '.webp?v=' + (IV[look] || 1), HERE).href;
+    };
+    return (texs[key] = X.ktxOr ? X.ktxOr('irF' + look + (pro ? 'p' : '') + '-' + (IV[look] || 1), t, draw) : (draw(), t));
   }
   // its relief and finish (R: bump — skate grooves, scored lines, rime; G: roughness — polished ice glossy, scratches matte)
   function rbTex(look) {

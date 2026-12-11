@@ -66,11 +66,13 @@
   function topTex(look) {
     if (tops[look]) return tops[look];
     const TT = T(), ppu = SZ(LO() ? 80 : 120), Wp = Math.round(W * ppu), Hp = Math.round(H * ppu), ox = BX * ppu, oz = BZ * ppu, F = N * ppu;
-    const c = document.createElement('canvas'); c.width = Wp; c.height = Hp; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = Wp; c.height = Hp;
+    const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
+    // (2026-12-11) composed ahead for each look and GPU-compressed (Table3D.ktxOr); else composed here as before
+    const draw = () => { const g = c.getContext('2d');
     const C0 = { temple: ['#ddd2bc', '#cfd6cc'], ruins: ['#2c3626', '#6a6e5c'], krater: ['#16110d', '#b4643a'], navy: ['#18243e', '#d8cfbd'], camp: ['#4a2e1a', '#a06a44'], minimal: ['#ddc7a4', '#dedbd4'] }[look];
     g.fillStyle = C0[0]; g.fillRect(0, 0, Wp, Hp);
-    g.fillStyle = C0[1]; g.fillRect(ox, oz, F, F);
-    const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
+    g.fillStyle = C0[1]; g.fillRect(ox, oz, F, F); map.needsUpdate = true;
     const file = FILE[look] || look;
     Promise.all([loadImg(IMG + 'fr-' + file + '.webp'), loadImg(IMG + 'bd-' + file + '.webp')]).then(([fr, bd]) => {
       if (fr) g.drawImage(fr, 0, 0, Wp, Hp);
@@ -83,6 +85,8 @@
       if (look === 'temple') { g.strokeStyle = '#d2ac5e'; g.lineWidth = ppu * .05; g.strokeRect(ox - ppu * .06, oz - ppu * .06, F + ppu * .12, F + ppu * .12); }
       map.needsUpdate = true; if (X.kick) X.kick(300);
     });
+    };
+    if (X.ktxOr) X.ktxOr('az' + look, map, draw); else draw();
     let nmT = null;
     if (look === 'ruins') {   // every square a block: the joint sinks between them, the arrises rounded
       const ns = SZ(LO() ? 32 : 48), nW = Math.round(W * ns), nH = Math.round(H * ns), nm = document.createElement('canvas'); nm.width = nW; nm.height = nH;
