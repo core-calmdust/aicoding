@@ -1,6 +1,7 @@
 /* PETTANTAN! (Mega Drive) — play logic: a port of game.js step() and friends (stages, enemies, the tengu, daruma,
    the fan, items, the bonus stage MOCHI BOUNCE, the tutorial). Numbers are the browser's, in FX (×256). */
 #include "game.h"
+#include "leaves.h"
 #include "gfx.h"
 
 State S;
@@ -58,7 +59,9 @@ static void blow(void) {
   for (i = 0; i < MAX_WINDS; i++) if (S.winds[i].t >= 30 || S.winds[i].t < 0) break;
   if (i == MAX_WINDS) i = 0;
   S.winds[i].x = PX(P->x); S.winds[i].y = PX(P->y); S.winds[i].dir = d; S.winds[i].t = 0; S.winds[i].seed = (u8)((S.frame * 7) % 5);
-  for (i = 0; i < 7; i++) { Fx *f = fx_new(); if (!f) break; f->k = FK_LEAF; f->x = P->x + d * FX(6 + i * 2); f->y = P->y - FX(2 + (i * 5) % 15); f->vx = d * (614 + (i % 3) * 128); f->vy = -77 + (i % 4) * 38; f->t = 26 + (i * 3) % 12; f->ph = i * 69; f->c = "ghsDEgD"[i]; }
+  /* the leaves fly a fixed path (tools/leaves.js): x, y stay where they were blown from, vx points
+     at the path's entry for t = 0 (draw_fx reads it t entries back) */
+  for (i = 0; i < LEAF_N; i++) { Fx *f = fx_new(); if (!f) break; f->k = FK_LEAF; f->x = P->x; f->y = P->y; f->t = LEAF_T0[i]; f->vx = (s32)LEAF_PATH[d < 0][i][LEAF_T0[i]]; f->ph = 0; f->c = "ghsDEgD"[i]; }
   if (P->st == ST_GROUND) for (i = 0; i < 4; i++) { Fx *f = fx_new(); if (!f) break; f->k = FK_DUST; f->x = P->x + d * FX(4 + i * 3); f->y = P->y - 256; f->vx = d * (307 + i * 102); f->vy = -51 - i * 26; f->t = 14; }
 }
 static void step_fx(void) {
@@ -66,9 +69,9 @@ static void step_fx(void) {
   { u8 hi = 0;
   for (i = 0; i < fx_hi; i++) {
     Fx *f = &S.fx[i]; if (f->t <= 0) continue;
-    hi = i + 1;
-    f->x += f->vx; f->y += f->vy; f->vy += f->k == FK_DUST ? -3 : 10; f->t--;
-    if (f->k == FK_LEAF) { f->vx = (s32)(s16)f->vx * 243 >> 8; f->vy = ((s32)(s16)f->vy * 230 >> 8) + 8 + ((s32)(s16)ISIN((u8)((((s32)f->t * 4173) >> 8) + f->ph)) * 46 >> 14); f->x = wrapX(f->x); }   /* (s16): muls.w, not a library multiply */
+    hi = i + 1; f->t--;
+    if (f->k == FK_LEAF) continue;   /* its path is a table (draw_fx) */
+    f->x += f->vx; f->y += f->vy; f->vy += f->k == FK_DUST ? -3 : 10;
   }
   fx_hi = hi; }
   for (i = 0; i < MAX_WINDS; i++) if (S.winds[i].t >= 0 && S.winds[i].t < 30) S.winds[i].t++;
@@ -487,6 +490,9 @@ static void step_play(void) {
     if (S.fanGot[i]) continue;
     if (can_take(&L, P, FX(L.fan[i].x), FX(L.fan[i].y), 9, 18)) { S.fanGot[i] = 1; S.pow = powT(); S.gcd = 0; snd_sfx(SFX_ONEUP); sparkle(FX(L.fan[i].x), FX(L.fan[i].y - 8), 10); pop(FX(L.fan[i].x), FX(L.fan[i].y - 20), "FAN!", 3, 60); }
   }
+#ifdef FANTEST
+  if (S.pow < 200) S.pow = powT();   /* test builds: the fan never runs out */
+#endif
   if (S.pow > 0) { S.pow--; if (S.pow < 120 && S.pow % 30 == 0) snd_sfx(SFX_TICK); if (S.pow == 0) snd_sfx(SFX_BONK); }
   if (S.gcd) S.gcd--;
   if ((pad_p & B_A) && S.pow > 0 && !S.gust_on && !S.gcd && P->st != ST_LAD && P->st != ST_POLE) {
@@ -658,14 +664,14 @@ void game_frame(void) {
   /* pause (START during play) */
   if ((S.mode == M_PLAY || S.mode == M_BPLAY) && (pad_p & B_ST)) { S.paused ^= 1; snd_pause(S.paused); snd_sfx(SFX_PAUSE); }
   if (S.paused) { draw_play(); return; }
-  step();
+  TM(0, step());
   m = S.mode;
   if (m == M_TITLE || m == M_CAST || m == M_SCORES) scr_attract_draw();
   else if (m == M_SELECT) scr_select_draw();
   else if (m == M_ENTRY) scr_entry_draw();
   else if (m == M_OPENING || m == M_ENDING || m == M_ESERVE || m == M_ETEAR) scr_story_draw();
   else if (m == M_GAMEOVER && S.fin) scr_gameover_draw();
-  else draw_play();
+  else TM(1, draw_play());
 }
 void game_init(void) {
   memset(&S, 0, sizeof S);

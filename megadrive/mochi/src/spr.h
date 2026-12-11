@@ -28,7 +28,11 @@ extern u16 sat[80 * 4]; extern u8 nspr;
 static inline void spr_put8(u16 attr_tile, s16 x, s16 y) {
   s16 hx = x + spr_dx + 128, hy = y + spr_dy + 128;
   if (nspr >= 80 || hx <= 120 || hx >= 448 || hy <= 120 || hy >= 352) return;
-  { u16 *e = sat + ((u16)nspr << 2); e[0] = hy; e[1] = 0; e[2] = attr_tile; e[3] = hx; nspr++; }
+  { u16 *e = sat + ((u16)nspr << 2); e[0] = hy; e[1] = nspr + 1; e[2] = attr_tile; e[3] = hx; nspr++; }
 }
 void spr_flush_cache(void);
+#define SPR_STREAM_N 64   /* cells at the end of the sprite pool for spr_stream */
+void spr_stream_begin(void);      /* each frame, before the first spr_stream */
+u8 spr_stream(u16 f);             /* put frame f in the stream for this frame (0 = no room: don't draw it) */
+void spr_stream_end(void);        /* after the frame's sprites: forget the streamed frames */
 #endif

@@ -104,4 +104,12 @@ static inline s32 mul_s16u16(s16 a, u16 b) { return a < 0 ? -(s32)mulu16((u16)-a
 static inline s16 sdiv16(s32 n, s16 d) { __asm__("divs.w %1,%0" : "+d"(n) : "dmi"(d)); return (s16)n; }
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define SGN(x) ((x) > 0 ? 1 : (x) < 0 ? -1 : 0)
+/* VBTEST builds: lines spent in a piece of a frame (tools/perf.py prints the averages) */
+#ifdef VBTEST
+extern u32 tm_acc[5]; extern u16 tm_n; extern u8 tm_on;
+static inline u16 tm_line(void) { u16 v = VDP_HV >> 8; return v >= 0xE0 ? v - 0xE0 : v + 38; }
+#define TM(i, ...) { u16 t0_ = tm_line(), t1_; __VA_ARGS__; t1_ = tm_line(); if (tm_on) tm_acc[i] += t1_ >= t0_ ? t1_ - t0_ : t0_ - t1_ <= 6 ? t1_ + 6 - t0_ : t1_ + 262 - t0_; }   /* the V counter runs E5-EA twice in the blank */
+#else
+#define TM(i, ...) { __VA_ARGS__; }
+#endif
 #endif

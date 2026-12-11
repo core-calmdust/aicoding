@@ -11,18 +11,32 @@ u16 fc_t[N_FRAMES];          /* the frame counter when it was last drawn */
 static u16 owner[400];              /* pool cell -> frame + 1 */
 u16 now;
 
-void spr_init(u16 pool, u16 n) { pool0 = pool; pooln = n > 400 ? 400 : n; spr_flush_cache(); }
-void spr_flush_cache(void) { memset(fc_v, 0, sizeof fc_v); memset(owner, 0, sizeof owner); }
+void spr_init(u16 pool, u16 n) { pool0 = pool; pooln = n > 400 ? 400 : n; if (pooln > SPR_STREAM_N) pooln -= SPR_STREAM_N; spr_flush_cache(); }
+/* The stream: the last SPR_STREAM_N cells of the pool, refilled every frame for frames that change every frame (the
+   gust: 150 frames of up to 54 cells, each shown once). Through the cache each new gust frame had to find a run of
+   free cells and evicted frame after frame (a scan of every frame per eviction): fanning cost several frames. */
+static u16 st_used, st_list[4]; static u8 st_n;
+void spr_stream_begin(void) { st_used = 0; }
+u8 spr_stream(u16 f) {
+  u16 n = SPR_FRAMES[f].tiles;
+  if (fc_v[f]) return 1;   /* already here this frame (or a cached frame) */
+  if (!n || st_n >= 4 || st_used + n > SPR_STREAM_N) return 0;
+  fc_v[f] = pool0 + pooln + st_used; st_list[st_n++] = f; st_used += n;
+  vdp_dma_vram(fc_v[f] * 32, SPR_TILES + SPR_PARTS[SPR_FRAMES[f].p0].t * 8, n * 16);
+  return 1;
+}
+void spr_stream_end(void) { while (st_n) fc_v[st_list[--st_n]] = 0; }
+void spr_flush_cache(void) { memset(fc_v, 0, sizeof fc_v); memset(owner, 0, sizeof owner); st_n = 0; }
 void spr_begin(void) { nspr = 0; now++; }
 u8 spr_count(void) { return nspr; }
 void spr_end(void) {
-  u8 i;
   if (!nspr) { sat[0] = 0; sat[1] = 0; sat[2] = 0; sat[3] = 0; nspr = 1; }   /* one sprite off screen */
-  for (i = 0; i < nspr; i++) sat[i * 4 + 1] = (sat[i * 4 + 1] & 0x0F00) | (i + 1 < nspr ? i + 1 : 0);
+  /* every entry was linked to the next as it was put (a pass over the table here cost ~6 lines a frame): end the list */
+  sat[(u16)(nspr - 1) * 4 + 1] &= 0x0F00;
   vdp_dma_vram(VR_SAT, sat, nspr * 4);
 }
 /* The 68000 pays ~1000 cycles for a C call with six arguments, so the hot paths below write the table directly. */
-#define PUT_SPR(hx, hy, size, attr) { u16 *e_ = sat + ((u16)nspr << 2); e_[0] = (hy); e_[1] = (size); e_[2] = (attr); e_[3] = (hx) < 1 ? 1 : (hx); nspr++; }
+#define PUT_SPR(hx, hy, size, attr) { u16 *e_ = sat + ((u16)nspr << 2); e_[0] = (hy); e_[1] = (size) | (nspr + 1); e_[2] = (attr); e_[3] = (hx) < 1 ? 1 : (hx); nspr++; }
 void spr_tile(u16 tile, s16 x, s16 y, u8 w, u8 h, u16 attr) {
   s16 hx = x + spr_dx + 128, hy = y + spr_dy + 128, pw = (s16)w << 3, ph = (s16)h << 3;
   if (nspr >= 80 || hx <= 128 - pw || hx >= 448 || hy <= 128 - ph || hy >= 352) return;

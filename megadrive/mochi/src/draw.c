@@ -1,6 +1,7 @@
 /* PETTANTAN! (Mega Drive) — the play screen: backdrop on plane B, dango and moving tiles on plane A, actors as sprites,
    the HUD on the window plane, banners on plane A canvases. A port of game.js draw(). */
 #include "game.h"
+#include "leaves.h"
 #include "gfx.h"
 #include "texts.h"
 #include "card.h"
@@ -220,7 +221,7 @@ static void hud_sprites(void) {
   if (S.tut) { if (S.pow > 0) spr_frame(F_FAN_ICO, 228, 4, SF_PRI); return; }
   /* the life icons: one frame drawn, the others copies of its table entries further right (each spr_frame costs ~5 lines) */
   if (S.lives > 1) { u8 n0 = nspr, k, j; spr_frame(F_LIFE, 36, 0, SF_PRI); k = nspr - n0;
-    for (i = 1; i + 1 < S.lives && i < 6; i++) for (j = 0; j < k && nspr < 80; j++) { u16 *a = sat + ((u16)(n0 + j) << 2), *b = sat + ((u16)nspr << 2); b[0] = a[0]; b[1] = a[1]; b[2] = a[2]; b[3] = a[3] + i * 9; nspr++; } }
+    for (i = 1; i + 1 < S.lives && i < 6; i++) for (j = 0; j < k && nspr < 80; j++) { u16 *a = sat + ((u16)(n0 + j) << 2), *b = sat + ((u16)nspr << 2); b[0] = a[0]; b[1] = (a[1] & 0x0F00) | (nspr + 1); b[2] = a[2]; b[3] = a[3] + i * 9; nspr++; } }
   if (!S.bon && S.pow > 0 && (S.pow > 120 || ((S.frame >> 2) & 1) || (S.frame & 1))) spr_frame(F_FAN_ICO, 64, 8, SF_PRI);
 }
 
@@ -381,15 +382,32 @@ static void draw_overlays(void) {
 static inline void dot(s32 x, s32 y, u8 l, u8 shape) {
   u8 pc = spc[l]; spr_put8(((u16)(pc >> 4) << 13) | (VT_MISC + shape * 15 + (pc & 15) - 1), PX(x), PX(y));
 }
+/* the particles: ~15 of them in a gust, so the loop keeps the table cursor and the offsets in registers */
+static u16 fx_attr(u8 l, u8 shape) { u8 pc = spc[l]; return ((u16)(pc >> 4) << 13) | (VT_MISC + shape * 15 + (pc & 15) - 1); }
 static void draw_fx(void) {
-  u8 i, n = 0;
   extern u8 fx_hi;
-  for (i = 0; i < fx_hi && nspr < 76; i++) {
-    Fx *f = &S.fx[i]; if (f->t <= 0) continue;
-    if (f->k == FK_LEAF) { if (f->t < 6 && (f->t & 1)) continue; dot(f->x, f->y, LIDX[(u8)f->c], ((f->t >> 1) & 1) ? 1 : 2); }
-    else dot(f->x, f->y, f->k == FK_DUST ? LIDX[f->t > 8 ? 'E' : '8'] : f->k == FK_SOUP ? LIDX[(f->t & 4) ? 'q' : 'r'] : LIDX[(f->t & 2) ? 'l' : '7'], 0);
-    n++;
+  Fx *f = S.fx, *end = S.fx + fx_hi; u8 n = nspr; u16 *e = sat + ((u16)n << 2);
+  s16 dx = spr_dx + 128, dy = spr_dy + 128;
+  for (; f < end && n < 76; f++) {
+    s32 x, y; u16 a; s16 hx, hy; s16 t = f->t;
+    if (t <= 0) continue;
+    if (f->k == FK_LEAF) {
+      const s16 *o;
+      if (t < 6 && (t & 1)) continue;
+      o = (const s16 *)f->vx - ((u16)t << 1);   /* the leaf's path at its age (game.c blow) */
+      if (!f->ph) f->ph = (s16)fx_attr(LIDX[(u8)f->c], 2);   /* its colour, once */
+      a = (u16)f->ph - ((t & 2) ? 15 : 0);
+      x = f->x + o[0]; if ((u32)x >= (u32)WRAPW) x = wrapX_far(x);
+      y = f->y + o[1];
+    } else {
+      a = fx_attr(f->k == FK_DUST ? LIDX[t > 8 ? 'E' : '8'] : f->k == FK_SOUP ? LIDX[(t & 4) ? 'q' : 'r'] : LIDX[(t & 2) ? 'l' : '7'], 0);
+      x = f->x; y = f->y;
+    }
+    hx = (s16)(x >> 8) + dx; hy = (s16)(y >> 8) + dy;
+    if (hx <= 120 || hx >= 448 || hy <= 120 || hy >= 352) continue;
+    n++; e[0] = hy; e[1] = n; e[2] = a; e[3] = hx; e += 4;
   }
+  nspr = n;
 }
 static void draw_pops(void) {
   u8 i;
@@ -473,7 +491,8 @@ static void draw_tengu(void) {
   spr_frame(f, x, y, fl);
 }
 static void draw_wind(Wind *w, s16 wx) {
-  u16 f = F_WIND0_0 + w->seed * 30 + w->t;
+  u16 f = F_WIND0_0 + w->seed * 30 + w->t; s16 x = w->x + wx;
+  if (x < -80 || x > 400 || !spr_stream(f)) return;   /* the copies a screen away only when they reach the screen */
   if (w->dir > 0) spr_frame(f, w->x + wx, w->y, 0);
   else spr_frame(f, w->x + wx - WIND_W - 2 * WIND_X0, w->y, SF_H);
 }
@@ -489,6 +508,7 @@ static void draw_mallet(const Mallet *m) {
 static u8 wrap_near(s16 px, s16 wx) { return wx == 0 || (wx < 0 ? px > 320 - 64 : px < 64); }
 static void draw_actors(void) {
   static const s16 wxs[3] = { 0, -320, 320 }; u8 k, i, el[MAX_EN], er[MAX_EN], nl = 0, nr = 0;
+  spr_stream_begin();
   for (k = 0; k < 3; k++) {
     s16 wx = wxs[k];
     /* the copies one screen to either side only for what stands near that edge (each draw costs ~a scanline) */
@@ -501,6 +521,7 @@ static void draw_actors(void) {
     } else if (k == 1) { for (i = 0; i < nl; i++) draw_enemy(&S.en[el[i]], wx); }
     else { for (i = 0; i < nr; i++) draw_enemy(&S.en[er[i]], wx); }
   }
+  spr_stream_end();
 }
 static void draw_bonus_sprites(void) {
   Player *P = &S.P; u8 i;
