@@ -15,7 +15,7 @@
      alhambra  — cedar frame, zellige star-and-cross band, black-glazed lines    lustre
      triangles — a plaster slab with four pinwheels of rays (modern abstract)   mono
      astrolabe — a brass astrolabe plate (Toledo projection, silver inlay)       astro
-     hardedge  — contemporary art: a hard-edge supergraphic over the slab and sides  deco (was shagreen → rhythm → ultra → overlap, 2026-12-11)
+     hardedge  — contemporary art: a hard-edge supergraphic over the slab and sides  pop (was shagreen → rhythm → ultra → overlap, 2026-12-11)
    The baked boards' tops come from alquerque/tools/gen_alq3d.py <look> (2048 + -h 1024 webp) and are
    read as KTX2 (alquerque/tools/bake_alq_ktx2.js → alquerque/img/k, ?noktx turns it off); on failure
    the WebP is used. Phones read the 1024 copies. Bump V / KV after regenerating.
@@ -320,13 +320,13 @@
      keeps the slab of the first one (7 × 8, the two trays at ±GZ) so the full page's frame and the grooves stay as they are.
      ===================================================================== */
   const LOOKS = ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'hardedge'];
-  const SETS = ['brass', 'bone', 'lustre', 'mono', 'astro', 'deco'];
-  const SET_OF = { damascus: 'brass', cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', hardedge: 'deco' };
-  const lookOk = k => LOOKS.includes(k = k === 'shagreen' || k === 'rhythm' || k === 'ultra' || k === 'overlap' ? 'hardedge' : k) ? k : 'damascus', setOk = k => SETS.includes(k) ? k : 'brass';
+  const SETS = ['brass', 'bone', 'lustre', 'mono', 'astro', 'pop'];
+  const SET_OF = { damascus: 'brass', cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', hardedge: 'pop' };
+  const lookOk = k => LOOKS.includes(k = k === 'shagreen' || k === 'rhythm' || k === 'ultra' || k === 'overlap' ? 'hardedge' : k) ? k : 'damascus', setOk = k => SETS.includes(k = k === 'deco' ? 'pop' : k) ? k : 'brass';
   const curLook = () => { try { const B = X.BOARDS && X.BOARDS.alquerque; if (B) return lookOk(B.get()); } catch (e) {} return 'damascus'; };
   const curSet = look => { try { const P = X.PIECES && X.PIECES.alquerque; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[look || curLook()] || 'brass'; };
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../alquerque/img/', s).href; } catch (e) {} return '../alquerque/img/'; })();
-  const V = 1, KV = 1;   // the pictures' versions: the WebP (top, sides) and the KTX2 copies
+  const V = 2, KV = 2;   // the pictures' versions: the WebP (top, sides) and the KTX2 copies
   // TH: the slab; bv: its edge's bevel; rad: its corners; top / side: the material (ns: normal strength, cc / ccr: clearcoat, env);
   // base: the lower part's sides in their own picture (-b) — else the same as the top's; plinth: a recessed foot
   const SPEC = {
@@ -558,12 +558,12 @@
   SETS_IMPL.astro = col => {
     const TT = T(), sil = col === 1;
     const prof = [[0, B0], [.94, B0], [1, B0 + .05], [1, -B0 - .07], [.96, -B0 - .01], [.9, -B0], [0, -B0]];
-    const body = mat('asB' + col, () => phys(sil ? { color: '#d8d9da', roughness: .2, metalness: 1, envMapIntensity: 1.35 } : { color: '#1a2438', roughness: .28, metalness: .9, envMapIntensity: 1.25 }));
+    const body = mat('asB' + col, () => phys(sil ? { color: '#e4e5e6', roughness: .3, metalness: .5, envMapIntensity: 1.2 } : { color: '#2c4170', roughness: .3, metalness: .5, clearcoat: .6, clearcoatRoughness: .12, envMapIntensity: 1.15 }));   // (satin, not mirror: a mirror shows the dark room and turns black)
     const draw = (g, Wd, mode) => {   // mode: 'c' colour, 'm' metal / roughness
       const c = Wd / 2, r = Wd / 2;
-      if (mode === 'c') { const gr = g.createRadialGradient(c * .8, c * .75, 0, c, c, r); if (sil) { gr.addColorStop(0, '#f2f2f0'); gr.addColorStop(1, '#bfc1c3'); } else { gr.addColorStop(0, '#2b3d66'); gr.addColorStop(.7, '#172540'); gr.addColorStop(1, '#0d1526'); } g.fillStyle = gr; g.fillRect(0, 0, Wd, Wd); }
-      else { g.fillStyle = 'rgb(255,60,255)'; g.fillRect(0, 0, Wd, Wd); }
-      const ink = mode === 'm' ? (sil ? 'rgb(255,200,60)' : 'rgb(255,70,255)') : (sil ? '#3c3e42' : '#d4ad5a');
+      if (mode === 'c') { const gr = g.createRadialGradient(c * .8, c * .75, 0, c, c, r); if (sil) { gr.addColorStop(0, '#f2f2f0'); gr.addColorStop(1, '#bfc1c3'); } else { gr.addColorStop(0, '#3a5390'); gr.addColorStop(.7, '#2a3f6e'); gr.addColorStop(1, '#1c2b4e'); } g.fillStyle = gr; g.fillRect(0, 0, Wd, Wd); }
+      else { g.fillStyle = sil ? 'rgb(255,100,120)' : 'rgb(255,80,130)'; g.fillRect(0, 0, Wd, Wd); }
+      const ink = mode === 'm' ? (sil ? 'rgb(255,200,40)' : 'rgb(255,95,210)') : (sil ? '#34363a' : '#ecc56e');
       g.strokeStyle = g.fillStyle = ink;
       g.lineWidth = Wd * (sil ? .008 : .022); g.beginPath(); g.arc(c, c, r * .92, 0, Math.PI * 2); g.stroke();
       if (sil) {   // a degree ring, then the wind rose
@@ -579,33 +579,37 @@
       else { g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 - Math.PI / 2, rr2 = k % 2 ? r * .3 : r * .62; k ? g.lineTo(c + Math.cos(a) * rr2, c + Math.sin(a) * rr2) : g.moveTo(c + Math.cos(a) * rr2, c + Math.sin(a) * rr2); } g.closePath(); g.fill(); }
     };
     const face = mat('asF' + col, () => decal(phys({ map: faceT('alqAstro' + col, 512, (g, Wd) => draw(g, Wd, 'c')), roughnessMap: faceT('alqAstroM' + col, 256, (g, Wd) => draw(g, Wd, 'm')), metalnessMap: faceT('alqAstroM' + col, 256, (g, Wd) => draw(g, Wd, 'm')),
-      roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: sil ? 1.35 : 1.25 })));
+      roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: sil ? 1.2 : 1.15 })));
     const parts = [new TT.Mesh(lathe('asP', prof), body)];
     const f = new TT.Mesh(capGeo('asCap', .9, -B0 + .001), face); f.rotation.y = Math.random() * 6.28; parts.push(f);
-    if (!sil) parts.push(new TT.Mesh(lathe('asR', [[.9, -B0 + .001], [.97, -B0 - .005], [1.004, -B0 - .06], [1.004, B0 + .06], [.98, B0 + .01]], LO() ? 20 : 36), mat('asBr', () => phys({ color: '#d0a550', roughness: .26, metalness: 1, envMapIntensity: 1.25 }))));
+    if (!sil) parts.push(new TT.Mesh(lathe('asR', [[.9, -B0 + .001], [.97, -B0 - .005], [1.004, -B0 - .06], [1.004, B0 + .06], [.98, B0 + .01]], LO() ? 20 : 36), mat('asBr', () => phys({ color: '#e6bd62', roughness: .4, metalness: .8, envMapIntensity: 1.2 }))));
     return parts;
   };
 
-  // deco: Art Deco — a stepped body; White in ivory lacquer with a mother-of-pearl face in a gold bezel, Black in onyx with a gold
-  // sunburst on its face
-  SETS_IMPL.deco = col => {
+  // pop: the hard-edge board's own set (2026-12-11, in place of the Art Deco pearl and onyx) — discs in high-gloss lacquer, their faces
+  // painted like the board in flat fields with knife-sharp edges: White in white with a hot-pink sun rising from the rim and an
+  // orange stripe; Black in black with an electric-blue quarter and a lime stripe; a band of colour round the edge (pink / lime)
+  SETS_IMPL.pop = col => {
     const TT = T(), wh = col === 1;
-    const prof = [[0, B0], [.96, B0], [1, B0 + .03], [1, B0 + .2], [.97, B0 + .22], [.86, B0 + .23], [.84, B0 + .27], [.84, -B0 + .06], [.8, -B0 + .08], [0, -B0 + .08]];
-    const body = mat('dcB' + col, () => phys(wh ? { color: '#efe6d2', roughness: .2, metalness: 0, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1 } : { color: '#0b0a0a', roughness: .1, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.3 }));
-    const gold = mat('dcG', () => phys({ color: '#e2bd68', roughness: .2, metalness: 1, envMapIntensity: 1.35 }));
-    const face = mat('dcF' + col, () => decal(phys(wh ? { map: faceT('alqMop', 512, (g, Wd) => {   // mother-of-pearl: pastel shimmer in bands
-        const img = g.createImageData(Wd, Wd), d = img.data, pal = [[248, 230, 236], [208, 232, 240], [232, 214, 244], [250, 238, 210], [206, 238, 224], [244, 220, 226]];
-        for (let y = 0; y < Wd; y++) for (let x = 0; x < Wd; x++) { const h = (NZP(x / 90, y / 90, 4) * 2.2 + NZP(x / 30, y / 30, 2) * .5) % 1, k = h * 6, i0 = k | 0, t = k - i0, a = pal[i0 % 6], b = pal[(i0 + 1) % 6], sh = .92 + .08 * NZP(x / 4, y / 40, 2), i = (y * Wd + x) * 4; for (let q = 0; q < 3; q++) d[i + q] = (a[q] * (1 - t) + b[q] * t) * sh; d[i + 3] = 255; }
-        g.putImageData(img, 0, 0);
-      }), color: 0xffffff, roughness: .1, metalness: .35, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.25 }
-      : { map: faceT('alqOnyx', 512, (g, Wd) => { const c = Wd / 2; g.fillStyle = '#0c0b0b'; g.fillRect(0, 0, Wd, Wd); g.strokeStyle = '#d9b25e'; g.lineWidth = Wd * .012;
-          for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; g.beginPath(); g.moveTo(c + Math.cos(a) * c * .16, c + Math.sin(a) * c * .16); g.lineTo(c + Math.cos(a) * c * (k % 2 ? .62 : .84), c + Math.sin(a) * c * (k % 2 ? .62 : .84)); g.stroke(); }
-          g.fillStyle = '#d9b25e'; g.beginPath(); g.arc(c, c, c * .1, 0, Math.PI * 2); g.fill(); }),
-        metalnessMap: faceT('alqOnyxM', 256, (g, Wd) => { const c = Wd / 2; g.fillStyle = '#000'; g.fillRect(0, 0, Wd, Wd); g.strokeStyle = '#fff'; g.lineWidth = Wd * .012; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; g.beginPath(); g.moveTo(c + Math.cos(a) * c * .16, c + Math.sin(a) * c * .16); g.lineTo(c + Math.cos(a) * c * (k % 2 ? .62 : .84), c + Math.sin(a) * c * (k % 2 ? .62 : .84)); g.stroke(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(c, c, c * .1, 0, Math.PI * 2); g.fill(); }),
-        metalness: 1, color: 0xffffff, roughness: .1, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.3 })));
-    const f = new TT.Mesh(capGeo('dcCap', .7, -B0 + .081), face); f.rotation.y = Math.random() * 6.28;
-    return [new TT.Mesh(lathe('dcP', prof), body), new TT.Mesh(lathe('dcBz', [[.7, -B0 + .08], [.74, -B0 + .1], [.79, -B0 + .095], [.81, -B0 + .08]], LO() ? 24 : 40), gold), f,
-      new TT.Mesh(lathe('dcBand', [[.862, B0 + .23], [.866, B0 + .232], [.866, B0 + .262], [.86, B0 + .27]], LO() ? 24 : 40), gold)];
+    const prof = [[0, B0], [.95, B0], [.99, B0 + .025], [1, B0 + .07], [1, -B0 - .07], [.99, -B0 - .025], [.95, -B0], [0, -B0]];
+    const body = mat('ppB' + col, () => phys(wh ? { color: '#f6f4ee', roughness: .16, metalness: 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1 } : { color: '#111111', roughness: .12, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.2 }));
+    const band = mat('ppE' + col, () => phys({ color: wh ? '#ff3d8b' : '#c6ef3a', roughness: .16, metalness: 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1 }));
+    const face = mat('ppF' + col, () => decal(phys({ map: faceT('alqPop' + col, 512, (g, Wd) => {
+      const c = Wd / 2, r = Wd / 2;
+      g.fillStyle = wh ? '#f6f4ee' : '#111111'; g.fillRect(0, 0, Wd, Wd);
+      g.save(); g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.clip();
+      if (wh) {
+        g.fillStyle = '#ff3d8b'; g.beginPath(); g.arc(c - r * .55, c + r * .95, r * .78, 0, Math.PI * 2); g.fill();   // the pink sun
+        g.fillStyle = '#ff6b1a'; g.save(); g.translate(c, c); g.rotate(-Math.PI / 5); g.fillRect(-r, r * .12, r * 2, r * .13); g.restore();   // the orange stripe
+      } else {
+        g.fillStyle = '#2346ff'; g.beginPath(); g.moveTo(c, c); g.arc(c, c, r * 1.1, -Math.PI / 2, 0); g.closePath(); g.fill();   // the blue quarter
+        g.fillStyle = '#c6ef3a'; g.save(); g.translate(c, c); g.rotate(Math.PI / 4); g.fillRect(-r, -r * .62, r * 2, r * .12); g.restore();   // the lime stripe
+      }
+      g.restore();
+    }), color: 0xffffff, roughness: .14, metalness: 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.05 })));
+    const f = new TT.Mesh(capGeo('ppCap', .95, -B0 + .001), face); f.rotation.y = Math.random() * 6.28;
+    return [new TT.Mesh(lathe('ppP', prof), body), f,
+      new TT.Mesh(lathe('ppBand', [[1.003, -.06], [1.003, .06]], LO() ? 24 : 40), band)];
   };
 
   // col 1 White / 2 Black; the group's origin is the disc's middle (it rests at userData.rest); set: one of SETS (else the board's)
