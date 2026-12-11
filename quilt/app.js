@@ -1,4 +1,4 @@
-/* ほしぬいキルト — the page: home (continue, today's puzzles, the 20 levels), a level's stages, the variants, the play screen, the
+/* ほしぞらパッチワーク — the page: home (continue, today's puzzles, the 20 levels), a level's stages, the variants, the play screen, the
    clear card, settings, rankings. Saves in localStorage 'aicoding-quilt' (+ '-daily'). The board itself is board.js, the rules tour rules.js.
    (The page is built on 橋をかけろ's: the same portal, history, rewards and shared gacha.) */
 (function () {

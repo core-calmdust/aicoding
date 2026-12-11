@@ -1,4 +1,4 @@
-/* ほしぬいキルト — the board: a patchwork quilt seen from above. Every patch its own fabric (plain, dots, stripes, gingham,
+/* ほしぞらパッチワーク — the board: a patchwork quilt seen from above. Every patch its own fabric (plain, dots, stripes, gingham,
    sprigs), stitched seams between the patches, gold stars embroidered into the cells, little cross-stitches for "no star".
    Two canvases: the quilt itself (painted when the size or the scene changes) and the marks over it (drawn only while something
    moves). Rows and columns carry small pips on the left and top: one per star the line takes, lit as the stars go in.
@@ -28,10 +28,10 @@ const SCENES = {
 };
 const SC_ORDER = ['cream', 'sage', 'sakura', 'indigo', 'akane', 'night'];
 const sceneOf = g => SC_ORDER[Math.floor((g | 0) / 10) % SC_ORDER.length];
-const colOf = {}; for (const k in SCENES) { colOf[k] = {}; for (const c in SCENES[k]) { const v = SCENES[k][c]; if (typeof v === 'string' && v[0] === '#') colOf[k][c] = hex(v); } colOf[k].fab = SCENES[k].fab.map(hex); }
+const colOf = {}; for (const k in SCENES) { colOf[k] = {}; for (const c in SCENES[k]) { const v = SCENES[k][c]; if (typeof v === 'string' && v[0] === '#') colOf[k][c] = hex(v); } colOf[k].fab = SCENES[k].fab.map(h => { const c = hex(h); if (SCENES[k].dark) return c; const m = (c[0] + c[1] + c[2]) / 3; return c.map(v => Math.max(0, Math.min(255, m + (v - m) * 1.45 - 10))); }); }
 
 // ------------------------------------------------------------------ fabric (one patch: its colour and pattern, clipped to its cells)
-const PATTERNS = ['plain', 'dots', 'stripe', 'gingham', 'sprig', 'check'];
+const PATTERNS = ['flower', 'dots', 'stripe', 'gingham', 'sprig', 'check', 'plain'];
 // neighbouring patches never share a colour: a greedy colouring of the patch graph, offset by the seed
 function patchColours(P, seed) {
   const n = P.n, adj = Array.from({ length: P.R }, () => new Set());
@@ -41,18 +41,63 @@ function patchColours(P, seed) {
   const col = new Array(P.R).fill(-1), R = prng(seed + 17);
   for (let r = 0; r < P.R; r++) { const used = new Set([...adj[r]].map(q => col[q])); const start = (R() * 10) | 0;
     for (let k = 0; k < 10; k++) { const c = (start + k) % 10; if (!used.has(c)) { col[r] = c; break; } } if (col[r] < 0) col[r] = r % 10; }
-  return col.map((c, r) => ({ col: c, pat: PATTERNS[(r * 5 + (seed >> 2)) % PATTERNS.length] }));
+  return col.map((c, r) => ({ col: c, pat: PATTERNS[(r * 5 + (seed >> 2)) % PATTERNS.length], tone: [0, -.13, .1, -.06][(r * 3 + seed) % 4] }));
 }
+// the cloth's weave: one small tile of warp and weft threads, slubs and specks, laid over every patch and the binding (made once)
+const _weave = {};
+function weaveTile(dark) {
+  const k = dark ? 1 : 0; if (_weave[k] !== undefined) return _weave[k];
+  let cv = null; try { cv = document.createElement('canvas'); } catch (e) {}
+  const S = 128, g = cv && (cv.width = S, cv.height = S, cv.getContext('2d')); if (!g) return (_weave[k] = null);
+  const R = prng(4242 + k), L = dark ? .05 : .07, D = dark ? .08 : .045;
+  for (let y = 0; y < S; y++) { const v = R(); if (v < .3) continue; g.fillStyle = v < .65 ? `rgba(255,255,255,${L * R()})` : `rgba(50,32,20,${D * R()})`; g.fillRect(0, y, S, 1); }
+  for (let x = 0; x < S; x++) { const v = R(); if (v < .35) continue; g.fillStyle = v < .67 ? `rgba(255,255,255,${L * .8 * R()})` : `rgba(50,32,20,${D * .8 * R()})`; g.fillRect(x, 0, 1, S); }
+  for (let i = 0; i < 46; i++) { const x = R() * S, y = (R() * S / 2 | 0) * 2 + (R() < .5 ? 0 : 1), w = 3 + R() * 10, hz = R() < .6;
+    g.fillStyle = R() < .55 ? `rgba(255,255,255,${L * 1.6})` : `rgba(50,32,20,${D * 1.5})`;
+    if (hz) { g.fillRect(x, y, w, 1); g.fillRect(x - S, y, w, 1); } else { g.fillRect(y, x, 1, w); g.fillRect(y, x - S, 1, w); } }
+  for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(60,40,25,${D * (1 + R() * 1.5)})`; g.fillRect(R() * S | 0, R() * S | 0, 1, 1); }
+  return (_weave[k] = cv);
+}
+function weave(g, T, x, y, w, h) { const t = weaveTile(T.dark); if (!t) return; const p = g.createPattern(t, 'repeat'); if (!p) return; g.fillStyle = p; g.fillRect(x, y, w, h); }
+// a running stitch along a line: short threads with a little shadow, each a touch different in length (sewn by hand)
+function stitches(g, x1, y1, x2, y2, step, len, col, lw, R, dark) {
+  const L = Math.hypot(x2 - x1, y2 - y1); if (!(L > 1)) return; const ux = (x2 - x1) / L, uy = (y2 - y1) / L, segs = [];
+  for (let d = step * .35 + R() * step * .2; d < L - len * .4; d += step) { const l = len * (.82 + R() * .3), j = (R() - .5) * lw * .5;
+    segs.push([x1 + ux * d - uy * j, y1 + uy * d + ux * j, x1 + ux * Math.min(L, d + l) - uy * j, y1 + uy * Math.min(L, d + l) + ux * j]); }
+  g.lineCap = 'round';
+  g.strokeStyle = dark ? 'rgba(0,0,0,.45)' : 'rgba(60,36,20,.3)'; g.lineWidth = lw * 1.15;
+  g.beginPath(); segs.forEach(s => { g.moveTo(s[0] + lw * .35, s[1] + lw * .55); g.lineTo(s[2] + lw * .35, s[3] + lw * .55); }); g.stroke();
+  g.strokeStyle = col; g.lineWidth = lw;
+  g.beginPath(); segs.forEach(s => { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); }); g.stroke();
+}
+// one patch's fabric (its colour and print), painted over its box; the caller clips it to its cells
 function paintFabric(g, C, T, f, x0, y0, w, h, cell, R) {
-  const base = C.fab[f.col], dk = T.dark;
+  const dk = T.dark, base = f.tone ? mix(C.fab[f.col], f.tone > 0 ? [255, 250, 240] : (dk ? [0, 0, 10] : [120, 70, 45]), Math.abs(f.tone)) : C.fab[f.col];
   g.fillStyle = rgb(base); g.fillRect(x0, y0, w, h);
-  const lt = mix(base, [255, 255, 255], dk ? .16 : .38), sh = mix(base, dk ? [0, 0, 0] : [120, 80, 60], dk ? .25 : .14);
-  const s = Math.max(3, cell * .22);
-  if (f.pat === 'dots') { g.fillStyle = rgb(lt, .9); for (let y = y0 + s / 2, j = 0; y < y0 + h + s; y += s, j++) for (let x = x0 + (j % 2 ? s : s / 2); x < x0 + w + s; x += s * 1.4) { g.beginPath(); g.arc(x, y, Math.max(.7, s * .14), 0, 7); g.fill(); } }
-  else if (f.pat === 'stripe') { g.save(); g.strokeStyle = rgb(lt, .75); g.lineWidth = Math.max(.8, s * .28); g.beginPath(); for (let k = -h; k < w + h; k += s * 1.1) { g.moveTo(x0 + k, y0); g.lineTo(x0 + k + h, y0 + h); } g.stroke(); g.restore(); }
-  else if (f.pat === 'gingham') { g.fillStyle = rgb(sh, .22); for (let x = x0; x < x0 + w; x += s * 1.6) g.fillRect(x, y0, s * .8, h); for (let y = y0; y < y0 + h; y += s * 1.6) g.fillRect(x0, y, w, s * .8); }
-  else if (f.pat === 'check') { g.strokeStyle = rgb(lt, .55); g.lineWidth = Math.max(.6, s * .12); g.beginPath(); for (let x = x0 + s; x < x0 + w; x += s * 1.3) { g.moveTo(x, y0); g.lineTo(x, y0 + h); } for (let y = y0 + s; y < y0 + h; y += s * 1.3) { g.moveTo(x0, y); g.lineTo(x0 + w, y); } g.stroke(); }
-  else if (f.pat === 'sprig') { for (let k = 0; k < w * h / (s * s * 3.2); k++) { const x = x0 + R() * w, y = y0 + R() * h, a = R() * 6.28, L = s * .35; g.strokeStyle = rgb(sh, .45); g.lineWidth = Math.max(.6, s * .08); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); g.fillStyle = rgb(lt, .95); g.beginPath(); g.arc(x + Math.cos(a) * L, y + Math.sin(a) * L, Math.max(.7, s * .13), 0, 7); g.fill(); } }
+  const lt = mix(base, [255, 252, 244], dk ? .26 : .62), sh = mix(base, dk ? [8, 8, 20] : [110, 66, 44], dk ? .34 : .3), ac = mix(C.star2, base, dk ? .3 : .38);
+  const s = Math.max(3.5, cell * .28);
+  // hand-dyed: soft blotches of a lighter and a deeper tone, so no patch is one flat colour
+  for (let k = 0, m = Math.min(90, w * h / (cell * cell) * 2.2); k < m; k++) { const x = x0 + R() * w, y = y0 + R() * h, r = cell * (.25 + R() * .45);
+    const rg = g.createRadialGradient(x, y, 0, x, y, r), c2 = R() < .5 ? lt : sh; rg.addColorStop(0, rgb(c2, dk ? .1 : .12)); rg.addColorStop(1, rgb(c2, 0)); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  if (f.pat === 'dots') { for (let y = y0 + s * .5, j = 0; y < y0 + h + s; y += s * 1.15, j++) for (let x = x0 + (j % 2 ? s * .9 : 0); x < x0 + w + s; x += s * 1.8) {
+      const r = Math.max(.8, s * (.17 + R() * .05)), px = x + (R() - .5) * s * .12, py = y + (R() - .5) * s * .12;
+      g.fillStyle = rgb(sh, .25); g.beginPath(); g.arc(px + r * .25, py + r * .3, r, 0, 7); g.fill(); g.fillStyle = rgb(lt, .92); g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); } }
+  else if (f.pat === 'stripe') { g.save(); for (let x = x0 - s; x < x0 + w + s; x += s * 2.2) { g.fillStyle = rgb(lt, .55); g.fillRect(x + (R() - .5) * .6, y0, s * .7, h); g.fillStyle = rgb(sh, .28); g.fillRect(x + s * 1.25, y0, Math.max(.8, s * .14), h); } g.restore(); }
+  else if (f.pat === 'gingham') { const q = s * 1.7; g.fillStyle = rgb(sh, .2); for (let x = x0; x < x0 + w; x += q) g.fillRect(x, y0, q * .5, h); for (let y = y0; y < y0 + h; y += q) g.fillRect(x0, y, w, q * .5);
+    g.fillStyle = rgb(lt, .18); for (let x = x0 + q * .5; x < x0 + w; x += q) g.fillRect(x, y0, q * .5, h); }
+  else if (f.pat === 'check') { const q = s * 3.4; g.fillStyle = rgb(sh, .16); for (let x = x0; x < x0 + w; x += q) { g.fillRect(x, y0, q * .34, h); } for (let y = y0; y < y0 + h; y += q) g.fillRect(x0, y, w, q * .34);
+    g.fillStyle = rgb(lt, .5); for (let x = x0 + q * .62; x < x0 + w; x += q) g.fillRect(x, y0, Math.max(.7, s * .1), h); for (let y = y0 + q * .62; y < y0 + h; y += q) g.fillRect(x0, y, w, Math.max(.7, s * .1));
+    g.fillStyle = rgb(ac, .28); for (let x = x0 + q * .8; x < x0 + w; x += q) g.fillRect(x, y0, Math.max(.6, s * .07), h); }
+  else if (f.pat === 'flower') { const q = s * 2.1; for (let y = y0 + q * .4, j = 0; y < y0 + h + q; y += q * .9, j++) for (let x = x0 + (j % 2 ? q * .5 : 0); x < x0 + w + q; x += q) {
+      const px = x + (R() - .5) * q * .35, py = y + (R() - .5) * q * .35, r = s * (.38 + R() * .1), a0 = R() * 6.28;
+      g.fillStyle = rgb(lt, .85); for (let p = 0; p < 5; p++) { const a = a0 + p * 1.2566; g.beginPath(); g.arc(px + Math.cos(a) * r * .62, py + Math.sin(a) * r * .62, r * .42, 0, 7); g.fill(); }
+      g.fillStyle = rgb(ac, .9); g.beginPath(); g.arc(px, py, r * .26, 0, 7); g.fill();
+      g.strokeStyle = rgb(sh, .45); g.lineWidth = Math.max(.6, s * .07); g.beginPath(); const la = a0 + 2.9; g.moveTo(px + Math.cos(la) * r * .9, py + Math.sin(la) * r * .9); g.quadraticCurveTo(px + Math.cos(la + .5) * r * 1.6, py + Math.sin(la + .5) * r * 1.6, px + Math.cos(la + .2) * r * 2, py + Math.sin(la + .2) * r * 2); g.stroke(); } }
+  else if (f.pat === 'sprig') { for (let k = 0, m = w * h / (s * s * 3.4); k < m; k++) { const x = x0 + R() * w, y = y0 + R() * h, a = R() * 6.28, L = s * .42;
+      g.strokeStyle = rgb(sh, .5); g.lineWidth = Math.max(.6, s * .08); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
+      g.fillStyle = rgb(sh, .4); g.beginPath(); g.ellipse(x + Math.cos(a) * L * .55, y + Math.sin(a) * L * .55, L * .3, L * .14, a + .7, 0, 7); g.fill();
+      g.fillStyle = rgb(R() < .5 ? ac : lt, .8); g.beginPath(); g.arc(x + Math.cos(a) * L, y + Math.sin(a) * L, Math.max(.7, s * .1), 0, 7); g.fill(); } }
+  weave(g, T, x0, y0, w, h);
 }
 // a star (5 points, the inner radius a little fat — an embroidered star, not a sharp one)
 function starPath(g, x, y, r, rot) {
@@ -122,24 +167,52 @@ function drawBlock(g, T, P, i, x, y, cell) {
     g.restore();
   }
 }
-// the quilt: fabrics, seams, the faint lines of the cells, the outer binding; (x0, y0) the grid's top left, c a cell
+// the quilt: fabrics with their weave, each patch a little puffed (shade at its seams, light at its top), pressed creases for the
+// cells, hand-stitched seams sunk into the cloth, a bound edge; (x0, y0) the grid's top left, c a cell
 function paintQuilt(g, P, T, x0, y0, c, seed, o) {
-  o = o || {}; const C = colOf[T.name], n = P.n, R = prng(seed);
-  const b = o.mini ? Math.max(1.5, c * .12) : Math.max(3, c * .14);
-  g.fillStyle = 'rgba(30,20,10,.18)'; g.fillRect(x0 - b + 1.5, y0 - b + 2.5, n * c + b * 2, n * c + b * 2);
-  g.fillStyle = rgb(C.edge); g.fillRect(x0 - b, y0 - b, n * c + b * 2, n * c + b * 2);
-  const fab = patchColours(P, seed & 1023);
-  for (let r = 0; r < P.R; r++) {
+  o = o || {}; const C = colOf[T.name], n = P.n, R = prng(seed), dk = T.dark, Wd = n * c;
+  const b = o.mini ? Math.max(1.5, c * .12) : Math.max(3.5, c * .17);
+  // the binding: a strip of its own cloth round the quilt, a soft shadow under it
+  g.save(); g.shadowColor = dk ? 'rgba(10,10,30,.35)' : 'rgba(70,45,25,.26)'; g.shadowBlur = o.mini ? b * 1.5 : b * 2.6; g.shadowOffsetY = o.mini ? 1 : b * .45;
+  g.fillStyle = rgb(C.edge); g.fillRect(x0 - b, y0 - b, Wd + b * 2, Wd + b * 2); g.restore();
+  if (!o.mini) { g.save(); g.beginPath(); g.rect(x0 - b, y0 - b, Wd + b * 2, Wd + b * 2); g.clip();
+    g.strokeStyle = rgb(mix(C.edge, [255, 250, 240], .3), .35); g.lineWidth = Math.max(1, b * .22); g.beginPath();
+    for (let k = -Wd; k < Wd * 2 + b * 4; k += b * .8) { g.moveTo(x0 - b + k, y0 - b); g.lineTo(x0 - b + k - Wd - b * 2, y0 + Wd + b); } g.stroke();
+    weave(g, T, x0 - b, y0 - b, Wd + b * 2, Wd + b * 2); g.restore(); }
+  const fab = patchColours(P, seed & 1023), box = [];
+  for (let i = 0; i < P.N; i++) { const r = P.reg[i], x = i % n, y = (i / n) | 0, q = box[r] || (box[r] = [n, n, -1, -1]); q[0] = Math.min(q[0], x); q[1] = Math.min(q[1], y); q[2] = Math.max(q[2], x); q[3] = Math.max(q[3], y); }
+  const edgeOf = (i, d) => { const x = i % n, y = (i / n) | 0, j = d === 0 ? (x + 1 < n ? i + 1 : -1) : d === 1 ? (y + 1 < n ? i + n : -1) : d === 2 ? (x > 0 ? i - 1 : -1) : (y > 0 ? i - n : -1); return j < 0 || P.reg[j] !== P.reg[i]; };
+  for (let r = 0; r < P.R; r++) { const q = box[r]; if (!q) continue;
+    const bx = x0 + q[0] * c, by = y0 + q[1] * c, bw = (q[2] - q[0] + 1) * c, bh = (q[3] - q[1] + 1) * c;
     g.save(); g.beginPath(); for (let i = 0; i < P.N; i++) if (P.reg[i] === r) g.rect(x0 + (i % n) * c, y0 + ((i / n) | 0) * c, c + .5, c + .5); g.clip();
-    if (o.mini) { g.fillStyle = rgb(C.fab[fab[r].col]); g.fillRect(x0, y0, n * c, n * c); } else paintFabric(g, C, T, fab[r], x0, y0, n * c, n * c, c, R);
+    if (o.mini) { g.fillStyle = rgb(C.fab[fab[r].col]); g.fillRect(bx, by, bw, bh); }
+    else {
+      paintFabric(g, C, T, fab[r], bx, by, bw, bh, c, R);
+      // the puff: light on the patch's upper left, deeper toward its lower right, and a shade sinking into every seam
+      const lg = g.createLinearGradient(bx, by, bx + bw, by + bh); lg.addColorStop(0, `rgba(255,250,240,${dk ? .07 : .16})`); lg.addColorStop(.55, 'rgba(255,250,240,0)'); lg.addColorStop(1, dk ? 'rgba(0,0,10,.16)' : 'rgba(90,55,30,.1)');
+      g.fillStyle = lg; g.fillRect(bx, by, bw, bh);
+      const sw = c * .2, sa = dk ? .34 : .17, sc = dk ? '0,0,12' : '80,48,26';
+      for (let i = 0; i < P.N; i++) if (P.reg[i] === r) { const x = x0 + (i % n) * c, y = y0 + ((i / n) | 0) * c;
+        for (let d = 0; d < 4; d++) if (edgeOf(i, d)) { let gr;
+          if (d === 0) gr = g.createLinearGradient(x + c, 0, x + c - sw, 0); else if (d === 1) gr = g.createLinearGradient(0, y + c, 0, y + c - sw);
+          else if (d === 2) gr = g.createLinearGradient(x, 0, x + sw, 0); else gr = g.createLinearGradient(0, y, 0, y + sw);
+          gr.addColorStop(0, `rgba(${sc},${sa})`); gr.addColorStop(1, `rgba(${sc},0)`); g.fillStyle = gr;
+          if (d === 0) g.fillRect(x + c - sw, y, sw, c); else if (d === 1) g.fillRect(x, y + c - sw, c, sw); else if (d === 2) g.fillRect(x, y, sw, c); else g.fillRect(x, y, c, sw); } }
+    }
     g.restore();
   }
-  if (!o.mini) {
-    g.strokeStyle = T.dark ? 'rgba(255,255,255,.1)' : 'rgba(80,55,35,.13)'; g.lineWidth = 1;
-    g.beginPath();
+  if (o.mini) { g.save(); g.beginPath(); g.rect(x0, y0, Wd, Wd); g.clip(); weave(g, T, x0, y0, Wd, Wd); g.restore(); }
+  else {
+    // the cells: creases pressed into the cloth (a fine shade with a lit edge beside it)
+    const crease = (ax, ay, bx2, by2, hz) => { g.moveTo(ax, ay); g.lineTo(bx2, by2); };
+    g.lineWidth = 1; g.strokeStyle = dk ? 'rgba(0,0,10,.32)' : 'rgba(80,52,30,.15)'; g.beginPath();
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x;
-      if (x + 1 < n && P.reg[i] === P.reg[i + 1]) { g.moveTo(x0 + (x + 1) * c, y0 + y * c + 2); g.lineTo(x0 + (x + 1) * c, y0 + (y + 1) * c - 2); }
-      if (y + 1 < n && P.reg[i] === P.reg[i + n]) { g.moveTo(x0 + x * c + 2, y0 + (y + 1) * c); g.lineTo(x0 + (x + 1) * c - 2, y0 + (y + 1) * c); } }
+      if (x + 1 < n && P.reg[i] === P.reg[i + 1]) crease(x0 + (x + 1) * c, y0 + y * c + 2, x0 + (x + 1) * c, y0 + (y + 1) * c - 2);
+      if (y + 1 < n && P.reg[i] === P.reg[i + n]) crease(x0 + x * c + 2, y0 + (y + 1) * c, x0 + (x + 1) * c - 2, y0 + (y + 1) * c); }
+    g.stroke(); g.strokeStyle = dk ? 'rgba(255,255,255,.07)' : 'rgba(255,252,244,.32)'; g.beginPath();
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x;
+      if (x + 1 < n && P.reg[i] === P.reg[i + 1]) crease(x0 + (x + 1) * c + 1, y0 + y * c + 2, x0 + (x + 1) * c + 1, y0 + (y + 1) * c - 2);
+      if (y + 1 < n && P.reg[i] === P.reg[i + n]) crease(x0 + x * c + 2, y0 + (y + 1) * c + 1, x0 + (x + 1) * c - 2, y0 + (y + 1) * c + 1); }
     g.stroke();
   }
   const seams = [];
@@ -147,16 +220,20 @@ function paintQuilt(g, P, T, x0, y0, c, seed, o) {
     if (x + 1 < n && P.reg[i] !== P.reg[i + 1]) seams.push([x0 + (x + 1) * c, y0 + y * c, x0 + (x + 1) * c, y0 + (y + 1) * c]);
     if (y + 1 < n && P.reg[i] !== P.reg[i + n]) seams.push([x0 + x * c, y0 + (y + 1) * c, x0 + (x + 1) * c, y0 + (y + 1) * c]); }
   g.lineCap = 'round';
-  g.strokeStyle = T.dark ? 'rgba(0,0,0,.5)' : rgb(mix(C.seam, [40, 25, 15], .3), .8); g.lineWidth = o.mini ? Math.max(1, c * .1) : Math.max(2, c * .075);
+  if (!o.mini) { g.strokeStyle = dk ? 'rgba(0,0,8,.3)' : 'rgba(70,42,22,.14)'; g.lineWidth = c * .13; g.beginPath(); seams.forEach(s => { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); }); g.stroke(); }
+  g.strokeStyle = dk ? 'rgba(0,0,8,.62)' : rgb(mix(C.seam, [40, 25, 15], .35), .85); g.lineWidth = o.mini ? Math.max(1, c * .1) : Math.max(2, c * .06);
   g.beginPath(); seams.forEach(s => { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); }); g.stroke();
   if (!o.mini) {
-    g.strokeStyle = rgb(C.seam, .95); g.lineWidth = Math.max(1, c * .035); g.setLineDash([Math.max(2.4, c * .1), Math.max(1.6, c * .07)]);
-    g.beginPath(); seams.forEach(s => { const dx = s[2] - s[0] ? 0 : c * .085, dy = s[3] - s[1] ? 0 : c * .085; g.moveTo(s[0] - dx, s[1] - dy); g.lineTo(s[2] - dx, s[3] - dy); g.moveTo(s[0] + dx, s[1] + dy); g.lineTo(s[2] + dx, s[3] + dy); }); g.stroke();
-    g.setLineDash([]);
-    g.strokeStyle = rgb(mix(C.edge, [255, 255, 255], .5), .8); g.lineWidth = Math.max(.8, c * .03); g.setLineDash([Math.max(2.4, c * .1), Math.max(1.6, c * .07)]);
-    g.strokeRect(x0 - b * .5, y0 - b * .5, n * c + b, n * c + b); g.setLineDash([]);
-    const lg = g.createLinearGradient(x0, y0, x0 + n * c, y0 + n * c); lg.addColorStop(0, 'rgba(255,255,255,.14)'); lg.addColorStop(.6, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(0,0,0,.08)');
-    g.fillStyle = lg; g.fillRect(x0, y0, n * c, n * c);
+    const th = rgb(C.seam, .95), lw = Math.max(1.1, c * .04), st = Math.max(4, c * .17), sl = Math.max(2.4, c * .1), off = c * .1, R2 = prng(seed + 5);
+    seams.forEach(s => { const v = s[0] === s[2], dx = v ? off : 0, dy = v ? 0 : off;
+      stitches(g, s[0] - dx, s[1] - dy, s[2] - dx, s[3] - dy, st, sl, th, lw, R2, dk); stitches(g, s[0] + dx, s[1] + dy, s[2] + dx, s[3] + dy, st, sl, th, lw, R2, dk); });
+    // the binding's own line of stitches, and the shade where the quilt meets it
+    const bt = rgb(mix(C.edge, [255, 250, 240], .55), .9), m = b * .5;
+    [[x0 - m, y0 - m, x0 + Wd + m, y0 - m], [x0 + Wd + m, y0 - m, x0 + Wd + m, y0 + Wd + m], [x0 + Wd + m, y0 + Wd + m, x0 - m, y0 + Wd + m], [x0 - m, y0 + Wd + m, x0 - m, y0 - m]]
+      .forEach(s => stitches(g, s[0], s[1], s[2], s[3], st, sl, bt, lw * .9, R2, dk));
+    g.strokeStyle = dk ? 'rgba(0,0,8,.5)' : 'rgba(70,42,22,.32)'; g.lineWidth = Math.max(1.2, c * .035); g.strokeRect(x0, y0, Wd, Wd);
+    const lg = g.createLinearGradient(x0, y0, x0 + Wd, y0 + Wd); lg.addColorStop(0, 'rgba(255,248,230,.1)'); lg.addColorStop(.6, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(40,20,0,.07)');
+    g.fillStyle = lg; g.fillRect(x0, y0, Wd, Wd);
   }
   for (let i = 0; i < P.N; i++) if (P.block[i]) drawBlock(g, T, P, i, x0 + (i % n + .5) * c, y0 + ((i / n | 0) + .5) * c, c);
 }

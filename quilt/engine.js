@@ -1,4 +1,4 @@
-/* QuiltEngine — ほしぬいキルト (a star-placement puzzle on a patchwork) for the 世界のボドゲ大百科. No DOM: page, worker and node.
+/* QuiltEngine — ほしぞらパッチワーク (a star-placement puzzle on a patchwork) for the 世界のボドゲ大百科. No DOM: page, worker and node.
    An n × n quilt is cut into n patches. Sew K stars (1 or 2) into every row, every column and every patch; no two stars touch,
    not even at a corner. Variant flags:
      h  — 当て布 (patched cells): cells that take no star

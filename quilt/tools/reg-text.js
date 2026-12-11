@@ -1,4 +1,4 @@
-/* ほしぬいキルト — the words for the registration in the shared files (the portal's about / history, the game list's tagline, the news,
+/* ほしぞらパッチワーク — the words for the registration in the shared files (the portal's about / history, the game list's tagline, the news,
    the top page). Order: ja en zh zh-TW ko es fr pt de ru tr id hi ar. Used once by hand when registering (see claude/quilt-spec.md). */
 const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const obj = a => Object.fromEntries(L.map((l, i) => [l, a[i]]));
@@ -50,7 +50,7 @@ module.exports = { L, obj,
     'ALPHA में नया! तारे ऐसे सिलें कि हर पंक्ति, स्तंभ और टुकड़े में हों और आपस में न छुएँ। 1600 स्टेज और 400 विविध पहेलियाँ',
     'جديد في ALPHA! اخِط النجوم ليكون لكل صف وعمود ورقعة نجومه دون أن تتلامس. 1600 مرحلة و400 لغز بقواعد مختلفة']),
   top: {
-    title: ['ほしぬいキルト', 'Star Quilt', '星星拼布', '星星拼布', '별 퀼트', 'Colcha de estrellas', 'Courtepointe étoilée', 'Colcha de estrelas', 'Sternenquilt', 'Звёздный квилт', 'Yıldız Yorgan', 'Selimut Bintang', 'तारों की रज़ाई', 'لحاف النجوم'],
+    title: ['ほしぞらパッチワーク', 'Starry Patchwork', '星空拼布', '星空拼布', '별하늘 패치워크', 'Patchwork estrellado', 'Patchwork étoilé', 'Patchwork estrelado', 'Sternenhimmel-Patchwork', 'Звёздный пэчворк', 'Yıldızlı Patchwork', 'Patchwork Langit Bintang', 'तारों भरा पैचवर्क', 'باتشورك سماء النجوم'],
     desc: [
       'どの行・どの列・どの布にも★を縫いつけ、★どうしは接しないように置く論理パズル。★は金の糸でひと針ずつ縫われ、そろった布はきらりと光ります。解が一つに決まる1600ステージと変わり種400問、今日の問題とランキング。',
       'Sew stars so that every row, column and patch has its share and no two stars touch. Each star goes in with a gold stitch, and finished patches shine. 1,600 stages with exactly one answer, 400 variants, daily puzzles and rankings.',

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-  <!-- ほしぬいキルト: a cream quilt tile — four fabric patches with dashed stitched seams, two gold embroidered stars, a little cross-stitch -->
+  <!-- ほしぞらパッチワーク: a cream quilt tile — four fabric patches with dashed stitched seams, two gold embroidered stars, a little cross-stitch -->
   <defs>
     <linearGradient id="qt-bg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fbf4e8"/><stop offset="1" stop-color="#efe2cc"/></linearGradient>
     <radialGradient id="qt-st" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffe17a"/><stop offset=".6" stop-color="#f5c23a"/><stop offset="1" stop-color="#c98712"/></radialGradient>

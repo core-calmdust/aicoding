@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ほしぬいキルト — build stages.json: 20 LEVEL × 80 STAGE.
+/* ほしぞらパッチワーク — build stages.json: 20 LEVEL × 80 STAGE.
    node quilt/tools/gen-stages.js --level N   (one level's pool and picks → /tmp/quilt-gen/N.json; run several at once)
    node quilt/tools/gen-stages.js --merge     (→ quilt/stages.json)
    For each level: make many candidates (engine.generate with the level's size, stars and techniques), keep the ones with exactly
