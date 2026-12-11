@@ -324,7 +324,7 @@ function hint() {
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
   // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
   // in front of the screen at the title: X (the fan button: X / Y on a pad) or Esc steps back to the hall (こあ 2026-12-11)
-  if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'X' : 'Esc'; m.append(k, ' ' + T('back')); el.appendChild(m); }
+  if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'SELECT / X' : 'Esc'; m.append(k, ' ' + T('back')); el.appendChild(m); }
   if (view === 'show' && has3d && !isTouch() && IN.last !== 'pad') { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = '⟲'; m.append(k, ' ' + T('orbit')); el.appendChild(m); }
   if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
   const hb = isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : view === 'play' && lsp() ? 8 : 24;
@@ -364,7 +364,7 @@ function stepOv() {
   if (IN.p('u')) { ovSel = (ovSel + ovItems.length - 1) % ovItems.length; Chip.sfx('move'); markOv(); }
   if (IN.p('d')) { ovSel = (ovSel + 1) % ovItems.length; Chip.sfx('move'); markOv(); }
   if (IN.p('a')) pickOv(ovSel);
-  else if (IN.p('b') || IN.p('st')) closeOv('back');
+  else if (IN.p('b') || IN.p('st') || IN.p('sel')) closeOv('back');
 }
 function howBody() {
   // the game lists its keys (i18n keys for the words); the hall adds pause and full screen for keyboards
@@ -607,11 +607,11 @@ function loop(now) {
       acc -= STEP; n++;
       if (!game.playing()) {
         const busy = has3d && Cab.busy();
-        if (IN.p('b') && view === 'play' && has3d) { if (!busy) toAttract(); }
+        if ((IN.p('b') || IN.p('sel')) && view === 'play' && has3d) { if (!busy) toAttract(); }
         else if (IN.p('st') || IN.p('a')) { if (!busy) (view === 'show' ? approach : startFromAttract)(); }
         else if (view === 'show' && !busy && (IN.p('l') || IN.p('r'))) step(IN.p('r') ? 1 : -1);   // ← → / A D / the pad's left and right: along the row
       }
-      else if (IN.p('st') && !(game.noPause || ['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear']).includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
+      else if ((IN.p('st') || IN.p('sel')) && !(game.noPause || ['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear']).includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       game.step();
       IN.endStep();
     }

@@ -45,6 +45,9 @@ g_gm:      .res 1       ; 0 EASY, 1 NORMAL, 2 ARCADE
 g_spdi:    .res 1       ; speed row: round 1-5 → 0-4, EASY 5
 g_hurry:   .res 1
 g_frame:   .res 2
+g_m100:    .res 1       ; g_frame mod 100 (the bonus count-down), kept beside it: no division each frame
+g_m11:     .res 1       ; g_frame mod 11 and (g_frame / 11) (the dango bob step, bg_anim)
+g_q11:     .res 1
 g_playt:   .res 2       ; frames since this life began (the yokai wander the first 6 s)
 score_d:   .res 6       ; decimal digits, most significant first
 nl_d:      .res 6       ; next extra life
@@ -92,10 +95,12 @@ sc_pop:    .res 1       ; score_pop arguments
 sc_pal:    .res 1
 sc_x:      .res 1
 sc_y:      .res 1
+sc_sx:     .res 1       ; score_pop keeps the caller's X here
 sc_add:    .res 2
 sc_dig:    .res 6
 hud_dirty: .res 1       ; bit 0 score, 1 lives, 2 bonus, 3 meter, 4 stage, 5 hi
 cur_eat:   .res 1
+ed_px:     .res 1       ; eat_dango: Pyon's x - 10, for the quick column test
 
 HUD_SCORE = 1
 HUD_LIVES = 2
@@ -113,7 +118,10 @@ item_pop: .byte POP_500, POP_800, POP_1000, POP_2000, POP_5000
 
 ; ---------------- score ----------------
 ; score_pop: add the points of pop sc_pop and show it at sc_x, sc_y in palette sc_pal
+; X is kept: kick_off goes on with the actor in X (it used to come back with the pop slot, so a kick marked another
+; actor and Pyon kept touching the same hot daruma: the contact loop never ended — the stage-3 freeze, こあ 2026-12-11)
 score_pop:
+  stx sc_sx
   ldy sc_pop
   lda pop_ptl,y
   sta sc_add
@@ -148,6 +156,7 @@ score_pop:
   sta pop_i,x
   lda sc_pal
   sta pop_pal,x
+  ldx sc_sx
   rts
 
 ; score_add: score += sc_add (binary, < 65536); extra lives at 20000, 50000, then every 50000
@@ -498,11 +507,43 @@ life_reset:
 
 ; ---------------- one play frame ----------------
 ; returns A = 0 normal, 1 Pyon got hit, 2 she touched the moon mochi
-play_step:
+; GF_INC / GF_ZERO: g_frame with its remainders (g_m100, g_m11 + g_q11)
+.segment "FIXED"          ; (the GAME bank is full)
+gf_inc:
   inc g_frame
-  bne :+
+  bne gf_n1
   inc g_frame+1
-: inc g_playt
+gf_n1:
+  inc g_m100
+  lda g_m100
+  cmp #100
+  bcc gf_n2
+  lda #0
+  sta g_m100
+gf_n2:
+  inc g_m11
+  lda g_m11
+  cmp #11
+  bcc gf_n3
+  lda #0
+  sta g_m11
+  inc g_q11
+gf_n3:
+  rts
+.segment "GAME"
+.macro GF_INC
+  jsr gf_inc
+.endmacro
+.macro GF_ZERO              ; A = 0
+  sta g_frame
+  sta g_frame+1
+  sta g_m100
+  sta g_m11
+  sta g_q11
+.endmacro
+play_step:
+  GF_INC
+  inc g_playt
   bne :+
   inc g_playt+1
 : jsr world_tick
@@ -821,6 +862,12 @@ fan_power:
 
 ; ---------------- dango ----------------
 eat_dango:
+  ; a quick column test first (|P.x - (c * 8 + 4)| < 7, as can_take's: c * 8 - (P.x - 10) in 0..12, wrapping like
+  ; abs8): only a dango in Pyon's columns pays for the full test (all of them every frame was ~3000 cycles)
+  lda p_x+1
+  sec
+  sbc #10
+  sta ed_px
   ldx #0
 @d:
   cpx dg_n
@@ -828,6 +875,14 @@ eat_dango:
   jmp @done
 : lda dg_got,x
   bne @n
+  lda dg_c,x
+  asl
+  asl
+  asl
+  sec
+  sbc ed_px
+  cmp #13
+  bcs @n
   lda #7
   sta t5
   lda #14
@@ -947,11 +1002,9 @@ item_step:
   ldy items_sh
   beq :+
   asl                     ; x2
-: sta m_a
-  lda #0
-  sta m_a+1
-  lda #3
-  jsr div16_8
+: tay                     ; / 3 by table (div16_8 every frame was ~600 cycles)
+  lda div3_tab,y
+  sta m_a
   lda t0
   cmp m_a
   bcc @live
@@ -1184,13 +1237,7 @@ moon_step:
 
 ; the stage bonus counts down 100 every 100 frames; at 0, HURRY!: faster yokai, the onibi comes
 bonus_tick:
-  lda g_frame
-  sta m_a
-  lda g_frame+1
-  sta m_a+1
-  lda #100
-  jsr div16_8             ; remainder in A
-  cmp #0
+  lda g_m100              ; g_frame mod 100
   bne @r
   lda g_bonus
   ora g_bonus+1

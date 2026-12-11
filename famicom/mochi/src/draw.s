@@ -927,40 +927,8 @@ draw_mallets:
   sta ms_flip
 @m:
   stx t5
-  lda mal_c,x
-  cmp #40
-  bcs :+
-  ; 4 + c * 0.55
-  ldy #141
-  jsr mul8
-  lda m_p+1
-  clc
-  adc #4
-  jmp @h
-: cmp #70
-  bcs :+
-  lda #26
-  jmp @h
-: cmp #74
-  bcs :+
-  ; 26 - (c - 70) * 6.5
-  sec
-  sbc #70
-  ldy #166
-  jsr mul8
-  lda #26
-  sec
-  sbc m_p+1
-  jmp @h
-: cmp #84
-  bcs :+
-  lda #0
-  jmp @h
-: sec
-  sbc #84
-  ldy #90
-  jsr mul8
-  lda m_p+1
+  ldy mal_c,x               ; the kine's lift over its cycle (mal_htab: 4 + c * 0.55 up, held, struck down, rest)
+  lda mal_htab,y
 @h:
   sta t6
   ldx t5
@@ -1204,6 +1172,8 @@ dr_grp:                     ; X = NA.. : jump to that group (its rts returns to 
   pha
   rts
 draw_play:
+  lda #23                   ; the HUD band: draw_meta puts sprites there behind the background (text_front's first pass)
+  sta ms_hy
   lda #0
   sta oam_i
   sta ms_pri
@@ -1242,20 +1212,14 @@ draw_play:
 : dec dr_n
   bne @a
   jsr text_front
+  lda #0
+  sta ms_hy
   jmp oam_clear_rest
 
 ; text_front: the sprites over a banner box (READY!, STAGE CLEAR ...) or over the HUD go behind the background,
 ; so that letters are never hidden by a character (2026-12-11): a sprite still shows through the box's and
 ; the HUD's backdrop-coloured pixels, only the letters cover it
-text_front:
-  lda #0
-  sta t0                    ; HUD: sprites starting above y 23
-  sta t2
-  lda #23
-  sta t1
-  lda #255
-  sta t3
-  jsr @pass
+text_front:                 ; (the HUD band is done in draw_meta, ms_hy)
   lda box_on
   beq @r
   lda box_r0                ; box: y from r0 * 8 - 8 to (r0 + h) * 8, x from c0 * 8 - 7 to (c0 + w) * 8
