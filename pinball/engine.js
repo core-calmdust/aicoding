@@ -160,7 +160,7 @@
     W.doNudge = (dx, dy) => { if (W.tilted) return; W.balls.forEach(b => { if (b.mode === 'pf') { b.vx -= dx; b.vy -= dy; } }); W.nudge.vx += dx * .3; W.nudge.vy += dy * .3; W.tiltBob += hyp(dx, dy); emit('nudge', { bob: W.tiltBob }); };
     W.setTilt = on => { W.tilted = !!on; if (on) T.flippers.forEach(f => { f.on = false; }); };
     W.resetDrops = bank => { T.drops.forEach(d => { if (bank == null || d.bank === bank) { if (d.down) { d.down = false; d.p.on = true; emit('dropReset', { id: d.id }); } } }); };
-    W.eject = (id, i) => { const S = T.scoops.find(s => s.id === id); if (!S || !S.held.length) return; const b = S.held.shift(); b.mode = 'pf'; b.held = null; b.x = S.x; b.y = S.y; b.z = 0; const [a, v] = S.eject; b.vx = Math.cos(a) * v + (rnd() - .5) * 40; b.vy = Math.sin(a) * v + (rnd() - .5) * 40; b.wx = b.wy = b.wz = 0; emit('eject', { id, ball: b.id }); };
+    W.eject = (id, i) => { const S = T.scoops.find(s => s.id === id); if (!S || !S.held.length) return; const b = S.held.shift(); b.mode = 'pf'; b.held = null; b.x = S.x; b.y = S.y; b.z = 0; b.noScoop = W.t + .5; const [a, v] = S.eject; b.vx = Math.cos(a) * v + (rnd() - .5) * 40; b.vy = Math.sin(a) * v + (rnd() - .5) * 40; b.wx = b.wy = b.wz = 0; emit('eject', { id, ball: b.id }); };
     W.armKicker = (id, on) => { const k = T.kickers.find(q => q.id === id); if (k) k.armed = !!on; };
     W.ballsIn = () => W.balls.filter(b => b.mode !== 'gone').length;
     W.heldIn = id => { const S = T.scoops.find(s => s.id === id); return S ? S.held.length : 0; };
@@ -326,6 +326,8 @@
       const gT = (0 * p.tx) + (-gS * p.ty) + (-gC * p.tz);
       const kap = railCurv(r, p.i);
       let a = gT * 5 / 7 - Math.sign(b.u) * (r.drag * gC + r.side * b.u * b.u * kap);
+      // never rest on a level stretch: a ball almost stopped rolls off toward the nearer end (back out early, on past the middle)
+      if (Math.abs(b.u) < 25 && Math.abs(gT) < 40) a += (b.s > r.len * .5 ? 1 : -1) * 260;
       b.u += a * dt; b.s += b.u * dt;
       b.lat *= Math.max(0, 1 - dt * 6);
       const q = railPos(r, b.s);
@@ -354,6 +356,7 @@
         if (s0 * s1 < 0) { const L2 = ex * ex + ey * ey, t = ((b.x - ax) * ex + (b.y - ay) * ey) / L2; if (t >= -.1 && t <= 1.1) { const nL = Math.sqrt(L2), vn = (b.vx * ey - b.vy * ex) / nL; S.w += vn / 9; emit('sw', { id: S.id, dev: 'spinnerHit', ball: b.id, v: Math.abs(vn) }); b.vx *= 1 - S.drag; b.vy *= 1 - S.drag; } }
       }
       for (const S of T.scoops) {
+        if (b.noScoop > W.t) continue;   // just ejected: let it leave
         const d = hyp(b.x - S.x, b.y - S.y);
         if (d < S.r * .55) {
           const v = hyp(b.vx, b.vy);

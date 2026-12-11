@@ -32,25 +32,48 @@
     const r = rng(1234);
 
     // 1) the night: deep indigo, a warmer glow toward the centre, darker at the top
-    let gr = g.createLinearGradient(0, 0, 0, PH); gr.addColorStop(0, '#070b1e'); gr.addColorStop(.45, '#101a3c'); gr.addColorStop(1, '#141b38'); g.fillStyle = gr; g.fillRect(0, 0, PW, PH);
-    gr = g.createRadialGradient(X(238), Y(520), 0, X(238), Y(520), R(420)); gr.addColorStop(0, 'rgba(70,90,170,.42)'); gr.addColorStop(.55, 'rgba(40,50,110,.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, PW, PH);
-    // the milky way: a soft diagonal band of many faint clouds
-    g.save(); g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < (lite ? 260 : 520); i++) {
-      const t = r(), bx = 20 + t * 470, by = 1060 - t * 760 + (r() - .5) * 140 * (1 - Math.abs(t - .5)), rad = 14 + r() * 46;
-      const cg = g.createRadialGradient(X(bx), Y(by), 0, X(bx), Y(by), R(rad)); const hue = r() < .25 ? '150,120,200' : r() < .5 ? '120,150,230' : '200,190,230';
-      cg.addColorStop(0, `rgba(${hue},${.025 + r() * .035})`); cg.addColorStop(1, `rgba(${hue},0)`); g.fillStyle = cg; g.fillRect(X(bx - rad), Y(by + rad), R(rad * 2), R(rad * 2));
+    let gr = g.createLinearGradient(0, 0, 0, PH); gr.addColorStop(0, '#050817'); gr.addColorStop(.4, '#0d1636'); gr.addColorStop(1, '#131a36'); g.fillStyle = gr; g.fillRect(0, 0, PW, PH);
+    gr = g.createRadialGradient(X(238), Y(520), 0, X(238), Y(520), R(430)); gr.addColorStop(0, 'rgba(64,84,168,.38)'); gr.addColorStop(.55, 'rgba(36,46,104,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, PW, PH);
+    // the milky way and the nebulae: a painted cloud field from layered noise (soft lit clouds, dark dust lanes along the band)
+    {
+      const NW = lite ? 160 : 240, NH = Math.round(NW * PH / PW), nc = canvas(NW, NH), ng = nc.getContext('2d'), id = ng.createImageData(NW, NH), d = id.data;
+      const vn = noise2(rng(77)), vn2 = noise2(rng(78)), fbm = (f, x, y, o) => { let s = 0, a = .5, k = 1; for (let i = 0; i < o; i++) { s += a * f(x * k, y * k); a *= .5; k *= 2.03; } return s; };
+      // the band: from the upper left down to the right, a gentle curve
+      const bandC = t => [30 + t * 470, 1080 - t * 800 + 60 * Math.sin(t * 3.1)];
+      for (let j = 0; j < NH; j++) for (let i = 0; i < NW; i++) {
+        const x = i / NW * W, y = H - j / NH * (H - Y0);
+        // the distance to the band's centre line (the line's normal is near enough constant)
+        const t = Math.max(0, Math.min(1, ((x - 30) * 470 + (1080 - y) * 800) / (470 * 470 + 800 * 800))), c0 = bandC(t);
+        const dist = ((x - c0[0]) * 800 + (y - c0[1]) * 470) / 928, wid = 70 + 40 * Math.sin(t * 5 + 1);
+        const band = Math.exp(-dist * dist / (wid * wid)) * (.55 + .45 * Math.sin(t * Math.PI));
+        const n = fbm(vn, x / 70, y / 70, 5), m = fbm(vn2, x / 34, y / 34, 4);
+        const dust = Math.pow(Math.max(0, 1 - Math.abs(m - .5) * 5), 3) * Math.exp(-dist * dist / (wid * wid * .25));
+        let v = band * (n * 1.25 - .18) * (1 - dust * .85);
+        // two faint nebulae off the band (rose, teal)
+        const nb1 = Math.exp(-(((x - 410) ** 2) + ((y - 980) ** 2)) / (2 * 60 * 60)) * (n * 1.4 - .3), nb2 = Math.exp(-(((x - 70) ** 2) + ((y - 820) ** 2)) / (2 * 55 * 55)) * (m * 1.3 - .25);
+        v = Math.max(0, v); const p1 = Math.max(0, nb1), p2 = Math.max(0, nb2);
+        const core = Math.max(0, v - .25) * 1.6;
+        const k = (j * NW + i) * 4;
+        d[k] = Math.min(255, 255 * (v * .55 + core * .55 + p1 * .7 + p2 * .12));
+        d[k + 1] = Math.min(255, 255 * (v * .55 + core * .42 + p1 * .22 + p2 * .45));
+        d[k + 2] = Math.min(255, 255 * (v * .95 + core * .3 + p1 * .45 + p2 * .55));
+        d[k + 3] = 255;
+      }
+      ng.putImageData(id, 0, 0);
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .62; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(nc, 0, 0, PW, PH); g.restore();
     }
-    g.restore();
-    // stars: many faint, some bright with a small halo, a few coloured
-    for (let i = 0; i < (lite ? 2400 : 5200); i++) {
-      const x = r() * W, y = Y0 + r() * (H - Y0), m = Math.pow(r(), 5), rad = (.18 + m * 1.1) * sc * .5;
+    // stars: many faint, some bright with a halo, a few with diffraction spikes; denser along the band
+    for (let i = 0; i < (lite ? 3000 : 6400); i++) {
+      let x = r() * W, y = Y0 + r() * (H - Y0);
+      if (i % 3 === 0) { const t = r(); x = 30 + t * 470 + (r() - .5) * 110; y = 1080 - t * 800 + 60 * Math.sin(t * 3.1) + (r() - .5) * 110; }
+      const m = Math.pow(r(), 5), rad = (.18 + m * 1.1) * sc * .5;
       const col = r() < .12 ? '255,210,170' : r() < .2 ? '180,210,255' : '235,238,255';
       g.fillStyle = `rgba(${col},${.25 + m * .75})`; g.beginPath(); g.arc(X(x), Y(y), Math.max(.5, rad), 0, Math.PI * 2); g.fill();
       if (m > .45) { const hg = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), rad * 6); hg.addColorStop(0, `rgba(${col},.35)`); hg.addColorStop(1, `rgba(${col},0)`); g.fillStyle = hg; g.fillRect(X(x) - rad * 6, Y(y) - rad * 6, rad * 12, rad * 12); }
+      if (m > .72) { g.save(); g.globalCompositeOperation = 'lighter'; [0, Math.PI / 2].forEach(a => { const L = rad * 14; const lg = g.createLinearGradient(X(x) - Math.cos(a) * L, Y(y) - Math.sin(a) * L, X(x) + Math.cos(a) * L, Y(y) + Math.sin(a) * L); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(.5, `rgba(${col},.55)`); lg.addColorStop(1, `rgba(${col},0)`); g.strokeStyle = lg; g.lineWidth = Math.max(.6, rad * .35); g.beginPath(); g.moveTo(X(x) - Math.cos(a) * L, Y(y) - Math.sin(a) * L); g.lineTo(X(x) + Math.cos(a) * L, Y(y) + Math.sin(a) * L); g.stroke(); }); g.restore(); }
     }
 
-    // 2) the star chart: engraved brass circles (declination), spokes (right ascension), the ecliptic with its ticks
+    // 2) the star chart: engraved brass circles (declination), spokes (right ascension), hour numerals, the ecliptic
     const engrave = (draw, w, a) => {   // a brass line with a dark cut beside it and a light edge (an engraving under clear coat)
       g.save(); g.lineCap = 'round';
       g.strokeStyle = `rgba(10,6,2,${.55 * a})`; g.lineWidth = w * sc * 1.8; g.translate(sc * .35, sc * .35); draw(); g.stroke();
@@ -58,53 +81,115 @@
       g.strokeStyle = `rgba(255,236,180,${.35 * a})`; g.lineWidth = w * sc * .35; g.translate(-sc * .2, -sc * .2); draw(); g.stroke(); g.restore();
     };
     const CC = [238, 560];
-    [90, 150, 215, 290, 370].forEach((rr, i) => engrave(() => { g.beginPath(); g.arc(X(CC[0]), Y(CC[1]), R(rr), 0, Math.PI * 2); }, i === 2 ? .9 : .45, i === 2 ? .75 : .38));
-    for (let k = 0; k < 24; k++) { const a = k * 15 * D2R; engrave(() => { g.beginPath(); g.moveTo(X(CC[0] + Math.cos(a) * 90), Y(CC[1] + Math.sin(a) * 90)); g.lineTo(X(CC[0] + Math.cos(a) * 370), Y(CC[1] + Math.sin(a) * 370)); }, .35, .3); }
-    // the ecliptic: an off-centre ring with degree ticks
-    const EC = [250, 600], ER = 250;
+    [150, 215, 290, 370].forEach((rr, i) => engrave(() => { g.beginPath(); g.arc(X(CC[0]), Y(CC[1]), R(rr), 0, Math.PI * 2); }, i === 1 ? .9 : .45, i === 1 ? .75 : .36));
+    for (let k = 0; k < 24; k++) { const a = k * 15 * D2R; engrave(() => { g.beginPath(); g.moveTo(X(CC[0] + Math.cos(a) * 150), Y(CC[1] + Math.sin(a) * 150)); g.lineTo(X(CC[0] + Math.cos(a) * 370), Y(CC[1] + Math.sin(a) * 370)); }, .3, .26); }
+    // the hour circle: twenty-four Roman numerals just inside the bold ring
+    { const NUM = ['XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+      for (let k = 0; k < 24; k++) { const a = (90 - k * 15) * D2R, x = CC[0] + Math.cos(a) * 205, y = CC[1] + Math.sin(a) * 205; if (y < 400) continue; g.save(); g.translate(X(x), Y(y)); g.rotate(-a + Math.PI / 2); g.font = `600 ${R(5)}px "Cinzel", "Times New Roman", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(NUM[k], sc * .4, sc * .4); g.fillStyle = 'rgba(226,186,106,.8)'; g.fillText(NUM[k], 0, 0); g.restore(); } }
+    // the ecliptic: an off-centre ring with degree ticks and the twelve signs' places
+    const EC = [250, 600], ER = 250, ecs = Math.cos(-12 * D2R), esn = Math.sin(-12 * D2R), ep = (a, rr) => { const x = Math.cos(a) * rr, y = Math.sin(a) * rr * .93; return [EC[0] + x * ecs - y * esn, EC[1] + x * esn + y * ecs]; };
     engrave(() => { g.beginPath(); g.ellipse(X(EC[0]), Y(EC[1]), R(ER), R(ER * .93), -12 * D2R, 0, Math.PI * 2); }, 1.1, .8);
     engrave(() => { g.beginPath(); g.ellipse(X(EC[0]), Y(EC[1]), R(ER - 9), R((ER - 9) * .93), -12 * D2R, 0, Math.PI * 2); }, .5, .6);
-    for (let k = 0; k < 120; k++) { const a = k * 3 * D2R, l = k % 10 === 0 ? 9 : k % 5 === 0 ? 6 : 3.5; const cs = Math.cos(-12 * D2R), sn = Math.sin(-12 * D2R); const p = (rr) => { const x = Math.cos(a) * rr, y = Math.sin(a) * rr * .93; return [EC[0] + x * cs - y * sn, EC[1] + x * sn + y * cs]; }; const p0 = p(ER - 9), p1 = p(ER - 9 + l); engrave(() => { g.beginPath(); g.moveTo(X(p0[0]), Y(p0[1])); g.lineTo(X(p1[0]), Y(p1[1])); }, .32, .55); }
-    // the zodiac signs' places as small brass diamonds on the ecliptic
-    for (let k = 0; k < 12; k++) { const a = (k * 30 + 15) * D2R, cs = Math.cos(-12 * D2R), sn = Math.sin(-12 * D2R), x0 = Math.cos(a) * (ER + 10), y0 = Math.sin(a) * (ER + 10) * .93, px = EC[0] + x0 * cs - y0 * sn, py = EC[1] + x0 * sn + y0 * cs; g.save(); g.translate(X(px), Y(py)); g.rotate(-a); g.fillStyle = 'rgba(214,170,86,.7)'; g.beginPath(); g.moveTo(0, -R(4)); g.lineTo(R(2.2), 0); g.lineTo(0, R(4)); g.lineTo(-R(2.2), 0); g.fill(); g.restore(); }
+    for (let k = 0; k < 120; k++) { const a = k * 3 * D2R, l = k % 10 === 0 ? 9 : k % 5 === 0 ? 6 : 3.5, p0 = ep(a, ER - 9), p1 = ep(a, ER - 9 + l); engrave(() => { g.beginPath(); g.moveTo(X(p0[0]), Y(p0[1])); g.lineTo(X(p1[0]), Y(p1[1])); }, .3, .6); }
+    for (let k = 0; k < 12; k++) { const a = (k * 30 + 15) * D2R, p = ep(a, ER + 10); g.save(); g.translate(X(p[0]), Y(p[1])); g.rotate(-a); g.fillStyle = 'rgba(214,170,86,.75)'; g.beginPath(); g.moveTo(0, -R(4)); g.lineTo(R(2.2), 0); g.lineTo(0, R(4)); g.lineTo(-R(2.2), 0); g.closePath(); g.fill(); g.restore(); }
 
-    // 3) the constellations: faint figures across the chart (the six of the modes, larger, round the mode ring)
-    const drawConst = (key, cx, cy, size, a, rot) => {
+    // 3) the constellations: the six of tonight's sky, dotted figures with their Latin names
+    const drawConst = (key, cx, cy, size, a, rot, name) => {
       const C = CONST[key], cs = Math.cos(rot || 0), sn = Math.sin(rot || 0), pt = i => { const [u, v] = C.s[i]; return [cx + (u * cs - v * sn) * size, cy + (u * sn + v * cs) * size]; };
-      g.save(); g.strokeStyle = `rgba(150,190,255,${.32 * a})`; g.lineWidth = R(.7); g.setLineDash([R(2.4), R(1.6)]);
+      g.save(); g.strokeStyle = `rgba(150,190,255,${.36 * a})`; g.lineWidth = R(.7); g.setLineDash([R(2.4), R(1.6)]);
       C.l.forEach(([i, j]) => { const p = pt(i), q = pt(j); g.beginPath(); g.moveTo(X(p[0]), Y(p[1])); g.lineTo(X(q[0]), Y(q[1])); g.stroke(); });
       g.setLineDash([]);
       C.s.forEach((_, i) => { const p = pt(i), rr = R(i % 3 === 0 ? 2.2 : 1.6); const hg = g.createRadialGradient(X(p[0]), Y(p[1]), 0, X(p[0]), Y(p[1]), rr * 3.2); hg.addColorStop(0, `rgba(255,250,235,${.95 * a})`); hg.addColorStop(.3, `rgba(220,230,255,${.5 * a})`); hg.addColorStop(1, 'rgba(200,220,255,0)'); g.fillStyle = hg; g.fillRect(X(p[0]) - rr * 3.2, Y(p[1]) - rr * 3.2, rr * 6.4, rr * 6.4); });
+      if (name) { const p = pt(0); g.font = `italic 500 ${R(4.4)}px "Cormorant Garamond", Georgia, serif`; g.textAlign = 'center'; g.fillStyle = `rgba(170,200,255,${.6 * a})`; g.fillText(name, X(cx + size * .3), Y(cy - size * .75)); }
       g.restore();
     };
-    drawConst('orion', 300, 760, 44, .9, .1); drawConst('cygnus', 128, 760, 46, .8, -.2); drawConst('scorpius', 395, 470, 50, .75, .3);
-    drawConst('lyra', 96, 470, 32, .8, 0); drawConst('cassiopeia', 250, 980, 30, .85, -.1); drawConst('pegasus', 360, 640, 34, .7, .2);
+    drawConst('orion', 300, 760, 44, .9, .1, 'Orion'); drawConst('cygnus', 128, 760, 46, .8, -.2, 'Cygnus'); drawConst('scorpius', 395, 470, 50, .75, .3, 'Scorpius');
+    drawConst('lyra', 96, 470, 32, .8, 0, 'Lyra'); drawConst('cassiopeia', 250, 980, 30, .85, -.1, 'Cassiopeia'); drawConst('pegasus', 360, 640, 34, .7, .2, 'Pegasus');
 
-    // 4) the lower field: walnut marquetry under a brass arc (the observatory's floor), gears engraved in the corners
-    const floorY = 395;
+    // 4) the lower field: the observatory's floor, walnut with maple and ebony marquetry, brass stringing, an engraved
+    //    clockwork (two gear trains under the slingshots, the balance wheel with its hairspring between the flippers)
+    const floorY = 395, arcY = x => { const t = x / W; return (1 - t) * (1 - t) * (floorY - 40) + 2 * t * (1 - t) * (floorY + 40) + t * t * (floorY - 40); };
+    const floorPath = (off) => { g.beginPath(); g.moveTo(0, Y(floorY - 40 - off)); g.quadraticCurveTo(X(W / 2), Y(floorY + 40 - off), X(W), Y(floorY - 40 - off)); };
     g.save();
-    g.beginPath(); g.moveTo(0, Y(floorY - 40)); g.quadraticCurveTo(X(W / 2), Y(floorY + 40), X(W), Y(floorY - 40)); g.lineTo(X(W), PH); g.lineTo(0, PH); g.closePath(); g.clip();
+    floorPath(0); g.lineTo(X(W), PH); g.lineTo(0, PH); g.closePath(); g.clip();
     const wood = woodCanvas(PW, Math.round(R(floorY + 120)), r);
     g.drawImage(wood, 0, Y(floorY + 60));
-    // the marquetry: a fan of lighter and darker veneer rays from the flippers' centre
-    for (let k = 0; k < 18; k++) { const a0 = (180 + k * 10) * D2R - Math.PI, a1 = a0 + 10 * D2R; g.fillStyle = k % 2 ? 'rgba(255,220,170,.06)' : 'rgba(20,8,0,.12)'; g.beginPath(); g.moveTo(X(238), Y(60)); g.lineTo(X(238 + Math.cos(a0) * 700), Y(60 + Math.sin(a0) * 700)); g.lineTo(X(238 + Math.cos(a1) * 700), Y(60 + Math.sin(a1) * 700)); g.closePath(); g.fill(); }
-    // brass gears engraved (outlines with teeth), half hidden under the slings
-    const gear = (cx, cy, rr, teeth, a) => { engrave(() => { g.beginPath(); for (let i = 0; i <= teeth * 4; i++) { const t = i / (teeth * 4) * Math.PI * 2 + (a || 0), k = (i % 4 < 2) ? 1 : .86; const x = cx + Math.cos(t) * rr * k, y = cy + Math.sin(t) * rr * k; i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.closePath(); }, .55, .55); engrave(() => { g.beginPath(); g.arc(X(cx), Y(cy), R(rr * .42), 0, Math.PI * 2); }, .45, .5); for (let s = 0; s < 5; s++) { const t = s * Math.PI * 2 / 5 + (a || 0); engrave(() => { g.beginPath(); g.moveTo(X(cx + Math.cos(t) * rr * .42), Y(cy + Math.sin(t) * rr * .42)); g.lineTo(X(cx + Math.cos(t) * rr * .8), Y(cy + Math.sin(t) * rr * .8)); }, .4, .45); } };
-    gear(118, 300, 46, 16, .1); gear(358, 300, 46, 16, .3); gear(178, 212, 22, 9, 0); gear(298, 212, 22, 9, .2); gear(238, 120, 58, 20, 0);
+    // a sunburst of book-matched veneer from the balance wheel: alternating light and dark leaves, fading out upward
+    { const O = [238, 112];
+      for (let k = 0; k < 28; k++) {
+        const a0 = (k / 28) * Math.PI * 2, a1 = a0 + Math.PI * 2 / 28, L = 520;
+        const lg = g.createRadialGradient(X(O[0]), Y(O[1]), R(60), X(O[0]), Y(O[1]), R(L)); const lc = k % 2 ? '255,222,170' : '18,8,2'; lg.addColorStop(0, `rgba(${lc},${k % 2 ? .07 : .13})`); lg.addColorStop(.55, `rgba(${lc},${k % 2 ? .035 : .06})`); lg.addColorStop(1, `rgba(${lc},0)`);
+        g.fillStyle = lg; g.beginPath(); g.moveTo(X(O[0]), Y(O[1])); g.lineTo(X(O[0] + Math.cos(a0) * L), Y(O[1] + Math.sin(a0) * L)); g.lineTo(X(O[0] + Math.cos(a1) * L), Y(O[1] + Math.sin(a1) * L)); g.closePath(); g.fill();
+        // the inlay line between two leaves (a thread of holly), fading out
+        const sg = g.createLinearGradient(X(O[0]), Y(O[1]), X(O[0] + Math.cos(a0) * 300), Y(O[1] + Math.sin(a0) * 300)); sg.addColorStop(0, 'rgba(240,214,160,.32)'); sg.addColorStop(1, 'rgba(240,214,160,0)'); g.strokeStyle = sg; g.lineWidth = R(.45); g.beginPath(); g.moveTo(X(O[0] + Math.cos(a0) * 62), Y(O[1] + Math.sin(a0) * 62)); g.lineTo(X(O[0] + Math.cos(a0) * 300), Y(O[1] + Math.sin(a0) * 300)); g.stroke();
+      }
+    }
+    // the engraved clockwork
+    const gearPath = (cx, cy, rr, teeth, rot) => { g.beginPath(); const N = teeth * 4; for (let i = 0; i <= N; i++) { const t = i / N * Math.PI * 2 + (rot || 0), q = i % 4, k = q === 0 || q === 1 ? 1 : .88; const tt = t + (q === 1 ? -.2 : q === 2 ? .2 : 0) * Math.PI * 2 / N; const x = cx + Math.cos(tt) * rr * k, y = cy + Math.sin(tt) * rr * k; i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.closePath(); };
+    const gear = (cx, cy, rr, teeth, rot, spokes) => {
+      // a darker recess under the wheel (an inlay of darker wood), then the outline, the rim, the spokes and the hub
+      g.save(); gearPath(cx, cy, rr, teeth, rot); g.fillStyle = 'rgba(16,7,2,.32)'; g.fill(); g.restore();
+      engrave(() => gearPath(cx, cy, rr, teeth, rot), .55, .7);
+      engrave(() => { g.beginPath(); g.arc(X(cx), Y(cy), R(rr * .74), 0, Math.PI * 2); }, .45, .6);
+      engrave(() => { g.beginPath(); g.arc(X(cx), Y(cy), R(rr * .16), 0, Math.PI * 2); }, .5, .75);
+      for (let s = 0; s < (spokes || 5); s++) { const a = rot + s * Math.PI * 2 / (spokes || 5); engrave(() => { g.beginPath(); g.moveTo(X(cx + Math.cos(a - .09) * rr * .16), Y(cy + Math.sin(a - .09) * rr * .16)); g.quadraticCurveTo(X(cx + Math.cos(a + .25) * rr * .45), Y(cy + Math.sin(a + .25) * rr * .45), X(cx + Math.cos(a) * rr * .74), Y(cy + Math.sin(a) * rr * .74)); }, .4, .55); }
+      g.save(); g.fillStyle = 'rgba(226,186,106,.85)'; g.beginPath(); g.arc(X(cx), Y(cy), R(rr * .06), 0, Math.PI * 2); g.fill(); g.restore();
+    };
+    // the trains mesh (centre distances = the sum of the radii, nearly)
+    gear(104, 304, 48, 22, .05, 6); gear(104 + 64 * Math.cos(-.95), 304 + 64 * Math.sin(-.95), 18, 9, .3, 4);
+    gear(372, 304, 48, 22, .2, 6); gear(372 - 64 * Math.cos(-.95), 304 + 64 * Math.sin(-.95), 18, 9, .1, 4);
+    // the balance wheel: a rim on three arms, the hairspring spiral, the screws round the rim
+    { const O = [238, 112], RR = 56;
+      // an ebony disc under the wheel, a maple ring inlaid round it
+      gr = g.createRadialGradient(X(O[0]), Y(O[1] + 14), R(4), X(O[0]), Y(O[1]), R(RR + 8)); gr.addColorStop(0, '#2a180c'); gr.addColorStop(1, '#0e0703'); g.fillStyle = gr; g.beginPath(); g.arc(X(O[0]), Y(O[1]), R(RR + 8), 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(226,196,140,.5)'; g.lineWidth = R(2.2); g.beginPath(); g.arc(X(O[0]), Y(O[1]), R(RR + 9), 0, Math.PI * 2); g.stroke();
+      engrave(() => { g.beginPath(); g.arc(X(O[0]), Y(O[1]), R(RR), 0, Math.PI * 2); }, 1.1, .9);
+      engrave(() => { g.beginPath(); g.arc(X(O[0]), Y(O[1]), R(RR - 6), 0, Math.PI * 2); }, .5, .8);
+      for (let s = 0; s < 3; s++) { const a = Math.PI / 2 + s * Math.PI * 2 / 3; engrave(() => { g.beginPath(); g.moveTo(X(O[0] + Math.cos(a) * 8), Y(O[1] + Math.sin(a) * 8)); g.lineTo(X(O[0] + Math.cos(a) * (RR - 6)), Y(O[1] + Math.sin(a) * (RR - 6))); }, .7, .8); }
+      engrave(() => { g.beginPath(); for (let i = 0; i <= 400; i++) { const t = i / 400 * Math.PI * 2 * 4.2, rr = 7 + t * .85; const x = O[0] + Math.cos(t) * rr, y = O[1] + Math.sin(t) * rr * .98; i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } }, .35, .7);
+      for (let s = 0; s < 16; s++) { const a = s * Math.PI / 8; g.fillStyle = 'rgba(236,198,118,.9)'; g.beginPath(); g.arc(X(O[0] + Math.cos(a) * (RR + 3.5)), Y(O[1] + Math.sin(a) * (RR + 3.5)), R(1.6), 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(40,20,6,.8)'; g.fillRect(X(O[0] + Math.cos(a) * (RR + 3.5)) - R(1.3), Y(O[1] + Math.sin(a) * (RR + 3.5)) - R(.25), R(2.6), R(.5)); }
+      engrave(() => { g.beginPath(); g.arc(X(O[0]), Y(O[1]), R(5), 0, Math.PI * 2); }, .7, .9);
+    }
     g.restore();
-    // the brass arc dividing the sky from the floor, with rivets
-    engrave(() => { g.beginPath(); g.moveTo(0, Y(floorY - 40)); g.quadraticCurveTo(X(W / 2), Y(floorY + 40), X(W), Y(floorY - 40)); }, 2.6, 1);
-    for (let k = 0; k <= 26; k++) { const t = k / 26, x = t * W, y = (1 - t) * (1 - t) * (floorY - 40) + 2 * t * (1 - t) * (floorY + 40) + t * t * (floorY - 40); g.fillStyle = 'rgba(255,225,150,.85)'; g.beginPath(); g.arc(X(x), Y(y) + R(4.2), R(1.1), 0, Math.PI * 2); g.fill(); }
+    // brass stringing along the horizon: a bold line, a fine one, rivets; and the field's edge darkened under it
+    floorPath(0); engrave(() => floorPath(0), 2.6, 1);
+    engrave(() => floorPath(9), .5, .8);
+    for (let k = 0; k <= 30; k++) { const x = k / 30 * W, y = arcY(x); g.fillStyle = 'rgba(255,225,150,.85)'; g.beginPath(); g.arc(X(x), Y(y) + R(4.2), R(1.1), 0, Math.PI * 2); g.fill(); }
 
-    // 5) the mode ring: an engraved brass astrolabe plate under the six constellation inserts
+    // 5) the star chart (the centre dial): an enamel planisphere — the five star sockets of tonight's constellation over a
+    //    guilloché ground, the four ranks round the lower rim, the eclipse at the heart, the three moon phases below
     const RC = [238, 432];
-    g.save(); gr = g.createRadialGradient(X(RC[0]), Y(RC[1]), 0, X(RC[0]), Y(RC[1]), R(80)); gr.addColorStop(0, 'rgba(22,30,70,.95)'); gr.addColorStop(.8, 'rgba(14,18,44,.95)'); gr.addColorStop(1, 'rgba(10,12,30,0)'); g.fillStyle = gr; g.beginPath(); g.arc(X(RC[0]), Y(RC[1]), R(80), 0, Math.PI * 2); g.fill(); g.restore();
-    [74, 70, 38].forEach((rr, i) => engrave(() => { g.beginPath(); g.arc(X(RC[0]), Y(RC[1]), R(rr), 0, Math.PI * 2); }, i === 0 ? 1.4 : .6, .85));
-    for (let k = 0; k < 72; k++) { const a = k * 5 * D2R, l = k % 6 === 0 ? 5 : 2.5; engrave(() => { g.beginPath(); g.moveTo(X(RC[0] + Math.cos(a) * 70), Y(RC[1] + Math.sin(a) * 70)); g.lineTo(X(RC[0] + Math.cos(a) * (70 - l)), Y(RC[1] + Math.sin(a) * (70 - l))); }, .3, .7); }
-    // the mode names under each insert
-    g.save(); g.font = `600 ${R(5.4)}px "Cinzel", "Times New Roman", serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let i = 0; i < 6; i++) { const a = (90 + 60 * i) * D2R, x = RC[0] + Math.cos(a) * 56, y = RC[1] + Math.sin(a) * 56 - 15; label(MODE_NAMES[i], x, y, R(5.2)); }
+    g.save();
+    gr = g.createRadialGradient(X(RC[0]), Y(RC[1] + 20), R(8), X(RC[0]), Y(RC[1]), R(82)); gr.addColorStop(0, '#1c2a66'); gr.addColorStop(.7, '#0f1840'); gr.addColorStop(1, '#070b20'); g.fillStyle = gr;
+    g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = R(6); g.beginPath(); g.arc(X(RC[0]), Y(RC[1]), R(80), 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+    // the guilloché: many fine rotated circles (an engine-turned rosette), clipped to the disc
+    g.beginPath(); g.arc(X(RC[0]), Y(RC[1]), R(74), 0, Math.PI * 2); g.clip();
+    g.strokeStyle = 'rgba(140,160,240,.16)'; g.lineWidth = Math.max(.6, R(.28));
+    for (let k = 0; k < 72; k++) { const a = k * 5 * D2R; g.beginPath(); g.arc(X(RC[0] + Math.cos(a) * 22), Y(RC[1] + Math.sin(a) * 22), R(46), 0, Math.PI * 2); g.stroke(); }
     g.restore();
+    [80, 76, 74].forEach((rr, i) => engrave(() => { g.beginPath(); g.arc(X(RC[0]), Y(RC[1]), R(rr), 0, Math.PI * 2); }, i === 0 ? 1.6 : .5, .95));
+    for (let k = 0; k < 120; k++) { const a = k * 3 * D2R, l = k % 10 === 0 ? 4 : 2; engrave(() => { g.beginPath(); g.moveTo(X(RC[0] + Math.cos(a) * 80), Y(RC[1] + Math.sin(a) * 80)); g.lineTo(X(RC[0] + Math.cos(a) * (80 + l)), Y(RC[1] + Math.sin(a) * (80 + l))); }, .3, .8); }
+    // the constellation-to-be: the five sockets joined by a dotted figure line, a fine arc behind them
+    engrave(() => { g.beginPath(); g.arc(X(RC[0]), Y(RC[1]), R(44), Math.PI * 2 - 162 * D2R, Math.PI * 2 - 18 * D2R); }, .35, .5);
+    { const st = [160, 125, 90, 55, 20].map(a => [RC[0] + Math.cos(a * D2R) * 44, RC[1] + Math.sin(a * D2R) * 44]);
+      g.save(); g.strokeStyle = 'rgba(190,215,255,.55)'; g.lineWidth = R(.8); g.setLineDash([R(1.8), R(1.8)]); g.beginPath(); st.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); g.restore();
+      st.forEach(([x, y]) => { g.save(); g.translate(X(x), Y(y)); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, L = R(k % 2 ? 13 : 17); const lg = g.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L); lg.addColorStop(0, 'rgba(220,235,255,.5)'); lg.addColorStop(1, 'rgba(220,235,255,0)'); g.strokeStyle = lg; g.lineWidth = R(.6); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.stroke(); } g.restore(); });
+    }
+    arcText('TONIGHT’S CONSTELLATION', RC[0], RC[1], 61, 90, R(4.2), true, 'rgba(206,222,255,.85)');
+    // the heart: the eclipse — a corona of brass rays round the wizard insert
+    { g.save(); g.translate(X(RC[0]), Y(RC[1])); g.globalCompositeOperation = 'lighter';
+      const cg = g.createRadialGradient(0, 0, R(17), 0, 0, R(34)); cg.addColorStop(0, 'rgba(255,214,140,.5)'); cg.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = cg; g.beginPath(); g.arc(0, 0, R(34), 0, Math.PI * 2); g.fill();
+      for (let k = 0; k < 36; k++) { const a = k * 10 * D2R, L = R(k % 2 ? 26 : 30 + (k % 4 === 0 ? 3 : 0)); g.strokeStyle = 'rgba(255,214,140,.55)'; g.lineWidth = R(k % 2 ? .5 : .9); g.beginPath(); g.moveTo(Math.cos(a) * R(19.5), Math.sin(a) * R(19.5)); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.stroke(); }
+      g.restore(); }
+    engrave(() => { g.beginPath(); g.arc(X(RC[0]), Y(RC[1]), R(19.5), 0, Math.PI * 2); }, .8, 1);
+    arcText('GRAND ORRERY', RC[0], RC[1], 40.5, 270, R(3.8), false, 'rgba(255,224,160,.95)');
+    // the ranks round the lower rim: each lamp's name beside it on the arc
+    ['APPRENTICE', 'ASSISTANT', 'ASTRONOMER', 'DIRECTOR'].forEach((s, i) => arcText(s, RC[0], RC[1], 69.6, 225 + i * 30, R(3.3), false, 'rgba(236,200,120,.95)'));
+    engrave(() => { g.beginPath(); g.arc(X(RC[0]), Y(RC[1]), R(58), Math.PI * 2 - 323 * D2R, Math.PI * 2 - 217 * D2R); }, .45, .7);
+    // the three moon phases toward the eclipse (under the dial): waxing crescent, half, gibbous; numerals; the legend
+    { [212, 238, 264].forEach((x, i) => { label(['I', 'II', 'III'][i], x, 325, R(4.2));
+        const mx = X(x), my = Y(344), mr = R(11.5); g.save(); g.strokeStyle = 'rgba(236,200,120,.9)'; g.lineWidth = R(.7); g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.stroke(); g.restore(); });
+      plaque('3 ★ CONSTELLATIONS → ECLIPSE', 238, 313.5, R(3.7)); }
 
     // 6) the insert holes: a dark recess and a thin brass bezel under each lamp (the lit plastic is drawn by the model)
     T.lamps.forEach(l => {
@@ -116,23 +201,48 @@
       g.restore();
     });
 
-    // 7) the lanes' small engraved labels
-    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
-    label('ORBIT', 38, 522, R(5)); label('ORBIT', 454, 548, R(5)); label('TELESCOPE', 154, 520, R(4.6)); label('DOME', 209, 622, R(5)); label('ECLIPSE', 312, 572, R(4.8));
+    // 7) the shots' name plates (brass cartouches under the arrows) and the small engraved labels
+    plaque('ORBIT', 38, 524, R(4.6)); plaque('TELESCOPE', 154, 522, R(4.6)); plaque('DOME', 209, 624, R(5.2)); plaque('ECLIPSE', 312, 570, R(4.8)); plaque('ORBIT', 454, 550, R(4.6));
+    plaque('LIGHT DOME', 256, 622, R(3.3)); plaque('+10 SEC', 132, 418, R(3.6));
+    label('EXTRA BALL', 238, 534, R(4)); label('JACKPOT', 160, 486, R(4.2));
     label('2×', 196, 280, R(4.2)); label('3×', 224, 288, R(4.2)); label('4×', 252, 288, R(4.2)); label('5×', 280, 280, R(4.2));
-    label('SHOOT AGAIN', 238, 214, R(4.4)); label('KICKBACK', 34, 172, R(3.4)); label('EXTRA', 238, 506, R(4.2)); label('JACKPOT', 160, 486, R(4.2));
-    g.restore();
+    label('SHOOT AGAIN', 238, 214, R(4.4)); label('KICKBACK', 34, 172, R(3.4));
 
-    // 8) the finish: a warm varnish, wear and a fine grain; darker under the walls' edges and toward the cabinet sides
+    // 8) the finish: a warm varnish, wear and a fine grain; darker toward the cabinet sides
     gr = g.createLinearGradient(0, 0, PW, 0); gr.addColorStop(0, 'rgba(0,0,0,.35)'); gr.addColorStop(.06, 'rgba(0,0,0,0)'); gr.addColorStop(.94, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = gr; g.fillRect(0, 0, PW, PH);
-    g.fillStyle = 'rgba(255,190,110,.045)'; g.fillRect(0, 0, PW, PH);
-    // the ball's wear: a faint dull path above each flipper
+    g.fillStyle = 'rgba(255,190,110,.04)'; g.fillRect(0, 0, PW, PH);
     [[157, 170, 1], [319, 170, -1]].forEach(([fx, fy, s]) => { const wg = g.createRadialGradient(X(fx + s * 40), Y(fy + 30), 0, X(fx + s * 40), Y(fy + 30), R(70)); wg.addColorStop(0, 'rgba(255,255,255,.05)'); wg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = wg; g.fillRect(0, 0, PW, PH); });
     grain(g, PW, PH, lite ? .045 : .055, r);
 
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
 
+    // text along a circle (table centre cx, cy; radius rr; centred at angle deg, table degrees): top = reads over the top
+    function arcText(s, cx, cy, rr, deg, px, top, col) {
+      g.save(); g.font = `600 ${px}px "Cinzel", "Times New Roman", serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const ox = X(cx), oy = Y(cy), rad = R(rr), ws = [...s].map(ch => g.measureText(ch).width * 1.06), span = ws.reduce((a, b) => a + b, 0) / rad, pc = -deg * D2R;
+      let acc = 0;
+      [...s].forEach((ch, i) => {
+        const f = (acc + ws[i] / 2) / rad, phi = top ? pc - span / 2 + f : pc + span / 2 - f; acc += ws[i];
+        g.save(); g.translate(ox + Math.cos(phi) * rad, oy + Math.sin(phi) * rad); g.rotate(top ? phi + Math.PI / 2 : phi - Math.PI / 2);
+        g.fillStyle = 'rgba(0,0,0,.7)'; g.fillText(ch, sc * .3, sc * .3); g.fillStyle = col || 'rgba(232,192,110,.95)'; g.fillText(ch, 0, 0); g.restore();
+      });
+      g.restore();
+    }
+    // a brass cartouche: dark enamel, a double brass rim, gilt capitals
+    function plaque(s, x, y, px) {
+      g.save(); g.font = `700 ${px}px "Cinzel", "Times New Roman", serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const tw = g.measureText(s).width, w = tw + px * 1.6, h = px * 1.9, x0 = X(x) - w / 2, y0 = Y(y) - h / 2, rr = h * .5;
+      const rp = (ins) => { g.beginPath(); g.moveTo(x0 + rr, y0 + ins); g.lineTo(x0 + w - rr, y0 + ins); g.arc(x0 + w - rr, y0 + h / 2, h / 2 - ins, -Math.PI / 2, Math.PI / 2); g.lineTo(x0 + rr, y0 + h - ins); g.arc(x0 + rr, y0 + h / 2, h / 2 - ins, Math.PI / 2, Math.PI * 1.5); g.closePath(); };
+      g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = px * .6; g.shadowOffsetY = px * .15;
+      const gg = g.createLinearGradient(0, y0, 0, y0 + h); gg.addColorStop(0, '#f2d08a'); gg.addColorStop(.5, '#a9782c'); gg.addColorStop(1, '#6a4818'); g.fillStyle = gg; rp(0); g.fill();
+      g.shadowBlur = 0; g.shadowOffsetY = 0;
+      const ge = g.createLinearGradient(0, y0, 0, y0 + h); ge.addColorStop(0, '#0b1230'); ge.addColorStop(1, '#1a2554'); g.fillStyle = ge; rp(px * .22); g.fill();
+      g.strokeStyle = 'rgba(236,200,120,.75)'; g.lineWidth = Math.max(.6, px * .06); rp(px * .36); g.stroke();
+      g.fillStyle = 'rgba(0,0,0,.8)'; g.fillText(s, X(x) + px * .06, Y(y) + px * .1);
+      const gt = g.createLinearGradient(0, Y(y) - px / 2, 0, Y(y) + px / 2); gt.addColorStop(0, '#fff2c4'); gt.addColorStop(.5, '#e8bd62'); gt.addColorStop(1, '#c08c34'); g.fillStyle = gt; g.fillText(s, X(x), Y(y) + px * .04);
+      g.restore();
+    }
     function label(s, x, y, px) { g.save(); g.font = `600 ${px}px "Cinzel", "Times New Roman", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.7)'; g.fillText(s, X(x) + sc * .4, Y(y) + sc * .4); g.fillStyle = 'rgba(232,192,110,.95)'; g.fillText(s, X(x), Y(y)); g.restore(); }
   }
   function insertPath(g, shape, s) {
@@ -142,6 +252,12 @@
     else if (shape === 'rect') { g.rect(-s, -s, s * 2, s * 2); }
     else if (shape === 'star') { for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? .45 * s : s; i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); }
     else g.arc(0, 0, s, 0, Math.PI * 2);
+  }
+  // value noise on a lattice (smooth): noise2(rand) → f(x, y) in 0…1
+  function noise2(rand) {
+    const N = 256, P = new Float32Array(N * N); for (let i = 0; i < P.length; i++) P[i] = rand();
+    const at = (i, j) => P[((j & 255) << 8) | (i & 255)], sm = t => t * t * (3 - 2 * t);
+    return (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j); const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
   }
   function woodCanvas(w, h, r) {
     const c = canvas(w, h), g = c.getContext('2d');
@@ -194,7 +310,7 @@
 
   /* ---------------- the apron: walnut under a brass edge, two cream cards, a compass rose between them ---------------- */
   function apron(T) {
-    const THREE = root.THREE, W = T.W, w = 1024, h = Math.round(w * 104 / W), c = canvas(w, h), g = c.getContext('2d'), r = rng(9), sx = w / W, sy = h / 104;
+    const THREE = root.THREE, W = T.W, w = 2048, h = Math.round(w * 104 / W), c = canvas(w, h), g = c.getContext('2d'), r = rng(9), sx = w / W, sy = h / 104;
     const X = x => x * sx, Y = y => (44 - y) * sy;   // table y 44 (the top edge) … −60
     g.drawImage(woodCanvas(w, h, r), 0, 0);
     let gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.05)'); gr.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -209,9 +325,32 @@
       gr = g.createLinearGradient(0, Y(y0), 0, Y(y1)); gr.addColorStop(0, '#f3e8cf'); gr.addColorStop(1, '#e2d2ae'); g.fillStyle = gr; g.fillRect(X(x0), Y(y0), X(x1) - X(x0), Y(y1) - Y(y0));
       g.strokeStyle = '#b68a3e'; g.lineWidth = 3; g.strokeRect(X(x0) + 4, Y(y0) + 4, X(x1) - X(x0) - 8, Y(y1) - Y(y0) - 8);
       g.fillStyle = '#4a3218'; g.font = `700 ${sy * 7}px "Cinzel", Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(title, (X(x0) + X(x1)) / 2, Y(y0) + sy * 8);
-      for (let i = 0; i < 6; i++) { const yy = Y(y0) + sy * (17 + i * 6.4), ww = (X(x1) - X(x0)) * (.55 + r() * .3); g.fillStyle = 'rgba(74,50,24,.45)'; g.fillRect((X(x0) + X(x1)) / 2 - ww / 2, yy, ww, sy * 1.6); }
+      return { x0, x1, y0, y1 };
     };
-    card(18, 128, 'OBSERVATORY'); card(W - 40 - 128, W - 40 - 18, 'ORRERY');
+    // the cards tell the game in pictures (the same in every language): the left one the round → eclipse flow, the right one the ranks
+    const ink = '#3a2410', inkS = 'rgba(58,36,16,.75)', gold = '#a8742a';
+    const tx = (s, x, y, px, col, al) => { g.font = `700 ${sy * px}px "Cinzel", Georgia, serif`; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = col || ink; g.fillText(s, x, y); };
+    const star = (x, y, rr, fill) => { g.beginPath(); for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? rr * .45 : rr; i ? g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : g.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = fill || gold; g.fill(); };
+    const arrow = (x, y) => { g.fillStyle = inkS; g.beginPath(); g.moveTo(x - sy * 2, y - sy * 2.2); g.lineTo(x + sy * 2, y); g.lineTo(x - sy * 2, y + sy * 2.2); g.closePath(); g.fill(); };
+    const dome = (x, y, rr) => { g.fillStyle = '#4d7f70'; g.beginPath(); g.arc(x, y, rr, Math.PI, 0); g.fill(); g.fillStyle = '#6b4526'; g.fillRect(x - rr * 1.05, y, rr * 2.1, rr * .5); g.fillStyle = '#f3e8cf'; g.fillRect(x - rr * .12, y - rr * .95, rr * .24, rr * .95); };
+    const moon = (x, y, rr, ph) => { g.fillStyle = '#20263a'; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); g.fillStyle = '#f0d690'; g.beginPath(); g.arc(x, y, rr, -Math.PI / 2, Math.PI / 2); g.ellipse(x, y, rr * Math.abs(ph), rr, 0, Math.PI / 2, -Math.PI / 2, ph > 0); g.fill(); };
+    const eclipse = (x, y, rr) => { const cg = g.createRadialGradient(x, y, rr * .8, x, y, rr * 2); cg.addColorStop(0, 'rgba(230,150,40,.9)'); cg.addColorStop(1, 'rgba(230,150,40,0)'); g.fillStyle = cg; g.beginPath(); g.arc(x, y, rr * 2, 0, Math.PI * 2); g.fill(); g.fillStyle = '#120c06'; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); };
+    { const k = card(16, 132, 'HOW TO PLAY'), cx0 = X(k.x0), cw = X(k.x1) - cx0, row = Y(k.y0) + sy * 25, col = i => cx0 + cw * (.12 + i * .253);
+      dome(col(0), row + sy * 2.5, sy * 6.5); tx('DOME', col(0), row + sy * 9.5, 3.6);
+      arrow(col(0) + cw * .127, row);
+      [-1, 0, 1].forEach(i => star(col(1) + i * sy * 5, row - (i ? 0 : sy * 2.5), sy * 3.1)); tx('STARS', col(1), row + sy * 9.5, 3.6);
+      arrow(col(1) + cw * .127, row);
+      [-1, 0, 1].forEach((i, j) => moon(col(2) + i * sy * 6, row, sy * 2.7, [.5, 0, -.5][j])); tx('×3', col(2), row + sy * 9.5, 3.6);
+      arrow(col(2) + cw * .127, row);
+      eclipse(col(3), row, sy * 4.2); tx('ECLIPSE', col(3), row + sy * 9.5, 3.4);
+      g.fillStyle = 'rgba(122,88,40,.5)'; g.fillRect(cx0 + cw * .08, Y(k.y0) + sy * 39, cw * .84, sy * .5);
+      // the side shots: the green targets relight the dome; the drops add time; three upper targets light the extra ball
+      const r2 = Y(k.y0) + sy * 45, r3 = Y(k.y0) + sy * 53;
+      g.fillStyle = '#2f8a55'; g.fillRect(cx0 + cw * .08, r2 - sy * 2.2, sy * 2.6, sy * 4.4); g.fillRect(cx0 + cw * .08 + sy * 3.6, r2 - sy * 2.2, sy * 2.6, sy * 4.4); tx('RELIGHT THE DOME', cx0 + cw * .08 + sy * 9, r2, 3.1, ink, 'left');
+      g.fillStyle = '#a9262a'; [0, 1, 2].forEach(i => g.fillRect(cx0 + cw * .08 + i * sy * 3.2, r3 - sy * 2.2, sy * 2.4, sy * 4.4)); tx('+10 SEC IN A ROUND', cx0 + cw * .08 + sy * 11, r3, 3.1, ink, 'left'); }
+    { const k = card(W - 40 - 132, W - 40 - 16, 'THE RANKS'), cx0 = X(k.x0), cw = X(k.x1) - cx0, top = Y(k.y0) + sy * 17;
+      ['APPRENTICE', 'ASSISTANT', 'ASTRONOMER', 'DIRECTOR'].forEach((n, i) => { const y = top + i * sy * 7.4; g.fillStyle = gold; for (let j = 0; j <= i; j++) { g.beginPath(); g.arc(cx0 + cw * .1 + j * sy * 4.2, y, sy * 1.6, 0, Math.PI * 2); g.fill(); } tx(n, cx0 + cw * .36, y, 3.5, ink, 'left'); if (i < 3) { g.fillStyle = inkS; g.font = `600 ${sy * 2.6}px "Cinzel", Georgia, serif`; g.textAlign = 'right'; g.fillText('ECLIPSE ↓', cx0 + cw * .94, y + sy * 3.7); } });
+      const y5 = top + 4 * sy * 7.4 + sy * 1.5; eclipse(cx0 + cw * .16, y5, sy * 3); tx('GRAND ORRERY', cx0 + cw * .36, y5, 3.7, '#7a3a10', 'left'); }
     // the compass rose under the flippers' gap
     const cx = X(238), cy = Y(-12), R = sy * 26;
     g.save(); g.translate(cx, cy);
@@ -220,6 +359,45 @@
     g.restore();
     grain(g, w, h, .06, r);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+
+  /* ---------------- the slingshot plastics: smoked indigo, printed art (a ringed planet, a comet), a gilt border ---------------- */
+  function slingPlastic(THREE, pts, side) {
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    const P = pts.map(p => [cx + (p[0] - cx) * 1.28, cy + (p[1] - cy) * 1.28]);
+    const x0 = Math.min(...P.map(p => p[0])), x1 = Math.max(...P.map(p => p[0])), y0 = Math.min(...P.map(p => p[1])), y1 = Math.max(...P.map(p => p[1]));
+    const N = 512, c = canvas(N, N), g = c.getContext('2d'), r = rng(side === 'L' ? 31 : 47);
+    const U = x => (x - x0) / (x1 - x0) * N, V = y => (y1 - y) / (y1 - y0) * N, sc = N / Math.max(x1 - x0, y1 - y0);
+    const tri = (ins) => { const q = P.map(p => [p[0] + (cx - p[0]) * ins, p[1] + (cy - p[1]) * ins]); g.beginPath(); q.forEach((p, i) => i ? g.lineTo(U(p[0]), V(p[1])) : g.moveTo(U(p[0]), V(p[1]))); g.closePath(); };
+    let gr = g.createLinearGradient(0, 0, N, N); gr.addColorStop(0, '#1a2560'); gr.addColorStop(1, '#0a0f2e'); g.fillStyle = gr; g.fillRect(0, 0, N, N);
+    g.save(); tri(.06); g.clip();
+    for (let i = 0; i < 260; i++) { const m = Math.pow(r(), 4); g.fillStyle = `rgba(230,236,255,${.25 + m * .7})`; g.beginPath(); g.arc(r() * N, r() * N, .6 + m * 2.2, 0, Math.PI * 2); g.fill(); }
+    const mx = U(cx + (side === 'L' ? -4 : 4)), my = V(cy + 6);
+    if (side === 'L') {
+      // a ringed planet: banded body, the ring in front and behind
+      const pr = sc * 17;
+      g.save(); g.translate(mx, my); g.rotate(-.35);
+      g.strokeStyle = 'rgba(240,214,150,.55)'; g.lineWidth = sc * 1.4; g.beginPath(); g.ellipse(0, 0, pr * 1.9, pr * .5, 0, Math.PI, Math.PI * 2); g.stroke();
+      gr = g.createRadialGradient(-pr * .35, -pr * .35, pr * .1, 0, 0, pr); gr.addColorStop(0, '#ffe2a8'); gr.addColorStop(.6, '#c98d48'); gr.addColorStop(1, '#5a3418'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, pr, 0, Math.PI * 2); g.fill();
+      g.save(); g.beginPath(); g.arc(0, 0, pr, 0, Math.PI * 2); g.clip(); for (let k = -3; k <= 3; k++) { g.fillStyle = `rgba(${k % 2 ? '90,50,20' : '255,230,180'},.18)`; g.fillRect(-pr, k * pr * .27, pr * 2, pr * .12); } g.restore();
+      g.strokeStyle = 'rgba(255,230,170,.85)'; g.lineWidth = sc * 1.6; g.beginPath(); g.ellipse(0, 0, pr * 1.9, pr * .5, 0, 0, Math.PI); g.stroke();
+      g.strokeStyle = 'rgba(255,230,170,.4)'; g.lineWidth = sc * .7; g.beginPath(); g.ellipse(0, 0, pr * 1.6, pr * .4, 0, 0, Math.PI); g.stroke();
+      g.restore();
+    } else {
+      // a comet: a bright head, a long curved dust tail and a straight ion tail
+      g.save(); g.translate(mx + sc * 8, my - sc * 6); g.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 40; k++) { const t = k / 40, a = 2.5 + t * .25, L = sc * 50 * t; gr = g.createRadialGradient(Math.cos(a) * L, -Math.sin(a) * L * .6 + t * t * sc * 8, 0, Math.cos(a) * L, -Math.sin(a) * L * .6 + t * t * sc * 8, sc * (3 + t * 9)); gr.addColorStop(0, `rgba(255,226,170,${.22 * (1 - t)})`); gr.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = gr; g.fillRect(-N, -N, N * 2, N * 2); }
+      const ig = g.createLinearGradient(0, 0, -sc * 60, sc * 28); ig.addColorStop(0, 'rgba(160,210,255,.7)'); ig.addColorStop(1, 'rgba(160,210,255,0)'); g.strokeStyle = ig; g.lineWidth = sc * 1.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(-sc * 60, sc * 28); g.stroke();
+      gr = g.createRadialGradient(0, 0, 0, 0, 0, sc * 7); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(220,240,255,.7)'); gr.addColorStop(1, 'rgba(160,200,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, sc * 7, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+    g.restore();
+    // the gilt border, a fine inner line
+    g.lineJoin = 'round'; g.strokeStyle = '#e8bd62'; g.lineWidth = sc * 2.2; tri(.06); g.stroke();
+    g.strokeStyle = 'rgba(255,236,190,.6)'; g.lineWidth = sc * .7; tri(.14); g.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    t.repeat.set(1 / ((x1 - x0) * .001), 1 / ((y1 - y0) * .001)); t.offset.set(-x0 / (x1 - x0), -y0 / (y1 - y0));
+    return new THREE.MeshStandardMaterial({ map: t, roughness: .14, metalness: 0, transparent: true, opacity: .93, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .32, side: THREE.DoubleSide });
   }
 
   /* ---------------- small textures and materials ---------------- */
@@ -249,7 +427,20 @@
     const dome = new THREE.Group(); dome.position.copy(P(209, 834, 0)); pf.add(dome);
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(30 * S, 31 * S, 16 * S, 40, 1, true), mats.wood); drum.position.y = 8 * S; dome.add(drum);
     const drumTop = new THREE.Mesh(new THREE.TorusGeometry(30.5 * S, 1.4 * S, 8, 40), brass); drumTop.rotation.x = Math.PI / 2; drumTop.position.y = 16 * S; dome.add(drumTop);
+    // the plinth (dressed stone, eight sides), the brass bands, the lit windows round the drum, the gallery railing
+    const stone = new THREE.MeshStandardMaterial({ color: 0xb9ab92, roughness: .85, metalness: 0 });
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(35 * S, 37 * S, 5 * S, 8), stone); plinth.position.y = -1 * S; plinth.rotation.y = Math.PI / 8; dome.add(plinth);
+    const band0 = new THREE.Mesh(new THREE.TorusGeometry(31 * S, 1.1 * S, 8, 40), brass); band0.rotation.x = Math.PI / 2; band0.position.y = 1.8 * S; dome.add(band0);
+    const winM = new THREE.MeshStandardMaterial({ color: 0x1a0e06, emissive: 0xffb060, emissiveIntensity: 1.6, roughness: .4 });
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8, wnd = new THREE.Mesh(new THREE.PlaneGeometry(5.5 * S, 8 * S), winM); wnd.position.set(Math.sin(a) * 31.2 * S, 8.5 * S, Math.cos(a) * 31.2 * S); wnd.rotation.y = a; dome.add(wnd);
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(3.2 * S, .5 * S, 6, 12, Math.PI), brass); arch.position.set(Math.sin(a) * 31.4 * S, 12.3 * S, Math.cos(a) * 31.4 * S); arch.rotation.y = a; dome.add(arch); }
+    const gal = new THREE.Mesh(new THREE.TorusGeometry(34.5 * S, .6 * S, 6, 48), brass); gal.rotation.x = Math.PI / 2; gal.position.y = 20 * S; dome.add(gal);
+    const galFloor = new THREE.Mesh(new THREE.CylinderGeometry(34.8 * S, 34.8 * S, 1.2 * S, 40, 1), mats.wood); galFloor.position.y = 15.6 * S; dome.add(galFloor);
+    { const pg = new THREE.CylinderGeometry(.45 * S, .45 * S, 4.6 * S, 5), posts = new THREE.InstancedMesh(pg, brass, 32), m = new THREE.Matrix4(); for (let k = 0; k < 32; k++) { const a = k * Math.PI / 16; m.makeTranslation(Math.sin(a) * 34.5 * S, 17.8 * S, Math.cos(a) * 34.5 * S); posts.setMatrixAt(k, m); } dome.add(posts); }
     const cupola = new THREE.Group(); cupola.position.y = 16 * S; dome.add(cupola);
+    // the finial: a brass ball and a spike over the cupola
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(2.4 * S, 14, 10), brass); fin.position.y = 31 * S; cupola.add(fin);
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(.8 * S, 7 * S, 8), brass); spike.position.y = 36 * S; cupola.add(spike);
     // the cupola: a hemisphere in two halves round a slit (each half a partial sphere)
     const half = (a0, a1) => new THREE.Mesh(new THREE.SphereGeometry(30 * S, 40, 18, a0, a1 - a0, 0, Math.PI / 2), patina);
     const slit = .32;
@@ -276,8 +467,16 @@
       const a = new THREE.Mesh(new THREE.CylinderGeometry(.7 * S, .7 * S, rr * S, 6), brass); a.rotation.z = Math.PI / 2; a.position.x = rr / 2 * S; pg.add(a);
       const p = new THREE.Mesh(new THREE.SphereGeometry(sz * S, 20, 14), new THREE.MeshStandardMaterial({ color: c, roughness: .45, metalness: .1 })); p.position.x = rr * S; pg.add(p);
       if (i === 3) { const rg = new THREE.Mesh(new THREE.TorusGeometry(sz * 1.7 * S, sz * .25 * S, 4, 28), brass); rg.rotation.x = 1.2; p.add(rg); }
+      if (i === 1) { const mg = new THREE.Group(); mg.position.x = rr * S; pg.add(mg); const ma = new THREE.Mesh(new THREE.CylinderGeometry(.4 * S, .4 * S, 8 * S, 5), brass); ma.rotation.z = Math.PI / 2; ma.position.x = 4 * S; mg.add(ma); const mo = new THREE.Mesh(new THREE.SphereGeometry(1.5 * S, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd8d4c8, roughness: .7 })); mo.position.x = 8 * S; mg.add(mo); pg.userData.moon = mg; }
       pg.rotation.y = i * 1.7; return { pg, sp };
     });
+    // the zodiac band: a broad gilt hoop tilted with the ecliptic, the twelve signs as studs on it
+    const zod = new THREE.Mesh(new THREE.CylinderGeometry(64 * S, 64 * S, 5 * S, 72, 1, true), new THREE.MeshStandardMaterial({ color: 0xd8ab55, metalness: 1, roughness: .28, side: THREE.DoubleSide })); zod.rotation.x = .12; orr.add(zod);
+    { const sg = new THREE.SphereGeometry(1.4 * S, 8, 6), studs = new THREE.InstancedMesh(sg, new THREE.MeshStandardMaterial({ color: 0x6a8cff, emissive: 0x2040a0, emissiveIntensity: .6, roughness: .3 }), 12), m = new THREE.Matrix4(); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; m.makeTranslation(Math.cos(a) * 64.6 * S, 0, Math.sin(a) * 64.6 * S); studs.setMatrixAt(k, m); } zod.add(studs); }
+    // the drive under the sun: a crown wheel on the column's arm
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(12 * S, 12 * S, 2 * S, 24), brass); crown.position.y = -13 * S; orr.add(crown);
+    { const tg = new THREE.BoxGeometry(2 * S, 2.4 * S, 2.6 * S), teeth = new THREE.InstancedMesh(tg, brass, 24), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; e.set(0, -a, 0); q.setFromEuler(e); m.compose(new V3(Math.cos(a) * 12.6 * S, 0, Math.sin(a) * 12.6 * S), q, new V3(1, 1, 1)); teeth.setMatrixAt(k, m); } crown.add(teeth); }
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(1.4 * S, 1.4 * S, 13 * S, 8), brass); stem.position.y = -6.5 * S; orr.add(stem);
     let domeA = 0, shut = 0, speed = 1, glow = 0;
     return {
       dome, orr, sun,
@@ -286,7 +485,9 @@
         const st = this.state;
         speed += ((st.active ? 4 : 1) + st.spin - speed) * Math.min(1, dt * 2);
         st.spin = Math.max(0, st.spin - dt * 3);
-        planets.forEach(o => { o.pg.rotation.y += o.sp * speed * dt * .9; });
+        planets.forEach(o => { o.pg.rotation.y += o.sp * speed * dt * .9; if (o.pg.userData.moon) o.pg.userData.moon.rotation.y += speed * dt * 3; });
+        crown.rotation.y += speed * dt * .5; zod.rotation.y -= speed * dt * .05;
+        winM.emissiveIntensity = 1.3 + glow * 1.2;
         ring.rotation.z += dt * .1 * speed;
         // the dome turns its slit toward the shooter (when ready) or slowly sweeps
         const want = st.ready ? -Math.PI / 2 - .2 : domeA + dt * .25;
@@ -311,7 +512,7 @@
         bumperTop: () => new THREE.MeshStandardMaterial({ map: bumperTops[bi++ % 3], roughness: .3, emissive: 0xffffff, emissiveMap: bumperTops[(bi - 1) % 3], emissiveIntensity: .25 }),
         targetMat: t => new THREE.MeshStandardMaterial({ map: /^u/.test(t.id) ? tgtV : tgtG, roughness: .35 }),
         dropMat: () => new THREE.MeshStandardMaterial({ map: dropT, roughness: .35 }),
-        plastic: () => plasticM,
+        plastic: (pts, kind) => kind === 'sling' && pts && pts.length >= 2 ? slingPlastic(THREE, pts, pts[0][0] < 238 ? 'L' : 'R') : plasticM,
         apronMat: T => new THREE.MeshStandardMaterial({ map: apron(T), roughness: .32, metalness: 0 }),
         toys,
       },
