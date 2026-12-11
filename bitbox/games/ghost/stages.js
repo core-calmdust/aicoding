@@ -161,12 +161,13 @@ function finish(o, def) {
   L.x1 = Math.max(...L.rails.map(r => r.x1));
   return L;
 }
+// par: the stage's par time in seconds for the time bonus (about cruise speed all the way; full speed is ~2/3 of it)
 const DEFS = [
-  { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1' },
-  { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2' },
-  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3' },
-  { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4' },
-  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5' },
+  { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1', par: 60 },
+  { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2', par: 60 },
+  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3', par: 60 },
+  { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55 },
+  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80 },
 ];
 function build(i) { const d = DEFS[i]; return finish(d.make(), { name: d.name, theme: d.theme, music: d.music, n: i }); }
 

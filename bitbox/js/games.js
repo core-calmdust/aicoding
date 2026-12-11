@@ -9,7 +9,7 @@ window.BB_LIST = [
   { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=2', 'games/roller/stages.js?v=3', 'games/roller/music.js?v=2', 'games/roller/game.js?v=4', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=1'] },
   { id: 'sonar', dev: true, ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=2', 'games/sonar/stages.js?v=2', 'games/sonar/music.js?v=2', 'games/sonar/scenery.js?v=1', 'games/sonar/game.js?v=3', 'games/sonar/i18n.js?v=2'] },
   { id: 'fizz', dev: true, ori: 'yoko', title: 'FIZZ FORCE', files: ['games/fizz/sprites.js?v=1', 'games/fizz/physics.js?v=2', 'games/fizz/stages.js?v=2', 'games/fizz/music.js?v=2', 'games/fizz/i18n.js?v=2', 'games/fizz/game.js?v=3', 'games/fizz/cab/art.js?v=2', 'games/fizz/cab/cabinet.js?v=2'] },
-  { id: 'ghost', dev: true, ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=1', 'games/ghost/physics.js?v=1', 'games/ghost/stages.js?v=2', 'games/ghost/music.js?v=1', 'games/ghost/jpfont.js?v=1', 'games/ghost/game.js?v=2', 'games/ghost/cab/art.js?v=1', 'games/ghost/cab/cabinet.js?v=1'] },
+  { id: 'ghost', dev: true, ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=1', 'games/ghost/physics.js?v=1', 'games/ghost/stages.js?v=3', 'games/ghost/music.js?v=1', 'games/ghost/jpfont.js?v=1', 'games/ghost/game.js?v=3', 'games/ghost/cab/art.js?v=1', 'games/ghost/cab/cabinet.js?v=2'] },
 ];
 window.BB_APP = 'js/app.js?v=22';
 (function () {
