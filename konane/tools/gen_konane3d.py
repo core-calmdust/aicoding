@@ -316,7 +316,7 @@ def koa(U, V, ppu, sd=1, curl=1.0):
     ph = V / lam + noise(sh, 0, 1, aniso=(40 * s, 220 * s)) * 1.6 + U * .6 + noise(sh, 0, 1, aniso=(3 * s, 10 * s)) * .12
     wv = np.sin(2 * np.pi * ph) + .15 * np.sin(4 * np.pi * ph + .8)
     A = np.clip(.55 + .55 * noise(sh, 0, 1, aniso=(70 * s, 160 * s)), 0, 1.2) * curl
-    d = A * .009 * wv
+    d = A * .0062 * wv
     up = U + sweep + d
     step = .0042; n0 = int(np.floor(up.min() / step)) - 4; n = int(np.ceil(up.max() / step)) - n0 + 8
     lines, broad, mid = table(n, step, rs)
@@ -326,12 +326,12 @@ def koa(U, V, ppu, sd=1, curl=1.0):
     t = np.clip(.55 + .26 * B + .15 * M + .05 * noise(sh, 0, 1, aniso=(4 * s, 40 * s)), 0, 1)
     lo, me, hi = C('#6e2c0a'), C('#b5601c'), C('#e8aa56')
     base = np.where((t < .5)[..., None], mix(lo, me, t / .5), mix(me, hi, (t - .5) / .5))
-    base = mix(base, C('#3a1203'), np.clip(L, 0, 1) ** .8 * .72)
+    base = mix(base, C('#3a1203'), np.clip(L, 0, 1) ** .9 * .6)
     # the chatoyance: where the fibres lean one way the light comes back bright, the other way dark
-    sl = np.gradient(gaussian_filter(d, 1.2), axis=0) * ppu   # d(d)/dV
+    sl = np.gradient(gaussian_filter(d, 2.5 * s), axis=0) * ppu   # d(d)/dV
     sl = sl / (np.percentile(np.abs(sl), 98) + 1e-6)
     chat = np.tanh(sl * 1.6)
-    base = base * (1 + .22 * chat)[..., None]
+    base = base * (1 + .17 * chat)[..., None]
     # fine fibres following the same ripple
     fs = .0016; fn = int(np.ceil((up.max() - up.min()) / fs)) + 8
     fib = gaussian_filter(rs.standard_normal(fn), .7); fib /= fib.std()
@@ -340,8 +340,8 @@ def koa(U, V, ppu, sd=1, curl=1.0):
     # pores: tiny dark dashes along the lines
     pr = np.clip(noise(sh, 0, 1, aniso=(2.5 * s, .6 * s)) - 2.4, 0, 1)
     base = base * (1 - pr * .35)[..., None]
-    h = -L * .25 - pr * .3 + chat * .04
-    rough = .3 - .07 * chat + .04 * L
+    h = -L * .06 - pr * .25   # (oiled and rubbed flat: the figure is in the light, not in the relief)
+    rough = .32 - .05 * chat + .03 * L
     return base, h, rough
 
 
@@ -406,10 +406,50 @@ def alii(n):
 
 
 def alii_sides():
-    s = (160, 1024)
-    y, x = np.mgrid[0:160, 0:1024].astype(np.float32)
-    a, hh, r = koa(y / 150, x / 150, 150, 5)   # the grain runs along the edge
-    side_maps('alii', a, hh, r, None, np.full(s, .6), k=1.5)
+    """the slab's sides in one picture, two halves (a gutter between): the top half the long edges — the grain running along them,
+    the curl crossing it as soft bands — and the bottom half the end grain of the far / near ends — the growth rings in shallow
+    arcs, the scattered pores; tiling round (u: 2.4 units a repeat, as atlas/models/konane.js maps the sides)"""
+    Wp, Hh = 2048, 256; P = 2.4; ppu = Wp / P; s = ppu / 213.3
+    rs = np.random.RandomState(9); G.seed(9)
+    y, x = np.mgrid[0:Hh, 0:Wp].astype(np.float32)
+    U = x / ppu; V = y * .52 / Hh   # (V down from the top edge: the 256 rows span the slab's .52)
+    sh = (Hh, Wp)
+    wn = lambda sy, sx, a=1.0: noise(sh, 0, a, wrap=True, aniso=(sy, sx))
+    # ---- the long edge: fibres along u, their lines straight across v (on the edge the curl does not bend the lines: it shows as
+    # soft bands of light and shade crossing them, the "flame")
+    lam = P / round(P / .09)
+    ph = U / lam + wn(30 * s, 200 * s) * .8 + V * 1.2
+    band = np.sin(2 * np.pi * ph); band = gaussian_filter(np.sign(band) * np.abs(band) ** .7, 1.5 * s, mode='wrap')
+    amt = np.clip(.5 + .5 * wn(60 * s, 300 * s), 0, 1)
+    vp = V + wn(80 * s, 400 * s) * .012
+    step = .0042; n0 = int(np.floor(vp.min() / step)) - 4; n = int(np.ceil(vp.max() / step)) - n0 + 8
+    lines, broad, mid = table(n, step, rs)
+    idx = vp / step - n0
+    L = np.interp(idx, np.arange(n), lines); B = np.interp(idx, np.arange(n), broad); M = np.interp(idx, np.arange(n), mid)
+    t = np.clip(.55 + .26 * B + .15 * M + .04 * wn(2 * s, 30 * s), 0, 1)
+    lo, me, hi = C('#6e2c0a'), C('#b5601c'), C('#e8aa56')
+    ea = np.where((t < .5)[..., None], mix(lo, me, t / .5), mix(me, hi, (t - .5) / .5))
+    ea = mix(ea, C('#3a1203'), np.clip(L, 0, 1) ** .9 * .5)
+    chat = band * amt
+    ea = ea * (1 + .14 * chat)[..., None]
+    eh = -L * .06; er = .32 - .05 * chat + .03 * L
+    # ---- the end grain: growth rings in shallow arcs (the log's heart far below), late wood a fine dark line, pores as dots
+    rr = V + .05 * (1 - np.cos(2 * np.pi * U / P)) + wn(20 * s, 60 * s) * .01
+    rw = .05; f = rr / rw; fr = f - np.floor(f)
+    late = np.exp(-((fr - .88) / .05) ** 2) + .5 * np.exp(-((fr - .2) / .12) ** 2)
+    na = mix(C('#7a3610'), C('#a3541c'), np.clip(.5 + .35 * wn(10 * s, 40 * s), 0, 1))
+    na = mix(na, C('#4a1a06'), np.clip(late, 0, 1) * .55)
+    pores = np.clip(noise(sh, .8 * s, 1, wrap=True) - 2.2, 0, 1)
+    na = mix(na, C('#2a0e04'), pores * .8)
+    rays = np.clip(wn(4 * s, .5 * s) - 2.0, 0, 1) * .12   # (the fine rays, across the rings)
+    na = na * (1 + rays)[..., None]
+    nh = -pores * .4 - late * .05; nr = np.full(sh, .46) + pores * .2
+    # the two halves, a gutter of 16 px of each between (the picture is upside down to v: row 0 is v = 1)
+    g = 16
+    a = np.zeros((2 * Hh + 2 * g, Wp, 3)); h = np.zeros(a.shape[:2]); r = np.zeros(a.shape[:2])
+    a[:Hh + g] = np.concatenate([ea, ea[-1:].repeat(g, 0)]); h[:Hh + g] = np.concatenate([eh, eh[-1:].repeat(g, 0)]); r[:Hh + g] = np.concatenate([er, er[-1:].repeat(g, 0)])
+    a[Hh + g:] = np.concatenate([na[:1].repeat(g, 0), na]); h[Hh + g:] = np.concatenate([nh[:1].repeat(g, 0), nh]); r[Hh + g:] = np.concatenate([nr[:1].repeat(g, 0), nr])
+    side_maps('alii', a, h * 6, r, None, np.full(r.shape, .6), k=1)
 
 
 # =========================================================================================== heirloom (lagoon twilight)

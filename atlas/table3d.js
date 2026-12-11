@@ -1345,6 +1345,62 @@
       const th = mesh(new TT.TubeGeometry(curve, 40, .018, 6, false), M({ color: 0xe8b13a, roughness: .5 })); th.castShadow = false; g.add(th);
       return g;
     },
+    sumcross() {   // サムクロス (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 sum-cross board on an oak tray — slate clue
+      // blocks cut by a cream diagonal (across sums upper right, down sums lower left), cream cells with the digits written in red pencil, the
+      // grid nearly solved: one cell still empty with its 5 lifting off the board, the red pencil and a white eraser laid beside it
+      const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
+      const SOL = ['######', '###938', '##9612', '#31#59', '#9812#', '#762##'], HOLE = [3, 4];   // (atlas/historia/s/sumcross.json's board)
+      const at = (y, x) => (SOL[y] || '')[x] || '#';
+      const run = (y, x, dy, dx) => { let s = 0, n = 0; for (let i = y + dy, j = x + dx; at(i, j) !== '#'; i += dy, j += dx) { s += +at(i, j); n++; } return n > 1 ? s : 0; };
+      let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const SL = '#34405a', CR = '#fbf3df', RED = '#c8462f';
+      const paper = (c, W, H) => { for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(${rnd() < .5 ? '120,90,50' : '255,255,255'},${(rnd() * .06).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * H, 2, 2); } };
+      // the oak tray: a warm grain on a deep rim, the board sunk a little into it
+      const oak = M({ map: canvasTex('smxOak', 512, 512, (c, W, H) => { c.fillStyle = '#c08a52'; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '110,66,30' : '236,196,140'},${(.05 + rnd() * .1).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .05) * 2, W, 1 + rnd() * 2); }
+        for (let k = 0; k < 5; k++) { const x = rnd() * W, y = rnd() * H; c.strokeStyle = 'rgba(110,66,30,.18)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 26, 8, 0, 0, 7); c.stroke(); } }), roughness: .55, clearcoat: .3, clearcoatRoughness: .5, bump: false });
+      const B = N * U + 1.0; g.add(mesh(RB(B, .5, B, .22, 3), oak, 0, .25, 0));
+      const well = mesh(RB(N * U + .16, .06, N * U + .16, .08, 2), M({ color: 0x6e4a2a, roughness: .8 }), 0, .5, 0); g.add(well);
+      const H0 = .52, cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      const slateSide = M({ color: 0x2b3650, roughness: .5, clearcoat: .25 }), creamSide = M({ color: 0xeadcbc, roughness: .75 });
+      const clueTop = (a, d) => M({ map: canvasTex('smxC' + a + '-' + d, 256, 256, (c, W) => {
+        const gr = c.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#3d4a66'); gr.addColorStop(1, SL); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        for (let k = 0; k < 400; k++) { c.fillStyle = `rgba(255,255,255,${(rnd() * .05).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * W, 2, 2); }   // (slate grain)
+        c.strokeStyle = 'rgba(251,243,223,.8)'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(20, 20); c.lineTo(W - 20, W - 20); c.stroke();
+        c.fillStyle = CR; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const f = n => '700 ' + (n > 9 ? 92 : 112) + 'px Fredoka, "Arial Rounded MT Bold", sans-serif';
+        if (a) { c.font = f(a); c.fillText(String(a), W * .7, W * .3 + 6); } if (d) { c.font = f(d); c.fillText(String(d), W * .3, W * .7 + 6); } }), roughness: .45, bump: false });
+      const cellTop = v => M({ map: canvasTex('smxD' + v, 256, 256, (c, W) => { c.fillStyle = CR; c.fillRect(0, 0, W, W); paper(c, W, W);
+        if (!v) return; c.save(); c.translate(W / 2, W / 2 + 6); c.rotate((rnd() - .5) * .12);
+        c.font = 'italic 600 150px Fredoka, "Zen Maru Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = 'rgba(200,70,47,.25)'; c.fillText(String(v), 3, 3); c.fillStyle = RED; c.fillText(String(v), 0, 0); c.restore(); }), roughness: .8, bump: false });
+      const blank = M({ color: 0x2b3650, roughness: .55 });
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = at(i, j), x = cx(j), z = cz(i);
+        if (v === '#') { const a = run(i, j, 0, 1), d = run(i, j, 1, 0), h = .52;
+          g.add(mesh(RB(U - .08, h, U - .08, .16, 2), [slateSide, slateSide, a || d ? clueTop(a, d) : blank, slateSide, slateSide, slateSide], x, H0 + h / 2, z)); continue; }
+        const hole = i === HOLE[0] && j === HOLE[1], h = hole ? .26 : .4, t = mesh(RB(U - .1, h, U - .1, .16, 2), [creamSide, creamSide, cellTop(hole ? 0 : +v), creamSide, creamSide, creamSide], x, H0 + h / 2, z);
+        t.rotation.y = (rnd() - .5) * .03; g.add(t); }
+      // the missing digit: its tile lifting off, a little turned, over its empty cell
+      const hv = +at(HOLE[0], HOLE[1]), heroTop = M({ map: canvasTex('smxH' + hv, 256, 256, (c, W) => { c.fillStyle = '#d0543d'; c.fillRect(0, 0, W, W);
+        c.fillStyle = '#fff'; c.font = '700 150px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(hv), W / 2, W / 2 + 8); }), roughness: .35, clearcoat: .5, bump: false });
+      const heroSide = M({ color: 0xc8462f, roughness: .35, clearcoat: .5 });
+      const hero = mesh(RB(U - .02, .42, U - .02, .18, 3), [heroSide, heroSide, heroTop, heroSide, heroSide, heroSide], cx(HOLE[1]) + .3, H0 + 1.6, cz(HOLE[0]) + .15);
+      hero.rotation.set(.28, -.35, -.16); g.add(hero);
+      // the red pencil (hexagonal, cedar cone, red lead, gold ferrule, pink eraser), laid along the tray's front
+      const pen = new TT.Group(), part = (geo, mat, y) => { const o = mesh(geo, mat); o.position.y = y; pen.add(o); return o; };
+      part(new TT.CylinderGeometry(.17, .17, 5.2, 6), M({ color: 0xc8462f, roughness: .4, clearcoat: .45 }), 0);
+      part(new TT.CylinderGeometry(.17, .045, .66, 6), M({ color: 0xe4c08c, roughness: .8 }), -2.93);
+      part(new TT.ConeGeometry(.045, .18, 8), M({ color: 0xb8321f, roughness: .5 }), -3.35).rotation.x = Math.PI;
+      part(new TT.CylinderGeometry(.185, .185, .44, 16), M({ color: 0xd8b25a, metalness: .8, roughness: .3 }), 2.82);
+      part(new TT.CylinderGeometry(.17, .17, .38, 16), M({ color: 0xf08aa0, roughness: .7 }), 3.22);
+      pen.rotation.z = Math.PI / 2; pen.rotation.y = -.18; pen.position.set(.4, .17, B / 2 + .65); g.add(pen);
+      // a white eraser with a slate sleeve, and a few rubbings
+      const er = new TT.Group(); er.add(mesh(RB(1.3, .44, .78, .1, 2), M({ color: 0xfbfbf7, roughness: .8 }), 0, .22, 0)); er.add(mesh(RB(.82, .48, .82, .04, 1), M({ color: 0x34405a, roughness: .6 }), .16, .22, 0));
+      er.position.set(B / 2 + 1.1, 0, -1.6); er.rotation.y = .55; g.add(er);
+      const crumb = M({ color: 0xf1ece0, roughness: .9 });
+      for (let k = 0; k < 6; k++) { const c = mesh(new TT.CylinderGeometry(.05, .05, .22 + rnd() * .12, 6), crumb, B / 2 + .6 + rnd() * .9, .05, -.6 + rnd() * .8); c.rotation.set(Math.PI / 2, rnd() * 3, 0); c.castShadow = false; g.add(c); }
+      return g;
+    },
     hitofude() {   // ひとふでライン (2026-12-10, the game's neon look, as its icon in icons3d.js): the night board of a stage being played —
       // a dark glass panel with a faint dot grid in a dark glossy frame lined with a thin cyan tube, the theme's colour chip in its corner,
       // and the cat figure (hitofude/tools/shapes.js 'cat', the home screen's sample) traced in one stroke: the lines drawn so far one lit
