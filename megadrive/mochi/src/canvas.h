@@ -38,6 +38,7 @@ s16 cv_wtw(const u16 *s);
 s16 cv_wtext(Canvas *c, const u16 *s, s16 x, s16 y, u8 pc, u8 align, s16 maxch);         /* Japanese 16 px + ASCII */
 void cv_wbig(Canvas *c, const u16 *s, s16 x, s16 y, u8 rows, u8 pc);   /* the JP title: 2× glyphs, first rows rows */
 s16 cv_wlen(const u16 *s);
+void cv_tile(Canvas *c, u8 x, u8 y, const u32 *src, u8 pal);   /* a whole prepared tile into cell (x, y); src NULL: back to empty */
 void cv_flush(Canvas *c);            /* queue dirty tiles (DMA) and, if needed, the plane map */
 void cv_hide(Canvas *c);             /* give the cells back to what was under them */
 void cv_tilepal(Canvas *c, u8 cx, u8 cy, u8 cw, u8 ch, u8 pal);
