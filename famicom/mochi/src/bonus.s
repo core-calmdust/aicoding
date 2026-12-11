@@ -68,7 +68,7 @@ call0:
 @go:
   jmp (far_ptr)
 ; boxes of the bonus stage (read by box_tick in bank 0, so here in the fixed bank)
-bx_bintro: .byte 8, 2, 28, 12
+bx_bintro: .byte 7, 2, 28, 12
   .byte 1, 9, 11
   TX "BONUS STAGE"
   .byte 3, 8, 12
@@ -446,8 +446,8 @@ bn_end:
 ; the end box: the result, the dango taken x 100, the perfect bonus
 bn_end_box:
   ldx #0
-  lda #12
-  sta bn_scr,x            ; row (NT), column, width, height
+  lda #11
+  sta bn_scr,x            ; row (screen), column, width, height
   lda #4
   sta bn_scr+1
   lda #24

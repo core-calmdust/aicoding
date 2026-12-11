@@ -383,10 +383,46 @@ def font_tile(ch, idx):
     return t
 
 # ---------------- fitting to the PPU ----------------
-def nt_row(screen_row): return (screen_row + 1) % 30
+# The nametable sits one row lower than the screen (scroll_y = 8, the HUD in rows 1-2 = NT rows 2-3). A dango is
+# 2 rows tall and must fill one 16x16 attribute block on its own, or the floor under it falls into the dango's
+# palette (pink floors). Floors 5 rows apart alternate in parity, so the stage is cut into bands: each band shows
+# the nametable one row further down (a scanline IRQ moves v in the hblank above the band's first row), so that
+# every dango pair starts on an even NT row. NT rows 30+ live in the second nametable ($2800, horizontal mirroring).
+CUR_RM = None
+def nt_row(screen_row):
+    if CUR_RM is None: return (screen_row + 1) % 30
+    return screen_row + CUR_RM[screen_row]
+
+def row_offsets(L, dango):
+    """per screen row the NT offset (1 at the top, +1 at each band start), chosen so that the most dango pairs
+    sit on (even, odd) NT rows"""
+    need = {}
+    for (c, r) in dango:
+        g = grid_at(L, c, r)
+        w = 10 if g in (T_PLAT, T_LTOP, T_SOLID, T_CONVL, T_CONVR, T_BLINK, T_STICKY) else 3
+        need.setdefault(r - 1, []).append((r - 2, w))
+    OMAX = 7
+    INF = 1e9
+    best = {1: (0.0, [1])}
+    for sr in range(1, 30):
+        nb = {}
+        for o, (cst, path) in best.items():
+            for o2 in (o, o + 1):
+                if o2 > OMAX: continue
+                if sr <= 2 and o2 != 1: continue
+                cc = cst + (0.01 if o2 != o else 0)
+                for (a, w) in need.get(sr, []):
+                    # the pair (a, sr): both rows in one band and (a + o) even
+                    if o2 != o or (a + o) % 2: cc += w
+                if o2 not in nb or cc < nb[o2][0]: nb[o2] = (cc, path + [o2])
+        best = nb
+    cst, path = min(best.values(), key=lambda v: v[0])
+    return path, cst
 
 def build_stage(si):
+    global CUR_RM
     L = LV[si]; th = L['theme']; P = PALS[th]
+    CUR_RM = None
     cv = Cv(P[0][0]); cv.allowed = set(P[0])
     is_bonus = th == 'night'
     # protected areas: the HUD band and every dango cell (+ the rest of its attribute block: dango colours only)
@@ -399,6 +435,12 @@ def build_stage(si):
             for x in row[1:]: dango.append(((x - 4) // 8, y // 8))
     else:
         dango = [(d['c'], d['r']) for d in L['dango']]
+    rm = None
+    if not is_bonus:
+        rm, rcost = row_offsets(L, dango)
+        CUR_RM = rm
+        print('  %s: bands %s (misfit %.2f)' % (L['name'], [(k, rm[k]) for k in range(30) if k == 0 or rm[k] != rm[k - 1]], rcost), file=sys.stderr)
+    inv = {nt_row(sr): sr for sr in range(30)}
     forced = {}
     for (c, r) in dango:
         cv.keep[(r - 2) * 8:r * 8, c * 8:c * 8 + 8] = 2
@@ -407,7 +449,8 @@ def build_stage(si):
             forced[(bx, by)] = 0
             # the rest of that block: dango colours only
             for yy in range(by * 2, by * 2 + 2):
-                s = (yy - 1) % 30
+                if yy not in inv: continue
+                s = inv[yy]
                 for xx in range(bx * 2, bx * 2 + 2):
                     ys = s * 8
                     blk = cv.keep[ys:ys + 8, xx * 8:xx * 8 + 8]
@@ -436,14 +479,15 @@ def build_stage(si):
     pal_rgb = [[rgb(c) for c in p] for p in P]
     img = cv.p
     attr = {}
-    for by in range(15):
+    for by in range(30):
         for bx in range(16):
             if (bx, by) in forced: attr[(bx, by)] = forced[(bx, by)]; continue
             best = None
             for pi in (1, 2, 3, 0):
                 e = 0
                 for yy in range(by * 2, by * 2 + 2):
-                    sr = (yy - 1) % 30
+                    if yy not in inv: continue
+                    sr = inv[yy]
                     for y in range(sr * 8, sr * 8 + 8):
                         for x in range(bx * 16, bx * 16 + 16):
                             cc = rgb(img[y, x]); e += min(dist(cc, q) for q in pal_rgb[pi])
@@ -457,7 +501,7 @@ def build_stage(si):
             pi = attr[(x // 16, by)]
             cc = rgb(img[y, x]); ds = [dist(cc, q) for q in pal_rgb[pi]]
             idx[y, x] = ds.index(min(ds))
-    nt = [[0] * 32 for _ in range(30)]
+    nt = [[0] * 32 for _ in range(60)]
     tiles = {}            # tuple(64) -> id (static set)
     order = []
     def tid_of(t):
@@ -551,17 +595,20 @@ def build_stage(si):
     chr_static = {}
     for a in alive: chr_static[slot[a]] = order[a]
     # attributes
-    at = bytearray(64)
-    for by in range(15):
+    at = bytearray(128)           # NT0's attribute table, then NT2's
+    for by in range(30):
         for bx in range(16):
             v = attr[(bx, by)]
-            ai = (by // 2) * 8 + bx // 2; sh = ((by & 1) * 2 + (bx & 1)) * 2
+            b2 = by % 15
+            ai = (by // 15) * 64 + (b2 // 2) * 8 + bx // 2; sh = ((b2 & 1) * 2 + (bx & 1)) * 2
             at[ai] |= v << sh
     eaten = []
     for i in range(len(dango)):
         eaten.append((ids['under%d_t' % i], ids['under%d_b' % i]) if i in sp_id else (0, 0))
     spec = [(sp_id[i], [list(u) for u in under]) for (i, under) in special]
-    return dict(alts=alt_out, eaten=eaten, special=spec, name=L['name'], theme=th, P=P, nt=nt, at=at, chr=chr_static, n_static=n_static, ids=ids, dango=dango, attr=attr, cv=cv, extras=extras)
+    rows = [nt_row(sr) for sr in range(30)]
+    CUR_RM = None
+    return dict(rows=rows, alts=alt_out, eaten=eaten, special=spec, name=L['name'], theme=th, P=P, nt=nt, at=at, chr=chr_static, n_static=n_static, ids=ids, dango=dango, attr=attr, cv=cv, extras=extras)
 
 def cell_tiles(cv, x, y, w, h):
     return [(x + i * 8, y + j * 8) for j in range(h) for i in range(w)]
@@ -808,8 +855,8 @@ def preview(st, banks, path, z=2, ds=(0, 0, 0)):
     from PIL import Image
     img = Image.new('RGB', (256, 240))
     P = st['P']
-    for nr in range(30):
-        sr = (nr - 1) % 30
+    for sr in range(30):
+        nr = st['rows'][sr]
         for c in range(32):
             tid = st['nt'][nr][c]
             bank = banks[tid // 64] if tid < 128 else banks[2] if tid < 192 else banks[2 + BOB_STEPS]
@@ -840,16 +887,25 @@ def emit(stages):
         L.append('bg%d_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass)' % si)
         L.append('  .byte ' + ', '.join(map(str, st['banks'])))
         L.append('bg%d_nt:' % si)
-        flat = [v for row in st['nt'] for v in row] + list(st['at'])
+        flat = [v for row in st['nt'][:30] for v in row] + list(st['at'][:64])
         for i in range(0, 1024, 32): L.append('  .byte ' + ','.join(str(v) for v in flat[i:i + 32]))
+        L.append('bg%d_nt2:   ; the second nametable ($2800): rows 0-7, then its first 16 attribute bytes' % si)
+        flat = [v for row in st['nt'][30:38] for v in row] + list(st['at'][64:80])
+        for i in range(0, len(flat), 32): L.append('  .byte ' + ','.join(str(v) for v in flat[i:i + 32]))
+        rows = st['rows']
+        sp = [k for k in range(1, 30) if rows[k] != rows[k - 1] + 1] if st['theme'] != 'night' else []
+        L.append('bg%d_rows:   ; per screen row its NT row (30+ = the second nametable)' % si)
+        L.append('  .byte ' + ', '.join(map(str, rows)))
+        L.append('bg%d_sp:   ; band starts: n, then per band its screen row' % si)
+        L.append('  .byte %d%s' % (len(sp), ''.join(', %d' % k for k in sp)))
         L.append('bg%d_eat:   ; per dango: tile left when eaten (top, bottom)' % si)
         L.append('  .byte ' + (', '.join('%d,%d' % e for e in st['eaten']) if st['eaten'] else '0'))
         L.append('bg%d_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo, normal tiles, other tiles' % si)
         L.append('  .byte %d' % len(st['alts']))
         for (kind, cl, norm, other) in st['alts']:
-            c, sr = cl[0]; a = 0x2000 + nt_row(sr) * 32 + c
+            c, sr = cl[0]; nr = st['rows'][sr]; a = (0x2000 + nr * 32 if nr < 30 else 0x2800 + (nr - 30) * 32) + c
             L.append('  .byte %d, %d, $%02X, $%02X, %s, %s' % (0 if kind == 'spring' else 1, len(cl), a >> 8, a & 255, ', '.join(map(str, norm)), ', '.join(map(str, other))))
-    for t in ('pal', 'banks', 'nt', 'eat', 'alt'):
+    for t in ('pal', 'banks', 'nt', 'nt2', 'rows', 'sp', 'eat', 'alt'):
         L.append('bg_%s_lo: .byte %s' % (t, ', '.join('<bg%d_%s' % (i, t) for i in range(len(stages)))))
         L.append('bg_%s_hi: .byte %s' % (t, ', '.join('>bg%d_%s' % (i, t) for i in range(len(stages)))))
     return L

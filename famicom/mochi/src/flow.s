@@ -66,23 +66,23 @@ ban_hi: .byte >bx_ready, >bx_hurry, >bx_clear, >bx_over, >bx_cont, >bx_pause
   .endif
 .endrepeat
 .endmacro
-bx_ready: .byte 14, 12, 8, 2
+bx_ready: .byte 13, 12, 8, 2
   .byte 0, 1, 6
   TX "READY!"
   .byte $FF
-bx_hurry: .byte 4, 12, 8, 2
+bx_hurry: .byte 3, 12, 8, 2
   .byte 0, 1, 6
   TX "HURRY!"
   .byte $FF
-bx_clear: .byte 12, 8, 16, 4
+bx_clear: .byte 11, 8, 16, 4
   .byte 0, 2, 12
   TX "STAGE CLEAR!"
   .byte $FF
-bx_over:  .byte 14, 10, 12, 2
+bx_over:  .byte 13, 10, 12, 2
   .byte 0, 1, 9
   TX "GAME OVER"
   .byte $FF
-bx_cont:  .byte 10, 8, 16, 10
+bx_cont:  .byte 9, 8, 16, 10
   .byte 1, 3, 9
   TX "CONTINUE?"
   .byte 7, 4, 3
@@ -90,7 +90,7 @@ bx_cont:  .byte 10, 8, 16, 10
   .byte 7, 10, 2
   TX "NO"
   .byte $FF
-bx_pause: .byte 14, 12, 8, 2
+bx_pause: .byte 13, 12, 8, 2
   .byte 0, 1, 5
   TX "PAUSE"
   .byte $FF
@@ -167,7 +167,16 @@ hi_load:
 .endmacro
 game_new_a:               ; (from the mode select) t0 = mode
   lda t0
+.ifdef STAGE_TEST           ; (test build: ca65 -D STAGE_TEST=n -D ROUND_TEST=r starts there)
+  jsr game_new
+  lda #STAGE_TEST
+  sta g_stage
+  lda #ROUND_TEST
+  sta g_round
+  jmp set_spdi
+.else
   jmp game_new
+.endif
 
 ; stage_enter: the stage on screen with Pyon at the start → READY
 stage_enter:
@@ -181,6 +190,8 @@ stage_enter:
   jsr floor_reach
   lda g_stage
   jsr stage_bg
+  lda #$80                ; the bands (bands.s)
+  sta irq_on
   jsr hud_labels
   ; the mortars' phases
   ldx mal_n
@@ -477,8 +488,8 @@ clear_bonus_text:
   lda box_ph
   cmp #BOX_SHOWN
   bne @r
-  lda #14
-  jsr nt_rowaddr
+  lda #2
+  jsr box_rowaddr
   lda ptr
   clc
   adc #11
@@ -568,8 +579,8 @@ cont_step:
   lda #SFX_TICK
   jsr sfx
 : ; the number, CREDIT n and the cursor
-  lda #13
-  jsr nt_rowaddr
+  lda #3
+  jsr box_rowaddr
   lda ptr
   clc
   adc #15
@@ -585,8 +596,8 @@ cont_step:
   jsr cont_cursor
   lda #1
   jsr cont_cursor
-  lda #15
-  jsr nt_rowaddr
+  lda #5
+  jsr box_rowaddr
   lda ptr
   clc
   adc #12
@@ -659,8 +670,8 @@ credit_word:
   TX "CREDIT "
 cont_cursor:              ; A = 0 (YES) / 1 (NO): '>' blinking before the chosen one
   sta t6
-  lda #17
-  jsr nt_rowaddr
+  lda #7
+  jsr box_rowaddr
   lda ptr
   clc
   ldy t6

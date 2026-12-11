@@ -1,8 +1,9 @@
 ; PETTANTAN! (Famicom) — the stage background on screen: loading it, the HUD, eaten dango, springs and mortars,
 ; the animated tile banks, and boxes of text (READY!, HURRY! ...) drawn into the background and taken away again.
-; The nametable is drawn one row lower than the screen (scroll y = 8): screen row k is nametable row k + 1.
+; The nametable is drawn one row lower than the screen (scroll y = 8), and each band of the play screen one more
+; (bands.s): screen row k is NT row row_nt[k].
 .segment "WRAM"
-nt_copy:  .res 1024     ; the stage's nametable + attributes as they stand (eaten dango included)
+nt_copy:  .res 2048     ; the stage's nametables ($2000, then $2800) + attributes as they stand (eaten dango included)
 dg_eat:   .res 80       ; per dango: tiles left when eaten (top, bottom)
 alt_n:    .res 1
 alt_data: .res 64       ; bgN_alt entries (kind, cells, hi, lo, normal tiles, other tiles)
@@ -102,6 +103,8 @@ stage_bg:
   inc ptr2+1
   dex
   bne :-
+  ldx t9
+  jsr bands_load
   ; eaten tiles
   ldx t9
   lda bg_eat_lo,x
@@ -280,40 +283,29 @@ bg_eat:
   sta t0
   lda dg_eat+1,y
   sta t1
-  ; NT address of the top tile: (r - 1) * 32 + c  (screen row r - 2 = NT row r - 1)
+  ; the top tile: screen row r - 2
   lda dg_r,x
   sec
-  sbc #1
-  sta t2
-  lda #0
-  sta ptr+1
-  lda t2
-  asl
-  asl
-  asl
-  asl
-  rol ptr+1
-  asl
-  rol ptr+1
+  sbc #2
+  stx t2
+  jsr sr_rowaddr2
+  ldx t2
+  lda ptr
   ora dg_c,x
   sta ptr
-  ; WRAM copy
-  lda ptr
+  lda ptr2
   clc
-  adc #<nt_copy
+  adc dg_c,x
   sta ptr2
-  lda ptr+1
-  adc #>nt_copy
-  sta ptr2+1
+  bcc :+
+  inc ptr2+1
+:
   ldy #0
   lda t0
   sta (ptr2),y
   ldy #32
   lda t1
   sta (ptr2),y
-  lda ptr+1
-  ora #$20
-  sta ptr+1
   lda #2
   ldy #$80
   jsr vb_open
@@ -539,6 +531,7 @@ box_start:
   iny
   lda (ptr2),y
   sta box_h
+  jsr box_fit
   lda #1
   sta box_on
   lda #BOX_FILL
@@ -568,7 +561,7 @@ box_tick:
   lda box_r0
   clc
   adc box_row
-  jsr nt_rowaddr
+  jsr sr_rowaddr
   lda ptr
   clc
   adc box_c0
@@ -614,7 +607,7 @@ box_tick:
   rts
 : clc
   adc box_r0
-  jsr nt_rowaddr
+  jsr sr_rowaddr
   ldy box_lp
   iny
   lda (ptr2),y
@@ -645,22 +638,18 @@ box_tick:
   lda box_r0
   clc
   adc box_row
-  jsr nt_rowaddr
+  jsr sr_rowaddr2
   lda ptr
   clc
   adc box_c0
   sta ptr
-  sta ptr2
-  lda ptr+1
-  and #$03
-  sta ptr2+1
   lda ptr2
   clc
-  adc #<nt_copy
+  adc box_c0
   sta ptr2
-  lda ptr2+1
-  adc #>nt_copy
-  sta ptr2+1
+  bcc :+
+  inc ptr2+1
+:
   lda box_w
   ldy #0
   jsr vb_open
@@ -692,24 +681,41 @@ box_tick:
   jmp box_start
 @r:
   rts
-; nt_rowaddr: A = NT row → ptr = $2000 + row * 32
-nt_rowaddr:
-  sta ptr
-  lda #0
-  sta ptr+1
-  lda ptr
-  asl
-  asl
-  asl
-  asl
-  rol ptr+1
-  asl
-  rol ptr+1
-  sta ptr
-  lda ptr+1
-  ora #$20
-  sta ptr+1
+; box_rowaddr: A = row in the box → ptr / ptr2 (sr_rowaddr)
+box_rowaddr:
+  clc
+  adc box_r0
+  jmp sr_rowaddr
+; box_fit: move the box a row or two (bands.s) so that it fills whole attribute blocks: its first NT row even,
+; its last odd, or the rows next to it would take the box's palette
+box_fit:
+  ldy #0
+@try:
+  lda box_r0
+  clc
+  adc bf_dy,y
+  tax
+  lda row_nt,x
+  lsr
+  bcs @no
+  txa
+  clc
+  adc box_h
+  tax
+  lda row_nt-1,x
+  lsr
+  bcc @no
+  lda box_r0
+  clc
+  adc bf_dy,y
+  sta box_r0
   rts
+@no:
+  iny
+  cpy #5
+  bne @try
+  rts
+bf_dy: .byte 0, 1, $ff, 2, $fe
 box_attr:                 ; t6 = 1: palette 3 over the box, 0: back to the copy
   lda box_c0
   lsr
@@ -719,13 +725,18 @@ box_attr:                 ; t6 = 1: palette 3 over the box, 0: back to the copy
   adc box_w
   lsr
   sta t1                  ; bx1 + 1
-  lda box_r0
+  ldx box_r0
+  lda row_nt,x
   lsr
   sta t2                  ; by0
   lda box_r0
   clc
   adc box_h
+  tax
+  lda row_nt-1,x
   lsr
+  clc
+  adc #1
   sta t3                  ; by1 + 1
   lda t2
   lsr
