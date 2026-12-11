@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* さんすうクロス — 今日の問題の変わり種 (mathcross/daily-var.json; 2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合は
+/* さんすうクロス — 今日の問題の変わり種 (puzzle/mathcross/daily-var.json; 2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合は
    デイリーのふつう〜難しいに取り入れて欲しい」). shared/dailyvar.js decides which days ふつう / むずかしい take a 変わり種 and which one
-   (mathcross/app.js DVAR_PLAN); this builds the puzzles those days draw from: per tier and rule a pool of PER (the j-th time a rule
+   (puzzle/mathcross/app.js DVAR_PLAN); this builds the puzzles those days draw from: per tier and rule a pool of PER (the j-th time a rule
    comes takes puzzle j, round the pool again after PER).
    Made by the 変わり種 makers (tools/mathcross-variants-build.js GEN, the same audit: the strict uniqueness rule with the rule's own
-   constraint), with their own seeds, on the boards of that tier's ordinary daily (mathcross/pools.js DAILY: ふつう = normal on
+   constraint), with their own seeds, on the boards of that tier's ordinary daily (puzzle/mathcross/pools.js DAILY: ふつう = normal on
    twin / tower / crossWin / steps3 / snake, むずかしい = hard on four / chain4 / steps3 / tower), and kept to the D band of that
    tier's ordinary daily (ふつう 12–20, むずかしい 19–34; the rule's D as the builder scores it). A rule-constraint puzzle must need
    its rule (the sums alone do not solve it). 同じ答えになる (sameans) takes larger trees for ふつう and is left out of むずかしい (its
@@ -13,7 +13,7 @@
    node tools/mathcross-daily-var.js --one m prime   (one pool, JSON to stdout) */
 'use strict';
 const fs = require('fs'), path = require('path');
-const E = require('../mathcross/engine.js'), V = require('../mathcross/variants.js'), B = require('./mathcross-variants-build.js'), PL = require('../mathcross/pools.js');
+const E = require('../puzzle/mathcross/engine.js'), V = require('../puzzle/mathcross/variants.js'), B = require('./mathcross-variants-build.js'), PL = require('../puzzle/mathcross/pools.js');
 const PER = 24, WANT = 56;
 const RULES = { m: ['muldiv', 'palette', 'sameans', 'opblank', 'prime', 'big3', 'holes'], h: ['muldiv', 'palette', 'opblank', 'prime', 'big3', 'holes'] };
 const BAND = { m: [12, 20], h: [19, 34] };

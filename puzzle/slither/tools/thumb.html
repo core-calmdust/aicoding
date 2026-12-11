@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>thumb</title>
+<!-- すうじループ — the 1200×900 card picture (images/slither.webp): node tools/pzthumb.js slither -->
+<link href="../../../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../../../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
+<link href="../../../tools/pzthumb.css?v=1" rel="stylesheet">
+<style>:root{--bg:radial-gradient(ellipse 70% 62% at 64% 48%,#16303c,#071017 72%);--panel:#0b1820;--panel-edge:inset 0 0 0 1.5px rgba(255,255,255,.06),0 40px 90px -40px #000;
+--ink:#eef6f8;--glow:0 0 34px rgba(95,242,198,.32);--sub:#8fb3c0;--bar:linear-gradient(90deg,#5ff2c6,#6fb4ff,#c98cff);--barsh:0 0 18px rgba(111,180,255,.5)}
+#c{position:absolute;left:36px;top:36px;width:618px;height:688px}</style></head><body><div class="ttl"><h1>すうじ<br>ループ</h1><div class="bar"></div><p>NUMBER LOOP</p></div><div class="wrap"><canvas id="c"></canvas></div>
+<script src="../engine.js"></script><script src="../board.js"></script>
+<script>
+fetch('../stages.json').then(r => r.json()).then(S => {
+  const J = S.levels[5].s[9], P = SlitherEngine.parse(J), B = SlitherBoard.create(document.getElementById('c'), { theme: 'ocean' });
+  B.setPalette(6); B.load(P);
+  const sol = SlitherEngine.solution(P), es = []; sol.forEach((v, e) => { if (v) es.push(e); });
+  setTimeout(() => { B.set(es.slice(0, Math.round(es.length * .78)).map(e => [e, 1])); setTimeout(() => { document.title = 'ready'; }, 1500); }, 600);
+});
+</script></body></html>

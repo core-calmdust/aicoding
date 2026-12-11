@@ -20,8 +20,8 @@
   const put = (g, o, p, rot, sc) => { o.position.set(...p); if (rot) o.rotation.set(...rot); if (sc) Array.isArray(sc) ? o.scale.set(...sc) : o.scale.setScalar(sc); g.add(o); return o; };
   const BODY = {};   // game → the body builder of its own bosses (atlas/avatars/boss/<game>.js, see the end of this file)
 
-  /* ---------------- mahjong tiles (麻雀 riichi/, 2026-11-28 ユーザー「アトラモのデザインはもっと麻雀をモチーフに」) ----------------
-     a small ivory tile with the deep blue back of riichi/'s table and a painted face: 中 · 發 · 白 · 一索 (the bird) · 五筒 · 一筒 */
+  /* ---------------- mahjong tiles (麻雀 card/riichi/, 2026-11-28 ユーザー「アトラモのデザインはもっと麻雀をモチーフに」) ----------------
+     a small ivory tile with the deep blue back of card/riichi/'s table and a painted face: 中 · 發 · 白 · 一索 (the bird) · 五筒 · 一筒 */
   const TFACE = {};
   const tfTex = f => TFACE[f] || (TFACE[f] = (() => {
     const W = 128, H = 172, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');

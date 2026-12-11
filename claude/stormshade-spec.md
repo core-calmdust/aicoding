@@ -1,16 +1,16 @@
 # 嵐影館 STORMSHADE MANOR — 仕様
 
-ひとり用のマーダーミステリー（開発室・アルファ）。狼影灯（lampblack/）の影絵・舞台・文字の帯をそのまま使う。
+ひとり用のマーダーミステリー（開発室・アルファ）。狼影灯（deduction/lampblack/）の影絵・舞台・文字の帯をそのまま使う。
 
 ## 構成
 
-- `stormshade/index.html` 画面と CSS（lampblack の index.html から派生）
-- `stormshade/engine.js` DOM を使わない事件の生成・推理・採点（`SSEngine`）
-- `stormshade/game.js` 見せ方と進行（`SSGame`）。舞台・帯・シートの関数は lampblack/game.js から写したもの
-- `stormshade/manor.js` 洋館の背景（`SSArt.scene(loc, seed)`）
-- `stormshade/cases/<id>.js` 人物・場所・特徴、`<id>.story.js` 文章（凶器・謎・展開・役・序幕）
-- `stormshade/sound.js` lampblack の sound.js の写し。BGM は `../lampblack/audio/` を読む
-- 人形は `../lampblack/art.js`（WLArt）を読む。lampblack 側を変えるとこちらにも響く
+- `deduction/stormshade/index.html` 画面と CSS（lampblack の index.html から派生）
+- `deduction/stormshade/engine.js` DOM を使わない事件の生成・推理・採点（`SSEngine`）
+- `deduction/stormshade/game.js` 見せ方と進行（`SSGame`）。舞台・帯・シートの関数は deduction/lampblack/game.js から写したもの
+- `deduction/stormshade/manor.js` 洋館の背景（`SSArt.scene(loc, seed)`）
+- `deduction/stormshade/cases/<id>.js` 人物・場所・特徴、`<id>.story.js` 文章（凶器・謎・展開・役・序幕）
+- `deduction/stormshade/sound.js` lampblack の sound.js の写し。BGM は `../deduction/lampblack/audio/` を読む
+- 人形は `../deduction/lampblack/art.js`（WLArt）を読む。lampblack 側を変えるとこちらにも響く
 
 ## 遊びの流れ
 

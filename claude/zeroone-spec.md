@@ -1,11 +1,11 @@
-# ビットパネル（zeroone/、旧名ゼロイチならべ）仕様
+# ビットパネル（puzzle/zeroone/、旧名ゼロイチならべ）仕様
 
 2026-12-11 ユーザー「同系統のパズル…1、2、3はバイナリパズルとして0と1を置くスタイルに」「いずれもスマートなUIで」「ルールの変わり種も用意できるのであればしっかりと、問題数は2000問くらいを目安に」。
-オリジナル作品（`original: true`）、ALPHA で公開。ページの骨組みは 橋をかけろ（hashi/）と同じ（ホーム・LEVEL×STAGE・変わり種・今日の3問・ランキング・実績・図鑑・ガチャ・シェア）。
+オリジナル作品（`original: true`）、ALPHA で公開。ページの骨組みは 橋をかけろ（puzzle/hashi/）と同じ（ホーム・LEVEL×STAGE・変わり種・今日の3問・ランキング・実績・図鑑・ガチャ・シェア）。
 
 ## 名前
-- 日本語「ビットパネル」、英語 "Bit Panel"（2026-12-11 ユーザー「ビットパネルでOK」で「ゼロイチならべ／Zero One」から改名）。14 言語の名前は shared/atlas.js の GAMES、ゲーム内は zeroone/tools/i18n-src.js の title（と tt.master・lv の名前入りの行）、ルールコースの intro は rules.js、トップは index.html の JSON-LD と zo.title、きせかえの説明は shared/chars/i18n.js の sk.note。
-  - フォルダ `zeroone/`・保存キー `aicoding-zeroone*`・ランキングのキー・GAMES の id `zeroone` は改名しても変えない（データが消えないように）。
+- 日本語「ビットパネル」、英語 "Bit Panel"（2026-12-11 ユーザー「ビットパネルでOK」で「ゼロイチならべ／Zero One」から改名）。14 言語の名前は shared/atlas.js の GAMES、ゲーム内は puzzle/zeroone/tools/i18n-src.js の title（と tt.master・lv の名前入りの行）、ルールコースの intro は rules.js、トップは index.html の JSON-LD と zo.title、きせかえの説明は shared/chars/i18n.js の sk.note。
+  - フォルダ `puzzle/zeroone/`・保存キー `aicoding-zeroone*`・ランキングのキー・GAMES の id `zeroone` は改名しても変えない（データが消えないように）。
 - Takuzu・Binairo・0h h1 などの商標名は使わない。マスには白黒ではなく **0 と 1 の数字** を置く。
 
 ## ルール（engine.js、DOMなし・node と共用）
@@ -32,7 +32,7 @@
 ## 今日の問題
 - かんたん 6x6・ふつう 8x8・むずかしい 10x10 を日付から生成（`daily`、`GEN_V` を変えると以後の日だけ変わる）。
 - 変わり種の日（shared/dailyvar.js の方式）：ふつう・むずかしいは週のいくつかの日にルールつき。問題は daily-var.json（tools/gen-daily-var.js）。`DVAR_PLAN` は 2026-12-12 から ふつう eq/bx/rg、むずかしい eq/bx/rg/mix。
-- ランキングは初回クリアのみ登録（online.js、まいにち数独の Firebase を共用、パス `zeroone/s`・`zeroone/d/<日付>/<段>`）。sudoku/database.rules.json に zeroone の枠を追加（コンソールでの公開はユーザーの作業）。
+- ランキングは初回クリアのみ登録（online.js、まいにち数独の Firebase を共用、パス `puzzle/zeroone/s`・`puzzle/zeroone/d/<日付>/<段>`）。sudoku/database.rules.json に zeroone の枠を追加（コンソールでの公開はユーザーの作業）。
 
 ## 盤（board.js）と操作
 - タップで 空→0→1→空。ドラッグで同じ数字を続けて置ける。ペン切替ボタン（ツールバー先頭、`#cPen`）：「切替」（0→1→空）・「0」・「1」・「けす」。
@@ -53,7 +53,7 @@
 - 大百科の 3D 盤（atlas/table3d.js MODELS.zeroone）とアイコン（atlas/icons3d.js ICONS.zeroone、台座 0x283b3e）も 2026-12-11 にデジタルなパネルに合わせた：暗い枠・ガラスの画面・光る 0/1 のタイル・行と列の緑の LED。約 4,800 三角形。
 - ヒストリア（2026-12-11）：`atlas/historia/s/zeroone.json`（地図：北京・パリ・コーク・マレーヒル・ベルギー〔ブリュッセルの位置〕、盤の図）と 14 言語の本文 `atlas/historia/<lang>/zeroone.json`。図は historia.js の `zeroone` 型（`p`＝与えられた数字の行〔'.' は空き〕、`f`＝順に置かれる `[x,y,d]`、`m`＝`[x,y,'r'|'d','='|'x']` の＝×）。盤は答えが一つの 6x6。案内役は `av/buriki-1`。
 
-## 道具（zeroone/tools/）
-- `node zeroone/tools/test.js [--fast]`：ステージ・変わり種・今日の問題の答えが一つか、品質、難しさの並び、重複、i18n のキーを調べる。
+## 道具（puzzle/zeroone/tools/）
+- `node puzzle/zeroone/tools/test.js [--fast]`：ステージ・変わり種・今日の問題の答えが一つか、品質、難しさの並び、重複、i18n のキーを調べる。
 - `gen-stages.js [--level N]`・`gen-variants.js`・`gen-daily-var.js`・`quality.js`・`build-i18n.js`。
 - ブラウザの確認は tools/smoke.mjs（CI）：ステージ・今日の問題・変わり種を PC とスマホの大きさで開き、答えを置いてクリアのカードが出ること。

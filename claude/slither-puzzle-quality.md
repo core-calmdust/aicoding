@@ -1,7 +1,7 @@
 # すうじループ 問題の品質指標（2026-12-04〜）
 
 ユーザーの既知の好み：解がただ1つであることを機械で確かめる（他のパズルで複数解が見つかり「評価が甘い」と指摘された前例）、人が理詰めで解ける手筋の段階で難易度を付ける、超初級は数問でよい、面白さスコアで一定以上だけ残す。
-計算は `slither/engine.js`（`grade`・`metrics`・`count`）、作る側は `slither/tools/gen-stages.js`、検査は `slither/tools/test.js`。
+計算は `puzzle/slither/engine.js`（`grade`・`metrics`・`count`）、作る側は `puzzle/slither/tools/gen-stages.js`、検査は `puzzle/slither/tools/test.js`。
 
 ## 1. 必須：答えがただ1つ
 - 2つの独立した方法で確かめる。

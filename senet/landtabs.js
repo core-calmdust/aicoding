@@ -1,5 +1,5 @@
 'use strict';
-// The Royal Game of Ur (ported from fanorona/landtabs.js ← mancala/landtabs.js). Phone landscape (2D and the 3D portal skin): a tab rail at the right edge
+// The Royal Game of Ur (ported from fanorona/landtabs.js ← board/mancala/landtabs.js). Phone landscape (2D and the 3D portal skin): a tab rail at the right edge
 // (コーチ / 形勢・棋譜 / レッスン / 戦績 / オンライン). A tab slides a drawer in from the right over the board with the chosen
 // box; the same tab again, a tap on the board or a swipe to the right closes it; a swipe to the left from the right edge
 // opens it (the drawer follows the finger). 形勢 and 棋譜 share one page (thin graph, long move list). The レッスン tab holds

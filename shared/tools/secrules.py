@@ -49,7 +49,7 @@ MAX_OF = {'konane': (5, 0.95)}
 RULES_MAX = 256 * 1024
 # Host-only databases (2026-11-16): a project whose root has no game — only the nodes of the games that name it as their host.
 # name → the rules file to paste (written like the hosts' <game>/database.rules.json). 'flick' = connect4-multiplay re-used
-# for the flick games (carrom/, crokinole/, botao/, domino/, golf/; claude/online-security-setup.md 0.0).
+# for the flick games (board/carrom/, board/crokinole/, botao/, domino/, golf/; claude/online-security-setup.md 0.0).
 HOSTS = {'flick': 'shared/flick.database.rules.json'}
 
 # per game: first = field of the side that moves first; alt = strict alternation of moves; tckey = record field naming the

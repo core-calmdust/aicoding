@@ -1164,7 +1164,7 @@
       // three black holes, each a black ball in a tilted disc of hot light with its ring of bent light round it, and one ray, lit, bending
       // twice. On the rim, 24 turned-brass lamps under glass domes show what each ray did (H dark ring · R the turn-back arrow · a pair of
       // coloured numbers for a ray that came out elsewhere); compass roses at the corners, a degree scale engraved in gold round the well.
-      // (the outcomes are the game's own: blackhole/engine.js on holes 12, 28 and 35 — 6 × 6, cells numbered across)
+      // (the outcomes are the game's own: puzzle/blackhole/engine.js on holes 12, 28 and 35 — 6 × 6, cells numbered across)
       const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .86, W = F + 3.1, WH = F / 2 + .12, TOP = .4, FLOOR = .05;
       let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
       // value noise for the nebula (fbm, warped)
@@ -1344,7 +1344,7 @@
       // dark glass tiles in a glossy frame lined with a magenta neon tube, the 24 emitters round it (a shot's number where it went
       // in and came out, the way-out ones lit in the beam's colour, the unused ones dark with an arrow), the four pieces shown
       // (a mirror ＼ and ／, a half mirror, a pink mirror) and every shot's beam lit, the one that met the pink mirror turning pink.
-      // (the outcomes are the game's own: neonmirror/engine.js on the rules course's last box, 11 ＼ · 25 half ／ · 31 ／ · 32 pink ＼,
+      // (the outcomes are the game's own: puzzle/neonmirror/engine.js on the rules course's last box, 11 ＼ · 25 half ／ · 31 ／ · 32 pink ＼,
       // shots 18 13 15 11 0 3 5; 2026-12-09 the one-way mirror joins: 17 ＼ silvered on its upper face, and shot 21 runs through its
       // clear back straight across)
       const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .62, W = F + 2.5;
@@ -1514,7 +1514,7 @@
       const SOL = ['001011', '010101', '101100', '010011', '101010', '110100'], GIV = ['00.0..', '.1..0.', '1..1.0', '..0..1', '1.1...', '11....'];
       const OPEN = [[5, 3], [5, 4], [5, 5]], HERO = [5, 3], open = (i, j) => OPEN.some(([a, b]) => a === i && b === j);
       let sd = 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      // the colours of zeroone/board.js's mint scene: SCR the screen, FR the bezel, CEL a cell, NEON the lit 0 / 1, LED green
+      // the colours of puzzle/zeroone/board.js's mint scene: SCR the screen, FR the bezel, CEL a cell, NEON the lit 0 / 1, LED green
       const SCR = '#112528', FR = '#283b3e', CEL = '#1f3235', CELL = '#344649', NEON = ['#3fd9b8', '#ff8a5e'], DIG = ['#123b35', '#4a2318'];
       const RIM = .5, RAIL = 1.05, IN = half + .12;   // the bezel: RIM left / back, RAIL (with the LEDs) right / front
       const X0 = -IN - RIM, X1 = IN + RAIL, BW = X1 - X0, BC = (X0 + X1) / 2;
@@ -1573,7 +1573,7 @@
       // the one loop through the cell centres (corners rounded), straight through every white pearl, turning at every black one; a white and
       // a black pearl left loose on the table beside it. (~3.9k triangles: low spheres, the cord one swept tube with segments only at its turns)
       const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
-      // the puzzle {n:6, p:PZ} and its loop, cell by cell (pearl/engine.js: E.solve(E.parse(…)), the edges on the loop walked in order)
+      // the puzzle {n:6, p:PZ} and its loop, cell by cell (puzzle/pearl/engine.js: E.solve(E.parse(…)), the edges on the loop walked in order)
       const PZ = '.w.b...w..w..w..w..............b...b', LOOP = [0, 1, 2, 3, 9, 15, 21, 22, 16, 10, 4, 5, 11, 17, 23, 29, 35, 34, 33, 32, 31, 25, 19, 18, 12, 13, 14, 8, 7, 6];
       let sd = 19; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       const cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
@@ -1694,7 +1694,7 @@
     },
     hitofude() {   // ひとふでライン (2026-12-10, the game's neon look, as its icon in icons3d.js): the night board of a stage being played —
       // a dark glass panel with a faint dot grid in a dark glossy frame lined with a thin cyan tube, the theme's colour chip in its corner,
-      // and the cat figure (hitofude/tools/shapes.js 'cat', the home screen's sample) traced in one stroke: the lines drawn so far one lit
+      // and the cat figure (puzzle/hitofude/tools/shapes.js 'cat', the home screen's sample) traced in one stroke: the lines drawn so far one lit
       // neon tube in the line's colour (pink: the ミント theme near the end), the rest dim glass tubes, the points rings on little glass
       // posts (lit where the line has passed), the pen's glowing bead and ring on the curve it is drawing
       const TT = T(), g = new TT.Group(), W = 8.4, F = W + .5, Y = .78, k = 7.2 / 100, LC = 0xff4aa6;

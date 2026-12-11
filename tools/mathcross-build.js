@@ -1,8 +1,8 @@
 /* さんすうクロス — builds the puzzle files the page plays (v2 2026-12-02: quality selection, claude/mathcross-puzzle-quality.md)
    node tools/mathcross-build.js [days=400] [--keep YYYY-MM-DD] [--stages-only] [--daily-only]
-     mathcross/daily.json  : { from: 'YYYY-MM-DD', days: [[easy, normal, hard], …] } (encoded puzzles, one triple a day)
-     mathcross/stages.json : { v: 2, chapters: [[25 encoded puzzles], …] } — the course (stages 1-25), kept for old pages
-     mathcross/stages/<chapter>.json : { v: 3, id, list: [100 encoded puzzles] } — stages 1-100, loaded per chapter (2026-12-02)
+     puzzle/mathcross/daily.json  : { from: 'YYYY-MM-DD', days: [[easy, normal, hard], …] } (encoded puzzles, one triple a day)
+     puzzle/mathcross/stages.json : { v: 2, chapters: [[25 encoded puzzles], …] } — the course (stages 1-25), kept for old pages
+     puzzle/mathcross/stages/<chapter>.json : { v: 3, id, list: [100 encoded puzzles] } — stages 1-100, loaded per chapter (2026-12-02)
    Stages: for every chapter many candidates are made (shapes turned and mirrored, trees grown for chapter 1, different number
    ranges and operator mixes), scored by tools/mathcross-qlib.js, and 25 are picked in order along a difficulty curve that rises
    with "think a bit" bumps, never putting two puzzles in a row that share two of shape / operators / techniques.
@@ -10,7 +10,7 @@
    Daily: the days already published (up to --keep, default today) are kept as they are; later days pick, from a few candidates,
    the best puzzle that is not too basic and not like the day before at the same level. Fixed seeds: the same files every run. */
 const fs = require('fs'), path = require('path');
-const E = require('../mathcross/engine.js'), PL = require('../mathcross/pools.js'), Q = require('./mathcross-qlib.js'), SH = require('./mathcross-shapes.js');
+const E = require('../puzzle/mathcross/engine.js'), PL = require('../puzzle/mathcross/pools.js'), Q = require('./mathcross-qlib.js'), SH = require('./mathcross-shapes.js');
 const OUT = path.join(__dirname, '..', 'mathcross');
 const FROM = '2026-12-01', DAYS = +(process.argv.find((a, i) => i >= 2 && /^\d+$/.test(a)) || 400);
 const KEEP = (() => { const i = process.argv.indexOf('--keep'); if (i > 0) return process.argv[i + 1]; const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();

@@ -3,13 +3,14 @@
    確率チップ（チップの中で折り返さない）、図鑑のタブ（等幅・文字が収まる）、横にはみ出さない、Esc と戻るで閉じる。
    node tools/shared-chars/modal-check.js [OUTDIR]（ローカルの小さなサーバーを内側で立てる。画像は OUTDIR、一覧は claude/shared-modal-check/） */
 const fs = require('fs'), path = require('path');
+const { fixUrl } = require('../gamedirs.js');   // (games moved into category folders: open them where they are now)
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 let sharp; try { sharp = require('sharp'); } catch (e) { sharp = require('/opt/npm-tools/node_modules/sharp'); }
 const ROOT = path.join(__dirname, '..', '..'), OUT = process.argv[2] || '/tmp/modal-check', SHEETS = process.env.MW || process.env.ML ? path.join(OUT, 'sheets') : path.join(ROOT, 'claude', 'shared-modal-check');   // a partial run (MW / ML) leaves the kept sheets alone
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 const LANGS = process.env.ML ? process.env.ML.split(',') : ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const WIDTHS = process.env.MW ? process.env.MW.split(',').map(Number) : [320, 360, 375, 390], SHOT = ['ja', 'de', 'ru', 'fr', 'hi', 'ar'];
-const GAMES = { sudoku: 'sudoku/?debug', speed: 'speed-sudoku/?debug', mathcross: 'mathcross/', hitofude: 'hitofude/' };
+const GAMES = { sudoku: 'sudoku/?debug', speed: 'puzzle/speed-sudoku/?debug', mathcross: 'puzzle/mathcross/', hitofude: 'puzzle/hitofude/' };
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(SHEETS, { recursive: true });
 const bad = []; let runs = 0;
 const shots = {};   // game-screen-width → [file, lang]
@@ -24,7 +25,7 @@ const shots = {};   // game-screen-width → [file, lang]
       localStorage.setItem('aicoding-hitofude', JSON.stringify({ name: 'Test', gift: 1, migSeen: 1, login: { last: new Date().toISOString().slice(0, 10), n: 1 } })); }, L);
     for (const [g, url] of Object.entries(GAMES)) {
       const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-      await page.goto('http://local.test/' + url + (url.includes('?') ? '&' : '?') + 'lang=' + L); await page.waitForTimeout(1300);
+      await page.goto(fixUrl('http://local.test/' + url + (url.includes('?') ? '&' : '?') + 'lang=' + L)); await page.waitForTimeout(1300);
       const tag = `${g} ${w} ${L}`;
       // clear whatever greets on the first visit
       await page.evaluate(() => { document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); const mw = document.getElementById('mw'); if (mw && !mw.hidden) { mw.hidden = true; } const ov = document.getElementById('ov'); if (ov && !ov.hidden) { ov.hidden = true; } });

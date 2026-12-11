@@ -4,11 +4,12 @@
    ついでに格子のマスが1列に潰れていないか（幅のある画面で1行に2マス以上）。画像は OUTDIR。
    node tools/shared-chars/overlap-check.js [OUTDIR]（MW=390 / MG=hitofude で一部だけ） */
 const fs = require('fs'), path = require('path');
+const { fixUrl } = require('../gamedirs.js');   // (games moved into category folders: open them where they are now)
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 const ROOT = path.join(__dirname, '..', '..'), OUT = process.argv[2] || '/tmp/overlap-check';
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 const SIZES = (process.env.MW ? process.env.MW.split(',').map(Number) : [1920, 1366, 390, 360]).map(w => [w, w >= 1000 ? (w === 1920 ? 1080 : 768) : (w === 390 ? 844 : 740)]);
-const GAMES = Object.entries({ sudoku: 'sudoku/?debug', speed: 'speed-sudoku/?debug', mathcross: 'mathcross/', hitofude: 'hitofude/' }).filter(([g]) => !process.env.MG || process.env.MG.split(',').includes(g));
+const GAMES = Object.entries({ sudoku: 'sudoku/?debug', speed: 'puzzle/speed-sudoku/?debug', mathcross: 'puzzle/mathcross/', hitofude: 'puzzle/hitofude/' }).filter(([g]) => !process.env.MG || process.env.MG.split(',').includes(g));
 fs.mkdirSync(OUT, { recursive: true });
 const bad = []; let screens = 0;
 (async () => {
@@ -23,7 +24,7 @@ const bad = []; let screens = 0;
       localStorage.setItem('aicoding-hitofude', JSON.stringify({ name: 'Test', gift: 1, migSeen: 1, login: { last: new Date().toISOString().slice(0, 10), n: 1 }, f10: { id: '2026-12', at: 1 } })); });
     for (const [g, url] of GAMES) {
       const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-      await page.goto('http://local.test/' + url); await page.waitForTimeout(1300);
+      await page.goto(fixUrl('http://local.test/' + url)); await page.waitForTimeout(1300);
       await page.evaluate(() => { document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); const mw = document.getElementById('mw'); if (mw && !mw.hidden) mw.hidden = true; const ov = document.getElementById('ov'); if (ov && !ov.hidden) ov.hidden = true; });
       const call = which => page.evaluate(([g, which]) => { const fn = g === 'mathcross' ? window.MathCross.M : g === 'hitofude' ? window.HitoApp.M : window.__sudokuCore; if (fn.closeModals) fn.closeModals(); fn[which](); }, [g, which]);
       const inspect = (name, root) => page.evaluate(([root, name]) => {

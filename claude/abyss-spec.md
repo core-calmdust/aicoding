@@ -39,7 +39,7 @@
 - **戻る**：ヘッダーの ‹ とブラウザの戻るは同じ動き（重ねた画面を閉じる → タイトル → トップ）。答えが要るカードの途中で戻ると保存してタイトルへ、つづきからで同じカードに戻る。
 - 初回は冒険の前に「あそびかた」（絵つき5項目）。
 
-## 構成（abyss/）
+## 構成（arcade/abyss/）
 - `data.js` 内容（区画・敵・道具・山札・数値）／`engine.js` ルール（DOM なし。`act` `choose` `reroll` `potion` が出来事の列を返す）／`game.js` 画面と進行
 - `art.js` 鉛筆の線／`print.js` 地図の記号とカードの記号の絵／`cards.js` 敵・行商人の絵（`art/*.webp`）／`sound.js` 効果音／`i18n.js`＋`i18n/ja.js`・`en.js`
 - 保存：`abyss-run-v4`（進行中）・`abyss-meta-v4`（記録・亡骸）・`abyss-pref-v4`（効果音）

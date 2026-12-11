@@ -6,7 +6,7 @@ const path = require('path'), fs = require('fs'), { execSync } = require('child_
 const pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const BASE = process.env.RT_BASE || 'http://localhost:8822', ROOT = path.join(__dirname, '..');
-const ALL = fs.readdirSync(ROOT).filter(d => d !== 'dots' && d !== 'peg' && (() => { try { return /ruletour\.js/.test(fs.readFileSync(path.join(ROOT, d, 'index.html'), 'utf8')); } catch (e) { return false; } })()).sort();
+const ALL = require('./gamedirs.js')(ROOT).filter(d => d !== 'dots' && d !== 'peg' && (() => { try { return /ruletour\.js/.test(fs.readFileSync(path.join(ROOT, d, 'index.html'), 'utf8')); } catch (e) { return false; } })()).sort();
 const GAMES = arg('--games') ? arg('--games').split(',') : ALL;
 const HOOK = `(() => { let _rt; Object.defineProperty(window, 'RuleTour', { configurable: true, get() { return _rt; }, set(v) {
   if (v && v.create && !v.create.__hooked) { const c = v.create; v.create = function (o) { const t = c.call(this, o); (window.__rtT = window.__rtT || []).push({ t, o }); return t; }; v.create.__hooked = 1; } _rt = v; } });

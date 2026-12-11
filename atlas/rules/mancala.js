@@ -4,7 +4,7 @@
    The site's default rules, Kalah: the pits and the stores, sowing counter-
    clockwise, your store yes / theirs no, the extra turn, the capture (and a
    little quiz), the end of the game and the count, the other rule sets.
-   Every move is played by the game's own rules (../mancala/engine.js: trace)
+   Every move is played by the game's own rules (../board/mancala/engine.js: trace)
    and shown with the table game's own sowing animation (Atlas3D.mancala.kit:
    the hand of gems, the gold counts, the capture rings).
    The player owns pits 0..5 (the near row) and store 6, as in the engine.
@@ -13,7 +13,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/g-gem.webp', ENG = '../mancala/engine.js?v=20261114p1';   // (the same engine file and cache key as the table game)
+  const GUIDE = '../images/atlas/g-gem.webp', ENG = '../board/mancala/engine.js?v=20261114p1';   // (the same engine file and cache key as the table game)
   const loadEngine = () => window.MancalaEngine ? Promise.resolve(window.MancalaEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.MancalaEngine ? res(window.MancalaEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
 
   // a position: your pits left → right, your store, the far row as you see it (left → right), their store

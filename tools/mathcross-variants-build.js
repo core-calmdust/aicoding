@@ -1,13 +1,13 @@
 /* さんすうクロス — builds the 変わり種 (variant) puzzle files (2026-12-02)
    node tools/mathcross-variants-build.js [count per variant, default 60] [--only id,id]
-     mathcross/variants/<id>.json : { v: 1, id, list: [{ c: engine code, o?: blank operators 'k.t,k.t', t?: time limit in s }] }
-     mathcross/variants/index.json: { <id>: { n, s: a sample code for the card } }
-   For each variant about 2.5 × the count of candidates are made, every one passes mathcross/variants.js audit() (the strict
+     puzzle/mathcross/variants/<id>.json : { v: 1, id, list: [{ c: engine code, o?: blank operators 'k.t,k.t', t?: time limit in s }] }
+     puzzle/mathcross/variants/index.json: { <id>: { n, s: a sample code for the card } }
+   For each variant about 2.5 × the count of candidates are made, every one passes puzzle/mathcross/variants.js audit() (the strict
    uniqueness rule, with the variant's own constraint written as part of the rule), they are scored with tools/mathcross-qlib.js
    (rule variants also by whether the rule is needed to solve), the lowest 30 % are dropped, and the rest are put in an order that
    rises in difficulty and never puts two puzzles in a row that share two of shape / operators / techniques. Fixed seeds. */
 const fs = require('fs'), path = require('path');
-const E = require('../mathcross/engine.js'), V = require('../mathcross/variants.js'), Q = require('./mathcross-qlib.js'), SH = require('./mathcross-shapes.js');
+const E = require('../puzzle/mathcross/engine.js'), V = require('../puzzle/mathcross/variants.js'), Q = require('./mathcross-qlib.js'), SH = require('./mathcross-shapes.js');
 const OUT = path.join(__dirname, '..', 'mathcross', 'variants');
 const COUNT = +(process.argv.find((a, i) => i >= 2 && /^\d+$/.test(a)) || 60);
 const ONLY = (() => { const i = process.argv.indexOf('--only'); return i > 0 ? process.argv[i + 1].split(',') : null; })();

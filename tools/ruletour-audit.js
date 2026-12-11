@@ -16,7 +16,7 @@ const LITE = process.argv.includes('--lite');   // --lite：ja（スマホ3・PC
 const OUT = arg('--out') || '/tmp/rt-audit', QUICK = process.argv.includes('--quick'), SHOTS = process.argv.includes('--shots');
 fs.mkdirSync(OUT, { recursive: true });
 // dots（ドット＆ボックス）は自前のルール画面（dots/learn.js、RuleTour.intro・box だけを使う）、peg（ペグ）は大百科の3D卓へ転送するページなので対象外
-const ALL = fs.readdirSync(ROOT).filter(d => d !== 'dots' && d !== 'peg' && (() => { try { return /ruletour\.js/.test(fs.readFileSync(path.join(ROOT, d, 'index.html'), 'utf8')); } catch (e) { return false; } })()).sort();
+const ALL = require('./gamedirs.js')(ROOT).filter(d => d !== 'dots' && d !== 'peg' && (() => { try { return /ruletour\.js/.test(fs.readFileSync(path.join(ROOT, d, 'index.html'), 'utf8')); } catch (e) { return false; } })()).sort();
 const GAMES = arg('--games') ? arg('--games').split(',') : ALL;
 const PHONE = [[390, 844], [360, 740], [844, 390], [667, 375]], PC = [[1920, 1080], [1366, 768]];
 // one load = one game × language × skin × device (phone sizes / PC sizes by resizing the same page)

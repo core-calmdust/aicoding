@@ -1,19 +1,19 @@
-# Paper Abyss（abyss/）品質評価
+# Paper Abyss（arcade/abyss/）品質評価
 
 2026-12-05 に今の Paper Abyss（紙とペンのダンジョン、統合ダイス、3階建て）に合わせて書き直した。旧版（鉛筆迷宮 SCRAWL）の観点は廃止。
 採点は独立レビューの11軸（各10点・合計110点）。自己採点は「仮の点」で、合否は独立レビューが決める（claude/quality-bar.md）。測れる項目は下のツールの数字で付け、測っていないものは「未計測」と書く。
 
-## 計測ツール（abyss/tools/。repo 直下を `python3 -m http.server 8737` で配ってから。毎回流す）
-- `node abyss/tools/test.js` — ルール（移動・戦闘・紋章と呼応・松明と影・階段・宝箱・亡骸・店・奇跡）、地図3000枚の到達、同じシードの再現、保存と復元
-- `node abyss/tools/sim.js [1組の冒険数（既定300、2組で600）]` — ボット3種（smart＝寄り道しつつ松明を見て階段へ／greedy＝松明を見ずに全部拾う／speed＝階段へ最短）×3難易度。**目標帯を外れたら NG を出して終了コード1**
-- `node abyss/tools/back-flow.js [BASE]` — レビュー第3回の実遷移の戻る検査（トップ→タイトル→冒険→実タップでダイアログ→‹／ブラウザの戻る→続きから）
-- `node abyss/tools/back.js [BASE]` — 待ち時間は決め打ちせず waitForFunction で状態を待つ。 ‹ とブラウザの戻る：ダイアログ→プレイ→タイトル、結果画面、答えが要るダイアログ（奇跡・宝箱・亡骸・階段・野営）は1回でタイトルへ（保存）・続きからで戻る、店は ‹ で店を出る。本番は BASE に https://core-calmdust.github.io/aicoding/ を渡す
-- `node abyss/tools/cardlayout.js` — 14言語 × 390×844・360×740・1440×900 で、カード（敵・ボス・宝箱・亡骸）と店の文字の重なり・切れ・12px 未満、ダイアログのボタンが全部スクロールなしで画面内に見えて押せるか
-- `node abyss/tools/layout.js` — 14言語で紙の上の文字（欄・区画の説明）の重なり・はみ出し
-- `node abyss/tools/tutorial.js` — チュートリアルを iPhone 相当の実タップで最後まで
-- `node abyss/tools/play.js` — iPhone 相当（390×844・DPR3・タッチ）の実タップで1階を最後まで
-- `node abyss/tools/cardtime.js` — CPU 1/4 のスマホ相当で、カードが正面を向くまでの時間
-- `node abyss/tools/bakeart.js` — カードの絵を webp に焼く（絵を変えたとき）
+## 計測ツール（arcade/abyss/tools/。repo 直下を `python3 -m http.server 8737` で配ってから。毎回流す）
+- `node arcade/abyss/tools/test.js` — ルール（移動・戦闘・紋章と呼応・松明と影・階段・宝箱・亡骸・店・奇跡）、地図3000枚の到達、同じシードの再現、保存と復元
+- `node arcade/abyss/tools/sim.js [1組の冒険数（既定300、2組で600）]` — ボット3種（smart＝寄り道しつつ松明を見て階段へ／greedy＝松明を見ずに全部拾う／speed＝階段へ最短）×3難易度。**目標帯を外れたら NG を出して終了コード1**
+- `node arcade/abyss/tools/back-flow.js [BASE]` — レビュー第3回の実遷移の戻る検査（トップ→タイトル→冒険→実タップでダイアログ→‹／ブラウザの戻る→続きから）
+- `node arcade/abyss/tools/back.js [BASE]` — 待ち時間は決め打ちせず waitForFunction で状態を待つ。 ‹ とブラウザの戻る：ダイアログ→プレイ→タイトル、結果画面、答えが要るダイアログ（奇跡・宝箱・亡骸・階段・野営）は1回でタイトルへ（保存）・続きからで戻る、店は ‹ で店を出る。本番は BASE に https://core-calmdust.github.io/aicoding/ を渡す
+- `node arcade/abyss/tools/cardlayout.js` — 14言語 × 390×844・360×740・1440×900 で、カード（敵・ボス・宝箱・亡骸）と店の文字の重なり・切れ・12px 未満、ダイアログのボタンが全部スクロールなしで画面内に見えて押せるか
+- `node arcade/abyss/tools/layout.js` — 14言語で紙の上の文字（欄・区画の説明）の重なり・はみ出し
+- `node arcade/abyss/tools/tutorial.js` — チュートリアルを iPhone 相当の実タップで最後まで
+- `node arcade/abyss/tools/play.js` — iPhone 相当（390×844・DPR3・タッチ）の実タップで1階を最後まで
+- `node arcade/abyss/tools/cardtime.js` — CPU 1/4 のスマホ相当で、カードが正面を向くまでの時間
+- `node arcade/abyss/tools/bakeart.js` — カードの絵を webp に焼く（絵を変えたとき）
 
 ## バランスの目標（sim.js が毎回確かめる。2026-12-06 レビュー第3回で追加）
 sim.js はシードを2組（担当の組 50000+i×104729 と、レビュアーの組 424242+i×7919）で各300冒険を回し、組ごとの値と平均、95%の誤差（±）を出す。判定は平均で行い、smart−greedy は組ごとにも見る。

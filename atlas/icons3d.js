@@ -1859,7 +1859,7 @@
       const q = arc(.36); g.add(HERO(at(marble(0x3d7fe0, .56), q[0], q[1] + .12, q[2])));
       return g;
     },
-    riichi() {   // 麻雀 (riichi/, 2026-11-27): a corner of the green-felt automatic table — the 1000-point riichi stick laid out, a few
+    riichi() {   // 麻雀 (card/riichi/, 2026-11-27): a corner of the green-felt automatic table — the 1000-point riichi stick laid out, a few
       // blue-backed tiles of the hand standing, and the big red 五萬 tile hopping in (not 上海's pile of tiles and 中)
       const felt = M({ map: X.canvasTex('icrif', 256, 256, (c, W) => { c.fillStyle = '#2c6a50'; c.fillRect(0, 0, W, W); for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},.05)`; c.fillRect(Math.random() * W, Math.random() * W, 2, 2); }
         c.strokeStyle = 'rgba(10,30,20,.45)'; c.lineWidth = 3; c.strokeRect(W * .12, W * .12, W * .76, W * .76); }), roughness: .95 });
@@ -1882,7 +1882,7 @@
       [[.55, .95, .2], [.78, .78, .02]].forEach(([x, y, z]) => { const d = ball(.07, dotM); d.position.set(x, y0 + y, z); g.add(d); });
       return g;
     },
-    gbmj() {   // 国標麻将 (gbmj/, 2026-11-29): a corner of the crimson-felt table — three tiles of the hand standing along the far rail
+    gbmj() {   // 国標麻将 (card/gbmj/, 2026-11-29): a corner of the crimson-felt table — three tiles of the hand standing along the far rail
       // (jade backs, as at the game's table), and the big 發 hopping in: the green dragon, China's own mahjong
       const felt = M({ map: X.canvasTex('icgbf', 256, 256, (c, W) => { c.fillStyle = '#5e1a20'; c.fillRect(0, 0, W, W); for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,220,220' : '40,0,6'},${(Math.random() * .05).toFixed(3)})`; c.fillRect(Math.random() * W, Math.random() * W, 2, 2); }
         c.strokeStyle = 'rgba(40,6,10,.45)'; c.lineWidth = 3; c.strokeRect(W * .12, W * .12, W * .76, W * .76); }), roughness: .95 });
@@ -2048,7 +2048,7 @@
       g0.add(at(pcCard(pcFace('ks', 'K', 0, { rim: '#c9a44c' }), .14), -.85, 0, .7, 0, .55, 0));
       return g0;
     },
-    bridge() {   // コントラクトブリッジ (bridge/, 2026-12-04): a plum-purple felt (the game's table colour) with a gold border and the four
+    bridge() {   // コントラクトブリッジ (card/bridge/, 2026-12-04): a plum-purple felt (the game's table colour) with a gold border and the four
       // compass seats N / E / S / W printed at the edges; the four aces fanned out (♣ ♦ ♥ ♠ — the four suits of the auction), and a gold
       // contract token printed 4♠ (the commonest game contract) on the felt.
       const g0 = new T.Group();
@@ -2095,7 +2095,7 @@
       const sf = mesh(new T.CircleGeometry(.6, 40), M({ map: starTex, transparent: true, roughness: .3, metalness: .5 })); g0.add(at(sf, -1.0, .185, .95, -Math.PI / 2, 0, .3));
       return g0;
     },
-    hanafuda() {   // 花札 (hanafuda/, 2026-11-28): on an indigo-dyed cloth (the game's table colour) two chunky cards stand leaning back toward
+    hanafuda() {   // 花札 (card/hanafuda/, 2026-11-28): on an indigo-dyed cloth (the game's table colour) two chunky cards stand leaning back toward
       // the viewer — 芒に月 (the full moon over the pampas hill) in front, 桜に幕 (cherry blossom and the curtain) behind it — 松に赤短 (the red
       // ribbon on the pine) lies in front, and a squat stack of black-backed cards sits at the back. The faces are drawn here as simple shapes
       // (not the game's card art); the thick black edge is the backing paper folded over the face.
@@ -2190,7 +2190,7 @@
       const a = pcStand(pcCard(pcFace('as', 'A', 0), .14), .34, .12, 1.06); a.position.set(.25, 0, .2); g0.add(a);
       return g0;
     },
-    hearts() {   // ハーツ (hearts/, 2026-12-05): the game's royal-blue felt (#2a5cbc → #0b1f58) with an ivory border; the black lady — the
+    hearts() {   // ハーツ (card/hearts/, 2026-12-05): the game's royal-blue felt (#2a5cbc → #0b1f58) with an ivory border; the black lady — the
       // queen of spades, 13 points — standing big and leaning back, a plush red heart standing in front of her, and a fan of hearts
       // (A♥ K♥ 9♥: the point cards nobody wants) lying at the left
       const g0 = new T.Group();
@@ -2287,7 +2287,7 @@
       g.add(HERO(at(ring, .72, 1.72, -.66, -Math.PI / 2 + .6, 0, .3)));
       return g;
     },
-    liarsdice() {   // ライアーダイス (liarsdice/, 2026-12-05): the game's green baize in a walnut frame; a stitched leather dice cup lies on
+    liarsdice() {   // ライアーダイス (card/liarsdice/, 2026-12-05): the game's green baize in a walnut frame; a stitched leather dice cup lies on
       // its side, mouth toward the viewer, and its five bone dice have rolled out in front — three 5s and a 1 (the wild one) and a 3:
       // “four fives” would be true
       const g0 = new T.Group();

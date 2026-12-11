@@ -124,7 +124,7 @@
     t.anisotropy = LO() ? 2 : 8; t.generateMipmaps = true; t.minFilter = TT.LinearMipmapLinearFilter; t.needsUpdate = true;
     return t;
   }
-  // the carving (2026-11-14, Fable — the same cut as mahjong/tiles.js depthOf): a real tile is cut with a round bit and the paint
+  // the carving (2026-11-14, Fable — the same cut as card/mahjong/tiles.js depthOf): a real tile is cut with a round bit and the paint
   // lies in the cut, so the groove is a shallow U — its walls fall from the white face into the paint, the floor is flat, and a
   // hairline (narrower than the bit) stays shallower. The paint's coverage (how far a pixel is from the white ground) is blurred
   // by about the bit's radius; the wall starts just outside the stroke's edge and reaches the floor ~3 px inside it. Its slopes

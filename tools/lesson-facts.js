@@ -370,12 +370,12 @@ const CHECKS = {
     // (2026-11-24 第2期・担当B) the strict ①〜⑨ of the verified plans (openings.json verified: the engine's exact values at depth 5 and 6, the way there, no near-duplicates, the order of the 2D and the 3D, タフリン's words for every wrong move) — tools/lesson-verify.js taflOpen
     require('./lesson-verify.js').taflOpen().forEach(fa => bad(G, fa.step, `q${fa.q}: ${fa.msg}`));
   },
-  // (2026-11-22 lesson loop) the mancala lessons ('mancala', key = the step's index in mancala/lessons.json): a scored pit is exactly a
+  // (2026-11-22 lesson loop) the mancala lessons ('mancala', key = the step's index in board/mancala/lessons.json): a scored pit is exactly a
   // pit with seeds (sc null ⇔ empty), the gold pit (best) is legal and the top of the stored values; 種まき (sow): the gold pit's last seed
   // lands on the target and the count the words use (種の数 vs 目標までの距離 → 「N つ手前／先」) is what the engine's sowing does for
   // every pit. (The rest of the words are read from the engine's own play of each pit — atlas/lessons3d.js mcF.)
   'mancala'() {
-    const E = require(path.join(ROOT, 'mancala/engine.js')), L = J('mancala/lessons.json'), g = 'mancala';
+    const E = require(path.join(ROOT, 'board/mancala/engine.js')), L = J('board/mancala/lessons.json'), g = 'mancala';
     const dist = (from, to) => { let c = 0, x = from; while (x !== to && c < 30) { x = x === 13 ? 0 : x + 1; if (x !== 13) c++; } return c; };
     L.steps.forEach((st, si) => { const K = String(si), R = st.rules || L.rules || 'kalah';
       (st.problems || []).forEach((P, j) => { const w = `${st.id} q${j + 1}`, b = P.b;

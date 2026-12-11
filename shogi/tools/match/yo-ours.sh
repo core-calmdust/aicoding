@@ -9,9 +9,11 @@
 # in the move loop, 8 futility at the child node, 16 razoring, 32 ProbCut, 64 singular extension, 128 IIR, 256 quiet ordering
 # by the main and the 1- and 2-ply continuation history only, 512 no history in the quiet ordering, 1024 no correction history).
 # OURSCALE (percent, default 100): the value handed to YaneuraOu's search (its margins are tuned to its own nets' scale).
+# Openings: openings-1000.txt (gen-openings.py; OPENINGS=<file> for another). Each process starts G/2 lines after the one before,
+# so games x processes up to 2 x the lines are all different; beyond that they are copies (the engines repeat themselves at fixed nodes).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); SHOGI=$(cd "$HERE/../.." && pwd)
-N=${1:-30000}; ON=${2:-$N}; G=${3:-60}; P=${4:-2}; WORK=${WORK:-$HOME/shogi-yo-ours}; mkdir -p "$WORK"
+N=${1:-30000}; ON=${2:-$N}; G=${3:-60}; P=${4:-2}; OPS=${OPENINGS:-$HERE/openings-1000.txt}; WORK=${WORK:-$HOME/shogi-yo-ours}; mkdir -p "$WORK"
 REV=b3055ce46448da507af74c5d982c817ee991106c
 if [ ! -x "$WORK/yo-ours" ] || [ ! -e "$WORK/.patch2" ]; then   # (.patch2: the patch of 2026-11-27, which reads the NUES net too)
   [ -d "$WORK/src" ] || git clone -q https://github.com/yaneurao/YaneuraOu "$WORK/src"
@@ -25,9 +27,9 @@ netflags() { local m=$(od -An -t x4 -N 4 "$1" | tr -d ' ') h=$(od -An -t d4 -j 4
   if [ "$m" = 5345554e ]; then echo "-DNUE_H=$h -DNUE_KB=1 -DNUE_MB=8 -DNUE_L1=$(od -An -t d4 -j 16 -N 4 "$1" | tr -d ' ') -DNUE_L2=$(od -An -t d4 -j 20 -N 4 "$1" | tr -d ' ') -DNUE_MI=$(od -An -t d4 -j 24 -N 4 "$1" | tr -d ' ')"; else echo "-DNUE_H=$h"; fi; }
 NET=${NET:-$SHOGI/nnue-s1280.bin.gz}; gzip -dc "$NET" > "$WORK/site.bin" 2>/dev/null || cp "$NET" "$WORK/site.bin"
 cc -O3 -DNATIVE $(netflags "$WORK/site.bin") -w -o "$WORK/usimatch" "$HERE/usimatch.c"
-cd "$WORK"; NO=$(grep -c . "$HERE/openings.txt")
+cd "$WORK"; NO=$(grep -c . "$OPS")
 for i in $(seq 1 $P); do
-  R=$(( (i - 1) * G / 2 % NO )); tail -n +$((R + 1)) "$HERE/openings.txt" > op$i.txt; if [ $R -gt 0 ]; then head -n $R "$HERE/openings.txt" >> op$i.txt; fi
+  R=$(( (i - 1) * G / 2 % NO )); tail -n +$((R + 1)) "$OPS" > op$i.txt; if [ $R -gt 0 ]; then head -n $R "$OPS" >> op$i.txt; fi
   OURNET="$WORK/site.bin" OURSCALE=${OURSCALE:-100} ./usimatch site.bin $ON "$WORK/yo-ours" "$WORK" $G --opt BookFile=no_book --opt USI_Hash=64 --opt Threads=1 --opt NodesLimit=$N --opt NetworkDelay=0 --opt NetworkDelay2=0 --openings op$i.txt --byoyomi 60000 > log$i.txt 2>&1 &
 done; wait; W=0; L=0; D=0
 for i in $(seq 1 $P); do T=$(grep total log$i.txt | tail -1 | sed 's/.*total //'); set -- $T; W=$((W + ${1#+})); L=$((L + ${2#-})); D=$((D + ${3#=})); done

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ひとふでライン — the quality gate of every puzzle (claude/hitofude-puzzle-quality.md).
    node tools/hitofude-quality-check.js [--sample N] [--json out.json] [--only stages|variants]
-   For every stage (hitofude/stages.json) and every variant puzzle (hitofude/variants.json):
+   For every stage (puzzle/hitofude/stages.json) and every variant puzzle (puzzle/hitofude/variants.json):
      must  · solvable under all its rules — searched (the parity rule alone is not trusted); for plain stages also the Euler
              condition (connected, 0 or 2 odd points); a variant's rule must matter (its bite) or make the figure drawable
            · geometry the eye and the finger need (no line over a point, angles ≥ 20°, nothing grazing a point, no line twice,
@@ -15,7 +15,7 @@
    Prints a table per level (score, difficulty, target times, reach) and exits 1 on any failure. */
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', 'hitofude');
+const ROOT = path.join(__dirname, '..', require('./gamedirs.js').dirOf('hitofude'));
 const H = require(path.join(ROOT, 'engine.js')), Q = require(path.join(ROOT, 'tools', 'quality.js'));
 const args = process.argv.slice(2), arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const SAMPLE = +arg('--sample', 0), ONLY = arg('--only', ''), OUT = arg('--json', '');
