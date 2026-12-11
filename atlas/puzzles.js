@@ -2239,7 +2239,7 @@
         await pz().play(r); if (p !== cur) return;
         if (pz().state().over || p.used >= p.n) return mmOut(p);
         if (mid && window.MorrisPzWhy) return mmStray(p, mid, r);   // (追42: the reply's fact on the board, then whether the goal is still there)
-        say(B.tx('pz.stray', ctx.lang) + ' ' + fill(MO.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons(); return;
+        return mmOut(p);   // (2026-12-12 追42: the words of the reply are not loaded — no stray line that says nothing of the board)
       }
       // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await mmReq(p, p.n - p.used, true); if (p !== cur || stopped) return;
@@ -3104,6 +3104,17 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
+    /* (2026-12-12 担当A, 追42・追20) after a move off the solution the opponent's reply is marked red and ゴイシペン says what it did on the
+       board (passed / took stones / put yours in atari / gave the target liberties or joined it / took your liberties / went into your eye
+       space / played — board/go/pzwhy.js) and, from the solver, whether the goal is still there in the moves left (tools/lesson-verify-gostray.js). */
+    let goJ = 0;
+    async function goStray(p, mv, r) {
+      const R = window.GoRules, W = window.GoPzWhy, mid = R.replay(p.Pi.s, mv).pos, w = W.why(R, p.Pi, mid, r), left = p.n - p.used, own = ctx.lang === 'ja' ? W.OWN.ja : null, g = B.tx('pz.goal.' + p.Pi.goal, ctx.lang);
+      if (r !== R.PASS && r >= 0) { try { pz().mark([[r, 'ng']]); } catch (e) {} }
+      const L = await pz().tsumego(p.Pi, left, false); if (p !== cur || stopped) return;
+      const reach = (L || []).some(e => e.need > 0 && e.need <= left);
+      say(W.say(ctx.lang, w, reach, left, g, own, goJ++)); p.state = 'play'; pz().wait(); buttons();
+    }
     async function goMoved(p, m) {
       const pre = pz().moves().slice(0, -1), left = p.n - p.used;
       say(B.tx('pz.checking', ctx.lang));
@@ -3122,9 +3133,11 @@
         p.failed = true; p.off = true;   // not the solution: played on, the defender answers
         const dl = await pz().tsumego(p.Pi, p.n - p.used, true); if (p !== cur || stopped) return;
         await sleep(300); if (p !== cur) return;
-        await pz().play(dl && dl.length ? goPick(dl) : pz().pass()); if (p !== cur) return;
+        const r = dl && dl.length ? goPick(dl) : pz().pass(), mv = pz().moves();
+        await pz().play(r); if (p !== cur) return;
         if (p.used >= p.n) return goOut(p);
-        say(B.tx('pz.stray', ctx.lang) + ' ' + fill(GO.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons(); return;
+        if (window.GoPzWhy && window.GoRules) return goStray(p, mv, r);   // (2026-12-12 追42・追20: the reply's fact on the board, no praise)
+        return goOut(p);   // (the words of the reply are not loaded: no stray line that says nothing of the board — 追42)
       }
       // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await pz().tsumego(p.Pi, p.n - p.used, true); if (p !== cur || stopped) return;

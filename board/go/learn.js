@@ -731,14 +731,25 @@ async function puzzleMove(m) {
     const dl = await mateReq(Pz.n - Pz.used, true);
     if (!dl || puzzle !== Pz || tok !== busyToken) return;
     await sleep(380); if (puzzle !== Pz) return;
-    const r = dl.length ? pickDefence(dl) : PASS;
+    const r = dl.length ? pickDefence(dl) : PASS, mid = posAt(cur);
     playMove2(r);
+    if (window.GoPzWhy) {   // (2026-12-12 追42・追20: what the reply did on the board — marked red — and whether the goal is still there in the moves left; the board waits for it)
+      const W = window.GoPzWhy, w = W.why(R, Pz.Pi, mid, r), left2 = Pz.n - Pz.used;
+      lessonMarks = []; if (r !== PASS) lessonMarks.push({ at: r, cls: 'ng' }); renderPuzzleCard(); update(false);
+      pzStatus(t('pz.checking'));
+      const L2 = await mateReq(left2);
+      if (puzzle !== Pz || tok !== busyToken) return;
+      const reach = (L2 || []).some(x => x.need > 0 && x.need <= left2);
+      Pz.busy = false; svg.classList.toggle('can', canHumanPlay());
+      pzStatus(W.say(LANG, w, reach, left2, t('pz.goal.' + Pz.Pi.goal)));
+      return;
+    }
     Pz.busy = false;
     renderPuzzleCard(); svg.classList.toggle('can', canHumanPlay());
     pzStatus(`<b class="ng">${t('pz.stray')}</b> ${PZBook.t('movesLeft', { n: Pz.n - Pz.used })}`);
     return;
   }
-  pzStatus(t('pz.good'));
+  pzStatus(t('pz.checking'));   // (2026-12-12 追88・追91: the same words as after a move off the solution — no 「良い手です」 on the way, as the 3D table)
   const dl = await mateReq(Pz.n - Pz.used, true);
   if (!dl || puzzle !== Pz || tok !== busyToken) return;
   await sleep(380); if (puzzle !== Pz) return;
