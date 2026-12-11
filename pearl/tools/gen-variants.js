@@ -28,7 +28,8 @@ function pack(k, J, P) { const L = E.solveLogic(P), o = { n: J.n, p: J.p, d: J.d
   if (J.all) o.all = 1; o.tm = Q.target(P, L);
   if (k === 'time') o.tl = Math.max(30, Math.round(Q.model(P, L) * 1.6 / 5) * 5); return o; }
 function buildSet(k) {
-  const s = [], seen = new Set();
+  // never a board of the stages (the time set has no rule of its own, so a plain board could come up there too)
+  const s = [], ST = path.join(__dirname, '..', 'stages.json'), seen = new Set(fs.existsSync(ST) ? JSON.parse(fs.readFileSync(ST, 'utf8')).levels.flatMap(L => L.s.map(key)) : []);
   STEP.forEach((st, i) => {
     const cfg = Object.assign({ minQ: MINQ }, SETS[k](st)), pool = [];
     let seed = E.hash('pearl-var:' + k + ':' + i), tries = 0;
