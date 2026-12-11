@@ -37,7 +37,7 @@ const STAGES = [
     ],
   },
   { // 2 — SHRINE STEPS: taiko springs launch you two floors; tanuki roll at you
-    name: 'SHRINE STEPS', theme: 'shrine', music: 'st1', bonus: 6000, throwEvery: 240,
+    name: 'SHRINE STEPS', theme: 'shrine', music: 'shrine', bonus: 6000, throwEvery: 240,
     start: [2, 27], perch: [18, 7],
     build: [
       F(27, 0, 39, 'solid'),
@@ -108,7 +108,7 @@ const STAGES = [
     ],
   },
   { // 5 — MOON PALACE: moon-glass floors that fade in and out, everything at once
-    name: 'MOON PALACE', theme: 'moon', music: 'st3', bonus: 8000, throwEvery: 180,
+    name: 'MOON PALACE', theme: 'moon', music: 'palace', bonus: 8000, throwEvery: 180,
     start: [19, 27], perch: [18, 7],
     build: [
       F(27, 0, 39, 'solid'),
