@@ -323,10 +323,10 @@ dying_step:
   bne :+
   inc g_t+1
 : lda g_t
-  cmp #41
+  cmp #81                   ; spin in place first (41-80), then hop and fall off the bottom
   bcc @nf
   lda p_y+1
-  cmp #240
+  cmp #255
   bcs @nf
   ; vy = min(4, vy + 0.2); y += vy
   clc
@@ -349,11 +349,13 @@ dying_step:
   sta p_y
   lda p_y+1
   adc p_vy+1
+  ldx p_vy+1                ; (a carry out of a negative vy is just the subtraction; only a falling one overflows)
+  bmi :+
   bcc :+
-  lda #240
-: cmp #240
+  lda #255
+: cmp #255
   bcc :+
-  lda #240
+  lda #255                  ; (below the screen: not drawn)
 : sta p_y+1
 @nf:
   lda g_t
