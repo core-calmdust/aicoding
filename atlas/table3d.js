@@ -1573,7 +1573,7 @@
       // the one loop through the cell centres (corners rounded), straight through every white pearl, turning at every black one; a white and
       // a black pearl left loose on the table beside it. (~3.9k triangles: low spheres, the cord one swept tube with segments only at its turns)
       const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
-      // the puzzle {n:6, p:PZ} and its loop, cell by cell (pearl/engine.js: E.solve(E.parse(…)), the edges on the loop walked in order)
+      // the puzzle {n:6, p:PZ} and its loop, cell by cell (puzzle/pearl/engine.js: E.solve(E.parse(…)), the edges on the loop walked in order)
       const PZ = '.w.b...w..w..w..w..............b...b', LOOP = [0, 1, 2, 3, 9, 15, 21, 22, 16, 10, 4, 5, 11, 17, 23, 29, 35, 34, 33, 32, 31, 25, 19, 18, 12, 13, 14, 8, 7, 6];
       let sd = 19; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       const cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;

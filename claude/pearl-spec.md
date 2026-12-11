@@ -1,6 +1,6 @@
-# パールめぐり（pearl/）仕様
+# パールめぐり（puzzle/pearl/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/pearl/ ／ 2026-12 ALPHA 公開。大百科のパズル枠に単独で置く新作（ほしぞらパッチワーク・サムクロス・ゼロイチならべと同じ扱い）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。ポータルの形は ほしぞらパッチワーク（puzzle/quilt/）と同じ。
+URL: https://core-calmdust.github.io/aicoding/puzzle/pearl/ ／ 2026-12 ALPHA 公開。大百科のパズル枠に単独で置く新作（ほしぞらパッチワーク・サムクロス・ゼロイチならべと同じ扱い）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。ポータルの形は ほしぞらパッチワーク（puzzle/quilt/）と同じ。
 
 ## 名前
 - 日本語は **「パールめぐり」**。白と黒の真珠を通る輪を1本描く論理パズル（日本のパズル誌で生まれ、海外では Masyu として知られる）を、ビロードの宝石トレイに絹の紐をめぐらせる見た目にしたもの。他の製品の名前・見た目は使わない。
