@@ -310,6 +310,7 @@ const G = {
       }
       if (!hit(e, 6.5)) continue;
       if (e.st === 'stun') { this.kickOff(e); continue; }
+      if (e.hot) { this.kickOff(e); continue; }   // a daruma Pyon blew back is hers: touching it kicks it away (it used to kill her)
       return this.die();
     }
     if (S.onibi && Math.abs(Ph.wdx(S.onibi.x, P.x)) < 7 && Math.abs(S.onibi.y - (P.y - 7)) < 8 && !(S.onibi.stun > 0)) return this.die();
