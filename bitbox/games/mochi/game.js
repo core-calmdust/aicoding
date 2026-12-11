@@ -488,8 +488,8 @@ const G = {
   stepClear() {
     const S = this.S;
     if (S.t === 30) Chip.play('clear');
-    if (S.t > 330 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
-    if (S.t > 330 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
+    if (S.t > 410 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
+    if (S.t > 410 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
     if (S.clearT && S.t > S.clearT + 90) {
       if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.ec = 1; Chip.play('palace'); return; }
       S.stage++; this.loadStage(true);

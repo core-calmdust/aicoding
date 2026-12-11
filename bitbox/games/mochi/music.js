@@ -512,15 +512,18 @@ const bonus = {
 /* =====================================================================================================
    jingles
    ===================================================================================================== */
+// STAGE CLEAR — four bars, written out with care (こあ「クリアジングルももっと丁寧に」): a quick run up into the motif,
+// I → IV·V → ii7·V7 → I with the tune's thirds below on the VRC6, a walking triangle bass that drops from the high
+// octave to the low one, wide fast-arp chords as the bed, a riser into the last bar and a long held tonic that sweeps its duty
 const clear = {
   t16: 6, loop: false,
-  P1: '@leadG v14 o5 f8 @lead a8 o6 c8 f8 e8 c8 o5 a8 o6 c8 | o6 d8 f8 a+8 o7 d8 @leadD c4 o6 a4 | @leadD o6 f2 r2',
-  P2: '@fa_M v10 =65 2 =70 2 | @fa_M =70 2 @fa_7 =72 2 | @fa_add9 v11 =65 2 r2',
-  T: '@tbass q7 o2 f8 o3 f8 o2 f8 o3 f8 o2 a+8 o3 a+8 o2 a+8 o3 a+8 | o2 a+8 o3 a+8 o3 c8 o4 c8 o3 c8 o4 c8 o3 c8 e8 | o2 f4 r4 r2',
-  V1: '@vlead v11 o5 c8 f8 a8 o6 c8 c8 o5 a8 f8 a8 | o5 a+8 o6 d8 f8 a+8 a4 f4 | o6 c2 r2',
-  V2: '@vpad v9 o4 a1 | o4 a+2 o5 c2 | o4 a2 r2',
-  S: '@sstab v10 o3 c8 r8 c8 r8 d8 r8 d8 r8 | o3 d8 r8 d8 r8 e8 r8 e8 r8 | @slead v9 o3 f2 r2',
-  drums: 'k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 s16 s16 s16 s16 Z4 | c4 r4 r2',
+  P1: '@leadG v14 o5 c16 @lead f16 a16 o6 c16 f8 e8 @leadD f4 @lead c8 o5 a8 | o5 b-8 o6 d8 f8 d8 c8 e8 g8 e8 | o6 f8. e16 d8 c8 o5 b-8 o6 c8 d8 e8 | @leadD o6 f2. r4',
+  V1: '@vlead v10 o4 a16 o5 c16 f16 a16 a8 g8 a4 f8 c8 | o5 f8 b-8 o6 d8 o5 b-8 g8 o6 c8 e8 c8 | o5 d8. c16 o4 b-8 a8 g8 a8 b-8 o5 c8 | o5 a2. r4',
+  P2: '@fa_add9 v9 =53 1 | @fa_M =58 2 =60 2 | @fa_m7 =55 2 @fa_7 =60 2 | @fa_maj7 v10 =53 2. r4',
+  T: '@tbass q7 o2 f8 o3 f8 c8 o2 a8 f8 a8 o3 c8 e8 | o2 a+8 o3 a+8 f8 d8 c8 o4 c8 o3 g8 e8 | o2 g8 o3 g8 d8 o2 a+8 o3 c8 o4 c8 o3 a+8 g8 | o2 f8 r8 o3 f8 r8 o2 f4 r4',
+  V2: '@vpad v8 o4 c1 | o4 d2 e2 | o4 f2 e2 | o4 f2. r4',
+  S: '@sstab v9 o3 c8 r8 c8 r8 c8 r8 c8 r8 | o3 d8 r8 d8 r8 e8 r8 e8 r8 | o3 d8 r8 d8 r8 e8 r8 e8 r8 | @slead v9 o3 f2. r4',
+  drums: 'k8 h8 s8 h8 k8 k8 s8 h8 | k8 h8 s8 h8 k8 h8 s8 o8 | k8 h8 s8 h8 s16 s16 s16 s16 R4 | c4 r4 r2',
 };
 const miss = {
   t16: 6, loop: false,
