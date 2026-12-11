@@ -45,5 +45,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'overkill': 'arcade/overkill',
   'tradelab': 'lab/tradelab',
   'carrom': 'board/carrom',
+  'crokinole': 'board/crokinole',
   /*MOVED-END*/
 });
