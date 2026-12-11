@@ -342,6 +342,7 @@
     hashi: () => fromIcon('hashi', [1, 2]),
     zeroone: () => fromIcon('zeroone', [1, 2]),
     sumcross: () => fromIcon('sumcross'),
+    quilt: () => fromIcon('quilt'),
     cube4: () => {   // a post on its plywood foot with a black and a white bead on it, a gold one coming down
       const g = new T.Group(), post = C(0xefd6a6, { roughness: .45 });
       g.add(puck(.62, .2, M({ map: X.wood('icc4b', '#d9ae74', '#b0814a'), roughness: .5 }), .4));
@@ -1248,6 +1249,68 @@
         const t = c ? numTile(c, 1, c === '0' ? Z : O, '#ffffff') : rbox(1, .42, 1, .18, C(0xe2eee8));
         g.add(at(i === 4 ? HERO(t, 2) : t, x, 0, z)); }
       g.add(HERO(at(numTile('1', 1.15, O, '#ffffff'), 1.25, 1.55, -.05, .35, .3, -.2)));
+      return g;
+    },
+    quilt() {   // ほしぞらパッチワーク (2026-12-11): a 4×4 corner of a hand-sewn quilt — puffy patches of printed cotton (four fabrics =
+      // four regions), running stitches along the seams between the fabrics, a striped binding — and the puzzle solved: one gold star
+      // sewn on each row, column and fabric, none touching. The star at the back stands up big; a needle lies in front.
+      const g = new T.Group(), N = 4, U = .8, half = N * U / 2;
+      const REG = ['AABB', 'ACCB', 'DCCB', 'DDCB'], STARS = [[0, 1], [1, 3], [2, 0], [3, 2]];
+      let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const weave = (c, W, H, a = .07) => { for (let y = 0; y < H; y += 2) { c.fillStyle = `rgba(255,255,255,${(rnd() * a).toFixed(3)})`; c.fillRect(0, y, W, 1); }
+        for (let x = 0; x < W; x += 2) { c.fillStyle = `rgba(60,30,10,${(rnd() * a * .8).toFixed(3)})`; c.fillRect(x, 0, 1, H); } };
+      const FAB = {
+        A: ['#ec958f', (c, W) => {   // sakura pink, little five-petal flowers
+          for (let k = 0; k < 9; k++) { const x = (k % 3 + .5 + (Math.floor(k / 3) % 2) * .5) * W / 3, y = (Math.floor(k / 3) + .5) * W / 3;
+            c.fillStyle = '#fff4ef'; for (let p = 0; p < 5; p++) { const a = p * Math.PI * 2 / 5; c.beginPath(); c.arc(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 11, 0, 7); c.fill(); }
+            c.fillStyle = '#e9a23b'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); } }],
+        B: ['#7fb0e2', (c, W) => {   // sky gingham
+          const n = 8, u = W / n; c.fillStyle = 'rgba(255,255,255,.42)'; for (let k = 0; k < n; k += 2) { c.fillRect(k * u, 0, u, W); c.fillRect(0, k * u, W, u); }
+          c.fillStyle = 'rgba(70,110,160,.16)'; for (let a = 1; a < n; a += 2) for (let b = 1; b < n; b += 2) c.fillRect(a * u, b * u, u, u); }],
+        C: ['#93c47f', (c, W) => {   // sage, white polka dots
+          c.fillStyle = '#f7fbef'; const n = 5, u = W / n; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { c.beginPath(); c.arc((a + .5 + (b % 2) * .5) * u, (b + .5) * u, 8, 0, 7); c.fill(); } }],
+        D: ['#f2c65a', (c, W) => {   // butter yellow ticking stripe
+          const n = 6, u = W / n; for (let k = 0; k < n; k++) { c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(k * u, 0, u * .32, W); c.fillStyle = 'rgba(190,120,40,.28)'; c.fillRect(k * u + u * .55, 0, 4, W); } }],
+      };
+      const fabM = {}; Object.keys(FAB).forEach(k => { const [base, draw] = FAB[k];
+        fabM[k] = M({ map: X.canvasTex('icqt-' + k, 256, 256, (c, W, H) => { c.fillStyle = base; c.fillRect(0, 0, W, H);
+          const gr = c.createRadialGradient(W * .4, H * .35, 10, W / 2, H / 2, W * .75); gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(120,70,40,.16)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+          draw(c, W, H); weave(c, W, H); }), roughness: .92 }); });
+      // the backing / binding: a rose-and-cream stripe, the pad every patch sits on
+      const bind = M({ map: X.canvasTex('icqt-bind', 256, 256, (c, W) => { c.fillStyle = '#c96f63'; c.fillRect(0, 0, W, W);
+        c.fillStyle = 'rgba(255,240,226,.55)'; for (let k = -W; k < W * 2; k += 32) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + 14, 0); c.lineTo(k + 14 - W, W); c.lineTo(k - W, W); c.fill(); } weave(c, W, W, .1); }), roughness: .9 });
+      g.add(rbox(N * U + .34, .2, N * U + .34, .16, bind, true));
+      const H0 = .16, PH = .26;   // patches: soft pillows (big bevel)
+      const cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const p = rbox(U - .035, PH, U - .035, .2, fabM[REG[i][j]], true); p.position.set(cx(j), H0, cz(i)); p.rotation.y = (rnd() - .5) * .03; g.add(p);
+      }
+      // running stitches (cream cotton) along the seams between two fabrics, on both sides, a little uneven like hand sewing
+      const thread = C(0x9c5a4c, { roughness: .6 }), top = H0 + PH - .012;
+      const stitchRow = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / .1), ang = Math.atan2(z1 - z0, x1 - x0);
+        for (let k = 0; k < n; k++) { if (k % 2) continue; const t = (k + .5 + (rnd() - .5) * .25) / n, l = .075 + rnd() * .025;
+          const s = mesh(new T.CylinderGeometry(.024, .024, l, 8), thread);
+          s.rotation.set(0, -ang, Math.PI / 2); s.position.set(x0 + (x1 - x0) * t, top + .004 + (rnd() - .5) * .006, z0 + (z1 - z0) * t); s.castShadow = false; g.add(s); } };
+      const IN = .19;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        if (j < N - 1 && REG[i][j] !== REG[i][j + 1]) { const x = -half + (j + 1) * U, z0 = cz(i) - U / 2 + .2, z1 = cz(i) + U / 2 - .2; stitchRow(x - IN, z0, x - IN, z1); stitchRow(x + IN, z0, x + IN, z1); }
+        if (i < N - 1 && REG[i][j] !== REG[i + 1][j]) { const z = -half + (i + 1) * U, x0 = cx(j) - U / 2 + .2, x1 = cx(j) + U / 2 - .2; stitchRow(x0, z - IN, x1, z - IN); stitchRow(x0, z + IN, x1, z + IN); }
+      }
+      // the gold stars: puffy (bevelled) five-point stars sewn on with gold thread
+      const gold = C(0xf2bd3f, { roughness: .28, metalness: .35, clearcoat: .8 });
+      const starGeo = (R, d) => { const sh = new T.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R * .48 : R; const x = Math.cos(a) * r, y = Math.sin(a) * r; k ? sh.lineTo(x, y) : sh.moveTo(x, y); } sh.closePath();
+        const ge = new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: R * .16, bevelSize: R * .12, bevelSegments: 6, curveSegments: 6 }); ge.center(); return ge; };
+      STARS.forEach(([i, j], n) => {
+        if (n === 1) {   // the hero: big, standing up, leaning back a little, turned to the viewer
+          const st = mesh(starGeo(.62, .14), gold); g.add(HERO(at(st, cx(j) - .05, top + .58, cz(i) + .05, -.18, -Math.PI / 4, 0))); return; }
+        const st = mesh(starGeo(.28, .07), gold); g.add(at(st, cx(j), top + .06, cz(i), -Math.PI / 2, 0, (rnd() - .5) * .5));
+      });
+      // a needle lying across the front patches
+      const steel = C(0xd7dde4, { roughness: .18, metalness: .9 }), nd = new T.Group();
+      const shaft = mesh(new T.CylinderGeometry(.022, .022, 1.05, 12), steel); shaft.rotation.z = Math.PI / 2; nd.add(shaft);
+      const tip = mesh(new T.ConeGeometry(.022, .14, 12), steel); tip.rotation.z = -Math.PI / 2; tip.position.x = .59; nd.add(tip);
+      const eye = mesh(new T.TorusGeometry(.04, .014, 8, 16), steel); eye.position.x = -.56; eye.rotation.x = Math.PI / 2; nd.add(eye);
+      const nx = cx(0) + .55, nz = cz(3) - .2; g.add(at(nd, nx, top + .03, nz, 0, .6, 0));
       return g;
     },
     vanished() {   // 消えた所蔵品 (2026-12-08): a corner of the museum's great hall — marble floor with a star inlay, the robbed display
@@ -2827,7 +2890,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], zeroone: [0xeaf5f0, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0xeaf5f0, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {

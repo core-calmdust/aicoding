@@ -144,7 +144,12 @@ function zk(o) {
     $$('#zkTabs button').forEach(b => b.onclick = () => { if (s.mode === b.dataset.k) return; s.mode = b.dataset.k; draw(); $('#zkBody').scrollTop = 0; });
     if (s.mode === 'skin') {
       const wi = sk.worn();
-      $('#zkHero').innerHTML = `<div class="axband zkb" style="--pc:var(--acc);--mo:${motifUrl(o.motif)}"><span class="zkpic sk">${sk.thumb(wi)}</span><div class="axbt"><b>${esc(sk.name(wi))}</b><span class="zkdesc">${esc(sk.note)}</span></div>
+      // (2026-12-11 ユーザー「いつもの背景の上側の表示がおかしい」) the usual background (no skin worn, id ''): its picture is the page's
+      // own background as it is now, its name 「いつもの背景」 — an adapter's thumb / name only know the skins' ids
+      const defPic = () => { const cs = getComputedStyle(document.body), q = v => String(v).replace(/"/g, "'");
+        return `<span class="zkdef" style="background-color:${q(cs.backgroundColor)};background-image:${q(cs.backgroundImage)};background-size:${q(cs.backgroundSize)};background-position:${q(cs.backgroundPosition)}"></span>`; };
+      const nm = wi ? sk.name(wi) : sk.none || (window.SharedCharsI18n ? SharedCharsI18n.t('sk.none', lang) : '');
+      $('#zkHero').innerHTML = `<div class="axband zkb" style="--pc:var(--acc);--mo:${motifUrl(o.motif)}"><span class="zkpic sk">${wi ? sk.thumb(wi) : sk.defThumb ? sk.defThumb() : defPic()}</span><div class="axbt"><b>${esc(nm)}</b><span class="zkdesc">${esc(sk.note)}</span></div>
         <span class="axring">${ring(skHave / Math.max(1, sk.count))}<b class="num">${skHave}<small>/${sk.count}</small></b></span></div>`;
       sk.book($('#zkBody'), draw); return;
     }

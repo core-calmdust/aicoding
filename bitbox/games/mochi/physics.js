@@ -8,12 +8,12 @@
 const T = { E: 0, SOLID: 1, PLAT: 2, LTOP: 3, LAD: 4, POLE: 5, CONVL: 6, CONVR: 7, STICKY: 8, BLINK: 9, SPIKE: 10 };
 const W = 40, H = 28;
 const K = {
-  // ground: Pyon builds up speed and slides to a stop (inertia, こあ 2026-12-11); turning round skids harder
-  WALK: 1.45, WALK_STICKY: 0.6, ACC: 0.11, DEC: 0.085, SKID: 0.2, AIR_ACC: 0.11, AIR_DRAG: 0.025, AIR_RUN: 1.5, JUMP_KICK: 0.3,   // a running jump carries a little more than walking speed
-  // a quick, tight arc (こあ 2026-12-11「もっとシビアなジャンプ」): same 31px height, ~26 frames in the air, ~5 tiles running
-  JUMP: 4.3, JUMP_STICKY: 3.15, G_UP: 0.3, G_CUT: 0.75, G_DOWN: 0.46, MAXFALL: 4.6,
-  SPRING: 7.2, CLIMB: 1.0, POLE_HOP: 2.8,
-  COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 13, CONV: 0.55,
+  // ground: quick to get going, a short slide when you let go (inertia kept light: こあ 2026-12-11「慣性がちょっと強い」)
+  WALK: 1.8, WALK_STICKY: 0.7, ACC: 0.3, DEC: 0.28, SKID: 0.45, AIR_ACC: 0.3, AIR_DRAG: 0.04, AIR_RUN: 1.8, JUMP_KICK: 0,
+  // a snappy arc: fast rise, a short hang at the top while A is held, a faster fall; ~23 frames, 29px high
+  JUMP: 4.6, JUMP_STICKY: 3.45, G_UP: 0.36, G_APEX: 0.18, G_CUT: 0.85, G_DOWN: 0.55, MAXFALL: 5,
+  SPRING: 7.9, CLIMB: 1.15, POLE_HOP: 3.06,
+  COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 28,   // Pyon is two tiles tall (16×32 sprite) CONV: 0.55,
 };
 
 function makeLevel(def) {
@@ -85,7 +85,7 @@ function poleAt(L, x, y) {
 // its top): jumping up through the one-way floor from below does not grab them (こあ 2026-12-11). Things in mid-air are
 // taken by touching them. rx: half width, h: height of the thing.
 function canTake(L, P, x, y, rx, h) {
-  if (!(Math.abs(wdx(P.x, x)) < rx && P.y - 13 < y && P.y > y - h)) return false;
+  if (!(Math.abs(wdx(P.x, x)) < rx && P.y - K.BODY < y && P.y > y - h)) return false;
   const v = y % 8 === 0 ? tile(L, Math.floor(wrapX(x) / 8), y / 8) : T.E;
   const onFloor = v !== T.E && v !== T.LAD && v !== T.POLE && v !== T.SPIKE;
   return !onFloor || P.y <= y + 1;
@@ -156,7 +156,7 @@ function step(P, inp, L) {
   // gravity
   if (P.st === 'air') {
     P.airT++;
-    const gg = P.vy < 0 ? (inp.jh ? K.G_UP : K.G_CUT) : K.G_DOWN;
+    const gg = P.vy < 0 ? (inp.jh ? (P.vy > -0.9 ? K.G_APEX : K.G_UP) : K.G_CUT) : (inp.jh && P.vy < 0.7 ? K.G_APEX : K.G_DOWN);
     P.vy = Math.min(K.MAXFALL, P.vy + gg);
   }
   // move x with solid walls

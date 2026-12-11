@@ -228,7 +228,7 @@
         const L = Lh - d, [nd, ny] = nrm[i];
         for (const s of [-L, L]) {
           P.push(o[0] * (Dd - d) + e[0] * s, y, o[2] * (Dd - d) + e[2] * s); N.push(-o[0] * nd, ny, -o[2] * nd);
-          UV.push((s + Lh) / (2 * Lh) * (Lh / 6), .15 + arc[i] / tot * .7 + si * .02);
+          UV.push((s + Lh) / (2 * Lh) * Math.max(1, Math.round(Lh / .3)) / 10, .15 + arc[i] / tot * .7 + si * .02);
         }
       });
       for (let i = 0; i < prof.length - 1; i++) { if (arc[i + 1] - arc[i] < 1e-6) continue; const a = base + i * 2; idx.push(a, a + 3, a + 1, a, a + 2, a + 3); }
@@ -286,7 +286,7 @@
   const curLook = () => { try { const B = X.BOARDS && X.BOARDS.fanorona; if (B) return lookOk(B.get()); } catch (e) {} return 'lambared'; };
   const curSet = () => { try { const P = X.PIECES && X.PIECES.fanorona; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[curLook()] || 'lacquer'; };
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../fanorona/img/', s).href; } catch (e) {} return '../fanorona/img/'; })();
-  const V = 3, KV = 3;   // the pictures' versions (?v=): the WebP (sides, stand-ins) / the KTX2
+  const V = 4, KV = 4;   // the pictures' versions (?v=): the WebP (sides, stand-ins) / the KTX2
   // TH: the slab; edge: [kind 'round' | 'chamf', size]; top / side: the finish; rest: how high a ball's centre sits over a point
   // (a cup of radius a: TH + √(R² − a²); flat: TH + R; on a stud: + its height); plinth / feet: what it stands on
   const SPEC = {
