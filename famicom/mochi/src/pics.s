@@ -336,7 +336,7 @@ pi_reveal:
   beq @due
   bcs @r
 @due:
-  ; room? w * h + 3 * h
+  ; room? (w + VB_ENTRY) * h: each row is an entry
   ldy #4
   lda (pic_ptr),y
   sta t2                  ; w
@@ -345,7 +345,7 @@ pi_reveal:
   sta t3                  ; h
   lda t2
   clc
-  adc #3
+  adc #VB_ENTRY
   ldy t3
   jsr mul8
   jsr vb_free
