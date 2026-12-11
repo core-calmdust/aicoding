@@ -8,7 +8,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'NG  ') + m); if 
   for (const [name, vp, touch] of [['pc', { width: 1440, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
     const ctx = await b.newContext({ viewport: vp, hasTouch: touch, isMobile: touch, locale: 'ja-JP' }); await ctx.route(/firebase|gstatic\.com\/firebasejs/, r => r.abort());
     const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto('http://localhost:8765/seabattle/', { waitUntil: 'load' }); await p.waitForTimeout(600);
+    await p.goto('http://localhost:8765/deduction/seabattle/', { waitUntil: 'load' }); await p.waitForTimeout(600);
     await p.evaluate(() => { if (document.querySelector('#pickOverlay').classList.contains('show')) document.querySelector('#btnPickClose').click(); document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show')); });
     ok(await p.evaluate(() => S.design === 'ocean'), name + ': the 3D sea is the default design');
     await p.waitForFunction(() => document.querySelector('#frame').classList.contains('sb3d-on'), null, { timeout: 30000 }).catch(() => {});

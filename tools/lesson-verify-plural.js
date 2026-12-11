@@ -87,7 +87,7 @@ function verify(opt) {
   // 追61: the game's own 2D words (<game>/i18n.js, pz.*) that the 3D puzzle also says (B.tx: the goal 「mate within 1 moves」, the
   // solved line, the reason of a wrong move). The games in I18N_DONE are checked; the others are counted as pending (追61 未確認).
   const vm = require('vm'), pending = {};
-  for (const g of fs.readdirSync(ROOT)) {
+  for (const g of require('./gamedirs.js')(ROOT)) {
     const f = path.join(ROOT, g, 'i18n.js'); if (!fs.existsSync(f)) continue;
     const w = {}; try { vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: w, self: w }); } catch (e) { continue; }
     const I = (opt.i18n && opt.i18n[g]) || w.I18N; if (!I) continue;

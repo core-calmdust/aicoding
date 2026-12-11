@@ -571,6 +571,8 @@ const G = {
     if (e.st === 'wait') { if (--e.wait <= 0) { if (e.type === 'crow') { e.st = 'fly'; e.dir = rng(S) < 0.5 ? 1 : -1; e.x = e.dir > 0 ? -12 : 332; e.y = 40 + rng(S) * 70; e.t = 0; } else if (e.type === 'oni') { e.st = 'spawn'; e.t = 0; e.x = e.home.x; e.y = e.home.y; Chip.sfx('door'); } else { e.st = 'spawn'; e.t = 0; e.x = L.perch.x + 12; e.y = L.perch.y; e.dir = rng(S) < 0.5 ? -1 : 1; } } return; }
     if (e.st === 'spawn') { if (e.t > 60) { e.st = 'walk'; e.dir = Ph.wdx(P.x, e.x) < 0 ? -1 : 1; } return; }
     // a stunned climber stays on its ladder and climbs on afterwards (it used to come round as 'walk' mid-ladder and stick)
+    // a floor that blinks away under it (5面): stunned ones drop where they are, still stunned
+    if (e.st === 'stun' && e.pre !== 'climb' && !Ph.support(L, e.x, e.y)) { const y0 = e.y; e.vy = Math.min(4, (e.vy || 0) + 0.3); e.y += e.vy; for (let r = Math.floor(y0 / 8) + 1; r * 8 <= e.y; r++) if (Ph.support(L, e.x, r * 8)) { e.y = r * 8; e.vy = 0; break; } if (e.y > 230) { e.y = 216; e.vy = 0; } }
     if (e.st === 'stun') { if (--e.stunT <= 0) { e.st = e.pre === 'climb' && e.lad ? 'climb' : 'walk'; e.pre = null; e.tgtT = 0; if (e.type === 'kasa' && !Ph.support(L, e.x, e.y)) { e.st = 'fall'; e.vy = 0; e.vx = 0; } } return; }
     if (e.type === 'crow') {
       if (e.st !== 'fly') { e.st = 'wait'; e.wait = 200; return; }
@@ -589,6 +591,8 @@ const G = {
       else if (e.cdir > 0 && e.y >= span.bot) { e.y = span.bot; e.st = 'walk'; e.cool = 24; e.tgtT = 0; }
       return;
     }
+    // walking (or standing) on a floor that has just blinked away: drop, don't pace on thin air (こあ「穴が開いたら敵が落ちるべきなのに、その場で止まって高速で左右する」)
+    if ((e.st === 'walk' || e.st === 'crouch') && !Ph.support(L, e.x, e.y)) { e.st = 'fall'; e.vy = 0; e.vx = 0; }
     if (e.st === 'fall') { e.vy = Math.min(4, e.vy + 0.3); const ny = e.y + e.vy; const r = Math.floor(ny / 8); if (ny >= r * 8 && Math.floor(e.y / 8) < r && Ph.support(L, e.x, r * 8)) { e.y = r * 8; e.st = e.roll > 0 ? 'roll' : 'walk'; e.vy = 0; } else e.y = ny; if (e.y > 230) { e.y = 216; e.st = 'walk'; } e.x = Ph.wrapX(e.x + e.vx); return; }
     // kasa-obake: stands, hops toward Pyon; every third hop is a big one — up a floor if she is above
     if (e.type === 'kasa') {
@@ -656,6 +660,7 @@ const G = {
     }
     // okiagari-koboshi: after a run it stops, sits up and wobbles, then rolls on — often turning toward Pyon
     // (こあ 2026-12-11「ダルマ、やたら早く動くけどコンセプトは？」→ 起き上がりこぼしの動き)
+    if (d.st === 'wob' && !Ph.support(L, d.x, d.y)) { d.st = 'air'; d.vy = 0; d.vx = d.vx || 1; }
     if (d.st === 'wob') {
       if (++d.wt >= WOB_T) { d.st = 'roll'; d.run = 0; if (rng(S) < 0.6) d.vx = Ph.wdx(S.P.x, d.x) < 0 ? -1 : 1; }
       return;
@@ -1336,7 +1341,8 @@ const G = {
   },
   logo(cx, y) {
     const dl = this.dotLogo(this.ja());
-    if (dl) { D.g.drawImage(dl, Math.round(cx - dl.width / 2), y - 46); D.text('DANGO COLLECTOR', cx, y + 30, 'm', { a: 'c' }); return; }
+    // the ink leans left of the canvas middle (the "!" and its rays sit far right): nudge so the lettering reads centred (こあ 2026-12-11)
+    if (dl) { D.g.drawImage(dl, Math.round(cx - dl.width / 2) + (this.ja() ? 6 : 2), y - 46); D.text('DANGO COLLECTOR', cx, y + 30, 'm', { a: 'c' }); return; }
     if (this.ja()) {
       this.jtext(JA.title, cx, y - 8, 'p', { a: 'c', s: 2, layers: [['1', 3, 3], ['1', 4, 3], ['r', 2, 2], ['r', 3, 2], ['p', 0, 0], ['p', 1, 0], ['s', 0, 0, 5], ['s', 1, 0, 5], ['7', 0, 0, 2], ['7', 1, 0, 2]] });
       D.text('DANGO COLLECTOR', cx, y + 28, 'm', { a: 'c' });
