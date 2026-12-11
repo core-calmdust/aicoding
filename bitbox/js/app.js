@@ -272,7 +272,7 @@ function artFor(e) {
 }
 // the tube of a game standing beside the one played: its own attract loop (title, cast, scores …), kept in the art (a.S)
 // and run by the game's step() — pure in the attract modes (no input, no sound) — while the hall is in view (こあ
-// 2026-12-11「隣のゲームが動くように（重くない程度に）」: 15 pictures a second, only while looking at the row, and only the
+// 2026-12-11「隣のゲームが動くように（重くない程度に）」: 30 pictures a second, only while looking at the row, and only the
 // cabinets the camera actually sees — a phone held upright sees the middle one and the edges of its neighbours)
 const ATTRACT = ['title', 'cast', 'scores', 'howplay'];
 function runStill(gm, n) {
@@ -286,7 +286,7 @@ function runStill(gm, n) {
 const drawStill = gm => runStill(gm, 0);
 let stillAcc = 0;
 function animStills(dt) {
-  stillAcc += dt; if (stillAcc < 1000 / 15) return;
+  stillAcc += dt; if (stillAcc < 1000 / 30 - 2) return;   // 30 pictures a second (they were 15: こあ「フレームレートが低い？」)
   const n = Math.min(8, Math.round(stillAcc / (1000 / 60))); stillAcc = 0;
   const seen = [];
   for (const id in ARTS) { const gm = gameOf(id); if (gm && gm !== game && Cab.seen(id)) { runStill(gm, n); seen.push(id); } }
