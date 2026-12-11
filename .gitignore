@@ -8,7 +8,7 @@ checkers/egdb.d/
 reversi/tools/book-work*/nodes.jsonl
 board/morris/tools/solve
 board/amazons/tools/cand-*.jsonl
-foxgeese/.fgdata/
+board/foxgeese/.fgdata/
 
 # shogi/tools/nnue/gtrain.py: the decoder built on first use
 shogi/tools/nnue/libgfeed.*
