@@ -4,7 +4,7 @@
 // two players, playing White, every tutorial task, English, and the layout at 1440×900, 1280×720, 1100×1300 (PC) and 390×844 (phone).
 'use strict';
 const { chromium } = require('playwright');
-const OUT = process.argv[2] || '', URL = process.env.LOA_URL || 'http://localhost:8771/loa/';
+const OUT = process.argv[2] || '', URL = process.env.LOA_URL || 'http://localhost:8771/board/loa/';
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const errs = []; let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('NG  ' + m); } else console.log('ok  ' + m); };

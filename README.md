@@ -64,7 +64,7 @@ New games go into a category folder — `board/`, `puzzle/`, `card/`, `deduction
 
 | Category | Folders |
 |---|---|
-| Chess & Shogi family | [`shogi/`](shogi/) Shogi · [`chess/`](chess/) Chess · [`xiangqi/`](xiangqi/) Xiangqi · [`janggi/`](janggi/) Janggi · [`checkers/`](checkers/) Checkers · [`diamond/`](diamond/) Diamond Game · [`agon/`](agon/) Agon · [`alquerque/`](alquerque/) Alquerque · [`fanorona/`](fanorona/) Fanorona · [`tafl/`](tafl/) Hnefatafl · [`ugolki/`](ugolki/) Ugolki · [`loa/`](loa/) Lines of Action · [`overkill/`](overkill/) Shogi Overkill! |
+| Chess & Shogi family | [`shogi/`](shogi/) Shogi · [`chess/`](chess/) Chess · [`xiangqi/`](xiangqi/) Xiangqi · [`janggi/`](janggi/) Janggi · [`checkers/`](checkers/) Checkers · [`diamond/`](diamond/) Diamond Game · [`agon/`](agon/) Agon · [`alquerque/`](alquerque/) Alquerque · [`fanorona/`](fanorona/) Fanorona · [`tafl/`](tafl/) Hnefatafl · [`ugolki/`](ugolki/) Ugolki · [`board/loa/`](board/loa/) Lines of Action · [`overkill/`](overkill/) Shogi Overkill! |
 | Line-up & Territory | [`reversi/`](reversi/) Reversi · [`go/`](go/) Go · [`gomoku/`](gomoku/) Gomoku & Renju · [`connect4/`](connect4/) Connect Four · [`hex/`](hex/) Hex · [`amazons/`](amazons/) Amazons · [`breakthrough/`](breakthrough/) Breakthrough · [`morris/`](morris/) Nine Men's Morris · [`cube4/`](cube4/) 3D Four in a Row |
 | Paper & Pencil | [`dots/`](dots/) Dots and Boxes · [`uttt/`](uttt/) Ultimate Tic-Tac-Toe |
 | Race & Sowing | [`backgammon/`](backgammon/) Backgammon · [`ludo/`](ludo/) Ludo & Pachisi · [`mancala/`](mancala/) Mancala |
