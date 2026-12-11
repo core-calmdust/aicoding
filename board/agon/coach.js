@@ -1,5 +1,5 @@
 'use strict';
-// アゴンのコーチ (common spec: shared/COACH.md, model: ugolki/coach.js) — shown while the player is to move against the AI (and in
+// アゴンのコーチ (common spec: shared/COACH.md, model: board/ugolki/coach.js) — shown while the player is to move against the AI (and in
 // two-player games on one device): the position at a glance (形勢・歩数差・王座とガード・危ない駒・序盤の作戦), the recommended plan
 // with its reason, the candidate directions (分かれ道: each candidate's plan explained, moves shown on hover / tap with arrows on the
 // board), prioritized "how to think" tips read from the position (はさまれる駒・捕獲・王座・相手の完成・空の王座・置き直し…), and the

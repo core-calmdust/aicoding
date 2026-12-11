@@ -72,5 +72,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'agon': 'board/agon',
   'alquerque': 'board/alquerque',
   'fanorona': 'board/fanorona',
+  'ugolki': 'board/ugolki',
   /*MOVED-END*/
 });

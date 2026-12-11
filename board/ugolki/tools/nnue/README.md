@@ -1,7 +1,7 @@
 # ウゴルキ 学習した評価関数（NNUE 風）の学習ツール（Mac）
 
 ウゴルキ AI の評価関数を、自己対局から学習した小さなネットワークにするための一式です。
-先生は**サイトのウゴルキ AI 自身**（`ugolki/core.c` の探索 v3 と手作りの評価）で、外部のエンジンは使いません。
+先生は**サイトのウゴルキ AI 自身**（`board/ugolki/core.c` の探索 v3 と手作りの評価）で、外部のエンジンは使いません。
 自己対局の各局面について「読んだ評価値」と「その対局の勝敗」を記録し、読まなくても同じ判断ができるように学習させます。
 ネットはルール（3×3・3×4・4×4・斜めあり）ごとに1つです（陣地の形・手の向き・40手ルールの手数がルールで違うため）。
 
@@ -9,7 +9,7 @@
 
 ```bash
 cd ~/Documents/GitHub/aicoding
-bash ugolki/tools/nnue/run.sh
+bash board/ugolki/tools/nnue/run.sh
 ```
 
 自動で次の順に進みます（途中で止めても、もう一度同じコマンドを実行すれば続きから）。
@@ -26,7 +26,7 @@ bash ugolki/tools/nnue/run.sh
 ## データを外付けディスクに置く
 
 ```bash
-WORK="/Volumes/Orico A 8TB/ugolki-nnue" bash ugolki/tools/nnue/run.sh
+WORK="/Volumes/Orico A 8TB/ugolki-nnue" bash board/ugolki/tools/nnue/run.sh
 ```
 
 途中から再開するときも同じ `WORK` を指定してください。
@@ -44,7 +44,7 @@ WORK="/Volumes/Orico A 8TB/ugolki-nnue" bash ugolki/tools/nnue/run.sh
 ## 設定（任意）
 
 ```bash
-POSITIONS=40000000 NODES=12 JOBS=10 bash ugolki/tools/nnue/run.sh
+POSITIONS=40000000 NODES=12 JOBS=10 bash board/ugolki/tools/nnue/run.sh
 ```
 
 | 変数 | 既定 | 内容 |
@@ -63,7 +63,7 @@ POSITIONS=40000000 NODES=12 JOBS=10 bash ugolki/tools/nnue/run.sh
 周回（ネットで次のデータを作る）の例：1周目が終わったあとで
 
 ```bash
-ROUNDS=2 bash ugolki/tools/nnue/run.sh
+ROUNDS=2 bash board/ugolki/tools/nnue/run.sh
 ```
 
 1周目はそのまま（終わっていれば飛ばして）、`r2/` に2周目のデータ・ネット・採用ファイルを作ります。
@@ -71,7 +71,7 @@ ROUNDS=2 bash ugolki/tools/nnue/run.sh
 ## 終わったら
 
 `$WORK/r<最後の周>/adopt/` の `net-<ルール>.bin.gz` と `RESULT.txt`、`train-<ルール>.log` の最後の数行を Claude に渡してください。
-`ugolki/net-<ルール>.bin.gz` に置き、`ugolki/engine.js` の `NETV` にそのルールの版（例 `'1'`）を入れるだけで有効になります
+`ugolki/net-<ルール>.bin.gz` に置き、`board/ugolki/engine.js` の `NETV` にそのルールの版（例 `'1'`）を入れるだけで有効になります
 （版が空のルールは今まで通りの手作り評価）。使うのは探索 v3 のレベル（天上）と分析・ヒント・コーチです。
 
 ## 採用の基準
@@ -87,7 +87,7 @@ ROUNDS=2 bash ugolki/tools/nnue/run.sh
 |---|---|
 | `run.sh` | 全部まとめて実行 |
 | `ug.c` | `ug datagen`（自己対局と記録：序盤 2〜9手はランダム、途中 2% もランダムな手）、`ug nncheck`（差分計算の検査）、`ug match`（対局）、`ug bench`（速さ） |
-| `eng.c` | `ugolki/core.c`（サイトの探索そのもの）をネイティブ用に名前を分けて読み込む（2つのエンジンがそれぞれ自分の置換表を持つ） |
+| `eng.c` | `board/ugolki/core.c`（サイトの探索そのもの）をネイティブ用に名前を分けて読み込む（2つのエンジンがそれぞれ自分の置換表を持つ） |
 | `train.c` | 学習器（入力 140＝自駒64＋相手駒64＋40手ルールまでの残り手数8段階＋手数上限まで4段階、の2視点 → 64 ×2 → 16 → 1、clipped ReLU。正方形の陣地のルールは a1–h8 の対角線で折り返した局面も学習） |
 
 記録の形式（1局面 24バイト）：白の駒 u64、黒の駒 u64、読んだ評価値 i16（手番側から）、手数 u16、結果 i8（手番側から +1/0/−1）、ルール u8、手番 u8、印 u8（評価値が勝ち負けの確定値なら 1）。

@@ -337,7 +337,7 @@
       const ch = b[i]; if (ch === 'w' || ch === 'b') o += `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .36}" fill="${ch === 'w' ? '#f1dcae' : '#2a1c14'}" stroke="${ch === 'w' ? '#9a7442' : '#000'}" stroke-width=".7"/><circle cx="${x + c / 2 - c * .1}" cy="${y + c / 2 - c * .1}" r="${c * .12}" fill="${ch === 'w' ? '#fff8e6' : '#6a5446'}"/>`; }
     return o + '</svg>';
   };
-  // ugolki (2026-11-24): a ugolki/puzzles.json spec { b: 64 chars '.wb', side, n } — the two corners of c33 shaded, the board turned
+  // ugolki (2026-11-24): a board/ugolki/puzzles.json spec { b: 64 chars '.wb', side, n } — the two corners of c33 shaded, the board turned
   // for Black to move (as the 3D table)
   window.AtlasMini.ugolki = spec => {
     const b = String(spec && spec.b || ''), fl = spec && spec.side === 2, c = 10;
@@ -832,8 +832,8 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'kn:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/papamoo-1.webp',
   };
-  /* ---------- ugolki (2026-11-24 担当D): ugolki/puzzles.json ("win within N": the race of the corners, the opponent defends with
-     its most stubborn reply — x2, w3 … b5; ugolki/app.js puzzleMove), the full game's records 'aicoding-ugolki-puzzles'
+  /* ---------- ugolki (2026-11-24 担当D): board/ugolki/puzzles.json ("win within N": the race of the corners, the opponent defends with
+     its most stubborn reply — x2, w3 … b5; board/ugolki/app.js puzzleMove), the full game's records 'aicoding-ugolki-puzzles'
      { '<theme>-<j>': stars }. Texts: ugolki/i18n-ug*.js (a sandbox); on the 3D table モリフク's words (atlas/games/ugolki-pz.js
      AtlasUgolkiPz). Checked by tools/lesson-verify-ugolki.js. ---------- */
   /* ---------- fanorona (2026-11-25 担当D): board/fanorona/puzzles.json ("win in N" — capture every piece or leave no move — and "gain g in
@@ -983,11 +983,11 @@
     guide: '../images/atlas/av/renju-0.webp',
   };
   BOOK.ugolki = {
-    url: '../ugolki/puzzles.json?v=4', KEY: 'aicoding-ugolki-puzzles', LAST: 'aicoding-ugolki-pz-last', data: null, I: null,
+    url: '../board/ugolki/puzzles.json?v=4', KEY: 'aicoding-ugolki-puzzles', LAST: 'aicoding-ugolki-pz-last', data: null, I: null,
     ICO: { Step: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', End: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../ugolki/i18n-ug.js?v=4lv'), ld('../ugolki/i18n-ug-more.js?v=4lv'), ld('../ugolki/i18n-ug-eu.js?v=4lvn'), ld('../ugolki/i18n-ug-hiar.js?v=4lv-l14'), ld('../ugolki/i18n-ug-pzwhy.js?v=2')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/ugolki/i18n-ug.js?v=4lv'), ld('../board/ugolki/i18n-ug-more.js?v=4lv'), ld('../board/ugolki/i18n-ug-eu.js?v=4lvn'), ld('../board/ugolki/i18n-ug-hiar.js?v=4lv-l14'), ld('../board/ugolki/i18n-ug-pzwhy.js?v=2')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -2438,7 +2438,7 @@
       pz().mark([[E.mTo(r), 'hl']]);
       say(knT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    /* ウゴルキのパズル (2026-11-24 担当D; = ugolki/app.js puzzleMove): "win within N" — the race of the corners. The winning moves are the
+    /* ウゴルキのパズル (2026-11-24 担当D; = board/ugolki/app.js puzzleMove): "win within N" — the race of the corners. The winning moves are the
        engine's duelGood (the 2D asks the same, in the engine worker). The common rule of every 詰め problem: nothing is judged on the
        way — after a winning move the defender answers with its most stubborn reply (duelReply, as the 2D) and the player goes on; the
        result shows when the game is won, or once the win can no longer be reached: after a move off the solution the defender's reply
@@ -2733,7 +2733,7 @@
       }
       p.state = 'answer'; say(utX('done')); buttons();
     }
-    async function ugAuto(p) {   // 答え: the solver's line for both sides (ugolki/app.js pzAnswer)
+    async function ugAuto(p) {   // 答え: the solver's line for both sides (board/ugolki/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(ugT(p, 'pz.showing'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -3281,7 +3281,7 @@
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => Math.floor(m / 9)))].map(b => ({ zone: b, cls: 'hl' }))); say(utX('hint2')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'ug') {   // 1) the idea (ugolki/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
+      if (p.kind === 'ug') {   // 1) the idea (board/ugolki/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(ugT(p, 'pz.hint1', { n: left })); return; }

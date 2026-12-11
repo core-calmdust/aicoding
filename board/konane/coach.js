@@ -1,5 +1,5 @@
 'use strict';
-// コナネのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via ugolki/coach.js) — shown while the player is to
+// コナネのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via board/ugolki/coach.js) — shown while the player is to
 // move against the AI (and in two-player games on one device): the position at a glance (形勢・跳べる手の数・石の数・局面),
 // the recommended plan with its reason, the candidate directions (分かれ道: each candidate's plan explained with the
 // concrete numbers after it, moves shown on hover / tap with arrows on the board), prioritized "how to think" tips read

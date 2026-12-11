@@ -4,14 +4,14 @@
    A short hands-on course on the classic 3×3 game: the board and the houses, a step,
    a jump over your own piece, over the opponent's, a jump chain, bringing the last piece
    home, the last-move equaliser (shown), the move-40 rule, the other games, let's play.
-   Every task is checked live by the game's own rules (../ugolki/engine.js); you play White.
+   Every task is checked live by the game's own rules (../board/ugolki/engine.js); you play White.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    Squares in the game's notation ('c2': files a–h from the left, rank 1 at the bottom).
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/gzhelin-1.webp', ENG = '../ugolki/engine.js?v=13-v3nn-b3';
+  const GUIDE = '../images/atlas/av/gzhelin-1.webp', ENG = '../board/ugolki/engine.js?v=13-v3nn-b3';
   const loadEngine = () => window.UgolkiEngine ? Promise.resolve(window.UgolkiEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.UgolkiEngine ? res(window.UgolkiEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   const rect = (c0, c1, r0, r1) => { const o = []; for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) o.push('abcdefgh'[c] + r); return o; };
   const WH = rect(0, 2, 1, 3), BH = rect(5, 7, 6, 8);

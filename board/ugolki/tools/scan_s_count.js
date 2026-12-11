@@ -62,7 +62,7 @@ while(Date.now()-T0<secs*1000){
 console.error(JSON.stringify(st));
 } else if (cmd === 'apply') {
 const [rb, ...bs] = A;
-const LSP=ROOT+'/ugolki/lessons.json';const txt=fs.readFileSync(LSP,'utf8');const LS=JSON.parse(txt);
+const LSP=ROOT+'/board/ugolki/lessons.json';const txt=fs.readFileSync(LSP,'utf8');const LS=JSON.parse(txt);
 const st=LS.steps.find(s=>s.id==='s_count');
 const mk=b=>{const sp={b,side:1,n:100},p=E.Pos.from(sp),c=V.classify('s_count',p);if(!c.pass)throw new Error(b+' '+c.why);
  const F=real(p).map(m=>[m,V.factOf('s_count',p,m)]);

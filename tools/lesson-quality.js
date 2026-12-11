@@ -202,7 +202,7 @@ function knPuzzleTexts() {
 //  and the cheer when solved, and for each of the first 5 puzzles the words after its first wrong move (the engine's duelReply, the
 //  fact why() names) — scored as a lesson; whose move from the puzzle (side 1 = 白 / 2 = 黒)
 function ugPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/ugolki-pz.js')), E = require(path.join(ROOT, 'ugolki/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/ugolki-pz.js')), E = require(path.join(ROOT, 'board/ugolki/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/puzzles.json'), 'utf8'));
   E.setRule('c33');
   const name = c => c === 2 ? '黒' : '白';
   return PZ.themes.map((T, ti) => {

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Ugolki — portal skin (ugolki/?skin=atlas)
+   Ugolki — portal skin (board/ugolki/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, online,
    lessons, openings, puzzles, review / analysis, the coach, the 3×3 / 3×4 / 4×4 / diagonal
    rules…). This file:

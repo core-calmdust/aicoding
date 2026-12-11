@@ -5,7 +5,7 @@
 // node tools/gen_lessons.js > lessons.json
 const E = require('../engine.js'); E.setRule('c33');
 const path = require('path');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 const L10 = (ja, en, zh, ko, es, fr, pt, de, hi, ar) => ({ ja, en, zh, ko, es, fr, pt, de, hi, ar });
 let seed = 2026; const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 const sqIdx = nm => (8 - +nm[1]) * 8 + 'abcdefgh'.indexOf(nm[0]);

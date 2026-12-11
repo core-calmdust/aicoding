@@ -4,7 +4,7 @@
 形勢の評価を組み合わせています。天上と分析は**学習した評価関数（ルールごとの小さなネット、2026-11-22 採用）**、
 人が遊ぶレベルは**手作りの評価**（遠い隅までの距離の和・遅れた駒・自陣の残り）です。
 
-- **ゲーム**: https://core-calmdust.github.io/aicoding/ugolki/
+- **ゲーム**: https://core-calmdust.github.io/aicoding/board/ugolki/
 - **バージョン**: 探索 v3（2026-11-20）。学習した評価：1周目のネット（4ルールとも `NETV` = '1'、`net-<ルール>.bin.gz`、2026-11-22）
 - 仕様の詳細：`claude/ugolki-spec.md`「探索 v3・学習した評価の仕組み・定跡の拡充」
 
@@ -83,11 +83,11 @@ v2（ヌルムーブ・LMP・LMR・フューティリティ・ヒストリー・
 - **速さ**（wasm SIMD、同じ探索を旧・新交互に同じプロセスで、CPU 時間）：ネットあり **約 1,230k → 1,870k 局面/秒（+50%）**、ネットなしの約 0.53 倍 → 0.80 倍。ネットなしは同じ。
 - **時間固定の対局**（wasm、1手50ミリ秒、v3＋仮ネット対 v3 手作り評価、c33、仮ネット＝自己対局 約2.4万局面）：仮ネットが強すぎて両方ほぼ全勝（旧 +37 −0 =3、新 +39 −0 =1、各40局）で差は測れない。同じ時間での平均の深さは 8.87 → 9.23 手。
 
-## Mac での学習（`ugolki/tools/nnue/`）
+## Mac での学習（`board/ugolki/tools/nnue/`）
 ```bash
-bash ugolki/tools/nnue/run.sh                                   # 既定：約2000万局面（1ルール500万）
-WORK="/Volumes/Orico A 8TB/ugolki-nnue" bash ugolki/tools/nnue/run.sh   # データを外付けに
-ROUNDS=2 bash ugolki/tools/nnue/run.sh                          # 2周目（1周目のネットを先生に）
+bash board/ugolki/tools/nnue/run.sh                                   # 既定：約2000万局面（1ルール500万）
+WORK="/Volumes/Orico A 8TB/ugolki-nnue" bash board/ugolki/tools/nnue/run.sh   # データを外付けに
+ROUNDS=2 bash board/ugolki/tools/nnue/run.sh                          # 2周目（1周目のネットを先生に）
 ```
 ビルド → 全コアで自己対局 → 学習（4ルール同時）→ 確認（差分更新の検査、手作り評価との対局）→ 採用ファイル（`$WORK/r1/adopt/`）。
 途中で止めても続きから。時間の目安（M4 Pro 14コア）：自己対局 約2〜3時間、学習 約10〜20分、確認 約10〜15分。手順の詳細は `tools/nnue/README.md`。

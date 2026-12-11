@@ -4,7 +4,7 @@
 // node tools/gen_openings.js > openings.json
 const E = require('../engine.js'); E.setRule('c33');
 const path = require('path');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 const mir = s => s.replace(/([a-h])([1-8])/g, (_, f, r) => 'hgfedcba'['abcdefgh'.indexOf(f)] + (9 - r));
 const L10 = (ja, en, zh, ko, es, fr, pt, de, hi, ar) => ({ ja, en, zh, ko, es, fr, pt, de, hi, ar });
 const SETS = [

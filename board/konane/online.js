@@ -1,5 +1,5 @@
 window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.indexOf('@'); if (i < 1) return e; const l = e.slice(0, i); return (l.length <= 2 ? l[0] : l.slice(0, 2)) + '***' + e.slice(i); }); // 連携中の表示用にメールアドレスの一部を隠す
-// Online play for Kōnane (adapted from ugolki/online.js, the same design as Checkers / Nine Men's Morris / Dots & Boxes): lobby, Elo rating with history, rating-based matchmaking,
+// Online play for Kōnane (adapted from board/ugolki/online.js, the same design as Checkers / Nine Men's Morris / Dots & Boxes): lobby, Elo rating with history, rating-based matchmaking,
 // rooms with codes, spectating, rematch, resign / timeout / abandon, draw offers, presence — plus Google sign-in and cloud sync of
 // local progress (sync/<uid>).
 // Moves: three characters per move in K64 (from, to, and the index among the legal moves with that from / to — a multiple jump is one
