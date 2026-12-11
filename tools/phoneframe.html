@@ -1,0 +1,12 @@
+<!doctype html>
+<!-- 開発用：同じサイトのページをスマホ幅の枠で並べて見る（ブラウザの窓を狭くできないときの確認用）。
+     tools/phoneframe.html?u=quilt/&w=320,360,375,390,430&h=300 -->
+<html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex"><title>phone frames</title>
+<style>body{margin:8px;font:12px system-ui;background:#888;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}figure{margin:0}figcaption{color:#fff}iframe{border:0;background:#fff;display:block}</style>
+<script>
+const q = new URLSearchParams(location.search), u = (q.get('u') || 'quilt/').replace(/^\/+|^[a-z]+:/gi, ''), h = +q.get('h') || 300;
+addEventListener('DOMContentLoaded', () => (q.get('w') || '320,360,375,390,430').split(',').map(Number).filter(w => w >= 280 && w <= 1000).forEach(w => {
+  const f = document.createElement('figure'), c = document.createElement('figcaption'), i = document.createElement('iframe');
+  c.textContent = w + ' px'; i.width = w; i.height = h; i.src = '../' + u; f.append(c, i); document.body.append(f);
+}));
+</script></html>
