@@ -1,5 +1,5 @@
 diff --git a/source/config.h b/source/config.h
-index 0740dea..96035ad 100644
+index 0740dea7..96035adb 100644
 --- a/source/config.h
 +++ b/source/config.h
 @@ -418,7 +418,7 @@ constexpr int MAX_PLY_NUM = 246;
@@ -12,7 +12,7 @@ index 0740dea..96035ad 100644
  			#define LONG_EFFECT_LIBRARY
  		#endif
 diff --git a/source/engine/yaneuraou-engine/yaneuraou-search.cpp b/source/engine/yaneuraou-engine/yaneuraou-search.cpp
-index d254d82..e082460 100644
+index d254d828..6a285361 100644
 --- a/source/engine/yaneuraou-engine/yaneuraou-search.cpp
 +++ b/source/engine/yaneuraou-engine/yaneuraou-search.cpp
 @@ -65,6 +65,14 @@
@@ -30,7 +30,15 @@ index d254d82..e082460 100644
  namespace YaneuraOu {
  
  using namespace Search;
-@@ -2776,7 +2784,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -2490,6 +2498,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+     // 拡張によって深さが大きくなりすぎた場合、深さを制限します
+ 
+     depth = std::min(depth, MAX_PLY - 1);
++    { static const bool TR = getenv("OURTRACE") != nullptr; if (TR) fprintf(stderr, "S %d %d %d %d %s%s\n", ss->ply, (int)depth, (int)alpha, (int)beta, ss->ply ? to_usi_string((ss-1)->currentMove).c_str() : "-", ss->excludedMove ? " ex" : ""); }
+ 
+ 	// 📝 次の指し手で引き分けに持ち込めてかつ、betaが引き分けのスコアより低いなら
+     //     早期枝刈りが実施できる。
+@@ -2776,7 +2785,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      (ss + 2)->cutoffCnt = 0;
      (ss + 1)->priorNMPFailHigh = 0;
  
@@ -39,7 +47,7 @@ index d254d82..e082460 100644
  
  	// -----------------------
      // Step 4. Transposition table lookup
-@@ -3395,7 +3403,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -3395,7 +3404,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      // 評価値が非常に低いallNodeでは通常探索を省き、qsearchの値を返す。
      // 詰み探索モードでは、この枝刈りを行わない。
  
@@ -48,7 +56,7 @@ index d254d82..e082460 100644
          return qsearch<NonPV>(pos, ss, alpha, beta);
  
  	// -----------------------
-@@ -3417,7 +3425,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -3417,7 +3426,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
  			Stockfish10でnonPVにのみの適用に変更になった。
  	*/
  
@@ -57,7 +65,7 @@ index d254d82..e082460 100644
          && !is_loss(beta) && !is_win(eval))
      {
          Value futilityMult = std::min(45 + depth * 4, 85);
-@@ -3446,7 +3454,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -3446,7 +3455,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      // -----------------------
  
      //  🖊 evalがbetaを超えているので1手パスしてもbetaは超えそう。だからnull moveを試す
@@ -66,7 +74,7 @@ index d254d82..e082460 100644
          && ss->staticEval + 50 * ss->priorNMPFailHigh >= beta - 13 * depth - 47 * improving + 365
          && !excludedMove
  #if STOCKFISH
-@@ -3537,7 +3545,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -3537,7 +3546,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      // 十分な探索深さがある場合、置換表（TTMove）に手がないPVノードやCutノードについては探索深さを削減する。
      //（*Scaler）IIR をよりアグレッシブにすると、スケーリング効率が悪化する。
  
@@ -75,7 +83,7 @@ index d254d82..e082460 100644
          depth--;
          
  	// -----------------------
-@@ -3555,7 +3563,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -3555,7 +3564,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      // probCutに使うbeta値。
      probCutBeta = beta + 241 - 64 * improving;
  
@@ -84,7 +92,7 @@ index d254d82..e082460 100644
          && !is_decisive(beta)
          // If value from transposition table is lower than probCutBeta, don't attempt
          // probCut there
-@@ -3757,7 +3765,7 @@ moves_loop:  // When in check, search starts here
+@@ -3757,7 +3766,7 @@ moves_loop:  // When in check, search starts here
  
          // 📊 【計測資料 7.】 浅い深さでの枝刈りを行なうときに王手がかかっていないことを条件に入れる/入れない
  
@@ -93,7 +101,7 @@ index d254d82..e082460 100644
  #if STOCKFISH
              && pos.non_pawn_material(us)
  #endif
-@@ -3916,7 +3924,7 @@ moves_loop:  // When in check, search starts here
+@@ -3916,7 +3925,7 @@ moves_loop:  // When in check, search starts here
  		*/
  
  		// singular延長をするnodeであるか。
@@ -102,7 +110,7 @@ index d254d82..e082460 100644
              && is_valid(ttData.value) && !is_decisive(ttData.value) && (ttData.bound & BOUND_LOWER)
              && ttData.depth >= depth - 3 && !is_shuffling(move, ss, pos) && !seekMate)
          {
-@@ -4132,6 +4140,7 @@ moves_loop:  // When in check, search starts here
+@@ -4132,6 +4141,7 @@ moves_loop:  // When in check, search starts here
  
          // Apply the computed LMR
          // 計算したLMRを適用する。
@@ -110,7 +118,7 @@ index d254d82..e082460 100644
          if (depth >= 2 && moveCount > 1)
          {
              /*
-@@ -4410,6 +4419,7 @@ moves_loop:  // When in check, search starts here
+@@ -4410,6 +4420,7 @@ moves_loop:  // When in check, search starts here
  
                  if (value >= beta)
                  {
@@ -118,7 +126,15 @@ index d254d82..e082460 100644
  					// (*Scaler) Infrequent and small updates scale well
  					// （*Scaler）まれで、小さな更新はスケールする。
  
-@@ -4898,7 +4908,7 @@ Value Search::YaneuraOuWorker::qsearch(Position& pos, Stack* ss, Value alpha, Va
+@@ -4708,6 +4719,7 @@ Value Search::YaneuraOuWorker::qsearch(Position& pos, Stack* ss, Value alpha, Va
+     int moveCount;
+ 
+     // -----------------------
++    { static const bool TR = getenv("OURTRACE") != nullptr; if (TR) fprintf(stderr, "Q %d %d %d %s\n", ss->ply, (int)alpha, (int)beta, to_usi_string((ss-1)->currentMove).c_str()); }
+     // Step 1. Initialize node
+     // Step 1. ノードの初期化
+     // -----------------------
+@@ -4898,7 +4910,7 @@ Value Search::YaneuraOuWorker::qsearch(Position& pos, Stack* ss, Value alpha, Va
          bestValue = futilityBase = -VALUE_INFINITE;
      else
      {
@@ -209,7 +225,7 @@ index d4d7715c..aa3ad3f0 100644
  
  } // namespace Eval
 diff --git a/source/movepick.cpp b/source/movepick.cpp
-index bc3d220..0444c17 100644
+index bc3d2201..0444c17c 100644
 --- a/source/movepick.cpp
 +++ b/source/movepick.cpp
 @@ -7,6 +7,8 @@

@@ -1689,7 +1689,22 @@ static inline void corrUpd(int ply, int stm, double diff, int depth) {
 #include <stdio.h>
 static FILE *priorF; static unsigned priorCnt;
 #endif
+#ifdef SEARCH_TRACE   /* (2026-12-11, native tools) one line a node on stderr, in the form of the same trace in YaneuraOu (tools/match/treecmp.sh): to find the first node where the two trees part */
+#include <stdio.h>
+static void toUsi(int m, char *o);
+static int trOn = -1;
+static void trLine(char k, int ply, int depth, double alpha, double beta, int ex) {
+  if (trOn < 0) trOn = getenv("OURTRACE") != 0;
+  if (!trOn) return;
+  char b[8] = "-"; if (ply > 0 && sp > 0) { if (stMove[sp - 1]) toUsi(stMove[sp - 1], b); else { b[0] = 'n'; b[1] = 'u'; b[2] = 'l'; b[3] = 'l'; b[4] = 0; } }
+  if (k == 'S') fprintf(stderr, "S %d %d %d %d %s%s\n", ply, depth, (int)alpha, (int)beta, b, ex ? " ex" : ""); else fprintf(stderr, "Q %d %d %d %s\n", ply, (int)alpha, (int)beta, b);
+}
+#define TRL(k, ply, depth, a, b, ex) trLine(k, ply, depth, a, b, ex)
+#else
+#define TRL(k, ply, depth, a, b, ex)
+#endif
 static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
+  TRL('Q', ply, 0, alpha, beta, 0);
 #ifdef SEARCH_STATS
   stQ0 += (qd == 0); if (qd == 0) stQ0c += inCheck() ? 1 : 0;
 #endif
@@ -1788,6 +1803,7 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
 static double search2(int depth, double alpha, double beta, int ply, int pvNode, int cutNode) {
   pvLen[ply] = ply;
   if (depth <= 0) return qsearch2(alpha, beta, ply, pvNode, 0);
+  TRL('S', ply, depth, alpha, beta, exclM[ply] != 0);
   nodes++;
   if (timeUp()) return 0;
   const int inChk = inCheck();
