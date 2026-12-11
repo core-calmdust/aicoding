@@ -1018,8 +1018,8 @@
       if (this.p) return this.p;
       const voice = fetch('../board/shogi/voice-fox-ja.js?v=10').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
       const rep = getJ('../board/shogi/lesson-replies.json?v=9').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: board/shogi/tools/lesson-replies.js)
-      return (this.p = Promise.all([voice, rep, getJ('../board/shogi/lessons.json?v=30261204d3'), getJ('../board/shogi/openings.json?v=20261211e1'),
-        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../board/shogi/openings-${c}.json?v=20261211e1`).catch(() => ({ sets: [] })))])
+      return (this.p = Promise.all([voice, rep, getJ('../board/shogi/lessons.json?v=30261204d3'), getJ('../board/shogi/openings.json?v=20261211e2'),
+        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../board/shogi/openings-${c}.json?v=20261211e2`).catch(() => ({ sets: [] })))])
         .then(([_, _r, ls, op, ...more]) => {
           const sets = op.sets.slice(); more.forEach((m, i) => (m.sets || []).forEach(s => { s.cat = s.cat || ['beg', 'mid', 'adv', 'sp', 'new', 'castle'][i]; if (!sets.some(x => x.id === s.id)) sets.push(s); }));
           sets.forEach(s => { if (!s.cat) s.cat = s.handi ? 'handi' : 'mid'; });
