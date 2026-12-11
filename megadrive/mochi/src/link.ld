@@ -10,6 +10,7 @@ SECTIONS {
     . = 0x200;
     *(.text .text.*)
     *(.rodata .rodata.*)
+    *(.zbank)
     . = ALIGN(2);
   } > rom
   __data_load = LOADADDR(.data);

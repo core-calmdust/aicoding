@@ -6,6 +6,9 @@ int main(void) {
   __asm__ volatile("move.w #0x2000, %sr");
   snd_init();
   PAD1_CTRL = 0x40; PAD1_DATA = 0x40;
+#ifdef SONGTEST
+  snd_play(SONGTEST); for (;;) wait_vblank();
+#endif
   game_init();
   for (;;) {
     pad_read();
