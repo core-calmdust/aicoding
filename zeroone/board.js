@@ -37,7 +37,7 @@ const colOf = {}; for (const k in SCENES) { colOf[k] = {}; for (const c in SCENE
 // Sizes in cells: RIM the frame left and above the grid, GUT the rail right and below it (the lights sit in its middle), WM the
 // well's margin round the grid, SHX / SHY the room the shadow takes.
 const RIM = .22, GUT = .56, WM = .07, LC = (WM + GUT) / 2, SHX = .08, SHY = .2;
-for (const k in colOf) { const C = colOf[k]; C.fr = mix(C.line, C.zi, .26); C.frD = mix(C.fr, [52, 36, 22], .34); C.well = mix(C.board, C.line, .3); C.sock = mix(C.empty, C.line, .5); }
+for (const k in colOf) { const C = colOf[k]; C.fr = mix(mix(C.line, C.zi, .24), [200, 164, 118], .3); C.frD = mix(C.fr, [52, 36, 22], .34); C.well = mix(C.board, C.line, .3); C.sock = mix(C.empty, C.line, .5); }
 // the wood's grain: soft streaks and specks on a 256 px tile, made once and laid over the frame as a pattern
 let grainCv = null;
 function grainOf(g) {
@@ -66,6 +66,7 @@ function drawTray(g, C, x, y, bw, bh, cell, o) {
   const lg = g.createLinearGradient(0, Y, 0, Y + H2); lg.addColorStop(0, rgb(mix(C.fr, [255, 255, 255], .2))); lg.addColorStop(.55, rgb(C.fr)); lg.addColorStop(1, rgb(mix(C.fr, C.frD, .3)));
   g.fillStyle = lg; rr(g, X, Y, W2, H2, rad); g.fill();
   const pat = cell >= 6 && grainOf(g); if (pat) { g.fillStyle = pat; rr(g, X, Y, W2, H2, rad); g.fill(); }
+  g.strokeStyle = rgb(C.frD, .5); g.lineWidth = 1; rr(g, X + .5, Y + .5, W2 - 1, H2 - 1, rad); g.stroke();
   // the bevel: a lit top edge, a darker bottom one
   if (big) { const lw = Math.max(1, cell * .028), bg2 = g.createLinearGradient(0, Y, 0, Y + H2); bg2.addColorStop(0, 'rgba(255,255,255,.7)'); bg2.addColorStop(.3, 'rgba(255,255,255,.12)'); bg2.addColorStop(.7, 'rgba(0,0,0,0)'); bg2.addColorStop(1, rgb(C.frD, .45));
     g.strokeStyle = bg2; g.lineWidth = lw; rr(g, X + lw / 2, Y + lw / 2, W2 - lw, H2 - lw, rad - lw / 2); g.stroke(); }
@@ -137,7 +138,7 @@ function drawTile(g, C, x, y, s, v, o) {
     if (o.given) { const e = w * .1; g.strokeStyle = rgb(ink, .22); g.lineWidth = Math.max(1, s * .022); rr(g, X + e, Y + e, w - e * 2, w - e * 2, rad * .7); g.stroke(); }
   }
   if (o.noNum || s < 9) { g.restore(); return; }
-  const fs = w * (o.given ? .6 : .56), ty = Y + w / 2 + fs * .04;
+  const fs = w * (o.given ? .64 : .6), ty = Y + w / 2 + fs * .04;
   g.font = `${o.given ? 700 : 600} ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (big) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText(v ? '1' : '0', cx, ty + Math.max(1, s * .02)); }            // pressed in: a light rim under it
   g.fillStyle = rgb(ink); g.fillText(v ? '1' : '0', cx, ty);
