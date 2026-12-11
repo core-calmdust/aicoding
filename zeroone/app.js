@@ -199,7 +199,7 @@ function skinVars(I) {
   let h = 172, g = 250;
   if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .02) { h = Math.round(h0); g = h; } }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return { '--bar': o(.34, .055), '--bar2': o(.27, .045), '--acc': o(.8, .14), '--acc2': o(.74, .15, 35), '--soft': o(.27, .04), '--bg': o(.17, .028, g), '--card': o(.215, .03, g), '--board': o(.2, .03, g), '--line': o(.31, .035, g), '--mute': o(.72, .03, g) };
+  return { '--bar': o(.37, .07), '--bar2': o(.29, .055), '--acc': o(.8, .14), '--acc2': o(.74, .15, 35), '--soft': o(.27, .04), '--bg': o(.17, .028, g), '--card': o(.215, .03, g), '--board': o(.2, .03, g), '--line': o(.31, .035, g), '--mute': o(.72, .03, g) };
 }
 let themeKey = '';
 function applyTheme(I) {
