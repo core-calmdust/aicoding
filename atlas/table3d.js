@@ -1345,6 +1345,47 @@
       const th = mesh(new TT.TubeGeometry(curve, 40, .018, 6, false), M({ color: 0xe8b13a, roughness: .5 })); th.castShadow = false; g.add(th);
       return g;
     },
+    zeroone() {   // ゼロイチならべ (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 board on a maple tray with a mint
+      // felt well — glazed teal 0 tiles and coral 1 tiles with cream digits, each set a hair askew like a tile put down by hand; the grid nearly
+      // solved (atlas/historia/s/zeroone.json's board): the last row's three cells still open, with the variant's chalk marks between them
+      // (× = different, = = the same), and the 1 that belongs in the first of them lifting off over its place; spare tiles stacked by the tray
+      const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
+      const SOL = ['001011', '010101', '101100', '010011', '101010', '110100'], OPEN = [[5, 3], [5, 4], [5, 5]], HERO = [5, 3];
+      const open = (i, j) => OPEN.some(([a, b]) => a === i && b === j);
+      let sd = 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const COL = { 0: ['#2f9c8a', 0x23786a], 1: ['#e8805c', 0xc05a33] }, CR = '#fff8ec';
+      // the maple tray, the mint felt in its well
+      const maple = M({ map: canvasTex('zoMaple', 512, 512, (c, W, H) => { c.fillStyle = '#e2bf8c'; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '150,100,50' : '255,236,200'},${(.05 + rnd() * .09).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .04) * 3, W, 1 + rnd() * 2); }
+        for (let k = 0; k < 4; k++) { const x = rnd() * W, y = rnd() * H; c.strokeStyle = 'rgba(140,90,40,.16)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 30, 9, 0, 0, 7); c.stroke(); } }), roughness: .5, clearcoat: .35, clearcoatRoughness: .45, bump: false });
+      const B = N * U + 1.0; g.add(mesh(RB(B, .5, B, .24, 3), maple, 0, .25, 0));
+      const felt = M({ map: canvasTex('zoFelt', 256, 256, (c, W) => { c.fillStyle = '#bfe3d6'; c.fillRect(0, 0, W, W);
+        for (let k = 0; k < 1400; k++) { c.fillStyle = `rgba(${rnd() < .5 ? '60,120,100' : '255,255,255'},${(rnd() * .08).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * W, 2, 2); } }), roughness: .95, bump: false });
+      g.add(mesh(RB(N * U + .2, .06, N * U + .2, .1, 2), felt, 0, .5, 0));
+      const H0 = .53, cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      const sideM = {}, topM = {};
+      [0, 1].forEach(d => { sideM[d] = M({ color: COL[d][1], roughness: .3, clearcoat: .6 });
+        topM[d] = M({ map: canvasTex('zoTop' + d, 256, 256, (c, W) => { const gr = c.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, d ? '#f29a7a' : '#43b19d'); gr.addColorStop(1, COL[d][0]); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+          c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.ellipse(W * .32, W * .24, W * .3, W * .1, -.4, 0, 7); c.fill();   // (the glaze's shine)
+          c.font = '700 168px Fredoka, "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillStyle = 'rgba(0,0,0,.16)'; c.fillText(String(d), W / 2 + 4, W / 2 + 14); c.fillStyle = CR; c.fillText(String(d), W / 2, W / 2 + 10); }), roughness: .28, clearcoat: .6, bump: false }); });
+      const tile = d => mesh(RB(U - .14, .36, U - .14, .2, 3), [sideM[d], sideM[d], topM[d], sideM[d], sideM[d], sideM[d]]);
+      const holeM = M({ color: 0xa9d6c6, roughness: .9 });
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = cx(j), z = cz(i);
+        if (open(i, j)) { g.add(mesh(RB(U - .2, .05, U - .2, .14, 2), holeM, x, H0 + .03, z)); continue; }
+        const t = tile(+SOL[i][j]); t.position.set(x, H0 + .18, z); t.rotation.y = (rnd() - .5) * .08; g.add(t); }
+      // the chalk marks between the open cells: × (different) between the first two, = (the same) between the last two
+      const markM = k => M({ map: canvasTex('zoMk' + k, 128, 128, (c, W) => { c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 2, 0, 7); c.fill();
+        c.strokeStyle = '#3c6f63'; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath();
+        if (k === 'x') { c.moveTo(40, 40); c.lineTo(88, 88); c.moveTo(88, 40); c.lineTo(40, 88); } else { c.moveTo(36, 50); c.lineTo(92, 50); c.moveTo(36, 80); c.lineTo(92, 80); } c.stroke(); }), roughness: .8, bump: false });
+      [['x', 3], ['=', 4]].forEach(([k, j]) => { const mk = mesh(new TT.CylinderGeometry(.26, .26, .08, 28), [M({ color: 0xf3ecdc, roughness: .8 }), markM(k), M({ color: 0xf3ecdc })], cx(j) + U / 2, H0 + .1, cz(5)); g.add(mk); });
+      // the 1 that goes in the first open cell, lifting off over it, a little turned
+      const hero = tile(+SOL[HERO[0]][HERO[1]]); hero.position.set(cx(HERO[1]) + .15, H0 + 1.9, cz(HERO[0]) + .1); hero.rotation.set(.26, -.3, -.14); g.add(hero);
+      // spare tiles beside the tray: a little stack of 0s and a 1 leaning on it
+      [[0, 0], [0, .37], [1, .74]].forEach(([d, y], k) => { const t = tile(d); t.position.set(B / 2 + 1.0 + (rnd() - .5) * .12, .18 + y, -1.4 + (rnd() - .5) * .12); t.rotation.y = .4 + k * .25; g.add(t); });
+      const lean = tile(1); lean.position.set(B / 2 + 1.1, .55, .1); lean.rotation.set(0, -.3, .5); g.add(lean);
+      return g;
+    },
     sumcross() {   // サムクロス (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 sum-cross board on an oak tray — slate clue
       // blocks cut by a cream diagonal (across sums upper right, down sums lower left), cream cells with the digits written in red pencil, the
       // grid nearly solved: one cell still empty with its 5 lifting off the board, the red pencil and a white eraser laid beside it
