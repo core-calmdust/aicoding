@@ -907,7 +907,8 @@ const G = {
     // the line under the light
     if (t > 34 && t < 76) {
       const q = again ? (this.ja() ? JA.again : 'TRY AGAIN!') : (this.ja() ? JA.intro[S.stage] : INTRO_Q[S.stage]);
-      if (this.ja()) this.jtext(q, cx, cy + ry + 8, 'm', { a: 'c' }); else D.text(q, cx, cy + ry + 12, 'm', { a: 'c' });
+      const qw = (this.ja() ? this.jw(q) : D.tw(q)) + 16, qy = cy + ry + 7; D.rect(cx - (qw >> 1), qy, qw, 18, '0'); D.rect(cx - (qw >> 1), qy, qw, 1, 'd'); D.rect(cx - (qw >> 1), qy + 17, qw, 1, 'd');
+      if (this.ja()) this.jtext(q, cx, qy + 1, 'm', { a: 'c' }); else D.text(q, cx, qy + 5, 'm', { a: 'c' });
     }
     // the curtains: a valance along the top and two drapes that close in and then draw back
     const dw = Math.round(30 * shut * (1 - part));
