@@ -996,7 +996,7 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
   .hfr-prog{height:30px}.hfr-prog button{width:24px;height:24px;font-size:11px;border-width:1.5px}
   .hfr-prog button::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}   /* (2026-12-05) a finger-sized target round each small dot */
   .hfr-stage{margin:0 10px;border-radius:20px;border:0;box-shadow:inset 0 0 0 1px var(--line)}
-  .hfr-board{width:min(100cqw - 20px,100cqh - 64px)}
+  .hfr-board{width:calc(100cqw - 8px);height:calc(100cqh - 6px);aspect-ratio:auto}   /* (2026-12-11 ユーザー「スマホ、ルールコースの盤面を大きく」) the canvas takes the whole stage and the board fits itself in it round the お手本 chip and the replay button — a square box inside the stage, then those gaps again inside the box, left the board at 4 tenths of the card */
   .hfr-num{display:inline-block;font-size:30px;margin:0 8px 0 0;vertical-align:-2px}
   .hfr-head h2{display:inline;font-size:20px;margin:0}
   .hfr-body{margin-top:6px;font-size:15px;line-height:1.7}
@@ -1015,7 +1015,7 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
   .hfr-sec{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}.hfr-sec svg{grid-row:auto;width:20px;height:20px}.hfr-sec p{grid-column:1/-1}   /* the icon beside its heading, the words the full width (no 50px blank column on their left) */
   .is-intro .hfr-head h2,.is-fin .hfr-head h2{display:block;font-size:21px;margin-bottom:10px}
   .is-intro .hfr-tk,.is-fin .hfr-tk{display:none}
-  .is-intro .hfr-board,.is-fin .hfr-board{width:min(100cqw - 40px,100cqh - 20px)}
+  .is-intro .hfr-board,.is-fin .hfr-board{width:min(100cqw - 40px,100cqh - 20px);height:auto;aspect-ratio:1}
   .hfr-sec p{font-size:15px}
 }
 /* PC, low windows: tighter */
