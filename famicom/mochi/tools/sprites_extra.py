@@ -150,6 +150,29 @@ def drop():
     for (x, y, c) in ((3, 6, 'q'), (4, 6, 'q'), (2, 7, 'q'), (3, 7, 'r'), (4, 7, 'r'), (5, 7, 'q'), (3, 8, 'q'), (4, 8, 'q')): g[y][x] = c
     return _rows(g)
 
+# Pyon cheering (stage clear, bonus PERFECT, THE END), redrawn for the 16-px Famicom face (こあ 2026-12-11「ゴールした時の
+# ニコニコ顔が崩れていて表情がよくわからない」): the arcade's ^ ^ eyes sat one pixel apart and ran together into a zigzag,
+# and its mouth and cheeks came out as three pink dots in a row. Here the eyes are two ^ three pixels
+# apart, a black U smile under them and pink cheeks.
+PY_CHEER = [
+    '.....11...11....',
+    '....1771.1771...',
+    '....17s1.17s1...',
+    '....17s1.17s1...',
+    '...1111111111...',
+    '..177777777771..',
+    '.17771777771771.',
+    '.17717177717171.',
+    '.1ss77777777ss1.',
+    '.17777177717771.',
+    '..177771117771..',
+    '71.1pppppmp1.17.',
+    '171q6777777t171.',
+    '...1677777771...',
+    '..11771.1771....',
+    '...1111.1111....',
+]
+
 def extras():
     S = {}
     for f in range(3): S['burst%d' % f] = sym(burst(f))
@@ -162,4 +185,5 @@ def extras():
     S['b_nice'] = word('NICE!'); S['b_max'] = word('MAX!')
     for f in range(3): S['b_steam%d' % f] = steam(f)
     S['b_drop'] = drop()
+    S['py_cheer'] = PY_CHEER
     return S
