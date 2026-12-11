@@ -198,6 +198,8 @@ function hint() {
   el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
   // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
+  // in front of the screen at the title: X (the fan button: X / Y on a pad) or Esc steps back to the hall (こあ 2026-12-11)
+  if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'X' : 'Esc'; m.append(k, ' ' + T('back')); el.appendChild(m); }
   if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
   el.style.bottom = (isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : 24) + 'px';
 }
@@ -299,6 +301,11 @@ function startFromAttract() {
   }
   startNew();
 }
+// Esc at the title (in front of the screen) steps back to the hall instead of starting (core.js maps Esc to START)
+addEventListener('keydown', e => {
+  if (e.code !== 'Escape' || !has3d || view !== 'play' || game.playing() || ovKind || Cab.busy()) return;
+  e.preventDefault(); e.stopImmediatePropagation(); toAttract();
+}, { capture: true });
 function toAttract() { resume(); game.S = game.attractState(); Chip.stop(); wantOP = false; setView('show'); }
 // from the hall: step up to the cabinet. The camera zooms in to the title screen; the OP starts when it arrives (in loop)
 let wantOP = false;
@@ -372,7 +379,7 @@ function loop(now) {
     let n = 0;
     while (acc >= th && n < 4) {
       acc -= STEP; n++;
-      if (!game.playing()) { if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) (view === 'show' ? approach : startFromAttract)(); } }
+      if (!game.playing()) { if (IN.p('b') && view === 'play' && has3d) { if (!Cab.busy()) toAttract(); } else if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) (view === 'show' ? approach : startFromAttract)(); } }
       else if (IN.p('st') && !['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear'].includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       game.step();
       IN.endStep();
