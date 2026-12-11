@@ -257,6 +257,8 @@ const CHECKS = {
     require('./lesson-verify-mmbasic.js').verify({ variant: 'twelve' }).forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-12-12 追42) the puzzles' words after a move off the solution: the reply's class is the board's fact — tools/lesson-verify-mmstray.js
     require('./lesson-verify-mmstray.js').verify().forEach(fa => bad(g, '-', `stray: ${fa.msg}`));
+    // (2026-12-12 追32・追45) the intros' and hints' tips against the answers' shapes on the three boards — tools/lesson-verify-mmtips.js
+    require('./lesson-verify-mmtips.js').verify().forEach(m => bad(g, '-', `tips: ${m}`));
     // (2026-12-04 担当A2) 追72 on every lesson of the three boards (the right (from → to) a third of the legal ones at most) — tools/lesson-verify.js morris72
     require('./lesson-verify.js').morris72().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-12-04 第3期 担当A2) twelve: ①② at the engine's depths 9 and 10 for the lessons verified in 第3期 — tools/lesson-verify.js morrisTwelve

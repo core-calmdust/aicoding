@@ -244,11 +244,13 @@ function verify(opt) {
       // (2026-12-04 15:10 担当A2) mobility（動ける形を残す）④ the last placements (1〜2 in your hand), no mill point on either side, the answer a
       //  quiet placement (no mill, no new mill point for either side: 2D「置き終わったあとも動ける形」) whose (your steps − the opponent's steps)
       //  to empty neighbours is among the best: at most 2 other moves leave more (the engine reads deeper than this count; 3D モリフク counts these steps)
+      //  (2026-12-12 担当A 追45) no other move leaves more: the intro / hint teach this count (「自分の駒の隣に空き点を残し、相手の逃げ道は減らす」,
+      //  「それぞれいくつ動けそう？」), so the move it points to must not be wrong (as six: the answer alone has the best count, ties allowed)
       if (id === 'mobility') { const st2 = q2 => { let a = 0, b = 0; for (let i = 0; i < G.n; i++) { const e = G.adj[i].filter(k => !q2.b[k]).length; if (q2.b[i] === me) a += e; else if (q2.b[i] === o) b += e; } return a - b; };
         const c = pos.clone(); c.play(P.best);
         if (!(pos.hand[me] >= 1 && pos.hand[me] <= 2) || my.size || op.size) add(id, q, `④ not the last placements with no mill point (hand ${pos.hand[me]}, yours ${my.size}, the opponent's ${op.size})`);
         if (E.mFrom(P.best) !== NO || E.mRm(P.best) !== NO || millPts(c, me).size || millPts(c, o).size) add(id, q, '④ the answer is not a quiet placement (a mill or a new mill point)');
-        const dA = st2(c), more = ms.filter(m => m !== P.best).filter(m => { const c2 = pos.clone(); c2.play(m); return st2(c2) > dA; }); if (more.length > 2) add(id, q, `④ ${more.length} moves leave more steps than the answer (${more.map(m => pos.name(m)).join('・')})`); }
+        const dA = st2(c), more = ms.filter(m => m !== P.best).filter(m => { const c2 = pos.clone(); c2.play(m); return st2(c2) > dA; }); if (more.length) add(id, q, `追45 ${more.length} moves leave more steps than the answer (${more.map(m => pos.name(m)).join('・')})`); }
       // (2026-12-04 16:30 担当A2) blockade（封じ込め）④ the moving phase, the opponent has 4+ pieces (cannot fly: intro「3枚になって飛べる相手は
       //  封じ込められません」), the answer makes no mill and leaves the opponent no move (2D ls.blockade.why「その場で勝ち」); ①② as above
       if (id === 'blockade') { const c = pos.clone(); c.play(P.best);
@@ -269,13 +271,19 @@ function verify(opt) {
       //  mill and leaves the opponent no mill point and you 2+ (intro「脅威を2つ同時に作る」・2D ls.endgame.why「飛んでも全部は止められません」)
       if (id === 'endgame') { const c = pos.clone(); c.play(P.best);
         if (pos.hand[me] || pos.hand[o] || pos.cnt[o] !== 3) add(id, q, `④ not the moving phase against 3 pieces (the opponent ${pos.cnt[o]})`);
-        if (E.mRm(P.best) !== NO || after(P.best) || millPts(c, me).size < 2) add(id, q, `④ the answer: a mill ${E.mRm(P.best) !== NO}, the opponent's mill points after ${after(P.best)} (want 0), yours ${millPts(c, me).size} (want 2+)`); }
+        if (E.mRm(P.best) !== NO || after(P.best) || millPts(c, me).size < 2) add(id, q, `④ the answer: a mill ${E.mRm(P.best) !== NO}, the opponent's mill points after ${after(P.best)} (want 0), yours ${millPts(c, me).size} (want 2+)`);
+        // (2026-12-12 担当A 追45) the opponent has a mill point to stop first (2D ls.endgame.hint「銀の丸が相手の脅威です。それを防いだうえで」,
+        //  3D「相手の2つ並びは大丈夫？」): with none the hint's silver ring is not on the board
+        if (!op.size) add(id, q, '追45 the opponent has no mill point (2D hint「銀の丸が相手の脅威です」)'); }
       // (2026-12-04 18:30 担当A2) defend（ただ一つの受け）④ the moving phase, both sides 4+ pieces (no flying), you have no mill point and the
       //  opponent 1+ (the 2D hint「銀の丸は、相手が次にミルを作れる点です」shows them), the answer makes no mill and is the only move that holds:
       //  every other (from → to) scores 8 or less at both depths (2D ls.defend.why「ほかの手では大きく損をします」)
       if (id === 'defend') {
         if (pos.hand[me] || pos.hand[o] || pos.cnt[me] < 4 || pos.cnt[o] < 4) add(id, q, `④ not the moving phase with 4+ pieces each (${pos.cnt[me]}・${pos.cnt[o]})`);
         if (my.size || !op.size || E.mRm(P.best) !== NO) add(id, q, `④ mill points before: yours ${my.size} (want 0), the opponent's ${op.size} (want 1+), the answer a mill ${E.mRm(P.best) !== NO}`);
+        // (2026-12-12 担当A 追45) the answer leaves the opponent no mill point: the hint points at the silver rings (the opponent's mill points) as the
+        //  danger, so the one move that holds must stop them (the old twelve q1 blocked nothing and the only blocking move was wrong)
+        if (after(P.best)) add(id, q, `追45 the answer leaves the opponent ${after(P.best)} mill point(s) (2D hint「銀の丸は、相手が次にミルを作れる点です」)`);
         for (const D of [9, 10]) { const Vv = rv(P.s, D); if (Vv) ms.filter(other).forEach(m => { const p = ptsOf(E, Vv, m); if (p > 8 && p < 16) add(id, q, `④ ${pos.name(m)} scores ${p} at depth ${D} (not a big loss)`); }); } }
       // (2026-12-04 14:10 担当A2) double（往復ミル）④ the moving phase, the answer steps a piece of a closed mill into another mill and the
       //  opponent cannot step into the point it left (it can go back: 2D「次はまた元に戻ってミル」) / openmill（ミルを開く）④ the moving phase,
