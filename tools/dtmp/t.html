@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><script src="engine.js"></script>
+<script>
+const E = SumEngine, o = [];
+for (let i = 0; i < 3; i++) o.push(E.daily('2026-12-11', 'm').a);
+o.push(JSON.stringify(E.ST));
+o.push(E.daily('2026-12-11', 'e').a, E.daily('2026-12-11', 'h').a, E.daily('2026-12-11', 'm').a);
+// a fixed generate: does one call depend on what came before?
+const cfg = Object.assign({}, E.DAILY.m, { kind: 'sym' });
+for (let i = 0; i < 3; i++) { const J = E.generate(12345, cfg, 30); o.push(J ? J.a : 'null'); }
+window.OUT = o.join('\n');
+</script>
