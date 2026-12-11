@@ -219,7 +219,7 @@ function cardHow(g, w, h, dry) {
   // the picture: the moon over the park, Lumi's beam catching a ghost
   moonDisc(g, w - 120, 396, 64);
   skyline(g, 20, 330, w - 40, 170, 'rgba(70,40,130,.85)', 3);
-  beam(g, w / 2 + 105, 482, -0.8, 230, 0.3);
+  beam(g, w / 2 + 109, 457, -0.8, 230, 0.3);
   pic(g, 'sheetyL', w - 84, 392, 104, { rot: 0.12, glow: 'rgba(255,240,150,.9)' });
   pic(g, 'pop', 70, 336, 52, { rot: -0.2, alpha: 0.85 });
   pic(g, 'ride', w / 2 - 20, 520, 260, { shadow: 'rgba(0,0,0,.45)' });
@@ -332,8 +332,8 @@ function marquee(g, w, h) {
   skyline(g, 0, h * 0.48, w * 0.5, h * 0.52, 'rgba(60,30,110,.9)', 1);
   g.save(); g.translate(w, 0); g.scale(-1, 1); skyline(g, 0, h * 0.5, w * 0.5, h * 0.5, 'rgba(60,30,110,.9)', 2); g.restore();
   // the cast at the ends: Lumi's beam reaching for a ghost, the Manor rolling in
-  beam(g, w * 0.112 + h * 0.415, h * 0.455, -0.2, h * 0.8, 0.22, 0.9);
-  pic(g, 'ride', w * 0.112, h * 0.58, h * 0.86, { shadow: 'rgba(0,0,0,.45)' });
+  beam(g, w * 0.1 + h * 0.368, h * 0.441, -0.2, h * 0.8, 0.22, 0.9);
+  pic(g, 'ride', w * 0.1, h * 0.62, h * 0.74, { shadow: 'rgba(0,0,0,.45)' });
   pic(g, 'sheetyL', w * 0.235, h * 0.36, h * 0.36, { rot: 0.15, glow: 'rgba(255,240,150,.9)' });
   pic(g, 'manor', w * 0.89, h * 0.54, h * 0.9, { shadow: 'rgba(0,0,0,.45)' });
   pic(g, 'bal', w * 0.77, h * 0.36, h * 0.44, { rot: -0.15 }); pic(g, 'pop', w * 0.735, h * 0.74, h * 0.24);
@@ -387,7 +387,7 @@ function side(g, w, h) {
   const ca = Math.max(-0.45, Math.atan2(P[ck - 1][1] - P[ck + 1][1], P[ck - 1][0] - P[ck + 1][0])), cs = w * 0.42;
   const cx = P[ck][0] + Math.sin(ca) * cs * 0.3, cy = P[ck][1] - Math.cos(ca) * cs * 0.3;
   pic(g, 'peek', w * 0.2, h * 0.4, w * 0.16, { alpha: 0.45 }); pic(g, 'sheetyL', w * 0.86, h * 0.2, w * 0.13, { alpha: 0.5 });
-  const bx = cx + (Math.cos(ca) * 0.482 + Math.sin(ca) * 0.145) * cs, by = cy + (Math.sin(ca) * 0.482 - Math.cos(ca) * 0.145) * cs;   // the flashlight's lens in the tipped picture
+  const bx = cx + (Math.cos(ca) * 0.497 + Math.sin(ca) * 0.242) * cs, by = cy + (Math.sin(ca) * 0.497 - Math.cos(ca) * 0.242) * cs;   // the flashlight's lens in the tipped picture
   beam(g, bx, by, Math.atan2(h * 0.37 - by, w * 0.2 - bx), w * 0.85, 0.2, 1);
   pic(g, 'sheety', w * 0.24, h * 0.36, w * 0.2, { rot: -0.2 }); pic(g, 'bal', w * 0.08, h * 0.43, w * 0.14); pic(g, 'imp', w * 0.4, h * 0.42, w * 0.13, { rot: 0.2 });
   // Lumi's cart on the drop
