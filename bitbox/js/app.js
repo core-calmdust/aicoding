@@ -14,6 +14,7 @@ const LANGS = BB_LANGS.map(l => l[0]);
 let lang = (() => { let l = null; try { l = localStorage.getItem('aicoding-lang'); } catch (e) {} if (!l) { const n = (navigator.language || 'ja').toLowerCase(); l = n.startsWith('zh') ? (/tw|hk|hant/.test(n) ? 'zh-TW' : 'zh') : n.slice(0, 2); } return LANGS.includes(l) ? l : 'en'; })();
 const T = k => (BB_I18N[lang] && BB_I18N[lang][k]) || BB_I18N.en[k] || k;
 function applyLang() {
+  game.lang = lang;   // the story is drawn in Japanese for 'ja'
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   $('btnHow').setAttribute('aria-label', T('howto')); $('btnPause').setAttribute('aria-label', T('pause'));

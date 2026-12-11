@@ -19,8 +19,12 @@ const THEMES = {
   bamboo: { sky: ['I', '2'], plat: ['g', 'h', 'h', 'h', 'i', 'i', 'j', '1'], node: 'j', ground: ['h', 'i', 'e', 'e', 'f', 'e', 'f', 'f'], lad: ['d', 'c'], pole: ['h', 'g', 'i'], accent: 'h' },
   shrine: { sky: ['I', '2'], plat: ['n', 'o', 'o', 'o', 'q', 'q', 'r', '1'], node: '1', ground: ['8', 'E', '8', '9', '8', '9', '9', '2'], lad: ['r', 'o'], pole: ['E', 'D', 'F'], accent: 'o' },
   workshop: { sky: ['f', 'e'], plat: ['G', 'c', 'c', 'd', 'c', 'd', 'e', 'f'], node: 'e', ground: ['c', 'd', 'd', 'e', 'd', 'e', 'e', 'f'], lad: ['e', 'c'], pole: ['E', 'D', 'F'], accent: 'n' },
-  castle: { sky: ['I', '2'], plat: ['6', '5', '4', '4', '3', '3', '2', '1'], node: '2', ground: ['8', '9', '8', '9', '9', '2', '9', '2'], lad: ['e', 'd'], pole: ['E', 'D', 'F'], accent: 'm' },
-  moon: { sky: ['I', 'H'], plat: ['7', '6', 'w', 'w', '5', '4', '3', '2'], node: '6', ground: ['5', '4', '4', '3', '4', '3', '3', '2'], lad: ['8', '6'], pole: ['6', '7', '5'], accent: 'w' },
+  // stage 4: the oni castle at a blood-red dusk, kawara roofs with copper-green patina (こあ 2026-12-11「ステージ4と5の雰囲気をしっかり変えて」)
+  castle: { sky: ['I', 'r'], plat: ['B', 'C', 'C', 'C', 'z', 'A', 'C', '1'], node: 'z', ground: ['8', '9', '9', '9', '9', '2', '9', '1'], lad: ['f', 'e'], pole: ['q', 'p', 'r'], accent: 'm', kawara: true, ishi: true, cloud: ['G', 'o', 'r'] },
+  // stage 5: the Mochi King's palace on the moon itself: black sky, the Earth overhead, white jade and gold
+  moon: { sky: ['0', 'I'], plat: ['7', 'm', 'D', 'D', 'E', 'E', 'n', '1'], node: 'E', ground: ['E', '8', '8', '9', '8', '9', '9', '2'], lad: ['n', 'm'], pole: ['q', 'p', 'r'], accent: 'x', regolith: true, cloud: ['D', 'm', 'n'] },
+  // bonus stage: the old violet night under a big moon
+  night: { sky: ['I', 'H'], plat: ['7', '6', 'w', 'w', '5', '4', '3', '2'], node: '6', ground: ['5', '4', '4', '3', '4', '3', '3', '2'], lad: ['8', '6'], pole: ['6', '7', '5'], accent: 'w' },
 };
 const WIND_T = 30;    // frames the gust's look lasts (the hit itself is S.gust, 16 frames)
 // wind lines: [end y (from the feet), delay, length, curl (0 none, -1 up, 1 down)]
@@ -45,6 +49,21 @@ const ENDS = {
   tear: { sc: 'tear', l: ['PYON TORE THE CONTRACT TO PIECES!', 'MOCHI KING: INSOLENT RABBIT! THEN', 'PAY IT ALL AGAIN - WITH INTEREST!'] },
 };
 const QUOTES = ['THE TANUKI OWE ME. TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBTS.', 'POUND THEM FLAT IF YOU MUST.', 'THE ONI NEVER PAY. MAKE THEM.', 'COME HOME, LITTLE COLLECTOR.'];
+// Japanese story, drawn with the DotGothic16 glyphs in jpfont.js (こあ 2026-12-11「日本語を選択してる時は日本語に」).
+// After changing any text between the JA markers, run: python3 tools/bitbox-jpfont.py
+/* JA */
+const JA = {
+  bite: ['満月の夜。', 'ピョンは月の宮殿にしのびこみ、', '大王の餅をかじってしまった。'],
+  king: ['餅大王：わが宮殿にどろぼうめ！', 'そのひとくちの代わりに', 'おまえの魂をもらうぞ、子うさぎ…'],
+  deal: ['…だが、取り立て役をやるなら別だ。', '地上の妖怪はみな団子を借りている。', '団子とは、やつらの丸めた魂よ。'],
+  sign: ['ひとつ残らず持ってこい。', '見張りは取り立て人クロバネだ。', 'さあ…ここに判を押せ。'],
+  throne: ['餅大王：はっは！借金は返った…', '…いや、魂がひとつ足りぬな。', '永遠に仕えるか、契約を破るか？'],
+  serve: ['ピョンはひれ伏し、契約に従った。', 'いまは大王のために取り立てを続け、', '地上で笑うことは二度とない。'],
+  tear: ['ピョンは契約書をびりびりに破った！', '餅大王：生意気なうさぎめ！ならば', '利息をつけて、ぜんぶ払い直せ！'],
+  quotes: ['たぬきどもの借りだ。根こそぎ取れ。', '神とて借りは返すものよ。', '払わぬなら、餅のようについてしまえ。', '鬼は決して払わぬ。払わせろ。', '帰ってこい、小さな取り立て人よ。'],
+  round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
+};
+/* /JA */
 const BONUS_DANGO = 100, BONUS_PERFECT = 10000;   // bonus stage: points per dango and for taking them all
 const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
@@ -60,7 +79,7 @@ function drawBackdrop(g, L, theme, stageNo) {
   }
   const R = rngLocal(stageNo * 977 + 13);
   const disc = (cx, cy, r, c) => { g.fillStyle = BB.PAL[c]; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } };
-  if (theme !== 'workshop') for (let i = 0; i < 70; i++) { const x = R() * W | 0, y = R() * 150 | 0; D.px(x, y, R() < 0.2 ? '7' : R() < 0.5 ? '5' : '3'); }
+  if (theme !== 'workshop' && theme !== 'castle') for (let i = 0; i < 70; i++) { const x = R() * W | 0, y = R() * 150 | 0; D.px(x, y, R() < 0.2 ? '7' : R() < 0.5 ? '5' : '3'); }
   if (theme === 'bamboo') {
     disc(262, 40, 26, '6'); disc(262, 40, 24, 'D'); disc(254, 34, 5, 'E'); disc(270, 48, 4, 'E'); disc(266, 30, 2, 'E');
     for (let i = 0; i < 14; i++) { // bamboo stalks in two depths
@@ -82,13 +101,52 @@ function drawBackdrop(g, L, theme, stageNo) {
     D.rect(0, 0, W, 6, 'f');
     for (const [x, y] of [[40, 20], [150, 30], [270, 22], [96, 120], [230, 118]]) { D.rect(x + 3, 0, 1, y, '1'); disc(x + 4, y + 8, 7, 'n'); disc(x + 4, y + 8, 5, 'm'); D.rect(x, y + 1, 9, 2, '1'); D.rect(x, y + 14, 9, 2, '1'); }
   } else if (theme === 'castle') {
-    disc(250, 34, 22, '6'); disc(250, 34, 20, 'D');
-    for (let x = 0; x < W; x++) { const h = 30 + Math.sin(x / 37) * 10 + Math.sin(x / 13) * 4; D.rect(x, H - h - 40, 1, h + 40, '2'); }
-    // the keep
-    const kx = 40; D.rect(kx, 90, 50, 134, '1'); D.rect(kx - 8, 86, 66, 5, '3'); D.rect(kx + 6, 60, 38, 30, '1'); D.rect(kx - 2, 56, 54, 5, '3'); D.rect(kx + 14, 40, 22, 20, '1'); D.rect(kx + 8, 36, 34, 5, '3');
-    for (const [x, y] of [[kx + 12, 70], [kx + 30, 70], [kx + 10, 104], [kx + 24, 104], [kx + 38, 104], [kx + 22, 46]]) D.rect(x, y, 4, 5, 'm');
-    for (let i = 0; i < 6; i++) { const cx = (i * 71 + 30) % W, cy = 60 + (i * 37) % 90; for (let k = 0; k < 4; k++) disc(cx + k * 9, cy - (k % 2) * 3, 6, '3'); }
+    // a huge setting sun cut by bands of cloud, low on the horizon
+    disc(214, 150, 64, 'o'); disc(214, 150, 58, 'n'); disc(214, 150, 46, 'm'); disc(214, 150, 30, 'l');
+    for (const [y, h, c] of [[104, 2, 'r'], [116, 3, 'r'], [130, 4, 'o'], [144, 3, 'o'], [156, 2, 'n']]) D.rect(150, y, 130, h, c);
+    // smoke drifting across the sky
+    for (let i = 0; i < 5; i++) { const cy = 30 + i * 22, x0 = (i * 97) % W; for (let k = 0; k < 7; k++) disc((x0 + k * 11) % W, cy + (k % 3) - 1, 5 + (k % 2) * 2, i % 2 ? 'v' : 'r'); }
+    // far mountains, then the town's roofs, all in silhouette against the glow
+    for (let x = 0; x < W; x++) { const h = 40 + Math.sin(x / 41) * 12 + Math.sin(x / 15) * 5; D.rect(x, H - h - 30, 1, h + 30, 'v'); }
+    for (let i = 0; i < 16; i++) { const x = i * 22 - 6 + (i % 3) * 3, y = 176 + (i * 7) % 12, w = 24 + (i % 2) * 6; for (let k = 0; k < 6; k++) D.rect(x - k, y + k, w + k * 2, 1, '1'); D.rect(x - 4, y + 6, w + 8, H - y, '1'); if (i % 3 === 1) D.rect(x + 8, y + 10, 3, 3, 'n'); }
+    // the oni keep: black, gold shachihoko, every window burning
+    const kx = 30;
+    const roof = (x, y, w) => { for (let k = 0; k < 5; k++) D.rect(x - k, y + k, w + k * 2, 1, '1'); D.rect(x - 6, y + 5, 2, 1, 'm'); D.rect(x + w + 4, y + 5, 2, 1, 'm'); };
+    D.rect(kx, 92, 56, 132, '1'); roof(kx - 4, 86, 64); D.rect(kx + 8, 62, 40, 26, '1'); roof(kx + 4, 56, 48); D.rect(kx + 16, 40, 24, 18, '1'); roof(kx + 12, 34, 32);
+    D.rect(kx + 14, 30, 3, 4, 'm'); D.rect(kx + 39, 30, 3, 4, 'm'); D.px(kx + 13, 29, 'm'); D.px(kx + 42, 29, 'm');
+    for (const [x, y] of [[kx + 14, 68], [kx + 26, 68], [kx + 38, 68], [kx + 8, 102], [kx + 20, 102], [kx + 32, 102], [kx + 44, 102], [kx + 24, 44]]) { D.rect(x, y, 4, 6, 'o'); D.rect(x + 1, y + 1, 2, 4, 'l'); }
+    // stone base of the keep
+    for (let y = 150; y < H; y += 6) for (let x = kx - 10 + ((y / 6) % 2) * 5; x < kx + 66; x += 10) { D.rect(x, y, 9, 5, '2'); D.rect(x, y, 9, 1, '9'); }
+    // embers rising out of the town
+    for (let i = 0; i < 60; i++) { const x = R() * W | 0, y = 40 + R() * 150 | 0; D.px(x, y, R() < 0.3 ? 'l' : R() < 0.6 ? 'n' : 'o'); }
+    // crows in the distance
+    for (const [x, y] of [[120, 40], [132, 46], [146, 38], [268, 64], [280, 58]]) { D.px(x, y, '1'); D.px(x + 1, y + 1, '1'); D.px(x + 2, y, '1'); D.px(x - 1, y - 1, '1'); D.px(x + 3, y - 1, '1'); }
   } else if (theme === 'moon') {
+    // more stars, a few of them bright crosses
+    for (let i = 0; i < 90; i++) D.px(R() * W | 0, R() * 190 | 0, R() < 0.3 ? '7' : R() < 0.6 ? '6' : '4');
+    for (let i = 0; i < 8; i++) { const x = 10 + R() * 300 | 0, y = 8 + R() * 120 | 0; D.px(x, y, '7'); D.px(x - 1, y, '6'); D.px(x + 1, y, '6'); D.px(x, y - 1, '6'); D.px(x, y + 1, '6'); }
+    // the Earth, far away and half in shadow
+    const ex = 58, ey = 44, er = 22;
+    disc(ex, ey, er + 2, 'A'); disc(ex, ey, er, 'z');
+    for (const [x, y, r] of [[-8, -6, 7], [-2, 2, 6], [6, -10, 5], [9, 6, 6], [-12, 8, 4]]) disc(ex + x, ey + y, r, 'i');
+    for (const [x, y, r] of [[-6, -4, 3], [8, 4, 3]]) disc(ex + x, ey + y, r, 'h');
+    for (const [x, y, w] of [[-14, -14, 12], [-2, -2, 10], [-16, 12, 14], [4, 14, 8]]) D.rect(ex + x, ey + y, w, 2, 'D');
+    // night side: everything under a disc shifted to the right goes dark, with a dim rim of blue
+    for (let y = -er; y <= er; y++) for (let x = -er - 2; x <= er + 2; x++) { if (x * x + y * y > (er + 2) * (er + 2)) continue; const d = (x - 14) * (x - 14) + y * y; if (d < 18 * 18) D.px(ex + x, ey + y, x * x + y * y > er * er ? 'A' : d < 15 * 15 ? '2' : 'A'); }
+    // the Mochi King's palace: white jade walls, gold roofs, red pillars, far behind
+    const px0 = 176;
+    const groof = (x, y, w) => { for (let k = 0; k < 4; k++) D.rect(x - k, y + k, w + k * 2, 1, k ? 'H' : 'F'); D.rect(x - 6, y + 2, 3, 1, 'F'); D.rect(x + w + 3, y + 2, 3, 1, 'F'); };
+    D.rect(px0, 120, 112, 80, '2'); D.rect(px0, 120, 112, 1, '3');
+    for (let x = px0 + 6; x < px0 + 110; x += 14) D.rect(x, 124, 3, 76, 'r');
+    groof(px0 - 4, 114, 120);
+    D.rect(px0 + 24, 82, 64, 32, '2'); for (let x = px0 + 30; x < px0 + 86; x += 12) D.rect(x, 86, 3, 28, 'r'); groof(px0 + 20, 76, 72);
+    D.rect(px0 + 40, 54, 32, 22, '2'); D.rect(px0 + 52, 60, 8, 10, 'n'); D.rect(px0 + 54, 62, 4, 6, 'm'); groof(px0 + 36, 48, 40);
+    D.rect(px0 + 55, 36, 2, 12, 'n'); disc(px0 + 56, 34, 3, 'm');
+    for (const x of [px0 + 18, px0 + 94]) { D.rect(x, 130, 1, 6, '1'); disc(x, 140, 4, 'q'); D.rect(x - 2, 137, 5, 1, 'p'); }
+    // the lunar surface: grey regolith hills with craters, the Earth's blue light on their rims
+    for (let x = 0; x < W; x++) { const h = 22 + Math.sin(x / 29) * 6 + Math.sin(x / 11 + 1) * 3; D.rect(x, H - h, 1, h, '9'); D.px(x, H - h, '8'); }
+    for (let i = 0; i < 14; i++) { const cx = R() * W | 0, cy = 206 + R() * 14 | 0, r = 2 + R() * 4 | 0; disc(cx, cy, r, '2'); D.rect(cx - r + 1, cy - r, r * 2 - 1, 1, '8'); }
+  } else if (theme === 'night') {
     disc(160, 120, 92, '2'); disc(160, 120, 88, 'H'); disc(160, 120, 84, '3');
     for (let i = 0; i < 12; i++) disc(100 + R() * 120 | 0, 60 + R() * 120 | 0, 4 + R() * 9 | 0, '2');
     // kikkou (hexagon) lattice in the lower half
@@ -97,8 +155,8 @@ function drawBackdrop(g, L, theme, stageNo) {
   // tiles
   for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) {
     const v = L.g[r * Ph.W + c], x = c * 8, y = r * 8;
-    if (v === T.SOLID) drawTile(g, x, y, th.ground, th, c);
-    else if (v === T.PLAT || v === T.LTOP) drawTile(g, x, y, th.plat, th, c);
+    if (v === T.SOLID) drawTile(g, x, y, th.ground, th, c, r);
+    else if (v === T.PLAT || v === T.LTOP) drawTile(g, x, y, th.plat, th, c, -1);
     else if (v === T.STICKY) drawSticky(g, x, y, c);
     if (v === T.LAD || v === T.LTOP) drawLadder(g, x, y, th, v === T.LTOP);
   }
@@ -107,8 +165,30 @@ function drawBackdrop(g, L, theme, stageNo) {
   D.use(prev);
 }
 function rngLocal(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-function drawTile(g, x, y, rows, th, c) {
+function drawTile(g, x, y, rows, th, c, r) {
   for (let i = 0; i < 8; i++) { g.fillStyle = BB.PAL[rows[i]]; g.fillRect(x, y + i, 8, 1); }
+  const P = (k, px, py, w, h) => { g.fillStyle = BB.PAL[k]; g.fillRect(x + px, y + py, w || 1, h || 1); };
+  if (r == null || r < 0) {
+    if (th.kawara) { // kawara: two rows of round-ended tiles, a gold crest on every other end cap
+      P('z', 0, 1, 1, 4); P('z', 4, 1, 1, 4); P('B', 1, 1, 1, 3); P('B', 5, 1, 1, 3);
+      P('1', 3, 6, 2, 1); P('1', 7, 6, 1, 1); P('A', 0, 6); P('A', 4, 6);
+      if ((c & 1) === 0) P('m', 1, 6, 2, 1);
+      return;
+    }
+    if (th.regolith === true && rows === th.plat) { // white jade with a gold rail: a cloud scroll on every other tile
+      if ((c & 1) === 0) { P('8', 2, 3, 2, 1); P('8', 4, 4, 2, 1); P('7', 1, 2); } else P('E', 7, 2, 1, 4);
+      return;
+    }
+  } else {
+    if (th.ishi) { // ishigaki: staggered dressed stones
+      const off = (r & 1) * 4; P('2', (off + 3) & 7, 1, 1, 5); P('8', (off + 4) & 7, 1, 2, 1);
+      return;
+    }
+    if (th.regolith) { // grey moon dust with tiny craters
+      if ((c * 7 + r * 3) % 5 === 0) { P('9', 2, 2, 3, 2); P('2', 3, 3, 2, 1); P('E', 2, 1, 3, 1); }
+      return;
+    }
+  }
   if ((c & 1) === 0) { g.fillStyle = BB.PAL[th.node]; g.fillRect(x + 7, y + 1, 1, 6); }
 }
 function drawSticky(g, x, y, c) {
@@ -488,8 +568,8 @@ const G = {
   stepClear() {
     const S = this.S;
     if (S.t === 30) Chip.play('clear');
-    if (S.t > 410 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
-    if (S.t > 410 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
+    if (S.t > 230 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
+    if (S.t > 230 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
     if (S.clearT && S.t > S.clearT + 90) {
       if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.ec = 1; Chip.play('palace'); return; }
       S.stage++; this.loadStage(true);
@@ -760,7 +840,7 @@ const G = {
       } else if (v === T.BLINK) {
         if (!L.blinkOn) { D.frame(x, y, 8, 3, '3'); continue; }
         if (L.blinkWarn && (S.frame >> 2) & 1) continue;
-        drawTile(g, x, y, th.plat, th, c); if ((c + (S.frame >> 4)) % 5 === 0) D.px(x + 3, y + 2, '7');
+        drawTile(g, x, y, th.plat, th, c, -1); if ((c + (S.frame >> 4)) % 5 === 0) D.px(x + 3, y + 2, '7');
       } else if (v === T.SPIKE) {
         for (let i = 0; i < 8; i += 4) { D.rect(x + i + 1, y + 4, 2, 4, '8'); D.rect(x + i + 1, y + 2, 2, 2, '6'); D.px(x + i + 1, y + 1, '7'); }
       }
@@ -780,9 +860,9 @@ const G = {
     if (c >= 70 && c < 76) { for (let i = 0; i < 4; i++) D.px(x + 2 + i * 7, y - 15 - (c - 70), '7'); this.S.shake = Math.max(this.S.shake || 0, c === 72 ? 3 : 0); if (c === 72) Chip.sfx('bonk'); }
   },
   drawCloud(c) {
-    const x = Math.round(c.x), y = c.y;
-    D.rect(x + 2, y, c.w - 4, 6, 'D'); D.rect(x, y + 2, c.w, 3, 'D'); D.rect(x + 4, y - 2, 8, 3, 'D'); D.rect(x + 12, y - 3, 7, 4, 'D');
-    D.rect(x + 2, y + 5, c.w - 4, 2, '6'); D.rect(x + 4, y + 7, c.w - 8, 1, '5');
+    const x = Math.round(c.x), y = c.y, k = THEMES[(this.S.bon ? BONUS : STAGES[this.S.stage]).theme].cloud || ['D', '6', '5'];
+    D.rect(x + 2, y, c.w - 4, 6, k[0]); D.rect(x, y + 2, c.w, 3, k[0]); D.rect(x + 4, y - 2, 8, 3, k[0]); D.rect(x + 12, y - 3, 7, 4, k[0]);
+    D.rect(x + 2, y + 5, c.w - 4, 2, k[1]); D.rect(x + 4, y + 7, c.w - 8, 1, k[2]);
   },
   drawTengu() {
     const S = this.S, tg = S.tengu, L = this.L; if (tg.st === 'gone') return;
@@ -852,12 +932,30 @@ const G = {
     D.rect(0, 84, 320, 76 * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + 76 * k - 1, 320, 1, 'm');
     if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
     // the Mochi King's word on each debt (later rounds: the interest)
-    if (S.t > 50) { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(q, 160, 132, 'p', { a: 'c' }); D.text('- MOCHI KING', 312, 146, '8', { a: 'r' }); }
+    if (S.t > 50) {
+      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? S.round + JA.round : JA.quotes[S.stage]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 148, '8', { a: 'r' }); }
+      else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(q, 160, 132, 'p', { a: 'c' }); D.text('- MOCHI KING', 312, 146, '8', { a: 'r' }); }
+    }
   },
   /* ---- the story: opening, the throne at the end of a round, and its two endings ---- */
+  ja() { return this.lang === 'ja' && window.MochiJP; },
+  storyLines(pn) { return this.ja() ? JA[pn.sc] : pn.l; },
+  // a line of mixed text: kanji/kana as 16×16 glyphs, ASCII in the 8×8 arcade font (centred in the 16px row)
+  jw(str) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w; },
+  jtext(str, x, y, c, o) {
+    o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
+    for (const ch of str) {
+      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
+      const hx = MochiJP.g[ch]; if (hx) for (const [col, d] of [['0', 1], [c, 0]]) {
+        g.fillStyle = BB.PAL[col];
+        for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + d, y + r + d, 1, 1); }
+      }
+      x0 += 16;
+    }
+  },
   storyPanel() { const S = this.S; return S.mode === 'opening' ? OPENING[S.sp] : S.mode === 'ending' ? ENDING : ENDS[S.mode === 'eserve' ? 'serve' : 'tear']; },
   stepStory() {
-    const S = this.S, pn = this.storyPanel(), full = pn.l.join('').length * 2 + 20, a = IN.p('a');
+    const S = this.S, pn = this.storyPanel(), full = this.storyLines(pn).join('').length * 2 + 20, a = IN.p('a');
     if (S.mode === 'opening') {
       if (IN.p('st') && S.t > 10) { this.toFirstStage(); return; }
       if ((a && S.t > full) || S.t > full + 200) { S.sp++; S.t = 0; if (S.sp === 3) Chip.sfx('door'); if (S.sp >= OPENING.length) this.toFirstStage(); return; }
@@ -897,7 +995,7 @@ const G = {
     g.fillStyle = BB.PAL[red ? 'q' : '6']; g.beginPath(); g.arc(mx, my, 48, 0, 7); g.fill();
     D.rect(0, 150, 320, 18, '1');
     const kf = (t >> 4) & 1;
-    if (sc === 'bite') { D.spr('moon', 152, 96, { s: 3, }); D.spr(t > 60 ? 'py_cheer' : 'py_stand', 92, 104, { s: 3 }); if (t > 60) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[198, 108, 6], [191, 101, 4]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } } }
+    if (sc === 'bite') { D.spr('fullmoon', 152, 96, { s: 3, }); D.spr(t > 60 ? 'py_cheer' : 'py_stand', 92, 104, { s: 3 }); if (t > 60) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[198, 108, 6], [191, 101, 4]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } } }
     if (sc === 'king') { D.spr('king' + kf, 112, 38 + (t < 30 ? 30 - t : 0), { s: 3 }); D.spr('py_ouch', 30, 120, { s: 2 }); }
     if (sc === 'deal') { D.spr('king' + kf, 20, 62, { s: 2 }); D.spr('scroll', 124, 70, { s: 4 }); }
     if (sc === 'sign') {
@@ -919,13 +1017,21 @@ const G = {
     g.restore();
     // the text box, typed out
     D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, sc === 'bite' ? '5' : 'q');
-    let n = Math.floor(t / 2);
-    pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 18, 178 + i * 14, i === 0 && /:/.test(ln) ? 'p' : '7'); });
-    const full = pn.l.join('').length * 2 + 20;
+    let n = Math.floor(t / 2); const jp = this.ja(), lines = this.storyLines(pn);
+    lines.forEach((ln, i) => {
+      const v = [...ln].slice(0, Math.max(0, n)).join(''); n -= [...ln].length; if (!v) return;
+      const c = i === 0 && /[:：]/.test(ln) ? 'p' : '7';
+      if (jp) this.jtext(v, 18, 173 + i * 18, c); else D.text(v, 18, 178 + i * 14, c);
+    });
+    const full = lines.join('').length * 2 + 20;
     if (S.mode === 'opening') D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
     if (S.mode === 'ending' && t > full) {
-      D.rect(60, 140, 200, 22, '0'); D.frame(60, 140, 200, 22, 'm');
-      [['SERVE', 110], ['TEAR IT UP', 210]].forEach(([w, x], i) => { const on = S.ec === i; D.text(w, x, 147, on ? 'm' : '8', { a: 'c' }); if (on && (t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 147, 'm'); });
+      D.rect(60, 138, 200, 26, '0'); D.frame(60, 138, 200, 26, 'm');
+      (jp ? [[JA.serveW, 110], [JA.tearW, 210]] : [['SERVE', 110], ['TEAR IT UP', 210]]).forEach(([w, x], i) => {
+        const on = S.ec === i, ww = jp ? this.jw(w) : D.tw(w);
+        if (jp) this.jtext(w, x, 143, on ? 'm' : '8', { a: 'c' }); else D.text(w, x, 147, on ? 'm' : '8', { a: 'c' });
+        if (on && (t >> 3) & 1) D.text('>', x - ww / 2 - 10, 147, 'm');
+      });
     }
     if (S.mode === 'eserve' && t > full) this.banner('BAD END', 'q', -60);
   },

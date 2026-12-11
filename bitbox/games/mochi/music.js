@@ -293,14 +293,13 @@ const title = {
    ===================================================================================================== */
 const start = {
   t16: 6, loop: false,
-  // the original fanfare melody (こあ「イントロのジングルはメロディが変わってておかしい」→ 旋律は元に戻した), with expression:
-  // a scoop into the first note, the long notes sweep their duty; wide fast-arp chords, a riser into the crash
-  P1: '@leadG v14 o5 c8 @lead f8 a8 @leadD o6 c4 @lead o5 a8 @leadD o6 c4 | @leadD o6 f2 r2',
-  P2: '@fa_M v10 =53 4. @fa_M =58 8 =60 2 | @fa_add9 v11 =65 2 r2',
-  T: '@tbass q8 o2 f8 o3 f8 o2 f8 a+8 o3 c8 o2 c8 o3 c8 o2 g8 | o2 f8 a8 o3 c8 e8 f4 r4',
+  // exactly the jingle of the first release, every part (こあ 2026-12-11「イントロジングル：あれ、前からこんなんでしたっけ」)
+  P1: '@lead v14 o5 c8 f8 a8 o6 c4 o5 a8 o6 c4 | o6 f2 r2',
+  P2: '@ar_M v12 =53 4. =58 8 =60 2 | @ar_M =53 2 r2',
+  T: '@tbass o2 f8 r8 f8 r8 a+8 r8 o3 c8 r8 | o2 f4 r4 r2',
   V1: '@vlead v11 o5 a8 o6 c8 f8 a4 f8 a4 | o6 a2 r2',
-  S: '@sstab v10 o3 c8 r8 c8 r8 d8 r8 e8 r8 | @slead v9 o3 f4 r4 r2',
-  drums: 'k8 h8 s8 h8 k8 s16 s16 R4 | c4 r4 r2',
+  S: '@sstab v10 o3 c8 r8 c8 r8 d8 r8 e8 r8 | o3 f4 r4 r2',
+  drums: 'k8 h8 s8 h8 k8 s16 s16 s8 S8 | c4 r4 r2',
 };
 
 /* =====================================================================================================
@@ -517,13 +516,14 @@ const bonus = {
 // octave to the low one, wide fast-arp chords as the bed, a riser into the last bar and a long held tonic that sweeps its duty
 const clear = {
   t16: 6, loop: false,
-  P1: '@leadG v14 o5 c16 @lead f16 a16 o6 c16 f8 e8 @leadD f4 @lead c8 o5 a8 | o5 b-8 o6 d8 f8 d8 c8 e8 g8 e8 | o6 f8. e16 d8 c8 o5 b-8 o6 c8 d8 e8 | @leadD o6 f2. r4',
-  V1: '@vlead v10 o4 a16 o5 c16 f16 a16 a8 g8 a4 f8 c8 | o5 f8 b-8 o6 d8 o5 b-8 g8 o6 c8 e8 c8 | o5 d8. c16 o4 b-8 a8 g8 a8 b-8 o5 c8 | o5 a2. r4',
-  P2: '@fa_add9 v9 =53 1 | @fa_M =58 2 =60 2 | @fa_m7 =55 2 @fa_7 =60 2 | @fa_maj7 v10 =53 2. r4',
-  T: '@tbass q7 o2 f8 o3 f8 c8 o2 a8 f8 a8 o3 c8 e8 | o2 a+8 o3 a+8 f8 d8 c8 o4 c8 o3 g8 e8 | o2 g8 o3 g8 d8 o2 a+8 o3 c8 o4 c8 o3 a+8 g8 | o2 f8 r8 o3 f8 r8 o2 f4 r4',
-  V2: '@vpad v8 o4 c1 | o4 d2 e2 | o4 f2 e2 | o4 f2. r4',
-  S: '@sstab v9 o3 c8 r8 c8 r8 c8 r8 c8 r8 | o3 d8 r8 d8 r8 e8 r8 e8 r8 | o3 d8 r8 d8 r8 e8 r8 e8 r8 | @slead v9 o3 f2. r4',
-  drums: 'k8 h8 s8 h8 k8 k8 s8 h8 | k8 h8 s8 h8 k8 h8 s8 o8 | k8 h8 s8 h8 s16 s16 s16 s16 R4 | c4 r4 r2',
+  // 2 bars (こあ 2026-12-11「クリアジングル：いい感じだけど少し長い」: the 4-bar 6.4 s version cut to its run-up and cadence, 3.2 s)
+  P1: '@leadG v14 o5 c16 @lead f16 a16 o6 c16 f8 e8 @leadD f4 @lead c8 o5 a8 | o5 b-8 o6 d8 c8 e8 @leadD f4 r4',
+  V1: '@vlead v10 o4 a16 o5 c16 f16 a16 a8 g8 a4 f8 c8 | o5 g8 b-8 a8 o6 c8 o5 a4 r4',
+  P2: '@fa_add9 v9 =53 1 | @fa_M =58 4 @fa_7 =60 4 @fa_maj7 v10 =53 4 r4',
+  T: '@tbass q7 o2 f8 o3 f8 c8 o2 a8 f8 a8 o3 c8 e8 | o2 a+8 o3 a+8 o2 c8 o3 c8 o2 f8 o3 f8 r4',
+  V2: '@vpad v8 o4 c1 | o4 d4 e4 f4 r4',
+  S: '@sstab v9 o3 c8 r8 c8 r8 c8 r8 c8 r8 | o3 d8 r8 e8 r8 @slead v9 o3 f4 r4',
+  drums: 'k8 h8 s8 h8 k8 k8 s8 h8 | k8 h8 s16 s16 s16 s16 c4 r4',
 };
 const miss = {
   t16: 6, loop: false,
