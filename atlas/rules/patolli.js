@@ -1,6 +1,6 @@
 /* =====================================================================
    Patolli — rules course on the 3D table, told by ペタテン / Petaten (a living petate mat with the X drawn in rubber, av/petaten-1, 2026-12-05; formerly Dicepup).
-   The same pages, positions and words as the full game's tutorial (patolli/tour.js, 14 languages — its texts are loaded
+   The same pages, positions and words as the full game's tutorial (board/patolli/tour.js, 14 languages — its texts are loaded
    and reused, so both say the same thing): the game, the board and your road, the beans (1–4, five = 10, none = no move),
    the first piece (any throw), later pieces (only a 1), moving, no landing on a piece, the arm ends (throw again), the marked
    squares (pay), home by exact throw (receive), no move (pay the pool), how to win, and three pages on the other rule set
@@ -13,8 +13,8 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/petaten-1.webp', BASE = '../patolli/';
-  const EV = 'engine.js?v=2', TV = 'tour.js?v=4';   // the cache keys of patolli/index.html
+  const GUIDE = '../images/atlas/av/petaten-1.webp', BASE = '../board/patolli/';
+  const EV = 'engine.js?v=2', TV = 'tour.js?v=4';   // the cache keys of board/patolli/index.html
   const loadJS = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   // the portal's own words for the frame of the course (as atlas/rules/ur.js)
   const UI = {
@@ -52,7 +52,7 @@
     "ar": {"board.b":"اللوحة على شكل X. تدخل قطعك من الوسط وتدور حول الأذرع الأربع بترتيب النقاط المضيئة، وتصل إلى النهاية عند عودتها إلى الوسط.","board.ng":"اتبع النقاط حتى آخر مربع، صاحب النقطة الكبيرة"},
   };
   const PAT = { 0: [0, 0, 0, 0, 0], 1: [0, 0, 1, 0, 0], 2: [1, 0, 0, 0, 1], 3: [1, 0, 1, 0, 1], 4: [1, 1, 0, 1, 1], 10: [1, 1, 1, 1, 1] };
-  /* the pages (patolli/tour.js PAGES): rule, p0 / p1 = the positions of your pieces (red, near) and the rival's (the rest wait),
+  /* the pages (board/patolli/tour.js PAGES): rule, p0 / p1 = the positions of your pieces (red, near) and the rival's (the rest wait),
      rolls = the throws that come up, in order; check(m, k) → text key of a wrong choice; kind = a special task */
   const PAGES = [
     { id: 'intro', rule: 'bell', p0: [], p1: [], kind: 'mine' },
@@ -260,7 +260,7 @@
       st = res.state; st.turn = 0; kit.sync(st); labels();
       ok(P().id + '.ok');
     }
-    // why a piece cannot move with this throw (patolli/tour.js why())
+    // why a piece cannot move with this throw (board/patolli/tour.js why())
     function why(from) {
       if (from === 0) return n !== 1 ? T('need1') : T('noMove');
       const to = from + n, R = RL();
@@ -319,7 +319,7 @@
     };
     document.addEventListener('keydown', onKey, true);
     requestAnimationFrame(() => el.classList.add('on'));
-    // the game's rules and words (patolli/engine.js, patolli/tour.js), then the board
+    // the game's rules and words (board/patolli/engine.js, board/patolli/tour.js), then the board
     say('…'); $('[data-a=back]').style.visibility = 'hidden'; $('[data-a=next]').disabled = true;
     loadJS(BASE + EV, () => !!window.PatolliEngine).then(() => loadJS(BASE + TV, () => !!window.PatolliTour)).then(() => {
       if (stopped) return; E = window.PatolliEngine; TX = window.PatolliTour && PatolliTour._TX;

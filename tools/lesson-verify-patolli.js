@@ -1,6 +1,6 @@
-// tools/lesson-verify-patolli.js — パトリのレッスン（patolli/lessons.json、ベルの復元の v2）の厳しい検証（2026-11-24、担当C、3D対応）。tools/lesson-verify.js patolli から呼ぶ。
-// ①② 手の問題は、その局面から到達できる全局面（全出目・全応手・腕の先のもう一度）を patolli/tools/patolli_exact.c（gcc でその場でコンパイル）で
-//    解き直し、全合法手の勝率を保存値 ev と照合。C の手の生成が patolli/engine.js と同じことも、小さい局面で JavaScript 版（solver）と照合する。
+// tools/lesson-verify-patolli.js — パトリのレッスン（board/patolli/lessons.json、ベルの復元の v2）の厳しい検証（2026-11-24、担当C、3D対応）。tools/lesson-verify.js patolli から呼ぶ。
+// ①② 手の問題は、その局面から到達できる全局面（全出目・全応手・腕の先のもう一度）を board/patolli/tools/patolli_exact.c（gcc でその場でコンパイル）で
+//    解き直し、全合法手の勝率を保存値 ev と照合。C の手の生成が board/patolli/engine.js と同じことも、小さい局面で JavaScript 版（solver）と照合する。
 // ③④⑤⑥⑦⑧・選択問題の答えと誤答の説明（追22）・32通りの数え上げ（追23）・ヒントの印（追7）・勝率の文なし（追16）・14言語・
 // 追33（もう一度投げる手のあとに相手の次の投げの確率を言わない：パトリの理由は確率を相手の投げに使わない＝n.home の通り数は自分の目）。
 // opt.noExact：①の解き直しを省く（壊したデータの検出テスト用）
@@ -8,9 +8,9 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 module.exports = function patolli(opt = {}) {
-  const E = require(path.join(ROOT, 'patolli/engine.js')), F = require(path.join(ROOT, 'patolli/tools/patolli_lessfacts.js'));
-  const X = require(path.join(ROOT, 'patolli/tools/patolli_exact.js')), LANGS = require(path.join(ROOT, 'patolli/tools/learn_text_v2.js')).LANGS;
-  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'patolli/lessons.json'), 'utf8'));
+  const E = require(path.join(ROOT, 'board/patolli/engine.js')), F = require(path.join(ROOT, 'board/patolli/tools/patolli_lessfacts.js'));
+  const X = require(path.join(ROOT, 'board/patolli/tools/patolli_exact.js')), LANGS = require(path.join(ROOT, 'board/patolli/tools/learn_text_v2.js')).LANGS;
+  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/patolli/lessons.json'), 'utf8'));
   const out = [], add = (step, q, msg) => out.push({ step, q, msg });
   // 追16：文言に勝率・評価値を書かない（14言語）
   const BAD = /勝率|勝つ見込み|評価値|[Ww]in chance|[Ww]in \{|胜率|勝算|승률|\{a\}\s?%|\{x\}\s?%|%\{a\}|%\{x\}/;
@@ -34,7 +34,7 @@ module.exports = function patolli(opt = {}) {
   if (!opt.noExact) {
     const qs = moveItems.map(q => ({ s: { rule: 'bell', pos: q.s.pos, turn: 0 }, n: q.n, q }));
     X.run(qs, 12000000); qs.forEach(j => exact.set(JSON.stringify([j.q.s.pos, j.q.n]), j.r));
-    // C と patolli/engine.js の一致：小さい局面を JavaScript でも解いて全合法手の勝率をくらべる
+    // C と board/patolli/engine.js の一致：小さい局面を JavaScript でも解いて全合法手の勝率をくらべる
     let checked = 0;
     for (const j of qs.slice().sort((a, b) => (a.r ? a.r.size : 9e9) - (b.r ? b.r.size : 9e9))) { if (!j.r || j.r.size > 250000 || checked >= 3) continue; const J = X.solver(); checked++;
       for (const e of J.moves(S(j.q.s), j.q.n)) { const b = j.r.mv[e.m.from + '-' + e.m.to]; if (b == null || Math.abs(e.v - b) > 1e-6) add('exact', 0, `C と JS の勝率がちがう ${e.v} ≠ ${b}`); } }
@@ -110,7 +110,7 @@ module.exports = function patolli(opt = {}) {
     (L.ramp || []).forEach((r, i) => { if (r.k === 'try' && r.kind !== 'choice') move(L, r, 'ramp' + i, 3); if (r.k === 'try' && r.kind === 'choice') choice(L, r, 'ramp' + i); if (r.k === 'explain' && r.seq && r.seq.length) move(L, Object.assign({}, r, { ok: r.seq }), 'ramp' + i, 3); });
   }
   // 追22（2D）：patolli/app-learn.js が選ぶ問題の誤答で説明（ngo）を出す
-  { const src = fs.readFileSync(path.join(ROOT, 'patolli/app-learn.js'), 'utf8'); if (!/it\.ngo/.test(src)) add('2D', 0, '追22 patolli/app-learn.js が誤答の説明（ngo）を出さない'); }
+  { const src = fs.readFileSync(path.join(ROOT, 'board/patolli/app-learn.js'), 'utf8'); if (!/it\.ngo/.test(src)) add('2D', 0, '追22 board/patolli/app-learn.js が誤答の説明（ngo）を出さない'); }
   // ⑤ 全局面（問題・準備・見本・ルール説明）：駒の位置を1つずつくらべて4つ以上ちがう（出目の違いも1つ）
   const items = [];
   V2.forEach(L => { (L.problems || []).forEach((q, i) => q.s && items.push({ s: q.s, n: q.n || 0, where: L.id + '#' + (i + 1) })); (L.ramp || []).forEach((r, i) => r.s && r.kind !== 'choice' && !(r.k === 'explain' && !(r.seq && r.seq.length)) && items.push({ s: r.s, n: r.n || 0, where: L.id + '/ramp' + i })); });

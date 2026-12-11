@@ -404,7 +404,7 @@
     return T(id + '.k');
   };
   const ALL = PAGES.map(P => Object.assign({ title: () => T(P.id + '.t'), body: () => `<p>${T(P.id + '.b')}</p>` + (TX.ja[P.id + '.n'] ? `<p class="ptt-note">${T(P.id + '.n')}</p>` : ''), task: taskOf(P.id), teardown }, P));
-  ALL.unshift({ id: 'intro', title: () => T('intro.t'), body: '', html: () => RuleTour.intro({ lang: lang(), img: '../images/patolli.webp', origin: T('intro.origin'), players: T('intro.players'), time: T('intro.time'), history: T('intro.hist'), win: T('intro.win'), culture: T('intro.cult') }) });
+  ALL.unshift({ id: 'intro', title: () => T('intro.t'), body: '', html: () => RuleTour.intro({ lang: lang(), img: '../../images/patolli.webp', origin: T('intro.origin'), players: T('intro.players'), time: T('intro.time'), history: T('intro.hist'), win: T('intro.win'), culture: T('intro.cult') }) });
 
   /* ---------------- 入口 ---------------- */
   function ensure(mount) {

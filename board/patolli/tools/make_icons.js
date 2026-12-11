@@ -6,7 +6,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright-core');
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   for (const [k, w, h] of [['card', 1200, 900], ['atlas', 512, 512]]) {
     const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage();
-    await p.goto('http://localhost:8811/patolli/tools/icon.html?k=' + k); await p.waitForTimeout(500);
+    await p.goto('http://localhost:8811/board/patolli/tools/icon.html?k=' + k); await p.waitForTimeout(500);
     await p.locator('#' + k).screenshot({ path: `/tmp/patolli-${k}.png`, omitBackground: true });
   }
   await b.close();

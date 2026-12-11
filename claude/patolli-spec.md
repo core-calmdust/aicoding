@@ -1,4 +1,4 @@
-# パトリ（patolli/）設計仕様
+# パトリ（board/patolli/）設計仕様
 
 世界のボドゲ大百科のヒストリカル枠。アステカの賭けのレースゲーム。構造の手本は同じ「サイコロのレース」の `board/ur/`（ウル王朝のゲーム）。
 状態：**ALPHA で公開**（2026-11-16、大百科とトップページに登録。§6）。
@@ -56,10 +56,10 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - AI：期待値探索（投げ d 回先）＋手数の見積もりによる形勢。Lv.1〜7＝手のあと0投、8〜15＝1投、16〜19＝2投、20＝3投先まで読む（1投読むだけで勝率 約65〜75%、2投目はベルでは差なし・広く知られたルールで65%、3投目は 52〜53%。Lv.20 の1手は平均 3〜4 ミリ秒）。弱いレベルは勝率差のソフトマックスでばらつく。
 - 検査：`node tools/selftest.js`（盤の形、ルールの要点、宝の総数が変わらないこと、自動対局が必ず終わること）。
 
-## 4. 画面（2D版 `patolli/`、2026-11-16。`board/ur/` を土台に移植。3D は §5、大百科への登録は §6）
+## 4. 画面（2D版 `board/patolli/`、2026-11-16。`board/ur/` を土台に移植。3D は §5、大百科への登録は §6）
 ### ファイル
 - `index.html`（画面と CSS）、`app.js`（対局・豆・宝の支払い・棋譜・設定・レート戦）、`app-learn.js`（ルール／レッスン／パズルの入口と進行）、`board2d.js`（盤・駒・豆。画像なしの SVG）、`worker.js`（AIの手・ヒント・振り返りを Worker で）、`landtabs.js`（スマホ横持ちの並び。下記）、`coach.js`＋`coach-i18n.js`、`rvbox.js`＋`rv-i18n.js`（振り返り・PC の振り返りボックスと検討）、`tour.js`（ルール）、`i18n.js`（`tools/gen_i18n.js` が作る）、`lessons.json`・`puzzles.json`・`lux.json`、`online.js`・`online-ui.js`・`online.css`・`i18n-online.js`・`firebase-config.js`（オンライン。下記）。
-- 道具 `patolli/tools/`：`selftest.js`（エンジン）、`learn_common.js`・`gen_puzzles.js`・`audit_puzzles.js`・`gen_lessons.js`・`check_lessons.js`、`learn_i18n.js`（レッスン・パズル・豆知識の ja・en 以外の12言語の表）、`rate_levels.js`（レート戦の各レベルのレート）、`gen_i18n.js`、`board2d-demo.html`、`icon.html`＋`make_icons.js`（仮アイコン）。
+- 道具 `board/patolli/tools/`：`selftest.js`（エンジン）、`learn_common.js`・`gen_puzzles.js`・`audit_puzzles.js`・`gen_lessons.js`・`check_lessons.js`、`learn_i18n.js`（レッスン・パズル・豆知識の ja・en 以外の12言語の表）、`rate_levels.js`（レート戦の各レベルのレート）、`gen_i18n.js`、`board2d-demo.html`、`icon.html`＋`make_icons.js`（仮アイコン）。
 - 保存キー：`aicoding-patolli`（設定・対局）、`aicoding-patolli-rated`、`aicoding-patolli-lessons`、`aicoding-patolli-puzzles`、`aicoding-patolli-daily`、`aicoding-patolli-rules`（ルールの進み）・`aicoding-patolli-rules-seen`、`aicoding-patolli-pz-last`／`-pz-tab`／`-ls-cat`、戦績は `atlas-rec-patolli`。
 
 ### 配色
@@ -91,7 +91,7 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - **スマホの横持ち**（`landtabs.js` → `html.pt-land`、ur の横持ちの並びを正方形の盤に合わせた移植。メディアクエリは ur と同じ）：盤は左に**高さいっぱいの正方形**（右の欄に 236px は残す）。右の欄は上から タイトル・メニュー（アイコンだけ。ルール・レッスン・パズルはタブへ）・相手・自分・状態（投げるボタン）。右端にタブの列（コーチ／形勢・棋譜／ルール・レッスン／戦績／オンライン）。タブの箱は右の欄の上に引き出しで出て、盤にかからない幅なら開いたまま盤で遊べる（かかる狭い画面では盤のタップで閉じる）。レッスン・パズルの間は、そのカードを右の欄に出したままにしてタブの列を隠す。手の送り（◀▶）は右の欄のいちばん下。ur の「縦持ちのまま横画面にする」ボタンは入れていない（盤が正方形なので得がない）。
 - スマホ縦のレッスン・パズルのカードは、どちらも**タイトルとメニューの下・盤のすぐ上**（共通ルール「パズルカードを盤の上に」。以前はパズルだけタイトルより上に出ていた）。［次の問題］はアイコンの列の横に入りきらない言語では次の行へ回す。
 - 文字の切れの点検：14言語 ×（対局・設定3タブ・ルール・レッスン一覧／準備／採点・パズル一覧／並び／問題・結果）× 1440×900・390×844・844×390 で、「はみ出して隠れている文字」「…で省略された文字」を機械的に探して 0 件にした（2026-11-16。残してあるのは一覧カードの説明文の行数制限 `-webkit-line-clamp` だけ）。レイアウトや文言を変えたら同じ点検をする。
-- オンライン：`firebase-config.js` が null なので「準備中」。`online.js`・`online-ui.js` は ur の写しで ID だけ変えてある。**対局の通信の形式（豆の鎖・手の記録）はまだウルのまま**なので、Firebase（バックギャモンのプロジェクト `backgammon-multi` の節 `patolli/`）を作るときにパトリ用に直す。
+- オンライン：`firebase-config.js` が null なので「準備中」。`online.js`・`online-ui.js` は ur の写しで ID だけ変えてある。**対局の通信の形式（豆の鎖・手の記録）はまだウルのまま**なので、Firebase（バックギャモンのプロジェクト `backgammon-multi` の節 `board/patolli/`）を作るときにパトリ用に直す。
 - 「はじめての方へ」の文は、`shared/rulesoffer.js` にパトリの行がまだないので `app.js` の `fixRulesOffer()` で差し替えている（共通部品に足したら外す）。
 
 - 設定のデザインタブ：盤6種・駒6種は **PC は 6×1、スマホは 3×2**（5+1 にしない。欄の幅 560px で切り替えるコンテナクエリ）。3D スキンの「3D盤」「3D駒」の列（`#f3D .bdrow`・`.a32-pc3 .bdrow`）も同じ規則に入れてある。
@@ -114,13 +114,13 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - `think` の opts に `rand`（でたらめに指す割合）を足した。`d`・`temp`・`rand` は渡した項目だけがそのレベルの設定を上書きする（PROモード用）。`selftest.js` に「Lv.1＋深さ3 でもでたらめな手が残る／rand:0 で消える」の確認を足した。
 - `think`：ばらつきなし（Lv.19〜20）で勝率がまったく同じ手が並ぶとき、いつも先頭の駒を選んでいて Lv.18 より弱かった（400局で 33.5%）。同点の中から無作為に選ぶようにした。`selftest.js` に Lv.19 対 Lv.18 の確認を足した。
 
-## 5. フル3D（`patolli/?skin=atlas`、2026-11-16。大百科の一覧への登録は §6）
+## 5. フル3D（`board/patolli/?skin=atlas`、2026-11-16。大百科の一覧への登録は §6）
 `board/ur/`・`foxgeese/` と同じ形。2D の DOM 盤（`#frame`）は透明のまま上に残り、タップ・行き先の印・矢印・すき間のラベルと数・支払いで飛ぶ玉はすべて DOM 側。three.js の盤と駒はその下に、DOM 盤とぴったり重ねて描く。
 ### ファイル
 - `atlas/models/patolli.js`（`Table3D.patolli`・`Table3D.MODELS.patolli`）：盤・駒・豆・宝の玉。**画像ファイルは使わず**、色とでこぼこ（法線マップ）は canvas で描く。
 - `atlas/skin/patolli.js`：ページとの橋渡し（`window.PatolliSkin3D`）。
 - `atlas/tables3d.js`：`BOARDS.patolli`・`PIECES.patolli`・盤の名前 `NG.patolli`（14言語）・`BG2D.patolli`。
-- `patolli/index.html` の末尾：`?skin=atlas` のとき three.js → `table3d.js` → `tables3d.js` → `skin/common.js` → `models/patolli.js` → `skin/patolli.js` の順に読む。読めなければ 2D のまま。先頭に読み込み中の幕（`atlas/skin/loading.js`）。
+- `board/patolli/index.html` の末尾：`?skin=atlas` のとき three.js → `table3d.js` → `tables3d.js` → `skin/common.js` → `models/patolli.js` → `skin/patolli.js` の順に読む。読めなければ 2D のまま。先頭に読み込み中の幕（`atlas/skin/loading.js`）。
 - サムネイル：`atlas/img/boardic-patolli-<盤>.webp`（真上から盤だけ・512）、`board-patolli-<盤>.webp`（斜めから駒つき・640×480）、`pc3-patolli-<駒>.webp`（駒の寄り・640×428）。どれも `atlas/tools/boardicon.html?game=patolli&look=<盤>[&pcs=<駒>&w=&h=&el=52]`（駒の寄りは `&cam=2.45,2.3,-.5,2.5,.12,-2.56`）で描いて webp にする。
 ### 座標
 - ワールドの1＝2D の SVG の 100（枠は 10×10、盤は 9.92×9.92）。x＝右、z＝手前。マスの位置は**エンジンの腕の長さから**作る（`RULES[rule].arm`：bell 7＝60マス、popular 6＝52マス）ので、ルールを変えると盤を作り直す。すき間の置き場（待ち・上がり・宝・豆）は `board2d.js` の `traySlot`・`SPOT` と同じ数字。
@@ -140,7 +140,7 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - 横持ちのタブの列の名前は、列の幅に入らない言語では隠れる（`landtabs.js` の `fit()`。3D スキンは字が太いので、ロシア語の「Статистика」はアイコンだけになる）。
 - 確認：844×390・568×320（ja・ar・ru）で、DOM 盤と 3D 盤のずれ 0px、豆を投げて駒を進められること。
 
-### フック（`patolli/app.js` の「3D skin hooks」）
+### フック（`board/patolli/app.js` の「3D skin hooks」）
 - `PatolliSkin3D.sync(state, view, shown)`：`renderBoard()` のたび。`shown`＝宝の支払いを見せている間の、払う前の宝（`shownState()`）。駒（両側・両方向・待ち・上がり）、宝の山、豆を写す。
 - `PatolliSkin3D.animateMove(side, from, to, { capture, speed })`：道なりに1マスずつ跳ねて進む（腕の先を回り、中央を通る。待ち・上がりのすき間へは大きな弧）。取り（広く知られたルール）は、取られた駒が持ち主の待ちへ弧を描いて戻る。
 - `PatolliSkin3D.animateRoll(d)`：豆を投げる。
@@ -152,19 +152,19 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 ## 6. 大百科・トップページへの登録（2026-11-16、ALPHA。ウル・狐とガチョウと同じ形）
 - **台帳**：`shared/atlas.js` の GAMES（`alpha: true`、cat `hist`・also `race`、色 `#12a4b8`、released 2026-11-16、tags＝historical・ai・rated・daily・lessons・puzzles・variants・mobile。オンラインは Firebase 未作成なので `online` タグなし）と READ。total＝パズル200・レッスン9。名前は14言語（ja「パトリ」／en「Patolli」／zh・zh-TW「帕托利」／ko「파톨리」／ru「Патолли」／hi「पटोली」／ar「باتولي」）。
 - **出典の書き分け**（§0）：ござに液状ゴムで描いた盤は**デュランだけ**。小石（赤6・青6）は**デュランとサアグン**、豆は**両方**（数は違う）。紹介文（`tour.js` の `intro.hist` → `about.patolli`・ヒストリアの origin・`mapdata.js`）と年表はこの区別で書く。
-- **文言の出どころ（大事）**：歴史・ルールの文は**新しく書かず、2D版の文をそのまま使う**（`patolli/tour.js` の紹介3文と各ページ、`patolli/lux.json` の豆知識9つ、`patolli/i18n.js` の対局の文言）。こうして 2D・3D・ヒストリア・ボスの台詞が同じ内容・同じ確からしさになる。直すときは 2D 側を先に直し、下の各ファイルの同じ文も合わせる。
+- **文言の出どころ（大事）**：歴史・ルールの文は**新しく書かず、2D版の文をそのまま使う**（`board/patolli/tour.js` の紹介3文と各ページ、`board/patolli/lux.json` の豆知識9つ、`board/patolli/i18n.js` の対局の文言）。こうして 2D・3D・ヒストリア・ボスの台詞が同じ内容・同じ確からしさになる。直すときは 2D 側を先に直し、下の各ファイルの同じ文も合わせる。
   - `atlas/i18n.js` の `about.patolli`＝紹介の「歴史」＋対局設定の注「ルールは R.C.ベル（1960）の復元と、現代に広まっているルール。当時のルールは伝わっていません。」（`ng.credit`。カードの説明欄は5行ぶんの高さしかないので、ほかのゲームと同じ長さに収める）、`hist.patolli`＝「文化」＋豆知識「当時のルールは残っていない／ベルの1960年の復元」。
   - 新しく書いたのは枠の短い言葉だけ：一覧の一言（`atlas/gamelist-i18n.js`）、トップページの説明（`index.html` の `pt.title`・`pt.desc`）、更新情報の1行（`shared/atlas-updates.js`、14言語とも「（ALPHA）」）、ヒストリアの見出し・年表の行・案内役のひとこと、ボスの名前と肩書き。
-- **読み込み**：`atlas/lazy.js` に `models/patolli.js`・`games/patolli-kit.js`・`games/patolli.js`・`rules/patolli.js`。`atlas/app.js` の R3 と FULL_SKIN。レート戦タブは「相手：AI」だけで、押すとフル機能版（`patolli/?skin=atlas&mode=rated`）が開く（`online` タグがなく RTG にもないゲームの共通の動き）。
+- **読み込み**：`atlas/lazy.js` に `models/patolli.js`・`games/patolli-kit.js`・`games/patolli.js`・`rules/patolli.js`。`atlas/app.js` の R3 と FULL_SKIN。レート戦タブは「相手：AI」だけで、押すとフル機能版（`board/patolli/?skin=atlas&mode=rated`）が開く（`online` タグがなく RTG にもないゲームの共通の動き）。
 - **3Dの道具箱**（`atlas/games/patolli-kit.js`、`window.PatolliKit.make(Table3D, opts)`）：ちゃぶ台対局とルールコースの共用。盤（`Table3D.patolli.board`、ルールを変えると作り直す `setRule`）、駒（`sync`・1マスずつ跳ねて進む `move`・取られた駒が待ちへ戻る）、豆5個（`roll`・`restBeans`、コース用に中央で大きく投げる `beansBig`）、宝の山（`gems`）と支払いの玉（`pay`）、印（`marks`）、タップの判定（`hit`＝マス／待ち・上がりのすき間／豆の場所）、盤の上の文字（`labels`＝宝の数と「待ち」「上がり」。DOM を投影位置に置く。盤が小さいときは数字だけ）。
-- **ちゃぶ台対局**（`atlas/games/patolli.js`）：エンジン（`../patolli/engine.js?v=` と Worker `../patolli/worker.js?v=` は **`patolli/index.html`・`patolli/app.js` と同じ番号**にする。いま 2）をそのまま使う。
+- **ちゃぶ台対局**（`atlas/games/patolli.js`）：エンジン（`../board/patolli/engine.js?v=` と Worker `../board/patolli/worker.js?v=` は **`board/patolli/index.html`・`board/patolli/app.js` と同じ番号**にする。いま 2）をそのまま使う。
   - カードの「種目」＝ベルの復元（size 1・既定）／広く知られたルール（size 2）。フル機能版へは `&size=` で渡る（`atlas/skin/patolli.js` が rule に直す）。相手は AI Lv.1〜20（レートは `RT_LV`、説明は `lvd`）と二人対戦。手番の「先手／後手」＝どちらが先に投げるか。人はいつも手前（赤・side 0）。持ち時間はバックギャモンと同じ一覧（`clock: 'bg'`）。
   - 進め方：［投げる］（豆の場所の横のボタン・HUD のボタン・盤のタップ・スペースキー）→ 光る駒**か、その行き先**を1回タップ（どの駒も1投げで動き方は1つなので、選ぶ→決めるの2段階にしない。待ちの駒は待ちのすき間、上がる駒は上がりのすき間でもよい）。行き先の色＝緑：ふつう／青：腕の先（もう一度）／赤：印のマス（払う）／黄：取る。
   - 動かせない・0 の目は［パス］（1.7秒で自動）。宝の支払いは、エンジンの `ev` を順に、玉が山から山へ飛ぶ → 数字が変わる → 上に説明の帯、で見せる。広く知られたルールの回の切り替え（「第n回」）と破産、ベルの「6個上がり → 場を取る」まで。結果の欄は「終わり方 · 宝 a : b」。AI に自分の駒を取られたときの帯は「取られた！」（`capd`、14言語。自分が取ったときは「取った！」）。対局後も HUD は更新し続ける（上がりの数・勝ち負けの文。ur.js と同じく `stopped` だけで止める）。広く知られたルールの「第n回」は、ふつうは場の名前の上の行（道具箱の `labels` は `\n` で改行）。スマホ横持ち（`pland`）では盤が小さく「あなたの宝」や腕のマスに重なったので、回は HUD の2枚のカードの間に出し、場は「場 0」を1行（`labels` の3つ目に `'r'`）。
   - 待った＝2D と同じく「駒を動かした手」の直前（その目のまま選び直す。パスは飛ばす）。ヒント＝2投げ先の勝率でいちばん良い駒をオレンジで示す。投了・時間切れでも**勝った側が場を取る**（2D の `potAward` と同じ。玉が場から勝者の山へ飛び、結果の欄は「投了 · ○○が場の n を獲得 · 宝 a : b」）。3D駒の切り替え（`atlas-pieces`）に追従。スマホ横持ちはウルと同じ `land: 'side'`。
-  - 文言（`TX`）は `patolli/i18n.js`・`patolli/tour.js` から**キーごとに写したもの**（14言語）。2D の文言を変えたらここも合わせる。
+  - 文言（`TX`）は `board/patolli/i18n.js`・`board/patolli/tour.js` から**キーごとに写したもの**（14言語）。2D の文言を変えたらここも合わせる。
   - 確認用：`window.__ptTable._debug`（`st()`・`phase()`・`legal()`・`force([n,…])`＝次の目を決める・`cell`／`slot`＝画面上の位置）。
-- **3Dルールコース**（`atlas/rules/patolli.js`、案内はダイスン、15ステップ）：2D のルール説明と**同じページ・同じ局面・同じ文**（`patolli/tour.js?v=` の `_TX` を読み込んで使う。番号は `patolli/index.html` と同じにする。いま 4）。紹介（自分の駒＝手前の赤をタップ。「当時のルールは伝わっていない／後世の復元」）→ 盤と道（最後のマスをタップ。注に「R.C.ベルの1960年の復元」）→ 豆（投げて印の数を答える）→ 最初の駒 →「1」で入る → 進む → 駒のいるマスには止まれない → 腕の先でもう一度 → 印のマスは払う → ちょうどで上がる → 動かせないとき（パス＝場へ1）→ 勝ち方 → 広く知られたルール①②③（52マス・「1」で入る／中央で取る／0の目の供え物）。どのステップにも実際の課題があり、目は決めてある。各ページの注（`<ページ>.n`）は本文の下に小さく出す。「盤と道」の本文と「ちがう」の文だけは 3D 用（`B3`、14言語）：2D は道に光る矢印を描くが、3D コースは点の列（最後が大きい点、`kit.marks.path`）なので「光る点」と書く。ページを戻す・進めると世代番号（`gen`）が変わり、動いている駒・豆・玉の続き（`await` の後）は何もせず終わる（道具箱の `kit.cancel()` で動きも止める）。スマホ縦では案内の吹き出しを画面の約35%までにし、長い言語は本文を吹き出しの中でスクロールする。盤はその吹き出しの上に収める（`.rgd` の `data-fit-whole` → `atlas/app.js` の fitStage が「本文4行分」の決まりを使わず吹き出し全体の上に置く。盤の下の自分の待ち・上がりが隠れないように）。
+- **3Dルールコース**（`atlas/rules/patolli.js`、案内はダイスン、15ステップ）：2D のルール説明と**同じページ・同じ局面・同じ文**（`board/patolli/tour.js?v=` の `_TX` を読み込んで使う。番号は `board/patolli/index.html` と同じにする。いま 4）。紹介（自分の駒＝手前の赤をタップ。「当時のルールは伝わっていない／後世の復元」）→ 盤と道（最後のマスをタップ。注に「R.C.ベルの1960年の復元」）→ 豆（投げて印の数を答える）→ 最初の駒 →「1」で入る → 進む → 駒のいるマスには止まれない → 腕の先でもう一度 → 印のマスは払う → ちょうどで上がる → 動かせないとき（パス＝場へ1）→ 勝ち方 → 広く知られたルール①②③（52マス・「1」で入る／中央で取る／0の目の供え物）。どのステップにも実際の課題があり、目は決めてある。各ページの注（`<ページ>.n`）は本文の下に小さく出す。「盤と道」の本文と「ちがう」の文だけは 3D 用（`B3`、14言語）：2D は道に光る矢印を描くが、3D コースは点の列（最後が大きい点、`kit.marks.path`）なので「光る点」と書く。ページを戻す・進めると世代番号（`gen`）が変わり、動いている駒・豆・玉の続き（`await` の後）は何もせず終わる（道具箱の `kit.cancel()` で動きも止める）。スマホ縦では案内の吹き出しを画面の約35%までにし、長い言語は本文を吹き出しの中でスクロールする。盤はその吹き出しの上に収める（`.rgd` の `data-fit-whole` → `atlas/app.js` の fitStage が「本文4行分」の決まりを使わず吹き出し全体の上に置く。盤の下の自分の待ち・上がりが隠れないように）。
 - **ヒストリア**（`atlas/historia/s/patolli.json`＋14言語、案内はダイスン `m-dice`）：§0 の「史料で確か」だけで構成し、段落は 2D の文をそのまま使う。年表＝16世紀（デュランがござとゴムの盤を、デュランとサアグンが小石と豆を記録／スペイン人の禁止）→ 1878〜79年（タイラーのアジア起源**説**）→ 1960年（ベルの復元）→ いま（パチーシとは別々に生まれたとみるのが主流）。「52マス＝暦の52年周期」はカソの解釈・説として書く。**「書かない」一覧（僧が手を焼いた／テオティワカンの紀元前から）は入れていない**。マヤの盤（ティカル・コパン）にも触れていない（十字形の盤の話と混ざるため）。盤の図は十字（`grid`＋`mask`。X形は図を回さず注記で説明）。本文にある「腕の先の丸いマス」は `ends`（外側の角を丸めたマス＋中の輪）、「黒い三角の印のマス」は `tris`（中央向きの黒い三角）で描く（`atlas/historia.js` の grid に足した描き方）。地図のピンは「メキシコ」1つ（spec にある地名だけ。伝わった道筋は史料にないので線は引かない）。`atlas/mapdata.js` にも同じ内容を足した。
 - **ボスと観戦キャラ**（`atlas/npc/roster.js`・`atlas/npc/t/<lang>.js`、14言語）：ボス7体＝マメヒロチュン → ゴザアミピョン → コイシキッキ → キロクジカ（豆は4個と書いた記録者）→ カキカキホー（ござにゴムで描いた盤を書き残した記録者）→ フクゲンベア（1960年にルールを復元）→ マクイルショチトル（賽の神＝UR）。名前に実在の人名は使わず、§0 にない属性（修道士など）も付けない（ほかの言語は roster.js の8言語、es・fr・pt・de・id・tr は英語名）。画像 `images/atlas/av/boss-patolli-<1〜7>-<0〜3>.webp`（`atlas/tools/bosses.html` で描いて 256px に）。豆知識4行は `lux.json` の文（名前の由来・ござとゴムの盤・賭けと身分・ルールは復元）。t2〜t4 にゲームごとの行は要らない。
 - **アトラモ（2026-12-05 ゴルフ水準に作り直し、手順 `claude/atlamo-howto.md`）**：§0 の範囲で、体はどれもこのゲームの道具・記録そのもの（`atlas/avatars/boss/patolli.js`、`node tools/boss-render.js patolli`）。名前は従来のまま、実在の人名・史料にない属性は付けない。
@@ -182,7 +182,7 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - 口調（v：`patolli1`〜`7`、`atlas/npc/v/<lang>/patolli.js`、14言語・各13行）：豆の「チュン」、ござ編みの「ピョン」、小石集めの「キッキ」、記録の紳士、ゴムで描く「ホー」、復元の学者（史料にないことを慎重に語る）、賽の神。称号は `t/<lang>.js` の `bosses.patolli`（まめちしきは従来の4本）。
 - ルールの案内役（2026-12-05）：**ペタテン**（Petaten、zh 草席席）＝生きたござの盤（平たいペタテ、上にゴムで描いたX、豆5つ、豆の手）。画像 `images/atlas/av/petaten-1.webp`（旧ダイスン g-dice）。`atlas/rules/patolli.js` の GUIDE と name、ヒストリアは `historia.js` の GUIDE。
 - **トップページ**：`index.html` の一覧（狐とガチョウの次、`alpha:true`、key `pt`）、アイコン `images/icons/patolli.svg`、JSON-LD。ゲーム一覧のサムネ `atlas/shots/patolli.webp`（`node tools/shots.js patolli`）。
-- **キャッシュ番号**：登録で上げたもの＝`shared/atlas.js`（読み込む全ページ。`patolli/`・`board/loa/`・`deduction/hitblow/` に残っていた古い番号も同じ値にそろえた）、`shared/atlas-updates.js`、`atlas/` の app・lazy・gamelist・gamelist-i18n・historia・worldmap・i18n（`node tools/i18n-split.js`）・npc/roster・npc/npc（中の `V`＝台詞ファイルの番号も）、`atlas/skin/common.js`（npc.js の番号を書いているので、読み込む全ページ）。
+- **キャッシュ番号**：登録で上げたもの＝`shared/atlas.js`（読み込む全ページ。`board/patolli/`・`board/loa/`・`deduction/hitblow/` に残っていた古い番号も同じ値にそろえた）、`shared/atlas-updates.js`、`atlas/` の app・lazy・gamelist・gamelist-i18n・historia・worldmap・i18n（`node tools/i18n-split.js`）・npc/roster・npc/npc（中の `V`＝台詞ファイルの番号も）、`atlas/skin/common.js`（npc.js の番号を書いているので、読み込む全ページ）。
 - 機械的な確認：14言語のキー・{置き換え}・配列の長さの一致と「ja 以外にかなが無い」こと（新しい文言の表すべて）、`node --check`、JSON。
 - **大百科アイコン（2026-11-16）**：`atlas/icons3d.js` の ICONS.patolli を `atlas/tools/icons.html`（1920px で描画）→ `atlas/tools/icon-post.py` で `images/atlas/patolli.webp`（320×320、共通の位置規定どおり）。`atlas/app.js` の R3 に登録、画像の `?v=12`。
 
@@ -190,17 +190,17 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - 大百科：3D卓でのレート戦・パズル・レッスン（いまはフル機能版を開く）、ベルの「進む向き：逆向き」の対局設定（3D卓は同じ向きだけ。道具箱は `state.dir` を見るので、カードに項目を足せば動く）。
 - ルール説明「腕の先でもう一度」（`again`）の局面：相手の駒 40 があなたの 10 と同じマスに重なっている（2D の `tour.js` と 3D コースの共通の局面。ベルは同じマスに止まれないので、相手の位置を別のマスにする。課題が成り立つことを両方で確かめてから直す）。
 - ヒストリア：マヤの盤（古典期前期、ティカル・コパン）をどう扱うか（十字形のパトリとは別系統かもしれないので、いまは書いていない）。
-- オンライン対戦（Firebase `backgammon-multi` の節 `patolli/`、通信の形式をパトリ用に直す）、`shared/rulesoffer.js` へのパトリの行（いまは `app.js` の `fixRulesOffer()`）。
-- 2D の文言を変えたとき、3D 側の写し（`atlas/games/patolli.js` の `TX`、`atlas/i18n.js` の about／hist、ヒストリア、`atlas/npc/t/`）を作り直す道具がない（今回は手元のスクリプトで作った）。必要になったら `patolli/tools/` に置く。
+- オンライン対戦（Firebase `backgammon-multi` の節 `board/patolli/`、通信の形式をパトリ用に直す）、`shared/rulesoffer.js` へのパトリの行（いまは `app.js` の `fixRulesOffer()`）。
+- 2D の文言を変えたとき、3D 側の写し（`atlas/games/patolli.js` の `TX`、`atlas/i18n.js` の about／hist、ヒストリア、`atlas/npc/t/`）を作り直す道具がない（今回は手元のスクリプトで作った）。必要になったら `board/patolli/tools/` に置く。
 
 
 ## パズルの廃止（2026-11-24、ユーザー指示）
 - 双六系のゲームにはパズルを作らない（addendum）。`patolli/puzzles.json` と生成ツール、2D のパズルボタン・一覧のパズルタブ・パズルのカードと一覧ダイアログ（app-learn.js のパズル部分）、shared/atlas.js の puzzles タグとパズル数の集計を削除（デイリーもパズルだったので daily タグと集計も削除）。記録 `aicoding-patolli-puzzles` は消さない。レッスンはそのまま。
 
 ## レッスンの作り直しと3D卓（2026-11-24、担当C、3D未対応ゲームの対応）
-- **厳密な勝率**（ベルの復元）：`patolli/tools/patolli_exact.c`（`patolli_exact.js` が gcc でその場でコンパイル）。ベルの復元は取りがなく勝ち＝先に6個上げること（宝・場は勝ち負けに関係しない）なので、局面＝両者の駒の位置と手番だけ。駒は前にしか進まないので、同じ位置で手番だけ入れかわるパス（0の目・動かせる駒がない）を2元の連立方程式で解き、到達できる全局面（全出目・全応手・腕の先のもう一度）を再帰で厳密に解く（反復なし）。`patolli_exact.js` の `solver()` が engine.js の legalMoves・apply で同じ計算をする JavaScript 版（`tools/lesson-verify.js patolli` が小さい局面で照合）。到達局面の上限は既定 1200万。
+- **厳密な勝率**（ベルの復元）：`board/patolli/tools/patolli_exact.c`（`patolli_exact.js` が gcc でその場でコンパイル）。ベルの復元は取りがなく勝ち＝先に6個上げること（宝・場は勝ち負けに関係しない）なので、局面＝両者の駒の位置と手番だけ。駒は前にしか進まないので、同じ位置で手番だけ入れかわるパス（0の目・動かせる駒がない）を2元の連立方程式で解き、到達できる全局面（全出目・全応手・腕の先のもう一度）を再帰で厳密に解く（反復なし）。`patolli_exact.js` の `solver()` が engine.js の legalMoves・apply で同じ計算をする JavaScript 版（`tools/lesson-verify.js patolli` が小さい局面で照合）。到達局面の上限は既定 1200万。
 - **わかったこと**：ベルの復元では、腕の先・上がりの手と ふつうの手の勝率の差は、たいてい5%未満（残り3個以下どうしの自己対局の局面 5788 を厳密に解くと、主題の手が最善 4680・そのうち2番目と5%以上は 277、腕の先は 73 だけ）。5%以上の差が出るのは、両者とも残り3個ほどの終盤。待ちの駒が残る局面（「1」での入場）は到達局面が数百万〜数千万で、勝負もほぼ決まっている（入場が最善でも勝率 2%など）ため、今回は作れなかった。
-- **作り直し**：`patolli/tools/gen_pool_v2.js`（自己対局の局面のうち、合法手3以上・主題の手がちょうど1つでほかはふつうの手、残りの駒が少ない順に厳密に解いたプール）→ `gen_lessons_v2.js`（`patolli_lessfacts.js` の基準：①最善が厳密に1位 ②2番目と5%以上 ③合法手3以上 ④主題の手・ほかの手は「もう一度・上がり・入場・印のマス」のどれでもない ⑤ルール説明・ほかの問題と駒4か所以上ちがう ⑥差の大きい順 ⑦⑧不正解の手すべてに盤の事実の理由（その手 x→y では腕の先でない＝番が相手に移る／緑の f→t なら腕の先でもう一度、{f}の駒は残り{n}マスで ちょうど{n}が要る＝32通り中{k}通り））。勝率は書かない（追16）。文言は `learn_text_v2.js`（14言語）。印のマスの罰は勝ち負けを変えないので理由に使わない（正解が印のマスに止まる問題は作らない）。
+- **作り直し**：`board/patolli/tools/gen_pool_v2.js`（自己対局の局面のうち、合法手3以上・主題の手がちょうど1つでほかはふつうの手、残りの駒が少ない順に厳密に解いたプール）→ `gen_lessons_v2.js`（`patolli_lessfacts.js` の基準：①最善が厳密に1位 ②2番目と5%以上 ③合法手3以上 ④主題の手・ほかの手は「もう一度・上がり・入場・印のマス」のどれでもない ⑤ルール説明・ほかの問題と駒4か所以上ちがう ⑥差の大きい順 ⑦⑧不正解の手すべてに盤の事実の理由（その手 x→y では腕の先でない＝番が相手に移る／緑の f→t なら腕の先でもう一度、{f}の駒は残り{n}マスで ちょうど{n}が要る＝32通り中{k}通り））。勝率は書かない（追16）。文言は `learn_text_v2.js`（14言語）。印のマスの罰は勝ち負けを変えないので理由に使わない（正解が印のマスに止まる問題は作らない）。
 - 選択問題（豆の確率）：「1」・5個とも印（10）・黄色い輪の駒が腕の先に止まる・3マス以上・次の投げで上がれる、を32通りの数え上げで。誤答ごとに説明（ngo：「x は『v』が出る確率」／その確率になる目はない／少なすぎ／多すぎ）。答えの位置はかたよらせない。
 - **作り直したレッスン**（`v2: true`）：豆の確率・腕の先でもう一度・ちょうどの目で上がる。「1」が出たら入れる・まとめ・広く知られたルールの4本は前の版のまま（勝率の理由文・合法手2つ：3D卓の一覧に出さない）。広く知られたルールは取りと宝の破産・回の持ち越しがあり、勝ち負けの厳密な解き方は別に考える。
 - 2D：選ぶ問題の誤答で説明（ngo）を出す（追22）。`tools/check_lessons.js` は v2 のレッスンの手を2〜3投げ先の読みで確かめない（厳密な検証は lesson-verify.js）。

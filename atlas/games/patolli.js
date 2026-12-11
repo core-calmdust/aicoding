@@ -1,15 +1,15 @@
 /* =====================================================================
    Patolli on the portal (claude/patolli-spec.md).
-   · The board card: levels Lv.1–20 (ratings = the game's RT_LV, patolli/app.js; descriptions = its lvd lines), who starts,
+   · The board card: levels Lv.1–20 (ratings = the game's RT_LV, board/patolli/app.js; descriptions = its lvd lines), who starts,
      種目 = the full game's two rule sets (size 1 Bell's reconstruction — the default · 2 the popular rules; the full game
      takes it as &size=, atlas/skin/patolli.js).
-   · Table play (ちゃぶ台で遊ぶ): the game's own engine and AI (../patolli/engine.js on the page, ../patolli/worker.js for the
-     AI — the same files and cache keys as patolli/index.html), vs the AI or two players on one device. You are always the near
+   · Table play (ちゃぶ台で遊ぶ): the game's own engine and AI (../board/patolli/engine.js on the page, ../board/patolli/worker.js for the
+     AI — the same files and cache keys as board/patolli/index.html), vs the AI or two players on one device. You are always the near
      side (red, engine side 0). Throw the five beans, tap a piece (or its destination): every piece has one move per throw.
      The stakes are heaps of beads with their numbers; a payment flies from heap to heap. Extra throws, passes, the round
      change and bankruptcy of the popular rules, 待った · ヒント · 投了.
-   · Rated games, lessons and puzzles: the full game (patolli/?skin=atlas; no online play yet, so レート戦 = vs the AI there).
-   The words below (TX) are the full game's own (patolli/i18n.js, patolli/tour.js — copied per key, 14 languages), so both
+   · Rated games, lessons and puzzles: the full game (board/patolli/?skin=atlas; no online play yet, so レート戦 = vs the AI there).
+   The words below (TX) are the full game's own (board/patolli/i18n.js, board/patolli/tour.js — copied per key, 14 languages), so both
    say the same thing; change them there first.
    ===================================================================== */
 (function () {
@@ -46,14 +46,14 @@
     "hi": ["पहला खेल","नियम जानता है","कुछ खेल खेले हैं","नियमित खिलाड़ी","मज़बूत खिलाड़ी","विशेषज्ञ","उस्ताद"],
     "ar": ["أول مباراة","يعرف القواعد","لعب بضع مباريات","لاعب معتاد","لاعب قوي","خبير","أستاذ"],
   };
-  // the game's measured rating of each AI level (patolli/app.js RT_LV)
+  // the game's measured rating of each AI level (board/patolli/app.js RT_LV)
   const RATING = [0, 500, 520, 540, 605, 625, 675, 700, 750, 780, 815, 895, 940, 1020, 1095, 1190, 1315, 1395, 1480, 1635, 1700];
   const tx = l => TX[l] || TX.en;
   function levelInfo(n, lang) {
     const d = tx(lang).lvd, w = WHO[lang] || WHO.en;
     return { name: 'Lv.' + n, desc: d[n <= 3 ? 0 : n <= 7 ? 1 : n <= 15 ? 2 : 3], rating: RATING[n], who: w[n <= 2 ? 0 : n <= 5 ? 1 : n <= 8 ? 2 : n <= 11 ? 3 : n <= 15 ? 4 : n <= 18 ? 5 : 6] };
   }
-  const BASE = '../patolli/', EV = '?v=2';   // same files (and cache keys) as patolli/index.html
+  const BASE = '../board/patolli/', EV = '?v=2';   // same files (and cache keys) as board/patolli/index.html
   let engP = null;
   function loadEngine() {
     if (window.PatolliEngine) return Promise.resolve(window.PatolliEngine);
@@ -84,7 +84,7 @@
   const PAT = { 0: [0, 0, 0, 0, 0], 1: [0, 0, 1, 0, 0], 2: [1, 0, 0, 0, 1], 3: [1, 0, 1, 0, 1], 4: [1, 1, 0, 1, 1], 10: [1, 1, 1, 1, 1] };
 
   /* ================= lesson mode (ctx.pz, 2026-11-24 担当C) =================
-     A position from patolli/lessons.json (Bell's rules) on the 3D mat for atlas/lessons3d.js (DATA.patolli, atlas/ls-patolli.js):
+     A position from board/patolli/lessons.json (Bell's rules) on the 3D mat for atlas/lessons3d.js (DATA.patolli, atlas/ls-patolli.js):
      the five beans at rest showing the throw, the player moves one piece (tap it — or where it lands, the waiting tray to enter,
      the home tray to bear off), ctx.pz.moved(from, info) judges it.
        ctx.pz = { patolli: { s: { rule, pos }, n, marks, lock }, ready(), moved(from, info) }
@@ -527,7 +527,7 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  // table: true — ちゃぶ台で遊ぶ (AI / two players, start() above); フル機能 and レート戦 open patolli/?skin=atlas
+  // table: true — ちゃぶ台で遊ぶ (AI / two players, start() above); フル機能 and レート戦 open board/patolli/?skin=atlas
   window.Atlas3D.patolli = { online: { lazy: 'olboard', board: true }, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, land: 'side', tableModes: ['ai', 'pvp'], clock: 'bg', kindFirst: true, sizes: [1, 2], size0: 1, sizeLabel: l => tx(l).rules,
     sizeName: (z, l) => tx(l).rn[(+z || 1) - 1], optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: tx(l).rd[(+v || 1) - 1] } : null, kindArt, levelInfo, start, SND, TX };   // SND, TX: shared with the rules course (atlas/rules/patolli.js)
 })();

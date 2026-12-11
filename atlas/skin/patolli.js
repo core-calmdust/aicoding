@@ -1,5 +1,5 @@
 /* =====================================================================
-   Patolli — portal skin (patolli/?skin=atlas)
+   Patolli — portal skin (board/patolli/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, lessons, puzzles, review, the coach, both
    rule sets …). This file:
      • draws the 3D board (atlas/models/patolli.js: six boards, six sets of pieces — the ids are the 2D page's own designs,
@@ -343,7 +343,7 @@ html.atlas-patolli #poolInfo b{color:#2b3044!important}
     if (d && d.join('') !== shownFaces) restBeans(d);
   }
 
-  /* ---------- the hooks the page calls (patolli/app.js "3D skin hooks") ---------- */
+  /* ---------- the hooks the page calls (board/patolli/app.js "3D skin hooks") ---------- */
   window.PatolliSkin3D = {
     is3d: is3,
     sync(s, view, shown) {

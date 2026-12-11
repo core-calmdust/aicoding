@@ -2,7 +2,7 @@
 // 14言語（ja en zh zh-TW ko es fr pt de ru tr id hi ar）。OVER には全言語を同じキーで書く（ja・en は読みやすい形、ほかの12言語は1言語1行）。
 // 文言を足す・変えるときは14言語すべてに入れる（キーが欠けるとこのスクリプトが止まる）。言語メニューは app.js の SUPPORTED と index.html の #langSel。
 const fs = require('fs'), path = require('path');
-global.window = {}; require('../../board/ur/i18n.js'); const UR = window.I18N;
+global.window = {}; require('../../ur/i18n.js'); const UR = window.I18N;
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const DROP = k => /^(land\.|lv\.|rule\.(finkel|blitz|masters)|bd\.(museum|restored|wood|clay)|pcs\.(orig|ivory|wood|gold)|fx\.(rosette|capAgain|passZero)|lsc\.|tray\.)/.test(k);
 const OVER = {
