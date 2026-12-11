@@ -622,12 +622,12 @@ const st1 = fbSong({
   secs: [
     { chart: 'Abmaj7 Bb', pad: ['F-F-F-F-F-F-F---', 'F-F-F-F-F-F-F-F-'], padI: 'pw', padV: 8, chop: ['5.5.5...3.4.5...', '4.4.3...2.3.5.4.'],
       bass: ['1---1---1---1-a-', '1---1---1-8-1---'], tri: ['1-------1-------', '1-------1-------'], drums: DR.drop(0) + DR.drop(1) },
-    // the stop-time hits climb (こあ「タッタッタと切れるところを音程あげるなどして盛り上げて」): G minor, A-flat, B-flat, C minor,
-    // each a wide stab a step higher, then a two-octave run up into the verse over the snare roll, the counter a third below
-    { chart: 'Gm7 Cm7', raw: { P2: ' @fs_m7 v11 =55 16 r8 @fs_maj7 v12 =56 16 r8 @fs_M v13 =58 16 r16 @fs_m7 v14 =60 8 r4 r8 @pw_m7 v6 =60 1',
-      S: ' @sawb v15 =43 16 r8 =44 16 r8 =46 16 r16 =48 8 r4 r8 r1', T: ' =31 16 r8 =32 16 r8 =34 16 r16 =36 8 r4 r8 r1',
+    // the stop-time hits climb (こあ「タッタッタと切れるところを音程あげるなどして盛り上げて」「タッタッタ！の3発で」):
+    // G minor, B-flat, and C minor held and accented, then a two-octave run up into the verse over the snare roll, the counter a third below
+    { chart: 'Gm7 Cm7', raw: { P2: ' @fs_m7 v11 =55 16 r8 @fs_M v12 =58 16 r8 @fs_m7 v14 =60 8 r2 @pw_m7 v6 =60 1',
+      S: ' @sawb v15 =43 16 r8 =46 16 r8 =48 8 r2 r1', T: ' =31 16 r8 =34 16 r8 =36 8 r2 r1',
       V2: ' r1' + fbLead('@ctrS v8 o5 e-16 f16 g16 a-16 v9 b-16 o6 c16 d16 e-16 v10 f16 g16 a-16 b-16 v11 o7 c16 d16 e-16 f16 |') },
-      drums: dgrid({ k: 'x..x..x.x.......', S: 'x..x..x.x.......', c: 'x.......x.......' }) + DR.roll16() },
+      drums: dgrid({ k: 'x..x..x.........', S: 'x..x..x.........', c: 'x.....x.........' }) + DR.roll16() },
     S_(VERSE, { chart: 'Abmaj7 Bb Gm7 Cm7 Abmaj7 Bb Bmaj7|Db Ebadd9|Bbsus4', drums: drums8('half') }),
     S_(DROP, { chart: 'Abmaj7 Bb Gm7 Cm7 Bmaj7 Db Abmaj7|Bb Cm7|Bbsus4', drums: drums8('drop') }),
     S_(CLIMAX, { chart: 'Fm7 Gm7 Abmaj7 Bb Fm7 Gm7 Amaj7|B Bbsus4|Bb', drums: drums8('climax') }),
@@ -637,7 +637,7 @@ const st1 = fbSong({
     S_(CLIMAX, { chart: 'Abmaj7 Bb Gm7 Cm7 Bmaj7 Db Abmaj7|Bb Cm7|Bbsus4', drums: drums8('climax') }),
   ],
   keys: [[36, 43, 2]],
-  lead: s1B.replace(/^\*o6/, 'v14 *o6').split('|').slice(0, 2).join('|') + '| v14 o6 b-16 r8 o7 c16 r8 d16 r16 *e-8 r4 r8 | v11 o5 g16 a-16 b-16 o6 c16 v12 d16 e-16 f16 g16 v13 a-16 b-16 o7 c16 d16 v14 e-16 f16 g16 a-16 | L ' +
+  lead: s1B.replace(/^\*o6/, 'v14 *o6').split('|').slice(0, 2).join('|') + '| v14 o6 b-16 r8 o7 d16 r8 *e-8 r2 | v11 o5 g16 a-16 b-16 o6 c16 v12 d16 e-16 f16 g16 v13 a-16 b-16 o7 c16 d16 v14 e-16 f16 g16 a-16 | L ' +
     'v13 r8 o5 e-8 a-8 b-8 o6 `c4 e-8 c8 | o5 b-4. a-8 b-8 o6 d8 f8 d8 | o6 d4 `f4 e-8 d8 o5 b-8 g8 | o5 b-2 r8 g8 b-8 o6 c8 |' +
     'o6 e-4. d8 e-8 g8 b-8 g8 | o6 f4. e-8 d8 e-8 f8 a-8 | o6 /a+4 f+8 d+8 a-8 o7 d-8 o6 b-8 a-8 | o6 g4 f8 e-8 f4 `b-4 |' +
     'v14 ' + s1B +
