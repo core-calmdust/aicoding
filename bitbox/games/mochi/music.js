@@ -13,6 +13,15 @@ const ins = (name, o) => { I.push(Object.assign({ name }, o)); };
 ins('none', { vol: [0] });
 // leads
 ins('lead', Object.assign(sus([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 9, 9, 9, 9, 8], [7, 5, 3, 1, 0]), { duty: [2, 2, 1] }));
+// the same lead voice with expression (こあ「主旋律もデューティ比を細かく・部分的に高速アルペジオ」):
+// leadD — held notes move their timbre: 25% → 12.5% → thin → back; leadA — a fast octave/fifth arpeggio burst
+// that settles on the note; leadAD — burst then the duty sweep; leadG — a short scoop up into the note
+const LEAD_V = [13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 9, 9, 9, 9, 8], LEAD_R = [7, 5, 3, 1, 0];
+const DSWEEP = [2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 2, 2, 1, 1, 1];
+ins('leadD', Object.assign(sus(LEAD_V, LEAD_R), { duty: DSWEEP, dutyLoop: 5 }));
+ins('leadA', Object.assign(sus(LEAD_V, LEAD_R), { duty: [1, 1, 2], arp: [12, 12, 7, 7, 0, 0, 12, 12, 7, 7, 0, 0, 12, 7, 0] }));
+ins('leadAD', Object.assign(sus(LEAD_V, LEAD_R), { duty: [1, 1, 1, 1, 1, 1, 2, 2].concat(DSWEEP), dutyLoop: 13, arp: [12, 12, 7, 7, 0, 0, 12, 12, 7, 7, 0] }));
+ins('leadG', Object.assign(sus(LEAD_V, LEAD_R), { duty: [2, 2, 1], pit: [-24, 8, 8, 8] }));
 ins('lead12', Object.assign(sus([12, 14, 13, 12, 11, 11, 10, 10, 10, 9, 9, 9, 9, 8], [6, 4, 2, 1, 0]), { duty: [1, 0] }));
 ins('leadS', Object.assign(sus([14, 13, 12, 11, 10, 9, 8, 7, 7, 6, 6, 5], [3, 1, 0]), { duty: [2, 1] }));       // staccato-ish
 ins('pluck', { vol: [13, 11, 9, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 0], duty: [1] });
@@ -118,6 +127,31 @@ function arps(chart, pats, base, prefix) {
   return out;
 }
 const rest = n => ' r1'.repeat(n);
+// express(): walk a hand-written lead line and give its plain @lead notes expression by their length and place —
+// a phrase that starts after a rest scoops in (leadG), quarter notes sweep their duty (leadD), and the long notes
+// that end phrases alternate between a fast arpeggio burst into a duty sweep (leadAD) and a plain duty sweep.
+function express(src) {
+  const toks = src.split(/(\s+)/); let inst = '', cur = '', afterRest = true, longN = 0, out = '';
+  const NOTE = /^([a-g])([+\-#]*)(\d*)(\.*)$/;
+  let deflen = 8;
+  for (const t of toks) {
+    if (/^\s*$/.test(t)) { out += t; continue; }
+    if (t[0] === '@') { inst = t.slice(1); cur = inst; out += t; continue; }
+    if (/^l\d+$/.test(t)) deflen = +t.slice(1);
+    if (t[0] === 'r' && /^r\d*\.*$/.test(t)) { afterRest = true; out += t; continue; }
+    const m = NOTE.exec(t);
+    if (!m || inst !== 'lead') { out += t; if (m) afterRest = false; continue; }
+    const L = m[3] ? +m[3] : deflen, dots = m[4].length;
+    const beats = (4 / L) * (dots ? 1.5 : 1);
+    let want = 'lead';
+    if (beats >= 1.5) want = (longN++ % 2) ? 'leadD' : 'leadAD';
+    else if (beats >= 1) want = 'leadD';
+    else if (afterRest && L <= 8) want = 'leadG';
+    if (want !== cur) { out += '@' + want + ' '; cur = want; }
+    out += t; afterRest = false;
+  }
+  return out;
+}
 
 /* ---------------- arranging helpers (2026-12-11 rework: こあ「アルペジオに表情を・ボイシングを広く・副旋律を」) ----------------
    The accompaniment is written out note by note instead of leaning on the arp instruments, so it can
@@ -222,13 +256,13 @@ function bassline(chart, pats, base) {
 const F_MAJ = [5, 7, 9, 10, 0, 2, 4], D_MAJ = [2, 4, 6, 7, 9, 11, 1], G_MIN = [7, 9, 10, 0, 2, 3, 5, 6], E_MIN = [4, 6, 7, 9, 11, 0, 2, 3];
 const TT_A = 'F Dm Bb C F Dm Bb|C F';
 const TT_B = 'Bb C Am Dm Bb C Gm7 C';
-const ttP1 = 'L @lead v13 ~3,5 ' +
+const ttP1 = express('L @lead v13 ~3,5 ' +
     // A
     'o4 a8 o5 c8 d8 f8 g4 f8 d8 | o5 a4 g8 f8 d4 r8 c8 | o5 d8 f8 g8 a8 g8 f8 d8 f8 | o5 g4. a8 g4 r4 |' +
     'o4 a8 o5 c8 d8 f8 g4 a8 o6 c8 | o6 d4 c8 o5 a8 g4 f8 g8 | o5 b-8. a16 f8 d8 c8. d16 f8 g8 | o5 f2 r4 c8 d8 |' +
     // B
     'o5 f4. d8 f8 g8 a4 | o5 g4. e8 c8 d8 e4 | o5 e8 f8 g8 a8 o6 c4 o5 a4 | o5 a8 g8 f8 d8 f4 r4 |' +
-    'o5 d8 f8 a8 o6 c8 d4 c8 o5 a8 | o5 g8 a8 g8 e8 c4 r8 c8 | o5 d8. f16 g8 a8 o6 c8. d16 c8 o5 a8 | o5 g2 c8 d8 e8 g8';
+    'o5 d8 f8 a8 o6 c8 d4 c8 o5 a8 | o5 g8 a8 g8 e8 c4 r8 c8 | o5 d8. f16 g8 a8 o6 c8. d16 c8 o5 a8 | o5 g2 c8 d8 e8 g8');
 const title = {
   t16: 7,
   P1: ttP1,
@@ -271,7 +305,7 @@ const s1melB = 'o5 d4. o4 b8 o5 d8 e8 g8 f+8 | o5 e4. c+8 o4 a8 b8 o5 c+8 e8 | o
 const s1melC = 'o4 b8 o5 e8 g8 b8 a8 g8 e8 d8 | o5 c+8 e8 f+8 a8 g+8 f+8 c+8 o4 b8 | o4 b8 o5 d8 g8 b8 a8 g8 f+8 e8 | o5 a4 e4 c+4 o4 a4 |' +
   'o5 e8. g16 b8 o6 e8 d8 o5 b8 g8 e8 | o5 f+8. a16 o6 c+8 f+8 e8 c+8 o5 a8 f+8 | o5 g8 b8 o6 d8 e8 c+8 o5 a8 e8 c+8 | o5 a2 r2 |';
 const S1_ALL = S1_A + ' ' + S1_A2 + ' ' + S1_B + ' ' + S1_C;
-const st1P1 = rest(2) + ' L @lead v13 ~2,6 ' + s1melA + s1melA2 + ' @lead12 v8 k12 ' + s1melB + ' k0 @lead v12 ' + s1melC;
+const st1P1 = express(rest(2) + ' L @lead v13 ~2,6 ' + s1melA + s1melA2 + ' @lead12 v8 k12 ' + s1melB + ' k0 @lead v12 ' + s1melC);
 const st1 = {
   t16: 6,
   P1: st1P1,
@@ -306,7 +340,7 @@ const s2melB = 'o5 c4 e-4 g4. f8 | o5 f+4 d8 e-8 d4 c8 o4 a8 | o4 b-4 o5 d4 g4. 
 const s2melC = 'o5 g8 r8 g8 a8 b-8 r8 a8 g8 | o5 a8 r8 a8 g8 f8 r8 e-8 d8 | o5 f8 r8 f8 g8 a8 r8 g8 f8 | o5 g2 r2 |' +
   'o5 b-8 r8 b-8 o6 c8 d8 r8 c8 o5 b-8 | o6 c8 r8 c8 o5 b-8 a8 r8 g8 f8 | o5 f+8 a8 o6 d8 c8 o5 a8 f+8 d8 c8 | o5 d4 r4 r2 |';
 const S2_ALL = S2_A + ' ' + S2_B + ' ' + S2_A + ' ' + S2_C;
-const st2P1 = rest(2) + ' L @lead v13 ~2,7 ' + s2melA + ' @lead12 v9 k12 ' + s2melB + ' k0 @lead v13 ' + s2melA + ' @leadS v12 ' + s2melC;
+const st2P1 = express(rest(2) + ' L @lead v13 ~2,7 ' + s2melA + ' @lead12 v9 k12 ' + s2melB + ' k0 @lead v13 ' + s2melA + ' @leadS v12 ' + s2melC);
 const st2 = {
   t16: 6,
   P1: st2P1,
@@ -340,7 +374,7 @@ const s3melA2 = s3A1 + 'o6 c4 o5 b8 a8 b4. a8 | o5 e2 r4 o4 b4 |';
 const s3melB = 'o5 g8 e8 g8 o6 c8 o5 b4 g4 | o5 a8 f+8 a8 o6 d8 c4 o5 a4 | o5 b8 f+8 b8 o6 d8 c+4 o5 b4 | o5 b2 g4 e4 |' +
   'o5 e8 g8 o6 c8 e8 d4 c4 | o6 d8 c8 o5 a8 f+8 a4 o6 d4 | o6 d+4. o5 b8 f+4 a4 | o5 b2 a4 f+4 |';
 const S3_ALL = S3_A + ' ' + S3_A2 + ' ' + S3_B;
-const st3P1 = rest(2) + ' L @lead v14 ~3,5 ' + s3melA + s3melA2 + ' @lead v13 ' + s3melB;
+const st3P1 = express(rest(2) + ' L @lead v14 ~3,5 ' + s3melA + s3melA2 + ' @lead v13 ' + s3melB);
 const st3 = {
   t16: 5,
   P1: st3P1,
@@ -401,7 +435,7 @@ const entry = {
 };
 // all five stages cleared
 const ALLC = 'F Dm Bb C F Dm Bb|C F';
-const acP1 = '@lead v14 ~3,5 o4 a8 o5 c8 d8 f8 g4 f8 d8 | o5 a4 g8 f8 d4 r8 c8 | o5 d8 f8 g8 a8 g8 f8 d8 f8 | o5 g4. a8 g4 r4 | o4 a8 o5 c8 d8 f8 g4 a8 o6 c8 | o6 d4 c8 o5 a8 g4 f8 g8 | o5 a8. g16 f8 d8 c8. d16 f8 g8 | o5 f1';
+const acP1 = express('@lead v14 ~3,5 o4 a8 o5 c8 d8 f8 g4 f8 d8 | o5 a4 g8 f8 d4 r8 c8 | o5 d8 f8 g8 a8 g8 f8 d8 f8 | o5 g4. a8 g4 r4 | o4 a8 o5 c8 d8 f8 g4 a8 o6 c8 | o6 d4 c8 o5 a8 g4 f8 g8 | o5 a8. g16 f8 d8 c8. d16 f8 g8 | o5 f1');
 const allclear = {
   t16: 7, loop: false,
   P1: acP1,
