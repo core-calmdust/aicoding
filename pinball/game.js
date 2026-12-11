@@ -296,6 +296,8 @@
   addEventListener('resize', resize); resize();
   let last = performance.now(), fps = 60, frames = 0, fpsT = 0;
   const CAP = qs.has('hz') ? +qs.get('hz') : 60;
+  // the pace: the table's physics runs a little slower than real time (a floatier, readable ball; every path stays the same)
+  const PACE = qs.has('pace') ? +qs.get('pace') : (T.meta.pace || 1);
   function frame(nowMs) {
     requestAnimationFrame(frame);
     if (nowMs - last < 1000 / CAP - 2) return;
@@ -305,7 +307,7 @@
     if (!paused) {
       // the plunger: held → pull over ~0.9 s (eased)
       if (held.plunger.size && started) { plungeK = Math.min(1, plungeK + dt / .9); world.plungerPull(Math.pow(plungeK, .85)); }
-      const evs = world.step(dt); P1 = performance.now();
+      const evs = world.step(dt * PACE); P1 = performance.now();
       for (const e of evs) { rules.event(e); if (audio) audio.event(e); if (e.type === 'sw' && e.dev === 'bumper') { const o = mc.bumpers.find(q => q.b.id === e.id); if (o) o.flash = 1; } if (e.type === 'sw' && e.dev === 'target') { const o = mc.targets.find(q => q.t.id === e.id); if (o) o.hit = 1; } }
       rules.tick(dt, now); if (audio) audio.tick();
       if (started && rules.over) gameOver();

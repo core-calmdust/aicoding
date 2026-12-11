@@ -79,7 +79,12 @@
   function topTex(n, look, fl) {   // fl: the board seen from Black's side (the coordinates turned with it)
     const key = look + n + (fl ? 'f' : ''); if (tops[key]) return tops[key];
     const TT = T(), W = n + 2 * BW, ppu = SZ(LO() ? 110 : 150), Wp = Math.round(W * ppu), o = BW * ppu, F = n * ppu;
-    const c = document.createElement('canvas'); c.width = c.height = Wp; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = c.height = Wp;
+    const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
+    // (2026-12-11) composed ahead for each look, size and side and GPU-compressed (Table3D.ktxOr); else composed here as before
+    return (tops[key] = X.ktxOr ? X.ktxOr('bk' + key, map, draw) : (draw(), map));
+    function draw() {
+    const g = c.getContext('2d');
     const fromImg = !(look === 'maple' || look === 'lacquer');
     const coords = () => {   // the files a… along the near edge, the ranks 1… up the left side (the view of the side below), small and engraved
       g.font = `600 ${Math.round(ppu * .26)}px Georgia, 'Times New Roman', serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -101,13 +106,13 @@
     frameFill(g, look, Wp, ppu);
     if (!fromImg) { drawField(g, n, look, F, o, o); finish(); }
     else { g.fillStyle = look === 'marble' ? '#e8e6e0' : look === 'leather' ? '#2f6a42' : look === 'slate' ? '#9aa0a8' : '#8a6438'; g.fillRect(o, o, F, F); }
-    const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
+    map.needsUpdate = true;
     if (fromImg) Promise.all([loadImg(IMG + 'fr-' + look + '.webp'), loadImg(IMG + 'bd-' + look + '-' + n + '.webp')]).then(([fr, bd]) => {
       if (fr) { const tile = ppu * 3.4; for (let y = 0; y < Wp; y += tile) for (let x = 0; x < Wp; x += tile) g.drawImage(fr, x, y, tile, tile); }
       if (bd) g.drawImage(bd, o, o, F, F);
       finish(); map.needsUpdate = true; if (X.kick) X.kick(300);
     });
-    return (tops[key] = map);
+    }
   }
 
   /* ---------- the slab ---------- */

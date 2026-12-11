@@ -635,14 +635,19 @@
     const key = look + ':' + g.H.toFixed(2);
     let e = TOPS.find(t => t.key === key);
     if (!e) {
-      const m = mats(look), TT = T();
-      const fc = fieldCanvas(look, g), rc = frameCanvas(look, g), ft = tex(fc, 8), rt = tex(rc, 8);
-      const mk = (map, p, rmc) => {
+      const m = mats(look), TT = T(), L = LUX[look], hasRM = !!(L && !L.noRM);
+      // (2026-12-11) the field's and the rails' pictures (and their roughness / metal ones) are GPU-compressed copies when they are
+      // listed (Table3D.ktxOr, atlas/tools/tex-ktx2.js: none of this is drawn then); else drawn here as before
+      const once = f => { let c = null; return () => c || (c = f()); }, fcv = once(() => fieldCanvas(look, g)), rcv = once(() => frameCanvas(look, g));
+      const ko = (k, t, draw) => X.ktxOr ? X.ktxOr(k, t, draw) : (draw(), t), kk = 'bg' + look + g.H.toFixed(2);
+      const pic = (k, t, get) => ko(k, t, () => { t.image = get(); t.needsUpdate = true; });
+      const ft = pic(kk + 'F', tex(cv(4, 4), 8), fcv), rt = pic(kk + 'R', tex(cv(4, 4), 8), rcv);
+      const mk = (map, p, rmk, get) => {
         const mt = new TT.MeshPhysicalMaterial({ map, roughness: p.roughness, clearcoat: p.clearcoat, clearcoatRoughness: p.clearcoatRoughness }); mt.bumpMap = map; mt.bumpScale = p.bump;
-        if (rmc) { const t = new TT.CanvasTexture(rmc); t.anisotropy = 4; mt.roughnessMap = mt.metalnessMap = t; mt.roughness = 1; mt.metalness = 1; mt.envMapIntensity = 1.15; }
+        if (hasRM) { const t = pic(rmk, new TT.CanvasTexture(cv(4, 4)), () => RM.get(get())); t.anisotropy = 4; mt.roughnessMap = mt.metalnessMap = t; mt.roughness = 1; mt.metalness = 1; mt.envMapIntensity = 1.15; }
         return mt;
       };
-      e = { key, field: mk(ft, m.field, RM.get(fc)), rail: mk(rt, m.top, RM.get(rc)) };
+      e = { key, field: mk(ft, m.field, kk + 'Fm', fcv), rail: mk(rt, m.top, kk + 'Rm', rcv) };
       TOPS.unshift(e);
       while (TOPS.length > 3) { const old = TOPS.pop(); [old.field, old.rail].forEach(mt => { mt.map.dispose(); if (mt.roughnessMap) mt.roughnessMap.dispose(); mt.dispose(); }); }
     }

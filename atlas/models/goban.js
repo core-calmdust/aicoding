@@ -39,12 +39,16 @@
     if (cv[key]) return cv[key];
     const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d'), W, H, c); return (cv[key] = c);
   }
+  // c: the canvas, or a function that draws it (then the picture may be a GPU-compressed copy instead: KO)
   function tex(key, c, srgb = true, wrap = false) {
     if (tx[key]) return tx[key];
-    const TT = T(), t = new TT.CanvasTexture(c); t.anisotropy = 8; if (srgb) t.encoding = TT.sRGBEncoding;
+    const TT = T(), f = typeof c === 'function', t = new TT.CanvasTexture(f ? document.createElement('canvas') : c); t.anisotropy = 8; if (srgb) t.encoding = TT.sRGBEncoding;
     if (wrap) t.wrapS = t.wrapT = TT.RepeatWrapping;
+    if (f) KO(key, t, () => { t.image = c(); t.needsUpdate = true; });
     return (tx[key] = t);
   }
+  // (2026-12-11) Table3D.ktxOr: the picture of a key listed by atlas/tools/tex-ktx2.js is read GPU-compressed and not drawn
+  const KO = (key, t, draw) => X.ktxOr ? X.ktxOr(key, t, draw) : (draw(), t);
   function KL(X) {
     const makeNoise = X.makeNoise, TAU = Math.PI * 2;
     const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -492,6 +496,8 @@
     const key = 'gbP' + look + n + (layer || ''); if (ptex[key]) return ptex[key];
     const TT = T(), Wd = SZ(layer === 'bump' ? 1024 : 2048), c = document.createElement('canvas'); c.width = c.height = Wd;
     const t = new TT.CanvasTexture(c); t.anisotropy = 8; if (layer !== 'bump' && layer !== 'mr') t.encoding = TT.sRGBEncoding;
+    // (2026-12-11) composed ahead for each look and size and GPU-compressed (Table3D.ktxOr): no picture to fetch, nothing to compose
+    return (ptex[key] = KO(key + '-' + margin, t, () => {
     const g = c.getContext('2d'), L = PLOOK[look];
     if (layer === 'bump') { drawGrid(g, Wd, n, margin, L, 'bump'); t.needsUpdate = true; }
     else if (layer === 'mr') {   // roughness (G) / metalness (B): the surface's own map, the gold grid on it
@@ -507,7 +513,7 @@
       im.src = GB3 + 'surf-' + look + (X.coarse || X.lite ? '-h' : '') + '.webp' + GB3V;
       g.fillStyle = '#888'; g.fillRect(0, 0, Wd, Wd);
     }
-    return (ptex[key] = t);
+    }));
   }
 
   /* ---------- 沈金: gold hairline landscapes on black urushi ---------- */
@@ -551,16 +557,16 @@
       o.bottom = M({ color: L.bottom, roughness: .8 });
       return (mats[key] = o);
     }
-    const top = tex('gbTop' + n, topCanvas(n, margin)), bump = tex('gbTopB' + n, topBump(n, margin), false);
+    const top = tex('gbTop' + n + '-' + margin, () => topCanvas(n, margin)), bump = tex('gbTopB' + n + '-' + margin, () => topBump(n, margin), false);
     o.top = M({ map: top, bump: false, roughness: .42, clearcoat: .2, clearcoatRoughness: .35 });
     o.top.bumpMap = bump; o.top.bumpScale = .0035;
     if (look === 'kaya') {
       o.sides = [0, 1, 2, 3].map(s => {
-        const k = 'gbKs' + s, c = kayaSide(k, 1536, 480, 31 + s * 7, s % 2 === 1);   // front / back: flame grain; left / right: end grain
+        const k = 'gbKs' + s, c = () => kayaSide(k, 1536, 480, 31 + s * 7, s % 2 === 1);   // front / back: flame grain; left / right: end grain
         const m = M({ map: tex(k, c), bumpScale: .0025, roughness: 1, clearcoat: .45, clearcoatRoughness: .22 });
-        m.roughnessMap = tex(k + 'R', cv[k + 'R'], false); return m;
+        m.roughnessMap = tex(k + 'R', () => (c(), cv[k + 'R']), false); return m;
       });
-      o.leg = M({ map: tex('gbLegK', kayaGrain('gbLegK', 256, 512, 5, { ring: 5 }), true, true), bumpScale: .002, roughness: .4, clearcoat: .35, clearcoatRoughness: .3 });
+      o.leg = M({ map: tex('gbLegK', () => kayaGrain('gbLegK', 256, 512, 5, { ring: 5 }), true, true), bumpScale: .002, roughness: .4, clearcoat: .35, clearcoatRoughness: .3 });
       o.bottom = M({ color: 0xb98a46, roughness: .8 });
     } else {
       // (2026-11-13, the user: 伝統工芸品の質に) the four faces are 蒔絵 pictures made like the shogi 蒔絵 board's (atlas/tools/shogi-tex.html
@@ -651,7 +657,7 @@
     const TT = T();
     const m = color === 1
       ? M({ color: 0x1b1b1d, roughness: .36, clearcoat: .35, clearcoatRoughness: .42, sheen: new TT.Color(0x2a2a2e) })
-      : M({ map: tex('gbShell', shellCanvas()), bump: false, roughness: .26, clearcoat: .55, clearcoatRoughness: .18 });
+      : M({ map: tex('gbShell', () => shellCanvas()), bump: false, roughness: .26, clearcoat: .55, clearcoatRoughness: .18 });
     return (stoneMats[color] = m);
   }
   /* ---------- stone sets (2026-11-15): six per game, each with a shape and finish of its own ----------
@@ -731,9 +737,9 @@
   }
   function bowlMats() {
     if (mats.bowl) return mats.bowl;
-    const side = M({ map: tex('gbBowlS', sideGrainCanvas('gbBowlS', 21), true, true), bumpScale: .002, roughness: .34, clearcoat: .55, clearcoatRoughness: .25 });
-    const top = M({ map: tex('gbBowlT', ringCanvas('gbBowlT', 23)), bumpScale: .002, roughness: .34, clearcoat: .55, clearcoatRoughness: .25 });
-    const inner = M({ map: tex('gbBowlS', sideGrainCanvas('gbBowlS', 21), true, true), color: 0xc9a07a, bumpScale: .002, roughness: .6 });
+    const side = M({ map: tex('gbBowlS', () => sideGrainCanvas('gbBowlS', 21), true, true), bumpScale: .002, roughness: .34, clearcoat: .55, clearcoatRoughness: .25 });
+    const top = M({ map: tex('gbBowlT', () => ringCanvas('gbBowlT', 23)), bumpScale: .002, roughness: .34, clearcoat: .55, clearcoatRoughness: .25 });
+    const inner = M({ map: tex('gbBowlS', () => sideGrainCanvas('gbBowlS', 21), true, true), color: 0xc9a07a, bumpScale: .002, roughness: .6 });
     return (mats.bowl = { side, top, inner });
   }
   // the heap under the loose top stones: a tile of packed stone tops (light crowns, dark seams) used as colour × bump,
@@ -758,7 +764,7 @@
   const heapMats = {};
   function heapMat(color) {   // the stones' own finish (same roughness / clearcoat), tinted by the packed-tops tile
     if (heapMats[color]) return heapMats[color];
-    const TT = T(), t = tex(color === 1 ? 'gbHeap' : 'gbHeapW', heapCanvas(color !== 1), true, true);
+    const TT = T(), t = tex(color === 1 ? 'gbHeap' : 'gbHeapW', () => heapCanvas(color !== 1), true, true);
     const m = color === 1
       ? M({ map: t, color: 0x222226, bumpScale: .006, roughness: .4, clearcoat: .3, clearcoatRoughness: .45, sheen: new TT.Color(0x2a2a2e) })
       : M({ map: t, color: 0xffffff, bumpScale: .004, roughness: .26, clearcoat: .55, clearcoatRoughness: .18 });

@@ -230,8 +230,13 @@
     // the glints: the pure white facets and the coloured fire, alone, as an emissive picture
     const c3 = document.createElement('canvas'); c3.width = c3.height = N; const e = new TT.CanvasTexture(c3); e.encoding = TT.sRGBEncoding; e.wrapS = e.wrapT = TT.RepeatWrapping;
     const glints = () => { try { const g = c.getContext('2d').getImageData(0, 0, N, N), D = g.data; for (let i = 0; i < D.length; i += 4) { const mx = Math.max(D[i], D[i + 1], D[i + 2]), mn = Math.min(D[i], D[i + 1], D[i + 2]); if (!((mn === 255) || (mx - mn > 22 && mx > 120))) { D[i] = D[i + 1] = D[i + 2] = 0; } } c3.getContext('2d').putImageData(g, 0, 0); e.needsUpdate = true; } catch (x) {} };
-    paint(c, 'pave', p, () => { glints(); a.needsUpdate = b.needsUpdate = true; if (X.kick) X.kick(300); }, c2);
-    glints(); a.needsUpdate = b.needsUpdate = true;
+    // (2026-12-11) the three drawn ahead and GPU-compressed (Table3D.ktxOr); any missing → drawn here as before
+    let drawn = false;
+    const draw = () => { if (drawn) return; drawn = true;
+      paint(c, 'pave', p, () => { glints(); a.needsUpdate = b.needsUpdate = true; if (X.kick) X.kick(300); }, c2);
+      glints(); a.needsUpdate = b.needsUpdate = true; };
+    const KO = (k, t) => X.ktxOr ? X.ktxOr(k, t, draw) : (draw(), t);
+    KO('chPv' + key, a); KO('chPv' + key + 'B', b); KO('chPv' + key + 'G', e);
     return (paveTex[key] = { map: a, bump: b, glow: e });
   }
   const mats = {};

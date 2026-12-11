@@ -278,19 +278,27 @@
     const key = look + '|' + rule; if (tops.has(key)) { const v = tops.get(key); tops.delete(key); tops.set(key, v); return v; }
     const TT = T(), K = LK[look], P = paths(rule);
     const S = SZ(LO() ? 1792 : 1536), c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d'), k = S / SV; g.setTransform(k, 0, 0, k, S / 2, S / 2);
-    ground(g, S, look, true); places(g, K, true); track(g, P, K, look, true, S);
-    if (look === 'hide' || look === 'codex') grain(g, S, look === 'hide' ? .14 : .08, 1.2);   // the paint takes the surface's grain
     const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
-    const NS = SZ(LO() ? 1024 : 1024), hc = document.createElement('canvas'); hc.width = hc.height = NS;
-    const hg = hc.getContext('2d'), hk = NS / SV; hg.setTransform(hk, 0, 0, hk, NS / 2, NS / 2);
-    ground(hg, NS, look, false); places(hg, K, false); track(hg, P, K, look, false, NS);
-    const nm = new TT.CanvasTexture(normalFrom(hc, K.nrm)); nm.anisotropy = 4;
+    const nm = new TT.CanvasTexture(document.createElement('canvas')); nm.anisotropy = 4;
+    // (2026-12-11) both drawn ahead for each look and rule and GPU-compressed (Table3D.ktxOr); else drawn here as before
+    KO('pt' + look + '-' + rule, map, () => {
+      const g = c.getContext('2d'), k = S / SV; g.setTransform(k, 0, 0, k, S / 2, S / 2);
+      ground(g, S, look, true); places(g, K, true); track(g, P, K, look, true, S);
+      if (look === 'hide' || look === 'codex') grain(g, S, look === 'hide' ? .14 : .08, 1.2);   // the paint takes the surface's grain
+      map.needsUpdate = true;
+    });
+    KO('pt' + look + '-' + rule + 'N', nm, () => {
+      const NS = SZ(LO() ? 1024 : 1024), hc = document.createElement('canvas'); hc.width = hc.height = NS;
+      const hg = hc.getContext('2d'), hk = NS / SV; hg.setTransform(hk, 0, 0, hk, NS / 2, NS / 2);
+      ground(hg, NS, look, false); places(hg, K, false); track(hg, P, K, look, false, NS);
+      nm.image = normalFrom(hc, K.nrm); nm.needsUpdate = true;
+    });
     const v = { map, nm };
     tops.set(key, v);
     while (tops.size > 2) { const [k0, v0] = tops.entries().next().value; tops.delete(k0); v0.map.dispose(); v0.nm.dispose(); if (mats['top' + k0]) { mats['top' + k0].dispose(); delete mats['top' + k0]; } }
     return v;
   }
+  const KO = (key, t, draw) => X.ktxOr ? X.ktxOr(key, t, draw) : (draw(), t);
   function normalFrom(hc, strength) {
     const Wd = hc.width, H = hc.height, src = hc.getContext('2d').getImageData(0, 0, Wd, H).data, h = new Float32Array(Wd * H);
     for (let i = 0; i < Wd * H; i++) h[i] = src[i * 4] / 255;

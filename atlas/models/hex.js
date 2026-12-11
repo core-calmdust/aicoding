@@ -29,10 +29,11 @@
   function tex(key, W, H, draw, o = {}) {
     if (tx[key]) return tx[key];
     const TT = T(), c = document.createElement('canvas'); c.width = W; c.height = H;
-    draw(c.getContext('2d'), W, H);
     const t = new TT.CanvasTexture(c); t.anisotropy = 8; if (o.srgb !== false) t.encoding = TT.sRGBEncoding;
     t.wrapS = t.wrapT = TT.RepeatWrapping;
-    return (tx[key] = t);
+    // (2026-12-11) a key listed by atlas/tools/tex-ktx2.js: its GPU-compressed copy, not drawn (Table3D.ktxOr)
+    const paint = () => { draw(c.getContext('2d'), W, H); t.needsUpdate = true; };
+    return (tx[key] = X.ktxOr ? X.ktxOr('hx' + key, t, paint) : (paint(), t));
   }
   // light veneer, fibres along x, growth rings and a fiddleback shimmer across the grain (tinted per wood by vertex colour)
   function veneerTex() {

@@ -351,6 +351,11 @@
     g.putImageData(a, 0, 0); return rc;
   }
   function tex(c, srgb) { const TT = T(), t = new TT.CanvasTexture(c); t.encoding = srgb ? TT.sRGBEncoding : TT.LinearEncoding; t.anisotropy = 8; return t; }
+  // (2026-12-11) a big board picture drawn only when atlas/tools/tex-ktx2.js has not baked a GPU-compressed copy (Table3D.ktxOr)
+  function lazyTex(key, srgb, make) {
+    const t = tex(document.createElement('canvas'), srgb), draw = () => { t.image = make(); t.needsUpdate = true; };
+    return X.ktxOr ? X.ktxOr(key, t, draw) : (draw(), t);
+  }
   // nacre: a thin-film shimmer on the shell (mask in the roughness map's R): the hue turns with the viewing angle and the growth
   // layers; it tints the reflections and, faintly, the lit colour. PC: a clearcoat over the shell only (clearcoatMap = the same texture);
   // phones / lite: the standard shader with the same cheap tint (no clearcoat)
@@ -379,21 +384,21 @@
   let TOPT = null, SIDET = null;
   function topTextures() {
     if (TOPT) return TOPT;
-    const cw = SZ(3072), ch = Math.round(cw * D / W), nw = SZ(2048), nh = Math.round(nw * D / W), rw = SZ(1024), rh = Math.round(rw * D / W);
-    const c = canvas(cw, ch); paintTop(c.getContext('2d'), cw, 'c');
-    const hc = canvas(nw, nh); paintTop(hc.getContext('2d', RF), nw, 'h');
-    const rc = canvas(nw, nh); paintTop(rc.getContext('2d', RF), nw, 'r');
-    const mc = canvas(nw, nh); paintTop(mc.getContext('2d', RF), nw, 'm');
-    return (TOPT = { map: tex(c, true), normal: tex(normalFrom(hc, 1.1 * nw / 2048), false), rough: tex(packRM(rc, mc), false) });
+    const cw = SZ(3072), ch = Math.round(cw * D / W), nw = SZ(2048), nh = Math.round(nw * D / W);
+    const pt = (w, h, k, o) => { const c = canvas(w, h); paintTop(c.getContext('2d', o), w, k); return c; };
+    return (TOPT = {
+      map: lazyTex('urTop', true, () => pt(cw, ch, 'c')),
+      normal: lazyTex('urTopN', false, () => normalFrom(pt(nw, nh, 'h', RF), 1.1 * nw / 2048)),
+      rough: lazyTex('urTopR', false, () => packRM(pt(nw, nh, 'r', RF), pt(nw, nh, 'm', RF))) });
   }
   function sideTextures() {
     if (SIDET) return SIDET;
     const cw = SZ(6144), ch = SZ(192), nw = SZ(4096), nh = SZ(128);
-    const c = canvas(cw, ch); paintSide(c.getContext('2d'), cw, ch, 'c');
-    const hc = canvas(nw, nh); paintSide(hc.getContext('2d', RF), nw, nh, 'h');
-    const rc = canvas(nw, nh); paintSide(rc.getContext('2d', RF), nw, nh, 'r');
-    const mc = canvas(nw, nh); paintSide(mc.getContext('2d', RF), nw, nh, 'm');
-    return (SIDET = { map: tex(c, true), normal: tex(normalFrom(hc, .9), false), rough: tex(packRM(rc, mc), false) });
+    const ps = (w, h, k, o) => { const c = canvas(w, h); paintSide(c.getContext('2d', o), w, h, k); return c; };
+    return (SIDET = {
+      map: lazyTex('urSide', true, () => ps(cw, ch, 'c')),
+      normal: lazyTex('urSideN', false, () => normalFrom(ps(nw, nh, 'h', RF), .9)),
+      rough: lazyTex('urSideR', false, () => packRM(ps(nw, nh, 'r', RF), ps(nw, nh, 'm', RF))) });
   }
 
   /* ---------- geometry ---------- */
