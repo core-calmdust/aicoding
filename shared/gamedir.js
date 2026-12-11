@@ -80,5 +80,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'molereversi': 'board/molereversi',
   'botao': 'board/botao',
   'sudoku': 'puzzle/sudoku',
+  'jailbreak': 'puzzle/jailbreak',
   /*MOVED-END*/
 });

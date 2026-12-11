@@ -971,7 +971,7 @@ function shareBtn(m) {
 function shareOpen(r) {
   const T = GNAME[lang] || GNAME.en;
   let av = ''; try { av = A.inmateSVG(DB.icon) || ''; } catch (e) {}
-  ShareCard.open({ id: 'jailbreak', lang, color: '#f26b1d', color2: '#ffe28a', brandColor: '#b94a0c', pic: '../images/atlas/jailbreak.webp', game: T, tag: r.tag, head: r.head, sub: r.sub, name: DB.name || '', avatar: av,
+  ShareCard.open({ id: 'jailbreak', lang, color: '#f26b1d', color2: '#ffe28a', brandColor: '#b94a0c', pic: '../../images/atlas/jailbreak.webp', game: T, tag: r.tag, head: r.head, sub: r.sub, name: DB.name || '', avatar: av,
     text: `${T} ${r.line}`, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'jailbreak-slider.png', toast });
 }
 function resultAct(a) {
