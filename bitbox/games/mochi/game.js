@@ -510,12 +510,15 @@ const G = {
       let n = 0;
       for (const e of all) {
         if (e.st === 'kicked' || e.st === 'wait' || e.type === 'oni' || e.jumped === S.frame) continue;
-        const a = Ph.wdx(ox, e.x), b = Ph.wdx(P.x, e.x), crossed = a * b <= 0 && ox !== P.x && Math.abs(a) < 40;
-        if (crossed && P.y < e.y - 12 && P.y > e.y - 48 && !e.over) { e.over = 30; n++; if (S.tut) S.tut.hop = 1; }
+        // crossed: Pyon's side of it flipped since the last frame, whoever moved (she may jump straight up as it walks under)
+        const a = e.rel != null ? e.rel : Ph.wdx(ox, e.x), b = Ph.wdx(P.x, e.x), crossed = a * b <= 0 && a !== b && Math.abs(a) < 40;
+        if (crossed && P.y < e.y - 12 && P.y > e.y - 48 && !e.over) { e.over = 30; n++; }
+        // the hop lesson passes on any clean jump over it, not only one high enough to score (こあ 2026-12-11「スコアが入る感じで飛ばないと進まない」)
+        if (S.tut && crossed && P.y < e.y - 6 && P.y > e.y - 64) S.tut.hop = 1;
       }
       if (n) { const pts = n === 1 ? 100 : n === 2 ? 300 : 600; this.addScore(pts, P.x, P.y - 24, 'x'); Chip.sfx('item'); }
     }
-    for (const e of all) if (e.over > 0) e.over--;
+    for (const e of all) { if (e.over > 0) e.over--; e.rel = Ph.wdx(P.x, e.x); }
     // contact
     if (P.inv) return;
     const hit = (e, r) => Math.abs(Ph.wdx(e.x, P.x)) < r && Math.abs((e.y - 6) - (P.y - 6)) < r + 1;
@@ -718,7 +721,7 @@ const G = {
   },
   stepTut(left) {
     const S = this.S, T = S.tut, g = this.def().goal;
-    if (!T.ok && ((g === 'dango' && left === 0) || (g === 'hop' && T.hop) || (g === 'kick' && T.kick))) {
+    if (!T.ok && S.mode === 'play' && ((g === 'dango' && left === 0) || (g === 'hop' && T.hop) || (g === 'kick' && T.kick))) {
       T.ok = 1; T.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, y: S.P.y - 26, t: 70, n: 'OK!', c: 'm' }); this.sparkle(S.P.x, S.P.y - 8, 10); if (this.onTut) this.onTut();
     }
     if (T.ok) S.P.inv = Math.max(S.P.inv || 0, 2);   // nothing can spoil a lesson already passed
