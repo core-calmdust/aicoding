@@ -308,7 +308,7 @@
       o += `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .38}" fill="${bl ? '#1f232c' : '#f4f1e8'}" stroke="${bl ? '#05070a' : '#8a8f86'}" stroke-width=".7"/>` + (down ? `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .44}" fill="none" stroke="#d8423a" stroke-width=".9"/>` : ''); }
     return o + '</svg>';
   };
-  // uttt (2026-12-05): a uttt/puzzles.json / lessons.json spec { b: 81 chars '.xo' (m = board × 9 + cell), w: the small boards' owners
+  // uttt (2026-12-05): a board/uttt/puzzles.json / lessons.json spec { b: 81 chars '.xo' (m = board × 9 + cell), w: the small boards' owners
   // 'x' 'o' 'd', f: the board to play (−1 = anywhere), side } — the school slate in chalk: × white, ○ pink, the board(s) to play framed
   window.AtlasMini.uttt = spec => {
     const b = String(spec && spec.b || ''), w = String(spec && spec.w || ''), f = spec && spec.f != null ? +spec.f : -1, B = 26, c = B / 3, X0 = 3;
@@ -954,15 +954,15 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'bt:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/bishop-0.webp',
   };
-  /* ---------- uttt (2026-12-05): uttt/puzzles.json (「N手で大盤に3つ並べる」 w1…w4 · send · free = a win within N against the most
-     stubborn defence, engine duelGood / duelReply; uttt/app.js puzzleMove), the full game's records 'aicoding-uttt-puzzles'
-     { '<theme>-<j>': stars }. Texts: uttt/i18n-ut.js + i18n-ut-more.js (a sandbox), a few lines of スレートン (UTX in start()). ---------- */
+  /* ---------- uttt (2026-12-05): board/uttt/puzzles.json (「N手で大盤に3つ並べる」 w1…w4 · send · free = a win within N against the most
+     stubborn defence, engine duelGood / duelReply; board/uttt/app.js puzzleMove), the full game's records 'aicoding-uttt-puzzles'
+     { '<theme>-<j>': stars }. Texts: board/uttt/i18n-ut.js + i18n-ut-more.js (a sandbox), a few lines of スレートン (UTX in start()). ---------- */
   BOOK.uttt = {
-    url: '../uttt/puzzles.json?v=1', KEY: 'aicoding-uttt-puzzles', LAST: 'aicoding-uttt-pz-last', data: null, I: null,
+    url: '../board/uttt/puzzles.json?v=1', KEY: 'aicoding-uttt-puzzles', LAST: 'aicoding-uttt-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../uttt/i18n-ut.js?v=2'), ld('../uttt/i18n-ut-more.js?v=3')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/uttt/i18n-ut.js?v=2'), ld('../board/uttt/i18n-ut-more.js?v=3')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -2666,7 +2666,7 @@
       }
       p.state = 'answer'; say(btT(p, 'answerDone')); buttons();
     }
-    /* アルティメット三目並べのパズル (2026-12-05; = uttt/app.js puzzleMove). 「N手で大盤に3つ並べる」: the moves that still win within the
+    /* アルティメット三目並べのパズル (2026-12-05; = board/uttt/app.js puzzleMove). 「N手で大盤に3つ並べる」: the moves that still win within the
        moves left are the engine's duelGood (asked in the engine worker, as the 2D); after a right move the defender answers with its most
        stubborn reply (duelReply, gold) and the player goes on. After a move off the solution the defender's reply is played (red) and
        スレートン says what it did (the 2D's pz.why.took / far: the board it won, where it sends you). The right move is never shown by itself.
@@ -2717,7 +2717,7 @@
       Z.mark([{ m: r, cls: 'hl' }]);
       say(B.tx('pz.reply', ctx.lang, { m: utSpot('hl'), n: p.n - p.used })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function utAuto(p) {   // 答え: the solver's line for both sides (uttt/app.js pzAnswer)
+    async function utAuto(p) {   // 答え: the solver's line for both sides (board/uttt/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(utX('show'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -3274,7 +3274,7 @@
         p.hl = 3; p.state = 'busy'; buttons(); const good = p.def ? (await pz().saves(p.def)).filter(e => e.need === 0).map(e => e.m) : await pz().good(p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'ut') {   // 1) the idea (uttt/app.js pz.hint1) · 2) the small boards a solution starts in (gold frames) · 3) the move
+      if (p.kind === 'ut') {   // 1) the idea (board/uttt/app.js pz.hint1) · 2) the small boards a solution starts in (gold frames) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(B.tx('pz.hint1', ctx.lang, { n: left })); return; }

@@ -1,12 +1,12 @@
 /* =====================================================================
    Ultimate Tic-Tac-Toe on the 3D table (2026-12-05) — six boards (Table3D.BOARDS.uttt, 'atlas-uttt-look') and four sets of marks
-   (Table3D.PIECES.uttt, 'atlas-uttt-pc3'), all the 2D page's own art (uttt/img, rendered by uttt/tools/gen_art.py):
+   (Table3D.PIECES.uttt, 'atlas-uttt-pc3'), all the 2D page's own art (board/uttt/img, rendered by board/uttt/tools/gen_art.py):
      boards: slate 学校の石板 (the default, a school slate in its oak frame, the grid in chalk) · walnut くるみと真鍮 · washi 和紙と墨 ·
              parchment 古紙とインク · marble 大理石と金 · cherry 桜材と黒檀 — bd-<look>.webp as the top of a raised slab, framed
              (a mitred wooden frame drawn here: the grain runs along each side)
      marks:  chalk チョーク (the default: white ×, soft pink ○ — drawn on the board) · token 漆と象牙のトークン (3D: a vermilion lacquer
              ×, an ivory ○, standing on the board) · brush 墨と朱の筆 · ink ペンとインク (drawn)
-   Geometry = uttt/tools/gen_art.py: margin M, gap G between the small boards, small board S = (1 − 2M − 2G) / 3 of the board image.
+   Geometry = board/uttt/tools/gen_art.py: margin M, gap G between the small boards, small board S = (1 − 2M − 2G) / 3 of the board image.
    Registers into Table3D:
      Table3D.MODELS.uttt(live)   the board (+ a game in progress unless live)
      Table3D.uttt = { board(look), mark(p, set, k), big(p, set, k), line(p, set), LOOKS, SETS, F, CELL }
@@ -22,7 +22,7 @@
   const M = .05, G = .035, S = (1 - 2 * M - 2 * G) / 3, CELL = S * F / 3;
   const LOOKS = ['slate', 'walnut', 'washi', 'parchment', 'marble', 'cherry'];
   const SETS = ['chalk', 'token', 'brush', 'ink'];
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../uttt/img/', s).href; } catch (e) {} return '../uttt/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/uttt/img/', s).href; } catch (e) {} return '../board/uttt/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   function phys(o) {

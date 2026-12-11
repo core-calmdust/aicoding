@@ -1,5 +1,5 @@
 /* =====================================================================
-   Ultimate Tic-Tac-Toe — portal skin (uttt/?skin=atlas, 2026-12-05)
+   Ultimate Tic-Tac-Toe — portal skin (board/uttt/?skin=atlas, 2026-12-05)
    The full page keeps every feature (AI in 20 levels, rated games, two players, lessons, puzzles, the daily puzzle, review /
    analysis, the coach, the rule variants…). This file:
      • draws the 3D board of the portal (atlas/models/uttt.js: the look chosen in the portal's 盤 row — the school slate, walnut,

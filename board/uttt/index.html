@@ -2,14 +2,14 @@
 <html lang="ja">
 <head>
 <script>try { const S = (JSON.parse(localStorage.getItem('aicoding-uttt') || '{}') || {}).settings || {}; document.documentElement.dataset.bd = S.bd || 'slate'; document.documentElement.dataset.pcs = S.pcs || 'chalk'; } catch (e) {}</script>
-<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=3"><script src="../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
+<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../../atlas/skin/loading.css?v=3"><script src="../../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=10">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
 <style>:root{--gob-base:#252a32;--gob-face:#3b4047;--gob-face-h:#444951;--gob-face-a:#34383e;--gob-face-d:#2f3338;--gob-rim:#565c66;--gob-rim-h:#6f7682;--gob-rim-d:#4d5767;--gob-rim2:#505c70;--gob-rim2-h:#72829d;--gob-ink:#efebe2;--gob-sub:#d1d1d0;--gob-ink-d:#747c88}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #252a32 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
-<script src="../shared/latinfs.js?v=2l14"></script>
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <meta name="theme-color" content="#121519">
 <meta name="description" content="アルティメット三目並べ（Ultimate Tic-Tac-Toe）。3×3の小さな盤を9つ並べた大きな三目並べ。置いたマスの位置で相手の次の盤が決まる、読み合いの深い紙とペンのゲーム。手描きの質感の盤と印、Lv.1〜20のAI、レーティング戦、実際の盤で覚えるルール、レッスン・パズル。">
 <title>アルティメット三目並べ — 世界のボドゲ大百科</title>
@@ -17,12 +17,12 @@
 <meta property="og:title" content="アルティメット三目並べ — 9つの盤の三目並べ">
 <meta property="og:description" content="置いたマスが相手の行き先を決める、9つの盤の三目並べ。Lv.1〜20のAI、レーティング戦、実際の盤で覚えるルール、レッスン・パズル。登録不要でスマホでも遊べます。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/uttt/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/board/uttt/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/uttt.webp">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="../shared/fonts/gf-cormorant-garamond-ital-wght-0-600-0-700-1-600.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-cormorant-garamond-ital-wght-0-600-0-700-1-600.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
 <style>
 :root{
   --bg:#101215; --bg2:#171a1f; --panel:#1c2026; --panel2:#252a32; --line:#3a414c;
@@ -1166,7 +1166,7 @@ body.hb-on .hb .controls.hb-menu{display:flex!important}
 .modal-actions:has(#btnLessonNextStep) .mbtn{flex:1 1 auto!important;min-width:max-content!important;width:auto!important;white-space:nowrap!important;padding-left:12px!important;padding-right:12px!important;letter-spacing:.02em}
 .modal-actions:has(#btnLessonNextStep) #btnLessonNextStep{flex-basis:100%!important}
 </style>
-<script src="../shared/rangetouch.js?v=1l14"></script>
+<script src="../../shared/rangetouch.js?v=1l14"></script>
 </head>
 <body>
 <div class="app">
@@ -1194,8 +1194,8 @@ body.hb-on .hb .controls.hb-menu{display:flex!important}
 
   <aside class="side">
     <div class="brand">
-      <div class="brand-l"><a class="series" href="../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back"><span id="brandTitle">Ultimate Tic-Tac-Toe</span><small id="brandSub"></small></h1></div>
-      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><a href="../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
+      <div class="brand-l"><a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back"><span id="brandTitle">Ultimate Tic-Tac-Toe</span><small id="brandSub"></small></h1></div>
+      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><a href="../../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
     </div>
     <div class="side-in">
 
@@ -1449,62 +1449,62 @@ body.hb-on .hb .controls.hb-menu{display:flex!important}
   </div>
 </div>
 
-<script src="../checkers/i18n.js?v=20261107l14-nd1-f82"></script>
+<script src="../../checkers/i18n.js?v=20261107l14-nd1-f82"></script>
 <script src="i18n-ut.js?v=2"></script>
 <script src="i18n-ut-more.js?v=3"></script>
 <script src="i18n-online.js?v=2-ro1"></script>
-<script src="../shared/pzbook.js?v=10sk"></script>
-<script src="../shared/placement.js?v=3rs"></script>
-<script src="../shared/rulesoffer.js?v=24ut2"></script>
-<script src="../shared/headerbar.js?v=75"></script>
-<script src="../shared/lessonkeys.js?v=3"></script>
-<script src="../shared/cardbar.js?v=16l14"></script>
-<script src="../shared/watchpause.js?v=2l14"></script>
-<script src="../shared/tick.js?v=2l14"></script>
-<script src="../shared/ruletour.js?v=40twm"></script>
+<script src="../../shared/pzbook.js?v=10sk"></script>
+<script src="../../shared/placement.js?v=3rs"></script>
+<script src="../../shared/rulesoffer.js?v=24ut2"></script>
+<script src="../../shared/headerbar.js?v=75"></script>
+<script src="../../shared/lessonkeys.js?v=3"></script>
+<script src="../../shared/cardbar.js?v=16l14"></script>
+<script src="../../shared/watchpause.js?v=2l14"></script>
+<script src="../../shared/tick.js?v=2l14"></script>
+<script src="../../shared/ruletour.js?v=40twm"></script>
 <script src="core-wasm.js?v=1"></script>
 <script src="engine.js?v=2"></script>
 <script src="ls-facts.js?v=1"></script>
 <script src="firebase-config.js?v=2"></script>
-<script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
+<script src="../../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=2utm"></script>
-<script src="../shared/resign.js?v=3l14"></script><script src="../shared/gamesave.js?v=7"></script>
+<script src="../../shared/resign.js?v=3l14"></script><script src="../../shared/gamesave.js?v=7"></script>
 <script src="rvbox.js?v=1-rc1-l14-mt1"></script>
-<script src="../shared/coachkit.js?v=17l14"></script>
-<script src="../shared/seqprac.js?v=6"></script>
-<script src="../shared/seqgame.js?v=4"></script>
-<script src="../shared/record.js?v=17"></script>
-<script src="../shared/playtime.js?v=1" data-g="uttt"></script>
+<script src="../../shared/coachkit.js?v=17l14"></script>
+<script src="../../shared/seqprac.js?v=6"></script>
+<script src="../../shared/seqgame.js?v=4"></script>
+<script src="../../shared/record.js?v=17"></script>
+<script src="../../shared/playtime.js?v=1" data-g="uttt"></script>
 <script src="coach.js?v=1"></script>
 <script src="coach-i18n.js?v=1"></script>
-<script src="../shared/export.js?v=9l14"></script>
-<script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../shared/luxintro.js?v=3"></script><script src="app.js?v=5fv-ol1-rs2-sv1"></script>
-<script src="../shared/olroom.js?v=1"></script>
+<script src="../../shared/export.js?v=9l14"></script>
+<script src="../../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../../shared/luxintro.js?v=3"></script><script src="app.js?v=5fv-ol1-rs2-sv1"></script>
+<script src="../../shared/olroom.js?v=1"></script>
 <script src="online-ui.js?v=3utm"></script>
 <!-- World Board Game Atlas portal skin: uttt/?skin=atlas - 3D board and marks (the portal's look / set), guide speech bubbles, portal look (all features kept) -->
 <script>
 (function () {
   if (!/[?&]skin=atlas\b/.test(location.search)) return;
   document.documentElement.classList.add('atlas-skin');
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=104sk'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../../atlas/skin/skin.css?v=104sk'; document.head.appendChild(css);
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=245')).then(() => load('../atlas/tables3d.js?v=205')).then(() => load('../atlas/skin/common.js?v=144')).then(() => load('../atlas/models/uttt.js?v=2')).then(() => load('../atlas/skin/uttt.js?v=1'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15'))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=245')).then(() => load('../../atlas/tables3d.js?v=205')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/uttt.js?v=2')).then(() => load('../../atlas/skin/uttt.js?v=1'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/atlas.js?v=20261211bitmmmmm" defer></script>
-<script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
-<script src="../shared/atlas-account.js?v=20261211prl" defer></script>
-<script src="../shared/infotabs.js?v=24" defer></script>
-<script src="../shared/pickdrop.js?v=8l14"></script>
-<script src="../shared/ngtabs.js?v=38"></script>
-<script src="../shared/nglux.js?v=24l16"></script><script src="../shared/ngdisp.js?v=1-nd1"></script>
-<script src="../shared/resumeng.js?v=1l14"></script>
-<script src="../shared/langsel.js?v=2l14" defer></script>
-<script src="../shared/rulelink.js?v=1l14"></script>
-<script src="../shared/praline-badge.js?v=8" defer></script>
+<script src="../../shared/atlas.js?v=20261211bitmmmmm" defer></script>
+<script src="../../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
+<script src="../../shared/atlas-account.js?v=20261211prl" defer></script>
+<script src="../../shared/infotabs.js?v=24" defer></script>
+<script src="../../shared/pickdrop.js?v=8l14"></script>
+<script src="../../shared/ngtabs.js?v=38"></script>
+<script src="../../shared/nglux.js?v=24l16"></script><script src="../../shared/ngdisp.js?v=1-nd1"></script>
+<script src="../../shared/resumeng.js?v=1l14"></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/rulelink.js?v=1l14"></script>
+<script src="../../shared/praline-badge.js?v=8" defer></script>
 </body>
 </html>

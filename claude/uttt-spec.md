@@ -1,6 +1,6 @@
-# アルティメット三目並べ（uttt/）仕様
+# アルティメット三目並べ（board/uttt/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネクトフォー」の次（cat: paper・also line、ALPHA、key `ut`、サムネ images/uttt.webp・アイコン images/icons/uttt.svg）。テーマ色 #ff9a76（アクセント）／#121519（グラファイト）。オンラインはコナネのプロジェクト konane-multiplay の節 uttt/（2026-12-09、下の「オンライン」）。大百科の3D卓は下の「大百科の3D卓」。
+URL: https://core-calmdust.github.io/aicoding/board/uttt/ ／ トップは「コネクトフォー」の次（cat: paper・also line、ALPHA、key `ut`、サムネ images/uttt.webp・アイコン images/icons/uttt.svg）。テーマ色 #ff9a76（アクセント）／#121519（グラファイト）。オンラインはコナネのプロジェクト konane-multiplay の節 board/uttt/（2026-12-09、下の「オンライン」）。大百科の3D卓は下の「大百科の3D卓」。
 
 ## ルール（既定＝いま主流のルール）
 - 3×3 の小盤を 3×3 に並べた大盤（81マス）。× が先手。最初の1手だけ81マスのどこでもよい。
@@ -47,7 +47,7 @@ URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネク
 - 検証：tools/lesson-verify-uttt.js（①〜⑧＋全パズルの正解の一意性をコアの証明器で再確認。改ざん検出つき）→「48 lesson problems, 150 puzzles — all OK」（2026-11-28）。
 
 ## 多言語
-- 14言語。ja/en は i18n-ut.js、ほか12言語は i18n-ut-more.js（元データ tools/i18n/*.js、`node uttt/tools/build-i18n.js` で生成・キーと {変数} の照合）。コーチは coach-i18n.js（元データ tools/i18n/coach-*.js、`node uttt/tools/build-coach-i18n.js`）。基本の UI 文は checkers/i18n.js を共有。
+- 14言語。ja/en は i18n-ut.js、ほか12言語は i18n-ut-more.js（元データ tools/i18n/*.js、`node board/uttt/tools/build-i18n.js` で生成・キーと {変数} の照合）。コーチは coach-i18n.js（元データ tools/i18n/coach-*.js、`node board/uttt/tools/build-coach-i18n.js`）。基本の UI 文は checkers/i18n.js を共有。
 - ar は RTL。英語の書名は `<bdi>` で囲む。ru の「盤面を見る」は結果ダイアログのボタンに収まる短い語（К доске）。
 
 ## デザイン採点（2026-11-28、各5点・全項目4以上が条件）
@@ -67,17 +67,17 @@ URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネク
 - オンライン対戦（2026-12-09、下の「オンライン」）。3D 版（atlas）。
 
 ## 大百科の3D卓（2026-12-05）
-- 一覧に ALPHA で登録（shared/atlas.js GAMES：コネクトフォーの次、cat paper・also line（2026-12-10 ユーザー指示：本カテゴリは紙ペン、絞り込みでは並べにも出す）、total pz 150・ls 8、記録の読み取り READ.uttt）。説明・歴史・ニュース・一言（14言語）は `uttt/tools/atlas-texts.json`、登録は `python3 uttt/tools/register-atlas.py`（何度実行しても同じ）。共有ページ atlas/s/uttt.html・リンク画像 images/atlas/og/uttt.jpg（og-cards.html）・一覧のサムネ atlas/shots/uttt.webp（tools/shots.js）。
+- 一覧に ALPHA で登録（shared/atlas.js GAMES：コネクトフォーの次、cat paper・also line（2026-12-10 ユーザー指示：本カテゴリは紙ペン、絞り込みでは並べにも出す）、total pz 150・ls 8、記録の読み取り READ.uttt）。説明・歴史・ニュース・一言（14言語）は `board/uttt/tools/atlas-texts.json`、登録は `python3 board/uttt/tools/register-atlas.py`（何度実行しても同じ）。共有ページ atlas/s/uttt.html・リンク画像 images/atlas/og/uttt.jpg（og-cards.html）・一覧のサムネ atlas/shots/uttt.webp（tools/shots.js）。
 - 3Dアイコン images/atlas/uttt.webp（atlas/icons3d.js uttt()、tools/icons.html → icon-post.py）：オーク枠の学校の石板の一角を寄りで、大きなチョークの格子の交点と4つの小盤（それぞれに小さな格子）、小さな×と淡いピンクの○、右上の小盤を取った大きな×。手前に白とピンクのチョーク（ろくろの丸い端、粉っぽい表面）と粉。チョークの線は粒を並べて描く（かすれ・切れ）。前の平らな画像は使わない。
 - ファイル：盤と印 `atlas/models/uttt.js`（`Table3D.uttt`・`MODELS.uttt`）、卓で遊ぶ `atlas/games/uttt.js`（`Atlas3D.uttt`、`mx: true`）、ルールコース `atlas/rules/uttt.js`。読み込みは `atlas/lazy.js`（G・F）。`atlas/tables3d.js` に盤6種・印4種と名前（2D版の14言語の名前）・背景色、`atlas/app.js` の `MXG`・`RTG.uttt`・`R3`。
-- 盤6種（`atlas-uttt-look`、既定は学校の石板）：2D版の `uttt/img/bd-<look>.webp`（格子ごと描いた絵）を厚い板の上面に貼り、まわりに留め継ぎの木の枠をその場で描く（木目は各辺に沿う。石板＝オーク、くるみ＝ウォルナット、和紙＝檜、古紙＝濃い木、大理石＝緑がかった黒の大理石、桜＝黒檀）。マスの位置は gen_art.py と同じ（余白 M .05・小盤の間 G .035）。
+- 盤6種（`atlas-uttt-look`、既定は学校の石板）：2D版の `board/uttt/img/bd-<look>.webp`（格子ごと描いた絵）を厚い板の上面に貼り、まわりに留め継ぎの木の枠をその場で描く（木目は各辺に沿う。石板＝オーク、くるみ＝ウォルナット、和紙＝檜、古紙＝濃い木、大理石＝緑がかった黒の大理石、桜＝黒檀）。マスの位置は gen_art.py と同じ（余白 M .05・小盤の間 G .035）。
 - 印4種（`atlas-uttt-pc3`、既定はチョーク＝白×・淡いピンク○）：チョーク・筆・ペンは2D版の `mk-<set>-<x|o>-<k>.webp`（手描きの6変種）を盤面に描く（ふわっと現れ、チョークのこすれる音）。トークンは3D：朱漆の×（角を丸めた棒2本、クリアコート）と象牙の○（輪）で、上から置かれて小さく弾む。取った小盤は暗くして2D版の大きな印 `bg-*`（トークンは大きな3Dのトークン、小盤の小さなトークンは片づける）、引き分けの小盤は暗くするだけ。大盤で3つ並んだら `ln-*` の線で消す。
 - 卓で遊ぶ：AI（Lv.1〜20、2D版と同じ engine.js をワーカーで。`{ type: 'think', start: null, moves, level, rule: 'std' }`）・レート戦（`RTG.uttt`：2D版と同じ記録 `aicoding-uttt-rated`・RT_LV・5分＋3秒）・二人で対戦。標準ルールのみ（ルール違いは2D版）。送られた小盤は細い枠（石板ではチョークの白、ほかは金）と淡い光、どこでも置けるときは盤全体に枠1つ。最後の手は細い枠。違うマスを押すと「光っている小盤のあいたマスに置けます」。待った・ヒント（Lv.14 の手）・投了・時間切れ。上部の表示は取った小盤の数。
 - ルールコース（案内役：スレートン Slaton＝3D卓の既定の盤そのもの。オーク枠の石板に9×9のチョーク、中央の小盤をふいた所が顔、チョークの手、昔の石板のように紐のスポンジ。明るく優しい口調。`images/atlas/av/slaton-1.webp`、2026-12-05 にレンジリルから交代）：10ステップ（あいさつ・小盤をタップ・最初の1手はどこでも・送られた小盤に置く・左下へ送る・小盤を取る・決着した小盤へ送られたらどこでも・大盤で3つ並べて勝つ・引き分けの小盤と引き分け・対局へ）。課題は engine.js の合法手で判定。14言語。ヒストリアの案内役もスレートン（`atlas/historia.js` の GUIDE `av/slaton-1`）。パズル・レッスンの案内（`atlas/puzzles.js`）はレンジリルのまま。
 
 - パズル・レッスンのタブ（2026-12-05）：3D卓で解ける。一覧と記録は2D版と共有（'aicoding-uttt-puzzles' / '-lessons' / '-daily'）。案内はレンジリル。2D版の `?mode=puzzle` / `?mode=lesson` も残す（カードの「2Dで遊ぶ」から）。
   - パズル（`atlas/puzzles.js` BOOK.uttt・kind 'ut'）：2D の puzzleMove と同じ。正解の判定はエンジンの duelGood（ワーカー）、正解なら相手の最も粘る応手 duelReply（金のマス）を打って続ける。外れた手はそのまま進め、最後の手なら「大盤に3つ並ばない」、そうでなければ相手の応手（赤）と2Dの pz.why.took / far（取られた小盤・送られた先・あと何手。決着した小盤へ送られてどこにでも置けるときは pz.why.tookFree / farFree「次はどの小盤にも置けますが」、2D・3D共通。講評の cr.gift も同様に cr.giftFree、2026-12-05）。正解の手だけを光らせることはしない。ヒントは 1) 2D の pz.hint1 2) 正解が始まる小盤を金の点線で囲む 3) 正解の手。答えは解き手順を両方の手で再生。今日の一問は2Dと同じ選び方（曜日ごとのテーマ）。サムネは `AtlasMini.uttt`（黒板にチョーク）。
-  - レッスン（`atlas/ls-uttt.js` → `lessons3d.js` DATA.uttt）：8本×5問、満点20・合格75（2Dと同じ）。文は2D（i18n-ut.js / i18n-ut-more.js）を `uttt/ls-facts.js` の盤の事実で埋める（lsWhyText / lsNgText と同じ。s_force の slow は duelReply で相手の粘りを出す）。3D盤には座標がないので、手は印の色（緑＝正解、赤＝あなたの手、金＝相手の応手）で呼ぶ。ヒントは2Dの lsHintMarks と同じ小盤を囲む（金＝点線、相手の2つ並びの小盤＝赤）。2Dの準備問題（ramp）は他の3Dレッスンと同じく省く。
+  - レッスン（`atlas/ls-uttt.js` → `lessons3d.js` DATA.uttt）：8本×5問、満点20・合格75（2Dと同じ）。文は2D（i18n-ut.js / i18n-ut-more.js）を `board/uttt/ls-facts.js` の盤の事実で埋める（lsWhyText / lsNgText と同じ。s_force の slow は duelReply で相手の粘りを出す）。3D盤には座標がないので、手は印の色（緑＝正解、赤＝あなたの手、金＝相手の応手）で呼ぶ。ヒントは2Dの lsHintMarks と同じ小盤を囲む（金＝点線、相手の2つ並びの小盤＝赤）。2Dの準備問題（ramp）は他の3Dレッスンと同じく省く。
   - 3D卓側（`atlas/games/uttt.js`）：ctx.pz で局面（spec）から始め、AI なし。印は マス [m, 'ok'|'ng'|'hl'|'ring'] と小盤 { zone, cls }。
 - 画像：盤アイコン atlas/img/boardic-uttt-<look>.webp（tools/boardicon.html）、盤サムネ board-uttt-<look>.webp（盤に合う印で：石板＝チョーク・和紙＝筆・古紙＝ペン・ほか＝トークン）、印 pc3-uttt-<set>.webp（新設 tools/utpiece.html：その印に合う盤の中央の小盤に×と○を2つずつ）。
 - 採点（大百科の3D盤と並べて、各5点・4以上が条件。/home/claude/bt3d-shots/ut*.png、/tmp/utimg/boards-all.png で確認）：
@@ -92,7 +92,7 @@ URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネク
 
 ## フル機能版（`?skin=atlas`、2026-12-05）
 - 2D版があるので only3d にしない。大百科カードは赤「あそぶ」（3D卓）・白「2Dで遊ぶ」・茶「フル機能で遊ぶ」（`atlas/app.js` FULL_SKIN）。
-- `uttt/index.html` から `atlas/skin/common.js` → `atlas/models/uttt.js` → `atlas/skin/uttt.js` を読む。2D盤のDOMは透明にして上に残し（タップ・光る小盤・矢印・ヒント）、下にポータルで選んだ3D盤と印（チョーク・筆・インク・トークン）を描く。印は syncPieces のたびに局面（posAt(cur)）から写し、新しい1手は描き込み（トークンは置く）、取った小盤は大きな印（トークンは小さな印を外す）、引き分けの小盤は影、大盤の3つ並びは線で消す。デザインタブの盤の行の先頭に「3D」タイル。
+- `board/uttt/index.html` から `atlas/skin/common.js` → `atlas/models/uttt.js` → `atlas/skin/uttt.js` を読む。2D盤のDOMは透明にして上に残し（タップ・光る小盤・矢印・ヒント）、下にポータルで選んだ3D盤と印（チョーク・筆・インク・トークン）を描く。印は syncPieces のたびに局面（posAt(cur)）から写し、新しい1手は描き込み（トークンは置く）、取った小盤は大きな印（トークンは小さな印を外す）、引き分けの小盤は影、大盤の3つ並びは線で消す。デザインタブの盤の行の先頭に「3D」タイル。
 - ポータルのバー・スキン・ボス（AtlasNPC）・キャラ会話・続きから・パズル／レッスンの案内（レンジリル）は common.js 共通。
 - カードからの遷移は `?skin=atlas&lv=&side=` と `&mode=rated|puzzle|lesson&sub=…` → `window.AtlasDeep`（2D版も `?mode=` で同じ）。
 
@@ -125,7 +125,7 @@ URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネク
 
 ## オンライン（2026-12-09）
 - それまでの online.js / online-ui.js はコナネのファイルの複製で、動かない状態だった（firebase-config.js は null で「準備中」表示）。アマゾンズの online.js / online-ui.js をもとに作り直した。
-- Firebase：コナネのプロジェクト konane-multiplay の節 `uttt/`（FIREBASE_ROOT、ユーザー指定の Konane-Group）。ルールは konane/database.rules.json（secrules.py に uttt を追加。konane-multiplay は5本目のため `MAX_OF` で上限 5・サイズ 95% の例外、整形後 約242KB／詰めると約231KB）。ルールの公開まではページは「準備中」（amazons と同じ olNotReady）。
+- Firebase：コナネのプロジェクト konane-multiplay の節 `board/uttt/`（FIREBASE_ROOT、ユーザー指定の Konane-Group）。ルールは konane/database.rules.json（secrules.py に uttt を追加。konane-multiplay は5本目のため `MAX_OF` で上限 5・サイズ 95% の例外、整形後 約242KB／詰めると約231KB）。ルールの公開まではページは「準備中」（amazons と同じ olNotReady）。
 - 手：K64 2文字（マス 0〜80）。b＝×（先手）。持ち時間 5分＋1手3秒（v＝tc＝'std'）。盤上の引き分け（大盤が埋まり3つ並ばない）は 'over'・win 0（0.5＋0.5）。引き分けの申し出はなし。
 - レート戦は主流ルール固定。部屋で対戦は部屋を作る人がオフラインと同じ3つのルール（決着した小盤に送られたら・引き分けた小盤は・大盤に3つ並ばずに終わったら）を選べる（shared/olroom.js、localStorage uttt-room-opts）。部屋・ゲームに `o`＝"fc=0;tie=1;cnt=0"（online.js ruleOfO/ruleOfG → UtttEngine のルールキー）。ゲームの o は変更不可（secrules imm）。
 - 名前のキーは konane-online-name のまま（shared/atlas.js NAME_KEY_OF）。

@@ -7709,8 +7709,8 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   const BREAKTHROUGH = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsBreakthrough) return res(); const sc = document.createElement('script'); sc.src = 'ls-breakthrough.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsBreakthrough.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
-  /* uttt (2026-12-05): the data is uttt/lessons.json (the 2D's), the words the 2D's over uttt/ls-facts.js — atlas/ls-uttt.js (loaded the first time) */
-  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  /* uttt (2026-12-05): the data is board/uttt/lessons.json (the 2D's), the words the 2D's over board/uttt/ls-facts.js — atlas/ls-uttt.js (loaded the first time) */
+  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUttt.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* diamond (2026-11-30 担当G): the data, ビーダマライム's words and the board facts are diamond/lessons.json + diamond/lessons.js,
@@ -8029,7 +8029,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (!p.choices) pz().wait(); act(X.next, { hint: true, nextOn: false });
       $('[data-a=next]').onclick = () => { cur.k++; if (cur.k < cur.probs.length) prob(); else finish(); };
       $('[data-a=hint]').onclick = () => { if (p.ans == null || p.ans < 0 || p.ans === '' || p.done) return; p.hinted = true;
-        if (id === 'connect4' || id === 'uttt') { pz().mark(p.hintMk && p.hintMk.length ? p.hintMk : null); say(p.hintTx || X.hintSay); return; }   // (uttt: the small boards to look at, uttt/app.js lsHintMarks)
+        if (id === 'connect4' || id === 'uttt') { pz().mark(p.hintMk && p.hintMk.length ? p.hintMk : null); say(p.hintTx || X.hintSay); return; }   // (uttt: the small boards to look at, board/uttt/app.js lsHintMarks)
         if (id === 'reversi' && p.hintMk) { const mk = p.hintMk(); pz().mark(mk.length ? mk : null); say(p.hintTx || X.hintSay); return; }   // (2026-11-21: the lesson's own hint, not the answer ring)
         if (id === 'mancala') { pz().mark(p.base.concat(p.hintMk ? p.hintMk() : [])); say(p.hintTx || X.hintSay); return; }   // (board/mancala/app.js lsHint: the store, the pits to capture, the threats — never the answer itself)   // (the threats the step's hint names: yours green, the opponent's red)
         if (p.dHint) { pz().mark(p.hint.length ? p.hint.map(q => [q, 'ring']) : null); say(p.hintTx || X.hintSay); return; }   // (dots: the safe lines, or the step's words alone — never the answer)

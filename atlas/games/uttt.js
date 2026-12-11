@@ -1,10 +1,10 @@
 /* =====================================================================
    Ultimate Tic-Tac-Toe on the portal's 3D table (2026-12-05).
-   · The board card: Lv.1 … Lv.20 (the game's engine levels, ratings = uttt/app.js RT_LV), your mark (× moves first), rated games
-     (RTG.uttt in atlas/app.js: the 2D page's record, 5 min + 3 s) and two players on one device. The standard rules (uttt/engine.js
+   · The board card: Lv.1 … Lv.20 (the game's engine levels, ratings = board/uttt/app.js RT_LV), your mark (× moves first), rated games
+     (RTG.uttt in atlas/app.js: the 2D page's record, 5 min + 3 s) and two players on one device. The standard rules (board/uttt/engine.js
      'std': sent to a decided board, play anywhere; a drawn small board is nobody's; no line on the big board = a draw).
-   · Table play: start(ctx) plays with ../uttt/engine.js on the page (the rules) and the same file as a Worker (the AI, its WebAssembly
-     search), asked as uttt/app.js asks it ({ type: 'think', start, moves, level, rule }).
+   · Table play: start(ctx) plays with ../board/uttt/engine.js on the page (the rules) and the same file as a Worker (the AI, its WebAssembly
+     search), asked as board/uttt/app.js asks it ({ type: 'think', start, moves, level, rule }).
      Tap an empty cell of the small board you were sent to (a thin chalk / gold frame round it; the whole board framed when you may
      play anywhere). A mark is drawn (chalk, brush, ink) or a token is set down; a won small board gets its big mark, a drawn one
      is dimmed; three won boards in a row are struck through.
@@ -12,7 +12,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../uttt/', VER = '?v=2';   // same file / version as uttt/app.js ENGINE_URL → shared cache
+  const BASE = '../board/uttt/', VER = '?v=2';   // same file / version as board/uttt/app.js ENGINE_URL → shared cache
   let engP = null;
   function loadEngine() {
     if (window.UtttEngine) return Promise.resolve(window.UtttEngine);
@@ -246,9 +246,9 @@
       refresh(); legal = pos.moves(); rebuild(); hud('');
       later(() => { busy = false; next(); }, 400);
     }
-    /* ---------- puzzle / lesson mode (ctx.pz, 2026-12-05): a position from uttt/puzzles.json or lessons.json, no AI; atlas/puzzles.js ·
+    /* ---------- puzzle / lesson mode (ctx.pz, 2026-12-05): a position from board/uttt/puzzles.json or lessons.json, no AI; atlas/puzzles.js ·
        atlas/lessons3d.js judge each move (ctx.pz.moved(m, info)) and play the replies (api.pz.play). The solver is the game's own exact
-       one (engine.js duelGood / duelReply — what uttt/app.js asks its worker), run in the engine worker. Marks: cells [m, 'ok'|'ng'|'hl'|'ring']
+       one (engine.js duelGood / duelReply — what board/uttt/app.js asks its worker), run in the engine worker. Marks: cells [m, 'ok'|'ng'|'hl'|'ring']
        or { m, cls } (a disc and a frame on the cell), { zone: b, cls } (a frame round small board b). ---------- */
     let pzOn = false, pzJ = 0, pzLast = null;
     const pzMk = new TH.Group(); board.add(pzMk);
@@ -299,7 +299,7 @@
       pos: () => pos ? E.replay(START, moves).pos : null,
       start: () => E ? E.replay(START, []).pos : null,
       engine: () => E,
-      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what uttt/app.js accepts)
+      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what board/uttt/app.js accepts)
       good: (left, mvs) => pzAsk({ type: 'duel', moves: (mvs || moves).slice(), n: left }).then(r => r && r.list ? r.list.map(x => x.m) : []),
       // the defender's most stubborn reply (engine duelReply), `left` = the attacker's moves left after it
       reply: left => pzAsk({ type: 'duelReply', moves: moves.slice(), n: left }).then(r => r && r.move != null && r.move >= 0 ? r.move : null),
@@ -384,7 +384,7 @@
     hi: ['शुरुआती: सिर्फ़ वही छोटा बोर्ड देखता है जो तुरंत जीत सके', 'नौसिखिया–मध्यम: सोचने लगता है कि आपको कहाँ भेजे', 'उन्नत: कुछ चाल आगे तक भेजने का हिसाब पढ़ता है', 'विशेषज्ञ: बड़े बोर्ड की कतारों तक पढ़ लेता है'],
     ar: ['مبتدئ: يرى فقط الرقعة الصغيرة التي يكسبها فورًا', 'مبتدئ–متوسط: يبدأ في التفكير أين يرسلك', 'متقدم: يحسب الإرسال لبضع نقلات', 'خبير: يحسب حتى صفوف الرقعة الكبيرة'],
   };
-  const RATING = [0, 100, 246, 551, 709, 831, 953, 1075, 1172, 1294, 1428, 1562, 1684, 1781, 1879, 1976, 2074, 2171, 2305, 2403, 2500];   // uttt/app.js RT_LV
+  const RATING = [0, 100, 246, 551, 709, 831, 953, 1075, 1172, 1294, 1428, 1562, 1684, 1781, 1879, 1976, 2074, 2171, 2305, 2403, 2500];   // board/uttt/app.js RT_LV
   function levelInfo(n, lang) { const D = LVD[lang] || LVD.en; return { name: '', desc: D[n <= 4 ? 0 : n <= 9 ? 1 : n <= 15 ? 2 : 3], rating: RATING[n] }; }
   window.Atlas3D = window.Atlas3D || {};
   window.Atlas3D.uttt = { online: { lazy: 'olboard', board: true }, mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', levelInfo, start, SND };

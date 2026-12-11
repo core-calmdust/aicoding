@@ -122,7 +122,7 @@ GAMES = {
     'amazons': dict(host=('konane', 'amazons'), first='b', alt=True, tckey='tc', tcs={'std': (600000, 0, 5000)},
                     legacy_byo=None, free=0, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=600, bg=False,
                     variant=('v', ['std'])),
-    # Ultimate Tic-Tac-Toe (2026-12-09): under the node uttt/ of the Kōnane project (the 5th game there, see MAX_OF); v = tc = 'std'
+    # Ultimate Tic-Tac-Toe (2026-12-09): under the node board/uttt/ of the Kōnane project (the 5th game there, see MAX_OF); v = tc = 'std'
     # (5 min + 3 s); b = X (moves first); moves are 2 K64 chars each (the cell 0–80); o = a room game's rule ("fc=0;tie=1;cnt=0",
     # fixed for the game). A game drawn on the board is 'over' with 0.5 + 0.5 (no draw offers).
     'uttt': dict(host=('konane', 'uttt'), first='b', alt=True, tckey='tc', tcs={'std': (300000, 0, 3000)},
