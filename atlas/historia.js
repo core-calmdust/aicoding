@@ -177,7 +177,7 @@
   }
   // open() from the board view's button, or open('ugolki') from anywhere (the game list): when that game is not the board
   // on the table, Historia runs "solo" over its own backdrop with the game's icon on stage (no 3D needed)
-  const artOf = g => ctx && ctx.art ? ctx.art(g) : '../images/atlas/' + g.id + '.webp?v=30';   // (?v: the same number as app.js artSrc — bump both when the icons are re-exported)
+  const artOf = g => ctx && ctx.art ? ctx.art(g) : '../images/atlas/' + g.id + '.webp?v=31';   // (?v: the same number as app.js artSrc — bump both when the icons are re-exported)
   const nameOf = g => ctx && ctx.name && game === g ? ctx.name(g) : (g.name && (g.name[lang] || g.name.en)) || g.id;
   let solo = false, bodyOv = '', fromList = false, swapT = 0;
   // the loading bar over the page (atlas/progress.js, 2026-12-08 ユーザー「ヒストリアを読み込む際に時間がかかる際は読み込みバーを出して欲しい」)
