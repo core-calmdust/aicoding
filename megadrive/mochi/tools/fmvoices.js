@@ -26,7 +26,17 @@ const V = {
   stab: { alg: 4, fb: 6, ops: [[1, 1, 20, 28, 9, 4, 5, 8, 1], [3, 1, 0, 31, 7, 5, 4, 9, 1], [5, 1, 24, 28, 10, 4, 5, 8, 1], [7, 1, 3, 31, 7, 5, 4, 9, 1]] },
   // synth lead 2 for the VRC6 leads (alg 5: one modulator over three carriers at 1, 2 and 4 ×)
   flute: { alg: 5, fb: 4, pms: 1, ops: [[0, 1, 30, 31, 5, 2, 4, 6, 0], [0, 1, 4, 26, 2, 1, 2, 6, 0], [0, 2, 12, 26, 2, 1, 2, 6, 0], [0, 4, 22, 26, 2, 1, 2, 6, 0]] },
+  // the melody's other instruments (こあ 2026-12-11「音色が全部同じような感じ…曲中でもメロディの担当楽器を変えたり」):
+  // a drawbar organ (alg 7: four sines at 1, 2, 3, 4 ×), a koto-like pluck (bright odd partials, quick decay with ring),
+  // a breathy shakuhachi-like flute (soft sine, slow attack, deep LFO vibrato), an e-piano lead, a hollow square-ish lead
+  organ: { alg: 7, fb: 2, pms: 1, ops: [[0, 1, 4, 31, 0, 0, 0, 7, 0], [0, 2, 10, 31, 0, 0, 0, 7, 0], [0, 3, 20, 31, 0, 0, 0, 7, 0], [0, 4, 16, 31, 0, 0, 0, 7, 0]] },
+  koto: { alg: 4, fb: 4, ops: [[0, 3, 30, 31, 14, 5, 8, 8, 2], [0, 1, 0, 31, 8, 5, 5, 6, 2], [0, 5, 40, 31, 16, 6, 9, 8, 2], [3, 1, 6, 31, 9, 5, 5, 6, 2]] },
+  shaku: { alg: 4, fb: 1, pms: 3, ops: [[0, 1, 46, 24, 4, 1, 4, 6, 0], [0, 1, 0, 20, 1, 0, 1, 6, 0], [0, 3, 54, 24, 5, 1, 5, 6, 0], [3, 1, 10, 20, 1, 0, 1, 6, 0]] },
+  epl: { alg: 4, fb: 3, ops: [[0, 14, 38, 31, 16, 5, 8, 7, 2], [0, 1, 0, 31, 4, 2, 3, 7, 1], [0, 1, 32, 31, 8, 3, 5, 7, 1], [3, 1, 4, 31, 4, 2, 3, 7, 1]] },
+  square: { alg: 4, fb: 0, pms: 1, ops: [[0, 2, 22, 31, 3, 1, 2, 7, 0], [0, 1, 0, 31, 2, 1, 1, 7, 0], [0, 2, 26, 31, 3, 1, 2, 7, 0], [7, 1, 4, 31, 2, 1, 1, 7, 0]] },
 };
+// each voice's level offset when a section hands it a part (0.75 dB steps, against the part's usual voice)
+const VLV = { lead: 0, soft: 2, bell: 0, arp: 4, bass: 0, pad: 2, brass: 2, stab: 2, flute: 2, organ: 4, koto: 0, shaku: 3, epl: 0, square: 3 };
 // browser instrument -> [voice, level offset in 0.75 dB steps]
 function voiceOf(name) {
   if (/^lead12$/.test(name)) return ['lead', 3];
@@ -42,4 +52,17 @@ function voiceOf(name) {
   return ['soft', 4];
 }
 const CARRIERS = { 0: [3], 1: [3], 2: [3], 3: [3], 4: [1, 3], 5: [1, 2, 3], 6: [1, 2, 3], 7: [0, 1, 2, 3] };
-module.exports = { V, voiceOf, CARRIERS };
+// sections (8 bars each, counted from the loop point; the intro before it takes the first): who plays the melody (P1),
+// the accompaniment (P2) and the VRC6 counter-voice (V2) — null keeps the browser instrument's own voice
+const SECTIONS = {
+  title:    { P1: ['lead', 'organ'], P2: ['arp', 'bell'] },
+  st1:      { P1: ['shaku', 'lead', 'koto', 'square'], P2: ['bell', 'arp', 'bell', 'arp'], V2: ['pad', 'organ', 'pad', 'organ'] },
+  st2:      { P1: ['lead', 'epl', 'organ', 'square'], P2: ['arp', 'bell', 'arp', 'koto'], V2: ['pad', 'pad', 'organ', 'pad'] },
+  st3:      { P1: ['lead', 'koto', 'square', 'lead'], P2: ['arp', 'bell', 'arp', 'bell'] },
+  shrine:   { P1: ['koto', 'shaku', 'lead', 'organ'], P2: ['bell', 'arp', 'bell', 'arp'], V2: ['pad', 'pad', 'organ', 'pad'] },
+  palace:   { P1: ['lead', 'organ', 'square', 'lead'], P2: ['arp', 'bell', 'arp', 'koto'], V2: ['pad', 'organ', 'pad', 'pad'] },
+  bonus:    { P1: ['square', 'lead'], P2: ['arp', 'bell'] },
+  entry:    { P1: ['epl', 'organ'] },
+  allclear: { P1: ['lead', 'organ'] },
+};
+module.exports = { V, VLV, voiceOf, CARRIERS, SECTIONS };
