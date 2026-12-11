@@ -73,7 +73,10 @@ function rewrite(fileBefore) {
   out = out.replace(new RegExp(`(github\\.io/aicoding/|GitHub/aicoding/|localhost:\\d+/|127\\.0\\.0\\.1:\\d+/|["'\`(]/)${esc}(?=[/"'\`?#)\\s]|$)`, 'gm'), (m, pre) => { nAbs++; return pre + NEW; });
   if ((!moved || /\.md$/i.test(fileBefore)) && !/\.svg$/i.test(fileBefore)) {   // (an svg's comments: leave them, or its ?v= would have to rise)
     // `seabattle/`, (seabattle/), node seabattle/tools/…, 'seabattle/engine.js' read from the repository root by node tools
-    out = out.replace(new RegExp(`(^|[\\s\`'"(\\[（「『])${esc}/`, 'gm'), (m, pre) => { nAbs++; return pre + NEW + '/'; });
+    // Only when what follows names something in the folder (or nothing): 'go/open', 'foxgeese/pz' are lesson-set labels of the checking tools, not paths.
+    out = out.replace(new RegExp(`(^|[\\s\`'"(\\[（「『])${esc}/([\\w.-]*)`, 'gm'), (m, pre, seg) => {
+      if (seg && !fs.existsSync(path.join(ROOT, OLD, seg))) return m;
+      nAbs++; return pre + NEW + '/' + seg; });
   }
   if (out !== src) changes.set(fileAfter, out);
 }
