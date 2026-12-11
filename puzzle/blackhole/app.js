@@ -871,7 +871,7 @@ function shareResult(R0) {
   if (R0.mode === 'daily') { tag = `${t('d.title')} · ${md(R0.date)}`; sub = `${t('d.' + R0.tier)} · ${S}`; line = `${T} ${md(R0.date)} ${t('d.' + R0.tier)} 🔦${rays(R0.r)} ⏱${fmt(R0.ms)} ${st}`; }
   else { tag = `LEVEL ${R0.l + 1}${has('lv.' + (R0.l + 1)) ? ' · ' + t('lv.' + (R0.l + 1)) : ''}`; sub = `STAGE ${R0.l + 1}-${R0.s + 1} · ${S}`; line = `${T} LEVEL ${R0.l + 1}-${R0.s + 1} 🔦${rays(R0.r)} ⏱${fmt(R0.ms)} ${st}`; }
   let av = ''; try { const h = M && M.avatarHtml ? M.avatarHtml() : ''; av = h || ''; /* (an <svg>, or a character bust's <img>: ShareCard draws either) */ } catch (e) {}
-  ShareCard.open({ id: 'blackhole', lang: LANG, color: '#4a3f8c', color2: '#ece9f6', brandColor: '#3a3172', pic: '../images/atlas/blackhole.webp', game: T, tag, head: time, sub, name: DB.name || '', avatar: av,
+  ShareCard.open({ id: 'blackhole', lang: LANG, color: '#4a3f8c', color2: '#ece9f6', brandColor: '#3a3172', pic: '../../images/atlas/blackhole.webp', game: T, tag, head: time, sub, name: DB.name || '', avatar: av,
     text: line, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'black-hole-hunt.png', brand: 'CALMDUST COLLECTION', toast: s => (document.body.dataset.screen === 'play' ? tip(s, 2000) : toastHome(s)) });
 }
 document.addEventListener('click', e => {

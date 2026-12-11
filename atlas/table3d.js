@@ -1164,7 +1164,7 @@
       // three black holes, each a black ball in a tilted disc of hot light with its ring of bent light round it, and one ray, lit, bending
       // twice. On the rim, 24 turned-brass lamps under glass domes show what each ray did (H dark ring · R the turn-back arrow · a pair of
       // coloured numbers for a ray that came out elsewhere); compass roses at the corners, a degree scale engraved in gold round the well.
-      // (the outcomes are the game's own: blackhole/engine.js on holes 12, 28 and 35 — 6 × 6, cells numbered across)
+      // (the outcomes are the game's own: puzzle/blackhole/engine.js on holes 12, 28 and 35 — 6 × 6, cells numbered across)
       const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .86, W = F + 3.1, WH = F / 2 + .12, TOP = .4, FLOOR = .05;
       let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
       // value noise for the nebula (fbm, warped)
