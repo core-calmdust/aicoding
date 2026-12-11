@@ -184,7 +184,7 @@ function howBody() {
   const keys = isTouch()
     ? [['✚', T('kMove')], ['A', T('kJump')], ['B', T('kFan')], ['↑', T('kPole')], ['↓+A', T('kDrop')]]
     : [['← → ↑ ↓ / WASD', T('kMove')], ['Z / Space', T('kJump')], ['X / Shift', T('kFan')], ['↓ + Z', T('kDrop')], ['Enter / P / Esc', T('kPause')], ['F', T('kFull')]];
-  return `<p>${T('h1')}</p><p>${T('h2')}</p><p>${T('h3')}</p><p>${T('h4')}</p><div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>`;
+  return `<p>${T('h1')}</p><p>${T('h2')}</p><p>${T('h3')}</p><p>${T('h4')}</p><p>${T('h5')}</p><div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>`;
 }
 function showHow(after) { pausedForOv(); overlay('how', T('howT'), [{ k: 'ok', label: T('close') }], howBody(), () => { if (after) after(); }); }
 $('btnHow').onclick = () => { if (ovKind) return; const wasPlay = game.canSave() || (game.playing() && game.S.mode !== 'gameover'); showHow(() => { if (wasPlay) pauseMenu(); }); };
@@ -219,7 +219,9 @@ $('home').addEventListener('click', e => {
 });
 
 /* ---------------- game flow ---------------- */
-function startNew() { Chip.sfx('coin'); game.newGame(); runSid = game.S.sid; setView('play'); }
+// START first shows the mode select on the screen (NORMAL with continues / ARCADE without); the run begins when one is picked
+function startNew() { Chip.sfx('coin'); game.selectMode(); runSid = null; setView('play'); }
+game.onStart = () => { runSid = game.S.sid; };
 let runSid = null;
 function startFromAttract() {
   const sv = GameSave.get(SAVE);
@@ -287,7 +289,7 @@ function loop(now) {
     while (acc >= 1000 / 60 && n < 4) {
       acc -= 1000 / 60; n++;
       if (!game.playing()) { if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) startFromAttract(); } }
-      else if (IN.p('st') && game.S.mode !== 'entry') { pauseMenu(); IN.endStep(); break; }
+      else if (IN.p('st') && !['entry', 'select', 'continue'].includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       game.step();
       IN.endStep();
     }
