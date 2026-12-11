@@ -1,0 +1,764 @@
+/* SHADOWPLAY (internal id 'shadow') — a side-scrolling shadow-play action game for the BITBOX cabinet (YOKO 320×240).
+   claude/bitbox-shadow-spec.md. Kage is a little girl's shadow, left awake on the wall of a sleeping house. The Night's
+   ink is creeping in to put out every lamp — and with the light gone, every shadow goes too.
+   ←→ walk, A jumps. Hold B and the pad swings the room's lamp instead: every shadow on the wall moves with it (the nearer
+   the lamp a thing stands, the further its shadow swings), and the shadows are the ground Kage walks on.
+   The Night's creatures live in the dark: the two bright rings round the lamp burn them away.
+   Game state S is plain JSON (seeded RNG in S.seed), so a game can be saved and resumed exactly. */
+(function () {
+'use strict';
+const { D, IN, rng } = BB;
+const Ph = window.ShadowPhys, ST = window.ShadowStages;
+BB.defSprites(window.ShadowSprites);
+const SW = 320, SH = 240, PY = 16, WH = 224;
+const PAL = BB.PAL, RGB = BB.RGB;
+const RECKEY = 'shadow';
+const P32 = {}; for (const k in RGB) { const [r, g, b] = RGB[k]; P32[k] = (255 << 24) | (b << 16) | (g << 8) | r; }
+const MON = {
+  cat: { pts: 200, burn: 22, w: 12, h: 9 },
+  blob: { pts: 100, burn: 10, w: 8, h: 6 },
+};
+const ITEM_PTS = { star: 0, marble: 1000 };
+const OPENING = [
+  { sc: 'room', l: ['IN A SLEEPING HOUSE, A LAMP', 'WAS LEFT ON IN THE NURSERY.', 'MIO SLEPT. HER SHADOW DID NOT.'] },
+  { sc: 'night', l: ['FROM THE CRACKS CAME THE NIGHT:', 'INK THAT DRINKS EVERY LIGHT -', 'AND EVERY SHADOW WITH IT.'] },
+  { sc: 'kage', l: ['"NOT TONIGHT," SAID KAGE.', 'HE TOOK THE LAMP\'S LIGHT IN HAND', 'AND STEPPED ONTO THE WALL.'] },
+];
+const ENDING = [
+  { sc: 'dawn', l: ['THE INK DRAINED AWAY WITH A SIGH.', 'ONE BY ONE THE LAMPS GLOWED', 'WARM AGAIN ALL OVER THE HOUSE.'] },
+  { sc: 'mio', l: ['WHEN MIO WOKE, HER SHADOW', 'WAS RIGHT THERE BESIDE HER -', 'A LITTLE TIRED, AND SMILING.'] },
+];
+const INTRO_Q = ['MOVE THE LAMP - MOVE THE WORLD!', 'MIND THE INK IN THE DARK...', 'SOMETHING STIRS IN THE STOVE!', 'THE SHOW BEGINS AT MIDNIGHT!', 'THE CLOCK IS STRIKING...'];
+/* JA */
+// the Japanese lines (game.lang === 'ja'): drawn in the 16×16 glyphs of jpfont.js (tools/bitbox-jpfont.py shadow keeps only these characters)
+const JA = {
+  room: ['ねむる家の子ども部屋に、', 'ランプがひとつ、ついたまま。', 'ミオはねむった。影はねむらない。'],
+  night: ['すきまから夜がしみ出してきた。', 'あかりを飲みこむ夜のインク。', 'あかりが消えれば、影も消える。'],
+  kage: ['「そうはさせない」とカゲは言った。', 'ランプのあかりを手にとって、', 'カゲは壁へふみ出した。'],
+  dawn: ['夜のインクはためいきをついて引いた。', '家じゅうのランプが、ひとつずつ', 'あたたかくともっていく。'],
+  mio: ['目をさましたミオのとなりには、', 'ちゃんと影がいた。', 'ちょっと眠そうに、わらって。'],
+  intro: ['ランプを動かせば、世界が動く！', '暗がりのインクに気をつけて…', 'かまどの中に何かいる！', '真夜中の影絵芝居がはじまる！', '時計が鳴りはじめた…'],
+  again: 'もう一度！',
+  cast: { KAGE: 'カゲ', INKCAT: 'スミネコ', DRIPLET: 'ポタリ' },
+};
+/* /JA */
+
+/* ---------------- drawing helpers ---------------- */
+function fill(g, c) { g.fillStyle = PAL[c] || c; }
+function R(g, x, y, w, h, c) { fill(g, c); g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function disc(g, x, y, r, c) { fill(g, c); for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(Math.round(x - w), Math.round(y + dy), w * 2 + 1, 1); } }
+function line(g, x0, y0, x1, y1, c, w) { fill(g, c); const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; w = w || 1; for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; g.fillRect(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), w, w); } }
+function dither(g, x, y, w, h, c, ph) { fill(g, c); for (let yy = 0; yy < h; yy++) for (let xx = ((yy + (ph || 0)) & 1); xx < w; xx += 2) g.fillRect(x + xx, y + yy, 1, 1); }
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
+const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+/* ---------------- rooms: the light on the wall ---------------- */
+// rings: the lamp's light from the hot centre out ([main, wallpaper print] per ring), then the far wall; sh = shadow,
+// fr = the soft fringe round a shadow, deco = thin strings (not solid), wood = shelves and the skirting board
+const THEMES = {
+  nursery: { rings: [['a', 'D'], ['G', 'a'], ['b', 'G'], ['c', 'b'], ['d', 'c']], sh: 'f', fr: 'e', deco: 'e', wood: ['c', 'd', 'e', 'f'], paper: 'stars', ceil: ['e', 'd'] },
+};
+function paper(kind, x, y) {
+  if (kind === 'stars') { const cx = ((x % 32) + 32) % 32, cy = ((y + (Math.floor(x / 32) & 1) * 16) % 32 + 32) % 32; return (cx === 8 && cy >= 6 && cy <= 10) || (cy === 8 && cx >= 6 && cx <= 10) || (cx === 24 && cy === 24); }
+  if (kind === 'stripes') return (x % 12) === 0 || ((x % 12) === 6 && (y & 3) === 0);
+  return false;
+}
+
+/* ================= the game ================= */
+const G = {
+  id: 'shadow', name: 'SHADOWPLAY', screen: 'yoko', w: SW, h: SH, color: '#ffcf9e',
+  music: window.ShadowMusic,
+  padLabels: { a: 'jump', b: 'sLamp' },
+  get cab() { return window.SHADOW_CAB || null; },
+  i18n: {
+    ja: { sLamp: 'ランプ', sLampMove: 'B を押しながら ✚：ランプを動かす', sWalk: '歩く' },
+    en: { sLamp: 'Lamp', sLampMove: 'Hold B + ✚: move the lamp', sWalk: 'Walk' },
+  },
+  howKeys(touch) {
+    return touch ? [['✚ ← →', 'sWalk'], ['A', 'jump'], ['B + ✚', 'sLampMove']]
+      : [['← → / A D', 'sWalk'], ['Z / Space', 'jump'], ['X / Shift + ✚', 'sLampMove'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
+  },
+  S: null, L: null, Wd: null,
+  boot() { this.S = this.attractState(); },
+  attractState() { return { mode: 'title', t: 0 }; },
+  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
+  scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'KGE', s: 50000 }, { n: 'MIO', s: 40000 }, { n: 'INK', s: 30000 }, { n: 'CAT', s: 25000 }, { n: 'LMP', s: 20000 }, { n: 'STR', s: 15000 }, { n: 'NIT', s: 10000 }, { n: 'OWL', s: 8000 }, { n: 'BIT', s: 5000 }, { n: 'BOX', s: 3000 }]; },
+  hi(gm) { return this.scores(gm)[0].s; },
+  contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, sel: g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
+  newGame(gm) {
+    gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
+    const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0 };
+    Chip.stop(); Chip.play('story');
+    if (this.onStart) this.onStart();
+  },
+  easy() { return this.S.gm === 'easy'; },
+  monSpd() { return this.easy() ? 0.75 : Math.min(1.8, 1 + (this.S.round - 1) * 0.2); },
+  def() { return ST.DEFS[this.S.stage]; },
+  theme() { return THEMES[this.L.theme] || THEMES.nursery; },
+  loadStage(fresh) {
+    const S = this.S;
+    this.L = ST.build(S.stage);
+    if (fresh) { S.got = this.L.items.map(() => 0); S.killed = this.L.mons.map(() => 0); S.cpi = -1; S.stars = 0; S.kills = 0; S.miss = 0; S.tPlay = 0; S.chain = 0; }
+    this.spawn();
+    S.mode = 'intro'; S.t = 0; S.stageF = S.frame;
+    Chip.stop(); Chip.play('start');
+  },
+  // Kage at the start or the last candle lit; every lamp back where it hung; the creatures not yet burnt back home
+  spawn() {
+    const S = this.S, L = this.L;
+    this.Wd = Ph.world(L);
+    const x = S.cpi >= 0 ? L.cps[S.cpi] : L.start[0];
+    const P = this.Wd.P; P.x = x; P.y = ST.FLOOR; P.inv = 90; P.face = 1;
+    this.Wd.st.t = S.frame;
+    S.W = { st: this.Wd.st, P, lv: this.Wd.lv };
+    S.cam = { x: Math.max(0, Math.min(L.W - SW, x - 120)) };
+    S.mon = L.mons.map((m, i) => S.killed[i] ? null : this.newMon(m, i)).filter(Boolean);
+    S.fx = []; S.pops = []; S.blobs = []; S.cast = 0; S.castT = 0; S.dead = 0; S.lampUsed = S.lampUsed || 0; S.squeeze = 0;
+    Ph.mask(this.Wd, S.cam.x);
+  },
+  newMon(m, i) {
+    if (m.k === 'cat') return { k: 'cat', i, x: m.x, y: m.y, ox: m.x, oy: m.y, d: -1, vy: 0, st: 'walk', t: 0, lit: 0, on: 0 };
+    if (m.k === 'drip') return { k: 'drip', i, x: m.x, t: (m.ph || 0), on: 0, n: 0 };
+    return null;
+  },
+  addScore(n, x, y, c) {
+    const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
+    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
+  },
+  sfx(n) { if (!this.S.demo) Chip.sfx(n); },
+  live() { const m = this.S.mode; return m === 'play' || m === 'demo'; },
+  resumeSong(S) { return ST.DEFS[S.stage].music; },
+  saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
+
+  /* ================= step ================= */
+  step() {
+    const S = this.S; S.t++;
+    if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores' || S.mode === 'demo') return this.stepAttract();
+    if (S.mode === 'entry') return this.stepEntry();
+    if (S.mode === 'select') return this.stepSelect();
+    if (S.mode === 'continue') return this.stepContinue();
+    if (S.mode === 'opening' || S.mode === 'ending') return this.stepStory();
+    if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
+    S.frame++;
+    this.stepFx();
+    if (S.mode === 'intro') { this.world({}); this.stepCam(); if (S.t > 120) { S.mode = 'play'; S.t = 0; Chip.play(this.L.music); } return; }
+    if (S.mode === 'dying') return this.stepDying();
+    if (S.mode === 'clear') return this.stepClear();
+    this.stepPlay();
+  },
+  // one frame of the wall (the lamp, the toys, Kage)
+  world(inp) {
+    const Wd = this.Wd, S = this.S;
+    const ev = Ph.tick(Wd, inp, S.cam.x);
+    S.W.st = Wd.st;
+    return ev;
+  },
+  stepPlay() {
+    const S = this.S, L = this.L, Wd = this.Wd, P = Wd.P;
+    S.tPlay++;
+    let inp;
+    if (S.demo) { try { inp = this.pl(this.Wd); } catch (e) { inp = null; } if (!inp) { S.demoEnd = 1; inp = {}; } }
+    else inp = { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a'), lamp: IN.h('b') };
+    const lamp = !!inp.lamp;
+    const ev = this.world(inp);
+    if (P.inv > 0) P.inv--;
+    if (lamp) { S.castT++; if ((inp.l || inp.r || inp.u || inp.d) && !S.lampUsed) S.lampUsed = 1; } else S.castT = 0;
+    S.cast = lamp ? 1 : 0;
+    if (ev.jump) this.sfx('jump');
+    if (ev.land != null && ev.land > 6) this.sfx('land');
+    if (ev.lampMoved && (S.frame & 7) === 0) this.sfx('creak');
+    if (ev.edge) this.sfx('clink');
+    if (ev.blocked && (S.frame & 15) === 0) this.sfx('clink');
+    // squeezed by a moving toy: pushed clear if at all possible; caught for a moment = a miss
+    if (P.squeezed) { if (++S.squeeze > 8) return this.die('hit'); } else S.squeeze = 0;
+    if (ev.fall || P.y > WH + 12) return this.die('fall');
+    this.stepCam();
+    this.stepMons();
+    if (!this.live()) return;
+    this.stepItems();
+    // candles (checkpoints) and the goal
+    L.cps.forEach((x, i) => { if (i > S.cpi && P.x >= x && P.gnd) { S.cpi = i; this.sfx('cp'); this.sparks(x, ST.FLOOR - 14, 10, 'm'); S.pops.push({ x, y: ST.FLOOR - 30, t: 60, n: 'CANDLE LIT', c: 'm' }); } });
+    const [gx, gy] = L.goal;
+    if (Math.abs(P.x - gx) < 12 && Math.abs(P.y - gy) < 6 && P.gnd && !S.demo) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); S.tally = this.tally(); this.sparks(gx, gy - 20, 24, 'l'); }
+    if (S.chainT > 0 && --S.chainT === 0) S.chain = 0;
+  },
+  stepCam() {
+    const S = this.S, L = this.L, P = this.Wd.P, Wd = this.Wd;
+    let tx = P.x - 140 + P.face * 16;
+    if (S.cast) {   // keep the lamp in view while it is being moved
+      const lp = Wd.st.lamps[Ph.zoneAt(L, P.x)];
+      if (lp[0] < tx + 24) tx = Math.max(lp[0] - 24, P.x - 290);
+      if (lp[0] > tx + 296) tx = Math.min(lp[0] - 296, P.x - 30);
+    }
+    tx = Math.max(0, Math.min(L.W - SW, tx));
+    const d = tx - S.cam.x; S.cam.x += Math.abs(d) < 0.5 ? d : d * 0.1;
+  },
+  // how bright the wall is at a point: 0 = the hot centre, 1 = the bright ring (both burn the Night's creatures),
+  // 2 = the soft ring, 3 = dim wall, 4 = dark, 9 = in a shadow
+  band(x, y) {
+    const M = this.Wd.M; if (Ph.at(M, x, y) || (M.e && (() => { const i = Math.floor(x) - M.x0; return i >= 0 && i < M.w && y >= 0 && y < WH && M.e[Math.floor(y) * M.w + i]; })())) return 9;
+    const L = this.L, zi = Ph.zoneAt(L, x), z = L.zones[zi], lp = this.Wd.st.lamps[zi], d = Math.hypot(x - lp[0], y - lp[1]);
+    return d < z.R[0] ? 0 : d < z.R[1] ? 1 : d < z.R[2] ? 2 : d < z.R[2] + 70 ? 3 : 4;
+  },
+  /* ---------------- the Night's creatures ---------------- */
+  stepMons() {
+    const S = this.S, L = this.L, P = this.Wd.P, M = this.Wd.M, sp = this.monSpd();
+    const x0 = M.x0 + 4, x1 = M.x0 + M.w - 4;
+    for (const m of S.mon) {
+      if (m.dead) continue;
+      if (!m.on) { if (m.x > x0 + 12 && m.x < x1 - 12) m.on = 1; else continue; }
+      if (m.x < x0 - 40 || m.x > x1 + 40) { continue; }
+      if (m.k === 'cat') this.stepCat(m, sp);
+      else if (m.k === 'drip') this.stepDrip(m);
+      if (!this.live()) return;
+    }
+    for (const b of S.blobs) { if (!b.dead) this.stepBlob(b, sp); if (!this.live()) return; }
+    S.mon = S.mon.filter(m => !m.dead || m.burnT > 0); S.blobs = S.blobs.filter(b => !b.dead || b.burnT > 0);
+  },
+  solidAt(x, y) { return Ph.at(this.Wd.M, x, y); },
+  // stand a creature on whatever is under it (box w×h, feet at y); falls when the shadow under it slides away
+  ground(m, w, h) {
+    m.vy = Math.min(4, (m.vy || 0) + 0.3);
+    let y = m.y, steps = Math.ceil(m.vy);
+    // pushed up out of a shadow that moved onto it
+    for (let u = 0; u < 10 && this.solidAt(m.x, y - 1); u++) y--;
+    let g = false;
+    for (let k = 0; k < steps; k++) { if (this.solidAt(m.x - w / 2 + 1, y) || this.solidAt(m.x, y) || this.solidAt(m.x + w / 2 - 1, y)) { g = true; break; } y++; }
+    if (!g && (this.solidAt(m.x - w / 2 + 1, y) || this.solidAt(m.x, y) || this.solidAt(m.x + w / 2 - 1, y))) g = true;
+    if (g) m.vy = 0;
+    m.y = y; m.gnd = g;
+    if (m.y > WH + 20) m.dead = 1;
+    return g;
+  },
+  // light: two bright rings burn them (a few frames of light first, so a passing flicker does not)
+  burnCheck(m, w, h, cy) {
+    const b = Math.min(this.band(m.x, cy), this.band(m.x - w / 3, cy), this.band(m.x + w / 3, cy));
+    if (b <= 1) { if (++m.lit >= 4) { m.st = 'burn'; m.t = 0; m.burnT = MON[m.k === 'blob' ? 'blob' : m.k].burn - (b === 0 ? 6 : 0); this.sfx('sizzle'); } }
+    else m.lit = 0;
+  },
+  stepCat(m, sp) {
+    const S = this.S, P = this.Wd.P, C = MON.cat;
+    m.t++;
+    if (m.st === 'burn') { if (m.t >= m.burnT) this.kill(m, C.pts); else if (m.t % 3 === 0) this.smoke(m.x + (m.t % 7) - 3, m.y - 6); return; }
+    const g = this.ground(m, C.w, C.h); if (m.dead) return;
+    this.burnCheck(m, C.w, C.h, m.y - 5); if (m.st === 'burn') return;
+    if (m.st === 'stun') { if (m.t > 150) { m.st = 'walk'; m.t = 0; } return; }
+    if (m.st === 'pounce') {
+      m.x += m.vx; if (this.solidAt(m.x + Math.sign(m.vx) * 6, m.y - 5)) { m.x -= m.vx; m.vx = 0; }
+      if (g && m.t > 6) { m.st = 'walk'; m.t = -40; }
+    } else if (m.st === 'crouch') {
+      if (m.t > 26) { m.st = 'pounce'; m.t = 0; m.vy = -3.1; m.y -= 1; m.vx = m.d * 2.3 * Math.min(1.3, sp); this.sfx('hiss'); }
+    } else if (g) {
+      const ax = m.x + m.d * 8;
+      const wall = this.solidAt(ax, m.y - 4) && this.solidAt(ax, m.y - 7);
+      const edge = !this.solidAt(ax, m.y) && !this.solidAt(ax, m.y + 1) && !this.solidAt(ax, m.y + 2);
+      const bright = this.band(m.x + m.d * 22, m.y - 5) <= 1;
+      if (wall || edge || bright) m.d = -m.d;
+      else {
+        let ny = m.y; for (let u = 0; u < 4 && this.solidAt(m.x + m.d, ny - 1); u++) ny--;
+        m.x += m.d * 0.55 * sp; m.y = ny;
+      }
+      // Kage ahead, close and level: it crouches, then springs
+      const dx = P.x - m.x;
+      if (m.t > 0 && Math.abs(dx) < 70 && Math.abs(P.y - m.y) < 26 && Math.sign(dx) === m.d && !P.dead) { m.st = 'crouch'; m.t = 0; }
+    }
+    this.touch(m, C.w, C.h);
+  },
+  stepDrip(m) {
+    const S = this.S, per = 170;
+    m.t++;
+    const ph = m.t % per;
+    if (ph === 40) { m.drop = { x: m.x, y: 4, vy: 0 }; }
+    if (m.drop) {
+      const d = m.drop; d.vy = Math.min(4, d.vy + 0.18); d.y += d.vy;
+      const P = this.Wd.P;
+      if (Math.abs(P.x - d.x) < 6 && d.y > P.y - 16 && d.y < P.y + 2 && !P.inv && !S.demo) { m.drop = null; return this.die('hit'); }
+      if (this.solidAt(d.x, d.y) || d.y > WH) {
+        if (d.y < WH && this.band(d.x, d.y - 3) > 1 && S.blobs.filter(b => !b.dead).length < 3) { S.blobs.push({ k: 'blob', x: d.x, y: Math.floor(d.y), vy: 0, vx: 0, t: 0, st: 'walk', lit: 0, d: 1 }); this.sfx('plop'); }
+        else { this.smoke(d.x, d.y - 2); this.sfx('plop'); }
+        m.drop = null;
+      }
+    }
+  },
+  stepBlob(b, sp) {
+    const S = this.S, P = this.Wd.P, C = MON.blob;
+    b.t++;
+    if (b.st === 'burn') { if (b.t >= b.burnT) this.kill(b, C.pts); else if (b.t % 3 === 0) this.smoke(b.x, b.y - 3); return; }
+    const g = this.ground(b, C.w, C.h); if (b.dead) return;
+    this.burnCheck(b, C.w, C.h, b.y - 3); if (b.st === 'burn') return;
+    if (!g) { b.x += b.vx; if (this.solidAt(b.x + Math.sign(b.vx) * 4, b.y - 3)) { b.x -= b.vx; b.vx = 0; } }
+    else { b.vx = 0; if (b.t % 56 === 0) { b.d = P.x > b.x ? 1 : -1; b.vy = -2.4; b.y -= 1; b.vx = b.d * 0.9 * sp; } }
+    this.touch(b, C.w, C.h);
+  },
+  // Kage meets a creature: from above it is squashed flat (cats: stunned, blobs: gone), otherwise he is lost
+  touch(m, w, h) {
+    const P = this.Wd.P; if (P.inv || m.st === 'burn' || m.st === 'stun') return;
+    if (Math.abs(P.x - m.x) < (w / 2 + 3) && P.y > m.y - h - 1 && P.y - 14 < m.y) {
+      if (P.vy > 0.4 && P.y < m.y - h + 5) {
+        P.vy = -3.2; P.jumping = false; P.gnd = 0; this.sfx('stomp');
+        if (m.k === 'cat') { m.st = 'stun'; m.t = 0; this.addScore(50, m.x, m.y - 14); }
+        else this.kill(m, MON.blob.pts);
+        return;
+      }
+      if (!this.S.demo) this.die('hit');
+    }
+  },
+  kill(m, pts) {
+    const S = this.S; m.dead = 1; m.burnT = 0; if (m.i != null) S.killed[m.i] = 1;
+    S.kills++; S.chain = Math.min(5, (S.chainT > 0 ? S.chain : 0) + 1); S.chainT = 90;
+    const n = pts * (1 << (S.chain - 1)); this.addScore(n, m.x, m.y - 14, S.chain > 1 ? 'm' : '7');
+    for (let i = 0; i < 8; i++) this.smoke(m.x + (i % 4) * 3 - 5, m.y - 3 - (i >> 2) * 4);
+    this.sparks(m.x, m.y - 5, 6, 'l'); this.sfx('poof' + Math.min(4, S.chain - 1));
+  },
+  stepItems() {
+    const S = this.S, P = this.Wd.P;
+    this.L.items.forEach((it, i) => {
+      if (S.got[i]) return;
+      if (Math.abs(P.x - it.x) < 8 && P.y - 7 - it.y < 11 && it.y - (P.y - 7) < 11) {
+        S.got[i] = 1;
+        if (it.k === 'star') { S.stars++; S.sRun = (S.sRunT > 0 ? (S.sRun || 0) + 1 : 0); S.sRunT = 40; this.sfx('st' + Math.min(11, S.sRun)); this.sparks(it.x, it.y, 4, 'l'); }
+        else { this.addScore(ITEM_PTS[it.k], it.x, it.y - 8, 'x'); this.sfx('item'); this.sparks(it.x, it.y, 10, 'x'); }
+      }
+    });
+    if (S.sRunT > 0) S.sRunT--;
+  },
+
+  /* ---------------- miss, clear, continue ---------------- */
+  die(why) {
+    const S = this.S, P = this.Wd.P; if (S.demo) { if (why === 'fall') S.demoEnd = 1; return; }
+    if (S.mode !== 'play' || (P.inv && why !== 'fall')) return;
+    S.mode = 'dying'; S.t = 0; S.why = why; S.miss++;
+    Chip.stop(); this.sfx(why === 'fall' ? 'fall' : 'hurt');
+    P.dead = 1; P.dvx = -P.face * 0.8; P.dvy = why === 'fall' ? 0 : -3;
+  },
+  stepDying() {
+    const S = this.S, P = this.Wd.P;
+    if (S.t === 40) Chip.play('miss');
+    if (S.why !== 'fall') { P.x += P.dvx; P.y += P.dvy; P.dvy += 0.15; if (S.t > 30 && S.t % 4 === 0) this.smoke(P.x + (S.t % 9) - 4, P.y - 8); }
+    this.stepFx();
+    if (S.t > 160) {
+      S.lives--;
+      if (S.lives <= 0) {
+        if (S.cont > 0) { S.mode = 'continue'; S.t = 0; S.cs = 0; Chip.stop(); return; }
+        return this.gameOver();
+      }
+      this.spawn(); S.mode = 'intro'; S.t = 60; S.t0 = 1; Chip.play('start');
+    }
+  },
+  gameOver() { const S = this.S; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); },
+  stepContinue() {
+    const S = this.S;
+    if (IN.p('l') || IN.p('r')) { S.cs ^= 1; Chip.sfx('move'); }
+    if (S.t % 60 === 1) Chip.sfx('tick');
+    if (IN.p('a') || IN.p('st')) {
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; Chip.sfx('coin'); this.spawn(); S.mode = 'intro'; S.t = 60; Chip.play('start'); return; }
+      return this.gameOver();
+    }
+    if (IN.p('b') || S.t > 600) this.gameOver();
+  },
+  par() { return Math.round(this.L.par * (this.easy() ? 1.25 : 1)); },
+  clock(f) { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
+  tally() {
+    const S = this.S, rows = [['STARS', S.stars, 100], ['INK BURNT', S.kills, 100]];
+    const sec = Math.floor(S.tPlay / 60), left = Math.max(0, this.par() - sec);
+    if (left > 0) rows.push(['TIME BONUS', left, 100]);
+    if (S.stars >= this.L.items.filter(i => i.k === 'star').length) rows.push(['ALL STARS', 1, 5000]);
+    if (!S.miss) rows.push(['NO MISS', 1, 5000]);
+    return { rows, i: 0 };
+  },
+  stepClear() {
+    const S = this.S, T = S.tally;
+    this.world({});
+    if (S.t > 90 && T.i < T.rows.length && S.t % 24 === 0) { const r = T.rows[T.i]; this.addScore(r[1] * r[2]); T.i++; Chip.sfx('tally'); }
+    if (S.t > 90 + 24 * T.rows.length + 120 || (S.t > 120 && T.i >= T.rows.length && IN.p('a'))) {
+      if (S.stage + 1 >= ST.count) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('ending'); return; }
+      S.stage++; this.loadStage(true);
+    }
+  },
+  /* ---------------- the story ---------------- */
+  storyPanel() { const S = this.S; return S.mode === 'opening' ? OPENING[S.sp] : ENDING[S.sp]; },
+  stepStory() {
+    const S = this.S, pn = this.storyPanel(), full = pn.l.join('').length * 2 + 20, a = IN.p('a');
+    const panels = S.mode === 'opening' ? OPENING : ENDING;
+    if (S.mode === 'opening' && IN.p('st') && S.t > 10) { S.stage = 0; this.loadStage(true); return; }
+    if (a && S.t < full) { S.t = full; return; }
+    if ((a && S.t > full) || S.t > full + 220) {
+      S.sp++; S.t = 0;
+      if (S.sp >= panels.length) {
+        if (S.mode === 'opening') { S.stage = 0; this.loadStage(true); }
+        else if (this.easy()) { S.mode = 'gameover'; S.t = 0; S.fin = 1; Chip.play('ending'); }
+        else { S.round++; S.stage = 0; this.loadStage(true); }
+      }
+    }
+  },
+  stepSelect() {
+    const S = this.S;
+    if (IN.p('u')) { S.sel = (S.sel + 2) % 3; Chip.sfx('move'); }
+    if (IN.p('d')) { S.sel = (S.sel + 1) % 3; Chip.sfx('move'); }
+    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('coin'); this.newGame(['easy', 'normal', 'arcade'][S.sel]); }
+    else if (IN.p('b')) { this.S = this.attractState(); Chip.play('title'); if (this.onEnd) this.onEnd(); }
+  },
+  afterGame() {
+    const S = this.S, sc = this.scores();
+    if (S.score > sc[sc.length - 1].s) { S.mode = 'entry'; S.t = 0; const last = BB.load().name; S.name = (typeof last === 'string' && last.length === 3 ? last : 'AAA').split(''); S.ni = 0; Chip.play('entry'); }
+    else { this.S = this.attractState(); Chip.play('title'); if (this.onEnd) this.onEnd(); }
+  },
+  stepEntry() {
+    const S = this.S, AL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ.-♥★';
+    let k = AL.indexOf(S.name[S.ni]); if (k < 0) k = 0;
+    if (IN.p('u') || IN.p('r')) { k = (k + 1) % AL.length; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('l')) { k = (k + AL.length - 1) % AL.length; Chip.sfx('move'); }
+    S.name[S.ni] = AL[k];
+    if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }
+    if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
+    if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
+    if (S.t > 3600) this.commitEntry();
+  },
+  commitEntry() {
+    const S = this.S, r = BB.load(); r.scores = r.scores || {};
+    const sc = this.scores().concat([{ n: S.name.join(''), s: S.score }]).sort((a, b) => b.s - a.s).slice(0, 10);
+    r.scores[this.boardKey(S.gm)] = sc; r.name = S.name.join(''); BB.save(r);
+    this.S = this.attractState(); this.S.mode = 'scores'; this.S.board = S.gm; this.S.hl = S.name.join('') + S.score;
+    Chip.play('title'); if (this.onEnd) this.onEnd();
+  },
+  stepAttract() {
+    const S = this.S;
+    if (S.mode === 'demo') {
+      S.frame++; this.stepFx(); this.stepPlay();
+      if (S.t > 1800 || S.demoEnd) { this.S = { mode: 'cast', t: 0 }; }
+      return;
+    }
+    const len = S.mode === 'title' ? 600 : 480;
+    if (S.t > len) {
+      if (S.mode === 'title') return this.startDemo();
+      S.mode = S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = ['normal', 'arcade', 'easy'][(this.boardTurn = (this.boardTurn || 0) + 1) % 3];
+    }
+  },
+  // the attract demo: stage 1 played by the pilot (the same route the check plays), Kage can't be hurt
+  startDemo() {
+    this.S = { mode: 'demo', demo: 1, t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: 1, gm: 'normal', frame: 0 };
+    const S = this.S; this.L = ST.build(0);
+    S.got = this.L.items.map(() => 0); S.killed = this.L.mons.map(() => 0); S.cpi = -1; S.stars = 0; S.kills = 0; S.miss = 0; S.tPlay = 0; S.chain = 0; S.lampUsed = 1;
+    this.spawn(); this.Wd.P.inv = 0; this.pl = Ph.pilot(this.L);
+  },
+  // particles
+  sparks(x, y, n, c) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (this.S.frame || 0); this.S.fx.push({ k: 'sp', x, y, vx: Math.cos(a) * 1.3, vy: Math.sin(a) * 1.3 - 0.5, t: 18 + (i % 3) * 4, c }); } },
+  smoke(x, y) { this.S.fx.push({ k: 'sm', x, y, vx: ((this.S.frame * 7) % 5 - 2) * 0.1, vy: -0.4, t: 26 }); },
+  stepFx() {
+    const S = this.S; if (!S.fx) return;
+    for (const f of S.fx) { f.x += f.vx; f.y += f.vy; if (f.k === 'sp') f.vy += 0.06; else f.vx *= 0.96; f.t--; }
+    S.fx = S.fx.filter(f => f.t > 0);
+    for (const p of S.pops) { p.t--; if (p.t > 25) p.y -= 0.4; }
+    S.pops = S.pops.filter(p => p.t > 0);
+  },
+
+  /* ================= draw ================= */
+  draw(ctx) {
+    const S = this.S; D.use(ctx);
+    if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores') return this.drawAttract();
+    if (S.mode === 'demo') { D.clear('0'); ctx.save(); ctx.beginPath(); ctx.rect(0, PY, SW, WH); ctx.clip(); ctx.translate(0, PY); this.drawWorld(ctx); ctx.restore(); this.drawHud(); if ((S.t >> 5) & 1) D.text('DEMO PLAY', 160, 40, '0', { a: 'c', s: 2, sh: 'G' }); D.text('PUSH START', 160, 214, (S.t >> 4) & 1 ? 'm' : '7', { a: 'c' }); return; }
+    if (S.mode === 'entry') return this.drawEntry();
+    if (S.mode === 'select') return this.drawSelect();
+    if (S.mode === 'opening' || S.mode === 'ending') return this.drawStory();
+    if (S.mode === 'gameover' && S.fin) return this.drawTheEnd();
+    D.clear('0');
+    ctx.save(); ctx.beginPath(); ctx.rect(0, PY, SW, WH); ctx.clip(); ctx.translate(0, PY);
+    this.drawWorld(ctx);
+    ctx.restore();
+    this.drawHud();
+    if (S.mode === 'intro') this.drawIntro();
+    if (S.mode === 'clear') this.drawClear();
+    if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    if (S.mode === 'continue') this.drawContinue();
+  },
+  // the wall: every pixel lit by its room's lamp (rings, the wallpaper print) or in a shadow (with a soft fringe)
+  wallImg: null,
+  drawWall(g, L, Wd, cx) {
+    const th = this.theme();
+    if (!this.wallImg) { const [c] = canvas(SW, WH); this.wallImg = c; this.wallCtx = c.getContext('2d'); this.wallData = this.wallCtx.createImageData(SW, WH); this.wall32 = new Uint32Array(this.wallData.data.buffer); }
+    const out = this.wall32, M = Wd.M, d = M.d, e = M.e, mw = M.w, cxi = Math.floor(cx), off = cxi - M.x0;
+    const ring = th.rings.map(r => [P32[r[0]], P32[r[1]]]), SHC = P32[th.sh], FRC = P32[th.fr], DEC = P32[th.deco];
+    const zc = new Int16Array(SW); for (let sx = 0; sx < SW; sx++) zc[sx] = Ph.zoneAt(L, cxi + sx);
+    for (let sx = 0; sx < SW; sx++) {
+      const wx = cxi + sx, zi = zc[sx], z = L.zones[zi], lp = Wd.st.lamps[zi], R0 = z.R[0], R1 = z.R[1], R2 = z.R[2], R3 = R2 + 70;
+      const mi = sx + off, dx = wx - lp[0];
+      for (let y = 0; y < WH; y++) {
+        const k = y * mw + mi, o = y * SW + sx;
+        const v = mi >= 0 && mi < mw ? d[k] : 0;
+        if (v && v !== 255) { out[o] = SHC; continue; }
+        if (v === 255) { out[o] = SHC; continue; }
+        if (mi >= 0 && mi < mw && e[k]) { out[o] = DEC; continue; }
+        const dy = y - lp[1], dd = Math.sqrt(dx * dx + dy * dy), ch = ((wx + y) & 1);
+        // ring, with a two-pixel checker where rings meet
+        let ri = dd < R0 ? 0 : dd < R1 ? 1 : dd < R2 ? 2 : dd < R3 ? 3 : 4;
+        const edge = ri === 0 ? R0 - dd : ri === 1 ? Math.min(dd - R0, R1 - dd) : ri === 2 ? Math.min(dd - R1, R2 - dd) : ri === 3 ? Math.min(dd - R2, R3 - dd) : dd - R3;
+        if (edge < 2 && ch) ri = (ri === 0 ? 1 : (dd < [R0, R1, R2, R3][ri - 1] + 2 ? ri - 1 : Math.min(4, ri + 1)));
+        let c = paper(th.paper, wx, y) ? ring[ri][1] : ring[ri][0];
+        // fringe: lit pixels touching a shadow
+        if (mi > 0 && mi < mw - 1 && ch && ((y > 0 && d[k - mw]) || (y < WH - 1 && d[k + mw]) || d[k - 1] || d[k + 1])) c = ring[Math.min(4, ri + 1)][0];
+        out[o] = c;
+      }
+    }
+    this.wallCtx.putImageData(this.wallData, 0, 0);
+    g.drawImage(this.wallImg, 0, 0);
+  },
+  drawWorld(g) {
+    const S = this.S, L = this.L, Wd = this.Wd, cx = Math.floor(S.cam.x), th = this.theme(), f = S.frame;
+    if (!Wd.M) Ph.mask(Wd, cx);
+    this.drawWall(g, L, Wd, cx);
+    // the ceiling's moulding and the corners between rooms
+    R(g, 0, 0, SW, 4, th.ceil[0]); R(g, 0, 4, SW, 1, th.ceil[1]); dither(g, 0, 5, SW, 2, th.ceil[0], 0);
+    for (const z of L.zones) { const x = z.x0 - cx; if (z.x0 === 0 || x < -6 || x > SW + 6) continue; R(g, x - 1, 0, 2, WH, th.wood[3]); dither(g, x + 1, 0, 3, WH, th.wood[3], 0); dither(g, x - 4, 0, 3, WH, th.wood[3], 1); }
+    // fixed pieces: the skirting board (with gaps of ink), shelves
+    for (const s of L.solids) {
+      const x = s.x - cx; if (x > SW || x + s.w < 0) continue;
+      if (s.k === 'floor') { R(g, x, s.y, s.w, WH - s.y, th.wood[1]); R(g, x, s.y, s.w, 1, th.wood[0]); R(g, x, s.y + 3, s.w, 1, th.wood[2]); R(g, x, s.y + 14, s.w, 1, th.wood[2]); R(g, x, s.y + 22, s.w, 2, th.wood[3]); for (let k = Math.ceil((s.x) / 48) * 48; k < s.x + s.w; k += 48) R(g, k - cx, s.y + 4, 1, 10, th.wood[2]); R(g, x, s.y, 1, WH - s.y, th.wood[0]); R(g, x + s.w - 1, s.y, 1, WH - s.y, th.wood[3]); }
+      else { R(g, x, s.y, s.w, s.h, th.wood[1]); R(g, x, s.y, s.w, 1, th.wood[0]); R(g, x, s.y + s.h - 1, s.w, 1, th.wood[3]); for (const bx of [x + 8, x + s.w - 12]) { R(g, bx, s.y + s.h, 4, 8, th.wood[2]); line(g, bx, s.y + s.h + 7, bx + 4, s.y + s.h, th.wood[3]); } }
+    }
+    for (const [a, b] of L.pools) this.drawPool(g, a - cx, b - a, f);
+    // lamps and their cords
+    L.zones.forEach((z, zi) => { const lp = Wd.st.lamps[zi]; if (lp[0] - cx > -30 && lp[0] - cx < SW + 30) this.drawLamp(g, lp[0] - cx, lp[1], z, zi); });
+    // candles, the goal, items
+    L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -10 || x > SW + 10) return; D.spr('candle', x - 4, ST.FLOOR - 9); if (S.cpi >= i) D.spr((f >> 3) & 1 ? 'flame0' : 'flame1', x - 2, ST.FLOOR - 13); });
+    { const [gx, gy] = L.goal, x = gx - cx; if (x > -20 && x < SW + 20) { const on = S.mode === 'clear'; if (on) D.spr('glow', x - 7, gy - 22); D.spr(on ? 'moonlamp_on' : 'moonlamp', x - 8, gy - 18); } }
+    L.items.forEach((it, i) => {
+      if (S.got[i]) return; const x = it.x - cx; if (x < -10 || x > SW + 10) return;
+      const bob = Math.round(Math.sin((f + i * 9) / 11) * 1.5);
+      if (it.k === 'star') D.spr(((f >> 3) + i) % 6 === 0 ? 'star1' : 'star', x - 4, it.y - 4 + bob); else D.spr('marble', x - 4, it.y - 4 + bob);
+    });
+    // the Night's creatures
+    for (const m of S.mon) this.drawMon(g, m, cx, f);
+    for (const b of S.blobs) this.drawMon(g, b, cx, f);
+    // Kage, and the thread of light to the lamp while B is held
+    this.drawKage(g, cx, f);
+    for (const p of S.fx) { const x = p.x - cx, y = p.y; if (p.k === 'sm') R(g, x, y, p.t > 14 ? 2 : 1, p.t > 14 ? 2 : 1, p.t > 18 ? '9' : p.t > 8 ? '8' : 'E'); else R(g, x, y, 1, 1, p.t > 8 ? p.c : '7'); }
+    for (const p of S.pops) D.text(p.n, p.x - cx, p.y - 8, p.c, { a: 'c' });
+  },
+  drawPool(g, x, w, f) {
+    if (x > SW || x + w < 0) return;
+    const y0 = ST.FLOOR + 6;
+    R(g, x, y0, w, WH - y0, '0');
+    for (let i = 0; i < w; i++) { const yy = y0 + Math.round(Math.sin((i + f * 0.6) / 6) * 1.2 + Math.sin((i * 3 - f) / 11)); R(g, x + i, yy - 1, 1, 1, '1'); if ((i + (f >> 2)) % 9 === 0) R(g, x + i, yy, 1, 1, 'H'); }
+    // bubbles and eyes in the ink
+    for (let k = 0; k < Math.floor(w / 40) + 1; k++) {
+      const per = 120 + k * 37, t = (f + k * 53) % per, bx = x + 10 + ((k * 61 + Math.floor((f + k * 53) / per) * 23) % Math.max(10, w - 20));
+      if (t < 30) disc(g, bx, y0 + 6 - t / 10, 1 + (t >> 4), '1');
+      const et = (f + k * 97) % 300; if (et > 200 && et < 260 && (et >> 2) % 12) { R(g, bx + 6, y0 + 10, 2, 1, 'p'); R(g, bx + 11, y0 + 10, 2, 1, 'p'); }
+    }
+  },
+  drawLamp(g, x, y, z, zi) {
+    const S = this.S, f = S.frame, act = S.cast && Ph.zoneAt(this.L, this.Wd.P.x) === zi;
+    line(g, x, 4, x, y - 9, '1');
+    // a cloth lampshade (a trapezoid) with a fringe, the bulb glowing under it
+    for (let k = 0; k < 8; k++) R(g, x - 5 - k * 0.75, y - 9 + k, 10 + k * 1.5, 1, k < 2 ? 'o' : 'n');
+    R(g, x - 11, y - 1, 22, 1, 'o'); for (let k = -10; k <= 10; k += 3) R(g, x + k, y, 1, 2, 'o');
+    disc(g, x, y + 2, 3, act && (f >> 2) & 1 ? '7' : 'l'); R(g, x - 1, y + 1, 2, 2, '7');
+    if (act) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + f / 20, r0 = 9 + ((f >> 2) & 1); R(g, x + Math.cos(a) * r0, y + 2 + Math.sin(a) * r0, 1, 1, '7'); }
+    // the "hold B" sign until the lamp has been used
+    if (!S.lampUsed && S.stage === 0 && (f >> 4) & 1 && S.mode === 'play') { R(g, x + 12, y - 16, 17, 11, '0'); R(g, x + 13, y - 15, 15, 9, 'm'); D.text('B', x + 17, y - 14, '0', { sh: false }); }
+  },
+  drawKage(g, cx, f) {
+    const S = this.S, P = this.Wd.P, x = Math.round(P.x - cx), y = Math.round(P.y);
+    if (P.inv && !P.dead && (f >> 1) & 1 && S.mode === 'play') return;
+    let spr = 'kage';
+    if (P.dead) spr = 'kage_hurt';
+    else if (S.mode === 'clear') spr = 'kage_cheer';
+    else if (S.cast) spr = (f >> 4) & 1 ? 'kage_cast' : 'kage_cast1';
+    else if (!P.gnd) spr = P.vy < 0 ? 'kage_jump' : 'kage_fall';
+    else if (Math.abs(P.vx) > 0.2) spr = 'kage_w' + ((f >> 3) & 3);
+    else if ((f % 180) < 8) spr = 'kage_blink';
+    const flip = P.face < 0, sx = x - 6, sy = y - 18;
+    // a faint rim so he is seen against the shadows he walks on
+    if (this.band(P.x, P.y - 8) === 9 || this.band(P.x, P.y - 3) === 9) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1]]) D.spr(spr, sx + ox, sy + oy, { flip, tint: 'c' });
+    D.spr(spr, sx, sy, { flip });
+    if (S.cast && !P.dead) {   // the thread of light from his hands to the lamp
+      const lp = this.Wd.st.lamps[Ph.zoneAt(this.L, P.x)], hx = x, hy = y - 18, lx = lp[0] - cx, ly = lp[1] + 4, n = 9;
+      for (let k = 1; k < n; k++) { const t = k / n, wob = Math.sin(f / 6 + k) * 2; if ((k + (f >> 2)) % 3) R(g, hx + (lx - hx) * t, hy + (ly - hy) * t + wob, 1, 1, k % 2 ? 'l' : '7'); }
+    }
+  },
+  drawMon(g, m, cx, f) {
+    if (m.dead) return;
+    if (m.k === 'drip') {
+      const x = m.x - cx; if (x < -10 || x > SW + 10) return;
+      // the crack in the moulding, and the drop swelling under it
+      R(g, x - 3, 4, 7, 2, '0'); R(g, x - 1, 6, 2, 2, '0');
+      const ph = m.t % 170; if (!m.drop && ph > 0 && ph < 40) { const s = Math.floor(ph / 14); R(g, x - 1, 7, 2, 1 + s, '0'); if (s === 2) R(g, x - 1, 10, 2, 1, 'p'); }
+      if (m.drop) D.spr('drip', m.drop.x - cx - 2, m.drop.y - 6);
+      return;
+    }
+    const x = Math.round(m.x - cx), y = Math.round(m.y); if (x < -20 || x > SW + 20) return;
+    const burn = m.st === 'burn', flip = m.d > 0;
+    let spr;
+    if (m.k === 'cat') spr = m.st === 'crouch' ? 'cat_crouch' : m.st === 'pounce' ? 'cat_pounce' : m.st === 'stun' ? 'cat_flat' : (Math.floor(m.x / 5) & 1 ? 'cat0' : 'cat1');
+    else spr = (m.t >> 3) & 1 ? 'blob0' : 'blob1';
+    const s = BB.SPR[spr], w = s.w, h = s.h;
+    if (burn) {   // writhing and shrinking into smoke
+      const k = 1 - m.t / m.burnT, jx = ((f * 3) % 3) - 1;
+      g.save(); g.beginPath(); g.rect(x - w / 2 - 2, y - h * k, w + 4, h * k + 1); g.clip();
+      D.spr(spr, x - w / 2 + jx, y - h, { flip, tint: (f >> 1) & 1 ? 'e' : '0' }); g.restore();
+      for (let i = 0; i < 3; i++) R(g, x - w / 2 + ((f * 5 + i * 7) % w), y - h * k - 1 - i, 1, 1, i ? 'n' : 'l');
+      return;
+    }
+    // at the edge of the light they shiver
+    if (m.st !== 'stun' && this.band(m.x, m.y - 5) === 2 && (f >> 1) & 1) { D.spr(spr, x - w / 2 + 1, y - h, { flip }); return; }
+    D.spr(spr, x - w / 2, y - h, { flip });
+  },
+  drawHud() {
+    const S = this.S, L = this.L;
+    D.rect(0, 0, SW, 16, '0');
+    D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(5, S.lives - 1); i++) D.spr('life', 36 + i * 9, 0);
+    D.text(D.num(S.score), 8, 8, '7');
+    if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'G', { a: 'c' }); D.text(L.name, 160, 8, '7', { a: 'c' }); }
+    else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
+    const over = S.tPlay >= this.par() * 60; D.text('TIME', 226, 0, 'l'); D.text(this.clock(S.tPlay || 0), 226, 8, over ? '8' : '7');
+    D.spr('star', 268, 0); D.text(String(S.stars).padStart(2, '0'), 312, 0, 'm', { a: 'r' });
+    const pr = Math.max(0, Math.min(1, this.Wd.P.x / L.goal[0])); D.rect(272, 11, 40, 1, '3'); D.rect(272 + Math.round(38 * pr), 9, 3, 5, 'G');
+  },
+  drawIntro() {
+    const S = this.S, def = this.def(), k = Math.min(1, S.t / 16);
+    if (S.t > 110) return;
+    D.rect(0, 84, SW, 70 * k, '0'); D.rect(0, 84, SW, 1, 'G'); D.rect(0, 84 + 70 * k - 1, SW, 1, 'G');
+    if (S.t > 16) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'G', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
+    if (S.t > 40) { const again = S.t0; if (this.ja()) this.jtext(again ? JA.again : JA.intro[S.stage], 160, 128, 'm', { a: 'c' }); else D.text(again ? 'TRY AGAIN!' : INTRO_Q[S.stage], 160, 130, 'm', { a: 'c' }); }
+  },
+  drawClear() {
+    const S = this.S, T = S.tally;
+    if (S.t < 30) return;
+    const y0 = 100, h = (y0 - 56) + T.rows.length * 14 + 8;
+    D.rect(40, 56, 240, h, '0'); D.frame(40, 56, 240, h, 'G');
+    D.text('ROOM LIT!', 160, 64, 'm', { a: 'c', s: 2 });
+    D.text('TIME ' + this.clock(S.tPlay || 0) + '   PAR ' + this.clock(this.par() * 60), 160, 84, '7', { a: 'c' });
+    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = y0 + i * 14; D.text(r[0], 52, y, r[0] === 'TIME BONUS' ? 'l' : 'G'); D.text(r[0] === 'NO MISS' || r[0] === 'ALL STARS' ? '' : r[1] + ' x ' + r[2], 212, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 268, y, 'm', { a: 'r' }); });
+  },
+  drawContinue() {
+    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
+    D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'G');
+    D.text('CONTINUE?', 160, 84, 'G', { a: 'c', s: 2 });
+    D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
+    D.text('CREDIT ' + S.cont, 160, 132, 'm', { a: 'c' });
+    [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = S.cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
+  },
+  banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
+  ja() { return this.lang === 'ja' && window.ShadowJP; },
+  jw(str, sc) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w * (sc || 1); },
+  jtext(str, x, y, c, o) {
+    o = o || {}; const sc = o.s || 1, w = this.jw(str, sc), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
+    const layers = o.layers || [['0', 1, 1], [c, 0, 0]];
+    for (const ch of str) {
+      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4 * sc, c, { s: sc }); x0 += 8 * sc; continue; }
+      const hx = ShadowJP.g[ch]; if (hx) for (const [col, dx, dy] of layers) {
+        g.fillStyle = BB.PAL[col];
+        for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b * sc + dx, y + r * sc + dy, sc, sc); }
+      }
+      x0 += 16 * sc;
+    }
+  },
+  /* ---------------- attract, select, story ---------------- */
+  // a little shadow show for the title and the menus: a lamp swinging over cut-out letters, their shadows on the wall
+  stageBack(t, lampX, lampY, wordShapes) {
+    const g = D.g;
+    const [c] = this._sb || (this._sb = canvas(SW, SH)); const sg = c.getContext('2d'), img = this._sbi || (this._sbi = sg.createImageData(SW, SH)), o32 = new Uint32Array(img.data.buffer);
+    const rings = THEMES.nursery.rings.map(r => [P32[r[0]], P32[r[1]]]), R0 = 70, R1 = 120, R2 = 180, R3 = 250;
+    const M = this._sm || (this._sm = { w: SW, h: SH, x0: 0, d: new Uint8Array(SW * 224) }); M.d.fill(0);
+    if (wordShapes) for (const ps of wordShapes) Ph.fillConvex(M, ps, 1, 0, SW);
+    for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
+      const o = y * SW + x; if (y < 224 && M.d[y * SW + x]) { o32[o] = P32.f; continue; }
+      const dd = Math.hypot(x - lampX, y - lampY), ch = (x + y) & 1;
+      let ri = dd < R0 ? 0 : dd < R1 ? 1 : dd < R2 ? 2 : dd < R3 ? 3 : 4; if (ch && ((ri < 4 && [R0, R1, R2, R3][ri] - dd < 2))) ri = Math.min(4, ri + 1);
+      o32[o] = paper('stars', x, y) ? rings[ri][1] : rings[ri][0];
+    }
+    sg.putImageData(img, 0, 0); g.drawImage(c, 0, 0);
+    line(g, lampX, 0, lampX, lampY - 9, '1');
+    for (let k = 0; k < 8; k++) R(g, lampX - 5 - k * 0.75, lampY - 9 + k, 10 + k * 1.5, 1, k < 2 ? 'o' : 'n');
+    R(g, lampX - 11, lampY - 1, 22, 1, 'o'); disc(g, lampX, lampY + 2, 3, 'l'); R(g, lampX - 1, lampY + 1, 2, 2, '7');
+  },
+  // the title's letters as cut-out shapes (the 8×8 font scaled), and where their shadows fall for a lamp at lx,ly
+  titleShadow(lx, ly) {
+    const out = [], word = 'SHADOWPLAY', s = 3, w = D.tw(word, s), x0 = 160 - w / 2, y0 = 66, r = 0.45, ox = -(lx - 160) * r, oy = -(ly - 10) * r;
+    [...word].forEach((ch, i) => { const f = BB.FONT[ch]; if (!f) return; for (let yy = 0; yy < 7; yy++) for (let xx = 0; xx < 7; xx++) if (f[yy * 7 + xx] === '#') { const X = x0 + i * 8 * s + xx * s + ox, Y = y0 + yy * s + oy; out.push([[X, Y], [X + s, Y], [X + s, Y + s], [X, Y + s]]); } });
+    return out;
+  },
+  logo(cx, y) {
+    const word = 'SHADOWPLAY', s = 3, w = D.tw(word, s); let x = Math.round(cx - w / 2);
+    [...word].forEach((ch, i) => { D._t(ch, x + 1, y + 1, 'f', s); D._t(ch, x, y, i < 6 ? 'm' : 'n', s); const g = D.g; g.save(); g.beginPath(); g.rect(x, y, 8 * s, 2 * s); g.clip(); D._t(ch, x, y, 'l', s); g.restore(); x += 8 * s; });
+  },
+  drawAttract() {
+    const S = this.S, t = S.t, g = D.g;
+    D.clear('0');
+    if (S.mode === 'title') {
+      const lx = 160 + Math.sin(t / 70) * 110, ly = 20 + Math.cos(t / 47) * 8;
+      this.stageBack(t, lx, ly, this.titleShadow(lx, ly));
+      this.logo(160, 26);
+      D.text('A SHADOW-PLAY ACTION', 160, 108, 'f', { a: 'c', sh: false });
+      // Kage walking along the bottom with a cat behind him
+      R(g, 0, 200, SW, 40, 'd'); R(g, 0, 200, SW, 1, 'c'); R(g, 0, 214, SW, 1, 'e');
+      const kx = (t * 1.1) % 420 - 50; D.spr('kage_w' + ((t >> 3) & 3), kx - 6, 182);
+      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 134, '0', { a: 'c', sh: 'G' });
+      D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 152, 'f', { a: 'c', sh: false });
+      D.text('© 2026 CALMDUST', 160, 226, 'a', { a: 'c' });
+      D.text('FREE PLAY', 312, 226, 'b', { a: 'r', sh: false });
+    } else if (S.mode === 'cast') {
+      this.stageBack(t, 40, 30);
+      D.text('- CAST -', 160, 10, 'f', { a: 'c', s: 2, sh: false });
+      const rows = [['kage', 'KAGE', 'A SHADOW - B + PAD MOVES THE LAMP', 'f', 0], ['cat0', 'INKCAT', 'PROWLS THE DARK - POUNCES', 'f', 200], ['blob0', 'DRIPLET', 'DROPS FROM CRACKS IN THE CEILING', 'f', 100]];
+      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 34; D.spr(r[0], 40, y - 4); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, '0', { layers: [['G', 1, 1], ['0', 0, 0]] }); else D.text(r[1], 76, y + 1, '0', { sh: 'G' }); D.text(r[2], 76, y + 13, 'e', { sh: false }); if (r[4]) D.text(String(r[4]), 304, y + 1, '0', { a: 'r', sh: false }); });
+      if (t > 160) { D.text('THE BRIGHT RINGS ROUND THE LAMP', 160, 176, '0', { a: 'c', sh: false }); D.text('BURN THE NIGHT\'S INK AWAY!', 160, 188, 'q', { a: 'c', sh: false }); }
+    } else {
+      this.stageBack(t, 160, 20);
+      const bd = S.board || 'normal';
+      D.text('BEST 10', 160, 8, 'f', { a: 'c', s: 2, sh: false }); D.text(bd.toUpperCase(), 160, 28, bd === 'arcade' ? 'q' : bd === 'easy' ? 'i' : 'e', { a: 'c', sh: false });
+      this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'q' : '0') : i < 3 ? ['q', 'e', 'f'][i] : 'f'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c, { sh: false }); D.text(r.n, 116, y, c, { sh: false }); D.text(D.num(r.s, 7), 244, y, c, { a: 'r', sh: false }); });
+    }
+  },
+  drawSelect() {
+    const S = this.S, t = S.t;
+    this.stageBack(t, 160 + Math.sin(t / 60) * 40, 14);
+    D.text('SELECT MODE', 160, 22, 'f', { a: 'c', s: 2, sh: false });
+    const rows = [['EASY', 'CONTINUE x 2', 'SLOWER INK - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'THE REAL SHOW'], ['ARCADE', 'NO CONTINUE', 'FOR THE NIGHT OWLS']];
+    rows.forEach((r, i) => {
+      const y = 50 + i * 50, on = S.sel === i;
+      D.rect(48, y, 224, 42, on ? '0' : 'f'); D.frame(48, y, 224, 42, on ? 'm' : 'e');
+      D.spr(on ? ((t >> 4) & 1 ? 'kage_cast' : 'kage_cast1') : 'kage_blink', 58, y + 12);
+      D.text(r[0], 84, y + 5, on ? 'm' : 'c', { s: 2 }); D.text(r[1], 84, y + 22, on ? 'G' : 'd'); D.text(r[2], 84, y + 31, on ? '7' : 'd');
+    });
+    D.text('A / START = GO', 160, 212, 'f', { a: 'c', sh: false });
+  },
+  drawStory() {
+    const S = this.S, pn = this.storyPanel(), t = S.t, sc = pn.sc, g = D.g;
+    D.clear('0');
+    const lx = 90 + Math.sin(t / 80) * 20;
+    if (sc === 'night') { this.stageBack(t, lx, 30); for (let i = 0; i < 6; i++) { const x = 40 + i * 50, h = Math.min(60, t / 2 + i * 6); R(g, x, 0, 6, h, '0'); disc(g, x + 3, h, 4, '0'); } }
+    else if (sc === 'kage') { this.stageBack(t, 200, 40); D.spr('kage_cast', 140, 120, { s: 3 }); }
+    else { this.stageBack(t, lx, 30); D.spr(sc === 'mio' ? 'kage_cheer' : 'kage', 150, 130, { s: 2 }); }
+    D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, 'G');
+    let n = Math.floor(t / 2);
+    if (this.ja()) { const L = JA[sc]; n = Math.floor(t / 3); L.forEach((ln, i) => { const v = [...ln].slice(0, Math.max(0, n)).join(''); n -= [...ln].length; if (v) this.jtext(v, 18, 174 + i * 18, i === 0 ? 'G' : '7'); }); }
+    else pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 18, 178 + i * 14, i === 0 ? 'G' : '7'); });
+    if (S.mode === 'opening') D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
+  },
+  drawTheEnd() {
+    const S = this.S, t = S.t; D.clear('0');
+    this.stageBack(t, 160, 40);
+    D.spr((t >> 4) & 1 ? 'kage_cheer' : 'kage', 154, 150);
+    this.banner('THE END', 'm', 0); D.text('THANK YOU FOR PLAYING!', 160, 196, '0', { a: 'c', sh: false }); D.text('SCORE ' + D.num(S.score), 160, 210, 'f', { a: 'c', sh: false });
+  },
+  drawEntry() {
+    const S = this.S, t = S.t; this.stageBack(t, 160, 30);
+    D.text('CONGRATULATIONS!', 160, 30, 'f', { a: 'c', s: 2, sh: false });
+    D.text('ENTER YOUR NAME', 160, 66, '0', { a: 'c', sh: false });
+    D.text('SCORE ' + D.num(S.score), 160, 84, 'q', { a: 'c', sh: false });
+    for (let i = 0; i < 3; i++) { const x = 136 + i * 20, on = i === S.ni; D.text(S.name[i], x, 116, on && (t >> 3) & 1 ? 'q' : '0', { s: 2, sh: false }); D.rect(x, 134, 14, 2, on ? 'q' : 'e'); }
+    D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, 'f', { a: 'c', sh: false }); D.text('START = DONE', 160, 176, 'f', { a: 'c', sh: false });
+    D.spr('kage_cheer', 154, 192);
+  },
+  // ---- save support ----
+  snapshot() { return JSON.parse(JSON.stringify(this.S, (k, v) => v instanceof Uint8Array ? undefined : v)); },
+  restore(S) { this.S = S; this.L = ST.build(S.stage); this.spawn(); S.mode = 'intro'; S.t = 60; },
+  canSave() { const m = this.S && this.S.mode; return m === 'play' || m === 'intro'; },
+  playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores', 'demo'].includes(m); },
+  noPause: ['entry', 'select', 'continue', 'opening', 'ending'],
+};
+BB.add(G);
+})();
