@@ -35,7 +35,7 @@ const RULES = {
     { y: '8H 8C', d: 'TS ?', o: ['oSplitFree', 'oSplitPay', 'oNoSplit'], a: 0 },
   ],
 };
-const IMG = '../images/icons/blackjack.svg';
+const IMG = '../../images/icons/blackjack.svg';
 let cur = null; const tours = {}, mounts = {};
 const R = (v, k) => t('r.' + v + '.' + k), U = (k, o) => t('r.ui.' + k, o);
 function overview(v) {
