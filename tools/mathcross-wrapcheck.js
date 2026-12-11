@@ -14,7 +14,7 @@
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 const ROOT = path.resolve(__dirname, '..'), arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-const BASE = arg('--base'), HOST = 'http://local.test', URL0 = BASE ? BASE.replace(/\/?$/, '/') : HOST + '/mathcross/';
+const BASE = arg('--base'), HOST = 'http://local.test', URL0 = BASE ? BASE.replace(/\/?$/, '/') : HOST + '/puzzle/mathcross/';
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
 const VPS = [['sp375', 375, 812, true], ['sp390', 390, 844, true], ['sp430', 430, 932, true], ['pc1440', 1440, 900, false], ['pc1024', 1024, 768, false]];
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'hi', 'ar', 'ru', 'id', 'tr'];

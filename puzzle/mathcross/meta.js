@@ -28,7 +28,7 @@ const FIRST = '2026-12-01';
 const fmtMon = ym => { try { const [y, m] = ym.split('-').map(Number); return new Intl.DateTimeFormat(C.lang(), { month: 'long' }).format(new Date(y, m - 1, 1)); } catch (e) { return ym; } };
 
 /* ---------------- the shared economy (same numbers as まいにち数独) ---------------- */
-// prices, refunds and every coin reward come from the one shared file (../shared/gacha-econ.js), same as まいにち数独
+// prices, refunds and every coin reward come from the one shared file (../../shared/gacha-econ.js), same as まいにち数独
 const GE = window.AtlasGachaEcon;
 const GACHA_COST = GE.COST, GACHA10_COST = GE.COST10, STARTER = GE.STARTER;
 const RATES = GE.RATES;

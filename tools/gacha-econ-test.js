@@ -54,7 +54,7 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
     console.log('cross-tab');
     const m = await ctx.newPage(); m.on('pageerror', e => errs.push('mx: ' + e.message));
     await m.addInitScript(() => { try { const S = JSON.parse(localStorage.getItem('aicoding-mathcross') || '{}'); S.login = { last: new Date().toLocaleDateString('sv'), n: 1 }; S.gift = 1; localStorage.setItem('aicoding-mathcross', JSON.stringify(S)); } catch (e) {} });
-    await m.goto(HOST + '/mathcross/'); await m.waitForTimeout(1200);
+    await m.goto(HOST + '/puzzle/mathcross/'); await m.waitForTimeout(1200);
     const w0 = await m.evaluate(() => MathCross.M.wallet().pts);
     check(w0 === 6080, `さんすうクロス wallet = sudoku save + ledger (${w0})`);
     // earn 700 (as after a solve), then one paid pull and the free ten-pull
@@ -203,7 +203,7 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
       check(!r.clipped.length && !r.outside.length, `${where} speed-sudoku gacha ${JSON.stringify(r.clipped.concat(r.outside))}`);
       if (SHOTS && lang !== 'de') await p.screenshot({ path: path.join(SHOTS, `spd-gacha-${where.replace(/\//g, '-')}.png`) });
       // さんすうクロス: stamp, gacha (free ten), achievements
-      await p.goto(HOST + '/mathcross/?lang=' + lang); await p.waitForTimeout(1500);
+      await p.goto(HOST + '/puzzle/mathcross/?lang=' + lang); await p.waitForTimeout(1500);
       r = await measure(p, '#dlg');
       check(r.sw <= r.vw && !r.outside.length, `${where} mathcross stamp ${JSON.stringify(r.outside)}`);
       if (SHOTS && lang !== 'de') await p.screenshot({ path: path.join(SHOTS, `mx-stamp-${where.replace(/\//g, '-')}.png`) });

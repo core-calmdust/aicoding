@@ -119,7 +119,7 @@ function render() {
   R.replay.hidden = true;
   R.tk.innerHTML = '';
   if (p.kind === 'read') {
-    R.head.innerHTML = `<div class="mxr-ti intro"><img class="mxr-ico" src="../images/atlas/mathcross.webp" alt="" width="64" height="64" onerror="this.remove()"><div><h2><span>${esc(t('title'))}</span></h2><span class="mxr-chip">${esc(t('sub'))}</span></div></div><p class="mxr-body lead">${esc(t('r0'))}</p>` +
+    R.head.innerHTML = `<div class="mxr-ti intro"><img class="mxr-ico" src="../../images/atlas/mathcross.webp" alt="" width="64" height="64" onerror="this.remove()"><div><h2><span>${esc(t('title'))}</span></h2><span class="mxr-chip">${esc(t('sub'))}</span></div></div><p class="mxr-body lead">${esc(t('r0'))}</p>` +
       secHtml(IC.solo, t('r0a'), t('r0ad')) + secHtml(IC.goal, t('r0b'), t('r0bd')) + secHtml(IC.rule, t('r0c'), t('r0cd'));
   } else if (p.kind === 'tools') {
     R.head.innerHTML = `<div class="mxr-ti"><span class="mxr-no" aria-hidden="true">${two(page + 1)}</span><h2><span>${esc(t('r5'))}</span></h2></div><div class="mxr-grid">` +

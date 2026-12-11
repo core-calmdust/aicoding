@@ -809,7 +809,7 @@ function shareResult(R0) {
   else if (R0.mode === 'free') { tag = t('free'); sub = DIFF_NAME(R0.diff); line = `${T} ${t('free')} ${DIFF_NAME(R0.diff)} ⏱${time}`; }
   else { tag = t('ta'); sub = t('taDone'); line = `${T} ${t('ta')} ⏱${time}`; }
   let av = ''; try { const ic = M.myIcon(); av = ic.startsWith('m:') ? M.iconFromNum(M.iconNum(ic)) : mascot('normal', 64); } catch (e) {}
-  ShareCard.open({ id: 'mathcross', lang, color: '#5b6abf', color2: '#f8f0de', brandColor: '#4553a6', pic: '../images/atlas/mathcross.webp', game: T, tag, head: time, sub, name: playerName() || '', avatar: av,
+  ShareCard.open({ id: 'mathcross', lang, color: '#5b6abf', color2: '#f8f0de', brandColor: '#4553a6', pic: '../../images/atlas/mathcross.webp', game: T, tag, head: time, sub, name: playerName() || '', avatar: av,
     text: line, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'math-crossword.png', brand: 'CALMDUST COLLECTION', toast: s => toast(s) });
 }
 document.addEventListener('click', e => {

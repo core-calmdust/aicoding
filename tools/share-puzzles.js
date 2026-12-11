@@ -71,7 +71,7 @@ const GAMES = {
   }, () => HashiApp.play(1, 0)),
   mathcross: {
     seed: { 'aicoding-mathcross': { set: { skin: 'paper', input: 'key', slots: true }, login, gift: 1, name: 'さんすう' }, 'aicoding-mathcross-rules-seen': '1' },
-    url: 'mathcross/?lang=ja',
+    url: 'puzzle/mathcross/?lang=ja',
     async daily(h) { await h.p.waitForSelector('#dailyCard .lv[data-lv="m"]'); await h.tapSel('#dailyCard .lv[data-lv="m"]'); await h.p.waitForTimeout(1200); await h.closePops(); },
     async solve(h) {   // every blank but the last by the game's own hint chain (clicks), the last by real taps: the cell, then its digits
       const last = await h.p.evaluate(() => { const G = MathCross.G, E = MathCrossEngine, d = () => G.debug(); let n = 0;

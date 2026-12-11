@@ -1,5 +1,5 @@
 /* さんすうクロス — daily rankings on the まいにち数独 Firebase project (everyday-sudoku, the user allowed sharing it).
-   Uses ../sudoku/firebase-config.js. Data lives under mx/ (rules: sudoku/database.rules.json, the "mx" node):
+   Uses ../../sudoku/firebase-config.js. Data lives under mx/ (rules: sudoku/database.rules.json, the "mx" node):
      mx/d/<YYYY-MM-DD>/<e|m|h>/<uid> = { n: name ≤ 12, i: icon 0..999, t: ranked time ms (time + 30 s per hint), h: hints }  (write once)
      mx/s/<uid> = { n, i, s: stars in the stage book (0..600) }
      mx/sync/<uid> = { d: this game's save as JSON, t } (Google sign-in, owner only)

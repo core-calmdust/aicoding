@@ -27,7 +27,7 @@ const fail = (where, what) => { fails.push(where + ': ' + what); };
     await ctx.route('**/*', route => { const u = new URL(route.request().url()); if (u.host !== 'local.test') return route.abort(); let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
     await ctx.addInitScript(sk => { try { localStorage.setItem('aicoding-mathcross', JSON.stringify({ set: { skin: sk }, login: { last: new Date().toLocaleDateString('sv'), n: 1 } })); localStorage.setItem('atlas-profile-asked', '1'); } catch (e) {} }, skin);
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (/debug/.test(m.text())) console.log(m.text()); });
-    await page.goto(HOST + '/mathcross/?lang=' + lang); await page.waitForTimeout(700);
+    await page.goto(HOST + '/puzzle/mathcross/?lang=' + lang); await page.waitForTimeout(700);
     // ---- home
     const home = await page.evaluate(() => {
       const vw = document.documentElement.clientWidth, clipped = [];
