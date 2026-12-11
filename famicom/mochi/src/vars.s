@@ -59,6 +59,7 @@ p_drop:    .res 1      ; floor y she dropped through ($FF none)
 p_pole:    .res 1      ; pole index
 p_ladc:    .res 1      ; ladder column
 p_hop:     .res 1
+p_spr:     .res 1      ; launched by a jump pad: its own softer gravity until she lands
 p_airt:    .res 1
 p_skid:    .res 1
 p_grab:    .res 1
