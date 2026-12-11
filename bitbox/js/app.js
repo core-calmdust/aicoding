@@ -72,6 +72,25 @@ addEventListener('blur', () => setTimeout(checkAway, 0)); addEventListener('focu
 document.addEventListener('visibilitychange', checkAway); addEventListener('pagehide', () => { if (Chip.ctx) Chip.ctx.suspend(); }); addEventListener('pageshow', checkAway);
 setInterval(checkAway, 500);
 
+/* ---------------- turned sideways ---------------- */
+// a phone locked upright can still be held sideways (こあ 2026-12-11「縦固定でも横もちできるように回転ボタンが欲しい」): the whole
+// page is turned a quarter clockwise and laid out as if the window were landscape. Everything inside works in those
+// turned coordinates (VW × VH); pointer positions from the browser are turned back with toL()
+let rotOn = (() => { try { return localStorage.getItem('bitbox-rot') === '1'; } catch (e) { return false; } })();
+const isRot = () => rotOn && innerHeight > innerWidth;
+const VW = () => isRot() ? innerHeight : innerWidth, VH = () => isRot() ? innerWidth : innerHeight;
+const toL = (x, y) => isRot() ? [y, innerWidth - x] : [x, y];
+function applyRot() {
+  const b = document.body, r = isRot();
+  b.classList.toggle('rot', r);
+  b.style.width = r ? innerHeight + 'px' : ''; b.style.height = r ? innerWidth + 'px' : '';
+  $('btnRot').setAttribute('aria-pressed', rotOn);
+  $('btnRot').hidden = innerWidth > innerHeight;   // only a phone held upright needs it
+}
+$('btnRot').onclick = e => { e.stopPropagation(); rotOn = !rotOn; try { localStorage.setItem('bitbox-rot', rotOn ? '1' : '0'); } catch (err) {} relayout(); };
+function relayout() { applyRot(); if (has3d) Cab.resize(); placeScreen(); hint(); tutCap(); }
+applyRot();
+
 /* ---------------- screens ---------------- */
 const low = document.createElement('canvas'); low.width = game.w; low.height = game.h; const lg = low.getContext('2d');
 const disp = $('disp'), dg = disp.getContext('2d');
@@ -93,7 +112,7 @@ function layout(w, h) {
 }
 let rect = null;
 function placeScreen() {
-  const w = innerWidth, h = innerHeight;
+  const w = VW(), h = VH();
   if (Cab.ok) rect = Cab.screenRect();
   if (!rect || !Cab.ok) { const L = layout(w, h); rect = { x: L.cx - L.h * 2 / 3, y: L.cy - L.h / 2, w: L.h * 4 / 3, h: L.h }; }
   const s = $('scr'); s.style.left = rect.x + 'px'; s.style.top = rect.y + 'px'; s.style.width = rect.w + 'px'; s.style.height = rect.h + 'px';
@@ -108,7 +127,7 @@ function padSize(w, h) { const dp = Math.max(104, Math.min(170, h * 0.38)); retu
 function placePad() {
   const pad = $('pad'); const show = isTouch() && (view === 'play' || game.playing());
   pad.hidden = !show; if (!show) return;
-  const w = innerWidth, h = innerHeight, portrait = h > w;
+  const w = VW(), h = VH(), portrait = h > w;
   if (portrait) {
     const top = (rect ? rect.y + rect.h : h * 0.5) + 10, room = h - top - 10;
     const dp = Math.max(120, Math.min(190, room * 0.8, w * 0.44));
@@ -177,7 +196,7 @@ function hint() {
   el.hidden = !show; if (!show) return;
   el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
   if (Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
-  el.style.bottom = (isTouch() && innerHeight > innerWidth ? Math.max(12, innerHeight * 0.03) + 200 : 24) + 'px';
+  el.style.bottom = (isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : 24) + 'px';
 }
 // the tutorial's one line for the lesson being played, just under the screen (inside its bottom edge when there is no room)
 function tutCap() {
@@ -188,19 +207,19 @@ function tutCap() {
   const b = document.createElement('b'); b.textContent = ti.n + '/' + ti.of; el.appendChild(b);
   el.appendChild(document.createTextNode(T(ti.key).replace(/\{J\}/g, pad ? 'A' : 'Z').replace(/\{F\}/g, pad ? 'B' : 'X')));
   el.classList.toggle('ok', ti.ok);
-  const r = $('scr').getBoundingClientRect(), w = Math.min(innerWidth - 16, Math.max(260, r.width));
-  el.style.maxWidth = w + 'px'; el.style.left = (r.width ? r.left + r.width / 2 : innerWidth / 2) + 'px';
-  const h = el.offsetHeight || 40, hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom;
-  const above = r.top - h - 8 >= hb + 4, below = r.bottom + h + 12 < innerHeight;
+  const q = rect || { x: 0, y: 0, w: 0, h: 0 }, r = { left: q.x, top: q.y, width: q.w, height: q.h, bottom: q.y + q.h }, w = Math.min(VW() - 16, Math.max(260, r.width));   // the screen in layout coordinates
+  el.style.maxWidth = w + 'px'; el.style.left = (r.width ? r.left + r.width / 2 : VW() / 2) + 'px';
+  const h = el.offsetHeight || 40, hb = HDR;
+  const above = r.top - h - 8 >= hb + 4, below = r.bottom + h + 12 < VH();
   // on a phone the space under the screen is the pad: the line goes over the marquee above the screen, else inside its top
   let top;
-  if (!r.height) top = innerHeight - h - 24;
+  if (!r.height) top = VH() - h - 24;
   else if (isTouch()) top = above ? r.top - h - 8 : r.top + r.height * 18 / 240;
   else top = below ? r.bottom + 8 : above ? r.top - h - 8 : r.bottom - h - 8;
   el.style.top = top + 'px';
 }
 game.onTut = tutCap;
-addEventListener('resize', () => { if (has3d) Cab.resize(); placeScreen(); hint(); tutCap(); });
+addEventListener('resize', relayout);
 
 /* ---------------- overlays ---------------- */
 let ovKind = null, ovItems = [], ovSel = 0, ovDone = null;
@@ -292,7 +311,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && gam
 const dpad = $('dpad');
 let dpId = null, dpRect = null;   // the pad's box is measured once per touch: reading it on every move forced a layout
 function dpSet(x, y) {
-  const r = dpRect || (dpRect = dpad.getBoundingClientRect()), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+  const r = dpRect || (dpRect = dpad.getBoundingClientRect()), [cx, cy] = toL(r.left + r.width / 2, r.top + r.height / 2); [x, y] = toL(x, y);
+  const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
   const want = { l: 0, r: 0, u: 0, d: 0 };
   if (d > r.width * 0.12) { const a = Math.atan2(dy, dx), s8 = Math.round(a / (Math.PI / 4)); const m = ((s8 % 8) + 8) % 8;
     if (m === 0 || m === 1 || m === 7) want.r = 1; if (m === 3 || m === 4 || m === 5) want.l = 1; if (m === 1 || m === 2 || m === 3) want.d = 1; if (m === 5 || m === 6 || m === 7) want.u = 1; }

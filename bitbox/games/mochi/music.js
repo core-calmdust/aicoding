@@ -302,7 +302,7 @@ const start = {
   // exactly the jingle of the first release, every part (こあ 2026-12-11「イントロジングル：あれ、前からこんなんでしたっけ」)
   P1: '@lead v14 o5 c8 f8 a8 o6 c4 o5 a8 o6 c4 | o6 f2 r2',
   // the one change from the first release (こあ 2026-12-11「イントロジングル、高速アルペジオだけ和音を広げて」): the fast arpeggio spans the wide fa_ voicing
-  P2: '@fwx_M v10 =53 4. =58 8 =60 2 | @fwx_M =53 2 r2',   // two octaves wide (fw_), was fa_M
+  P2: '@fw_M v10 =53 4. =58 8 =60 2 | @fw_M =53 2 r2',   // one step a tick (fwx_M at two steps was too fast: こあ「早すぎるので元に戻して」)   // two octaves wide (fw_), was fa_M
   T: '@tbass o2 f8 r8 f8 r8 a+8 r8 o3 c8 r8 | o2 f4 r4 r2',
   V1: '@vlead v11 o5 a8 o6 c8 f8 a4 f8 a4 | o6 a2 r2',
   S: '@sstab v10 o3 c8 r8 c8 r8 d8 r8 e8 r8 | o3 f4 r4 r2',

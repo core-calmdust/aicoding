@@ -65,3 +65,10 @@ body.nocrt #disp{filter:none}
 .card .keys kbd{font:inherit;font-size:12.5px;padding:2px 7px;border-radius:5px;background:#2b2350;border:1px solid #5b5fb5;color:#fff;white-space:nowrap;justify-self:start}
 @media (hover:hover) and (pointer:fine) and (min-width:760px){.card{width:min(540px,calc(100vw - 40px));padding:26px 26px}.card h2{font-size:26px}.card .mi{font-size:19px;padding:14px}.card p{font-size:16px}.card .keys{font-size:15.5px}}
 html[dir=rtl] .card{direction:rtl}
+
+/* turned sideways on a phone locked upright (app.js applyRot): the body is turned a quarter clockwise, sized VW × VH */
+body.rot{position:fixed;top:0;left:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+body.rot .card{width:min(440px,calc(100% - 28px));max-height:calc(100% - 40px)}
+#top #btnRot{display:none}
+@media (pointer:coarse){#top #btnRot{display:grid}}
+#top #btnRot[aria-pressed="true"]{border-color:var(--yel);color:var(--yel)}
