@@ -204,7 +204,7 @@ function hint() {
 // the tutorial's line: the game draws it on the screen (Japanese, and the languages the arcade font can spell); for the others
 // (accents, other scripts) the same box is laid over the top of the screen, just under the HUD
 game.tutStr = k => T(k);
-game.tutKeys = () => isTouch() || IN.last === 'pad' ? { J: 'A', F: 'B' } : { J: 'Z', F: 'X' };
+game.tutKeys = () => isTouch() ? { J: 'A', F: 'B' } : IN.last === 'pad' ? { J: 'A', F: 'X' } : { J: 'Z', F: 'X' };   // pad: fan is X/Y (core.js)
 function tutCap() {
   const el = $('tutCap'), ti = game.tutInfo && game.tutInfo();
   el.hidden = !ti || !!ovKind || !!game.tutLines(); if (el.hidden) return;

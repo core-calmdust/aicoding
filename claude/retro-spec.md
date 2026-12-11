@@ -24,6 +24,7 @@ BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドラ�
 - ファミコン：十字＝矢印/WASD、A＝Z・Space・K、B＝X・C・J、START＝Enter、SELECT＝Shift・Backspace。
 - メガドラ：A＝Z・A、B＝X・S・Space、C＝C・D、X/Y/Z＝Q/W/E、START＝Enter、MODE＝Shift（6ボタン有効）。
 - ゲームパッド（標準配置）：ファミコンは下/左＝B・右/上＝A、メガドラは左＝A・下＝B・右＝C。Home ボタンでメニュー。
+  - ゲームごとに games.js の `padFace` で原作アーケードの配置にできる。ぺったんたん！ファミコン版は BITBOX ARCADE と同じく A・B（下・右）＝ジャンプ（ファミコンのA）、X・Y（左・上）と RB/RT＝うちわ（ファミコンのB）（こあ 2026-12-11）。操作の一覧に「パッド」の行で出す。
 - Esc / P でポーズメニュー（つづける・セーブ（PCのみ）・リセット・やめる）。タッチ端末は十字キー＋ゲームの pad ボタン＋SELECT/START。
 
 ## 5. セーブ
