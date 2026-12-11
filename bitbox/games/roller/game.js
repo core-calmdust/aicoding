@@ -17,58 +17,91 @@ const NAMES = { cone: 'CONE', punk: 'PUNK', bull: 'BULL', biker: 'BIKER', pot: '
 /* ---------------- backgrounds: four layers per theme, baked once ---------------- */
 // sky (fixed), far (×0.12), mid (×0.3), near (×0.6). Far / mid / near are 512 px tiles that repeat.
 const THEMES = {
-  sunset: { sky: ['I', 'v', 'v', 'u', 'u', 't', 'o', 'n', 'n'], sun: [236, 124, 30, 'm', 'l'], far: 'v', farWin: 'u', mid: 'I', midEdge: 'v', midLit: 'n', midWinOff: '1', midWin: ['p', 'x', 'm', 'B'], near: 'palm', walk: ['2', '3', '4'],
-    road: '3', roadTop: '6', roadLine: '5', side: '2', rail: ['7', '8', '9'] },
-  harbor: { sky: ['I', 'H', 'v', 'u', 'o', 'n', 'n', 'm'], sun: [70, 132, 22, 'n', 'm'], far: 'cranes', mid: 'containers', near: 'bollards', sea: true, walk: ['9', '8', '9'],
-    road: '9', roadTop: '8', roadLine: 'E', side: '2', rail: ['7', '8', '9'] },
+  sunset: { sky: ['I', 'v', 'v', 'u', 'u', 't', 'o', 'n', 'n'], sun: [236, 124, 30, 'm', 'l', 1], stars: 1, far: 'city', farC: 'v', farWin: 'u', mid: 'city', midC: 'I', midEdge: 'v', midLit: 'n', midWinOff: '1', signs: ['p', 'x', 'm', 'B'], near: 'palm', walk: ['2', '3', '4'],
+    road: '3', roadTop: '6', roadLine: '5', side: '2', rail: ['7', '8', '9'], block: 'kiosk' },
+  harbor: { sky: ['I', 'H', 'v', 'u', 'o', 'n', 'n', 'm'], sun: [70, 132, 22, 'n', 'm', 1], far: 'cranes', mid: 'containers', near: 'lamps', sea: true,
+    road: '9', roadTop: '8', roadLine: 'E', side: '2', rail: ['7', '8', '9'], block: 'container' },
+  downtown: { sky: ['0', '1', '1', 'I', 'I', 'H', 'H', '2'], sun: [262, 46, 13, '6', 'D', 0], stars: 2, far: 'city', farC: '2', farWin: '4', mid: 'city', midC: '1', midEdge: '2', midLit: 'l', midWinOff: '2', signs: ['p', 'x', 'B', 't'], near: 'tanks', walk: ['2', '3', '4'],
+    road: '2', roadTop: '4', roadLine: '3', side: '1', rail: ['6', '5', '4'], block: 'roof' },
+  highway: { sky: ['0', '1', 'I', 'I', 'H', 'H', 'v', 'u'], stars: 2, far: 'lights', farC: 'I', mid: 'hills', midC: '1', near: 'hwlamps', walk: ['9', '8', '7'],
+    road: '2', roadTop: '9', roadLine: 'D', side: '1', rail: ['7', '8', '9'], block: 'kiosk' },
+  neon: { sky: ['0', '1', '1', 'I', 'H', 'v', 'v', 'u'], stars: 1, far: 'city', farC: 'I', farWin: 'v', mid: 'neon', midC: '1', midEdge: 'H', signs: ['p', 'x', 'B', 'm', 't', 'w'], near: 'arches', walk: ['1', '2', 'H'],
+    road: '2', roadTop: 'w', roadLine: 'u', side: '1', rail: ['B', 'C', 'i'], block: 'kiosk' },
 };
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function srand(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0; let t = Math.imul(s ^ (s >>> 12), 0x297a2d39); t ^= t >>> 15; return (t >>> 0) / 4294967296; }; }
+// a neon sign: a dark board with a tube border and a line of light inside
+function neonSign(x, y, w, h, c) { D.rect(x, y, w, h, '1'); D.frame(x, y, w, h, c); D.rect(x + 3, y + (h >> 1), w - 6, 1, c); if (w > 14) D.rect(x + 3, y + 2, 2, h - 4, c); }
 function bakeTheme(name) {
   const T = THEMES[name], out = {};
-  // sky: bands with a dithered step between them, and the sun sinking behind the city
+  // sky: bands with a dithered seam between them; the sun (striped, sinking) or the moon
   const sky = mkCanvas(SW, BOTY); let prev = D.use(sky.getContext('2d'));
   const bh = Math.ceil(170 / T.sky.length);
-  T.sky.forEach((c, i) => { D.rect(0, i * bh, SW, bh, c); if (i) for (let x = 0; x < SW; x += 2) { D.px(x + ((i * 3) & 1), i * bh - 1, c); D.px(x + 1, i * bh - 2 - ((x >> 1) & 1) * 0, ((x >> 1) % 3 === 0) ? c : T.sky[i - 1]); } });
+  T.sky.forEach((c, i) => { D.rect(0, i * bh, SW, bh, c); if (i) for (let x = 0; x < SW; x += 2) D.px(x + (i & 1), i * bh - 1, c); });
   D.rect(0, 170, SW, BOTY - 170, T.sky[T.sky.length - 1]);
-  if (T.sun) { const [sx, sy, r, c1, c2] = T.sun, g = D.g; g.fillStyle = BB.PAL[c1]; g.beginPath(); g.arc(sx, sy, r, 0, 7); g.fill(); g.fillStyle = BB.PAL[c2]; g.beginPath(); g.arc(sx - 3, sy - 3, r - 7, 0, 7); g.fill();
-    // the classic striped sun: gaps across its lower half
-    for (let k = 0; k < 5; k++) { const y = sy + 4 + k * 5; D.rect(sx - r, y, r * 2, 1 + (k >> 1), T.sky[Math.min(T.sky.length - 1, Math.floor(y / bh))]); } }
-  if (name === 'sunset') { const r = srand(7); for (let i = 0; i < 24; i++) D.px(r() * SW, r() * 50 + 4, r() > 0.5 ? '6' : '5'); }
+  const r0 = srand(name.length * 5 + 1);
+  if (T.stars) for (let i = 0; i < 40 * T.stars; i++) { const y = r0() * 90 + 4; D.px(r0() * SW, y, r0() > 0.7 ? '7' : y < 40 ? '5' : '4'); }
+  if (T.sun) { const [sx, sy, r, c1, c2, striped] = T.sun, g = D.g; g.fillStyle = BB.PAL[c1]; g.beginPath(); g.arc(sx, sy, r, 0, 7); g.fill(); g.fillStyle = BB.PAL[c2]; g.beginPath(); g.arc(sx - 3, sy - 3, r - (striped ? 7 : 3), 0, 7); g.fill();
+    if (striped) for (let k = 0; k < 5; k++) { const y = sy + 4 + k * 5; D.rect(sx - r, y, r * 2, 1 + (k >> 1), T.sky[Math.min(T.sky.length - 1, Math.floor(y / bh))]); }
+    else { g.fillStyle = BB.PAL['E']; for (const [dx, dy, rr] of [[-4, 2, 2], [3, -3, 1.5], [2, 4, 1]]) { g.beginPath(); g.arc(sx + dx, sy + dy, rr, 0, 7); g.fill(); } } }
   D.use(prev); out.sky = sky;
-  // far layer
+  // far layer (×0.12)
   const far = mkCanvas(512, BOTY); prev = D.use(far.getContext('2d')); const r1 = srand(name.length * 31 + 3);
   if (T.far === 'cranes') {
     for (let x = 20; x < 512; x += 128) { const h = 70 + r1() * 30; D.rect(x, 178 - h, 6, h, 'H'); D.rect(x - 30, 178 - h, 90, 5, 'H'); D.rect(x + 40, 178 - h + 5, 2, 40, 'H'); D.rect(x + 34, 178 - h + 45, 14, 8, 'H'); for (let k = 0; k < h; k += 8) D.rect(x + 1, 178 - h + k, 4, 1, 'v'); D.px(x + 2, 178 - h - 2, 'p'); }
+  } else if (T.far === 'lights') {
+    // the city across the bay at night: low dark blocks and many small lights
+    for (let x = 0; x < 512;) { const w = 14 + (r1() * 20 | 0), h = 16 + (r1() * 40 | 0); D.rect(x, 176 - h, w, h, T.farC); for (let k = 0; k < w * h / 30; k++) D.px(x + 1 + r1() * (w - 2), 178 - h + r1() * (h - 4), r1() > 0.5 ? 'n' : 'l'); x += w; }
+    for (let i = 0; i < 6; i++) { const x = r1() * 512; D.rect(x, 120, 1, 56, '1'); D.px(x, 119, (i & 1) ? 'p' : 'q'); }
   } else {
-    for (let x = 0; x < 512;) { const w = 18 + (r1() * 26 | 0), h = 46 + (r1() * 70 | 0); D.rect(x, 186 - h, w, h, T.far); for (let y = 190 - h; y < 180; y += 6) for (let wx = x + 3; wx < x + w - 3; wx += 5) if (r1() > 0.8) D.px(wx, y, T.farWin); if (r1() > 0.7) { D.rect(x + (w >> 1), 186 - h - 8, 1, 8, T.far); if (r1() > 0.4) D.px(x + (w >> 1), 186 - h - 9, 'p'); } x += w + (r1() * 4 | 0); }
+    for (let x = 0; x < 512;) { const w = 18 + (r1() * 26 | 0), h = 46 + (r1() * 70 | 0); D.rect(x, 186 - h, w, h, T.farC); for (let y = 190 - h; y < 180; y += 6) for (let wx = x + 3; wx < x + w - 3; wx += 5) if (r1() > 0.8) D.px(wx, y, T.farWin); if (r1() > 0.7) { D.rect(x + (w >> 1), 186 - h - 8, 1, 8, T.farC); if (r1() > 0.4) D.px(x + (w >> 1), 186 - h - 9, 'p'); } x += w + (r1() * 4 | 0); }
   }
   D.use(prev); out.far = far;
-  // mid layer
+  // mid layer (×0.3)
   const mid = mkCanvas(512, BOTY); prev = D.use(mid.getContext('2d')); const r2 = srand(name.length * 77 + 11);
   if (T.mid === 'containers') {
-    D.rect(0, 178, 512, 46, T.sea ? 'A' : '2');
+    D.rect(0, 178, 512, 46, 'A');
     for (let x = 0; x < 512; x += 3) if (r2() > 0.6) D.rect(x, 180 + (r2() * 40 | 0), 4 + (r2() * 6 | 0), 1, r2() > 0.5 ? 'z' : 'y');
     for (let x = 8; x < 512;) { const w = 40 + (r2() * 20 | 0), st = 1 + (r2() * 3 | 0); for (let k = 0; k < st; k++) { const c = 'qAiod'[(r2() * 5) | 0], y = 178 - (k + 1) * 14; D.rect(x + k * 3, y, w, 13, c); for (let sx = x + k * 3 + 2; sx < x + k * 3 + w - 2; sx += 3) D.rect(sx, y + 2, 1, 9, '1'); D.rect(x + k * 3, y, w, 1, '8'); } x += w + 14 + (r2() * 30 | 0); }
+  } else if (T.mid === 'hills') {
+    // dark hills and the lit ribbon of the other carriageway
+    for (let x = 0; x < 512; x++) { const h = 30 + Math.sin(x / 41) * 10 + Math.sin(x / 13) * 4; D.rect(x, 188 - h, 1, h, T.midC); }
+    D.rect(0, 176, 512, 3, '2'); for (let x = 0; x < 512; x += 12) { D.px(x, 177, (x / 12) & 1 ? 'q' : 'l'); }
+  } else if (T.mid === 'neon') {
+    // arcade storefronts: dark fronts, big neon signs, lit doorways
+    for (let x = 0; x < 512;) { const w = 50 + (r2() * 30 | 0), h = 60 + (r2() * 40 | 0); D.rect(x, 188 - h, w, h, T.midC); D.rect(x, 188 - h, w, 1, T.midEdge);
+      const c = T.signs[(r2() * T.signs.length) | 0], c2 = T.signs[(r2() * T.signs.length) | 0];
+      neonSign(x + 5, 188 - h + 6, w - 10, 14, c); neonSign(x + 8, 188 - h + 26, 12, 22, c2);
+      D.rect(x + w - 22, 166, 14, 22, '2'); D.rect(x + w - 20, 168, 10, 20, (r2() > 0.5 ? 'm' : 'x')); D.rect(x + w - 20, 168, 10, 1, '7');
+      for (let k = 0; k < 4; k++) D.px(x + 26 + k * 5, 188 - h + 34, c);
+      x += w + 4 + (r2() * 8 | 0); }
   } else {
-    for (let x = 0; x < 512;) { const w = 30 + (r2() * 34 | 0), h = 30 + (r2() * 44 | 0); D.rect(x, 188 - h, w, h, T.mid); D.rect(x, 188 - h, w, 1, T.midEdge);
-      for (let y = 194 - h; y < 182; y += 8) for (let wx = x + 4; wx < x + w - 4; wx += 7) { const q = r2(); D.rect(wx, y, 3, 4, q > 0.86 ? T.midLit : q > 0.5 ? T.midWinOff : T.mid); }
-      if (r2() > 0.4) { const c = T.midWin[(r2() * T.midWin.length) | 0], sw = Math.min(w - 8, 22); D.rect(x + 4, 188 - h + 6, sw, 7, '1'); D.frame(x + 4, 188 - h + 6, sw, 7, c); D.rect(x + 7, 188 - h + 9, sw - 6, 1, c); }
+    for (let x = 0; x < 512;) { const w = 30 + (r2() * 34 | 0), h = 30 + (r2() * 44 | 0); D.rect(x, 188 - h, w, h, T.midC); D.rect(x, 188 - h, w, 1, T.midEdge);
+      for (let y = 194 - h; y < 182; y += 8) for (let wx = x + 4; wx < x + w - 4; wx += 7) { const q = r2(); D.rect(wx, y, 3, 4, q > 0.86 ? T.midLit : q > 0.5 ? T.midWinOff : T.midC); }
+      if (r2() > 0.4) { const c = T.signs[(r2() * T.signs.length) | 0], sw = Math.min(w - 8, 22); neonSign(x + 4, 188 - h + 6, sw, 7, c); }
       x += w + 2 + (r2() * 10 | 0); }
   }
   D.use(prev); out.mid = mid;
-  // near layer: palm trees and street lamps (sunset), bollards and lamps (harbor)
+  // near layer (×0.6): what stands along the sidewalk
   const near = mkCanvas(512, BOTY); prev = D.use(near.getContext('2d')); const r3 = srand(name.length * 13 + 5);
-  if (!T.sea) { const [w0, w1, w2] = T.walk; D.rect(0, 188, 512, 12, w0); D.rect(0, 188, 512, 1, w2); for (let x = 0; x < 512; x += 16) D.rect(x, 189, 1, 11, w1); D.rect(0, 194, 512, 1, w1); }
+  if (T.walk) { const [w0, w1, w2] = T.walk; D.rect(0, 188, 512, 12, w0); D.rect(0, 188, 512, 1, w2); for (let x = 0; x < 512; x += 16) D.rect(x, 189, 1, 11, w1); D.rect(0, 194, 512, 1, w1); }
+  const lamp = (x, top, c) => { D.rect(x, top, 2, 196 - top, '1'); D.rect(x - 6, top - 2, 10, 3, '1'); D.rect(x - 6, top + 1, 4, 2, c); };
   if (T.near === 'palm') {
     for (let x = 40; x < 512; x += 120 + (r3() * 60 | 0)) {
       for (let y = 196; y > 110; y -= 1) D.rect(x + Math.round(Math.sin((196 - y) / 40) * 6), y, 3, 1, '1');
       const tx = x + Math.round(Math.sin(86 / 40) * 6) + 1, ty = 110;
       for (const [dx, dy, l] of [[-1, 0, 18], [1, 0, 18], [-1, 0.5, 14], [1, 0.5, 14], [-0.4, -0.6, 10], [0.5, -0.5, 10]]) for (let k = 0; k < l; k++) { const px = tx + dx * k, py = ty + dy * k + (k * k) / 28; D.rect(px, py, 2, 2, '1'); if (k % 3 === 0) D.rect(px, py + 2, 1, 2, '1'); }
     }
-    for (let x = 100; x < 512; x += 256) { D.rect(x, 140, 2, 56, '1'); D.rect(x - 6, 138, 10, 3, '1'); D.rect(x - 6, 141, 4, 2, 'l'); }
+    for (let x = 100; x < 512; x += 256) lamp(x, 140, 'l');
+  } else if (T.near === 'tanks') {
+    // rooftop water tanks and antennas against the sky
+    for (let x = 30; x < 512; x += 150 + (r3() * 60 | 0)) { D.rect(x, 150, 24, 22, '0'); D.rect(x - 2, 148, 28, 3, '0'); D.rect(x + 2, 172, 2, 16, '0'); D.rect(x + 20, 172, 2, 16, '0'); D.rect(x + 2, 178, 20, 1, '0'); D.rect(x + 50, 120, 1, 68, '0'); D.rect(x + 44, 130, 13, 1, '0'); D.rect(x + 46, 140, 9, 1, '0'); D.px(x + 50, 119, 'p'); }
+  } else if (T.near === 'hwlamps') {
+    for (let x = 30; x < 512; x += 128) { D.rect(x, 120, 2, 76, '1'); D.rect(x, 120, 14, 2, '1'); D.rect(x + 10, 122, 6, 2, 'n'); }
+  } else if (T.near === 'arches') {
+    for (let x = 60; x < 512; x += 256) { for (let k = 0; k < 60; k++) { const a = k / 59 * Math.PI; D.px(x + 40 - Math.cos(a) * 40, 150 - Math.sin(a) * 30, k % 6 < 3 ? 'p' : 'm'); } D.rect(x - 1, 150, 2, 46, '1'); D.rect(x + 79, 150, 2, 46, '1'); }
   } else {
-    for (let x = 60; x < 512; x += 170) { D.rect(x, 130, 2, 66, '1'); D.rect(x - 4, 128, 10, 3, '1'); D.rect(x - 3, 131, 4, 2, 'l'); }
+    for (let x = 60; x < 512; x += 170) lamp(x, 130, 'l');
   }
   D.use(prev); out.near = near;
   return out;
@@ -109,7 +142,7 @@ const G = {
     this.L = Ph.level(def);
     if (fresh) { S.check = 0; S.letters = ''; S.time = def.time * 60; S.taken = {}; S.stageF = S.frame; }
     S.P = Ph.spawn(S.check + 40, this.L); S.P.vx = 0;
-    Object.assign(S, { hp: 3, helmet: S.helmet && !fresh ? S.helmet : 0, flow: 0, idle: 0, spin: 0, spinQ: 0, turns: 0, kick: 0, kcd: 0, hurt: 0, inv: 0, duck: false, act: [], next: 0, fx: [], pops: [], cam: Math.max(-200, S.check - 60), warn: [], shake: 0, grindT: 0, trickT: 0 });
+    Object.assign(S, { boss: null, hp: 3, helmet: S.helmet && !fresh ? S.helmet : 0, flow: 0, idle: 0, spin: 0, spinQ: 0, turns: 0, kick: 0, kcd: 0, hurt: 0, inv: 0, duck: false, act: [], next: 0, fx: [], pops: [], cam: Math.max(-200, S.check - 60), warn: [], shake: 0, grindT: 0, trickT: 0 });
     // spawn index: skip what lies behind the checkpoint
     while (S.next < def.obj.length && def.obj[S.next].x < S.cam + 40) S.next++;
     S.mode = 'intro'; S.t = 0;
@@ -181,13 +214,13 @@ const G = {
     if (P.on === 'ground' && !S.kick) { S.idle++; if (S.idle > IDLE_T) S.flow = Math.max(0, S.flow - 0.12); }
     if (S.hurt) S.hurt--; if (S.inv) S.inv--;
     // time
-    if (S.time > 0) { S.time--; if (S.time <= 15 * 60 && S.time % 60 === 0) Chip.sfx('tick'); if (S.time === 15 * 60) { Chip.sfx('warn'); this.pop(P.x, 90, 'HURRY UP!', 'p', 90, 1); } if (S.time === 0) return this.miss(false); }
+    if (S.time > 0 && S.boss == null) { S.time--; if (S.time <= 15 * 60 && S.time % 60 === 0) Chip.sfx('tick'); if (S.time === 15 * 60) { Chip.sfx('warn'); this.pop(P.x, 90, 'HURRY UP!', 'p', 90, 1); } if (S.time === 0) return this.miss(false); }
     this.camStep();
     this.spawnObjects();
     this.stepActors();
     this.stepFx();
     // the stage is done when you pass the goal
-    const goal = def.obj.find(o => o.k === 'goal');
+    const goal = def.obj.find(o => o.k === 'goal') || S.act.find(a => a.k === 'goal');
     if (goal && P.x > goal.x) this.clear();
   },
   landed() {
@@ -282,6 +315,8 @@ const G = {
       if (o.k === 'sign') { if (S.round > 1) continue; a.lines = o.t; }
       if (o.k === 'biker') { a.st = 'wait'; }
       if (o.k === 'potman') { a.drop = 0; }
+      if (o.k === 'car') { a.v = (o.v || 1.4) * this.spd(); a.c = 'qAiozw'[id % 6]; a.y = Ph.ground(this.L, o.x); this.carPlat(a); }
+      if (o.k === 'baron') { a.st = 'wait'; a.hp = 5 + Math.min(3, S.round - 1); a.cd = 120; }
       S.act.push(a);
     }
   },
@@ -309,6 +344,46 @@ const G = {
           if (spinBox && hit(spinBox, box)) { this.knock(a, 100, 3); continue; }
           if (hit(pb, box) && !(air && P.vy < 0 && P.y < box.y0 + 2)) { a.st = 'ko'; a.vx = P.vx + 1; a.vy = -2.5; Chip.sfx('cone'); P.vx *= 0.7; S.idle = IDLE_T; }
           continue;
+        case 'car': {
+          a.x += a.v; const pl = this.L.plat[a.pi]; pl.x0 = a.x - 20; pl.x1 = a.x + 20; pl.y = a.y - 17;
+          if (P.on === 'ground' && P.sup === a.pi) { P.x += a.v; if (!a.rode) { a.rode = 1; this.addScore(200, a.x, a.y - 30, '6'); this.addFlow(4); } }
+          else if (hit(pb, { x0: a.x - 24, x1: a.x + 24, y0: a.y - 15, y1: a.y }) && !S.inv) { this.damage(); P.x = Math.min(P.x, a.x - 30); P.vx = Math.min(P.vx, a.v * 0.5); }
+          if (a.x > S.cam + SW + 120) { a.st = 'gone'; pl.x0 = pl.x1 = -1e6; }
+          continue;
+        }
+        case 'potman': {
+          // leans out and drops his pot so that it would land where she is heading; the shadow shows where
+          const lead = 30 * Math.max(1.2, P.vx);
+          if (!a.drop && a.x - P.x < lead + 40 && a.x > P.x) { a.drop = 1; a.t = 0; S.act.push({ id: -1, k: 'pot', x: a.x, y: a.y + 4, vy: 0, vx: 0, t: 0, st: 'fall' }); Chip.sfx('whistle'); }
+          continue;
+        }
+        case 'pot': {
+          if (a.st === 'fall') {
+            a.vy = Math.min(5, a.vy + 0.2); a.y += a.vy; a.x += a.vx;
+            if ((kickBox && hit(kickBox, box)) || (spinBox && hit(spinBox, box))) { this.knock(a, 500, 4); continue; }
+            if (hit(pb, box) && !S.inv) { this.damage(); this.shatter(a); continue; }
+            const gy = Ph.ground(this.L, a.x); if (a.y >= gy) { a.y = gy; this.shatter(a); }
+          }
+          continue;
+        }
+        case 'drum': {
+          if (a.st === 'back') {   // kicked back at BARON
+            a.vy += 0.15; a.x += a.vx; a.y += a.vy; a.rot = (a.rot || 0) + 0.4;
+            const bz = S.act.find(b => b.k === 'baron' && b.st !== 'gone');
+            if (bz && bz.st !== 'down' && hit(box, this.box(bz))) { a.st = 'gone'; this.hitBaron(bz); }
+            if (a.y > 260 || a.x > S.cam + SW + 40) a.st = 'gone';
+            continue;
+          }
+          a.x += a.vx; a.rot = (a.rot || 0) - 0.25; const gy = Ph.ground(this.L, a.x); if (a.y < gy) { a.vy += 0.3; a.y = Math.min(gy, a.y + a.vy); } else a.y = gy;
+          if ((kickBox && hit(kickBox, box)) || (spinBox && hit(spinBox, box))) { a.st = 'back'; a.vx = 5.5 + P.vx * 0.5; a.vy = -3.2; this.addScore(300, a.x, a.y - 20, 'm'); this.addFlow(5); Chip.sfx('smack'); this.stars(a.x, a.y - 6); continue; }
+          const rel = Math.sign(P.x - a.x);
+          if (a.rel && rel !== a.rel && air && !a.over) { a.over = 1; this.addScore(200, a.x, a.y - 20, '6'); this.addFlow(4); Chip.sfx('over'); }
+          a.rel = rel;
+          if (hit(pb, box) && !S.inv) { this.damage(); a.st = 'ko'; a.vx = 2; a.vy = -3; }
+          if (a.x < S.cam - 40) a.st = 'gone';
+          continue;
+        }
+        case 'baron': this.stepBaron(a, pb, hit); continue;
         case 'barrier':
           if (hit(pb, box) && !S.inv) { this.damage(); P.vx = 0; P.x = Math.min(P.x, box.x0 - 5); }
           if (!a.over && P.x > box.x1 && air) { a.over = 1; this.addScore(100, a.x + 12, a.y - 24, '6'); this.addFlow(4); Chip.sfx('over'); }
@@ -339,9 +414,13 @@ const G = {
       case 'bull': return { x0: a.x - 6, x1: a.x + 6, y0: a.y - 9, y1: a.y };
       case 'biker': return { x0: a.x - 12, x1: a.x + 12, y0: a.y - 20, y1: a.y };
       case 'pot': return { x0: a.x - 4, x1: a.x + 4, y0: a.y - 8, y1: a.y };
+      case 'drum': return { x0: a.x - 5, x1: a.x + 5, y0: a.y - 11, y1: a.y };
+      case 'baron': return { x0: a.x - 20, x1: a.x + 22, y0: a.y - 30, y1: a.y };
       default: return { x0: a.x - 6, x1: a.x + 6, y0: a.y - 16, y1: a.y };
     }
   },
+  // a car's roof is a one-way platform that moves with it (its index in L.plat stays; a gone car's is moved away)
+  carPlat(a) { const L = this.L; a.pi = L.plat.length; L.plat.push({ k: 'plat', x0: a.x - 20, x1: a.x + 20, y: a.y - 17, car: 1 }); },
   knock(a, pts, up) {
     const S = this.S;
     a.st = 'ko'; a.vx = S.P.vx + 2.5; a.vy = -up; a.rot = 0;
@@ -349,6 +428,41 @@ const G = {
     Chip.sfx(a.k === 'cone' ? 'cone' : 'smack'); this.stars(a.x, a.y - 10);
     if (a.k !== 'cone') S.shake = 3;
   },
+  shatter(a) { a.st = 'gone'; Chip.sfx('crash'); for (let i = 0; i < 8; i++) this.S.fx.push({ k: 'shard', x: a.x, y: a.y - 3, vx: (i - 3.5) * 0.5, vy: -1.5 - (i % 3) * 0.5, t: 24 }); },
+  // BARON: rides ahead of her (a little right of centre), rolls oil drums back; kick a drum back into him. From the third hit
+  // he also brakes hard to ram her (his brake light flashes for a second first): jump over the trike.
+  stepBaron(a, pb, hit) {
+    const S = this.S, P = S.P, L = this.L;
+    if (a.st === 'wait') { if (P.x > a.x - 120) { a.st = 'enter'; a.t = 0; a.x = S.cam - 60; a.y = Ph.ground(L, a.x + 60); Chip.stop(); Chip.sfx('horn'); S.boss = a.id; this.pop(S.cam + 160, 70, 'BARON!', 'p', 120, 1); } return; }
+    const home = S.cam + 236 + Math.sin(S.frame / 40) * 10;
+    a.y = Ph.ground(L, a.x);
+    if (a.st === 'enter') { a.x += Math.max(P.vx + 3, 4); if (a.x >= home) { a.st = 'ride'; a.t = 0; Chip.play('boss'); } if (S.frame % 3 === 0) this.smoke(a.x - 22, a.y - 6); return; }
+    if (a.st === 'down') { a.vy += 0.25; a.y = a.y0 + (a.dy = (a.dy || 0) + a.vy); a.x += 2.5; a.rot = (a.rot || 0) + 0.12; if (a.t % 6 === 0) this.boom(a.x + (a.t % 18) - 9, a.y - 20 + (a.t % 12)); if (a.t > 120) { a.st = 'gone'; S.boss = null; S.act.push({ id: -2, k: 'goal', x: P.x + 260, y: Ph.ground(L, P.x + 260), t: 0, st: 'idle' }); Chip.play('st5'); } return; }
+    if (a.flash) a.flash--;
+    if (a.st === 'ride') {
+      a.x += (home - a.x) * 0.08;
+      if (S.frame % 4 === 0) this.smoke(a.x - 22, a.y - 6);
+      a.cd--;
+      if (a.cd <= 0) {
+        if (a.hits >= 3 && a.t > 200 && Math.random() < 0.4) { a.st = 'brake'; a.t = 0; Chip.sfx('warn'); }
+        else { S.act.push({ id: -3, k: 'drum', x: a.x - 20, y: a.y - 18, vx: -1.2 - (a.hits || 0) * 0.15, vy: -1, t: 0, st: 'roll' }); Chip.sfx('throw'); a.cd = Math.max(60, 120 - (a.hits || 0) * 12) + ((S.frame * 7) % 40); }
+      }
+    } else if (a.st === 'brake') {
+      if (a.t < 60) a.x += (home - a.x) * 0.08;               // brake light flashing: get ready
+      else if (a.t < 120) a.x -= Math.max(2.5, P.vx + 2.5);     // ramming backwards past her
+      else { a.x += (home - a.x) * 0.06; if (Math.abs(home - a.x) < 4) { a.st = 'ride'; a.cd = 90; } }
+      if (a.t === 60) Chip.sfx('screech');
+      if (a.t >= 60 && !a.over && Math.sign(P.x - a.x) > 0 && P.on === 'air') { a.over = 1; this.addScore(1000, a.x, a.y - 40, 'm'); this.addFlow(8); Chip.sfx('over'); }
+      if (a.t === 1) a.over = 0;
+    }
+    if (hit(pb, this.box(a)) && !S.inv) { this.damage(); P.vx = Math.max(0, P.vx - 1); }
+  },
+  hitBaron(a) {
+    const S = this.S;
+    a.hits = (a.hits || 0) + 1; a.flash = 30; S.shake = 8; Chip.sfx('bossHit'); this.stars(a.x, a.y - 20); this.addScore(2000, a.x, a.y - 40, 'm');
+    if (a.hits >= a.hp) { a.st = 'down'; a.t = 0; a.vy = -4; a.y0 = a.y; a.dy = 0; Chip.stop(); Chip.sfx('bossDown'); this.addScore(20000, a.x, a.y - 52, 'p', true); this.pop(S.cam + 160, 80, 'BARON DOWN!', 'm', 150, 1); }
+  },
+  boom(x, y) { for (let i = 0; i < 6; i++) { const t = i / 6 * Math.PI * 2; this.S.fx.push({ k: 'boom', x, y, vx: Math.cos(t) * 1.2, vy: Math.sin(t) * 1.2 - 0.5, t: 18 }); } },
   stepFoe(a, spd) {
     const S = this.S, P = S.P, L = this.L;
     if (a.k === 'punk') {
@@ -440,6 +554,7 @@ const G = {
     if (S.mode === 'ending') return this.drawEnding();
     this.drawWorld(ctx);
     this.drawHud();
+    this.drawBossBar();
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
@@ -467,6 +582,8 @@ const G = {
       else if (f.k === 'spark') D.rect(f.x, f.y, f.t > 8 ? 2 : 1, 1, f.t > 9 ? 'l' : f.t > 5 ? 'm' : 'n');
       else if (f.k === 'star') D.px(f.x, f.y, f.t & 2 ? 'l' : '7');
       else if (f.k === 'hit') D.rect(f.x, f.y, 2, 2, f.t & 2 ? '7' : 'm');
+      else if (f.k === 'shard') { f.vy += 0.2; D.rect(f.x, f.y, 2, 2, f.t & 4 ? 'o' : 'd'); }
+      else if (f.k === 'boom') D.rect(f.x - 1, f.y - 1, 3, 3, f.t > 12 ? '7' : f.t > 6 ? 'm' : 'o');
       else if (f.k === 'smoke') { D.g.globalAlpha = f.t / 40; D.rect(f.x - 2, f.y - 2, 4 + (26 - f.t) / 6, 4, '8'); D.g.globalAlpha = 1; }
     }
     for (const p of S.pops) D.text(p.n, p.fix ? cam + 160 : p.x, p.y - 8, p.c, { a: 'c' });
@@ -480,11 +597,20 @@ const G = {
       D.rect(x0, y, w, BOTY - y, th.road); D.rect(x0, y, w, 2, th.roadTop); D.rect(x0, y + 2, w, 1, th.side);
       const c = this.S.cam; for (let x = Math.max(x0, Math.floor(c / 40) * 40); x < Math.min(s.x1, c + SW + 40); x += 40) D.rect(x, y + 12, 20, 2, th.roadLine);
       D.rect(x0, y, 1, BOTY - y, '1'); D.rect(s.x1 - 1, y, 1, BOTY - y, '1');
+    } else if (th.block === 'roof') {
+      // a rooftop: the parapet, then the face of the building down past the bottom with its lit windows
+      D.rect(x0, y, w, BOTY - y, '2'); D.rect(x0, y, w, 3, '8'); D.rect(x0, y + 3, w, 1, '9'); D.rect(x0, y + 4, w, 1, '1');
+      const r = srand(x0); for (let wy = y + 10; wy < BOTY - 4; wy += 10) for (let wx = x0 + 6; wx < s.x1 - 8; wx += 12) { const q = r(); D.rect(wx, wy, 5, 6, q > 0.7 ? 'l' : q > 0.55 ? 'n' : '1'); }
+      D.rect(x0, y, 1, BOTY - y, '1'); D.rect(s.x1 - 1, y, 1, BOTY - y, '1');
+    } else if (th.block === 'container') {
+      D.rect(x0, y, w, BOTY - y, 'q'); D.rect(x0, y, w, 2, 's');
+      for (let x = x0 + 3; x < s.x1 - 2; x += 4) D.rect(x, y + 4, 1, BOTY - y - 8, 'r');
+      D.frame(x0, y, w, BOTY - y + 1, '1');
     } else {
-      // a block: a container in the harbor, a planter / kiosk elsewhere
-      const harbor = this.def().theme === 'harbor';
-      D.rect(x0, y, w, BOTY - y, harbor ? 'q' : '4'); D.rect(x0, y, w, 2, harbor ? 's' : '6');
-      for (let x = x0 + 3; x < s.x1 - 2; x += 4) D.rect(x, y + 4, 1, BOTY - y - 8, harbor ? 'r' : '3');
+      // a kiosk / planter: a lit counter with a striped awning on top
+      D.rect(x0, y, w, BOTY - y, '4'); D.rect(x0, y, w, 2, '6');
+      for (let x = x0; x < s.x1; x += 8) D.rect(x, y + 2, 4, 5, (x - x0) & 8 ? '7' : 'p');
+      D.rect(x0 + 4, y + 10, w - 8, Math.max(0, GY - y - 14), '1'); D.rect(x0 + 6, y + 12, w - 12, Math.max(0, GY - y - 18), 'm');
       D.frame(x0, y, w, BOTY - y + 1, '1');
     }
   },
@@ -530,7 +656,26 @@ const G = {
       case 'punk': D.spr('punk' + f, a.x - 8, a.y - 24, { flip: true, rot: a.st === 'ko' ? a.rot : 0 }); return;
       case 'bull': D.spr('bull' + (a.st === 'run' ? f : 0), a.x - 8, a.y - 12, { flip: true, rot: a.st === 'ko' ? a.rot : 0 }); return;
       case 'biker': if (a.st === 'ride' || a.st === 'ko') D.spr('biker' + f, a.x - 16, a.y - 24, { rot: a.st === 'ko' ? a.rot : 0 }); return;
+      case 'potman': {   // his balcony on the face of a building, then the man (leaning out once he has dropped it)
+        const bx = a.x - 22, by = a.y - 34;
+        D.rect(bx - 6, by - 20, 56, 64, '1'); D.rect(bx - 4, by - 18, 52, 60, '2'); D.rect(bx + 6, by - 12, 32, 30, a.drop ? 'n' : 'l'); D.rect(bx + 21, by - 12, 2, 30, '2');
+        D.spr(a.drop && a.t < 30 ? 'potman1' : 'potman0', a.x - 8, a.y - 13);
+        if (!a.drop) D.spr('pot', a.x + 2, a.y - 10);
+        D.rect(bx - 2, a.y - 4, 48, 2, '9'); for (let x = bx; x < bx + 46; x += 5) D.rect(x, a.y - 4, 1, 10, '9'); D.rect(bx - 2, a.y + 6, 48, 3, '8'); return;
+      }
+      case 'pot': { if (a.st === 'fall') { const gy = Ph.ground(this.L, a.x), k = Math.max(0, 1 - (gy - a.y) / 100); D.g.globalAlpha = 0.35 + k * 0.4; D.rect(a.x - 3 - k * 3, gy - 2, 6 + k * 6, 2, '0'); D.g.globalAlpha = 1; } D.spr('pot', a.x - 4, a.y - 8, { rot: a.st === 'ko' ? a.rot : 0 }); return; }
+      case 'drum': D.spr('drum', a.x - 5, a.y - 12, { rot: a.rot || 0 }); return;
+      case 'car': this.drawCar(a); return;
+      case 'baron': if (a.st === 'wait') return; { const fl = a.flash && (a.flash >> 1) & 1; D.spr('baron' + f, a.x - 24, a.y - 32, { rot: a.st === 'down' ? a.rot : 0, tint: fl ? '7' : null }); if (a.st === 'brake' && a.t < 60 && (a.t >> 2) & 1) { D.rect(a.x - 24, a.y - 14, 4, 3, 'p'); D.rect(a.x - 25, a.y - 15, 6, 5, 'q'); } } return;
     }
+  },
+  // a car from the side (48×20): body colour varies, windows, wheels, lights
+  drawCar(a) {
+    const x = Math.round(a.x - 24), y = Math.round(a.y), c = a.c, f = (this.S.frame >> 2) & 1;
+    D.rect(x, y - 15, 48, 10, '1'); D.rect(x + 1, y - 14, 46, 8, c); D.rect(x + 1, y - 14, 46, 1, '7');
+    D.rect(x + 9, y - 21, 28, 7, '1'); D.rect(x + 10, y - 20, 26, 6, c); D.rect(x + 12, y - 19, 10, 4, 'x'); D.rect(x + 24, y - 19, 10, 4, 'x'); D.rect(x + 12, y - 19, 3, 1, '7');
+    D.rect(x + 46, y - 12, 2, 3, 'l'); D.rect(x, y - 12, 2, 3, 'q');
+    for (const wx of [x + 6, x + 34]) { D.rect(wx, y - 6, 8, 6, '0'); D.rect(wx + 2, y - 4, 4, 2, f ? '8' : '9'); }
   },
   drawPlayer() {
     const S = this.S, P = S.P;
@@ -575,6 +720,11 @@ const G = {
     'BLAZE'.split('').forEach((c, i) => D.text(c, 184 + i * 9, BOTY + 5, S.letters.includes(c) ? 'm' : '2', { sh: false }));
     D.spr('tape', 238, BOTY + 4); D.text('x' + String(S.tapes).padStart(3, '0'), 250, BOTY + 5, '7');
     if (S.trickT > 0) S.trickT--;
+  },
+  drawBossBar() {
+    const S = this.S, a = S.boss != null && S.act.find(b => b.k === 'baron'); if (!a) return;
+    D.rect(96, 18, 128, 10, '0'); D.text('BARON', 100, 19, 'p');
+    for (let i = 0; i < a.hp; i++) D.rect(146 + i * 9, 20, 7, 6, i < a.hp - (a.hits || 0) ? 'p' : '2');
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 96 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 96 + (dy || 0), w, 26, c); D.text(txt, 160, 102 + (dy || 0), c, { a: 'c', s: 2 }); },
   drawIntro() {
@@ -662,7 +812,12 @@ const G = {
   },
   // ---- save support ----
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
-  restore(S) { this.S = S; this.L = Ph.level(STAGES[S.stage]); this.theme(STAGES[S.stage].theme); S.mode = 'intro'; S.t = 60; },
+  restore(S) {
+    this.S = S; this.L = Ph.level(STAGES[S.stage]); this.theme(STAGES[S.stage].theme); S.mode = 'intro'; S.t = 60;
+    const nStatic = this.L.plat.length;
+    for (const a of S.act) if (a.k === 'car' && a.st !== 'gone') this.carPlat(a);   // the moving roofs are not in the level data
+    if (S.P.sup >= nStatic) { S.P.sup = -1; S.P.on = 'air'; S.P.vy = 0; }
+  },
   canSave() { const m = this.S && this.S.mode; return m === 'play' || m === 'intro'; },
   playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores'].includes(m); },
 };
