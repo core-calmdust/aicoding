@@ -7,7 +7,11 @@
      (S = 1920 below): supersampling keeps the wood grain as soft as on a real GPU. -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
 <body>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- ?three=local: the site's own three.js (r187 + three-compat.js, which keeps r128's look) for a browser that cannot reach cdnjs;
+     ?dbg=1: script errors printed on the page -->
+<script>(function () { var q = location.search;
+  if (/[?&]dbg=1/.test(q)) window.addEventListener('error', function (e) { var d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:0;top:0;margin:0;font:14px monospace;color:#c00;background:#fff;z-index:9'; d.textContent = String(e.message) + ' @' + e.filename + ':' + e.lineno; (document.body || document.documentElement).appendChild(d); });
+  document.write(/[?&]three=local/.test(q) ? '<script src="../vendor/three-r187.min.js"><\/script><script src="../vendor/three-compat.js"><\/script>' : '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>'); })();</script>
 <script src="../img/tex/baked.js?v=6"></script>
 <script src="../table3d.js"></script>
 <script src="../models/shanghai.js"></script>
