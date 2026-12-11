@@ -1451,3 +1451,10 @@ button.drule.dvar{width:100%;border:0;font:inherit;color:inherit;text-align:star
 @media (max-width:760px){
   .hfr:not(.is-intro):not(.is-fin){grid-template-rows:auto var(--txh,auto) minmax(min(calc(100vw - 6px),64svh),1fr) auto auto;overflow-y:auto;overscroll-behavior:contain}
 }
+/* (2026-12-11) the rule steps with a board here stack top / head / task / stage / nav — the stage is the 4th row, so the stage's floor is set on that row (the shared rule above sets the 3rd, the task's). The landscape phone keeps its two columns. */
+@media (max-width:760px){
+  html body .hfr.is-board:not(.is-intro):not(.is-fin):not(#z){grid-template-rows:auto auto auto minmax(min(calc(100vw - 6px),64svh),1fr) auto}
+}
+@media (max-width:760px) and (max-height:500px) and (orientation:landscape){
+  html body .hfr.is-board:not(.is-intro):not(.is-fin):not(#z){grid-template-rows:auto minmax(0,1fr) auto auto;overflow-y:visible}
+}
