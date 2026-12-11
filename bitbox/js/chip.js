@@ -177,6 +177,9 @@ function compileSong(def, bank) {
     if (!ch[3]) ch[3] = r.N; else ch[3] = ch[3].concat(r.N).sort((a, b) => a.t - b.t);
     ch[4] = r.D; len = Math.max(len, r.len); if (r.loopAt != null && loop < 0) loop = r.loopAt;
   }
+  // key changes: [fromBar, toBar, semitones] shift every pitched note that starts in those bars (not noise or samples),
+  // so a section can jump to a new key without rewriting its parts
+  if (def.keys) { const bar = 16 * ctx.t16; ch.forEach((c, k) => { if (!c || k === 3 || k === 4) return; for (const n of c) for (const [b0, b1, st] of def.keys) if (n.t >= b0 * bar && n.t < b1 * bar) { n.p += st; break; } }); }
   for (const e of def.echo || []) { // [to, from, delayTicks, volDrop, transpose?]
     const to = CH.indexOf(e[0]), from = CH.indexOf(e[1]); if (!ch[from]) continue;
     const L = def.len || len;
