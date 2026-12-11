@@ -218,7 +218,7 @@ const G = {
       const pb = { x0: P.x - 3, x1: P.x + 3, y0: P.y - 11, y1: P.y - 1 };
       let dead = false;
       const sp = Ph.tile(L, Math.floor(P.x / 8), Math.floor((P.y - 1) / 8)); if (sp === T.SPIKE) dead = true;
-      for (const m of L.mallets) { if (this.malletDown(m) && pb.x1 > m.x + 2 && pb.x0 < m.x + 22 && pb.y1 > m.y - 18 && pb.y0 < m.y) dead = true; }
+      for (const m of L.mallets) { if (this.malletDown(m) && pb.x1 > m.x + 2 && pb.x0 < m.x + 22 && pb.y1 > m.y - 22 && pb.y0 < m.y) dead = true; }
       if (P.y > 236) dead = true;
       if (dead) return this.die();
     }
@@ -540,13 +540,14 @@ const G = {
     const c = this.malletCycle(m);
     let h; if (c < 40) h = 4 + c * 0.55; else if (c < 70) h = 26; else if (c < 74) h = 26 - (c - 70) * 6.5; else if (c < 84) h = 0; else h = (c - 84) * 0.35;
     const x = m.x, y = m.y;
-    // mortar (usu)
-    D.rect(x + 2, y - 7, 20, 7, 'd'); D.rect(x + 2, y - 7, 20, 1, 'c'); D.rect(x + 4, y - 7, 16, 2, 'a'); D.frame(x + 1, y - 8, 22, 8, '1');
-    // mallet (kine): handle and head
-    const hy = y - 18 - h;
-    D.rect(x + 11, hy - 26, 3, 26, 'c'); D.rect(x + 11, hy - 26, 1, 26, 'G');
-    D.rect(x + 4, hy, 17, 10, 'd'); D.rect(x + 4, hy, 17, 2, 'c'); D.frame(x + 3, hy - 1, 19, 12, '1'); D.rect(x + 6, hy + 4, 13, 1, 'e');
-    if (c >= 70 && c < 76) { for (let i = 0; i < 4; i++) D.px(x + 2 + i * 7, y - 10 - (c - 70), '7'); this.S.shake = Math.max(this.S.shake || 0, c === 72 ? 3 : 0); if (c === 72) Chip.sfx('bonk'); }
+    // mortar (usu) with the mochi in its hollow; the kine (mallet) rises on its handle and slams down
+    const down = c >= 70 && c < 84;
+    D.spr('usu', x, y - 13);
+    D.spr(down ? 'usu_mochi_flat' : 'usu_mochi', x + 3, y - 16 + (down ? 1 : 0));
+    const hy = y - 22 - h;
+    D.rect(x + 9, hy - 26, 5, 27, '1'); D.rect(x + 10, hy - 26, 3, 27, 'G'); D.rect(x + 12, hy - 26, 1, 27, 'c');
+    D.spr('kine', x + 2, hy);
+    if (c >= 70 && c < 76) { for (let i = 0; i < 4; i++) D.px(x + 2 + i * 7, y - 15 - (c - 70), '7'); this.S.shake = Math.max(this.S.shake || 0, c === 72 ? 3 : 0); if (c === 72) Chip.sfx('bonk'); }
   },
   drawCloud(c) {
     const x = Math.round(c.x), y = c.y;
