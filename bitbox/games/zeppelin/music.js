@@ -450,6 +450,83 @@ const final = elec({
   drums: 'r1 | r1 | k4 r4 k4 r4 | k8 k8 s8 k8 s16 s16 s16 s16 R4',
 });
 
+/* ===== club-chiptune trial patterns (stage 1) ===== */
+function club(o) {
+  const chart = o.chart, nI = o.nI;
+  const part = (I, V, Dp) => sec([[nI, I], [8, V], [8, Dp]]);
+
+  const out = {
+    t16: o.t16,
+    P1: express(o.lead),
+    P2: accomp(chart, part(o.padI || [R], o.padV || [R], o.padD || [R]), { base: 52, vol: o.padVol || 7, faBase: o.faBase || 55 }),
+    V2: accomp(chart, part(o.chopI || [R], o.chopV || [R], o.chopD || [R]), { base: o.chopBase || 62, vol: o.chopVol || 8, inst: 'tpl' }),
+    S: '@sawb ' + bassline(chart, part(o.bassI || [R], o.bassV, o.bassD), o.bassBase || 43),
+    T: '@tbass q6 ' + bassline(chart, part(o.triI || [R], o.triV || [R], o.triD || [R]), 31),
+    V1: '',
+    drums: o.drums,
+  };
+  if (o.echo) out.echo = [['V1', 'P1', o.echo, 5, 0, 'vecho']];
+  return out;
+}
+const R = '................', CP = 'Ebmaj7 F Gm7 Bbadd9';
+const C16 = (CP + ' ').repeat(4).trim();
+const x2 = s => s + ' ' + s;
+// A — FUTURE BASS (150 bpm, half time): wide pumping chords, vocal-chop pulses, a sparse hook
+const fbV = 'r4 o6 d8 e-8 r8 d8 o5 b-4 | r4 o6 c8 d8 r8 c8 o5 a4 | r4 o5 b-8 o6 c8 r8 d8 f8 d8 | o6 c2. r4 |';
+const fbD = 'o6 g16 r16 g16 r16 f8 g8 r8 b-8 a8 g8 | o6 f16 r16 f16 r16 e-8 f8 r8 a8 g8 f8 | o6 d16 r16 d16 r16 c8 d8 r8 f8 g8 f8 | o6 f4 d8 c8 r2 |';
+const HT = 'T4 h8 h8 S4 h8 T8', HT2 = 'T4 h16 h16 h16 h16 S4 h16 h16 T8', HTF = 'T4 h16 h16 h16 h16 S8 s16 s16 s16 s16 s16 s16';
+const v1fb = club({
+  t16: 6, nI: 4, chart: 'Ebmaj7 F Gm7 Bbadd9 ' + C16,
+  lead: 'r1 r1 | @tpl v10 o6 g16 r16 g16 r16 f8 g8 r2 | r1 | L @leadD v13 ~2,3 ' + x2(fbV) + ' @lead v14 ' + x2(fbD),
+  padI: ['F---------------', 'F---------------', '.F--.F--.F--.F--', 'F-F-F-F-FFFFFFFF'], padV: ['.F--.F--.F--.F--'], padD: ['F--F--F-..F-F-F-', 'F--F--F-.F-FF-F-'],
+  chopV: [R, '....3.5.....8...'], chopD: ['5.5.8...5.3.9...', '5.5.8...3.5.8.9.'], chopBase: 64,
+  bassI: [R, R, R, '1---------------'], bassV: ['1-------1---5---'], bassD: ['1-----1-----1-5-'],
+  triI: [R, R, R, R], triV: ['1-------1-------'], triD: ['1-----1-----1---'],
+  drums: 'r1 | r1 | T4 r4 r4 r4 | R2 s16 s16 s16 s16 s16 s16 s16 s16 | L [' + HT + ' | ' + HT2 + ']3 ' + HT + ' | ' + HTF + ' | [' + HT2 + ' | ' + HT + ']3 ' + HT2 + ' | ' + HTF,
+  echo: 18,
+});
+// B — FRENCH HOUSE / NU-DISCO (129 bpm): four on the floor, funky octave bass, chopped chord stabs, a riff
+const hsR = 'o5 b-8 o6 d8 r8 f8 r8 d8 e-8 d8 | o6 c8 r8 o5 a8 o6 c8 r8 f8 e-8 c8 | o5 b-8 o6 d8 r8 f8 r8 g8 f8 d8 | o6 c4. d8 r2 |';
+const hsD = 'o6 b-8 o7 d8 r8 f8 r8 d8 e-8 d8 | o7 c8 r8 o6 a8 o7 c8 r8 f8 e-8 c8 | o6 b-8 o7 d8 r8 f8 r8 g8 f8 d8 | o7 c4. d8 r2 |';
+const HS = 'T8 o8 s8 o8 T8 o8 s8 o8', HS2 = 'T8 o8 s8 o8 T8 o8 s8 h16 h16', HSF = 'T8 o8 s8 o8 s16 s16 s16 s16 s8 s8';
+const v2house = club({
+  t16: 7, nI: 4, chart: 'Ebmaj7 F Gm7 Bbadd9 ' + C16,
+  lead: 'r1 r1 r1 r1 | L @leadD v12 ~2,4 ' + x2(hsR) + ' @lead v13 ' + x2(hsD),
+  padV: ['.F.F..F..F.F..F.'], padD: ['.F.F..F..F.F..F.', 'F.F..F.F..F.F.F.'],
+  chopD: ['0.2.4.2.0.2.4.2.'], chopBase: 60, chopVol: 6,
+  bassI: [R, R, '1..1..8.1.1..8.5', '1..1..8.1.1..8.5'], bassV: ['1..1..8.1.1..8.5'], bassD: ['1..1..8.1.1..8.5', '1..1..8.1.18.8a.'],
+  triI: [R, R, R, '1---1---1---1---'], triV: ['1---1---1---1---'], triD: ['1---1---1---1---'],
+  drums: 'T4 T4 T4 T4 | T4 T4 T4 T8 h16 h16 | ' + HS + ' | ' + HSF + ' | L [' + HS + ' | ' + HS2 + ']3 ' + HS + ' | ' + HSF + ' | c8 o8 s8 o8 T8 o8 s8 o8 [' + HS2 + ' | ' + HS + ']3 ' + HSF,
+  echo: 21,
+});
+// C — LIQUID DRUM & BASS (180 bpm): a two-step break, a long sub bass, shimmering held chords, a singing lead
+const dnV = 'o6 g2. f4 | o6 f2. a4 | o6 b-2 a4 f4 | o7 c1 |';
+const dnD = 'o6 g8 b-8 o7 d8 o6 b-8 a8 g8 f8 d8 | o6 f8 a8 o7 c8 o6 a8 g8 f8 e-8 c8 | o6 d8 f8 g8 b-8 a8 g8 f8 d8 | o6 c2 d4 f4 |';
+const DB = 'T8 h8 s8 h8 h8 T8 s8 h8', DB2 = 'T8 h8 s8 h16 h16 h8 T8 s8 T8', DBF = 'T8 h8 s8 s16 s16 s16 s16 s16 s16 R4';
+const v3dnb = club({
+  t16: 5, nI: 2, chart: 'Ebmaj7 F ' + C16,
+  lead: 'r1 r1 | L @lead v13 ~4,4 ' + x2(dnV) + ' @lead v14 ~2,4 ' + x2(dnD),
+  padV: ['F---------------'], padD: ['F-------F---F---'], padVol: 6,
+  chopV: ['0123454321012345'], chopD: ['0123454321012345', '0213243502132435'], chopBase: 57, chopVol: 5,
+  bassI: [R, R], bassV: ['1-------1---5---'], bassD: ['1-------1-8-5-3-'],
+  triV: ['1---------------'], triD: ['1-------1-------'],
+  drums: DB + ' | ' + DBF + ' | L [' + DB + ' | ' + DB2 + ']3 ' + DB + ' | ' + DBF + ' | c8 h8 s8 h8 h8 T8 s8 h8 [' + DB2 + ' | ' + DB + ']3 ' + DBF,
+  echo: 15,
+});
+// D — ELECTRO (150 bpm): stuttering octave-jump lead, syncopated saw stabs, hard four-on-the-floor
+const elV = 'o5 g16 g16 o6 g16 r16 o5 g16 r16 o6 f8 r8 d8 e-8 r8 | o5 f16 f16 o6 f16 r16 o5 f16 r16 o6 e-8 r8 c8 d8 r8 | o5 g16 g16 o6 g16 r16 o5 g16 r16 o6 f8 r8 g8 b-8 r8 | o6 c8 d8 r8 f8 r2 |';
+const EL = 'T8 h8 s8 T8 h8 T8 s8 h8', EL2 = 'T8 h8 s8 T8 h16 h16 T8 s8 s16 s16', ELF = 'T8 s16 s16 T8 s16 s16 s16 s16 s16 s16 s16 s16 s16 s16';
+const v4electro = club({
+  t16: 6, nI: 1, chart: 'Ebmaj7 ' + C16,
+  lead: 'r1 | L @leadD v13 ' + x2(elV) + ' @lead v14 ' + x2(elV.replace(/o5/g, 'oX').replace(/o6/g, 'o7').replace(/oX/g, 'o6')),
+  padI: ['F.F.F.......F-F-'], padV: [R], padD: ['F..F..F...F..F..'],
+  chopV: ['8..8..5...8..3..'], chopD: ['8..8..5.8.8..3.5'], chopBase: 60,
+  bassI: [R], bassV: ['1..1..1.8..8..5.'], bassD: ['1..1..1.8..8..5.', '1.11..1.8.88..a.'],
+  triV: ['1---1---1---1---'], triD: ['1---1---1---1---'],
+  drums: 'S8 r8 S8 r8 s16 s16 s16 s16 s16 s16 s16 s16 | L [' + EL + ' | ' + EL2 + ']3 ' + EL + ' | ' + ELF + ' | c8 h8 s8 T8 h8 T8 s8 h8 [' + EL2 + ' | ' + EL + ']3 ' + ELF,
+  echo: 9,
+});
+
 /* ---------------- jingles ---------------- */
 const start = {
   t16: 6, loop: false,
@@ -560,5 +637,5 @@ const SFX = {
   tick: { A: '@sbeep v6 =96 2', pri: 0 },
 };
 
-window.ZepMusic = { insts: I, songs: { title, story, st1, st2, st3, st4, st5, train, boss, final, start, clear, miss, over, warning, ending, entry, allclear }, sfx: SFX };
+window.ZepMusic = { insts: I, songs: { v1fb, v2house, v3dnb, v4electro, title, story, st1, st2, st3, st4, st5, train, boss, final, start, clear, miss, over, warning, ending, entry, allclear }, sfx: SFX };
 })();
