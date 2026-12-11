@@ -208,7 +208,7 @@
     // composition of triangles, the red lamba cloth (the 2D page's own skin, in place of the lamba silk 2026-12-11), rosewood and gold,
     // labradorite and silver; 'atlas-fanorona-board3' (a saved 'lamba' reads as 'lambared')
     fanorona: { list: ['lambared', 'acacia', 'compo', 'stone', 'palis', 'labra'], get: () => { let v = ls.get('atlas-fanorona-board3'); if (v === 'lamba') v = 'lambared'; return BOARDS.fanorona.list.includes(v) ? v : 'lambared'; }, set: k => ls.set('atlas-fanorona-board3', k) },
-    tafl: { list: ['oak', 'royal', 'mono', 'sami', 'steel', 'teak'], get: () => { let v = ls.get('atlas-tafl-board3'); v = { amber: 'teak', oseberg: 'steel' }[v] || v; return BOARDS.tafl.list.includes(v) ? v : 'oak'; }, set: k => ls.set('atlas-tafl-board3', k) },
+    tafl: { list: ['oak', 'steel', 'royal', 'mono', 'sami', 'teak'], get: () => { let v = ls.get('atlas-tafl-board3'); v = { amber: 'teak', oseberg: 'steel' }[v] || v; return BOARDS.tafl.list.includes(v) ? v : 'oak'; }, set: k => ls.set('atlas-tafl-board3', k) },
     // alquerque (atlas/models/alquerque.js, 2026-12-11): six boards — the first Damascene inlay (the default) + a cloister bench's limestone,
     // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, a hard-edge supergraphic (shagreen → rhythm → ultra → overlap until 2026-12-11); 'atlas-alquerque-board3'
     alquerque: { list: ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'hardedge'], get: () => { let v = ls.get('atlas-alquerque-board3'); if (v === 'shagreen' || v === 'rhythm' || v === 'ultra' || v === 'overlap') v = 'hardedge'; return BOARDS.alquerque.list.includes(v) ? v : 'damascus'; }, set: k => ls.set('atlas-alquerque-board3', k) },
@@ -849,7 +849,7 @@
       enamel: { ja: '七宝と真珠', en: 'Enamel & pearls', zh: '珐琅与珍珠', 'zh-TW': '琺瑯與珍珠', ko: '칠보와 진주', es: 'Esmalte y perlas', fr: 'Émail et perles', pt: 'Esmalte e pérolas', de: 'Emaille & Perlen', ru: 'Эмаль и жемчуг', tr: 'Mine ve inci', id: 'Enamel & mutiara', hi: 'मीनाकारी और मोती', ar: 'مينا ولآلئ' },
     } };
   // tafl (atlas/models/tafl.js SETS, 2026-12-10): 'atlas-tafl-pc3'; never picked → the set the board came with
-  PIECES.tafl = { list: ['carved', 'royal', 'mono', 'antler', 'umbo', 'silver'],   // (2026-12-11: 'silver' in place of 'amber', 'umbo' in place of 'glass'; a saved one reads as the new)
+  PIECES.tafl = { list: ['carved', 'umbo', 'royal', 'mono', 'antler', 'silver'],   // (2026-12-11: 'silver' in place of 'amber', 'umbo' in place of 'glass'; a saved one reads as the new)
     get: () => { let v = ls.get('atlas-tafl-pc3'); v = { amber: 'silver', glass: 'umbo' }[v] || v; if (PIECES.tafl.list.includes(v)) return v; return { royal: 'royal', mono: 'mono', sami: 'antler', steel: 'umbo', teak: 'silver' }[BOARDS.tafl.get()] || 'carved'; },
     set: k => ls.set('atlas-tafl-pc3', k),
     thumb: k => new URL('img/pc3-tafl-' + k + '.webp?v=1', ME).href,
