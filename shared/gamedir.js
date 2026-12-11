@@ -47,5 +47,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'carrom': 'board/carrom',
   'crokinole': 'board/crokinole',
   'mancala': 'board/mancala',
+  'comet-plus': 'arcade/comet-plus',
   /*MOVED-END*/
 });
