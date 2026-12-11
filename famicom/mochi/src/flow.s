@@ -66,20 +66,21 @@ ban_hi: .byte >bx_ready, >bx_hurry, >bx_clear, >bx_over, >bx_cont, >bx_pause
   .endif
 .endrepeat
 .endmacro
-bx_ready: .byte 13, 12, 8, 2
-  .byte 0, 1, 6
+; (on the play field a box is a panel: its first and last rows are rules, a line of text takes two rows)
+bx_ready: .byte 12, 12, 8, 4
+  .byte 1, 1, 6
   TX "READY!"
   .byte $FF
-bx_hurry: .byte 3, 12, 8, 2
-  .byte 0, 1, 6
+bx_hurry: .byte 3, 12, 8, 4
+  .byte 1, 1, 6
   TX "HURRY!"
   .byte $FF
-bx_clear: .byte 11, 8, 16, 4
-  .byte 0, 2, 12
+bx_clear: .byte 10, 8, 16, 6
+  .byte 1, 2, 12
   TX "STAGE CLEAR!"
   .byte $FF
-bx_over:  .byte 13, 10, 12, 2
-  .byte 0, 1, 9
+bx_over:  .byte 12, 10, 12, 4
+  .byte 1, 1, 9
   TX "GAME OVER"
   .byte $FF
 bx_cont:  .byte 9, 8, 16, 10
@@ -90,8 +91,8 @@ bx_cont:  .byte 9, 8, 16, 10
   .byte 7, 10, 2
   TX "NO"
   .byte $FF
-bx_pause: .byte 13, 12, 8, 2
-  .byte 0, 1, 5
+bx_pause: .byte 12, 12, 8, 4
+  .byte 1, 1, 5
   TX "PAUSE"
   .byte $FF
 
@@ -516,7 +517,7 @@ clear_bonus_text:
   sta pn_col
   lda #10
   sta pn_n
-  lda #2
+  lda #3
   jmp pn_bput
 @r:
   rts

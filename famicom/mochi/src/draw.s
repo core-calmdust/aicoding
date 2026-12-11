@@ -2,6 +2,7 @@
 ; Pyon goes first; the rest start at a different actor every frame so that crowded lines flicker evenly.
 .segment "WRAM"
 dr_rot:   .res 1
+dr_dir:   .res 1           ; +1 / -1 ($FF): the units' order this frame
 dr_i:     .res 1
 dr_n:     .res 1
 
@@ -1174,22 +1175,37 @@ dr_grp:                     ; X = NA.. : jump to that group (its rts returns to 
 draw_play:
   lda #23                   ; the HUD band: draw_meta puts sprites there behind the background (text_front's first pass)
   sta ms_hy
+  jsr pn_oam0               ; oam_i: 0, or past the panel's mask slots
   lda #0
-  sta oam_i
   sta ms_pri
   jsr draw_fx               ; score pops and effects in front of everyone, Pyon too (few: puffs are capped)
   jsr draw_pyon
-  ; everything else as units (16 yokai, then onibi, tengu, items,
-  ; mallets, clouds), starting at a different unit each frame so that on
-  ; a crowded line each thing blinks in turn instead of one always vanishing
+  ; everything else as units (16 yokai, then onibi, tengu, items, mallets, clouds). On a crowded line the PPU drops
+  ; whatever comes after the 8th sprite, so the order alternates (こあ 2026-12-12「実機でも見やすくなるようスプライトの
+  ; ちらつかせ方を最適化」): forward on one frame, the same order backward on the next. A line of up to 16 sprites then
+  ; loses each of them at most every other frame, a steady 30 Hz shimmer instead of irregular gaps; every second frame
+  ; the start moves on by 8 units (coprime with NU, 21) so that lines of more than 16 share the loss too
   lda dr_rot
   clc
-  adc #8                    ; coprime with NU (21): every unit leads in turn
+  adc #8
   cmp #NU
   bcc :+
   sbc #NU
 : sta dr_rot
   sta dr_i
+  lda #$FF                  ; 1 / $FF in turn
+  ldx dr_dir
+  bpl :+
+  lda #1
+: sta dr_dir
+  bpl @go
+@rev:
+  ldx dr_rot                ; backward: from the unit before the start, down round to it
+  dex
+  bpl :+
+  ldx #NU-1
+: stx dr_i
+@go:
   lda #NU
   sta dr_n
 @a:
@@ -1203,13 +1219,16 @@ draw_play:
 @g:
   jsr dr_grp
 @n:
-  inc dr_i
   lda dr_i
-  cmp #NU
+  clc
+  adc dr_dir
+  bpl :+
+  lda #NU-1
+: cmp #NU
   bcc :+
   lda #0
-  sta dr_i
-: dec dr_n
+: sta dr_i
+  dec dr_n
   bne @a
   jsr text_front
   lda #0
@@ -1223,6 +1242,10 @@ draw_play:
 text_front:                 ; (the HUD band is done in draw_meta, ms_hy)
   lda box_on
   beq @r
+  lda box_sp
+  beq :+
+  jmp pn_mask
+:
   lda box_r0                ; box: y from r0 * 8 - 16 (8x16 sprites: a kine coming down into it) to (r0 + h) * 8,
   asl                       ; x from c0 * 8 - 7 to (c0 + w) * 8
   asl
@@ -1279,3 +1302,157 @@ text_front:                 ; (the HUD band is done in draw_meta, ms_hy)
   bne @l
 @r:
   rts
+
+; ---------------- the banner panel's masks ----------------
+; A panel (hud.s pn_put) is black: the backdrop where that is black, so a sprite behind the background would still show
+; through it. A sprite cell wholly inside the panel is taken off; one that crosses its edge gets a black mask sprite
+; over the part inside, in one of the first NMASK OAM slots (before every other sprite, so it wins over them), with the
+; background in front of it: the letters and rules show, the rest of the mask is black.
+NMASK = 6
+.segment "WRAM"
+pm_x0:    .res 1
+pm_x1:    .res 1
+pm_y0:    .res 1
+pm_y1:    .res 1
+pm_n:     .res 1
+pm_top:   .res 1
+pm_r:     .res 1
+.segment "FIXED"
+pn_oam0:                    ; (draw_play) the first OAM slot for the frame's sprites
+  lda box_on
+  beq @z
+  lda box_sp
+  beq @z
+  ldx #NMASK * 4 - 4
+  lda #$FF
+: sta oam,x                 ; (masks unused so far: off screen)
+  dex
+  dex
+  dex
+  dex
+  bpl :-
+  lda #NMASK * 4
+  sta oam_i
+  rts
+@z:
+  lda #0
+  sta oam_i
+  rts
+pn_mask:                    ; (text_front, a panel up)
+  lda box_c0                ; the panel: x from c0 * 8 to (c0 + w) * 8, y from r0 * 8 to (r0 + h) * 8
+  asl
+  asl
+  asl
+  sta pm_x0
+  lda box_c0
+  clc
+  adc box_w
+  asl
+  asl
+  asl
+  sta pm_x1
+  lda box_r0
+  asl
+  asl
+  asl
+  sta pm_y0
+  lda box_r0
+  clc
+  adc box_h
+  asl
+  asl
+  asl
+  sta pm_y1
+  lda #0
+  sta pm_n
+  ldx #NMASK * 4
+  bne @l
+@nn:
+  jmp @n
+@l:
+  cpx oam_i
+  bcc :+
+  rts
+: lda oam,x                 ; a cell: lines y + 1 .. y + 16
+  cmp #239
+  bcs @nn
+  adc #1
+  sta pm_top
+  cmp pm_y1
+  bcs @nn                    ; below it
+  adc #15
+  cmp pm_y0
+  bcc @nn                    ; above it
+  lda oam+3,x               ; columns x .. x + 7 (255 at most)
+  cmp pm_x1
+  bcs @nn
+  adc #7
+  bcc :+
+  lda #255
+: sta pm_r
+  cmp pm_x0
+  bcc @nn
+  ; inside it altogether?
+  lda pm_top
+  cmp pm_y0
+  bcc @edge
+  adc #15 - 1               ; (carry set) top + 15
+  cmp pm_y1
+  bcs @edge
+  lda oam+3,x
+  cmp pm_x0
+  bcc @edge
+  lda pm_r
+  cmp pm_x1
+  bcs @edge
+@off:
+  lda #$FF
+  sta oam,x
+  bne @n
+@edge:                      ; a mask over its part inside: x in [x0, x1 - 8], top in [y0, y1 - 16]
+  ldy pm_n
+  cpy #NMASK * 4
+  bcs @off                  ; (no mask left: off)
+  lda oam+3,x
+  cmp pm_x0
+  bcs :+
+  lda pm_x0
+: sta oam+3,y
+  lda pm_x1
+  sec
+  sbc #8
+  cmp oam+3,y
+  bcs :+
+  sta oam+3,y
+: lda pm_top
+  cmp pm_y0
+  bcs :+
+  lda pm_y0
+: sta oam,y
+  lda pm_y1
+  sec
+  sbc #16
+  cmp oam,y
+  bcs :+
+  sta oam,y
+: lda oam,y                 ; (OAM y is the line above)
+  sec
+  sbc #1
+  sta oam,y
+  lda #SPR_MASK
+  sta oam+1,y
+  lda #$20                  ; behind the background, palette 0 (colour 1 is black in all four)
+  sta oam+2,y
+  iny
+  iny
+  iny
+  iny
+  sty pm_n
+@n:
+  inx
+  inx
+  inx
+  inx
+  beq :+
+  jmp @l
+: rts
