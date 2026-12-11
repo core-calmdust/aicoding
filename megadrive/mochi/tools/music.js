@@ -1,0 +1,204 @@
+// PETTANTAN! (Mega Drive): the music and sound effects, compiled from the browser version's own sources
+// (bitbox/games/mochi/music.js through bitbox/js/chip.js's MML compiler), so the ROM plays the same notes, instruments
+// and envelopes as the browser's Famicom+VRC6 worklet (bitbox/js/chip-worklet.js), on the Mega Drive's chips:
+//   arranged for FM (こあ 2026-12-11「FM音源丸出しな感じでアレンジしていいですよ」): the same notes, the YM2612's own voices
+//   (tools/fmvoices.js) with their hardware envelopes:
+//   FM 1 = lead (2A03 pulse 1) · FM 2 = accompaniment (pulse 2) · FM 3 = bass (triangle) · FM 4 = VRC6 pulse 2 · FM 5 = saw
+//   FM 6   = DAC: the drum kit as 8-bit samples, played by the Z80 (tools/zdriver.js)
+//   PSG    = tone 3: VRC6 pulse 1 (mostly the echo), noise: hats and cymbals (music) / SFX noise; tone 1-2 = the SFX pulses
+//   node megadrive/mochi/tools/music.js   -> megadrive/mochi/data/music.c, music.h
+// Streams (src/snd.c plays them), per channel:
+//   $00-$7F note (pitch, or noise period index, or drum sample) with the running attributes, then wait `delay` ticks
+//   $80 i instrument · $81 v volume · $82 d s vibrato · $83 g gate · $84 lo hi delay · $85 lo hi wait (no note)
+//   $86 end · $87 lo hi jump (byte offset within the song's data)
+'use strict';
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '../../..');
+global.window = global;
+require(path.join(ROOT, 'bitbox/js/chip.js'));
+require(path.join(ROOT, 'bitbox/games/mochi/music.js'));
+const M = window.MochiMusic, C = window.Chip;
+C.defineBank(M.insts); C.addSongs(M.songs); C.addSfx(M.sfx);
+const ZD = require('./zdriver.js').build();
+const FV = require('./fmvoices.js');
+
+// song numbers: data/stages.h MU_*; effects: src/snd.h SFX_* (the order of music.js's sfx)
+const SONGS = ['title', 'start', 'st1', 'st2', 'st3', 'shrine', 'palace', 'bonus', 'clear', 'miss', 'over', 'entry', 'allclear'];
+const SFX = Object.keys(M.sfx);
+
+// ---- instruments: sequences [n, loop, rel, values × n, next-before-release × n, next-after-release × n] ----
+function nextIdx(len, loop, rel, i, released) {
+  let nx = i + 1;
+  if (!released && rel != null && rel >= 0 && rel < len) { if (nx >= rel) nx = loop != null && loop >= 0 && loop < rel ? loop : rel - 1; }
+  else if (nx >= len) nx = loop != null && loop >= 0 && (rel == null || rel < 0 || loop >= rel) ? loop : len - 1;
+  return Math.max(0, nx);
+}
+const seqs = new Map(), seqBytes = []; const seqOff = [];
+function seqId(vals, loop, rel) {
+  if (!vals || !vals.length) return 0xFFFF;
+  const n = vals.length, row = [n].concat(vals.map(v => v & 255));
+  for (const r of [false, true]) for (let i = 0; i < n; i++) row.push(nextIdx(n, loop, rel, i, r));
+  const k = row.join(',');
+  if (!seqs.has(k)) { seqs.set(k, seqBytes.length); seqBytes.push(...row); }
+  return seqs.get(k);
+}
+function pitId(vals, loop) {   // [n, steps × n, next × n]; next = n: it has run out
+  if (!vals || !vals.length) return 0xFFFF;
+  const n = vals.length, row = [n].concat(vals.map(v => v & 255));
+  for (let i = 0; i < n; i++) row.push(i + 1 < n ? i + 1 : loop != null && loop >= 0 ? loop : n);
+  const k = 'p' + row.join(',');
+  if (!seqs.has(k)) { seqs.set(k, seqBytes.length); seqBytes.push(...row); }
+  return seqs.get(k);
+}
+const INST = M.insts.map(i => ({
+  vol: seqId(i.vol, i.loop, i.rel), arp: seqId(i.arp, i.arpLoop, -1), pit: pitId(i.pit, i.pitLoop), duty: seqId(i.duty, i.dutyLoop, -1),
+  d: i.d != null ? i.d : 2, mode: i.mode ? 1 : 0, rel: i.vol && i.rel != null && i.rel >= 0 && i.rel < i.vol.length ? i.rel : 255, arpX: i.arpX || 1,
+}));
+if (seqBytes.length > 65000) throw new Error('sequences too long');
+
+// ---- a channel's events → stream bytes ----
+// events: [tick, pitch, gate, inst, vol, vibD, vibS, port, duty, slur]
+function encode(ev, len, loop, label) {
+  for (const e of ev) if (e[7] || e[9] || e[8] >= 0) throw new Error(label + ': portamento / slur / duty override are not supported');
+  const out = [], pos = [];
+  const st0 = () => ({ inst: -1, vol: -1, vib: '', G: -1, D: -1 });
+  function evBytes(e, D, s, full) {
+    const b = [];
+    if (full || e[3] !== s.inst) { b.push(0x80, e[3]); s.inst = e[3]; }
+    if (full || e[4] !== s.vol) { b.push(0x81, e[4]); s.vol = e[4]; }
+    const vib = e[5] + ',' + e[6]; if (full || vib !== s.vib) { b.push(0x82, e[5], e[6]); s.vib = vib; }
+    if (full || e[2] !== s.G) { if (e[2] > 255) throw new Error(label + ': gate > 255'); b.push(0x83, e[2]); s.G = e[2]; }
+    if (full || D !== s.D) { b.push(0x84, D & 255, D >> 8); s.D = D; }
+    b.push(e[1]);
+    return b;
+  }
+  const wait = w => w > 0 ? [0x85, w & 255, w >> 8] : [];
+  const st = st0();
+  out.push(...wait(ev.length ? ev[0][0] : len));
+  ev.forEach((e, i) => { const D = (i + 1 < ev.length ? ev[i + 1][0] : len) - e[0]; out.push(...evBytes(e, D, st, false)); pos.push(out.length); });
+  const fix = [];
+  if (loop < 0) out.push(0x86);
+  else {
+    let p = 0; while (p < ev.length && ev[p][0] < loop) p++;
+    out.push(0x87); fix.push([out.length, out.length + 2]); out.push(0, 0);
+    if (p >= ev.length) { const at = out.length; out.push(...wait(len - loop)); out.push(0x87); fix.push([out.length, at]); out.push(0, 0); }
+    else {
+      out.push(...wait(ev[p][0] - loop));
+      const D = (p + 1 < ev.length ? ev[p + 1][0] : len) - ev[p][0];
+      out.push(...evBytes(ev[p], D, st0(), true));
+      out.push(0x87); fix.push([out.length, pos[p]]); out.push(0, 0);
+    }
+  }
+  return { bytes: out, fix };
+}
+
+let c = '/* generated by megadrive/mochi/tools/music.js — do not edit */\n#include "md.h"\n#include "music.h"\n';
+let h = '/* generated by megadrive/mochi/tools/music.js */\n#ifndef MUSIC_H\n#define MUSIC_H\n#include "md.h"\n';
+h += 'typedef struct { u16 vol, arp, pit, duty; u8 d, mode, rel, arpx; } SndInst;\n';
+h += 'typedef struct { const u8 *data; u16 len; s16 loop; u16 ch[8]; } SndSong;\n';   /* ch: offsets, 0xFFFF = silent */
+h += 'typedef struct { const u8 *data; u16 ch[3]; u8 pri; } SndSfx;\n';
+h += 'typedef struct { u8 algfb; u8 op[4][6]; u8 car; } FmPatch;\n';
+c += `const u8 SND_SEQ[${seqBytes.length}] = {${seqBytes.join(',')}};\n`;
+c += `const SndInst SND_INST[${INST.length}] = {${INST.map(i => `{${i.vol},${i.arp},${i.pit},${i.duty},${i.d},${i.mode},${i.rel},${i.arpX}}`).join(',')}};\n`;
+h += `extern const u8 SND_SEQ[];\nextern const SndInst SND_INST[];\n`;
+let total = 0;
+const NOISE_DROP = new Set(['dkick', 'dsnare', 'dsnareL', 'drim'].map(n => M.insts.findIndex(i => i.name === n)));
+for (const name of SONGS) C.songs[name].ch[3] = C.songs[name].ch[3].filter(e => !NOISE_DROP.has(e[3]));
+SONGS.forEach((name, si) => {
+  const s = C.songs[name]; if (!s) throw new Error('no song ' + name);
+  const bytes = [], offs = [];
+  s.ch.forEach((ev, k) => {
+    if (!ev.length) { offs.push(0xFFFF); return; }
+    const r = encode(ev, s.len, s.loop, name + '/' + k), base = bytes.length;
+    for (const [at, to] of r.fix) { r.bytes[at] = (base + to) & 255; r.bytes[at + 1] = (base + to) >> 8; }
+    offs.push(base); bytes.push(...r.bytes);
+  });
+  if (bytes.length > 65535) throw new Error(name + ' too long');
+  total += bytes.length;
+  c += `static const u8 SONG_${si}[${bytes.length}] = {${bytes.join(',')}};\n`;
+});
+c += `const SndSong SND_SONG[${SONGS.length}] = {${SONGS.map((n, si) => { const s = C.songs[n]; const offs = []; let base = 0;
+  s.ch.forEach((ev, k) => { if (!ev.length) offs.push(0xFFFF); else { offs.push(base); base += encode(ev, s.len, s.loop, '').bytes.length; } });
+  return `{SONG_${si},${s.len},${s.loop},{${offs.join(',')}}}`; }).join(',')}};\n`;
+h += `#define N_SONGS ${SONGS.length}\nextern const SndSong SND_SONG[];\n`;
+SFX.forEach((name, i) => {
+  const s = C.sfxs[name], bytes = [], offs = [];
+  s.ch.forEach((ev, k) => {
+    if (!ev || !ev.length) { offs.push(0xFFFF); return; }
+    const L = ev[ev.length - 1][0] + ev[ev.length - 1][2] + 1;
+    const r = encode(ev, L, -1, 'sfx ' + name); offs.push(bytes.length); bytes.push(...r.bytes);
+  });
+  c += `static const u8 SFX_${i}[${bytes.length}] = {${bytes.join(',')}};\n`;
+  s._offs = offs;
+});
+c += `const SndSfx SND_SFX[${SFX.length}] = {${SFX.map((n, i) => `{SFX_${i},{${C.sfxs[n]._offs.join(',')}},${C.sfxs[n].pri}}`).join(',')}};\n`;
+h += `#define N_SFXS ${SFX.length}\nextern const SndSfx SND_SFX[];\n`;
+
+// ---- pitch tables, in 1/16 semitone steps over the octave above MIDI 60 (C4) ----
+// FM: f = fnum × 2^(block-1) × 7670453 / 144 / 2^20 ; fnum for block 4 (the driver shifts for other octaves)
+const MCLK = 7670453, fmF = (fnum, block) => fnum * Math.pow(2, block - 1) * MCLK / 144 / Math.pow(2, 20);
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const FNUM = []; for (let i = 0; i < 192; i++) { const f = mtof(60 + i / 16); FNUM.push(Math.round(f / fmF(1, 4))); }
+// PSG: period = 3579545 / (32 f) at C4..B4 × 16 (u16, the driver shifts right per octave up / left down)
+const PSGP = []; for (let i = 0; i < 192; i++) { const f = mtof(60 + i / 16); PSGP.push(Math.round(3579545 / (32 * f) * 16)); }
+// triangle: the Z80's 16-bit phase over 32 steps → inc = f × 65536 / rate (C4 octave × 16; the driver shifts)
+const TRINC = []; for (let i = 0; i < 192; i++) { const f = mtof(60 + i / 16); TRINC.push(Math.round(f * 65536 / ZD.RATE * 16)); }
+for (const t of [FNUM, PSGP, TRINC]) if (Math.max(...t) > 65535) throw new Error('table overflow');
+c += `const u16 SND_FNUM[192] = {${FNUM.join(',')}};\nconst u16 SND_PSGP[192] = {${PSGP.join(',')}};\nconst u16 SND_TRINC[192] = {${TRINC.join(',')}};\n`;
+h += 'extern const u16 SND_FNUM[192], SND_PSGP[192], SND_TRINC[192];\n';
+// NES noise periods (CPU cycles) → PSG noise from tone 3: shift rate 3579545 / (32 N) vs 1789773 / period
+const NOISE_P = [4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068];
+c += `const u16 SND_NOISE[16] = {${NOISE_P.map(p => Math.max(1, Math.min(1023, Math.round(p * 3579545 / (32 * 1789773))))).join(',')}};\n`;
+h += 'extern const u16 SND_NOISE[16];\n';
+// volume (0..15, linear amplitude as the Famicom) → FM total-level steps (0.75 dB) and PSG attenuation (2 dB)
+const PSG_ATT = 3;   // the PSG noise measured ~4× louder than the browser's, relative to the rest (2 dB steps)
+const db = v => v > 0 ? -20 * Math.log10(v / 15) : 200;
+c += `const u8 SND_TLV[16] = {${Array.from({ length: 16 }, (_, v) => Math.min(127, Math.round(db(v) / 0.75))).join(',')}};\n`;
+c += `const u8 SND_PSGV[16] = {${Array.from({ length: 16 }, (_, v) => Math.min(15, Math.round(db(v) / 2) + (v ? PSG_ATT : 0))).join(',')}};\n`;
+c += `const u8 SND_PSGT[16] = {${Array.from({ length: 16 }, (_, v) => Math.min(15, Math.round(db(v) / 2))).join(',')}};\n`;
+h += 'extern const u8 SND_TLV[16], SND_PSGV[16], SND_PSGT[16];\n';
+// sine for vibrato: sin(2πi/256) × 127
+c += `const s8 SND_SIN[256] = {${Array.from({ length: 256 }, (_, i) => Math.round(Math.sin(2 * Math.PI * i / 256) * 127)).join(',')}};\n`;
+h += 'extern const s8 SND_SIN[256];\n';
+
+// ---- FM voices: SND_PATCH (registers) and SND_IPATCH (browser instrument -> voice, level) ----
+const VN = Object.keys(FV.V);
+const regs = v => { const out = [(v.fb << 3) | v.alg]; for (const o of v.ops) { const [dt, mul, tl, ar, d1r, d2r, d1l, rr, rs] = o; out.push((dt << 4) | mul, tl, (rs << 6) | ar, d1r, d2r, (d1l << 4) | rr); } let m = 0; for (const k of FV.CARRIERS[v.alg]) m |= 1 << k; out.push(m); return out; };
+c += `const FmPatch SND_PATCH[${VN.length}] = {${VN.map(n => `{${regs(FV.V[n]).join(',')}}`).join(',\n')}};\n`;
+c += `const u8 SND_IPATCH[${M.insts.length}][2] = {${M.insts.map(i => { const [vn, lv] = FV.voiceOf(i.name); return `{${VN.indexOf(vn)},${lv}}`; }).join(',')}};\n`;
+h += `extern const FmPatch SND_PATCH[${VN.length}];\nextern const u8 SND_IPATCH[][2];\n`;
+
+// ---- the Z80 program, its triangle table and the drum samples ----
+c += `const u8 SND_Z80[${ZD.bytes.length}] = {${[...ZD.bytes].join(',')}};\n`;
+h += `#define Z80_VARS 0x${ZD.VARS.toString(16)}\n#define Z80_TRIPAGE 0x${ZD.TRIPAGE.toString(16)}\nextern const u8 SND_Z80[${ZD.bytes.length}];\n`;
+// the 2A03 mixer: triangle step t adds t/8227, a DPCM level d adds d/22638 (same nonlinear stage): in DAC units the
+// triangle step is worth 22638/8227 ≈ 2.75 DPCM levels. The DAC: 1 DPCM level = KD units around 0x80.
+const KD = 0.9, KT = KD * 22638 / 8227, DK = 1.4;   /* DK: the drums' level on the DAC (×64-scale shapes -> ±100) */
+const TRI = new Array(256).fill(0);   /* the bass is on FM now: the Z80's triangle path adds nothing */ void KT;
+c += `const u8 SND_TRI[256] = {${TRI.join(',')}};\n`;
+h += 'extern const u8 SND_TRI[256];\n';
+// the drum kit as 8-bit PCM at the Z80's rate, from the same shapes as the browser's DPCM kit (bitbox/js/chip.js SAMPLES),
+// without the 1-bit delta coding's grit: kick, snare, low tom, high tom, taiko, clap
+let seed = 12345; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+const KIT = [
+  [0.2, t => { const ph = 2 * Math.PI * (50 * t + 140 * (1 - Math.exp(-t * 38)) / 38); return 62 * Math.sin(ph) * Math.exp(-t * 16) + (t < 0.004 ? 30 : 0); }],
+  [0.18, t => Math.sin(2 * Math.PI * 190 * t) * 30 * Math.exp(-t * 30) + (rnd() * 2 - 1) * 58 * Math.exp(-t * 18), 777],
+  [0.28, t => { const ph = 2 * Math.PI * (90 * t + 60 * (1 - Math.exp(-t * 20)) / 20); return 58 * Math.sin(ph) * Math.exp(-t * 11); }],
+  [0.22, t => { const ph = 2 * Math.PI * (150 * t + 90 * (1 - Math.exp(-t * 20)) / 20); return 56 * Math.sin(ph) * Math.exp(-t * 12); }],
+  [0.42, t => { const ph = 2 * Math.PI * (62 * t + 40 * (1 - Math.exp(-t * 14)) / 14); return 62 * Math.sin(ph) * Math.exp(-t * 7) + (t < 0.006 ? 24 : 0); }],
+  [0.16, t => { const b = (t < 0.01 || (t > 0.014 && t < 0.024) || t > 0.03) ? 1 : 0.2; return (rnd() * 2 - 1) * 60 * b * Math.exp(-t * 22); }, 99],
+];
+const SMP = [], SOFF = [];
+for (const [secs, fn, sd] of KIT) {
+  if (sd) seed = sd;
+  const n = Math.round(secs * ZD.RATE), out = [];
+  for (let i = 0; i < n; i++) { const t = i / ZD.RATE, fade = Math.min(1, (n - i) / (ZD.RATE * 0.01)); out.push(fn(t) * fade * DK); }
+  SOFF.push([SMP.length, out.length]); for (const v of out) SMP.push(Math.max(-127, Math.min(127, Math.round(v))) & 255);
+}
+if (SMP.length > 32768) throw new Error('drum samples > 32 KB');
+c += `const u8 SND_DRUMS[${SMP.length}] __attribute__((section(".zbank"), aligned(32768))) = {${SMP.join(',')}};\n`;
+c += `const u16 SND_DRUM_OFF[${SOFF.length}][2] = {${SOFF.map(o => `{${o[0]},${o[1]}}`).join(',')}};\n`;
+h += 'extern const u8 SND_DRUMS[];\nextern const u16 SND_DRUM_OFF[][2];\n';
+h += '#endif\n';
+fs.writeFileSync(path.join(__dirname, '../data/music.c'), c); fs.writeFileSync(path.join(__dirname, '../data/music.h'), h);
+console.log('songs', total, 'bytes; sequences', seqBytes.length, '; drums', SMP.length, 'bytes at', ZD.RATE.toFixed(0), 'Hz; voices', VN.join(','));
