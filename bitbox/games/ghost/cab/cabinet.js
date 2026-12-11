@@ -337,21 +337,73 @@ function marquee(g, w, h) {
 }
 // the side of the cabinet (canvas has the cabinet's front on the right)
 function side(g, w, h) {
-  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a0826'); gr.addColorStop(0.55, '#26125a'); gr.addColorStop(1, '#080616'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  stars(g, 0, 0, w, h * 0.6, 160, 5);
-  moonDisc(g, w * 0.5, h * 0.2, w * 0.18);
-  skyline(g, 0, h * 0.24, w, h * 0.26, 'rgba(60,30,110,.85)', 4);
-  pic(g, 'manor', w * 0.36, h * 0.17, w * 0.12, { alpha: 0.85 });
-  // three swooping rails (the BITBOX colours) running toward the front
-  const cols = ['#ff3d6e', '#ffc22e', '#22b8e8'];
-  cols.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h * 0.62 + i * 34); g.bezierCurveTo(w * 0.35, h * 0.56 + i * 34, w * 0.65, h * 0.44 + i * 34, w, h * 0.42 + i * 34); g.lineTo(w, h * 0.42 + i * 34 + 22); g.bezierCurveTo(w * 0.65, h * 0.44 + i * 34 + 22, w * 0.35, h * 0.56 + i * 34 + 22, 0, h * 0.62 + i * 34 + 22); g.fill(); });
-  beam(g, w * 0.82, h * 0.32, -0.5, w * 0.5, 0.25);
-  pic(g, 'ride', w * 0.68, h * 0.36, w * 0.36, { shadow: 'rgba(0,0,0,.5)' });
-  pic(g, 'sheetyL', w * 0.9, h * 0.22, w * 0.1, { glow: 'rgba(255,240,150,.9)' });
-  pic(g, 'ring', w * 0.24, h * 0.38, w * 0.26, { shadow: 'rgba(0,0,0,.5)' });
-  pic(g, 'imp', w * 0.3, h * 0.86, w * 0.12); pic(g, 'peek', w * 0.48, h * 0.87, w * 0.1); pic(g, 'bal', w * 0.64, h * 0.85, w * 0.09); pic(g, 'pop', w * 0.78, h * 0.89, w * 0.06); pic(g, 'sheety', w * 0.9, h * 0.86, w * 0.08);
-  const sz = logo(g, w * 0.55, h * 0.64, w * 0.6, w * 0.1);
-  text(g, 'MIDNIGHT COASTER', w * 0.55, h * 0.64 + sz * 1.0, w * 0.024, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.008, ls: 4 });
+  // a midnight funfair poster (こあ 2026-12-11「アート性の高い側面」): the moon over a giant lit Ferris wheel, the coaster
+  // track swooping down through a loop, Lumi's cart throwing its torch beam into the ghosts, the Ringmaster in a spotlight,
+  // bunting, halftone, and the tents at the foot
+  const K = window.BBArt; if (!K) return;
+  const I = CAB.img;
+  K.vgrad(g, 0, 0, w, h, [[0, '#05030e'], [0.35, '#1a0b3c'], [0.7, '#2a0f4a'], [1, '#08201f']]);
+  K.stars(g, 0, 0, w, h * 0.5, 140, 13, '#e8fff4');
+  // the moon, a ghost flitting across it
+  const mx = w * 0.52, my = h * 0.12, mr = w * 0.3;
+  K.glow(g, mx, my, mr * 2.4, 'rgba(160,255,200,.4)', 0.8);
+  moonDisc(g, mx, my, mr);
+  K.tint(g, I.sheetyL, mx + mr * 0.25, my - mr * 0.1, mr * 0.55, 'rgba(20,10,40,.85)', { rot: -0.2 });
+  // the Ferris wheel: a dark ring of spokes hung with warm bulbs
+  { const fx = w * 0.18, fy = h * 0.3, fr = w * 0.62, col = 'rgba(14,6,34,.92)';
+    g.save(); g.strokeStyle = col; g.lineWidth = w * 0.014; for (const k of [1, 0.94, 0.4]) { g.beginPath(); g.arc(fx, fy, fr * k, 0, 7); g.stroke(); }
+    for (let i = 0; i < 16; i++) { const an = i / 16 * Math.PI * 2; g.lineWidth = w * 0.006; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + Math.cos(an) * fr, fy + Math.sin(an) * fr); g.stroke();
+      g.fillStyle = col; g.beginPath(); g.arc(fx + Math.cos(an) * fr, fy + Math.sin(an) * fr + w * 0.04, w * 0.035, 0, 7); g.fill(); g.fillRect(fx + Math.cos(an) * fr - w * 0.003, fy + Math.sin(an) * fr, w * 0.006, w * 0.04); }
+    g.lineWidth = w * 0.03; g.beginPath(); g.moveTo(fx - fr * 0.45, h * 0.62); g.lineTo(fx, fy); g.lineTo(fx + fr * 0.45, h * 0.62); g.stroke();
+    for (let i = 0; i < 64; i++) { const an = i / 64 * Math.PI * 2, x = fx + Math.cos(an) * fr * 0.97, y = fy + Math.sin(an) * fr * 0.97; K.glow(g, x, y, w * 0.022, i % 2 ? 'rgba(255,200,90,.9)' : 'rgba(150,255,200,.9)'); g.fillStyle = i % 2 ? '#ffe7a8' : '#d8ffe8'; g.beginPath(); g.arc(x, y, w * 0.005, 0, 7); g.fill(); }
+    g.restore(); }
+  // the coaster: twin rails on ties, dropping from the top right, round a loop and away to the front
+  const P = [];
+  { const seg = (x0, y0, x1, y1, x2, y2, x3, y3, n) => { for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; P.push([u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]); } };
+    seg(w * 1.05, h * 0.3, w * 0.8, h * 0.31, w * 0.75, h * 0.52, w * 0.52, h * 0.56, 30);
+    const lx = w * 0.42, ly = h * 0.5, lr = w * 0.2;   // the loop
+    for (let i = 1; i <= 40; i++) { const an = Math.PI / 2 + i / 40 * Math.PI * 2; P.push([lx + Math.cos(an) * lr * (1 - i / 160) - i / 40 * w * 0.06, ly + lr * 0.3 + Math.sin(an) * lr]); }
+    seg(P[P.length - 1][0], P[P.length - 1][1], w * 0.2, h * 0.6, w * 0.55, h * 0.64, w * 1.05, h * 0.6, 30); }
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  // trestles down to the ground
+  g.strokeStyle = 'rgba(20,8,40,.9)'; g.lineWidth = w * 0.008; P.forEach(([x, y], i) => { if (i % 6 === 0 && y > h * 0.33) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + (i % 12 ? 1 : -1) * w * 0.03, h * 0.72); g.stroke(); } });
+  const path = () => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); };
+  g.strokeStyle = '#1a0c30'; g.lineWidth = w * 0.06; path(); g.stroke();
+  g.strokeStyle = '#3a2468'; g.lineWidth = w * 0.045; path(); g.stroke();
+  g.strokeStyle = '#a8f0c8'; g.lineWidth = w * 0.008; g.setLineDash([w * 0.012, w * 0.024]); path(); g.stroke(); g.setLineDash([]);
+  P.forEach(([x, y], i) => { if (i % 3 === 0) { g.fillStyle = i % 2 ? '#ffd86a' : '#ff6aa8'; K.glow(g, x, y, w * 0.02, i % 2 ? 'rgba(255,210,90,.8)' : 'rgba(255,110,170,.8)'); g.beginPath(); g.arc(x, y, w * 0.006, 0, 7); g.fill(); } });
+  g.restore();
+  // the ghosts in the torch beam, and others hanging back in the dark
+  // Lumi's cart rides the drop: sat on the track, tipped to its slope
+  let ck = 1; for (let i = 1; i < 29; i++) if (Math.abs(P[i][0] - w * 0.56) < Math.abs(P[ck][0] - w * 0.56)) ck = i;
+  const ca = Math.max(-0.45, Math.atan2(P[ck - 1][1] - P[ck + 1][1], P[ck - 1][0] - P[ck + 1][0])), cs = w * 0.42;
+  const cx = P[ck][0] + Math.sin(ca) * cs * 0.3, cy = P[ck][1] - Math.cos(ca) * cs * 0.3;
+  pic(g, 'peek', w * 0.2, h * 0.4, w * 0.16, { alpha: 0.45 }); pic(g, 'sheetyL', w * 0.86, h * 0.2, w * 0.13, { alpha: 0.5 });
+  beam(g, cx + w * 0.1, cy - cs * 0.22, Math.atan2(h * 0.37 - cy + cs * 0.22, w * 0.2 - cx - w * 0.1), w * 0.85, 0.2, 1);
+  pic(g, 'sheety', w * 0.24, h * 0.36, w * 0.2, { rot: -0.2 }); pic(g, 'bal', w * 0.08, h * 0.43, w * 0.14); pic(g, 'imp', w * 0.4, h * 0.42, w * 0.13, { rot: 0.2 });
+  // Lumi's cart on the drop
+  pic(g, 'ride', cx, cy, cs, { rot: ca, shadow: 'rgba(0,0,0,.6)' });
+  // bunting across the sky over the fair
+  { g.save(); g.strokeStyle = 'rgba(255,240,220,.5)'; g.lineWidth = 1.5; const y0 = h * 0.6, n = 9; g.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; g.lineTo(t * w, y0 + Math.sin(t * Math.PI) * h * 0.018); } g.stroke();
+    const cols = ['#ff6aa8', '#ffd86a', '#7cf0a8', '#9a8cff'];
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = t * w, y = y0 + Math.sin(t * Math.PI) * h * 0.018; g.fillStyle = cols[i % 4]; g.beginPath(); g.moveTo(x - w * 0.04, y); g.lineTo(x + w * 0.04, y); g.lineTo(x, y + w * 0.08); g.closePath(); g.fill(); }
+    g.restore(); }
+  // the title
+  const sz = logo(g, w * 0.5, h * 0.7, w * 0.86, w * 0.17, true);
+  text(g, 'MIDNIGHT COASTER', w * 0.5, h * 0.7 + sz * 1.55, w * 0.05, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.012, ls: 3 });
+  // the Ringmaster in a spotlight, the tents behind him
+  { g.save(); const sx = w * 0.32; const gr = g.createLinearGradient(0, h * 0.6, 0, h); gr.addColorStop(0, 'rgba(255,240,190,0)'); gr.addColorStop(1, 'rgba(255,240,190,.28)'); g.fillStyle = gr; g.globalCompositeOperation = 'lighter';
+    g.beginPath(); g.moveTo(sx - w * 0.04, h * 0.6); g.lineTo(sx + w * 0.04, h * 0.6); g.lineTo(sx + w * 0.3, h * 0.98); g.lineTo(sx - w * 0.3, h * 0.98); g.closePath(); g.fill(); g.restore(); }
+  { const tent = (x, y, tw, th, c1, c2) => { g.save(); g.beginPath(); g.moveTo(x - tw / 2, y); g.quadraticCurveTo(x - tw * 0.2, y - th * 0.4, x, y - th); g.quadraticCurveTo(x + tw * 0.2, y - th * 0.4, x + tw / 2, y); g.closePath(); g.clip();
+      for (let i = -6; i < 6; i++) { g.fillStyle = i % 2 ? c1 : c2; g.beginPath(); g.moveTo(x, y - th); g.lineTo(x + i * tw * 0.12, y + 2); g.lineTo(x + (i + 1) * tw * 0.12, y + 2); g.closePath(); g.fill(); } g.restore(); };
+    tent(w * 0.8, h * 0.93, w * 0.5, h * 0.12, '#5a1a4a', '#2a0f3a'); tent(w * 0.98, h * 0.95, w * 0.34, h * 0.08, '#2a4a3a', '#123026'); }
+  K.glow(g, w * 0.32, h * 0.86, w * 0.35, 'rgba(255,220,150,.25)');
+  pic(g, 'ring', w * 0.32, h * 0.85, w * 0.5, { shadow: 'rgba(0,0,0,.6)' });
+  pic(g, 'pop', w * 0.72, h * 0.95, w * 0.11); pic(g, 'candy', w * 0.88, h * 0.82, w * 0.12, { rot: 0.2 }); pic(g, 'ticket', w * 0.62, h * 0.82, w * 0.12, { rot: -0.3 });
+  // halftone mist rising from the ground
+  K.halftone(g, 0, h * 0.72, w, h * 0.28, w * 0.03, 'rgba(124,240,168,.16)', (x, y) => (y - h * 0.72) / (h * 0.28));
+  K.vignette(g, w, h, 0.4);
+  K.grain(g, w, h, 5000, 0.06, 9);
 }
 function panel(g, w, h, L) {
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1a1048'); gr.addColorStop(1, '#0b0820'); g.fillStyle = gr; g.fillRect(0, 0, w, h);

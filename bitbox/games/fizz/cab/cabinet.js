@@ -324,18 +324,54 @@ function marquee(g, w, h) {
 }
 // the side of the cabinet (canvas has the cabinet's front on the right)
 function side(g, w, h) {
-  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#120830'); gr.addColorStop(0.55, '#2a1768'); gr.addColorStop(1, '#08101c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  bubbles(g, 0, 0, w, h * 0.75, 220, 3);
-  // a giant can bursting at the top, its foam pouring down into the stripes
-  rays(g, w * 0.5, h * 0.2, 20, w * 0.7, '#7ee8ff', 0.08);
-  pic(g, 'spray', w * 0.5, h * 0.2, w * 0.5, { rot: 0.2 });
-  // three swooping stripes (the BITBOX colours) running toward the front
-  const cols = ['#45d6a0', '#ffc22e', '#e8344e'];
-  cols.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h * 0.62 + i * 34); g.bezierCurveTo(w * 0.35, h * 0.56 + i * 34, w * 0.65, h * 0.44 + i * 34, w, h * 0.42 + i * 34); g.lineTo(w, h * 0.42 + i * 34 + 22); g.bezierCurveTo(w * 0.65, h * 0.44 + i * 34 + 22, w * 0.35, h * 0.56 + i * 34 + 22, 0, h * 0.62 + i * 34 + 22); g.fill(); });
-  pic(g, 'pipJ', w * 0.72, h * 0.3, w * 0.36, { shadow: 'rgba(0,0,0,.5)' });
-  pic(g, 'baron', w * 0.24, h * 0.36, w * 0.26, { shadow: 'rgba(0,0,0,.5)' });
-  pic(g, 'bulk', w * 0.26, h * 0.8, w * 0.22); pic(g, 'whirr', w * 0.5, h * 0.76, w * 0.12); pic(g, 'plonk', w * 0.66, h * 0.82, w * 0.12); pic(g, 'boing', w * 0.84, h * 0.8, w * 0.1);
-  const sz = logo(g, w * 0.55, h * 0.58, w * 0.5, w * 0.12); void sz;
+  // a pop-art comic page (こあ 2026-12-11「アート性の高い側面」): a red sunburst, a giant can blowing its top, Pip riding
+  // the geyser, POP! and FIZZ! bursts, then a comic-panel cut down to the grey town getting its colour back, the
+  // Flatbots fizzed into balloons, and a sea of soda at the foot
+  const K = window.BBArt; if (!K) return;
+  const INKC = '#1e1430', cut = h * 0.56;
+  // panel one: the burst
+  g.save(); g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, cut - h * 0.04); g.lineTo(0, cut + h * 0.02); g.closePath(); g.clip();
+  K.vgrad(g, 0, 0, w, cut, [[0, '#ff4b3a'], [1, '#ff8a2a']]);
+  K.rays(g, w * 0.44, h * 0.2, 22, h * 0.6, '#ffc93a', 0.9, 0.1);
+  K.halftone(g, 0, 0, w, cut, w * 0.034, 'rgba(255,240,140,.55)', (x, y) => 0.25 + 0.75 * Math.min(1, Math.hypot(x - w * 0.44, y - h * 0.2) / (h * 0.3)));
+  // the geyser: a column of foam blobs out of the can, Pip on top
+  { const r = K.rnd(5); const pts = []; for (let i = 0; i < 26; i++) { const t = i / 25; pts.push([w * (0.42 + Math.sin(t * 5) * 0.06 + (r() - 0.5) * 0.08), h * (0.21 - t * 0.14), w * (0.07 + r() * 0.06) * (1 - t * 0.3)]); }
+    g.fillStyle = INKC; for (const [x, y, rr] of pts) { g.beginPath(); g.arc(x, y, rr + w * 0.012, 0, 7); g.fill(); }
+    for (const [x, y, rr] of pts) { g.fillStyle = '#f4fdff'; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
+    for (const [x, y, rr] of pts) { g.fillStyle = '#bdeeff'; g.beginPath(); g.arc(x + rr * 0.25, y + rr * 0.3, rr * 0.55, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - rr * 0.35, y - rr * 0.35, rr * 0.18, 0, 7); g.fill(); } }
+  pic(g, 'canH', w * 0.4, h * 0.27, w * 0.6, { rot: -0.32, shadow: 'rgba(60,0,0,.5)' });
+  pic(g, 'pipJ', w * 0.5, h * 0.065, w * 0.42, { rot: 0.1, shadow: 'rgba(60,0,0,.5)' });
+  bubbles(g, 0, 0, w, cut, 120, 9);
+  // comic bursts
+  const burst = (x, y, r, word, rot, fill, txt) => { g.save(); g.translate(x, y); g.rotate(rot); g.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, rr = i % 2 ? r * 0.72 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.8); } g.closePath();
+    g.fillStyle = INKC; g.save(); g.translate(r * 0.06, r * 0.08); g.fill(); g.restore(); g.fillStyle = fill; g.fill(); g.lineWidth = r * 0.06; g.strokeStyle = INKC; g.stroke();
+    text(g, word, 0, r * 0.04, r * 0.52, { font: FDL, weight: 400, color: txt, stroke: INKC, sw: r * 0.1, max: r * 1.5 }); g.restore(); };
+  burst(w * 0.2, h * 0.43, w * 0.2, 'POP!', -0.2, '#fff27a', '#e8344e');
+  burst(w * 0.64, h * 0.4, w * 0.16, 'FIZZ!', 0.15, '#7ee8ff', '#ffffff');
+  g.restore();
+  // the panel cut: a white gutter with an ink rim
+  g.save(); g.lineCap = 'butt'; g.strokeStyle = INKC; g.lineWidth = w * 0.05; g.beginPath(); g.moveTo(0, cut + h * 0.02); g.lineTo(w, cut - h * 0.04); g.stroke();
+  g.strokeStyle = '#fff'; g.lineWidth = w * 0.03; g.stroke(); g.restore();
+  // panel two: the town at night, greys coming back to colour where the soda has splashed
+  g.save(); g.beginPath(); g.moveTo(0, cut + h * 0.035); g.lineTo(w, cut - h * 0.025); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.clip();
+  K.vgrad(g, 0, cut - h * 0.05, w, h - cut + h * 0.05, [[0, '#1d1258'], [0.6, '#2a1768'], [1, '#08283c']]);
+  { const r = K.rnd(19); let x = -10; const base = h * 0.72; while (x < w) { const bw = w * (0.08 + r() * 0.1), bh = h * (0.03 + r() * 0.07), col = x < w * 0.45 ? '#5a5870' : ['#ff6a5a', '#ffc93a', '#45d6a0', '#7ee8ff'][Math.floor(r() * 4)];
+      g.fillStyle = col; g.fillRect(x, base - bh, bw, bh); g.fillStyle = x < w * 0.45 ? '#7a7890' : 'rgba(255,255,255,.75)'; for (let yy = base - bh + 6; yy < base - 6; yy += 10) for (let xx = x + 4; xx < x + bw - 5; xx += 8) if (r() < 0.4) g.fillRect(xx, yy, 3, 4); x += bw + 1; } }
+  const sz = logo(g, w * 0.5, h * 0.64, w * 0.9, w * 0.2); void sz;
+  // the Flatbots, fizzed up into balloons, drifting away on their strings
+  const flo = (k, x, y, s, rot) => { g.save(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + s * 0.45); g.quadraticCurveTo(x + s * 0.2, y + s * 0.8, x - s * 0.05, y + s * 1.1); g.stroke(); g.restore(); pic(g, k, x, y, s, { rot }); };
+  flo('balloon', w * 0.22, h * 0.79, w * 0.26, -0.15); flo('balloon', w * 0.8, h * 0.77, w * 0.2, 0.2);
+  pic(g, 'vendo', w * 0.55, h * 0.83, w * 0.36, { shadow: 'rgba(0,0,0,.5)' });
+  pic(g, 'plonk', w * 0.16, h * 0.9, w * 0.14); pic(g, 'boing', w * 0.86, h * 0.88, w * 0.13); pic(g, 'whirr', w * 0.4, h * 0.74, w * 0.12);
+  // a sea of soda at the foot, foam on its crest
+  { const y0 = h * 0.9; g.fillStyle = '#19a9d6'; g.beginPath(); g.moveTo(0, y0); for (let i = 0; i <= 20; i++) g.lineTo(i / 20 * w, y0 + Math.sin(i * 1.3) * h * 0.006); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    const r = K.rnd(33); for (let i = 0; i < 30; i++) { const x = r() * w, rr = w * (0.02 + r() * 0.03); g.fillStyle = '#f4fdff'; g.beginPath(); g.arc(x, y0 + Math.sin(x / w * 26) * h * 0.006, rr, 0, 7); g.fill(); }
+    bubbles(g, 0, y0, w, h - y0, 60, 21); }
+  pic(g, 'cap', w * 0.3, h * 0.965, w * 0.08, { rot: 0.4 }); pic(g, 'gold', w * 0.7, h * 0.97, w * 0.08, { rot: -0.3 });
+  K.halftone(g, 0, cut, w, h - cut, w * 0.03, 'rgba(126,232,255,.12)', (x, y) => (y - cut) / (h - cut));
+  g.restore();
+  K.vignette(g, w, h, 0.3);
+  K.grain(g, w, h, 5000, 0.05, 25);
 }
 function panel(g, w, h, L) {
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1a1050'); gr.addColorStop(1, '#0a1a2c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);

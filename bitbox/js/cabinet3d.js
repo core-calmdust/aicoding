@@ -26,6 +26,7 @@ let mode = 'show', anim = null, dirty = true, lastT = 0, layoutFn = null;
 const FLOOR = -9, BACK = -2.6;
 const SP = 9.7, SLIDE_MS = 560, ARRIVE_MS = 320;
 let slide = null, camX = 0, fadeIn = 0, liveId = null;
+const orb = { yaw: 0, pitch: 0, f: 0, on: false, t: 0 };   // the view turned by dragging (Cab.orbit)
 const built = {};                   // game id → its cabinet, built once (userData: dims, scr: the tube, tex, art)
 let placed = [];                    // the cabinets standing in the row now
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
@@ -105,23 +106,29 @@ function build(main) {
   /* ---- side panels: one curved profile (z forward, y up) ----
      Slim and tall (こあ 2026-12-11「これくらいスマートに」): a shallow body, the top running back from the marquee into one
      long sweep down the back, the marquee box standing out over a recessed screen, the panel jutting out over the front. */
-  const C = { kz: 1.5, cpz: 2.25, cpTop: bot - 0.5, cpBot: bot - 0.98, cpBack: 0.5, bz: 0.36, mqz: 0.98, roof: top + 1.82, bk: BACK };
+  // y0: the sides stand on a dark plinth set back from them, so the cabinet seems to float over its own glow
+  const PH = 0.34, y0 = FL + PH;
+  const C = { cpz: 2.25, cpTop: bot - 0.5, cpBot: bot - 0.98, cpBack: 0.5, bz: 0.36, mqz: 0.98, roof: top + 1.82, bk: BACK, foot: 1.62 };
+  // the front below the panel: one sweep, tucked in under the panel and swinging out again to the foot
+  const FR = [[C.cpz - 0.3, C.cpBot], [0.98, C.cpBot - 0.05], [0.9, y0 + 2.3], [C.foot, y0]];
+  const bz3 = (P, t, i) => { const u = 1 - t; return u * u * u * P[0][i] + 3 * u * u * t * P[1][i] + 3 * u * t * t * P[2][i] + t * t * t * P[3][i]; };
   const prof = new THREE.Shape();
-  prof.moveTo(C.bk, FL); prof.lineTo(C.kz, FL); prof.lineTo(C.kz, bot - 1.35);
-  prof.quadraticCurveTo(C.kz, C.cpBot, C.cpz - 0.25, C.cpBot); prof.quadraticCurveTo(C.cpz, C.cpBot, C.cpz, C.cpBot + 0.22);
+  prof.moveTo(C.bk + 0.34, y0); prof.lineTo(C.foot, y0);
+  prof.bezierCurveTo(FR[2][0], FR[2][1], FR[1][0], FR[1][1], FR[0][0], FR[0][1]);
+  prof.quadraticCurveTo(C.cpz, C.cpBot, C.cpz, C.cpBot + 0.22);
   prof.lineTo(C.cpz, C.cpTop - 0.06); prof.quadraticCurveTo(C.cpz, C.cpTop, C.cpz - 0.18, C.cpTop + 0.05);
   prof.lineTo(C.cpBack + 0.2, bot - 0.02); prof.quadraticCurveTo(C.bz, bot + 0.02, C.bz, bot + 0.3);
   prof.lineTo(C.bz, top - 0.2); prof.quadraticCurveTo(C.bz, top + 0.34, C.mqz, top + 0.5);
   prof.lineTo(C.mqz, C.roof - 0.4); prof.quadraticCurveTo(C.mqz, C.roof, C.mqz - 0.42, C.roof);
-  // the top and back, one curve: the path the top-and-back shell follows too
-  const shell = [[C.mqz - 0.42, C.roof], [C.bk + 1.7, C.roof], [C.bk + 0.35, C.roof - 0.1], [C.bk, C.roof - 1.5], [C.bk, C.roof - 3.4]];
-  prof.lineTo(shell[1][0], shell[1][1]); prof.bezierCurveTo(shell[2][0], shell[2][1], shell[3][0], shell[3][1], shell[4][0], shell[4][1]);
+  // the top and back, one curve, the back leaning in a little toward the floor: the path the top-and-back sheet follows too
+  const SH = [[C.bk + 1.7, C.roof], [C.bk + 0.35, C.roof - 0.1], [C.bk, C.roof - 1.5], [C.bk, C.roof - 3.4]];
+  prof.lineTo(SH[0][0], SH[0][1]); prof.bezierCurveTo(SH[1][0], SH[1][1], SH[2][0], SH[2][1], SH[3][0], SH[3][1]);
   prof.closePath();
   const TH = 0.14, BV = 0.035;
   const sideGeo = new THREE.ExtrudeGeometry(prof, { depth: TH, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 3, curveSegments: 24 });
-  const zN = z => (z - C.bk) / (C.cpz - C.bk), yN = y => (y - FL) / (C.roof - FL);
-  const sideH = 1024, sideW = Math.round(sideH * (C.cpz - C.bk) / (C.roof - FL));
-  const ppx = sideH / (C.roof - FL);   // sheet px per unit
+  const zN = z => (z - C.bk) / (C.cpz - C.bk), yN = y => (y - y0) / (C.roof - y0);
+  const sideH = 1600, sideW = Math.round(sideH * (C.cpz - C.bk) / (C.roof - y0));
+  const ppx = sideH / (C.roof - y0);   // sheet px per unit
   // the side: the game's side art in a panel inset from the edge, a band of the body colour round it and a pinstripe of
   // the trim between (the way a printed side sits on a painted cabinet). The right side has its own sheet with the art
   // turned over, so its text still reads the right way (the band follows the outline on both).
@@ -157,6 +164,13 @@ function build(main) {
     path(); g.strokeStyle = TM.trim; g.lineWidth = 2 * (band + pin); g.stroke();
     path(); g.strokeStyle = TM.body; g.lineWidth = 2 * band; g.stroke();
     g.restore();
+    // the collector's plate: this cabinet's number in the series, low on the side toward the back (on the right sheet
+    // it is drawn turned over, as that sheet is seen from the other face, so it reads the right way there too)
+    if (art.no && window.BBArt) {
+      const ps = 0.34 * k, px = X(C.bk + 0.54) + ps * 1.6 + band, py = Y(y0 + 0.2) - band - ps * 0.5;
+      g.save(); if (s === 'R') { g.translate(px * 2, 0); g.scale(-1, 1); }
+      window.BBArt.plate(g, px, py, ps, art.no, art.title || '', TM.trim, TM.ink); g.restore();
+    }
     noise(g, w, h, 2600, 0.04);
   });
   for (const s of ['L', 'R']) {
@@ -169,20 +183,25 @@ function build(main) {
     sa.rotation.y = s === 'L' ? -Math.PI / 2 : Math.PI / 2;
     sa.position.x = (s === 'L' ? -1 : 1) * (hw + TH + 2 * BV + 0.003); cab.add(sa);
   }
-  // the top and back: one painted sheet bent along the curve, between the side panels
-  {
-    const bez = (t, i) => { const u = 1 - t; return u * u * u * shell[1][i] + 3 * u * u * t * shell[2][i] + 3 * u * t * t * shell[3][i] + t * t * t * shell[4][i]; };
-    const pts = [new THREE.Vector2(shell[0][0], shell[0][1])];
-    for (let i = 0; i <= 20; i++) pts.push(new THREE.Vector2(bez(i / 20, 0), bez(i / 20, 1)));
-    pts.push(new THREE.Vector2(C.bk, FL + 0.05));
-    const pos = [], nor = [], idx = [];
+  // a sheet bent along a path of (z, y) points, spanning the body between the side panels; v runs along the path
+  const sheet = (pts, m) => {
+    const pos = [], nor = [], uv = [], idx = []; let len = 0;
     pts.forEach((p, i) => {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tz = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tz, ty) || 1;
-      for (const x of [-hw, hw]) { pos.push(x, p.y, p.x); nor.push(0, -tz / l, ty / l); }
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tz = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tz, ty) || 1;
+      if (i) len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+      for (const x of [-hw, hw]) { pos.push(x, p[1], p[0]); nor.push(0, -tz / l, ty / l); uv.push(x < 0 ? 0 : 1, len); }
       if (i) { const j = i * 2; idx.push(j - 2, j - 1, j, j - 1, j + 1, j); }
     });
-    const gq = new THREE.BufferGeometry(); gq.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gq.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); gq.setIndex(idx);
-    const shellM = new THREE.Mesh(gq, body); shellM.material = body.clone(); shellM.material.side = THREE.DoubleSide; cab.add(shellM);
+    for (let i = 1; i < uv.length; i += 2) uv[i] = 1 - uv[i] / len;   // v: 1 at the start of the path, 0 at its end
+    const gq = new THREE.BufferGeometry(); gq.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gq.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); gq.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); gq.setIndex(idx);
+    const mm = m.clone(); mm.side = THREE.DoubleSide; const me = new THREE.Mesh(gq, mm); cab.add(me); return { mesh: me, len };
+  };
+  // the top and back: one painted sheet
+  {
+    const pts = [[C.mqz - 0.42, C.roof]];
+    for (let i = 0; i <= 20; i++) pts.push([bz3(SH, i / 20, 0), bz3(SH, i / 20, 1)]);
+    pts.push([C.bk + 0.34, y0]);
+    sheet(pts, body);
   }
 
   /* ---- bezel, screen, instruction cards, glass ---- */
@@ -255,7 +274,6 @@ function build(main) {
   // the front edge: rolled, with T-molding
   const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, bw, 16), tmold); lip.rotation.z = Math.PI / 2; lip.position.set(0, -0.06, cpLen / 2 + 0.01); cp.add(lip);
   const apron = new THREE.Mesh(new THREE.BoxGeometry(bw, C.cpTop - C.cpBot, 0.1), body); apron.position.set(0, (C.cpTop + C.cpBot) / 2 - 0.08, C.cpz - 0.06); cab.add(apron);
-  const under = new THREE.Mesh(new THREE.PlaneGeometry(bw, Math.hypot(C.cpz - C.kz, 0.3)), bodyIn); under.rotation.x = Math.PI / 2 + 0.4; under.position.set(0, C.cpBot - 0.12, (C.cpz + C.kz) / 2); cab.add(under);
   const onPanel = (x, along, obj) => { obj.position.set(x, 0, along); cp.add(obj); return obj; };
   // lever: dust washer, chrome shaft, a glossy ball
   const stick = new THREE.Group();
@@ -282,54 +300,58 @@ function build(main) {
   const stCap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.17), [glow(0xfff2c2), glow(0xfff2c2), new THREE.MeshBasicMaterial({ map: stTex, toneMapped: false }), glow(0xfff2c2), glow(0xfff2c2), glow(0xfff2c2)]);
   stCap.position.y = 0.06; st.add(stRing, stCap); onPanel(L.start[0], L.start[1], st);
 
-  /* ---- lower body: the painted front with the game's name, the coin door, kick plate, feet ---- */
-  const lowTop = bot - 1.35 + 0.1, lowBot = FL + 0.3, lowH = lowTop - lowBot, fz = C.kz - 0.05;
-  const doorW = 1.8, doorH = 1.62, doorY = lowTop - 0.42 - doorH / 2;
-  const frontTex = canvasTex(Math.round(1024 * Q), Math.round(1024 * Q * lowH / bw), (g, w, h) => {
+  /* ---- the front below the panel: a painted sheet following the sweep, the coin entry, the game's name; the plinth ---- */
+  const FN = 40, fpts = []; for (let i = 0; i <= FN; i++) fpts.push([bz3(FR, i / FN, 0), bz3(FR, i / FN, 1)]);
+  const flen = fpts.reduce((a, p, i) => i ? a + Math.hypot(p[0] - fpts[i - 1][0], p[1] - fpts[i - 1][1]) : 0, 0);
+  // where along the sweep (0..1 of its length) the coin entry and the name sit, and the point and slope there
+  const along = f => { let acc = 0; for (let i = 1; i <= FN; i++) { const d = Math.hypot(fpts[i][0] - fpts[i - 1][0], fpts[i][1] - fpts[i - 1][1]); if (acc + d >= f * flen) { const k = (f * flen - acc) / d, a = fpts[i - 1], b = fpts[i]; return { z: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, ang: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }; } acc += d; } return { z: C.foot, y: y0, ang: 0 }; };
+  const COIN = 0.27, CW = 0.92, CH = 1.12;
+  const frontTex = canvasTex(Math.round(1024 * Q), Math.round(1024 * Q * flen / bw), (g, w, h) => {
     const k = w / bw;
     g.fillStyle = TM.body; g.fillRect(0, 0, w, h);
-    const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(0,0,0,.28)'); sh.addColorStop(0.18, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.12)'); g.fillStyle = sh; g.fillRect(0, 0, w, h);
-    // pinstripes round the edge, as on the sides
-    g.strokeStyle = TM.trim; g.lineWidth = 0.05 * k; rr(g, 0.2 * k, 0.2 * k, w - 0.4 * k, h - 0.4 * k, 0.22 * k); g.stroke();
-    // the game's name under the coin door
-    const ly = (lowTop - doorY + doorH / 2 + 0.25) * k, lh = 1.5 * k;
-    if (art.front) { g.save(); art.front(g, w / 2, ly + lh / 2, w - 1.4 * k, lh); g.restore(); }
+    const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(0,0,0,.35)'); sh.addColorStop(0.12, 'rgba(0,0,0,0)'); sh.addColorStop(0.85, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    // two fine pinstripes down either side, as on the side panels
+    g.fillStyle = TM.trim; for (const x of [0.16, bw - 0.16 - 0.045]) g.fillRect(x * k, 0, 0.045 * k, h);
+    // the game's name, below the coin entry
+    const ny = (COIN * flen + CH / 2 + 0.3) * k, nh = Math.min(1.7 * k, h - ny - 0.4 * k);
+    if (art.front) { g.save(); art.front(g, w / 2, ny + nh / 2, w - 1.2 * k, nh); g.restore(); }
     noise(g, w, h, 1800, 0.04);
   });
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(bw, lowH, 0.1), [body, body, body, body, mat({ map: frontTex, roughness: 0.36, envMapIntensity: 0.7 }), body]);
-  lower.position.set(0, lowBot + lowH / 2, fz - 0.05); cab.add(lower);
-  // the coin door: a compact brushed plate with two lit coin entries, set in a dark surround
-  const doorTex = canvasTex(512, Math.round(512 * doorH / doorW), (g, w, h) => {
-    brushed(g, w, h, '#8d909e');
-    const grd = g.createLinearGradient(0, 0, w, h); grd.addColorStop(0, 'rgba(255,255,255,.18)'); grd.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; rr(g, 12, 12, w - 24, h - 24, 10); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; rr(g, 16, 16, w - 32, h - 32, 8); g.stroke();
-    for (const x of [w * 0.3, w * 0.7]) {   // price labels over the coin entries
-      g.fillStyle = '#16141c'; rr(g, x - 58, h * 0.06, 116, 44, 6); g.fill();
-      g.fillStyle = TM.trim; g.font = '800 26px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¥100', x, h * 0.06 + 23);
+  sheet(fpts, mat({ map: frontTex, roughness: 0.34, envMapIntensity: 0.7 }));
+  // the coin entry: a smoked-glass plate in a thin chrome rim, two coin slots lit in the trim colour, a slim return pocket
+  {
+    const P = along(COIN + CH / 2 / flen), coin = new THREE.Group(); coin.position.set(0, P.y, P.z + 0.005); coin.rotation.x = -P.ang; cab.add(coin);
+    const coinTex = canvasTex(256, Math.round(256 * CH / CW), (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#22202c'); gr.addColorStop(1, '#0c0b12'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const k = w / CW;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (const sx of [-0.2, 0.2]) {
+        const x = w / 2 + sx * k;
+        g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `700 ${Math.round(0.085 * k)}px system-ui,sans-serif`; g.fillText('¥100', x, 0.13 * k);
+      }
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.font = `600 ${Math.round(0.06 * k)}px system-ui,sans-serif`; g.fillText('1 COIN  1 PLAY', w / 2, h - 0.33 * k);
+      g.fillStyle = 'rgba(255,255,255,.28)'; g.font = `600 ${Math.round(0.045 * k)}px system-ui,sans-serif`; g.fillText('© 2026 CALMDUST', w / 2, h - 0.08 * k);
+      // the glass: a soft diagonal sheen
+      const s2 = g.createLinearGradient(0, 0, w, h); s2.addColorStop(0, 'rgba(255,255,255,.10)'); s2.addColorStop(0.45, 'rgba(255,255,255,0)'); g.fillStyle = s2; g.fillRect(0, 0, w, h);
+    }, { once: true });
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(CW + 0.06, CH + 0.06, 0.03), chrome); rim.position.z = 0.015; coin.add(rim);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(CW, CH, 0.035), [blackPl, blackPl, blackPl, blackPl, mat({ map: coinTex, roughness: 0.12, metalness: 0.1, envMapIntensity: 1.2 }), blackPl]); glass.position.z = 0.02; coin.add(glass);
+    for (const sx of [-0.2, 0.2]) {   // a coin slot: a glowing ring round a dark slit
+      const ringG = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.01), glow(TM.trim)); ringG.position.set(sx, CH / 2 - 0.42, 0.04); coin.add(ringG);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.27, 0.012), new THREE.MeshBasicMaterial({ color: 0x050407 })); slit.position.set(sx, CH / 2 - 0.42, 0.042); coin.add(slit);
     }
-    g.fillStyle = '#16141c'; g.font = '700 22px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1 COIN  1 PLAY', w / 2, h * 0.84);
-    g.font = '600 13px system-ui,sans-serif'; g.fillStyle = 'rgba(22,20,28,.75)'; g.fillText('© 2026 CALMDUST', w / 2, h * 0.93);
-    noise(g, w, h, 2000, 0.08);
-  }, { once: true });
-  const door = new THREE.Group(); door.position.set(0, doorY, fz); cab.add(door);
-  const surround = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, doorH + 0.16, 0.03), ink); surround.position.z = 0.015; door.add(surround);
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.04), [alu, alu, alu, alu, mat({ map: doorTex, metalness: 0.85, roughness: 0.38 }), alu]); plate.position.z = 0.04; door.add(plate);
-  for (const s of [-1, 1]) {   // coin entries: a lit insert with the slot, a reject button, a return cup
-    const x = s * doorW * 0.2, y = doorH / 2 - 0.68;
-    const cb = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.62, 0.07), mat({ color: 0x24222c, metalness: 0.6, roughness: 0.4 })); cb.position.set(x, y, 0.09); door.add(cb);
-    const ins = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.38), glow(0xff3048)); ins.position.set(x, y + 0.04, 0.126); door.add(ins);
-    const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.24), new THREE.MeshBasicMaterial({ color: 0x1a0306 })); slot.position.set(x, y + 0.05, 0.127); door.add(slot);
-    const rej = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 20), chrome); rej.rotation.x = Math.PI / 2; rej.position.set(x, y - 0.23, 0.13); door.add(rej);
-    const cup = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.08), mat({ color: 0x24222c, metalness: 0.6, roughness: 0.4 })); cup.position.set(x, y - 0.5, 0.1); door.add(cup);
-    const cupIn = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.08), new THREE.MeshBasicMaterial({ color: 0x050507 })); cupIn.position.set(x, y - 0.5, 0.141); door.add(cupIn);
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.012), new THREE.MeshBasicMaterial({ color: 0x050407 })); pocket.position.set(0, -CH / 2 + 0.43, 0.04); coin.add(pocket);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.025, 0.03), chrome); lip.position.set(0, -CH / 2 + 0.37, 0.05); coin.add(lip);
   }
-  const lock = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 24), chrome); lock.rotation.x = Math.PI / 2; lock.position.set(0, doorH / 2 - 0.95, 0.07); door.add(lock);
-  const kick = new THREE.Mesh(new THREE.BoxGeometry(bw + 2 * (TH + 2 * BV), 0.3, 0.06), ink); kick.position.set(0, FL + 0.15, C.kz + 0.04); cab.add(kick);
-  for (const x of [-hw + 0.1, hw - 0.1]) for (const z of [C.bk + 0.3, C.kz - 0.25]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 20), blackPl); f.position.set(x, FL + 0.025, z); cab.add(f); }
+  // the plinth: dark, set back on every side, and a pool of the trim colour on the floor round it
+  const plW = bw + 2 * (TH + 2 * BV) - 0.36, plD = C.foot - C.bk - 0.7;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(plW, PH, plD), ink); plinth.position.set(0, FL + PH / 2, (C.foot + C.bk) / 2 + 0.05); cab.add(plinth);
+  const aura = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); const c = new THREE.Color(TM.trim); const rgb = `${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)}`; gr.addColorStop(0, `rgba(${rgb},.55)`); gr.addColorStop(0.45, `rgba(${rgb},.22)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { once: true });
+  const glowFloor = new THREE.Mesh(new THREE.PlaneGeometry(plW + 1.6, plD + 1.6), new THREE.MeshBasicMaterial({ map: aura, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  glowFloor.rotation.x = -Math.PI / 2; glowFloor.position.set(0, FL + 0.015, plinth.position.z); glowFloor.renderOrder = 1; cab.add(glowFloor);
   // a soft contact shadow under the cabinet
   const shTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { once: true });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 3.2, C.cpz - C.bk + 2.4), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, (C.bk + C.cpz) / 2); cab.add(shadow);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 2.6, C.cpz - C.bk + 1.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, (C.bk + C.cpz) / 2); cab.add(shadow);
   if (!main) return;
 
   /* ---- the hall: a carpet with a cosmic pattern, dark walls ---- */
@@ -400,13 +422,23 @@ const Cab = {
   },
   // the slow sway runs on the wall clock, so the page opened by a step picks it up exactly where the last one left it
   showPose() {
-    const a = 0.42 + Math.sin(Date.now() * 0.00018) * 0.16, w = cv.clientWidth, h = cv.clientHeight;
+    const w = cv.clientWidth, h = cv.clientHeight, f = orb.f;
+    const a = 0.42 + Math.sin(Date.now() * 0.00018) * 0.16 * (1 - f) + orb.yaw;
     const portrait = h > w * 1.1, k = portrait ? Math.min(1.75, 0.95 * h / w) : 1;
-    const dist = portrait ? 24 : 28;   // a wide window is filled by the cabinet's height, a tall one by its width
-    const p = new THREE.Vector3(camX + Math.sin(a) * dist * k, 1.2, Math.cos(a) * dist * k);
-    const m = new THREE.Matrix4().lookAt(p, new THREE.Vector3(camX, -2.2, 0), new THREE.Vector3(0, 1, 0));
+    const dist = (portrait ? 24 : 28) * k;   // a wide window is filled by the cabinet's height, a tall one by its width
+    const el = Math.max(-0.04, Math.min(0.85, Math.atan2(3.4, dist) + orb.pitch)), T = new THREE.Vector3(camX, -2.2, 0);
+    const p = new THREE.Vector3(camX + Math.sin(a) * Math.cos(el) * dist, T.y + Math.sin(el) * dist, Math.cos(a) * Math.cos(el) * dist);
+    const m = new THREE.Matrix4().lookAt(p, T, new THREE.Vector3(0, 1, 0));
     return { p, q: new THREE.Quaternion().setFromRotationMatrix(m) };
   },
+  // dragging in the hall turns the view round the cabinet (こあ 2026-12-11「マウスでドラッグすると筐体をぐるっと見わたせる」):
+  // its neighbours step aside out of the way; let go and, after a while, the view drifts back to the slow sway in front
+  orbit(dx, dy) {
+    if (!this.ok || mode !== 'show' || slide || anim) return;
+    orb.on = true; orb.yaw -= dx * 0.0065; orb.pitch = Math.max(-0.16, Math.min(0.72, orb.pitch + dy * 0.004)); orb.t = performance.now();
+  },
+  orbitEnd() { orb.on = false; orb.t = performance.now(); },
+  orbiting() { return orb.on || orb.f > 0.02; },
   place(pose) { cam.position.copy(pose.p); cam.quaternion.copy(pose.q); cam.updateMatrixWorld(); },
   view(m, lay, instant) {
     if (!this.ok) { mode = m; return; }
@@ -453,11 +485,12 @@ const Cab = {
   // then holds there (busy) until Cab.settle()
   slideOut(dir, done) {
     if (!this.ok || mode !== 'show') { done(); return; }
-    for (const c of placed) c.visible = true;
+    orb.yaw = orb.pitch = orb.f = 0; orb.on = false;
+    for (const c of placed) { c.visible = true; c.position.x = c.userData.k * SP; }
     slide = { t0: performance.now(), dir, done };
   },
   // after the row was laid out around the cabinet walked to: the camera is back at 0 in front of it — the same view
-  settle() { if (!this.ok) return; slide = null; camX = 0; rig.position.x = 0; for (const c of placed) c.visible = Math.abs(c.userData.k) <= 2; dirty = true; },
+  settle() { if (!this.ok) return; slide = null; camX = 0; orb.yaw = orb.pitch = orb.f = 0; rig.position.x = 0; for (const c of placed) c.visible = Math.abs(c.userData.k) <= 2; dirty = true; },
   // the page opens: the hall comes up out of the dark once the first frames (shaders, textures) are drawn
   arrive() { fadeIn = 3; cv.style.transition = 'none'; cv.style.opacity = '0'; },
   // a quick dip to the dark and back (switching to a game that is not next to this one)
@@ -483,7 +516,17 @@ const Cab = {
     }
     if (mode === 'show') {
       this.thaw();
-      if (now - lastT < 33) return false; lastT = now;
+      if (now - lastT < 33) return false;
+      const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+      // after a few seconds left alone the turned view comes home the short way round; the neighbours step back in
+      if (!orb.on && now - orb.t > 3500) {
+        orb.yaw = Math.atan2(Math.sin(orb.yaw), Math.cos(orb.yaw));
+        const kk = 1 - Math.exp(-dt * 1.6); orb.yaw -= orb.yaw * kk; orb.pitch -= orb.pitch * kk;
+        if (Math.abs(orb.yaw) < 0.002 && Math.abs(orb.pitch) < 0.002) orb.yaw = orb.pitch = 0;
+      }
+      const want = orb.on || Math.abs(orb.yaw) > 0.08 || orb.pitch > 0.08 ? 1 : 0;
+      orb.f += (want - orb.f) * (1 - Math.exp(-dt * 4));
+      for (const c of placed) { const kq = c.userData.k; if (kq) { c.position.x = kq * SP + Math.sign(kq) * 26 * ease(Math.min(1, orb.f)); c.visible = Math.abs(kq) <= 2 && orb.f < 0.98; } }
       this.place(this.showPose()); scrTex.needsUpdate = true; R.render(scene, cam); return true;
     }
     // the frozen frame lies under #scr: draw its tube black, so an edge of it peeking past #scr never shows an old picture
