@@ -84,7 +84,8 @@ def frame_mask(inset_out, inset_in):
 
 # ---------- fonts: Google Fonts subsets fetched once (fonts.googleapis.com, the text= subset; kept in /tmp/fonts-jg) ----------
 FONTS = os.environ.get('JG_FONTS', '/tmp/fonts-jg')
-FAM = {'kai': 'LXGW WenKai TC:wght@700', 'cursive': 'Zhi Mang Xing', 'ming': 'Noto Serif KR:wght@900', 'seal': 'Noto Serif KR:wght@900'}
+FAM = {'kai': 'LXGW WenKai TC:wght@700', 'cursive': 'Zhi Mang Xing', 'ming': 'Noto Serif KR:wght@900', 'seal': 'Noto Serif KR:wght@900',
+       'grass': 'Liu Jian Mao Cao', 'brush': 'Yuji Syuku'}   # (the pieces since 2026-12-12: Cho in true grass script 草書, Han in a brush 楷書)
 TEXT = '楚漢車包馬象士卒兵车马棊將帥宮'
 def font_path(kind):
     fam = FAM[kind]; f = os.path.join(FONTS, fam.replace(' ', '_').replace(':', '_').replace('@', '_') + '.ttf')
@@ -99,7 +100,10 @@ def glyph(ch, kind, size, bold=0):
     """a tight L mask of ch whose larger side is size px"""
     F = ImageFont.truetype(font_path(kind), 480); S = 960
     im = Image.new('L', (S, S), 0); ImageDraw.Draw(im).text((S // 4, S // 4), ch, font=F, fill=255); im = im.crop(im.getbbox())
-    if bold: im = im.filter(ImageFilter.MaxFilter(int(bold) | 1))
+    if bold:   # a round thickening (a square MaxFilter squared the brush's ends off)
+        a = np.asarray(im, np.float32) / 255; a = np.pad(a, int(bold) + 2); d = ndimage.distance_transform_edt(a < .5)
+        a = np.maximum(a, np.clip(bold * .8 - d + .5, 0, 1)); a = np.clip((ndimage.gaussian_filter(a, bold * .35) - .5) * 4 + .5, 0, 1)   # (smoothed: no lumps)
+        im = Image.fromarray((a * 255).astype(np.uint8))
     k = size / max(im.size); return im.resize((max(1, round(im.size[0] * k)), max(1, round(im.size[1] * k))), Image.LANCZOS)
 
 # ---------- small helpers ----------

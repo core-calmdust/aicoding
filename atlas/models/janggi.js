@@ -1,25 +1,23 @@
 /* =====================================================================
-   Janggi on the 3D table — six boards and six sets of pieces (2026-12-11; Table3D.BOARDS.janggi / PIECES.janggi).
-   Every board keeps janggi's own marks: nine by ten lines and no river, both palaces with their diagonals; every set keeps the
-   octagonal pieces in three sizes (the general biggest; chariot, cannon, horse, elephant; guard and soldier smallest), Cho 楚
-   green in a running cursive hand, Han 漢 red in a regular hand.
-   Boards ('atlas-janggi-board3', in the menus' order; the first the default):
-     ginkgo    銀杏の脚付き盤   one quarter-sawn block of pale ginkgo, the lines brushed in ink, a maker's seal; tiger legs (호족반)
-                               and a cloud-cut apron (운각) under it, as a Korean soban
-     hwagak    華角             the field a grid of painted ox-horn panels (화각: colours painted behind thin translucent horn — peonies,
-                               lotus, cranes, butterflies, clouds), the lines the dark joints between them; a frame of vermilion horn
-                               panels with cloud scrolls and taegeuk corners, bone strips, white-bronze corner fittings
-     jogakbo   チョガッポ        a patchwork wrapping cloth (조각보) of ramie in soft colours stretched over the board, the lines couched
-                               in dark silk cord; an indigo border, on a floating walnut plinth (modern / abstract)
-     dancheong 丹青             the palace's own painting: a verdigris-green field with white-and-black lines, a frame of graded bands
-                               and lotus rosettes (머리초) on red, standing on four red pillars on white foundation stones
-     celadon   象嵌青磁          a Goryeo celadon slab, cranes and clouds inlaid in white and black slip (운학문) in round medallions,
-                               the lines in black slip, a fine crackle in the glaze; on a rosewood stand
-     bandaji   欅と鉄の金具      a heavy block of figured zelkova (느티나무) with forged-iron fittings as on a bandaji chest: corner plates,
-                               straps down the corners, a drawer for the pieces with a round plate and a ring pull
-   Pieces ('atlas-janggi-pc3'; never picked: the board's own set): boxwood 黄楊 (engraved, filled green / red) · horn 華角 (painted under
-   horn, gold) · silk 絹と刺繍 (satin-stitch embroidery, couched gold) · dancheong 丹青 (green / vermilion lacquer, gold leaf) ·
-   celadon 青磁と白磁 (Cho celadon with slip inlay, Han white porcelain with copper red) · iron 鉄と入糸 (silver / red-copper inlay).
+   Janggi on the 3D table — six boards and six sets of pieces (2026-12-11; made again for realism 2026-12-12; Table3D.BOARDS.janggi /
+   PIECES.janggi). Every board keeps janggi's own marks: nine by ten lines and no river, both palaces with their diagonals; every set
+   keeps the octagonal pieces in three sizes (the general biggest; chariot, cannon, horse, elephant; guard and soldier smallest), Cho 楚
+   green in true grass script 草書, Han 漢 red in a brush regular hand 楷書 — cut into the face and filled (atlas/tools/jgtex_pieces.py).
+   Boards ('atlas-janggi-board3', in the menus' order; the first the default) — real kinds of janggi board:
+     ginkgo    銀杏の脚付き盤        one thick block of pale ginkgo, the lines black lacquer, a maker's seal; four turned legs, the bulb
+                                    carved in ribs (참외 모양)
+     hwagak    華角                  the field a grid of painted ox-horn panels (화각), bone strips for lines, a vermilion frame, white-bronze
+                                    corner fittings
+     jogakbo   チョガッポ             a patchwork wrapping cloth (조각보) of ramie stretched over the board, the lines couched in silk cord;
+                                    on a floating walnut plinth
+     oseok     烏石の石盤             a slab of Korean black stone (남포오석), honed and polished, the lines chisel-cut; the sides point-dressed
+                                    inside a polished margin; on a low walnut stand
+     nakdong   焼き桐の折りたたみ盤    a folding board of scorched and brushed paulownia (낙동법), book-matched leaves, gold-ochre lines; brass
+                                    hinges at the fold's ends, brass corner caps
+     seorap    欅の引き出し付き盤       a thick block of figured zelkova with a drawer under each side's edge, brass butterfly escutcheons and ring
+                                    pulls, brass corner caps
+   Pieces ('atlas-janggi-pc3'; never picked: the board's own set): boxwood 黄楊 · horn 華角 · jujube 大棗 · bone 牛骨 (all cut and filled
+   green / red) · celadon 青磁と白磁 (Cho celadon with slip inlay, Han white porcelain with copper red) · iron 鉄と入糸 (silver / gold inlay).
    Pictures: atlas/tools/janggi-tex.py → images/atlas/janggi3d/ (WebP, phones the -h copies; KTX2 through Table3D's KTX_IMG).
    Registers into Table3D:
      Table3D.MODELS.janggi(live, look)   board (+ the opening position unless live)
@@ -36,9 +34,9 @@
   const u = .9, MG = .5, FR = .66;
   const RW = 8 * u + 2 * MG, RD = 9 * u + 2 * MG, W = RW + 2 * FR, D = RD + 2 * FR;
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } } };
-  const LOOKS = ['ginkgo', 'hwagak', 'jogakbo', 'dancheong', 'celadon', 'bandaji'];
-  const SETS = ['boxwood', 'horn', 'silk', 'dancheong', 'celadon', 'iron'];
-  const SET_OF = { ginkgo: 'boxwood', hwagak: 'horn', jogakbo: 'silk', dancheong: 'dancheong', celadon: 'celadon', bandaji: 'iron' };
+  const LOOKS = ['ginkgo', 'hwagak', 'jogakbo', 'oseok', 'nakdong', 'seorap'];
+  const SETS = ['boxwood', 'horn', 'jujube', 'bone', 'celadon', 'iron'];
+  const SET_OF = { ginkgo: 'boxwood', hwagak: 'horn', jogakbo: 'celadon', oseok: 'bone', nakdong: 'jujube', seorap: 'iron' };
   const lookOf = k => LOOKS.includes(k) ? k : (X.BOARDS && X.BOARDS.janggi ? X.BOARDS.janggi.get() : (LOOKS.includes(ls.get('atlas-janggi-board3')) ? ls.get('atlas-janggi-board3') : 'ginkgo'));
   const setOf = s => SETS.includes(s) ? s : (X.PIECES && X.PIECES.janggi ? X.PIECES.janggi.get() : 'boxwood');
 
@@ -52,7 +50,7 @@
   }
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   const IMG = (() => { try { return new URL('../../images/atlas/janggi3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/janggi3d/'; } })();
-  const V = '?v=1';
+  const V = '?v=2';   // (2026-12-12: the second making)
   const texs = {};
   function imgTex(name, srgb = true, aniso = 8, wrap = false) {
     const key = name + (wrap ? '~w' : ''); if (texs[key]) return texs[key];
@@ -124,7 +122,7 @@
     const TT = T(), sc = new TT.Mesh(new TT.BoxGeometry(W - inset, h, D - inset), new TT.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
     sc.position.y = y0 + h / 2; sc.castShadow = true; sc.receiveShadow = false; sc.userData.noInst = true; sc.material.userData.noMerge = true; g.add(sc);
   }
-  const SIDE_H = { ginkgo: .46, hwagak: .4, jogakbo: .42, dancheong: .4, celadon: .4, bandaji: .8 };   // (jgtex_boards.py side_pic: the same heights)
+  const SIDE_H = { ginkgo: .6, hwagak: .4, jogakbo: .42, oseok: .4, nakdong: .3, seorap: .74 };   // (jgtex_boards.py side_pic: the same heights)
 
   /* ---------- parts ---------- */
   // a tube along a curve whose radius changes (a turned and carved leg); rad(t) 0..1 along the curve
@@ -143,24 +141,19 @@
     const g = new TT.BufferGeometry(); g.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new TT.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new TT.Float32BufferAttribute(UV, 2)); g.setIndex(idx);
     g.computeVertexNormals(); return g;
   }
-  // 호족반 (tiger leg): out from under the corner, in at the ankle, the paw turned out; the local +x points away from the board
-  function tigerLeg(H) {
-    const pts = [[-.06, H + .02], [-.01, H * .84], [.12, H * .6], [.1, H * .36], [0, H * .17], [.03, H * .06], [.14, .055], [.23, .06]];
-    const g = tube(pts, t => t < .1 ? .21 : t < .45 ? .21 - (t - .1) * .23 : t < .74 ? .13 - (t - .45) * .16 : .084 + Math.sin(Math.min(1, (t - .74) / .22) * Math.PI) * .06, LO() ? 18 : 34, LO() ? 8 : 14);
-    return g;
-  }
-  // a cloud-cut apron (운각): a board hanging under one side, its lower edge in scallops and curls; L long, h high, t thick
-  function apronGeo(L, h, t) {
-    const TT = T(), s = new TT.Shape(), n = 5, step = L / n;
-    s.moveTo(-L / 2, 0); s.lineTo(L / 2, 0); s.lineTo(L / 2, -h * .55);
-    for (let k = 0; k < n; k++) {
-      const x0 = L / 2 - k * step, x1 = x0 - step, m = (x0 + x1) / 2, deep = k === 2 ? -h : -h * .62;
-      s.bezierCurveTo(x0 - step * .1, -h * .9, m + step * .3, deep * 1.05, m, deep);
-      s.bezierCurveTo(m - step * .3, deep * 1.05, x1 + step * .1, -h * .9, x1, -h * .55);
+  // a turned leg (2026-12-12, in place of the tiger leg): a collar under the block, a slim neck, a ribbed melon bulb (참외 모양) and a
+  // small round foot — lathe-turned, the bulb then carved into six ribs; H tall, standing on y = 0
+  function turnedLeg(H) {
+    const TT = T(), k = H;
+    const pts = [[0, 0], [.13, 0], [.155, .012], [.16, .04], [.14, .07], [.2, .12], [.255, .2], [.275, .3], [.262, .4], [.22, .48], [.16, .54], [.125, .6],
+      [.12, .66], [.15, .7], [.19, .73], [.2, .77], [.17, .8], [.175, .86], [.2, .9], [.2, 1], [0, 1]].map(([r, y]) => [r * 1.22, y * k]);
+    const g = new TT.LatheGeometry(pts.map(([r, y]) => new TT.Vector2(r, y)), LO() ? 24 : 48), P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), z = P.getZ(i), y = P.getY(i) / k, a = Math.atan2(z, x);
+      const w = y > .08 && y < .56 ? Math.sin((y - .08) / .48 * Math.PI) : 0, rib = 1 - .07 * w * (1 - Math.pow(Math.abs(Math.cos(a * 3)), .5));
+      P.setX(i, x * rib); P.setZ(i, z * rib);
     }
-    s.lineTo(-L / 2, 0);
-    const g = new TT.ExtrudeGeometry(s, { depth: t, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelSegments: 1, curveSegments: LO() ? 4 : 8 });
-    g.translate(0, 0, -t / 2); return g;
+    g.computeVertexNormals(); return g;
   }
   // a shaped corner plate lying on the top (x, z into the board from the corner) + the two plates bent down the sides
   function cornerFitting(base, A, B, y, a, hDown, mtl, style) {
@@ -192,26 +185,48 @@
       c.putImageData(img, 0, 0);
     });
   }
-  const IRON = () => mat('iron', () => { const t = hammerTex(); t.wrapS = t.wrapT = T().RepeatWrapping; t.repeat.set(3, 3); return phys({ color: 0x2b2826, roughness: .5, metalness: .85, bumpMap: t, bumpScale: .004, envMapIntensity: 1.1 }); });
   const BRONZE = () => mat('bronze', () => { const t = hammerTex(); t.wrapS = t.wrapT = T().RepeatWrapping; t.repeat.set(2, 2); return phys({ color: 0xd9d2bd, roughness: .3, metalness: 1, bumpMap: t, bumpScale: .002, envMapIntensity: 1.2 }); });
+  const BRASS = () => mat('brass', () => { const t = hammerTex(); t.wrapS = t.wrapT = T().RepeatWrapping; t.repeat.set(4, 4); return phys({ color: 0xc9a25a, roughness: .32, metalness: 1, bumpMap: t, bumpScale: .0008, envMapIntensity: 1.15 }); });
+  // brass corner caps (감잡이): a thin L of brass over each upright corner, from the top edge down hDown, s wide each way, two nails a side
+  function cornerCaps(base, A, B, yTop, s, hDown, mtl) {
+    const TT = T(), t = .01, leaf = new TT.BoxGeometry(s, hDown, t), nail = new TT.SphereGeometry(.013, 8, 6, 0, 6.29, 0, Math.PI / 2);
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => {
+      const y = yTop - hDown / 2 - .004;
+      const a = new TT.Mesh(leaf, mtl); a.position.set(sx * (A - s / 2 + .002), y, sz * (B + t / 2)); base.add(a);
+      const b = new TT.Mesh(leaf, mtl); b.rotation.y = Math.PI / 2; b.position.set(sx * (A + t / 2), y, sz * (B - s / 2 + .002)); base.add(b);
+      [hDown * .3, hDown * .72].forEach(d => {
+        const n1 = new TT.Mesh(nail, mtl); n1.rotation.x = sz * Math.PI / 2; n1.position.set(sx * (A - s * .55), yTop - d, sz * (B + t)); base.add(n1);
+        const n2 = new TT.Mesh(nail, mtl); n2.rotation.z = -sx * Math.PI / 2; n2.position.set(sx * (A + t), yTop - d, sz * (B - s * .55)); base.add(n2);
+      });
+      [a, b].forEach(o => { o.castShadow = o.receiveShadow = true; });
+    });
+  }
+  // a butterfly escutcheon (나비장석): two pairs of wings round a round boss, cut from sheet brass; in the xy plane, facing +z
+  function butterflyGeo(s, t) {
+    const TT = T(), sh = new TT.Shape(), k = s / 2;
+    sh.moveTo(0, k * .18);
+    sh.bezierCurveTo(k * .25, k * .5, k * .7, k * .7, k * .95, k * .5); sh.bezierCurveTo(k * 1.05, k * .3, k * .8, k * .12, k * .55, k * .05);
+    sh.bezierCurveTo(k * .85, -k * .05, k * 1.0, -k * .3, k * .82, -k * .5); sh.bezierCurveTo(k * .6, -k * .66, k * .25, -k * .45, 0, -k * .18);
+    sh.bezierCurveTo(-k * .25, -k * .45, -k * .6, -k * .66, -k * .82, -k * .5); sh.bezierCurveTo(-k * 1.0, -k * .3, -k * .85, -k * .05, -k * .55, k * .05);
+    sh.bezierCurveTo(-k * .8, k * .12, -k * 1.05, k * .3, -k * .95, k * .5); sh.bezierCurveTo(-k * .7, k * .7, -k * .25, k * .5, 0, k * .18);
+    const g = new TT.ExtrudeGeometry(sh, { depth: t, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 2, curveSegments: LO() ? 6 : 14 });
+    return g;
+  }
 
   /* ---------- the six boards ---------- */
   const GLOSS = {
     ginkgo: { clearcoat: .18, clearcoatRoughness: .45 }, hwagak: { clearcoat: 1, clearcoatRoughness: .06 }, jogakbo: {},
-    dancheong: { clearcoat: .35, clearcoatRoughness: .3 }, celadon: { clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.2 }, bandaji: { clearcoat: .3, clearcoatRoughness: .3 },
+    oseok: { clearcoat: .55, clearcoatRoughness: .18 }, nakdong: { clearcoat: .45, clearcoatRoughness: .22 }, seorap: { clearcoat: .3, clearcoatRoughness: .3 },
   };
-  const BUMP = { ginkgo: .004, hwagak: .003, jogakbo: .008, dancheong: .003, celadon: .003, bandaji: .012 };
+  const BUMP = { ginkgo: .004, hwagak: .003, jogakbo: .008, oseok: .005, nakdong: .003, seorap: .01 };
   function build(look) {
     const TT = T(), g = new TT.Group(), base = new TT.Group(); g.add(base);
     const A = W / 2, B = D / 2, add = (geo, m, x = 0, y = 0, z = 0) => { const o = new TT.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; base.add(o); return o; };
     let top;
-    if (look === 'ginkgo') {
-      const LEG = .5, HB = .42; top = block(base, look, LEG, HB, .05, GLOSS.ginkgo, null, BUMP.ginkgo);
-      const wm = pic('wood-ginkgo', { clearcoat: .2, clearcoatRoughness: .45 }, .002, true), lg = tigerLeg(LEG);
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => { const o = add(lg, wm, sx * (A - .36), 0, sz * (B - .36)); o.rotation.y = Math.atan2(-sz, sx); });   // (+x of the leg: out over the corner)
-      const ap = apronGeo(W - 1.1, .2, .045), ap2 = apronGeo(D - 1.1, .2, .045);
-      add(ap, wm, 0, LEG, -(B - .24)); add(ap, wm, 0, LEG, B - .24).rotation.y = Math.PI;
-      add(ap2, wm, -(A - .24), LEG, 0).rotation.y = Math.PI / 2; add(ap2, wm, A - .24, LEG, 0).rotation.y = -Math.PI / 2;
+    if (look === 'ginkgo') {   // one thick block on four turned legs (다리 장기판)
+      const LEG = .5, HB = .56; top = block(base, look, LEG, HB, .035, GLOSS.ginkgo, null, BUMP.ginkgo);
+      const wm = pic('wood-ginkgo', { clearcoat: .2, clearcoatRoughness: .45 }, .002, true), lg = turnedLeg(LEG + .01);
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => add(lg, wm, sx * (A - .62), 0, sz * (B - .62)));
       shadowBox(g, LEG, HB - .03);
     } else if (look === 'hwagak') {
       const PL = .1, HB = .34;
@@ -224,47 +239,34 @@
       add(new TT.BoxGeometry(W - .7, PL, D - .7), pic('wood-walnut', { clearcoat: .25, clearcoatRoughness: .35 }, .002, true), 0, PL / 2, 0);
       top = block(base, look, PL, HB, .1, GLOSS.jogakbo, null, BUMP.jogakbo);
       shadowBox(g, PL, HB - .05, .2);
-    } else if (look === 'dancheong') {
-      const PS = .07, PIL = .24, HB = .34, y0 = PS + PIL;
-      const stone = pic('stone-granite', { clearcoat: .05, clearcoatRoughness: .6 }, .004, true), red = mat('pillar', () => phys({ color: 0x9c2e1c, roughness: .42, clearcoat: .3, clearcoatRoughness: .35 }));
-      const band = mat('pillarBand', () => phys({ color: 0x2f7d63, roughness: .45 })), pg = new TT.CylinderGeometry(.15, .16, PIL, LO() ? 14 : 24), sg = new TT.BoxGeometry(.42, PS, .42), bg = new TT.CylinderGeometry(.158, .158, .035, LO() ? 14 : 24);
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => {
-        const x = sx * (A - .75), z = sz * (B - .75); add(sg, stone, x, PS / 2, z); add(pg, red, x, PS + PIL / 2, z); add(bg, band, x, y0 - .035, z);
+    } else if (look === 'oseok') {   // a black stone slab on a low walnut stand
+      const ST = .12, HB = .38;
+      add(new TT.BoxGeometry(W - .5, ST, D - .5), pic('wood-walnut', { clearcoat: .25, clearcoatRoughness: .35 }, .002, true), 0, ST / 2, 0);
+      top = block(base, look, ST, HB, .018, GLOSS.oseok, { clearcoat: .1, clearcoatRoughness: .5 }, BUMP.oseok);
+      shadowBox(g, ST, HB - .03);
+    } else if (look === 'nakdong') {   // a folding board: brass hinges at the fold's two ends, brass caps on the four corners
+      const HB = .3; top = block(base, look, 0, HB, .02, GLOSS.nakdong, null, BUMP.nakdong);
+      const br = BRASS();
+      [-1, 1].forEach(sx => {   // the hinge: two leaves on the end face either side of the fold, the knuckle between them at the foot
+        const leaf = new TT.BoxGeometry(.012, HB * .5, .16); add(leaf, br, sx * (A + .006), HB * .32, -.09); add(leaf, br, sx * (A + .006), HB * .32, .09);
+        const kn = new TT.CylinderGeometry(.026, .026, .3, LO() ? 8 : 16); kn.rotateZ(Math.PI / 2); kn.rotateY(Math.PI / 2); add(kn, br, sx * (A + .012), .03, 0);
+        const pin = new TT.SphereGeometry(.014, 8, 6); [-1, 1].forEach(sz => [.18, .46].forEach(t => add(pin, br, sx * (A + .013), HB * t, sz * .09)));
       });
-      top = block(base, look, y0, HB, .035, GLOSS.dancheong, null, BUMP.dancheong);
-      shadowBox(g, y0, HB - .03);
-    } else if (look === 'celadon') {
-      const ST = .16, HB = .3, rw = pic('wood-rosewood', { clearcoat: .6, clearcoatRoughness: .2 }, .002, true);
-      add(new TT.BoxGeometry(W - .45, .07, D - .45), rw, 0, ST - .035, 0);
-      const fg = apronGeo(1.1, ST - .07, .05);
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => {
-        add(new TT.BoxGeometry(.26, ST - .07, .26), rw, sx * (A - .38), (ST - .07) / 2, sz * (B - .38));
+      cornerCaps(base, A, B, HB, .2, HB - .02, br);
+      shadowBox(g, 0, HB - .03, .1);
+    } else {   // seorap: a thick block of zelkova on a recessed plinth, a drawer under each side's edge
+      const PL = .07, HB = .74;
+      add(new TT.BoxGeometry(W - .3, PL, D - .3), mat('srPlinth', () => phys({ color: 0x2a170c, roughness: .55 })), 0, PL / 2, 0);
+      top = block(base, look, PL, HB, .03, GLOSS.seorap, GLOSS.seorap, BUMP.seorap);
+      const br = BRASS(), dy = PL + HB - (.17 + .5) / 2 * 1;   // (the drawer's middle: jgtex_boards SR_DY, down from the top)
+      [-1, 1].forEach(sz => {
+        const z = sz * (B + .004), o = new TT.Group(); o.position.set(0, dy, z); if (sz < 0) o.rotation.y = Math.PI; base.add(o);
+        const plate = butterflyGeo(.42, .016); const pm = new TT.Mesh(plate, br); pm.castShadow = pm.receiveShadow = true; o.add(pm);
+        const ring = new TT.Mesh(new TT.TorusGeometry(.12, .014, 8, LO() ? 16 : 28), br); ring.position.set(0, -.1, .045); ring.rotation.x = -.35; ring.castShadow = true; o.add(ring);
+        const knob = new TT.Mesh(new TT.SphereGeometry(.028, 12, 8), br); knob.position.set(0, .012, .02); o.add(knob);
+        const nail = new TT.SphereGeometry(.012, 8, 6); [[-.27, .08], [.27, .08], [-.27, -.08], [.27, -.08]].forEach(([x, y]) => { const n = new TT.Mesh(nail, br); n.position.set(x, y, .014); o.add(n); });
       });
-      add(apronGeo(W - 1.4, .07, .04), rw, 0, ST - .07, -(B - .28)); add(apronGeo(W - 1.4, .07, .04), rw, 0, ST - .07, B - .28).rotation.y = Math.PI;
-      top = block(base, look, ST, HB, .09, GLOSS.celadon, GLOSS.celadon, BUMP.celadon);
-      shadowBox(g, ST, HB - .05, .14);
-    } else {   // bandaji
-      const PL = .08, HB = .78;
-      add(new TT.BoxGeometry(W - .3, PL, D - .3), pic('wood-zelkova', { clearcoat: .25, clearcoatRoughness: .35 }, .003, true), 0, PL / 2, 0);
-      top = block(base, look, PL, HB, .025, GLOSS.bandaji, GLOSS.bandaji, BUMP.bandaji);
-      const iron = IRON();
-      cornerFitting(base, A + .006, B + .006, top, .7, .34, iron, 'iron');
-      // straps down the four upright corners (감잡이), each with three nails
-      const strap = new TT.BoxGeometry(.2, HB * .56, .012), nail = new TT.SphereGeometry(.024, LO() ? 6 : 10, 5, 0, 6.29, 0, Math.PI / 2);
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => {
-        for (const ax of [0, 1]) {
-          const o = add(strap, iron, ax ? sx * (A + .006) : sx * (A - .1), PL + HB * .36, ax ? sz * (B - .1) : sz * (B + .006));
-          if (ax) o.rotation.y = Math.PI / 2;
-          for (const k of [0, 1, 2]) { const n = add(nail, iron, ax ? sx * (A + .012) : sx * (A - .1), PL + HB * (.16 + k * .2), ax ? sz * (B - .1) : sz * (B + .012)); n.rotation.set(ax ? 0 : sz * Math.PI / 2, 0, ax ? -sx * Math.PI / 2 : 0); }
-        }
-      });
-      // the drawer on the near side (the pieces live in it): its front proud of the block, a round iron plate and a ring pull
-      const dw = W * .42, dh = HB * .42, dy = PL + HB * .42;
-      add(new TT.BoxGeometry(dw, dh, .03), pic('wood-zelkova', GLOSS.bandaji, .003, true), 0, dy, B + .012);
-      const plate = new TT.CylinderGeometry(.24, .24, .012, LO() ? 16 : 32); plate.rotateX(Math.PI / 2); add(plate, iron, 0, dy + .03, B + .034);
-      const ring = new TT.TorusGeometry(.15, .018, 8, LO() ? 16 : 28); add(ring, iron, 0, dy - .1, B + .055).rotation.x = .25;
-      const knob = new TT.CylinderGeometry(.034, .034, .06, 10); knob.rotateX(Math.PI / 2); add(knob, iron, 0, dy + .05, B + .055);
-      [-1, 1].forEach(s => { const pl = new TT.BoxGeometry(.3, .16, .012); add(pl, iron, s * (dw / 2 - .22), dy, B + .033); });
+      cornerCaps(base, A, B, PL + HB, .16, .2, br);
       shadowBox(g, PL, HB - .03);
     }
     if (X.mergeStatic) { try { X.mergeStatic(base); } catch (err) {} }
@@ -323,13 +325,14 @@
     if (X.share) X.share(g); return (geos[key] = g);
   }
   const PGLOSS = {
-    boxwood: { clearcoat: .35, clearcoatRoughness: .35 }, horn: { clearcoat: .6, clearcoatRoughness: .12 }, silk: {},   // (a full mirror coat on the upright sides
-    dancheong: { clearcoat: .25, clearcoatRoughness: .35 }, celadon: { clearcoat: .7, clearcoatRoughness: .07 }, iron: { clearcoat: .15, clearcoatRoughness: .4 },   //  washed their colour out to the room's white)
+    boxwood: { clearcoat: .3, clearcoatRoughness: .4 }, horn: { clearcoat: .6, clearcoatRoughness: .12 }, jujube: { clearcoat: .45, clearcoatRoughness: .3 },   // (a full mirror coat on the upright sides
+    bone: { clearcoat: .35, clearcoatRoughness: .3 }, celadon: { clearcoat: .7, clearcoatRoughness: .07 }, iron: { clearcoat: .15, clearcoatRoughness: .4 },   //  washed their colour out to the room's white)
   };
-  const PBUMP = { boxwood: .012, horn: .003, silk: .01, dancheong: .004, celadon: .003, iron: .005 };
+  const PSIDE = { celadon: { clearcoat: .3, clearcoatRoughness: .25 }, horn: { clearcoat: .3, clearcoatRoughness: .25 } };   // (the upright sides: a mirror coat only showed the room)
+  const PBUMP = { boxwood: .014, horn: .003, jujube: .014, bone: .012, celadon: .003, iron: .005 };
   function piece(code, o = {}, set0) {
     const TT = T(), han = code >= 8, tp = code & 7, set = setOf(set0 || o.set), h = PHT[tp] * u;
-    const body = new TT.Mesh(bodyGeo(tp, han), pic('pcs-' + set, PGLOSS[set], .002)); body.castShadow = true; body.receiveShadow = true;
+    const body = new TT.Mesh(bodyGeo(tp, han), pic('pcs-' + set, PSIDE[set] || PGLOSS[set], .002)); body.castShadow = true; body.receiveShadow = true;
     const cap = new TT.Mesh(faceGeo(code), pic('pc-' + set, PGLOSS[set], PBUMP[set])); cap.rotation.x = -Math.PI / 2; cap.position.y = h + .001; cap.receiveShadow = true;
     const p = new TT.Group(); p.add(body, cap); p.userData = { code, type: TYPE[tp], black: han, h, r: SIZE[tp] * u, set };
     return p;
