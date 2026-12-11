@@ -846,6 +846,44 @@ put('gust1', `
 ................
 ................`);
 
+// usu (mortar), the mochi in it and the kine (mallet) head — drawn realistically for stage 3 (こあ 2026-12-11「もっとリアルな臼とキネ」)
+put('usu', `
+..1111bbbbbbbbbbbb1111..
+.1bbbccceeeeeeeecccbbb1.
+1bccceeeeeeeeeeeeeecccb1
+1cccceeeeeeeeeeeeeeccce1
+1ccdbbccccccccccccbbdde1
+1ceeeeeeeeeeeeeeeeeeee1.
+.1ccdddeddddeddddeddde1.
+.1ccddddddddeddddeddde1.
+.1ccdddedddddddddeddde1.
+1ccddddeddddedddddddde1.
+1ccddddeddddeddddedddde1
+1eeeeeeeeeeeeeeeeeeeeee1
+.1111111111111111111111.`);
+put('usu_mochi', `
+......1...........
+.....17111111.....
+...117777DDDD11...
+..1DD7777DDDDDD1..
+..1EEEEEEEEEEEE1..`);
+put('usu_mochi_flat', `
+..................
+..................
+.....11111111.....
+.11117777DDDD1111.
+1EEEEEEEEEEEEEEEE1`);
+put('kine', `
+..111111111111111...
+.1ddcccccccccccGG1..
+1ddddbbbbbbbbbGbbG1.
+1ddddccdcccdccGbbG1.
+1ddddccdcccdcGbccbG1
+1ddddccdcccdcGbccbG1
+1dddddddddddddGbbG1.
+1dddddddddddddGbbG1.
+.1ddeeeeeeeeeeeGG1..
+..111111111111111...`);
 // ONI: the big one — too tall to jump over (24×32); front and side
 put('oni0', `
 .1D1................1D1.
