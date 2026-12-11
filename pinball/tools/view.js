@@ -3,7 +3,7 @@
 // (a ball cradled on a flipper, flipped at a random moment as it rolls down the other flipper / inlane).
 const fs = require('fs'), path = require('path');
 const P = require('../engine.js'); global.PinPhys = P;
-const TB = require('../table.js');
+const TB = require('../tables/observatory.js');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const out = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '/tmp/pin.svg';
 const T = TB.build(), S = 1;

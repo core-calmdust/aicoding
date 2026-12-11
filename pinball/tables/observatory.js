@@ -10,7 +10,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const P = root.PinPhys || (typeof require !== 'undefined' ? require('./engine.js') : null);
+  const P = root.PinPhys || (typeof require !== 'undefined' ? require('../engine.js') : null);
   const W = 514, H = 1080, CX = 238;           // the playfield (20.25 in wide); CX: the middle of the play area (left of the shooter lane)
   const D2R = Math.PI / 180;
 
@@ -101,6 +101,42 @@
         const ut = [[190, 878], [214, 896], [238, 912]];
     ut.forEach(([x, y], i) => { const dx = .6 * 9, dy = .8 * 9; B.target('u' + (i + 1), [x - dx, y - dy], [x + dx, y + dy]); });
 
+    /* ---- the inserts (lamps): shot arrows, the constellation ring, the lanes, the bonus, the locks ---- */
+    const L = (id, x, y, o) => B.lamp(id, x, y, o);
+    const AMB = [1, .72, .28], GOLD = [1, .84, .42], ICE = [.55, .8, 1], RED = [1, .3, .22], GRN = [.4, 1, .55], VIO = [.78, .5, 1], WHT = [1, .96, .9];
+    // shot arrows (rot: the direction they point, degrees; 90 = up the table)
+    L('aOrbL', 38, 548, { shape: 'arrow', rot: 92, size: 13, color: ICE, sy: 1.3 });
+    L('aDrop', 112, 398, { shape: 'arrow', rot: 156, size: 12, color: RED, sy: 1.25 });
+    L('aRampL', 154, 548, { shape: 'arrow', rot: 97, size: 14, color: GOLD, sy: 1.35 });
+    L('aScoop', 206, 648, { shape: 'arrow', rot: 91, size: 13, color: VIO, sy: 1.3 });
+    L('aTgt', 254, 640, { shape: 'arrow', rot: 88, size: 11, color: GRN, sy: 1.2 });
+    L('aRampR', 312, 596, { shape: 'arrow', rot: 84, size: 14, color: AMB, sy: 1.35 });
+    L('aOrbR', 454, 574, { shape: 'arrow', rot: 90, size: 13, color: ICE, sy: 1.3 });
+    // the locks (eclipse multiball), under the right ramp's arrow
+    [[292, 548], [314, 540], [336, 548]].forEach(([x, y], i) => L('lock' + (i + 1), x, y, { shape: 'circle', size: 6.5, color: AMB }));
+    // jackpot: a long insert in front of the left ramp
+    L('jackpot', 160, 500, { shape: 'rect', size: 6, sx: 2.6, sy: 1, rot: 97, color: GOLD });
+    // the constellation ring (the six modes) round the wizard insert
+    const RC = [238, 432], RR = 56, MC = [[.6, .75, 1], [.55, 1, .95], [1, .42, .35], [.75, .62, 1], [1, .7, .95], [.6, 1, .6]];
+    for (let i = 0; i < 6; i++) { const a = (90 + 60 * i) * D2R; L('mode' + (i + 1), RC[0] + Math.cos(a) * RR, RC[1] + Math.sin(a) * RR, { shape: 'star', size: 11, color: MC[i], rot: 0 }); }
+    L('wizard', RC[0], RC[1], { shape: 'circle', size: 19, color: WHT, glow: .8 });
+    L('extra', 238, 520, { shape: 'circle', size: 8, color: [1, .55, .2] });
+    // the bonus multipliers and shoot again
+    [[196, 292], [224, 300], [252, 300], [280, 292]].forEach(([x, y], i) => L('bx' + (i + 2), x, y, { shape: 'circle', size: 6.5, color: GOLD }));
+    L('shootAgain', 238, 232, { shape: 'tri', size: 11, color: RED, rot: 90 });
+    // in/outlanes, the kickback, the spinner
+    L('inL', 76, 290, { shape: 'arrow', rot: -60, size: 7, color: GOLD }); L('inR', 400, 290, { shape: 'arrow', rot: -120, size: 7, color: GOLD });
+    L('outL', 34, 286, { shape: 'arrow', rot: -90, size: 7, color: RED }); L('outR', 442, 286, { shape: 'arrow', rot: -90, size: 7, color: RED });
+    L('kickback', 34, 190, { shape: 'arrow', rot: 90, size: 9, color: GRN });
+    L('spin', 38, 616, { shape: 'circle', size: 6, color: ICE });
+    // the top lanes
+    [313, 359, 405].forEach((x, i) => L('lane' + (i + 1), x, 912, { shape: 'circle', size: 6, color: GOLD }));
+    // the stand-ups and drops
+    L('t1', 244, 672, { shape: 'circle', size: 5.5, color: GRN }); L('t2', 264, 680, { shape: 'circle', size: 5.5, color: GRN });
+    [[190, 878], [214, 896], [238, 912]].forEach(([x, y], i) => L('u' + (i + 1), x + 13, y - 10, { shape: 'circle', size: 5.5, color: VIO }));
+    [[.23], [.49], [.75]].forEach(([k], i) => { const p = dp(k, 22); L('d' + (i + 1), p[0], p[1], { shape: 'rect', size: 4, sx: 1.6, rot: -24 + 90, color: RED }); });
+    L('orbR', 455, 690, { shape: 'circle', size: 5.5, color: ICE });
+
     return B.T;
   }
   // a light smoothing of a rail path (a few passes of neighbour averaging, ends kept)
@@ -108,5 +144,5 @@
 
   const api = { build, W, H, CX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.PinTable = api;
+  (root.PinTables = root.PinTables || {}).observatory = api; root.PinTable = api;
 })(typeof self !== 'undefined' ? self : this);

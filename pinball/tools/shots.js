@@ -4,7 +4,7 @@
 //   roll:   the ball comes down the inlane and the flipper fires as it rolls (τ ms after it reaches the inlane's bottom)
 const fs = require('fs');
 const P = require('../engine.js'); global.PinPhys = P;
-const TB = require('../table.js');
+const TB = require('../tables/observatory.js');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const sides = (arg('--side', 'both') === 'both' ? ['left', 'right'] : [arg('--side')]);
 const mode = arg('--mode', 'cradle');

@@ -3,7 +3,7 @@
 // node pinball/tools/fan.js [--v 4500] [--svg out.svg]
 const fs = require('fs');
 const P = require('../engine.js'); global.PinPhys = P;
-const TB = require('../table.js');
+const TB = require('../tables/observatory.js');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const V = +arg('--v', 4500);
 function label(ev) {
