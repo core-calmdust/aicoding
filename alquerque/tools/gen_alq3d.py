@@ -29,7 +29,7 @@ from scipy.ndimage import gaussian_filter, distance_transform_edt
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'tafl', 'tools'))
 import gen_tafl3d as G   # noqa: E402
-from gen_tafl3d import C, mix, sm, noise, fbm, grid_xy, warp, Mask, normals, wood, macassar, mop   # noqa: E402
+from gen_tafl3d import C, mix, sm, grid_xy, warp, Mask, normals, mop   # noqa: E402
 
 OUT = os.environ.get('ALQ_OUT') or os.path.join(HERE, '..', 'img')
 os.makedirs(OUT, exist_ok=True)
@@ -37,12 +37,41 @@ G.OUT = OUT
 PV = 'preview' in sys.argv
 
 # ------------------------------------------------------------------ the board's plan (as atlas/models/alquerque.js)
-K = 256                      # px a unit
+K0 = 256                     # px a unit of the 2048 picture
+RES = int(os.environ.get('ALQ_RES', '2'))   # drawn at RES × that (2: 512 px a unit → the 4096 KTX2 for PCs), the look kept the same
+K = K0 * RES
 WB, HB = 7.0, 8.0            # the slab
 NW, NH = int(WB * K), int(HB * K)
 SH = (NH, NW)
 GZ, GW, GL, GR = 4 - 1.02, .29, 5.6, .2      # the trays: axis z = ±GZ, half width, length, corner round
 RAD = .26                    # the slab's corner round
+
+# at RES > 1 the soft, pixel-scaled things (noise, wood, ebony, blurs) are made at the 2048 picture's size and enlarged, so the
+# look is that of the 2048 picture; the hard edges (lines, inlays, joints, from world coordinates) are drawn sharp at full size
+SH0 = (int(HB * K0), int(WB * K0))
+from scipy.ndimage import zoom as _zoom   # noqa: E402
+def _up(x):
+    if RES == 1: return x
+    if x.ndim == 3: return np.dstack([_up(x[..., i]) for i in range(x.shape[2])])
+    return _zoom(x, RES, order=3, mode='nearest')[:SH[0], :SH[1]]
+_noise0, _wood0, _mac0 = G.noise, G.wood, G.macassar
+def noise(shape, s, amp=1.0, wrap=False, aniso=None):
+    if RES > 1 and tuple(shape) == SH: return _up(_noise0(SH0, s, amp, wrap, aniso))
+    return _noise0(shape, s, amp, wrap, aniso)
+def fbm(shape, scales, wrap=False):
+    t = 0
+    for s_, a_ in scales: t = t + noise(shape, s_, a_, wrap)
+    return t
+def wood(shape, *a, **k):
+    if RES > 1 and tuple(shape) == SH: return tuple(_up(v) for v in _wood0(SH0, *a, **k))
+    return _wood0(shape, *a, **k)
+def macassar(shape, *a, **k):
+    if RES > 1 and tuple(shape) == SH: return tuple(_up(v) for v in _mac0(SH0, *a, **k))
+    return _mac0(shape, *a, **k)
+_gf0 = gaussian_filter
+def gaussian_filter(x, sigma, *a, **k):
+    if RES > 1 and x.shape[:2] == SH: sigma = sigma * RES
+    return _gf0(x, sigma, *a, **k)
 
 
 def PX(x): return (x + WB / 2) * K
@@ -143,9 +172,20 @@ def _save(arr, name, q=90):
     print(name, os.path.getsize(p) // 1024, 'KB')
 
 
+SRC = os.environ.get('ALQ_SRC') or '/tmp/alq-src'   # the 4096 colour / normal and 2048 roughness pictures the KTX2 is baked from
+
+
 def export(look, L, nk=1.0, qn=90):
-    """the top: normals from the height (px) at full size, then the 2048 and 1024 squares"""
-    n = normals(L.h, nk)
+    """the top: normals from the height (px of the 2048 picture) at full size, then the squares: 4096 (c, n) / 2048 (r) PNG for the
+    KTX2 in SRC, and the 2048 / 1024 WebP (the stand-ins where KTX2 cannot be read)"""
+    n = normals(L.h * RES, nk)
+    if RES > 1:
+        os.makedirs(SRC, exist_ok=True)
+        def png(arr, name):
+            Image.fromarray(np.clip(arr + .5, 0, 255).astype(np.uint8), 'RGB').save(os.path.join(SRC, name)); print(name, '(png)')
+        png(_resize(L.a, 2048 * RES), f'3d-{look}-c.png')
+        nn = _resize(n, 2048 * RES); nn /= np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-6); png((nn * .5 + .5) * 255, f'3d-{look}-n.png')
+        del nn
     rm = np.dstack([np.full(SH, 255.), np.clip(L.r, 0, 1) * 255, np.clip(L.m, 0, 1) * 255])
     for size, sfx in ((2048, ''), (1024, '-h')):
         _save(_resize(L.a, size), f'3d-{look}-c{sfx}.webp', 90)
@@ -175,10 +215,11 @@ def limestone(shape, base=C('#c6aa78'), sc=1.0, fossils=True):
     a = mix(a, C('#e6d7b4'), np.clip(fbm(shape, [(110 * sc, 1), (30 * sc, .4)]) - 1.0, 0, 1) * .4)   # paler, chalkier clouds
     if fossils:   # shell sections: thin pale arcs with a darker line inside, here and there
         m = Mask(shape, 2); md = Mask(shape, 2)
-        for _ in range(int(70 * shape[0] * shape[1] / 2048 ** 2)):
-            cx, cy = G.rng.uniform(0, shape[1]), G.rng.uniform(0, shape[0]); r = G.rng.uniform(6, 22) * sc; t0 = G.rng.uniform(0, 2 * math.pi); sp = G.rng.uniform(1.4, 2.6)
+        fr = RES if tuple(shape) == SH else 1   # (drawn at RES: the same shells, RES × the pixels)
+        for _ in range(int(70 * shape[0] * shape[1] / 2048 ** 2 / fr ** 2)):
+            cx, cy = G.rng.uniform(0, shape[1]), G.rng.uniform(0, shape[0]); r = G.rng.uniform(6, 22) * sc * fr; t0 = G.rng.uniform(0, 2 * math.pi); sp = G.rng.uniform(1.4, 2.6)
             pts = [(cx + math.cos(t) * r, cy + math.sin(t) * r * .55) for t in np.linspace(t0, t0 + sp, 16)]
-            m.line(pts, 2.2 * sc); md.line([(x + 1, y + 1) for x, y in pts], 1.0 * sc)
+            m.line(pts, 2.2 * sc * fr); md.line([(x + fr, y + fr) for x, y in pts], 1.0 * sc * fr)
         a = mix(a, C('#efe4c8'), m.get() * .55); a = mix(a, C('#8f7448'), md.get() * .35)
     g = G.rng.uniform(0, 1, shape)
     grit = gaussian_filter((g > .9975).astype(np.float32), .7) * 5
@@ -290,7 +331,7 @@ def zellige(col, var=.03, tile=.25, rot=False, gl=.008, seed_=0):
     shade = (hsh(ix, iz, 1) - .5) * 2 * var
     a = np.asarray(col, np.float32)[None, None, :] * (1 + shade)[..., None]
     tx, tz = (hsh(ix, iz, 2) - .5) * .02, (hsh(ix, iz, 3) - .5) * .02
-    h = (tx * (fx - .5) + tz * (fz - .5)) * s * K + noise(SH, 10, .5) + noise(SH, 2.5, .15)
+    h = (tx * (fx - .5) + tz * (fz - .5)) * s * K0 + noise(SH, 10, .5) + noise(SH, 2.5, .15)
     edge = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fz, 1 - fz)) * s   # world units to the tile's edge
     grout = np.clip(1 - (edge - gl / 2) / AA, 0, 1)
     h = h - grout * 2.5 - (np.clip(1 - edge / (gl * 2.2), 0, 1) * 1.2 if gl > 0 else 0)   # the glaze rolls over at the tile's edge
@@ -457,7 +498,7 @@ def astrolabe():
     # the plate: planished brass, turned on the lathe (a faint ring brushing round the middle), warmer tarnish in clouds and at the edge
     rr_ = np.hypot(XW, ZW)
     brush = noise(SH, 0, 1, aniso=(.6, 6))   # (stand-in, replaced by the turned rings)
-    turn = np.sin(rr_ * K * .9 + noise(SH, 40, 2)) * .5 + np.sin(rr_ * K * .37 + 1.3) * .5
+    turn = np.sin(rr_ * K0 * .9 + noise(SH, 40, 2)) * .5 + np.sin(rr_ * K0 * .37 + 1.3) * .5
     a = np.tile(BRASS, SH + (1,)).astype(np.float32) * (1 + .03 * fbm(SH, [(200, 1), (60, .5)]) + .012 * turn)[..., None]
     tarn = np.clip(fbm(SH, [(220, 1), (70, .5)]) * .5 + sm(.5, .0, EDGE) * 1.2 - .3, 0, 1)
     a = mix(a, C('#a27a3c'), tarn * .4)
