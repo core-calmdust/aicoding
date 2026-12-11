@@ -82,6 +82,49 @@ const E = {
   carr: { hp: 14, pts: 800, hw: 22, hh: 10 },
 };
 
+/* ---------------- twin-stick aiming (spec §2) ----------------
+   B + lever (anchor and turn) works on every device. Where there is a second stick the turrets can also be aimed while
+   the ship keeps moving: a pad's right stick, the mouse over the screen on a PC (the guns follow the pointer, a click is
+   the broadside), or a finger dragged on the screen on a phone (a stick that starts where the finger lands). These are
+   read here, outside the seeded state; stepPlayer turns the guns toward what they give. */
+const TWIN = { mode: null, a: 0, mx: 0, my: 0, t: 0, click: 0, live: 0 };
+(function () {
+  const el = () => document.getElementById('disp');
+  let tid = null, tx = 0, ty = 0;
+  const on = () => performance.now() - TWIN.live < 200;   // only while this game is being played
+  addEventListener('pointermove', e => {
+    const d = el(); if (!d || !on()) return;
+    if (e.pointerType === 'mouse') {
+      if (document.body.classList.contains('rot')) return;
+      const r = d.getBoundingClientRect(); if (!r.width) return;
+      const x = (e.clientX - r.left) / r.width * SW, y = (e.clientY - r.top) / r.height * SH - OY;
+      if (x < -20 || x > SW + 20 || y < -40 || y > PH + 40) return;
+      TWIN.mode = 'mouse'; TWIN.mx = x; TWIN.my = y; TWIN.t = performance.now();
+    } else if (e.pointerId === tid) {
+      let dx = e.clientX - tx, dy = e.clientY - ty; if (document.body.classList.contains('rot')) [dx, dy] = [dy, -dx];
+      if (dx * dx + dy * dy > 100) { TWIN.mode = 'touch'; TWIN.a = Math.atan2(dy, dx); TWIN.t = performance.now(); }
+    }
+  }, { passive: true });
+  addEventListener('pointerdown', e => {
+    const d = el(); if (!d || !on() || !d.contains(e.target)) return;
+    if (e.pointerType === 'mouse') { if (TWIN.mode === 'mouse' && e.button === 0) TWIN.click = 1; return; }
+    tid = e.pointerId; tx = e.clientX; ty = e.clientY;
+  });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerId === tid) tid = null; });
+})();
+function readTwin(P) {
+  TWIN.live = performance.now();
+  const ps = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const q of ps) if (q && q.connected && q.axes.length >= 4) {
+    const ax = q.axes[2] || 0, ay = q.axes[3] || 0;
+    if (ax * ax + ay * ay > 0.16) { TWIN.mode = 'pad'; TWIN.a = Math.atan2(ay, ax); TWIN.t = performance.now(); }
+    break;
+  }
+  if (TWIN.mode === 'mouse') return Math.atan2(TWIN.my - P.y, TWIN.mx - P.x);
+  if (TWIN.mode && performance.now() - TWIN.t < 120) return TWIN.a;
+  return null;
+}
+
 const G = {
   id: RECKEY, name: 'IRON ZEPPELIN', screen: 'yoko', w: SW, h: SH, color: '#f29b1d',
   S: null, music: window.ZepMusic, shipC: null,
@@ -98,8 +141,8 @@ const G = {
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   padLabels: { a: 'zBS', b: 'zAim' },
   howKeys(touch) {
-    return touch ? [['✚', 'zMoveL'], ['B + ✚', 'zAimL'], ['A', 'zBSL']]
-      : [['← → ↑ ↓ / WASD', 'zMoveL'], ['X / Shift + ← → ↑ ↓', 'zAimL'], ['Z / Space', 'zBSL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
+    return touch ? [['✚', 'zMoveL'], ['B + ✚', 'zAimL'], ['☝', 'zTwinT'], ['A', 'zBSL']]
+      : [['← → ↑ ↓ / WASD', 'zMoveL'], ['X / Shift + ← → ↑ ↓', 'zAimL'], ['🖱 / R-STICK', 'zTwinM'], ['Z / Space / 🖱 CLICK', 'zBSL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
   },
   tutNote: 'zTutNote',
   logoAt: [160, 58],
@@ -188,22 +231,26 @@ const G = {
     const S = this.S, P = S.P, st = S.st;
     const ix = (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0), iy = (IN.h('d') ? 1 : 0) - (IN.h('u') ? 1 : 0);
     P.anchor = IN.h('b') ? 1 : 0;
+    const tw = this.replaying ? null : readTwin(P);
+    let turn = TURN;
     if (P.anchor) {
       // anchored: the ship settles, the lever turns the turrets
       P.vx *= ANCHOR; P.vy *= ANCHOR;
-      if (ix || iy) P.aimT = Math.atan2(iy, ix);
-    } else {
+      if (ix || iy) { P.aimT = Math.atan2(iy, ix); if (TWIN.mode === 'mouse') TWIN.mode = null; }
+    } else if (tw != null) { P.aimT = tw; turn = TURN * 1.5; }   // the second stick: aim while moving
+    if (!P.anchor) {
       const k = ix && iy ? 0.7071 : 1, mx = VMAX * (st.eng.broken ? 0.55 : 1) * k;
       if (ix) P.vx = clamp(P.vx + ix * ACC, -mx, mx); else P.vx *= DRAG;
       if (iy) P.vy = clamp(P.vy + iy * ACC, -mx, mx); else P.vy *= DRAG;
     }
-    if (P.aimT != null) { const d = angDiff(P.aim, P.aimT); P.aim += clamp(d, -TURN, TURN); if (Math.abs(d) < 0.001) P.aim = P.aimT; }
+    if (P.aimT != null) { const d = angDiff(P.aim, P.aimT); P.aim += clamp(d, -turn, turn); if (Math.abs(d) < 0.001) P.aim = P.aimT; }
     if (Math.abs(P.vx) < 0.02) P.vx = 0; if (Math.abs(P.vy) < 0.02) P.vy = 0;
     P.x = clamp(P.x + P.vx, 48, SW - 44); P.y = clamp(P.y + P.vy, 18, PH - 28);
     if (P.x === 48 || P.x === SW - 44) P.vx = 0; if (P.y === 18 || P.y === PH - 28) P.vy = 0;
     P.prop = (P.prop + (st.eng.broken ? 0 : 1 + Math.abs(P.vx) * 0.5)) % 8;
     // the broadside
-    if (IN.p('a')) { if (S.bs >= 1 && !S.bside) this.broadside(); else Chip.sfx('nope'); }
+    const click = TWIN.click; TWIN.click = 0;
+    if (IN.p('a') || click) { if (S.bs >= 1 && !S.bside) this.broadside(); else Chip.sfx('nope'); }
   },
   // not under control (the stage intro, a new ship coming in): ease to a stop
   drift() { const P = this.S.P; P.vx *= 0.9; P.vy *= 0.9; P.x += P.vx; P.y += P.vy; P.prop = (P.prop + 1) % 8; },
@@ -730,6 +777,8 @@ const G = {
     ctx.save(); ctx.translate(sh[0], OY + sh[1]);
     ctx.beginPath(); ctx.rect(0, 0, SW, PH); ctx.clip();
     this.drawScene();
+    // the mouse sight (twin-stick on a PC)
+    if (TWIN.mode === 'mouse' && S.mode === 'play') { const x = Math.round(TWIN.mx), y = Math.round(TWIN.my), c = (S.frame >> 3) & 1 ? 'l' : 'm'; ring(x, y, 5, '0'); ring(x, y, 4, c); D.rect(x - 8, y, 3, 1, c); D.rect(x + 6, y, 3, 1, c); D.rect(x, y - 8, 1, 3, c); D.rect(x, y + 6, 1, 3, c); }
     ctx.restore();
     this.drawHud(); this.drawGauges();
     if (S.tut) this.drawTutCap();
