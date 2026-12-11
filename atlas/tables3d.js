@@ -210,8 +210,8 @@
     fanorona: { list: ['lambared', 'acacia', 'compo', 'stone', 'palis', 'labra'], get: () => { let v = ls.get('atlas-fanorona-board3'); if (v === 'lamba') v = 'lambared'; return BOARDS.fanorona.list.includes(v) ? v : 'lambared'; }, set: k => ls.set('atlas-fanorona-board3', k) },
     tafl: { list: ['oak', 'royal', 'mono', 'sami', 'oseberg', 'teak'], get: () => { const v = ls.get('atlas-tafl-board3') === 'amber' ? 'teak' : ls.get('atlas-tafl-board3'); return BOARDS.tafl.list.includes(v) ? v : 'oak'; }, set: k => ls.set('atlas-tafl-board3', k) },
     // alquerque (atlas/models/alquerque.js, 2026-12-11): six boards — the first Damascene inlay (the default) + a cloister bench's limestone,
-    // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, overlapping circles of transparent colour (shagreen → rhythm → ultra until 2026-12-11); 'atlas-alquerque-board3'
-    alquerque: { list: ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'overlap'], get: () => { let v = ls.get('atlas-alquerque-board3'); if (v === 'shagreen' || v === 'rhythm' || v === 'ultra') v = 'overlap'; return BOARDS.alquerque.list.includes(v) ? v : 'damascus'; }, set: k => ls.set('atlas-alquerque-board3', k) },
+    // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, a hard-edge supergraphic (shagreen → rhythm → ultra → overlap until 2026-12-11); 'atlas-alquerque-board3'
+    alquerque: { list: ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'hardedge'], get: () => { let v = ls.get('atlas-alquerque-board3'); if (v === 'shagreen' || v === 'rhythm' || v === 'ultra' || v === 'overlap') v = 'hardedge'; return BOARDS.alquerque.list.includes(v) ? v : 'damascus'; }, set: k => ls.set('atlas-alquerque-board3', k) },
     agon: { list: ['victorian', 'folk', 'pietra', 'slate', 'boulle', 'guilloche'],
       get: () => { let v = ls.get('atlas-agon-look3') || ls.get('atlas-agon-look'); if (v === 'malachite') v = 'boulle'; if (v === 'tunbridge') v = 'slate'; return BOARDS.agon.list.includes(v) ? v : 'victorian'; },
       set: k => { ls.set('atlas-agon-look', k); ls.set('atlas-agon-look3', k); } },
@@ -516,7 +516,7 @@
     alhambra: { ja: 'アルハンブラのタイル', en: 'Alhambra tiles', zh: '阿尔罕布拉瓷砖', 'zh-TW': '阿爾罕布拉磁磚', ko: '알함브라 타일', es: 'Alicatado de la Alhambra', fr: 'Zelliges de l’Alhambra', pt: 'Azulejos da Alhambra', de: 'Alhambra-Fliesen', ru: 'Плитка Альгамбры', tr: 'Elhamra çinileri', id: 'Ubin Alhambra', hi: 'अलहम्ब्रा की टाइलें', ar: 'زليج الحمراء' },
     triangles: { ja: '風車のコンポジション', en: 'Pinwheel composition', zh: '风车构成', 'zh-TW': '風車構成', ko: '바람개비 컴포지션', es: 'Composición en molinete', fr: 'Composition en moulinet', pt: 'Composição em cata-vento', de: 'Windrad-Komposition', ru: 'Композиция-вертушка', tr: 'Fırıldak kompozisyonu', id: 'Komposisi kincir', hi: 'फिरकी की रचना', ar: 'تكوين الدوّامة' },
     astrolabe: { ja: 'アストロラーベ', en: 'Astrolabe', zh: '星盘', 'zh-TW': '星盤', ko: '아스트롤라베', es: 'Astrolabio', fr: 'Astrolabe', pt: 'Astrolábio', de: 'Astrolabium', ru: 'Астролябия', tr: 'Usturlap', id: 'Astrolab', hi: 'एस्ट्रोलेब', ar: 'الأسطرلاب' },
-    overlap: { ja: '色の重なり', en: 'Overlapping colours', zh: '色彩的重叠', 'zh-TW': '色彩的重疊', ko: '색의 겹침', es: 'Colores superpuestos', fr: 'Couleurs superposées', pt: 'Cores sobrepostas', de: 'Überlagerte Farben', ru: 'Наложение цветов', tr: 'Üst üste renkler', id: 'Warna bertumpuk', hi: 'रंगों की परतें', ar: 'تراكب الألوان' } },
+    hardedge: { ja: 'ハードエッジ', en: 'Hard edge', zh: '硬边绘画', 'zh-TW': '硬邊繪畫', ko: '하드 에지', es: 'Hard edge', fr: 'Hard edge', pt: 'Hard edge', de: 'Hard Edge', ru: 'Хард-эдж', tr: 'Sert kenar', id: 'Hard edge', hi: 'हार्ड एज', ar: 'الحافة الحادة' } },
   tafl: {   // (atlas/models/tafl.js, 2026-12-10: the first oak board keeps its full game's name)
     oak: { ja: 'ヴァイキング', en: 'Viking', zh: '维京', 'zh-TW': '維京', ko: '바이킹', es: 'Vikingo', fr: 'Viking', pt: 'Viking', de: 'Wikinger', ru: 'Викинги', tr: 'Viking', id: 'Viking', hi: 'वाइकिंग', ar: 'فايكنغ' },
     royal: { ja: 'マカッサル黒檀と金', en: 'Macassar ebony & gold', zh: '望加锡乌木与金', 'zh-TW': '望加錫烏木與金', ko: '마카사르 흑단과 금', es: 'Ébano de Macasar y oro', fr: 'Ébène de Macassar et or', pt: 'Ébano de Macassar e ouro', de: 'Makassar-Ebenholz & Gold', ru: 'Макассарский эбен и золото', tr: 'Makassar abanozu ve altın', id: 'Eboni Makassar & emas', hi: 'मकस्सर आबनूस और सोना', ar: 'أبنوس مكاسر وذهب' },
@@ -889,7 +889,7 @@
     } };
   // alquerque (atlas/models/alquerque.js SETS, 2026-12-11): 'atlas-alquerque-pc3'; never picked → the set the board came with
   PIECES.alquerque = { list: ['brass', 'bone', 'lustre', 'mono', 'astro', 'deco'],
-    get: () => { const v = ls.get('atlas-alquerque-pc3'); if (PIECES.alquerque.list.includes(v)) return v; return { cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', overlap: 'deco' }[BOARDS.alquerque.get()] || 'brass'; },
+    get: () => { const v = ls.get('atlas-alquerque-pc3'); if (PIECES.alquerque.list.includes(v)) return v; return { cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', hardedge: 'deco' }[BOARDS.alquerque.get()] || 'brass'; },
     set: k => ls.set('atlas-alquerque-pc3', k),
     thumb: k => new URL('img/pc3-alquerque-' + k + '.webp?v=1', ME).href,
     names: {
