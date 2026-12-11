@@ -209,7 +209,7 @@
       get over() { return state === 'over'; }, get score() { return score; }, get ball() { return ball; },
     };
   }
-  let audio = window.PinAudio ? window.PinAudio(api) : null;
+  let audio = window.PinAudio ? window.PinAudio(api) : null; api.audio = audio;
 
   /* ---------------- input ---------------- */
   const held = { left: new Set(), right: new Set(), plunger: new Set() };
@@ -246,12 +246,12 @@
   zone.addEventListener('contextmenu', e => e.preventDefault());
 
   /* ---------------- flow ---------------- */
-  let started = false, paused = false;
+  let started = false, paused = false, nPlayers = 1;
   function startGame() {
     if (started) return; started = true; $('title').hidden = true; $('hud').hidden = false; zone.hidden = false;
     if (audio) audio.unlock();
     view.mode = 'play'; view.fly = 1.4;
-    rules.start(1);
+    rules.start(nPlayers);
   }
   function togglePause() { if (!started) return; paused = !paused; $('pause').hidden = !paused; if (audio) audio.pause(paused); }
   $('bStart').onclick = startGame;
@@ -273,7 +273,7 @@
       if (held.plunger.size && started) { plungeK = Math.min(1, plungeK + dt / .9); world.plungerPull(Math.pow(plungeK, .85)); }
       const evs = world.step(dt);
       for (const e of evs) { rules.event(e); if (audio) audio.event(e); if (e.type === 'sw' && e.dev === 'bumper') { const o = mc.bumpers.find(q => q.b.id === e.id); if (o) o.flash = 1; } if (e.type === 'sw' && e.dev === 'target') { const o = mc.targets.find(q => q.t.id === e.id); if (o) o.hit = 1; } }
-      rules.tick(dt, now);
+      rules.tick(dt, now); if (audio) audio.tick();
       if (started && rules.over) gameOver();
     }
     mc.update(world, paused ? 0 : dt, now);

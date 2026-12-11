@@ -15,7 +15,7 @@
   const D2R = Math.PI / 180;
 
   function build() {
-    const B = P.Builder({ W, H, slope: 6.5, balls: 4, drainY: -30, meta: { name: 'table1', CX } });
+    const B = P.Builder({ W, H, slope: 6.5, balls: 4, drainY: -30, meta: { name: 'observatory', CX } });
     const mx = x => 2 * CX - x, mir = p => [mx(p[0]), p[1]];
     const ARC_C = [265, 830], ARC_R = 247;
     const rail3 = (ctrl, n) => { const pts = []; for (let i = 0; i < ctrl.length - 1; i++) { const a = ctrl[i], c = ctrl[i + 1]; for (let k = 0; k < n; k++) { const t = k / n; pts.push([0, 1, 2].map(j => a[j] + (c[j] - a[j]) * t)); } } pts.push(ctrl[ctrl.length - 1].slice()); return smooth(pts); };
@@ -25,7 +25,7 @@
     // the right side rail, the top arch, the left side rail down to the left orbit's bulge (it turns a ball coming down the orbit
     // out into the playfield), the bulge's lower face (the drop targets) down to the left outlane
     B.wall([[512, 20], [512, 830]].concat(arch.slice(1)).concat([[18, 760], [18, 572], [22, 540], [36, 512], [58, 490], [70, 480], [64, 466]]), { r: 2, mat: 'metal', h: 60, style: 'rail' });
-    B.wall([[64, 466], [24, 376], [16, 345]], { r: 2, mat: 'metal', h: 40, style: 'rail' });
+    B.wall([[64, 466], [26, 384], [17, 360], [16, 345]], { r: 2, mat: 'metal', h: 40, style: 'rail' });
     // the shooter lane's inner wall (open at the top: the ball runs on into the arch), the one-way gate over it
     B.wall([[476, 20], [476, 790]], { r: 2, mat: 'wood', h: 40, style: 'lane' });
     B.gate('g_shooter', [476, 806], [512, 806], { dir: -1 });
@@ -34,14 +34,14 @@
     B.flipper('fl', 157, 170, { side: 'left' });
     B.flipper('fr', mx(157), 170, { side: 'right' });
     // the outer outlane walls, curving to the drain
-    const outW = [[16, 345], [16, 120], [40, 66], [92, 40]];
+    const outW = [[16, 345], [16, 110], [26, 64], [60, 30], [100, 20]];
     B.wall(outW, { r: 2, mat: 'metal', h: 40, style: 'apron' }); B.wall(outW.map(mir), { r: 2, mat: 'metal', h: 40, style: 'apron' });
     // the separators: a post on top, the inlane side curving to the flipper base, the outlane side down to the drain
     const sep = [[52, 352], [52, 272], [58, 252], [74, 238], [150, 190]];
     B.wall(sep, { r: 2, mat: 'metal', h: 32, style: 'guide' }); B.wall(sep.map(mir), { r: 2, mat: 'metal', h: 32, style: 'guide' });
-    const sepO = [[52, 272], [52, 120], [76, 68]];
+    const sepO = [[52, 272], [52, 110], [64, 84]];
     B.wall(sepO, { r: 2, mat: 'metal', h: 32, style: 'guide' }); B.wall(sepO.map(mir), { r: 2, mat: 'metal', h: 32, style: 'guide' });
-    B.post(52, 356, 5.5, { style: 'rubberPost' }); B.post(mx(52), 356, 5.5, { style: 'rubberPost' });
+    B.post(53, 355, 4.8, { style: 'rubberPost' }); B.post(mx(53), 355, 4.8, { style: 'rubberPost' });
     // slingshots: the kicking rubber (top → bottom-inner); rubber round the other two sides
     const sA = [98, 352], sB = [98, 284], sC = [150, 254];
     B.sling('slingL', sA, sC); B.band([sA, sB, sC], { r: 3.2, posts: true, pr: 5 });
@@ -58,6 +58,7 @@
     B.post(70, 590, 6, { style: 'rubberPost' });
     B.wall([[70, 590], [110, 574]], { r: 2, mat: 'metal', h: 32, style: 'guide' });
     B.spinner('spin', [20, 650], [58, 650]);
+    B.rollover('orbL', 38, 700);
     // three drop targets on the bulge's face (it faces the right flipper)
     const dn = [76 / 83.1, -34 / 83.1], dp = (k, off) => [64 + (24 - 64) * k + dn[0] * off, 466 + (376 - 466) * k + dn[1] * off];
     [[.12, .34], [.38, .6], [.64, .86]].forEach(([k0, k1], i) => B.drop('d' + (i + 1), dp(k0, 5), dp(k1, 5), { bank: 'L' }));
@@ -69,13 +70,13 @@
     B.rail('rampL', { entry: { a: lrB, b: lrA }, path: rail3([[152, 612, 0], [142, 690, 24], [130, 780, 48], [142, 868, 68], [182, 932, 80], [250, 964, 86], [330, 964, 86], [394, 940, 84], [440, 890, 80], [462, 820, 74], [464, 740, 66], [462, 640, 56], [460, 540, 46], [452, 452, 34], [432, 392, 20], [414, 362, 10]], 6), exit: { at: [401, 344], dir: -97 * D2R, k: .35 }, style: 'clear', wireFrom: .55 });
 
     /* ---- the centre: the scoop, the stand-ups, the right ramp ---- */
-    B.wall([[184, 700], [183, 770], [194, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
-    B.wall([[228, 700], [229, 770], [218, 792]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
-    B.wall([[194, 792], [206, 798], [218, 792]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
-    B.post(184, 696, 5, { style: 'rubberPost' }); B.post(228, 696, 5, { style: 'rubberPost' });
-    B.scoop('scoop', 207, 772, { r: 20, vmax: 3800, eject: [-101 * D2R, 1250] });
-    B.target('t1', [236, 686], [252, 691]);
-    B.target('t2', [256, 694], [272, 699]);
+    B.wall([[184, 700], [183, 770], [196, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
+    B.wall([[234, 700], [234, 768], [222, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
+    B.wall([[196, 794], [209, 801], [222, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
+    B.post(184, 696, 5, { style: 'rubberPost' }); B.post(234, 696, 5, { style: 'rubberPost' });
+    B.scoop('scoop', 209, 774, { r: 20, vmax: 3800, eject: [-101 * D2R, 1250] });
+    B.target('t1', [244, 690], [259, 695]);
+    B.target('t2', [263, 698], [278, 703]);
     // the right ramp: its mouth faces the left flipper
     const rrA = [283, 650], rrB = [347, 664];
     B.wall([[273, 632], rrA, [281, 726]], { r: 2, mat: 'plastic', h: 30, style: 'rampSide' });
@@ -108,7 +109,7 @@
     L('aOrbL', 38, 548, { shape: 'arrow', rot: 92, size: 13, color: ICE, sy: 1.3 });
     L('aDrop', 112, 398, { shape: 'arrow', rot: 156, size: 12, color: RED, sy: 1.25 });
     L('aRampL', 154, 548, { shape: 'arrow', rot: 97, size: 14, color: GOLD, sy: 1.35 });
-    L('aScoop', 206, 648, { shape: 'arrow', rot: 91, size: 13, color: VIO, sy: 1.3 });
+    L('aScoop', 209, 648, { shape: 'arrow', rot: 91, size: 13, color: VIO, sy: 1.3 });
     L('aTgt', 254, 640, { shape: 'arrow', rot: 88, size: 11, color: GRN, sy: 1.2 });
     L('aRampR', 312, 596, { shape: 'arrow', rot: 84, size: 14, color: AMB, sy: 1.35 });
     L('aOrbR', 454, 574, { shape: 'arrow', rot: 90, size: 13, color: ICE, sy: 1.3 });
@@ -132,7 +133,7 @@
     // the top lanes
     [313, 359, 405].forEach((x, i) => L('lane' + (i + 1), x, 912, { shape: 'circle', size: 6, color: GOLD }));
     // the stand-ups and drops
-    L('t1', 244, 672, { shape: 'circle', size: 5.5, color: GRN }); L('t2', 264, 680, { shape: 'circle', size: 5.5, color: GRN });
+    L('t1', 250, 676, { shape: 'circle', size: 5.5, color: GRN }); L('t2', 270, 684, { shape: 'circle', size: 5.5, color: GRN });
     [[190, 878], [214, 896], [238, 912]].forEach(([x, y], i) => L('u' + (i + 1), x + 13, y - 10, { shape: 'circle', size: 5.5, color: VIO }));
     [[.23], [.49], [.75]].forEach(([k], i) => { const p = dp(k, 22); L('d' + (i + 1), p[0], p[1], { shape: 'rect', size: 4, sx: 1.6, rot: -24 + 90, color: RED }); });
     L('orbR', 455, 690, { shape: 'circle', size: 5.5, color: ICE });

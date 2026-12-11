@@ -29,6 +29,7 @@ html, body { margin: 0; height: 100%; background: #0b0a0f; overflow: hidden; col
 @media (pointer: coarse) { .keys .pc { display: none; } .keys .sp { display: inline; } }
 #fps { position: fixed; right: 6px; bottom: 6px; z-index: 9; font: 11px monospace; color: #8f8; font-style: normal; }
 @media (min-aspect-ratio: 1/1) {
+  #hud { grid-template-columns: 1fr 1fr; }
   #dmd { position: fixed; right: 2vw; top: 50%; transform: translateY(-50%); width: min(26vw, 440px); }
 }
 @media (max-aspect-ratio: 1/1) { #dmd { width: min(56vw, 360px); } }

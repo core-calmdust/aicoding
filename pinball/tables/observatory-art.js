@@ -118,7 +118,7 @@
 
     // 7) the lanes' small engraved labels
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
-    label('ORBIT', 38, 522, R(5)); label('ORBIT', 454, 548, R(5)); label('TELESCOPE', 154, 520, R(4.6)); label('DOME', 206, 622, R(5)); label('ECLIPSE', 312, 572, R(4.8));
+    label('ORBIT', 38, 522, R(5)); label('ORBIT', 454, 548, R(5)); label('TELESCOPE', 154, 520, R(4.6)); label('DOME', 209, 622, R(5)); label('ECLIPSE', 312, 572, R(4.8));
     label('2×', 196, 280, R(4.2)); label('3×', 224, 288, R(4.2)); label('4×', 252, 288, R(4.2)); label('5×', 280, 280, R(4.2));
     label('SHOOT AGAIN', 238, 214, R(4.4)); label('KICKBACK', 34, 172, R(3.4)); label('EXTRA', 238, 506, R(4.2)); label('JACKPOT', 160, 486, R(4.2));
     g.restore();
@@ -216,7 +216,7 @@
     const brass = mats.brass, copper = new THREE.MeshStandardMaterial({ color: 0xb87a48, metalness: 1, roughness: .32 });
     const patina = new THREE.MeshStandardMaterial({ color: 0x5f9a86, metalness: .4, roughness: .5 });
     /* the dome */
-    const dome = new THREE.Group(); dome.position.copy(P(206, 832, 0)); pf.add(dome);
+    const dome = new THREE.Group(); dome.position.copy(P(209, 834, 0)); pf.add(dome);
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(30 * S, 31 * S, 16 * S, 40, 1, true), mats.wood); drum.position.y = 8 * S; dome.add(drum);
     const drumTop = new THREE.Mesh(new THREE.TorusGeometry(30.5 * S, 1.4 * S, 8, 40), brass); drumTop.rotation.x = Math.PI / 2; drumTop.position.y = 16 * S; dome.add(drumTop);
     const cupola = new THREE.Group(); cupola.position.y = 16 * S; dome.add(cupola);
@@ -286,6 +286,7 @@
         toys,
       },
       modes: MODES, modeNames: MODE_NAMES, CONST,
+      music: 'audio/bgm-observatory-temp.mp3',   // provisional music (from the owner); the final one will replace it
     };
   }
   (root.PinArt = root.PinArt || {}).observatory = make;
