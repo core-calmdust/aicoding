@@ -829,7 +829,7 @@ const RULES = {
     st => st.p[3].c.length >= 2,
   ] },
 };
-const IMG = '../images/icons/solitaire.svg';
+const IMG = '../../images/icons/solitaire.svg';
 const L = () => A.LANG, T = v => (RT[L()] || RT.en)[v] || RT.en[v];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let cur = null; const tours = {}, mounts = {};
