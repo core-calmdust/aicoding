@@ -178,6 +178,14 @@ const PADMAP = {
   nes: [[0, 'b'], [2, 'b'], [1, 'a'], [3, 'a'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
   md: [[2, 'a'], [0, 'b'], [1, 'c'], [4, 'x'], [3, 'y'], [5, 'z'], [8, 'mode'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
 };
+// a game can lay the face buttons out like its arcade original (games.js padFace)
+function padMap() {
+  const base = PADMAP[game.sys], f = game.padFace;
+  if (!f) return base;
+  const out = base.filter(([, n]) => !(n in f));
+  for (const n of ['a', 'b', 'c']) if (f[n]) for (const i of f[n]) out.push([i, n]);
+  return out;
+}
 let padPrev = {};
 function readPads() {
   const out = [new Set(), new Set()];
@@ -185,7 +193,7 @@ function readPads() {
   let port = 0;
   for (const p of gps) {
     if (!p || port > 1) continue;
-    const s = out[port], map = PADMAP[game.sys];
+    const s = out[port], map = padMap();
     for (const [i, n] of map) if (p.buttons[i] && p.buttons[i].pressed) s.add(n);
     const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
     if (ax < -0.45) s.add('l'); if (ax > 0.45) s.add('r'); if (ay < -0.45) s.add('u'); if (ay > 0.45) s.add('d');
@@ -405,6 +413,7 @@ function keyRows() {
   let rows;
   if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), k('Z Space')], ['B ' + lbl('b'), k('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')], ['X Y Z', k('Q W E')]];
+  if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
   rows.push([T('menu'), k('Esc P')]);
   if (canFull) rows.push([T('fsKey'), k('F')]);
   return `<div class="keys"><b>${esc(T('keys'))} · ${esc(T('gamepad'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div>`;
