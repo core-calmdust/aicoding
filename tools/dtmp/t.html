@@ -7,5 +7,6 @@ o.push(E.daily('2026-12-11', 'e').a, E.daily('2026-12-11', 'h').a, E.daily('2026
 // a fixed generate: does one call depend on what came before?
 const cfg = Object.assign({}, E.DAILY.m, { kind: 'sym' });
 for (let i = 0; i < 3; i++) { const J = E.generate(12345, cfg, 30); o.push(J ? J.a : 'null'); }
+for (const d of ['2026-12-12','2026-12-13','2026-12-14','2027-01-01']) for (const k of ['e','m','h']) o.push(E.daily(d, k).a);
 window.OUT = o.join('\n');
 </script>
