@@ -1,0 +1,150 @@
+/* PETTANTAN! (Mega Drive) — VDP access: registers, a DMA queue run in V-blank, palettes, plane maps, pad, small helpers. */
+#include "md.h"
+
+volatile u16 vframe;
+u16 pal_buf[64];
+u8 pal_dirty;
+static volatile u8 vflag;
+static u8 disp_on;
+
+void vdp_reg(u8 r, u8 v) { VDP_CTRL = 0x8000 | ((u16)r << 8) | v; }
+void vdp_vram_addr(u16 a) { VDP_CTRLL = 0x40000000UL | ((u32)(a & 0x3FFF) << 16) | (a >> 14); }
+void vdp_cram_addr(u16 a) { VDP_CTRLL = 0xC0000000UL | ((u32)(a & 0x3FFF) << 16); }
+void vdp_vsram_addr(u16 a) { VDP_CTRLL = 0x40000010UL | ((u32)(a & 0x3FFF) << 16); }
+
+/* ---- DMA ---- */
+static u16 dma_cmd_lo;   /* the second half of a DMA command is written from RAM (68000 prefetch caveat) */
+static void dma_go(u32 cmd, const void *src, u16 words) {
+  u32 s = (u32)src >> 1;
+  vdp_reg(19, words & 0xFF); vdp_reg(20, words >> 8);
+  vdp_reg(21, s & 0xFF); vdp_reg(22, (s >> 8) & 0xFF); vdp_reg(23, (s >> 16) & 0x7F);
+  VDP_CTRL = cmd >> 16;
+  dma_cmd_lo = cmd & 0xFFFF;
+  VDP_CTRL = *(volatile u16 *)&dma_cmd_lo;
+}
+/* a DMA source must not cross a 128 KB boundary: split there */
+static void dma_any(u8 kind, u16 dst, const void *src, u16 words) {
+  while (words) {
+    u32 a = (u32)src, room = (0x20000 - (a & 0x1FFFF)) >> 1;
+    u16 n = words > room ? (u16)room : words;
+    u32 cmd = kind == 0 ? 0x40000080UL | ((u32)(dst & 0x3FFF) << 16) | (dst >> 14)
+            : kind == 1 ? 0xC0000080UL | ((u32)(dst & 0x3FFF) << 16)
+            : 0x40000090UL | ((u32)(dst & 0x3FFF) << 16);
+    vdp_reg(15, 2);
+    dma_go(cmd, src, n);
+    words -= n; dst += n * 2; src = (const u8 *)src + n * 2;
+  }
+}
+void vdp_dma_now(u16 dst, const void *src, u16 words) { dma_any(0, dst, src, words); }
+
+#define DQ_N 48
+static struct { u8 kind; u16 dst; const void *src; u16 words; } dq[DQ_N];
+static u8 dq_n;
+static void dq_add(u8 kind, u16 dst, const void *src, u16 words) {
+  if (!words) return;
+  if (dq_n >= DQ_N) { vdp_flush(); }
+  dq[dq_n].kind = kind; dq[dq_n].dst = dst; dq[dq_n].src = src; dq[dq_n].words = words; dq_n++;
+}
+void vdp_dma_vram(u16 dst, const void *src, u16 words) { dq_add(0, dst, src, words); }
+void vdp_dma_cram(u16 dst, const void *src, u16 words) { dq_add(1, dst, src, words); }
+void vdp_dma_vsram(u16 dst, const void *src, u16 words) { dq_add(2, dst, src, words); }
+void vdp_flush(void) {
+  u8 i;
+  for (i = 0; i < dq_n; i++) dma_any(dq[i].kind, dq[i].dst, dq[i].src, dq[i].words);
+  dq_n = 0;
+}
+
+void vdp_fill(u16 dst, u16 bytes, u8 val) {   /* plain writes (no DMA fill: simpler and safe everywhere) */
+  u16 w = ((u16)val << 8) | val, n;
+  vdp_reg(15, 2); vdp_vram_addr(dst);
+  for (n = 0; n < (bytes >> 1); n++) VDP_DATA = w;
+}
+
+void vdp_display(u8 on) { disp_on = on; vdp_reg(1, on ? 0x74 : 0x34); }
+
+void vdp_init(void) {
+  static const u8 regs[] = {
+    0x14,       /* 0: H-int off, normal colour */
+    0x34,       /* 1: display off, V-int on, DMA on, V28, mode 5 */
+    VR_PLANEA >> 10, VR_WINDOW >> 10, VR_PLANEB >> 13, VR_SAT >> 9, 0x00,
+    0x00,       /* 7: backdrop colour 0 */
+    0x00, 0x00, 0xFF,
+    0x00,       /* 11: full-screen scroll */
+    0x81,       /* 12: H40, no shadow/highlight */
+    VR_HSCROLL >> 10, 0x00,
+    0x02,       /* 15: auto-increment */
+    0x01,       /* 16: 64×32 planes */
+    0x00,       /* 17: window H */
+    0x02,       /* 18: window = the top two rows (the HUD) */
+  };
+  u8 i; u16 n;
+  (void)VDP_CTRL;
+  for (i = 0; i < sizeof regs; i++) vdp_reg(i, regs[i]);
+  /* clear VRAM, CRAM, VSRAM */
+  vdp_vram_addr(0); for (n = 0; n < 0x8000; n++) VDP_DATA = 0;
+  vdp_cram_addr(0); for (n = 0; n < 64; n++) VDP_DATA = 0;
+  vdp_vsram_addr(0); for (n = 0; n < 40; n++) VDP_DATA = 0;
+  for (n = 0; n < 64; n++) pal_buf[n] = 0;
+}
+
+void pal_set(u8 i, u16 c) { pal_buf[i] = c; pal_dirty = 1; }
+void pal_load(u8 p, const u16 *src) { u8 i; for (i = 0; i < 16; i++) pal_buf[p * 16 + i] = src[i]; pal_dirty = 1; }
+
+void set_map(u16 base, u8 x, u8 y, u16 attr) { vdp_vram_addr(base + ((u16)y * PLANE_W + x) * 2); VDP_DATA = attr; }
+void put_map_row(u16 base, u8 x, u8 y, const u16 *src, u8 n) {
+  vdp_vram_addr(base + ((u16)y * PLANE_W + x) * 2);
+  while (n--) VDP_DATA = *src++;
+}
+
+/* ---- V-blank ---- */
+extern void game_vblank(void);   /* sprite table, scroll, sound: everything that must land in the blank */
+void vint(void) {
+  vframe++;
+  if (vflag) {   /* the main loop finished its frame: push its DMA queue and palettes */
+    if (pal_dirty) { dma_any(1, 0, pal_buf, 64); pal_dirty = 0; }
+    vdp_flush();
+    game_vblank();
+    vflag = 0;
+  }
+  extern void snd_vblank(void);
+  snd_vblank();
+}
+void wait_vblank(void) {
+  vflag = 1;
+  while (vflag) { }
+}
+
+/* ---- pad (3- and 6-button) ---- */
+u16 pad_h, pad_p, pad_r;
+u8 pad6;
+void pad_read(void) {
+  u8 a, b; u16 v = 0, old = pad_h;
+  PAD1_DATA = 0x40; __asm__ volatile("nop\n nop");
+  a = PAD1_DATA;                 /* ? 1 C B R L D U */
+  PAD1_DATA = 0x00; __asm__ volatile("nop\n nop");
+  b = PAD1_DATA;                 /* ? 0 S A 0 0 D U */
+  v = (~a & 0x3F) | ((~b & 0x30) << 2);
+  /* 6-button: two more toggles show X Y Z MODE */
+  PAD1_DATA = 0x40; __asm__ volatile("nop\n nop"); PAD1_DATA = 0x00; __asm__ volatile("nop\n nop");
+  PAD1_DATA = 0x40; __asm__ volatile("nop\n nop"); PAD1_DATA = 0x00; __asm__ volatile("nop\n nop");
+  b = PAD1_DATA;
+  if ((b & 0x0F) == 0) {          /* a 6-button pad answers with the low bits clear */
+    PAD1_DATA = 0x40; __asm__ volatile("nop\n nop");
+    a = PAD1_DATA;               /* ? 1 C B M X Y Z */
+    v |= ((~a & 0x01) << 10) | ((~a & 0x02) << 8) | ((~a & 0x04) << 6) | ((~a & 0x08) << 8);
+    pad6 = 1;
+  }
+  PAD1_DATA = 0x40;
+  pad_h = v; pad_p = v & ~old; pad_r = old & ~v;
+}
+
+/* ---- small helpers ---- */
+void *memcpy(void *d, const void *s, u32 n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
+void *memset(void *d, int c, u32 n) { u8 *a = d; while (n--) *a++ = (u8)c; return d; }
+u32 rnd32(u32 *seed) { u32 x = *seed; x ^= x << 13; x ^= x >> 17; x ^= x << 5; *seed = x ? x : 0x9E3779B9UL; return *seed; }
+void crash(void) {
+  /* a red screen: something went badly wrong */
+  vdp_cram_addr(0); VDP_DATA = 0x000E;
+  vdp_reg(7, 0);
+  for (;;) { }
+}

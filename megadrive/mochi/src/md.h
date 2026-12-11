@@ -1,0 +1,89 @@
+/* PETTANTAN! (Mega Drive) — hardware definitions and the small runtime shared by every module. */
+#ifndef MD_H
+#define MD_H
+typedef unsigned char u8; typedef signed char s8;
+typedef unsigned short u16; typedef signed short s16;
+typedef unsigned long u32; typedef signed long s32;
+#define NULL ((void *)0)
+
+#define VDP_DATA   (*(volatile u16 *)0xC00000)
+#define VDP_DATAL  (*(volatile u32 *)0xC00000)
+#define VDP_CTRL   (*(volatile u16 *)0xC00004)
+#define VDP_CTRLL  (*(volatile u32 *)0xC00004)
+#define VDP_HV     (*(volatile u16 *)0xC00008)
+#define PSG_PORT   (*(volatile u8 *)0xC00011)
+#define Z80_BUSREQ (*(volatile u16 *)0xA11100)
+#define Z80_RESET  (*(volatile u16 *)0xA11200)
+#define Z80_RAM    ((volatile u8 *)0xA00000)
+#define YM_A0      (*(volatile u8 *)0xA04000)
+#define YM_D0      (*(volatile u8 *)0xA04001)
+#define YM_A1      (*(volatile u8 *)0xA04002)
+#define YM_D1      (*(volatile u8 *)0xA04003)
+#define IO_VER     (*(volatile u8 *)0xA10001)
+#define PAD1_DATA  (*(volatile u8 *)0xA10003)
+#define PAD1_CTRL  (*(volatile u8 *)0xA10009)
+#define SRAM_CTRL  (*(volatile u8 *)0xA130F1)
+#define SRAM       ((volatile u8 *)0x200001)    /* odd bytes: SRAM[i*2] */
+
+/* VRAM map (H40, 64×32 planes) */
+#define VR_PLANEA  0xC000
+#define VR_WINDOW  0xD000
+#define VR_PLANEB  0xE000
+#define VR_SAT     0xF000
+#define VR_HSCROLL 0xF400
+#define PLANE_W    64
+
+#define TILE_ATTR(pal, pri, vf, hf, idx) ((u16)(((pri) << 15) | ((pal) << 13) | ((vf) << 12) | ((hf) << 11) | (idx)))
+
+/* pad bits (active high after read) */
+#define B_UP 0x0001
+#define B_DN 0x0002
+#define B_LF 0x0004
+#define B_RT 0x0008
+#define B_B  0x0010
+#define B_C  0x0020
+#define B_A  0x0040
+#define B_ST 0x0080
+#define B_X  0x0100
+#define B_Y  0x0200
+#define B_Z  0x0400
+#define B_MD 0x0800
+
+/* runtime (vdp.c) */
+void vdp_init(void);
+void vdp_reg(u8 r, u8 v);
+void vdp_vram_addr(u16 a);
+void vdp_cram_addr(u16 a);
+void vdp_vsram_addr(u16 a);
+void vdp_dma_vram(u16 dst, const void *src, u16 words);     /* queued: runs in the next V-blank */
+void vdp_dma_cram(u16 dst, const void *src, u16 words);
+void vdp_dma_vsram(u16 dst, const void *src, u16 words);
+void vdp_dma_now(u16 dst, const void *src, u16 words);      /* now (display off or in V-blank) */
+void vdp_fill(u16 dst, u16 bytes, u8 val);
+void vdp_display(u8 on);
+void vdp_flush(void);                                        /* run the DMA queue (V-blank) */
+void wait_vblank(void);
+void set_map(u16 base, u8 x, u8 y, u16 attr);
+void put_map_row(u16 base, u8 x, u8 y, const u16 *src, u8 n);
+extern volatile u16 vframe;
+extern u16 pal_buf[64];
+extern u8 pal_dirty;
+void pal_set(u8 i, u16 c);
+void pal_load(u8 p, const u16 *src);
+
+/* pad (pad.c) */
+extern u16 pad_h, pad_p, pad_r;   /* held, pressed this frame, released */
+void pad_read(void);
+extern u8 pad6;
+
+/* misc */
+void *memcpy(void *d, const void *s, u32 n);
+void *memset(void *d, int c, u32 n);
+void crash(void);
+u32 rnd32(u32 *seed);
+s16 isin(u16 a);     /* a: 0..1023 = 0..2pi, returns -256..256 */
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define SGN(x) ((x) > 0 ? 1 : (x) < 0 ? -1 : 0)
+#endif

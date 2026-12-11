@@ -1,0 +1,16 @@
+#!/bin/sh
+# PETTANTAN! (Mega Drive / Genesis) — build the ROM. Needs gcc-m68k-linux-gnu (apt) and node.
+#   sh megadrive/mochi/build.sh            -> megadrive/mochi/pettantan.bin
+#   TEST=plan.txt sh build.sh              -> a test build that plays the inputs in plan.txt (tools/run-emu.sh)
+set -e
+cd "$(dirname "$0")"
+CC=m68k-linux-gnu-gcc
+mkdir -p build
+CFLAGS="-m68000 -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata"
+if [ -n "$TEST" ]; then node tools/testplan.js "$TEST" > build/testplan.h; CFLAGS="$CFLAGS -DTESTPLAN=\"testplan.h\" -Ibuild"; fi
+OBJS=""
+for s in src/crt0.s src/lib68k.s; do o=build/$(basename $s .s).o; $CC -m68000 -c $s -o $o; OBJS="$OBJS $o"; done
+for c in src/*.c data/*.c; do [ -f "$c" ] || continue; o=build/$(basename $c .c).o; $CC $CFLAGS -c $c -o $o; OBJS="$OBJS $o"; done
+$CC -m68000 -nostdlib -T src/link.ld -o build/rom.elf $OBJS -Wl,-Map=build/rom.map -Wl,--build-id=none -Wl,-z,noexecstack
+m68k-linux-gnu-objcopy -O binary build/rom.elf ${OUT:-pettantan.bin}
+node tools/fixrom.js ${OUT:-pettantan.bin}

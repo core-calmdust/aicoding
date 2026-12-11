@@ -1,0 +1,111 @@
+
+Discarded input sections
+
+ .comment       0x00000000       0x2c build/main.o
+ .note.GNU-stack
+                0x00000000        0x0 build/main.o
+ .comment       0x00000000       0x2c build/vdp.o
+ .note.GNU-stack
+                0x00000000        0x0 build/vdp.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+rom              0x00000000         0x00400000         xr
+ram              0x00ff0000         0x0000fe00         xrw
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+LOAD build/crt0.o
+LOAD build/lib68k.o
+LOAD build/main.o
+LOAD build/vdp.o
+
+.text           0x00000000      0xcc8
+ *(.text.vectors)
+ .text.vectors  0x00000000      0x100 build/crt0.o
+                0x00000100                        . = 0x100
+ *(.text.header)
+ .text.header   0x00000100      0x100 build/crt0.o
+                0x00000200                        . = 0x200
+ *(.text .text.*)
+ .text          0x00000200       0x74 build/crt0.o
+                0x00000200                _start
+ .text          0x00000274       0xb0 build/lib68k.o
+                0x00000274                __mulsi3
+                0x00000296                __udivsi3
+                0x000002a2                __umodsi3
+                0x000002b0                __divsi3
+                0x000002dc                __modsi3
+ .text          0x00000324        0x8 build/main.o
+                0x00000324                game_vblank
+                0x00000326                snd_vblank
+                0x00000328                isin
+ .text.startup  0x0000032c       0xc0 build/main.o
+                0x0000032c                main
+ .text          0x000003ec      0x8a8 build/vdp.o
+                0x000005ea                vdp_reg
+                0x00000606                vdp_vram_addr
+                0x00000632                vdp_cram_addr
+                0x00000650                vdp_vsram_addr
+                0x0000066e                vdp_dma_now
+                0x0000068c                vdp_flush
+                0x000006e8                vdp_dma_vsram
+                0x0000077c                vdp_dma_vram
+                0x0000080c                vdp_dma_cram
+                0x000008a0                vdp_fill
+                0x000008fc                vdp_display
+                0x00000912                vdp_init
+                0x00000998                pal_set
+                0x000009b6                pal_load
+                0x000009e2                set_map
+                0x00000a2a                put_map_row
+                0x00000a96                vint
+                0x00000b02                wait_vblank
+                0x00000b14                pad_read
+                0x00000bfc                memcpy
+                0x00000c20                memset
+                0x00000c40                rnd32
+                0x00000c78                crash
+ *(.rodata .rodata.*)
+ .rodata        0x00000c94       0x20 build/main.o
+ .rodata        0x00000cb4       0x13 build/vdp.o
+                0x00000cc8                        . = ALIGN (0x2)
+ *fill*         0x00000cc7        0x1 
+                0x00000cc8                        __data_load = LOADADDR (.data)
+
+.data           0x00ff0000        0x0 load address 0x00000cc8
+                0x00ff0000                        __data_start = .
+ *(.data .data.*)
+ .data          0x00ff0000        0x0 build/crt0.o
+ .data          0x00ff0000        0x0 build/lib68k.o
+ .data          0x00ff0000        0x0 build/main.o
+ .data          0x00ff0000        0x0 build/vdp.o
+                0x00ff0000                        . = ALIGN (0x2)
+                0x00ff0000                        __data_end = .
+
+.bss            0x00ff0000      0x272 load address 0x00000cc8
+                0x00ff0000                        __bss_start = .
+ *(.bss .bss.* COMMON)
+ .bss           0x00ff0000        0x0 build/crt0.o
+ .bss           0x00ff0000        0x0 build/lib68k.o
+ .bss           0x00ff0000        0x0 build/main.o
+ .bss           0x00ff0000      0x271 build/vdp.o
+                0x00ff0000                pad6
+                0x00ff0002                pad_r
+                0x00ff0004                pad_p
+                0x00ff0006                pad_h
+                0x00ff0008                pal_dirty
+                0x00ff000a                pal_buf
+                0x00ff008a                vframe
+                0x00ff0272                        . = ALIGN (0x2)
+ *fill*         0x00ff0271        0x1 
+                0x00ff0272                        __bss_end = .
+                0x00000cc8                        __rom_end = (LOADADDR (.data) + SIZEOF (.data))
+
+/DISCARD/
+ *(.comment)
+ *(.note*)
+ *(.eh_frame*)
+OUTPUT(build/rom.elf elf32-m68k)
