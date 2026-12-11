@@ -73,5 +73,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'alquerque': 'board/alquerque',
   'fanorona': 'board/fanorona',
   'ugolki': 'board/ugolki',
+  'cube4': 'board/cube4',
   /*MOVED-END*/
 });

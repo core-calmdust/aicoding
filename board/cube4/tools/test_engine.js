@@ -80,7 +80,7 @@ const G = E.geo();
   ok(!bad.length, `lessons: ${LS.lessons.length} lessons, ${qs} questions, every answer set is the engine's` + (bad.length ? ' — ' + bad.join(' / ') : ''));
   const langs = Object.keys(LS.text); ok(langs.length === 14 && langs.every(l => Object.keys(LS.text.ja).every(k => LS.text[l][k])), `lessons: texts in ${langs.length} languages, none missing`); }
 // the rules course: each page's position is legal and its answers are right
-{ global.window = {}; require('../../atlas/rules/cube4.js'); const R = window.AtlasRules.cube4; const badR = [];
+{ global.window = {}; require('../../../atlas/rules/cube4.js'); const R = window.AtlasRules.cube4; const badR = [];
   R.STEPS.forEach((st, i) => { const pos = E.Pos.from(1, st.m); if (pos.mv.length !== st.m.length) badR.push(i + ' illegal');
     if (st.act === 'win' && (pos.threats(1, true).join() !== st.ok.join() || pos.threats(2, false).length)) badR.push(i + ' win');
     if (st.act === 'block' && pos.threats(2, true).join() !== st.ok.join()) badR.push(i + ' block');
