@@ -82,7 +82,7 @@ LOAD build/stdata.o
 LOAD build/texts.o
 LOAD build/title.o
 
-.text           0x00000000    0xa535a
+.text           0x00000000    0xa51fe
  *(.text.vectors)
  .text.vectors  0x00000000      0x100 build/crt0.o
                 0x00000100                        . = 0x100
@@ -188,285 +188,288 @@ LOAD build/title.o
                 0x00012298                scr_entry_draw
                 0x0001274c                scr_gameover_draw
  *fill*         0x00012bf6        0x2 
- .text          0x00012bf8     0x17a2 build/snd.o
-                0x0001379a                snd_init
-                0x00013b66                snd_play
-                0x00013c68                snd_stop
-                0x00013c9e                snd_sfx
-                0x00013e2a                snd_tempo
-                0x00013e34                snd_pause
-                0x00013e3e                snd_playing
-                0x00013e46                snd_vblank
- *fill*         0x0001439a        0x2 
- .text          0x0001439c      0x82a build/spr.o
-                0x0001439c                spr_init
-                0x000143e4                spr_flush_cache
-                0x00014410                spr_begin
-                0x0001441e                spr_count
-                0x00014426                spr_end
-                0x0001449e                spr_tile
-                0x0001456c                spr_frame
-                0x0001490c                spr_rot
-                0x000149b8                spr_char
-                0x00014a62                spr_text
- *fill*         0x00014bc6        0x2 
- .text          0x00014bc8     0x15ba build/story.o
-                0x00014f1a                scr_story_enter
-                0x00014f6e                scr_story_step
-                0x0001521c                scr_story_draw
- *fill*         0x00016182        0x2 
- .text          0x00016184      0x9da build/vdp.o
-                0x00016382                vdp_reg
-                0x0001639e                vdp_vram_addr
-                0x000163ca                vdp_cram_addr
-                0x000163e8                vdp_vsram_addr
-                0x00016406                vdp_dma_now
-                0x00016424                vdp_flush
-                0x00016480                vdp_dma_cram
-                0x00016514                vdp_dma_vsram
-                0x000165a8                vdp_dma_vram
-                0x00016638                vdp_fill
-                0x00016694                vdp_display
-                0x000166aa                vdp_init
-                0x00016730                pal_set
-                0x0001674e                pal_load
-                0x0001677a                set_map
-                0x000167c2                put_map_row
-                0x0001682e                map_queue
-                0x000168c8                map_queue1
-                0x000168f0                vint
-                0x00016a10                wait_vblank
-                0x00016a22                pad_read
-                0x00016b0a                rnd32
-                0x00016b42                crash
- *fill*         0x00016b5e        0x2 
- .text          0x00016b60        0x0 build/gfx.o
- .text          0x00016b60        0x0 build/music.o
- .text          0x00016b60        0x0 build/stages.o
- .text          0x00016b60        0x0 build/stdata.o
- .text          0x00016b60        0x0 build/texts.o
- .text          0x00016b60        0x0 build/title.o
+ .text          0x00012bf8     0x194a build/snd.o
+                0x000138e6                snd_init
+                0x00013cb2                snd_play
+                0x00013db4                snd_stop
+                0x00013dea                snd_sfx
+                0x00013f76                snd_tempo
+                0x00013f80                snd_pause
+                0x00013f8a                snd_playing
+                0x00013f92                snd_vblank
+ *fill*         0x00014542        0x2 
+ .text          0x00014544      0x82a build/spr.o
+                0x00014544                spr_init
+                0x0001458c                spr_flush_cache
+                0x000145b8                spr_begin
+                0x000145c6                spr_count
+                0x000145ce                spr_end
+                0x00014646                spr_tile
+                0x00014714                spr_frame
+                0x00014ab4                spr_rot
+                0x00014b60                spr_char
+                0x00014c0a                spr_text
+ *fill*         0x00014d6e        0x2 
+ .text          0x00014d70     0x15ba build/story.o
+                0x000150c2                scr_story_enter
+                0x00015116                scr_story_step
+                0x000153c4                scr_story_draw
+ *fill*         0x0001632a        0x2 
+ .text          0x0001632c      0x9da build/vdp.o
+                0x0001652a                vdp_reg
+                0x00016546                vdp_vram_addr
+                0x00016572                vdp_cram_addr
+                0x00016590                vdp_vsram_addr
+                0x000165ae                vdp_dma_now
+                0x000165cc                vdp_flush
+                0x00016628                vdp_dma_cram
+                0x000166bc                vdp_dma_vsram
+                0x00016750                vdp_dma_vram
+                0x000167e0                vdp_fill
+                0x0001683c                vdp_display
+                0x00016852                vdp_init
+                0x000168d8                pal_set
+                0x000168f6                pal_load
+                0x00016922                set_map
+                0x0001696a                put_map_row
+                0x000169d6                map_queue
+                0x00016a70                map_queue1
+                0x00016a98                vint
+                0x00016bb8                wait_vblank
+                0x00016bca                pad_read
+                0x00016cb2                rnd32
+                0x00016cea                crash
+ *fill*         0x00016d06        0x2 
+ .text          0x00016d08        0x0 build/gfx.o
+ .text          0x00016d08        0x0 build/music.o
+ .text          0x00016d08        0x0 build/stages.o
+ .text          0x00016d08        0x0 build/stdata.o
+ .text          0x00016d08        0x0 build/texts.o
+ .text          0x00016d08        0x0 build/title.o
  *(.rodata .rodata.*)
- .rodata        0x00016b60       0x40 build/canvas.o
+ .rodata        0x00016d08       0x40 build/canvas.o
  .rodata.str1.1
-                0x00016ba0      0x45c build/draw.o
+                0x00016d48      0x45c build/draw.o
                                 0x156 (size before relaxing)
- .rodata        0x00016ffc       0x3c build/draw.o
+ .rodata        0x000171a4       0x3c build/draw.o
  .rodata.str1.1
-                0x00017038       0x28 build/game.o
- .rodata        0x00017038       0x10 build/game.o
- .rodata        0x00017048      0x200 build/phys.o
-                0x00017048                SIN256
- .rodata        0x00017248       0x50 build/save.o
+                0x000171e0       0x28 build/game.o
+ .rodata        0x000171e0       0x10 build/game.o
+ .rodata        0x000171f0      0x200 build/phys.o
+                0x000171f0                SIN256
+ .rodata        0x000173f0       0x50 build/save.o
  .rodata.str1.1
-                0x00017298       0x28 build/save.o
+                0x00017440       0x28 build/save.o
  .rodata.str1.1
-                0x00017298      0x24e build/screens.o
- .rodata        0x00017298       0x97 build/screens.o
- .rodata        0x0001732f       0x11 build/snd.o
+                0x00017440      0x24e build/screens.o
+ .rodata        0x00017440       0x97 build/screens.o
+ .rodata        0x000174d7       0x11 build/snd.o
  .rodata.str1.1
-                0x00017340       0x28 build/story.o
- .rodata        0x00017340       0x1c build/story.o
- .rodata        0x0001735c       0x13 build/vdp.o
- *fill*         0x0001736f        0x1 
- .rodata        0x00017370    0x5594e build/gfx.o
-                0x00017370                LEVEL_GFX
-                0x0003cc70                DANGO_TILES
-                0x0003cd10                MISC_TILES
-                0x0003d2b0                FONT_CHARS
-                0x0003d2f0                FONT_TILES
-                0x0003e270                ROT_BASE
-                0x0003e504                SPR_FRAMES
-                0x0003ef54                SPR_PARTS
-                0x000403e4                SPR_TILES
-                0x0006cba4                PAL_SPR
-                0x0006cbe4                LIDX
-                0x0006cc64                LETTER_MD
- .rodata        0x0006ccbe     0xb6f9 build/music.o
-                0x0006ccbe                SND_DRUM_OFF
-                0x0006ccd6                SND_TRI
-                0x0006cdd6                SND_Z80
-                0x0006ce1b                SND_PATCH
-                0x0006ce9d                SND_SIN
-                0x0006cf9d                SND_PSGV
-                0x0006cfad                SND_TLV
-                0x0006cfbe                SND_NOISE
-                0x0006cfde                SND_TRINC
-                0x0006d15e                SND_PSGP
-                0x0006d2de                SND_FNUM
-                0x0006d45e                SND_SFX
-                0x0006d8c6                SND_SONG
-                0x0007744c                SND_INST
-                0x0007783c                SND_SEQ
- *fill*         0x000783b7        0x1 
- .rodata        0x000783b8      0xb0c build/stages.o
-                0x000783b8                BONUS_DANGO
-                0x00078450                BONUS_BOUNCE
-                0x00078458                BONUS_PADS
-                0x00078464                STAGE_DEFS
+                0x000174e8       0x28 build/story.o
+ .rodata        0x000174e8       0x1c build/story.o
+ .rodata        0x00017504       0x13 build/vdp.o
+ *fill*         0x00017517        0x1 
+ .rodata        0x00017518    0x5594e build/gfx.o
+                0x00017518                LEVEL_GFX
+                0x0003ce18                DANGO_TILES
+                0x0003ceb8                MISC_TILES
+                0x0003d458                FONT_CHARS
+                0x0003d498                FONT_TILES
+                0x0003e418                ROT_BASE
+                0x0003e6ac                SPR_FRAMES
+                0x0003f0fc                SPR_PARTS
+                0x0004058c                SPR_TILES
+                0x0006cd4c                PAL_SPR
+                0x0006cd8c                LIDX
+                0x0006ce0c                LETTER_MD
+ .rodata        0x0006ce66     0x9fa5 build/music.o
+                0x0006ce66                SND_DRUM_OFF
+                0x0006ce7e                SND_TRI
+                0x0006cf7e                SND_Z80
+                0x0006cfc3                SND_IPATCH
+                0x0006d06b                SND_PATCH
+                0x0006d155                SND_SIN
+                0x0006d255                SND_PSGT
+                0x0006d265                SND_PSGV
+                0x0006d275                SND_TLV
+                0x0006d286                SND_NOISE
+                0x0006d2a6                SND_TRINC
+                0x0006d426                SND_PSGP
+                0x0006d5a6                SND_FNUM
+                0x0006d726                SND_SFX
+                0x0006db8e                SND_SONG
+                0x00075ea0                SND_INST
+                0x00076290                SND_SEQ
+ *fill*         0x00076e0b        0x1 
+ .rodata        0x00076e0c      0xb0c build/stages.o
+                0x00076e0c                BONUS_DANGO
+                0x00076ea4                BONUS_BOUNCE
+                0x00076eac                BONUS_PADS
+                0x00076eb8                STAGE_DEFS
  .rodata.str1.1
-                0x00078ec4       0x58 build/stages.o
- .rodata        0x00078ec4    0x1b142 build/stdata.o
-                0x00078ec4                ST_IMG
-                0x0007902c                ST_PART
-                0x000795ec                ST_SPRT
-                0x0008bc0c                ST_SCENE
-                0x0008bdbe                ST_DIFF
-                0x0008d0c6                ST_MAP
-                0x0008fc86                ST_BGT
-                0x00093c86                ST_PAL
- .rodata        0x00094006     0x2bd6 build/texts.o
-                0x00094006                TX_CAST_JA
-                0x0009401e                TX_TUT_JA
-                0x00094096                TX_TUT_EN
-                0x0009410e                TX_QUOTE_JA
-                0x00094122                TX_QUOTE_EN
-                0x00094136                TX_TEAR
-                0x0009414e                TX_SERVE
-                0x00094166                TX_ENDING
-                0x0009417e                TX_OPENING_JA
-                0x000941ae                TX_OPENING_EN
-                0x000941de                TX_tut9_2_en
-                0x000941e0                TX_tut9_1_en
-                0x00094224                TX_tut9_0_en
-                0x0009426e                TX_tut9_2_ja
-                0x00094270                TX_tut9_1_ja
-                0x00094294                TX_tut9_0_ja
-                0x000942ae                TX_tut8_2_en
-                0x000942ba                TX_tut8_1_en
-                0x00094306                TX_tut8_0_en
-                0x0009434c                TX_tut8_2_ja
-                0x0009434e                TX_tut8_1_ja
-                0x0009436e                TX_tut8_0_ja
-                0x00094392                TX_tut7_2_en
-                0x00094394                TX_tut7_1_en
-                0x000943e0                TX_tut7_0_en
-                0x00094424                TX_tut7_2_ja
-                0x00094426                TX_tut7_1_ja
-                0x00094448                TX_tut7_0_ja
-                0x00094464                TX_tut6_2_en
-                0x00094466                TX_tut6_1_en
-                0x0009448a                TX_tut6_0_en
-                0x000944d4                TX_tut6_2_ja
-                0x000944d6                TX_tut6_1_ja
-                0x000944f4                TX_tut6_0_ja
-                0x0009450e                TX_tut5_2_en
-                0x00094510                TX_tut5_1_en
-                0x0009455a                TX_tut5_0_en
-                0x000945a0                TX_tut5_2_ja
-                0x000945a2                TX_tut5_1_ja
-                0x000945ba                TX_tut5_0_ja
-                0x000945d6                TX_tut4_2_en
-                0x000945d8                TX_tut4_1_en
-                0x000945ec                TX_tut4_0_en
-                0x00094632                TX_tut4_2_ja
-                0x00094634                TX_tut4_1_ja
-                0x0009464a                TX_tut4_0_ja
-                0x00094666                TX_tut3_2_en
-                0x00094668                TX_tut3_1_en
-                0x0009467e                TX_tut3_0_en
-                0x000946c8                TX_tut3_2_ja
-                0x000946ca                TX_tut3_1_ja
-                0x000946dc                TX_tut3_0_ja
-                0x000946f8                TX_tut2_2_en
-                0x000946fa                TX_tut2_1_en
-                0x000946fc                TX_tut2_0_en
-                0x00094736                TX_tut2_2_ja
-                0x00094738                TX_tut2_1_ja
-                0x0009473a                TX_tut2_0_ja
-                0x0009475c                TX_tut1_2_en
-                0x0009475e                TX_tut1_1_en
-                0x00094760                TX_tut1_0_en
-                0x000947a0                TX_tut1_2_ja
-                0x000947a2                TX_tut1_1_ja
-                0x000947a4                TX_tut1_0_ja
-                0x000947c8                TX_tut0_2_en
-                0x000947ca                TX_tut0_1_en
-                0x000947cc                TX_tut0_0_en
-                0x00094814                TX_tut0_2_ja
-                0x00094816                TX_tut0_1_ja
-                0x00094818                TX_tut0_0_ja
-                0x00094838                TX_cast5_ja
-                0x00094842                TX_cast4_ja
-                0x0009484c                TX_cast3_ja
-                0x00094856                TX_cast2_ja
-                0x00094860                TX_cast1_ja
-                0x0009486a                TX_cast0_ja
-                0x00094872                TX_digits_ja
-                0x00094888                TX_tear_ja
-                0x0009488e                TX_serve_ja
-                0x00094896                TX_sig_ja
-                0x000948a2                TX_round_ja
-                0x000948be                TX_q4_ja
-                0x000948e0                TX_q3_ja
-                0x000948fe                TX_q2_ja
-                0x00094924                TX_q1_ja
-                0x0009493e                TX_q0_ja
-                0x00094962                TX_q4_en
-                0x0009499c                TX_q3_en
-                0x000949d8                TX_q2_en
-                0x00094a12                TX_q1_en
-                0x00094a50                TX_q0_en
-                0x00094a90                TX_tear_2_ja
-                0x00094ab0                TX_tear_1_ja
-                0x00094ad2                TX_tear_0_ja
-                0x00094af6                TX_tear_2_en
-                0x00094b3a                TX_tear_1_en
-                0x00094b7e                TX_tear_0_en
-                0x00094bc0                TX_serve_2_ja
-                0x00094bde                TX_serve_1_ja
-                0x00094c02                TX_serve_0_ja
-                0x00094c24                TX_serve_2_en
-                0x00094c6c                TX_serve_1_en
-                0x00094caa                TX_serve_0_en
-                0x00094cec                TX_end_2_ja
-                0x00094d0c                TX_end_1_ja
-                0x00094d2a                TX_end_0_ja
-                0x00094d4a                TX_end_2_en
-                0x00094d8e                TX_end_1_en
-                0x00094dd4                TX_end_0_en
-                0x00094e1c                TX_op3_2_ja
-                0x00094e34                TX_op3_1_ja
-                0x00094e54                TX_op3_0_ja
-                0x00094e6e                TX_op2_2_ja
-                0x00094e8e                TX_op2_1_ja
-                0x00094eb2                TX_op2_0_ja
-                0x00094ed6                TX_op1_2_ja
-                0x00094ef8                TX_op1_1_ja
-                0x00094f10                TX_op1_0_ja
-                0x00094f30                TX_op0_2_ja
-                0x00094f4e                TX_op0_1_ja
-                0x00094f6e                TX_op0_0_ja
-                0x00094f7a                TX_op3_2_en
-                0x00094f9e                TX_op3_1_en
-                0x00094fde                TX_op3_0_en
-                0x00095014                TX_op2_2_en
-                0x00095050                TX_op2_1_en
-                0x00095094                TX_op2_0_en
-                0x000950d4                TX_op1_2_en
-                0x0009510c                TX_op1_1_en
-                0x0009513c                TX_op1_0_en
-                0x00095180                TX_op0_2_en
-                0x000951bc                TX_op0_1_en
-                0x00095202                TX_op0_0_en
-                0x0009523a                TX_title_ja
-                0x0009524a                JP_GLYPH
-                0x000969aa                FONT_IDX
-                0x00096a2a                FONT_BITS
- .rodata        0x00096bdc     0x4770 build/title.o
-                0x00096bdc                TITLE_MAP_EN
-                0x00097004                TITLE_TILES_EN
-                0x00098fe4                TITLE_MAP_JA
-                0x0009940c                TITLE_TILES_JA
-                0x0009b30c                TITLE_PAL
+                0x00077918       0x58 build/stages.o
+ .rodata        0x00077918    0x1b142 build/stdata.o
+                0x00077918                ST_IMG
+                0x00077a80                ST_PART
+                0x00078040                ST_SPRT
+                0x0008a660                ST_SCENE
+                0x0008a812                ST_DIFF
+                0x0008bb1a                ST_MAP
+                0x0008e6da                ST_BGT
+                0x000926da                ST_PAL
+ .rodata        0x00092a5a     0x2bd6 build/texts.o
+                0x00092a5a                TX_CAST_JA
+                0x00092a72                TX_TUT_JA
+                0x00092aea                TX_TUT_EN
+                0x00092b62                TX_QUOTE_JA
+                0x00092b76                TX_QUOTE_EN
+                0x00092b8a                TX_TEAR
+                0x00092ba2                TX_SERVE
+                0x00092bba                TX_ENDING
+                0x00092bd2                TX_OPENING_JA
+                0x00092c02                TX_OPENING_EN
+                0x00092c32                TX_tut9_2_en
+                0x00092c34                TX_tut9_1_en
+                0x00092c78                TX_tut9_0_en
+                0x00092cc2                TX_tut9_2_ja
+                0x00092cc4                TX_tut9_1_ja
+                0x00092ce8                TX_tut9_0_ja
+                0x00092d02                TX_tut8_2_en
+                0x00092d0e                TX_tut8_1_en
+                0x00092d5a                TX_tut8_0_en
+                0x00092da0                TX_tut8_2_ja
+                0x00092da2                TX_tut8_1_ja
+                0x00092dc2                TX_tut8_0_ja
+                0x00092de6                TX_tut7_2_en
+                0x00092de8                TX_tut7_1_en
+                0x00092e34                TX_tut7_0_en
+                0x00092e78                TX_tut7_2_ja
+                0x00092e7a                TX_tut7_1_ja
+                0x00092e9c                TX_tut7_0_ja
+                0x00092eb8                TX_tut6_2_en
+                0x00092eba                TX_tut6_1_en
+                0x00092ede                TX_tut6_0_en
+                0x00092f28                TX_tut6_2_ja
+                0x00092f2a                TX_tut6_1_ja
+                0x00092f48                TX_tut6_0_ja
+                0x00092f62                TX_tut5_2_en
+                0x00092f64                TX_tut5_1_en
+                0x00092fae                TX_tut5_0_en
+                0x00092ff4                TX_tut5_2_ja
+                0x00092ff6                TX_tut5_1_ja
+                0x0009300e                TX_tut5_0_ja
+                0x0009302a                TX_tut4_2_en
+                0x0009302c                TX_tut4_1_en
+                0x00093040                TX_tut4_0_en
+                0x00093086                TX_tut4_2_ja
+                0x00093088                TX_tut4_1_ja
+                0x0009309e                TX_tut4_0_ja
+                0x000930ba                TX_tut3_2_en
+                0x000930bc                TX_tut3_1_en
+                0x000930d2                TX_tut3_0_en
+                0x0009311c                TX_tut3_2_ja
+                0x0009311e                TX_tut3_1_ja
+                0x00093130                TX_tut3_0_ja
+                0x0009314c                TX_tut2_2_en
+                0x0009314e                TX_tut2_1_en
+                0x00093150                TX_tut2_0_en
+                0x0009318a                TX_tut2_2_ja
+                0x0009318c                TX_tut2_1_ja
+                0x0009318e                TX_tut2_0_ja
+                0x000931b0                TX_tut1_2_en
+                0x000931b2                TX_tut1_1_en
+                0x000931b4                TX_tut1_0_en
+                0x000931f4                TX_tut1_2_ja
+                0x000931f6                TX_tut1_1_ja
+                0x000931f8                TX_tut1_0_ja
+                0x0009321c                TX_tut0_2_en
+                0x0009321e                TX_tut0_1_en
+                0x00093220                TX_tut0_0_en
+                0x00093268                TX_tut0_2_ja
+                0x0009326a                TX_tut0_1_ja
+                0x0009326c                TX_tut0_0_ja
+                0x0009328c                TX_cast5_ja
+                0x00093296                TX_cast4_ja
+                0x000932a0                TX_cast3_ja
+                0x000932aa                TX_cast2_ja
+                0x000932b4                TX_cast1_ja
+                0x000932be                TX_cast0_ja
+                0x000932c6                TX_digits_ja
+                0x000932dc                TX_tear_ja
+                0x000932e2                TX_serve_ja
+                0x000932ea                TX_sig_ja
+                0x000932f6                TX_round_ja
+                0x00093312                TX_q4_ja
+                0x00093334                TX_q3_ja
+                0x00093352                TX_q2_ja
+                0x00093378                TX_q1_ja
+                0x00093392                TX_q0_ja
+                0x000933b6                TX_q4_en
+                0x000933f0                TX_q3_en
+                0x0009342c                TX_q2_en
+                0x00093466                TX_q1_en
+                0x000934a4                TX_q0_en
+                0x000934e4                TX_tear_2_ja
+                0x00093504                TX_tear_1_ja
+                0x00093526                TX_tear_0_ja
+                0x0009354a                TX_tear_2_en
+                0x0009358e                TX_tear_1_en
+                0x000935d2                TX_tear_0_en
+                0x00093614                TX_serve_2_ja
+                0x00093632                TX_serve_1_ja
+                0x00093656                TX_serve_0_ja
+                0x00093678                TX_serve_2_en
+                0x000936c0                TX_serve_1_en
+                0x000936fe                TX_serve_0_en
+                0x00093740                TX_end_2_ja
+                0x00093760                TX_end_1_ja
+                0x0009377e                TX_end_0_ja
+                0x0009379e                TX_end_2_en
+                0x000937e2                TX_end_1_en
+                0x00093828                TX_end_0_en
+                0x00093870                TX_op3_2_ja
+                0x00093888                TX_op3_1_ja
+                0x000938a8                TX_op3_0_ja
+                0x000938c2                TX_op2_2_ja
+                0x000938e2                TX_op2_1_ja
+                0x00093906                TX_op2_0_ja
+                0x0009392a                TX_op1_2_ja
+                0x0009394c                TX_op1_1_ja
+                0x00093964                TX_op1_0_ja
+                0x00093984                TX_op0_2_ja
+                0x000939a2                TX_op0_1_ja
+                0x000939c2                TX_op0_0_ja
+                0x000939ce                TX_op3_2_en
+                0x000939f2                TX_op3_1_en
+                0x00093a32                TX_op3_0_en
+                0x00093a68                TX_op2_2_en
+                0x00093aa4                TX_op2_1_en
+                0x00093ae8                TX_op2_0_en
+                0x00093b28                TX_op1_2_en
+                0x00093b60                TX_op1_1_en
+                0x00093b90                TX_op1_0_en
+                0x00093bd4                TX_op0_2_en
+                0x00093c10                TX_op0_1_en
+                0x00093c56                TX_op0_0_en
+                0x00093c8e                TX_title_ja
+                0x00093c9e                JP_GLYPH
+                0x000953fe                FONT_IDX
+                0x0009547e                FONT_BITS
+ .rodata        0x00095630     0x4770 build/title.o
+                0x00095630                TITLE_MAP_EN
+                0x00095a58                TITLE_TILES_EN
+                0x00097a38                TITLE_MAP_JA
+                0x00097e60                TITLE_TILES_JA
+                0x00099d60                TITLE_PAL
  *(.zbank)
- *fill*         0x0009b34c     0x4cb4 
- .zbank         0x000a0000     0x535a build/music.o
+ *fill*         0x00099da0     0x6260 
+ .zbank         0x000a0000     0x51fd build/music.o
                 0x000a0000                SND_DRUMS
-                0x000a535a                        . = ALIGN (0x2)
-                0x000a535a                        __data_load = LOADADDR (.data)
+                0x000a51fe                        . = ALIGN (0x2)
+ *fill*         0x000a51fd        0x1 
+                0x000a51fe                        __data_load = LOADADDR (.data)
 
-.data           0x00ff0000       0x1c load address 0x000a535a
+.data           0x00ff0000       0x1c load address 0x000a51fe
                 0x00ff0000                        __data_start = .
  *(.data .data.*)
  .data          0x00ff0000        0x0 build/crt0.o
@@ -493,7 +496,7 @@ LOAD build/title.o
                 0x00ff001c                        . = ALIGN (0x2)
                 0x00ff001c                        __data_end = .
 
-.bss            0x00ff001c     0xfa1c load address 0x000a5376
+.bss            0x00ff001c     0xfa1c load address 0x000a521a
                 0x00ff001c                        __bss_start = .
  *(.bss .bss.* COMMON)
  .bss           0x00ff001c        0x0 build/crt0.o
@@ -541,7 +544,7 @@ LOAD build/title.o
  .bss           0x00fffa38        0x0 build/title.o
                 0x00fffa38                        . = ALIGN (0x2)
                 0x00fffa38                        __bss_end = .
-                0x000a5376                        __rom_end = (LOADADDR (.data) + SIZEOF (.data))
+                0x000a521a                        __rom_end = (LOADADDR (.data) + SIZEOF (.data))
 
 /DISCARD/
  *(.comment)

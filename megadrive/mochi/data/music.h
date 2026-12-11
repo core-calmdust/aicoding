@@ -5,7 +5,7 @@
 typedef struct { u16 vol, arp, pit, duty; u8 d, mode, rel, arpx; } SndInst;
 typedef struct { const u8 *data; u16 len; s16 loop; u16 ch[8]; } SndSong;
 typedef struct { const u8 *data; u16 ch[3]; u8 pri; } SndSfx;
-typedef struct { u8 fb, m1, t1, m2, t2, m3, t3, m4, t4, lvl; } FmPatch;
+typedef struct { u8 algfb; u8 op[4][6]; u8 car; } FmPatch;
 extern const u8 SND_SEQ[];
 extern const SndInst SND_INST[];
 #define N_SONGS 13
@@ -14,11 +14,10 @@ extern const SndSong SND_SONG[];
 extern const SndSfx SND_SFX[];
 extern const u16 SND_FNUM[192], SND_PSGP[192], SND_TRINC[192];
 extern const u16 SND_NOISE[16];
-extern const u8 SND_TLV[16], SND_PSGV[16];
+extern const u8 SND_TLV[16], SND_PSGV[16], SND_PSGT[16];
 extern const s8 SND_SIN[256];
-extern const FmPatch SND_PATCH[13];
-#define PATCH_V 4
-#define PATCH_SAW 12
+extern const FmPatch SND_PATCH[9];
+extern const u8 SND_IPATCH[][2];
 #define Z80_VARS 0x1f00
 #define Z80_TRIPAGE 0x1b
 extern const u8 SND_Z80[69];
