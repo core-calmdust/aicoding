@@ -330,23 +330,49 @@ const story = {
   echo: [['V1', 'P1', 14, 6, 0, 'vecho']],
 };
 
+/* ---------------- the driving arrangement (stages, boss, final) ----------------
+   こあ 2026-12-11「並木学ばりにかっこいい感じ」: the 90s shooter sound — fast, a gritty synth bass pumping sixteenths in
+   octaves on the saw, the triangle hitting the roots under it in a 3-3-2 push, syncopated chord stabs (fast arpeggio
+   chords on the anticipations), a pulse "brass" stabbing the chord tones, a busy 16th-hat groove with a ghosted snare,
+   and leads that run in sixteenths and land ahead of the beat. Fusion colour in the charts (maj7 on the flat sixth,
+   the dorian sixth, lydian runs). */
+ins('sawb', { vol: [14, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] });
+ins('sawbL', Object.assign(sus([14, 13, 12, 11, 11, 10, 10, 10, 9], [5, 3, 1, 0])));
+ins('stab', { vol: [12, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1, 0], duty: [2, 2, 1] });
+const GROOVE = 'T8 h16 h16 s8 h16 T16 h8 T8 s8 h16 g16';
+const GROOVE2 = 'T8 h16 T16 s8 h16 g16 T16 h16 T8 s8 o8';
+const FILL = 'T8 s16 s16 s16 s16 x16 x16 R4 S8 S8';
+function drive(o) {
+  const t16 = o.t16, chart = o.intro + ' ' + o.A + ' ' + o.B, bars = chart.trim().split(/\s+/).length, steps = bars * 16;
+  const lead = express(o.lead), intro = o.intro.trim().split(/\s+/).length;
+  return {
+    t16,
+    P1: lead,
+    P2: accomp(chart, sec([[intro, ['F--F--F-F--F-F--']], [8, o.arpA || ['F--F--F-..F-F-F-', '0.12.34.5.43.21.']], [8, o.arpB || ['F--F--F-F--F-F--', 'F-F-.F-F.F-F-F--']]]), { base: o.accBase || 52, vol: o.accVol || 7, mask: leadMask(lead, t16, steps), scale: o.scale, from: intro * 16 }),
+    T: '@tbass q7 ' + bassline(chart, o.tri || ['1-----1-----1-a-', '1-----1-----8-5-'], o.triBase || 33),
+    V1: '',
+    V2: '@stab ' + gen(chart, o.stab || ['..5..3..5..5.3..', '..5..3...5..8...'], o.stabBase || 62).replace(/=(\d+)/g, (m, n) => 'v' + (o.stabVol || 9) + ' =' + n),
+    S: '@sawb ' + bassline(chart, o.bass || ['1818181818181818', '18181818181818a8'], o.bassBase || 45),
+    drums: o.drums || ('T8 h16 h16 s8 h16 T16 h8 T8 s8 h16 h16 | ' + FILL + ' | L [' + GROOVE + ' | ' + GROOVE2 + ']3 ' + GROOVE + ' | ' + FILL + ' | [' + GROOVE + ' | ' + GROOVE2 + ']3 ' + GROOVE + ' | T8 s16 s16 s8 s16 s16 Z4 S8 c8'),
+    echo: [['V1', 'P1', o.echoT || 9, 6, 0, 'vecho']],
+  };
+}
+
 /* =====================================================================================================
-   STAGE 1 — "Albatross Rising" (G minor, 129 bpm). A march out over the cloud sea: the tune leaps up an octave and
-   comes down in steps; brass answers on the half bar; snare drags into every second bar.
+   STAGE 1 — "Albatross Rising" (G minor, 150 bpm). Out over the cloud sea at full speed: the tune climbs in eighths
+   and breaks into a lydian run over the E-flat major seventh; the octave bass never lets up.
    ===================================================================================================== */
-const S1A = 'Gm Eb Bb F Gm Eb Cm D', S1B = 'Eb F Dm Gm Cm D Eb D';
-const s1Lead = 'o5 g4 d8 g8 b-4. a8 | o5 g4 f8 e-8 b-2 | o5 f4 d8 f8 b-4 o6 d4 | o6 c2. r4 | o5 g4 d8 g8 b-4 o6 d4 | o6 e-4. d8 c4 o5 b-4 | o5 a8 b-8 o6 c8 d8 e-4 c4 | o6 d2 o5 f+4 a4 |' +
-  'o5 b-4. g8 e-4 g4 | o5 a4. f8 c4 f4 | o5 f8 g8 a8 b-8 o6 c4 o5 a4 | o5 b-2 g4 d4 | o5 e-4. f8 g4 c4 | o5 f+4. g8 a4 d4 | o5 g8 a8 b-8 o6 c8 d4 e-4 | o6 d2 o5 a4 f+4';
-const st1 = tune({
-  t16: 7, intro: 'Gm Gm', A: S1A, B: S1B, scale: SCALE(7, HMIN),
+const S1A = 'Gm Ebmaj7 F Dm Cm7 Dm7 Ebmaj7 D7', S1B = 'Ebmaj7 F Dm7 Gm Cm7 F Bbmaj7 D7';
+const s1Lead = 'o5 d8 g8 a8 b-8 o6 d8. c16 o5 b-8 a8 | o5 b-4. g8 d4 o6 d4 | o6 c8 o5 a8 f8 a8 o6 c8 f8 e-8 c8 | o6 d4. c16 o5 b-16 a2 |' +
+  'o5 g8 b-8 o6 e-8 g8 f8 e-8 d8 c8 | o6 d4 f8 a8 g8 f8 e8 d8 | o6 e-8 f8 g8 b-8 a8 g8 f8 d8 | o6 f+2 a4 c4 |' +
+  'o6 g4. f8 e-8 d8 b-4 | o6 c4. d8 e-8 f8 a4 | o6 a8 g8 f8 e8 d8 c8 o5 a8 o6 c8 | o6 d2 o5 b-8 o6 c8 d8 f8 |' +
+  'o6 e-4. d8 c8 o5 b-8 g4 | o5 a8 o6 c8 f8 a8 g8 f8 e-8 c8 | o6 d8 f8 a8 b-8 a8 f8 d8 o5 a8 | o6 a2 f+4 d4';
+const st1 = drive({
+  t16: 6, intro: 'Gm Gm', A: S1A, B: S1B, scale: SCALE(7, MIN),
   lead: 'r1 r1 | L @lead v13 ~2,4 ' + s1Lead,
-  bass: ['1.1.5.1.8.1.5.1.', '1.1.5.1.8.5.3.a.'],
-  arpA: ['0.12.34.5.43.21.', '0.13.24.5.42.31.'], arpB: ['F-F-F--.F-F-F-F-', 'F---F-F-F-F-F---'],
-  brass: ['5---....3---....', '5---....8---3---'], brassBase: 50,
-  drums: 'T8 h8 s8 h8 T8 T8 s8 h8 | T8 h8 s8 h8 s16 s16 s16 s16 S8 S8 | L [T8 h8 s8 h8 k8 T8 s8 s16 s16]7 T8 h8 s8 h8 s16 s16 s16 s16 S8 S8 | [T8 h8 s8 k8 T8 h8 s8 h8]7 T8 s16 s16 s8 s16 s16 Z4 S8 c8',
 });
 const train = tune({
-  t16: 8, intro: 'Gm Gm', A: S1A, B: S1B, scale: SCALE(7, HMIN),
+  t16: 8, intro: 'Gm Gm', A: S1A, B: S1B, scale: SCALE(7, MIN),
   lead: 'r1 r1 | L @lead12 v11 ~3,5 ' + s1Lead,
   bass: ['1---8---1-1-8---', '1---8---5---a---'], accVol: 6,
   arpA: ['0-2-4-5-3-2-1-3-'], arpB: ['0-2-4-5-4-3-2-1-'],
@@ -355,92 +381,87 @@ const train = tune({
 });
 
 /* =====================================================================================================
-   STAGE 2 — "Storm Front" (C minor, 150 bpm). Rain-driven: a stuttering three-note figure, thunder rolls on the taiko,
-   the brass hits with the off-beat.
+   STAGE 2 — "Storm Front" (C minor, 180 bpm). Into the rain at a gallop: a stuttering arpeggio pick-up, the tune
+   lashing up an octave, the B part climbing over A-flat major seventh to the dominant.
    ===================================================================================================== */
-const s2Lead = 'o5 c8 c16 c16 g8 c8 b-8 c8 g8 e-8 | o5 f8 e-8 d8 e-8 c4 r4 | o5 c8 c16 c16 a-8 c8 g8 c8 f8 e-8 | o5 d8 e-8 f8 g8 b-4 a-8 g8 |' +
-  'o5 c8 c16 c16 g8 c8 o6 c8 o5 b-8 g8 e-8 | o5 f8 g8 a-8 g8 f8 e-8 d8 c8 | o5 a-4. g8 f4 c4 | o5 b4. a-8 g4 d4 |' +
-  'o5 e-4 a-8 o6 c8 e-4 d8 c8 | o6 d4 o5 b-8 f8 o6 d4 c8 o5 b-8 | o5 b-4. a-8 g4 d4 | o5 e-2 g4 o6 c4 | o6 c4. o5 b-8 a-4 e-4 | o5 f8 g8 a-8 b-8 o6 c4 o5 a-4 | o5 g8 a-8 b8 o6 c8 d4 f4 | o6 g2 f4 d4';
-const st2 = tune({
-  t16: 6, intro: 'Cm Cm', A: 'Cm Cm Ab Bb Cm Cm Fm G', B: 'Ab Bb Gm Cm Ab Fm G G', scale: SCALE(0, HMIN),
-  lead: 'r1 r1 | L @lead v13 ~2,4 ' + s2Lead,
-  bass: ['1.11.88.1.11.8a.', '1.18.85.1.18.5a.'],
-  arpA: ['0.12.34.5.43.21.', '0.13.24.5.42.31.'], arpB: ['F--.F--.F-F-F---', 'F--.F--.F---F-F-'],
-  S: '@brassS v12 ' + gen('Cm Cm Cm Cm Ab Bb Cm Cm Fm G Ab Bb Gm Cm Ab Fm G G', '..5...5...5..5.5', 48),
-  drums: 'T8 T16 T16 T8 T8 T8 T16 T16 R4 | T8 T16 T16 T8 T8 Z4 S8 S8 | L [T8 h8 x8 h8 T8 T8 x8 h8]7 T8 h8 x8 h8 R4 S8 S8 | [T8 h16 h16 s8 h8 T8 h8 s8 T8]7 T8 s8 T8 s8 Z4 S8 c8',
+const s2Lead = 'o5 c16 e-16 g16 o6 c16 r8 o5 b-8 o6 c8 d8 e-8 c8 | o6 g8. f16 e-8 d8 c4 o5 g4 | o5 a-16 o6 c16 e-16 g16 r8 f8 e-8 c8 o5 a-8 o6 c8 | o6 d4. c8 o5 b-8 a-8 g8 f8 |' +
+  'o5 c16 e-16 g16 o6 c16 r8 o5 b-8 o6 c8 d8 e-8 g8 | o6 g8. a-16 g8 f8 e-4 d8 c8 | o6 c8 e-8 f8 a-8 g8 f8 e-8 c8 | o5 b4. o6 d8 f4 g4 |' +
+  'o6 e-4. c8 g4 e-4 | o6 f4. d8 b-4 a-8 g8 | o6 f8 g8 f8 d8 b-8 a-8 g8 f8 | o6 g2 e-8 f8 g8 o7 c8 |' +
+  'o7 c4. o6 b-8 a-8 g8 e-8 c8 | o6 d8 f8 b-8 o7 d8 c8 o6 b-8 a-8 f8 | o6 g8 a-8 b8 o7 d8 f8 e-8 d8 o6 b8 | o6 g2 r4 o5 g8 b8';
+const st2 = drive({
+  t16: 5, intro: 'Cm Cm', A: 'Cm Cm Abmaj7 Bb Cm Cm Fm7 G7', B: 'Abmaj7 Bb Gm7 Cm Abmaj7 Bb G7 G7', scale: SCALE(0, MIN),
+  lead: 'r1 r1 | L @lead v13 ~2,4 ' + s2Lead, echoT: 8,
+  tri: ['1-----1-----1-1-', '1-----1---1-8-a-'],
 });
 
 /* =====================================================================================================
-   STAGE 3 — "Red Canyon" (E minor / phrygian, 129 bpm). Foundry machinery: a low riff on the flat second, anvil hits
-   (the rim), the brass in hard stabs; the B part lifts to the major dominant.
+   STAGE 3 — "Red Canyon" (E phrygian, 150 bpm). Foundry metal: a chugging riff on the flat second, the rim as an anvil,
+   the B part lifting through C and D to a B major that wants to go home.
    ===================================================================================================== */
-const s3Lead = 'o4 e4. e8 g4 b4 | o5 c4. o4 b8 a4 f4 | o4 e4. g8 b4 o5 e4 | o5 f2 e4 c4 | o5 e4. g8 o6 c4 o5 b4 | o5 a4. f+8 d4 f+4 | o5 g8 f+8 e8 d8 e4 b4 | o5 e2. r4 |' +
-  'o5 a4. b8 o6 c4 e4 | o6 d4 c8 o5 b8 g4 e4 | o5 f4. a8 o6 c4 f4 | o6 e2 o5 b4 g4 | o5 g8 a8 b8 o6 c8 e4 c4 | o6 d4. c8 o5 a4 f+4 | o5 f+8 g8 a8 b8 o6 d+4 f+4 | o6 f+2 d+4 o5 b4';
-const st3 = tune({
-  t16: 7, intro: 'Em F', A: 'Em F Em F C D Em Em', B: 'Am Em F Em C D B B', scale: SCALE(4, PHR),
-  lead: 'r1 r1 | L @lead v13 ~2,4 ' + s3Lead,
-  bass: ['1.11.1.81.11.5.1', '1.11.1.81.1.8.a.'], bassBase: 28,
-  arpA: ['0.1.2.0.1.2.0.1.', '0.12.34.5.43.21.'], arpB: ['F-F-F--.F-F-F-F-', 'F--.F--.F-F-F---'],
-  S: '@brassS v12 ' + gen('Em F Em F Em F C D Em Em Am Em F Em C D B B', '5..5..5...5..5..', 47),
-  drums: 'T8 x8 T8 x8 T8 x8 T8 x8 | T8 x8 T8 x8 R4 S8 S8 | L [T8 h8 x8 h8 T8 T8 x8 h16 h16]7 T8 x8 T8 x8 R4 S8 S8 | [T8 x8 T8 x8 T8 T8 x8 c8]7 T8 x16 x16 x8 T8 Z4 S8 c8',
+const s3Lead = 'o5 e8 e16 e16 g8 a8 b8 a8 g8 e8 | o5 f4. a8 o6 c4 o5 a4 | o5 e8 e16 e16 g8 b8 o6 e8 d8 o5 b8 g8 | o5 a8. g16 f8 e8 f4 c4 |' +
+  'o5 e8 g8 o6 c8 e8 d8 c8 o5 b8 g8 | o5 a4. f+8 a4 o6 d4 | o6 e8 d8 o5 b8 g8 a8 g8 f+8 d8 | o5 e2. r4 |' +
+  'o5 a8 o6 c8 e8 a8 g8 e8 c8 o5 a8 | o5 b4. g8 e4 b4 | o6 c8 o5 a8 f8 a8 o6 c8 f8 e8 c8 | o5 b2 g8 a8 b8 o6 d8 |' +
+  'o6 e4. d8 c8 o5 b8 g8 e8 | o5 f+8 a8 o6 d8 f+8 e8 d8 c8 o5 a8 | o5 b8 o6 d+8 f+8 b8 a8 f+8 d+8 o5 b8 | o6 d+2 f+4 b4';
+const st3 = drive({
+  t16: 6, intro: 'Em F', A: 'Em F Em F C D Em Em', B: 'Am Em F Em C D B B', scale: SCALE(4, PHR),
+  lead: 'r1 r1 | L @lead v13 ~2,4 ' + s3Lead, bassBase: 40,
+  bass: ['1111818111118181', '1111818111a18181'],
+  stab: ['5..5..5...5..5..', '5..5..5.5.5.5...'],
+  drums: 'T8 x8 T8 x8 T8 x8 T8 x8 | ' + FILL + ' | L [T8 h16 T16 x8 h16 T16 T8 h16 T16 s8 h16 g16 | T8 h16 T16 x8 h16 T16 T16 T16 h8 s8 o8]3 T8 h16 T16 x8 h16 T16 T8 h16 T16 s8 h16 g16 | ' + FILL + ' | [' + GROOVE + ' | ' + GROOVE2 + ']3 ' + GROOVE + ' | T8 x16 x16 x8 T8 Z4 S8 c8',
 });
 
 /* =====================================================================================================
-   STAGE 4 — "Moonlit Armada" (A minor, 129 bpm). Creeping under the searchlights: long notes over a ticking ostinato,
-   the horns swell; the B part rises to a fanfare.
+   STAGE 4 — "Moonlit Armada" (A minor, 150 bpm). Running dark under the searchlights: the tune hangs on the ninth and
+   the sharp eleventh, the bass still pumping underneath; the B part opens up to C major and a high G-sharp.
    ===================================================================================================== */
-const s4Lead = 'o5 e2 a4 g4 | o5 f2. e4 | o5 e4. a8 o6 c4 o5 b4 | o5 a2. r4 | o5 d4 f8 a8 o6 d4 c4 | o5 b4. g+8 e4 g+4 | o5 a8 b8 o6 c8 d8 e4 c4 | o5 b2 g+4 e4 |' +
-  'o5 a4. o6 c8 f4 e4 | o6 d4. o5 b8 g4 d4 | o5 e8 g8 b8 o6 e8 d4 o5 b4 | o6 c2 o5 a4 e4 | o5 f4. a8 o6 d4 c4 | o5 b4. o6 d8 g4 f4 | o6 e8 d8 c8 d8 e4 g4 | o6 g+2 e4 o5 b4';
-const st4 = tune({
-  t16: 7, intro: 'Am Am', A: 'Am F Am F Dm E Am E', B: 'F G Em Am Dm G C E', scale: SCALE(9, HMIN),
-  lead: 'r1 r1 | L @lead12 v12 ~4,5 ' + s4Lead,
-  bass: ['1---8---5---8-1-', '1---8---5-3-1-a-'],
-  arpI: '0.1.2.1.0.1.2.1.', arpA: ['0-1-2-1-0-1-2-1-', '0-2-1-3-2-4-3-5-'], arpB: ['0123454321012345', '0213243502132435'],
-  brass: ['5---------------', '3-------5-------'], brassBase: 47, padVol: 10,
-  drums: 'k4 r4 x4 r4 | k4 r4 x4 R4 | L [k8 g8 x8 g8 k8 g8 x8 g8]7 k8 h8 x8 h8 R4 x8 x8 | [T8 h8 s8 h8 T8 T8 s8 h8]7 T8 s8 T8 s8 Z4 S8 c8',
+const s4Lead = 'o5 e8 a8 b8 o6 c8 r8 e8 d8 c8 | o5 b4. a8 e4 c4 | o5 e8 a8 b8 o6 c8 r8 g8 f8 e8 | o6 e4. c8 o5 a4 f4 |' +
+  'o5 f8 a8 o6 d8 f8 e8 d8 c8 o5 a8 | o5 g+4. b8 o6 d4 e4 | o6 c8 o5 b8 a8 g8 a8 b8 o6 c8 d8 | o6 e2 o5 g+4 b4 |' +
+  'o6 a4. g8 e4 c4 | o6 d4. o5 b8 g4 o6 d4 | o6 e8 g8 b8 a8 g8 e8 d8 o5 b8 | o6 c2 o5 a8 b8 o6 c8 e8 |' +
+  'o6 f4. e8 d8 c8 o5 a8 f8 | o5 g8 b8 o6 d8 g8 f8 d8 o5 b8 g8 | o6 c8 e8 g8 o7 c8 o6 b8 g8 e8 c8 | o6 g+2 b4 o7 d4';
+const st4 = drive({
+  t16: 6, intro: 'Am7 Am7', A: 'Am7 Fmaj7 Am7 Fmaj7 Dm7 E7 Am7 E7', B: 'Fmaj7 G Em7 Am7 Dm7 G C E7', scale: SCALE(9, MIN),
+  lead: 'r1 r1 | L @lead12 v13 ~3,5 ' + s4Lead, echoT: 12,
+  arpA: ['0.12.34.5.43.21.', 'F--F--F-..F-F-F-'],
 });
 
 /* =====================================================================================================
-   STAGE 5 — "Stratosphere" (D minor, 150 bpm). The last climb: the tune starts high and keeps reaching; full brass.
+   STAGE 5 — "Stratosphere" (D minor, 180 bpm). The last climb at full throttle: the tune keeps reaching up the octave,
+   the B part soars over B-flat and C to F major seventh before the A7 throws it back to the top.
    ===================================================================================================== */
-const s5Lead = 'o5 a4. o6 d8 f4 e4 | o6 d4 c8 o5 b-8 f2 | o5 g4. o6 c8 e4 d4 | o6 d2. r4 | o5 a4. o6 d8 f4 a4 | o6 g4. f8 d4 o5 b-4 | o5 b-8 o6 c8 d8 e8 f4 d4 | o6 e2 c+4 o5 a4 |' +
-  'o6 d4. f8 b-4 a4 | o6 g4. e8 c4 g4 | o6 f8 e8 d8 e8 f4 a4 | o6 a2 f4 d4 | o6 d4. g8 b-4 g4 | o6 a4. g8 e4 c+4 | o6 d8 e8 f8 g8 a4 f4 | o6 e2 c+4 o5 a4';
-const st5 = tune({
-  t16: 6, intro: 'Dm C', A: 'Dm Bb C Dm Dm Bb Gm A', B: 'Bb C Dm Dm Gm A Bb A', scale: SCALE(2, HMIN),
-  lead: 'r1 r1 | L @lead v13 ~2,4 ' + s5Lead,
-  bass: ['1.1.8.1.1.1.8.1.', '1.1.8.1.5.5.8.a.'],
-  arpA: ['0.12.34.5.43.21.'], arpB: ['F-F-F--.F-F-F-F-', 'F---F-F-F-F-F---'],
-  brass: ['5---3---8---5---', '5-------8---3---'], brassBase: 50,
-  drums: 'T8 T8 s8 T8 T8 s8 R4 | T8 T8 s8 T8 Z4 S8 S8 | L [T8 h8 s8 h8 T8 T8 s8 h8]7 T8 s8 T8 s8 R4 S8 S8 | [T8 s8 T8 s8 T8 T8 s8 s8]7 T8 s16 s16 s8 Z4 S8 c8 h8',
+const s5Lead = 'o5 a8 o6 d8 e8 f8 a8. g16 f8 e8 | o6 d4. o5 b-8 f4 o6 d4 | o6 e8 g8 o7 c8 o6 g8 e8 c8 d8 e8 | o6 e4. d8 c8 o5 a8 g8 a8 |' +
+  'o5 a8 o6 d8 e8 f8 a8. b-16 a8 g8 | o6 f4. d8 b-4 a4 | o6 g8 f8 d8 b-8 a8 g8 f8 d8 | o6 e2 c+4 e4 |' +
+  'o6 f4. g8 a4 b-4 | o7 c4. o6 b-8 g4 e4 | o6 a8 g8 e8 c8 d8 e8 g8 a8 | o6 f2 d8 e8 f8 a8 |' +
+  'o6 b-4. a8 g8 f8 d8 f8 | o6 e8 g8 o7 c8 e8 d8 c8 o6 b-8 g8 | o6 a8 o7 c8 e8 f8 e8 c8 o6 a8 f8 | o6 e2 c+4 o5 a4';
+const st5 = drive({
+  t16: 5, intro: 'Dm C', A: 'Dm Bbmaj7 C Am7 Dm Bbmaj7 Gm7 A7', B: 'Bbmaj7 C Am7 Dm Gm7 C Fmaj7 A7', scale: SCALE(2, MIN),
+  lead: 'r1 r1 | L @lead v14 ~2,4 ' + s5Lead, echoT: 8,
+  stab: ['..5..3..5..5.3..', '5..5..5.5..5.5..'],
 });
 
 /* =====================================================================================================
-   BOSS — "Broadside" (F minor, 180 bpm). Driving eighths, the brass stabbing the off-beats.
+   BOSS — "Broadside" (F minor, 180 bpm). Driving eighths over the pumping bass, the stabs on every anticipation.
    ===================================================================================================== */
-const boss = tune({
-  t16: 5, intro: 'Fm Fm', A: 'Fm Fm Db Eb Fm Fm Bbm C', B: 'Db Eb Cm Fm Db Bbm C C', scale: SCALE(5, HMIN),
+const boss = drive({
+  t16: 5, intro: 'Fm Fm', A: 'Fm Fm Dbmaj7 Eb Fm Fm Bbm7 C7', B: 'Dbmaj7 Eb Cm7 Fm Dbmaj7 Bbm7 C7 C7', scale: SCALE(5, HMIN),
   lead: 'r1 r1 | L @lead v14 ~2,4 ' +
     'o5 f8 f8 o6 c8 o5 f8 o6 e-8 o5 f8 o6 c8 o5 a-8 | o5 b-8 o6 c8 o5 b-8 a-8 g8 f8 g8 a-8 | o5 a-4 f8 a-8 o6 d-4 c4 | o5 b-4 g8 e-8 b-4 a-8 g8 |' +
     'o5 f8 f8 o6 c8 o5 f8 o6 f8 e-8 c8 o5 a-8 | o6 c8 o5 b-8 a-8 g8 f8 e8 f8 g8 | o5 b-4. o6 c8 d-4 f4 | o6 e2 c4 o5 g4 |' +
     'o5 a-4. f8 o6 d-4 f4 | o6 e-4. o5 b-8 g4 e-4 | o5 g8 a-8 b-8 o6 c8 e-4 d4 | o6 c2 o5 a-4 f4 | o5 f8 a-8 o6 d-8 f8 e-8 d-8 c8 o5 a-8 | o5 b-8 o6 d-8 f8 b-8 a-8 f8 d-8 o5 b-8 | o5 g4 b-4 o6 c4 e4 | o6 g2 e4 c4',
-  bass: ['1.1.8.1.1.1.8.1.', '1.1.8.1.5.5.8.a.'], bassBase: 29,
-  arpA: ['0.12.34.5.43.21.'], arpB: ['F-F-F--.F-F-F-F-', 'F---F-F-F-F-F---'],
-  S: '@brassS v12 ' + gen('Fm Fm Fm Fm Db Eb Fm Fm Bbm C Db Eb Cm Fm Db Bbm C C', '..5...5...5..5.5', 48),
-  drums: 'T8 T8 T8 T8 T8 T8 R4 | T8 T8 T8 T8 Z4 S8 S8 | L [T8 h8 s8 h8 T8 T8 s8 h8]7 T8 s8 T8 s8 R4 S8 S8 | [T8 s8 T8 s8 T8 T8 s8 s8]7 T8 s16 s16 s8 Z4 S8 c8 h8',
+  bassBase: 41, tri: ['1-----1-----1-1-'],
+  drums: 'T8 T8 T8 T8 T8 T8 R4 | T8 T8 T8 T8 Z4 S8 S8 | L [' + GROOVE + ' | ' + GROOVE2 + ']3 ' + GROOVE + ' | ' + FILL + ' | [T8 s8 T8 s8 T8 T8 s8 s8]7 T8 s16 s16 s8 Z4 S8 c8 h8',
 });
 
 /* =====================================================================================================
-   FINAL — "Stormcrown" (C minor, 150 bpm). The flagship: a slow, heavy theme over a pounding bass, the brass in full chords.
+   FINAL — "Stormcrown" (C minor, 150 bpm). The flagship: the heavy theme now over the full drive, the bass dropping to
+   the low C, the stabs in every gap.
    ===================================================================================================== */
-const final = tune({
-  t16: 6, intro: 'Cm Ab', A: 'Cm Ab Fm G Cm Ab Bb G', B: 'Ab Bb Cm Cm Fm G Ab G', scale: SCALE(0, HMIN),
+const final = drive({
+  t16: 6, intro: 'Cm Abmaj7', A: 'Cm Abmaj7 Fm7 G7 Cm Abmaj7 Bb G7', B: 'Abmaj7 Bb Cm Cm Fm7 G7 Abmaj7 G7', scale: SCALE(0, HMIN),
   lead: 'r1 r1 | L @lead v14 ~3,4 ' +
     'o5 c4 g4 e-4. d8 | o5 c4 e-4 a-4 g4 | o5 f4. a-8 o6 c4 o5 b4 | o5 b2 o6 d4 f4 | o6 e-4 d8 c8 g4 e-4 | o6 c4 o5 a-8 b-8 o6 c4 e-4 | o6 d4. c8 o5 b-4 f4 | o5 g2 b4 o6 d4 |' +
     'o6 c4. e-8 a-4 g4 | o6 f4. d8 b-4 a-4 | o6 g8 f8 e-8 d8 e-4 c4 | o6 g2. r4 | o6 a-4. g8 f4 c4 | o5 b4. o6 c8 d4 g4 | o6 e-8 f8 g8 a-8 g4 e-4 | o6 d2 o5 b4 g4',
-  bass: ['1.1.1.1.8.8.5.5.', '1.1.1.1.8.8.a.8.'], bassBase: 24,
-  arpA: ['0.12.34.5.43.21.'], arpB: ['F-F-F--.F-F-F-F-', 'F-F-F-F-F--.F-F-'],
-  brass: ['5---3---5---3---', '8-------5---3---'], brassBase: 48,
-  drums: 'T8 T8 x8 T8 T8 x8 R4 | T8 T8 x8 T8 Z4 S8 S8 | L [T8 h8 s8 h8 T8 T8 s8 h16 h16]7 T8 x8 T8 x8 R4 S8 S8 | [T8 s8 T8 s8 T8 T8 s8 c8]7 T8 s16 s16 s8 T8 Z4 S8 c8',
+  bassBase: 36, bass: ['1818181818181818', '1818181818185858'],
+  drums: 'T8 T8 x8 T8 T8 x8 R4 | T8 T8 x8 T8 Z4 S8 S8 | L [' + GROOVE + ' | ' + GROOVE2 + ']3 ' + GROOVE + ' | ' + FILL + ' | [T8 s8 T8 s8 T8 T8 s8 c8]7 T8 s16 s16 s8 T8 Z4 S8 c8',
 });
 
 /* ---------------- jingles ---------------- */
