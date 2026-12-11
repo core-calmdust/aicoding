@@ -74,15 +74,16 @@ def grid_at(L, c, r):
 # ---------------- per-theme palettes ----------------
 # [dango, floor, scenery, hud]; index 0 of each is the stage's universal backdrop colour
 PALS = {
-    # night grove: far stalks 0B, near stalks 0A (also the floor's shadow), soil 07; the moon and stars in the HUD's
-    'bamboo':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x0A, 0x1A, 0x2A], [0x0F, 0x0B, 0x0A, 0x07], [0x0F, 0x10, 0x30, 0x38]],
+    # night grove under an indigo sky (as the arcade's): far stalks 0B, near stalks 0A lit 1A; the moon and stars in
+    # the HUD's
+    'bamboo':   [[0x01, 0x25, 0x30, 0x2A], [0x01, 0x0A, 0x1A, 0x2A], [0x01, 0x0B, 0x0A, 0x1A], [0x01, 0x10, 0x30, 0x38]],
     # a navy night (the backdrop), the torii's black kasagi, black seigaiha waves, grey flagstones
     'shrine':   [[0x01, 0x25, 0x30, 0x2A], [0x01, 0x06, 0x16, 0x27], [0x01, 0x0F, 0x16, 0x06], [0x01, 0x00, 0x30, 0x38]],
-    # a dim wooden hall: dark brown walls (the backdrop), a black kumiko lattice, warm lanterns
-    'workshop': [[0x08, 0x25, 0x30, 0x2A], [0x08, 0x07, 0x17, 0x27], [0x08, 0x0F, 0x27, 0x38], [0x08, 0x27, 0x30, 0x38]],
+    # a dim wooden hall: red-brown walls (the backdrop) under a black kumiko lattice, black beams, warm lanterns
+    'workshop': [[0x07, 0x25, 0x30, 0x2A], [0x07, 0x0F, 0x17, 0x38], [0x07, 0x0F, 0x27, 0x38], [0x07, 0x27, 0x30, 0x38]],
     # a blood-red dusk: an indigo sky (the backdrop), the keep in black, a dim deep-red sun and maroon smoke
     # (the arcade toned its sun down: こあ「4面がちょっとギラギラしてて見づらい」), grey ishigaki in the HUD's
-    'castle':   [[0x01, 0x25, 0x30, 0x2A], [0x01, 0x0F, 0x1B, 0x2B], [0x01, 0x0F, 0x05, 0x16], [0x01, 0x00, 0x30, 0x38]],
+    'castle':   [[0x03, 0x25, 0x30, 0x2A], [0x03, 0x0F, 0x1B, 0x2B], [0x03, 0x0F, 0x05, 0x16], [0x03, 0x00, 0x30, 0x38]],
     # the moon: white-jade floors with gold; the palace and the Earth in navy / blue / green; grey regolith in the HUD's
     'moon':     [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x01, 0x28, 0x30], [0x0F, 0x01, 0x11, 0x2A], [0x0F, 0x00, 0x30, 0x38]],
     # the bonus stage: 0 dango + the sakura cushion, 1 lacquer bowls / sanbo stands, 2 the yomogi cushion,
@@ -144,16 +145,19 @@ def plat_tile(cv, x, y, c, th, P):
 
 def ground_tile(cv, x, y, c, r, th, P):
     F = P[1]; dk, md, lt = F[1], F[2], F[3]
-    if th == 'bamboo':     # the top row: grass over dark earth; below: soil with stones and roots
+    if th == 'bamboo':     # the top row: grass over the earth; below: dark green soil with pebbles
+        cv.rect(x, y, 8, 8, dk, True)
         if r == 27:
-            cv.rect(x, y, 8, 8, 0x0F, True)
-            cv.rect(x, y, 8, 1, lt, True); cv.rect(x, y + 1, 8, 2, md, True); cv.rect(x, y + 3, 8, 1, dk, True)
+            cv.rect(x, y, 8, 1, lt, True); cv.rect(x, y + 1, 8, 2, md, True)
             for k in range(3):            # grass blades hanging over the edge
-                bx = (c * 5 + k * 3) % 8; cv.px(x + bx, y + 4, dk, True)
+                bx = (c * 5 + k * 3) % 8; cv.px(x + bx, y + 3, md, True)
             if c % 3 == 0: cv.px(x + (c * 7) % 8, y, md, True)
-        else:                         # roots in the dark
-            cv.rect(x, y, 8, 8, 0x0F, True)
-            if (c + r) % 2 == 0: cv.px(x + (c * 3) % 7, y + 1, dk, True); cv.px(x + (c * 3) % 7 + 1, y + 2, dk, True)
+            cv.px(x + (c * 3) % 8, y + 6, cv.bg, True)
+        else:
+            k = (c * 7 + r * 5) % 6
+            if k == 0: cv.rect(x + 2, y + 2, 2, 1, md, True); cv.rect(x + 2, y + 3, 2, 1, cv.bg, True)
+            elif k == 3: cv.px(x + 5, y + 5, md, True); cv.px(x + 5, y + 6, cv.bg, True)
+            cv.px(x + (c * 5 + r) % 8, y + (r * 3) % 8, cv.bg, True)
     elif th == 'shrine':   # grey flagstones, navy joints, a lit top edge
         cv.rect(x, y, 8, 8, 0x00, True)
         if r == 27: cv.rect(x, y, 8, 1, 0x30, True); cv.rect(x, y + 7, 8, 1, cv.bg, True); cv.rect(x + (0 if c & 1 else 7), y + 1, 1, 6, cv.bg, True)
@@ -197,7 +201,7 @@ def grid_at_tile(cv, x, y): return False
 
 def pole_tile(cv, x, y, r, th, P):
     Hh = P[3]; F = P[1]
-    a, b = {'bamboo': (0x2A, 0x1A), 'shrine': (0x30, 0x10), 'workshop': (0x30, 0x10)}.get(th, (0x30, 0x10))
+    a, b = {'bamboo': (0x2A, 0x1A), 'shrine': (0x30, 0x10), 'workshop': (0x38, 0x0F)}.get(th, (0x30, 0x10))
     cv.rect(x + 2, y, 4, 8, b, True); cv.rect(x + 3, y, 2, 8, a, True)
     if r % 2 == 0: cv.rect(x + 2, y + 3, 4, 1, b, True)
 
@@ -238,7 +242,6 @@ def stars(cv, R, n, ymax, cols):
 
 def paint_bamboo(cv, L, P):
     R = random.Random(11)
-    stars(cv, R, 40, 150, [0x30, 0x10])
     # the moon, upper right
     cx, cy = 204, 44
     cv.disc(cx, cy, 22, 0x38); cv.disc(cx, cy, 20, 0x30)
@@ -250,25 +253,43 @@ def paint_bamboo(cv, L, P):
         return moon + int((cv.keep[24:216, max(0, x):min(W, x + w)] > 0).any(axis=1).sum())
     picks = []
     for far in (0, 1):
-        w = 3 if far else 4; n = 5 if not far else 6
-        cand = sorted(range(2, W - 6), key=lambda x: (cut(x, w), (x * 37) % 11))
+        # stalks sit at a fixed place in their tile column and nodes on a fixed tile row, so their tiles repeat
+        # (the stage has 184 static tiles)
+        w = 3 if far else 5; n = 5 if not far else 6; sub = 3 if far else 1
+        cand = sorted(range(sub, W - 6, 8), key=lambda x: (cut(x, w), (x * 37) % 11))
         got = 0
         for x in cand:
             if cut(x, w) < 1000 and all(abs(x - q) >= 13 for q, _ in picks):
                 picks.append((x, far)); got += 1
                 if got == n: break
+    # the row under a floor is in the floor's attribute block: no 0B there (0A instead)
+    under = {r + 1 for r in range(28) for c in range(32) if grid_at(L, c, r) in (T_PLAT, T_LTOP, T_CONVL, T_CONVR, T_BLINK, T_STICKY)}
+    def put(x, y, col):
+        cv.px(x, y, 0x0A if (col == 0x0B and (y // 8) in under) else col)
     for i, (x, far) in enumerate(sorted(picks, key=lambda t: -t[1])):   # far ones first
-        w = 3 if far else 4; c = 0x0B if far else 0x0A
+        w = 3 if far else 5; c = 0x0B if far else 0x0A
         for y in range(24, 216):
-            cv.rect(x, y, w, 1, c)
-            if not far: cv.px(x, y, 0x0B); cv.px(x + 3, y, 0x0B)
-        for y in range(24 + (i * 17) % 30, 216, 30):          # nodes
-            cv.rect(x - 1, y, w + 2, 1, 0x0F); cv.rect(x, y + 1, w, 1, 0x0B if not far else 0x0F)
-        for k, y in enumerate(range(40 + (i * 11) % 40, 210, 46)):   # twigs with leaves
-            d = 1 if (i + k) % 2 else -1; bx = x + w if d > 0 else x - 1
-            for j in range(6): cv.px(bx + d * j, y - j // 2, c)
-            for (lx, ly) in ((5, -3), (7, -2), (6, -4), (3, -1)):
-                cv.px(bx + d * lx, y + ly, c); cv.px(bx + d * (lx + 1), y + ly, c)
+            for k in range(w): put(x + k, y, c)
+            if not far: put(x + 1, y, 0x1A); put(x + 4, y, 0x0B)      # lit from the moon's side, a dark edge
+        ph = 5 if far else 1
+        for y in range(24 + ph * 8 + 6, 216, 48 if far else 40):   # nodes: a ridge and its shadow
+            if far:
+                for k in range(-1, w + 1): put(x + k, y, 0x0A)
+            else:
+                for k in range(-1, w + 1): put(x + k, y, 0x1A)
+                for k in range(w): put(x + k, y + 1, 0x0B)
+            # a twig with leaves off some nodes
+            if (y // 8 + i) % 3 == 0:
+                d = 1 if (i + y // 8) % 2 else -1; bx = x + w if d > 0 else x - 1
+                for j in range(6): put(bx + d * j, y - j // 2, c)
+                for (lx, ly) in ((5, -3), (7, -2), (6, -4), (3, -1)):
+                    put(bx + d * lx, y + ly, c); put(bx + d * (lx + 1), y + ly, c)
+    # stars (the HUD's palette) only in blocks of plain sky: a star in a stalk's block would turn the stalk grey
+    for i in range(70):
+        x = int(R.random() * W); y = 24 + int(R.random() * 150)
+        bx, by = x & ~15, y & ~15
+        if (cv.p[by:by + 16, bx:bx + 16] != cv.bg).any() or cv.keep[by:by + 16, bx:bx + 16].any(): continue
+        cv.px(x, y, 0x30 if R.random() < 0.3 else 0x10)
 
 def paint_shrine(cv, L, P):
     R = random.Random(23)
@@ -302,15 +323,27 @@ def paint_shrine(cv, L, P):
         cv.rect(x, 184, 10, 3, 0x0F); cv.rect(x + 3, 187, 4, 29, 0x0F)
 
 def paint_workshop(cv, L, P):
-    # the wall: a diagonal kumiko lattice (dotted black, period 8 so it costs few tiles), dark posts every 64 px,
-    # a beam under the ceiling; paper lanterns on cords
-    for y in range(28, 216):
-        for x in range(W):
-            if (x + y) % 8 == 0 and y % 2 == 0: cv.px(x, y, 0x0F)
-            if (x - y) % 8 == 0 and y % 2 == 1: cv.px(x, y, 0x0F)
-    for x in range(30, W, 64):
-        cv.rect(x, 24, 6, 192, 0x0F); cv.rect(x + 1, 24, 1, 192, 0x07)
-    cv.rect(0, 24, W, 5, 0x0F); cv.rect(0, 28, W, 1, 0x07)
+    # a timber-framed hall: red-brown plaster panels (the backdrop), black posts placed clear of the dango (a
+    # dango's block has only the dango's colours), a black beam with a lit edge under every floor (the row under a
+    # floor is in the floor's block), a lintel under the ceiling, paper lanterns on cords
+    beams = [(c, r + 1) for r in range(28) for c in range(32) if grid_at(L, c, r) in (T_PLAT, T_LTOP)]
+    def cut(x, w): return int((cv.keep[24:216, max(0, x):min(W, x + w)] > 0).any(axis=1).sum())
+    posts = []
+    for x in sorted(range(0, W - 8, 8), key=lambda x: (cut(x, 8), abs(((x + 32) % 64) - 32))):
+        if all(abs(x - q) >= 48 for q in posts): posts.append(x)
+        if len(posts) == 5: break
+    for x in posts:
+        cv.rect(x + 1, 24, 6, 192, 0x0F); cv.rect(x + 2, 24, 1, 192, 0x17)
+        for y in range(40, 216, 32): cv.rect(x + 1, y, 6, 1, 0x27)          # iron bands
+    for (c, r) in beams:            # under wooden floors only (a belt's or the mochi floor's row is in other colours)
+        y = r * 8
+        if y >= 216: continue
+        cv.rect(c * 8, y, 8, 4, 0x0F); cv.rect(c * 8, y + 3, 8, 1, 0x17)
+        for yy in range(y + 4, y + 8):                      # a ranma: kumiko lattice in the transom below
+            for xx in range(c * 8, c * 8 + 8):
+                if (xx + yy) % 4 == 0 or (xx - yy) % 4 == 0: cv.px(xx, yy, 0x0F)
+        cv.rect(c * 8, y + 7, 8, 1, 0x0F)
+    cv.rect(0, 24, W, 5, 0x0F); cv.rect(0, 28, W, 1, 0x17)
     for (x, y) in ((10, 34), (118, 30), (232, 38), (72, 120), (176, 116)):
         cv.rect(x + 4, 24, 1, y - 24, 0x0F)
         cv.rect(x + 1, y, 7, 2, 0x0F)                                     # cap
@@ -614,7 +647,7 @@ def build_stage(si):
         for k, m in enumerate(L['mallets']):
             cv2 = Cv(cv.bg); cv2.p = cv.p.copy()
             cv2.rect(m['x'], m['y'] - 16, 24, 6, cv.bg, True)
-            cv2.spr('usu', m['x'], m['y'] - 13, {'1': 0x0F, 'b': P[1][3], 'c': P[1][2], 'd': P[1][1], 'e': P[1][1]})
+            cv2.spr('usu', m['x'], m['y'] - 13, {'1': 0x0F, 'b': P[1][3], 'c': P[1][2], 'd': P[1][2], 'e': cv.bg} if th == 'workshop' else {'1': 0x0F, 'b': P[1][3], 'c': P[1][2], 'd': P[1][1], 'e': P[1][1]})
             cv2.spr('usu_mochi_flat', m['x'] + 3, m['y'] - 15, {'1': 0x0F, '7': 0x30, 'D': 0x30, 'E': 0x38})
             c0 = m['x'] // 8; sr = m['y'] // 8 - 2
             alts.append(('usu', [(c0 + i, sr) for i in range(3)], [tid_of(cell_idx(cv2.p, c0 + i, sr)) for i in range(3)]))
@@ -690,9 +723,9 @@ def stage_extras(cv, L, th, P):
         draw_spring(cv, x, y, 0, P)
     for m in L['mallets']:
         x, y = m['x'], m['y']
-        cmap = {'1': 0x0F, 'b': F[3], 'c': F[2], 'd': F[1], 'e': F[1]}
+        cmap = {'1': 0x0F, 'b': F[3], 'c': F[2], 'd': F[2], 'e': cv.bg} if th == 'workshop' else {'1': 0x0F, 'b': F[3], 'c': F[2], 'd': F[1], 'e': F[1]}
         cv.spr('usu', x, y - 13, cmap)
-        cv.spr('usu_mochi', x + 3, y - 16, {'1': 0x0F, '7': 0x30, 'D': 0x30, 'E': 0x38})
+        cv.spr('usu_mochi', x + 3, y - 16, {'1': 0x0F, '7': F[3], 'D': F[3], 'E': F[3]} if th == 'workshop' else {'1': 0x0F, '7': 0x30, 'D': 0x30, 'E': 0x38})
     return out
 
 def draw_spring(cv, x, y, sq, P):
