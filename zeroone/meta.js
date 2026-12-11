@@ -149,7 +149,7 @@ const SSK = window.SharedSkins || null;
 let SKP = null;   // a skin being tried on (from a gacha result)
 const skOwned = () => (ok && SC.view().sk) || {};
 const skWorn = () => { if (!ok) return ''; const W = SC.view(); return W.skin && (W.sk || {})[W.skin] ? W.skin : ''; };
-function skinNow() { if (!SSK) return null; const id = SKP !== null ? SKP : skWorn(); return id ? SSK.info(id) : null; }
+function skinNow() { if (!SSK) return null; const id = SKP !== null ? SKP : ((location.hash.match(/sk=(\w+)/) || [])[1] || skWorn()); return id ? SSK.info(id) : null; }
 function applySkin() {
   const I = skinNow(); if (C.onSkin) C.onSkin(I);
   const el = document.querySelector('.bgscene'); if (!el || !SSK) return;
