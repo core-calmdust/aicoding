@@ -166,13 +166,13 @@
   // TH: the slab; bv: its bevel; cr: corner radius; set: the stones that come with it; top / side: the finish;
   // plinth: a recessed black base (a shadow gap) / feet: ball feet
   const SPEC = {
-    alii: { TH: .52, bv: .07, cr: .2, set: 'kukui', top: { ns: 1, cc: 1, ccr: .16, env: .85 }, side: { ns: 1, cc: 1, ccr: .16, env: .85 } },
+    alii: { TH: .52, bv: .07, cr: .2, set: 'kukui', top: { ns: .8, cc: .7, ccr: .22, env: .85 }, side: { ns: .8, cc: .7, ccr: .22, env: .85 } },
     horizon: { TH: .3, bv: .018, cr: .04, set: 'ceramic', top: { ns: 1, env: .8 }, side: { ns: .6, env: .7 }, plinth: { h: .16, inset: .22, color: '#121212', rough: .6 } },
     surf: { TH: .4, bv: .13, cr: .55, set: 'cowrie', top: { ns: .8, cc: 1, ccr: .03, env: 1.05 }, side: { ns: .5, cc: 1, ccr: .03, env: 1.05 } },
-    heirloom: { TH: .4, bv: .05, cr: .16, set: 'pearl', top: { ns: 1, cc: 1, ccr: .04, env: 1.2 }, side: { ns: 1, cc: 1, ccr: .05, env: 1.2 },
-      feet: { h: .14, r: .15, inset: .5, color: '#e8bf62' } },
+    heirloom: { TH: .4, bv: .05, cr: .16, set: 'pearl', top: { ns: .6, cc: 1, ccr: .03, env: 1.1 }, side: { ns: .6, cc: 1, ccr: .04, env: 1.1 },
+      feet: { h: .14, r: .15, inset: .5, color: '#d9dde0' } },
   };
-  const KV = 1, PV = 1;   // the KTX2 files' / the WebP pictures' version (?v=)
+  const KV = 2, PV = 2;   // the KTX2 files' / the WebP pictures' version (?v=)
   const KTX = { alii: [6, 8, 10], horizon: [6, 8, 10], surf: [6, 8, 10], heirloom: [6, 8, 10] };
   const tops2 = {};
   function topMat2(n, look) {
@@ -309,11 +309,11 @@
   }
   /* ---------- the six sets of stones (2026-12-11; Table3D.PIECES.konane, 'atlas-konane-pc3'; never picked → the board's own) ----------
      pebble   smooth coral and basalt pebbles (the quilt's)          beach    rough beach stones (the papamū's)
-     kukui    polished kukui nuts, black and natural cream (the feather board's: the nuts of the lei and the old lamps)
+     kukui    polished kukui nuts, black and natural cream (the koa board's: the nuts of the lei and the old lamps)
      ceramic  lenses of matte black and glossy white porcelain with a brass pin (the horizon's)
      cowrie   cowrie shells: the dark humpback cowrie and the gold-ringed cowrie, glossy as porcelain (the surfboard's)
-     pearl    Tahitian black pearls and South Sea white pearls (the heirloom's) */
-  const SETS = ['pebble', 'beach', 'kukui', 'ceramic', 'cowrie', 'pearl'];
+     pearl    Tahitian black pearls and South Sea white pearls (the lagoon's) */
+  const SETS = ['beach', 'pebble', 'kukui', 'ceramic', 'cowrie', 'pearl'];
   const SET_OF = { papamu: 'beach', quilt: 'pebble', alii: 'kukui', horizon: 'ceramic', surf: 'cowrie', heirloom: 'pearl' };
   function curSet(look) {
     try { const P = X.PIECES && X.PIECES.konane; if (P) { const v = P.get(); if (SETS.includes(v)) return v; } } catch (e) {}
