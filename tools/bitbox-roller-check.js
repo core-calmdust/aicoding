@@ -34,7 +34,7 @@ function sim(L, P, n, plan, bars, goalX, stats, pastX) {
 // greedy search with look-ahead: roll forward; if trouble lies within the next 90 frames, try jumps (earliest-last) so
 // that the next 90 frames pass; then commit the first 20 frames of the plan that worked
 function run(def, startX) {
-  const L = PH.level(def), goal = def.obj.find(o => o.k === 'goal').x;
+  const L = PH.level(def), goal = def.boss || def.obj.find(o => o.k === 'goal').x;
   const bars = def.obj.filter(o => o.k === 'barrier').map(o => ({ x0: o.x, x1: o.x + 24, y: o.y != null ? o.y : PH.ground(L, o.x) }));
   let P = PH.spawn(startX, L), t = 0;
   const holds = [26, 14, 4];

@@ -364,6 +364,112 @@ const st2 = {
   echo: [['V1', 'P1', 10, 6, 0, 'vecho']],
 };
 
+const B_MIN = [11, 1, 2, 4, 6, 7, 9, 10], A_MIN = [9, 11, 0, 2, 4, 5, 7, 8], D_MIN = [2, 4, 5, 7, 9, 10, 0, 1], E_MIN = [4, 6, 7, 9, 11, 0, 2, 5];
+
+/* =====================================================================================================
+   STAGE 3 — "Midnight Rooftops" (B minor, 150 bpm). A driving minor line; the chorus climbs.
+   ===================================================================================================== */
+const S3_A = 'Bm G A F#m Bm G Em F#';
+const S3_B = 'G A Bm Bm G A F#sus4|F# F#';
+const s3A = 'o5 f+8. e16 d8 c+8 d4 o4 b8 o5 d8 | o5 e8 d8 o4 b8 g8 b4. r8 | o5 c+8 e8 a8 g8 f+8 e8 c+8 e8 | o5 f+4. e8 c+4 r4 |' +
+  'o5 f+8. e16 d8 c+8 d4 f+8 b8 | o5 a8 g8 f+8 e8 d4 e8 f+8 | o5 g8 f+8 e8 d8 e8 d8 c+8 o4 b8 | o4 a+4 o5 c+8 e8 f+2 |';
+const s3B = 'o5 b4. a8 g8 a8 b8 o6 d8 | o6 c+4. o5 b8 a8 b8 o6 c+8 e8 | o6 d4 c+8 o5 b8 f+4 b8 o6 c+8 | o6 d2 r4 o5 f+8 a8 |' +
+  'o5 b4. a8 g8 a8 b8 o6 e8 | o6 e4. d8 c+8 d8 e8 g8 | o6 f+4 e8 d8 c+4 o5 a+4 | o5 f+2 r2 |';
+const st3P1 = express(rest(2) + ' L @lead v13 ~2,6 ' + s3A + s3B + ' @lead12 v12 ' + s3A + ' @lead v13 ' + s3B);
+const S3_ALL = S3_A + ' ' + S3_B + ' ' + S3_A + ' ' + S3_B;
+const st3 = {
+  t16: 6,
+  P1: st3P1,
+  P2: accomp('Bm Bm ' + S3_ALL, sec([[2, ['0123454321012345']], [8, ['0123454321012345', '0123454321023454']], [8, ['F---F--.F-F-F---', 'F---F--.F---F-F-']], [8, ['0-2-4-5-3-2-1-3-', '0-2-4-5-4-3-2-1-']], [8, ['F-F-F--.F-F-F-F-']]]),
+    { base: 50, vol: 7, mask: leadMask(st3P1, 6, 34 * 16), scale: B_MIN, from: 32 }),
+  T: '@tbass q8 ' + bassline('Bm Bm', ['1-8-1-8-1-8-1-8-'], 35) + bassline(S3_ALL, ['1-8-1-8-1-8-8-a-', '1-1-8-1-5-1-8-a-'], 35),
+  V1: rest(2) + ' ' + rest(8) + ' @vlead v9 k-3 ' + s3B + ' k0 ' + rest(16),
+  V2: rest(2) + ' @vpad ' + guide(S3_A, '1-------1-------', 62, 8) + ' ' + rest(8) + ' @vpad ' + guide(S3_A, '1-------1-------', 62, 8) + ' @vpad ' + guide(S3_B, '1---1---1---1---', 62, 9),
+  S: '@sstab v8 ' + gen('Bm Bm ' + S3_ALL, '..5...5...5...5.', 47),
+  drums: 'k8 h8 k8 h8 k8 h8 k8 h8 | k8 h8 s8 h8 R4 S8 S8 | L' +
+    '[k8 h16 h16 s8 h8 k8 k16 h16 s8 o8]7 k8 h8 s8 h8 s16 s16 s16 s16 S8 c8 |' +
+    '[k8 g16 g16 s8 h8 k8 k16 h16 s8 h8]7 k8 h8 s8 h8 k8 s16 s16 S8 c8 |' +
+    '[k8 h16 h16 s8 h8 k8 k16 h16 s8 o8]7 k8 h8 s8 h8 R4 S8 c8 |' +
+    '[k8 h8 s8 h8 k8 k16 h16 s8 o8]7 k8 h16 h16 s8 h8 S16 S16 s16 s16 S8 c8',
+  echo: [['V1', 'P1', 9, 7, 0, 'vecho']],
+};
+
+/* =====================================================================================================
+   STAGE 4 — "Night Highway" (A minor, 180 bpm). Eurobeat-style: octave bass in eighths, a racing lead.
+   ===================================================================================================== */
+const S4_A = 'Am F G Em Am F G E';
+const S4_B = 'F G Em Am F G E E';
+const s4A = 'o5 e8 a8 b8 o6 c8 o5 b8 a8 e8 a8 | o5 f8 a8 o6 c8 d8 c8 o5 a8 f8 a8 | o5 g8 b8 o6 d8 e8 d8 o5 b8 g8 b8 | o5 e4. f8 g4 b4 |' +
+  'o6 c8 o5 b8 a8 b8 o6 c8 e8 a8 g8 | o6 f4. e8 d8 c8 o5 a8 o6 c8 | o6 d4. c8 o5 b8 a8 g8 b8 | o5 g+2 b4 e4 |';
+const s4B = 'o6 a4. g8 f4 e4 | o6 d4 e8 f8 g4 d4 | o6 e4. d8 o5 b4 g4 | o5 a8 b8 o6 c8 d8 e4 a4 |' +
+  'o6 a4. g8 f8 e8 f8 a8 | o6 b4. a8 g8 f8 g8 b8 | o6 g+4 a8 b8 b4 g+4 | o6 e2 r2 |';
+const st4P1 = express(rest(2) + ' L @lead v13 ~2,7 ' + s4A + s4B + ' @lead12 v12 ' + s4A + ' @lead v13 ' + s4B);
+const S4_ALL = S4_A + ' ' + S4_B + ' ' + S4_A + ' ' + S4_B;
+const st4 = {
+  t16: 5,
+  P1: st4P1,
+  P2: accomp('Am E ' + S4_ALL, sec([[2, ['F-F-F-F-F-F-F-F-']], [8, ['0123454321012345']], [8, ['F-F-F--.F-F-F-F-']], [8, ['0123454321023454']], [8, ['F-F-F--.F-F-F-F-']]]),
+    { base: 50, vol: 7, mask: leadMask(st4P1, 5, 34 * 16), scale: A_MIN, from: 32 }),
+  // eurobeat bass: octaves on every eighth
+  T: '@tbass q6 ' + bassline('Am E ' + S4_ALL, ['18181818181818a8', '1818181818185858'], 33),
+  V1: rest(2) + ' ' + rest(8) + ' @vlead v9 k-4 ' + s4B + ' k0 ' + rest(16),
+  V2: rest(2) + ' @vpad ' + guide(S4_A, '1-------1-------', 62, 8) + ' ' + rest(8) + ' @vpad ' + guide(S4_A, '1-------1-------', 62, 8) + ' @vpad ' + guide(S4_B, '1---1---1---1---', 62, 9),
+  S: '@sbass v9 ' + gen('Am E ' + S4_ALL, '.8.8.8.8.8.8.8.8', 45),
+  drums: 'k8 h8 k8 h8 k8 h8 k8 h8 | k8 h8 k8 h8 R4 S8 S8 | L' +
+    '[k8 o8 k8 o8 k8 o8 k8 o16 h16]7 k8 o8 k8 o8 s16 s16 s16 s16 S8 c8 |' +
+    '[k8 o8 s8 o8 k8 o8 s8 o8]7 k8 o8 s8 o8 R4 S8 c8 |' +
+    '[k8 o8 k8 o8 k8 o8 k8 o16 h16]7 k8 o8 k8 o8 s16 s16 s16 s16 S8 c8 |' +
+    '[k8 o8 s8 o8 k8 o8 s8 o8]7 k8 o8 s8 o8 Z4 S8 c8',
+  echo: [['V1', 'P1', 8, 7, 0, 'vecho']],
+};
+
+/* =====================================================================================================
+   STAGE 5 — "Neon Rush" (D minor, 150 bpm). Bright minor pop for the neon district.
+   ===================================================================================================== */
+const S5_A = 'Dm Bb C Am Dm Bb Gm A';
+const S5_B = 'Bb C Dm Dm Bb C A A';
+const s5A = 'o5 d8 f8 a8 o6 d8 c8 o5 a8 f8 a8 | o5 b-4. a8 f4 d4 | o5 e8 g8 o6 c8 e8 d8 c8 o5 g8 e8 | o5 a4. g8 e4 r4 |' +
+  'o6 d8 c8 o5 a8 f8 a8 o6 d8 f8 e8 | o6 d4. c8 o5 b-8 a8 f8 b-8 | o5 g8 a8 b-8 o6 d8 c8 o5 b-8 a8 g8 | o5 c+4 e4 a2 |';
+const s5B = 'o6 f4. e8 d4 c4 | o6 e4. d8 c4 o5 g4 | o5 a8 o6 c8 d8 e8 f4 a4 | o6 g8 f8 e8 d8 e4 r4 |' +
+  'o6 f4. g8 a8 g8 f8 d8 | o6 e4. f8 g8 f8 e8 c8 | o6 c+4 d8 e8 a4 g4 | o6 c+2 r2 |';
+const st5P1 = express(rest(2) + ' L @lead v13 ~3,6 ' + s5A + s5B + ' @lead12 v12 ' + s5A + ' @lead v13 ' + s5B);
+const S5_ALL = S5_A + ' ' + S5_B + ' ' + S5_A + ' ' + S5_B;
+const st5 = {
+  t16: 6,
+  P1: st5P1,
+  P2: accomp('Dm A ' + S5_ALL, sec([[2, ['0123454321012345']], [8, ['0.2..20.3.2..23.', '0.2..20.3.2.4.3.']], [8, ['F---F--.F-F-F---']], [8, ['0123454321012345']], [8, ['F-F-F--.F-F-F-F-']]]),
+    { base: 50, vol: 7, mask: leadMask(st5P1, 6, 34 * 16), scale: D_MIN, from: 32 }),
+  T: '@tbass q7 ' + bassline('Dm A ' + S5_ALL, ['1.8.1..81.5.8.a.', '1-1-8-8-1-1-8-a-'], 38),
+  V1: rest(2) + ' ' + rest(8) + ' @vlead v9 k-3 ' + s5B + ' k0 ' + rest(16),
+  V2: rest(2) + ' @vpad ' + guide(S5_A, '1-------1-------', 62, 8) + ' ' + rest(8) + ' @vpad ' + guide(S5_A, '1-------1-------', 62, 8) + ' @vpad ' + guide(S5_B, '1---1---1---1---', 62, 9),
+  S: '@sstab v8 ' + gen('Dm A ' + S5_ALL, '....5..5....5.5.', 50),
+  drums: 'k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 R4 S8 S8 | L' +
+    '[k8 h16 g16 s8 h16 k16 h8 k8 s8 h16 h16]7 k8 h16 g16 s8 h16 k16 S16 S16 s16 s16 c8 o8 |' +
+    '[k8 h8 s8 h8 k8 k8 s8 o8]7 k8 h8 s8 h8 R4 S8 c8 |' +
+    '[k8 h16 g16 s8 h16 k16 h8 k8 s8 h16 h16]7 k8 h16 g16 s8 h16 k16 S16 S16 s16 s16 c8 o8 |' +
+    '[k8 h8 s8 h8 k8 k8 s8 o8]7 k8 h8 s8 h8 Z4 S8 c8',
+  echo: [['V1', 'P1', 9, 7, 0, 'vecho']],
+};
+
+/* =====================================================================================================
+   BOSS — "Baron's Ride" (E minor with the flat second, 180 bpm). A riff that keeps hammering the low E.
+   ===================================================================================================== */
+const BS_A = 'Em Em F Em Em Em F G';
+const bsA = 'o5 e8 e8 g8 e8 a8 e8 b8 a8 | o5 g8 e8 f+8 e8 d8 e8 r4 | o5 f8 f8 a8 f8 o6 c8 o5 f8 o6 d8 c8 | o5 b8 g8 e8 g8 b4 r4 |' +
+  'o6 e4 d8 e8 g4 f+8 e8 | o6 d8 e8 d8 o5 b8 g4 e4 | o6 f4 e8 f8 a4 g8 f8 | o6 g4 f+8 d8 o5 b4 r4 |';
+const bossP1 = express('L @leadS v13 ' + bsA + ' @lead v13 ~2,7 ' + bsA);
+const boss = {
+  t16: 5,
+  P1: bossP1,
+  P2: accomp(BS_A + ' ' + BS_A, sec([[8, ['0.0.2.0.3.0.4.3.']], [8, ['F-F-F-F-F-F-F-F-']]]), { base: 50, vol: 7, mask: leadMask(bossP1, 5, 256), scale: E_MIN }),
+  T: '@tbass q6 ' + bassline(BS_A + ' ' + BS_A, ['1111811181118a81', '1818181818185858'], 40),
+  V1: '',
+  V2: '@vpad ' + guide(BS_A + ' ' + BS_A, '1-------1-------', 60, 9),
+  S: '@sbass v10 ' + gen(BS_A + ' ' + BS_A, '1.1.1.1.1.1.1.1.', 40),
+  drums: '[k8 s16 s16 k8 s8 k8 k8 s8 o8]7 k8 s16 s16 k8 s8 R4 S8 c8 | [k8 o8 s8 o8 k8 k8 s8 o8]7 k8 o8 s8 o8 Z4 S8 c8',
+  echo: [['V1', 'P1', 8, 7, 0, 'vecho']],
+};
+
 /* =====================================================================================================
    JINGLES
    ===================================================================================================== */
@@ -461,9 +567,15 @@ const SFX = {
   coin: { A: '@scoin =83 4 =88 22', pri: 2 },
   pause: { A: '@stone =72 4 =67 4 =72 8', pri: 2 },
   tick: { A: '@sbeep v6 =96 2', pri: 0 },
+  whistle: { A: '@stone v9 =88 4 =96 10', pri: 2 },
+  crash: { N: '@scrash v11 #3 16', A: '@stone v8 =91 2 =86 2 =93 4', pri: 2 },
+  throw: { N: '@snoise #6 10', B: '@stone v8 =48 3 =43 6', pri: 2 },
+  screech: { A: '@sbeep v9 =91 2 =90 2 =91 2 =90 2 =91 2 =90 2 =89 2 =88 6', N: '@sgrind #0 16', pri: 3 },
+  bossHit: { A: '@sclang =72 16', N: '@scrash #5 18', pri: 4 },
+  bossDown: { A: '@sdie =60 60', N: '@scrash #6 40', B: '@sfall =72 40', pri: 5 },
 };
 // tapes climb a little four-note figure as you string them together
 [0, 4, 7, 12].forEach((d, i) => { SFX['tape' + i] = { A: `@scoin v11 =${83 + d} 3 =${90 + d} 7`, pri: 1 }; });
 
-window.RollerMusic = { insts: I, songs: { title, start, st1, st2, clear, miss, over, entry, ending }, sfx: SFX };
+window.RollerMusic = { insts: I, songs: { title, start, st1, st2, st3, st4, st5, boss, clear, miss, over, entry, ending }, sfx: SFX };
 })();

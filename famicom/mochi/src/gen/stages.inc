@@ -310,8 +310,8 @@ stg4_obj:
   .byte 4  ; clouds: x0, y0, range x, range y, width, step lo, step hi
   .byte 84, 176, 64, 0, 24, 182, 0
   .byte 116, 96, 0, 40, 24, 218, 0
-  .byte 6, 56, 44, 0, 24, 234, 0
-  .byte 226, 56, 212, 0, 24, 234, 0
+  .byte 6, 60, 44, 0, 24, 234, 0
+  .byte 226, 60, 212, 0, 24, 234, 0
   .byte 29  ; dango: column, row
   .byte 6, 27
   .byte 10, 27
@@ -401,8 +401,8 @@ stg5_obj:
   .byte 16, 216
   .byte 224, 216
   .byte 2  ; clouds: x0, y0, range x, range y, width, step lo, step hi
-  .byte 6, 56, 46, 0, 24, 218, 0
-  .byte 226, 56, 210, 0, 24, 218, 0
+  .byte 6, 60, 46, 0, 24, 218, 0
+  .byte 226, 60, 210, 0, 24, 218, 0
   .byte 34  ; dango: column, row
   .byte 4, 27
   .byte 11, 27

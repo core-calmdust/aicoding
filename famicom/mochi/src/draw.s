@@ -742,9 +742,12 @@ draw_tengu:
   sta ptr+1
   lda t0
   sta ms_x
-  lda t1
+  lda t1                    ; the 24-tall pictures sit 8 px down in their 32 (spritegfx): no empty sprite half
+  sec                       ; under its feet on the perch's lines (the clouds' lines)
+  sbc #8
   sta ms_y
   lda t2
+  sbc #0
   sta ms_y+1
   jmp draw_meta
 
@@ -889,7 +892,7 @@ draw_clouds:
   sta ms_x
   lda cl_y,x
   sec
-  sbc #8
+  sbc #4                    ; the picture's top row is 4 px above the surface (sprites_extra.cloud)
   sta ms_y
   lda #0
   sta ms_y+1
@@ -960,7 +963,7 @@ draw_mallets:
   META ms_kine
   lda mal_x,x
   clc
-  adc #2
+  adc #4                    ; 16 wide (spritegfx), centred on the hit box
   sta ms_x
   lda t7
   sta ms_y
@@ -1193,8 +1196,8 @@ draw_play:
   lda #0
   sta oam_i
   sta ms_pri
+  jsr draw_fx               ; score pops and effects in front of everyone, Pyon too (few: puffs are capped)
   jsr draw_pyon
-  jsr draw_fx               ; pops and effects in front (few: puffs are capped)
   ; everything else as units (16 yokai, then onibi, tengu, items,
   ; mallets, clouds), starting at a different unit each frame so that on
   ; a crowded line each thing blinks in turn instead of one always vanishing
@@ -1227,4 +1230,76 @@ draw_play:
   sta dr_i
 : dec dr_n
   bne @a
+  jsr text_front
   jmp oam_clear_rest
+
+; text_front: the sprites over a banner box (READY!, STAGE CLEAR ...) or over the HUD go behind the background,
+; so that letters are never hidden by a character (2026-12-11): a sprite still shows through the box's and
+; the HUD's backdrop-coloured pixels, only the letters cover it
+text_front:
+  lda #0
+  sta t0                    ; HUD: sprites starting above y 23
+  sta t2
+  lda #23
+  sta t1
+  lda #255
+  sta t3
+  jsr @pass
+  lda box_on
+  beq @r
+  lda box_r0                ; box: y from r0 * 8 - 8 to (r0 + h) * 8, x from c0 * 8 - 7 to (c0 + w) * 8
+  asl
+  asl
+  asl
+  sec
+  sbc #8
+  sta t0
+  lda box_r0
+  clc
+  adc box_h
+  asl
+  asl
+  asl
+  sta t1
+  lda box_c0
+  asl
+  asl
+  asl
+  sec
+  sbc #7
+  bcs :+
+  lda #0
+: sta t2
+  lda box_c0
+  clc
+  adc box_w
+  asl
+  asl
+  asl
+  sta t3
+@pass:
+  ldx #0
+@l:
+  cpx oam_i
+  bcs @r
+  lda oam,x
+  cmp t0
+  bcc @n
+  cmp t1
+  bcs @n
+  lda oam+3,x
+  cmp t2
+  bcc @n
+  cmp t3
+  bcs @n
+  lda oam+2,x
+  ora #$20
+  sta oam+2,x
+@n:
+  inx
+  inx
+  inx
+  inx
+  bne @l
+@r:
+  rts
