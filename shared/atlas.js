@@ -225,7 +225,9 @@
   }
   const updText = (u, l) => placeWord(l === 'ja' ? u[2] : l === 'en' ? u[3] : (u[4] && u[4][l]) || u[3], l);
   const UPD_LAST = window.ATLAS_UPD_LAST || {};   // (games whose latest line is archived: shared/atlas-updates-archive.js, tools/news-archive.js 2026-11-17)
-  const lastUpdate = id => (UPDATES.find(u => u[1] === id) || [])[0] || UPD_LAST[id] || null;
+  // a line's games: its id, or a list of ids for a group line (one card for several games with the same news, 2026-12-11)
+  const updIds = u => Array.isArray(u[1]) ? u[1] : [u[1]];
+  const lastUpdate = id => (UPDATES.find(u => updIds(u).includes(id)) || [])[0] || UPD_LAST[id] || null;
   // Badges — at most 2, in this priority (common rules 2026-11-08, claude/game-conventions-addendum.md):
   //   ALPHA    g.alpha (alone, like BETA; new titles start as alpha from 2026-11-15, then beta, until the owner says)
   //   BETA     g.beta (alone: it takes the place of NEW, ORIGINAL and UPDATE)
@@ -257,14 +259,14 @@
   // biggest slot) always goes to the newest NEW title (released within NEW_DAYS, BETA included) while there is one
   // (common rule 2026-11-08: NEWで一番大きく取り上げるのは新作タイトル)
   function news() {
-    const seen = new Set(), ups = UPDATES.filter(u => !seen.has(u[1]) && seen.add(u[1]));
+    const seen = new Set(), ups = UPDATES.filter(u => !seen.has(String(u[1])) && seen.add(String(u[1])));
     let lead = -1, best = '';
     ups.forEach((u, i) => { const g = GAMES.find(x => x.id === u[1]); if (g && newFrom(g) && daysSince(newFrom(g)) <= NEW_DAYS && newFrom(g) > best) { best = newFrom(g); lead = i; } });
     return lead > 0 ? [ups[lead], ...ups.slice(0, lead), ...ups.slice(lead + 1)] : ups;
   }
   // games ordered by the changelog (UPDATES is newest first); games without entries keep registry order
   function byUpdate() {
-    const rank = id => { const k = UPDATES.findIndex(u => u[1] === id); return k >= 0 ? k : UPD_LAST[id] ? 1e8 - +UPD_LAST[id].replace(/-/g, '') / 1e3 : 1e9; };   // (archived: after the recent ones, newest first)
+    const rank = id => { const k = UPDATES.findIndex(u => updIds(u).includes(id)); return k >= 0 ? k : UPD_LAST[id] ? 1e8 - +UPD_LAST[id].replace(/-/g, '') / 1e3 : 1e9; };   // (archived: after the recent ones, newest first)
     return GAMES.map((g, i) => ({ g, i, k: rank(g.id), a: g.alpha ? 1 : 0 })).sort((a, b) => a.a - b.a || a.k - b.k || a.i - b.i).map(x => x.g);   // ALPHA titles last (2026-12-01 owner: 末尾に)
   }
 
@@ -741,7 +743,7 @@
     try { localStorage.setItem(key, JSON.stringify(out)); subs.forEach(k => localStorage.removeItem(k)); } catch (e) { return false; }
     return true;
   }
-  window.Atlas = { LANGS, GAMES, MUSEUM, muTouched, muPlayed, CATS, sfxOn, UPDATES, updText, TAGS, TIER_COINS, GACHA, SHOP_PRICE, badges, badgeText, updatedOn, news, byUpdate, recordPlay, mergeRated, shareName, lastUpdate, progress, allProgress, achievements, load, save, coins, claimLogin, pull, shop, buy, ymd, daysSince };
+  window.Atlas = { LANGS, GAMES, MUSEUM, muTouched, muPlayed, CATS, sfxOn, UPDATES, updIds, updText, TAGS, TIER_COINS, GACHA, SHOP_PRICE, badges, badgeText, updatedOn, news, byUpdate, recordPlay, mergeRated, shareName, lastUpdate, progress, allProgress, achievements, load, save, coins, claimLogin, pull, shop, buy, ymd, daysSince };
 })();
 
 /* =====================================================================

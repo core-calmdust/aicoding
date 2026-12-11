@@ -13,13 +13,15 @@
              laid per rule set in atlas/models/tafl.js), black squares on the refuges, a black disc in a brass ring on the throne
     sami     the Sámi tablut Linnaeus saw in 1732: reindeer hide stitched with pewter thread (tenntråd) and red / blue wool,
              laid in a masur-birch frame engraved with the knife-handle patterns of Sámi duodji
-    oseberg  Viking: an oiled oak slab, two ribbons carved weaving over and under round the margin with whirl discs at the corners
+    oseberg  (retired 2026-12-11: ユーザー「木材系が続いているので大きくイメージが違うものに」→ steel) Viking: an oiled oak slab, two ribbons carved weaving over and under round the margin with whirl discs at the corners
              and mid-sides, the grid cut and inlaid with silver wire as on the Mammen axe, gilt-bronze bosses on the refuges
+    steel    the Viking swordsmith: pattern-welded steel cells (twisted-rod herringbone / folded billet waves) with brass wire in the
+             grid, a forged iron frame inlaid with a silver zigzag over copper hatching, heat-blued start squares, a gilt sun-wheel throne
     amber    (retired 2026-12-11: ユーザー「琥珀の盤駒がちょっといまいち」→ teak) Baltic amber and silver
     teak     Danish modern: oiled teak and sterling silver — the cells teak with the grain turned in turn (a quiet parquet), the start
              squares fumed oak, sterling stringing, a beaded silver band on a fumed-oak strip round the frame (the silversmith's bead),
              repoussé blossom bosses at the corners, the refuges sterling plaques
-python3 tafl/tools/gen_tafl3d.py [royal] [mono] [sami] [oseberg] [teak] [preview]"""
+python3 tafl/tools/gen_tafl3d.py [royal] [mono] [sami] [steel] [teak] [preview]"""
 import os, sys, math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -31,7 +33,7 @@ os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(1732)
 TOP, AT = 2048, 1024
 S = 8.6   # the field (world units), as atlas/table3d.js MODELS.tafl
-FW = {'royal': 10.4, 'mono': 10.2, 'sami': 10.6, 'oseberg': 10.8, 'amber': 10.4, 'teak': 10.4}
+FW = {'royal': 10.4, 'mono': 10.2, 'sami': 10.6, 'oseberg': 10.8, 'amber': 10.4, 'teak': 10.4, 'steel': 10.6}
 
 
 def seed(s):
@@ -1213,7 +1215,168 @@ def oseberg():
     _save(a, '3d-oseberg-s.webp', 90); n_ = normals(hh * 3); _save((n_ * .5 + .5) * 255, '3d-oseberg-sn.webp', 90)
     _save(np.dstack([np.full(s, 255.), r * 255, m * 255]), '3d-oseberg-sr.webp', 90)
 
+# =========================================================================================== steel
+#   (2026-12-11, in place of the Oseberg oak — ユーザー「木材系が続いているので大きくイメージが違うものに」) the Viking swordsmith's
+#   board: pattern-welded steel, etched — the cells in turn the twisted-rod herringbone of the Viking blades and the wavy
+#   pattern of the folded billet —, brass wire beaten into the grid, a forged iron frame inlaid with silver and copper wire as
+#   the Viking stirrups and spearheads were (a running zigzag over a copper hatch), heat-blued start squares
+def damascus(shape, kind='wave', sc=1.0, tone=1.0, blue=0.0):
+    """etched pattern-welded steel → albedo, height, roughness, metalness. kind 'twist': strips of twisted rod (the herringbone,
+       the stripes turned the other way strip by strip), 'wave': the folded billet's wavy layers"""
+    y, x = grid_xy(shape)
+    if kind == 'twist':
+        W = 74 * sc; st = np.floor(y / W); v = (y % W) / W
+        dirn = np.where(st % 2 == 0, 1.0, -1.0)
+        ph = (x + dirn * (v - .5) * W * 1.25 + noise(shape, 0, 3.5 * sc, aniso=(10 * sc, 30 * sc))) / (14 * sc)
+        ph = ph + .35 * np.sin(v * np.pi) * dirn   # the stripes bow a little across the strip (the rod was round)
+        lay = np.sin(ph * 2 * np.pi) + .35 * noise(shape, 0, 1, aniso=(1.2 * sc, 4 * sc))
+        weld = np.exp(-((np.minimum(v, 1 - v) * W) / (1.6 * sc)) ** 2)   # the weld seam between the strips: a dark line
+        lay = lay - weld * 1.6
+    else:
+        wv = noise(shape, 0, 16 * sc, aniso=(30 * sc, 70 * sc)) + noise(shape, 0, 4 * sc, aniso=(10 * sc, 20 * sc))
+        ph = (y + wv + 5 * sc * np.sin(x / (60 * sc))) / (7.5 * sc)
+        lay = np.sin(ph * 2 * np.pi) + .2 * noise(shape, 0, 1, aniso=(1.2 * sc, 8 * sc))
+    lt = sm(-.35, .45, lay)   # the light (nickel-rich, polished) layers against the dark (etched) ones
+    dark, light = C('#6b6f75') * tone, C('#b7babe') * tone
+    if blue:   # heat-bluing: deep blue-black, the light layers a cooler steel blue with a breath of straw / purple at the edges
+        dark = mix(dark, C('#151a2e'), blue); light = mix(light, C('#4d5f8c'), blue)
+    a = mix(np.tile(dark, shape + (1,)), np.tile(light, shape + (1,)), lt)
+    a = a * (.95 + .05 * noise(shape, 2 * sc, 1))[..., None]
+    if blue:
+        tint = noise(shape, 0, 1, aniso=(40 * sc, 40 * sc))
+        a = mix(a, a * np.array([1.15, .9, 1.1]), np.clip(tint, 0, 1) * .35 * blue)
+    h = lt * .35 + noise(shape, 1.5 * sc, .04)
+    rough = .52 - .24 * lt; metal = .62 + .38 * lt
+    return np.clip(a, 0, 255), h, rough, metal
+
+
+def forged(shape, sc=1.0):
+    """forged iron, oil-blackened: near black with a grey scale mottle and the soft dents of the hammer → alb, h, rough, metal"""
+    mot = fbm(shape, [(30 * sc, .35), (4 * sc, .5), (1 * sc, .4)])
+    a = mix(np.tile(C('#232427'), shape + (1,)), np.tile(C('#43454a'), shape + (1,)), np.clip(mot * .16 + .3, 0, 1))
+    hm = hammered(shape, 14 * sc) * .006
+    a = a * (1 + 3.0 * hm)[..., None]   # (the dents catch a little less light)
+    h = hm + noise(shape, 1 * sc, .02)
+    rough = np.clip(.5 + .08 * mot, .3, .7); metal = np.clip(.72 + .06 * mot, 0, 1)
+    return np.clip(a, 0, 255), h, rough, metal
+
+
+SILVER_W, COPPER_W, BRASS_W = C('#d6d7d8'), C('#c27a4e'), C('#cfa75e')
+
+
+def steel_board():
+    seed(1066)
+    T = Top('steel'); N = T.N; sh = T.shape; k = T.k
+    dist, side = sides_of(T); y, x = grid_xy(sh)
+    U = lambda u: u * k
+    alb, h, rough, metal = forged(sh)
+    along = np.where(side == 0, x, np.where(side == 1, y, np.where(side == 2, N - 1 - x, N - 1 - y)))
+    def line(e, w):   # an inlaid line at distance e (px) from the edge, w px wide
+        return np.clip(w / 2 - np.abs(dist - e) + .5, 0, 1)
+    # the inlaid band: silver lines either side, a zigzag of silver wire running over a fine copper hatch
+    b0, b1 = U(.17), U(.6); bw = b1 - b0
+    band = (dist > b0) & (dist < b1)
+    v = (dist - b0) / bw
+    L = N - 2 * b0; n_z = int(round(L / U(.36))); P = L / n_z   # a whole number of zigzags per side
+    t = ((along - b0) / P) % 1.0
+    zig = .2 + .6 * (1 - np.abs(t * 2 - 1))   # 0.2..0.8 across the band
+    wz = 2.6 / bw
+    silver = np.clip((wz / 2 - np.abs(v - zig)) * bw + .5, 0, 1) * band
+    for vv in (.06, .94): silver = np.maximum(silver, np.clip(1.3 - np.abs(v - vv) * bw + .5, 0, 1) * band)
+    hatch = (np.sin((along + dist) / 3.1 * np.pi) > .1).astype(float)   # copper wire laid in fine diagonal lines
+    hatch = gaussian_filter(hatch, .6)
+    tri = ((v < zig - wz) & (v > .1)) | ((v > zig + wz) & (v < .9))
+    above = (v < zig - wz) & (v > .1)
+    cu = hatch * np.where(above, 1, 0) * band
+    # (the other side of the zigzag: silver dots, one in each triangle)
+    tc = (np.floor((along - b0) / P) + .5) * P + b0; dd = np.hypot(along - tc, (v - .78) * bw)
+    dots = np.clip(U(.035) - dd + .5, 0, 1) * band * (v > zig + wz)
+    silver = np.maximum(silver, dots)
+    # the corners: a forged square plate with a silver ring and a copper sun-cross (the band stops at it)
+    cs_ = np.zeros(sh); cc_ = np.zeros(sh); plate = np.zeros(sh); ph = np.zeros(sh)
+    for cx_, cy_ in [(U(.385), U(.385)), (N - U(.385), U(.385)), (U(.385), N - U(.385)), (N - U(.385), N - U(.385))]:
+        q = np.maximum(np.abs(x - cx_), np.abs(y - cy_)); d = np.hypot(x - cx_, y - cy_)
+        pl = np.clip(U(.25) - q + .5, 0, 1); plate = np.maximum(plate, pl)
+        silver = silver * (1 - pl); cu = cu * (1 - pl)
+        cs_ = np.maximum(cs_, np.clip(2.2 - np.abs(d - U(.17)) + .5, 0, 1) + np.clip(1.6 - np.abs(q - U(.225)) + .5, 0, 1))
+        arm = (np.minimum(np.abs(x - cx_), np.abs(y - cy_)) < U(.018)) & (d < U(.135))
+        cc_ = np.maximum(cc_, gaussian_filter(arm.astype(float), .7) + np.clip(U(.045) - d + .5, 0, 1))
+        ph = np.maximum(ph, pl * (.08 + .02 * np.sqrt(np.clip(1 - (d / U(.3)) ** 2, 0, 1))))
+    cs_ = np.clip(cs_, 0, 1); cc_ = np.clip(cc_, 0, 1)
+    silver = np.maximum(silver, cs_)
+    # the lines either side of the band and at the field: brass
+    br = np.maximum(line(U(.075), 3.2), line(U(.905), 3.6))
+    alb = mix(alb, alb * .82, plate * .5)   # the corner plates a shade lighter than the frame? no: a little darker, finer forged
+    alb = mix(alb, np.tile(COPPER_W, sh + (1,)) * (.9 + .1 * noise(sh, 1, 1))[..., None], cu * .92)
+    alb = mix(alb, np.tile(COPPER_W, sh + (1,)), cc_)
+    alb = mix(alb, np.tile(SILVER_W, sh + (1,)) * (.95 + .05 * noise(sh, 1, 1))[..., None], silver)
+    alb = mix(alb, np.tile(BRASS_W, sh + (1,)), br)
+    wire = np.clip(silver + cu * .9 + cc_ + br, 0, 1)
+    rough = rough * (1 - wire) + .3 * wire; metal = np.maximum(metal, wire)
+    occ = np.clip(gaussian_filter(wire, 1.2) - wire, 0, 1)   # the iron beaten up round each wire: a fine dark edge
+    alb = mix(alb, alb * .5, occ * 1.5)
+    h = h + wire * .05 + ph
+    # the field: the ground under the cells (laid over at run time) — the etched steel
+    fld = dist >= U(1.0) - 1
+    fa, fh, fr, fm = damascus(sh, 'wave', 1.6)
+    alb = np.where(fld[..., None], fa, alb); h = np.where(fld, fh * .3, h); rough = np.where(fld, fr, rough); metal = np.where(fld, fm, metal)
+    exp_maps('3d-steel', alb, h * 3, rough, metal, k=1.0, qn=76)
+    if 'preview' in sys.argv: preview(alb, h * 3, rough, metal, name='steel-top.png')
+
+    # ---- atlas: A the twisted-rod herringbone, B the wavy billet (a shade darker): the cells in turn
+    at = Atlas(); s512 = (512, 512)
+    a, hh, r, m = damascus(s512, 'twist', 1.0); at.put(0, 512, a, hh, r, m, np.ones(s512))
+    a, hh, r, m = damascus(s512, 'wave', 1.0, tone=.8); at.put(512, 512, a, hh, r, m, np.ones(s512))
+    s = (256, 256); a, hh, r, m = damascus(s, 'wave', .8, blue=1.0); at.put(512, 0, a, hh, r, m * .9, np.ones(s))
+    yy, xx = grid_xy(s); d = np.hypot(xx - 127.5, yy - 127.5); sq = np.maximum(np.abs(xx - 127.5), np.abs(yy - 127.5)); th = np.arctan2(yy - 127.5, xx - 127.5)
+    for slot, throne in ((0, False), (256, True)):
+        a, hh, r, m = forged(s, .6)
+        sv = np.clip(2.4 - np.abs(sq - 112) + .5, 0, 1)   # a silver square fillet round the cell
+        if throne:   # a gilt sun-wheel: a ring, eight spokes, a domed boss — on the forged plate
+            ring = np.clip(5 - np.abs(d - 78) + .5, 0, 1) + np.clip(2 - np.abs(d - 92) + .5, 0, 1)
+            spk = np.clip(3.2 - np.abs(np.sin(th * 4)) * d + .5, 0, 1) * (d > 30) * (d < 76)
+            boss = np.clip(34 - d + .5, 0, 1); dome = np.sqrt(np.clip(1 - (d / 34) ** 2, 0, 1))
+            gold = np.clip(ring + spk + boss, 0, 1)
+            cu_ = np.clip(1.8 - np.abs(d - 104) + .5, 0, 1)   # and a copper ring outside
+            a = mix(a, np.tile(C('#e0b45e'), s + (1,)) * (.9 + .1 * dome)[..., None], gold)
+            a = mix(a, np.tile(COPPER_W, s + (1,)), cu_); a = mix(a, np.tile(SILVER_W, s + (1,)), sv)
+            wire = np.clip(gold + cu_ + sv, 0, 1)
+            occ = np.clip(gaussian_filter(gold, 3) - gold, 0, 1); a = mix(a, a * .45, occ * 2)
+            hh = hh + gold * .25 + boss * dome * 1.2 + (cu_ + sv) * .1
+            r = r * (1 - wire) + .22 * wire; m = np.maximum(m, wire)
+        else:   # a silver ring, a copper sun-cross, eight silver dots
+            ring = np.clip(2.6 - np.abs(d - 64) + .5, 0, 1)
+            arm = gaussian_filter(((np.minimum(np.abs(xx - 127.5), np.abs(yy - 127.5)) < 5) & (d < 52)).astype(float), .7)
+            dots = np.zeros(s)
+            for i in range(8):
+                aa = i / 8 * 2 * math.pi + math.pi / 8; dots = np.maximum(dots, np.clip(5 - np.hypot(xx - 127.5 - math.cos(aa) * 86, yy - 127.5 - math.sin(aa) * 86) + .5, 0, 1))
+            cdot = np.clip(13 - d + .5, 0, 1)
+            silv = np.clip(ring + dots + sv, 0, 1); cop = np.clip(arm + cdot, 0, 1)
+            a = mix(a, np.tile(COPPER_W, s + (1,)), cop); a = mix(a, np.tile(SILVER_W, s + (1,)), silv)
+            wire = np.clip(silv + cop, 0, 1); occ = np.clip(gaussian_filter(wire, 1.2) - wire, 0, 1); a = mix(a, a * .5, occ * 1.5)
+            hh = hh + wire * .1 + cdot * .2
+            r = r * (1 - wire) + .28 * wire; m = np.maximum(m, wire)
+        at.put(slot, 0, a, hh * 6, r, m, np.ones(s))
+    def prof(t):   # brass wire beaten into a groove in the steel: a round strip, a dark line either side
+        t = np.asarray(t, float); n = t.size
+        w = .42; g = (np.abs(t) < w).astype(float)
+        c = np.tile(BRASS_W, (n, 1)) * (.8 + .2 * np.sqrt(np.clip(1 - (t / w) ** 2, 0, 1)))[:, None]
+        jt = np.clip(1 - np.abs(np.abs(t) - w - .07) / .09, 0, 1)
+        c = c * (1 - .8 * jt)[:, None]
+        a = np.clip((w + .18 - np.abs(t)) / .1, 0, 1)
+        return c, g * np.sqrt(np.clip(1 - (t / w) ** 2, 0, 1)) * .25, np.full(n, .26), g, a
+    put_lines(at, prof)
+    at.save('steel')
+    # ---- sides: forged iron along the edge, a brass line under the top
+    s = (128, 1024); a, hh, r, m = forged(s, .7)
+    yy = np.arange(128)[:, None] / 127.0 * np.ones(s)
+    bl = np.abs(yy - .13) < .02
+    a = np.where(bl[..., None], np.tile(BRASS_W, s + (1,)), a); m = np.where(bl, 1, m); r = np.where(bl, .28, r)
+    hh = hh + np.where(bl, np.sqrt(np.clip(1 - ((yy - .13) / .02) ** 2, 0, 1)) * .4, 0)
+    _save(a, '3d-steel-s.webp', 90); n_ = normals(hh * 4); _save((n_ * .5 + .5) * 255, '3d-steel-sn.webp', 90)
+    _save(np.dstack([np.full(s, 255.), r * 255, m * 255]), '3d-steel-sr.webp', 90)
+
 
 if __name__ == '__main__':
-    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['royal', 'mono', 'sami', 'oseberg', 'teak']
-    for k in todo: globals()[{'amber': 'amber_board', 'teak': 'teak_board'}.get(k, k)]()
+    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['royal', 'mono', 'sami', 'steel', 'teak']
+    for k in todo: globals()[{'amber': 'amber_board', 'teak': 'teak_board', 'steel': 'steel_board'}.get(k, k)]()

@@ -563,14 +563,16 @@ const G = {
   drawEnemy(e) {
     const S = this.S; if (e.st === 'wait') return;
     let name, flip = e.dir < 0, x = e.x - 8, y = e.y - 16, a = 1;
+    // walking ones show their side and face where they go; on ladders, stunned or crouching they face us
+    const side = e.st === 'walk' || e.st === 'fall';
     if (e.type === 'oni') {
-      const ox = e.x - 12, oy = e.y - 32, nm = 'oni' + (e.st === 'walk' || e.st === 'climb' ? (e.t >> 4) & 1 : 0);
+      const ox = e.x - 12, oy = e.y - 32, nm = side ? 'oni_s' + ((e.t >> 4) & 1) : 'oni' + (e.st === 'climb' ? (e.t >> 4) & 1 : 0);
       if (e.st === 'spawn') { if ((e.t >> 2) & 1) D.spr(nm, ox, oy, { a: 0.5 }); return; }
       if (e.st === 'stun') { D.spr(nm, ox, oy, { a: e.stunT < 50 && (e.stunT >> 2) & 1 ? 0.5 : 1 }); D.spr('stars', ox + 4, oy - 6 - ((e.t >> 3) & 1)); return; }
       D.spr(nm, ox, oy + (e.st === 'walk' && (e.t >> 4) & 1 ? 0 : 0), { flip: e.dir < 0 }); return;
     }
-    if (e.type === 'wisp') { name = 'wisp' + ((e.t >> 4) & 1); y += Math.round(Math.sin(e.t / 9) * 1.5) - 1; }
-    else if (e.type === 'tanuki') { name = e.st === 'roll' || (e.st === 'fall' && e.roll) ? 'tanuki_ball' : e.st === 'crouch' ? 'tanuki1' : 'tanuki' + ((e.t >> 3) & 1); if (e.st === 'crouch') y += 1; }
+    if (e.type === 'wisp') { name = (side ? 'wisp_s' : 'wisp') + ((e.t >> 4) & 1); y += Math.round(Math.sin(e.t / 9) * 1.5) - 1; }
+    else if (e.type === 'tanuki') { name = e.st === 'roll' || (e.st === 'fall' && e.roll) ? 'tanuki_ball' : e.st === 'crouch' ? 'tanuki1' : 'tanuki_s' + ((e.t >> 3) & 1); if (e.st === 'crouch') y += 1; }
     else if (e.type === 'crow') { name = 'crow' + ((e.t >> 3) & 1); flip = e.dir < 0; }
     if (e.st === 'spawn') a = (e.t >> 2) & 1 ? 0.3 : 0.9;
     if (e.st === 'kicked') { D.spr(name, x, y, { flip, rot: e.t * 0.4 }); return; }
@@ -675,7 +677,7 @@ const G = {
       D.rect(bx, y0, bw, 112, '0'); D.frame(bx, y0, bw, 112, 'm');
       D.text('COLLECT ALL', w / 2, y0 + 10, 'm', { a: 'c' }); D.text('DANGO!', w / 2, y0 + 22, 'm', { a: 'c' });
       D.spr('dango_p', bx + 12, y0 + 40); D.text('50 x CHAIN', bx + 30, y0 + 46, '7');
-      D.spr('fan_ico', bx + 10, y0 + 64, { s: 2 }); D.text('FAN 9 SEC', bx + 34, y0 + 66, '7');
+      D.spr('fan_ico', bx + 10, y0 + 64, { s: 2 }); D.text('FAN 12 SEC', bx + 34, y0 + 66, '7');
       D.spr('life', bx + 12, y0 + 86, { s: 2 }); D.text('20000 UP', bx + 34, y0 + 88, '7');
       D.spr('moon', w / 2 - 32, Math.round(h * 0.72), { s: 4 });
     } else {

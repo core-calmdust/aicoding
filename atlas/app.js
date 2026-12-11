@@ -909,6 +909,9 @@
   function renderUpdRow() {
     const ups = A_.news ? A_.news() : A_.UPDATES;
     $('updRow').innerHTML = ups.map(u => { const g = A_.GAMES.find(x => x.id === u[1]);
+      if (Array.isArray(u[1])) { const w = updWhat(u); if (!w) return '';   // a group line: one card, opens the updates sheet
+        return `<button class="ut" data-ups="1" style="--c:${w.color}"><span class="pan"><span class="new"></span><span class="dt">${fmtDate(u[0])}</span>${w.art}</span>
+        <span class="tx"><b>${esc(w.name)}</b><p>${esc(utx(u))}</p></span></button>`; }
       if (!g) { const k = /^tab:(\w+)$/.exec(u[1]); if (!k || !FEAT[k[1]]) return '';   // a portal feature (tab:<page>): the card opens that tab
         const f = FEAT[k[1]], isNew = A_.daysSince(u[0]) <= 14;
         return `<button class="ut" data-tab="${k[1]}" style="--c:${f.color}"><span class="pan"><span class="new">${isNew ? badgeHtml('new') : ''}</span><span class="dt">${fmtDate(u[0])}</span><img src="${f.art}" alt=""></span>
@@ -918,6 +921,7 @@
     updNav();
     document.querySelectorAll('#updRow [data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
     document.querySelectorAll('#updRow [data-tab]').forEach(b => { b.onclick = () => featGo(b.dataset.tab); });
+    document.querySelectorAll('#updRow [data-ups]').forEach(b => { b.onclick = () => openUpdSheet(); });
   }
   function renderHome() {
     renderHero();
@@ -935,7 +939,12 @@
   const UPD_SEEN = 'atlas-upd-seen';
   const updKey = u => u ? u[0] + '|' + u[1] : '';
   const updSeen = () => { try { return localStorage.getItem(UPD_SEEN) || ''; } catch (e) { return ''; } };
-  const updWhat = u => { const g = A_.GAMES.find(x => x.id === u[1]); if (g) return { g, name: gname(g), color: g.color, art: artImg(g) };
+  // a group line (several games, the same news — shared/atlas-updates.js, 2026-12-11): named by the games' shared category
+  // (e.g. パズル), its picture a 2×2 cluster of the first four games' pictures; grp = the games (a button for each in the sheet)
+  const updWhat = u => { if (Array.isArray(u[1])) { const gs = u[1].map(id => A_.GAMES.find(x => x.id === id)).filter(Boolean); if (!gs.length) return null;
+      const c = gs.every(g => g.cat === gs[0].cat) ? gs[0].cat : '';
+      return { grp: gs, name: c ? t('cat.' + c) : gs.map(gname).join('・'), color: gs[0].color, art: `<span class="ugi${gs.length < 3 ? ' two' : ''}">${gs.slice(0, 4).map(g => artImg(g)).join('')}</span>` }; }
+    const g = A_.GAMES.find(x => x.id === u[1]); if (g) return { g, name: gname(g), color: g.color, art: artImg(g) };
     const k = /^tab:(\w+)$/.exec(u[1]); if (!k || !FEAT[k[1]]) return null; return { tab: k[1], name: featName(k[1]), color: FEAT[k[1]].color, art: `<img src="${FEAT[k[1]].art}" alt="">` }; };
   let updSig = '';
   // a news-style headline: the first sentence of the changelog line, cut to ~26 (CJK) / ~52 (others) characters
@@ -1033,6 +1042,8 @@
     const N = NEWS();
     const row = ([u, w], i, dateOnly) => { const tg = updTags(u).map(k => `<i class="utg t-${k}">${esc(nl(N.TAGS[k]))}</i>`).join('');
       const head = dateOnly ? `<b>${esc(new Date(u[0] + 'T00:00:00').toLocaleDateString(lang, { year: 'numeric', month: 'short', day: 'numeric' }))}</b>` : `<b>${esc(w.name)}</b>`;
+      if (w.grp) return `<div class="usr ugr${i ? '' : ' hl'}" style="--c:${w.color}"><span class="usi">${w.art}</span><span class="ust"><span class="ush">${head}</span>${tg ? `<span class="utgs">${tg}</span>` : ''}<span class="usp">${esc(utx(u))}</span>`
+        + `<span class="ugl">${w.grp.map(g => `<button type="button" class="ugb" data-g="${g.id}" style="--c:${g.color}">${artImg(g)}<span>${esc(gname(g))}</span></button>`).join('')}</span></span></div>`;   // a group line: a button for each game
       return `<button type="button" class="usr${i || dateOnly ? '' : ' hl'}${dateOnly ? ' usd' : ''}" ${w.g ? `data-g="${w.g.id}"` : `data-tab="${w.tab}"`} style="--c:${w.color}">${dateOnly ? '' : `<span class="usi">${w.art}</span>`}<span class="ust"><span class="ush">${head}</span>${tg ? `<span class="utgs">${tg}</span>` : ''}<span class="usp">${esc(utx(u))}</span></span></button>`; };
     // by day, under a date masthead (a new title released that day takes the headline card — common rule 2026-11-08)
     const byDay = L => { const days = [];
@@ -1045,7 +1056,7 @@
           + `<div class="udg${items.length === 1 ? ' one' : ''}">${items.map((x, i) => row(x, i)).join('')}</div></section>`; }).join(''); };
     // by game: one section a game (its picture and name), its lines newest first; games in the order of their latest line
     const byGame = L => { const G = new Map();
-      L.forEach(u => { const w = updWhat(u); if (!w) return; if (!G.has(u[1])) G.set(u[1], { w, items: [] }); G.get(u[1]).items.push([u, w]); });
+      L.flatMap(u => Array.isArray(u[1]) ? u[1].map(id => [u[0], id, ...u.slice(2)]) : [u]).forEach(u => { const w = updWhat(u); if (!w) return; if (!G.has(u[1])) G.set(u[1], { w, items: [] }); G.get(u[1]).items.push([u, w]); });
       return [...G.values()].map(({ w, items }) => `<section class="udy ugm"><h4 class="udh ugh" style="--c:${w.color}"><span class="usi">${w.art}</span><span class="udm"><b>${esc(w.name)}</b></span><span class="udr" aria-hidden="true"></span></h4>`
         + `<div class="udg one">${items.map(x => row(x, 0, true)).join('')}</div></section>`).join(''); };
     let body, head;
@@ -1064,7 +1075,7 @@
     if (sh.querySelector('.usb')) sh.querySelector('.usb').onclick = () => openUpdSheet0(null);
     if (sh.querySelector('.uarc')) sh.querySelector('.uarc').onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} openUpdSheet(true); };
     sh.querySelectorAll('.uso [data-s]').forEach(b => { b.onclick = () => { arcSort = b.dataset.s; try { localStorage.setItem('atlas-upd-sort', arcSort); } catch (x) {} openUpdSheet0(arc); }; });
-    sh.querySelectorAll('.usr').forEach(b => { b.onclick = () => { closeSheet(); if (b.dataset.g) flyOpen(b.dataset.g, null); else featGo(b.dataset.tab); }; });
+    sh.querySelectorAll('button.usr, .ugb').forEach(b => { b.onclick = () => { closeSheet(); if (b.dataset.g) flyOpen(b.dataset.g, null); else featGo(b.dataset.tab); }; });
   }
 
   /* home game list: category chips + search (the chip is remembered per viewer) */
