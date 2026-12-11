@@ -294,6 +294,57 @@ def surf_sides():
 
 
 # =========================================================================================== alii (koa calabash & pewa)
+def table(n, step, rs):
+    """1D: the grain lines across the board (index = u' / step): dark lines of random weight, clustered"""
+    a = rs.exponential(1, n) ** 1.6
+    a = a * (rs.rand(n) < .5)
+    env = gaussian_filter(rs.standard_normal(n), 40); env = env / env.std()
+    a = a * np.clip(.85 + .35 * env, .45, 1.6)
+    lines = gaussian_filter(a, .6); lines = lines / np.percentile(lines, 96)
+    broad = gaussian_filter(rs.standard_normal(n), 60); broad /= broad.std()
+    mid = gaussian_filter(rs.standard_normal(n), 12); mid /= mid.std()
+    return np.clip(lines, 0, 1.4), broad, mid
+
+def koa(U, V, ppu, sd=1, curl=1.0):
+    """curly koa: U across the grain, V along it (units), ppu px per unit. returns albedo (0..255), height (px-ish), roughness"""
+    rs = np.random.RandomState(sd); G.seed(sd)
+    sh = U.shape; s = ppu / 213.3
+    # the grain's slow sweep, and a cathedral bend here and there
+    sweep = noise(sh, 0, 1, aniso=(260 * s, 90 * s)) * .1 + noise(sh, 0, 1, aniso=(80 * s, 40 * s)) * .05
+    # the curl: the fibres ripple sideways; the ripple's wavelength / phase wander, its strength comes and goes in patches
+    lam = .09 * (1 + .18 * noise(sh, 0, 1, aniso=(200 * s, 200 * s)))
+    ph = V / lam + noise(sh, 0, 1, aniso=(40 * s, 220 * s)) * 1.6 + U * .6 + noise(sh, 0, 1, aniso=(3 * s, 10 * s)) * .12
+    wv = np.sin(2 * np.pi * ph) + .15 * np.sin(4 * np.pi * ph + .8)
+    A = np.clip(.55 + .55 * noise(sh, 0, 1, aniso=(70 * s, 160 * s)), 0, 1.2) * curl
+    d = A * .009 * wv
+    up = U + sweep + d
+    step = .0042; n0 = int(np.floor(up.min() / step)) - 4; n = int(np.ceil(up.max() / step)) - n0 + 8
+    lines, broad, mid = table(n, step, rs)
+    idx = up / step - n0
+    L = np.interp(idx, np.arange(n), lines); B = np.interp(idx, np.arange(n), broad); M = np.interp(idx, np.arange(n), mid)
+    # colour: from the broad streaks along the grain (gold ↔ red-brown), the grain lines dark chocolate
+    t = np.clip(.55 + .26 * B + .15 * M + .05 * noise(sh, 0, 1, aniso=(4 * s, 40 * s)), 0, 1)
+    lo, me, hi = C('#6e2c0a'), C('#b5601c'), C('#e8aa56')
+    base = np.where((t < .5)[..., None], mix(lo, me, t / .5), mix(me, hi, (t - .5) / .5))
+    base = mix(base, C('#3a1203'), np.clip(L, 0, 1) ** .8 * .72)
+    # the chatoyance: where the fibres lean one way the light comes back bright, the other way dark
+    sl = np.gradient(gaussian_filter(d, 1.2), axis=0) * ppu   # d(d)/dV
+    sl = sl / (np.percentile(np.abs(sl), 98) + 1e-6)
+    chat = np.tanh(sl * 1.6)
+    base = base * (1 + .22 * chat)[..., None]
+    # fine fibres following the same ripple
+    fs = .0016; fn = int(np.ceil((up.max() - up.min()) / fs)) + 8
+    fib = gaussian_filter(rs.standard_normal(fn), .7); fib /= fib.std()
+    F = np.interp((up - up.min()) / fs, np.arange(fn), fib)
+    base = base * (1 + .07 * F)[..., None]
+    # pores: tiny dark dashes along the lines
+    pr = np.clip(noise(sh, 0, 1, aniso=(2.5 * s, .6 * s)) - 2.4, 0, 1)
+    base = base * (1 - pr * .35)[..., None]
+    h = -L * .25 - pr * .3 + chat * .04
+    rough = .3 - .07 * chat + .04 * L
+    return base, h, rough
+
+
 def bowtie(m, cx, cy, ang, L, Wd, waist):
     """a pewa: the bow-tie patch that stops a crack in a calabash — two flared wings meeting at a narrow waist (px)"""
     ca, sa = math.cos(ang), math.sin(ang)
@@ -302,33 +353,16 @@ def bowtie(m, cx, cy, ang, L, Wd, waist):
 
 
 def alii(n):
-    """koa as in the ali'i's heirloom calabashes ('umeke lā'au): one book-matched slab of curly koa, oiled; two natural checks
+    """koa as in the ali'i's heirloom calabashes ('umeke lā'au): one wide slab of curly koa, oiled; two natural checks
     in the band stopped by pewa of dark kou, as the old bowl-makers mended their treasured bowls"""
     seed(77 + n); T = Top(n); sh = T.shape; k = T.k
     X, Z, W, H = T.X, T.Z, T.Wu, T.Hu
     hw = T.Wp // 2
     hs = (T.Hp, hw)
-    # the half slab: koa, grain along the board's length, golden to red-brown with dark late wood
-    wa, wh = G.wood(hs, 46 * T.s, C('#b2652a'), C('#7a3814'), C('#4a1e08'), warpk=26 * T.s, pore=.08, axis=1, fig=0)
-    Xh = X[:, :hw]; Zh = Z[:, :hw]
-    tone = noise(hs, 0, 1, aniso=(220 * T.s, 50 * T.s))
-    wa = mix(wa, C('#9c4a20'), np.clip(tone, 0, 1) * .3)   # broad ribbons of red-brown
-    wa = mix(wa, C('#d29a52'), np.clip(-tone, 0, 1) * .22)   # and of gold
-    # the curl: fine ripples across the grain, bright and dark by turns (the chatoyance), wavering and fading in patches
-    ph = Zh / .07 + noise(hs, 0, 1, aniso=(14 * T.s, 90 * T.s)) * 1.8 + Xh * .5
-    cur = np.sin(ph * 2 * math.pi)
-    cur = np.sign(cur) * np.abs(cur) ** .6
-    amt = np.clip(.45 + noise(hs, 0, 1, aniso=(60 * T.s, 140 * T.s)) * .6, 0, 1)
-    wa = wa * (1 + .15 * cur * amt)[..., None]
-    wh = wh + cur * amt * .05
-    rgh = .34 - .08 * cur * amt   # the bright ripples a little glossier: the shimmer moves as the board turns
-    # book-matched: the other half mirrored, a fine glue line down the middle
-    alb = np.concatenate([wa, wa[:, ::-1]], 1); h = np.concatenate([wh, wh[:, ::-1]], 1) * .6
-    rough = np.concatenate([rgh, rgh[:, ::-1]], 1) + T.nz(3, .02)
-    if alb.shape[1] != T.Wp:
-        alb = np.concatenate([alb, alb[:, -1:]], 1); h = np.concatenate([h, h[:, -1:]], 1); rough = np.concatenate([rough, rough[:, -1:]], 1)
-    gl = np.abs(X - W / 2) < .004
-    alb = np.where(gl[..., None], alb * .62, alb)
+    # the half slab: curly koa, the grain along the board's length (the lines ripple sideways: the curl, and its chatoyance)
+    alb, h, rough = koa(X, Z, k, 77)
+    seed(78 + n)
+    h = h * .5; rough = rough + T.nz(3, .02)
     cc = np.full(sh, .6); metal = np.zeros(sh)
     # two incised lines round the field, as the turner's lines round a bowl's lip
     for off in (.1, .14):
@@ -363,7 +397,7 @@ def alii(n):
     # the cups: turned, darker in the end grain, faint tool rings, a fine bead round the rim
     m, ch, rr = T.cups()
     inside = T.inF & (rr < 1)
-    alb = np.where(inside[..., None], alb * (.6 + .32 * rr ** 2)[..., None], alb)
+    alb = np.where(inside[..., None], alb * (.82 + .14 * rr ** 2)[..., None], alb)
     h = h + ch + np.sin(rr * 46) * .04 * inside
     bead = np.exp(-((rr - 1.06) * CUP / .012) ** 2) * T.inF
     h = h + bead * .01 * k; alb = mix(alb, alb * 1.1, bead * .5)
@@ -372,13 +406,10 @@ def alii(n):
 
 
 def alii_sides():
-    seed(5)
     s = (160, 1024)
-    a, hh = G.wood(s, 22, C('#b87a3c'), C('#7e421a'), C('#3a1a08'), warpk=10, pore=.2, axis=0)
-    xx = np.ones((160, 1)) * np.arange(1024)[None, :]
-    cur = np.sin((xx / 9 + noise(s, 0, 1, aniso=(6, 30)) * 1.2) * 2 * math.pi)
-    a = a * (1 + .1 * np.sign(cur) * np.abs(cur) ** .6)[..., None]
-    side_maps('alii', a, hh + cur * .04, np.full(s, .36) - .06 * cur, None, np.full(s, .6), k=1.5)
+    y, x = np.mgrid[0:160, 0:1024].astype(np.float32)
+    a, hh, r = koa(y / 150, x / 150, 150, 5)   # the grain runs along the edge
+    side_maps('alii', a, hh, r, None, np.full(s, .6), k=1.5)
 
 
 # =========================================================================================== heirloom (lagoon twilight)

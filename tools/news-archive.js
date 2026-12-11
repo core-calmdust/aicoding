@@ -21,8 +21,9 @@ const keep = main.filter(u => u[0] >= cut), moved = main.filter(u => u[0] < cut)
 const merged = [...moved, ...arc].sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0));   // newest first (stable within a day)
 const dropCut = day(DROP_DAYS), all = merged.filter(u => u[0] >= dropCut), dropped = merged.length - all.length;
 const last = {};
-merged.forEach(u => { if (!keep.some(k => k[1] === u[1]) && !last[u[1]]) last[u[1]] = u[0]; });
-Object.keys(oldLast).forEach(g => { if (!keep.some(k => k[1] === g) && !(last[g] >= oldLast[g])) last[g] = oldLast[g]; });   // games whose lines were all deleted earlier
+const ids = u => Array.isArray(u[1]) ? u[1] : [u[1]], kept = id => keep.some(k => ids(k).includes(id));   // (a group line lists several games)
+merged.forEach(u => ids(u).forEach(id => { if (!kept(id) && !last[id]) last[id] = u[0]; }));
+Object.keys(oldLast).forEach(g => { if (!kept(g) && !(last[g] >= oldLast[g])) last[g] = oldLast[g]; });   // games whose lines were all deleted earlier
 const arcV = moved.length || dropped ? oldArcV + 1 : oldArcV;
 const rows = L => L.map(u => '  ' + JSON.stringify(u)).join(',\n');
 const src = fs.readFileSync(MAIN, 'utf8'), head = src.slice(0, src.indexOf('window.ATLAS_UPDATES = ['));

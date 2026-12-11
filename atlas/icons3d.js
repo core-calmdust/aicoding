@@ -1243,12 +1243,16 @@
     },
     zeroone() {   // ゼロイチならべ (2026-12-11): a 3×3 patch of the grid — teal 0 tiles and coral 1 tiles (no three alike, the game's
       // colours), one cell still empty, and a coral 1 coming down into it (the row and the column both need a 1 there)
-      const g = new T.Group(), Z = '#2f9c8a', O = '#e8805c';
+      // (2026-12-11: the tiles a size smaller so the plinth shows round the patch, the coming 1 lower so the icon keeps it whole,
+      // the digits turned to face the viewer — the icon is seen corner-on, so a tile's own up is 45° off the screen's)
+      const g = new T.Group(), Z = '#2f9c8a', O = '#e8805c', K = .94;
+      const tile = (c, s) => { const t = numTile(c, s, c === '0' ? Z : O, '#ffffff'), top = t.children[1], m = top.material.clone();
+        m.map = label('zo' + c + (c === '0' ? Z : O), c, { bg: c === '0' ? Z : O, fg: '#ffffff', font: '700 230px Fredoka, "Arial Rounded MT Bold", sans-serif', dy: 16 }).clone(); m.map.center.set(.5, .5); m.map.rotation = -Math.PI / 4; top.material = m; return t; };
       const cells = ['0', '1', '1', '1', '0', null, '1', '0', '0'];
-      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * 1.1, z = ((i / 3 | 0) - 1) * 1.1, c = cells[i];
-        const t = c ? numTile(c, 1, c === '0' ? Z : O, '#ffffff') : rbox(1, .42, 1, .18, C(0xe2eee8));
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K, c = cells[i];
+        const t = c ? tile(c, .84) : rbox(.84, .34, .84, .15, C(0xd6e8e0));
         g.add(at(i === 4 ? HERO(t, 2) : t, x, 0, z)); }
-      g.add(HERO(at(numTile('1', 1.15, O, '#ffffff'), 1.25, 1.55, -.05, .35, .3, -.2)));
+      g.add(HERO(at(tile('1', .84), K + .02, .78, -.02, .16, .12, -.1)));
       return g;
     },
     quilt() {   // ほしぞらパッチワーク (2026-12-11): a 4×4 corner of a hand-sewn quilt — puffy patches of printed cotton (four fabrics =

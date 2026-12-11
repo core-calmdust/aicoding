@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { molereversi: 'av/pikomogu-1', icereversi: 'av/hauzarashi-1', blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', vanished: 'av/loupenguin-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', sumcross: 'av/hamster-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { molereversi: 'av/pikomogu-1', icereversi: 'av/hauzarashi-1', blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', vanished: 'av/loupenguin-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', sumcross: 'av/hamster-0', quilt: 'av/teddy-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/gzhelin-1', agon: 'av/hexthrone-1', fanorona: 'av/akashiamo-1',
     alquerque: 'av/linemo-1', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/postmo-1', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/rosetton-1', konane: 'av/papamoo-1', senet: 'av/senetta-1', janggi: 'av/jangpanda-1', ludo: 'av/yadorin-1', carrom: 'av/mannakame-1', crokinole: 'av/nijuppo-1', hockey: 'av/fuwarink-1', botao: 'av/tampinha-1', amazons: 'av/kerodan-1', peg: 'av/anapoko-1', shanghai: 'av/peacock-0', latrunculi: 'av/tabula-1', foxgeese: 'av/jujika-1', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/starhole-1', breakthrough: 'av/goaltan-1', domino: 'av/hariyama-1', patolli: 'av/petaten-1', hitblow: 'av/boss-hitblow-1-0', riichi: 'av/peacock-0', gbmj: 'av/chun-0', chaturaji: 'av/mayuran-1' };
@@ -69,7 +69,7 @@
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
   // (keep atlas/index.html's light Historia IDS the same — the home's buttons read that one before this file is loaded; CI: tools/check-lite.js)
-  const IDS = new Set('molereversi icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished sumcross'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('molereversi icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished sumcross quilt'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -177,7 +177,7 @@
   }
   // open() from the board view's button, or open('ugolki') from anywhere (the game list): when that game is not the board
   // on the table, Historia runs "solo" over its own backdrop with the game's icon on stage (no 3D needed)
-  const artOf = g => ctx && ctx.art ? ctx.art(g) : '../images/atlas/' + g.id + '.webp?v=30';   // (?v: the same number as app.js artSrc — bump both when the icons are re-exported)
+  const artOf = g => ctx && ctx.art ? ctx.art(g) : '../images/atlas/' + g.id + '.webp?v=31';   // (?v: the same number as app.js artSrc — bump both when the icons are re-exported)
   const nameOf = g => ctx && ctx.name && game === g ? ctx.name(g) : (g.name && (g.name[lang] || g.name.en)) || g.id;
   let solo = false, bodyOv = '', fromList = false, swapT = 0;
   // the loading bar over the page (atlas/progress.js, 2026-12-08 ユーザー「ヒストリアを読み込む際に時間がかかる際は読み込みバーを出して欲しい」)
@@ -1323,6 +1323,31 @@
         out.push(`<rect x="${X + 1}" y="${Y + 1}" width="${S - 2}" height="${S - 2}" rx="3" fill="#cfd8e3"/><line x1="${X + 2}" y1="${Y + 2}" x2="${X + S - 2}" y2="${Y + S - 2}" stroke="#8796a8" stroke-width="1"/>`);
         if (ac) out.push(`<text x="${X + S - 4}" y="${Y + 12}" font-size="10.5" font-weight="700" text-anchor="end" fill="#2b3044">${ac}</text>`);
         if (dn) out.push(`<text x="${X + 4}" y="${Y + S - 4}" font-size="10.5" font-weight="700" fill="#2b3044">${dn}</text>`); }
+    } else if (T === 'quilt') {   // ほしぞらパッチワーク (2026-12-11): a star-battle board sewn as patchwork — s.r = rows of region letters (one fabric
+      // each), s.s = [[x, y]] stars, sewn on in the order given; seams run where two fabrics meet, the binding goes round the edge
+      const S = 34, n = s.w || 6, m = s.h || 6, R = s.r || []; W = n * S + PD * 2; H = m * S + PD * 2;
+      const FAB = { A: ['#f6cdd3', 'fl'], B: ['#cfe0f2', 'gi'], C: ['#f6e2a8', 'dt'], D: ['#cfe4c3', 'st'], E: ['#ddd1f1', 'sm'], F: ['#c3e7da', 'ck'] };
+      const at = (x, y) => (R[y] || '')[x];
+      out.push(`<rect class="bd" x="${PD - 11}" y="${PD - 11}" width="${n * S + 22}" height="${m * S + 22}" rx="12" fill="#c9875a" stroke="#9a5f3a" stroke-width="1.5"/>`);
+      out.push(`<rect x="${PD - 6}" y="${PD - 6}" width="${n * S + 12}" height="${m * S + 12}" rx="9" fill="none" stroke="#fff3e2" stroke-width="1.3" stroke-dasharray="4 3.5" opacity=".85"/>`);
+      for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) { const X = PD + x * S, Y = PD + y * S, [c, k] = FAB[at(x, y)] || ['#eee', ''];
+        let g = `<rect x="${X}" y="${Y}" width="${S}" height="${S}" fill="${c}"/>`;
+        if (k === 'fl') [[9, 10], [25, 24]].forEach(([a, b]) => { g += [0, 72, 144, 216, 288].map(r => `<circle cx="${X + a + 3 * Math.cos(r * Math.PI / 180)}" cy="${Y + b + 3 * Math.sin(r * Math.PI / 180)}" r="2" fill="#fff" opacity=".75"/>`).join('') + `<circle cx="${X + a}" cy="${Y + b}" r="1.3" fill="#e98a9a"/>`; });
+        else if (k === 'gi') for (let q = 4; q < S; q += 9) g += `<rect x="${X + q}" y="${Y}" width="4" height="${S}" fill="#7fa6d6" opacity=".25"/><rect x="${X}" y="${Y + q}" width="${S}" height="4" fill="#7fa6d6" opacity=".25"/>`;
+        else if (k === 'dt') for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) g += `<circle cx="${X + 6 + a * 11 + (b % 2) * 5}" cy="${Y + 6 + b * 11}" r="1.8" fill="#fff" opacity=".8"/>`;
+        else if (k === 'st') for (let q = 3; q < S; q += 8) g += `<rect x="${X + q}" y="${Y}" width="3" height="${S}" fill="#8fbf7a" opacity=".45"/>`;
+        else if (k === 'sm') [[8, 9], [24, 13], [14, 25]].forEach(([a, b]) => { g += `<path d="M${X + a} ${Y + b - 3}l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="#fff" opacity=".85"/>`; });
+        else if (k === 'ck') for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) if ((a + b) % 2) g += `<rect x="${X + a * S / 4}" y="${Y + b * S / 4}" width="${S / 4}" height="${S / 4}" fill="#7cc8ad" opacity=".3"/>`;
+        out.push(g + `<rect x="${X + 1}" y="${Y + 1}" width="${S - 2}" height="${S - 2}" rx="3" fill="none" stroke="#fff" stroke-opacity=".35"/>`); }
+      // seams: a soft fold where two fabrics meet, with a running stitch along it; inside one fabric only a faint crease
+      for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) { const X = PD + x * S, Y = PD + y * S;
+        [[1, 0], [0, 1]].forEach(([dx, dy]) => { const u = x + dx, v = y + dy; if (u >= n || v >= m) return;
+          const x1 = dx ? X + S : X, y1 = dy ? Y + S : Y, x2 = dx ? X + S : X + S, y2 = dy ? Y + S : Y + S;
+          if (at(x, y) === at(u, v)) { out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#6b4a33" stroke-opacity=".13" stroke-width="1"/>`); return; }
+          out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#6b4a33" stroke-opacity=".4" stroke-width="1.8"/><line x1="${x1 + dx * 2.6}" y1="${y1 + dy * 2.6}" x2="${x2 + dx * 2.6}" y2="${y2 + dy * 2.6}" stroke="#fffaf0" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="3.4 3" opacity=".9"/>`); }); }
+      const star = (x, y, r) => { let d = ''; for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * .45 : r; d += (q ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); } return d + 'z'; };
+      (s.s || []).forEach(([x, y], q) => { const cx = PD + x * S + S / 2, cy = PD + y * S + S / 2;
+        body += `<g class="pc" style="--d:${dd + q * 300}ms"><path d="${star(cx, cy + 1.5, 12)}" fill="rgba(90,60,30,.25)"/><path d="${star(cx, cy, 12)}" fill="#f4c64f" stroke="#b9852a" stroke-width="1.3" stroke-linejoin="round"/><path d="${star(cx, cy, 7.6)}" fill="none" stroke="#fff6d6" stroke-width="1" stroke-dasharray="1.8 1.6"/></g>`; });
     } else if (T === 'bridge') {   // contract bridge (2026-12-07): the square table seen from above — N E S W, one trick (s.tr = 4 cards from North
       // clockwise, played in the order s.ord), the contract (s.ct) on its bid card
       const D = 220; W = H = D + PD * 2; const C = PD + D / 2, cw = 34, chh = 48;

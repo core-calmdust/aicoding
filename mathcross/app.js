@@ -656,41 +656,34 @@ function fitRkB() {
 }
 addEventListener('resize', () => fitRkB()); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRkB());
 function openRank(ds, lv0) {
-  let kind = lv0 === 'mo' ? 'mo' : lv0 === 's' ? 's' : 'd', lv = ['e', 'm', 'h'].includes(lv0) ? lv0 : rkLv || 'e', day = ds || today(), mon = (ds || today()).slice(0, 7), seq = 0;
+  // (2026-12-11 ユーザー「3本もそろえて」) the puzzles' shared two-pane ranking (AxBook.rank): 初級/中級/上級 with the day in the band (‹ ›),
+  // 月間スコア (‹ ›) and ★. The reads are the same as before (topDaily/myDaily, topMonth/myMonth, topStars).
+  let day = ds || today(), mon = (ds || today()).slice(0, 7);
   if (day < RK_FIRST) day = RK_FIRST;
-  dialog(`<div class="dh"><h3>${SVG.trophy}${esc(t('ranking'))}</h3></div><div class="rktabs" id="rkTabs">${[['d', t('tab.daily')], ['mo', t('monthRank')], ['s', '★ ' + t('stages')]].map(([k, l]) => `<button type="button" data-k="${k}">${esc(l)}</button>`).join('')}</div><div class="db rkbody" id="rkBody"></div>`, 'big rkdlg');
-  const row = (x, no, me, val, sub) => `<li class="${me ? 'me' : ''}"><span class="no">${no}</span>${rkAv(x)}<span class="nm"><b>${esc(x.n)}${me ? ' · ' + esc(t('you')) : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="tm">${val}</span></li>`;
-  const show = async () => {
-    const my = ++seq;
-    document.querySelectorAll('#rkTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
-    const td = today(), ym = td.slice(0, 7);
-    let ctl = '';
-    if (kind === 'd') ctl = `<div class="rkctl"><button type="button" class="nav" data-n="-1" ${day <= RK_FIRST ? 'disabled' : ''} aria-label="prev">${NAV_L}</button><b>${esc(dateLabel(day))}</b><button type="button" class="nav" data-n="1" ${day >= td ? 'disabled' : ''} aria-label="next">${NAV_R}</button></div><div class="rkchips">${['e', 'm', 'h'].map(l => `<button type="button" data-l="${l}" class="${l === lv ? 'on' : ''}">${esc(t('lv.' + l))}</button>`).join('')}</div>`;
-    if (kind === 'mo') ctl = `<div class="rkctl"><button type="button" class="nav" data-n="-1" ${mon <= RK_FIRST.slice(0, 7) ? 'disabled' : ''} aria-label="prev">${NAV_L}</button><b>${esc(monLabel(mon))}</b><button type="button" class="nav" data-n="1" ${mon >= ym ? 'disabled' : ''} aria-label="next">${NAV_R}</button></div>`;
-    const note = kind === 's' ? t('rkStars') : kind === 'mo' ? t('ach.rankNote') : t('rkRule');
-    const body = $('#rkBody'); if (!body) return;
-    body.innerHTML = ctl + `<p class="note rknote">${esc(note)}</p><div id="rkList"><p class="rkmsg">${esc(t('loading'))}</p></div>`;
-    body.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n; SFX.tap(); if (kind === 'd') { const nd = addDay(day, n); if (nd >= RK_FIRST && nd <= td) day = nd; } else { const nm = addMon(mon, n); if (nm >= RK_FIRST.slice(0, 7) && nm <= ym) mon = nm; } show(); });
-    body.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lv = b.dataset.l; SFX.tap(); show(); });
-    const list = () => $('#rkList');
-    if (!ON || !ON.available) { list().innerHTML = `<p class="rkmsg">${esc(t('rkOff'))}</p>`; return; }
-    const r = kind === 's' ? await ON.topStars(50) : kind === 'mo' ? await ON.topMonth(mon, 50) : await ON.topDaily(day, lv, 50);
-    if (my !== seq || !list()) return;
-    if (r.off) { list().innerHTML = `<p class="rkmsg">${esc(t('rkOff'))}</p>`; return; }
-    const L = r.list || [], val = x => kind === 's' ? '★ ' + (x.s | 0) : kind === 'mo' ? M.fmtN(x.s | 0) : esc(fmtT(x.t));
-    const sub = x => kind === 'd' && x.h ? t('hintsUsed', { n: x.h | 0 }) : '';
-    const no = k => k < 3 ? medal(['#e3b043', '#a7b3c2', '#c48451'][k], true).replace('class="md"', 'class="md" width="30" height="30"') : k + 1;
-    if (!L.length) { list().innerHTML = `<p class="rkmsg">${esc(t('rkEmpty'))}</p>`; return; }
-    let h = `<ol class="rk rkw">${L.map((x, k) => row(x, no(k), x.uid === r.uid, val(x), sub(x))).join('')}`;
-    if (kind !== 's' && !L.some(x => x.uid === r.uid)) {
-      const m = kind === 'mo' ? await ON.myMonth(mon) : await ON.myDaily(day, lv);
-      if (my !== seq || !list()) return;
-      if (m && m.me) h += `<li class="gap">⋮</li>` + row(m.me, M.fmtN(m.rank), true, val(m.me), sub(m.me));
-    }
-    list().innerHTML = h + '</ol>';
-  };
-  document.querySelectorAll('#rkTabs button').forEach(b => b.onclick = () => { kind = b.dataset.k; SFX.tap(); show(); });
-  show();
+  const tab = ['e', 'm', 'h', 'mo', 's'].includes(lv0) ? lv0 : undefined;
+  const T = { 'rk.title': 'ranking', 'rk.loading': 'loading', 'rk.none': 'rkEmpty', 'rk.err': 'rkOff', 'rk.prep': 'rkOff', 'rk.name': 'rankName', 'rk.join': 'ok', 's.nameph': 'namePh' };
+  const myAv = () => { try { const ic = M.myIcon(); return ic.startsWith('m:') ? M.iconFromNum(M.iconNum(ic)) : mascot('normal', 64); } catch (e) { return ''; } };
+  const LV = ['e', 'm', 'h'];
+  AxBook.rank({ open: (h, cls) => dialog(h, 'big modal ' + cls), $, $$: q => [...document.querySelectorAll(q)], esc, t: k => T[k] ? t(T[k]) : t(k), lang: () => lang,
+    game: t('title'), title: t('ranking'), av: myAv, motif: 'cross', tab, tap: () => SFX.tap(),
+    tabs: [...LV.map(k => ({ k, label: t('lv.' + k) })), { k: 'mo', label: t('monthRank') }, { k: 's', label: t('stages') }], cols: 3,
+    available: !!(ON && ON.available), avatar: i => (M && M.iconFromNum(i | 0)) || '', joined: () => !!playerName(), name: () => playerName(),
+    join: v => { S.name = v; save(); M.welcomeGift(v); if (ON.putStars) ON.putStars({ n: v, i: M.iconNum(M.myIcon()), s: totalStars() }); },
+    key: k => LV.includes(k) ? day : k === 'mo' ? mon : '',
+    nav: k => LV.includes(k) ? { label: dateLabel(day), prev: day > RK_FIRST, next: day < today() } : k === 'mo' ? { label: monLabel(mon), prev: mon > RK_FIRST.slice(0, 7), next: mon < today().slice(0, 7) } : null,
+    step: (k, n) => { if (k === 'mo') { const nm = addMon(mon, n); if (nm >= RK_FIRST.slice(0, 7) && nm <= today().slice(0, 7)) mon = nm; } else { const nd = addDay(day, n); if (nd >= RK_FIRST && nd <= today()) day = nd; rkLv = k; } },
+    note: k => k === 's' ? t('rkStars') : k === 'mo' ? t('ach.rankNote') : t('rkRule'),
+    load: async k => {
+      const r = k === 's' ? await ON.topStars(50) : k === 'mo' ? await ON.topMonth(mon, 50) : await ON.topDaily(day, k, 50);
+      if (!r || r.off) throw new Error('off');
+      const L = r.list || [], val = x => k === 's' ? '★ ' + (x.s | 0) : k === 'mo' ? M.fmtN(x.s | 0) : fmtT(x.t);
+      const sub = x => LV.includes(k) && x.h ? t('hintsUsed', { n: x.h | 0 }) : '';
+      const rows = L.map(x => ({ n: x.n, i: x.i, v: val(x), s: sub(x), me: x.uid === r.uid }));
+      let mine = null; const at = L.findIndex(x => x.uid === r.uid);
+      if (at >= 0) mine = { rank: at + 1, v: val(L[at]), i: L[at].i };
+      else if (k !== 's') { const m = k === 'mo' ? await ON.myMonth(mon) : await ON.myDaily(day, k); if (m && m.me) mine = { rank: m.rank, v: val(m.me), s: sub(m.me), i: m.me.i }; }
+      return { rows, mine };
+    } });
 }
 
 /* ---------- stage map ---------- */

@@ -326,7 +326,7 @@
   const curLook = () => { try { const B = X.BOARDS && X.BOARDS.alquerque; if (B) return lookOk(B.get()); } catch (e) {} return 'damascus'; };
   const curSet = look => { try { const P = X.PIECES && X.PIECES.alquerque; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[look || curLook()] || 'brass'; };
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../alquerque/img/', s).href; } catch (e) {} return '../alquerque/img/'; })();
-  const V = 2, KV = 2;   // the pictures' versions: the WebP (top, sides) and the KTX2 copies
+  const V = 2, KV = 3;   // the pictures' versions: the WebP (top, sides) and the KTX2 copies
   // TH: the slab; bv: its edge's bevel; rad: its corners; top / side: the material (ns: normal strength, cc / ccr: clearcoat, env);
   // base: the lower part's sides in their own picture (-b) — else the same as the top's; plinth: a recessed foot
   const SPEC = {
@@ -408,7 +408,7 @@
       const use = t => { M.map = t[0]; M.normalMap = t[1]; M.roughnessMap = M.metalnessMap = t[2]; M.needsUpdate = true; if (X.kick) X.kick(400); };
       const webp = () => use(['c', 'n', 'r'].map((k, i) => texOf(IMG + `3d-${look}-${k}${h}.webp?v=${V}`, !i)));
       if (X.ktx2 && !/[?&]noktx\b/.test(location.search)) Promise.all(['c', 'n', 'r'].map(k => X.ktx2(IMG + `k/${look}-${k}${h}.ktx2?v=${KV}`))).then(kt => {
-        if (kt.every(Boolean)) { kt.forEach(t => { t.anisotropy = 8; }); use(kt); return; }
+        if (kt.every(Boolean)) { let an = 8; try { an = Math.min(16, X.renderer().capabilities.getMaxAnisotropy()) || 8; } catch (e) {} kt.forEach(t => { t.anisotropy = an; }); use(kt); return; }   // (all the GPU gives, up to 16: the board is seen at a slant)
         kt.forEach(t => t && t.dispose()); webp();
       });
       else webp();

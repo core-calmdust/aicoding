@@ -340,37 +340,48 @@ const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', zeroone: 'zeroone', s
    o: open(html, cls), $, $$, esc, t（rk.title rk.loading rk.none rk.err rk.prep rk.name rk.join rk.me rk.th s.nameph）, lang(), game, av() (my
    avatar), motif, tab, tabs: [{ k, label, col?, ic?, sub? }]（e/m/h/s は色と絵が決まっている）, available, avatar(i) → html or '',
    joined(), name(), join(name) → Promise/any（名前を保存して記録を送る）, load(k) → Promise<{ rows: [{ n, i, v, me }], mine: { rank, v, i } | null }>
-   （v は表示する値の文字）, title (optional), tap() */
+   （v は表示する値の文字）, title (optional), tap()
+   日付を行き来するゲーム用（2026-12-11 ユーザー「3本もそろえて」：まいにち数独・すぴーど数独・さんすうクロス）：cols（スマホのタブの列数）,
+   key(k)（読み込みの区別：日付など）, nav(k) → { label, prev, next } | null と step(k, ±1)（帯の日付送り）, sel(k) → { v, opts: [{ v, label, g }] } | null
+   と pick(k, v)（帯の選択欄）, note(k)（一覧の上の注意書き）。行の s は名前の下の小さな字。タブの label は関数でもよく、col/ic は RKC/RKI の名前でもよい。
+   t に rk.me / rk.th が無いゲームは W2 の言葉を使う。 */
 const W2 = {
   today: ['今日の問題', 'Today’s puzzle', '今日谜题', '今日謎題', '오늘의 문제', 'Reto de hoy', 'Défi du jour', 'Desafio de hoje', 'Heutiges Rätsel', 'Задача дня', 'Bugünün bulmacası', 'Teka-teki hari ini', 'आज की पहेली', 'لغز اليوم'],
   all: ['これまでの合計', 'All-time total', '累计', '累計', '누적 합계', 'Total histórico', 'Total cumulé', 'Total acumulado', 'Gesamtsumme', 'Всего за всё время', 'Tüm zamanlar', 'Total sepanjang waktu', 'अब तक का कुल', 'المجموع الكلي'],
+  me: ['あなた', 'You', '你', '你', '나', 'Tú', 'Vous', 'Você', 'Du', 'Вы', 'Sen', 'Kamu', 'आप', 'أنت'],
+  th: ['位', '', '名', '名', '위', '', '', '', '', '', '', '', '', ''],
   top: ['上位 {n}人', 'Top {n}', '前 {n} 名', '前 {n} 名', '상위 {n}명', 'Top {n}', 'Top {n}', 'Top {n}', 'Top {n}', 'Топ {n}', 'İlk {n}', '{n} teratas', 'शीर्ष {n}', 'أفضل {n}'],
 };
 const w2 = (k, lang) => { const L = W2[k]; let i = LANGS.indexOf(lang); if (i < 0) i = LANGS.indexOf(String(lang).split('-')[0]); return L[i < 0 ? 1 : i]; };
 const MED = ['#e2b235', '#a7b1c0', '#c98d4f'];
-const RKC = { e: '#ff9b5e', m: '#7f9cf0', h: '#e9b23a', s: 'var(--acc)' };
+const RKC = { e: '#ff9b5e', m: '#7f9cf0', h: '#e9b23a', s: 'var(--acc)', mo: '#5fb397', col: '#c08ad6' };
 const bars = n => [['M6 19v-4', 1], ['M12 19v-8', 2], ['M18 19V6', 3]].map(([d, k]) => `<path d="${d}"${k > n ? ' opacity=".3"' : ''}/>`).join('');
 const RKI = { e: bars(1), m: bars(2), h: bars(3), s: '<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
-  t: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18 7l1.4-1.4"/>' };
+  t: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18 7l1.4-1.4"/>',
+  mo: '<rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 14h2M14 14h2M8 17h2"/>',
+  col: '<path d="M5 5.5c2.4-1.3 4.8-1.3 7 0v14c-2.2-1.3-4.6-1.3-7 0zM12 5.5c2.2-1.3 4.6-1.3 7 0v14c-2.4-1.3-4.8-1.3-7 0z"/>',
+  sum: '<path d="M7 4h10v3.5c0 3-2.2 5.5-5 5.5s-5-2.5-5-5.5zM12 13v4M8.5 20h7M7 6H4.5c0 2.6 1.2 4 3 4.3M17 6h2.5c0 2.6-1.2 4-3 4.3"/>' };
 const CROWN = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M4 24 2.5 7l10 7.5L20 2l7.5 12.5 10-7.5L36 24z" fill="currentColor"/><path d="M4 24h32" stroke="rgba(0,0,0,.18)" stroke-width="3"/><circle cx="2.5" cy="7" r="2.5" fill="currentColor"/><circle cx="20" cy="2.6" r="2.6" fill="currentColor"/><circle cx="37.5" cy="7" r="2.5" fill="currentColor"/></svg>';
 const LAUREL = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M22 54C9 47 6 31 12 18"/><path d="M42 54c13-7 16-23 10-36"/></g><g fill="currentColor"><ellipse cx="9" cy="24" rx="3.2" ry="6.5" transform="rotate(-20 9 24)"/><ellipse cx="9" cy="35" rx="3.2" ry="6.5" transform="rotate(-48 9 35)"/><ellipse cx="14" cy="45" rx="3.2" ry="6.5" transform="rotate(-70 14 45)"/><ellipse cx="55" cy="24" rx="3.2" ry="6.5" transform="rotate(20 55 24)"/><ellipse cx="55" cy="35" rx="3.2" ry="6.5" transform="rotate(48 55 35)"/><ellipse cx="50" cy="45" rx="3.2" ry="6.5" transform="rotate(70 50 45)"/></g></svg>';
 const rkS = {};   // the chosen tab, by game
 function rank(o) {
-  const { $, $$, esc, t } = o, key = 'rk' + (o.motif || 'x'), lang = () => o.lang(), T = o.tabs;
+  const { $, $$, esc } = o, key = 'rk' + (o.motif || 'x'), lang = () => o.lang(), T = o.tabs;
+  const t = k => { const v = o.t(k); return (k === 'rk.me' || k === 'rk.th') && (v == null || v === k) ? w2(k.slice(3), lang()) : v; };
+  const ck = k => k + '|' + (o.key ? o.key(k) : ''), lab = x => typeof x.label === 'function' ? x.label() : x.label;
   rkS[key] = o.tab && T.some(x => x.k === o.tab) ? o.tab : rkS[key] && T.some(x => x.k === rkS[key]) ? rkS[key] : T[0].k;
   const D = {}, P = {};   // the loaded boards, and the loads under way
   const th = n => { const s = t('rk.th'); return s ? `${n}<small>${esc(s)}</small>` : `<small>#</small>${n}`; };
-  const colOf = x => x.col || RKC[x.k] || 'var(--acc)', icOf = x => x.ic || RKI[x.k] || RKI.t;
+  const colOf = x => RKC[x.col] || x.col || RKC[x.k] || 'var(--acc)', icOf = x => RKI[x.ic] || x.ic || RKI[x.k] || RKI.t;
   const lav = (r, sz) => { const a = r && o.avatar ? o.avatar(r.i) : ''; if (a) return a; const n = Array.from((r && r.n) || '?')[0] || '?', h = [...String(r && r.n || '')].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 360, 17);
     return `<span class="rkla" style="--h:${h}">${esc(n.toUpperCase())}</span>`; };
   o.open(`<div class="axw rkw"><aside class="axside"><div class="axhd"><span class="axav pav">${avH(o)}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(o.title || t('rk.title'))}</h3></div></div>
-      <div class="axtabs rkt" id="rkTabs" role="tablist" style="--cols:${T.length}"></div></aside>
+      <div class="axtabs rkt" id="rkTabs" role="tablist" style="--cols:${o.cols || T.length}"></div></aside>
     <section class="axmain"><div class="axhero" id="rkHero"></div><div class="axbody rkb" id="rkBody"></div></section>
-    <div class="rkmw" id="rkMe"></div></div>`, 'rank axb axrk' + (o.cls ? ' ' + o.cls : ''));
+    <div class="rkmw" id="rkMe"></div></div>`, 'rank axb axrk' + (o.cols && o.cols < T.length ? ' rk2r' : '') + (o.cls ? ' ' + o.cls : ''));
   const tabsDraw = () => {
     const cur = rkS[key];
-    $('#rkTabs').innerHTML = T.map(x => { const d = D[x.k], m = d && d.mine;
-      return `<button type="button" role="tab" data-k="${x.k}" class="axtab${x.k === cur ? ' on' : ''}" style="--pc:${colOf(x)}" aria-selected="${x.k === cur}">${tile(icOf(x))}<span class="axtl"><b>${esc(x.label)}</b><small class="rkmy num${m ? '' : ' no'}">${m ? th(m.rank) : '—'}</small></span>${m && m.rank <= 3 ? `<i class="rkdot" style="--mc:${MED[m.rank - 1]}"></i>` : ''}</button>`; }).join('');
+    $('#rkTabs').innerHTML = T.map(x => { const d = D[ck(x.k)], m = d && d.mine;
+      return `<button type="button" role="tab" data-k="${x.k}" class="axtab${x.k === cur ? ' on' : ''}" style="--pc:${colOf(x)}" aria-selected="${x.k === cur}">${tile(icOf(x))}<span class="axtl"><b>${esc(lab(x))}</b><small class="rkmy num${m ? '' : ' no'}">${m ? th(m.rank) : '—'}</small></span>${m && m.rank <= 3 ? `<i class="rkdot" style="--mc:${MED[m.rank - 1]}"></i>` : ''}</button>`; }).join('');
     $$('#rkTabs button').forEach(b => b.onclick = () => { if (rkS[key] === b.dataset.k) return; rkS[key] = b.dataset.k; if (o.tap) o.tap(); draw(); });
   };
   const meDraw = () => {
@@ -380,27 +391,30 @@ function rank(o) {
         $('#rJoin').onclick = async () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) { $('#rName').focus(); return; } $('#rJoin').disabled = true; try { await o.join(v); } catch (e) {} setTimeout(() => { Object.keys(D).forEach(k => delete D[k]); Object.keys(P).forEach(k => delete P[k]); meDraw(); draw(); }, 600); };
         $('#rName').onkeydown = e => { if (e.key === 'Enter') $('#rJoin').click(); }; }
       return; }
-    const d = D[rkS[key]], m = d && d.mine, med = m && m.rank <= 3 ? MED[m.rank - 1] : '';
+    const d = D[ck(rkS[key])], m = d && d.mine, med = m && m.rank <= 3 ? MED[m.rank - 1] : '';
     el.innerHTML = `<div class="rkme${m ? '' : ' pend'}"${med ? ` style="--mc:${med}"` : ''}><span class="rkmav">${avH(o)}</span><span class="rkmn"><small>${esc(t('rk.me'))}</small><b>${esc(o.name() || '')}</b></span><span class="rkmr"><b class="num">${m ? th(m.rank) : '—'}</b><small class="num">${m ? esc(m.v) : '—'}</small></span></div>`;
   };
-  const get = k => P[k] || (P[k] = Promise.resolve().then(() => o.load(k)).then(d => { D[k] = d || { rows: [], mine: null }; }, () => { D[k] = { err: 1 }; }).then(() => { if (!$('#rkTabs')) return; tabsDraw(); if (k === rkS[key]) { body(); meDraw(); band(); } }));
+  const get = k => { const c = ck(k); return P[c] || (P[c] = Promise.resolve().then(() => o.load(k)).then(d => { D[c] = d || { rows: [], mine: null }; }, () => { D[c] = { err: 1 }; }).then(() => { if (!$('#rkTabs')) return; tabsDraw(); if (c === ck(rkS[key])) { body(); meDraw(); band(); } })); };
   const band = () => {
-    const x = T.find(y => y.k === rkS[key]), d = D[x.k], m = d && d.mine, med = m && m.rank <= 3 ? MED[m.rank - 1] : '';
+    const x = T.find(y => y.k === rkS[key]), d = D[ck(x.k)], m = d && d.mine, med = m && m.rank <= 3 ? MED[m.rank - 1] : '';
+    const nv = o.nav && o.nav(x.k), sl = o.sel && o.sel(x.k);
     const sub = x.sub != null ? x.sub : x.k === 's' ? w2('all', lang()) : (() => { try { return new Intl.DateTimeFormat(lang(), { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date()) + ' · ' + w2('today', lang()); } catch (e) { return w2('today', lang()); } })();
-    $('#rkHero').innerHTML = `<div class="axband rkband" style="--pc:${colOf(x)};--mo:${motifUrl(o.motif)}">${tile(icOf(x), true)}<div class="axbt"><b>${esc(x.label)}</b><small class="rksub">${esc(sub)}</small></div>
+    $('#rkHero').innerHTML = `<div class="axband rkband" style="--pc:${colOf(x)};--mo:${motifUrl(o.motif)}">${tile(icOf(x), true)}<div class="axbt"><b>${esc(lab(x))}</b>${nv ? `<span class="rknav"><button type="button" class="rknb" data-n="-1"${nv.prev ? '' : ' disabled'} aria-label="‹"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><small class="rksub num">${esc(nv.label)}</small><button type="button" class="rknb" data-n="1"${nv.next ? '' : ' disabled'} aria-label="›"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></span>` : sl ? `<select class="rksel" id="rkSel">${(() => { let g = null, h = ''; sl.opts.forEach(z => { if (z.g !== g) { if (g != null) h += '</optgroup>'; g = z.g; if (g != null) h += `<optgroup label="${esc(g)}">`; } h += `<option value="${esc(z.v)}"${z.v === sl.v ? ' selected' : ''}>${esc(z.label)}</option>`; }); return h + (g != null ? '</optgroup>' : ''); })()}</select>` : `<small class="rksub">${esc(sub)}</small>`}</div>
       <span class="rkbadge${m ? '' : ' no'}${med ? ' med' : ''}"${med ? ` style="--mc:${med}"` : ''}><i>${LAUREL}</i><b class="num">${m ? th(m.rank) : '—'}</b><small>${esc(t('rk.me'))}</small></span></div>`;
+    $$('#rkHero .rknb').forEach(b => b.onclick = () => { if (b.disabled) return; o.step(x.k, +b.dataset.n); if (o.tap) o.tap(); draw(); });
+    const se = $('#rkSel'); if (se) se.onchange = () => { o.pick(x.k, se.value); if (o.tap) o.tap(); draw(); };
   };
   const pod = (r, p, me) => r ? `<div class="rkpo p${p}${me ? ' me' : ''}" style="--mc:${MED[p - 1]};--d:${[1, 0, 2][p - 1]}">${p === 1 ? `<i class="rkcr">${CROWN}</i>` : ''}<span class="rkpa">${lav(r)}</span>${me ? `<em class="rkyou">${esc(t('rk.me'))}</em>` : ''}<b class="rkpn">${esc(r.n)}</b><span class="rkpv num">${esc(r.v)}</span><span class="rkst"><b>${p}</b></span></div>`
     : `<div class="rkpo p${p} empty" style="--mc:${MED[p - 1]};--d:${[1, 0, 2][p - 1]}"><span class="rkpa"></span><b class="rkpn">—</b><span class="rkpv">&nbsp;</span><span class="rkst"><b>${p}</b></span></div>`;
   const body = () => {
-    const B = $('#rkBody'), k = rkS[key], d = D[k];
+    const B = $('#rkBody'), k = rkS[key], d = D[ck(k)];
     if (!o.available) { B.innerHTML = `<div class="rkpod">${[2, 1, 3].map(p => pod(null, p)).join('')}</div><p class="rkmsg">${esc(t('rk.prep'))}</p>`; return; }
     if (!d) { B.innerHTML = `<div class="rkpod sk">${[2, 1, 3].map(p => pod(null, p)).join('')}</div><ol class="rkl sk">${[0, 1, 2, 3, 4].map(i => `<li style="--d:${i}"><span class="rkn"></span><span class="rkav"></span><span class="rknm"></span><span class="rkv"></span></li>`).join('')}</ol><p class="rkmsg ld">${esc(t('rk.loading'))}</p>`; return; }
     if (d.err) { B.innerHTML = `<div class="rkpod">${[2, 1, 3].map(p => pod(null, p)).join('')}</div><p class="rkmsg">${esc(t('rk.err'))}</p>`; return; }
     const R = d.rows || [], me = r => !!r.me, m = d.mine, inTop = R.some(me);
-    const rows = R.slice(3).map((r, i) => `<li class="${me(r) ? 'me' : ''}" style="--d:${Math.min(i, 12)}"><span class="rkn num">${i + 4}</span><span class="rkav">${lav(r)}</span><span class="rknm">${esc(r.n)}${me(r) ? `<em>${esc(t('rk.me'))}</em>` : ''}</span><b class="rkv num">${esc(r.v)}</b></li>`).join('');
-    const tail = m && !inTop && m.rank > R.length ? `<li class="gap" aria-hidden="true">⋮</li><li class="me" style="--d:0"><span class="rkn num">${m.rank}</span><span class="rkav">${lav({ n: o.name(), i: m.i })}</span><span class="rknm">${esc(o.name() || '')}<em>${esc(t('rk.me'))}</em></span><b class="rkv num">${esc(m.v)}</b></li>` : '';
-    B.innerHTML = `<div class="rkpod">${[2, 1, 3].map(p => pod(R[p - 1], p, R[p - 1] && me(R[p - 1]))).join('')}</div>${R.length ? `<div class="rkhd"><span>${esc(w2('top', lang()).replace('{n}', R.length))}</span></div>` : ''}${rows || tail ? `<ol class="rkl">${rows}${tail}</ol>` : ''}${R.length ? '' : `<p class="rkmsg">${esc(t('rk.none'))}</p>`}`;
+    const rows = R.slice(3).map((r, i) => `<li class="${me(r) ? 'me' : ''}" style="--d:${Math.min(i, 12)}"><span class="rkn num">${i + 4}</span><span class="rkav">${lav(r)}</span><span class="rknm"><span class="rknt">${esc(r.n)}${me(r) ? `<em>${esc(t('rk.me'))}</em>` : ''}</span>${r.s ? `<small>${esc(r.s)}</small>` : ''}</span><b class="rkv num">${esc(r.v)}</b></li>`).join('');
+    const tail = m && !inTop && m.rank > R.length ? `<li class="gap" aria-hidden="true">⋮</li><li class="me" style="--d:0"><span class="rkn num">${m.rank}</span><span class="rkav">${lav({ n: o.name(), i: m.i })}</span><span class="rknm"><span class="rknt">${esc(o.name() || '')}<em>${esc(t('rk.me'))}</em></span>${m.s ? `<small>${esc(m.s)}</small>` : ''}</span><b class="rkv num">${esc(m.v)}</b></li>` : '';
+    B.innerHTML = `<div class="rkpod">${[2, 1, 3].map(p => pod(R[p - 1], p, R[p - 1] && me(R[p - 1]))).join('')}</div>${R.length ? `<div class="rkhd"><span>${esc(w2('top', lang()).replace('{n}', R.length))}</span></div>` : ''}${o.note && o.note(k) ? `<p class="rknote">${esc(o.note(k))}</p>` : ''}${rows || tail ? `<ol class="rkl">${rows}${tail}</ol>` : ''}${R.length ? '' : `<p class="rkmsg">${esc(t('rk.none'))}</p>`}`;
     const mine = B.querySelector('li.me'); if (mine && R.length > 8) requestAnimationFrame(() => { const top = mine.offsetTop - B.clientHeight / 2; if (top > 0) B.scrollTop = top; });
   };
   const draw = () => { tabsDraw(); band(); meDraw(); $('#rkBody').scrollTop = 0; body(); if (o.available) get(rkS[key]).then(() => T.reduce((p, x) => p.then(() => $('#rkTabs') ? get(x.k) : 0), Promise.resolve())); };

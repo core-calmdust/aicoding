@@ -30,7 +30,10 @@
   const cvs = $('gl');
   const renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: false, powerPreference: 'high-performance', alpha: false });
   const DPR = Math.min(window.devicePixelRatio || 1, LITE ? 1.5 : 2);
-  renderer.setPixelRatio(DPR);
+  // dynamic resolution: start a step below the device's ratio, step down while frames run slow, try a step up after a long
+  // smooth stretch (and stop trying once that failed)
+  const RES = { max: DPR, min: Math.min(DPR, LITE ? .9 : 1), cur: Math.min(DPR, LITE ? 1.25 : 1.5), slow: 0, good: 0, upFails: 0, lastUp: -99 };
+  renderer.setPixelRatio(RES.cur);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = !LITE; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -64,7 +67,11 @@
   {
     const dt = Model.woodTex(1024, 512, '#3b2414', '18,8,2', 5); dt.repeat.set(3, 2);
     const desk = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshStandardMaterial({ map: dt, roughness: .55, metalness: 0 }));
-    desk.rotation.x = -Math.PI / 2; desk.position.set(.25, deskY, -.4); desk.receiveShadow = !LITE; scene.add(desk);
+    desk.rotation.x = -Math.PI / 2; desk.position.set(.25, deskY, -.4); scene.add(desk);
+    // the cabinet's shadow on the desk: a soft dark pool (a shadow map over the whole desk would cost every pixel of it)
+    const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d'), gr = sg.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+    const mid = wp(T.W / 2, T.H / 2 - 40, 0); pool.rotation.x = -Math.PI / 2; pool.position.set(mid.x + .03, deskY + .002, mid.z + .05); pool.scale.set((T.W + 260) * .001, (T.H + 420) * .001 * Math.cos(T.slope * D2R), 1); scene.add(pool);
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), new THREE.MeshStandardMaterial({ color: 0x17120e, roughness: .9 }));
     wall.position.set(.25, deskY + 2.2, -3.2); scene.add(wall);
   }
@@ -74,18 +81,25 @@
   const key = new THREE.DirectionalLight(0xfff1de, 1.9);
   key.position.copy(wp(240, -500, 1400)); key.target.position.copy(wp(240, 520, 0)); scene.add(key); scene.add(key.target);
   if (!LITE) { key.castShadow = true; key.shadow.mapSize.set(2048, 2048); const c = key.shadow.camera; c.left = -.75; c.right = .75; c.top = .75; c.bottom = -.75; c.near = .2; c.far = 3.5; key.shadow.bias = -.0004; key.shadow.normalBias = .012; key.shadow.radius = 3; }
-  const gi = [];
-  [[90, 260], [90, 720], [400, 260], [400, 720], [240, 960]].forEach(([x, y], i) => { const l = new THREE.PointLight(i === 4 ? 0xcfe0ff : 0xffc88a, i === 4 ? .12 : .16, .45, 2); l.position.copy(wp(x, y, 36)); scene.add(l); gi.push(l); });
-  // the moving parts cast; the playfield and the desk receive
-  mc.pf.traverse(o => { if (!o.isMesh || LITE) return; if (o.material && (o.material.transparent || o.material.isMeshBasicMaterial)) return; if (o.isInstancedMesh) return; o.castShadow = true; });
+  // the cabinet's warm GI: a soft directional fill from the apron end and a cool one from the top (no point lights: those cost
+  // every pixel of every lit surface)
+  const fillW = new THREE.DirectionalLight(0xffc88a, .5); fillW.position.copy(wp(240, -300, 160)); fillW.target.position.copy(wp(240, 400, 0)); scene.add(fillW, fillW.target);
+  const fillC = new THREE.DirectionalLight(0xbcd2ff, .25); fillC.position.copy(wp(240, 1500, 300)); fillC.target.position.copy(wp(240, 600, 0)); scene.add(fillC, fillC.target);
+  // shadows: only the parts that never move cast, so the shadow map is drawn once (and again when a drop target moves)
+  const moving = new Set();
+  mc.flippers.forEach(o => o.grp.traverse(m => moving.add(m)));
+  (mc.drops || []).forEach(o => o.grp.traverse(m => moving.add(m)));
+  if (mc.toys && mc.toys.dome) { mc.toys.dome.traverse(m => moving.add(m)); mc.toys.orr.traverse(m => moving.add(m)); }
+  mc.pf.traverse(o => { if (!o.isMesh || LITE || moving.has(o)) return; if (o.material && (o.material.transparent || o.material.isMeshBasicMaterial)) return; if (o.isInstancedMesh) return; o.castShadow = true; });
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   mc.pf.children.forEach(o => { if (o.isMesh && o.material === mc.pfMat) { o.receiveShadow = !LITE; o.castShadow = false; } });
 
   /* ---------------- post: an HDR target (MSAA), bloom (bright pass → blurred mip chain), composite with tone mapping ---------------- */
   const post = (function () {
     const isGL2 = renderer.capabilities.isWebGL2;
     const opts = { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: true };
-    const rt = new THREE.WebGLRenderTarget(4, 4, Object.assign({ samples: isGL2 ? (LITE ? 2 : 4) : 0 }, opts));
-    const N = LITE ? 4 : 5, mipsA = [], mipsB = [];
+    const rt = new THREE.WebGLRenderTarget(4, 4, Object.assign({ samples: isGL2 ? (qs.has('msaa') ? +qs.get('msaa') : LITE ? 2 : 4) : 0 }, opts));
+    const N = 4, mipsA = [], mipsB = [];
     for (let i = 0; i < N; i++) { mipsA.push(new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false })); mipsB.push(new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false })); }
     const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs2 = new THREE.Scene(); qs2.add(quad);
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -100,12 +114,13 @@
     comp.toneMapped = true;
     function size(w, h) {
       const pr = renderer.getPixelRatio(); rt.setSize(Math.round(w * pr), Math.round(h * pr));
-      let mw = Math.round(w * pr / 2), mh = Math.round(h * pr / 2);
+      let mw = Math.round(w * pr / 4), mh = Math.round(h * pr / 4);   // (the glow starts at a quarter of the screen: soft anyway, a quarter of the cost)
       for (let i = 0; i < N; i++) { mipsA[i].setSize(Math.max(1, mw), Math.max(1, mh)); mipsB[i].setSize(Math.max(1, mw), Math.max(1, mh)); mw = Math.round(mw / 2); mh = Math.round(mh / 2); }
     }
     function pass(m, target) { quad.material = m; renderer.setRenderTarget(target); renderer.render(qs2, quadCam); }
     function render(sc, cam, flash) {
       renderer.setRenderTarget(rt); renderer.render(sc, cam);
+      if (qs.get('bloom') === '0') { comp.uniforms.t.value = rt.texture; comp.uniforms.b.value = mipsA[N - 1].texture; comp.uniforms.flash.value.set(0, 0, 0); pass(comp, null); return; }
       bright.uniforms.t.value = rt.texture; pass(bright, mipsA[0]);
       for (let i = 0; i < N; i++) {
         if (i > 0) { blur.uniforms.t.value = mipsA[i - 1].texture; blur.uniforms.dir.value.set(0, 0); pass(blur, mipsA[i]); }
@@ -268,31 +283,48 @@
   function gameOver() { started = false; view.mode = 'attract'; $('hud').hidden = true; zone.hidden = true; $('title').hidden = false; $('lastScore').textContent = rules.score ? (UI.last ? UI.last + '  ' : '') + rules.score.toLocaleString() : ''; $('plHint').hidden = true; }
 
   /* ---------------- the loop ---------------- */
+  function adaptRes(f, now) {
+    if (document.hidden) return;
+    if (f < 50) { RES.slow++; RES.good = 0; } else if (f >= 57) { RES.good++; RES.slow = 0; } else { RES.slow = 0; RES.good = 0; }
+    let to = RES.cur;
+    if (RES.slow >= 2 && RES.cur > RES.min) { to = Math.max(RES.min, RES.cur - .25); if (now - RES.lastUp < 6) RES.upFails++; RES.slow = 0; }
+    else if (RES.good >= 5 && RES.cur < RES.max && RES.upFails < 2) { to = Math.min(RES.max, RES.cur + .25); RES.lastUp = now; RES.good = 0; }
+    if (to !== RES.cur) { RES.cur = to; renderer.setPixelRatio(to); resize(); }
+  }
   function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1 ? 52 : 40; cam.updateProjectionMatrix(); post.size(w, h); }
   addEventListener('resize', resize); resize();
   let last = performance.now(), fps = 60, frames = 0, fpsT = 0;
+  const CAP = qs.has('hz') ? +qs.get('hz') : 60;
   function frame(nowMs) {
     requestAnimationFrame(frame);
-    const now = nowMs / 1000; let dt = Math.min(.05, (nowMs - last) / 1000); last = nowMs;
-    frames++; fpsT += dt; if (fpsT > 1) { fps = frames / fpsT; frames = 0; fpsT = 0; if (qs.has('fps')) $('fps').textContent = fps.toFixed(0); }
+    if (nowMs - last < 1000 / CAP - 2) return;
+    const now = nowMs / 1000, rawDt = (nowMs - last) / 1000; let dt = Math.min(.05, rawDt); last = nowMs;
+    frames++; fpsT += rawDt; if (fpsT > 1) { fps = frames / fpsT; frames = 0; fpsT = 0; adaptRes(fps, now); if (qs.has('fps')) $('fps').textContent = fps.toFixed(0) + ' ×' + RES.cur.toFixed(2); }
+    const P0 = performance.now(); let P1 = P0, P2 = P0, P3 = P0;
     if (!paused) {
       // the plunger: held → pull over ~0.9 s (eased)
       if (held.plunger.size && started) { plungeK = Math.min(1, plungeK + dt / .9); world.plungerPull(Math.pow(plungeK, .85)); }
-      const evs = world.step(dt);
+      const evs = world.step(dt); P1 = performance.now();
       for (const e of evs) { rules.event(e); if (audio) audio.event(e); if (e.type === 'sw' && e.dev === 'bumper') { const o = mc.bumpers.find(q => q.b.id === e.id); if (o) o.flash = 1; } if (e.type === 'sw' && e.dev === 'target') { const o = mc.targets.find(q => q.t.id === e.id); if (o) o.hit = 1; } }
       rules.tick(dt, now); if (audio) audio.tick();
       if (started && rules.over) gameOver();
     }
+    P2 = performance.now();
     mc.update(world, paused ? 0 : dt, now);
     mc.setLamps((i, l) => rules.lamp(i, l, now));
     flashV.multiplyScalar(Math.max(0, 1 - dt * 6));
+    const P4 = performance.now();
     if (now - dmdT > 1 / 30) { dmdT = now; drawDMD(now); }
+    P3 = performance.now();
     if (started) { const show = coarse && ballAtPlunger() && !held.plunger.size && !rules.core.multiball; if ($('plHint').hidden === show) $('plHint').hidden = !show; }
     updateCam(dt, now);
+    const P5 = performance.now();
     post.render(scene, cam, flashV);
+    const P6 = performance.now(), pr = PROF; pr.n++; pr.phys += P1 - P0; pr.rules += P2 - P1; pr.model += P4 - P2; pr.dmd += P3 - P4; pr.render += P6 - P5;
   }
+  const PROF = { n: 0, phys: 0, rules: 0, model: 0, dmd: 0, render: 0 };
   // the attract mode: the display and the lamps run their show while the title is up
   $('title').hidden = false; $('hud').hidden = true; zone.hidden = true;
   requestAnimationFrame(frame);
-  window.PIN = { world, T, mc, cam, view, rules, renderer, scene, start: startGame, LITE, camS, playCam };
+  window.PIN = { PROF, RES, world, T, mc, cam, view, rules, renderer, scene, start: startGame, LITE, camS, playCam };
 })();
