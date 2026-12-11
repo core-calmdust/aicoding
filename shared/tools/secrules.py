@@ -154,7 +154,7 @@ GAMES = {
     'senet': dict(host=('backgammon', 'senet'), first='b', alt=False, nt=True, dkey=True, tckey='tc', tcs={'std': (0, 0, 0), 'long': (0, 0, 0)},
                   legacy_byo=None, free=30000, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=30000, bg=False,
                   variant=('v', ['std', 'long'])),
-    # カーリングリバーシ (2026-12-09, atlas/games/icereversi.js + atlas/online3d.js): under the node icereversi/ of the Backgammon project
+    # カーリングリバーシ (2026-12-09, atlas/games/icereversi.js + atlas/online3d.js): under the node board/icereversi/ of the Backgammon project
     # (the place kept for Patolli, whose online play is not made). As the flick games: the flicker's client is authoritative — every
     # flick is a token with the resulting state (s, state=True); nt = the next flicker (the order is ABBA: black, white, white, black…).
     # Time (2026-12-09 ユーザー「持ち時間は短め＋フィッシャータイプで良い」): a reserve with an increment per flick — f2 = 2 min + 5 s,

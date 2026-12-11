@@ -47,7 +47,7 @@
   const GAMES = { carrom: { V: ['b1', 'm25'], def: 'b1' }, crokinole: { V: ['r4', 'p100'], def: 'r4' }, botao: { V: ['m50', 'g3'], def: 'm50' }, domino: { V: ['d100', 'b100', 'f150'], def: 'd100', act: true }, golf: { V: ['h3', 'h9'], def: 'h3' },
     // icereversi (2026-12-09 ユーザー「持ち時間は短め＋フィッシャータイプで良い」): a reserve per player (mb / mw) and an increment per
     // flick — clock: v → [reserve ms, increment ms]; free: the first ms of every turn are not charged (the opponent's flick plays
-    // back on this screen first). Its database: backgammon-multi's icereversi/ node. wire: its own shot format (WIRE)
+    // back on this screen first). Its database: backgammon-multi's board/icereversi/ node. wire: its own shot format (WIRE)
     // lob: the rated game's own choices, made on the card before the lobby (id → its values, the first the default) — icereversi g:
     // the guard rail (2026-12-10 ユーザー「種目はランダムで、種目のところをガードレールあり、なしの二択（デフォはあり）」)
     icereversi: { V: ['f1', 'f2'], def: 'f1', clock: { f2: [120000, 5000], f1: [60000, 3000] }, free: 8000, wire: 'ir', lob: { g: ['1', '0'] } } };

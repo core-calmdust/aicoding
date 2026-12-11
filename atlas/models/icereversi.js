@@ -1,6 +1,6 @@
 /* =====================================================================
    カーリングリバーシ (Curling Reversi) on the 3D table — a slab of ice, 8 × 8 cells, floating in a basin of water.
-   The flicked discs glide on the ice; a disc pushed over the edge drops into the water and is gone (icereversi/engine.js).
+   The flicked discs glide on the ice; a disc pushed over the edge drops into the water and is gone (board/icereversi/engine.js).
    Four boards (Table3D.BOARDS.icereversi, chosen in the portal's 盤 row), each the 2D page's slab (../icereversi/img/bd-*.webp,
    its field cropped) in a basin of its own:
    · 'rink'    (the default) a white-lacquered indoor basin with a blue cap rail, navy water; matte reversi discs
@@ -31,7 +31,7 @@
   const MW = 1.55, RIM = .5, RIMH = TOP + .1;   // the water round the slab (world), the basin's rim (width, top)
   const LOOKS = ['rink', 'lake', 'glacier', 'frost', 'cave', 'crater'];
   const IV = { frost: 4, lake: 6, glacier: 6, cave: 3, crater: 1 };
-  const CLEAR = { lake: 1, glacier: 1, cave: 1, crater: 1 }, DEEP = { lake: 1, crater: 1, cave: 1 };   // the boards seen into (clearIce) · with a deep layer   // the ice pictures' versions (icereversi/tools/gen_3d.py)
+  const CLEAR = { lake: 1, glacier: 1, cave: 1, crater: 1 }, DEEP = { lake: 1, crater: 1, cave: 1 };   // the boards seen into (clearIce) · with a deep layer   // the ice pictures' versions (board/icereversi/tools/gen_3d.py)
   const lookNow = () => X.BOARDS && X.BOARDS.icereversi ? X.BOARDS.icereversi.get() : 'rink';
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
@@ -75,7 +75,7 @@
     g.restore();
   }
   const texs = {};
-  // the field: its own art for the 3D board (icereversi/tools/gen_3d.py, 2048 px — the 2D slab's field was only 848 px),
+  // the field: its own art for the 3D board (board/icereversi/tools/gen_3d.py, 2048 px — the 2D slab's field was only 848 px),
   // the house painted on at full size
   function iceTex(look, pro) {
     const key = look + (pro ? 'p' : '') + SZ(2048); if (texs[key]) return texs[key];
@@ -87,24 +87,24 @@
       g.fillStyle = L.side; g.fillRect(0, 0, W, W); house(g, W, pro, look);   // (until the picture comes)
       const img = new Image(); img.decoding = 'async';
       img.onload = () => { g.clearRect(0, 0, W, W); g.drawImage(img, 0, 0, W, W); house(g, W, pro, look); t.needsUpdate = true; if (X.kick) X.kick(300); };
-      img.src = new URL('../../icereversi/img/ice3d-' + look + '.webp?v=' + (IV[look] || 1), HERE).href;
+      img.src = new URL('../../board/icereversi/img/ice3d-' + look + '.webp?v=' + (IV[look] || 1), HERE).href;
     };
     return (texs[key] = X.ktxOr ? X.ktxOr('irF' + look + (pro ? 'p' : '') + '-' + (IV[look] || 1), t, draw) : (draw(), t));
   }
   // its relief and finish (R: bump — skate grooves, scored lines, rime; G: roughness — polished ice glossy, scratches matte)
   function rbTex(look) {
     const key = 'rb' + look; if (texs[key]) return texs[key];
-    const TT = T(), t = new TT.TextureLoader().load(new URL('../../icereversi/img/ice3d-' + look + '-rb.webp?v=' + (IV[look] || 1), HERE).href, () => { if (X.kick) X.kick(300); });
+    const TT = T(), t = new TT.TextureLoader().load(new URL('../../board/icereversi/img/ice3d-' + look + '-rb.webp?v=' + (IV[look] || 1), HERE).href, () => { if (X.kick) X.kick(300); });
     t.encoding = TT.LinearEncoding; t.anisotropy = 8;
     return (texs[key] = t);
   }
   // the lake's clear ice (2026-12-09 ユーザー「湖：盤面の透明度を高くした感じでより氷っぽく」): the picture is in layers
-  // (icereversi/tools/gen_3d.py lake) — the deep layer at the slab's bottom and the milky fracture sheets half way down (the
+  // (board/icereversi/tools/gen_3d.py lake) — the deep layer at the slab's bottom and the milky fracture sheets half way down (the
   // -rb picture's B) are looked at through the ice with parallax, the surface (RGBA: only what lies on it) over them. The
   // surface's own tangent frame comes from screen derivatives, so it holds however the board is turned.
   function deepTex(look) {
     const key = 'deep' + look; if (texs[key]) return texs[key];
-    const TT = T(), t = new TT.TextureLoader().load(new URL('../../icereversi/img/ice3d-' + look + '-deep.webp?v=' + (IV[look] || 1), HERE).href, () => { if (X.kick) X.kick(300); });
+    const TT = T(), t = new TT.TextureLoader().load(new URL('../../board/icereversi/img/ice3d-' + look + '-deep.webp?v=' + (IV[look] || 1), HERE).href, () => { if (X.kick) X.kick(300); });
     if (TT.SRGBColorSpace) t.colorSpace = TT.SRGBColorSpace; else t.encoding = TT.sRGBEncoding; t.anisotropy = 8;
     return (texs[key] = t);
   }
