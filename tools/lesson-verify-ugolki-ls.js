@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// (2026-11-24 担当D) Ugolki lessons on the 3D table (ugolki/lessons.json, the same file as the 2D lessons; 3D: atlas/ls-ugolki.js
+// (2026-11-24 担当D) Ugolki lessons on the 3D table (board/ugolki/lessons.json, the same file as the 2D lessons; 3D: atlas/ls-ugolki.js
 // AtlasLsUgolki, モリフク's words). The lessons listed on the 3D table (AtlasLsUgolki.READY) are checked here, every problem
-// against ①〜⑨ and 追1〜 of claude/lesson-quality.md, computed from the rules (ugolki/engine.js) independently of the 3D file:
+// against ①〜⑨ and 追1〜 of claude/lesson-quality.md, computed from the rules (board/ugolki/engine.js) independently of the 3D file:
 //  ① ok = exactly the moves that do what the goal asks (b_step: the steps that get closer, no jump gets closer; b_jump: the
 //    farthest moves, all jumps; b_enter: from outside into the corner; b_finish: the moves that complete the corner); best ∈ ok.
 //  ② the set is the whole set (nothing as good left out); b_jump: the farthest wrong move 1 square shorter or more (the gap).
@@ -15,7 +15,7 @@
 //  ⑦⑧ every legal move of every problem: the 3D words (atlas/ls-ugolki.js fact / say, ja) name what the board says — the kind
 //    (side / back / stop / step / leave / inside / …) and every number (squares gained, hops, pieces home, holes) — and the
 //    answer's words; the hint's marks are what the words say to look at (追52), not the answer's move itself.
-//  ⑨ the 2D: ok / best as above (ugolki/app.js okAnswer: a move in ok is right); the 2D words (ls.<id>.why/ng, 14 languages)
+//  ⑨ the 2D: ok / best as above (board/ugolki/app.js okAnswer: a move in ok is right); the 2D words (ls.<id>.why/ng, 14 languages)
 //    exist; the 2D ng (shown for every wrong move) is true for every wrong move (b_step: does not get closer; b_enter: no piece
 //    goes in; b_finish: does not complete; b_jump: a farther jump exists).
 // (2026-11-25 担当D) s_block: ok = the moves after which Black's farthest reply is shortest (blackBest on every legal move);
@@ -34,7 +34,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'ugolki/engine.js'));
+const E = require(path.join(ROOT, 'board/ugolki/engine.js'));
 E.setRule('c33');
 const DIST = E.DIST();
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
@@ -296,8 +296,8 @@ const RULES = {
 };
 function verify(opt) {
   opt = opt || {};
-  const LS = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/lessons.json'), 'utf8'));
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/puzzles.json'), 'utf8'));
+  const LS = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/lessons.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/puzzles.json'), 'utf8'));
   const UL = opt.ul || require(path.join(ROOT, 'atlas/ls-ugolki.js'));
   const I18N = opt.i18n || load2D();
   const out = [], rows = [];
@@ -462,8 +462,8 @@ function verify(opt) {
     for (const l of Object.keys(R.h || {})) for (const c of (R.h[l].match(/[a-h][1-8]/g) || [])) if (!ok.some(m => E.sqName(E.mFrom(m)) === c)) add(st.id, -1, `追75 ${tag}: the hint (${l}) names ${c}, no right move starts there`);
   });
   // the 3D lists only the checked steps; 2D app: a move in ok scores 20
-  const app = fs.readFileSync(path.join(ROOT, 'ugolki/app.js'), 'utf8');
-  if (!/if \(P\.ok\) return okAnswer\(P, s, m, pts\)/.test(app)) add('2D', -1, '⑨ ugolki/app.js does not answer ok problems with okAnswer');
+  const app = fs.readFileSync(path.join(ROOT, 'board/ugolki/app.js'), 'utf8');
+  if (!/if \(P\.ok\) return okAnswer\(P, s, m, pts\)/.test(app)) add('2D', -1, '⑨ board/ugolki/app.js does not answer ok problems with okAnswer');
   // 追77: the 40-move limit is not on the 3D board: the 3D ask names the move (checked above), the 2D shows 'at home · moves left' in a lesson too
   if (READY.includes('s_leave') && !/if \(home && \(!startSpec \|\| \(startSpec\.n && !startSpec\.free\)\)\)/.test(app)) add('2D', -1, '⑨追77 the 2D lesson does not show the moves left before the 40-move limit');
   return { out, rows, ready: READY };
@@ -471,7 +471,7 @@ function verify(opt) {
 function load2D() {
   const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; });
   for (const f of ['i18n-ug.js', 'i18n-ug-more.js', 'i18n-ug-eu.js', 'i18n-ug-hiar.js']) {
-    const tx = fs.readFileSync(path.join(ROOT, 'ugolki', f), 'utf8');
+    const tx = fs.readFileSync(path.join(ROOT, 'board', 'ugolki', f), 'utf8');
     try { new Function('window', 'I18N', 'document', 'navigator', 'localStorage', tx)(w, w.I18N, { documentElement: {}, querySelectorAll: () => [] }, { language: 'ja' }, { getItem: () => null, setItem() {} }); } catch (e) { console.error(f, e.message); }
   }
   return w.I18N || {};
@@ -479,7 +479,7 @@ function load2D() {
 // (the old s_far problem 4, before 2026-11-25: d4:h4 hops over Black)
 const ORIG = { steps: [{ id: 's_far', problems: [0, 0, 0, { s: { b: '......ww.....ww..b......b.....b.b.www.b.bb...bw.w....b..........', side: 1, n: 44 }, ok: [2531], best: 2531 }] }] };
 function selftest() {
-  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/lessons.json'), 'utf8'));
+  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/lessons.json'), 'utf8'));
   const cases = [
     ['a wrong ok set (①)', d => { const P = d.steps.find(s => s.id === 'b_step').problems[1]; P.ok = P.ok.slice(1); }, /^①②/],
     ['best outside ok (①)', d => { const P = d.steps.find(s => s.id === 'b_jump').problems[2], p = E.Pos.from(P.s); P.best = real(p).find(m => !P.ok.includes(m)); }, /^① best/],

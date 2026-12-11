@@ -4,14 +4,14 @@
    A short hands-on course: the full board, Black's first removal (centre or corner), White's
    removal next to the hole (shown), a jump that captures, a double jump, no turning in a
    multiple jump, stopping early, the last jump that leaves the opponent stuck, the board sizes.
-   Every task is checked live by the game's own rules (../konane/engine.js); you play Black.
+   Every task is checked live by the game's own rules (../board/konane/engine.js); you play Black.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    Squares in the game's notation ('c2': files a–f from the left, rank 1 at the bottom).
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/papamoo-1.webp', ENG = '../konane/engine.js?v=10-v3nn', N = 6;
+  const GUIDE = '../images/atlas/av/papamoo-1.webp', ENG = '../board/konane/engine.js?v=10-v3nn', N = 6;
   const loadEngine = () => window.KonaneEngine ? Promise.resolve(window.KonaneEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.KonaneEngine ? res(window.KonaneEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   const FULL = (() => { const o = { b: [], w: [] }; for (let r = 1; r <= N; r++) for (let c = 0; c < N; c++) o[(c + r - 1) % 2 === 0 ? 'b' : 'w'].push('abcdef'[c] + r); return o; })();
   const minus = (L, x) => L.filter(s => !x.includes(s));

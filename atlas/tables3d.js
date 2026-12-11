@@ -260,7 +260,7 @@
     // carrom (3D only): 'atlas-carrom-look' ('neon' the default | 'modern' | 'classic' | 'rajasthan' | 'bauhaus' | 'tycoon')
     carrom: { list: ['neon', 'modern', 'classic', 'rajasthan', 'bauhaus', 'tycoon'], get: () => { const v = ls.get('atlas-carrom-look'); return ['modern', 'classic', 'rajasthan', 'bauhaus', 'tycoon'].includes(v) ? v : 'neon'; }, set: k => ls.set('atlas-carrom-look', k) },
     // table hockey (3D only): 'atlas-hockey-look'
-    // (2026-11-10) six boards, each with its own game (hockey/engine.js BOARDS): classic · air · neon · pinball · gear · space
+    // (2026-11-10) six boards, each with its own game (board/hockey/engine.js BOARDS): classic · air · neon · pinball · gear · space
     hockey: { list: ['classic', 'air', 'neon', 'pinball', 'gear', 'space'], get: () => { const v = ls.get('atlas-hockey-look'); return ['air', 'neon', 'pinball', 'gear', 'space'].includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-hockey-look', k) },
     // crokinole (3D only): 'atlas-crokinole-look' ('marq' the default | 'classic' | 'modern' | 'mcm' | 'winter' | 'neon')
     crokinole: { list: ['marq', 'classic', 'modern', 'mcm', 'winter', 'neon'], get: () => { const v = ls.get('atlas-crokinole-look'); return ['classic', 'modern', 'mcm', 'winter', 'neon'].includes(v) ? v : 'marq'; }, set: k => ls.set('atlas-crokinole-look', k) },
@@ -545,7 +545,7 @@
     ink: { ja: '漆黒', en: 'Ink black', zh: '漆黑', 'zh-TW': '漆黑', ko: '칠흑', es: 'Negro tinta', fr: 'Noir d’encre', pt: 'Preto tinta', de: 'Tintenschwarz', ru: 'Чёрный лак', tr: 'Mürekkep siyahı', id: 'Hitam tinta', hi: 'स्याह काला', ar: 'أسود حالك' },
     yosegi: { ja: '寄木細工', en: 'Yosegi marquetry', zh: '寄木细工', 'zh-TW': '寄木細工', ko: '요세기 세공', es: 'Marquetería yosegi', fr: 'Marqueterie yosegi', pt: 'Marchetaria yosegi', de: 'Yosegi-Intarsie', ru: 'Мозаика ёсэги', tr: 'Yosegi kakma', id: 'Marquetri yosegi', hi: 'योसेगी जड़ाई', ar: 'تطعيم يوسيغي' },
     sakura: { ja: '山桜', en: 'Wild cherry', zh: '山樱', 'zh-TW': '山櫻', ko: '산벚나무', es: 'Cerezo silvestre', fr: 'Merisier', pt: 'Cerejeira silvestre', de: 'Wildkirsche', ru: 'Дикая вишня', tr: 'Yaban kirazı', id: 'Ceri liar', hi: 'जंगली चेरी', ar: 'الكرز البري' } },
-  peg: {   // (the 2D page's own names: peg/i18n.js dz.bd.*)
+  peg: {   // (the 2D page's own names: puzzle/peg/i18n.js dz.bd.*)
     walnut: { ja: "ウォルナット", en: "Walnut", zh: "胡桃木", 'zh-TW': "胡桃木", ko: "월넛", es: "Nogal", fr: "Noyer", pt: "Nogueira", de: "Nussbaum", ru: "Орех", tr: "Ceviz", id: "Walnut", hi: "अखरोट", ar: "جوز" },
     maple: { ja: "ヴェルサイユ", en: "Versailles", zh: "凡尔赛", 'zh-TW': "凡爾賽", ko: "베르사유", es: "Versalles", fr: "Versailles", pt: "Versalhes", de: "Versailles", ru: "Версаль", tr: "Versay", id: "Versailles", hi: "वर्साय", ar: "فرساي" },
     stone: { ja: "大理石と真鍮", en: "Marble & brass", zh: "大理石与黄铜", 'zh-TW': "大理石與黃銅", ko: "대리석과 황동", es: "Mármol y latón", fr: "Marbre et laiton", pt: "Mármore e latão", de: "Marmor & Messing", ru: "Мрамор и латунь", tr: "Mermer ve pirinç", id: "Marmer & kuningan", hi: "संगमरमर और पीतल", ar: "رخام ونحاس" },
@@ -575,7 +575,7 @@
   // choose a board for a game: the shared key is written and the showcase board (if it is that game's) is rebuilt at once
   X.setBoard = (id, k) => { const B = BOARDS[id]; if (!B || !B.list.includes(k)) return; B.set(k); try { dispatchEvent(new CustomEvent('atlas-board', { detail: { id, look: k } })); } catch (e) {} };
   // 駒: the games whose 3D figures come in sets (the board view's panel shows them as a row under 盤; the full game's 「3D駒」 too)
-  // amazons (atlas/models/amazons.js SETS): 'atlas-amazons-pc3'; the pictures are the full game's own (amazons/img/pc3-<set>-w.webp)
+  // amazons (atlas/models/amazons.js SETS): 'atlas-amazons-pc3'; the pictures are the full game's own (board/amazons/img/pc3-<set>-w.webp)
   const PIECES = {
     // xiangqi (atlas/models/xiangqi.js SETS, 2026-11-14): 'atlas-xiangqi-pc3'
     xiangqi: { list: ['boxwood', 'brass', 'ebony', 'urushi', 'jade', 'porcelain'], get: () => { const v = ls.get('atlas-xiangqi-pc3'); return PIECES.xiangqi.list.includes(v) ? v : 'boxwood'; }, set: k => ls.set('atlas-xiangqi-pc3', k),
@@ -600,7 +600,7 @@
         rmarble: { ja: '赤白の大理石', en: 'Red & white marble', zh: '红白大理石', 'zh-TW': '紅白大理石', ko: '적백 대리석', es: 'Mármol rojo y blanco', fr: 'Marbre rouge et blanc', pt: 'Mármore vermelho e branco', de: 'Rot-weißer Marmor', ru: 'Красно-белый мрамор', tr: 'Kırmızı beyaz mermer', id: 'Marmer merah putih', hi: 'लाल-सफ़ेद संगमरमर', ar: 'رخام أحمر وأبيض' },
       } },
     amazons: { list: ['statue', 'archer', 'bronze', 'totem', 'jade', 'pottery'], get: () => { const v = ls.get('atlas-amazons-pc3'); return PIECES.amazons.list.includes(v) ? v : 'statue'; }, set: k => ls.set('atlas-amazons-pc3', k),
-      thumb: k => new URL('../amazons/img/pc3-' + k + '-w.webp?v=3', ME).href,
+      thumb: k => new URL('../board/amazons/img/pc3-' + k + '-w.webp?v=3', ME).href,
       names: {
         statue: { ja: '大理石の女戦士像', en: 'Marble warriors', zh: '大理石女战士像', 'zh-TW': '大理石女戰士像', ko: '대리석 여전사상', es: 'Guerreras de mármol', fr: 'Guerrières de marbre', pt: 'Guerreiras de mármore', de: 'Marmorkriegerinnen', ru: 'Мраморные воительницы', tr: 'Mermer savaşçılar', id: 'Prajurit marmer', hi: 'संगमरमर की योद्धा', ar: 'محاربات من الرخام' },
         archer: { ja: '象牙と黒檀の弓兵', en: 'Ivory & ebony archers', zh: '象牙与乌木弓手', 'zh-TW': '象牙與烏木弓手', ko: '상아와 흑단 궁수', es: 'Arqueras de marfil y ébano', fr: 'Archères ivoire et ébène', pt: 'Arqueiras de marfim e ébano', de: 'Bogenschützinnen aus Elfenbein & Ebenholz', ru: 'Лучницы из слоновой кости и эбена', tr: 'Fildişi ve abanoz okçular', id: 'Pemanah gading & eboni', hi: 'हाथीदाँत और आबनूस की धनुर्धर', ar: 'رامياتٌ من العاج والأبنوس' },
@@ -810,11 +810,11 @@
       ryoko: { ja: '菱湖', en: 'Ryōko', zh: '菱湖', 'zh-TW': '菱湖', ko: '료코', es: 'Ryōko', fr: 'Ryōko', pt: 'Ryōko', de: 'Ryōko', ru: 'Рёко', tr: 'Ryōko', id: 'Ryōko', hi: 'र्योको', ar: 'ريوكو' },
       futofude: { ja: '浮木', en: 'Ukiki', zh: '浮木', 'zh-TW': '浮木', ko: '우키키', es: 'Ukiki', fr: 'Ukiki', pt: 'Ukiki', de: 'Ukiki', ru: 'Укики', tr: 'Ukiki', id: 'Ukiki', hi: 'उकिकी', ar: 'أوكيكي' } } };   // (futofude: the key; 浮木 = マンボウ in dialect, after sunfish-shogi)
   // peg solitaire (atlas/models/peg.js SETS, 2026-11-11): the 2D page's marble sets ('aicoding-peg' settings.pg — the same choice in 2D and 3D);
-  // the pictures are the 2D page's own marbles (peg/img/m-<set>-<k>.webp)
+  // the pictures are the 2D page's own marbles (puzzle/peg/img/m-<set>-<k>.webp)
   PIECES.peg = { list: ['glass', 'pearl', 'peg', 'mod', 'rainbow', 'pop'],
     get: () => { try { const v = (JSON.parse(ls.get('aicoding-peg') || '{}').settings || {}).pg; return PIECES.peg.list.includes(v) ? v : 'glass'; } catch (e) { return 'glass'; } },
     set: k => { try { const o = JSON.parse(ls.get('aicoding-peg') || '{}') || {}; o.settings = o.settings || {}; o.settings.pg = k; ls.set('aicoding-peg', JSON.stringify(o)); } catch (e) {} },
-    thumb: k => new URL('../peg/img/m-' + k + '-1.webp?v=6', ME).href,
+    thumb: k => new URL('../puzzle/peg/img/m-' + k + '-1.webp?v=6', ME).href,
     names: {
       glass: { ja: "アンティークのビー玉", en: "Antique marbles", zh: "古董弹珠", 'zh-TW': "古董彈珠", ko: "앤티크 구슬", es: "Canicas antiguas", fr: "Billes anciennes", pt: "Bolinhas antigas", de: "Antike Murmeln", ru: "Старинные шарики", tr: "Antika bilyeler", id: "Kelereng antik", hi: "पुराने कंचे", ar: "كرات زجاجية عتيقة" },
       pearl: { ja: "陶器の玉", en: "Ceramic balls", zh: "陶瓷珠", 'zh-TW': "陶瓷珠", ko: "도자기 구슬", es: "Bolas de cerámica", fr: "Billes en céramique", pt: "Bolinhas de cerâmica", de: "Keramikkugeln", ru: "Керамические шарики", tr: "Seramik toplar", id: "Bola keramik", hi: "चीनी मिट्टी की गोलियाँ", ar: "كرات خزفية" },

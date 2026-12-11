@@ -753,7 +753,7 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
    one 54 px band (+ the top safe area) across the screen, a light translucent strip with a thin edge; the small series line,
    under it the mark and the title at the sudoku logo's size (20 px, phones clamp 14–17 px, two balanced lines if a language
    still does not fit), the round buttons on the right (38 px, each taps as a 44×44 square through an invisible ::after).
-   The band keeps its own text colours on every skin. Checked by sudoku/tools/header-check.js (--pages hitofude). */
+   The band keeps its own text colours on every skin. Checked by puzzle/sudoku/tools/header-check.js (--pages hitofude). */
 .top{max-width:none;margin:0;min-height:calc(54px + var(--sat,env(safe-area-inset-top)));padding:calc(var(--sat,env(safe-area-inset-top)) + 2px) max(10px,env(safe-area-inset-right)) 2px max(10px,env(safe-area-inset-left));gap:0;position:relative;z-index:5;background:linear-gradient(color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 64%,transparent));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 2px 14px rgba(90,60,120,.06)}
 .top .brand{flex:1 1 auto;gap:2px;padding:0;line-height:1.05;min-width:0}
 .top .series{display:block;font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:none;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}

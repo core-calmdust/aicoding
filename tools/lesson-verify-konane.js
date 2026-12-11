@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// (2026-11-24 担当C) Kōnane on the 3D table: the puzzles (konane/puzzles.json; 2D konane/app.js puzzleMove, 3D atlas/puzzles.js
+// (2026-11-24 担当C) Kōnane on the 3D table: the puzzles (board/konane/puzzles.json; 2D board/konane/app.js puzzleMove, 3D atlas/puzzles.js
 // BOOK.konane) checked with an exact solver of this file (its own recursion over the engine's move generator: the goal = after the
 // attacker's move the opponent has no jump) against the engine's duelGood (what the 2D and the 3D accept).
 // Every puzzle, ①〜⑨ and 追1〜 (claude/lesson-quality.md):
@@ -18,13 +18,13 @@
 //    the opponent can still jump (the words 'last' with that count); before it: the reply the 2D and the 3D play (E.duelReply) leaves
 //    no win within the moves left, and the 3D words (atlas/games/konane-pz.js why()) name the board: the attacker left without a jump
 //    (stuck) or the opponent's jumps still left (far, {j}), the stones the reply took ({k}). No evaluation words (追16).
-//  ⑨ the 2D says the same facts after a move off the solution (konane/app.js pzWhy, pz.why.* in 14 languages), never takes the move
+//  ⑨ the 2D says the same facts after a move off the solution (board/konane/app.js pzWhy, pz.why.* in 14 languages), never takes the move
 //    back nor shows the right move by itself (the 詰め rule of the addendum).
 // Usage: node tools/lesson-verify-konane.js [--json out.json] [--file puzzles.json] [--selftest]   (also: node tools/lesson-verify.js konane)
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'konane/engine.js'));
+const E = require(path.join(ROOT, 'board/konane/engine.js'));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 let memo = new Map();
 const K = (p, k, t) => p.h1 + ':' + p.h2 + ':' + p.side + ':' + k + t;
@@ -51,8 +51,8 @@ const symB = (b, f, N, sw) => { const o = Array(N * N).fill('.'); for (let i = 0
 const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if ((a[i] === '.' ? '.' : a[i]) !== (b[i] === '.' ? '.' : b[i])) n++; return n; };
 function verify(opt) {
   opt = opt || {};
-  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'konane/puzzles.json'), 'utf8'));
-  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/lessons.json'), 'utf8'));
+  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'board/konane/puzzles.json'), 'utf8'));
+  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/lessons.json'), 'utf8'));
   const KPZ = require(path.join(ROOT, 'atlas/games/konane-pz.js')), WHY = opt.why || KPZ.why, REPLY = opt.reply || ((mid, left) => E.duelReply(mid.spec(), [], left).move);
   const out = [], rows = [];
   const add = (id, j, m) => out.push({ theme: id, q: j + 1, msg: m });
@@ -131,21 +131,21 @@ function verify(opt) {
   // ⑨ the 2D: the words after a move off the solution in every language, the move never taken back
   if (!opt.no2d) {
     const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; });
-    const src = opt.i18n || ['i18n-kn.js', 'i18n-kn-more.js'].map(f => fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'));
+    const src = opt.i18n || ['i18n-kn.js', 'i18n-kn-more.js'].map(f => fs.readFileSync(path.join(ROOT, 'board', 'konane', f), 'utf8'));
     const I = {}; LANGS.forEach(l => { I[l] = {}; });
     for (const tx of src) { try { const ww = { I18N: I }; new Function('window', 'I18N', tx)(ww, I); } catch (e) { add('2D', -1, '⑨ i18n: ' + e.message); } }
     const all = Object.assign({}, ...[I, (typeof window !== 'undefined' ? {} : {})]);
     const pull = l => Object.assign({}, I[l] || {}, (all.I18N || {})[l] || {});
     for (const l of LANGS) for (const k of ['stuck', 'far', 'last', 'answer']) { const x = pull(l)['pz.why.' + k]; if (!x) add('2D', -1, `⑨ ${l}: no pz.why.${k}`); else if (/勝率|評価/.test(x)) add('2D', -1, `追16 ${l}: pz.why.${k}`); }
-    const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'konane/app.js'), 'utf8');
-    if (!/function pzWhy\(/.test(app)) add('2D', -1, '⑦⑨ konane/app.js does not say why after a move off the solution (pzWhy)');
-    if (/moves = moves\.slice\(0, cur - 1\); cur = moves\.length; Pz\.used--/.test(app)) add('2D', -1, '⑨ konane/app.js takes a move off the solution back (the 詰め rule: play on, no right move shown)');
+    const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'board/konane/app.js'), 'utf8');
+    if (!/function pzWhy\(/.test(app)) add('2D', -1, '⑦⑨ board/konane/app.js does not say why after a move off the solution (pzWhy)');
+    if (/moves = moves\.slice\(0, cur - 1\); cur = moves\.length; Pz\.used--/.test(app)) add('2D', -1, '⑨ board/konane/app.js takes a move off the solution back (the 詰め rule: play on, no right move shown)');
   }
   return { out, rows, total: PZ.themes.reduce((a, T) => a + T.puzzles.length, 0) };
 }
 // --selftest: broken data must be caught
 function selftest() {
-  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/puzzles.json'), 'utf8'));
+  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/puzzles.json'), 'utf8'));
   const cut = d => { d.themes = d.themes.filter(T => T.id === 'w2' || T.id === 'chain').map(T => Object.assign(T, { puzzles: T.puzzles.slice(0, 20) })); return d; };
   const clone = () => cut(JSON.parse(JSON.stringify(base)));
   const F = require(path.join(ROOT, 'atlas/games/konane-pz.js'));

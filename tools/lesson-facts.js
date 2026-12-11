@@ -7,6 +7,7 @@
 //   node tools/lesson-facts.js [game,…] [--json out.json]     → exit code 1 if anything is wrong
 // tools/lesson-quality.js reads the result (a lesson with a wrong fact fails, whatever its words score; openings too: '<game>/open' → opening id).
 const fs = require('fs'), path = require('path');
+const { dirOf } = require('./gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2), games = (args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--json') || '').split(',').filter(Boolean);
 const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
@@ -15,13 +16,13 @@ const bad = (g, id, msg) => { ((out[g] = out[g] || {})[id] = out[g][id] || []).p
 
 const CHECKS = {
   // (2026-11-23 lesson loop) the go lessons ('go', key = the step's index): every answer (ok / good / half) is a legal move of the
-  // position (go/rules.js), and the life & death steps (live / kill / nakade / corner) are solved exactly (go/tsumego.js, the puzzle
+  // position (board/go/rules.js), and the life & death steps (live / kill / nakade / corner) are solved exactly (board/go/tsumego.js, the puzzle
   // solver): the moves that reach the goal (live = Black lives, kill = Black dies, with best play) are exactly the stored ok moves,
   // and the side not to move could still change the result by moving first (the status depends on who moves — not already settled).
   // Found: 「二眼をつくる（生き）」1問目 had four more living moves than its answer, scored as wrong in the 2D lesson.
   go() {
-    const R = require(path.join(ROOT, 'go/rules.js')), T = require(path.join(ROOT, 'go/tsumego.js')), L = J('go/lessons.json'), g = 'go', EX = { exact: true };
-    const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
+    const R = require(path.join(ROOT, 'board/go/rules.js')), T = require(path.join(ROOT, 'board/go/tsumego.js')), L = J('board/go/lessons.json'), g = 'go', EX = { exact: true };
+    const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'board/go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
     const LD = { live: 'live', kill: 'kill', nakade: 'kill', corner: null, eyes: null };
     const GO_DUP = new Set(['atari', 'escape', 'connect', 'direction', 'ladder', 'eyes', 'net', 'semeai', 'snapback', 'urgent', 'double', 'tesuji']), GO_ALL = [];
     L.steps.forEach(st => { (st.problems || []).forEach((p, i) => GO_ALL.push({ t: `${st.id} problem ${i + 1}`, p, n: p.s.n, s: p.s.stones, turn: p.s.turn }));
@@ -36,7 +37,7 @@ const CHECKS = {
     L.steps.forEach((st, si) => { const K = String(si);
       (st.problems || []).forEach((p, pi) => { const w = `problem ${pi + 1}`, n = p.s.n, pos = R.Pos.from(p.s);
         [...(p.ok || []), ...(p.good || []), ...(p.half || [])].forEach(m => { const i = R.parseCoord(m, n); if (i == null || i < 0 || !pos.tryPlay(i)) bad(g, K, `${w}: ${m} is not a legal move`); });
-        // (2026-11-23 09:50) the 3D words (go/voice-pen-ja.js <step>/<i>.why / .ng) point ([D1] → the green / red spot) only at an empty
+        // (2026-11-23 09:50) the 3D words (board/go/voice-pen-ja.js <step>/<i>.why / .ng) point ([D1] → the green / red spot) only at an empty
         // point of the board, or ([H7]の黒石) at a stone of that colour — found: 「逃げる」1問目 had kept the old problem's point after a rebuild
         for (const f of ['why', 'ng']) for (const [, q, of] of String(VP[st.id + '/' + pi + '.' + f] || '').matchAll(/\[([A-HJ-T](?:1[0-9]|[1-9]))\](の[黒白]石)?/g)) {
           const i = R.parseCoord(q, n), want = of ? (of[1] === '黒' ? 1 : 2) : 0;
@@ -62,11 +63,11 @@ const CHECKS = {
         if (!T.solve(P, [-1], 7, true, EX).some(e => e.need === 0)) bad(g, K, `${w}: already ${goal === 'live' ? 'alive' : 'dead'} whoever moves first`); }); });
   },
   // (2026-11-22 lesson loop) the backgammon lessons ('backgammon', key = the step's index): every candidate play of a play problem is a
-  // legal play of the roll (backgammon/bg.js genPlays — the 3D words come from the commentary engine on the best one), the race
+  // legal play of the roll (board/backgammon/bg.js genPlays — the 3D words come from the commentary engine on the best one), the race
   // questions' pip counts (qv.a = yours, qv.b = theirs) and their right answer (who leads, by how much) hold on the board, and the
   // shots questions' share is the count out of 36.
   'backgammon'() {
-    const BG = require(path.join(ROOT, 'backgammon/bg.js')), LS = J('backgammon/lessons.json'), G = 'backgammon';
+    const BG = require(path.join(ROOT, 'board/backgammon/bg.js')), LS = J('board/backgammon/lessons.json'), G = 'backgammon';
     const seenBg = new Map();
     const dec = (s0, side) => { const s1 = side === 1 ? String(s0).slice(26) + String(s0).slice(0, 26) : String(s0), q = new Int8Array(52); for (let i = 0; i < 52; i++) q[i] = parseInt(s1[i], 16) || 0; return q; };
     LS.steps.forEach((st, si) => (st.problems || []).forEach((P, pi) => { const id = String(si), q0 = dec(P.pos, P.side || 0), w = `q${pi + 1}`;
@@ -130,7 +131,7 @@ const CHECKS = {
   // no stone on a stone), every practice position loads, and its best answer is a legal move — not a black forbidden point, and when
   // the opponent has a four, the answer stops it (or makes five)
   'gomoku/open'() {
-    const E = require(path.join(ROOT, 'gomoku/engine.js')), O = J('gomoku/openings.json'), G = 'gomoku/open';
+    const E = require(path.join(ROOT, 'board/gomoku/engine.js')), O = J('board/gomoku/openings.json'), G = 'gomoku/open';
     O.sets.forEach(g => {
       try { E.replay('renju', g.study.map(x => E.sqOf(x[0]))); } catch (e) { bad(G, g.id, 'the line does not replay: ' + e.message); }
       (g.problems || []).forEach((P, j) => {
@@ -152,7 +153,7 @@ const CHECKS = {
   // or four-after-four left either), an open four (sfour), a four-three not forbidden (fourthree / fourthreeB), black's 3-3 / 4-4·overline
   // (forbid33 / forbid44), a white four whose every stop is black's forbidden point (trap), the first four of a four-after-four win (vcf)
   'gomoku'() {
-    const E = require(path.join(ROOT, 'gomoku/engine.js')), L = J('gomoku/lessons.json'), g = 'gomoku', C = E.C;
+    const E = require(path.join(ROOT, 'board/gomoku/engine.js')), L = J('board/gomoku/lessons.json'), g = 'gomoku', C = E.C;
     const cells = a => String(a || '').split(/\s+/).filter(Boolean).map(E.sqOf);
     const winPt = (pos, c) => { const k = pos.cls[c]; for (let m = 0; m < 225; m++) { const i = E.M2I[m]; if (pos.b[i] === E.EMPTY && (k[i] === C.FIVE || k[i] === C.F4) && !(c === E.BLACK && pos.renju && pos.forbidden(m))) return true; } return false; };
     L.steps.forEach((st, si) => { const K = String(si), id = st.id;
@@ -178,7 +179,7 @@ const CHECKS = {
     require('./lesson-verify.js').gomoku().forEach(fa => bad(g, String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   amazons() {
-    const E = require(path.join(ROOT, 'amazons/engine.js')), L = J('amazons/lessons.json'), NC = J('atlas/nocoord/amazons.json');
+    const E = require(path.join(ROOT, 'board/amazons/engine.js')), L = J('board/amazons/lessons.json'), NC = J('atlas/nocoord/amazons.json');
     const N = E.N || 10, rc = i => [Math.floor(i / N), i % N];
     // the squares a queen on q reaches, by direction: the whole ray and its last square
     const rays = (p, q) => { const [r0, c0] = rc(q), o = []; for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]]) { const ray = []; let r = r0 + dr, c = c0 + dc; while (r >= 0 && r < N && c >= 0 && c < N && !p.sq[r * N + c]) { ray.push(r * N + c); r += dr; c += dc; } o.push(ray); } return o; };
@@ -217,8 +218,8 @@ const CHECKS = {
   // (b_win / sx_win), a mill piece opened with no opponent able to step into the gap (b_reopen), the side flying with 3 pieces (b_fly), the
   // point with the most neighbours (b_place 「となりが多い点」), a diagonal line (tw_diag)
   'morris'() {
-    const E = require(path.join(ROOT, 'morris/engine.js')), g = 'morris', NO = E.NONE; let key = 0;
-    [['nine', 'morris/lessons.json'], ['six', 'morris/lessons-six.json'], ['twelve', 'morris/lessons-twelve.json']].forEach(([v, f]) => {
+    const E = require(path.join(ROOT, 'board/morris/engine.js')), g = 'morris', NO = E.NONE; let key = 0;
+    [['nine', 'board/morris/lessons.json'], ['six', 'board/morris/lessons-six.json'], ['twelve', 'board/morris/lessons-twelve.json']].forEach(([v, f]) => {
       const G = E.geom(v);
       J(f).steps.forEach(st => { if (!(st.problems && st.problems.length)) return; const K = String(key++);
         st.problems.forEach((P, j) => { const pos = E.Pos.from(G, P.s), legal = new Set(pos.moves()), w = `${st.id} q${j + 1}`, me = pos.side, o = 3 - me;
@@ -304,7 +305,7 @@ const CHECKS = {
   // gives check, a rook "over the river" is over it, a central cannon is on the middle file, a horse "to the edge" is on an edge file,
   // and a miss said to leave "a piece to be taken for nothing" (ただで取られ) leaves that piece attacked and unprotected.
   'xiangqi/open'() {
-    const E = require(path.join(ROOT, 'xiangqi/engine.js')), O = J('xiangqi/openings.json'), G = 'xiangqi/open', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/xiangqi/engine.js')), O = J('board/xiangqi/openings.json'), G = 'xiangqi/open', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('  const XQN ='), b = src.indexOf('  /* (2026-11-21 lesson loop) the xiangqi lessons in');
     const ctx = { shSeed: s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }, shPerm: (seed, n) => [...Array(n).keys()] };
     const X = vm.runInNewContext(src.slice(src.indexOf('  const XQJ_OP = {'), a) + src.slice(a, b) + '\n;({ xqFacts, xqKind, xqWhyJa, xqOpJa, xqOpVoice, xqNotesJa, XQN })', ctx);
@@ -398,7 +399,7 @@ const CHECKS = {
   // new winning cell, the number of open 4-lines through the cell, the cell under the opponent's winning cell, a win missed; a hint
   // naming the green / red marks only where the lesson shows them.
   connect4() {
-    const L = J('connect4/lessons.json'), G = 'connect4', vm = require('vm');
+    const L = J('board/connect4/lessons.json'), G = 'connect4', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
     const s1 = src.slice(src.indexOf('  const C4M = '), src.indexOf('  const CONNECT4 = {')), s2 = src.slice(src.indexOf('  const C4_ANS = '), src.indexOf('  /* hnefatafl (2026-11-15)'));
     const X = vm.runInNewContext(s1 + s2 + '\n;({ c4LsJa, C4SOL })', {});
@@ -441,7 +442,7 @@ const CHECKS = {
       }); });
     // (2026-11-23 第2期：問題の検証) the strict check of every problem of the lessons in C4_DONE (the verified ones; the rest are counted
     // and listed as pending, not failed, until a loop run fixes and adds them — see claude/lesson-quality.md 「検証の進み具合」):
-    //  ① the exact solver (connect4/engine.js solveMove, every column) gives the stored sc, and the answers are exactly the best columns
+    //  ① the exact solver (board/connect4/engine.js solveMove, every column) gives the stored sc, and the answers are exactly the best columns
     //     (weak problems: the best result); the lesson's own move is what the answer does (four now / block / a new threat / two
     //     immediate threats in the answer's row / a new diagonal three / stacked winning cells / a threat that wins within 3 moves)
     //  ② no other column as good: when the answer wins (not at once), no other column wins within one move of it; a drawn answer, no
@@ -451,15 +452,15 @@ const CHECKS = {
     //  (⑧ the words: the checks above; ⑨ the 2D lesson reads the same lessons.json.)  C4_SOLVE=0 skips the solver (① only from sc).
     const C4_DONE = new Set(['four', 'block', 'centre', 'early', 'threat', 'open', 'diag', 'double', 'stack', 'force', 'count', 'endwin', 'parity', 'zugz', 'follow', 'first', 'second', 'miss', 'under', 'edge', 'op1', 'op2', 'op3']);
     // (2026-11-24 第2期 担当B：定跡 op1〜op3) the opening lessons: under 5 discs the solver is too slow, so the stored sc is checked against
-    //  the Lv8 opening tree (connect4/tree.bin, solved offline by the exact C solver) — every column's result, independent of the stored
+    //  the Lv8 opening tree (board/connect4/tree.bin, solved offline by the exact C solver) — every column's result, independent of the stored
     //  table; ③ a weak (result) problem keeps at most 2 answers and 3 wrong columns; ④ op1 = the centre column is the only answer, op2 =
     //  after d1 and a reply off the centre the first player's only winning columns, op3 = a position of the main line (C4_MAIN, the
     //  solver's best line, ORDER ties) and its next move; ⑤ two openings under 5 discs are also compared: within 2 discs (mirror too) is
     //  the same problem; ⑥ the line goes on (more discs each problem).
     const C4_MAIN = '44444432655555323332267623526661117777711';
-    let C4T = null; const treeRes = mv => { if (!C4T) { C4T = require(path.join(ROOT, 'connect4/engine.js')); C4T.setTree(C4T.decodeTree(fs.readFileSync(path.join(ROOT, 'connect4/tree.bin')))); }
+    let C4T = null; const treeRes = mv => { if (!C4T) { C4T = require(path.join(ROOT, 'board/connect4/engine.js')); C4T.setTree(C4T.decodeTree(fs.readFileSync(path.join(ROOT, 'board/connect4/tree.bin')))); }
       const tl = C4T.treeList(mv); return tl && [0, 1, 2, 3, 4, 5, 6].map(c => { const e = tl.find(x => x.c === c); return e ? Math.sign(e.v) : null; }); };
-    const E4 = require(path.join(ROOT, 'connect4/engine.js')), SOLVE = process.env.C4_SOLVE !== '0';
+    const E4 = require(path.join(ROOT, 'board/connect4/engine.js')), SOLVE = process.env.C4_SOLVE !== '0';
     const cset = (mv, mir) => { const g = grid(mv), m = new Map(); g.forEach((col, c) => col.forEach((p, r) => m.set((mir ? 6 - c : c) + ',' + r, p))); return m; };
     const cdist = (a, b) => { let d = 0; for (const [k, v] of a) if (b.get(k) !== v) d++; for (const k of b.keys()) if (!a.has(k)) d++; return d; };
     const pool = []; L.steps.forEach(st => { (st.problems || []).forEach((P, j) => pool.push([`${st.id} q${j + 1}`, P.moves])); (st.ramp || []).forEach((R, j) => { if (R.moves != null) pool.push([`${st.id} warm-up ${j + 1}`, R.moves]); }); });
@@ -506,16 +507,16 @@ const CHECKS = {
     require('./lesson-verify.js').connect4().forEach(fa => bad(G, String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-23 lesson loop) the hex lessons ('hex', key = the step's index): every answer is an empty cell, the best is among the
-  // answers, and the one-move problems are solved again by the exact solver of the engine (hex/tools/native.c serve, built to /tmp/hexn
+  // answers, and the one-move problems are solved again by the exact solver of the engine (board/hex/tools/native.c serve, built to /tmp/hexn
   // or $HEXN; without gcc only the legality is checked): the stored answers are exactly the moves that do the step's job —
   //   b_connect: the cells that win at once / b_block, t_stop: the only cells that stop a connection in 1 / 2 /
   //   b_bridge (2 moves), t_double (3 moves): the cells that force the connection in that many / b_save, b_edge, t_ladder, t_edge3: the
   //   cells that keep the shortest forced connection. The scored problems (s_*): the moves legal, the best one the top value.
   hex() {
-    const E = require(path.join(ROOT, 'hex/engine.js')), L = J('hex/lessons.json'), g = 'hex', cp = require('child_process');
+    const E = require(path.join(ROOT, 'board/hex/engine.js')), L = J('board/hex/lessons.json'), g = 'hex', cp = require('child_process');
     require('./lesson-verify.js').hex().forEach(fa => bad(g, String(Math.max(0, L.steps.findIndex(s => s.id === fa.step))), `${fa.step}: ${fa.msg}`));   // (2026-11-24 第2期・追14・追1: the 3D warm-ups)
     let bin = process.env.HEXN || '/tmp/hexn';
-    if (!fs.existsSync(bin)) { try { cp.execSync(`gcc -O3 -march=native -DNATIVE -w -o ${bin} tools/native.c -lm`, { cwd: path.join(ROOT, 'hex'), stdio: 'ignore' }); } catch (e) { bin = null; } }
+    if (!fs.existsSync(bin)) { try { cp.execSync(`gcc -O3 -march=native -DNATIVE -w -o ${bin} tools/native.c -lm`, { cwd: path.join(ROOT, 'board', 'hex'), stdio: 'ignore' }); } catch (e) { bin = null; } }
     const run = cmds => { const r = cp.spawnSync(bin, ['serve'], { input: cmds.join('\n') + '\nquit\n', encoding: 'utf8', maxBuffer: 1 << 26 }); return r.stdout.trim().split('\n'); };
     const KIND = { b_connect: 'now', b_block: ['stop', 1], t_stop: ['stop', 2], b_bridge: ['make', 2], t_double: ['make', 3], b_save: ['keep', 5], b_edge: ['keep', 4], t_ladder: ['keep', 6], t_edge3: ['keep', 3] };
     const sp = s => `setpos ${s.n} ${s.side} ${s.sw ? 1 : 0} ${s.b}`, todo = [];
@@ -546,7 +547,7 @@ const CHECKS = {
   // and the engine's best value (or within 3% of it), and what each stored note says the move does true on the board — a bridge with an own
   // stone, touching the opponent, a swap, an intrusion into the opponent's bridge, the 2nd row
   'hex/open'() {
-    const E = require(path.join(ROOT, 'hex/engine.js')), O = J('hex/openings.json'), g = 'hex/open';
+    const E = require(path.join(ROOT, 'board/hex/engine.js')), O = J('board/hex/openings.json'), g = 'hex/open';
     const facts = (p, m) => { const n = p.n, NB = E.geo(n).NB, s = p.side, o = 3 - s, at = q => p.b[q], f = { adj: 0, touch: 0, bridge: 0, intrude: 0, row: 0 };
       NB[m].forEach(q => { if (at(q) === s) f.adj++; else if (at(q) === o) f.touch++; });
       const common = (a, q) => NB[a].filter(x => NB[q].includes(x));
@@ -712,7 +713,7 @@ const CHECKS = {
   },
   // (2026-11-23 第2期) dots & boxes: the strict ①〜⑧ of the verified lessons (DT_DONE) with the exact solver — tools/lesson-verify.js dots
   dots() {
-    const L = J('dots/lessons.json');
+    const L = J('board/dots/lessons.json');
     require('./lesson-verify.js').dots().forEach(fa => bad('dots', String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-24 第2期) checkers: the strict ①〜⑨ of the verified endgames (CK_DONE: e_kings・e_men・e_draw) from the endgame database — tools/lesson-verify.js checkers
@@ -728,7 +729,7 @@ const CHECKS = {
   // (2026-11-24 第2期) xiangqi: the strict ①〜⑨ of the verified basics (XQ_DONE: b_rook・b_horse・b_cannon・b_pawn・b_mate1) — the goal set from the
   // rules (a capture by the lesson's piece that cannot be taken back), the stored engine values, the pool and ショウギツネ's words — tools/lesson-verify.js xiangqi
   xiangqi() {
-    const L = J('xiangqi/lessons.json');
+    const L = J('board/xiangqi/lessons.json');
     require('./lesson-verify.js').xiangqi().forEach(fa => bad('xiangqi', String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-24 第2期) shogi: the strict ①〜⑨ of the verified steps (SH_DONE: k20) — the goal set from the rules, the stored candidates,
@@ -749,7 +750,7 @@ const todo = games.length ? games : Object.keys(CHECKS);
 // (2026-11-24 第2期・担当B, 追21) a merge left its conflict markers in a page (tafl/index.html loaded app.js twice: the 2D tafl stopped with
 // 「Identifier 'P2' has already been declared」): no line of the games' and the 3D table's pages, scripts and data starts with one
 { const seen = new Set();
-  for (const g of todo) for (const d of [path.join(ROOT, g.split('/')[0]), path.join(ROOT, 'atlas'), path.join(ROOT, 'shared')]) { if (seen.has(d) || !fs.existsSync(d)) continue; seen.add(d);
+  for (const g of todo) for (const d of [path.join(ROOT, dirOf(g.split('/')[0])), path.join(ROOT, 'atlas'), path.join(ROOT, 'shared')]) { if (seen.has(d) || !fs.existsSync(d)) continue; seen.add(d);
     for (const f of fs.readdirSync(d)) { if (!/\.(html|js|json|css)$/.test(f)) continue;
       const t = fs.readFileSync(path.join(d, f), 'utf8'); if (/^(<{7}|>{7}) |^={7}$/m.test(t)) bad(g, '-', `追21 conflict markers left in ${path.relative(ROOT, path.join(d, f))}`); } } }
 // (2026-11-24 報告, 追62) #3575 merged claude/lesson-quality.md with its conflict markers and two different 追56 lines (担当B と担当C が同じ番号):

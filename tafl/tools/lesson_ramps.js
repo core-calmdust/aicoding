@@ -1,10 +1,10 @@
 // Warm-up pages ("準備 i/n", addendum「レッスンの段階化」) before three lesson steps of Tafl (Copenhagen, 11×11): the same form
-// as Alquerque / Fanorona / Morris (alquerque/tools/lesson_ramps.js). Moves by engine.js name ("h11-c11xb11", "Kh8-h11").
+// as Alquerque / Fanorona / Morris (board/alquerque/tools/lesson_ramps.js). Moves by engine.js name ("h11-c11xb11", "Kh8-h11").
 // tools/gen_ramps.js works out the right answers with the rules (cap = a move that captures; tuichi = a defenders' move after
 // which every attackers' reply still leaves the king a way to a corner; block = an attackers' move after which the king has no
 // way to a corner) and checks every move named in the texts. Texts in the 14 page languages.
 'use strict';
-const { UI, L14 } = require('../../alquerque/tools/lesson_ramps.js');
+const { UI, L14 } = require('../../board/alquerque/tools/lesson_ramps.js');
 const P = o => Object.fromEntries(Object.entries(o).map(([l, v]) => [l, '<p>' + v.split('\n').join('</p><p>') + '</p>']));
 const sp = (b, side) => ({ v: 'copenhagen', b, side });
 const ex = (b, side, seq, marks, t, body) => ({ k: 'explain', s: sp(b, side), seq, marks, t, body: P(body) });

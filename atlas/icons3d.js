@@ -2262,7 +2262,7 @@
       const hw = new T.Group(); hw.add(heart); heart.rotation.x = -.12; hw.rotation.y = -Math.PI / 4 + .18; hw.position.set(.95, .78, .9); g0.add(HERO(hw));
       return g0;
     },
-    uttt() {   // アルティメット三目並べ (uttt/, 2026-12-09 描き直し、ユーザー「アイコンがごちゃっとしてるので、もっと整理した感じに」): the game's school
+    uttt() {   // アルティメット三目並べ (board/uttt/, 2026-12-09 描き直し、ユーザー「アイコンがごちゃっとしてるので、もっと整理した感じに」): the game's school
       // slate in its oak frame, the whole big 3 × 3 chalk grid drawn bold and clean. Only the centre board shows its small grid (lit pale yellow:
       // the board you must play in), with one small × and one small ○; the top-left board is won by a big white ×, the bottom-right by a big
       // pink ○; a fat pink chalk ○ hovers over the empty top-right board, about to land. (No chalk sticks or dust: kept to one idea.)

@@ -23,5 +23,5 @@ for st, items in out['steps'].items():
             if f in it and (st+'/'+str(i)+'/'+f) in TR: it[f].update(TR[st+'/'+str(i)+'/'+f])
 for k in out['ui']:
     if 'ui/'+k in TR: out['ui'][k].update(TR['ui/'+k])
-json.dump(out, open('../../backgammon/ramps.json', 'w'), ensure_ascii=False)
+json.dump(out, open('../../board/backgammon/ramps.json', 'w'), ensure_ascii=False)
 print(sum(len(v) for v in out['steps'].values()), 'items')

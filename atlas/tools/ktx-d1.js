@@ -48,7 +48,7 @@ async function reencode(buf, k) {   // UASTC whose half size is not a multiple o
   return enc(new Uint8Array(4), { imageDecoder: async () => ({ width: W, height: H, data: out }), generateMipmap: true, isYFlip: true, isKTX2File: true,
     isPerceptual: !lin, isSetKTX2SRGBTransferFunc: !lin, isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1, uastcLDRQualityLevel: 2 });
 }
-const GAME_DIRS = ['tafl/img/k', 'konane/img/k', 'alquerque/img/k', 'fanorona/img/k'];
+const GAME_DIRS = ['tafl/img/k', 'board/konane/img/k', 'board/alquerque/img/k', 'board/fanorona/img/k'];
 async function one(f, d1) {   // f's -d1 copy (made if missing or older), or null when f is not worth one
   const buf = fs.readFileSync(f), k = read(new Uint8Array(buf)), w = k.pixelWidth, h = k.pixelHeight;
   if (Math.max(w, h) < MIN_DIM || Math.max(w, h) / Math.min(w, h) > MAX_ASPECT || k.levels[0].levelData.length < MIN_L0) { if (fs.existsSync(d1)) fs.unlinkSync(d1); return null; }

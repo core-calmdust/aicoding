@@ -1,5 +1,5 @@
 /* Ugolki puzzles on the 3D table (2026-11-24 担当D): モリフク's words (as atlas/rules/ugolki.js) for the "win within N" puzzles of
-   ugolki/puzzles.json (BOOK.ugolki in atlas/puzzles.js). The rule of every 詰め problem (claude/game-conventions-addendum.md): no
+   board/ugolki/puzzles.json (BOOK.ugolki in atlas/puzzles.js). The rule of every 詰め problem (claude/game-conventions-addendum.md): no
    "right / wrong" in the middle; the result only when the goal is reached or can no longer be. After a move off the solution the
    defender answers with the engine's most stubborn reply (E.duelReply, the same as the 2D) and why() names what is on the board:
    far   — more pieces still outside the corner ({k}) than moves left ({n});

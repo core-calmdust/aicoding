@@ -1,16 +1,16 @@
-// tools/lesson-verify-ur.js — ウルのレッスン（ur/lessons.json）の厳しい検証（2026-11-24、担当C、3D対応）。tools/lesson-verify.js ur から呼ぶ。
+// tools/lesson-verify-ur.js — ウルのレッスン（board/ur/lessons.json）の厳しい検証（2026-11-24、担当C、3D対応）。tools/lesson-verify.js ur から呼ぶ。
 // 完全解析表（RoyalUr.net finkel.rgu / blitz.rgu。リポジトリには入れない）が UR_LUT_DIR（既定 /tmp/urlut）にあれば、全合法手の勝率を
 // 引き直して保存値 ev と照合する（①②）。なくても ev の形・③④⑤⑥⑦⑧・選択問題の答え・追16 は表なしで確かめる。
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 module.exports = function ur(opt = {}) {
-  const E = require(path.join(ROOT, 'ur/engine.js')), UF = require(path.join(ROOT, 'ur/tools/ur_lessfacts.js')), F = require(path.join(ROOT, 'ur/tools/ur_facts.js'));
-  const X = require(path.join(ROOT, 'ur/tools/learn_text.js'));
-  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'ur/lessons.json'), 'utf8'));
+  const E = require(path.join(ROOT, 'board/ur/engine.js')), UF = require(path.join(ROOT, 'board/ur/tools/ur_lessfacts.js')), F = require(path.join(ROOT, 'board/ur/tools/ur_facts.js'));
+  const X = require(path.join(ROOT, 'board/ur/tools/learn_text.js'));
+  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ur/lessons.json'), 'utf8'));
   const out = [], add = (step, q, msg) => out.push({ step, q, msg });
   const dir = process.env.UR_LUT_DIR || '/tmp/urlut', LUT = {};
-  if (!opt.noLut) for (const r of ['finkel', 'blitz']) { const f = path.join(dir, r + '.rgu'); if (fs.existsSync(f)) LUT[r] = require(path.join(ROOT, 'ur/tools/lut.js')).open(r, f); }
+  if (!opt.noLut) for (const r of ['finkel', 'blitz']) { const f = path.join(dir, r + '.rgu'); if (fs.existsSync(f)) LUT[r] = require(path.join(ROOT, 'board/ur/tools/lut.js')).open(r, f); }
   if (!opt.noLut && !LUT.finkel) console.log('(ur: 完全解析表がないので①②の勝率の引き直しは省略。UR_LUT_DIR に finkel.rgu・blitz.rgu を置くと照合する)');
   // 追16：文言に勝率・評価値を書かない（14言語）
   const BAD = /勝率|勝つ見込み|評価値|[Ww]in chance|胜率|勝算|승률|Probabilidad de ganar|Chances de gain|Chance de vitória|Gewinnchance|जीत की संभावना|فرصة الفوز|Шанс победы|Peluang menang|Kazanma şansı|\{a\}%|\{x\}%/;
@@ -197,7 +197,7 @@ module.exports = function ur(opt = {}) {
 };
 // 追54 の壊したデータ（node tools/lesson-verify-ur.js --selftest）
 if (require.main === module && process.argv.includes('--selftest')) {
-const V=module.exports, base=JSON.parse(fs.readFileSync(path.join(ROOT,'ur/lessons.json'),'utf8'));
+const V=module.exports, base=JSON.parse(fs.readFileSync(path.join(ROOT,'board/ur/lessons.json'),'utf8'));
 const cp=()=>JSON.parse(JSON.stringify(base));const st=(D,id)=>D.steps.find(s=>s.id===id);
 const T={
  '誤答の説明のキー入れかえ':()=>{const D=cp();const q=st(D,'race').problems[0];const i=q.ngo.findIndex(g=>g&&g[0]==='c.offNg');q.ngo[i][0]='c.goalNg';return D},

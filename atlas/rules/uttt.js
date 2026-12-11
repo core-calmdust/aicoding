@@ -4,7 +4,7 @@
    chalk; av/slaton-1, atlas/avatars/boss/uttt.js): cheerful and kind.
    Steps: hello · the big board of nine small boards (tap one) · the first move anywhere · sent to a board · send the opponent
    (choose the cell) · win a small board · sent to a decided board: play anywhere · three small boards in a row · drawn boards and
-   the draw · play. The standard rules (uttt/engine.js 'std'); every task is checked by the game's own rules. You play ×.
+   the draw · play. The standard rules (board/uttt/engine.js 'std'); every task is checked by the game's own rules. You play ×.
    Contract: AtlasRules.uttt = { start(ctx) → { stop(), panel } }; ctx = { el, Table3D, lang, panel, onStart(), onExit() }
    ===================================================================== */
 (function () {
@@ -308,7 +308,7 @@
     };
     document.addEventListener('keydown', onKey, true);
     requestAnimationFrame(() => el.classList.add('on'));
-    const load = window.UtttEngine ? Promise.resolve(window.UtttEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../uttt/engine.js?v=2'; s.onload = () => res(window.UtttEngine); s.onerror = rej; document.head.appendChild(s); });
+    const load = window.UtttEngine ? Promise.resolve(window.UtttEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../board/uttt/engine.js?v=2'; s.onload = () => res(window.UtttEngine); s.onerror = rej; document.head.appendChild(s); });
     load.then(e => { if (stopped) return; E = e; E.setRule('std'); later(() => go(0), 200); });
     try { localStorage.setItem('aicoding-uttt-rules-seen', '1'); } catch (e) {}
     const dbg = { step: () => step, go: n => go(n), pos: () => pos, at: m => { const [x, z] = U.cell(m); return T3.project(x, z, Y); }, okMoves: () => STEPS[step].act === 'board' ? [40] : pos.moves().filter(okMove), played: () => played, steps: STEPS.length };

@@ -3,7 +3,7 @@
    · The board card: AI strength Lv.1–20 (the game's engine levels), the rule and the number of players in one list (sizes):
        2 / 3 / 4 / 6 = the standard game for that many · 13 / 12 = the Japanese Diamond Game for 3 / 2 (15 pieces with a king) ·
        22 = two players with 15 each · 32 / 33 = super jumps for 2 / 3.
-   · Table play: start(ctx) plays with ../diamond/engine.js on the page and ../diamond/worker.js for the AI. You are red (the bottom
+   · Table play: start(ctx) plays with ../board/diamond/engine.js on the page and ../board/diamond/worker.js for the AI. You are red (the bottom
      point); in みんなで (pvp) every seat takes its turn on this device. Tap a marble, then a glowing hole.
    · The move: the marble lifts, hops along its path in arcs (each landing a click that climbs in pitch along a chain, the last
      landing heavier, a ring of light where it lands), steps glide. A finished goal glints.
@@ -12,7 +12,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../diamond/', VER = '?v=4';
+  const BASE = '../board/diamond/', VER = '?v=4';
   const SIZES = [2, 3, 4, 6, 13, 12, 22, 32, 33];
   const ruleOf = z => z === 13 || z === 12 ? ['jp', z - 10] : z === 22 ? ['p15', 2] : z === 32 || z === 33 ? ['super', z - 30] : ['std', z];
   const I = () => window.DIA_I18N || {};
@@ -239,7 +239,7 @@
     document.addEventListener('keydown', onKey);
 
     /* ---------- begin ---------- */
-    // a puzzle's position: 'b:t' (diamond/puzzles.json: b = 121 chars 'a' yours / 'x' grey / '.', t = the goal holes)
+    // a puzzle's position: 'b:t' (board/diamond/puzzles.json: b = 121 chars 'a' yours / 'x' grey / '.', t = the goal holes)
     let pzT = [], pzRes = null;
     function pzState(cells) { const [b, t] = String(cells || '').split(':'); const s = E.newGame('std', 2); s.b.fill(0); s.o.cap = 0; for (let i = 0; i < E.N; i++) s.b[i] = b && b[i] === 'a' ? 1 : b && b[i] === 'x' ? 2 : 0; pzT = (t || '').split(',').filter(Boolean).map(Number); return s; }
     const pzDone = () => { const T = new Set(pzT); for (let i = 0; i < E.N; i++) if (st.b[i] && E.seatOf(st.b[i]) === 0 && !T.has(i)) return false; return true; };

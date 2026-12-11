@@ -1,6 +1,6 @@
 // 囲碁の定石・布石の練習問題（go/open）の ⑦⑧：ゴイシペンの文（atlas/lessons3d.js goOpJa を vm で実行）を全合法手で作り、
 // 盤の事実と照合する（2026-11-26 第2期・担当B、claude/lesson-quality.md）。盤の事実は lessons3d.js の goOpF を使わずに、
-// go/rules.js でここで数え直す：
+// board/go/rules.js でここで数え直す：
 //   問いかけ：「{s}の番」の色が手番
 //   正解のほめ言葉（why）：文の種類ごとの主張が盤で成り立つ（取った石の数・助けた石のダメの数・アタリ・2つ以上の自分の石をつなぐ・
 //     2つ以上の相手の石に接する・三々（相手の石が2以内）・相手の石に接する・一間トビ（間が空き）・コスミ・ケイマ・ノビ（ダメの数）・
@@ -12,7 +12,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
-const R = require(path.join(ROOT, 'go/rules.js'));
+const R = require(path.join(ROOT, 'board/go/rules.js'));
 let X0 = null;
 function load() {
   if (X0) return X0; const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');

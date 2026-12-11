@@ -792,7 +792,7 @@ function box2(main, aspect, need) {
   if (bw <= W) bx = 0; else bx = Math.ceil((bw - W) / 2);
   return { row: isRow, barR, tcol: isRow ? null : tcol, room: Math.floor(room), roomW: Math.floor(roomW), bw, bh, wide: bx > 0, vars: { '--rt-bx': bx + 'px', '--rt-bw': bw + 'px', '--rt-bh': bh + 'px', '--rt-th': th + 'px', '--rt-gap': gap + 'px', '--rt-cgap': cgap + 'px' } };
 }
-// the previous template's board box (kept for games with their own rules screen: dots/learn.js)
+// the previous template's board box (kept for games with their own rules screen: board/dots/learn.js)
 function box(main, aspect, need) {
   const cs = getComputedStyle(main);
   const W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);

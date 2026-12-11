@@ -8,7 +8,7 @@
    rises in difficulty and never puts two puzzles in a row that share two of shape / operators / techniques. Fixed seeds. */
 const fs = require('fs'), path = require('path');
 const E = require('../puzzle/mathcross/engine.js'), V = require('../puzzle/mathcross/variants.js'), Q = require('./mathcross-qlib.js'), SH = require('./mathcross-shapes.js');
-const OUT = path.join(__dirname, '..', 'mathcross', 'variants');
+const OUT = path.join(__dirname, '..', 'puzzle', 'mathcross', 'variants');
 const COUNT = +(process.argv.find((a, i) => i >= 2 && /^\d+$/.test(a)) || 60);
 const ONLY = (() => { const i = process.argv.indexOf('--only'); return i > 0 ? process.argv[i + 1].split(',') : null; })();
 const vars = ids => ids.flatMap(id => SH.variants(id));

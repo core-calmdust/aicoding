@@ -3,7 +3,7 @@
    told by the guide マユラン / Mayuran (a peacock — India's bird, whose head crowns the boats' prows; the Lv.4–6 boss of
    atlas/npc/roster.js). Steps: hello · the four armies (tap your partner's king) · the dice pick the piece · king · elephant ·
    horse · boat · pawn · taking kings · the boat triumph · the throne · play. You are red, in front of you; every task is checked
-   by the game's own rules (../chaturaji/engine.js).
+   by the game's own rules (../board/chaturaji/engine.js).
    Contract: AtlasRules.chaturaji = { start(ctx) → { stop(), panel } }; ctx = { el, Table3D, lang, panel, onStart(), onExit() }
    ===================================================================== */
 (function () {

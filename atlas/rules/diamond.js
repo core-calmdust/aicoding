@@ -3,7 +3,7 @@
    told by the guide character ホシアナ / Starhole (a hole of the star board itself with a marble on its head, av/starhole-1, atlas/avatars/boss/diamond.js; 2026-12-05).
    Steps: hello · the goal (tap a hole of it) · a step · a hop · a chain to ★ · any colour, nothing captured · fill the goal ·
    a marble parked in your goal (the standard anti-blocking rule) · the Japanese king · 2/3/4/6 players · play.
-   Every task is checked by the game's own rules (../diamond/engine.js); you play red, from the bottom point.
+   Every task is checked by the game's own rules (../board/diamond/engine.js); you play red, from the bottom point.
    Contract: AtlasRules.diamond = { start(ctx) → { stop(), panel } }; ctx = { el, Table3D, lang, panel, onStart(), onExit() }
    ===================================================================== */
 (function () {

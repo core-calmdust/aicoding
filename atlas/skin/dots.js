@@ -1,5 +1,5 @@
 /* =====================================================================
-   Dots and Boxes — portal skin (dots/?skin=atlas)
+   Dots and Boxes — portal skin (board/dots/?skin=atlas)
    The full Dots & Boxes page keeps every feature (AI, rated games, two
    players, AI vs AI, lessons, openings, puzzles, review box, online play…).
    This file:

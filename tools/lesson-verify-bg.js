@@ -3,13 +3,13 @@
 //   ② the right count on one button only, all buttons different   ③ 4 buttons (3 wrong)   ④ shots: the marked checker is the side's
 //   single checker and some roll hits it; race: no contact   ⑤ no other lesson / puzzle / warm-up position the same (either side's view)
 //   ⑥ shots: distances + sum rolls + blocked rolls never go down; race: the gap never grows   ⑦⑧ every wrong button: its kind
-//   (BGChoice.kind, backgammon/i18n-ls2.js) is what the count really overlooks, and the words in all 14 languages fill every {…};
+//   (BGChoice.kind, board/backgammon/i18n-ls2.js) is what the count really overlooks, and the words in all 14 languages fill every {…};
 //   the parts said in the answer hold on the board (all rolls with a direct number hit; each blocked roll would hit without the
 //   owner's points)   追23 the % is n/36   追40 a lesson with 3+ choice questions puts the right answer on 2+ different buttons.
 const path = require('path'), fs = require('fs'), ROOT = path.join(__dirname, '..');
 module.exports = function (opt) {
-  const BG = require(path.join(ROOT, 'backgammon/bg.js')), F = [], J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-  const LS = (opt && opt.lessons) || J('backgammon/lessons.json'), w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'backgammon/i18n-ls2.js'), 'utf8'))(w);
+  const BG = require(path.join(ROOT, 'board/backgammon/bg.js')), F = [], J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const LS = (opt && opt.lessons) || J('board/backgammon/lessons.json'), w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'board/backgammon/i18n-ls2.js'), 'utf8'))(w);
   const C = w.BGChoice, I = w.I18N, LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const bad = (step, q, msg) => F.push({ step, q, msg });
   const dec = s => { const p = new Int8Array(52); for (let i = 0; i < 52; i++) p[i] = parseInt(s[i], 16); return p; };
@@ -18,8 +18,8 @@ module.exports = function (opt) {
   const sw = s => s.slice(26) + s.slice(0, 26), others = new Map();
   const add = (pos, where) => { for (const x of [pos, sw(pos)]) { if (!others.has(x)) others.set(x, []); others.get(x).push(where); } };
   LS.steps.forEach(s => s.problems.forEach((P, i) => add(P.pos, `${s.id} q${i + 1}`)));
-  JSON.stringify(J('backgammon/puzzles.json')).replace(/"pos":"([0-9a-f]{52})"/g, (_, x) => add(x, 'puzzle'));
-  JSON.stringify(J('backgammon/ramps.json')).replace(/"pos":"([0-9a-f]{52})"/g, (_, x) => add(x, 'warm-up'));
+  JSON.stringify(J('board/backgammon/puzzles.json')).replace(/"pos":"([0-9a-f]{52})"/g, (_, x) => add(x, 'puzzle'));
+  JSON.stringify(J('board/backgammon/ramps.json')).replace(/"pos":"([0-9a-f]{52})"/g, (_, x) => add(x, 'warm-up'));
   const tr = lang => (k, v) => { let s = (I[lang] || {})[k]; if (s === undefined) return '⟨' + k + '⟩'; return String(s).replace(/\{(\w+)\}/g, (m, x) => v && v[x] !== undefined ? v[x] : m); };
   for (const s of LS.steps) {
     const ch = s.problems.map((P, i) => [P, i]).filter(([P]) => P.kind === 'choice');
@@ -77,7 +77,7 @@ module.exports = function (opt) {
   // (2026-12-04 担当A3) the cube questions (cube・racecube・takepoint: ダブル／テイク) — ① the answer is the engine's (pre-roll 2-ply, BG.cubeDecision,
   //   money, centred cube) ② its equity beats the next choice by 0.05+ ⑧ the numbers said (p・g・l・nd・dt・tk) are the engine's now
   //   ⑧ racecube: the lead (gap ÷ pips of the side on roll) agrees with the 8%／12% the step teaches. ③ by the game: take／pass is 2 choices, double 3.
-  let EN = null; try { EN = require(path.join(ROOT, 'backgammon/tools/load.js')).BG; } catch (e) { bad('cube', 0, 'the engine (backgammon/tools/load.js) does not load: ' + e.message); }
+  let EN = null; try { EN = require(path.join(ROOT, 'board/backgammon/tools/load.js')).BG; } catch (e) { bad('cube', 0, 'the engine (board/backgammon/tools/load.js) does not load: ' + e.message); }
   for (const s of EN ? LS.steps : []) s.problems.forEach((P, i) => {
     if (P.kind !== 'choice' || (P.q !== 'double' && P.q !== 'take')) return;
     const q = i + 1, p = dec(P.pos), d = P.q === 'take' ? 1 - P.side : P.side, v = EN.evalRoll(p, d, 2), c = EN.cubeDecision(v, { me: d, cube: 1, owner: -1, matchLen: 0 });
@@ -94,7 +94,7 @@ module.exports = function (opt) {
       if (R !== ans) bad(s.id, q, `⑧: the lead ${r.toFixed(1)}% (${a} vs ${b}) says ${R} by the 8%/12% the step teaches, the answer is ${ans}`); }
   });
   // (2026-12-04 担当A3) the play problems of the verified steps (PLAY_DONE): ① the stored answer is the engine's best play (2-ply on every
-  //   legal play, as backgammon/tools/load.js) ② it beats the 2nd by 0.05+ ③ 3+ legal plays ⑧ the 2D tags (tag.off・hit・enter・make・prime・
+  //   legal play, as board/backgammon/tools/load.js) ② it beats the 2nd by 0.05+ ③ 3+ legal plays ⑧ the 2D tags (tag.off・hit・enter・make・prime・
   //   shots・safe・noshots) hold on the board after the answer.
   let PD = null;
   const PLAY_DONE = ['enter', 'hit', 'bearoff', 'prime', 'anchor', 'blitz', 'escape', 'safe', 'bold', 'bearcontact', 'bearopt', 'holding', 'backgame', 'gammon', 'open3', 'race'];
@@ -147,15 +147,15 @@ module.exports = function (opt) {
     // ⑤ (2026-12-04 14:40 担当A3) no lesson / puzzle / warm-up has the same board with the same roll (either side's view; after an opening
     //   move the board itself repeats across the course, so a play problem is the same only with the same dice)
     if (!PD) { PD = new Map(); const walk = (o, w) => { if (o && typeof o === 'object') { if (typeof o.pos === 'string' && o.pos.length === 52 && o.dice) for (const x of [o.pos, sw(o.pos)]) { const k = x + [...o.dice].sort() + ''; if (!PD.has(k)) PD.set(k, []); PD.get(k).push(w); } for (const k in o) if (k !== 'pos') walk(o[k], w); } };
-      LS.steps.forEach(t => t.problems.forEach((R, j) => walk(R, `${t.id} q${j + 1}`))); walk(J('backgammon/puzzles.json'), 'puzzle'); walk(J('backgammon/ramps.json'), 'warm-up'); }
+      LS.steps.forEach(t => t.problems.forEach((R, j) => walk(R, `${t.id} q${j + 1}`))); walk(J('board/backgammon/puzzles.json'), 'puzzle'); walk(J('board/backgammon/ramps.json'), 'warm-up'); }
     { const near = (PD.get(P.pos + [...P.dice].sort()) || []).filter(x => x !== `${s.id} q${q}`); if (near.length) bad(s.id, q, `⑤: the same board and roll as ${near.join(', ')}`); }
     s.problems.slice(0, i).forEach((R, j) => { if (R.kind !== 'play' || String(R.dice) !== String(P.dice) || R.plays[0][0] !== P.plays[0][0]) return;
       const r = dec(R.pos); let d = 0; for (let k = 0; k <= 6; k++) d += Math.abs(r[R.side * 26 + k] - p[sd * 26 + k]);
       if (d <= 4) bad(s.id, q, `⑤: the same roll and answer as q${j + 1} with the home board ${d / 2} checkers apart`); });
   });
   // ⑨ the 2D and the 3D judge by the same P.ans and both show the wrong button's words
-  const app = fs.readFileSync(path.join(ROOT, 'backgammon/app.js'), 'utf8'), l3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
-  if (!/C\.ng\(P, lesson\.choice/.test(app)) bad('2D', 0, '⑨/追22: backgammon/app.js does not show the wrong choice\'s words');
+  const app = fs.readFileSync(path.join(ROOT, 'board/backgammon/app.js'), 'utf8'), l3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
+  if (!/C\.ng\(P, lesson\.choice/.test(app)) bad('2D', 0, '⑨/追22: board/backgammon/app.js does not show the wrong choice\'s words');
   if (!/AtlasBgChoice\.kind\(P, i\)/.test(l3) || !/C\.ng\(P, typeof u/.test(l3)) bad('3D', 0, '⑨/追22: atlas/lessons3d.js does not show the wrong choice\'s words');
   return F;
 };

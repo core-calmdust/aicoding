@@ -1,6 +1,6 @@
 'use strict';
 // (2026-12-04 第3期 担当A4（手伝い：担当A2）) six men's morris lessons verified in 第3期 (SX_DONE): every check on the solved database
-// (morris/six.mdb.gz, morris/perfect.js — exact, unlike the engine's depth 9 / 10 on the small board):
+// (board/morris/six.mdb.gz, board/morris/perfect.js — exact, unlike the engine's depth 9 / 10 on the small board):
 //   ① every accepted move has the best value (win: the fewest plies to the next capture / block, loss: the most; the site's
 //      repetition rule is not involved: the game so far = the position) ② every other move is worse: a worse result, or the same
 //      result 2 plies or more away ③ 3 legal moves or more and 3 (from → to) or more ④ the step's theme (sx_nofly: the side has 3 pieces
@@ -34,7 +34,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), ROOT =
 //      and a claim of「勝ちきれる／勝ちまで読める」needs the answer to win, a claim of「負け」needs that move to lose).
 const SX_DONE = new Set(['sx_nofly', 'sx_win', 'defend', 'remove', 'block', 'mobility']);
 let PF = null;
-function db() { if (PF) return PF; PF = require(path.join(ROOT, 'morris/perfect.js')); PF.setDB(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'morris/six.mdb.gz')))); return PF; }
+function db() { if (PF) return PF; PF = require(path.join(ROOT, 'board/morris/perfect.js')); PF.setDB(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'board/morris/six.mdb.gz')))); return PF; }
 // the 16 symmetries of the six board (the square's 8 × outer ring ↔ inner ring)
 function syms(G) {
   const at = {}; G.pts.forEach(([x, y], i) => (at[x + ',' + y] = i)); const T = [];
@@ -46,7 +46,7 @@ function syms(G) {
 }
 const better = (a, b) => a.r !== b.r ? a.r > b.r : a.r > 0 ? a.z < b.z : a.r < 0 ? a.z > b.z : false;
 const thrPts = (G, pos, p) => { const r = new Set(), b = pos.b; G.mills.forEach(m => { const own = m.filter(i => b[i] === p).length, e = m.filter(i => !b[i]);
-  if (own === 2 && e.length === 1 && (pos.hand[p] > 0 || G.adj[e[0]].some(q => b[q] === p && !m.includes(q)))) r.add(e[0]); }); return r; };   // (= morris/index.html threatPoints, no flying in six)
+  if (own === 2 && e.length === 1 && (pos.hand[p] > 0 || G.adj[e[0]].some(q => b[q] === p && !m.includes(q)))) r.add(e[0]); }); return r; };   // (= board/morris/index.html threatPoints, no flying in six)
 // the exact plies to the end after m (winner shortest, loser longest; = tools/lesson-verify.js morrisSix)
 function dtm(E, PF, G, spec, m) {
   const memo = new Map(), Wn = (p, d) => { if (d < 1) return false; const k = p.h1 + ':' + d + 'w'; if (memo.has(k)) return memo.get(k); let ok = false;
@@ -57,9 +57,9 @@ function dtm(E, PF, G, spec, m) {
   for (let d = 0; d <= 31; d++) if (v.r > 0 ? Ls(pos, d) : Wn(pos, d)) return v.r > 0 ? E.WIN - 1 - d : -(E.WIN - 1 - d); return null;
 }
 function verify(opt) {
-  const E = require(path.join(ROOT, 'morris/engine.js')), P6 = db(), G = E.geom('six'), NO = E.NONE, SY = syms(G), out = [];
-  const L = (opt && opt.six) || JSON.parse(fs.readFileSync(path.join(ROOT, 'morris/lessons-six.json'), 'utf8'));
-  const Z = JSON.parse(fs.readFileSync(path.join(ROOT, 'morris/puzzles-six.json'), 'utf8')), W = require('./lesson-verify-mmbasic.js').words3d();
+  const E = require(path.join(ROOT, 'board/morris/engine.js')), P6 = db(), G = E.geom('six'), NO = E.NONE, SY = syms(G), out = [];
+  const L = (opt && opt.six) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/morris/lessons-six.json'), 'utf8'));
+  const Z = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/morris/puzzles-six.json'), 'utf8')), W = require('./lesson-verify-mmbasic.js').words3d();
   const all = [];   // [label, board string]
   L.steps.forEach(st => { if (st.diagram) { const b = Array(16).fill(0); (st.diagram.p1 || []).forEach(n => (b[G.names.indexOf(n)] = 1)); (st.diagram.p2 || []).forEach(n => (b[G.names.indexOf(n)] = 2)); all.push([st.id + ' diagram', b.join('')]); }
     (st.problems || []).forEach((P, j) => all.push([st.id + ' q' + (j + 1), P.s.b])); (st.warmup || []).forEach((P, j) => P.s && all.push([st.id + ' warm' + (j + 1), P.s.b])); });

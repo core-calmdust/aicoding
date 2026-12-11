@@ -1,4 +1,4 @@
-const BG=require('../../backgammon/bg.js'); const D=require('../../backgammon/ramps.json');
+const BG=require('../../board/backgammon/bg.js'); const D=require('../../board/backgammon/ramps.json');
 const dec=h=>Uint8Array.from(h,c=>parseInt(c,16));
 const L=s=>{const m=[];for(let i=0;i+1<s.length;i+=2)m.push([s.charCodeAt(i)-65,s.charCodeAt(i+1)-65]);return m;};
 function ok(spec,p0,pl){ const q=pl.pos, mv=pl.moves; return spec.split('&').every(c=>{const [k,a]=c.split(':');

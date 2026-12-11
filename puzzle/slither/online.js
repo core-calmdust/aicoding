@@ -1,6 +1,6 @@
 window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.indexOf('@'); if (i < 1) return e; const l = e.slice(0, i); return (l.length <= 2 ? l[0] : l.slice(0, 2)) + '***' + e.slice(i); });
 /* すうじループ — rankings. Shares the まいにち数独 Firebase project (everyday-sudoku), stored under slit/
-   (rules: sudoku/database.rules.json "slit"). Until the rules are published every call fails quietly and the page shows
+   (rules: puzzle/sudoku/database.rules.json "slit"). Until the rules are published every call fails quietly and the page shows
    "rankings are being prepared"; nothing else depends on it. ?mock=1 uses an in-browser mock with rivals (tests). */
 (function () {
 'use strict';

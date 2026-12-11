@@ -1,4 +1,4 @@
-// (2026-11-24 第2期・担当B) backgammon openings (backgammon/open, 3D: atlas/lessons3d.js BACKGAMMON.opening; 2D: backgammon/op.js drill).
+// (2026-11-24 第2期・担当B) backgammon openings (backgammon/open, 3D: atlas/lessons3d.js BACKGAMMON.opening; 2D: board/backgammon/op.js drill).
 // Every problem as the 3D table asks it (BACKGAMMON.opDecs: one problem per line of an item, the item's lines in order), checked on
 // the strict criteria of claude/lesson-quality.md 第2期 ①〜⑨ and the 追N that apply:
 //  ① every listed play is a legal play of the roll at that position; the stored list holds every legal play whose 0-ply value is
@@ -14,12 +14,12 @@
 //  ⑧ ダイスン's intro: 「どちらも正解」「どれを選んでも大きな差はない」 = the plays it names are all right; 「大きな差」「ずっと上」
 //    「明らかに得」= the 2nd play is 0.05+ behind; the words after each play (good / ng, every listed play) have no placeholder and
 //    「同じくらい良い手がほかにも」 only when there is
-//  ⑨ the 2D drill (backgammon/op.js) judges the same way (tolerance, rolled-out plays only) — the same opOk
+//  ⑨ the 2D drill (board/backgammon/op.js) judges the same way (tolerance, rolled-out plays only) — the same opOk
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 let BGL = null;
-const bgl = () => BGL || (BGL = require(path.join(ROOT, 'backgammon/tools/load.js')));
+const bgl = () => BGL || (BGL = require(path.join(ROOT, 'board/backgammon/tools/load.js')));
 function ctx3d() {   // the 3D texts (BGJ_OP, BGV, bgVoice, BACKGAMMON.opening …), run in a sandbox with the node engine
   const { BG, BGX } = bgl(), lines = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8').split('\n');
   const at = (re, from) => { for (let i = from || 0; i < lines.length; i++) if (re.test(lines[i])) return i; throw new Error('lessons3d.js: ' + re); };
@@ -30,18 +30,18 @@ function ctx3d() {   // the 3D texts (BGJ_OP, BGV, bgVoice, BACKGAMMON.opening �
   return vm.runInNewContext(src, { window, BG, BGX, localStorage: { getItem: () => null }, J: (k, d) => store[k] || d, put: (k, v) => { store[k] = v; }, console });
 }
 // right (20 points): within the tolerance, or a rolled-out play the rollouts cannot tell from the best (behind by < 2 s.e.) — the rule of
-// backgammon/op.js opRight and atlas/lessons3d.js BACKGAMMON.opening (②: 「同じくらい良い手があれば全部正解にする」)
+// board/backgammon/op.js opRight and atlas/lessons3d.js BACKGAMMON.opening (②: 「同じくらい良い手があれば全部正解にする」)
 const right = (y, b, rolled, tol) => (rolled ? y.ro : y.ply === 2) && (b.e - y.e <= tol + 1e-9 || (y.ro && b.e - y.e < 2 * Math.hypot(b.se, y.se)));
 const sig = (pos, d) => pos + ':' + d.slice().sort().join('');
 function verify() {
-  const { BG } = bgl(), OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'backgammon/openings.json'), 'utf8')), LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'backgammon/lessons.json'), 'utf8'));
+  const { BG } = bgl(), OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/backgammon/openings.json'), 'utf8')), LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/backgammon/lessons.json'), 'utf8'));
   const X = ctx3d(), B = X.BACKGAMMON; B.data = { op: OP, ls: LS }; B.I = {}; B.tx = k => k;
   const out = [], tol = OP.tol, START = '0000005030000500000000002000000050300005000000000020';
   const seen = new Map();
   const dec = (s0, side) => { const s1 = side === 1 ? String(s0).slice(26) + String(s0).slice(0, 26) : String(s0); return X.bgDecP(s1); };
   LS.steps.forEach(st => (st.problems || []).forEach((P, pi) => { if (P.kind === 'play') { const p = Array.from(dec(P.pos, P.side || 0), x => x.toString(16)).join(''); seen.set(sig(p, P.dice), `lesson ${st.id} q${pi + 1}`); } }));
-  // the 2D drill's judging (backgammon/op.js opSubmit): right = rolled-out (or 2-ply when nothing is rolled out) and within tol of the best
-  const op2 = fs.readFileSync(path.join(ROOT, 'backgammon/op.js'), 'utf8');
+  // the 2D drill's judging (board/backgammon/op.js opSubmit): right = rolled-out (or 2-ply when nothing is rolled out) and within tol of the best
+  const op2 = fs.readFileSync(path.join(ROOT, 'board/backgammon/op.js'), 'utf8');
   if (!/const ok = opRight\(mine, b, rolled\)/.test(op2) || !/gap <= OPB\.tol \+ 1e-9 \|\| \(mine\.ro != null && b\.ro != null && gap < 2 \* Math\.hypot\(b\.se \|\| 0, mine\.se \|\| 0\)\)/.test(op2) || !/rolled \? mine\.ro != null : mine\.ply === 2/.test(op2)) out.push({ step: '2D', q: 0, msg: '⑨ the 2D drill no longer judges as the 3D does (op.js opSubmit)' });
   for (const c of OP.cats) for (const id of c.items) {
     const it = OP.items[id], add = (q, msg) => out.push({ step: id, q, msg });

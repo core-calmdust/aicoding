@@ -1,4 +1,4 @@
-# The "truly concurrent" multi-thread simulation of a game's engine_mt.wasm (2026-11-10; the method of morris/tools/mtsim,
+# The "truly concurrent" multi-thread simulation of a game's engine_mt.wasm (2026-11-10; the method of board/morris/tools/mtsim,
 # claude/game-conventions-addendum.md). Makes eng_<game>.c, a native copy of <repo>/<game>/engine.c built as with -DMT (the
 # shared table's and the busy marks' word reads / writes through simcore.h; a node tick at every node), for sim.c.
 #   (in a scratch folder with copies of simcore.h, sim.c, g_<game>.h, dump.js — the generated files stay out of the repository)
@@ -59,7 +59,7 @@ elif game == 'tafl':    # (2026-11-11; built with -DNATIVE: its native block, wi
     rep('#define EXPORT(name)\n#define TLS\n', '#define EXPORT(name)\n#define TLS _Thread_local\n')
     cut_threads('/* ------------------------------------------------------------------ threads (engine_mt.wasm')
     rep('  nodes++;\n', '  nodes++; SIM_NODE();\n', 0)
-elif game in ('ugolki', 'agon', 'konane', 'gomoku'):   # (gomoku 2026-11-12: clang -O2 -DMT -DNATIVE, SIM_NODE() in core.c's pmake, delayed stores 0; positions / tables: gomoku/tools/mtsim_pos.js)   # (2026-11-11: core.c with -DMT -DNATIVE; SIM_NODE() is in its search(); positions: ugolki/tools/mtsim_pos.js)
+elif game in ('ugolki', 'agon', 'konane', 'gomoku'):   # (gomoku 2026-11-12: clang -O2 -DMT -DNATIVE, SIM_NODE() in core.c's pmake, delayed stores 0; positions / tables: board/gomoku/tools/mtsim_pos.js)   # (2026-11-11: core.c with -DMT -DNATIVE; SIM_NODE() is in its search(); positions: board/ugolki/tools/mtsim_pos.js)
     pass
 elif game == 'amazons':
     rep('  init(); initBB(); evn++;\n', '  init(); initBB(); evn++; SIM_NODE();\n')

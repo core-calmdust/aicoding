@@ -22,9 +22,9 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-let E0 = null; const Eng = () => E0 || (E0 = require(path.join(ROOT, 'gomoku/engine.js')));
-const sOfV = (v, W) => v > W ? 0.95 : v < -W ? -0.95 : Math.tanh(v / 900) * 0.85;   // = gomoku/app.js sOfV
-function pts(sc, u, W) {   // = gomoku/app.js problemPoints (P._sc)
+let E0 = null; const Eng = () => E0 || (E0 = require(path.join(ROOT, 'board/gomoku/engine.js')));
+const sOfV = (v, W) => v > W ? 0.95 : v < -W ? -0.95 : Math.tanh(v / 900) * 0.85;   // = board/gomoku/app.js sOfV
+function pts(sc, u, W) {   // = board/gomoku/app.js problemPoints (P._sc)
   const val = new Map(sc), best = Math.max(...sc.map(e => e[1])), mine = val.has(u) ? val.get(u) : Math.min(...sc.map(e => e[1])) - 200;
   if (best > W) return mine > W ? 20 : 0;
   if (mine >= best - 25) return 20;
@@ -33,7 +33,7 @@ function pts(sc, u, W) {   // = gomoku/app.js problemPoints (P._sc)
 // the 3D scoring (atlas/lessons3d.js GOMOKU.points), run as written
 let P3 = null;
 function pts3(sc, u) {
-  if (!P3) { const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('    points(P, u) {   // = gomoku/app.js problemPoints'), b = src.indexOf('\n    },', a);
+  if (!P3) { const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('    points(P, u) {   // = board/gomoku/app.js problemPoints'), b = src.indexOf('\n    },', a);
     P3 = vm.runInNewContext('({' + src.slice(a, b) + '\n    }})', { GOP: words().GOP }).points; }
   return P3({ sc }, u);
 }
@@ -51,7 +51,7 @@ const stonesOf = P => st2(cells(P.b), cells(P.w));
 let POOL = null;
 function pool() {
   if (POOL) return POOL; POOL = [];
-  const L = J('gomoku/lessons.json'), PZ = J('gomoku/puzzles.json'), O = J('gomoku/openings.json');
+  const L = J('board/gomoku/lessons.json'), PZ = J('board/gomoku/puzzles.json'), O = J('board/gomoku/openings.json');
   L.steps.forEach(st => { st.problems.forEach((P, j) => POOL.push({ who: `${st.id} q${j + 1}`, S: stonesOf(P) })); (st.ramp || []).forEach((r, j) => { if (r.b || r.w) POOL.push({ who: `${st.id} warm-up ${j + 1}`, S: stonesOf(r) }); }); });
   const walk = (o, pre) => { if (Array.isArray(o)) o.forEach((x, i) => walk(x, pre + '/' + i)); else if (o && typeof o === 'object') { if (typeof o.b === 'string' && typeof o.w === 'string' && o.side) POOL.push({ who: 'puzzle' + pre, S: stonesOf(o) }); else for (const k in o) walk(o[k], pre + '/' + k); } };
   walk(PZ.cats, ''); walk(PZ.old || {}, '/old');
@@ -84,7 +84,7 @@ function check(g, P, opt) {
   // ⑤
   const S = stonesOf(P);
   for (const Q of pool()) { const d = distS(S, Q.S); if (d < 4) add(`⑤ ${d} stones from ${Q.who}`); }
-  if (!opt.skipOwn) J('gomoku/openings.json').sets.forEach(h => { if (!h.verified) return; h.problems.forEach((Q, j) => { if (h.id === g.id && Q.mv === P.mv) return; if (h.id === g.id && Q === P) return; const d = distS(S, stonesOf(Q)); if (d < 4) add(`⑤ ${d} stones from ${h.id} q${j + 1}`); }); });
+  if (!opt.skipOwn) J('board/gomoku/openings.json').sets.forEach(h => { if (!h.verified) return; h.problems.forEach((Q, j) => { if (h.id === g.id && Q.mv === P.mv) return; if (h.id === g.id && Q === P) return; const d = distS(S, stonesOf(Q)); if (d < 4) add(`⑤ ${d} stones from ${h.id} q${j + 1}`); }); });
   if (!P.sc) return out;
   // ①②③
   const sc = P.sc.slice().sort((a, b) => b[1] - a[1]), sc2 = (P.sc2 || []).slice().sort((a, b) => b[1] - a[1]);
@@ -108,7 +108,7 @@ function words() {
 // --deep (追26): read every problem again — the JavaScript search at depth 8 and 6 (sc, sc2) and the core with the net at depth 6 (nb)
 let NET = null;
 function deepRead(P) {
-  const E = Eng(); if (!NET) { const k = require.resolve(path.join(ROOT, 'gomoku/engine.js')), saved = require.cache[k]; delete require.cache[k]; NET = require(path.join(ROOT, 'gomoku/tools/op-engine.js')); require.cache[k] = saved; }
+  const E = Eng(); if (!NET) { const k = require.resolve(path.join(ROOT, 'board/gomoku/engine.js')), saved = require.cache[k]; delete require.cache[k]; NET = require(path.join(ROOT, 'board/gomoku/tools/op-engine.js')); require.cache[k] = saved; }
   const mv = String(P.mv).split(/\s+/).map(E.sqOf), rd = d => new E.Engine().rootList(E.replay('renju', mv), 1e9, null, 24, d).list.map(e => [E.sqName(e.m), e.v]).sort((a, b) => b[1] - a[1]);
   const nl = NET.read(mv, 6, 40).list.sort((a, b) => b.v - a.v);
   return { sc: rd(8), sc2: rd(6), nb: nl.length ? E.sqName(nl[0].m) : null };
@@ -116,7 +116,7 @@ function deepRead(P) {
 // the set: every problem's checks, the set-wide ⑤⑥, the words ⑦⑧ on every legal move, the 2D / 3D points ⑨
 function verifySet(g, opt) {
   opt = opt || {}; const E = Eng(), W = E.WINT, X = words(), out = [], add = (q, m) => out.push({ step: g.id, q, msg: m });
-  const O = J('gomoku/openings.json'), si = O.sets.findIndex(x => x.id === g.id);
+  const O = J('board/gomoku/openings.json'), si = O.sets.findIndex(x => x.id === g.id);
   if (!g.problems || g.problems.length !== 5) add(0, `the pool has ${g.problems ? g.problems.length : 0} problems (5 wanted)`);
   let prevD = -1; const ans = new Map(), kinds = new Map();
   g.problems.forEach((P, j) => { const q = j + 1;
@@ -174,6 +174,6 @@ function verifySet(g, opt) {
   });
   return out;
 }
-function verify(opt) { const O = J('gomoku/openings.json'), out = []; O.sets.filter(g => g.verified).forEach(g => out.push(...verifySet(g, opt))); return out; }
-verify.DONE = () => J('gomoku/openings.json').sets.filter(g => g.verified).map(g => g.id);
+function verify(opt) { const O = J('board/gomoku/openings.json'), out = []; O.sets.filter(g => g.verified).forEach(g => out.push(...verifySet(g, opt))); return out; }
+verify.DONE = () => J('board/gomoku/openings.json').sets.filter(g => g.verified).map(g => g.id);
 module.exports = verify; Object.assign(module.exports, { verifySet, words, pts, pts3, distS, stonesOf, pool, kindOf, diff, probOf, check, cells, sOfV });

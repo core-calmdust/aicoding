@@ -1,8 +1,8 @@
 /* =====================================================================
    ドミノ — メキシカン・トレイン on the portal's 3D table (2026-11-30). Started by atlas/games/domino.js (sizes 62–68 = 2–8
    players) and by the puzzles / lessons / rules course of the Mexican train.
-   · Rules: ../domino/mexican.js (MexTrain) · players: ../domino/mexai.js (MexAI, through DominoAI.chooseAsync: a Web Worker)
-     · tiles: atlas/models/domino.js tile12 (double twelve, coloured pips) · texts: ../domino/i18n.js (mt.*).
+   · Rules: ../card/domino/mexican.js (MexTrain) · players: ../card/domino/mexai.js (MexAI, through DominoAI.chooseAsync: a Web Worker)
+     · tiles: atlas/models/domino.js tile12 (double twelve, coloured pips) · texts: ../card/domino/i18n.js (mt.*).
    · The table, so that every train reads at a glance:
        – the station (a round platform) on the left holds the engine double, standing across;
        – one TRACK per train, a coloured strip running right from the station, stacked top to bottom: the Mexican train first

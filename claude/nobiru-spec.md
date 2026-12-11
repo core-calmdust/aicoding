@@ -49,7 +49,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/nobiru/ ／ 2026-12-04 ALPH
 - 音（sound.js）：ひとふでラインの音を共用（ステージごとのテーマの音階を1マスごとに上がる、クリアのジャジーな和音、ヒント・行き止まり・コイン・ガチャ）。追加：bonk・warp・eat。BGM なし。
 
 ## 保存
-- `aicoding-nobiru`（st: 'L-S' → { s, t }、hints、hsk・hskin、claim、cur（途中の体）、設定）、`aicoding-nobiru-daily`、`aicoding-nobiru-rules`。コインは共通の台帳。ランキングは everyday-sudoku の DB の `nobi/`（`sudoku/database.rules.json`、★は最大1080）。
+- `aicoding-nobiru`（st: 'L-S' → { s, t }、hints、hsk・hskin、claim、cur（途中の体）、設定）、`aicoding-nobiru-daily`、`aicoding-nobiru-rules`。コインは共通の台帳。ランキングは everyday-sudoku の DB の `nobi/`（`puzzle/sudoku/database.rules.json`、★は最大1080）。
 
 ## 検査
 - `node puzzle/nobiru/tools/test.js`・`feel.js`・`layout.js`・`smoke.js`（`claude/nobiru-quality.md`）。

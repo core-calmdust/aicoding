@@ -8,15 +8,15 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/cube4 。品質の�
 ## 構成
 | ファイル | 役割 |
 |---|---|
-| `cube4/engine.js` | ルール・AI・脅威空間探索（DOMなし。Node・ブラウザ `window.Cube4Engine`・Worker 兼用） |
-| `cube4/puzzles.json` | パズル（N手で勝ち）180問（`tools/gen_puzzles.js` で生成、`tools/audit_puzzles.js` で点検） |
-| `cube4/lessons.json` | レッスン8つ（`tools/gen_lessons.js`、文は `cube4/lessons-tx.json` 14言語。原文は `cube4/tools/tx/ls2-*.json`） |
+| `board/cube4/engine.js` | ルール・AI・脅威空間探索（DOMなし。Node・ブラウザ `window.Cube4Engine`・Worker 兼用） |
+| `board/cube4/puzzles.json` | パズル（N手で勝ち）180問（`tools/gen_puzzles.js` で生成、`tools/audit_puzzles.js` で点検） |
+| `board/cube4/lessons.json` | レッスン8つ（`tools/gen_lessons.js`、文は `board/cube4/lessons-tx.json` 14言語。原文は `board/cube4/tools/tx/ls2-*.json`） |
 | `atlas/models/cube4.js` | 3D盤6種と盤ごとの玉（`Table3D.cube4`、`Table3D.MODELS.cube4`） |
 | `atlas/games/cube4.js` | 3D卓の対局・パズル・レッスン・カード（`Atlas3D.cube4`）。操作の共通部品 `makeKit`（ルールコースも使う）とミニマップ |
-| `atlas/games/cube4-i18n.js` | 画面の文言14言語（`window.CUBE4_TX`、ja/en 以外の原文は `cube4/tools/tx/ui.json`） |
-| `atlas/rules/cube4.js` | 3Dルールコース（案内役キューピヨ、10ページ・課題8つ、14言語。原文 `cube4/tools/tx/rules.json`） |
-| `atlas/historia/{s,<lang>}/cube4.json` | ヒストリア（`cube4/tools/tx/historia.py` で生成。盤の図は historia.js の type `cube4`：4段を横に並べ、黒と白の玉） |
-| `cube4/tools/` | `test_engine.js`、`test_3d.js`（playwright の通しテストとレイアウト計測）、`bench2.js`（自己対局：ランダムな序盤から先後を入れ替えた2局1組、並列）、`occlusion.js`（玉の見え方の計算）、`tx/portal2.py`（名前・説明・ヒストリアの要約・更新情報）、`icon_svg.py`（トップのアイコン） |
+| `atlas/games/cube4-i18n.js` | 画面の文言14言語（`window.CUBE4_TX`、ja/en 以外の原文は `board/cube4/tools/tx/ui.json`） |
+| `atlas/rules/cube4.js` | 3Dルールコース（案内役キューピヨ、10ページ・課題8つ、14言語。原文 `board/cube4/tools/tx/rules.json`） |
+| `atlas/historia/{s,<lang>}/cube4.json` | ヒストリア（`board/cube4/tools/tx/historia.py` で生成。盤の図は historia.js の type `cube4`：4段を横に並べ、黒と白の玉） |
+| `board/cube4/tools/` | `test_engine.js`、`test_3d.js`（playwright の通しテストとレイアウト計測）、`bench2.js`（自己対局：ランダムな序盤から先後を入れ替えた2局1組、並列）、`occlusion.js`（玉の見え方の計算）、`tx/portal2.py`（名前・説明・ヒストリアの要約・更新情報）、`icon_svg.py`（トップのアイコン） |
 
 - 台帳：`shared/atlas.js` GAMES（cat `puzzle`、色 #6a2c91、`only3d`、`alpha`、タグ 定番・AI・レート戦・今日の一問・レッスン・パズル）、READ。`shared/atlas-updates.js` に公開の1行。トップページ `index.html`（`cb4.*` 14言語、カテゴリ puzzle、ALPHA）。
 - ポータル：`atlas/lazy.js`、`atlas/tables3d.js`（BOARDS `atlas-cube4-look`、盤名 NG 14言語）、`atlas/table3d.js` の NO_PAN（ドラッグは台を回す）、`atlas/app.js`（OWN_LV、`randSide`、`RT_NO_ONLINE`、`adapter.lessonHtml`）。`atlas/i18n.js` の `about.cube4`・`hist.cube4`、`atlas/gamelist-i18n.js`、`atlas/mapdata.js`、`atlas/icons3d.js`。
@@ -27,7 +27,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/cube4 。品質の�
 - 64個が埋まってラインがなければ引き分け。先手は黒（盤ごとの色は下記）。別サイズ（3×3×3・5×5×5）はない。
 
 ## 見やすさ（最重要の観点）
-- **棒と玉の寸法を計算で決めた**：棒の間隔 1.2、玉の半径 .25（高さ .54）、段の間 .58、カメラの俯角 .75。この寸法と、回す角度を「真正面から 24°ずらした角 ＋ 45° 刻み」（`snapYaw`）に限ることで、64個すべて埋まった盤でも、どの回転でもすべての玉が面積の約8割以上見える（`cube4/tools/occlusion.js`：正射影での計算、8方向の最悪 88%）。ドラッグで回したあとも、離すとこの角度に戻る。真正面（0°）では奥の玉が完全に隠れるので使わない。
+- **棒と玉の寸法を計算で決めた**：棒の間隔 1.2、玉の半径 .25（高さ .54）、段の間 .58、カメラの俯角 .75。この寸法と、回す角度を「真正面から 24°ずらした角 ＋ 45° 刻み」（`snapYaw`）に限ることで、64個すべて埋まった盤でも、どの回転でもすべての玉が面積の約8割以上見える（`board/cube4/tools/occlusion.js`：正射影での計算、8方向の最悪 88%）。ドラッグで回したあとも、離すとこの角度に戻る。真正面（0°）では奥の玉が完全に隠れるので使わない。
 - **ミニマップ**（盤の横、PCは左に縦1列で上が4段目、スマホは HUD の下に横1列で左が1段目）：4つの段を4×4の小さな格子で描き、全部の玉の色・置ける場所（点）・リーチ（輪、今すぐ置けるものは脈打つ）・直前の手（金の点）・ゴースト（オレンジの枠）・勝ちの4つを示す。盤の回転に合わせて90°単位で向きが変わり、台の角のオレンジの点（棒0の角）とマップの角の点が同じ角を指す。マップのマスを押してもその棒を選べる（スマホは2回タップ）。
 - **段ごと**（右の丸ボタン）：4つの段を横1列（縦長の画面は2×2）のトレイに並べ、真上近くから見る。棒は消え、トレイの手前に段の番号。
 - **置く場所＝棒を選ぶだけ**：棒の根元から先端までの線分全体がタップの的（画面上の距離がマスの間隔の0.48倍まで。段ごとの見方では、その棒のどの段のマスでもよい）。PCはマウスを乗せると、その棒が金色に光り、次に玉が入る高さに半透明の玉（ゴースト）と金の輪。クリックで落とす。スマホは1回目のタップで同じ表示と「◯段目 もう一度タップで落とす」の札、2回目（光った棒のどこでも可）で落とす。
@@ -71,14 +71,14 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/cube4 。品質の�
 - 口調（`roster` の v：`cube41`〜`cube47`、`atlas/npc/v/<lang>/cube4.js`、14言語・各13行）：キューピヨ＝語尾「ピヨ」の初心者、ダンダヌキ＝お団子屋の商人「まいど！」、ナナメジカ＝ななめ好きのお嬢様「〜ですわ」、リーチーター＝「あと1つ！」の熱血スプリンター、ツラヌキツネ＝言葉少ないクール、コアラビ＝中心の8マスの研究者、テッセラゴン＝「余」の王様（四次元から見下ろす）。
 - モチーフ：1968年 Funtastic の「Score Four」（棒と玉の形）、1974年ドイツ Ravensburger の「Sogo」、重力のない4×4×4の三目並べ「Qubic」（1964年 Parker Brothers、1980年 Patashnik が約1500時間の計算機で先手必勝を証明）。出典：Wikipedia「Score four」「3D tic-tac-toe」（2026-12-05 参照）。
 - 称号・まめちしき（5本）：`atlas/npc/t/<lang>.js` の `bosses.cube4`・`trivia.cube4`（14言語）。
-- ルールの案内役（2026-12-05）：**ポストモ**（Postmo、zh 棒棒台）＝生きた合板の台（積層の縁の厚い台、上に4×4の短い棒が髪、玉が数個、玉の手）。画像 `images/atlas/av/postmo-1.webp`（`boss/cube4.js` の `AtlasBoss3D.guide('postmo', …)`、`node tools/boss-render.js --id postmo-1`）。ルールコース `atlas/rules/cube4.js`（原文 `cube4/tools/tx/rules.json`）とヒストリア（`atlas/historia/<lang>/cube4.json`、`historia.js` の GUIDE）を差し替え。3Dレッスン（`atlas/games/cube4.js`・`cube4/lessons.json`）の語り手はキューピヨのまま。
+- ルールの案内役（2026-12-05）：**ポストモ**（Postmo、zh 棒棒台）＝生きた合板の台（積層の縁の厚い台、上に4×4の短い棒が髪、玉が数個、玉の手）。画像 `images/atlas/av/postmo-1.webp`（`boss/cube4.js` の `AtlasBoss3D.guide('postmo', …)`、`node tools/boss-render.js --id postmo-1`）。ルールコース `atlas/rules/cube4.js`（原文 `board/cube4/tools/tx/rules.json`）とヒストリア（`atlas/historia/<lang>/cube4.json`、`historia.js` の GUIDE）を差し替え。3Dレッスン（`atlas/games/cube4.js`・`board/cube4/lessons.json`）の語り手はキューピヨのまま。
 
 ## ヒストリア
 章：つかみ（勝ち筋76本）→起源（地図：ミネアポリス＝レイクサイド社・イースト・ロングメドー＝コネクトフォー・ラーベンスブルク＝Sogo・ニューヨーク＝Games誌）→年表（紙の4×4×4、1967〜68 Score Four、1970年代 レイクサイド社の4版、1974 平面のコネクトフォー、1974 ドイツの Sogo、1980・1982 Games誌のトップ100）→盤の図（4段を横に並べ、立方体の対角線の4つに金の輪）→なかまと呼び名（Sogo・Raummühle・Connect Four Advanced・コネクトフォー）→数字（76・16・4・64）→知ってた？→おわり。出典は en Wikipedia「Score Four」、de Wikipedia「Vier gewinnt」（発売年は en 1968、de 1967 なので「1967〜68年」と書く）。
 
 ## 確認の道具
-- `node cube4/tools/test_engine.js [--quick]`、`node cube4/tools/audit_puzzles.js`、`OPEN=4 node cube4/tools/bench2.js <局数> <下:上> …`、`node cube4/tools/occlusion.js`。
-- `python3 -m http.server 8790 &` のあと `node cube4/tools/test_3d.js [出力先] [--only=pc|phone]`：1920×1080・1366×768・390×844・360×740 で カード → AI戦を最後まで（PCはクリック、スマホは2回タップ）→ 段ごとの二人対戦 → レート戦の投了 → パズル1問 → レッスン1つ合格 → ルールコースを最後まで（課題8つ）。各画面で 盤が帯の中・帯の6割以上・ボタンが画面内・折り返しなし・横スクロールなし。
+- `node board/cube4/tools/test_engine.js [--quick]`、`node board/cube4/tools/audit_puzzles.js`、`OPEN=4 node board/cube4/tools/bench2.js <局数> <下:上> …`、`node board/cube4/tools/occlusion.js`。
+- `python3 -m http.server 8790 &` のあと `node board/cube4/tools/test_3d.js [出力先] [--only=pc|phone]`：1920×1080・1366×768・390×844・360×740 で カード → AI戦を最後まで（PCはクリック、スマホは2回タップ）→ 段ごとの二人対戦 → レート戦の投了 → パズル1問 → レッスン1つ合格 → ルールコースを最後まで（課題8つ）。各画面で 盤が帯の中・帯の6割以上・ボタンが画面内・折り返しなし・横スクロールなし。
 
 ### Lvの段階の強化（2026-12-05 担当D、4担当共通の方針・ゲームの史実の素材）
 - Lvは道具の部分の素材を、このゲームの史実の素材・技法で格上げする：プラ → アクリル（つやと光る縁）→ 金属（へアライン仕上げ）→ 金属と宝石。cube4 は頭も駒の玉なので、頭の除外はしない（半径0.3未満だけ除外）。UR の4次元立方体は内側の立方体だけにした（外枠と結ぶ線を外した）。

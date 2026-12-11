@@ -1,6 +1,6 @@
 /* =====================================================================
    バックギャモン — on a museum board (所蔵品で遊ぶ, 2026-11-23: the Ottoman chess / backgammon board, atlas/museum/play.js).
-   The same rules (backgammon/bg.js) and AI (backgammon/engine.js, the game's worker, levels 1–10) as the portal's backgammon; no doubling cube, one game.
+   The same rules (board/backgammon/bg.js) and AI (board/backgammon/engine.js, the game's worker, levels 1–10) as the portal's backgammon; no doubling cube, one game.
    The board comes in as ctx.board, its userData (as the Shōsōin sugoroku board's, plus off):
      top · slot(abs, k) → [x, y, z] · bar(side, k) · off(side, k) · hit(x, z) → abs 1–24 | 0 (the bar) | 25 (borne off) | -1
      · stone(side) → Mesh · die() → Mesh · diceAt(side, i) → [x, z]
@@ -39,7 +39,7 @@
 
   let bgLoad = null;
   function start(ctx) {
-    const T3 = ctx.Table3D, TH = window.THREE, t = ctx.t, B = ctx.board, U = B && B.userData, FI = (window.Atlas3D.backgammon && Atlas3D.backgammon.files) || { BASE: '../backgammon/', BV: '1' };
+    const T3 = ctx.Table3D, TH = window.THREE, t = ctx.t, B = ctx.board, U = B && B.userData, FI = (window.Atlas3D.backgammon && Atlas3D.backgammon.files) || { BASE: '../board/backgammon/', BV: '1' };
     if (!U || !U.slot || !U.off) { console.warn('[backgammon-museum] needs the museum board'); return null; }
     const X = Object.assign({}, TX.en, TX[ctx.lang] || {}), L = { you: t('p.you'), ai: t('p.ai'), think: t('p.think'), win: t('res.win'), lose: t('res.lose') };
     const level = Math.max(1, Math.min(10, +ctx.level || 3)), pvp = ctx.mode === 'pvp', first = pvp ? 0 : ctx.side === 2 ? 1 : 0;

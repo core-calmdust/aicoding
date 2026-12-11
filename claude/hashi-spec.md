@@ -84,7 +84,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/hashi/ ／ 2026-12-04 ALPHA
 - 実績：クリア 10/50/150/400/1000、★ 30/150/600/1500/3000、★3 10/60/250/600、LEVEL 制覇 1/5/10/20、今日の問題・連続日数、図鑑・スタンプ。称号13種（はじめての橋〜橋の名人）。
 
 ## ランキング（online.js、まいにち数独の Firebase を共用）
-- `puzzle/hashi/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t }`（速い記録だけ上書き）、`puzzle/hashi/s/<uid>` ＝ `{ n, i, s: ★の合計（〜3000） }`。ルールは `sudoku/database.rules.json` の `"hashi"` 節。**公開はユーザーがコンソールで行う**（公開前はランキングが「接続できませんでした」になるだけ）。`?mock=1` で端末内の模擬データ。
+- `puzzle/hashi/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t }`（速い記録だけ上書き）、`puzzle/hashi/s/<uid>` ＝ `{ n, i, s: ★の合計（〜3000） }`。ルールは `puzzle/sudoku/database.rules.json` の `"hashi"` 節。**公開はユーザーがコンソールで行う**（公開前はランキングが「接続できませんでした」になるだけ）。`?mock=1` で端末内の模擬データ。
 
 ## 保存
 - `aicoding-hashi`：`st`（'L-S' → { s, t }）、`vst`（'<ルール>-<番号>'）、`vseen`、`cur`（途中の橋 `{ k, b: [本数…], ms }`）、last、hints、snd、vib、auto、name、seenRule（見た手筋）、tot、tab、sg、claim、title など。`aicoding-hashi-daily`、`aicoding-hashi-rules`、`aicoding-hashi-rules-seen`。Google連携では `aicoding-hashi` もひとふでラインと同じ合わせ方（記録は両方の端末の良いほう）。

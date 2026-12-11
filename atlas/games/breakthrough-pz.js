@@ -1,4 +1,4 @@
-/* Breakthrough puzzles on the 3D table (2026-12-05): ゴールタン's words (as atlas/rules/breakthrough.js: calm and polite; 2026-12-05 2nd pass: the guide is ゴールタン now, the old guide's 「パカ」 dropped) for breakthrough/puzzles.json (BOOK.breakthrough in atlas/puzzles.js):
+/* Breakthrough puzzles on the 3D table (2026-12-05): ゴールタン's words (as atlas/rules/breakthrough.js: calm and polite; 2026-12-05 2nd pass: the guide is ゴールタン now, the old guide's 「パカ」 dropped) for board/breakthrough/puzzles.json (BOOK.breakthrough in atlas/puzzles.js):
    「N手で突破」 — the side to move forces a win within N of its moves against the most stubborn defence (engine.js duelGood /
    duelReply, the same as the 2D) — and 「守り切れ」 — the one move after which the attacker has no win within K (duelReplies).
    The rule of every 詰め problem (claude/game-conventions-addendum.md): no "right / wrong" in the middle; the result only when the goal

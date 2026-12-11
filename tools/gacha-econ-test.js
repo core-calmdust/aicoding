@@ -45,7 +45,7 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
     console.log('ledger');
     const ctx = await newCtx(browser); await seed(ctx, { [SUD]: player({ login: { last: today(), n: 3 } }), [LED]: { earn: 1000, refund: 80, spend: 0 } });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto(HOST + '/sudoku/'); await p.waitForTimeout(1200);
+    await p.goto(HOST + '/puzzle/sudoku/'); await p.waitForTimeout(1200);
     let st = await state(p);
     check(st.s.pts === 6080 && !st.l, `ledger folded on load (pts ${st.s.pts}, ledger ${JSON.stringify(st.l)})`);
     await p.reload(); await p.waitForTimeout(900); st = await state(p);
@@ -121,7 +121,7 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
     console.log('stamp / free ten / streak');
     const ctx = await newCtx(browser); await seed(ctx, { [SUD]: player({ login: { last: yday(), n: 6 }, claim: {} }), [LED]: null });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto(HOST + '/sudoku/'); await p.waitForTimeout(1600);
+    await p.goto(HOST + '/puzzle/sudoku/'); await p.waitForTimeout(1600);
     const on = await p.evaluate(() => document.querySelector('#mStamp').classList.contains('on'));
     let st = await state(p);
     check(on && st.s.pts === 5000 + 1000 && st.s.login.n === 7 && st.s.login.last === new Date().toLocaleDateString('sv'), `stamp card on, day 7 pays 1,000 (${st.s.pts}, ${JSON.stringify(st.s.login)})`);
@@ -147,7 +147,7 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
     check(!ten.free && /9,000|9000/.test(ten.txt), `then 9,000 (${JSON.stringify(ten)})`);
     // cloud merge keeps a used free pull / claims / stamp
     // streak: today's easy daily with a 4-day streak → +20%
-    await p.goto(HOST + '/sudoku/?debug=1#d/' + today() + '/e'); await p.waitForTimeout(1500);
+    await p.goto(HOST + '/puzzle/sudoku/?debug=1#d/' + today() + '/e'); await p.waitForTimeout(1500);
     const sc = await p.evaluate(async () => { const S = window.__sudoku, G = S.G; const before = S.DB().pts; for (let i = 0; i < 81; i++) if (!G.grid[i]) S.setValue(i, G.sol[i]); await new Promise(r => setTimeout(r, 3000)); const r = S.DB().daily[new Date().toLocaleDateString('sv')].e; return { bn: r.bn, sc: r.sc, gain: S.DB().pts - before, txt: (document.querySelector('.rbonus') || {}).textContent || '' }; });
     // 4 earlier days + today = 5-day streak → +20%
     check(sc.bn === 20 && sc.gain === sc.sc && /20/.test(sc.txt), `streak bonus on today's daily: +${sc.bn}% → ${sc.sc} coins, shown "${sc.txt}"`);
@@ -176,7 +176,7 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
       await seed(ctx, { [SUD]: player({ set, login: { last: yday(), n: 6 } }), [LED]: null, [MX]: { set: { skin: night ? 'night' : 'paper' }, login: { last: yday(), n: 6 }, gift: 1 } });
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       // まいにち数独: stamp card → home → achievements → gacha
-      await p.goto(HOST + '/sudoku/?lang=' + lang); await p.waitForTimeout(1500);
+      await p.goto(HOST + '/puzzle/sudoku/?lang=' + lang); await p.waitForTimeout(1500);
       let r = await measure(p, '#mStamp .sheet');
       check(r.sw <= r.vw && !r.clipped.length && !r.outside.length, `${where} sudoku stamp card ${JSON.stringify(r.clipped.concat(r.outside))}`);
       if (SHOTS && lang !== 'de') await p.screenshot({ path: path.join(SHOTS, `sud-stamp-${where.replace(/\//g, '-')}.png`) });

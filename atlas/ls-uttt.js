@@ -1,12 +1,12 @@
 /* =====================================================================
    Ultimate Tic-Tac-Toe — the lessons on the 3D table (atlas/lessons3d.js DATA.uttt, 2026-12-05).
-   uttt/lessons.json (the same file as the 2D lessons, progress the full game's 'aicoding-uttt-lessons' { id: { best, clear } }),
+   board/uttt/lessons.json (the same file as the 2D lessons, progress the full game's 'aicoding-uttt-lessons' { id: { best, clear } }),
    told by レンジリル (the guide of atlas/rules/uttt.js and the 3D puzzles). Every answer and every reason is the 2D's:
-   P.ok the right moves, the words of uttt/app.js lsWhyText / lsNgText over the board facts of uttt/ls-facts.js (UtttLsFacts.fact:
+   P.ok the right moves, the words of board/uttt/app.js lsWhyText / lsNgText over the board facts of board/uttt/ls-facts.js (UtttLsFacts.fact:
    the board a move wins, where it sends, the opponent's reply r and the board tb it takes; s_force*: the defender's most stubborn
-   reply, engine duelReply). The hint frames the small boards uttt/app.js lsHintMarks frames (UtttLsFacts.hint — never the answer).
+   reply, engine duelReply). The hint frames the small boards board/uttt/app.js lsHintMarks frames (UtttLsFacts.hint — never the answer).
    No coordinates on the 3D board: the answer is the green cell, yours the red one, the opponent's reply r gold; the moves are named
-   by a dot of their mark's colour. Texts: uttt/i18n-ut.js + i18n-ut-more.js (a sandbox). The 2D's warm-up items (ramp) are left
+   by a dot of their mark's colour. Texts: board/uttt/i18n-ut.js + i18n-ut-more.js (a sandbox). The 2D's warm-up items (ramp) are left
    out, as the other 3D lessons.
    AtlasLsUttt.make(H) → the DATA object (H: the helpers of lessons3d.js — getJ, J, put, L, fill).
    ===================================================================== */
@@ -22,8 +22,8 @@
       LKEY: 'aicoding-uttt-lessons', data: null, I: null,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../uttt/lessons.json?v=1'), ld('../uttt/i18n-ut.js?v=2'), ld('../uttt/i18n-ut-more.js?v=3'),
-          window.UtttEngine ? null : js('../uttt/engine.js?v=2'), window.UtttLsFacts ? null : js('../uttt/ls-facts.js?v=1')])
+        return this.p || (this.p = Promise.all([getJ('../board/uttt/lessons.json?v=1'), ld('../board/uttt/i18n-ut.js?v=2'), ld('../board/uttt/i18n-ut-more.js?v=3'),
+          window.UtttEngine ? null : js('../board/uttt/engine.js?v=2'), window.UtttLsFacts ? null : js('../board/uttt/ls-facts.js?v=1')])
           .then(([d, a, b]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; });
             for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) { console.warn('[lessons3d] uttt texts', e); } }
             this.I = w.I18N; this.data = d; return this; })
@@ -37,7 +37,7 @@
         return d.steps.map((s, i) => ({ key: String(i), cat: s.course, catName: this.tx('course.' + s.course, lang) || s.course, title: this.tx('ls.' + s.id + '.title', lang), sub: this.tx('ls.' + s.id + '.sub', lang),
           svg: s.problems && s.problems[0] ? this.mini(s.problems[0].s) : '', st: pr[s.id] ? (pr[s.id].clear ? 'pass' : 'try') : '', full: false }));
       },
-      // the values of a lesson text (uttt/app.js lsVals): x your move, m the answer, b the board of your move, t where it sends, r the
+      // the values of a lesson text (board/uttt/app.js lsVals): x your move, m the answer, b the board of your move, t where it sends, r the
       // opponent's reply, tb the board that reply takes; rp: the reply to show in gold
       vals(id, spec, u, best, lang) {
         const E = window.UtttEngine, F = window.UtttLsFacts.fact(E, id, spec, u), bn = this.tx('bname', lang) || [];
@@ -71,7 +71,7 @@
         return { id, title: T('title'), intro: T('intro'), ramp: null, RU: () => '', probs,
           save: pts => { const pr = J(this.LKEY, {}), o = pr[id] || { best: 0, clear: false }, pass = pts >= 75; pr[id] = { best: Math.max(o.best || 0, pts), clear: !!o.clear || pass }; put(this.LKEY, pr); return pass; } };
       },
-      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= uttt/app.js problemPoints: every problem has its answer set, 20 points)
+      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= board/uttt/app.js problemPoints: every problem has its answer set, 20 points)
       introPos(c) { const s = this.data.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: P.s.side === 2 ? 2 : 1, lock: true } } : null; },
     };
     return D;

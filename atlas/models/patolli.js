@@ -1,9 +1,9 @@
 /* =====================================================================
    Patolli on the 3D table — six boards and six sets of pieces (Table3D.BOARDS / PIECES.patolli; the ids are the 2D page's own
-   designs, patolli/board2d.js BOARDS / PIECES, so one choice serves both views).
+   designs, board/patolli/board2d.js BOARDS / PIECES, so one choice serves both views).
    The board is a mat / slab 9.92 × 9.92 with the X-shaped track painted (or woven, cut, inlaid) on it — the 2D page's picture in
    world units: 1 world unit = 100 units of the page's SVG (viewBox −500 … 500), x to the right, z towards the near player.
-   The track comes from the engine's arm length (patolli/engine.js RULES[rule].arm: 'bell' 7 → 60 squares, 'popular' 6 → 52), so
+   The track comes from the engine's arm length (board/patolli/engine.js RULES[rule].arm: 'bell' 7 → 60 squares, 'popular' 6 → 52), so
    both rule sets are drawn by the same code. Everything is procedural (canvas textures + a normal map from a height canvas).
    Boards:  'petate' (the default) a woven palm mat with lines of black rubber · 'hide' a painted deerskin · 'stone' a slab with
             cut lines · 'codex' bark paper in flat colours · 'mosaic' turquoise tesserae with gold and red · 'night' a night sky.
@@ -53,12 +53,12 @@
     for (let t = 0; t < s; t++) { const nr = c, nc = 2 * a + 1 - r; r = nr; c = nc; }
     return [r, c];
   }
-  // SVG units, as patolli/board2d.js: one square = u, the grid turned 45°
+  // SVG units, as board/patolli/board2d.js: one square = u, the grid turned 45°
   function geo(rule) {
     const R = rules(rule), a = R.arm, u = HALF * R2 / (a + 2);
     return { R, a, u, cell: (r, c) => { const gx = c + .5 - (a + 1), gy = r + .5 - (a + 1); return [(gx - gy) * u / R2, (gx + gy) * u / R2]; } };
   }
-  // the places off the track (patolli/board2d.js traySlot / trayBox / SPOT)
+  // the places off the track (board/patolli/board2d.js traySlot / trayBox / SPOT)
   const TP = 54, TX0 = 118;
   function traySlot(side, kind, k) {
     const sgn = side === 0 ? 1 : -1, cx = (kind === 'start' ? -TX0 : TX0) * sgn, col = k % 3, row = Math.floor(k / 3);

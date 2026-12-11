@@ -1,7 +1,7 @@
 /* =====================================================================
    Janggi rules — a guided tour on the 3D table, told by the guide
    character (Janggipanda, a living janggi board, 2026-12-05; before: Shogitsune visiting Korea). Built from the full game's
-   hands-on rules (janggi/app.js: shared/ruletour.js pages), turned into
+   hands-on rules (board/janggi/app.js: shared/ruletour.js pages), turned into
    a short scenario on the pale-wood board (forked from rules/xiangqi.js).
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }

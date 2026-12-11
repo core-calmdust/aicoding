@@ -119,7 +119,7 @@
 <script src="dice.js?v=1"></script>
 <script src="../../shared/rulesoffer.js?v=24ld"></script>
 <script src="../../shared/headerbar.js?v=75"></script>
-<script src="../../shared/ruletour.js?v=40tw"></script>
+<script src="../../shared/ruletour.js?v=40twm"></script>
 <script src="../../shared/resign.js?v=3l14"></script><script src="../../shared/gamesave.js?v=7"></script>
 <script src="../../shared/record.js?v=17"></script>
 <script src="../../shared/playtime.js?v=1" data-g="liarsdice"></script>
@@ -136,16 +136,16 @@
 (function () {
   if (!/[?&]skin=atlas\b/.test(location.search)) return;
   document.documentElement.classList.add('atlas-skin');
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../../atlas/skin/skin.css?v=104sk'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../../atlas/skin/skin.css?v=104skm'; document.head.appendChild(css);
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15'))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=245')).then(() => load('../../atlas/tables3d.js?v=204')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/liarsdice.js?v=2')).then(() => load('../../atlas/skin/liarsdice.js?v=1'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15'))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=246')).then(() => load('../../atlas/tables3d.js?v=205')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/liarsdice.js?v=2')).then(() => load('../../atlas/skin/liarsdice.js?v=1'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../../shared/atlas.js?v=20261211glr3" defer></script>
+<script src="../../shared/atlas.js?v=20261211glr3m" defer></script>
 <script src="../../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../../shared/atlas-account.js?v=20261211glr3" defer></script>
 <script src="../../shared/langsel.js?v=2l14" defer></script>

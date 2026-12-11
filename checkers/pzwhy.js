@@ -1,6 +1,6 @@
 /* =====================================================================
    詰めチェッカー: what the defender's reply did after a move off the solution (2026-11-24 担当A, claude/lesson-quality.md 追42・追20;
-   the same idea as xiangqi/pzwhy.js · janggi/pzwhy.js).
+   the same idea as board/xiangqi/pzwhy.js · board/janggi/pzwhy.js).
    The puzzles go on after a wrong (not losing) move — it only costs the stars — and the defender answers with the engine's move. The
    words after it say the board's fact of that reply (its path drawn as a red arrow) and whether the goal is still reachable in the
    moves left (the solver's answer, asked by the caller):

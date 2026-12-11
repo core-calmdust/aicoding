@@ -1,5 +1,5 @@
 /* =====================================================================
-   Fanorona — portal skin (fanorona/?skin=atlas)
+   Fanorona — portal skin (board/fanorona/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, online,
    lessons, openings, puzzles, review / analysis, the coach, the 5×5 and 3×3 boards…). This file:
      • draws the carved acacia board (atlas/models/fanorona.js) with the 3D table; the camera is
@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   const THREE = window.THREE, T3 = window.Table3D, E = window.FanoronaEngine;
-  // Alquerque (alquerque/) runs on the same page scripts: its own board (atlas/models/alquerque.js, the same userData)
+  // Alquerque (board/alquerque/) runs on the same page scripts: its own board (atlas/models/alquerque.js, the same userData)
   const GID = (window.GAME && GAME.id) || 'fanorona', ALQ = GID === 'alquerque', F3 = T3 && (ALQ ? T3.alquerque : T3.fanorona);
   if (!THREE || !T3 || !F3 || !E || !window.AtlasSkin || typeof window.syncPieces !== 'function' || typeof window.animateStep !== 'function' || typeof window.renderReserves !== 'function') return;
   const boardDom = document.getElementById('board'), piecesDom = document.getElementById('pieces'), de = document.documentElement;
@@ -70,7 +70,7 @@ html.atlas-alq3 .reserve .lbl{background:rgba(70,10,20,.62)!important}
 html.atlas-alq3 .fn3dnote{background:#fbf1e4;border-color:#ecd5b8}
 /* phones held sideways (the page's landtabs.js → html.lt-land; also the page turned by the 横画面 button): the 2D page's own
    layout — one top row, the board, the tab rail at the right edge and its drawer — in the portal look; the portal bar is a slim
-   pill in place of the page's title and icons (logo · name · 反転 · 戦績 · language · 横画面 · home), as ur/?skin=atlas */
+   pill in place of the page's title and icons (logo · name · 反転 · 戦績 · language · 横画面 · home), as board/ur/?skin=atlas */
 html.atlas-fanorona.lt-land body.lt-on .app.app{grid-template-columns:auto minmax(0,1fr) 58px!important;grid-template-areas:"bl ct ct" "board board rl"!important;padding-top:6px!important}
 html.atlas-fanorona.lt-land body.lt-on .side > .brand{display:none!important}
 html.atlas-fanorona.lt-land .app > .atlas-top{position:relative;z-index:6;grid-area:bl;top:auto;left:auto;right:auto;height:34px;min-width:0;gap:4px;padding:0 3px 0 2px;background:rgba(255,246,226,.95);backdrop-filter:none;-webkit-backdrop-filter:none;border:2px solid #fff;border-radius:99px;box-shadow:0 3px 0 rgba(150,110,50,.35);align-self:center;justify-self:start}
@@ -299,7 +299,7 @@ html.atlas-fanorona.lt-land body.lt-on .reserve .lbl{display:none!important}
     [0, 1].forEach(placeGroove);
     applySel(); T3.kick(300);
   }
-  // one step as the page animates it (animateStep in fanorona/app.js): the ball rolls along the line; its captures hop into the groove
+  // one step as the page animates it (animateStep in board/fanorona/app.js): the ball rolls along the line; its captures hop into the groove
   const STEP = 330, SLIDE = 300, POP = 280;
   function step3(stp, delay) {
     const o = P3.get(stp.from); if (!o) return false;

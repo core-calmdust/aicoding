@@ -7,7 +7,7 @@
    ('mainichi-sudoku-v1'); this game never writes it. Instead it writes a small ledger ('atlas-sudoku-ledger': coins earned,
    coins spent, duplicate refunds, characters gained, icon / name chosen) that まいにち数独 folds into its save the next time it
    runs (on load, when its tab comes back, and on the storage event). What this game shows is the sudoku save + the ledger.
-   The gacha uses the same 500 characters (sudoku/icons.js), the same prices, rates, ten-pull guarantee and duplicate refunds. */
+   The gacha uses the same 500 characters (puzzle/sudoku/icons.js), the same prices, rates, ten-pull guarantee and duplicate refunds. */
 (function () {
 'use strict';
 window.MathCrossMeta = function (C) {

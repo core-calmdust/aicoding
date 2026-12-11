@@ -1,7 +1,7 @@
 /* =====================================================================
    ドミノ on the portal's 3D table (2026-11-30).
-   · Rules: ../domino/engine.js (DominoEngine) · computer players: ../domino/ai.js · where the tiles lie: ../domino/layout.js ·
-     the tiles and the insert: atlas/models/domino.js (Table3D.domino) · texts: ../domino/i18n.js (+ i18n-more.js).
+   · Rules: ../card/domino/engine.js (DominoEngine) · computer players: ../card/domino/ai.js · where the tiles lie: ../card/domino/layout.js ·
+     the tiles and the insert: atlas/models/domino.js (Table3D.domino) · texts: ../card/domino/i18n.js (+ i18n-more.js).
    · 種目 (adapter sizes) = rule × players: 12 13 14 ドロー · 22 23 24 ブロック · 32 33 34 オールファイブ (34: pairs) · 44 ペア戦.
    · You sit at the near edge (seat 0). Your hand leans back toward you, face up; the others stand their tiles up (you see the
      backs). Tap a glowing tile: if it fits one end only it goes there, otherwise green ghost tiles show where it can go — tap one.
@@ -9,8 +9,8 @@
    · A tile played lifts from the hand, flies in an arc, turns flat and lands with a click (a little bounce). All Fives: a
      multiple of 5 lights the ends and floats the points. The end of a hand: every hand is laid face up, the pips are counted.
    · Modes: ai · rated (atlas/app.js RTG.domino: 2 players, Block to 100) · puzzle (Atlas3D.domino.pending: a 詰めドミノ,
-     ../domino/puzzles.js; open hands, reach the goal within the par) · online (2026-12-01, atlas/online3d.js: ctx.online =
-     the match; ../domino/mpgame.js DominoNet runs the hidden deal — the other's hand and the boneyard are placeholders, face
+     ../card/domino/puzzles.js; open hands, reach the goal within the par) · online (2026-12-01, atlas/online3d.js: ctx.online =
+     the match; ../card/domino/mpgame.js DominoNet runs the hidden deal — the other's hand and the boneyard are placeholders, face
      down, until the hand's keys are out; every change of the record is played here as it comes, a reload goes on from it).
    · メキシカン・トレイン (atlas/games/domino-mt.js and its engine, AI, lessons) loads only when it is chosen: atlas/lazy.js
      group "domino-mt" (deferred(): the table's api waits for the files).
@@ -22,14 +22,14 @@
   const RULE_OF = { 1: 'draw', 2: 'block', 3: 'fives', 4: 'partner', 5: 'draw', 6: 'mexican' };
   const isFree = z => Math.floor(z / 10) === 5;
   const I = () => window.DOMINO_I18N;
-  // the words come per language (atlas/lazy.js '{lang}': ja, en and the page's language — domino/tools/i18n-split.js); another
+  // the words come per language (atlas/lazy.js '{lang}': ja, en and the page's language — card/domino/tools/i18n-split.js); another
   // language is fetched the first time it is asked for (the page's language switched), English until it is there
   const I18N_V = 1, asked = {};
   function want(lang) {
     const T = I(); if (!T || lang === 'ja' || lang === 'en' || !L14.includes(lang)) return;
     for (const part of ['i18n-more'].concat(window.MexTrain ? ['i18n-mt'] : [])) {
       const key = part + ':' + lang; if (asked[key] || (T.loaded && T.loaded[key])) continue; asked[key] = 1;
-      const sc = document.createElement('script'); sc.src = '../domino/' + part + '/' + lang + '.js?v=' + I18N_V; document.head.appendChild(sc);
+      const sc = document.createElement('script'); sc.src = '../card/domino/' + part + '/' + lang + '.js?v=' + I18N_V; document.head.appendChild(sc);
     }
   }
   const tx = (lang, k, v) => { if (!I()) return k; if (!asked['i18n-more:' + lang] || (window.MexTrain && !asked['i18n-mt:' + lang])) want(lang); return I().t(lang, k, v); };
@@ -419,7 +419,7 @@
       setTimeout(() => { if (!stopped) ctx.onEnd(r); }, 700);
     }
 
-    /* ---------- online (atlas/online3d.js + ../domino/mpgame.js) ---------- */
+    /* ---------- online (atlas/online3d.js + ../card/domino/mpgame.js) ---------- */
     let NETD = null, olSending = false, olBusy = false, olAgain = false, olT = 0;
     const olWaitSum = () => new Promise(r => { if (!sumEl) return r(); const t0 = Date.now(); const iv = setInterval(() => { if (!sumEl || stopped || Date.now() - t0 > 9000) { clearInterval(iv); hideSum(); r(); } }, 200); });
     if (OL) {
@@ -526,7 +526,7 @@
   const dailyNext = () => { const P = window.DominoPuzzles; return P ? (P.dailyDone() ? P.firstOpen() : P.dailyId()) : null; };
   const bookSheet = (lang, go) => { if (window.DominoPuzzles) DominoPuzzles.sheet(lang, go); };
   /* the lessons on the 3D table (atlas/lessons3d.js hands a game with adapter.lessons its own list and run): the same lessons and
-     progress as the 2D page (../domino/lessons.js DominoLessons), told by the rules course's guide on the same table */
+     progress as the 2D page (../card/domino/lessons.js DominoLessons), told by the rules course's guide on the same table */
   const MT_LS = ['mtrules', 'mtplan', 'mtdbl', 'mtoff'];   // (= MexLearn.LIST: known before the Mexican Train files load)
   const lessons = {
     list(kind, lang) {

@@ -1,7 +1,7 @@
 /* =====================================================================
-   カーリングリバーシ (Curling Reversi) on the portal — table play (3D only: the 2D page icereversi/ is the lab version).
-   · Rules, physics and AI: ../icereversi/engine.js (window.ICE); the AI thinks in ../icereversi/worker.js; the words of the
-     2D page (../icereversi/i18n.js, window.IR_I18N) are used for the messages, a few of the table's own below (TXT).
+   カーリングリバーシ (Curling Reversi) on the portal — table play (3D only: the 2D page board/icereversi/ is the lab version).
+   · Rules, physics and AI: ../board/icereversi/engine.js (window.ICE); the AI thinks in ../board/icereversi/worker.js; the words of the
+     2D page (../board/icereversi/i18n.js, window.IR_I18N) are used for the messages, a few of the table's own below (TXT).
    · Board and discs: Table3D.MODELS.icereversi (atlas/models/icereversi.js), the boards of the 盤 row. The size select is the
      event (種目): 0 standard, 1 the wall (a kerb round the board, the corner cells holes), 2 PRO (the house 2-1-1).
    · You: black (先手) or white (後手). Two players on one device: both flick from wherever they like (no turning the board).
@@ -267,9 +267,9 @@
       // 1.8 s, in the icy hall
       // (2026-12-10 ユーザー「最初になる音：もっと長くて良い。あのBGMも同時に鳴らしてフェードする方がPVぽくなる」): the PV's opening
       // itself — the song's last phrase before its hush (2:00.95 → 2:18.1, 17 s, no splice — 「切れ目がわかりやすすぎ」) under the shower of bells
-      // (2026-12-10 ユーザー「曲はPVの〜わからないの切れ目のあたりが終わりになる感じで、10数秒くらいに」) — baked to icereversi/snd/start.mp3 (loaded
+      // (2026-12-10 ユーザー「曲はPVの〜わからないの切れ目のあたりが終わりになる感じで、10数秒くらいに」) — baked to board/icereversi/snd/start.mp3 (loaded
       // when the game opens: preload()); until it is in, the bells alone (synth below)
-      preload() { const c = ac(); if (!c || startBuf) return; startBuf = 'loading'; fetch(new URL('../icereversi/snd/start.mp3?v=3', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { startBuf = b; }).catch(() => { startBuf = null; }); },
+      preload() { const c = ac(); if (!c || startBuf) return; startBuf = 'loading'; fetch(new URL('../board/icereversi/snd/start.mp3?v=3', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { startBuf = b; }).catch(() => { startBuf = null; }); },
       // (2026-12-10 ユーザー「フォーカスを外した時はBGMも止めてください（再開は戻ってから）」): the music holds its place — when the
       // window loses focus (another tab, another app) it fades out and stops, and when it comes back it starts again from there
       start() {
@@ -835,7 +835,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=28'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../board/icereversi/worker.js?v=28'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null, sp: spLeft(p), frz: G.x && G.x.frz ? Array.from(G.x.frz) : null };
       return new Promise(res => {

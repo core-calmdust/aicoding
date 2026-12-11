@@ -1,18 +1,18 @@
 /* =====================================================================
    Hex on the portal.
    · The board card (levels, sides, modes, board size): level names / descriptions come from
-     the game (hex/i18n.js: 15級 … 五段), ratings = the game's RT_LV.
+     the game (board/hex/i18n.js: 15級 … 五段), ratings = the game's RT_LV.
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D walnut hex board (atlas/table3d.js
-     MODELS.hex) with the full game's rules and AI — ../hex/engine.js on the page (rules: placing,
+     MODELS.hex) with the full game's rules and AI — ../board/hex/engine.js on the page (rules: placing,
      the swap rule, the winning chain) and the same file as a Worker (MCTS + the connection solver,
-     levels 1..20), asked exactly as hex/app.js asks it ({ type:'think', start:{ n, swap }, moves, level }).
+     levels 1..20), asked exactly as board/hex/app.js asks it ({ type:'think', start:{ n, swap }, moves, level }).
      Boards 7 / 9 / 11 / 13, the swap rule on (a Swap button in the HUD on Blue's first move).
      ctx.mode 'pvp': two players take turns on one device (Red first).
    Rendering is on demand: animations kick Table3D; nothing loops while idle.
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../hex/', VER = '?v=4-pro1-mt1';   // same file / version as hex/index.html → shared cache
+  const BASE = '../board/hex/', VER = '?v=4-pro1-mt1';   // same file / version as board/hex/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.HexEngine) return Promise.resolve(window.HexEngine);
@@ -23,7 +23,7 @@
       document.head.appendChild(s);
     }));
   }
-  // the game's own words (hex/i18n.js)
+  // the game's own words (board/hex/i18n.js)
   const TX = {
     ja: { n: ['赤', '青'], turn: '{p}の番', win: '{p}の勝ち', conn: '{p}が2辺をつないだ', swap: 'スワップ', swapped: '{p}がスワップ：1手目の石が青に', taken: 'そのマスにはもう石があります', size: '盤', swapOk: '石を打つか、スワップ' },
     en: { n: ['Red', 'Blue'], turn: '{p} to move', win: '{p} wins', conn: '{p} joined its edges', swap: 'Swap', swapped: '{p} swapped: the first stone is Blue\'s', taken: 'That cell is taken', size: 'Board', swapOk: 'Play a stone, or swap' },
@@ -226,7 +226,7 @@
 
     /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-15): a position from the puzzles / lessons / openings, no AI; the caller judges
        each move (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver and the evaluation come from the game's worker,
-       asked as hex/app.js asks them ({ type: 'puzzle' | 'analyze' | 'think', start, moves }). Marks on cells: discs (ok green · ng red ·
+       asked as board/hex/app.js asks them ({ type: 'puzzle' | 'analyze' | 'think', start, moves }). Marks on cells: discs (ok green · ng red ·
        hl gold) and pulsing rings — the 3D board has no coordinates, so the guide names cells by their marks. ---------- */
     let pzOn = false, pzW = null, pzJ = 0;
     const pzMk = new TH.Group(); board.add(pzMk);

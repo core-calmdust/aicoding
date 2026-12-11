@@ -2,7 +2,7 @@
    Ludo & Pachisi on the portal — table play (ちゃぶ台で遊ぶ).
    · One card, two rules: the "size" select picks the rule and the number of players
        2 / 3 / 4  → Ludo with that many colours        12 / 14 → Pachisi, 2 players (two colours each) / 4 players (2 v 2)
-   · The game's own engine and AI (../ludo/engine.js, LudoEngine.think, levels 1..20) and texts (../ludo/i18n.js, loaded here).
+   · The game's own engine and AI (../board/ludo/engine.js, LudoEngine.think, levels 1..20) and texts (../board/ludo/i18n.js, loaded here).
    · Board, pieces, die and cowries: Table3D.MODELS.ludo (atlas/models/ludo.js).
    · You play seat 0 (red / yellow, at the bottom); vs the AI every other colour is the AI (in 4-player Pachisi your partner, black,
      is the AI too). Two players on one device: every colour is tapped in turn.
@@ -71,13 +71,13 @@
   let i18nP = null;
   function loadTexts() {
     if (window.I18N && window.I18N.ja && window.I18N.ja['st.grace']) return Promise.resolve(window.I18N);
-    return i18nP || (i18nP = new Promise(res => { const s = document.createElement('script'); s.src = '../ludo/i18n.js?v=4'; s.onload = () => res(window.I18N || {}); s.onerror = () => { i18nP = null; res({}); }; document.head.appendChild(s); }));
+    return i18nP || (i18nP = new Promise(res => { const s = document.createElement('script'); s.src = '../board/ludo/i18n.js?v=4'; s.onload = () => res(window.I18N || {}); s.onerror = () => { i18nP = null; res({}); }; document.head.appendChild(s); }));
   }
 
   let i18olP = null;
-  function loadOlTexts() {   // the online words (ludo/i18n-online.js: the 10-second rule's toasts), merged into the same I18N
+  function loadOlTexts() {   // the online words (board/ludo/i18n-online.js: the 10-second rule's toasts), merged into the same I18N
     if (window.I18N && window.I18N.ja && window.I18N.ja['ol.penalty']) return Promise.resolve();
-    return i18olP || (i18olP = new Promise(res => { window.I18N = window.I18N || {}; const s = document.createElement('script'); s.src = '../ludo/i18n-online.js?v=2'; s.onload = () => res(); s.onerror = () => { i18olP = null; res(); }; document.head.appendChild(s); }));
+    return i18olP || (i18olP = new Promise(res => { window.I18N = window.I18N || {}; const s = document.createElement('script'); s.src = '../board/ludo/i18n-online.js?v=2'; s.onload = () => res(); s.onerror = () => { i18olP = null; res(); }; document.head.appendChild(s); }));
   }
   function start(ctx) {
     const T3 = ctx.Table3D, TH = window.THREE, t = ctx.t, E = window.LudoEngine, B2 = window.LudoBoard2D;
@@ -95,7 +95,7 @@
     const tall = innerHeight > innerWidth * 1.15, W = n * u;
     const baseFit = () => innerHeight > innerWidth * 1.15 ? { w: W + .4, d: W + .9, y: Y + .2, pitch: 1.05 } : { w: W + .3, d: W + .6, y: Y + .2, pitch: 1.0 };
     if (T3.fit) T3.fit(baseFit());
-    let S = {};   // texts (ludo/i18n.js)
+    let S = {};   // texts (board/ludo/i18n.js)
     const tx = (k, o) => { let s = (S[k] != null ? S[k] : k); if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
     const L = { you: t('p.you'), ai: t('p.ai'), think: t('p.think'), win: t('res.win'), lose: t('res.lose') };
     let st = null, thr = null, moves = [], phase = 'wait', over = false, stopped = false, busy = false, selK = -1, hintMv = null, ply = 0, tok = 0, msg = '';
@@ -103,7 +103,7 @@
     const RS = !OL && ctx.resume && ctx.resume.st && Array.isArray(ctx.resume.st.pos) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the turn as it began, and its throw if it was thrown
     let ts = null, forceThr = null;   // ts: the turn in play as it began { st, thr, h, k } · forceThr: 続きから's saved throw, thrown again
     // (2026-11-09) the table keeps the 2D game's ふつう tempo: the piece steps and the cup's shake / turn-over take the 2D ふつう
-    // durations (ludo/app.js × SPD 1.6 / √1.6, written as N / PACE below); everything else × PACE
+    // durations (board/ludo/app.js × SPD 1.6 / √1.6, written as N / PACE below); everything else × PACE
     const PACE = .85, D2 = { step: 160, stepLong: 104, shake: 531, flip: 329 };
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms * PACE)); };
     const sleep = ms => new Promise(r => later(r, ms));
@@ -571,7 +571,7 @@
     document.addEventListener('keydown', onKey);
 
     /* ---------- go ---------- */
-    const LH = window.LudoHouse;   // the house rules (ludo/house.js — the same settings as the 2D game; pachisi keeps its traditional rules)
+    const LH = window.LudoHouse;   // the house rules (board/ludo/house.js — the same settings as the 2D game; pachisi keeps its traditional rules)
     st = OL ? E.newGame(rule === 'ludo' ? { rule, players: 2, house: Object.assign({}, E.HOUSE), first: shift } : { rule, players: 2, first: shift })   // (online: the record's own rules — online.js newSt)
       : E.newGame(rule === 'ludo' && LH ? { rule, players, first: 0, house: LH.get() } : { rule, players, first: 0, blocks: false, threeSixes: true });
     if (OL) for (const p of OL.moves()) {   // (online, a game resumed: the record's plies so far)
@@ -638,7 +638,7 @@
 
   window.Atlas3D = window.Atlas3D || {};
   window.Atlas3D.ludo = { online: { lazy: 'olboard', board: true }, levels: 20, sides: false, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 4, kindFirst: true, rule, sizeLabel: l => PL[l] || PL.en, sizeName: (z, l) => (RN[l] || RN.en)[2].replace('{n}', z > 10 ? z - 10 : z), levelInfo, start, SND,
-    house: window.LudoHouse && {   // the house rules (ludo/house.js — shared with the 2D game); ludo only, not pachisi
+    house: window.LudoHouse && {   // the house rules (board/ludo/house.js — shared with the 2D game); ludo only, not pachisi
       show: z => !(z > 10), label: lang => (LudoHouse.T[lang] || LudoHouse.T.en).ui[0],
       summary: lang => { const H = LudoHouse.T[lang] || LudoHouse.T.en, n = LudoHouse.changed(); return n ? H.ui[9].replace('{n}', n) : ''; },
       open: (lang, cb, theme) => LudoHouse.open({ lang, onClose: cb, theme }) } };

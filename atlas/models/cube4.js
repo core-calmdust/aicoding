@@ -2,7 +2,7 @@
    立体四目並べ (cube4) on the 3D table — the game of the 16 posts (remade 2026-11-30): a square base with 4×4 upright posts;
    beads with a hole are dropped down a post and rest on the one below (4 a post). Built for reading: the posts stand wide apart
    (S 1.2) and the beads are small (r .25), so that from the play view's height (pitch .75) and its turns (.42 + k·45°) every
-   bead of a full cube shows at least ~85% of itself (tools: cube4/tools/occlusion.js).
+   bead of a full cube shows at least ~85% of itself (tools: board/cube4/tools/occlusion.js).
    Six boards, each with its own beads (Table3D.BOARDS.cube4 = 'atlas-cube4-look'):
      plywood  合板と木の玉     — a birch plywood base (the layered edge), birch dowels; black-painted and plain white-wood beads (the default)
      walnut   胡桃と真鍮       — a walnut base, brass posts with finials; ivory and crimson lacquer beads

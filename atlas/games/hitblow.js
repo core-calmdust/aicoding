@@ -3,7 +3,7 @@
    · One shared board, one hidden code: the players take turns guessing it (the rows alternate, every row and its answer is
      seen by both). The first to get all hits wins; when the rows run out, a draw. (As in the popular online Hit & Blow apps.)
    · Modes (the card's tabs): AI戦 · レート戦 (atlas/app.js RTG, own record) · 対人 (two players, one device) · 今日の一問
-     (EASY / HARD: a puzzle of the day — clue rows already on the board, crack the code within the limit; ../hitblow/engine.js
+     (EASY / HARD: a puzzle of the day — clue rows already on the board, crack the code within the limit; ../deduction/hitblow/engine.js
      makeDaily). 種目 (adapter sizes 1..5 = HitBlowEngine.RULES): カラー · カラー（重複あり）· ナンバー3 · ナンバー4 · エキスパート.
    · Input: the tray joined to the board in 3D (model tray(): the row being made + OK, the palette) — tap a gem to put it in the
      chosen slot, tap a slot to choose it (again: take it out), drag to move / swap / take out; on PCs also the keys.

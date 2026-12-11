@@ -6,7 +6,7 @@
 //   node tools/xqfork-gen.js <games> <seed> <out.json>
 'use strict';
 const fs = require('fs'), path = require('path');
-const { load } = require(path.join(__dirname, '../xiangqi/tools/wasm.js'));
+const { load } = require(path.join(__dirname, '../board/xiangqi/tools/wasm.js'));
 (async () => {
   const { E } = await load(); const F = require('./xqfork-facts.js')(E), T = E.typeOf, C = E.colorOf, mTo = E.mTo, mFrom = E.mFrom;
   const N = +process.argv[2] || 20; let seed = +process.argv[3] || 1; const out = process.argv[4] || '/tmp/xqfork.json';

@@ -1,12 +1,12 @@
 /* =====================================================================
    Go (囲碁) on the portal.
    · The board card (levels, sides, modes, board size): level names come from the game
-     (levels 1 … 32 labelled like go/app.js RANKS: 18級 … 1級, 初段 … 八段, アマ最強, 最強 I–V (timed)),
+     (levels 1 … 32 labelled like board/go/app.js RANKS: 18級 … 1級, 初段 … 八段, アマ最強, 最強 I–V (timed)),
      ratings = the game's RT_LV (450 + 100 per step).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D go board (atlas/models/goban.js,
      the look chosen in the game's 3D skin, 'atlas-go-look') with the full game's rules and AI:
-     ../go/rules.js (captures, no suicide, ko + positional superko, Japanese counting) on the page
-     and ../go/engine.js as a Worker, asked exactly as go/app.js asks it
+     ../board/go/rules.js (captures, no suicide, ko + positional superko, Japanese counting) on the page
+     and ../board/go/engine.js as a Worker, asked exactly as board/go/app.js asks it
      ({ type:'think', spec:{n}, moves, komi, level }). Boards 9 / 13 / 19, komi = GoRules.defaultKomi,
      a pass button in the HUD; two passes in a row end the game: the engine's 'territory' job
      (net 'light') finds the dead stones and GoRules.score counts (territory + prisoners + komi).
@@ -15,7 +15,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../go/', RULES = BASE + 'rules.js?v=2', ENGINE = BASE + 'engine.js?v=18';   // same files / versions as go/index.html + go/app.js → shared cache
+  const BASE = '../board/go/', RULES = BASE + 'rules.js?v=2', ENGINE = BASE + 'engine.js?v=18';   // same files / versions as board/go/index.html + board/go/app.js → shared cache
   let rulesP = null;
   function loadRules() {
     if (window.GoRules) return Promise.resolve(window.GoRules);
@@ -26,7 +26,7 @@
       document.head.appendChild(s);
     }));
   }
-  // the game's own words (go/i18n.js)
+  // the game's own words (board/go/i18n.js)
   const TX = {"ja": {"p1": "黒", "p2": "白", "pass": "パス", "passed": "{c}がパスしました", "ko": "コウです。すぐには取り返せません（一度ほかに打ってから）", "suicide": "そこは着手禁止点です（打つと石が取られてしまう場所）", "superko": "同じ局面に戻る手は打てません", "byPts": "{c}の{p}勝ち", "draw": "持碁（引き分け）", "busy": "死に石を判定しています…", "pts": "{n}", "komiShort": "コミ{k}", "byWhy": "{c}の{w}勝ち", "resign": "中押し", "turn": "{c}の番"}, "en": {"p1": "Black", "p2": "White", "pass": "Pass", "passed": "{c} passed", "ko": "Ko: you cannot retake at once (play elsewhere first)", "suicide": "You cannot play there (the stone would have no liberties)", "superko": "That move would repeat an earlier position", "byPts": "{c} wins by {p}", "draw": "Draw (jigo)", "busy": "Finding the dead stones…", "pts": "{n} points", "komiShort": "Komi {k}", "byWhy": "{c} wins by {w}", "resign": "resignation", "turn": "{c} to play"}, "zh": {"p1": "黑", "p2": "白", "pass": "停一手", "passed": "{c}停一手", "ko": "打劫：不能立即提回（先在别处下一手）", "suicide": "此处禁着（落子后没有气）", "superko": "这手棋会重复之前的局面", "byPts": "{c}胜{p}", "draw": "和棋", "busy": "正在判断死子…", "pts": "{n}目", "komiShort": "贴目{k}", "byWhy": "{c}{w}胜", "resign": "中盘", "turn": "轮到{c}"}, "ko": {"p1": "흑", "p2": "백", "pass": "패스", "passed": "{c} 패스", "ko": "패: 바로 따낼 수 없습니다 (먼저 다른 곳에 두세요)", "suicide": "둘 수 없는 곳입니다 (활로가 없는 자리)", "superko": "이전 국면이 반복되는 수입니다", "byPts": "{c} {p} 승", "draw": "무승부", "busy": "사석을 판정하는 중…", "pts": "{n}집", "komiShort": "덤 {k}", "byWhy": "{c} {w}승", "resign": "불계", "turn": "{c} 차례"}, "es": {"p1": "Negro", "p2": "Blanco", "pass": "Pasar", "passed": "{c} ha pasado", "ko": "Ko: no puedes recapturar enseguida (juega antes en otro sitio)", "suicide": "No puedes jugar ahí (la piedra no tendría libertades)", "superko": "Esa jugada repetiría una posición anterior", "byPts": "Gana {c} por {p}", "draw": "Empate (jigo)", "busy": "Buscando las piedras muertas…", "pts": "{n} puntos", "komiShort": "Komi {k}", "byWhy": "Gana {c} por {w}", "resign": "abandono", "turn": "Juega {c}"}, "fr": {"p1": "Noir", "p2": "Blanc", "pass": "Passer", "passed": "{c} a passé", "ko": "Ko : vous ne pouvez pas reprendre tout de suite (jouez d'abord ailleurs)", "suicide": "Vous ne pouvez pas jouer là (la pierre n'aurait aucune liberté)", "superko": "Ce coup répéterait une position antérieure", "byPts": "{c} gagne de {p}", "draw": "Égalité (jigo)", "busy": "Recherche des pierres mortes…", "pts": "{n} points", "komiShort": "Komi {k}", "byWhy": "{c} gagne par {w}", "resign": "abandon", "turn": "{c} joue"}, "pt": {"p1": "Preto", "p2": "Branco", "pass": "Passar", "passed": "{c} passou", "ko": "Ko: não é possível recapturar de imediato (jogue antes em outro lugar)", "suicide": "Não é possível jogar aí (a pedra ficaria sem liberdades)", "superko": "Esse lance repetiria uma posição anterior", "byPts": "{c} vence por {p}", "draw": "Empate (jigo)", "busy": "Procurando as pedras mortas…", "pts": "{n} pontos", "komiShort": "Komi {k}", "byWhy": "{c} vence por {w}", "resign": "desistência", "turn": "Vez de {c}"}, "de": {"p1": "Schwarz", "p2": "Weiß", "pass": "Passen", "passed": "{c} hat gepasst", "ko": "Ko: Du darfst nicht sofort zurückschlagen (zuerst woanders spielen)", "suicide": "Dort darfst du nicht setzen (der Stein hätte keine Freiheiten)", "superko": "Dieser Zug würde eine frühere Stellung wiederholen", "byPts": "{c} gewinnt mit {p}", "draw": "Unentschieden (Jigo)", "busy": "Tote Steine werden ermittelt…", "pts": "{n} Punkte", "komiShort": "Komi {k}", "byWhy": "{c} gewinnt durch {w}", "resign": "Aufgabe", "turn": "{c} am Zug"}, "hi": {"p1": "काला", "p2": "सफ़ेद", "pass": "पास", "passed": "{c} ने पास किया", "ko": "को: आप तुरंत वापस नहीं पकड़ सकते (पहले कहीं और खेलें)", "suicide": "आप वहाँ नहीं खेल सकते (पत्थर की कोई स्वतंत्रता नहीं बचेगी)", "superko": "यह चाल पिछली स्थिति को दोहराएगी", "byPts": "{c} {p} से जीता", "draw": "बराबरी (जिगो)", "busy": "मृत पत्थर खोजे जा रहे हैं…", "pts": "{n} अंक", "komiShort": "कोमी {k}", "byWhy": "{c} {w} से जीता", "resign": "हार मानने", "turn": "{c} की बारी"}, "ar": {"p1": "الأسود", "p2": "الأبيض", "pass": "تمرير", "passed": "{c} مرّر", "ko": "كو: لا يمكنك الاستعادة فورًا (العب في مكان آخر أولًا)", "suicide": "لا يمكنك اللعب هناك (لن يبقى للحجر أي حرية)", "superko": "هذه النقلة ستكرر وضعًا سابقًا", "byPts": "فوز {c} بفارق {p}", "draw": "تعادل (جيغو)", "busy": "جارٍ تحديد الأحجار الميتة…", "pts": "{n} نقاط", "komiShort": "كومي {k}", "byWhy": "فوز {c} بـ{w}", "resign": "الاستسلام", "turn": "دور {c}"}, "ru": { "p1": "Чёрные", "p2": "Белые", "pass": "Пас", "passed": "{c}: пас", "ko": "Ко: сразу отбить нельзя (сначала сходите в другом месте)", "suicide": "Туда ходить нельзя (у камня не будет дамэ)", "superko": "Этот ход повторит прежнюю позицию", "byPts": "{c} побеждают на {p}", "draw": "Ничья (дзиго)", "busy": "Определяем мёртвые камни…", "pts": "{n} очк.", "komiShort": "Коми {k}", "byWhy": "{c} побеждают: {w}", "resign": "сдача", "turn": "Ход: {c}" }, "zh-TW": { "p1": "黑方", "p2": "白方", "pass": "虛手", "passed": "{c}虛手", "ko": "打劫：不能立刻提回（先在別處下一手）", "suicide": "不能下在那裡（棋子會沒有氣）", "superko": "這一手會重複之前的局面", "byPts": "{c}勝{p}", "draw": "和棋（持棋）", "busy": "判斷死子中…", "pts": "{n}目", "komiShort": "貼目{k}", "byWhy": "{c}{w}勝", "resign": "中盤", "turn": "輪到{c}" }, "id": { "p1": "Hitam", "p2": "Putih", "pass": "Pass", "passed": "{c} pass", "ko": "Ko: tidak bisa langsung merebut kembali (main di tempat lain dulu)", "suicide": "Tidak bisa main di sana (batu tak punya kebebasan)", "superko": "Langkah itu mengulang posisi sebelumnya", "byPts": "{c} menang {p}", "draw": "Seri (jigo)", "busy": "Mencari batu mati…", "pts": "{n} poin", "komiShort": "Komi {k}", "byWhy": "{c} menang karena {w}", "resign": "menyerah", "turn": "Giliran {c}" }, "tr": { "p1": "Siyah", "p2": "Beyaz", "pass": "Pas", "passed": "{c} pas geçti", "ko": "Ko: hemen geri alamazsın (önce başka yere oyna)", "suicide": "Oraya oynanmaz (taşın özgürlüğü kalmaz)", "superko": "Bu hamle önceki bir pozisyonu tekrarlar", "byPts": "{c} {p} farkla kazandı", "draw": "Berabere (jigo)", "busy": "Ölü taşlar bulunuyor…", "pts": "{n} puan", "komiShort": "Komi {k}", "byWhy": "{c} {w} ile kazandı", "resign": "terk", "turn": "Sıra: {c}" }};
   const SIZE_L = { ja: '碁盤', en: 'Board', zh: '棋盘', ko: '바둑판', es: 'Tablero', fr: 'Goban', pt: 'Tabuleiro', de: 'Brett', hi: 'बोर्ड', ar: 'الرقعة', ru: 'Доска', 'zh-TW': '棋盤', id: 'Papan', tr: 'Tahta' };
 
@@ -89,7 +89,7 @@
     const anim = (dur, f, done) => { const t0 = performance.now(); (function s(now) { if (stopped) return; const k = Math.min(1, Math.max(0, (now - t0) / dur)); f(k); if (T3.kick) T3.kick(120); if (k < 1) requestAnimationFrame(s); else if (done) done(); })(t0); };
     const kick = ms => { if (T3.kick) T3.kick(ms || 150); };
 
-    /* ---------- the engine worker (same protocol as go/app.js: { type, id, … } → { type:'done', id, … }) ---------- */
+    /* ---------- the engine worker (same protocol as board/go/app.js: { type, id, … } → { type:'done', id, … }) ---------- */
     function request(msg) {
       if (!worker) {
         worker = new Worker(ENGINE);
@@ -207,7 +207,7 @@
         later(() => { if (over || moves.length !== k) return; const w = play(m); later(next, Math.max(0, w) + 60); }, 0 /* AIの着手は即時（前の手のアニメは終わっている） */);
       });
     }
-    // the AI resigns when hopeless (dan levels sooner, kyu levels only when far behind) — like go/app.js
+    // the AI resigns when hopeless (dan levels sooner, kyu levels only when far behind) — like board/go/app.js
     function aiResigns(res) {
       const lv = lvOld(ctx.level), k = moves.length;
       if (lv < 4 || k < n * n * .35) return false;
@@ -283,7 +283,7 @@
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; jid++;
       Object.keys(st).forEach(k => drop(+k)); while (terr.children.length) terr.remove(terr.children[0]);
-      komi = OL ? 6.5 : R.defaultKomi(n, 'jp');   // (online rated games: Japanese rules, komi 6.5 — go/online.js)
+      komi = OL ? 6.5 : R.defaultKomi(n, 'jp');   // (online rated games: Japanese rules, komi 6.5 — board/go/online.js)
       moves = []; aiWr = []; pos = R.Pos.from({ n }); over = false; busy = true;
       if (OL) { moves = OL.moves(); rebuild(); }
       if (RS) { moves = RS.moves.map(Number); aiWr = Array.isArray(RS.aiWr) ? RS.aiWr : []; rebuild(); ply = moves.length; }   // 途中セーブ: the saved moves (passes too)
@@ -293,9 +293,9 @@
     hud('');
     loadRules().then(r => { if (stopped) return; R = r; if (PZ) { pzLoad(PZ.spec, PZ.me, { view: PZ.view, marks: PZ.marks, lock: PZ.lock }); return; } begin(); }).catch(() => hud('⚠'));
 
-    /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-13): a position from go/puzzles.json · lessons.json · openings.json, no AI; the caller
+    /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-13): a position from board/go/puzzles.json · lessons.json · openings.json, no AI; the caller
        judges each move (ctx.pz.moved) and plays the replies (api.pz.play). 詰碁 is judged by the game's own solver in its worker
-       ({ type: 'tsumego', P, moves, left, defend | reached }, go/tsumego.js), as go/learn.js asks it ---------- */
+       ({ type: 'tsumego', P, moves, left, defend | reached }, board/go/tsumego.js), as board/go/learn.js asks it ---------- */
     let pzOn = false, pzMarks = [];
     function pzLoad(spec, me, o) {
       PZ.lock = !!(o && o.lock);   // (a lesson's opening picture: for looking only)
@@ -392,10 +392,10 @@
 
   /* ---------- the board card ---------- */
   const LVN = {"ja": {"kyu": "{n}級", "dan": ["初段", "二段", "三段", "四段", "五段", "六段", "七段", "八段"], "top": ["アマ最強", "最強 I", "最強 II", "最強 III", "最強 IV", "最強 V"], "lvd": ["はじめての方", "ルールを覚えた方", "対局に慣れた方", "腕に自信のある方", "高段者・腕試し"], "lvdt": "全コア・1手{s}秒"}, "en": {"kyu": "{n} kyu", "dan": ["1 dan", "2 dan", "3 dan", "4 dan", "5 dan", "6 dan", "7 dan", "8 dan"], "top": ["Top amateur", "Strongest I", "Strongest II", "Strongest III", "Strongest IV", "Strongest V"], "lvd": ["New to Go", "Know the rules", "Regular players", "Strong players", "Strong players"], "lvdt": "All cores · {s} s/move"}, "zh": {"kyu": "{n}级", "dan": ["初段", "二段", "三段", "四段", "五段", "六段", "七段", "八段"], "top": ["业余顶尖", "最强 I", "最强 II", "最强 III", "最强 IV", "最强 V"], "lvd": ["围棋新手", "已了解规则", "常下棋的棋手", "实力较强的棋手", "高段棋手"], "lvdt": "全部核心·每步{s}秒"}, "ko": {"kyu": "{n}급", "dan": ["1단", "2단", "3단", "4단", "5단", "6단", "7단", "8단"], "top": ["아마 최강", "최강 I", "최강 II", "최강 III", "최강 IV", "최강 V"], "lvd": ["바둑이 처음인 분", "규칙을 아는 분", "대국에 익숙한 분", "실력에 자신 있는 분", "고단자"], "lvdt": "전체 코어 · 한 수 {s}초"}, "es": {"kyu": "{n} kyu", "dan": ["1 dan", "2 dan", "3 dan", "4 dan", "5 dan", "6 dan", "7 dan", "8 dan"], "top": ["Aficionado top", "El más fuerte I", "El más fuerte II", "El más fuerte III", "El más fuerte IV", "El más fuerte V"], "lvd": ["Nuevos en el Go", "Conocen las reglas", "Jugadores habituales", "Jugadores fuertes", "Jugadores fuertes"], "lvdt": "Todos los núcleos · {s} s/jugada"}, "fr": {"kyu": "{n} kyu", "dan": ["1 dan", "2 dan", "3 dan", "4 dan", "5 dan", "6 dan", "7 dan", "8 dan"], "top": ["Amateur de pointe", "Le plus fort I", "Le plus fort II", "Le plus fort III", "Le plus fort IV", "Le plus fort V"], "lvd": ["Débutants au go", "Connaissent les règles", "Joueurs réguliers", "Joueurs forts", "Joueurs forts"], "lvdt": "Tous les cœurs · {s} s/coup"}, "pt": {"kyu": "{n} kyu", "dan": ["1 dan", "2 dan", "3 dan", "4 dan", "5 dan", "6 dan", "7 dan", "8 dan"], "top": ["Amador de elite", "O mais forte I", "O mais forte II", "O mais forte III", "O mais forte IV", "O mais forte V"], "lvd": ["Novos no Go", "Conhecem as regras", "Jogadores frequentes", "Jogadores fortes", "Jogadores fortes"], "lvdt": "Todos os núcleos · {s} s/lance"}, "de": {"kyu": "{n} Kyu", "dan": ["1 Dan", "2 Dan", "3 Dan", "4 Dan", "5 Dan", "6. Dan", "7. Dan", "8. Dan"], "top": ["Spitzenamateur", "Stärkste Stufe I", "Stärkste Stufe II", "Stärkste Stufe III", "Stärkste Stufe IV", "Stärkste Stufe V"], "lvd": ["Neu beim Go", "Kennen die Regeln", "Regelmäßige Spieler", "Starke Spieler", "Starke Spieler"], "lvdt": "Alle Kerne · {s} s/Zug"}, "hi": {"kyu": "{n} क्यू", "dan": ["1 डान", "2 डान", "3 डान", "4 डान", "5 डान", "6 दान", "7 दान", "8 दान"], "top": ["शीर्ष शौकिया", "सबसे मज़बूत I", "सबसे मज़बूत II", "सबसे मज़बूत III", "सबसे मज़बूत IV", "सबसे मज़बूत V"], "lvd": ["गो में नए", "नियम जानते हैं", "नियमित खिलाड़ी", "मज़बूत खिलाड़ी", "मज़बूत खिलाड़ी"], "lvdt": "सभी कोर · {s} सेकंड/चाल"}, "ar": {"kyu": "{n} كيو", "dan": ["1 دان", "2 دان", "3 دان", "4 دان", "5 دان", "6 دان", "7 دان", "8 دان"], "top": ["أقوى الهواة", "الأقوى I", "الأقوى II", "الأقوى III", "الأقوى IV", "الأقوى V"], "lvd": ["جدد على غو", "يعرفون القواعد", "لاعبون منتظمون", "لاعبون أقوياء", "لاعبون أقوياء"], "lvdt": "كل الأنوية · {s} ث/نقلة"}, "ru": {"kyu": "{n} кю", "dan": ["1 дан", "2 дан", "3 дан", "4 дан", "5 дан", "6 дан", "7 дан", "8 дан"], "top": ["Топ-любитель", "Сильнейший I", "Сильнейший II", "Сильнейший III", "Сильнейший IV", "Сильнейший V"], "lvd": ["Впервые в го", "Знают правила", "Постоянные игроки", "Сильные игроки", "Сильные игроки"], "lvdt": "Все ядра · {s} с/ход"}, "zh-TW": {"kyu": "{n}級", "dan": ["初段", "二段", "三段", "四段", "五段", "六段", "七段", "八段"], "top": ["業餘頂尖", "最強 I", "最強 II", "最強 III", "最強 IV", "最強 V"], "lvd": ["第一次下圍棋", "懂規則", "常下棋的人", "高手", "高手"], "lvdt": "全部核心·每手{s}秒"}, "id": {"kyu": "{n} kyu", "dan": ["1 dan", "2 dan", "3 dan", "4 dan", "5 dan", "6 dan", "7 dan", "8 dan"], "top": ["Amatir top", "Terkuat I", "Terkuat II", "Terkuat III", "Terkuat IV", "Terkuat V"], "lvd": ["Baru mengenal Go", "Tahu aturannya", "Pemain rutin", "Pemain kuat", "Pemain kuat"], "lvdt": "Semua inti · {s} dtk/langkah"}, "tr": {"kyu": "{n} kyu", "dan": ["1 dan", "2 dan", "3 dan", "4 dan", "5 dan", "6 dan", "7 dan", "8 dan"], "top": ["Üst düzey amatör", "En güçlü I", "En güçlü II", "En güçlü III", "En güçlü IV", "En güçlü V"], "lvd": ["Go'ya yeni", "Kuralları biliyor", "Düzenli oyuncular", "Güçlü oyuncular", "Güçlü oyuncular"], "lvdt": "Tüm çekirdekler · hamle başı {s} sn"}};
-  // same as go/app.js RANKS (ranks measured against KataGo's human-like model, see go/MODEL_CARD.md)
+  // same as board/go/app.js RANKS (ranks measured against KataGo's human-like model, see board/go/MODEL_CARD.md)
   const RANKS = [null, 'k18', 'k17', 'k16', 'k15', 'k14', 'k13', 'k12', 'k11', 'k10', 'k9', 'k8', 'k7', 'k6', 'k5', 'k4', 'k3', 'k2', 'k1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 't1', 't2', 't3', 't4', 't5', 't6'];
-  const LV_TIME = { 28: 1.25, 29: 2.5, 30: 5, 31: 10, 32: 20 };   // the timed levels 最強 I–V (go/engine.js; here on one thread — the table page is not isolated)
-  const TOP_RT = [2700, 2800, 2900, 3000, 3100, 3200];   // アマ最強, 最強 I–V (= go/app.js TOP_RT)
+  const LV_TIME = { 28: 1.25, 29: 2.5, 30: 5, 31: 10, 32: 20 };   // the timed levels 最強 I–V (board/go/engine.js; here on one thread — the table page is not isolated)
+  const TOP_RT = [2700, 2800, 2900, 3000, 3100, 3200];   // アマ最強, 最強 I–V (= board/go/app.js TOP_RT)
   // 天上 (2026-11-17, common rule: claude/game-conventions-addendum.md「天上レベル」): Lv.1–32 are the levels people play (steps
   // added between the old ones), the levels above are 天上 — the old top levels, beyond what people beat (no rewards). LVX: each
   // level → the engine's own level(s): [a] = that level, [a, b, p] = between a and b (each move the AI plays as b with chance p).
@@ -407,7 +407,7 @@
   function levelInfo0(i, lang) {   // i = 1..32
     const L = LVN[lang] || LVN.en, r = RANKS[i], v = +r.slice(1), rv = r[0] === 'k' ? 1 - v : r[0] === 'd' ? v : 8 + v;
     const name = r[0] === 'k' ? L.kyu.replace('{n}', v) : r[0] === 'd' ? L.dan[v - 1] : L.top[v - 1];
-    return { name, desc: '', rating: rv <= 5 ? 2000 + 100 * rv : rv <= 8 ? 2500 + 50 * (rv - 5) : TOP_RT[rv - 9] /* EGF scale, as go/app.js */, who: LV_TIME[i] ? L.lvdt.replace('{s}', LV_TIME[i]) : L.lvd[rv <= -12 ? 0 : rv <= -6 ? 1 : rv <= 0 ? 2 : rv <= 5 ? 3 : 4] };
+    return { name, desc: '', rating: rv <= 5 ? 2000 + 100 * rv : rv <= 8 ? 2500 + 50 * (rv - 5) : TOP_RT[rv - 9] /* EGF scale, as board/go/app.js */, who: LV_TIME[i] ? L.lvdt.replace('{s}', LV_TIME[i]) : L.lvd[rv <= -12 ? 0 : rv <= -6 ? 1 : rv <= 0 ? 2 : rv <= 5 ? 3 : 4] };
   }  function levelInfo(n, lang) {   // the levels people see → the engine's (LVX); 天上 above LV_HUMAN
     const x = Object.assign({}, levelInfo0(lvOld(n), lang)), mix = (LVX[n - 1] || []).length > 1; x.rating = x.rating;
     if (n > LV_HUMAN) x.name = tenjoName(n, lang); else if (x.name && /^Lv\.\d+$/.test(x.name)) x.name = 'Lv.' + n; else if (x.name && mix) { const a = x.name, b = levelInfo0(LVX[n - 1][1], lang).name; x.name = /\+$/.test(a) && b ? b + '−' : a + '+'; }

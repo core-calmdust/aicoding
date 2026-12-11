@@ -1,11 +1,11 @@
 /* =====================================================================
    Ugolki (classic 3×3) on the portal.
    · The board card (levels, sides, modes): Lv.1 … Lv.20 with the game's descriptions
-     (ugolki/i18n-ug*.js), ratings = the game's RT_LV (ugolki/app.js).
+     (ugolki/i18n-ug*.js), ratings = the game's RT_LV (board/ugolki/app.js).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D table itself with the full game's
-     rules and AI — ../ugolki/engine.js on the page (steps, jump chains over any piece, the
+     rules and AI — ../board/ugolki/engine.js on the page (steps, jump chains over any piece, the
      race and its end rules: the last-move equaliser, the move-40 home rule, the move-80 count,
-     threefold repetition) and the same file as a Worker (levels 1..20), asked as ugolki/app.js asks it.
+     threefold repetition) and the same file as a Worker (levels 1..20), asked as board/ugolki/app.js asks it.
      Input as on the page: tap a piece, then any square it can reach (a step or the end of a jump chain).
      ctx.mode 'pvp': two players take turns on one device (White first, at the bottom).
      Board and pieces: atlas/models/ugolki.js (Gzhel porcelain).
@@ -13,7 +13,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../ugolki/', VER = '?v=13-v3nn-b3';   // same file / version as ugolki/index.html → shared cache
+  const BASE = '../board/ugolki/', VER = '?v=13-v3nn-b3';   // same file / version as board/ugolki/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.UgolkiEngine) return Promise.resolve(window.UgolkiEngine);
@@ -248,9 +248,9 @@
       refresh(); legal = pos.moves(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; showMarks(); next(); }, wait + 200);
     }
-    /* ---------- puzzle mode (ctx.pz, 2026-11-24 担当D): a position from ugolki/puzzles.json, no AI; atlas/puzzles.js judges each move
+    /* ---------- puzzle mode (ctx.pz, 2026-11-24 担当D): a position from board/ugolki/puzzles.json, no AI; atlas/puzzles.js judges each move
        (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver is the game's own (engine duelGood / duelReply, what
-       ugolki/app.js asks its worker), run in the engine worker. Marks: points [square, 'ok'|'ng'|'hl'|'ring'] or a whole move
+       board/ugolki/app.js asks its worker), run in the engine worker. Marks: points [square, 'ok'|'ng'|'hl'|'ring'] or a whole move
        { m, cls } (a ring on its first square, dots along its path, a disc where it lands). ---------- */
     let pzOn = false, pzJ = 0;
     const pzMk = new TH.Group(); board.add(pzMk);
@@ -300,7 +300,7 @@
       mark: pzMark,
       pos: () => pos ? pos.clone() : null,
       engine: () => E,
-      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what ugolki/app.js accepts)
+      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what board/ugolki/app.js accepts)
       good: (left, mvs) => pzAsk('duel', left, (mvs || moves).slice()).then(r => r && r.list ? r.list.map(x => x.m) : []),
       // the defender's most stubborn reply (engine duelReply: the 2D's), `left` = the attacker's moves left after it
       reply: left => pzAsk('duelReply', left, moves.slice()).then(r => r && r.move != null && r.move >= 0 ? r.move : null),

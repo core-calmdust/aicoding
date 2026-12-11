@@ -1,7 +1,7 @@
 /* =====================================================================
    Xiangqi rules — a guided tour on the 3D table, told by the guide
    character (Shogitsune, visiting shogi's cousin). Built from the full
-   game's hands-on rules (xiangqi/app.js: shared/ruletour.js pages),
+   game's hands-on rules (board/xiangqi/app.js: shared/ruletour.js pages),
    turned into a short scenario on the boxwood board.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }

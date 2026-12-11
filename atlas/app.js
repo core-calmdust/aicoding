@@ -1799,7 +1799,7 @@
     ur: { 1: 'finkel', 2: 'blitz', 3: 'masters' }, senet: { 1: 'std', 2: 'long' }, janggi: { 1: '0', 2: '1', 3: '2', 4: '3' } };
   const kKey = (id, v) => KMAP[id] ? KMAP[id][v] : v;
   let kindsP = null;
-  const kindsLoad = () => kindsP || (kindsP = new Promise(res => { if (window.AtlasKinds) return res(); const sc = document.createElement('script'); sc.src = 'kindart.js?v=2'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
+  const kindsLoad = () => kindsP || (kindsP = new Promise(res => { if (window.AtlasKinds) return res(); const sc = document.createElement('script'); sc.src = 'kindart.js?v=3'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
   const KDICE = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="6" fill="#fff" stroke="#b9ab92" stroke-width="2"/><g fill="#9a8c74"><circle cx="11" cy="11" r="2.3"/><circle cx="21" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="11" cy="21" r="2.3"/><circle cx="21" cy="21" r="2.3"/></g></svg>';   // (a 種目 drawn at random: online レート戦, ad.olKind)
   // the card follows a length / rule the game's own picker chose (CTX.setSize): the selects take the value (a new rule: its own 長さ
   // choices first) and their dressing repaints — the toggle row by hand, the pickers by their change listener
@@ -2329,12 +2329,12 @@
   const OTC = { shogi: [{ id: 'fast', main: 300, byo: 30 }, { id: 'long', main: 600, byo: 30 }, { id: 'blitz', byo: 30 }, { id: 'fis', main: 300, inc: 10 }],
     reversi: [{ id: 'fast', main: 300, byo: 30 }, { id: 'long', main: 600, byo: 30 }, { id: 'blitz', byo: 30 }, { id: 'fis', main: 300, inc: 10 }],   // (reversi/online.js TC — the same four as shogi, 2026-11-13)
     chess: [{ id: 'blitz', main: 180, inc: 2 }, { id: 'rapid', main: 600, inc: 5 }, { id: 'classical', main: 900, inc: 10 }],
-    go: [{ id: '9', size: 9, main: 300, inc: 5 }, { id: '13', size: 13, main: 600, inc: 10 }, { id: '19', size: 19, main: 1200, inc: 15 }],   // (go/online.js: the board size decides the clock)
-    gomoku: [{ id: 'blitz', main: 180, inc: 2 }, { id: 'rapid', main: 600, inc: 5 }, { id: 'classical', main: 900, inc: 10 }],   // (gomoku/online.js TC, 2026-11-13)
+    go: [{ id: '9', size: 9, main: 300, inc: 5 }, { id: '13', size: 13, main: 600, inc: 10 }, { id: '19', size: 19, main: 1200, inc: 15 }],   // (board/go/online.js: the board size decides the clock)
+    gomoku: [{ id: 'blitz', main: 180, inc: 2 }, { id: 'rapid', main: 600, inc: 5 }, { id: 'classical', main: 900, inc: 10 }],   // (board/gomoku/online.js TC, 2026-11-13)
     checkers: [{ id: 'english', main: 300, inc: 5 }],
     xiangqi: [{ id: 'standard', main: 600, inc: 5 }],
-    hex: [{ id: 's9', size: 9, main: 180, inc: 3 }, { id: 's11', size: 11, main: 300, inc: 5 }, { id: 's13', size: 13, main: 420, inc: 5 }],   // (hex/online.js TC: the board size decides the clock, 2026-11-15)
-    backgammon: [{ id: 'g1', main: 180, dly: 12 }] };   // (backgammon/online.js FORMATS.g1: the rated single game without the cube — 12 s free per action, then a 3-minute reserve. Rated games against the AI as well since 2026-11-15: RTG.backgammon)   // (xiangqi/online.js TC: one clock, 2026-11-14)   // (checkers/online.js TC: one clock, 2026-11-14)
+    hex: [{ id: 's9', size: 9, main: 180, inc: 3 }, { id: 's11', size: 11, main: 300, inc: 5 }, { id: 's13', size: 13, main: 420, inc: 5 }],   // (board/hex/online.js TC: the board size decides the clock, 2026-11-15)
+    backgammon: [{ id: 'g1', main: 180, dly: 12 }] };   // (board/backgammon/online.js FORMATS.g1: the rated single game without the cube — 12 s free per action, then a 3-minute reserve. Rated games against the AI as well since 2026-11-15: RTG.backgammon)   // (board/xiangqi/online.js TC: one clock, 2026-11-14)   // (checkers/online.js TC: one clock, 2026-11-14)
   const rtList = (id, opp) => opp === 'online' ? OTC[id] : RTG[id] ? [RTG[id].tc] : null;   // (the AI's rated games: the full game's fixed clock)
   const rtOpp = id => pref[id + ':rtOpp'] === 'online' && !RT_NO_ONLINE[id] && !ol3Soon(id) ? 'online' : 'ai';
   const olNowTxt = id => { let o = null; try { o = JSON.parse(localStorage.getItem(id + '-online-rt') || 'null'); } catch (e) {} if (!o && id !== 'shogi' && !(window.Atlas3D && Atlas3D[id] && Atlas3D[id].online)) return null; return o && o.n > 0 && typeof o.r === 'number' ? 'R ' + o.r : UNPL[lang] || UNPL.en; };   // (null: a game whose full page does not save its online rating yet — no box)
@@ -2392,38 +2392,38 @@
   /* ---------- rated games against the AI on the 3D table (2026-11-10): the same record as the full game (its localStorage store,
      its ladder of level ratings, its placement — shared/placement.js — and Elo K), so a rated game here counts there too ---------- */
   const RTG = {
-    chaturaji: { key: 'aicoding-chaturaji-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 1, tc: { id: 'rt' },   // (chaturaji/app.js RT_LV: the partnership game with stick dice, you + an AI partner against two AIs, no clock)
+    chaturaji: { key: 'aicoding-chaturaji-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 1, tc: { id: 'rt' },   // (board/chaturaji/app.js RT_LV: the partnership game with stick dice, you + an AI partner against two AIs, no clock)
       lv: [0, 600, 675, 740, 800, 845, 885, 920, 960, 1005, 1045, 1085, 1125, 1160, 1195, 1225] },
-    uttt: { key: 'aicoding-uttt-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, inc: 3 },   // (uttt/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-12-05; Lv.1–20 of the 23)
+    uttt: { key: 'aicoding-uttt-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, inc: 3 },   // (board/uttt/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-12-05; Lv.1–20 of the 23)
       lv: [0, 100, 246, 551, 709, 831, 953, 1075, 1172, 1294, 1428, 1562, 1684, 1781, 1879, 1976, 2074, 2171, 2305, 2403, 2500] },
-    breakthrough: { key: 'aicoding-breakthrough-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 8, tc: { id: 'rt', main: 300, inc: 3 },   // (breakthrough/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-12-05; Lv.1–20 of the 23)
+    breakthrough: { key: 'aicoding-breakthrough-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 8, tc: { id: 'rt', main: 300, inc: 3 },   // (board/breakthrough/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-12-05; Lv.1–20 of the 23)
       lv: [0, 100, 256, 395, 534, 681, 858, 1009, 1101, 1236, 1340, 1448, 1493, 1571, 1638, 1742, 1820, 1880, 1972, 2042, 2107] },
-    diamond: { key: 'aicoding-diamond-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 2, tc: { id: 'rt' },   // (diamond/app.js RT_LV: two players, the standard rules, no clock — as the 2D page's rated game)
+    diamond: { key: 'aicoding-diamond-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 2, tc: { id: 'rt' },   // (board/diamond/app.js RT_LV: two players, the standard rules, no clock — as the 2D page's rated game)
       lv: [0, 520, 610, 700, 780, 860, 930, 1000, 1070, 1140, 1210, 1280, 1350, 1420, 1490, 1560, 1630, 1700, 1770, 1840, 1910] },
     shogi: { key: 'shogi-rated-v1', start: 900, flag: 'k', off: 1, from: 0, tc: { id: 'rt', main: 600, byo: 30 },
       lv: [100, 180, 255, 330, 405, 510, 610, 715, 815, 915, 1020, 1120, 1225, 1325, 1430, 1530, 1630, 1735, 1835, 1910, 1990, 2090, 2195, 2295, 2400, 2500, 2700, 2800, 2900, 3000] },
     reversi: { key: 'reversi-rated-v1', start: 1000, flag: 'lvV', off: 0, from: 1, tc: { id: 'rt', main: 600, byo: 30 },   // (reversi/index.html RT_LV / RT_CLOCK)
       lv: (window.Atlas3D && Atlas3D.reversi && Atlas3D.reversi.ratings) || [0, 100, 150, 225, 300, 390, 515, 630, 705, 780, 860, 945, 1070, 1165, 1260, 1360, 1460, 1585, 1710, 1805, 1900, 1990, 2080, 2145, 2210, 2270, 2310, 2400, 2500, 2700, 2800, 2900, 3000, 3100, 3200, 3300, 3400], flagV: 4 },   // (= RT_LV, Lv.1–28 since #1692)
-    go: { key: 'aicoding-go-rated', start: 1000, flag: 'k3', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, byo: 20 },   // (go/app.js RT_STORE / RT_LV (EGF) / RT_SIZE 9 / RT_CLOCK, 2026-11-13)
+    go: { key: 'aicoding-go-rated', start: 1000, flag: 'k3', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, byo: 20 },   // (board/go/app.js RT_STORE / RT_LV (EGF) / RT_SIZE 9 / RT_CLOCK, 2026-11-13)
       lv: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1850, 1900, 1950, 2000, 2050, 2100, 2150, 2200, 2250, 2300, 2350, 2400, 2450, 2500, 2700, 2800, 2900, 3000, 3100] },
-    xiangqi: { key: 'aicoding-xiangqi-rated', start: 1000, flag: 'k', off: 0, from: 1, tc: { id: 'rt', main: 600, inc: 5 },   // (xiangqi/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-14)
+    xiangqi: { key: 'aicoding-xiangqi-rated', start: 1000, flag: 'k', off: 0, from: 1, tc: { id: 'rt', main: 600, inc: 5 },   // (board/xiangqi/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-14)
       lv: [0, 100, 195, 355, 485, 625, 820, 985, 1155, 1280, 1530, 1635, 1695, 1805, 1925, 2065, 2165, 2205, 2230, 2430, 2500] },
     checkers: { key: 'aicoding-checkers-rated', start: 1000, flag: 'k', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (checkers/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-14)
       lv: [0, 100, 255, 410, 570, 725, 880, 1040, 1195, 1350, 1505, 1660, 1820, 1975, 2075, 2150, 2225, 2290, 2350, 2440, 2500] },
-    gomoku: { key: 'aicoding-gomoku-rated', start: 1000, flag: 'k', off: 0, from: 1, size: 1, tc: { id: 'rt', main: 600, inc: 5 },   // (gomoku/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-13)
+    gomoku: { key: 'aicoding-gomoku-rated', start: 1000, flag: 'k', off: 0, from: 1, size: 1, tc: { id: 'rt', main: 600, inc: 5 },   // (board/gomoku/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-13)
       lv: [0, 100, 200, 305, 405, 510, 610, 715, 815, 915, 1020, 1120, 1225, 1325, 1430, 1530, 1685, 1885, 2090, 2295, 2500] },
-    hex: { key: 'aicoding-hex-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 11, tc: { id: 'rt', main: 300, inc: 3 },   // (hex/app.js RT_STORE / RT_LV / rtClock: 11×11 with the swap rule, 5 min + 3 s, 2026-11-15)
+    hex: { key: 'aicoding-hex-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 11, tc: { id: 'rt', main: 300, inc: 3 },   // (board/hex/app.js RT_STORE / RT_LV / rtClock: 11×11 with the swap rule, 5 min + 3 s, 2026-11-15)
       lv: [0, 100, 270, 440, 695, 950, 1205, 1510, 1705, 1805, 1950, 2015, 2075, 2130, 2160, 2190, 2220, 2285, 2345, 2405, 2500] },
     tafl: { key: 'aicoding-tafl-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 11, randSide: true, tc: { id: 'rt', main: 420, inc: 4 },   // (tafl/app.js RT_STORE / RT_LV / RT_CLOCK: Copenhagen, sides at random, 7 min + 4 s, 2026-11-15)
       lv: [0, 100, 230, 340, 470, 560, 655, 735, 810, 920, 1050, 1135, 1255, 1330, 1400, 1505, 1620, 1735, 1850, 1965, 2035, 2105, 2240, 2320, 2400, 2500, 2700, 2800, 2900, 3000, 3100],
       adj: (lv, side) => { const A = [0, 30, 30, 30, 30, 70, 70, 70, 70, 70, 200, 350]; const a = A[Math.max(1, Math.min(11, lv || 1))]; return side === 2 ? a : -a; } },   // (RT_SIDE: the defenders are expected to score more)
-    morris: { key: 'aicoding-morris-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, inc: 3 },   // (morris/index.html RT_STORE / RT_LV / RT_CLOCK: Nine Men's Morris, 5 min + 3 s, 2026-11-16)
+    morris: { key: 'aicoding-morris-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, inc: 3 },   // (board/morris/index.html RT_STORE / RT_LV / RT_CLOCK: Nine Men's Morris, 5 min + 3 s, 2026-11-16)
       lv: [0, 100, 325, 825, 1270, 1550, 1665, 1830, 2080, 2335, 2500, 2700] },
-    connect4: { key: 'c4-rated-v1', start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' },   // (connect4/rated.js RT_STORE / RT_LV, no clock, 2026-11-15)
+    connect4: { key: 'c4-rated-v1', start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' },   // (board/connect4/rated.js RT_STORE / RT_LV, no clock, 2026-11-15)
       lv: [0, 100, 610, 1115, 1435, 1995, 2100, 2205, 2500, 2700] },
-    amazons: { key: 'aicoding-amazons-rated', start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (amazons/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-11-15)
+    amazons: { key: 'aicoding-amazons-rated', start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (board/amazons/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-11-15)
       lv: [0, 100, 165, 280, 395, 435, 470, 560, 695, 830, 970, 1110, 1200, 1250, 1290, 1445, 1590, 1740, 1920, 2155, 2295, 2385, 2450, 2500, 2565, 2615, 2815, 2915, 3015] },
-    backgammon: { key: 'aicoding-backgammon-v2-rated', start: 1000, flag: 'v', flagV: 1, off: 0, from: 1, tc: { id: 'rt' },   // (backgammon/app.js RT_STORE / rt-levels.js, 2026-11-15: one game without the cube, no clock — as the full game's rated game against the AI)
+    backgammon: { key: 'aicoding-backgammon-v2-rated', start: 1000, flag: 'v', flagV: 1, off: 0, from: 1, tc: { id: 'rt' },   // (board/backgammon/app.js RT_STORE / rt-levels.js, 2026-11-15: one game without the cube, no clock — as the full game's rated game against the AI)
       lv: [0, 400, 1035, 1350, 1600, 1730, 1800, 1840, 1850, 1890, 1900] },
     chess: { key: 'aicoding-chess-rated', start: 1000, flag: 'lvv', off: 0, from: 1, tc: { id: 'rt', main: 600, inc: 5 },
       lv: [0, 100, 245, 385, 460, 530, 600, 675, 770, 865, 985, 1105, 1180, 1250, 1345, 1440, 1535, 1635, 1730, 1850, 1970, 2105, 2195, 2300, 2400, 2500, 2700, 2800, 2900, 3000, 3100, 3200, 3300, 3400] },
@@ -2455,13 +2455,13 @@
     "cube4": [0, 100, 250, 400, 560, 730, 900, 1100, 1350, 1650, 1950, 2250, 2500],
     "icereversi": [0, 300, 515, 640, 775, 830, 885, 985, 1090, 1165, 1245, 1350, 1450, 1495, 1540, 1580, 1615, 1725, 1830, 1915, 2000],   // (2026-12-09: from the levels' win rates, CPU vs CPU — claude/icereversi-spec.md)
     "golf": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
-    "molereversi": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100]   // (2026-12-10: the levels were set to equal steps by AI-vs-AI ratings — molereversi/tools/ladder.js)
+    "molereversi": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100]   // (2026-12-10: the levels were set to equal steps by AI-vs-AI ratings — board/molereversi/tools/ladder.js)
   };
   Object.keys(OWN_LV).forEach(id => { if (!RTG[id]) RTG[id] = { key: 'atlas-rated-' + id, start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' }, lv: OWN_LV[id], own: true }; });
   // (online rated games exist only where the full game or the adapter has them: the rest offer the AI alone)
   const SOON = { ja: 'オンライン（準備中）', en: 'Online (soon)', zh: '在线（准备中）', 'zh-TW': '線上（準備中）', ko: '온라인 (준비 중)', es: 'En línea (pronto)', fr: 'En ligne (bientôt)', pt: 'Online (em breve)', de: 'Online (bald)', hi: 'ऑनलाइन (जल्द)', ar: 'عبر الإنترنت (قريبًا)', ru: 'Онлайн (скоро)', id: 'Online (segera)', tr: 'Çevrim içi (yakında)' };
-  // dominoes (2026-11-30): the rated game is 2 players, Block to 100 — the 2D page (domino/) keeps the same record; the levels' ratings
-  // from domino/tools/arena.js (matches, Bradley–Terry), on the common scale (a game of luck: no 天上, 400 → 1900)
+  // dominoes (2026-11-30): the rated game is 2 players, Block to 100 — the 2D page (card/domino/) keeps the same record; the levels' ratings
+  // from card/domino/tools/arena.js (matches, Bradley–Terry), on the common scale (a game of luck: no 天上, 400 → 1900)
   RTG.domino = { key: 'aicoding-domino-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 22, tc: { id: 'rt' }, own: true,
     lv: [0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900] };
   RTG.hitblow.randSide = true; RTG.cube4.randSide = true;   // (立体四目並べ: the first player has the edge — sides at random, 2026-11-30)   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)

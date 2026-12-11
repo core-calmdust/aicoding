@@ -1,6 +1,6 @@
 /* =====================================================================
    Amazons on the 3D table — two boards (Table3D.BOARDS.amazons, the full game's design tab / the portal's 盤 row):
-   · 'temple' (the default) the Temple of Themiscyra: the 2D page's marble board (amazons/img/bd-temple.webp, Carrara and
+   · 'temple' (the default) the Temple of Themiscyra: the 2D page's marble board (board/amazons/img/bd-temple.webp, Carrara and
               verde antico squares with gold joints) on a polished slab framed in cream marble (fr-temple.webp), standing on
               a two-step stylobate like a temple's floor;
    · 'ruins'  the jungle ruins: the dressed stones of bd-ruins.webp, each one a block with a sunken joint (a normal map), on a
@@ -35,7 +35,7 @@
   const N = 10, BX = .45, BZ = .8, TH = .42, RAD = .36, R = .36;
   const W = N + 2 * BX, H = N + 2 * BZ;
   const LOOKS = ['temple', 'ruins', 'krater', 'navy', 'camp', 'minimal'], SETS = ['statue', 'archer', 'bronze', 'totem', 'jade', 'pottery'];
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../amazons/img/', s).href; } catch (e) {} return '../amazons/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/amazons/img/', s).href; } catch (e) {} return '../board/amazons/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   function phys(o) {

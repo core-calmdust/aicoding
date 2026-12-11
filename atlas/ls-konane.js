@@ -1,8 +1,8 @@
 /* =====================================================================
    Kōnane — the lessons on the 3D board (atlas/lessons3d.js DATA.konane, 2026-11-25 担当C).
-   konane/lessons.json (the same file as the 2D lessons, progress the full game's 'aicoding-konane-lessons' { id: { best, clear } }),
+   board/konane/lessons.json (the same file as the 2D lessons, progress the full game's 'aicoding-konane-lessons' { id: { best, clear } }),
    told by パパモー (Papamoo, a living papamū board, the guide of atlas/rules/konane.js and the 3D puzzles atlas/games/konane-pz.js).
-   Every reason is a fact of the board, read by konane/ls-facts.js (the 2D and tools/lesson-verify-konane.js read the same):
+   Every reason is a fact of the board, read by board/konane/ls-facts.js (the 2D and tools/lesson-verify-konane.js read the same):
    a jump stopped after one stone though it could go on, what follows a landing square (the board's edge, your own stone, an empty
    square, an enemy stone with no empty square behind), the opponent's jumps left after a move.
    No coordinates on the 3D board: the answer is the green move, yours the red one, one of the opponent's jumps still left gold.
@@ -87,7 +87,7 @@
       tailN: ['金の手のあとも、きみの跳べる手は{e}通り残る。でもどれを選んでも、先に跳べなくなるのはきみ。緑の手なら勝てたんだ。', 'そのあときみにも{e}通りの跳ぶ手があるけど、相手が正しく応じれば先に手がなくなるのはきみ。勝てるのは緑の手だけだよ。', 'きみの跳べる手は{e}通り。でもどれも相手に返されて負けになるんだ。緑の手が勝ちの手だよ。', '残るきみの手は{e}通り。最後まで読むと、どの道でも相手が最後に跳ぶんだ。緑を選べば逆だったよ。', '{e}通りの手が残るけど、相手の返しがぜんぶ用意されているから負けなんだ。勝ちにつながるのは緑の手だけ。'],
     },
   };
-  // other languages: the 2D words (konane/i18n-kn-more.js ls.b_double.* / ls.b_win.*), the moves named by their marks
+  // other languages: the 2D words (board/konane/i18n-kn-more.js ls.b_double.* / ls.b_win.*), the moves named by their marks
   const SPOT = k => `<i class="ls-spot ${k}"></i>`;
   function voice(seed) {   // each list in its own order per lesson (a seeded shuffle), a line never twice in a lesson while unused ones are left
     const used = new Set(), perm = new Map();
@@ -106,8 +106,8 @@
       LKEY: 'aicoding-konane-lessons', data: null, I: null, JA, READY, kindOf,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../konane/lessons.json?v=9'), ld('../konane/i18n-kn.js?v=3'), ld('../konane/i18n-kn-more.js?v=9'),
-          loadJs('../konane/engine.js?v=10-v3nn', () => !!window.KonaneEngine).then(() => loadJs('../konane/ls-facts.js?v=5', () => !!window.KonaneLsFacts))])
+        return this.p || (this.p = Promise.all([getJ('../board/konane/lessons.json?v=9'), ld('../board/konane/i18n-kn.js?v=3'), ld('../board/konane/i18n-kn-more.js?v=9'),
+          loadJs('../board/konane/engine.js?v=10-v3nn', () => !!window.KonaneEngine).then(() => loadJs('../board/konane/ls-facts.js?v=5', () => !!window.KonaneLsFacts))])
           .then(([d, a, b]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) { console.warn('[lessons3d] konane texts', e); } }
             this.I = w.I18N; this.data = d; return this; })
           .catch(e => { this.p = null; throw e; }));
@@ -153,7 +153,7 @@
         return { id, title: T('title'), intro: ja ? JA.intro[id] : T('intro'), ramp: null, RU: () => '', probs,
           save: pts => { const pr = J(this.LKEY, {}), o = pr[id] || { best: 0, clear: false }, pass = pts >= 75; pr[id] = { best: Math.max(o.best || 0, pts), clear: !!o.clear || pass }; put(this.LKEY, pr); return pass; } };
       },
-      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= konane/app.js problemPoints: a move in ok is right)
+      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= board/konane/app.js problemPoints: a move in ok is right)
       introPos(c) { const s = this.data.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: P.s.side, lock: true } } : null; },
     };
     return D;

@@ -1,7 +1,7 @@
 # ドミノ（domino）仕様
 
-世界のボドゲ大百科の新作（2026-11-30 公開、**ALPHA**（2026-11-30 ユーザー：新作は ALPHA から。addendum どおり）、タグ「定番」）。ダブルシックス28枚のドミノ。**大百科の3D卓が本体**（麻雀・ルドーと同じ形のカード）で、2D版 `domino/` もある。
-URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 https://core-calmdust.github.io/aicoding/domino/
+世界のボドゲ大百科の新作（2026-11-30 公開、**ALPHA**（2026-11-30 ユーザー：新作は ALPHA から。addendum どおり）、タグ「定番」）。ダブルシックス28枚のドミノ。**大百科の3D卓が本体**（麻雀・ルドーと同じ形のカード）で、2D版 `card/domino/` もある。
+URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 https://core-calmdust.github.io/aicoding/card/domino/
 品質の採点は `claude/domino-quality.md`。
 
 ## ルール（出典：pagat.com の各ページ（Draw / Block / All Fives / Partnership）、en/ja Wikipedia「Dominoes」）
@@ -23,29 +23,29 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 ## 構成
 | ファイル | 役割 |
 |---|---|
-| `domino/engine.js` | ルール（`RULES`）・試合・ハンド・合法手・置く・得点（`settle`）。DOMなし、Node でも require 可（`window.DominoEngine`） |
-| `domino/ai-worker.js` | AI を Web Worker で動かす（`DominoAI.chooseAsync`・`rankAsync` が使う） |
-| `domino/ai.js` | AI（20段階、下記）・見えない牌の推定（`beliefs`）・決定化サンプリング（`sample`）・コーチの評価（`rank`） |
-| `domino/solver.js` | 全部見えている局面の厳密解（詰めドミノ・レッスンの検証、`need`・`pts`・`rank`・`rankDiff`） |
-| `domino/layout.js` | 列の並べ方（端で折り返す蛇行、ダブル横向き、スピナー十字、卓 24×16 の内側に収める） |
-| `domino/i18n.js`・`i18n-more.js` | 文言（ja・en ／ 残り12言語）。`DOMINO_I18N.t(lang, key, vars)` |
-| `domino/puzzles-data.js`・`puzzles.js` | 詰めドミノ200問（生成物）と一覧・進み・今日の一問 |
-| `domino/lessons-data.js`・`lessons.js` | レッスン8本（生成物）と採点 |
-| `domino/index.html`・`app.js`・`app.css`・`tiles2d.js`・`rated.js`・`rules.js` | 2D版（SVGの牌、レート戦、RuleTour） |
+| `card/domino/engine.js` | ルール（`RULES`）・試合・ハンド・合法手・置く・得点（`settle`）。DOMなし、Node でも require 可（`window.DominoEngine`） |
+| `card/domino/ai-worker.js` | AI を Web Worker で動かす（`DominoAI.chooseAsync`・`rankAsync` が使う） |
+| `card/domino/ai.js` | AI（20段階、下記）・見えない牌の推定（`beliefs`）・決定化サンプリング（`sample`）・コーチの評価（`rank`） |
+| `card/domino/solver.js` | 全部見えている局面の厳密解（詰めドミノ・レッスンの検証、`need`・`pts`・`rank`・`rankDiff`） |
+| `card/domino/layout.js` | 列の並べ方（端で折り返す蛇行、ダブル横向き、スピナー十字、卓 24×16 の内側に収める） |
+| `card/domino/i18n.js`・`i18n-more.js` | 文言（ja・en ／ 残り12言語）。`DOMINO_I18N.t(lang, key, vars)` |
+| `card/domino/puzzles-data.js`・`puzzles.js` | 詰めドミノ200問（生成物）と一覧・進み・今日の一問 |
+| `card/domino/lessons-data.js`・`lessons.js` | レッスン8本（生成物）と採点 |
+| `card/domino/index.html`・`app.js`・`app.css`・`tiles2d.js`・`rated.js`・`rules.js` | 2D版（SVGの牌、レート戦、RuleTour） |
 | `atlas/models/domino.js` | 3Dの牌6種・卓6種（`Table3D.domino`）、展示用 `MODELS.domino` |
 | `atlas/games/domino.js` | 3D卓の対局（`Atlas3D.domino`、MXカード：AI・レート戦・パズル・レッスン） |
 | `atlas/rules/domino.js` | 3Dルールコース（10ページ、14言語、案内役ピプルカ）。レッスンの3D版もこの卓で動かす |
-| `domino/tools/` | `test.js`（単体＋乱数対局）・`arena.js`（強さ）・`duel.js`・`gen_puzzles.js`・`gen_lessons.js`・`verify.js`（パズル・レッスン・14言語の検査）・`timing.js`（AIの1手の時間）・`pw/run.js`（playwright）・`thumbs.html`（サムネイル） |
+| `card/domino/tools/` | `test.js`（単体＋乱数対局）・`arena.js`（強さ）・`duel.js`・`gen_puzzles.js`・`gen_lessons.js`・`verify.js`（パズル・レッスン・14言語の検査）・`timing.js`（AIの1手の時間）・`pw/run.js`（playwright）・`thumbs.html`（サムネイル） |
 
 - 台帳：`shared/atlas.js` GAMES（cat card、色 #3b3346、alpha、tags classic/ai/rated/daily/lessons/puzzles/variants/mobile、total pz 200・ls 8）・READ。`atlas/tables3d.js` の BOARDS.domino（`atlas-domino-look`、既定 cafe）・PIECES.domino（`atlas-domino-pc3`、既定 ivory）。`atlas/app.js` の RTG.domino（レート戦）・R3。`atlas/lessons3d.js` に `OWN(id)`（ゲームが自前の3Dレッスンを持つときの口）を足した。
-- アイコン：`images/atlas/domino.webp`（`atlas/icons3d.js` の domino）、`images/icons/domino.svg`、トップ `images/domino.webp`、`atlas/shots/domino.webp`、卓・牌の見本 `atlas/img/board-domino-*.webp`・`pc3-domino-*.webp`（`domino/tools/thumbs.html` で描画）。
+- アイコン：`images/atlas/domino.webp`（`atlas/icons3d.js` の domino）、`images/icons/domino.svg`、トップ `images/domino.webp`、`atlas/shots/domino.webp`、卓・牌の見本 `atlas/img/board-domino-*.webp`・`pc3-domino-*.webp`（`card/domino/tools/thumbs.html` で描画）。
 
 ## 3D卓
 - 牌：角を丸めた厚みのある牌（幅 .44・長さ .88・厚み .19）、中央の仕切り線と鋲、ピップは凹み。6種（象牙風・黒檀に象嵌・カリブのカフェ（色ピップ）・2層アクリル・ベークライト・大理石と金）。
 - 卓：カフェ・緑のラシャ・ウォルナット・革のマット・タラベラタイル・スレート。
 - 置く：手から持ち上がって弧を描き、着地で小さく跳ねて「カチッ」（合成音）。引く・パス・得点（端が光り点が浮かぶ）・ハンドの終わりに手牌が起きて目を数える。手番の席が光り、出せる牌が浮く。置ける端は緑の印。
 
-## AI（`domino/ai.js` LEVELS）
+## AI（`card/domino/ai.js` LEVELS）
 | Lv | 中身 |
 |---|---|
 | 1 | 70% で一番軽い牌（重い牌を抱える初心者）、残りはでたらめ |
@@ -54,7 +54,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 | 8〜11 | ＋推定：パス・引いた記録から相手が持っていない数字を割り出し、その数字で端を止める・パートナーを助ける・オールファイブで相手の返しを見る |
 | 12〜20 | 決定化モンテカルロ（PIMC）：推定に合う相手の手を作り（4〜120通り）、各候補手を最後までプレイアウトして平均。標本が少ないうちはヒューリスティックの評価を事前分布として足す（重み 9/√標本数、2026-11-30：Lv.12 が Lv.10 より弱かった逆転を直した） |
 
-強さの実測（2026-11-30 第2版。`node domino/tools/arena.js 250 block 2 1,3,6,9,12,15,18,20 match`：2人ブロック、100点先取の試合を**各組250試合**、席と配牌を入れかえ。Bradley–Terry Elo、Lv.1＝0）：
+強さの実測（2026-11-30 第2版。`node card/domino/tools/arena.js 250 block 2 1,3,6,9,12,15,18,20 match`：2人ブロック、100点先取の試合を**各組250試合**、席と配牌を入れかえ。Bradley–Terry Elo、Lv.1＝0）：
 
 | Lv | 1 | 3 | 6 | 9 | 12 | 15 | 18 | 20 |
 |---|---|---|---|---|---|---|---|---|
@@ -63,17 +63,17 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 - 隣の組の勝率（250試合、標準誤差 約3%）：Lv.15 対 Lv.18 は下位の負け越し、Lv.18 対 Lv.20 40.8%、Lv.15 対 Lv.20 35.6%。逆転なし。
 - オールファイブ2人（250点、各組120試合）：Lv.1 0・Lv.6 815・Lv.11 952・Lv.16 1072・Lv.20 1150。ペア戦（100点、各組100試合）：Lv.1 0・Lv.6 384・Lv.11 507・Lv.16 692・Lv.20 777。どちらも単調。
 - **推定の効果**（同じモンテカルロで、相手の手を推定に合わせて作るか、でたらめに配るか。`arena.js` のレベル名に n を付けると推定なし）：2人ブロック Lv.12 対 Lv.12n 58.3%（400試合）、Lv.20 対 Lv.20n 58.0%（300試合）＝約 +57 Elo。オールファイブ Lv.16 対 Lv.16n 50.3%（300試合）＝差なし（得点は手番ごとの5の倍数が中心で、相手の持っていない数字の情報が効きにくい）。
-- 1手の時間（`node domino/tools/timing.js 40 20 700`、他の処理を止めて計測。ゲームと同じ打ち切り 0.7 秒）：Lv.20 の平均／99%点／最大 = ドロー 17/108/190 ms・ブロック 12/65/259 ms・オールファイブ 48/247/519 ms・ペア戦 27/140/207 ms。打ち切りは標本の途中でも効く（途中の標本は捨てる）。さらに Lv.12 以上の着手・コーチ・ヒントは **Web Worker**（`domino/ai-worker.js`、`DominoAI.chooseAsync`・`rankAsync`）で計算し、画面は止まらない（計算中のフレーム間隔 17〜36 ms を実測）。ワーカーが使えない環境では同じ計算を少し遅らせてページ上で行う。
+- 1手の時間（`node card/domino/tools/timing.js 40 20 700`、他の処理を止めて計測。ゲームと同じ打ち切り 0.7 秒）：Lv.20 の平均／99%点／最大 = ドロー 17/108/190 ms・ブロック 12/65/259 ms・オールファイブ 48/247/519 ms・ペア戦 27/140/207 ms。打ち切りは標本の途中でも効く（途中の標本は捨てる）。さらに Lv.12 以上の着手・コーチ・ヒントは **Web Worker**（`card/domino/ai-worker.js`、`DominoAI.chooseAsync`・`rankAsync`）で計算し、画面は止まらない（計算中のフレーム間隔 17〜36 ms を実測）。ワーカーが使えない環境では同じ計算を少し遅らせてページ上で行う。
 - 第1版（各組100試合、Lv.1〜20 の偶数）：0・276・456・569・702・835・875・922・966・1024・1093・1119（Lv.1・2・3・4・6…20）。
 
-レート戦（2人ブロック・100点）の AI のレート `RT_LV`（`domino/rated.js`・`atlas/app.js` RTG.domino）は上の Elo を 400〜1900 に写したもの（測っていないレベルは間を直線で補う）：`[0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900]`。
+レート戦（2人ブロック・100点）の AI のレート `RT_LV`（`card/domino/rated.js`・`atlas/app.js` RTG.domino）は上の Elo を 400〜1900 に写したもの（測っていないレベルは間を直線で補う）：`[0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900]`。
 
-## 詰めドミノ（200問、`node domino/tools/gen_puzzles.js 50`）
+## 詰めドミノ（200問、`node card/domino/tools/gen_puzzles.js 50`）
 - 全員の手が見えていて、誰も引かない局面。4テーマ×50問：**出し切れ**（ブロック2人：パスせず全部出す）・**止めて勝て**（ブロック2人：上がるか止めて目で勝つ）・**最大得点**（オールファイブ2人・山なし：次の2〜3手番で X 点以上）・**ペアで上がれ**（ペア戦：自分のチームが先に上がる）。
-- 全問ソルバーで検証：基準手数以内にどの守りでも達成できる、合法手3つ以上でうまくいくのは半分以下、一番重い牌を出すだけでは解けない、同じ局面なし、10問ずつのステージで易→難（`node domino/tools/verify.js puzzles`）。
+- 全問ソルバーで検証：基準手数以内にどの守りでも達成できる、合法手3つ以上でうまくいくのは半分以下、一番重い牌を出すだけでは解けない、同じ局面なし、10問ずつのステージで易→難（`node card/domino/tools/verify.js puzzles`）。
 - 進み `aicoding-domino-puzzles`、今日の一問 `aicoding-domino-daily`。途中で「ミス」とは言わない（基準手数まで指せる）。★は手数と正解で3段階。
 
-## レッスン（8本、`node domino/tools/gen_lessons.js`）
+## レッスン（8本、`node card/domino/tools/gen_lessons.js`）
 数字を合わせる・重い牌から・ダブルは早めに・次の手を残す・相手を止める・5の倍数を作る・点を返さない・パートナーと勝つ。各本「考え方 → 例題 → 5問」、満点20・合格75%。答えはソルバー（`rankDiff`：両者最善でのハンドの最終点差）で唯一の最善、2番目より2点以上よい（1本目だけは合う牌すべてが正解）。不正解の理由は盤の事実（`lw.*`）。進み `aicoding-domino-lessons`。
 
 ## アトラモ（AIのボス、2026-12-05 ゴルフ水準に作り直し）
@@ -106,9 +106,9 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 - 引けるのは：ドローのルール・最初の1枚（親の手）以外・山が3枚以上（最後の2枚は引かない、pagat）。引いた後も出せるなら出すかもう1枚引くかを選べる。
 - 出せたのに引いた記録は `free: true` を付け、AI の「この数字を持っていない」推定には使わない（引いた＝持っていない、とは言えないため）。
 - AI：引く手の評価は −3（出す手より基本は低い）。モンテカルロ（Lv.13〜）は引く手も候補に入れて読む。Lv.1 は出せる牌があれば出す。
-- 実測（`node domino/tools/arena.js 200 free 20 20p`、`p`＝出せるときは引かない Lv.20）：引ける Lv.20 が **63%**。2D版の助言（コーチ）とヒントも「引くのが一番」を出せる。
+- 実測（`node card/domino/tools/arena.js 200 free 20 20p`、`p`＝出せるときは引かない Lv.20）：引ける Lv.20 が **63%**。2D版の助言（コーチ）とヒントも「引くのが一番」を出せる。
 
-## メキシカン・トレイン（2026-11-30 第3版、`domino/mexican.js`）
+## メキシカン・トレイン（2026-11-30 第3版、`card/domino/mexican.js`）
 出典：pagat.com「Mexican Train」、en Wikipedia「Mexican Train」。大百科の卓の種類 62〜68（2〜8人）。3D卓のみ（2D版からは案内リンク）。
 - 牌：ダブル12の91枚。各ラウンドのエンジン（駅の中央のダブル）は 12-12→11-11→…→0-0 の13ラウンド（短縮：7ラウンド・4ラウンドも選べる）。エンジンは配る前に抜く。
 - 配る枚数：2〜4人 15枚、5〜6人 12枚、7〜8人 10枚。残りは山。最初の手番はラウンドごとに左へ回る。
@@ -117,11 +117,11 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 - ダブル：置いたら同じ人がもう1枚置ける。ダブルは**覆う**（次の牌を付ける）まで、全員その線路にしか置けない（覆えない人は引く→だめならパスして印）。山が尽きても覆えなければ、全員パスで行き詰まり。
 - ラウンドの終わり：誰かが手を出し切る、または山がなく全員続けてパス。残りの目の合計を各自の点に足す（0-0 は0点）。全ラウンド後に合計が一番少ない人が勝ち。
 - 3D卓（`atlas/games/domino-mt.js`）：左端に駅（エンジン）、上の段がメキシカン・トレイン、自分の汽車が一番下、その間に他の人。段ごとに色の帯と名札、線路の左に印の機関車（付いている＝開いている）。覆う必要のあるダブルは赤い帯。縦長スマホ（390×844・360×740）でも卓全体が画面内（ランダム 3,000 局面で外にはみ出す牌 0）。
-- AI（`domino/mexai.js`）：自分の汽車の一番長いつながり（プラン）を守る・覆えるダブルを優先・他人の「持っていない数字」（引いた・パスの記録）を読む・山の残りから相手の手をサンプリング。Lv.12〜20 はモンテカルロ（4〜70回、手の評価を事前分布に）。Web Worker で動き、Lv.20 は平均 65 ms・最大 255 ms。
-- 実測（`node domino/tools/marena.js`、4人で Lv.8 の3人と 200 ラウンド、Lv.8 との差の平均点・少ないほど強い、±約2.5）：Lv.1 +33.1、Lv.4 +7.4、Lv.8 +0.5、Lv.11 −1.0、Lv.14 −0.8、Lv.17 −6.8、Lv.20 −6.7。
-- 詰め（`node domino/tools/gen_mtpuzzles.js`→`mexpuzzles-data.js`、60問、パズルのテーマ「メキシカン・トレイン」）：2人、決まった手数以内に上がる。相手の応手はソルバー（`mexsolver.js`）の最善の守り。`verify.js` で全問が基準手数以内に上がれること・答えが正しいことを確認。
+- AI（`card/domino/mexai.js`）：自分の汽車の一番長いつながり（プラン）を守る・覆えるダブルを優先・他人の「持っていない数字」（引いた・パスの記録）を読む・山の残りから相手の手をサンプリング。Lv.12〜20 はモンテカルロ（4〜70回、手の評価を事前分布に）。Web Worker で動き、Lv.20 は平均 65 ms・最大 255 ms。
+- 実測（`node card/domino/tools/marena.js`、4人で Lv.8 の3人と 200 ラウンド、Lv.8 との差の平均点・少ないほど強い、±約2.5）：Lv.1 +33.1、Lv.4 +7.4、Lv.8 +0.5、Lv.11 −1.0、Lv.14 −0.8、Lv.17 −6.8、Lv.20 −6.7。
+- 詰め（`node card/domino/tools/gen_mtpuzzles.js`→`mexpuzzles-data.js`、60問、パズルのテーマ「メキシカン・トレイン」）：2人、決まった手数以内に上がる。相手の応手はソルバー（`mexsolver.js`）の最善の守り。`verify.js` で全問が基準手数以内に上がれること・答えが正しいことを確認。
 - 読み込み（2026-12-01）：大百科ではメキシカン・トレインのファイル（`mexican.js`・`mexai.js`・`mexsolver.js`・`mexlessons-data.js`・`mexlearn.js`・`i18n-mt/<言語>.js`・`atlas/games/domino-mt.js`）を `atlas/lazy.js` の `domino-mt` グループに分け、その種目・そのレッスンを始めたときだけ読む（`atlas/games/domino.js` の `deferred()`：読み終わるまで卓の api は代役）。詰め（`mexpuzzles-data.js`）は一覧に出すため本体側。
-- 文（2026-12-01）：`domino/i18n-more.js`（2D版はこれを丸ごと読む）からメキシカン・トレインの文を `domino/i18n-mt.js` に分けた。大百科は `node domino/tools/i18n-split.js` が作る言語ごとのファイル `domino/i18n-more/<言語>.js`・`domino/i18n-mt/<言語>.js` のうち ja・en・ページの言語だけを読む（`lazy.js` のパスの `{lang}`）。言語を切り替えたら、その言語のファイルを初めて使うときに読む（それまでは英語）。どちらかの元ファイルを変えたらツールを実行し、`lazy.js` の該当の `?v=` と `atlas/games/domino.js` の `I18N_V` を上げる。
+- 文（2026-12-01）：`card/domino/i18n-more.js`（2D版はこれを丸ごと読む）からメキシカン・トレインの文を `card/domino/i18n-mt.js` に分けた。大百科は `node card/domino/tools/i18n-split.js` が作る言語ごとのファイル `card/domino/i18n-more/<言語>.js`・`card/domino/i18n-mt/<言語>.js` のうち ja・en・ページの言語だけを読む（`lazy.js` のパスの `{lang}`）。言語を切り替えたら、その言語のファイルを初めて使うときに読む（それまでは英語）。どちらかの元ファイルを変えたらツールを実行し、`lazy.js` の該当の `?v=` と `atlas/games/domino.js` の `I18N_V` を上げる。
 - 大百科で読む大きさ：本体 約380〜400KB（言語による）、メキシカン・トレイン 約135KB、オンライン 約150KB（キャロムなどと共通の `online3d.js`・`onlinesec.js` を含む）。
 - ルールコース（8ページ、`mexlearn.js`）とレッスン3本（プラン・ダブルを覆う・印の付いた汽車、`gen_mtlessons.js` で 420 回のモンテカルロ×2回で正解の差を確認）。14言語。
 
@@ -130,19 +130,19 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 - 種目（記録の v = tc）：`d100` ドロー 100点先取（既定）・`b100` ブロック 100点先取・`f150` オールファイブ 150点先取。引ける流派はオンラインにはない（出せるなら出す）。
 - 時間：1手 45 秒（持ち時間なし）。時間切れ・接続切れ（45 秒いない）は負け（相手が申し立てる）。途中で卓を離れる＝投了。
 - 再接続：ページを開き直すとロビーが自動で続きの対局に戻り、記録をはじめから読み直して同じ局面になる（自分の鍵は端末の localStorage `dmol:<対局ID>:<ハンド>`）。
-- 手牌を隠す方式：**メンタルポーカー（SRA／Pohlig–Hellman の可換暗号）**、`domino/mpdeal.js`（`DominoMP`）。
+- 手牌を隠す方式：**メンタルポーカー（SRA／Pohlig–Hellman の可換暗号）**、`card/domino/mpdeal.js`（`DominoMP`）。
   - 共通の素数 p（RFC 3526 の 2048 ビット MODP）。各自がハンドごとに秘密の鍵 k（と逆数 d）を端末の中だけで作る（`crypto.getRandomValues`）。牌 t は (t+2)² mod p（平方剰余かどうかで牌が漏れない）。
   - 記録の b（＝A）が全牌を自分の鍵で暗号化して混ぜる→ w（＝B）が重ねて暗号化して混ぜ、b の手（位置 0〜6）から自分の鍵を外して渡す→ b が w の手（7〜13）から外して渡す。各自は自分の鍵を外して自分の牌だけを読む。山は位置 27, 26, … の順に引き、引くたびに相手がその位置から鍵を外す。
   - 出す牌はそのときに公開（牌と山の位置）。ハンドの終わりに双方が鍵 k を公開し、`DominoMP.fastAudit`（d を使わず k で暗号化し直して照合、約8倍速い）で山・鍵外し・出した牌の位置を検算し、さらに本当の配牌で手順を最初から再生して、出せるのに引いた・パスした等も見つける。不正は `dispute`（レート戦は無効）。
-  - 進行の状態機械は `domino/mpgame.js`（`DominoNet`、DOM なし）。相手の手と山は「自分の知らない牌」の仮の牌で表し（裏向きでしか描かない）、鍵が出たら本当のハンドに置き換える。トークン：`A`（山1）`B`（山2＋bの手の鍵外し）`C`（wの手の鍵外し）`P<牌>.<端>.<位置>` `D`（引く）`E`（引いた位置の鍵外し）`X`（パス）`K`（鍵）。記録の nt で次に書く人を指定（引くときは相手→引いた人）。
+  - 進行の状態機械は `card/domino/mpgame.js`（`DominoNet`、DOM なし）。相手の手と山は「自分の知らない牌」の仮の牌で表し（裏向きでしか描かない）、鍵が出たら本当のハンドに置き換える。トークン：`A`（山1）`B`（山2＋bの手の鍵外し）`C`（wの手の鍵外し）`P<牌>.<端>.<位置>` `D`（引く）`E`（引いた位置の鍵外し）`X`（パス）`K`（鍵）。記録の nt で次に書く人を指定（引くときは相手→引いた人）。
 - DB（`shared/flick.database.rules.json`、`secrules.py` の `domino`：host `('flick','domino')`、`state=True`・`xs=True`）：
   - `domino/games/<gid>`：おはじき系と同じ規則（2人だけが書ける、moves は追記のみ・手番の人だけ、時間・投了・時間切れ・放棄・レート精算）。moves は短いトークンだけ（上限 20,000 文字）、`s` は公開の点数。
   - `domino/xs/<gid>/<i>`（新規）：トークン i の長いメッセージ `{ u, d }`。書けるのはその対局の2人だけ・対局中だけ・1回だけ（上書き不可）、`u` は自分の uid、`d` は 24,000 文字まで（最大の B は約 18,000 文字）。読めるのもその2人だけ。対局が終わったら2人のどちらかが丸ごと消せる（クライアントが終局時に消す）。
   - 1ハンドのメッセージは合計約 45KB。
 - 読み込み：ロビー・暗号・進行（`../shared/onlinesec.js`・`online3d.js`・`mpdeal.js`・`mpgame.js`）は `atlas/lazy.js` の `domino-ol` グループで、カードの「レート戦」タブを開いたときに読む（`Atlas3D.domino.online.lazy`）。
 - テスト：
-  - `node domino/tools/mpgametest.js [試合数]` … 2人のシミュレーション（3種目×試合、両者の点が一致・相手の牌が見えない・書き込みに平文の牌がない・大きさが規則内、偽の牌・出せるのにパス・偽の鍵外しを検出）。
-  - `node domino/tools/mpemu.js` … Firebase エミュレータ（firebase-tools、database＋auth）に本物のルールを読ませ、2人の匿名ユーザーで1試合を最後まで（16件：通し対局・第三者は読めない・上書き不可・終局後は書けない・手番違い・他人の名前・大きすぎる書き込みは拒否・終局後に消せる）。手順はファイル先頭。
+  - `node card/domino/tools/mpgametest.js [試合数]` … 2人のシミュレーション（3種目×試合、両者の点が一致・相手の牌が見えない・書き込みに平文の牌がない・大きさが規則内、偽の牌・出せるのにパス・偽の鍵外しを検出）。
+  - `node card/domino/tools/mpemu.js` … Firebase エミュレータ（firebase-tools、database＋auth）に本物のルールを読ませ、2人の匿名ユーザーで1試合を最後まで（16件：通し対局・第三者は読めない・上書き不可・終局後は書けない・手番違い・他人の名前・大きすぎる書き込みは拒否・終局後に消せる）。手順はファイル先頭。
   - ブラウザ：`?mock=1`（`online3d.js` の擬似DB、同じブラウザのタブ間で共有）で2つのタブが部屋を作って参加し、通し対局・途中のリロードからの再開を確認。
 - ユーザーの作業（公開するとき）：`claude/online-security-setup.md` 0.0.2。Flick-Action-Group（`connect4-multiplay`）の Realtime Database →「ルール」に `shared/flick.database.rules.json` を全部貼って公開する。それまでカードのオンラインは「準備中」で選べない。
 

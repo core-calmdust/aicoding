@@ -50,10 +50,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m)
   const open = async (u) => { await page.goto('http://local.test/' + u); await page.waitForTimeout(1600); };
 
   // A. an old まいにち数独 player
-  await open('sudoku/?debug');
+  await open('puzzle/sudoku/?debug');
   const oldSave = { pts: 1000, ptsAll: 5000, icons: Object.assign({}, icons), prof: { name: 'テスト', icon: 480 }, set: {}, daily: {}, col: {}, sp: {}, login: { last: new Date().toLocaleDateString('sv'), n: 1 } };   // today's stamp already taken (gacha-econ), so only the refund moves the coins
   await set({ 'mainichi-sudoku-v1': oldSave });
-  await open('sudoku/?debug');
+  await open('puzzle/sudoku/?debug');
   let S = await get('mainichi-sudoku-v1');
   ok(S.pts === 1000 + exp && S.mig2 && S.mig2.coins === exp && !Object.keys(S.icons).length, 'sudoku: paid ' + exp + ' once ' + JSON.stringify([S.pts, S.mig2, errs]));
   ok(S.prof.ch === SC.GIFT && S.ch[SC.GIFT] === 1, 'sudoku: the gift is the new icon');
@@ -61,11 +61,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m)
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, 'mig-sudoku-pc.png') }); }
   await page.click('#migGet'); await page.waitForTimeout(400);
   S = await get('mainichi-sudoku-v1'); ok(S.mig2.seen === 1 && S.pts === 1000 + exp, 'sudoku: 受け取る only marks it seen');
-  await open('sudoku/?debug'); S = await get('mainichi-sudoku-v1');
+  await open('puzzle/sudoku/?debug'); S = await get('mainichi-sudoku-v1');
   ok(S.pts === 1000 + exp && !(await page.evaluate(() => document.querySelector('#mMig.on') != null)), 'sudoku: reload — no second payment, no second notice');
   // B. the atlas account merge (deep union, numbers max) brings the old characters back
   const merged = Object.assign({}, S, { icons: Object.assign({}, icons), pts: Math.max(S.pts, 1000) });
-  await set({ 'mainichi-sudoku-v1': merged }); await open('sudoku/?debug'); S = await get('mainichi-sudoku-v1');
+  await set({ 'mainichi-sudoku-v1': merged }); await open('puzzle/sudoku/?debug'); S = await get('mainichi-sudoku-v1');
   ok(S.pts === 1000 + exp && !Object.keys(S.icons).length, 'account merge with old characters: dropped, not paid again');
   // C. sudoku's own cloud sync (mergeDB): newer cloud that was never migrated + local migrated
   const r = await page.evaluate(([old, exp]) => {
@@ -92,12 +92,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m)
   // a gacha pull in mathcross (coins through the ledger)
   const before = W1.pts;
   // fold into sudoku
-  await open('sudoku/?debug'); S = await get('mainichi-sudoku-v1');
+  await open('puzzle/sudoku/?debug'); S = await get('mainichi-sudoku-v1');
   ok(S.pts === before && S.ch[SC.index('zerolin')] === 2 && S.ch[SC.index('hoshino')] === 1 && S.prof.ch === SC.index('hoshino') && !(await get('atlas-sudoku-ledger')), 'sudoku: takes the ledger (coins, characters, icon) — the same wallet');
   await open('puzzle/mathcross/'); const W2 = await page.evaluate(() => SharedChars.view().pts); ok(W2 === before, 'mathcross after the fold: same coins (' + W2 + ')');
 
   // E. ranking numbers drawn from old rows
-  await open('sudoku/?debug');
+  await open('puzzle/sudoku/?debug');
   const av = await page.evaluate(() => [0, 480, 536, 600, 650].map(n => window.__sudokuCore.rkAvatar(n, 30)).every(h => /<img class="sci/.test(h)));
   ok(av, 'ranking rows with old numbers draw a shared character');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

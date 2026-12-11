@@ -29,7 +29,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/quilt/ ／ 2026-12-11 ALPHA
 
 ## 日替わり（daily.json・daily-var.json）
 - やさしい・ふつう・むずかしいの3段 × 366日（tools/gen-daily.js、各段の候補1098から選ぶ）。2026-12-13 から、ふつう・むずかしいの一部の日が変わり種の日になる（どの日・どのルールかは shared/dailyvar.js と engine `DVAR_PLAN`：ふつう 当て布・かず・ななめOK、むずかしい ＋やじるし）。問題は daily-var.json（tools/gen-daily-var.js、段×ルールごとに32問）。データにない日は端末で生成する（engine `daily()`）。
-- 全国ランキング・☆の合計は online.js（Firebase、`quilt` の節。☆の上限は 2000問×3＝6000）。**`sudoku/database.rules.json` の quilt の節はユーザーが Firebase に公開する。**
+- 全国ランキング・☆の合計は online.js（Firebase、`quilt` の節。☆の上限は 2000問×3＝6000）。**`puzzle/sudoku/database.rules.json` の quilt の節はユーザーが Firebase に公開する。**
 
 ## 数
 - 本編1600＋変わり種400＝2000問。日替わりを含め全3322問が面白さ70点以上（tools/fun.js）。

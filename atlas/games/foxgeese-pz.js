@@ -1,5 +1,5 @@
 /* Fox and Geese puzzles on the 3D table (2026-11-24 担当C): ドミダック's words (as atlas/rules/foxgeese.js) for the puzzles of
-   foxgeese/puzzles.json (BOOK.foxgeese in atlas/puzzles.js). why() names what happened on the board after a first move that misses
+   board/foxgeese/puzzles.json (BOOK.foxgeese in atlas/puzzles.js). why() names what happened on the board after a first move that misses
    the goal: the opponent's reply is the one the 2D / 3D play (engine goalReply). Checked by tools/lesson-verify-foxgeese.js (⑦⑧).
    window.AtlasFoxgeesePz = { ja: {…}, en: {…}, why(o) } · module.exports the same (Node). */
 (function () {

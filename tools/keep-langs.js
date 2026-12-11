@@ -1,6 +1,6 @@
 // keep-langs.js — lets a generator whose texts only have some of the 14 languages (most have the first 10: ja en zh ko
 // es fr pt de hi ar; go's joseki / fuseki texts only ja en) rebuild a data file without losing the languages that were
-// added to that file afterwards (ru / zh-TW / id / tr in 2026-11, or the 12 languages of go/openings.json).
+// added to that file afterwards (ru / zh-TW / id / tr in 2026-11, or the 12 languages of board/go/openings.json).
 //
 //   const { keepLangs } = require('../../tools/keep-langs.js');   (in an .mjs: createRequire(import.meta.url))
 //   D = keepLangs(D, FILE);      just before fs.writeFileSync(FILE, …)   — FILE = the data file being rebuilt

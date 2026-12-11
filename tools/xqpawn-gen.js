@@ -4,7 +4,7 @@
 // mate by check within n (追6), no other first move wins within n + 1, 8 legal moves or more. Every board is tried (shard k of K).
 //   node tools/xqpawn-gen.js <k> <K> --out <file>
 'use strict';
-const fs = require('fs'), path = require('path'), E = require(path.join(__dirname, '../xiangqi/engine.js')), { solver } = require('./lesson-verify-xqend.js');
+const fs = require('fs'), path = require('path'), E = require(path.join(__dirname, '../board/xiangqi/engine.js')), { solver } = require('./lesson-verify-xqend.js');
 const a = process.argv.slice(2), SH = +a[0] || 0, NS = +a[1] || 1, out = a[a.indexOf('--out') + 1];
 const RP = [66, 67, 68, 75, 76, 77, 84, 85, 86], BP = [3, 4, 5, 12, 13, 14, 21, 22, 23], AD = [3, 5, 13, 21, 23];
 const fen = b => { const R = []; for (let r = 0; r < 10; r++) { let s = '', e = 0; for (let c = 0; c < 9; c++) { const x = b[r * 9 + c]; if (!x) { e++; continue; } if (e) { s += e; e = 0; } s += x; } if (e) s += e; R.push(s); } return R.join('/') + ' w'; };

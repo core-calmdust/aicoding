@@ -1,8 +1,8 @@
 /* =====================================================================
    Fox and Geese — the lessons on the 3D board (atlas/lessons3d.js DATA.foxgeese, 2026-11-24 担当C).
-   foxgeese/lessons.json (the 15-geese rule g15; the same file as the 2D lessons, progress the full game's
+   board/foxgeese/lessons.json (the 15-geese rule g15; the same file as the 2D lessons, progress the full game's
    'aicoding-foxgeese-lessons' { id: { best, clear } }), told by ドミダック (Dominoduck, the guide of atlas/rules/foxgeese.js).
-   Every reason is a fact of the board, read by foxgeese/ls-facts.js (the 2D and tools/lesson-verify-foxgeese.js read the same):
+   Every reason is a fact of the board, read by board/foxgeese/ls-facts.js (the 2D and tools/lesson-verify-foxgeese.js read the same):
    a step takes nothing, a line of jumps stopped early, the geese's one step that covers, the geese attacked at once.
    No coordinates on the 3D board: the answer is the green move, yours the red one, the geese's covering step gold.
    Only the lessons checked and rebuilt for the 3D are listed (READY); the others stay in the full game until they are.
@@ -70,7 +70,7 @@
       trap: ['赤い手のあと、ガチョウが金の1歩で寄ると、狐は1歩も動けなくなって負けちゃう！', 'クワ、赤い点は袋小路。金の1歩で閉じ込められて、狐の負けなんだ。', '赤へ入ると、逃げ道が金の1歩でなくなる。狐は動けずにおしまい。', '危ない！ 赤い点はまわりがガチョウだらけだから、金の手でふたをされちゃうね。', '赤い手だと、金の1歩で囲まれてしまう。緑の点ならねらいも逃げ道もあったんだ。'],
     },
   };
-  // other languages: the 2D words (foxgeese/i18n-fg-more.js lf.*), the moves named by their marks
+  // other languages: the 2D words (board/foxgeese/i18n-fg-more.js lf.*), the moves named by their marks
   const SPOT = k => `<i class="ls-spot ${k}"></i>`;
   const LG_KEY = { safeF: 'lf.safeF', safeA: 'lf.safeA', trap: 'lf.gtrap', net: 'lf.net', jself: 'lf.jself', jopen: 'lf.jopen', jstill: 'lf.jstill', free: 'lf.free', freeO: 'lf.freeO', wide: 'lf.wide', hole: 'lf.hole', reach0: 'lf.reach0' };
   const LF_KEY = { take: 'lf.take', step: 'lf.step', most: 'lf.most', stop: 'lf.stop', other: 'lf.other', fork: 'lf.fork', t0: 'lf.t0', t1: 'lf.t1', tdef: 'lf.tdef', trap: 'lf.trap' };
@@ -86,8 +86,8 @@
       LKEY: 'aicoding-foxgeese-lessons', data: null, I: null, JA, READY,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../foxgeese/lessons.json?v=6'), ld('../foxgeese/i18n-fg.js?v=10'), ld('../foxgeese/i18n-fg-more.js?v=15'),
-          loadJs('../foxgeese/engine.js?v=13', () => !!window.FoxEngine).then(() => loadJs('../foxgeese/ls-facts.js?v=2', () => !!window.FoxLsFacts))])
+        return this.p || (this.p = Promise.all([getJ('../board/foxgeese/lessons.json?v=6'), ld('../board/foxgeese/i18n-fg.js?v=10'), ld('../board/foxgeese/i18n-fg-more.js?v=15'),
+          loadJs('../board/foxgeese/engine.js?v=13', () => !!window.FoxEngine).then(() => loadJs('../board/foxgeese/ls-facts.js?v=2', () => !!window.FoxLsFacts))])
           .then(([d, a, b]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) { console.warn('[lessons3d] foxgeese texts', e); } }
             this.I = w.I18N; this.data = d; return this; })
           .catch(e => { this.p = null; throw e; }));
@@ -140,7 +140,7 @@
         return { id, title: T('title'), intro: ja ? JA.intro[id] : T('intro'), ramp: null, RU: () => '', probs,
           save: pts => { const pr = J(this.LKEY, {}), o = pr[id] || { best: 0, clear: false }, pass = pts >= 75; pr[id] = { best: Math.max(o.best || 0, pts), clear: !!o.clear || pass }; put(this.LKEY, pr); return pass; } };
       },
-      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= foxgeese/app.js problemPoints: a move in ok is right)
+      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= board/foxgeese/app.js problemPoints: a move in ok is right)
       introPos(c) { const s = this.data.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: /^g_/.test(c.id) ? 2 : 1, lock: true } } : null; },
     };
     return D;

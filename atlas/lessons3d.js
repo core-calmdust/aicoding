@@ -321,7 +321,7 @@
   }
   /* ---------- the guide's speech in Japanese (2026-11-15) ----------
      No random endings or asides: a guide's character lives in lines written for it by hand (backgammon: ダイスン,
-     backgammon/voice-dicepup-ja.js, checked by tools/voice-lint.js). Texts without such lines are only made plain. */
+     board/backgammon/voice-dicepup-ja.js, checked by tools/voice-lint.js). Texts without such lines are only made plain. */
   const GYOU = { backgammon: 'きみ' };
   const POLITE = { breakthrough: 1 };   // (guides who speak politely: their hand-written lines are not made plain)
   function guideJa(html, id) {
@@ -2843,10 +2843,10 @@
       return Math.max(0, Math.round(PTS * (all.length - 1 - all.filter(v => v > mine + 1e-9).length) / (all.length - 1)));
     },
   };
-  /* gomoku / renju (2026-11-13): the lessons (gomoku/lessons.json: steps of 5 one-move problems, a warm-up ramp before some; 'pick'
+  /* gomoku / renju (2026-11-13): the lessons (board/gomoku/lessons.json: steps of 5 one-move problems, a warm-up ramp before some; 'pick'
      problems: tap the point, no stone is played — the forbidden points) and the 26 opening shapes (openings.json: the line with the
      AI's values and notes, then 5 practice positions scored by the stored values). Progress = the full game's ('aicoding-gomoku-lessons'
-     { id: { best, clear } }, 'aicoding-gomoku-open' { id: { best, pass } }). Texts: gomoku/i18n.js, read into a sandbox. A position here is
+     { id: { best, clear } }, 'aicoding-gomoku-open' { id: { best, pass } }). Texts: board/gomoku/i18n.js, read into a sandbox. A position here is
      { start: { b, w, side }, rule, me, last, pick, noForbid } (cells: row × 15 + column, a1 = 0). */
   /* (2026-11-14) no board coordinates (e10, D4, f5 …) in what the guide says — the 3D boards have none. A point is named by its mark
      on the board: ja 「緑に光っている点」, other languages a small dot of the mark's colour. ('\u0001…\u0002' = a ja phrase: say() drops the
@@ -2963,7 +2963,7 @@
       const d = F.five >= 0 ? D(F.five) : F.open4.length ? D(F.open4[0]) : F.fours.length ? D(F.fours[0]) : F.threes.length ? D(F.threes[0]) : F.twos.length ? D(F.twos[0]) : D(F.b3d);
       return { c: GOP.side(s), f: GOP.side(3 - s), d, d3: D(F.threes[0]), d4: D(F.fours[0]), dd: two, bd: D(F.b3d), da: D(F.adjS[0]), do: D(F.adjO[0]) };
     },
-    // (2026-11-24 第2期・担当B) a practice move's points = gomoku/app.js problemPoints (the game's sOfV: tanh(v / 900) × 0.85) — the 2D and
+    // (2026-11-24 第2期・担当B) a practice move's points = board/gomoku/app.js problemPoints (the game's sOfV: tanh(v / 900) × 0.85) — the 2D and
     // the 3D score every move the same (⑨); the words below pick their tone by it (追39・追53)
     pts(sc, u) {
       const W = 90000, sv = v => v > W ? 0.95 : v < -W ? -0.95 : Math.tanh(v / 900) * 0.85;
@@ -3352,7 +3352,7 @@
     LKEY: 'aicoding-gomoku-lessons', OKEY: 'aicoding-gomoku-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../gomoku/lessons.json?v=30261127a'), getJ('../gomoku/openings.json?v=20261126v9'), fetch('../gomoku/i18n.js?v=20261127a').then(r => r.text()), fetch('../gomoku/voice-pen-ja.js?v=5').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/gomoku/lessons.json?v=30261127a'), getJ('../board/gomoku/openings.json?v=20261126v9'), fetch('../board/gomoku/i18n.js?v=20261127a').then(r => r.text()), fetch('../board/gomoku/voice-pen-ja.js?v=5').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, tx, vp]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] gomoku texts', e); } this.I = w.I18N || {}; this.data = { ls, op };
           try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
           return this; })
@@ -3397,7 +3397,7 @@
           return o; }),
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[g.id] || { best: 0, pass: false }, pass = pts >= 75; pr[g.id] = { best: Math.max(o.best || 0, pts), pass: o.pass || pass }; put(this.OKEY, pr); return pass; } };
     },
-    points(P, u) {   // = gomoku/app.js problemPoints
+    points(P, u) {   // = board/gomoku/app.js problemPoints
       if (P.sc && P.sc.length) return GOP.pts(P.sc, u);   // (2026-11-24 第2期: the game's own sOfV, as the 2D — was a sigmoid of v / 200 and WINT 9000)
       return (P.ok || []).includes(u) ? 20 : 0;
     },
@@ -3406,13 +3406,13 @@
     rampMarks: it => (it.marks || []).map(([q, c]) => [GSQ(q), GMK[c] || 'hl']),
     rampOk: (it, u) => gCells(it.ok || []).includes(u), rampAns: it => GSQ((it.ok || [])[0]), rampLook: it => gCells(it.look || []).map(q => [q, 'ring']),
     rampSeq: it => gCells(it.seq || []), nm: m => GNM(m),
-    introPos(c) {   // the lesson's diagram (gomoku/lessons.json step.diagram: b, w stones; o = the point that matters, d = a point to avoid)
+    introPos(c) {   // the lesson's diagram (board/gomoku/lessons.json step.diagram: b, w stones; o = the point that matters, d = a point to avoid)
       const s = this.data.ls.steps.find(x => x.id === c.id), d = s && s.diagram; if (!d) return { pos: { start: null, rule: 'renju', me: 1, last: -1, lock: true, noForbid: true } };
       return { pos: { start: { b: gCells(d.b), w: gCells(d.w), side: 1 }, rule: 'free', me: 1, last: -1, lock: true, noForbid: true }, marks: [...gCells(d.o).map(q => [q, 'ok']), ...gCells(d.d).map(q => [q, 'ng'])] };
     },
   };
-  /* go (2026-11-13): go/lessons.json (21 steps of 5 problems on 7–19 boards: ok 20 · good 16 · half 10 points; the right line is played
-     out after the answer; a warm-up ramp before some) and go/openings.json (45 joseki / fuseki: the line move by move with notes and the
+  /* go (2026-11-13): board/go/lessons.json (21 steps of 5 problems on 7–19 boards: ok 20 · good 16 · half 10 points; the right line is played
+     out after the answer; a warm-up ramp before some) and board/go/openings.json (45 joseki / fuseki: the line move by move with notes and the
      AI's values, then 5 practice positions). Progress = the full game's ('aicoding-go-lessons' / 'aicoding-go-open'). The texts are in the
      JSON files themselves (all languages). A position here is { spec: { n, stones, turn }, me, view, marks } (index: row × n + column, row 0 at the top). */
   const GOC = 'ABCDEFGHJKLMNOPQRST';
@@ -3420,7 +3420,7 @@
   const goPcs = (a, N) => (a || []).map(q => goPc(q, N)).filter(x => x != null);
   const goNm = (m, N) => m < 0 ? 'pass' : GOC[m % N] + (N - Math.floor(m / N));
   const goSpec = o => window.AtlasMini && AtlasMini.goSpec ? AtlasMini.goSpec(o) : o;
-  const goCrop = (sp, extra) => {   // = go/app.js cropOf(spec, extra, 9)
+  const goCrop = (sp, extra) => {   // = board/go/app.js cropOf(spec, extra, 9)
     const n = sp.n || 9; if (n <= 9) return null; const S = []; for (let i = 0; i < n * n; i++) if (sp.stones[i] === 'b' || sp.stones[i] === 'w') S.push(i); (extra || []).forEach(i => { if (i >= 0) S.push(i); }); if (!S.length) return null;
     const xs = S.map(i => i % n), ys = S.map(i => Math.floor(i / n)); let x0 = Math.max(0, Math.min(...xs) - 1), x1 = Math.min(n - 1, Math.max(...xs) + 1), y0 = Math.max(0, Math.min(...ys) - 1), y1 = Math.min(n - 1, Math.max(...ys) + 1);
     const grow = (a, b) => { while (b - a + 1 < 9) { if (b < n - 1 && (a <= 0 || n - 1 - b <= a)) b++; else a--; } return [a, b]; }; [x0, x1] = grow(x0, x1); [y0, y1] = grow(y0, y1);
@@ -3429,7 +3429,7 @@
   };
   const GO_CLS = { ok: 'ok', ng: 'ng', hang: 'ng', tri: 'hl', sq: 'hl', dash: 'ring', hl2: 'ring', x: 'ng' };
   let goRulesP = null;
-  const goRules = () => window.GoRules ? Promise.resolve() : goRulesP || (goRulesP = new Promise(res => { const sc = document.createElement('script'); sc.src = '../go/rules.js?v=2'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
+  const goRules = () => window.GoRules ? Promise.resolve() : goRulesP || (goRulesP = new Promise(res => { const sc = document.createElement('script'); sc.src = '../board/go/rules.js?v=2'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
   /* (2026-11-21 lesson loop) the joseki practice in ゴイシペン's words, Japanese: a varied question, a hint from what the line's move is
      for (the note's key word — never the point itself), and after the answer the note's reason; a wrong move gets the right point
      (green), why it is played, and what the other move gives up. */
@@ -3448,7 +3448,7 @@
     side: s => s === 1 ? '黒' : '白',
   };
   /* (2026-11-22 lesson loop) the go lessons in ゴイシペン's words, Japanese: five questions and five hints per step and each problem's
-     own why / what the miss overlooks, written by hand without coordinates (go/voice-pen-ja.js <step>.ask0-4 / .hint0-4 / <step>/<i>.why /
+     own why / what the miss overlooks, written by hand without coordinates (board/go/voice-pen-ja.js <step>.ask0-4 / .hint0-4 / <step>/<i>.why /
      <step>/<i>.ng — a coordinate left in them is named by its mark: the answer green, the player's move red, one other orange). Around
      them: praise for the player, a push on, a soft word after a miss (GO_CH). */
   const GO_CH = {
@@ -3469,7 +3469,7 @@
       ng(u) { this._hl = []; const t = goSpots(n, N, ok, u, false, 'ja', this._hl), part = half.includes(u);
         return [part ? pk(GO_CH.half, k) : pk(GO_CH.soft, o8), t.includes(OKM) ? null : fill(pk(GO_CH.right, k + 1), { m: OKM }), t, part ? null : pk(GO_CH.tail, k)].filter(Boolean).join(' '); } };
   }
-  /* (2026-11-22 lesson loop) the go joseki / fuseki practice in ゴイシペン's words, Japanese, read from the board (go/rules.js): what the
+  /* (2026-11-22 lesson loop) the go joseki / fuseki practice in ゴイシペン's words, Japanese, read from the board (board/go/rules.js): what the
      line's move does (captures, atari, saves a stone in atari, connects, cuts in, touches, the 3-3, a jump / knight / diagonal from a
      friend, an approach, an extension) — goOpF — and, after a miss, what the other side does with the green point (goOpF from the
      opponent's side: takes stones, ataris, cuts in, connects, slides into the corner, touches). Never the engine's opinion. The stored
@@ -3604,7 +3604,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-go-lessons', OKEY: 'aicoding-go-open', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1t'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=23').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
+      return (this.p = Promise.all([getJ('../board/go/lessons.json?v=30261204a1t'), getJ('../board/go/openings.json?v=34'), goRules(), fetch('../board/go/voice-pen-ja.js?v=23').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
         try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
         return this; }).catch(e => { this.p = null; throw e; }));
     },
@@ -3650,12 +3650,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       return { id: g.id, title: L(g.title, lang), intro: lang === 'ja' ? goOpIntroJa(g, LI) : L((NC.go || {})['op:' + g.id + '/story'] || g.story, lang) || L(g.short, lang), start: { spec: st, me: g.side || st.turn || 1, view: g.view || null }, steps: line, notes, probs,
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[g.id] || { best: 0, pass: false }, pass = pts >= max * .75; pr[g.id] = Object.assign(o, { best: Math.max(o.best || 0, pts), pass: o.pass || pass, seen: true }); put(this.OKEY, pr); return pass; } };
     },
-    points: (P, u) => (P.ok || []).includes(u) ? 20 : (P.good || []).includes(u) ? 16 : (P.half || []).includes(u) ? 10 : 0,   // = go/learn.js problemPoints
+    points: (P, u) => (P.ok || []).includes(u) ? 20 : (P.good || []).includes(u) ? 16 : (P.half || []).includes(u) ? 10 : 0,   // = board/go/learn.js problemPoints
     rampPos: it => { const sp = goSpec(it.s); return { spec: sp, me: sp.turn || 1, view: it.view || null }; }, rampBody: (it, lang) => L(it.body, lang),
     rampMarks: it => { const N = goSpec(it.s).n; return (it.marks || []).map(([q, c]) => [goPc(q, N), GO_CLS[c] || 'hl']).filter(x => x[0] != null && x[0] >= 0); },
     rampOk: (it, u) => goPcs(it.ok, goSpec(it.s).n).includes(u), rampAns: it => goPcs(it.ok, goSpec(it.s).n)[0], rampLook: it => goPcs(it.look, goSpec(it.s).n).map(q => [q, 'ring']),
     rampSeq: it => goPcs(it.seq, goSpec(it.s).n), nm: (m, it) => goNm(m, goSpec(it.s).n),
-    introPos(c) {   // the lesson's diagram (go/lessons.json step.diagram: s, marks), shown locked while the intro is read
+    introPos(c) {   // the lesson's diagram (board/go/lessons.json step.diagram: s, marks), shown locked while the intro is read
       const s = this.data.ls.steps.find(x => x.id === c.id), d = s && s.diagram; if (!d || !d.s) return null; const sp = goSpec(d.s), N = sp.n;
       return { pos: { spec: sp, me: sp.turn || 1, view: d.view || goCrop(sp), lock: true }, marks: (d.marks || []).map(([q, k]) => [goPc(q, N), GO_CLS[k] || 'hl']).filter(x => x[0] != null && x[0] >= 0) };
     },
@@ -4076,18 +4076,18 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       return { pos: { spec: it.s, me: it.s.side === 2 ? 2 : 1, lock: true } };   // (its marks belong to the end of the example line: not here)
     },
   };
-  /* xiangqi (2026-11-14, as checkers): the lessons (xiangqi/lessons.json: 16 steps of 5 one-move problems — 'ok' kinds and 'sc' kinds
-     scored by the engine's values (= xiangqi/app.js problemPoints), warm-up ramps before some steps) and the 14 named openings
+  /* xiangqi (2026-11-14, as checkers): the lessons (board/xiangqi/lessons.json: 16 steps of 5 one-move problems — 'ok' kinds and 'sc' kinds
+     scored by the engine's values (= board/xiangqi/app.js problemPoints), warm-up ramps before some steps) and the 14 named openings
      (openings.json: the line move by move with its notes, then practice positions). Progress = the full game's
-     ('aicoding-xiangqi-lessons' { id: { best, clear } }, 'aicoding-xiangqi-open' { id: { best, pass } }). Texts: xiangqi/i18n.js (a
+     ('aicoding-xiangqi-lessons' { id: { best, clear } }, 'aicoding-xiangqi-open' { id: { best, pass } }). Texts: board/xiangqi/i18n.js (a
      sandbox). The 3D board has no coordinates: the moves the texts name ({m}, {x}) become their arrows. A position here is
-     { spec: FEN, me: 1 Red / 2 Black }. Moves: xiangqi/engine.js move numbers; the ramps name points and moves in ICCS (e3, e3d5). */
-  const XQ_ENG = '../xiangqi/engine.js?v=20261114w-zf1';   // (the table adapter's file: one cache)
+     { spec: FEN, me: 1 Red / 2 Black }. Moves: board/xiangqi/engine.js move numbers; the ramps name points and moves in ICCS (e3, e3d5). */
+  const XQ_ENG = '../board/xiangqi/engine.js?v=20261114w-zf1';   // (the table adapter's file: one cache)
   const xqEng = () => window.XiangqiEngine ? Promise.resolve(window.XiangqiEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = XQ_ENG; sc.onload = () => window.XiangqiEngine ? res(window.XiangqiEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   const xqMe = fen => / b$/.test(String(fen || '')) ? 2 : 1;
   const xqSq = n => { const f = 'abcdefghi'.indexOf(String(n)[0]), r = +String(n).slice(1); return f < 0 || !(r >= 0 && r <= 9) ? -1 : (9 - r) * 9 + f; };
   const xqParse = (fen, nm) => { const E = window.XiangqiEngine; if (!E) return null; try { return E.parse(E.Pos.from(fen), nm); } catch (e) { return null; } };
-  const xqS = v => { const E = window.XiangqiEngine, W = E ? E.WIN : 30000, WT = E ? E.WINT : 29000; return v > WT ? 0.9 + 0.1 * Math.min(1, 6 / (W - v + 1)) : v < -WT ? -(0.9 + 0.1 * Math.min(1, 6 / (W + v + 1))) : v > WT - 1000 ? 0.88 : v < -(WT - 1000) ? -0.88 : Math.tanh(v / 450) * 0.82; };   // (= xiangqi/app.js sOfV)
+  const xqS = v => { const E = window.XiangqiEngine, W = E ? E.WIN : 30000, WT = E ? E.WINT : 29000; return v > WT ? 0.9 + 0.1 * Math.min(1, 6 / (W - v + 1)) : v < -WT ? -(0.9 + 0.1 * Math.min(1, 6 / (W + v + 1))) : v > WT - 1000 ? 0.88 : v < -(WT - 1000) ? -0.88 : Math.tanh(v / 450) * 0.82; };   // (= board/xiangqi/app.js sOfV)
   /* (2026-11-21 lesson loop) the xiangqi openings in ショウギツネ's words, Japanese, for the 3D table (no coordinates): her own intro,
      the line's notes rebuilt from the board (what each move does — rook out / up / over the river, horse out / to the edge, central
      cannon, the palace corner, pawns opening the horse's way, recaptures — with the stored AI verdict), a varied question, a hint from
@@ -4676,7 +4676,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-xiangqi-lessons', OKEY: 'aicoding-xiangqi-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1'), getJ('../xiangqi/openings.json?v=6'), getJ('../xiangqi/lux.json?v=1').catch(() => ({})), fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../xiangqi/voice-fox-ja.js?v=3').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1'), getJ('../board/xiangqi/openings.json?v=6'), getJ('../board/xiangqi/lux.json?v=1').catch(() => ({})), fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../board/xiangqi/voice-fox-ja.js?v=3').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, lux, tx, , vf]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] xiangqi texts', e); } this.I = w.I18N || {}; this.data = { ls, op, lux };
           try { const v = {}; new Function('window', vf)(v); this.V = ((v.I18N || {})['ja@fox']) || {}; } catch (e) { this.V = {}; }   // (ショウギツネ's own lines, 3D, ja)
           return this; })
@@ -4715,7 +4715,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }),
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[g.id] || { best: 0, pass: false }, pass = pts >= max * .75; pr[g.id] = { best: Math.max(o.best || 0, pts), pass: o.pass || pass }; put(this.OKEY, pr); return pass; } };
     },
-    points(P, m) {   // = xiangqi/app.js problemPoints
+    points(P, m) {   // = board/xiangqi/app.js problemPoints
       const E = window.XiangqiEngine, WIN = E ? E.WIN : 30000, WINT = E ? E.WINT : 29000;
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;
@@ -4739,19 +4739,19 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
   };
 
-  /* janggi (2026-11-24, 担当D): the lessons of the full game (janggi/lessons.json: steps of 5 one-move problems scored by the engine's
-     values, = janggi/app.js problemPoints) on the janggi table (atlas/games/janggi.js ctx.pz, as xiangqi's). Progress = the full game's
-     'aicoding-janggi-lessons' { id: { best, clear } }. Texts: janggi/i18n.js; in Japanese ショウギツネ's own words (atlas/games/janggi-ls.js
+  /* janggi (2026-11-24, 担当D): the lessons of the full game (board/janggi/lessons.json: steps of 5 one-move problems scored by the engine's
+     values, = board/janggi/app.js problemPoints) on the janggi table (atlas/games/janggi.js ctx.pz, as xiangqi's). Progress = the full game's
+     'aicoding-janggi-lessons' { id: { best, clear } }. Texts: board/janggi/i18n.js; in Japanese ショウギツネ's own words (atlas/games/janggi-ls.js
      AtlasJanggiLs: intro, question, hints, why / what yours misses from the board). Only the checked steps (AtlasJanggiLs.DONE) are
      listed (claude/lesson-quality.md「検証の進み具合」; tools/lesson-verify-janggi.js). No openings on the 3D table (app.js NO_OPEN3D). */
-  const JG_ENG = '../janggi/engine.js?v=7';   // (the table adapter's file: one cache)
+  const JG_ENG = '../board/janggi/engine.js?v=8';   // (the table adapter's file: one cache)
   const jgScript = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = () => ok() ? res() : rej(new Error(src)); sc.onerror = rej; document.head.appendChild(sc); });
-  const jgS = v => { const E = window.JanggiEngine, W = E ? E.WIN : 30000, WT = E ? E.WINT : 29000; return v > WT ? 0.9 + 0.1 * Math.min(1, 6 / (W - v + 1)) : v < -WT ? -(0.9 + 0.1 * Math.min(1, 6 / (W + v + 1))) : v > WT - 1000 ? 0.88 : v < -(WT - 1000) ? -0.88 : Math.tanh(v / 800) * 0.82; };   // (= janggi/app.js sOfV)
+  const jgS = v => { const E = window.JanggiEngine, W = E ? E.WIN : 30000, WT = E ? E.WINT : 29000; return v > WT ? 0.9 + 0.1 * Math.min(1, 6 / (W - v + 1)) : v < -WT ? -(0.9 + 0.1 * Math.min(1, 6 / (W + v + 1))) : v > WT - 1000 ? 0.88 : v < -(WT - 1000) ? -0.88 : Math.tanh(v / 800) * 0.82; };   // (= board/janggi/app.js sOfV)
   const JANGGI = Object.assign({}, XIANGQI, {
     LKEY: 'aicoding-janggi-lessons', OKEY: null, data: null, I: null, V: {},
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../janggi/lessons.json?v=10'), fetch('../janggi/i18n.js?v=7').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=10', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=6', () => window.AtlasMini && window.AtlasMini.janggi)])
+      return (this.p = Promise.all([getJ('../board/janggi/lessons.json?v=10'), fetch('../board/janggi/i18n.js?v=8').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=11', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=7', () => window.AtlasMini && window.AtlasMini.janggi)])
         .then(([ls, tx]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] janggi texts', e); } this.I = w.I18N || {}; const D = (window.AtlasJanggiLs || {}).DONE || [];
           this.data = { ls: Object.assign({}, ls, { steps: ls.steps.filter(x => D.includes(x.id)) }) }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -4771,7 +4771,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= max * .75; pr[s.id] = { best: Math.max(o.best || 0, pts), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
     opening: null,
-    points(P, m) {   // = janggi/app.js problemPoints
+    points(P, m) {   // = board/janggi/app.js problemPoints
       const E = window.JanggiEngine, WIN = E ? E.WIN : 30000, WINT = E ? E.WINT : 29000;
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;
@@ -4785,10 +4785,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: xqMe(P.s), lock: true } } : null; },
   });
 
-  /* backgammon (2026-11-14): the lessons (backgammon/lessons.json: 23 steps in 7 categories, 5 problems each — a play for a roll, scored
-     by the rank of the play among the engine's candidates (= backgammon/app.js problemPoints), or a question with choices) and the
+  /* backgammon (2026-11-14): the lessons (board/backgammon/lessons.json: 23 steps in 7 categories, 5 problems each — a play for a roll, scored
+     by the rank of the play among the engine's candidates (= board/backgammon/app.js problemPoints), or a question with choices) and the
      openings (openings.json: the 15 opening rolls and the replies; a line's decision is the problem — right when it is within the
-     table's tolerance of the best rolled-out play, as backgammon/op.js opSubmit). Progress = the full game's
+     table's tolerance of the best rolled-out play, as board/backgammon/op.js opSubmit). Progress = the full game's
      ('aicoding-backgammon-v2-lessons' { id: { best, pass } }, '…-open' { id: { pass, best } }). Texts: the game's i18n*.js. You always
      play the near side: a problem for the far side is turned round (the position's halves swapped). Positions here are
      { bg: { pos: 52 hex digits, dice } } (atlas/games/backgammon.js pz); plays are the json's letter pairs, decoded with window.BG. */
@@ -4798,7 +4798,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   const bgCkOf = () => { let ck = ['gold', 'black']; try { const st = (JSON.parse(localStorage.getItem('aicoding-backgammon-v2') || '{}') || {}).settings || {}; if (st.ck && st.ck[0] && st.ck[1] && st.ck[0] !== st.ck[1]) ck = st.ck.slice(); } catch (e) {} return ck; };
   /* (2026-11-21 lesson loop) the backgammon openings in ダイスン's words, Japanese, for the 3D table: an intro without point numbers
      (the 3D board has none), a varied question, a hint from what the best play is for (never where), and after the answer a short
-     reason built from backgammon/explain.js teach (the plan of the best play, and what yours gives up) instead of its long list. */
+     reason built from board/backgammon/explain.js teach (the plan of the best play, and what yours gives up) instead of its long list. */
   const BGJ_OP = {
     rqNote: '問題は2手目！ 相手が先に動いたあとの{d}ワン。',   // (2026-11-26: it.rq — short, the intro's bubble stays within 4 pages on a phone)
     intro: {
@@ -4875,7 +4875,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   /* (2026-11-22 lesson loop) the backgammon lessons in ダイスン's voice, Japanese: one voice per lesson (bgVoice — the praise / the soft
      words / the push in an order of the lesson's own, and every wording picked in turn so a lesson never says the same sentence, or the
      same 10-letter run in a third bubble, again — texts already said in the intro and the warm-up are marked first). The reasons are
-     the commentary engine's (backgammon/explain.js teach: tc.* = what the best play is for, tv.* = what yours gives up), each said in
+     the commentary engine's (board/backgammon/explain.js teach: tc.* = what the best play is for, tv.* = what yours gives up), each said in
      3–4 ways (BGV.plan / BGV.vs); the hints follow the best play's plan (BGV.hint); the choice questions (race / shots / cube) get
      their own questions, hints and reasons from the problem's values (bgChJa). */
   const BGV = {
@@ -4940,7 +4940,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
   };
   // (2026-11-22 lesson loop) the lessons' intros for the 3D table in ダイスン's words, Japanese: short (a phone bubble of 4 pages at most),
-  // the step's text and its three principles (backgammon/i18n-ls2.js keys) told in one; no point numbers (the 3D board has none)
+  // the step's text and its three principles (board/backgammon/i18n-ls2.js keys) told in one; no point numbers (the 3D board has none)
   const BGJ_LS_INTRO = {
     move: "サイコロの目の1つずつが1回の移動で、ゾロ目なら4回動けるワン！<br>相手の駒が2個以上いる場所には止まれないから気をつけて。まずはポイント作りに挑戦しよう！",
     enter: "打たれた駒は真ん中のバーへ。バーに駒があるうちは、ほかの駒は動かせないんだ。<br>まずは相手のインナー（右上）に入れ直そう。出た目の場所がふさがっていたら入れなくて、2つともだめなら1回お休み（ダンス）ワン。<br>入るついでに打てないか、入った駒が安全かも見てね！",
@@ -5020,7 +5020,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       : [`${D}が出る目は${v.dn}通り`, `${D}が1つでも入った目は${v.dn}通り`, `直接当たる${D}の目を数えると${v.dn}通り`, `${D}を含む組み合わせは${v.dn}通り`]); };
     const shSum = () => { const cl = (v.cl || []).join(sep); return V.v('sh:sum', [`そこに足し算・ゾロ目の${cl}が届いて${v.cn}通り`, `足し算・ゾロ目の${cl}でも届いて${v.cn}通り`, `目の合計で届く${cl}を加えて${v.cn}通り`, `${cl}は2つの目の合計で届くから、さらに${v.cn}通り`]); };
     const shBlk = () => { const bl = (v.bl || []).join(sep); return V.v('sh:blk', [`${bl}は、止まるマスがきみのポイントでふさがって届かないね。`, `${bl}だけは、途中のきみのポイントに止まれないから当たらないんだ。`, `${bl}は、とちゅうで止まるところに、きみの駒が2枚以上いるから届かないワン。`, `ただし${bl}は、きみのポイントが通せんぼして当たらないんだ。`]); };
-    // the count from its parts (qv: backgammon/tools/shots_facts.js — checked by tools/lesson-verify-bg.js)
+    // the count from its parts (qv: board/backgammon/tools/shots_facts.js — checked by tools/lesson-verify-bg.js)
     const shCore = pct => {
       const dir = shDir();
       let t = v.cn ? (dir ? `${dir}、` : '') + shSum() + `、合わせて${v.n}通り` : dir;
@@ -5055,7 +5055,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         const why2 = V.v('n:race3', ['見た目の駒の数だと、ゴールまでの残りの差を見落としちゃうからね。1枚ずつ足して比べるのがコツ！', '駒の数より、1枚ずつの残りの道のりを足すと、差がはっきりするワン。', '奥にいる駒ほどピップが大きいから、そこを数えもらすと差が変わっちゃうんだ。']);
         return bgFin(V, S + pre + `数えると${c}が${v.a}、${o2}が${v.b}` + (v.a === v.b ? 'で同じ。' : `で、差は${Math.abs(v.a - v.b)}ピップ。`) + why2, '!');
       }
-      if (q === 'shots' && v.ds) {   // (2026-11-24 担当A, 追22: what the chosen count overlooks — the same kinds as the 2D, backgammon/i18n-ls2.js BGChoice)
+      if (q === 'shots' && v.ds) {   // (2026-11-24 担当A, 追22: what the chosen count overlooks — the same kinds as the 2D, board/backgammon/i18n-ls2.js BGChoice)
         const K = window.AtlasBgChoice ? AtlasBgChoice.kind(P, i) : (n < v.n ? 'low' : 'high'), d = Math.abs(v.n - n);
         const T1 = { 1: 11, 2: 12, 3: 14, 4: 15, 5: 15, 6: 17, 7: 6, 8: 6, 9: 5, 10: 3, 11: 2, 12: 3 }, sl = (v.ds || []).map(x => `距離${x}で${T1[x] || 0}通り`).join(sep);
         const D = dsD.join(sep);
@@ -5120,13 +5120,13 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (this.p) return this.p;
       const tx = window.AtlasBgTexts ? AtlasBgTexts() : Promise.resolve({});
       const bg = window.AtlasBgExplain ? AtlasBgExplain() : Promise.resolve();   // (the rules and the commentary engine: atlas/puzzles.js loads them — the same files and cache keys as the table)
-      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3g'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/backgammon/lessons.json?v=30261204a3g'), getJ('../board/backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../board/backgammon/ramps.json?v=3').catch(() => null)])
         .then(([ls, op, I, _, rp]) => { this.I = I || {}; this.data = { ls, op, rp }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
-    tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && I['ja@dicepup'] ? I['ja@dicepup'][k] : undefined; if (x === undefined) x = I[lang] && I[lang][k];   /* (ダイスン's own lines first, backgammon/voice-dicepup-ja.js) */ if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]); if (x === undefined) return ''; return v && typeof x === 'string' ? fill(x, v) : x; },
+    tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && I['ja@dicepup'] ? I['ja@dicepup'][k] : undefined; if (x === undefined) x = I[lang] && I[lang][k];   /* (ダイスン's own lines first, board/backgammon/voice-dicepup-ja.js) */ if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]); if (x === undefined) return ''; return v && typeof x === 'string' ? fill(x, v) : x; },
     names(lang) { const ck = bgCkOf(); return { c: this.tx('ng.' + ck[0], lang) || ck[0], o: this.tx('ng.' + ck[1], lang) || ck[1] }; },
-    // the warm-up (backgammon/ramps.json, 2026-11-15): explain = a board to look at with its marks; try = dice to play, judged by ok
+    // the warm-up (board/backgammon/ramps.json, 2026-11-15): explain = a board to look at with its marks; try = dice to play, judged by ok
     rampPos: it => ({ bg: { pos: String(it.pos), dice: it.k === 'try' ? it.dice.slice() : null, lock: it.k !== 'try' } }), rampBody: (it, lang) => L(it.b, lang),
     rampMarks: it => (it.marks || []).slice(), rampLook: it => (it.look || []).slice(), rampAns: it => it.ans || null,
     rampAnsMk: it => (it.marks || []).concat(it.ans ? [{ m: it.ans, cls: 'ok' }] : []).concat(it.look || []),
@@ -5150,7 +5150,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     opDecs(it) {
       // (2026-11-24 担当B: an opening roll is one problem — its other lines are the same board and roll, as the 2D drill asks it once.
       //  2026-11-26 担当B: an opening roll that the lessons オープニング①② also ask at the start position is asked as the second move —
-      //  it.rq: the opponent opens first, the item's book play stays the one right answer there; = backgammon/op.js opDrillLines)
+      //  it.rq: the opponent opens first, the item's book play stays the one right answer there; = board/backgammon/op.js opDrillLines)
       return (it.kind === 'open' ? (it.rq ? [Object.assign({ rq: true, m: it.rq.seq[1].m }, it.rq)] : it.lines.slice(0, 1)) : it.lines).map(ln => {
         const seq = ln.seq || [{ r: 0, d: it.d, m: ln.m }], k = it.kind === 'open' && !ln.rq ? 0 : seq.length - 1, x = seq[k];
         let p = '0000005030000500000000002000000050300005000000000020'.split('').join('');   // (the starting position, as the json writes it)
@@ -5174,9 +5174,9 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       const s = this.data.ls.steps[+key]; if (!s) return null;
       const N = this.names(lang), T = (k, v) => this.tx('ls.' + s.id + '.' + k, lang, Object.assign({}, N, v || {}));
       const intro = String(T('intro', { fig0: '', fig1: '', fig2: '' }) || '').replace(/\{fig\d\}/g, '');
-      const keys = this.tx('ls.' + s.id + '.keys', lang), kh = this.tx('ls.keysH', lang);   // (the step's three principles, backgammon/i18n-ls2.js)
+      const keys = this.tx('ls.' + s.id + '.keys', lang), kh = this.tx('ls.keysH', lang);   // (the step's three principles, board/backgammon/i18n-ls2.js)
       let introK = intro + (keys && keys !== 'ls.' + s.id + '.keys' ? `<br><b>🧭 ${kh}</b>` + String(keys).split('|').map(x => { const cjk = /^(ja|zh)/.test(lang), y = cjk ? x.replace(/。(?=.)/g, '、') : x; return '<br>・' + y + (/[。！？!?.]$/.test(y) ? '' : cjk ? '。' : '.'); }).join('') : '');   // (one sentence per principle: the speech pages never cut one in two)
-      const rp = this.data.rp, ramp = rp && rp.steps && rp.steps[s.id] && rp.steps[s.id].length ? rp.steps[s.id] : null;   // (the warm-up: backgammon/ramps.json, 2026-11-15)
+      const rp = this.data.rp, ramp = rp && rp.steps && rp.steps[s.id] && rp.steps[s.id].length ? rp.steps[s.id] : null;   // (the warm-up: board/backgammon/ramps.json, 2026-11-15)
       const RU = (k, v) => fill(L(((rp && rp.ui) || {})[k], lang), v || {});
       const V = lang === 'ja' ? bgVoice(s.id) : null;   // (the lesson's voice: what the intro and the warm-up say is not said again)
       if (V) { introK = BGJ_LS_INTRO[s.id] || introK.replace(/勝率/g, '勝つ確率'); V.mark(introK); (ramp || []).forEach(r => ['t', 'b', 'g', 'h', 'y'].forEach(f => { if (r[f]) V.mark(L(r[f], lang)); })); }
@@ -5213,7 +5213,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       const V = lang === 'ja' ? bgVoice('op:' + it.id) : null; if (V) V.mark(intro);   // (2026-11-23: one voice per opening, as the lessons — the intro is not said again)
       return { id: it.id, title: T('t') || it.id, intro, start: null, steps: [], notes: {},
         probs: decs.map((x, j) => { const tol = this.data.op.tol || .02, R = x.plays.map(y => ({ m: y[0], e: y[3] != null ? y[3] : y[1], ro: y[3] != null, ply: y[2], se: y[4] || 0 })), rolled = R.some(y => y.ro), best = R.filter(y => !rolled || y.ro).reduce((a, b) => b.e > a.e ? b : a);
-          // right = within the tolerance of the best, or a rolled-out play the rollouts cannot tell from the best (behind by less than 2 standard errors) — = backgammon/op.js opRight
+          // right = within the tolerance of the best, or a rolled-out play the rollouts cannot tell from the best (behind by less than 2 standard errors) — = board/backgammon/op.js opRight
           const P = { dice: x.d, plays: R.map(y => [y.m, y.e]), opTol: tol, opOk: R.filter(y => (rolled ? y.ro : y.ply === 2) && (best.e - y.e <= tol + 1e-9 || (y.ro && best.e - y.e < 2 * Math.hypot(best.se, y.se)))).map(y => y.m), best: best.m };
           const ask = this.tx('op.drillTurn', lang, { c: '<b>' + N.c + '</b>', d: x.d.join('') });
           const o = Object.assign(this.play(P, x.pos, ask, this.tx('op.hint', lang) || '', lang), { ans: [{ froms: best.m, cls: 'ring' }], best: () => best.m });
@@ -5277,7 +5277,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         if (so == null) so = BGV.soft.find(t => !N.test(t)); if (o.P.opOk) V.mark(so);   // (the openings only, every wrong play 0 points; the lessons' graded plays: 担当A)
         return bgFin(V, so + ' ' + V.v('lead', BGV.lead) + reasons(T, 50, 1, 'ng') + vx, '!'); };
     },
-    points(P, u, p) {   // = backgammon/app.js problemPoints (lessons) · op.js opSubmit (openings: right within the tolerance, else nothing)
+    points(P, u, p) {   // = board/backgammon/app.js problemPoints (lessons) · op.js opSubmit (openings: right within the tolerance, else nothing)
       const mine = u && u.key, L = P.plays.map(([m, e]) => Object.assign(bgCodes(p.bgPos, m), { m, e }));
       if (P.opOk) { const x = L.find(y => y.key === mine); return x && P.opOk.includes(x.m) ? 20 : 0; }
       let rank = L.findIndex(y => y.key === mine); if (rank < 0) rank = L.length - 1;
@@ -5290,12 +5290,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       return { pos: { bg: { pos: bgPos(f.pos, sd), dice: f.dice || null, lock: true } }, marks: f.play ? [{ m: f.play, cls: 'ok' }] : (f.marks || []).map(x => Array.isArray(x) ? { pt: (x[0] ^ sd) === 0 ? x[1] : 25 - x[1], cls: 'hl' } : null).filter(Boolean) };
     },
   };
-  /* hex (2026-11-15): hex/lessons.json (13 steps of 5 one-move problems on 7–11 boards: 'ok' kinds — 20 points or 0 — and 'sc' kinds
-     scored by the engine's values (= hex/app.js problemPoints)). Progress = the full game's ('aicoding-hex-lessons' { id: { best, clear } }).
-     Texts: hex/i18n.js, read into a sandbox. A position here is { spec: { n, b, side }, me: 1 Red / 2 Blue }; cells are named by their marks. */
-  const HX_ENG = '../hex/engine.js?v=4-pro1-mt1';   // (the table adapter's file: one cache)
+  /* hex (2026-11-15): board/hex/lessons.json (13 steps of 5 one-move problems on 7–11 boards: 'ok' kinds — 20 points or 0 — and 'sc' kinds
+     scored by the engine's values (= board/hex/app.js problemPoints)). Progress = the full game's ('aicoding-hex-lessons' { id: { best, clear } }).
+     Texts: board/hex/i18n.js, read into a sandbox. A position here is { spec: { n, b, side }, me: 1 Red / 2 Blue }; cells are named by their marks. */
+  const HX_ENG = '../board/hex/engine.js?v=4-pro1-mt1';   // (the table adapter's file: one cache)
   const hxEng = () => window.HexEngine ? Promise.resolve(window.HexEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = HX_ENG; sc.onload = () => window.HexEngine ? res(window.HexEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
-  const HEX_WINT = 29000;   // (hex/engine.js WINT)
+  const HEX_WINT = 29000;   // (board/hex/engine.js WINT)
   /* (2026-11-21 lesson loop) the hex opening practice in ゴイシペン's words, Japanese: the intro and the line's notes retold (each kind of
      note — bridge, block at a distance, touch, intrusion, edge template, swap — in varied lines), a varied question, a hint from what the
      best move does (never its cell: the ring of hxArea shows the area), why it is best, and for another move what it misses. The shapes
@@ -5432,7 +5432,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   }
   /* (2026-11-22 lesson loop) the hex lessons in ゴイシペン's words, Japanese, for the 3D table (no coordinates): a short intro per step
      (the first says what the game is and how it is won), five questions and five hints per step, and after the answer the praise with
-     why or, for a miss, the green cell and what yours gives up — read from the board (hex/engine.js winCells / need): the opponent
+     why or, for a miss, the green cell and what yours gives up — read from the board (board/hex/engine.js winCells / need): the opponent
      connects at once (the cell marked), your connection still a cell short, your only winning cell that the opponent blocks (gold), the
      opponent's double threat (gold), the green cell taken from you and the path it costs, a move that shortens nothing, a stone on the
      edge itself; the strategy steps from the cell's shape (HXA) and the AI's values. Cheers the player on (HX_CH). */
@@ -5602,7 +5602,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-hex-lessons', OKEY: 'aicoding-hex-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../hex/lessons.json?v=30261123b'), getJ('../hex/openings.json?v=20261204f6r2'), fetch('../hex/i18n.js?v=20261124-p61').then(r => r.text()), hxEng().catch(() => null), getJ('../hex/ramps3d.json?v=3').catch(() => ({})), fetch('../hex/voice-pen-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/hex/lessons.json?v=30261123b'), getJ('../board/hex/openings.json?v=20261204f6r2'), fetch('../board/hex/i18n.js?v=20261124-p61').then(r => r.text()), hxEng().catch(() => null), getJ('../board/hex/ramps3d.json?v=3').catch(() => ({})), fetch('../board/hex/voice-pen-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, tx, , rt, vp]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] hex texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; this.RT = rt || {};
           try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
           return this; })
@@ -5610,7 +5610,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
     tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && this.V && this.V[k] != null ? this.V[k] : I[lang] && I[lang][k]; if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
     mini: sp => window.AtlasMini && AtlasMini.hex ? AtlasMini.hex(sp) : '',
-    // 定跡 (hex/openings.json): coordinates are not on the 3D board — a title with one is replaced by the set's short line, and the
+    // 定跡 (board/hex/openings.json): coordinates are not on the 3D board — a title with one is replaced by the set's short line, and the
     // notes name cells by their marks (the stone just played green, an earlier one gold)
     opTitle(g, lang) { const t = L(g.title, lang); return /\b[a-m](1[0-3]|[1-9])\b/.test(t) ? this.tx('op.' + g.id + '.short', lang) || t : t; },
     opSpec(g, k) { const E = window.HexEngine; if (!E) return null; const p = E.replay({ n: g.n, swap: g.swap }, g.study.line.slice(0, k)).pos; let b = ''; for (let i = 0; i < p.b.length; i++) b += p.b[i] === 1 ? 'r' : p.b[i] === 2 ? 'b' : '.'; return { n: g.n, b, side: p.side }; },
@@ -5623,7 +5623,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       const s = this.data.ls.steps[+key]; if (!s) return null;
       const T = (k, v) => this.tx('ls.' + s.id + '.' + k, lang, v);
       // the warm-up (2026-11-15): explain on the first problem (its answers green) → the same problem turned 180° (a symmetry of Hex);
-      // texts hex/ramps3d.json (14 languages), ゴイシペン's own lines in ja (hex/voice-pen-ja.js ramp:<step>/<field>)
+      // texts board/hex/ramps3d.json (14 languages), ゴイシペン's own lines in ja (board/hex/voice-pen-ja.js ramp:<step>/<field>)
       const RT = this.RT || {}, V = lang === 'ja' ? (this.V || {}) : {}, W = f => V['ramp:' + s.id + '/' + f] != null ? { ja: V['ramp:' + s.id + '/' + f], __voice: true } : RT[s.id + '/' + f];
       const RU = (k, v) => fill(V['ui:' + k] != null ? V['ui:' + k] : L(RT['ui/' + k], lang), v || {});
       const P0 = (s.problems || [])[0]; let ramp = null;
@@ -5643,10 +5643,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }).filter((o, i) => !(ramp && i === 0)),   // (2026-11-24 第2期・追1: the warm-up's problem — shown with its answer, then turned 180° — is not asked again; lesson-verify.js hex hxWarm)
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= max * .75; pr[s.id] = { best: Math.max(o.best || 0, pts), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, m) {   // = hex/app.js problemPoints
+    points(P, m) {   // = board/hex/app.js problemPoints
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : (P.sc.length ? Math.min(...P.sc.map(e => e[1])) - 60 : -1000);
-      const wr = v => v > HEX_WINT ? 1 : v < -HEX_WINT ? 0 : Math.max(0, Math.min(1, (v + 1000) / 2000));   // (= hex/app.js wrOf)
+      const wr = v => v > HEX_WINT ? 1 : v < -HEX_WINT ? 0 : Math.max(0, Math.min(1, (v + 1000) / 2000));   // (= board/hex/app.js wrOf)
       if (mine >= best - 15 && !(best > HEX_WINT && mine < best)) return 20;
       if (best > HEX_WINT && mine <= HEX_WINT) return mine > 400 ? 8 : 0;
       if (mine < -HEX_WINT && best >= -HEX_WINT) return 0;
@@ -5721,28 +5721,28 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     spOk: lang => HXM('ok', lang),
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: { n: P.s.n, b: '.'.repeat(P.s.n * P.s.n), side: 1 }, me: 1, lock: true } } : null; },   // (the empty board of the lesson's size while the intro is read)
   };
-  const hxOk = P => { if (P.ok) return P.ok.slice(); const best = Math.max(...P.sc.map(e => e[1])); return P.sc.filter(e => e[1] >= best - 15).sort((a, b) => b[1] - a[1]).map(e => e[0]); };   // (the moves worth full points: hex/app.js problemPoints)
-  const hxArea = (sp, m) => {   // the hint (= hex/app.js): the answer and one empty cell next to it, never the answer alone
+  const hxOk = P => { if (P.ok) return P.ok.slice(); const best = Math.max(...P.sc.map(e => e[1])); return P.sc.filter(e => e[1] >= best - 15).sort((a, b) => b[1] - a[1]).map(e => e[0]); };   // (the moves worth full points: board/hex/app.js problemPoints)
+  const hxArea = (sp, m) => {   // the hint (= board/hex/app.js): the answer and one empty cell next to it, never the answer alone
     const n = sp.n, b = sp.b || ''; if (!(m >= 0 && m < n * n)) return [];
     const r = Math.floor(m / n), q = m % n, nb = [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0]].map(([dr, dq]) => [r + dr, q + dq]).filter(([a, c]) => a >= 0 && a < n && c >= 0 && c < n).map(([a, c]) => a * n + c).filter(x => b[x] === '.');
     return nb.length ? [nb[Math.floor(Math.random() * nb.length)], m] : [m];
   };
   const HXM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の点' : k === 'hl' ? '金の印の点' : '赤い印の点') + '\u0002' : `<i class="ls-spot ${k}"></i>`;   // (a cell named by its mark)
-  /* amazons (2026-11-15): amazons/lessons.json (8 steps of 5 one-move problems: any move in P.ok is right — 20 points or 0, = amazons/app.js
-     lessonAnswer). Progress = the full game's ('aicoding-amazons-lessons' { id: { best, clear } }). Texts: checkers/i18n.js + amazons/
+  /* amazons (2026-11-15): board/amazons/lessons.json (8 steps of 5 one-move problems: any move in P.ok is right — 20 points or 0, = board/amazons/app.js
+     lessonAnswer). Progress = the full game's ('aicoding-amazons-lessons' { id: { best, clear } }). Texts: checkers/i18n.js + board/amazons/
      i18n-am*.js (the page's own order), read into a sandbox. The 3D board has no coordinates: the moves the texts name ({m}, {x}) are
      their marks on the board (the amazon's square ring, the destination dot, the arrow's diamond). The warm-ups (step.ramp) play here
      too, with texts without coordinates (atlas/nocoord/amazons.json, 2026-11-16); an intro's notation paragraph is dropped.
-     A position here is { spec: { b, side }, me }. Moves: amazons/engine.js move numbers. */
-  const AM_ENG = '../amazons/engine.js?v=17';   // (the table adapter's file: one cache)
+     A position here is { spec: { b, side }, me }. Moves: board/amazons/engine.js move numbers. */
+  const AM_ENG = '../board/amazons/engine.js?v=17';   // (the table adapter's file: one cache)
   const amEng = () => window.AmazonsEngine ? Promise.resolve(window.AmazonsEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = AM_ENG; sc.onload = () => window.AmazonsEngine ? res(window.AmazonsEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   const AMM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の手' : '赤い印の手') + '\u0002' : `<i class="ls-spot ${k}"></i>`;   // (a move named by its marks)
-  const AM_MK = { s_escape: 'ng' };   // (amazons/app.js MK_CLS: the squares a problem lights)
+  const AM_MK = { s_escape: 'ng' };   // (board/amazons/app.js MK_CLS: the squares a problem lights)
   const AM_GM = { 'b_queen/1': [['c8', 'hl']], 'b_arrow/1': [['h7', 'hl']], 'b_block/1': [['c7', 'hl']], 's_trap/1': [['j1', 'ng']], 's_escape/1': [['j10', 'ng']] };
   const amByName = (sp, nm) => { const E = window.AmazonsEngine; if (!E || !nm) return null; const p = E.Pos.from(sp), m = p.moves().find(x => E.name(p, x) === nm); return m === undefined ? null : m; };
   /* amazons lessons in ケロ's words, Japanese (2026-11-22 lesson loop): his own intros and warm-up lines (AMJ_LS), five questions and
      five hints per step, and after the answer the praise with why or, for a miss, the green move and what yours misses — read from the
-     board (amazons/engine.js): the line from the amazon to the square (縦・横・斜め and how far), where the arrow flies and what blocks
+     board (board/amazons/engine.js): the line from the amazon to the square (縦・横・斜め and how far), where the arrow flies and what blocks
      it, the exits left around an amazon (emptyAround / freeAt; the square just left counts), the trap the opponent's next move sets
      (boxed), the rooms the arrows cut the board into and the moves left in one (fillMax). Cheers the player on (AM_CH). */
   const AMJ_LS = {
@@ -5756,7 +5756,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       s_wall: '矢が並ぶと、盤はいくつかの<b>部屋</b>に分かれる。分かれたら、もうおたがいの部屋には入れないんだ。<br>最後は、自分の部屋で長く動けたほうの勝ち！ 壁のすき間は、白の部屋が広くなるようにふさぐケロ。',
       s_fill: '部屋が分かれたら、あとは何回動けるかの勝負！ 矢の置き方が悪いと<b>行けなくなるマス</b>ができちゃう。<br>矢は<b>行き止まりのすみ</b>へ。通り道の途中から動いたときは、元のマスに刺すと部屋がちぎれるケロ。',
     },
-    // the warm-ups: rp.<x>.<field> of amazons/lessons.json (t: the title, g: the goal, h: the hint, y: the praise)
+    // the warm-ups: rp.<x>.<field> of board/amazons/lessons.json (t: the title, g: the goal, h: the hint, y: the praise)
     ramp: {
       'rp.q1.t': 'クイーンと同じ動き！', 'rp.q2.g': '金の印のマスへアマゾンを動かしてみて！ タップはアマゾン→行き先→矢の3回。矢はどこでもOKケロ。', 'rp.q2.h': '金の印は、アマゾンと同じ縦の線の上にあるね。まっすぐ進めば1手で着くはず！', 'rp.q2.y': 'そうそう！ 縦にまっすぐ5マス、1手でひとっ跳びケロ。',
       'rp.a1.t': '動いて、撃つ！', 'rp.a2.g': '金の印のマスに矢を刺してみて！', 'rp.a2.h': 'いまの場所からは、金の印へ一直線じゃないケロ。まず金の印と並ぶマスへ動こう！', 'rp.a2.y': 'ナイス！ 動いた先から矢を撃てたね。',
@@ -5951,8 +5951,8 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-amazons-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      const tx = ['../checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1', '../amazons/i18n-am.js?v=4', '../amazons/i18n-am-more.js?v=4', '../amazons/i18n-am-ls.js?v=6', '../amazons/i18n-am-ls-more.js?v=5', '../amazons/i18n-am-ls-more2.js?v=5'];
-      return (this.p = Promise.all([getJ('../amazons/lessons.json?v=7'), Promise.all(tx.map(u => fetch(u).then(r => r.text()).catch(() => ''))), amEng().catch(() => null)])
+      const tx = ['../checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1', '../board/amazons/i18n-am.js?v=4', '../board/amazons/i18n-am-more.js?v=4', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
+      return (this.p = Promise.all([getJ('../board/amazons/lessons.json?v=7'), Promise.all(tx.map(u => fetch(u).then(r => r.text()).catch(() => ''))), amEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + T.slice(1).join('\n'))(w); } catch (e) { console.warn('[lessons3d] amazons texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -5977,10 +5977,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }),
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= max * .75; pr[s.id] = { best: Math.max(o.best || 0, pts), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, m) { return (P.ok || [P.best]).includes(m) ? 20 : 0; },   // (= amazons/app.js lessonAnswer)
+    points(P, m) { return (P.ok || [P.best]).includes(m) ? 20 : 0; },   // (= board/amazons/app.js lessonAnswer)
     spOk: lang => AMM('ok', lang),
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), it = s && s.ramp && s.ramp[0]; if (it) return { pos: { spec: it.s, me: it.s.side === 2 ? 2 : 1, lock: true } }; const P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: P.s.side === 2 ? 2 : 1, lock: true } } : null; },
-    // the warm-up (= amazons/app.js loadRamp / rampMarks; its marks and looks count squares from 1): the example move played out, the marks,
+    // the warm-up (= board/amazons/app.js loadRamp / rampMarks; its marks and looks count squares from 1): the example move played out, the marks,
     // on a try the square or piece the goal names (AM_GM: the full game's texts name it by its coordinate)
     rampPos: it => ({ spec: it.s, me: it.s.side === 2 ? 2 : 1 }), rampBody: (it, lang) => L(it.body, lang),
     rampMarks: it => it.k === 'explain' ? (it.marks || []).map(([q, c]) => [q - 1, c === 'ng' ? 'ng' : c === 'ok' ? 'ok' : 'hl']) : (it.gm || []).map(([q, c]) => [window.AmazonsEngine.sqIdx(q), c]),
@@ -5990,9 +5990,9 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     rampAnsMk(it) { const m = amByName(it.s, (it.ok || [])[0]); return this.rampMarks(it).concat(m != null ? [{ m, cls: 'ok' }] : []); },
     rampSeq(it) { const E = window.AmazonsEngine; if (!E) return []; let p = E.Pos.from(it.s); const out = []; for (const nm of it.seq || []) { const m = p.moves().find(x => E.name(p, x) === nm); if (m === undefined) break; out.push(m); p = p.clone().play(m); } return out; },
   };
-  /* connect four (2026-11-15): connect4/lessons.json (23 steps of 3–4 one-move problems: any column in P.answer is right, = connect4/index.html
+  /* connect four (2026-11-15): board/connect4/lessons.json (23 steps of 3–4 one-move problems: any column in P.answer is right, = board/connect4/index.html
      lessonAnswer). Progress = the full game's ('aicoding-connect4-v2-lessons' { id: { best: right answers, clear: all but one right } }).
-     Texts: connect4/i18n.js + learn.js (a sandbox). Columns are named by their marks (no letters on the 3D tower); the warm-ups play here
+     Texts: board/connect4/i18n.js + learn.js (a sandbox). Columns are named by their marks (no letters on the 3D tower); the warm-ups play here
      too, with texts without coordinates (atlas/nocoord/connect4.json, 2026-11-16). A position: { moves, me }. */
   const C4M = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の列' : k === 'hl' ? '金の印の列' : '赤い印の列') + '\u0002' : `<i class="ls-spot ${k}"></i>`;
   const c4Grid = mv => { const g = Array.from({ length: 7 }, () => []); for (let i = 0; i < mv.length; i++) g[mv.charCodeAt(i) - 49].push(i & 1 ? 2 : 1); return g; };
@@ -6002,7 +6002,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-connect4-v2-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../connect4/lessons.json?v=30261204a4'), Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261123l15'].map(u => fetch(u).then(r => r.text()).catch(() => '')))])
+      return (this.p = Promise.all([getJ('../board/connect4/lessons.json?v=30261204a4'), Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261123l15'].map(u => fetch(u).then(r => r.text()).catch(() => '')))])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T.join('\n'))(w); } catch (e) { console.warn('[lessons3d] connect4 texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -6025,10 +6025,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }),
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, n = Math.round(pts / PTS), cnt = Math.round(max / PTS), pass = n >= cnt - 1; pr[s.id] = { best: Math.max(o.best || 0, n), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, c) { return P.answer.includes(c) ? 20 : 0; },   // (= connect4/index.html lessonAnswer)
+    points(P, c) { return P.answer.includes(c) ? 20 : 0; },   // (= board/connect4/index.html lessonAnswer)
     spOk: lang => C4M('ok', lang),
     introPos(cc) { const s = this.data.ls.steps.find(x => x.id === cc.id), it = s && s.ramp && s.ramp[0], mv = it ? it.moves : s && s.problems && s.problems[0] && s.problems[0].moves; return mv != null ? { pos: { moves: mv, me: mv.length & 1 ? 2 : 1, lock: true } } : null; },
-    // the warm-up (= connect4/index.html loadRamp / rampMarks): marks are cells [c, r, cls] (a dotted threat → gold), a try's right
+    // the warm-up (= board/connect4/index.html loadRamp / rampMarks): marks are cells [c, r, cls] (a dotted threat → gold), a try's right
     // columns are it.ok; the disc names %P1% / %P2% are the 3D set's
     rampTx: (x, lang) => String(x || '').replace(/%P([12])%/g, (_, n) => (window.Atlas3D && Atlas3D.connect4 && Atlas3D.connect4.names ? Atlas3D.connect4.names(lang) : ['Gold', 'Silver'])[n - 1]),
     rampPos: it => ({ moves: it.moves, me: it.moves.length & 1 ? 2 : 1 }), rampBody(it, lang) { return this.rampTx(L(it.body, lang), lang); },
@@ -6042,7 +6042,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   /* (2026-11-21 lesson loop) the connect four lessons in ポトンウサ's words, Japanese, for the 3D tower (no column letters): his own
      intros, five questions a lesson, two hints, and after the answer why the column works / what yours misses, read from the board
      (c4F: a four now, the opponent's four next, a cell under the opponent's winning cell, new winning cells and their row, two at once /
-     stacked) and the solver's result of every column (C4SOL, connect4/engine.js with the book and tree: A the lesson's answer, W a win,
+     stacked) and the solver's result of every column (C4SOL, board/connect4/engine.js with the book and tree: A the lesson's answer, W a win,
      w a slower win, D a draw, L a loss, - a full column). */
   const C4SOL = {"four":["DLAwwww","wwwwAww","LDALLLL","wDwAwww"],"block":["LLLLLAL","LLLALLL","LLALLLL"],"centre":["LLDADLL","LLLALLL","LLLALDL"],"early":["LLLALLL","LLALLLL","LLLLALL","LLLALLL"],"threat":["LALLLLL","ALLLLLL","DAL-LLL"],"open":["LDAwwwD","LLwADLL","LALLLLL","LwALLLL"],"diag":["LLLALLL","LLLLLAL","LLLADwD","LLLLLAL"],"double":["A-L---L","-L-L--A","L-L-AL-"],"stack":["LALLwwL","wwwLwAw","wAwwLww","LwDLLLA"],"force":["wAwwwwD","wwAwwww","LLwwALL","LLAwwLL"],"parity":["D-D-DAD","AD-L-DD","DDADDDD"],"zugz":["-D--L-A","LA----L","DA----D","AL---LL"],"follow":["LLLLALL","LLALLLL","wLLALLL","LLLALLL"],"first":["LALLLLL","LLLALLL","LLLLALL","DLALLLL"],"second":["LADLLwL","LLALLLL","LLLADDL","LDALDDL"],"op1":["LLLALLL","LLLALLL","LLDALLL","LLLALLL"],"op2":["LDLDLAL","LLDDADL","DLLDDLA"],"op3":["LDL-LAL","LLL-ALL","LLA-LDL"],"count":["A-L---L","L---LA-","DDA---D","L----LA"],"endwin":["DA--DD-","L-AD---","AL-L-L-","LL---LA"],"miss":["ALLLLLL","wLLLALL","LALLLLL","wLLLALL"],"under":["wLL-ALL","LLw-LwA","DLLAwLL","LLLALLL"],"edge":["LLALLLL","LLALLLL","LLLDALL","LLLLALL"]};
   const C4J_LS = {
@@ -7151,12 +7151,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: { b: P.b.slice(), rules: this.rules(s), side: 0 }, me: 1, lock: true } } : null; },
   };
-  /* morris (2026-11-16): morris/lessons(-six|-twelve).json — one move each, scored as morris/index.html problemPoints (P.ok: one of
+  /* morris (2026-11-16): morris/lessons(-six|-twelve).json — one move each, scored as board/morris/index.html problemPoints (P.ok: one of
      these; P.sc: the stored values); the moves named by their marks (no coordinates on the 3D board: a sentence naming points is left
-     out). Progress = the full game's ('aicoding-morris-lessons' { '<six:|twelve:><id>': { best, clear } }). Texts: morris/i18n.js + i18n_more.js. */
+     out). Progress = the full game's ('aicoding-morris-lessons' { '<six:|twelve:><id>': { best, clear } }). Texts: board/morris/i18n.js + i18n_more.js. */
   const MMV = ['nine', 'six', 'twelve'], MMPRE = v => v === 'nine' ? '' : v + ':', MF = m => m & 31, MT = m => (m >> 5) & 31, MN = 31;
   const noCoord = x => String(x || '').replace(/<p>[^<]*\b[a-g][1-7]\b[^<]*<\/p>/g, '').replace(/[^。.!！?？]*\b[a-g][1-7]\b[^。.!！?？]*[。.!！?？]?/g, '').trim();
-  const MR_ENG = '../morris/engine.js?v=20261114eg-zf1';   // (= atlas/games/morris.js: the same file and version, one cache)
+  const MR_ENG = '../board/morris/engine.js?v=20261114eg-zf1';   // (= atlas/games/morris.js: the same file and version, one cache)
   const mrEng = () => window.MorrisEngine ? Promise.resolve(window.MorrisEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = MR_ENG; sc.onload = () => window.MorrisEngine ? res(window.MorrisEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   /* (2026-11-21 lesson loop) morris in Japanese: モリフク's own intro / questions / hints (short, no coordinates), and the feedback
      from the position itself — mrF: a mill and what it takes (a piece of the opponent's pair / one blocking your own line), the
@@ -7391,7 +7391,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a3mb`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../board/morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a3mb`))), Promise.all(['../board/morris/i18n.js?v=20261204-a2', '../board/morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -7413,7 +7413,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
             why: '', good: () => noCoord(T(P.wk || 'why', sp)), ng: () => noCoord(P.ok ? T('ng', sp) || T('why', sp) : T(P.wk || 'why', sp)) }; }).map((o, i) => { if (lang === 'ja' && window.MorrisEngine) try { Object.assign(o, mrLsJa(window.MorrisEngine, s, o.P, i, k => TFM(k, lang), +key) || {}); } catch (e) { console.warn('[lessons3d] morris lesson', e); } return o; }),   // (2026-11-21 lesson loop: モリフク's question, hint, why / what yours misses)
         save: (pts, max) => { const pr = J(this.LKEY, {}), k = MMPRE(s.v) + s.id, o = pr[k] || { best: 0, clear: false }, pass = pts >= max * .75; pr[k] = { best: Math.max(o.best || 0, Math.round(pts / max * 100)), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, m) {   // (= morris/index.html problemPoints)
+    points(P, m) {   // (= board/morris/index.html problemPoints)
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const WIN = 30000, WINT = 29000, sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : Math.tanh(v / 320) * 0.82;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;
@@ -7425,20 +7425,20 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
     introPos(c) { const s = this.data.steps.find(x => x.id === c.id), P = s && s.problems[0]; return P ? { pos: { spec: { v: s.v, s: P.s }, me: P.s.side === 2 ? 2 : 1, lock: true } } : null; },
   };
-  /* dots & boxes (2026-11-16): dots/lessons.json (15 steps; problem 0 is the worked example, the next five are played) — one line each,
-     scored by rank among the solver's values (= dots/learn.js rankPoints); after the line, back to the problem with the best line green
-     and yours red. Progress = the full game's ('dots-lessons-v2' { id: { best, clear } }). Texts: dots/i18n.js + i18n-learn.js + the long
+  /* dots & boxes (2026-11-16): board/dots/lessons.json (15 steps; problem 0 is the worked example, the next five are played) — one line each,
+     scored by rank among the solver's values (= board/dots/learn.js rankPoints); after the line, back to the problem with the best line green
+     and yours red. Progress = the full game's ('dots-lessons-v2' { id: { best, clear } }). Texts: board/dots/i18n.js + i18n-learn.js + the long
      texts content/text.<lang>.json (a sandbox). The hint: the safe lines in gold (the steps about safe lines) or the step's words. */
   const DK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const dDecE = x => [...x].map(c => DK.indexOf(c)), dDecO = x => [...x].map(c => c === '.' ? -1 : +c), dDecV = x => [...x].map((c, e) => c === '.' ? null : [e, DK.indexOf(c) - 30]).filter(Boolean);
-  const dRank = (vals, mine) => { const d = [...new Set(vals.map(x => x[1]))].sort((a, b) => b - a); if (d.length <= 1) return 20; const i = d.indexOf(mine); return i < 0 ? 0 : i === 0 ? 20 : Math.min(15, Math.max(0, Math.round(20 * (d.length - 1 - i) / (d.length - 1)))); };   // (= dots/learn.js rankPoints: a worse line never reaches 16)
+  const dRank = (vals, mine) => { const d = [...new Set(vals.map(x => x[1]))].sort((a, b) => b - a); if (d.length <= 1) return 20; const i = d.indexOf(mine); return i < 0 ? 0 : i === 0 ? 20 : Math.min(15, Math.max(0, Math.round(20 * (d.length - 1 - i) / (d.length - 1)))); };   // (= board/dots/learn.js rankPoints: a worse line never reaches 16)
   const dSafe = (n, edges) => { const HN = (n + 1) * n, E = HN + n * (n + 1), on = new Set(edges), be = bx => { const r = Math.floor(bx / n), c = bx % n; return [r * n + c, (r + 1) * n + c, HN + r * (n + 1) + c, HN + r * (n + 1) + c + 1]; };
     const cnt = bx => be(bx).filter(e => on.has(e)).length, eb = e => { const o = []; for (let bx = 0; bx < n * n; bx++) if (be(bx).includes(e)) o.push(bx); return o; };
     const out = []; for (let e = 0; e < E; e++) if (!on.has(e) && eb(e).every(bx => cnt(bx) < 2)) out.push(e); return out; };
   /* (2026-11-21 lesson loop) dots in Japanese: ハコピヨ's own intro / questions / hints / tips (short, no coordinates), and the
      feedback from the position itself — dFacts: boxes a line takes (k), boxes it hands over (m: the opponent's run of captures),
      an end-opened 2-chain (ret: the opponent can hand it back), the safe lines left (ns). Right → the reason; wrong → the green line,
-     what the red one overlooks, and the boxes it costs ((best − v) / 2, as dots/learn.js finalAt). */
+     what the red one overlooks, and the boxes it costs ((best − v) / 2, as board/dots/learn.js finalAt). */
   const dFacts = (n, edges) => { const HN = (n + 1) * n, E = HN + n * (n + 1), be = bx => { const r = Math.floor(bx / n), c = bx % n; return [r * n + c, (r + 1) * n + c, HN + r * (n + 1) + c, HN + r * (n + 1) + c + 1]; };
     const ob = []; for (let e = 0; e < E; e++) ob.push([]); for (let bx = 0; bx < n * n; bx++) be(bx).forEach(e => ob[e].push(bx));
     const cnt = (on, bx) => be(bx).filter(e => on.has(e)).length, cap = on => { for (let bx = 0; bx < n * n; bx++) if (cnt(on, bx) === 3) return bx; return -1; };
@@ -7609,9 +7609,9 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   const DOTS = {
     LKEY: 'dots-lessons-v2', data: null, I: null, got: {},
     load(lang) {
-      const T = () => Promise.all([...new Set(['ja', 'en', lang || 'en'])].filter(l => !this.got[l]).map(l => getJ(`../dots/content/text.${l}.json?v=20261128ex1`).then(d => { this.got[l] = 1; if (this.I) this.I[l] = Object.assign(this.I[l] || {}, d); }).catch(() => {})));
+      const T = () => Promise.all([...new Set(['ja', 'en', lang || 'en'])].filter(l => !this.got[l]).map(l => getJ(`../board/dots/content/text.${l}.json?v=20261128ex1`).then(d => { this.got[l] = 1; if (this.I) this.I[l] = Object.assign(this.I[l] || {}, d); }).catch(() => {})));
       if (this.p) return this.p.then(() => T()).then(() => this);
-      return (this.p = Promise.all([getJ('../dots/lessons.json?v=30261128ex1'), Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n'))])
+      return (this.p = Promise.all([getJ('../board/dots/lessons.json?v=30261128ex1'), Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n'))])
         .then(([ls, X]) => { const w = {}; try { new Function('window', 'with (window) {' + X + '\n}')(w); } catch (e) { console.warn('[lessons3d] dots texts', e); } this.I = w.I18N || {}; this.data = { ls }; return T(); }).then(() => this)
         .catch(e => { this.p = null; throw e; }));
     },
@@ -7664,58 +7664,58 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     return ja ? (id === 'backgammon' ? `きみは<b>${nm}</b>。` : `<b>${nm}</b>の手番だよ。`) : `<b>${nm}</b> to move. `;
   }
   /* ur (2026-11-24 担当C): the data, ダイスン's words and the board hooks are in atlas/ls-ur.js (loaded the first time) */
-  const UR = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUr) return res(); const sc = document.createElement('script'); sc.src = 'ls-ur.js?v=4'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const UR = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUr) return res(); const sc = document.createElement('script'); sc.src = 'ls-ur.js?v=5'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUr.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* senet (2026-11-24 担当C): the data, セティ's words and the board hooks are in atlas/ls-senet.js (loaded the first time) */
-  const SENET = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsSenet) return res(); const sc = document.createElement('script'); sc.src = 'ls-senet.js?v=5'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const SENET = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsSenet) return res(); const sc = document.createElement('script'); sc.src = 'ls-senet.js?v=6'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsSenet.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* patolli (2026-11-24 担当C): the data, ダイスン's words and the board hooks are in atlas/ls-patolli.js (loaded the first time) */
-  const PATOLLI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsPatolli) return res(); const sc = document.createElement('script'); sc.src = 'ls-patolli.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const PATOLLI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsPatolli) return res(); const sc = document.createElement('script'); sc.src = 'ls-patolli.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsPatolli.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* fox and geese (2026-11-24 担当C): the data, ドミダック's words and the board facts are in atlas/ls-foxgeese.js (loaded the first time) */
-  const FOXGEESE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFoxgeese) return res(); const sc = document.createElement('script'); sc.src = 'ls-foxgeese.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const FOXGEESE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFoxgeese) return res(); const sc = document.createElement('script'); sc.src = 'ls-foxgeese.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsFoxgeese.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* kōnane (2026-11-25 担当C): the data, パパモー's words and the board facts are in atlas/ls-konane.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsKonane.READY — tools/lesson-verify-konane.js --lessons) */
-  const KONANE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsKonane) return res(); const sc = document.createElement('script'); sc.src = 'ls-konane.js?v=7'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const KONANE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsKonane) return res(); const sc = document.createElement('script'); sc.src = 'ls-konane.js?v=8'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsKonane.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* ugolki (2026-11-24 担当D): the data, モリフク's words and the board facts are in atlas/ls-ugolki.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsUgolki.READY — tools/lesson-verify-ugolki-ls.js) */
-  const UGOLKI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUgolki) return res(); const sc = document.createElement('script'); sc.src = 'ls-ugolki.js?v=5'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const UGOLKI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUgolki) return res(); const sc = document.createElement('script'); sc.src = 'ls-ugolki.js?v=6'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUgolki.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* fanorona (2026-11-27 担当E): the data, チェッカニ's words and the board facts are in atlas/ls-fanorona.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsFanorona.READY — tools/lesson-verify-fanorona-ls.js) */
-  const FANORONA = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFanorona) return res(); const sc = document.createElement('script'); sc.src = 'ls-fanorona.js?v=10'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const FANORONA = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFanorona) return res(); const sc = document.createElement('script'); sc.src = 'ls-fanorona.js?v=11'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsFanorona.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* agon (2026-11-27 担当F): the data, キンダイスン's words and the board facts are in atlas/ls-agon.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsAgon.READY — tools/lesson-verify-agon-ls.js) */
-  const AGON = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsAgon) return res(); const sc = document.createElement('script'); sc.src = 'ls-agon.js?v=11'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const AGON = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsAgon) return res(); const sc = document.createElement('script'); sc.src = 'ls-agon.js?v=12'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsAgon.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* latrunculi (2026-11-27 担当C): the data, ポンメェ's words and the board facts are in atlas/ls-latrunculi.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsLatrunculi.READY — tools/lesson-verify-latrunculi-ls.js) */
-  const LATRUNCULI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsLatrunculi) return res(); const sc = document.createElement('script'); sc.src = 'ls-latrunculi.js?v=1'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const LATRUNCULI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsLatrunculi) return res(); const sc = document.createElement('script'); sc.src = 'ls-latrunculi.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsLatrunculi.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
-  /* breakthrough (2026-12-05): the data is breakthrough/lessons.json (the 2D's, the engine's exact answers); ビショパカ's words and the
+  /* breakthrough (2026-12-05): the data is board/breakthrough/lessons.json (the 2D's, the engine's exact answers); ビショパカ's words and the
      marks are in atlas/ls-breakthrough.js (loaded the first time) */
-  const BREAKTHROUGH = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsBreakthrough) return res(); const sc = document.createElement('script'); sc.src = 'ls-breakthrough.js?v=1'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const BREAKTHROUGH = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsBreakthrough) return res(); const sc = document.createElement('script'); sc.src = 'ls-breakthrough.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsBreakthrough.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
-  /* uttt (2026-12-05): the data is uttt/lessons.json (the 2D's), the words the 2D's over uttt/ls-facts.js — atlas/ls-uttt.js (loaded the first time) */
-  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  /* uttt (2026-12-05): the data is board/uttt/lessons.json (the 2D's), the words the 2D's over board/uttt/ls-facts.js — atlas/ls-uttt.js (loaded the first time) */
+  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUttt.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
-  /* diamond (2026-11-30 担当G): the data, ビーダマライム's words and the board facts are diamond/lessons.json + diamond/lessons.js,
-     shared with the 2D page (atlas/ls-diamond.js loads them; tools: diamond/tools/gen_lessons.js · check_lessons.js) */
-  const DIAMOND = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsDiamond) return res(); const sc = document.createElement('script'); sc.src = 'ls-diamond.js?v=1'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  /* diamond (2026-11-30 担当G): the data, ビーダマライム's words and the board facts are board/diamond/lessons.json + board/diamond/lessons.js,
+     shared with the 2D page (atlas/ls-diamond.js loads them; tools: board/diamond/tools/gen_lessons.js · check_lessons.js) */
+  const DIAMOND = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsDiamond) return res(); const sc = document.createElement('script'); sc.src = 'ls-diamond.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsDiamond.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   // (2026-11-24 ユーザー指示: ur・senet・patolli のレッスンは廃止 — 双六系はマンカラ・バックギャモンのような戦略性の高いものを除いてレッスン・パズルを作らない。
@@ -8029,7 +8029,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (!p.choices) pz().wait(); act(X.next, { hint: true, nextOn: false });
       $('[data-a=next]').onclick = () => { cur.k++; if (cur.k < cur.probs.length) prob(); else finish(); };
       $('[data-a=hint]').onclick = () => { if (p.ans == null || p.ans < 0 || p.ans === '' || p.done) return; p.hinted = true;
-        if (id === 'connect4' || id === 'uttt') { pz().mark(p.hintMk && p.hintMk.length ? p.hintMk : null); say(p.hintTx || X.hintSay); return; }   // (uttt: the small boards to look at, uttt/app.js lsHintMarks)
+        if (id === 'connect4' || id === 'uttt') { pz().mark(p.hintMk && p.hintMk.length ? p.hintMk : null); say(p.hintTx || X.hintSay); return; }   // (uttt: the small boards to look at, board/uttt/app.js lsHintMarks)
         if (id === 'reversi' && p.hintMk) { const mk = p.hintMk(); pz().mark(mk.length ? mk : null); say(p.hintTx || X.hintSay); return; }   // (2026-11-21: the lesson's own hint, not the answer ring)
         if (id === 'mancala') { pz().mark(p.base.concat(p.hintMk ? p.hintMk() : [])); say(p.hintTx || X.hintSay); return; }   // (board/mancala/app.js lsHint: the store, the pits to capture, the threats — never the answer itself)   // (the threats the step's hint names: yours green, the opponent's red)
         if (p.dHint) { pz().mark(p.hint.length ? p.hint.map(q => [q, 'ring']) : null); say(p.hintTx || X.hintSay); return; }   // (dots: the safe lines, or the step's words alone — never the answer)
@@ -8123,7 +8123,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (id === 'backgammon') {   // (the best play's arrows green, yours red, from the roll's start; a question: its explanation)
         const right = pts >= 16, k = cur.k;
         if (p.kind === 'bgplay' && u && u.steps) { const best = p.best(); later(() => { if (!cur || cur.k !== k || phase !== 'prob' || stopped || !pz()) return; pz().reset(); pz().mark([{ m: best, cls: 'ok' }, ...(right && pts >= 20 ? [] : [{ play: u.steps, cls: 'ng' }])]); }, 700); }
-        let teach = '';   // (what the best play is for, and what yours gives up: backgammon/explain.js teach)
+        let teach = '';   // (what the best play is for, and what yours gives up: board/backgammon/explain.js teach)
         if (p.kind === 'bgplay' && typeof p.good === 'function' && u && u.steps) teach = '<br>' + (pts >= 16 ? p.good(u) : p.ng(u));   // (in ja: ダイスン's short words, BGJ_OP)
         else if (p.kind === 'choice' && typeof p.good === 'function') teach = '<br>' + (right ? p.good() : p.ng(u));   // (a question in ja: the reason, or the answer and what the choice overlooks — bgChJa)
         else if (p.kind === 'bgplay' && window.BGX && BGX.teach && window.AtlasBgTeach) {

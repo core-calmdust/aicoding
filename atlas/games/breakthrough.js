@@ -1,10 +1,10 @@
 /* =====================================================================
    Breakthrough (Dan Troyka, 2000) on the portal's 3D table (2026-12-05).
-   · The board card: Lv.1 … Lv.20 (the game's engine levels, ratings = breakthrough/app.js RT_LV), your side (White moves
+   · The board card: Lv.1 … Lv.20 (the game's engine levels, ratings = board/breakthrough/app.js RT_LV), your side (White moves
      first), the board size (8×8 the standard game · 7×7 the original · 6×6 the small board), rated games (RTG.breakthrough in
      atlas/app.js: the 2D page's record, 5 min + 3 s) and two players on one device.
-   · Table play: start(ctx) plays with ../breakthrough/engine.js on the page (the rules) and the same file as a Worker (the AI,
-     its WebAssembly search), asked as breakthrough/app.js asks it ({ type: 'think', start, moves, level, rule }).
+   · Table play: start(ctx) plays with ../board/breakthrough/engine.js on the page (the rules) and the same file as a Worker (the AI,
+     its WebAssembly search), asked as board/breakthrough/app.js asks it ({ type: 'think', start, moves, level, rule }).
      Tap a pawn, then a glowing square: one step straight or diagonally forward; captures only diagonally forward.
      A pawn on the far row, or every enemy pawn taken, wins.
    · The move: the pawn lifts a little and glides; a captured pawn is knocked off the board and fades. The winning pawn glows.
@@ -12,7 +12,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../breakthrough/', VER = '?v=2';   // same file / version as breakthrough/app.js ENGINE_URL → shared cache
+  const BASE = '../board/breakthrough/', VER = '?v=2';   // same file / version as board/breakthrough/app.js ENGINE_URL → shared cache
   let engP = null;
   function loadEngine() {
     if (window.BreakthroughEngine) return Promise.resolve(window.BreakthroughEngine);
@@ -250,9 +250,9 @@
       refresh(); legal = pos.moves(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; next(); }, wait + 200);
     }
-    /* ---------- puzzle / lesson mode (ctx.pz, 2026-12-05): a position from breakthrough/puzzles.json or lessons.json (8×8), no AI;
+    /* ---------- puzzle / lesson mode (ctx.pz, 2026-12-05): a position from board/breakthrough/puzzles.json or lessons.json (8×8), no AI;
        atlas/puzzles.js · atlas/lessons3d.js judge each move (ctx.pz.moved(m, info)) and play the replies (api.pz.play). The solver is
-       the game's own exact one (engine.js duelGood / duelReply / duelReplies — what breakthrough/app.js asks its worker), run in the
+       the game's own exact one (engine.js duelGood / duelReply / duelReplies — what board/breakthrough/app.js asks its worker), run in the
        engine worker. Marks: points [square, 'ok'|'ng'|'hl'|'ring'] or a whole move { m, cls } (a ring where it starts, a disc where
        it lands). ---------- */
     let pzOn = false, pzJ = 0;
@@ -308,7 +308,7 @@
       pos: () => pos ? pos.clone() : null,
       start: () => E ? E.replay(START, []).pos : null,
       engine: () => E,
-      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what breakthrough/app.js accepts)
+      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what board/breakthrough/app.js accepts)
       good: (left, mvs) => pzAsk({ type: 'duel', moves: (mvs || moves).slice(), n: left }).then(r => r && r.list ? r.list.map(x => x.m) : []),
       // the defender's most stubborn reply (engine duelReply), `left` = the attacker's moves left after it
       reply: left => pzAsk({ type: 'duelReply', moves: moves.slice(), n: left }).then(r => r && r.move != null && r.move >= 0 ? r.move : null),
@@ -397,7 +397,7 @@
     hi: ['शुरुआती: सिर्फ़ सामने का कब्ज़ा देखता है', 'नौसिखिया–मध्यम: खुले प्यादे और घुसपैठ पहचानता है', 'उन्नत: कुछ चाल आगे की सेंध पढ़ता है', 'विशेषज्ञ: दौड़ पूरी पढ़ता है और दीवारें तोड़ता है'],
     ar: ['مبتدئ: يرى الأسر أمامه فقط', 'مبتدئ–متوسط: ينتبه للبيادق المكشوفة والمتسللين', 'متقدم: يحسب الاختراقات لبضع نقلات', 'خبير: يحسب السباقات حتى النهاية ويهدم الجدران'],
   };
-  const RATING = [0, 100, 256, 395, 534, 681, 858, 1009, 1101, 1236, 1340, 1448, 1493, 1571, 1638, 1742, 1820, 1880, 1972, 2042, 2107];   // breakthrough/app.js RT_LV (2026-11-28 measured)
+  const RATING = [0, 100, 256, 395, 534, 681, 858, 1009, 1101, 1236, 1340, 1448, 1493, 1571, 1638, 1742, 1820, 1880, 1972, 2042, 2107];   // board/breakthrough/app.js RT_LV (2026-11-28 measured)
   function levelInfo(n, lang) { const D = LVD[lang] || LVD.en; return { name: '', desc: D[n <= 4 ? 0 : n <= 9 ? 1 : n <= 15 ? 2 : 3], rating: RATING[n] }; }
   const sx = l => TX[l] || TX.en;
   // the board-size cards' pictures: a small board with the two rows of pawns each side

@@ -31,7 +31,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/sumcross/ ／ 2026-12-11 AL
 ## UI
 - 入力：マスを選んで下の数字パッド（1〜9・けす）。メモ切替、元に戻す、ヒント。数独の入力と同じ流れ。キーボードは数字・矢印・Backspace。
 - ルール講座 `rules.js`（`window.SumRules`）：組み立て → 2方向 → 手筋5つ（各ページで盤と数字パッド、デモは指が動いて入力）→ まとめ。
-- 保存 `localStorage['aicoding-sumcross']`（st: 'L-S' → { s, t }、vst: '<rule>-<n>'）、今日の問題 `aicoding-sumcross-daily`、講座 `aicoding-sumcross-rules(-seen)`。ランキングは `sudoku/database.rules.json` の `sumcross`（橋をかけろと同じ形）。
+- 保存 `localStorage['aicoding-sumcross']`（st: 'L-S' → { s, t }、vst: '<rule>-<n>'）、今日の問題 `aicoding-sumcross-daily`、講座 `aicoding-sumcross-rules(-seen)`。ランキングは `puzzle/sudoku/database.rules.json` の `sumcross`（橋をかけろと同じ形）。
 
 ## テスト
 - `node puzzle/sumcross/tools/test.js`（`--fast` で今日の問題を20日分に）：全問 1解・論理で解ける・手筋の上限、レベルのグループの難しさ、変わり種ごとの条件、講座の盤、14言語のキー。

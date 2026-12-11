@@ -1,12 +1,12 @@
 /* =====================================================================
    Backgammon on the portal.
    • The board card (levels, modes). フル機能 opens the full game with the portal
-     skin (backgammon/?skin=atlas); level names / descriptions come from the game
-     (backgammon/i18n.js 'lv' / 'lvd'). 手番 (sides): 先手 = your die wins the opening
+     skin (board/backgammon/?skin=atlas); level names / descriptions come from the game
+     (board/backgammon/i18n.js 'lv' / 'lvd'). 手番 (sides): 先手 = your die wins the opening
      roll, 後手 = the AI's (the opening dice are dealt so; colours stay as they are,
      2026-11-09); no rated mode.
    • ちゃぶ台で遊ぶ (table: true): a single game vs the AI on the 3D chabudai, with
-     the game's own rules (../backgammon/bg.js) and AI worker (../backgammon/engine.js:
+     the game's own rules (../board/backgammon/bg.js) and AI worker (../board/backgammon/engine.js:
      the same nets, bear-off database and level 1..10 search as the full game).
      The tour's board, checkers and dice (atlas/models/backgammon.js) are used;
      board look and checker colours follow the game's saved settings. No doubling
@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   /* ================= table play (ちゃぶ台で遊ぶ) ================= */
-  const BASE = '../backgammon/', BV = '20261115p';   // same files (and cache keys) as the full game
+  const BASE = '../board/backgammon/', BV = '20261115p';   // same files (and cache keys) as the full game
   let bgLoad = null;
   function loadBG() {   // the game's rules on the main thread (legal moves, pips, winner) — window.BG
     if (window.BG && window.BG.genPlays) return Promise.resolve();
@@ -62,7 +62,7 @@
     const A26 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', oppName = () => esc(String(OL.names[flip ? 0 : 1] || '?'));
     const swapP = p => { const q = new Int8Array(52); for (let i = 0; i < 26; i++) { q[i] = p[26 + i]; q[26 + i] = p[i]; } return q; };
     const PZ = ctx.pz || null;   // a puzzle / lesson position driven by atlas/puzzles.js · lessons3d.js (no AI, no roll: the dice are given; ctx.pz.step / moved judge)
-    // the game's saved look and checker colours (backgammon/app.js settings, the skin's board-design choice)
+    // the game's saved look and checker colours (board/backgammon/app.js settings, the skin's board-design choice)
     let look = 'marq', ck = ['gold', 'black'];
     try {
       const v = localStorage.getItem('atlas-bg-look'), st = (JSON.parse(localStorage.getItem('aicoding-backgammon-v2') || '{}') || {}).settings || {};
@@ -109,7 +109,7 @@
       if (c.at === 'off') { const st = Math.min(.28, (g.MID - g.TOP - .55) / 15), uy = c.side ? g.TOP + .17 + c.k * st + .125 : g.BOT - .17 - c.k * st - .125; return { x: g.TX + g.TW / 2 - W2, y: Y + M3.CK_R, z: uy - H2, edge: true }; }
       const [x, z] = stackXZ(c.at, c.k, c.n); return { x, y: Y, z, edge: false };
     }
-    // a point's stack: on the flat landscape board as in the full game (backgammon/app.js stackStep / stackCap: fewer checkers
+    // a point's stack: on the flat landscape board as in the full game (board/backgammon/app.js stackStep / stackCap: fewer checkers
     // are drawn, the rest sit under the bottom one and the top one shows the count)
     const stackCap = () => flat ? Math.max(2, Math.floor((g.MID - g.TOP - .12 - g.C) / (g.C * .7)) + 1) : 99;
     function stackXZ(vp, k, n) {
@@ -134,7 +134,7 @@
       });
       T3.kick(200);
     }
-    // the case's height: 12 (the tour's board), or on a phone held sideways the full game's flat landscape board (backgammon/app.js
+    // the case's height: 12 (the tour's board), or on a phone held sideways the full game's flat landscape board (board/backgammon/app.js
     // flatFit: as wide as the screen, its height fitted to the room under the bar, 6.4 … 10)
     function flatH() {
       const cv = T3.renderer && T3.renderer() && T3.renderer().domElement, w = cv && cv.clientWidth || innerWidth, h = cv && cv.clientHeight || innerHeight;
@@ -245,7 +245,7 @@
 
     /* ---------- your turn ---------- */
     const legalNow = () => T ? BG.legalSteps(T.pos, T.side, T.left, T.dice, T.steps.length) : [];
-    function destsFrom(from) {   // the game's own search (backgammon/app.js destsFrom): dest → steps, shortest, most hits
+    function destsFrom(from) {   // the game's own search (board/backgammon/app.js destsFrom): dest → steps, shortest, most hits
       const res = new Map();
       const dfs = (q, left, used, pt, path) => {
         for (const x of BG.legalSteps(q, T.side, left, T.dice, used).filter(y => y.from === pt)) {
@@ -630,10 +630,10 @@
       say(L.lose + ' · ' + r); ctx.onEnd({ win: false, draw: false, level, score: r + ' · ' + kt });
     }
 
-    /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-14): a position and a roll from backgammon/puzzles.json · lessons.json ·
+    /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-14): a position and a roll from board/backgammon/puzzles.json · lessons.json ·
        openings.json; you play side 0 (the caller turns a side-1 problem round). Each step goes to ctx.pz.step (return false: an
        obvious mistake — the play stops there); the finished play to ctx.pz.moved({ key, steps, pos }). No AI, no roll button.
-       Marks: rings on the checkers to move, arrows of a play (codes as backgammon/bg.js apply() returns them) from the start. ---------- */
+       Marks: rings on the checkers to move, arrows of a play (codes as board/backgammon/bg.js apply() returns them) from the start. ---------- */
     const decPos = str => { const q = new Int8Array(52); for (let i = 0; i < 52; i++) q[i] = parseInt(String(str)[i], 16) || 0; return q; };
     let pzJob = 0;
     const pzMk = new TH.Group(); board.add(pzMk);

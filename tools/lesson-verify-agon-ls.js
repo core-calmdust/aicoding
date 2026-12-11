@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// (2026-11-27 担当F) Agon lessons on the 3D table (atlas/ls-agon.js READY; the same agon/lessons.json as the 2D): every problem of
+// (2026-11-27 担当F) Agon lessons on the 3D table (atlas/ls-agon.js READY; the same board/agon/lessons.json as the 2D): every problem of
 // the READY lessons against claude/lesson-quality.md ①〜⑨ and the 追N that bear on it (accepted-move lists: 20 / 0 points =
-// agon/app.js problemPoints, the 3D points). The facts are recounted here on the board, not read from agon/ls-facts.js.
+// board/agon/app.js problemPoints, the 3D points). The facts are recounted here on the board, not read from agon/ls-facts.js.
 //  ① ok = every move that does what the lesson asks and nothing else, best = ok[0], all legal, a normal move turn (no relocation):
 //     b_step — a step one ring inwards after which no enemy move captures anything of the mover's;
 //     b_capture — a move that captures;
@@ -25,8 +25,8 @@
 //     and 追72 as for every lesson.
 //  ③ 10 legal moves or more (s_win2: 6 or more — 2026-11-27 ユーザー指示「ゲームの仕様上基準が満たせない場合は基準を緩めてください」:
 //     a win in two needs the queen on the throne, 4 guards round it and 2 one step out, and counted over every such shape
-//     (agon/tools/gen_ls_win2.js --count) a position with 10 moves has 2 fills, so 1 near miss and d = 11 in every problem: ⑥
-//     could not rise), 3 wrong moves or more, 追72 the answer ≤ a third of the moves; the hint (agon/ls-facts.js hint, 2D
+//     (board/agon/tools/gen_ls_win2.js --count) a position with 10 moves has 2 fills, so 1 near miss and d = 11 in every problem: ⑥
+//     could not rise), 3 wrong moves or more, 追72 the answer ≤ a third of the moves; the hint (board/agon/ls-facts.js hint, 2D
 //     and 3D) rings 2 pieces or more, the answer's piece among them (追52: never the answer's piece alone).
 //  ④ b_step: no capture for the side to move (not a capture lesson), the queen off ring 1 (no throne move), every step inwards
 //     but the answer is sandwiched by the enemy's next move (2 or more of them: the meaningful mistake) and 3 steps along a ring
@@ -63,7 +63,7 @@
 //     two pieces of yours: the words "the cell it left opens the way"), the answer's piece next to an enemy piece (the hint rings
 //     those), no move ends the game.
 //  ⑤ no two positions the same or 4 cells apart under the board's 12 symmetries, each with the colours swapped too — against
-//     every lesson problem, ramp and puzzle (agon/puzzles.json).
+//     every lesson problem, ramp and puzzle (board/agon/puzzles.json).
 //  ⑥ d = wrong moves + 2 × near misses (b_step: the sandwiched steps inwards, b_capture: the moves next to an enemy piece,
 //     b_reloc: the relocations sandwiched at once, b_safe: the moves whose piece is sandwiched at once, s_double: the moves that capture one piece,
 //     s_block: the moves next to the incoming guard that capture nothing, s_queencap: the steps into ring 1 that capture nothing
@@ -75,8 +75,8 @@
 //     by the gold move — the enemy move given captures the moved piece / no enemy piece next to the cell / the cells beyond the
 //     touched enemy pieces: empty, the edge, an enemy); no {…} left; 追66・追68 no closeness word on a 0-point move; 追20 no praise
 //     after a wrong move.
-//  ⑨ the 2D (agon/app.js) words a wrong move through AgonLsFacts and rings the hint's pieces, agon/index.html loads
-//     agon/ls-facts.js, the 14 languages have the keys with their placeholders ({x} / {m}, b_step.ng {r}).
+//  ⑨ the 2D (board/agon/app.js) words a wrong move through AgonLsFacts and rings the hint's pieces, board/agon/index.html loads
+//     board/agon/ls-facts.js, the 14 languages have the keys with their placeholders ({x} / {m}, b_step.ng {r}).
 //  追75 / 追14 the ramps of these lessons (2D): a try's right moves are legal moves of its board and are every move that does
 //     what it asks, its look cells are pieces of the side to move; b_step's explain marks: 'ok' the cells its piece can step to,
 //     'ng' cells one ring out; b_capture's explain line is legal and captures the marked piece.
@@ -84,8 +84,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'agon/engine.js'));
-const F = require(path.join(ROOT, 'agon/ls-facts.js'));
+const E = require(path.join(ROOT, 'board/agon/engine.js'));
+const F = require(path.join(ROOT, 'board/agon/ls-facts.js'));
 const LS = require(path.join(ROOT, 'atlas/ls-agon.js'));
 E.setRule('std');
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
@@ -96,7 +96,7 @@ const sym = (b, mp, sw) => { const o = Array(N).fill('.'); for (let i = 0; i < N
 const diff = (a, b) => { let n = 0; for (let i = 0; i < N; i++) if (a[i] !== b[i]) n++; return n; };
 const near = (A, B) => MAPS.some(mp => [false, true].some(sw => { const x = sym(B.b, mp, sw), s = sw ? 3 - B.side : B.side; const d = diff(A.b, x); return d <= 4 && (d > 0 || s === A.side); }));
 const enemyOf = (p, i) => { const o = p.owner(i); return o && o !== p.side + 1; };
-// the recount (independent of agon/ls-facts.js)
+// the recount (independent of board/agon/ls-facts.js)
 function sandwiches(p, m) {   // the pieces move m captures: an enemy piece next to the landing cell with a mover's piece right beyond it
   const f = E.mFrom(m), t = E.mTo(m), out = [];
   for (let d = 0; d < 6; d++) { const a = E.NB[t][d]; if (a < 0 || !enemyOf(p, a) || p.captured(a)) continue; const b = E.NB[a][d]; if (b >= 0 && b !== f && p.owner(b) === p.side + 1) out.push(a); }
@@ -198,15 +198,15 @@ function recount(id, spec, m) {
   }
   return { k: '?' };
 }
-function loadI18n() { const w = { I18N: { ja: {}, en: {} } }; for (const f of ['i18n-ag.js', 'i18n-ag-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'agon', f), 'utf8'))(w, w.I18N); return w.I18N; }
+function loadI18n() { const w = { I18N: { ja: {}, en: {} } }; for (const f of ['i18n-ag.js', 'i18n-ag-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'agon', f), 'utf8'))(w, w.I18N); return w.I18N; }
 const CLOSE = /おしい|惜しい|あと一歩|いい線|あと少し|もう少し/, PRAISE = /正解|お見事|ばっちり|さすが|いいね/;
 // ⑦⑧ the ja lines by kind: what each must (re) say
 const JA_NEED = { btrap: /^(?=[\s\S]*金色)(?=[\s\S]*(動かした|赤の駒|赤の行き先))(?=[\s\S]*はさ)/, bopen: /^(?=[\s\S]*金色)(?=[\s\S]*(元いた|もといた))(?=[\s\S]*(ほかの|別の))/, tout: /^(?=[\s\S]*外側の輪)(?=[\s\S]*(内側|王座に近い))/, tnone: /何も(捕まらない|はさめない)|0枚|捕まらない/, qnone: /^(?=[\s\S]*(1の輪|王座のとなり|女王のとなり))(?=[\s\S]*何も捕まら)/, qtouchE: /^(?=[\s\S]*(向こう側|真向かい|反対側))(?=[\s\S]*(空きマス|空いて|いない))/, qtouchX: /^(?=[\s\S]*(向こう側|真向かい|反対側))(?=[\s\S]*相手の(駒|ガード))/, qguard: /^(?=[\s\S]*ガード)(?=[\s\S]*王座(に座ったまま|に残|のまま))/, wslow: /空きマス[\s\S]*2つ|2つ[\s\S]*空/, wcap: /^(?=[\s\S]*金色)(?=[\s\S]*(はさ|捕ま))/, fshift: /^(?=[\s\S]*(もといた|穴))(?=[\s\S]*5枚)/, faway: /^(?=[\s\S]*(空いたまま|空きマスはそのまま|誰も入っていない|穴があいたまま))(?=[\s\S]*5枚)/, bnone: /^(?=[\s\S]*金色)(?=[\s\S]*(何も|0枚))/, btouch: /^(?=[\s\S]*金色)(?=[\s\S]*(となり|くっつい))(?=[\s\S]*(何も捕まら|捕まらな|はさめていない|止められない))/, done: /1枚(だけ|取り)|捕獲は1枚/, dnone: /何も(捕まらない|はさめない)|0枚|捕まらない/, strap: /^(?=[\s\S]*金色)(?=[\s\S]*(動かした|赤の駒|赤の行き先))/, sleft: /(危ない|ねらわれた)ガード[\s\S]*金色|金色[\s\S]*(危ない|ねらわれた)ガード/, rtrap: /金色/, ropen: /金色[\s\S]*(別の|ほかの|もう1枚の)ガード|ガードがもう1枚|(別の|ほかの)ガード[\s\S]*金色/, guard: /ガード/, qside: /横|同じ輪/, qtrap: /金色/, side: /横|同じ輪/, trap: /金色/, none: /いない|届かない|くっついていない/, empty: /空/, edge: /はし|盤の外/, enemy: /相手の駒(が2枚|の向こうも相手|が続いて)|向こうにも相手/, mixed: /どの|どれも/ };
 function verify(opt) {
   opt = opt || {};
   const out = [], add = (id, q, msg) => out.push({ id, q, msg });
-  const d = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'agon/lessons.json'), 'utf8'));
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'agon/puzzles.json'), 'utf8'));
+  const d = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/agon/lessons.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/agon/puzzles.json'), 'utf8'));
   const I18N = opt.i18n || loadI18n();
   const JA = opt.ja || LS.JA;
   // every position for ⑤
@@ -216,7 +216,7 @@ function verify(opt) {
   for (const id of LS.READY) {
     const s = d.steps.find(x => x.id === id);
     if (!s) { add(id, 0, 'not in lessons.json'); continue; }
-    if (!F.IDS.includes(id)) add(id, 0, '⑨ agon/ls-facts.js has no facts for this lesson');
+    if (!F.IDS.includes(id)) add(id, 0, '⑨ board/agon/ls-facts.js has no facts for this lesson');
     if (s.problems.length !== 5) add(id, 0, `${s.problems.length} problems`);
     let prevD = -1;
     s.problems.forEach((P, qi) => {
@@ -489,14 +489,14 @@ function verify(opt) {
     });
   }
   // ⑨ the 2D wiring
-  const app = fs.readFileSync(path.join(ROOT, 'agon/app.js'), 'utf8'), html = fs.readFileSync(path.join(ROOT, 'agon/index.html'), 'utf8');
-  if (!/AgonLsFacts\.key\(/.test(app) || !/AgonLsFacts\.hint\(/.test(app)) add('2D', 0, '⑨ agon/app.js does not word / hint through AgonLsFacts');
-  if (!/<script src="ls-facts\.js\?v=/.test(html)) add('2D', 0, '⑨ agon/index.html does not load ls-facts.js');
+  const app = fs.readFileSync(path.join(ROOT, 'board/agon/app.js'), 'utf8'), html = fs.readFileSync(path.join(ROOT, 'board/agon/index.html'), 'utf8');
+  if (!/AgonLsFacts\.key\(/.test(app) || !/AgonLsFacts\.hint\(/.test(app)) add('2D', 0, '⑨ board/agon/app.js does not word / hint through AgonLsFacts');
+  if (!/<script src="ls-facts\.js\?v=/.test(html)) add('2D', 0, '⑨ board/agon/index.html does not load ls-facts.js');
   if (/'ls\.' \+ s\.id \+ '\.ng', \{ m: mvIn\(pos0, best\)/.test(app)) add('2D', 0, '⑨ the 2D words a wrong move with the answer as {m} only');
   return { out };
 }
 function selftest() {
-  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'agon/lessons.json'), 'utf8'));
+  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/agon/lessons.json'), 'utf8'));
   const cases = [
     ['the answer changed', d => { const P = d.steps.find(s => s.id === 'b_step').problems[0]; const p = E.Pos.from(P.s); const m = p.moves().find(x => x !== P.best); P.ok = [m]; P.best = m; }],
     ['b_throne: a guard move as the answer', d => { const P = d.steps.find(s => s.id === 'b_throne').problems[2]; const p = E.Pos.from(P.s); const m = p.moves().find(x => !p.isQueen(E.mFrom(x))); P.ok = [m]; P.best = m; }],
@@ -533,7 +533,7 @@ function selftest() {
 if (require.main === module) {
   if (process.argv.includes('--selftest')) { process.exit(selftest() ? 1 : 0); }
   const r = verify();
-  let probs = 0; for (const id of LS.READY) { const s = JSON.parse(fs.readFileSync(path.join(ROOT, 'agon/lessons.json'), 'utf8')).steps.find(x => x.id === id); probs += s ? s.problems.length : 0; }
+  let probs = 0; for (const id of LS.READY) { const s = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/agon/lessons.json'), 'utf8')).steps.find(x => x.id === id); probs += s ? s.problems.length : 0; }
   const badQ = new Set(r.out.filter(o => typeof o.q === 'number' && o.q > 0).map(o => o.id + '#' + o.q));
   for (const o of r.out) console.log(`${o.id} ${o.q}: ${o.msg}`);
   console.log(`agon lessons (3D READY ${LS.READY.join(' ')}): ${probs - badQ.size} of ${probs} problems pass` + (r.out.length ? `, ${r.out.length} issue(s)` : ''));

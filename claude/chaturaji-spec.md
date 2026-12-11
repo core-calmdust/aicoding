@@ -1,6 +1,6 @@
-# チャトラジ（chaturaji/）仕様
+# チャトラジ（board/chaturaji/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/chaturaji/ （大百科 id `chaturaji`、cat `hist`・also `chess`、**ALPHA**（新作は ALPHA から）。2026-12-04 公開）。テーマ色 #7a2453（ラック・プラム）、2D のアクセント #f2b84b。英名 Chaturaji（Four-handed chaturanga）。評価表は `claude/chaturaji-quality.md`。
+URL: https://core-calmdust.github.io/aicoding/board/chaturaji/ （大百科 id `chaturaji`、cat `hist`・also `chess`、**ALPHA**（新作は ALPHA から）。2026-12-04 公開）。テーマ色 #7a2453（ラック・プラム）、2D のアクセント #f2b84b。英名 Chaturaji（Four-handed chaturanga）。評価表は `claude/chaturaji-quality.md`。
 ユーザーの要望（2026-12-04）：「4人制のチャトランガで遊んでみたい」。参考画像は盤の雰囲気だけ（四隅に緑・黄・赤・黒、王・象・馬・舟＋歩兵4、中央にサイコロ）。盤・駒は**高級で実在感があり、どの角度から見ても美しい**、インドの歴史的意匠で一から作る（既存の素材の色違いにしない）。
 
 ## 出典と読み方（解釈の違い）
@@ -18,7 +18,7 @@ URL: https://core-calmdust.github.io/aicoding/chaturaji/ （大百科 id `chatur
   | 対戦形式 | 2対2の同盟（向かい合う軍が味方） | 4人バラバラ（点数つき） |
 - 成れない歩兵は端で待ち、成れるようになったらすぐ成る（Murray）。
 
-## ルール（`chaturaji/engine.js` → `window.ChaturajiEngine`、Node でも require 可）
+## ルール（`board/chaturaji/engine.js` → `window.ChaturajiEngine`、Node でも require 可）
 - 盤：8×8（アシュタパダ）。マス i = 段×8＋列（a1=0）。席（時計回り＝手番順）：0 黒（南 a1〜d1、歩兵 a2〜d2、上へ）・1 緑（西 a5〜a8、歩兵 b5〜b8、右へ）・2 黄（北 e8〜h8、歩兵 e7〜h7、下へ）・3 赤（東 h1〜h4、歩兵 g1〜g4、左へ）。各軍は前の軍を90°回したもの。味方は 黒＋黄 対 緑＋赤。
 - 駒（v = 席×8＋種類）：王（8方向1歩）・象（飛車）・馬（桂馬8方向）・舟（斜め2マスを跳ぶ）・歩兵（前1歩、斜め前で取る、2歩なし）。チェックはなく王も取られる。味方（同盟軍）の駒は取れない。点数：歩兵1・舟2・馬3・象4・王5。
 - 4つの舟は互いに別の格子にいる（色の違う斜めのマス）ので、舟同士は取り合えず、2×2の四角に舟が4つそろうのは全軍の舟が来たときだけ。
@@ -28,19 +28,19 @@ URL: https://core-calmdust.github.io/aicoding/chaturaji/ （大百科 id `chatur
 - 王の交換（同盟戦）：お互いの陣営が相手の王を1つずつ持っていると、2つの王が玉座（埋まっていればいちばん近い空き）に戻る。2度目に取られた王はもう戻らない。王を失った軍は休む（駒は盤に残る。取られうる）。
 - 勝ち：同盟戦＝敵の王が2つともなくなる。4人バラバラ＝最後に残った王、順位は点数。手数上限（既定150巡、100/150/200）は点数で決着（同点は引き分け）。
 - ルール（`RULES`、`RULE_ORDER`）：`biruni` アル＝ビールーニー（同盟・棒サイコロ・失った駒に成る、既定）／`cube` 6面サイコロ（Murray の成り）／`nodice` サイコロなし（自由な成り、交換なし）／`ffa` 4人バラバラ（棒サイコロ、点数）。オプションで成り・象と舟・交換・手数上限を変えられる（`HOUSE`）。
-- テスト：`node chaturaji/tools/test_engine.js`（102件）。似かより `node chaturaji/tools/similar.js`、ボタン `node chaturaji/tools/buttons.js`、レイアウト `node chaturaji/tools/layout.js`。
+- テスト：`node board/chaturaji/tools/test_engine.js`（102件）。似かより `node board/chaturaji/tools/similar.js`、ボタン `node board/chaturaji/tools/buttons.js`、レイアウト `node board/chaturaji/tools/layout.js`。
 
-## AI（Praline、`think(s, level)`、`chaturaji/worker.js` で実行）
+## AI（Praline、`think(s, level)`、`board/chaturaji/worker.js` で実行）
 - Lv.1〜15（`LEVELS`）。表記は Lv.N ＋ 入門（1〜3）・初級（4〜6）・中級（7〜9）・上級（10〜12）・最上級（13〜15）（2D・3D 共通）。サイコロのゲームなので**「天上」は置かない**。
 - その番の手の組（0〜2手）を全部作り、評価で並べる。評価＝駒の価値（王11・象5.2・馬3.3・舟2.6・歩兵1.15＋前進）、次に指す3軍の「出る確率で重みをつけた」取りの脅し（近い席ほど重い）、休んでいる軍の駒は半分、戻りうる王・玉座・点数・舟の勝利のあと一歩。
 - **段の作り方（2026-12-04 2回目）**：強さを1本のつまみで並べた。Lv.15＝上位8候補を次の席の全部の目×その席の貪欲な手で読み直す期待値（1手2.5秒まで）、Lv.14＝評価そのまま（1手読み）、Lv.9〜13＝評価にノイズ（σ 4.7・3・2.4・1.8・1.1 歩）、Lv.1〜8＝ランダムな手の割合（96%→22%、ほかはσ3のノイズ。2026-12-04 レビューで Lv.1 が Lv.4 に33%勝っていたので弱くした）。各段の強さは Lv.14 を基準に200局ずつ測って当てはめた（σ1.3 −35・σ2 −56・σ3 −115・σ4.5 −139・ランダム25% −191・50% −315・75% −512 Elo、Lv.15 +42）。上位を2席先まで読む形（旧 Lv.13〜15）は1席先と差が出なかった（14→11・15→12 が50%）ので、段を詰め直した。
-- 試したこと：サイコロを振り直すロールアウト（`L.roll`、候補ごとに同じ目で数手先まで速い方針で打つ）は作業機が重く十分な局数を測れず、まだ段には使っていない（`engine.js` の `rollPick`、`chaturaji/tools/lvtest.js` で比べられる）。
+- 試したこと：サイコロを振り直すロールアウト（`L.roll`、候補ごとに同じ目で数手先まで速い方針で打つ）は作業機が重く十分な局数を測れず、まだ段には使っていない（`engine.js` の `rollPick`、`board/chaturaji/tools/lvtest.js` で比べられる）。
 - 脅しの評価（`TUNE.v = 2`）：取りは「取る側が先に指す」ときは確実、そうでなければ持ち主が目しだいで逃げられる（×(1−その駒の目の確率×0.75)）。守られた駒は取る側の駒の価値の0.8を引く。自己対局で旧評価に 54%（400局）。
-- 計測：`node chaturaji/tools/match.js <rule> <LvA> <LvB> <局数> [seed]`（同盟戦は A が黒＋黄、席を毎局入れ替え）、評価の比べっこ `node chaturaji/tools/ab.js`。
+- 計測：`node board/chaturaji/tools/match.js <rule> <LvA> <LvB> <局数> [seed]`（同盟戦は A が黒＋黄、席を毎局入れ替え）、評価の比べっこ `node board/chaturaji/tools/ab.js`。
 - レート（`RT_LV`＝3D の `RATING`＝`atlas/app.js` の `RTG.chaturaji.lv`）：Lv.1 600・675・740・800・845・885・920・960・1005・1045・1085・1125・1160・1195・Lv.15 1225（Lv.n+3 対 Lv.n の勝率から当てはめた、サイコロのゲームらしい狭い梯子）。
 - **段差が狭い理由**：サイコロが動かせる駒を決めるので、同じ実力でも運の差が大きい（バックギャモン・ルドーと同じ）。レーティングの梯子も狭くする（下の RT_LV）。数字は `claude/chaturaji-quality.md`。
 
-## 2D版（`chaturaji/index.html`・`app.js`・`board.js`・`rules.js`・`lessons.js`・`i18n.js`・`app.css`）
+## 2D版（`board/chaturaji/index.html`・`app.js`・`board.js`・`rules.js`・`lessons.js`・`i18n.js`・`app.css`）
 - ダイヤモンドゲームの2D版を土台に、ヘッダーのメニュー順は 対局 → 待った → 投了 → ヒント → ルール → レッスン → パズル、右は 戦績・オプション・ホーム。
 - 盤は SVG（`ChtBoard`）。盤4種（白檀と象嵌・刺繍の布・大理石の象嵌・チーク）、駒は4色の象牙風。あなたの軍（赤）が手前に来るよう回す。
 - **操作は対象のそば**（ユーザーの好み）：サイコロ置き場と「振る」「番を終える」ボタンは手番の軍の横の余白。駒をタップ→光るマスをタップ。成りの選択は盤の上の小さな札。
@@ -49,13 +49,13 @@ URL: https://core-calmdust.github.io/aicoding/chaturaji/ （大百科 id `chatur
 - 待った：自分がサイコロを振った直後まで戻す。ヒント：Lv.15 の手を光らせる。投了：`Resign.confirm`。戦績 `GameRecord`。
 - レート戦：同盟戦・アル＝ビールーニー、味方はAI、相手の2軍は同じLv。`RT_LV`（狭い梯子）、記録 `aicoding-chaturaji-rated`、最初は `Placement`。
 - ルール：`shared/ruletour.js` の11ページ（紹介・同盟・サイコロ・王・象・馬・舟・歩兵・王を取る・舟の勝利・玉座）。各ページで実際に動かす。
-- レッスン（`lessons.json`、`node chaturaji/tools/gen_lessons.js`）：10レッスン×5問（きほんの5本は問題ごとに目の組を変え、ほかの駒の取りを「わな」に、後半は正解2つも。王・象・馬・舟・歩兵・サイコロの選び方・大きいほうを取る・王を取る・逃げる・舟の勝利）。記録 `aicoding-chaturaji-lessons`。
-- パズル（`puzzles.json`、`node chaturaji/tools/gen_puzzles.js`、PZBook v2）：160問＝王を取る（2手で王）40・いちばん大きく取る 40・舟の勝利 40・安全に（取られない2手）40。記録 `aicoding-chaturaji-puzzles`。基準はサイコロの目が決まった局面での全数探索の最善。局面は2D・3Dと同じ作り方（王のいない軍は休み・1度取られた扱い、点数・玉座なし）。王のテーマは2手がかりの問題だけ（1手で取れる王は出さない）で、取りの手が2つ以上ある局面。舟のテーマは4つの型（1回跳ぶ・2回跳ぶ〔2-2〕・角の自分の駒を先にどかす・角の相手の駒を舟で取って四角を閉じる）と目を混ぜる。同じ対局から出た似た局面（盤の一致55%超）は除き、段（10問）の中で前の3問と似ていない順に並べる（`similar.js --fix`）。
+- レッスン（`lessons.json`、`node board/chaturaji/tools/gen_lessons.js`）：10レッスン×5問（きほんの5本は問題ごとに目の組を変え、ほかの駒の取りを「わな」に、後半は正解2つも。王・象・馬・舟・歩兵・サイコロの選び方・大きいほうを取る・王を取る・逃げる・舟の勝利）。記録 `aicoding-chaturaji-lessons`。
+- パズル（`puzzles.json`、`node board/chaturaji/tools/gen_puzzles.js`、PZBook v2）：160問＝王を取る（2手で王）40・いちばん大きく取る 40・舟の勝利 40・安全に（取られない2手）40。記録 `aicoding-chaturaji-puzzles`。基準はサイコロの目が決まった局面での全数探索の最善。局面は2D・3Dと同じ作り方（王のいない軍は休み・1度取られた扱い、点数・玉座なし）。王のテーマは2手がかりの問題だけ（1手で取れる王は出さない）で、取りの手が2つ以上ある局面。舟のテーマは4つの型（1回跳ぶ・2回跳ぶ〔2-2〕・角の自分の駒を先にどかす・角の相手の駒を舟で取って四角を閉じる）と目を混ぜる。同じ対局から出た似た局面（盤の一致55%超）は除き、段（10問）の中で前の3問と似ていない順に並べる（`similar.js --fix`）。
 
 ## 3D（大百科）
 - 盤・駒：`atlas/models/chaturaji.js`（`Table3D.chaturaji`）。盤6種（`Table3D.BOARDS.chaturaji`、`atlas-chaturaji-look`）＝白檀と黒檀（象牙の菱形の象嵌、既定）・紫檀とサデリ細工・大理石とピエトラ・ドゥーラ・刺繍の布・ビドリ細工（黒地に銀象嵌）・赤砂岩。駒6種（`Table3D.PIECES.chaturaji`、`atlas-chaturaji-pc3`）＝ラック塗り（既定）・骨彫り・真鍮・宝石・ミーナ（七宝）・銀。駒は旋盤の胴に、王＝傘蓋（チャトラ）、象＝象と天蓋（ハウダー）、馬＝馬の首、舟＝孔雀の舳先と屋根（**自軍の前向きに対して横向き**に置き、手前から細長い船体と両端の孔雀が見える。2026-12-04、正面からは丸い壺に見えたため）、歩兵＝小さな兵。駒の絵（pc3）は1軍の5種を2列に寄せて撮る（`cjpiece.html?cluster=1`）。三角形 1駒 約1,000〜2,600。サイコロは4面の棒（2〜5の目）。撮影 `atlas/tools/cjpiece.html`（`atlas/img/board-chaturaji-*`・`boardic-chaturaji-*`・`pc3-chaturaji-*`）。アイコン `images/atlas/chaturaji.webp`（`icons3d.js` の `chaturaji`、`atlas/tools/icons.html`）、トップ `images/icons/chaturaji.svg`、ボス画像 `images/atlas/av/boss-chaturaji-<n>-<0..3>.webp`（`atlas/tools/bosses.html`）。
 - 卓で遊ぶ：`atlas/games/chaturaji.js`（`Atlas3D.chaturaji`）。カードの「ルール」＝5ルール（sizes 1〜5、プルダウン `sizePick`、選択肢ごとに1行の説明 `optInfo`＝`rule.<id>.d`。短い名前：棒サイコロ・6面サイコロ・サイコロなし・4人ばらばら・ひとりで2軍）。
-- **ひとりで2軍**（size 5、2026-12-05 ユーザー要望「一人で二つ操作するモード」）：同盟戦・棒サイコロで、あなたが赤と緑（向かい合う味方）の両方を動かし、黒・黄のAIと戦う。自分の軍の番が来るたびに盤が回ってその軍が手前に来る（0.65秒、`faceTo`）。HUD はチームの丸2つ＋合計点（「あなたのチーム」「相手チーム」、`duo.us`・`duo.them`）、番の軍は丸が大きくなり、メッセージの前に軍の色の点と「赤を動かす番」（`duo.turn`）。味方の駒は取れない（エンジンの `friend`）、勝敗・点はチーム単位（結果も `team.*` の合計）。AI はチーム戦の評価のまま。2D は従来どおり「ルール → 味方：自分で動かす」で同じ遊び方になり、席の一覧の下にチームの合計点を出す。試験 `chaturaji/tools/duo3d.js [幅] [高さ]`（実タップで1局最後まで）。
+- **ひとりで2軍**（size 5、2026-12-05 ユーザー要望「一人で二つ操作するモード」）：同盟戦・棒サイコロで、あなたが赤と緑（向かい合う味方）の両方を動かし、黒・黄のAIと戦う。自分の軍の番が来るたびに盤が回ってその軍が手前に来る（0.65秒、`faceTo`）。HUD はチームの丸2つ＋合計点（「あなたのチーム」「相手チーム」、`duo.us`・`duo.them`）、番の軍は丸が大きくなり、メッセージの前に軍の色の点と「赤を動かす番」（`duo.turn`）。味方の駒は取れない（エンジンの `friend`）、勝敗・点はチーム単位（結果も `team.*` の合計）。AI はチーム戦の評価のまま。2D は従来どおり「ルール → 味方：自分で動かす」で同じ遊び方になり、席の一覧の下にチームの合計点を出す。試験 `board/chaturaji/tools/duo3d.js [幅] [高さ]`（実タップで1局最後まで）。
 - 2D の結果は画面全体を覆わない層（`.res-layer`）で、ヘッダーのホーム・大百科へのリンクは1回で効く。結果のカードにも「ホームへ」（`a.homebtn`＝`shared/homeback.js` で大百科から来たときは大百科へ）。AI戦（あなたは赤、緑が味方（向かい））・みんなで。「振る」「番を終える」はサイコロ置き場の横に浮かぶボタン（盤の上の位置を毎回投影して追従、z-index 85＝大百科の #bv（70）より上。2026-12-04 レビューで #bv の下に隠れて押せなかったのを直した）。サイコロ（棒）は1.45倍の大きさで、振る前から手番の軍の置き場に見えている。転がりは盤の内側から置き場へ。出目は HUD にも「3＝馬」の札で出す（使った目は取り消し線）。Esc は選択中なら選択を外すだけ、対局中は1回目は「もう一度 Esc でやめます」と出し、2.5秒以内の2回目で卓を離れる。駒は跳ぶ・取られた駒は倒れて消える・サイコロは卓の上で転がる。
 - レート戦（`atlas/app.js` の `RTG.chaturaji`、2D と同じ記録）、パズル・レッスン（アダプタの `dailyHtml`・`bookSheet`・`lessonHtml`・`lessonSheet`、案内役マユラン）。
 - ルールコース：`atlas/rules/chaturaji.js`、案内役は孔雀のアトラモ「マユラン」（少しとぼけた口調：メモをなくす・話がそれる・自分の羽根にからまる。2026-12-04 にお姉さま調（〜わ・darling）から直した）、12ステップ、14言語。

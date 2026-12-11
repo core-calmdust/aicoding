@@ -1,15 +1,15 @@
 /* =====================================================================
    Breakthrough — the lessons on the 3D table (atlas/lessons3d.js DATA.breakthrough, 2026-12-05).
-   breakthrough/lessons.json (the same file as the 2D lessons, progress the full game's 'aicoding-breakthrough-lessons'
+   board/breakthrough/lessons.json (the same file as the 2D lessons, progress the full game's 'aicoding-breakthrough-lessons'
    { id: { best, clear } }), told by ビショパカ (Bishpaca, the guide of atlas/rules/breakthrough.js and the 3D puzzles
    atlas/games/breakthrough-pz.js: calm and polite, a soft 「パカ」 only when something goes well).
-   Every answer and every reason is the 2D's, fixed by the engine's exact solver (breakthrough/tools/gen_content.js →
+   Every answer and every reason is the 2D's, fixed by the engine's exact solver (board/breakthrough/tools/gen_content.js →
    verify_content.js): P.ok the one right move, P.ng[move] = { k, r, n } what the opponent does after a wrong move —
    recap (takes back with r) · nocap (no capture) · lose (r starts a breakthrough in n) · esc / escT (r blocks / takes and no win
    within n is left) · slow (still a win, but r makes it take n) · turn (r answers and the opponent breaks through in n) · lost
    (r reaches the goal). P.look = the pieces the hint rings (never the answer alone).
    No coordinates on the 3D board: the answer is the green move, yours the red one, the opponent's reply r gold.
-   Other languages: the 2D words (breakthrough/i18n-bt.js) with the moves named by their marks (a dot of the mark's colour).
+   Other languages: the 2D words (board/breakthrough/i18n-bt.js) with the moves named by their marks (a dot of the mark's colour).
    AtlasLsBreakthrough.make(H) → the DATA object (H: the helpers of lessons3d.js — getJ, J, put, L, fill).
    ===================================================================== */
 (function () {
@@ -111,7 +111,7 @@
       LKEY: 'aicoding-breakthrough-lessons', data: null, I: null, JA,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../breakthrough/lessons.json?v=1'), ld('../breakthrough/i18n-bt.js?v=1')])
+        return this.p || (this.p = Promise.all([getJ('../board/breakthrough/lessons.json?v=1'), ld('../board/breakthrough/i18n-bt.js?v=1')])
           .then(([d, a]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); try { new Function('window', 'I18N', a)(w, w.I18N); } catch (e) { console.warn('[lessons3d] breakthrough texts', e); }
             this.I = w.I18N; this.data = d; return this; })
           .catch(e => { this.p = null; throw e; }));
@@ -140,7 +140,7 @@
         return { id, title: T('title'), intro: ja ? JA.intro[id] : T('intro'), ramp: null, RU: () => '', probs,
           save: pts => { const pr = J(this.LKEY, {}), o = pr[id] || { best: 0, clear: false }, pass = pts >= 75; pr[id] = { best: Math.max(o.best || 0, pts), clear: !!o.clear || pass }; put(this.LKEY, pr); return pass; } };
       },
-      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= breakthrough/app.js: one right move per problem, 20 points)
+      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= board/breakthrough/app.js: one right move per problem, 20 points)
       introPos(c) { const s = this.data.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: P.s.side === 2 ? 2 : 1, lock: true } } : null; },
     };
     return D;

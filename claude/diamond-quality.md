@@ -1,7 +1,7 @@
-# ダイヤモンドゲーム（diamond/）品質評価表
+# ダイヤモンドゲーム（board/diamond/）品質評価表
 
 合格ライン：**合計90点以上、かつ全観点で配点の8割以上**。採点は計測・スクリーンショットにもとづき、甘く付けない（迷ったら低いほう）。
-計測ツール：`node diamond/tools/test_engine.js`（ルール）・`node diamond/tools/match.js`（自己対局）・`node diamond/tools/check_puzzles.js`（パズル）・`diamond/tools/layout.js`（playwright のレイアウト計測とスクリーンショット）・`atlas/tools/dmpiece.html`（3D盤・駒の撮影）。
+計測ツール：`node board/diamond/tools/test_engine.js`（ルール）・`node board/diamond/tools/match.js`（自己対局）・`node board/diamond/tools/check_puzzles.js`（パズル）・`board/diamond/tools/layout.js`（playwright のレイアウト計測とスクリーンショット）・`atlas/tools/dmpiece.html`（3D盤・駒の撮影）。
 
 | # | 観点 | 配点 | 基準（すべて計測できる形） |
 |---|---|---|---|

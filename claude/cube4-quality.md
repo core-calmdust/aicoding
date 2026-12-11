@@ -5,11 +5,11 @@
 作り直しの理由（ユーザー）：自由に置く立方体（Qubic型）は奥の駒が見えにくく、面白いと感じられない。棒と玉（Score Four 系）なら見やすく定番感もある。→ **見やすさを最重要の観点**にした。
 
 ## 道具
-- `node cube4/tools/test_engine.js` — ルール・AI・レッスン・ルールコース・パズルの単体テスト
-- `node cube4/tools/audit_puzzles.js` — パズル180問を全問、最善の受け（Lv.12）に対して勝ち切れるか
-- `OPEN=4 node cube4/tools/bench2.js <局数> <下:上> …` — レベルの組の自己対局（ランダムな序盤4手から、先後を入れ替えた2局を1組。2プロセスで並列）
-- `node cube4/tools/occlusion.js` — 64個すべて埋まった盤で、許した回転角ごとに各玉が何％見えるか
-- `node cube4/tools/test_3d.js [出力先] [--only=pc|phone]` — 4画面サイズで全モードを実際の入力で通し、レイアウトを計測
+- `node board/cube4/tools/test_engine.js` — ルール・AI・レッスン・ルールコース・パズルの単体テスト
+- `node board/cube4/tools/audit_puzzles.js` — パズル180問を全問、最善の受け（Lv.12）に対して勝ち切れるか
+- `OPEN=4 node board/cube4/tools/bench2.js <局数> <下:上> …` — レベルの組の自己対局（ランダムな序盤4手から、先後を入れ替えた2局を1組。2プロセスで並列）
+- `node board/cube4/tools/occlusion.js` — 64個すべて埋まった盤で、許した回転角ごとに各玉が何％見えるか
+- `node board/cube4/tools/test_3d.js [出力先] [--only=pc|phone]` — 4画面サイズで全モードを実際の入力で通し、レイアウトを計測
 - `node tools/voice-lint.js`（案内役の日本語）、`node tools/news-check.js`（更新情報）
 
 ## 観点と配点・基準

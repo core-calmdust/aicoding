@@ -1,12 +1,12 @@
 /* =====================================================================
    Connect Four on the portal.
    · The board card (levels, sides, modes): level names / descriptions come from
-     the game (connect4/i18n.js: 入門 … 完全読み), ratings = the game's RT_LV (rated.js).
+     the game (board/connect4/i18n.js: 入門 … 完全読み), ratings = the game's RT_LV (rated.js).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the leather & walnut tile tower
      itself (atlas/models/connect4.js, live tiles: atlas/games/connect4-tiles.js) with
-     the full game's AI — ../connect4/engine.js as a Worker (bitboard negamax + exact
+     the full game's AI — ../board/connect4/engine.js as a Worker (bitboard negamax + exact
      solver, the opening book and the Lv8 perfect-play tree), asked exactly as
-     connect4/index.html asks it ({ type:'think', moves, level }).
+     board/connect4/index.html asks it ({ type:'think', moves, level }).
      Tap (or click) a column: the tile drops in from above the open rail tops and falls
      between the rails; four in a row step forward under a gold bar.
      ctx.mode 'pvp': two players take turns on one device (gold first).
@@ -14,7 +14,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../connect4/', VER = '?v=20261115p';   // same file / version as connect4/index.html → shared cache
+  const BASE = '../board/connect4/', VER = '?v=20261115p';   // same file / version as board/connect4/index.html → shared cache
   const COLS = 7, ROWS = 6;
   let BOOK = null, TREE = null, dataP = null;
   const loadData = () => dataP || (dataP = Promise.all([
@@ -26,7 +26,7 @@
     loadData().then(() => { try { if (BOOK) w.postMessage({ type: 'book', book: BOOK }); if (TREE) w.postMessage({ type: 'tree', buf: TREE.slice(0) }); } catch (e) {} });
     return w;
   }
-  // the game's own words (connect4/i18n.js)
+  // the game's own words (board/connect4/i18n.js)
   const TX = {"ja":{"n":["金","銀"],"win":"{p}の勝ち","drawSub":"盤がすべて埋まりました","sub":"{n}手で決着","full":"その列はいっぱいです"},"en":{"n":["Gold","Silver"],"win":"{p} wins","drawSub":"The board is full","sub":"Decided in {n} moves","full":"That column is full"},"zh":{"n":["金","银"],"win":"{p}方获胜","drawSub":"棋盘已经下满","sub":"{n}手分出胜负","full":"这一列已满"},"ko":{"n":["금","은"],"win":"{p} 승리","drawSub":"판이 모두 찼습니다","sub":"{n}수 만에 결판","full":"그 열은 가득 찼습니다"},"es":{"n":["Oro","Plata"],"win":"Gana {p}","drawSub":"El tablero está lleno","sub":"Decidida en {n} jugadas","full":"Esa columna está llena"},"fr":{"n":["Or","Argent"],"win":"{p} gagne","drawSub":"Le plateau est plein","sub":"Décidée en {n} coups","full":"Cette colonne est pleine"},"pt":{"n":["Ouro","Prata"],"win":"{p} venceu","drawSub":"O tabuleiro está cheio","sub":"Decidida em {n} jogadas","full":"Essa coluna está cheia"},"de":{"n":["Gold","Silber"],"win":"{p} gewinnt","drawSub":"Das Brett ist voll","sub":"Entschieden in {n} Zügen","full":"Diese Spalte ist voll"},"hi":{"n":["सोना","चाँदी"],"win":"{p} जीता","drawSub":"बोर्ड भर गया","sub":"{n} चालों में फ़ैसला","full":"वह कॉलम भर गया है"},"ar":{"n":["الذهبي","الفضي"],"win":"فاز {p}","drawSub":"امتلأت اللوحة","sub":"حُسمت في {n} نقلة","full":"هذا العمود ممتلئ"}, "ru": { "n": ["Золото", "Серебро"], "win": "Победа: {p}", "drawSub": "Доска заполнена", "sub": "Решено за {n} ходов", "full": "Этот столбец заполнен" }, "zh-TW": { "n": ["金", "銀"], "win": "{p}獲勝", "drawSub": "棋盤已滿", "sub": "{n}步分出勝負", "full": "這一列已經滿了" }, "id": { "n": ["Emas", "Perak"], "win": "{p} menang", "drawSub": "Papan penuh", "sub": "Selesai dalam {n} langkah", "full": "Kolom itu sudah penuh" }, "tr": { "n": ["Altın", "Gümüş"], "win": "{p} kazandı", "drawSub": "Tahta doldu", "sub": "{n} hamlede bitti", "full": "O sütun dolu" }};
   const TURN = { ja: '{p}の番', en: '{p} to move', zh: '轮到{p}', ko: '{p} 차례', es: 'Turno: {p}', fr: 'Trait : {p}', pt: 'Vez: {p}', de: '{p} am Zug', hi: '{p} की बारी', ar: 'دور {p}', ru: 'Ход: {p}', 'zh-TW': '輪到{p}', id: 'Giliran {p}', tr: 'Sıra: {p}' };
   const DOT = ['', 'background:radial-gradient(circle at 35% 30%,#ffe2a0,#d39a34 50%,#8a5a1c);border-radius:5px', 'background:radial-gradient(circle at 35% 30%,#ffffff,#e8e3d8 50%,#a8a294);border-radius:5px'];
@@ -172,7 +172,7 @@
 
     /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-15): a position (a move string) from the puzzles / lessons, no AI; the caller
        judges each move (ctx.pz.moved(c, info)) and plays the replies (api.pz.play). The engine's jobs come from the game's worker, asked
-       as connect4/index.html asks them ({ type: 'mate', moves, n, defend } · 'think'). Marks: cells { c, r, cls } (ok · ng · hl). ---------- */
+       as board/connect4/index.html asks them ({ type: 'mate', moves, n, defend } · 'think'). Marks: cells { c, r, cls } (ok · ng · hl). ---------- */
     function pzState() { const s = statusOf(moves); return { over: s.over, winner: s.winner || 0, line: s.line || null, turn: side(), n: moves.length }; }
     function pzWait() { busy = false; over = statusOf(moves).over; pzOn = !PZ.lock && !over; showMarks(); }
     function pzLoad(mv, me, o) {

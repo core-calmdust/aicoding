@@ -9,12 +9,12 @@
      Table3D.MODELS.peg(live)   board (+ a game in progress unless live)
      Table3D.peg = { board(id, look), marble(i, set), LOOKS, SETS, R }
      userData: { id, B (PegEngine board), top, pt(i) → [x, z], groove(k) → [x, y, z], marble(i) → Group, R }
-   Units: one hole spacing is 1.0. Needs ../peg/engine.js (window.PegEngine), loaded first by atlas/lazy.js.
+   Units: one hole spacing is 1.0. Needs ../puzzle/peg/engine.js (window.PegEngine), loaded first by atlas/lazy.js.
    ===================================================================== */
 (function () {
   'use strict';
   const X = window.Table3D; if (!X) return;
-  const IMG = new URL('../../peg/img/', (document.currentScript && document.currentScript.src) || location.href).href;
+  const IMG = new URL('../../puzzle/peg/img/', (document.currentScript && document.currentScript.src) || location.href).href;
   const T = () => window.THREE;
   const LO = () => !!(X.coarse || X.lite);
   const LOOKS = ['walnut', 'maple', 'stone', 'night', 'art', 'pop'], SETS = ['glass', 'pearl', 'peg', 'mod', 'rainbow', 'pop'];   // (2026-11-13: the jewels gone; pop: the pop-art board's own pieces)   // (art: colourful art — a white plate; pop: pop art; rainbow: soft rainbow balls, 2026-11-13)
@@ -156,7 +156,7 @@
       const gz = S.groove.z, gl = S.groove.x1 - S.groove.x0;
       const gv = X.mesh(geo('pgTriG', () => { const p = new TT.PlaneGeometry(gl, .42); p.rotateX(-Math.PI / 2); return p; }), GM, (S.groove.x0 + S.groove.x1) / 2, TOP + .002, gz); gv.castShadow = false; g.add(gv);
     }
-    // the face: the 2D page's own picture of this board (peg/img/bd-<look>-<board>.webp: wood / stone / lacquer, inlay, cups, groove),
+    // the face: the 2D page's own picture of this board (puzzle/peg/img/bd-<look>-<board>.webp: wood / stone / lacquer, inlay, cups, groove),
     // laid over the turned body so both views show the same set (2026-11-11)
     const face = X.mesh(geo('pgFace' + id, () => { const p = new TT.PlaneGeometry(S.size, S.size); p.rotateX(-Math.PI / 2); return p; }), FM, 0, TOP + .002, S.oz);
     face.castShadow = false; face.receiveShadow = true; g.add(face);
@@ -172,7 +172,7 @@
 
   /* ---------- marbles ---------- */
   const GLASS = ['#3a8be0', '#36b678', '#f0a030', '#e04656', '#9a66e8', '#2fc2b0'];
-  // the 2D page's sets (peg/tools/render_boards.py): glass marbles, glazed ceramic balls, round jewels, lacquered wooden pegs — six colours each
+  // the 2D page's sets (puzzle/peg/tools/render_boards.py): glass marbles, glazed ceramic balls, round jewels, lacquered wooden pegs — six colours each
   const CERAMIC = ['#8cbca8', '#2b4085', '#d19a3d', '#cc3d29', '#ede6d1', '#333338'];
   const JEWEL = ['#d10a24', '#102ed1', '#089a4c', '#8c24cc', '#f79a1a', '#59cce6'];
   const POP = ['#f2242f', '#ff6f9e', '#ffc61f', '#3f80ff', '#f4f2ea', '#1a1a1e'];   // (the pop board's colours)

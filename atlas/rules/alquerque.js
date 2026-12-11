@@ -4,16 +4,16 @@
    A short hands-on course on the 5 × 5 board: the board and the start, a step forwards
    or sideways along the lines, a jump over an enemy piece, compulsory capture, capture
    chains, the win, the far row and the draws.
-   Every task is checked live by the game's own rules (../fanorona/engine.js, rule 'alq'):
+   Every task is checked live by the game's own rules (../board/fanorona/engine.js, rule 'alq'):
    the player is White (the brass pieces); the steps a task accepts come from the engine.
-   The positions are the 2D page's own tour (fanorona/app.js TOUR_ALQ).
+   The positions are the 2D page's own tour (board/fanorona/app.js TOUR_ALQ).
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    Points in the game's notation ('c3': columns a–e from the left, row 1 at the bottom).
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/linemo-1.webp', ENG = '../fanorona/engine.js?v=fb5s-pro1-mt1-aq4';
+  const GUIDE = '../images/atlas/av/linemo-1.webp', ENG = '../board/fanorona/engine.js?v=fb5s-pro1-mt1-aq4';
   const loadEngine = () => window.FanoronaEngine ? Promise.resolve(window.FanoronaEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.FanoronaEngine ? res(window.FanoronaEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
 
   // g: rows top → bottom (row 5 … row 1); p: { w: [...], b: [...] }

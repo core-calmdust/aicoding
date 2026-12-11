@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// (2026-11-24 担当C) Fox and Geese on the 3D table: the puzzles (foxgeese/puzzles.json; 2D foxgeese/app.js puzzleMove, 3D atlas/puzzles.js
+// (2026-11-24 担当C) Fox and Geese on the 3D table: the puzzles (board/foxgeese/puzzles.json; 2D board/foxgeese/app.js puzzleMove, 3D atlas/puzzles.js
 // BOOK.foxgeese) checked with an exact solver of this file (its own recursion over the engine's move generator, the goal counted
 // strictly by the theme: the geese shut the fox in (w*), the fox takes a goose (t*) — no win by the quiet / repetition / stuck rules).
 // Every puzzle, ①〜⑨ and 追1〜 (claude/lesson-quality.md):
@@ -16,12 +16,12 @@
 //  ⑦⑧ every wrong first move: the defender's reply (atlas/games/foxgeese-pz.js pickReply, the move the 3D plays) leaves no goal within the moves left,
 //    and the 3D words (atlas/games/foxgeese-pz.js why()) name what happened on the board (a goose taken / the fox shut in / out of reach).
 //  ⑨ the 2D and the 3D judge with the same engine call (goalGood with need ≤ left); the 2D says why after a move off the solution
-//    (foxgeese/app.js pzWhy, pz.why.* in 14 languages), and its reply (goalReply) leaves the goal out of reach (the first 2 of each theme).
+//    (board/foxgeese/app.js pzWhy, pz.why.* in 14 languages), and its reply (goalReply) leaves the goal out of reach (the first 2 of each theme).
 // Usage: node tools/lesson-verify-foxgeese.js [--json out.json] [--file puzzles.json]   (also: node tools/lesson-verify.js foxgeese)
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'foxgeese/engine.js'));
+const E = require(path.join(ROOT, 'board/foxgeese/engine.js'));
 const THEME = { w2: ['win', 2, 2], w3: ['win', 3, 2], w4: ['win', 4, 2], t2: ['take', 2, 1], t3: ['take', 3, 1] };
 const P1 = 1, P2 = 2;
 // strict goal: 'win' = after the geese's move the fox cannot move; 'take' = the fox's move takes a goose
@@ -54,8 +54,8 @@ const symB = (b, f) => { const o = Array(49).fill('.'); for (let i = 0; i < 49; 
 const diff = (a, b) => { let n = 0; for (let i = 0; i < 49; i++) if (E.ON[i] && (a[i] === 'f' || a[i] === 'g' ? a[i] : '.') !== (b[i] === 'f' || b[i] === 'g' ? b[i] : '.')) n++; return n; };
 function verify(opt) {
   opt = opt || {};
-  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'foxgeese/puzzles.json'), 'utf8'));
-  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/lessons.json'), 'utf8'));
+  const PZ = opt.data || JSON.parse(fs.readFileSync(opt.file || path.join(ROOT, 'board/foxgeese/puzzles.json'), 'utf8'));
+  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/lessons.json'), 'utf8'));
   const FPZ = require(path.join(ROOT, 'atlas/games/foxgeese-pz.js')), WHY = opt.why || FPZ.why, PICK = opt.pick || FPZ.pickReply;
   const out = [], rows = [];
   const add = (id, j, m) => out.push({ theme: id, q: j + 1, msg: m });
@@ -127,7 +127,7 @@ function verify(opt) {
       } catch (e) { add(T.id, j, '① ' + e.message); r.ok = false; }
       rows.push(r);
     });
-    // ⑨ the 2D (foxgeese/app.js puzzleMove → pzWhy): the reply is the engine's goalReply; on the first 2 puzzles of each theme, every wrong
+    // ⑨ the 2D (board/foxgeese/app.js puzzleMove → pzWhy): the reply is the engine's goalReply; on the first 2 puzzles of each theme, every wrong
     // first move's goalReply leaves no goal within the moves left and pzWhy's fact (a goose taken / the fox shut in / defended) is the board's
     if (!opt.no2d) T.puzzles.slice(0, 2).forEach((P, j) => {
       const rule = P.s.rule || PZ.rule; E.setRule(rule); const pos = E.Pos.from(P.s); memo = new Map(); budget = 3e6;
@@ -143,17 +143,17 @@ function verify(opt) {
     for (let i = 1; i < st.length; i++) if (st[i] < st[i - 1]) add(T.id, i * 10, `⑥ stage ${i + 1} mean d ${st[i].toFixed(1)} < stage ${i} ${st[i - 1].toFixed(1)}`);
     if (st.length > 1 && !(st[st.length - 1] > st[0])) add(T.id, ds.length - 1, `⑥ the last stage is not harder than the first (${st[0].toFixed(1)} → ${st[st.length - 1].toFixed(1)})`);
   }
-  // ⑨ the 2D words for a move off the solution exist in every language (pz.why.*: foxgeese/i18n-fg.js · i18n-fg-more.js)
+  // ⑨ the 2D words for a move off the solution exist in every language (pz.why.*: board/foxgeese/i18n-fg.js · i18n-fg-more.js)
   { const w = { I18N: {} }, L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar']; L.forEach(l => { w.I18N[l] = {}; });
-    for (const f of ['i18n-fg.js', 'i18n-fg-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'foxgeese', f), 'utf8'))(w, w.I18N);
+    for (const f of ['i18n-fg.js', 'i18n-fg-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'foxgeese', f), 'utf8'))(w, w.I18N);
     for (const l of L) for (const k of ['cap', 'farWin', 'trap', 'farTake', 'lastWin', 'lastTake']) { const x = w.I18N[l]['pz.why.' + k]; if (!x) add('2D', -1, `⑨ ${l}: no pz.why.${k}`); else if (/勝率|評価/.test(x)) add('2D', -1, `追16 ${l}: pz.why.${k}`); }
-    const app = opt.app ? '' : fs.readFileSync(path.join(ROOT, 'foxgeese/app.js'), 'utf8'); if (!/function pzWhy\(/.test(app) || !/pzStatus\(why \|\| t\('pz\.reply'/.test(app)) add('2D', -1, '⑦⑨ foxgeese/app.js does not say why after a move off the solution (pzWhy)'); }
+    const app = opt.app ? '' : fs.readFileSync(path.join(ROOT, 'board/foxgeese/app.js'), 'utf8'); if (!/function pzWhy\(/.test(app) || !/pzStatus\(why \|\| t\('pz\.reply'/.test(app)) add('2D', -1, '⑦⑨ board/foxgeese/app.js does not say why after a move off the solution (pzWhy)'); }
   if (!opt.noLessons) out.push(...verifyLessons(opt));
   return { out, rows, total: PZ.themes.reduce((a, T) => a + T.puzzles.length, 0) };
 }
 
-// (2026-11-24 担当C) the fox lessons on the 3D table (atlas/ls-foxgeese.js READY: f_jump · f_double · f_fork; foxgeese/lessons.json, rule g15),
-// every problem by ①〜⑨ and 追1〜, independently of foxgeese/ls-facts.js (which the 2D / 3D words read):
+// (2026-11-24 担当C) the fox lessons on the 3D table (atlas/ls-foxgeese.js READY: f_jump · f_double · f_fork; board/foxgeese/lessons.json, rule g15),
+// every problem by ①〜⑨ and 追1〜, independently of board/foxgeese/ls-facts.js (which the 2D / 3D words read):
 //  ① the saved ok set = every move that does the lesson's thing (f_jump: takes a goose · f_double: takes the most · f_fork: no goose now,
 //    and after it every reply of the geese leaves a capture), and the answer does not let the geese shut the fox in next move
 //  ② one right move (P.ok has one move, = best)  ③ 4 legal moves or more, 3 wrong or more
@@ -168,12 +168,12 @@ function verify(opt) {
 //  追16 no evaluation in the words · 追3 only the ok moves score (atlas/ls-foxgeese.js points)
 function verifyLessons(opt) {
   opt = opt || {};
-  const LS = opt.ls || JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/lessons.json'), 'utf8'));
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/puzzles.json'), 'utf8'));
-  const F = opt.facts || require(path.join(ROOT, 'foxgeese/ls-facts.js')), A = require(path.join(ROOT, 'atlas/ls-foxgeese.js'));
+  const LS = opt.ls || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/lessons.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/puzzles.json'), 'utf8'));
+  const F = opt.facts || require(path.join(ROOT, 'board/foxgeese/ls-facts.js')), A = require(path.join(ROOT, 'atlas/ls-foxgeese.js'));
   const out = [], add = (id, j, m) => out.push({ theme: 'lesson ' + id, q: j + 1, msg: m });
   const w = { I18N: {} }, LG = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar']; LG.forEach(l => { w.I18N[l] = {}; });
-  for (const f of ['i18n-fg.js', 'i18n-fg-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'foxgeese', f), 'utf8'))(w, w.I18N);
+  for (const f of ['i18n-fg.js', 'i18n-fg-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'foxgeese', f), 'utf8'))(w, w.I18N);
   const JA = opt.ja || A.JA;
   const caps = p => p.foxMoves([]).filter(m => p.clone().play(m).cap > p.cap);
   const firstG = p => new Set(caps(p).map(m => E.jumped(m)[0]));
@@ -213,7 +213,7 @@ function verifyLessons(opt) {
       if (id === 'f_fork' && (caps(pos).length || firstG(a).size < 2)) add(id, j, `④ a capture now (${caps(pos).length}) / the answer attacks ${firstG(a).size}`);
       const adj = E.NBR[pos.fox].filter(([x]) => pos.sq[x] === E.P2).length;
       // 追52 the hint's rings tell something: geese to look at (not the one fox), never empty; the 2D marks the same (app.js lfHint)
-      { global.window = global.window || {}; window.FoxEngine = E; window.FoxLsFacts = require(path.join(ROOT, 'foxgeese/ls-facts.js')); const hp = (opt.hintPts || A.make({ getJ: () => 0, J: () => ({}), put: () => 0, L: x => x, fill: t => t }).hintPts)(id, P);
+      { global.window = global.window || {}; window.FoxEngine = E; window.FoxLsFacts = require(path.join(ROOT, 'board/foxgeese/ls-facts.js')); const hp = (opt.hintPts || A.make({ getJ: () => 0, J: () => ({}), put: () => 0, L: x => x, fill: t => t }).hintPts)(id, P);
         if (!hp.length || hp.some(q => pos.sq[q] !== E.P2)) add(id, j, `追52 the hint rings ${hp.length ? 'a point that is not a goose' : 'nothing'}`); }
       if (id === 'f_jump' && adj < 2) add(id, j, `追7 ${adj} goose next to the fox (the hint: look at them one by one)`);
       // ⑤
@@ -249,7 +249,7 @@ function verifyLessons(opt) {
       if (A.make && (A.make({ getJ: () => 0, J: () => ({}), put: () => 0, L: x => x, fill: (t) => t }).points(P, L.find(m => !okS.includes(m))) !== 0)) add(id, j, '追3 a wrong move scores');
     });
   }
-  if (!/function lfHint\(/.test(opt.app2d != null ? opt.app2d : fs.readFileSync(path.join(ROOT, 'foxgeese/app.js'), 'utf8'))) add('2D', -1, '追52 the 2D hint marks the fox (no lfHint)');
+  if (!/function lfHint\(/.test(opt.app2d != null ? opt.app2d : fs.readFileSync(path.join(ROOT, 'board/foxgeese/app.js'), 'utf8'))) add('2D', -1, '追52 the 2D hint marks the fox (no lfHint)');
   return out;
 }
 // (2026-11-24 23:32 担当C) the geese lessons g_safe · g_trap · g_net (the geese to move), recomputed from the board, not through ls-facts:
@@ -313,7 +313,7 @@ function gooseLesson(st, X) {
     { const me = pool.find(x => x.ls && x.id === id && x.j === j);
       for (const x of pool) { if (x === me) continue; const syms = x.ls ? me.sym : SYM8; if (syms.some(f => diff(me.b, symB(x.b, f)) <= 4)) add(id, j, `⑤ within 4 points of ${x.ls ? 'lesson ' : ''}${x.id}#${x.j + 1}`); } }
     // 追52 the hint's rings
-    { global.window = global.window || {}; window.FoxEngine = E; window.FoxLsFacts = require(path.join(ROOT, 'foxgeese/ls-facts.js'));
+    { global.window = global.window || {}; window.FoxEngine = E; window.FoxLsFacts = require(path.join(ROOT, 'board/foxgeese/ls-facts.js'));
       const hp = (opt.hintPts || A.make({ getJ: () => 0, J: () => ({}), put: () => 0, L: x => x, fill: t => t }).hintPts)(id, P);
       const want = id === 'g_safe' ? new Set(J0.map(x => E.jumped(x)[0])) : D0;
       if (!hp.length || hp.length !== want.size || hp.some(q => !want.has(q))) add(id, j, `追52 the hint rings ${hp.map(E.sqName).join(',') || 'nothing'}, not ${id === 'g_safe' ? 'the attacked goose' : 'the fox\'s points'}`); }
@@ -355,7 +355,7 @@ function gooseLesson(st, X) {
 }
 // --selftest: broken data must be caught (the answer / order / duplicates / choices / the words / the reply / the evaluation words)
 function selftest() {
-  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/puzzles.json'), 'utf8'));
+  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/puzzles.json'), 'utf8'));
   const cut = d => { d.themes = d.themes.filter(T => T.id === 'w2' || T.id === 't2').map(T => Object.assign(T, { puzzles: T.puzzles.slice(0, 20) })); return d; };
   const clone = () => cut(JSON.parse(JSON.stringify(base)));
   const F = require(path.join(ROOT, 'atlas/games/foxgeese-pz.js'));
@@ -371,8 +371,8 @@ function selftest() {
     ['the 2D reason gone (⑦⑨)', null, /^⑦⑨/, { app: true }],
     ['an evaluation in the words (追16)', null, /^追16/, { why: o => Object.assign(F.why(o), { ja: '勝率が下がる' }) }],
   ];
-  const lsBase = JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/lessons.json'), 'utf8')), lsc = () => JSON.parse(JSON.stringify(lsBase));
-  const FF = require(path.join(ROOT, 'foxgeese/ls-facts.js')), A0 = require(path.join(ROOT, 'atlas/ls-foxgeese.js')), AJ = A0.JA;
+  const lsBase = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/lessons.json'), 'utf8')), lsc = () => JSON.parse(JSON.stringify(lsBase));
+  const FF = require(path.join(ROOT, 'board/foxgeese/ls-facts.js')), A0 = require(path.join(ROOT, 'atlas/ls-foxgeese.js')), AJ = A0.JA;
   const lcases = [
     ['lesson: the answer changed (①②)', d => { const P = d.steps[0].problems[0]; E.setRule('g15'); const m = E.Pos.from(P.s).moves().find(x => !P.ok.includes(x)); P.ok = [m]; P.best = m; }, /^①/],
     ['lesson: order reversed (⑥)', d => { d.steps[2].problems.reverse(); }, /^⑥/],

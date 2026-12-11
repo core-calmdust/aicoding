@@ -3,14 +3,14 @@
    the full 10×10 board), told by the guide character (Kero, a frog whose body is a little 10×10 board, 2026-12-05).
    A short hands-on course: the start, moving like a queen, the arrow after every move, nothing can be passed,
    shooting back where you came from, shutting an amazon in, the last move that leaves the opponent stuck,
-   and the rooms at the end. Every task is checked live by the game's own rules (../amazons/engine.js); you play White.
+   and the rooms at the end. Every task is checked live by the game's own rules (../board/amazons/engine.js); you play White.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    Squares in the game's notation ('d1': files a–j from the left, rank 1 at the bottom).
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/kerodan-1.webp', ENG = '../amazons/engine.js?v=19', N = 10;
+  const GUIDE = '../images/atlas/av/kerodan-1.webp', ENG = '../board/amazons/engine.js?v=19', N = 10;
   const loadEngine = () => window.AmazonsEngine ? Promise.resolve(window.AmazonsEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.AmazonsEngine ? res(window.AmazonsEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   const START = { w: ['a4', 'd1', 'g1', 'j4'], b: ['a7', 'd10', 'g10', 'j7'] };
   const WALL = 'abcdefghij'.split('').map(f => f + '4');

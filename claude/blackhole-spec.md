@@ -33,7 +33,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/blackhole/ ／ 2026-12-08 A
 - 今日の問題のヒントは本数に＋1。
 
 ## ランキング（online.js、まいにち数独の Firebase を共用）
-- `puzzle/blackhole/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t, r, q }`（最初の記録だけ。順位は q ＝ 本数×10⁸＋タイム）、`puzzle/blackhole/s/<uid>` ＝ `{ n, i, s: ★の合計（〜1800） }`。ルールは `sudoku/database.rules.json` の `"blackhole"` 節。**公開はユーザーがコンソールで行う**（公開前はランキングが「準備中」になるだけ）。`?mock=1` で端末内の模擬データ。
+- `puzzle/blackhole/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t, r, q }`（最初の記録だけ。順位は q ＝ 本数×10⁸＋タイム）、`puzzle/blackhole/s/<uid>` ＝ `{ n, i, s: ★の合計（〜1800） }`。ルールは `puzzle/sudoku/database.rules.json` の `"blackhole"` 節。**公開はユーザーがコンソールで行う**（公開前はランキングが「準備中」になるだけ）。`?mock=1` で端末内の模擬データ。
 
 ## 保存
 - `aicoding-blackhole`：`st`（'L-S' → { s, t, r }）、`cur`（途中の光と印 `{ k, s, m, pen, h, ms }`）、hints、theme、snd、vib、auto、name、seenRule、tot、claim など。`aicoding-blackhole-daily`（今日の問題の記録・連続日数）。

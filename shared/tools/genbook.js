@@ -6,7 +6,7 @@
 //                                       [--starts all] [--merge file]   (--merge: add to an existing book)
 //   games: janggi (book.json { v, ms, margin, pos: { "m1,m2,…": [[m, v], …] } }, the default start),
 //          ugolki (book-<rule>.json, --rule c33 | c34 | c44 | diag), checkers (book.json),
-//          agon (book-<rule>.json, --rule std | place; 2026-11-20, Mac: sh agon/tools/book.sh)
+//          agon (book-<rule>.json, --rule std | place; 2026-11-20, Mac: sh board/agon/tools/book.sh)
 // Parallel (2026-11-20): each of the --workers is its own thread (workeremu.js emuThread: worker_threads, one engine each), so
 // N positions are analysed at once on N cores. Before, the "workers" were N copies of the engine in one thread: the analysis is synchronous, so they ran
 // one after another (one core). A ply's positions are analysed together; positions reached by another order of moves are analysed

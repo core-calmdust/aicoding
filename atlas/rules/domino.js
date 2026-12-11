@@ -1,7 +1,7 @@
 /* =====================================================================
    ドミノ rules — a guided tour on the 3D table (the game's own insert and tiles, atlas/models/domino.js), told by Boneyhog
    (ハリヤマ, the boneyard of face-down tiles, av/hariyama-1, atlas/avatars/boss/domino.js; Pipphin the Lv.1–3 dolphin before 2026-12-05).
-   Ten pages, each with the real engine (../domino/engine.js) under it: the tiles · doubles (tap one) · matching an end (play
+   Ten pages, each with the real engine (../card/domino/engine.js) under it: the tiles · doubles (tap one) · matching an end (play
    one) · a tile that fits both ends (choose the end) · doubles lie across · nothing fits: draw (Draw) / pass (Block) · going out
    and the points · a blocked hand · All Fives (make a multiple of 5) · the spinner and the partnership game · ready.
    Contract: AtlasRules.domino = { start(ctx) → { stop(), panel } }   ctx = { el, Table3D, lang, panel, onStart(), onExit() }

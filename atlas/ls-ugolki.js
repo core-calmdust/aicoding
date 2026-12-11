@@ -1,6 +1,6 @@
 /* =====================================================================
    Ugolki — the lessons on the 3D board (atlas/lessons3d.js DATA.ugolki, 2026-11-24 担当D).
-   ugolki/lessons.json (the classic 3×3 rule c33; the same file as the 2D lessons, progress the full game's
+   board/ugolki/lessons.json (the classic 3×3 rule c33; the same file as the 2D lessons, progress the full game's
    'aicoding-ugolki-lessons' { id: { best, clear } }), told by モリフク (Millowl, the guide of atlas/rules/ugolki.js).
    Every reason is a fact of the board (fact(): squares gained or lost towards the far corner, hops, pieces home, holes left),
    checked for every legal move by tools/lesson-verify-ugolki-ls.js. No coordinates on the 3D board: the answer is the green
@@ -12,7 +12,7 @@
   const READY = ['b_step', 'b_jump', 'b_enter', 'b_finish', 's_far', 's_ladder', 's_road', 's_block', 's_leave', 's_deep', 's_count'];
   const SALT = { s_block: 2 };   // (the praise / miss openers of s_block came in the same order as b_enter's: a lesson's own order)
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
-  const ENG = '../ugolki/engine.js?v=13-v3nn-b3';   // (= atlas/games/ugolki.js: one cache)
+  const ENG = '../board/ugolki/engine.js?v=13-v3nn-b3';   // (= atlas/games/ugolki.js: one cache)
   // ---------- モリフク's words (ja) ----------
   const JA = {
     intro: {
@@ -259,7 +259,7 @@
       LKEY: 'aicoding-ugolki-lessons', data: null, I: null, JA, READY,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../ugolki/lessons.json?v=8'), ld('../ugolki/i18n-ug.js?v=4lv8'), ld('../ugolki/i18n-ug-more.js?v=4lv8'), ld('../ugolki/i18n-ug-eu.js?v=4lvn8'), ld('../ugolki/i18n-ug-hiar.js?v=4lv-l14-8'),
+        return this.p || (this.p = Promise.all([getJ('../board/ugolki/lessons.json?v=8'), ld('../board/ugolki/i18n-ug.js?v=4lv8'), ld('../board/ugolki/i18n-ug-more.js?v=4lv8'), ld('../board/ugolki/i18n-ug-eu.js?v=4lvn8'), ld('../board/ugolki/i18n-ug-hiar.js?v=4lv-l14-8'),
           loadJs(ENG, () => !!window.UgolkiEngine)])
           .then(([d, ...src]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const tx of src.slice(0, 4)) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) { console.warn('[lessons3d] ugolki texts', e); } }
             this.I = w.I18N; this.data = d; return this; })
@@ -289,7 +289,7 @@
         return { id, title: T('title'), intro: ja ? JA.intro[id] : T('intro'), ramp: null, RU: () => '', probs,
           save: pts => { const pr = J(this.LKEY, {}), o = pr[id] || { best: 0, clear: false }, pass = pts >= 75; pr[id] = { best: Math.max(o.best || 0, pts), clear: !!o.clear || pass }; put(this.LKEY, pr); return pass; } };
       },
-      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= ugolki/app.js okAnswer: a move in ok is right)
+      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= board/ugolki/app.js okAnswer: a move in ok is right)
       introPos(c) { const s = this.data.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: 1, lock: true } } : null; },
     };
     return D;

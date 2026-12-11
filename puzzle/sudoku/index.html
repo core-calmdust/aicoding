@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<script src="../../shared/freshpage.js?v=1"></script>
+<script src="../../shared/safetop.js?v=3"></script>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
+<meta name="theme-color" content="#fff4ea">
+<meta name="description" content="毎日3問（初級・中級・上級）のデイリー数独でメダルを集めよう。ランキング、キャラアイコンのガチャ、20テーマ1000問の厳選コレクション、変わり種数独、フリック入力、解き方つきヒント。登録不要・スマホ対応。">
+<title>まいにち数独 — Daily Sudoku</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffb4c4'/%3E%3Crect x='10' y='10' width='44' height='44' rx='8' fill='%23fff'/%3E%3Cpath d='M24.7 10v44M39.3 10v44M10 24.7h44M10 39.3h44' stroke='%23ffb4c4' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f07a8f'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:title" content="まいにち数独 — 毎日3問のデイリー数独">
+<meta property="og:description" content="デイリー3難易度で金・銀・銅メダル、ランキング、キャラアイコンのガチャ、厳選1000問と変わり種数独。登録不要でスマホでも遊べます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/puzzle/sudoku/">
+<meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/sudoku.webp">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="../../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/axbook.css?v=19"><link rel="stylesheet" href="app.css?v=mx3pp4lp2sh1w1ax1tb3rk2dv1ib1hb1">
+<link rel="stylesheet" href="speed.css?v=sc1pp10">
+</head>
+<body data-th="de">
+<div id="bg"></div>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a>
+      <button class="logo" id="logo" type="button"><svg class="mk" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="8" fill="#ffd0d9"/><rect x="5" y="5" width="22" height="22" rx="5" fill="#fff"/><path d="M12.3 5v22M19.7 5v22M5 12.3h22M5 19.7h22" stroke="#ffc0cc" stroke-width="1.2"/><circle cx="16" cy="16" r="3.4" fill="#f07a8f"/><circle cx="8.7" cy="8.7" r="2" fill="#ffcd4d"/><circle cx="23.3" cy="23.3" r="2" fill="#7aa6ff"/></svg><b data-i18n="title">まいにち数独</b></button>
+    </div>
+    <span class="sp"></span>
+    <button class="ib" id="btnAch" data-i18n-title="ach.title"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3M9 20h6M10 16h4v4h-4z"/></svg><i class="achdot"></i></button>
+    <button class="ib" id="btnHelp" data-i18n-title="help.title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5"/><path d="M12 16.8v.2"/></svg></button>
+    <button class="ib" id="btnSet" data-i18n-title="set.title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <a href="../../" class="ib homebtn" data-i18n-title="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>
+  </header>
+
+  <main id="main">
+    <section class="screen" id="home">
+      <div class="card" id="profCard"></div>
+      <div class="gselm" id="gselM"></div>
+      <nav class="htabs" id="htabs">
+        <button data-p="daily"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2" fill="currentColor" stroke="none"/></svg><span data-i18n="ht.daily">デイリー</span></button>
+        <button data-p="col"><svg viewBox="0 0 24 24"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-i18n="ht.col">コレクション</span></button>
+        <button data-p="var"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><circle cx="17" cy="7" r="4"/><path d="M7 13l4 8H3z"/><rect x="13" y="13" width="8" height="8" rx="2" transform="rotate(10 17 17)"/></svg><span id="htVar">変わり種</span></button>
+        <button data-p="rec" class="mob"><svg viewBox="0 0 24 24"><rect x="9" y="7" width="6" height="14" rx="1.5"/><rect x="2.5" y="11" width="6" height="10" rx="1.5"/><rect x="15.5" y="13" width="6" height="8" rx="1.5"/><path d="M12 2.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 4.3l2-.3z"/></svg><span data-i18n="ht.rec">記録</span></button>
+        <button data-p="me" class="mob"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span data-i18n="ht.me">マイページ</span><i class="achdot"></i></button>
+        <div class="gsel" id="gsel" hidden><button class="gmbtn" id="gmBtn" aria-haspopup="listbox"><i class="gmi" id="gmIco"></i><span id="gmName"></span><svg class="car" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button><div class="gmenu" id="gmMenu" role="listbox"></div><div class="gtip" id="gmTip"></div></div>
+      </nav>
+      <div class="hpanel daily" data-p="daily" data-m="su">
+        <div class="dcol">
+          <div class="card today">
+            <h2><svg class="ttl-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffcd4d"/><g stroke="#ffb020" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg><span data-i18n="today">今日の数独</span></h2>
+            <div class="date"><span id="todayDate"></span><span class="streak" id="streak"></span></div>
+            <div class="diffs" id="todayDiffs"></div>
+          </div>
+          <div class="card today" id="spdToday"></div>
+          <div class="card" id="dailyExtra"></div>
+        </div>
+          <div class="card">
+            <div class="cal-h">
+              <button class="ib flip" id="calPrev" aria-label="prev"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <b id="calTitle"></b>
+              <button class="ib flip" id="calNext" aria-label="next"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
+            <div class="cal" id="cal"></div>
+            <div class="mbadges" id="calBadges"></div>
+            <p class="note" data-i18n="cal.note"></p>
+          </div>
+      </div>
+      <div class="hpanel" data-p="col" data-m="su">
+          <div class="card colcard">
+            <h2><svg class="ttl-ico" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10v16H5.5A1.5 1.5 0 0 1 4 18.5z" fill="#ffb4c4"/><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14z" fill="#b9c9ff"/><rect x="10" y="4" width="4" height="16" fill="#ffe08a"/></svg><span data-i18n="col.title">厳選コレクション</span><span class="sub" data-i18n="col.sub"></span></h2>
+            <div class="col-total"><div class="bar"><i id="colBar"></i></div><b class="num" id="colCount"></b></div>
+            <div class="themes" id="themes"></div>
+          </div>
+      </div>
+      <div class="hpanel" data-p="var" data-m="su">
+          <div class="card colcard">
+            <h2><svg class="ttl-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" fill="#c7a8ff"/><rect x="13" y="3" width="8" height="8" rx="4" fill="#ffb36b"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#8fc4ff" transform="rotate(8 7 17)"/><path d="M13 13h8l-4 8z" fill="#ff8fb6"/></svg><span data-i18n="var.title">変わり種コレクション</span><span class="sub" data-i18n="var.sub"></span></h2>
+            <div class="col-total"><div class="bar"><i id="varBar"></i></div><b class="num" id="varCount"></b></div>
+            <div class="themes" id="vsets"></div>
+          </div>
+      </div>
+      <!-- すぴーど mode (picked with the game selector): daily / course book / mix -->
+      <div class="hpanel daily spdpanel" data-p="daily" data-m="sp">
+        <div class="dcol">
+          <div class="card today" id="spdToday2"></div>
+          <div class="card" id="spdExtra"></div>
+        </div>
+        <div class="card" id="spdCal"></div>
+      </div>
+      <div class="hpanel" data-p="col" data-m="sp"><div class="card colcard spdcol" id="spdCol"></div></div>
+      <div class="hpanel" data-p="var" data-m="sp"><div class="card colcard spdcol" id="spdMix"></div></div>
+      <!-- phones: マイページ tab (profile card above + shortcuts to the dialogs) -->
+      <div class="mepanel" id="mePanel"><div class="card"><div class="megrid">
+        <button data-me="gacha"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="8" fill="#ffd0e0"/><circle cx="9" cy="8" r="2.4" fill="#ffcd4d"/><circle cx="14" cy="11" r="2.4" fill="#8fc4ff"/><rect x="7" y="17" width="10" height="5" rx="1.5" fill="#f07a8f"/></svg><b data-i18n="ga.title">キャラガチャ</b><i class="gdot" hidden></i></button>
+        <button data-me="zukan"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#c7a8ff"/><circle cx="12" cy="11" r="4.5" fill="#fff"/><circle cx="10.4" cy="10.6" r=".9" fill="#43385a"/><circle cx="13.6" cy="10.6" r=".9" fill="#43385a"/></svg><b data-i18n="zk.btn">きせかえ</b></button>
+        <button data-me="rank"><svg viewBox="0 0 24 24"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/><path d="M12 1.8l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#ff8fb6"/></svg><b data-i18n="rk.title">ランキング</b></button>
+        <button data-me="ach"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="#ffcd4d"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" stroke="#e8a20f" stroke-width="2" fill="none"/><path d="M10 13h4v3h-4zM8 18h8v2H8z" fill="#e8a20f"/></svg><b data-i18n="ach.title">実績</b><i class="achdot"></i></button>
+        <button data-me="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#cfe3ff"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="#5f86c9" stroke-width="2.2"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3" stroke="#5f86c9" stroke-width="2.2" stroke-linecap="round"/></svg><b data-i18n="set.title">設定</b></button>
+        <button data-me="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffe3b3"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5" fill="none" stroke="#d9891a" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="#d9891a"/></svg><b data-i18n="help.title">あそびかた</b></button>
+      </div></div></div>
+    </section>
+
+    <section class="screen" id="theme">
+      <div class="card">
+        <div class="tl-head">
+          <button class="back" id="tlBack"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span data-i18n="back">もどる</span></button>
+          <h2 id="tlName"></h2>
+          <span class="pg num" id="tlProg"></span>
+        </div>
+        <div id="tlIntro"></div>
+        <div id="tlBody"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="game">
+      <div class="gbar">
+        <button class="ib flip" id="gBack" data-i18n-title="back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="gt" id="gTitle"></div>
+        <button class="ib" id="gRule" data-i18n-title="rule.title" hidden><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/></svg></button>
+        <div class="gstat">
+          <span class="pill mist z" id="gMist" data-i18n-title="g.mistakes"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg><span class="num" id="gMistN">0</span></span>
+          <button class="pill" id="gTime" data-i18n-title="g.pause"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg><span class="num" id="gClock">0:00</span></button>
+        </div>
+      </div>
+      <div class="boardwrap" id="bw">
+        <div class="board" id="board"></div>
+        <div class="pausecov" data-pveil><b data-i18n="g.paused">一時停止中</b><button class="btn" id="gResume" data-pveil-go><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span data-i18n="g.resume">再開</span></button></div>
+        <div class="hintcard" id="hintCard"></div>
+      </div>
+      <div class="side">
+        <div class="tools">
+          <button class="tool" id="tUndo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span data-i18n="t.undo">もどす</span></button>
+          <button class="tool" id="tErase"><svg viewBox="0 0 24 24"><path d="M20 20H9L4.5 15.5a2 2 0 0 1 0-2.8L13.7 3.5a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L12 18.8"/><path d="M8 12l6 6"/></svg><span data-i18n="t.erase">けす</span></button>
+          <button class="tool" id="tMemo"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span data-i18n="t.memo">メモ</span><i class="badge" id="memoBadge">OFF</i></button>
+          <button class="tool" id="tAuto"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M12 8h.01M16 8h.01M8 12h.01M16 12h.01M8 16h.01M12 16h.01" stroke-width="3"/><path d="M12 12h.01" stroke-width="3" opacity=".3"/></svg><span data-i18n="t.auto">自動メモ</span><i class="badge" id="autoN">3</i></button>
+          <button class="tool" id="tCheck"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span data-i18n="t.check">答え合わせ</span></button>
+          <button class="tool" id="tHint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span data-i18n="t.hint">ヒント</span><i class="badge" id="hintN" hidden>0</i></button>
+        </div>
+        <div class="pad" id="pad"></div>
+        <div class="help" id="kbHelp"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="flick" id="flick"></div>
+<div class="toasts" id="toasts"></div>
+<div class="greveal" id="greveal"></div>
+<canvas id="fx"></canvas>
+
+<div class="modal" id="mAch"><div class="sheet wide tall"><div class="sh"><h3><svg class="ttl-ico" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="#ffcd4d"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" stroke="#e8a20f" stroke-width="2" fill="none"/><path d="M10 13h4v3h-4zM8 18h8v2H8z" fill="#e8a20f"/></svg><span data-i18n="ach.title">実績</span></h3><span class="shpts" id="achPts"></span><button class="ib x" data-close data-i18n-title="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="tabs seg" id="achTabs"></div><div class="sb" id="achBody"></div></div></div>
+<div class="modal" id="mSet"><div class="sheet tall"><div class="sh"><h3 data-i18n="set.title">設定</h3><button class="ib x" data-close data-i18n-title="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb" id="setBody"></div></div></div>
+<div class="modal" id="mHelp"><div class="sheet"><div class="sh"><h3 data-i18n="help.title">あそびかた</h3><button class="ib x" data-close data-i18n-title="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb help-s" id="helpBody"></div><div class="sf"><button class="btn" data-close data-i18n="ok">OK</button></div></div></div>
+<div class="modal" id="mRule"><div class="sheet"><div class="sh"><h3 id="ruleTitle"></h3><button class="ib x" data-close data-i18n-title="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb help-s" id="ruleBody"></div><div class="sf"><button class="btn" data-close data-i18n="ok">OK</button></div></div></div>
+<div class="modal" id="mDay"><div class="sheet"><div class="sh"><h3 id="dayTitle"></h3><button class="ib x" data-close data-i18n-title="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb"><div class="diffs" id="dayDiffs"></div><p class="note" id="dayNote"></p></div></div></div>
+<div class="modal" id="mRes"><div class="sheet"><div class="sb result" id="resBody" style="padding-top:22px"></div></div></div>
+<div class="modal" id="mName"><div class="sheet"><div class="sh"><h3 id="nameTitle"></h3><button class="ib x" id="nameX" data-close data-i18n-title="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb namebox" id="nameBody"></div></div></div>
+<div class="modal" id="mRank"><div class="sheet wide tall"><div class="sh"><h3><svg class="ttl-ico" viewBox="0 0 24 24"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/><path d="M12 1.8l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#ff8fb6"/></svg><span data-i18n="rk.title">ランキング</span></h3><button class="ib x" data-close data-i18n-title="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="tabs seg" id="rkTabs"></div><div class="sb" id="rkBody"></div></div></div>
+<div class="modal" id="mStamp"><div class="sheet"><div class="sh"><h3><svg class="ttl-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4" fill="#ffd0d9"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="#f07a8f" stroke-width="2"/><path d="M10 12l1.5 1.5 3-3" stroke="#f07a8f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="ec.login.t">今日のスタンプ</span></h3><span class="shpts" id="stampPts"></span></div><div class="sb" id="stampBody"></div><div class="sf"><button class="btn" id="stampOk"></button></div></div></div>
+<div class="modal" id="mGacha"><div class="sheet"><div class="sh"><h3><svg class="ttl-ico" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8" fill="#ffd0e0"/><circle cx="9" cy="8" r="2.4" fill="#ffcd4d"/><circle cx="14" cy="11" r="2.4" fill="#8fc4ff"/><rect x="7" y="17" width="10" height="5" rx="1.5" fill="#f07a8f"/></svg><span data-i18n="ga.title">キャラガチャ</span></h3><button class="ib x" data-close data-i18n-title="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb gacha" id="gaBody"></div></div></div>
+<div class="modal" id="mZukan"><div class="sheet wide tall"><div class="sh"><h3><svg class="ttl-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#c7a8ff"/><circle cx="12" cy="11" r="4.5" fill="#fff"/><circle cx="10.4" cy="10.6" r=".9" fill="#43385a"/><circle cx="13.6" cy="10.6" r=".9" fill="#43385a"/></svg><span data-i18n="zk.title">キャラ図鑑</span></h3><button class="ib x" data-close data-i18n-title="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="tabs seg" id="zkTabs"></div><div class="sb" id="zkBody"></div></div></div>
+
+<script src="engine.js?v=3"></script>
+<script src="../../shared/dailyvar.js?v=1"></script><script>window.SUDOKU_DVAR_V = 1;</script>
+<script src="speed-engine.js?v=10"></script>
+<script src="bg.js?v=8"></script>
+<script src="../../shared/chars/roster.js?v=3"></script>
+<script src="../../shared/chars/i18n.js?v=9"></script>
+<script src="../../shared/chars/chars.js?v=8"></script>
+<script src="../../shared/chars/talk.js?v=1"></script>
+<script src="../../shared/skins/skins.js?v=7"></script>
+<script src="i18n.js?v=3l14n"></script>
+<script src="i18n2.js?v=5ec"></script>
+<script src="i18n3.js?v=hd3l14"></script>
+<script src="i18n-econ.js?v=2"></script>
+<script src="../../shared/gacha-econ.js?v=2"></script>
+<script src="../../shared/axbook.js?v=26"></script>
+<script src="firebase-config.js?v=ac2"></script>
+<script src="../../shared/onlinesec.js?v=2l14as1sh1"></script>
+<script src="online.js?v=sec3pf"></script>
+<script src="../../shared/pauseveil.js?v=4"></script>
+<script src="i18n-speed.js?v=22l16"></script>
+<script src="../../shared/sharecard.js?v=4"></script>
+<script src="speed.js?v=sc1pp3sh2rk3m"></script>
+<script src="tutorial.js?v=12"></script>
+<script src="app.js?v=mx3-au1-r2pp2bk1lp2sh1lg1ax1tb9rk2dv1hb3mst1"></script>
+<!-- World Board Game Atlas: shared account sync -->
+<script src="../../shared/atlas.js?v=20261211glr3m" defer></script>
+<script src="../../shared/playtime.js?v=1" data-g="sudoku"></script>
+<script src="../../shared/atlas-firebase-config.js?v=ac2l14" defer></script>
+<script src="../../shared/atlas-account.js?v=20261211glr3" defer></script>
+<script src="../../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
+<script src="../../shared/homeback.js?v=2"></script>
+<script src="../../shared/backthrough.js?v=2"></script>
+</body>
+</html>
