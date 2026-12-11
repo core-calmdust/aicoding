@@ -99,13 +99,45 @@ function moonDisc(g, cx, cy, r) {
   const gr = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r); gr.addColorStop(0, '#fffbe8'); gr.addColorStop(1, '#f3dca0'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
   g.fillStyle = 'rgba(214,186,120,.45)'; for (const [a, b, c] of [[-0.3, -0.2, 0.18], [0.25, 0.1, 0.12], [-0.05, 0.38, 0.1], [0.35, -0.35, 0.07]]) { g.beginPath(); g.arc(cx + a * r, cy + b * r, c * r, 0, 7); g.fill(); }
 }
-// the game's logo as printed: thick ink outline, white rim, a candy gradient
+// the game's logo as printed: goofy bouncing letters (each its own size, tilt and hop), thick ink outline,
+// white rim, a candy gradient with a gloss, and pop lines off the "!"
 function logo(g, cx, cy, maxW, size) {
-  const ja = CAB.lang === 'ja', s = ja ? 'ぺったんたん！' : 'PETTANTAN!';
-  g.save(); g.font = `400 ${size}px ${FDL}`; let sz = size; while (g.measureText(s).width > maxW && sz > 10) { sz -= 2; g.font = `400 ${sz}px ${FDL}`; } g.restore();
-  g.save(); g.translate(cx, cy); g.rotate(-0.03);
-  text(g, s, 0, sz * 0.09, sz, { font: FDL, weight: 400, stroke: INK, sw: sz * 0.36, color: INK });
-  text(g, s, 0, 0, sz, { font: FDL, weight: 400, stroke: '#fff', sw: sz * 0.2, grad: ['#ff8fb4', '#ff3d6e', '#d81b52'] });
+  const ja = CAB.lang === 'ja', ch = [...(ja ? 'ぺったんたん！' : 'PETTANTAN!')], n = ch.length;
+  const SC = [1.16, 0.86, 1.08, 0.84, 1.1, 0.88, 1.06, 0.9, 1.12, 1.26], RO = [-0.26, 0.18, -0.14, 0.22, -0.18, 0.14, -0.1, 0.2, -0.16, 0.3],
+    DY = [-0.1, 0.16, -0.18, 0.12, -0.08, 0.18, -0.14, 0.1, -0.12, -0.2];
+  const pick = (A, i) => i === n - 1 ? A[A.length - 1] : A[i % (A.length - 1)];
+  const lay = sz => { g.font = `400 ${sz}px ${FDL}`; const ws = ch.map((c, i) => g.measureText(c).width * pick(SC, i) * (ja && /[っ]/.test(c) ? 1 : 1)); const ov = sz * (ja ? 0.1 : 0.04); return { ws, W: ws.reduce((a, b) => a + b, 0) - ov * (n - 1), ov }; };
+  let sz = size, L = lay(sz); while (L.W > maxW && sz > 10) { sz -= 2; L = lay(sz); }
+  g.save(); g.translate(cx, cy); g.rotate(-0.04); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const at = []; let x = -L.W / 2; ch.forEach((c, i) => { at.push([x + L.ws[i] / 2, pick(DY, i) * sz, pick(RO, i), pick(SC, i)]); x += L.ws[i] - L.ov; });
+  const each = f => ch.forEach((c, i) => { const [px, py, r, k] = at[i]; g.save(); g.translate(px, py); g.rotate(r); g.font = `400 ${sz * k}px ${FDL}`; f(c, sz * k, i); g.restore(); });
+  // pop lines off the "!" (drawn first so the letters sit over them)
+  { const [px, py] = at[n - 1]; g.save(); g.translate(px + sz * 0.3, py - sz * 0.42); g.strokeStyle = INK; g.lineCap = 'round';
+    [[-0.9, 0.42], [-0.35, 0.5], [0.2, 0.4]].forEach(([a, l]) => { g.lineWidth = sz * 0.13; g.beginPath(); g.moveTo(Math.cos(a) * sz * 0.28, Math.sin(a) * sz * 0.28); g.lineTo(Math.cos(a) * sz * (0.28 + l), Math.sin(a) * sz * (0.28 + l)); g.stroke(); });
+    g.strokeStyle = '#ffd23f'; [[-0.9, 0.42], [-0.35, 0.5], [0.2, 0.4]].forEach(([a, l]) => { g.lineWidth = sz * 0.06; g.beginPath(); g.moveTo(Math.cos(a) * sz * 0.28, Math.sin(a) * sz * 0.28); g.lineTo(Math.cos(a) * sz * (0.28 + l), Math.sin(a) * sz * (0.28 + l)); g.stroke(); });
+    g.restore(); }
+  // ink drop shadow, then the ink rim, white rim, candy fill, gloss: each pass over every letter so the outlines merge
+  g.save(); g.translate(sz * 0.03, sz * 0.11); each((c, s) => { g.strokeStyle = INK; g.lineWidth = s * 0.36; g.strokeText(c, 0, 0); g.fillStyle = INK; g.fillText(c, 0, 0); }); g.restore();
+  each((c, s) => { g.strokeStyle = INK; g.lineWidth = s * 0.36; g.strokeText(c, 0, 0); });
+  each((c, s) => { g.strokeStyle = '#fff'; g.lineWidth = s * 0.2; g.strokeText(c, 0, 0); });
+  const cols = [['#ff9cc0', '#ff3d6e', '#d81b52'], ['#ffe27a', '#ffb52e', '#f07a12']];
+  each((c, s, i) => { const C = i === n - 1 ? cols[1] : cols[0], gr = g.createLinearGradient(0, -s / 2, 0, s / 2); C.forEach((v, j) => gr.addColorStop(j / 2, v)); g.fillStyle = gr; g.fillText(c, 0, 0);
+  });
+  // gloss: a soft white band across the top of each letter, clipped to the letter by drawing it on a sheet
+  const t = document.createElement('canvas'), m = Math.ceil(L.W + sz * 2), mh = Math.ceil(sz * 2.4); t.width = m; t.height = mh; const q = t.getContext('2d');
+  q.translate(m / 2, mh / 2); q.textAlign = 'center'; q.textBaseline = 'middle';
+  ch.forEach((c, i) => { const [px, py, r, k] = at[i]; q.save(); q.translate(px, py); q.rotate(r); q.font = `400 ${sz * k}px ${FDL}`; q.fillStyle = '#fff'; q.fillText(c, 0, 0);
+    q.globalCompositeOperation = 'destination-out'; q.fillRect(-sz, -sz * k * 0.08, sz * 2, sz * 2); q.globalCompositeOperation = 'source-over'; q.restore(); });
+  g.globalAlpha = 0.45; g.drawImage(t, -m / 2, -mh / 2); g.globalAlpha = 1;
+  // googly eyes on the "!" (looking two ways) and a sweat drop by the first letter
+  { const [px, py, r, k] = at[n - 1], s = sz * k; g.save(); g.translate(px, py); g.rotate(r);
+    const ey = -s * 0.2, er = s * (ja ? 0.1 : 0.085), dx = er * 1.05;
+    [[-dx, 0.35, -0.2], [dx, -0.3, 0.25]].forEach(([x, ox, oy]) => { g.fillStyle = INK; g.beginPath(); g.arc(x, ey, er + s * 0.03, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, ey, er, 0, 7); g.fill();
+      g.fillStyle = INK; g.beginPath(); g.arc(x + ox * er * 0.5, ey + oy * er * 0.5, er * 0.5, 0, 7); g.fill(); });
+    g.restore(); }
+  { const [px, py] = at[0], x = px - sz * 0.62, y = py - sz * 0.42, d = sz * 0.13; g.save(); g.translate(x, y); g.rotate(-0.5);
+    g.beginPath(); g.moveTo(0, -d * 1.6); g.quadraticCurveTo(d, -d * 0.2, d, d * 0.2); g.arc(0, d * 0.2, d, 0, Math.PI); g.quadraticCurveTo(-d, -d * 0.2, 0, -d * 1.6); g.closePath();
+    g.lineWidth = sz * 0.06; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#8fe0ff'; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-d * 0.35, d * 0.05, d * 0.25, 0, 7); g.fill(); g.restore(); }
   g.restore();
   return sz;
 }
@@ -187,7 +219,7 @@ function cardHow(g, w, h) {
   y = Math.max(y + 24, h - 120); g.fillStyle = '#ffc22e'; rr(g, m + 30, y, iw - 60, 58, 29); g.fill();
   g.strokeStyle = INK; g.lineWidth = 3; rr(g, m + 36, y + 6, iw - 72, 46, 23); g.stroke();
   text(g, `${T('play')}  ¥100`, w / 2, y + 30, 32, { font: FD, weight: 400, color: INK, max: iw - 100 });
-  text(g, '© 2026 ARCHETYPES INC.', w / 2, y + 82, 18, { font: FDL, weight: 400, color: 'rgba(255,255,255,.6)' });
+  text(g, '© 2026 CALMDUST', w / 2, y + 82, 18, { font: FDL, weight: 400, color: 'rgba(255,255,255,.6)' });
 }
 function cardCast(g, w, h) {
   const m = 26, iw = w - m * 2;

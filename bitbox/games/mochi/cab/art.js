@@ -76,40 +76,58 @@ function pyon(pose = 'jump') {
   return svg(220, 236, `<g transform="translate(0 4)">${s.join('')}</g>`);
 }
 
-/* ---------- Kurobane, the bailiff tengu ---------- */
+/* ---------- Kurobane, the bailiff tengu: red face and a long nose, white brows and beard, a black tokin, great crow
+   wings, a yamabushi robe with bonten pom-poms, a feather fan (hauchiwa) and tall one-tooth geta ---------- */
 function tengu() {
   const s = [];
-  // wings
-  const wing = (m) => `<g transform="${m}">${shaded('M0 0C-30 -30 -78 -40 -104 -22C-92 -16 -86 -8 -86 0C-100 2 -108 12 -110 22C-94 18 -84 22 -78 30C-90 38 -94 50 -92 60C-70 44 -40 40 -10 34Z', '#2b2a5c', '#1b1a40', 'M-120 10L0 10L0 80L-120 80Z', { w: 4, extra: '<path d="M-20 -10C-46 -20 -70 -20 -88 -14M-24 12C-50 10 -74 14 -92 22M-26 28C-50 32 -66 40 -80 52" fill="none" stroke="#4b4a8c" stroke-width="3" stroke-linecap="round"/>' })}</g>`;
-  s.push(wing('translate(82 120)'), wing('translate(138 120) scale(-1 1)'));
-  // robe
-  s.push(shaded('M70 124C64 160 58 196 62 220L158 220C162 196 156 160 150 124C136 114 84 114 70 124Z', '#33367a', '#24275e', 'M112 110L170 110L170 230L112 230Z', { extra: '<path d="M96 124L110 200L124 124Z" fill="#f4efe0"/><path d="M110 124V212" stroke="#1b1a40" stroke-width="3"/>' }));
-  // bonten (the yamabushi pom-poms) down the chest
-  for (const y of [146, 172]) s.push(`<circle cx="92" cy="${y}" r="8" fill="#ffb02e" ${sw(3)}/><circle cx="128" cy="${y}" r="8" fill="#ffb02e" ${sw(3)}/><circle cx="90" cy="${y - 3}" r="2.5" fill="#fff6c8"/><circle cx="126" cy="${y - 3}" r="2.5" fill="#fff6c8"/>`);
-  // one-tooth geta
-  s.push(`<rect x="72" y="220" width="30" height="8" rx="2" fill="#a06a3a" ${sw(3)}/><rect x="83" y="228" width="8" height="10" fill="#7a4a24" ${sw(3)}/>`);
-  s.push(`<rect x="118" y="220" width="30" height="8" rx="2" fill="#a06a3a" ${sw(3)}/><rect x="129" y="228" width="8" height="10" fill="#7a4a24" ${sw(3)}/>`);
-  // leaf fan (yatsude) in the right hand
-  s.push(`<g transform="translate(188 108) rotate(18)"><path d="M0 0V44" ${sw(4)}/><path d="M0 0V44" stroke="#8a5a2a" stroke-width="2"/>
-    ${[-70, -40, -12, 14, 42, 70].map(a => `<path transform="rotate(${a})" d="M0 0C-8 -16 -6 -34 0 -44C6 -34 8 -16 0 0Z" fill="#4fb54a" ${sw(3)}/><path transform="rotate(${a})" d="M0 -4V-36" stroke="#2f7a2e" stroke-width="1.6"/>`).join('')}</g>`);
-  s.push(shaded('M150 130C162 136 172 146 176 156C172 164 162 160 154 150Z', '#33367a', '#24275e', ''));
-  s.push(`<circle cx="174" cy="156" r="8" fill="#e0523e" ${sw(3)}/>`);
-  // black hair (shaggy)
-  s.push(shaded('M62 76C54 52 72 26 110 24C148 26 166 52 158 76C166 92 160 110 150 118L70 118C60 110 54 92 62 76Z', '#1f1d3d', '#141230', '', { extra: '<path d="M78 36C90 30 104 28 118 30" fill="none" stroke="#3d3a78" stroke-width="4" stroke-linecap="round"/>' }));
-  // red face
-  s.push(shaded('M72 64C72 50 88 44 110 44C132 44 148 50 148 64L148 94C148 112 132 122 110 122C88 122 72 112 72 94Z', '#e0523e', '#b83a2e', 'M120 40L160 40L160 130L120 130Z', { hi: 'M80 62C82 54 92 50 100 50C92 54 86 60 84 70Z', hiA: 0.45 }));
-  // brows: white, thick, stern
-  s.push(`<path d="M78 74C86 66 98 66 104 74L100 80C94 76 86 76 80 80Z" fill="#fff" ${sw(3)}/><path d="M142 74C134 66 122 66 116 74L120 80C126 76 134 76 140 80Z" fill="#fff" ${sw(3)}/>`);
-  // eyes: narrowed, golden
-  s.push(`<path d="M82 90C88 84 98 84 102 90C96 94 88 94 82 90Z" fill="#ffd24a" ${sw(3)}/><circle cx="93" cy="89.5" r="3" fill="${OL}"/>`);
-  s.push(`<path d="M138 90C132 84 122 84 118 90C124 94 132 94 138 90Z" fill="#ffd24a" ${sw(3)}/><circle cx="127" cy="89.5" r="3" fill="${OL}"/>`);
-  // the long nose
-  s.push(shaded('M104 94C118 88 150 90 178 96C182 98 182 104 178 106C150 110 120 112 106 108Z', '#e85a45', '#b83a2e', 'M100 104L190 100L190 120L100 120Z', { w: 3.5, hi: 'M114 96C134 94 156 95 172 98C152 98 130 99 116 100Z', hiA: 0.55 }));
-  s.push(`<path d="M98 114q12 6 22 0" fill="none" ${sw(3)}/>`);
-  // tokin cap
-  s.push(shaded('M94 34L110 14L126 34L120 42L100 42Z', '#22203f', '#141230', '', { w: 3.5, extra: '<path d="M100 36h20" stroke="#4b4a8c" stroke-width="2"/>' }));
-  s.push(`<path d="M106 18l4 -8l4 8" fill="#e0523e" ${sw(2.5)}/>`);
-  return svg(300, 244, `<g transform="translate(40 0)">${s.join('')}</g>`);
+  // wings: layered feathers fanned out from each shoulder
+  const wing = (sx) => {
+    const f = [];
+    for (let i = 0; i < 8; i++) {   // primaries, long and dark
+      const a = -100 - i * 11, L = 118 - i * 5;
+      f.push(`<path transform="rotate(${a})" d="M0 -7C${L * 0.4} -13 ${L * 0.85} -10 ${L} 0C${L * 0.85} 10 ${L * 0.4} 13 0 7Z" fill="#1d1c3e" ${sw(3)}/><path transform="rotate(${a})" d="M6 0H${L - 10}" stroke="#3d3c78" stroke-width="2"/>`);
+    }
+    for (let i = 0; i < 6; i++) {   // coverts, shorter and lighter
+      const a = -108 - i * 13, L = 66 - i * 3;
+      f.push(`<path transform="rotate(${a})" d="M0 -8C${L * 0.4} -14 ${L * 0.85} -10 ${L} 0C${L * 0.85} 10 ${L * 0.4} 14 0 8Z" fill="#2e2d66" ${sw(3)}/>`);
+    }
+    return `<g transform="translate(${150 + sx * 22} 118) scale(${-sx} 1)">${f.join('')}</g>`;
+  };
+  s.push(wing(-1), wing(1));
+  // one-tooth geta, tall
+  for (const x of [124, 176]) s.push(`<path d="M${x - 9} 200V224H${x + 9}V200Z" fill="#fff" ${sw(3)}/><rect x="${x - 18}" y="224" width="36" height="9" rx="2" fill="#b07a44" ${sw(3)}/><rect x="${x - 4}" y="233" width="8" height="20" fill="#8a5a2a" ${sw(3)}/><path d="M${x - 8} 224l4 -7h8l4 7" fill="none" stroke="#e8344e" stroke-width="3"/>`);
+  // hakama
+  s.push(shaded('M110 176L102 210L148 210L150 194L152 210L198 210L190 176Z', '#3a2f6e', '#2a2152', 'M150 170L210 170L210 232L150 232Z', { extra: '<path d="M126 182L122 208M174 182L178 208" stroke="#2a2152" stroke-width="3"/>' }));
+  // white robe (suzukake) with the checked overcoat
+  s.push(shaded('M108 120C104 140 104 164 108 182L192 182C196 164 196 140 192 120C178 110 122 110 108 120Z', '#f4efe0', '#d8d0bc', 'M152 108L210 108L210 190L152 190Z', { extra: '<path d="M116 124v54M130 118v62M170 118v62M184 124v54M108 140h84M108 160h84" stroke="#c8bfa8" stroke-width="2"/>' }));
+  s.push('<path d="M150 118L136 182M150 118L164 182" stroke="' + OL + '" stroke-width="3" fill="none"/>');
+  // bonten: big fluffy pom-poms in two rows
+  const pom = (x, y, c) => { let d = ''; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, r = i % 2 ? 8 : 11; d += (i ? 'L' : 'M') + (x + Math.cos(a) * r).toFixed(1) + ' ' + (y + Math.sin(a) * r).toFixed(1); } return `<path d="${d}Z" fill="${c}" ${sw(2.5)}/><circle cx="${x - 2}" cy="${y - 3}" r="3" fill="#fff" opacity=".6"/>`; };
+  [[128, 138], [172, 138], [128, 160], [172, 160]].forEach(([x, y], i) => s.push(pom(x, y, i % 2 ? '#ff9a1f' : '#e8344e')));
+  // left fist on the hip, right hand holds the feather fan up
+  s.push(shaded('M108 124C94 132 90 152 96 168L110 166C106 152 108 140 114 132Z', '#f4efe0', '#d8d0bc', ''));
+  s.push(`<circle cx="102" cy="170" r="9" fill="#e0523e" ${sw(3)}/>`);
+  s.push(shaded('M192 124C206 120 216 108 220 96L210 90C204 102 198 110 188 116Z', '#f4efe0', '#d8d0bc', ''));
+  // hauchiwa: eleven feathers fanned from a lacquered grip
+  const fan = []; for (let i = 0; i < 11; i++) { const a = -70 + i * 14; fan.push(`<path transform="rotate(${a})" d="M0 0C-7 -14 -8 -34 0 -48C8 -34 7 -14 0 0Z" fill="${i % 2 ? '#3a2a20' : '#5a4030'}" ${sw(2.2)}/><path transform="rotate(${a})" d="M0 -6V-42" stroke="#c8a070" stroke-width="1.2"/>`); }
+  s.push(`<g transform="translate(232 62) rotate(14)">${fan.join('')}<circle r="8" fill="#ffcf3a" ${sw(2.5)}/><rect x="-3.5" y="4" width="7" height="30" rx="3" fill="#8a1028" ${sw(2.5)}/></g>`);
+  s.push(`<circle cx="218" cy="94" r="9" fill="#e0523e" ${sw(3)}/>`);
+  // hair: black, wild, swept back behind the head
+  s.push(`<path d="M106 70C96 52 104 30 124 22C120 12 134 4 150 8C166 4 182 12 178 22C198 30 206 52 196 70L206 92L188 86L194 108L176 96L150 104L124 96L106 108L112 86L94 92Z" fill="#141230" stroke="#6a62c8" stroke-width="3" stroke-linejoin="round"/>`);
+  // the face
+  s.push(shaded('M120 54C120 42 134 36 151 36C168 36 182 42 182 54L182 84C182 100 168 110 151 110C134 110 120 100 120 84Z', '#e0523e', '#b83a2e', 'M160 30L200 30L200 120L160 120Z', { hi: 'M128 54C130 46 138 42 146 42C138 46 134 52 132 60Z', hiA: 0.45 }));
+  // white beard and moustache flowing down
+  s.push(`<path d="M126 92C128 116 138 136 151 146C164 136 174 116 176 92C168 100 160 102 151 102C142 102 134 100 126 92Z" fill="#fff" ${sw(3.5)}/><path d="M138 108q2 14 8 24M164 108q-2 14 -8 24M151 106v30" stroke="#d8d4e8" stroke-width="2.4" fill="none"/>`);
+  // fierce eyes, thick white brows
+  s.push(`<path d="M126 62C134 52 146 52 150 62L146 68C140 62 132 62 128 68Z" fill="#fff" ${sw(3)}/><path d="M176 62C168 52 156 52 152 62L156 68C162 62 170 62 174 68Z" fill="#fff" ${sw(3)}/>`);
+  s.push(`<path d="M130 76C134 70 144 70 148 76C144 80 134 80 130 76Z" fill="#fff6c8" ${sw(3)}/><circle cx="141" cy="75.5" r="3.2" fill="${OL}"/>`);
+  s.push(`<path d="M172 76C168 70 158 70 154 76C158 80 168 80 172 76Z" fill="#fff6c8" ${sw(3)}/><circle cx="163" cy="75.5" r="3.2" fill="${OL}"/>`);
+  // the long nose, pointing forward and a little up
+  s.push(shaded('M146 80C162 72 210 66 242 60C248 60 250 66 246 70C214 82 172 96 150 98Z', '#ec5c46', '#b83a2e', 'M150 92L250 66L250 110L150 110Z', { w: 3.5, hi: 'M158 80C182 74 210 69 236 64C212 72 184 78 160 84Z', hiA: 0.6 }));
+  s.push(`<path d="M138 98q13 8 26 0" fill="#fff" ${sw(3)}/>`);
+  // tokin: the small black yamabushi cap with red cords
+  s.push(`<path d="M138 38L144 20L158 20L164 38L151 44Z" fill="#141230" ${sw(3)}/><path d="M144 26h14M141 32h20" stroke="#3d3a78" stroke-width="2"/><path d="M140 40C130 44 124 52 122 60M162 40C172 44 178 52 180 60" stroke="#e8344e" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="151" cy="16" r="4" fill="#e8344e" ${sw(2)}/>`);
+  return svg(300, 260, s.join(''));
 }
 
 /* ---------- the Mochi King: a kagami-mochi tyrant ---------- */
@@ -141,33 +159,42 @@ function king() {
 /* ---------- the yokai ---------- */
 function oni() {
   const s = [];
-  // club (kanabō) held upright
-  s.push(`<rect x="160" y="20" width="22" height="150" rx="10" fill="#8b8fa8" ${sw(4)}/><rect x="166" y="160" width="10" height="56" rx="4" fill="#6a4426" ${sw(3.5)}/>`);
-  for (let y = 34; y < 160; y += 22) s.push(`<circle cx="164" cy="${y}" r="3.2" fill="#d8dcf0" ${sw(1.6)}/><circle cx="178" cy="${y + 11}" r="3.2" fill="#d8dcf0" ${sw(1.6)}/>`);
-  // legs, tiger loincloth
-  s.push(shaded('M70 176L64 222L94 222L98 186Z', '#2f9ee0', '#1f74b4', 'M80 170L110 170L110 230L80 230Z'));
-  s.push(shaded('M122 186L126 222L156 222L150 176Z', '#2f9ee0', '#1f74b4', 'M140 170L170 170L170 230L140 230Z'));
-  s.push(shaded('M62 162C80 154 140 154 158 162L162 192C140 200 80 200 58 192Z', '#ffc531', '#e09a10', '', { extra: '<path d="M70 160l6 14l-4 14M92 156l4 18l-4 18M114 156l4 18l-4 18M136 158l4 16l-4 16" stroke="' + OL + '" stroke-width="5" fill="none" stroke-linecap="round"/>' }));
-  // torso
-  s.push(shaded('M54 104C54 86 80 78 110 78C140 78 166 86 166 104L162 160C140 168 80 168 58 160Z', '#38aef0', '#2384c8', 'M120 70L180 70L180 170L120 170Z', { extra: '<path d="M90 112q20 10 40 0M84 136q26 10 52 0" fill="none" stroke="#1f74b4" stroke-width="3" stroke-linecap="round"/>' }));
-  // arms with iron bracelets
-  s.push(shaded('M58 100C40 110 34 136 40 156C46 164 58 160 60 150C58 134 62 120 70 112Z', '#38aef0', '#2384c8', 'M30 130L70 130L70 170L30 170Z'));
-  s.push(`<rect x="36" y="140" width="26" height="9" rx="3" fill="#a7abc4" ${sw(3)}/>`);
-  s.push(shaded('M162 100C174 106 178 118 176 132L166 132C164 122 160 116 154 112Z', '#38aef0', '#2384c8', ''));
-  s.push(`<circle cx="170" cy="136" r="12" fill="#38aef0" ${sw(4)}/><rect x="158" y="120" width="24" height="8" rx="3" fill="#a7abc4" ${sw(3)}/>`);
+  // spiked kanabō, held upright in the right hand
+  s.push(`<path d="M168 14L190 14L194 170L164 170Z" fill="#7d8098" ${sw(4)}/><path d="M172 18L176 166" stroke="#a9adc4" stroke-width="3"/>`);
+  for (let y = 26; y < 166; y += 18) for (const [x, d] of [[166, -1], [192, 1]]) { const xx = x + (y / 170) * (d < 0 ? -2 : 2); s.push(`<path d="M${xx} ${y - 5}L${xx + d * 9} ${y}L${xx} ${y + 5}Z" fill="#d8dcf0" ${sw(2)}/>`); }
+  s.push(`<rect x="172" y="168" width="14" height="48" rx="4" fill="#6a4426" ${sw(3.5)}/><path d="M172 180h14M172 192h14M172 204h14" stroke="#3a2412" stroke-width="2"/>`);
+  // legs with clawed toes
+  for (const [x, f] of [[86, -1], [136, 1]]) s.push(shaded(`M${x - 16} 176L${x - 18} 224L${x + 16} 224L${x + 16} 182Z`, '#2f9ee0', '#1f74b4', `M${x + 2} 170L${x + 30} 170L${x + 30} 230L${x + 2} 230Z`), `<path d="M${x - 20} 224h40v8h-40z" fill="#2f9ee0" ${sw(3)}/><path d="M${x - 16} 232l3 6l3 -6M${x - 4} 232l3 6l3 -6M${x + 8} 232l3 6l3 -6" fill="#f4ecd0" ${sw(2)}/>`);
+  // tiger-skin loincloth: jagged hem, black stripes
+  s.push(shaded('M58 152C80 144 142 144 164 152L166 186L156 180L146 192L134 182L122 194L110 182L98 194L86 182L74 192L64 180L56 186Z', '#ffb21e', '#e08a10', '', { extra: `<path d="M68 150q4 12 -2 26M88 146q6 14 0 30M110 146q-6 14 2 32M132 146q6 14 -2 30M152 150q-4 12 2 24" stroke="${OL}" stroke-width="5" fill="none" stroke-linecap="round"/>` }));
+  s.push(`<path d="M58 152C80 144 142 144 164 152" stroke="#8a5a2a" stroke-width="6" fill="none"/>`);
+  // torso: chest and belly
+  s.push(shaded('M50 96C50 80 78 72 111 72C144 72 172 80 172 96L166 154C142 160 80 160 56 154Z', '#38aef0', '#2384c8', 'M124 64L184 64L184 164L124 164Z', { extra: '<path d="M80 104q16 14 31 4q15 10 31 -4M92 128q10 6 19 0q9 6 19 0M98 142q6 4 13 0q7 4 13 0" fill="none" stroke="#1f74b4" stroke-width="3" stroke-linecap="round"/>' }));
+  // left arm hanging with a fist, right arm to the club
+  s.push(shaded('M54 96C34 106 26 132 32 156C38 164 52 160 54 150C50 134 54 118 64 108Z', '#38aef0', '#2384c8', 'M26 130L66 130L66 170L26 170Z'));
+  s.push(`<rect x="28" y="136" width="30" height="10" rx="3" fill="#a7abc4" ${sw(3)}/><circle cx="34" cy="141" r="2" fill="${OL}"/><circle cx="52" cy="141" r="2" fill="${OL}"/>`);
+  s.push(`<circle cx="44" cy="164" r="13" fill="#38aef0" ${sw(4)}/>`);
+  s.push(shaded('M168 96C182 102 186 116 184 130L170 132C168 120 164 112 158 108Z', '#38aef0', '#2384c8', ''));
+  s.push(`<circle cx="179" cy="138" r="13" fill="#38aef0" ${sw(4)}/><rect x="164" y="118" width="30" height="10" rx="3" fill="#a7abc4" ${sw(3)}/>`);
   // head
-  s.push(shaded('M110 22C144 22 160 42 160 66C160 90 140 104 110 104C80 104 60 90 60 66C60 42 76 22 110 22Z', '#38aef0', '#2384c8', 'M150 30L170 30L170 110L120 110Z', { hi: 'M72 52C76 40 88 32 100 30C88 36 80 44 76 58Z', hiA: 0.45 }));
-  // spiky purple hair
-  s.push(`<path d="M62 56L58 30L74 40L76 16L92 32L102 8L114 30L128 10L134 32L150 18L150 40L164 34L158 58C140 44 80 44 62 56Z" fill="#6a3fb0" ${sw(4)}/><path d="M80 36l4 10M104 26l2 12M128 28l-2 12" stroke="#9a6ee0" stroke-width="3" stroke-linecap="round"/>`);
-  // horns
-  s.push(`<path d="M74 36C66 22 62 8 66 -2C76 8 84 20 88 32Z" fill="#f4ecd0" ${sw(3.5)}/><path d="M146 36C154 22 158 8 154 -2C144 8 136 20 132 32Z" fill="#f4ecd0" ${sw(3.5)}/>`);
-  // brows, glaring yellow eyes, fanged grin
-  s.push(`<path d="M76 58L102 66M144 58L118 66" ${sw(7)}/>`);
-  s.push(`<path d="M80 72C86 66 98 66 102 74C94 78 86 78 80 72Z" fill="#ffe14a" ${sw(3)}/><circle cx="92" cy="72" r="3.4" fill="${OL}"/>`);
-  s.push(`<path d="M140 72C134 66 122 66 118 74C126 78 134 78 140 72Z" fill="#ffe14a" ${sw(3)}/><circle cx="128" cy="72" r="3.4" fill="${OL}"/>`);
-  s.push(`<path d="M88 86C100 94 120 94 132 86C128 98 92 98 88 86Z" fill="#5a1022" ${sw(3.5)}/><path d="M94 90l4 -10l4 11M118 91l4 -11l4 10" fill="#fff" ${sw(2)}/>`);
-  return svg(220, 236, `<g transform="translate(0 10)">${s.join('')}</g>`);
+  s.push(shaded('M111 18C146 18 162 40 162 64C162 88 142 102 111 102C80 102 60 88 60 64C60 40 76 18 111 18Z', '#38aef0', '#2384c8', 'M150 26L170 26L170 110L120 110Z', { hi: 'M72 50C76 38 88 30 100 28C88 34 80 42 76 56Z', hiA: 0.45 }));
+  // horns: thick at the root, curving out and up, ridged
+  const horn = (sx) => `<g transform="translate(111 0) scale(${sx} 1)"><path d="M-30 34C-44 26 -56 10 -54 -14C-46 -4 -36 4 -20 20Z" fill="#f4ecd0" ${sw(3.5)}/><path d="M-36 24q-6 -4 -9 -12M-42 16q-5 -5 -6 -12" stroke="#c8b88a" stroke-width="2" fill="none"/></g>`;
+  // wild curly hair
+  let d = 'M60 58'; for (let i = 0; i <= 10; i++) { const a = Math.PI * (1.05 + i * 0.09), x = 111 + Math.cos(a) * 54, y = 52 + Math.sin(a) * 40; d += `Q${(111 + Math.cos(a - 0.05) * 66).toFixed(1)} ${(52 + Math.sin(a - 0.05) * 52).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }
+  s.push(`<path d="${d}C140 40 82 40 60 58Z" fill="#4a2a8a" ${sw(4)}/><path d="M78 28q6 6 4 14M100 18q6 6 2 14M124 18q-6 6 -2 14M146 28q-6 6 -4 14" stroke="#7a52c8" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+  s.push(horn(1), horn(-1));
+  // furious brows and red-gold eyes
+  s.push(`<path d="M72 54L102 64L100 70L72 62Z M150 54L120 64L122 70L150 62Z" fill="${OL}"/>`);
+  s.push(`<path d="M76 70C82 64 96 64 100 72C92 78 82 78 76 70Z" fill="#ffd23f" ${sw(3)}/><circle cx="90" cy="70.5" r="3.6" fill="#c81e3a"/><circle cx="90" cy="70.5" r="1.6" fill="${OL}"/>`);
+  s.push(`<path d="M146 70C140 64 126 64 122 72C130 78 140 78 146 70Z" fill="#ffd23f" ${sw(3)}/><circle cx="132" cy="70.5" r="3.6" fill="#c81e3a"/><circle cx="132" cy="70.5" r="1.6" fill="${OL}"/>`);
+  // wide nose, roaring mouth with fangs and tusks
+  s.push(`<path d="M104 76q7 -4 14 0q4 6 -2 8h-10q-6 -2 -2 -8z" fill="#2384c8" ${sw(2.5)}/>`);
+  s.push(`<path d="M84 86C96 82 126 82 138 86C136 100 126 106 111 106C96 106 86 100 84 86Z" fill="#5a1022" ${sw(3.5)}/><path d="M96 98q15 6 30 0" fill="#e8344e"/>`);
+  s.push(`<path d="M88 86l5 14l5 -13ZM124 87l5 13l5 -14Z" fill="#fff" ${sw(2)}/><path d="M92 106l4 -16l5 15ZM121 105l5 -15l4 16Z" fill="#fff" ${sw(2)}/>`);
+  return svg(220, 272, `<g transform="translate(0 30)">${s.join('')}</g>`);
 }
+
 function wisp() {
   return svg(120, 130, `${shaded('M60 8C66 30 100 50 100 82C100 106 82 122 60 122C38 122 20 106 20 82C20 58 40 46 48 30C50 40 54 44 58 46C56 32 56 20 60 8Z', '#4fd2ff', '#22a0e0', 'M64 60L110 60L110 130L50 130Z', { hi: 'M32 82C32 66 40 56 48 50C42 62 40 72 40 84Z', hiA: 0.8 })}
     ${eye(46, 86, 5.5, 8)}${eye(74, 86, 5.5, 8)}${blush(34, 100, 7)}${blush(86, 100, 7)}<path d="M54 100q6 5 12 0" fill="none" ${sw(3)}/>`);

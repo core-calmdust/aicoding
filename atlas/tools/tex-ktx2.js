@@ -15,7 +15,9 @@
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), LIST = process.env.LIST || path.join(ROOT, 'atlas/img/tex/ktxtex.json'), T3 = path.join(ROOT, 'atlas/table3d.js'), XD = path.join(ROOT, 'atlas/img/tex/x');
 // keys whose low PSNR is fine grain only — no lines to break up (checked side by side in the room, 2026-12-11): ETC1S (a fifth of the bytes)
-const ETC1S_OK = new Set(['tbl6-karesansui']);
+const ETC1S_OK = new Set(['tbl6-karesansui', 'chessSide2lux', 'chessSide2wood']);
+// grain that ETC1S 128 spoils on the phones (→ 255): their phone copy at 512, the size the phones drew them at before (bytes as the WebP's)
+const PH_HALF = new Set(['chessSide2lux', 'chessSide2wood']);
 const tmp = path.join(os.tmpdir(), 'ktx2-encoder-0.6'), MIN_PSNR = +(process.env.MIN_PSNR || 33), MINPX = +(process.env.MINPX || 512 * 512);
 // the room's own keys (kept as they were made: 2026-12-11 試験導入、品質128)
 const KEEP = { 'tbl2-oak': 2, 'tbl2-floor': 2, 'tbl2-rug': 2, 'tbl2-leg': 2, 'tbl2-chair': 2 };
@@ -96,11 +98,11 @@ function pngRGBA(dataUrl, half) {
   const r = JSON.parse(execFileSync('python3', ['-c', `import sys,json
 from PIL import Image
 im=Image.open(sys.argv[1]).convert('RGBA')
-if sys.argv[3]=='1':
-  k=min(1,1024/max(im.size)); im=im.resize((max(4,round(im.width*k)),max(4,round(im.height*k))),Image.LANCZOS)
+if sys.argv[3]!='0':
+  k=min(1,int(sys.argv[3])/max(im.size)); im=im.resize((max(4,round(im.width*k)),max(4,round(im.height*k))),Image.LANCZOS)
 w,h=(max(4,round(im.width/4)*4),max(4,round(im.height/4)*4))
 if (w,h)!=im.size: im=im.resize((w,h),Image.LANCZOS)
-open(sys.argv[2],'wb').write(im.tobytes());print(json.dumps(im.size))`, f, raw, half ? '1' : '0']).toString());
+open(sys.argv[2],'wb').write(im.tobytes());print(json.dumps(im.size))`, f, raw, String(half ? (half === true ? 1024 : half) : 0)]).toString());
   return { data: new Uint8Array(fs.readFileSync(raw)), width: r[0], height: r[1] };
 }
 let decMod, enc;
@@ -135,7 +137,7 @@ async function bakeOne(L, key, png) {
   e.h = Math.max(im.width, im.height) >= 512;   // (phones: their own copy, fit in 1024 at ETC1S 128 — 2026-12-11「スマホは全部1024」「通信量は増やさない」)
   let hs = 0; if (e.h) {   // (phones: UASTC only below 28 / 26 dB, as atlas/tools/img-ktx2.js)
     // (ETC1S at quality 128 — the phones' download about that of the WebP pictures —, 255 where that loses too much, as atlas/tools/img-ktx2.js)
-    const ih = pngRGBA(png, true), lim = e.lin ? 26 : 28; let rh = await encode(ih, 'etc1s', e.lin, 128);
+    const ih = pngRGBA(png, PH_HALF.has(key) ? 512 : true), lim = e.lin ? 26 : 28; let rh = await encode(ih, 'etc1s', e.lin, 128);
     if (rh.q < lim + 1) { const r2 = await encode(ih, 'etc1s', e.lin, 255); if (r2.q > rh.q) rh = r2; }
     if (!e.lin && rh.q < lim) { const u = await encode(ih, 'uastc', e.lin); if (u.q > rh.q + 2) rh = u; }
     fs.writeFileSync(path.join(XD, ktxFile(key) + '-h.ktx2'), rh.out); hs = rh.out.length; }

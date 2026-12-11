@@ -114,7 +114,7 @@ function ready() {
   // already gone on with the stand-in faces and nothing drew the tiles again. A sheet that comes in late now says so: 'mjtiles-late')
   let gave = false;
   const one = (u, set) => new Promise(res => { const im = new Image(); im.onload = () => { set(im); res(); if (gave && gImg && aImg) { reset(); try { root.dispatchEvent(new Event('mjtiles-late')); } catch (e) {} } }; im.onerror = () => res(); im.src = (root.JANKA_ASSETS ? root.JANKA_ASSETS + 'tiles/' : SHEET) + u; setTimeout(() => { gave = true; res(); }, 5000); });
-  return readyP || (readyP = Promise.all([one('shanghai-glyphs.png?v=3', im => { gImg = im; }), one('shanghai-art.png?v=9', im => { aImg = im; })]).then(() => { setTimeout(warm, 1500); }));
+  return readyP || (readyP = Promise.all([one('shanghai-glyphs.webp?v=4', im => { gImg = im; }), one('shanghai-art.webp?v=10', im => { aImg = im; })]).then(() => { setTimeout(warm, 1500); }));
 }
 const GROUND = '#fafaf6';
 // one cell of a sheet in a colour (glyph sheet: channel ch; art sheet: ch < 0 keeps its colours, or recolours all to `col`)
