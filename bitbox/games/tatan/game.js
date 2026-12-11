@@ -1042,7 +1042,7 @@ const G = {
       const g = D.g; g.fillStyle = BB.PAL['6']; g.beginPath(); g.arc(160, 64, 40, 0, 7); g.fill(); g.fillStyle = BB.PAL.D; g.beginPath(); g.arc(160, 64, 37, 0, 7); g.fill();
       g.fillStyle = BB.PAL.E; for (const [x, y, r] of [[148, 52, 6], [174, 72, 5], [168, 48, 3]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
       // the moon vine climbing up past the logo
-      for (let y = 100; y < 240; y++) { const w = Math.round(Math.sin(y / 9 + t / 30) * 2); D.rect(98 + w, y, 3, 1, '1'); D.rect(99 + w, y, 1, 1, 'h'); if (y % 12 === 0) D.rect(101 + w, y, 4, 2, 'g'); }
+      for (let y = 100; y < 184; y++) { const w = Math.round(Math.sin(y / 9 + t / 30) * 2); D.rect(98 + w, y, 3, 1, '1'); D.rect(99 + w, y, 1, 1, 'h'); if (y % 12 === 0) D.rect(101 + w, y, 4, 2, 'g'); }
       this.logo(160, 52);
       D.spr('py_climb' + ((t >> 4) & 1), 92, 140 - ((t >> 2) % 40));
       D.spr('tg_idle' + ((t >> 4) & 1), 210, 116, { s: 2, flip: true });
