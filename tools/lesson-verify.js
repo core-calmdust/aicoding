@@ -4110,6 +4110,12 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
       const KEYS = g === 'konane' ? ['stuck', 'far', 'last'] : ['cap', 'farWin', 'trap', 'farTake', 'lastWin', 'lastTake'];
       for (const l of ['en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar']) { if (!P[l]) { out.push({ step: g + '-pz.js', q: 0, msg: `追78 no ${l} block` }); continue; }
         for (const k of KEYS) for (const x of [].concat(P[l][k] == null ? [] : P[l][k])) if (NEAR78.test(x)) out.push({ step: g + '-pz.js', q: 0, msg: `追78 ${l}.${k} says the move was close 「${String(x).slice(0, 40)}」` }); } } }
+  // 追78 (2026-12-12 担当A): xiangqi's words after a move off the solution (board/xiangqi/pzwhy.js, used by the 2D page and the 3D table):
+  // every string of T (14 languages) and OWN (ショウギツネ's ja) — no closeness word (OWN.ja.reach had 「あと少し！」, found before the fix)
+  { const fs = require('fs'), f = path.join(ROOT, 'board/xiangqi/pzwhy.js'), t = (opt && opt.srcXqWhy) || (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
+    if (t == null) out.push({ step: 'xiangqi/pzwhy.js', q: 0, msg: '追78 file not found' });
+    else { let P; try { const M = { exports: {} }; new Function('module', 'window', t)(M, undefined); P = M.exports; } catch (e) { out.push({ step: 'xiangqi/pzwhy.js', q: 0, msg: '追78 the module does not load: ' + e.message }); }
+      if (P) for (const [who, B] of [['T', P.T], ['OWN', P.OWN]]) for (const l of Object.keys(B || {})) for (const k of Object.keys(B[l])) for (const x of [].concat(B[l][k])) if (NEAR78.test(x)) out.push({ step: 'xiangqi/pzwhy.js', q: 0, msg: `追78 ${who}.${l}.${k} says the move was close 「${String(x).slice(0, 40)}」` }); } }
   // 追81 (2026-11-25 担当A): the line after a wrong move in a warm-up (<game>/lessons.json rampUi.ng, every language, and the 3D voice
   //  <game>/voice-*-ja.js 'ui:ng') is said whatever the move, so it does not say the move was close (gomoku's 「おしい！」 after e10, a
   //  move nowhere near the three). The games done: N81_DONE; the others are 「追81 未確認」 in claude/lesson-quality.md.
