@@ -22,6 +22,17 @@ def logo_ja(p, cx, y):
     layers = [('1', 3, 3, 16), ('1', 4, 3, 16), ('r', 2, 2, 16), ('r', 3, 2, 16), ('p', 0, 0, 16), ('p', 1, 0, 16), ('s', 0, 0, 5), ('s', 1, 0, 5), ('7', 0, 0, 2), ('7', 1, 0, 2)]
     p.jtext('ぺったんたん！', cx, y, 'p', 2, 'c', layers)
 
+def logo_centered(p, ja):
+    # the logo is centred on its ink, not on its character cells (こあ 2026-12-11「タイトルロゴが左寄り」): the cells
+    # leave blank columns on the right (the thin ! / ！), so a cell-centred logo sat to the left
+    q = Pic('0'); q.c[:] = 0
+    if ja: logo_ja(q, 128, 28)
+    else: logo_en(q, 128, 38)
+    m = (q.c != 0).any(axis=2); xs = np.where(m.any(axis=0))[0]
+    dx = 128 - (int(xs.min()) + int(xs.max()) + 1) // 2
+    q.c = np.roll(q.c, dx, axis=1); m = np.roll(m, dx, axis=1)
+    p.c[m] = q.c[m]
+
 def title_screen(ja):
     S = Screen('title_' + ('ja' if ja else 'en'), TITLE_PALS, split_row=TITLE_SPLIT, font=True, nk=4, kshift=3)
     S.base = []
@@ -30,12 +41,11 @@ def title_screen(ja):
         p = Pic('0'); stars(p, n=60, ymax=232, cols=('3', '5'))
         p.disc(128, 56, 38, '6'); p.disc(128, 56, 35, 'D')
         for (x, y, r) in ((116, 44, 6), (140, 63, 4), (136, 40, 2), (120, 70, 3)): p.disc(x, y, r, 'E')
-        if ja: logo_ja(p, 128, 28)
-        else: logo_en(p, 128, 38)
+        logo_centered(p, ja)
         p.text('DANGO COLLECTOR', 128, 70, 'm', 1, 'c')
         # the language switch, named in the other language's own script (こあ 2026-12-11「英語verのみ？」)
         if ja: p.text('SELECT > ENGLISH', 128, TITLE_SEL * 8 + 4, 'm', 1, 'c')
-        else: p.jtext('SELECT > にほんご', 128, TITLE_SEL * 8, 'm', 1, 'c')
+        else: p.text('SELECT > JAPANESE', 128, TITLE_SEL * 8 + 4, 'm', 1, 'c')   # (こあ 2026-12-11「にほんごの文字が大きいのでJAPANESEでOK」)
         p.spr('py_cheer', 72, 120, 2)
         p.spr('tg_idle%d' % kf, 160, 104, 2, flip=True)
         for i in range(5): p.spr('dango_p', 106 + i * 11, 148 + ((i + bob) % 2))
