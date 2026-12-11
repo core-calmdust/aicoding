@@ -1,7 +1,7 @@
 # すぴーど数独 仕様 v10
 
 4×4（2×2の箱）・数字1〜4の数独を、制限時間内にどれだけ解けるかを競うタイムアタック。
-単独アプリ `speed-sudoku/` と、まいにち数独 `sudoku/` の両方で遊べる（まいにち数独ではホームのゲーム選択で「すぴーど」を選ぶ）。
+単独アプリ `puzzle/speed-sudoku/` と、まいにち数独 `sudoku/` の両方で遊べる（まいにち数独ではホームのゲーム選択で「すぴーど」を選ぶ）。
 
 ## ファイル
 - `sudoku/speed-engine.js` 4×4生成・解答・難易度判定、デイリー出題（dsec / dgoal で日付ごとの秒数・目標）、変則ルール一覧と同時に出さない組（CLASH）。node でも動く
@@ -13,7 +13,7 @@
 - `sudoku/tutorial.js` キャラ「すうぴょん」のチュートリアル（まいにち／すぴーど両方）
 - `sudoku/i18n-speed.js` すぴーど＋チュートリアル＋ゲーム選択の10言語文言（後から変えた文言はファイル末尾、閉じカッコの前の add() で上書き）
 - `sudoku/app.js` / `app.css` 両アプリ共通の本体。`SUDOKU_MODE='speed'` で単独版
-- `speed-sudoku/index.html` 単独版
+- `puzzle/speed-sudoku/index.html` 単独版
 
 
 ## コイン（2026-12-01、`claude/everyday-sudoku-economy.md`）

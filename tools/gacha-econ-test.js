@@ -91,7 +91,7 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
     /* ---------- 3. two まいにち数独 tabs on one save ---------- */
     console.log('two sudoku tabs');
     const sp = await ctx.newPage(); sp.on('pageerror', e => errs.push('spd: ' + e.message));
-    await sp.goto(HOST + '/speed-sudoku/'); await sp.waitForTimeout(1500);
+    await sp.goto(HOST + '/puzzle/speed-sudoku/'); await sp.waitForTimeout(1500);
     await p.evaluate(() => { const D = JSON.parse(localStorage.getItem('mainichi-sudoku-v1')); return D.pts; });
     // a claim in the sudoku tab, then the speed tab persists something: the coins must survive
     const pts0 = (await state(p)).s.pts;
@@ -194,7 +194,7 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
       check(!r.clipped.length && !r.outside.length, `${where} sudoku gacha ${JSON.stringify(r.clipped.concat(r.outside))}`);
       if (SHOTS && lang !== 'de') await p.screenshot({ path: path.join(SHOTS, `sud-gacha-${where.replace(/\//g, '-')}.png`) });
       // すぴーど数独 (same save: stamp already taken today)
-      await p.goto(HOST + '/speed-sudoku/?lang=' + lang); await p.waitForTimeout(1500);
+      await p.goto(HOST + '/puzzle/speed-sudoku/?lang=' + lang); await p.waitForTimeout(1500);
       r = await measure(p, '#profCard');
       const stampAgain = await p.evaluate(() => document.querySelector('#mStamp').classList.contains('on'));
       check(r.sw <= r.vw && !r.clipped.length && !stampAgain, `${where} speed-sudoku home (no 2nd stamp) ${JSON.stringify(r.clipped)}`);

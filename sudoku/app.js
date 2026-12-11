@@ -6,7 +6,7 @@ const E = window.SudokuEngine, BG = window.SudokuBG, ON = window.SudokuOnline;
 // had ~15,000 elements, ~10,600 of them in these thumbnails; the thumbnails are not animated, so they look the same)
 const BGI = {};
 const bgImg = (k, W, H) => BGI[k + '|' + W] || (BGI[k + '|' + W] = `<img class="bgi" src="data:image/svg+xml,${encodeURIComponent(BG.svg(k, W, H))}" alt="" decoding="async">`);
-const BASE = window.SUDOKU_BASE || '';            // '' in sudoku/, '../sudoku/' in speed-sudoku/
+const BASE = window.SUDOKU_BASE || '';            // '' in sudoku/, '../sudoku/' in puzzle/speed-sudoku/
 const MODE = window.SUDOKU_MODE || 'daily';       // 'daily' = まいにち数独, 'speed' = すぴーど数独 (stand-alone)
 const SPDX = window.SudokuSpeed || null, TUT = window.SudokuTutorial || null;
 let SPD = null;                                  // speed module, once its data has loaded
@@ -45,7 +45,7 @@ const cRoute = (ci, k) => 'c/' + ((ci >> 1) + 1) + '/' + (cPi(ci, k) + 1);
 const VTYPES = ['x', 'hyper', 'jigsaw', 'oddeven', 'killer', 'ineq', 'antiknight', 'kropki', 'thermo', 'arrow'];
 const VCOL = { x: ['#ffd9e6', '#e6dcff'], hyper: ['#d6ecff', '#e0fff1'], jigsaw: ['#fff1c9', '#ffd9cc'], oddeven: ['#ffe3cc', '#d9e9ff'], killer: ['#e8dcff', '#ffd6e6'], ineq: ['#dff4ff', '#ffe6d6'], antiknight: ['#e6f0d8', '#fff0cc'], kropki: ['#fff', '#e3e6ff'], thermo: ['#ffe0dc', '#fff2d0'], arrow: ['#dcf5ec', '#e4e0ff'] };
 const URL_SELF = 'https://core-calmdust.github.io/aicoding/sudoku/';
-const URL_SPEED = 'https://core-calmdust.github.io/aicoding/speed-sudoku/';
+const URL_SPEED = 'https://core-calmdust.github.io/aicoding/puzzle/speed-sudoku/';
 const FIRST_SPEED = '2026-10-21';
 // prices, refunds and coin rewards: one shared file for まいにち数独・さんすうクロス・ひとふでライン (../shared/gacha-econ.js)
 const GE = window.AtlasGachaEcon;
@@ -2398,7 +2398,7 @@ const CORE = {
   achNew, get DB() { return DB; }, get LANG() { return LANG; }, get screen() { return screen; },
   MODE, BASE, ON, IC, BG, E, GACHA_COST, FIRST_SPEED,
   fitRkB,
-  speedUrl: MODE === 'speed' ? './' : '../speed-sudoku/', speedUrlAbs: URL_SPEED, selfUrl: MODE === 'speed' ? '../sudoku/' : './',
+  speedUrl: MODE === 'speed' ? './' : '../puzzle/speed-sudoku/', speedUrlAbs: URL_SPEED, selfUrl: MODE === 'speed' ? '../sudoku/' : './',
   t, esc, fmtN, fmtTime, fmtDate, fmtMonth, locale, today, thisMonth, addDays, addMonths, persist, toast, confetti, SFX, vib,
   shareCard, shareText, SHARE_SVG, shareLabel,
   medal, miniMedal, badge, STAR, COIN, CROWN, FLAME, avatar, rkAvatar, myNum, SC, iconSvg, iconName, iconInfo, rarChip,
