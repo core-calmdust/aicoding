@@ -226,7 +226,7 @@
   const updText = (u, l) => placeWord(l === 'ja' ? u[2] : l === 'en' ? u[3] : (u[4] && u[4][l]) || u[3], l);
   const UPD_LAST = window.ATLAS_UPD_LAST || {};   // (games whose latest line is archived: shared/atlas-updates-archive.js, tools/news-archive.js 2026-11-17)
   // a line's games: its id, or a list of ids for a group line (one card for several games with the same news, 2026-12-11)
-  const updIds = u => Array.isArray(u[1]) ? u[1] : [u[1]];
+  const updIds = u => Array.isArray(u[1]) ? u[1].filter(x => x[0] !== '#') : [u[1]];   // (a group line may start with a '#label' for its card's name)
   const lastUpdate = id => (UPDATES.find(u => updIds(u).includes(id)) || [])[0] || UPD_LAST[id] || null;
   // Badges — at most 2, in this priority (common rules 2026-11-08, claude/game-conventions-addendum.md):
   //   ALPHA    g.alpha (alone, like BETA; new titles start as alpha from 2026-11-15, then beta, until the owner says)

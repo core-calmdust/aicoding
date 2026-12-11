@@ -8,8 +8,9 @@ const U = [...MAIN, ...(window.ATLAS_UPDATES_ARCHIVE || [])], LANGS = ['zh', 'zh
 const err = [], seen = new Set();
 U.forEach((u, i) => {
   const [d, g, ja, en, o] = u, at = `${d} ${g}`;   // (g may be a list of ids: a group line, one card for several games)
-  if (Array.isArray(g) && g.length < 2) err.push(`${at}: まとめ行は2ゲーム以上`);
-  (Array.isArray(g) ? g : [g]).forEach(id => { const k = `${d} ${id}`; if (seen.has(k)) err.push(`${k}: 同じゲーム・同じ日に2行（1行にまとめる）`); seen.add(k); });
+  const gl = Array.isArray(g) ? g.filter(x => x[0] !== '#') : [g];   // ('#label' = the group card's name)
+  if (Array.isArray(g) && gl.length < 2) err.push(`${at}: まとめ行は2ゲーム以上`);
+  gl.forEach(id => { const k = `${d} ${id}`; if (seen.has(k)) err.push(`${k}: 同じゲーム・同じ日に2行（1行にまとめる）`); seen.add(k); });
   if (i && d > U[i - 1][0]) err.push(`${at}: 日付が新しい順になっていない`);
   if ([...(ja || '')].length > 80) err.push(`${at}: ja ${[...ja].length}字（80字以内）`);
   if (!en || [...en].length > 160) err.push(`${at}: en ${en ? [...en].length + '字（160字以内）' : 'なし'}`);
