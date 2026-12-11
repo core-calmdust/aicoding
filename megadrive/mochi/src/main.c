@@ -37,8 +37,20 @@ int main(void) {
     /* SRAM 90..95: frames of play that ran past their V-blank, frames counted, the lowest stack pointer */
     { static u16 it, late, n; u16 d = vframe - v0; extern u16 minsp;
       if (S.mode == M_PLAY) it++;
-      if (it >= 30 && it < 630 && S.mode == M_PLAY) { n++; if (d) late++; }
-      SRAM_CTRL = 1; SRAM[90 * 2] = late >> 8; SRAM[91 * 2] = late; SRAM[92 * 2] = n >> 8; SRAM[93 * 2] = n; SRAM[94 * 2] = minsp >> 8; SRAM[95 * 2] = minsp; SRAM_CTRL = 0;
+#ifdef VBTEST
+      { extern u8 tm_on; tm_on = it >= 30 && it < 630 && S.mode == M_PLAY; }
+#endif
+      if (it >= 30 && it < 630 && S.mode == M_PLAY) { n++; if (d) late++;
+#ifdef VBTEST
+        { extern u32 vb_sum, tm_acc[5]; extern u16 tm_n; u16 v = VDP_HV >> 8; tm_n++; v = v >= 0xE0 ? v - 0xE0 : v + 38; vb_sum += v + (u32)d * 262; }   /* lines from the blank to the end of the frame's work */
+#endif
+      }
+      SRAM_CTRL = 1; SRAM[90 * 2] = late >> 8; SRAM[91 * 2] = late; SRAM[92 * 2] = n >> 8; SRAM[93 * 2] = n; SRAM[94 * 2] = minsp >> 8; SRAM[95 * 2] = minsp;
+#ifdef VBTEST
+      { extern u16 vb_max, vb_over; SRAM[96 * 2] = vb_max >> 8; SRAM[97 * 2] = vb_max; SRAM[98 * 2] = vb_over >> 8; SRAM[99 * 2] = vb_over; { extern u32 vb_sum; u16 a = n ? vb_sum / n : 0; SRAM[100 * 2] = a >> 8; SRAM[101 * 2] = a; }
+        { extern u32 tm_acc[5]; extern u16 tm_n; u8 j; for (j = 0; j < 5; j++) { u16 a = tm_n ? (u16)(tm_acc[j] * 10 / tm_n) : 0; SRAM[(102 + j * 2) * 2] = a >> 8; SRAM[(103 + j * 2) * 2] = a; } } }
+#endif
+      SRAM_CTRL = 0;
 #ifdef PROF
       if (it == 60) { extern u32 big_ram[]; memset(big_ram + 9048, 0, 2048); vdp_reg(10, 3); }
       if (it == 560) { extern u32 big_ram[]; u16 *h = (u16 *)(big_ram + 9048); u16 j; vdp_reg(10, 0xFF); SRAM_CTRL = 1;
