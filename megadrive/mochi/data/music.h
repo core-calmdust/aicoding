@@ -5,7 +5,7 @@
 typedef struct { u16 vol, arp, pit, duty; u8 d, mode, rel, arpx; } SndInst;
 typedef struct { const u8 *data; u16 len; s16 loop; u16 ch[8]; } SndSong;
 typedef struct { const u8 *data; u16 ch[3]; u8 pri; } SndSfx;
-typedef struct { u8 algfb; u8 op[4][6]; u8 car; } FmPatch;
+typedef struct { u8 algfb; u8 op[4][6]; u8 car, lfo; } FmPatch;
 extern const u8 SND_SEQ[];
 extern const SndInst SND_INST[];
 #define N_SONGS 13

@@ -742,9 +742,12 @@ draw_tengu:
   sta ptr+1
   lda t0
   sta ms_x
-  lda t1
+  lda t1                    ; the 24-tall pictures sit 8 px down in their 32 (spritegfx): no empty sprite half
+  sec                       ; under its feet on the perch's lines (the clouds' lines)
+  sbc #8
   sta ms_y
   lda t2
+  sbc #0
   sta ms_y+1
   jmp draw_meta
 
@@ -889,7 +892,7 @@ draw_clouds:
   sta ms_x
   lda cl_y,x
   sec
-  sbc #8
+  sbc #4                    ; the picture's top row is 4 px above the surface (sprites_extra.cloud)
   sta ms_y
   lda #0
   sta ms_y+1
@@ -960,7 +963,7 @@ draw_mallets:
   META ms_kine
   lda mal_x,x
   clc
-  adc #2
+  adc #4                    ; 16 wide (spritegfx), centred on the hit box
   sta ms_x
   lda t7
   sta ms_y
