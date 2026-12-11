@@ -44,6 +44,11 @@ class Chip extends AudioWorkletProcessor {
     this.tempo = 1; this.acc = 0; this.spt = this.sr / 60;
     this.sfxQ = [null, null, null]; this.sfxPtr = [0, 0, 0]; this.sfxTick = [0, 0, 0]; this.sfxPri = [0, 0, 0];
     this.mVol = 0.9; this.sVol = 0.9; this.fade = 1; this.fadeTo = 1; this.fadeStep = 0; this.duck = 1;
+    // de-click (こあ 2026-12-11「サウンドがプチプチいうことがある（曲の切れ目とか？）」): the 2A03 mixer's output is all on one side of
+    // zero, so cutting a song, or stepping its gain, is a step in DC that the output filter turns into a click. The music gain
+    // (volume × fade × duck) now glides per sample (gS → gT), and at a cut (stop, a new song, a jingle's end) the
+    // jump from the last output to the new one is taken up by dcm, which then decays to nothing in ~8 ms.
+    this.duckT = 1; this.gS = 0.9; this.lastM = 0; this.dcm = 0; this.cut = false;
     this.hpX = 0; this.hpY = 0; this.lp = 0;
     this.hpA = 1 / (1 + 2 * Math.PI * 37 / this.sr);
     this.lpA = 1 - Math.exp(-2 * Math.PI * 14000 / this.sr);
@@ -53,12 +58,12 @@ class Chip extends AudioWorkletProcessor {
   msg(d) {
     if (d.type === 'insts') { this.insts = d.insts; this.samples = d.samples || this.samples; }
     else if (d.type === 'play') {
-      this.song = d.song; this.tick = 0; this.ptr = this.song.ch.map(() => 0); this.playing = true; this.paused = false; this.acc = 0;
+      this.cut = true; this.song = d.song; this.tick = 0; this.ptr = this.song.ch.map(() => 0); this.playing = true; this.paused = false; this.acc = 0;
       this.tempo = d.tempo || 1; this.fade = 1; this.fadeTo = 1;
       for (const v of this.mus) { const k = v.kind; v.reset(); v.kind = k; }
       if (d.at) this.seek(d.at);
     }
-    else if (d.type === 'stop') { this.playing = false; this.musOn = false; for (const v of this.mus) { v.on = false; v.outVol = 0; v.dmc = null; } }
+    else if (d.type === 'stop') { this.cut = true; this.playing = false; this.musOn = false; for (const v of this.mus) { v.on = false; v.outVol = 0; v.dmc = null; } }
     else if (d.type === 'pause') this.paused = !!d.on;
     else if (d.type === 'tempo') this.tempo = d.v;
     else if (d.type === 'fade') { this.fadeTo = d.to; this.fadeStep = (d.to - this.fade) / Math.max(1, d.ticks || 1); }
@@ -90,7 +95,7 @@ class Chip extends AudioWorkletProcessor {
     v.rel = false; v.iv = 0; v.ia = 0; v.ip = 0; v.id = 0; v.pacc = 0; v.on = true;
     if (v.kind === 'd') {
       const smp = this.samples[n[1]]; v.dmc = smp || null; v.dpos = 0; v.dbit = 0; v.dacc = 0;
-      if (smp) { v.dlevel = smp.start; v.drate = CPU / DMC_RATES[smp.rate]; }
+      if (smp) { v.drate = CPU / DMC_RATES[smp.rate]; }   // the DAC level is not jumped to smp.start: that step popped on every drum hit
       return;
     }
     if (n[7] > 0 && wasOn) { v.target = n[1]; v.slide = n[7]; }
@@ -190,7 +195,7 @@ class Chip extends AudioWorkletProcessor {
     return (v.lfsr & 1) ? 0 : v.outVol;
   }
   dpcm(v) {
-    const s = v.dmc; if (!s) return v.dlevel;
+    const s = v.dmc; if (!s) { v.drel = (v.drel || 0) + 1; if (v.drel >= 96) { v.drel = 0; v.dlevel += v.dlevel < 64 ? 1 : v.dlevel > 64 ? -1 : 0; } return v.dlevel; }
     v.dacc += v.drate / this.sr;
     while (v.dacc >= 1) {
       v.dacc -= 1;
@@ -228,7 +233,10 @@ class Chip extends AudioWorkletProcessor {
       let m = 0;
       // pause: the sequencer stops and the held notes fade out in ~10 ms (they must not ring on under the pause menu)
       this.pg = (this.pg == null ? 1 : this.pg) + ((this.paused ? 0 : 1) - (this.pg == null ? 1 : this.pg)) * 0.004;
-      if ((this.playing || this.musOn) && this.pg > 0.0005) m = this.mix(mv) * this.mVol * this.fade * this.duck * this.pg;
+      this.gS += (this.mVol * this.fade * this.duckT - this.gS) * 0.002;
+      if ((this.playing || this.musOn) && this.pg > 0.0005) m = this.mix(mv) * this.gS * this.pg;
+      if (this.cut) { this.dcm = this.lastM - m; this.cut = false; }
+      m += this.dcm; this.dcm *= 0.9975; this.lastM = m;
       // SFX voices: a small private mixer
       const s1 = this.pulse(sv[0], DUTY_2A03[sv[0].duty & 3]), s2 = this.pulse(sv[1], DUTY_2A03[sv[1].duty & 3]), sn = this.noise(sv[2]);
       const sp = s1 + s2; let s = (sp > 0 ? 95.88 / (8128 / sp + 100) : 0) + (sn > 0 ? 159.79 / (1 / (sn / 12241) + 100) : 0);
@@ -248,7 +256,7 @@ class Chip extends AudioWorkletProcessor {
     if (this.tick >= s.len) {
       // a jingle that has ended goes fully quiet: before, its voices were switched off but kept their last level, so a held
       // note droned on forever (こあ 2026-12-11「最後の音がロングで流れ続ける」)
-      if (s.loop < 0) { this.playing = false; this.musOn = false; for (const v of this.mus) { v.on = false; v.outVol = 0; v.dmc = null; } this.port.postMessage({ type: 'end' }); return; }
+      if (s.loop < 0) { this.cut = true; this.playing = false; this.musOn = false; for (const v of this.mus) { v.on = false; v.outVol = 0; v.dmc = null; } this.port.postMessage({ type: 'end' }); return; }
       this.seek(s.loop);
     }
     for (let c = 0; c < s.ch.length; c++) {
@@ -272,7 +280,7 @@ class Chip extends AudioWorkletProcessor {
       this.frame(v);
       if (q && this.sfxPtr[i] >= q.length && v.outVol === 0 && !v.on) { this.sfxQ[i] = null; this.sfxPri[i] = 0; }
     }
-    const want = busy ? 0.82 : 1; this.duck += (want - this.duck) * 0.25;
+    this.duckT = busy ? 0.82 : 1;   // glided per sample in process()
   }
 }
 registerProcessor('bitbox-chip', Chip);
