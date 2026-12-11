@@ -63,11 +63,13 @@ NEXT[0] = B_R7 + 2
 stages = []
 for si in range(len(bgart.LV)):
     st = bgart.build_stage(si); st['banks'] = [alloc(b) for b in bgart.build_banks(st)]; stages.append(st)
-BG = bgart.emit(stages)
+BG = bgart.emit(stages); print("after stages", NEXT[0], file=sys.stderr)
 # the bonus stage below its split: cushion depth banks (plain; sakura + yomogi), bowl phases; its dango
 pl, ot, bw = bgart.bonus_banks()
 BL = bgart.LV[5]['bonus']
 dg = [(x, row[0]) for row in BL['rows'] for x in row[1:]]
+# the HUD's stage names (bonus.s hud_center), in each stage's own white letters (bgart.name_tids)
+BG += ['.segment "BONUS"'] + ['hc_n%d: .byte %s' % (si, ', '.join(str(bgart.name_tids(st['name']).get(ch, 0)) for ch in st['name'])) for si, st in enumerate(stages) if st['theme'] != 'night']
 BG += ['.segment "BONUS"',
        'bon_pbank0: .byte ' + ', '.join(str(alloc(b)) for b in pl) + '   ; d = -4..8',
        'bon_pbank:  .byte ' + ', '.join(str(alloc(b)) for b in ot),
