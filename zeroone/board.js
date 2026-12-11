@@ -93,7 +93,10 @@ function create(cv, opts) {
   const gw = () => tr ? P.H : P.W, gh = () => tr ? P.W : P.H;
   const GUT = .42;
   let fixTr = null, fixCap = 0, fixTop = 0;
-  function fitIn(aw, ah, cap, t) { const c = Math.min(aw / ((t ? P.H : P.W) + GUT), ah / ((t ? P.W : P.H) + GUT), cap || 1e9); return c; }
+  // FPAD: in frame mode (PC) the plate's margin (pl = .14 cell, drawn round the grid) is kept inside the canvas on every side,
+  // or the plate's top edge is cut by the canvas (2026-12-11: the PC board's top edge was missing)
+  const FPAD = .17;
+  function fitIn(aw, ah, cap, t, ex) { ex = ex || 0; const c = Math.min(aw / ((t ? P.H : P.W) + GUT + ex), ah / ((t ? P.W : P.H) + GUT + ex), cap || 1e9); return c; }
   function layout() {
     const R0 = cv.getBoundingClientRect(); W = R0.width; H = R0.height;
     dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -102,8 +105,8 @@ function create(cv, opts) {
     layout.n = (layout.n || 0) + 1;
     const capMax = opts.mini ? (opts.passive ? 999 : opts.cellMax || 96) : W > 900 ? 76 : 64;
     if (!opts.mini && opts.frame && opts.frame()) {
-      const top = Math.min(fixTop, H * .3); tr = fixTr == null ? (!opts.noTurn && fitIn(W, H - top, 1e9, true) > fitIn(W, H - top, 1e9, false) * 1.04) : fixTr;
-      cell = fitIn(W, H - top, fixCap || capMax, tr);
+      const top = Math.min(fixTop, H * .3); tr = fixTr == null ? (!opts.noTurn && fitIn(W, H - top, 1e9, true, FPAD * 2) > fitIn(W, H - top, 1e9, false, FPAD * 2) * 1.04) : fixTr;
+      cell = fitIn(W, H - top, fixCap || capMax, tr, FPAD * 2);
     } else {
       const top0 = opts.topGap ? (+opts.topGap() || 0) : 0, pad = opts.mini ? Math.max(6, Math.min(W, H) * .04) : clamp(Math.min(W, H) * .025, 4, 22);
       const bot = Math.max(pad, opts.botGap ? (+opts.botGap() || 0) : 0), top = Math.max(pad, top0);
@@ -295,8 +298,8 @@ function create(cv, opts) {
     setTheme(k) { T = SCENES[k] || SCENES.mint; C = colOf[T.name]; kick(); },
     setPalette() {}, setPen(m) { pen = m; }, get pen() { return pen; }, resize: layout, key,
     // PC: the frame size for an area (aw × ah, cells at most cap px); the turn chosen here is kept by the layout (null: free again)
-    frameFor(p, aw, ah, cap, top) { top = top || 0; const P0 = P; P = p; const t2 = !opts.noTurn && fitIn(aw, ah - top, cap, true) > fitIn(aw, ah - top, cap, false) * 1.04, c = fitIn(aw, ah - top, cap, t2);
-      const f = { tr: t2, cell: c, w: Math.floor(c * ((t2 ? p.H : p.W) + GUT)), h: Math.floor(c * ((t2 ? p.W : p.H) + GUT)) + top }; P = P0; fixTr = t2; fixCap = cap; fixTop = top; return f; },
+    frameFor(p, aw, ah, cap, top) { top = top || 0; const P0 = P; P = p; const X = FPAD * 2, t2 = !opts.noTurn && fitIn(aw, ah - top, cap, true, X) > fitIn(aw, ah - top, cap, false, X) * 1.04, c = fitIn(aw, ah - top, cap, t2, X);
+      const f = { tr: t2, cell: c, w: Math.floor(c * ((t2 ? p.H : p.W) + GUT + X)), h: Math.floor(c * ((t2 ? p.W : p.H) + GUT + X)) + top }; P = P0; fixTr = t2; fixCap = cap; fixTop = top; return f; },
     unframe() { fixTr = null; fixCap = 0; fixTop = 0; },
     destroy() { if (ro) ro.disconnect(); cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onCancel); P = null; },
     // a programmatic move (the demo, the rules tour): with the same pop and sound

@@ -843,7 +843,7 @@ button.rtag.vhelp{cursor:pointer;border:0}
 .vtut .vth{display:flex;align-items:center;gap:12px}.vtut .vth .vic{position:static;width:44px;height:44px;box-shadow:0 3px 10px rgba(0,0,0,.18)}.vtut .vth .vic svg{width:24px;height:24px}
 .vtut .vth small{display:block;color:var(--mute);font-size:12.5px;font-weight:700;letter-spacing:.06em}.vtut .vth b{font-size:20px;font-weight:900}
 .vtl{margin:12px 0 10px;font-size:15px;line-height:1.6}
-.vtb{position:relative;height:min(240px,34vh);border-radius:16px;background:#0b0d1c;box-shadow:inset 0 0 0 1.5px var(--line)}
+.vtb{position:relative;height:min(240px,34vh);border-radius:16px;background:#e9f4f0;box-shadow:inset 0 0 0 1.5px var(--line)}
 .vtb canvas{position:absolute;inset:0;width:100%;height:100%}
 .vtm{margin:10px 0 0;text-align:center;font-weight:700;color:var(--mute);min-height:1.5em}.vtm.ok{color:var(--acc2)}.vtm.ng{color:#e0663c}
 /* ---- 2026-12-02 ポータルの手直し（まいにち数独の基準）
