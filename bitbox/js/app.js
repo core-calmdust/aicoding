@@ -164,8 +164,12 @@ function buildScan() {
   g.fillStyle = 'rgba(0,0,0,.26)';
   for (let y = 0; y < game.h; y++) { const a = Math.round((y + 0.62) * k), b = Math.round((y + 1) * k); if (b > a) g.fillRect(0, a, scan.width, b - a); }
 }
+// a game whose draw throws would leave the screen black (GHOST TRAIN stage 3, a missing sprite): the error is reported
+// once and the frame keeps what was drawn up to it, so the game goes on
+const drawErr = new Set();
 function present() {
-  game.draw(lg);
+  try { game.draw(lg); }
+  catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
   if (view !== 'play') return;
   mg.drawImage(low, 0, 0, mid.width, mid.height);
   dg.imageSmoothingEnabled = true; dg.imageSmoothingQuality = 'high';

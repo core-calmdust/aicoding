@@ -31,7 +31,7 @@ const SPR = {}, SCACHE = new Map(), SPRSETS = {};
 function defSprites(map) {
   const set = BB.loading ? (SPRSETS[BB.loading] = SPRSETS[BB.loading] || {}) : null;
   for (const k in map) { const rows = Array.isArray(map[k]) ? map[k] : map[k].trim().split(/\s+/); SPR[k] = { rows, w: rows[0].length, h: rows.length }; if (set) set[k] = SPR[k]; }
-  SCACHE.clear();
+  SCACHE.clear(); sprNow = null;   // the table now mixes in the game being loaded: the next useSprites puts its set back
 }
 let sprNow = null;
 function useSprites(id) { if (id === sprNow || !SPRSETS[id]) return; sprNow = id; Object.assign(SPR, SPRSETS[id]); SCACHE.clear(); }
