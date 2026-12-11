@@ -4,7 +4,9 @@
   'use strict';
   const BTN = { u: 0x001, d: 0x002, l: 0x004, r: 0x008, b: 0x010, c: 0x020, a: 0x040, st: 0x080, z: 0x100, y: 0x200, x: 0x400, mode: 0x800 };
 
-  async function create(url, rom) {
+  // opts.six: plug in a 6-button pad. Off by default: a 3-button game that strobes TH more than twice within
+  // 1.5 ms walks a real 6-button pad into its X/Y/Z/MODE cycle and loses the d-pad (ぺったんたん！ did).
+  async function create(url, rom, opts) {
     const res = await fetch(url);
     if (!res.ok) throw new Error('mdcore.wasm ' + res.status);
     const buf = await res.arrayBuffer();
@@ -14,7 +16,7 @@
     if (rom.length > 0x800000) throw new Error('ROM is larger than 8 MiB');
     new Uint8Array(x.memory.buffer).set(rom, x.md_rom_buffer());
     if (!x.md_load(rom.length, 0)) throw new Error('not a Mega Drive ROM');
-    x.md_set_six_button(0, 1);
+    x.md_set_six_button(0, opts && opts.six ? 1 : 0); x.md_set_six_button(1, 0);
     const mem = () => x.memory.buffer;
     const M = {
       sys: 'md', BTN,
