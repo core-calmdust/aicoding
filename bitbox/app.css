@@ -1,6 +1,6 @@
 /* BITBOX ARCADE — the hall around the 3D cabinet */
 :root{--bg:#07050f;--panel:#151030;--line:rgba(190,170,255,.18);--text:#efeaff;--muted:#a49bd0;--yel:#ffd23f;--cyan:#2ec4e6;--pink:#ff4d6d;--hdr:46px}
-*{box-sizing:border-box}
+*{box-sizing:border-box;touch-action:manipulation}   /* no double-tap zoom anywhere (iOS Safari reads it per element), see app.js noZoom */
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'DotGothic16',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #top{position:fixed;left:0;right:0;top:0;height:var(--hdr);display:flex;align-items:center;gap:6px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));z-index:20;background:linear-gradient(180deg,rgba(7,5,15,.92),rgba(7,5,15,.55));border-bottom:1px solid var(--line)}

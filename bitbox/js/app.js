@@ -78,6 +78,22 @@ function unlock() {
 }
 addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
 ['touchend', 'click'].forEach(t => addEventListener(t, unlock, { capture: true }));   // iOS Safari counts these, not pointerdown, as the gesture that may start audio
+// no zooming on a phone (こあ 2026-12-11「スマホだとダブルタップで拡大しちゃったりするので無効に」): iOS Safari ignores
+// user-scalable=no, and a quick second tap on a button can still zoom despite touch-action, so the second of two taps
+// close together is cancelled (its click is handed to the button directly; the stick and A/B work on pointerdown and need
+// none), and pinch / double-click zoom are refused. Several fingers at once (the stick held, A tapped) are only counted
+// per finger lifted, which is what a double tap is
+let tapT = 0;
+addEventListener('touchend', e => {
+  const t = e.timeStamp, el = e.target;
+  if (e.touches.length === 0 && t - tapT < 400 && !(el.closest && el.closest('select,input,textarea'))) {
+    e.preventDefault();
+    const b = el.closest && el.closest('button,a,label,.mi');
+    if (b && !b.classList.contains('pb')) b.click();
+  }
+  tapT = t;
+}, { passive: false });
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 // no sound while the window is not in front (another window, another tab, the phone's home screen): the game loop is
 // already frozen by shared/focusgate.js, and the chip runs on the audio thread, so it is silenced here
 let away = false;
