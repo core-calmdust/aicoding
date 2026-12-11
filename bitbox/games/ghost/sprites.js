@@ -5,7 +5,7 @@
 const S = {};
 const put = (name, rows) => { S[name] = rows.trim().split(/\s+/); };
 
-/* ---------------- Lumi (16×16, waist up, rides in the cart): orange cap, brown ponytail, yellow raincoat ---------------- */
+/* ---------------- Stella (16×16, waist up, rides in the cart): orange cap, brown ponytail, yellow raincoat ---------------- */
 put('lumi', `
 .....111111.....
 ....1nnnnnn1....
@@ -239,46 +239,46 @@ put('pop_lit', `
 .1777761
 .161616.
 ..1.1.1.`);
-// RAIL IMP — a little green gremlin ghost in a conductor's cap (12×12)
+// BOLTON — a green iron gremlin: a hex bolt screwed into his head, riveted cheeks, a steel jaw with teeth (12×12)
 put('imp0', `
-...111111...
-..1AAAAAA1..
-..1mAAAAA1..
-.11111111111
+....1111....
+...187781...
+...198891...
+....1991....
+..11111111..
 .1CCCCCCCC1.
-1CC0C7CC0C71
-1CC00CCC00C1
-1CCCC111CCC1
-1CCC1777CCC1
-.1CCC111CC1.
-.1CC1..1CC1.
+1C11CCCC11C1
+1CC70CC07CC1
+18hCCCCCCh81
+1i98989898i1
+.1i717171i1.
 ..11....11..`);
 put('imp1', `
-...111111...
-..1AAAAAA1..
-..1mAAAAA1..
-.11111111111
+....1111....
+...187781...
+...198891...
+....1991....
+..11111111..
 .1CCCCCCCC1.
-1CC0C7CC0C71
-1CC00CCC00C1
-1CCCC111CCC1
-1CCC1qq1CCC1
-.1CCC11CCC1.
-..1CC11CC1..
-...11..11...`);
+1C11CCCC11C1
+1CC70CC07CC1
+18hCCCCCCh81
+1i98989898i1
+.1i1qqqq1i1.
+..1i1111i1..`);
 put('imp_lit', `
-...111111...
-..1AAAAAA1..
-..1mAAAAA1..
-.11111111111
+....1111....
+...1lmml1...
+...1mnnm1...
+....1991....
+..11111111..
 .1CCCCCCCC1.
-1C000CC000C1
-1C070CC070C1
-1C000111000C1
-1CCC1001CCC1
-.1CCC11CCC1.
-.1CC1..1CC1.
-..11....11..`.replace(/^(.{12}).*$/gm, '$1'));
+1C0C0CC0C0C1
+1CC0CCCC0CC1
+180C0CC0C081
+1i98989898i1
+.1i11qq11i1.
+..11....11..`);
 // PEEKABOO — a mirror ghost: a cool blue glassy body with one big eye, seen only in the light
 put('peek0', `
 .....111111.....
