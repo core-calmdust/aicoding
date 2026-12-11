@@ -469,7 +469,7 @@ const G = {
     if (Ph.isSolid(Ph.tile(L, Math.floor((d.x + d.vx * 6) / 8), Math.floor((d.y - 4) / 8)))) d.vx = -d.vx;
     const la = Ph.ladderBelow(L, d.x, Math.round(d.y));
     if (la && Math.abs(d.x - la.cx) < d.spd && d.lastLad !== la.c * 100 + d.y && !d.back) { d.lastLad = la.c * 100 + d.y; if (rng(S) < 0.22) { d.st = 'lad'; d.lad = la; d.x = la.cx; d.y += 1; return; } }
-    if (!Ph.support(L, d.x, d.y)) { d.st = 'air'; d.vy = 0; d.back = 0; d.hot = 0; }
+    if (!Ph.support(L, d.x, d.y)) { d.st = 'air'; d.vy = 0; d.back = 0; }   // stays hot (harmless to Pyon) when it drops a floor (こあ「転がるダルマ：自分が当たっても死にます」)
   },
   die() {
     const S = this.S; S.mode = 'dying'; S.t = 0; Chip.stop(); Chip.sfx('die'); S.P.vy = -3; S.shake = 14;
