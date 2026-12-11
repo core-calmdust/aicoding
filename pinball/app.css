@@ -1,0 +1,37 @@
+html, body { margin: 0; height: 100%; background: #0b0a0f; overflow: hidden; color: #f3e6c8; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
+#touch { position: fixed; inset: 0; z-index: 2; touch-action: none; }
+[hidden] { display: none !important; }
+
+#hud { position: fixed; left: 0; right: 0; top: 0; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 10px; padding: calc(env(safe-area-inset-top) + 8px) 12px 0; pointer-events: none; }
+#hud .hl { display: flex; flex-direction: column; text-shadow: 0 1px 3px #000; }
+#hud .hl b { font: 700 22px/1.1 "Cinzel", "Times New Roman", serif; letter-spacing: .02em; color: #ffd690; }
+#hud .hl small { font-size: 12px; opacity: .85; }
+#hud .hr { justify-self: end; }
+#dmd { width: min(46vw, 420px); aspect-ratio: 4 / 1; border-radius: 6px; background: #0a0503; box-shadow: 0 0 0 2px #6b4a22, 0 0 0 4px #1a120a, 0 6px 18px rgba(0,0,0,.6); }
+.ib { pointer-events: auto; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(230,190,110,.5); background: rgba(20,14,10,.6); color: #f3d79a; display: grid; place-items: center; cursor: pointer; }
+.ib svg { width: 20px; height: 20px; fill: currentColor; }
+
+#title, #pause { position: fixed; inset: 0; z-index: 4; display: grid; place-items: end center; padding-bottom: calc(env(safe-area-inset-bottom) + 6vh); pointer-events: none; }
+#pause { place-items: center; background: rgba(5,4,8,.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: auto; }
+.tbox { pointer-events: auto; text-align: center; padding: 22px 28px 18px; border-radius: 18px; background: linear-gradient(180deg, rgba(24,18,30,.78), rgba(10,8,14,.86)); border: 1px solid rgba(220,180,100,.45); box-shadow: 0 20px 60px rgba(0,0,0,.6); max-width: min(92vw, 640px); }
+.tbox.small { padding: 22px 34px; }
+.tbox h1 { margin: 0 0 6px; display: flex; flex-direction: column; gap: 4px; }
+.tbox h1 .en { font: 700 clamp(18px, 3.4vw, 30px)/1.1 "Cinzel", "Times New Roman", serif; letter-spacing: .06em; background: linear-gradient(180deg, #fff2c4, #e2b55a 48%, #a7772a 52%, #f0cf7c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tbox h1 .ja { font: 600 clamp(13px, 2vw, 16px)/1.2 "Hiragino Mincho ProN", "Yu Mincho", serif; color: #ecd6a6; letter-spacing: .3em; }
+.tbox h2 { margin: 0 0 14px; font-size: 18px; color: #ffe0a0; }
+.tbox .last { min-height: 1em; margin: 4px 0 10px; font: 600 18px "Cinzel", serif; color: #ffd690; }
+.row { display: flex; gap: 12px; justify-content: center; }
+.btn { min-width: 132px; height: 46px; padding: 0 18px; border-radius: 12px; border: 0; font-weight: 700; font-size: 16px; font-family: inherit; color: #1b1208; background: linear-gradient(180deg, #f6d68e, #c99640); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 12px rgba(0,0,0,.45); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; line-height: 1; box-sizing: border-box; }
+.btn.sec { color: #f3e2bc; background: rgba(40,30,22,.8); box-shadow: inset 0 0 0 1px rgba(230,190,110,.55); }
+.keys { margin: 14px 0 0; font-size: 12px; opacity: .78; line-height: 1.6; }
+.keys .sp { display: none; }
+@media (pointer: coarse) { .keys .pc { display: none; } .keys .sp { display: inline; } }
+#fps { position: fixed; right: 6px; bottom: 6px; z-index: 9; font: 11px monospace; color: #8f8; font-style: normal; }
+@media (min-aspect-ratio: 1/1) {
+  #hud { grid-template-columns: 1fr 1fr; }
+  #dmd { position: fixed; right: 2vw; top: 50%; transform: translateY(-50%); width: min(26vw, 440px); }
+}
+@media (max-aspect-ratio: 1/1) { #dmd { width: min(56vw, 360px); } }
+#plHint { position: fixed; right: 4vw; bottom: calc(env(safe-area-inset-bottom) + 13vh); z-index: 3; max-width: 46vw; padding: 8px 12px; border-radius: 10px; background: rgba(16,11,8,.72); border: 1px solid rgba(230,190,110,.5); color: #f6dfae; font-size: 13px; line-height: 1.4; text-align: center; pointer-events: none; animation: plh 1.6s ease-in-out infinite; }
+@keyframes plh { 50% { opacity: .55; } }
