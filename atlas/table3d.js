@@ -1534,6 +1534,74 @@
       const lean = tile(1, true); lean.position.set(B / 2 + 1.1, .55, .1); lean.rotation.set(0, -.3, .5); g.add(lean);
       return g;
     },
+    pearl() {   // パールめぐり (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 velvet jewellery tray — dusty-rose velvet
+      // quilted into cells by faint dashed stitches, in a mitred wooden frame — with the puzzle solved: the twisted gold silk cord laid round
+      // the one loop through the cell centres (corners rounded), straight through every white pearl, turning at every black one; a white and
+      // a black pearl left loose on the table beside it. (~3.9k triangles: low spheres, the cord one swept tube with segments only at its turns)
+      const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
+      // the puzzle {n:6, p:PZ} and its loop, cell by cell (pearl/engine.js: E.solve(E.parse(…)), the edges on the loop walked in order)
+      const PZ = '.w.b...w..w..w..w..............b...b', LOOP = [0, 1, 2, 3, 9, 15, 21, 22, 16, 10, 4, 5, 11, 17, 23, 29, 35, 34, 33, 32, 31, 25, 19, 18, 12, 13, 14, 8, 7, 6];
+      let sd = 19; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      const IN = half + .12, FW = .62, O = IN + FW;
+      // the wood (grain along u): the tray's bottom board and the four mitred bars of its frame
+      const woodM = M({ map: canvasTex('prlWood', 512, 512, (c, W, H) => { c.fillStyle = '#b07a48'; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '105,58,26' : '255,228,186'},${(.05 + rnd() * .1).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .035) * 4, W, 1 + rnd() * 2); }
+        for (let k = 0; k < 5; k++) { const x = rnd() * W, y = rnd() * H; c.strokeStyle = 'rgba(100,55,24,.18)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 36, 8, 0, 0, 7); c.stroke(); } }), roughness: .42, clearcoat: .35, clearcoatRoughness: .45, bump: false });
+      g.add(mesh(RT(2 * O, .3, 2 * O, .12, 2, 3), woodM, 0, .15, 0));   // (RT: the light rounded block, open underneath)
+      const FH = .32, bt = .05, sh = new TT.Shape();   // one bar (along x, at the back), turned four times: each end cut at 45°
+      [[-O, -O], [O, -O], [IN, -IN], [-IN, -IN]].forEach(([x, z], k) => k ? sh.lineTo(x, -z) : sh.moveTo(x, -z)); sh.closePath();
+      const barG = new TT.ExtrudeGeometry(sh, { depth: FH - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: bt, bevelOffset: -bt, bevelSegments: 2, curveSegments: 1 });
+      barG.rotateX(-Math.PI / 2); barG.translate(0, bt, 0);
+      { const P = barG.attributes.position, UV = barG.attributes.uv;   // (UVs inside 0…1, along the bar: the canvas map clamps at its edges)
+        for (let k = 0; k < P.count; k++) UV.setXY(k, (P.getX(k) + O) / (2 * O), .5 + (P.getZ(k) + P.getY(k)) / (2 * O) * .5); }
+      for (let q = 0; q < 4; q++) { const b = mesh(barG, woodM, 0, .3, 0); b.rotation.y = q * Math.PI / 2; g.add(b); }   // (the joints: a fine V where the bevels meet)
+      // the velvet: cells puffed a little, their seams sunk and sewn with dashed rose-cream thread, the margin under the frame a deeper wine
+      const velvet = M({ map: canvasTex('prlVelvet', 512, 512, (c, W) => {
+        const px = x => (x + IN) / (2 * IN) * W, cs = U / (2 * IN) * W;
+        c.fillStyle = '#7a2f3a'; c.fillRect(0, 0, W, W);
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x0 = px(-half + j * U), y0 = px(-half + i * U), gr = c.createRadialGradient(x0 + cs * .45, y0 + cs * .42, 2, x0 + cs / 2, y0 + cs / 2, cs * .75);
+          gr.addColorStop(0, '#b9646f'); gr.addColorStop(.55, '#a8545f'); gr.addColorStop(1, '#8f4450'); c.fillStyle = gr; c.fillRect(x0, y0, cs, cs); }
+        for (let k = 0; k < 16000; k++) { c.fillStyle = rnd() < .5 ? `rgba(255,214,220,${(rnd() * .09).toFixed(3)})` : `rgba(70,16,28,${(rnd() * .11).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); }   // the pile
+        const a = px(-half), z = px(half);
+        for (let k = 1; k < N; k++) { const p = px(-half + k * U);
+          c.setLineDash([]); c.lineWidth = 6; c.strokeStyle = 'rgba(70,16,28,.35)'; c.beginPath(); c.moveTo(p, a); c.lineTo(p, z); c.moveTo(a, p); c.lineTo(z, p); c.stroke();
+          c.setLineDash([9, 7]); c.lineWidth = 2.5; c.strokeStyle = 'rgba(246,206,202,.75)'; c.beginPath(); c.moveTo(p, a); c.lineTo(p, z); c.moveTo(a, p); c.lineTo(z, p); c.stroke(); } }), roughness: .96, bumpScale: .018 });
+      g.add(mesh(RT(2 * IN, .1, 2 * IN, .03, 1, 2), velvet, 0, .35, 0));
+      const top = .4;
+      // the cord: one tube swept along the loop — a straight run from turn to turn, each turn a 4-step arc — round, twisted, its ends met
+      const cell = k => [cx(k % N), cz(k / N | 0)], L = LOOP.length, rc = .32, path = [];
+      for (let k = 0; k < L; k++) { const a = cell(LOOP[(k + L - 1) % L]), b = cell(LOOP[k]), c = cell(LOOP[(k + 1) % L]);
+        const d1 = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])], d2 = [Math.sign(c[0] - b[0]), Math.sign(c[1] - b[1])];
+        if (d1[0] === d2[0] && d1[1] === d2[1]) continue;   // straight through (a white pearl, or an empty cell): the run goes on
+        const s = [b[0] - d1[0] * rc, b[1] - d1[1] * rc], e = [b[0] + d2[0] * rc, b[1] + d2[1] * rc];
+        for (let q = 0; q <= 4; q++) { const t = q / 4, u = 1 - t; path.push([u * u * s[0] + 2 * u * t * b[0] + t * t * e[0], u * u * s[1] + 2 * u * t * b[1] + t * t * e[1]]); } }
+      const n = path.length, R = 6, cr = .075, cy = top + .055, pos = [], nor = [], uv = [], idx = [];
+      let total = 0; for (let k = 0; k < n; k++) { const p = path[k], q = path[(k + 1) % n]; total += Math.hypot(q[0] - p[0], q[1] - p[1]); }
+      const per = total / Math.round(total / .5);   // (the twist's period: a whole number of them round the loop, so the join doesn't show)
+      for (let k = 0, len = 0; k <= n; k++) { const p = path[k % n], pp = path[(k + n - 1) % n], pn = path[(k + 1) % n];
+        if (k) { const q = path[k - 1]; len += Math.hypot(p[0] - q[0], p[1] - q[1]); }
+        let tx = pn[0] - pp[0], tz = pn[1] - pp[1]; const tl = Math.hypot(tx, tz); tx /= tl; tz /= tl;
+        for (let a = 0; a <= R; a++) { const th = a / R * Math.PI * 2, co = Math.cos(th), si = Math.sin(th), nx = -tz * co, nz = tx * co;
+          pos.push(p[0] + nx * cr, cy + si * cr, p[1] + nz * cr); nor.push(nx, si, nz); uv.push(a / R, len / per); } }
+      for (let k = 0; k < n; k++) for (let a = 0; a < R; a++) { const i0 = k * (R + 1) + a, j0 = i0 + R + 1; idx.push(i0, j0, i0 + 1, i0 + 1, j0, j0 + 1); }
+      const cordG = new TT.BufferGeometry();
+      cordG.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); cordG.setAttribute('normal', new TT.Float32BufferAttribute(nor, 3)); cordG.setAttribute('uv', new TT.Float32BufferAttribute(uv, 2)); cordG.setIndex(idx);
+      const cordT = canvasTex('prlCord', 64, 64, (c, W, H) => { c.fillStyle = '#c9a25a'; c.fillRect(0, 0, W, H);   // the plies: diagonal bands that wrap both ways
+        for (let k = -3; k <= 3; k++) { const x = k * W / 3;
+          c.strokeStyle = '#f2cf7a'; c.lineWidth = W / 3 * .66; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + W, H); c.stroke();
+          c.strokeStyle = 'rgba(255,244,206,.85)'; c.lineWidth = W / 3 * .16; c.beginPath(); c.moveTo(x - W * .05, 0); c.lineTo(x + W * .95, H); c.stroke(); } }, 1);
+      const cord = mesh(cordG, M({ map: cordT, roughness: .42, metalness: .35, bumpScale: .02 })); cord.castShadow = false; g.add(cord);
+      // the pearls: creamy white with a faint orient, and dark blue-grey ones with a bright gloss; a little squashed, sunk in the pile
+      const orient = canvasTex('prlOrient', 64, 64, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, '#fffdf8'); gr.addColorStop(.42, '#fff6ee'); gr.addColorStop(.62, '#fbe6e4'); gr.addColorStop(.82, '#eef3ef'); gr.addColorStop(1, '#fbf6ee'); c.fillStyle = gr; c.fillRect(0, 0, W, H); });
+      const pm = { w: M({ color: 0xfffaf2, map: orient, roughness: .18, clearcoat: 1, clearcoatRoughness: .08, bump: false }), b: M({ color: 0x262a33, roughness: .12, metalness: .25, clearcoat: 1, clearcoatRoughness: .04 }) };
+      const PR = .36, pg = share(new TT.SphereGeometry(PR, 16, 10));
+      const pearl = (k, x, y, z) => { const s = k === 'b' ? 1.06 : 1, p = mesh(pg, pm[k], x, y, z); p.scale.set(s, s * .94, s); p.rotation.y = rnd() * 6.28; return p; };
+      for (let k = 0; k < N * N; k++) if (pm[PZ[k]]) g.add(pearl(PZ[k], cx(k % N), top + PR * .66, cz(k / N | 0)));
+      g.add(pearl('w', O + .75, PR * .94, 1.5), pearl('b', O + 1.05, PR * .99, 2.25));   // the loose two, on the table
+      return g;
+    },
     sumcross() {   // サムクロス (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 sum-cross board on an oak tray — slate clue
       // blocks cut by a cream diagonal (across sums upper right, down sums lower left), cream cells with the digits written in red pencil, the
       // grid nearly solved: one cell still empty with its 5 lifting off the board, the red pencil and a white eraser laid beside it

@@ -1569,3 +1569,38 @@ button.drule.dvar{width:100%;border:0;font:inherit;color:inherit;text-align:star
   .hfr:not(.is-intro):not(.is-fin) .hfr-nav{padding-top:6px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
   .hfr:not(.is-intro):not(.is-fin) .hfr-nav button{min-height:42px;padding-top:7px;padding-bottom:7px}
 }
+
+/* ================= ゼロイチならべ: the digital page (2026-12-11 ユーザー「もっとデジタルっぽい方がいい」「盤だけじゃなくてカラーテーマとかも」) =================
+   The page wears the board's look: a deep navy ground with a faint grid and a few lit 0 / 1 tiles, dark cards with a hairline edge,
+   deep teal bars, lit teal buttons (dark ink), a lit coral second colour. The play screen, the home demo and the rules course sit on
+   the scene's deep tone (board.js SCENES[k].dk). The colours come from app.js skinVars (the shared skin worn moves their hue). */
+body[data-theme=night]{--text:#e6edf5;--hfb:#0c1219;--sh:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 12px 30px -14px rgba(0,0,0,.6);--sh2:0 14px 44px rgba(0,0,0,.55)}
+body[data-theme=night]::before{opacity:.18}
+body[data-theme=night] .btn.go{color:#06231e;box-shadow:0 3px 0 color-mix(in oklab,var(--acc) 55%,#000),0 0 22px color-mix(in srgb,var(--acc) 35%,transparent)}
+body[data-theme=night] .btn.ghost{box-shadow:inset 0 0 0 1.5px var(--line)}
+body[data-theme=night] .bgscene{background-color:var(--bg);background-image:radial-gradient(ellipse 70% 55% at 50% -10%,color-mix(in srgb,var(--acc) 12%,transparent),transparent 70%),linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg font-family='Arial,sans-serif' font-weight='700' text-anchor='middle' stroke-width='1.5'%3E%3Crect x='26.5' y='30.5' width='44' height='44' rx='8' fill='%233fd9b8' fill-opacity='.06' stroke='%233fd9b8' stroke-opacity='.32'/%3E%3Ctext x='48' y='62' font-size='26' fill='%233fd9b8' opacity='.42'%3E0%3C/text%3E%3Crect x='214.5' y='70.5' width='44' height='44' rx='8' fill='%23ff8a5e' fill-opacity='.06' stroke='%23ff8a5e' stroke-opacity='.3'/%3E%3Ctext x='236' y='102' font-size='26' fill='%23ff8a5e' opacity='.4'%3E1%3C/text%3E%3Crect x='118.5' y='196.5' width='44' height='44' rx='8' fill='%23ff8a5e' fill-opacity='.05' stroke='%23ff8a5e' stroke-opacity='.24'/%3E%3Ctext x='140' y='228' font-size='26' fill='%23ff8a5e' opacity='.32'%3E1%3C/text%3E%3Crect x='290.5' y='262.5' width='44' height='44' rx='8' fill='%233fd9b8' fill-opacity='.05' stroke='%233fd9b8' stroke-opacity='.24'/%3E%3Ctext x='312' y='294' font-size='26' fill='%233fd9b8' opacity='.32'%3E0%3C/text%3E%3C/g%3E%3C/svg%3E");background-size:auto,40px 40px,40px 40px,360px 360px}
+body[data-theme=night] .bgscene.ssk{background-image:none}
+body[data-theme=night] .top{background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom-color:color-mix(in srgb,var(--acc) 22%,var(--line))}
+body[data-theme=night] .lgmark .lg0{fill:#0f3b35}body[data-theme=night] .lgmark .lg1{fill:#45231a}
+body[data-theme=night] .lgmark .lt0{fill:#3fd9b8}body[data-theme=night] .lgmark .lt1{fill:#ff8a5e}
+/* the play screen: the scene's deep tone, a soft glow behind the panel */
+body[data-theme=night] #play{background:var(--hfb);background-image:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(255,255,255,.04),transparent 70%)}
+body[data-theme=night] .pboard{--text:#e6edf5;--mute:#93a1b5;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);background-color:transparent;box-shadow:none}
+body[data-theme=night] .ppal{background:rgba(255,255,255,.08);color:#e6edf5;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+body[data-theme=night] .ppal .ppar{color:#ffb38f}
+body[data-theme=night] .ptoast{background:#1b2230;color:#e6edf5;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 10px 28px -10px rgba(0,0,0,.7)}
+body[data-theme=night] .hdemo{background:var(--hfb);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+body[data-theme=night] .hdemo::before{opacity:.25}
+body[data-theme=night] .hdemo-tag{background:rgba(255,255,255,.08);color:var(--acc)}
+body[data-theme=night] .hfr-stage{--hfb:#0c1219;background:#0c1219;--text:#e6edf5;--mute:#93a1b5;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.14)}
+@media (min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000), (min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5){
+  body[data-theme=night] #play .pside{background:color-mix(in srgb,var(--hfb),#fff 6%);color:var(--text);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 14px 40px -24px rgba(0,0,0,.8)}
+  body[data-theme=night] #play .psbox{border-top-color:rgba(255,255,255,.1)}
+  body[data-theme=night] #play .psbox>small,body[data-theme=night] #play .psbox>b.num small{color:var(--mute)}
+  body[data-theme=night] #play #pPar2{color:#ffd166}body[data-theme=night] #play #pPar2.over{color:#6f7d90}
+  body[data-theme=night] #play .psm{background:rgba(255,255,255,.1)}
+  body[data-theme=night] #play .pboard{box-shadow:none}
+}
+body[data-theme=night] .pbar,body[data-theme=night] .pctl{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent),0 10px 30px -16px rgba(0,0,0,.7)}
+/* a light skin picture behind home: the words that sit on the picture itself take dark ink */
+body[data-theme=night].sskon:not(.sskdark) .sech h2,body[data-theme=night].sskon:not(.sskdark) .hwrap>h2{color:#16202b;text-shadow:0 1px 0 rgba(255,255,255,.6)}
