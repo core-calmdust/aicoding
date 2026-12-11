@@ -17,10 +17,13 @@
 # rewritten only when present).
 import sys, re
 repo, game = sys.argv[1], sys.argv[2]
-s = open(f'{repo}/{game}/' + ('core.c' if game in ('amazons', 'ugolki', 'agon', 'konane', 'gomoku') else 'engine.c')).read()
+# the game's folder: since 2026-12-11 most games live in a category folder (board/xiangqi …; the table of 404.html)
+try: GDIR = dict(re.findall(r"'([a-z0-9-]+)': '([a-z]+/[a-z0-9-]+)'", open(f'{repo}/404.html').read())).get(game, game)
+except OSError: GDIR = game
+s = open(f'{repo}/{GDIR}/' + ('core.c' if game in ('amazons', 'ugolki', 'agon', 'konane', 'gomoku') else 'engine.c')).read()
 # (2026-11-11) Praline (shared/praline/, claude/praline-spec.md): the engines that include its headers get them inlined here,
 # so that the rewrites below (the busy marks' accessors) reach the common code too
-s = re.sub(r'#include "\.\./shared/praline/([a-z_]+\.h)"\n', lambda m: open(f'{repo}/shared/praline/{m.group(1)}').read(), s)
+s = re.sub(r'#include "(?:\.\./)+shared/praline/([a-z_]+\.h)"\n', lambda m: open(f'{repo}/shared/praline/{m.group(1)}').read(), s)
 
 # (2026-11-15) the shared table of shared/praline/praline_tt.h (inlined above): its word reads / writes are the simulation's
 # (the engines that use it: xiangqi, janggi, chess, shogi, tafl here; the old per-game rewrites of bk[…] are gone)
@@ -99,7 +102,7 @@ if 'busyT[' in s:
     s = re.sub(r'SIMWB\(&busyT\[i\], ([^;]*), __ATOMIC_RELAXED\);', r'SIMWB(&busyT[i], \1);', s)
     rep('__atomic_compare_exchange_n(&busyT[i], &mine, 0, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED);', 'SIMCB(&busyT[i], mine);')
 
-# chess's YBW (2026-11-10, chess/MODEL_CARD.md「マルチスレッド v2」): g_chess.h calls mt_idle / mt_lazy, and an idle thread's
+# chess's YBW (2026-11-10, board/chess/MODEL_CARD.md「マルチスレッド v2」): g_chess.h calls mt_idle / mt_lazy, and an idle thread's
 # spin (MT_PAUSE) ticks the clock
 # shogi's Lazy SMP helpers past the first ybwMax threads (2026-11-11, shogi/MODEL_CARD.md「マルチスレッド その4」): SIM_YBWN=<n>
 # in the environment sets mt_ybw(n) (99: every thread YBW, as before)

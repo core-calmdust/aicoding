@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   const Q = new URLSearchParams(location.search), MOCK = Q.has('mock');
-  const SEC = '../shared/onlinesec.js?v=2l14as1sh1';
+  const SEC = '../shared/onlinesec.js?v=2l14as1sh1m';
   // per game: the online module's global, its files (as the game's index.html loads them), the variants (record v) with the
   // clock of each (online.js TC, ms), the default, and the table's board size / 種目 code for each variant (the adapter's size)
   const T = (main, inc) => ({ main, inc });
@@ -27,13 +27,13 @@
     agon: { mod: 'CheckersOnline', pre: ['../board/agon/engine.js?v=12-nn2-bk1'], cfg: 'firebase-config.js?v=3sh1', js: 'online.js?v=stale2pfas1tqsh1', V: ['std', 'place'], tc: { std: T(420000, 5000), place: T(480000, 5000) }, size: { std: 1, place: 2 } },
     latrunculi: { mod: 'CheckersOnline', pre: ['../board/latrunculi/engine.js?v=12'], cfg: 'firebase-config.js?v=2', js: 'online.js?v=3', V: ['seneca', 'piso', 'quintana'], tc: { seneca: T(480000, 5000), piso: T(480000, 5000), quintana: T(420000, 5000) }, size: { seneca: 1, piso: 2, quintana: 3 } },
     foxgeese: { mod: 'CheckersOnline', pre: ['../board/foxgeese/engine.js?v=13'], cfg: 'firebase-config.js?v=2', js: 'online.js?v=4', V: ['g15', 'g17', 'g13', 'g13n'], tc: { g15: T(300000, 5000), g17: T(300000, 5000), g13: T(300000, 5000), g13n: T(300000, 5000) }, size: { g15: 15, g17: 17, g13: 13, g13n: 113 } },
-    checkers: { mod: 'CheckersOnline', pre: ['../checkers/engine.js?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1', V: ['english'], tc: { english: T(300000, 5000) } },
+    checkers: { mod: 'CheckersOnline', pre: ['../board/checkers/engine.js?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1', V: ['english'], tc: { english: T(300000, 5000) } },
     breakthrough: { mod: 'CheckersOnline', pre: ['../board/breakthrough/engine.js?v=2'], cfg: 'firebase-config.js?v=1', js: 'online.js?v=1', V: ['s8', 's7', 's6'], tc: { s8: T(300000, 5000), s7: T(240000, 4000), s6: T(180000, 3000) }, size: { s8: 8, s7: 7, s6: 6 } },
     uttt: { mod: 'CheckersOnline', pre: ['../board/uttt/engine.js?v=2'], cfg: 'firebase-config.js?v=2', js: 'online.js?v=2ut', V: ['std'], tc: { std: T(300000, 3000) } },
     fanorona: { mod: 'FanoronaOnline', pre: ['../board/fanorona/engine.js?v=fb5s-pro1-mt1-aq4m'], cfg: 'firebase-config.js?v=fa2sh1', js: 'online.js?v=fb3pfas1tqsh1', V: ['sivy', 'dimy', 'telo'], tc: { sivy: T(480000, 5000), dimy: T(240000, 3000), telo: T(120000, 2000) }, size: { sivy: 1, dimy: 2, telo: 3 } },
     xiangqi: { mod: 'XiangqiOnline', pre: ['../board/xiangqi/engine.js?v=20261114w-zf1'], cfg: 'firebase-config.js?v=3sh1', js: 'online.js?v=stale2pfas1tqsh1', V: ['standard'], tc: { standard: T(600000, 5000) } },
     janggi: { mod: 'JanggiOnline', pre: ['../board/janggi/engine.js?v=8', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=2ro', repG: true, V: ['standard'], tc: { standard: T(600000, 5000) } },
-    tafl: { mod: 'TaflOnline', pre: ['../tafl/engine.js?v=nn2sr-lv25-zf1'], cfg: 'firebase-config.js?v=3', js: 'online.js?v=stale2twpfas1tqsh1', V: ['copenhagen', 'fetlar', 'tawlbwrdd', 'tablut', 'brandubh', 'ardri'], tc: { copenhagen: T(600000, 5000), fetlar: T(600000, 5000), tawlbwrdd: T(600000, 5000), tablut: T(420000, 4000), brandubh: T(300000, 3000), ardri: T(300000, 3000) }, size: { copenhagen: 11, fetlar: 111, tawlbwrdd: 112, tablut: 9, brandubh: 7, ardri: 71 } },
+    tafl: { mod: 'TaflOnline', pre: ['../board/tafl/engine.js?v=nn2sr-lv25-zf1'], cfg: 'firebase-config.js?v=3', js: 'online.js?v=stale2twpfas1tqsh1', V: ['copenhagen', 'fetlar', 'tawlbwrdd', 'tablut', 'brandubh', 'ardri'], tc: { copenhagen: T(600000, 5000), fetlar: T(600000, 5000), tawlbwrdd: T(600000, 5000), tablut: T(420000, 4000), brandubh: T(300000, 3000), ardri: T(300000, 3000) }, size: { copenhagen: 11, fetlar: 111, tawlbwrdd: 112, tablut: 9, brandubh: 7, ardri: 71 } },
     hex: { mod: 'HexOnline', pre: ['../board/hex/engine.js?v=4-pro1-mt1', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=stale2pfas1tqsh1ro1', repG: true, V: ['s11', 's9', 's13'], tc: { s9: T(180000, 3000), s11: T(300000, 5000), s13: T(420000, 5000) }, size: { s11: 11, s9: 9, s13: 13 } },
     connect4: { mod: 'C4Online', pre: [], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale2pfas1tqsh1', V: ['std'], tc: { std: T(120000, 3000) } },
     go: { mod: 'GoOnline', pre: ['../board/go/rules.js?v=2', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=stale2pfas1tqsh1ro1', rp: true, V: ['9', '13', '19'], tc: { 9: T(300000, 5000), 13: T(600000, 10000), 19: T(1200000, 15000) }, size: { 9: 9, 13: 13, 19: 19 } },

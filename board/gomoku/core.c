@@ -642,7 +642,7 @@ typedef int Move;
 #define BUSY_D 2
 #define PL_SP_FIELDS Pos pos; u8 lg[SP_MV]; int opp;
 #define stopFlag stopF
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 static inline void mtCheck(void) {
   if (now() > deadline || (double)nodes > nodeLimit || __atomic_load_n(&gStop, __ATOMIC_RELAXED)) stopF = 1;
   else if (curSP && chainStopped(curSP, curIdx)) stopF = 2;
@@ -803,7 +803,7 @@ static void spCutoff(const SPt *s, int i) { histAdd(s->mv[i], s->pos.side, s->de
 static inline int spTop(void) { return 0; }
 static void waitCheck(void) { SIM_IDLE(); mtCheck(); }
 static void spIdleReset(int fresh) { nodes = 0; deadline = 1e300; nodeLimit = 1e300; rootOnlyOn = 0; TH->X.nodes = 0; if (fresh) sclear(&TH->X); }
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #endif
 
 // ---------------------------------------------------------------- the root: threats, best move, resisting, the analysis

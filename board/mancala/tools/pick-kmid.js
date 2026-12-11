@@ -1,10 +1,10 @@
 // (2026-11-26 第2期 担当A) pick 5 problems per lesson from mk-kmid.js candidates: ⑤ no board of the game within 6 seeds, nor within
 // 2 seeds of a board 1–2 sowings away (either side); ⑥ d never goes down and the last above the first. Writes mancala/lessons.json.
 //   node mancala/tools/pick-kmid.js <candidates dir> k_combo,k_tempo,...
-const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../..');
-const E = require(path.join(ROOT, 'mancala/engine.js'));
+const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/mancala/engine.js'));
 const dir = process.argv[2], ids = process.argv[3].split(','), R = /^n_/.test(ids[0]) ? 'basic' : /^e_/.test(ids[0]) ? 'easy' : 'kalah', skip = new Set((process.argv[4] || '').split(',').filter(Boolean));
-const LP = path.join(ROOT, 'mancala/lessons.json'), L = JSON.parse(fs.readFileSync(LP, 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'mancala/puzzles.json'), 'utf8'));
+const LP = path.join(ROOT, 'board/mancala/lessons.json'), L = JSON.parse(fs.readFileSync(LP, 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/mancala/puzzles.json'), 'utf8'));
 const pool = []; L.steps.forEach(st => { if (ids.includes(st.id)) return; st.problems.forEach(P => pool.push(P.b)); (st.ramp || []).forEach(r => pool.push(r.b)); });
 PZ.cats.forEach(c => c.themes.forEach(t => t.puzzles.forEach(p => pool.push(p.b))));
 const l1 = (a, b) => a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0);

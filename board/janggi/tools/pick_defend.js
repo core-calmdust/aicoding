@@ -7,8 +7,8 @@
 const fs = require('fs'), path = require('path');
 const V = require('../../../tools/lesson-verify-janggi.js'), E = V.engine(), F = require('./esc_facts.js')(E);
 const T = E.typeOf, mTo = E.mTo, mFrom = E.mFrom, NM = t => ['', '将', '士', '象', '馬', '車', '包', '卒'][t];
-const ROOT = path.join(__dirname, '..', '..');
-const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/puzzles.json'), 'utf8'));
+const ROOT = path.join(__dirname, '..', '..', '..');
+const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/janggi/puzzles.json'), 'utf8'));
 const pool = []; LS.steps.forEach(s => { if (s.id !== 't_defend') s.problems.forEach((P, j) => pool.push([s.id + ' q' + (j + 1), V.brd(P.s)])); (s.reserve || []).forEach(P => pool.push([s.id + ' reserve', V.brd(P.s)])); });
 PZ.themes.forEach(t => t.puzzles.forEach((P, j) => pool.push([t.id + ' ' + (j + 1), V.brd(P.s)])));
 const rc = s => [(s / 9) | 0, s % 9];

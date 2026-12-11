@@ -1709,7 +1709,7 @@ function pzMigrate(pr) {
   return pr;
 }
 // puzzles replaced on 2026-11-04 (tools/audit_puzzles.js: the material won was lost right back): PUZZLES.old["id-j"] keeps
-// the previous puzzle of the slot (as chess/ since 2026-10-21). A player who already has a record for the slot keeps the
+// the previous puzzle of the slot (as board/chess/ since 2026-10-21). A player who already has a record for the slot keeps the
 // old puzzle; records of the new one go to "id-j~2". The daily puzzle keeps the old one for dates up to PUZZLES.cut.
 function pzSlot(T, j, pr, date) {
   const k = pzKey(T.id, j), o = PUZZLES.old && PUZZLES.old[k];
@@ -2404,7 +2404,7 @@ document.addEventListener('keydown', e => {
   navGo(k);
 });
 window.addEventListener('resize', () => renderFx());
-// ---- the portal's 3D view card opens this page at a part of it (2026-12-05, as checkers/app.js): ?mode=puzzle|lesson|rated &sub=…
+// ---- the portal's 3D view card opens this page at a part of it (2026-12-05, as board/checkers/app.js): ?mode=puzzle|lesson|rated &sub=…
 // (the 3D skin calls it from its start(); the plain 2D page on load, below). null: not ready yet (called again)
 window.AtlasDeep = function (mode, sub, tc) {
   if (typeof openPuzzles !== 'function' || typeof openNewDialog !== 'function' || !$('#btnStart')) return null;

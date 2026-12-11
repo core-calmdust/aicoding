@@ -615,7 +615,7 @@ typedef int Move;
 // candidates' scores (a win is not searched), the moves themselves in mv
 #define SP_MV 32
 #define PL_SP_FIELDS i8 psq[NN]; i8 pq[8]; int pside; unsigned ph1, ph2; int sc[SP_MV];
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 typedef struct { volatile int v; int pad[15]; } __attribute__((aligned(64))) LineV;
 static LineV nNodes_, gTree_, gActive_, gHS_, gHE_;
 #define nNodes nNodes_.v
@@ -1083,7 +1083,7 @@ static int ttGen;
 #define PL_TT_IN TTB
 #define PL_TT_USED(w, c) ((w) >> 63)
 #define PL_TT_SCORE(w, c) (!((w) >> 63) ? -1000 : (int)(((w) >> 23) & 255) - ((c) != (u64)ttGen ? 8 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 #endif
 static int ttGet(TTE *e) {
   if (!TTp) return 0;
@@ -1336,7 +1336,7 @@ static void spCutoff(const SPt *s, int i) { (void)s; (void)i; }   // (no killers
 static inline int spTop(void) { return 0; }
 static void waitCheck(void) { SIM_IDLE(); mtCheck(); }
 static void spIdleReset(int fresh) { nodes = 0; tEnd = 1e300; evalLimit = 1e300; abEv = 0; abEvFl = 0; (void)fresh; }
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #endif
 // ---- the host interface. The root: SQ / Q (the lead's), its side and keys, and the root candidates RLM / RLS (engine.js's
 // list, in its order); AOM / AOV / AR: the answers.

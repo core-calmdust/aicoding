@@ -12,7 +12,7 @@
 #   MATCH_NODES  the check at a fixed number of positions a move (thousands, default 20)
 #   BASE_AQV   the engine's search bits for both players (default 11 = the site's engine; the net adds 16)
 set -e
-HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../.." && pwd)
+HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd)
 WORK=${WORK:-$HOME/alquerque-nnue-work}; POSITIONS=${POSITIONS:-20000000}; NODES=${NODES:-16}
 EPOCHS=${EPOCHS:-10}; LAMBDA=${LAMBDA:-0.7}; ROUNDS=${ROUNDS:-1}
 MATCH_PAIRS=${MATCH_PAIRS:-300}; MATCH_MS=${MATCH_MS:-100}; MATCH_NODES=${MATCH_NODES:-20}; BASE_AQV=${BASE_AQV:-11}
@@ -22,7 +22,7 @@ mkdir -p "$WORK/bin"; cd "$WORK"
 echo "== build ($WORK/bin)"
 cc -O3 -w "$HERE/aq.c" -lm -o bin/aq
 cc -O3 -w "$HERE/train.c" -lm -lpthread -o bin/train
-gunzip -c "$ROOT/fanorona/alqeg.bin.gz" > bin/alqeg.bin
+gunzip -c "$ROOT/board/fanorona/alqeg.bin.gz" > bin/alqeg.bin
 AQ="$WORK/bin/aq"; TRAIN="$WORK/bin/train"; EG="$WORK/bin/alqeg.bin"
 # a match split over the cores: A B pairs seed log -> prints "wins losses draws" (A's)
 match() {

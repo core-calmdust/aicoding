@@ -86,7 +86,7 @@
       LKEY: 'aicoding-foxgeese-lessons', data: null, I: null, JA, READY,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../board/foxgeese/lessons.json?v=6'), ld('../board/foxgeese/i18n-fg.js?v=10'), ld('../board/foxgeese/i18n-fg-more.js?v=15'),
+        return this.p || (this.p = Promise.all([getJ('../board/foxgeese/lessons.json?v=6'), ld('../board/foxgeese/i18n-fg.js?v=11'), ld('../board/foxgeese/i18n-fg-more.js?v=16'),
           loadJs('../board/foxgeese/engine.js?v=13', () => !!window.FoxEngine).then(() => loadJs('../board/foxgeese/ls-facts.js?v=2', () => !!window.FoxLsFacts))])
           .then(([d, a, b]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) { console.warn('[lessons3d] foxgeese texts', e); } }
             this.I = w.I18N; this.data = d; return this; })

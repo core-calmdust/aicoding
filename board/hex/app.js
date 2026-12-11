@@ -2230,7 +2230,7 @@ function dailySolved(date, hinted) {
   try { localStorage.setItem(DAILY_STORE, JSON.stringify(daily)); } catch (e) {}
 }
 
-// ---- the portal's 3D view card opens this page at a part of it (2026-11-15, as checkers/app.js): ?mode=puzzle|lesson|rated|online &sub=…
+// ---- the portal's 3D view card opens this page at a part of it (2026-11-15, as board/checkers/app.js): ?mode=puzzle|lesson|rated|online &sub=…
 // (the 3D skin calls it from its start(); the plain 2D page on load, below). null: not ready yet (called again)
 window.AtlasDeep = function (mode, sub) {
   if (typeof openPuzzles !== 'function' || typeof openNewDialog !== 'function' || !$('#btnStart')) return null;

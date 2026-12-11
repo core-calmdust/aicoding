@@ -113,7 +113,7 @@ if (isMainThread) {
   if (argOf('cfg')) process.env.MATCH_CFG = argOf('cfg');      // (the page-worker games: more keys for the PRO step)
   if (argOf('open')) process.env.MATCH_OPEN = argOf('open');    // (the page-worker games: at most this many random opening plies; 0 = the start)
   const A = side(argOf('a')), B = side(argOf('b')), pairs = +argOf('pairs', 50), NW = +argOf('workers', 2), seed0 = +argOf('seed', 1), rule = argOf('rule', AD.rule);
-  const def = path.join(ROOT, AD.dir || game);
+  const def = path.join(ROOT, require('../../tools/gamedirs.js').dirOf(AD.dir || game));   // (a game id → its folder: board/checkers …)
   let next = 0, w = 0, d = 0, l = 0, done = 0, plies = 0; const t0 = Date.now();
   const e = x => -400 * Math.log10(1 / Math.min(0.999, Math.max(0.001, x)) - 1);
   const finish = () => {

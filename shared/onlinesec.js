@@ -43,7 +43,7 @@
   }
 
   // ------------------------------------------------------------------ shared databases (several games in one Firebase project)
-  // A game moved into another game's project keeps everything under its own node (window.FIREBASE_ROOT, e.g. 'chess/'; Alquerque:
+  // A game moved into another game's project keeps everything under its own node (window.FIREBASE_ROOT, e.g. 'board/chess/'; Alquerque:
   // window.OL_DB_PREFIX). That node only works once the shared project's rules (the host's <game>/database.rules.json, generated
   // with that node) are published. Until then <node>secv is not readable: the page goes back to the project the game used before
   // (window.FIREBASE_CONFIG_PREV / FIREBASE_APPCHECK_SITE_KEY_PREV / FIREBASE_ROOT_PREV), so nothing breaks while the rules are

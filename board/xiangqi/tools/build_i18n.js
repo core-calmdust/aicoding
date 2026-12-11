@@ -1,13 +1,13 @@
 // node tools/build_i18n.js → i18n.js
 // The game-independent UI strings (dialogs, buttons, rated games, lessons / puzzles frames …) are taken from Checkers
-// (../../checkers/i18n.js, same page design); everything that is about xiangqi comes from tools/i18n_xq.js and tools/i18n_lessons.js.
+// (../checkers/i18n.js, same page design); everything that is about xiangqi comes from tools/i18n_xq.js and tools/i18n_lessons.js.
 // ru / zh-TW / id / tr (added 2026-11, generic and xiangqi keys alike) live in tools/i18n_new4.json: a key used by the page
 // must be there for those 4 languages too (the build stops otherwise), so a rebuild never drops them.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const LANGS = ['ja', 'en', 'zh', 'ko', 'es', 'fr', 'pt', 'de', 'hi', 'ar'];   // the 10 languages of checkers/i18n.js and i18n_xq.js
+const LANGS = ['ja', 'en', 'zh', 'ko', 'es', 'fr', 'pt', 'de', 'hi', 'ar'];   // the 10 languages of board/checkers/i18n.js and i18n_xq.js
 const NEW4 = JSON.parse(fs.readFileSync(path.join(__dirname, 'i18n_new4.json'), 'utf8'));   // { ru: {…}, 'zh-TW': {…}, id: {…}, tr: {…} }
 const root = path.join(__dirname, '..');
-const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(root, '../../checkers/i18n.js'), 'utf8'), sb);
+const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(root, '../checkers/i18n.js'), 'utf8'), sb);
 const CK = sb.window.I18N;
 const GENERIC = `series brand.back back you thinking eval kifu kifu.empty copy copy.title copied nokifu close start
 nav.first nav.prev nav.play nav.next nav.last rs.title rs.playing rs.viewing rs.resume rs.restart review.resume review.latest

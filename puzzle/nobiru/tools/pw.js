@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path'), fs = require('fs');
 const { chromium, devices } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
-const ROOT = path.join(__dirname, '../..');
+const ROOT = path.join(__dirname, '..', '..', '..');
 const BASE = 'http://nobi.test/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain' };
 async function route(ctx) {

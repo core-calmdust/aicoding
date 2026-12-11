@@ -632,7 +632,7 @@
     return { init, play, label, pieces, over, cols: 8, rows: 8, sides: ['b', 'w'], first: 'b', disc: true,
       xy: (s, flip) => { const f = s.charCodeAt(0) - 97, r = s.charCodeAt(1) - 49; return flip ? [7 - f, 7 - r] : [f, r]; } };
   })();
-  // checkers (English draughts / American checkers, as the site's checkers/): PDN numbers 1…32 on the dark squares. Black (b) moves first
+  // checkers (English draughts / American checkers, as the site's board/checkers/): PDN numbers 1…32 on the dark squares. Black (b) moves first
   // and starts on 1…12 at the top (the usual diagram: White at the bottom, 1 in the top row from White's left); a man steps forward,
   // a king either way; taking is a must, a jump goes on to the end, and a man that reaches the far row is crowned there (its move ends).
   // Moves as written: 11-15, 22x15, 18x11x2 (each landing square), or the start and end alone (22x8) when only one way of jumping fits.
@@ -829,7 +829,7 @@
   const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
   /* the board: one SVG (lines, squares, marks) under a layer of pieces that slide (each piece keeps its element from move to move) */
-  const PIMG = '../chess/pieces/cburnett/';
+  const PIMG = '../board/chess/pieces/cburnett/';
   function geom(G, K) {   // in board units: the playing area starts at (ox, oy); one cell = 1
     if (K.go) { const n = K.n || G.size || 19; return { W: n + 1, H: n + 1, ox: 1, oy: 1, n, cell: 1, pt: true }; }
     if (K === SHOGI) return { W: 10.7, H: 9.9, ox: 0.85, oy: 0.45, cell: 1 };   // (2026-11-27 ユーザー: 盤が右寄り — the same margin left and right)

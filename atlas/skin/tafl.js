@@ -1,5 +1,5 @@
 /* =====================================================================
-   Hnefatafl — portal skin (tafl/?skin=atlas)
+   Hnefatafl — portal skin (board/tafl/?skin=atlas)
    The full tafl page keeps every feature (AI, rated games, the three rule sets
    Copenhagen 11 × 11 / Tablut 9 × 9 / Brandubh 7 × 7, lessons, puzzles, openings,
    review / analysis, the review box, online play with the 2D version …). This file:

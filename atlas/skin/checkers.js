@@ -1,5 +1,5 @@
 /* =====================================================================
-   Checkers — portal skin (checkers/?skin=atlas)
+   Checkers — portal skin (board/checkers/?skin=atlas)
    The full checkers page keeps every feature (AI in 20 levels, rated games,
    online play with the 2D version, lessons, openings, puzzles, review /
    analysis, the coach…). This file:
@@ -96,7 +96,7 @@ html.atlas-skin #f3D .bdrow.pc3 button img{aspect-ratio:3/2;background:radial-gr
     skip: 'lines|\\.pc|\\.rv|reserve|sqfx|\\.dest|\\.mark|\\.hov|fxsvg|hintlbl|frame|prompt|crown',
     start(lv, side, mode) {
       if (typeof openNewDialog !== 'function' || typeof draft !== 'object' || typeof segSync !== 'function' || !document.getElementById('btnStart')) return null;
-      // the portal's card: straight to the puzzles / the lessons / the online match search (checkers/app.js AtlasDeep, 2026-11-14)
+      // the portal's card: straight to the puzzles / the lessons / the online match search (board/checkers/app.js AtlasDeep, 2026-11-14)
       if (/^(puzzle|lesson|online)$/.test(mode)) { if (!window.AtlasDeep) return null; const q = new URLSearchParams(location.search); return AtlasDeep(mode, q.get('sub'), q.get('tc')); }
       openNewDialog();
       draft.mode = mode === 'rated' || mode === 'pvp' ? mode : 'ai';
@@ -258,7 +258,7 @@ html.atlas-skin #f3D .bdrow.pc3 button img{aspect-ratio:3/2;background:radial-gr
     }
     applySel(); T3.kick(300);
   }
-  // a move as the page animates it (HOP / SLIDE in checkers/app.js): lift, glide or hop, set down
+  // a move as the page animates it (HOP / SLIDE in board/checkers/app.js): lift, glide or hop, set down
   function travel(m, before) {
     const f = E.mFrom(m), to = E.mTo(m), cap = E.mCap(m), path = E.path(before, m), promo = before.promotes(m);
     const o = P3.get(f); if (!o) return false;

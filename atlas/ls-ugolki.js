@@ -259,7 +259,7 @@
       LKEY: 'aicoding-ugolki-lessons', data: null, I: null, JA, READY,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../board/ugolki/lessons.json?v=8'), ld('../board/ugolki/i18n-ug.js?v=4lv8'), ld('../board/ugolki/i18n-ug-more.js?v=4lv8'), ld('../board/ugolki/i18n-ug-eu.js?v=4lvn8'), ld('../board/ugolki/i18n-ug-hiar.js?v=4lv-l14-8'),
+        return this.p || (this.p = Promise.all([getJ('../board/ugolki/lessons.json?v=8'), ld('../board/ugolki/i18n-ug.js?v=4lv8m'), ld('../board/ugolki/i18n-ug-more.js?v=4lv8m'), ld('../board/ugolki/i18n-ug-eu.js?v=4lvn8'), ld('../board/ugolki/i18n-ug-hiar.js?v=4lv-l14-8'),
           loadJs(ENG, () => !!window.UgolkiEngine)])
           .then(([d, ...src]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const tx of src.slice(0, 4)) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) { console.warn('[lessons3d] ugolki texts', e); } }
             this.I = w.I18N; this.data = d; return this; })

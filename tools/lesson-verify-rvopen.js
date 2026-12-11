@@ -1,4 +1,4 @@
-// (2026-11-24 第2期・担当B) reversi openings (reversi/open, 3D: atlas/lessons3d.js REVERSI.opening; 2D: reversi/opcourse.js).
+// (2026-11-24 第2期・担当B) reversi openings (reversi/open, 3D: atlas/lessons3d.js REVERSI.opening; 2D: board/reversi/opcourse.js).
 // The strict ①〜⑨ and 追1〜 of every practice problem of every named line, as the 3D draws them (ks: up to 5 positions of the line,
 // from 4 moves before where it leaves its parent line), report only for now (no line is verified yet: RVO_DONE).
 //  ① the answer (the line's next move) is legal and the engine's best in the stored values (opcourse-evals.json, 1.5 s, book values
@@ -12,7 +12,7 @@
 //    as the answer (within 0.5 discs), the corner / X / C / openness / opponent's-moves claims on the board
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const RVO_DONE = new Set([]);   // (filled from reversi/opcourse-probs.json: a line with 5+ problems off the line is verified)
+const RVO_DONE = new Set([]);   // (filled from board/reversi/opcourse-probs.json: a line with 5+ problems off the line is verified)
 let X0 = null, ENG = null;
 function rx() {
   if (X0) return X0; const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
@@ -21,7 +21,7 @@ function rx() {
   return X0;
 }
 function eng() {
-  if (ENG) return ENG; const zlib = require('zlib'), D = path.join(ROOT, 'reversi'), E = require(path.join(D, 'engine.js'));
+  if (ENG) return ENG; const zlib = require('zlib'), D = path.join(ROOT, 'board', 'reversi'), E = require(path.join(D, 'engine.js'));
   const raw = zlib.gunzipSync(fs.readFileSync(path.join(D, 'weights.bin.gz'))); E.setWeights(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), 30); E.setBook(fs.readFileSync(path.join(D, 'book.bin')));
   const sqn = q => 'abcdefgh'[q & 7] + ((q >> 3) + 1);
   ENG = (pos, ms) => { const [cs, tm] = pos.split(':'); E.clearTT && E.clearTT(); return E.analyze(cs.split('').map(Number), +tm, { time: ms, exact: 16 }).sort((a, b) => b.score - a.score).map(x => [sqn(x.move), Math.round(x.score * 10) / 10]); };
@@ -31,7 +31,7 @@ const SY = []; for (let t = 0; t < 8; t++) { const m = []; for (let q = 0; q < 6
 const dist = (a, b) => { let best = 99; for (const m of SY) { let n = 0; for (let q = 0; q < 64 && n < best; q++) if (a[q] !== b[m[q]]) n++; best = Math.min(best, n); } return best; };
 const pts = (ev, m) => { const sc = new Map(ev), best = Math.max(...ev.map(x => x[1])); return sc.has(m) ? Math.max(0, Math.min(14, Math.round(14 - 2.5 * (best - sc.get(m))))) : 0; };
 function steps() {   // = REVERSI.load + REVERSI.opening: the lines in the 3D's order and the positions each one asks
-  const X = rx(), O = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/openings.json'), 'utf8')), by = new Map(O.sets.map(x => [x.id, x])), st = [];
+  const X = rx(), O = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/openings.json'), 'utf8')), by = new Map(O.sets.map(x => [x.id, x])), st = [];
   X.RV_TABS.forEach(id => { const s = by.get(id); if (s) s.lines.forEach(ln => st.push({ set: s, ln })); });
   for (const s of st) { const key = s.ln.moves, mv = key.match(/../g), n = mv.length;
     const parent = st.filter(x => x.ln.moves.length < key.length && key.startsWith(x.ln.moves)).reduce((a, x) => !a || x.ln.moves.length > a.length ? x.ln.moves : a, '');
@@ -39,9 +39,9 @@ function steps() {   // = REVERSI.load + REVERSI.opening: the lines in the 3D's 
     s.mv = mv; s.ks = c.length <= 5 ? c : [...new Set([0, 1, 2, 3, 4].map(j => c[Math.round(j * (c.length - 1) / 4)]))]; }
   return st;
 }
-function poolCheck(opt, ST, pool, add) {   // the verified lines: the 5 problems off the line (reversi/opcourse-probs.json)
-  const X = rx(), OPP = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/opcourse-probs.json'), 'utf8')), sqn = q => 'abcdefgh'[q & 7] + ((q >> 3) + 1);
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), oc = fs.readFileSync(path.join(ROOT, 'reversi/opcourse.js'), 'utf8');
+function poolCheck(opt, ST, pool, add) {   // the verified lines: the 5 problems off the line (board/reversi/opcourse-probs.json)
+  const X = rx(), OPP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/opcourse-probs.json'), 'utf8')), sqn = q => 'abcdefgh'[q & 7] + ((q >> 3) + 1);
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), oc = fs.readFileSync(path.join(ROOT, 'board/reversi/opcourse.js'), 'utf8');
   // ⑥ ⑨ both take the pool's first 5 in order and score the same way
   if (!src.includes("probs: (this.OPP[key] || []).length >= 5 ? this.OPP[key].slice(0, 5).map((P, i) =>") || !src.includes("rvOpJa(o, name, i, V, true)")) add('-', -1, '⑥⑨ the 3D does not ask the verified pool in order');
   if (!oc.includes("const poolOf = moves => (OPP[moves] || []).length >= 5 ? OPP[moves].slice(0, 5) : null;") || !oc.includes("return { pts: Math.max(0, Math.min(14, Math.round(14 - 2.5 * d))), best: P.best,") || !oc.includes("if (u === P.best) return { pts: 20,")) add('-', -1, '⑥⑨ the 2D does not ask / score the verified pool like the 3D');
@@ -116,11 +116,11 @@ function poolCheck(opt, ST, pool, add) {   // the verified lines: the 5 problems
 }
 function reversiOpen(opt) {
   opt = opt || {}; const X = rx(), out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
-  const EV = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/opcourse-evals.json'), 'utf8')), ST = steps();
+  const EV = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/opcourse-evals.json'), 'utf8')), ST = steps();
   const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   if (!src.includes('return Math.max(0, Math.min(14, Math.round(14 - 2.5 * (best - sc.get(u)))));')) add('-', -1, '⑨ the 3D REVERSI.points for the openings changed');
   // ⑤ the boards the game shows
-  const pool = [], LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/puzzles.json'), 'utf8'));
+  const pool = [], LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/puzzles.json'), 'utf8'));
   LS.lessons.forEach(l => { l.problems.forEach((p, j) => pool.push([`${l.id} q${j + 1}`, String(p.cells)])); (l.warm || []).forEach((w, j) => pool.push([`${l.id} warm ${j + 1}`, String(w.cells)])); });
   (PZ.levels || []).forEach(lv => lv.puzzles.forEach((p, j) => pool.push([`puzzle ${lv.id} ${j + 1}`, String(p.cells)])));
   ST.forEach(s => s.ks.forEach((k, j) => pool.push([`open ${s.ln.moves} q${j + 1}`, X.rvAfter(s.mv.slice(0, k).join('')).split(':')[0], s, j])));

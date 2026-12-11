@@ -168,12 +168,12 @@ function goal(E, X, p, id) {   // → { G: the right moves, F: facts per move, b
 }
 function verify(o) {
   const fs = require('fs'), { E, W, X, L, pool, ckDist } = o, only = o.only, out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
-  const V = o.voice || (() => { const w = {}; try { new Function('window', fs.readFileSync(path.join(__dirname, '..', 'checkers/voice-crab-ja.js'), 'utf8'))(w); } catch (e) {} return ((w.I18N || {})['ja@crab']) || {}; })();
+  const V = o.voice || (() => { const w = {}; try { new Function('window', fs.readFileSync(path.join(__dirname, '..', 'board/checkers/voice-crab-ja.js'), 'utf8'))(w); } catch (e) {} return ((w.I18N || {})['ja@crab']) || {}; })();
   const plain = t => String(t).replace(/[\u0001\u0002]/g, '');
   const evalAt = (spec, d) => { W.newGame(); return new Map(W.analyzeDepth(spec, d).list.map(x => [x.m, x.v])); };   // (追84: a cleared table each time — the same reading whatever ran before)
-  { const app = fs.readFileSync(path.join(__dirname, '..', 'checkers/app.js'), 'utf8');   // ⑨ the 2D hint rings every man that can crown in b_king
-    if (!/s\.id === 'b_king' \? p0\.moves\(\)\.filter\(m => p0\.promotes\(m\)\)\.map\(mFrom\)/.test(app)) add('b_king', -1, '⑨ checkers/app.js: the 2D hint does not ring every man that can crown');
-    if (!/s\.id === 'b_win' && p0\.hasCaps\(\) \? p0\.moves\(\)\.map\(mFrom\)/.test(app)) add('b_win', -1, '⑨ checkers/app.js: the 2D hint does not ring every piece that can capture (b_win)'); }
+  { const app = fs.readFileSync(path.join(__dirname, '..', 'board/checkers/app.js'), 'utf8');   // ⑨ the 2D hint rings every man that can crown in b_king
+    if (!/s\.id === 'b_king' \? p0\.moves\(\)\.filter\(m => p0\.promotes\(m\)\)\.map\(mFrom\)/.test(app)) add('b_king', -1, '⑨ board/checkers/app.js: the 2D hint does not ring every man that can crown');
+    if (!/s\.id === 'b_win' && p0\.hasCaps\(\) \? p0\.moves\(\)\.map\(mFrom\)/.test(app)) add('b_win', -1, '⑨ board/checkers/app.js: the 2D hint does not ring every piece that can capture (b_win)'); }
   L.steps.forEach(st => { const id = st.id; if (!CKB_DONE.has(id) || (only && !only.has(id))) return;
     let prevD = -1, firstD = null;
     st.problems.forEach((P, j) => { const a = m => add(id, j, m), p = E.Pos.from(P.s), nm = m => E.name(p, m);
@@ -323,7 +323,7 @@ function verify(o) {
 // the 2D words of a shot lesson (ja)
 let ckT2c = null;
 function ckT2(id) {
-  if (!ckT2c) { const w = {}; try { new Function('window', require('fs').readFileSync(path.join(__dirname, '..', 'checkers/i18n.js'), 'utf8'))(w); } catch (e) {} ckT2c = ((w.I18N || {}).ja) || {}; }
+  if (!ckT2c) { const w = {}; try { new Function('window', require('fs').readFileSync(path.join(__dirname, '..', 'board/checkers/i18n.js'), 'utf8'))(w); } catch (e) {} ckT2c = ((w.I18N || {}).ja) || {}; }
   return String(ckT2c[`ls.${id}.ng`] || '');
 }
 // the shots' warm-ups: explain — seq is a right move's forced line, the marks on it, the 2D / 3D words' move names on it, a crowning only

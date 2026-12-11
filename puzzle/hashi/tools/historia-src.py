@@ -3,7 +3,7 @@
 # issue 31, September 1990; called Bridges or Chopsticks in English (hashi = bridge / chopsticks), Ai-Ki-Ai in France, Denmark, the Netherlands
 # and Belgium; NP-complete, D. Andersson 2009; Wikipedia "Seven Bridges of Königsberg" — Euler 1736). The magazine's name is not used.
 import json, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'atlas', 'historia')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'atlas', 'historia')
 ISL = [[0, 0], [4, 0], [6, 0], [0, 3], [2, 3], [4, 3], [6, 4], [0, 6], [2, 6], [4, 6], [6, 6]]
 BR = [[0, 1, 2], [1, 2, 1], [0, 3, 1], [3, 4, 2], [4, 5, 1], [1, 5, 2], [2, 6, 2], [6, 10, 1], [3, 7, 1], [4, 8, 1], [7, 8, 2], [8, 9, 1], [5, 9, 1], [9, 10, 2]]
 cnt = [0] * len(ISL)

@@ -22,7 +22,7 @@
       LKEY: 'aicoding-uttt-lessons', data: null, I: null,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../board/uttt/lessons.json?v=1'), ld('../board/uttt/i18n-ut.js?v=2'), ld('../board/uttt/i18n-ut-more.js?v=3'),
+        return this.p || (this.p = Promise.all([getJ('../board/uttt/lessons.json?v=1'), ld('../board/uttt/i18n-ut.js?v=3'), ld('../board/uttt/i18n-ut-more.js?v=3'),
           window.UtttEngine ? null : js('../board/uttt/engine.js?v=2'), window.UtttLsFacts ? null : js('../board/uttt/ls-facts.js?v=1')])
           .then(([d, a, b]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; });
             for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) { console.warn('[lessons3d] uttt texts', e); } }

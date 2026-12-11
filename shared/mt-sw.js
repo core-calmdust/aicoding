@@ -1,5 +1,5 @@
 // Service-worker part of the main pages' multi-threaded search (shared/mtengine.js is the page part).
-// Loaded with importScripts() by a game folder's sw.js (chess/sw.js, shogi/sw.js, reversi/sw.js); the scope is that folder.
+// Loaded with importScripts() by a game folder's sw.js (board/chess/sw.js, shogi/sw.js, board/reversi/sw.js); the scope is that folder.
 // SharedArrayBuffer needs a cross-origin isolated page, and GitHub Pages cannot send headers, so the worker adds them:
 //  • normally: `Document-Isolation-Policy: isolate-and-credentialless` on the page itself (navigation responses only).
 //    Chrome / Edge (desktop) then isolate the page WITHOUT COOP — popups (Google sign-in) and online play keep working;
@@ -8,7 +8,7 @@
 //    response of the pages in this scope (as pro/coi-sw.js does), cross-origin files fetched in CORS mode without cookies.
 //    The page then has no Google sign-in / online play (the page hides them). The flag is an entry in the Cache API
 //    (cache FLAG_CACHE, key <scope>?mt-coi), written and removed by the page.
-// Use:  importScripts('../shared/mt-sw.js?v=5');
+// Use:  importScripts('../shared/mt-sw.js?v=6');
 //       self.addEventListener('fetch', e => { if (MTSW.handle(e, ownHandler)) return; … });
 //   ownHandler(request) → a Promise<Response> for the same-origin requests it serves itself (cache), or null (network).
 //   A folder with no cache of its own passes null: MTSW.handle(e, null) (normal pages: the worker leaves their requests alone).

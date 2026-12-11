@@ -91,7 +91,7 @@ env();
 async function isolate() {
   if (ISO) return true;
   if (!('serviceWorker' in navigator) || !isSecureContext) return false;
-  try { await navigator.serviceWorker.register('sw.js?v=1', { scope: './' }); await navigator.serviceWorker.ready; } catch (e) { return false; }
+  try { await navigator.serviceWorker.register('sw.js?v=2', { scope: './' }); await navigator.serviceWorker.ready; } catch (e) { return false; }
   const K = 'hex-bench-reload', last = +(localStorage.getItem(K) || 0);
   if (Date.now() - last > 15000) { try { localStorage.setItem(K, String(Date.now())); } catch (e) {} location.reload(); return null; }
   return false;

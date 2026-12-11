@@ -1,5 +1,5 @@
 'use strict';
-// (2026-11-28 第2期 担当A) tafl s_squeeze「輪を縮める」: the facts of one problem, read with the rules (tafl/engine.js).
+// (2026-11-28 第2期 担当A) tafl s_squeeze「輪を縮める」: the facts of one problem, read with the rules (board/tafl/engine.js).
 // The attackers to move; the corners already shut (the king reaches no corner within his 2 moves) and no attacker can be taken now. The
 // answer narrows the king: after it he has the fewest squares to move to (his one-move squares, counted on the board), and the move is
 // safe: no defender reply takes an attacker and the king still reaches no corner within his 2 moves. squeezeFacts(E, P) → { all, C (per
@@ -7,7 +7,7 @@
 // within his 2 moves, safe, why = what follows a wrong move: 'esc' / 'cap' / 'wide' = safe but the king keeps more squares), K0 (the
 // king's squares now), min (the answers' km), second (the fewest km of a safe wrong move), goal, wrong, ring (the moves of the answers'
 // man), d (the near-misses: wrong moves that narrow the king as much as the answer but are not safe) } and the faults (①②③④⑦ of the board).
-// Used by tools/lesson-verify.js tafl and by the maker (tafl/tools/mk-squeeze.js).
+// Used by tools/lesson-verify.js tafl and by the maker (board/tafl/tools/mk-squeeze.js).
 const n = 11;
 const kingSq = (E, z) => { const k = z.king; let c = 0; for (const m of z.moves()) if (E.mFrom(m) === k) c++; return c; };
 // the defenders (to move in q) force a corner within 2 of their moves (a corner at once, a fort, or a move after which every attacker

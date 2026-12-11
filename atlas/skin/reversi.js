@@ -1,5 +1,5 @@
 /* =====================================================================
-   Reversi — portal skin (reversi/?skin=atlas)
+   Reversi — portal skin (board/reversi/?skin=atlas)
    The full Reversi V4 page keeps all of its features (AI, lessons, openings,
    puzzles, daily, rated, review, online play with the 2D version, chat…).
    This file only:
@@ -27,7 +27,7 @@
     bubbles: [['lsPrompt', 'lsFb'], ['pzGoal', 'pzStatus']],
     start(lv, side, mode) {
       if (typeof openNew !== 'function' || typeof draft !== 'object' || !document.getElementById('btnStart')) return null;
-      // the portal: straight to the puzzles / lessons / online match search (reversi/index.html AtlasDeep, 2026-11-12)
+      // the portal: straight to the puzzles / lessons / online match search (board/reversi/index.html AtlasDeep, 2026-11-12)
       if (/^(puzzle|lesson|online)$/.test(mode)) { if (!window.AtlasDeep) return null; const q = new URLSearchParams(location.search); return AtlasDeep(mode, q.get('sub'), q.get('tc')); }
       window.RV_OPEN_STEP && RV_OPEN_STEP('gs');
       openNew(); draft.mode = mode === 'rated' || mode === 'pvp' ? mode : 'ai';

@@ -254,7 +254,7 @@ typedef int Move;
 #define PL_SP_FIELDS u8 b[14]; u8 kb[6][14]; i8 ns[6]; u8 rx[6]; int side, ridx, total; volatile int cutAny;
 #define stopFlag aborted
 #define PL_ON_CLOSE(s) do { spCutOut = (s)->cutAny; if (spRxOut) for (int q_ = 0; q_ < (s)->n; q_++) spRxOut[q_] = (s)->rx[q_]; } while (0)
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 static TLS int spCutOut; static TLS u8 *spRxOut;
 static inline void mtCheck(void) {
   if (now() > deadline || nodes > nodeLim || __atomic_load_n(&gStop, __ATOMIC_RELAXED)) aborted = 1;
@@ -388,7 +388,7 @@ static void waitCheck(void) { SIM_IDLE(); mtCheck(); }
 static void spIdleReset(int fresh) { (void)fresh; nodes = 0; deadline = 1e300; nodeLim = 1e300; aborted = 0; }
 #undef EXPORT
 #define EXPORT(n) __attribute__((visibility("default")))   /* (Praline's form: EXPORT(name)) */
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #undef EXPORT
 #define EXPORT __attribute__((visibility("default")))
 #endif

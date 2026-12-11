@@ -9,7 +9,7 @@
    使い方: node alquerque/tools/bake_alq_ktx2.js [look ...]
    盤面の絵を作り直したら、これも回して models/alquerque.js の KV を上げる。 */
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
-const ROOT = path.resolve(__dirname, '../..'), IMG = path.join(ROOT, 'alquerque/img'), OUT = path.join(IMG, 'k');
+const ROOT = path.resolve(__dirname, '..', '..', '..'), IMG = path.join(ROOT, 'board/alquerque/img'), OUT = path.join(IMG, 'k');
 const SRC = process.env.ALQ_SRC || '/tmp/alq-src', BASISU = process.env.BASISU || '/tmp/bu/bin/basisu';
 if (!fs.existsSync(BASISU)) { console.error('basisu がない: ' + BASISU + '（このファイル先頭の作り方を参照）'); process.exit(1); }
 const LOOKS = process.argv.slice(2).length ? process.argv.slice(2) : ['cloister', 'alhambra', 'triangles', 'astrolabe', 'hardedge'];

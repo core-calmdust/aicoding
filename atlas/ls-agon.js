@@ -187,7 +187,7 @@
       LKEY: 'aicoding-agon-lessons', data: null, I: null, JA, READY,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../board/agon/lessons.json?v=14'), ld('../board/agon/i18n-ag.js?v=2lv-ls6-f3-d4-f4'), ld('../board/agon/i18n-ag-more.js?v=2lv-l14n-ls6-f3-d4-f4'),
+        return this.p || (this.p = Promise.all([getJ('../board/agon/lessons.json?v=14'), ld('../board/agon/i18n-ag.js?v=2lv-ls6-f3-d4-f4m'), ld('../board/agon/i18n-ag-more.js?v=2lv-l14n-ls6-f3-d4-f4'),
           loadJs('../board/agon/engine.js?v=12-nn2-bk1', () => !!window.AgonEngine).then(() => loadJs('../board/agon/ls-facts.js?v=11', () => !!window.AgonLsFacts))])
           .then(([d, a, b]) => { const w = { I18N: { ja: {}, en: {} } }; for (const src of [a, b]) try { new Function('window', 'I18N', src)(w, w.I18N); } catch (e) { console.warn('[lessons3d] agon texts', e); }
             this.I = w.I18N; this.data = d; return this; })

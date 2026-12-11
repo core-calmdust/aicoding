@@ -20,7 +20,7 @@
                whole slab and its sides (electric blue, hot pink, lime, orange stripes, a black sun); the lines white edged in
                black
 python3 alquerque/tools/gen_alq3d.py [cloister] [alhambra] [triangles] [astrolabe] [hardedge] [preview]
-(uses the material helpers of tafl/tools/gen_tafl3d.py)"""
+(uses the material helpers of board/tafl/tools/gen_tafl3d.py)"""
 import os, sys, math
 import numpy as np
 from PIL import Image

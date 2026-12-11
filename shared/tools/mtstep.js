@@ -18,6 +18,7 @@
 const { Worker: TWorker, isMainThread, workerData, parentPort } = require('worker_threads');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
+const { dirOf } = require('../../tools/gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const SLOTS = 128, G0 = 0, NOTE = 1, DONE = 8, ACT = 8 + SLOTS;   // the step array: [0] the step, [1] a counter to wake the pacer, [8+i] worker i's last step, [ACT+i] busy
 
 if (!isMainThread) {
@@ -61,7 +62,7 @@ const SLOW = (opt('slow') || '').split(':').map(Number), SLOWK = SLOW[0] || 0, S
 let poolBase = 0;   // (the first slot of the current pool: the rank of a worker = its slot − poolBase)
 const D = +(opt('depth') || CFG.depth), TA = +(opt('ana') || 1000), STEPMS = +(opt('stepms') || CFG.stepMs);
 const SET = {}; (opt('set') || '').split(',').filter(Boolean).forEach(kv => { const [k, v] = kv.split('='); SET[k] = isNaN(+v) ? v : +v; });
-const DIR = path.join(ROOT, GAME), URL = 'engine.js';
+const DIR = path.join(ROOT, dirOf(GAME)), URL = 'engine.js';
 const step = new SharedArrayBuffer(4 * (8 + 2 * SLOTS)), S = new Int32Array(step);
 const T0 = 1.7e12;
 let slot = 0, live = new Set();

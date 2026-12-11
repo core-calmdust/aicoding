@@ -7,13 +7,13 @@
 //   node ugolki/tools/fix_puzzles.js raw1.jsonl [raw2.jsonl …] > ugolki/puzzles.json
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 const V = require(path.join(ROOT, 'tools/lesson-verify-ugolki.js'));
-const E = require(path.join(ROOT, 'ugolki/engine.js'));
+const E = require(path.join(ROOT, 'board/ugolki/engine.js'));
 E.setRule('c33');
 const R = E.R;
-const OLD = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/puzzles.json'), 'utf8'));
-const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'ugolki/lessons.json'), 'utf8'));
+const OLD = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/puzzles.json'), 'utf8'));
+const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/ugolki/lessons.json'), 'utf8'));
 const SIZE = { x2: 8, w3: 24, b3: 24, w4: 24, b4: 24, w5: 24, b5: 24 };
 const tidOf = x => x.n === 2 ? 'x2' : (x.s.side === 1 ? 'w' : 'b') + x.n;
 const cands = [];

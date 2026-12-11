@@ -1710,19 +1710,19 @@ function rvSolver() {
 }
 function reversi(opt) {
   const fs = require('fs'), vm = require('vm');
-  const L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/lessons.json'), 'utf8'));
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'reversi/index.html'), 'utf8');
+  const L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/lessons.json'), 'utf8'));
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/reversi/index.html'), 'utf8');
   const pre = ['  const fill = ', '  const L = (o, lang)'].map(k => { const i = src.indexOf(k); return src.slice(i, src.indexOf('\n', i)); }).join('\n');
   const X = vm.runInNewContext(pre + '\n' + src.slice(src.indexOf('  const RV_TABS = '), src.indexOf('  const rvNC = ')) + '\n;({ rvLsJa, rvEmpt, RV_CN })', {});
   const S = rvSolver(), out = [], only = opt && opt.only, add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑥⑨ a draw of 5 is put in order (fewer empties first, the exception last) in both versions
   if (!/probs\.every\(p => p\.type === 'exact'\)\) probs\.sort\(\(a, b\) => \(a\.trap \? 1 : 0\) - \(b\.trap \? 1 : 0\) \|\| rvEmpt\(a\) - rvEmpt\(b\)\)/.test(src)) add('-', -1, '⑥ the 3D REVERSI.lesson does not order the exact endgames');
-  if (!/probs\.every\(p => p\.type === 'exact'\)\) probs\.sort\(\(a, b\) => \(a\.trap \? 1 : 0\) - \(b\.trap \? 1 : 0\) \|\| nE\(a\) - nE\(b\)\)/.test(app)) add('-', -1, '⑥⑨ reversi/index.html startLesson does not order the exact endgames');
+  if (!/probs\.every\(p => p\.type === 'exact'\)\) probs\.sort\(\(a, b\) => \(a\.trap \? 1 : 0\) - \(b\.trap \? 1 : 0\) \|\| nE\(a\) - nE\(b\)\)/.test(app)) add('-', -1, '⑥⑨ board/reversi/index.html startLesson does not order the exact endgames');
   // ⑤ every position the game shows: lessons (problems + warm-ups) and puzzles, under the 8 symmetries
   const SY = []; for (let t = 0; t < 8; t++) { const m = []; for (let q = 0; q < 64; q++) { let r = q >> 3, c = q & 7; if (t & 1) c = 7 - c; if (t & 2) r = 7 - r; if (t & 4) [r, c] = [c, r]; m.push(r * 8 + c); } SY.push(m); }
   const dist = (a, b) => { let best = 99; for (const m of SY) { let n = 0; for (let q = 0; q < 64 && n < best; q++) if (a[q] !== b[m[q]]) n++; best = Math.min(best, n); } return best; };
   const pool = []; L.lessons.forEach(l => { l.problems.forEach((p, j) => pool.push([`${l.id} q${j + 1}`, String(p.cells), p])); (l.warm || []).forEach((w, j) => pool.push([`${l.id} warm ${j + 1}`, String(w.cells), w])); });
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/puzzles.json'), 'utf8')); (PZ.levels || []).forEach(lv => lv.puzzles.forEach((p, j) => pool.push([`puzzle ${lv.id} ${j + 1}`, String(p.cells), p])));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/puzzles.json'), 'utf8')); (PZ.levels || []).forEach(lv => lv.puzzles.forEach((p, j) => pool.push([`puzzle ${lv.id} ${j + 1}`, String(p.cells), p])));
   const nums = t => [...String(t).matchAll(/(\d+)石差で(勝ち|負け)|引き分け/g)].map(m => m[0] === '引き分け' ? 0 : m[2] === '勝ち' ? +m[1] : -m[1]);
   // (2026-11-25 第2期・担当A) rules（ルールと石の返し方）: counting the flips — ① the stored counts are the board's for every legal move,
   // ② one move flips the most (2D/3D: any other move below 16 points), ③ 3+ legal moves, ④ the answer flips 2+, ⑤ no position within 3
@@ -1732,14 +1732,14 @@ function reversi(opt) {
   { const l = L.lessons.find(x => x.id === 'rules'), li = L.lessons.indexOf(l);
     if (l && RV_DONE.has('rules') && !(only && !only.has('rules'))) { const id = 'rules', DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
       const dirs = (b, q, s) => { const o = 3 - s, out = []; for (const [dr, dc] of DIRS) { let r = (q >> 3) + dr, c = (q & 7) + dc, n = 0; while (r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === o) { n++; r += dr; c += dc; } if (n && r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === s) out.push({ nm: dr === 0 ? '横' : dc === 0 ? '縦' : 'ななめ', n }); } return out; };
-      const OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/openings.json'), 'utf8')), opp = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/opcourse-probs.json'), 'utf8')); } catch (e) { return {}; } })();
+      const OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/openings.json'), 'utf8')), opp = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/opcourse-probs.json'), 'utf8')); } catch (e) { return {}; } })();
       const others = pool.filter(([nm]) => !nm.startsWith('rules q')).map(([nm, c]) => [nm, c]);
       for (const st of OP.sets) for (const ln of st.lines) { const b = new Array(64).fill(0); b[27] = 2; b[28] = 1; b[35] = 1; b[36] = 2; let s = 1;
         for (const m of ln.moves.match(/../g) || []) { const q = (m.charCodeAt(0) - 97) + (+m[1] - 1) * 8; let f = S.flips(b, q, s); if (!f.length) { s = 3 - s; f = S.flips(b, q, s); } if (!f.length) break; b[q] = s; f.forEach(x => { b[x] = s; }); s = 3 - s; others.push([`opening ${ln.moves.slice(0, 2 * 10)}…`, b.join('')]); } }
       for (const k in opp) (opp[k] || []).forEach((p, j) => others.push([`opening practice ${k} ${j + 1}`, String(p.pos).split(':')[0]]));
       if (!/probs\.every\(p => p\.type === 'flips'\)\) probs\.sort\(\(a, b\) => \(a\.d \|\| 0\) - \(b\.d \|\| 0\)\)/.test(src)) add(id, -1, '⑥ the 3D REVERSI.lesson does not sort the counting problems by P.d');
-      if (!/probs\.every\(p => p\.type === 'flips'\)\) probs\.sort\(\(a, b\) => \(a\.d \|\| 0\) - \(b\.d \|\| 0\)\)/.test(app)) add(id, -1, '⑥⑨ reversi/index.html startLesson does not sort the counting problems by P.d');
-      if (!/if \(pr && \(pr\.type === 'flips' \|\| pr\.type === 'exact'\)\) return Math\.max\(0, Math\.round\(\(pr\.type === 'exact' \? 8 : 12\) \*/.test(app)) add(id, -1, '②⑨ reversi/index.html problemPoints gives a 2nd count 16+ points');
+      if (!/probs\.every\(p => p\.type === 'flips'\)\) probs\.sort\(\(a, b\) => \(a\.d \|\| 0\) - \(b\.d \|\| 0\)\)/.test(app)) add(id, -1, '⑥⑨ board/reversi/index.html startLesson does not sort the counting problems by P.d');
+      if (!/if \(pr && \(pr\.type === 'flips' \|\| pr\.type === 'exact'\)\) return Math\.max\(0, Math\.round\(\(pr\.type === 'exact' \? 8 : 12\) \*/.test(app)) add(id, -1, '②⑨ board/reversi/index.html problemPoints gives a 2nd count 16+ points');
       if (!/if \(P\.type === 'flips' \|\| P\.type === 'exact'\) return Math\.max\(0, Math\.round\(\(P\.type === 'exact' \? 8 : 12\) \*/.test(src)) add(id, -1, '②⑨ the 3D REVERSI.points gives a 2nd count 16+ points');
       const ds = [];
       if (!l.problems.length || l.problems[0].d !== 1) add(id, -1, '追14 the 3D warm-up plays problem 1 with the counts shown: it should be the easiest kind (d 1, one straight line)');
@@ -1834,13 +1834,13 @@ function reversi(opt) {
   return out;
 }
 // (2026-11-24 第2期) checkers: the endgame course (e_kings・e_men・e_draw) — every legal move solved again from the endgame database
-// (checkers/tools/wasm.js loadSync: egdb4 probe, the positions it leaves out — a capture pending — opened by a short full-width search),
+// (board/checkers/tools/wasm.js loadSync: egdb4 probe, the positions it leaves out — a capture pending — opened by a short full-width search),
 // the step's shape, no near-duplicates across everything the game shows (lessons, warm-ups, puzzles, openings; the colour-swapped turn
 // too), the easy-to-hard order, CK_EG (the wrong moves' results the 3D words use) and チェッカニ's words for every move (lessons3d ckLsJa).
 const CK_DONE = new Set(['e_kings', 'e_men', 'e_draw']);
 let ckW = null;
 function ckExact() {
-  if (!ckW) ckW = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync();
+  if (!ckW) ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync();
   const W = ckW, E = W.E, memo = new Map();
   const val = (p, d) => { const k = p.spec().b + p.side; if (memo.has(k)) return memo.get(k);   // the side to move: 1 win, 0 draw, -1 loss (null: not resolved)
     const L = p.moves(); let r;
@@ -1853,22 +1853,22 @@ function ckExact() {
 function ckPool(fs, L) {
   const out = []; L.steps.forEach(s => { s.problems.forEach((p, j) => out.push([`${s.id} q${j + 1}`, p.s.b, p])); (s.ramp || []).forEach((r, j) => out.push([`${s.id} warm-up ${j + 1}`, r.s.b, r])); });
   const walk = (o, n) => { if (!o || typeof o !== 'object') return; if (o.s && typeof o.s.b === 'string') out.push([n, o.s.b, o]); for (const k in o) if (k !== 's') walk(o[k], n + '/' + k); };
-  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/puzzles.json'), 'utf8')), 'puzzle');
-  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/openings.json'), 'utf8')).sets.map(s => s.problems), 'opening');
+  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/puzzles.json'), 'utf8')), 'puzzle');
+  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/openings.json'), 'utf8')).sets.map(s => s.problems), 'opening');
   return out;
 }
 const ckFlip = b => [...b].reverse().map(c => ({ b: 'w', w: 'b', B: 'W', W: 'B' })[c] || c).join('');
 const ckDist = (a, b) => { const d = (x, y) => { let n = 0; for (let i = 0; i < 32; i++) if (x[i] !== y[i]) n++; return n; }; return Math.min(d(a, b), d(a, ckFlip(b))); };
 function checkers(opt) {
   const fs = require('fs'), vm = require('vm');
-  const L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/lessons.json'), 'utf8'));
+  const L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/lessons.json'), 'utf8'));
   const src = (opt && opt.src) || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const X = vm.runInNewContext('const CHECKERS = { data: null }; const xqPick = () => ""; const xqSn = () => []; const CK_WIN = 30000, CK_WINT = 29000;' + src.slice(src.indexOf('  const CKM = '), src.indexOf('  const CHECKERS = {')) + '\n;({ ckLsJa, ckLF, CK_EG, CK_DC, CKJ_LS, CHECKERS })', {});
   X.CHECKERS.data = { ls: L };
   const { E, moveVal, val } = ckExact(), out = [], only = opt && opt.only, add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑨ both versions score P.ok
-  const app = fs.readFileSync(path.join(ROOT, 'checkers/app.js'), 'utf8');
-  if (!/if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ checkers/app.js problemPoints does not score P.ok');
+  const app = fs.readFileSync(path.join(ROOT, 'board/checkers/app.js'), 'utf8');
+  if (!/if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ board/checkers/app.js problemPoints does not score P.ok');
   if (!/if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;/.test(src)) add('-', -1, '⑨ the 3D CHECKERS.points does not score P.ok');
   const pool = ckPool(fs, L), R = { 1: 'w', 0: 'd', '-1': 'l' };
   const plain = t => String(t).replace(/[\u0001\u0002]/g, '');
@@ -1948,11 +1948,11 @@ function checkers(opt) {
   // (2026-11-25 第2期 担当A) the basics b_move・b_jump・b_multi: every problem and warm-up, every move (tools/lesson-verify-ckbasic.js)
   require('./lesson-verify-ckbasic.js').verify({ E, W: ckW, X, L, pool, ckDist, only }).forEach(o => out.push(o));
   // (2026-11-24 担当A, 追42・追20) the puzzles: the words after a move off the solution — every wrong move × every reply (tools/lesson-verify-ckstray.js)
-  if (!only) require('./lesson-verify-ckstray.js').verify({ ck: ckW || (ckW = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync()) }).out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
+  if (!only) require('./lesson-verify-ckstray.js').verify({ ck: ckW || (ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync()) }).out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
   return out;
 }
 // (2026-11-24 第2期 追14) the checkers warm-ups of CK_DONE (lessons.json step.ramp, the 2D words in ja and チェッカニ's 3D lines in
-//   checkers/voice-crab-ja.js 'ramp:<id>/<j>/<f>'): explain — the marked move (hl → ok) is legal and keeps the lesson's result (①), the
+//   board/checkers/voice-crab-ja.js 'ramp:<id>/<j>/<f>'): explain — the marked move (hl → ok) is legal and keeps the lesson's result (①), the
 //   words say 「その一つ」 when more moves keep it, every claim is the board's (the number of moves that keep it, 勝ち / 引き分け, a king
 //   jumped next to the enemy king, a man about to be jumped that crowns, a double corner, the enemy man caught when it comes on, the
 //   crowning moves that only draw), and at least one board reason is given (⑧); try — P.ok = the moves that keep the result (①②), the
@@ -1960,7 +1960,7 @@ function checkers(opt) {
 function ckWarm(opt, L, E, X, val, moveVal, add, only) {
   const fs = require('fs');
   let V = (opt && opt.voice) || null;
-  if (!V) { const w = {}; try { new Function('window', fs.readFileSync(path.join(ROOT, 'checkers/voice-crab-ja.js'), 'utf8'))(w); } catch (e) {} V = ((w.I18N || {})['ja@crab']) || {}; }
+  if (!V) { const w = {}; try { new Function('window', fs.readFileSync(path.join(ROOT, 'board/checkers/voice-crab-ja.js'), 'utf8'))(w); } catch (e) {} V = ((w.I18N || {})['ja@crab']) || {}; }
   const ja = x => x == null ? '' : typeof x === 'string' ? x : String(x.ja || '');
   const N = t => { const k = '〇一二三四五六七八九'.indexOf(t); return k >= 0 ? k : +t; };
   L.steps.forEach(st => { const id = st.id; if (!CK_DONE.has(id) || (only && !only.has(id)) || !st.ramp) return;
@@ -2008,7 +2008,7 @@ function ckWarm(opt, L, E, X, val, moveVal, add, only) {
       }
     }); });
 }
-// (2026-11-24 第2期) tafl: the basics TF_DONE (b_move・b_cap・b_hostile), every problem with the rules (tafl/engine.js):
+// (2026-11-24 第2期) tafl: the basics TF_DONE (b_move・b_cap・b_hostile), every problem with the rules (board/tafl/engine.js):
 //   ①② P.ok = the goal set exactly (b_move: the king's slides to a non-corner edge square; b_cap: every capture, all against a piece
 //   or the king; b_hostile: every capture, each against a corner or the empty throne), best ∈ ok
 //   ③ ≥3 legal moves, ≥2 wrong ones, at most a third of the moves right; b_move: ≥2 king moves that stop short
@@ -2021,18 +2021,18 @@ function ckWarm(opt, L, E, X, val, moveVal, add, only) {
 //   ⑦⑧ タフリン's 3D words (atlas/lessons3d.js tfLsJa, run here) for every right move (the corner / throne it names, the number taken,
 //   縦と横) and for every wrong move (the king or not, a blocker on the way, a capture or not, a piece of yours taken next), the question
 //   and the hint (a corner / the throne named is in an answer)
-//   ⑨ the 2D (tafl/app.js problemPoints) and the 3D (TAFL.points) both score P.ok
+//   ⑨ the 2D (board/tafl/app.js problemPoints) and the 3D (TAFL.points) both score P.ok
 const TF_DONE = new Set(['b_move', 'b_cap', 'b_hostile', 'b_escape', 'b_kingcap', 'b_safe', 't_shield', 't_tuichi', 't_block', 't_fort', 't_encircle', 's_corner', 's_breakout', 's_squeeze', 'v_brandubh', 'v_tablut']);
 function tafl(opt) {
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'tafl/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'tafl/lessons.json'), 'utf8'));
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'tafl/puzzles.json'), 'utf8'));
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'tafl/app.js'), 'utf8');
+  const E = require(path.join(ROOT, 'board/tafl/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/tafl/lessons.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/tafl/puzzles.json'), 'utf8'));
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/tafl/app.js'), 'utf8');
   const X = vm.runInNewContext(src.slice(src.indexOf('  const TFM = '), src.indexOf('  const TAFL = {')) + '\n;({ tfLsJa, TFM })', { window: {} }), X_ = X;
   const out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
-  if (!/function problemPoints\(P, m\) \{\n  if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ tafl/app.js problemPoints does not score P.ok');
+  if (!/function problemPoints\(P, m\) \{\n  if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ board/tafl/app.js problemPoints does not score P.ok');
   if (!/points\(P, m\) \{[^\n]*\n      if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;/.test(src)) add('-', -1, '⑨ the 3D TAFL.points does not score P.ok');
-  { const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'tafl/i18n.js'), 'utf8'), { window: w }); const h = w.I18N.ja['ls.b_safe.hint'] || '';   // (b_safe: the ringed piece has wrong moves too)
+  { const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'board/tafl/i18n.js'), 'utf8'), { window: w }); const h = w.I18N.ja['ls.b_safe.hint'] || '';   // (b_safe: the ringed piece has wrong moves too)
     if (/から動かすと/.test(h)) add('b_safe', -1, `⑧ the 2D hint 「${h}」: not every move of the ringed piece is safe`); }
   const n = 11, F = E.geo('copenhagen').F, CORNER = i => !!(F[i] & 2), THRONE = i => !!(F[i] & 4), EDGE = i => !!(F[i] & 1);
   const { mFrom, mTo } = E, RC = i => [Math.floor(i / n), i % n];
@@ -2058,7 +2058,7 @@ function tafl(opt) {
   };
 
   // (2026-11-24 第2期) the N-move problems (b_escape: the king to a corner, b_kingcap: the king caught, P.n own moves against every
-  // defence). A solver of its own (the rules of tafl/engine.js): force(p, m, k) = after m, whatever the opponent plays, the goal comes
+  // defence). A solver of its own (the rules of board/tafl/engine.js): force(p, m, k) = after m, whatever the opponent plays, the goal comes
   // within k own moves (m counted). goal: the theme's win (a corner / the king captured), or any win (all = true: what the 2D / 3D
   // runner, engine.c puzzle(), accepts — so no move outside P.ok may win in time in any way).
   const solver = (me, all) => { const memo = new Map();
@@ -2223,7 +2223,7 @@ function tafl(opt) {
       if (said !== want && !(want === 'inside' && said === 'blocked' && !/立ちふさが|あいだに駒/.test(tx))) a(`⑦ ${x0}: 「${tx}」 says ${said}, the board: ${want}`);
       const k2 = tm.replace(/1本しか止め/g, '').match(/(\d+)(本|方向)/), A = f.C.get(P.best); if (A && k2 && +k2[1] !== A.routes) a(`⑧ ${x0}: 「${tm}」 — the right move opens ${A.routes}`); }
     return f.d * 10 - (P.ok || []).length; };   // (⑥ the ライチ traps, then fewer answers is harder)
-  { const st = L.steps.find(s => s.id === 't_tuichi'), w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'tafl/i18n.js'), 'utf8'), { window: w });
+  { const st = L.steps.find(s => s.id === 't_tuichi'), w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'board/tafl/i18n.js'), 'utf8'), { window: w });
     for (const lg of Object.keys(w.I18N)) { const h = w.I18N[lg]['ls.t_tuichi.hint'] || ''; if (/2つの辺|角に近い|two sides|near a corner/.test(h)) add('t_tuichi', -1, `⑧ the 2D hint (${lg}) 「${h}」: the two lines run both ways along one edge`); }
     (st && st.ramp || []).forEach((r, k) => { if (r.k !== 'try') return; const f = TU.tuichiFacts(E, { s: r.s, ok: r.ok, best: r.ok[0] }); f.bad.filter(b => /^[①②④]/.test(b)).forEach(b => add('t_tuichi', -1, `warm-up ${k + 1}: ${b}`));
       if (r.ok.length * 3 > f.all.length) add('t_tuichi', -1, `warm-up ${k + 1}: ③ ${r.ok.length} of ${f.all.length} moves are right`); }); }
@@ -2394,7 +2394,7 @@ function tafl(opt) {
   { const st = L.steps.find(s => s.id === 's_squeeze');
     if (st && st.diagram) { const D = st.diagram, p = E.Pos.from(D.s); (D.arrows || []).forEach(([fr, to]) => { const m = E.parse(p, fr + '-' + to); if (m == null) { add('s_squeeze', -1, `diagram: 追14 ${fr}-${to} is not legal`); return; }
       const f = SQ.squeezeFacts(E, { s: D.s, ok: [m], best: m }); f.bad.filter(b => /^①|^②|^④/.test(b)).forEach(b => add('s_squeeze', -1, `diagram: 追14 ${b}`)); }); }
-    const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'tafl/i18n.js'), 'utf8'), { window: w });
+    const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'board/tafl/i18n.js'), 'utf8'), { window: w });
     for (const lg of Object.keys(w.I18N)) { const T = w.I18N[lg]; for (const k of ['intro', 'goal', 'hint', 'why', 'ng']) { const x = T['ls.s_squeeze.' + k]; if (!x) add('s_squeeze', -1, `⑨ ${lg}: no ls.s_squeeze.${k}`); }
       if (/class="note"/.test(T['ls.s_squeeze.intro'] || '')) add('s_squeeze', -1, `⑨ ${lg}: the 2D intro still has the engine note`); } }
   // (2026-11-28 第2期 担当A) v_brandubh「ブランドゥブの王」(tools/lesson-verify-tfbrand.js): the attackers to move on the 7×7 board. ①②
@@ -2473,7 +2473,7 @@ function tafl(opt) {
   { const st = L.steps.find(s => s.id === 'v_tablut');
     if (st && st.diagram) { const D = st.diagram, p = E.Pos.from(D.s); (D.arrows || []).forEach(([fr, to]) => { const m = E.parse(p, fr + '-' + to); if (m == null) { add('v_tablut', -1, `diagram: 追14 ${fr}-${to} is not legal`); return; }
       const f = TB.tablutFacts(E, { s: D.s, ok: [m], best: m }); if (!f.goal.includes(m)) add('v_tablut', -1, `diagram: 追14 ${fr}-${to} does not force the escape`); }); }
-    const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'tafl/i18n.js'), 'utf8'), { window: w });
+    const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'board/tafl/i18n.js'), 'utf8'), { window: w });
     for (const lg of Object.keys(w.I18N)) { const ng = w.I18N[lg]['ls.v_tablut.ng'] || ''; if (lg === 'ja' && /ふさがれ/.test(ng)) add('v_tablut', -1, `⑧ the 2D ng (ja) 「${ng}」: after many wrong moves nothing is blocked (the king is caught / no line opens)`); if (!/\{x\}/.test(ng) || !/\{m\}/.test(ng)) add('v_tablut', -1, `⑧ the 2D ng (${lg}) misses {x} / {m}`); } }
   L.steps.forEach((st, si) => { const id = st.id; if (!TF_DONE.has(id) || (opt && opt.only && !opt.only.includes(id))) return;   // (opt.only: the mutation tests of one lesson)
     let prevD = -1, firstD = null;
@@ -3338,8 +3338,8 @@ function shogiOpen(opt) {
   }
   return out;
 }
-// (2026-11-24 第2期・担当B) tafl openings (tafl/openings.json, <game>/open): the plans of TFO_DONE (sets marked verified), every problem
-// with the engine (engine.wasm values(): exact values of every move, a full window each, deterministic) and the rules (tafl/engine.js):
+// (2026-11-24 第2期・担当B) tafl openings (board/tafl/openings.json, <game>/open): the plans of TFO_DONE (sets marked verified), every problem
+// with the engine (engine.wasm values(): exact values of every move, a full window each, deterministic) and the rules (board/tafl/engine.js):
 // ① the stored P.sc is the depth-6 values again (move by move) and P.best is on top; ② the moves scored 20 (= problemPoints) are the
 // same 1 to 3 at depth 5 and 6, the best of the rest 12 points or less at both; ③ 3+ legal moves, P.sc scores every legal move, at most
 // a third of them right; ④ P.mv replays from the start to the position, begins with the plan's own moves and the plan's side moves, the
@@ -3352,10 +3352,10 @@ function shogiOpen(opt) {
 let tfoX = null;
 function taflOpen(opt) {
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'tafl/engine.js')), CU = require(path.join(ROOT, 'tafl/tools/curate_openings.js'));
-  const OP = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'tafl/openings.json'), 'utf8'));
-  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'tafl/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'tafl/puzzles.json'), 'utf8'));
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'tafl/app.js'), 'utf8');
+  const E = require(path.join(ROOT, 'board/tafl/engine.js')), CU = require(path.join(ROOT, 'board/tafl/tools/curate_openings.js'));
+  const OP = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/tafl/openings.json'), 'utf8'));
+  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/tafl/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/tafl/puzzles.json'), 'utf8'));
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/tafl/app.js'), 'utf8');
   const out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   if (!tfoX) { const sl = (a, b) => src.slice(src.indexOf(a), src.indexOf(b)), line = a => src.slice(src.indexOf(a)).split('\n')[0] + '\n';
     tfoX = vm.runInNewContext(line('  const shSeed = ') + line('  const shPerm = ') + sl('  const xqSn = ', '  const xqJoin = ') + line('  const xqJoin = ') + sl('  const TFM = ', '  /* (2026-11-21 lesson loop) the tafl lessons in') + '\n;({ tfOpJaV, tfOpVoice, tfFacts, TFM })', {}); }
@@ -3453,7 +3453,7 @@ function taflOpen(opt) {
   return out;
 }
 // (2026-11-24 第2期・担当B) checkers openings (checkers/open): the practice problems of every named opening (CKO_DONE), the pool
-// chosen by checkers/tools/op_curate.js. ① the stored best is the engine's best again (a fresh search) and the stored values
+// chosen by board/checkers/tools/op_curate.js. ① the stored best is the engine's best again (a fresh search) and the stored values
 // cover every legal move, best first (a fresh search: depth 14, about 0.7 s); ② every other move scores 12 points or less in the 2D / 3D scoring (= problemPoints) — by the
 // stored values and by the fresh search; ③ 3+ legal moves, and 2+ moves besides the answer that do not drop a piece at once (the
 // answer is not just "the one move that does not hang a piece"); ④ the position is the opening's: its path replays legally from the
@@ -3467,11 +3467,11 @@ function taflOpen(opt) {
 const CKO_DONE = new Set(['cross', 'old14', 'alma', 'souter', 'fife', 'whilter', 'edinburgh', 'double', 'dcross', 'pioneer', 'denny', 'kelso', 'bristol', 'bcross', 'dundee', 'single', 'ayrshire', 'glasgow', 'laird']);   // (all 19; single・ayrshire・glasgow・laird 2026-11-25: at most 4 shots each)
 function checkersOpen(opt) {
   const fs = require('fs'), vm = require('vm');
-  if (!ckW) ckW = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync();
+  if (!ckW) ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync();
   const W = ckW, E = W.E, out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
-  const ckFresh = () => require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync();   // (a new instance: nothing left from other searches)
-  const O = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/openings.json'), 'utf8'));
-  const src = (opt && opt.src) || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'checkers/app.js'), 'utf8');
+  const ckFresh = () => require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync();   // (a new instance: nothing left from other searches)
+  const O = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/openings.json'), 'utf8'));
+  const src = (opt && opt.src) || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/checkers/app.js'), 'utf8');
   const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
   const line = a => src.slice(src.indexOf(a), src.indexOf('\n', src.indexOf(a)) + 1);
   const X = vm.runInNewContext(line('  const shSeed = ') + line('  const shPerm = ') + cut('  const xqSn = ', '  const XQ_TAIL = ') + cut('  const xqJoin = ', '  function xqOpJa(')
@@ -3490,7 +3490,7 @@ function checkersOpen(opt) {
   // the material the side to move wins by its forced captures, read to the end (an independent reading from ckFacts')
   const swing = (p, d) => { const c = p.caps(); if (!c.length || d > 12) return 0; let b = -99; for (const m of c) b = Math.max(b, E.popc(E.mCap(m)) - swing(p.clone().play(m), d + 1)); return b; };
   const net = (p, m) => E.popc(E.mCap(m)) - swing(p.clone().play(m), 0);
-  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/lessons.json'), 'utf8')), pool = ckPool(fs, L).filter(([n]) => !n.startsWith('opening'));
+  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/lessons.json'), 'utf8')), pool = ckPool(fs, L).filter(([n]) => !n.startsWith('opening'));
   O.sets.forEach(s => (s.problems || []).forEach((P, j) => pool.push([`opening ${s.id} ${j + 1}`, P.s.b, P])));
   const VAGUE = new Set(X.CKJ_OP.gap);
   const plain = t => String(t).replace(/[\u0001\u0002]/g, '');
@@ -3608,7 +3608,7 @@ function openLines(opt) {
       L[s.id] = ks; }
     cross('shogi', L); }
   { // tafl
-    const E = require(path.join(ROOT, 'tafl/engine.js')), O = (opt && opt.tafl) || J('tafl/openings.json'), L = {};
+    const E = require(path.join(ROOT, 'board/tafl/engine.js')), O = (opt && opt.tafl) || J('board/tafl/openings.json'), L = {};
     const SYM = [(r, c) => [r, c], (r, c) => [r, 10 - c], (r, c) => [10 - r, c], (r, c) => [10 - r, 10 - c], (r, c) => [c, r], (r, c) => [c, 10 - r], (r, c) => [10 - c, r], (r, c) => [10 - c, 10 - r]];
     const can = q => SYM.map(S => { let o = ''; const b = q.spec().b; for (let i = 0; i < 121; i++) { const [r, c] = S((i / 11) | 0, i % 11); o += b[r * 11 + c]; } return o; }).sort()[0] + q.turn;
     for (const g of O.sets) { let q = E.Pos.from(null, 'copenhagen'); const ks = [can(q)], defs = g.moves.split(' ');
@@ -3617,8 +3617,8 @@ function openLines(opt) {
       L[g.id] = ks; }
     cross('tafl', L); }
   { // checkers
-    if (!ckW) ckW = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync();
-    const E = ckW.E, O = (opt && opt.checkers) || J('checkers/openings.json'), L = {}, key = p => JSON.stringify(p.spec());
+    if (!ckW) ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync();
+    const E = ckW.E, O = (opt && opt.checkers) || J('board/checkers/openings.json'), L = {}, key = p => JSON.stringify(p.spec());
     for (const g of O.sets) { let p = E.Pos.from(null); const ks = [key(p)], named = []; { let q = E.Pos.from(null); for (const t of g.moves.split(' ')) { const m = E.parse(q, t); named.push(m); q.play(m); } }
       if (!named.every((m, k) => g.study.line[k] === m)) add(`checkers ${g.id}`, `④ the line does not begin with ${g.moves}`);
       for (const [k, m] of g.study.line.entries()) { if (!p.moves().includes(m)) { add(`checkers ${g.id}`, `① move ${k + 1} is not legal`); break; } p = p.clone().play(m); ks.push(key(p)); }
@@ -3636,8 +3636,8 @@ function openLines(opt) {
     cross('xiangqi', L); }
   return out;
 }
-// (2026-11-24 第2期・担当B) chess openings (chess/openings.json, chess/open): the problems of set.drill (picked by chess/tools/op_curate.js
-// from the pool of positions of strong games, cand: [uci, games]), each against the rules (chess/engine.js), the site's engine (chess/tools/
+// (2026-11-24 第2期・担当B) chess openings (board/chess/openings.json, chess/open): the problems of set.drill (picked by board/chess/tools/op_curate.js
+// from the pool of positions of strong games, cand: [uci, games]), each against the rules (board/chess/engine.js), the site's engine (board/chess/tools/
 // wasm.js analyze, node-limited = deterministic) and the stored game counts: ① the answer is the most played move, legal, within 40 of the
 // engine's best; ② played 30 times or more, the second move 36% of it or less (= 12 points or less in the 2D problemPoints and the 3D
 // CHESS.points, so no other move is right or "close"); ③ 3+ legal moves, 2+ other moves played, 2+ other moves within 80 of the best (a
@@ -3652,18 +3652,18 @@ function openLines(opt) {
 // ⑨ the 2D and the 3D score alike, and a move that is not right does not move on by itself in the 2D.
 let chW = null;
 function chessOpenCtx(OP) {
-  const fs = require('fs'), vm = require('vm'), E = require(path.join(ROOT, 'chess/engine.js'));
-  if (!chW) chW = require(path.join(ROOT, 'chess/tools/wasm.js'));
+  const fs = require('fs'), vm = require('vm'), E = require(path.join(ROOT, 'board/chess/engine.js'));
+  if (!chW) chW = require(path.join(ROOT, 'board/chess/tools/wasm.js'));
   const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const pre = src.slice(src.indexOf('  const shSeed = '), src.indexOf('  const shPerm = ')) + src.slice(src.indexOf('  const shPerm = '), src.indexOf('\n', src.indexOf('  const shPerm = ')));
   const X = vm.runInNewContext(pre + '\n' + src.slice(src.indexOf('  const CHJ_OP = {'), src.indexOf('  function chHits(')) + '\n;({ chFacts, chKind, chOpJa, chOpVoice, chStepNotesJa, CHJ_OP, CH_PN, CH_VAL, chBoard, chAtt, chMove })', { console });
-  OP = OP || JSON.parse(fs.readFileSync(path.join(ROOT, 'chess/openings.json'), 'utf8'));
+  OP = OP || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/chess/openings.json'), 'utf8'));
   const brd = fen => { const b = Array(64).fill('.'); String(fen).split(' ')[0].split('/').forEach((row, ri) => { let f = 0; for (const ch of row) { if (/\d/.test(ch)) f += +ch; else { b[(7 - ri) * 8 + f] = ch; f++; } } }); return b.join(''); };
   const swap = b => { let o = ''; for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) { const c = b[r * 8 + f]; o += c === '.' ? c : c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase(); } return o; };
   const dist = (a, b) => { let n = 0; for (let i = 0; i < 64; i++) if (a[i] !== b[i]) n++; return n; };
   const key = fen => fen.split(' ').slice(0, 3).join(' ');   // (the en passant square is written differently by the pool and the engine)
   // the fixed pool: lessons, warm-ups, puzzles and every position of every study line (追1)
-  const fixed = [], LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'chess/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'chess/puzzles.json'), 'utf8'));
+  const fixed = [], LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/chess/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/chess/puzzles.json'), 'utf8'));
   LS.steps.forEach(st => { (st.problems || []).forEach((q, j) => q.fen && fixed.push([`lesson ${st.id} ${j + 1}`, brd(q.fen)])); (st.ramp || []).forEach((q, j) => q.fen && fixed.push([`warm-up ${st.id} ${j + 1}`, brd(q.fen)])); if (st.diagram && st.diagram.fen) fixed.push([`lesson ${st.id} diagram`, brd(st.diagram.fen)]); });
   (PZ.levels || []).forEach(l => (l.puzzles || []).forEach((q, j) => fixed.push([`puzzle ${l.n} ${j + 1}`, brd(q.fen)])));
   Object.entries(PZ.old || {}).forEach(([k, q]) => fixed.push([`puzzle old ${k}`, brd(q.fen)]));
@@ -3680,7 +3680,7 @@ function chessOpenCtx(OP) {
   return { E, X, OP, brd, swap, dist, key, fixed, lineFens, reach, ana: {} };
 }
 const chessOpenD = P => { const f = P.fen.split(' '); return (+f[5] - 1) * 2 + (f[1] === 'b' ? 1 : 0) + 20 * ((P.cand[1] || [0, 0])[1] / P.cand[0][1]); };
-const chPts = (P, u) => { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; };   // (= chess/app.js problemPoints, the 3D CHESS.points)
+const chPts = (P, u) => { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; };   // (= board/chess/app.js problemPoints, the 3D CHESS.points)
 function chessOpenProblem(ctx, s, P, j, opt) {
   const { E, X } = ctx, out = [], a = m => out.push(m), A = (P.cand[0] || [])[0], pos = E.Pos.fromFEN(P.fen), L = pos.legal(), U = new Set(L.map(m => pos.uci(m)));
   // ①
@@ -3777,9 +3777,9 @@ function chessOpenSet(ctx, s, drill, picks) {
 }
 function chessOpen() {
   const fs = require('fs'), out = [], ctx = chessOpenCtx();
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'chess/app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/chess/app.js'), 'utf8');
   // ⑨ the same points in both; ⑥ the drill's order in both; 追3 a move that is not right does not go on by itself in the 2D
-  if (!app.includes('if (P._freq) { if (P._acc && P._acc.has(m)) return 20; const c = P._freq.get(m) || 0, top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }')) out.push({ step: '-', q: 0, msg: '⑨ chess/app.js problemPoints (freq) changed' });
+  if (!app.includes('if (P._freq) { if (P._acc && P._acc.has(m)) return 20; const c = P._freq.get(m) || 0, top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }')) out.push({ step: '-', q: 0, msg: '⑨ board/chess/app.js problemPoints (freq) changed' });
   if (!src.includes('if (P.cand) { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }')) out.push({ step: '-', q: 0, msg: '⑨ the 3D CHESS.points (cand) changed' });
   if (!app.includes('const pool = g.drill ? shuffle(g.drill.slice()).slice(0, 5).sort((a, b) => g.drill.indexOf(a) - g.drill.indexOf(b)).map(i => g.problems[i])')) out.push({ step: '-', q: 0, msg: '⑥ the 2D practice does not keep the drill order' });
   if (!src.includes('const probs = s.drill ? shuffle(s.drill.slice()).slice(0, 5).sort((a, b) => s.drill.indexOf(a) - s.drill.indexOf(b)).map(i => s.problems[i])')) out.push({ step: '-', q: 0, msg: '⑥ the 3D practice does not keep the drill order' });
@@ -4130,10 +4130,10 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
       for (const m of t.matchAll(/(['"`])((?:(?!\1)[^\n\\]|\\.)*)\1/g)) if (NEARX.test(m[2])) out.push({ step: g + '-pz.js', q: 0, msg: `追78 a puzzle line says the move was close or praises it 「${m[2].slice(0, 40)}」` }); } }
   // 追82 (2026-11-25 担当D): the 2D lesson's end heading when not passed (ls.failed 「もう一息！」「Almost!」…) is said only when one more
   // right answer (20 points) passes (n + 20 >= 75); below that the heading is ls.failedFar, which says in no language that it was close.
-  // Done: the list below (every game with ls.failed in its 2D lessons; reversi/opcourse.js — the openings course — is 担当B's 「追82 未確認」).
+  // Done: the list below (every game with ls.failed in its 2D lessons; board/reversi/opcourse.js — the openings course — is 担当B's 「追82 未確認」).
   { const fs = require('fs'), NEARF = /もう一息|もう少し|あと少し|あと一歩|惜し|Almost|Close|Casi|Presque|Quase|Fast!|Почти|Hampir|Az kaldı|조금만|아깝|再加把|差一|लगभग|थोड़ा|تقريب|اقترب|Por poco|Sedikit/;
     // (2026-11-25 05:20 担当A) checkers・chess・go・hex・morris・reversi・tafl・xiangqi too: their 2D lesson end (and the openings' practice in the same
-    //  function) — go's in learn.js, morris・reversi's in index.html; reversi/opcourse.js (the openings course) is 担当B's. The key may be in ' or ".
+    //  function) — go's in learn.js, morris・reversi's in index.html; board/reversi/opcourse.js (the openings course) is 担当B's. The key may be in ' or ".
     for (const g of (opt && opt.done80) || ['janggi', 'fanorona', 'konane', 'foxgeese', 'checkers', 'chess', 'go', 'hex', 'morris', 'reversi', 'tafl', 'xiangqi']) { const I80 = { konane: 'i18n-kn-more.js', foxgeese: 'i18n-fg-more.js' }[g] || 'i18n.js', A80 = { go: 'learn.js', morris: 'index.html', reversi: 'index.html' }[g] || 'app.js'; const app = (opt && opt.app80 && opt.app80[g]) || fs.readFileSync(path.join(ROOT, gameDir(g), A80), 'utf8'), i18 = (opt && opt.i18n80 && opt.i18n80[g]) || fs.readFileSync(path.join(ROOT, gameDir(g), I80), 'utf8');
       if (!/'ls\.failed'/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the lesson end heading ls.failed not found (moved?)' });
       const bare = [...app.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^n \+ 20 >= (75|need) \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim()));
@@ -4143,15 +4143,15 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
       bare.forEach(m => out.push({ step: g + '/' + A80, q: 0, msg: `追82 a lesson end heading not under n + 20 >= 75: ${m[0].slice(0, 60)}` }));
       const fa = [...i18.matchAll(/(["'])ls\.failedFar\1\s*:\s*(["'])((?:(?!\2).)*)\2/g)].map(m => [m[0], m[3]]); if (fa.length < 14) out.push({ step: g + '/' + I80, q: 0, msg: `追82 ls.failedFar in ${fa.length} of 14 languages` });
       fa.forEach(m => { if (NEARF.test(m[1])) out.push({ step: g + '/' + I80, q: 0, msg: `追82 ls.failedFar says it was close 「${m[1]}」` }); }); }
-    // (2026-11-25 05:50 担当B) reversi/opcourse.js — the openings course: its steps have 1〜5 problems (picks/poolOf), so 「one more right answer」 is
+    // (2026-11-25 05:50 担当B) board/reversi/opcourse.js — the openings course: its steps have 1〜5 problems (picks/poolOf), so 「one more right answer」 is
     //  20 points on the step's total: near = (sum + 20) on 20 × the number of problems reaches 75. The heading must be ls.failed only when near.
-    { const oc = (opt && opt.oc80) || fs.readFileSync(path.join(ROOT, 'reversi/opcourse.js'), 'utf8');
-      if (!/'ls\.failed'/.test(oc)) out.push({ step: 'reversi/opcourse.js', q: 0, msg: '追82 the openings course end heading ls.failed not found (moved?)' });
-      [...oc.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^near \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim())).forEach(m => out.push({ step: 'reversi/opcourse.js', q: 0, msg: `追82 the openings course end heading not under near: ${m[0].slice(0, 60)}` }));
-      if (!/near = Math\.round\(\(sum \+ 20\) \* 100 \/ \(20 \* L\.ks\.length\)\) >= 75/.test(oc)) out.push({ step: 'reversi/opcourse.js', q: 0, msg: '追82 the openings course: near is not 「one more right answer (20 points) passes」' });
+    { const oc = (opt && opt.oc80) || fs.readFileSync(path.join(ROOT, 'board/reversi/opcourse.js'), 'utf8');
+      if (!/'ls\.failed'/.test(oc)) out.push({ step: 'board/reversi/opcourse.js', q: 0, msg: '追82 the openings course end heading ls.failed not found (moved?)' });
+      [...oc.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^near \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim())).forEach(m => out.push({ step: 'board/reversi/opcourse.js', q: 0, msg: `追82 the openings course end heading not under near: ${m[0].slice(0, 60)}` }));
+      if (!/near = Math\.round\(\(sum \+ 20\) \* 100 \/ \(20 \* L\.ks\.length\)\) >= 75/.test(oc)) out.push({ step: 'board/reversi/opcourse.js', q: 0, msg: '追82 the openings course: near is not 「one more right answer (20 points) passes」' });
       // and its numbers: for every step size 1〜5 and every total, near ⇔ one more full answer passes (the far heading never on a step one answer from passing)
       for (let k = 1; k <= 5; k++) for (let sum = 0; sum <= 20 * k; sum++) { const n = Math.round(sum * 100 / (20 * k)), near = Math.round((sum + 20) * 100 / (20 * k)) >= 75;
-        if (n < 75 && near !== (Math.round(Math.min(20 * k, sum + 20) * 100 / (20 * k)) >= 75)) out.push({ step: 'reversi/opcourse.js', q: 0, msg: `追82 near wrong at ${k} problems, ${sum} points` }); } } }
+        if (n < 75 && near !== (Math.round(Math.min(20 * k, sum + 20) * 100 / (20 * k)) >= 75)) out.push({ step: 'board/reversi/opcourse.js', q: 0, msg: `追82 near wrong at ${k} problems, ${sum} points` }); } } }
   return out; }
 const N81_DONE = ['gomoku', 'amazons', 'checkers', 'chess', 'connect4', 'go', 'hex', 'mancala', 'morris', 'shogi', 'tafl', 'xiangqi', 'konane', 'fanorona'], N81_NO_RAMPUI = new Set(['amazons', 'hex']);
 function xiangqiOpen(opt) {
@@ -4310,7 +4310,7 @@ function dupkey89() {
 // right first moves (the shortest route) are a third of the piece's moves at most (before: the pawn 1 of 2, the king / knight 2 of 3 …)
 function chessDrill(opt) {
   const fs = require('fs'), vm = require('vm'), src = (opt && opt.src) || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
-  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'chess/lessons.json'), 'utf8')), out = [];
+  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/chess/lessons.json'), 'utf8')), out = [];
   const a = src.indexOf('  const CDQ = {'), f = src.indexOf('  function chDrillQs('), b = src.indexOf('\n  }\n', f) + 4;
   if (a < 0 || f < 0) return [{ step: '-', q: 0, msg: 'chDrillQs not found' }];
   const code = src.slice(a, b) + '\n;({ chDrillQs })';
@@ -4454,11 +4454,11 @@ function morrisBasic(opt) { return require('./lesson-verify-mmbasic.js').verify(
 // (2026-11-26 第2期 担当A) chess b_check・b_escape・b_mate — tools/lesson-verify-chbasic.js
 function chessBasic(opt) { return require('./lesson-verify-chbasic.js').verify(opt); }
 const GAMES = { pz88, dupkey89, chessDrill, chessBasic, morrisBasic, morris72, morrisTwelve, morrisSix, morrisSixDb, near53, goOpen, open67, plural58, backgammon, gomokuOpen, bgOpen, chessOpen, xiangqiOpen, reversiOpen, ur, senet, patolli, foxgeese, konane, ugolki, fanorona, agon, latrunculi, latrunculiLs, stray, hex, connect4, mancala, gomoku, dots, amazons, reversi, checkers, tafl, xiangqi, shogi, shogiOpen, taflOpen, checkersOpen, openLines, janggi, hexOpen };
-module.exports = GAMES; Object.defineProperty(GAMES, '_gm', { value: { gmForbid, gmTrap } }); GAMES.mancalaWords = mancalaWords; Object.assign(GAMES, { chessOpenCtx, chessOpenProblem, chessOpenSet, chessOpenD }); Object.defineProperty(GAMES, '_hex', { value: { deep1: hxDeep1, ctx: hxCtx, near: hxNear, problem: hxProblem, d: hxD, pts: hxPts, kind: (sp, m) => { const X = hxX(); return X.HXA.kind(X.HXA.facts(sp, m)); } } }); Object.defineProperty(GAMES, '_mc', { value: { topic: mcTopic } }); Object.defineProperty(GAMES, '_ck', { value: { ckExact, ckPool, ckDist } });   // (_ck: for checkers/tools/eg_lessons.js)   // (not a game of the CLI: the words pass alone, for tests)
+module.exports = GAMES; Object.defineProperty(GAMES, '_gm', { value: { gmForbid, gmTrap } }); GAMES.mancalaWords = mancalaWords; Object.assign(GAMES, { chessOpenCtx, chessOpenProblem, chessOpenSet, chessOpenD }); Object.defineProperty(GAMES, '_hex', { value: { deep1: hxDeep1, ctx: hxCtx, near: hxNear, problem: hxProblem, d: hxD, pts: hxPts, kind: (sp, m) => { const X = hxX(); return X.HXA.kind(X.HXA.facts(sp, m)); } } }); Object.defineProperty(GAMES, '_mc', { value: { topic: mcTopic } }); Object.defineProperty(GAMES, '_ck', { value: { ckExact, ckPool, ckDist } });   // (_ck: for board/checkers/tools/eg_lessons.js)   // (not a game of the CLI: the words pass alone, for tests)
 Object.defineProperty(GAMES, '_xqStray', { value: xqStray42 });   // (the xiangqi 追42 check alone, with a broken pzwhy for tests)
 if (require.main === module) {
   const a = process.argv.slice(2), games = (a.find(x => !x.startsWith('-')) || 'pz88,dupkey89,chessDrill,chessBasic,morrisBasic,near53,plural58,backgammon,reversiOpen,gomokuOpen,goOpen,open67,connect4,mancala,gomoku,dots,amazons,reversi,checkers,tafl,xiangqi,shogi,shogiOpen,taflOpen,checkersOpen,chessOpen,xiangqiOpen,openLines,janggi,foxgeese,konane,fanorona,agon,latrunculi,latrunculiLs,ugolki,hex,hexOpen,bgOpen').split(',');
   let bad = 0;
-  for (const g of games) { const f = GAMES[g]((g === 'hexOpen' || g === 'reversiOpen' || g === 'gomokuOpen') && a.includes('--deep') ? { deep: true } : undefined); if (!f.length) { console.log(`OK ${g}` + (g === 'morrisBasic' ? ' (モリス（ナイン）のはじめて b_place・b_mill・b_take・b_block・b_move・b_reopen・b_fly・b_win の①〜⑧・追4・追14・追45・追72：ルールで正解の集まり〈空いた交差点／ミルを作る全手／ミルで相手の2つ並びの駒を取る手／相手のただ1つのミルの点をふさぐ手／動かしてミルを作る全手／飛んでミルを作る全手／相手が負けになる全手／相手が入れずミルの点も生まれない、ミルの駒の開き方〉、2D の不正解の文の場合分け、エンジン（engine_simd.wasm＋evalnet）の深さ9と10で正解は20点・ほかは16点未満、16通りの対称で重なりなし、モリフクの文を全合法手で)' : g === 'chessBasic' ? ' (チェスのはじめて b_check・b_escape・b_mate・b_special・b_draw と戦術 capture・escape・mate1 の①〜⑧・追1・追2・追4・追17・追19・追27・追34・追45・追72：ルールで全合法手、b_escape は材料の読みとエンジン2回、ナイトンの文を全合法手の盤の事実で)' : g === 'chessDrill' ? ' (チェスの駒の動き8本：3D の★の問題を種を固定して生成、各3問・追72 正解は手の1/3以下)' : g === 'ugolki' ? ' (勝ち切りパズル全問の①〜⑨・追16・追65、tools/lesson-verify-ugolki.js ＋ 3D のレッスン（READY）全問の①〜⑨・追17・追27・追52、tools/lesson-verify-ugolki-ls.js)' : g === 'bgOpen' ? ' (バックギャモンの定跡 34項目99問の①〜⑨・追63（評価の誤差）・追53、3D の出し方どおり。⑤ レッスンと同じ盤だった10問はすべて2手目の問題 it.rq に（追90：言い回し全部を照合）)' : g === 'open67' ? ' (追67：tafl・checkers・xiangqi・shogi・chess・gomoku・reversi・hex・backgammon の定跡と connect4 の問題の局面が、どの本の見本の局面と同じでも、見本の手が正解（20点）に入っている。検証済みの本は NG、ほかは pending＝node tools/lesson-verify-op67.js --all)' : g === 'goOpen' ? ` (囲碁の定石・布石 ${require('./lesson-verify-goopen.js').DONE().join('・') || 'なし'} の①〜⑨・追4・追9。ほかの本は pending、--all で全問の不合格の内訳)` : g === 'gomokuOpen' ? ` (五目並べの定跡（珠型） ${require('./lesson-verify-gmopen.js').DONE().join('・') || 'なし'} の5問の①〜⑨・追1・追39・追53・追90。①は保存した2つの読みと net の最善で照合、--deep で読み直し)` : g === 'reversiOpen' ? ` (リバーシの定跡 ${[...require('./lesson-verify-rvopen.js').DONE].join('・') || 'なし'} の手順の外の5問の①〜⑨・追1・追43、全定跡の不正解の文の頭＝追53` + (a.includes('--deep') ? '。①②はエンジンで読み直し)' : '。①②は保存した2つの読みで照合、読み直しは --deep)') : g === 'xiangqiOpen' ? ` (シャンチーの定跡 ${JSON.parse(require('fs').readFileSync(path.join(ROOT, 'board/xiangqi/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id).join('・')} の①〜⑨・追3・追4・追5・追8・追9・追41。ほかの定跡は pending)` : g === 'chessOpen' ? ' (チェスの定跡の drill の①〜⑨・追3・追25。drill のない定跡は pending、プールの全問で追53・追66)' : g === 'connect4' ? ' (count/endwin の⑦⑧)' : g === 'patolli' ? ' (パトリの作り直したレッスン（v2：豆の確率・腕の先・上がり）の①〜⑧・追7・追16・追22・追23・追40。厳密な勝率は C で解き直し)' : g === 'senet' ? ' (セネトのレッスン9本（v2）の①〜⑧・追7・追16・追22・追23・追28・追36・追40・追47・追54・追59・追64。厳密な勝率は C で解き直し、水の家の選ぶ問題は engine.js で数え直し)' : g === 'backgammon' ? ' (選ぶ問題 shots・race の①〜⑨・追22・追23・追40・追54：36通りをルールで数え直し、誤答ごとの説明を14言語で)' : g === 'hex' ? ' (3D の準備13本：緑の印・半回転の try・説明と ほめ言葉の語が盤の事実・追1 準備の問題を本番で出さない)' : g === 'hexOpen' ? ` (ヘックスの定跡 ${JSON.parse(require('fs').readFileSync(path.join(ROOT, 'board/hex/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id).join('・') || 'なし'} の①〜⑨、全定跡の不正解の文の頭＝追53・16〜19点のほめ言葉＝追71` + (a.includes('--deep') ? '。①②はエンジンで2回読み直し、両方で合格＝追26・追84)' : '。①②は保存した2つの読みで照合、読み直しは --deep＝追26)') : g === 'foxgeese' ? ' (パズル全250問の①〜⑨・追6・追13・追16：厳密なソルバーで手数・正解の集まり・全段階の全不正解手の応手と文、2D の外れた手の文／3D のレッスン（狐：取れるガチョウ・続けて取る・2羽を同時に／ガチョウ：跳ばれない・閉じ込める・2手で閉じ込める）30問の①〜⑧・追3・追7・追16・追52・追70：正解の集まり・全合法手の盤の事実と14言語の文・ヒントの印)' : g === 'latrunculiLs' ? ' (ラトルンクリのレッスン7本35問の①〜⑨・追16・追17・追52・追66・追72：盤で数え直した正解の集まり＝ok（s_two はエンジンの goalGood とも一致）・ヒントの印が答えを1つに絞らない・8通りの対称と色の入れかえで4マス以内の重なりなし・d の易→難、全外れ手の文（board/latrunculi/ls-facts.js）を相手の応手まで盤で確かめ、14言語)' : g === 'latrunculi' ? ' (ラトルンクリのパズル全250問の①〜⑨・追16・追42・追56・追72・追88：厳密な読み（置換表つき、打ち切りなし）で手数ちょうど・正解の集まり＝ページの goalGood・テーマ（隅と辺・2個はさむを正解手の全部で）・8通りの対称と色の入れかえで4マス以内の重なりなし・段ごとの d の易→難、本手順の全段階の全外れ手×相手の goalReply のあと残り手数では取れない・latrunculi/pzwhy.js の文が盤の事実、14言語)' : g === 'konane' ? ' (コナネのパズル全問の①〜⑨・追13・追16・追56：厳密なソルバーで手数・正解の集まり・テーマ（止まる・続けて跳ぶ）を正解手の全部で・全段階の全不正解手の応手と文、2D の外れた手の文。レッスン（3D の READY）：跳び方を数え直して正解の集まり・全不正解手の盤の事実・ヒントの印・準備の手・14言語)' : g === 'janggi' ? ' (パズル全問・レッスン b_rook・b_horse・b_elephant・b_cannon・b_pawn・b_escape・b_mate1・t_capture・t_fork・t_check・t_defend・m_mate2・m_mate3・e_rook・e_pawn の①〜⑨・追19・追20・追24・追27・追31・追34・追38・追39・追42・追44・追51・追55・追60)' : g === 'ur' ? (require('fs').existsSync(require('path').join(process.env.UR_LUT_DIR || '/tmp/urlut', 'finkel.rgu')) ? ' (ウルのレッスン12本の①〜⑧・追7・追16)' : ' (ウルのレッスン12本の③〜⑧・追7・追16。①②は完全解析表なしで未照合＝追26)') : g === 'plural58' ? ' (全ゲームの3Dパズルの案内文 atlas/puzzles.js とシャンチーの外れた手の文 board/xiangqi/pzwhy.js、ウゴルキの外れた手の文 atlas/games/ugolki-pz.js・ugolki/i18n-ug-pzwhy.js の数すべて（{k}{n}{b}{s}{o}）、追61 の <game>/i18n.js pz.*（xiangqi・chess・hex・morris・connect4・reversi）：1になりうる数のとなりに複数形の語がない＝追58、前の動詞（quedan・restam・осталось）は大文字小文字を問わない＝追69、en・es・fr・pt・de・ru・hi・ar)' : g === 'pz88' ? ' (追88：2D の詰めパズル（<game>/app.js puzzleMove・blockMove）が外れた手を戻さない・正解の手を出さない・途中で pz.good を言わない（hex・fanorona、ほかは pending）、詰めヘックス全403問の全段階の全外れ手×守りの応手で 2D・3D の文が盤の事実（あと何個・残り何手・相手がつながった・止まらない）と合う。追91：3D の詰めパズルの途中の文 <X>.mid にほめ言葉なし（HXX、ほかは pending）)' : g === 'dupkey89' ? ' (追89：3D のレッスン・パズルの文とデータ（atlas/ls-*.js・games/*-pz.js・lessons3d.js・puzzles.js・lsvoice-ja.js・<game>/ls-facts.js）の1つの辞書に同じ鍵が2度ない＝あとの鍵が前のセリフを黙って上書きしない)' : g === 'near53' ? ' (3D の結果の見出し「いい手だね…」「いい線！」「おしい！」は10点以上だけ＝追53・追57・追66、0点の見出し TX.wrong は14言語とも「惜しい」と言わない、3D レッスン本文の不正解の文の頭 soft にも近さの語なし＝追73、3D パズルの外れた手の文（foxgeese・konane の -pz.js の ja、janggi・ugolki の -pz.js の全言語）にも＝追78、2D レッスンの不合格の見出し「もう一息」は あと1問で合格のときだけ（janggi・fanorona・konane・foxgeese・checkers・chess・go・hex・morris・reversi・tafl・xiangqi）＝追82、2D の準備の外れた手の文 rampUi.ng（gomoku・konane）＝追81)': g === 'openLines' ? ' (shogi・tafl・checkers・xiangqi の定跡の手順：①合法④名前の手・形⑤ほかの定跡と同じ手順・前半・行き着く先が同じでない＝追15)' : ` (${[...(g === 'gomoku' ? GM_DONE : g === 'dots' ? DT_DONE : g === 'amazons' ? AM_DONE : g === 'reversi' ? RV_DONE : g === 'checkers' ? CK_DONE : g === 'tafl' ? TF_DONE : g === 'xiangqi' ? XQ_DONE : g === 'shogi' ? SH_DONE : g === 'shogiOpen' ? SHO_DONE : g === 'checkersOpen' ? CKO_DONE : g === 'taflOpen' ? new Set(JSON.parse(require('fs').readFileSync(path.join(ROOT, 'tafl/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id)) : MC_DONE)].join('・')} の①〜⑧${g === 'xiangqi' ? '、詰め233問の外れた手の文＝追20・追42' : g === 'checkers' ? '、基本 b_move・b_jump・b_multi・b_king・b_safe・b_win とショット t_shot1・t_shot2・ただ一つの受け t_defend・決め手 t_best の全問・準備（lesson-verify-ckbasic.js）、詰めチェッカー527問の外れた手×全応手の文＝追20・追42・追58' : ''})`)); continue; }    bad += f.length; f.forEach(x => console.log(`NG ${g} ${x.step} q${x.q}: ${x.msg}`)); }
+  for (const g of games) { const f = GAMES[g]((g === 'hexOpen' || g === 'reversiOpen' || g === 'gomokuOpen') && a.includes('--deep') ? { deep: true } : undefined); if (!f.length) { console.log(`OK ${g}` + (g === 'morrisBasic' ? ' (モリス（ナイン）のはじめて b_place・b_mill・b_take・b_block・b_move・b_reopen・b_fly・b_win の①〜⑧・追4・追14・追45・追72：ルールで正解の集まり〈空いた交差点／ミルを作る全手／ミルで相手の2つ並びの駒を取る手／相手のただ1つのミルの点をふさぐ手／動かしてミルを作る全手／飛んでミルを作る全手／相手が負けになる全手／相手が入れずミルの点も生まれない、ミルの駒の開き方〉、2D の不正解の文の場合分け、エンジン（engine_simd.wasm＋evalnet）の深さ9と10で正解は20点・ほかは16点未満、16通りの対称で重なりなし、モリフクの文を全合法手で)' : g === 'chessBasic' ? ' (チェスのはじめて b_check・b_escape・b_mate・b_special・b_draw と戦術 capture・escape・mate1 の①〜⑧・追1・追2・追4・追17・追19・追27・追34・追45・追72：ルールで全合法手、b_escape は材料の読みとエンジン2回、ナイトンの文を全合法手の盤の事実で)' : g === 'chessDrill' ? ' (チェスの駒の動き8本：3D の★の問題を種を固定して生成、各3問・追72 正解は手の1/3以下)' : g === 'ugolki' ? ' (勝ち切りパズル全問の①〜⑨・追16・追65、tools/lesson-verify-ugolki.js ＋ 3D のレッスン（READY）全問の①〜⑨・追17・追27・追52、tools/lesson-verify-ugolki-ls.js)' : g === 'bgOpen' ? ' (バックギャモンの定跡 34項目99問の①〜⑨・追63（評価の誤差）・追53、3D の出し方どおり。⑤ レッスンと同じ盤だった10問はすべて2手目の問題 it.rq に（追90：言い回し全部を照合）)' : g === 'open67' ? ' (追67：tafl・checkers・xiangqi・shogi・chess・gomoku・reversi・hex・backgammon の定跡と connect4 の問題の局面が、どの本の見本の局面と同じでも、見本の手が正解（20点）に入っている。検証済みの本は NG、ほかは pending＝node tools/lesson-verify-op67.js --all)' : g === 'goOpen' ? ` (囲碁の定石・布石 ${require('./lesson-verify-goopen.js').DONE().join('・') || 'なし'} の①〜⑨・追4・追9。ほかの本は pending、--all で全問の不合格の内訳)` : g === 'gomokuOpen' ? ` (五目並べの定跡（珠型） ${require('./lesson-verify-gmopen.js').DONE().join('・') || 'なし'} の5問の①〜⑨・追1・追39・追53・追90。①は保存した2つの読みと net の最善で照合、--deep で読み直し)` : g === 'reversiOpen' ? ` (リバーシの定跡 ${[...require('./lesson-verify-rvopen.js').DONE].join('・') || 'なし'} の手順の外の5問の①〜⑨・追1・追43、全定跡の不正解の文の頭＝追53` + (a.includes('--deep') ? '。①②はエンジンで読み直し)' : '。①②は保存した2つの読みで照合、読み直しは --deep)') : g === 'xiangqiOpen' ? ` (シャンチーの定跡 ${JSON.parse(require('fs').readFileSync(path.join(ROOT, 'board/xiangqi/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id).join('・')} の①〜⑨・追3・追4・追5・追8・追9・追41。ほかの定跡は pending)` : g === 'chessOpen' ? ' (チェスの定跡の drill の①〜⑨・追3・追25。drill のない定跡は pending、プールの全問で追53・追66)' : g === 'connect4' ? ' (count/endwin の⑦⑧)' : g === 'patolli' ? ' (パトリの作り直したレッスン（v2：豆の確率・腕の先・上がり）の①〜⑧・追7・追16・追22・追23・追40。厳密な勝率は C で解き直し)' : g === 'senet' ? ' (セネトのレッスン9本（v2）の①〜⑧・追7・追16・追22・追23・追28・追36・追40・追47・追54・追59・追64。厳密な勝率は C で解き直し、水の家の選ぶ問題は engine.js で数え直し)' : g === 'backgammon' ? ' (選ぶ問題 shots・race の①〜⑨・追22・追23・追40・追54：36通りをルールで数え直し、誤答ごとの説明を14言語で)' : g === 'hex' ? ' (3D の準備13本：緑の印・半回転の try・説明と ほめ言葉の語が盤の事実・追1 準備の問題を本番で出さない)' : g === 'hexOpen' ? ` (ヘックスの定跡 ${JSON.parse(require('fs').readFileSync(path.join(ROOT, 'board/hex/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id).join('・') || 'なし'} の①〜⑨、全定跡の不正解の文の頭＝追53・16〜19点のほめ言葉＝追71` + (a.includes('--deep') ? '。①②はエンジンで2回読み直し、両方で合格＝追26・追84)' : '。①②は保存した2つの読みで照合、読み直しは --deep＝追26)') : g === 'foxgeese' ? ' (パズル全250問の①〜⑨・追6・追13・追16：厳密なソルバーで手数・正解の集まり・全段階の全不正解手の応手と文、2D の外れた手の文／3D のレッスン（狐：取れるガチョウ・続けて取る・2羽を同時に／ガチョウ：跳ばれない・閉じ込める・2手で閉じ込める）30問の①〜⑧・追3・追7・追16・追52・追70：正解の集まり・全合法手の盤の事実と14言語の文・ヒントの印)' : g === 'latrunculiLs' ? ' (ラトルンクリのレッスン7本35問の①〜⑨・追16・追17・追52・追66・追72：盤で数え直した正解の集まり＝ok（s_two はエンジンの goalGood とも一致）・ヒントの印が答えを1つに絞らない・8通りの対称と色の入れかえで4マス以内の重なりなし・d の易→難、全外れ手の文（board/latrunculi/ls-facts.js）を相手の応手まで盤で確かめ、14言語)' : g === 'latrunculi' ? ' (ラトルンクリのパズル全250問の①〜⑨・追16・追42・追56・追72・追88：厳密な読み（置換表つき、打ち切りなし）で手数ちょうど・正解の集まり＝ページの goalGood・テーマ（隅と辺・2個はさむを正解手の全部で）・8通りの対称と色の入れかえで4マス以内の重なりなし・段ごとの d の易→難、本手順の全段階の全外れ手×相手の goalReply のあと残り手数では取れない・latrunculi/pzwhy.js の文が盤の事実、14言語)' : g === 'konane' ? ' (コナネのパズル全問の①〜⑨・追13・追16・追56：厳密なソルバーで手数・正解の集まり・テーマ（止まる・続けて跳ぶ）を正解手の全部で・全段階の全不正解手の応手と文、2D の外れた手の文。レッスン（3D の READY）：跳び方を数え直して正解の集まり・全不正解手の盤の事実・ヒントの印・準備の手・14言語)' : g === 'janggi' ? ' (パズル全問・レッスン b_rook・b_horse・b_elephant・b_cannon・b_pawn・b_escape・b_mate1・t_capture・t_fork・t_check・t_defend・m_mate2・m_mate3・e_rook・e_pawn の①〜⑨・追19・追20・追24・追27・追31・追34・追38・追39・追42・追44・追51・追55・追60)' : g === 'ur' ? (require('fs').existsSync(require('path').join(process.env.UR_LUT_DIR || '/tmp/urlut', 'finkel.rgu')) ? ' (ウルのレッスン12本の①〜⑧・追7・追16)' : ' (ウルのレッスン12本の③〜⑧・追7・追16。①②は完全解析表なしで未照合＝追26)') : g === 'plural58' ? ' (全ゲームの3Dパズルの案内文 atlas/puzzles.js とシャンチーの外れた手の文 board/xiangqi/pzwhy.js、ウゴルキの外れた手の文 atlas/games/ugolki-pz.js・ugolki/i18n-ug-pzwhy.js の数すべて（{k}{n}{b}{s}{o}）、追61 の <game>/i18n.js pz.*（xiangqi・chess・hex・morris・connect4・reversi）：1になりうる数のとなりに複数形の語がない＝追58、前の動詞（quedan・restam・осталось）は大文字小文字を問わない＝追69、en・es・fr・pt・de・ru・hi・ar)' : g === 'pz88' ? ' (追88：2D の詰めパズル（<game>/app.js puzzleMove・blockMove）が外れた手を戻さない・正解の手を出さない・途中で pz.good を言わない（hex・fanorona、ほかは pending）、詰めヘックス全403問の全段階の全外れ手×守りの応手で 2D・3D の文が盤の事実（あと何個・残り何手・相手がつながった・止まらない）と合う。追91：3D の詰めパズルの途中の文 <X>.mid にほめ言葉なし（HXX、ほかは pending）)' : g === 'dupkey89' ? ' (追89：3D のレッスン・パズルの文とデータ（atlas/ls-*.js・games/*-pz.js・lessons3d.js・puzzles.js・lsvoice-ja.js・<game>/ls-facts.js）の1つの辞書に同じ鍵が2度ない＝あとの鍵が前のセリフを黙って上書きしない)' : g === 'near53' ? ' (3D の結果の見出し「いい手だね…」「いい線！」「おしい！」は10点以上だけ＝追53・追57・追66、0点の見出し TX.wrong は14言語とも「惜しい」と言わない、3D レッスン本文の不正解の文の頭 soft にも近さの語なし＝追73、3D パズルの外れた手の文（foxgeese・konane の -pz.js の ja、janggi・ugolki の -pz.js の全言語）にも＝追78、2D レッスンの不合格の見出し「もう一息」は あと1問で合格のときだけ（janggi・fanorona・konane・foxgeese・checkers・chess・go・hex・morris・reversi・tafl・xiangqi）＝追82、2D の準備の外れた手の文 rampUi.ng（gomoku・konane）＝追81)': g === 'openLines' ? ' (shogi・tafl・checkers・xiangqi の定跡の手順：①合法④名前の手・形⑤ほかの定跡と同じ手順・前半・行き着く先が同じでない＝追15)' : ` (${[...(g === 'gomoku' ? GM_DONE : g === 'dots' ? DT_DONE : g === 'amazons' ? AM_DONE : g === 'reversi' ? RV_DONE : g === 'checkers' ? CK_DONE : g === 'tafl' ? TF_DONE : g === 'xiangqi' ? XQ_DONE : g === 'shogi' ? SH_DONE : g === 'shogiOpen' ? SHO_DONE : g === 'checkersOpen' ? CKO_DONE : g === 'taflOpen' ? new Set(JSON.parse(require('fs').readFileSync(path.join(ROOT, 'board/tafl/openings.json'), 'utf8')).sets.filter(x => x.verified).map(x => x.id)) : MC_DONE)].join('・')} の①〜⑧${g === 'xiangqi' ? '、詰め233問の外れた手の文＝追20・追42' : g === 'checkers' ? '、基本 b_move・b_jump・b_multi・b_king・b_safe・b_win とショット t_shot1・t_shot2・ただ一つの受け t_defend・決め手 t_best の全問・準備（lesson-verify-ckbasic.js）、詰めチェッカー527問の外れた手×全応手の文＝追20・追42・追58' : ''})`)); continue; }    bad += f.length; f.forEach(x => console.log(`NG ${g} ${x.step} q${x.q}: ${x.msg}`)); }
   process.exit(bad ? 1 : 0);
 }

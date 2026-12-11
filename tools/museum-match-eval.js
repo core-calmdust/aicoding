@@ -1,6 +1,6 @@
 // 博物館「名局選」の形勢（2026-11-27 ユーザー: 形勢評価が出るといい）: every position of every game is read by the site's own engine
-// (chess/engine.js's JS search; shogi, xiangqi, go and checkers: their WebAssembly engines with the nets, as the pages' workers load them;
-// reversi: reversi/engine.js with its weights and book) and kept as the first side's chance of winning, 0–100
+// (board/chess/engine.js's JS search; shogi, xiangqi, go and checkers: their WebAssembly engines with the nets, as the pages' workers load them;
+// reversi: board/reversi/engine.js with its weights and book) and kept as the first side's chance of winning, 0–100
 // (White / 先手 / Red / Black in go), in atlas/museum/match-eval.js — window.MATCH_EVAL = { <game id>: { e: 'chess-hce' | 'shogi-nnue' | 'xiangqi-nnue' | 'go-net' | 'reversi-pattern' | 'checkers-nnue', ms, w: [ply 0 … n] } }.
 // Run: node tools/museum-match-eval.js [ms per position, default 600] [game ids…]   (games already there are kept; name ids to redo them)
 // (go: GO_VISITS=<playouts per position, default 160> instead of the time; runs for different games may go side by side)
@@ -12,7 +12,7 @@ const M = window.AtlasMatch, out = path.join(root, 'atlas/museum/match-eval.js')
 const prev = (() => { const w = {}; try { new Function('window', fs.readFileSync(out, 'utf8'))(w); } catch (e) {} return w.MATCH_EVAL || {}; })();
 const pct = x => Math.max(0, Math.min(100, Math.round(x * 100)));
 // the engines' scores (from the side to move) → the first side's chance, the usual logistic fits (chess: lichess's; shogi: 600 units ≈ ×e)
-const CH = require(path.join(root, 'chess/engine.js'));
+const CH = require(path.join(root, 'board/chess/engine.js'));
 const chessW = (cp, white) => { const v = white ? cp : -cp; if (Math.abs(v) > CH.MATET) return v > 0 ? 1 : 0; return 1 / (1 + Math.exp(-0.00368208 * v)); };
 // shogi (2026-11-27): the page's WebAssembly search with its NNUE (engine_simd_s1280.wasm + nnue-s1280.bin.gz, search v6), loaded as
 // the worker does (shogi/engine.js); the JS search cannot read that net. Scores from the side to move, sigmoid(v / 600) (MODEL_CARD.md).
@@ -84,15 +84,15 @@ function goEval(moves, n, komi) {   // moves: SGF points ('qd'; '': pass) → Bl
   return (wl + 1) / 2;
 }
 // checkers (2026-12-04): the page's WebAssembly search (engine_simd.wasm) with its NNUE (evalnet.bin.gz) and the 4-piece endgame database,
-// loaded as the page's worker does (checkers/tools/wasm.js); the deep search best(). A single legal move (a forced capture) is not searched: the value after it. The net's output is the logit of the expected score
+// loaded as the page's worker does (board/checkers/tools/wasm.js); the deep search best(). A single legal move (a forced capture) is not searched: the value after it. The net's output is the logit of the expected score
 // × its scale (the file's header, 35; a man ≈ 100), from the side to move; Black (the first side) moves first. Endgame databases up to 6 pieces.
 let ckX = null;
-const CK = require(path.join(root, 'checkers/engine.js'));
+const CK = require(path.join(root, 'board/checkers/engine.js'));
 function ckEval(moves, ms) {
   if (!ckX) {
-    ckX = require(path.join(root, 'checkers/tools/wasm.js')).loadSync(); const b = zlib.gunzipSync(fs.readFileSync(path.join(root, 'checkers/evalnet.bin.gz'))); ckX.K = new DataView(b.buffer, b.byteOffset, b.byteLength).getFloat32(24, true) || 35;
+    ckX = require(path.join(root, 'board/checkers/tools/wasm.js')).loadSync(); const b = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/checkers/evalnet.bin.gz'))); ckX.K = new DataView(b.buffer, b.byteOffset, b.byteLength).getFloat32(24, true) || 35;
     for (const f of ['egdb5.bin.gz', 'egdb6.bin.gz']) {   // (the 5- and 6-piece classes too, as the page's analysis on a computer loads them; above the memory in use)
-      const X = ckX.X, g = zlib.gunzipSync(fs.readFileSync(path.join(root, 'checkers', f))), dv = new DataView(g.buffer, g.byteOffset, g.byteLength), nc = dv.getUint32(4, true), o = 8 + nc * 8;
+      const X = ckX.X, g = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board', 'checkers', f))), dv = new DataView(g.buffer, g.byteOffset, g.byteLength), nc = dv.getUint32(4, true), o = 8 + nc * 8;
       const base = (X.memory.buffer.byteLength + 15) & ~15; X.memory.grow(Math.ceil((g.length + 65536) / 65536));
       new Uint8Array(X.memory.buffer, base, g.length - o).set(g.subarray(o));
       const mg = dv.getUint32(0, true), add = mg === 0x335A4B43 ? X.eg_addz3 : mg === 0x325A4B43 ? X.eg_addz : X.eg_add; let off = base;
@@ -107,12 +107,12 @@ function ckEval(moves, ms) {
   return { v: r.v, d: r.depth };
 }
 const ckW = (v, black) => { const s = black ? v : -v; if (Math.abs(s) > CK.WINT) return s > 0 ? 1 : 0; return 1 / (1 + Math.exp(-s / ckX.K)); };
-// reversi (2026-12-04): reversi/engine.js's analyze() with the site's weights (weights.bin.gz) and opening book (book.bin), WebAssembly
-// search (engine.wasm), as reversi/tools/opcourse-evals.js; the side to move's final disc difference → sigmoid(d / 6) (the opening
-// course's scale, reversi/opcourse.js); an exact solve (18 empties or fewer) is a sure result: 100 / 0 (50 for a draw).
+// reversi (2026-12-04): board/reversi/engine.js's analyze() with the site's weights (weights.bin.gz) and opening book (book.bin), WebAssembly
+// search (engine.wasm), as board/reversi/tools/opcourse-evals.js; the side to move's final disc difference → sigmoid(d / 6) (the opening
+// course's scale, board/reversi/opcourse.js); an exact solve (18 empties or fewer) is a sure result: 100 / 0 (50 for a draw).
 let RV = null;
 function rvEval(cells, side, ms) {
-  if (!RV) { RV = require(path.join(root, 'reversi/engine.js')); const raw = zlib.gunzipSync(fs.readFileSync(path.join(root, 'reversi/weights.bin.gz'))); RV.setWeights(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), 30); RV.setBook(fs.readFileSync(path.join(root, 'reversi/book.bin'))); }
+  if (!RV) { RV = require(path.join(root, 'board/reversi/engine.js')); const raw = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/reversi/weights.bin.gz'))); RV.setWeights(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), 30); RV.setBook(fs.readFileSync(path.join(root, 'board/reversi/book.bin'))); }
   RV.clearTT(); const L = RV.analyze(cells, side, { time: ms, exact: 18 }); let b = L[0]; for (const x of L) if (x.score > b.score) b = x;
   return b;
 }
@@ -174,7 +174,7 @@ for (const G of M.GAMES) {
     if (n && d[n] < 4) w[n] = w[n - 1]; for (let i = n - 1; i >= 0; i--) if (d[i] < 4) w[i] = w[i + 1];
     E[G.id] = { e: 'checkers-nnue', ms: MS, w };
   } else if (G.kind === 'reversi') {
-    const RL = require(path.join(root, 'reversi/tools/eng-lite.js')), sq = u => (u.charCodeAt(0) - 97) + (+u[1] - 1) * 8;
+    const RL = require(path.join(root, 'board/reversi/tools/eng-lite.js')), sq = u => (u.charCodeAt(0) - 97) + (+u[1] - 1) * 8;
     let c = RL.start(), s = 1;   // (1: Black, the first side)
     const at = () => {   // Black's chance in the position c with s to move (a side with no move passes; neither: the discs decide)
       let t = s; if (!RL.legal(c, t).length) t = 3 - t;

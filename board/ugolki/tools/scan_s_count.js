@@ -13,7 +13,7 @@
 //        the warm-up words from ugolki/tools/ramp_s_count.json)
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 const E = require('../engine.js'); E.setRule('c33');
 const V = require(path.join(ROOT, 'tools/lesson-verify-ugolki-ls.js'));
 const real = p => p.moves().filter(m => m !== E.PASS);

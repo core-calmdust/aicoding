@@ -5,7 +5,7 @@
 //   node konane/tools/fix_puzzles.js raw1.jsonl [raw2.jsonl …]
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 const V = require(path.join(ROOT, 'tools/lesson-verify-konane.js'));
 const E = require('../engine.js');
 const FILE = path.join(__dirname, '..', 'puzzles.json');

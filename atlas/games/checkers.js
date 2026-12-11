@@ -1,12 +1,12 @@
 /* =====================================================================
    Checkers (English draughts) on the portal.
    · The board card (levels, sides, modes): level names = the game's 15 kyu … 5 dan
-     (checkers/i18n.js), ratings = the game's RT_LV (checkers/app.js).
+     (board/checkers/i18n.js), ratings = the game's RT_LV (board/checkers/app.js).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D table itself with the full
-     game's rules and AI — ../checkers/engine.js on the page (legal moves, forced
+     game's rules and AI — ../board/checkers/engine.js on the page (legal moves, forced
      captures, multi-jumps, kinging, repetition / 40-move draws) and the same file as a
      Worker (WebAssembly search + learned evaluation + endgame databases, levels 1..20),
-     asked exactly as checkers/app.js asks it ({ type:'think', start, moves, level }).
+     asked exactly as board/checkers/app.js asks it ({ type:'think', start, moves, level }).
      ctx.mode 'pvp': two players take turns on one device (Black first, at the bottom).
      Board and pieces: atlas/models/checkers.js (lacquer board in a black lacquer frame, gold and
      silver turned-metal checkers; Black = gold, White = silver).
@@ -14,7 +14,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../checkers/', VER = '?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm';   // same file / version as checkers/index.html → shared cache
+  const BASE = '../board/checkers/', VER = '?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm';   // same file / version as board/checkers/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.CheckersEngine) return Promise.resolve(window.CheckersEngine);
@@ -25,7 +25,7 @@
       document.head.appendChild(s);
     }));
   }
-  // the game's own words (checkers/i18n.js): colours, forced capture, game-end reasons
+  // the game's own words (board/checkers/i18n.js): colours, forced capture, game-end reasons
   const TX = {
     ja: { n: ['黒', '白'], turn: '{p}の番', win: '{p}の勝ち', must: '取れる駒があるときは、必ず取らなければなりません（光っている駒）', stuck: 'その駒は動けません', path: 'どのルートで取るか、途中のマスから順にタップしてください', none: '駒をすべて取った', block: '動ける駒がない', rep: '同じ局面が3回', forty: '40手ルールで引き分け', king: 'キング！', jump: '連続取り！' },
     en: { n: ['Black', 'White'], turn: '{p} to move', win: '{p} wins', must: 'When you can capture you must capture (the glowing pieces)', stuck: 'That piece cannot move', path: 'Tap the landing squares one by one to choose the jump route', none: 'All pieces captured', block: 'No piece can move', rep: 'Threefold repetition', forty: 'Draw by the 40-move rule', king: 'King!', jump: 'Multi-jump!' },
@@ -358,7 +358,7 @@
 
     /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-14): a position from the puzzles / lessons, no AI; the caller judges each move
        (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver and the evaluation come from the game's worker, asked as
-       checkers/app.js asks them ({ type: 'puzzle' | 'analyze' | 'think', start, moves }). Marks: squares (frames, gold rings) and
+       board/checkers/app.js asks them ({ type: 'puzzle' | 'analyze' | 'think', start, moves }). Marks: squares (frames, gold rings) and
        arrows along a move's path — the 3D board has no square numbers, so the guide names moves by their marks. ---------- */
     let pzOn = false, pzW = null, pzJ = 0;
     const pzMk = new TH.Group(); board.add(pzMk);

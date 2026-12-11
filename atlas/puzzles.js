@@ -1,6 +1,6 @@
 /* =====================================================================
    Puzzles on the 3D table (2026-11-10) — chess (mates and tactics) and shogi (詰将棋)
-   The same problems as the full games (../chess/puzzles.json, ../shogi/tsume.json), played on the portal's
+   The same problems as the full games (../board/chess/puzzles.json, ../shogi/tsume.json), played on the portal's
    3D board, with the rules tour's guide character asking for the move and reacting to it. The progress is the
    full game's own (same localStorage keys), so a puzzle solved here is solved there too, and the other way round.
    Simplified judging (the full games use their engines more):
@@ -198,7 +198,7 @@
     for (let j = v[1]; j <= v[3]; j++) for (let i = v[0]; i <= v[2]; i++) { const ch = S[j * N + i]; if (ch === 'b' || ch === 'w') o += `<circle cx="${X(i).toFixed(1)}" cy="${Y(j).toFixed(1)}" r="${(k * .46).toFixed(1)}" fill="${ch === 'b' ? '#1d1f26' : '#fbf7ec'}"${ch === 'b' ? '' : ' stroke="#9a917c" stroke-width=".6"'}/>`; }
     return o + '</svg>';
   };
-  // checkers (2026-11-14): a position { b: 32 chars '.bBwW', side } on a small 8×8 board, the side to move at the bottom (checkers/app.js miniSVG)
+  // checkers (2026-11-14): a position { b: 32 chars '.bBwW', side } on a small 8×8 board, the side to move at the bottom (board/checkers/app.js miniSVG)
   window.AtlasMini.checkers = spec => {
     const b = spec && spec.b ? String(spec.b) : '', fl = !spec || spec.side !== 2;   // (Black to move: Black's rows at the bottom)
     let o = '<svg viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="5" fill="#1a1410"/>';
@@ -276,7 +276,7 @@
     G.pts.forEach((_, q) => { const c = b[q]; o += c === '1' || c === '2' ? `<circle cx="${X(q)}" cy="${Y(q)}" r="4.6" fill="${c === '1' ? '#e8b923' : '#d9dde3'}" stroke="${c === '1' ? '#8a6410' : '#6c7380'}" stroke-width=".9"/>` : `<circle cx="${X(q)}" cy="${Y(q)}" r="1.6" fill="#5a3a1a"/>`; });
     return o + '</svg>';
   };
-  // hnefatafl (2026-11-15): a tafl/puzzles.json spec { v, b: n² chars '.adk', side } on a small board (throne and corners marked)
+  // hnefatafl (2026-11-15): a board/tafl/puzzles.json spec { v, b: n² chars '.adk', side } on a small board (throne and corners marked)
   window.AtlasMini.tafl = spec => {
     const b = spec && spec.b ? String(spec.b) : '', n = Math.round(Math.sqrt(b.length)) || 11, c = 80 / n, mid = n >> 1, edge = spec && (spec.v === 'tablut' || spec.v === 'tawlbwrdd');
     let o = '<svg viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="5" fill="#4a2c18"/><rect x="2" y="2" width="80" height="80" fill="#d6ad74"/>';
@@ -426,8 +426,8 @@
   /* ---------- the two collections: problems, records ---------- */
   const BOOK = {
     chess: {
-      // chess/app.js: PZ_STORE 'aicoding-chess-puzzles' { "L-j": stars } (old saves: true = ★3), PZ_LAST, PUZZLES.old["L-j"] (pzSlot)
-      url: '../chess/puzzles.json?v=20261021f', KEY: 'aicoding-chess-puzzles', LAST: 'aicoding-chess-pz-last', data: null,
+      // board/chess/app.js: PZ_STORE 'aicoding-chess-puzzles' { "L-j": stars } (old saves: true = ★3), PZ_LAST, PUZZLES.old["L-j"] (pzSlot)
+      url: '../board/chess/puzzles.json?v=20261021f', KEY: 'aicoding-chess-puzzles', LAST: 'aicoding-chess-pz-last', data: null,
       sv: x => x === true ? 3 : (+x || 0),
       slot(i, j, pr) { const D = this.data, k = i + '-' + j, o = D.old && D.old[k]; if (!o) return { P: D.levels[i].puzzles[j], rk: k }; return pr[k] != null ? { P: o, rk: k } : { P: D.levels[i].puzzles[j], rk: k + '~2' }; },
       recs(i, pr) { return this.data.levels[i].puzzles.map((_, j) => this.sv(pr[this.slot(i, j, pr).rk])); },
@@ -500,10 +500,10 @@
     guide: '../images/atlas/av/marble-1.webp',
     daily: null,
   };
-  // reversi/index.html: 'reversi-emerald-puzzles' { "<level id>:<k>": stars, _v: 2, '@o:'/'@n:' markers }; puzzleData.old["<id>:<k>"] = a
+  // board/reversi/index.html: 'reversi-emerald-puzzles' { "<level id>:<k>": stars, _v: 2, '@o:'/'@n:' markers }; puzzleData.old["<id>:<k>"] = a
   // slot's previous content, kept by players who already met it (pzUseOld); PZ_LAST = the level index
   BOOK.reversi = {
-    url: '../reversi/puzzles.json?v=5', KEY: 'reversi-emerald-puzzles', LAST: 'reversi-pz-last', data: null,
+    url: '../board/reversi/puzzles.json?v=5', KEY: 'reversi-emerald-puzzles', LAST: 'reversi-pz-last', data: null,
     sv: x => x === true ? 3 : x === 'h' ? 2 : (+x || 0),
     pr() { const pr = store.get(this.KEY, {}); if (!pr._v) { for (const k of Object.keys(pr)) { const x = pr[k]; pr[k] = x === 'h' ? 2 : x ? 3 : 0; } pr._v = 2; } return pr; },
     at(i, j, pr) { const lv = this.data.levels[i], k = lv.id + ':' + j, O = this.data.old || {}; const old = O[k] && (pr['@o:' + k] || (!pr['@n:' + k] && k in pr)); return { P: old ? O[k] : lv.puzzles[j], rk: k, old: !!O[k] && old }; },
@@ -517,7 +517,7 @@
     save(p, stars) { const pr = this.pr(); pr[p.rk] = Math.max(this.sv(pr[p.rk]), stars); store.set(this.KEY, pr); store.set(this.LAST, String(p.i)); },
   };
   // the set list's look (atlas/app.js puzzleSheet, 2026-11-11): chapters (the full game's レベル別・テーマ別・特選 with their
-  // texts), each set's icon (reversi/index.html PZI) and a small board of its first problem
+  // texts), each set's icon (board/reversi/index.html PZI) and a small board of its first problem
   const RV_CAT = {"ja":{"level":["レベル別","空きマスの数で分けた基本コース。入門の2マスから超名人の18マスまで、少しずつ読みを長くしよう。"],"theme":["テーマ別","終盤の考え方ごとの問題集。偶数理論・パス・X打ちなど、テーマを意識して解こう。"],"unique":["ユニーク","意外な一手、大逆転、全滅、対称形…ひと味ちがう問題と傑作選。"]},"en":{"level":["By level","The core course by number of empty squares — from 2 empties up to 18, read a little further at each step."],"theme":["By theme","Puzzles grouped by endgame idea — parity, passes, X/C squares and more. Solve with the theme in mind."],"unique":["Specials","Surprising moves, comebacks, wipe-outs, symmetric shapes… unusual problems and the masterpieces."]},"zh":{"level":["按级别","按空格数分级的基础课程。从入门的2格到超名人的18格，一步步算得更远。"],"theme":["按主题","按残局思路分类的题集：奇偶理论、跳过、X位等，带着主题去解吧。"],"unique":["特色题","意外的一手、大逆转、全歼、对称形……别具一格的题目与精选佳作。"]},"ko":{"level":["레벨별","빈칸 수로 나눈 기본 코스. 입문의 2칸부터 초명인의 18칸까지 조금씩 수읽기를 늘려 가자."],"theme":["테마별","종반의 사고방식별 문제집. 짝수 이론·패스·X 두기 등 테마를 의식하며 풀어 보자."],"unique":["유니크","의외의 한 수, 대역전, 전멸, 대칭형… 색다른 문제와 걸작선."]},"es":{"level":["Por nivel","El curso básico por número de casillas vacías: de 2 a 18, calcula un poco más en cada paso."],"theme":["Por tema","Problemas agrupados por idea de final: paridad, pases, casillas X/C y más. Resuélvelos pensando en el tema."],"unique":["Especiales","Jugadas sorprendentes, remontadas, barridas, formas simétricas… problemas distintos y las obras maestras."]},"fr":{"level":["Par niveau","Le parcours de base selon le nombre de cases vides : de 2 à 18, calculez un peu plus loin à chaque étape."],"theme":["Par thème","Problèmes classés par idée de finale : parité, passes, cases X/C, etc. Résolvez-les en pensant au thème."],"unique":["Spéciaux","Coups surprenants, retournements, anéantissements, formes symétriques… des problèmes à part et les chefs-d’œuvre."]},"pt":{"level":["Por nível","O curso básico pelo número de casas vazias — de 2 até 18, calcule um pouco mais a cada etapa."],"theme":["Por tema","Problemas agrupados por ideia de final — paridade, passes, casas X/C e mais. Resolva pensando no tema."],"unique":["Especiais","Lances surpreendentes, viradas, varridas, formas simétricas… problemas diferentes e as obras-primas."]},"de":{"level":["Nach Stufe","Der Grundkurs nach Anzahl leerer Felder – von 2 bis 18, rechne mit jeder Stufe etwas weiter."],"theme":["Nach Thema","Aufgaben nach Endspiel-Ideen sortiert – Parität, Passen, X/C-Felder und mehr. Löse sie mit dem Thema im Kopf."],"unique":["Besondere","Überraschende Züge, Aufholjagden, Komplett-Auslöschungen, Symmetrien… besondere Aufgaben und die Meisterwerke."]},"hi":{"level":["स्तर अनुसार","ख़ाली ख़ानों की संख्या के अनुसार मूल कोर्स — 2 से 18 तक, हर क़दम पर थोड़ा आगे तक पढ़ें।"],"theme":["विषय अनुसार","एंडगेम के विचारों के हिसाब से पहेलियाँ — पैरिटी, पास, X/C ख़ाने और भी। विषय ध्यान में रखकर हल करें।"],"unique":["ख़ास","चौंकाने वाली चालें, वापसी, सफ़ाया, सममित आकृतियाँ… अलग तरह की पहेलियाँ और उत्कृष्ट कृतियाँ।"]},"ar":{"level":["حسب المستوى","الدورة الأساسية حسب عدد الخانات الفارغة: من 2 إلى 18، احسب أبعد قليلًا في كل خطوة."],"theme":["حسب الموضوع","ألغاز مجمّعة حسب فكرة النهاية: التكافؤ والتمرير ومربعات X/C وغيرها. حُلّها وأنت تفكر في الموضوع."],"unique":["مميزة","نقلات مفاجئة، قلب الطاولة، إبادة، أشكال متناظرة… ألغاز مختلفة والروائع."]},"ru":{"level":["По уровню","Основной курс по числу пустых полей — от 2 до 18: на каждом шаге считаем чуть дальше."],"theme":["По теме","Задачи по идеям эндшпиля — чётность, пасы, поля X/C и другое. Решайте, держа тему в уме."],"unique":["Особые","Неожиданные ходы, камбэки, полный разгром, симметричные формы… необычные задачи и шедевры."]},"zh-TW":{"level":["依程度","依空格數排列的基本課程 — 從空2格到18格，每一步多算一點。"],"theme":["依主題","依殘局觀念分類的題目 — 奇偶、Pass、X/C位等。邊想主題邊解題。"],"unique":["特選","出人意料的一手、逆轉、全滅、對稱形…獨特的題目與名作。"]},"id":{"level":["Per level","Kursus inti menurut jumlah petak kosong — dari 2 hingga 18, hitung sedikit lebih jauh di tiap tahap."],"theme":["Per tema","Soal dikelompokkan menurut ide akhir permainan — paritas, pas, petak X/C, dan lainnya. Pecahkan dengan mengingat temanya."],"unique":["Spesial","Langkah mengejutkan, comeback, sapu bersih, bentuk simetris… soal tak biasa dan mahakarya."]},"tr":{"level":["Seviyeye göre","Boş kare sayısına göre temel kurs — 2'den 18'e kadar, her adımda biraz daha ileri okuyun."],"theme":["Temaya göre","Oyun sonu fikirlerine göre gruplanmış bulmacalar — parite, pas, X/C kareleri ve dahası. Temayı aklınızda tutarak çözün."],"unique":["Özel","Şaşırtıcı hamleler, geri dönüşler, silip süpürmeler, simetrik şekiller… sıra dışı sorular ve başyapıtlar."]}};
   const RV_ICO = {
   level: '<path d="M3 20h5v-5h5v-5h5V5h3"/>', theme: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.4"/>', unique: '<path d="M12 3l2.2 6.3L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-1.7z"/>',
@@ -595,17 +595,17 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: (T.sub && (T.sub[lang] || T.sub.en)) || '', board: P ? 'go:' + JSON.stringify({ s: window.AtlasMini.goSpec(P.s), v: P.view || goView(window.AtlasMini.goSpec(P.s)) }) : '' }; },
     guide: '../images/atlas/g-stone.webp',
   };
-  /* ---------- checkers (2026-11-14): checkers/puzzles.json (詰めチェッカー 500: 10 courses × 50 "win / win material in N"), the full
+  /* ---------- checkers (2026-11-14): board/checkers/puzzles.json (詰めチェッカー 500: 10 courses × 50 "win / win material in N"), the full
      game's records 'aicoding-checkers-puzzles' { '<theme>-<j>': stars } with its replaced slots (puzzles.json old / cut: pzSlot) and
-     the v2 → v3 move of old records (pzMigrate), the last course 'aicoding-checkers-pz-last'. Texts: checkers/i18n.js (a sandbox). */
+     the v2 → v3 move of old records (pzMigrate), the last course 'aicoding-checkers-pz-last'. Texts: board/checkers/i18n.js (a sandbox). */
   const CK_V2 = /^(win[1-5]|shot2|shot3|shot22|ekings|emen)-\d+$/;
   BOOK.checkers = {
-    url: '../checkers/puzzles.json?v=20261104a', KEY: 'aicoding-checkers-puzzles', LAST: 'aicoding-checkers-pz-last', data: null, I: null,
+    url: '../board/checkers/puzzles.json?v=20261104a', KEY: 'aicoding-checkers-puzzles', LAST: 'aicoding-checkers-pz-last', data: null, I: null,
     ICO: { Step: '<path d="M12 21V11M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>', Tac: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', End: '<path d="M3 9l4.5 3.5L12 6l4.5 6.5L21 9l-2 9H5z"/>' },
     prep(d) { d.levels = d.themes; return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
     sv: x => x === true ? 3 : (+x || 0),
-    pr() {   // = checkers/app.js pzProgress + pzMigrate (records of the v2 courses moved to the slot now holding the same position)
+    pr() {   // = board/checkers/app.js pzProgress + pzMigrate (records of the v2 courses moved to the slot now holding the same position)
       const pr = store.get(this.KEY, {}) || {}, M = this.data && this.data.mig, olds = Object.keys(pr).filter(k => CK_V2.test(k));
       if (!M || !olds.length) return pr;
       const frozen = store.get('aicoding-checkers-pz-old-2026-10-21', null), bak = store.get(this.KEY + '-v2', {}) || {};
@@ -714,8 +714,8 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'am:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/frog-0.webp',
   };
-  /* ---------- hnefatafl (2026-11-15): tafl/puzzles.json (themes: escape the king in N · capture the king in N; Copenhagen, Brandubh,
-     Tablut), progress = the full game's ('aicoding-tafl-puzzles' { '<theme>-<j>': stars }). Texts: tafl/i18n.js (a sandbox). */
+  /* ---------- hnefatafl (2026-11-15): board/tafl/puzzles.json (themes: escape the king in N · capture the king in N; Copenhagen, Brandubh,
+     Tablut), progress = the full game's ('aicoding-tafl-puzzles' { '<theme>-<j>': stars }). Texts: board/tafl/i18n.js (a sandbox). */
   /* ---------- mancala (2026-11-16): board/mancala/puzzles.json v3 (cats × rule sets → themes; kinds: pick · turn · end), progress = the full
      game's ('aicoding-mancala-v1-puzzles' { '<theme>-<j>': stars }). The portal's categories are the rule sets (the full game's rule tabs).
      Texts: board/mancala/i18n.js + i18n-pz.js (a sandbox). */
@@ -757,7 +757,7 @@
     ar: { hi: 'أنا خنفوس الجواهر! عُدَّ البذور وابحث عن أفضل نثر.', mid: 'رائع! بقي {n}.' },
   };
   BOOK.tafl = {
-    url: '../tafl/puzzles.json?v=2', KEY: 'aicoding-tafl-puzzles', LAST: 'aicoding-tafl-pz-last', data: null, I: null,
+    url: '../board/tafl/puzzles.json?v=2', KEY: 'aicoding-tafl-puzzles', LAST: 'aicoding-tafl-pz-last', data: null, I: null,
     ICO: { Esc: '<path d="M4 20V4h16"/><path d="M9 15l6-6M11 9h4v4"/>', Cap: '<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>', Var: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>' },
     prep(d) { d.levels = d.themes; return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -783,7 +783,7 @@
     ICO: { Win: '<circle cx="12" cy="12" r="3"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/>', Tac: '<path d="M5 19L19 5M14 5h5v5"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/foxgeese/i18n-fg.js?v=10'), ld('../board/foxgeese/i18n-fg-more.js?v=15')]).then(([d, a, b]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/foxgeese/i18n-fg.js?v=11'), ld('../board/foxgeese/i18n-fg-more.js?v=16')]).then(([d, a, b]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -805,14 +805,14 @@
   };
   /* ---------- kōnane (2026-11-24 担当C): board/konane/puzzles.json ("win in N": leave the opponent without a jump — w1…w5, the themes stop
      and chain; board/konane/app.js puzzleMove), the full game's records 'aicoding-konane-puzzles' { '<theme>-<j>': stars }. Texts:
-     board/konane/i18n-kn.js + i18n-kn-more.js (a sandbox, over the I18N the page builds from checkers/i18n.js); on the 3D table
+     board/konane/i18n-kn.js + i18n-kn-more.js (a sandbox, over the I18N the page builds from board/checkers/i18n.js); on the 3D table
      パパモー's words (atlas/games/konane-pz.js AtlasKonanePz). Checked by tools/lesson-verify-konane.js. ---------- */
   BOOK.konane = {
     url: '../board/konane/puzzles.json?v=6', KEY: 'aicoding-konane-puzzles', LAST: 'aicoding-konane-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/konane/i18n-kn.js?v=3'), ld('../board/konane/i18n-kn-more.js?v=3-l14n')]).then(([d, a, b]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/konane/i18n-kn.js?v=4'), ld('../board/konane/i18n-kn-more.js?v=3-l14nm')]).then(([d, a, b]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -874,7 +874,7 @@
     ICO: { Step: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', End: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/agon/i18n-ag.js?v=2lv'), ld('../board/agon/i18n-ag-more.js?v=2lv-l14n')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/agon/i18n-ag.js?v=2lvm'), ld('../board/agon/i18n-ag-more.js?v=2lv-l14n')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -904,7 +904,7 @@
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/latrunculi/i18n-lt.js?v=7'), ld('../board/latrunculi/i18n-lt-more.js?v=8')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/latrunculi/i18n-lt.js?v=8'), ld('../board/latrunculi/i18n-lt-more.js?v=9')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -934,7 +934,7 @@
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Def: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/breakthrough/i18n-bt.js?v=1')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/breakthrough/i18n-bt.js?v=2')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -962,7 +962,7 @@
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/uttt/i18n-ut.js?v=2'), ld('../board/uttt/i18n-ut-more.js?v=3')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/uttt/i18n-ut.js?v=3'), ld('../board/uttt/i18n-ut-more.js?v=3')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -987,7 +987,7 @@
     ICO: { Step: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', End: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/ugolki/i18n-ug.js?v=4lv'), ld('../board/ugolki/i18n-ug-more.js?v=4lv'), ld('../board/ugolki/i18n-ug-eu.js?v=4lvn'), ld('../board/ugolki/i18n-ug-hiar.js?v=4lv-l14'), ld('../board/ugolki/i18n-ug-pzwhy.js?v=2')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/ugolki/i18n-ug.js?v=4lvm'), ld('../board/ugolki/i18n-ug-more.js?v=4lvm'), ld('../board/ugolki/i18n-ug-eu.js?v=4lvn'), ld('../board/ugolki/i18n-ug-hiar.js?v=4lv-l14'), ld('../board/ugolki/i18n-ug-pzwhy.js?v=2')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -1343,7 +1343,7 @@
   const DAILY = P0.DAILY;
   function dailyPick(id, which) {
     const B = BOOK[id], now = new Date(), date = ymd(now), wd = now.getDay(), day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
-    if (id === 'reversi') {   // (reversi/index.html dailyPick: Mon–Tue level 2, Wed–Thu 3, Fri–Sat 4, Sun 5)
+    if (id === 'reversi') {   // (board/reversi/index.html dailyPick: Mon–Tue level 2, Wed–Thu 3, Fri–Sat 4, Sun 5)
       const D = B.data; if (!D || D.levels.length < 5) return null;
       const li = wd === 0 ? 4 : wd <= 2 ? 1 : wd <= 4 ? 2 : 3;
       let h = day * 2654435761 >>> 0; h ^= h >>> 15;
@@ -1388,7 +1388,7 @@
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: L, j: (h >>> 0) % D.themes[L].puzzles.length };
     }
-    if (id === 'checkers' || id === 'hex' || id === 'amazons' || id === 'tafl') {   // (tafl/app.js too; checkers/app.js · board/hex/app.js · board/amazons/app.js dailyPick: a course per weekday)
+    if (id === 'checkers' || id === 'hex' || id === 'amazons' || id === 'tafl') {   // (board/tafl/app.js too; board/checkers/app.js · board/hex/app.js · board/amazons/app.js dailyPick: a course per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
@@ -1405,7 +1405,7 @@
       const y0 = new Date(now.getFullYear(), 0, 0), k = Math.floor((new Date(date + 'T00:00:00') - y0) / 864e5) % 366, L = which === 'd2' ? D.easy : D.list;
       return L && L[k] ? { date, P: L[k], easy: which === 'd2' } : null;
     }
-    if (id === 'chess') {   // (chess/app.js dailyPick)
+    if (id === 'chess') {   // (board/chess/app.js dailyPick)
       const D = B.data; if (!D || D.levels.length < 4) return null;
       const T = D.levels.map((x, i) => x.kind === 'line' ? i : -1).filter(i => i >= 0);
       const L = T.length >= 5 ? [3, T[0], T[1], T[2], T[2], T[3], T[4]][wd] : (wd >= 1 && wd <= 2 ? 1 : wd >= 3 && wd <= 4 ? 2 : 3);
@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../puzzle/peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../board/morris/i18n.js?v=20261116-p61', '../board/morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../board/janggi/i18n.js?v=8').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../puzzle/peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../board/checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../board/morris/i18n.js?v=20261116-p61', '../board/morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../board/tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../board/checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../board/janggi/i18n.js?v=8').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -1832,14 +1832,14 @@
        solution: an obvious mistake (out of the area, hopeless, or the last move) is taken back at once; otherwise the defender answers and the
        player goes on until the count is used up (★2 at best). The defender plays the longest resistance (pass when it has nothing). */
     const goPick = list => { let b = null; for (const e of list) { const v = e.need === 0 ? 99 : e.need; if (!b || v > b.v) b = { m: e.m, v }; } return b ? b.m : pz().pass(); };
-    /* 詰めチェッカー (= checkers/app.js puzzleMove, PZBook v2): a move off the solution is not stopped at once — the defender answers
+    /* 詰めチェッカー (= board/checkers/app.js puzzleMove, PZBook v2): a move off the solution is not stopped at once — the defender answers
        with the engine's move and the player goes on until the count is used up; reaching the goal within it still counts (★2). An obvious
        mistake (losing at once, a free piece while a correct move gives none, the goal out of reach) is taken back with the right move
        shown. Moves are named by their arrows on the board (no square numbers on the 3D board). */
     const ckLead = (q, me) => q.count(me) - q.count(3 - me);
     const ckReached = (p, q) => q.status() === -1 || (p.g > 0 && !q.hasCaps() && ckLead(q, p.me) - p.base >= p.g);
     const SPM = k => ctx.lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の矢印の手' : '赤い矢印の手') + '\u0002' : `<i class="ls-spot ${k}"></i>`;
-    function ckReq(p, n, defend, mvs, at) {   // the solver (checkers/app.js mateReq: the gain still missing when the lead has changed on the way)
+    function ckReq(p, n, defend, mvs, at) {   // the solver (board/checkers/app.js mateReq: the gain still missing when the lead has changed on the way)
       let goal = p.g; const q = at || pz().pos();
       if (goal && !defend && q) goal = Math.max(1, goal - (ckLead(q, p.me) - p.base));
       return pz().puzzle(n, defend, goal, p.base, mvs);
@@ -1852,7 +1852,7 @@
       }
       return false;
     }
-    function ckBlunder(p, before, m, list, left) {   // (= checkers/app.js pzBlunder)
+    function ckBlunder(p, before, m, list, left) {   // (= board/checkers/app.js pzBlunder)
       const good = list.filter(x => x.need > 0 && x.need <= left), after = before.clone().play(m);
       if (after.status() !== 0) return null;
       if (after.moves().some(x => after.clone().play(x).status() === -1)) return 'lose';
@@ -1860,7 +1860,7 @@
       if (left - 1 >= 1 && left - 1 <= 2 && ckCoop(p, after, left - 1, { n: 200000 }) === false) return 'reach';
       return null;
     }
-    async function ckDefence(list) {   // the longest resistance; ties broken by the engine's value (checkers/app.js pzDefence)
+    async function ckDefence(list) {   // the longest resistance; ties broken by the engine's value (board/checkers/app.js pzDefence)
       const sc = e => e.need === 0 ? 99 : e.need < 0 ? 50 : e.need, top = Math.max(...list.map(sc)), tied = list.filter(e => sc(e) === top);
       if (tied.length < 2) return tied[0].m;
       const an = await pz().analyze(500), v = m => { const e = an.find(x => x.m === m); return e ? e.v : -1e9; };
@@ -1869,7 +1869,7 @@
     const ckPick = (list, left) => { let b = null; for (const e of list || []) if (e.need > 0 && e.need <= left && (!b || e.need < b.need)) b = e; return b && b.m; };
     function ckOut(p) { p.failed = true; p.state = 'fail'; streak = 0; chime(false); say(fill(CA.out, { n: p.n }) + ' ' + (line('retry') || X.retry)); buttons(); }
     /* (2026-11-24 担当A, 追42・追20) after a move off the solution the defender's reply is drawn as a red arrow and チェッカニ says what it
-       did on the board (jumped and took / crowned / saved the threatened piece / moved — checkers/pzwhy.js) and, from the solver, whether
+       did on the board (jumped and took / crowned / saved the threatened piece / moved — board/checkers/pzwhy.js) and, from the solver, whether
        the goal is still there in the moves left (checked by tools/lesson-verify-ckstray.js: every wrong move × every reply). */
     let ckJ = 0;
     async function ckStray(p, mid, r) {
@@ -2123,7 +2123,7 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
-    /* 詰めタフル (= tafl/app.js puzzleMove / pzBlunder, PZBook v2): "escape the king in N" / "capture the king in N" — a move off the
+    /* 詰めタフル (= board/tafl/app.js puzzleMove / pzBlunder, PZBook v2): "escape the king in N" / "capture the king in N" — a move off the
        solution is played on (the opponent answers with the engine's move) until N is used up; reaching the goal within it still counts
        (★2). An obvious mistake (the opponent wins with its very next move) or the last move missing is taken back with the right move
        shown. Moves are named by their marks (no coordinates on the 3D board). */
@@ -2310,7 +2310,7 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
-    async function tfAuto(p) {   // 答え: the solver's line for both sides (tafl/app.js pzAnswer)
+    async function tfAuto(p) {   // 答え: the solver's line for both sides (board/tafl/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(B.tx('pz.showing', ctx.lang));
       for (let step = 0; step < 24; step++) {
         if (p !== cur || stopped) return;
@@ -2962,7 +2962,7 @@
       }
       pz().mark(null); p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
-    async function ckAuto(p) {   // 答え: the stored first move, then the solver's best line for both sides (checkers/app.js pzAnswer)
+    async function ckAuto(p) {   // 答え: the stored first move, then the solver's best line for both sides (board/checkers/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(B.tx('pz.showing', ctx.lang));
       for (let step = 0; step < 24; step++) {
         if (p !== cur || stopped) return;
@@ -3302,7 +3302,7 @@
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)))].map(q => [q, 'ring'])); say(fgT(p, 'pz.hintText') || X.hintSay); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'tf') {   // the pieces that start a solution (gold rings), not the whole move (tafl/app.js pzHint)
+      if (p.kind === 'tf') {   // the pieces that start a solution (gold rings), not the whole move (board/tafl/app.js pzHint)
         p.state = 'busy'; buttons(); const L = await pz().puzzle(p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length) return; const E = pz().engine();
         p.hinted = true; pz().mark([...new Set(good.map(x => E.mFrom(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
@@ -3312,7 +3312,7 @@
         const good = (L || []).filter(x => p.block ? x.need === 0 : x.need > 0 && x.need <= p.n - p.used); if (!good.length) return;
         p.hinted = true; pz().mark(good.slice(0, 3).map(x => [x.m, 'ring'])); say(B.tx(p.block ? 'pz.hintBlock' : 'pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'ck') {   // the pieces to move (gold rings), not the whole move (checkers/app.js pzHint)
+      if (p.kind === 'ck') {   // the pieces to move (gold rings), not the whole move (board/checkers/app.js pzHint)
         p.state = 'busy'; buttons(); const L = await ckReq(p, p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const E = pz().engine(), good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length || !E) return;
         p.hinted = true; pz().mark([...new Set(good.map(x => E.mFrom(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;

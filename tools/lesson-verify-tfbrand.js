@@ -1,12 +1,12 @@
 'use strict';
-// (2026-11-28 第2期 担当A) tafl v_brandubh「ブランドゥブの王」: the facts of one problem, read with the rules (tafl/engine.js, brandubh 7×7:
+// (2026-11-28 第2期 担当A) tafl v_brandubh「ブランドゥブの王」: the facts of one problem, read with the rules (board/tafl/engine.js, brandubh 7×7:
 // the king is taken by 2 (an attacker or an empty corner on the far side) unless he stands on or next to the throne — then all 4 sides
 // must be attackers or the throne). The attackers to move, one move takes the king. brandFacts(E, P) → { p, all, goal (every move that
 // takes the king), kind ('two' = against an attacker, 'corner' = against a corner, 'four' = the king next to the throne, all 4 sides),
 // C (per wrong move: why = 'throne' a 2-sided sandwich that does not take him next to the throne / 'adj' next to the king, the far side
 // open / 'far' not next to the king; esc = the king reaches a corner at once after it; cap = a defender takes an attacker at once
 // (capm: the moved one)), ring (the moves of the answers' man), d (the near-misses: wrong moves next to the king), bad (①②③④) }.
-// Used by tools/lesson-verify.js tafl and by the maker (tafl/tools/mk-brand.js).
+// Used by tools/lesson-verify.js tafl and by the maker (board/tafl/tools/mk-brand.js).
 const n = 7, TH = 24;
 const RC = i => [Math.floor(i / n), i % n];
 const inB = (r, c) => r >= 0 && c >= 0 && r < n && c < n;

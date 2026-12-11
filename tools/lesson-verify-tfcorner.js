@@ -1,12 +1,12 @@
 'use strict';
-// (2026-11-27 第2期 担当A) tafl s_corner「角を固める」: the facts of one problem, read with the rules (tafl/engine.js).
+// (2026-11-27 第2期 担当A) tafl s_corner「角を固める」: the facts of one problem, read with the rules (board/tafl/engine.js).
 // The attackers to move, the king with no open line yet, but (were the defenders to move) a corner reached within his 2 moves. The answer
 // puts an attacker on one of the corner's three blockade squares (the diagonal c1・b2・a3 and the like). cornerFacts(E, P) → { all, C (per
 // move: res, esc1 = the defender wins at once after it, f2 = the defender forces a corner within his 2 moves (how: 'tuichi' a king move to
 // two lines / 'king' a king move to one line nobody can shut / 'taken' the king takes the blocker / 'other'), blk = it lands on a blockade
 // square), goal (the moves after which the king cannot reach a corner within 2: the lesson's question), wrong, blks (the moves onto a
 // blockade square), d (the blockade moves that still lose: the near-misses) } and the faults (①②③④ and what the words lean on).
-// Used by tools/lesson-verify.js tafl and by the maker (tafl/tools/mk-corner.js).
+// Used by tools/lesson-verify.js tafl and by the maker (board/tafl/tools/mk-corner.js).
 const n = 11;
 // the corner-blockade squares (Copenhagen 11×11): for each corner the three squares two steps from it (c1・b2・a3 for a1)
 const BLOCK = new Map([[2, 0], [12, 0], [22, 0], [8, 10], [20, 10], [32, 10], [88, 110], [100, 110], [112, 110], [98, 120], [108, 120], [118, 120]]);

@@ -1,9 +1,9 @@
 'use strict';
-// (2026-11-26 第2期 担当A) tafl t_tuichi「トゥイチ（逃げ道を2本）」: the facts of one problem, read with the rules (tafl/engine.js).
+// (2026-11-26 第2期 担当A) tafl t_tuichi「トゥイチ（逃げ道を2本）」: the facts of one problem, read with the rules (board/tafl/engine.js).
 // tuichiFacts(E, P) → { all, C (per move: king?, win now, routes = the king's open lines to a corner after it, forced = every attacker
 // reply leaves the defender a corner escape at once, the attacker's wins / blocks after it), goal (the forced moves), wrong, d (the king's
 // wrong moves that open one line: the ライチ near-misses), kd (the king's wrong moves) } and the faults (①②③④⑦ of the board).
-// Used by tools/lesson-verify.js tafl and by the maker (tafl/tools/mk-tuichi.js).
+// Used by tools/lesson-verify.js tafl and by the maker (board/tafl/tools/mk-tuichi.js).
 const n = 11;
 function tuichiFacts(E, P) {
   const p = E.Pos.from(P.s), me = p.turn, F = p.G.F, all = p.moves(), bad = [], CORNER = i => !!(F[i] & 2), EDGE = i => !!(F[i] & 1);

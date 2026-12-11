@@ -460,7 +460,7 @@ static u8 ttAge;
 #define PL_TT_BITS TTM_BITS
 #define PL_TT_USED(w, c) ((w) >> 56)
 #define PL_TT_SCORE(w, c) (!((w) >> 56) ? -1000 : (int)(i8)((w) >> 32) - ((((w) >> 48) & 255) != ttAge ? 16 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 static inline int ttLoad(const Pos *p, int *m, int *d, int *v, int *f) {
   u64 w, c;
   if (plttFind((u64)p->h1 << 32 | p->h2, p->h1, &w, &c)) { *v = (int16_t)(w & 0xFFFF); *m = (int)((w >> 16) & 0x7FFF); *d = (i8)(w >> 32); *f = (int)((w >> 40) & 3); return 1; }
@@ -495,7 +495,7 @@ typedef int Move;   // (a move is an int here)
 #define PL_SP_FIELDS \
   i8 b[24], hand[3], cnt[3]; u32 bb[3]; int side, quiet; u32 h1, h2; int repLen, nrep; u32 rep[SP_HK];   /* the position */ \
   u8 red[SP_MV];                                                          /* the moves' late move reduction */
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 // the busy marks' key of a position: its slot from h2 (as before Praline), the rest of the key to compare
 static inline u64 busyK(const Pos *p) { return (u64)p->h2 << 32 | p->h1; }
 static void ybwCheck(void) {
@@ -777,7 +777,7 @@ static void spIdleReset(int fresh) {   // mt_idle: a helper's search state (fres
     for (int i = 0; i < (MAXPLY + 8) * 2; i++) killer[i] = -1;
   }
 }
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #undef stopFlag
 #endif
 

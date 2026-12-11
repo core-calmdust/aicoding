@@ -38,7 +38,7 @@ const probe = () => {
   return out;
 };
 (async () => {
-  const b = await chromium.launch(); const ROOT = path.join(__dirname, '..', '..'), BASE = base || 'http://layout.test/';
+  const b = await chromium.launch(); const ROOT = path.join(__dirname, '..', '..', '..'), BASE = base || 'http://layout.test/';
   const MT = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
   const serve = ctx => base ? null : ctx.route(/^http:\/\/layout\.test\//, r => { let u = decodeURIComponent(new URL(r.request().url()).pathname); if (u.endsWith('/')) u += 'index.html'; const f = path.join(ROOT, u); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, body: fs.readFileSync(f), contentType: MT[path.extname(f)] || 'application/octet-stream' }); });
   const problems = []; let checks = 0;

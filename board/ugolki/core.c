@@ -122,7 +122,7 @@ static int ttGen, sv3T = 0;   // sv3T: search v3 (mode 2) — the bucket table w
 #define PL_TT_IN TTB
 #define PL_TT_USED(w, c) ((w) >> 63)
 #define PL_TT_SCORE(w, c) (!((w) >> 63) ? -1000 : (int)(signed char)((w) & 255) - ((c) != (u64)ttGen ? 8 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 static int tlook(u32 h1, u32 h2, int *d, int *f, int *v, int *m, int *ply) {
   if (PLT) { u64 a, c; if (!plttFind((u64)h1 | (u64)h2 << 32, h1, &a, &c)) return 0;
     if (!(a >> 63) || ((a >> 49) & 0x3FFF) != (h2 & 0x3FFF)) return 0;
@@ -500,7 +500,7 @@ typedef int Move;
 #define SP_HK 600
 #define PL_SP_FIELDS P pos; int rhn; short lg[SP_MV]; u32 rh1[SP_HK], rh2[SP_HK]; short acc[2][NN_H];
 #define stopFlag stopF
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 static TLS double tEnd = 1e300;
 static inline void mtCheck(void) {
   if (now() > tEnd || nodes > nodeLimit || __atomic_load_n(&gStop, __ATOMIC_RELAXED)) stopF = 1;
@@ -649,7 +649,7 @@ static void spCutoff(const SPt *s, int i) { if (s->ply >= 0 && s->ply < MAXPLY) 
 static inline int spTop(void) { return 0; }
 static void waitCheck(void) { SIM_IDLE(); mtCheck(); }
 static void spIdleReset(int fresh) { nodes = 0; tEnd = 1e300; nodeLimit = 1e300; if (fresh) for (int i = 0; i < MAXPLY; i++) killers[i] = 0; }
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #endif
 __attribute__((export_name("search"))) int csearch(int d, int a, int b, int ply) {
   P *p = &ST[0];

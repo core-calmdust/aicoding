@@ -1239,8 +1239,8 @@ body .info-line{font-size:12.5px}
 <script src="../../shared/tick.js?v=2l14"></script>
 <script src="i18n-online.js?v=l14-hb1"></script>
 <script src="firebase-config.js?v=ac1sh1"></script>
-<script src="../../shared/onlinesec.js?v=2l14as1sh1"></script>
-<script src="online.js?v=stale2pfas1tqsh1"></script>
+<script src="../../shared/onlinesec.js?v=2l14as1sh1m"></script>
+<script src="online.js?v=stale2pfas1tqsh1m"></script>
 <script src="../../shared/coachkit.js?v=17l14"></script>
 <script src="../../shared/record.js?v=17"></script>
 <script src="../../shared/playtime.js?v=1" data-g="connect4"></script>
@@ -1438,7 +1438,7 @@ function noteNps(nodes, ms) {
 // Lv.1–5 (fixed depths) stay on the one-thread workers. The game is solved (first player wins): the threads only make it quicker.
 const MTP = window.MTSplit && window.C4MT ? MTSplit.use({ url: ENGINE_URL, drive: C4MT.drive,
   setup: w => { if (BOOK) w.postMessage({ type: 'book', book: BOOK }); else bookReady.then(b => { if (b) w.postMessage({ type: 'book', book: b }); }); if (TREEBUF) w.postMessage({ type: 'tree', buf: TREEBUF }); else treeReady.then(buf => { if (buf) w.postMessage({ type: 'tree', buf }); }); } }) : null;
-if (MTP) MTSplit.init({ sw: 'sw.js?v=1' });
+if (MTP) MTSplit.init({ sw: 'sw.js?v=2' });
 function mtWants(which, msg) { return msg.type === 'analyze' || (msg.type === 'think' && msg.level >= 6); }
 function request(which, msg, onProgress) {
   const mp = MTP && mtWants(which, msg) && MTP.pool(which === 'ai' ? 'ai' : null);
@@ -3449,12 +3449,12 @@ document.addEventListener('keydown', e => {
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15'))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=246')).then(() => load('../../atlas/tables3d.js?v=166')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/connect4.js?v=6l14')).then(() => load('../../atlas/games/connect4-tiles.js?v=3l14')).then(() => load('../../atlas/skin/connect4.js?v=7l14-aim-ol1'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15'))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=247')).then(() => load('../../atlas/tables3d.js?v=166')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/connect4.js?v=6l14')).then(() => load('../../atlas/games/connect4-tiles.js?v=3l14')).then(() => load('../../atlas/skin/connect4.js?v=7l14-aim-ol1'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../../shared/atlas.js?v=20261211glr3m" defer></script>
+<script src="../../shared/atlas.js?v=20261211glr3mm" defer></script>
 <script src="../../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../../shared/atlas-account.js?v=20261211glr3" defer></script>
 <script src="../../shared/infotabs.js?v=24" defer></script>

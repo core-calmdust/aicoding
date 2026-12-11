@@ -1,7 +1,7 @@
 # カーリングリバーシのヒストリア（2026-12-09 ユーザー「カーリングの歴史と本作の着想（リバーシ開発をしていた作者がピンと来て〜）を中心に」）
 # python3 icereversi/tools/historia.py → atlas/historia/{s,<lang>}/icereversi.json
 import json, os
-ROOT = os.path.join(os.path.dirname(__file__), '..', '..', 'atlas', 'historia')
+ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'atlas', 'historia')
 S = {
   # Stirling · Paisley · Brussels · Montreal · Edinburgh · Chamonix
   "map": {"pts": [[-3.94, 56.12], [-4.42, 55.85], [4.35, 50.85], [-73.57, 45.5], [-3.19, 55.95], [6.87, 45.92]],

@@ -1,7 +1,7 @@
 # リバーシ：Mac での検証計画（2026-11-19）
 
 作業機（2コア共用・時間の計測が ±5% 揺れる）では判断できないものを、Mac（M4 Pro）でまとめて確かめるための計画です。
-背景と作業機での結果は `reversi/MODEL_CARD.md` の「他ソフトとの比較検討」以降の節。
+背景と作業機での結果は `board/reversi/MODEL_CARD.md` の「他ソフトとの比較検討」以降の節。
 
 > **先に読む（2026-11-20）**：`claude/engine-measurement-lessons.md` — 将棋の AI 強化で繰り返した計測の失敗12個と、進め方の型。リバーシにも同じ型が当てはまる（自分どうしの対局で採否を決めた／部品の比較から強さを言った／細かい設定を1つずつ測って誤差に埋もれた、など）。以下の計画は、その決まりに沿って読み替える。
 
@@ -76,7 +76,7 @@
 
 深さは伸ばすほど効きが落ちる（13 → 17 で +113、17 → 20 で +43）ので、時間ごとに「深さ」と「終盤」のどちらに使うのが得かを格子で測る。
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --bases "15,20,22,26;15,22,24,28;17,22,24,28;18,20,22,26;18,22,24,28;20,24,26,30;22,22,24,28"
 EDAX=$E node tools/edax-anchor.js --levels 21 --n 150 --bases "22,22,24,28;22,24,26,30;24,22,24,28;24,24,26,30"
@@ -115,7 +115,7 @@ node tools/edax-anchor.js --table      # これまでの全部の結果を、時
 ### 枝刈りの強さと仕組みを Edax 相手に測る（2026-11-20、道具を追加）
 `edax-anchor.js` に `--t`（枝刈りの強さ。今は 1.5、Edax・Egaroucid は約1.1）と `--variant`（試験ビルド：`nn`＝試しの読みの中では枝刈りしない、`p200`／`p400`＝静的評価が境から2石／4石以内のときだけ試す、`nn_p200`・`nn_p400`、`k150`、`v150_190`）を足した。試験ビルドは `tools/variants/`（サイトは読み込まない。`engine.c` を変えたら `sh tools/build-variants.sh` で作り直す）。
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 B="17,20,22,26;18,20,22,26;19,20,22,26"
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --bases "$B" --t 1.1
@@ -136,7 +136,7 @@ node tools/edax-anchor.js --table
   3. 完全読み・勝敗読みで、置換表の手が今より4手以上浅い読みのものなら優先しない（"Othello is solved" の変更）。
   4. 空き7〜14マス専用の小さな置換表（Edax はスレッドごと 1024 個＝24KB で約10%）。本作は 512KB で試して −3〜4%（見送り）。もっと小さい表は未計測。
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 node tools/variant-bench.js --variants g1,g2,lc,g2_lc --n 12 --depth 19 --empties 22 --rounds 4     # 約5分
 ```
 **Mac の結果（M4 Pro、2026-11-20、4回のうち最短、手と値はすべて同じ）**
@@ -156,7 +156,7 @@ node tools/variant-bench.js --variants g1,g2,lc,g2_lc --n 12 --depth 19 --emptie
 出力の「今の版との比」が 0.97 未満なら、その方式を wasm の既定にする（読みの内容は同じ。スマホでも確かめる）。
 
 ### 着手可能数なしの評価（2026-11-20、準備済み・Mac で学習待ち）
-1スレッド・同じ時間で Edax と互角なので、次は1局面を軽くして同じ時間で深く読む。評価の着手可能数（1評価で着手生成2回）を外した重みを学習し、Edax 相手に同じ時間で比べる。学習ツールに `--ext 0`、`edax-anchor.js` に `--weights` を足した。手順は `reversi/tools/train/README.md`「着手可能数なしの評価を試す」（学習3本を夜に、翌日に比較30分）。作業機の動作確認（でたらめな重み）では毎秒の局面数が 216万 → 403万（読む木が違うので参考値。学習後に `nps.js` で測る）。
+1スレッド・同じ時間で Edax と互角なので、次は1局面を軽くして同じ時間で深く読む。評価の着手可能数（1評価で着手生成2回）を外した重みを学習し、Edax 相手に同じ時間で比べる。学習ツールに `--ext 0`、`edax-anchor.js` に `--weights` を足した。手順は `board/reversi/tools/train/README.md`「着手可能数なしの評価を試す」（学習3本を夜に、翌日に比較30分）。作業機の動作確認（でたらめな重み）では毎秒の局面数が 216万 → 403万（読む木が違うので参考値。学習後に `nps.js` で測る）。
 
 ### 着手可能数なしの評価の結果：得にならない（Mac、2026-11-21、Edax レベル18 相手、各300局）
 | 設定 | 今の評価（v4） | 学習し直し（30段・着手可能数あり） | 30段・着手可能数なし | 60段・着手可能数なし |
@@ -174,7 +174,7 @@ node tools/variant-bench.js --variants g1,g2,lc,g2_lc --n 12 --depth 19 --emptie
 完全読みの置換表（16MB）のうち、空き8〜M マスの局面（引く回数の大半）を、キャッシュに収まる小さい表（2^L 個×24バイト、1個ずつ・常に上書き）に分ける。`-DSE_MAX=M -DSE_LOG=L`、試験ビルド `sM_L`（M＝10〜13、L＝10・12・14・16 の16通り。1スレッド版だけ。付けなければ同じバイナリ）。手と値は同じで、読む局面数は少し変わる。
 作業機（x86、揺れ ±5%）：空き22マスの完全読み12局面で、s10_10 ×0.952、s11_12 ×0.894、s11_14 ×0.929、s12_14 ×0.937、s12_16 ×0.938、s13_16 ×0.963（6通りとも今の版より速い）。
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 node tools/variant-bench.js --variants s10_10,s10_12,s10_14,s10_16,s11_10,s11_12,s11_14,s11_16,s12_10,s12_12,s12_14,s12_16,s13_10,s13_12,s13_14,s13_16 --n 12 --depth 12 --empties 22 --rounds 4     # 約7分。終盤の列を見る
 ```
 **Mac の結果（M4 Pro、2026-11-22、4回のうち最短、今の版 3.93秒との比）**
@@ -194,7 +194,7 @@ node tools/variant-bench.js --variants s10_10,s10_12,s10_14,s10_16,s11_10,s11_12
 | 1スレッド | 29.7秒・30.1秒 | 32.5秒・31.5秒 | ×0.934 |
 | 2スレッド（分割） | 16.5秒・15.5秒 | 16.2秒・16.5秒 | ×0.98（揺れの中） |
 
-1スレッドは1スレッド版と同じ幅（約 −7%）で速い。2スレッドは差が小さく、この回数では判定できない（遅くはなっていない）。値の不一致は 0。そのまま採用。`reversi/bench.html`（v18、ブラウザ）の終盤は 1スレッド 22.28秒・10スレッド 3.83秒・14スレッド 3.62秒（11月13日は 21.88秒・3.86秒・3.87秒。日の違う計測なので前後の比較には使わない）。
+1スレッドは1スレッド版と同じ幅（約 −7%）で速い。2スレッドは差が小さく、この回数では判定できない（遅くはなっていない）。値の不一致は 0。そのまま採用。`board/reversi/bench.html`（v18、ブラウザ）の終盤は 1スレッド 22.28秒・10スレッド 3.83秒・14スレッド 3.62秒（11月13日は 21.88秒・3.86秒・3.87秒。日の違う計測なので前後の比較には使わない）。
 
 ### 枝刈りの9設定の結果：t=1.1 は短い時間で大きく得、仕組み（nn）は見送り（Mac、2026-11-22、Edax レベル18 相手、各300局）
 | 設定 | 時間（1局） | 自前の Elo | 同じくらいの時間の今の設定（t=1.5） |
@@ -214,7 +214,7 @@ node tools/variant-bench.js --variants s10_10,s10_12,s10_14,s10_16,s11_10,s11_12
 - **nn（試しの読みの中では枝刈りしない）は見送り**：時間が 4〜5倍になり、強さは同じ深さの nn なしと変わらない。
 - p200（静的評価が境から2石以内のときだけ試す）は、深さ17 で −30、深さ19 で +19。向きがそろわず、効果は見えない。
 ```sh
-cd reversi
+cd board/reversi
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --t 1.1 --bases "21,20,22,26;23,20,22,26;22,22,24,28;24,22,24,28;26,22,24,28"
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --t 1.3 --bases "17,20,22,26;19,20,22,26;21,20,22,26;22,22,24,28;24,22,24,28"
@@ -237,7 +237,7 @@ node tools/edax-anchor.js --table
 - t=1.1 と 1.3 の差は誤差の中。
 - 1スレッド・同じ時間で Edax と互角だったので、5秒以上では **Edax を約30 Elo 上回る**見込み（Lv.34 の時間＝1局28秒で、Edax レベル24 相手に確かめる。下）。
 ```sh
-cd reversi
+cd board/reversi
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 24 --n 150 --t 1.1 --bases "27,23,25,30;29,23,25,30"
 EDAX=$E node tools/edax-anchor.js --levels 24 --n 150 --t 1.3 --bases "26,23,25,30;28,23,25,30"
@@ -258,7 +258,7 @@ node tools/edax-anchor.js --table
 - 深さ26〜29 では、中盤の深さを足しても伸びない（空き30マスから終局まで読むので、それより前の深さの価値が頭打ち）。**天井で残っている使い道は、枝刈りで浮いた時間を終盤に回すこと**（深さ22・24 では終盤+2マスのほうが深さ+2 より得だった）。下で確かめる。
 - t=1.1〜1.3 が得なのは **1局10秒以下**（1秒以下 +55〜90、5〜9秒 +25〜35、Edax レベル18 相手）。当てはまるのは Lv.20〜32 あたり。
 ```sh
-cd reversi
+cd board/reversi
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 24 --n 150 --t 1.1 --bases "27,24,26,31;27,25,27,32;25,25,27,32"
 node tools/edax-anchor.js --table
@@ -268,7 +268,7 @@ node tools/edax-anchor.js --table
 - 入れた：**Lv.31＝深さ22・t=1.3**（計測済みの「22,22,24,28 t1.3」：+85 ± 16、5.25秒。前は +7 ± 16、4.87秒）。レベルごとの `t` を `engine.js` に追加。
 - 残り（Lv.29・30・32）は、今のレベルそのもの（Lv.30 は深さ20と16の混合、Lv.32 は追加の読み切りつきで、まだ直接測っていない）と候補を同じ相手で測ってから：
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --bases "L29;L30;L31;L32"
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --t 1.1 --bases "19,22,24,28;20,22,24,28;21,22,24,28"
@@ -285,7 +285,7 @@ node tools/edax-anchor.js --table
   2. 今の形（30段・着手可能数あり）のまま13億局面で学習。同じ形の3億局面版（`w_b30e4m`、測定済み）と Edax 相手に同じ時間で比べる。
   3. 伸びるなら、形を大きくする案（パターンを増やす、FM など）を次に検討する。伸びないなら「データの量は効かない」で打ち切る。
 - 採否は Edax 相手の対局で決める（学習の誤差では決めない）。数 Elo の差を見るので、局数は300局より増やす。
-- **準備できた（2026-11-22）**：新しいダウンロードは不要（今までの約3億は、手元の対局棋譜から20%だけ抜き出したもの。90%にすると約12〜13億）。学習ツールを、局面を手数ごとのファイルに分けて必要な分だけ読む形に直した（`rvtrain extract <フォルダ>/`・`train <フォルダ>`）。置き場所は外付けディスク `/Volumes/Orico A 8TB/shogi_data/reversi_data`（Mac 本体の空きは 32GB、メモリ 64GB）。評価は1手ごとの段（60段）で学習するので、手番側への偏りも同時に直る。手順は `reversi/tools/train/README.md`「10億局面級の学習」。
+- **準備できた（2026-11-22）**：新しいダウンロードは不要（今までの約3億は、手元の対局棋譜から20%だけ抜き出したもの。90%にすると約12〜13億）。学習ツールを、局面を手数ごとのファイルに分けて必要な分だけ読む形に直した（`rvtrain extract <フォルダ>/`・`train <フォルダ>`）。置き場所は外付けディスク `/Volumes/Orico A 8TB/shogi_data/reversi_data`（Mac 本体の空きは 32GB、メモリ 64GB）。評価は1手ごとの段（60段）で学習するので、手番側への偏りも同時に直る。手順は `board/reversi/tools/train/README.md`「10億局面級の学習」。
 - 偏りの直し方：後付けの補正値ではなく、この学習（60段）で直す。定石の値の付け直しと大きい定石は、評価が確定してから1回だけ行う。
 
 ### 天井で終盤に時間を回した結果：どの配分も同じ線の上（Mac、2026-11-22、Edax レベル24（約27秒）相手、各300局）
@@ -357,7 +357,7 @@ node tools/edax-anchor.js --table
 4. 定石のてこ（今の定石・大きい定石が外の相手に何 Elo か）は、10手目からの序盤集では測れない。短い序盤からの対局の形を別に作る（未着手）。
 
 ```sh
-cd reversi
+cd board/reversi
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --base 13,22,24,28 --n 150 --games g-end28.jsonl   # 終盤を2マス早く
 EDAX=$E node tools/edax-anchor.js --levels 18 --base 13,24,26,30 --n 150 --games g-end30.jsonl   # 4マス早く
@@ -415,7 +415,7 @@ EGAROUCID_DIR=~/Egaroucid/bin node tools/phase-loss.js g-end30.jsonl --level 21 
 
 ## 準備（最初に1回）
 ```sh
-cd reversi/tools/train && git pull
+cd board/reversi/tools/train && git pull
 cc -O3 -o rvmatch rvmatch.c -ldl -lz -lm          # 2026-11-19 に「考えた時間」と --engine-b を追加したので作り直す
 ls op10.bin                                        # なければ: ./rvmatch openings pairs.bin op10.bin
 ```
@@ -445,7 +445,7 @@ k・nn・p は `engine.c` のテスト用ビルド（`frontier.js` が自動で�
 ### A0：Edax を物差しに（最初に）
 ```sh
 # Edax を用意（https://github.com/abulmo/edax-reversi を make build。bin/ に実行ファイルと data/eval.dat）
-cd reversi
+cd board/reversi
 EDAX=~/edax-reversi/bin/mEdax-arm64 node tools/edax-anchor.js --levels 12,15,18,21 --base lv28 --n 150
 EDAX=~/edax-reversi/bin/mEdax-arm64 node tools/edax-anchor.js --levels 15,18,21,24 --base lv31 --n 100
 ```
@@ -467,7 +467,7 @@ EDAX=~/edax-reversi/bin/mEdax-arm64 node tools/edax-anchor.js --levels 15,18,21,
 
 ### A1〜A4：自前の設定（どれも `--base lv28` と `--base lv31` の両方。余裕があれば `lv34`）
 ```sh
-cd reversi/tools/train
+cd board/reversi/tools/train
 caffeinate -i node frontier.js run --plan stage1 --base lv28 --n 1000     # A1：1つずつ変える（35設定）
 caffeinate -i node frontier.js run --plan mech   --base lv28 --n 1000     # A2：枝刈りの仕組み × t × 深さ（35設定）
 caffeinate -i node frontier.js run --plan stage2 --base lv28 --n 1000     # A3：数値の組み合わせ（47設定）
@@ -488,7 +488,7 @@ node frontier.js table --base lv31                                         # い
 
 ## 検証B：定石の大きさと強さ
 ```sh
-cd reversi/tools
+cd board/reversi/tools
 # 今ある元データ：book-work（v3、4.4万局面）・book-work-v4（約11.7万局面、未採用）
 # L（約30万局面の見込み）：v4 の元データを再利用して広げる
 caffeinate -i node book-gen.js run --dir book-work-L --from book-work-v4 --deep 24 --deep-err 3 --deep-cap 2000 --max-ply 30 --cap 12000 --err 6
@@ -514,7 +514,7 @@ EGAROUCID_DIR=~/Egaroucid/bin node tools/book-audit.js tools/book-L.bin 21 --mar
 ## 検証E：評価関数の偏り（手番側へのずれ）を直す
 0. **補正の効き目を対局で測る**（Edax・Egaroucid なしでできる。Lv.28 で約30分、Lv.31 は数時間）：
 ```sh
-cd reversi/tools/train && git pull
+cd board/reversi/tools/train && git pull
 node frontier.js run --plan bias --base lv28 --n 1000
 node frontier.js run --plan bias --base lv31 --n 1000
 node frontier.js table --base lv28     # 名前の末尾 v150/190 が補正あり（偶数 −1.5石／奇数 +1.9石）
@@ -522,7 +522,7 @@ node frontier.js table --base lv28     # 名前の末尾 v150/190 が補正あ�
    補正あり・半分・1.5倍・片方だけ・深さ違い・終局までの読みの範囲違いを、同じ基準と比べる。伸びるなら、定数を重みファイルに入れる形（1手ごとの定数）で本採用する。
 1. **偏りを Mac でも測る**（Edax と Egaroucid for Console が要る。Egaroucid は https://github.com/Nyanyan/Egaroucid を cmake でビルド）：
 ```sh
-cd reversi
+cd board/reversi
 EDAX=~/edax-reversi/bin/mEdax-armv8.5-a EGAROUCID_DIR=~/Egaroucid/bin node tools/eval-accuracy.js --positions tools/train/pairs.bin --empties 49,48,41,40,33,32,27,26 --n 300 --ref-level 20 --threads 10
 EDAX=… EGAROUCID_DIR=… node tools/eval-accuracy.js --positions tools/train/pairs.bin --empties 45,44,37,36 --n 300 --ref-level 20 --threads 10 --weights tools/train/weights_v5.bin.gz --phases 60
 ```
@@ -532,7 +532,7 @@ EDAX=… EGAROUCID_DIR=… node tools/eval-accuracy.js --positions tools/train/p
 
 ## 検証F：評価の圧縮（小さなネットに表を作らせる。2026-11-23、試作のみ・公開物は変更なし）
 - ねらい：評価の入れ替えで配信が 12.8MB になったので、強さを保ったまま小さくできるか調べる。読みの速さは変えない（読み込み時に今と同じ表へ展開する方式）。
-- 道具：`reversi/tools/train/netz/`（`netz.py`＝学習、`netz-conv.js`＝局面の変換、`netz-acc.js`＝Edax を正解役にした誤差）。自前の実装で、他ソフトのコード・重みは使っていない。
+- 道具：`board/reversi/tools/train/netz/`（`netz.py`＝学習、`netz-conv.js`＝局面の変換、`netz-acc.js`＝Edax を正解役にした誤差）。自前の実装で、他ソフトのコード・重みは使っていない。
 - 方式：パターン1種ごとに小さなネット（マスの状態 → 60段ぶんの値）。`games90` から手数ごとに均等に取った 2,080万局面で、対局結果に直接合わせて学習。検証は別の 260万局面。
 - **段の対応に注意**：局面の段はエンジンと同じ「手数×60÷61 の切り捨て」（8手目 → 段7）。手数そのままを段にすると手番の偶奇が入れ替わり、手番側に +4石ずれた評価ができる（最初の試行で実際に起きた。Edax との照合で発見）。
 
@@ -559,7 +559,7 @@ Edax レベル16 を正解役にした平均誤差（石。各200局面、かっ
 
 ### Mac で測ること
 ```
-cd ~/Documents/GitHub/aicoding/reversi && E=~/edax-reversi/bin/mEdax-armv8.5-a
+cd ~/Documents/GitHub/aicoding/board/reversi && E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 500 --bases "18,22,24,28" --weights tools/train/w_e64.bin.gz
 node tools/edax-anchor.js --table
 ```
@@ -591,7 +591,7 @@ node tools/edax-anchor.js --table
   4. wasm に評価を実装し、Edax と同じ時間で対戦（Mac）。採否はこれで決める。
 - 2. で差が出なかった場合は、すぐには止めない（2026-11-23 の方針）。ネットの形（大きさ・パターンの選び方・段の扱い）、正解の付け方、学習の量を見直して、可能性が残るかを検討する。それでも届かないときにやめる。
 - B 以降（終盤の並べ替え用の軽い評価、先読み、定石、Lazy SMP、E の各案）も順に試す。
-- 道具（2026-11-23）：`reversi/tools/train/netz/pnet.py`（学習）、`rvx.c`（12億局面を学習用の形に変換）、`netz-ref.js`（Edax の値つきの検証局面）。手順は `reversi/tools/train/README.md`「評価をパターン入力のネットにする試作」。ネットの形の最初の案：62個のパターンと着手可能数など4個がそれぞれ D 次元のベクトルを引き、足し合わせて（2乗して）小さな全結合層に通す。ベクトルの表は全部の段で共通、全結合層は4段ごと。
+- 道具（2026-11-23）：`board/reversi/tools/train/netz/pnet.py`（学習）、`rvx.c`（12億局面を学習用の形に変換）、`netz-ref.js`（Edax の値つきの検証局面）。手順は `board/reversi/tools/train/README.md`「評価をパターン入力のネットにする試作」。ネットの形の最初の案：62個のパターンと着手可能数など4個がそれぞれ D 次元のベクトルを引き、足し合わせて（2乗して）小さな全結合層に通す。ベクトルの表は全部の段で共通、全結合層は4段ごと。
 
 #### A の結果その1：精度は表を超える（Mac で学習、2026-12-02）
 3.09億局面（12億から4つに1つ）、4万歩（約2周）。検証は別の約50万局面と、Edax レベル16 の値つき6,000局面。
@@ -611,7 +611,7 @@ node tools/edax-anchor.js --table
 - `engine.c -DPNET`（試験ビルド `pn`）。wasm の値は Python の計算と一致（2,000局面、差は丸めの 0.005石）。表は16ビット（26MB）、8ビットにしても誤差は 3.39 → 3.41。
 - **速さ**：最初の実装は1局面あたり 2.5倍。途中の値を配列に置くと wasm が毎回メモリに書いて読むのが原因で、変数に置く形にして 1.6倍（169 → 269 ns／局面、深さ13）。読む局面数は同じ。
 - **同じ設定での対局（ネット 対 表、自分どうし）**：深さ1 で +85 ± 12、深さ4 で +53 ± 10、深さ8 で +27 ± 8、深さ12 で +30 ± 9（平均 +3.3石）。1局の時間は 1.35倍。
-- **時間をそろえる向き**：ネットの深さ12 は、表の深さ13 に +4 ± 8（時間 ×1.15）、表の深さ14 に +11 ± 9（時間 ×0.83）。同じ時間ならネットがやや上、という向きだが、自分どうしの対局なので採否には使わない。**Edax 相手（Mac）で決める**。手順は `reversi/tools/train/README.md`「ネットをエンジンで動かす」。
+- **時間をそろえる向き**：ネットの深さ12 は、表の深さ13 に +4 ± 8（時間 ×1.15）、表の深さ14 に +11 ± 9（時間 ×0.83）。同じ時間ならネットがやや上、という向きだが、自分どうしの対局なので採否には使わない。**Edax 相手（Mac）で決める**。手順は `board/reversi/tools/train/README.md`「ネットをエンジンで動かす」。
 - 外部の報告（同じ深さで Edax に 8〜9割）ほどの差は出ていない。今の形は「線形の和＋小さな非線形」で、非線形の部分が小さい。伸ばす候補：全結合を大きくする、ベクトルの表を手数の帯ごとに分ける（計算は増えずパラメータだけ増える）、着手可能数の入力を外す、8ビットでの学習。
 
 #### A の結果その3：Edax 相手に同じ時間で +49 Elo（Mac、2026-12-02、Edax レベル18、各1,000局）
@@ -698,12 +698,12 @@ node tools/edax-anchor.js --table
 
 #### A の結果その8：公開版に組み込んだ（2026-12-03）
 - 公開するネット `pn_final`（32次元・全結合16・8ビット、学習データを作り直して8万歩）：検証の誤差 5.60、Edax 基準 3.35。学習の各周の終わりで誤差が上がる現象は、`rvx` の読み方を直して消えた。枝刈りの幅は 347.31,−2.052,−2.648（Mac、953局面・深さ12）。
-- `engine.c`・`engine.js`・`engine_mt.wasm` に組み込み、`weights.bin.gz` をネットの塊に入れ替えた（重みバージョン6、配信 9.6MB）。中身と確認は `reversi/MODEL_CARD.md`「評価をパターン入力のネットに」。
+- `engine.c`・`engine.js`・`engine_mt.wasm` に組み込み、`weights.bin.gz` をネットの塊に入れ替えた（重みバージョン6、配信 9.6MB）。中身と確認は `board/reversi/MODEL_CARD.md`「評価をパターン入力のネットに」。
 - 作業機：公開版のネット 対 前の表（同じ設定 12,18,20,22、200序盤×2局）＝ +24 ± 8、時間 ×1.22。
 - 道具：`edax-anchor.js` は既定で公開中の重みを使う（結果の表では `v6` の印が付く）。`--weights`・`--pnet` は表でも塊でも可。`pn-match.js --a … --b …` は2つの重みファイルどうしの対局。
 - Mac での確認（公開版そのもの）：
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull && E=~/edax-reversi/bin/mEdax-armv8.5-a
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull && E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 500 --bases "18,22,24,28;19,22,24,28"
 node tools/edax-anchor.js --table
 ```
@@ -749,7 +749,7 @@ node tools/edax-anchor.js --table
 - 計測前の見立て（**推定**）：Egaroucid の公式ベンチマークでは、定石なし・同じレベルで Edax に 0.578（レベル15）・0.545（レベル21）＝ Elo で +30〜55（7.2 の数字。同じ時間の比較ではない）。ネットは Edax に +50〜90 なので、Egaroucid には 50〜58% の見込み。完全読みは Egaroucid の約2.8倍の時間がかかるので、終盤の長い設定ほど不利。
 - Mac で測ること（Edax のときと同じ設定を、まずレベル18 で）：
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull
 EGAROUCID_DIR=~/Egaroucid/bin node tools/edax-anchor.js --opp egaroucid --levels 18 --n 300 --bases "18,22,24,28;19,22,24,28"
 node tools/edax-anchor.js --table
 ```
@@ -771,7 +771,7 @@ RUSTFLAGS="-C target-cpu=native" cargo build -p cli --release      # 数分。ta
 ```
 - 計測（まず時間の見当をつける短い回、そのあと時間の近いレベルで本番）：
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull
 N=~/neural-reversi/target/release/cli
 NEURAL=$N node tools/edax-anchor.js --opp neural --levels 10,14,18 --n 20 --base 18,22,24,28      # 各40局：Neural Reversi の1局の時間を見る
 node tools/edax-anchor.js --table
@@ -803,7 +803,7 @@ node tools/edax-anchor.js --table
 - `bench.html`（終盤：残り24マス 8局面）の1スレッド・10スレッドの時間を、変更の前後で比べる。作業機で候補になったのは「末端近く専用の小さな置換表」（作業機で −3〜4%、局面数は +5.7%）。Mac で試すときはブランチを用意する。
 
 ## 検証D：複数スレッド（Praline の変更）
-- 待ち方の変更（パーキング）は 2026-11-19 にリバーシにも入った（`engine_mt.wasm?v=16`）。`reversi/bench.html` と `reversi/bench.html?park=0`（前の待ち方）を並べて、中盤・終盤を 1・8・10・14 スレッドで測る。リバーシは分割が細かいので、8〜10スレッドの伸びが落ちていないか、14スレッドが良くなったかを見る。落ちる場合は `PL_PARK_SPIN` を上げるか、リバーシだけ `-DPL_NO_PARK` でビルドする。
+- 待ち方の変更（パーキング）は 2026-11-19 にリバーシにも入った（`engine_mt.wasm?v=16`）。`board/reversi/bench.html` と `board/reversi/bench.html?park=0`（前の待ち方）を並べて、中盤・終盤を 1・8・10・14 スレッドで測る。リバーシは分割が細かいので、8〜10スレッドの伸びが落ちていないか、14スレッドが良くなったかを見る。落ちる場合は `PL_PARK_SPIN` を上げるか、リバーシだけ `-DPL_NO_PARK` でビルドする。
 
 ## 送ってほしいもの
 1. `edax-anchor.js` の出力、`node frontier.js table --base lv28`・`--base lv31` の出力（`frontier-*.jsonl` があればそのファイルも）
@@ -854,7 +854,7 @@ node tools/edax-anchor.js --table
 - Mac で約3時間20分、95,160 局面（30手目まで）。今の定石（v3、44,343 局面）との対局は Lv.28 で +377 ± 31、Lv.31 で +159 ± 20（各400局）。**公開の定石を差し替えた**（`book.bin?v=4`）。
 - Egaroucid の採点：定石の中で失う石は 1局 5.59 → 4.34。黒番の手は白番より損が大きい（黒 3.01・白 1.33、初期局面の値 −1.53 石）。
 - 残る候補：黒番の筋を厚くする（黒の損が大きい局面のまわりを深く読み直す）、さらに大きい定石（`--cap`・`--max-ply` を上げる）。
-- 詳細は `reversi/tools/BOOK.md`「v6 の確認」。
+- 詳細は `board/reversi/tools/BOOK.md`「v6 の確認」。
 
 ### 定石の黒番の損を調べた：調整でも、36手目まで伸ばしても直らない（2026-12-04、不採用）
 採点は Egaroucid 7.8.2 レベル16、定石の中の対局 1000局（`--margin 0.3`）。
@@ -940,7 +940,7 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 
 ### 定石ありで外の相手と測る道具（`edax-anchor.js --book`、2026-12-05）
 - 初期局面から、自前はページと同じ定石の使い方（最善から 0.3石以内を乱数で）、相手は定石なし。黒番・白番の得点率、別々の棋譜の数、定石を抜ける手数が出る。作業機で Edax 相手に動作を確認。
-- 目的：定石 v6 への差し替えが Neural Reversi 相手にどれだけ効いたか、黒番の読み違いが実戦でどれだけ響くかを測る。コマンドは `reversi/tools/train/README.md`「定石ありで外の相手と対局する」。
+- 目的：定石 v6 への差し替えが Neural Reversi 相手にどれだけ効いたか、黒番の読み違いが実戦でどれだけ響くかを測る。コマンドは `board/reversi/tools/train/README.md`「定石ありで外の相手と対局する」。
 
 #### 結果：定石ありの Lv.30 対 Neural Reversi レベル15（2026-12-05、Mac、各600局）
 | 自前 | 自前の得点率 | 自前の Elo | 黒番／白番 | 別々の棋譜 | 定石の最後の手 | 時間（自前／相手） |
@@ -972,7 +972,7 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 - `think` に `opts.clock = { left, cap }` を渡したときだけ働く（渡さなければ今までと同じ。ページはまだ渡していない）。
 - 作り：(1) この端末で読み切れる残りマス数を、これまでの読み切りの時間から見積もる（時間＝k·g^(残りマス−22)。終わった・打ち切られた読み切りのたびに直す）。(2) 読み切りの範囲より前は、残り時間（読み切り用に 25% を残す）を「範囲に入るまでの自分の手数」で割る。(3) 中盤は深さを1つずつ上げ、経過×1.5 が枠を超えるなら次に入らない。枠は、最善手が変わると伸び（最大2倍）、値が下がると伸び（最大1.6倍）、安定すると縮む（0.8倍まで）。(4) 範囲に入ったら、中盤は残りの 8%、勝敗読み・完全読みは残りの 30% ずつを上限に試し、終わらなければ直前の結果で打つ。(5) 1手は残りの 60%（と `cap`）まで。
 - 作業機での確認：Lv.32 の自己対局（定石あり、持ち時間 8秒ずつ）で、最長の手は全体の 36%（固定では 51%）。Edax レベル14 相手 20局（定石なし）：固定 Lv.29（3.98秒）得点率 67.5%、持ち時間 5秒（実際 4.19秒、1手の最長 最大 1.05秒、超過 0）77.5%。局数が少なく、強さはまだ言えない。
-- 次：Mac で同じ合計時間の固定レベルと比べる（コマンドは `reversi/tools/train/README.md`「持ち時間モードの試作を測る」）。割合や倍率はその結果で詰める。
+- 次：Mac で同じ合計時間の固定レベルと比べる（コマンドは `board/reversi/tools/train/README.md`「持ち時間モードの試作を測る」）。割合や倍率はその結果で詰める。
 
 ### オセロAI同士のネット対局の時計と、その対応（2026-12-05）
 - **対局サーバー GGS（Generic Game Server）** が、強いオセロのプログラムどうしが対局する場。時計は「初期の持ち時間／1手ごとの加算／延長」の3つ組で、**持ち時間＋1手ごとの加算＝フィッシャー方式**が使える。
@@ -996,7 +996,7 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 
 ### 測り方の見直し：両者が同じ時計で対局する（`edax-anchor.js --both`、2026-12-05）
 - **これまでの測り方の弱点**：相手は固定のレベルで、時間は「使った分」を後から比べていた。持ち時間モードを測るのに、相手に同じ持ち時間を与えていなかった（ユーザーの指摘）。**同じ時間での強さは、両者に同じ時計を渡して測る**。
-- `--both`：相手も同じ持ち時間・同じ加算で、自分の時間配分で打つ。Edax は `-game-time <残り>`、Neural Reversi は GTP の `time_settings`／`time_left`。詳細とコマンドは `reversi/tools/train/README.md`「両者が同じ時計で対局する」。
+- `--both`：相手も同じ持ち時間・同じ加算で、自分の時間配分で打つ。Edax は `-game-time <残り>`、Neural Reversi は GTP の `time_settings`／`time_left`。詳細とコマンドは `board/reversi/tools/train/README.md`「両者が同じ時計で対局する」。
 - 作業機での動作確認（局数が少なく、強さは言えない）：Neural Reversi と 20秒＋1手1秒・8局＝両者とも約30秒を使い、時計切れ 0。Edax と 30秒・4局＝Edax 30.3秒／自前 25.9秒、Edax の時計切れ 2（1秒未満を伝えられないため。1分以上で使う）。
 - 途中で直したこと：Edax は時間で打ち切った読みの値に `>`・`?` を付けて出すので、出力の読み取りをそれに合わせた。
 
@@ -1063,7 +1063,7 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 
 ### 持ち時間モードをページに組み込んだ（2026-12-05）
 - PRO の「考える量」に4つ目の種類「持ち時間」（1局ぶんの秒数）。AI の残り時間はページが色ごとに持ち、手ごとに `opts.clock = { left, total }` で渡す。新しい対局・持ち時間の変更で満タンに戻る。標準のレベルとレート戦は変更なし。
-- 実際のページで Lv.34・持ち時間 12秒の AI と 1局通して確認（11.7秒を使用、エラーなし）。詳細は `reversi/MODEL_CARD.md`「持ち時間で考える」。
+- 実際のページで Lv.34・持ち時間 12秒の AI と 1局通して確認（11.7秒を使用、エラーなし）。詳細は `board/reversi/MODEL_CARD.md`「持ち時間で考える」。
 
 ### 評価の正確さの差を数字にした：Neural Reversi の評価は、こちらの読み 3〜4手ぶん正確（2026-12-05）
 **64次元を同じ時計で測った（Mac、30秒ずつ、200局）**：Neural Reversi の得点率 62.5%（Elo +89 ± 17）。32次元（+65〜70）より良くならない。同じ形のまま幅を広げても差は縮まらない。
@@ -1099,7 +1099,7 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 
 ### 方針（2026-12-05）：評価の追い込みは区切り、費用対効果の高い改良へ
 - 評価ネットをこれ以上強くする方向は、配る大きさがブラウザ向けでなくなるため、いったん区切る（ユーザーの判断）。
-- 1つ目：**Lv.29〜35 は既定で持ち時間の配分**（切り替え可、レート戦と PRO は対象外）。PRO の「持ち時間」の説明文を 14言語に。詳細は `reversi/MODEL_CARD.md`「Lv.29〜35 は既定で持ち時間の配分」。
+- 1つ目：**Lv.29〜35 は既定で持ち時間の配分**（切り替え可、レート戦と PRO は対象外）。PRO の「持ち時間」の説明文を 14言語に。詳細は `board/reversi/MODEL_CARD.md`「Lv.29〜35 は既定で持ち時間の配分」。
 - 残りの候補：iPhone での確認と仕上げ（サービスワーカーを戻すかの判断を含む）、定石の変化を増やす。
 
 
@@ -1146,13 +1146,13 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 ### 定石の本筋の終わりを完全読みする（2026-12-07）
 - 原因：本筋の終わり（残り30〜31マス）の値が枝刈りつきの読みの値で、引き分けの筋を見落としている（定石の値 +4.1、終局までの読み +2.0、Edax 95% も +2、完全読み 0）。黒の損 3.08石のうち約 1.4石が、こうした2局面から。
 - 道具 `book-gen.js solve`。Mac で 536局面（6.6時間）、36手目まで伸ばした v7 の木の終わり 154局面（作業機 約1時間）を完全読み。
-- 候補 `tools/book-v8.bin`：採点で黒の損 3.08 → 2.32、白 1.29 → 0.82。v6 との定石どうしの対局（Lv.28、400局）で +295 ± 25。詳細とコマンドは `reversi/tools/BOOK.md`。公開の差し替えは Mac の対局を見てから。
+- 候補 `tools/book-v8.bin`：採点で黒の損 3.08 → 2.32、白 1.29 → 0.82。v6 との定石どうしの対局（Lv.28、400局）で +295 ± 25。詳細とコマンドは `board/reversi/tools/BOOK.md`。公開の差し替えは Mac の対局を見てから。
 - **Mac の対局（2026-12-08）**：定石どうし Lv.31・400局＝v8 候補が勝率 75.0%（Elo +191 ± 21、黒番 87%・白番 63%）。**Neural Reversi 相手（20秒ずつ・上限4秒・600局、別々の棋譜 66）＝自前の得点率 48.2%（Elo −13 ± 43、黒番 24.7%・白番 71.7%）。公開中の v6 は同じ条件で 55.5%（+38 ± 50、黒番 34.8%・白番 76.2%）。** 作業機（x86、各40局）でも v8 87.5%／v6 92.5%。どちらも誤差の中だが、v8 が良いという結果は外の相手には出ていない。**v8 は公開しない（v6 のまま）。**
 - 読み取り：定石どうしの大差は、同じ木から作った v6 の筋への答えを v8 が正確に持っているためで、別の考え方の相手には移らなかった。Egaroucid の採点（黒の損 3.08 → 2.32）も、この相手との結果を言い当てていない。Neural Reversi 相手の測定は、相手が毎回同じ手を打つので棋譜が 66〜99 種類しかなく、Mac と作業機で絶対値も大きく違う（自前の得点率 48〜55% 対 87〜92%）。定石の差を測る物差しとしては粗い。
 
 ### Neural Reversi のブラウザ版（Lite、6.3.0）との比較（2026-12-08）
 - Lite 版の評価ネット：配る大きさ 36.1 MB（本作 9.6 MB）。パターン 32個、並び1つあたり 256個の数字（8ビット）、全結合 256 → 16 → 16 → 出力を1手ごとに 60組。本体（174 MB＋84 MB）から、段ごとの 128次元と終盤用の小さいネットを外した作り。
-- 道具：`edax-anchor.js --opp lite`（Lite の wasm を node で動かす。相手として動かすだけ）。手順は `reversi/tools/train/README.md`。
+- 道具：`edax-anchor.js --opp lite`（Lite の wasm を node で動かす。相手として動かすだけ）。手順は `board/reversi/tools/train/README.md`。
 - 作業機（x86・1スレッド、序盤は互角に近い局面）での最初の結果：
 
 | Lite | 自前 | Lite の得点率 | Lite の Elo | 時間（1局）Lite／自前 |
@@ -1197,7 +1197,7 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 - Neural Reversi の作り（ソースの注釈から。考え方だけ）：確度を段階的に上げる終盤の読み（各段で前の値 ±1石の窓）、終盤の読みにも確率つきの枝刈り、残り12マス以上で子の置換表による先切り、残り5〜6マスは孤立した空きマス・象限の偶奇・隅の順。局面数が少ないのは、並べ替えに使う評価が正確なことも効いている可能性がある。
 - 未解決：局面数の差（Edax 比 1.1〜1.26倍、Neural Reversi 比 1.6〜1.9倍）の主因はまだ特定できていない。
 
-### 複数スレッドの効き（2026-12-08、M4 Pro・Chrome、`reversi/bench.html`）
+### 複数スレッドの効き（2026-12-08、M4 Pro・Chrome、`board/reversi/bench.html`）
 | スレッド | 中盤：毎秒の局面数 | 中盤：同じ深さまでの時間 | 終盤（残り24マス8局面の完全読み） |
 |---|---|---|---|
 | 1 | 779万（×1.00） | 20.35秒（×1.00） | 15.62秒（×1.00） |
@@ -1213,12 +1213,12 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 - 原因は読みではなく定石の値（初期局面 −1.5。読みだけなら −0.12、判定 Egaroucid は 0）。定石の本線が引き分けの筋でないため（12手目あたりの黒の読み違い。未解決）。
 - 一律に +1.5 する補正は、広い筋ではかえって悪くなる（誤差 1.04 → 1.21）。ずれているのは「定石の値が黒から見て −1.5〜0 の局面」だけ（6手目まで 44局面で判定の平均 0.0）なので、その帯だけ 0 に寄せる（10手目まで全量、11〜12手目 0.7、13手目から補正なし）。
 - 結果（表示値 − 判定の誤差の大きさ）：定石が選ぶ筋 0〜6手目 1.50 → 0.00、7〜10手目 1.65 → 0.51、11〜12手目 1.27 → 0.71。広い筋 0〜6手目 1.04 → 0.45、7〜12手目は変わらず（0.96 → 0.94〜0.95）。
-- 表示だけの補正で、指す手・強さは変わらない。詳細は `reversi/MODEL_CARD.md`。測り直しは `tools/book-audit.js --bias`（`--bias-search 700` で読みだけの値も測る）。
+- 表示だけの補正で、指す手・強さは変わらない。詳細は `board/reversi/MODEL_CARD.md`。測り直しは `tools/book-audit.js --bias`（`--bias-search 700` で読みだけの値も測る）。
 
 ### 完全読みの速さ：Mac で測ること（2026-12-08、engine.js v91）
-- 道具 `reversi/tools/solve-bench.js`（決まった局面を対局と同じ経路で解く。設定を交互に測る）。試験中の切り替え `mgh`（中盤の置換表の手を最初に試す）と `preEnd`（完全読みの前に終局まで枝刈りつきで読む）は既定 0。
+- 道具 `board/reversi/tools/solve-bench.js`（決まった局面を対局と同じ経路で解く。設定を交互に測る）。試験中の切り替え `mgh`（中盤の置換表の手を最初に試す）と `preEnd`（完全読みの前に終局まで枝刈りつきで読む）は既定 0。
 - 作業機での局面数：mgh=14 で −6〜−11%、mgh=14＋preEnd=1 で残り22マス −16%（値は同じ）。**時間は未計測**。
-- Mac での測定：`cd ~/Documents/GitHub/aicoding/reversi && git pull && node tools/solve-bench.js --sets 18,20,22,24 --rounds 3 --cfg "" --cfg "mgh=14" --cfg "mgh=14,preEnd=1" --cfg "preEnd=1"`
+- Mac での測定：`cd ~/Documents/GitHub/aicoding/board/reversi && git pull && node tools/solve-bench.js --sets 18,20,22,24 --rounds 3 --cfg "" --cfg "mgh=14" --cfg "mgh=14,preEnd=1" --cfg "preEnd=1"`
 - 時間が減った設定だけを既定にする。
 
 ### 完全読みの切り替え2つ：Mac での時間（2026-12-08、M4 Pro・1スレッド、3回の最良）
@@ -1237,7 +1237,7 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 - 訂正：「残り13マス以下は Edax と同じ速さ」は誤り（Edax 側の局面ごとの準備時間が入っていた）。差は残り7マス以下の読みから始まっていて、時間の7割がそこ。
 - 確定石の数え方を作り直した（既定。値は同じ、照合 3,777万回で誤り 0）。試験中の切り替え `stabN`・`sortMin`（既定 0）。
 - 作業機：stabN=4,sortMin=7 で時間 −3〜−10%、mgh=14 も足すと −5〜−15%（局面数は −30〜−38%）。
-- Mac での測定：`cd ~/Documents/GitHub/aicoding/reversi && git pull && node tools/solve-bench.js --sets 18,20,22,24 --rounds 3 --cfg "" --cfg "stabN=4" --cfg "stabN=4,sortMin=7" --cfg "stabN=4,sortMin=7,mgh=14"`
+- Mac での測定：`cd ~/Documents/GitHub/aicoding/board/reversi && git pull && node tools/solve-bench.js --sets 18,20,22,24 --rounds 3 --cfg "" --cfg "stabN=4" --cfg "stabN=4,sortMin=7" --cfg "stabN=4,sortMin=7,mgh=14"`
 
 ### 完全読みの下の段：Mac での時間と採用（2026-12-08、M4 Pro・1スレッド、3回の最良。engine.js v93）
 | 設定 | e18 | e20 | e22 | e24 |
@@ -1272,7 +1272,7 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
   - 3.0 以下まで下がる → 大きさが効く。上位レベルだけ大きいモデルを読む形（対局開始のときに読む仕組みは実装済み）で、同じ時計の対局で採否を決める。
   - 3.2 前後のまま → データが上限。学習データの作り直し（自前の読みでの自己対局。Neural Reversi の作り方＝中盤は深さ12の読み・残り21マスから完全読み・読みの値と結果の両方を記録、を参考にする）に進む。
 - 採否はいつもどおり、同じ時計の対局で決める（誤差の数字だけでは決めない）。
-- **段階1（2026-12-09 追加、段階0で大きさが効いたとき）**：大きいネット（配らない）を教師にして、配る大きさ（32次元・約13MB）の生徒に蒸留する（`pnet.py --teacher`、手順は `reversi/tools/train/README.md`「段階1」）。きっかけは 984 バイトの評価のチェスエンジン Julia（大きい教師から小さい生徒に蒸留）だが、Julia の強さは探索と手作り特徴が主で、蒸留で教師の強さがどれだけ残るかは示されていない。ここで測る。2026-12-05 の「読みの値を正解にする」（±0）とは、写す相手が「浅い読み」ではなく「大きいネットの見方」である点が違う。
+- **段階1（2026-12-09 追加、段階0で大きさが効いたとき）**：大きいネット（配らない）を教師にして、配る大きさ（32次元・約13MB）の生徒に蒸留する（`pnet.py --teacher`、手順は `board/reversi/tools/train/README.md`「段階1」）。きっかけは 984 バイトの評価のチェスエンジン Julia（大きい教師から小さい生徒に蒸留）だが、Julia の強さは探索と手作り特徴が主で、蒸留で教師の強さがどれだけ残るかは示されていない。ここで測る。2026-12-05 の「読みの値を正解にする」（±0）とは、写す相手が「浅い読み」ではなく「大きいネットの見方」である点が違う。
 
 #### 段階0の結果：256次元でも 3.18。頭打ちは大きさより「データ」（2026-12-09、Mac M4 Pro・MPS、65分）
 `pnet.py 256 32 40000 pn_c256 --nb 60`（3.09億局面、パラメータ 1.03億＝8ビットで約103MB）。
@@ -1289,7 +1289,7 @@ Egaroucid（レベル16、序盤は自身の定石）が「損なし」とする
 - 次の候補は計画どおり学習データの作り直し（自前の読みでの自己対局：中盤は深さ12前後の読み、残り21マス前後から完全読み、読みの値と結果の両方を記録）。
 
 ### 評価の精度・段階2：自前の自己対局で学習データを作る（2026-12-09、道具を追加・計測はこれから）
-- 道具：`rvlabel gen`（自己対局。でたらめな序盤 8〜20手 → 両者ともレベルと同じ読み＝深さ12・Multi-ProbCut、残り21マスから完全読み。最初の読みが ±12石を超える序盤は捨てる。局面ごとに読みの値と対局結果を記録。止めても続きから）、`rvlabel gen-export`（rvtrain の手数ごとのファイルへ、正解 = mix·読みの値 + (1−mix)·結果）、`rvx --add`（別のフォルダを混ぜる）、`netz/sp-pilot.sh`（混ぜて学習 → MPC → 公開ネットと対局）。手順は `reversi/tools/train/README.md`「段階2」。
+- 道具：`rvlabel gen`（自己対局。でたらめな序盤 8〜20手 → 両者ともレベルと同じ読み＝深さ12・Multi-ProbCut、残り21マスから完全読み。最初の読みが ±12石を超える序盤は捨てる。局面ごとに読みの値と対局結果を記録。止めても続きから）、`rvlabel gen-export`（rvtrain の手数ごとのファイルへ、正解 = mix·読みの値 + (1−mix)·結果）、`rvx --add`（別のフォルダを混ぜる）、`netz/sp-pilot.sh`（混ぜて学習 → MPC → 公開ネットと対局）。手順は `board/reversi/tools/train/README.md`「段階2」。
 - 作業機での確認：80局（4並列）で、完全読みの局面は読みの値と結果が全局面で一致、手数の記録も一致。止めて続けても同じ局は二重にならない。同じ設定なら同じ棋譜（再現できる）。速さは1コア 毎秒約26局面、1局 約45局面（うち約半分は残り21マス以下）。±12石で捨てると、でたらめな序盤の約6割が落ちる（残るのは約4割）。
 - 試験の組み立て：まず `--games 3000000`（残るのは約120万局・約5,000万局面）を作り、今の学習データ（games90 の 1/4＝約3.1億局面）に足して、公開ネットと同じ形・同じ歩数で学習し直す。公開ネットと同じ設定（18,22,24,28）で1000序盤×2局。
   - はっきり勝つ（+10 以上、標準誤差の2倍を超える）→ 同じフォルダに自己対局を足し（`--games` を増やす）、新しいネットで次の世代の自己対局を作る。

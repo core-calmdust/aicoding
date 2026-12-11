@@ -1,5 +1,5 @@
 // (2026-11-26 第2期 担当A) chess「はじめてのチェス」b_check（チェック）・b_escape（チェックから逃げる）・b_mate（チェックメイト）:
-// every problem against the rules (chess/engine.js), a small material search and, for b_escape, the site's engine (chess/tools/wasm.js).
+// every problem against the rules (board/chess/engine.js), a small material search and, for b_escape, the site's engine (board/chess/tools/wasm.js).
 // Called from tools/lesson-verify.js chessBasic (and lesson-facts.js chess).
 //  b_check  ① ok = the set of checking moves; exactly one check on the board ② (one answer) ③ 6 legal moves or more, the answer's piece
 //           (named by the 3D ask「{p}で…」= 追34) has 3 wrong moves or more, 追72 right ≤ 1/3 of the legal moves
@@ -33,7 +33,7 @@ const DONE = new Set(['b_check', 'b_escape', 'b_mate', 'b_special', 'b_draw', 'c
 const MV = [0, 1, 3, 3, 5, 9, 0];
 const MT = sid => sid === 'b_mate' || sid === 'mate1';   // (2026-12-04 担当A4) 戦術「1手で詰ませる」mate1 = the b_mate checks (ok = the mating moves)
 function lib() {
-  const E = require(path.join(ROOT, 'chess/engine.js'));
+  const E = require(path.join(ROOT, 'board/chess/engine.js'));
   const pos = f => E.Pos.fromFEN(f);
   const mat = (q, side) => { let s = 0; for (let z = 0; z < 128; z++) { if (z & 0x88) { z += 7; continue; } const p = q.b[z]; if (p) s += ((p & 8 ? 1 : 0) === side ? 1 : -1) * MV[p & 7]; } return s; };
   // negamax over material: depth plies of every move, then captures only; ±100 for a mate, 0 for a stalemate
@@ -64,7 +64,7 @@ function lib() {
 // every other chess board (追1: the diagrams and warm-ups too)
 function pool(Lb, skip) {
   const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-  const LS = J('chess/lessons.json'), PZ = J('chess/puzzles.json'), OP = J('chess/openings.json'), out = [];
+  const LS = J('board/chess/lessons.json'), PZ = J('board/chess/puzzles.json'), OP = J('board/chess/openings.json'), out = [];
   LS.steps.forEach(st => { (st.problems || []).forEach((q, j) => q.fen && !(skip && skip(st.id, j)) && out.push([`lesson ${st.id} q${j + 1}`, Lb.brd(q.fen)])); (st.ramp || []).forEach((q, j) => q.fen && out.push([`warm-up ${st.id} ${j + 1}`, Lb.brd(q.fen)])); if (st.diagram && st.diagram.fen) out.push([`lesson ${st.id} diagram`, Lb.brd(st.diagram.fen)]); });
   (PZ.levels || []).forEach(l => (l.puzzles || []).forEach((q, j) => out.push([`puzzle ${l.n} ${j + 1}`, Lb.brd(q.fen)])));
   Object.entries(PZ.old || {}).forEach(([k, q]) => out.push([`puzzle old ${k}`, Lb.brd(q.fen)]));
@@ -81,9 +81,9 @@ function words3d(points) {
 }
 function verify(opt) {
   const Lb = lib(), { E } = Lb, out = [], add = (sid, q, m) => out.push({ step: sid, q, msg: m });
-  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'chess/lessons.json'), 'utf8'));
+  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/chess/lessons.json'), 'utf8'));
   const PL = pool(Lb, (sid, j) => DONE.has(sid));
-  const CHESS_points = (P, u) => {   // = atlas/lessons3d.js CHESS.points = chess/app.js problemPoints
+  const CHESS_points = (P, u) => {   // = atlas/lessons3d.js CHESS.points = board/chess/app.js problemPoints
     if (P.ok) return P.ok.includes(u) ? 20 : 0;
     const winP = (v, k) => 1 / (1 + Math.pow(10, -v / k));
     const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), MT = 20000, mine = val.has(u) ? val.get(u) : -30000;
@@ -97,7 +97,7 @@ function verify(opt) {
   // (the 3D points use winP(v, 400) — check it is still that in lessons3d.js)
   const src3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   if (!src3.includes('return Math.max(0, Math.round(20 * (1 - (winP(best, 400) - winP(mine, 400)) / .45)));')) add('-', 0, '⑨ CHESS.points changed — update tools/lesson-verify-chbasic.js');
-  let wasm = null; const eng = (fen, nodes) => { if (!wasm) wasm = require(path.join(ROOT, 'chess/tools/wasm.js')); return wasm.analyze(fen, [], nodes); };
+  let wasm = null; const eng = (fen, nodes) => { if (!wasm) wasm = require(path.join(ROOT, 'board/chess/tools/wasm.js')); return wasm.analyze(fen, [], nodes); };
   const boards = [];
   for (const sid of DONE) {
     if (opt && opt.only && !opt.only.includes(sid)) continue;
@@ -327,7 +327,7 @@ function verify(opt) {
         // legal move: capture ① the answer is the one move that wins the most, a capture, 2 pawns or more over every other move; escape ① the
         // one move that loses nothing, a move of the one threatened piece, every other move loses 2 or more. Both: the engine's best at 2 node
         // budgets, the next 150 or more worse (追4) ② every other move under 16 points, sc = every legal move ③ 8 legal moves or more; capture
-        // 3 captures or more, escape the threatened piece has 4 moves or more ④ the 2D red frames (chess/app.js hanging): capture 2 frames or
+        // 3 captures or more, escape the threatened piece has 4 moves or more ④ the 2D red frames (board/chess/app.js hanging): capture 2 frames or
         // more on the other side, the answer takes one, each can be taken without a loss (the hint), none on our side; escape exactly one
         // frame (a piece, not a pawn) on our side, none on theirs; capture: both a free piece and a defended bigger one in the lesson; no pawn
         // one step from promoting ⑦⑧ ナイトン's words (every wording) for the answer and every wrong move against the board
@@ -464,7 +464,7 @@ function verify(opt) {
   }
   return out;
 }
-// = chess/app.js hanging(): the pieces of that colour (0 white, 1 black) the other side attacks with no defender or with a cheaper piece
+// = board/chess/app.js hanging(): the pieces of that colour (0 white, 1 black) the other side attacks with no defender or with a cheaper piece
 // (the 2D red frames of「ただの駒を取る」capture / 「狙われた駒を守る」escape)
 function hanging(Lb, fen, color) {
   const { E } = Lb, pos = Lb.pos(fen), b = pos.b, them = color ^ 1, atk = new Map(), PV = [0, 1, 3, 3, 5, 9, 0];

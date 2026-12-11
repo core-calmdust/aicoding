@@ -102,7 +102,7 @@ const CHECKS = {
   // is d6 / f6 / f4 (縦取り / 斜め取り / 並び取り) — and each practice move (the line's next move) is legal where it is asked. The
   // numbers in the guide (flips, the opponent's moves after, openness) are counted on the board by atlas/lessons3d.js rvOpFacts.
   'reversi/open'() {
-    const O = J('reversi/openings.json'), G = 'reversi/open', D8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+    const O = J('board/reversi/openings.json'), G = 'reversi/open', D8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
     const sq = m => (+m[1] - 1) * 8 + 'abcdefgh'.indexOf(m[0]);
     const flips = (b, q, me) => { if (b[q]) return []; const o = []; for (const [dr, dc] of D8) { let r = (q >> 3) + dr, c = (q & 7) + dc; const t = [];
       while (r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === 3 - me) { t.push(r * 8 + c); r += dr; c += dc; } if (t.length && r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === me) o.push(...t); } return o; };
@@ -112,7 +112,7 @@ const CHECKS = {
       for (let i = 0; i < mv.length; i++) { if (!any(b, me)) me = 3 - me; const q = sq(mv[i]), f = flips(b, q, me);
         if (!f.length) { bad(G, K, `move ${i + 1}: ${mv[i]} is not legal`); return; } b[q] = me; f.forEach(z => { b[z] = me; }); me = 3 - me; } }));
 
-    // (2026-11-24 第2期・担当B) the verified lines (reversi/opcourse-probs.json: 5 problems off the study line, 追1): the strict ①〜⑨, the two
+    // (2026-11-24 第2期・担当B) the verified lines (board/reversi/opcourse-probs.json: 5 problems off the study line, 追1): the strict ①〜⑨, the two
     // stored searches, the way there, no near board, the order of the 2D and the 3D, リバガメ's words for every legal move — tools/lesson-verify-rvopen.js
     require('./lesson-verify-rvopen.js')().forEach(fa => bad(G, fa.step, `q${fa.q}: ${fa.msg}`));
   },
@@ -262,14 +262,14 @@ const CHECKS = {
     // (2026-12-04 第3期 担当A4（手伝い：担当A2）) six: ①〜⑧ on the solved database for the lessons verified in 第3期 — tools/lesson-verify-mmsix.js
     require('./lesson-verify-mmsix.js').verify().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
   },
-  // (2026-11-22 lesson loop) the tafl lessons ('tafl', key = the step's index in tafl/lessons.json): every accepted / scored move is legal and
+  // (2026-11-22 lesson loop) the tafl lessons ('tafl', key = the step's index in board/tafl/lessons.json): every accepted / scored move is legal and
   // the best one is the top of the stored values (within 15); what the step's words say the answer does holds on the board (atlas/lessons3d.js
   // tfLsJa): the king runs to the edge (b_move), a capture (b_cap), with a corner / the empty throne as the other side (b_hostile), no piece of
   // yours can be taken after it (b_safe), two or more taken at once (t_shield), the king with two open lines or out (t_tuichi / v_tablut), no
   // escape and no トゥイチ left for the king (t_block), the fort / the encirclement / the king's capture won (t_fort / t_encircle / v_brandubh),
   // and the N-move lines (b_escape / b_kingcap) replay legally to the escape / the capture
   'tafl'() {
-    const E = require(path.join(ROOT, 'tafl/engine.js')), L = J('tafl/lessons.json'), g = 'tafl';
+    const E = require(path.join(ROOT, 'board/tafl/engine.js')), L = J('board/tafl/lessons.json'), g = 'tafl';
     L.steps.forEach((st, si) => { const K = String(si), id = st.id;
       (st.problems || []).forEach((P, j) => { const w = `${id} q${j + 1}`, pos = E.Pos.from(P.s), legal = new Set(pos.moves()), me = pos.turn, F = pos.G.F;
         const ok = P.ok || (P.best != null ? [P.best] : []);
@@ -339,7 +339,7 @@ const CHECKS = {
     require('./lesson-verify.js').xiangqiOpen().forEach(fa => bad(G, fa.step, `q${fa.q}: ${fa.msg}`));
   },
   'tafl/open'() {
-    const E = require(path.join(ROOT, 'tafl/engine.js')), O = J('tafl/openings.json'), G = 'tafl/open', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/tafl/engine.js')), O = J('board/tafl/openings.json'), G = 'tafl/open', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('  const TF_BLOCK'), b = src.indexOf('  const TFJ_OP');
     const X = vm.runInNewContext(src.slice(a, b) + '\n;({ tfFacts })', {});
     const flip = (p, s) => { const q = p.clone(); q.turn = s; q.rehash(); return q; };
@@ -580,7 +580,7 @@ const CHECKS = {
   // names (atlas/lessons3d.js ckFacts → CK_WHY / CK_SHORT: a capture / the recapture / an exchange, an exchange offered, a shot, a crowning,
   // a piece saved, a back-row piece brought out, a step to the centre / the edge, a jump threatened next) is re-checked on the engine's board.
   'checkers/open'() {
-    const E = require(path.join(ROOT, 'checkers/engine.js')), O = J('checkers/openings.json'), G = 'checkers/open', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/checkers/engine.js')), O = J('board/checkers/openings.json'), G = 'checkers/open', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('  function ckFacts('), b = src.indexOf('  const CK_SIDE');
     const X = vm.runInNewContext(src.slice(a, b) + '\n;({ ckFacts })', {});
     const mat = (p, s) => { const own = s ? p.w : p.b; return E.popc(own); };
@@ -620,12 +620,12 @@ const CHECKS = {
     require('./lesson-verify.js').checkersOpen().forEach(fa => bad(G, fa.step, `q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-23 lesson loop) the chess lessons ('chess', key = the step's id): every answer and every listed move is legal, and what
-  // ナイトン says about the answer (atlas/lessons3d.js chLsF → chLsJa) holds on the engine's board (chess/engine.js): a check gives check,
+  // ナイトン says about the answer (atlas/lessons3d.js chLsF → chLsJa) holds on the engine's board (board/chess/engine.js): a check gives check,
   // a mate mates (and is a check — not a stalemate), the 2-move mate is mate in 2 against every reply, a capture takes the piece named
   // and, when the words say it is not defended, nothing takes back; a piece led to safety cannot be taken; a pin / skewer's two pieces
   // stand on the line; a fork hits the two pieces named; the check escaped by taking takes the checking piece.
   chess() {
-    const E = require(path.join(ROOT, 'chess/engine.js')), LS = J('chess/lessons.json'), G = 'chess', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/chess/engine.js')), LS = J('board/chess/lessons.json'), G = 'chess', vm = require('vm');
     // 追72 (2026-11-25 担当A): the 3D ★ drill problems (chDrillQs, seeded) — the right first moves a third of the moves at most: tools/lesson-verify.js chessDrill
     require('./lesson-verify.js').chessDrill().forEach(fa => bad(G, fa.step, fa.msg));
     // (2026-11-26 第2期 担当A) b_check・b_escape・b_mate・b_special: the strict ①〜⑧ — tools/lesson-verify-chbasic.js
@@ -673,9 +673,9 @@ const CHECKS = {
   // (2026-11-22 lesson loop) the chess openings ('chess/open', key = the opening's id): every line replays legally from the start, every
   // practice position's stored moves are legal, and what the 3D guide says about a move (atlas/lessons3d.js chFacts → chKind: castling,
   // taking / taking back, a pin, a pawn chasing a piece, a piece leaving its first square, the piece a wrong move leaves to be taken)
-  // is re-checked on the engine's board (chess/engine.js), for each move of the line and each practice answer.
+  // is re-checked on the engine's board (board/chess/engine.js), for each move of the line and each practice answer.
   'chess/open'() {
-    const E = require(path.join(ROOT, 'chess/engine.js')), OP = J('chess/openings.json'), G = 'chess/open', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/chess/engine.js')), OP = J('board/chess/openings.json'), G = 'chess/open', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('  const CH_PN = '), b = src.indexOf('  const chF = ');
     const X = vm.runInNewContext(src.slice(a, b) + '\n;({ chFacts, chKind, CH_PN })', {});
     const NAME = { 1: 'ポーン', 2: 'ナイト', 3: 'ビショップ', 4: 'ルーク', 5: 'クイーン', 6: 'キング' }, VAL = { 1: 1, 2: 3, 3: 3, 4: 5, 5: 9, 6: 100 };
@@ -708,7 +708,7 @@ const CHECKS = {
         if (P.n && C.reduce((t, x) => t + x[1], 0) > P.n) bad(G, id, `${w}: the moves' games add up past n`);
         for (let k = 1; k < C.length; k++) if (C[k][1] > C[k - 1][1]) bad(G, id, `${w}: the most played move is not first`); });
     });
-    // (2026-11-24 第2期・担当B) the strict ①〜⑨ of the drills (openings.json drill, chess/tools/op_curate.js) — tools/lesson-verify.js chessOpen
+    // (2026-11-24 第2期・担当B) the strict ①〜⑨ of the drills (openings.json drill, board/chess/tools/op_curate.js) — tools/lesson-verify.js chessOpen
     require('./lesson-verify.js').chessOpen().forEach(fa => bad(G, fa.step, `q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-23 第2期) dots & boxes: the strict ①〜⑧ of the verified lessons (DT_DONE) with the exact solver — tools/lesson-verify.js dots
@@ -718,12 +718,12 @@ const CHECKS = {
   },
   // (2026-11-24 第2期) checkers: the strict ①〜⑨ of the verified endgames (CK_DONE: e_kings・e_men・e_draw) from the endgame database — tools/lesson-verify.js checkers
   checkers() {
-    const L = J('checkers/lessons.json');
+    const L = J('board/checkers/lessons.json');
     require('./lesson-verify.js').checkers().forEach(fa => bad('checkers', String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-24 第2期) reversi: the strict ①〜⑨ of the verified exact endgames (RV_DONE: parity・finish) with an independent exact solver — tools/lesson-verify.js reversi
   reversi() {
-    const L = J('reversi/lessons.json');
+    const L = J('board/reversi/lessons.json');
     require('./lesson-verify.js').reversi().forEach(fa => bad('reversi', String(L.lessons.findIndex(l => l.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-24 第2期) xiangqi: the strict ①〜⑨ of the verified basics (XQ_DONE: b_rook・b_horse・b_cannon・b_pawn・b_mate1) — the goal set from the
@@ -747,7 +747,7 @@ const CHECKS = {
 };
 
 const todo = games.length ? games : Object.keys(CHECKS);
-// (2026-11-24 第2期・担当B, 追21) a merge left its conflict markers in a page (tafl/index.html loaded app.js twice: the 2D tafl stopped with
+// (2026-11-24 第2期・担当B, 追21) a merge left its conflict markers in a page (board/tafl/index.html loaded app.js twice: the 2D tafl stopped with
 // 「Identifier 'P2' has already been declared」): no line of the games' and the 3D table's pages, scripts and data starts with one
 { const seen = new Set();
   for (const g of todo) for (const d of [path.join(ROOT, dirOf(g.split('/')[0])), path.join(ROOT, 'atlas'), path.join(ROOT, 'shared')]) { if (seen.has(d) || !fs.existsSync(d)) continue; seen.add(d);

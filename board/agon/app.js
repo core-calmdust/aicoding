@@ -153,7 +153,7 @@ let aiW = makeWorker(), anaW = makeWorker();
 // Shared mode (2026-11-09): on a cross-origin isolated page (sw.js: Document-Isolation-Policy on Chromium; elsewhere the COOP mode
 // once the option is turned on, without sign-in / online play — the same choice as the mtengine.js games) the workers share one
 // transposition table (shared/mttt.js); otherwise they run as before, each with its own.
-if (window.MTSplit) MTSplit.init({ sw: 'sw.js?v=1' });
+if (window.MTSplit) MTSplit.init({ sw: 'sw.js?v=2' });
 const MTP = window.MTSplit ? MTSplit.use({ url: ENGINE_URL, drive: MTSplit.ladder.drive }) : null;
 // (2026-11-11) On an isolated page the threads are core_mt.wasm's instead (shared/mtengine.js: the lead engine.js?…&mt=1, the helpers
 // mt-helper.js): Praline's Young Brothers Wait in C splits every node of the search (and the root), one table in the shared memory
@@ -1858,7 +1858,7 @@ function pzMigrate(pr) {
   return pr;
 }
 // puzzles replaced on 2026-11-04 (tools/audit_puzzles.js: the material won was lost right back): PUZZLES.old["id-j"] keeps
-// the previous puzzle of the slot (as chess/ since 2026-10-21). A player who already has a record for the slot keeps the
+// the previous puzzle of the slot (as board/chess/ since 2026-10-21). A player who already has a record for the slot keeps the
 // old puzzle; records of the new one go to "id-j~2". The daily puzzle keeps the old one for dates up to PUZZLES.cut.
 function pzSlot(T, j, pr, date) {
   const k = pzKey(T.id, j), o = PUZZLES.old && PUZZLES.old[k];

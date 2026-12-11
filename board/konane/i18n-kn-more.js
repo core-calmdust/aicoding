@@ -1,4 +1,4 @@
-// Kōnane: zh / ko / es / fr / pt / de / hi / ar (same keys as i18n-kn.js; overrides checkers/i18n.js)
+// Kōnane: zh / ko / es / fr / pt / de / hi / ar (same keys as i18n-kn.js; overrides board/checkers/i18n.js)
 (function (A) { for (const l in A) if (window.I18N) I18N[l] = Object.assign(I18N[l] || {}, A[l]); })({
 zh: {
   'meta.title': '科纳内 — 世界桌游大百科', 'title': '科纳内', 'sub': 'Kōnane', 'p1': '黑', 'p2': '白',

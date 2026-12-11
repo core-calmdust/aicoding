@@ -1,4 +1,4 @@
-// Agon: the texts that differ from Checkers (the page reuses checkers/i18n.js and these override it).
+// Agon: the texts that differ from Checkers (the page reuses board/checkers/i18n.js and these override it).
 // Japanese and English here; the other eight languages are in i18n-ag-more.js (same keys).
 // Rules checked 2026-11: the 1842 rules as given by Wikipedia "Agon (game)", Ludii "Agon" (Agon.lud: the start position,
 // relocation, the forbidden cell), boardandpieces "Agon", playabstractgames.com.

@@ -1,4 +1,4 @@
-// Ugolki: zh / ko / es / fr / pt / de / hi / ar (same keys as i18n-ug.js; overrides checkers/i18n.js)
+// Ugolki: zh / ko / es / fr / pt / de / hi / ar (same keys as i18n-ug.js; overrides board/checkers/i18n.js)
 (function (A) { for (const l in A) if (window.I18N && I18N[l]) Object.assign(I18N[l], A[l]); })({
 zh: {
   'meta.title': '角棋（乌戈尔基）— 世界桌游大百科', 'title': '角棋', 'sub': 'Уголки', 'p1': '白', 'p2': '黑',

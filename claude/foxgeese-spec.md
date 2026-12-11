@@ -133,7 +133,7 @@ URL: https://core-calmdust.github.io/aicoding/board/foxgeese/ （cat: hist＝ヒ
   - 2D の外れた手のあと（2026-11-24）：相手の手の名前だけ（`pz.reply`）でなく、盤で起きたことを言う（`pz.why.cap`＝狐が跳んで◯羽取った・`farWin`＝狐が逃げて残り手数では閉じ込められない・`trap`＝ガチョウに閉じ込められた・`farTake`＝ガチョウが守って跳べる形が消えた、最後の手は `lastWin`／`lastTake` と正解の手。14言語）。
   - 3D卓（ポータル）でも同じ問題・同じ記録で解ける（atlas/puzzles.js BOOK.foxgeese、案内はドミダック。claude/atlas-portal-spec.md）。
 - コーチ（ja/en）：狐＝勝ち筋・続けて取る・取る・2羽を狙う・狙う・広い所へ・位置を変える／ガチョウ＝閉じ込める・守る・詰める・形を整える・誘う。
-- **オンライン対戦（2026-11-19 ユーザー：オンライン対応に）**：タフルのプロジェクト `tafl-multiplay` の節 `board/foxgeese/`（前のプロジェクトはない）。`secrules.py` の foxgeese（host=('tafl','foxgeese')、4ルール＝`v`／`tc`、各5分＋1手5秒、狐が先手で交互、ルール上の引き分けはないが引き分けの提案あり（2026-11-19 ユーザー）、放棄あり）→ `tafl/database.rules.json`。tafl-multiplay（表示名 Tafl-Agon-Group）にルールを公開済み（2026-11-19）。オンラインは常に狐が先手・取りなしの手数制限は既定40手ずつ（online.js の replay と online-ui.js が setFirst(P1)・setQuietG(既定) にし、抜けるときに元へ戻す）。手は1手3文字（連続跳びは1手、同じ元と先の手の中の番号）。大百科のレート戦は相手 AI／オンラインを選べる（FULL_AI_RT）。`?mock=1` で2タブの対局を確認済み。
+- **オンライン対戦（2026-11-19 ユーザー：オンライン対応に）**：タフルのプロジェクト `tafl-multiplay` の節 `board/foxgeese/`（前のプロジェクトはない）。`secrules.py` の foxgeese（host=('tafl','foxgeese')、4ルール＝`v`／`tc`、各5分＋1手5秒、狐が先手で交互、ルール上の引き分けはないが引き分けの提案あり（2026-11-19 ユーザー）、放棄あり）→ `board/tafl/database.rules.json`。tafl-multiplay（表示名 Tafl-Agon-Group）にルールを公開済み（2026-11-19）。オンラインは常に狐が先手・取りなしの手数制限は既定40手ずつ（online.js の replay と online-ui.js が setFirst(P1)・setQuietG(既定) にし、抜けるときに元へ戻す）。手は1手3文字（連続跳びは1手、同じ元と先の手の中の番号）。大百科のレート戦は相手 AI／オンラインを選べる（FULL_AI_RT）。`?mock=1` で2タブの対局を確認済み。
 - **上のメニューにパズルは出さない（2026-11-19 ユーザー：引き分けの提案をつけたので）**：`#btnPuzzle` は隠し（HeaderBar の order からも外す）、パズルは授業／ルールの画面のタブ・新規対局ダイアログ・大百科から開く。引き分けのボタンはオンライン対局中だけ（online.css の `body.ai-live #btnDraw` を外した。AI は引き分けを受けない）。
 
 ## 3D（フル機能版 ?skin=atlas、2026-11-16）

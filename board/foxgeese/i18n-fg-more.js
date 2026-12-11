@@ -1,4 +1,4 @@
-// Fox and Geese: zh / zh-TW / ko / es / fr / pt / de / ru / tr / id / hi / ar (same keys as i18n-fg.js; overrides checkers/i18n.js).
+// Fox and Geese: zh / zh-TW / ko / es / fr / pt / de / ru / tr / id / hi / ar (same keys as i18n-fg.js; overrides board/checkers/i18n.js).
 // FG_LANGS lists the languages whose game texts are complete: app.js offers only these (plus ja / en) in the language menu.
 (function (A) { for (const l in A) if (window.I18N) I18N[l] = Object.assign(I18N[l] || {}, A[l]); window.FG_LANGS = Object.keys(A); })({
 zh: {

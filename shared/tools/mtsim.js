@@ -17,6 +17,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
+const { dirOf } = require('../../tools/gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
 const GAME = args[0] || 'ugolki';
 const THREADS = (opt('threads') || '1,2,4,8').split(',').map(Number);
@@ -29,7 +30,7 @@ const CFG = {
 }[GAME];
 if (opt('depth')) CFG.depth = +opt('depth');
 if (opt('ana')) CFG.ana = +opt('ana');
-const SRC = fs.readFileSync(path.join(ROOT, GAME, 'engine.js'), 'utf8');
+const SRC = fs.readFileSync(path.join(ROOT, dirOf(GAME), 'engine.js'), 'utf8');
 const MTTT = require(path.join(ROOT, 'shared', 'mttt.js'));
 function engine() { const sb = { module: { exports: {} }, console }; vm.createContext(sb); vm.runInContext(SRC, sb); return sb.module.exports; }
 // shared/mtsplit.js's drivers, without the page
