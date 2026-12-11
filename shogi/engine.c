@@ -1270,7 +1270,10 @@ static int P[160] = {[5] = 1, [7] = 1, [9] = S5 ? 7459 : 6749, [12] = 7, [14] = 
                        Search v7 again: engine.js SV7 (the list of everything that changed). */
                     [19] = S5 ? 1 : 0, [125] = S5 ? 1 : 0, [8] = S5 ? 1 : 0, [63] = S5 ? 1 : 0, [90] = S5 ? 1 : 0, [117] = S5 ? 1 : 0, [84] = S5 ? 100 : 0, [106] = S5 ? 700 : 0, [107] = S5 ? 90 : 0, [21] = S5 ? 1 : 0, [41] = S5 ? 16 : 0, [78] = S5 ? 187 : 0, [80] = S5 ? 114 : 0, [20] = S5 ? 26 : 0,
                     /* (2026-12-08) the third round of tuning, at 200000 nodes (doc 0.77, 0.78), and the good-capture threshold (13) */
-                    [13] = S5 ? 100 : 0
+                    [13] = S5 ? 100 : 0,
+                    /* (2026-12-11) the root's late quiet moves at a reduced depth first (searchRoot; doc 0.95, 0.96: +21 to +27 Elo at 5000
+                       nodes against YaneuraOu's search with our evaluation, 1000 games each; 70, 100 and 140 alike) */
+                    [130] = S5 ? 2 : 0, [131] = S5 ? 100 : 0
 };   /* (2026-11-08 search v3: [22] history v2, [23] ProbCut, rfpDepth 3 -> 6) */
 static void lmrInit(double div);
 static int h9Epoch = 1;   /* counts the changes of P21 (history v9 on / off): the tables are filled anew, engine.c h9Sync */
