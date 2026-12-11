@@ -593,8 +593,15 @@ draw_daruma:
   lda dar_sway,y
   jmp @posd
 @roll:
-  lda e_rot,x
-  and #3
+  ; the turn's picture holds 4 frames whatever the speed (at full speed the angle stepped a picture a frame:
+  ; face / side / back / side strobed into a mess — こあ「ほぼ絵として成立してない」); rolling left turns it back
+  lda e_t,x
+  lsr
+  lsr
+  ldy e_dir,x
+  bpl :+
+  eor #3
+: and #3
   tay
   lda dar_frame_lo,y
   sta ptr
@@ -633,7 +640,7 @@ draw_daruma:
   lda e_hot,x
   beq :+
   lda g_frame
-  and #2
+  and #8                    ; (a slow flash: every 2 frames on top of the turn was too busy)
   beq :+
   lda #PAL_YEL
   sta ms_pal
