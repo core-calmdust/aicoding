@@ -185,7 +185,7 @@ function howBody() {
   const keys = isTouch()
     ? [['✚', T('kMove')], ['A', T('kJump')], ['B', T('kFan')], ['↑', T('kPole')], ['↓+A', T('kDrop')]]
     : [['← → ↑ ↓ / WASD', T('kMove')], ['Z / Space', T('kJump')], ['X / Shift', T('kFan')], ['↓ + Z', T('kDrop')], ['Enter / P / Esc', T('kPause')], ['F', T('kFull')]];
-  return `<p>${T('h1')}</p><p>${T('h2')}</p><p>${T('h3')}</p><p>${T('h4')}</p><p>${T('h5')}</p><div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>`;
+  return `<p>${T('h1')}</p><p>${T('h2')}</p><p>${T('h3')}</p><p>${T('h4')}</p><p>${T('h5')}</p><p>${T('h6')}</p><div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>`;
 }
 function showHow(after) { pausedForOv(); overlay('how', T('howT'), [{ k: 'ok', label: T('close') }], howBody(), () => { if (after) after(); }); }
 $('btnHow').onclick = () => { if (ovKind) return; const wasPlay = game.canSave() || (game.playing() && game.S.mode !== 'gameover'); showHow(() => { if (wasPlay) pauseMenu(); }); };

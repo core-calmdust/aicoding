@@ -9,7 +9,7 @@
 (function () {
 'use strict';
 const { D, IN, rng } = BB;
-const Ph = window.MochiPhys, STAGES = window.MochiStages, SPR = window.MochiSprites;
+const Ph = window.MochiPhys, STAGES = window.MochiStages, BONUS = window.MochiBonus, SPR = window.MochiSprites;
 const T = Ph.T, K = Ph.K;
 const SW = 320, SH = 240, OY = 16;   // playfield drawn 16px below the HUD
 BB.defSprites(SPR);
@@ -28,6 +28,7 @@ const WIND_L = [[-17, 0, 44, -1], [-11, 1, 50, 0], [-6, 0, 54, 0], [-1, 2, 46, 1
 const CURL = [[1, 0], [2, -1], [2, -2], [1, -3], [0, -3], [-1, -2], [-1, -1], [0, -1]];
 const EXTRA = ['tanuki', 'oni', 'wisp', 'crow', 'tanuki'];   // the extra enemy each later round adds (round 2 → 1, round 3 → 2 …)
 const WOB_T = 48;     // frames a daruma sits up and wobbles between runs
+const BONUS_DANGO = 100, BONUS_PERFECT = 10000;   // bonus stage: points per dango and for taking them all
 const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
 
@@ -166,7 +167,8 @@ const G = {
     if (S.mode === 'select') return this.stepSelect();
     if (S.mode === 'continue') return this.stepContinue();
     if (S.mode === 'gameover') { if (S.t > 300 || (S.t > 60 && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
-    if (S.mode === 'ending') { if (S.t > 900 || (S.t > 120 && (IN.p('a') || IN.p('st')))) { S.round++; S.stage = 0; this.loadStage(true); } return; }
+    if (S.mode === 'ending') { if (S.t > 900 || (S.t > 120 && (IN.p('a') || IN.p('st')))) this.startBonus(); return; }
+    if (S.bon) return this.stepBonus();
     const L = this.L;
     S.frame++;
     Ph.stepClouds(L, S.frame);
@@ -459,15 +461,100 @@ const G = {
     if (IN.p('u') || IN.p('d') || IN.p('l') || IN.p('r')) { S.sel ^= 1; Chip.sfx('move'); }
     if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); this.newGame(S.sel ? 'arcade' : 'normal'); if (this.onStart) this.onStart(); }
   },
-  // CONTINUE? 9..0 — A/START goes on from this stage with 3 lives and the score back to 0; B or the count running out ends the game
+  // CONTINUE? 9..0 with a YES / NO choice (こあ 2026-12-11「YES NOの選択肢型に」): left/right moves, A/START decides;
+  // YES goes on from this stage with 3 lives and the score back to 0; NO or the count running out ends the game
   stepContinue() {
     const S = this.S, n = 9 - Math.floor(S.t / 60);
+    if (S.cs == null) S.cs = 0;
+    if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; Chip.sfx('coin');
-      this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return;
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return; }
+      S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 61; Chip.sfx('select'); return;
     }
-    if (n < 0 || (S.t > 30 && IN.p('b'))) { S.cont = 0; S.mode = 'gameover'; S.t = 61; return; }
-    if (S.t % 60 === 0 && S.t > 0) Chip.sfx('move');
+    if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 61; return; }
+    if (S.t % 60 === 0 && S.t > 0) Chip.sfx('tick');
+  },
+  /* ---- the bonus stage between rounds ---- */
+  startBonus() {
+    const S = this.S; this.L = Ph.makeLevel(BONUS);
+    S.bon = { t: BONUS.time, n: 0, res: null }; S.got = this.L.dango.map(() => 0);
+    S.P = Ph.newPlayer(this.L); S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
+    S.mode = 'bintro'; S.t = 0;
+    if (this.bgStage !== 'B') { this.bg = this.bg || document.createElement('canvas'); this.bg.width = 320; this.bg.height = 224; drawBackdrop(this.bg.getContext('2d'), this.L, BONUS.theme, 6); this.bgStage = 'B'; }
+    Chip.stop(); Chip.play('start');
+  },
+  endBonus(res) {
+    const S = this.S; S.bon.res = res; S.mode = 'bend'; S.t = 0; Chip.stop();
+    if (res === 'perfect') { Chip.play('clear'); this.addScore(BONUS_PERFECT); } else if (res === 'miss') { Chip.sfx('die'); S.P.vy = -3; } else Chip.play('miss');
+  },
+  stepBonus() {
+    const S = this.S, L = this.L, P = S.P, B = S.bon;
+    S.frame++; Ph.stepClouds(L, S.frame);
+    const bp = S.frame % 240; L.blinkOn = bp < 190; L.blinkWarn = bp >= 150 && bp < 190;
+    if (S.mode === 'bintro') { if (S.t === 150) Chip.play(window.MochiMusic && window.MochiMusic.songs[BONUS.music] ? BONUS.music : 'st2'); if (S.t > 170) { S.mode = 'bplay'; S.t = 0; } this.stepFx(); return; }
+    if (S.mode === 'bend') {
+      if (B.res === 'miss' && S.t > 20) { P.vy = Math.min(4, P.vy + 0.2); P.y += P.vy; }
+      if (S.t > 260 || (S.t > 90 && (IN.p('a') || IN.p('st')))) { S.bon = null; S.round++; S.stage = 0; this.loadStage(true); return; }
+      this.stepFx(); return;
+    }
+    // play
+    const inp = { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a') };
+    for (const e of Ph.step(P, inp, L)) {
+      if (e === 'jump') { Chip.sfx('jump'); this.dust(P.x, P.y, 3); }
+      else if (e === 'land') { Chip.sfx('land'); this.dust(P.x, P.y, 4); }
+      else if (e === 'spring') Chip.sfx('spring');
+    }
+    L.dango.forEach((d, i) => {
+      if (d.got || !Ph.canTake(L, P, d.x, d.y, 7, 14)) return;
+      d.got = true; S.got[i] = 1; B.n++;
+      Chip.sfx('dango' + Math.min(11, (B.n - 1) % 12));
+      this.addScore(BONUS_DANGO, d.x, d.y - 16, B.n % 10 === 0 ? 'm' : '7'); this.sparkle(d.x, d.y - 7, 6);
+    });
+    this.stepFx();
+    if (B.n === L.dango.length) return this.endBonus('perfect');
+    const sp = Ph.tile(L, Math.floor(P.x / 8), Math.floor((P.y - 1) / 8));
+    if (sp === T.SPIKE || P.y > 236) return this.endBonus('miss');
+    if (--B.t <= 0) return this.endBonus('time');
+    if (B.t <= 300 && B.t % 60 === 0) Chip.sfx('tick');
+  },
+  drawBonus() {
+    const S = this.S, L = this.L, P = S.P, B = S.bon, ctx = D.g;
+    D.clear('0');
+    ctx.save(); ctx.translate(0, OY);
+    ctx.drawImage(this.bg, 0, 0);
+    this.drawDynTiles();
+    for (const sp of L.springs) { const sq = sp.hit > 0 ? (sp.hit--, 2) : 0; D.rect(sp.x + 1, sp.y - 6 + sq, 14, 6 - sq, 'q'); D.rect(sp.x + 1, sp.y - 6 + sq, 14, 1, 'D'); D.rect(sp.x + 1, sp.y - 1, 14, 1, 'r'); D.rect(sp.x, sp.y - 6 + sq, 1, 6 - sq, '1'); D.rect(sp.x + 15, sp.y - 6 + sq, 1, 6 - sq, '1'); D.rect(sp.x + 4, sp.y - 4 + sq, 8, 2, 'm'); }
+    L.dango.forEach((d, i) => { if (!d.got) { const bob = Math.sin((S.frame + i * 9) / 14) > 0.6 ? 1 : 0; D.spr('dango_p', d.x - 4, d.y - 16 + bob); } });
+    for (const c of L.clouds) this.drawCloud(c);
+    for (const wx of [0, -320, 320]) {
+      if (wx) ctx.translate(wx, 0);
+      if (S.mode === 'bend' && B.res === 'miss') D.spr('py_ouch', P.x - 8, P.y - 16, { rot: S.t > 20 ? S.t * 0.25 : 0 });
+      else if (S.mode === 'bend' && B.res === 'perfect') D.spr((S.t >> 4) & 1 ? 'py_cheer' : 'py_stand', P.x - 8, P.y - 16, { flip: P.face < 0 });
+      else this.drawPlayer();
+      if (wx) ctx.translate(-wx, 0);
+    }
+    for (const f of S.fx) D.px(f.x, f.y, f.k === 'dust' ? (f.t > 8 ? 'E' : '8') : (f.t & 2 ? 'l' : '7'));
+    for (const p of S.pops) D.text(p.n, p.x, p.y - 8, p.c, { a: 'c' });
+    ctx.restore();
+    // HUD: score, dango count and the clock
+    D.rect(0, 0, 320, 16, '0');
+    D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(6, S.lives - 1); i++) D.spr('life', 36 + i * 9, 0);
+    D.text(D.num(S.score), 8, 8, '7');
+    D.text('BONUS STAGE', 160, 0, 'm', { a: 'c' }); D.text(B.n + '/' + L.dango.length, 160, 8, '7', { a: 'c' });
+    const sec = Math.ceil(B.t / 60);
+    D.text('TIME', 312, 0, 'p', { a: 'r' }); D.text(String(sec).padStart(2, '0'), 312, 8, sec <= 5 && (S.frame >> 3) & 1 ? 'p' : '7', { a: 'r' });
+    if (S.mode === 'bintro') {
+      const k = Math.min(1, S.t / 20);
+      D.rect(0, 84, 320, 72 * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + 72 * k - 1, 320, 1, 'm');
+      if (S.t > 20) { D.text('BONUS STAGE', 160, 92, 'm', { a: 'c', s: 2 }); D.text(BONUS.name, 160, 114, '7', { a: 'c' }); }
+      if (S.t > 60) { D.text('TAKE EVERY DANGO!', 160, 128, 'x', { a: 'c' }); D.text('FALL OR TIME UP = THE END', 160, 140, '8', { a: 'c' }); }
+    }
+    if (S.mode === 'bend') {
+      const tx = B.res === 'perfect' ? 'PERFECT!' : B.res === 'miss' ? 'MISS...' : 'TIME UP';
+      if (S.t > 20) this.banner(tx, B.res === 'perfect' ? 'm' : 'p', -16);
+      if (S.t > 60) D.text(B.n + ' DANGO x ' + BONUS_DANGO + ' = ' + B.n * BONUS_DANGO, 160, 136, '7', { a: 'c' });
+      if (S.t > 90 && B.res === 'perfect') D.text('PERFECT BONUS ' + BONUS_PERFECT, 160, 150, 'm', { a: 'c' });
+    }
   },
   afterGame() {
     const S = this.S, sc = this.scores();
@@ -552,6 +639,7 @@ const G = {
     if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores') return this.drawAttract();
     if (S.mode === 'entry') return this.drawEntry();
     if (S.mode === 'select') return this.drawSelect();
+    if (S.bon) return this.drawBonus();
     const L = this.L;
     const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
     D.clear('0');
@@ -601,7 +689,9 @@ const G = {
       D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'm');
       D.text('CONTINUE?', 160, 84, 'm', { a: 'c', s: 2 });
       D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-      D.text('CREDIT ' + S.cont, 160, 136, 'x', { a: 'c' }); D.text('A = YES   B = NO', 160, 148, '8', { a: 'c' });
+      D.text('CREDIT ' + S.cont, 160, 132, 'x', { a: 'c' });
+      const cs = S.cs || 0;
+      [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
     }
     if (S.mode === 'ending') this.drawEnding();
   },
@@ -619,7 +709,7 @@ const G = {
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
   drawDynTiles() {
-    const S = this.S, L = this.L, th = THEMES[STAGES[S.stage].theme], g = D.g;
+    const S = this.S, L = this.L, th = THEMES[(S.bon ? BONUS : STAGES[S.stage]).theme], g = D.g;
     for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) {
       const v = L.g[r * Ph.W + c], x = c * 8, y = r * 8;
       if (v === T.CONVL || v === T.CONVR) {
