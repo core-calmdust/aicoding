@@ -12,7 +12,7 @@ window.BB_LIST = [
   { id: 'shadow', dev: true, ori: 'yoko', title: 'SHADOWPLAY', files: ['games/shadow/sprites.js?v=1', 'games/shadow/physics.js?v=2', 'games/shadow/stages.js?v=2', 'games/shadow/music.js?v=2', 'games/shadow/game.js?v=2'] },
   { id: 'fizz', dev: true, ori: 'yoko', title: 'FIZZ FORCE', files: ['games/fizz/sprites.js?v=1', 'games/fizz/physics.js?v=2', 'games/fizz/stages.js?v=2', 'games/fizz/music.js?v=2', 'games/fizz/i18n.js?v=3', 'games/fizz/game.js?v=5', 'games/fizz/cab/art.js?v=2', 'games/fizz/cab/cabinet.js?v=4'] },
   { id: 'zeppelin', dev: true, ori: 'yoko', title: 'IRON ZEPPELIN', files: ['games/zeppelin/sprites.js?v=1', 'games/zeppelin/stages.js?v=3', 'games/zeppelin/scenery.js?v=2', 'games/zeppelin/music.js?v=8', 'games/zeppelin/game.js?v=6', 'games/zeppelin/bosses.js?v=2', 'games/zeppelin/i18n.js?v=2'] },
-  { id: 'tatan', dev: true, ori: 'yoko', title: 'PETTATATAN!', files: ['games/tatan/i18n.js?v=2', 'games/tatan/sprites.js?v=1', 'games/tatan/physics.js?v=2', 'games/tatan/stages.js?v=4', 'games/tatan/music.js?v=2', 'games/tatan/jpfont.js?v=2', 'games/tatan/game.js?v=3', 'games/tatan/bosses.js?v=1'] },
+  { id: 'tatan', dev: true, ori: 'yoko', title: 'PETTATATAN!', files: ['games/tatan/i18n.js?v=2', 'games/tatan/sprites.js?v=1', 'games/tatan/physics.js?v=3', 'games/tatan/stages.js?v=4', 'games/tatan/music.js?v=2', 'games/tatan/jpfont.js?v=2', 'games/tatan/game.js?v=3', 'games/tatan/bosses.js?v=1'] },
 ];
 window.BB_APP = 'js/app.js?v=33';
 (function () {
