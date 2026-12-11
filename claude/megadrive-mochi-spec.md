@@ -14,7 +14,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 
 ## 1. 構成とビルド
 
-- `sh megadrive/mochi/build.sh`（apt の gcc-m68k-linux-gnu と node）。`-mstrict-align -fno-store-merging` は外さない（store-merging が奇数番地への word 書き込みを出し、構造体のフィールドが壊れた）。
+- `sh megadrive/mochi/build.sh`（apt の gcc-m68k-linux-gnu と node）。`-mstrict-align -fno-store-merging -fdisable-rtl-combine` は外さない。store-merging は奇数番地への word 書き込みを出して構造体のフィールドを壊した。RTL combine は `(s16)(s32 >> 8)` を奇数番地からの word 読み込み（`move.w S+83`）に変え、ツキミの表示位置が0になった（gcc 13、-mstrict-align でも出る）。
 - 絵・文・曲はブラウザ版のコードを Node で動かして変換する（`tools/mdart.js` が game.js の描画を偽の canvas で動かす）：`gfx.js`（タイル・スプライト・パレット）、`stages.js`、`texts.js`（日本語はブラウザ版のドット文字）、`title.js`（月とロゴ。ロゴは `art/logo_*.png` ＝ブラウザ版 dotLogo の書き出し）、`story.js`（物語の場面）、`music.js`（曲・効果音・ドラム）。ブラウザ版が変わったら再生成すると追従する。
 - VRAM：面 BG 1-399、動くタイル 400-、団子 440-、フォント 496-、HUD 624-、文字 704-、スプライト 1200-1535。メニューは plane B 全面のキャンバス（タイル 1-1120）。
 - 処理の重さ：68000 は見積もりの約3倍遅い。メニューの文字は asm の `blit_stream`、タイトルの月とロゴは事前に焼き、キャンバスの色表（cv_setup、約4フレーム）は画面ごとに1回だけ作る。
