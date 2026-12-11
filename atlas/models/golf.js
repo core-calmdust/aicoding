@@ -8,7 +8,7 @@
    Six courses (Table3D.BOARDS.golf — the 盤 row picks the course): hills · links · canyon · city · factory · moon.
    Registers: Table3D.MODELS.golf(live, look) (the showcase: the course's first hole), Table3D.golf = { build(h), THEME, ball, … }
    userData of a built hole: { K, base, xz(x, y) → [wx, wz], wy(z) → world y, cx, cy (the board's middle, cm), hole }
-   Units: cm on the table (golf/engine.js); K world units per cm (chosen per hole so the long side stays on the table).
+   Units: cm on the table (board/golf/engine.js); K world units per cm (chosen per hole so the long side stays on the table).
    ===================================================================== */
 (function () {
   'use strict';
@@ -444,7 +444,7 @@
     return g;
   }
 
-  // build the hole: h = a hole of golf/holes.js
+  // build the hole: h = a hole of board/golf/holes.js
   function build(h, o) {
     o = o || {};
     const TT = T(), Eg = E(); Eg.prep(h);

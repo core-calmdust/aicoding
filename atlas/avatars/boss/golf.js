@@ -5,7 +5,7 @@
   'use strict';
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
   const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, pl, fixed, goldM, cone, cyl, tor, put, HATS, PROPS, capeOn } = AtlasBoss3D.kit;
-  /* ---------------- フリックリンクス (golf/, 2026-12-04): the golf parts — dimples, a hex tile of the course, a visor, a club ----------------
+  /* ---------------- フリックリンクス (board/golf/, 2026-12-04): the golf parts — dimples, a hex tile of the course, a visor, a club ----------------
      dimples(g, c, R, n, …): little shallow grey dimples over the front of an ellipsoid (centre c, radii R), skipping a box (the face) */
   const DIMPLE = () => fixed(0xd9dee6, { rough: .7 });
   const dimples = (g, c, R, n, o = {}) => { const dm = o.m || DIMPLE(), sz = o.s || .05, skip = o.skip;
@@ -56,7 +56,7 @@
     if (putter) K.sq(sh, hm, [.1, -.9, 0], [.26, .07, .1], .3); else { const hd = put(sh, mesh(new T.BoxGeometry(.24, .13, .04), hm), [.09, -.9, .01], [0, 0, .25]); put(sh, mesh(new T.BoxGeometry(.2, .006, .045), fixed(0x9aa2b0)), [.09, -.92, .012], [0, 0, .25]); }
     sh.rotation.z = -.38; g.add(sh); return g; };
   PROPS.club = club(false); PROPS.putter = club(true);
-  /* フリックリンクス (golf/, 2026-12-04 ユーザー「ゴルフをモチーフにしたキャラに」): the bosses ARE golf things (like 麻雀's クジャクパイ) —
+  /* フリックリンクス (board/golf/, 2026-12-04 ユーザー「ゴルフをモチーフにしたキャラに」): the bosses ARE golf things (like 麻雀's クジャクパイ) —
      a tee with its ball (Lv.1–3), a scorecard (4–6), a flagstick in the cup (7–9), a hex tile of the course (10–12), a caddie bag
      (13–15), a golf cart (16–18) and the Moon as a golf ball in the green jacket (UR, Alan Shepard 1971). R: + a hat or more kit,
      SR: + the outfit, SSR / UR: gold and the stars. m.body picks the body; m.c = [main, second, accent] */

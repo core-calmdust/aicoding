@@ -1,6 +1,6 @@
 /* =====================================================================
    Flick Links (フリックリンクス) on the portal — 3D only (no 2D page), a flick game like carrom / crokinole.
-   · Rules, physics, AI: ../golf/engine.js (GolfEngine), the holes ../golf/holes.js (GolfHoles), the AI thinks in ../golf/worker.js.
+   · Rules, physics, AI: ../board/golf/engine.js (GolfEngine), the holes ../board/golf/holes.js (GolfHoles), the AI thinks in ../board/golf/worker.js.
    · The hole: Table3D.golf.build (atlas/models/golf.js) — hexagonal tiles with heights. The 盤 row picks the course (6).
    · Controls: drag anywhere and pull back like a slingshot — the direction and the strength in one pull; let go to hit.
      The club (ショット = lofted / パター = rolling) and the skills in hand are buttons beside the ball.
@@ -739,7 +739,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=24', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../board/golf/worker.js?v=24', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };

@@ -52,7 +52,7 @@
     // the guard rail (2026-12-10 ユーザー「種目はランダムで、種目のところをガードレールあり、なしの二択（デフォはあり）」)
     icereversi: { V: ['f1', 'f2'], def: 'f1', clock: { f2: [120000, 5000], f1: [60000, 3000] }, free: 8000, wire: 'ir', lob: { g: ['1', '0'] } } };
   const CLK = MOCK && +Q.get('clk') > 0 ? +Q.get('clk') : 0;   // (?mock=1&clk=<ms>: a shorter reserve for tests)
-  const clockOf = (GI, v) => { const c = GI && GI.clock && GI.clock[v]; return c ? (CLK ? [CLK, c[1]] : c) : null; };   // (golf 2026-12-04: 3 / 9 holes; its database is konane-multiplay's golf/ node)   // (domino 2026-12-01: Draw / Block to 100, All Fives to 150 — a move, not a shot)   // (botao 2026-11-17: halves of 50 flicks / first to 3)
+  const clockOf = (GI, v) => { const c = GI && GI.clock && GI.clock[v]; return c ? (CLK ? [CLK, c[1]] : c) : null; };   // (golf 2026-12-04: 3 / 9 holes; its database is konane-multiplay's board/golf/ node)   // (domino 2026-12-01: Draw / Block to 100, All Fives to 150 — a move, not a shot)   // (botao 2026-11-17: halves of 50 flicks / first to 3)
 
   // the lobby's words (14 languages; most of them the 2D games' online strings, board/konane/i18n-online.js, and their panel titles)
   const OLT = {
