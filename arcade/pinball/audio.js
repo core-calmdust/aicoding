@@ -89,6 +89,16 @@
       whoosh() { const t = ctx.currentTime, o = out(null, .6, .4); const n = noise(o, t, .7, 'bandpass', 400, 1.2, .6, .25, .45); n.fl.frequency.exponentialRampToValueAtTime(3200, t + .6); },
       // the round's last seconds: a clockwork tick
       tick() { const t = ctx.currentTime, o = out(null, .4, .2); metal(o, t, 2600, .16, .07); tone(o, t, 'square', 1900, null, .04, .001, .025); },
+      // a solenoid throwing a part (the diverter, the dome's doors, the comet rising): a hard clack and a short metal ring
+      coil(x, k) { if (!rate('coil' + x, .08)) return; const t = ctx.currentTime, o = out(x, .7 * (k || 1), .25); noise(o, t, .03, 'bandpass', 1500, 1.6, .9, .0005, .025); tone(o, t, 'sine', 150, 80, .55, .001, .05); metal(o, t + .004, 980, .08, .14); },
+      // a geared motor (the comet's carriage starting, the orrery's arm): a short whirring rise
+      motor(x, d) { const t = ctx.currentTime, o = out(x, .35, .25), D = d || .5; const os = tone(o, t, 'sawtooth', 70, 140, .12, .05, D, D); const n = noise(o, t, D, 'bandpass', 900, 3, .18, .05, D * .8); n.fl.frequency.exponentialRampToValueAtTime(1800, t + D); },
+      // the magnet catching: a low hum that swells, a clank as the ball meets the bell
+      magnet(x) { const t = ctx.currentTime, o = out(x, .9, .4); tone(o, t, 'sine', 100, 100, .35, .02, .55); tone(o, t, 'triangle', 200, 196, .12, .02, .5); metal(o, t + .02, 1250, .22, .3); noise(o, t, .04, 'lowpass', 1400, .7, .6, .001, .03); },
+      // the orrery's ride: the arm's gears whirr up and round and down
+      ride(x, d) { const t = ctx.currentTime, o = out(x, .5, .35), D = d || 3.4; const a = ctx.createOscillator(); a.type = 'sawtooth'; a.frequency.setValueAtTime(60, t); a.frequency.linearRampToValueAtTime(150, t + D * .5); a.frequency.linearRampToValueAtTime(70, t + D); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 2; const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.12, t + .3); e.gain.setValueAtTime(.12, t + D - .4); e.gain.linearRampToValueAtTime(0, t + D); a.connect(f); f.connect(e); e.connect(o); a.start(t); a.stop(t + D + .1); for (let k = 0; k < 8; k++) metal(o, t + .25 + k * (D - .5) / 8, 3000 + k * 120, .025, .05); },
+      // a ball taken into the dome (a deep clunk, the ball rolling away inside) and one let back out
+      locked(x) { const t = ctx.currentTime, o = out(x, 1, .45); tone(o, t, 'sine', 90, 40, .9, .002, .2); noise(o, t, .12, 'lowpass', 600, .7, .7, .002, .1); const n = noise(o, t + .12, .8, 'bandpass', 500, 2, .22, .05, .7); n.fl.frequency.exponentialRampToValueAtTime(220, t + .9); metal(o, t + .9, 700, .1, .3); },
       rumble(d) { const t = ctx.currentTime, o = out(null, .8, .5); tone(o, t, 'sine', 48, 38, .9, .2, d || 1.4); noise(o, t, d || 1.4, 'lowpass', 160, .7, .5, .2, d || 1.4); },
     };
 
@@ -161,7 +171,13 @@
           case 'sw':
             if (e.dev === 'bumper') S.bumper(e.x); else if (e.dev === 'sling') S.sling(x); else if (e.dev === 'target') S.target(devX(e.id), e.v || 800);
             else if (e.dev === 'drop') S.drop(devX(e.id)); else if (e.dev === 'rollover') S.rollover(devX(e.id)); else if (e.dev === 'spinner') S.spinner(30);
-            else if (e.dev === 'scoop') S.scoop(x); else if (e.dev === 'kicker' && e.fired) S.kicker(x); break;
+            else if (e.dev === 'scoop') S.scoop(x); else if (e.dev === 'kicker' && e.fired) S.kicker(x);
+            else if (e.dev === 'mover') S.target(x, (e.v || 800) * 1.2); else if (e.dev === 'magnet') S.magnet(x); break;
+          case 'diverter': S.coil(80); break;
+          case 'lift': S.coil(238, e.on ? 1 : .6); break;
+          case 'mover': S.coil(238, e.on ? .8 : .5); if (e.on) S.motor(238, .45); break;
+          case 'carry': S.ride(x, 3.4); break;
+          case 'locked': S.locked(238); break;
           case 'hit': { const v = e.v || 0; if (e.snd === 'metal') S.metalHit(x, v); else if (e.snd === 'rubber') S.rubberHit(x, v); else if (e.snd === 'plastic') S.plasticHit(x, v); else if (e.snd === 'ball') S.ballHit(x, v); else if (e.snd === 'flipper') S.rubberHit(x, v * .8); else if (e.snd === 'wood') S.woodHit(x, v); break; }
           case 'flipStop': { const f = T.flippers.find(q => q.id === e.id); S.flipStop(e.v, f ? f.x : null); break; }
           case 'gate': S.gate(x); break;

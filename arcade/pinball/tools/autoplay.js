@@ -1,11 +1,13 @@
 /* Plays whole games headless (no rendering): the physics, the table, the rules — with a simple bot on the flippers.
-   node pinball/tools/autoplay.js [games=3] [table=observatory] [--seed N] [--log]
+   node pinball/tools/autoplay.js [games=3] [table=observatory] [--seed N] [--log] [--deep]
+   --deep: a helping hand drives the bot through the whole game (a round's stars are granted every few seconds; a ball is put
+   into the dome's mouth when it is lit) so the locks, the eclipse, the ranks and the wizard run with real balls.
    Prints per game: the score, the play time, what the rules did (modes, multiballs, jackpots…), and any error. */
 const path = require('path');
 global.self = global; global.document = { documentElement: { lang: 'en' } }; global.navigator = { language: 'en' };
 const store = {}; global.localStorage = { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = String(v); } };
 const args = process.argv.slice(2), num = args.filter(a => /^\d+$/.test(a));
-const games = +(num[0] || 3), TABLE = args.find(a => /^[a-z]+$/.test(a)) || 'observatory', LOG = args.includes('--log');
+const games = +(num[0] || 3), TABLE = args.find(a => /^[a-z]+$/.test(a)) || 'observatory', LOG = args.includes('--log'), DEEP = args.includes('--deep');
 const R = p => require(path.join(__dirname, '..', p));
 R('i18n.js'); R('engine.js'); R('tables/' + TABLE + '.js'); R('rules-core.js'); R('tables/' + TABLE + '-rules.js');
 const CONST = { orion: { s: [[0, 0]], l: [] }, cygnus: { s: [[0, 0]], l: [] }, scorpius: { s: [[0, 0]], l: [] }, lyra: { s: [[0, 0]], l: [] }, cassiopeia: { s: [[0, 0]], l: [] }, pegasus: { s: [[0, 0]], l: [] } };
@@ -20,6 +22,21 @@ for (let g = 0; g < games; g++) {
   rules.start(1);
   const dt = 1 / 60; let plk = 1, t = 0, flipL = 0, flipR = 0, pull = -1, err = null, held = { left: false, right: false }, hold = { left: 0, right: 0 }, hmax = { left: 0, right: 0 }, cool = { left: 0, right: 0 };
   const count = k => { stats[k] = (stats[k] || 0) + 1; };
+  let helpT = 0;
+  function deepHelp(now) {
+    if (C.state !== 'play' || now - helpT < 4) return;
+    const lit = Object.keys(C.lamps).filter(k => /^a[A-Z]/.test(k) && C.lamps[k] && C.lamps[k].m === 'fast');
+    const inRound = Object.keys(C.lamps).some(k => /^star/.test(k) && C.lamps[k] && C.lamps[k].m === 'blink');
+    const shotOf = { aOrbL: { type: 'sw', dev: 'rollover', id: 'orbL', vy: 500 }, aOrbR: { type: 'sw', dev: 'rollover', id: 'orbR', vy: 500 }, aRampL: { type: 'railOut', id: 'rampL', made: true }, aRampR: { type: 'railOut', id: 'rampR', made: true }, aDrop: { type: 'sw', dev: 'drop', id: 'd1', bank: 'L' }, aTgt: { type: 'sw', dev: 'target', id: 't1' } };
+    if (inRound && lit.length) { const k = lit.find(a => shotOf[a]); if (k) { helpT = now; rules.event(Object.assign({ t: world.t }, shotOf[k])); count('help'); } return; }
+    // the dome lit (a round, a lock, the eclipse, the wizard, a super jackpot): a playfield ball is put into the dome's mouth
+    const dome = C.lamps.aScoop && (C.lamps.aScoop.m === 'fast' || C.lamps.aScoop.m === 'blink');
+    if (dome || (C.multiball && lit.length)) {
+      const b = world.balls.find(q => q.mode === 'pf' && q.y > 260 && q.y < 900); if (!b) return; helpT = now;
+      if (dome) { b.x = 238; b.y = 740; b.vx = 0; b.vy = 600; b.z = 0; count('helpDome'); }
+      else { const k = lit.find(a => shotOf[a]); if (k) rules.event(Object.assign({ t: world.t }, shotOf[k])); count('helpJp'); }
+    }
+  }
   try {
     while (!rules.over && t < (+process.env.TMAX || 600)) {
       // the bot: flip when a ball comes down near a flipper (with some human-like timing noise); plunge when resting
@@ -43,6 +60,7 @@ for (let g = 0; g < games; g++) {
         if (e.type === 'drain') count('drain');
       }
       rules.tick(dt, t);
+      if (DEEP) deepHelp(t);
       // a stuck ball (no movement for 20 s) is a layout or rules fault
       t += dt;
     }

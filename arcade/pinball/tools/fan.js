@@ -1,6 +1,6 @@
 // The shot fan: a ball launched from a flipper's sweet spot at angle φ (speed v) — what it hits first. Shows which feature
 // sits where in each flipper's fan, how wide each window is, and the paths (--svg).
-// node pinball/tools/fan.js [--v 4500] [--svg out.svg]
+// node pinball/tools/fan.js [--v 4500] [--svg out.svg] [--lifts] (the up-posts raised) [--comet 0…1] (the comet up, parked there)
 const fs = require('fs');
 const P = require('../engine.js'); global.PinPhys = P;
 const TB = require('../tables/observatory.js');
@@ -15,6 +15,7 @@ function label(ev) {
     if (e.id === 'orbR') return 'ORBIT-R';
     if (e.dev === 'drop') return 'DROP';
     if (e.dev === 'target') return 'TGT:' + e.id;
+    if (e.dev === 'mover') return 'COMET';
     if (e.dev === 'bumper') return 'pop';
     if (e.dev === 'rollover' && /^lane/.test(e.id)) return 'lane';
     if (e.dev === 'sling') return 'sling';
@@ -31,6 +32,8 @@ for (const side of Object.keys(starts)) {
   let row = [], prev = '', from = 0;
   for (let phi = 30; phi <= 150; phi += 1) {
     const T = TB.build(); T.flippers.forEach(q => { q.a = q.rest; });
+    if (process.argv.includes('--lifts')) T.lifts.forEach(L => { L.up = true; L.h = 1; L.ps.forEach(q => { q.on = true; }); });
+    if (arg('--comet') != null) T.movers.forEach(M => { M.up = true; M.h = 1; M.pos = +arg('--comet'); M.speed = 0; M.x = M.p0[0] + (M.p1[0] - M.p0[0]) * M.pos; M.y = M.p0[1] + (M.p1[1] - M.p0[1]) * M.pos; });
     const w = P.World(T, 5); const b = w.addBallAt(x, y, Math.cos(phi * Math.PI / 180) * V, Math.sin(phi * Math.PI / 180) * V);
     const ev = [], path = [];
     for (let i = 0; i < 240 * 3 && w.balls.length; i++) { ev.push(...w.step(1 / 240)); const q = w.balls[0]; if (q) path.push([q.x, q.y]); const Lb = label(ev); if (Lb !== 'none' && Lb !== 'wall' && !Lb.startsWith('rampFail') && i > 10) { for (let k = 0; k < 40 && w.balls.length; k++) { w.step(1 / 240); const q2 = w.balls[0]; if (q2) path.push([q2.x, q2.y]); } break; } }

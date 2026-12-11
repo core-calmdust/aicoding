@@ -14,9 +14,10 @@
   const P = root.PinPhys || (typeof require !== 'undefined' ? require('../engine.js') : null);
   const W = 514, H = 1080, CX = 238;           // the playfield (20.25 in wide); CX: the middle of the play area (left of the shooter lane)
   const D2R = Math.PI / 180;
+  const ORR = [356, 990];                       // the orrery's centre (its sun) over the top lanes and the bumpers
 
   function build() {
-    const B = P.Builder({ W, H, slope: 6.5, balls: 4, drainY: -30, meta: { name: 'observatory', CX, pace: .8 } });
+    const B = P.Builder({ W, H, slope: 6.5, balls: 4, drainY: -30, meta: { name: 'observatory', CX, pace: .8, orr: ORR } });
     const mx = x => 2 * CX - x, mir = p => [mx(p[0]), p[1]];
     const ARC_C = [265, 830], ARC_R = 247;
     const rail3 = (ctrl, n) => { const pts = []; for (let i = 0; i < ctrl.length - 1; i++) { const a = ctrl[i], c = ctrl[i + 1]; for (let k = 0; k < n; k++) { const t = k / n; pts.push([0, 1, 2].map(j => a[j] + (c[j] - a[j]) * t)); } } pts.push(ctrl[ctrl.length - 1].slice()); return smooth(pts); };
@@ -82,7 +83,14 @@
     B.wall([[82, 576], lrA, [94, 690], [64, 708]], { r: 2, mat: 'plastic', h: 30, style: 'rampSide' });
     B.wall([[160, 604], lrB, [156, 700]], { r: 2, mat: 'plastic', h: 30, style: 'rampSide' });
     B.post(lrA[0], lrA[1], 5, { style: 'metalPost' }); B.post(lrB[0], lrB[1], 5, { style: 'metalPost' });
-    B.rail('rampL', { entry: { a: lrB, b: lrA }, path: rail3([[121, 620, 0], [124, 700, 24], [124, 790, 48], [112, 860, 64], [84, 892, 72], [54, 876, 74], [40, 820, 72], [36, 720, 64], [34, 620, 54], [34, 520, 42], [38, 440, 28], [50, 392, 15], [62, 368, 6]], 6), exit: { at: [72, 350], dir: -78 * D2R, k: .4 }, style: 'clear', wireFrom: .5 });
+    const rampL = B.rail('rampL', { entry: { a: lrB, b: lrA }, path: rail3([[121, 620, 0], [124, 700, 24], [124, 790, 48], [112, 860, 64], [84, 892, 72], [54, 876, 74], [40, 820, 72], [36, 720, 64], [34, 620, 54], [34, 520, 42], [38, 440, 28], [50, 392, 15], [62, 368, 6]], 6), exit: { at: [72, 350], dir: -78 * D2R, k: .4 }, style: 'clear', wireFrom: .5 });
+    // the diverter at the ramp's top: when it is switched (the lock is lit), the ball leaves on a wireform behind the dome and
+    // drops into it through the back (it lands in the dome's scoop, as if shot there)
+    {
+      let bi = 0, bd = 1e9; rampL.path.forEach((p, i) => { const d = Math.hypot(p[0] - 114, p[1] - 856); if (d < bd) { bd = d; bi = i; } });
+      const q = rampL.path[bi];
+      B.branch('rampL', { at: rampL.cum[bi] / rampL.len, into: 'scoop', path: rail3([q, [140, 892, q[2] - 4], [184, 910, q[2] - 10], [222, 904, q[2] - 18], [240, 884, 30], [238, 866, 20], [238, 852, 12]], 5).slice(1) });
+    }
     /* ---- the right ramp (eclipse): faces the left flipper; up, then over the right orbit down to the RIGHT inlane ---- */
     const rrA = [326, 617], rrB = [388, 593];
     B.wall([[318, 604], rrA, [322, 700]], { r: 2, mat: 'plastic', h: 30, style: 'rampSide' });
@@ -100,6 +108,10 @@
     B.post(238, 834, 36, { vis: false, mat: 'wood' });
     B.target('t1', [168, 660], [180, 674]);
     B.target('t2', [296, 674], [308, 660]);
+    // the comet: a moving target that sweeps across the front of the dome in a slot (up during a round and the eclipse)
+    B.mover('comet', [188, 612], [288, 612], { w: 26, speed: 125, pause: .4 });
+    // the dome's doors: two brass blades that rise at the mouth's posts and fan out into a wide funnel (the extra ball, the wizard)
+    B.lift('wingL', [[205, 694], [188, 662]]); B.lift('wingR', [[271, 694], [288, 662]]);
 
     /* ---- the upper right: the top lanes, the pop bumpers (the plunge feeds them) ---- */
     [290, 336, 382, 428].forEach(x => { B.wall([[x, 928], [x, 954]], { r: 2.5, mat: 'metal', h: 32, style: 'laneGuide' }); B.post(x, 956, 4, { style: 'metalPost' }); B.post(x, 926, 4.5, { style: 'rubberPost' }); });
@@ -107,6 +119,14 @@
     B.bumper('pop1', 318, 866); B.bumper('pop2', 396, 862); B.bumper('pop3', 356, 800);
     B.wall([[284, 930], [282, 892]], { r: 2, mat: 'metal', h: 32, style: 'guide' });
     B.post(284, 934, 4.5, { style: 'rubberPost' });
+    // the orrery's magnet: on the top arch, where every orbit passes (under the orrery's catching arm). Armed, it catches the
+    // ball, the arm lifts it, swings it round the gilded sun as a planet and sets it down in the middle top lane
+    {
+      const OC = ORR, R = 47.5, a0 = Math.atan2(1031 - OC[1], 380 - OC[0]), a1 = Math.atan2(944 - OC[1], 359 - OC[0]) + Math.PI * 2, ride = [[380, 1031, 40], [380, 1031, 95]];
+      for (let k = 1; k <= 40; k++) { const a = a0 + (a1 - a0) * k / 40; ride.push([OC[0] + Math.cos(a) * R, OC[1] + Math.sin(a) * R, 95]); }
+      ride.push([359, 944, 40], [359, 944, 0]);
+      B.magnet('orrery', 380, 1031, { r: 26, hold: .55, ride, rideT: 3.4, out: [-90 * D2R, 260] });
+    }
 
     /* ---- the inserts (lamps): shot arrows, the constellation ring, the lanes, the bonus, the locks ---- */
     const L = (id, x, y, o) => B.lamp(id, x, y, o);
@@ -144,13 +164,15 @@
     DK.forEach(([k0, k1], i) => { const p = ep((k0 + k1) / 2, 18); L('u' + (3 - i), p[0], p[1], { shape: 'circle', size: 5.5, color: VIO }); });
     DK.forEach(([k0, k1], i) => { const p = dp((k0 + k1) / 2, 22); L('d' + (i + 1), p[0], p[1], { shape: 'rect', size: 4, sx: 1.6, rot: -24 + 90, color: RED }); });
     L('orbR', 455, 690, { shape: 'circle', size: 5.5, color: ICE });
+    // the orrery's catch is armed (once a round): a small gold planet by each orbit's mouth (both orbits pass under it)
+    L('magL', 40, 577, { shape: 'circle', size: 6, color: GOLD, glow: .6 }); L('magR', 447, 603, { shape: 'circle', size: 6, color: GOLD, glow: .6 });
 
     return B.T;
   }
   // a light smoothing of a rail path (a few passes of neighbour averaging, ends kept)
   function smooth(pts) { let p = pts; for (let k = 0; k < 3; k++) p = p.map((q, i) => i === 0 || i === p.length - 1 ? q : [0, 1, 2].map(j => (p[i - 1][j] + 2 * q[j] + p[i + 1][j]) / 4)); return p; }
 
-  const api = { build, W, H, CX };
+  const api = { build, W, H, CX, ORR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   (root.PinTables = root.PinTables || {}).observatory = api; root.PinTable = api;
 })(typeof self !== 'undefined' ? self : this);
