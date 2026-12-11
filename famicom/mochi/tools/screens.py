@@ -23,6 +23,8 @@ def load_jp():
     for m in re.finditer(r"'(.)':'([0-9a-f]{64})'", src): g[m.group(1)] = m.group(2)
     return g
 JP = load_jp()
+# glyphs the browser version's lines don't use, made the same way (tools/bitbox-jpfont.py, DotGothic16 SIL OFL 1.1)
+JP.update({'ほ': '00000000100017fe20102010201027fe20102010201023f02410241c23e20000'})
 
 # The Famicom's pixels are 8:7 (a 4:3 picture stretches 256 dots ~14% wide), so a 16x16 glyph looks wide:
 # take two columns out (14 wide, centred in the 16 cell) — empty edge columns first, then a column equal to its
