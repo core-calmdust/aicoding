@@ -1,5 +1,5 @@
 /* GHOST TRAIN (internal id 'ghost') — a side-scrolling action game for the BITBOX cabinet (YOKO 320×240).
-   claude/bitbox-ghost-spec.md. Lumi rides the runaway ghost train through a closed amusement park at midnight:
+   claude/bitbox-ghost-spec.md. Stella rides the runaway ghost train through a closed amusement park at midnight:
    A jumps the broken rails, B shines the flashlight, ↑↓ aim it (and pick the route at a fork), ←→ brake / speed up.
    Ghosts caught in the light freeze and are sucked in; the battery runs down and the beam shrinks with it.
    Game state S is plain JSON (seeded RNG in S.seed), so a game can be saved and resumed exactly. */
@@ -27,7 +27,7 @@ const RECKEY = 'ghost';
 const OPENING = [
   { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND.', 'THE PARK CLOSED MANY YEARS AGO,', 'AND NO LIGHT HAS SHONE SINCE...'] },
   { sc: 'train', l: ['BUT TONIGHT THE OLD GHOST TRAIN', 'RATTLED AWAKE ALL BY ITSELF -', 'AND THE GHOSTS GOT OUT!'] },
-  { sc: 'lumi', l: ['LUMI GRABBED HER FLASHLIGHT.', '"CATCH EVERY LAST GHOST, AND', 'BRING THE LIGHTS BACK ON!"'] },
+  { sc: 'lumi', l: ['STELLA GRABBED HER FLASHLIGHT.', '"CATCH EVERY LAST GHOST, AND', 'BRING THE LIGHTS BACK ON!"'] },
 ];
 const ENDING = [
   { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', 'MOONLIGHT LAND CAME BACK ON.'] },
@@ -38,14 +38,14 @@ const ENDING = [
 const JA = {
   park: ['真夜中のムーンライトランド。', 'とっくに閉園した遊園地に、', 'もう何年も明かりはない…'],
   train: ['なのに今夜、古いおばけ列車が', 'ひとりでに走り出した。', 'おばけたちが逃げ出したのだ！'],
-  lumi: ['ルミは懐中電灯をにぎった。', '「おばけを全部つかまえて、', '明かりを取りもどすんだ！」'],
+  lumi: ['ステラは懐中電灯をにぎった。', '「おばけを全部つかまえて、', '明かりを取りもどすんだ！」'],
   lights: ['屋敷はため息をついて止まった。', 'ムーンライトランドの明かりが', 'ひとつ、またひとつともどる。'],
   party: ['おばけたちは悪くなかった。', 'ただ乗り物に乗りたかったんだ。', 'また真夜中に会おうね！'],
   intro: ['出発進行！全部つかまえろ！', '見えるものが本物とはかぎらない…', 'ショーはつづくよ！', 'ライトを消すな！', '屋敷が目を覚ました！'],
   again: 'もう一度！',
   bonus: 'ライトが切れる前につかまえろ！',
   keys: 'ＺＸＡＢ',   // {J}/{F} in the lesson lines become these (keyboard Z/X, touch and pads A/B/X)
-  cast: { LUMI: 'ルミ', SHEETY: 'シーツおばけ', POPCORN: 'ポップコーン', 'RAIL IMP': 'レールこぞう', PEEKABOO: 'ピーカブー', BALLOON: 'ふうせんおばけ' },
+  cast: { STELLA: 'ステラ', FUWARIN: 'フワリン', POPCORN: 'ポップコーン', BOLTON: 'ボルトン', PEEKABOO: 'ピーカブー', BALLOON: 'バルーン', 'MR. MIDNIGHT': 'ミスター・ミッドナイト' },
   tut: [
     ['→で加速、←でブレーキ。', '駅までトロッコで走ろう！'],
     ['切れたレールは{J}でジャンプ！', '長押しで高く跳べる。'],
@@ -55,7 +55,7 @@ const JA = {
     ['電池が減ると光が短くなる。', '電池を拾ってパワーを回復しよう！'],
     ['分かれ道は↑↓で選べる。', '↑を押して上の道を通ろう！'],
     ['ピーカブーは光の中でしか見えない。', 'ライトで照らして探し出そう！'],
-    ['レールこぞうはレールの上で跳ねる。', '{J}でよけるか、照らしてつかまえよう。'],
+    ['ボルトンはレールの上で跳ねる。', '{J}でよけるか、照らしてつかまえよう。'],
     ['これで準備OK！おばけを', 'つかまえながら駅まで走りきろう！'],
   ],
 };
@@ -68,6 +68,18 @@ function R(g, x, y, w, h, c) { fill(g, c); g.fillRect(Math.round(x), Math.round(
 function disc(g, x, y, r, c) { fill(g, c); for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(Math.round(x - w), Math.round(y + dy), w * 2 + 1, 1); } }
 function line(g, x0, y0, x1, y1, c, w) { fill(g, c); const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; w = w || 1; for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; g.fillRect(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), w, w); } }
 function dither(g, x, y, w, h, c, ph) { fill(g, c); for (let yy = 0; yy < h; yy++) for (let xx = ((yy + (ph || 0)) & 1); xx < w; xx += 2) g.fillRect(x + xx, y + yy, 1, 1); }
+// a crisp polygon (scanline, no anti-aliasing), and one with a 1px outline
+function poly(g, pts, c) {
+  fill(g, c); let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  for (let y = Math.round(y0); y < Math.round(y1); y++) {
+    const yc = y + 0.5, xs = [];
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+    xs.sort((p, q) => p - q); for (let k = 0; k + 1 < xs.length; k += 2) { const l = Math.round(xs[k]), r = Math.round(xs[k + 1]); if (r > l) g.fillRect(l, y, r - l, 1); }
+  }
+}
+function opoly(g, pts, c, o) { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) poly(g, pts.map(p => [p[0] + dx, p[1] + dy]), o || '1'); poly(g, pts, c); }
+// a crescent: the disc (x, y, r) less the disc shifted by (ox, oy)
+function crescent(g, x, y, r, ox, oy, c) { fill(g, c); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r && (dx - ox) ** 2 + (dy - oy) ** 2 > r * r) g.fillRect(x + dx, y + dy, 1, 1); }
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
 // a seeded hash for baked detail
 const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -175,20 +187,20 @@ const G = {
   padLabels: { a: 'jump', b: 'gLight' },
   get cab() { return window.GHOST_CAB || null; },   // cab/cabinet.js loads after this file
   i18n: {
-    ja: { gLight: 'ライト', gAim: 'ライトの向き・分岐', gSpeed: 'ブレーキ・加速', gTut1: "→で加速、←でブレーキ。駅までトロッコで走ろう！", gTut2: "切れたレールは{J}でジャンプ！長押しで高く跳べる。", gTut3: "{F}を押すとライトがつく。おばけを照らし続けてつかまえよう！", gTut4: "↑↓でライトの向きが変わる。上と下のおばけもつかまえよう！", gTut5: "ライトを消さずに続けてつかまえると得点が倍々！3匹まとめてねらおう。", gTut6: "電池が減ると光が短くなる。電池を拾ってパワーを回復しよう！", gTut7: "分かれ道は↑↓で選べる。↑を押して上の道を通ろう！", gTut8: "ピーカブーは光の中でしか見えない。ライトで照らして探し出そう！", gTut9: "レールこぞうはレールの上で跳ねる。{J}でよけるか、照らしてつかまえよう。", gTut10: "これで準備OK！おばけをつかまえながら駅まで走りきろう！" },
-    en: { gLight: 'Light', gAim: 'Aim the light · pick the route', gSpeed: 'Brake · speed up', gTut1: "Ride with → to speed up and ← to brake. Roll on to the station!", gTut2: "Jump the broken rails with {J}. Hold it to jump higher.", gTut3: "Hold {F} for the light. Keep a ghost in the beam to catch it!", gTut4: "↑ and ↓ swing the light. Catch the high and low ghosts too!", gTut5: "Keep the light on to catch several in a row: x2, x4, x8! Catch 3 in one beam.", gTut6: "A weak battery means a short beam. Grab batteries to power up!", gTut7: "At a fork, ↑ or ↓ picks the track. Hold ↑ to take the high road!", gTut8: "Peekaboo only shows in the light. Sweep the beam to find it!", gTut9: "Rail imps hop on the track. Jump over them with {J}, or catch them!", gTut10: "All set! Catch ghosts and ride all the way to the station!" },
-    zh: { gLight: '手电筒', gAim: '手电筒方向・选择路线', gSpeed: '刹车・加速', gTut1: "按→加速，按←刹车。坐着矿车跑到车站吧！", gTut2: "断掉的轨道按{J}跳过去！按住可以跳得更高。", gTut3: "按住{F}打开手电筒。一直照住幽灵就能抓住它！", gTut4: "↑↓可以改变手电筒的方向。上面和下面的幽灵也抓住吧！", gTut5: "手电筒不关、连续抓住，分数一路翻倍！一道光抓住3只吧。", gTut6: "电池越少光越短。捡电池恢复电量吧！", gTut7: "岔路口用↑↓选择。按住↑走上面的路吧！", gTut8: "躲猫猫只有在光里才看得见。用手电筒照着找出来！", gTut9: "轨道小鬼在轨道上蹦跳。按{J}躲开，或者照住抓住它！", gTut10: "准备完毕！一边抓幽灵，一边跑到车站吧！" },
-    'zh-TW': { gLight: '手電筒', gAim: '手電筒方向・選擇路線', gSpeed: '剎車・加速', gTut1: "按→加速，按←煞車。坐著礦車跑到車站吧！", gTut2: "斷掉的軌道按{J}跳過去！按住可以跳得更高。", gTut3: "按住{F}打開手電筒。一直照住幽靈就能抓住它！", gTut4: "↑↓可以改變手電筒的方向。上面和下面的幽靈也抓住吧！", gTut5: "手電筒不關、連續抓住，分數一路翻倍！一道光抓住3隻吧。", gTut6: "電池越少光越短。撿電池恢復電量吧！", gTut7: "岔路口用↑↓選擇。按住↑走上面的路吧！", gTut8: "躲貓貓只有在光裡才看得見。用手電筒照著找出來！", gTut9: "軌道小鬼在軌道上蹦跳。按{J}躲開，或者照住抓住它！", gTut10: "準備完畢！一邊抓幽靈，一邊跑到車站吧！" },
-    ko: { gLight: '손전등', gAim: '손전등 방향 · 갈림길 선택', gSpeed: '브레이크 · 가속', gTut1: "→로 가속, ←로 브레이크. 수레를 타고 역까지 달리자!", gTut2: "끊어진 레일은 {J}로 점프! 길게 누르면 높이 뛴다.", gTut3: "{F}를 누르면 손전등이 켜진다. 유령을 계속 비춰서 잡자!", gTut4: "↑↓로 손전등 방향을 바꾼다. 위아래 유령도 잡자!", gTut5: "불을 끄지 않고 연달아 잡으면 점수가 두 배씩! 한 번에 3마리를 노리자.", gTut6: "건전지가 줄면 빛이 짧아진다. 건전지를 주워 충전하자!", gTut7: "갈림길은 ↑↓로 고른다. ↑를 눌러 위쪽 길로 가자!", gTut8: "까꿍이는 빛 속에서만 보인다. 손전등으로 비춰 찾아내자!", gTut9: "레일 꼬마는 레일 위에서 뛴다. {J}로 피하거나 비춰서 잡자!", gTut10: "준비 완료! 유령을 잡으며 역까지 달려가자!" },
-    es: { gLight: 'Linterna', gAim: 'Apuntar la luz · elegir ruta', gSpeed: 'Frenar · acelerar', gTut1: "Acelera con → y frena con ←. ¡Rueda hasta la estación!", gTut2: "Salta los rieles rotos con {J}. Mantenlo para saltar más alto.", gTut3: "Mantén {F} para la linterna. ¡Ilumina a un fantasma hasta atraparlo!", gTut4: "↑ y ↓ mueven la luz. ¡Atrapa también los fantasmas de arriba y abajo!", gTut5: "Sin apagar la luz, atrapa varios seguidos: ¡x2, x4, x8! Atrapa 3 en un haz.", gTut6: "Con poca batería el haz es corto. ¡Recoge pilas para recargar!", gTut7: "En un desvío, ↑ o ↓ elige la vía. ¡Mantén ↑ para ir por arriba!", gTut8: "Cucú solo se ve con la luz. ¡Barre con el haz para encontrarlo!", gTut9: "Los diablillos saltan en la vía. ¡Esquívalos con {J} o atrápalos!", gTut10: "¡Listo! Atrapa fantasmas y llega hasta la estación." },
-    fr: { gLight: 'Lampe', gAim: 'Viser la lampe · choisir la voie', gSpeed: 'Freiner · accélérer', gTut1: "→ pour accélérer, ← pour freiner. Roule jusqu’à la gare !", gTut2: "Saute les rails cassés avec {J}. Maintiens pour sauter plus haut.", gTut3: "Maintiens {F} pour la lampe. Garde un fantôme dans le faisceau pour l’attraper !", gTut4: "↑ et ↓ orientent la lampe. Attrape aussi les fantômes en haut et en bas !", gTut5: "Sans éteindre, attrape-en plusieurs d’affilée : x2, x4, x8 ! Attrape-en 3 d’un coup.", gTut6: "Pile faible, faisceau court. Ramasse des piles pour recharger !", gTut7: "À un aiguillage, ↑ ou ↓ choisit la voie. Maintiens ↑ pour passer en haut !", gTut8: "Coucou n’apparaît que dans la lumière. Balaie avec la lampe pour le trouver !", gTut9: "Les diablotins sautent sur la voie. Évite-les avec {J} ou attrape-les !", gTut10: "C’est parti ! Attrape les fantômes et file jusqu’à la gare !" },
-    pt: { gLight: 'Lanterna', gAim: 'Mirar a luz · escolher a rota', gSpeed: 'Frear · acelerar', gTut1: "→ acelera, ← freia. Siga até a estação!", gTut2: "Pule os trilhos quebrados com {J}. Segure para pular mais alto.", gTut3: "Segure {F} para a lanterna. Mantenha o fantasma na luz para pegá-lo!", gTut4: "↑ e ↓ movem a luz. Pegue também os fantasmas de cima e de baixo!", gTut5: "Sem apagar a luz, pegue vários seguidos: x2, x4, x8! Pegue 3 num só feixe.", gTut6: "Bateria fraca, luz curta. Pegue pilhas para recarregar!", gTut7: "Na bifurcação, ↑ ou ↓ escolhe o trilho. Segure ↑ para ir por cima!", gTut8: "Achou só aparece na luz. Varra com a lanterna para encontrá-lo!", gTut9: "Os diabretes pulam nos trilhos. Desvie com {J} ou pegue-os!", gTut10: "Tudo pronto! Pegue fantasmas e vá até a estação!" },
-    de: { gLight: 'Lampe', gAim: 'Lampe richten · Weg wählen', gSpeed: 'Bremsen · beschleunigen', gTut1: "→ beschleunigt, ← bremst. Fahr bis zum Bahnhof!", gTut2: "Spring mit {J} über kaputte Schienen. Halten für höhere Sprünge.", gTut3: "Halte {F} für die Lampe. Halte einen Geist im Licht, um ihn zu fangen!", gTut4: "↑ und ↓ richten die Lampe. Fang auch die Geister oben und unten!", gTut5: "Lass das Licht an und fang mehrere hintereinander: x2, x4, x8! Fang 3 in einem Lichtkegel.", gTut6: "Schwache Batterie, kurzer Lichtkegel. Sammle Batterien zum Aufladen!", gTut7: "An der Weiche wählt ↑ oder ↓ das Gleis. Halte ↑ für den oberen Weg!", gTut8: "Kuckuck ist nur im Licht zu sehen. Such ihn mit dem Lichtkegel!", gTut9: "Schienenkobolde hüpfen auf dem Gleis. Spring mit {J} drüber oder fang sie!", gTut10: "Alles klar! Fang Geister und fahr bis zum Bahnhof!" },
-    ru: { gLight: 'Фонарик', gAim: 'Направить свет · выбрать путь', gSpeed: 'Тормоз · ускорение', gTut1: "→ — разгон, ← — тормоз. Доедь до станции!", gTut2: "Перепрыгивай сломанные рельсы кнопкой {J}. Держи — прыжок выше.", gTut3: "Держи {F} — фонарик горит. Держи призрака в луче, чтобы поймать!", gTut4: "↑ и ↓ направляют свет. Лови и верхних, и нижних призраков!", gTut5: "Не гаси свет и лови подряд: x2, x4, x8! Поймай 3 одним лучом.", gTut6: "Батарейка садится — луч короче. Собирай батарейки!", gTut7: "На развилке ↑ или ↓ выбирает путь. Держи ↑, чтобы ехать поверху!", gTut8: "Ку-ку видно только в свете. Води лучом, чтобы найти!", gTut9: "Рельсовые бесята прыгают по путям. Перепрыгни их кнопкой {J} или поймай!", gTut10: "Готово! Лови призраков и доедь до станции!" },
-    tr: { gLight: 'Fener', gAim: 'Feneri çevir · yolu seç', gSpeed: 'Fren · hızlan', gTut1: "→ hızlandırır, ← fren yapar. İstasyona kadar sür!", gTut2: "Kırık rayları {J} ile atla. Basılı tutarsan daha yükseğe zıplarsın.", gTut3: "Fener için {F}’ye basılı tut. Hayaleti ışıkta tutarak yakala!", gTut4: "↑ ve ↓ ışığı çevirir. Yukarıdaki ve aşağıdaki hayaletleri de yakala!", gTut5: "Işığı kapatmadan art arda yakala: x2, x4, x8! Tek ışıkta 3 tane yakala.", gTut6: "Pil azalınca ışık kısalır. Pilleri toplayıp şarj et!", gTut7: "Ayrımda ↑ ya da ↓ hattı seçer. Üst yoldan gitmek için ↑’ye bas!", gTut8: "Ce-ee yalnızca ışıkta görünür. Işıkla tarayıp bul!", gTut9: "Ray cinleri rayda zıplar. {J} ile üstlerinden atla ya da yakala!", gTut10: "Hazırsın! Hayaletleri yakalayıp istasyona kadar git!" },
-    id: { gLight: 'Senter', gAim: 'Arahkan senter · pilih jalur', gSpeed: 'Rem · percepat', gTut1: "→ untuk ngebut, ← untuk rem. Melaju sampai stasiun!", gTut2: "Lompati rel yang putus dengan {J}. Tahan untuk lompat lebih tinggi.", gTut3: "Tahan {F} untuk senter. Sorot hantu terus untuk menangkapnya!", gTut4: "↑ dan ↓ mengarahkan senter. Tangkap juga hantu di atas dan bawah!", gTut5: "Jangan matikan senter, tangkap beruntun: x2, x4, x8! Tangkap 3 dalam satu sinar.", gTut6: "Baterai lemah, sinar pendek. Ambil baterai untuk mengisi!", gTut7: "Di persimpangan, ↑ atau ↓ memilih jalur. Tahan ↑ untuk lewat atas!", gTut8: "Cilukba hanya terlihat dalam cahaya. Sapu dengan senter untuk menemukannya!", gTut9: "Jin rel melompat di rel. Lompati dengan {J} atau tangkap!", gTut10: "Siap! Tangkap hantu dan melaju sampai stasiun!" },
-    hi: { gLight: 'टॉर्च', gAim: 'टॉर्च की दिशा · रास्ता चुनें', gSpeed: 'ब्रेक · तेज़', gTut1: "→ से तेज़, ← से ब्रेक। स्टेशन तक चलो!", gTut2: "टूटी पटरी को {J} से कूदो। दबाए रखो तो ऊँची छलाँग।", gTut3: "टॉर्च के लिए {F} दबाए रखो। भूत को रोशनी में रखो और पकड़ो!", gTut4: "↑ और ↓ से टॉर्च घुमाओ। ऊपर-नीचे के भूत भी पकड़ो!", gTut5: "रोशनी बुझाए बिना लगातार पकड़ो: x2, x4, x8! एक रोशनी में 3 पकड़ो।", gTut6: "बैटरी कम तो रोशनी छोटी। बैटरी उठाकर चार्ज करो!", gTut7: "दोराहे पर ↑ या ↓ से रास्ता चुनो। ऊपर के रास्ते के लिए ↑ दबाए रखो!", gTut8: "झाँकू सिर्फ़ रोशनी में दिखता है। टॉर्च घुमाकर ढूँढो!", gTut9: "पटरी शैतान पटरी पर उछलते हैं। {J} से कूदकर बचो या पकड़ लो!", gTut10: "तैयार! भूत पकड़ते हुए स्टेशन तक पहुँचो!" },
-    ar: { gLight: 'مصباح', gAim: 'توجيه الضوء · اختيار المسار', gSpeed: 'فرملة · تسريع', gTut1: "→ للتسريع و← للفرملة. انطلق حتى المحطة!", gTut2: "اقفز فوق القضبان المكسورة بـ {J}. اضغط مطوّلًا لتقفز أعلى.", gTut3: "اضغط {F} باستمرار ليضيء المصباح. أبقِ الشبح في الضوء لتصطاده!", gTut4: "↑ و↓ يوجّهان الضوء. اصطد أشباح الأعلى والأسفل أيضًا!", gTut5: "لا تطفئ الضوء واصطد عدة أشباح متتالية: x2 وx4 وx8! اصطد 3 بضوء واحد.", gTut6: "البطارية الضعيفة تعني ضوءًا قصيرًا. التقط البطاريات لتشحن!", gTut7: "عند التفرع يختار ↑ أو ↓ المسار. اضغط ↑ لتسلك الطريق العلوي!", gTut8: "بيكابو لا يظهر إلا في الضوء. حرّك الضوء لتجده!", gTut9: "عفاريت القضبان تقفز على السكة. اقفز فوقها بـ {J} أو اصطدها!", gTut10: "جاهز! اصطد الأشباح وانطلق حتى المحطة!" },
+    ja: { gLight: 'ライト', gAim: 'ライトの向き・分岐', gSpeed: 'ブレーキ・加速', gTut1: "→で加速、←でブレーキ。駅までトロッコで走ろう！", gTut2: "切れたレールは{J}でジャンプ！長押しで高く跳べる。", gTut3: "{F}を押すとライトがつく。おばけを照らし続けてつかまえよう！", gTut4: "↑↓でライトの向きが変わる。上と下のおばけもつかまえよう！", gTut5: "ライトを消さずに続けてつかまえると得点が倍々！3匹まとめてねらおう。", gTut6: "電池が減ると光が短くなる。電池を拾ってパワーを回復しよう！", gTut7: "分かれ道は↑↓で選べる。↑を押して上の道を通ろう！", gTut8: "ピーカブーは光の中でしか見えない。ライトで照らして探し出そう！", gTut9: "ボルトンはレールの上で跳ねる。{J}でよけるか、照らしてつかまえよう。", gTut10: "これで準備OK！おばけをつかまえながら駅まで走りきろう！" },
+    en: { gLight: 'Light', gAim: 'Aim the light · pick the route', gSpeed: 'Brake · speed up', gTut1: "Ride with → to speed up and ← to brake. Roll on to the station!", gTut2: "Jump the broken rails with {J}. Hold it to jump higher.", gTut3: "Hold {F} for the light. Keep a ghost in the beam to catch it!", gTut4: "↑ and ↓ swing the light. Catch the high and low ghosts too!", gTut5: "Keep the light on to catch several in a row: x2, x4, x8! Catch 3 in one beam.", gTut6: "A weak battery means a short beam. Grab batteries to power up!", gTut7: "At a fork, ↑ or ↓ picks the track. Hold ↑ to take the high road!", gTut8: "Peekaboo only shows in the light. Sweep the beam to find it!", gTut9: "Boltons hop on the track. Jump over them with {J}, or catch them!", gTut10: "All set! Catch ghosts and ride all the way to the station!" },
+    zh: { gLight: '手电筒', gAim: '手电筒方向・选择路线', gSpeed: '刹车・加速', gTut1: "按→加速，按←刹车。坐着矿车跑到车站吧！", gTut2: "断掉的轨道按{J}跳过去！按住可以跳得更高。", gTut3: "按住{F}打开手电筒。一直照住幽灵就能抓住它！", gTut4: "↑↓可以改变手电筒的方向。上面和下面的幽灵也抓住吧！", gTut5: "手电筒不关、连续抓住，分数一路翻倍！一道光抓住3只吧。", gTut6: "电池越少光越短。捡电池恢复电量吧！", gTut7: "岔路口用↑↓选择。按住↑走上面的路吧！", gTut8: "躲猫猫只有在光里才看得见。用手电筒照着找出来！", gTut9: "波尔顿会在轨道上蹦跳。按{J}躲开，或者照住抓住它！", gTut10: "准备完毕！一边抓幽灵，一边跑到车站吧！" },
+    'zh-TW': { gLight: '手電筒', gAim: '手電筒方向・選擇路線', gSpeed: '剎車・加速', gTut1: "按→加速，按←煞車。坐著礦車跑到車站吧！", gTut2: "斷掉的軌道按{J}跳過去！按住可以跳得更高。", gTut3: "按住{F}打開手電筒。一直照住幽靈就能抓住它！", gTut4: "↑↓可以改變手電筒的方向。上面和下面的幽靈也抓住吧！", gTut5: "手電筒不關、連續抓住，分數一路翻倍！一道光抓住3隻吧。", gTut6: "電池越少光越短。撿電池恢復電量吧！", gTut7: "岔路口用↑↓選擇。按住↑走上面的路吧！", gTut8: "躲貓貓只有在光裡才看得見。用手電筒照著找出來！", gTut9: "波爾頓會在軌道上蹦跳。按{J}躲開，或者照住抓住它！", gTut10: "準備完畢！一邊抓幽靈，一邊跑到車站吧！" },
+    ko: { gLight: '손전등', gAim: '손전등 방향 · 갈림길 선택', gSpeed: '브레이크 · 가속', gTut1: "→로 가속, ←로 브레이크. 수레를 타고 역까지 달리자!", gTut2: "끊어진 레일은 {J}로 점프! 길게 누르면 높이 뛴다.", gTut3: "{F}를 누르면 손전등이 켜진다. 유령을 계속 비춰서 잡자!", gTut4: "↑↓로 손전등 방향을 바꾼다. 위아래 유령도 잡자!", gTut5: "불을 끄지 않고 연달아 잡으면 점수가 두 배씩! 한 번에 3마리를 노리자.", gTut6: "건전지가 줄면 빛이 짧아진다. 건전지를 주워 충전하자!", gTut7: "갈림길은 ↑↓로 고른다. ↑를 눌러 위쪽 길로 가자!", gTut8: "까꿍이는 빛 속에서만 보인다. 손전등으로 비춰 찾아내자!", gTut9: "볼턴은 레일 위에서 뛴다. {J}로 피하거나 비춰서 잡자!", gTut10: "준비 완료! 유령을 잡으며 역까지 달려가자!" },
+    es: { gLight: 'Linterna', gAim: 'Apuntar la luz · elegir ruta', gSpeed: 'Frenar · acelerar', gTut1: "Acelera con → y frena con ←. ¡Rueda hasta la estación!", gTut2: "Salta los rieles rotos con {J}. Mantenlo para saltar más alto.", gTut3: "Mantén {F} para la linterna. ¡Ilumina a un fantasma hasta atraparlo!", gTut4: "↑ y ↓ mueven la luz. ¡Atrapa también los fantasmas de arriba y abajo!", gTut5: "Sin apagar la luz, atrapa varios seguidos: ¡x2, x4, x8! Atrapa 3 en un haz.", gTut6: "Con poca batería el haz es corto. ¡Recoge pilas para recargar!", gTut7: "En un desvío, ↑ o ↓ elige la vía. ¡Mantén ↑ para ir por arriba!", gTut8: "Cucú solo se ve con la luz. ¡Barre con el haz para encontrarlo!", gTut9: "Los Bolton saltan en la vía. ¡Esquívalos con {J} o atrápalos!", gTut10: "¡Listo! Atrapa fantasmas y llega hasta la estación." },
+    fr: { gLight: 'Lampe', gAim: 'Viser la lampe · choisir la voie', gSpeed: 'Freiner · accélérer', gTut1: "→ pour accélérer, ← pour freiner. Roule jusqu’à la gare !", gTut2: "Saute les rails cassés avec {J}. Maintiens pour sauter plus haut.", gTut3: "Maintiens {F} pour la lampe. Garde un fantôme dans le faisceau pour l’attraper !", gTut4: "↑ et ↓ orientent la lampe. Attrape aussi les fantômes en haut et en bas !", gTut5: "Sans éteindre, attrape-en plusieurs d’affilée : x2, x4, x8 ! Attrape-en 3 d’un coup.", gTut6: "Pile faible, faisceau court. Ramasse des piles pour recharger !", gTut7: "À un aiguillage, ↑ ou ↓ choisit la voie. Maintiens ↑ pour passer en haut !", gTut8: "Coucou n’apparaît que dans la lumière. Balaie avec la lampe pour le trouver !", gTut9: "Les Bolton sautent sur la voie. Évite-les avec {J} ou attrape-les !", gTut10: "C’est parti ! Attrape les fantômes et file jusqu’à la gare !" },
+    pt: { gLight: 'Lanterna', gAim: 'Mirar a luz · escolher a rota', gSpeed: 'Frear · acelerar', gTut1: "→ acelera, ← freia. Siga até a estação!", gTut2: "Pule os trilhos quebrados com {J}. Segure para pular mais alto.", gTut3: "Segure {F} para a lanterna. Mantenha o fantasma na luz para pegá-lo!", gTut4: "↑ e ↓ movem a luz. Pegue também os fantasmas de cima e de baixo!", gTut5: "Sem apagar a luz, pegue vários seguidos: x2, x4, x8! Pegue 3 num só feixe.", gTut6: "Bateria fraca, luz curta. Pegue pilhas para recarregar!", gTut7: "Na bifurcação, ↑ ou ↓ escolhe o trilho. Segure ↑ para ir por cima!", gTut8: "Achou só aparece na luz. Varra com a lanterna para encontrá-lo!", gTut9: "Os Bolton pulam nos trilhos. Desvie com {J} ou pegue-os!", gTut10: "Tudo pronto! Pegue fantasmas e vá até a estação!" },
+    de: { gLight: 'Lampe', gAim: 'Lampe richten · Weg wählen', gSpeed: 'Bremsen · beschleunigen', gTut1: "→ beschleunigt, ← bremst. Fahr bis zum Bahnhof!", gTut2: "Spring mit {J} über kaputte Schienen. Halten für höhere Sprünge.", gTut3: "Halte {F} für die Lampe. Halte einen Geist im Licht, um ihn zu fangen!", gTut4: "↑ und ↓ richten die Lampe. Fang auch die Geister oben und unten!", gTut5: "Lass das Licht an und fang mehrere hintereinander: x2, x4, x8! Fang 3 in einem Lichtkegel.", gTut6: "Schwache Batterie, kurzer Lichtkegel. Sammle Batterien zum Aufladen!", gTut7: "An der Weiche wählt ↑ oder ↓ das Gleis. Halte ↑ für den oberen Weg!", gTut8: "Kuckuck ist nur im Licht zu sehen. Such ihn mit dem Lichtkegel!", gTut9: "Boltons hüpfen auf dem Gleis. Spring mit {J} drüber oder fang sie!", gTut10: "Alles klar! Fang Geister und fahr bis zum Bahnhof!" },
+    ru: { gLight: 'Фонарик', gAim: 'Направить свет · выбрать путь', gSpeed: 'Тормоз · ускорение', gTut1: "→ — разгон, ← — тормоз. Доедь до станции!", gTut2: "Перепрыгивай сломанные рельсы кнопкой {J}. Держи — прыжок выше.", gTut3: "Держи {F} — фонарик горит. Держи призрака в луче, чтобы поймать!", gTut4: "↑ и ↓ направляют свет. Лови и верхних, и нижних призраков!", gTut5: "Не гаси свет и лови подряд: x2, x4, x8! Поймай 3 одним лучом.", gTut6: "Батарейка садится — луч короче. Собирай батарейки!", gTut7: "На развилке ↑ или ↓ выбирает путь. Держи ↑, чтобы ехать поверху!", gTut8: "Ку-ку видно только в свете. Води лучом, чтобы найти!", gTut9: "Болтоны прыгают по путям. Перепрыгни их кнопкой {J} или поймай!", gTut10: "Готово! Лови призраков и доедь до станции!" },
+    tr: { gLight: 'Fener', gAim: 'Feneri çevir · yolu seç', gSpeed: 'Fren · hızlan', gTut1: "→ hızlandırır, ← fren yapar. İstasyona kadar sür!", gTut2: "Kırık rayları {J} ile atla. Basılı tutarsan daha yükseğe zıplarsın.", gTut3: "Fener için {F}’ye basılı tut. Hayaleti ışıkta tutarak yakala!", gTut4: "↑ ve ↓ ışığı çevirir. Yukarıdaki ve aşağıdaki hayaletleri de yakala!", gTut5: "Işığı kapatmadan art arda yakala: x2, x4, x8! Tek ışıkta 3 tane yakala.", gTut6: "Pil azalınca ışık kısalır. Pilleri toplayıp şarj et!", gTut7: "Ayrımda ↑ ya da ↓ hattı seçer. Üst yoldan gitmek için ↑’ye bas!", gTut8: "Ce-ee yalnızca ışıkta görünür. Işıkla tarayıp bul!", gTut9: "Boltonlar rayda zıplar. {J} ile üstlerinden atla ya da yakala!", gTut10: "Hazırsın! Hayaletleri yakalayıp istasyona kadar git!" },
+    id: { gLight: 'Senter', gAim: 'Arahkan senter · pilih jalur', gSpeed: 'Rem · percepat', gTut1: "→ untuk ngebut, ← untuk rem. Melaju sampai stasiun!", gTut2: "Lompati rel yang putus dengan {J}. Tahan untuk lompat lebih tinggi.", gTut3: "Tahan {F} untuk senter. Sorot hantu terus untuk menangkapnya!", gTut4: "↑ dan ↓ mengarahkan senter. Tangkap juga hantu di atas dan bawah!", gTut5: "Jangan matikan senter, tangkap beruntun: x2, x4, x8! Tangkap 3 dalam satu sinar.", gTut6: "Baterai lemah, sinar pendek. Ambil baterai untuk mengisi!", gTut7: "Di persimpangan, ↑ atau ↓ memilih jalur. Tahan ↑ untuk lewat atas!", gTut8: "Cilukba hanya terlihat dalam cahaya. Sapu dengan senter untuk menemukannya!", gTut9: "Bolton melompat di rel. Lompati dengan {J} atau tangkap!", gTut10: "Siap! Tangkap hantu dan melaju sampai stasiun!" },
+    hi: { gLight: 'टॉर्च', gAim: 'टॉर्च की दिशा · रास्ता चुनें', gSpeed: 'ब्रेक · तेज़', gTut1: "→ से तेज़, ← से ब्रेक। स्टेशन तक चलो!", gTut2: "टूटी पटरी को {J} से कूदो। दबाए रखो तो ऊँची छलाँग।", gTut3: "टॉर्च के लिए {F} दबाए रखो। भूत को रोशनी में रखो और पकड़ो!", gTut4: "↑ और ↓ से टॉर्च घुमाओ। ऊपर-नीचे के भूत भी पकड़ो!", gTut5: "रोशनी बुझाए बिना लगातार पकड़ो: x2, x4, x8! एक रोशनी में 3 पकड़ो।", gTut6: "बैटरी कम तो रोशनी छोटी। बैटरी उठाकर चार्ज करो!", gTut7: "दोराहे पर ↑ या ↓ से रास्ता चुनो। ऊपर के रास्ते के लिए ↑ दबाए रखो!", gTut8: "झाँकू सिर्फ़ रोशनी में दिखता है। टॉर्च घुमाकर ढूँढो!", gTut9: "बोल्टन पटरी पर उछलते हैं। {J} से कूदकर बचो या पकड़ लो!", gTut10: "तैयार! भूत पकड़ते हुए स्टेशन तक पहुँचो!" },
+    ar: { gLight: 'مصباح', gAim: 'توجيه الضوء · اختيار المسار', gSpeed: 'فرملة · تسريع', gTut1: "→ للتسريع و← للفرملة. انطلق حتى المحطة!", gTut2: "اقفز فوق القضبان المكسورة بـ {J}. اضغط مطوّلًا لتقفز أعلى.", gTut3: "اضغط {F} باستمرار ليضيء المصباح. أبقِ الشبح في الضوء لتصطاده!", gTut4: "↑ و↓ يوجّهان الضوء. اصطد أشباح الأعلى والأسفل أيضًا!", gTut5: "لا تطفئ الضوء واصطد عدة أشباح متتالية: x2 وx4 وx8! اصطد 3 بضوء واحد.", gTut6: "البطارية الضعيفة تعني ضوءًا قصيرًا. التقط البطاريات لتشحن!", gTut7: "عند التفرع يختار ↑ أو ↓ المسار. اضغط ↑ لتسلك الطريق العلوي!", gTut8: "بيكابو لا يظهر إلا في الضوء. حرّك الضوء لتجده!", gTut9: "بولتون يقفز على السكة. اقفز فوقه بـ {J} أو اصطده!", gTut10: "جاهز! اصطد الأشباح وانطلق حتى المحطة!" },
   },
   howKeys(touch) {
     return touch ? [['✚ ← →', 'gSpeed'], ['✚ ↑ ↓', 'gAim'], ['A', 'jump'], ['B', 'gLight']]
@@ -440,7 +452,7 @@ const G = {
       ? { k: 'ring', st: 'enter', t: 0, hp: 100, max: 100, sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
       : { k: 'manor', st: 'chase', t: 0, hp: 3, max: 3, core: 90, coreMax: 90, wx: S.cam.x - 180, sx: -180, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, dist: 0 };
     Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
-    S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'THE RINGMASTER!' : 'THE MANOR AWAKES!', c: 'p' });
+    S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : 'THE MANOR AWAKES!', c: 'p' });
   },
   bossReset() {
     const B = this.S.boss;
@@ -472,7 +484,7 @@ const G = {
       // short and long of it, so braking or speeding up (or the light) always gets through. Two balls, three when angry.
       if (B.t === 40 || B.t === (fast ? 110 : 999)) {
         const n = fast ? 3 : 2;
-        for (let i = 0; i < n; i++) { const tt = 70 + i * 8, dx = (C.x + C.vx * (tt + i * 24) + [8, -34, 52][i]) - (wx - 12), dy = (C.y - 16) - (wy + 22); S.shots.push({ k: 'ball', x: wx - 12, y: wy + 22, vx: dx / tt, vy: (dy - 0.5 * 0.06 * tt * tt) / tt, g: 0.06, t: -i * 24, c: 'pmx'[i] }); }
+        for (let i = 0; i < n; i++) { const tt = 70 + i * 8, dx = (C.x + C.vx * (tt + i * 24) + [8, -34, 52][i]) - (wx - 30), dy = (C.y - 16) - (wy + 30); S.shots.push({ k: 'ball', x: wx - 30, y: wy + 30, vx: dx / tt, vy: (dy - 0.5 * 0.06 * tt * tt) / tt, g: 0.06, t: -i * 24, c: 'pmx'[i] }); }
         Chip.sfx('toss');
       }
       if (B.t === 120 && (B.cyc % 2 === 1 || fast)) { S.pack = (S.pack || 0) + 1; for (let i = 0; i < 4; i++) S.gh.push({ k: 'pop', x: wx - 10 + i * 6, y: wy + 30, by: wy + 40 + i * 6, t: -i * 6, cap: 0, i, pack: S.pack, n: 4, sp: this.spd() * 1.1 }); Chip.sfx('cape'); }
@@ -1018,26 +1030,9 @@ const G = {
     if (B.k === 'ring') {
       const x = Math.round(B.sx), y = Math.round(B.sy), open = B.st === 'open', o = this.ringOpen(B);
       if (B.dead) { g.globalAlpha = Math.max(0, 1 - B.t2 / 90); }
-      // the cape
-      fill(g, '1'); g.beginPath(); g.moveTo(x - 30, y + 14); g.lineTo(x + 30, y + 14); g.lineTo(x + 38, y + 70 + Math.sin(S.frame / 9) * 3); g.lineTo(x - 38, y + 70 + Math.sin(S.frame / 9 + 1) * 3); g.fill();
-      fill(g, 'q'); g.beginPath(); g.moveTo(x - 27, y + 16); g.lineTo(x + 27, y + 16); g.lineTo(x + 34, y + 67 + Math.sin(S.frame / 9) * 3); g.lineTo(x - 34, y + 67 + Math.sin(S.frame / 9 + 1) * 3); g.fill();
-      R(g, x - 10, y + 16, 20, 50, 'r');
-      for (let i = 0; i < 4; i++) R(g, x - 1, y + 24 + i * 9, 2, 2, 'm');
-      // the ghostly head
-      disc(g, x, y + 16, 16, '1'); disc(g, x, y + 16, 15, fl ? 'l' : '7'); disc(g, x + 4, y + 20, 11, fl ? 'l' : '6');
-      if (open) { disc(g, x - 6, y + 15, 4, '0'); disc(g, x + 6, y + 15, 4, '0'); R(g, x - 7, y + 14, 2, 2, 'q'); R(g, x + 5, y + 14, 2, 2, 'q'); R(g, x - 5, y + 24, 10, 3, '0'); R(g, x - 3, y + 25, 6, 2, 'q'); }
-      else { R(g, x - 9, y + 15, 6, 2, '1'); R(g, x + 3, y + 15, 6, 2, '1'); }
-      // the moustache
-      R(g, x - 10, y + 21, 8, 2, '1'); R(g, x + 2, y + 21, 8, 2, '1'); R(g, x - 12, y + 19, 3, 2, '1'); R(g, x + 9, y + 19, 3, 2, '1');
-      // the top hat: low over the eyes, or raised high
-      const hy = y - (open ? 22 + Math.min(10, o) : 0);
-      R(g, x - 18, hy + 4, 36, 4, '1'); R(g, x - 17, hy + 5, 34, 2, '2');
-      R(g, x - 12, hy - 22, 24, 27, '1'); R(g, x - 11, hy - 21, 22, 25, '2'); R(g, x - 11, hy - 2, 22, 4, 'q'); R(g, x - 9, hy - 19, 2, 16, '3');
-      if (!open) { R(g, x - 16, y + 8, 32, 6, '1'); R(g, x - 15, y + 9, 30, 4, '2'); }
-      // the cane
-      line(g, x + 26, y + 20, x + 34, y + 66, 'E', 2); disc(g, x + 26, y + 19, 3, 'm');
+      this.drawMidnight(g, x, y, B, open, o, fl);
       g.globalAlpha = 1;
-      if (!B.dead) this.bossBar('RINGMASTER', B.hp / B.max);
+      if (!B.dead) this.bossBar('MR. MIDNIGHT', B.hp / B.max);
     } else {
       const x = Math.round(B.sx), y = this.manorY(), h = 96, fx = B.dead ? Math.min(1, B.t2 / 80) : 0;
       if (B.dead) { g.globalAlpha = 1 - fx; }
@@ -1078,6 +1073,71 @@ const G = {
     }
   },
   ringOpen(B) { return B.st === 'open' ? B.t : 0; },
+  // MR. MIDNIGHT: the showman of the dark. A ghost in a towering moon-banded top hat, a high red collar, a tattered
+  // midnight cape over a purple waistcoat, a cane topped with a crescent moon. Hat down: only his eyes glow under the
+  // brim and he grins with a mouthful of fangs. Hat up (the weak point): wide red eyes and a roar.
+  drawMidnight(g, x, y, B, open, o, fl) {
+    const f = this.S.frame, w = Math.sin(f / 9), w2 = Math.sin(f / 9 + 1.3);
+    // a dark aura
+    for (let dy = -50; dy <= 52; dy++) { const k = 1 - (dy / 54) ** 2, hw = Math.round(60 * Math.sqrt(Math.max(0, k))); if (hw > 0) dither(g, x - hw, y + 38 + dy, hw * 2, 1, 'I', dy + (f >> 3)); }
+    // the cape: wide, its hem torn into points that flutter
+    const hem = (s, x0, x1, y0, n, d) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, xx = x0 + (x1 - x0) * t; pts.push([xx, y0 + (i % 2 ? 0 : d) + Math.sin(f / 8 + i * 1.7) * 2 * s]); } return pts; };
+    const cape = [[x - 14, y + 28], [x + 14, y + 28], [x + 38, y + 46], [x + 50 + w * 2, y + 88]].concat(hem(1, x + 46, x - 46, y + 84, 8, 10)).concat([[x - 50 - w2 * 2, y + 88], [x - 38, y + 46]]);
+    opoly(g, cape, 'I');
+    poly(g, [[x - 34, y + 50], [x - 40, y + 60], [x - 44 - w2, y + 84], [x - 38, y + 70]], 'H'); poly(g, [[x + 34, y + 50], [x + 40, y + 60], [x + 44 + w, y + 84], [x + 38, y + 70]], 'H');
+    // the red lining, seen where the cape falls open
+    poly(g, [[x - 12, y + 34], [x + 12, y + 34], [x + 30, y + 80]].concat(hem(0.7, x + 28, x - 28, y + 80, 6, 8)).concat([[x - 30, y + 80]]), 'r');
+    poly(g, [[x - 10, y + 36], [x + 10, y + 36], [x + 24, y + 76], [x - 24, y + 76]], 'q');
+    // a ghostly tail curling out under the waistcoat
+    opoly(g, [[x - 9, y + 66], [x + 9, y + 66], [x + 5 + w * 3, y + 84], [x - 1 + w * 6, y + 98], [x - 5 + w * 2, y + 84]], '5');
+    poly(g, [[x - 6, y + 68], [x + 2, y + 68], [x - 1 + w * 3, y + 86], [x - 4 + w * 2, y + 80]], '6');
+    // the waistcoat, shirt front, gold buttons and a red bow tie
+    opoly(g, [[x - 12, y + 30], [x + 12, y + 30], [x + 10, y + 64], [x, y + 72], [x - 10, y + 64]], 'v');
+    poly(g, [[x + 4, y + 32], [x + 11, y + 32], [x + 9, y + 63], [x + 2, y + 69]], 'H');
+    poly(g, [[x - 6, y + 30], [x + 6, y + 30], [x, y + 46]], 'D');
+    for (let i = 0; i < 3; i++) { R(g, x - 1, y + 49 + i * 7, 3, 3, '1'); R(g, x - 1, y + 49 + i * 7, 2, 2, 'm'); }
+    opoly(g, [[x - 9, y + 32], [x - 1, y + 35], [x - 9, y + 38]], 'q'); opoly(g, [[x + 9, y + 32], [x + 1, y + 35], [x + 9, y + 38]], 'q'); R(g, x - 2, y + 33, 4, 4, '1'); R(g, x - 1, y + 34, 2, 2, 'p');
+    // the high collar, standing up behind his head
+    opoly(g, [[x - 8, y + 31], [x - 20, y + 30], [x - 36, y - 2], [x - 27, y + 2], [x - 16, y + 16]], 'q'); poly(g, [[x - 11, y + 29], [x - 19, y + 28], [x - 31, y + 4], [x - 17, y + 18]], 'r');
+    opoly(g, [[x + 8, y + 31], [x + 20, y + 30], [x + 36, y - 2], [x + 27, y + 2], [x + 16, y + 16]], 'q'); poly(g, [[x + 11, y + 29], [x + 19, y + 28], [x + 31, y + 4], [x + 17, y + 18]], 'r');
+    // the cane, its head a crescent moon
+    line(g, x + 31, y + 40, x + 36, y + 94, '1', 3); line(g, x + 32, y + 40, x + 37, y + 94, 'E'); R(g, x + 34, y + 90, 4, 4, 'm');
+    disc(g, x + 31, y + 33, 7, '1'); crescent(g, x + 31, y + 33, 6, 3, -2, 'm'); crescent(g, x + 30, y + 34, 4, 3, -2, 'l');
+    // white gloves out of the cape: the right on the cane, the left juggling
+    const glove = (gx, gy) => { disc(g, gx, gy, 5, '1'); disc(g, gx, gy, 4, 'D'); R(g, gx - 2, gy - 3, 2, 2, '7'); R(g, gx - 4, gy + 4, 9, 3, '1'); R(g, gx - 3, gy + 4, 7, 2, 'q'); };
+    line(g, x - 13, y + 34, x - 28, y + 46, '1', 4); line(g, x - 13, y + 35, x - 27, y + 46, 'I', 2); glove(x - 30, y + 44);
+    line(g, x + 12, y + 34, x + 30, y + 52, '1', 4); line(g, x + 13, y + 35, x + 29, y + 52, 'I', 2); glove(x + 33, y + 50);
+    // the head: a pale ghost face with a pointed beard
+    poly(g, [[x - 5, y + 28], [x + 5, y + 28], [x, y + 39]], '1'); poly(g, [[x - 3, y + 29], [x + 3, y + 29], [x, y + 36]], '2');
+    const fc = fl ? 'l' : '6', fh = fl ? 'l' : '7';
+    disc(g, x, y + 17, 16, '1'); disc(g, x, y + 17, 15, fc); disc(g, x - 3, y + 14, 11, fh); if (!fl) { R(g, x + 9, y + 20, 2, 6, '5'); R(g, x + 6, y + 27, 4, 2, '5'); }
+    if (!open) {
+      // under the brim: a shadow, two glowing eyes, a fanged grin
+      R(g, x - 14, y + 10, 28, 4, '5'); R(g, x - 13, y + 10, 26, 2, '4');
+      const gl = (f >> 3) & 1 ? 'l' : 'm';
+      poly(g, [[x - 12, y + 12], [x - 3, y + 15], [x - 4, y + 18], [x - 11, y + 15]], '0'); poly(g, [[x - 10, y + 13], [x - 5, y + 15], [x - 5, y + 16], [x - 10, y + 14]], gl);
+      poly(g, [[x + 12, y + 12], [x + 3, y + 15], [x + 4, y + 18], [x + 11, y + 15]], '0'); poly(g, [[x + 10, y + 13], [x + 5, y + 15], [x + 5, y + 16], [x + 10, y + 14]], gl);
+      for (let dx = -11; dx <= 11; dx++) { const k = 1 - (dx / 12) ** 2, t = y + 22 + Math.round(1.5 * k) - (Math.abs(dx) > 9 ? 1 : 0), b = y + 22 + Math.round(6 * k); R(g, x + dx, t, 1, Math.max(1, b - t + 1), '0'); if (b - t >= 2 && (dx + 12) % 3 !== 0) R(g, x + dx, t, 1, (dx + 12) % 3 === 1 ? 2 : 1, '7'); }
+    } else {
+      // hat raised: angry brows, wide red eyes, a roar
+      line(g, x - 13, y + 8, x - 3, y + 12, '1', 2); line(g, x + 3, y + 12, x + 13, y + 8, '1', 2);
+      disc(g, x - 7, y + 15, 4, '0'); disc(g, x + 7, y + 15, 4, '0'); disc(g, x - 7, y + 15, 2, fl ? 'l' : 'p'); disc(g, x + 7, y + 15, 2, fl ? 'l' : 'p'); R(g, x - 8, y + 14, 1, 1, '7'); R(g, x + 6, y + 14, 1, 1, '7');
+      const m = 5 + Math.round(Math.abs(Math.sin(f / 6)) * 2);
+      R(g, x - 7, y + 22, 14, m + 2, '1'); R(g, x - 6, y + 23, 12, m, '0'); R(g, x - 4, y + 22 + m - 1, 8, 2, 'q');
+      for (let i = 0; i < 4; i++) { R(g, x - 6 + i * 3, y + 23, 2, 2, '7'); R(g, x - 5 + i * 3, y + 21 + m, 2, 2, '7'); }
+    }
+    // the long curled moustache
+    line(g, x - 1, y + 21, x - 9, y + 22, '1', 2); line(g, x - 9, y + 22, x - 14, y + 19, '1', 2); line(g, x - 14, y + 19, x - 15, y + 15, '1', 2); R(g, x - 13, y + 15, 2, 2, '1');
+    line(g, x, y + 21, x + 8, y + 22, '1', 2); line(g, x + 8, y + 22, x + 13, y + 19, '1', 2); line(g, x + 13, y + 19, x + 14, y + 15, '1', 2); R(g, x + 12, y + 15, 2, 2, '1');
+    // the towering top hat, low over the eyes or raised high, banded with a crescent moon
+    const hy = open ? y - 22 - Math.min(10, o) : y + 4, tl = open ? Math.sin(f / 7) * 1.5 : 0;
+    opoly(g, [[x - 12 + tl, hy - 30], [x + 12 + tl, hy - 30], [x + 10, hy + 4], [x - 10, hy + 4]], '2');
+    poly(g, [[x - 10 + tl, hy - 28], [x - 7 + tl, hy - 28], [x - 6, hy + 2], [x - 8, hy + 2]], '3');
+    R(g, x - 10, hy - 6, 21, 6, 'v'); R(g, x - 10, hy - 6, 21, 1, 'w'); crescent(g, x + 1, hy - 3, 3, 2, -1, 'm');
+    R(g, x - 21, hy + 3, 42, 5, '1'); R(g, x - 20, hy + 4, 40, 2, '2'); R(g, x - 22, hy + 2, 3, 2, '1'); R(g, x + 19, hy + 2, 3, 2, '1');
+    // juggling while the hat is down (the balls leave his hand when he throws)
+    if (!open && !B.dead && (B.t < 36 || B.t > 112)) for (let k = 0; k < 3; k++) { const a = f / 7 + k * 2.09, bx = x - 32 + Math.cos(a) * 7, by = y + 28 + Math.sin(a) * 12; disc(g, bx, by, 3, '1'); disc(g, bx, by, 2, 'pmx'[k]); R(g, bx - 1, by - 1, 1, 1, '7'); }
+  },
   bossBar(name, k, c) { D.text(name, 8, 4, c || 'p'); D.rect(8, 13, 104, 5, '1'); D.rect(9, 14, Math.max(0, Math.round(102 * k)), 3, c === 'p' ? 'm' : 'p'); },
 
   drawHud() {
@@ -1256,7 +1316,7 @@ const G = {
     } else if (S.mode === 'cast') {
       this.nightBack(t);
       D.text('- CAST -', 160, 10, 'x', { a: 'c', s: 2 });
-      const rows = [['lumi', 'LUMI', 'GHOST CATCHER - B = LIGHT', 'm', 0], ['sheet0', 'SHEETY', 'DRIFTS IN WAVES', '7', 200], ['pop0', 'POPCORN', 'FLIES IN A FLOCK - CATCH ALL 1000', 'l', 100], ['imp0', 'RAIL IMP', 'HOPS ON THE TRACK - LIGHT OR JUMP', 'C', 300], ['peek0', 'PEEKABOO', 'SEEN ONLY IN THE LIGHT', 'x', 500], ['bal0', 'BALLOON', 'DROPS IN FROM ABOVE', 'w', 300]];
+      const rows = [['lumi', 'STELLA', 'GHOST CATCHER - B = LIGHT', 'm', 0], ['sheet0', 'FUWARIN', 'DRIFTS IN WAVES', '7', 200], ['pop0', 'POPCORN', 'FLIES IN A FLOCK - CATCH ALL 1000', 'l', 100], ['imp0', 'BOLTON', 'HOPS ON THE TRACK - LIGHT OR JUMP', 'C', 300], ['peek0', 'PEEKABOO', 'SEEN ONLY IN THE LIGHT', 'x', 500], ['bal0', 'BALLOON', 'DROPS IN FROM ABOVE', 'w', 300]];
       rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 34 + i * 28, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 10, 5, 'u'); line(g, 48, y - 5, 48, y, '8'); } D.spr(r[0], 40 + w, y + w); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, r[3]); else D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 11, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
       if (t > 220) { D.text('CATCH IN ONE BEAM = x2 x4 x8 x16', 160, 212, 'm', { a: 'c' }); D.text('MIND THE BATTERY!', 160, 224, 'l', { a: 'c' }); }
     } else {
