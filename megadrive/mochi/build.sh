@@ -13,6 +13,8 @@ if [ -n "$PROFTOP" ]; then CFLAGS="$CFLAGS -DPROFTOP"; fi
 ASFLAGS=""
 if [ -n "$PROFLATE" ]; then CFLAGS="$CFLAGS -DPROFLATE -DPROFLATE_BASE=$PROFLATE -DPROFLATE_SH=${PROFLATE_SH:-7}"; ASFLAGS="-Wa,--defsym,PROFLATE=1"; fi
 if [ -n "$NODIE" ]; then CFLAGS="$CFLAGS -DNODIE"; fi
+if [ -n "$FANTEST" ]; then CFLAGS="$CFLAGS -DFANTEST"; fi
+if [ -n "$VBTEST" ]; then CFLAGS="$CFLAGS -DVBTEST"; fi
 if [ -n "$BENCH" ]; then CFLAGS="$CFLAGS -DBENCH"; fi
 if [ -n "$SNDTEST" ]; then CFLAGS="$CFLAGS -DSNDTEST"; fi
 if [ -n "$SOLO" ]; then CFLAGS="$CFLAGS -DSOLO=$SOLO"; fi

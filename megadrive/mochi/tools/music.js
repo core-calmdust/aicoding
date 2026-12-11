@@ -141,17 +141,33 @@ for (const name of SONGS) C.songs[name].ch[3] = C.songs[name].ch[3].filter(e => 
         const tones = []; for (let p = lo; p < lo + 15; p++) if (ch.includes(p % 12)) tones.push(p);
         if (tones.length < 2) continue; const f = FIG[j % FIG.length] % tones.length;
         s.ch[9].push([t, tones[f], Math.max(2, t16 - 1), si_, cfg.spark[1], 0, 0, 0, -1, 0]); } } } }
-// ---- the fast chord arpeggios → arpeggio phrases (fmvoices.js PHRASE): each chord's tones (its arpeggio intervals) over
-// two octaves from its root, in 16th notes up and down, each note struck on the harp voice
-{ const HARP = Object.keys(FV.V).indexOf('harp'), ACC = M.insts.findIndex(i => i.name === 'acc');
-  for (const name of SONGS) { if (!FV.PHRASE.has(name)) continue; const s = C.songs[name], t16 = M.songs[name].t16 || 6, ev = s.ch[1], out = [];
+// ---- the fast chord arpeggios → arpeggio phrases (fmvoices.js PHRASE; こあ 2026-12-12「美しいアルペジオフレーズに」
+// 「フレージングはもっと Donut Dodo レベルに」): phrased like an arcade FM arrangement rather than a chord machine —
+//   · voice leading: every chord is voiced inside one register window (20 semitones from L, set by the song's roots),
+//     so a chord change moves each finger the least instead of jumping back to the root
+//   · figures in bars, not per chord: a 4-bar cycle of 16-step shapes (a roll, a leaping zig-zag, the roll again, a
+//     falling cascade) that a chord change re-voices in place, so the line keeps flowing across the changes
+//   · accents: beats full, 8ths a step down, the 16ths between two down (FM total level)
+//   · an echo: the line again 3 16ths later, an octave up, quiet, on PSG tone 2 (the figure part rests in these bars)
+{ const HARP = Object.keys(FV.V).indexOf('harp'), ACC = M.insts.findIndex(i => i.name === 'acc'), PL = M.insts.findIndex(i => i.name === 'vpluck');
+  const FIG = [[0, 1, 2, 3, 2, 1, 2, 3, 4, 3, 2, 3, 4, 5, 4, 3], [0, 2, 1, 3, 2, 4, 3, 5, 4, 2, 3, 1, 2, 0, 1, 2],
+    [0, 1, 2, 3, 2, 1, 2, 3, 4, 3, 2, 3, 4, 5, 4, 3], [5, 4, 3, 2, 4, 3, 2, 1, 3, 2, 1, 0, 2, 1, 0, 1]];
+  for (const name of SONGS) { if (!FV.PHRASE.has(name)) continue; const s = C.songs[name], t16 = M.songs[name].t16 || 6, ev = s.ch[1], out = [], echo = [];
+    const ch = ev.filter(e => FV.voiceOf((M.insts[e[3]] || {}).name || '')[0] === 'chord'); if (!ch.length) continue;
+    const L = Math.max(60, Math.min(70, Math.round(ch.reduce((a, e) => a + e[1], 0) / ch.length) + 5)), ev_ = (FV.EXTRA[name] || {}).spark;
     ev.forEach((e, i) => { const ins = M.insts[e[3]] || {};
       if (FV.voiceOf(ins.name || '')[0] !== 'chord') { out.push(e); return; }
-      const end = Math.min(i + 1 < ev.length ? ev[i + 1][0] : s.len, e[0] + Math.max(e[2], t16)), ivs = [...new Set(ins.arp || [0])].map(v => ((v % 12) + 12) % 12).sort((a, b) => a - b);
-      const tones = []; for (let o = 0; o < 2; o++) for (const v of ivs) tones.push(e[1] + 12 * o + v); tones.push(e[1] + 24);
-      const fig = tones.map((_, k) => k).concat(tones.map((_, k) => k).slice(1, -1).reverse());
-      for (let t = e[0], k = 0; t < end; t += t16, k++) out.push([t, tones[fig[k % fig.length]], Math.min(t16, end - t), ACC, e[4], 0, 0, 0, -1, 0, HARP]); });
-    s.ch[1] = out; } }
+      const end = Math.min(i + 1 < ev.length ? ev[i + 1][0] : s.len, e[0] + Math.max(e[2], t16)), pcs = new Set((ins.arp || [0]).map(v => (((e[1] + v) % 12) + 12) % 12));
+      const tones = []; for (let p = L; p <= L + 20; p++) if (pcs.has(p % 12)) tones.push(p);
+      const n = tones.length;
+      for (let t = Math.ceil(e[0] / t16) * t16; t < end; t += t16) { const st = Math.round(t / t16), f = FIG[Math.floor(st / 16) % 4][st % 16];
+        const k = f < n ? f : Math.max(0, 2 * (n - 1) - f), v = Math.max(1, e[4] - (st % 4 === 0 ? 0 : st % 2 === 0 ? 1 : 2));
+        out.push([t, tones[k], Math.min(t16, end - t), ACC, v, 0, 0, 0, -1, 0, HARP]);
+        if (PL >= 0 && t + 3 * t16 < s.len) echo.push([t + 3 * t16, tones[k] + 12, t16, PL, ev_ ? Math.max(1, ev_[1] - 2) : 5, 0, 0, 0, -1, 0]); } });
+    s.ch[1] = out;
+    // the echo takes PSG tone 2 from the figure part wherever the two meet
+    const busy = new Set(echo.map(e => e[0])), keep = s.ch[9].filter(e => !busy.has(e[0]) && !echo.some(x => x[0] < e[0] + e[2] && e[0] < x[0] + x[2]));
+    s.ch[9] = keep.concat(echo).sort((a, b) => a[0] - b[0]); } }
 SONGS.forEach((name, si) => {
   const s = C.songs[name]; if (!s) throw new Error('no song ' + name);
   const bytes = [], offs = [];

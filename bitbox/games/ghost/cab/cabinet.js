@@ -42,12 +42,35 @@ const base = (document.currentScript && document.currentScript.src || '').replac
       document.fonts.add(f); jobs.push(f.load().catch(() => null));
     }
   }
-  const pics = { ride: A.ride(), cheer: A.ride('cheer'), lumi: A.lumi('cheer'), sheety: A.sheety(), sheetyL: A.sheety(true), pop: A.popcorn(), imp: A.imp(), peek: A.peekaboo(), bal: A.balloon(),
+  const pics = { ride: A.ride(), cart: A.cart(), sheety: A.sheety(), sheetyL: A.sheety(true), pop: A.popcorn(), imp: A.imp(), peek: A.peekaboo(), bal: A.balloon(),
     ring: A.midnight(true), manor: A.manor(), battery: A.battery(), apple: A.candyApple(), candy: A.cottonCandy(), ticket: A.ticket(), torch: A.flashlight(), gap: A.gap(), fork: A.fork(),
     lever: A.lever(), btnA: A.button('#ffc81e', '#c99a00'), btnB: A.button('#22b8e8', '#127e98') };
   for (const k in pics) jobs.push(new Promise(res => { const i = new Image(); i.onload = () => { CAB.img[k] = i; res(); }; i.onerror = () => res(); i.src = URL.createObjectURL(new Blob([pics[k]], { type: 'image/svg+xml' })); }));
-  Promise.all(jobs).then(() => { CAB.ready = true; if (CAB.onReady) CAB.onReady(); });
+  // Stella herself is a painted picture (stella.webp); composeRide sets her into the drawn cart. Without it the drawn Stella stays
+  jobs.push(new Promise(res => { const i = new Image(); i.onload = () => { CAB.img.stella = i; res(); }; i.onerror = () => res(); i.src = base + 'stella.webp?v=1'; }));
+  Promise.all(jobs).then(() => { if (CAB.img.stella && CAB.img.cart) CAB.img.ride = composeRide(CAB.img.stella, CAB.img.cart); CAB.ready = true; if (CAB.onReady) CAB.onReady(); });
 })();
+
+/* ---------------- Stella in her cart ---------------- */
+// The painted Stella (こあ 2026-12-11: an illustration made outside, 768 x 818, cut out with a white edge) riding the
+// drawn cart, in the same 300 x 324 box as art.js ride() (the cart and track at (5, 62), see rideBox): her legs go down
+// into the cart, and one white sticker edge runs round girl and cart together. Returns a canvas (units: its height in
+// picture units, for pic()).
+function composeRide(st, cartImg) {
+  const K = 3, W = 300, H = 324, R = 2.6;
+  const mk = () => { const c = document.createElement('canvas'); c.width = W * K; c.height = H * K; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return [c, g]; };
+  const [fig, fg] = mk(), [sil, sg] = mk(), [out, g] = mk();
+  fg.save(); fg.scale(K, K);
+  fg.save(); fg.beginPath(); fg.rect(0, 0, W, 62 + 216); fg.clip();   // nothing of her below the floor of the cart
+  const s = 0.29 / 0.8; fg.drawImage(st, 19.6, 22, st.width * s, st.height * s); fg.restore();
+  fg.drawImage(cartImg, 5, 62, 266, 252); fg.restore();
+  sg.drawImage(fig, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#fffdf2'; sg.fillRect(0, 0, W * K, H * K);
+  g.save(); g.scale(K, K); g.lineCap = 'round';
+  g.strokeStyle = INK; g.lineWidth = 9; g.beginPath(); g.moveTo(5, 312); g.lineTo(295, 312); g.stroke();
+  g.strokeStyle = '#c3c8ff'; g.lineWidth = 4; g.stroke(); g.restore();
+  for (let i = 0; i < 20; i++) g.drawImage(sil, Math.cos(i * Math.PI / 10) * R * K, Math.sin(i * Math.PI / 10) * R * K);
+  g.drawImage(fig, 0, 0); out.units = H; return out;
+}
 
 /* ---------------- drawing helpers ---------------- */
 const INK = '#1e1030';
@@ -56,7 +79,7 @@ function pic(g, k, cx, cy, h, o = {}) {   // draw an illustration by its height,
   const i = CAB.img[k]; if (!i) return 0;
   // Stella's cart picture is taller than the box its callers place (art.js rideBox): h is the cart-and-track box
   const rb = (k === 'ride' || k === 'cheer') && window.GHOST_ART.rideBox, u = rb ? h / rb.u : 0;
-  if (rb) h = u * i.height / 4;
+  if (rb) h = u * (i.units || i.height / 4);
   const w = h * i.width / i.height;
   g.save(); g.translate(cx, cy); if (o.rot) g.rotate(o.rot); if (rb) g.translate(0, rb.dy * u); if (o.rot) g.rotate(-o.rot); if (o.rot) g.rotate(o.rot); if (o.flip) g.scale(-1, 1); if (o.alpha != null) g.globalAlpha = o.alpha;
   if (o.shadow) { g.shadowColor = o.shadow; g.shadowBlur = h * 0.08; g.shadowOffsetY = h * 0.03; }
@@ -219,7 +242,7 @@ function cardHow(g, w, h, dry) {
   // the picture: the moon over the park, Lumi's beam catching a ghost
   moonDisc(g, w - 120, 396, 64);
   skyline(g, 20, 330, w - 40, 170, 'rgba(70,40,130,.85)', 3);
-  beam(g, w / 2 + 109, 457, -0.8, 230, 0.3);
+  beam(g, w / 2 + 108, 437, -0.72, 230, 0.3);
   pic(g, 'sheetyL', w - 84, 392, 104, { rot: 0.12, glow: 'rgba(255,240,150,.9)' });
   pic(g, 'pop', 70, 336, 52, { rot: -0.2, alpha: 0.85 });
   pic(g, 'ride', w / 2 - 20, 520, 260, { shadow: 'rgba(0,0,0,.45)' });
@@ -332,7 +355,7 @@ function marquee(g, w, h) {
   skyline(g, 0, h * 0.48, w * 0.5, h * 0.52, 'rgba(60,30,110,.9)', 1);
   g.save(); g.translate(w, 0); g.scale(-1, 1); skyline(g, 0, h * 0.5, w * 0.5, h * 0.5, 'rgba(60,30,110,.9)', 2); g.restore();
   // the cast at the ends: Lumi's beam reaching for a ghost, the Manor rolling in
-  beam(g, w * 0.1 + h * 0.368, h * 0.441, -0.2, h * 0.8, 0.22, 0.9);
+  beam(g, w * 0.1 + h * 0.363, h * 0.383, -0.2, h * 0.8, 0.22, 0.9);
   pic(g, 'ride', w * 0.1, h * 0.62, h * 0.74, { shadow: 'rgba(0,0,0,.45)' });
   pic(g, 'sheetyL', w * 0.235, h * 0.36, h * 0.36, { rot: 0.15, glow: 'rgba(255,240,150,.9)' });
   pic(g, 'manor', w * 0.89, h * 0.54, h * 0.9, { shadow: 'rgba(0,0,0,.45)' });
@@ -387,7 +410,7 @@ function side(g, w, h) {
   const ca = Math.max(-0.45, Math.atan2(P[ck - 1][1] - P[ck + 1][1], P[ck - 1][0] - P[ck + 1][0])), cs = w * 0.42;
   const cx = P[ck][0] + Math.sin(ca) * cs * 0.3, cy = P[ck][1] - Math.cos(ca) * cs * 0.3;
   pic(g, 'peek', w * 0.2, h * 0.4, w * 0.16, { alpha: 0.45 }); pic(g, 'sheetyL', w * 0.86, h * 0.2, w * 0.13, { alpha: 0.5 });
-  const bx = cx + (Math.cos(ca) * 0.497 + Math.sin(ca) * 0.242) * cs, by = cy + (Math.sin(ca) * 0.497 - Math.cos(ca) * 0.242) * cs;   // the flashlight's lens in the tipped picture
+  const bx = cx + (Math.cos(ca) * 0.491 + Math.sin(ca) * 0.321) * cs, by = cy + (Math.sin(ca) * 0.491 - Math.cos(ca) * 0.321) * cs;   // the flashlight's lens in the tipped picture
   beam(g, bx, by, Math.atan2(h * 0.37 - by, w * 0.2 - bx), w * 0.85, 0.2, 1);
   pic(g, 'sheety', w * 0.24, h * 0.36, w * 0.2, { rot: -0.2 }); pic(g, 'bal', w * 0.08, h * 0.43, w * 0.14); pic(g, 'imp', w * 0.4, h * 0.42, w * 0.13, { rot: 0.2 });
   // Lumi's cart on the drop

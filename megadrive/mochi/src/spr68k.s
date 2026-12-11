@@ -126,7 +126,10 @@ spr_frame_r:
     cmp.w   #128, %d3
     ble.s   .Lnext
     move.w  %d1, (%a1)
-    move.b  7(%a0), 2(%a1)              | the size nibbles (the link byte below is spr_end's)
+    move.b  7(%a0), 2(%a1)              | the size nibbles
+    move.b  %d6, %d1
+    addq.b  #1, %d1
+    move.b  %d1, 3(%a1)                 | the link: the next entry (spr_end ends the list)
     moveq   #0, %d1
     move.b  4(%a0), %d1
     ror.w   #3, %d1                     | pal << 13

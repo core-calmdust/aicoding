@@ -66,20 +66,21 @@ ban_hi: .byte >bx_ready, >bx_hurry, >bx_clear, >bx_over, >bx_cont, >bx_pause
   .endif
 .endrepeat
 .endmacro
-bx_ready: .byte 13, 12, 8, 2
-  .byte 0, 1, 6
+; (on the play field a box is a panel: its first and last rows are rules, a line of text takes two rows)
+bx_ready: .byte 12, 12, 8, 4
+  .byte 1, 1, 6
   TX "READY!"
   .byte $FF
-bx_hurry: .byte 3, 12, 8, 2
-  .byte 0, 1, 6
+bx_hurry: .byte 3, 12, 8, 4
+  .byte 1, 1, 6
   TX "HURRY!"
   .byte $FF
-bx_clear: .byte 11, 8, 16, 4
-  .byte 0, 2, 12
+bx_clear: .byte 10, 8, 16, 6
+  .byte 1, 2, 12
   TX "STAGE CLEAR!"
   .byte $FF
-bx_over:  .byte 13, 10, 12, 2
-  .byte 0, 1, 9
+bx_over:  .byte 12, 10, 12, 4
+  .byte 1, 1, 9
   TX "GAME OVER"
   .byte $FF
 bx_cont:  .byte 9, 8, 16, 10
@@ -90,8 +91,8 @@ bx_cont:  .byte 9, 8, 16, 10
   .byte 7, 10, 2
   TX "NO"
   .byte $FF
-bx_pause: .byte 13, 12, 8, 2
-  .byte 0, 1, 5
+bx_pause: .byte 12, 12, 8, 4
+  .byte 1, 1, 5
   TX "PAUSE"
   .byte $FF
 
@@ -99,7 +100,12 @@ banner_show:              ; A = BAN_*
   tay
   lda ban_lo,y
   ldx ban_hi,y
-  jmp box_open
+  jsr box_open
+  bit irq_on              ; on the play field (bands): a solid panel the sprites go behind (hud.s pn_put)
+  bpl :+
+  lda #TID_PANEL
+  sta box_sp
+: rts
 
 ; ---------------- a new game ----------------
 ; game_new: A = mode (0 EASY, 1 NORMAL, 2 ARCADE)
@@ -489,38 +495,30 @@ clear_bonus_text:
   lda box_ph
   cmp #BOX_SHOWN
   bne @r
-  lda #2
-  jsr box_rowaddr
-  lda ptr
-  clc
-  adc #11
-  sta ptr
-  lda #10
-  ldy #0
-  jsr vb_open
-  stx t5
-  ldy #0
+  ldy #5
 : lda bonus_word,y
-  sta vbuf,x
-  inx
-  iny
-  cpy #6
-  bne :-
+  sta pn_buf,y
+  dey
+  bpl :-
   lda g_bonus
   sta sc_add
   lda g_bonus+1
   sta sc_add+1
   jsr bin_digits
-  ldx t5
   ldy #2
 : lda sc_dig,y
   clc
   adc #TID_D0
-  sta vbuf+6,x            ; after "BONUS "
-  inx
+  sta pn_buf+4,y          ; after "BONUS "
   iny
   cpy #6
   bne :-
+  lda #11
+  sta pn_col
+  lda #10
+  sta pn_n
+  lda #3
+  jmp pn_bput
 @r:
   rts
 bonus_word:
@@ -582,43 +580,35 @@ cont_step:
   lda #SFX_TICK
   jsr sfx
 : ; the number, CREDIT n and the cursor
-  lda #3
-  jsr box_rowaddr
-  lda ptr
-  clc
-  adc #15
-  sta ptr
-  lda #1
-  ldy #0
-  jsr vb_open
   lda t8
   clc
   adc #TID_D0
-  sta vbuf,x
+  sta pn_buf
+  lda #15
+  sta pn_col
+  lda #1
+  sta pn_n
+  lda #3
+  jsr pn_bput
   lda #0
   jsr cont_cursor
   lda #1
   jsr cont_cursor
-  lda #5
-  jsr box_rowaddr
-  lda ptr
-  clc
-  adc #12
-  sta ptr
-  lda #8
-  ldy #0
-  jsr vb_open
-  ldy #0
+  ldy #6
 : lda credit_word,y
-  sta vbuf,x
-  inx
-  iny
-  cpy #7
-  bne :-
+  sta pn_buf,y
+  dey
+  bpl :-
   lda g_cont
   clc
   adc #TID_D0
-  sta vbuf,x
+  sta pn_buf+7
+  lda #12
+  sta pn_col
+  lda #8
+  sta pn_n
+  lda #5
+  jsr pn_bput
   ; input
   lda g_t+1
   bne :+
@@ -673,26 +663,21 @@ credit_word:
   TX "CREDIT "
 cont_cursor:              ; A = 0 (YES) / 1 (NO): '>' blinking before the chosen one
   sta t6
-  lda #7
-  jsr box_rowaddr
-  lda ptr
-  clc
-  ldy t6
-  adc cur_col,y
-  sta ptr
+  tay
+  lda cur_col,y
+  sta pn_col
   lda #1
-  ldy #0
-  jsr vb_open
+  sta pn_n
   lda #0
-  ldy t6
   cpy cs_sel
   bne :+
   lda g_frame
   and #8
   beq :+
   lda #TID_GT
-: sta vbuf,x
-  rts
+: sta pn_buf
+  lda #7
+  jmp pn_bput
 cur_col: .byte 11, 17
 
 ; ---------------- game over ----------------

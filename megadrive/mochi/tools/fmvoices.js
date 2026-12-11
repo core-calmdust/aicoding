@@ -47,7 +47,7 @@ const V = {
 };
 // (the arpeggios sit 8 dB above the accompaniment channel's trim: they carry the harmony on their own)
 // each voice's level offset when a section hands it a part (0.75 dB steps, against the part's usual voice)
-const VLV = { lead: 0, soft: 2, bell: 0, arp: 1, chord: -11, harp: -9, bass: 0, pad: 2, brass: 2, stab: 2, flute: 2, organ: 4, koto: 0, shaku: 1, epl: 0, square: 3 };
+const VLV = { lead: 0, soft: 2, bell: 0, arp: 1, chord: -11, harp: -11, bass: 0, pad: 2, brass: 2, stab: 2, flute: 2, organ: 4, koto: 0, shaku: 1, epl: 0, square: 3 };
 // browser instrument -> [voice, level offset in 0.75 dB steps]
 function voiceOf(name) {
   if (/^lead12$/.test(name)) return ['lead', 3];

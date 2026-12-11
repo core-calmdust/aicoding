@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../puzzle/peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1-pl61').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113-pl61').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../board/checkers/i18n.js?v=20261107l14-nd1-pl61').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../board/morris/i18n.js?v=20261116-p61', '../board/morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../board/tafl/i18n.js?v=6ek-nd1-bm2-pl61').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15-pl61', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../board/checkers/i18n.js?v=20261107l14-nd1-pl61', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../board/janggi/i18n.js?v=8-pl61').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../puzzle/peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1-pl61').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113-pl61').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../board/checkers/i18n.js?v=20261107l14-nd1-pl61-g85').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../board/morris/i18n.js?v=20261116-p61', '../board/morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../board/tafl/i18n.js?v=6ek-nd1-bm2-pl61-es1').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15-pl61', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../board/checkers/i18n.js?v=20261107l14-nd1-pl61-g85', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../board/janggi/i18n.js?v=8-pl61').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -2239,7 +2239,7 @@
         await pz().play(r); if (p !== cur) return;
         if (pz().state().over || p.used >= p.n) return mmOut(p);
         if (mid && window.MorrisPzWhy) return mmStray(p, mid, r);   // (追42: the reply's fact on the board, then whether the goal is still there)
-        say(B.tx('pz.stray', ctx.lang) + ' ' + fill(MO.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons(); return;
+        return mmOut(p);   // (2026-12-12 追42: the words of the reply are not loaded — no stray line that says nothing of the board)
       }
       // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await mmReq(p, p.n - p.used, true); if (p !== cur || stopped) return;
@@ -3104,6 +3104,17 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
+    /* (2026-12-12 担当A, 追42・追20) after a move off the solution the opponent's reply is marked red and ゴイシペン says what it did on the
+       board (passed / took stones / put yours in atari / gave the target liberties or joined it / took your liberties / went into your eye
+       space / played — board/go/pzwhy.js) and, from the solver, whether the goal is still there in the moves left (tools/lesson-verify-gostray.js). */
+    let goJ = 0;
+    async function goStray(p, mv, r) {
+      const R = window.GoRules, W = window.GoPzWhy, mid = R.replay(p.Pi.s, mv).pos, w = W.why(R, p.Pi, mid, r), left = p.n - p.used, own = ctx.lang === 'ja' ? W.OWN.ja : null, g = B.tx('pz.goal.' + p.Pi.goal, ctx.lang);
+      if (r !== R.PASS && r >= 0) { try { pz().mark([[r, 'ng']]); } catch (e) {} }
+      const L = await pz().tsumego(p.Pi, left, false); if (p !== cur || stopped) return;
+      const reach = (L || []).some(e => e.need > 0 && e.need <= left);
+      say(W.say(ctx.lang, w, reach, left, g, own, goJ++)); p.state = 'play'; pz().wait(); buttons();
+    }
     async function goMoved(p, m) {
       const pre = pz().moves().slice(0, -1), left = p.n - p.used;
       say(B.tx('pz.checking', ctx.lang));
@@ -3122,9 +3133,11 @@
         p.failed = true; p.off = true;   // not the solution: played on, the defender answers
         const dl = await pz().tsumego(p.Pi, p.n - p.used, true); if (p !== cur || stopped) return;
         await sleep(300); if (p !== cur) return;
-        await pz().play(dl && dl.length ? goPick(dl) : pz().pass()); if (p !== cur) return;
+        const r = dl && dl.length ? goPick(dl) : pz().pass(), mv = pz().moves();
+        await pz().play(r); if (p !== cur) return;
         if (p.used >= p.n) return goOut(p);
-        say(B.tx('pz.stray', ctx.lang) + ' ' + fill(GO.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons(); return;
+        if (window.GoPzWhy && window.GoRules) return goStray(p, mv, r);   // (2026-12-12 追42・追20: the reply's fact on the board, no praise)
+        return goOut(p);   // (the words of the reply are not loaded: no stray line that says nothing of the board — 追42)
       }
       // (2026-12-12 追91) no 「良い手です」 here: the 3D 詰め says nothing on the way that tells a right move from a wrong one
       const dl = await pz().tsumego(p.Pi, p.n - p.used, true); if (p !== cur || stopped) return;
