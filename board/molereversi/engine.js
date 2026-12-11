@@ -254,6 +254,120 @@
     return out;
   }
 
+
+  /* ---------- the stronger reading (v1.3, 2026-12-11) ----------
+     ユーザー「待ち寄りの戦術で Lv15 に簡単に勝てる」「叩いたのを見て角やそれに繋がる手を狙い撃ち、嫌なところは伸ばさない」:
+     the old evaluation (square weights + mobility, 2–3 plies) lost 80 % of plain reversi games to the one below at the same
+     depth and handed corners over. This one adds corner ownership, the X / C squares next to an empty corner, frontier discs,
+     stable edge runs and the disc count late; negamax with make / unmake, and an exact finish with few empty squares.        */
+  const SQV = [20, -3, 11, 8, 8, 11, -3, 20, -3, -7, -4, 1, 1, -4, -7, -3, 11, -4, 2, 2, 2, 2, -4, 11, 8, 1, 2, -3, -3, 2, 1, 8,
+    8, 1, 2, -3, -3, 2, 1, 8, 11, -4, 2, 2, 2, 2, -4, 11, -3, -7, -4, 1, 1, -4, -7, -3, 20, -3, 11, 8, 8, 11, -3, 20];
+  const XS2 = [[9, 0], [14, 7], [49, 56], [54, 63]], CS2 = [[1, 0], [8, 0], [6, 7], [15, 7], [48, 56], [57, 56], [55, 63], [62, 63]];
+  const EDGES = [[0, 1], [0, 8], [7, -1], [7, 8], [56, 1], [56, -8], [63, -1], [63, -8]];
+  const NB = []; for (let i = 0; i < 64; i++) { const l = []; for (const [dr, dc] of DIRS) { const r = (i >> 3) + dr, k = (i & 7) + dc; if (r >= 0 && r < 8 && k >= 0 && k < 8) l.push(r * 8 + k); } NB.push(l); }
+  function stableRuns(b, c) { let n = 0; for (const [s, d] of EDGES) { if (b[s] !== c) continue; let p = s; for (let i = 0; i < 7 && b[p] === c; i++) { n++; p += d; } } return n; }
+  function evalK(b, c) {
+    const o = 3 - c; let my = 0, op = 0, d = 0, mf = 0, of = 0, empt = 0;
+    for (let i = 0; i < 64; i++) {
+      const x = b[i]; if (!x) { empt++; continue; }
+      if (x === c) { my++; d += SQV[i]; } else { op++; d -= SQV[i]; }
+      for (const q of NB[i]) if (!b[q]) { if (x === c) mf++; else of++; break; }
+    }
+    if (!my) return -1e5; if (!op) return 1e5;
+    let m1 = 0, m2 = 0; for (let i = 0; i < 64; i++) if (!b[i]) { if (canPlay(b, i, c)) m1++; if (canPlay(b, i, o)) m2++; }
+    if (!m1 && !m2) return (my > op ? 1e4 : my < op ? -1e4 : 0) + (my - op) * 50;
+    const late = empt < 16 ? (16 - empt) / 16 : 0;
+    const p = my > op ? 100 * my / (my + op) : my < op ? -100 * op / (my + op) : 0;
+    const f = mf > of ? -100 * mf / (mf + of) : mf < of ? 100 * of / (mf + of) : 0;
+    let cm = 0; for (const s of CORNER) { if (b[s] === c) cm++; else if (b[s] === o) cm--; }
+    let l = 0; for (const [x, k] of XS2) if (!b[k]) { if (b[x] === c) l -= 2; else if (b[x] === o) l += 2; }
+    for (const [x, k] of CS2) if (!b[k]) { if (b[x] === c) l--; else if (b[x] === o) l++; }
+    const m = m1 > m2 ? 100 * m1 / (m1 + m2) : m1 < m2 ? -100 * m2 / (m1 + m2) : 0;
+    // a corner the other side may take: without turns it gets it as soon as the mole shows (the moles' twist), so it weighs
+    // most of a corner already
+    let ca = 0; for (const k of CORNER) if (!b[k]) { if (canPlay(b, k, o)) ca--; if (canPlay(b, k, c)) ca++; }
+    return 9000 * ca + 10 * p * (.2 + late * 2) + 20043 * cm + 4775 * l + 79 * m + 74 * f + 10 * d + 30 * (stableRuns(b, c) - stableRuns(b, o));
+  }
+  const FL = []; for (let i = 0; i < 80; i++) FL.push([]);
+  function doMove(b, sq, c, out) { out.length = 0; const o = 3 - c, r0 = sq >> 3, c0 = sq & 7;
+    for (let d = 0; d < 8; d++) { const dr = DIRS[d][0], dc = DIRS[d][1]; let r = r0 + dr, k = c0 + dc, n = 0;
+      while (r >= 0 && r < 8 && k >= 0 && k < 8 && b[r * 8 + k] === o) { r += dr; k += dc; n++; }
+      if (n && r >= 0 && r < 8 && k >= 0 && k < 8 && b[r * 8 + k] === c) { let rr = r0 + dr, kk = c0 + dc; for (let i = 0; i < n; i++) { out.push(rr * 8 + kk); rr += dr; kk += dc; } } }
+    b[sq] = c; for (const x of out) b[x] = c; return out; }
+  function undoMove(b, sq, c, fl) { b[sq] = 0; for (const x of fl) b[x] = 3 - c; }
+  const final = (b, c) => { let my = 0, op = 0; for (let i = 0; i < 64; i++) { if (b[i] === c) my++; else if (b[i]) op++; } return (my > op ? 1e4 : my < op ? -1e4 : 0) + (my - op) * 50; };
+  let NODES = 0;
+  // negamax from c's side; ply = the stack slot for the flips
+  function nega(b, c, depth, al, be, passed, ply) {
+    NODES++;
+    if (depth <= 0) return evalK(b, c);
+    const ms = []; for (let s = 0; s < 64; s++) if (!b[s] && canPlay(b, s, c)) ms.push(s);
+    if (!ms.length) { if (passed) return final(b, c); return -nega(b, 3 - c, depth, -be, -al, true, ply + 1); }
+    ms.sort((x, y) => SQV[y] - SQV[x]);
+    let best = -1e9; const fl = FL[ply];
+    for (const m of ms) {
+      doMove(b, m, c, fl); const keep = fl.slice();
+      const v = -nega(b, 3 - c, depth - 1, -be, -al, false, ply + 1);
+      undoMove(b, m, c, keep);
+      if (v > best) best = v; if (best > al) al = best; if (al >= be) break;
+    }
+    return best;
+  }
+  const empties = b => { let n = 0; for (let i = 0; i < 64; i++) if (!b[i]) n++; return n; };
+  // c's value of each of sqs (all legal squares when omitted): depth plies including the move; exact at ≤ exact empties
+  function valuesK(b0, c, depth, sqs, exact) {
+    const b = Int8Array.from(b0), d = empties(b) <= (exact || 0) ? 64 : depth, out = {}, fl = [];
+    for (const m of (sqs || legal(b, c))) { doMove(b, m, c, fl); const keep = fl.slice(); out[m] = -nega(b, 3 - c, d - 1, -1e9, 1e9, false, 1); undoMove(b, m, c, keep); }
+    return out;
+  }
+  // the moles' twist: after my put, the other side (if its whack is not spent) answers from a fresh hand — the halves still
+  // up for it plus WMIN squares at random. c's value of the put = a blend of the other side's best answer and its expected
+  // answer from such a hand. Returns { sq: value }.
+  function handValues(G, c, sqs, depth, exact, trust) {
+    const b = Int8Array.from(G.board), o = 3 - c, out = {}, fl = [], fl2 = [];
+    const d = empties(b) <= (exact || 0) - 2 ? 64 : depth, oppFree = G.R.WAVE && G.used[o] !== G.wave;
+    for (const m of sqs) {
+      doMove(b, m, c, fl); const k1 = fl.slice();
+      const rep = []; for (let s = 0; s < 64; s++) if (!b[s] && canPlay(b, s, o)) rep.push(s);
+      let v;
+      if (!rep.length) v = d <= 1 ? evalK(b, c) : nega(b, c, d - 1, -1e9, 1e9, true, 1);
+      else {
+        const w = rep.map(y => { doMove(b, y, o, fl2); const k2 = fl2.slice(); const x = d <= 1 ? evalK(b, c) : d === 2 ? evalK(b, c) : nega(b, c, d - 2, -1e9, 1e9, false, 2); undoMove(b, y, o, k2); return { y, x }; });
+        const worst = Math.min(...w.map(z => z.x));
+        if (!oppFree || trust >= 1) v = worst;
+        else {
+          // the halves (moles up for both of us that stay up for it) are always in its hand; the rest is WMIN at random
+          const half = new Set(G.moles.filter(x => !x.gone && x.k === 3 && x.sq !== m).map(x => x.sq)); for (const k of CORNER) half.add(k);   // (a corner it can take stays open until it shows up in a hand: count it as in the hand)
+          let hmin = 1e18; const rest = [];
+          for (const z of w) if (half.has(z.y)) hmin = Math.min(hmin, z.x); else rest.push(z.x);
+          rest.sort((a, b) => a - b);
+          const n = rest.length, k = Math.min(G.R.WMIN, n); let e;
+          if (!n) e = hmin;
+          else if (k >= n) e = Math.min(hmin, rest[0]);
+          else { // the expected minimum of k = 2 (or 1) drawn without replacement
+            e = 0; const tot = k === 1 ? n : n * (n - 1) / 2;
+            for (let i = 0; i < n; i++) { const p = k === 1 ? 1 / n : (n - 1 - i) / tot; e += p * Math.min(hmin, rest[i]); }
+          }
+          v = trust * worst + (1 - trust) * e;
+        }
+      }
+      undoMove(b, m, c, k1); out[m] = v;
+    }
+    return out;
+  }
+  // c whacks the other side's mole at x (a pass for c this wave): the other side then has only its other moles up (no fresh
+  // hand comes after a whack), or a random square at the end of the wave. c's value of that.
+  function denyValue(G, c, x, depth, exact) {
+    const b = Int8Array.from(G.board), o = 3 - c, fl = [];
+    const d = empties(b) <= (exact || 0) ? 64 : depth;
+    let hand = G.moles.filter(m => !m.gone && m.sq !== x && (m.k & o) && G.t < m.t0 + G.R.LIFE - .35).map(m => m.sq);
+    let avg = false;
+    if (!hand.length) { hand = legal(b, o).filter(s => s !== x); avg = true; if (!hand.length) hand = legal(b, o); }
+    if (!hand.length) return nega(b, c, Math.max(1, d - 1), -1e9, 1e9, true, 1);
+    const xs = hand.map(y => { doMove(b, y, o, fl); const k = fl.slice(); const v = d <= 2 ? evalK(b, c) : nega(b, c, d - 2, -1e9, 1e9, false, 1); undoMove(b, y, o, k); return v; });
+    return avg ? xs.reduce((a, v) => a + v, 0) / xs.length : Math.min(...xs);
+  }
+
   /* ---------- the AI player ----------
      One knob s (0 … 1) makes a whole player: react (mean seconds from seeing a mole to the whack), jit (spread), look (how it
      judges a square: 0 at random, 1 by the discs it turns, 2+ = search depth − 1 with the evaluation above), noise (how much its
@@ -266,12 +380,15 @@
     s = Math.max(0, Math.min(1, s));
     return {
       react: lerp(1.15, .34, Math.pow(s, .9)), jit: lerp(.32, .06, s), attn: lerp(.45, 1, s / .6),
-      look: .3 + s * 3.7,   // (fractional: 2.4 = depth 2 on 60 % of the positions, depth 3 on the rest)
+      look: .3 + s * 3.7 + 2 * Math.max(0, (s - .75) / .25),   // (fractional: 2.4 = depth 2 on 60 % of the positions, depth 3 on the rest)
       noise: 1.2 * Math.pow(1 - s, 1.5), skip: lerp(0, 1, (s - .05) / .7), err: lerp(.2, 0, s / .8), deny: lerp(0, 1, (s - .4) / .4),
+      // v1.3: the hand reading (handValues / denyValue) from s .6, deeper and an exact finish at the top
+      hand: lerp(0, 1, (s - .5) / .2),   // (the share of positions read with the hand: phased in, a step at one s split the ladder)
+      fastK: lerp(1, .5, (s - .3) / .7), trust: .5, passM: 6000, exact: s >= .75 ? Math.round(lerp(6, 10, (s - .75) / .25)) : 0,
     };
   }
   // level → s (fitted: tools/ladder.js)
-  const LVS = [0, 0, .323, .385, .46, .518, .548, .57, .591, .656, .683, .715, .751, .777, .806, .847, .888, .915, .935, .961, 1];  // 2026-12-11 波制＋見送りの自動の一手（AUTO）で取り直し（93組×180局、隣のレベルに約55%）
+  const LVS = [0, 0, .396, .441, .513, .539, .569, .601, .639, .677, .714, .75, .781, .813, .846, .891, .92, .945, .964, .982, 1];  // 2026-12-11 v1.3 AI（盤の読みの強化・手札の読み・角の即応）で取り直し（84組×120局、隣のレベルに約59%）
   function lvS(level) { const L = Math.max(1, Math.min(20, +level || 1)), i = Math.min(19, Math.floor(L)), f = L - i; return lerp(LVS[i], LVS[Math.min(20, i + 1)], f); }
   const LV = [null]; for (let n = 1; n <= 20; n++) LV.push(prof(lvS(n)));
   function gauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
@@ -279,19 +396,33 @@
   // its reaction time (the plan is dropped when the board changes or the mole goes).
   function ai(level, c, seed, over) {
     const P = Object.assign({}, over && over.s != null ? prof(over.s) : prof(lvS(level)), over || {});
-    const r = rng(seed || 7);
-    let plan = null, noticed = {}, cacheN = -1, vals = null, best = 0, worst = 0, oppV = null, seen = {}, waitFrom = 0;
+    const r = rng(seed || 7), o = 3 - c;
+    let plan = null, noticed = {}, cacheK = '', vals = null, best = 0, worst = 0, oppV = null, waitFrom = 0, lk = 0, dv = {}, nz = {}, hd = false;
+    // key of what the values depend on: the board, and (the hand reading) the wave and whether the other side has moved in it
+    const keyOf = G => G.n + '/' + (P.hand > 0 ? G.wave + '/' + (G.used[o] === G.wave ? 1 : 0) : '');
     function look(G) {
-      if (cacheN === G.n && vals) return;
-      cacheN = G.n; seen = {};
+      const key = keyOf(G);
+      if (cacheK === key && vals) return;
+      const sameBoard = cacheK.split('/')[0] === String(G.n);
+      cacheK = key; dv = {};
+      if (!sameBoard) { waitFrom = G.t; nz = {}; lk = Math.floor(P.look) + (r() < P.look - Math.floor(P.look) ? 1 : 0); hd = P.hand > 0 && r() < P.hand && lk >= 2; }
       const b = G.board;
-      const lk = Math.floor(P.look) + (r() < P.look - Math.floor(P.look) ? 1 : 0);
-      if (lk >= 2) vals = values(b, c, lk - 1);
-      else { vals = {}; for (const sq of legal(b, c)) vals[sq] = lk === 1 ? flips(b, sq, c).length : r(); }
-      let vs = Object.values(vals); best = vs.length ? Math.max(...vs) : 0; worst = vs.length ? Math.min(...vs) : 0;
-      if (P.noise && vs.length > 1) { const sp = Math.max(1, best - worst) * P.noise; for (const k in vals) vals[k] += gauss(r) * sp; vs = Object.values(vals); best = Math.max(...vs); worst = Math.min(...vs); }
-      oppV = P.deny ? (() => { const o = {}; for (const sq of legal(b, 3 - c)) if (CORNER.includes(sq)) o[sq] = 1; return o; })() : null;
-      waitFrom = G.t;
+      if (hd) { vals = {}; best = worst = 0; }   // (filled per mole as they show: handValues is the dear part)
+      else {
+        if (lk >= 2) vals = valuesK(b, c, lk - 1, null, P.exact);
+        else { vals = {}; for (const sq of legal(b, c)) vals[sq] = lk === 1 ? flips(b, sq, c).length : r(); }
+        let vs = Object.values(vals); best = vs.length ? Math.max(...vs) : 0; worst = vs.length ? Math.min(...vs) : 0;
+        if (P.noise && vs.length > 1) { const sp = Math.max(1, best - worst) * P.noise; for (const k in vals) vals[k] += gauss(r) * sp; vs = Object.values(vals); best = Math.max(...vs); worst = Math.min(...vs); }
+      }
+      oppV = P.deny && !hd ? (() => { const q = {}; for (const sq of legal(b, o)) if (CORNER.includes(sq)) q[sq] = 1; return q; })() : null;
+    }
+    // the hand reading: the values of the moles up now (own: put there; the other side's: whack it away, a pass for me)
+    function handFill(G, ms) {
+      const need = ms.filter(m => (m.k & c) && vals[m.sq] == null).map(m => m.sq);
+      if (need.length) {
+        const hv = handValues(G, c, need, lk - 1, P.exact, P.trust);
+        for (const sq in hv) { if (nz[sq] == null) nz[sq] = gauss(r); vals[sq] = hv[sq] + nz[sq] * P.noise * 2500; }
+      }
     }
     return {
       P,
@@ -299,42 +430,58 @@
         if (G.over) return -1;
         if (plan) {
           const m = moleAt(G, plan.sq);
-          if (!m || m.id !== plan.id || G.n !== plan.n) plan = null;
+          if (!m || m.id !== plan.id || G.n !== plan.n || (hd && plan.u !== (G.used[o] === G.wave))) plan = null;
           else if (G.t >= plan.at) { plan = null; if (ready(G, c)) return m.sq; return -1; }
           else return -1;
         }
         if (!ready(G, c)) return -1;
-        if (G.R.WAVE && P.late && G.used[3 - c] !== G.wave && G.t - (G.nextSpawn - G.R.WAVE) < P.late) return -1;   // (tools: waits to see the other side's move)
+        if (G.R.WAVE && P.late && G.used[o] !== G.wave && G.t - (G.nextSpawn - G.R.WAVE) < P.late) return -1;   // (tools: waits to see the other side's move)
         if (P.idle) return -1;   // (tools: never whacks)
         look(G);
-        // the moles it has noticed (each is seen once: a new one is considered when it shows up)
+        // the moles it has noticed
+        const up = [];
+        for (const m of G.moles) {
+          if (m.gone || !hittable(G, m) || m.t0 + G.R.LIFE < G.t + P.react * .8) continue;
+          if (P.attn < 1) { if (noticed[m.id] == null) noticed[m.id] = r() < P.attn; if (!noticed[m.id]) continue; }   // (a mole it never noticed)
+          up.push(m);
+        }
+        if (hd) handFill(G, up);
         let pick = null, pv = -1e18;
         const span = Math.max(1e-6, best - worst), waited = G.t - waitFrom;
-        // what is still acceptable: from (best − skip × span) down to anything after ~2 s of waiting
         const floor = best - span * (1 - P.skip) - span * Math.min(1, waited / 2.2) * P.skip;
-        for (const m of G.moles) {
-          if (m.gone || !hittable(G, m) || seen[m.id] || m.t0 + G.R.LIFE < G.t + P.react * .8) continue;
-          if (P.attn < 1) { if (noticed[m.id] == null) noticed[m.id] = r() < P.attn; if (!noticed[m.id]) continue; }   // (a mole it never noticed)
+        for (const m of up) {
           if (m.k & c) {
             const v = vals[m.sq]; if (v == null) continue;
             if (P.skip && !G.R.WAVE && v < floor) continue;
             if (G.R.WAVE && P.hold != null && v < best - P.hold) continue;   // (tools: a player who holds out for a better square — rule-hole tests)
             if (v > pv) { pv = v; pick = m; }
-          } else if (oppV && oppV[m.sq] && r() < P.deny) { if (1e17 > pv) { pv = 1e17; pick = m; } }
+          } else if (oppV && oppV[m.sq] && G.used[o] !== G.wave && r() < P.deny) { if (1e17 > pv) { pv = 1e17; pick = m; } }   // (the weaker levels: a corner of the other side's — not once it has moved: then it is a wasted whack)
           else if (P.err && r() < P.err * .25) { pick = m; pv = 1e18; }   // (a slip: whacks the wrong colour)
         }
+        // the hand reading: whacking one of the other side's moles away (a pass for me) beats my best put — e.g. every mole of
+        // mine hands it a corner, or its hand holds a corner I cannot take away otherwise
+        if (hd && G.R.WAVE && G.used[o] !== G.wave && pv < 1e17) {
+          for (const m of up) {
+            if ((m.k & c) || !CORNER.includes(m.sq) || m.t0 + G.R.LIFE < G.t + P.react + .1) continue;   // (corners only: a pass reads too well at a fixed depth — fewer discs, more room — and was taken every other wave)
+            if (dv[m.sq] == null) dv[m.sq] = denyValue(G, c, m.sq, lk - 1, P.exact);
+            if (dv[m.sq] > pv + P.passM) { pv = dv[m.sq]; pick = m; }
+          }
+        }
         if (P.passby != null && G.R.WAVE && (!pick || pv < best - P.passby) && pv < 1e17) {   // (tools: passes by whacking one of the other side's moles)
-          const o = G.moles.find(m => !m.gone && hittable(G, m) && !(m.k & c) && m.t0 + G.R.LIFE > G.t + P.react);
-          if (o) { pick = o; pv = 1e17; } else if (pick && pv < best - P.passby) pick = null;
+          const q = G.moles.find(m => !m.gone && hittable(G, m) && !(m.k & c) && m.t0 + G.R.LIFE > G.t + P.react);
+          if (q) { pick = q; pv = 1e17; } else if (pick && pv < best - P.passby) pick = null;
         }
         if (!pick) return -1;
-        const rt = Math.max(.22, P.react + gauss(r) * P.jit);
+        // a mole worth a race (a corner, or a half one: the other side may take it first) is struck at once — a player who
+        // watches for the corners hits them as soon as they show (v1.3: the waiting player won every corner race)
+        const hot = CORNER.includes(pick.sq) || pick.k === 3;
+        const rt = Math.max(.18, (hot ? P.fastK : 1) * P.react + gauss(r) * P.jit * (hot ? .5 : 1));
         // a mole that will be gone before its hammer lands is not worth the swing
         if (pick.t0 + G.R.LIFE < G.t + rt) return -1;
-        plan = { sq: pick.sq, id: pick.id, at: G.t + rt, n: G.n };
+        plan = { sq: pick.sq, id: pick.id, at: G.t + rt, n: G.n, u: G.used[o] === G.wave };
         return -1;
       },
-      reset() { plan = null; cacheN = -1; },
+      reset() { plan = null; cacheK = ''; },
     };
   }
 
@@ -355,7 +502,7 @@
   function snap(G) { return { board: Array.from(G.board), hits: G.hits.slice(1), t: G.t, lockAcc: G.lockAcc, last: G.last, rs: G.rnd.state(), wave: G.wave }; }
   function restore(o, rule) { const G = create({ board: o.board, hits: o.hits, t: o.t, seed: 1, rule }); if (o.rs) G.rnd.set(o.rs); G.lockAcc = +o.lockAcc || 0; G.last = o.last == null ? -1 : +o.last; G.wave = +o.wave || 0; G.nextSpawn = G.t + .8; return G; }
 
-  const API = { RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, moleAt, hittable, refresh, evalB, values, ai, selfplay, snap, restore, rng, PW };
+  const API = { RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, moleAt, hittable, refresh, evalB, values, evalK, valuesK, handValues, denyValue, nodes: () => NODES, ai, selfplay, snap, restore, rng, PW };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.MoleEngine = API;
 })(typeof self !== 'undefined' ? self : this);
