@@ -209,7 +209,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/hitofude/ ／ 2026-12-01 AL
 
 ## ランキング（online.js、まいにち数独の Firebase `everyday-sudoku-58be0` を共用、ユーザー許可済み）
 - `hito/d/<日付>/<e|m|h>/<uid>` ＝ `{ n: 名前, i: 0, t: ミリ秒 }`（速い記録だけ上書きできる）、`hito/s/<uid>` ＝ `{ n, i, s: ★の合計 }`。読むのはログイン（匿名可）した人。名前を決めると参加。`?mock=1` で端末内の模擬データ。
-- ルールは `sudoku/database.rules.json` の `"hito"` 節。**公開はユーザーがコンソールで行う**：Firebase コンソール → プロジェクト everyday-sudoku → Realtime Database → ルール → リポジトリの `sudoku/database.rules.json` の中身をまるごと貼って「公開」。公開前はランキングの書き込み・読み込みが拒否されるだけで、ゲームは普通に遊べる（ランキングの画面に「接続できませんでした」）。
+- ルールは `puzzle/sudoku/database.rules.json` の `"hito"` 節。**公開はユーザーがコンソールで行う**：Firebase コンソール → プロジェクト everyday-sudoku → Realtime Database → ルール → リポジトリの `puzzle/sudoku/database.rules.json` の中身をまるごと貼って「公開」。公開前はランキングの書き込み・読み込みが拒否されるだけで、ゲームは普通に遊べる（ランキングの画面に「接続できませんでした」）。
 - 大百科の名前を変えると `aicoding-hitofude` の name にも入る（shared/atlas.js `shareName`）。
 
 ## 戻る操作（2026-12-02 ユーザー「スワイプで前の画面に戻りたい」）
@@ -222,7 +222,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/hitofude/ ／ 2026-12-01 AL
 - 検査：`puzzle/hitofude/tools/nav.js`（履歴の戻る・今日の問題・途中の線・次へ・ダイアログ・左端スワイプ・端の近くから始まるなぞり、21項目）。
 
 ## スマホのヘッダーとプロフィールの帯（2026-12-02）
-- ヘッダーはまいにち数独と同じ1つの帯（2026-12-02 ユーザー「まいにち数独とかと同じサイズ感に」。2段にしてロゴを大きく出す方式はやめた）：高さ54px（＋上の安全域）、半透明の明るい帯と細い境界。左に小さな「世界のボドゲ大百科」（10.5px）、その下にマークとロゴ（PC 20px、スマホは clamp 14〜17px、入らない言語は2行に均等折り返し。370px以下はシリーズ名とマークを隠す）。右に丸ボタン（38px、見えない ::after で44×44pxのタップ領域）。スキンでも帯の文字色は変えない。検査は `node sudoku/tools/header-check.js --pages hitofude`（320〜430の6幅＋PC 1366/1920 × 14言語）。
+- ヘッダーはまいにち数独と同じ1つの帯（2026-12-02 ユーザー「まいにち数独とかと同じサイズ感に」。2段にしてロゴを大きく出す方式はやめた）：高さ54px（＋上の安全域）、半透明の明るい帯と細い境界。左に小さな「世界のボドゲ大百科」（10.5px）、その下にマークとロゴ（PC 20px、スマホは clamp 14〜17px、入らない言語は2行に均等折り返し。370px以下はシリーズ名とマークを隠す）。右に丸ボタン（38px、見えない ::after で44×44pxのタップ領域）。スキンでも帯の文字色は変えない。検査は `node puzzle/sudoku/tools/header-check.js --pages hitofude`（320〜430の6幅＋PC 1366/1920 × 14言語）。
 - 帯のボタンが入りきらないときだけ短い表記（キャラ図鑑 → キャラ、実績 → 実績／Awards など、14言語）にし、それでも足りなければ詰める。
 - スマホではタブが下のバーなので、プロフィールの帯の下に 14px の間をとる。
 

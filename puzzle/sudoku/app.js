@@ -44,10 +44,10 @@ const cName = ci => cTxt('th', ci);
 const cRoute = (ci, k) => 'c/' + ((ci >> 1) + 1) + '/' + (cPi(ci, k) + 1);
 const VTYPES = ['x', 'hyper', 'jigsaw', 'oddeven', 'killer', 'ineq', 'antiknight', 'kropki', 'thermo', 'arrow'];
 const VCOL = { x: ['#ffd9e6', '#e6dcff'], hyper: ['#d6ecff', '#e0fff1'], jigsaw: ['#fff1c9', '#ffd9cc'], oddeven: ['#ffe3cc', '#d9e9ff'], killer: ['#e8dcff', '#ffd6e6'], ineq: ['#dff4ff', '#ffe6d6'], antiknight: ['#e6f0d8', '#fff0cc'], kropki: ['#fff', '#e3e6ff'], thermo: ['#ffe0dc', '#fff2d0'], arrow: ['#dcf5ec', '#e4e0ff'] };
-const URL_SELF = 'https://core-calmdust.github.io/aicoding/sudoku/';
+const URL_SELF = 'https://core-calmdust.github.io/aicoding/puzzle/sudoku/';
 const URL_SPEED = 'https://core-calmdust.github.io/aicoding/puzzle/speed-sudoku/';
 const FIRST_SPEED = '2026-10-21';
-// prices, refunds and coin rewards: one shared file for まいにち数独・さんすうクロス・ひとふでライン (../shared/gacha-econ.js)
+// prices, refunds and coin rewards: one shared file for まいにち数独・さんすうクロス・ひとふでライン (../../shared/gacha-econ.js)
 const GE = window.AtlasGachaEcon;
 const GACHA_COST = GE.COST, GACHA10_COST = GE.COST10, STARTER_PTS = GE.STARTER;
 const RATES = GE.RATES;
@@ -1535,7 +1535,7 @@ function shareCard(o) {   // o: { id, text, url, tag, head, sub, speed } → fal
   if (!window.ShareCard) return false;
   const ic = DB.prof.ch >= 0 && DB.ch[DB.prof.ch] ? DB.prof.ch : -1, sp = o.speed;
   ShareCard.open(Object.assign({ lang: LANG, color: sp ? '#ff7a3d' : '#ff8fc7', color2: sp ? '#fff4ea' : '#fff3f9', brandColor: sp ? '#d9541a' : '#d9529a',
-    pic: '../' + (sp ? 'images/atlas/speedsudoku.webp' : 'images/atlas/sudoku.webp'), game: sp ? t('sp.title') : t('title'),
+    pic: '../../' + (sp ? 'images/atlas/speedsudoku.webp' : 'images/atlas/sudoku.webp'), game: sp ? t('sp.title') : t('title'),
     name: DB.prof.name || '', avatar: iconSvg(ic, { still: true }), file: sp ? 'speed-sudoku.png' : 'daily-sudoku.png', brand: 'CALMDUST COLLECTION', toast: x => toast(esc(x), 'msg') }, o));
   return true;
 }
@@ -2398,7 +2398,7 @@ const CORE = {
   achNew, get DB() { return DB; }, get LANG() { return LANG; }, get screen() { return screen; },
   MODE, BASE, ON, IC, BG, E, GACHA_COST, FIRST_SPEED,
   fitRkB,
-  speedUrl: MODE === 'speed' ? './' : '../puzzle/speed-sudoku/', speedUrlAbs: URL_SPEED, selfUrl: MODE === 'speed' ? '../sudoku/' : './',
+  speedUrl: MODE === 'speed' ? './' : '../speed-sudoku/', speedUrlAbs: URL_SPEED, selfUrl: MODE === 'speed' ? '../sudoku/' : './',
   t, esc, fmtN, fmtTime, fmtDate, fmtMonth, locale, today, thisMonth, addDays, addMonths, persist, toast, confetti, SFX, vib,
   shareCard, shareText, SHARE_SVG, shareLabel,
   medal, miniMedal, badge, STAR, COIN, CROWN, FLAME, avatar, rkAvatar, myNum, SC, iconSvg, iconName, iconInfo, rarChip,

@@ -12,7 +12,7 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 't
 const LANGS = process.env.ML ? process.env.ML.split(',') : ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const WIDTHS = process.env.MW ? process.env.MW.split(',').map(Number) : [1366, 390, 360, 320];
 const SHOT = ['ja', 'de', 'ru', 'hi', 'ar'];
-const GAMES = { sudoku: ['sudoku/?debug', '#pAv'], speed: ['puzzle/speed-sudoku/?debug', '#pAv'], mathcross: ['puzzle/mathcross/', '#pfAv'], hitofude: ['puzzle/hitofude/', '#pAv'] };
+const GAMES = { sudoku: ['puzzle/sudoku/?debug', '#pAv'], speed: ['puzzle/speed-sudoku/?debug', '#pAv'], mathcross: ['puzzle/mathcross/', '#pfAv'], hitofude: ['puzzle/hitofude/', '#pAv'] };
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(SHEETS, { recursive: true });
 const bad = []; let runs = 0; const shots = {};
 (async () => {

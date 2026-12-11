@@ -44,7 +44,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/neonmirror/ ／ 2026-12-08 
 - **新しい駒の日**（2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」）：ふつう・むずかしいの一部の日を、その段の箱に無い駒の箱に（ふつう：ハーフミラー・色の鏡・片面ミラー、むずかしい：色の鏡・片面ミラー）。日割りは共通の shared/dailyvar.js、表は app.js `DVAR_PLAN`。箱は `puzzle/neonmirror/daily-var.js`（`node puzzle/neonmirror/tools/gen-daily-var.js`：6×6、コースと同じ「駒が働く」タグ必須、答え1つ、par ふつう 8〜11・むずかしい 10〜13、表と同じ箱なし、各30）。今日の札に駒の札（狭い札はアイコンを省く）、今日の盤の行も駒のアイコン、初めての駒は説明カード。
 
 ## ランキング（online.js、まいにち数独の Firebase を共用）
-- `puzzle/neonmirror/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t, r, q }`（q ＝ 本数×10⁸＋タイム）、`puzzle/neonmirror/s/<uid>` ＝ `{ n, i, s }`。ルールは `sudoku/database.rules.json` の `"neonmirror"` 節。**公開はユーザーがコンソールで行う**。`?mock=1` で端末内の模擬データ。
+- `puzzle/neonmirror/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t, r, q }`（q ＝ 本数×10⁸＋タイム）、`puzzle/neonmirror/s/<uid>` ＝ `{ n, i, s }`。ルールは `puzzle/sudoku/database.rules.json` の `"neonmirror"` 節。**公開はユーザーがコンソールで行う**。`?mock=1` で端末内の模擬データ。
 
 ## 保存
 - `aicoding-neonmirror`：`st`（'L-S' → { s, t, r }）、`cur`（途中の撃った結果と置いた駒）、hints、guide、snd、vib、auto、name、seenRule（m b s c o）、tot、claim、nsk・nskin（専用スキン）など。`aicoding-neonmirror-daily`。

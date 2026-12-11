@@ -5,7 +5,7 @@
 ## ゲーム別
 | ゲーム | スコア | 基準 | 2026-10-21の入れ替え |
 |---|---|---|---|
-| まいにち数独 | sudoku/tools/fun.js（生成は gen_fun.js） | 70 | 489（詳細は sudoku-puzzle-quality.md） |
+| まいにち数独 | puzzle/sudoku/tools/fun.js（生成は gen_fun.js） | 70 | 489（詳細は sudoku-puzzle-quality.md） |
 | 五目並べ・連珠 | board/gomoku/tools/fun.js | 70 | 55/500 |
 | チェッカー | checkers/tools/fun.js | 60（満点条件が厳しい尺度） | 221/500 |
 | バックギャモン | board/backgammon/tools/fun.js | 70 | 122（残り35：ブリッツ・レース・ベアオフ） |

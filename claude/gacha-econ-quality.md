@@ -1,6 +1,6 @@
 # 共通のガチャ経済 — 評価表（2026-12-01）
 
-対象：`shared/gacha-econ.js`、まいにち数独（`sudoku/`）・すぴーど数独（`puzzle/speed-sudoku/`）・さんすうクロス（`puzzle/mathcross/`）の値段・報酬・スタンプ・連続ボーナス・初回10連無料。
+対象：`shared/gacha-econ.js`、まいにち数独（`puzzle/sudoku/`）・すぴーど数独（`puzzle/speed-sudoku/`）・さんすうクロス（`puzzle/mathcross/`）の値段・報酬・スタンプ・連続ボーナス・初回10連無料。
 合格：90点以上、かつ全観点で8割以上。自動検査は `node tools/gacha-econ-test.js`（187項目）、数字は `node tools/gacha-econ-sim.js`。
 
 | 観点 | 配点 | 基準（すべて計測・確認できるもの） | 結果 |

@@ -38,7 +38,7 @@ const GAMES = {
   shogi: {}, chess: {}, checkers: { zoom: .84 }, ugolki: {}, konane: {}, senet: { zoom: .84 }, fanorona: {}, alquerque: { zoom: .84 }, xiangqi: {}, janggi: {}, ludo: {}, tafl: {},
   reversi: { img: 'reversi_v4.webp', zoom: .84 }, go: {}, gomoku: {}, dots: { zoom: .84 }, connect4: { img: 'connect4_v2.webp', zoom: .84 }, morris: { zoom: .84 },
   amazons: {}, peg: {}, shanghai: {}, hex: {}, latrunculi: {}, foxgeese: {}, patolli: {}, mancala: { zoom: .8 }, backgammon: { img: 'backgammon_v2.webp' },
-  mathcross: { fy: .5 }, sudoku: { path: 'sudoku/' }, speedsudoku: { img: 'speed-sudoku.webp', path: 'puzzle/speed-sudoku/' }, samegame: { fx: .62 }, jailbreak: {},
+  mathcross: { fy: .5 }, sudoku: { path: 'puzzle/sudoku/' }, speedsudoku: { img: 'speed-sudoku.webp', path: 'puzzle/speed-sudoku/' }, samegame: { fx: .62 }, jailbreak: {},
   vanished: { fx: .46, fy: .5, zoom: .78 }, poker: {}, baccarat: {}, blackjack: {}, guandan: { fx: .36, fy: .5 }, hearts: {}, uttt: {}, liarsdice: {}, bridge: { fx: .335, fy: .43, zoom: .78 }, solitaire: {}, carrom: {}, crokinole: {}, icereversi: {}, hockey: {}, botao: {},
   // hitofude, hashi, mines, nobiru (2026-12-08): no recipe — their images/ pictures are now title cards (tools/pzthumb.js: the title on the
   // left, the board on the right), not play screens; the thumbnails in atlas/shots stay the crops of the earlier play screens

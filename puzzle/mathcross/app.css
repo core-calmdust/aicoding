@@ -280,7 +280,7 @@ html[data-skin=night] .tile{background:linear-gradient(#3a3f5c,#31354e);box-shad
    area), a light translucent strip with a thin edge; small series line with a small ALPHA beside it, the mark and the title
    below it at the sudoku logo's size (20 px, phones clamp 14–17 px, two balanced lines if a language still does not fit),
    the round buttons on the right (38 px, each taps as a 44×44 square through an invisible ::after, 46 px apart).
-   The subtitle only shows on wide screens. Checked by sudoku/tools/header-check.js. */
+   The subtitle only shows on wide screens. Checked by puzzle/sudoku/tools/header-check.js. */
 .top{height:auto;min-height:calc(54px + var(--sat,env(safe-area-inset-top)));padding:calc(var(--sat,env(safe-area-inset-top)) + 2px) max(10px,env(safe-area-inset-right)) 2px max(10px,env(safe-area-inset-left));gap:0;background:linear-gradient(color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 64%,transparent));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 2px 14px rgba(90,60,120,.06)}
 .top .brand{line-height:1.05;gap:2px}
 .top .tbrow{display:flex;align-items:center;gap:6px;min-width:0}

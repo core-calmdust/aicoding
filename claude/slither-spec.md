@@ -98,7 +98,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/slither/ ／ 2026-12-04 ALP
 - 検査：`node puzzle/slither/tools/share.js [baseURL]`（iPhone 相当・PC、実タップ）。
 
 ## ランキング（online.js）
-- まいにち数独の Firebase（everyday-sudoku）の `slit/` 以下（`slit/d/<日付>/<e|m|h>/<uid>`、`slit/s/<uid>`、★の上限 1800）。ルールは `sudoku/database.rules.json` の `"slit"` 節。**公開はユーザーがコンソールで行う**（ひとふでラインと同じ手順）。公開前はランキングが「接続できませんでした」になるだけで、ゲームは遊べる。
+- まいにち数独の Firebase（everyday-sudoku）の `slit/` 以下（`slit/d/<日付>/<e|m|h>/<uid>`、`slit/s/<uid>`、★の上限 1800）。ルールは `puzzle/sudoku/database.rules.json` の `"slit"` 節。**公開はユーザーがコンソールで行う**（ひとふでラインと同じ手順）。公開前はランキングが「接続できませんでした」になるだけで、ゲームは遊べる。
 
 ## まだのこと
 - 名前の決定（上の「名前」）。

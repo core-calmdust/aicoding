@@ -54,7 +54,7 @@ const R = {
   sudoku: { src: ['app.js'], back: '#gBack, a.homebtn', ends: {
     daily: { start: [`DB.seenTut=1`, `go('d/'+today()+'/'+DIFFS[0])`], finish: [`G.grid=G.sol.slice();finish()`] },
     stage: { start: [`DB.seenTut=1`, `go('c/1/1')`], finish: [`G.grid=G.sol.slice();finish()`] } } },
-  'speed-sudoku': { src: ['/sudoku/speed.js'], back: '#sBack, #gBack, a.homebtn', ends: {
+  'speed-sudoku': { src: ['/puzzle/sudoku/speed.js'], back: '#sBack, #gBack, a.homebtn', ends: {
     stage: { start: [`location.hash='s/c/1/1'`, 'wait:5000'], finish: [`finish(true)`] } } },
   mathcross: { back0: 1, src: ['app.js'], patch: [['  function finish() {', '  window.__uiaFin = () => finish();\n  function finish() {']], back: '#pBack, a.home', ends: {
     daily: { start: [{ tap: '[data-lv]' }, 'wait:2500'], finish: [`__uiaFin()`] },

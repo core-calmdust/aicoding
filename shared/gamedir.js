@@ -79,5 +79,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'icereversi': 'board/icereversi',
   'molereversi': 'board/molereversi',
   'botao': 'board/botao',
+  'sudoku': 'puzzle/sudoku',
   /*MOVED-END*/
 });
