@@ -17,7 +17,7 @@
 | `backgammon-multi` | バックギャモン | ウル `board/ur/`・セネト `board/senet/`・カーリングリバーシ `board/icereversi/`（2026-12-09、パトリの枠を使用） | `board/backgammon/database.rules.json` |
 | `ninemens-multiplay` | モリス | マンカラ `board/mancala/`・コネクトフォー `board/connect4/`・ドット＆ボックス `board/dots/` | `board/morris/database.rules.json` |
 | `konane-multiplay` | コナネ | アマゾンズ `board/amazons/`（2026-11-16 追加。もとのプロジェクトはないので、公開までは「準備中」）・ルドー・パチーシ `board/ludo/`（2026-11-16 追加、同じく公開までは「準備中」）・アルティメット三目並べ `board/uttt/`（2026-12-09 追加、5本目＝secrules の MAX_OF。公開までは「準備中」） | `board/konane/database.rules.json` |
-| `connect4-multiplay`（表示名 **Flick-Action-Group**、2026-11-17 改名。プロジェクトIDは変わらない。おはじき系。旧コネクトフォーのプロジェクトを再利用、2026-11-16） | （なし） | キャロム `board/carrom/`・クロキノール `board/crokinole/`・フチボウ `botao/`（2026-11-17、ルール公開済み）・ドミノ `domino/`（2026-12-01 追加、公開までは「準備中」。これで満員） | `shared/flick.database.rules.json` |
+| `connect4-multiplay`（表示名 **Flick-Action-Group**、2026-11-17 改名。プロジェクトIDは変わらない。おはじき系。旧コネクトフォーのプロジェクトを再利用、2026-11-16） | （なし） | キャロム `board/carrom/`・クロキノール `board/crokinole/`・フチボウ `board/botao/`（2026-11-17、ルール公開済み）・ドミノ `domino/`（2026-12-01 追加、公開までは「準備中」。これで満員） | `shared/flick.database.rules.json` |
 
 **手順**
 1. 上の7プロジェクトで「Realtime Database → ルール」に表のファイルの中身を全部貼って公開する（ルートのゲームの部分は今までと同じ）。

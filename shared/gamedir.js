@@ -78,5 +78,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'hockey': 'board/hockey',
   'icereversi': 'board/icereversi',
   'molereversi': 'board/molereversi',
+  'botao': 'board/botao',
   /*MOVED-END*/
 });

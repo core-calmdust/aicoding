@@ -49,7 +49,7 @@
 - ボードゲーム：`shogi/ chess/ reversi/ board/gomoku/ checkers/ board/go/ board/xiangqi/ board/morris/ board/dots/ board/connect4/ board/mancala/ board/backgammon/ tafl/ board/hex/ board/fanorona/ board/alquerque/ board/ugolki/ board/agon/ board/ur/ board/konane/ board/amazons/`（アマゾンズは2026-11-10 BETA、`claude/amazons-spec.md`）
 - カードゲーム（2D専用）：`card/poker/ card/blackjack/ card/baccarat/ puzzle/solitaire/`、麻雀：`card/mahjong/`
 - パズル系ポータル（別ルール）：`sudoku/`（まいにち数独）`puzzle/speed-sudoku/` `samegame/` `jailbreak/`
-- 3D専用（2D版なし、大百科の3D卓が本体）：`board/carrom/` `board/crokinole/` `board/hockey/` `botao/`（フチボウ・ジ・ボタン、2026-11-15 ALPHA、`claude/botao-spec.md`）（engine.js・worker.js のみ。画面は `atlas/games/<id>.js`）
+- 3D専用（2D版なし、大百科の3D卓が本体）：`board/carrom/` `board/crokinole/` `board/hockey/` `board/botao/`（フチボウ・ジ・ボタン、2026-11-15 ALPHA、`claude/botao-spec.md`）（engine.js・worker.js のみ。画面は `atlas/games/<id>.js`）
 - 開発室（アルファ）：`arcade/hexdeck/`（NUMBERLANDS）、`arcade/wyrm/`（WYRMSPHERE）
 - 共通：`shared/`、ポータル：`atlas/`、仕様書：`claude/`
 
