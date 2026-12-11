@@ -72,8 +72,8 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844, isMob
         const c = A.E.countSolutions(P, 1, 2000000); if (!c.sol) return 'no answer';
         for (let i = 0; i < P.N; i++) if (B.state.v[i] < 0) B.set(i, c.sol[i]); return ''; });
       if (r) { errs.push(what + ': ' + r); return; }
-      await new Promise(r => setTimeout(r, 3500));
-      const ok = await p.evaluate(() => { const o = document.getElementById('clearOv'); return !!(ZeroApp.G && ZeroApp.G.done && o && o.offsetHeight); });
+      // (the card goes on to the next stage by itself 3 s after a ★3 clear, so it is looked for while it shows)
+      const ok = await p.waitForFunction(() => { const o = document.getElementById('clearOv'); return !!(ZeroApp.G && ZeroApp.G.done && o && !o.hidden && o.offsetHeight); }, { timeout: 8000, polling: 100 }).then(() => true, () => false);
       if (!ok) errs.push(what + ': クリアのカードが出ない');
       await p.evaluate(() => { ZeroApp.closeClear(); ZeroApp.show('home'); });
     };
