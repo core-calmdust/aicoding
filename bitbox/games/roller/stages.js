@@ -120,6 +120,124 @@ const S2 = stage({ name: 'HARBOR', theme: 'harbor', music: 'st2', len: 5600, tim
   B.o('goal', 5400);
 });
 
-window.RollerStages = [S1, S2];
+/* 3 DOWNTOWN — night: up from the street onto the rooftops, gaps between the buildings, pipes to grind, flower pots */
+const S3 = stage({ name: 'DOWNTOWN', theme: 'downtown', music: 'st3', len: 5800, time: 75 }, B => {
+  B.road(-200, 620);
+  B.o('potman', 300, 120); B.tapes(300, 190, 3, 20);
+  B.o('punk', 520);
+  B.block(620, 960, 180);                              // the first roof (jump up)
+  B.tapes(640, 170, 4, 20);
+  B.rail(700, 900, 160); B.tapes(712, 150, 7, 28);
+  B.o('letter', 930, 136, { c: 'B' });
+  B.block(1010, 1400, 176);                            // across the first gap
+  B.tapes(960, 150, 3, 22, 12);
+  B.o('bull', 1200);
+  B.plat(1280, 1360, 152);                             // a water-tank stand
+  B.tapes(1290, 144, 4, 20);
+  B.block(1400, 1600, 160);                            // step up (a stair housing)
+  B.ramp(1540, 40, 16, 160);
+  B.block(1660, 2100, 184);                            // a lower roof after the jump
+  B.tapes(1600, 130, 5, 20, 20);
+  B.o('check', 1700);
+  B.rail(1800, 2060, 164); B.tapes(1812, 154, 9, 28);
+  B.o('punk', 2000);
+  B.block(2160, 2560, 176);
+  B.tapes(2100, 156, 3, 22, 14);
+  B.o('potman', 2380, 116); B.o('barrier', 2300);
+  B.o('letter', 2460, 140, { c: 'L' });
+  B.block(2620, 2700, 168); B.block(2760, 2840, 160); B.block(2900, 3300, 168);   // stepping stones
+  B.tapes(2630, 160, 3, 20); B.tapes(2770, 152, 3, 20);
+  B.o('helmet', 2940, 168);
+  B.rail(3000, 3240, 148); B.tapes(3010, 138, 8, 28);
+  B.o('letter', 3120, 116, { c: 'A' });
+  B.o('check', 3360);
+  B.block(3360, 3800, 176);
+  B.o('bull', 3560); B.o('punk', 3700);
+  B.ramp(3740, 44, 18, 176);
+  B.block(3860, 4300, 184);
+  B.tapes(3800, 136, 5, 22, 24);
+  B.rail(3920, 4100, 166); B.rail(4140, 4280, 156); B.tapes(3930, 156, 6, 28); B.tapes(4150, 146, 5, 28);
+  B.o('letter', 4120, 132, { c: 'Z' });
+  B.block(4360, 4800, 176);
+  B.o('potman', 4560, 112); B.o('cone', 4620); B.o('cone', 4640);
+  B.road(4860, 6000);                                  // down to the street again
+  B.tapes(4800, 160, 4, 20, 16);
+  B.o('letter', 5000, 148, { c: 'E' });
+  B.o('juice', 5100, 190);
+  B.o('punk', 5200);
+  B.o('goal', 5560);
+});
+
+/* 4 HIGHWAY — night: traffic to ride on, the guard rail, bikers in packs */
+const S4 = stage({ name: 'HIGHWAY', theme: 'highway', music: 'st4', len: 6200, time: 75 }, B => {
+  B.road(-200, 6400);
+  B.o('sign', 120, null, { t: ['JUMP ON THE CARS!'] });
+  B.tapes(200, 192, 5, 22);
+  B.o('car', 420, null, { v: 1.3 });
+  B.tapes(460, 156, 5, 18);
+  B.rail(700, 1100, 176); B.tapes(712, 166, 13, 30);    // the guard rail
+  B.o('letter', 900, 146, { c: 'B' });
+  B.o('biker', 1050);
+  B.o('car', 1300, null, { v: 1.4 }); B.o('car', 1420, null, { v: 1.4 });
+  B.tapes(1300, 156, 8, 20);
+  B.o('check', 1700);
+  B.o('barrier', 1920); B.o('cone', 1970); B.o('cone', 1990);
+  B.ramp(2000, 44, 18); B.plat(2100, 2260, 148);        // up onto a sign gantry
+  B.tapes(2110, 140, 7, 22);
+  B.o('letter', 2240, 120, { c: 'L' });
+  B.o('biker', 2200); B.o('biker', 2340);
+  B.rail(2400, 2800, 176); B.tapes(2410, 166, 13, 30);
+  B.o('car', 2700, null, { v: 1.5 });
+  B.o('punk', 2900);
+  B.o('letter', 3000, 146, { c: 'A' });
+  B.o('check', 3300);
+  B.o('car', 3460, null, { v: 1.2 }); B.o('car', 3560, null, { v: 1.6 });
+  B.tapes(3460, 152, 6, 22);
+  B.o('biker', 3600); B.o('biker', 3680);
+  B.o('helmet', 3800, 186);
+  B.o('barrier', 4000);
+  B.rail(4120, 4520, 176); B.tapes(4130, 166, 13, 30);
+  B.o('letter', 4400, 146, { c: 'Z' });
+  B.o('car', 4560, null, { v: 1.4 });
+  B.o('bull', 4700);
+  B.ramp(4800, 44, 18); B.plat(4900, 5060, 148); B.tapes(4910, 140, 7, 22);
+  B.o('letter', 5040, 120, { c: 'E' });
+  B.o('biker', 5100); B.o('car', 5300, null, { v: 1.5 });
+  B.o('juice', 5500, 190);
+  B.o('goal', 5900);
+});
+
+/* 5 NEON ARCADE — the neon district, then BARON on his trike: kick his oil drums back at him */
+const S5 = stage({ name: 'NEON ARCADE', theme: 'neon', music: 'st5', len: 99999, time: 99, boss: 4200 }, B => {
+  B.road(-200, 1000);
+  B.tapes(200, 192, 5, 22);
+  B.o('punk', 500); B.o('punk', 600);
+  B.ramp(800, 44, 18); B.tapes(870, 150, 4, 22, 16);
+  B.road(1060, 1700);
+  B.tapes(1000, 152, 4, 18, 14);
+  B.o('letter', 1030, 146, { c: 'B' });
+  B.rail(1120, 1320, 170); B.tapes(1130, 160, 8, 26);
+  B.o('potman', 1400, 116); B.o('bull', 1500);
+  B.o('check', 1600);
+  B.block(1760, 2000, 180);
+  B.tapes(1700, 160, 3, 20, 12);
+  B.o('letter', 1900, 150, { c: 'L' });
+  B.road(2060, 99999);
+  B.tapes(2000, 160, 3, 20, 12);
+  B.o('biker', 2100); B.o('punk', 2300);
+  B.rail(2400, 2600, 168); B.rail(2640, 2840, 156); B.tapes(2410, 158, 7, 28); B.tapes(2650, 146, 7, 28);
+  B.o('letter', 2620, 128, { c: 'A' });
+  B.o('barrier', 2960); B.o('cone', 3040);
+  B.o('check', 3200);
+  B.o('potman', 3360, 112); B.o('punk', 3460);
+  B.o('letter', 3560, 150, { c: 'Z' });
+  B.ramp(3700, 44, 18); B.tapes(3780, 152, 5, 22, 22);
+  B.o('letter', 3840, 128, { c: 'E' });
+  B.o('juice', 3960, 190);
+  B.o('check', 4100);
+  B.o('baron', 4300);
+});
+
+window.RollerStages = [S1, S2, S3, S4, S5];
 window.RollerGY = GY;
 })();
