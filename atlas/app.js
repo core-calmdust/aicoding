@@ -242,7 +242,7 @@
   }
 
   /* ---------- common renderers ---------- */
-  const R3 = new Set(['quilt', 'molereversi', 'liarsdice', 'vanished', 'blackhole', 'neonmirror', 'uttt', 'hearts', 'slither', 'bridge', 'chaturaji', 'domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj', 'diamond', 'cube4', 'mathcross', 'hitofude', 'golf', 'mines', 'nobiru', 'hashi', 'zeroone', 'icereversi']);   // images/atlas/<id>.webp exists
+  const R3 = new Set(['sumcross', 'quilt', 'molereversi', 'liarsdice', 'vanished', 'blackhole', 'neonmirror', 'uttt', 'hearts', 'slither', 'bridge', 'chaturaji', 'domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj', 'diamond', 'cube4', 'mathcross', 'hitofude', 'golf', 'mines', 'nobiru', 'hashi', 'zeroone', 'icereversi']);   // images/atlas/<id>.webp exists
   const artSrc = g => R3.has(g.id) ? `../images/atlas/${g.id}.webp?v=31`   /* (?v: also in historia.js artOf and table3d.js — bump together) */ : `../${g.icon}`;
   const artImg = (g, extra = '') => `<img src="${artSrc(g)}" alt="" loading="lazy" decoding="async"${R3.has(g.id) ? '' : ' class="flat"'}${extra}>`;
   const g3 = g => `<span class="g3" style="--c:${g.color}">${artImg(g)}</span>`;
@@ -941,9 +941,11 @@
   const updSeen = () => { try { return localStorage.getItem(UPD_SEEN) || ''; } catch (e) { return ''; } };
   // a group line (several games, the same news — shared/atlas-updates.js, 2026-12-11): named by the games' shared category
   // (e.g. パズル), its picture a 2×2 cluster of the first four games' pictures; grp = the games (a button for each in the sheet)
-  const updWhat = u => { if (Array.isArray(u[1])) { const gs = u[1].map(id => A_.GAMES.find(x => x.id === id)).filter(Boolean); if (!gs.length) return null;
-      const c = gs.every(g => g.cat === gs[0].cat) ? gs[0].cat : '';
-      return { grp: gs, name: c ? t('cat.' + c) : gs.map(gname).join('・'), color: gs[0].color, art: `<span class="ugi${gs.length < 3 ? ' two' : ''}">${gs.slice(0, 4).map(g => artImg(g)).join('')}</span>` }; }
+  // names of group lines that no category names (2026-12-11: the 3D board sets added to several games on one day)
+  const GRP_NAME = { '3d': { ja: '3Dの盤と駒', en: '3D boards & pieces', zh: '3D棋盘与棋子', 'zh-TW': '3D棋盤與棋子', ko: '3D 판과 말', es: 'Tableros y piezas 3D', fr: 'Plateaux et pièces 3D', pt: 'Tabuleiros e peças 3D', de: '3D-Bretter & Figuren', hi: '3D बोर्ड और मोहरे', ar: 'رقع وقطع ثلاثية الأبعاد', ru: '3D-доски и фигуры', id: 'Papan & bidak 3D', tr: '3D tahta ve taşlar' } };
+  const updWhat = u => { if (Array.isArray(u[1])) { const gs = A_.updIds(u).map(id => A_.GAMES.find(x => x.id === id)).filter(Boolean); if (!gs.length) return null;
+      const c = gs.every(g => g.cat === gs[0].cat) ? gs[0].cat : '', lb = (u[1].find(x => x[0] === '#') || '').slice(1);   // '#3d' → GRP_NAME, '#puzzle' → cat.puzzle
+      return { grp: gs, name: lb ? (GRP_NAME[lb] ? (GRP_NAME[lb][lang] || GRP_NAME[lb].en) : t('cat.' + lb)) : c ? t('cat.' + c) : gs.map(gname).join('・'), color: gs[0].color, art: `<span class="ugi${gs.length < 3 ? ' two' : ''}">${gs.slice(0, 4).map(g => artImg(g)).join('')}</span>` }; }
     const g = A_.GAMES.find(x => x.id === u[1]); if (g) return { g, name: gname(g), color: g.color, art: artImg(g) };
     const k = /^tab:(\w+)$/.exec(u[1]); if (!k || !FEAT[k[1]]) return null; return { tab: k[1], name: featName(k[1]), color: FEAT[k[1]].color, art: `<img src="${FEAT[k[1]].art}" alt="">` }; };
   let updSig = '';
@@ -1056,7 +1058,7 @@
           + `<div class="udg${items.length === 1 ? ' one' : ''}">${items.map((x, i) => row(x, i)).join('')}</div></section>`; }).join(''); };
     // by game: one section a game (its picture and name), its lines newest first; games in the order of their latest line
     const byGame = L => { const G = new Map();
-      L.flatMap(u => Array.isArray(u[1]) ? u[1].map(id => [u[0], id, ...u.slice(2)]) : [u]).forEach(u => { const w = updWhat(u); if (!w) return; if (!G.has(u[1])) G.set(u[1], { w, items: [] }); G.get(u[1]).items.push([u, w]); });
+      L.flatMap(u => Array.isArray(u[1]) ? A_.updIds(u).map(id => [u[0], id, ...u.slice(2)]) : [u]).forEach(u => { const w = updWhat(u); if (!w) return; if (!G.has(u[1])) G.set(u[1], { w, items: [] }); G.get(u[1]).items.push([u, w]); });
       return [...G.values()].map(({ w, items }) => `<section class="udy ugm"><h4 class="udh ugh" style="--c:${w.color}"><span class="usi">${w.art}</span><span class="udm"><b>${esc(w.name)}</b></span><span class="udr" aria-hidden="true"></span></h4>`
         + `<div class="udg one">${items.map(x => row(x, 0, true)).join('')}</div></section>`).join(''); };
     let body, head;

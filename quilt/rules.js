@@ -238,6 +238,8 @@ function setMode(m) { R.mode.dataset.m = m; R.mode.querySelector('b').textConten
 // ---------------------------------------------------------- the board of a page
 let demoOn = false;
 const SND = new Proxy({}, { get: (_, k) => { const f = A.SND[k]; if (typeof f !== 'function') return f; return (...a) => demoOn ? undefined : f.apply(A.SND, a); } });
+// the largest cell of the course's board: never less than a third of the stage (shared/pcscale.js RuleBoard), so small examples fill it
+const RBC = cap => window.RuleBoard ? RuleBoard.cell(R.board, cap) : cap || 96;
 function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null; } if (hero) { hero.b.destroy(); hero = null; } }
 const SCN = ['cream', 'sage', 'sakura', 'cream', 'sage', 'sakura', 'akane', 'indigo', 'cream'];
 const unitCells = (Pz, c) => c.u >= 0 && Pz.units[c.u] ? Pz.units[c.u].cells : [];
@@ -246,7 +248,7 @@ function startBoard(P, my, cleared) {
   const cv = R.board.querySelector('canvas');
   // on a phone the board keeps only the room the 「お手本」 chip and the 「お手本を見る」 button really take
   const narrow = () => matchMedia('(max-width:760px)').matches;
-  const b = HB.create(cv, { mini: true, cellMax: innerWidth <= 760 ? 96 : 110 * ((window.PCZ && PCZ.k) || 1), topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 38 : 58,
+  const b = HB.create(cv, { mini: true, get cellMax() { return RBC(innerWidth <= 760 ? 96 : 110 * ((window.PCZ && PCZ.k) || 1)); },   /* (2026-12-11 ユーザー「ルールコースの盤が小さいのも共通で修正」) RuleBoard: the board fills the stage */ topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 38 : 58,
     theme: SCN[page] || 'cream', sound: SND, haptics: () => !demoOn && A.DB.vib, starFirst: () => !!A.DB.sf, autoX: () => A.DB.ax !== false,
     onMove: (st, ev) => { if (demoOn || !live) return; const c = HE.check(live.P, st); if (c.bad.some(Boolean)) say(T('g.blocked'), 'ng'); else say(''); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(pok(P), 'ok');
@@ -295,7 +297,7 @@ function finger(p, appear, down) {
 function heroBoard(my, fin) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas>';
   const cv = R.board.querySelector('canvas'), Pz = HE.parse(PZ.hero), L = HE.solveLogic(Pz);
-  const b = HB.create(cv, { mini: true, passive: true, theme: fin ? 'akane' : 'cream', sound: null, autoX: () => true, onDone: () => { setTimeout(() => { if (gen === my && hero) { hero.b.reset(); setTimeout(loop, 900); } }, 2200); } });
+  const b = HB.create(cv, { mini: true, passive: true, get cellMax() { return RBC(0); }, theme: fin ? 'akane' : 'cream', sound: null, autoX: () => true, onDone: () => { setTimeout(() => { if (gen === my && hero) { hero.b.reset(); setTimeout(loop, 900); } }, 2200); } });
   hero = { b };
   const loop = async () => { if (gen !== my || !hero) return; for (const c of L.steps) { if (c.v !== 2) continue; await sleep(fin ? 160 : 420); if (gen !== my || !hero) return; b.set(c.i, 2); } };
   requestAnimationFrame(() => { if (gen !== my) return; b.load(Pz); setTimeout(loop, 500); });

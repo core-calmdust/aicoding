@@ -1286,6 +1286,7 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
   #play .psbox>b{font-size:clamp(18px,2vmin,24px);font-weight:800;line-height:1.25}
   #play .psbox>b.num{font-family:'Jost',sans-serif;font-weight:700;font-size:clamp(24px,2.8vmin,34px);font-variant-numeric:tabular-nums}
   #play .psbox>b.num small{font-size:.6em;color:#5b8085}
+  #play .psbox>.pssz{font-size:clamp(13px,1.3vmin,15px);font-weight:700;color:#5b8085;line-height:1.4}
   #play #pPar2{color:#b57d00}#play #pPar2.over{color:#8aa3a6;text-decoration:line-through}
   #play .psm{display:block;height:8px;border-radius:9px;background:rgba(31,74,80,.1);overflow:hidden}
   #play .psm i{display:block;height:100%;width:calc(var(--f,0) * 100%);border-radius:9px;background:linear-gradient(90deg,#c98712,#f5c23a);transition:width .2s linear}

@@ -21,7 +21,7 @@ const keep = main.filter(u => u[0] >= cut), moved = main.filter(u => u[0] < cut)
 const merged = [...moved, ...arc].sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0));   // newest first (stable within a day)
 const dropCut = day(DROP_DAYS), all = merged.filter(u => u[0] >= dropCut), dropped = merged.length - all.length;
 const last = {};
-const ids = u => Array.isArray(u[1]) ? u[1] : [u[1]], kept = id => keep.some(k => ids(k).includes(id));   // (a group line lists several games)
+const ids = u => Array.isArray(u[1]) ? u[1].filter(x => x[0] !== '#') : [u[1]], kept = id => keep.some(k => ids(k).includes(id));   // (a group line lists several games)
 merged.forEach(u => ids(u).forEach(id => { if (!kept(id) && !last[id]) last[id] = u[0]; }));
 Object.keys(oldLast).forEach(g => { if (!kept(g) && !(last[g] >= oldLast[g])) last[g] = oldLast[g]; });   // games whose lines were all deleted earlier
 const arcV = moved.length || dropped ? oldArcV + 1 : oldArcV;
