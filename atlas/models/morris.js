@@ -34,10 +34,12 @@
   const TX = {};
   function canvasTex(key, w, h, draw, o = {}) {
     if (TX[key]) return TX[key];
-    const TT = T(), c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const TT = T(), c = document.createElement('canvas'); c.width = w; c.height = h;
     const t = new TT.CanvasTexture(c); t.anisotropy = 8; if (o.srgb !== false) t.encoding = TT.sRGBEncoding;
     if (o.wrap) t.wrapS = t.wrapT = TT.RepeatWrapping;
-    return (TX[key] = t);
+    // (2026-12-11) a key listed by atlas/tools/tex-ktx2.js: its GPU-compressed copy, not drawn (Table3D.ktxOr)
+    const paint = () => { draw(c.getContext('2d'), w, h); t.needsUpdate = true; };
+    return (TX[key] = X.ktxOr ? X.ktxOr('mo' + key, t, paint) : (paint(), t));
   }
   function KL(X) {
     const makeNoise = X.makeNoise;

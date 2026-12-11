@@ -39,10 +39,14 @@
   function topTex(look) {
     if (tops[look]) return tops[look];
     const TT = T(), ppu = SZ(LO() ? 48 : 70), Wp = Math.round(TW * ppu), Hp = Math.round(TD * ppu), o = RIM * ppu;
-    const c = document.createElement('canvas'); c.width = Wp; c.height = Hp; const g = c.getContext('2d');
-    g.fillStyle = '#4a2a16'; g.fillRect(0, 0, Wp, Hp);
-    g.fillStyle = { baize: '#1f5a38', oxblood: '#5a2218', tan: '#b8916a', navy: '#1c2c4e' }[look]; rr(g, o, o, Wp - 2 * o, Hp - 2 * o, (RAD - RIM * .6) * ppu); g.fill();
+    const c = document.createElement('canvas'); c.width = Wp; c.height = Hp;
     const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
+    // (2026-12-11) drawn only when atlas/tools/tex-ktx2.js has not baked a GPU-compressed copy (Table3D.ktxOr)
+    return (tops[look] = X.ktxOr ? X.ktxOr('ldcTop' + look, map, draw) : (draw(), map));
+    function draw() {
+    const g = c.getContext('2d');
+    g.fillStyle = '#4a2a16'; g.fillRect(0, 0, Wp, Hp);
+    g.fillStyle = { baize: '#1f5a38', oxblood: '#5a2218', tan: '#b8916a', navy: '#1c2c4e' }[look]; rr(g, o, o, Wp - 2 * o, Hp - 2 * o, (RAD - RIM * .6) * ppu); g.fill(); map.needsUpdate = true;
     Promise.all([loadImg(IMG + 'rim.webp'), loadImg(IMG + 'felt-' + look + '.webp')]).then(([rim, felt]) => {
       if (rim) { const s = ppu * 3.2; for (let y = 0; y < Hp; y += s) for (let x = 0; x < Wp; x += s) g.drawImage(rim, x, y, s, s); }
       // the rim's light: the near edge darker, a soft sheen along the far one
@@ -59,7 +63,7 @@
       g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = ppu * .05; rr(g, o, o, Wp - 2 * o, Hp - 2 * o, (RAD - RIM * .6) * ppu); g.stroke();
       map.needsUpdate = true; if (X.kick) X.kick(300);
     });
-    return (tops[look] = map);
+    }
   }
   let slabG = null;
   function slabGeo() {

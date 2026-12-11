@@ -73,14 +73,16 @@
     if (bumps.f) return bumps.f;
     const TT = T(), c = document.createElement('canvas'), k = LO() ? .9 : 1.4;
     c.width = Math.round(1080 * k); c.height = Math.round(380 * k);
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); grooves(g, k, 'bump');
-    const t = new TT.CanvasTexture(c); t.anisotropy = 8; return (bumps.f = t);
+    const t = new TT.CanvasTexture(c); t.anisotropy = 8;
+    const draw = () => { const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); grooves(g, k, 'bump'); t.needsUpdate = true; };
+    // (2026-12-11) drawn only when atlas/tools/tex-ktx2.js has not baked a GPU-compressed copy (Table3D.ktxOr)
+    return (bumps.f = X.ktxOr ? X.ktxOr('snBump', t, draw) : (draw(), t));
   }
   function topTex(design) {
     if (tops[design]) return tops[design];
     const TT = T(), c = document.createElement('canvas'), k = LO() ? 1.4 : 2.2;
     c.width = Math.round(1080 * k); c.height = Math.round(380 * k);
-    const g = c.getContext('2d'); g.fillStyle = BOX[design].body; g.fillRect(0, 0, c.width, c.height);
+    const g = c.getContext('2d');
     const t = new TT.CanvasTexture(c); t.encoding = TT.sRGBEncoding; t.anisotropy = 8;
     const draw = () => {
       const B2 = window.SenetBoard2D; if (!B2 || !B2.boardSVG) return;
@@ -104,8 +106,8 @@
       };
       load();
     };
-    if (window.SenetBoard2D) draw(); else b2Ready().then(draw);   // (the portal builds the board before the game's own scripts arrive)
-    return (tops[design] = t);
+    const start = () => { g.fillStyle = BOX[design].body; g.fillRect(0, 0, c.width, c.height); t.needsUpdate = true; if (window.SenetBoard2D) draw(); else b2Ready().then(draw); };   // (the portal builds the board before the game's own scripts arrive)
+    return (tops[design] = X.ktxOr ? X.ktxOr('snTop' + design, t, start) : (start(), t));
   }
 
   /* ---------- the stand: four lion legs on a sledge ---------- */

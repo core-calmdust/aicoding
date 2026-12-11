@@ -170,10 +170,24 @@
     }
     oc.putImageData(im, 0, 0);
     const t = normalTex || (normalTex = new TT.CanvasTexture(out));
+    if (t.__ktx) return t;   // (its GPU-compressed copy already in: Table3D.ktxOr)
     t.image = out; t.generateMipmaps = true; t.minFilter = TT.LinearMipmapLinearFilter; t.anisotropy = LO() ? 2 : 8; t.needsUpdate = true;
     return t;
   }
-  function atlas() { return atlasTex || (atlasTex = drawAtlas()); }
+  // (2026-12-11) the 42 faces and their normal map drawn ahead and GPU-compressed (Table3D.ktxOr): no glyph sheet to wait for, nothing
+  // to carve or light here; any of them missing → drawn here as before (and again once the glyph sheet has come)
+  let atlasDrawn = false;
+  function atlas() {
+    if (atlasTex) return atlasTex;
+    const TT = T(), a = new TT.CanvasTexture(document.createElement('canvas'));
+    if ('colorSpace' in a && TT.SRGBColorSpace) a.colorSpace = TT.SRGBColorSpace; else if (TT.sRGBEncoding) a.encoding = TT.sRGBEncoding;
+    a.anisotropy = LO() ? 2 : 8; a.generateMipmaps = true; a.minFilter = TT.LinearMipmapLinearFilter;
+    if (!normalTex) { normalTex = new TT.CanvasTexture(document.createElement('canvas')); normalTex.generateMipmaps = true; normalTex.minFilter = TT.LinearMipmapLinearFilter; normalTex.anisotropy = LO() ? 2 : 8; }
+    const draw = () => { if (atlasDrawn) return; atlasDrawn = true; const n = drawAtlas(); if (!a.__ktx) { a.image = n.image; a.needsUpdate = true; } n.dispose(); };
+    atlasTex = a;
+    if (X.ktxOr) { X.ktxOr('shA', a, draw); X.ktxOr('shN', normalTex, draw); } else draw();
+    return a;
+  }
   // the offset of face f's cell in uv (v from the bottom: the canvas row 0 is at the top)
   const faceOff = f => [(f % COLS) / COLS, 1 - (Math.floor(f / COLS) + 1) / ROWS];
   const cellSize = () => [1 / COLS, 1 / ROWS];
@@ -376,7 +390,7 @@
     return g;
   };
   // the face font arrives a little later than the first frame: redraw the atlas once it is in
-  ready().then(() => { if (atlasTex) { const n = drawAtlas(); atlasTex.image = n.image; atlasTex.needsUpdate = true; n.dispose(); if (X.kick) X.kick(300); } });
+  ready().then(() => { if (atlasTex && atlasDrawn && !atlasTex.__ktx) { const n = drawAtlas(); atlasTex.image = n.image; atlasTex.needsUpdate = true; n.dispose(); if (X.kick) X.kick(300); } });
   // the soft shade a tile throws on the tiles it lies on: one flat quad per upper tile (an InstancedMesh, 2 triangles each)
   let shadeTex = null;
   function shades(n) {
