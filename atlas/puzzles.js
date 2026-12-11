@@ -2935,7 +2935,7 @@
         const q = pz().state(), gain = mcGain(p, q.b);
         if (gain >= p.P.goal) { say(B.tx('pz.solvedTurn', ctx.lang, { n: gain })); return solved(p); }
         if (q.over || (q.side === 0 && mcLeft(p) <= 0) || (p.n <= 1 && q.side !== 0)) return mcOut(p);
-        if (q.side === 0) { say(B.tx('pz.again', ctx.lang, { n: Math.max(0, p.P.goal - gain) }) + (p.n > 1 ? ' ' + fill(MA.mid, { n: mcLeft(p) }) : ''));   // (2026-12-12 追91: the extra turn and the seeds left — the board's facts, the same on and off the solution, no 「正解！」) p.state = 'play'; pz().wait(); buttons(); return; }
+        if (q.side === 0) { say(B.tx('pz.again', ctx.lang, { n: Math.max(0, p.P.goal - gain) }) + (p.n > 1 ? ' ' + fill(MA.mid, { n: mcLeft(p) }) : '')); p.state = 'play'; pz().wait(); buttons(); return; }   // (2026-12-12 追91: the extra turn and the seeds left — the board's facts, the same on and off the solution, no 「正解！」)
         say(B.tx('pz.opp', ctx.lang));
         const E = pz().engine(), R = p.spec.rules; let m = -1;
         for (let j = 0; j < 6 && m < 0; j++) { if (!q.b[7 + j]) continue; const t1 = E.trace(Int8Array.from(q.b), 1, j, R), g1 = t1.board[6] - q.b[6]; if (g1 < p.P.goal - gain && (t1.over || mcReach(t1.board, t1.next, p.P.goal - gain - g1, mcLeft(p), R) === false)) m = j; }
@@ -2949,7 +2949,7 @@
         if (p !== cur || stopped) return;
         const q = pz().state();
         if (q.over) { if (p.slip) return mcOut(p); say(B.tx('pz.solvedEnd', ctx.lang, { a: q.b[6], b: q.b[13] })); return solved(p); }
-        if (q.side === 0) { if (p.slip && mcLeft(p) <= 0) return mcOut(p); say(B.tx('pz.yourMove', ctx.lang) + (p.n > 1 ? ' ' + fill(MA.mid, { n: mcLeft(p) }) : ''));   // (2026-12-12 追91: no 「正解！」 on the way) p.state = 'play'; pz().wait(); buttons(); return; }
+        if (q.side === 0) { if (p.slip && mcLeft(p) <= 0) return mcOut(p); say(B.tx('pz.yourMove', ctx.lang) + (p.n > 1 ? ' ' + fill(MA.mid, { n: mcLeft(p) }) : '')); p.state = 'play'; pz().wait(); buttons(); return; }   // (2026-12-12 追91: no 「正解！」 on the way)
         say(B.tx('pz.opp', ctx.lang));
         const L = await pz().solve(q.b, 1); if (p !== cur || stopped) return; if (!L || !L.length) return mcOut(p);
         await sleep(350); if (p !== cur) return; await pz().play(mcBest(L));
