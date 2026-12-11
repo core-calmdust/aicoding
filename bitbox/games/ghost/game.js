@@ -285,7 +285,7 @@ const G = {
     else { S.litT = 0; if (S.bat < 25 && !S.bonusRun) S.bat = Math.min(25, S.bat + 0.05); }
     if (S.bat < 20 && on && S.frame % 40 === 0) Chip.sfx('low');
     // checkpoints
-    while (S.cpi < L.cps.length && C.x >= L.cps[S.cpi]) { S.cp = L.cps[S.cpi]; S.cpi++; Chip.sfx('cp'); S.pops.push({ x: S.cp, y: C.y - 40, t: 60, n: 'CHECK!', c: 'C' }); }
+    while (S.cpi < L.cps.length && C.x >= L.cps[S.cpi]) { S.cp = L.cps[S.cpi]; S.cpi++; Chip.sfx('cp'); S.pops.push({ x: S.cp, y: C.y - 70, t: 60, n: 'CHECK!', c: 'C' }); }
     // items
     L.items.forEach((it, i) => {
       if (S.got[i]) return;
@@ -757,7 +757,7 @@ const G = {
     // gap lamps, signs, checkpoints, the goal
     for (const gp of L.gaps) { const lx = gp.x - 6 - cx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const on = (S.frame >> 3) & 1; disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (on) { R(g, lx + 1, y - 25, 1, 1, '7'); } }
     for (const sg of L.signs) { const x = sg.x - cx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
-    L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; D.spr('flag', x, y - 22, { tint: done ? { m: 'C', p: 'h' } : null }); });
+    L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
     if (L.goal) this.drawGate(g, L.goal - cx, cy);
     // items
     L.items.forEach((it, i) => {
@@ -898,6 +898,28 @@ const G = {
     if (!Ph.nexts(L, r).length && r.x1 < L.x1 - 1) { const x = r.x1 - cx, y = r.y1 - cy; R(g, x, y - 3, 2, 2, T.rail[0]); R(g, x + 1, y - 4, 2, 1, T.rail[2]); }
     if (L.rails.indexOf(r) && !L.rails.some(q => q !== r && Math.abs(q.x1 - r.x0) < 1.5 && Math.abs(q.y1 - r.y0) < 1.5)) { const x = r.x0 - cx, y = r.y0 - cy; R(g, x - 2, y - 2, 2, 3, T.rail[2]); }
   },
+  // a checkpoint: a tall pole with a waving pennant and a CHECK plate. Red with a star until passed, then green with a tick.
+  drawCP(g, x, y, done) {
+    const f = this.S.frame, top = y - 52;
+    R(g, x - 5, y - 3, 12, 3, '1'); R(g, x - 4, y - 3, 10, 1, '9');
+    R(g, x, top, 2, y - top - 3, '9'); R(g, x, top, 1, y - top - 3, '7');
+    if (!done) { g.globalAlpha = 0.25 + 0.15 * Math.sin(f / 8); disc(g, x + 1, top - 2, 5, 'l'); g.globalAlpha = 1; }
+    disc(g, x + 1, top - 2, 2, done ? 'C' : 'm'); R(g, x, top - 3, 1, 1, '7');
+    // the pennant: 24 x 14, each column lifted by the wave
+    const W = 24, H = 14, body = done ? 'h' : 'p', edge = done ? 'i' : 'q';
+    for (let c = 0; c < W; c++) {
+      const k = c / W, dy = Math.round(Math.sin(c / 4 - f / 7) * 2 * k), hh = Math.round(H - k * 3);
+      R(g, x + 2 + c, top + dy + Math.round(k * 1.5), 1, hh, body); R(g, x + 2 + c, top + dy + Math.round(k * 1.5) + hh - 1, 1, 1, edge);
+      if (c === W - 1 || (c > W - 4 && c % 2)) R(g, x + 2 + c, top + dy + 1, 1, hh - 2, edge);
+    }
+    // the mark on the pennant (rides the wave at its column)
+    const mx = x + 9, my = top + Math.round(Math.sin(7 / 4 - f / 7) * 2 * 7 / W) + 3;
+    if (done) { for (const [px, py] of [[0, 4], [1, 5], [2, 6], [3, 5], [4, 4], [5, 3], [6, 2], [7, 1]]) R(g, mx + px, my + py, 2, 2, '7'); }
+    else { fill(g, 'l'); for (const [px, py, w] of [[3, 0, 1], [3, 1, 1], [0, 2, 7], [1, 3, 5], [2, 4, 3], [1, 5, 2], [4, 5, 2], [0, 6, 1], [6, 6, 1]]) g.fillRect(mx + px, my + py, w, 1); }
+    // the plate
+    const py = y - 30; R(g, x - 21, py, 44, 11, '0'); R(g, x - 20, py + 1, 42, 9, done ? 'j' : 'r');
+    D.text('CHECK', x + 1, py + 2, done ? 'C' : (f >> 4) & 1 ? 'l' : 'm', { a: 'c' });
+  },
   drawGate(g, x, cy) {
     if (x < -80 || x > SW + 80) return;
     const L = this.L, rb = Ph.railBelow(L, L.goal, -999), y = (rb ? rb.y : 150) - cy, S = this.S;
@@ -952,6 +974,7 @@ const G = {
     { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[96, 0.2, 0.35], [70, 0.14, 0.5]]) { d.globalAlpha = a; d.beginPath(); d.moveTo(hx, hy); d.lineTo(hx + l, hy - l * w); d.lineTo(hx + l, hy + l * w * 1.6); d.closePath(); d.fill(); } }
     if (S.lit && !(S.bat < 15 && S.frame % 7 < 2)) { const o = this.lamp(), len = this.beamLen(), h = this.beamHalf(); d.globalAlpha = 1; d.beginPath(); d.moveTo(o.x - cx, o.y - cy); for (let k = -8; k <= 8; k++) { const t = o.a + h * 1.1 * k / 8; d.lineTo(o.x - cx + Math.cos(t) * len, o.y - cy + Math.sin(t) * len); } d.closePath(); d.fill(); }
     for (const gp of L.gaps) { const x = gp.x - 6 - cx; if (x < -40 || x > SW + 40) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (rb && (S.frame >> 3) & 1) hole(x + 1, rb.y - cy - 24, 16, 0.7); }
+    L.cps.forEach(x0 => { const x = x0 - cx; if (x < -40 || x > SW + 40) return; const rb = Ph.railBelow(L, x0, -999); if (rb) { hole(x + 1, rb.y - cy - 34, 24, 0.75); hole(x + 1, rb.y - cy - 34, 14, 0.9); } });
     for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45); else if (gh.t % 24 < 4) hole(gh.x - cx, gh.y - cy, 9, 0.7); else if ((gh.t >> 2) & 1) hole(gh.x - cx, gh.y - cy - 1, 4, 0.8);
     for (const b of S.shots) hole(b.x - cx, b.y - cy, 6, 0.6);
     L.items.forEach((it, i) => { if (!S.got[i] && it.k === 'bat') hole(it.x - cx, it.y - cy, 8, 0.6); });
