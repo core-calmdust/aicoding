@@ -76,7 +76,7 @@ ST.levels.forEach((L, l) => {
   if (l > 0) T(spear(L.s.map(J => J.d)) >= .5, `LEVEL ${l + 1}: difficulty rises (ρ ${spear(L.s.map(J => J.d)).toFixed(2)})`);
 });
 // 新しいしかけの日 (2026-12-11): every room of daily-var.json is checked like a stage, has its しかけ, and the next year's しかけ days all find one
-{ const DV = require('../../shared/dailyvar.js'), V = JSON.parse(fs.readFileSync(path.join(__dirname, '../daily-var.json'), 'utf8'));
+{ const DV = require('../../../shared/dailyvar.js'), V = JSON.parse(fs.readFileSync(path.join(__dirname, '../daily-var.json'), 'utf8'));
   const RK = { warp: 'w', arrow: 'o', str: 's', turn: 's', zone: 'z', food: 'f', goal: 'g', tun: 't', sw: 'k' }, PLAN = [{ from: '2026-12-12', m: ['z', 'f', 'g', 't', 'k'], h: ['g', 't', 'k'] }];
   T(/m: \['z', 'f', 'g', 't', 'k'\], h: \['g', 't', 'k'\]/.test(fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8')), 'daily-var: the plan is app.js DVAR_PLAN');
   ['m', 'h'].forEach(k => Object.keys(V[k]).forEach(r => V[k][r].forEach((J, i) => { checkStage(J, `daily-var ${k} ${r} #${i + 1}`); T(P0(J).ruleList.some(x => RK[x] === r), `daily-var ${k} ${r} #${i + 1}: has its しかけ`); })));
