@@ -1194,5 +1194,7 @@ const G = {
 };
 G.music = window.FizzMusic;
 G.i18n = window.FizzI18n;
+// the printed cabinet art (cab/cabinet.js loads after this file)
+Object.defineProperty(G, 'cab', { get() { return window.FIZZ_CAB || null; } });
 BB.add(G);
 })();
