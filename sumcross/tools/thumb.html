@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>thumb</title>
+<!-- サムクロス — the 1200×900 card picture (images/sumcross.webp): node tools/pzthumb.js sumcross
+     A 9×9 board in the mint scene, its answer written in from the upper left until about two thirds of the cells are done. -->
+<link href="../../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
+<link href="../../tools/pzthumb.css?v=1" rel="stylesheet">
+<style>:root{--bg:radial-gradient(ellipse 72% 66% at 62% 46%,#f3fbf8,#d9efe9 60%,#bcdcd5);--panel:#2f7a72;--panel-edge:0 40px 80px -42px rgba(16,70,64,.6);
+--ink:#1f4f4a;--glow:0 3px 0 rgba(255,255,255,.85),0 0 30px rgba(140,214,198,.6);--sub:#3f7f77;--bar:linear-gradient(90deg,#8fd6c6,#2f7a72,#d0543d);--barsh:0 0 16px rgba(47,122,114,.45);--fs:96px}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}</style>
+</head><body><div class="ttl"><h1>サム<br>クロス</h1><div class="bar"></div><p>SUM CROSS</p></div><div class="wrap"><canvas id="c"></canvas></div>
+<script src="../engine.js"></script><script src="../board.js"></script>
+<script>
+const E = SumEngine, PART = .66;
+const J = E.generate(E.hash('sumcross-thumb:3'), Object.assign({}, E.DAILY.m, { w: 9, h: 9, kind: 'sym', D: null }), 60) || E.daily('2026-12-11', 'h');
+const P = E.parse(J), st = E.newState(P);
+const order = [...Array(P.N).keys()].sort((a, b) => { const A = P.cells[a], B = P.cells[b]; return (A % P.W + (A / P.W | 0) * .9) - (B % P.W + (B / P.W | 0) * .9); });
+order.slice(0, Math.round(P.N * PART)).forEach(i => E.setDigit(P, st, i, P.ans[i]));
+const B = SumBoard.create(document.getElementById('c'), { theme: 'mint', topGap: () => 44, botGap: () => 44 });
+B.load(P, st);
+setTimeout(() => { document.title = 'ready'; }, 1500);
+</script></body></html>

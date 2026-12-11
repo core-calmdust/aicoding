@@ -2,14 +2,14 @@
 /* The top-page pictures of the puzzle games (images/<game>.webp, 1200×900): the title on the left, the board on the right
    (2026-12-08 ユーザー「はちみつ、ひとふで、アナゴン、橋をかけろのSSをすうじループみたいな感じのレイアウトに」).
    Each game draws its own board in <game>/tools/thumb.html with its real board.js; the layout is tools/pzthumb.css.
-   usage:  node tools/pzthumb.js [slither,mines,hitofude,nobiru,hashi,blackhole,neonmirror]   (default: all)
+   usage:  node tools/pzthumb.js [slither,mines,hitofude,nobiru,hashi,blackhole,neonmirror,sumcross]   (default: all)
    No local server: the repo's files are served to the page by Playwright (page.route); fonts come from fonts.gstatic.com.
    After retaking: bump the ?v= of the picture in index.html (GAMES thumb) and run `node tools/shots.js <id>` (atlas/shots,
    then SHOT_V in atlas/gamelist.js and its ?v= in atlas/index.html). Needs Playwright (global) and Python Pillow. */
 const fs = require('fs'), path = require('path'), { execSync, execFileSync } = require('child_process');
 const { chromium } = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.resolve(__dirname, '..'), HOST = 'http://pz.local/';
-const ALL = ['slither', 'mines', 'hitofude', 'nobiru', 'hashi', 'blackhole', 'neonmirror'];
+const ALL = ['slither', 'mines', 'hitofude', 'nobiru', 'hashi', 'blackhole', 'neonmirror', 'sumcross'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
 (async () => {
