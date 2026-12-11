@@ -473,6 +473,19 @@ body[data-theme=night] .axb.axrk ol.rkl>li.me .rkn{color:color-mix(in srgb,var(-
   :is(.modal,.axbox).axb.axrk ol.rkl{max-width:640px;margin:0 auto}
   :is(.modal,.axbox).axb.axrk .rkhd{max-width:640px;margin-inline:auto}
 }
+/* 日付送り・選択欄・行の小さな字（2026-12-11 まいにち数独・すぴーど数独・さんすうクロス） */
+.axb.axrk .rknm{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
+.axb.axrk .rknt{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+.axb.axrk .rknm>small{max-width:100%;font-size:12px;font-weight:700;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.axb.axrk .rknav{display:inline-flex;align-items:center;gap:6px;margin-top:2px;margin-inline-start:-4px;max-width:100%}
+.axb.axrk .rknb{flex:none;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;cursor:pointer;color:var(--text);background:color-mix(in srgb,var(--pc) 18%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 35%,transparent)}
+.axb.axrk .rknb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+[dir=rtl] .axb.axrk .rknb svg{transform:scaleX(-1)}
+.axb.axrk .rknb:disabled{opacity:.3;cursor:default}
+.axb.axrk .rknb:not(:disabled):hover{background:color-mix(in srgb,var(--pc) 30%,var(--card))}
+.axb.axrk .rknav .rksub{color:var(--text);font-weight:800}
+.axb.axrk .rksel{margin-top:4px;max-width:100%;height:32px;box-sizing:border-box;padding:0 10px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--pc) 40%,var(--axln));background:var(--card);color:var(--text);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.axb.axrk .rknote{text-align:center;font-size:12.5px;font-weight:700;color:var(--mute);margin:-2px 8px 8px}
 @media (max-width:899.98px){
   :is(.modal,.axbox).axb.axrk .axw{gap:12px}
   :is(.modal,.axbox).axb.axrk .axtabs{grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));container-type:inline-size}
@@ -489,6 +502,9 @@ body[data-theme=night] .axb.axrk ol.rkl>li.me .rkn{color:color-mix(in srgb,var(-
   :is(.modal,.axbox).axb.axrk .rkbadge b{font-size:18px}
   :is(.modal,.axbox).axb.axrk .rkbadge>small{display:none}
   :is(.modal,.axbox).axb.axrk .rkb{height:clamp(260px,calc(100svh - 430px),480px);overflow:auto;margin:0 -4px;padding:0 4px 4px}
+  :is(.modal,.axbox).axb.axrk.rk2r .rkb{height:clamp(220px,calc(100svh - 514px),420px)}
+  :is(.modal,.axbox).axb.axrk .rknb{width:26px;height:26px}
+  :is(.modal,.axbox).axb.axrk .rksel{height:30px;font-size:12.5px}
   :is(.modal,.axbox).axb.axrk .rkpod{gap:8px;padding:12px 2px 0}
   :is(.modal,.axbox).axb.axrk .rkpa{width:54px;height:54px}
   :is(.modal,.axbox).axb.axrk .p1 .rkpa{width:68px;height:68px}
