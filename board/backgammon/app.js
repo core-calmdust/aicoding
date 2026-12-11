@@ -2369,7 +2369,7 @@ function shareUrl() { return location.origin + location.pathname + '#k=' + encod
 function bgMat() {
   const nm = s => String(RecordExport.name(s, playerName(s)) || pname(s)).replace(/[\s:]+/g, '_').slice(0, 20) || ('Player' + (s + 1));
   const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-  let txt = `; [Site "core-calmdust.github.io/aicoding/backgammon"]\n; [Player 1 "${nm(0)}"]\n; [Player 2 "${nm(1)}"]\n; [EventDate "${date}"]\n; [Variation "Backgammon"]\n${match.len ? '' : '; [Jacoby "Off"]\n'}\n ${match.len || 0} point match\n`;
+  let txt = `; [Site "core-calmdust.github.io/aicoding/board/backgammon"]\n; [Player 1 "${nm(0)}"]\n; [Player 2 "${nm(1)}"]\n; [EventDate "${date}"]\n; [Variation "Backgammon"]\n${match.len ? '' : '; [Jacoby "Off"]\n'}\n ${match.len || 0} point match\n`;
   match.games.forEach((gm, g) => {
     txt += `\n Game ${g + 1}\n ${(nm(0) + ' : ' + gm.start[0]).padEnd(32)}${nm(1)} : ${gm.start[1]}\n`;
     const p = BG.initial(), rows = []; let row = null, first = true;
@@ -2827,7 +2827,7 @@ const RT_PAGES = [
     } },
 ].map(P => Object.assign({ title: () => esc(rtx(P.id + '.t')), body: () => `<p>${rtx(P.id + '.b')}</p>`, task: () => esc(rtx(P.id + '.task')) }, P));
 // page 1: what the game is (history / how to win / culture), read only — common spec
-if (window.RuleTour) RT_PAGES.unshift({ id: 'intro', title: () => esc(t('intro.t')), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/backgammon.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
+if (window.RuleTour) RT_PAGES.unshift({ id: 'intro', title: () => esc(t('intro.t')), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/backgammon.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const rulesTour = window.RuleTour ? RuleTour.create({
   mount: '#rulesBody', store: STORE + '-rules-v2', lang: () => LANG, pages: RT_PAGES, aspect: 15.85 / 12,
   close: () => hideOverlay('#rulesOverlay'),

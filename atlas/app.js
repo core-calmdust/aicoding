@@ -2334,7 +2334,7 @@
     checkers: [{ id: 'english', main: 300, inc: 5 }],
     xiangqi: [{ id: 'standard', main: 600, inc: 5 }],
     hex: [{ id: 's9', size: 9, main: 180, inc: 3 }, { id: 's11', size: 11, main: 300, inc: 5 }, { id: 's13', size: 13, main: 420, inc: 5 }],   // (board/hex/online.js TC: the board size decides the clock, 2026-11-15)
-    backgammon: [{ id: 'g1', main: 180, dly: 12 }] };   // (backgammon/online.js FORMATS.g1: the rated single game without the cube — 12 s free per action, then a 3-minute reserve. Rated games against the AI as well since 2026-11-15: RTG.backgammon)   // (xiangqi/online.js TC: one clock, 2026-11-14)   // (checkers/online.js TC: one clock, 2026-11-14)
+    backgammon: [{ id: 'g1', main: 180, dly: 12 }] };   // (board/backgammon/online.js FORMATS.g1: the rated single game without the cube — 12 s free per action, then a 3-minute reserve. Rated games against the AI as well since 2026-11-15: RTG.backgammon)   // (xiangqi/online.js TC: one clock, 2026-11-14)   // (checkers/online.js TC: one clock, 2026-11-14)
   const rtList = (id, opp) => opp === 'online' ? OTC[id] : RTG[id] ? [RTG[id].tc] : null;   // (the AI's rated games: the full game's fixed clock)
   const rtOpp = id => pref[id + ':rtOpp'] === 'online' && !RT_NO_ONLINE[id] && !ol3Soon(id) ? 'online' : 'ai';
   const olNowTxt = id => { let o = null; try { o = JSON.parse(localStorage.getItem(id + '-online-rt') || 'null'); } catch (e) {} if (!o && id !== 'shogi' && !(window.Atlas3D && Atlas3D[id] && Atlas3D[id].online)) return null; return o && o.n > 0 && typeof o.r === 'number' ? 'R ' + o.r : UNPL[lang] || UNPL.en; };   // (null: a game whose full page does not save its online rating yet — no box)
@@ -2423,7 +2423,7 @@
       lv: [0, 100, 610, 1115, 1435, 1995, 2100, 2205, 2500, 2700] },
     amazons: { key: 'aicoding-amazons-rated', start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (board/amazons/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-11-15)
       lv: [0, 100, 165, 280, 395, 435, 470, 560, 695, 830, 970, 1110, 1200, 1250, 1290, 1445, 1590, 1740, 1920, 2155, 2295, 2385, 2450, 2500, 2565, 2615, 2815, 2915, 3015] },
-    backgammon: { key: 'aicoding-backgammon-v2-rated', start: 1000, flag: 'v', flagV: 1, off: 0, from: 1, tc: { id: 'rt' },   // (backgammon/app.js RT_STORE / rt-levels.js, 2026-11-15: one game without the cube, no clock — as the full game's rated game against the AI)
+    backgammon: { key: 'aicoding-backgammon-v2-rated', start: 1000, flag: 'v', flagV: 1, off: 0, from: 1, tc: { id: 'rt' },   // (board/backgammon/app.js RT_STORE / rt-levels.js, 2026-11-15: one game without the cube, no clock — as the full game's rated game against the AI)
       lv: [0, 400, 1035, 1350, 1600, 1730, 1800, 1840, 1850, 1890, 1900] },
     chess: { key: 'aicoding-chess-rated', start: 1000, flag: 'lvv', off: 0, from: 1, tc: { id: 'rt', main: 600, inc: 5 },
       lv: [0, 100, 245, 385, 460, 530, 600, 675, 770, 865, 985, 1105, 1180, 1250, 1345, 1440, 1535, 1635, 1730, 1850, 1970, 2105, 2195, 2300, 2400, 2500, 2700, 2800, 2900, 3000, 3100, 3200, 3300, 3400] },

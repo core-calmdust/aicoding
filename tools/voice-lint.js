@@ -24,7 +24,7 @@ function ending(sn) {   // the kind of ending of one sentence
   return /[！？]$/.test(sn) ? sn.slice(-1) : 'noun';
 }
 let bad = 0, n = 0;
-// the backgammon warm-ups (backgammon/ramps.json): ダイスン's lines too
+// the backgammon warm-ups (board/backgammon/ramps.json): ダイスン's lines too
 if (!process.argv.slice(2).length) files.push(path.join(ROOT, 'backgammon', 'ramps.json'));
 for (const f of files) {
   const w = {};

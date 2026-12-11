@@ -420,7 +420,7 @@
 ## オスマン盤のバックギャモンと、2つのゲームの切り替え（2026-11-23）
 
 - 遊ぶカードの題の位置に［チェス｜バックギャモン］の切り替え（`PLAY.ottoman.alt`）。選んだゲームは覚える。レベル・手番の保存、ルール既読はゲームごと（キーは `ottoman` / `ottoman-bg`。play.js の `BOARDS`・rules.js のコース・文言も同じキー）。
-- バックギャモン：内側の面。ポイントは写真の糸杉の位置（左右各6本×上下）、蝶番がバー、上がった駒は盤の右の台の上に積む。手前の右が自分のインナー。ルールとAIはポータルのバックギャモンと同じ（`backgammon/bg.js`・`engine.js`、Lv.1〜10）。ダブリングキューブなし・1ゲーム勝負。アダプタは `atlas/games/backgammon-museum.js`（`Atlas3D.backgammon.museum`。`PLAY…alt.src` で読む。盤の `userData` は双六局と同じ形＋ `off`）。
+- バックギャモン：内側の面。ポイントは写真の糸杉の位置（左右各6本×上下）、蝶番がバー、上がった駒は盤の右の台の上に積む。手前の右が自分のインナー。ルールとAIはポータルのバックギャモンと同じ（`board/backgammon/bg.js`・`engine.js`、Lv.1〜10）。ダブリングキューブなし・1ゲーム勝負。アダプタは `atlas/games/backgammon-museum.js`（`Atlas3D.backgammon.museum`。`PLAY…alt.src` で読む。盤の `userData` は双六局と同じ形＋ `off`）。
 - 駒とさいころは伝わっていないので推定（骨と濃い木の挽物の円盤、骨のさいころ）。
 - ルール講座：チェス9ページ・バックギャモン9ページ、14言語（`rules-tx-<lang>.js` の `ottoman` / `ottoman-bg`）。チェスは大百科の駒、取る手は `take: true`。バックギャモンは双六のレイヤーを共用（`off` に対応）。講座中の盤の寄せは、カメラの向き・傾きに合わせる。
 

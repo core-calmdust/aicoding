@@ -128,7 +128,7 @@ const AD = {
       probs: O.sets.flatMap(g => (g.problems || []).map((P, j) => { const pos = E.Pos.from(P.s); return { set: g.id, q: j + 1, done: !!g.verified, pos, ok: pos.moves().filter(m => pts(P, m) === 20) }; })) };
   },
   backgammon() {   // (2026-11-25 担当B) a position seen by the side to move, with the roll; the lines = every item's lines (seq: the moves from the start)
-    const BV = require('./lesson-verify-bgopen.js'), { BG } = require(path.join(ROOT, 'backgammon/tools/load.js')), OP = J('backgammon/openings.json');
+    const BV = require('./lesson-verify-bgopen.js'), { BG } = require(path.join(ROOT, 'board/backgammon/tools/load.js')), OP = J('board/backgammon/openings.json');
     const START = '0000005030000500000000002000000050300005000000000020', hex = q => Array.from(q, v => v.toString(16)).join('');
     const dec = s => { const q = new Int8Array(52); for (let i = 0; i < 52; i++) q[i] = parseInt(s[i], 16) || 0; return q; }, flip = q => { const o = new Int8Array(52); o.set(q.slice(26), 0); o.set(q.slice(0, 26), 26); return o; };
     const play = (q, m) => { const r = q.slice(); for (let i = 0; i + 1 < m.length; i += 2) BG.apply(r, 0, m.charCodeAt(i) - 65, m.charCodeAt(i + 1) - 65); return r; };
@@ -137,7 +137,7 @@ const AD = {
       for (const m of L.slice(a, b).matchAll(/\b([ordh]\d\d\w?): '([^']*)'/g)) o[m[1]] = m[2]; return o; })(), cmp = [];
     const seen = [], probs = [], right = (y, b, rolled, tol) => (rolled ? y.ro : y.ply === 2) && (b.e - y.e <= tol + 1e-9 || (y.ro && b.e - y.e < 2 * Math.hypot(b.se, y.se)));
     for (const id in OP.items) { const it = OP.items[id];
-      // an opening roll's 2nd, 3rd … lines are the book's comparison plays: the 2D book (backgammon/op.js opLineEval) shows each with its
+      // an opening roll's 2nd, 3rd … lines are the book's comparison plays: the 2D book (board/backgammon/op.js opLineEval) shows each with its
       // deficit to the best (op.diff) and the 3D asks only the first line. Such a line is not a sample (見本) of the roll — only when it is
       // more than the tolerance behind on the same rollouts (so the book's own number says it is worse) AND the item's intro (BGJ_OP.intro,
       // the 3D's only words before the problem) says a play falls short (落ちる・次点・危険・及ばない). Otherwise it is a sample like any other.

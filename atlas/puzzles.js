@@ -1198,28 +1198,28 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'xq:jg|' + P.s : '' }; },
   });
 
-  /* ---------- backgammon (2026-11-14): backgammon/puzzles.json (10 categories in 4 groups; a play for a given roll, judged against
+  /* ---------- backgammon (2026-11-14): board/backgammon/puzzles.json (10 categories in 4 groups; a play for a given roll, judged against
      the engine's candidate plays (equity), or a cube decision), the full game's records 'aicoding-backgammon-v2-puzzles' { id: stars },
      replaced puzzles kept for those who met them (pzKeep: 'aicoding-backgammon-v2-pz-keep'), the last category
      'aicoding-backgammon-pz-last', the daily 'aicoding-backgammon-v2-daily'. Texts: the game's i18n*.js (a sandbox). On the 3D table
      you always play the near side: a problem for the other side is turned round (the two halves of the position swapped — the
-     plays are written in the mover's own numbering, so they stay as they are). Rules: backgammon/bg.js (window.BG, loaded by the table). ---------- */
-  const BG_TX = ['../backgammon/i18n.js?v=20261123m0', '../backgammon/i18n-x.js?v=20261111c8', '../backgammon/i18n-ls.js?v=20261204a3', '../backgammon/i18n-op.js?v=20261126rq', '../backgammon/i18n-teach.js?v=1', '../backgammon/i18n-ls2.js?v=3', '../backgammon/voice-dicepup-ja.js?v=3'];
+     plays are written in the mover's own numbering, so they stay as they are). Rules: board/backgammon/bg.js (window.BG, loaded by the table). ---------- */
+  const BG_TX = ['../board/backgammon/i18n.js?v=20261123m0', '../board/backgammon/i18n-x.js?v=20261111c8', '../board/backgammon/i18n-ls.js?v=20261204a3', '../board/backgammon/i18n-op.js?v=20261126rq', '../board/backgammon/i18n-teach.js?v=1', '../board/backgammon/i18n-ls2.js?v=3', '../board/backgammon/voice-dicepup-ja.js?v=3'];
   const bgTexts = () => Promise.all(BG_TX.map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(L => { const w = {}; for (const tx of L) { try { new Function('window', 'var I18N = window.I18N || (window.I18N = {});\n' + tx.replace(/^\s*var I18N = window\.I18N = \{\};/m, ''))(w); } catch (e) { console.warn('[puzzles] backgammon texts', e); } } window.AtlasBgTeach = { name: w.BGTeachName, html: w.BGTeachHTML }; window.AtlasBgChoice = w.BGChoice; return w.I18N || {}; });
-  // the commentary engine (backgammon/explain.js: what a play is for) — after the rules (it reads window.BG when it loads)
+  // the commentary engine (board/backgammon/explain.js: what a play is for) — after the rules (it reads window.BG when it loads)
   const bgScript = (src, test) => test() ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = src; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); });
-  window.AtlasBgExplain = window.AtlasBgExplain || (() => bgScript('../backgammon/bg.js?v=20261115p', () => window.BG && BG.genPlays).then(() => bgScript('../backgammon/explain.js?v=20261115t', () => window.BGX && BGX.teach)));
+  window.AtlasBgExplain = window.AtlasBgExplain || (() => bgScript('../board/backgammon/bg.js?v=20261115p', () => window.BG && BG.genPlays).then(() => bgScript('../board/backgammon/explain.js?v=20261115t', () => window.BGX && BGX.teach)));
   window.AtlasBgTexts = window.AtlasBgTexts || (() => window.__bgTx || (window.__bgTx = bgTexts()));
   const bgTurn = (pos, side) => side === 1 ? String(pos).slice(26) + String(pos).slice(0, 26) : String(pos);   // (the mover always at the near side)
   const bgCk = () => { let ck = ['gold', 'black']; try { const st = (JSON.parse(localStorage.getItem('aicoding-backgammon-v2') || '{}') || {}).settings || {}; if (st.ck && st.ck[0] && st.ck[1] && st.ck[0] !== st.ck[1]) ck = st.ck.slice(); } catch (e) {} return ck; };
   const BG_GROUPS = [['mid', ['opening', 'hit', 'point', 'prime', 'blitz']], ['def', ['safe', 'defense']], ['end', ['race', 'bearoff']], ['cube', ['cube']]];
   const BG_ICO = { mid: '<path d="M4 20 20 4M14 4h6v6"/><path d="M4 14l6 6"/>', def: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', end: '<path d="M5 21V4h13l-2.5 4L18 12H5"/>', cube: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01" stroke-width="3.2"/>' };
   BOOK.backgammon = {
-    url: '../backgammon/puzzles.json?v=20261021fz', KEY: 'aicoding-backgammon-v2-puzzles', LAST: 'aicoding-backgammon-pz-last', KEEP: 'aicoding-backgammon-v2-pz-keep', data: null, I: null,
+    url: '../board/backgammon/puzzles.json?v=20261021fz', KEY: 'aicoding-backgammon-v2-puzzles', LAST: 'aicoding-backgammon-pz-last', KEEP: 'aicoding-backgammon-v2-pz-keep', data: null, I: null,
     prep(d) { d.levels = d.cats; return d; },
-    tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && I['ja@dicepup'] ? I['ja@dicepup'][k] : undefined; if (x === undefined) x = I[lang] && I[lang][k];   /* (ダイスン's own lines first, backgammon/voice-dicepup-ja.js) */ if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]); if (x === undefined) return ''; return v && typeof x === 'string' ? fill(x, v) : x; },
+    tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && I['ja@dicepup'] ? I['ja@dicepup'][k] : undefined; if (x === undefined) x = I[lang] && I[lang][k];   /* (ダイスン's own lines first, board/backgammon/voice-dicepup-ja.js) */ if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]); if (x === undefined) return ''; return v && typeof x === 'string' ? fill(x, v) : x; },
     sv: x => x === true ? 3 : (+x || 0),
-    keep() {   // = backgammon/app.js pzKeep: the replaced puzzles a player had already met stay theirs
+    keep() {   // = board/backgammon/app.js pzKeep: the replaced puzzles a player had already met stay theirs
       const D = this.data; if (!D || !D.old || !D.cut) return [];
       let k = store.get(this.KEEP, null);
       if (!k || k.cut !== D.cut) { const pr = store.get(this.KEY, {}) || {}; k = { cut: D.cut, ids: Object.keys(D.old).filter(id => pr[id] !== undefined && pr[id] !== null) }; store.set(this.KEEP, k); }
@@ -1349,7 +1349,7 @@
       let h = day * 2654435761 >>> 0; h ^= h >>> 15;
       return { date, i: li, j: (h >>> 0) % D.levels[li].puzzles.length };
     }
-    if (id === 'backgammon') {   // (backgammon/app.js dailyPick: a category per day; the stage by the weekday, the weekend the hardest)
+    if (id === 'backgammon') {   // (board/backgammon/app.js dailyPick: a category per day; the stage by the weekday, the weekend the hardest)
       const D = B.data; if (!D || !D.cats || !D.cats.length) return null;
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h >>>= 0;
       const c = day % D.cats.length, n = D.cats[c].puzzles.length, st = Math.max(1, Math.ceil(n / STAGE)), stage = Math.min(st - 1, wd === 0 || wd === 6 ? st - 1 : Math.floor((wd - 1) * st / 5));
@@ -3126,7 +3126,7 @@
       p.state = 'fail'; buttons();
     }
 
-    /* ---------- backgammon (2026-11-14, = backgammon/app.js puzzleSubmit / pzAfterStep / pz cube choices) ---------- */
+    /* ---------- backgammon (2026-11-14, = board/backgammon/app.js puzzleSubmit / pzAfterStep / pz cube choices) ---------- */
     const bgNames = () => { const ck = bgCk(); return { c: B.tx('ng.' + ck[0], ctx.lang) || ck[0], o: B.tx('ng.' + ck[1], ctx.lang) || ck[1] }; };
     const bgDec = s0 => { const q = new Int8Array(52); for (let i = 0; i < 52; i++) q[i] = parseInt(s0[i], 16) || 0; return q; };
     function bgPlays(p) {   // the candidate plays: their checker moves (codes), final position key, equity
@@ -3207,7 +3207,7 @@
         for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const xx = x0 + dx, yy = y0 + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N) mk.push([yy * N + xx, 'hl']); }
         p.hinted = true; pz().mark(mk); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'bg') {   // the checkers the best play moves (rings), the position's theme in words (backgammon/app.js pzHint)
+      if (p.kind === 'bg') {   // the checkers the best play moves (rings), the position's theme in words (board/backgammon/app.js pzHint)
         p.hinted = true;
         if (p.cube) { say(B.tx('ls.' + (p.P.q === 'take' ? 'takepoint' : 'racecube') + '.hint', ctx.lang)); return; }
         const L = bgPlays(p), fr = [...new Set(L[0].moves.map(c => BG.mvFrom(c)))];

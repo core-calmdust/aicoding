@@ -321,7 +321,7 @@
   }
   /* ---------- the guide's speech in Japanese (2026-11-15) ----------
      No random endings or asides: a guide's character lives in lines written for it by hand (backgammon: ダイスン,
-     backgammon/voice-dicepup-ja.js, checked by tools/voice-lint.js). Texts without such lines are only made plain. */
+     board/backgammon/voice-dicepup-ja.js, checked by tools/voice-lint.js). Texts without such lines are only made plain. */
   const GYOU = { backgammon: 'きみ' };
   const POLITE = { breakthrough: 1 };   // (guides who speak politely: their hand-written lines are not made plain)
   function guideJa(html, id) {
@@ -4785,10 +4785,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: xqMe(P.s), lock: true } } : null; },
   });
 
-  /* backgammon (2026-11-14): the lessons (backgammon/lessons.json: 23 steps in 7 categories, 5 problems each — a play for a roll, scored
-     by the rank of the play among the engine's candidates (= backgammon/app.js problemPoints), or a question with choices) and the
+  /* backgammon (2026-11-14): the lessons (board/backgammon/lessons.json: 23 steps in 7 categories, 5 problems each — a play for a roll, scored
+     by the rank of the play among the engine's candidates (= board/backgammon/app.js problemPoints), or a question with choices) and the
      openings (openings.json: the 15 opening rolls and the replies; a line's decision is the problem — right when it is within the
-     table's tolerance of the best rolled-out play, as backgammon/op.js opSubmit). Progress = the full game's
+     table's tolerance of the best rolled-out play, as board/backgammon/op.js opSubmit). Progress = the full game's
      ('aicoding-backgammon-v2-lessons' { id: { best, pass } }, '…-open' { id: { pass, best } }). Texts: the game's i18n*.js. You always
      play the near side: a problem for the far side is turned round (the position's halves swapped). Positions here are
      { bg: { pos: 52 hex digits, dice } } (atlas/games/backgammon.js pz); plays are the json's letter pairs, decoded with window.BG. */
@@ -4798,7 +4798,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   const bgCkOf = () => { let ck = ['gold', 'black']; try { const st = (JSON.parse(localStorage.getItem('aicoding-backgammon-v2') || '{}') || {}).settings || {}; if (st.ck && st.ck[0] && st.ck[1] && st.ck[0] !== st.ck[1]) ck = st.ck.slice(); } catch (e) {} return ck; };
   /* (2026-11-21 lesson loop) the backgammon openings in ダイスン's words, Japanese, for the 3D table: an intro without point numbers
      (the 3D board has none), a varied question, a hint from what the best play is for (never where), and after the answer a short
-     reason built from backgammon/explain.js teach (the plan of the best play, and what yours gives up) instead of its long list. */
+     reason built from board/backgammon/explain.js teach (the plan of the best play, and what yours gives up) instead of its long list. */
   const BGJ_OP = {
     rqNote: '問題は2手目！ 相手が先に動いたあとの{d}ワン。',   // (2026-11-26: it.rq — short, the intro's bubble stays within 4 pages on a phone)
     intro: {
@@ -4875,7 +4875,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   /* (2026-11-22 lesson loop) the backgammon lessons in ダイスン's voice, Japanese: one voice per lesson (bgVoice — the praise / the soft
      words / the push in an order of the lesson's own, and every wording picked in turn so a lesson never says the same sentence, or the
      same 10-letter run in a third bubble, again — texts already said in the intro and the warm-up are marked first). The reasons are
-     the commentary engine's (backgammon/explain.js teach: tc.* = what the best play is for, tv.* = what yours gives up), each said in
+     the commentary engine's (board/backgammon/explain.js teach: tc.* = what the best play is for, tv.* = what yours gives up), each said in
      3–4 ways (BGV.plan / BGV.vs); the hints follow the best play's plan (BGV.hint); the choice questions (race / shots / cube) get
      their own questions, hints and reasons from the problem's values (bgChJa). */
   const BGV = {
@@ -4940,7 +4940,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
   };
   // (2026-11-22 lesson loop) the lessons' intros for the 3D table in ダイスン's words, Japanese: short (a phone bubble of 4 pages at most),
-  // the step's text and its three principles (backgammon/i18n-ls2.js keys) told in one; no point numbers (the 3D board has none)
+  // the step's text and its three principles (board/backgammon/i18n-ls2.js keys) told in one; no point numbers (the 3D board has none)
   const BGJ_LS_INTRO = {
     move: "サイコロの目の1つずつが1回の移動で、ゾロ目なら4回動けるワン！<br>相手の駒が2個以上いる場所には止まれないから気をつけて。まずはポイント作りに挑戦しよう！",
     enter: "打たれた駒は真ん中のバーへ。バーに駒があるうちは、ほかの駒は動かせないんだ。<br>まずは相手のインナー（右上）に入れ直そう。出た目の場所がふさがっていたら入れなくて、2つともだめなら1回お休み（ダンス）ワン。<br>入るついでに打てないか、入った駒が安全かも見てね！",
@@ -5020,7 +5020,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       : [`${D}が出る目は${v.dn}通り`, `${D}が1つでも入った目は${v.dn}通り`, `直接当たる${D}の目を数えると${v.dn}通り`, `${D}を含む組み合わせは${v.dn}通り`]); };
     const shSum = () => { const cl = (v.cl || []).join(sep); return V.v('sh:sum', [`そこに足し算・ゾロ目の${cl}が届いて${v.cn}通り`, `足し算・ゾロ目の${cl}でも届いて${v.cn}通り`, `目の合計で届く${cl}を加えて${v.cn}通り`, `${cl}は2つの目の合計で届くから、さらに${v.cn}通り`]); };
     const shBlk = () => { const bl = (v.bl || []).join(sep); return V.v('sh:blk', [`${bl}は、止まるマスがきみのポイントでふさがって届かないね。`, `${bl}だけは、途中のきみのポイントに止まれないから当たらないんだ。`, `${bl}は、とちゅうで止まるところに、きみの駒が2枚以上いるから届かないワン。`, `ただし${bl}は、きみのポイントが通せんぼして当たらないんだ。`]); };
-    // the count from its parts (qv: backgammon/tools/shots_facts.js — checked by tools/lesson-verify-bg.js)
+    // the count from its parts (qv: board/backgammon/tools/shots_facts.js — checked by tools/lesson-verify-bg.js)
     const shCore = pct => {
       const dir = shDir();
       let t = v.cn ? (dir ? `${dir}、` : '') + shSum() + `、合わせて${v.n}通り` : dir;
@@ -5055,7 +5055,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         const why2 = V.v('n:race3', ['見た目の駒の数だと、ゴールまでの残りの差を見落としちゃうからね。1枚ずつ足して比べるのがコツ！', '駒の数より、1枚ずつの残りの道のりを足すと、差がはっきりするワン。', '奥にいる駒ほどピップが大きいから、そこを数えもらすと差が変わっちゃうんだ。']);
         return bgFin(V, S + pre + `数えると${c}が${v.a}、${o2}が${v.b}` + (v.a === v.b ? 'で同じ。' : `で、差は${Math.abs(v.a - v.b)}ピップ。`) + why2, '!');
       }
-      if (q === 'shots' && v.ds) {   // (2026-11-24 担当A, 追22: what the chosen count overlooks — the same kinds as the 2D, backgammon/i18n-ls2.js BGChoice)
+      if (q === 'shots' && v.ds) {   // (2026-11-24 担当A, 追22: what the chosen count overlooks — the same kinds as the 2D, board/backgammon/i18n-ls2.js BGChoice)
         const K = window.AtlasBgChoice ? AtlasBgChoice.kind(P, i) : (n < v.n ? 'low' : 'high'), d = Math.abs(v.n - n);
         const T1 = { 1: 11, 2: 12, 3: 14, 4: 15, 5: 15, 6: 17, 7: 6, 8: 6, 9: 5, 10: 3, 11: 2, 12: 3 }, sl = (v.ds || []).map(x => `距離${x}で${T1[x] || 0}通り`).join(sep);
         const D = dsD.join(sep);
@@ -5120,13 +5120,13 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (this.p) return this.p;
       const tx = window.AtlasBgTexts ? AtlasBgTexts() : Promise.resolve({});
       const bg = window.AtlasBgExplain ? AtlasBgExplain() : Promise.resolve();   // (the rules and the commentary engine: atlas/puzzles.js loads them — the same files and cache keys as the table)
-      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3g'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/backgammon/lessons.json?v=30261204a3g'), getJ('../board/backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../board/backgammon/ramps.json?v=3').catch(() => null)])
         .then(([ls, op, I, _, rp]) => { this.I = I || {}; this.data = { ls, op, rp }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
-    tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && I['ja@dicepup'] ? I['ja@dicepup'][k] : undefined; if (x === undefined) x = I[lang] && I[lang][k];   /* (ダイスン's own lines first, backgammon/voice-dicepup-ja.js) */ if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]); if (x === undefined) return ''; return v && typeof x === 'string' ? fill(x, v) : x; },
+    tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && I['ja@dicepup'] ? I['ja@dicepup'][k] : undefined; if (x === undefined) x = I[lang] && I[lang][k];   /* (ダイスン's own lines first, board/backgammon/voice-dicepup-ja.js) */ if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]); if (x === undefined) return ''; return v && typeof x === 'string' ? fill(x, v) : x; },
     names(lang) { const ck = bgCkOf(); return { c: this.tx('ng.' + ck[0], lang) || ck[0], o: this.tx('ng.' + ck[1], lang) || ck[1] }; },
-    // the warm-up (backgammon/ramps.json, 2026-11-15): explain = a board to look at with its marks; try = dice to play, judged by ok
+    // the warm-up (board/backgammon/ramps.json, 2026-11-15): explain = a board to look at with its marks; try = dice to play, judged by ok
     rampPos: it => ({ bg: { pos: String(it.pos), dice: it.k === 'try' ? it.dice.slice() : null, lock: it.k !== 'try' } }), rampBody: (it, lang) => L(it.b, lang),
     rampMarks: it => (it.marks || []).slice(), rampLook: it => (it.look || []).slice(), rampAns: it => it.ans || null,
     rampAnsMk: it => (it.marks || []).concat(it.ans ? [{ m: it.ans, cls: 'ok' }] : []).concat(it.look || []),
@@ -5150,7 +5150,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     opDecs(it) {
       // (2026-11-24 担当B: an opening roll is one problem — its other lines are the same board and roll, as the 2D drill asks it once.
       //  2026-11-26 担当B: an opening roll that the lessons オープニング①② also ask at the start position is asked as the second move —
-      //  it.rq: the opponent opens first, the item's book play stays the one right answer there; = backgammon/op.js opDrillLines)
+      //  it.rq: the opponent opens first, the item's book play stays the one right answer there; = board/backgammon/op.js opDrillLines)
       return (it.kind === 'open' ? (it.rq ? [Object.assign({ rq: true, m: it.rq.seq[1].m }, it.rq)] : it.lines.slice(0, 1)) : it.lines).map(ln => {
         const seq = ln.seq || [{ r: 0, d: it.d, m: ln.m }], k = it.kind === 'open' && !ln.rq ? 0 : seq.length - 1, x = seq[k];
         let p = '0000005030000500000000002000000050300005000000000020'.split('').join('');   // (the starting position, as the json writes it)
@@ -5174,9 +5174,9 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       const s = this.data.ls.steps[+key]; if (!s) return null;
       const N = this.names(lang), T = (k, v) => this.tx('ls.' + s.id + '.' + k, lang, Object.assign({}, N, v || {}));
       const intro = String(T('intro', { fig0: '', fig1: '', fig2: '' }) || '').replace(/\{fig\d\}/g, '');
-      const keys = this.tx('ls.' + s.id + '.keys', lang), kh = this.tx('ls.keysH', lang);   // (the step's three principles, backgammon/i18n-ls2.js)
+      const keys = this.tx('ls.' + s.id + '.keys', lang), kh = this.tx('ls.keysH', lang);   // (the step's three principles, board/backgammon/i18n-ls2.js)
       let introK = intro + (keys && keys !== 'ls.' + s.id + '.keys' ? `<br><b>🧭 ${kh}</b>` + String(keys).split('|').map(x => { const cjk = /^(ja|zh)/.test(lang), y = cjk ? x.replace(/。(?=.)/g, '、') : x; return '<br>・' + y + (/[。！？!?.]$/.test(y) ? '' : cjk ? '。' : '.'); }).join('') : '');   // (one sentence per principle: the speech pages never cut one in two)
-      const rp = this.data.rp, ramp = rp && rp.steps && rp.steps[s.id] && rp.steps[s.id].length ? rp.steps[s.id] : null;   // (the warm-up: backgammon/ramps.json, 2026-11-15)
+      const rp = this.data.rp, ramp = rp && rp.steps && rp.steps[s.id] && rp.steps[s.id].length ? rp.steps[s.id] : null;   // (the warm-up: board/backgammon/ramps.json, 2026-11-15)
       const RU = (k, v) => fill(L(((rp && rp.ui) || {})[k], lang), v || {});
       const V = lang === 'ja' ? bgVoice(s.id) : null;   // (the lesson's voice: what the intro and the warm-up say is not said again)
       if (V) { introK = BGJ_LS_INTRO[s.id] || introK.replace(/勝率/g, '勝つ確率'); V.mark(introK); (ramp || []).forEach(r => ['t', 'b', 'g', 'h', 'y'].forEach(f => { if (r[f]) V.mark(L(r[f], lang)); })); }
@@ -5213,7 +5213,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       const V = lang === 'ja' ? bgVoice('op:' + it.id) : null; if (V) V.mark(intro);   // (2026-11-23: one voice per opening, as the lessons — the intro is not said again)
       return { id: it.id, title: T('t') || it.id, intro, start: null, steps: [], notes: {},
         probs: decs.map((x, j) => { const tol = this.data.op.tol || .02, R = x.plays.map(y => ({ m: y[0], e: y[3] != null ? y[3] : y[1], ro: y[3] != null, ply: y[2], se: y[4] || 0 })), rolled = R.some(y => y.ro), best = R.filter(y => !rolled || y.ro).reduce((a, b) => b.e > a.e ? b : a);
-          // right = within the tolerance of the best, or a rolled-out play the rollouts cannot tell from the best (behind by less than 2 standard errors) — = backgammon/op.js opRight
+          // right = within the tolerance of the best, or a rolled-out play the rollouts cannot tell from the best (behind by less than 2 standard errors) — = board/backgammon/op.js opRight
           const P = { dice: x.d, plays: R.map(y => [y.m, y.e]), opTol: tol, opOk: R.filter(y => (rolled ? y.ro : y.ply === 2) && (best.e - y.e <= tol + 1e-9 || (y.ro && best.e - y.e < 2 * Math.hypot(best.se, y.se)))).map(y => y.m), best: best.m };
           const ask = this.tx('op.drillTurn', lang, { c: '<b>' + N.c + '</b>', d: x.d.join('') });
           const o = Object.assign(this.play(P, x.pos, ask, this.tx('op.hint', lang) || '', lang), { ans: [{ froms: best.m, cls: 'ring' }], best: () => best.m });
@@ -5277,7 +5277,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         if (so == null) so = BGV.soft.find(t => !N.test(t)); if (o.P.opOk) V.mark(so);   // (the openings only, every wrong play 0 points; the lessons' graded plays: 担当A)
         return bgFin(V, so + ' ' + V.v('lead', BGV.lead) + reasons(T, 50, 1, 'ng') + vx, '!'); };
     },
-    points(P, u, p) {   // = backgammon/app.js problemPoints (lessons) · op.js opSubmit (openings: right within the tolerance, else nothing)
+    points(P, u, p) {   // = board/backgammon/app.js problemPoints (lessons) · op.js opSubmit (openings: right within the tolerance, else nothing)
       const mine = u && u.key, L = P.plays.map(([m, e]) => Object.assign(bgCodes(p.bgPos, m), { m, e }));
       if (P.opOk) { const x = L.find(y => y.key === mine); return x && P.opOk.includes(x.m) ? 20 : 0; }
       let rank = L.findIndex(y => y.key === mine); if (rank < 0) rank = L.length - 1;
@@ -8123,7 +8123,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (id === 'backgammon') {   // (the best play's arrows green, yours red, from the roll's start; a question: its explanation)
         const right = pts >= 16, k = cur.k;
         if (p.kind === 'bgplay' && u && u.steps) { const best = p.best(); later(() => { if (!cur || cur.k !== k || phase !== 'prob' || stopped || !pz()) return; pz().reset(); pz().mark([{ m: best, cls: 'ok' }, ...(right && pts >= 20 ? [] : [{ play: u.steps, cls: 'ng' }])]); }, 700); }
-        let teach = '';   // (what the best play is for, and what yours gives up: backgammon/explain.js teach)
+        let teach = '';   // (what the best play is for, and what yours gives up: board/backgammon/explain.js teach)
         if (p.kind === 'bgplay' && typeof p.good === 'function' && u && u.steps) teach = '<br>' + (pts >= 16 ? p.good(u) : p.ng(u));   // (in ja: ダイスン's short words, BGJ_OP)
         else if (p.kind === 'choice' && typeof p.good === 'function') teach = '<br>' + (right ? p.good() : p.ng(u));   // (a question in ja: the reason, or the answer and what the choice overlooks — bgChJa)
         else if (p.kind === 'bgplay' && window.BGX && BGX.teach && window.AtlasBgTeach) {

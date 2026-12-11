@@ -62,11 +62,11 @@ const CHECKS = {
         if (!T.solve(P, [-1], 7, true, EX).some(e => e.need === 0)) bad(g, K, `${w}: already ${goal === 'live' ? 'alive' : 'dead'} whoever moves first`); }); });
   },
   // (2026-11-22 lesson loop) the backgammon lessons ('backgammon', key = the step's index): every candidate play of a play problem is a
-  // legal play of the roll (backgammon/bg.js genPlays — the 3D words come from the commentary engine on the best one), the race
+  // legal play of the roll (board/backgammon/bg.js genPlays — the 3D words come from the commentary engine on the best one), the race
   // questions' pip counts (qv.a = yours, qv.b = theirs) and their right answer (who leads, by how much) hold on the board, and the
   // shots questions' share is the count out of 36.
   'backgammon'() {
-    const BG = require(path.join(ROOT, 'backgammon/bg.js')), LS = J('backgammon/lessons.json'), G = 'backgammon';
+    const BG = require(path.join(ROOT, 'board/backgammon/bg.js')), LS = J('board/backgammon/lessons.json'), G = 'backgammon';
     const seenBg = new Map();
     const dec = (s0, side) => { const s1 = side === 1 ? String(s0).slice(26) + String(s0).slice(0, 26) : String(s0), q = new Int8Array(52); for (let i = 0; i < 52; i++) q[i] = parseInt(s1[i], 16) || 0; return q; };
     LS.steps.forEach((st, si) => (st.problems || []).forEach((P, pi) => { const id = String(si), q0 = dec(P.pos, P.side || 0), w = `q${pi + 1}`;

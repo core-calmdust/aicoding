@@ -129,12 +129,12 @@ function gmEval(moves, ms) {
   const r = GM.analyze('renju', moves, ms); if (!r.list.length) return null; let b = r.list[0]; for (const x of r.list) if (x.v > b.v) b = x;
   return { v: b.v, d: r.depth };
 }
-// backgammon (2026-12-04): backgammon/bg.js with the evaluators the page's AI uses (wildbg's contact / race nets, the bear-off
-// database; backgammon/tools/load.js), JavaScript. The value before the roll of the side to roll, evalRoll depth 2 (each of the 21
+// backgammon (2026-12-04): board/backgammon/bg.js with the evaluators the page's AI uses (wildbg's contact / race nets, the bear-off
+// database; board/backgammon/tools/load.js), JavaScript. The value before the roll of the side to roll, evalRoll depth 2 (each of the 21
 // rolls: the best play after a 1-ply look), cubeless: the chance to win the game. The cube actions (D, T, P) do not move the checkers.
 let BGL = null;
 function bgEval(P, roller, first, depth) {   // P: the museum's checkers ({ b: [[ids]…26], w: … }, own points, 0 off, 25 bar) → the first side's chance
-  if (!BGL) BGL = require(path.join(root, 'backgammon/tools/load.js')).BG;
+  if (!BGL) BGL = require(path.join(root, 'board/backgammon/tools/load.js')).BG;
   const p = new Int8Array(52), sides = [first, first === 'b' ? 'w' : 'b'];
   for (let k = 0; k < 2; k++) for (let i = 0; i < 26; i++) p[k * 26 + i] = (P[sides[k]][i] || []).length;
   const s = roller === first ? 0 : 1, v = BGL.evalRoll(p, s, depth)[0];

@@ -58,5 +58,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'dots': 'board/dots',
   'uttt': 'board/uttt',
   'ludo': 'board/ludo',
+  'backgammon': 'board/backgammon',
   /*MOVED-END*/
 });

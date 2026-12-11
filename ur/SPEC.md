@@ -3,7 +3,7 @@
 世界のボドゲ大百科の新タイトル。新カテゴリ「ヒストリカル」（cat: `hist`）の第1作。
 テーマは「歴史浪漫」：約4500年前、ウル王墓（レナード・ウーリー発掘、1922〜34）から出土し大英博物館が所蔵する盤（BM 120834）を、2Dでも3Dでも現物同等の見た目で遊ぶ。
 
-**必読**：プロジェクト共通仕様（`claude/game-conventions.md` ＋ 追補 `claude/game-conventions-addendum.md`。リポジトリには無いので本書末尾の要約と、手本ゲームのコードで確認）。手本：構造は `fanorona/`（最新のテンプレ一式）、サイコロ・レース系の挙動と横長盤のレイアウトは `backgammon/`、3Dスキンは `atlas/skin/checkers.js`・`atlas/skin/backgammon.js`、3Dサイコロは `backgammon/dice3d.js`。
+**必読**：プロジェクト共通仕様（`claude/game-conventions.md` ＋ 追補 `claude/game-conventions-addendum.md`。リポジトリには無いので本書末尾の要約と、手本ゲームのコードで確認）。手本：構造は `fanorona/`（最新のテンプレ一式）、サイコロ・レース系の挙動と横長盤のレイアウトは `board/backgammon/`、3Dスキンは `atlas/skin/checkers.js`・`atlas/skin/backgammon.js`、3Dサイコロは `board/backgammon/dice3d.js`。
 
 ## 1. ルール（フィンケル・ルール ＝ 既定）
 アーヴィング・フィンケル（大英博物館）がバビロニアの粘土板（紀元前177年、書記イティ・マルドゥク・バラートゥ）から復元したルール。現在もっとも広く遊ばれる標準。
