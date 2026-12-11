@@ -115,7 +115,7 @@ function write(L) {
   }
   saveList(L);
   const M = {};
-  for (const key of Object.keys(L).sort()) { const e = L[key]; if (e.k && fs.existsSync(path.join(ROOT, key + '.ktx2'))) M[key] = e.v + ':' + e.k + (e.h ? ':h' : ''); }
+  for (const key of Object.keys(L).sort()) { const e = L[key]; if (e.k && fs.existsSync(path.join(ROOT, key + '.ktx2'))) M[key] = e.v + ':' + e.k + (e.h ? ':h' : '') + (e.d ? ':d' : ''); }   // (:d — a PC copy without its finest level, -d1: atlas/tools/ktx-d1.js)
   const s = fs.readFileSync(T3, 'utf8'), A = '/*KTXIMG*/', i = s.indexOf(A), j = s.indexOf(A, i + 1);
   if (i < 0 || j < 0) throw new Error('KTX_IMG markers not found in table3d.js');
   fs.writeFileSync(T3, s.slice(0, i + A.length) + JSON.stringify(M) + s.slice(j));

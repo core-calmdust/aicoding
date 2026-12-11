@@ -14,6 +14,8 @@
    描き方を変えたら（キーの絵が変わる）all を回して版を上げる。キーを変えたら scan し直す。Q=128 で品質（既定 255）。 */
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), LIST = process.env.LIST || path.join(ROOT, 'atlas/img/tex/ktxtex.json'), T3 = path.join(ROOT, 'atlas/table3d.js'), XD = path.join(ROOT, 'atlas/img/tex/x');
+// keys whose low PSNR is fine grain only — no lines to break up (checked side by side in the room, 2026-12-11): ETC1S (a fifth of the bytes)
+const ETC1S_OK = new Set(['tbl6-karesansui']);
 const tmp = path.join(os.tmpdir(), 'ktx2-encoder-0.6'), MIN_PSNR = +(process.env.MIN_PSNR || 33), MINPX = +(process.env.MINPX || 512 * 512);
 // the room's own keys (kept as they were made: 2026-12-11 試験導入、品質128)
 const KEEP = { 'tbl2-oak': 2, 'tbl2-floor': 2, 'tbl2-rug': 2, 'tbl2-leg': 2, 'tbl2-chair': 2 };
@@ -128,7 +130,7 @@ async function bakeOne(L, key, png) {
   baked.add(key);
   // (a roughness / metal map: UASTC on PC — ETC1S's 4 × 4 blocks step the reflections along fine lines, アルケルケ PR 5806)
   let r = e.rm ? await encode(im, 'uastc', e.lin) : await encode(im, 'etc1s', e.lin); e.mode = e.rm ? 'uastc' : 'etc1s';
-  if (!e.rm && r.q < (e.lin ? 30 : MIN_PSNR)) { const u = await encode(im, 'uastc', e.lin); if (u.q > r.q + 2) { r = u; e.mode = 'uastc'; } }
+  if (!e.rm && !ETC1S_OK.has(key) && r.q < (e.lin ? 30 : MIN_PSNR)) { const u = await encode(im, 'uastc', e.lin); if (u.q > r.q + 2) { r = u; e.mode = 'uastc'; } }
   fs.writeFileSync(path.join(XD, ktxFile(key) + '.ktx2'), r.out);
   e.h = Math.max(im.width, im.height) >= 512;   // (phones: their own copy, fit in 1024 at ETC1S 128 — 2026-12-11「スマホは全部1024」「通信量は増やさない」)
   let hs = 0; if (e.h) {   // (phones: UASTC only below 28 / 26 dB, as atlas/tools/img-ktx2.js)
@@ -145,7 +147,7 @@ function write(L) {
   saveList(L);
   const M = Object.assign({}, KEEP);
   for (const k of Object.keys(L).sort()) if (L[k].k && fs.existsSync(path.join(XD, ktxFile(k) + '.ktx2'))) {
-    M[k] = L[k].h ? L[k].k + ':h' : L[k].k;
+    M[k] = L[k].h || L[k].d ? L[k].k + (L[k].h ? ':h' : '') + (L[k].d ? ':d' : '') : L[k].k;   // (:d — atlas/tools/ktx-d1.js)
     const hf = path.join(XD, ktxFile(k) + '-h.ktx2'); if (!L[k].h && fs.existsSync(hf)) fs.unlinkSync(hf);   // (a phone copy no longer used)
   }
   const s = fs.readFileSync(T3, 'utf8'), A = '/*KTXTEX*/', i = s.indexOf(A), j = s.indexOf(A, i + 1);

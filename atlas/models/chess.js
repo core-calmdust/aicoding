@@ -159,8 +159,8 @@
   const FRAME_BURL = (set = 'lux') => SETS[set].frame();
   // the whole lacquered top in one picture: burl frame, inlay, the 64 squares
   function boardTop(set = 'lux') {
-    const ST = SETS[set], F = ST.frame(), SB = ST.sq(), MP = ST.light();
-    return canvasTex(set === 'lux' ? 'chessTop4' : 'chessTop4' + set, SZ(2048), SZ(2048), (c0) => later([F, SB, MP], c0.canvas, (c, W) => {
+    const ST = SETS[set];   // (its pictures made only when the top is drawn here: with its GPU-compressed copy they are never needed)
+    return canvasTex(set === 'lux' ? 'chessTop4' : 'chessTop4' + set, SZ(2048), SZ(2048), (c0) => { const F = ST.frame(), SB = ST.sq(), MP = ST.light(); return later([F, SB, MP], c0.canvas, (c, W) => {
       const k = W / OW;
       // frame: the burl sheet, drawn twice as large (its figure is bold on a real board)
       // frame: four mitred veneer strips cut from the burl sheet (each turned its own way)
@@ -193,7 +193,7 @@
       // a soft darkening towards the outer edge of the frame (deep lacquer)
       const g = c.createRadialGradient(W / 2, W / 2, W * .42, W / 2, W / 2, W * .75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,8,6,.28)');
       c.fillStyle = g; c.beginPath(); c.rect(0, 0, W, W); c.rect(o - .16 * k, o - .16 * k, S * k + .32 * k, S * k + .32 * k); c.fill('evenodd');
-    }));
+    }); });
   }
   function sideTex(set = 'lux') {
     const key = 'chessSide2' + set; if (raw[key + 't']) return raw[key + 't'];
@@ -227,17 +227,15 @@
     const TT = T(), N = SZ(1024), c = document.createElement('canvas'), c2 = document.createElement('canvas'); c.width = c2.width = c.height = c2.height = N;
     const a = new TT.CanvasTexture(c), b = new TT.CanvasTexture(c2);
     a.encoding = TT.sRGBEncoding; a.wrapS = a.wrapT = b.wrapS = b.wrapT = TT.RepeatWrapping; a.anisotropy = b.anisotropy = 8;
-    // the glints: the pure white facets and the coloured fire, alone, as an emissive picture
-    const c3 = document.createElement('canvas'); c3.width = c3.height = N; const e = new TT.CanvasTexture(c3); e.encoding = TT.sRGBEncoding; e.wrapS = e.wrapT = TT.RepeatWrapping;
-    const glints = () => { try { const g = c.getContext('2d').getImageData(0, 0, N, N), D = g.data; for (let i = 0; i < D.length; i += 4) { const mx = Math.max(D[i], D[i + 1], D[i + 2]), mn = Math.min(D[i], D[i + 1], D[i + 2]); if (!((mn === 255) || (mx - mn > 22 && mx > 120))) { D[i] = D[i + 1] = D[i + 2] = 0; } } c3.getContext('2d').putImageData(g, 0, 0); e.needsUpdate = true; } catch (x) {} };
-    // (2026-12-11) the three drawn ahead and GPU-compressed (Table3D.ktxOr); any missing → drawn here as before
+    // (2026-12-11) the two drawn ahead and GPU-compressed (Table3D.ktxOr); either missing → drawn here as before. (The glints' own
+    // emissive picture made from it was never put on a material: gone — it drew the stone on every board, compressed or not)
     let drawn = false;
     const draw = () => { if (drawn) return; drawn = true;
-      paint(c, 'pave', p, () => { glints(); a.needsUpdate = b.needsUpdate = true; if (X.kick) X.kick(300); }, c2);
-      glints(); a.needsUpdate = b.needsUpdate = true; };
+      paint(c, 'pave', p, () => { a.needsUpdate = b.needsUpdate = true; if (X.kick) X.kick(300); }, c2);
+      a.needsUpdate = b.needsUpdate = true; };
     const KO = (k, t) => X.ktxOr ? X.ktxOr(k, t, draw) : (draw(), t);
-    KO('chPv' + key, a); KO('chPv' + key + 'B', b); KO('chPv' + key + 'G', e);
-    return (paveTex[key] = { map: a, bump: b, glow: e });
+    KO('chPv' + key, a); KO('chPv' + key + 'B', b);
+    return (paveTex[key] = { map: a, bump: b });
   }
   const mats = {};
   // the reflection in the lacquer: the same materials drawn additively, only where the board is in front (see reflect())
