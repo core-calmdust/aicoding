@@ -22,7 +22,7 @@ const THEMES = {
   castle: { sky: ['I', '2'], plat: ['6', '5', '4', '4', '3', '3', '2', '1'], node: '2', ground: ['8', '9', '8', '9', '9', '2', '9', '2'], lad: ['e', 'd'], pole: ['E', 'D', 'F'], accent: 'm' },
   moon: { sky: ['I', 'H'], plat: ['7', '6', 'w', 'w', '5', '4', '3', '2'], node: '6', ground: ['5', '4', '4', '3', '4', '3', '3', '2'], lad: ['8', '6'], pole: ['6', '7', '5'], accent: 'w' },
 };
-const POW_T = 540;   // how long the fan lasts once picked up (9 s)
+const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
 
 /* ---------------- backdrops ---------------- */
@@ -130,8 +130,8 @@ const G = {
   },
   resetActors() {
     const S = this.S, L = this.L;
-    S.P = Ph.newPlayer(L); S.P.inv = 0;
-    S.en = L.spawns.map((s, i) => ({ id: i, type: s.type, x: s.x, y: s.y, dir: s.dir, st: s.type === 'crow' || s.type === 'oni' ? 'wait' : 'walk', t: 0, vx: 0, vy: 0, home: { x: s.x, y: s.y }, wait: s.type === 'crow' ? 240 : s.type === 'oni' ? 150 + i * 90 : 0 }));
+    S.P = Ph.newPlayer(L); S.P.inv = 100;   // a short blink of safety at the start of a life
+    S.en = L.spawns.map((s, i) => ({ id: i, type: s.type, x: s.x, y: s.y, dir: s.dir, st: s.type === 'crow' || s.type === 'oni' ? 'wait' : 'walk', t: 0, vx: 0, vy: 0, home: { x: s.x, y: s.y }, wait: s.type === 'crow' ? 240 : s.type === 'oni' ? 480 + i * 300 : 0 }));   // the oni come in after a while, one by one
     S.dar = []; S.fx = []; S.pops = []; S.item = null; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.pow = 0; S.gcd = 0; S.gust = null; if (!S.fanGot) S.fanGot = L.fans.map(() => 0);
     S.tengu = { st: 'idle', t: 0, next: 120, side: 1 }; S.onibi = null; S.over = 0; S.dieT = 0; S.clearT = 0; S.frame = S.frame || 0;
   },
@@ -254,9 +254,10 @@ const G = {
         const ex = S.gust.x + Ph.wdx(e.x, S.gust.x), top = e.type === 'oni' ? 30 : 12;
         if (ex + 6 > gx0 && ex - 6 < gx1 && e.y > gy0 && e.y - top < gy1) {
           if (e.type === 'crow') { this.kickOff(e); continue; }
-          if (e.type === 'oni') { e.st = 'stun'; e.t = 0; e.stunT = 170; Chip.sfx('stun'); this.sparkle(e.x, e.y - 28, 4); continue; }
+          if (e.st === 'fall') continue;
+          if (e.type === 'oni') { this.stun(e, 170); this.sparkle(e.x, e.y - 28, 4); continue; }
           if (S.dar.includes(e)) { e.vx = -e.vx; e.spd *= 1.6; e.back = 1; e.hot = 1; this.sparkle(e.x, e.y - 8, 3); continue; }
-          e.st = 'stun'; e.t = 0; e.stunT = 200; Chip.sfx('stun'); this.sparkle(e.x, e.y - 12, 4);
+          this.stun(e, 200); this.sparkle(e.x, e.y - 12, 4);
         }
       }
     }
@@ -265,7 +266,7 @@ const G = {
     S.dar = S.dar.filter(d => !d.dead);
     if (S.onibi) { const o = S.onibi; o.t++; const ang = Math.atan2(P.y - 8 - o.y, P.x - o.x); const sp = 0.42 * spd; o.x += Math.cos(ang) * sp; o.y += Math.sin(ang) * sp; if (o.stun > 0) { o.stun--; o.x -= Math.cos(ang) * sp; o.y -= Math.sin(ang) * sp; } }
     // a hot daruma (blown back by the fan) knocks out what it hits
-    for (const d of S.dar) if (d.hot) for (const e of S.en) if (e.st !== 'kicked' && e.st !== 'wait' && e.st !== 'spawn' && Math.abs(Ph.wdx(e.x, d.x)) < 12 && Math.abs(e.y - d.y) < 12) { if (e.type === 'oni') { if (e.st !== 'stun') { e.st = 'stun'; e.t = 0; e.stunT = 170; Chip.sfx('stun'); } d.vx = -d.vx; } else this.kickOff(e); }
+    for (const d of S.dar) if (d.hot) for (const e of S.en) if (e.st !== 'kicked' && e.st !== 'wait' && e.st !== 'spawn' && Math.abs(Ph.wdx(e.x, d.x)) < 12 && Math.abs(e.y - d.y) < 12) { if (e.type === 'oni') { if (e.st !== 'stun' && e.st !== 'fall') this.stun(e, 170); d.vx = -d.vx; } else this.kickOff(e); }
     // jump-over scoring
     if (P.st === 'air') {
       let n = 0;
@@ -283,10 +284,10 @@ const G = {
     for (const e of all) {
       if (e.st === 'kicked' || e.st === 'wait' || e.st === 'spawn') continue;
       if (e.type === 'oni') {   // tall: its body reaches higher than Pyon can jump
-        if (Math.abs(Ph.wdx(e.x, P.x)) < 10 && P.y > e.y - 33 && P.y - 12 < e.y && e.st !== 'stun') return this.die();
+        if (Math.abs(Ph.wdx(e.x, P.x)) < 8.5 && P.y > e.y - 33 && P.y - 12 < e.y && e.st !== 'stun') return this.die();
         continue;
       }
-      if (!hit(e, 8)) continue;
+      if (!hit(e, 6.5)) continue;
       if (e.st === 'stun') { this.kickOff(e); continue; }
       return this.die();
     }
@@ -317,6 +318,7 @@ const G = {
     }
     return best;
   },
+  stun(e, n) { if (e.st !== 'stun') e.pre = e.st; e.st = 'stun'; e.t = 0; e.stunT = n; Chip.sfx('stun'); },
   stepEnemy(e, spd) {
     const S = this.S, L = this.L, P = S.P;
     e.t++;
@@ -324,7 +326,8 @@ const G = {
     if (e.st === 'kicked') { e.vy += 0.18; e.x += e.vx; e.y += e.vy; if (e.y > 270) { e.st = 'wait'; e.wait = 300; } return; }
     if (e.st === 'wait') { if (--e.wait <= 0) { if (e.type === 'crow') { e.st = 'fly'; e.dir = rng(S) < 0.5 ? 1 : -1; e.x = e.dir > 0 ? -12 : 332; e.y = 40 + rng(S) * 70; e.t = 0; } else if (e.type === 'oni') { e.st = 'spawn'; e.t = 0; e.x = e.home.x; e.y = e.home.y; Chip.sfx('door'); } else { e.st = 'spawn'; e.t = 0; e.x = L.perch.x + 12; e.y = L.perch.y; e.dir = rng(S) < 0.5 ? -1 : 1; } } return; }
     if (e.st === 'spawn') { if (e.t > 60) { e.st = 'walk'; e.dir = Ph.wdx(P.x, e.x) < 0 ? -1 : 1; } return; }
-    if (e.st === 'stun') { if (--e.stunT <= 0) { e.st = 'walk'; } return; }
+    // a stunned climber stays on its ladder and climbs on afterwards (it used to come round as 'walk' mid-ladder and stick)
+    if (e.st === 'stun') { if (--e.stunT <= 0) { e.st = e.pre === 'climb' && e.lad ? 'climb' : 'walk'; e.pre = null; e.tgtT = 0; } return; }
     if (e.type === 'crow') {
       if (e.st !== 'fly') { e.st = 'wait'; e.wait = 200; return; }
       e.x += e.dir * 1.0 * spd; e.y += Math.sin(e.t / 22) * 0.7;
@@ -334,7 +337,7 @@ const G = {
       return;
     }
     // small ones are quick; the oni is slow but never gives up
-    const sp = (e.type === 'oni' ? 0.5 : e.type === 'wisp' ? 0.92 : 0.95) * spd * (S.hurry ? 1.2 : 1);
+    const sp = (e.type === 'oni' ? 0.4 : e.type === 'wisp' ? 0.72 : 0.85) * spd * (S.hurry ? 1.2 : 1);
     if (e.st === 'climb') {
       const span = Ph.ladderSpan(L, e.lad.c, e.y + (e.cdir > 0 ? 1 : 0));
       e.y += e.cdir * sp * (e.type === 'oni' ? 0.9 : 0.8);
@@ -346,21 +349,21 @@ const G = {
     if (e.type === 'tanuki') {
       if (e.st === 'crouch') { if (e.t > 22) { e.st = 'roll'; e.t = 0; e.roll = 80; Chip.sfx('throw'); } return; }
       if (e.st === 'roll') {
-        e.roll--; e.x = Ph.wrapX(e.x + e.dir * 2.4 * spd);
+        e.roll--; e.x = Ph.wrapX(e.x + e.dir * 2.0 * spd);
         if (Ph.isSolid(Ph.tile(L, Math.floor((e.x + e.dir * 5) / 8), Math.floor((e.y - 4) / 8)))) e.dir = -e.dir;
         if (!Ph.support(L, e.x, e.y)) { e.st = 'fall'; e.vy = 0; e.vx = e.dir * 1.2; return; }
         if (e.roll <= 0) { e.st = 'walk'; e.t = 0; }
         return;
       }
-      if (e.t > 50 && Math.abs(P.y - e.y) < 2 && Math.abs(Ph.wdx(P.x, e.x)) < 110 && Math.sign(Ph.wdx(P.x, e.x)) === e.dir && P.st === 'ground') { e.st = 'crouch'; e.t = 0; return; }
+      if (e.t > 50 && Math.abs(P.y - e.y) < 2 && Math.abs(Ph.wdx(P.x, e.x)) < 80 && Math.sign(Ph.wdx(P.x, e.x)) === e.dir && P.st === 'ground') { e.st = 'crouch'; e.t = 0; return; }
     }
     if (e.cool > 0) e.cool--;
     // chasers (wisp, oni) follow a route to Pyon, re-planned every so often; a wisp sometimes wanders instead
     if (e.type === 'wisp' || e.type === 'oni') {
       if (!(e.tgtT > 0)) {
-        e.tgtT = e.type === 'oni' ? 24 : 36;
+        e.tgtT = e.type === 'oni' ? 40 : 60;
         // the first seconds of a life they only wander (a moment to get going); a wisp wanders now and then
-        e.tgt = (S.mode === 'play' && S.t < 240) || (e.type === 'wisp' && rng(S) < 0.4) ? null : this.route(e);
+        e.tgt = (S.mode === 'play' && S.t < 360) || (e.type === 'wisp' && rng(S) < 0.55) ? null : this.route(e);
         if (e.tgt) e.dir = e.tgt.dir || (Ph.wdx(e.tgt.x, e.x) < 0 ? -1 : 1);
       } else e.tgtT--;
       const g = e.tgt;
