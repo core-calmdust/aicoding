@@ -1281,6 +1281,126 @@
         g.add(mesh(new TT.CylinderGeometry(.4, .42, .1, 28), [grass, num(n), grass], x, .73, z)); });
       return g;
     },
+    quilt() {   // ほしぞらパッチワーク (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 hand-sewn quilt on a striped
+      // binding — puffy patches of six printed cottons (one fabric = one region), running stitches where two fabrics meet, the puzzle
+      // nearly solved: five gold stars sewn on (one in each row, column and fabric, none touching), the sixth still to sew — its place
+      // marked with a dashed chalk outline, the needle and its gold thread on the way there
+      const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
+      const REG = ['AABBBC', 'AABBCC', 'DAEECC', 'DDEEFC', 'DEEFFF', 'DDEFFF'], STARS = [[0, 1], [1, 3], [2, 5], [3, 0], [4, 2]], TODO = [5, 4];
+      let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const weave = (c, W, H, a = .07) => { for (let y = 0; y < H; y += 2) { c.fillStyle = `rgba(255,255,255,${(rnd() * a).toFixed(3)})`; c.fillRect(0, y, W, 1); }
+        for (let x = 0; x < W; x += 2) { c.fillStyle = `rgba(60,30,10,${(rnd() * a * .8).toFixed(3)})`; c.fillRect(x, 0, 1, H); } };
+      const FAB = {
+        A: ['#ec8c86', (c, W) => { for (let k = 0; k < 9; k++) { const x = (k % 3 + .5 + (Math.floor(k / 3) % 2) * .5) * W / 3, y = (Math.floor(k / 3) + .5) * W / 3;   // sakura, little flowers
+          c.fillStyle = '#fff4ef'; for (let p = 0; p < 5; p++) { const a = p * Math.PI * 2 / 5; c.beginPath(); c.arc(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 11, 0, 7); c.fill(); }
+          c.fillStyle = '#e9a23b'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); } }],
+        B: ['#6fa6df', (c, W) => { const n = 8, u = W / n; c.fillStyle = 'rgba(255,255,255,.42)'; for (let k = 0; k < n; k += 2) { c.fillRect(k * u, 0, u, W); c.fillRect(0, k * u, W, u); }   // gingham
+          c.fillStyle = 'rgba(70,110,160,.16)'; for (let a = 1; a < n; a += 2) for (let b = 1; b < n; b += 2) c.fillRect(a * u, b * u, u, u); }],
+        C: ['#f0bb3e', (c, W) => { c.fillStyle = '#fffaf0'; const n = 5, u = W / n; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { c.beginPath(); c.arc((a + .5 + (b % 2) * .5) * u, (b + .5) * u, 8, 0, 7); c.fill(); } }],   // butter, dots
+        D: ['#86bd6f', (c, W) => { const n = 6, u = W / n; for (let k = 0; k < n; k++) { c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(k * u, 0, u * .32, W); c.fillStyle = 'rgba(60,110,40,.22)'; c.fillRect(k * u + u * .55, 0, 4, W); } }],   // sage stripe
+        E: ['#a58bd9', (c, W) => { c.fillStyle = '#fbf6ff'; for (let k = 0; k < 7; k++) { const x = ((k * 73) % 220) + 18, y = ((k * 131) % 220) + 18, r = 10 + (k % 3) * 3;   // lavender, little stars
+          c.beginPath(); for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, rr = q % 2 ? r * .35 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.fill(); } }],
+        F: ['#6fc8ad', (c, W) => { const n = 8, u = W / n; c.fillStyle = 'rgba(255,255,255,.3)'; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if ((a + b) % 2) c.fillRect(a * u, b * u, u, u); }],   // mint check
+      };
+      const fabM = {}; Object.keys(FAB).forEach(k => { const [base, draw] = FAB[k];
+        fabM[k] = M({ map: canvasTex('qtFab' + k, 256, 256, (c, W, H) => { c.fillStyle = base; c.fillRect(0, 0, W, H);
+          const gr = c.createRadialGradient(W * .4, H * .35, 10, W / 2, H / 2, W * .75); gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(120,70,40,.16)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+          draw(c, W, H); weave(c, W, H); }), roughness: .92, bump: false }); });
+      // the binding and backing: rose-and-cream stripe on a soft pad
+      const bind = M({ map: canvasTex('qtBind', 256, 256, (c, W) => { c.fillStyle = '#c96f63'; c.fillRect(0, 0, W, W);
+        c.fillStyle = 'rgba(255,240,226,.55)'; for (let k = -W; k < W * 2; k += 32) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + 14, 0); c.lineTo(k + 14 - W, W); c.lineTo(k - W, W); c.fill(); } weave(c, W, W, .1); }), roughness: .9, bump: false });
+      const B = N * U + .7; g.add(mesh(RB(B, .3, B, .14, 3), bind, 0, .15, 0));
+      const H0 = .3, PH = .3, top = H0 + PH;
+      const cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const p = mesh(RB(U - .04, PH, U - .04, .22, 3), fabM[REG[i][j]], cx(j), H0 + PH / 2, cz(i)); p.rotation.y = (rnd() - .5) * .03; g.add(p); }
+      // running stitches along the seams between two fabrics, on both sides, a little uneven like hand sewing
+      const thread = M({ color: 0xfff4e0, roughness: .7 });
+      const stitchRow = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(3, Math.round(L / .14)), ang = Math.atan2(z1 - z0, x1 - x0);
+        for (let k = 0; k < n; k += 2) { const t = (k + .5 + (rnd() - .5) * .25) / n, l = .09 + rnd() * .03;
+          const st = mesh(new TT.CylinderGeometry(.026, .026, l, 6), thread, x0 + (x1 - x0) * t, top + .004 + (rnd() - .5) * .008, z0 + (z1 - z0) * t);
+          st.rotation.set(0, -ang, Math.PI / 2); st.castShadow = false; g.add(st); } };
+      const IN = .22;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        if (j < N - 1 && REG[i][j] !== REG[i][j + 1]) { const x = -half + (j + 1) * U, z0 = cz(i) - U / 2 + .24, z1 = cz(i) + U / 2 - .24; stitchRow(x - IN, z0, x - IN, z1); stitchRow(x + IN, z0, x + IN, z1); }
+        if (i < N - 1 && REG[i][j] !== REG[i + 1][j]) { const z = -half + (i + 1) * U, x0 = cx(j) - U / 2 + .24, x1 = cx(j) + U / 2 - .24; stitchRow(x0, z - IN, x1, z - IN); stitchRow(x0, z + IN, x1, z + IN); }
+      }
+      // the gold stars: puffy (bevelled) five-point stars, laid flat on their patches
+      const gold = M({ color: 0xf2bd3f, roughness: .3, metalness: .35, clearcoat: .8 });
+      const starShape = (R, k0 = .48) => { const sh = new TT.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R * k0 : R; const x = Math.cos(a) * r, y = Math.sin(a) * r; k ? sh.lineTo(x, y) : sh.moveTo(x, y); } sh.closePath(); return sh; };
+      const starGeo = new TT.ExtrudeGeometry(starShape(.4), { depth: .08, bevelEnabled: true, bevelThickness: .06, bevelSize: .05, bevelSegments: 4, curveSegments: 4 }); starGeo.center();
+      STARS.forEach(([i, j]) => { const st = mesh(starGeo, gold, cx(j), top + .09, cz(i)); st.rotation.set(-Math.PI / 2, 0, (rnd() - .5) * .4); g.add(st); });
+      // the sixth star still to sew: a dashed chalk outline on its patch
+      const chalk = M({ color: 0xfffaf0, roughness: .9 }), o = starShape(.4).getPoints();
+      for (let k = 0; k < o.length; k++) { const a = o[k], b = o[(k + 1) % o.length], L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(2, Math.round(L / .09));
+        for (let q = 0; q < n; q += 2) { const t = (q + .5) / n, d = mesh(new TT.BoxGeometry(L / n * .9, .03, .05), chalk, cx(TODO[1]) + a.x + (b.x - a.x) * t, top + .012, cz(TODO[0]) - (a.y + (b.y - a.y) * t));
+          d.rotation.y = Math.atan2(b.y - a.y, b.x - a.x); d.castShadow = false; g.add(d); } }
+      // the needle with its gold thread, on its way to the last star
+      const steel = M({ color: 0xd7dde4, roughness: .18, metalness: .9 }), nd = new TT.Group();
+      const shaft = mesh(new TT.CylinderGeometry(.03, .03, 1.3, 12), steel); shaft.rotation.z = Math.PI / 2; nd.add(shaft);
+      const tip = mesh(new TT.ConeGeometry(.03, .18, 12), steel, .74, 0, 0); tip.rotation.z = -Math.PI / 2; nd.add(tip);
+      const eye = mesh(new TT.TorusGeometry(.055, .018, 8, 16), steel, -.7, 0, 0); eye.rotation.x = Math.PI / 2; nd.add(eye);
+      const ex = cx(TODO[1]) + .95, ez = cz(TODO[0]) - .9; nd.position.set(ex + .25, top + .1, ez - .02); nd.rotation.y = 2.4; g.add(nd);
+      const eyeW = new TT.Vector3(-.7, 0, 0).applyAxisAngle(new TT.Vector3(0, 1, 0), 2.4).add(nd.position);
+      const curve = new TT.CatmullRomCurve3([eyeW, new TT.Vector3(eyeW.x + .3, top + .45, eyeW.z + .4), new TT.Vector3(cx(TODO[1]) + .55, top + .25, cz(TODO[0]) - .2), new TT.Vector3(cx(TODO[1]) + .2, top + .03, cz(TODO[0]) + .05)]);
+      const th = mesh(new TT.TubeGeometry(curve, 40, .018, 6, false), M({ color: 0xe8b13a, roughness: .5 })); th.castShadow = false; g.add(th);
+      return g;
+    },
+    sumcross() {   // サムクロス (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 sum-cross board on an oak tray — slate clue
+      // blocks cut by a cream diagonal (across sums upper right, down sums lower left), cream cells with the digits written in red pencil, the
+      // grid nearly solved: one cell still empty with its 5 lifting off the board, the red pencil and a white eraser laid beside it
+      const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
+      const SOL = ['######', '###938', '##9612', '#31#59', '#9812#', '#762##'], HOLE = [3, 4];   // (atlas/historia/s/sumcross.json's board)
+      const at = (y, x) => (SOL[y] || '')[x] || '#';
+      const run = (y, x, dy, dx) => { let s = 0, n = 0; for (let i = y + dy, j = x + dx; at(i, j) !== '#'; i += dy, j += dx) { s += +at(i, j); n++; } return n > 1 ? s : 0; };
+      let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const SL = '#34405a', CR = '#fbf3df', RED = '#c8462f';
+      const paper = (c, W, H) => { for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(${rnd() < .5 ? '120,90,50' : '255,255,255'},${(rnd() * .06).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * H, 2, 2); } };
+      // the oak tray: a warm grain on a deep rim, the board sunk a little into it
+      const oak = M({ map: canvasTex('smxOak', 512, 512, (c, W, H) => { c.fillStyle = '#c08a52'; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '110,66,30' : '236,196,140'},${(.05 + rnd() * .1).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .05) * 2, W, 1 + rnd() * 2); }
+        for (let k = 0; k < 5; k++) { const x = rnd() * W, y = rnd() * H; c.strokeStyle = 'rgba(110,66,30,.18)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 26, 8, 0, 0, 7); c.stroke(); } }), roughness: .55, clearcoat: .3, clearcoatRoughness: .5, bump: false });
+      const B = N * U + 1.0; g.add(mesh(RB(B, .5, B, .22, 3), oak, 0, .25, 0));
+      const well = mesh(RB(N * U + .16, .06, N * U + .16, .08, 2), M({ color: 0x6e4a2a, roughness: .8 }), 0, .5, 0); g.add(well);
+      const H0 = .52, cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      const slateSide = M({ color: 0x2b3650, roughness: .5, clearcoat: .25 }), creamSide = M({ color: 0xeadcbc, roughness: .75 });
+      const clueTop = (a, d) => M({ map: canvasTex('smxC' + a + '-' + d, 256, 256, (c, W) => {
+        const gr = c.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#3d4a66'); gr.addColorStop(1, SL); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        for (let k = 0; k < 400; k++) { c.fillStyle = `rgba(255,255,255,${(rnd() * .05).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * W, 2, 2); }   // (slate grain)
+        c.strokeStyle = 'rgba(251,243,223,.8)'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(20, 20); c.lineTo(W - 20, W - 20); c.stroke();
+        c.fillStyle = CR; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const f = n => '700 ' + (n > 9 ? 92 : 112) + 'px Fredoka, "Arial Rounded MT Bold", sans-serif';
+        if (a) { c.font = f(a); c.fillText(String(a), W * .7, W * .3 + 6); } if (d) { c.font = f(d); c.fillText(String(d), W * .3, W * .7 + 6); } }), roughness: .45, bump: false });
+      const cellTop = v => M({ map: canvasTex('smxD' + v, 256, 256, (c, W) => { c.fillStyle = CR; c.fillRect(0, 0, W, W); paper(c, W, W);
+        if (!v) return; c.save(); c.translate(W / 2, W / 2 + 6); c.rotate((rnd() - .5) * .12);
+        c.font = 'italic 600 150px Fredoka, "Zen Maru Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = 'rgba(200,70,47,.25)'; c.fillText(String(v), 3, 3); c.fillStyle = RED; c.fillText(String(v), 0, 0); c.restore(); }), roughness: .8, bump: false });
+      const blank = M({ color: 0x2b3650, roughness: .55 });
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = at(i, j), x = cx(j), z = cz(i);
+        if (v === '#') { const a = run(i, j, 0, 1), d = run(i, j, 1, 0), h = .52;
+          g.add(mesh(RB(U - .08, h, U - .08, .16, 2), [slateSide, slateSide, a || d ? clueTop(a, d) : blank, slateSide, slateSide, slateSide], x, H0 + h / 2, z)); continue; }
+        const hole = i === HOLE[0] && j === HOLE[1], h = hole ? .26 : .4, t = mesh(RB(U - .1, h, U - .1, .16, 2), [creamSide, creamSide, cellTop(hole ? 0 : +v), creamSide, creamSide, creamSide], x, H0 + h / 2, z);
+        t.rotation.y = (rnd() - .5) * .03; g.add(t); }
+      // the missing digit: its tile lifting off, a little turned, over its empty cell
+      const hv = +at(HOLE[0], HOLE[1]), heroTop = M({ map: canvasTex('smxH' + hv, 256, 256, (c, W) => { c.fillStyle = '#d0543d'; c.fillRect(0, 0, W, W);
+        c.fillStyle = '#fff'; c.font = '700 150px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(hv), W / 2, W / 2 + 8); }), roughness: .35, clearcoat: .5, bump: false });
+      const heroSide = M({ color: 0xc8462f, roughness: .35, clearcoat: .5 });
+      const hero = mesh(RB(U - .02, .42, U - .02, .18, 3), [heroSide, heroSide, heroTop, heroSide, heroSide, heroSide], cx(HOLE[1]) + .1, H0 + 1.25, cz(HOLE[0]) - .05);
+      hero.rotation.set(.28, -.35, -.16); g.add(hero);
+      // the red pencil (hexagonal, cedar cone, red lead, gold ferrule, pink eraser), laid along the tray's front
+      const pen = new TT.Group(), part = (geo, mat, y) => { const o = mesh(geo, mat); o.position.y = y; pen.add(o); return o; };
+      part(new TT.CylinderGeometry(.17, .17, 5.2, 6), M({ color: 0xc8462f, roughness: .4, clearcoat: .45 }), 0);
+      part(new TT.CylinderGeometry(.17, .045, .66, 6), M({ color: 0xe4c08c, roughness: .8 }), -2.93);
+      part(new TT.ConeGeometry(.045, .18, 8), M({ color: 0xb8321f, roughness: .5 }), -3.35).rotation.x = Math.PI;
+      part(new TT.CylinderGeometry(.185, .185, .44, 16), M({ color: 0xd8b25a, metalness: .8, roughness: .3 }), 2.82);
+      part(new TT.CylinderGeometry(.17, .17, .38, 16), M({ color: 0xf08aa0, roughness: .7 }), 3.22);
+      pen.rotation.z = Math.PI / 2; pen.rotation.y = -.18; pen.position.set(.4, .17, B / 2 + .65); g.add(pen);
+      // a white eraser with a slate sleeve, and a few rubbings
+      const er = new TT.Group(); er.add(mesh(RB(1.3, .44, .78, .1, 2), M({ color: 0xfbfbf7, roughness: .8 }), 0, .22, 0)); er.add(mesh(RB(.82, .48, .82, .04, 1), M({ color: 0x34405a, roughness: .6 }), .16, .22, 0));
+      er.position.set(B / 2 + 1.1, 0, -1.6); er.rotation.y = .55; g.add(er);
+      const crumb = M({ color: 0xf1ece0, roughness: .9 });
+      for (let k = 0; k < 6; k++) { const c = mesh(new TT.CylinderGeometry(.05, .05, .22 + rnd() * .12, 6), crumb, B / 2 + .6 + rnd() * .9, .05, -.6 + rnd() * .8); c.rotation.set(Math.PI / 2, rnd() * 3, 0); c.castShadow = false; g.add(c); }
+      return g;
+    },
     hitofude() {   // ひとふでライン (2026-12-10, the game's neon look, as its icon in icons3d.js): the night board of a stage being played —
       // a dark glass panel with a faint dot grid in a dark glossy frame lined with a thin cyan tube, the theme's colour chip in its corner,
       // and the cat figure (hitofude/tools/shapes.js 'cat', the home screen's sample) traced in one stroke: the lines drawn so far one lit
@@ -1552,7 +1672,7 @@
     const loader = new TT.TextureLoader(), pic = (wg, id, x, y, w, h) => {
       wg.add(mesh(RB(w + .9, h + .9, .3), gold, x, y, .2));
       wg.add(mesh(new TT.PlaneGeometry(w, h), M({ color: 0xf3e9d2, roughness: .9, emissive: 0x7a6040 }), x, y, .37));
-      const t = loader.load('../images/atlas/' + id + '.webp?v=30'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
+      const t = loader.load('../images/atlas/' + id + '.webp?v=31'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
       wg.add(mesh(new TT.PlaneGeometry(w * .86, h * .86), new TT.MeshStandardMaterial({ map: t, transparent: true, roughness: .8, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: PAINT_GLOW }), x, y, .39));   // (the glow stands in for the picture lamps)
     };
     pic(back, 'chess', -13, 8.6, 5.5, 5.5); pic(back, 'go', 13, 8.6, 5.5, 5.5);

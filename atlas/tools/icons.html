@@ -54,7 +54,7 @@ Promise.all([(window.Table3D && Table3D.shanghai) ? Table3D.shanghai.ready() : P
   // ?bg=000 / ?bg=fff: a solid page colour behind the transparent canvas (a screenshot on black and one on white give back the alpha)
   if (q.get('bg')) document.body.style.background = '#' + q.get('bg').replace(/[^0-9a-f]/gi, '');
   const avm = kind === 'av' && id.match(/^(.+)-(\d)$/);
-  const g = avm ? Avatars3D.make(avm[1], +avm[2]) : kind === 'mon' ? Icons3D.MONS[id]() : kind === 'piece' ? Icons3D.PIECES[id]() : (Icons3D.ICONS[id] || Table3D.MODELS[id])(); scene.add(g);
+  const g = avm ? Avatars3D.make(avm[1], +avm[2]) : kind === 'mon' ? Icons3D.MONS[id]() : kind === 'piece' ? Icons3D.PIECES[id]() : kind === 'model' ? Table3D.MODELS[id]() : (Icons3D.ICONS[id] || Table3D.MODELS[id])(); scene.add(g);
   if (kind === 'av') kind = 'mon';
   g.rotation.y = kind === 'mon' ? (+q.get('ry') || .45) : kind === 'piece' ? (+q.get('ry') || -0.5) : Math.PI / 4;   // icons: corner-on → diamond
   // fit: bounding sphere

@@ -3,7 +3,7 @@ name: icon render tmp
 on:
   push:
     branches: [icon-render-tmp]
-    paths: [tools/dtmp/t.html, tools/daily-test-tmp.mjs, tools/icon-render-tmp.mjs, .github/workflows/icon-render-tmp.yml, atlas/icons3d.js]
+    paths: [tools/dtmp/cmp.html, tools/dtmp/sumcross-new.svg, atlas/table3d.js, tools/dtmp/t.html, tools/daily-test-tmp.mjs, tools/icon-render-tmp.mjs, .github/workflows/icon-render-tmp.yml, atlas/icons3d.js]
 permissions:
   contents: write
 jobs:
@@ -17,7 +17,7 @@ jobs:
       - run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 2
-          CHROME=$(command -v google-chrome || command -v chromium) node tools/daily-test-tmp.mjs
+          CHROME=$(command -v google-chrome || command -v chromium) node tools/icon-render-tmp.mjs
       - run: |
           git config user.name icon-render && git config user.email icon-render@users.noreply.github.com
           git add out && git commit -m "一時：描画結果" && git push origin HEAD:icon-render-tmp
