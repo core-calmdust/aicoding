@@ -20,7 +20,7 @@ const THEMES = {
   shrine: { sky: ['I', '2'], plat: ['n', 'o', 'o', 'o', 'q', 'q', 'r', '1'], node: '1', ground: ['8', 'E', '8', '9', '8', '9', '9', '2'], lad: ['r', 'o'], pole: ['E', 'D', 'F'], accent: 'o' },
   workshop: { sky: ['f', 'e'], plat: ['G', 'c', 'c', 'd', 'c', 'd', 'e', 'f'], node: 'e', ground: ['c', 'd', 'd', 'e', 'd', 'e', 'e', 'f'], lad: ['e', 'c'], pole: ['E', 'D', 'F'], accent: 'n' },
   // stage 4: the oni castle at a blood-red dusk, kawara roofs with copper-green patina (こあ 2026-12-11「ステージ4と5の雰囲気をしっかり変えて」)
-  castle: { sky: ['I', 'r'], plat: ['B', 'C', 'C', 'C', 'z', 'A', 'C', '1'], node: 'z', ground: ['8', '9', '9', '9', '9', '2', '9', '1'], lad: ['f', 'e'], pole: ['q', 'p', 'r'], accent: 'm', kawara: true, ishi: true, cloud: ['G', 'o', 'r'] },
+  castle: { sky: ['I', 'H'], plat: ['C', 'i', 'i', 'i', 'j', 'k', 'i', '1'], node: 'j', ground: ['8', '9', '9', '9', '9', '2', '9', '1'], lad: ['f', 'e'], pole: ['q', 'p', 'r'], accent: 'm', kawara: true, ishi: true, cloud: ['c', 'd', 'e'] },
   // stage 5: the Mochi King's palace on the moon itself: black sky, the Earth overhead, white jade and gold
   moon: { sky: ['0', 'I'], plat: ['7', 'm', 'D', 'D', 'E', 'E', 'n', '1'], node: 'E', ground: ['E', '8', '8', '9', '8', '9', '9', '2'], lad: ['n', 'm'], pole: ['q', 'p', 'r'], accent: 'x', regolith: true, cloud: ['D', 'm', 'n'] },
   // bonus stage: the old violet night under a big moon
@@ -120,23 +120,24 @@ function drawBackdrop(g, L, theme, stageNo) {
     for (const [x, y] of [[40, 20], [150, 30], [270, 22], [96, 120], [230, 118]]) { D.rect(x + 3, 0, 1, y, '1'); disc(x + 4, y + 8, 7, 'n'); disc(x + 4, y + 8, 5, 'm'); D.rect(x, y + 1, 9, 2, '1'); D.rect(x, y + 14, 9, 2, '1'); }
   } else if (theme === 'castle') {
     // a huge setting sun cut by bands of cloud, low on the horizon
-    disc(214, 150, 64, 'o'); disc(214, 150, 58, 'n'); disc(214, 150, 46, 'm'); disc(214, 150, 30, 'l');
-    for (const [y, h, c] of [[104, 2, 'r'], [116, 3, 'r'], [130, 4, 'o'], [144, 3, 'o'], [156, 2, 'n']]) D.rect(150, y, 130, h, c);
+    // (toned down: こあ 2026-12-11「4面がちょっとギラギラしてて見づらい」 — a dim, deep-red sun, no bright core)
+    disc(214, 160, 54, 'r'); disc(214, 160, 48, 'q'); disc(214, 160, 36, 'o');
+    for (const [y, h] of [[122, 2], [134, 3], [148, 3]]) D.rect(156, y, 118, h, 'r');
     // smoke drifting across the sky
     for (let i = 0; i < 5; i++) { const cy = 30 + i * 22, x0 = (i * 97) % W; for (let k = 0; k < 7; k++) disc((x0 + k * 11) % W, cy + (k % 3) - 1, 5 + (k % 2) * 2, i % 2 ? 'v' : 'r'); }
     // far mountains, then the town's roofs, all in silhouette against the glow
-    for (let x = 0; x < W; x++) { const h = 40 + Math.sin(x / 41) * 12 + Math.sin(x / 15) * 5; D.rect(x, H - h - 30, 1, h + 30, 'v'); }
+    for (let x = 0; x < W; x++) { const h = 40 + Math.sin(x / 41) * 12 + Math.sin(x / 15) * 5; D.rect(x, H - h - 30, 1, h + 30, 'I'); }
     for (let i = 0; i < 16; i++) { const x = i * 22 - 6 + (i % 3) * 3, y = 176 + (i * 7) % 12, w = 24 + (i % 2) * 6; for (let k = 0; k < 6; k++) D.rect(x - k, y + k, w + k * 2, 1, '1'); D.rect(x - 4, y + 6, w + 8, H - y, '1'); if (i % 3 === 1) D.rect(x + 8, y + 10, 3, 3, 'n'); }
     // the oni keep: black, gold shachihoko, every window burning
     const kx = 30;
     const roof = (x, y, w) => { for (let k = 0; k < 5; k++) D.rect(x - k, y + k, w + k * 2, 1, '1'); D.rect(x - 6, y + 5, 2, 1, 'm'); D.rect(x + w + 4, y + 5, 2, 1, 'm'); };
     D.rect(kx, 92, 56, 132, '1'); roof(kx - 4, 86, 64); D.rect(kx + 8, 62, 40, 26, '1'); roof(kx + 4, 56, 48); D.rect(kx + 16, 40, 24, 18, '1'); roof(kx + 12, 34, 32);
     D.rect(kx + 14, 30, 3, 4, 'm'); D.rect(kx + 39, 30, 3, 4, 'm'); D.px(kx + 13, 29, 'm'); D.px(kx + 42, 29, 'm');
-    for (const [x, y] of [[kx + 14, 68], [kx + 26, 68], [kx + 38, 68], [kx + 8, 102], [kx + 20, 102], [kx + 32, 102], [kx + 44, 102], [kx + 24, 44]]) { D.rect(x, y, 4, 6, 'o'); D.rect(x + 1, y + 1, 2, 4, 'l'); }
+    for (const [x, y] of [[kx + 14, 68], [kx + 26, 68], [kx + 38, 68], [kx + 8, 102], [kx + 20, 102], [kx + 32, 102], [kx + 44, 102], [kx + 24, 44]]) { D.rect(x, y, 4, 6, 'q'); D.rect(x + 1, y + 1, 2, 4, 'o'); }
     // stone base of the keep
     for (let y = 150; y < H; y += 6) for (let x = kx - 10 + ((y / 6) % 2) * 5; x < kx + 66; x += 10) { D.rect(x, y, 9, 5, '2'); D.rect(x, y, 9, 1, '9'); }
     // embers rising out of the town
-    for (let i = 0; i < 60; i++) { const x = R() * W | 0, y = 40 + R() * 150 | 0; D.px(x, y, R() < 0.3 ? 'l' : R() < 0.6 ? 'n' : 'o'); }
+    for (let i = 0; i < 26; i++) { const x = R() * W | 0, y = 40 + R() * 150 | 0; D.px(x, y, R() < 0.4 ? 'o' : 'q'); }
     // crows in the distance
     for (const [x, y] of [[120, 40], [132, 46], [146, 38], [268, 64], [280, 58]]) { D.px(x, y, '1'); D.px(x + 1, y + 1, '1'); D.px(x + 2, y, '1'); D.px(x - 1, y - 1, '1'); D.px(x + 3, y - 1, '1'); }
   } else if (theme === 'moon') {
@@ -188,9 +189,9 @@ function drawTile(g, x, y, rows, th, c, r) {
   const P = (k, px, py, w, h) => { g.fillStyle = BB.PAL[k]; g.fillRect(x + px, y + py, w || 1, h || 1); };
   if (r == null || r < 0) {
     if (th.kawara) { // kawara: two rows of round-ended tiles, a gold crest on every other end cap
-      P('z', 0, 1, 1, 4); P('z', 4, 1, 1, 4); P('B', 1, 1, 1, 3); P('B', 5, 1, 1, 3);
-      P('1', 3, 6, 2, 1); P('1', 7, 6, 1, 1); P('A', 0, 6); P('A', 4, 6);
-      if ((c & 1) === 0) P('m', 1, 6, 2, 1);
+      P('j', 0, 1, 1, 4); P('j', 4, 1, 1, 4); P('h', 1, 1, 1, 2); P('h', 5, 1, 1, 2);
+      P('1', 3, 6, 2, 1); P('1', 7, 6, 1, 1); P('k', 0, 6); P('k', 4, 6);
+      if ((c & 1) === 0) P('F', 1, 6, 2, 1);
       return;
     }
     if (th.regolith === true && rows === th.plat) { // white jade with a gold rail: a cloud scroll on every other tile
@@ -667,7 +668,7 @@ const G = {
       if (live && IN.p('a')) B.aT = S.frame;
       if (B.sink >= 9) {
         // A pressed while sinking (or just before touching down): one step higher; DOWN: the smallest; otherwise one step lower
-        const good = live && S.frame - B.aT <= 14;
+        const good = live && S.frame - B.aT <= 10;
         if (good) { B.lv = Math.min(3, B.lv + 1); Chip.sfx('spring'); this.sparkle(P.x, P.y - 4, 8); S.pops.push({ x: P.x, y: P.y - 18, t: 40, n: B.lv === 3 ? 'MAX!' : 'NICE!', c: B.lv === 3 ? 'm' : 'x' }); }
         else { B.lv = live && IN.h('d') ? 0 : Math.max(0, B.lv - 1); Chip.sfx('jump'); }
         B.aT = -99; P.st = 'air'; P.vy = -BONUS.bounce[B.lv]; P.y = BONUS.top;
@@ -678,7 +679,7 @@ const G = {
     }
     // air: gentle steering with momentum, the walls of the screen bounce her back
     const dir = live ? (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0) : 0;
-    if (dir) { P.vx = Math.max(-1.7, Math.min(1.7, P.vx + dir * 0.14)); P.face = dir; } else P.vx *= 0.96;
+    if (dir) { P.vx = Math.max(-1.5, Math.min(1.5, P.vx + dir * 0.12)); P.face = dir; } else P.vx *= 0.96;
     P.x += P.vx; if (P.x < 6) { P.x = 6; P.vx = Math.abs(P.vx) * 0.5; } if (P.x > 314) { P.x = 314; P.vx = -Math.abs(P.vx) * 0.5; }
     const wasAbove = P.y <= BONUS.top; P.vy = Math.min(5, P.vy + 0.15); P.y += P.vy;
     if (P.vy > 0 && wasAbove && P.y >= BONUS.top) {

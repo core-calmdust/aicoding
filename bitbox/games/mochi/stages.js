@@ -137,15 +137,15 @@ const STAGES = [
 // she sinks in and the next bounce goes one step higher (4 steps), miss the timing and it sinks back a step, hold DOWN for
 // the smallest. No enemies and no lives lost: fall into a pot of zenzai between the mochi or run out of time and it ends.
 const BONUS = {
-  name: 'MOCHI BOUNCE', theme: 'night', music: 'bonus', bonus: 0, throwEvery: 0, time: 2400,
+  name: 'MOCHI BOUNCE', theme: 'night', music: 'bonus', bonus: 0, throwEvery: 0, time: 1800,
   start: [20, 24], perch: [18, 6], build: [],
   top: 196,                                                   // the resting top of the mochi cushions
-  pads: [[8, 88, 'D', 'E'], [124, 196, 's', 't'], [232, 312, 'g', 'h']],   // x from, x to, colour, shade: plain, sakura, yomogi
+  pads: [[8, 72, 'D', 'E'], [132, 188, 's', 't'], [248, 312, 'g', 'h']],   // x from, x to, colour, shade: plain, sakura, yomogi
   bounce: [4.0, 5.2, 6.2, 7.0],                               // launch speed per step (apex: feet at about 143 / 106 / 68 / 33)
   // dango rows: [feet y, x…] — the lowest row is on every bounce, each row above needs one more step
   rows: [
     [150, 28, 48, 68, 140, 160, 180, 252, 272, 292],
-    [114, 16, 44, 72, 106, 132, 160, 188, 214, 248, 276, 304],
+    [114, 16, 44, 76, 102, 132, 160, 188, 218, 244, 276, 304],
     [78, 30, 62, 94, 128, 160, 192, 226, 258, 290],
     [44, 48, 84, 120, 160, 200, 236, 272],
     [28, 140, 180],
