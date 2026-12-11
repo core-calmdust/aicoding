@@ -74,3 +74,11 @@ BITBOX ARCADE の1本。ぺったんたん！（games/mochi、品質基準）の
 
 - 前作と同じ：EASY（敵が遅い・1周エンド・コンティニュー2回）／NORMAL（コンティニュー最大2回）／ARCADE（コンティニューなし・からかさおばけ）／TUTORIAL。スコア表は tatan・tatan-easy・tatan-arcade。
 - チュートリアル9レッスン：歩く→ジャンプ→つた→2本のつた→飛びうつり→うんてい→ブランコ→果物落とし→月の餅。
+
+## 8. 筐体の印刷物（cab/）
+
+- `cab/art.js`（window.TATAN_ART）：前作の絵（games/mochi/cab/art.js の MOCHI_ART。games.js でこちらより先に読む）に、続編の絵を足す：2本のつたに片手片足ずつでつかまるツキミ（pyonClimb。つたは絵の幅260の x=52・208、cabinet.js が後ろに長く描く）、クモのぶらりん、結び目、大杵、止まり木。
+- `cab/cabinet.js`（window.TATAN_CAB）：左カード（ロゴ・VINE CLIMBER・月とつたを登るツキミ・あそびかた3つ・そうさ・2本のつたのコツ・左右ループ・料金）、右カード（クロバネと止まり木・妖怪4種＋あおべえ・得点表・餅大王と大杵）、マーキー（つたのカーテン、左にツキミ、右にクロバネとぶらりん）、側面（川から月までねじれて伸びる月見のつた、つたの実の団子と果物、月に餅大王の影、印は「蔓」）、パネル（手前のふちにつた）。14言語。
+- ロゴは前作の跳ねる文字をつたの緑に（「たたん」は前作の桃色、「！」は金）、文字の下につた、最初の字から若葉。ゲームのタイトル画面はこれをパレットに落として使う（game.js dotLogo）。
+- 印刷フォントは 'PT Dela'／'PT Round'（`python3 tools/bitbox-cabfont.py <Dela Gothic One> <M PLUS Rounded 1c ExtraBold> tatan`、TX を変えたら作り直す）。確認ページ `cab/_cab.html?l=ja`（&v=other でマーキー・側面・パネル）。
+- 筐体の色は cabinet3d.js の THEMES.tatan：竹の緑 #1e6b45 × 月の金 #ffcf3a。
