@@ -1,5 +1,5 @@
 /* =====================================================================
-   Agon — portal skin (agon/?skin=atlas)
+   Agon — portal skin (board/agon/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, online,
    lessons, openings, puzzles, review / analysis, the coach…). This file:
      • draws one of six 3D boards with one of six sets of pieces (atlas/models/agon.js; Table3D.BOARDS / PIECES.agon), picked

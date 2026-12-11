@@ -1113,7 +1113,7 @@ function tourPage(id, spec, o) {
 const tourRead = (id, html) => ({ id, title: () => t('tr.' + id + '.t'), body: () => t('tr.' + id + '.b').split('\n').map(x => `<p>${x}</p>`).join(''), html });
 const tourPic = (spec, o) => { const keep = E.rule; E.setRule('std'); const h = `<div class="tour-pic">${miniSVG(spec, Object.assign({ cls: '', rule: 'std' }, o || {}))}</div>`; E.setRule(keep); return h; };
 // page 1: what the game is (history / how to win / culture), read only — common spec
-const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/agon.webp?v=3', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
+const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/agon.webp?v=3', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const RING1 = E.INNER.map(E.sqName);
 const arrow = (a, ng) => { const x = a.slice(); if (ng) x.ng = true; return x; };
 const TOUR_PAGES = [
@@ -2363,7 +2363,7 @@ function ugRec() {
   const st = statusAt(moves.length), res = st.over ? (st.winner === P1 ? '1-0' : st.winner === P2 ? '0-1' : '1/2-1/2') : '*';
   const tk = recordText().split(' ');
   const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, q = v => String(v || '?').replace(/["\\]/g, '');
-  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/agon"]\n[Date "${date}"]\n[White "${q(playerName(P1))}"]\n[Black "${q(playerName(P2))}"]\n[Result "${res}"]\n[Variant "${gv}"]\n\n${tk.concat([res]).join(' ')}\n`;
+  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/board/agon"]\n[Date "${date}"]\n[White "${q(playerName(P1))}"]\n[Black "${q(playerName(P2))}"]\n[Result "${res}"]\n[Variant "${gv}"]\n\n${tk.concat([res]).join(' ')}\n`;
 }
 async function ugDiagram(mode) {
   const RX = RecordExport, S = 46, B = S * 11.6, pos = posAt(cur).pos;

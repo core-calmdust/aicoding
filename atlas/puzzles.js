@@ -357,8 +357,8 @@
     for (let i = 0; i < 45; i++) { const ch = b[i]; if (ch !== 'w' && ch !== 'b') continue; const r = (i / 9) | 0, c = i % 9; o += `<circle cx="${X(c)}" cy="${Y(r)}" r="3.6" fill="${ch === 'w' ? '#f8f1e2' : '#2a1d14'}" stroke="${ch === 'w' ? '#8a7356' : '#0b0705'}" stroke-width=".6"/>`; }
     return o + '</svg>';
   };
-  // agon (2026-11-27 担当F): an agon/puzzles.json spec { b: 91 chars '.wWbB' (+ 'xXyY' captured), side } — the hexagon of 91 cells
-  // (agon/engine.js: rows r = -5…5, q across), the board turned for Black to move (as the 3D table); queens are hexagons, captured
+  // agon (2026-11-27 担当F): an board/agon/puzzles.json spec { b: 91 chars '.wWbB' (+ 'xXyY' captured), side } — the hexagon of 91 cells
+  // (board/agon/engine.js: rows r = -5…5, q across), the board turned for Black to move (as the 3D table); queens are hexagons, captured
   // pieces have a red rim
   window.AtlasMini.agon = spec => {
     const b = String(spec && spec.b || ''), fl = spec && spec.side === 2, k = 7, S = Math.sqrt(3) / 2, cell = [];
@@ -865,16 +865,16 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'fa:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/g-crab.webp',
   };
-  /* ---------- agon (2026-11-27 担当F): agon/puzzles.json ("win within N": the queen on the throne ringed by her six guards, the
-     opponent defends with its most stubborn reply — x2, w3 … b5; agon/app.js puzzleMove), the full game's records
+  /* ---------- agon (2026-11-27 担当F): board/agon/puzzles.json ("win within N": the queen on the throne ringed by her six guards, the
+     opponent defends with its most stubborn reply — x2, w3 … b5; board/agon/app.js puzzleMove), the full game's records
      'aicoding-agon-puzzles' { '<theme>-<j>': stars }. Texts: agon/i18n-ag*.js (a sandbox); on the 3D table キンダイスン's words
-     (atlas/games/agon-pz.js AtlasAgonPz, the board facts agon/pzwhy.js). Checked by tools/lesson-verify-agon.js. ---------- */
+     (atlas/games/agon-pz.js AtlasAgonPz, the board facts board/agon/pzwhy.js). Checked by tools/lesson-verify-agon.js. ---------- */
   BOOK.agon = {
-    url: '../agon/puzzles.json?v=5', KEY: 'aicoding-agon-puzzles', LAST: 'aicoding-agon-pz-last', data: null, I: null,
+    url: '../board/agon/puzzles.json?v=5', KEY: 'aicoding-agon-puzzles', LAST: 'aicoding-agon-pz-last', data: null, I: null,
     ICO: { Step: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', End: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../agon/i18n-ag.js?v=2lv'), ld('../agon/i18n-ag-more.js?v=2lv-l14n')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/agon/i18n-ag.js?v=2lv'), ld('../board/agon/i18n-ag-more.js?v=2lv-l14n')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -2483,12 +2483,12 @@
       pz().mark([[E.mTo(r), 'hl']]);
       say(ugT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    /* アゴンのパズル (2026-11-27 担当F; = agon/app.js puzzleMove): "win within N" — the queen on the throne, her six guards round
+    /* アゴンのパズル (2026-11-27 担当F; = board/agon/app.js puzzleMove): "win within N" — the queen on the throne, her six guards round
        it. The winning moves are the engine's duelGood (the 2D asks the same, in the engine worker). The common rule of every 詰め
        problem: nothing is judged on the way — after a winning move the defender answers with its most stubborn reply (duelReply, as
        the 2D) and the player goes on; the result shows when the game is won, or once the win can no longer be reached: after a move
        off the solution the defender's reply (the same duelReply) is played, marked red, and キンダイスン says what is on the board
-       (agon/pzwhy.js facts, the 2D's: wEmpty · wLastQ · wLastG · wLose · wTookQ · wTookG · wReloc · wBlock · wRun · wPass —
+       (board/agon/pzwhy.js facts, the 2D's: wEmpty · wLastQ · wLastG · wLose · wTookQ · wTookG · wReloc · wBlock · wRun · wPass —
        tools/lesson-verify-agon.js ⑦⑧). The right move is never shown by itself (「答え」). */
     const AGP = () => window.AtlasAgonPz, AGW = () => window.AgonPzWhy;
     const agN = {};
@@ -2522,7 +2522,7 @@
       if (r !== E.PASS) Z.mark([[E.mTo(r), 'hl']]);
       say(agT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function agAuto(p) {   // 答え: the solver's line for both sides (agon/app.js pzAnswer)
+    async function agAuto(p) {   // 答え: the solver's line for both sides (board/agon/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(agT(p, 'pz.showing'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -3253,7 +3253,7 @@
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)))].map(q => [q, 'ring'])); say(faT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'ag') {   // 1) the idea (agon/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
+      if (p.kind === 'ag') {   // 1) the idea (board/agon/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(agT(p, 'pz.hint1', { n: left })); return; }

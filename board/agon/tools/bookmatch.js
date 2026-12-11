@@ -10,7 +10,7 @@ const path = require('path'), fs = require('fs');
 const DIR = path.join(__dirname, '..');
 const E = require(path.join(DIR, 'engine.js'));
 if (!isMainThread) {
-  const { emuWorker } = require('../../shared/tools/workeremu.js');
+  const { emuWorker } = require('../../../shared/tools/workeremu.js');
   const A = emuWorker(path.join(DIR, 'engine.js'), '?book=' + workerData.bookV), B = emuWorker(path.join(DIR, 'engine.js'));   // A: with the book, B: without
   const ms = workerData.ms;
   parentPort.on('message', async j => {

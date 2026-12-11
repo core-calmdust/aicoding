@@ -3,19 +3,19 @@
 アゴンAIの評価関数に、自己対局で学習した小さなネットワークの「補正」を足すための一式です。
 先生は**サイトのアゴンAI自身**（`core.c` の αβ＋手作りの評価）です。外部のエンジンは使いません。
 自己対局の各局面について「探索した値」と「その対局の勝敗」を記録し、手作りの評価のずれ（特に「大きく有利と言いながら引き分けになる」局面）を学習で直します。
-ネットの形・入力は `agon/MODEL_CARD.md`「学習した評価」を見てください。
+ネットの形・入力は `board/agon/MODEL_CARD.md`「学習した評価」を見てください。
 
 ## 使い方
 
 ```bash
 cd ~/Documents/GitHub/aicoding
-bash agon/tools/nnue/run.sh
+bash board/agon/tools/nnue/run.sh
 ```
 
 データを外付けディスクに置くとき（パスに空白があっても大丈夫）:
 
 ```bash
-WORK="/Volumes/Orico A 8TB/agon-nnue" bash agon/tools/nnue/run.sh
+WORK="/Volumes/Orico A 8TB/agon-nnue" bash board/agon/tools/nnue/run.sh
 ```
 
 自動で次の順に進みます。途中で止めても（Ctrl+C）、もう一度同じコマンドを実行すれば続きから進みます。
@@ -43,7 +43,7 @@ WORK="/Volumes/Orico A 8TB/agon-nnue" bash agon/tools/nnue/run.sh
 ## 設定（任意）
 
 ```bash
-POS=10000000 NK=30 JOBS=10 bash agon/tools/nnue/run.sh
+POS=10000000 NK=30 JOBS=10 bash board/agon/tools/nnue/run.sh
 ```
 
 | 変数 | 既定 | 内容 |
@@ -64,17 +64,17 @@ POS=10000000 NK=30 JOBS=10 bash agon/tools/nnue/run.sh
 周回の例（2周）:
 
 ```bash
-ROUNDS=2 WORK="/Volumes/Orico A 8TB/agon-nnue" bash agon/tools/nnue/run.sh
+ROUNDS=2 WORK="/Volumes/Orico A 8TB/agon-nnue" bash board/agon/tools/nnue/run.sh
 ```
 
 ## 終わったら
 
-`作業フォルダ/adopt/net.js` ができていたら、それを `agon/net.js` に置き換えるだけでAIが学習した評価に切り替わります
-（`agon/engine.js` が `net.js` を読み、空でなければ局面数・時間で考えるレベル（Lv.12〜23・レート戦・PRO）と分析・ヒント・コーチの評価に補正が入ります。深さで決める Lv.1〜11 は今のまま）。
-置き換えたら `agon/engine.js` の `importScripts('net.js?v=N')` の N を1つ上げてください（ブラウザのキャッシュ）。
+`作業フォルダ/adopt/net.js` ができていたら、それを `board/agon/net.js` に置き換えるだけでAIが学習した評価に切り替わります
+（`board/agon/engine.js` が `net.js` を読み、空でなければ局面数・時間で考えるレベル（Lv.12〜23・レート戦・PRO）と分析・ヒント・コーチの評価に補正が入ります。深さで決める Lv.1〜11 は今のまま）。
+置き換えたら `board/agon/engine.js` の `importScripts('net.js?v=N')` の N を1つ上げてください（ブラウザのキャッシュ）。
 
 Claude に頼む場合は、`adopt/net.js`・`adopt/net.bin`・`adopt/vals.txt`・`adopt/check.log`・`r*/train.log` の最後の数行を渡してください。
-`node agon/tools/nnue/check_net.js net.bin vals.txt net.js` で WebAssembly の値の一致を確かめ、レベル表（局面数の Lv.12〜18、時間の Lv.19〜23）を測り直して調整します。
+`node board/agon/tools/nnue/check_net.js net.bin vals.txt net.js` で WebAssembly の値の一致を確かめ、レベル表（局面数の Lv.12〜18、時間の Lv.19〜23）を測り直して調整します。
 
 ## ファイル
 
@@ -82,8 +82,8 @@ Claude に頼む場合は、`adopt/net.js`・`adopt/net.bin`・`adopt/vals.txt`�
 |---|---|
 | `run.sh` | 全部まとめて実行 |
 | `nn.c` | `nn selfplay`（自己対局と記録：序盤2〜8手（配置ルールはもっと長く）は深さ2で最善から80以内の手からランダム、その後30手までは時々（1割）深さ3で最善から40以内の別の手）、`nn train`（学習）、`nn match`（対局：`n=30,net=1` のように局面数（千）・`t=`ミリ秒・ネットの有無）、`nn check`（固定局面の値：`check_net.js` で WebAssembly と照合）、`nn speed`（評価と探索の速さ）、`nn tojs`（`net.js` の書き出し）、`nn zero`（補正0のネット：確認用）、`nn depth`（深さ固定の局面数：探索の実験用） |
-| `geo.h` | 盤の形・ハッシュの鍵・初期配置・盤の12の対称（`node agon/tools/nnue/gen_geo.js` で作り直す。Node がなくても run.sh は動く） |
-| `check_net.js` | `node agon/tools/nnue/check_net.js net.bin vals.txt [net.js]`：ネイティブと wasm（core-wasm.js・core_mt.wasm）で値が全部同じか、engine.js がその net.js を読んで指せるか |
+| `geo.h` | 盤の形・ハッシュの鍵・初期配置・盤の12の対称（`node board/agon/tools/nnue/gen_geo.js` で作り直す。Node がなくても run.sh は動く） |
+| `check_net.js` | `node board/agon/tools/nnue/check_net.js net.bin vals.txt [net.js]`：ネイティブと wasm（core-wasm.js・core_mt.wasm）で値が全部同じか、engine.js がその net.js を読んで指せるか |
 | `../../core.c` | 評価（`evaluatePL` の最後に `nnOut`）・ネットの読み込み（`nn_load`）・`nn_use` |
 
 記録の形式（1局面 56バイト）：盤 46バイト（1マス4ビット：駒 0〜4 ＋ 捕まった印 8）、手持ち（白 | 黒 << 4）、手番（0 白・1 黒）、手数 u16、探索の値 int16（手番から、約100＝1手）、勝敗 int8（手番から +1／0／−1）、ルール（0 標準・1 配置）、予備2バイト。

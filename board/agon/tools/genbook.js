@@ -13,7 +13,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const path = require('path'), fs = require('fs');
 const DIR = path.join(__dirname, '..');
 if (!isMainThread) {
-  const { emuWorker } = require('../../shared/tools/workeremu.js');
+  const { emuWorker } = require('../../../shared/tools/workeremu.js');
   const ask = emuWorker(path.join(DIR, 'engine.js'));
   parentPort.on('message', async j => {
     const r = await ask({ type: 'analyze', start: null, moves: j.moves, time: j.ms, rule: j.rule });

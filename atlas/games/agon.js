@@ -1,11 +1,11 @@
 /* =====================================================================
    Agon (Queen's Guard, London 1842) on the portal.
-   · The board card (levels, sides, modes): Lv.1 … Lv.20, ratings = the game's RT_LV (agon/app.js).
+   · The board card (levels, sides, modes): Lv.1 … Lv.20, ratings = the game's RT_LV (board/agon/app.js).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D table itself with the full game's rules and AI —
-     ../agon/engine.js on the page (steps along a ring or one ring inwards, the queen alone on the throne, the
+     ../board/agon/engine.js on the page (steps along a ring or one ring inwards, the queen alone on the throne, the
      sandwich capture, relocating captured pieces — the queen anywhere but the throne, guards to the edge —,
      the throne win, guards round an empty throne lose, threefold repetition, the move cap) and the same file
-     as a Worker (levels 1..20), asked as agon/app.js asks it.
+     as a Worker (levels 1..20), asked as board/agon/app.js asks it.
      Input as on the page: tap a piece, then a cell it can reach; a captured piece must be moved on first (tap it,
      then any lit cell — when only one is waiting it is picked for you).
      ctx.mode 'pvp': two players take turns on one device (White first, at the bottom).
@@ -15,7 +15,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../agon/', VER = '?v=12-nn2-bk1';   // same file / version as agon/index.html → shared cache
+  const BASE = '../board/agon/', VER = '?v=12-nn2-bk1';   // same file / version as board/agon/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.AgonEngine) return Promise.resolve(window.AgonEngine);
@@ -276,7 +276,7 @@
       refresh(); legal = pos.moves(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; showMarks(); next(); }, wait + 200);
     }
-    /* ---------- puzzle mode (ctx.pz, 2026-11-27 担当F): a position from agon/puzzles.json, no AI; atlas/puzzles.js judges each move
+    /* ---------- puzzle mode (ctx.pz, 2026-11-27 担当F): a position from board/agon/puzzles.json, no AI; atlas/puzzles.js judges each move
        (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver is the game's own exact one (engine.js duelGood /
        duelReply, the 2D's requests 'duel' / 'duelReply') in the engine worker. Marks: cells [i, 'ok'|'ng'|'hl'|'ring'] or a whole
        move { m, cls } (a ring where it starts, a disc where it lands). ---------- */

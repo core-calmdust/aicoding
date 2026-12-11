@@ -4265,7 +4265,7 @@ const ugolki = () => require('./lesson-verify-ugolki.js').verify().out.map(o => 
 // (2026-11-25 担当D) fanorona on the 3D table: the puzzles (8 themes, the 2D shares them) — tools/lesson-verify-fanorona.js
 // (2026-11-27 担当E) and its lessons listed on the 3D (atlas/ls-fanorona.js READY) — tools/lesson-verify-fanorona-ls.js (the lines recounted on the board)
 const fanorona = () => require('./lesson-verify-fanorona.js').verify().out.map(o => ({ step: o.theme, q: o.q, msg: o.msg })).concat(require('./lesson-verify-fanorona-ls.js').verify().out.map(o => ({ step: o.id, q: o.q, msg: o.msg })));
-// (2026-11-27 担当F) agon: the puzzles (7 themes, 2D agon/app.js puzzleMove) — tools/lesson-verify-agon.js (exact solver, ①〜⑨)
+// (2026-11-27 担当F) agon: the puzzles (7 themes, 2D board/agon/app.js puzzleMove) — tools/lesson-verify-agon.js (exact solver, ①〜⑨)
 // (2026-11-27 担当F) and its lessons listed on the 3D (atlas/ls-agon.js READY) — tools/lesson-verify-agon-ls.js (the facts recounted on the board)
 const agon = () => require('./lesson-verify-agon.js').verify().out.map(o => ({ step: o.theme, q: o.q, msg: o.msg })).concat(require('./lesson-verify-agon-ls.js').verify().out.map(o => ({ step: o.id, q: o.q, msg: o.msg })));
 // (2026-11-27 担当D) latrunculi: the puzzles (5 themes, 2D board/latrunculi/app.js puzzleMove) — tools/lesson-verify-latrunculi.js (exact solver, ①〜⑨)

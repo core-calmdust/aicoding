@@ -6,7 +6,7 @@
 const E = require('../engine.js'); E.setRule('std');
 const TXT = require('./op_text.js');
 const path = require('path');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 const LANGS = ['ja', 'en', 'zh', 'ko', 'es', 'fr', 'pt', 'de', 'hi', 'ar', 'ru', 'zh-TW', 'id', 'tr'];
 const L = (k, v) => { const o = TXT[k]; const r = {}; for (const l of LANGS) { let s = (o[l] || o.en); if (v) s = s.replace(/\{(\w+)\}/g, (_, y) => { const x = v[y]; return x && typeof x === 'object' ? (x[l] || x.en) : x; }); r[l] = s; } return r; };
 let seed = 1842; const rand = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };   // mulberry32

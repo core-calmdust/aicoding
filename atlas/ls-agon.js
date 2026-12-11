@@ -1,8 +1,8 @@
 /* =====================================================================
    Agon — the lessons on the 3D table (atlas/lessons3d.js DATA.agon, 2026-11-27 担当F).
-   agon/lessons.json (the same file as the 2D lessons, progress the full game's 'aicoding-agon-lessons' { id: { best, clear } }),
+   board/agon/lessons.json (the same file as the 2D lessons, progress the full game's 'aicoding-agon-lessons' { id: { best, clear } }),
    told by キンダイスン (Goldpup, the guide of atlas/rules/agon.js and the 3D puzzles atlas/games/agon-pz.js).
-   Every reason is a fact of the board, read by agon/ls-facts.js (the 2D and tools/lesson-verify-agon-ls.js read the same):
+   Every reason is a fact of the board, read by board/agon/ls-facts.js (the 2D and tools/lesson-verify-agon-ls.js read the same):
    b_step  — a step along the same ring (not inwards) / a step inwards that the enemy's next move sandwiches (the gold move) /
              the one step inwards after which nothing of yours can be sandwiched;
    b_throne — a guard's move (only the queen may go onto the throne) / a step of the queen along her ring / a step of the queen
@@ -167,8 +167,8 @@
   }
   const fill0 = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => v[k] !== undefined ? v[k] : m);
   const loadJs = (u, ok) => ok() ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = u; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
-  const engine = () => (typeof window !== 'undefined' && window.AgonEngine) || (typeof require === 'function' ? require('../agon/engine.js') : null);
-  const facts = () => (typeof window !== 'undefined' && window.AgonLsFacts) || (typeof require === 'function' ? require('../agon/ls-facts.js') : null);
+  const engine = () => (typeof window !== 'undefined' && window.AgonEngine) || (typeof require === 'function' ? require('../board/agon/engine.js') : null);
+  const facts = () => (typeof window !== 'undefined' && window.AgonLsFacts) || (typeof require === 'function' ? require('../board/agon/ls-facts.js') : null);
   // the words for move u (lang ja: キンダイスン's; else the 2D words, the moves named by their marks). tx: the 2D text getter, V: the voice
   function words(id, P, u, lang, tx, V, last, fill) {
     const E = engine(), F = facts(); E.setRule('std');
@@ -187,8 +187,8 @@
       LKEY: 'aicoding-agon-lessons', data: null, I: null, JA, READY,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../agon/lessons.json?v=14'), ld('../agon/i18n-ag.js?v=2lv-ls6-f3-d4-f4'), ld('../agon/i18n-ag-more.js?v=2lv-l14n-ls6-f3-d4-f4'),
-          loadJs('../agon/engine.js?v=12-nn2-bk1', () => !!window.AgonEngine).then(() => loadJs('../agon/ls-facts.js?v=11', () => !!window.AgonLsFacts))])
+        return this.p || (this.p = Promise.all([getJ('../board/agon/lessons.json?v=14'), ld('../board/agon/i18n-ag.js?v=2lv-ls6-f3-d4-f4'), ld('../board/agon/i18n-ag-more.js?v=2lv-l14n-ls6-f3-d4-f4'),
+          loadJs('../board/agon/engine.js?v=12-nn2-bk1', () => !!window.AgonEngine).then(() => loadJs('../board/agon/ls-facts.js?v=11', () => !!window.AgonLsFacts))])
           .then(([d, a, b]) => { const w = { I18N: { ja: {}, en: {} } }; for (const src of [a, b]) try { new Function('window', 'I18N', src)(w, w.I18N); } catch (e) { console.warn('[lessons3d] agon texts', e); }
             this.I = w.I18N; this.data = d; return this; })
           .catch(e => { this.p = null; throw e; }));
@@ -219,7 +219,7 @@
         return { id, title: T('title'), intro: ja ? JA.intro[id] : T('intro'), ramp: null, RU: () => '', probs,
           save: pts => { const pr = J(this.LKEY, {}), o = pr[id] || { best: 0, clear: false }, pass = pts >= 75; pr[id] = { best: Math.max(o.best || 0, pts), clear: !!o.clear || pass }; put(this.LKEY, pr); return pass; } };
       },
-      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= agon/app.js problemPoints: a move in ok is right)
+      points(P, u) { return P.ok.includes(u) ? 20 : 0; },   // (= board/agon/app.js problemPoints: a move in ok is right)
       introPos(c) { const s = this.data.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: P.s.side, lock: true } } : null; },
     };
     return D;
@@ -227,7 +227,7 @@
   // (tools/lesson-verify-agon-ls.js) the words for every move in every language, as the 3D says them (line k of each list)
   let I18N = null;
   function sayText(id, P, u, lang, k) {   // k: every list says its line k (mod its length)
-    if (!I18N && typeof require === 'function') { const fs = require('fs'), path = require('path'), w = { I18N: { ja: {}, en: {} } }; for (const f of ['i18n-ag.js', 'i18n-ag-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(__dirname, '../agon', f), 'utf8'))(w, w.I18N); I18N = w.I18N; }
+    if (!I18N && typeof require === 'function') { const fs = require('fs'), path = require('path'), w = { I18N: { ja: {}, en: {} } }; for (const f of ['i18n-ag.js', 'i18n-ag-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(__dirname, '../board/agon', f), 'utf8'))(w, w.I18N); I18N = w.I18N; }
     const tx = (k, l, v) => { let x = I18N[l] && I18N[l][k]; if (x === undefined) x = I18N.en[k]; return fill0(x || '', v || {}); };
     const V = { v: list => list[(k || 0) % list.length] };
     return words(id, P, u, lang, tx, V, false, fill0).html;
