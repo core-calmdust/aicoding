@@ -99,7 +99,7 @@
       // the music (2026-12-11 ユーザー「モグラのBGMをこれにしてください」: フレンチカンカン, molereversi/snd/bgm.mp3, looped) — loaded when
       // a game opens, on from the 「スタート！」 to the end; it fades out and holds its place while the window is away (the game
       // pauses then too: shared/focusgate.js), and starts again from there
-      bgmLoad() { const c = ac(); if (!c || bgmBuf) return; bgmBuf = 'loading'; fetch(new URL('../molereversi/snd/bgm.mp3?v=1', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { bgmBuf = b; if (bgmOn) this.bgmPlay(); }).catch(() => { bgmBuf = null; }); },
+      bgmLoad() { const c = ac(); if (!c || bgmBuf) return; bgmBuf = 'loading'; fetch(new URL('../molereversi/snd/bgm.mp3?v=2', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { bgmBuf = b; if (bgmOn) this.bgmPlay(); }).catch(() => { bgmBuf = null; }); },
       bgmStart() { bgmOn = true; bgmAt = 0; this.bgmPlay(); },
       bgmPlay() {
         const c = ac(); if (!c || !bgmOn || !bgmBuf || bgmBuf === 'loading' || bgmSrc || away()) return;
