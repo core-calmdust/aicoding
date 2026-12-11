@@ -596,22 +596,12 @@ play_step:
   cmp #84
   bcs @mn
   ; pb: x0 = P.x - 3, x1 = P.x + 3, y0 = P.y - 11, y1 = P.y - 1 against [m.x + 2, m.x + 22) x [m.y - 22, m.y)
+  ; x: P.x + 3 > m.x + 2 and P.x - 3 < m.x + 22  <=>  0 <= P.x - m.x < 25 (one unsigned compare; the old two-step
+  ; test lost the borrow of its first subtraction and hit Pyon anywhere left of a mortar on its floor)
   lda p_x+1
-  clc
-  adc #3
   sec
   sbc mal_x,x
-  sec
-  sbc #3
-  bcc @mn                 ; x1 <= m.x + 2
-  lda mal_x,x
-  clc
-  adc #22
-  sta t0
-  lda p_x+1
-  sec
-  sbc #3
-  cmp t0
+  cmp #25
   bcs @mn
   lda p_y+1
   sec
