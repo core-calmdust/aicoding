@@ -927,7 +927,7 @@ function shareResult(R0) {
   if (R0.mode === 'daily') { tag = `${t('d.title')} · ${md(R0.date)}`; sub = `${t('d.' + R0.tier)} · ${S}`; line = `${T} ${md(R0.date)} ${t('d.' + R0.tier)} ⚡${rays(R0.r)} ⏱${fmt(R0.ms)} ${st}`; }
   else { tag = `LEVEL ${R0.l + 1}${has('lv.' + (R0.l + 1)) ? ' · ' + t('lv.' + (R0.l + 1)) : ''}`; sub = `STAGE ${R0.l + 1}-${R0.s + 1} · ${S}`; line = `${T} LEVEL ${R0.l + 1}-${R0.s + 1} ⚡${rays(R0.r)} ⏱${fmt(R0.ms)} ${st}`; }
   let av = ''; try { const h = M && M.avatarHtml ? M.avatarHtml() : ''; av = h || ''; /* (an <svg>, or a character bust's <img>: ShareCard draws either) */ } catch (e) {}
-  ShareCard.open({ id: 'neonmirror', lang: LANG, color: '#a3248f', color2: '#f6e8f4', brandColor: '#7d1c6e', pic: '../images/atlas/neonmirror.webp', game: T, tag, head: time, sub, name: DB.name || '', avatar: av,
+  ShareCard.open({ id: 'neonmirror', lang: LANG, color: '#a3248f', color2: '#f6e8f4', brandColor: '#7d1c6e', pic: '../../images/atlas/neonmirror.webp', game: T, tag, head: time, sub, name: DB.name || '', avatar: av,
     text: line, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'neon-mirrors.png', brand: 'CALMDUST COLLECTION', toast: s => (document.body.dataset.screen === 'play' ? tip(s, 2000) : toastHome(s)) });
 }
 document.addEventListener('click', e => {

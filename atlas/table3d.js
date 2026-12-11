@@ -1344,7 +1344,7 @@
       // dark glass tiles in a glossy frame lined with a magenta neon tube, the 24 emitters round it (a shot's number where it went
       // in and came out, the way-out ones lit in the beam's colour, the unused ones dark with an arrow), the four pieces shown
       // (a mirror ＼ and ／, a half mirror, a pink mirror) and every shot's beam lit, the one that met the pink mirror turning pink.
-      // (the outcomes are the game's own: neonmirror/engine.js on the rules course's last box, 11 ＼ · 25 half ／ · 31 ／ · 32 pink ＼,
+      // (the outcomes are the game's own: puzzle/neonmirror/engine.js on the rules course's last box, 11 ＼ · 25 half ／ · 31 ／ · 32 pink ＼,
       // shots 18 13 15 11 0 3 5; 2026-12-09 the one-way mirror joins: 17 ＼ silvered on its upper face, and shot 21 runs through its
       // clear back straight across)
       const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .62, W = F + 2.5;

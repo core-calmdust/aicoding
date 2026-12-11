@@ -144,7 +144,7 @@ for (const m of rsrc.matchAll(/\bT\('([a-z][\w.]*[a-zA-Z0-9])'/g)) ok(keys.has(m
   LANGS.forEach(l => { Object.keys(RW.ja).forEach(k => ok(RW[l] && RW[l][k], `rules words ${l}: ${k}`)); Object.keys(RU.ja).forEach(k => ok(RU[l] && RU[l][k], `rules ui ${l}: ${k}`));
     ok(/\{m\}/.test(RW[l].f1k), `rules words ${l}: f1k counts {m}`); }); }
 // ---- 新しい駒の日 (2026-12-11): every box of daily-var.js has one answer, its piece and the tier's par; the next year's piece days all find a box
-{ const V = require(path.join(__dirname, '..', 'daily-var.js')), DV = require('../../shared/dailyvar.js'), PLAN = [{ from: '2026-12-12', m: ['s', 'c', 'o'], h: ['c', 'o'] }];
+{ const V = require(path.join(__dirname, '..', 'daily-var.js')), DV = require('../../../shared/dailyvar.js'), PLAN = [{ from: '2026-12-12', m: ['s', 'c', 'o'], h: ['c', 'o'] }];
   const has = { s: P => P.split, c: P => P.colour, o: P => P.oneway }, band = { m: [8, 11], h: [10, 13] }; let n = 0;
   ok(/m: \['s', 'c', 'o'\], h: \['c', 'o'\]/.test(fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8')), 'daily-var: the plan is app.js DVAR_PLAN');
   ['m', 'h'].forEach(k => Object.keys(V[k]).forEach(r => V[k][r].forEach((row, i) => { const [a, par] = row.split(':'), P = E.parse({ w: V.n, h: V.n, a: a.split(',').map(x => x.split('.').map(Number)), par: +par });
