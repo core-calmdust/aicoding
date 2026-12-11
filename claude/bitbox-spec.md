@@ -15,8 +15,10 @@
 
 - `index.html`：ヘッダー、`#hall`（`canvas#gl`＝3D筐体、`#scr`＝くっきり描くゲーム画面、`#pad`＝スマホの十字キーとAB、`#ov`＝メニュー）。
 - `js/core.js`（`window.BB`：パレット・フォント・描画・入力・乱数・記録）、`js/chip.js`＋`js/chip-worklet.js`（音源とMML）、`js/cabinet3d.js`（`window.Cab`）、`js/i18n.js`（筐体まわりの文言14言語）、`js/app.js`（ホール：配置・メニュー・セーブ・ループ）。
-- ゲームは `games/<id>/`（sprites・physics・stages・music・game など）。`BB.add(game)`。いまは `mochi`（ぺったんたん！ / PETTANTAN! – Dango Collector）の1本。
-- JS/CSS を変えたら index.html の `?v=` を上げる（ワークレットは `BB_CHIP_WORKLET` の `?v=`）。
+- ゲームは `games/<id>/`（sprites・physics・stages・music・game など）。`BB.add(game)`。
+- 複数ゲーム（2026-12-11）：1ページ1本。`js/games.js` の `BB_LIST=[{id, ori:'yoko'|'tate', title, files:[...]}]` が収録一覧とローダー。`?g=<id>`（無ければ最後に遊んだもの `bitbox-last`、それも無ければ先頭）のファイルだけを順に読み、最後に app.js。切り替えはページの読み直し：ホール（筐体の前）では左右の ◀ ▶ と ←→、どこからでもヘッダーのゲーム一覧（プレイ中はセーブを聞く）。新作は games/<id>/ を作り games.js に1行足すだけ。
+- ゲームオブジェクトに app.js が求めるもの：mochi と同じ id・w・h・boot・step・draw・logo・attractState・selectMode・playing・canSave・snapshot・restore・S（mode・sid）・onStart/onEnd/lang、加えて `music={insts,songs,sfx}`（必須）、`resumeSong(S)`（つづきからの曲）、`cab`（印刷物、任意。MOCHI_CAB と同じ形、無ければ簡易版）、`saveLabel(S)`（任意）、`padLabels={a,b}`（スマホのボタン名の i18n キー、既定 jump/fan）、`howKeys(touch)`（? の操作一覧 [[キー, i18nキー]]、任意）、`i18n={ja:{...},en:{...}}`（BB_I18N に混ぜる）、`noPause`・`noPauseMenu`（START でポーズしない mode、任意）、チュートリアル（tutInfo・tutLines・startTutorial）は任意。
+- JS/CSS を変えたら `?v=` を上げる：共通は index.html、ゲームのファイルと app.js は games.js（ワークレットは `BB_CHIP_WORKLET` の `?v=`）。
 - 記録：localStorage `bitbox-v2`（`set`＝音・CRT、`scores.<id>`＝ベスト10）。あそびかた既読 `bitbox-howto-<id>`。
 
 ## 2. ビジュアルフォーマット（全ゲーム共通・必須）
@@ -58,7 +60,7 @@
 - MML：`o > < l` 音符 `+ # -`、`r ^ & @楽器 v q k p y ~深さ,速さ [ : ]n $マクロ L`（ループ点）、`=MIDI番号`、`#周期`（ノイズ）。ドラム行はキット文字 `k s S h H o c t u T x`（`+` で重ねる）。効果音の長さはフレーム。
 - 検査：`node tools/bitbox-music-check.js <id> [曲] [秒]`（全チャンネルの長さ一致・ループ点が小節線・効果音のコンパイル。曲名を渡すと /tmp に WAV を書く）。
 - AudioContext とワークレットはページを開いたときに作り、タイトル曲（OP）を予約する。ブラウザが自動再生を許すとき（Chrome でこのサイトを操作したあと等）はすぐ鳴り、許さないとき（初回・Safari 等）は最初のクリック・タップ・キー（pointerdown・keydown・touchend・click）の中で resume して、その操作で鳴り始める。鳴らせない間はスタートの案内の下に「♪ クリック・タップ・キーで音が出ます」（i18n sndTap、14言語）を出す（こあ 2026-12-11「ゲームを読み込んだときにOP曲が流れない」。前は最初の操作で作っていたので、最初のタップがモード選択に入ると OP が一度も鳴らなかった）。
-- 筐体が立っているホール（view 'show'）では曲を鳴らさない。筐体を選ぶ（クリック・タップ・START／A）と画面へ寄り、タイトル画面（アトラクトの最初から）が出て、カメラが着いたところで OP が始まる（こあ 2026-12-11「筐体を選択したら画面が拡大して、タイトル画面が出て、音楽がなる」）。そこから START／A でモード選択。ポーズの「ゲームをやめる」でホールへ戻ると無音。3D のない環境は最初から画面の前なので、ページを開いたときから OP（上の行）。app.js approach()・wantOP。
+- 筐体が立っているホール（view 'show'）では曲を鳴らさない。筐体を選ぶ（クリック・タップ・START／A）と画面へ寄り、タイトル画面（アトラクトの最初から）が出て、カメラが着いたところで OP が始まる（こあ 2026-12-11「筐体を選択したら画面が拡大して、タイトル画面が出て、音楽がなる」）。そこから START／A でモード選択。ポーズの「ゲームをやめる」でホールへ戻ると無音。3D のない環境は最初から画面の前なので、ページを開いたときから OP（上の行）。app.js approach()・wantOP。タイトル画面（画面の前、ゲーム外）で X（うちわボタン、パッドは X／Y、スマホは B）か Esc を押すとホールへ戻る（こあ 2026-12-11）。core.js は Esc を START に割り当てているので、タイトルの前だけ app.js が capture で先に受けて止める。スタートの案内に「Esc／X／B 筐体から離れる」（i18n back、14言語）。
 - プチプチ対策（こあ 2026-12-11「サウンドがプチプチいうことがある（曲の切れ目とか？）」）：2A03 の出力は片側にしか振れないので、曲を切ったり音量を段で変えると直流の段差になり、出力のフィルタでプチッと鳴る。そこで3つ直した。
   - 曲の切れ目（stop・次の曲・ジングルの終わり）では、直前の出力との差を dcm が受け持ち、約8msで0に戻す。
   - 音量×フェード×効果音中のダッキングは、1サンプルごとに滑らかに変える（gS）。前は60Hzごとの段だった。

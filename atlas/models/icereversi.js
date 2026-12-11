@@ -1,7 +1,7 @@
 /* =====================================================================
    カーリングリバーシ (Curling Reversi) on the 3D table — a slab of ice, 8 × 8 cells, floating in a basin of water.
    The flicked discs glide on the ice; a disc pushed over the edge drops into the water and is gone (board/icereversi/engine.js).
-   Four boards (Table3D.BOARDS.icereversi, chosen in the portal's 盤 row), each the 2D page's slab (../icereversi/img/bd-*.webp,
+   Four boards (Table3D.BOARDS.icereversi, chosen in the portal's 盤 row), each the 2D page's slab (../board/icereversi/img/bd-*.webp,
    its field cropped) in a basin of its own:
    · 'rink'    (the default) a white-lacquered indoor basin with a blue cap rail, navy water; matte reversi discs
    · 'lake'    a night lake: the dark clear ice with its cracks and bubbles, a snowy shore round black water; discs of polished

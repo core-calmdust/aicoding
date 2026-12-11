@@ -1320,32 +1320,33 @@ const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 // 高画質モード (2026-12-03): smoother light on the board; on by default on a PC, off on a phone (lighter there), a switch in the settings
 function hqOn() { return DB.hq != null ? !!DB.hq : !matchMedia('(hover: none) and (pointer: coarse)').matches; }
 function openSettings() {
-  const sw = (k, on) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
-  openModal(`<h3>${esc(t('s.title'))}</h3>
-    ${M && M.hasSkins ? `<div class="srow"><span>${esc(M.hsT('title'))}</span><button type="button" class="btn ghost sm" id="sSkin">${esc(M.hsT('pick'))}</button></div>` : ''}
-    ${isPhone() ? '' : `<div class="srow"><span>${esc(t('s.sound'))}</span>${sw('snd', DB.snd)}</div>`}
-    <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
-    <div class="srow"><span>${esc(t('s.lp'))}</span><span class="segs" id="sLp">${[[260, 's.lp1'], [340, 's.lp2'], [460, 's.lp3']].map(([v, k]) => `<button type="button" data-v="${v}" class="${(DB.lp || 340) === v ? 'on' : ''}">${esc(t(k))}</button>`).join('')}</span></div>
-    <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
-    <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
-    <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
-    ${syncBox()}
-    ${(() => { const T = tapLog.slice(-30); if (!T.length) return '';   // (2026-12-06) the taps, for a report
+  const sw = (k, on) => `<button type="button" class="sxsw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
+  // (2026-12-11 ユーザー「設定パネルのデザイン性が貧弱（他のパズルゲームも）」) the puzzles' shared two-pane settings (AxBook.settings)
+  const r = (ic, k, c) => ({ ic, l: t(k), c });
+  // (2026-12-06) the taps and what went wrong, for a report: under the boxes, only when there are any
+  const logs = [
+    (() => { const T = tapLog.slice(-30); if (!T.length) return '';   // (2026-12-06) the taps, for a report
       const txt = T.slice().reverse().map(x => `${x.t} ${x.pt} ${x.on} (${x.x},${x.y}) up${x.up} click${x.click} sy${x.sy} scroll-${x.sinceScroll}ms hl${x.hl} ${x.scr}/${x.tab}${x.after ? ' → ' + x.after.scr + '/' + x.after.tab : ''} vv${x.vv} st${x.hs}`).join('\n');
-      return `<details class="serr"><summary>${esc(t('s.taplog'))} (${T.length})</summary><p>${esc(t('s.errhow'))}</p><pre id="sTapTxt">${esc(txt)}</pre><div class="serrb"><button type="button" class="btn ghost sm" id="sTapCopy">${esc(t('s.errcopy'))}</button></div></details>`; })()}
-    ${(() => { let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) {} if (!L.length) return '';   // (2026-12-06) what went wrong, for the next report
+      return `<details class="serr"><summary>${esc(t('s.taplog'))} (${T.length})</summary><p>${esc(t('s.errhow'))}</p><pre id="sTapTxt">${esc(txt)}</pre><div class="serrb"><button type="button" class="btn ghost sm" id="sTapCopy">${esc(t('s.errcopy'))}</button></div></details>`; })(),
+    (() => { let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) {} if (!L.length) return '';   // (2026-12-06) what went wrong, for the next report
       const txt = L.slice().reverse().map(x => `${x.t} [${x.w}] ${x.m}${x.s ? '\n  ' + x.s : ''}${x.v ? '\n  v' + x.v : ''}`).join('\n');
-      return `<details class="serr"><summary>${esc(t('s.errlog'))} (${L.length})</summary><p>${esc(t('s.errhow'))}</p><pre id="sErrTxt">${esc(txt)}</pre><div class="serrb"><button type="button" class="btn ghost sm" id="sErrCopy">${esc(t('s.errcopy'))}</button><button type="button" class="btn ghost sm" id="sErrClear">${esc(t('s.errclear'))}</button></div></details>`; })()}
-    <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
+      return `<details class="serr"><summary>${esc(t('s.errlog'))} (${L.length})</summary><p>${esc(t('s.errhow'))}</p><pre id="sErrTxt">${esc(txt)}</pre><div class="serrb"><button type="button" class="btn ghost sm" id="sErrCopy">${esc(t('s.errcopy'))}</button><button type="button" class="btn ghost sm" id="sErrClear">${esc(t('s.errclear'))}</button></div></details>`; })()].join('');
+  AxBook.settings({ open: openModal, $, $$, esc, lang: () => LANG, game: t('title'), title: t('s.title'), av: () => M ? M.avatarHtml() : LINE_AV, motif: 'hive', groups: [
+      { k: 'look', rows: [M && M.hasSkins ? { ic: 'skin', l: M.hsT('title'), id: 'sSkin', btn: true, skin: true } : null] },
+      { k: 'play', rows: [Object.assign(r('press', 's.lp', `<span class="sxseg" id="sLp">${[[260, 's.lp1'], [340, 's.lp2'], [460, 's.lp3']].map(([v, k]) => `<button type="button" data-v="${v}" class="${(DB.lp || 340) === v ? 'on' : ''}">${esc(t(k))}</button>`).join('')}</span>`), { wide: true }), r('auto', 's.auto', sw('auto', DB.auto))] },
+      { k: 'sound', rows: [isPhone() ? null : r('snd', 's.sound', sw('snd', DB.snd)), r('vib', 's.vib', sw('vib', DB.vib))] },
+      { k: 'gen', rows: [{ ic: 'lang', l: t('s.lang'), id: 'sLang', btn: true, attrs: ' aria-haspopup="dialog"', val: `<b lang="${LANG}">${LNAME[LANG]}</b>` }, r('name', 's.name', `<input class="sxin" id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}" enterkeyhint="done">`), { sync: syncBox() }] }],
+    foot: logs ? `<div class="stlogs">${logs}</div>` : '' });
   wireSync();
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
   $$('#sLp button').forEach(b => { b.onclick = () => { DB.lp = +b.dataset.v; save(); $$('#sLp button').forEach(x => x.classList.toggle('on', x === b)); }; });
-  $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
+  $$('#mBody .sxsw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') openLevel(curLevel); });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
   { const tc = $('#sTapCopy'); if (tc) tc.onclick = () => { try { navigator.clipboard.writeText($('#sTapTxt').textContent).then(() => toastHome(t('s.errcopied')), () => {}); } catch (e) {} }; }
   { const cp = $('#sErrCopy'), cl = $('#sErrClear'); if (cp) cp.onclick = () => { const s = $('#sErrTxt').textContent; try { navigator.clipboard.writeText(s).then(() => toastHome(t('s.errcopied')), () => {}); } catch (e) {} }; if (cl) cl.onclick = () => { try { localStorage.removeItem(ERRK); } catch (e) {} const d = cl.closest('details'); if (d) d.remove(); }; }
-  $('#sClose').onclick = () => { nm.onchange(); closeModal(); };
+  let nmT = 0; nm.oninput = () => { clearTimeout(nmT); nmT = setTimeout(() => nm.onchange(), 700); };   // (no 閉じる button now: the × may close it first)
+  nm.onkeydown = e => { if (e.key === 'Enter') nm.blur(); };
 }
 
 // ---- Google連携 (2026-12-02, like まいにち数独): the shared Atlas account (shared/atlas-account.js) keeps this game's saves, the

@@ -2220,25 +2220,34 @@ function hbList() {
   return MODE === 'speed' ? ['', ...sp, ...th] : ['', ...th, ...(SPD ? ['speedway', ...sp] : [])];
 }
 function openSettings() {
-  const items = [['clean', 'set.clean'], ['hl', 'set.hl'], ['timer', 'set.timer'], ['flick', 'set.flick'], ['sound', 'set.sound'], ['vib', 'set.vib'], ['motion', 'set.motion']];
+  // (2026-12-11 ユーザー「設定パネルのデザイン性が貧弱（他のパズルゲームも）」) the puzzles' shared two-pane settings (AxBook.settings):
+  // 見た目・あそび・音と振動・全般 の箱、色タイルのアイコンと説明。スイッチは行ぜんたいのボタン（.str[data-k]、押すと .on）
+  const IC = { clean: 'clean', hl: 'hl', timer: 'timer', flick: 'flick', sound: 'snd', vib: 'vib', motion: 'motion' };
   const tods = ['auto', 'day', 'eve', 'night'];
   const LN = { ja: '日本語', en: 'English', zh: '简体中文', 'zh-TW': '繁體中文', ko: '한국어', es: 'Español', fr: 'Français', pt: 'Português', de: 'Deutsch', ru: 'Русский', tr: 'Türkçe', id: 'Indonesian', hi: 'हिन्दी', ar: 'العربية' };
-  $('#setBody').innerHTML = `<button class="set langset" id="sLang" aria-haspopup="dialog"><span class="lbl"><b>${esc(t('set.lang'))}</b></span><span class="lval"><b lang="${LANG}">${LN[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>`
-    + `<div class="set" style="flex-wrap:wrap"><span class="lbl"><b>${esc(t('set.tod'))}</b><small>${esc(t('set.tod.d'))}</small></span><span class="seg" id="todSeg">${tods.map(k => `<button data-k="${k}" class="${DB.set.tod === k ? 'on' : ''}">${esc(t('tod.' + k))}</button>`).join('')}</span></div>`
-    + (SSK ? `<div class="set" style="flex-wrap:wrap"><span class="lbl"><b>${esc(SharedCharsI18n.t('sk.tab.sk', LANG))}</b><small>${esc(SharedCharsI18n.t('sk.note', LANG))}${skinWorn() ? ' — ' + esc(SSK.name(skinWorn(), LANG)) : ''}</small></span><button class="btn sm" id="skPick">${esc(SharedCharsI18n.t('sk.picker', LANG))}</button></div>` : '')
-    + items.map(([k, l]) => `<button class="set ${DB.set[k] ? 'on' : ''}" data-k="${k}"><span class="lbl"><b>${esc(t(l))}</b><small>${esc(t(l + '.d'))}</small></span><span class="sw"></span></button>`).join('')
-    + syncSection() + `<button class="set" id="setName"><span class="lbl"><b>${esc(t('prof.edit'))}</b><small>${esc(DB.prof.name || '—')}</small></span></button><button class="danger" id="resetAll">${esc(t('set.reset'))}</button>`;
-  $$('#todSeg button').forEach(b => b.onclick = () => { DB.set.tod = b.dataset.k; persist(); $$('#todSeg button').forEach(x => x.classList.toggle('on', x === b)); applyTod(); SFX.tap(); });
-  $$('#setBody .set[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; DB.set[k] = !DB.set[k]; if (k === 'sound') saveSitePref(); b.classList.toggle('on', DB.set[k]); persist(); applySettings(); render(); SFX.tap(); });
+  const tg = (k, l) => ({ ic: IC[k], l: t(l), d: t(l + '.d'), btn: true, cls: DB.set[k] ? 'on' : '', attrs: ` data-k="${k}" role="switch" aria-checked="${!!DB.set[k]}"`, c: '<span class="sxsw"><i></i></span>' });
+  AxBook.settings({ open: axOpen, $: ax$, $$: ax$$, esc, lang: () => LANG, game: t('title'), title: t('set.title'), av: () => iconSvg(DB.prof.ch, { still: true }), motif: 'sudoku', groups: [
+      { k: 'look', rows: [
+        { ic: 'tod', l: t('set.tod'), d: t('set.tod.d'), wide: true, c: `<span class="sxseg" id="todSeg">${tods.map(k => `<button type="button" data-k="${k}" class="${DB.set.tod === k ? 'on' : ''}">${esc(t('tod.' + k))}</button>`).join('')}</span>` },
+        SSK ? { ic: 'skin', l: SharedCharsI18n.t('sk.tab.sk', LANG), d: SharedCharsI18n.t('sk.note', LANG), id: 'skPick', btn: true, skin: true } : null,
+        tg('motion', 'set.motion')] },
+      { k: 'play', rows: [tg('clean', 'set.clean'), tg('hl', 'set.hl'), tg('timer', 'set.timer'), tg('flick', 'set.flick')] },
+      { k: 'sound', rows: [tg('sound', 'set.sound'), tg('vib', 'set.vib')] },
+      { k: 'gen', rows: [
+        { ic: 'lang', l: t('set.lang'), id: 'sLang', btn: true, attrs: ' aria-haspopup="dialog"', val: `<b lang="${LANG}">${LN[LANG]}</b>` },
+        { ic: 'name', l: t('prof.edit'), id: 'setName', btn: true, val: esc(DB.prof.name || '—') },
+        { sync: syncSection() }] }],
+    foot: `<button type="button" class="danger" id="resetAll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10.2 10.5v5.4M13.8 10.5v5.4"/></svg>${esc(t('set.reset'))}</button>`, tap: () => SFX.tap() });
+  ax$$('#todSeg button').forEach(b => b.onclick = () => { DB.set.tod = b.dataset.k; persist(); ax$$('#todSeg button').forEach(x => x.classList.toggle('on', x === b)); applyTod(); SFX.tap(); });
+  ax$$('.axset .sxr[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; DB.set[k] = !DB.set[k]; if (k === 'sound') saveSitePref(); b.classList.toggle('on', DB.set[k]); b.setAttribute('aria-checked', DB.set[k]); persist(); applySettings(); render(); SFX.tap(); });
   wireSync();
-  const skp = $('#skPick'); if (skp) skp.onclick = () => { closeModals(); setTimeout(() => SSK.openPicker(Object.assign(skinCtx(), { onClose: () => {} })), 60); };
-  $('#sLang').onclick = () => { SFX.tap(); langPick(LN, l => {
+  const skp = ax$('#skPick'); if (skp) skp.onclick = () => { closeModals(); setTimeout(() => SSK.openPicker(Object.assign(skinCtx(), { onClose: () => {} })), 60); };
+  ax$('#sLang').onclick = () => { SFX.tap(); langPick(LN, l => {
     LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (_) {}
-    applyI18n(); route(); $('#mSet').classList.add('on'); openSettings(); // re-render the page underneath, keep the dialog open
+    applyI18n(); route(); const m = $('#mAx'); if (m) m.classList.add('on'); openSettings(); // re-render the page underneath, keep the dialog open
   }); };
-  $('#setName').onclick = () => { closeModals(); setTimeout(() => openName(!DB.prof.name), 60); };
-  $('#resetAll').onclick = () => { if (confirm(t('set.reset.q'))) { localStorage.removeItem(STORE); DB = load(); persist(true); closeModals(); go(''); } };
-  openModal('mSet');
+  ax$('#setName').onclick = () => { closeModals(); setTimeout(() => openName(!DB.prof.name), 60); };
+  ax$('#resetAll').onclick = () => { if (confirm(t('set.reset.q'))) { localStorage.removeItem(STORE); DB = load(); persist(true); closeModals(); go(''); } };
 }
 // the language list (the portal's style): a popup over the settings, two columns of cards, the native name over "JA · Japanese"
 const LEN = { ja: 'Japanese', en: 'English', zh: 'Chinese', 'zh-TW': 'Chinese', ko: 'Korean', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ru: 'Russian', tr: 'Turkish', id: 'Indonesian', hi: 'Hindi', ar: 'Arabic' };

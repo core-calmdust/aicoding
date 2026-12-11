@@ -19,6 +19,7 @@
 .include "game.s"
 .include "draw.s"
 .include "hud.s"
+.include "bands.s"
 .include "flow.s"
 .include "bonus.s"
 .include "save.s"

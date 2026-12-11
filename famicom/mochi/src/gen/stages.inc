@@ -150,7 +150,7 @@ stg2_obj:
   .byte 20, 17
   .byte 24, 17
   .byte 30, 17
-  .byte 5, 12
+  .byte 6, 12
   .byte 11, 12
   .byte 16, 12
   .byte 21, 12
@@ -220,12 +220,12 @@ stg3_obj:
   .byte 0  ; springs: x, y
   .byte 0  ; clouds: x0, y0, range x, range y, width, step lo, step hi
   .byte 28  ; dango: column, row
-  .byte 2, 27
+  .byte 1, 27
   .byte 6, 27
   .byte 14, 27
   .byte 18, 27
   .byte 23, 27
-  .byte 28, 27
+  .byte 30, 27
   .byte 3, 22
   .byte 8, 22
   .byte 11, 22
@@ -326,10 +326,10 @@ stg4_obj:
   .byte 13, 19
   .byte 16, 19
   .byte 19, 19
-  .byte 6, 17
+  .byte 5, 17
   .byte 11, 17
   .byte 21, 17
-  .byte 25, 17
+  .byte 26, 17
   .byte 1, 12
   .byte 4, 12
   .byte 10, 12
@@ -410,7 +410,7 @@ stg5_obj:
   .byte 18, 27
   .byte 20, 27
   .byte 27, 27
-  .byte 2, 22
+  .byte 1, 22
   .byte 6, 22
   .byte 9, 22
   .byte 14, 22
@@ -420,16 +420,16 @@ stg5_obj:
   .byte 30, 22
   .byte 1, 17
   .byte 5, 17
-  .byte 9, 17
+  .byte 10, 17
   .byte 14, 17
-  .byte 22, 17
+  .byte 21, 17
   .byte 26, 17
   .byte 30, 17
   .byte 4, 12
   .byte 7, 12
   .byte 12, 12
   .byte 16, 12
-  .byte 20, 12
+  .byte 22, 12
   .byte 25, 12
   .byte 27, 12
   .byte 10, 7

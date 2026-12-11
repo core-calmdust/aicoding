@@ -1,0 +1,15 @@
+/* PETTANTAN! (Mega Drive) — music and sound effects (YM2612 + SN76489, the Z80 plays the drum samples). */
+#ifndef SND_H
+#define SND_H
+#include "md.h"
+enum { SFX_JUMP, SFX_LAND, SFX_CLIMB, SFX_FAN, SFX_STUN, SFX_KICK, SFX_EFALL, SFX_DIE, SFX_ONEUP, SFX_ITEM, SFX_SPRING, SFX_THROW,
+       SFX_BONK, SFX_WARN, SFX_MOVE, SFX_SELECT, SFX_COIN, SFX_PAUSE, SFX_TICK, SFX_MOON, SFX_DOOR, SFX_DANGO0, N_SFX = SFX_DANGO0 + 12 };
+void snd_init(void);
+void snd_vblank(void);           /* called every V-blank */
+void snd_play(u8 song);          /* MU_* (stages.h) */
+void snd_stop(void);
+void snd_sfx(u8 id);
+void snd_tempo(u16 t256);        /* 256 = normal */
+void snd_pause(u8 on);
+u8 snd_playing(void);
+#endif

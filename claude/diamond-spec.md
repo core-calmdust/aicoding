@@ -43,7 +43,7 @@ URL: https://core-calmdust.github.io/aicoding/board/diamond/ （大百科 id `di
   - 2026-11-30（2回目）：遠目でも見分けられるように、ウォールナット＝明るい暖かい茶色と杢の光の帯、黒檀＝マカッサル黒檀の太い茶の縞（側面も）と淡く光る白蝶貝の陣地、黒曜石＝真っ黒な面に明るい金の格子（全面）と銀の光の帯。手吹きガラス＝透過（transmission）・屈折率1.52・厚みで色が付く（attenuation）・中の羽根と小さな気泡が屈折して見える。軽量モード（lite）は従来の半透明。
 - 卓で遊ぶ：`atlas/games/diamond.js`（`Atlas3D.diamond`）。カードの「ルールと人数」＝国際2/3/4/6人・日本式3/2人・15個2人・スーパー2/3人（sizes 2,3,4,6,13,12,22,32,33）。AI戦（あなたは赤）とみんなで対戦。選んだ駒は浮いてゆっくり回る、跳びは放物線＋転がり＋着地の光の輪、連続ジャンプは音程が上がる、ゴールが埋まると光が走る、勝つとゴールの駒が順に跳ねる。
 - ルールコース：`atlas/rules/diamond.js`、案内役は**ホシアナ**（Starhole、av/starhole-1：体そのものが星の盤の穴で、頭にビー玉をのせている。`atlas/avatars/boss/diamond.js` の `AtlasBoss3D.guide`。2026-12-05 にビーダマライムから交代、ヒストリアの案内役も同じ）。11ステップ（あいさつ・ゴール・1歩・跳ぶ・連続・どの色も・上がり・居座り・王駒・人数・対局へ）、14言語、正解で自動で次へ。
-- 読み込み：`atlas/lazy.js` の `diamond`（../diamond/i18n.js・engine.js、models・games・rules）。サムネイル `atlas/img/board-diamond-*`・`boardic-diamond-*`・`pc3-diamond-*`（`atlas/tools/dmpiece.html` で撮影）。アイコン `images/atlas/diamond.webp`（icons3d.js `diamond`）、トップ `images/icons/diamond.svg`。
+- 読み込み：`atlas/lazy.js` の `diamond`（../board/diamond/i18n.js・engine.js、models・games・rules）。サムネイル `atlas/img/board-diamond-*`・`boardic-diamond-*`・`pc3-diamond-*`（`atlas/tools/dmpiece.html` で撮影）。アイコン `images/atlas/diamond.webp`（icons3d.js `diamond`）、トップ `images/icons/diamond.svg`。
 
 ## AIの段差（計測、作業機 Node・2コア）
 - 2026-11-30（2回目）：上位が深さ6〜7で頭打ちだった原因は**探索の遅さ**（約8万局面/秒：手をオブジェクトで作る・盤の複製・Map の置換表）。Lv.17 が深さ5、Lv.22 でも深さ6（5秒）しか読めず、時間を増やしても深さが変わらないため段差が出なかった。評価の粗さ・置換表・手の順も見直したが、効いたのは速さ（上の `searchFast`）。

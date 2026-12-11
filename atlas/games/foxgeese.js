@@ -90,7 +90,7 @@
     document.head.appendChild(s);
   }
   // the sides' icons (../board/foxgeese/img/ic-fox.svg · ic-goose.svg: the full game's turn icons) in the HUD and the side pulldown
-  const ICON = c => `../foxgeese/img/ic-${c === 1 ? 'fox' : 'goose'}.svg`;
+  const ICON = c => `../board/foxgeese/img/ic-${c === 1 ? 'fox' : 'goose'}.svg`;
   const DK = [1, 2].map(c => `background:url(${ICON(c)}) center/contain no-repeat;border-radius:0;box-shadow:none`);
   // the card's side choice (atlas/app.js: adapter.sideOpts / optInfo icon): your side and who moves first — 1 狐・先手 (the default) ·
   // 3 狐・後手 · 2 ガチョウ・後手 · 4 ガチョウ・先手 (1 / 2 keep their old meaning: the fox moves first)

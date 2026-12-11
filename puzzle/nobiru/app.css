@@ -3134,3 +3134,40 @@ html body .drk{min-height:209px}   /* 今日のランキング（5位まで）�
 @media (max-width:760px) and (max-height:500px) and (orientation:landscape){
   html body .hfr.is-board:not(.is-intro):not(.is-fin):not(#z){grid-template-rows:auto minmax(0,1fr) auto auto;overflow-y:visible}
 }
+/* 設定（2026-12-11 ユーザー「設定パネルのデザイン性が貧弱（他のパズルゲームも）」）：ほかのパズルの2ペインの設定をドット絵で。
+   左にアナゴンと「設定」・種類（見た目・あそび・音と振動・全般）、右に種類ごとのドット枠の箱（ドットのタイル・名前・スイッチ）。スマホは縦に積む */
+.nset .axtl .nsum{display:block;font:400 12px/1.25 'DotGothic16','Jost',sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nset .axtab.on .nsum{color:color-mix(in srgb,var(--pc) 70%,var(--text))}
+.nset .nsb{padding-top:4px}
+.nset .nsg+.nsg{margin-top:20px}
+.nset .nsg .phd{margin-bottom:8px}
+.nset .nsc{border-style:solid;border-width:0;border-image:var(--bxt) 4 fill / 12px / 0 stretch;padding:6px 8px}
+html body .nset .nsr{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:58px;padding:8px 8px;margin:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:start;color:var(--text);font:inherit;cursor:default}
+html body .nset .nsr+.nsr{background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 30%,transparent) 50%,transparent 0) top left/8px 3px repeat-x}
+html body .nset .nsr.swrow,html body .nset button.nsr{cursor:pointer}
+@media (hover:hover){html body .nset :is(.nsr.swrow,button.nsr):hover{background-color:color-mix(in srgb,var(--pc) 7%,transparent)}}
+html body .nset button.nsr:active{background-color:color-mix(in srgb,var(--pc) 12%,transparent)}
+.nset .nsr>.ptile{width:32px;height:32px}.nset .nsr>.ptile svg{width:20px;height:20px}
+.nset .nsl{flex:1;min-width:0;font:400 16px/1.35 'DotGothic16','Jost',sans-serif;letter-spacing:.02em}
+.nset .nsx{flex:none;display:flex;align-items:center;gap:8px;min-width:0;max-width:60%}
+.nset .nsv{min-width:0;font:400 14px/1.2 'DotGothic16','Jost',sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nset .nsimg{flex:none;width:40px;height:40px;object-fit:contain;image-rendering:pixelated}
+.nset .nsch{flex:none;width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2.6;stroke-linecap:square}
+[dir=rtl] .nset .nsch{transform:scaleX(-1)}
+html body .nset .nsr input{width:200px;max-width:100%}
+.nset .nsr.wide{flex-wrap:wrap;row-gap:10px}
+.nset .nsr.wide>.nsx{flex-basis:100%;max-width:none;padding-inline-start:44px}
+.nset .nssy{align-items:flex-start}
+.nset .nssb{flex:1;min-width:0}
+html body .nset .nssb>.ssync{margin:0;padding:0;border:0;background:none;border-radius:0}
+.nset .nssb b{font:400 16px/1.35 'DotGothic16','Jost',sans-serif}
+@media (max-width:899px){
+  .nset .axtl b{display:block;font-size:12px}.nset .axtl .nsum{display:none}
+  .nset .axmain{padding-top:6px}
+  html body .nset .nsr{gap:10px;min-height:52px;padding:7px 4px}
+  .nset .nsl{font-size:15px;min-width:5em}
+  .nset #sSkin .nsv{display:none}
+  .nset .nsr.wide>.nsx{padding-inline-start:0}
+  .nset .aqseg{width:100%}.nset .aqseg button{flex:1;min-width:0}
+  html body .nset .nsr input{width:150px}
+}

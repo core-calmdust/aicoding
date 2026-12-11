@@ -1266,11 +1266,16 @@ async function openRank(tab = 'p') {
 }
 // --- settings
 function openSettings() {
-  const sw = (k, l) => `<label class="sw"><span>${esc(t(l))}</span><input type="checkbox" data-k="${k}" ${DB.set[k] ? 'checked' : ''}><i></i></label>`;
+  // (2026-12-11 ユーザー「設定パネルのデザイン性が貧弱（他のパズルゲームも）」) the puzzles' shared two-pane settings (AxBook.settings),
+  // in this game's comic look (.axcomic). The switches stay checkboxes (data-k, onchange); the language picker moves into its row
+  const sw = k => `<label class="sxsw"><input type="checkbox" data-k="${k}" ${DB.set[k] ? 'checked' : ''} aria-label="${esc(t('set.' + k))}"><i></i></label>`;
   const cur = document.body.dataset.skin;
-  const skinPick = `<h3 class="mh3">${esc(t('set.skin'))}</h3><div class="skins">${SKINS.map(k => `<button class="skin ${k === cur ? 'on' : ''}" data-skin="${k}"><span class="sw4" data-s="${k}"><i></i><i></i><i></i><i></i></span><b>${skinLbl(k)}</b></button>`).join('')}</div>`;
-  const body = modal(`<h2 class="mh">${esc(t('set.title'))}</h2>${sw('snd', 'set.snd')}<div class="sw lrow"><span>${esc(t('set.lang'))}</span><span id="langSlot"></span></div>${skinPick}${sw('anim', 'set.anim')}${sw('emb', 'set.emb')}${syncSection()}
-    <div class="mbtns"><button class="btn" id="setTut">${esc(t('set.tut'))}</button><button class="btn" id="setReset">${esc(t('set.reset'))}</button></div>`);
+  const skinPick = `<div class="skins">${SKINS.map(k => `<button class="skin ${k === cur ? 'on' : ''}" data-skin="${k}"><span class="sw4" data-s="${k}"><i></i><i></i><i></i><i></i></span><b>${skinLbl(k)}</b></button>`).join('')}</div>`;
+  const body = AxBook.settings({ open: (h, cls) => modal(h, cls + ' mwide'), $, $$, esc, lang: () => lang, game: t('title') + ' POP!', title: t('set.title'), av: () => picHTML(), motif: 'pop', cls: 'axcomic', groups: [
+      { k: 'look', rows: [{ ic: 'palette', l: t('set.skin'), full: true, c: skinPick }, { ic: 'fx', l: t('set.anim'), c: sw('anim') }, { ic: 'mark', l: t('set.emb'), c: sw('emb') }] },
+      { k: 'sound', rows: [{ ic: 'snd', l: t('set.snd'), c: sw('snd') }] },
+      { k: 'gen', rows: [{ ic: 'lang', l: t('set.lang'), c: '<span id="langSlot"></span>' }, { sync: syncSection() }] }],
+    foot: `<button class="btn" id="setTut">${esc(t('set.tut'))}</button><button class="btn" id="setReset">${esc(t('set.reset'))}</button>` }) || $('#modalBody');
   { const slot = $('#langSlot'), ls = $('#langSel'); if (slot && ls) { ls.value = lang; slot.append(ls.closest('.lsel') || ls); } }
   $$('[data-k]', body).forEach(c => c.onchange = () => {
     DB.set[c.dataset.k] = c.checked ? 1 : 0;

@@ -16,14 +16,17 @@ function setup(players) {
   const run = (sec) => { for (let t = 0; t < sec; t += 1 / 60) rules.tick(1 / 60); };
   const ev = e => { rules.event(Object.assign({ t: world.t }, e)); };
   const plunge = () => { ev({ type: 'plunge', k: .8 }); };
+  // a ball into the dome: one of the playfield's balls drops into the scoop (as the physics would), then its switch
+  const dome = () => { const b = world.balls.find(q => q.mode === 'pf'); if (b) { b.mode = 'held'; b.held = 'scoop'; T.scoops[0].held.push(b); } ev({ type: 'sw', dev: 'scoop', id: 'scoop' }); };
   const drainAll = () => { world.balls.forEach(b => { b.mode = 'gone'; ev({ type: 'drain', ball: b.id }); }); world.balls.length = 0; };
-  return { T, world, A, rules, C, run, ev, plunge, drainAll };
+  return { T, world, A, rules, C, run, ev, plunge, drainAll, dome };
 }
 const lampOn = (C, id) => !!C.lamps[id];
 const shotOf = { aOrbL: { type: 'sw', dev: 'rollover', id: 'orbL', vy: 500 }, aOrbR: { type: 'sw', dev: 'rollover', id: 'orbR', vy: 500 }, aRampL: { type: 'railOut', id: 'rampL', made: true }, aRampR: { type: 'railOut', id: 'rampR', made: true }, aDrop: { type: 'sw', dev: 'drop', id: 'd1', bank: 'L' }, aTgt: { type: 'sw', dev: 'target', id: 't1' } };
 const litArrows = (C, m) => Object.keys(C.lamps).filter(k => /^a[A-Z]/.test(k) && C.lamps[k] && (!m || C.lamps[k].m === m));
 // play one observation round to the end by shooting every lit arrow
-function clearOne(S) { const { C, ev, run } = S; ev({ type: 'sw', dev: 'scoop', id: 'scoop' }); run(2.5); let g = 0; while (C.lamps.star1 && C.lamps.star1.m !== 'slow' && g++ < 8) { const l = litArrows(C, 'fast'); if (!l.length) break; ev(shotOf[l[0]]); run(.4); } run(3); }
+const inRound = C => Object.keys(C.lamps).some(k => /^star/.test(k) && C.lamps[k] && C.lamps[k].m === 'blink');
+function clearOne(S) { const { C, run, dome, ev } = S; let k = 0; do { dome(); run(2.5); } while (!inRound(C) && k++ < 3); let g = 0; while (C.lamps.star1 && C.lamps.star1.m !== 'slow' && g++ < 8) { const l = litArrows(C, 'fast'); if (!l.length) break; ev(shotOf[l[0]]); run(.4); } run(3); }
 // 1) the dome is lit at the start; it starts a round; the round lights only its shots and fills the star chart
 { const S = setup(), { C, ev, plunge, run, A } = S; plunge(); run(.2);
   ok(C.p.domeLit && C.lamps.aScoop && litArrows(C).length === 1, 'at the start only the dome arrow is lit: ' + litArrows(C).join(','));
@@ -51,19 +54,46 @@ function clearOne(S) { const { C, ev, run } = S; ev({ type: 'sw', dev: 'scoop', 
   ok(C.p.domeLit && C.lamps.aScoop, 'the two green targets relight the dome');
 }
 // 3) three rounds → eclipse multiball → jackpots → super jackpot → promotion
-{ const S = setup(), { C, ev, plunge, run, world } = S; plunge(); run(.2);
-  for (let k = 0; k < 3; k++) clearOne(S);
-  run(3);
-  ok(C.multiball && C.inPlay >= 2, 'three constellations start the eclipse multiball (' + world.balls.length + ' balls)');
+{ const S = setup(), { C, ev, plunge, run, world, T } = S; plunge(); run(.2);
+  clearOne(S);
+  ok(C.p.lockLit && C.lamps.aScoop && C.lamps.aScoop.m === 'fast' && T.rails[0].divOn, 'a constellation lights the lock: the dome arrow flashes, the telescope diverter is switched to the dome');
+  const nb = world.balls.length; S.dome(); run(2.5);
+  ok(C.p.locks === 1 && !C.p.lockLit && !T.rails[0].divOn && world.trough === T.troughN - 2, 'the dome locks the ball: it goes up into the dome, a new ball is served (' + world.balls.length + ' balls, trough ' + world.trough + ')');
+  ok(C.p.domeLit && C.lamps.aScoop && C.lamps.aScoop.m === 'blink', 'then the dome is lit for the next round');
+  clearOne(S); S.dome(); run(2.5); ok(C.p.locks === 2, 'the second lock');
+  clearOne(S); ok(C.p.lockLit && C.p.rounds === 3, 'the third constellation: the eclipse is ready at the dome');
+  S.dome(); run(5.5);
+  ok(C.multiball && C.inPlay === 3 && world.balls.length === 3 && C.p.locks === 0, 'the dome releases the locked balls: the eclipse multiball (' + world.balls.length + ' balls, in play ' + C.inPlay + ')');
+  ok(T.movers[0].up, 'the comet sweeps across the dome during the eclipse');
+  const j0 = C.p.score; ev({ type: 'sw', dev: 'mover', id: 'comet', below: true }); run(.1);
   const s0 = C.p.score; ev(shotOf.aRampL); ev(shotOf.aRampR);
-  ok(C.p.score - s0 >= 1000000, 'two jackpots score ' + (C.p.score - s0));
+  ok(C.p.score - s0 >= 1100000, 'two jackpots score ' + (C.p.score - s0) + ' (the comet raised them)');
   ok(C.lamps.aScoop && C.lamps.aScoop.m === 'fast', 'the super jackpot is lit at the dome');
-  const s1 = C.p.score; ev({ type: 'sw', dev: 'scoop', id: 'scoop' }); ok(C.p.score - s1 >= 1500000, 'super jackpot ' + (C.p.score - s1));
+  const s1 = C.p.score; S.dome(); ok(C.p.score - s1 >= 1500000, 'super jackpot ' + (C.p.score - s1));
   run(20);
   while (world.balls.length > 1) { const b = world.balls.pop(); ev({ type: 'drain', ball: b.id }); }
   ok(!C.multiball && C.p.rank === 1 && C.p.rounds === 0 && C.lamps.rank2, 'the multiball ends: promoted to assistant');
-  ev({ type: 'sw', dev: 'scoop', id: 'scoop' }); run(.1);
+  S.dome(); run(.1); if (!inRound(C)) { run(2.5); S.dome(); run(.1); }
   ok(litArrows(C, 'fast').length === 4 && C.lamps.star4, 'an assistant\'s round has four stars');
+}
+// 3c) the gimmicks in a round: the comet adds time, the orrery's magnet is armed once and brings a star, the dome's doors
+{ const S = setup(), { C, ev, plunge, run, T, world } = S; plunge(); run(.2);
+  ok(!T.movers[0].up && !T.magnets[0].armed && !T.lifts[0].up, 'nothing moves before a round');
+  S.dome(); run(2.5);
+  ok(T.movers[0].up && T.magnets[0].armed && C.lamps.magL, 'a round: the comet rises, the orrery is armed (its lamps blink)');
+  ev({ type: 'sw', dev: 'mover', id: 'comet', below: true }); run(.1);
+  ev({ type: 'sw', dev: 'mover', id: 'comet', below: false }); run(.1);
+  const got0 = Object.keys(C.lamps).filter(k => /^star/.test(k) && C.lamps[k] && C.lamps[k].m === 'on').length;
+  ev({ type: 'sw', dev: 'magnet', id: 'orrery' }); ok(!T.magnets[0].armed && !C.lamps.magL, 'the catch disarms it');
+  ev({ type: 'release', id: 'orrery' }); run(.1);
+  const got1 = Object.keys(C.lamps).filter(k => /^star/.test(k) && C.lamps[k] && C.lamps[k].m === 'on').length;
+  ok(got1 === got0 + 1, 'the ride round the sun brings a star (' + got0 + ' → ' + got1 + ')');
+  ev({ type: 'release', id: 'orrery' }); run(.1);
+  ok(Object.keys(C.lamps).filter(k => /^star/.test(k) && C.lamps[k] && C.lamps[k].m === 'on').length === got1, 'only once a round');
+  run(41); ok(inRound(C), 'the comet added 5 s (40 s round still running at 41 s)'); run(6); ok(!inRound(C) && !T.movers[0].up, 'the round runs out, the comet sinks');
+  ['u1', 'u2', 'u3'].forEach(u => ev({ type: 'sw', dev: 'target', id: u })); run(.1);
+  ok(C.p.ebLit && T.lifts[0].up && T.lifts[1].up, 'the extra ball is lit: the dome\'s doors rise');
+  C.p.domeLit = false; S.dome(); run(2.5); ok(!T.lifts[0].up && C.p.extra === 1, 'collected: the doors go down');
 }
 // 3b) a round in progress survives the drain (the dome stays lit)
 { const S = setup(), { C, ev, plunge, run, drainAll } = S; plunge(); run(.2);
@@ -98,11 +128,11 @@ function clearOne(S) { const { C, ev, run } = S; ev({ type: 'sw', dev: 'scoop', 
   const s = C.p.score; ev({ type: 'railOut', id: 'rampL', made: true }); ok(C.p.score - s >= 1000000, 'super skill shot (left flipper held, then the left ramp)');
 }
 // 7) director → the wizard at the dome
-{ const S = setup(), { C, ev, plunge, run, world } = S; plunge(); run(.2); C.p.extra = 20; // (real drains happen between the scripted shots)
-  for (let r = 0; r < 3; r++) { for (let k = 0; k < 3; k++) clearOne(S); run(3); ok(C.multiball, 'eclipse ' + (r + 1)); run(20); while (world.balls.length > 1) { const b = world.balls.pop(); ev({ type: 'drain', ball: b.id }); } run(.5); }
+{ const S = setup(), { C, ev, plunge, run, world, T } = S; plunge(); run(.2); C.p.extra = 20; // (real drains happen between the scripted shots)
+  for (let r = 0; r < 3; r++) { for (let k = 0; k < 3; k++) clearOne(S); S.dome(); run(5.5); ok(C.multiball, 'eclipse ' + (r + 1)); run(20); while (world.balls.length > 1) { const b = world.balls.pop(); ev({ type: 'drain', ball: b.id }); } run(.5); }
   run(9); if (!world.balls.length || C.inPlay === 0) { run(9); }
   console.log('   rank', C.p.rank, 'wizLit', C.p.wizLit, 'ball', C.p.ball, 'state', C.state, 'mb', C.multiball, 'lamps', JSON.stringify(C.lamps.aScoop), !!C.lamps.wizard); ok(C.p.rank === 3 && C.p.wizLit && C.lamps.wizard && C.lamps.aScoop.m === 'fast', 'director: the wizard insert flashes, the dome arrow points to it');
-  ev({ type: 'sw', dev: 'scoop', id: 'scoop' }); run(5);
-  ok(C.multiball && C.inPlay + world.trough >= 4 && litArrows(C, 'fast').length >= 4, 'the dome starts GRAND ORRERY, every shot lit (' + world.balls.length + ' balls, ' + litArrows(C, 'fast').join() + ')');
+  S.dome(); run(5);
+  ok(C.multiball && C.inPlay + world.trough >= 4 && T.lifts[0].up && !T.movers[0].up && litArrows(C, 'fast').length >= 4, 'the dome starts GRAND ORRERY, every shot lit (' + world.balls.length + ' balls, ' + litArrows(C, 'fast').join() + ')');
 }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

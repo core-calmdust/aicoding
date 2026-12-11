@@ -202,8 +202,17 @@
     });
 
     // 7) the shots' name plates (brass cartouches under the arrows) and the small engraved labels
-    plaque('ORBIT', 40, 522, R(4.6)); plaque('TELESCOPE', 150, 528, R(4.6)); plaque('DOME', 238, 612, R(5.2)); plaque('ECLIPSE', 328, 528, R(4.8)); plaque('ORBIT', 440, 546, R(4.6));
-    plaque('LIGHT DOME', 190, 607, R(3.3)); plaque('+10 SEC', 132, 418, R(3.6)); plaque('EXTRA BALL', 402, 420, R(3.4));
+    plaque('ORBIT', 40, 522, R(4.6)); plaque('TELESCOPE', 150, 528, R(4.6)); plaque('DOME', 238, 676, R(4.6)); plaque('ECLIPSE', 328, 528, R(4.8)); plaque('ORBIT', 440, 546, R(4.6));
+    plaque('LIGHT DOME', 178, 594, R(3.1)); plaque('+10 SEC', 132, 418, R(3.6)); plaque('EXTRA BALL', 402, 420, R(3.4));
+    label('ORRERY', 40, 590, R(2.9)); label('ORRERY', 447, 616, R(2.9));
+    // the comet's path: its slot runs across the dome's front; a painted comet streams along it, its name and what it gives
+    { const y = 612, x0 = 170, x1 = 306;
+      g.save(); g.globalCompositeOperation = 'lighter';
+      [[-1, x0 - 14], [1, x1 + 14]].forEach(([d, xe]) => { const lg = g.createLinearGradient(X(xe), 0, X(xe + d * 26), 0); lg.addColorStop(0, 'rgba(255,214,140,.55)'); lg.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = lg; g.beginPath(); g.moveTo(X(xe), Y(y + 5)); g.quadraticCurveTo(X(xe + d * 14), Y(y + 2), X(xe + d * 26), Y(y)); g.quadraticCurveTo(X(xe + d * 14), Y(y - 2), X(xe), Y(y - 5)); g.fill(); });
+      g.restore();
+      engrave(() => { g.beginPath(); g.moveTo(X(x0 - 12), Y(y + 7.5)); g.lineTo(X(x1 + 12), Y(y + 7.5)); }, .5, .9);
+      engrave(() => { g.beginPath(); g.moveTo(X(x0 - 12), Y(y - 7.5)); g.lineTo(X(x1 + 12), Y(y - 7.5)); }, .5, .9);
+      label('COMET  · +5 SEC ·  JACKPOT +', 238, 600.5, R(2.9)); }
     label('EXTRA BALL', 238, 542, R(3.8)); label('JACKPOT', 238, 582, R(4));
     label('2×', 196, 280, R(4.2)); label('3×', 224, 288, R(4.2)); label('4×', 252, 288, R(4.2)); label('5×', 280, 280, R(4.2));
     label('SHOOT AGAIN', 238, 214, R(4.4)); label('KICKBACK', 34, 172, R(3.4));
@@ -340,14 +349,17 @@
       arrow(col(0) + cw * .127, row);
       [-1, 0, 1].forEach(i => star(col(1) + i * sy * 5, row - (i ? 0 : sy * 2.5), sy * 3.1)); tx('STARS', col(1), row + sy * 9.5, 3.6);
       arrow(col(1) + cw * .127, row);
-      [-1, 0, 1].forEach((i, j) => moon(col(2) + i * sy * 6, row, sy * 2.7, [.5, 0, -.5][j])); tx('×3', col(2), row + sy * 9.5, 3.6);
+      [-1, 0, 1].forEach((i, j) => { const bx = col(2) + i * sy * 6, by = row + sy * 1.2, rr = sy * 2.6; const bg = g.createRadialGradient(bx - rr * .35, by - rr * .4, rr * .1, bx, by, rr); bg.addColorStop(0, '#ffffff'); bg.addColorStop(.5, '#9aa0a8'); bg.addColorStop(1, '#3a3e46'); g.fillStyle = bg; g.beginPath(); g.arc(bx, by, rr, 0, Math.PI * 2); g.fill(); g.strokeStyle = gold; g.lineWidth = sy * .5; g.beginPath(); g.arc(bx, by + rr * .55, rr * 1.05, .15 * Math.PI, .85 * Math.PI); g.stroke(); }); tx('LOCK ×3', col(2), row + sy * 9.5, 3.4);
       arrow(col(2) + cw * .127, row);
       eclipse(col(3), row, sy * 4.2); tx('ECLIPSE', col(3), row + sy * 9.5, 3.4);
       g.fillStyle = 'rgba(122,88,40,.5)'; g.fillRect(cx0 + cw * .08, Y(k.y0) + sy * 39, cw * .84, sy * .5);
       // the side shots: the green targets relight the dome; the drops add time; three upper targets light the extra ball
       const r2 = Y(k.y0) + sy * 45, r3 = Y(k.y0) + sy * 53;
       g.fillStyle = '#2f8a55'; g.fillRect(cx0 + cw * .08, r2 - sy * 2.2, sy * 2.6, sy * 4.4); g.fillRect(cx0 + cw * .08 + sy * 3.6, r2 - sy * 2.2, sy * 2.6, sy * 4.4); tx('RELIGHT THE DOME', cx0 + cw * .08 + sy * 9, r2, 3.1, ink, 'left');
-      g.fillStyle = '#a9262a'; [0, 1, 2].forEach(i => g.fillRect(cx0 + cw * .08 + i * sy * 3.2, r3 - sy * 2.2, sy * 2.4, sy * 4.4)); tx('+10 SEC IN A ROUND', cx0 + cw * .08 + sy * 11, r3, 3.1, ink, 'left'); }
+      g.fillStyle = '#a9262a'; [0, 1, 2].forEach(i => g.fillRect(cx0 + cw * .08 + i * sy * 3.2, r3 - sy * 2.2, sy * 2.4, sy * 4.4)); tx('+10 SEC', cx0 + cw * .08 + sy * 11, r3, 3.1, ink, 'left');
+      // the comet (a small gold head and tail) +5 s; the orrery (a planet on its arm) brings a star
+      { const qx = cx0 + cw * .5, qy = r3; const lg = g.createLinearGradient(qx - sy * 6, qy, qx + sy * 1, qy); lg.addColorStop(0, 'rgba(168,116,42,0)'); lg.addColorStop(1, gold); g.fillStyle = lg; g.beginPath(); g.moveTo(qx - sy * 7, qy - sy * 1.8); g.lineTo(qx, qy - sy * .9); g.lineTo(qx, qy + sy * .9); g.lineTo(qx - sy * 7, qy + sy * 1.8); g.closePath(); g.fill(); g.fillStyle = '#7a3a10'; g.beginPath(); g.arc(qx, qy, sy * 1.5, 0, Math.PI * 2); g.fill(); tx('+5 SEC', qx + sy * 3, qy, 3.1, ink, 'left'); }
+      { const qx = cx0 + cw * .5, qy = r2; g.strokeStyle = gold; g.lineWidth = sy * .5; g.beginPath(); g.arc(qx, qy, sy * 2.6, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#e0a040'; g.beginPath(); g.arc(qx, qy, sy * 1, 0, Math.PI * 2); g.fill(); g.fillStyle = '#5a6070'; g.beginPath(); g.arc(qx + sy * 2.6, qy, sy * 1.1, 0, Math.PI * 2); g.fill(); star(qx + sy * 6.5, qy, sy * 1.8); tx('+1', qx + sy * 9, qy, 3.1, ink, 'left'); } }
     { const k = card(W - 40 - 132, W - 40 - 16, 'THE RANKS'), cx0 = X(k.x0), cw = X(k.x1) - cx0, top = Y(k.y0) + sy * 17;
       ['APPRENTICE', 'ASSISTANT', 'ASTRONOMER', 'DIRECTOR'].forEach((n, i) => { const y = top + i * sy * 7.4; g.fillStyle = gold; for (let j = 0; j <= i; j++) { g.beginPath(); g.arc(cx0 + cw * .1 + j * sy * 4.2, y, sy * 1.6, 0, Math.PI * 2); g.fill(); } tx(n, cx0 + cw * .36, y, 3.5, ink, 'left'); if (i < 3) { g.fillStyle = inkS; g.font = `600 ${sy * 2.6}px "Cinzel", Georgia, serif`; g.textAlign = 'right'; g.fillText('ECLIPSE ↓', cx0 + cw * .94, y + sy * 3.7); } });
       const y5 = top + 4 * sy * 7.4 + sy * 1.5; eclipse(cx0 + cw * .16, y5, sy * 3); tx('GRAND ORRERY', cx0 + cw * .36, y5, 3.7, '#7a3a10', 'left'); }
@@ -417,6 +429,40 @@
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
 
+  /* the comet target's face: a night-blue enamel plate, a gilt comet (a bright head, a long streaming tail), a brass rim */
+  function cometTex(THREE) {
+    const W2 = 256, H2 = 256, c = canvas(W2, H2), g = c.getContext('2d');
+    let gr = g.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, '#1d2b6a'); gr.addColorStop(1, '#0a1030'); g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
+    const r = rng(77); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(230,240,255,${.25 + r() * .6})`; g.beginPath(); g.arc(r() * W2, r() * H2, .6 + r() * 1.4, 0, Math.PI * 2); g.fill(); }
+    // the tail: streamers from the head to the lower left, gold to clear
+    g.save(); g.translate(176, 92); g.rotate(Math.PI * .82);
+    for (let k = 0; k < 9; k++) { const sp = (k - 4) * .055, L = 170 - Math.abs(k - 4) * 16; const lg = g.createLinearGradient(0, 0, L, 0); lg.addColorStop(0, 'rgba(255,236,180,.95)'); lg.addColorStop(.4, 'rgba(255,190,90,.45)'); lg.addColorStop(1, 'rgba(255,160,60,0)'); g.strokeStyle = lg; g.lineWidth = 10 - Math.abs(k - 4) * 1.6; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * .5, Math.sin(sp) * L * .2, L, Math.sin(sp) * L * .9); g.stroke(); }
+    g.restore();
+    gr = g.createRadialGradient(176, 92, 2, 176, 92, 40); gr.addColorStop(0, 'rgba(255,255,240,1)'); gr.addColorStop(.25, 'rgba(255,230,160,.95)'); gr.addColorStop(1, 'rgba(255,180,80,0)'); g.fillStyle = gr; g.beginPath(); g.arc(176, 92, 40, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#e8c070'; g.lineWidth = 10; g.strokeRect(5, 5, W2 - 10, H2 - 10); g.strokeStyle = 'rgba(80,50,10,.9)'; g.lineWidth = 2; g.strokeRect(12, 12, W2 - 24, H2 - 24);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  // the comet's streaming tail over the carriage (a soft additive ribbon that trails behind it as it runs) and its bright head
+  function cometDeco(THREE, grp, M, S) {
+    const c = canvas(256, 64), g = c.getContext('2d');
+    const lg = g.createLinearGradient(0, 0, 256, 0); lg.addColorStop(0, 'rgba(255,240,200,1)'); lg.addColorStop(.25, 'rgba(255,190,100,.6)'); lg.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = lg;
+    g.beginPath(); g.moveTo(0, 32); g.quadraticCurveTo(128, 0, 256, 20); g.lineTo(256, 44); g.quadraticCurveTo(128, 64, 0, 32); g.fill();
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const tail = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); tail.position.y = 30 * S; grp.add(tail);
+    const headM = new THREE.MeshStandardMaterial({ color: 0xfff2d0, emissive: 0xffc070, emissiveIntensity: 2.2, roughness: .3 });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(4.2 * S, 18, 12), headM); head.position.set(0, 30 * S, 0); grp.add(head);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.2 * S, 1.2 * S, 5 * S, 8), new THREE.MeshStandardMaterial({ color: 0xd8ab55, metalness: 1, roughness: .3 })); cap.position.y = 27 * S; grp.add(cap);
+    let vs = 0;
+    return { update(M, dt, now) {
+      const v = M.vx * (M.p1[0] > M.p0[0] ? 1 : -1); vs += (v - vs) * Math.min(1, dt * 6);
+      const L = 14 + Math.min(1, Math.abs(vs) / 120) * 46, dir = vs >= 0 ? -1 : 1;
+      tail.scale.set(L * S, 12 * S, 1); tail.position.x = dir * L / 2 * S; tail.rotation.y = dir > 0 ? Math.PI : 0;
+      mat.opacity = M.h * (.35 + .45 * Math.min(1, Math.abs(vs) / 100));
+      headM.emissiveIntensity = M.h * (1.6 + .8 * Math.sin(now * 9));
+    } };
+  }
+
   /* ---------------- the toys ---------------- */
   // the dome over the scoop (it turns, its slit opens when a mode is ready) and the orrery over the pop bumpers
   function toys(THREE, pf, P, mats, T) {
@@ -454,10 +500,18 @@
     const tubeM = new THREE.Mesh(new THREE.CylinderGeometry(4.2 * S, 5.4 * S, 46 * S, 20), brass); tubeM.position.set(0, 14 * S, 0); scope.add(tubeM);
     scope.rotation.x = 0; scope.rotation.z = -0.9;   // tilted out toward the slit (the slit faces +x in the cupola's frame)
     const slitLamp = new THREE.PointLight(0xffc070, 0, .12, 2); slitLamp.position.set(10 * S, 12 * S, 0); cupola.add(slitLamp);
-    /* the orrery: a gilded sun, four planets on arms, an armillary ring, on a brass column from the orbit wall */
-    const orr = new THREE.Group(); orr.position.copy(P(356, 818, 118)); pf.add(orr);
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(2.6 * S, 3.2 * S, 118 * S, 12), brass); col.position.copy(P(440, 828, 59)); pf.add(col);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(1.8 * S, 1.8 * S, 84 * S, 10), brass); arm.rotation.z = Math.PI / 2; arm.position.copy(P(398, 823, 118)); arm.rotation.y = Math.atan2(-10, 84); pf.add(arm);
+    /* the orrery: a gilded sun, four planets on arms, an armillary ring, hung over the top lanes from a brass column in the
+       cabinet's corner; its catching arm (a fifth arm with a magnet on a drop rod) takes the ball from the top arch */
+    const OC = (T.meta && T.meta.orr) || [356, 990], MG = T.magnets && T.magnets[0];
+    const OZ = 140;   // the sun's height (over the right ramp's loop round it)
+    const orr = new THREE.Group(); orr.position.copy(P(OC[0], OC[1], OZ)); pf.add(orr);
+    const colX = 500, colY = 962;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(2.8 * S, 3.6 * S, (OZ + 6) * S, 14), brass); col.position.copy(P(colX, colY, (OZ + 6) / 2)); pf.add(col);
+    const colFoot = new THREE.Mesh(new THREE.CylinderGeometry(7 * S, 9 * S, 6 * S, 16), brass); colFoot.position.copy(P(colX, colY, 3)); pf.add(colFoot);
+    const colCap = new THREE.Mesh(new THREE.SphereGeometry(4.4 * S, 14, 10), brass); colCap.position.copy(P(colX, colY, OZ + 6)); pf.add(colCap);
+    { const L = Math.hypot(colX - OC[0], colY - OC[1]); const arm = new THREE.Mesh(new THREE.CylinderGeometry(1.9 * S, 1.9 * S, L * S, 10), brass); arm.rotation.order = 'YXZ'; arm.rotation.y = Math.atan2(colY - OC[1], colX - OC[0]); arm.rotation.z = Math.PI / 2; arm.position.copy(P((colX + OC[0]) / 2, (colY + OC[1]) / 2, OZ + 2)); pf.add(arm);
+      // a scrolled bracket under the arm (a quarter ring) where it leaves the column
+      const br = new THREE.Mesh(new THREE.TorusGeometry(14 * S, 1.1 * S, 6, 16, Math.PI / 2), brass); br.rotation.order = 'YXZ'; br.rotation.y = Math.atan2(colY - OC[1], colX - OC[0]) + Math.PI; br.position.copy(P(colX - (colX - OC[0]) / L * 14, colY - (colY - OC[1]) / L * 14, OZ - 12)); pf.add(br); }
     const sunM = new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xff9a30, emissiveIntensity: 1.2, metalness: .3, roughness: .3 });
     const sun = new THREE.Mesh(new THREE.SphereGeometry(9 * S, 28, 18), sunM); orr.add(sun);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(58 * S, 1.1 * S, 8, 64), brass); ring.rotation.x = Math.PI / 2 - .35; orr.add(ring);
@@ -477,12 +531,93 @@
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(12 * S, 12 * S, 2 * S, 24), brass); crown.position.y = -13 * S; orr.add(crown);
     { const tg = new THREE.BoxGeometry(2 * S, 2.4 * S, 2.6 * S), teeth = new THREE.InstancedMesh(tg, brass, 24), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; e.set(0, -a, 0); q.setFromEuler(e); m.compose(new V3(Math.cos(a) * 12.6 * S, 0, Math.sin(a) * 12.6 * S), q, new V3(1, 1, 1)); teeth.setMatrixAt(k, m); } crown.add(teeth); }
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(1.4 * S, 1.4 * S, 13 * S, 8), brass); stem.position.y = -6.5 * S; orr.add(stem);
+    /* the catching arm: from the sun's pivot out to the magnet's circle, a drop rod, a brass bell with a copper coil */
+    const MR = MG ? Math.hypot(MG.x - OC[0], MG.y - OC[1]) : 47.5, MA = MG ? Math.atan2(MG.y - OC[1], MG.x - OC[0]) : 1;
+    const catcher = new THREE.Group(); catcher.position.y = -7 * S; orr.add(catcher);
+    const cArm = new THREE.Mesh(new THREE.BoxGeometry(MR * S, 2.2 * S, 3.4 * S), brass); cArm.position.x = MR / 2 * S; catcher.add(cArm);
+    const cHub = new THREE.Mesh(new THREE.CylinderGeometry(5 * S, 5 * S, 4 * S, 18), brass); catcher.add(cHub);
+    const cHead = new THREE.Group(); cHead.position.x = MR * S; catcher.add(cHead);
+    const cSleeve = new THREE.Mesh(new THREE.CylinderGeometry(2.6 * S, 2.6 * S, 10 * S, 12), brass); cSleeve.position.y = -3 * S; cHead.add(cSleeve);
+    const cRod = new THREE.Mesh(new THREE.CylinderGeometry(1.1 * S, 1.1 * S, 1 * S, 8), mats.chrome || brass); cHead.add(cRod);
+    const coilM = new THREE.MeshStandardMaterial({ color: 0x8a3b1c, metalness: .7, roughness: .35, emissive: 0xff7a30, emissiveIntensity: 0 });
+    const cBell = new THREE.Group(); cHead.add(cBell);
+    { const bell = new THREE.Mesh(new THREE.CylinderGeometry(3.4 * S, 6.4 * S, 6 * S, 20, 1, true), brass); bell.position.y = 3 * S; cBell.add(bell);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(3.4 * S, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), brass); top.position.y = 6 * S; cBell.add(top);
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(5.2 * S, 1.3 * S, 8, 22), coilM); coil.rotation.x = Math.PI / 2; coil.position.y = 2.2 * S; cBell.add(coil); }
+    let cupZ = OZ - 22, cAng = MA, cGlow = 0, cRad = MR;
+    // under the magnet, on the arch: a brass ring set in the playfield (where the arm takes the ball)
+    if (MG) { const ring = new THREE.Mesh(new THREE.TorusGeometry(15 * S, 1.2 * S, 6, 32), brass); ring.rotation.x = Math.PI / 2; ring.position.copy(P(MG.x, MG.y, .6)); pf.add(ring); }
+
+    /* the loop's lights: a row of jewel lamps on brass cups along the outer wire of the right ramp's loop round the orrery.
+       They idle in a slow chase, run with the ball (a bright head and a fading tail) and flash gold when the loop is made */
+    const loopR = T.rails.find(r => r.id === 'rampR'), LR = (T.meta && T.meta.loopR) || 76, loopJ = [];
+    if (loopR) {
+      const pp = loopR.path, cand = [];
+      pp.forEach((p, i) => { if (i > 0 && i < pp.length - 1 && Math.abs(Math.hypot(p[0] - OC[0], p[1] - OC[1]) - LR) < 2.5) cand.push(i); });
+      for (let k = 0; k < cand.length; k += 2) { const i = cand[k], a = pp[i - 1], b = pp[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, fx = -(b[1] - a[1]) / d, fy = (b[0] - a[0]) / d, p = pp[i];
+        loopJ.push({ x: p[0] - fx * 21, y: p[1] - fy * 21, z: p[2] + 15, s: loopR.cum[i] }); }
+    }
+    const jewG = new THREE.SphereGeometry(3.3 * S, 14, 10), jewM = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: true });
+    const jewels = new THREE.InstancedMesh(jewG, jewM, Math.max(1, loopJ.length)), cupsJ = new THREE.InstancedMesh(new THREE.CylinderGeometry(3.6 * S, 2.2 * S, 2.6 * S, 12), brass, Math.max(1, loopJ.length));
+    { const m = new THREE.Matrix4(); loopJ.forEach((j, k) => { m.makeTranslation(P(j.x, j.y, j.z).x, P(j.x, j.y, j.z).y, P(j.x, j.y, j.z).z); jewels.setMatrixAt(k, m); m.makeTranslation(P(j.x, j.y, j.z - 2.4).x, P(j.x, j.y, j.z - 2.4).y, P(j.x, j.y, j.z - 2.4).z); cupsJ.setMatrixAt(k, m); jewels.setColorAt(k, new THREE.Color(0, 0, 0)); }); }
+    if (loopJ.length) { pf.add(jewels); pf.add(cupsJ); }
+    let loopMade = 0, loopT = 0, loopBallS = -1;
+    const jc = new THREE.Color();
+    function loopLights(world, dt) {
+      if (!loopJ.length) return;
+      loopT += dt; loopMade = Math.max(0, loopMade - dt);
+      const rb = world.balls.find(b => b.mode === 'rail' && b.rail === loopR);
+      if (rb) loopBallS = rb.s; else if (loopBallS > 0 && loopBallS > loopR.len * .7) { loopMade = 1.2; loopBallS = -1; } else loopBallS = -1;
+      loopJ.forEach((j, k) => {
+        let r = .1 + .12 * Math.max(0, Math.sin(loopT * 2.2 - k * .55)), g = r * 1.1, b2 = r * 1.8;          // the idle chase (ice blue)
+        if (loopBallS >= 0) { const ds = loopBallS - j.s; const h = ds < -14 ? 0 : ds < 14 ? 1 : Math.exp(-(ds - 14) / 70); r += 6 * h; g += 5.4 * h; b2 += 7 * h; }
+        if (loopMade > 0) { const f = loopMade / 1.2, on = (Math.floor(loopT * 14) + k) % 2 ? 1 : .35; r += 7 * f * on; g += 4.6 * f * on; b2 += 1.2 * f * on; }
+        jewels.setColorAt(k, jc.setRGB(r, g, b2));
+      });
+      jewels.instanceColor.needsUpdate = true;
+    }
+
+    /* the locked balls: on a brass cradle at the front of the dome's gallery, in a row (they come and go with the locks) */
+    const lockSlots = [-34, 0, 34].map(d => { const a = (d - 90) * Math.PI / 180; return [Math.cos(a) * 43, Math.sin(a) * 43]; });
+    const cradle = new THREE.Group(); dome.add(cradle);
+    { const arc = new THREE.Mesh(new THREE.TorusGeometry(43 * S, 2 * S, 8, 40, 84 * Math.PI / 180), brass); arc.rotation.x = Math.PI / 2; arc.rotation.z = (90 - 42) * Math.PI / 180; arc.position.y = 15.4 * S; cradle.add(arc);
+      lockSlots.forEach(([x, y]) => { const cup = new THREE.Mesh(new THREE.TorusGeometry(8.6 * S, 1.6 * S, 8, 24), brass); cup.rotation.x = Math.PI / 2; cup.position.set(x * S, 17 * S, -y * S); cradle.add(cup);
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(1.6 * S, 2.2 * S, 16 * S, 10), brass); st.position.set(x * S, 8 * S, -y * S); cradle.add(st); }); }
+    const lockBalls = lockSlots.map(([x, y]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(13.5 * S, 32, 22), mats.ball); m.position.set(x * S, 30.5 * S, -y * S); m.visible = false; m.userData.k = 0; dome.add(m); return m; });
+    const lockGlowM = new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const lockHalo = lockSlots.map(([x, y]) => { const h = new THREE.Mesh(new THREE.TorusGeometry(10 * S, 2.4 * S, 6, 24), lockGlowM); h.rotation.x = Math.PI / 2; h.position.set(x * S, 18.6 * S, -y * S); dome.add(h); return h; });
+    let lockShown = 0, lockPend = 0, lastLocks = 0, lastRel = 0, lockGlow = 0;
+
     let domeA = 0, shut = 0, speed = 1, glow = 0;
     return {
       dome, orr, sun,
-      state: { ready: false, active: false, spin: 0 },
+      state: { ready: false, active: false, spin: 0, locks: 0, lockLit: false, eclipse: false, orrery: false, release: 0 },
       update(world, dt) {
         const st = this.state;
+        /* the catching arm: parked over the magnet; lowered (its coil glowing) while armed; follows the ball on its ride */
+        loopLights(world, dt);
+        const cb = world.carrying ? world.carrying() : null;
+        let wantZ = OZ - 22, wantA = MA, wantR = MR;
+        if (cb) { wantA = cb.mode === 'carry' ? Math.atan2(cb.y - OC[1], cb.x - OC[0]) : MA; wantZ = cb.z + 28; if (cb.mode === 'carry') wantR = Math.hypot(cb.x - OC[0], cb.y - OC[1]); }
+        else if (st.orrery) wantZ = 31 + Math.sin(performance.now() / 260) * 1.5;
+        if (cb && cb.mode === 'carry') { let d = wantA - cAng; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; cAng += d; cupZ = wantZ; }
+        else { let d = wantA - cAng; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; cAng += d * Math.min(1, dt * 3); cupZ += (wantZ - cupZ) * Math.min(1, dt * (cb ? 14 : 3)); }
+        catcher.rotation.y = cAng;
+        cRad = cb && cb.mode === 'carry' ? wantR : cRad + (wantR - cRad) * Math.min(1, dt * 3);   // (the head slides along the arm)
+        cHead.position.x = cRad * S; cArm.scale.x = cRad / MR; cArm.position.x = cRad / 2 * S;
+        const drop = Math.max(1, OZ - 6 - 7 - cupZ);   // (the catcher hangs 7 mm under the sun)
+        cRod.scale.y = drop; cRod.position.y = (-drop / 2) * S; cBell.position.y = (-drop - 6) * S;
+        cGlow += (((cb ? 1 : 0) || (st.orrery ? .55 + .45 * Math.sin(performance.now() / 160) : 0)) - cGlow) * Math.min(1, dt * 8);
+        coilM.emissiveIntensity = cGlow * 2.6;
+        if (cb) st.spin = Math.max(st.spin, 2.5);
+        /* the locks: balls appear on the gallery (rising into their cups), wait there glowing; at the eclipse they drop back in */
+        if (st.locks < lastLocks) lockPend += lastLocks - st.locks;
+        lastLocks = st.locks;
+        if (st.release !== lastRel) { lockPend = Math.max(0, lockPend - (st.release - lastRel)); lastRel = st.release; }
+        lockShown = st.locks + lockPend;
+        lockBalls.forEach((m, i) => { const want = i < lockShown ? 1 : 0; m.userData.k += (want - m.userData.k) * Math.min(1, dt * (want ? 4 : 7)); const k = m.userData.k; m.visible = k > .02; m.position.y = (8 + 22.5 * k) * S; m.scale.setScalar(.6 + .4 * k); m.rotation.y += dt * (st.eclipse ? 6 : .4); });
+        lockGlow += (((st.lockLit ? .6 + .4 * Math.sin(performance.now() / 180) : 0) + (st.eclipse ? .8 : 0)) - lockGlow) * Math.min(1, dt * 6);
+        lockGlowM.opacity = Math.min(1, lockGlow) * .9; lockHalo.forEach((h, i) => { h.visible = lockGlow > .02 && (i < lockShown || st.lockLit && i === lockShown); });
         speed += ((st.active ? 4 : 1) + st.spin - speed) * Math.min(1, dt * 2);
         st.spin = Math.max(0, st.spin - dt * 3);
         planets.forEach(o => { o.pg.rotation.y += o.sp * speed * dt * .9; if (o.pg.userData.moon) o.pg.userData.moon.rotation.y += speed * dt * 3; });
@@ -499,11 +634,29 @@
     };
   }
 
+  /* the metal ramp's floor: brushed nickel, an engraved gilt rule along each edge (a scale of degrees, the ecliptic), small
+     stars between; one tile is 120 mm of ramp (u across, v along) */
+  function rampFloorTex(THREE) {
+    const c = canvas(256, 512), g = c.getContext('2d'), r = rng(77);
+    const gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, '#8d949c'); gr.addColorStop(.5, '#c9cfd6'); gr.addColorStop(1, '#8d949c');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 512);
+    for (let i = 0; i < 1400; i++) { const y = r() * 512, a = .03 + r() * .06; g.fillStyle = r() < .5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`; g.fillRect(0, y, 256, .6 + r() * .8); }
+    // the dark enamel middle band and its gilt rules
+    g.fillStyle = 'rgba(14,22,54,.78)'; g.fillRect(52, 0, 152, 512);
+    g.fillStyle = '#e2b860'; g.fillRect(46, 0, 4, 512); g.fillRect(206, 0, 4, 512);
+    g.fillStyle = 'rgba(226,184,96,.75)'; for (let k = 0; k < 32; k++) { const y = k * 16, L = k % 4 === 0 ? 14 : 7; g.fillRect(50, y, L, 2); g.fillRect(206 - L, y, L, 2); }
+    // stars on the enamel
+    const star = (x, y, R, col) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R * .42 : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+    star(128, 128, 22, '#f0c870'); star(128, 384, 22, '#f0c870');
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(220,232,255,${.35 + r() * .5})`; g.beginPath(); g.arc(62 + r() * 132, r() * 512, .8 + r() * 1.6, 0, 7); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+
   /* ---------------- the theme ---------------- */
   function make(THREE) {
     const bumperTops = [compassTex(THREE, '#ffd27a'), compassTex(THREE, '#9cc8ff'), compassTex(THREE, '#ffb27a')];
     let bi = 0;
-    const dropT = faceTex(THREE, '#a9262a', 'star'), tgtG = faceTex(THREE, '#2f8a55', 'star'), tgtV = faceTex(THREE, '#6a46b8', 'star');
+    const cometT = cometTex(THREE), dropT = faceTex(THREE, '#a9262a', 'star'), tgtG = faceTex(THREE, '#2f8a55', 'star'), tgtV = faceTex(THREE, '#6a46b8', 'star');
     const plasticM = new THREE.MeshStandardMaterial({ color: 0x24306a, roughness: .12, transparent: true, opacity: .82, emissive: 0x0b1030, side: THREE.DoubleSide });
     return {
       theme: { wood: '#5b3a22', brass: 0xd8ab55, rubber: 0xf2efe6, flipperRubber: 0x9c1f26, bumperCap: 0xffb84a, rampTint: 0x9fc4ff, starPost: 'brass' },
@@ -512,6 +665,9 @@
         bumperTop: () => new THREE.MeshStandardMaterial({ map: bumperTops[bi++ % 3], roughness: .3, emissive: 0xffffff, emissiveMap: bumperTops[(bi - 1) % 3], emissiveIntensity: .25 }),
         targetMat: t => new THREE.MeshStandardMaterial({ map: /^u/.test(t.id) ? tgtV : tgtG, roughness: .35 }),
         dropMat: () => new THREE.MeshStandardMaterial({ map: dropT, roughness: .35 }),
+        moverMat: () => new THREE.MeshStandardMaterial({ map: cometT, roughness: .3, emissive: 0xffffff, emissiveMap: cometT, emissiveIntensity: .35 }),
+        moverDeco: cometDeco,
+        rampFloor: () => { const t = rampFloorTex(THREE); return new THREE.MeshStandardMaterial({ map: t, metalness: .6, roughness: .3, side: THREE.DoubleSide }); },
         plastic: (pts, kind) => kind === 'sling' && pts && pts.length >= 2 ? slingPlastic(THREE, pts, pts[0][0] < 238 ? 'L' : 'R') : plasticM,
         apronMat: T => new THREE.MeshStandardMaterial({ map: apron(T), roughness: .32, metalness: 0 }),
         toys,

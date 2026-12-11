@@ -1047,23 +1047,22 @@ const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 // 高画質モード (2026-12-03): smoother light on the board; on by default on a PC, off on a phone (lighter there), a switch in the settings
 function hqOn() { return DB.hq != null ? !!DB.hq : !matchMedia('(hover: none) and (pointer: coarse)').matches; }
 function openSettings() {
-  const sw = (k, on) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
-  openModal(`<h3>${esc(t('s.title'))}</h3>
-    ${M && M.hasSkins ? `<div class="srow"><span>${esc(M.hsT('title'))}</span><button type="button" class="btn ghost sm" id="sSkin">${esc(M.hsT('pick'))}</button></div>` : ''}
-    ${isPhone() ? '' : `<div class="srow"><span>${esc(t('s.sound'))}</span>${sw('snd', DB.snd)}</div>`}
-    <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
-    <div class="srow"><span>${esc(t('s.hq'))}</span>${sw('hq', hqOn())}</div>
-    <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
-    <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
-    <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
-    ${syncBox()}
-    <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
+  const sw = (k, on) => `<button type="button" class="sxsw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
+  // (2026-12-11 ユーザー「設定パネルのデザイン性が貧弱（他のパズルゲームも）」) the puzzles' shared two-pane settings (AxBook.settings):
+  // 見た目・あそび・音と振動・全般 の箱、色タイルのアイコン。部品の id / data-k はそのまま
+  const r = (ic, k, c) => ({ ic, l: t(k), c });
+  AxBook.settings({ open: openModal, $, $$, esc, lang: () => LANG, game: t('title'), title: t('s.title'), av: () => M ? M.avatarHtml() : LINE_AV, motif: 'hito', groups: [
+      { k: 'look', rows: [M && M.hasSkins ? { ic: 'skin', l: M.hsT('title'), id: 'sSkin', btn: true, skin: true } : null, r('hq', 's.hq', sw('hq', hqOn()))] },
+      { k: 'play', rows: [r('auto', 's.auto', sw('auto', DB.auto))] },
+      { k: 'sound', rows: [isPhone() ? null : r('snd', 's.sound', sw('snd', DB.snd)), r('vib', 's.vib', sw('vib', DB.vib))] },
+      { k: 'gen', rows: [{ ic: 'lang', l: t('s.lang'), id: 'sLang', btn: true, attrs: ' aria-haspopup="dialog"', val: `<b lang="${LANG}">${LNAME[LANG]}</b>` }, r('name', 's.name', `<input class="sxin" id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}" enterkeyhint="done">`), { sync: syncBox() }] }] });
   wireSync();
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
-  $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = k === 'hq' ? !hqOn() : !DB[k]; save(); if (k === 'hq' && board) board.resize(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
+  $$('#mBody .sxsw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = k === 'hq' ? !hqOn() : !DB[k]; save(); if (k === 'hq' && board) board.resize(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { if (typeof curLevel === 'string') openVSet(curLevel.slice(2)); else openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
-  $('#sClose').onclick = () => { nm.onchange(); closeModal(); };
+  let nmT = 0; nm.oninput = () => { clearTimeout(nmT); nmT = setTimeout(() => nm.onchange(), 700); };   // (no 閉じる button now: the × may close it first)
+  nm.onkeydown = e => { if (e.key === 'Enter') nm.blur(); };
 }
 
 // ---- Google連携 (2026-12-02, like まいにち数独): the shared Atlas account (shared/atlas-account.js) keeps this game's saves, the

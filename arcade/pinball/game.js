@@ -89,6 +89,7 @@
   const moving = new Set();
   mc.flippers.forEach(o => o.grp.traverse(m => moving.add(m)));
   (mc.drops || []).forEach(o => o.grp.traverse(m => moving.add(m)));
+  [mc.movers, mc.lifts].forEach(L => (L || []).forEach(o => o.grp.traverse(m => moving.add(m)))); (mc.diverters || []).forEach(o => o.flap.parent.traverse(m => moving.add(m)));
   if (mc.toys && mc.toys.dome) { mc.toys.dome.traverse(m => moving.add(m)); mc.toys.orr.traverse(m => moving.add(m)); }
   mc.pf.traverse(o => { if (!o.isMesh || LITE || moving.has(o)) return; if (o.material && (o.material.transparent || o.material.isMeshBasicMaterial)) return; if (o.isInstancedMesh) return; o.castShadow = true; });
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
@@ -177,7 +178,8 @@
     if (best) { view.fy += (by - view.fy) * Math.min(1, dt * 12); view.fx += (best.x - view.fx) * Math.min(1, dt * 6); }
     else { view.fy += (220 - view.fy) * Math.min(1, dt * 1.5); }
     const tp = tmpA, tl = tmpB;
-    if (view.mode === 'attract') attractCam(tp, tl, now);
+    if (view.fixed) { tp.copy(wp(...view.fixed.p)); tl.copy(wp(...view.fixed.l)); }   // (a set view for checks: table mm)
+    else if (view.mode === 'attract') attractCam(tp, tl, now);
     else playCam(tp, tl);
     if (!camS.init) { camS.pos.copy(tp); camS.look.copy(tl); camS.init = true; }
     const w = view.mode === 'attract' ? 2 : view.fly > 0 ? 3 : 9.5;
@@ -298,7 +300,25 @@
   const CAP = qs.has('hz') ? +qs.get('hz') : 60;
   // the pace: the table's physics runs a little slower than real time (a floatier, readable ball; every path stays the same)
   const PACE = qs.has('pace') ? +qs.get('pace') : (T.meta.pace || 1);
+  // out of focus (another window, another tab, minimised): the loop stops outright (no physics, no drawing) and the sound is
+  // suspended; a game in play is paused with the overlay up, so it comes back only when the player says so
+  let asleep = document.hidden, looping = false;
+  function sleep() {
+    if (asleep) return; asleep = true;
+    if (started && !paused) togglePause();
+    else if (audio) audio.pause(true);
+  }
+  function wake() {
+    if (!asleep || document.hidden) return; asleep = false;
+    if (audio && !paused) audio.pause(false);
+    if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(frame); }
+  }
+  addEventListener('blur', sleep);
+  addEventListener('focus', wake);
+  addEventListener('pageshow', wake);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else if (document.hasFocus()) wake(); });
   function frame(nowMs) {
+    if (asleep) { looping = false; return; }
     requestAnimationFrame(frame);
     if (nowMs - last < 1000 / CAP - 2) return;
     const now = nowMs / 1000, rawDt = (nowMs - last) / 1000; let dt = Math.min(.05, rawDt); last = nowMs;
@@ -328,6 +348,6 @@
   const PROF = { n: 0, phys: 0, rules: 0, model: 0, dmd: 0, render: 0 };
   // the attract mode: the display and the lamps run their show while the title is up
   $('title').hidden = false; $('hud').hidden = true; zone.hidden = true;
-  requestAnimationFrame(frame);
+  looping = true; requestAnimationFrame(frame);
   window.PIN = { PROF, RES, world, T, mc, cam, view, rules, renderer, scene, start: startGame, LITE, camS, playCam };
 })();

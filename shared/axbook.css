@@ -530,3 +530,128 @@ body[data-theme=night] .axb.axrk ol.rkl>li.me .rkn{color:color-mix(in srgb,var(-
   :is(.modal,.axbox).axb.axrk .rkmav{width:46px;height:46px;border-radius:14px}
   :is(.modal,.axbox).axb.axrk .rkmr b{font-size:22px}
 }
+/* スキンの図鑑（SharedSkins.bookHtml を AxBook.zk の下に）：帯の下に余白、選んだ枠が帯に重ならない（2026-12-11 ユーザー「上のボックスと下のボックス群の距離が近くて外枠が被る」）。
+   帯に同じ説明があるので、一覧の上の説明の行は出さない */
+.axb .axbody>.ssk-note{display:none}
+.axb .axbody>.ssk-grid{padding:16px 3px 4px;gap:14px 12px}
+@media (max-width:899.98px){.axb .axbody>.ssk-grid{padding-top:14px;gap:10px}}
+
+/* 設定（AxBook.settings、.axb.axset）：左に見出しと種類、右に種類ごとの箱。色は種類（--pc）、部品はゲームのテーマ色（--acc） */
+.axb.axset .sxsum{display:block;font-size:11.5px;font-weight:700;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axb.axset .axtab.on .sxsum{color:color-mix(in srgb,var(--pc) 70%,var(--mute))}
+.axb.axset .sxbody{scroll-behavior:auto}
+.axb.axset .sxg{scroll-margin-top:8px}
+.axb.axset .sxg+.sxg{margin-top:22px}
+.axb.axset .sxh{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-size:16px;font-weight:900;letter-spacing:.02em}
+.axb.axset .sxgi{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,color-mix(in srgb,var(--pc) 72%,#fff),var(--pc));box-shadow:0 5px 12px -6px color-mix(in srgb,var(--pc) 85%,transparent),inset 0 -2px 0 rgba(0,0,0,.12)}
+.axb.axset .sxgi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.axb.axset .sxc{position:relative;border-radius:20px;background:var(--card);box-shadow:0 0 0 1.5px var(--axln),0 3px 0 var(--axln);overflow:hidden}
+.axb.axset .sxc::before{content:'';position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:var(--pc);opacity:.85}
+.axb.axset .sxg.sxfl .sxc{animation:sxfl .9s ease-out}
+@keyframes sxfl{0%{box-shadow:0 0 0 3px var(--pc),0 3px 0 var(--axln)}100%{box-shadow:0 0 0 1.5px var(--axln),0 3px 0 var(--axln)}}
+.axb.axset .sxr{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px 12px 18px;text-align:start;color:var(--text);background:transparent;border:0;border-radius:0;font:inherit;box-shadow:none;margin:0}
+.axb.axset .sxr+.sxr{box-shadow:inset 0 1px 0 var(--axln)}
+.axb.axset :is(.sxb,.sxsr){cursor:pointer;transition:background .15s}
+@media (hover:hover){.axb.axset :is(.sxb,.sxsr):hover{background:color-mix(in srgb,var(--pc) 6%,transparent)}}
+.axb.axset .sxb:active{background:color-mix(in srgb,var(--pc) 10%,transparent)}
+.axb.axset .sxic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 24%,transparent)}
+.axb.axset .sxic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+body[data-theme=night] .axb.axset .sxic,html[data-skin=night] .axb.axset .sxic{color:color-mix(in srgb,var(--pc) 70%,#fff)}
+.axb.axset .sxl{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.axb.axset .sxl>b{font-size:15px;font-weight:800;line-height:1.35}
+.axb.axset .sxl>small{font-size:12.5px;font-weight:500;line-height:1.5;color:var(--mute)}
+.axb.axset .sxx{flex:none;display:flex;align-items:center;gap:8px;min-width:0}
+.axb.axset .sxval{flex:none;max-width:45%;font-size:14px;font-weight:800;color:color-mix(in srgb,var(--text) 75%,var(--mute));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axb.axset .sxch{flex:none;width:20px;height:20px;margin-inline-start:-6px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+[dir=rtl] .axb.axset .sxch{transform:scaleX(-1)}
+/* the skin worn now */
+.axb.axset .sxskp{flex:none;display:flex;align-items:center;gap:10px;min-width:0;max-width:52%}
+.axb.axset .sxpv{flex:none;width:76px;height:48px;border-radius:11px;overflow:hidden;display:block;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px color-mix(in srgb,var(--pc) 45%,transparent),0 6px 14px -8px rgba(0,0,0,.45)}
+.axb.axset .sxpv>*{display:block;width:100%;height:100%;object-fit:cover}
+.axb.axset .sxpn{min-width:0;font-size:13px;font-weight:800;color:color-mix(in srgb,var(--text) 75%,var(--mute));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the switch */
+.axb.axset .sxsw{position:relative;flex:none;display:block;width:52px;height:32px;padding:0;margin:0;border:0;border-radius:999px;cursor:pointer;background:color-mix(in srgb,var(--text) 16%,var(--card));box-shadow:inset 0 1px 2px rgba(0,0,0,.12);transition:background .2s}
+.axb.axset .sxsw::before,.axb.axset .sxsw::after{content:none}
+.axb.axset .sxsw>i{position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:inset-inline-start .22s cubic-bezier(.3,1.4,.5,1)}
+.axb.axset :is(.sxsw.on,.sxr.on .sxsw){background:var(--acc)}
+.axb.axset :is(.sxsw.on,.sxr.on .sxsw)>i{inset-inline-start:23px}
+.axb.axset .sxsw:focus-visible,.axb.axset .sxr:focus-visible{outline:2.5px solid var(--acc);outline-offset:2px}
+/* a checkbox inside the switch (label.sxsw > input[type=checkbox]): the games that keep a checkbox */
+.axb.axset label.sxsw>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.axb.axset label.sxsw:has(input:checked){background:var(--acc)}
+.axb.axset label.sxsw:has(input:checked)>i{inset-inline-start:23px}
+.axb.axset label.sxsw:has(input:focus-visible){outline:2.5px solid var(--acc);outline-offset:2px}
+/* the part under the name (always) */
+.axb.axset .sxr.full{flex-wrap:wrap;row-gap:12px}
+.axb.axset .sxr.full>.sxx{flex-basis:100%;display:block;padding-inline-start:52px}
+/* the segmented choice */
+.axb.axset .sxseg{display:inline-flex;flex:none;gap:3px;padding:3px;margin:0;border-radius:999px;background:var(--axsf);box-shadow:inset 0 0 0 1.5px var(--axln)}
+.axb.axset .sxseg>button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;min-width:0;padding:0 14px;margin:0;border:0;border-radius:999px;font:inherit;font-size:13.5px;font-weight:800;white-space:nowrap;color:color-mix(in srgb,var(--text) 72%,var(--mute));background:transparent;box-shadow:none;cursor:pointer;transition:background .15s,color .15s}
+.axb.axset .sxseg>button.on{color:#fff;background:var(--acc);box-shadow:0 3px 8px -4px color-mix(in srgb,var(--acc) 90%,transparent)}
+body[data-theme=night] .axb.axset .sxseg>button.on{color:#0d1017}
+@media (hover:hover){.axb.axset .sxseg>button:not(.on):hover{color:var(--text);background:color-mix(in srgb,var(--acc) 10%,transparent)}}
+/* the text box, and a small button */
+.axb.axset .sxin{width:200px;max-width:100%;height:40px;padding:0 14px;margin:0;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:700;color:var(--text);background:var(--axsf);box-shadow:inset 0 0 0 1.5px var(--axln);outline:0;transition:box-shadow .15s}
+.axb.axset .sxin:focus{box-shadow:inset 0 0 0 2px var(--acc),0 0 0 4px color-mix(in srgb,var(--acc) 16%,transparent)}
+.axb.axset .sxin::placeholder{color:var(--mute);font-weight:500}
+.axb.axset .sxgo{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:38px;padding:0 16px;margin:0;border:0;border-radius:999px;font:inherit;font-size:13.5px;font-weight:800;white-space:nowrap;cursor:pointer;color:#fff;background:var(--acc);box-shadow:0 3px 0 color-mix(in srgb,var(--acc) 55%,#000 25%)}
+body[data-theme=night] .axb.axset .sxgo{color:#0d1017}
+.axb.axset .sxgo:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--acc) 55%,#000 25%)}
+.axb.axset .sxnote{flex-basis:100%;margin:0;padding-inline-start:52px;font-size:12px;line-height:1.5;color:var(--mute)}
+/* the game's sync box, inside the card */
+.axb.axset .sxsy{align-items:flex-start}
+.axb.axset .sxsyb{flex:1;min-width:0}
+.axb.axset .sxsyb>*{margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}
+.axb.axset .sxsyb :is(b,.sbh b){display:block;font-size:15px;font-weight:800;line-height:1.35}
+.axb.axset .sxsyb h3{display:flex;align-items:center;gap:6px;margin:0!important;font-size:15px;font-weight:800;line-height:1.35}.axb.axset .sxsyb h3>svg{display:none}
+.axb.axset .sxsyb .sbh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.axb.axset .sxsyb .sbh>svg{display:none}
+.axb.axset .sxsyb p{margin:3px 0 12px!important;font-size:12.5px;line-height:1.55;color:var(--mute)}
+.axb.axset .sxsyb .sbtns{display:flex;flex-wrap:wrap;gap:8px}
+.axb.axset .sxsyb :is(.gsign,.gbtn,.googbtn){width:auto;max-width:100%}
+/* the foot: a quiet danger */
+.axb.axset .sxfoot{display:flex;justify-content:center;margin-top:22px}
+.axb.axset .sxfoot :is(.danger,.sxdel){display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 18px;margin:0;border:0;border-radius:999px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;color:#d8434a;background:color-mix(in srgb,#e5533f 8%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#e5533f 28%,transparent)}
+.axb.axset .sxfoot svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:900px){
+  :is(.modal,.axbox).axb.axset .axside{position:relative;isolation:isolate}
+  :is(.modal,.axbox).axb.axset .axside::after{content:'';position:absolute;z-index:-1;inset-inline:34px;bottom:26px;height:min(40%,230px);background:var(--acc);opacity:.09;-webkit-mask:var(--mo) center bottom/contain no-repeat;mask:var(--mo) center bottom/contain no-repeat;pointer-events:none}
+  .mw>:is(.modal,.axbox).axb.axset,:is(.modal,.axbox).axb.axset{width:min(980px,calc(100vw - 72px));height:min(720px,calc(100svh - 72px))}
+  :is(.modal,.axbox).axb.axset .axmain{padding-top:22px}
+  :is(.modal,.axbox).axb.axset .sxbody{padding:2px 6px 26px;margin:0 -6px}
+}
+@media (max-width:899.98px){
+  :is(.modal,.axbox).axb.axset .sxsum{display:none}
+  :is(.modal,.axbox).axb.axset .axmain{margin-top:14px}
+  :is(.modal,.axbox).axb.axset .sxr{gap:12px;min-height:58px;padding:11px 12px 11px 14px}
+  :is(.modal,.axbox).axb.axset .sxic{width:34px;height:34px;border-radius:11px}:is(.modal,.axbox).axb.axset .sxic svg{width:20px;height:20px}
+  :is(.modal,.axbox).axb.axset .sxl>b{font-size:14.5px}
+  :is(.modal,.axbox).axb.axset .sxl>small{font-size:12px}
+  :is(.modal,.axbox).axb.axset .sxg+.sxg{margin-top:18px}
+  :is(.modal,.axbox).axb.axset .sxh{font-size:15px;margin-bottom:8px}
+  :is(.modal,.axbox).axb.axset .sxr.wide{flex-wrap:wrap;row-gap:10px}
+  :is(.modal,.axbox).axb.axset .sxr.wide>.sxx{flex-basis:100%;padding-inline-start:46px}
+  :is(.modal,.axbox).axb.axset .sxr.wide>.sxx>.sxin{flex:1;width:auto;min-width:0}
+  :is(.modal,.axbox).axb.axset .sxnote{padding-inline-start:46px}
+  :is(.modal,.axbox).axb.axset .sxr.full>.sxx{padding-inline-start:0}
+  :is(.modal,.axbox).axb.axset .sxin{width:150px}
+  :is(.modal,.axbox).axb.axset .sxpv{width:60px;height:40px}
+  :is(.modal,.axbox).axb.axset .sxsk:has(.sxl>small){flex-wrap:wrap;row-gap:8px}
+  :is(.modal,.axbox).axb.axset .sxsk:has(.sxl>small)>.sxl{flex:1 1 calc(100% - 50px)}
+  :is(.modal,.axbox).axb.axset .sxsk:has(.sxl>small)>.sxskp{flex:1;max-width:none;margin-inline-start:46px}
+  :is(.modal,.axbox).axb.axset .sxsk:not(:has(.sxl>small)) .sxpn{display:none}
+  :is(.modal,.axbox).axb.axset .sxseg>button{padding:0 11px;font-size:13px}
+}
+/* 設定のコミック調（だつごくスライダー！・さめが〜め POP!）：太い線・ずらした影・平らな色 */
+.axb.axcomic.axset .sxc{border:2.5px solid var(--axink);border-radius:var(--axr,12px);box-shadow:3px 3px 0 var(--axink)}
+.axb.axcomic.axset .sxc::before{width:6px;opacity:1}
+.axb.axcomic.axset .sxr+.sxr{box-shadow:inset 0 2px 0 color-mix(in srgb,var(--axink) 18%,transparent)}
+.axb.axcomic.axset .sxgi{border-radius:var(--axr,8px);border:2px solid var(--axink);background:var(--pc);box-shadow:2px 2px 0 var(--axink)}
+.axb.axcomic.axset .sxic{border-radius:var(--axr,10px);border:2px solid var(--axink);box-shadow:none;background:color-mix(in srgb,var(--pc) 18%,var(--card));color:var(--axink)}
+.axb.axcomic.axset .sxh{font-family:var(--axdisp,inherit);font-weight:400;letter-spacing:.03em;font-size:18px}
+.axb.axcomic.axset .sxsw{border:2.5px solid var(--axink);box-shadow:none;background:var(--card);height:32px;width:56px}
+.axb.axcomic.axset .sxsw>i{top:2px;inset-inline-start:2px;width:23px;height:23px;border:2px solid var(--axink);box-shadow:none}
+.axb.axcomic.axset label.sxsw:has(input:checked),.axb.axcomic.axset :is(.sxsw.on,.sxr.on .sxsw){background:var(--acc)}
+.axb.axcomic.axset label.sxsw:has(input:checked)>i,.axb.axcomic.axset :is(.sxsw.on,.sxr.on .sxsw)>i{inset-inline-start:26px}
+.axb.axcomic.axset .sxc::before{background:var(--pc)}
+.axb.axcomic.axset .sxfoot{gap:10px;flex-wrap:wrap}
