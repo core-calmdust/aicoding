@@ -49,6 +49,10 @@ def cloud():
     # mirror-symmetric so the right third reuses the left cell flipped
     for y in range(16):
         for x in range(8): g[y][23 - x] = g[y][x]
+    # its pixels are rows 4-14: move them to the top of the 8x16 sprites (drawn 4 px lower, draw_clouds) so the
+    # cloud holds the hardware's 8-a-line budget on as few lines as it can (the tengu's perch is just above)
+    assert all(c == '.' for r in g[:4] for c in r)
+    g = g[4:] + g[:4]
     return _rows(g)
 
 def meter(n):

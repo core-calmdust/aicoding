@@ -542,7 +542,7 @@ cast_sprites:
   jmp oam_clear_rest
 cast_t:  .byte 20, 50, 80, 110, 140, 170
 cast_sx: .byte 28, 20, 28, 28, 16, 28
-cast_dy: .byte 0, $F8, 0, 0, $F8, 0
+cast_dy: .byte 0, $F0, 0, 0, $F8, 0   ; the tengu's picture sits 8 px down in its 32 (spritegfx)
 cast_ms_lo: .byte <ms_py_stand, <ms_tg_idle0, <ms_wisp0, <ms_tanuki0, <ms_oni0, <ms_daruma0
 cast_ms_hi: .byte >ms_py_stand, >ms_tg_idle0, >ms_wisp0, >ms_tanuki0, >ms_oni0, >ms_daruma0
 
