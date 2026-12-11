@@ -3,7 +3,8 @@
                                             一覧（ktximg.json / ktxtex.json）に d:1 を付ける（そのあと img-ktx2.js write・tex-ktx2.js write）
    PC はまず -d1 を読み（画素はもとの絵の2段目以下とまったく同じ。通信量は約1/4）、盤が大きく映って細かい段が要るときだけ
    もとの絵を読む（table3d.js ktxUp）。対象：長辺 1024 以上・縦横比 2.5 以下・最も細かい段が 150KB 以上。半分の大きさが4の倍数に
-   ならない絵（WebGL の圧縮テクスチャの決まり）は、UASTC なら縮めて作り直し、ETC1S なら作らない。 */
+   ならない絵（WebGL の圧縮テクスチャの決まり）は、UASTC なら縮めて作り直し、ETC1S なら作らない。
+   各ゲームの焼いた盤（tafl・konane・alquerque・fanorona の img/k、Table3D.ktx2 で読む）にも作り、table3d.js の KTX_D1 に書く。 */
 const fs = require('fs'), path = require('path'), os = require('os');
 const ROOT = path.resolve(__dirname, '../..'), TEX = path.join(ROOT, 'atlas/img/tex');
 const tmp = path.join(os.tmpdir(), 'ktx2-encoder-0.6');
@@ -47,6 +48,18 @@ async function reencode(buf, k) {   // UASTC whose half size is not a multiple o
   return enc(new Uint8Array(4), { imageDecoder: async () => ({ width: W, height: H, data: out }), generateMipmap: true, isYFlip: true, isKTX2File: true,
     isPerceptual: !lin, isSetKTX2SRGBTransferFunc: !lin, isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1, uastcLDRQualityLevel: 2 });
 }
+const GAME_DIRS = ['tafl/img/k', 'konane/img/k', 'alquerque/img/k', 'fanorona/img/k'];
+async function one(f, d1) {   // f's -d1 copy (made if missing or older), or null when f is not worth one
+  const buf = fs.readFileSync(f), k = read(new Uint8Array(buf)), w = k.pixelWidth, h = k.pixelHeight;
+  if (Math.max(w, h) < MIN_DIM || Math.max(w, h) / Math.min(w, h) > MAX_ASPECT || k.levels[0].levelData.length < MIN_L0) { if (fs.existsSync(d1)) fs.unlinkSync(d1); return null; }
+  let out = null;
+  if (fs.existsSync(d1) && fs.statSync(d1).mtimeMs >= fs.statSync(f).mtimeMs) out = fs.readFileSync(d1);
+  else if ((w >> 1) % 4 === 0 && (h >> 1) % 4 === 0) out = slice(k);
+  else if (k.supercompressionScheme === 2) out = await reencode(buf, k);
+  if (!out) { if (fs.existsSync(d1)) fs.unlinkSync(d1); return null; }
+  if (!fs.existsSync(d1) || fs.statSync(d1).mtimeMs < fs.statSync(f).mtimeMs) fs.writeFileSync(d1, out);
+  return out;
+}
 (async () => {
   const lists = [['ktximg.json', k => path.join(ROOT, k + '.ktx2')], ['ktxtex.json', k => path.join(TEX, 'x', ktxFile(k) + '.ktx2')]];
   let n = 0, full = 0, first = 0;
@@ -56,17 +69,22 @@ async function reencode(buf, k) {   // UASTC whose half size is not a multiple o
       const e = L[key], f = fileOf(key), d1 = f.replace(/\.ktx2$/, '-d1.ktx2');
       delete e.d;
       if (/-h$/.test(key) || !fs.existsSync(f)) { if (fs.existsSync(d1)) fs.unlinkSync(d1); continue; }
-      const buf = fs.readFileSync(f), k = read(new Uint8Array(buf)), w = k.pixelWidth, h = k.pixelHeight;
-      if (Math.max(w, h) < MIN_DIM || Math.max(w, h) / Math.min(w, h) > MAX_ASPECT || k.levels[0].levelData.length < MIN_L0) { if (fs.existsSync(d1)) fs.unlinkSync(d1); continue; }
-      let out = null;
-      if (fs.existsSync(d1) && fs.statSync(d1).mtimeMs >= fs.statSync(f).mtimeMs) out = fs.readFileSync(d1);
-      else if ((w >> 1) % 4 === 0 && (h >> 1) % 4 === 0) out = slice(k);
-      else if (k.supercompressionScheme === 2) out = await reencode(buf, k);
-      if (!out) { if (fs.existsSync(d1)) fs.unlinkSync(d1); continue; }
-      if (!fs.existsSync(d1) || fs.statSync(d1).mtimeMs < fs.statSync(f).mtimeMs) fs.writeFileSync(d1, out);
-      e.d = 1; n++; full += buf.length; first += out.length;
+      const out = await one(f, d1); if (!out) continue;
+      e.d = 1; n++; full += fs.statSync(f).size; first += out.length;
     }
     fs.writeFileSync(path.join(TEX, lf), '{\n' + Object.keys(L).sort().map(k => JSON.stringify(k) + ': ' + JSON.stringify(L[k])).join(',\n') + '\n}\n');
   }
+  // the games' own baked boards (<game>/img/k, read with Table3D.ktx2): the same copies, and their list in table3d.js KTX_D1
+  const G = [];
+  for (const dir of GAME_DIRS) {
+    const D = path.join(ROOT, dir); if (!fs.existsSync(D)) continue;
+    for (const fn of fs.readdirSync(D).sort()) {
+      if (!/\.ktx2$/.test(fn) || /-(h|d1)\.ktx2$/.test(fn)) continue;
+      const f = path.join(D, fn), d1 = f.replace(/\.ktx2$/, '-d1.ktx2'), out = await one(f, d1);
+      if (out) { G.push(dir + '/' + fn.replace(/\.ktx2$/, '')); n++; full += fs.statSync(f).size; first += out.length; }
+    }
+  }
+  const T3 = path.join(ROOT, 'atlas/table3d.js'), s3 = fs.readFileSync(T3, 'utf8'), A = '/*KTXD1*/', i = s3.indexOf(A), j = s3.indexOf(A, i + 1);
+  fs.writeFileSync(T3, s3.slice(0, i + A.length) + JSON.stringify(G) + s3.slice(j));
   console.log(`d1: ${n} 枚、もとの絵 ${(full / 1e6).toFixed(1)}MB → 最初に読む写し ${(first / 1e6).toFixed(1)}MB`);
 })();
