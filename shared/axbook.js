@@ -432,5 +432,103 @@ function rank(o) {
   const draw = () => { tabsDraw(); band(); meDraw(); $('#rkBody').scrollTop = 0; body(); if (o.available) get(rkS[key]).then(() => T.reduce((p, x) => p.then(() => $('#rkTabs') ? get(x.k) : 0), Promise.resolve())); };
   draw();
 }
-window.AxBook = { ach, rank, zk, book, gacha, gachaUpdate, stamps, motifUrl, ring, COL, RCOL, TIER, word: wt };
+
+/* 設定の2ペイン（2026-12-11 ユーザー「設定パネルのデザイン性が貧弱（他のパズルゲームも）なのでデザイン性を高めてください」）
+   実績・図鑑・ランキングと同じ形：PC は左に見出し（アバター・ゲーム名・設定）と項目の種類（見た目・あそび・音と振動・全般）、
+   右に種類ごとの箱（色タイルのアイコン・名前・説明・スイッチ等）。左の種類を押すとその箱へ送り、読んでいる箱の種類が光る。
+   スマホは縦に積み、種類は横並びのタイル。スイッチ・切り替え・入力・行のボタンは共通の形（.sxsw / .sxseg / .sxin / .sxgo、クラスは sx で始まる：ゲームのCSSの .stg / .sth / .stb と衝突しないため）。
+   o: open(html, cls), $, $$, esc, lang(), game, av, motif, title,
+      groups: [{ k: 'look'|'play'|'sound'|'gen', rows: [row] }]（k の名前・色・アイコンは共通。label / col / ic で上書き可）
+      row: { ic（SIC の名前か24×24の中身）, l（名前）, d（説明・省略可）, c（右側の部品の html）, id, attrs, btn（行ぜんたいがボタン）,
+             go（行のボタンに › を付ける）, val（› の前の値の文字）, wide（スマホでは部品を下の段に）, full（いつも下の段に：色の見本の並びなど）, sync（ゲームの同期の箱 html をそのまま）, skin（今のスキンの絵を出す） }
+      foot（最下部の html：記録を消す など）, cls
+   部品のつなぎ（onclick 等）はゲーム側がいつも通り id / data-k で付ける。スイッチの行は行のどこを押しても切り替わる。 */
+const W3 = {
+  look: ['見た目', 'Look', '外观', '外觀', '화면', 'Aspecto', 'Apparence', 'Aparência', 'Darstellung', 'Вид', 'Görünüm', 'Tampilan', 'रूप', 'المظهر'],
+  play: ['あそび', 'Play', '玩法', '玩法', '플레이', 'Juego', 'Jeu', 'Jogo', 'Spiel', 'Игра', 'Oyun', 'Permainan', 'खेल', 'اللعب'],
+  sound: ['音と振動', 'Sound & haptics', '声音与振动', '聲音與震動', '소리와 진동', 'Sonido y vibración', 'Son et vibrations', 'Som e vibração', 'Ton & Vibration', 'Звук и вибрация', 'Ses ve titreşim', 'Suara & getar', 'ध्वनि और कंपन', 'الصوت والاهتزاز'],
+  gen: ['全般', 'General', '通用', '一般', '일반', 'General', 'Général', 'Geral', 'Allgemein', 'Общие', 'Genel', 'Umum', 'सामान्य', 'عام'],
+  def: ['いつもの背景', 'Usual background', '默认背景', '預設背景', '기본 배경', 'Fondo habitual', 'Fond habituel', 'Fundo padrão', 'Standard-Hintergrund', 'Обычный фон', 'Varsayılan arka plan', 'Latar biasa', 'सामान्य पृष्ठभूमि', 'الخلفية المعتادة'],
+};
+const w3 = (k, lang) => { const L = W3[k]; let i = LANGS.indexOf(lang); if (i < 0) i = LANGS.indexOf(String(lang).split('-')[0]); return L[i < 0 ? 1 : i]; };
+const STC = { look: '#9a6ff0', play: 'var(--acc)', sound: '#3a8fe0', gen: '#20a98b' };
+const SIC = {
+  look: '<path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.3 0 2.1-.9 2.1-2 0-1.1-.9-1.6-.9-2.6 0-1.1.9-1.9 2-1.9h2.1a3.9 3.9 0 0 0 3.9-3.9C21.2 6.4 17.1 3.2 12 3.2z"/><circle cx="7.6" cy="11.2" r="1.15"/><circle cx="10.2" cy="7.4" r="1.15"/><circle cx="14.8" cy="7.5" r="1.15"/>',
+  play: '<path d="M5 9.2h3.1a2.4 2.4 0 1 1 4.6 0h3.1v3.1a2.4 2.4 0 1 1 0 4.6v3.1H5z"/><path d="M8.4 4.6h7.4"/>',
+  sound: '<path d="M4 9.5h3.6L12 5.6v12.8l-4.4-3.9H4z"/><path d="M15.6 9.2a4.2 4.2 0 0 1 0 5.6M18.2 6.6a8 8 0 0 1 0 10.8"/>',
+  gen: '<path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.2" cy="7.5" r="2.2"/><circle cx="8.8" cy="16.5" r="2.2"/>',
+  skin: '<rect x="3.5" y="5" width="17" height="14" rx="2.6"/><path d="M3.8 16.2l4.9-4.4 4 3.4 2.9-2.4 4.6 3.9"/><circle cx="15.6" cy="9.4" r="1.6"/>',
+  tod: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.8 5.8l1.4 1.4M16.8 16.8l1.4 1.4M5.8 18.2l1.4-1.4M16.8 7.2l1.4-1.4"/>',
+  moon: '<path d="M18.8 14.6A7.6 7.6 0 0 1 9.4 5.2a7.6 7.6 0 1 0 9.4 9.4z"/>',
+  motion: '<path d="M3.5 9h10.6a2.9 2.9 0 1 0-2.9-2.9M3.5 15h14.2a2.9 2.9 0 1 1-2.9 2.9M3.5 12h6.5"/>',
+  hq: '<path d="M11 3.8l1.9 4.9 4.9 1.9-4.9 1.9L11 17.4l-1.9-4.9-4.9-1.9 4.9-1.9z"/><path d="M18.2 14.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+  ax: '<rect x="7.5" y="7.5" width="9" height="9" rx="2"/><path d="M4 4.5v.01M12 3.8v.01M20 4.5v.01M3.8 12h.01M20.2 12h.01M4 19.5v.01M12 20.2v.01M20 19.5v.01"/>',
+  guide: '<circle cx="5.8" cy="18.2" r="2"/><circle cx="18.2" cy="5.8" r="2"/><path d="M8 18.2h5.2a3 3 0 0 0 0-6h-2.4a3 3 0 0 1 0-6H16" stroke-dasharray="2.2 2.6"/>',
+  dim: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" opacity=".35"/>',
+  auto: '<path d="M4.5 6.5l6.5 5.5-6.5 5.5zM12.5 6.5l6.5 5.5-6.5 5.5z"/>',
+  tap: '<path d="M9.2 11.5V5.8a1.6 1.6 0 0 1 3.2 0v5.2m0-1.4a1.6 1.6 0 0 1 3.2 0V11m0-.4a1.6 1.6 0 0 1 3.2 0v4.2a6.2 6.2 0 0 1-6.2 6.2h-.5a6 6 0 0 1-5-2.7l-2.6-3.9a1.6 1.6 0 0 1 2.6-1.8l2.1 2.4"/>',
+  clean: '<path d="M4.2 16.3l8.9-8.9a2 2 0 0 1 2.8 0l2.7 2.7a2 2 0 0 1 0 2.8l-6 6H6.4z"/><path d="M8.8 11.7l5 5M12.6 18.9h7.2"/>',
+  press: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.6" stroke-dasharray="3 2.7"/>',
+  hl: '<rect x="4" y="4" width="16" height="16" rx="2.6"/><path d="M4 10h16M4 14h16M10 4v16M14 4v16" opacity=".55"/><rect x="10" y="10" width="4" height="4" fill="currentColor" stroke="none"/>',
+  timer: '<circle cx="12" cy="13.2" r="7.2"/><path d="M12 9.6v3.6l2.5 1.6M9.6 3.2h4.8M18.4 6.6l1.3-1.3"/>',
+  flick: '<circle cx="12" cy="12" r="2.2"/><path d="M12 7.5V3.8M12 16.5v3.7M7.5 12H3.8M16.5 12h3.7M10.3 5.4 12 3.8l1.7 1.6M18.6 10.3l1.6 1.7-1.6 1.7"/>',
+  input: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.6"/><path d="M8.6 8h.01M12 8h.01M15.4 8h.01M8.6 12h.01M12 12h.01M15.4 12h.01M8.6 16h.01M12 16h3.4"/>',
+  slots: '<rect x="3.5" y="6.5" width="7.2" height="11" rx="1.8"/><rect x="13.3" y="6.5" width="7.2" height="11" rx="1.8"/><path d="M6.2 10.2 7.5 9v5.6M15.4 10.3a1.5 1.5 0 0 1 3 .3c0 1.3-3 2.4-3 4.1h3"/>',
+  mist: '<circle cx="12" cy="12" r="8"/><path d="M9.3 9.3l5.4 5.4M14.7 9.3l-5.4 5.4"/>',
+  eqok: '<circle cx="12" cy="12" r="8"/><path d="M8.4 12.3l2.5 2.5 4.8-5.2"/>',
+  same: '<circle cx="8.2" cy="12" r="4.2"/><circle cx="15.8" cy="12" r="4.2"/>',
+  board: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/>',
+  snd: '<path d="M4 9.5h3.6L12 5.6v12.8l-4.4-3.9H4z"/><path d="M15.6 9.2a4.2 4.2 0 0 1 0 5.6M18.2 6.6a8 8 0 0 1 0 10.8"/>',
+  bgm: '<path d="M9 17.6V6.2l10-2.2v11.4"/><circle cx="6.6" cy="17.6" r="2.4"/><circle cx="16.6" cy="15.4" r="2.4"/>',
+  vib: '<rect x="8" y="4" width="8" height="16" rx="2.2"/><path d="M4.6 8.6v6.8M19.4 8.6v6.8M11 16.6h2"/>',
+  lang: '<circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.3 2.4 3.4 5.2 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.2-3.4-8.4S9.7 6 12 3.6z"/>',
+  name: '<circle cx="12" cy="8.8" r="3.6"/><path d="M5.4 19.6c.8-3.4 3.4-5.2 6.6-5.2s5.8 1.8 6.6 5.2"/>',
+  sync: '<path d="M7.2 18.6h9.9a4 4 0 0 0 .6-8 6 6 0 0 0-11.5 1.7 3.2 3.2 0 0 0 1 6.3z"/><path d="M10 13.6l2-2 2 2M12 11.6v4.4"/>',
+  fx: '<path d="M4.2 19.8l3.9-10.9 7 7z"/><path d="M13.6 4.2v2.2M19.8 10.4h-2.2M17.6 6.4l1.6-1.6M12.4 10.6c1.2-1.2 3-1.2 4.2 0"/>',
+  mark: '<circle cx="7.5" cy="7.5" r="3.2"/><rect x="13.3" y="4.3" width="6.4" height="6.4" rx="1.2"/><path d="M7.5 13.6l3.4 6.1H4.1zM14 14l5.4 5.4M19.4 14 14 19.4"/>',
+  palette: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6"/>',
+  reset: '<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10.2 10.5v5.4M13.8 10.5v5.4"/>',
+};
+const CHEV = '<svg class="sxch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const stS = {};   // the group last looked at, by game
+function settings(o) {
+  const { $, $$, esc } = o, lang = o.lang(), key = 'st' + (o.motif || 'x');
+  const G = o.groups.filter(g => g && g.rows && g.rows.filter(Boolean).length);
+  const col = g => g.col || STC[g.k] || 'var(--acc)', icon = ic => SIC[ic] || ic || SIC.gen;
+  const skinPic = () => {   // the skin worn now (the shared mirror of every game), or the page's own background
+    const S = window.SharedSkins; let id = ''; try { id = localStorage.getItem('shared-skin') || ''; } catch (e) {}
+    if (S && id && S.info(id)) return `<span class="sxpv"><img src="${S.thumb(id)}" alt=""></span><span class="sxpn">${esc(S.name(id, lang))}</span>`;
+    const cs = getComputedStyle(document.body), q = v => String(v).replace(/"/g, "'");
+    return `<span class="sxpv"><span style="background-color:${q(cs.backgroundColor)};background-image:${q(cs.backgroundImage)};background-size:cover;background-position:center"></span></span><span class="sxpn">${esc(w3('def', lang))}</span>`;
+  };
+  const row = r => {
+    if (r.sync != null) return r.sync ? `<div class="sxr sxsy"><i class="sxic"><svg viewBox="0 0 24 24" aria-hidden="true">${SIC.sync}</svg></i><div class="sxsyb">${r.sync}</div></div>` : '';
+    const tag = r.btn ? 'button' : 'div', tail = r.btn && (r.go || r.val != null || r.skin) ? `${r.val != null ? `<span class="sxval">${r.val}</span>` : ''}${CHEV}` : '';
+    return `<${tag}${r.btn ? ' type="button"' : ''} class="sxr${r.wide ? ' wide' : ''}${r.full ? ' full' : ''}${r.btn ? ' sxb' : ''}${r.skin ? ' sxsk' : ''}${r.cls ? ' ' + r.cls : ''}"${r.id ? ` id="${r.id}"` : ''}${r.attrs || ''}>`
+      + `<i class="sxic"><svg viewBox="0 0 24 24" aria-hidden="true">${icon(r.ic)}</svg></i><span class="sxl"><b>${esc(r.l)}</b>${r.d ? `<small>${esc(r.d)}</small>` : ''}</span>`
+      + `${r.skin ? `<span class="sxskp">${skinPic()}</span>` : ''}${r.c != null && r.c !== '' ? `<span class="sxx">${r.c}</span>` : ''}${tail}</${tag}>`;
+  };
+  const grp = g => `<section class="sxg" id="stg-${g.k}" data-k="${g.k}" style="--pc:${col(g)}"><h4 class="sxh"><i class="sxgi"><svg viewBox="0 0 24 24" aria-hidden="true">${icon(g.ic || g.k)}</svg></i><span>${esc(g.label || w3(g.k, lang))}</span></h4><div class="sxc">${g.rows.filter(Boolean).map(row).join('')}</div></section>`;
+  const sum = g => g.rows.filter(r => r && r.l).map(r => r.l).join(' · ');
+  o.open(`<div class="axw sxw" style="--mo:${motifUrl(o.motif)}"><aside class="axside"><div class="axhd"><span class="axav pav">${avH(o)}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(o.title || '')}</h3></div></div>
+      <div class="axtabs sxtabs" id="stTabs" role="tablist" style="--cols:${G.length}">${G.map(g => `<button type="button" role="tab" data-k="${g.k}" class="axtab" style="--pc:${col(g)}">${tile(icon(g.ic || g.k))}<span class="axtl"><b>${esc(g.label || w3(g.k, lang))}</b><small class="sxsum">${esc(sum(g))}</small></span></button>`).join('')}</div></aside>
+    <section class="axmain"><div class="axbody sxbody" id="stBody">${G.map(grp).join('')}${o.foot ? `<div class="sxfoot">${o.foot}</div>` : ''}</div></section></div>`, 'axb axset' + (o.cls ? ' ' + o.cls : ''));
+  const body = $('#stBody'), tabs = $$('#stTabs .axtab');
+  const scroller = el => { for (let e = el.parentElement; e; e = e.parentElement) { const y = getComputedStyle(e).overflowY; if ((y === 'auto' || y === 'scroll') && e.scrollHeight > e.clientHeight + 2) return e; } return null; };
+  const mark = k => { stS[key] = k; tabs.forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); };
+  tabs.forEach(b => b.onclick = () => { const s = $('#stg-' + b.dataset.k); if (!s) return; mark(b.dataset.k); if (o.tap) o.tap();
+    // (only the box that scrolls: PC the right pane, phones the sheet — scrollIntoView also moved the sheet's frame on a phone)
+    const sc = scroller(s); if (sc) sc.scrollTo({ top: sc.scrollTop + s.getBoundingClientRect().top - sc.getBoundingClientRect().top - 10, behavior: 'smooth' });
+    s.classList.remove('sxfl'); void s.offsetWidth; s.classList.add('sxfl'); });
+  let lock = 0;
+  body.addEventListener('scroll', () => { if (lock) return; lock = requestAnimationFrame(() => { lock = 0; const y = body.scrollTop + 40; let k = G[0].k;
+    $$('#stBody .sxg').forEach(s => { if (s.offsetTop - body.offsetTop <= y) k = s.dataset.k; });
+    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) k = G[G.length - 1].k;
+    mark(k); }); }, { passive: true });
+  mark(G[0].k);
+  // the whole row of a switch is the switch (44px or more to tap)
+  $$('#stBody .sxr').forEach(r => { if (r.tagName === 'BUTTON') return; const sw = r.querySelector('.sxsw'); if (!sw) return; r.classList.add('sxsr');
+    r.addEventListener('click', e => { if (!e.target.closest('button,input,select,a,label')) sw.click(); }); });
+}
+window.AxBook = { ach, rank, zk, book, gacha, gachaUpdate, stamps, settings, motifUrl, ring, COL, RCOL, TIER, word: wt };
 })();

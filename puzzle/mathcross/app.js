@@ -609,24 +609,31 @@ function langPick(onPick) {
 function closeLangPick() { const w = $('#lpk'); if (w) w.remove(); }
 
 function openSettings() {
-  const row = (k, lbl) => `<div class="setrow"><span>${esc(t(lbl))}</span><button type="button" class="tog${S.set[k] ? ' on' : ''}" data-k="${k}" aria-pressed="${!!S.set[k]}"></button></div>`;
-  dialog(`<div class="dh"><h3>${esc(t('settings'))}</h3></div><div class="db">
-    <div class="setrow"><span>${esc(t('input'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-in="tile" class="${S.set.input === 'tile' ? 'on' : ''}">${esc(t('tiles'))}</button><button type="button" data-in="key" class="${S.set.input === 'key' ? 'on' : ''}">${esc(t('keypad'))}</button></div></div>
-    ${row('slots', 'setSlots')}${row('mist', 'setMist')}${row('eqok', 'setEqok')}${row('same', 'setSame')}${row('snd', 'sound')}${navigator.vibrate ? row('vib', 'vibe') : ''}${BGM.has ? row('bgm', 'bgmL') : ''}
-    <div class="setrow"><span>${esc(t('skin'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-sk="paper" class="${S.set.skin !== 'night' ? 'on' : ''}">${esc(t('paper'))}</button><button type="button" data-sk="night" class="${S.set.skin === 'night' ? 'on' : ''}">${esc(t('night'))}</button></div></div>
-    ${window.SharedSkins ? `<div class="setrow"><span>${esc(SharedCharsI18n.t('sk.tab.sk', lang))}</span><button type="button" class="btn sm" id="sskPick">${esc(SharedCharsI18n.t('sk.picker', lang))}</button></div>` : ''}
-    ${syncBox('set')}
-    <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('rankName'))}</span></div><div class="namein"><input id="nmIn" maxlength="12" value="${esc(playerName())}" placeholder="${esc(t('namePh'))}"><button class="btn" type="button" id="nmOk">${esc(t('ok'))}</button></div><p class="note">${esc(t('nameNote'))}</p>
-    <button type="button" class="setrow lrow" id="mLang" aria-haspopup="dialog"><span>${esc(t('language'))}</span><span class="lval"><b lang="${lang}">${LANG_NAME[lang]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
-  </div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, '', () => { renderHome(); if (G) { G.redraw(); } });
+  // (2026-12-11 ユーザー「設定パネルのデザイン性が貧弱（他のパズルゲームも）」) the puzzles' shared two-pane settings (AxBook.settings):
+  // 見た目・あそび・音と振動・全般 の箱、色タイルのアイコン。部品の id / data-k はそのまま
+  const sw = k => `<button type="button" class="sxsw${S.set[k] ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${!!S.set[k]}"><i></i></button>`;
+  const r = (ic, k, l) => ({ ic, l: t(l), c: sw(k) });
+  const seg = (at, opts, cur) => `<span class="sxseg">${opts.map(([v, l]) => `<button type="button" data-${at}="${v}" class="${cur === v ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</span>`;
+  const myAv = () => { try { const ic = M.myIcon(); return ic.startsWith('m:') ? M.iconFromNum(M.iconNum(ic)) : mascot('normal', 64); } catch (e) { return ''; } };
+  AxBook.settings({ open: (h, cls) => dialog(h, 'big modal ' + cls, () => { renderHome(); if (G) { G.redraw(); } }), $, $$: q => [...document.querySelectorAll(q)], esc, lang: () => lang,
+    game: t('title'), title: t('settings'), av: myAv, motif: 'cross', tap: () => SFX.tap(), groups: [
+      { k: 'look', rows: [{ ic: 'board', l: t('skin'), c: seg('sk', [['paper', 'paper'], ['night', 'night']], S.set.skin === 'night' ? 'night' : 'paper') },
+        window.SharedSkins ? { ic: 'skin', l: SharedCharsI18n.t('sk.tab.sk', lang), id: 'sskPick', btn: true, skin: true } : null] },
+      { k: 'play', rows: [{ ic: 'input', l: t('input'), c: seg('in', [['tile', 'tiles'], ['key', 'keypad']], S.set.input) },
+        r('slots', 'slots', 'setSlots'), r('mist', 'mist', 'setMist'), r('eqok', 'eqok', 'setEqok'), r('same', 'same', 'setSame')] },
+      { k: 'sound', rows: [r('snd', 'snd', 'sound'), navigator.vibrate ? r('vib', 'vib', 'vibe') : null, BGM.has ? r('bgm', 'bgm', 'bgmL') : null] },
+      { k: 'gen', rows: [{ ic: 'lang', l: t('language'), id: 'mLang', btn: true, attrs: ' aria-haspopup="dialog"', val: `<b lang="${lang}">${LANG_NAME[lang]}</b>` },
+        { ic: 'name', l: t('rankName'), d: t('nameNote'), wide: true, c: `<input class="sxin" id="nmIn" maxlength="12" value="${esc(playerName())}" placeholder="${esc(t('namePh'))}" enterkeyhint="done"><button class="sxgo" type="button" id="nmOk">${esc(t('ok'))}</button>` },
+        { sync: syncBox('set') }] }] });
   const d = $('#dlg');
-  d.querySelectorAll('.tog').forEach(b => b.onclick = () => { S.set[b.dataset.k] = !S.set[b.dataset.k]; b.classList.toggle('on', S.set[b.dataset.k]); save(); SFX.tap(); if (b.dataset.k === 'bgm') S.set.bgm ? BGM.play() : BGM.stop(); if (G) G.redraw(); });
+  d.querySelectorAll('.sxsw[data-k]').forEach(b => b.onclick = () => { S.set[b.dataset.k] = !S.set[b.dataset.k]; b.classList.toggle('on', S.set[b.dataset.k]); b.setAttribute('aria-checked', S.set[b.dataset.k]); save(); SFX.tap(); if (b.dataset.k === 'bgm') S.set.bgm ? BGM.play() : BGM.stop(); if (G) G.redraw(); });
   d.querySelectorAll('[data-in]').forEach(b => b.onclick = () => { S.set.input = b.dataset.in; save(); d.querySelectorAll('[data-in]').forEach(x => x.classList.toggle('on', x === b)); if (G) G.redraw(); });
   d.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { S.set.skin = b.dataset.sk; save(); document.documentElement.dataset.skin = S.set.skin; applyTod(); d.querySelectorAll('[data-sk]').forEach(x => x.classList.toggle('on', x === b)); });
   $('#mLang').onclick = () => { SFX.tap(); langPick(l => { lang = l; S.set.lang = lang; save(); applyLang(); closeDlg(); openSettings(); }); };
   const skp = $('#sskPick'); if (skp) skp.onclick = () => { closeDlg(); setTimeout(M.openSkinPicker, 60); };
   wireSync($('#syncBox'));
   $('#nmOk').onclick = () => { const v = $('#nmIn').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (v) { S.name = v; save(); toast(t('saved')); M.welcomeGift(v); } };
+  $('#nmIn').onkeydown = e => { if (e.key === 'Enter') $('#nmOk').click(); };
 }
 
 function openName() {
