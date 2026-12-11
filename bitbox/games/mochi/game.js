@@ -62,7 +62,8 @@ const JA = {
   tear: ['ピョンは契約書をびりびりに破った！', '餅大王：生意気なうさぎめ！ならば', '利息をつけて、ぜんぶ払い直せ！'],
   quotes: ['たぬきどもの借りだ。根こそぎ取れ。', '神とて借りは返すものよ。', '払わぬなら、餅のようについてしまえ。', '鬼は決して払わぬ。払わせろ。', '帰ってこい、小さな取り立て人よ。'],
   title: 'ぺったんたん！',
-  round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
+  // digits: full-width, so the round number matches the 16px kana (koa 2026-12-11)
+  digits: '０１２３４５６７８９', round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
 };
 /* /JA */
 const BONUS_DANGO = 100, BONUS_PERFECT = 10000;   // bonus stage: points per dango and for taking them all
@@ -1032,7 +1033,7 @@ const G = {
     if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
     // the Mochi King's word on each debt (later rounds: the interest)
     if (S.t > 50) {
-      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? S.round + JA.round : JA.quotes[S.stage]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 150, '8', { a: 'r' }); }
+      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + JA.round : JA.quotes[S.stage]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 150, '8', { a: 'r' }); }
       else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(q, 160, 132, 'p', { a: 'c' }); D.text('- MOCHI KING', 312, 146, '8', { a: 'r' }); }
     }
   },
