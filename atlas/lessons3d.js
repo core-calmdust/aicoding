@@ -4016,7 +4016,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-checkers-lessons', OKEY: 'aicoding-checkers-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/checkers/lessons.json?v=30261127bk1-ts1-td1-tb1'), getJ('../board/checkers/openings.json?v=7'), getJ('../board/checkers/lux.json?v=1').catch(() => ({})), fetch('../board/checkers/i18n.js?v=20261107l14-nd1-bk1-bs1-ts1-td1-tb1-pl61').then(r => r.text()), ckEng(), fetch('../board/checkers/voice-crab-ja.js?v=8').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/checkers/lessons.json?v=30261127bk1-ts1-td1-tb1'), getJ('../board/checkers/openings.json?v=7'), getJ('../board/checkers/lux.json?v=1').catch(() => ({})), fetch('../board/checkers/i18n.js?v=20261107l14-nd1-bk1-bs1-ts1-td1-tb1-pl61-g85').then(r => r.text()), ckEng(), fetch('../board/checkers/voice-crab-ja.js?v=8').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, lux, tx, , vc]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] checkers texts', e); } this.I = w.I18N || {}; this.data = { ls, op, lux };
           try { const v = {}; new Function('window', vc)(v); this.V = ((v.I18N || {})['ja@crab']) || {}; } catch (e) { this.V = {}; }   // (チェッカニ's own lines, 3D, ja)
           return this; })
@@ -4681,7 +4681,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-xiangqi-lessons', OKEY: 'aicoding-xiangqi-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1'), getJ('../board/xiangqi/openings.json?v=6'), getJ('../board/xiangqi/lux.json?v=1').catch(() => ({})), fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../board/xiangqi/voice-fox-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1-h34'), getJ('../board/xiangqi/openings.json?v=6'), getJ('../board/xiangqi/lux.json?v=1').catch(() => ({})), fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../board/xiangqi/voice-fox-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, lux, tx, , vf]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] xiangqi texts', e); } this.I = w.I18N || {}; this.data = { ls, op, lux };
           try { const v = {}; new Function('window', vf)(v); this.V = ((v.I18N || {})['ja@fox']) || {}; } catch (e) { this.V = {}; }   // (ショウギツネ's own lines, 3D, ja)
           return this; })
@@ -5956,7 +5956,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-amazons-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      const tx = ['../board/checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1-pl61', '../board/amazons/i18n-am.js?v=5', '../board/amazons/i18n-am-more.js?v=5', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
+      const tx = ['../board/checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1-pl61-g85', '../board/amazons/i18n-am.js?v=5', '../board/amazons/i18n-am-more.js?v=5', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
       return (this.p = Promise.all([getJ('../board/amazons/lessons.json?v=7'), Promise.all(tx.map(u => fetch(u).then(r => r.text()).catch(() => ''))), amEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + T.slice(1).join('\n'))(w); } catch (e) { console.warn('[lessons3d] amazons texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -6443,7 +6443,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       b_move: '駒も王さまも、縦か横に<b>空いていればどこまでも</b>進めるの。王を盤の<b>端</b>まで走らせよう！',
       b_cap: '相手の駒を<b>縦か横の両側から</b>はさむと取れるの。取れるのは<b>動かした側</b>だけ！<br>守り手は王さまもはさむ仲間になれる。でも、ななめにはさんでも取れないから気をつけてね。',
       b_hostile: '<b>四隅</b>は、どちらの駒から見ても相手の駒と同じはたらきをするの。<b>空いた玉座</b>も同じ（攻め手にとっては、王がいても敵）！<br>角や玉座のとなりの駒は、反対側に1枚置くだけで取れちゃう。',
-      b_escape: '王が<b>四隅のどれか</b>に着けば守り手の勝ち！ でも攻め手も道をふさぎに来るの。<br><b>3手のうちに</b>、どう守られても逃げ切れる手順をさがそう。コツは、攻め手が1本ふさいでも<b>別の道が残る</b>ように王を進めること。',
+      b_escape: '王が<b>四隅のどれか</b>に着けば守り手の勝ち！ でも攻め手も道をふさぎに来るの。<br><b>3手のうちに</b>、どう守られても逃げ切れる手順をさがそう。コツは、攻め手が<b>ふさげない道</b>を作ること。攻め手の駒が届かない道か、2本同時に開く道なら、ふさげないよ。',
       b_kingcap: '王は<b>4方向ぜんぶ</b>を攻め手にかこまれるとつかまるの（<b>玉座のとなり</b>なら3方向＋玉座）。盤の端にいる王はつかまらない！<br>王も逃げまわるから、<b>3手のうちに</b>どう逃げられてもつかまえる手順をさがそう。先に逃げ道をふさいでから、かこみを閉じるのがコツ。',
       b_safe: 'いま、きみの駒が相手にはさまれそう！ 逃がすか、はさまれない形にして守ろう。<br>動かした先でも、縦・横の両どなりに相手がもう1枚置けないか、確かめてね。',
       t_shield: '盤の<b>端</b>に2枚以上並んだ駒は、<b>列の両はしをふさいで</b>、<b>1枚ずつ前にも相手の駒</b>がいれば<b>まとめて</b>取れるの。角も列のふたになる（王さまだけは取られない）！',
@@ -6461,7 +6461,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       b_move: ['王さまを盤の端まで走らせてみて！', '王が一気に端へ出られる道、どっちかな？', 'さあ、王を端まで動かそう！ 角はまだ先でいいの。', '王から縦と横を見て、端まで走れる方向は？', 'もう一回！ 王さまを端までまっすぐ進めて。'],
       b_cap: ['相手の駒を1つ、はさんで取ってみて！', '片側にもう味方がいる相手の駒、見つけられるかな？', 'はさみ取りのチャンス！ どの駒を動かす？', 'あと1枚ではさめる駒があるの。どれだろう？', 'さあ、相手の駒をはさんでいただこう！'],
       b_hostile: ['角か玉座を使って、相手の駒を取ってみて！', '角や玉座のとなりにいる相手の駒、見つけたかな？', '角と玉座も味方にしちゃおう。取れる駒はどれ？', '片側は角か玉座がふさいでくれてる。もう片側に置ける駒は？', 'さあ、角や玉座ではさんで取ろう！'],
-      b_escape: ['{n}手のうちに、王を角へ逃がそう！ どう守られても逃げ切れる手順は？', 'ふさがれても別の道が残る進み方、わかるかな？ {n}手で脱出をめざして！', '王さまを角まで連れていこう。{n}手以内でね！', '攻め手のいちばんしぶとい受けまで読んで、{n}手で脱出！', 'さあ、{n}手の脱出劇！ 最初の一手はどれ？'],
+      b_escape: ['{n}手のうちに、王を角へ逃がそう！ どう守られても逃げ切れる手順は？', '攻め手にふさがれない道の作り方、わかるかな？ {n}手で脱出をめざして！', '王さまを角まで連れていこう。{n}手以内でね！', '攻め手のいちばんしぶとい受けまで読んで、{n}手で脱出！', 'さあ、{n}手の脱出劇！ 最初の一手はどれ？'],
       b_kingcap: ['{n}手のうちに、どう逃げられても王をつかまえよう！', '王の逃げ道はどこかな？ 先にふさいで、{n}手でつかまえて！', '王さまを追いつめよう。{n}手以内でね！', '王がどう逃げても、{n}手でかこめる手順は？', 'さあ、王さまをつかまえる{n}手の作戦！ 最初の一手は？'],
       b_safe: ['相手に駒を取られない手を指してみて！', 'はさまれそうな駒はどれかな？ 守ってあげよう。', '取られる前に、ひと工夫！ 安全な手はどれ？', 'このままだとはさまれちゃう。どう守る？', '動かした先も安全かな？ よく見て選んでね。'],
       t_shield: ['端に並んだ相手の駒を、まとめて取っちゃおう！', 'シールドウォールのチャンス！ 列のふたはどこかな？', '端の列は、前がもうふさがってる。最後のふたを閉じて！', 'まとめ取りの一手、見つけられる？', 'さあ、端の駒を一気にいただこう！'],
@@ -6479,7 +6479,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       b_move: ['金の丸が王さま。縦と横、端まで駒がない方向はどっち？', '王から4方向を順に見てみて。とちゅうに駒があると、そこで止まっちゃう。', '王さまの上下左右、ずっと空いている列はあるかな？', 'タフルの駒は、空いていればどこまでも進めるの。王も同じ！', '駒にぶつからずに、盤のふちまで行ける向きをさがしてね。'],
       b_cap: ['金の丸の駒を動かすと、相手の駒をはさめるの。', '相手の駒のとなりに、もう味方がいるところをさがしてみて。反対側があいていればチャンス！', '縦か横で、相手の駒を味方とはさめる場所は？ ななめはだめなの。', '片側はもう準備OKの相手の駒があるの。もう片側へ行ける駒は？', '動かした先で、相手の駒が自分の駒2つにはさまれる形を作ろう！'],
       b_hostile: ['角か玉座に接した相手の駒をさがしてね。金の丸が動かす駒！', '角と玉座は、相手の駒の代わりになるの。その反対側へ行ける駒は？', '四隅に接している相手の駒、見つけた？', '空いた玉座も、敵のマスとしてはたらくの。そのとなりは危ない場所！', '角や玉座が、はさむ相手の片方になってくれるの。あと1枚を置くだけ！'],
-      b_escape: ['光ってる駒から動かすの。攻め手が1本ふさいでも、まだ別の道が残る場所はどこかな？', '相手が道をふさいできたら、そのあとの道も残るかな？ 2手先まで考えてみて。', '王さまが辺に出ると、角までの道が見えてくるの。', '攻め手のいちばんしぶとい受けを想像してね。それでも道は残る？', '王が進んだあと、攻め手のどの受けにも次の道が残るかな？ ひとつずつ確かめてみて。'],
+      b_escape: ['光ってる駒から動かすの。攻め手にふさがれない道を作れる場所はどこかな？', '開いた道に、攻め手のどの駒が届くかな？ 1つずつ確かめてみて。', '王さまが辺に出ると、角までの道が見えてくるの。', '攻め手のいちばんしぶとい受けを想像してね。それでも道は残る？', '王が進んだあと、攻め手のどの受けにも次の道が残るかな？ ひとつずつ確かめてみて。'],
       b_kingcap: ['光ってる駒から動かすの。まずは王の逃げ道をよく見てね。', '王が逃げられるマスを先につぶしてから、かこみを閉じよう！', '王のまわり4方向、まだ空いているのはどこ？', '王が動けるマスを数えてみて。その数を減らせる手から考えよう。', '王が逃げた先でも、かこめるかな？ 2手先まで読んでみて。'],
       b_safe: ['金の丸の駒に、どの駒も取られなくなる動かし方があるの。', 'いま相手にはさまれそうな駒はどれ？ 相手が入れる反対側のマスに注目してね。', '逃げるなら、逃げた先の両どなりも確かめてね。', '相手が次に置けるマスを想像してみて。そこで取られる駒は？', 'よけるだけじゃなく、相手の置き場所をふさぐのも守りなの。'],
       t_shield: ['並んだ駒の前はもう埋まってるの。残ってるのは、列のはしの「ふた」だね。', '列の両はしを見てみて。片方はもう閉じているの。あいているのはどっち？', '端に並んだ相手の駒、何枚あるか数えてみて。', 'まとめ取りは、列の両はしと前がそろったとき。足りないのは1か所！', '金の丸の駒で、列のはしへ入ってみよう。'],
@@ -6790,7 +6790,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-tafl-lessons', OKEY: 'aicoding-tafl-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/tafl/lessons.json?v=18'), fetch('../board/tafl/i18n.js?v=6ek-nd1-bm2-bs1-tu1-sc1-br1-sq1-tb1-pl61').then(r => r.text()).catch(() => ''), tfEng().catch(() => null), getJ('../board/tafl/openings.json?v=20261125o').catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/tafl/lessons.json?v=18'), fetch('../board/tafl/i18n.js?v=6ek-nd1-bm2-bs1-tu1-sc1-br1-sq1-tb1-pl61-es1').then(r => r.text()).catch(() => ''), tfEng().catch(() => null), getJ('../board/tafl/openings.json?v=20261125o').catch(() => null)])
         .then(([ls, T, _, op]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] tafl texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -6929,7 +6929,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       n_cap: ['きみの側の空の穴に、さいごの1粒が止まる手をさがそう。', '赤い丸は、取れそうな相手の山。止まった1粒が残るのも忘れずに！'],
       n_defend: ['赤い丸が、相手の次の手で取られちゃうきみの山。', '山を動かすか、相手の止まる穴をうめるか。どっちが得かな？'],
       n_play: ['きみの得と、そのあと相手が取れる量の差でくらべよう。', '相手にもう一回や横取りを残していないかな？'],
-      e_chain: ['ストアにぴったり届く穴を、ストアに近い順にさがそう。', 'もう一回のあと、次のぴったりができるかも見てね。'],
+      e_chain: ['ストアにぴったり届く穴を、ストアに近い順にさがそう。13粒多い穴も、一周してぴったり届くよ。', 'もう一回のあと、次のぴったりができるかも見てね。'],
       e_keep: ['まいた種のうち、何粒が相手の側へ行くか数えてみて。', 'きみの側の中で回せる手はどれかな？'],
       e_end: ['おしまいまでの手順を、もう一回もふくめて数えよう。', 'どちらの側が先に空になるかがカギ！'],
       s_relay: ['リレーの行き先を、1回ずつ追いかけてみて。', '種の入った穴に落ちたらまき直し。どこで止まるかな？'],
@@ -7116,7 +7116,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-mancala-v1-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/mancala/lessons.json?v=20261204e3a3ob1'), Promise.all(['../board/mancala/i18n.js?v=20261107l15-pl61', '../board/mancala/i18n-learn.js?v=20261126l15'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mcEng().catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/mancala/lessons.json?v=20261204e3a3ob1'), Promise.all(['../board/mancala/i18n.js?v=20261107l15-pl61', '../board/mancala/i18n-learn.js?v=20261126l15-ec1'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mcEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] mancala texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
