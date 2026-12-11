@@ -5,7 +5,7 @@
 const S = {};
 const put = (name, rows) => { S[name] = rows.trim().split(/\s+/); };
 
-/* ---------------- Lumi (16×16, waist up, rides in the cart): orange cap, brown ponytail, yellow raincoat ---------------- */
+/* ---------------- Stella (16×16, waist up, rides in the cart): orange cap, brown ponytail, yellow raincoat ---------------- */
 put('lumi', `
 .....111111.....
 ....1nnnnnn1....

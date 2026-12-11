@@ -865,7 +865,7 @@ const G = {
     if (th === 'midway') { // string lights swinging over the midway
       for (let k = 0; k < 6; k++) { const x0 = ((k * 90 - cx * 0.5) % 540 + 540) % 540 - 60; for (let i = 0; i < 9; i++) { const x = x0 + i * 10, y = 30 + Math.round(Math.sin(i / 8 * Math.PI) * 10); R(g, x, y, 1, 1, '1'); if (i % 2 === 0) R(g, x - 1, y + 1, 3, 3, ((i + k + (f >> 4)) % 4 === 0) ? 'l' : 'pmxC'[(i + k) % 4]); } }
     } else if (th === 'mirror') {
-      // funhouse mirrors: the panes show Lumi and her cart, stretched tall
+      // funhouse mirrors: the panes show Stella and her cart, stretched tall
       const ox = -Math.floor((cx * 0.15) % 640), oy = -14 - Math.round(S.cam.y * 0.15), C = S.C;
       if (C && S.mode !== 'dying') {
         const px = C.x - cx, py = C.y - S.cam.y;
@@ -954,7 +954,7 @@ const G = {
     if (S.mode === 'dying' && S.why !== 'fall') ang = C.rot;
     ang = Math.round(ang / 0.09) * 0.09;
     g.save(); g.translate(Math.round(x), Math.round(y - 7)); g.rotate(ang);
-    // Lumi, then her arm and the flashlight, then the cart in front
+    // Stella, then her arm and the flashlight, then the cart in front
     const air = C.rail < 0, blink = (S.frame % 180) < 6;
     const spr = S.mode === 'dying' ? 'lumi_ouch' : air ? 'lumi_jump' : blink ? 'lumi_blink' : 'lumi';
     D.spr(spr, -11, -19 - (air ? 1 : 0) + (S.frame >> 3 & 1 && C.rail >= 0 && C.vx > 2 ? 1 : 0));
@@ -1302,7 +1302,7 @@ const G = {
       this.drawFerris(g, 60, 150);
       g.drawImage(B.mid, -((t * 0.3) % 640), 40); g.drawImage(B.mid, 640 - ((t * 0.3) % 640), 40);
       R(g, 0, 214, SW, 26, '0');
-      // a little loop of track with Lumi riding it
+      // a little loop of track with Stella riding it
       for (let x = 0; x < SW; x++) { const y = 206 + Math.round(Math.sin((x + t * 1.6) / 40) * 4); R(g, x, y - 1, 1, 1, '7'); R(g, x, y, 1, 1, '8'); R(g, x, y + 1, 1, 1, '9'); if ((x + (t * 1.6 | 0)) % 8 < 2) R(g, x, y + 2, 1, 2, 'e'); }
       const kx = (t * 1.2) % 420 - 50, ky = 206 + Math.round(Math.sin((kx + t * 1.6) / 40) * 4);
       g.save(); g.translate(kx, ky - 7); D.spr('lumi', -11, -19); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
@@ -1316,8 +1316,8 @@ const G = {
     } else if (S.mode === 'cast') {
       this.nightBack(t);
       D.text('- CAST -', 160, 10, 'x', { a: 'c', s: 2 });
-      const rows = [['lumi', 'STELLA', 'GHOST CATCHER - B = LIGHT', 'm', 0], ['sheet0', 'FUWARIN', 'DRIFTS IN WAVES', '7', 200], ['pop0', 'POPCORN', 'FLIES IN A FLOCK - CATCH ALL 1000', 'l', 100], ['imp0', 'BOLTON', 'HOPS ON THE TRACK - LIGHT OR JUMP', 'C', 300], ['peek0', 'PEEKABOO', 'SEEN ONLY IN THE LIGHT', 'x', 500], ['bal0', 'BALLOON', 'DROPS IN FROM ABOVE', 'w', 300]];
-      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 34 + i * 28, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 10, 5, 'u'); line(g, 48, y - 5, 48, y, '8'); } D.spr(r[0], 40 + w, y + w); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, r[3]); else D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 11, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
+      const rows = [['lumi', 'STELLA', 'GHOST CATCHER - B = LIGHT', 'm', 0], ['sheet0', 'FUWARIN', 'DRIFTS IN WAVES', '7', 200], ['pop0', 'POPCORN', 'FLIES IN A FLOCK - ALL 1000', 'l', 100], ['imp0', 'BOLTON', 'HOPS ON RAILS - LIGHT OR JUMP', 'C', 300], ['peek0', 'PEEKABOO', 'SEEN ONLY IN THE LIGHT', 'x', 500], ['bal0', 'BALLOON', 'DROPS IN FROM ABOVE', 'w', 300]];
+      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 34 + i * 28, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 5, 4, 'u'); R(g, 46, y - 7, 1, 1, 's'); line(g, 48, y - 1, 48, y + 2, '8'); } D.spr(r[0], 40 + w, y + w); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, r[3]); else D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 11, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
       if (t > 220) { D.text('CATCH IN ONE BEAM = x2 x4 x8 x16', 160, 212, 'm', { a: 'c' }); D.text('MIND THE BATTERY!', 160, 224, 'l', { a: 'c' }); }
     } else {
       this.nightBack(t);
