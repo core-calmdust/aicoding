@@ -1,11 +1,11 @@
 # ウル王朝のゲーム — 3Dスキン（`?skin=atlas`）用フック（本体 → 担当T）
 
-本体は 2D の DOM 盤（`ur/board2d.js` の SVG）を常に持ち、タップ・選択・行き先の印・矢印はすべてこの DOM 盤が受ける。
+本体は 2D の DOM 盤（`board/ur/board2d.js` の SVG）を常に持ち、タップ・選択・行き先の印・矢印はすべてこの DOM 盤が受ける。
 3D スキンは three.js の盤を DOM 盤の下（または同じ位置）に置き、DOM 盤の絵（盤の画像・駒・サイコロ）を透明にする。
 
 ## 読み込み
-`ur/index.html` の末尾（checkers と同じ形）：`?skin=atlas` のとき `html.atlas-skin` を付け、
-three.js r128 → `../atlas/table3d.js` → `../atlas/skin/common.js` → `../atlas/models/ur.js` → `../atlas/skin/ur.js` を順に読む。
+`board/ur/index.html` の末尾（checkers と同じ形）：`?skin=atlas` のとき `html.atlas-skin` を付け、
+three.js r128 → `../../atlas/table3d.js` → `../../atlas/skin/common.js` → `../../atlas/models/ur.js` → `../../atlas/skin/ur.js` を順に読む。
 どれかが失敗したら `atlas-skin` を外して 2D のまま動く（`UrApp.relayout()` を呼ぶ）。`atlas/skin/ur.js` はまだ無くてよい。
 
 ## DOM の要素
@@ -45,4 +45,4 @@ UrSkin3D.animateRoll(dice) → Promise             サイコロ（dice = [0|1,�
 - 盤の大きさが変わるとき（ウィンドウのリサイズ・向きの切替・PCヘッダーの出入り）は `#frame` のサイズが変わる。ResizeObserver で
   `#frame` を見てカメラを合わせること。向きの切替では `view.setOrient` で svg が作り直される（`UrApp.view` は同じオブジェクト）。
 - レッスン・パズル・ルールのチュートリアルの盤：レッスン・パズルは本体の盤（同じ DOM）で解くので `sync` がそのまま呼ばれる。
-  ルールのチュートリアル（ur/tour.js）はダイアログ内の別の 2D 盤（3D にはしない）。
+  ルールのチュートリアル（board/ur/tour.js）はダイアログ内の別の 2D 盤（3D にはしない）。

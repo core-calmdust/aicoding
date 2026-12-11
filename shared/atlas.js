@@ -147,7 +147,7 @@
       name: N('マンカラ', 'Mancala', '播棋', '만칼라', 'Mancala', 'Mancala', 'Mancala', 'Mancala', 'मंकाला', 'مانكالا', 'Манкала', '播棋（Mancala）', 'Mancala (congklak)', 'Mangala') },
     { id: 'backgammon', cat: 'race', store: ['aicoding-backgammon-v2', 'backgammon-online-name'], href: 'board/backgammon/', color: '#a17cff', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 500, ls: 23 },
       name: N('バックギャモン', 'Backgammon', '西洋双陆棋', '백개먼', 'Backgammon', 'Backgammon', 'Gamão', 'Backgammon', 'बैकगैमन', 'طاولة الزهر', 'Нарды', '西洋雙陸棋', 'Backgammon', 'Tavla') },
-    { id: 'ur', cat: 'hist', also: ['race'], store: ['aicoding-ur', 'ur-online-name'], href: 'ur/', color: '#2a3f9e', released: '2026-11-04', tags: ['historical', 'ai', 'online', 'rated', 'variants', 'mobile'], total: {},
+    { id: 'ur', cat: 'hist', also: ['race'], store: ['aicoding-ur', 'ur-online-name'], href: 'board/ur/', color: '#2a3f9e', released: '2026-11-04', tags: ['historical', 'ai', 'online', 'rated', 'variants', 'mobile'], total: {},
       name: N('ウル王朝のゲーム', 'The Royal Game of Ur', '乌尔王族局戏', '우르 왕실 게임', 'El Juego Real de Ur', 'Le Jeu royal d’Ur', 'O Jogo Real de Ur', 'Das Königliche Spiel von Ur', 'उर का शाही खेल', 'لعبة أور الملكية', 'Царская игра Ура', '烏爾王族局戲', 'Permainan Kerajaan Ur', 'Ur Kraliyet Oyunu') },
     { id: 'senet', cat: 'hist', also: ['race'], store: ['aicoding-senet', 'senet-online-name'], href: 'board/senet/', color: '#8c9a2e', released: '2026-11-07', tags: ['historical', 'ai', 'online', 'rated', 'variants', 'mobile'], total: {},
       name: N('セネト', 'Senet', '塞尼特', '세네트', 'Senet', 'Senet', 'Senet', 'Senet', 'सेनेट', 'سينيت', 'Сенет', '塞尼特', 'Senet', 'Senet') },

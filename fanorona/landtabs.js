@@ -169,7 +169,7 @@ function enter() {
   if (!rail) build();
   homes = boxes().map(([k, el]) => ({ el, parent: el.parentNode, next: el.nextSibling, k }));
   const app = $('.app');
-  // the 3D skin's portal bar: into the top row (put back on leave; as ur/landtabs.js)
+  // the 3D skin's portal bar: into the top row (put back on leave; as board/ur/landtabs.js)
   const bar = document.documentElement.classList.contains('atlas-skin') ? document.querySelector('body > .atlas-top') : null;
   if (bar) homes.push({ el: bar, parent: bar.parentNode, next: bar.nextSibling, k: 'bar', keep: true });
   app.appendChild(rail); app.appendChild(panel); app.appendChild(nbox);

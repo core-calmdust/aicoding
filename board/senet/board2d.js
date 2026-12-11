@@ -7,7 +7,7 @@
    盤の絵は SVG をその場で組み立て、Blob の画像として1回だけ描く（フィルターの質感はキャッシュされる）。
    盤：'tut'（ツタンカーメンの黒檀と象牙・既定）| 'faience'（アメンホテプ3世の青いファイアンス）| 'papyrus'（墓の壁画）| 'night'（ナイル夜空・モダン）
    駒：'tut'（象牙の糸巻き×黒檀の円錐）| 'faience'（白×青のファイアンス）| 'gold'（金×ラピス）| 'modern'（シャンパン×オブシディアン）
-   API は ur/board2d.js と同じ形（mount / render / animateMove / cellRect / offRect / cellXY / mini / dice）。
+   API は board/ur/board2d.js と同じ形（mount / render / animateMove / cellRect / offRect / cellXY / mini / dice）。
    ===================================================================== */
 (function () {
   'use strict';

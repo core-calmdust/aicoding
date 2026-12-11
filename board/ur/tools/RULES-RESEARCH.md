@@ -32,14 +32,14 @@ Masters 経路（自陣の行 L、相手の行 X）：自陣 列3→0（1〜4）
 ### 方式
 - 探索：expectiminimax（チャンスノードは出目 0〜4 を確率で加重、ロゼット・取りの追加手番は同じ側の手番として続ける）。
 - 評価：小さな MLP（入力＝各側の盤上の駒の有無＋未入場数・ゴール数の one-hot、128→32→1、int16 量子化、各ルール約32KB）を `engine.js` に内蔵。
-  教師は RoyalUr.net の完全解析表（勝率）。`ur/tools/train_eval.js` が解析表で最善＋εランダムの対局から 300〜400万局面を集めて学習。
+  教師は RoyalUr.net の完全解析表（勝率）。`board/ur/tools/train_eval.js` が解析表で最善＋εランダムの対局から 300〜400万局面を集めて学習。
   検証 RMSE：finkel 0.53%、blitz 0.51%、masters 0.36%（勝率の単位）。読み込めない環境では手作りの評価（`handEval`）に落ちる。
 - レベル：L1 完全ランダム（取れる駒を少し優先）、L2 は 75% ランダム＋ソフトマックス、L3〜L18 は深さ0＋勝率差のソフトマックス温度（高→低）、L19 深さ1・温度0.002、L20 深さ2・温度0。
 - 粘り：全手の勝率が 3% 未満なら（L4 以上）、勝率差 2% 以内の手から「取られる確率の和が小さい・ロゼット（中央は2倍）を持つ・取る」で選ぶ。L20 は勝率同点（差0.05%以内）でも同じ指標で選ぶ。
-- 再現：`node ur/tools/train_eval.js <rule> <lut.rgu> 4000000 16 128 32` → `node ur/tools/embed_nets.js`。解析表は HuggingFace から（finkel.rgu 827MB / blitz.rgu 248MB / masters3d.rgu 3.0GB。リポジトリには置かない）。
+- 再現：`node board/ur/tools/train_eval.js <rule> <lut.rgu> 4000000 16 128 32` → `node board/ur/tools/embed_nets.js`。解析表は HuggingFace から（finkel.rgu 827MB / blitz.rgu 248MB / masters3d.rgu 3.0GB。リポジトリには置かない）。
 
 ### 完全解析表に対する精度（finkel、各40局、1手あたりの平均勝率損失）
-`node ur/tools/accuracy.js finkel finkel.rgu 40 1,...,20`
+`node board/ur/tools/accuracy.js finkel finkel.rgu 40 1,...,20`
 | L | 平均損失 | 最善手一致 | 5%超の悪手 | | L | 平均損失 | 最善手一致 | 5%超の悪手 |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 2.41% | 38.5% | 18.3% | | 11 | 0.59% | 60.1% | 1.24% |
@@ -56,7 +56,7 @@ Masters 経路（自陣の行 L、相手の行 X）：自陣 列3→0（1〜4）
 
 blitz：L20 0.016%（深さ1時。深さ2で0.006%）、L17 0.077%、L10 0.89%。masters：L20 0.004%、L18 0.029%、L15 0.18%、L10 0.66%、L5 1.05%、L1 1.23%。
 
-### 自己対局（先後入れ替え、`node ur/tools/bench.js`）
+### 自己対局（先後入れ替え、`node board/ur/tools/bench.js`）
 finkel 隣接レベル（各4000局、±は95%区間 約1.5）
 | 対戦 | 上位の勝率 | 対戦 | 上位の勝率 |
 |---|---|---|---|

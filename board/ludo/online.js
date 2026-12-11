@@ -1,5 +1,5 @@
 window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.indexOf('@'); if (i < 1) return e; const l = e.slice(0, i); return (l.length <= 2 ? l[0] : l.slice(0, 2)) + '***' + e.slice(i); }); // 連携中の表示用にメールアドレスの一部を隠す
-// Online play for Ludo & Pachisi (ported from ウル王朝のゲーム ur/online.js): lobby, Elo rating with history, rating-based matchmaking
+// Online play for Ludo & Pachisi (ported from ウル王朝のゲーム board/ur/online.js): lobby, Elo rating with history, rating-based matchmaking
 // per rule (ludo / pachisi — two players only: Ludo seats 0 + 2 facing each other, Pachisi one player yellow + black, the other red +
 // green), rooms with codes, spectating, rematch, resign / timeout / abandon, presence — plus Google sign-in and cloud sync (sync/<uid>).
 // The engine's default rules online (Ludo: the ★ house rules, LudoEngine.HOUSE; Pachisi: its traditional rules), no options.

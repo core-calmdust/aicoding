@@ -51,7 +51,7 @@
     // backgammon (its own record: BG.encodeGame actions, the dice chains in ch / kb / kw, the format in f): the single rated game
     // without the cube (g1) — the matches with the cube are played in the full game. 12 s free per action (dly), then the reserve
     backgammon: { mod: 'BgOnline', fam: 'E', repG: true, pre: ['../board/backgammon/bg.js?v=20261115p'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1ri1', dly: 12000, V: ['g1'], tc: { g1: T(180000, 0) } },
-    ur: { mod: 'UrOnline', fam: 'D', pre: ['../ur/engine.js?v=6'], cfg: 'firebase-config.js?v=1sh1', js: 'online.js?v=1pfas1tqsh1', V: ['finkel', 'blitz', 'masters'], tc: { finkel: { main: 0, byo: 30000 }, blitz: { main: 0, byo: 30000 }, masters: { main: 0, byo: 30000 } }, size: { finkel: 1, blitz: 2, masters: 3 } },
+    ur: { mod: 'UrOnline', fam: 'D', pre: ['../board/ur/engine.js?v=6'], cfg: 'firebase-config.js?v=1sh1', js: 'online.js?v=1pfas1tqsh1', V: ['finkel', 'blitz', 'masters'], tc: { finkel: { main: 0, byo: 30000 }, blitz: { main: 0, byo: 30000 }, masters: { main: 0, byo: 30000 } }, size: { finkel: 1, blitz: 2, masters: 3 } },
     // ludo / pachisi (two players): the same commit–reveal record; a move is its index in LudoEngine.legalMoves, + 'a' (thrown for an
     // idle player after 10 s) / 'p' (the penalty move after 10 s more — penaltyPick); three penalties in a row lose (why 'idle')
     ludo: { mod: 'LudoOnline', fam: 'D', pre: ['../board/ludo/engine.js?v=4'], cfg: 'firebase-config.js?v=1', js: 'online.js?v=2', V: ['ludo', 'pachisi'], tc: { ludo: { main: 0, byo: 30000 }, pachisi: { main: 0, byo: 30000 } }, size: { ludo: 2, pachisi: 12 } },

@@ -11,7 +11,7 @@
               mosaic（トルコ石のモザイク）/ night（夜）
    駒 PIECES：pebble（赤と青の小石・既定）/ maize（赤と青のとうもろこしの粒）/ obsidian（黒曜石と貝）/
               jade（ひすいと赤い石）/ clay（素焼きと石墨）/ gold（金とトルコ石）
-   API（ur/board2d.js に合わせた形）：
+   API（board/ur/board2d.js に合わせた形）：
      mount(host, { design, pieces, trayLabel(k), speed }) → view
        view.render(state, { targets, hint, last, marks })   state＝エンジンの state（rule, pos, dir, gold, pool）
        view.on('cell'|'tray', fn)   cell: { r, c, side, piece }   tray: { side, kind:'start'|'goal' }

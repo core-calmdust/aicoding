@@ -1799,7 +1799,7 @@
     ur: { 1: 'finkel', 2: 'blitz', 3: 'masters' }, senet: { 1: 'std', 2: 'long' }, janggi: { 1: '0', 2: '1', 3: '2', 4: '3' } };
   const kKey = (id, v) => KMAP[id] ? KMAP[id][v] : v;
   let kindsP = null;
-  const kindsLoad = () => kindsP || (kindsP = new Promise(res => { if (window.AtlasKinds) return res(); const sc = document.createElement('script'); sc.src = 'kindart.js?v=2'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
+  const kindsLoad = () => kindsP || (kindsP = new Promise(res => { if (window.AtlasKinds) return res(); const sc = document.createElement('script'); sc.src = 'kindart.js?v=3'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
   const KDICE = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="6" fill="#fff" stroke="#b9ab92" stroke-width="2"/><g fill="#9a8c74"><circle cx="11" cy="11" r="2.3"/><circle cx="21" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="11" cy="21" r="2.3"/><circle cx="21" cy="21" r="2.3"/></g></svg>';   // (a 種目 drawn at random: online レート戦, ad.olKind)
   // the card follows a length / rule the game's own picker chose (CTX.setSize): the selects take the value (a new rule: its own 長さ
   // choices first) and their dressing repaints — the toggle row by hand, the pickers by their change listener

@@ -15,7 +15,7 @@
  * 先のマスへも進める（28→29 は 1、28→30 は 2、29→30 は 1。2026-11-07 から）。
  * 26・28・29・30 にいる駒は入れ替えられない（安全）。先に全部の駒を上げた側の勝ち。
  *
- * ── API（ur/engine.js と同じ形）──────────────────────────────
+ * ── API（board/ur/engine.js と同じ形）──────────────────────────────
  * RULES { std, long }  rule = { id, pieces, dice:4, pathLen:30, goal:31 }
  * PROB [0, 4,6,4,1,1]/16（index＝出目）   AGAIN(n) → bool（1・4・5）
  * newGame(rule='std', first=0) → { rule, pos:[[…],[…]], turn, winner:-1 }

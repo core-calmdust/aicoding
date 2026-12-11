@@ -1,4 +1,4 @@
-# ウル王朝のゲーム（ur/）設計仕様
+# ウル王朝のゲーム（board/ur/）設計仕様
 
 世界のボドゲ大百科の新タイトル。新カテゴリ「ヒストリカル」（cat: `hist`）の第1作。
 テーマは「歴史浪漫」：約4500年前、ウル王墓（レナード・ウーリー発掘、1922〜34）から出土し大英博物館が所蔵する盤（BM 120834）を、2Dでも3Dでも現物同等の見た目で遊ぶ。
@@ -19,7 +19,7 @@
 - `finkel` フィンケル（既定）— 上記。
 - `blitz` ブリッツ — 各5枚、マスターズ経路（16マス）、取るともう一度振れる、ロゼットは安全ではない（RoyalUr.net の Blitz。確定）。
 - `masters` マスターズ — 各7枚、マスターズ経路（自陣 列3→0 → 中央 列0→6 → 相手の列 列6→7 → 中央 列7 → 自陣 列7→6、16マス）、サイコロ3個（0は4として数える）、ロゼットは安全ではない、取っても追加手番なし（確定）。
-- 出典と確認方法は `ur/tools/RULES-RESEARCH.md`（RoyalUr の完全解析表との一致で検証済み）。
+- 出典と確認方法は `board/ur/tools/RULES-RESEARCH.md`（RoyalUr の完全解析表との一致で検証済み）。
 ルールの確実性を優先：調べて確証の取れない細則は入れない。
 
 ## 2. 盤の座標
@@ -38,13 +38,13 @@
 ## 3. 2Dデザイン（対局設定のデザインタブ。盤と駒は別々に絵のタイルで選ぶ）
 - 盤：①大英博物館（原本・既定：経年の色、欠け・ひびの風合い）②復元（作られた当時の鮮やかな色）③木製（レーザー彫刻の木工キット風。参照：薄い木の盤）④粘土板（素焼き・刻線の簡素な盤）
 - 駒：①貝殻×頁岩（原本）②象牙×黒檀 ③木（明るい木×焼き色）④金×ラピス
-- 描画は `ur/board2d.js`（下記API）。2Dでも原本の質感（象嵌の盛り上がり、刻線、ラピス帯の粒、瀝青の艶）を出す。WebP画像を使ってもよい（`ur/img/`、生成スクリプトは `ur/tools/`）。
+- 描画は `board/ur/board2d.js`（下記API）。2Dでも原本の質感（象嵌の盛り上がり、刻線、ラピス帯の粒、瀝青の艶）を出す。WebP画像を使ってもよい（`board/ur/img/`、生成スクリプトは `board/ur/tools/`）。
 
 ## 4. ファイル構成と担当
-- `ur/engine.js` — ルール・AI（担当E）
-- `ur/board2d.js` — 2D盤・駒・サイコロ描画（担当V）
+- `board/ur/engine.js` — ルール・AI（担当E）
+- `board/ur/board2d.js` — 2D盤・駒・サイコロ描画（担当V）
 - `atlas/models/ur.js`, `atlas/skin/ur.js` — 3D（担当T）
-- `ur/index.html`, `ur/app.js`, `ur/i18n.js`, `ur/coach.js`, `ur/coach-i18n.js`, `ur/rvbox.js` ほか — 本体（担当A）
+- `board/ur/index.html`, `board/ur/app.js`, `board/ur/i18n.js`, `board/ur/coach.js`, `board/ur/coach-i18n.js`, `board/ur/rvbox.js` ほか — 本体（担当A）
 - `ur/learn-data.js`（または `lessons.json` / `puzzles.json` / `tour.js`）— チュートリアル・レッスン・パズルの中身（担当L）
 - トップページ・ポータル登録 — 統括
 
@@ -93,7 +93,7 @@ UrBoard2D.mini(state, { design, orient, marks, crop }) → SVG文字列（チュ
 - ヘッダーバー（`shared/headerbar.js`）：対局＞待った＞投了＞ヒント＞ルール＞レッスン＞パズル、戦績。右側アイコン：サウンド→言語→ホーム。
 - 対局設定（`shared/ngtabs.js`、ポーカー準拠3タブ：ゲーム｜ルール｜デザイン）：対戦形式（AI／二人／AI同士／レート戦）、AIの強さ20段階、先手、持ち時間なし／1手30秒、アニメ速度、ルール違い（ゲームタブ）、盤・駒（デザインタブ、絵のタイル 4×1 ずつ）。［閉じる］［対局開始］。
 - サイコロ：振るボタン（スペースキー・盤タップでも）、自動で振る設定。出目の確率表示（コーチ）。
-- レート戦（ソロ、`shared/placement.js` の予備選）、戦績（`shared/record.js`）、投了（`shared/resign.js`）、コーチ（`shared/coachkit.js` ＋ `ur/coach.js`：勝率、レース差、中央ロゼットの確保、取られる確率、推奨方針、分かれ道）、振り返り（各手の勝率損失：最善／悪くない／疑問手／悪手、PCは振り返りボックス `rvbox.js`）、棋譜（例：「明 3：入場→3」「暗 2：7→9 ×取り」「ロゼットでもう一度」）、←→キーで手順送り。
+- レート戦（ソロ、`shared/placement.js` の予備選）、戦績（`shared/record.js`）、投了（`shared/resign.js`）、コーチ（`shared/coachkit.js` ＋ `board/ur/coach.js`：勝率、レース差、中央ロゼットの確保、取られる確率、推奨方針、分かれ道）、振り返り（各手の勝率損失：最善／悪くない／疑問手／悪手、PCは振り返りボックス `rvbox.js`）、棋譜（例：「明 3：入場→3」「暗 2：7→9 ×取り」「ロゼットでもう一度」）、←→キーで手順送り。
 - オンライン：「準備中」表記（Firebaseプロジェクトは後日ユーザーが作成）。
 - 10言語（ja, en, zh, ko, es, fr, pt, de, hi, ar。ar は RTL）。
 - localStorage：`aicoding-ur`（設定・対局）、`aicoding-ur-rated`、`aicoding-ur-lessons`、`aicoding-ur-puzzles`、記録は `atlas-rec-ur`。

@@ -1,7 +1,7 @@
 import json,re,sys
 sys.path.insert(0,'tools'); from i18n_over import O
 src=open('../ur/i18n.js').read().split('\n')
-out=['// senet/i18n.js — UI strings of セネト in 14 languages (ja, en, zh, zh-TW, ko, es, fr, pt, de, ru, tr, id, hi, ar; ar is RTL). Built by tools/build_i18n.py from ur/i18n.js + tools/i18n_over.py','window.I18N = {']
+out=['// senet/i18n.js — UI strings of セネト in 14 languages (ja, en, zh, zh-TW, ko, es, fr, pt, de, ru, tr, id, hi, ar; ar is RTL). Built by tools/build_i18n.py from board/ur/i18n.js + tools/i18n_over.py','window.I18N = {']
 DROP={'tray.start','dice.zero','st.zero','fx.passZero','fx.rosette','fx.capAgain','tip.cantEnter','k.enter','rule.finkel','rule.blitz','rule.masters','rule.finkel.d','rule.blitz.d','rule.masters.d','bd.museum','bd.restored','bd.wood','bd.clay','pcs.orig','pcs.ivory','pcs.wood','lsc.vari'}
 for ln in src[2:12]:
   m=re.match(r'(\w+): (\{.*\}),?$',ln); lg=m.group(1); d=json.loads(m.group(2))

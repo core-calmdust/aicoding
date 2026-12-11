@@ -1,7 +1,7 @@
 # ウル王朝のゲーム — 「学ぶ」ファイルの形式と入口（担当L → 本体担当A）
 
-担当L が作るファイル：`ur/tour.js`（ルールのチュートリアル）、`ur/lessons.json`（レッスン）、`ur/puzzles.json`（次の一手パズル。2026-11-24 廃止）。
-生成・点検：`ur/tools/gen_lessons.js`・`check_lessons.js`・`gen_puzzles.js`・`audit_puzzles.js`、確認用 `ur/tools/tour-demo.html`。
+担当L が作るファイル：`board/ur/tour.js`（ルールのチュートリアル）、`board/ur/lessons.json`（レッスン）、`ur/puzzles.json`（次の一手パズル。2026-11-24 廃止）。
+生成・点検：`board/ur/tools/gen_lessons.js`・`check_lessons.js`・`gen_puzzles.js`・`audit_puzzles.js`、確認用 `board/ur/tools/tour-demo.html`。
 
 座標・駒の位置はすべて **エンジンの path index**（0＝盤外, 1〜14＝盤上, 15＝ゴール）。局面 `s` は
 `{ rule:'finkel', pos:[[7個],[7個]], turn:0 }`（blitz は5個）。**問題はすべて「手番＝明（side 0、下の列）」に正規化済み**。
@@ -9,9 +9,9 @@
 （同じ from の手は1つなので from だけで特定できる）。
 
 ---------------------------------------------------------------------
-## 1. ルールのチュートリアル `ur/tour.js`
+## 1. ルールのチュートリアル `board/ur/tour.js`
 
-読み込み順：`shared/ruletour.js` → `ur/engine.js` → `ur/board2d.js` → `ur/tour.js`。
+読み込み順：`shared/ruletour.js` → `board/ur/engine.js` → `board/ur/board2d.js` → `board/ur/tour.js`。
 
 ```js
 UrTour.open({
@@ -42,7 +42,7 @@ UrTour.PAGES                  // ページ id の配列
   `#rulesOverlay .modal{width:min(1000px,calc(100vw - 64px));height:min(880px,calc(100vh - 20px))}`）。tour.js は自分の CSS を注入する。
 
 ---------------------------------------------------------------------
-## 2. レッスン `ur/lessons.json`（12レッスン、各：概念→例題→やさしい練習→採点5問）
+## 2. レッスン `board/ur/lessons.json`（12レッスン、各：概念→例題→やさしい練習→採点5問）
 
 ```jsonc
 {
@@ -113,8 +113,8 @@ UrTour.PAGES                  // ページ id の配列
 ---------------------------------------------------------------------
 ## 4. 作り直し・点検
 ```
-node ur/tools/gen_lessons.js  [--cache DIR]
-node ur/tools/audit_puzzles.js [--deep]       // 合法性・深さ3での最善一致・重複・10言語・易しい順
-node ur/tools/check_lessons.js                // 同上＋choice の答えを hitRisk / raceCount で再計算・理由文と手の性質の一致
+node board/ur/tools/gen_lessons.js  [--cache DIR]
+node board/ur/tools/audit_puzzles.js [--deep]       // 合法性・深さ3での最善一致・重複・10言語・易しい順
+node board/ur/tools/check_lessons.js                // 同上＋choice の答えを hitRisk / raceCount で再計算・理由文と手の性質の一致
 ```
-文言は `ur/tools/learn_text.js`、局面プール・手の分類は `ur/tools/learn_common.js`。
+文言は `board/ur/tools/learn_text.js`、局面プール・手の分類は `board/ur/tools/learn_common.js`。

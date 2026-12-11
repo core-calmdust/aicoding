@@ -1,6 +1,6 @@
 # パトリ（patolli/）設計仕様
 
-世界のボドゲ大百科のヒストリカル枠。アステカの賭けのレースゲーム。構造の手本は同じ「サイコロのレース」の `ur/`（ウル王朝のゲーム）。
+世界のボドゲ大百科のヒストリカル枠。アステカの賭けのレースゲーム。構造の手本は同じ「サイコロのレース」の `board/ur/`（ウル王朝のゲーム）。
 状態：**ALPHA で公開**（2026-11-16、大百科とトップページに登録。§6）。
 
 ## 0. 史料で確かなこと／復元であること（調査 2026-11-16）
@@ -43,7 +43,7 @@
 - 駒の位置 i：0＝待ち、1..L＝盤上、L+1＝上がり。`qOf(R, side, i, dir)`。side 0＝手前（下）、side 1＝奥（上）。bell は L＝59（出発の中央マスは通るだけ）、popular は L＝52（1マス目＝出発マス）。
 - `kindQ`：'c' 中央／'e' 腕の先（もう一度）／'p' 印のマス（罰）。
 
-## 3. エンジンAPI（`window.PatolliEngine`、Worker・Node 共通。`ur/engine.js` に合わせた形）
+## 3. エンジンAPI（`window.PatolliEngine`、Worker・Node 共通。`board/ur/engine.js` に合わせた形）
 ```
 RULES, PROB, STEPS, newGame(rule, { first, dir:[±1,±1] }) → state
 state = { rule, pos:[[6],[6]], turn, winner, gold:[a,b], pool, dir, round }
@@ -56,7 +56,7 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - AI：期待値探索（投げ d 回先）＋手数の見積もりによる形勢。Lv.1〜7＝手のあと0投、8〜15＝1投、16〜19＝2投、20＝3投先まで読む（1投読むだけで勝率 約65〜75%、2投目はベルでは差なし・広く知られたルールで65%、3投目は 52〜53%。Lv.20 の1手は平均 3〜4 ミリ秒）。弱いレベルは勝率差のソフトマックスでばらつく。
 - 検査：`node tools/selftest.js`（盤の形、ルールの要点、宝の総数が変わらないこと、自動対局が必ず終わること）。
 
-## 4. 画面（2D版 `patolli/`、2026-11-16。`ur/` を土台に移植。3D は §5、大百科への登録は §6）
+## 4. 画面（2D版 `patolli/`、2026-11-16。`board/ur/` を土台に移植。3D は §5、大百科への登録は §6）
 ### ファイル
 - `index.html`（画面と CSS）、`app.js`（対局・豆・宝の支払い・棋譜・設定・レート戦）、`app-learn.js`（ルール／レッスン／パズルの入口と進行）、`board2d.js`（盤・駒・豆。画像なしの SVG）、`worker.js`（AIの手・ヒント・振り返りを Worker で）、`landtabs.js`（スマホ横持ちの並び。下記）、`coach.js`＋`coach-i18n.js`、`rvbox.js`＋`rv-i18n.js`（振り返り・PC の振り返りボックスと検討）、`tour.js`（ルール）、`i18n.js`（`tools/gen_i18n.js` が作る）、`lessons.json`・`puzzles.json`・`lux.json`、`online.js`・`online-ui.js`・`online.css`・`i18n-online.js`・`firebase-config.js`（オンライン。下記）。
 - 道具 `patolli/tools/`：`selftest.js`（エンジン）、`learn_common.js`・`gen_puzzles.js`・`audit_puzzles.js`・`gen_lessons.js`・`check_lessons.js`、`learn_i18n.js`（レッスン・パズル・豆知識の ja・en 以外の12言語の表）、`rate_levels.js`（レート戦の各レベルのレート）、`gen_i18n.js`、`board2d-demo.html`、`icon.html`＋`make_icons.js`（仮アイコン）。
@@ -107,7 +107,7 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - コーチ（`coach.js`）：勝率・レースの差・宝・上がった数、推奨方針、候補手と方針（上がる／取る／もう一度／印のマス／逃げる／入場／中央へ／前進）、ヒント（「1」でしか入れない・動かせない確率・腕の先や印のマスに届く目・中央で取られる確率・豆の確率）、前の手の評価。
 
 ### 言語
-- **14言語**（ja en zh zh-TW ko es fr pt de ru tr id hi ar。言語メニュー＝`app.js` の `SUPPORTED` と `index.html` の `#langSel`）。文言の置き場所：`tools/gen_i18n.js` の OVER と ADD（ADD＝2026-11-16 以降に足した文言。キーごとに14言語を並べる。→ `node tools/gen_i18n.js` で `i18n.js`。OVER にないキーは `ur/i18n.js` の同じ言語から引く）、`tour.js` の TX と NOTES（本文の下の注）、横持ちのタブ名は `landtabs.js` の表、`coach.js`（ja・en）＋`coach-i18n.js`（残り12言語）、`rvbox.js`（ja・en）＋`rv-i18n.js`（残り12言語）、レッスン・パズル・豆知識は生成スクリプトに ja・en を書き、残り12言語は `tools/learn_i18n.js` の表（ja と en の組で引く）から `fill()` が足す（→ `gen_puzzles.js`・`gen_lessons.js` を実行）。文言を足す・変えるときは14言語すべてに入れる。
+- **14言語**（ja en zh zh-TW ko es fr pt de ru tr id hi ar。言語メニュー＝`app.js` の `SUPPORTED` と `index.html` の `#langSel`）。文言の置き場所：`tools/gen_i18n.js` の OVER と ADD（ADD＝2026-11-16 以降に足した文言。キーごとに14言語を並べる。→ `node tools/gen_i18n.js` で `i18n.js`。OVER にないキーは `board/ur/i18n.js` の同じ言語から引く）、`tour.js` の TX と NOTES（本文の下の注）、横持ちのタブ名は `landtabs.js` の表、`coach.js`（ja・en）＋`coach-i18n.js`（残り12言語）、`rvbox.js`（ja・en）＋`rv-i18n.js`（残り12言語）、レッスン・パズル・豆知識は生成スクリプトに ja・en を書き、残り12言語は `tools/learn_i18n.js` の表（ja と en の組で引く）から `fill()` が足す（→ `gen_puzzles.js`・`gen_lessons.js` を実行）。文言を足す・変えるときは14言語すべてに入れる。
 - 訳語：宝＝各言語の「宝・財宝」（zh 财宝／ko 보물／es tesoro／fr trésor／pt tesouro／de Schatz／ru сокровища／tr hazine／id harta／hi खज़ाना／ar الكنز）、場＝賭けの「ポット」（奖池／판돈／pozo／pot／pote／Pott／банк／pot／pot／पॉट／الصندوق）、上がり＝ウルのゴールと同じ語、駒・マス・相手・勝率・取る もウルと同じ語。ゲーム名は Patolli（zh・zh-TW 帕托利／ko 파톨리／ru Патолли／hi पटोली／ar باتولي）。歴史の文は ja と同じ確からしさ（「〜という説」「ベルの復元」「伝わっていない」）のまま訳す。
 
 ### エンジンに入れた直し（2026-11-16、画面の作業中に見つけたもの）
@@ -115,7 +115,7 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - `think`：ばらつきなし（Lv.19〜20）で勝率がまったく同じ手が並ぶとき、いつも先頭の駒を選んでいて Lv.18 より弱かった（400局で 33.5%）。同点の中から無作為に選ぶようにした。`selftest.js` に Lv.19 対 Lv.18 の確認を足した。
 
 ## 5. フル3D（`patolli/?skin=atlas`、2026-11-16。大百科の一覧への登録は §6）
-`ur/`・`foxgeese/` と同じ形。2D の DOM 盤（`#frame`）は透明のまま上に残り、タップ・行き先の印・矢印・すき間のラベルと数・支払いで飛ぶ玉はすべて DOM 側。three.js の盤と駒はその下に、DOM 盤とぴったり重ねて描く。
+`board/ur/`・`foxgeese/` と同じ形。2D の DOM 盤（`#frame`）は透明のまま上に残り、タップ・行き先の印・矢印・すき間のラベルと数・支払いで飛ぶ玉はすべて DOM 側。three.js の盤と駒はその下に、DOM 盤とぴったり重ねて描く。
 ### ファイル
 - `atlas/models/patolli.js`（`Table3D.patolli`・`Table3D.MODELS.patolli`）：盤・駒・豆・宝の玉。**画像ファイルは使わず**、色とでこぼこ（法線マップ）は canvas で描く。
 - `atlas/skin/patolli.js`：ページとの橋渡し（`window.PatolliSkin3D`）。

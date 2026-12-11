@@ -1,6 +1,6 @@
 /* =====================================================================
    The Royal Game of Ur — the tetrahedral dice, shared by the 3D table (atlas/models/ur.js,
-   atlas/skin/ur.js) and the 2D page (ur/board2d.js, a small transparent three.js canvas in the notch).
+   atlas/skin/ur.js) and the 2D page (board/ur/board2d.js, a small transparent three.js canvas in the notch).
    Needs only window.THREE (r128). Registers window.UrDice3D:
      DR, TV, MARKED                 circumradius, the four tip vectors, which tips are inlaid (white)
      die({look:'bone'|'stone'})     a die (Group with one mesh), resting on a face when y = DR / 3

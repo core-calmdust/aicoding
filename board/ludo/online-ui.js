@@ -1,5 +1,5 @@
 /* Ludo & Pachisi — online play UI (lobby dialog, PC dock / phone tab, online games, result & rematch, spectating), first-visit
-   profile dialog, Google link and cloud sync of local progress. Ported from ウル王朝のゲーム (ur/online-ui.js).
+   profile dialog, Google link and cloud sync of local progress. Ported from ウル王朝のゲーム (board/ur/online-ui.js).
    Loaded after app.js / review.js / rated.js / app-learn.js; uses their globals (settings, G, step, doRoll, commit, renderPlayers, toast,
    t, …). Backend: online.js (LudoOnline). Two players only (Ludo: seats 0 + 2; Pachisi: one player yellow + black, the other red + green).
    Hooks in app.js (G.mode === 'online'): humanSeat → olHuman, seatName → olSeatName, step → olStep, doRoll → olThrow (my throw from the

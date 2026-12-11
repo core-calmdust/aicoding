@@ -70,7 +70,7 @@ html.atlas-alq3 .reserve .lbl{background:rgba(70,10,20,.62)!important}
 html.atlas-alq3 .fn3dnote{background:#fbf1e4;border-color:#ecd5b8}
 /* phones held sideways (the page's landtabs.js → html.lt-land; also the page turned by the 横画面 button): the 2D page's own
    layout — one top row, the board, the tab rail at the right edge and its drawer — in the portal look; the portal bar is a slim
-   pill in place of the page's title and icons (logo · name · 反転 · 戦績 · language · 横画面 · home), as ur/?skin=atlas */
+   pill in place of the page's title and icons (logo · name · 反転 · 戦績 · language · 横画面 · home), as board/ur/?skin=atlas */
 html.atlas-fanorona.lt-land body.lt-on .app.app{grid-template-columns:auto minmax(0,1fr) 58px!important;grid-template-areas:"bl ct ct" "board board rl"!important;padding-top:6px!important}
 html.atlas-fanorona.lt-land body.lt-on .side > .brand{display:none!important}
 html.atlas-fanorona.lt-land .app > .atlas-top{position:relative;z-index:6;grid-area:bl;top:auto;left:auto;right:auto;height:34px;min-width:0;gap:4px;padding:0 3px 0 2px;background:rgba(255,246,226,.95);backdrop-filter:none;-webkit-backdrop-filter:none;border:2px solid #fff;border-radius:99px;box-shadow:0 3px 0 rgba(150,110,50,.35);align-self:center;justify-self:start}

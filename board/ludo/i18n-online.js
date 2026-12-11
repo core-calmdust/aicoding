@@ -1,4 +1,4 @@
-// UI strings for online play (Ludo & Pachisi; copied from ur/i18n-online.js — Luxe Mancala, Nine Men's Morris, ウル王朝のゲーム), the profile dialog and
+// UI strings for online play (Ludo & Pachisi; copied from board/ur/i18n-online.js — Luxe Mancala, Nine Men's Morris, ウル王朝のゲーム), the profile dialog and
 // Google sync — merged into I18N (14 languages). The last block (L) is Ludo's own wording.
 (function () {
 const S = {

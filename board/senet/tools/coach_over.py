@@ -1,4 +1,4 @@
-# Senet coach texts for zh ko es fr pt de hi ar (generic keys come from ur/coach-i18n.js; build: python3 senet/tools/build_coach_i18n.py)
+# Senet coach texts for zh ko es fr pt de hi ar (generic keys come from board/ur/coach-i18n.js; build: python3 senet/tools/build_coach_i18n.py)
 P='1 = 4/16, 2 = 6/16, 3 = 4/16, 4 = 1/16, 5 = 1/16'
 O = {
 'zh': {

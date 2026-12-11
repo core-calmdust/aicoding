@@ -1,4 +1,4 @@
-# builds senet/coach-i18n.js = generic keys of ur/coach-i18n.js + senet/tools/coach_over.py
+# builds senet/coach-i18n.js = generic keys of board/ur/coach-i18n.js + senet/tools/coach_over.py
 import json, os, re, subprocess, sys
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, 'senet/tools')); from coach_over import O
