@@ -210,7 +210,7 @@ static const u8 TRIM[5] = { 0, 9, 6, 12, 19 };   /* per FM channel (lead, accomp
 #define V1_ATT 2   /* the PSG echo voice, against the FM */
 #define NZ_ATT 0
 #define H_ATT 2    /* the second voice under the melody (PSG tone 1) */
-#define S_ATT 2    /* the high broken-chord figure (PSG tone 2) */   /* music noise (hats, cymbals) */
+#define S_ATT 1    /* the high broken-chord figure (PSG tone 2) */   /* music noise (hats, cymbals) */
 /* what a channel should hold this frame, worked out before the Z80's bus is taken (the drums stall while it is held) */
 static u8 fm_on[5], fm_pi[5], fm_tlv[5]; static u16 fm_fr[5];
 static void fm_calc(u8 ch, Voice *v, u8 duck) {

@@ -20,6 +20,10 @@ const V = {
   // shimmers through the mix instead of dying after the first frame (こあ「高速アルペジオとかが目立たない」): a
   // feedback stack an octave up over a plain stack, the two carriers apart by a fine detune
   chord: { alg: 4, fb: 5, pan: 0xC0, ops: [[0, 2, 30, 31, 8, 2, 3, 8, 2], [1, 1, 0, 31, 4, 1, 1, 8, 2], [0, 4, 40, 31, 10, 3, 4, 8, 2], [5, 2, 8, 31, 4, 1, 1, 8, 2]] },
+  // the arpeggio phrases that replace the fast chord arpeggios on the Mega Drive (こあ 2026-12-12「高速アルペジオは音源数
+  // が少ない時代の対応法…リッチなメガドラには合わない。美しいアルペジオフレーズに」): a harp / e-piano pluck, each note
+  // struck: a bright attack (mul 3 over the body), a ringing body, an octave partial detuned against it
+  harp: { alg: 4, fb: 4, pan: 0xC0, ops: [[0, 3, 30, 31, 14, 4, 7, 7, 2], [3, 1, 0, 31, 7, 3, 3, 6, 1], [0, 1, 26, 31, 9, 3, 5, 7, 1], [6, 2, 10, 31, 8, 3, 4, 6, 1]] },
   // the bass: a feedback stack (saw-like growl) over a snapping stack on a sub-octave carrier
   // (こあ「Earthionの方向だけじゃなくていい（ちょっと重すぎる）」: less growl than PR 5958's, a rounder snap)
   bass: { alg: 4, fb: 5, ops: [[0, 1, 25, 31, 7, 3, 5, 9, 2], [0, 1, 0, 31, 4, 2, 2, 10, 2], [0, 2, 26, 31, 18, 6, 10, 9, 2], [0, 0, 6, 31, 4, 2, 2, 10, 2]] },
@@ -41,16 +45,16 @@ const V = {
   epl: { alg: 4, fb: 3, ops: [[0, 14, 38, 31, 16, 5, 8, 7, 2], [0, 1, 0, 31, 4, 2, 3, 7, 1], [0, 1, 32, 31, 8, 3, 5, 7, 1], [3, 1, 4, 31, 4, 2, 3, 7, 1]] },
   square: { alg: 4, fb: 0, pms: 1, ops: [[0, 2, 22, 31, 3, 1, 2, 7, 0], [0, 1, 0, 31, 2, 1, 1, 7, 0], [0, 2, 26, 31, 3, 1, 2, 7, 0], [7, 1, 4, 31, 2, 1, 1, 7, 0]] },
 };
-// (the arpeggios sit 3.75 dB above the accompaniment channel's trim: they carry the harmony on their own)
+// (the arpeggios sit 8 dB above the accompaniment channel's trim: they carry the harmony on their own)
 // each voice's level offset when a section hands it a part (0.75 dB steps, against the part's usual voice)
-const VLV = { lead: 0, soft: 2, bell: 0, arp: 4, chord: -5, bass: 0, pad: 2, brass: 2, stab: 2, flute: 2, organ: 4, koto: 0, shaku: 1, epl: 0, square: 3 };
+const VLV = { lead: 0, soft: 2, bell: 0, arp: 1, chord: -11, harp: -9, bass: 0, pad: 2, brass: 2, stab: 2, flute: 2, organ: 4, koto: 0, shaku: 1, epl: 0, square: 3 };
 // browser instrument -> [voice, level offset in 0.75 dB steps]
 function voiceOf(name) {
   if (/^lead12$/.test(name)) return ['lead', 3];
   if (/^lead/.test(name)) return ['lead', 0];
   if (name === 'ans' || name === 'ansV') return ['soft', 2];
   if (name === 'acc' || name === 'accW' || name === 'pluck' || name === 'bell' || name === 'vpluck') return ['bell', 0];
-  if (/^(ar|va|fa|fw|fwx)_/.test(name)) return ['chord', -5];
+  if (/^(ar|va|fa|fw|fwx)_/.test(name)) return ['chord', -11];
   if (/^t(bass|kick)/.test(name) || name === 'sbass') return ['bass', 0];
   if (name === 'vpad') return ['pad', 2];
   if (name === 'slead') return ['brass', 2];
@@ -83,4 +87,7 @@ const EXTRA = {
   palace: { harm: ['vlead', 8], spark: ['vpluck', 7] },
   bonus:  { harm: ['vlead', 8], spark: ['vpluck', 7] },
 };
-module.exports = { V, VLV, voiceOf, CARRIERS, SECTIONS, EXTRA };
+// songs whose fast chord arpeggios become arpeggio phrases (16th notes up and down two octaves of the chord, from its
+// root at each chord change); the short jingles keep theirs
+const PHRASE = new Set(['title', 'st1', 'st2', 'st3', 'shrine', 'palace', 'bonus']);
+module.exports = { V, VLV, voiceOf, CARRIERS, SECTIONS, EXTRA, PHRASE };
