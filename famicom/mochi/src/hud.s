@@ -162,13 +162,7 @@ bg_tab:   .res 18          ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase 
 .segment "GAME"
 ; bg_anim: the dango bob (bank R2, 8 steps over 88 frames) and the conveyors / glass floors (bank R3)
 bg_anim:
-  lda g_frame
-  sta m_a
-  lda g_frame+1
-  sta m_a+1
-  lda #11
-  jsr div16_8
-  lda m_a
+  lda g_q11               ; (g_frame / 11) & 7
   and #7
   tay
   lda bg_tab+2,y

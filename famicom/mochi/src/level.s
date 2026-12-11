@@ -412,7 +412,12 @@ step_clouds:
 
 ; mul_s8u8: A (signed) * Y (unsigned) → lv_t0 (lo), lv_t1 (hi), signed 16. Keeps X.
 mul_s8u8:
-  sta lv_t2
+  cmp #0                  ; a cloud moving on one axis only multiplies 0 there: skip it (stage 4's clouds)
+  bne :+
+  sta lv_t0
+  sta lv_t1
+  rts
+: sta lv_t2
   sty lv_t0
   lda #0
   sta lv_t1

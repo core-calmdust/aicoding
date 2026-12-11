@@ -31,6 +31,15 @@ TID_CONVR = TID_CONVL + 1                                        # 248
 TID_BLINK = TID_CONVR + 1                                        # 249
 TID_BOX = TID_BLINK + 1                                          # 250..255: banner frame: top, bottom, left, right, corners?
 assert TID_BOX + 6 <= 256
+# the HUD's stage name in white (こあ 2026-12-11「STAGE の下のステージ名、色を別の色に」): each stage's R3 holds the
+# letters of its own name in the digits' colour (2, white) in the slots the stage screens never use: the old fan
+# meter (238-245), the fan icon (246), then Z Q X J (no banner or HUD word on a stage spells them)
+NAME_SLOTS = list(range(TID_METER + 1, TID_FANICO + 1)) + [TID_FONT[c] for c in 'ZQXJ']
+def name_tids(name):
+    out = {}
+    for ch in name:
+        if ch != ' ' and ch not in out: out[ch] = NAME_SLOTS[len(out)]
+    return out
 STATIC_IDS = list(range(0, 128)) + list(range(136, 192))         # 184 tiles
 
 # ---------------- canvas ----------------
@@ -1225,6 +1234,7 @@ def build_banks(st):
         for i, ch in enumerate(row[:8]):
             if ch != '.': fi[j][i] = 1 if ch == '1' else 3 if ch in 'mnlo' else 2
     put(TID_FANICO, fi)
+    for ch, tid in name_tids(st['name']).items(): put(tid, font_tile(ch, 2))
     box = [
         [[1] * 8] + [[0] * 8] * 7,                     # top edge
         [[0] * 8] * 7 + [[1] * 8],                     # bottom edge
@@ -1236,13 +1246,18 @@ def build_banks(st):
     for i, t in enumerate(box): put(TID_BOX + i, t)
     F = P[1]
     out = []
+    # a stage without conveyors / glass floors keeps one phase of them, so its 8 R3 entries share banks (the CHR room
+    # pays for each stage's own name letters above)
+    L = next(l for l in LV if l['name'] == st['name'])
+    used = {grid_at(L, c, r) for r in range(28) for c in range(32)}
+    has_conv, has_glass = bool(used & {T_CONVL, T_CONVR}), T_BLINK in used
     for ph in range(4):
         for on in (1, 0):
             b = bytearray(r3)
             for (tid, v) in ((TID_CONVL, T_CONVL), (TID_CONVR, T_CONVR)):
                 CP = P[CONV_PAL.get(st['theme'], 1)]
-                cv = Cv(P[0][0]); conv_tile(cv, 0, 0, v, ph, CP); b[(tid - 192) * 16:(tid - 191) * 16] = tile_bytes(cv_idx(cv, CP))
-            cv = Cv(P[0][0]); blink_tile(cv, 0, 0, on, P); b[(TID_BLINK - 192) * 16:(TID_BLINK - 191) * 16] = tile_bytes(cv_idx(cv, F))
+                cv = Cv(P[0][0]); conv_tile(cv, 0, 0, v, ph if has_conv else 0, CP); b[(tid - 192) * 16:(tid - 191) * 16] = tile_bytes(cv_idx(cv, CP))
+            cv = Cv(P[0][0]); blink_tile(cv, 0, 0, on if has_glass else 1, P); b[(TID_BLINK - 192) * 16:(TID_BLINK - 191) * 16] = tile_bytes(cv_idx(cv, F))
             out.append(bytes(b))
     banks += out
     return banks

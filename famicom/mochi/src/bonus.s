@@ -175,8 +175,7 @@ bonus_enter:
   sta p_vx+1
   sta p_vy
   sta p_vy+1
-  sta g_frame
-  sta g_frame+1
+  GF_ZERO
   sta hud_dirty
   lda #$ff
   sta bn_ac
@@ -224,10 +223,8 @@ bonus_enter:
 
 ; ---------------- a frame ----------------
 bonus_step:
-  inc g_frame
-  bne :+
-  inc g_frame+1
-: inc bn_tt
+  GF_INC
+  inc bn_tt
   bne :+
   inc bn_tt+1
 : lda bn_pz
@@ -1703,12 +1700,7 @@ hc_stw:
   rts
 hc_stagew: TX "STAGE "
 hc_hiw:    TX "HI-SCORE"
-; the stages' names (tools/stages.js), centred in columns 9-22
-hc_n0: TX "BAMBOO GROVE"
-hc_n1: TX "SHRINE STEPS"
-hc_n2: TX "MOCHI WORKSHOP"
-hc_n3: TX "CASTLE ROOFS"
-hc_n4: TX "MOON PALACE"
+; the stages' names (tools/stages.js), centred in columns 9-22: hc_n0-4 in gen/bg.inc, in white letters (tools/bgart.py)
 hc_nlo:  .byte <hc_n0, <hc_n1, <hc_n2, <hc_n3, <hc_n4
 hc_nhi:  .byte >hc_n0, >hc_n1, >hc_n2, >hc_n3, >hc_n4
 hc_nlen: .byte 12, 12, 14, 12, 11
