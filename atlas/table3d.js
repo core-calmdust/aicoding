@@ -1493,45 +1493,69 @@
       const th = mesh(new TT.TubeGeometry(curve, 24, .018, 5, false), M({ color: 0xe8b13a, roughness: .5 })); th.castShadow = false; g.add(th);
       return g;
     },
-    zeroone() {   // ゼロイチならべ (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 board on a maple tray with a mint
-      // felt well — glazed teal 0 tiles and coral 1 tiles with cream digits, each set a hair askew like a tile put down by hand; the grid nearly
-      // solved (atlas/historia/s/zeroone.json's board): the last row's three cells still open, with the variant's chalk marks between them
-      // (× = different, = = the same), and the 1 that belongs in the first of them lifting off over its place; spare tiles stacked by the tray
+    zeroone() {   // ゼロイチならべ (2026-12-11, the simple showcase, like its icon in icons3d.js; 2026-12-11 remade as the game's digital
+      // panel — ユーザー「もっとデジタルっぽい方がいい」「盤だけじゃなくてカラーテーマとかも」, then 「合わせる」): the game's board as a
+      // device — a dark brushed bezel round a recessed glass screen with its 6×6 dark cells, the givens solid lit tiles (teal 0, coral
+      // 1, dark digits), the placed digits dark tiles outlined in their colour with a glowing digit, the lines' LEDs in the bezel's rails
+      // (right: the rows, front: the columns; green where a line is done). The grid nearly solved (atlas/historia/s/zeroone.json's
+      // board): the last row's three cells still open (their row's and columns' LEDs dark), the marks between them (× different,
+      // = the same) as small badges, and the 1 that belongs in the first of them lifting off over its place, glowing.
       const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
-      const SOL = ['001011', '010101', '101100', '010011', '101010', '110100'], OPEN = [[5, 3], [5, 4], [5, 5]], HERO = [5, 3];
-      const open = (i, j) => OPEN.some(([a, b]) => a === i && b === j);
+      const SOL = ['001011', '010101', '101100', '010011', '101010', '110100'], GIV = ['00.0..', '.1..0.', '1..1.0', '..0..1', '1.1...', '11....'];
+      const OPEN = [[5, 3], [5, 4], [5, 5]], HERO = [5, 3], open = (i, j) => OPEN.some(([a, b]) => a === i && b === j);
       let sd = 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      const COL = { 0: ['#2f9c8a', 0x23786a], 1: ['#e8805c', 0xc05a33] }, CR = '#fff8ec';
-      // the maple tray, the mint felt in its well
-      const maple = M({ map: canvasTex('zoMaple', 512, 512, (c, W, H) => { c.fillStyle = '#e2bf8c'; c.fillRect(0, 0, W, H);
-        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '150,100,50' : '255,236,200'},${(.05 + rnd() * .09).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .04) * 3, W, 1 + rnd() * 2); }
-        for (let k = 0; k < 4; k++) { const x = rnd() * W, y = rnd() * H; c.strokeStyle = 'rgba(140,90,40,.16)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 30, 9, 0, 0, 7); c.stroke(); } }), roughness: .5, clearcoat: .35, clearcoatRoughness: .45, bump: false });
-      const B = N * U + 1.0; g.add(mesh(RT(B, .5, B, .24, 2, 4, 1), maple, 0, .25, 0));   // (RT: the light rounded block, open underneath)
-      const felt = M({ map: canvasTex('zoFelt', 256, 256, (c, W) => { c.fillStyle = '#bfe3d6'; c.fillRect(0, 0, W, W);
-        for (let k = 0; k < 1400; k++) { c.fillStyle = `rgba(${rnd() < .5 ? '60,120,100' : '255,255,255'},${(rnd() * .08).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * W, 2, 2); } }), roughness: .95, bump: false });
-      g.add(mesh(RT(N * U + .2, .06, N * U + .2, .03, 1, 2), felt, 0, .5, 0));
-      const H0 = .53, cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
-      const sideM = {}, topM = {};
-      [0, 1].forEach(d => { sideM[d] = M({ color: COL[d][1], roughness: .3, clearcoat: .6 });
-        topM[d] = M({ map: canvasTex('zoTop' + d, 256, 256, (c, W) => { const gr = c.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, d ? '#f29a7a' : '#43b19d'); gr.addColorStop(1, COL[d][0]); c.fillStyle = gr; c.fillRect(0, 0, W, W);
-          c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.ellipse(W * .32, W * .24, W * .3, W * .1, -.4, 0, 7); c.fill();   // (the glaze's shine)
-          c.font = '700 168px Fredoka, "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillStyle = 'rgba(0,0,0,.16)'; c.fillText(String(d), W / 2 + 4, W / 2 + 14); c.fillStyle = CR; c.fillText(String(d), W / 2, W / 2 + 10); }), roughness: .28, clearcoat: .6, bump: false }); });
-      const tile = (d, loose) => mesh(loose ? RB(U - .14, .36, U - .14, .18, 2) : RT(U - .14, .36, U - .14, .18, 2, 3, 2), [sideM[d], sideM[d], topM[d], sideM[d], sideM[d], sideM[d]]);   // (loose: one whose underside can show)
-      const holeM = M({ color: 0xa9d6c6, roughness: .9 });
-      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = cx(j), z = cz(i);
-        if (open(i, j)) { g.add(mesh(RT(U - .2, .05, U - .2, .025, 1, 2), holeM, x, H0 + .03, z)); continue; }
-        const t = tile(+SOL[i][j]); t.position.set(x, H0 + .18, z); t.rotation.y = (rnd() - .5) * .08; g.add(t); }
-      // the chalk marks between the open cells: × (different) between the first two, = (the same) between the last two
-      const markM = k => M({ map: canvasTex('zoMk' + k, 128, 128, (c, W) => { c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 2, 0, 7); c.fill();
-        c.strokeStyle = '#3c6f63'; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath();
-        if (k === 'x') { c.moveTo(40, 40); c.lineTo(88, 88); c.moveTo(88, 40); c.lineTo(40, 88); } else { c.moveTo(36, 50); c.lineTo(92, 50); c.moveTo(36, 80); c.lineTo(92, 80); } c.stroke(); }), roughness: .8, bump: false });
-      [['x', 3], ['=', 4]].forEach(([k, j]) => { const mk = mesh(new TT.CylinderGeometry(.26, .26, .08, 20), [M({ color: 0xf3ecdc, roughness: .8 }), markM(k), M({ color: 0xf3ecdc })], cx(j) + U / 2, H0 + .1, cz(5)); g.add(mk); });
-      // the 1 that goes in the first open cell, lifting off over it, a little turned
-      const hero = tile(+SOL[HERO[0]][HERO[1]], true); hero.position.set(cx(HERO[1]) + .15, H0 + 1.9, cz(HERO[0]) + .1); hero.rotation.set(.26, -.3, -.14); g.add(hero);
-      // spare tiles beside the tray: a little stack of 0s and a 1 leaning on it
-      [[0, 0], [0, .37], [1, .74]].forEach(([d, y], k) => { const t = tile(d); t.position.set(B / 2 + 1.0 + (rnd() - .5) * .12, .18 + y, -1.4 + (rnd() - .5) * .12); t.rotation.y = .4 + k * .25; g.add(t); });
-      const lean = tile(1, true); lean.position.set(B / 2 + 1.1, .55, .1); lean.rotation.set(0, -.3, .5); g.add(lean);
+      // the colours of zeroone/board.js's mint scene: SCR the screen, FR the bezel, CEL a cell, NEON the lit 0 / 1, LED green
+      const SCR = '#112528', FR = '#283b3e', CEL = '#1f3235', CELL = '#344649', NEON = ['#3fd9b8', '#ff8a5e'], DIG = ['#123b35', '#4a2318'];
+      const RIM = .5, RAIL = 1.05, IN = half + .12;   // the bezel: RIM left / back, RAIL (with the LEDs) right / front
+      const X0 = -IN - RIM, X1 = IN + RAIL, BW = X1 - X0, BC = (X0 + X1) / 2;
+      // the bezel: dark brushed metal, a faint bright line along its top edge
+      const bez = M({ map: canvasTex('zoBezel', 256, 256, (c, W) => { c.fillStyle = FR; c.fillRect(0, 0, W, W);
+        for (let y = 0; y < W; y += 2) { c.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${(rnd() * .05).toFixed(3)})`; c.fillRect(0, y, W, 1); } }), roughness: .42, metalness: .35, bump: false });
+      g.add(mesh(RT(BW, .5, BW, .2, 2, 4), bez, BC, .25, BC));   // (RT: the light rounded block, open underneath)
+      // the screen, set in: the dark glass with its cells drawn on (crisp dark squares, a faint lighter edge), a fine raster and a sheen
+      const SW = 2 * IN, scr = canvasTex('zoScreen', 512, 512, (c, W) => { const k = W / SW, px = v => (v + IN) * k;
+        c.fillStyle = SCR; c.fillRect(0, 0, W, W);
+        const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = px(-half + j * U) + .07 * U * k, y = px(-half + i * U) + .07 * U * k, w = .86 * U * k;
+          c.fillStyle = CEL; rr(x, y, w, w, .14 * U * k); c.fill(); c.strokeStyle = CELL; c.lineWidth = 2; rr(x + 1, y + 1, w - 2, w - 2, .14 * U * k); c.stroke(); }
+        c.fillStyle = 'rgba(255,255,255,.035)'; for (let y = 2; y < W; y += 6) c.fillRect(0, y, W, 1);
+        const gl = c.createLinearGradient(0, 0, W * .6, W * .6); gl.addColorStop(0, 'rgba(255,255,255,.08)'); gl.addColorStop(.5, 'rgba(255,255,255,.015)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, W); });
+      g.add(mesh(new TT.BoxGeometry(SW, .04, SW), [M({ color: 0x0a1416 }), M({ color: 0x0a1416 }), M({ map: scr, roughness: .2, clearcoat: .8, clearcoatRoughness: .1, bump: false }), M({ color: 0x0a1416 }), M({ color: 0x0a1416 }), M({ color: 0x0a1416 })], 0, .52, 0));
+      const H0 = .54, cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      // the tiles: a given lit solid (its colour glowing, the digit dark); a placed one dark, outlined in its colour, its digit glowing
+      const face = (d, given) => canvasTex('zoFace' + d + (given ? 'g' : 'p'), 256, 256, (c, W) => { const col = NEON[d];
+        c.font = `${given ? 700 : 600} 168px Fredoka, "Arial Rounded MT Bold", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        if (given) { const gr = c.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, d ? '#ff8458' : '#2cc8a6'); gr.addColorStop(1, d ? '#d4542a' : '#12927a'); c.fillStyle = gr; c.fillRect(0, 0, W, W); c.fillStyle = DIG[d]; c.fillText(String(d), W / 2, W / 2 + 10); return; }
+        c.fillStyle = d ? '#3a2e2c' : '#1f3e3b'; c.fillRect(0, 0, W, W); c.strokeStyle = col; c.lineWidth = 22; c.strokeRect(11, 11, W - 22, W - 22);
+        c.shadowColor = col; c.shadowBlur = 26; c.fillStyle = d ? '#ffc0a8' : '#a6f2e0'; c.fillText(String(d), W / 2, W / 2 + 10); });
+      const tm = {};
+      const tileM = (d, given) => tm[d + '' + given] || (tm[d + '' + given] = (() => { const t = face(d, given), top = M({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: given ? .22 : .9, roughness: given ? .55 : .3, bump: false });
+        const side = given ? M({ color: d ? 0xcf552c : 0x14a185, emissive: parseInt(NEON[d].slice(1), 16), emissiveIntensity: .2, roughness: .35 }) : M({ color: d ? 0x2e2524 : 0x18302e, roughness: .4 });
+        return [side, side, top, side, side, side]; })());
+      const tile = (d, given) => mesh(RT(U - .2, .26, U - .2, .1, 2, 3), tileM(d, given));
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { if (open(i, j)) continue;
+        const t = tile(+SOL[i][j], GIV[i][j] !== '.'); t.position.set(cx(j), H0 + .13, cz(i)); g.add(t); }
+      // the LEDs in the rails: one per row (right), one per column (front); lit green where the line is done, a dark lens where not
+      const ledOn = M({ color: 0x1f9a52, emissive: 0x2fd870, emissiveIntensity: .75, roughness: .3, bump: false }), ledOff = M({ color: 0x24393c, roughness: .15, bump: false });
+      const halo = M({ map: canvasTex('zoHalo', 64, 64, (c, W) => { const gr = c.createRadialGradient(W / 2, W / 2, 2, W / 2, W / 2, W / 2); gr.addColorStop(0, 'rgba(80,230,140,.45)'); gr.addColorStop(1, 'rgba(80,230,140,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }),
+        transparent: true, depthWrite: false, blending: TT.AdditiveBlending, emissive: 0x50e68c, emissiveIntensity: .15, bump: false });
+      const lensG = new TT.CylinderGeometry(.13, .15, .08, 16), ringG = new TT.CylinderGeometry(.2, .2, .03, 16), haloG = new TT.PlaneGeometry(.9, .9), ringM = M({ color: 0x0b1517, roughness: .3 });
+      const RX = IN + RAIL / 2 - .05;
+      const led = (x, z, on) => { g.add(mesh(ringG, ringM, x, .515, z)); const l = mesh(lensG, on ? ledOn : ledOff, x, .55, z); l.castShadow = false; g.add(l);
+        if (on) { const h = mesh(haloG, halo, x, .6, z); h.rotation.x = -Math.PI / 2; h.castShadow = h.receiveShadow = false; g.add(h); } };
+      for (let i = 0; i < N; i++) led(RX, cz(i), i < 5);
+      for (let j = 0; j < N; j++) led(cx(j), RX, j < 3);
+      // the marks between the open cells: × (different) between the first two, = (the same) between the last two — small dark badges
+      const markM = k => M({ map: canvasTex('zoMk2' + k, 128, 128, (c, W) => { c.fillStyle = FR; c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 2, 0, 7); c.fill();
+        c.strokeStyle = '#9fb2b4'; c.lineWidth = 7; c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 6, 0, 7); c.stroke();
+        c.strokeStyle = '#ffffff'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath();
+        if (k === 'x') { c.moveTo(42, 42); c.lineTo(86, 86); c.moveTo(86, 42); c.lineTo(42, 86); } else { c.moveTo(38, 50); c.lineTo(90, 50); c.moveTo(38, 78); c.lineTo(90, 78); } c.stroke(); }), roughness: .5, bump: false });
+      [['x', 3], ['=', 4]].forEach(([k, j]) => { const mk = mesh(new TT.CylinderGeometry(.24, .24, .06, 20), [M({ color: 0x1d2c2e, roughness: .5 }), markM(k), M({ color: 0x1d2c2e })], cx(j) + U / 2, H0 + .04, cz(5)); mk.rotation.y = Math.PI / 2; g.add(mk); });
+      // the 1 that goes in the first open cell, lifting off over it, a little turned, its glow on the screen below
+      const hero = mesh(RT(U - .2, .26, U - .2, .1, 2, 3), tileM(+SOL[HERO[0]][HERO[1]], true)); hero.position.set(cx(HERO[1]) + .12, H0 + 1.7, cz(HERO[0]) + .08); hero.rotation.set(.26, -.3, -.14); g.add(hero);
+      const spot = M({ map: canvasTex('zoSpot', 64, 64, (c, W) => { const gr = c.createRadialGradient(W / 2, W / 2, 2, W / 2, W / 2, W / 2); gr.addColorStop(0, 'rgba(255,138,94,.55)'); gr.addColorStop(1, 'rgba(255,138,94,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }),
+        transparent: true, depthWrite: false, blending: TT.AdditiveBlending, bump: false });
+      const sp = mesh(new TT.PlaneGeometry(1.5, 1.5), spot, cx(HERO[1]), H0 + .005, cz(HERO[0])); sp.rotation.x = -Math.PI / 2; sp.castShadow = sp.receiveShadow = false; g.add(sp);
       return g;
     },
     pearl() {   // パールめぐり (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 velvet jewellery tray — dusty-rose velvet
@@ -1946,7 +1970,7 @@
     const loader = new TT.TextureLoader(), pic = (wg, id, x, y, w, h) => {
       wg.add(mesh(RB(w + .9, h + .9, .3), gold, x, y, .2));
       wg.add(mesh(new TT.PlaneGeometry(w, h), M({ color: 0xf3e9d2, roughness: .9, emissive: 0x7a6040 }), x, y, .37));
-      const t = loader.load('../images/atlas/' + id + '.webp?v=31'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
+      const t = loader.load('../images/atlas/' + id + '.webp?v=32'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
       wg.add(mesh(new TT.PlaneGeometry(w * .86, h * .86), new TT.MeshStandardMaterial({ map: t, transparent: true, roughness: .8, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: PAINT_GLOW }), x, y, .39));   // (the glow stands in for the picture lamps)
     };
     pic(back, 'chess', -13, 8.6, 5.5, 5.5); pic(back, 'go', 13, 8.6, 5.5, 5.5);
