@@ -53,7 +53,7 @@ B_PY = 8; B_R5 = B_PY + len(r['py']); B_R6 = B_R5 + len(r['r5']); B_R7 = B_R6 + 
 for i, d in enumerate(r['py']): put(B_PY + i, d)
 for i, d in enumerate(r['r5']): put(B_R5 + i, d)
 put(B_R6, r['r6']); put(B_R7, r['r7']); put(B_R7 + 1, r['rb'])
-const('CHR_PY', B_PY); const('CHR_R5', B_R5); const('CHR_R6', B_R6); const('CHR_R7', B_R7); const('CHR_RB', B_R7 + 1)
+const('SPR_MASK', r['mask']); const('CHR_PY', B_PY); const('CHR_R5', B_R5); const('CHR_R6', B_R6); const('CHR_R7', B_R7); const('CHR_RB', B_R7 + 1)
 const('NTG', len(spritegfx.TG))
 for i, n in enumerate(spritegfx.PY): const('PYF_' + n[3:].upper(), i)
 for i, n in enumerate(spritegfx.TG): const('TGF_' + n[3:].upper(), i)

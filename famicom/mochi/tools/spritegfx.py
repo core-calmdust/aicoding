@@ -139,11 +139,13 @@ def build():
             r5_banks.append(r5.data())
     r6 = Bank('R6')
     for n in R6: put(n, r6, 2, r6)
+    # the banner panel's mask (draw.s pn_mask): a solid 8x16 in colour 1, black in every sprite palette
+    mask_i, _ = r6.add(((1,) * 8,) * 16)
     r7 = Bank('R7')
     for n in R7: put(n, r7, 3, r7)
     rb = Bank('RB')
     for n in RB: put(n, rb, 2, rb)
-    return dict(meta=meta, py=py_banks, r5=r5_banks, r6=r6.data(), r7=r7.data(), rb=rb.data(), r4n=len(r4.cells), r5n=len(r5.cells), r6n=len(r6.cells), r7n=len(r7.cells))
+    return dict(mask=((2 * 32 + mask_i) << 1) | 1, meta=meta, py=py_banks, r5=r5_banks, r6=r6.data(), r7=r7.data(), rb=rb.data(), r4n=len(r4.cells), r5n=len(r5.cells), r6n=len(r6.cells), r7n=len(r7.cells))
 
 def asm_meta(meta, order):
     # metasprite tables: .byte width, then per cell: dx, dy, tile, attr ; $80 ends

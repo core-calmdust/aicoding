@@ -578,7 +578,7 @@ box_tick:
   ldy #0
   jsr vb_open
   ldy box_w
-  lda box_sp              ; the panel's plain tile, or blank
+  jsr box_filltile        ; blank, or the panel's black / its rules
 : sta vbuf,x
   inx
   dey
@@ -1011,5 +1011,21 @@ box_hides2:
   sta ptr+1
   pla
   sta ptr
+@r:
+  rts
+; box_filltile: A = the tile that fills row box_row of the box (a panel: its top and bottom rows are the red rules)
+box_filltile:
+  lda box_sp
+  beq @r
+  lda box_row
+  beq @rule
+  clc
+  adc #1
+  cmp box_h
+  beq @rule
+  lda #TID_PANEL
+  rts
+@rule:
+  lda #TID_RULE
 @r:
   rts
