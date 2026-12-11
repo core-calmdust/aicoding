@@ -5842,27 +5842,17 @@
    "diagram": {
     "s": {
      "n": 9,
-     "stones": "......................................................wwwwwwwwwwbbbbbbbww.......w",
-     "turn": 1
+     "stones": "..............................................wwwwwww..wbbbbbw..wb...bw..w..bbbw.",
+     "turn": 2
     },
     "marks": [
      [
-      "B1",
+      "C1",
       "ok"
      ],
      [
-      "H1",
+      "E2",
       "ok"
-     ],
-     [
-      "E1",
-      "ok"
-     ]
-    ],
-    "arrows": [
-     [
-      "A1",
-      "B1"
      ]
     ],
     "view": [
@@ -6128,16 +6118,16 @@
      "k": "explain",
      "s": {
       "n": 9,
-      "stones": "......................................................wwwwwwww.wbbbbbbw.wb.....w.",
+      "stones": "..............................................wwwwwww..wbbbbbw..wb...bw..w..bbbw.",
       "turn": 2
      },
      "marks": [
       [
-       "G1",
+       "C1",
        "ok"
       ],
       [
-       "D1",
+       "E2",
        "ok"
       ]
      ],
@@ -6178,16 +6168,16 @@
      "k": "try",
      "s": {
       "n": 9,
-      "stones": ".......................................................wwwwwwww.wbbbbbbw.w.....bw",
+      "stones": "..............................................wwwwwww..wbbbbbw..wb...bw..wbbb..w.",
       "turn": 2
      },
      "ok": [
-      "C1",
-      "F1"
+      "G1",
+      "E2"
      ],
      "look": [
-      "B2",
-      "D2"
+      "H1",
+      "F1"
      ],
      "g": {
       "ja": "白番。向きを変えた形で、黒石を殺そう。",
@@ -6326,12 +6316,12 @@
    "diagram": {
     "s": {
      "n": 9,
-     "stones": "..............................................wwwww...wwbbbww..wbb.bbw..wb...bw..",
-     "turn": 1
+     "stones": ".............................................wwwwwww..wbbbbbw..wb...bw..wbbbbbw..",
+     "turn": 2
     },
     "marks": [
      [
-      "D1",
+      "D2",
       "ok"
      ]
     ],
@@ -6604,12 +6594,12 @@
      "k": "explain",
      "s": {
       "n": 9,
-      "stones": "......................................................wwwwwww..wbbbbbw..wb...bw..",
+      "stones": ".............................................wwwwwww..wbbbbbw..wb...bw..wbbbbbw..",
       "turn": 2
      },
      "marks": [
       [
-       "D1",
+       "D2",
        "ok"
       ]
      ],
@@ -6650,15 +6640,15 @@
      "k": "try",
      "s": {
       "n": 9,
-      "stones": "........................................................wwwwwww..wbbbbbw..wb...bw",
+      "stones": "...............................................wwwwwww..wbbbbbw..wb...bw..wbbbbbw",
       "turn": 2
      },
      "ok": [
-      "F1"
+      "F2"
      ],
      "look": [
-      "E2",
-      "G2"
+      "G2",
+      "E2"
      ],
      "g": {
       "ja": "白番。中手で黒石を殺そう。",
@@ -6797,17 +6787,13 @@
    "diagram": {
     "s": {
      "n": 9,
-     "stones": ".............................................wwwww....bbbbw.......bw........w....",
+     "stones": "......................................................wwwwwww...bbbbbw........w..",
      "turn": 1
     },
     "marks": [
      [
-      "B1",
+      "A2",
       "ok"
-     ],
-     [
-      "D1",
-      "x"
      ]
     ],
     "view": [
@@ -7071,7 +7057,7 @@
      "k": "explain",
      "s": {
       "n": 9,
-      "stones": "......................................................wwwwww....bbbbw.......bw...",
+      "stones": "......................................................wwwwwww...bbbbbw........w..",
       "turn": 1
      },
      "marks": [
@@ -7097,35 +7083,35 @@
       "ar": "في الزاوية انتبه إلى الفراغ ونقطة 2-1"
      },
      "body": {
-      "ja": "<p>隅の黒石。端に<b>すき間</b>（<b>緑の丸</b>）があり、ここから白にハネこまれると眼の空間が狭くなります。</p><p>先にすき間をふさげば、一線に4つ並んだ空き点（直四）が残って生きられます。隅では「すき間をふさぐ」「二の一に打つ」を意識しましょう。</p>",
-      "en": "<p>Black stones in the corner. There is a <b>gap</b> at the edge (<b>green circle</b>); a white hane there would shrink the eye space.</p><p>Close the gap first and four empty points in a row on the first line remain (a straight four): Black lives. In corners, think “close the gap” and “play the 2-1 point”.</p>",
-      "zh": "<p>角上的黑棋。边上有<b>缺口</b>（<b>绿色圆圈</b>），白从这里扳进来，眼位就会变小。</p><p>先补住缺口，一路上就留下四个排成一列的空点（直四），黑能活。在角上要记住“补缺口”“下二一路”。</p>",
-      "zh-TW": "<p>角上的黑棋。邊上有<b>缺口</b>（<b>綠色圓圈</b>），白從這裡扳進來，眼位就會變小。</p><p>先補住缺口，一路上就留下四個排成一列的空點（直四），黑能活。在角上要記住「補缺口」「下二一路」。</p>",
-      "ko": "<p>귀의 흑돌. 가장자리에 <b>틈</b>(<b>초록색 동그라미</b>)이 있어, 여기서 백이 젖혀 들어오면 집 자리가 좁아집니다.</p><p>먼저 틈을 막으면 1선에 네 칸이 나란한 빈 점(일자 네 집)이 남아 살 수 있습니다. 귀에서는 “틈을 막기”, “2의 1에 두기”를 의식하세요.</p>",
-      "es": "<p>Piedras negras en la esquina. Hay un <b>hueco</b> en el borde (<b>círculo verde</b>); un hane blanco ahí reduciría el espacio de ojos.</p><p>Cierra primero el hueco y quedan cuatro puntos vacíos en fila en la primera línea (un cuatro en línea): Negro vive. En las esquinas, piensa «cerrar el hueco» y «jugar el punto 2-1».</p>",
-      "fr": "<p>Des pierres noires dans le coin. Il y a une <b>brèche</b> au bord (<b>cercle vert</b>) ; un hane blanc là réduirait l’espace d’yeux.</p><p>Fermez d’abord la brèche : il reste quatre points vides alignés en première ligne (un quatre droit), et Noir vit. Dans les coins, pensez « fermer la brèche » et « jouer le point 2-1 ».</p>",
-      "pt": "<p>Pedras pretas no canto. Há uma <b>brecha</b> na borda (<b>círculo verde</b>); um hane do Branco ali reduziria o espaço de olhos.</p><p>Feche a brecha primeiro e sobram quatro pontos vazios em fila na primeira linha (um quatro reto): o Preto vive. Nos cantos, pense em “fechar a brecha” e “jogar o ponto 2-1”.</p>",
-      "de": "<p>Schwarze Steine in der Ecke. Am Rand ist eine <b>Lücke</b> (<b>grüner Kreis</b>); ein weißes Hane dort würde den Augenraum verkleinern.</p><p>Schließe zuerst die Lücke, dann bleiben vier leere Punkte in einer Reihe auf der ersten Linie (eine gerade Vier): Schwarz lebt. Denke in Ecken an „Lücke schließen“ und „den 2-1-Punkt spielen“.</p>",
-      "ru": "<p>Чёрные камни в углу. На краю есть <b>разрыв</b> (<b>зелёный кружок</b>); ханэ белых туда сузило бы глазное пространство.</p><p>Сначала закройте разрыв — останутся четыре пустых пункта в ряд на первой линии (прямая четвёрка), и чёрные живут. В углах помните: «закрыть разрыв» и «сыграть в точку 2-1».</p>",
-      "tr": "<p>Köşede siyah taşlar. Kenarda bir <b>boşluk</b> var (<b>yeşil daire</b>); Beyaz oradan hane yaparsa göz alanı daralır.</p><p>Önce boşluğu kapatırsan birinci sırada yan yana dört boş nokta kalır (düz dörtlü) ve Siyah yaşar. Köşelerde “boşluğu kapat” ve “2-1 noktasına oyna” diye düşün.</p>",
-      "id": "<p>Batu hitam di sudut. Ada <b>celah</b> di tepi (<b>lingkaran hijau</b>); hane Putih di sana akan mempersempit ruang mata.</p><p>Tutup celah itu dulu, maka tersisa empat titik kosong sebaris di baris pertama (empat lurus): Hitam hidup. Di sudut, ingat “tutup celah” dan “main di titik 2-1”.</p>",
-      "hi": "<p>कोने में काले पत्थर। किनारे पर एक <b>खाली जगह</b> (<b>हरा गोला</b>) है; वहाँ सफ़ेद का हाने आँख वाली जगह घटा देगा।</p><p>पहले खाली जगह बंद करें तो पहली रेखा पर एक सीध में चार खाली बिंदु बचते हैं (सीधी चार): काला ज़िंदा रहता है। कोनों में याद रखें: “खाली जगह बंद करो” और “2-1 बिंदु पर खेलो”।</p>",
-      "ar": "<p>أحجار سوداء في الزاوية. على الحافة <b>فراغ</b> (<b>الدائرة الخضراء</b>)؛ وهاني أبيض هناك سيضيّق مساحة العيون.</p><p>سُدّ الفراغ أولًا فتبقى أربع نقاط فارغة في صف على الخط الأول (الأربعة المستقيمة): يعيش الأسود. في الزوايا فكّر في «سدّ الفراغ» و«اللعب في نقطة 2-1».</p>"
+      "ja": "<p>隅の黒石。端に<b>すき間</b>（<b>緑の丸</b>）があり、ここから白にハネこまれると眼の空間が狭くなります。</p><p>先にすき間をふさげば、一線に6つ並んだ空き点が残って生きられます。隅では「すき間をふさぐ」「二の一に打つ」を意識しましょう。</p>",
+      "en": "<p>Black stones in the corner. There is a <b>gap</b> at the edge (<b>green circle</b>); a white hane there would shrink the eye space.</p><p>Close the gap first and six empty points in a row on the first line remain: Black lives. In corners, think “close the gap” and “play the 2-1 point”.</p>",
+      "zh": "<p>角上的黑棋。边上有<b>缺口</b>（<b>绿色圆圈</b>），白从这里扳进来，眼位就会变小。</p><p>先补住缺口，一路上就留下六个排成一列的空点，黑能活。在角上要记住“补缺口”“下二一路”。</p>",
+      "zh-TW": "<p>角上的黑棋。邊上有<b>缺口</b>（<b>綠色圓圈</b>），白從這裡扳進來，眼位就會變小。</p><p>先補住缺口，一路上就留下六個排成一列的空點，黑能活。在角上要記住「補缺口」「下二一路」。</p>",
+      "ko": "<p>귀의 흑돌. 가장자리에 <b>틈</b>(<b>초록색 동그라미</b>)이 있어, 여기서 백이 젖혀 들어오면 집 자리가 좁아집니다.</p><p>먼저 틈을 막으면 1선에 여섯 칸이 나란한 빈 점이 남아 살 수 있습니다. 귀에서는 “틈을 막기”, “2의 1에 두기”를 의식하세요.</p>",
+      "es": "<p>Piedras negras en la esquina. Hay un <b>hueco</b> en el borde (<b>círculo verde</b>); un hane blanco ahí reduciría el espacio de ojos.</p><p>Cierra primero el hueco y quedan seis puntos vacíos en fila en la primera línea: Negro vive. En las esquinas, piensa «cerrar el hueco» y «jugar el punto 2-1».</p>",
+      "fr": "<p>Des pierres noires dans le coin. Il y a une <b>brèche</b> au bord (<b>cercle vert</b>) ; un hane blanc là réduirait l’espace d’yeux.</p><p>Fermez d’abord la brèche : il reste six points vides alignés en première ligne, et Noir vit. Dans les coins, pensez « fermer la brèche » et « jouer le point 2-1 ».</p>",
+      "pt": "<p>Pedras pretas no canto. Há uma <b>brecha</b> na borda (<b>círculo verde</b>); um hane do Branco ali reduziria o espaço de olhos.</p><p>Feche a brecha primeiro e sobram seis pontos vazios em fila na primeira linha: o Preto vive. Nos cantos, pense em “fechar a brecha” e “jogar o ponto 2-1”.</p>",
+      "de": "<p>Schwarze Steine in der Ecke. Am Rand ist eine <b>Lücke</b> (<b>grüner Kreis</b>); ein weißes Hane dort würde den Augenraum verkleinern.</p><p>Schließe zuerst die Lücke, dann bleiben sechs leere Punkte in einer Reihe auf der ersten Linie: Schwarz lebt. Denke in Ecken an „Lücke schließen“ und „den 2-1-Punkt spielen“.</p>",
+      "ru": "<p>Чёрные камни в углу. На краю есть <b>разрыв</b> (<b>зелёный кружок</b>); ханэ белых туда сузило бы глазное пространство.</p><p>Сначала закройте разрыв — останутся шесть пустых пунктов в ряд на первой линии, и чёрные живут. В углах помните: «закрыть разрыв» и «сыграть в точку 2-1».</p>",
+      "tr": "<p>Köşede siyah taşlar. Kenarda bir <b>boşluk</b> var (<b>yeşil daire</b>); Beyaz oradan hane yaparsa göz alanı daralır.</p><p>Önce boşluğu kapatırsan birinci sırada yan yana altı boş nokta kalır ve Siyah yaşar. Köşelerde “boşluğu kapat” ve “2-1 noktasına oyna” diye düşün.</p>",
+      "id": "<p>Batu hitam di sudut. Ada <b>celah</b> di tepi (<b>lingkaran hijau</b>); hane Putih di sana akan mempersempit ruang mata.</p><p>Tutup celah itu dulu, maka tersisa enam titik kosong sebaris di baris pertama: Hitam hidup. Di sudut, ingat “tutup celah” dan “main di titik 2-1”.</p>",
+      "hi": "<p>कोने में काले पत्थर। किनारे पर एक <b>खाली जगह</b> (<b>हरा गोला</b>) है; वहाँ सफ़ेद का हाने आँख वाली जगह घटा देगा।</p><p>पहले खाली जगह बंद करें तो पहली रेखा पर एक सीध में छह खाली बिंदु बचते हैं: काला ज़िंदा रहता है। कोनों में याद रखें: “खाली जगह बंद करो” और “2-1 बिंदु पर खेलो”।</p>",
+      "ar": "<p>أحجار سوداء في الزاوية. على الحافة <b>فراغ</b> (<b>الدائرة الخضراء</b>)؛ وهاني أبيض هناك سيضيّق مساحة العيون.</p><p>سُدّ الفراغ أولًا فتبقى ست نقاط فارغة في صف على الخط الأول: يعيش الأسود. في الزوايا فكّر في «سدّ الفراغ» و«اللعب في نقطة 2-1».</p>"
      }
     },
     {
      "k": "try",
      "s": {
       "n": 9,
-      "stones": ".........................................................wwwwww...wbbbb....wb....",
+      "stones": "........................................................wwwwwww..wbbbbb...w......",
       "turn": 1
      },
      "ok": [
       "J2"
      ],
      "look": [
-      "H1",
-      "H3"
+      "J1",
+      "H2"
      ],
      "g": {
       "ja": "黒番。向きを変えた隅の形で、黒石を生かそう。",
@@ -7264,7 +7250,7 @@
    "diagram": {
     "s": {
      "n": 13,
-     "stones": "........................................................................................................................b................................................",
+     "stones": ".......................................................................................................................b..............b..................................",
      "turn": 2
     },
     "marks": [
@@ -7530,7 +7516,7 @@
      "k": "explain",
      "s": {
       "n": 13,
-      "stones": "........................................................................................................................b................................................",
+      "stones": ".......................................................................................................................b..............b..................................",
       "turn": 2
      },
      "marks": [
@@ -7588,19 +7574,28 @@
      "k": "try",
      "s": {
       "n": 13,
-      "stones": "..............................................................................................................................b..........................................",
+      "stones": "...............................................................................................................................b..........b..............................",
       "turn": 2
      },
      "ok": [
       "D10",
       "D4",
-      "K10"
+      "K10",
+      "D11",
+      "C10",
+      "C11",
+      "L10",
+      "K11",
+      "L11",
+      "D3",
+      "C4",
+      "C3"
      ],
      "look": [
-      "C9",
-      "E9",
-      "C11",
-      "E11"
+      "L9",
+      "J9",
+      "L11",
+      "J11"
      ],
      "g": {
       "ja": "向きを変えた同じ局面。一番大きいところに打とう。",
@@ -8151,16 +8146,20 @@
    "diagram": {
     "s": {
      "n": 13,
-     "stones": "..........................................w..b..b......................................bw.........................w.....w.....b..........................................",
+     "stones": "................................w.w.......b..b..b.......................................................................b.....w..........................................",
      "turn": 1
     },
     "marks": [
      [
-      "L4",
+      "F11",
       "ok"
      ],
      [
-      "M6",
+      "K11",
+      "ok"
+     ],
+     [
+      "J10",
       "x"
      ]
     ]
@@ -8214,50 +8213,52 @@
     {
      "s": {
       "n": 13,
-      "stones": "..........................................b..w..w......................................wb.........................b.....b..b..w..........................................",
-      "turn": 2
+      "stones": "..........................................b..b..b.......................................w...............................w..w..b.......w..................................",
+      "turn": 1
      },
      "ok": [
-      "L4"
-     ],
-     "good": [
-      "L8"
+      "L9",
+      "L5"
      ],
      "half": [
-      "K5",
-      "C7"
+      "L4",
+      "C5",
+      "C8",
+      "M5",
+      "H4",
+      "K6"
      ],
      "why": {
-      "ja": "前の問題と色が逆の形。白も<bdi>L4</bdi>で黒2子のヒラキを止め、右下の隅を固めながら攻めます。",
-      "en": "The previous shape with colours reversed. White also plays <bdi>L4</bdi>, stopping the two black stones from extending while securing the lower-right corner.",
-      "zh": "上一题黑白颠倒的棋形。白也下<bdi>L4</bdi>，阻止两颗黑子展开，同时守住右下角。",
-      "ko": "앞 문제의 흑백을 바꾼 모양. 백도 <bdi>L4</bdi>로 흑 두 점의 벌림을 막으면서 오른쪽 아래 귀를 지킵니다.",
-      "es": "La forma anterior con los colores invertidos. Blanco también juega <bdi>L4</bdi>, impidiendo que las dos negras se extiendan mientras asegura la esquina de abajo a la derecha.",
-      "fr": "La forme précédente, couleurs inversées. Blanc joue aussi <bdi>L4</bdi>, empêchant les deux pierres noires de s’étendre tout en sécurisant le coin en bas à droite.",
-      "pt": "A forma anterior com as cores invertidas. O Branco também joga <bdi>L4</bdi>, impedindo as duas pretas de estender enquanto garante o canto inferior direito.",
-      "de": "Die vorige Form mit vertauschten Farben. Auch Weiß spielt <bdi>L4</bdi>, stoppt die Erweiterung der beiden schwarzen Steine und sichert zugleich die rechte untere Ecke.",
-      "hi": "पिछला आकार, रंग उलटे। सफ़ेद भी <bdi>L4</bdi> खेलता है, दोनों काले पत्थरों का फैलाव रोकते हुए नीचे-दायाँ कोना पक्का करता है।",
-      "ar": "الشكل السابق مع عكس الألوان. الأبيض أيضًا يلعب <bdi>L4</bdi>، فيمنع الحجرين الأسودين من الامتداد ويؤمّن الزاوية السفلى اليمنى.",
-      "ru": "Прежняя форма с переменой цветов. Белые тоже играют <bdi>L4</bdi>, не давая двум чёрным камням продлиться и закрепляя правый нижний угол.",
-      "zh-TW": "把上一題的顏色對調。白同樣下 <bdi>L4</bdi>，阻止兩顆黑子拆，同時鞏固右下角。",
-      "id": "Bentuk sebelumnya dengan warna dibalik. Putih juga main <bdi>L4</bdi>, menghentikan dua batu hitam memperpanjang sekaligus mengamankan sudut kanan bawah.",
-      "tr": "Önceki şeklin renkleri ters çevrilmiş hâli. Beyaz da <bdi>L4</bdi> oynar; iki siyah taşın uzanmasını durdurur ve sağ alt köşeyi sağlamlaştırır."
+      "ja": "白<bdi>L7</bdi>は黒の星にはさまれ、まだ根拠がありません。<bdi>L9</bdi>か<bdi>L5</bdi>と三線から近づけば、白はヒラく場所がなくなり、黒は自分の隅も固まります。",
+      "en": "White <bdi>L7</bdi> sits between Black’s star points with no base yet. Approaching on the third line at <bdi>L9</bdi> or <bdi>L5</bdi> leaves White no room to extend, and Black’s own corner gets stronger too.",
+      "zh": "白<bdi>L7</bdi>夹在黑的星位之间，还没有根据地。在三路<bdi>L9</bdi>或<bdi>L5</bdi>逼过去，白就没有地方拆，黑自己的角也变得坚固。",
+      "ko": "백 <bdi>L7</bdi>은 흑의 화점 사이에 끼어 아직 근거가 없습니다. 3선의 <bdi>L9</bdi>나 <bdi>L5</bdi>로 다가가면 백은 벌릴 곳이 없어지고, 흑은 자기 귀도 튼튼해집니다.",
+      "es": "La piedra blanca <bdi>L7</bdi> está entre los puntos estrella de Negro y aún no tiene base. Acercarse por la tercera línea en <bdi>L9</bdi> o <bdi>L5</bdi> deja a Blanco sin sitio para extenderse y refuerza la esquina de Negro.",
+      "fr": "La pierre blanche <bdi>L7</bdi> est coincée entre les hoshi de Noir et n’a pas encore de base. S’approcher sur la troisième ligne en <bdi>L9</bdi> ou <bdi>L5</bdi> ne laisse plus de place à Blanc pour s’étendre, et renforce le coin de Noir.",
+      "pt": "A pedra branca <bdi>L7</bdi> está entre os pontos estrela do Preto e ainda não tem base. Aproximar-se pela terceira linha em <bdi>L9</bdi> ou <bdi>L5</bdi> deixa o Branco sem espaço para se estender e fortalece o canto do Preto.",
+      "de": "Weiß <bdi>L7</bdi> steht zwischen den Hoshi-Steinen von Schwarz und hat noch keine Basis. Nähert sich Schwarz auf der dritten Linie mit <bdi>L9</bdi> oder <bdi>L5</bdi>, hat Weiß keinen Platz zum Ausdehnen, und die eigene Ecke wird stärker.",
+      "hi": "सफ़ेद <bdi>L7</bdi> काले के तारा-बिंदुओं के बीच फँसा है और उसका अभी कोई आधार नहीं है। तीसरी रेखा पर <bdi>L9</bdi> या <bdi>L5</bdi> से पास आने पर सफ़ेद के पास फैलने की जगह नहीं रहती, और काले का अपना कोना भी मज़बूत होता है।",
+      "ar": "الحجر الأبيض <bdi>L7</bdi> محصور بين نقطتي النجمة للأسود وليست له قاعدة بعد. الاقتراب على الخط الثالث في <bdi>L9</bdi> أو <bdi>L5</bdi> لا يترك للأبيض مكانًا للتمدد، ويقوّي زاوية الأسود أيضًا.",
+      "ru": "Белый камень <bdi>L7</bdi> зажат между хоси чёрных и ещё не имеет базы. Приблизившись по третьей линии ходом <bdi>L9</bdi> или <bdi>L5</bdi>, чёрные лишают белых места для расширения и укрепляют свой угол.",
+      "zh-TW": "白<bdi>L7</bdi>夾在黑的星位之間，還沒有根據地。在三路<bdi>L9</bdi>或<bdi>L5</bdi>逼過去，白就沒有地方拆，黑自己的角也變得堅固。",
+      "id": "Putih <bdi>L7</bdi> terjepit di antara titik bintang Hitam dan belum punya basis. Mendekat di baris ketiga dengan <bdi>L9</bdi> atau <bdi>L5</bdi> membuat Putih tak punya ruang untuk melebar, dan sudut Hitam sendiri jadi kuat.",
+      "tr": "Beyaz <bdi>L7</bdi>, Siyah’ın yıldız noktaları arasında kalmış ve henüz üssü yok. Üçüncü sırada <bdi>L9</bdi> ya da <bdi>L5</bdi> ile yaklaşırsan Beyaz’ın açılacak yeri kalmaz, Siyah’ın köşesi de güçlenir."
      },
      "ng": {
-      "ja": "二線の<bdi>M6</bdi>・<bdi>M7</bdi>は狭く、<bdi>L9</bdi>は方向違い。黒に<bdi>L4</bdi>方面へヒラかれます。",
-      "en": "The second-line moves <bdi>M6</bdi>, <bdi>M7</bdi> are narrow and <bdi>L9</bdi> faces the wrong way; Black extends toward <bdi>L4</bdi>.",
-      "zh": "二路的<bdi>M6</bdi>、<bdi>M7</bdi>太窄，<bdi>L9</bdi>方向不对；黑会往<bdi>L4</bdi>展开。",
-      "ko": "2선의 <bdi>M6</bdi>, <bdi>M7</bdi>은 좁고 <bdi>L9</bdi>는 방향이 틀립니다. 흑이 <bdi>L4</bdi> 쪽으로 벌립니다.",
-      "es": "Las jugadas en segunda línea <bdi>M6</bdi>, <bdi>M7</bdi> son estrechas y <bdi>L9</bdi> mira hacia el lado equivocado; Negro se extiende hacia <bdi>L4</bdi>.",
-      "fr": "Les coups en deuxième ligne <bdi>M6</bdi>, <bdi>M7</bdi> sont étroits et <bdi>L9</bdi> va dans la mauvaise direction ; Noir s’étend vers <bdi>L4</bdi>.",
-      "pt": "As jogadas na segunda linha <bdi>M6</bdi>, <bdi>M7</bdi> são estreitas e <bdi>L9</bdi> está na direção errada; o Preto estende rumo a <bdi>L4</bdi>.",
-      "de": "Die Züge auf der zweiten Linie <bdi>M6</bdi>, <bdi>M7</bdi> sind eng und <bdi>L9</bdi> geht in die falsche Richtung; Schwarz erweitert Richtung <bdi>L4</bdi>.",
-      "hi": "दूसरी रेखा की चालें <bdi>M6</bdi>, <bdi>M7</bdi> तंग हैं और <bdi>L9</bdi> ग़लत दिशा में है; काला <bdi>L4</bdi> की ओर फैल जाता है।",
-      "ar": "نقلتا الخط الثاني <bdi>M6</bdi> و<bdi>M7</bdi> ضيّقتان و<bdi>L9</bdi> في الاتجاه الخاطئ؛ يمتد الأسود نحو <bdi>L4</bdi>.",
-      "ru": "Ходы по второй линии <bdi>M6</bdi>, <bdi>M7</bdi> узки, а <bdi>L9</bdi> смотрит не туда; чёрные продлеваются к <bdi>L4</bdi>.",
-      "zh-TW": "二路的 <bdi>M6</bdi>、<bdi>M7</bdi> 太窄，<bdi>L9</bdi> 方向錯了；黑會往 <bdi>L4</bdi> 拆。",
-      "id": "Langkah baris kedua <bdi>M6</bdi>, <bdi>M7</bdi> sempit dan <bdi>L9</bdi> salah arah; Hitam memperpanjang ke arah <bdi>L4</bdi>.",
-      "tr": "İkinci sıra hamleleri <bdi>M6</bdi>, <bdi>M7</bdi> dar, <bdi>L9</bdi> ise yanlış yöne bakıyor; Siyah <bdi>L4</bdi>'e doğru uzanır."
+      "ja": "<bdi>K7</bdi>と外からかぶせたり<bdi>M7</bdi>とツケたりすると、白は辺で形を整えて根拠を作れます（1.4目以上の損）。<bdi>L10</bdi>は自分の隅を守るだけの手です。",
+      "en": "Capping from outside at <bdi>K7</bdi> or attaching at <bdi>M7</bdi> lets White settle on the side and make a base (over 1.4 points lost). <bdi>L10</bdi> only guards Black’s own corner.",
+      "zh": "在<bdi>K7</bdi>从外面镇，或在<bdi>M7</bdi>碰，白就能在边上整形，做出根据地（损失1.4目以上）。<bdi>L10</bdi>只是守自己的角。",
+      "ko": "<bdi>K7</bdi>로 밖에서 씌우거나 <bdi>M7</bdi>로 붙이면, 백은 변에서 모양을 갖추고 근거를 만들 수 있습니다(1.4집 이상 손해). <bdi>L10</bdi>은 자기 귀를 지키기만 하는 수입니다.",
+      "es": "Tapar desde fuera en <bdi>K7</bdi> o pegarse en <bdi>M7</bdi> deja que Blanco se asiente en el lado y haga una base (más de 1,4 puntos de pérdida). <bdi>L10</bdi> solo protege la esquina de Negro.",
+      "fr": "Coiffer de l’extérieur en <bdi>K7</bdi> ou s’attacher en <bdi>M7</bdi> permet à Blanc de s’installer sur le bord et de se faire une base (plus de 1,4 point perdu). <bdi>L10</bdi> ne fait que garder le coin de Noir.",
+      "pt": "Cobrir por fora em <bdi>K7</bdi> ou encostar em <bdi>M7</bdi> deixa o Branco se acomodar no lado e fazer uma base (mais de 1,4 ponto perdido). <bdi>L10</bdi> só protege o canto do Preto.",
+      "de": "Eine Kappe von außen auf <bdi>K7</bdi> oder ein Anlegen auf <bdi>M7</bdi> lässt Weiß sich am Rand einrichten und eine Basis bilden (über 1,4 Punkte Verlust). <bdi>L10</bdi> sichert nur die eigene Ecke.",
+      "hi": "<bdi>K7</bdi> पर बाहर से ढकना या <bdi>M7</bdi> पर सटना सफ़ेद को किनारे पर जमने और आधार बनाने देता है (1.4 अंक से ज़्यादा का नुकसान)। <bdi>L10</bdi> बस काले का अपना कोना बचाता है।",
+      "ar": "التغطية من الخارج في <bdi>K7</bdi> أو الالتصاق في <bdi>M7</bdi> يتيحان للأبيض أن يستقر على الحافة ويصنع قاعدة (خسارة أكثر من 1.4 نقطة). أما <bdi>L10</bdi> فيحمي زاوية الأسود فقط.",
+      "ru": "Шапка снаружи <bdi>K7</bdi> или прикрепление <bdi>M7</bdi> позволяют белым устроиться на краю и создать базу (потеря больше 1,4 очка). <bdi>L10</bdi> лишь защищает свой угол.",
+      "zh-TW": "在<bdi>K7</bdi>從外面鎮，或在<bdi>M7</bdi>碰，白就能在邊上整形，做出根據地（損失1.4目以上）。<bdi>L10</bdi>只是守自己的角。",
+      "id": "Menutup dari luar dengan <bdi>K7</bdi> atau menempel di <bdi>M7</bdi> membuat Putih bisa menata bentuk di sisi dan membuat basis (rugi lebih dari 1,4 poin). <bdi>L10</bdi> hanya menjaga sudut Hitam sendiri.",
+      "tr": "<bdi>K7</bdi> ile dışarıdan kapatmak ya da <bdi>M7</bdi> ile yapışmak, Beyaz’ın kenarda biçim kurup üs yapmasına izin verir (1,4 puandan fazla kayıp). <bdi>L10</bdi> yalnızca kendi köşeni korur."
      }
     },
     {
@@ -8403,16 +8404,20 @@
      "k": "explain",
      "s": {
       "n": 13,
-      "stones": "..........................................w..b..b......................................bw.........................w.....w.....b..........................................",
+      "stones": "................................w.w.......b..b..b.......................................................................b.....w..........................................",
       "turn": 1
      },
      "marks": [
       [
-       "L4",
+       "F11",
        "ok"
       ],
       [
-       "M6",
+       "K11",
+       "ok"
+      ],
+      [
+       "J10",
        "x"
       ]
      ],
@@ -8453,18 +8458,16 @@
      "k": "try",
      "s": {
       "n": 13,
-      "stones": "..........................................b..b..w...............................wb........................w.............b.....w..........................................",
+      "stones": "..............................w.w.........b..b..b.......................................................................w.....b..........................................",
       "turn": 1
      },
      "ok": [
-      "C4",
-      "C8"
+      "H11",
+      "D11"
      ],
      "look": [
-      "B3",
-      "D3",
-      "B5",
-      "D5"
+      "G11",
+      "E11"
      ],
      "g": {
       "ja": "向きを変えた同じ局面。相手の弱い石を攻めよう。",
@@ -8603,12 +8606,12 @@
    "diagram": {
     "s": {
      "n": 13,
-     "stones": "..........................................w..b..b................................w.....b................................w.....b..........................................",
+     "stones": "................................w........w......w...............................b.......................................b..b..b..........................................",
      "turn": 2
     },
     "marks": [
      [
-      "L11",
+      "C3",
       "ok"
      ],
      [
@@ -8616,7 +8619,7 @@
       "ok"
      ],
      [
-      "H8",
+      "G7",
       "x"
      ]
     ]
@@ -8862,12 +8865,12 @@
      "k": "explain",
      "s": {
       "n": 13,
-      "stones": "..........................................w..b..b................................w.....b................................w.....b..........................................",
+      "stones": "................................w........w......w...............................b.......................................b..b..b..........................................",
       "turn": 2
      },
      "marks": [
       [
-       "L11",
+       "C3",
        "ok"
       ],
       [
@@ -8875,7 +8878,7 @@
        "ok"
       ],
       [
-       "H8",
+       "G7",
        "x"
       ]
      ],
@@ -8916,18 +8919,16 @@
      "k": "try",
      "s": {
       "n": 13,
-      "stones": "..........................................b..b..w................................b.....w................................b.....w..........................................",
+      "stones": "................................w.........w......w......................................b...............................b..b..b..........................................",
       "turn": 2
      },
      "ok": [
-      "C11",
+      "L3",
       "C3"
      ],
      "look": [
-      "B10",
-      "D10",
-      "B12",
-      "D12"
+      "K4",
+      "D4"
      ],
      "g": {
       "ja": "向きを変えた同じ局面。一番大きいところに打とう。",
@@ -9066,23 +9067,23 @@
    "diagram": {
     "s": {
      "n": 9,
-     "stones": "....................w...w............wwwwwwww.bbbbbbb............b...b...........",
+     "stones": ".............w...............w...w............wwwwwwww.bbbbbbb...................",
      "turn": 1
     },
     "marks": [
      [
-      "A5",
+      "A4",
       "ok"
      ],
      [
-      "J4",
+      "J3",
       "x"
      ]
     ],
     "arrows": [
      [
-      "B4",
-      "A5"
+      "B3",
+      "A4"
      ]
     ]
    },
@@ -9336,16 +9337,16 @@
      "k": "explain",
      "s": {
       "n": 9,
-      "stones": "....................w...w............wwwwwwww.bbbbbbb............b...b...........",
+      "stones": ".............w...............w...w............wwwwwwww.bbbbbbb...................",
       "turn": 1
      },
      "marks": [
       [
-       "A5",
+       "A4",
        "ok"
       ],
       [
-       "J4",
+       "J3",
        "x"
       ]
      ],
@@ -9386,15 +9387,15 @@
      "k": "try",
      "s": {
       "n": 9,
-      "stones": "....................w...w...........wwwwwwww..bbbbbbb............b...b...........",
+      "stones": ".............w...............w...w...........wwwwwwww..bbbbbbb...................",
       "turn": 1
      },
      "ok": [
-      "J5"
+      "J4"
      ],
      "look": [
-      "H4",
-      "H6"
+      "H3",
+      "J5"
      ],
      "g": {
       "ja": "向きを変えた同じ局面。一番大きいヨセを打とう。",
@@ -9533,23 +9534,23 @@
    "diagram": {
     "s": {
      "n": 9,
-     "stones": "....................w...w............wwwwwwww.bbbbbbbb...........b...b...........",
+     "stones": ".............w...............w...w............wwwwwwww.bbbbbbbb..................",
      "turn": 1
     },
     "marks": [
      [
-      "A5",
+      "A4",
       "ok"
      ],
      [
-      "A4",
+      "A3",
       "x"
      ]
     ],
     "arrows": [
      [
-      "B4",
-      "A5"
+      "B3",
+      "A4"
      ]
     ]
    },
@@ -9604,48 +9605,43 @@
     {
      "s": {
       "n": 9,
-      "stones": "....bw.......bw.....b.bw.w.....bw.......bw.....b.bw.w.....bw.....................",
-      "turn": 2
+      "stones": "....................w...w............wwwww....bbbbwwww....bbbb...b...............",
+      "turn": 1
      },
      "ok": [
-      "E2"
-     ],
-     "line": [
-      "E2",
-      "D2",
-      "F1"
+      "A5"
      ],
      "why": {
-      "ja": "下の<bdi>E2</bdi>にハネて、黒<bdi>D2</bdi>には<bdi>F1</bdi>で守ります。黒の陣地が1路へり、白の陣地は守れます。",
-      "en": "Hane at <bdi>E2</bdi> at the bottom; when Black blocks at <bdi>D2</bdi>, guard with <bdi>F1</bdi>. Black’s area shrinks by a line and White’s stays intact.",
-      "zh": "在下边<bdi>E2</bdi>扳，黑<bdi>D2</bdi>挡就在<bdi>F1</bdi>守好。黑的地减少一路，白的地也守住了。",
-      "ko": "아래쪽 <bdi>E2</bdi>로 젖히고, 흑이 <bdi>D2</bdi>로 막으면 <bdi>F1</bdi>로 지킵니다. 흑의 집이 한 줄 줄고 백의 집은 지켜집니다.",
-      "es": "Hane en <bdi>E2</bdi> abajo; cuando Negro bloquea en <bdi>D2</bdi>, protege con <bdi>F1</bdi>. La zona de Negro se reduce una línea y la de Blanco queda intacta.",
-      "fr": "Hane en <bdi>E2</bdi> en bas ; quand Noir bloque en <bdi>D2</bdi>, protégez avec <bdi>F1</bdi>. La zone de Noir recule d’une ligne et celle de Blanc reste intacte.",
-      "pt": "Hane em <bdi>E2</bdi> embaixo; quando as Pretas bloqueiam em <bdi>D2</bdi>, proteja com <bdi>F1</bdi>. A área das Pretas encolhe uma linha e a das Brancas fica intacta.",
-      "de": "Hane auf <bdi>E2</bdi> unten; blockt Schwarz auf <bdi>D2</bdi>, sichere mit <bdi>F1</bdi>. Das Gebiet von Schwarz schrumpft um eine Linie, das von Weiß bleibt heil.",
-      "hi": "नीचे <bdi>E2</bdi> पर हाने करें; काला <bdi>D2</bdi> पर रोके तो <bdi>F1</bdi> से सुरक्षित करें। काले का क्षेत्र एक रेखा घटता है और सफ़ेद का बचा रहता है।",
-      "ar": "هاني في <bdi>E2</bdi> في الأسفل؛ وعندما يسد الأسود في <bdi>D2</bdi>، احمِ بـ<bdi>F1</bdi>. تتقلص منطقة الأسود خطًا واحدًا وتبقى منطقة الأبيض سليمة.",
-      "ru": "Ханэ в <bdi>E2</bdi> внизу; когда чёрные блокируют в <bdi>D2</bdi>, защититесь ходом <bdi>F1</bdi>. Область чёрных уменьшается на линию, а область белых цела.",
-      "zh-TW": "在下邊<bdi>E2</bdi>扳，黑<bdi>D2</bdi>擋就在<bdi>F1</bdi>守好。黑的地減少一路，白的地也守住了。",
-      "id": "Hane di <bdi>E2</bdi> di bawah; saat Hitam memblok di <bdi>D2</bdi>, jaga dengan <bdi>F1</bdi>. Wilayah Hitam menyusut satu baris dan wilayah Putih tetap utuh.",
-      "tr": "Altta <bdi>E2</bdi>’de hane yap; Siyah <bdi>D2</bdi>’de engellerse <bdi>F1</bdi> ile koru. Siyah’ın alanı bir sıra küçülür, Beyaz’ınki sağlam kalır."
+      "ja": "左端の<bdi>A5</bdi>にハネるのが一番大きいヨセ。境界に段がついていても、まず端でハネて白の陣地を1路へこませます。",
+      "en": "The hane at the left edge, <bdi>A5</bdi>, is the biggest endgame move. Even with a step in the border, hane at the edge first and push White’s area back one line.",
+      "zh": "在左边的<bdi>A5</bdi>扳是最大的官子。即使边界有台阶，也先在边上扳，让白的地盘缩进一路。",
+      "ko": "왼쪽 끝 <bdi>A5</bdi>의 젖힘이 가장 큰 끝내기입니다. 경계에 단이 있어도, 먼저 끝에서 젖혀 백의 영역을 한 줄 밀어 넣습니다.",
+      "es": "El hane en el borde izquierdo, <bdi>A5</bdi>, es la jugada de final más grande. Aunque la frontera tenga un escalón, primero haz hane en el borde y reduce una línea la zona de Blanco.",
+      "fr": "Le hane au bord gauche, <bdi>A5</bdi>, est le plus grand coup de fin de partie. Même si la frontière fait une marche, jouez d’abord le hane au bord pour repousser d’une ligne la zone de Blanc.",
+      "pt": "O hane na borda esquerda, <bdi>A5</bdi>, é a maior jogada de final. Mesmo com um degrau na fronteira, faça primeiro o hane na borda e empurre a área do Branco uma linha para trás.",
+      "de": "Das Hane am linken Rand, <bdi>A5</bdi>, ist der größte Endspielzug. Auch wenn die Grenze eine Stufe hat: zuerst am Rand hane spielen und das weiße Gebiet um eine Linie zurückdrängen.",
+      "hi": "बाएँ किनारे पर <bdi>A5</bdi> का हाने अंतिम चरण की सबसे बड़ी चाल है। सीमा में सीढ़ी हो तब भी पहले किनारे पर हाने करके सफ़ेद के इलाक़े को एक रेखा पीछे धकेलिए।",
+      "ar": "الهاني عند الحافة اليسرى <bdi>A5</bdi> هو أكبر نقلة في النهاية. حتى لو كان في الحدود درجة، العب الهاني عند الحافة أولًا وادفع منطقة الأبيض خطًّا إلى الوراء.",
+      "ru": "Ханэ у левого края, <bdi>A5</bdi>, — самый большой ход ёсэ. Даже если граница идёт ступенькой, сначала сыграйте ханэ у края и сдвиньте область белых на одну линию.",
+      "zh-TW": "在左邊的<bdi>A5</bdi>扳是最大的官子。即使邊界有台階，也先在邊上扳，讓白的地盤縮進一路。",
+      "id": "Hane di tepi kiri, <bdi>A5</bdi>, adalah langkah yose terbesar. Meski batasnya berundak, hane dulu di tepi dan dorong wilayah Putih mundur satu baris.",
+      "tr": "Sol kenardaki <bdi>A5</bdi> hanesi en büyük yose hamlesidir. Sınırda bir basamak olsa da önce kenarda hane yap ve Beyaz’ın alanını bir sıra geri it."
      },
      "ng": {
-      "ja": "<bdi>F2</bdi>と守るだけでは、黒にハネられる分、約1目半の損。<bdi>D2</bdi>まで深く入ると、黒に切られて取られます。",
-      "en": "Defending at <bdi>F2</bdi> gives Black the hane — about one and a half points lost. Going as deep as <bdi>D2</bdi> gets cut off and captured.",
-      "zh": "只在<bdi>F2</bdi>守，扳的机会让给了黑，损失约一目半。走到<bdi>D2</bdi>那么深，会被黑切断吃掉。",
-      "ko": "<bdi>F2</bdi>로 지키기만 하면 젖힘을 흑에게 넘겨 약 1집 반 손해입니다. <bdi>D2</bdi>까지 깊이 들어가면 흑에게 끊겨 잡힙니다.",
-      "es": "Defender en <bdi>F2</bdi> le da el hane a Negro: alrededor de un punto y medio perdido. Entrar hasta <bdi>D2</bdi> es demasiado: queda cortado y capturado.",
-      "fr": "Défendre en <bdi>F2</bdi> donne le hane à Noir — environ un point et demi perdu. Aller jusqu’en <bdi>D2</bdi> est trop profond : la pierre est coupée et capturée.",
-      "pt": "Defender em <bdi>F2</bdi> entrega o hane às Pretas — cerca de um ponto e meio perdido. Ir até <bdi>D2</bdi> é fundo demais: a pedra é cortada e capturada.",
-      "de": "Auf <bdi>F2</bdi> zu verteidigen überlässt Schwarz das Hane – etwa anderthalb Punkte Verlust. Bis <bdi>D2</bdi> vorzugehen ist zu tief: der Stein wird abgeschnitten und gefangen.",
-      "hi": "<bdi>F2</bdi> पर बचाव करने से हाने काले को मिल जाता है — लगभग डेढ़ अंक का नुकसान। <bdi>D2</bdi> तक गहरा जाने पर पत्थर कटकर पकड़ा जाता है।",
-      "ar": "الدفاع في <bdi>F2</bdi> يمنح الهاني للأسود — خسارة نحو نقطة ونصف. والتوغل حتى <bdi>D2</bdi> أعمق من اللازم: يُقطع الحجر ويُؤسر.",
-      "ru": "Защита в <bdi>F2</bdi> отдаёт ханэ чёрным — около полутора очков потери. Зайти так глубоко, как <bdi>D2</bdi>, — камень отрежут и съедят.",
-      "zh-TW": "只在<bdi>F2</bdi>守，扳的機會讓給了黑，損失約一目半。走到<bdi>D2</bdi>那麼深，會被黑切斷吃掉。",
-      "id": "Bertahan di <bdi>F2</bdi> memberi hane kepada Hitam — rugi sekitar satu setengah poin. Masuk sedalam <bdi>D2</bdi> akan terpotong dan tertangkap.",
-      "tr": "<bdi>F2</bdi>’de savunmak haneyi Siyah’a bırakır — yaklaşık bir buçuk puan kayıp. <bdi>D2</bdi>’ye kadar derine girmek kesilip yakalanmakla biter."
+      "ja": "<bdi>A4</bdi>と下がるだけでは、ハネより2目以上小さい手。右の<bdi>J3</bdi>は後手で、もっと小さい手です。",
+      "en": "Just descending to <bdi>A4</bdi> is over two points smaller than the hane. <bdi>J3</bdi> on the right is gote and smaller still.",
+      "zh": "只在<bdi>A4</bdi>立下，比扳小两目以上。右边的<bdi>J3</bdi>是后手，更小。",
+      "ko": "<bdi>A4</bdi>로 내려서기만 하면 젖힘보다 2집 이상 작은 수입니다. 오른쪽 <bdi>J3</bdi>은 후수이고 더 작습니다.",
+      "es": "Solo bajar a <bdi>A4</bdi> es más de dos puntos menor que el hane. <bdi>J3</bdi>, a la derecha, es gote y aún más pequeña.",
+      "fr": "Descendre simplement en <bdi>A4</bdi> vaut plus de deux points de moins que le hane. <bdi>J3</bdi> à droite est gote et encore plus petit.",
+      "pt": "Apenas descer para <bdi>A4</bdi> vale mais de dois pontos a menos que o hane. <bdi>J3</bdi>, à direita, é gote e ainda menor.",
+      "de": "Nur auf <bdi>A4</bdi> hinabzusteigen ist über zwei Punkte kleiner als das Hane. <bdi>J3</bdi> rechts ist Gote und noch kleiner.",
+      "hi": "बस <bdi>A4</bdi> पर नीचे उतरना हाने से दो अंक से ज़्यादा छोटा है। दाईं ओर <bdi>J3</bdi> गोते है और उससे भी छोटा।",
+      "ar": "مجرد النزول إلى <bdi>A4</bdi> أصغر من الهاني بأكثر من نقطتين. أما <bdi>J3</bdi> على اليمين فهي غوتي وأصغر من ذلك.",
+      "ru": "Просто спуститься на <bdi>A4</bdi> — на два с лишним очка меньше, чем ханэ. <bdi>J3</bdi> справа — готэ и ещё меньше.",
+      "zh-TW": "只在<bdi>A4</bdi>立下，比扳小兩目以上。右邊的<bdi>J3</bdi>是後手，更小。",
+      "id": "Sekadar turun ke <bdi>A4</bdi> lebih kecil dua poin lebih dibanding hane. <bdi>J3</bdi> di kanan adalah gote dan lebih kecil lagi.",
+      "tr": "Sadece <bdi>A4</bdi>’e inmek, haneden iki puandan fazla küçüktür. Sağdaki <bdi>J3</bdi> gote’dir ve daha da küçüktür."
      }
     },
     {
@@ -9798,16 +9794,16 @@
      "k": "explain",
      "s": {
       "n": 9,
-      "stones": "....................w...w............wwwwwwww.bbbbbbbb...........b...b...........",
+      "stones": ".............w...............w...w............wwwwwwww.bbbbbbbb..................",
       "turn": 1
      },
      "marks": [
       [
-       "A5",
+       "A4",
        "ok"
       ],
       [
-       "A4",
+       "A3",
        "x"
       ]
      ],
@@ -9848,15 +9844,15 @@
      "k": "try",
      "s": {
       "n": 9,
-      "stones": "....................w...w...........wwwwwwww.bbbbbbbb............b...b...........",
+      "stones": ".............w...............w...w...........wwwwwwww.bbbbbbbb...................",
       "turn": 1
      },
      "ok": [
-      "J5"
+      "J4"
      ],
      "look": [
-      "H4",
-      "H6"
+      "H3",
+      "J5"
      ],
      "g": {
       "ja": "向きを変えた同じ局面。境界の一番よいヨセを打とう。",
