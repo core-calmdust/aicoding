@@ -1,5 +1,5 @@
 /* PETTANTAN! – Dango Collector (ぺったんたん！; internal id 'mochi') — a single-screen action game for the BITBOX cabinet (YOKO 320×240).
-   Pyon the moon rabbit climbs five stages to win back the Moon Mochi that Kurobane the crow tengu stole.
+   Tsukimi the moon rabbit climbs five stages to win back the Moon Mochi that Kurobane the crow tengu stole.
    Collect every dango on the screen: Kurobane drops the Moon Mochi and flees; touch it to clear the stage.
    A (jump) — variable height, coyote time and a jump buffer; Pyon has inertia. The playfield wraps left/right.
    The uchiwa fan is an item with a time limit: pick it up and B blows gusts that stun what they hit; touch a stunned
@@ -38,34 +38,35 @@ const WOB_T = 48;     // frames a daruma sits up and wobbles between runs
 // every yokai below owes him. Kurobane is his bailiff. After the fifth stage she chooses: serve him forever (BAD END)
 // or tear the contract (he makes her pay it all again, with interest: the next round).
 const OPENING = [
-  { sc: 'bite', l: ['THE NIGHT OF THE FULL MOON.', 'PYON SNUCK INTO THE MOON PALACE', 'AND BIT THE KING\'S OWN MOCHI.'] },
+  { sc: 'bite', l: ['THE NIGHT OF THE FULL MOON.', 'TSUKIMI CREPT INTO THE MOON PALACE', 'AND BIT THE KING\'S OWN MOCHI.'] },
   { sc: 'king', l: ['MOCHI KING: A THIEF IN MY PALACE!', 'THAT BITE WILL COST YOU', 'YOUR SOUL, LITTLE RABBIT...'] },
   { sc: 'deal', l: ['...UNLESS YOU COLLECT MY DEBTS.', 'EVERY YOKAI BELOW OWES ME DANGO -', 'THEIR SOULS, ROLLED UP ROUND.'] },
   { sc: 'sign', l: ['BRING BACK EVERY LAST ONE.', 'MY BAILIFF KUROBANE WILL WATCH.', 'NOW... SIGN HERE.'] },
 ];
 const ENDING = { sc: 'throne', l: ['MOCHI KING: HA! THE DEBT IS PAID...', 'ALMOST. ONE SOUL IS STILL MISSING.', 'SERVE ME FOREVER - OR TEAR IT UP?'] };
 const ENDS = {
-  serve: { sc: 'serve', l: ['PYON BOWED AND KISSED THE CONTRACT.', 'NOW SHE COLLECTS FOR THE KING,', 'AND NO ONE ON EARTH SEES HER SMILE.'] },
-  tear: { sc: 'tear', l: ['PYON TORE THE CONTRACT TO PIECES!', 'MOCHI KING: INSOLENT RABBIT! THEN', 'PAY IT ALL AGAIN - WITH INTEREST!'] },
+  serve: { sc: 'serve', l: ['TSUKIMI BOWED AND KEPT HER WORD.', 'NOW SHE COLLECTS FOR THE KING,', 'AND NO ONE ON EARTH SEES HER SMILE.'] },
+  tear: { sc: 'tear', l: ['TSUKIMI TORE THE CONTRACT APART!', 'MOCHI KING: INSOLENT RABBIT! THEN', 'PAY IT ALL AGAIN - WITH INTEREST!'] },
 };
 const QUOTES = ['THE TANUKI OWE ME. TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBTS.', 'POUND THEM FLAT IF YOU MUST.', 'THE ONI NEVER PAY. MAKE THEM.', 'COME HOME, LITTLE COLLECTOR.'];
 // Japanese story, drawn with the DotGothic16 glyphs in jpfont.js (こあ 2026-12-11「日本語を選択してる時は日本語に」).
 // After changing any text between the JA markers, run: python3 tools/bitbox-jpfont.py
 /* JA */
 const JA = {
-  bite: ['満月の夜。', 'ピョンは月の宮殿にしのびこみ、', '大王の餅をかじってしまった。'],
+  bite: ['満月の夜。', 'ツキミは月の宮殿にしのびこみ、', '大王の餅をかじってしまった。'],
   king: ['餅大王：わが宮殿にどろぼうめ！', 'そのひとくちの代わりに', 'おまえの魂をもらうぞ、子うさぎ…'],
   deal: ['…だが、取り立て役をやるなら別だ。', '地上の妖怪はみな団子を借りている。', '団子とは、やつらの丸めた魂よ。'],
   sign: ['ひとつ残らず持ってこい。', '見張りは取り立て人クロバネだ。', 'さあ…ここに判を押せ。'],
   throne: ['餅大王：はっは！借金は返った…', '…いや、魂がひとつ足りぬな。', '永遠に仕えるか、契約を破るか？'],
-  serve: ['ピョンはひれ伏し、契約に従った。', 'いまは大王のために取り立てを続け、', '地上で笑うことは二度とない。'],
-  tear: ['ピョンは契約書をびりびりに破った！', '餅大王：生意気なうさぎめ！ならば', '利息をつけて、ぜんぶ払い直せ！'],
+  serve: ['ツキミはひれ伏し、契約に従った。', 'いまは大王のために取り立てを続け、', '地上で笑うことは二度とない。'],
+  tear: ['ツキミは契約書をびりびりに破った！', '餅大王：生意気なうさぎめ！ならば', '利息をつけて、ぜんぶ払い直せ！'],
   quotes: ['たぬきどもの借りだ。根こそぎ取れ。', '神とて借りは返すものよ。', '払わぬなら、餅のようについてしまえ。', '鬼は決して払わぬ。払わせろ。', '帰ってこい、小さな取り立て人よ。'],
   title: 'ぺったんたん！',
   // digits: full-width, so the round number matches the 16px kana (koa 2026-12-11)
   tut: [['← → で歩いて、団子を取ろう'], ['{J} でジャンプ。長押しで高く跳べる'], ['はしごの前で ↑ を押すと登れる'], ['太鼓のジャンプ台に乗ると、', '上の階まで跳べる'], ['↓ を押しながら {J} で、', '床をすり抜けて下りる'],
-    ['左右の端はつながっている。', '右へ抜けると左から出る'], ['小さい妖怪は跳び越せる。', 'たぬきを跳び越そう'], ['うちわを拾って {F} で風。', '止まった妖怪に触ると蹴り飛ばせる'], ['大きな鬼は跳び越せない。', 'はしごで逃げながら団子を取ろう'], ['団子を全部取ると、天狗が', '「月の餅」を落とす。取ればクリア！']],
+    ['左右の端はつながっている。', '右へ抜けると左から出る'], ['小さい妖怪は跳び越せる。', 'たぬきのぽんたんを跳び越そう'], ['うちわを拾って {F} で風。', '止まった妖怪に触ると蹴り飛ばせる'], ['大きな鬼のあおべえは跳び越せない。', 'はしごで逃げながら団子を取ろう'], ['団子を全部取ると、天狗が', '「月の餅」を落とす。取ればクリア！']],
   keys: 'ＺＸＡＢ',
+  cast: ['ツキミ', 'クロバネ', 'ゆらりん', 'ぽんたん', 'あおべえ', 'ころりん'],
   digits: '０１２３４５６７８９', round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
 };
 /* /JA */
@@ -1305,8 +1306,8 @@ const G = {
       D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'm', { a: 'c', s: 2 });
-      const rows = [['py_stand', 'PYON', 'THE MOON RABBIT', 'x'], ['tg_idle0', 'KUROBANE', 'THE MOCHI KING\'S BAILIFF', 'p'], ['wisp0', 'HITODAMA', 'FAST - FOLLOWS YOU', 'y'], ['tanuki0', 'TANUKI', 'ROLLS AT YOU', 'c'], ['oni0', 'ONI', 'TOO BIG TO JUMP OVER', 'x'], ['daruma0', 'DARUMA', 'JUMP OVER 100', 'q']];
-      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 28; D.spr(r[0], r[0] === 'oni0' ? 36 : r[0][0] === 't' && r[0][1] === 'g' ? 36 : 40, y - (r[0] === 'oni0' ? 8 : r[0][1] === 'g' ? 6 : 0)); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); });
+      const rows = [['py_stand', 'TSUKIMI', 'THE MOON RABBIT', 'x'], ['tg_idle0', 'KUROBANE', 'THE MOCHI KING\'S BAILIFF', 'p'], ['wisp0', 'YURARIN', 'HITODAMA - FAST, FOLLOWS YOU', 'y'], ['tanuki0', 'PONTAN', 'TANUKI - ROLLS AT YOU', 'c'], ['oni0', 'AOBEE', 'ONI - TOO BIG TO JUMP OVER', 'x'], ['daruma0', 'KORORIN', 'DARUMA - JUMP OVER 100', 'q']];
+      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 28; D.spr(r[0], r[0] === 'oni0' ? 36 : r[0][0] === 't' && r[0][1] === 'g' ? 36 : 40, y - (r[0] === 'oni0' ? 8 : r[0][1] === 'g' ? 6 : 0)); if (this.ja()) { this.jtext(JA.cast[i], 76, y - 4, r[3]); D.text(r[2], 76, y + 13, '8'); } else { D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); } });
       if (t > 220) { D.text('GET THE FAN - B = GUST', 160, 212, 'm', { a: 'c' }); D.text('200  400  800  1600  3200', 160, 224, '7', { a: 'c' }); }
     } else {
       const bd = S.board || 'normal';
@@ -1315,7 +1316,27 @@ const G = {
     }
   },
   // the title (こあ 2026-12-11 改題「ぺったんたん！」/ 英語版「PETTANTAN! – Dango Collector」)
+  // dot-art copy of the printed logo (こあ 2026-12-11「ゲーム内タイトルも今のロゴっぽく」): the cabinet's own logo() drawn small,
+  // then every pixel snapped to the palette (no blending: half-covered edge pixels are dropped or kept whole)
+  dotLogo(ja) {
+    const CA = window.MOCHI_CAB, key = ja ? 'ja' : 'en';
+    if (this._dl && this._dl.k === key) return this._dl.c;
+    if (!CA || !CA.logo || !CA.ready) return null;
+    const W = 300, H = 92, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const was = CA.lang; CA.lang = key; try { CA.logo(g, W / 2, 50, 236, ja ? 46 : 42); } finally { CA.lang = was; }
+    const im = g.getImageData(0, 0, W, H), d = im.data, keys = '17spqrlmnoxyz6', pal = [...keys].map(k => BB.RGB[k]);
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+      const a = d[i + 3] / 255, r = d[i] / a, gg = d[i + 1] / a, b = d[i + 2] / a; let best = 0, bd = 1e9;
+      pal.forEach((q, j) => { const e = (q[0] - r) ** 2 * 0.3 + (q[1] - gg) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < bd) { bd = e; best = j; } });
+      d[i] = pal[best][0]; d[i + 1] = pal[best][1]; d[i + 2] = pal[best][2]; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    this._dl = { k: key, c }; return c;
+  },
   logo(cx, y) {
+    const dl = this.dotLogo(this.ja());
+    if (dl) { D.g.drawImage(dl, Math.round(cx - dl.width / 2), y - 46); D.text('DANGO COLLECTOR', cx, y + 30, 'm', { a: 'c' }); return; }
     if (this.ja()) {
       this.jtext(JA.title, cx, y - 8, 'p', { a: 'c', s: 2, layers: [['1', 3, 3], ['1', 4, 3], ['r', 2, 2], ['r', 3, 2], ['p', 0, 0], ['p', 1, 0], ['s', 0, 0, 5], ['s', 1, 0, 5], ['7', 0, 0, 2], ['7', 1, 0, 2]] });
       D.text('DANGO COLLECTOR', cx, y + 28, 'm', { a: 'c' });

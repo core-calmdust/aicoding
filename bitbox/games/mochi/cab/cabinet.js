@@ -326,6 +326,7 @@ function panel(g, w, h, L) {
 window.MOCHI_CAB = Object.assign(CAB, {
   T, TX,
   marquee, side,
+  logo,   // the game's title screen turns this into dot art
   card(g, w, h, s) { (s === 'L' ? cardHow : cardCast)(g, w, h); },
   panel,
 });
