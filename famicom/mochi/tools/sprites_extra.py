@@ -33,6 +33,24 @@ def puff(frame):
     for (x, y) in shapes[frame]: g[y][x] = 'E' if frame < 2 else '8'
     return _rows(g)
 
+def cloud():
+    # a 24x16 moving cloud platform; its walking surface is row 8 of the picture. W = colour 2 (body), M = colour 3 (lit top)
+    g = _grid(24, 16)
+    def fill(x, y, w, h, ch):
+        for yy in range(y, y + h):
+            for xx in range(x, x + w): g[yy][xx] = ch
+    fill(2, 8, 20, 6, 'W'); fill(0, 10, 24, 3, 'W'); fill(4, 6, 7, 3, 'W'); fill(12, 5, 7, 4, 'W')
+    fill(4, 6, 6, 1, 'M'); fill(13, 5, 5, 1, 'M'); fill(2, 8, 2, 1, 'M'); fill(19, 8, 3, 1, 'M'); fill(11, 7, 1, 1, 'M')
+    for y in range(16):
+        for x in range(24):
+            if g[y][x] == '.' and any(0 <= y + dy < 16 and 0 <= x + dx < 24 and g[y + dy][x + dx] in 'WM' for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))): g[y][x] = '1'
+    for x in range(24): 
+        if g[14][x] == 'W': g[14][x] = '1'
+    # mirror-symmetric so the right third reuses the left cell flipped
+    for y in range(16):
+        for x in range(8): g[y][23 - x] = g[y][x]
+    return _rows(g)
+
 def meter(n):
     # the fan meter over Pyon's head: an 8x4 bar, n of 3 two-pixel segments lit (colour index 3 of the palette)
     g = _grid(8, 16)
@@ -53,17 +71,17 @@ DIG = {
 }
 POP_CELLS = ['50', '00', ' 1', ' 2', ' 3', ' 4', ' 5', ' 6', ' 8', '10', '16', '20', '32', '1U', 'P!', 'FA', 'N!']
 def pop(cell):
-    # two 3x5 glyphs in an 8x16 cell (rows 6-10), white with a dark drop shadow
+    # two 3x5 glyphs in an 8x16 cell (rows 6-10), colour index 3 with a dark drop shadow
     g = _grid(8, 16)
     for i, ch in enumerate(cell):
         x0 = 0 if i == 0 else 4
         for y, row in enumerate(DIG[ch]):
             for x, b in enumerate(row):
                 if b == '#':
-                    g[5 + y][x0 + x] = '7'
+                    g[5 + y][x0 + x] = 'M'     # colour index 3: the palette picked at draw time colours it
     for y in range(15, 0, -1):
         for x in range(7, 0, -1):
-            if g[y][x] == '.' and g[y - 1][x - 1] == '7': g[y][x] = '1'
+            if g[y][x] == '.' and g[y - 1][x - 1] == 'M': g[y][x] = '1'
     return _rows(g)
 
 def wind(frame):
@@ -104,4 +122,5 @@ def extras():
     for i, c in enumerate(POP_CELLS): S['pop%d' % i] = pop(c)
     for f in range(2): S['wind%d' % f] = wind(f)
     S['handle'] = handle()
+    S['cloud'] = cloud()
     return S

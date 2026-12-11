@@ -1,5 +1,7 @@
 ; PETTANTAN! (Famicom) — variables
 .segment "ZEROPAGE"
+g_mode:    .res 1       ; flow.s
+g_t:       .res 2
 t0:        .res 1      ; scratch (main thread only)
 t1:        .res 1
 t2:        .res 1
@@ -29,11 +31,14 @@ scroll_x:  .res 1
 scroll_y:  .res 1
 vb_len:    .res 1      ; bytes used in vbuf
 pal_dirty: .res 1
+vb_t:      .res 1
 oam_i:     .res 1      ; next free OAM byte
 rng0:      .res 1      ; 32-bit xorshift state
 rng1:      .res 1
 rng2:      .res 1
 rng3:      .res 1
+rtmp0:     .res 1
+rtmp1:     .res 1
 ; sound driver scratch (NMI only)
 s0:        .res 1
 s1:        .res 1

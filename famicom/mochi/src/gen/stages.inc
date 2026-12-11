@@ -159,8 +159,8 @@ stg2_obj:
   .byte 12, 7
   .byte 19, 7
   .byte 30, 7
-  .byte 10, 14
-  .byte 21, 14
+  .byte 10, 15
+  .byte 21, 15
   .byte 132, 96  ; fruit spot
   .byte 2  ; fans: x, y
   .byte 124, 216
@@ -246,8 +246,8 @@ stg3_obj:
   .byte 13, 7
   .byte 18, 7
   .byte 21, 7
-  .byte 1, 10
-  .byte 30, 10
+  .byte 1, 11
+  .byte 30, 11
   .byte 132, 136  ; fruit spot
   .byte 2  ; fans: x, y
   .byte 76, 176
@@ -336,10 +336,10 @@ stg4_obj:
   .byte 21, 12
   .byte 28, 12
   .byte 30, 12
-  .byte 2, 6
-  .byte 5, 6
-  .byte 26, 6
-  .byte 29, 6
+  .byte 2, 5
+  .byte 5, 5
+  .byte 26, 5
+  .byte 29, 5
   .byte 11, 7
   .byte 20, 7
   .byte 132, 136  ; fruit spot
@@ -436,8 +436,8 @@ stg5_obj:
   .byte 13, 7
   .byte 18, 7
   .byte 21, 7
-  .byte 3, 6
-  .byte 28, 6
+  .byte 3, 5
+  .byte 28, 5
   .byte 124, 136  ; fruit spot
   .byte 2  ; fans: x, y
   .byte 116, 176

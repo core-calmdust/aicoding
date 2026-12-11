@@ -50,6 +50,16 @@ const('CHR_PY', B_PY); const('CHR_R5', B_R5); const('CHR_R6', B_R6); const('CHR_
 const('NTG', len(spritegfx.TG))
 for i, n in enumerate(spritegfx.PY): const('PYF_' + n[3:].upper(), i)
 for i, n in enumerate(spritegfx.TG): const('TGF_' + n[3:].upper(), i)
+# ---- stage backgrounds (tools/bgart.py)
+import bgart
+CHR_BG = 56
+stages = []
+for si in range(len(bgart.LV)):
+    st = bgart.build_stage(si); banks = bgart.build_banks(st); stages.append(st)
+    for k, b in enumerate(banks): put(CHR_BG + si * len(banks) + k, b)
+open(os.path.join(GEN, 'bg.inc'), 'w').write('\n'.join(bgart.emit(stages, CHR_BG)) + '\n')
+inc.append('.segment "SCRDATA"')
+inc.append('spr_pal: .byte ' + ', '.join('$0F, $%02X, $%02X, $%02X' % tuple(q) for q in spritegfx.SPAL) + '   ; colour 0 is taken from the sky')
 inc.append('.segment "GAME"')
 order = list(r['meta'].keys())
 inc += spritegfx.asm_meta(r['meta'], order)[2:]

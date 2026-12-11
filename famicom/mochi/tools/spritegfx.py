@@ -12,7 +12,7 @@ import sprites_extra
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPAL = [[0x0F, 0x30, 0x25], [0x0F, 0x30, 0x16], [0x0F, 0x12, 0x21], [0x0F, 0x17, 0x28]]   # sprite palettes 0-3 (colours 1-3)
-FORCE = {'M': 3}   # pseudo-colours: palette index regardless of palette
+FORCE = {'M': 3, 'W': 2}   # pseudo-colours: palette index regardless of palette
 
 def load():
     S = json.loads(subprocess.check_output(['node', os.path.join(HERE, 'dump-sprites.js')]))
@@ -76,7 +76,7 @@ TG = ['tg_idle0', 'tg_idle1', 'tg_throw', 'tg_angry', 'tg_fly0', 'tg_fly1']
 ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot']
 R4_SHARED = ['fan_ico'] + ['meter%d' % n for n in range(1, 4)] + ['wind0', 'wind1'] + ['burst%d' % f for f in range(3)] + ['pop%d' % i for i in range(len(sprites_extra.POP_CELLS))]
 R5_SHARED = ['moon', 'fan', 'onibi0', 'onibi1', 'crow0', 'crow1', 'daruma0', 'daruma_side', 'daruma_back', 'kine', 'handle']
-R6 = ['wisp0', 'wisp1', 'wisp_s0', 'wisp_s1', 'wisp_b0', 'wisp_b1', 'tanuki0', 'tanuki1', 'tanuki_ball', 'tanuki_s0', 'tanuki_s1', 'tanuki_b0', 'tanuki_b1', 'kasa0', 'kasa1']
+R6 = ['wisp0', 'wisp1', 'wisp_s0', 'wisp_s1', 'wisp_b0', 'wisp_b1', 'tanuki0', 'tanuki1', 'tanuki_ball', 'tanuki_s0', 'tanuki_s1', 'tanuki_b0', 'tanuki_b1', 'kasa0', 'kasa1', 'cloud']
 R7 = ['oni0', 'oni_s0', 'oni_s1', 'oni_b0', 'oni_b1', 'stars', 'puff0', 'puff1', 'puff2']
 ONLY = {n: [0] for n in PY}                     # Pyon keeps her own palette everywhere
 ONLY.update({n: [0] for n in R4_SHARED if n.startswith('pop')})

@@ -1,7 +1,19 @@
 -- run a list of input steps and take screenshots: SHOTS env = path of a plan file:
--- each line "frames buttons [shot.png]" e.g. "30 R" / "1 A out.png" (buttons: A B S T U D L R, '-' none)
+-- each line "frames buttons [shot.png]" or "M addr len file" (hex RAM dump) e.g. "30 R" / "1 A out.png" (buttons: A B S T U D L R, '-' none)
 local plan = os.getenv("PLAN")
 for line in io.lines(plan) do
+  local da, dl, df = line:match("^M%s+(%x+)%s+(%x+)%s+(%S+)")
+  if da then
+    local f = io.open(df, "w"); local a = tonumber(da, 16)
+    for i = 0, tonumber(dl, 16) - 1 do f:write(string.format("%02X", memory.readbyte(a + i)), (i % 16 == 15) and "\n" or " ") end
+    f:close()
+  end
+  local pa, pl, pf = line:match("^P%s+(%x+)%s+(%x+)%s+(%S+)")
+  if pa then
+    local f = io.open(pf, "w"); local a = tonumber(pa, 16)
+    for i = 0, tonumber(pl, 16) - 1 do f:write(string.format("%02X", ppu.readbyte(a + i)), (i % 16 == 15) and "\n" or " ") end
+    f:close()
+  end
   local n, b, shot = line:match("^(%d+)%s+(%S+)%s*(%S*)")
   if n then
     local pad = {}

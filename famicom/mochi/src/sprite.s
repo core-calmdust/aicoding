@@ -2,7 +2,7 @@
 .segment "ZEROPAGE"
 ms_x:    .res 1      ; top-left of the sprite picture (px, wraps)
 ms_y:    .res 2      ; top-left y, signed 16 (off the top / bottom is clipped per tile)
-ms_flip: .res 1      ; $40 = mirrored
+ms_flip: .res 1      ; $40 = mirrored, $80 = upside down (single-row pictures only)
 ms_pal:  .res 1      ; $FF = the tiles' own palettes, else palette 0-3 for every tile
 ms_pri:  .res 1      ; ORed into the attributes ($20 = behind the background)
 ms_w:    .res 1
@@ -22,6 +22,7 @@ draw_meta:
   ; x
   sta t2                ; dx
   lda ms_flip
+  and #$40
   beq @nf
   lda ms_w
   sec

@@ -31,6 +31,20 @@ reset:
   sta $700,x
   inx
   bne @clr
+  ; clear the work RAM in the cartridge ($6400-$7DFF; the save block above it is kept)
+  lda #$64
+  sta ptr+1
+  lda #0
+  sta ptr
+  tay
+@clrw:
+  sta (ptr),y
+  iny
+  bne @clrw
+  inc ptr+1
+  ldx ptr+1
+  cpx #$7E
+  bne @clrw
   lda #$ff
   ldx #0
 @clro:
@@ -224,10 +238,10 @@ irq:
 
 ; ---------------- VRAM queue (main thread) ----------------
 ; vb_open: start an entry of A bytes at PPU address ptr (Y = 0 across, $80 down); returns X = where to write data
-vb_open:
-  sta t0
+vb_open:                ; (keeps t0-t9: only vb_t)
+  sta vb_t
   tya
-  ora t0
+  ora vb_t
   ldx vb_len
   sta vbuf,x
   lda ptr+1
@@ -239,7 +253,7 @@ vb_open:
   adc #3
   tax
   clc
-  adc t0
+  adc vb_t
   sta vb_len
   tay
   lda #0
@@ -295,19 +309,19 @@ rand:                   ; A = random byte
   asl
   asl
   eor rng3
-  sta t0                ; t = x ^ (x << 11) folded onto bytes (cheap variant)
+  sta rtmp0             ; t = x ^ (x << 11) folded onto bytes (cheap variant)
   lda rng0
   lsr
   eor rng0
-  sta t1
+  sta rtmp1
   lda rng1
   sta rng0
   lda rng2
   sta rng1
   lda rng3
   sta rng2
-  lda t1
-  eor t0
+  lda rtmp1
+  eor rtmp0
   eor rng2
   sta rng3
   rts

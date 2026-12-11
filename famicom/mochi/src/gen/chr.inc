@@ -23,6 +23,8 @@ TGF_THROW = 2
 TGF_ANGRY = 3
 TGF_FLY0 = 4
 TGF_FLY1 = 5
+.segment "SCRDATA"
+spr_pal: .byte $0F, $0F, $30, $25, $0F, $0F, $30, $16, $0F, $0F, $12, $21, $0F, $0F, $17, $28   ; colour 0 is taken from the sky
 .segment "GAME"
 ms_fan_ico: .byte 8
   .byte 0, 0, $05, $02
@@ -330,6 +332,11 @@ ms_kasa0: .byte 16
 ms_kasa1: .byte 16
   .byte 0, 0, $B7, $01
   .byte 8, 0, $B9, $01
+  .byte $80
+ms_cloud: .byte 24
+  .byte 0, 0, $BB, $00
+  .byte 8, 0, $BD, $00
+  .byte 16, 0, $BB, $40
   .byte $80
 ms_oni0: .byte 24
   .byte 0, 0, $C1, $02
