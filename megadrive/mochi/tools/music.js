@@ -224,6 +224,9 @@ h += 'extern const u8 SND_TLV[16], SND_PSGV[16], SND_PSGT[16];\n';
 // sine for vibrato: sin(2πi/256) × 127
 c += `const s8 SND_SIN[256] = {${Array.from({ length: 256 }, (_, i) => Math.round(Math.sin(2 * Math.PI * i / 256) * 127)).join(',')}};\n`;
 h += 'extern const s8 SND_SIN[256];\n';
+// vibrato offsets for the depths the songs use (0..3): trunc(sin × d / 127), the driver's divs.w without the divide
+c += `const s8 SND_VIB[4][256] = {${[0, 1, 2, 3].map(d => '{' + Array.from({ length: 256 }, (_, i) => Math.trunc(Math.round(Math.sin(2 * Math.PI * i / 256) * 127) * d / 127)).join(',') + '}').join(',')}};\n`;
+h += 'extern const s8 SND_VIB[4][256];\n';
 
 // ---- FM voices: SND_PATCH (registers) and SND_IPATCH (browser instrument -> voice, level) ----
 const VN = Object.keys(FV.V);

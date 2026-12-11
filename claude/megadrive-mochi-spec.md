@@ -17,6 +17,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - `sh megadrive/mochi/build.sh`（apt の gcc-m68k-linux-gnu と node）。`-mstrict-align -fno-store-merging -fdisable-rtl-combine` は外さない。store-merging は奇数番地への word 書き込みを出して構造体のフィールドを壊した。RTL combine は `(s16)(s32 >> 8)` を奇数番地からの word 読み込み（`move.w S+83`）に変え、ツキミの表示位置が0になった（gcc 13、-mstrict-align でも出る）。
 - 絵・文・曲はブラウザ版のコードを Node で動かして変換する（`tools/mdart.js` が game.js の描画を偽の canvas で動かす）：`gfx.js`（タイル・スプライト・パレット）、`stages.js`、`texts.js`（日本語はブラウザ版のドット文字）、`title.js`（月とロゴ。ロゴは `art/logo_*.png` ＝ブラウザ版 dotLogo の書き出し）、`story.js`（物語の場面）、`music.js`（曲・効果音・ドラム）。ブラウザ版が変わったら再生成すると追従する。
 - VRAM：面 BG 1-399、動くタイル 400-、団子 440-、フォント 496-、HUD 624-、文字 704-、スプライト 1200-1535。メニューは plane B 全面のキャンバス（タイル 1-1120）。
+- スプライトの文字：白と黄色の字形はそれぞれ64タイル（`VT_FONT + 色 * 64`）。字形は62個なので `gfx.js` が各組を64に詰め物する（以前は黄色の組が2つずれ、連続取得の「x10」などが「ZA」のように出ていた。こあ 2026-12-12「餅を連続で取ってる時にZAみたいな変な表示」）。連続取得の表示はブラウザ版と同じ小文字の x。
 - 処理の重さ：68000 は見積もりの約3倍遅い。メニューの文字は asm の `blit_stream`、タイトルの月とロゴは事前に焼き、キャンバスの色表（cv_setup、約4フレーム）は画面ごとに1回だけ作る。
 - プレイ中の重さ（PR：激重の対策）：V割り込み（DMA・マップ転送・音）は約16ライン でVブランク内に終わるので、メインは1フレーム約246ライン使える。
   - スプライト：`src/spr68k.s` の `spr_frame_r`（レジスタ渡し、`spr.h` の `spr_frame` がインライン asm で呼ぶ）。部品の大きさバイトは `SprPart.sz`（`tools/gfx.js` が出す）。
@@ -30,6 +31,9 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
     - スプライト表のリンクは置くときに書く（spr_end は最後だけ 0 にする）。表を毎フレーム1周していた分（約6ライン）を省く。
     - 音のドライバ：毎フレームの関数（frame・stream・fm_calc・fm_out・psg_voice など）は always_inline（関数呼び出しの出入りが重かった）。オクターブと音量の割り算は表、音高が変わらないFMチャンネルは周波数の計算を省く、PSG は値が変わった時だけ書く（mednafen は同じ値の書き直しで音が変わっていた）。変更前後で YM2612・PSG への書き込み列が5曲で一致することを確認済み。
     - いま（あおぎ続ける `tools/fanplan.txt`、FANTEST＝うちわが切れない）：遅れ 1面 0.5%・2面 1.5%・3面 6%・4面 2%・5面 14%。あおがない時は 0〜1%。
+  - ボーナス面（こあ 2026-12-12「ボーナス面が重い」、600フレーム中77回遅れていた）：橋3つ（1枚48セル、揺れる間ほぼ毎フレーム別の曲がり）がキャッシュの空き探しと追い出しを毎フレーム起こしていた。`spr_slots(3, 48)` で橋ごとに固定のセルを取り、絵が変わった時だけ転送（`spr_slot_frame`）→ 9回。
+  - 5面（こあ「5面が重い」）：追いかける敵（鬼・ひとだま）の経路の引き直しが、はしごごと・左右ごとに床を最大75歩たどっていた（約2フレーム分の山）。床の届く範囲を左右1回ずつだけたどる（答えは同じ）。音のビブラートは使う深さ（0〜3）を表に（`SND_VIB`）。
+  - 計測でボーナス面：`STAGETEST=r9`（周 r のボーナス面から）、NODIE では落ちても跳ね戻る、遅れの数え方に M_BPLAY も含める。
   - 計測：`sh tools/perf.sh late 面`（600フレーム中の遅れたフレーム数）、`prof`・`late-prof`・`fine`（H割り込みで関数ごとの時間）。ビルドの `STAGETEST=周*10+面番号（0始まり）`、`NODIE=1`（死なない）、`PROF`・`PROFTOP`・`PROFLATE`。いまは 1〜5面で遅れ 0〜1%。`PLAN=tools/fanplan.txt FANTEST=1` であおぎ続けた時、`VBTEST=1` で1フレームの部分ごとのライン数（step・draw・Vブランクの DMA・マップ・音）も出る。
 - 遅くなるもちの床：ブラウザ版は毎フレーム描く（drawDynTiles。泡・したたり）ので drawBackdrop には入らない。`gfx.js` が drawSticky の1コマ（f=60）を背景に焼き込む。
 - 確認：mednafen を Xvfb で `tools/run-emu.sh rom 秒 out.mov`（映像と音を mov に録る → ffmpeg で取り出す）。試験ビルド：`TEST=plan.txt`（入力列）、`SONGTEST=n`（曲だけ鳴らす）、`SOLO=c`（1パートだけ）、`STORYTEST=1`（エンディングから）、`BENCH=1`、`SNDTEST=1`。

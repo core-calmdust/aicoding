@@ -10,8 +10,9 @@ u16 fc_v[N_FRAMES];          /* VRAM tile of a cached frame, 0 = not in VRAM */
 u16 fc_t[N_FRAMES];          /* the frame counter when it was last drawn */
 static u16 owner[400];              /* pool cell -> frame + 1 */
 u16 now;
+static u8 sl_n, sl_cells; static u16 sl_f[4];   /* spr_slots */
 
-void spr_init(u16 pool, u16 n) { pool0 = pool; pooln = n > 400 ? 400 : n; if (pooln > SPR_STREAM_N) pooln -= SPR_STREAM_N; spr_flush_cache(); }
+void spr_init(u16 pool, u16 n) { sl_n = 0; pool0 = pool; pooln = n > 400 ? 400 : n; if (pooln > SPR_STREAM_N) pooln -= SPR_STREAM_N; spr_flush_cache(); }
 /* The stream: the last SPR_STREAM_N cells of the pool, refilled every frame for frames that change every frame (the
    gust: 150 frames of up to 54 cells, each shown once). Through the cache each new gust frame had to find a run of
    free cells and evicted frame after frame (a scan of every frame per eviction): fanning cost several frames. */
@@ -21,11 +22,21 @@ u8 spr_stream(u16 f) {
   u16 n = SPR_FRAMES[f].tiles;
   if (fc_v[f]) return 1;   /* already here this frame (or a cached frame) */
   if (!n || st_n >= 4 || st_used + n > SPR_STREAM_N) return 0;
-  fc_v[f] = pool0 + pooln + st_used; st_list[st_n++] = f; st_used += n;
+  fc_v[f] = pool0 + pooln + (u16)sl_n * sl_cells + st_used; st_list[st_n++] = f; st_used += n;
   vdp_dma_vram(fc_v[f] * 32, SPR_TILES + SPR_PARTS[SPR_FRAMES[f].p0].t * 8, n * 16);
   return 1;
 }
 void spr_stream_end(void) { while (st_n) fc_v[st_list[--st_n]] = 0; }
+/* Slots: fixed cells before the stream, each holding one frame that is loaded again only when it changes (the bonus
+   stage's three bridges: 48 cells each, a new bend nearly every frame while they sway; through the cache each change
+   hunted for 48 free cells and evicted frame after frame) */
+void spr_slots(u8 n, u8 cells) { sl_n = n; sl_cells = cells; pooln -= (u16)n * cells; memset(sl_f, 0xFF, sizeof sl_f); spr_flush_cache(); }
+void spr_slot_frame(u8 s, u16 f, s16 x, s16 y, u8 fl) {
+  u16 v = pool0 + pooln + (u16)s * sl_cells;
+  if (s >= sl_n || SPR_FRAMES[f].tiles > sl_cells) return;
+  if (sl_f[s] != f) { sl_f[s] = f; vdp_dma_vram(v * 32, SPR_TILES + SPR_PARTS[SPR_FRAMES[f].p0].t * 8, SPR_FRAMES[f].tiles * 16); }
+  fc_v[f] = v; spr_frame(f, x, y, fl); fc_v[f] = 0;
+}
 void spr_flush_cache(void) { memset(fc_v, 0, sizeof fc_v); memset(owner, 0, sizeof owner); st_n = 0; }
 void spr_begin(void) { nspr = 0; now++; }
 u8 spr_count(void) { return nspr; }

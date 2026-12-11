@@ -35,4 +35,6 @@ void spr_flush_cache(void);
 void spr_stream_begin(void);      /* each frame, before the first spr_stream */
 u8 spr_stream(u16 f);             /* put frame f in the stream for this frame (0 = no room: don't draw it) */
 void spr_stream_end(void);        /* after the frame's sprites: forget the streamed frames */
+void spr_slots(u8 n, u8 cells);   /* after spr_init: n fixed slots of `cells` cells (at most 4) */
+void spr_slot_frame(u8 s, u16 f, s16 x, s16 y, u8 fl);   /* frame f in slot s (loaded only when it changes) */
 #endif
