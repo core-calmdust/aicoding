@@ -54,6 +54,7 @@ body.nocrt #disp{filter:none}
 .card .mi{display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:10px;border:2px solid #3d3a7a;background:#1b1640;color:var(--text);font:inherit;font-size:17px;cursor:pointer}
 .card .mi.sel{border-color:var(--yel);background:#2b2350;box-shadow:0 0 0 2px rgba(255,210,63,.25)}
 .card p{margin:0 0 10px;line-height:1.65;font-size:14.5px;color:#ddd6ff}
+.card p.story{padding:10px 12px;border-radius:10px;background:#2a0a14;border:1px solid #7a0f2a;color:#ffd5dc}
 .card .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0;padding:12px;border-radius:10px;background:#0b0820;font-size:14px}
 .card .keys kbd{font:inherit;font-size:12.5px;padding:2px 7px;border-radius:5px;background:#2b2350;border:1px solid #5b5fb5;color:#fff;white-space:nowrap;justify-self:start}
 @media (hover:hover) and (pointer:fine) and (min-width:760px){.card{width:min(540px,calc(100vw - 40px));padding:26px 26px}.card h2{font-size:26px}.card .mi{font-size:19px;padding:14px}.card p{font-size:16px}.card .keys{font-size:15.5px}}

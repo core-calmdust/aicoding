@@ -28,6 +28,22 @@ const WIND_L = [[-17, 0, 44, -1], [-11, 1, 50, 0], [-6, 0, 54, 0], [-1, 2, 46, 1
 const CURL = [[1, 0], [2, -1], [2, -2], [1, -3], [0, -3], [-1, -2], [-1, -1], [0, -1]];
 const EXTRA = ['tanuki', 'oni', 'wisp', 'crow', 'tanuki'];   // the extra enemy each later round adds (round 2 → 1, round 3 → 2 …)
 const WOB_T = 48;     // frames a daruma sits up and wobbles between runs
+// the story (こあ 2026-12-11「ストーリーはもっとブラックに、Cuphead的な」→ カードで「餅の借金取り」): Pyon bit the Mochi
+// King's full-moon mochi and must pay with her soul — unless she collects the dango (the yokai's souls, rolled up) that
+// every yokai below owes him. Kurobane is his bailiff. After the fifth stage she chooses: serve him forever (BAD END)
+// or tear the contract (he makes her pay it all again, with interest: the next round).
+const OPENING = [
+  { sc: 'bite', l: ['THE NIGHT OF THE FULL MOON.', 'PYON SNUCK INTO THE MOON PALACE', 'AND BIT THE KING\'S OWN MOCHI.'] },
+  { sc: 'king', l: ['MOCHI KING: A THIEF IN MY PALACE!', 'THAT BITE WILL COST YOU', 'YOUR SOUL, LITTLE RABBIT...'] },
+  { sc: 'deal', l: ['...UNLESS YOU COLLECT MY DEBTS.', 'EVERY YOKAI BELOW OWES ME DANGO -', 'THEIR SOULS, ROLLED UP ROUND.'] },
+  { sc: 'sign', l: ['BRING BACK EVERY LAST ONE.', 'MY BAILIFF KUROBANE WILL WATCH.', 'NOW... SIGN HERE.'] },
+];
+const ENDING = { sc: 'throne', l: ['MOCHI KING: HA! THE DEBT IS PAID...', 'ALMOST. ONE SOUL IS STILL MISSING.', 'SERVE ME FOREVER - OR TEAR IT UP?'] };
+const ENDS = {
+  serve: { sc: 'serve', l: ['PYON BOWED AND KISSED THE CONTRACT.', 'NOW SHE COLLECTS FOR THE KING,', 'AND NO ONE ON EARTH SEES HER SMILE.'] },
+  tear: { sc: 'tear', l: ['PYON TORE THE CONTRACT TO PIECES!', 'MOCHI KING: INSOLENT RABBIT! THEN', 'PAY IT ALL AGAIN - WITH INTEREST!'] },
+};
+const QUOTES = ['THE TANUKI OWE ME. TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBTS.', 'POUND THEM FLAT IF YOU MUST.', 'THE ONI NEVER PAY. MAKE THEM.', 'COME HOME, LITTLE COLLECTOR.'];
 const BONUS_DANGO = 100, BONUS_PERFECT = 10000;   // bonus stage: points per dango and for taking them all
 const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
@@ -130,6 +146,7 @@ const G = {
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
     const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : this.contStock(), conts: 0 };
     this.S = S; this.loadStage(true);
+    S.mode = 'opening'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('palace');
   },
   loadStage(fresh) {
     const S = this.S, def = STAGES[S.stage];
@@ -167,7 +184,7 @@ const G = {
     if (S.mode === 'select') return this.stepSelect();
     if (S.mode === 'continue') return this.stepContinue();
     if (S.mode === 'gameover') { if (S.t > 300 || (S.t > 60 && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
-    if (S.mode === 'ending') { if (S.t > 900 || (S.t > 120 && (IN.p('a') || IN.p('st')))) this.startBonus(); return; }
+    if (S.mode === 'opening' || S.mode === 'ending' || S.mode === 'eserve' || S.mode === 'etear') return this.stepStory();
     if (S.bon) return this.stepBonus();
     const L = this.L;
     S.frame++;
@@ -452,7 +469,7 @@ const G = {
     if (S.t > 330 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
     if (S.t > 330 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
     if (S.clearT && S.t > S.clearT + 90) {
-      if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; Chip.play('allclear'); return; }
+      if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.ec = 1; Chip.play('palace'); return; }
       S.stage++; this.loadStage(true);
     }
     this.stepFx();
@@ -641,6 +658,7 @@ const G = {
     if (S.mode === 'entry') return this.drawEntry();
     if (S.mode === 'select') return this.drawSelect();
     if (S.bon) return this.drawBonus();
+    if (S.mode === 'opening' || S.mode === 'ending' || S.mode === 'eserve' || S.mode === 'etear') return this.drawStory();
     const L = this.L;
     const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
     D.clear('0');
@@ -694,7 +712,6 @@ const G = {
       const cs = S.cs || 0;
       [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
     }
-    if (S.mode === 'ending') this.drawEnding();
   },
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
@@ -809,14 +826,85 @@ const G = {
   },
   drawIntro() {
     const S = this.S, def = STAGES[S.stage], k = Math.min(1, S.t / 20);
-    D.rect(0, 92, 320, 56 * k, '0'); D.rect(0, 92, 320, 1, 'm'); D.rect(0, 92 + 56 * k - 1, 320, 1, 'm');
-    if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 102, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 126, '7', { a: 'c' }); }
+    D.rect(0, 84, 320, 76 * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + 76 * k - 1, 320, 1, 'm');
+    if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
+    // the Mochi King's word on each debt (later rounds: the interest)
+    if (S.t > 50) { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(q, 160, 132, 'p', { a: 'c' }); D.text('- MOCHI KING', 312, 146, '8', { a: 'r' }); }
   },
-  drawEnding() {
-    const S = this.S; D.rect(0, 40, 320, 160, '0'); D.frame(0, 40, 320, 160, 'm');
-    D.spr('moon', 152, 60, { s: 1 }); D.spr('py_cheer', 140, 100); D.spr('tg_idle0', 166, 92);
-    const lines = ['THE MOON MOCHI IS HOME!', 'KUROBANE SAYS SORRY...', 'BUT HE IS HUNGRY AGAIN.', 'ROUND ' + (S.round + 1) + ' - GET READY!'];
-    lines.forEach((l, i) => { if (S.t > 60 + i * 90) D.text(l, 160, 132 + i * 14, i === 3 ? 'm' : '7', { a: 'c' }); });
+  /* ---- the story: opening, the throne at the end of a round, and its two endings ---- */
+  storyPanel() { const S = this.S; return S.mode === 'opening' ? OPENING[S.sp] : S.mode === 'ending' ? ENDING : ENDS[S.mode === 'eserve' ? 'serve' : 'tear']; },
+  stepStory() {
+    const S = this.S, pn = this.storyPanel(), full = pn.l.join('').length * 2 + 20, a = IN.p('a');
+    if (S.mode === 'opening') {
+      if (IN.p('st') && S.t > 10) { this.toFirstStage(); return; }
+      if ((a && S.t > full) || S.t > full + 200) { S.sp++; S.t = 0; if (S.sp === 3) Chip.sfx('door'); if (S.sp >= OPENING.length) this.toFirstStage(); return; }
+      if (a && S.t < full) S.t = full;
+      if (S.sp === 3 && S.t === 120) { Chip.sfx('bonk'); S.shake = 8; }   // the paw stamp
+      if (S.shake > 0) S.shake--;
+      return;
+    }
+    if (S.mode === 'ending') {
+      if (a && S.t < full) { S.t = full; return; }
+      if (S.t <= full) return;
+      if (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d')) { S.ec ^= 1; Chip.sfx('move'); }
+      if (a || IN.p('st')) {
+        Chip.stop();
+        if (S.ec === 0) { S.mode = 'eserve'; S.t = 0; Chip.play('over'); }
+        else { S.mode = 'etear'; S.t = 0; S.shake = 20; Chip.sfx('bonk'); Chip.sfx('kick'); }
+      }
+      return;
+    }
+    if (S.shake > 0) S.shake--;
+    if (a && S.t < full) { S.t = full; return; }
+    if ((a && S.t > full + 30) || S.t > full + 260) {
+      if (S.mode === 'eserve') { S.mode = 'gameover'; S.t = 300; this.afterGame(); }   // BAD END: the game is over
+      else this.startBonus();                                                         // torn: pay it all again
+    }
+  },
+  toFirstStage() { const S = this.S; S.mode = 'intro'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('start'); },
+  drawStory() {
+    const S = this.S, pn = this.storyPanel(), t = S.t, sc = pn.sc, g = D.g;
+    const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
+    D.clear('0');
+    g.save(); g.translate(sh[0], sh[1]);
+    // a dark stage: deep night, a blood-red moon for the king's scenes
+    for (let i = 0; i < 50; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 150; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '2' : '3'); }
+    const red = sc !== 'bite', mx = 160, my = 70;
+    g.fillStyle = BB.PAL[red ? 'r' : '4']; g.beginPath(); g.arc(mx, my, 52, 0, 7); g.fill();
+    g.fillStyle = BB.PAL[red ? 'q' : '6']; g.beginPath(); g.arc(mx, my, 48, 0, 7); g.fill();
+    D.rect(0, 150, 320, 18, '1');
+    const kf = (t >> 4) & 1;
+    if (sc === 'bite') { D.spr('moon', 152, 96, { s: 3, }); D.spr(t > 60 ? 'py_cheer' : 'py_stand', 92, 104, { s: 3 }); if (t > 60) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[198, 108, 6], [191, 101, 4]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } } }
+    if (sc === 'king') { D.spr('king' + kf, 112, 38 + (t < 30 ? 30 - t : 0), { s: 3 }); D.spr('py_ouch', 30, 120, { s: 2 }); }
+    if (sc === 'deal') { D.spr('king' + kf, 20, 62, { s: 2 }); D.spr('scroll', 124, 70, { s: 4 }); }
+    if (sc === 'sign') {
+      D.spr('scroll', 124, 70, { s: 4 }); D.spr('py_stand', 60, 112, { s: 2 });
+      if (t >= 120) D.spr('paw', 188, 118, { s: 2 });
+      D.spr('tg_idle' + kf, 250, 100, { s: 2, flip: true });
+    }
+    if (sc === 'throne') { D.spr('king' + kf, 112, 30, { s: 3 }); D.spr('py_stand', 40, 118, { s: 2 }); D.spr('tg_idle' + kf, 260, 104, { s: 2, flip: true }); }
+    if (sc === 'serve') { D.spr('king' + kf, 112, 34, { s: 3 }); D.spr('py_stand', 136, 104, { s: 3, tint: 'r' }); }
+    if (sc === 'tear') {
+      D.spr('king' + kf, 20, 50 + (S.shake ? (S.frame & 2) : 0), { s: 2 });
+      const k = Math.min(1, t / 40);
+      for (const [side, cx, w] of [[-1, 124, 48], [1, 172, 48]]) {   // the contract, torn in two
+        g.save(); g.translate(side * k * 22, k * (side < 0 ? 26 : 34)); g.translate(cx + 24, 106); g.rotate(side * k * 0.35); g.translate(-(cx + 24), -106);
+        g.beginPath(); g.rect(cx, 60, w, 90); g.clip(); D.spr('scroll', 124, 70, { s: 4 }); g.restore();
+      }
+      D.spr('py_cheer', 240, 112, { s: 2 });
+    }
+    g.restore();
+    // the text box, typed out
+    D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, sc === 'bite' ? '5' : 'q');
+    let n = Math.floor(t / 2);
+    pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 18, 178 + i * 14, i === 0 && /:/.test(ln) ? 'p' : '7'); });
+    const full = pn.l.join('').length * 2 + 20;
+    if (S.mode === 'opening') D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
+    if (S.mode === 'ending' && t > full) {
+      D.rect(60, 140, 200, 22, '0'); D.frame(60, 140, 200, 22, 'm');
+      [['SERVE', 110], ['TEAR IT UP', 210]].forEach(([w, x], i) => { const on = S.ec === i; D.text(w, x, 147, on ? 'm' : '8', { a: 'c' }); if (on && (t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 147, 'm'); });
+    }
+    if (S.mode === 'eserve' && t > full) this.banner('BAD END', 'q', -60);
   },
   drawAttract() {
     const S = this.S, t = S.t;
