@@ -172,10 +172,14 @@ const art = {
   marquee(g, w, h) {
     if (CA) return CA.marquee(g, w, h);
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b1450'); gr.addColorStop(1, '#0d0820'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    const c = document.createElement('canvas'); c.width = 280; c.height = 34; const cg = c.getContext('2d'); const prev = D.use(cg);
-    game.logo(140, 6); D.use(prev);
-    const k = Math.min(4.4, (w - 80) / 280, (h - 10) / 34);
-    g.imageSmoothingEnabled = false; g.drawImage(c, (w - 280 * k) / 2, (h - 34 * k) / 2, 280 * k, 34 * k);
+    // the title screen's logo, drawn where the game draws it (game.logoAt, else the middle of the top) and cut to what it covers
+    const c = document.createElement('canvas'); c.width = game.w; c.height = game.h; const cg = c.getContext('2d'); const prev = D.use(cg);
+    const at = game.logoAt || [game.w / 2, game.h * 0.2]; game.logo(at[0], at[1]); D.use(prev);
+    const px = cg.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (px[(y * c.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return;
+    const lw = x1 - x0 + 1, lh = y1 - y0 + 1, k = Math.floor(Math.min((w * 0.86) / lw, (h * 0.84) / lh) * 4) / 4;
+    g.imageSmoothingEnabled = false; g.drawImage(c, x0, y0, lw, lh, Math.round((w - lw * k) / 2), Math.round((h - lh * k) / 2), lw * k, lh * k);
   },
   card(g, w, h, side) {
     if (CA) return CA.card(g, w, h, side);
@@ -202,14 +206,16 @@ function setView(v) {
 function hint() {
   const el = $('startHint');
   const show = !game.playing() && !ovKind;
-  el.hidden = !show; if (!show) return;
+  el.hidden = !show; if (!show) { $('cabDots').style.bottom = '24px'; return; }
   el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
   // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
   // in front of the screen at the title: X (the fan button: X / Y on a pad) or Esc steps back to the hall (こあ 2026-12-11)
   if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'X' : 'Esc'; m.append(k, ' ' + T('back')); el.appendChild(m); }
   if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
-  el.style.bottom = (isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : 24) + 'px';
+  const hb = isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : 24;
+  el.style.bottom = hb + 'px';
+  $('cabDots').style.bottom = (hb + el.offsetHeight + 14) + 'px';
 }
 // the tutorial's line: the game draws it on the screen (Japanese, and the languages the arcade font can spell); for the others
 // (accents, other scripts) the same box is laid over the top of the screen, just under the HUD
@@ -345,7 +351,22 @@ document.querySelectorAll('.pb').forEach(b => {
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { IN.up(k, 4); b.classList.remove('on'); });
 });
 // tap the cabinet / screen to start (attract)
-$('gl').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') IN.last = 'touch'; if (!game.playing() && !ovKind && view === 'show') { if (has3d && Cab.busy()) return; approach(); } });
+// in the hall a sideways swipe steps to the next / previous cabinet instead (more than one game, spec §1)
+let swipe = null;
+$('gl').addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') IN.last = 'touch';
+  if (game.playing() || ovKind || view !== 'show' || (has3d && Cab.busy())) return;
+  if (LIST.length < 2) { approach(); return; }
+  swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+$('gl').addEventListener('pointerup', e => {
+  const s0 = swipe; swipe = null;
+  if (!s0 || s0.id !== e.pointerId || game.playing() || ovKind || view !== 'show' || (has3d && Cab.busy())) return;
+  let [dx, dy] = toL(e.clientX, e.clientY); const [sx, sy] = toL(s0.x, s0.y); dx -= sx; dy -= sy;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1);
+  else if (Math.hypot(dx, dy) < 24) approach();
+});
+$('gl').addEventListener('pointercancel', () => { swipe = null; });
 $('scr').addEventListener('pointerdown', e => { if (!game.playing() && !ovKind) (view === 'show' ? approach : startFromAttract)(); });
 addEventListener('touchstart', () => { if (IN.last !== 'touch') { IN.last = 'touch'; placeScreen(); hint(); } }, { passive: true });
 
@@ -368,11 +389,18 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 // the cabinets; the header's list picks one from anywhere (asking to save first while a game is on, like the home link)
 // a game still being made (dev: true in games.js) opens only by its ?g= address and is listed only while it is open
 const LIST = (window.BB_LIST || []).filter(g => !g.dev || g.id === game.id), gi = LIST.findIndex(g => g.id === game.id);
-function goGame(id) {
+// dir: +1 / -1 when stepped along the row in the hall — the cabinet rolls away and the next page rolls the new one in
+function goGame(id, dir) {
   if (id === game.id) return;
   const go = () => { location.href = '?g=' + encodeURIComponent(id); };
-  if (game.playing() && game.canSave()) { paused = true; Chip.pause(true); askQuit(go, () => resume()); } else go();
+  if (game.playing() && game.canSave()) { paused = true; Chip.pause(true); askQuit(go, () => resume()); return; }
+  if (dir && has3d && view === 'show') {
+    try { sessionStorage.setItem('bitbox-slide', String(dir)); } catch (e) {}
+    Chip.sfx('move'); Cab.slideOut(dir, go); return;
+  }
+  go();
 }
+function step(d) { if (LIST.length > 1) goGame(LIST[(gi + d + LIST.length) % LIST.length].id, d); }
 if (LIST.length > 1) {
   const gp = $('gamesPop');
   gp.innerHTML = LIST.map(g => `<button class="row gm" data-id="${g.id}" aria-current="${g.id === game.id}"><b>${g.title}</b><small>${g.ori === 'tate' ? 'TATE' : 'YOKO'}</small></button>`).join('');
@@ -380,11 +408,26 @@ if (LIST.length > 1) {
   $('btnGames').hidden = false;
   $('btnGames').onclick = e => { e.stopPropagation(); $('optPop').hidden = true; gp.hidden = !gp.hidden; };
   document.addEventListener('pointerdown', e => { if (!gp.hidden && !e.target.closest('#gamesPop,#btnGames')) gp.hidden = true; });
-  const step = d => goGame(LIST[(gi + d + LIST.length) % LIST.length].id);
-  $('cabPrev').onclick = () => step(-1); $('cabNext').onclick = () => step(1);
+  $('cabPrev').onclick = () => { if (!(has3d && Cab.busy())) step(-1); }; $('cabNext').onclick = () => { if (!(has3d && Cab.busy())) step(1); };
   $('cabPrev').hidden = $('cabNext').hidden = false;
-  addEventListener('keydown', e => { if (view !== 'show' || game.playing() || ovKind || (has3d && Cab.busy())) return; if (e.code === 'ArrowLeft' || e.code === 'KeyA') step(-1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') step(1); });
+  // where along the row this cabinet stands: one dot a game, this one lit (its name is on the marquee)
+  const dots = $('cabDots');
+  dots.innerHTML = LIST.map((g, i) => `<i${i === gi ? ' class="on"' : ''} title="${g.title}"></i>`).join(''); dots.hidden = false;
+  // the cabinets on either side are fetched while this one stands in the hall, so a step opens the next one at once
+  setTimeout(() => {
+    const seen = new Set();
+    for (const d of [1, -1]) for (const f of LIST[(gi + d + LIST.length) % LIST.length].files) {
+      if (seen.has(f)) continue; seen.add(f);
+      const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = f; document.head.appendChild(l);
+    }
+  }, 1500);
 }
+// arrived by a step: the cabinet rolls in from the side it was stepped towards
+(() => {
+  let d = 0; try { d = +sessionStorage.getItem('bitbox-slide') || 0; sessionStorage.removeItem('bitbox-slide'); } catch (e) {}
+  if (d && has3d) Cab.slideIn(d);
+})();
+addEventListener('pageshow', e => { if (e.persisted && has3d) Cab.unslide(); });
 
 /* ---------------- the loop ---------------- */
 // Steps are locked to the display when it runs at 60 Hz (one step every frame) or 120 Hz (every other frame). A plain
@@ -411,7 +454,12 @@ function loop(now) {
     let n = 0;
     while (acc >= th && n < 4) {
       acc -= STEP; n++;
-      if (!game.playing()) { if (IN.p('b') && view === 'play' && has3d) { if (!Cab.busy()) toAttract(); } else if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) (view === 'show' ? approach : startFromAttract)(); } }
+      if (!game.playing()) {
+        const busy = has3d && Cab.busy();
+        if (IN.p('b') && view === 'play' && has3d) { if (!busy) toAttract(); }
+        else if (IN.p('st') || IN.p('a')) { if (!busy) (view === 'show' ? approach : startFromAttract)(); }
+        else if (view === 'show' && !busy && (IN.p('l') || IN.p('r'))) step(IN.p('r') ? 1 : -1);   // ← → / A D / the pad's left and right: along the row
+      }
       else if (IN.p('st') && !(game.noPause || ['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear']).includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       game.step();
       IN.endStep();

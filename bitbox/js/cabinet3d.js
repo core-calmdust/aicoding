@@ -10,12 +10,16 @@
    Cab.view('show'|'play', layoutFn)  Cab.frame(now)  Cab.screenRect()  Cab.resize()  Cab.redraw() (art changed: language, fonts, images) */
 (function () {
 'use strict';
-let THREE, R, scene, cam, cv, o, cab, scrMesh, scrTex, dims;
+let THREE, R, scene, cam, cv, o, cab, cabShadow, scrMesh, scrTex, dims;
 let still = null, sg = null;
 const arts = [];                    // { tex, draw } — redrawn by Cab.redraw()
 // the BITBOX logo (logo.svg, tools/bitbox-logo.py): printed on the speaker panel and under the tube
 const LOGO = new Image();
 let mode = 'show', anim = null, dirty = true, lastT = 0, layoutFn = null;
+// stepping to the next cabinet in the hall: this one rolls away sideways along the row and the page fades to the room's dark;
+// the next page's cabinet rolls in from the other side (Cab.slideOut / Cab.slideIn, app.js goGame)
+let slide = null;
+const SLIDE_X = 15, SLIDE_OUT = 430, SLIDE_IN = 640;
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 function canvasTex(w, h, draw, opt = {}) {
@@ -230,7 +234,7 @@ function build() {
   for (const x of [-hw + 0.1, hw - 0.1]) for (const z of [-3.3, 1.3]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 20), blackPl); f.position.set(x, FL + 0.025, z); cab.add(f); }
   // a soft contact shadow under the cabinet
   const shTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { once: true });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 3.2, 7.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, -0.9); scene.add(shadow);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 3.2, 7.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, -0.9); scene.add(shadow); cabShadow = shadow;
 
   /* ---- the hall: a carpet with a cosmic pattern, dark walls ---- */
   const carpet = canvasTex(512, 512, (g, w, h) => {
@@ -310,10 +314,34 @@ const Cab = {
     dirty = true;
   },
   mode() { return mode; },
-  busy() { return !!anim; },
+  busy() { return !!anim || !!slide; },
+  // dir +1: on to the next cabinet (this one leaves to the left), -1: back to the previous one. done() runs once it is gone
+  slideOut(dir, done) {
+    if (!this.ok || mode !== 'show') { done(); return; }
+    slide = { t0: performance.now(), dur: SLIDE_OUT, a: 0, b: -dir * SLIDE_X, out: true, done };
+    cv.style.transition = `opacity ${SLIDE_OUT * 0.55}ms ease-in ${SLIDE_OUT * 0.45}ms`; cv.style.opacity = '0';
+  },
+  // the page opened by a step: the cabinet arrives from the side it was stepped towards, out of the dark
+  slideIn(dir) {
+    if (!this.ok) return;
+    slide = { t0: 0, wait: 2, dur: SLIDE_IN, a: dir * SLIDE_X, b: 0, out: false };   // the clock starts after the first frames (shaders, textures) are drawn
+    this.shift(slide.a); cv.style.transition = 'none'; cv.style.opacity = '0';
+    requestAnimationFrame(() => { cv.style.transition = `opacity ${SLIDE_IN * 0.5}ms ease-out`; cv.style.opacity = '1'; });
+  },
+  shift(x) { cab.position.x = x; cabShadow.position.x = x; },
   // called every animation frame; returns true when it drew
   frame(now) {
     if (!this.ok) return false;
+    if (slide) {
+      if (slide.wait > 0 && --slide.wait === 0) { slide.t0 = now; cv.style.transition = `opacity ${SLIDE_IN * 0.5}ms ease-out`; cv.style.opacity = '1'; }
+      const k = slide.wait > 0 ? 0 : Math.min(1, (now - slide.t0) / slide.dur);
+      const e = slide.out ? k * k * k : 1 - Math.pow(1 - k, 3);   // leaves gathering speed, arrives settling
+      this.shift(slide.a + (slide.b - slide.a) * e);
+      if (mode === 'show') this.place(this.showPose(now));
+      this.thaw(); scrTex.needsUpdate = true; R.render(scene, cam);
+      if (k >= 1) { const f = slide.done; slide = null; if (f) f(); }
+      return true;
+    }
     if (anim) {
       const k = Math.min(1, (now - anim.t0) / anim.dur), e = ease(k);
       const to = mode === 'play' ? this.playPose() : this.showPose(now);
