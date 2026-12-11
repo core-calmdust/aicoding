@@ -1,5 +1,5 @@
 'use strict';
-// ブレイクスルーのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via board/konane/coach.js) — shown while the player is to
+// ブレイクスルーのコーチ (common spec: shared/COACH.md, model: board/shogi/coach.js via board/konane/coach.js) — shown while the player is to
 // move against the AI (and in two-player games on one device): the position at a glance (形勢・駒数・先頭の残り段数・自陣の守り・
 // 局面), the recommended plan with its reason, the candidate directions (分かれ道: each candidate's plan explained with facts read off
 // the board after it, moves shown on hover / tap with arrows), prioritized "how to think" tips read from the position (ゴール目前・

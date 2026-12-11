@@ -1,5 +1,5 @@
 // (2026-11-27 第2期 担当A) shogi rx「反則・千日手・入玉・駒落ち」(the rules step: every problem shown, in the pool's order), called from
-// tools/lesson-verify.js shogi(). From the rules (shogi/engine.js), afresh, over every legal move:
+// tools/lesson-verify.js shogi(). From the rules (board/shogi/engine.js), afresh, over every legal move:
 //  the three mates in one (kind tsume, src rx) — one per kind, told by the question: 突いて (a pawn on the board pushed: the answer is
 //  a pawn board move that does not promote), 打ち歩 + a board answer, 打ち歩 + a drop answer:
 //  ① the start is legal (neither king in check) and the goal set (every legal move that mates in one) is exactly { sol[0] } — ② no
@@ -31,7 +31,7 @@
 //    ⑦⑧ the 3D praise names the piece taken and the dropped piece, every other legal move's 3D words say what the board says (no
 //    capture → 取れない・取らない, a free pawn → 取れるけど, a guarded capture → the piece that takes back and the mover, 損 only when
 //    the mover is worth more), the question and the explanation (14 languages) name 駒落ち and the dropped piece; the 2D's reason
-//    is the k15 one (shogi/index.html case 'handi' falls into case 'free').
+//    is the k15 one (board/shogi/index.html case 'handi' falls into case 'free').
 module.exports = function shRx({ ROOT, E, L, X, pool, brd, dist, add, src, app }) {
   const fs = require('fs'), path = require('path');
   const GID = 'rx', g = L.grades.find(x => x.id === GID); if (!g) return;
@@ -42,7 +42,7 @@ module.exports = function shRx({ ROOT, E, L, X, pool, brd, dist, add, src, app }
   let NC = {}; try { NC = JSON.parse(fs.readFileSync(path.join(ROOT, 'atlas/nocoord/shogi.json'), 'utf8')); } catch (e) {}
   let why2 = null; try { const i = app.indexOf('function mate1Why'), k = app.indexOf('// step-specific explanation', i);
     why2 = new Function('E', 'NAME', 'kan1', 't', app.slice(i, k) + ';return mate1Why;')(E, ['', '歩', '香', '桂', '銀', '角', '飛', '金', '玉', 'と', '成香', '成桂', '成銀', '馬', '龍'], (s, u) => u, (k, v) => k + JSON.stringify(v)); } catch (e) { add(GID, -1, '⑨ mate1Why does not run: ' + e.message); }
-  if (!app.includes("if (remain <= 0) return fail(pr.n === 1 ? t('ls.notMate') + mate1Why(pr.sfen, usi) : PZBook.t('outOfMoves', { n: pr.n }));")) add(GID, -1, '⑨ shogi/index.html (mate in one) changed');
+  if (!app.includes("if (remain <= 0) return fail(pr.n === 1 ? t('ls.notMate') + mate1Why(pr.sfen, usi) : PZBook.t('outOfMoves', { n: pr.n }));")) add(GID, -1, '⑨ board/shogi/index.html (mate in one) changed');
   // the board as an array of letters (sfen order: rank a first, file 9 first), and a position with one piece put on it
   const arr = s => brd(s);
   const sfenOf = (a, side, hand) => { const rows = []; for (let r = 0; r < 9; r++) { let s = '', e = 0; for (let c = 0; c < 9; c++) { const x = a[r * 9 + c]; if (x === '.') { e++; continue; } if (e) { s += e; e = 0; } s += x.replace(/^[#%]/, '+'); } if (e) s += e; rows.push(s); } return rows.join('/') + ' ' + side + ' ' + (hand || '-') + ' 1'; };
@@ -55,9 +55,9 @@ module.exports = function shRx({ ROOT, E, L, X, pool, brd, dist, add, src, app }
   try { X.shJaLesson(g, probs); } catch (e) { add(GID, -1, '⑧ the 3D words fail: ' + e.message); return; }
   // ---- the handicap problems (src handi) ----
   const LVv = { 1: 1, 2: 3, 3: 4, 4: 5, 5: 8, 6: 10, 7: 6, 9: 6, 10: 6, 11: 6, 12: 6, 13: 10, 14: 12 }, HSQ = { r: [10, 6, '飛車'], b: [16, 5, '角'] };
-  if (!app.includes("    case 'handi':   // (2026-11-27") || app.indexOf("    case 'handi':") + 120 < app.indexOf("    case 'free': {") || app.indexOf("    case 'handi':") > app.indexOf("    case 'free': {")) add(GID, -1, "⑨ shogi/index.html: case 'handi' does not fall into case 'free'");
+  if (!app.includes("    case 'handi':   // (2026-11-27") || app.indexOf("    case 'handi':") + 120 < app.indexOf("    case 'free': {") || app.indexOf("    case 'handi':") > app.indexOf("    case 'free': {")) add(GID, -1, "⑨ board/shogi/index.html: case 'handi' does not fall into case 'free'");
   const OPS = []; for (const f of fs.readdirSync(path.join(ROOT, 'shogi')).filter(f => /^openings.*\.json$/.test(f))) { try { (JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi', f), 'utf8')).sets || []).forEach(S => (S.problems || []).forEach((q, k) => q.sfen && OPS.push([`${f} ${S.id} ${k + 1}`, brd(q.sfen)]))); } catch (e) {} }
-  let W = null; try { W = require(path.join(ROOT, 'shogi/tools/openings/wasm-engine.js')).loadSync(); } catch (e) { add(GID, -1, '① the wasm engine does not load: ' + e.message); }
+  let W = null; try { W = require(path.join(ROOT, 'board/shogi/tools/openings/wasm-engine.js')).loadSync(); } catch (e) { add(GID, -1, '① the wasm engine does not load: ' + e.message); }
   let hPrev = -1;
   function shHandi(P, j, a, Q) {
     if (P.kind !== 'best' || P.mode !== 'free') { a('④ the handicap problem is not mode free'); return; }

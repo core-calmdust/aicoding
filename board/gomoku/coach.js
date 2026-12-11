@@ -1,5 +1,5 @@
 'use strict';
-// 五目並べ・連珠コーチ (common spec: shared/COACH.md, model: shogi/coach.js) — shown while the player is to move against the AI
+// 五目並べ・連珠コーチ (common spec: shared/COACH.md, model: board/shogi/coach.js) — shown while the player is to move against the AI
 // (and in local two-player games): the position at a glance (形勢・珠型・双方の形), the recommended plan with its reason,
 // the candidate directions (分かれ道: each candidate's plan explained — which line / stones it works on; the point itself is
 // shown on hover / tap and marked on the board), prioritized "how to think" tips read from the position (五・四・四三・三々・

@@ -10,7 +10,7 @@
 
 | 統合先のプロジェクト | ルートのゲーム | 節に入るゲーム | 貼り付けるルール |
 |---|---|---|---|
-| `shogi-multiplay` | 将棋 | チェス `board/chess/`・シャンチー `board/xiangqi/`・チャンギ `board/janggi/` | `shogi/database.rules.json` |
+| `shogi-multiplay` | 将棋 | チェス `board/chess/`・シャンチー `board/xiangqi/`・チャンギ `board/janggi/` | `board/shogi/database.rules.json` |
 | `reversi-multiplay` | リバーシ | 囲碁 `board/go/`・五目並べ `board/gomoku/`・ヘックス `board/hex/` | `board/reversi/database.rules.json` |
 | `checkers-multiplay` | チェッカー | ウゴルキ `board/ugolki/`・ファノロナ `board/fanorona/`・アルケルケ `alq/` | `board/checkers/database.rules.json` |
 | `tafl-multiplay`（表示名 **Tafl-Agon-Group**、2026-11-19 改名。プロジェクトIDは変わらない） | タフル | アゴン `board/agon/`・ラトルンクロルム `board/latrunculi/`・狐とガチョウ `board/foxgeese/`（2026-11-19 追加、もとのプロジェクトはないので公開までは「準備中」。これで満員） | `board/tafl/database.rules.json` |
@@ -80,7 +80,7 @@
 
 | ゲーム | Firebase projectId | 貼り付けるルールファイル |
 |---|---|---|
-| 将棋 | `shogi-multiplay` | `shogi/database.rules.json` |
+| 将棋 | `shogi-multiplay` | `board/shogi/database.rules.json` |
 | リバーシ | `reversi-multiplay` | `board/reversi/database.rules.json` |
 
 - 変わったのは `tcs` に `fis`（持ち時間5分・秒読みなし・1手10秒加算）が増えたことと、読める節 `secf` が増えたことだけです。
@@ -92,7 +92,7 @@
 | ゲーム | Firebase projectId | (a) 貼り付けるルールファイル | (b) App Check |
 |---|---|---|---|
 | リバーシ | `reversi-multiplay` | `board/reversi/database.rules.json` | 登録する |
-| 将棋 | `shogi-multiplay` | `shogi/database.rules.json` ※1 | 登録する |
+| 将棋 | `shogi-multiplay` | `board/shogi/database.rules.json` ※1 | 登録する |
 | チェス | `chess-multiplay` | `chess/database.rules.json` | 登録する |
 | 五目並べ・連珠 | `renju-multiplay` | `gomoku/database.rules.json` | 登録する |
 | チェッカー | `checkers-multiplay` | `board/checkers/database.rules.json` | 登録する |

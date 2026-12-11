@@ -15,9 +15,9 @@
 #     DEPTHS="" FULL=1 FISCHER=300000,10000 THREADS=10 GAMES=8 bash shogi/tools/match/run-gikou.sh
 #   e.g. the strongest node level vs full Gikou:  DEPTHS="" FULL=5000 NODES=2200000 GAMES=4 bash shogi/tools/match/run-gikou.sh
 set -e
-HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
+HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../../.." && pwd)
 WORK=${WORK:-$HOME/shogi-gikou-work}; NODES=${NODES:-1500000}; DEPTHS=${DEPTHS-"5 6 7"}; GAMES=${GAMES:-40}; FULL=${FULL:-}; THREADS=${THREADS:-1}; FISCHER=${FISCHER:-}; if [ "$THREADS" -gt 1 ]; then P=${P:-1}; else P=${P:-6}; fi
-NET=${NET:-$REPO/shogi/nnue.bin.gz}
+NET=${NET:-$REPO/board/shogi/nnue.bin.gz}
 mkdir -p "$WORK"; cd "$WORK"
 gunzip -c "$NET" > net.bin 2>/dev/null || cp "$NET" net.bin
 H=$(od -An -t d4 -j 4 -N 4 net.bin | tr -d ' ')

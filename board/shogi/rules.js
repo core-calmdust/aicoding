@@ -266,7 +266,7 @@ const winIcons = () => {
   return `<div class="rt-wins">${ic.map((s, i) => `<div class="ru-win"><div class="ic">${s}</div><p>${t('ru.win.' + (i + 1)).replace(/<\/b>\s*[:：]\s*/, '</b>')}</p></div>`).join('')}</div><p class="rt-draw">${t('rt.end.draw')}</p>`;
 };
 const PAGES = [
-  { id: 'intro', title: () => t('ri.t'), body: () => '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/shogi.webp', origin: t('ri.origin'), players: t('ri.players'), time: t('ri.time'), history: t('ri.hist'), win: t('ri.win'), culture: t('ri.cult') }) },
+  { id: 'intro', title: () => t('ri.t'), body: () => '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/shogi.webp', origin: t('ri.origin'), players: t('ri.players'), time: t('ri.time'), history: t('ri.hist'), win: t('ri.win'), culture: t('ri.cult') }) },
   { id: 'move', title: () => t('rt.move.t'), body: () => `<p>${t('rt.move.b')}</p>`, task: () => t('rt.move.task'),
     setup(api) {
       const star = sqAt(5, 4);

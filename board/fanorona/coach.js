@@ -1,5 +1,5 @@
 'use strict';
-// ファノロナコーチ (common spec: shared/COACH.md, model: shogi/coach.js, built on the checkers coach) — shown while the
+// ファノロナコーチ (common spec: shared/COACH.md, model: board/shogi/coach.js, built on the checkers coach) — shown while the
 // player is to move against the AI (and in two-player games on one device): the position at a glance (形勢・駒・局面・
 // 序盤・強い点), the recommended plan with its reason, the candidate directions (分かれ道: each candidate explained, moves
 // shown on hover / tap with arrows on the board), prioritized tips read from the position (取りの義務・大量取り・取られそうな

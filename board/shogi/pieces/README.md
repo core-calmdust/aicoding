@@ -10,7 +10,7 @@ The image piece sets in this folder come from [lishogi](https://github.com/Wande
 
 The files are used unchanged, except that in the 3D sets the sente pieces use the same lighter face colour as the gote pieces (#fee572 → #feec99). File names: `0` = piece pointing up (sente side), `1` = pointing down; `GY` = 玉, `OU` = 王.
 
-`../../images/atlas/shogi-glyphs.png` (the inscriptions, cut out of the `2kanji_3d` SVGs) and `../../images/atlas/shogi-pieces.png` (3D renders of boxwood pieces carrying those inscriptions, used by the portal skin) are derived from `2kanji_3d` and are shared under the same licence, CC BY-SA 3.0 (Little-Mage and orangain).
+`../../../images/atlas/shogi-glyphs.png` (the inscriptions, cut out of the `2kanji_3d` SVGs) and `../../../images/atlas/shogi-pieces.png` (3D renders of boxwood pieces carrying those inscriptions, used by the portal skin) are derived from `2kanji_3d` and are shared under the same licence, CC BY-SA 3.0 (Little-Mage and orangain).
 
 ## Ryoko (菱湖) · Kinki (錦旗) · Minase (水無瀬)
 
@@ -22,11 +22,11 @@ From `Pieces (2-Kanji)` of [LuffyKudo/Shogi-Themes](https://github.com/LuffyKudo
 
 ## 3D piece sets (2026-11-11)
 
-`../../images/atlas/shogi-glyphs-<set>.png` (the inscriptions of the SVGs above, reproduced as drawn — same place and size on the face — by `atlas/tools/shogi-glyphs-faithful.py`), `../../images/atlas/shogi-pieces-<set>.png` (top-down renders of the 3D boxwood pieces with those inscriptions) and `../../atlas/img/pc3-shogi-<set>.webp` (their tile pictures) are derived works of the matching folder and are shared under its licence: `ichiji` ← `1kanji_3d` (CC BY 4.0, Little-Mage and CouchTomato87), `kinki` / `minase` / `ryoko` ← `kinki/` / `minase/` / `ryoko/` (CC BY-SA 4.0, LuffyKudo), `moriage` ← `2kanji_3d/` (CC BY-SA 3.0, Little-Mage and orangain).
+`../../../images/atlas/shogi-glyphs-<set>.png` (the inscriptions of the SVGs above, reproduced as drawn — same place and size on the face — by `atlas/tools/shogi-glyphs-faithful.py`), `../../../images/atlas/shogi-pieces-<set>.png` (top-down renders of the 3D boxwood pieces with those inscriptions) and `../../../atlas/img/pc3-shogi-<set>.webp` (their tile pictures) are derived works of the matching folder and are shared under its licence: `ichiji` ← `1kanji_3d` (CC BY 4.0, Little-Mage and CouchTomato87), `kinki` / `minase` / `ryoko` ← `kinki/` / `minase/` / `ryoko/` (CC BY-SA 4.0, LuffyKudo), `moriage` ← `2kanji_3d/` (CC BY-SA 3.0, Little-Mage and orangain).
 
 ## 浮木 (Ukiki, key futofude) 3D set (2026-11-11)
 
-`futamoji/piece.svg` is the two-character piece sheet of [sunfish-shogi/shogi-images](https://github.com/sunfish-shogi/shogi-images), dedicated to the public domain (CC0 1.0), kept unchanged. `../../images/atlas/shogi-glyphs-futofude.png`, `shogi-pieces-futofude.png` and `../../atlas/img/pc3-shogi-futofude.webp` are made from it by `atlas/tools/shogi-glyphs-futamoji.py` (CC0 as well).
+`futamoji/piece.svg` is the two-character piece sheet of [sunfish-shogi/shogi-images](https://github.com/sunfish-shogi/shogi-images), dedicated to the public domain (CC0 1.0), kept unchanged. `../../../images/atlas/shogi-glyphs-futofude.png`, `shogi-pieces-futofude.png` and `../../../atlas/img/pc3-shogi-futofude.webp` are made from it by `atlas/tools/shogi-glyphs-futamoji.py` (CC0 as well).
 
 ## 水無瀬 (Minase) — inscriptions traced from a real set (2026-11-12)
 

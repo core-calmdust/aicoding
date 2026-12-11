@@ -1,5 +1,5 @@
 'use strict';
-// チェッカーコーチ (common spec: shared/COACH.md, model: shogi/coach.js) — shown while the player is to move against the AI
+// チェッカーコーチ (common spec: shared/COACH.md, model: board/shogi/coach.js) — shown while the player is to move against the AI
 // (and in two-player games on one device): the position at a glance (形勢・駒・局面・定跡・守りの形), the recommended plan with its
 // reason, the candidate directions (分かれ道: each candidate's plan explained, moves shown on hover / tap with arrows on the board),
 // prioritized "how to think" tips read from the position (強制取り・ショット・取られそうな駒・キング・後ろの段・中央…), and the verdict

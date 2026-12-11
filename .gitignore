@@ -3,6 +3,7 @@
 /checkers/
 /tafl/
 /reversi/
+/shogi/
 
 board/tafl/nnwork*/
 board/tafl/data*/
@@ -16,8 +17,8 @@ board/morris/tools/solve
 board/amazons/tools/cand-*.jsonl
 board/foxgeese/.fgdata/
 
-# shogi/tools/nnue/gtrain.py: the decoder built on first use
-shogi/tools/nnue/libgfeed.*
+# board/shogi/tools/nnue/gtrain.py: the decoder built on first use
+board/shogi/tools/nnue/libgfeed.*
 __pycache__/
 board/tafl/tools/.curate/
 

@@ -15,14 +15,14 @@ const pct = x => Math.max(0, Math.min(100, Math.round(x * 100)));
 const CH = require(path.join(root, 'board/chess/engine.js'));
 const chessW = (cp, white) => { const v = white ? cp : -cp; if (Math.abs(v) > CH.MATET) return v > 0 ? 1 : 0; return 1 / (1 + Math.exp(-0.00368208 * v)); };
 // shogi (2026-11-27): the page's WebAssembly search with its NNUE (engine_simd_s1280.wasm + nnue-s1280.bin.gz, search v6), loaded as
-// the worker does (shogi/engine.js); the JS search cannot read that net. Scores from the side to move, sigmoid(v / 600) (MODEL_CARD.md).
-const SH = require(path.join(root, 'shogi/engine.js'));
+// the worker does (board/shogi/engine.js); the JS search cannot read that net. Scores from the side to move, sigmoid(v / 600) (MODEL_CARD.md).
+const SH = require(path.join(root, 'board/shogi/engine.js'));
 let shX = null;
 function shogiWasm() {
   if (shX) return shX;
-  const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'shogi/engine_simd_s1280.wasm'))), { env: { now: () => Date.now(), progress() {}, aprogress() {} } }).exports;
+  const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'board/shogi/engine_simd_s1280.wasm'))), { env: { now: () => Date.now(), progress() {}, aprogress() {} } }).exports;
   X.init(); const W = SH.getWeights(); new Int16Array(X.memory.buffer, X.weights_ptr(), SH.NFEAT).set(W instanceof Int16Array ? W : Int16Array.from(W));
-  const buf = zlib.gunzipSync(fs.readFileSync(path.join(root, 'shogi/nnue-s1280.bin.gz'))), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const buf = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/shogi/nnue-s1280.bin.gz'))), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   for (let h = 0; h < 8; h++) if (dv.getInt32(4 * h, true) !== X.nue_hdr(h)) throw new Error('shogi: the net does not fit the build');
   const u = new Uint8Array(X.memory.buffer); let o = 32;
   for (let sg = 0; X.nue_seg_len(sg); sg++) { const k = X.nue_seg_len(sg); u.set(buf.subarray(o, o + k), X.nue_seg_ptr(sg)); o += k; }

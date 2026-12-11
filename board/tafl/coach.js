@@ -1,5 +1,5 @@
 'use strict';
-// ネファタフル コーチ (common spec: shared/coachkit.js, model: shogi/coach.js) — shown while the player is to move against the AI
+// ネファタフル コーチ (common spec: shared/coachkit.js, model: board/shogi/coach.js) — shown while the player is to move against the AI
 // (and in local two-player games): the position at a glance (形勢・取った駒・局面・序盤の型・隅の封鎖／王の状態), the recommended
 // plan with its reason, the candidate directions of the position (分かれ道: the engine's analysis list, classified into plans,
 // moves shown on hover / tap with an arrow on the board), prioritized "how to think" tips read from the position (脱出路・王の危険・

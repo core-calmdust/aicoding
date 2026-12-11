@@ -1219,7 +1219,7 @@ typedef unsigned long long u64;
 #define PL_TT_BITS TTM_BITS
 #define PL_TT_USED(w, c) ((w) >> 63)
 #define PL_TT_SCORE(w, c) (!((w) >> 63) ? -1000 : (int)(((w) >> 32) & 255) - ((((w) >> 42) & 31) != (u64)(ttAge & 31) ? 16 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 static inline u64 ttKey(void) { return (u64)(u32)hl | (u64)(u32)hh << 32; }
 static inline void ttGet(TTEntry *e) {
   u64 w, c;
@@ -1250,7 +1250,7 @@ typedef i32 Move;   /* (a move is an int here) */
   i32 histL[SP_HN], histH[SP_HN]; u8 histChk[SP_HN]; i32 stMove[2]; i16 ckS[2]; double evSt[2]; \
   i32 pvm[MAXPLY];   /* the line of the best move (its child's) */ \
   i16 lg[SP_MV];     /* the moves' place */
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 #ifdef SEARCH2_MT
 static void tt2Clear(void);
 #else
@@ -2337,7 +2337,7 @@ static void spIdleReset(int fresh) {   /* mt_idle: a helper's search state (fres
   if (fresh && threadId < YBW_N) { memset(killers, 0, sizeof killers); if (!P[121]) for (int k = 0; k < (int)(sizeof history / 4); k++) history[k] >>= 2; }   /* (P121: the history is kept from move to move) */
 }
 #define PL_IDLE_HOOK(ms) if (threadId >= YBW_N) return lazyRun(ms);   /* (past ybwMax: a Lazy SMP helper) */
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #endif
 
 /* root */

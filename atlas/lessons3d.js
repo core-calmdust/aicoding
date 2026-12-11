@@ -1,6 +1,6 @@
 /* =====================================================================
    Lessons and openings (定跡) on the 3D table (2026-11-10) — shogi and chess
-   The same lessons as the full games (../shogi/lessons.json + openings*.json, ../board/chess/lessons.json + openings.json),
+   The same lessons as the full games (../board/shogi/lessons.json + openings*.json, ../board/chess/lessons.json + openings.json),
    played on the portal's 3D board through the puzzle mode of the table adapters (atlas/games/*.js ctx.pz), with the
    puzzles' guide character (atlas/puzzles.js AtlasPuzzles.G) explaining. The progress is the full game's own (same
    localStorage keys and pass rules: 20 points a problem, −4 for a hint, 75 % to pass), so a lesson passed here is passed there.
@@ -73,7 +73,7 @@
       pass: 'Geçtin! {p} / {m}', fail: '{p} / {m}. Geçmek için {q} — tekrar dene!', step: 'Hamle {i} / {n}', end: 'Varyant bu kadar. Şimdi alıştırma pozisyonları!', endOnly: 'Temel varyant bu kadar. Aferin!',
       tsume: '<b>{n} hamlede mat</b>. Şah üstüne şah çek, şahı yakala!', escaped: 'Şah kaçtı…', hintSay: 'Parlayan karelere bak.', opGoal: 'Güçlü oyuncular burada en çok hangi hamleyi seçti?', drill: 'Bu ders tam sürümde.', full: 'Tam sürümü aç' },
   };
-  // shogi opening categories (= shogi/openings-ui.js tabs)
+  // shogi opening categories (= board/shogi/openings-ui.js tabs)
   const OPCAT = {"ja":{"beg":"初級","mid":"中級","adv":"上級","sp":"特殊","new":"流行","castle":"囲い","handi":"駒落ち"},"en":{"beg":"Beginner","mid":"Standard","adv":"Advanced","sp":"Surprise","new":"Trending","castle":"Castles","handi":"Handicap"},"zh":{"beg":"入门","mid":"中级","adv":"高级","sp":"奇袭","new":"流行","castle":"围","handi":"让子"},"ko":{"beg":"초급","mid":"중급","adv":"고급","sp":"특수","new":"유행","castle":"성","handi":"접장기"},"es":{"beg":"Inicial","mid":"Medio","adv":"Avanzado","sp":"Sorpresa","new":"Moda","castle":"Castillos","handi":"Hándicap"},"fr":{"beg":"Débutant","mid":"Moyen","adv":"Avancé","sp":"Surprise","new":"Tendance","castle":"Châteaux","handi":"Handicap"},"pt":{"beg":"Inicial","mid":"Médio","adv":"Avançado","sp":"Surpresa","new":"Moda","castle":"Castelos","handi":"Handicap"},"de":{"beg":"Einstieg","mid":"Mittel","adv":"Profi","sp":"Exoten","new":"Trend","castle":"Burgen","handi":"Vorgabe"},"hi":{"beg":"शुरुआती","mid":"मध्यम","adv":"उन्नत","sp":"अनोखे","new":"ट्रेंड","castle":"किले","handi":"हैंडीकैप"},"ar":{"beg":"مبتدئ","mid":"متوسط","adv":"متقدم","sp":"مفاجآت","new":"رائج","castle":"القلاع","handi":"الإعاقة"},"ru":{"beg":"Начальный","mid":"Стандарт","adv":"Продвинутый","sp":"Сюрпризы","new":"Тренды","castle":"Крепости","handi":"Фора"},"zh-TW":{"beg":"入門","mid":"標準","adv":"進階","sp":"奇襲","new":"流行","castle":"圍","handi":"讓子"},"id":{"beg":"Pemula","mid":"Standar","adv":"Mahir","sp":"Kejutan","new":"Tren","castle":"Benteng","handi":"Handikap"},"tr":{"beg":"Başlangıç","mid":"Standart","adv":"İleri","sp":"Sürpriz","new":"Popüler","castle":"Kaleler","handi":"Handikap"}};
   let autoCssDone = false;
   function autoCss() {   // the auto-advance meter: a bar filling the 次へ button (shared/cardbar.js .cb-auto)
@@ -603,7 +603,7 @@
     return A[i % A.length];
   }
   /* (2026-11-22 ユーザー：「AIの評価が下がるから」は最悪。その手でどういう理由で不利になるかを解説する) — what goes wrong after the move
-     played, said from the board: the opponent's best answer (SH_REP, shogi/tools/lesson-replies.js) and what it does — mates, takes the
+     played, said from the board: the opponent's best answer (SH_REP, board/shogi/tools/lesson-replies.js) and what it does — mates, takes the
      piece just moved, takes a piece that was left attacked, takes another piece, checks, promotes — or, when the answer is quiet, what
      the right move does that yours does not (its capture, its check, the lesson's own explanation). Never "the AI says". */
   let SH_REP = {};
@@ -709,7 +709,7 @@
       else if (gid === 'k12' && F) { const nm = shLNm(F.piece.t), k = F.took && shLChk(P.sfen, u) ? at([`{x}は${px}を取る受け。`, `{x}で王手の${px}を取ったね。`, `{x}は王手の${px}を取る手。`, `{x}で${px}を取って王手を消したね。`, `{x}は${px}を取る受けだね。`]) : F.piece.t === 'k' ? (F.took ? at([`{x}は${px}を取りながら玉が逃げる受け。`, `{x}で玉が${px}を取って逃げたね。`, `{x}は玉が${px}を取って逃げる手。`, `{x}で${px}を取りつつ玉を逃がしたね。`, `{x}は${px}を取って玉が逃げる受けだね。`]) : at(['{x}は玉が逃げる受け。', '{x}で玉を逃がしたね。', '{x}は玉をよける手。', '{x}で玉が逃げたね。', '{x}は玉が逃げる受けだね。'])) : at([`{x}は${nm}の合駒。`, `{x}で${nm}を間に入れたね。`, `{x}は${nm}で王手をさえぎる手。`, `{x}は${nm}を間に置く受け。`, `{x}で${nm}の合駒をしたね。`]);   // (2026-11-25 第2期: the king taking the checker is 取る; the opponent's answer on the board, mate or the piece it takes)
         why = k + (rw || shLoss(winP(best, 600) - winP(s, 600), i + o)); }
       else if (!sc.has(u) && back) why = at([`{x}で${px}は取れるけど、相手の駒が届くから取り返されちゃうの。`, `{x}の${px}取りは、相手の駒が届いているから取り返されるの。`, `{x}で${px}を取っても、相手の駒が利いているから取り返されるコン。`, `{x}で取った駒は、守りの駒がいるから、すぐ取り返されちゃうの。`, `{x}の${px}は守られていて、取っても取り返されるから損なの。`]);
-      else if (gid === 'k3' && rw && /詰[まんむ]/.test(rw)) why = rw;   // (2026-11-27 第2期 k3: every move but the answer is mated within three — the opponent's first mating move, shogi/lesson-replies.json)
+      else if (gid === 'k3' && rw && /詰[まんむ]/.test(rw)) why = rw;   // (2026-11-27 第2期 k3: every move but the answer is mated within three — the opponent's first mating move, board/shogi/lesson-replies.json)
       else if (s <= -29000) why = at(['{x}だと、相手に詰まされちゃうの。', '{x}では玉が詰んじゃうから、それだけはだめなの。', '{x}のあと、相手に詰み筋が残るコン。']);
       else if (best >= 29000) why = '{x}だと、詰みをのがしちゃうの。';
       else if (gid === 'k3') { const d = winP(best, 600) - winP(s, 600); why = rw && /詰ま/.test(rw) ? rw : at(['{x}でも詰みはひとまず防げるの。', '{x}も受けにはなっているの。', '{x}で詰めろは消えるの。', '{x}でも玉は助かるの。', '{x}も悪くない受け。']) + (rw ? 'でも、' + rw.replace(/^\{x\}(だと|では|のあと)、?/, '') : shLoss(d, i + o)); }
@@ -741,7 +741,7 @@
     dubL: ['少しむりのある手だけど、『{n}』はこの手で相手をゆさぶるのが持ち味なの。', 'ちょっと強引だけど、相手をゆさぶるのがこの戦法の味なの！', '相手が正しく受けると苦しい手。でも、それがこの戦法のおもしろさコン。'],
     altL: ['{x}でも大丈夫コン！ 手順では{m}が先だけど、順番が入れかわっても同じ『{n}』の形になるの。', 'それもあり！ {x}を先に指しても、最後は同じ『{n}』の形に組めるコン。'],
     leadL: ['『{n}』の手順は{m}。', '正解は{m}だったコン。', 'ここは{m}を指したかったね。', '手順の次の手は{m}なの。', '次は{m}の番だったコン。', '手順どおりなら{m}！', '答えは{m}だったの。'],
-    // (2026-11-28 第2期・担当B) the castles off the shown line (P.off, shogi/tools/openings/castleprobs.js): the opponent played other moves, the castle is 1〜3 moves short
+    // (2026-11-28 第2期・担当B) the castles off the shown line (P.off, board/shogi/tools/openings/castleprobs.js): the opponent played other moves, the castle is 1〜3 moves short
     askC: ['相手が見本とちがう手を指してきたコン。『{n}』を組み上げる{s}の一手は？', '見本とは相手の形がちがうコン。{s}の番、『{n}』に近づける手はどれ？', '『{n}』はまだ完成していないの。この局面で{s}が指したい一手は？', '相手は見本どおりに来なかったコン。それでも『{n}』を組むなら、{s}はどう指す？', '{s}の番！ 『{n}』の完成まであと少し。いま指すならどの手？'],
     tailC: ['完成に、また一歩近づいたの！', '囲いの形が一つ整ったコン！', '組み上がりが見えてきたの！', '囲いの完成がまた近づいたコン。', '相手の形がちがっても、ちゃんと組めているの！'],
     altC: ['{x}でも大丈夫コン！ {m}と同じように、『{n}』の完成に一歩近づく手なの。', 'それもあり！ {x}も『{n}』の形に近づく手で、{m}とほとんど同じくらい良いコン。'],
@@ -1011,10 +1011,10 @@
     LKEY: 'shogi-kaya-lessons-v1', OKEY: 'shogi-kaya-open-v1', CATS: ['beg', 'mid', 'adv', 'sp', 'new', 'castle', 'handi'], data: null,
     load() {
       if (this.p) return this.p;
-      const voice = fetch('../shogi/voice-fox-ja.js?v=10').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
-      const rep = getJ('../shogi/lesson-replies.json?v=9').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: shogi/tools/lesson-replies.js)
-      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261204d3'), getJ('../shogi/openings.json?v=20261204b11'),
-        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b11`).catch(() => ({ sets: [] })))])
+      const voice = fetch('../board/shogi/voice-fox-ja.js?v=10').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
+      const rep = getJ('../board/shogi/lesson-replies.json?v=9').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: board/shogi/tools/lesson-replies.js)
+      return (this.p = Promise.all([voice, rep, getJ('../board/shogi/lessons.json?v=30261204d3'), getJ('../board/shogi/openings.json?v=20261204b11'),
+        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../board/shogi/openings-${c}.json?v=20261204b11`).catch(() => ({ sets: [] })))])
         .then(([_, _r, ls, op, ...more]) => {
           const sets = op.sets.slice(); more.forEach((m, i) => (m.sets || []).forEach(s => { s.cat = s.cat || ['beg', 'mid', 'adv', 'sp', 'new', 'castle'][i]; if (!sets.some(x => x.id === s.id)) sets.push(s); }));
           sets.forEach(s => { if (!s.cat) s.cat = s.handi ? 'handi' : 'mid'; });
@@ -1033,7 +1033,7 @@
       const g = this.data.ls.grades[+key]; if (!g) return null;
       const pool = g.problems.filter(p => !p.variant && (p.kind === 'best' || p.kind === 'tsume'));
       const probs = g.rules ? pool : shuffle(pool).slice(0, 5).sort((a, b) => pool.indexOf(a) - pool.indexOf(b));   // (the pool's order: easy → hard, 2026-11-24 第2期)
-      // the warm-up (lessons.json grade.ramp, shogi/tools/ramps.js; 2026-11-15 on the 3D table): the 2D form → the runner's (fen, hl, ar)
+      // the warm-up (lessons.json grade.ramp, board/shogi/tools/ramps.js; 2026-11-15 on the 3D table): the 2D form → the runner's (fen, hl, ar)
       const HLC = { ng: 'hang', ok: 'ok', hl: '' };
       const V = lang === 'ja' ? (this.V || {}) : {}, vo = k => V[k] != null ? { ja: V[k], __voice: true } : null;   // (ショウギツネ's lines win over the plain texts and atlas/nocoord)
       const ramp = (g.ramp || []).map((it, j) => { const o = Object.assign({}, it, { fen: it.sfen, hl: (it.marks || []).map(([q, c]) => [q, HLC[c] ?? '']), ar: (it.arrows || []).map(([a, b]) => [a, b, '']) });
@@ -1052,7 +1052,7 @@
       const s = this.data.sets.find(x => x.id === key); if (!s) return null;
       const probs = (s.problems || []).length ? (s.handi ? s.problems.map((p, i) => i) : shuffle(s.problems.map((p, i) => i))).slice(0, 5).sort((a, b) => a - b).map(i => s.problems[i]) : [];   // (the pool's order: easy → hard, 2026-11-24 第2期・担当B)
       // (2026-11-21) sets with few game-based problems (the castles, 鬼殺し, 立石流 …): filled up with "the line's next move" problems
-      // (lineProbs, shogi/tools/openings/lineprobs.js), in the line's order
+      // (lineProbs, board/shogi/tools/openings/lineprobs.js), in the line's order
       if (probs.length < 5 && (s.lineProbs || []).length) probs.push(...shuffle(s.lineProbs.slice()).slice(0, 5 - probs.length).sort((a, b) => (a.off ? a.dd : a.ply) - (b.off ? b.dd : b.ply)));   // (the castles off the line: easy → hard by dd, 2026-11-28 担当B)
       const nc = NC.shogi || {}, notes = Object.assign({}, s.study && s.study.notes || {}); Object.keys(nc).forEach(k => { const m = k.match(/^op:(.+)\/n(\d+)$/); if (m && m[1] === s.id) notes[m[2]] = nc[k]; });   // (3D: the notes without coordinates)
       const ja = lang === 'ja', nm = L(s.title, 'ja'), hs = s.id.length * 3, sh = String(L(nc['op:' + s.id + '/short'] || s.short, lang) || '');
@@ -1067,7 +1067,7 @@
     },
     introPos() { return { pos: 'lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1', lock: true }; },
     rampBody: (it, lang) => L(it.body, lang),   // (no diagram in lessons.json: the starting position, for looking only, while the intro is read)
-    points(P, u) {   // = shogi/index.html movePoints (without the engine's runtime score)
+    points(P, u) {   // = board/shogi/index.html movePoints (without the engine's runtime score)
       if (P.mode === 'line') { if (P.accept.includes(u)) return PTS; const ref = Math.max(...P.cand.filter(c => P.accept.includes(c[0])).map(c => c[1])), c = P.cand.find(x => x[0] === u), s = c ? c[1] : P.floor; return Math.max(0, Math.min(12, Math.round(12 * (1 - (ref - s) / 500)))); }   // (the line's next move, 3D only: another move is partial at most)
       if (P.mode === 'material' || P.mode === 'freq') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u); return c ? Math.round(PTS * c[1] / best) : 0; }
       if (P.mode === 'free') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u); return c ? Math.max(0, Math.round(PTS * c[1] / best)) : 0; }
@@ -4676,7 +4676,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-xiangqi-lessons', OKEY: 'aicoding-xiangqi-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1'), getJ('../board/xiangqi/openings.json?v=6'), getJ('../board/xiangqi/lux.json?v=1').catch(() => ({})), fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../board/xiangqi/voice-fox-ja.js?v=3').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1'), getJ('../board/xiangqi/openings.json?v=6'), getJ('../board/xiangqi/lux.json?v=1').catch(() => ({})), fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../board/xiangqi/voice-fox-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, lux, tx, , vf]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] xiangqi texts', e); } this.I = w.I18N || {}; this.data = { ls, op, lux };
           try { const v = {}; new Function('window', vf)(v); this.V = ((v.I18N || {})['ja@fox']) || {}; } catch (e) { this.V = {}; }   // (ショウギツネ's own lines, 3D, ja)
           return this; })

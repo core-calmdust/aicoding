@@ -37,7 +37,7 @@
   // mancala, hex…), listed first so it shows on every card. Puzzles (sudoku, SameGame, sliders…) and
   // original games invented for this site (e.g. the hex-deck original) NEVER get it.
   const GAMES = [
-    { id: 'shogi', cat: 'chess', store: ['shogi-kaya-', 'shogi-rated-v1', 'shogi-online-name'], href: 'shogi/', color: '#e8a33d', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 613, ls: 15 },
+    { id: 'shogi', cat: 'chess', store: ['shogi-kaya-', 'shogi-rated-v1', 'shogi-online-name'], href: 'board/shogi/', color: '#e8a33d', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 613, ls: 15 },
       name: N('将棋', 'Shogi', '将棋', '쇼기', 'Shogi', 'Shogi', 'Shogi', 'Shogi', 'शोगी', 'شوغي', 'Сёги', '將棋', 'Shogi', 'Shogi') },
     { id: 'chess', cat: 'chess', store: ['aicoding-chess', 'chess-online-name'], href: 'board/chess/', color: '#5a6b8c', released: '2026-10-19', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 445, ls: 20 },
       name: N('チェス', 'Chess', '国际象棋', '체스', 'Ajedrez', 'Échecs', 'Xadrez', 'Schach', 'शतरंज', 'الشطرنج', 'Шахматы', '西洋棋', 'Catur', 'Satranç') },

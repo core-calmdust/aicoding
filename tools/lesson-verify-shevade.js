@@ -1,9 +1,9 @@
 // (2026-11-25 第2期 担当A) shogi k12「王手をかわす」(src evade, mode cp): the strict ①〜⑨ for every problem, called from
-// tools/lesson-verify.js shogi(). From the rules and the engine (shogi/engine.js), afresh: the mover is in check, 3+ legal
+// tools/lesson-verify.js shogi(). From the rules and the engine (board/shogi/engine.js), afresh: the mover is in check, 3+ legal
 // defences of 2+ kinds (逃げる・取る・合駒) by 2+ pieces (追52: the hint's lit piece narrows the choice), the answer the engine's
 // best (depth 5, every root move searched in full) by 500+ (追63; the stored cand: every legal move, the others 600+ below, so
 // 0 points in the 2D and the 3D — 追3・追72), after the answer no mate in one and no piece the opponent takes for free (the
-// praise says so), every other defence answered by a mate or a capture (the stored rep = shogi/lesson-replies.json: the
+// praise says so), every other defence answered by a mate or a capture (the stored rep = board/shogi/lesson-replies.json: the
 // opponent's move, a mate in one when there is one), ⑤ 7+ squares from every other shogi problem / warm-up, ⑥ d = legal
 // moves + pieces / 2 + kind (取る 0・逃げる 2・合駒 4) never falls, 追27 each kind answers 3+ problems, and the 3D words
 // (ショウギツネ) for the answer and every other legal move at each of the five places: the kind of defence, the opponent's
@@ -11,7 +11,7 @@
 const path = require('path'), fs = require('fs');
 module.exports = function shEvade({ ROOT, E, L, X, pool, brd, dist, add, src, app }) {
   const T = E.typeOf, g = L.grades.find(x => x.id === 'k12'); if (!g) return;
-  const REP = JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi/lesson-replies.json'), 'utf8'));
+  const REP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/lesson-replies.json'), 'utf8'));
   const pos = s => { const p = new E.Position(); p.setSfen(s); return p; };
   const NM = ['', '歩', '香車', '桂馬', '銀', '角', '飛車', '金', '玉', 'と金', '成香', '成桂', '成銀', '馬', '龍'];
   const ZEN = '０１２３４５６７８９', KAN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'], sqJ = u => ZEN[+u[2]] + KAN[u.charCodeAt(3) - 96];
@@ -22,11 +22,11 @@ module.exports = function shEvade({ ROOT, E, L, X, pool, brd, dist, add, src, ap
   // ⑨ the 2D and the 3D score the same way (mode cp), the 2D says the kind and the opponent's answer (14 languages)
   const CP = "if (P.mode === 'cp') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u), s = c ? c[1] : P.floor; return Math.max(0, Math.min(PTS - 1, Math.round(PTS * (1 - (best - s) / 500)))); }";
   if (!src.includes(CP)) add('k12', -1, '⑨ the 3D SHOGI.points (cp) changed');
-  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('k12', -1, '⑨ shogi/index.html movePoints (cp) changed');
+  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('k12', -1, '⑨ board/shogi/index.html movePoints (cp) changed');
   for (const x of ["if (pr.accept.includes(usi)) return t('r.evOk', { m: M });", "tail = rp[1] === 'mate' ? t('r.evMate', { m: M, r: R }) : t('r.evTake', { m: M, r: R, p: NAME[E.typeOf(q.board[E.mTo(y)])] });", ])
-    if (!app.includes(x)) add('k12', -1, '⑨ shogi/index.html lessonReason (evade) changed: ' + x.slice(0, 50));
+    if (!app.includes(x)) add('k12', -1, '⑨ board/shogi/index.html lessonReason (evade) changed: ' + x.slice(0, 50));
   if (!app.includes("const chk = p.attackers(p.king[p.side], p.side ^ 1), kind = x => E.isDrop(x) ? 'r.block' : chk.includes(E.mTo(x)) ? 'r.capture'")) add('k12', -1, '⑨ the 2D kind: 取る is taking the checker');
-  const I18 = fs.readFileSync(path.join(ROOT, 'shogi/i18n.js'), 'utf8'); for (const k of ['r.evade', 'r.evMate', 'r.evTake', 'r.evOk', 'r.flee', 'r.capture', 'r.block']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k12', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
+  const I18 = fs.readFileSync(path.join(ROOT, 'board/shogi/i18n.js'), 'utf8'); for (const k of ['r.evade', 'r.evMate', 'r.evTake', 'r.evOk', 'r.flee', 'r.capture', 'r.block']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k12', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
   const ctxPts = (P, u) => (P.accept || []).includes(u) ? 20 : (() => { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u), s = c ? c[1] : P.floor; return Math.max(0, Math.min(19, Math.round(20 * (1 - (best - s) / 500)))); })();
   X.setRep(REP);
   let prevD = -1; const kinds = {}, movers = new Set();
@@ -52,7 +52,7 @@ module.exports = function shEvade({ ROOT, E, L, X, pool, brd, dist, add, src, ap
     // the answer: no mate in one, nothing taken for free (what the praise and the 2D say)
     { const q = pos(P.sfen); q.doMove(q.fromUsi(ans)); if (mate1(q)) a(`⑧ after ${ans} the opponent mates in one`);
       for (const y of q.legalMoves(true)) { if (E.isDrop(y) || !q.board[E.mTo(y)]) continue; q.doMove(y); const back = q.legalMoves(true).some(z => !E.isDrop(z) && E.mTo(z) === E.mTo(y)); q.undoMove(); if (!back) a(`⑧ after ${ans} the opponent takes for free (${q.toUsi(y)})`); } }
-    const R = REP['k12/' + j] || {}; if (!R[ans] || R[ans][1] <= -29000) a('⑦ shogi/lesson-replies.json: no answer (or a mate) after the answer');
+    const R = REP['k12/' + j] || {}; if (!R[ans] || R[ans][1] <= -29000) a('⑦ board/shogi/lesson-replies.json: no answer (or a mate) after the answer');
     if ((P.pv || [])[0] !== ans || (R[ans] && P.pv[1] !== R[ans][0])) a('⑧ pv is not the answer and the opponent\'s reply');
     // ⑦ every other defence: a mate or a capture, the same in rep and lesson-replies.json
     const fact = {};

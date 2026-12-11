@@ -7,13 +7,13 @@ const fs = require('fs'), path = require('path');
 const W = require('./wasm-engine.js').loadSync(), E = W.E, CU = require('./curate.js'), KIF = require('./kif.js');
 const id = process.argv[2], N = +(process.argv.find(a => a.startsWith('n=')) || 'n=6').slice(2);
 const C = []; fs.readdirSync(__dirname).filter(f => f.startsWith(`castleprobs-${id}-`)).forEach(f => JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')).forEach(p => { if (!C.some(x => x.sfen === p.sfen)) C.push(p); }));
-const ROOT = path.join(__dirname, '../../..'), others = [];
+const ROOT = path.join(__dirname, '..', '..', '..', '..'), others = [];
 for (const c of ['beg', 'mid', 'adv', 'sp', 'new', 'castle']) {
   JSON.parse(fs.readFileSync(path.join(ROOT, `shogi/openings-${c}.json`), 'utf8')).sets.forEach(s => (s.problems || []).concat(s.id === id ? [] : s.lineProbs || []).forEach(p => others.push(CU.brd(p.sfen))));
   require(`./src/${c}.js`).forEach(e => { const q = new E.Position(); q.setSfen(e.start || KIF.START); for (const u of KIF.conv(e.line, e.start).usi) { q.doMove(q.fromUsi(u)); q.sp = 0; others.push(CU.brd(q.sfen())); } });
 }
-JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi/openings.json'), 'utf8')).sets.forEach(s => (s.problems || []).forEach(p => others.push(CU.brd(p.sfen))));
-const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi/lessons.json'), 'utf8')); L.grades.forEach(g => { g.problems.forEach(p => others.push(CU.brd(p.sfen))); (g.ramp || []).forEach(r => r.sfen && others.push(CU.brd(r.sfen))); });
+JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/openings.json'), 'utf8')).sets.forEach(s => (s.problems || []).forEach(p => others.push(CU.brd(p.sfen))));
+const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/lessons.json'), 'utf8')); L.grades.forEach(g => { g.problems.forEach(p => others.push(CU.brd(p.sfen))); (g.ramp || []).forEach(r => r.sfen && others.push(CU.brd(r.sfen))); });
 const STF = path.join(__dirname, `castlestable-${id}.json`), ST = fs.existsSync(STF) ? JSON.parse(fs.readFileSync(STF, 'utf8')) : null;   // (castlestable.js: 追84, the reads after other reads agree)
 // (2026-11-28 担当B, c_furiana・c_ibiana) quiet for both sides: the opponent, if it were its move, has no capture that wins material
 // (SEE > 0) — a ☖ tokin in the camp attacking the bishop is not a "build the castle" position — and even material (no hand pieces,

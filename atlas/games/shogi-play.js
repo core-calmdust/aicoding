@@ -1,14 +1,14 @@
 /* =====================================================================
    Shogi on the 3D table (portal play, "ちゃぶ台で遊ぶ").
-   Uses the full game's engine (../shogi/engine.js: rules, NNUE / WebAssembly search,
+   Uses the full game's engine (../board/shogi/engine.js: rules, NNUE / WebAssembly search,
    same LEVELS table, same opening book and weights) — the AI is exactly as strong
-   per level as in shogi/. Board & pieces: atlas/models/shogi.js.
+   per level as in board/shogi/. Board & pieces: atlas/models/shogi.js.
    Registers window.AtlasShogiPlay.start(ctx) → { stop() }; atlas/games/shogi.js wires it in.
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../shogi/', EV = '?v=20261211v16';   // the full game's engine version (shogi/index.html)
-  // the full game's AI steps (shogi/index.html LEVELS), index = level - 1
+  const BASE = '../board/shogi/', EV = '?v=20261211v16';   // the full game's engine version (board/shogi/index.html)
+  // the full game's AI steps (board/shogi/index.html LEVELS), index = level - 1
   const LEVELS = [{ depth: 2, noise: 95, greedy: 1 },
     { depth: 2, noise: 60, greedy: 1 }, { depth: 3, noise: 80 }, { depth: 3, noise: 55 }, { depth: 3, noise: 35 },
     { nodes: 8000, linear: 1 }, { nodes: 15000, linear: 1 }, { nodes: 27000, linear: 1 }, { nodes: 48000, linear: 1 },
@@ -16,11 +16,11 @@
     { nodes: 8050, nodes0: 18000, time: 12000 }, { nodes: 11800, nodes0: 29000, time: 15000 }, { nodes: 18200, nodes0: 50000, time: 15000 }, { nodes: 31600, nodes0: 100000, time: 15000 }, { nodes: 65600, nodes0: 250000, time: 20000 }, { nodes: 274000, nodes0: 1500000, time: 20000 },
     { time: 4000, mt: 1 }, { time: 9000, mt: 1 }, { time: 20000, mt: 1 }];   // 七段〜九段 (time only; on the table: one worker thread)
   const START = 'lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1';
-  /* ---------- 種目 (2026-11-12): the full game's variants (shogi/variants/) on the table — their rules (mini.js · hasami.js · vshogi.js) here,
+  /* ---------- 種目 (2026-11-12): the full game's variants (board/shogi/variants/) on the table — their rules (mini.js · hasami.js · vshogi.js) here,
      their AI in variants/worker.js; ランダム将棋 is standard shogi from a shuffled start (this page's own engine) ---------- */
   const VFILES = ['variants/mini.js?v=20261021vb', 'variants/hasami.js?v=20261021vb', 'variants/vshogi.js?v=20261030sv'], VWORK = 'variants/worker.js?v=20261030sv';
   const VDIM = { mini: [5, 5], judkins: [6, 6], goro: [5, 6], micro: [4, 5], heian8: [8, 8], heian98: [9, 8] };
-  // the variants' AI steps (shogi/variants/variants.js LV / LV_TIME: 19 steps of depth and looseness)
+  // the variants' AI steps (board/shogi/variants/variants.js LV / LV_TIME: 19 steps of depth and looseness)
   const VLV = {
     mini: { d: [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10, 12], n: [450, 280, 300, 190, 120, 150, 90, 55, 70, 35, 22, 10, 0, 0, 0, 0, 0, 0, 0] },
     hasami: { d: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7], n: [320, 220, 130, 200, 130, 90, 55, 60, 35, 20, 10, 0, 0, 0, 0, 0, 0, 0, 0] },
@@ -402,7 +402,7 @@
     }
 
     /* ---------- game flow ---------- */
-    function checkEnd() {   // same rules as the full game (shogi/index.html checkEnd; the variants: variants.js checkEnd)
+    function checkEnd() {   // same rules as the full game (board/shogi/index.html checkEnd; the variants: variants.js checkEnd)
       const n = moves.length;
       if (VR) {
         if (VR === 'hasami' && P.result(0) != null) return { winner: P.side ^ 1, reason: 'hasami5', ply: n };

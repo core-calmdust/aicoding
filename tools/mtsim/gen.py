@@ -104,7 +104,7 @@ if 'busyT[' in s:
 
 # chess's YBW (2026-11-10, board/chess/MODEL_CARD.md「マルチスレッド v2」): g_chess.h calls mt_idle / mt_lazy, and an idle thread's
 # spin (MT_PAUSE) ticks the clock
-# shogi's Lazy SMP helpers past the first ybwMax threads (2026-11-11, shogi/MODEL_CARD.md「マルチスレッド その4」): SIM_YBWN=<n>
+# shogi's Lazy SMP helpers past the first ybwMax threads (2026-11-11, board/shogi/MODEL_CARD.md「マルチスレッド その4」): SIM_YBWN=<n>
 # in the environment sets mt_ybw(n) (99: every thread YBW, as before)
 if game == 'shogi' and 'EXPORT(mt_ybw)' in s:
     s = '#define HAS_MT_YBW 1\n' + s

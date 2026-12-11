@@ -1,5 +1,5 @@
 /* =====================================================================
-   Shogi — portal skin (shogi/?skin=atlas)
+   Shogi — portal skin (board/shogi/?skin=atlas)
    The full shogi page keeps every feature (AI, rated, lessons, tsume, openings,
    rank test, review, online play with the 2D version, chat…). This file:
      • draws the kaya board with the 3D table; the camera is aligned to the DOM
@@ -16,9 +16,9 @@
   const tsSolo = () => document.body.classList.contains('ts-noopp');   // 詰将棋: gote's stand hidden
   let board = T3.MODELS.shogi(true), FH = board.userData.S, Y = board.userData.top, OUT = board.userData.outer;
 
-  // PC windows up to 3:2 (shogi/index.html, 2026-11-11): the komadai as bars above and below the board, as on phones
+  // PC windows up to 3:2 (board/shogi/index.html, 2026-11-11): the komadai as bars above and below the board, as on phones
   // the komadai as bars above / below the board: PC windows up to 3:2 on the 2D board, up to 6:5 on the 3D table (2026-11-12: its
-  // info column stays narrow and the stands beside the board on ordinary windows — shogi/index.html has the same two ranges)
+  // info column stays narrow and the stands beside the board on ordinary windows — board/shogi/index.html has the same two ranges)
   const STK32 = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-aspect-ratio: 3/4) and (max-aspect-ratio: 3/2)');
   const STK65 = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-aspect-ratio: 3/4) and (max-aspect-ratio: 6/5)');
   const STK = { get matches() { return (document.documentElement.classList.contains('atlas-2d') ? STK32 : STK65).matches; },
@@ -89,7 +89,7 @@
     skip: 'sq|\\.pc|hslot|hand|coords|arrows|\\.mark|frame',
     start(lv, side, mode) {
       if (typeof openNewDialog !== 'function' || typeof dlg !== 'object' || !document.getElementById('btnStart')) return null;
-      // the portal's card / 「あそぶ」 sheet: straight to 詰将棋 / the lessons / a rated game (shogi/index.html AtlasDeep)
+      // the portal's card / 「あそぶ」 sheet: straight to 詰将棋 / the lessons / a rated game (board/shogi/index.html AtlasDeep)
       if (/^(puzzle|lesson|online)$/.test(mode) || (mode === 'rated' && new URLSearchParams(location.search).get('tc'))) {
         if (!window.AtlasDeep) return null;
         const q = new URLSearchParams(location.search), r = AtlasDeep(mode, q.get('sub'), q.get('tc'));
@@ -107,9 +107,9 @@
   if (!skin) return;
   T3.show('shogi', board, { still: true });
   skin.alignTo(FH, Y);
-  // 5五将棋 (shogi/variants/): the page switches its board to 5×5 → a 5×5 kaya board, the camera fitted to it again
+  // 5五将棋 (board/shogi/variants/): the page switches its board to 5×5 → a 5×5 kaya board, the camera fitted to it again
   let boardN = 9, boardH = 9, cropK = '', variantN = 9, variantH = 9, extW = 0, curCrop = null;   // (W files × H ranks: every variant's board, 2026-11-12)
-  // crop {n, c0, r0}: 詰将棋's close-up (shogi/index.html tzStyle) — an n×n kaya board cut from the whole one
+  // crop {n, c0, r0}: 詰将棋's close-up (board/shogi/index.html tzStyle) — an n×n kaya board cut from the whole one
   // ext: the PC layout up to 3:2 (STK) — the 3D board made deeper at the top and the bottom by the komadai bars' height, so the bars
   // lie on the board's own wood (one block, no joint to see — 2026-11-11)
   const curLook = () => T3.BOARDS && T3.BOARDS.shogi ? T3.BOARDS.shogi.get() : 'kaya';   // the six 3D boards (2026-11-11)
@@ -213,7 +213,7 @@
   const seg = document.getElementById('segPieces');
   if (seg) {
     const b = document.createElement('button'); b.dataset.v = 'atlas3d'; seg.prepend(b);
-    const paintLbl = () => { const l = (document.getElementById('langSel') || {}).value || 'ja', nm = b.querySelector('.nm'); (nm || b).textContent = LBL[l] || LBL.en; };   // (.nm: the tile with its picture, shogi/index.html designThumbs)
+    const paintLbl = () => { const l = (document.getElementById('langSel') || {}).value || 'ja', nm = b.querySelector('.nm'); (nm || b).textContent = LBL[l] || LBL.en; };   // (.nm: the tile with its picture, board/shogi/index.html designThumbs)
     paintLbl(); const ls = document.getElementById('langSel'); if (ls) ls.addEventListener('change', () => setTimeout(paintLbl, 30));
     seg.addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;

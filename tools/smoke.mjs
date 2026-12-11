@@ -5,7 +5,7 @@
    外のサイト（Google Fonts の残り・Firebase など）への通信は止めて見る（CI では届かない・遅いことがあるため）。 */
 import puppeteer from 'puppeteer-core';
 const ROOT = (process.argv[2] || 'http://localhost:8000/').replace(/\/?$/, '/');
-const PAGES = ['', 'atlas/', 'atlas/#games', 'atlas/#museum', 'shogi/', 'board/chess/', 'board/reversi/', 'board/go/', 'puzzle/sudoku/', 'card/riichi/', 'puzzle/zeroone/'];
+const PAGES = ['', 'atlas/', 'atlas/#games', 'atlas/#museum', 'board/shogi/', 'board/chess/', 'board/reversi/', 'board/go/', 'puzzle/sudoku/', 'card/riichi/', 'puzzle/zeroone/'];
 const b = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const host = new URL(ROOT).host;
 let fail = 0;

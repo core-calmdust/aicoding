@@ -3,19 +3,19 @@
 別のアカウントで検証してもらうための資料です。
 **状況**：HalfKP 方式の評価関数を Mac で学習しましたが、今の評価関数より弱くなりました。原因を突き止めて、勝ち越せる学習の仕方を見つけたいです。
 
-結果のファイル：`shogi/tools/nnue/results/kp-2026-11-13-log.txt`・`kp-2026-11-13-train.log`（候補のネット本体 `kp-candidate.bin.gz` 13MB はユーザーの Mac の `~/shogi-kp-work/` にあり、リポジトリには入れていない）
+結果のファイル：`board/shogi/tools/nnue/results/kp-2026-11-13-log.txt`・`kp-2026-11-13-train.log`（候補のネット本体 `kp-candidate.bin.gz` 13MB はユーザーの Mac の `~/shogi-kp-work/` にあり、リポジトリには入れていない）
 
 関係するファイル：
-- `shogi/tools/TRAIN.md`（手順・仕組み・設定）
-- `shogi/tools/nnue/`
+- `board/shogi/tools/TRAIN.md`（手順・仕組み・設定）
+- `board/shogi/tools/nnue/`
   - `run-kp.sh`：全体の流れ（ビルド → データ → 前処理 → 学習 → 確認 → 対局）
   - `trainkp.c`：学習器（C・Adam）
   - `kptool.c`：HalfKP のエンジン（USI）
   - `match-kp.sh`：今の評価関数との対局
   - `kpcheck.py`：Python による別実装（一致の確認用）
   - `prep.c`・`fetch.sh`：データの取得と前処理
-- `shogi/engine.c`：`-DNUE_KB` のときだけ HalfKP の評価が有効になる。サイトの wasm は変わっていない。
-- `shogi/MODEL_CARD.md`：今の評価関数（NNUE 512 v6）の経緯
+- `board/shogi/engine.c`：`-DNUE_KB` のときだけ HalfKP の評価が有効になる。サイトの wasm は変わっていない。
+- `board/shogi/MODEL_CARD.md`：今の評価関数（NNUE 512 v6）の経緯
 
 ---
 
@@ -65,7 +65,7 @@
 | **k1（今の形）** | **+93 Elo（+51 〜 +138）** | +32 Elo（−9 〜 +75） | +17、測り直し（6プロセス）−7 | 0.02930 | 1.3MB・変わらず |
 
 - 玉の区分は検証誤差を下げたが、強さには効かなかった。検証誤差（水匠5のデータ）は強さの目安として当てにならない。
-- k1 のネットは浅い読みで大きく勝ち越し、深い読みではほぼ互角。弱くなる条件が無く、大きさも速さも同じなので採用（`shogi/MODEL_CARD.md` の「NNUE 512 v7」）。
+- k1 のネットは浅い読みで大きく勝ち越し、深い読みではほぼ互角。弱くなる条件が無く、大きさも速さも同じなので採用（`board/shogi/MODEL_CARD.md` の「NNUE 512 v7」）。
 - 今後の追加学習は `ROUND=4 KMAP=k1`（出発点はサイトのネット、`OSCALE` 0.805 は既定）。
 
 ### 原因（重要な順）

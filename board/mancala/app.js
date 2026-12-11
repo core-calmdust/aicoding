@@ -138,7 +138,7 @@ function noteNps(nodes, ms) {
 // transposition table (shared/mttt.js) and search Lazy SMP style (engine.js mtLead / mtHelp). Without it they share out the
 // root moves and the main line (Young Brothers Wait) as before — on the user's Mac that gave the AI's timed search only +0.3
 // plies at 8 threads (each worker with a table of its own), the reason for the change.
-if (window.MTSplit) MTSplit.init({ sw: 'sw.js?v=2' });
+if (window.MTSplit) MTSplit.init({ sw: 'sw.js?v=3' });
 const MTP = window.MTSplit ? MTSplit.use({ url: ENGINE_URL, drive: MTSplit.ladder.drive }) : null;
 if (window.MTEngine && MTEngine.coi && window.MancalaOnline) MancalaOnline.available = false;
 // (2026-11-14) On an isolated page the threads are engine_mt.wasm's instead (shared/mtengine.js: the lead engine.js?…&mt=1, the

@@ -2861,13 +2861,13 @@ function xqStray42(PZ, add, W0) {
 const SH_DONE = new Set(['k20', 'k15', 'k12', 'k10', 'k8', 'k6', 'k5', 'k4', 'k3', 'k2', 'k1', 'd1', 'd2', 'd3', 'rx']);   // (k1 and d3: tools/lesson-verify-shdeep.js; k5: tools/lesson-verify-shfork.js; k3: tools/lesson-verify-shdefend.js, k12: tools/lesson-verify-shevade.js, k10 and k8: tools/lesson-verify-shmate1.js, k6 and k4: tools/lesson-verify-shmate3.js, k2: tools/lesson-verify-shmate5.js, d1: tools/lesson-verify-shmate7.js)
 function shogi(opt) {
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'shogi/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi/lessons.json'), 'utf8'));
-  const TS = JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi/tsume.json'), 'utf8'));
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'shogi/index.html'), 'utf8');
+  const E = require(path.join(ROOT, 'board/shogi/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/lessons.json'), 'utf8'));
+  const TS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/tsume.json'), 'utf8'));
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/shogi/index.html'), 'utf8');
   const out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑨ the 2D and the 3D score a material problem the same way (the stored value of the capture over the top one)
   const MAT = "if (P.mode === 'material' || P.mode === 'freq') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u); return c ? Math.round(PTS * c[1] / best) : 0; }";
-  if (!app.includes(MAT.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('-', -1, '⑨ shogi/index.html movePoints (material) changed');
+  if (!app.includes(MAT.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('-', -1, '⑨ board/shogi/index.html movePoints (material) changed');
   if (!src.includes(MAT)) add('-', -1, '⑨ the 3D SHOGI.points (material) changed');
   // ⑦ a wrong capture of a small piece (a few points) is not praised 「いい線！」 on the 3D table
   if (!src.includes("p.own ? (right ? '' : pts >= 10 ? 'いい線！' : '')")) add('-', -1, '⑦ the 3D says 「いい線！」 for a few points');   // (追66 #3597：10点以上だけ「いい線！」、0点に「おしい！」を言わない)
@@ -2892,11 +2892,11 @@ function shogi(opt) {
   // the theme (a bigger piece than the free one is guarded, every guarded capture gives up a piece worth more than it takes), the
   // stored values (cand = every capture, the lesson value won less the mover when it is taken back), the engine (depth 3: the answer
   // on top, every other move 250 or more worse, no mate), the pool and the order (as k20), and ショウギツネ's words for every legal
-  // move (the piece taken, who takes the mover back, or that nothing is taken) — and the 2D's reason (shogi/index.html case 'free').
+  // move (the piece taken, who takes the mover back, or that nothing is taken) — and the 2D's reason (board/shogi/index.html case 'free').
   const LVv = { 1: 1, 2: 3, 3: 4, 4: 5, 5: 8, 6: 10, 7: 6 }, FREE2D = ["case 'free': {", "t('r.recap', { m: M, p: a, r: rec[0], q: NAME[E.typeOf(p.board[E.mFrom(m)])] })", "if (pr.mode === 'free') { const best = pr.cand[0][1], c = pr.cand.find(x => x[0] === usi); return c ? Math.max(0, Math.round(PTS * c[1] / best)) : 0; }"];
-  FREE2D.forEach(x => { if (!app.includes(x)) add('k15', -1, '⑨ shogi/index.html (free) changed: ' + x.slice(0, 40)); });
+  FREE2D.forEach(x => { if (!app.includes(x)) add('k15', -1, '⑨ board/shogi/index.html (free) changed: ' + x.slice(0, 40)); });
   if (!src.includes("if (P.mode === 'free') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u); return c ? Math.max(0, Math.round(PTS * c[1] / best)) : 0; }")) add('k15', -1, '⑨ the 3D SHOGI.points (free) changed');
-  const I18 = fs.readFileSync(path.join(ROOT, 'shogi/i18n.js'), 'utf8'); for (const k of ['r.freeOk', 'r.recap', 'r.couldFree', 'r.noCap']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k15', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
+  const I18 = fs.readFileSync(path.join(ROOT, 'board/shogi/i18n.js'), 'utf8'); for (const k of ['r.freeOk', 'r.recap', 'r.couldFree', 'r.noCap']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k15', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
   const freeX = { pairs: new Map(), movers: new Set(), prevD: -1 };
   function shFree(P, j, a, p, ms, U) {
     if (P.kind !== 'best' || P.mode !== 'free' || P.src !== 'free') { a('④ not a free-piece problem'); return; }
@@ -3078,7 +3078,7 @@ function shogi(opt) {
   if (SHX('d1')) require('./lesson-verify-shmate7.js')({ E, L, X, pool, brd, dist, add, src, app });
   if (SHX('d2')) require('./lesson-verify-shmate7.js')({ E, L, X, pool, brd, dist, add, src, app }, 'd2', 9);
   if (SHX('k3')) require('./lesson-verify-shdefend.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });   // (k3「詰めろを受ける」: the only move that leaves no mate within three)
-  if (SH_DONE.has('k5')) require('./lesson-verify-shfork.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });   // (k5「両取りと駒得の手筋」: the one fork that wins material — shogi/tools/fork-lib.js)
+  if (SH_DONE.has('k5')) require('./lesson-verify-shfork.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });   // (k5「両取りと駒得の手筋」: the one fork that wins material — board/shogi/tools/fork-lib.js)
   if (SH_DONE.has('rx')) require('./lesson-verify-shrx.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });   // (rx: the rules step — the mates in one around uchifuzume, the entering king and the handicap problems)
   // 追72 (2026-11-25 担当A): the moves that count as right (16 points or more of 20) and a warm-up try's ok are a third of the legal moves at most
   for (const g of L.grades) { if (!SH_DONE.has(g.id)) continue;
@@ -3090,7 +3090,7 @@ function shogi(opt) {
   return out;
 }
 // (2026-11-24 第2期・担当B) shogi openings (<game>/open): the strict ①〜⑨ of the verified sets (SHO_DONE) — the game-based problems
-// "which move do strong players play most here?" (mode freq; the pool is curated by shogi/tools/openings/curate.js). Checked here on
+// "which move do strong players play most here?" (mode freq; the pool is curated by board/shogi/tools/openings/curate.js). Checked here on
 // their own: ① the answer is the most played move and the site's engine (depth 8, NNUE) puts it within 150 of its best; ② it is
 // played 12 times or more and the second move 60% of it or less (≤ 12 of 20 points: never 「正解」 in the 2D or the 3D); ③ 3+ legal
 // moves and 2+ stored candidates; ④ the set's own pattern holds (src pat, mirrored when the strategy is Gote's) and the mover is the
@@ -3106,19 +3106,19 @@ const SHO_CORE = { furi: { side: 'b', pat: 'bR68 wR82|wR84|wR85|wR86', keepR: 1 
 let shoW = null;
 function shogiOpen(opt) {
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'shogi/engine.js')), CU = require(path.join(ROOT, 'shogi/tools/openings/curate.js'));
-  if (!shoW) shoW = require(path.join(ROOT, 'shogi/tools/openings/wasm-engine.js')).loadSync();
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'shogi/index.html'), 'utf8');
+  const E = require(path.join(ROOT, 'board/shogi/engine.js')), CU = require(path.join(ROOT, 'board/shogi/tools/openings/curate.js'));
+  if (!shoW) shoW = require(path.join(ROOT, 'board/shogi/tools/openings/wasm-engine.js')).loadSync();
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/shogi/index.html'), 'utf8');
   const CATS = ['beg', 'mid', 'adv', 'sp', 'new', 'castle'], sets = [];
   CATS.forEach(c => JSON.parse(fs.readFileSync(path.join(ROOT, `shogi/openings-${c}.json`), 'utf8')).sets.forEach(s => sets.push(s)));
-  JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi/openings.json'), 'utf8')).sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/openings.json'), 'utf8')).sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
   if (opt && opt.sets) opt.sets.forEach(s => { const i = sets.findIndex(x => x.id === s.id); if (i >= 0) sets[i] = s; });
-  const SRC = {}; CATS.forEach(c => require(path.join(ROOT, `shogi/tools/openings/src/${c}.js`)).forEach(e => { SRC[e.id] = e; }));
-  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi/lessons.json'), 'utf8'));
+  const SRC = {}; CATS.forEach(c => require(path.join(ROOT, `board/shogi/tools/openings/src/${c}.js`)).forEach(e => { SRC[e.id] = e; }));
+  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/lessons.json'), 'utf8'));
   const out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑨ the same scoring; ⑥ the pool's order in both
   const MAT = "if (P.mode === 'material' || P.mode === 'freq') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u); return c ? Math.round(PTS * c[1] / best) : 0; }";
-  if (!app.includes(MAT.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('-', -1, '⑨ shogi/index.html movePoints (freq) changed');
+  if (!app.includes(MAT.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('-', -1, '⑨ board/shogi/index.html movePoints (freq) changed');
   if (!src.includes(MAT)) add('-', -1, '⑨ the 3D SHOGI.points (freq) changed');
   if (!app.includes('const probs = shuffle(g.problems.map((p, i) => i)).slice(0, 5).sort((a, b) => a - b).map(i => g.problems[i]);')) add('-', -1, '⑥ the 2D opening practice does not keep the pool order');
   if (!src.includes('shuffle(s.problems.map((p, i) => i))).slice(0, 5).sort((a, b) => a - b).map(i => s.problems[i])')) add('-', -1, '⑥ the 3D opening practice does not keep the pool order');
@@ -3145,7 +3145,7 @@ function shogiOpen(opt) {
       C.forEach(([u, n], k) => { if (!legal.has(u)) a(`① candidate ${u} is not legal`); if (k && n > C[k - 1][1]) a('① cand is not most played first'); });
       const n1 = (C[0] || [0, 0])[1], n2 = (C[1] || [0, 0])[1], tot = P.total || C.reduce((x, c) => x + c[1], 0);
       if (C.reduce((x, c) => x + c[1], 0) > tot) a('⑧ the total is below the counts');
-      shoW = require(path.join(ROOT, 'shogi/tools/openings/wasm-engine.js')).loadSync();   // (a new engine for every problem = the same values whatever was read before; 2026-11-28 担当B)
+      shoW = require(path.join(ROOT, 'board/shogi/tools/openings/wasm-engine.js')).loadSync();   // (a new engine for every problem = the same values whatever was read before; 2026-11-28 担当B)
       const r = shoW.analyze(P.sfen, { depth: 8 }), sc = u => (r.find(x => x.usi === u) || { s: -1e9 }).s, best = r[0].s;
       if (HD) {   // (cp: ① the engine's own best move; ② the second 200+ below in the engine AND the stored values = 12 points or less)
         if (r[0].usi !== A) a(`① the engine's best is ${r[0].usi}, not the answer ${A}`);
@@ -3222,7 +3222,7 @@ function shogiOpen(opt) {
       }
     });
   }
-  // (2026-11-28 第2期・担当B) the castles off the shown line (SHC_DONE, lineProbs with off: shogi/tools/openings/castleprobs.js):
+  // (2026-11-28 第2期・担当B) the castles off the shown line (SHC_DONE, lineProbs with off: board/shogi/tools/openings/castleprobs.js):
   // ① accept = the moves that bring the castle closer (the story's marked squares, the castle distance recounted here) within 40 of
   // the best of them, by the engine at depth 8 AND 9 (deterministic), the best of them within 80 of the engine's best move of all;
   // ② no castle move in the grey zone (40..100 below) in either read, every other move ≤ 12 points (SHOGI.points line); ③ 3+ legal
@@ -3233,9 +3233,9 @@ function shogiOpen(opt) {
   // (there is no line here), "近づく" only for a castle move, "近づかない / 進まない / 遠いまま" only for the others, "AIの評価が…下がる"
   // only 100+ below, captures / recaptures / king / bishop's line / edge pawn / rook claims on the board, the near words only 10+ points.
   {
-    const SHC_DONE = new Set(['c_mino', 'c_yagura', 'c_funa', 'c_takamino', 'c_ginkan', 'c_hidarimino', 'c_kinmusou', 'c_furiana', 'c_ibiana', 'c_elmo', 'c_nakazumai', 'c_millennium']), SRCC = require(path.join(ROOT, 'shogi/tools/openings/src/castle.js')), KIF = require(path.join(ROOT, 'shogi/tools/openings/kif.js'));
+    const SHC_DONE = new Set(['c_mino', 'c_yagura', 'c_funa', 'c_takamino', 'c_ginkan', 'c_hidarimino', 'c_kinmusou', 'c_furiana', 'c_ibiana', 'c_elmo', 'c_nakazumai', 'c_millennium']), SRCC = require(path.join(ROOT, 'board/shogi/tools/openings/src/castle.js')), KIF = require(path.join(ROOT, 'board/shogi/tools/openings/kif.js'));
     if (!src.includes("sort((a, b) => (a.off ? a.dd : a.ply) - (b.off ? b.dd : b.ply))")) add('-', -1, '⑥ the 3D castle problems are not drawn in the dd order');
-    const linePos = []; for (const c of CATS) require(path.join(ROOT, `shogi/tools/openings/src/${c}.js`)).forEach(e => { try { const q = new E.Position(); q.setSfen(e.start || KIF.START); for (const u of KIF.conv(e.line, e.start).usi) { q.doMove(q.fromUsi(u)); q.sp = 0; linePos.push([e.id + ' line', CU.brd(q.sfen())]); } } catch (er) {} });
+    const linePos = []; for (const c of CATS) require(path.join(ROOT, `board/shogi/tools/openings/src/${c}.js`)).forEach(e => { try { const q = new E.Position(); q.setSfen(e.start || KIF.START); for (const u of KIF.conv(e.line, e.start).usi) { q.doMove(q.fromUsi(u)); q.sp = 0; linePos.push([e.id + ' line', CU.brd(q.sfen())]); } } catch (er) {} });
     const STEP = { 4: [[0, -1], [1, -1], [-1, -1], [1, 1], [-1, 1]], 7: [[0, -1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1]], 8: [[0, -1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]], 3: [[1, -2], [-1, -2]] };
     STEP[5] = [];   // (2026-11-28 c_millennium: the bishop slides; on an empty board every diagonal distance is one move)
     for (let k = 1; k <= 8; k++) STEP[5].push([k, k], [k, -k], [-k, k], [-k, -k]);
@@ -3261,7 +3261,7 @@ function shogiOpen(opt) {
         const G = ms.filter(m => { if (E.isDrop(m)) return false; p.doMove(m); const b = p.board.slice(); p.undoMove(); return cd(b) < cd(p.board); }).map(U).sort();
         if (JSON.stringify(G) !== JSON.stringify((P.G || []).slice().sort())) a(`① the castle moves are ${G} (stored ${P.G})`);
         const sets2 = [];
-        shoW = require(path.join(ROOT, 'shogi/tools/openings/wasm-engine.js')).loadSync();   // (a new engine for every castle problem: the same values whatever was read before, 追84)
+        shoW = require(path.join(ROOT, 'board/shogi/tools/openings/wasm-engine.js')).loadSync();   // (a new engine for every castle problem: the same values whatever was read before, 追84)
         for (const d of [8, 9]) { const r = shoW.analyze(P.sfen, { depth: d }), v = new Map(r.map(x => [x.usi, x.s])), ref = Math.max(...G.map(u => v.get(u)));
           if (r[0].s - ref > 80) a(`① depth ${d}: the engine's best ${r[0].usi} is ${r[0].s - ref} above the castle moves`);
           const grey = G.filter(u => v.get(u) < ref - 40 && v.get(u) >= ref - 100); if (grey.length) a(`② depth ${d}: ${grey} in the grey zone`);
@@ -3594,12 +3594,12 @@ function openLines(opt) {
     for (const a of ids) { const fin = L[a][L[a].length - 1]; for (const b of ids) { if (a === b) continue; const k = L[b].indexOf(fin);
       if (k >= 0) add(`${game} ${a}`, `⑤ the line ends (ply ${L[a].length - 1}) in a position of ${b}'s line (ply ${k})${k === L[a].length - 1 && k === L[b].length - 1 ? ': the same line' : k === L[a].length - 1 ? ': its first half' : ''}`); } } };
   { // shogi
-    const E = require(path.join(ROOT, 'shogi/engine.js')), CU = require(path.join(ROOT, 'shogi/tools/openings/curate.js'));
+    const E = require(path.join(ROOT, 'board/shogi/engine.js')), CU = require(path.join(ROOT, 'board/shogi/tools/openings/curate.js'));
     const CATS = ['beg', 'mid', 'adv', 'sp', 'new', 'castle'], sets = [];
     CATS.forEach(c => J(`shogi/openings-${c}.json`).sets.forEach(s => sets.push(s)));
-    J('shogi/openings.json').sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
+    J('board/shogi/openings.json').sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
     if (opt && opt.shogi) opt.shogi.forEach(s => { const i = sets.findIndex(x => x.id === s.id); if (i >= 0) sets[i] = s; });
-    const SRC = {}; CATS.forEach(c => require(path.join(ROOT, `shogi/tools/openings/src/${c}.js`)).forEach(e => { SRC[e.id] = e; }));
+    const SRC = {}; CATS.forEach(c => require(path.join(ROOT, `board/shogi/tools/openings/src/${c}.js`)).forEach(e => { SRC[e.id] = e; }));
     const key = p => p.sfen().split(' ').slice(0, 3).join(' '), L = {};
     for (const s of sets) { const st = s.study; if (!st || !st.steps || !st.steps.length) { add(`shogi ${s.id}`, '① no study line'); continue; }
       const p = new E.Position(); p.setSfen(st.start); const ks = [key(p)], e = SRC[s.id], C = e && e.pat ? [CU.compile(e.pat, false)].concat(e.mirror ? [CU.compile(e.pat, true)] : []) : null; let shape = false;

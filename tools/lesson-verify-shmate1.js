@@ -1,5 +1,5 @@
 // (2026-11-26 第2期 担当A) shogi k10「1手詰（基本）」(kind tsume, n 1): the strict ①〜⑨ for every problem, called from
-// tools/lesson-verify.js shogi(). From the rules (shogi/engine.js), afresh, over every legal move:
+// tools/lesson-verify.js shogi(). From the rules (board/shogi/engine.js), afresh, over every legal move:
 //  ① the stored answer mates at once and the goal set (every move that mates in one) is exactly { the answer } — ② no second mate;
 //  ③ 3+ checks (追19: a choice among checks, not the only one) and the mover is not in check;
 //  ④ basic: 3〜8 checks (k8「1手詰（応用）」has 9 or more), the lesson's answers both drop and move a board piece (the intro: 持ち駒を打つ手と
@@ -27,8 +27,8 @@ function shMate1One({ ROOT, E, L, X, pool, brd, dist, add: add0, src, app }, GID
   const mates1 = p => { const o = []; for (const m of p.legalMoves(true)) { p.doMove(m); if (p.inCheck() && !p.legalMoves(true).length) o.push(p.toUsi(m)); p.undoMove(); } return o; };
   // ⑨ the 2D
   for (const x of ["if (remain <= 0) return fail(pr.n === 1 ? t('ls.notMate') + mate1Why(pr.sfen, usi) : PZBook.t('outOfMoves', { n: pr.n }));", 'function mate1Why(sfen, usi) {'])
-    if (!app.includes(x)) add('k10', -1, '⑨ shogi/index.html (mate in one) changed: ' + x.slice(0, 50));
-  const I18 = fs.readFileSync(path.join(ROOT, 'shogi/i18n.js'), 'utf8');
+    if (!app.includes(x)) add('k10', -1, '⑨ board/shogi/index.html (mate in one) changed: ' + x.slice(0, 50));
+  const I18 = fs.readFileSync(path.join(ROOT, 'board/shogi/i18n.js'), 'utf8');
   for (const k of ['r.m1KTake', 'r.m1Esc', 'r.m1Take', 'r.m1Block', 'ls.notMate', 'ts.notCheck']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k10', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
   let why2 = null; try { const i = app.indexOf('function mate1Why'), k = app.indexOf('// step-specific explanation', i);
     why2 = new Function('E', 'NAME', 'kan1', 't', app.slice(i, k) + ';return mate1Why;')(E, ['', '歩', '香', '桂', '銀', '角', '飛', '金', '玉', 'と', '成香', '成桂', '成銀', '馬', '龍'], (s, u) => u, (k, v) => k + JSON.stringify(v)); } catch (e) { add('k10', -1, '⑨ mate1Why does not run: ' + e.message); }
