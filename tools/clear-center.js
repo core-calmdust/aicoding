@@ -48,7 +48,7 @@ const GAMES = {
     await h.p.waitForTimeout(600);
     const mv = await h.p.evaluate(() => { const B = HashiApp.board, P = B.puzzle, m = []; for (let e = 0; e < P.E; e++) for (let v = B.state.br[e]; v < P.sol[e]; v++) m.push([B.nodeXY(P.edges[e].a), B.nodeXY(P.edges[e].b)]); return m; });
     for (const [a, c] of mv) { await h.tap(a[0], a[1]); await h.p.waitForTimeout(50); await h.tap(c[0], c[1]); await h.p.waitForTimeout(90); } }),
-  mathcross: { seed: { 'aicoding-mathcross': { set: { skin: 'paper', input: 'key', slots: true }, login, gift: 1, name: 'c' }, 'aicoding-mathcross-rules-seen': '1' }, url: 'mathcross/?lang=ja',
+  mathcross: { seed: { 'aicoding-mathcross': { set: { skin: 'paper', input: 'key', slots: true }, login, gift: 1, name: 'c' }, 'aicoding-mathcross-rules-seen': '1' }, url: 'puzzle/mathcross/?lang=ja',
     play: () => 'MathCross.startStage(0, 0)', card: '#ov:not([hidden]) #dlg', top: 'header.top, .top, .hdr, header', bar: '#play .pbar, #play .phead', band: '#play .ptray, #pad',
     async solve(h) { await h.p.waitForTimeout(800);
       const last = await h.p.evaluate(() => { const G = MathCross.G, E = MathCrossEngine, d = () => G.debug();

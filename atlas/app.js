@@ -2733,8 +2733,8 @@
     };
   }
   // a game played on its own page (ソリティア, 2026-11-16): on phones あそぶ opens a sheet of the page's own menus — each game type,
-  // today's deal of it — that open the page straight there (solitaire/app.js ?v= · ?daily=). Names: the page's own i18n (a sandbox).
-  const MENU_SHEET = { solitaire: { list: ['klondike', 'spider', 'freecell', 'golf', 'tripeaks', 'pyramid'], i18n: '../solitaire/i18n.js?v=31' } };
+  // today's deal of it — that open the page straight there (puzzle/solitaire/app.js ?v= · ?daily=). Names: the page's own i18n (a sandbox).
+  const MENU_SHEET = { solitaire: { list: ['klondike', 'spider', 'freecell', 'golf', 'tripeaks', 'pyramid'], i18n: '../puzzle/solitaire/i18n.js?v=31' } };
   let menuI18n = {};
   function menuSheet(g) {
     const M = MENU_SHEET[g.id], old = $('bvMS'); if (old) old.remove();

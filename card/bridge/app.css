@@ -218,20 +218,20 @@ html[data-back=crimson] .bk{background:repeating-linear-gradient(45deg,rgba(255,
 html[data-back=navy] .bk{background:radial-gradient(circle at 50% 50%,rgba(220,187,108,.5) 0 8%,transparent 9%),repeating-radial-gradient(circle at 50% 50%,transparent 0 6px,rgba(220,187,108,.22) 6px 7px),linear-gradient(160deg,#20335f,#0d1a36);box-shadow:inset 0 0 0 calc(var(--cw)*.045) #e9d9b0,0 0 0 1px rgba(0,0,0,.4)}
 html[data-back=forest] .bk{background:radial-gradient(circle,rgba(255,255,255,.22) 1.2px,transparent 1.6px) 0 0/8px 8px,linear-gradient(160deg,#2b7a4f,#11402a);box-shadow:inset 0 0 0 calc(var(--cw)*.045) #f4efe0,0 0 0 1px rgba(0,0,0,.4)}
 html[data-back=wave] .bk{background:radial-gradient(circle at 50% 100%,transparent 0 3px,#cfe3f5 3px 4px,transparent 4px 6px,#cfe3f5 6px 7px,transparent 7px 9px,#cfe3f5 9px 10px,#1d4f8f 10px) 0 0/20px 10px,radial-gradient(circle at 0 50%,transparent 0 3px,#cfe3f5 3px 4px,transparent 4px 6px,#cfe3f5 6px 7px,transparent 7px 9px,#cfe3f5 9px 10px,#1d4f8f 10px) 10px 5px/20px 10px,#1d4f8f;box-shadow:inset 0 0 0 calc(var(--cw)*.045) #fff,0 0 0 1px rgba(0,0,0,.4)}
-html[data-back=red] .bk{background:#fff url(../../solitaire/img/back-red.webp) center/90.5% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=blue] .bk{background:#fff url(../../solitaire/img/back-blue.webp) center/90.5% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=ornate] .bk{background:#fff url(../../solitaire/img/back-ornate.webp) center/91% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=ornateBlack] .bk{background:#1c1c1c url(../../solitaire/img/back-ornate-black.webp?v=2) center/91% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=gangsta] .bk{background:#3a3a3a url(../../solitaire/img/back-gangsta.webp) center/86% 90% no-repeat;box-shadow:inset 0 0 0 calc(var(--cw)*.04) #f4f4f2,0 0 0 1px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=red] .bk{background:#fff url(../../puzzle/solitaire/img/back-red.webp) center/90.5% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=blue] .bk{background:#fff url(../../puzzle/solitaire/img/back-blue.webp) center/90.5% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=ornate] .bk{background:#fff url(../../puzzle/solitaire/img/back-ornate.webp) center/91% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=ornateBlack] .bk{background:#1c1c1c url(../../puzzle/solitaire/img/back-ornate-black.webp?v=2) center/91% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=gangsta] .bk{background:#3a3a3a url(../../puzzle/solitaire/img/back-gangsta.webp) center/86% 90% no-repeat;box-shadow:inset 0 0 0 calc(var(--cw)*.04) #f4f4f2,0 0 0 1px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3)}
 html[data-back=gangsta] .cd .bk::after{display:none}
-html[data-back=floral] .bk{background:#fff url(../../solitaire/img/back-floral.webp) center/91% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=azure] .bk{background:#fff url(../../solitaire/img/back-azure.webp) center/91% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=floralBlack] .bk{background:#1c1c1c url(../../solitaire/img/back-floral-black.webp) center/90% 92% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=azureBlack] .bk{background:#1c1c1c url(../../solitaire/img/back-azure-black.webp) center/90% 92% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=skull] .bk{background:#fff url(../../solitaire/img/back-skull.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=hex] .bk{background:#1b2a4a url(../../solitaire/img/back-hex.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=cube] .bk{background:#4a2f6b url(../../solitaire/img/back-cube.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
-html[data-back=skullBlack] .bk{background:#333 url(../../solitaire/img/back-skull-black.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=floral] .bk{background:#fff url(../../puzzle/solitaire/img/back-floral.webp) center/91% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=azure] .bk{background:#fff url(../../puzzle/solitaire/img/back-azure.webp) center/91% 93.5% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=floralBlack] .bk{background:#1c1c1c url(../../puzzle/solitaire/img/back-floral-black.webp) center/90% 92% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=azureBlack] .bk{background:#1c1c1c url(../../puzzle/solitaire/img/back-azure-black.webp) center/90% 92% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=skull] .bk{background:#fff url(../../puzzle/solitaire/img/back-skull.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=hex] .bk{background:#1b2a4a url(../../puzzle/solitaire/img/back-hex.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=cube] .bk{background:#4a2f6b url(../../puzzle/solitaire/img/back-cube.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
+html[data-back=skullBlack] .bk{background:#333 url(../../puzzle/solitaire/img/back-skull-black.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
 html[data-back=floral] .cd .bk::after,html[data-back=azure] .cd .bk::after,html[data-back=floralBlack] .cd .bk::after,html[data-back=azureBlack] .cd .bk::after,html[data-back=skull] .cd .bk::after,html[data-back=skullBlack] .cd .bk::after,html[data-back=hex] .cd .bk::after,html[data-back=cube] .cd .bk::after{display:none}
 html[data-back=red] .cd .bk::after,html[data-back=blue] .cd .bk::after,html[data-back=ornate] .cd .bk::after,html[data-back=ornateBlack] .cd .bk::after,html[data-back=mosaic] .cd .bk::after{display:none}
 /* court art sets: the flat set is a whole card face (its own corner indices) */

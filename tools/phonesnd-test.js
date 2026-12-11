@@ -168,7 +168,7 @@ async function nobiru(b, mode) {
 }
 async function tapGame(b, mode) {
   // さんすうクロス: the home screen; every tap on a button sounds (its sfx) — the context is made inside a click
-  const { ctx, pg } = await page(b, 'mathcross/', { mode, stuck: true });
+  const { ctx, pg } = await page(b, 'puzzle/mathcross/', { mode, stuck: true });
   await pg.waitForTimeout(2500);
   // the way the games do it: a click handler makes the context (once), resumes it if needed and plays a short tone
   await pg.evaluate(() => { addEventListener('click', () => { if (!window.__myc) window.__myc = new AudioContext(); const c = __myc; if (c.state !== 'running') c.resume();
@@ -186,7 +186,7 @@ async function late(b, mode) {
   // v4 (2026-12-07 ユーザー「すごい遅延が音に起きる事がある」): the context is interrupted (iOS: back from another app — suspended,
   // and only a real tap can start it again). A drag asks for a sound: it must not come out a second later, when the next tap
   // starts the context (before v4 it did — counted lost here). The tap's own sound must be heard.
-  const { ctx, pg, cdp } = await page(b, 'mathcross/', { mode, stuck: false });
+  const { ctx, pg, cdp } = await page(b, 'puzzle/mathcross/', { mode, stuck: false });
   await pg.waitForTimeout(2500);
   await pg.evaluate(() => { const ring = () => { if (!window.__lc) window.__lc = new AudioContext(); const c = __lc; if (c.state !== 'running') c.resume();
       const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.0001; o.connect(g); g.connect(c.destination); o.start(c.currentTime); o.stop(c.currentTime + 0.05); };
@@ -204,7 +204,7 @@ async function late(b, mode) {
 }
 async function pause(b, mode) {
   // a context the game suspends on purpose (COMET OUTBURST+'s pause) must not be resumed by phonesnd on a click
-  const { ctx, pg } = await page(b, 'mathcross/', { mode, stuck: false });
+  const { ctx, pg } = await page(b, 'puzzle/mathcross/', { mode, stuck: false });
   await pg.waitForTimeout(1500);
   await pg.touchscreen.tap(195, 40);
   await pg.evaluate(() => { window.__pc = new AudioContext(); });   // (made in a tap's wake: transient mode unlocks it; token mode: resume in the next tap)

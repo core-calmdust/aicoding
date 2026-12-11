@@ -325,7 +325,7 @@
       arch(c, 'WORLD BOARD GAME ATLAS', 0, 4.2, 3.0, .74, .14, .24);
       [['N', 0, -4.05, 0], ['E', 4.05, 0, Math.PI / 2], ['S', 0, 4.05, Math.PI], ['W', -4.05, 0, -Math.PI / 2]].forEach(([s, x, z, a]) => { c.save(); c.translate(x, z); c.rotate(a); text(c, s, 0, 0, .34, .3, 'Georgia, serif'); c.restore(); });
     }, ['#6b44a0', '#24123d']);
-    const Y = g.userData.top, back = imgTex('brOrnate', '../solitaire/img/back-ornate.webp', 160, 224, '#ffffff');
+    const Y = g.userData.top, back = imgTex('brOrnate', '../puzzle/solitaire/img/back-ornate.webp', 160, 224, '#ffffff');
     const bk = mat('brBack', () => M({ map: back, roughness: .45, bump: false }));
     // the dummy (North): four columns, the top card of each nearest the far side, overlapping towards the middle
     const dummy = [[0, [1, 13, 11, 4]], [1, [12, 9, 3]], [2, [10, 7]], [3, [8]]];   // (two tricks gone, the 2♦ just played: ten left; face() suits 0 ♠ 1 ♥ 2 ♦ 3 ♣)
