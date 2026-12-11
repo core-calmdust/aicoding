@@ -618,7 +618,7 @@ onRealResize(() => { if (document.body.dataset.screen === 'level') { snake(); if
 
 
 // ---------------------------------------------------------------- 変わり種 (variant sets, 2026-12-02 ユーザー「ひとふで：こちらも変わり種問題集が欲しい」)
-// variants.json (loaded when the stage tab first shows): 8 rules × 60 puzzles. A set opens after a number of stages are cleared;
+// variants.json (loaded when the stage tab first shows): 5 rules × 80 puzzles. A set opens after a number of stages are cleared;
 // inside a set the stages open like a level's (the first not cleared and two more). Records DB.vst['<rule>-<n>'] = { s, t }.
 // The first time a set is opened, a short tutorial with a small board of the rule (vTutor).
 let VAR = null, varLoading = null;
