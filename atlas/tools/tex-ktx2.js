@@ -65,6 +65,15 @@ async function grab(P, g, l, keys) {
   if (margs) await pg.waitForFunction(g => typeof Table3D.MODELS[g] === 'function', g, { timeout: 60000, polling: 500 }).catch(e => console.log('no model: ' + g + ' ' + e.message.split('\n')[0]));
   await pg.evaluate(([g, l, room, margs]) => { if (room) { Table3D.setTable(isNaN(+g.slice(6)) ? g.slice(6) : +g.slice(6)); return; } const B = Table3D.BOARDS[g]; if (l && B) B.set(l); Table3D.show(g, margs && typeof Table3D.MODELS[g] === 'function' ? Table3D.MODELS[g](false, ...margs) : undefined); Table3D.play(false); }, [g, l, room, margs]);
   await settle(3); await pg.evaluate(() => document.fonts.ready); await pg.waitForTimeout(2500);
+  // (a busy machine: the board's files may still be running — wait till the keyed pictures on the scene stop changing, 3 looks in a row)
+  let last = '', same = 0;
+  for (let n = 0; n < 40 && same < 3; n++) {
+    const sig = await pg.evaluate(() => { const C = Object.assign({}, Table3D._texCache, Table3D._ktxKeys || {}), u = {}, got = [];
+      for (const k in C) if (C[k]) u[C[k].uuid] = k;
+      Table3D._scene().traverse(o => { for (const m of [].concat(o.material || [])) for (const p in m) { const t = m[p]; if (t && t.isTexture && u[t.uuid]) got.push(u[t.uuid] + (t.image && t.image.width)); } });
+      return got.sort().join(','); });
+    same = sig === last && sig ? same + 1 : 0; last = sig; await pg.waitForTimeout(1500);
+  }
   return pg.evaluate(([keys, MINPX, room]) => {
     const C = Object.assign({}, Table3D._texCache, Table3D._ktxKeys || {}), out = {}, byUuid = {};   // (canvasTex keys and the games' own, Table3D.ktxOr)
     for (const k in C) byUuid[C[k].uuid] = k;
@@ -126,7 +135,7 @@ async function bakeOne(L, key, png) {
     // (ETC1S at quality 128 — the phones' download about that of the WebP pictures —, 255 where that loses too much, as atlas/tools/img-ktx2.js)
     const ih = pngRGBA(png, true), lim = e.lin ? 26 : 28; let rh = await encode(ih, 'etc1s', e.lin, 128);
     if (rh.q < lim + 1) { const r2 = await encode(ih, 'etc1s', e.lin, 255); if (r2.q > rh.q) rh = r2; }
-    if (rh.q < lim) { const u = await encode(ih, 'uastc', e.lin); if (u.q > rh.q + 2) rh = u; }
+    if (!e.lin && rh.q < lim) { const u = await encode(ih, 'uastc', e.lin); if (u.q > rh.q + 2) rh = u; }
     fs.writeFileSync(path.join(XD, ktxFile(key) + '-h.ktx2'), rh.out); hs = rh.out.length; }
   e.psnr = +r.q.toFixed(1); e.sha = s; e.k = (e.k || 0) + 1; e.w = im.width; e.hgt = im.height;
   console.log(`${key} ${im.width}x${im.height} ${e.mode} → ${r.out.length}${e.h ? ' (+h ' + hs + ')' : ''} psnr ${e.psnr}`);

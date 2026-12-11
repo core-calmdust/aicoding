@@ -68,11 +68,12 @@ async function encodeOne(enc, file, lin, mode, half, q) {
   return { out, q: psnr(im.data, await decode(out), im.width, im.height), w: im.width, h: im.height };
 }
 // a phone picture: ETC1S at quality 128 (2〜4割軽く、PSNR は 1dB ほど下がるだけ: the phones' download about that of the WebP pictures),
-// 255 where that loses too much, UASTC only below PH_PSNR / PH_LIN
+// 255 where that loses too much, UASTC only for a colour picture below PH_PSNR (a normal / roughness / bump map: ETC1S — a UASTC one
+// was up to 0.8 MB on a phone for no difference seen there)
 async function encodePhone(enc, file, lin, half) {
   let r = await encodeOne(enc, file, lin, 'etc1s', half, 128); r.mode = 'etc1s';
   if (r.q < (lin ? PH_LIN : PH_PSNR) + 1) { const r2 = await encodeOne(enc, file, lin, 'etc1s', half, 255); if (r2.q > r.q) { r = r2; r.mode = 'etc1s'; } }
-  if (r.q < (lin ? PH_LIN : PH_PSNR) && process.env.NOUASTC !== '1') { const u = await encodeOne(enc, file, lin, 'uastc', half); if (u.q > r.q + 2) { r = u; r.mode = 'uastc'; } }
+  if (!lin && r.q < PH_PSNR && process.env.NOUASTC !== '1') { const u = await encodeOne(enc, file, lin, 'uastc', half); if (u.q > r.q + 2) { r = u; r.mode = 'uastc'; } }
   return r;
 }
 async function bake(L, keys) {
