@@ -21,7 +21,7 @@
   // WAVE > 0: the waves (2026-12-10 ユーザー「ただただ慌ただしいだけ」→ 案A): every WAVE seconds WN moles come up together and
   // stay LIFE seconds; each side may whack once a wave (a put, or a whack at the other side's mole). WAVE 0: the old free
   // spawner (a mole every SPAWN seconds) with the one-move lead lock (LEAD / REL).
-  const RULE = { OPEN: 4, SPAWN: .35, LIFE: 1.8, RISE: .12, STUN: .6, LEAD: 1, REL: 1, SWING: .22, COOL: .35, MAXUP: 5, WAVE: 2.6, WN: 4, WMIN: 2 };
+  const RULE = { OPEN: 4, SPAWN: .35, LIFE: 1.8, RISE: .12, STUN: .6, LEAD: 1, REL: 1, SWING: .22, COOL: .35, MAXUP: 5, WAVE: 2.6, WN: 4, WMIN: 2, AUTO: 1, KEEP: 1, REFILL: 2 };
 
   function rng(seed) { let s = (seed >>> 0) || 1; const f = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.state = () => s; f.set = v => { s = v >>> 0; }; return f; }
 
@@ -59,7 +59,7 @@
     const G = {
       R, rnd: rng(o.seed || (Math.random() * 4294967296) >>> 0), board: o.board ? Int8Array.from(o.board) : startBoard(),
       t: +o.t || 0, hits: [0, (o.hits && +o.hits[0]) || 0, (o.hits && +o.hits[1]) || 0], lockAcc: 0, last: -1, lastBy: 0,
-      moles: [], nextSpawn: (+o.t || 0) + .7, wave: 0, used: [-1, -1, -1], stun: [0, 0, 0], swing: [0, 0, 0], cool: new Float64Array(64), over: false, id: 0, kinds: null, n: 0,
+      moles: [], nextSpawn: (+o.t || 0) + .7, wave: 0, used: [-1, -1, -1], denied: [null, [], []], stun: [0, 0, 0], swing: [0, 0, 0], cool: new Float64Array(64), over: false, id: 0, kinds: null, n: 0,
     };
     G.n = 64 - G.board.reduce((a, x) => a + (x ? 0 : 1), 0) - 4;
     refresh(G);
@@ -85,7 +85,13 @@
   function popMole(G, sq, ev) { const m = { id: ++G.id, sq, k: G.kinds[sq], t0: G.t, gone: null, t1: 0 }; G.moles.push(m); if (ev) ev.push({ e: 'up', m }); return m; }
   // a wave: WN moles at once, at least WMIN of each side's own (when it has that many squares), the rest at random
   function startWave(G, ev) {
-    G.wave++; G.nextSpawn += G.R.WAVE;
+    if (G.R.AUTO && G.wave > 0) {   // the wave is over: a late mole (one that came up for the slower side) goes now, so nobody gets two moves in before the other's one
+      const downs = [];
+      for (const m of G.moles) if (!m.gone) { m.gone = 'down'; m.t1 = G.t; ev.push({ e: 'down', m }); downs.push(m); }
+      autoPut(G, downs, ev, true);
+      if (G.over) return;
+    }
+    G.wave++; G.nextSpawn += G.R.WAVE; G.denied = [null, [], []];
     const cand = []; for (let s = 0; s < 64; s++) if (G.kinds[s] && !moleAt(G, s)) cand.push(s);
     for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(G.rnd() * (i + 1)); const x = cand[i]; cand[i] = cand[j]; cand[j] = x; }
     const pick = [], has = c => pick.filter(s => G.kinds[s] & c).length;
@@ -106,7 +112,9 @@
     G.t += dt;
     // the lock's clock runs only while the trailing side has a mole of its own to whack
     if (G.R.WAVE) {
-      for (const m of G.moles) if (!m.gone && G.t > m.t0 + G.R.LIFE) { m.gone = 'down'; m.t1 = G.t; ev.push({ e: 'down', m }); }
+      const downs = [];
+      for (const m of G.moles) if (!m.gone && G.t > m.t0 + G.R.LIFE) { m.gone = 'down'; m.t1 = G.t; ev.push({ e: 'down', m }); downs.push(m); }
+      if (G.R.AUTO && downs.length && G.wave > 0) autoPut(G, downs, ev);
       G.moles = G.moles.filter(m => !m.gone || G.t - m.t1 < .5);
       if (G.t >= G.nextSpawn) { if (G.nextSpawn < G.t - G.R.WAVE) G.nextSpawn = G.t; startWave(G, ev); }
       return ev;
@@ -129,6 +137,40 @@
     return ev;
   }
 
+  // AUTO: a side that let its last mole of the wave go without whacking: one of those moles puts the stone itself
+  // (waiting for a better square is then never better than the best mole shown, and nobody can stall the game)
+  function autoPut(G, downs, ev, final) {
+    const order = G.rnd() < .5 ? [1, 2] : [2, 1];
+    for (const c of order) {
+      if (G.over || G.used[c] === G.wave) continue;
+      if (G.moles.some(x => !x.gone && (x.k & c))) continue;   // it still has a mole of its own up
+      let sqs = downs.filter(m => (m.k & c) && (G.kinds[m.sq] & c)).map(m => m.sq);
+      // the end of the wave and still no move (the other side whacked its moles away): any square but the whacked ones
+      if (!sqs.length && final) {
+        const all = legal(G.board, c), d = G.denied[c] || [];
+        sqs = all.filter(s => !d.includes(s)); if (!sqs.length) sqs = all;
+      }
+      if (!sqs.length) continue;
+      const sq = sqs[Math.floor(G.rnd() * sqs.length)], m = downs.find(x => x.sq === sq) || null;
+      const r = place(G, c, sq); if (m) { m.gone = 'auto'; m.by = c; }
+      ev.push({ e: 'auto', c, sq, m, flips: r.flips, ducks: r.ducks });
+    }
+  }
+  function place(G, c, sq) {
+    const fl = flips(G.board, sq, c);
+    G.board[sq] = c; for (const x of fl) G.board[x] = c;
+    G.hits[c]++; G.n++; G.last = sq; G.lastBy = c;
+    if (G.R.WAVE) G.used[c] = G.wave;
+    refresh(G);
+    const ducks = [];
+    const morph = [];
+    for (const x of G.moles) if (!x.gone && G.kinds[x.sq] !== x.k) {
+      const k = G.R.KEEP ? x.k & G.kinds[x.sq] : 0;   // KEEP: a mole still legal for (one of) its side(s) stays (a half one turns into that side's)
+      if (k) { if (k !== x.k) { x.k = k; morph.push(x); } continue; }
+      x.gone = 'duck'; x.t1 = G.t; G.cool[x.sq] = G.t + G.R.COOL * .5; ducks.push(x);
+    }
+    return { flips: fl, ducks, morph };
+  }
   // a whack by colour c at square sq. Returns { r: 'put'|'stun'|'locked'|'busy'|'miss', flips, m, ducks: [moles] }
   function hit(G, c, sq) {
     if (G.over) return { r: 'over' };
@@ -139,30 +181,27 @@
     G.swing[c] = G.t + G.R.SWING;
     if (!(m.k & c)) {   // not yours: it ducks, your hammer is stunned (waves: this wave's whack is spent on it)
       m.gone = 'bonk'; m.t1 = G.t; m.by = c; G.cool[sq] = G.t + G.R.COOL;
-      if (G.R.WAVE) G.used[c] = G.wave; else G.stun[c] = G.t + G.R.STUN;
+      if (G.R.WAVE) { G.used[c] = G.wave; if (G.denied) G.denied[m.k].push(sq); } else G.stun[c] = G.t + G.R.STUN;
       return { r: 'stun', m, flips: [] };
     }
     const fl = flips(G.board, sq, c);
     if (!fl.length) { m.gone = 'bonk'; m.t1 = G.t; G.stun[c] = G.t + G.R.STUN; return { r: 'stun', m, flips: [] }; }   // (cannot happen: moles follow the board)
-    G.board[sq] = c; for (const x of fl) G.board[x] = c;
     m.gone = 'hit'; m.t1 = G.t; m.by = c;
-    G.hits[c]++; G.n++; G.last = sq; G.lastBy = c;
-    if (G.R.WAVE) G.used[c] = G.wave;
-    else if (lead(G, c) >= G.R.LEAD) G.lockAcc = 0;   // a move ahead: locked (until the other side hits, or has had its chances)
-    refresh(G);
-    const ducks = [];
-    for (const x of G.moles) if (!x.gone && G.kinds[x.sq] !== x.k) { x.gone = 'duck'; x.t1 = G.t; G.cool[x.sq] = G.t + G.R.COOL * .5; ducks.push(x); }
+    const { ducks, morph } = place(G, c, sq);
+    if (!G.R.WAVE && lead(G, c) >= G.R.LEAD) G.lockAcc = 0;   // a move ahead: locked (until the other side hits, or has had its chances)
     // waves: the other side, its whack not yet spent, has lost every mole of its own to this put → one comes up for it
     // (so the quicker side does not take the slower one's move away: each side gets its move in every wave)
     const ups = [];
     if (G.R.WAVE && G.wave > 0 && !G.over) {
       const o = 3 - c;
-      if (G.used[o] !== G.wave && !G.moles.some(x => !x.gone && (x.k & o))) {
+      if (G.R.REFILL === 2 && G.used[o] !== G.wave) for (const x of G.moles) if (!x.gone && x.k === o) { x.gone = 'duck'; x.t1 = G.t; ducks.push(x); }   // RESHUFFLE: a fresh hand for the new board
+      const want = G.R.REFILL ? G.R.WMIN : 1, have = G.moles.filter(x => !x.gone && (x.k & o)).length;
+      if (G.used[o] !== G.wave && have < want && (G.R.REFILL || !have)) {
         const cs = []; for (let s = 0; s < 64; s++) if ((G.kinds[s] & o) && !moleAt(G, s)) cs.push(s);
-        if (cs.length) ups.push(popMole(G, cs[Math.floor(G.rnd() * cs.length)]));
+        for (let i = have; i < want && cs.length; i++) ups.push(popMole(G, cs.splice(Math.floor(G.rnd() * cs.length), 1)[0]));
       }
     }
-    return { r: 'put', m, flips: fl, ducks, ups };
+    return { r: 'put', m, flips: fl, ducks, ups, morph };
   }
   function result(G) { const b = count(G.board, 1), w = count(G.board, 2); return { b, w, win: b > w ? 1 : w > b ? 2 : 0 }; }
 
@@ -232,7 +271,7 @@
     };
   }
   // level → s (fitted: tools/ladder.js)
-  const LVS = [0, 0, .034, .112, .147, .187, .242, .302, .382, .449, .507, .547, .608, .693, .739, .782, .835, .893, .932, .967, 1];  // 2026-12-10 波制（ウェーブ）での自己対局レーティング（隣のレベルに約60%）
+  const LVS = [0, 0, .323, .385, .46, .518, .548, .57, .591, .656, .683, .715, .751, .777, .806, .847, .888, .915, .935, .961, 1];  // 2026-12-11 波制＋見送りの自動の一手（AUTO）で取り直し（93組×180局、隣のレベルに約55%）
   function lvS(level) { const L = Math.max(1, Math.min(20, +level || 1)), i = Math.min(19, Math.floor(L)), f = L - i; return lerp(LVS[i], LVS[Math.min(20, i + 1)], f); }
   const LV = [null]; for (let n = 1; n <= 20; n++) LV.push(prof(lvS(n)));
   function gauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
@@ -265,6 +304,8 @@
           else return -1;
         }
         if (!ready(G, c)) return -1;
+        if (G.R.WAVE && P.late && G.used[3 - c] !== G.wave && G.t - (G.nextSpawn - G.R.WAVE) < P.late) return -1;   // (tools: waits to see the other side's move)
+        if (P.idle) return -1;   // (tools: never whacks)
         look(G);
         // the moles it has noticed (each is seen once: a new one is considered when it shows up)
         let pick = null, pv = -1e18;
@@ -277,9 +318,14 @@
           if (m.k & c) {
             const v = vals[m.sq]; if (v == null) continue;
             if (P.skip && !G.R.WAVE && v < floor) continue;
+            if (G.R.WAVE && P.hold != null && v < best - P.hold) continue;   // (tools: a player who holds out for a better square — rule-hole tests)
             if (v > pv) { pv = v; pick = m; }
           } else if (oppV && oppV[m.sq] && r() < P.deny) { if (1e17 > pv) { pv = 1e17; pick = m; } }
           else if (P.err && r() < P.err * .25) { pick = m; pv = 1e18; }   // (a slip: whacks the wrong colour)
+        }
+        if (P.passby != null && G.R.WAVE && (!pick || pv < best - P.passby) && pv < 1e17) {   // (tools: passes by whacking one of the other side's moles)
+          const o = G.moles.find(m => !m.gone && hittable(G, m) && !(m.k & c) && m.t0 + G.R.LIFE > G.t + P.react);
+          if (o) { pick = o; pv = 1e17; } else if (pick && pv < best - P.passby) pick = null;
         }
         if (!pick) return -1;
         const rt = Math.max(.22, P.react + gauss(r) * P.jit);

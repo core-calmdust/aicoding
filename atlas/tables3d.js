@@ -888,17 +888,17 @@
       gem: { ja: '紅水晶と虹の長石', en: 'Rose quartz & labradorite', zh: '粉晶与拉长石', 'zh-TW': '粉晶與拉長石', ko: '로즈쿼츠와 라브라도라이트', es: 'Cuarzo rosa y labradorita', fr: 'Quartz rose et labradorite', pt: 'Quartzo rosa e labradorita', de: 'Rosenquarz & Labradorit', ru: 'Розовый кварц и лабрадор', tr: 'Pembe kuvars ve labradorit', id: 'Kuarsa mawar & labradorit', hi: 'रोज़ क्वार्ट्ज़ और लैब्राडोराइट', ar: 'كوارتز وردي ولابرادوريت' },
     } };
   // alquerque (atlas/models/alquerque.js SETS, 2026-12-11): 'atlas-alquerque-pc3'; never picked → the set the board came with
-  PIECES.alquerque = { list: ['brass', 'bone', 'lustre', 'mono', 'astro', 'deco'],
-    get: () => { const v = ls.get('atlas-alquerque-pc3'); if (PIECES.alquerque.list.includes(v)) return v; return { cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', hardedge: 'deco' }[BOARDS.alquerque.get()] || 'brass'; },
+  PIECES.alquerque = { list: ['brass', 'bone', 'lustre', 'mono', 'astro', 'pop'],
+    get: () => { let v = ls.get('atlas-alquerque-pc3'); if (v === 'deco') v = 'pop'; if (PIECES.alquerque.list.includes(v)) return v; return { cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', hardedge: 'pop' }[BOARDS.alquerque.get()] || 'brass'; },
     set: k => ls.set('atlas-alquerque-pc3', k),
-    thumb: k => new URL('img/pc3-alquerque-' + k + '.webp?v=1', ME).href,
+    thumb: k => new URL('img/pc3-alquerque-' + k + '.webp?v=2', ME).href,
     names: {
       brass: { ja: '真鍮と七宝', en: 'Brass & enamel', zh: '黄铜与珐琅', 'zh-TW': '黃銅與琺瑯', ko: '황동과 칠보', es: 'Latón y esmalte', fr: 'Laiton et émail', pt: 'Latão e esmalte', de: 'Messing & Emaille', ru: 'Латунь и эмаль', tr: 'Pirinç ve mine', id: 'Kuningan & enamel', hi: 'पीतल और मीनाकारी', ar: 'نحاس أصفر ومينا' },
       bone: { ja: '骨と鹿角', en: 'Bone & antler', zh: '骨与鹿角', 'zh-TW': '骨與鹿角', ko: '뼈와 사슴뿔', es: 'Hueso y asta', fr: 'Os et bois de cerf', pt: 'Osso e chifre', de: 'Bein & Geweih', ru: 'Кость и рог', tr: 'Kemik ve boynuz', id: 'Tulang & tanduk', hi: 'हड्डी और सींग', ar: 'عظم وقرن' },
       lustre: { ja: 'ラスター彩', en: 'Lustreware', zh: '虹彩釉陶', 'zh-TW': '虹彩釉陶', ko: '러스터 도기', es: 'Loza dorada', fr: 'Faïence lustrée', pt: 'Louça de reflexo', de: 'Lüsterkeramik', ru: 'Люстровая керамика', tr: 'Lüster seramik', id: 'Keramik luster', hi: 'चमकीली चीनी मिट्टी', ar: 'خزف ذو بريق معدني' },
       mono: { ja: '磁器と玄武岩', en: 'Porcelain & basalt', zh: '瓷与玄武岩', 'zh-TW': '瓷與玄武岩', ko: '자기와 현무암', es: 'Porcelana y basalto', fr: 'Porcelaine et basalte', pt: 'Porcelana e basalto', de: 'Porzellan & Basalt', ru: 'Фарфор и базальт', tr: 'Porselen ve bazalt', id: 'Porselen & basal', hi: 'पोर्सिलेन और बेसाल्ट', ar: 'خزف وبازلت' },
       astro: { ja: '銀と青鋼', en: 'Silver & blued steel', zh: '银与烧蓝钢', 'zh-TW': '銀與燒藍鋼', ko: '은과 청강', es: 'Plata y acero pavonado', fr: 'Argent et acier bleui', pt: 'Prata e aço azulado', de: 'Silber & gebläuter Stahl', ru: 'Серебро и воронёная сталь', tr: 'Gümüş ve mavi çelik', id: 'Perak & baja biru', hi: 'चाँदी और नीला इस्पात', ar: 'فضة وفولاذ مزرق' },
-      deco: { ja: '白蝶貝とオニキス', en: 'Pearl & onyx', zh: '珍珠贝与缟玛瑙', 'zh-TW': '珍珠貝與縞瑪瑙', ko: '자개와 오닉스', es: 'Nácar y ónice', fr: 'Nacre et onyx', pt: 'Madrepérola e ônix', de: 'Perlmutt & Onyx', ru: 'Перламутр и оникс', tr: 'Sedef ve oniks', id: 'Mutiara & oniks', hi: 'सीप और गोमेद', ar: 'صدف وجزع' },
+      pop: { ja: 'ハードエッジの漆', en: 'Hard-edge lacquer', zh: '硬边漆艺', 'zh-TW': '硬邊漆藝', ko: '하드 에지 옻칠', es: 'Laca hard edge', fr: 'Laque hard edge', pt: 'Laca hard edge', de: 'Hard-Edge-Lack', ru: 'Лак хард-эдж', tr: 'Sert kenar lake', id: 'Pernis hard edge', hi: 'हार्ड एज लाख', ar: 'ورنيش الحافة الحادة' },
     } };
   X.PIECES = PIECES;
   X.pieceName = (id, k, lang) => { const o = PIECES[id] && PIECES[id].names[k]; return o ? o[lang] || o.en : k; };

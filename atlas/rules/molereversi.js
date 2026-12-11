@@ -2,7 +2,8 @@
    モグラたたきリバーシ Whack-a-Mole Reversi — rules tour on the 3D table, told by ピコモグ / Pikomole (a mole in a
    black-and-white helmet, av/pikomogu-1). The words: atlas/rules/molereversi-i18n.js (MR_RULES_I18N).
    Pages: hello · whack a black helmet (a disc goes in, flips) · a half helmet (both may play: first come) · a white helmet
-   (try it: it spends the wave's whack) · the waves (one whack a wave: pick the mole that flips the most) · a short rally against
+   (try it: it spends the wave's whack) · the waves (one whack a wave: pick the mole that flips the most) · let a mole
+   go (it puts the disc itself on its way down) · a short rally against
    the Lv.1 AI (3 plays) · the end (the last mole → the count) → play.
    The table, the moles and the hammer are the game's own (Atlas3D.molereversi.start with ctx.tour: no spawner, no AI,
    the course puts the moles itself and hears every whack).
@@ -23,6 +24,8 @@
     { id: 'both', b: BOTH, moles: 3 },
     { id: 'wrong', b: START, moles: 2 },
     { id: 'wave', b: MID, moles: 1, max: 3 },
+    // a mole let go: on its way down it puts the disc itself (waves: one move a wave, whack or not)
+    { id: 'auto', b: MID, moles: 1, max: 1, wave: 1, rule: { LIFE: 2.6 } },
     { id: 'rally', b: MID, live: 1 },
     { id: 'end', b: END, moles: 1 },
     { id: 'last', b: END, last: true },
@@ -39,7 +42,7 @@
 
     /* ---------- the table: the game's own ---------- */
     game = MG.start({ Table3D: T3, t: () => '', lang, mode: 'ai', level: 1, el: ctx.el, hud: null, onEnd() {}, onTurn: null,
-      tour: { onHit: (c, sq, r) => hitDone(c, sq, r), onOver: r => overDone(r) } });
+      tour: { onHit: (c, sq, r) => hitDone(c, sq, r), onOver: r => overDone(r), onAuto: c => { if (!stopped && !played && P().id === 'auto' && c === 1) ok(PG(P())[2]); } } });
     if (T3.play) T3.play(true);
     const fitNow = () => { if (!game || !T3.fit) return; const d = game.tour.dims, port = innerHeight > innerWidth * 1.1; T3.fit(port ? { w: d.S + .6, d: d.S + 2.6, y: d.Y, pitch: 1.25 } : { w: d.S + 2.6, d: d.S + 3.6, y: d.Y, pitch: 1.12 }); };
     const onResize = () => { fitNow(); lockH(); };
@@ -123,7 +126,7 @@
     }
     function setPage() {
       const pg = P(); sub = 0; puts = 0;
-      game.tour.set(B(pg.b), { hits: pg.hits || [0, 0] });
+      game.tour.set(B(pg.b), { hits: pg.hits || [0, 0], wave: pg.wave, rule: pg.rule });
       if (pg.moles) later(() => { if (P() === pg && !played) { putMoles(pg.moles, pg.max); if (pg.id === 'wave') { const G = game.tour.G(); best = Math.max(0, ...G.moles.filter(m => !m.gone).map(m => E.flips(G.board, m.sq, 1).length)); } } }, 420);
       if (pg.live) later(() => { if (P() === pg && !played) game.tour.live(pg.live); }, 600);
     }
@@ -161,6 +164,7 @@
         ng(W[3]); later(() => { if (step === s0 && !played) setPage(); }, 1300);
         return;
       }
+      if (pg.id === 'auto') { if (r.r === 'put' || r.r === 'stun') { ng(W[3]); later(() => { if (step === s0 && !played) setPage(); }, 1300); } return; }
       if (pg.id === 'rally' && r.r === 'put') { puts++; if (puts >= 3) return ok(W[2]); cnt(task('🔨 ' + fill(W[1], { n: puts }))); return; }
       if (pg.id === 'end') return;   // (the count comes with the end of the game)
       if (r.r === 'stun') { ng(L.wrong[0].replace(/<[^>]+>/g, '').split(/[。.!！]/)[0]); later(() => { if (step === s0 && !played) setPage(); }, 1400); }

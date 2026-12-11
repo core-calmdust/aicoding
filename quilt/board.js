@@ -59,16 +59,40 @@ function weaveTile(dark) {
   return (_weave[k] = cv);
 }
 function weave(g, T, x, y, w, h) { const t = weaveTile(T.dark); if (!t) return; const p = g.createPattern(t, 'repeat'); if (!p) return; g.fillStyle = p; g.fillRect(x, y, w, h); }
-// a running stitch along a line: short threads with a little shadow, each a touch different in length (sewn by hand)
+// a running stitch along a line, sewn by hand: each stitch a little different in length, thickness and gap, the twist of the
+// cotton showing across it, a sheen along its top, and the needle holes at its ends with the cloth dimpled round them
 function stitches(g, x1, y1, x2, y2, step, len, col, lw, R, dark) {
-  const L = Math.hypot(x2 - x1, y2 - y1); if (!(L > 1)) return; const ux = (x2 - x1) / L, uy = (y2 - y1) / L, segs = [];
-  for (let d = step * .35 + R() * step * .2; d < L - len * .4; d += step) { const l = len * (.82 + R() * .3), j = (R() - .5) * lw * .5;
-    segs.push([x1 + ux * d - uy * j, y1 + uy * d + ux * j, x1 + ux * Math.min(L, d + l) - uy * j, y1 + uy * Math.min(L, d + l) + ux * j]); }
+  const L = Math.hypot(x2 - x1, y2 - y1); if (!(L > 1)) return; const ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux, segs = [];
+  for (let d = step * .3 + R() * step * .25; d < L - len * .4;) { const l = len * (.78 + R() * .38), j = (R() - .5) * lw * .55, w = lw * (.86 + R() * .3);
+    const a = (R() - .5) * .12, cx = Math.cos(a), sx = Math.sin(a), vx = ux * cx - uy * sx, vy = uy * cx + ux * sx;   // a stitch is never quite straight on
+    const px = x1 + ux * d + nx * j, py = y1 + uy * d + ny * j, e = Math.min(l, L - d);
+    segs.push([px, py, px + vx * e, py + vy * e, w, vx, vy]); d += e + step - len + (R() - .5) * step * .22; }
   g.lineCap = 'round';
-  g.strokeStyle = dark ? 'rgba(0,0,0,.45)' : 'rgba(60,36,20,.3)'; g.lineWidth = lw * 1.15;
-  g.beginPath(); segs.forEach(s => { g.moveTo(s[0] + lw * .35, s[1] + lw * .55); g.lineTo(s[2] + lw * .35, s[3] + lw * .55); }); g.stroke();
-  g.strokeStyle = col; g.lineWidth = lw;
-  g.beginPath(); segs.forEach(s => { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); }); g.stroke();
+  // the cloth dimpled where the needle went in and came out
+  g.fillStyle = dark ? 'rgba(0,0,10,.18)' : 'rgba(80,48,26,.09)';
+  g.beginPath(); segs.forEach(s => [[s[0], s[1]], [s[2], s[3]]].forEach(([x, y]) => { g.moveTo(x + s[4] * .95, y); g.arc(x, y, s[4] * .95, 0, 6.3); })); g.fill();
+  // the shadow the thread throws on the cloth
+  g.strokeStyle = dark ? 'rgba(0,0,0,.42)' : 'rgba(60,36,20,.26)';
+  segs.forEach(s => { g.lineWidth = s[4] * 1.1; g.beginPath(); g.moveTo(s[0] + s[4] * .3, s[1] + s[4] * .55); g.lineTo(s[2] + s[4] * .3, s[3] + s[4] * .55); g.stroke(); });
+  // the needle holes: a dark speck just past each end
+  g.fillStyle = dark ? 'rgba(0,0,6,.6)' : 'rgba(52,30,16,.38)';
+  g.beginPath(); segs.forEach(s => { const r = s[4] * .24;
+    g.moveTo(s[0] - s[5] * s[4] * .55 + r, s[1] - s[6] * s[4] * .55); g.arc(s[0] - s[5] * s[4] * .55, s[1] - s[6] * s[4] * .55, r, 0, 6.3);
+    g.moveTo(s[2] + s[5] * s[4] * .55 + r, s[3] + s[6] * s[4] * .55); g.arc(s[2] + s[5] * s[4] * .55, s[3] + s[6] * s[4] * .55, r, 0, 6.3); }); g.fill();
+  // the thread
+  g.strokeStyle = col;
+  segs.forEach(s => { g.lineWidth = s[4]; g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); g.stroke(); });
+  if (lw < 1.6) return;   // small boards: the plain thread is all that reads
+  // the twist of the strands: short slanted grooves across the thread
+  g.strokeStyle = dark ? 'rgba(0,0,12,.22)' : 'rgba(70,40,20,.17)'; g.lineCap = 'butt';
+  g.beginPath(); segs.forEach(s => { const w = s[4], l = Math.hypot(s[2] - s[0], s[3] - s[1]), k = Math.max(1, Math.round(l / (w * 1.2)));
+    for (let t = 1; t < k; t++) { const f = t / k, cx = s[0] + (s[2] - s[0]) * f, cy = s[1] + (s[3] - s[1]) * f, qx = -s[6], qy = s[5];
+      g.moveTo(cx - s[5] * w * .32 + qx * w * .42, cy - s[6] * w * .32 + qy * w * .42); g.lineTo(cx + s[5] * w * .32 - qx * w * .42, cy + s[6] * w * .32 - qy * w * .42); } });
+  g.lineWidth = Math.max(.6, lw * .2); g.stroke();
+  // the sheen along the top of the cotton
+  g.lineCap = 'round'; g.strokeStyle = dark ? 'rgba(255,255,255,.3)' : 'rgba(255,253,246,.6)'; g.lineWidth = Math.max(.6, lw * .26);
+  g.beginPath(); segs.forEach(s => { const w = s[4], ox = s[6] * w * .2, oy = -s[5] * w * .2;
+    g.moveTo(s[0] + (s[2] - s[0]) * .2 + ox, s[1] + (s[3] - s[1]) * .2 + oy); g.lineTo(s[0] + (s[2] - s[0]) * .62 + ox, s[1] + (s[3] - s[1]) * .62 + oy); }); g.stroke();
 }
 // one patch's fabric (its colour and print), painted over its box; the caller clips it to its cells
 function paintFabric(g, C, T, f, x0, y0, w, h, cell, R) {
@@ -221,10 +245,18 @@ function paintQuilt(g, P, T, x0, y0, c, seed, o) {
     if (y + 1 < n && P.reg[i] !== P.reg[i + n]) seams.push([x0 + x * c, y0 + (y + 1) * c, x0 + (x + 1) * c, y0 + (y + 1) * c]); }
   g.lineCap = 'round';
   if (!o.mini) { g.strokeStyle = dk ? 'rgba(0,0,8,.3)' : 'rgba(70,42,22,.14)'; g.lineWidth = c * .13; g.beginPath(); seams.forEach(s => { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); }); g.stroke(); }
-  g.strokeStyle = dk ? 'rgba(0,0,8,.62)' : rgb(mix(C.seam, [40, 25, 15], .35), .85); g.lineWidth = o.mini ? Math.max(1, c * .1) : Math.max(2, c * .06);
-  g.beginPath(); seams.forEach(s => { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); }); g.stroke();
+  // the seam itself: the two cloths pressed together, a crease that wanders a little, and a light lip where each cloth rolls into it
+  const Rs = prng(seed + 9), wob = s => { const v = s[0] === s[2], k = 5, pts = [];
+    for (let t = 0; t <= k; t++) { const f = t / k, j = t && t < k ? (Rs() - .5) * c * .018 : 0; pts.push([s[0] + (s[2] - s[0]) * f + (v ? j : 0), s[1] + (s[3] - s[1]) * f + (v ? 0 : j)]); } return pts; };
+  const lines = seams.map(wob), path = (dx, dy) => { g.beginPath(); lines.forEach(p => p.forEach(([x, y], t) => t ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy))); };
+  g.lineJoin = 'round';
+  if (!o.mini) { g.strokeStyle = dk ? 'rgba(255,255,255,.08)' : 'rgba(255,250,238,.42)'; g.lineWidth = Math.max(1, c * .022);
+    [-1, 1].forEach(sd => { g.beginPath(); seams.forEach((s, n) => { const v = s[0] === s[2], o2 = sd * c * .042; lines[n].forEach(([x, y], t) => t ? g.lineTo(x + (v ? o2 : 0), y + (v ? 0 : o2)) : g.moveTo(x + (v ? o2 : 0), y + (v ? 0 : o2))); }); g.stroke(); }); }
+  g.strokeStyle = dk ? 'rgba(0,0,8,.55)' : rgb(mix(C.seam, [40, 25, 15], .35), .74); g.lineWidth = o.mini ? Math.max(1, c * .1) : Math.max(1.6, c * .046);
+  path(0, 0); g.stroke();
+  if (!o.mini) { g.strokeStyle = dk ? 'rgba(0,0,6,.45)' : 'rgba(50,28,14,.3)'; g.lineWidth = Math.max(.8, c * .014); path(0, 0); g.stroke(); }
   if (!o.mini) {
-    const th = rgb(C.seam, .95), lw = Math.max(1.1, c * .04), st = Math.max(4, c * .17), sl = Math.max(2.4, c * .1), off = c * .1, R2 = prng(seed + 5);
+    const th = rgb(dk ? C.seam : mix(C.seam, [255, 246, 228], .12), .97), lw = Math.max(1.1, c * .048), st = Math.max(4.5, c * .2), sl = Math.max(2.6, c * .115), off = c * .1, R2 = prng(seed + 5);
     seams.forEach(s => { const v = s[0] === s[2], dx = v ? off : 0, dy = v ? 0 : off;
       stitches(g, s[0] - dx, s[1] - dy, s[2] - dx, s[3] - dy, st, sl, th, lw, R2, dk); stitches(g, s[0] + dx, s[1] + dy, s[2] + dx, s[3] + dy, st, sl, th, lw, R2, dk); });
     // the binding's own line of stitches, and the shade where the quilt meets it

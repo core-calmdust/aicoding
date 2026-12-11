@@ -1,24 +1,29 @@
 #!/usr/bin/env node
-/* アルケルケの3D盤（atlas/models/alquerque.js）の盤面の絵を KTX2（GPU圧縮）にする（2026-12-11）。
-   入力: alquerque/img/3d-<look>-{c,n,r}.webp（2048）と -h.webp（1024、スマホ）— gen_alq3d.py が作る
-   出力: alquerque/img/k/<look>-{c,n,r}.ktx2 と <look>-{c,n,r}-h.ktx2（ETC1S・ミップマップ込み・上下反転。色は sRGB、法線は isNormalMap）
-   使い方: node alquerque/tools/bake_alq_ktx2.js [look ...]   （npm で ktx2-encoder を一時フォルダに。Python の Pillow で WebP を開く）
+/* アルケルケの3D盤（atlas/models/alquerque.js）の盤面の絵を KTX2（GPU圧縮、ETC1S）にする（2026-12-11、同日 PC を 4096 に）。
+   入力: PC の色・法線は /tmp/alq-src/3d-<look>-{c,n}.png（4096、gen_alq3d.py が ALQ_RES=2 で書く。場所は環境変数 ALQ_SRC）、
+         PC の粗さは alquerque/img/3d-<look>-r.webp（2048）、スマホは 3d-<look>-{c,n,r}-h.webp（1024）— どれも gen_alq3d.py が作る
+   出力: alquerque/img/k/<look>-{c,n,r}.ktx2（PC）と <look>-{c,n,r}-h.ktx2（スマホ）。ミップマップ込み・上下反転。色は sRGB、法線は normal_map
+   エンコーダ: Basis Universal のコマンド basisu（npm の ktx2-encoder の WASM は約1200万画素までで 4096 を扱えない）。
+     ない時は git clone https://github.com/BinomialLLC/basis_universal /tmp/bu && cd /tmp/bu && mkdir build && cd build && cmake .. && make basisu
+     （できた /tmp/bu/bin/basisu を使う。別の場所なら環境変数 BASISU）
+   使い方: node alquerque/tools/bake_alq_ktx2.js [look ...]
    盤面の絵を作り直したら、これも回して models/alquerque.js の KV を上げる。 */
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), IMG = path.join(ROOT, 'alquerque/img'), OUT = path.join(IMG, 'k');
-const tmp = path.join(os.tmpdir(), 'ktx2-encoder-0.6');
-if (!fs.existsSync(path.join(tmp, 'node_modules/ktx2-encoder/package.json'))) { fs.mkdirSync(tmp, { recursive: true }); execFileSync('npm', ['i', '--prefix', tmp, '--no-save', '--no-package-lock', 'ktx2-encoder@0.6.0'], { stdio: 'inherit' }); }
+const SRC = process.env.ALQ_SRC || '/tmp/alq-src', BASISU = process.env.BASISU || '/tmp/bu/bin/basisu';
+if (!fs.existsSync(BASISU)) { console.error('basisu がない: ' + BASISU + '（このファイル先頭の作り方を参照）'); process.exit(1); }
 const LOOKS = process.argv.slice(2).length ? process.argv.slice(2) : ['cloister', 'alhambra', 'triangles', 'astrolabe', 'hardedge'];
 fs.mkdirSync(OUT, { recursive: true });
-(async () => {
-  const { encodeToKTX2 } = await import(path.join(tmp, 'node_modules/ktx2-encoder/dist/node/index.js'));
-  for (const look of LOOKS) for (const h of ['', '-h']) for (const k of ['c', 'n', 'r']) {
-    const f = path.join(IMG, `3d-${look}-${k}${h}.webp`), raw = path.join(os.tmpdir(), `alq-${look}-${k}${h}.raw`);
-    const dec = async () => { const r = JSON.parse(execFileSync('python3', ['-c', `import sys,json;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGBA');open(sys.argv[2],'wb').write(im.tobytes());print(json.dumps(im.size))`, f, raw]).toString()); return { data: new Uint8Array(fs.readFileSync(raw)), width: r[0], height: r[1] }; };
-    const o = { imageDecoder: dec, generateMipmap: true, isYFlip: true, isKTX2File: true, isPerceptual: k === 'c', isSetKTX2SRGBTransferFunc: k === 'c', isUASTC: false, qualityLevel: 255, compressionLevel: 2 };
-    if (k === 'n') o.isNormalMap = true;
-    const t0 = Date.now(), out = await encodeToKTX2(new Uint8Array(fs.readFileSync(f)), o);
-    fs.writeFileSync(path.join(OUT, `${look}-${k}${h}.ktx2`), out);
-    console.log(look, k + h, fs.statSync(f).size, '→', out.length, (Date.now() - t0) + 'ms');
+for (const look of LOOKS) for (const h of ['', '-h']) for (const k of ['c', 'n', 'r']) {
+  let f = !h && k !== 'r' ? path.join(SRC, `3d-${look}-${k}.png`) : path.join(IMG, `3d-${look}-${k}${h}.webp`);
+  if (!fs.existsSync(f)) { console.error('ない: ' + f); process.exit(1); }
+  if (f.endsWith('.webp')) {   // basisu does not read WebP: through a PNG
+    const p = path.join(os.tmpdir(), `alq-${look}-${k}${h}.png`);
+    execFileSync('python3', ['-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2])', f, p]); f = p;
   }
-})();
+  const out = path.join(OUT, `${look}-${k}${h}.ktx2`), t0 = Date.now();
+  const args = ['-ktx2', '-etc1s', '-q', '255', '-comp_level', '2', '-mipmap', '-y_flip', '-file', f, '-output_file', out];
+  if (k === 'c') args.push('-srgb'); else if (k === 'n') args.push('-normal_map'); else args.push('-linear');
+  execFileSync(BASISU, args, { stdio: 'ignore' });
+  console.log(look, k + h, '→', fs.statSync(out).size, (Date.now() - t0) + 'ms');
+}

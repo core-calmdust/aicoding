@@ -242,7 +242,7 @@
   }
 
   /* ---------- common renderers ---------- */
-  const R3 = new Set(['molereversi', 'liarsdice', 'vanished', 'blackhole', 'neonmirror', 'uttt', 'hearts', 'slither', 'bridge', 'chaturaji', 'domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj', 'diamond', 'cube4', 'mathcross', 'hitofude', 'golf', 'mines', 'nobiru', 'hashi', 'zeroone', 'icereversi', 'sumcross']);   // images/atlas/<id>.webp exists
+  const R3 = new Set(['quilt', 'molereversi', 'liarsdice', 'vanished', 'blackhole', 'neonmirror', 'uttt', 'hearts', 'slither', 'bridge', 'chaturaji', 'domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj', 'diamond', 'cube4', 'mathcross', 'hitofude', 'golf', 'mines', 'nobiru', 'hashi', 'zeroone', 'icereversi', 'sumcross']);   // images/atlas/<id>.webp exists
   const artSrc = g => R3.has(g.id) ? `../images/atlas/${g.id}.webp?v=30`   /* (?v: also in historia.js artOf and table3d.js — bump together) */ : `../${g.icon}`;
   const artImg = (g, extra = '') => `<img src="${artSrc(g)}" alt="" loading="lazy" decoding="async"${R3.has(g.id) ? '' : ' class="flat"'}${extra}>`;
   const g3 = g => `<span class="g3" style="--c:${g.color}">${artImg(g)}</span>`;
@@ -694,7 +694,7 @@
     backgammon: ['die', 'bgChecker'], checkers: ['king'], solitaire: ['card'], baccarat: ['cardH'], poker: ['chip'], ugolki: ['gzhel', 'gzhelB'], ur: ['urPiece'],
     connect4: ['c4'], agon: ['agonQueen'], fanorona: ['woodBall'], tafl: ['taflKing'], mancala: ['gem', 'gem2'], sudoku: ['tile'], samegame: ['block'],
     alquerque: ['coin'], hex: ['hexRed'], jailbreak: ['key'], dots: ['dotBar'], morris: ['checker'] };
-  ['speedsudoku', 'mathcross', 'slither', 'hitofude', 'mines', 'nobiru', 'hashi', 'zeroone', 'cube4', 'blackhole', 'neonmirror', 'vanished', 'hitblow', 'peg', 'diamond',
+  ['speedsudoku', 'mathcross', 'slither', 'hitofude', 'mines', 'nobiru', 'hashi', 'quilt', 'zeroone', 'cube4', 'blackhole', 'neonmirror', 'vanished', 'hitblow', 'peg', 'diamond',
     'konane', 'patolli', 'senet', 'latrunculi', 'chaturaji', 'amazons', 'breakthrough', 'uttt', 'foxgeese', 'domino', 'golf', 'icereversi', 'molereversi', 'ludo', 'carrom',
     'crokinole', 'hockey', 'botao', 'blackjack', 'guandan', 'hearts', 'liarsdice', 'bridge', 'hanafuda', 'riichi', 'gbmj', 'shanghai'].forEach(id => { PROP_ART[id] = [id]; });
   const PROPS = (() => {   // [piece image, game, x%, y%, width px, rotation] — dealt once per page load (a redraw keeps the same pieces)
