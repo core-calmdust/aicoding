@@ -3,8 +3,9 @@ name: icon render tmp
 on:
   push:
     branches: [icon-render-tmp]
+    paths: [tools/icon-render-tmp.mjs, .github/workflows/icon-render-tmp.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -17,5 +18,6 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 2
           CHROME=$(command -v google-chrome || command -v chromium) node tools/icon-render-tmp.mjs
-      - uses: actions/upload-artifact@v4
-        with: { name: icons, path: out/ }
+      - run: |
+          git config user.name icon-render && git config user.email icon-render@users.noreply.github.com
+          git add out && git commit -m "一時：描画結果" && git push origin HEAD:icon-render-tmp
