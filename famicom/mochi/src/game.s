@@ -268,7 +268,7 @@ burst_at:
   sta t0
   lda #FX_BURST
   bne fx_new
-puff_at:                  ; at most 2 dust puffs at once (sprites per line)
+puff_at:                  ; one dust puff at a time: it shares Pyon's lines (2 sprites of the 8)
   sta t0
   stx t2
   lda #0
@@ -286,7 +286,7 @@ puff_at:                  ; at most 2 dust puffs at once (sprites per line)
   bpl @pc
   ldx t2
   lda t1
-  cmp #2
+  cmp #1
   bcc :+
   rts
 : lda #FX_PUFF
@@ -1015,6 +1015,7 @@ item_step:
   rts
 
 ; ---------------- Kurobane, the tengu ----------------
+DAR_MAX = 2
 tengu_step:
   inc tg_t
   lda dg_left
@@ -1043,7 +1044,24 @@ tengu_step:
   ora tg_next+1
   bne @r
 @wind:
-  lda #TG_WIND
+  ; at most DAR_MAX darumas about: more of them on one floor than the 8-a-line sprites can show only flicker
+  ; (the arcade lets them pile up); full, the tengu waits another second
+  ldy #0
+  ldx #NA-1
+: lda e_type,x
+  cmp #A_DARUMA
+  bne :+
+  iny
+: dex
+  bpl :--
+  cpy #DAR_MAX
+  bcc :+
+  lda #60
+  sta tg_next
+  lda #0
+  sta tg_next+1
+  rts
+: lda #TG_WIND
   sta tg_st
   lda #0
   sta tg_t
