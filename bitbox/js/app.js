@@ -37,13 +37,27 @@ $('optCrt').onclick = () => { SET.crt = !SET.crt; saveSet(); applySet(); };
 
 /* ---------------- sound ---------------- */
 Chip.defineBank(MochiMusic.insts); Chip.addSongs(MochiMusic.songs); Chip.addSfx(MochiMusic.sfx);
+// The chip is made as the page opens, so the title song (the OP) starts at once where the browser lets a page play
+// sound by itself (e.g. Chrome after a click on this site). Elsewhere the browser holds the audio until the first
+// click / tap / key: the title song is already queued, so it starts on that very first touch, and until then a line
+// under the start hint says so (こあ 2026-12-11「ゲームを読み込んだときにOP曲が流れない」).
 let audioOn = false;
+function sndLive() { return !!(Chip.ctx && Chip.ctx.state === 'running'); }
+Chip.init().then(ok => {
+  if (!ok) return; applySet();
+  if (!game.playing() && !Chip.cur) Chip.play('title');
+  Chip.ctx.addEventListener('statechange', hint);
+  if (document.hidden || !document.hasFocus()) { away = true; Chip.ctx.suspend(); }
+  hint();
+});
 function unlock() {
-  if (audioOn) { away = false; Chip.resume(); return; }
-  audioOn = true;
-  Chip.init().then(ok => { if (!ok) return; applySet(); if (document.hidden || !document.hasFocus()) { away = true; Chip.ctx.suspend(); } else Chip.resume(); if (!game.playing()) Chip.play('title'); });
+  away = false; Chip.resume();
+  if (audioOn) return; audioOn = true;
+  if (Chip.ready && !game.playing() && !Chip.cur) Chip.play('title');
+  setTimeout(hint, 50);
 }
 addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
+['touchend', 'click'].forEach(t => addEventListener(t, unlock, { capture: true }));   // iOS Safari counts these, not pointerdown, as the gesture that may start audio
 // no sound while the window is not in front (another window, another tab, the phone's home screen): the game loop is
 // already frozen by shared/focusgate.js, and the chip runs on the audio thread, so it is silenced here
 let away = false;
@@ -159,6 +173,7 @@ function hint() {
   const show = !game.playing() && !ovKind;
   el.hidden = !show; if (!show) return;
   el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
+  if (Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
   el.style.bottom = (isTouch() && innerHeight > innerWidth ? Math.max(12, innerHeight * 0.03) + 200 : 24) + 'px';
 }
 addEventListener('resize', () => { if (has3d) Cab.resize(); placeScreen(); hint(); });
