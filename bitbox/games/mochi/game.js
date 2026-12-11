@@ -237,16 +237,17 @@ const G = {
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0, page: 0 }; },
   // NORMAL and ARCADE keep separate tables (こあ 2026-12-11「アーケードモードとNORMALはスコアを分けて」)
-  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : RECKEY; },
+  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
   scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'PYN', s: 30000 }, { n: 'KRB', s: 25000 }, { n: 'MOC', s: 20000 }, { n: 'DNG', s: 15000 }, { n: 'USA', s: 10000 }, { n: 'TSK', s: 8000 }, { n: 'KAG', s: 6000 }, { n: 'NYA', s: 4000 }, { n: 'BIT', s: 2000 }, { n: 'BOX', s: 1000 }]; },
   hi(gm) { return this.scores(gm)[0].s; },
   // NORMAL has continues, a limited stock that grows with the number of games played; ARCADE has none (こあ 2026-12-11)
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },   // at most 2 (こあ 2026-12-11「コンティニューは最大2回まで」)
-  selectMode() { const r = BB.load(); this.S = { mode: 'select', t: 0, sel: r.gm && r.gm[RECKEY] === 'arcade' ? 1 : 0 }; },
+  // EASY for people who rarely play games (こあ 2026-12-11「普段ゲームをやらない人向けのイージーモード。1周エンド」)
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, sel: g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
   newGame(gm) {
-    gm = gm === 'arcade' ? 'arcade' : 'normal';
+    gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : this.contStock(), conts: 0 };
+    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: gm === 'easy' ? 5 : 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 99 : this.contStock(), conts: 0 };
     this.S = S; this.loadStage(true);
     S.mode = 'opening'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('palace');
   },
@@ -263,7 +264,9 @@ const G = {
   resetActors() {
     const S = this.S, L = this.L;
     S.P = Ph.newPlayer(L); S.P.inv = 100;   // a short blink of safety at the start of a life
-    S.en = L.spawns.map((s, i) => ({ id: i, type: s.type, x: s.x, y: s.y, dir: s.dir, st: s.type === 'crow' || s.type === 'oni' ? 'wait' : 'walk', t: 0, vx: 0, vy: 0, home: { x: s.x, y: s.y }, wait: s.type === 'crow' ? 240 : s.type === 'oni' ? Math.round((480 + i * 300) / this.oniHaste()) : 0 }));   // the oni come in after a while, one by one
+    // EASY: every other small yokai of each kind stays home (fewer chasers)
+    const seen = {}, spawns = S.gm === 'easy' ? L.spawns.filter(s => s.type === 'oni' || s.type === 'crow' || (seen[s.type] = (seen[s.type] || 0) + 1) % 2 === 1) : L.spawns;
+    S.en = spawns.map((s, i) => ({ id: i, type: s.type, x: s.x, y: s.y, dir: s.dir, st: s.type === 'crow' || s.type === 'oni' ? 'wait' : 'walk', t: 0, vx: 0, vy: 0, home: { x: s.x, y: s.y }, wait: s.type === 'crow' ? 240 : s.type === 'oni' ? Math.round((480 + i * 300) / this.oniHaste()) : 0 }));   // the oni come in after a while, one by one
     // later rounds bring more of them (こあ 2026-12-11「周回の難易度はもっと上げて良い・敵を増やしても良い」): from the tengu's perch, the extra oni from an oni door
     const oni = L.spawns.find(s => s.type === 'oni'), extra = EXTRA.slice(0, Math.max(0, S.round - 1));
     // ARCADE only: the kasa-obake (one from the start of every stage, two from round 3) — こあ「アーケードは専用のちょっと厄介な敵」
@@ -273,8 +276,9 @@ const G = {
     S.tengu = { st: 'idle', t: 0, next: 120, side: 1 }; S.onibi = null; S.over = 0; S.dieT = 0; S.clearT = 0; S.frame = S.frame || 0;
   },
   // round speed-up: 1.00 / 1.28 / 1.56 / 1.84 / 2.10 (was +0.18 a round up to 1.6; こあ「周回の難易度上昇はもっと上げて良い」)
-  spd() { return Math.min(2.1, 1 + (this.S.round - 1) * 0.28); },
-  oniHaste() { return 1 + (this.S.round - 1) * 0.2; },
+  spd() { return this.S.gm === 'easy' ? 0.72 : Math.min(2.1, 1 + (this.S.round - 1) * 0.28); },   // EASY: slower yokai, rarer daruma
+  oniHaste() { return this.S.gm === 'easy' ? 0.8 : 1 + (this.S.round - 1) * 0.2; },
+  powT() { return this.S.gm === 'easy' ? POW_T * 1.5 : POW_T; },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
     if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 30000 : 50000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
@@ -287,7 +291,7 @@ const G = {
     if (S.mode === 'entry') return this.stepEntry();
     if (S.mode === 'select') return this.stepSelect();
     if (S.mode === 'continue') return this.stepContinue();
-    if (S.mode === 'gameover') { if (S.t > 300 || (S.t > 60 && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
+    if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     if (S.mode === 'opening' || S.mode === 'ending' || S.mode === 'eserve' || S.mode === 'etear') return this.stepStory();
     if (S.bon) return this.stepBonus();
     const L = this.L;
@@ -314,7 +318,7 @@ const G = {
     // the fan: an item on the board, good for POW_T frames
     L.fans.forEach((f, i) => {
       if (S.fanGot[i]) return;
-      if (Ph.canTake(L, P, f.x, f.y, 9, 18)) { S.fanGot[i] = 1; S.pow = POW_T; S.gcd = 0; Chip.sfx('oneup'); this.sparkle(f.x, f.y - 8, 10); S.pops.push({ x: f.x, y: f.y - 20, t: 60, n: 'FAN!', c: 'x' }); }
+      if (Ph.canTake(L, P, f.x, f.y, 9, 18)) { S.fanGot[i] = 1; S.pow = this.powT(); S.gcd = 0; Chip.sfx('oneup'); this.sparkle(f.x, f.y - 8, 10); S.pops.push({ x: f.x, y: f.y - 20, t: 60, n: 'FAN!', c: 'x' }); }
     });
     if (S.pow > 0) { S.pow--; if (S.pow < 120 && S.pow % 30 === 0) Chip.sfx('tick'); if (S.pow === 0) Chip.sfx('bonk'); }
     if (S.gcd > 0) S.gcd--;
@@ -597,8 +601,9 @@ const G = {
   },
   stepSelect() {
     const S = this.S;
-    if (IN.p('u') || IN.p('d') || IN.p('l') || IN.p('r')) { S.sel ^= 1; Chip.sfx('move'); }
-    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); this.newGame(S.sel ? 'arcade' : 'normal'); if (this.onStart) this.onStart(); }
+    if (IN.p('u') || IN.p('l')) { S.sel = (S.sel + 2) % 3; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('r')) { S.sel = (S.sel + 1) % 3; Chip.sfx('move'); }
+    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); this.newGame(['easy', 'normal', 'arcade'][S.sel]); if (this.onStart) this.onStart(); }
   },
   // CONTINUE? 9..0 with a YES / NO choice (こあ 2026-12-11「YES NOの選択肢型に」): left/right moves, A/START decides;
   // YES goes on from this stage with 3 lives and the score back to 0; NO or the count running out ends the game
@@ -607,7 +612,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return; }
+      if (S.cs === 0) { if (S.gm !== 'easy') S.cont--; S.conts++; S.lives = S.gm === 'easy' ? 5 : 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 61; Chip.sfx('select'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 61; return; }
@@ -617,7 +622,7 @@ const G = {
   startBonus() {
     const S = this.S; this.L = Ph.makeLevel(BONUS);
     const dango = []; for (const [y, ...xs] of BONUS.rows) for (const x of xs) dango.push({ x, y, got: false });
-    S.bon = { t: BONUS.time, n: 0, res: null, lv: 0, aT: -99, sink: 0, best: 0, dango, pads: BONUS.pads.map(([x0, x1, c, k]) => ({ x0, x1, c, k, d: 0, v: 0 })) };
+    S.bon = { t: S.gm === 'easy' ? BONUS.time * 1.5 : BONUS.time, n: 0, res: null, lv: 0, aT: -99, sink: 0, best: 0, dango, pads: BONUS.pads.map(([x0, x1, c, k]) => ({ x0, x1, c, k, d: 0, v: 0 })) };
     S.P = { x: 160, y: BONUS.top, vx: 0, vy: 0, face: 1, st: 'sink', fanT: 0, inv: 0 };
     S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
     S.mode = 'bintro'; S.t = 0;
@@ -641,7 +646,10 @@ const G = {
     if (S.mode === 'bend') {
       if (B.res === 'miss') { P.y += 0.25; }
       else if (P.st === 'air') this.bonusMove(false);
-      if (S.t > 260 || (S.t > 90 && (IN.p('a') || IN.p('st')))) { S.bon = null; S.round++; S.stage = 0; this.loadStage(true); return; }
+      if (S.t > 260 || (S.t > 90 && (IN.p('a') || IN.p('st')))) {
+        if (S.gm === 'easy') { S.bon = null; S.fin = true; S.mode = 'gameover'; S.t = 0; Chip.play('allclear'); return; }   // EASY ends after one round
+        S.bon = null; S.round++; S.stage = 0; this.loadStage(true); return;
+      }
       this.stepFx(); return;
     }
     if (IN.p('a')) B.aT = S.frame;
@@ -668,7 +676,7 @@ const G = {
       if (live && IN.p('a')) B.aT = S.frame;
       if (B.sink >= 9) {
         // A pressed while sinking (or just before touching down): one step higher; DOWN: the smallest; otherwise one step lower
-        const good = live && S.frame - B.aT <= 10;
+        const good = live && S.frame - B.aT <= (S.gm === 'easy' ? 16 : 10);
         if (good) { B.lv = Math.min(3, B.lv + 1); Chip.sfx('spring'); this.sparkle(P.x, P.y - 4, 8); S.pops.push({ x: P.x, y: P.y - 18, t: 40, n: B.lv === 3 ? 'MAX!' : 'NICE!', c: B.lv === 3 ? 'm' : 'x' }); }
         else { B.lv = live && IN.h('d') ? 0 : Math.max(0, B.lv - 1); Chip.sfx('jump'); }
         B.aT = -99; P.st = 'air'; P.vy = -BONUS.bounce[B.lv]; P.y = BONUS.top;
@@ -785,7 +793,7 @@ const G = {
   stepAttract() {
     const S = this.S;
     const len = S.mode === 'title' ? 600 : 420;
-    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = (this.boardTurn = (this.boardTurn || 0) + 1) % 2 ? 'normal' : 'arcade'; }
+    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = ['normal', 'arcade', 'easy'][(this.boardTurn = (this.boardTurn || 0) + 1) % 3]; }
   },
   // particles
   dust(x, y, n) { for (let i = 0; i < n; i++) this.S.fx.push({ k: 'dust', x: x + (i - n / 2) * 3, y: y - 1, vx: (i - n / 2) * 0.25, vy: -0.3 - Math.random() * 0.3, t: 16 }); },
@@ -887,28 +895,29 @@ const G = {
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.mode === 'clear') { if (S.t > 30) this.banner('STAGE CLEAR!', 'm', -16); if (S.t > 150) { D.text('BONUS ' + D.num(S.bonus, 4), 160, 136, '7', { a: 'c' }); } }
-    if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    if (S.mode === 'gameover' && S.fin) { D.rect(0, 0, 320, 240, '0'); for (let i = 0; i < 60; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 240; if (((S.t >> 4) + i) % 7) D.px(x, y, i % 3 ? '3' : '5'); } D.spr('moon', 128, 40, { s: 4 }); D.spr((S.t >> 4) & 1 ? 'py_cheer' : 'py_stand', 144, 116, { s: 2 }); this.banner('THE END', 'm', 54); D.text('THANK YOU FOR PLAYING!', 160, 196, 'x', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 210, '7', { a: 'c' }); }
+    else if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
     if (S.mode === 'continue') {
       const n = Math.max(0, 9 - Math.floor(S.t / 60));
       D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'm');
       D.text('CONTINUE?', 160, 84, 'm', { a: 'c', s: 2 });
       D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-      D.text('CREDIT ' + S.cont, 160, 132, 'x', { a: 'c' });
+      D.text(S.gm === 'easy' ? 'CREDIT FREE' : 'CREDIT ' + S.cont, 160, 132, 'x', { a: 'c' });
       const cs = S.cs || 0;
       [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
     }
   },
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
-    D.text('SELECT MODE', 160, 30, 'm', { a: 'c', s: 2 });
-    const rows = [['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', '+ KASA-OBAKE']];
+    D.text('SELECT MODE', 160, 22, 'm', { a: 'c', s: 2 });
+    const rows = [['EASY', '5 LIVES - FREE CONTINUE', 'GENTLE YOKAI - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', '+ KASA-OBAKE']];
     rows.forEach((r, i) => {
-      const y = 70 + i * 60, on = S.sel === i;
+      const y = 46 + i * 52, on = S.sel === i;
       D.rect(48, y, 224, 46, on ? '2' : '0'); D.frame(48, y, 224, 46, on ? 'm' : '9');
       if (on && (t >> 4) & 1) D.spr('py_cheer', 58, y + 15); else if (on) D.spr('py_stand', 58, y + 15);
       D.text(r[0], 84, y + 8, on ? 'm' : '8', { s: 2 }); D.text(r[1], 84, y + 26, on ? 'x' : '9'); D.text(r[2], 84, y + 36, on ? '7' : '9');
     });
-    D.text('A / START = GO', 160, 206, '8', { a: 'c' });
+    D.text('A / START = GO', 160, 212, '8', { a: 'c' });
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
   drawDynTiles() {
@@ -1001,7 +1010,7 @@ const G = {
     if (S.pow > 0 && P.fanT <= 0 && P.st !== 'lad' && P.st !== 'pole' && (S.pow > 120 || (S.frame >> 2) & 1)) D.spr('fan_ico', P.x - (P.face > 0 ? 11 : -3), P.y - 15);
     // a small fan meter over her head, cyan → yellow → red as it runs out (こあ 2026-12-11「うちわのメーターはプレイヤーの頭上にも、小さめで色が変わる」)
     if (S.pow > 0) {
-      const k = S.pow / POW_T, c = k > 0.5 ? 'x' : k > 0.2 ? 'm' : 'p', bx = Math.round(P.x) - 7, by = Math.round(P.y) - 21;
+      const k = S.pow / this.powT(), c = k > 0.5 ? 'x' : k > 0.2 ? 'm' : 'p', bx = Math.round(P.x) - 7, by = Math.round(P.y) - 21;
       if (k > 0.2 || (S.frame >> 2) & 1) { D.rect(bx, by, 14, 4, '1'); D.rect(bx + 1, by + 1, 12, 2, '2'); D.rect(bx + 1, by + 1, Math.max(1, Math.ceil(12 * k)), 2, c); }
     }
   },
@@ -1012,7 +1021,7 @@ const G = {
     D.text(D.num(S.score), 8, 8, '7');
     D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' });
     D.text('BONUS', 312, 0, 'p', { a: 'r' }); D.text(D.num(S.bonus, 4), 312, 8, S.bonus <= 1000 && (S.frame >> 4) & 1 ? 'p' : '7', { a: 'r' });
-    if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 32, 4, '1'); D.rect(74, 10, Math.ceil(32 * S.pow / POW_T), 4, S.pow / POW_T > 0.5 ? 'x' : S.pow / POW_T > 0.2 ? 'm' : 'p'); }
+    if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 32, 4, '1'); const pk = S.pow / this.powT(); D.rect(74, 10, Math.ceil(32 * pk), 4, pk > 0.5 ? 'x' : pk > 0.2 ? 'm' : 'p'); }
     D.text((S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 240, 8, 'm', { a: 'r' });
   },
   drawIntro() {
@@ -1145,7 +1154,7 @@ const G = {
       if (t > 220) { D.text('GET THE FAN - B = GUST', 160, 212, 'm', { a: 'c' }); D.text('200  400  800  1600  3200', 160, 224, '7', { a: 'c' }); }
     } else {
       const bd = S.board || 'normal';
-      D.text('BEST 10', 160, 8, 'm', { a: 'c', s: 2 }); D.text(bd === 'arcade' ? 'ARCADE' : 'NORMAL', 160, 28, bd === 'arcade' ? 'p' : 'x', { a: 'c' });
+      D.text('BEST 10', 160, 8, 'm', { a: 'c', s: 2 }); D.text(bd.toUpperCase(), 160, 28, bd === 'arcade' ? 'p' : bd === 'easy' ? 'C' : 'x', { a: 'c' });
       this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
     }
   },
