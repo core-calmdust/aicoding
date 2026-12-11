@@ -31,70 +31,54 @@ const SC_ORDER = ['mint', 'sky', 'peach', 'lilac', 'dusk', 'sand'];
 const sceneOf = g => SC_ORDER[Math.floor((g | 0) / 10) % SC_ORDER.length];
 const colOf = {}; for (const k in SCENES) { colOf[k] = {}; for (const c in SCENES[k]) if (typeof SCENES[k][c] === 'string' && SCENES[k][c][0] === '#') colOf[k][c] = hex(SCENES[k][c]); }
 
-// the tray (2026-12-11 ユーザー「盤のデザインをもっとしっかりしたものにしてほしい」「丸の位置がおかしい盤がある」): a painted wooden
-// frame in a deeper tone of the scene round a recessed well; the cells are shallow sockets in the well, the digits thick blocks set in
-// them, and the lines' lights small sockets in the frame's own rail (right and below), inside the board, not floating beside it.
-// Sizes in cells: RIM the frame left and above the grid, GUT the rail right and below it (the lights sit in its middle), WM the
-// well's margin round the grid, SHX / SHY the room the shadow takes.
+// the panel (2026-12-11 ユーザー「盤のデザインをもっとしっかりしたものにしてほしい」「丸の位置がおかしい盤がある」, then
+// 「もっとデジタルっぽい方がいい」): a dark display panel in a deep tone of the scene — a bezel round a recessed screen; the cells are
+// crisp dark squares on the screen, the digits lit tiles (a given glows solid, a placed one is an outlined tile with a glowing digit),
+// and the lines' lights small LEDs in the bezel's own rail (right and below), inside the board, not floating beside it.
+// Sizes in cells: RIM the bezel left and above the grid, GUT the rail right and below it (the LEDs sit in its middle), WM the
+// screen's margin round the grid, SHX / SHY the room the shadow takes.
 const RIM = .18, GUT = .5, WM = .07, LC = (WM + GUT) / 2, SHX = .04, SHY = .16;
-for (const k in colOf) { const C = colOf[k]; C.fr = mix(mix(C.line, C.zi, .24), [200, 164, 118], .3); C.frD = mix(C.fr, [52, 36, 22], .34); C.well = mix(C.board, C.line, .3); C.sock = mix(C.empty, C.line, .5); }
-// the wood's grain: soft streaks and specks on a 256 px tile, made once and laid over the frame as a pattern
-let grainCv = null;
-function grainOf(g) {
-  if (!grainCv) {
-    const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const q = c.getContext('2d'), R = prng(20261211);
-    for (let i = 0; i < 64; i++) {
-      const y0 = R() * S, a = .025 + R() * .05, dark = R() < .7, amp = 1 + R() * 5, ph = R() * 6.28, f = (1 + (R() * 3 | 0)) * Math.PI * 2 / S;
-      q.strokeStyle = dark ? `rgba(80,52,24,${a.toFixed(3)})` : `rgba(255,250,240,${(a * 1.6).toFixed(3)})`; q.lineWidth = .5 + R() * 1.8;
-      for (const dy of [-S, 0, S]) { q.beginPath(); for (let x = 0; x <= S; x += 8) { const y = y0 + dy + Math.sin(x * f + ph) * amp + Math.sin(x * f * 3 + ph * 2) * amp * .3; x ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke(); }
-    }
-    for (let i = 0; i < 1400; i++) { q.fillStyle = R() < .6 ? `rgba(70,45,20,${(.03 + R() * .05).toFixed(3)})` : `rgba(255,255,255,${(.05 + R() * .07).toFixed(3)})`; q.fillRect(R() * S, R() * S, 1 + R() * 1.5, .7 + R()); }
-    grainCv = c;
-  }
-  try { return g.createPattern(grainCv, 'repeat'); } catch (e) { return null; }
-}
-/* the tray round a grid whose top left is (x, y), bw × bh, cells of size cell; rail: the rail right and below (the lights' room);
-   rim / railW in px. A smaller version (no rail, a thinner frame) frames the still pictures. */
+// each scene's two lit colours (0 and 1; the same hues as its tiles, brighter) and the LEDs (green done, red broken)
+const NEON = { mint: ['#3fd9b8', '#ff8a5e'], sky: ['#4fb0ff', '#ffc24d'], peach: ['#ff8466', '#8edc5c'], lilac: ['#a08cff', '#ff74ad'], dusk: ['#7792ff', '#ffa064'], sand: ['#e8b850', '#4fcbd9'] };
+const LED_OK = [80, 230, 140], LED_BAD = [255, 92, 88];
+for (const k in colOf) { const C = colOf[k]; C.scr = mix(C.zi, [12, 16, 24], .8); C.fr = mix(C.scr, [255, 255, 255], .1); C.frD = mix(C.scr, [0, 0, 0], .45);
+  C.cel = mix(C.scr, [255, 255, 255], .06); C.celL = mix(C.scr, [255, 255, 255], .15); C.n0 = hex(NEON[k][0]); C.n1 = hex(NEON[k][1]); C.grid = mix(C.scr, [255, 255, 255], .4); }
+/* the panel round a grid whose top left is (x, y), bw × bh, cells of size cell; rail: the rail right and below (the LEDs' room);
+   rim / rail / wm in px. A smaller version (no rail, a thinner bezel) frames the still pictures. */
 function drawTray(g, C, x, y, bw, bh, cell, o) {
   o = o || {}; const rim = o.rim != null ? o.rim : cell * RIM, rail = o.rail != null ? o.rail : cell * GUT, m = o.wm != null ? o.wm : cell * WM;
-  const X = x - rim, Y = y - rim, W2 = bw + rim + rail, H2 = bh + rim + rail, rad = Math.max(3, Math.min(cell * .4, rim + rail * .5 + m)), big = cell >= 14;
+  const X = x - rim, Y = y - rim, W2 = bw + rim + rail, H2 = bh + rim + rail, rad = Math.max(3, Math.min(cell * .32, rim + rail * .4 + m)), big = cell >= 14;
   g.save();
-  // the shadow on the table: a close dark one and a long soft one
-  if (big) { g.fillStyle = rgb(C.frD, .16); rr(g, X + 1, Y + cell * .16, W2 - 2, H2, rad); g.fill(); }
-  g.fillStyle = rgb(C.frD, .3); rr(g, X, Y + Math.max(1, cell * .05), W2, H2, rad); g.fill();
-  // the frame: lit from above, the grain over it
-  const lg = g.createLinearGradient(0, Y, 0, Y + H2); lg.addColorStop(0, rgb(mix(C.fr, [255, 255, 255], .2))); lg.addColorStop(.55, rgb(C.fr)); lg.addColorStop(1, rgb(mix(C.fr, C.frD, .3)));
+  // its shadow: a close dark one and a long soft one
+  if (big) { g.fillStyle = rgb(C.frD, .18); rr(g, X + 2, Y + cell * .16, W2 - 4, H2, rad); g.fill(); }
+  g.fillStyle = rgb(C.frD, .35); rr(g, X, Y + Math.max(1, cell * .05), W2, H2, rad); g.fill();
+  // the bezel: brushed, lit from above, a thin bright rim
+  const lg = g.createLinearGradient(0, Y, 0, Y + H2); lg.addColorStop(0, rgb(mix(C.fr, [255, 255, 255], .1))); lg.addColorStop(.5, rgb(C.fr)); lg.addColorStop(1, rgb(mix(C.fr, C.frD, .4)));
   g.fillStyle = lg; rr(g, X, Y, W2, H2, rad); g.fill();
-  const pat = cell >= 6 && grainOf(g); if (pat) { g.fillStyle = pat; rr(g, X, Y, W2, H2, rad); g.fill(); }
-  g.strokeStyle = rgb(C.frD, .5); g.lineWidth = 1; rr(g, X + .5, Y + .5, W2 - 1, H2 - 1, rad); g.stroke();
-  // the bevel: a lit top edge, a darker bottom one
-  if (big) { const lw = Math.max(1, cell * .028), bg2 = g.createLinearGradient(0, Y, 0, Y + H2); bg2.addColorStop(0, 'rgba(255,255,255,.7)'); bg2.addColorStop(.3, 'rgba(255,255,255,.12)'); bg2.addColorStop(.7, 'rgba(0,0,0,0)'); bg2.addColorStop(1, rgb(C.frD, .45));
-    g.strokeStyle = bg2; g.lineWidth = lw; rr(g, X + lw / 2, Y + lw / 2, W2 - lw, H2 - lw, rad - lw / 2); g.stroke(); }
-  // the well cut into it: a dark lip, the floor, and the shade its top and left walls throw
-  const wx = x - m, wy = y - m, ww = bw + m * 2, wh = bh + m * 2, wr = Math.max(2, Math.min(cell * .26, rad - rim * .6));
-  g.fillStyle = rgb(C.frD, .55); rr(g, wx - Math.max(.8, cell * .02), wy - Math.max(.8, cell * .02), ww + Math.max(1.6, cell * .04), wh + Math.max(1.6, cell * .04), wr + 1); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.55)'; rr(g, wx, wy + Math.max(.8, cell * .025), ww, wh, wr); g.fill();
-  g.fillStyle = rgb(C.well); rr(g, wx, wy, ww, wh, wr); g.fill();
+  const lw = Math.max(1, cell * .025), eg = g.createLinearGradient(0, Y, 0, Y + H2); eg.addColorStop(0, 'rgba(255,255,255,.34)'); eg.addColorStop(.4, 'rgba(255,255,255,.06)'); eg.addColorStop(1, 'rgba(255,255,255,.02)');
+  g.strokeStyle = eg; g.lineWidth = lw; rr(g, X + lw / 2, Y + lw / 2, W2 - lw, H2 - lw, rad - lw / 2); g.stroke();
+  // the screen: set in, a faint dot raster and a glass sheen
+  const wx = x - m, wy = y - m, ww = bw + m * 2, wh = bh + m * 2, wr = Math.max(2, Math.min(cell * .2, rad - rim * .6));
+  g.fillStyle = 'rgba(255,255,255,.12)'; rr(g, wx, wy + Math.max(.8, cell * .02), ww, wh, wr); g.fill();
+  g.fillStyle = rgb(C.scr); rr(g, wx, wy, ww, wh, wr); g.fill();
   if (big) { g.save(); rr(g, wx, wy, ww, wh, wr); g.clip();
-    const sh = g.createLinearGradient(0, wy, 0, wy + cell * .22); sh.addColorStop(0, rgb(C.frD, .26)); sh.addColorStop(1, rgb(C.frD, 0)); g.fillStyle = sh; g.fillRect(wx, wy, ww, cell * .22);
-    const sl = g.createLinearGradient(wx, 0, wx + cell * .16, 0); sl.addColorStop(0, rgb(C.frD, .14)); sl.addColorStop(1, rgb(C.frD, 0)); g.fillStyle = sl; g.fillRect(wx, wy, cell * .16, wh);
+    g.fillStyle = 'rgba(255,255,255,.035)'; const st2 = Math.max(3, cell * .1); for (let yy = wy + st2 / 2; yy < wy + wh; yy += st2) g.fillRect(wx, yy, ww, Math.max(.6, cell * .012));
+    const sh = g.createLinearGradient(0, wy, 0, wy + cell * .2); sh.addColorStop(0, 'rgba(0,0,0,.4)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(wx, wy, ww, cell * .2);
+    const gl = g.createLinearGradient(wx, wy, wx + ww * .6, wy + wh * .6); gl.addColorStop(0, 'rgba(255,255,255,.07)'); gl.addColorStop(.5, 'rgba(255,255,255,.015)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(wx, wy, ww, wh);
     g.restore(); }
   g.restore();
 }
-// a line's light: a small socket in the rail; done, a green stone set in it; broken, a red one (f: 0–1, the glow of a line just done)
+// a line's LED in the rail: off, a dark lens; done, lit green; broken, lit red (f: 0–1, the flare of a line just done)
 function drawLight(g, C, x, y, r, s, f) {
   g.save();
-  g.fillStyle = rgb(C.frD, .7); g.beginPath(); g.arc(x, y, r * 1.2, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(x, y + r * .22, r * 1.12, 0, 7); g.fill();
-  const hg = g.createRadialGradient(x, y - r * .45, r * .1, x, y, r * 1.15); hg.addColorStop(0, rgb(mix(C.frD, [0, 0, 0], .25))); hg.addColorStop(1, rgb(mix(C.fr, C.frD, .55)));
-  g.fillStyle = hg; g.beginPath(); g.arc(x, y, r * 1.1, 0, 7); g.fill();
-  if (s) {
-    const col = s === 2 ? C.bad : C.ok, k = 1 + (f || 0) * .5;
-    if (f > 0) { g.fillStyle = rgb(mix(col, [255, 255, 255], .4), .45 * f); g.beginPath(); g.arc(x, y, r * 2.2 * k, 0, 7); g.fill(); }
-    const sg = g.createRadialGradient(x - r * .3, y - r * .35, r * .08, x, y, r * .95); sg.addColorStop(0, rgb(mix(col, [255, 255, 255], .6))); sg.addColorStop(.55, rgb(col)); sg.addColorStop(1, rgb(mix(col, [0, 0, 0], .28)));
-    g.fillStyle = sg; g.beginPath(); g.arc(x, y, r * .92, 0, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x - r * .3, y - r * .34, r * .22, 0, 7); g.fill();
-  }
+  g.fillStyle = rgb(C.frD, .8); g.beginPath(); g.arc(x, y, r * 1.18, 0, 7); g.fill();
+  if (!s) { g.fillStyle = rgb(mix(C.scr, [255, 255, 255], .1)); g.beginPath(); g.arc(x, y, r * .82, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(x - r * .25, y - r * .28, r * .22, 0, 7); g.fill(); g.restore(); return; }
+  const col = s === 2 ? LED_BAD : LED_OK, k = 1 + (f || 0) * .8;
+  const gw2 = g.createRadialGradient(x, y, r * .3, x, y, r * 2.6 * k); gw2.addColorStop(0, rgb(col, .55)); gw2.addColorStop(1, rgb(col, 0));
+  g.fillStyle = gw2; g.beginPath(); g.arc(x, y, r * 2.6 * k, 0, 7); g.fill();
+  const sg = g.createRadialGradient(x - r * .2, y - r * .25, r * .05, x, y, r * .9); sg.addColorStop(0, rgb(mix(col, [255, 255, 255], .75))); sg.addColorStop(.5, rgb(col)); sg.addColorStop(1, rgb(mix(col, [0, 0, 0], .2)));
+  g.fillStyle = sg; g.beginPath(); g.arc(x, y, r * .86, 0, 7); g.fill();
   g.restore();
 }
 // a block's tint (blocks side by side differ): a greedy colouring of the blocks' neighbourhood with three tints
@@ -107,50 +91,45 @@ function blockTints(P) {
 }
 function rr(g, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
-/* one cell: (x, y) its top left, s its size, v the digit (-1 empty: a shallow socket), given, a: alpha / k: scale.
-   A digit is a thick block: its side below, its face lit from above, the digit pressed into it; a given also has a ring cut round
-   its face and a pin in the corner. */
+/* one cell: (x, y) its top left, s its size, v the digit (-1 empty: a dark square on the screen), given, a: alpha / k: scale.
+   A given is a solid lit tile with a dark digit; a placed digit is a tile outlined in its colour with the digit glowing in it. */
 function drawTile(g, C, x, y, s, v, o) {
-  o = o || {}; const pad = Math.max(1, s * .07), k = o.k == null ? 1 : o.k, cx = x + s / 2, cy = y + s / 2, w = (s - pad * 2) * k, rad = Math.max(2, s * .2), big = s >= 14;
+  o = o || {}; const pad = Math.max(1, s * .07), k = o.k == null ? 1 : o.k, cx = x + s / 2, cy = y + s / 2, w = (s - pad * 2) * k, rad = Math.max(1.5, s * .14), big = s >= 14;
+  const X = cx - w / 2, Y = cy - w / 2;
   if (v < 0) {
-    if (o.noEmpty) return; const base = o.tint || C.sock, X = cx - w / 2, Y = cy - w / 2;
-    g.fillStyle = rgb(mix(base, C.frD, .22)); rr(g, X, Y, w, w, rad); g.fill();
-    if (big) { const d = Math.max(1, s * .04); g.fillStyle = rgb(mix(base, [255, 255, 255], .35)); rr(g, X, Y + d, w, w - d, rad); g.fill(); g.fillStyle = rgb(base); rr(g, X + d * .4, Y + d, w - d * .8, w - d * 1.6, rad); g.fill(); }
-    else { g.fillStyle = rgb(base); rr(g, X, Y + Math.max(.5, s * .04), w, w - Math.max(.5, s * .04), rad); g.fill(); }
+    if (o.noEmpty) return; g.fillStyle = rgb(o.tint || C.cel); rr(g, X, Y, w, w, rad); g.fill();
+    if (big) { const lw = Math.max(1, s * .02); g.strokeStyle = rgb(C.celL); g.lineWidth = lw; rr(g, X + lw / 2, Y + lw / 2, w - lw, w - lw, rad); g.stroke(); }
     return;
   }
-  let tile = v ? C.o : C.z, ink = v ? C.oi : C.zi;
-  if (o.given) tile = mix(tile, ink, .2);
-  if (o.lit) tile = mix(tile, [255, 255, 255], o.lit * .55);
-  if (o.bad) { tile = mix(tile, C.bad, .28); ink = mix(ink, C.bad, .6); }
-  const d = big ? Math.max(1.5, s * .075) * k : 0, X = cx - w / 2, Y = cy - w / 2 - d * .5;
-  g.save(); if (o.a != null) g.globalAlpha = o.a;
-  if (big) {
-    g.fillStyle = rgb(mix(ink, [0, 0, 0], .3), .2); rr(g, X - 1, Y + d + s * .035, w + 2, w, rad); g.fill();          // its shadow in the socket
-    g.fillStyle = rgb(mix(tile, ink, .34)); rr(g, X, Y + d, w, w, rad); g.fill();                                        // its side
+  let col = v ? C.n1 : C.n0;
+  if (o.bad) col = mix(col, LED_BAD, .75);
+  if (o.lit) col = mix(col, [255, 255, 255], o.lit * .5);
+  g.save(); if (o.a != null) g.globalAlpha *= o.a;
+  const fs = w * (o.given ? .66 : .62), ty = cy + fs * .04, lw = Math.max(1.2, s * .045), txt = v ? '1' : '0';
+  if (o.given) {
+    if (big) { g.shadowColor = rgb(col, .5); g.shadowBlur = s * .22; }
+    const lg = g.createLinearGradient(0, Y, 0, Y + w); lg.addColorStop(0, rgb(mix(col, [255, 255, 255], .28))); lg.addColorStop(1, rgb(mix(col, [0, 0, 0], .08)));
+    g.fillStyle = lg; rr(g, X, Y, w, w, rad); g.fill(); g.shadowBlur = 0;
+    if (big) { g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = Math.max(1, s * .02); g.beginPath(); g.moveTo(X + rad, Y + .5); g.lineTo(X + w - rad, Y + .5); g.stroke(); }
+    if (o.noNum || s < 9) { g.restore(); return; }
+    g.font = `700 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgb(mix(C.scr, col, .12)); g.fillText(txt, cx, ty);
+  } else {
+    g.fillStyle = rgb(mix(C.cel, col, .2)); rr(g, X, Y, w, w, rad); g.fill();
+    g.strokeStyle = rgb(col, .95); g.lineWidth = lw; rr(g, X + lw / 2, Y + lw / 2, w - lw, w - lw, Math.max(1, rad - lw / 2)); g.stroke();
+    if (o.noNum || s < 9) { g.restore(); return; }
+    g.font = `600 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (big) { g.shadowColor = rgb(col, .9); g.shadowBlur = s * .18; }
+    g.fillStyle = rgb(mix(col, [255, 255, 255], .25)); g.fillText(txt, cx, ty);
   }
-  g.fillStyle = rgb(tile); rr(g, X, Y, w, w, rad); g.fill();                                                              // its face
-  if (big) {
-    const lg = g.createLinearGradient(0, Y, 0, Y + w); lg.addColorStop(0, 'rgba(255,255,255,.42)'); lg.addColorStop(.45, 'rgba(255,255,255,.06)'); lg.addColorStop(1, 'rgba(0,0,0,.05)');
-    g.fillStyle = lg; rr(g, X, Y, w, w, rad); g.fill();
-    const lw = Math.max(1, s * .026), eg = g.createLinearGradient(0, Y, 0, Y + w * .5); eg.addColorStop(0, 'rgba(255,255,255,.75)'); eg.addColorStop(1, 'rgba(255,255,255,0)');
-    g.strokeStyle = eg; g.lineWidth = lw; rr(g, X + lw / 2, Y + lw / 2, w - lw, w - lw, rad - lw / 2); g.stroke();       // the lit edge
-    if (o.given) { const e = w * .1; g.strokeStyle = rgb(ink, .22); g.lineWidth = Math.max(1, s * .022); rr(g, X + e, Y + e, w - e * 2, w - e * 2, rad * .7); g.stroke(); }
-  }
-  if (o.noNum || s < 9) { g.restore(); return; }
-  const fs = w * (o.given ? .64 : .6), ty = Y + w / 2 + fs * .04;
-  g.font = `${o.given ? 700 : 600} ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (big) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText(v ? '1' : '0', cx, ty + Math.max(1, s * .02)); }            // pressed in: a light rim under it
-  g.fillStyle = rgb(ink); g.fillText(v ? '1' : '0', cx, ty);
-  if (o.given && s >= 22) { g.fillStyle = rgb(ink, .55); g.beginPath(); g.arc(X + w * .17, Y + w * .17, Math.max(1.3, w * .045), 0, 7); g.fill(); }
   g.restore();
 }
 // a mark on the border between two cells: a small round badge with = or ×
 function drawMark(g, C, x, y, s, t, bad) {
   const r = Math.max(5, s * .17); g.save();
-  g.fillStyle = bad ? rgb(mix(C.bad, [255, 255, 255], .75)) : '#ffffff'; g.strokeStyle = bad ? rgb(C.bad) : rgb(mix(C.line, [0, 0, 0], .25));
-  g.lineWidth = Math.max(1, r * .16); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
-  g.strokeStyle = bad ? rgb(C.bad) : rgb(mix(C.zi, C.oi, .5)); g.lineWidth = Math.max(1.2, r * .2); g.lineCap = 'round'; g.beginPath();
+  const ln = bad ? LED_BAD : mix(C.grid, [255, 255, 255], .5);
+  g.fillStyle = rgb(bad ? mix(C.scr, LED_BAD, .25) : C.fr); g.strokeStyle = rgb(ln);
+  g.lineWidth = Math.max(1, r * .14); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = rgb(bad ? LED_BAD : [255, 255, 255]); g.lineWidth = Math.max(1.2, r * .2); g.lineCap = 'round'; g.beginPath();
   if (t === 0) { g.moveTo(x - r * .45, y - r * .2); g.lineTo(x + r * .45, y - r * .2); g.moveTo(x - r * .45, y + r * .22); g.lineTo(x + r * .45, y + r * .22); }
   else { g.moveTo(x - r * .38, y - r * .38); g.lineTo(x + r * .38, y + r * .38); g.moveTo(x + r * .38, y - r * .38); g.lineTo(x - r * .38, y + r * .38); }
   g.stroke(); g.restore();
@@ -222,7 +201,7 @@ function create(cv, opts) {
     // the tray: the frame, its rail, the well
     drawTray(g, C, ox, oy, bw, bh, cell);
     // block tints
-    if (tints) for (let i = 0; i < P.N; i++) { const b = P.regOf[i]; if (b < 0 || !tints[b]) continue; const [x, y] = cxy(i); g.fillStyle = rgb(mix(C.line, C.board, tints[b] === 1 ? .35 : .65)); g.fillRect(x, y, cell, cell); }
+    if (tints) for (let i = 0; i < P.N; i++) { const b = P.regOf[i]; if (b < 0 || !tints[b]) continue; const [x, y] = cxy(i); g.fillStyle = rgb(mix(C.scr, [255, 255, 255], tints[b] === 1 ? .1 : .05)); g.fillRect(x, y, cell, cell); }
     // broken blocks: a faint red
     if (ERR && showErr() && P.blocks.length) ERR.over.forEach(gi => { const G2 = P.groups[gi]; if (G2.block == null) return; g.fillStyle = rgb(C.bad, .1); G2.cells.forEach(i => { const [x, y] = cxy(i); g.fillRect(x, y, cell, cell); }); });
     // the hint's cells (what the step is read from): a soft gold
@@ -235,12 +214,12 @@ function create(cv, opts) {
       if (clearFx) { const d = clearFx.at[i], f = (t - clearFx.t0 - d) / 520; if (f > 0 && f < 1) { lit = Math.sin(f * Math.PI); k *= 1 + lit * .1; busy = true; } }
       const bad = ERR && showErr() && ERR.bad.has(i);
       let fl = 0; const f0 = flash.get(i); if (f0 != null) { const f = (t - f0) / 900; if (f < 1) { fl = Math.sin(f * Math.PI * 3) * (1 - f); busy = true; } else flash.delete(i); }
-      drawTile(g, C, x, y, cell, v, { given: P.G[i] >= 0, k, lit, bad: bad || fl > .2 });
+      drawTile(g, C, x, y, cell, v, { given: P.G[i] >= 0, k, lit, bad: bad || fl > .2, tint: tints && tints[P.regOf[i]] ? mix(C.cel, [255, 255, 255], tints[P.regOf[i]] === 1 ? .08 : .04) : null });
       void sol;
     }
     // the grid: thin lines between the cells, thick ones round the blocks
-    g.save(); g.strokeStyle = rgb(C.line); g.lineWidth = 1;
-    if (P.blocks.length) { g.strokeStyle = rgb(mix(C.line, C.zi, .45)); g.lineWidth = Math.max(2, cell * .06); g.lineCap = 'round'; g.beginPath();
+    g.save(); g.lineWidth = 1;
+    if (P.blocks.length) { g.strokeStyle = rgb(C.grid); g.lineWidth = Math.max(2, cell * .06); g.lineCap = 'round'; g.beginPath();
       for (let i = 0; i < P.N; i++) { const x0 = i % P.W, y0 = i / P.W | 0;
         if (x0 + 1 < P.W && P.regOf[i] !== P.regOf[i + 1]) { const a = edgeLine(i, 0); g.moveTo(a[0], a[1]); g.lineTo(a[2], a[3]); }
         if (y0 + 1 < P.H && P.regOf[i] !== P.regOf[i + P.W]) { const a = edgeLine(i, 1); g.moveTo(a[0], a[1]); g.lineTo(a[2], a[3]); } }
@@ -406,7 +385,7 @@ function thumb(cv, P, scene, o) {
   let x0 = 0, y0 = 0, w, h;
   if (o.at) { [x0, y0, w, h] = o.at; g.save(); g.setTransform(d, 0, 0, d, 0, 0); }
   else { const R0 = cv.getBoundingClientRect(); w = R0.width || cv.width; h = R0.height || cv.height; cv.width = Math.max(1, Math.round(w * d)); cv.height = Math.max(1, Math.round(h * d)); g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); }
-  // the tray as on the board, without the rail: a frame a fifth of a cell wide all round (at least 2 px)
+  // the panel as on the board, without the rail: a bezel a fifth of a cell wide all round (at least 2 px)
   const pad = o.pad == null ? 6 : o.pad, cell = Math.min((w - pad * 2) / (P.W + .44), (h - pad * 2) / (P.H + .5));
   if (!(cell > 1)) { g.restore(); return; }
   const rim = Math.max(2, cell * .22), bx = x0 + (w - cell * P.W) / 2, by = y0 + (h - cell * P.H - cell * .06) / 2;
@@ -414,10 +393,10 @@ function thumb(cv, P, scene, o) {
   const sol = o.ink ? (P.sol || (P.sol = HE.solve(P))) : null, n = o.ink == null ? 0 : o.ink;
   const tints = blockTints(P);
   for (let i = 0; i < P.N; i++) { const x = bx + (i % P.W) * cell, y = by + (i / P.W | 0) * cell;
-    if (tints && tints[P.regOf[i]]) { g.fillStyle = rgb(mix(C.line, C.board, tints[P.regOf[i]] === 1 ? .35 : .65)); g.fillRect(x, y, cell, cell); }
+    if (tints && tints[P.regOf[i]]) { g.fillStyle = rgb(mix(C.scr, [255, 255, 255], tints[P.regOf[i]] === 1 ? .1 : .05)); g.fillRect(x, y, cell, cell); }
     let v = P.G[i]; if (v < 0 && sol && n >= 1) v = sol[i];
-    drawTile(g, C, x, y, cell, v, { given: P.G[i] >= 0, noNum: o.num === false, tint: tints && tints[P.regOf[i]] ? mix(C.empty, C.line, .25) : null }); }
-  if (P.blocks.length && cell >= 4) { g.strokeStyle = rgb(mix(C.line, C.zi, .45)); g.lineWidth = Math.max(1, cell * .07); g.beginPath();
+    drawTile(g, C, x, y, cell, v, { given: P.G[i] >= 0, noNum: o.num === false, tint: tints && tints[P.regOf[i]] ? mix(C.cel, [255, 255, 255], tints[P.regOf[i]] === 1 ? .08 : .04) : null }); }
+  if (P.blocks.length && cell >= 4) { g.strokeStyle = rgb(C.grid); g.lineWidth = Math.max(1, cell * .07); g.beginPath();
     for (let i = 0; i < P.N; i++) { const x = bx + (i % P.W) * cell, y = by + (i / P.W | 0) * cell;
       if (i % P.W + 1 < P.W && P.regOf[i] !== P.regOf[i + 1]) { g.moveTo(x + cell, y); g.lineTo(x + cell, y + cell); }
       if (i + P.W < P.N && P.regOf[i] !== P.regOf[i + P.W]) { g.moveTo(x, y + cell); g.lineTo(x + cell, y + cell); } }
