@@ -21,7 +21,7 @@ const PAGES = [
   { id: 'game', m: 'opt', opts: ['2S', '3NT', '4D', '3H'], a: 1 },
   { id: 'down', m: 'opt', optKeys: ['o0', 'o1', 'o2'], a: 2 },
 ];
-const IMG = '../images/icons/bridge.svg?v=1';
+const IMG = '../../images/icons/bridge.svg?v=1';
 let tour = null, view = 'rules';
 const R = (id, k, v) => t('r.' + id + '.' + k, v);
 function sizeCards(box, cols, rows) {

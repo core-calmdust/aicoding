@@ -1,4 +1,4 @@
-# コントラクトブリッジ（Contract Bridge）仕様（bridge/）
+# コントラクトブリッジ（Contract Bridge）仕様（card/bridge/）
 
 - 公開：2026-12-04（ALPHA）。カードゲーム（2Dのみ。大百科の3D表示はほかのカードゲームと同じく2D専用の案内＝`atlas/app.js` の CARD2D）。
 - トップページ `index.html` の GAMES で hearts の直後（`id:'bridge'`、サムネ `images/bridge.webp`、アイコン `images/icons/bridge.svg`）。大百科（`shared/atlas.js`）にカードゲームとして登録。
@@ -28,7 +28,7 @@
 ## ダブルダミー・ソルバー（`dds.js`）
 - アルファベータ（ヌルウィンドウ）＋同等札のまとめ＋クイックトリック（A/B の上限・下限）＋分割探索の置換表（残り枚数の並びをキーにし、各スートの勝ち札の持ち主の並びで照合）。最善手のヒント付き。
 - `testMoves(target)` で候補ごとに目標トリックに届くかを判定（PIMC とパズルの検証で使う）。
-- 検証：`node bridge/tools/test-dds.js`（小さな終盤 600 局面を総当たりと比較、12〜13枚の大きな局面 120 を置換表あり／なしで比較。ずれ 0）。
+- 検証：`node card/bridge/tools/test-dds.js`（小さな終盤 600 局面を総当たりと比較、12〜13枚の大きな局面 120 を置換表あり／なしで比較。ずれ 0）。
 
 ## ビッドの方式（`bidsys.js`）
 - 規則表：各規則は {コール, 条件, 表示（HCP の幅・枚数・バランス・フォーシング・コンベンション）, 意味キー}。上から順に最初に通るものを選ぶ（`choose`）。意味の説明は「そのコールを出す最初の規則」（`explain`）。
@@ -44,7 +44,7 @@
 ## AI（`ai.js`、Web Worker `worker.js`）
 - Lv.1〜7：ヒューリスティック（2番手は小さく、3番手は高く、勝てるなら最小で勝つ、オープニングリードの定石、ディクレアラーは切り札を抜く・ラフする・フィネスする）に、ランダムな札を混ぜる（42%→0%）。
 - Lv.8〜20：PIMC。ビッドの推論とボイドに合う世界を配り（合わなければ条件を少しずつ緩める）、各候補をダブルダミーで評価。世界の数 6→40、使い始めの残り枚数 6→12、1手の上限 1.5〜2.6 秒。最善と同じ値ならヒューリスティックの札を優先（自然な手）。
-- 強さの段階（`node bridge/tools/arena.js A B 配り数 seed`。同じ配りで座席を入れ替えて A 対 B を打つ。A 側の 1ディールあたりの IMP。正なら上位が強い）
+- 強さの段階（`node card/bridge/tools/arena.js A B 配り数 seed`。同じ配りで座席を入れ替えて A 対 B を打つ。A 側の 1ディールあたりの IMP。正なら上位が強い）
 
 | 比較 | 配り数 | IMP/ディール |
 |---|---|---|
@@ -75,7 +75,7 @@
 ## レッスン（`lessons.js`）
 - 4分類 10本：基礎（トリック・切り札・ダミー）／ビッド（HCP・オープニング・応答・コントラクト選び）／プレイ（フィネス・切り札を抜く／ラフ）／ディフェンス（オープニングリード）。
 - 説明（ジョーカニャ）→例（光る答え）→問題5問（基礎は3問）。合格は 4/5（基礎は 3/3）。ヒント2段＋答え。問題は毎回エンジンで作る（ビッドの問題は方式の `choose` が正解、プレイの問題はダブルダミーで唯一の最善になる配りだけを採用）。
-- 検証：`node bridge/tools/verify-lessons.js`（各レッスン100問×10本、正解の一意性と生成時間）。
+- 検証：`node card/bridge/tools/verify-lessons.js`（各レッスン100問×10本、正解の一意性と生成時間）。
 
 ## パズル（`puzzles.js`・`puzzles-data.js`・`puzzle-core.js`）
 - ダブルダミー（4人とも表）の「N トリック取れ」120問：ノートランプ／スート・コントラクト／ディフェンス／名人の終盤（6〜7枚のスクイズ・エンドプレイ）各30問。
@@ -89,10 +89,10 @@
 ## 保存
 - `aicoding-bridge`（設定・進行中のゲーム・統計）、`aicoding-bridge-lessons`、`aicoding-bridge-pz`、`aicoding-bridge-tut-hide`／`-done`。
 
-## 検査ツール（`bridge/tools/`）
+## 検査ツール（`card/bridge/tools/`）
 - `test.js`（ルール・得点・方式 52 項目＋乱数ゲーム）、`test-dds.js`、`bid-check.js`、`arena.js`、`verify-puzzles.js`、`verify-lessons.js`、`tut-run.js`（チュートリアルを最後まで）、`layout.js`（5サイズ×言語×フェルトのはみ出し検査）、`shot.js`。
 
 ## ヒストリア・3D の飾りの盤（2026-12-08）
 
-- ヒストリア：`atlas/historia/{s,14言語}/bridge.json`（生成元 `bridge/tools/historia-src.py`、2026-12-08 の補強分は `historia-add.py`：年表6・仲間6・記録5・知ってた？8・盤の説明2段落で他ゲーム並みに）。案内はフクロウ（av/owl-0）。図は `bridge` 型（1トリック、契約4♠）。
+- ヒストリア：`atlas/historia/{s,14言語}/bridge.json`（生成元 `card/bridge/tools/historia-src.py`、2026-12-08 の補強分は `historia-add.py`：年表6・仲間6・記録5・知ってた？8・盤の説明2段落で他ゲーム並みに）。案内はフクロウ（av/owl-0）。図は `bridge` 型（1トリック、契約4♠）。
 - 3D の飾りの盤：`atlas/models/cardtables.js` の `bridge`（紫のフェルトの正方形の卓、ダミー・ビディングボックス）。遊ぶのはこれまでどおり専用ページ。

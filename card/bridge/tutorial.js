@@ -188,7 +188,7 @@ function rectOf(sel) {
   return r;
 }
 let lastKey = '', opened = -1;
-const AVA = '../images/atlas/av/joker-0.webp';
+const AVA = '../../images/atlas/av/joker-0.webp';
 function show() {
   if (!on) return;
   ensure();

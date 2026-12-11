@@ -6,8 +6,8 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }).catch(() => chromium.launch());
   const ctx = await b.newContext({ viewport: { width: +w, height: +h }, hasTouch: !!+phone, isMobile: !!+phone });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(`http://localhost:8805/bridge/?lang=${lang}`, { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.BrTut, null, { timeout: 120000 }); await p.waitForTimeout(800);
-  await p.evaluate(() => localStorage.clear()); await p.goto(`http://localhost:8805/bridge/?lang=${lang}`, { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.BrTut, null, { timeout: 120000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:8805/card/bridge/?lang=${lang}`, { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.BrTut, null, { timeout: 120000 }); await p.waitForTimeout(800);
+  await p.evaluate(() => localStorage.clear()); await p.goto(`http://localhost:8805/card/bridge/?lang=${lang}`, { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.BrTut, null, { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#toGo');
   const issues = [];
   let last = -1, n = 0;

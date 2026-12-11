@@ -2048,7 +2048,7 @@
       g0.add(at(pcCard(pcFace('ks', 'K', 0, { rim: '#c9a44c' }), .14), -.85, 0, .7, 0, .55, 0));
       return g0;
     },
-    bridge() {   // コントラクトブリッジ (bridge/, 2026-12-04): a plum-purple felt (the game's table colour) with a gold border and the four
+    bridge() {   // コントラクトブリッジ (card/bridge/, 2026-12-04): a plum-purple felt (the game's table colour) with a gold border and the four
       // compass seats N / E / S / W printed at the edges; the four aces fanned out (♣ ♦ ♥ ♠ — the four suits of the auction), and a gold
       // contract token printed 4♠ (the commonest game contract) on the felt.
       const g0 = new T.Group();

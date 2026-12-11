@@ -29,7 +29,7 @@ s = ins_after(s, "{ id:'hearts',", "  { id:'bridge',     href:'./bridge/',      
 G = {l: {'br.title': T['gallery'][l][0], 'br.desc': T['gallery'][l][1], 'br.play': T['gallery'][l][2]} for l in ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar']}
 blk = "/* コントラクトブリッジ (bridge/) — gallery texts */\n(function (A) { for (const l in A) if (I18N[l]) Object.assign(I18N[l], A[l]); })(" + js(G) + ");\n"
 s = ins_after(s, "/* ハーツ (hearts/) — gallery texts */\n(function", blk, '(bridge/) — gallery texts')
-ld = '  {"@type":"VideoGame","name":"コントラクトブリッジ","alternateName":"Contract Bridge — rubber, Chicago and team (IMP) scoring against a double-dummy AI, with a bidding coach, a hands-on tutorial, lessons and 120 puzzles","url":"https://core-calmdust.github.io/aicoding/bridge/","genre":"Card game","gamePlatform":"Web browser","isAccessibleForFree":true},\n'
+ld = '  {"@type":"VideoGame","name":"コントラクトブリッジ","alternateName":"Contract Bridge — rubber, Chicago and team (IMP) scoring against a double-dummy AI, with a bidding coach, a hands-on tutorial, lessons and 120 puzzles","url":"https://core-calmdust.github.io/aicoding/card/bridge/","genre":"Card game","gamePlatform":"Web browser","isAccessibleForFree":true},\n'
 s = ins_after(s, '"name":"花札"', ld, 'aicoding/bridge/')
 s = bump(s, r"shared/atlas\.js\?v=([0-9a-z]+)", suf)
 s = bump(s, r"shared/atlas-updates\.js\?v=(\d+)", inc)

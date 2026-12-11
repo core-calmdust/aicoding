@@ -34,7 +34,7 @@ const ICO = {
 };
 const PIC = { trick: 'AD KD 5D', trump: 'AH KH 2S', dummy: 'KS QH JD', hcp: 'AS KH QD JC', open: 'AS KS QS JS', respond: 'KH QH 9H', contract: 'AH KH QH JH', finesse: 'AC QC KC', trumps: 'AS KS 2H', lead: 'KS QS JS', rebid: 'AS QS 8D', two: 'AC KD AH', nt: 'KS QH AD', overcall: 'KH QS JD', blackwood: 'AS AH AD' };
 const C = BR.C, CS = BR.CS, SY = A.SY;
-const AVA = '../images/atlas/av/joker-0.webp', AVA2 = '../images/atlas/av/joker-1.webp';
+const AVA = '../../images/atlas/av/joker-0.webp', AVA2 = '../../images/atlas/av/joker-1.webp';
 const progress = id => PR[id] || { best: 0, pass: false };
 let cat = 'basic', cur = null;
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
