@@ -265,6 +265,14 @@ void cv_flush(Canvas *c) {
   }
   c->shown = 1;
 }
+/* a prepared 8×8 tile (4bpp, colours of one palette) straight into a cell, or NULL to empty the cell again (the plane
+   under the canvas shows through): the stage card copies its pre-made art in like this (draw.c draw_intro) */
+void cv_tile(Canvas *c, u8 x, u8 y, const u32 *src, u8 pal) {
+  u16 t; if (x >= c->cw || y >= c->ch) return; t = (u16)y * c->cw + x;
+  if (!src) { if (c->tpal[t] != 0xFF) { memset(c->tiles + (t << 3), 0, 32); c->tpal[t] = 0xFF; c->maprows |= 1UL << y; } return; }
+  memcpy(c->tiles + (t << 3), src, 32); c->dirty[t] = 1; c->anyd = 1;
+  if (c->tpal[t] != pal) { c->tpal[t] = pal; c->maprows |= 1UL << y; }
+}
 void cv_setpri(Canvas *c, u8 pri) { if (c->pri != pri) { c->pri = pri; c->mapdirty = 1; } }
 void planeA_restore(u8 cx, u8 cy, u8 cw, u8 ch) {
   u8 y;

@@ -40,6 +40,10 @@ const SAMPLES = [
   dpcmEncode(t => { const ph = 2 * Math.PI * (62 * t + 40 * (1 - Math.exp(-t * 14)) / 14); return 64 + 62 * Math.sin(ph) * Math.exp(-t * 7) + (t < 0.006 ? 24 : 0); }, 0.42, 64),
   // 5 clap-ish
   (() => { seed = 99; return dpcmEncode(t => { const b = (t < 0.01 || (t > 0.014 && t < 0.024) || t > 0.03) ? 1 : 0.2; return 64 + (rnd() * 2 - 1) * 60 * b * Math.exp(-t * 22); }, 0.16, 64); })(),
+  // 6 heavy snare: a hard click, a low body that drops from 230 to 165 Hz and rings, a long noise tail (IRON ZEPPELIN 4面、こあ「重いバシっとした音」)
+  (() => { seed = 4242; return dpcmEncode(t => { const ph = 2 * Math.PI * (165 * t + 65 * (1 - Math.exp(-t * 40)) / 40); return 64 + 44 * Math.sin(ph) * Math.exp(-t * 13) + (rnd() * 2 - 1) * 56 * Math.exp(-t * 8) * (t < 0.002 ? 0 : 1) + (t < 0.003 ? 40 : 0); }, 0.3, 64); })(),
+  // 7 heavy kick: a long, deep sweep from 170 down to 42 Hz with a hard click on top (IRON ZEPPELIN のボス、こあ「キックをもっと重く」)
+  dpcmEncode(t => { const ph = 2 * Math.PI * (42 * t + 128 * (1 - Math.exp(-t * 26)) / 26); return 64 + 63 * Math.sin(ph) * Math.exp(-t * 9) + (t < 0.004 ? 44 : 0); }, 0.34, 64),
 ];
 
 /* ---------------- the MML compiler ---------------- */
@@ -138,6 +142,8 @@ const KIT = {
   R: ['drise', 14, 12, -1],     // noise riser (rises over a beat) — a pseudo effect into a new section
   Z: ['drev', 4, 12, -1],       // reverse cymbal swell
   g: ['dhat', 0, 4, -1],        // ghost hat
+  B: ['dsnareL', 6, 15, 6],     // heavy snare (sample 6)
+  K: ['dkick', 13, 12, 7],      // heavy kick (sample 7)
 };
 function compileDrums(src, ctx) {
   src = expandRepeats(expandMacros(src, ctx.macros || {}));
