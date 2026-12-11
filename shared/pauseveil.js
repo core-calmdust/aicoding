@@ -5,7 +5,11 @@
 // button (つづける) on a card in the middle. The card takes the game's colours (--pv-card / --pv-ink, else --card / --text).
 // Keys while it is shown: Esc · Space · Enter · P resume. The browser's back (iOS edge swipe) resumes too: the veil has a history
 // entry while it is shown (taken off again when つづける closes it).
-// Load before the game's script: <script src="../shared/pauseveil.js?v=1"></script>
+// A game that leaves the paused screen by its own ‹ asks PauseVeil.leave() first (2026-12-11 ユーザー「戻るボタンが効かない」): it
+// returns 1 when the veil's entry is on top — the game goes back one step more and hides its pause layer; the veil gives up the
+// entry (no back of its own) and lets that move through to the game. Before, the veil took the game's back for a back swipe,
+// resumed and stopped it there; the game's ‹ came only after its 650 ms fallback (a blank moment, a dead-feeling press).
+// Load before the game's script: <script src="../shared/pauseveil.js?v=3"></script>
 (function () {
   'use strict';
   if (window.PauseVeil) return;
@@ -45,7 +49,7 @@
   }
   const goOf = v => v.querySelector('[data-pveil-go]') || v.querySelector('button, .btn');
   const shown = v => on.has(v);
-  let open = null, skip = 0, pushed = false;
+  let open = null, skip = 0, pushed = false, pass = 0;
   const on = new Set();   // the veils shown now
   const N = { show: 0, hide: 0 };   // (counts, for the tests)
   function check() {
@@ -84,7 +88,9 @@
   }, true);
   addEventListener('popstate', e => {
     if (skip) { const t = skip; skip = 0; if (Date.now() - t < 1500) { e.stopImmediatePropagation(); return; } }
+    if (pass) { const t = pass; pass = 0; if (Date.now() - t < 1500) return; }   // the game's own back (leave): the game's
     if (open && shown(open) && !(history.state && history.state.pv)) { pushed = false; e.stopImmediatePropagation(); resume(); }
   }, true);
-  window.PauseVeil = { check, topOf, N };
+  function leave() { if (!(pushed && history.state && history.state.pv)) return 0; pushed = false; skip = 0; pass = Date.now(); return 1; }
+  window.PauseVeil = { check, topOf, N, leave };
 })();
