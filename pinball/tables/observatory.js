@@ -65,16 +65,16 @@
     /* ---- the left ramp: a clear plastic ramp up the left, over the top, a wireform down to the right inlane ---- */
     const lrA = [120, 590], lrB = [184, 608];
     B.wall([[110, 574], lrA, [118, 664]], { r: 2, mat: 'plastic', h: 30, style: 'rampSide' });
-    B.wall([[196, 592], lrB, [182, 690]], { r: 2, mat: 'plastic', h: 30, style: 'rampSide' });
+    B.wall([[190, 597], lrB, [182, 690]], { r: 2, mat: 'plastic', h: 30, style: 'rampSide' });
     B.post(lrA[0], lrA[1], 5, { style: 'metalPost' }); B.post(lrB[0], lrB[1], 5, { style: 'metalPost' });
-    B.rail('rampL', { entry: { a: lrB, b: lrA }, path: rail3([[152, 612, 0], [142, 690, 24], [130, 780, 48], [142, 868, 68], [182, 932, 80], [250, 964, 86], [330, 964, 86], [394, 940, 84], [440, 890, 80], [462, 820, 74], [464, 740, 66], [462, 640, 56], [460, 540, 46], [452, 452, 34], [432, 392, 20], [414, 362, 10]], 6), exit: { at: [401, 344], dir: -97 * D2R, k: .35 }, style: 'clear', wireFrom: .55 });
+    B.rail('rampL', { entry: { a: lrB, b: lrA }, path: rail3([[152, 612, 0], [142, 690, 24], [130, 780, 48], [142, 868, 68], [182, 932, 80], [250, 964, 86], [330, 962, 82], [394, 940, 78], [440, 890, 75], [462, 820, 71], [464, 740, 66], [462, 640, 56], [460, 540, 46], [452, 452, 34], [432, 392, 20], [414, 362, 10]], 6), exit: { at: [401, 344], dir: -97 * D2R, k: .35 }, style: 'clear', wireFrom: .55 });
 
     /* ---- the centre: the scoop, the stand-ups, the right ramp ---- */
-    B.wall([[184, 700], [183, 770], [196, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
-    B.wall([[234, 700], [234, 768], [222, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
+    B.wall([[180, 698], [186, 730], [186, 770], [196, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
+    B.wall([[239, 698], [233, 730], [233, 768], [222, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
     B.wall([[196, 794], [209, 801], [222, 794]], { r: 2, mat: 'metal', h: 36, style: 'scoop' });
-    B.post(184, 696, 5, { style: 'rubberPost' }); B.post(234, 696, 5, { style: 'rubberPost' });
-    B.scoop('scoop', 209, 774, { r: 20, vmax: 3800, eject: [-101 * D2R, 1250] });
+    B.post(180, 694, 4, { style: 'rubberPost' }); B.post(239, 694, 4, { style: 'rubberPost' });
+    B.scoop('scoop', 209, 774, { r: 20, vmax: 6500, eject: [-90.5 * D2R, 1250] });
     B.target('t1', [244, 690], [259, 695]);
     B.target('t2', [263, 698], [278, 703]);
     // the right ramp: its mouth faces the left flipper
@@ -113,14 +113,15 @@
     L('aTgt', 254, 640, { shape: 'arrow', rot: 88, size: 11, color: GRN, sy: 1.2 });
     L('aRampR', 312, 596, { shape: 'arrow', rot: 84, size: 14, color: AMB, sy: 1.35 });
     L('aOrbR', 454, 574, { shape: 'arrow', rot: 90, size: 13, color: ICE, sy: 1.3 });
-    // the locks (eclipse multiball), under the right ramp's arrow
-    [[292, 548], [314, 540], [336, 548]].forEach(([x, y], i) => L('lock' + (i + 1), x, y, { shape: 'circle', size: 6.5, color: AMB }));
     // jackpot: a long insert in front of the left ramp
     L('jackpot', 160, 500, { shape: 'rect', size: 6, sx: 2.6, sy: 1, rot: 97, color: GOLD });
-    // the constellation ring (the six modes) round the wizard insert
-    const RC = [238, 432], RR = 56, MC = [[.6, .75, 1], [.55, 1, .95], [1, .42, .35], [.75, .62, 1], [1, .7, .95], [.6, 1, .6]];
-    for (let i = 0; i < 6; i++) { const a = (90 + 60 * i) * D2R; L('mode' + (i + 1), RC[0] + Math.cos(a) * RR, RC[1] + Math.sin(a) * RR, { shape: 'star', size: 11, color: MC[i], rot: 0 }); }
-    L('wizard', RC[0], RC[1], { shape: 'circle', size: 19, color: WHT, glow: .8 });
+    // the star chart (the centre dial): the five stars of tonight's constellation (they fill as the shots are made), the four
+    // ranks round the lower rim, the three clear rounds (moon phases → the eclipse) under it, the wizard in the middle
+    const RC = [238, 432];
+    [160, 125, 90, 55, 20].forEach((a, i) => L('star' + (i + 1), RC[0] + Math.cos(a * D2R) * 44, RC[1] + Math.sin(a * D2R) * 44, { shape: 'star', size: 10, color: [.75, .88, 1], glow: .7 }));
+    [225, 255, 285, 315].forEach((a, i) => L('rank' + (i + 1), RC[0] + Math.cos(a * D2R) * 58, RC[1] + Math.sin(a * D2R) * 58, { shape: 'circle', size: 7, color: GOLD }));
+    [212, 238, 264].forEach((x, i) => L('round' + (i + 1), x, 344, { shape: 'circle', size: 8, color: [1, .7, .3] }));
+    L('wizard', RC[0], RC[1], { shape: 'circle', size: 17, color: WHT, glow: .8 });
     L('extra', 238, 520, { shape: 'circle', size: 8, color: [1, .55, .2] });
     // the bonus multipliers and shoot again
     [[196, 292], [224, 300], [252, 300], [280, 292]].forEach(([x, y], i) => L('bx' + (i + 2), x, y, { shape: 'circle', size: 6.5, color: GOLD }));

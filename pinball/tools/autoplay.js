@@ -49,7 +49,7 @@ for (let g = 0; g < games; g++) {
   } catch (e) { err = e.stack; }
   const p = C.players[0];
   if (!rules.over) console.log('   balls at end:', world.balls.map(b => b.mode + ' ' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + ' v=' + Math.hypot(b.vx, b.vy).toFixed(0) + (b.held ? ' held:' + b.held : '')).join(' | '), 'C.state=' + C.state, 'timers=' + C.timers.length);
-  console.log(`game ${g + 1}: score ${C.fmt(p ? p.score : 0)}  time ${t.toFixed(0)}s  over=${rules.over}  played=${p && p.played.join('')} done=${p && p.done.join('')} mb=${p && p.mb} wiz=${p && p.wizards} ebGot=${p && p.ebGot}`);
+  console.log(`game ${g + 1}: score ${C.fmt(p ? p.score : 0)}  time ${t.toFixed(0)}s  over=${rules.over}  rank=${p && p.rank} obs=${p && p.obs} mb=${p && p.mb} wiz=${p && p.wizards} ebGot=${p && p.ebGot}`);
   console.log('   ', Object.entries(stats).sort().map(([k, v]) => k + '=' + v).join(' '));
   if (err) console.log('ERROR', err);
 }
