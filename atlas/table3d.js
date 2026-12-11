@@ -1198,11 +1198,11 @@
           t.addColorStop(0, '#33264f'); t.addColorStop(1, '#251b3d'); c.fillStyle = t; rr(c, x, y, s, s, .14 * u * k); c.fill(); }
       });
       const side = M({ color: 0x1c1230, roughness: .3, clearcoat: .5 }), frame = M({ color: 0x2a1c44, roughness: .25, clearcoat: .6 });
-      g.add(mesh(RB(W, .4, W, .3, 3), [side, side, M({ map: top, roughness: .3, bump: false }), side, side, side], 0, .2, 0));
-      [[0, -(W + .3) / 2, W + .6, .3], [0, (W + .3) / 2, W + .6, .3], [-(W + .3) / 2, 0, .3, W], [(W + .3) / 2, 0, .3, W]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, .46, d, .1), frame, x, .23, z)));
+      g.add(mesh(RT(W, .4, W, .3, 2, 4, 1), [side, side, M({ map: top, roughness: .3, bump: false }), side, side, side], 0, .2, 0));
+      [[0, -(W + .3) / 2, W + .6, .3], [0, (W + .3) / 2, W + .6, .3], [-(W + .3) / 2, 0, .3, W], [(W + .3) / 2, 0, .3, W]].forEach(([x, z, w, d]) => g.add(mesh(RT(w, .46, d, .1, 2, 3, 1), frame, x, .23, z)));
       const glowM = (col, emi, k) => M({ color: col, emissive: emi, emissiveIntensity: k, roughness: .3 });
       const tube = (x0, z0, x1, z1, y, r, m, cap) => { const L = Math.hypot(x1 - x0, z1 - z0), bg = new TT.Group(); bg.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); bg.rotation.y = Math.atan2(x1 - x0, z1 - z0);
-        const b = mesh(new TT.CylinderGeometry(r, r, L, 14), m); b.rotation.x = Math.PI / 2; b.castShadow = false; bg.add(b); g.add(bg); };
+        const b = mesh(new TT.CylinderGeometry(r, r, L, 8, 1, true), m); b.rotation.x = Math.PI / 2; b.castShadow = false; bg.add(b); g.add(bg); };
       const e = W / 2 - .08, neonF = glowM(0xff3fc8, 0xff1fb0, 1.5);
       [[-e, -e, e, -e], [e, -e, e, e], [e, e, -e, e], [-e, e, -e, -e]].forEach(([a, b, c2, d]) => tube(a, b, c2, d, .47, .035, neonF));
       const C = (x, y) => [(x - (N - 1) / 2) * u, (y - (N - 1) / 2) * u];
@@ -1222,8 +1222,8 @@
       const idle = face('idle', (c, w) => { c.fillStyle = '#160e28'; c.fillRect(0, 0, w, w); c.strokeStyle = '#7a5aa8'; c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(w * .32, w * .42); c.lineTo(w * .5, w * .6); c.lineTo(w * .68, w * .42); c.stroke(); });
       const ringM = M({ color: 0x3a2a5c, roughness: .3, metalness: .3 });
       for (let p = 0; p < 4 * N; p++) { const [x, z] = portXY(p), r = RES[p], lit = r && r[1] !== 'in';
-        g.add(mesh(new TT.CylinderGeometry(.42, .46, .22, 32), lit ? glowM(r[1] ? 0xff4fc8 : 0xdfe8ff, r[1] ? 0xff1fb0 : 0x9fc8ff, .9) : ringM, x, .51, z));
-        const f = mesh(new TT.CylinderGeometry(.33, .33, .04, 32), [ringM, r ? num(r[0], r[1] === 'in' ? null : r[1]) : idle, ringM], x, .63, z);
+        g.add(mesh(new TT.CylinderGeometry(.42, .46, .22, 18), lit ? glowM(r[1] ? 0xff4fc8 : 0xdfe8ff, r[1] ? 0xff1fb0 : 0x9fc8ff, .9) : ringM, x, .51, z));
+        const f = mesh(new TT.CylinderGeometry(.33, .33, .04, 18), [ringM, r ? num(r[0], r[1] === 'in' ? null : r[1]) : idle, ringM], x, .63, z);
         f.rotation.y = r ? Math.PI / 2 : [Math.PI / 2, 0, -Math.PI / 2, Math.PI][Math.floor(p / N)]; g.add(f); }   // (a cap's picture: its top along +x; turned so the numbers stand upright for the player and the arrows point in)
       // the pieces: glass slabs standing on the diagonal of their cells, the top edge a neon tube of the piece's colour
       const piece = (cell, code) => { const [x, z] = C(cell % N, Math.floor(cell / N)), ty = code & 7, half = ty === 4 || ty === 5, slash = ty === 1 || ty === 4 || ty === 6, pink = ty < 6 && code >> 3 === 1;
@@ -1232,12 +1232,12 @@
           const sg = Math.sign(nm[0] * Math.sin(th) + nm[1] * Math.cos(th));
           o.add(mesh(new TT.BoxGeometry(L, Hm, .07), M({ color: 0xe6dcff, emissive: 0x7a5ad0, emissiveIntensity: .18, roughness: .04, metalness: .1, transparent: true, opacity: .26 }), 0, Hm / 2, 0));
           o.add(mesh(new TT.BoxGeometry(L * .98, Hm * .96, .02), M({ color: 0x9c6cf5, emissive: 0x7440e8, emissiveIntensity: .9, roughness: .1, metalness: .45, clearcoat: .8 }), 0, Hm / 2, sg * .045));
-          const ed = glowM(0xd2b8ff, 0xa77cff, 2), t = mesh(new TT.CylinderGeometry(.045, .045, L, 14), ed, 0, Hm, sg * .045); t.rotation.z = Math.PI / 2; t.castShadow = false; o.add(t);
+          const ed = glowM(0xd2b8ff, 0xa77cff, 2), t = mesh(new TT.CylinderGeometry(.045, .045, L, 8), ed, 0, Hm, sg * .045); t.rotation.z = Math.PI / 2; t.castShadow = false; o.add(t);
           o.position.set(x, .42, z); o.rotation.y = th; g.add(o); return; }
         const col = pink ? 0xff4fc8 : half ? 0x9ff4ff : 0xeef2ff, emi = pink ? 0xff1fb0 : half ? 0x36d0ff : 0xb8c8ff, L = u * 1.02, Hm = .62, o = new TT.Group();
         o.add(mesh(new TT.BoxGeometry(L, Hm, half ? .05 : .08), M({ color: col, emissive: emi, emissiveIntensity: half ? .35 : .5, roughness: .06, metalness: .25, transparent: true, opacity: half ? .38 : .62 }), 0, Hm / 2, 0));
         const ed = glowM(col, emi, 1.7);
-        [Hm, .03].forEach(y => { const t = mesh(new TT.CylinderGeometry(.045, .045, L, 14), ed, 0, y, 0); t.rotation.z = Math.PI / 2; t.castShadow = false; if (!half || y > .1) o.add(t); });
+        [Hm, .03].forEach(y => { const t = mesh(new TT.CylinderGeometry(.045, .045, L, 8), ed, 0, y, 0); t.rotation.z = Math.PI / 2; t.castShadow = false; if (!half || y > .1) o.add(t); });
         o.position.set(x, .42, z); o.rotation.y = slash ? Math.PI / 4 : -Math.PI / 4; g.add(o); };
       [[11, 2], [25, 4], [31, 1], [32, 10], [17, 7]].forEach(([c, v]) => piece(c, v));
       // the beams (the game's own traces, in cell units): white, and pink after the pink mirror
@@ -1246,8 +1246,8 @@
       RAYS.forEach(([k, pts]) => { const q = pts.map(P2);
         for (let i = 0; i < q.length - 1; i++) { const [x0, z0] = q[i], [x1, z1] = q[i + 1]; tube(x0, z0, x1, z1, Y, .05, beamM[k]); tube(x0, z0, x1, z1, Y, .1, haloM[k]); }
         // where it leaves the button: a small glowing mouth on the button's side
-        [q[0], q[q.length - 1]].forEach(([x, z]) => { const m = mesh(new TT.SphereGeometry(.1, 16, 12), haloM[k], x, Y, z); m.castShadow = false; g.add(m); });
-        q.slice(1, -1).forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.08, 16, 12), beamM[k], x, Y, z); kn.castShadow = false; g.add(kn); }); });
+        [q[0], q[q.length - 1]].forEach(([x, z]) => { const m = mesh(new TT.SphereGeometry(.1, 8, 6), haloM[k], x, Y, z); m.castShadow = false; g.add(m); });
+        q.slice(1, -1).forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.08, 8, 6), beamM[k], x, Y, z); kn.castShadow = false; g.add(kn); }); });
       return g;
     },
     hashi() {   // 橋をかけろ (2026-12-07, the simple showcase): a tray of shallow teal sea with nine round islands — sand round a grass top
@@ -1454,7 +1454,7 @@
       const xz = ([u, v]) => [(u - 50) * k, (v - 50) * k + .2];
       // the stroke C1 → E1 → H1 → H2 → E2 → C2, then on round the chin toward B (the pen at t = .55); B → C1 still to go
       const qb = (A, Q, B, t) => [(1 - t) * (1 - t) * A[0] + 2 * (1 - t) * t * Q[0] + t * t * B[0], (1 - t) * (1 - t) * A[1] + 2 * (1 - t) * t * Q[1] + t * t * B[1]];
-      const curve = (A, Q, B, t0, t1, n = 24) => { const o = []; for (let i = 0; i <= n; i++) o.push(qb(A, Q, B, t0 + (t1 - t0) * i / n)); return o; };
+      const curve = (A, Q, B, t0, t1, n = 16) => { const o = []; for (let i = 0; i <= n; i++) o.push(qb(A, Q, B, t0 + (t1 - t0) * i / n)); return o; };
       const TP = .55, LIT = [['C1', 'E1'], ['E1', 'H1'], ['H1', 'H2'], ['H2', 'E2'], ['E2', 'C2']].map(([a, b]) => [PT[a], PT[b]]);
       LIT.push(curve(PT.C2, [84, 94], PT.B, 0, TP));
       const DIM = [curve(PT.C2, [84, 94], PT.B, TP, 1), curve(PT.B, [16, 94], PT.C1, 0, 1)], pen = qb(PT.C2, [84, 94], PT.B, TP);
@@ -1474,12 +1474,12 @@
         c.save(); rr(x0 + 18, y0 + 14, 60, 16, 8); c.clip(); ['#5ff0c0', '#5cc8ff', '#ff6ab8', '#ffe066'].forEach((col, i) => { c.fillStyle = col; c.fillRect(x0 + 18 + i * 15, y0 + 14, 15, 16); }); c.restore();
       });
       const side = M({ color: 0x0d1f1c, roughness: .3, clearcoat: .5 }), frame = M({ color: 0x16302c, roughness: .2, clearcoat: .8 });
-      g.add(mesh(RB(W, .4, W, .3, 3), [side, side, M({ map: top, roughness: .2, metalness: .1, clearcoat: .6, bump: false }), side, side, side], 0, .2, 0));
-      [[0, -(F - .25) / 2, F, .5], [0, (F - .25) / 2, F, .5], [-(F - .25) / 2, 0, .5, F], [(F - .25) / 2, 0, .5, F]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, .52, d, .12), frame, x, .26, z)));
-      const tube = (A, B, r, m, y) => { const a = new TT.Vector3(A[0], y, A[1]), b = new TT.Vector3(B[0], y, B[1]), t = mesh(new TT.CylinderGeometry(r, r, a.distanceTo(b), 14, 1), m);
+      g.add(mesh(RT(W, .4, W, .3, 2, 4, 1), [side, side, M({ map: top, roughness: .2, metalness: .1, clearcoat: .6, bump: false }), side, side, side], 0, .2, 0));
+      [[0, -(F - .25) / 2, F, .5], [0, (F - .25) / 2, F, .5], [-(F - .25) / 2, 0, .5, F], [(F - .25) / 2, 0, .5, F]].forEach(([x, z, w, d]) => g.add(mesh(RT(w, .52, d, .12, 2, 3, 1), frame, x, .26, z)));
+      const tube = (A, B, r, m, y) => { const a = new TT.Vector3(A[0], y, A[1]), b = new TT.Vector3(B[0], y, B[1]), t = mesh(new TT.CylinderGeometry(r, r, a.distanceTo(b), 8, 1, true), m);
         t.position.copy(a).add(b).multiplyScalar(.5); t.quaternion.setFromUnitVectors(new TT.Vector3(0, 1, 0), b.clone().sub(a).normalize()); t.castShadow = false; return t; };
       const path = (pts, r, m) => { const v = pts.map(p => { const [x, z] = xz(p); return new TT.Vector3(x, Y, z); });
-        const t = mesh(v.length === 2 ? new TT.TubeGeometry(new TT.LineCurve3(v[0], v[1]), 1, r, 14, false) : new TT.TubeGeometry(new TT.CatmullRomCurve3(v), v.length * 2, r, 14, false), m); t.castShadow = false; return t; };
+        const t = mesh(v.length === 2 ? new TT.TubeGeometry(new TT.LineCurve3(v[0], v[1]), 1, r, 10, false) : new TT.TubeGeometry(new TT.CatmullRomCurve3(v), v.length, r, 10, false), m); t.castShadow = false; return t; };
       const e = W / 2 - .12, cyan = N(0x2ad2cc);
       [[[-e, -e], [e, -e]], [[e, -e], [e, e]], [[e, e], [-e, e]], [[-e, e], [-e, -e]]].forEach(([A, B]) => g.add(tube(A, B, .035, cyan, .42)));
       // the dim tubes: a pale glass sleeve round a dark core
@@ -1487,21 +1487,21 @@
       DIM.forEach(L => { g.add(path(L, .14, glassM)); g.add(path(L, .065, coreM)); });
       // the lit line: a hot core, the tube in the line's colour, a soft halo
       const coreL = N(hot), tubeL = N(LC), haloL = N(LC, { transparent: true, opacity: .17, depthWrite: false, blending: TT.AdditiveBlending });
-      LIT.forEach(L => { g.add(path(L, .06, coreL)); g.add(path(L, .16, tubeL)); g.add(path(L, .32, haloL)); });
-      LIT.slice(0, 5).forEach(([, B]) => { const [x, z] = xz(B), j = mesh(new TT.SphereGeometry(.16, 16, 12), tubeL, x, Y, z); j.castShadow = false; g.add(j); });
+      LIT.forEach(L => { g.add(path(L, .16, tubeL)); g.add(path(L, .32, haloL)); });   // (2026-12-11: no hot core inside: the opaque tube hid it)
+      LIT.slice(0, 5).forEach(([, B]) => { const [x, z] = xz(B), j = mesh(new TT.SphereGeometry(.16, 10, 8), tubeL, x, Y, z); j.castShadow = false; g.add(j); });
       // the points: rings on glass posts — lit in the line's colour where it has passed, dim mint where it has not (B)
       const ringOff = M({ color: 0x7fd8bc, emissive: 0x2a9c80, emissiveIntensity: .45, roughness: .25 }), hole = M({ color: 0x0c1d1a, roughness: .3 });
       Object.keys(PT).forEach(id => { const on = id !== 'B', [x, z] = xz(PT[id]), o = new TT.Group(); o.position.set(x, Y, z);
-        const r = mesh(new TT.TorusGeometry(.34, .09, 14, 40), on ? tubeL : ringOff); r.rotation.x = -Math.PI / 2; r.castShadow = false; o.add(r);
-        const d = mesh(new TT.CircleGeometry(.27, 32), on ? coreL : hole); d.rotation.x = -Math.PI / 2; d.position.y = .01; o.add(d);
-        const post = mesh(new TT.CylinderGeometry(.06, .09, Y - .4, 10), glassM, 0, -(Y - .4) / 2, 0); post.castShadow = false; o.add(post);
-        if (on) { const h = mesh(new TT.CircleGeometry(.62, 32), haloL); h.rotation.x = -Math.PI / 2; h.position.y = -.03; o.add(h); }
+        const r = mesh(new TT.TorusGeometry(.34, .09, 7, 24), on ? tubeL : ringOff); r.rotation.x = -Math.PI / 2; r.castShadow = false; o.add(r);
+        const d = mesh(new TT.CircleGeometry(.27, 24), on ? coreL : hole); d.rotation.x = -Math.PI / 2; d.position.y = .01; o.add(d);
+        const post = mesh(new TT.CylinderGeometry(.06, .09, Y - .4, 8, 1, true), glassM, 0, -(Y - .4) / 2, 0); post.castShadow = false; o.add(post);
+        if (on) { const h = mesh(new TT.CircleGeometry(.62, 24), haloL); h.rotation.x = -Math.PI / 2; h.position.y = -.03; o.add(h); }
         g.add(o); });
       // the pen: a glowing bead in a ring of light at the line's end
       const [px, pz] = xz(pen);
-      const bead = mesh(new TT.SphereGeometry(.26, 24, 16), N(0xfff0f8), px, Y + .06, pz); bead.castShadow = false; g.add(bead);
-      const aura = mesh(new TT.SphereGeometry(.5, 24, 16), haloL, px, Y + .06, pz); aura.castShadow = false; g.add(aura);
-      const pr = mesh(new TT.TorusGeometry(.62, .06, 12, 48), N(LC, { transparent: true, opacity: .85 }), px, Y, pz); pr.rotation.x = -Math.PI / 2; pr.castShadow = false; g.add(pr);
+      const bead = mesh(new TT.SphereGeometry(.26, 14, 10), N(0xfff0f8), px, Y + .06, pz); bead.castShadow = false; g.add(bead);
+      const aura = mesh(new TT.SphereGeometry(.5, 14, 10), haloL, px, Y + .06, pz); aura.castShadow = false; g.add(aura);
+      const pr = mesh(new TT.TorusGeometry(.62, .06, 6, 32), N(LC, { transparent: true, opacity: .85 }), px, Y, pz); pr.rotation.x = -Math.PI / 2; pr.castShadow = false; g.add(pr);
       return g;
     },
     nobiru() {   // にょろろんアナゴン (2026-12-08: voxels, like its icon in icons3d.js): a night-aquarium tank built of little cubes, 8 to a cell —
@@ -1509,7 +1509,7 @@
       // boulders — and Anagon the garden eel lying through it out of its burrow: a voxel tube in orange and white bands, round at the
       // turns, its head raised at the end (bead eyes, pink cheeks, a small mouth, white pectoral fins), the sand it has passed glowing
       // pale teal, the rest still to fill. One mesh per material, only the visible faces, a soft corner shade (AO) and a little
-      // per-cube variation baked into the vertex colours; ~25k triangles.
+      // per-cube variation baked into the vertex colours; ~9k triangles (2026-12-11, was ~18k).
       const TT = T(), g = new TT.Group(), C = 1.25, n = 5, V = C / 8, FR = 5, NX = n * 8 + FR * 2, NY = 24, NZ = NX;
       const grid = new Uint8Array(NX * NY * NZ), at = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= NX || y >= NY || z >= NZ ? 0 : grid[(y * NZ + z) * NX + x];
       const pal = [null], palIx = {}, col = (hex, grp = 0) => { const k = hex + ':' + grp; if (!palIx[k]) { palIx[k] = pal.length; pal.push({ c: new TT.Color(hex).convertSRGBToLinear(), grp }); } return palIx[k]; };
@@ -1586,23 +1586,40 @@
       const FACES = [[[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [[-1, 0, 0], [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]]], [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]],
         [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]], [[0, 0, 1], [[1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]]], [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]]];
       const AO = [.52, .68, .84, 1], out = [0, 1, 2].map(() => ({ p: [], n: [], c: [], i: [] }));
-      const ox = -NX / 2, oz = -NZ / 2;
+      // (2026-12-11, fewer triangles: the floor's underside is left out, and faces of one colour whose shade runs the
+      // same way are joined into longer strips or larger quads per plane; the per-cube tint is by 2-cube patch, so the joins can happen)
+      const ox = -NX / 2, oz = -NZ / 2, flat = new Map();
+      const quad = (o, pe, nv, corners, j, ao, x, y, z, su, sv, A, U) => { const b = o.p.length / 3;
+        corners.forEach((cn, ci) => { const sz = [0, 1, 2].map(e => e === A ? 1 : e === U ? su : sv);
+          o.p.push((x + cn[0] * sz[0] + ox) * V, (y + cn[1] * sz[1]) * V, (z + cn[2] * sz[2] + oz) * V); o.n.push(...nv);
+          const k = AO[ao[ci]] * (1 + j) * (nv[1] < 0 ? .8 : 1); o.c.push(pe.c.r * k, pe.c.g * k, pe.c.b * k); });
+        if (ao[0] + ao[2] > ao[1] + ao[3]) o.i.push(b, b + 1, b + 2, b, b + 2, b + 3); else o.i.push(b + 1, b + 2, b + 3, b + 1, b + 3, b); };   // flip the quad where the shade runs the other way
       for (let y = 0; y < NY; y++) for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
-        const v = at(x, y, z); if (!v) continue; const pe = pal[v], o = out[pe.grp], j = (hash(x, y, z) - .5) * .07;
-        for (const [nv, corners] of FACES) {
-          if (at(x + nv[0], y + nv[1], z + nv[2])) continue;
-          const b = o.p.length / 3, ao = [];
-          corners.forEach(cn => {
+        const v = at(x, y, z); if (!v) continue; const pe = pal[v], j = Math.round((hash(x >> 1, y >> 1, z >> 1) - .5) * 14) * .005;
+        FACES.forEach(([nv, corners], fi) => {
+          if (at(x + nv[0], y + nv[1], z + nv[2]) || y === 0 && nv[1] < 0) return;   // (and not the floor's underside: it lies on the table)
+          const ax = [0, 1, 2].filter(a => !nv[a]), q = [x + nv[0], y + nv[1], z + nv[2]], A = nv[0] ? 0 : nv[1] ? 1 : 2;
+          const ao = corners.map(cn => {
             // the two side cubes and the corner cube in the layer the face looks into
-            const d = cn.map((e, a) => nv[a] ? 0 : e * 2 - 1), ax = [0, 1, 2].filter(a => !nv[a]), q = [x + nv[0], y + nv[1], z + nv[2]];
+            const d = cn.map((e, a) => nv[a] ? 0 : e * 2 - 1);
             const s1 = !!at(q[0] + (ax[0] === 0 ? d[0] : 0), q[1] + (ax[0] === 1 ? d[1] : 0), q[2] + (ax[0] === 2 ? d[2] : 0)), s2 = !!at(q[0] + (ax[1] === 0 ? d[0] : 0), q[1] + (ax[1] === 1 ? d[1] : 0), q[2] + (ax[1] === 2 ? d[2] : 0)), cr = !!at(q[0] + d[0], q[1] + d[1], q[2] + d[2]);
-            const a = s1 && s2 ? 0 : 3 - s1 - s2 - cr; ao.push(a);
-            o.p.push((x + cn[0] + ox) * V, (y + cn[1]) * V, (z + cn[2] + oz) * V); o.n.push(...nv);
-            const k = AO[a] * (1 + j) * (nv[1] < 0 ? .8 : 1); o.c.push(pe.c.r * k, pe.c.g * k, pe.c.b * k);
-          });
-          if (ao[0] + ao[2] > ao[1] + ao[3]) o.i.push(b, b + 1, b + 2, b, b + 2, b + 3); else o.i.push(b + 1, b + 2, b + 3, b + 1, b + 3, b);   // flip the quad where the shade runs the other way
-        }
+            return s1 && s2 ? 0 : 3 - s1 - s2 - cr; });
+          // a face whose shade does not change along one of its axes can be joined along that axis (both: in a rectangle)
+          const at2 = (cu, cw) => ao[corners.findIndex(cn => cn[ax[0]] === cu && cn[ax[1]] === cw)];
+          const gu = at2(0, 0) === at2(1, 0) && at2(0, 1) === at2(1, 1), gw = at2(0, 0) === at2(0, 1) && at2(1, 0) === at2(1, 1);
+          if (gu || gw) { const c3 = [x, y, z], mode = gu && gw ? 2 : gu ? 0 : 1, key = fi + '|' + c3[A] + '|' + v + '|' + ao.join('') + '|' + j + '|' + mode;
+            let b = flat.get(key); if (!b) flat.set(key, b = { fi, pe, j, ao, mode, A, U: ax[0], W: ax[1], base: c3, cells: new Set() }); b.cells.add(c3[ax[0]] + ',' + c3[ax[1]]); }
+          else quad(out[pe.grp], pe, nv, corners, j, ao, x, y, z, 1, 1, A, ax[0]);
+        });
       }
+      flat.forEach(b => { const [nv, corners] = FACES[b.fi], has = (u, w) => b.cells.has(u + ',' + w);
+        const list = [...b.cells].map(k => k.split(',').map(Number)).sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+        for (const [u0, w0] of list) { if (!has(u0, w0)) continue;
+          let su = 1; if (b.mode !== 1) while (has(u0 + su, w0)) su++;
+          let sv = 1; if (b.mode !== 0) for (;;) { let ok = true; for (let i = 0; i < su; i++) if (!has(u0 + i, w0 + sv)) { ok = false; break; } if (!ok) break; sv++; }
+          for (let i = 0; i < su; i++) for (let k = 0; k < sv; k++) b.cells.delete((u0 + i) + ',' + (w0 + k));
+          const c = b.base.slice(); c[b.U] = u0; c[b.W] = w0;
+          quad(out[b.pe.grp], b.pe, nv, corners, b.j, b.ao, c[0], c[1], c[2], su, sv, b.A, b.U); } });
       const mats = [M({ vertexColors: true, roughness: .82 }), M({ vertexColors: true, roughness: .42, clearcoat: .35, clearcoatRoughness: .4 }), M({ vertexColors: true, roughness: .78, emissive: 0x2f6f66, emissiveIntensity: .38 })];
       out.forEach((o, k) => { if (!o.i.length) return; const gm = new TT.BufferGeometry(); gm.setAttribute('position', new TT.Float32BufferAttribute(o.p, 3)); gm.setAttribute('normal', new TT.Float32BufferAttribute(o.n, 3)); gm.setAttribute('color', new TT.Float32BufferAttribute(o.c, 3)); gm.setIndex(o.i); gm.computeBoundingSphere();
         mats[k].userData.noMerge = true; g.add(mesh(gm, mats[k])); });   // (vertex colours: kept out of mergeStatic, which keeps only position / normal / uv)
