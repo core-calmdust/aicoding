@@ -135,7 +135,7 @@ const STAGES = [
 // the bonus stage between rounds (こあ 2026-12-11「周回するときに間にボーナスステージ」): no enemies, no lives lost —
 // a pit of spikes under steps, clouds and blinking floors; fall in or run out of time and it simply ends.
 const BONUS = {
-  name: 'MOON BRIDGE', theme: 'moon', music: 'bonus', bonus: 0, throwEvery: 0, time: 2100,
+  name: 'MOON BRIDGE', theme: 'night', music: 'bonus', bonus: 0, throwEvery: 0, time: 2100,
   start: [2, 27], perch: [18, 6],
   build: [
     F(27, 0, 39, 'solid'), ['spike', 26, 6, 33],
