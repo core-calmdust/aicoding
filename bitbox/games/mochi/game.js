@@ -27,6 +27,7 @@ const WIND_T = 30;    // frames the gust's look lasts (the hit itself is S.gust,
 const WIND_L = [[-17, 0, 44, -1], [-11, 1, 50, 0], [-6, 0, 54, 0], [-1, 2, 46, 1], [-14, 3, 36, 0]];
 const CURL = [[1, 0], [2, -1], [2, -2], [1, -3], [0, -3], [-1, -2], [-1, -1], [0, -1]];
 const EXTRA = ['tanuki', 'oni', 'wisp', 'crow', 'tanuki'];   // the extra enemy each later round adds (round 2 → 1, round 3 → 2 …)
+const WOB_T = 48;     // frames a daruma sits up and wobbles between runs
 const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
 
@@ -274,7 +275,7 @@ const G = {
           if (e.type === 'crow') { this.kickOff(e); continue; }
           if (e.st === 'fall') continue;
           if (e.type === 'oni') { this.stun(e, 170); this.sparkle(e.x, e.y - 28, 4); continue; }
-          if (S.dar.includes(e)) { e.vx = -e.vx; e.spd *= 1.6; e.back = 1; e.hot = 1; this.sparkle(e.x, e.y - 8, 3); continue; }
+          if (S.dar.includes(e)) { if (e.st === 'wob') e.st = 'roll'; e.vx = -e.vx; e.spd *= 1.6; e.back = 1; e.hot = 1; this.sparkle(e.x, e.y - 8, 3); continue; }
           this.stun(e, 200); this.sparkle(e.x, e.y - 12, 4);
         }
       }
@@ -411,7 +412,15 @@ const G = {
       if (d.y > 236) d.dead = true;
       d.rot += d.vx * 0.2; return;
     }
+    // okiagari-koboshi: after a run it stops, sits up and wobbles, then rolls on — often turning toward Pyon
+    // (こあ 2026-12-11「ダルマ、やたら早く動くけどコンセプトは？」→ 起き上がりこぼしの動き)
+    if (d.st === 'wob') {
+      if (++d.wt >= WOB_T) { d.st = 'roll'; d.run = 0; if (rng(S) < 0.6) d.vx = Ph.wdx(S.P.x, d.x) < 0 ? -1 : 1; }
+      return;
+    }
     // rolling
+    d.run = (d.run || 0) + 1;
+    if (!d.hot && d.run > (d.runFor || (d.runFor = 70 + Math.floor(rng(S) * 50))) && Ph.support(L, d.x, d.y) && !Ph.ladderBelow(L, d.x, Math.round(d.y))) { d.st = 'wob'; d.wt = 0; d.runFor = 70 + Math.floor(rng(S) * 50); d.rot = 0; Chip.sfx('land'); return; }
     d.x += d.vx * d.spd; d.rot += d.vx * d.spd * 0.18;
     if (d.x < 6 || d.x > 314) { if (d.y >= 216) { d.dead = true; this.puff(Math.max(6, Math.min(314, d.x)), d.y - 8); return; } }
     d.x = Ph.wrapX(d.x);
@@ -659,11 +668,13 @@ const G = {
     // walking ones show their side and face where they go; on ladders, stunned or crouching they face us
     const side = e.st === 'walk' || e.st === 'fall';
     if (e.type === 'oni') {
-      const ox = e.x - 12, oy = e.y - 32, nm = side ? 'oni_s' + ((e.t >> 4) & 1) : 'oni' + (e.st === 'climb' ? (e.t >> 4) & 1 : 0);
+      const ox = e.x - 12, oy = e.y - 32, nm = side ? 'oni_s' + ((e.t >> 4) & 1) : e.st === 'climb' ? 'oni_b' + ((e.t >> 4) & 1) : 'oni0';
       if (e.st === 'spawn') { if ((e.t >> 2) & 1) D.spr(nm, ox, oy, { a: 0.5 }); return; }
       if (e.st === 'stun') { D.spr(nm, ox, oy, { a: e.stunT < 50 && (e.stunT >> 2) & 1 ? 0.5 : 1 }); D.spr('stars', ox + 4, oy - 6 - ((e.t >> 3) & 1)); return; }
       D.spr(nm, ox, oy + (e.st === 'walk' && (e.t >> 4) & 1 ? 0 : 0), { flip: e.dir < 0 }); return;
     }
+    // on a ladder they climb with their back to us (こあ 2026-12-11「ハシゴを登る時は後ろ向きに」)
+    if (e.st === 'climb' && (e.type === 'wisp' || e.type === 'tanuki')) { D.spr(e.type + '_b' + ((e.t >> 3) & 1), x, y + (e.type === 'wisp' ? Math.round(Math.sin(e.t / 9) * 1.5) - 1 : 0)); return; }
     if (e.type === 'wisp') { name = (side ? 'wisp_s' : 'wisp') + ((e.t >> 4) & 1); y += Math.round(Math.sin(e.t / 9) * 1.5) - 1; }
     else if (e.type === 'tanuki') { name = e.st === 'roll' || (e.st === 'fall' && e.roll) ? 'tanuki_ball' : e.st === 'crouch' ? 'tanuki1' : 'tanuki_s' + ((e.t >> 3) & 1); if (e.st === 'crouch') y += 1; }
     else if (e.type === 'crow') { name = 'crow' + ((e.t >> 3) & 1); flip = e.dir < 0; }
@@ -675,6 +686,8 @@ const G = {
   },
   drawDaruma(d) {
     const x = d.x - 8, y = d.y - 16;
+    if (d.st === 'lad') { D.spr('daruma_back', x, y); return; }   // going down a ladder: seen from behind
+    if (d.st === 'wob') { const k = d.wt / WOB_T, sway = Math.sin(d.wt * 0.45) * 0.45 * (1 - k) * (1 - k); D.spr('daruma0', x, y, { rot: sway }); return; }
     const fr = ['daruma0', 'daruma_side', 'daruma_back', 'daruma_side'][((Math.floor(d.rot) % 4) + 4) % 4];
     D.spr(fr, x, y, { flip: ((Math.floor(d.rot) % 4) + 4) % 4 === 3, rot: d.st === 'kicked' ? d.t * 0.3 : 0 });
     if (d.hot && (this.S.frame & 2)) D.frame(x + 2, y + 2, 12, 12, 'm');
