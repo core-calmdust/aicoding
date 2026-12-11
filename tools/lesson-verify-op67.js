@@ -96,7 +96,7 @@ const AD = {
       probs: L.steps.flatMap(st => (st.problems || []).map((P, j) => ({ set: st.id, q: j + 1, done: true, pos: P.moves, ok: P.answer.slice() }))) };
   },
   reversi() {   // (2026-11-25 担当B) a position = the move string that reaches it (rvAfter: legal, a side with no move passes)
-    const RV = require('./lesson-verify-rvopen.js'), X = RV.rx(), ST = RV.steps(), OPP = J('reversi/opcourse-probs.json');
+    const RV = require('./lesson-verify-rvopen.js'), X = RV.rx(), ST = RV.steps(), OPP = J('board/reversi/opcourse-probs.json');
     const SY = []; for (let t = 0; t < 8; t++) { const m = []; for (let q = 0; q < 64; q++) { let r = q >> 3, c = q & 7; if (t & 1) c = 7 - c; if (t & 2) r = 7 - r; if (t & 4) [r, c] = [c, r]; m.push(r * 8 + c); } SY.push(m); }
     const memo = new Map(), at = s => { if (!memo.has(s)) memo.set(s, X.rvAfter(s)); return memo.get(s); };
     // the key: the 8 symmetries and the colours swapped (with the side to move), the end of the game marked

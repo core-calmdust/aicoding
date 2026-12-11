@@ -28,15 +28,15 @@ if (/[?&]skin=atlas\b/.test(location.search) && !matchMedia('(hover: hover) and 
   document.addEventListener('visibilitychange', function () { RV_OPEN_STEP(document.hidden ? 'hidden' : 'shown'); });
 })();
 </script>
-<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=3"><script src="../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
+<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../../atlas/skin/loading.css?v=3"><script src="../../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=10">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
 <style>:root{--gob-base:#1a2724;--gob-face:#323c39;--gob-face-h:#394542;--gob-face-a:#2b3431;--gob-face-d:#272e2c;--gob-rim:#4b5955;--gob-rim-h:#63736f;--gob-rim-d:#3e5550;--gob-rim2:#405c55;--gob-rim2-h:#5d837b;--gob-ink:#eeece0;--gob-sub:#cad5c4;--gob-ink-d:#687874}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #1a2724 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
-<script src="../shared/safetop.js?v=3"></script>
-<script src="../shared/latinfs.js?v=2l14"></script>
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/safetop.js?v=3"></script>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <meta name="theme-color" content="#0d1412">
 <meta name="description" content="学習済みパターン評価と終盤完全読みを備えた、強くて美しいブラウザ版リバーシ。">
 <title>Reversi V4</title>
@@ -48,12 +48,12 @@ if (/[?&]skin=atlas\b/.test(location.search) && !matchMedia('(hover: hover) and 
 <meta property="og:title" content="Reversi V4 — 強くて美しいブラウザリバーシ">
 <meta property="og:description" content="学習済みパターン評価と終盤完全読みを備えた20段階AI、詰めオセロ1000問。登録不要でスマホでも遊べます。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/reversi/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/board/reversi/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/reversi_v4.webp">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-jetbrains-mono-wght-500.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-jetbrains-mono-wght-500.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
 <style>
 :root{
   --bg:#0b1110; --bg2:#121b19; --panel:#141f1c; --panel2:#1a2724; --line:#26372f;
@@ -1471,7 +1471,7 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 .modal-actions:has(#btnLessonNextStep) .mbtn{flex:1 1 auto!important;min-width:max-content!important;width:auto!important;white-space:nowrap!important;padding-left:12px!important;padding-right:12px!important;letter-spacing:.02em}
 .modal-actions:has(#btnLessonNextStep) #btnLessonNextStep{flex-basis:100%!important}
 </style>
-<script src="../shared/rangetouch.js?v=1l14"></script>
+<script src="../../shared/rangetouch.js?v=1l14"></script>
 </head>
 <body>
 <div class="app">
@@ -1492,8 +1492,8 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 
   <aside class="side">
     <div class="brand">
-      <div class="brand-l"><a class="series" href="../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back">Reversi<small>V4</small></h1></div>
-      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><a href="../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
+      <div class="brand-l"><a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back">Reversi<small>V4</small></h1></div>
+      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><a href="../../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
     </div>
     <div class="side-in">
 
@@ -1789,25 +1789,25 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 </div>
 
 <script src="i18n.js?v=20261208a"></script>
-<script src="../shared/pzbook.js?v=10sk"></script>
-<script src="../shared/placement.js?v=3rs"></script>
-<script src="../shared/rulesoffer.js?v=24l14j"></script>
-<script src="../shared/headerbar.js?v=75"></script>
-<script src="../shared/lessonkeys.js?v=3"></script>
-<script src="../shared/flipbtn.js?v=5fs"></script>
-<script src="../shared/cardbar.js?v=16l14"></script><script src="../shared/luxintro.js?v=3"></script>
-<script src="../shared/watchpause.js?v=2l14"></script>
-<script src="../shared/tick.js?v=2l14"></script>
-<script src="../shared/fischer.js?v=1"></script>
+<script src="../../shared/pzbook.js?v=10sk"></script>
+<script src="../../shared/placement.js?v=3rs"></script>
+<script src="../../shared/rulesoffer.js?v=24l14j"></script>
+<script src="../../shared/headerbar.js?v=75"></script>
+<script src="../../shared/lessonkeys.js?v=3"></script>
+<script src="../../shared/flipbtn.js?v=5fs"></script>
+<script src="../../shared/cardbar.js?v=16l14"></script><script src="../../shared/luxintro.js?v=3"></script>
+<script src="../../shared/watchpause.js?v=2l14"></script>
+<script src="../../shared/tick.js?v=2l14"></script>
+<script src="../../shared/fischer.js?v=1"></script>
 <script>/* the Fischer time control (local and online, shared/fischer.js): its names in every language */ (function () { if (!window.Fischer) return; for (const l in I18N) Object.assign(I18N[l], { 'ol.tcn.fis': Fischer.name(l), 'ol.tcd.fis': Fischer.label('5+10', l), 'ol.tc.fis': Fischer.name(l) + ' ' + Fischer.label('5+10', l), 'ol.rulesFis': Fischer.name(l) + ' — ' + Fischer.desc('5+10', l) }); })();</script>
-<script src="../shared/resign.js?v=3l14"></script><script src="../shared/gamesave.js?v=7"></script>
-<script src="../shared/modelgate.js?v=1"></script>
-<script src="../shared/export.js?v=9l14"></script>
-<script src="../shared/ruletour.js?v=40twm"></script>
+<script src="../../shared/resign.js?v=3l14"></script><script src="../../shared/gamesave.js?v=7"></script>
+<script src="../../shared/modelgate.js?v=1"></script>
+<script src="../../shared/export.js?v=9l14"></script>
+<script src="../../shared/ruletour.js?v=40twm"></script>
 <script src="firebase-config.js?v=ac1"></script>
-<script src="../shared/onlinesec.js?v=2l14as1sh1m"></script>
+<script src="../../shared/onlinesec.js?v=2l14as1sh1m"></script>
 <script src="online.js?v=stale2fisas1tqsh1m"></script>
-<script src="../shared/mtengine.js?v=15"></script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p-kd1"></script><script src="../shared/ponder.js?v=1"></script><script>
+<script src="../../shared/mtengine.js?v=15"></script><script src="../../shared/proset.js?v=5t2svhxbf-sp2-pd1p-kd1"></script><script src="../../shared/ponder.js?v=1"></script><script>
 // (2026-12-03) iPhone / iPad: no service worker (as chess and shogi: `light`), an installed one is removed. The records of an
 // iPhone 13 mini (?diag) showed the full page closed by the browser within a second of the window's load event — when
 // MTEngine registers sw.js — on the opens that came after a new sw.js, and opening on the browser's own reload right after;
@@ -1817,9 +1817,9 @@ MTEngine.init({ sw: 'sw.js', light: RV_IOS });
 if (RV_IOS && window.caches) addEventListener('load', () => setTimeout(() => { caches.keys().then(ks => ks.filter(k => /^reversi-v4-/.test(k)).forEach(k => caches.delete(k))).catch(() => {}); }, 20000));   // (the removed worker's offline copies, about 10 MB)
 </script>
 <script src="rbox.js?v=3-rc2"></script>
-<script src="../shared/coachkit.js?v=17l14"></script>
-<script src="../shared/record.js?v=17"></script>
-<script src="../shared/playtime.js?v=1" data-g="reversi"></script>
+<script src="../../shared/coachkit.js?v=17l14"></script>
+<script src="../../shared/record.js?v=17"></script>
+<script src="../../shared/playtime.js?v=1" data-g="reversi"></script>
 <script src="coach.js?v=7sq-ls-rv"></script>
 <script src="coach-i18n.js?v=5"></script>
 <script>
@@ -3481,7 +3481,7 @@ function rtAfter(api, cells, sq, o) {   // show the move: new disc + flipped dis
 function rtCant(api, cells, o, sq, again) { const m = Object.assign({}, o.marks || {}, { [sq]: 'x' }); rtDraw(api, cells, Object.assign({}, o, { marks: m }), again); api.ng(t('ru.ng.cant'), { reset: false }); }
 const RT_PAGES = [
   // common spec: the first page introduces the game (history / how to win / culture); every entry opens here
-  { id: 'intro', title: () => t('ri.t'), body: () => '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/reversi.webp', origin: t('ri.origin'), players: t('ri.players'), time: t('ri.time'), history: t('ri.hist'), win: t('ri.win'), culture: t('ri.cult') }) },
+  { id: 'intro', title: () => t('ri.t'), body: () => '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/reversi.webp', origin: t('ri.origin'), players: t('ri.players'), time: t('ri.time'), history: t('ri.hist'), win: t('ri.win'), culture: t('ri.cult') }) },
   { id: 'start', title: () => t('rl.board.h'), body: () => `<p>${t('rl.board')}</p><p>${t('rl.legal')}</p>`, task: () => t('ru.t.start'),
     setup(api) {
       const c = initialCells(), m = {}; legalMoves(c, BLACK).forEach(q => (m[q] = 'ring'));
@@ -6171,27 +6171,27 @@ accRender();
     setTimeout(ok, 60000);
   }
   document.documentElement.classList.add('atlas-skin');
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=104skm'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../../atlas/skin/skin.css?v=104skm'; document.head.appendChild(css);
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => { if (window.RV_OPEN_STEP) RV_OPEN_STEP(src.split('?')[0].split('/').slice(-2).join('/').replace(/\.(min\.)?js$/, '')); res(); }; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
   // three.js r186 trial (2026-11-13): ?three=186 loads the new version (+ the r128 compatibility layer); otherwise r128 as before
   const T186 = !/[?&]three=128\b/.test(location.search);   // (r186 by default since 2026-11-13; ?three=128 = the old version)
-  (T186 ? load('../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../atlas/vendor/three-compat.js?v=15')) : (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../atlas/vendor/three-compat.js?v=15')))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=247')).then(() => load('../atlas/tables3d.js?v=167')).then(() => load('../atlas/skin/common.js?v=144')).then(() => load('../atlas/models/reversi.js?v=1')).then(() => load('../atlas/skin/reversi.js?v=24l18'))
+  (T186 ? load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15')) : (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15')))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=247')).then(() => load('../../atlas/tables3d.js?v=167')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/reversi.js?v=1')).then(() => load('../../atlas/skin/reversi.js?v=24l18'))
     .catch(e => { if (window.RV_OPEN_STEP) RV_OPEN_STEP('3d-fail:' + (e && (e.message || (e.target && e.target.src)) || '?')); document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/seqprac.js?v=3"></script><script src="opcourse.js?v=18"></script>
-<script src="../shared/atlas.js?v=20261211glr3mm" defer></script>
-<script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
-<script src="../shared/atlas-account.js?v=20261211glr3" defer></script>
-<script src="../shared/infotabs.js?v=24" defer></script>
-<script src="../shared/pickdrop.js?v=8l14"></script>
-<script src="../shared/ngtabs.js?v=38"></script>
-<script src="../shared/nglux.js?v=24l16"></script>
-<script src="../shared/resumeng.js?v=1l14"></script>
-<script src="../shared/langsel.js?v=2l14" defer></script>
-<script src="../shared/praline-badge.js?v=8" defer></script>
+<script src="../../shared/seqprac.js?v=3"></script><script src="opcourse.js?v=18"></script>
+<script src="../../shared/atlas.js?v=20261211glr3mm" defer></script>
+<script src="../../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
+<script src="../../shared/atlas-account.js?v=20261211glr3" defer></script>
+<script src="../../shared/infotabs.js?v=24" defer></script>
+<script src="../../shared/pickdrop.js?v=8l14"></script>
+<script src="../../shared/ngtabs.js?v=38"></script>
+<script src="../../shared/nglux.js?v=24l16"></script>
+<script src="../../shared/resumeng.js?v=1l14"></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/praline-badge.js?v=8" defer></script>
 </body>
 </html>

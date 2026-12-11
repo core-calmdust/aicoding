@@ -1,7 +1,7 @@
 # リバーシの定石（book.bin）を Mac で大きく作る手順
 
 `book-gen.js` は、初期局面から定石の木を広げながら、各局面のすべての手を深い探索（ゲームと同じ評価関数・探索、Multi-ProbCut あり）で読み、
-最後に木をたどって評価値を negamax で戻して `reversi/book.bin` を作ります。
+最後に木をたどって評価値を negamax で戻して `board/reversi/book.bin` を作ります。
 
 - 1局面ずつ置換表を空にして、時間制限なしの固定深さで読むので、**同じ設定なら何度やっても同じ結果**になります（`verify` で確認できます）。
 - 読み終わった局面は1行ずつ `<作業フォルダ>/nodes.jsonl` に書き足すので、**いつ止めても同じコマンドで続きから再開**できます。
@@ -31,7 +31,7 @@
 node -v          # v18 以上（なければ: brew install node）
 cd ~/Documents/GitHub/aicoding
 git pull         # （GitHub Desktop の Fetch / Pull でも可）
-cd reversi/tools
+cd board/reversi/tools
 ```
 
 ### （任意）実戦の棋譜 WTHOR を用意する
@@ -95,7 +95,7 @@ node book-match.js book-v4.bin ../book.bin 100 bm-v4-lv26.jsonl 26 --threads 12 
 最初の行に `手番の補正 T（石、読みの深さごと）{"20":0.85,"24":…}` と出ます。v4 の作業フォルダもそのまま `build` し直すだけです。
 
 ```sh
-cd reversi/tools
+cd board/reversi/tools
 git pull
 node book-gen.js build --dir book-work-v4 --book book-v4.bin                        # v4（補正あり）
 node book-gen.js build --tempo 0 --book book-v3-raw.bin                             # 比較用：補正なしの v3（以前の book.bin と同じ）
@@ -120,11 +120,11 @@ node book-match.js book-v4.bin ../book.bin 200 bm-v4-lv23.jsonl 23 --threads 12
 
 `gzip -k book-work-v4/nodes.jsonl` を実行してから、GitHub Desktop で新しいブランチ（例 `book-v4`）を作り、次をコミットして Push。ブランチ名を教えてください。
 
-- `reversi/tools/book-work-v4/nodes.jsonl.gz` と `reversi/tools/book-work-v4/config.json`（`nodes.jsonl` そのものは .gitignore で除外）
-- `reversi/tools/bm-v4-lv20.jsonl`・`bm-v4-lv23.jsonl`・（あれば）`bm-v4-lv26.jsonl`（対局の結果）
+- `board/reversi/tools/book-work-v4/nodes.jsonl.gz` と `board/reversi/tools/book-work-v4/config.json`（`nodes.jsonl` そのものは .gitignore で除外）
+- `board/reversi/tools/bm-v4-lv20.jsonl`・`bm-v4-lv23.jsonl`・（あれば）`bm-v4-lv26.jsonl`（対局の結果）
 - `build`・`diff`・`book-match` の最後の数行（チャットに貼り付けでも可）
 
-こちらで `build` し直して book.bin を v4 に差し替え、読み込み側の `book.bin?v=` を上げます（`reversi/index.html`・`atlas/games/reversi.js`・`reversi/sw.js`）。
+こちらで `build` し直して book.bin を v4 に差し替え、読み込み側の `book.bin?v=` を上げます（`board/reversi/index.html`・`atlas/games/reversi.js`・`board/reversi/sw.js`）。
 
 ## 参考：そのほかのオプション
 
@@ -207,7 +207,7 @@ EGAROUCID_DIR=~/Egaroucid/bin node tools/book-audit.js book.bin 16 --games 3000 
 - 公開中の `book.bin` はまだ作り直していない。作業機の13局面の結果はリポジトリに入れていない（`nodes.jsonl` は管理外）。Mac の最初の回で読み直す（12スレッドで数分）。
 
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi/tools && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi/tools && git pull
 node book-gen.js solve --dir book-work-v6 --margin 1 --list          # 対象の数だけ表示
 caffeinate -i node book-gen.js solve --dir book-work-v6 --margin 1 --threads 12     # 完全読み。Ctrl-C で止めても、同じコマンドで続きから
 node book-gen.js build --dir book-work-v6 --book book-x1.bin
@@ -231,7 +231,7 @@ node book-gen.js solve --dir book-work-v6 --book book-x1.bin --margin 1 --list  
 - 公開の差し替えは、Mac の対局（Lv.31 の定石どうし、Neural Reversi 相手）を見てから。
 
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi/tools && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi/tools && git pull
 node book-match.js book-v8.bin ../book.bin 200 bm-v8-31.jsonl 31 --threads 12
 cd .. && N=~/neural-reversi/target/release/cli
 NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 300 --base L34 --book tools/book-v8.bin --clock 20 --cap 4 --both

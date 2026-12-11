@@ -11,7 +11,7 @@ tags:
 Reversi V4 の AI が局面の良し悪しを判断するための評価関数（学習済み重み）です。
 探索エンジン `engine.js` と組み合わせて、ブラウザ上で動作します。
 
-- **ゲーム**: https://core-calmdust.github.io/aicoding/reversi/
+- **ゲーム**: https://core-calmdust.github.io/aicoding/board/reversi/
 - **作成**: core-calmdust（AIコーディングによる制作）
 - **バージョン**: v3（2026-10-18）
 
@@ -416,12 +416,12 @@ Mac（M4 Pro、Chrome 157）の v4 の bench：中盤の共通の深さまで ×
 - 中盤で伸びが止まる理由：8スレッドで全スレッドの局面数が1スレッドの約1.9倍（終盤は約1.4倍）、手の空いた時間 約18%・待つ持ち主 約7%。余分な局面は、Multi-ProbCut と浅い読みの並べ替えでカットの多い木を分けるため（カットした分割点のほかの手が無駄になる）。分割の深さ・手数・busy marks・時計の間隔では減らなかった。
 
 - 自己対局の1局面（中盤の16局面のうちの1つ）は、2スレッド以上で深さ20から別の手（1スレッドの読みでは見えない手）を見つけて木が約30倍に膨らむ（前も新も同じ。Multi-ProbCut と表の共有による読みの違いで、方式の問題ではない）。平均から外した。
-- 再現（作業機）：`tools/mtsim` の `gen.py`・`dump.js`（`reversi`）・`g_reversi.h`（ファイルの先頭のコマンド）。`SIM_SPLIT=d,e,bd,be,chk,sn`・`SIM_YBWN=9`（10スレッドより先を Lazy）・`SIM_END=1`（終盤）。前の版は `reversi/engine_mt_v41.wasm` の元の `engine.c`（git の履歴）を同じ `gen.py` に通す。
+- 再現（作業機）：`tools/mtsim` の `gen.py`・`dump.js`（`reversi`）・`g_reversi.h`（ファイルの先頭のコマンド）。`SIM_SPLIT=d,e,bd,be,chk,sn`・`SIM_YBWN=9`（10スレッドより先を Lazy）・`SIM_END=1`（終盤）。前の版は `board/reversi/engine_mt_v41.wasm` の元の `engine.c`（git の履歴）を同じ `gen.py` に通す。
 - 1スレッドの一致：`tools/mt-one.js`（`engine_mt.wasm` の1スレッドを `engine.js` の think で：中盤 MPC あり深さ13・なし深さ9 各8局面、`lv.end`（終局まで読む）4局面、勝敗読み8局面、完全読み 8＋4局面）で、前の配信版と**手・評価値・深さ・局面数・深さごとの経過がすべて一致**（40局面、計6.06億局面）。JS だけの読み（`--nowasm`）も前の `engine.js` と一致。
 
 **headless Chrome（作業機、2スレッド）**：`bench.html`（新・`?prev=1` とも分離あり・石差の一致）、対局ページ PC 1440×900／スマホ 390×844（AI 同士 Lv.36 対 Lv.28 をスレッドの組で）、フル機能版（`?skin=atlas`）、`pro/`（2スレッドで AI の手・解析）、大百科がエラーなく動く（作業機の headless は WebGL がなく、大百科の3D卓は2Dの表示になる）。`tools/levelmatch.js --plan L27:L28 --games 2 --threads 12`（YBW 10＋Lazy 2）も最後まで打てた。
 
-**Mac で確かめること**：`reversi/bench.html`（新）と `reversi/bench.html?prev=1`（v4.1、前の `engine_mt.wasm` をそのまま `engine_mt_v41.wasm` として置いた）を同じ設定で1回ずつ測り、結果を並べる。中盤の共通の深さまでの時間・終盤の時間（1・2・4・8・10・14スレッド）。14 が 10 より遅ければ PRO の既定（性能コアまで）のまま。`?split=5,12,99,99,256`（既定と同じ）を変えて試すこともできる。
+**Mac で確かめること**：`board/reversi/bench.html`（新）と `board/reversi/bench.html?prev=1`（v4.1、前の `engine_mt.wasm` をそのまま `engine_mt_v41.wasm` として置いた）を同じ設定で1回ずつ測り、結果を並べる。中盤の共通の深さまでの時間・終盤の時間（1・2・4・8・10・14スレッド）。14 が 10 より遅ければ PRO の既定（性能コアまで）のまま。`?split=5,12,99,99,256`（既定と同じ）を変えて試すこともできる。
 
 **Mac の結果（2026-11-13、M4 Pro・Chrome、各1回）**：同じ深さまでの時間（中盤 8局面×3秒、36マス空き）と、24マス空きの完全読みの時間の1スレッド比。
 
@@ -496,7 +496,7 @@ Mac の v5：中盤 8スレッドで nps は ×6.5 なのに同じ深さまで�
 - 強さの確認は作業機（2コア）では意味のある局数を打てないので、Mac の bench で速さを確かめる（同じ深さで読みの中身は同じなので、速くなれば強さは同じか上）。
 - 再現（作業機）：`tools/mtsim` の `gen.py`・`dump.js`（`NPOS=32`）・`g_reversi.h`、`SIM_SPLIT=0,0,0,0,0,0,5`（v5）とつけないもの（v6）。中盤は 9・26番目の局面（2スレッド以上で別の手を見つけて木が膨らむ）を除く。
 
-**Mac で確かめること**：`reversi/bench.html`（v6）と `reversi/bench.html?mtv=5`（同じ wasm で v5 の分け方）を同じ設定で1回ずつ。中盤の共通の深さまでの時間（8・10スレッド）が v6 で上がり、終盤が同じなら v6 のまま。下がれば `allD`／`splitAll` を戻す。
+**Mac で確かめること**：`board/reversi/bench.html`（v6）と `board/reversi/bench.html?mtv=5`（同じ wasm で v5 の分け方）を同じ設定で1回ずつ。中盤の共通の深さまでの時間（8・10スレッド）が v6 で上がり、終盤が同じなら v6 のまま。下がれば `allD`／`splitAll` を戻す。
 
 ## やさしいレベル Lv.1〜13（2026-11-10）
 ユーザーの声「ポータルで低レベルを遊んだが、どう考えても強すぎる」を受けて、Lv.1〜13 を作り直しました（Lv.14 以上は変えていません）。
@@ -1236,7 +1236,7 @@ v8 の後、同じ時間で中盤をさらに強くできるかを調べた。**
 
 ### 配信用の重み（2026-11-15）
 - ページ（index.html・pro/pro.js）は `weights.pk.bin.gz`（6.3MB）を読み、`rvUnpack` で元の int16 に戻す（値は weights.bin.gz と完全に同じ。フェーズ差分 → zigzag → 下位・上位バイトの面 → gzip）。読めなければ weights.bin.gz（8.6MB）を読む。
-- `weights.bin.gz` が正本（ツール・学習器はこちらを読む）。重みを差し替えたら `python3 reversi/tools/pack-weights.py` を実行し、index.html・pro.js の `weights.pk.bin.gz?v=` を上げる。
+- `weights.bin.gz` が正本（ツール・学習器はこちらを読む）。重みを差し替えたら `python3 board/reversi/tools/pack-weights.py` を実行し、index.html・pro.js の `weights.pk.bin.gz?v=` を上げる。
 
 ## 他ソフトとの比較検討（2026-11-18、エンジンは変更なし）
 Edax 4.x と Egaroucid 7.9 のソースと技術解説を読み、自前のエンジン（`engine.c` のネイティブ版）で確かめられるものを測った。この節の計測は Edax・Egaroucid を実行する前のもの。同じ局面での直接の比較は次の節「直接比較」。
@@ -1641,7 +1641,7 @@ Edax レベル24 相手に、t=1.1 で深さ25〜29・終盤30〜32 の5設定�
 - AI と対局する設定で「対局開始」を押したとき、評価のモデル（`weights.bin.gz`、9.6 MB）がまだ届いていなければ、「AIのモデルを読み込み中」の箱（進み具合・大きさ・キャンセル）を出してその場で読む。届いたら対局が始まる。キャンセルは対局設定に戻る。
 - 2D版・フル機能版・大百科のカードから開くフル機能版のどれも同じ（すべて `#btnStart` を通る）。レート戦・AI対AI も対象。二人対戦・オンライン・パズル・レッスンでは出ない。
 - ページを開いたあとの空き時間の先読みは今までどおり（モバイル回線・データセーバーのときは先読みしない）。そのため Wi-Fi ではふつう箱は出ない。AI の初手で待つ場合の盤の下の注記（`waitWeights`）は、対局設定を通らない開始（ページを開いて続きから、など）のために残してある。
-- `MODELS`（`reversi/index.html`）がモデルの一覧。今は1つ。上位レベル用の大きいモデルを足すときは、ここに「使い始めるレベル」つきで1行足し、対局開始のときにだけ読む（共通の決まり：`claude/game-conventions-addendum.md`「AIのモデルは対局開始のときに読む」）。
+- `MODELS`（`board/reversi/index.html`）がモデルの一覧。今は1つ。上位レベル用の大きいモデルを足すときは、ここに「使い始めるレベル」つきで1行足し、対局開始のときにだけ読む（共通の決まり：`claude/game-conventions-addendum.md`「AIのモデルは対局開始のときに読む」）。
 - 確認：モデルの読み込みを遅らせた状態で、PC（1280×800）とスマホ（390×844）の 2D版・フル機能版。箱が出る → 読み終えると対局開始、キャンセルで対局設定に戻る、読み込み後は箱なしで開始、二人対戦は箱なし。エラーなし。
 - 盤の下の注記の大きさの表記を 12.8 MB → 9.6 MB に直した（14言語）。
 
@@ -1726,5 +1726,5 @@ Edax レベル24 相手に、t=1.1 で深さ25〜29・終盤30〜32 の5設定�
 ## Praline REV として公開（2026-12-09）
 - このエンジン（`engine.c`・`engine.js`・`engine.wasm`・`engine-wasm.js`）と重み・定石（`weights.bin.gz`・`book.bin`）、Praline の C ヘッダを、別のリポジトリ [core-calmdust/praline](https://github.com/core-calmdust/praline) の `rev/` に **Apache License 2.0** で公開する（ユーザーの判断。重み・定石も同じライセンス）。サイト本体・ほかのゲームは対象外。
 - そちらにだけあるもの：ブラウザ用のつなぎ `praline-rev.js`（Worker と Promise、ルールの関数）、Node 用の `node.js`、簡易の盤 `demo/`、使用例、マニュアル（英・日）。
-- 更新のしかた：`sh reversi/tools/praline-export.sh <praline のチェックアウト>`（ソースの先頭に SPDX の行を足して写し、`rev/SOURCE.txt` に engine.js の版とこのリポジトリのコミットを書く）。写したあと `node rev/examples/node-play.js 18 22` で動作を見てからコミットする。
+- 更新のしかた：`sh board/reversi/tools/praline-export.sh <praline のチェックアウト>`（ソースの先頭に SPDX の行を足して写し、`rev/SOURCE.txt` に engine.js の版とこのリポジトリのコミットを書く）。写したあと `node rev/examples/node-play.js 18 22` で動作を見てからコミットする。
 - 学習データ（Egaroucid）の規約は「評価関数の生成などに自由に活用可・データの再配布は禁止・出典の明記は任意のお願い」。重みの配布は妨げないので、README・NOTICE に出典を書いた。

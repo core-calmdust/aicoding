@@ -2260,7 +2260,7 @@
     },
   };
   /* reversi (2026-11-11): the steps of lessons.json (5 problems: one move each, scored by the stored per-move values like the full
-     game's problemPoints) and the opening course (reversi/opcourse.js: a step per named line — the line played move by move,
+     game's problemPoints) and the opening course (board/reversi/opcourse.js: a step per named line — the line played move by move,
      then up to 5 of its positions, the line move 20 points, others by the stored evaluations). Progress: 'reversi-emerald-lessons'
      ({ best: 0–100, clear } per lesson id, and per 'opl:<moves>' for the course). A position here is '<64 cells>:<side to move>'. */
   const RV_TABS = ['op-tiger', 'op-tigervar', 'op-compos', 'op-rosebill', 'op-rabbit', 'op-roseswallow', 'op-cow', 'op-bull', 'op-cowdeep'];
@@ -2282,7 +2282,7 @@
   const rvDirTx = D => D.map(x => `${x.nm}に${x.n}枚`).join('と');
   const rvLegal = (c, me) => { const a = Array.isArray(c) ? c : String(c).split('').map(Number), out = []; for (let q = 0; q < 64; q++) if (rvFlips(a, q, me).length) out.push(q); return out; };
   const RV_MK = { focus: 'hl', danger: 'ng', flip: 'ok', front: 'ok', best: 'ok' };
-  function rvAid(it) {   // = reversi/index.html warmFacts + warmAids: what the step tells the player to look at
+  function rvAid(it) {   // = board/reversi/index.html warmFacts + warmAids: what the step tells the player to look at
     const c = String(it.cells).split('').map(Number), me = +it.toMove, op = 3 - me, CN = [0, 7, 56, 63], opL = rvLegal(c, op), out = [];
     const nbr = q => { const r = q >> 3, k = q & 7, o = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = k + dc; if ((dr || dc) && rr >= 0 && rr < 8 && cc >= 0 && cc < 8) o.push(rr * 8 + cc); } return o; };
     const front = (b, s) => { let n = 0; for (let q = 0; q < 64; q++) if (b[q] === s && nbr(q).some(y => !b[y])) n++; return n; };
@@ -2309,7 +2309,7 @@
   }
   /* (2026-11-22 lesson loop) the reversi lessons in リバガメ's words, Japanese, 3D only: his own intros and warm-up lines (RVJ_LS.intro /
      RVJ_LS.ramp — the 2D texts in lessons.json / warm3d.json stay), five questions and five hints per step, and after the answer the
-     praise with why or, for a miss, the green square and what yours misses — from the stored move facts (= reversi/index.html
+     praise with why or, for a miss, the green square and what yours misses — from the stored move facts (= board/reversi/index.html
      lessonReason) f[sq] = [value, flips, open, opponent's moves after, gives a corner, empty region, opponent passes]. No coordinates:
      the best squares are framed green on the board, yours red. Cheers the player on (RV_CH; the openers in a different order in each
      lesson). Other languages: the marks and the plain line. */
@@ -2325,7 +2325,7 @@
       parity: '終盤、空きマスはいくつかの<b>塊</b>に分かれる。<b>奇数の塊には先に入る</b>のが基本なんだ。<br>塊の最後の1手を打てば、直前に返された石を取り返せる。だから最後に打つほうが得ってわけ！',
       finish: '終盤は、格言より<b>正確に読むこと</b>がいちばん！ ここでは勝ち（か引き分け）を守れる手が、ひとつしかないんだ。<br>まず探したいのは<b>相手をパスさせる手</b>。相手が打てなければ、こっちは続けて打てるからね。',
     },
-    // the warm-ups (reversi/warm3d.json keys; pp: the practice questions in order, h: the hints of the tries in order)
+    // the warm-ups (board/reversi/warm3d.json keys; pp: the practice questions in order, h: the hints of the tries in order)
     ramp: {
       rules: { t1: 'はさんだら、ひっくり返る！', c1: '自分の石で相手の石を<b>縦・横・ななめ</b>にはさむと、はさんだ石がぜんぶ自分の色に変わる！<br>緑の枠が、いま黒が打てる場所。1枚も返せないマスには打てないんだ。<br>打てる場所がなければパス。どちらも打てなくなったら終わりで、石の多いほうが勝ちだね。',
         g1: '黒の番！ 緑の枠のどこかに、ぽんと打ってみて。', h1: '緑の枠なら、どこでも相手の石をはさめるよ。', y1: 'ひっくり返ったね！ はさんだ石は、こうして自分の色になるんだ。',
@@ -2674,7 +2674,7 @@
     if (info) { const last = out[String(n - 1)], both = last ? last + '<br>' + info : info, r = rvEnds(both, ''); out[String(n - 1)] = r.t.replace(/<[^>]+>/g, '').length <= 130 ? r.t : rvEnds(info, '').t; }
     return out;
   }
-  /* (2026-11-24 第2期・担当B) off: a practice problem off the study line (reversi/opcourse-probs.json, tools/op_curate.js — the line was
+  /* (2026-11-24 第2期・担当B) off: a practice problem off the study line (board/reversi/opcourse-probs.json, tools/op_curate.js — the line was
      just played on the board, so its own next move is no question, 追1): the best move after a move that leaves the line, and no word
      of 「定石の手・手順・覚えた」 (the answer is the engine's best of the position, not the line's move). A wrong move is told by what it
      gives on the board: a corner, X / C, openness, the opponent's moves, the flips, or how few moves are left after the reply (rvReplyMob). */
@@ -2743,7 +2743,7 @@
     LKEY: 'reversi-emerald-lessons', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../reversi/lessons.json?v=30261127x1'), getJ('../reversi/openings.json?v=20261107l14'), getJ('../reversi/opcourse-evals.json?v=2').catch(() => ({})), getJ('../reversi/warm3d.json?v=4').catch(() => ({})), getJ('../reversi/opcourse-probs.json?v=13').catch(() => ({}))])
+      return (this.p = Promise.all([getJ('../board/reversi/lessons.json?v=30261127x1'), getJ('../board/reversi/openings.json?v=20261107l14'), getJ('../board/reversi/opcourse-evals.json?v=2').catch(() => ({})), getJ('../board/reversi/warm3d.json?v=4').catch(() => ({})), getJ('../board/reversi/opcourse-probs.json?v=13').catch(() => ({}))])
         .then(([ls, op, ev, wt, opp]) => { this.WT = wt || {}; this.OPP = opp || {};
           const by = new Map(op.sets.map(x => [x.id, x])), steps = [];
           RV_TABS.forEach(id => { const st = by.get(id); if (st) st.lines.forEach(ln => steps.push({ set: st, ln })); });
@@ -2758,7 +2758,7 @@
       return D.ls.lessons.map((l, i) => { const T = this.T(l, lang); const p0 = (l.problems || [])[0]; return { key: String(i), cat: 'lesson', catName: '', title: T.title || l.id, sub: T.short || '', desc: T.goal || '', svg: p0 ? rvSvg(p0.cells) : '', st: this.pr(l.id) }; });
     },
     introPos() { return { pos: rvAfter(''), lock: true }; },   // (no diagram in lessons.json: the four starting discs, for looking only, while the intro is read)
-    // the warm-up (reversi/lessons.json l.warm + reversi/warm3d.json texts, 2026-11-15): the 2D aids drawn on the 3D board
+    // the warm-up (board/reversi/lessons.json l.warm + board/reversi/warm3d.json texts, 2026-11-15): the 2D aids drawn on the 3D board
     rampPos: it => it.pos, rampBody: (it, lang) => L(it.b, lang),
     rampMarks(it) { const out = it.k === 'explain' || it.guided ? rvAid(it) : []; for (const q in it.marks || {}) out.push([+q, RV_MK[it.marks[q]] || 'hl']); for (const ar of it.arrows || []) out.push({ arrow: ar, cls: 'ok' }); return out; },
     rampLook: it => it.guided ? [] : rvAid(it), rampAns: it => it.ans,
@@ -2791,9 +2791,9 @@
         take(std.filter(p => !probs.includes(p) && !this.near(cs(P0), cs(p))), 5 - probs.length);
       }
       // (2026-11-24 第2期 ⑥) the exact endgames from easy to hard: fewer empties (= a shorter read) first, the exception (trap) last
-      if (probs.length && probs.every(p => p.type === 'flips')) probs.sort((a, b) => (a.d || 0) - (b.d || 0));   // (2026-11-25 第2期 ⑥: counting from easy to hard, = reversi/index.html)
+      if (probs.length && probs.every(p => p.type === 'flips')) probs.sort((a, b) => (a.d || 0) - (b.d || 0));   // (2026-11-25 第2期 ⑥: counting from easy to hard, = board/reversi/index.html)
       if (probs.length && probs.every(p => p.type === 'exact')) probs.sort((a, b) => (a.trap ? 1 : 0) - (b.trap ? 1 : 0) || rvEmpt(a) - rvEmpt(b));
-      if (probs.length && probs.every(p => p.type === 'eval' && p.d != null)) probs.sort((a, b) => (a.trap ? 1 : 0) - (b.trap ? 1 : 0) || a.d - b.d);   // (2026-11-25 第2期 ⑥ 担当A: corner from easy to hard, the exception last, = reversi/index.html)
+      if (probs.length && probs.every(p => p.type === 'eval' && p.d != null)) probs.sort((a, b) => (a.trap ? 1 : 0) - (b.trap ? 1 : 0) || a.d - b.d);   // (2026-11-25 第2期 ⑥ 担当A: corner from easy to hard, the exception last, = board/reversi/index.html)
       if (!ramp.every(it => (it.k === 'explain' ? it.b : it.g))) ramp = [];   // (texts missing: no warm-up rather than an empty one)
       const look = W('look'), RU = (k, v) => fill(k === 'look' && look ? L(look, lang) : L(WT['ui/' + k], lang) || '', v || {});
       return { id: l.id, title: T.title || l.id, intro: ja && RVJ_LS.intro[l.id] ? RVJ_LS.intro[l.id] : (Array.isArray(T.intro) ? T.intro.join('<br>') : T.intro || ''), ramp: ramp.length ? ramp : null, RU,
@@ -2819,7 +2819,7 @@
       const V = ja ? rvOpVoice(key) : null, names = {}; if (ja) this.data.steps.forEach(x => { names[x.ln.moves] = L(x.ln.name, lang); });
       return { id: 'opl:' + key, title: name, intro: `<b>${aim}</b>` + (ja ? '<br>' + RVJ_OP.intro[hs % RVJ_OP.intro.length] : ''), start: rvAfter(''),   // (no move list in coordinates: the line is played on the board next. 2026-11-23: start was inside this comment — the study line began on an empty board)
         steps: mv.map(rvSq), notes: ja ? rvStepNotesJa(mv, names, rvCleanInfo(info), V) : info ? { [String(n - 1)]: info } : {},
-        // (2026-11-24 第2期・担当B) a line with its verified pool (reversi/opcourse-probs.json: 5 positions off the study line, the engine's
+        // (2026-11-24 第2期・担当B) a line with its verified pool (board/reversi/opcourse-probs.json: 5 positions off the study line, the engine's
         // best in two searches, every other move 2+ discs below) asks those, in the pool's order (easy → hard); the others, the line's own moves
         probs: (this.OPP[key] || []).length >= 5 ? this.OPP[key].slice(0, 5).map((P, i) => { const o = { pos: P.pos, kind: 'best', ask: fill(RV_ASKO[lang] || RV_ASKO.en, { n: name }), P: { rv: 'op', ans: rvSq(P.best), ev: P.sc }, ans: String(rvSq(P.best)) };
           if (ja) Object.assign(o, rvOpJa(o, name, i, V, true)); else { o.good = () => ''; o.ng = () => ''; }
@@ -2831,12 +2831,12 @@
     },
     points(P, u) {
       u = +u;
-      if (P.rv === 'op') {   // = reversi/opcourse.js rate (one move): the line move 20; another move by how far below the best it is
+      if (P.rv === 'op') {   // = board/reversi/opcourse.js rate (one move): the line move 20; another move by how far below the best it is
         if (u === P.ans) return PTS; if (!P.ev) return 0;
         const sc = new Map(P.ev.map(([m, v]) => [rvSq(m), v])), best = Math.max(...P.ev.map(x => x[1])); if (!sc.has(u)) return 0;
         return Math.max(0, Math.min(14, Math.round(14 - 2.5 * (best - sc.get(u)))));
       }
-      const F = P.f || {}, all = Object.values(F).map(x => x[0]), mine = F[u] ? F[u][0] : -1e9, best = Math.max(...all);   // = reversi/index.html problemPoints
+      const F = P.f || {}, all = Object.values(F).map(x => x[0]), mine = F[u] ? F[u][0] : -1e9, best = Math.max(...all);   // = board/reversi/index.html problemPoints
       if (all.length <= 1 || mine >= best - 1e-9) return PTS;
       if (P.type === 'eval' && P.d != null) return Math.max(0, Math.round(12 * (all.length - 1 - all.filter(v => v > mine + 1e-9).length) / (all.length - 1)));   // (2026-11-25 第2期 ②⑨ 担当A: a verified engine-value step — corner — has one answer)
       if (P.type === 'flips' || P.type === 'exact') return Math.max(0, Math.round((P.type === 'exact' ? 8 : 12) * (all.length - 1 - all.filter(v => v > mine + 1e-9).length) / (all.length - 1)));   // (2026-11-25 第2期 ①②⑨: one answer — another move is never 「正解」)

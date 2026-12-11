@@ -5,7 +5,7 @@ checkers/nnwork*/
 chess/nnwork*/
 checkers/egdb.d/
 *.nnue.npz
-reversi/tools/book-work*/nodes.jsonl
+board/reversi/tools/book-work*/nodes.jsonl
 board/morris/tools/solve
 board/amazons/tools/cand-*.jsonl
 board/foxgeese/.fgdata/

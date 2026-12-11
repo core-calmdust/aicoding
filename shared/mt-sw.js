@@ -1,5 +1,5 @@
 // Service-worker part of the main pages' multi-threaded search (shared/mtengine.js is the page part).
-// Loaded with importScripts() by a game folder's sw.js (board/chess/sw.js, shogi/sw.js, reversi/sw.js); the scope is that folder.
+// Loaded with importScripts() by a game folder's sw.js (board/chess/sw.js, shogi/sw.js, board/reversi/sw.js); the scope is that folder.
 // SharedArrayBuffer needs a cross-origin isolated page, and GitHub Pages cannot send headers, so the worker adds them:
 //  • normally: `Document-Isolation-Policy: isolate-and-credentialless` on the page itself (navigation responses only).
 //    Chrome / Edge (desktop) then isolate the page WITHOUT COOP — popups (Google sign-in) and online play keep working;

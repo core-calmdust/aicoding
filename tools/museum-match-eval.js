@@ -1,6 +1,6 @@
 // 博物館「名局選」の形勢（2026-11-27 ユーザー: 形勢評価が出るといい）: every position of every game is read by the site's own engine
 // (board/chess/engine.js's JS search; shogi, xiangqi, go and checkers: their WebAssembly engines with the nets, as the pages' workers load them;
-// reversi: reversi/engine.js with its weights and book) and kept as the first side's chance of winning, 0–100
+// reversi: board/reversi/engine.js with its weights and book) and kept as the first side's chance of winning, 0–100
 // (White / 先手 / Red / Black in go), in atlas/museum/match-eval.js — window.MATCH_EVAL = { <game id>: { e: 'chess-hce' | 'shogi-nnue' | 'xiangqi-nnue' | 'go-net' | 'reversi-pattern' | 'checkers-nnue', ms, w: [ply 0 … n] } }.
 // Run: node tools/museum-match-eval.js [ms per position, default 600] [game ids…]   (games already there are kept; name ids to redo them)
 // (go: GO_VISITS=<playouts per position, default 160> instead of the time; runs for different games may go side by side)
@@ -107,12 +107,12 @@ function ckEval(moves, ms) {
   return { v: r.v, d: r.depth };
 }
 const ckW = (v, black) => { const s = black ? v : -v; if (Math.abs(s) > CK.WINT) return s > 0 ? 1 : 0; return 1 / (1 + Math.exp(-s / ckX.K)); };
-// reversi (2026-12-04): reversi/engine.js's analyze() with the site's weights (weights.bin.gz) and opening book (book.bin), WebAssembly
-// search (engine.wasm), as reversi/tools/opcourse-evals.js; the side to move's final disc difference → sigmoid(d / 6) (the opening
-// course's scale, reversi/opcourse.js); an exact solve (18 empties or fewer) is a sure result: 100 / 0 (50 for a draw).
+// reversi (2026-12-04): board/reversi/engine.js's analyze() with the site's weights (weights.bin.gz) and opening book (book.bin), WebAssembly
+// search (engine.wasm), as board/reversi/tools/opcourse-evals.js; the side to move's final disc difference → sigmoid(d / 6) (the opening
+// course's scale, board/reversi/opcourse.js); an exact solve (18 empties or fewer) is a sure result: 100 / 0 (50 for a draw).
 let RV = null;
 function rvEval(cells, side, ms) {
-  if (!RV) { RV = require(path.join(root, 'reversi/engine.js')); const raw = zlib.gunzipSync(fs.readFileSync(path.join(root, 'reversi/weights.bin.gz'))); RV.setWeights(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), 30); RV.setBook(fs.readFileSync(path.join(root, 'reversi/book.bin'))); }
+  if (!RV) { RV = require(path.join(root, 'board/reversi/engine.js')); const raw = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/reversi/weights.bin.gz'))); RV.setWeights(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), 30); RV.setBook(fs.readFileSync(path.join(root, 'board/reversi/book.bin'))); }
   RV.clearTT(); const L = RV.analyze(cells, side, { time: ms, exact: 18 }); let b = L[0]; for (const x of L) if (x.score > b.score) b = x;
   return b;
 }
@@ -174,7 +174,7 @@ for (const G of M.GAMES) {
     if (n && d[n] < 4) w[n] = w[n - 1]; for (let i = n - 1; i >= 0; i--) if (d[i] < 4) w[i] = w[i + 1];
     E[G.id] = { e: 'checkers-nnue', ms: MS, w };
   } else if (G.kind === 'reversi') {
-    const RL = require(path.join(root, 'reversi/tools/eng-lite.js')), sq = u => (u.charCodeAt(0) - 97) + (+u[1] - 1) * 8;
+    const RL = require(path.join(root, 'board/reversi/tools/eng-lite.js')), sq = u => (u.charCodeAt(0) - 97) + (+u[1] - 1) * 8;
     let c = RL.start(), s = 1;   // (1: Black, the first side)
     const at = () => {   // Black's chance in the position c with s to move (a side with no move passes; neither: the discs decide)
       let t = s; if (!RL.legal(c, t).length) t = 3 - t;

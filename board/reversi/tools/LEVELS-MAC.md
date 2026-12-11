@@ -8,10 +8,10 @@ Lv.1〜13 は運で打つレベルなので、この作業環境で `tools/match
 ## あなたがやること
 
 - [ ] 1. **GitHub Desktop で main を Pull**
-- [ ] 2. **ベンチ（約5分）**：PC の Chrome で <https://core-calmdust.github.io/aicoding/reversi/bench.html> を開く（初回は自動で1回再読み込み）→ ほかのアプリを閉じて［開始］→ 終わったら［結果をコピー］→ Claude に貼り付け
+- [ ] 2. **ベンチ（約5分）**：PC の Chrome で <https://core-calmdust.github.io/aicoding/board/reversi/bench.html> を開く（初回は自動で1回再読み込み）→ ほかのアプリを閉じて［開始］→ 終わったら［結果をコピー］→ Claude に貼り付け
 - [ ] 3. ターミナルを開いて
   ```
-  cd /Users/core_tan/Documents/GitHub/aicoding/reversi
+  cd /Users/core_tan/Documents/GitHub/aicoding/board/reversi
   node tools/levelmatch.js --plan depth --dry
   ```
   （見込み時間が出るだけで、対局はしません）
@@ -29,13 +29,13 @@ Lv.1〜13 は運で打つレベルなので、この作業環境で `tools/match
 途中で止めたいときは Ctrl+C。**同じコマンドをもう一度打てば続きから**始まります（そのとき対局中だった1〜2局だけやり直し）。ベンチとレベル対局は同時に動かさないでください（コアを取り合うため）。
 結果は `tools/levelmatch-out/results-28.jsonl` に入ります（25段階のときの `results-depth.jsonl`、2026-11-10 の時間で読む設定の分 `results-ybw.jsonl`、2026-11-09 の `results.jsonl` とは混ざりません。レベルの番号が違うので混ぜないでください）。
 
-## 1. ベンチ（reversi/bench.html）
+## 1. ベンチ（board/reversi/bench.html）
 - 対局ページと同じ仕組み（`sw.js` の Document-Isolation-Policy で分離、`mt-worker.js` ＋ `engine_mt.wasm` の YBW 分割探索）で、1・2・4・8・10・14 スレッドの速さを測ります。
 - 中盤：残り36マスの8局面を1局面3秒ずつ読み、nps（全スレッドの合計）・届いた深さ・**全スレッド数が届いた共通の深さまでの時間**・その深さでの最善手の一致（1スレッドと比べて）。
 - 終盤：残り24マスの8局面の完全読みの時間と石差（どのスレッド数でも一致するはず）。
 - 画面の上に `crossOriginIsolated`（true でないとスレッドを使えない）と、実際に起動したスレッド数が出ます。
 
-## 2. レベル対局（reversi/tools/levelmatch.js、Node）
+## 2. レベル対局（board/reversi/tools/levelmatch.js、Node）
 - 対局ページの AI と同じ読み方を Node の worker_threads で再現します。**Lv.17〜28 は全スレッド**（Lv.17〜27 は深さが決まっているので、スレッドは速さだけに効く）（`engine_mt.wasm` を共有メモリで、補助スレッドは主の分割点の残りの手を取る YBW。対局ページの `MT_CFG` と同じ）、**Lv.14〜16 は1スレッド**（対局ページも1スレッドのワーカーで打つため）。先手・後手それぞれが自分のスレッドの組と置換表を持ちます。
 - 既定は **2局を同時 × 1局あたり7スレッド**（14コアを使い切る。対局ページは8スレッドなので、ほぼ同じ条件）。ページとまったく同じ8スレッドで1局ずつにしたいときは `--conc 1 --threads 8`（時間は約2倍）。
 - 開始局面：定石（`book.bin`）をランダムにたどって（各手は最善から0.8石以内、レベルが実際に打つのと同じ）、**定石が終わった局面**から。20局面 × 先後入れ替えの2局。どの対局の組も同じ20局面を使います。

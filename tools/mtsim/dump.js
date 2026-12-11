@@ -51,10 +51,10 @@ if (G === 'tafl') {   // (2026-11-11) Copenhagen: board/tafl/bench.html's positi
 }
 if (G === 'reversi') {   // (2026-11-13) bench.html's MID (36 empties) + self-play from seeded 8-ply openings to 36 empties;
   // pos_reversi_end.txt: bench.html's END (24 empties) and self-play, NEND (12) positions at END_E (20) empties. 64 cells + side.
-  let b = fs.readFileSync(W + '/reversi/weights.bin.gz'); fs.writeFileSync('weights.bin.gz', b);
+  let b = fs.readFileSync(W + '/board/reversi/weights.bin.gz'); fs.writeFileSync('weights.bin.gz', b);
   if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b);
-  E.setWeights(new Int16Array(b.buffer, b.byteOffset, b.length >> 1), JSON.parse(fs.readFileSync(W + '/reversi/weights.json', 'utf8')).nphase);
-  const html = fs.readFileSync(W + '/reversi/bench.html', 'utf8'), arr = k => JSON.parse(html.match(new RegExp('const ' + k + ' = (\\[[^\\]]*\\])'))[1]);
+  E.setWeights(new Int16Array(b.buffer, b.byteOffset, b.length >> 1), JSON.parse(fs.readFileSync(W + '/board/reversi/weights.json', 'utf8')).nphase);
+  const html = fs.readFileSync(W + '/board/reversi/bench.html', 'utf8'), arr = k => JSON.parse(html.match(new RegExp('const ' + k + ' = (\\[[^\\]]*\\])'))[1]);
   const dec = s => ({ cells: s.slice(0, 64).split('').map(Number), side: s[64] === 'b' ? 1 : 2 });
   const line = p => 'P ' + p.cells.join(' ') + ' ' + p.side, emp = p => p.cells.filter(x => !x).length;
   const play = (p, m) => {   // m: a square, or -1 (pass)

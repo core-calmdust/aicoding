@@ -86,7 +86,7 @@ wasm の αβ エンジン（`engine_mt.wasm`、`-DMT`）の**仕事を分ける
 | タフル（`board/tafl/`） | C（wasm、NNUE） | **YBW**（3、busy marks なし） | mtengine・**praline（移行済み）**・proset・ponder |
 | モリス（`board/morris/`） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
 | ファノロナ（`board/fanorona/`、アルケルケも 2026-11-14 から） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
-| リバーシ（`reversi/`） | C（wasm）＋JS | **YBW**（中盤は深さ5、読み切りは12マス）＋10スレッドより先は Lazy SMP（2026-11-13、v5。busy marks は入れたが効かず既定でなし）。v6（同日）：表で ALL 節と分かる中盤の節（残り深さ7以上）は最初の手を待たずに分ける | mtengine・**praline（2026-11-13、分割点256個・`PL_NO_VALS`・`PL_MT_SPLIT`）**・proset・ponder |
+| リバーシ（`board/reversi/`） | C（wasm）＋JS | **YBW**（中盤は深さ5、読み切りは12マス）＋10スレッドより先は Lazy SMP（2026-11-13、v5。busy marks は入れたが効かず既定でなし）。v6（同日）：表で ALL 節と分かる中盤の節（残り深さ7以上）は最初の手を待たずに分ける | mtengine・**praline（2026-11-13、分割点256個・`PL_NO_VALS`・`PL_MT_SPLIT`）**・proset・ponder |
 | 将棋（`shogi/`） | C（wasm、NNUE） | **YBW**（4）＋busy marks＋10スレッドより先は Lazy SMP（`YBW_MAX`） | mtengine・**praline（移行済み、`PL_VAL` double・読み筋・`PL_IDLE_HOOK`）**・proset・ponder |
 | チェス（`board/chess/`） | C（wasm、NNUE） | **YBW**（6、予想カット節も）＋busy marks＋10スレッドより先は Lazy SMP（2026-11-12、v3。前は YBW 1＋Lazy SMP） | mtengine・**praline（移行済み、読み筋・カットの印・`PL_MT_SPLIT`）**・proset・ponder |
 | 五目並べ（`board/gomoku/`） | **C（wasm、2026-11-12）**：盤の形・禁手・VCF/VCT・αβ・評価ネットごと `core.c`（`core_simd.wasm`／`core.wasm`、スレッドは `core_mt.wasm`）。JS は予備（`?nowasm`） | **YBW**（4、読み筋の節は2）＋busy marks、解析は候補手を分割点に | mtengine・**praline（2026-11-12）**・proset |
@@ -257,11 +257,11 @@ JavaScript エンジンは `shared/mtsplit.js`（＋`mttt.js`）、独立な仕�
 - `tools/mtsim`（`g_gomoku.h`、時計は打った手の数、遅らせる書き込みは busy marks だけ）：1手の読み 2／4／8 幾何平均 ×1.44／2.17／2.71（前の JS 版 ×1.40／2.12／2.75）、解析 合計 ×2.02／3.89／5.51（前 ×1.74／2.75／3.80）。詳細は board/gomoku/MODEL_CARD.md。
 
 ### リバーシ（2026-11-13）：最後の移行、YBW 10＋Lazy SMP
-- `reversi/engine.c` の自前の分割点・YBW（v4／v4.1：Praline の元になったコード）を Praline に置き換え、つなぎだけを残した（`engine.c` は 1155 → 1058 行、busy marks・Lazy の分を含む）。共通ヘッダは変えていない（ほかのゲームの `engine_mt.wasm` はそのまま）。つなぎ：分割点に節の局面（P・O）・種類（中盤／読み切り）・各手の返る石・探索の設定（Multi-ProbCut、読み切りの並べ替え、終盤の表の根の空き）、`spLoadPos` はパターン番号をその段に作り直す、`PL_NO_VALS`、`#define stopFlag aborted`、`PL_MT_SPLIT`（`mt_split(d, e, bd, be, chk, sn)`）。`mt_thread(tls, id)` で busy marks の持ち主の番号を受け取るようにした。
+- `board/reversi/engine.c` の自前の分割点・YBW（v4／v4.1：Praline の元になったコード）を Praline に置き換え、つなぎだけを残した（`engine.c` は 1155 → 1058 行、busy marks・Lazy の分を含む）。共通ヘッダは変えていない（ほかのゲームの `engine_mt.wasm` はそのまま）。つなぎ：分割点に節の局面（P・O）・種類（中盤／読み切り）・各手の返る石・探索の設定（Multi-ProbCut、読み切りの並べ替え、終盤の表の根の空き）、`spLoadPos` はパターン番号をその段に作り直す、`PL_NO_VALS`、`#define stopFlag aborted`、`PL_MT_SPLIT`（`mt_split(d, e, bd, be, chk, sn)`）。`mt_thread(tls, id)` で busy marks の持ち主の番号を受け取るようにした。
 - 設定：中盤の分割の深さ5、読み切りの分割12マス（14 から）、時計の確認 256局面ごと（4096 から）、busy marks は効かず既定でなし、10スレッドより先は Lazy SMP（`engine_mt.wasm` の `mt_lazy`＝自分の分割点を開かない・根の結果はスレッドごと、`engine.js` の `LAZY.ybwHelpers` 9、深さの受け渡しは v3 の `lzPut`／`JMP`）。
-- **一致**：通常版 `engine.wasm` は前処理後のソースが同じ（作り直していない）。`engine_mt.wasm` の1スレッドは `reversi/tools/mt-one.js` の40局面（中盤 MPC あり／なし、`lv.end`、勝敗読み、完全読み）で手・評価値・深さ・局面数が前の配信版と全一致。JS だけの読みも一致。
-- `tools/mtsim`（`g_reversi.h`：engine.js の反復深化・読み切りを C で。中盤15局面・1スレッド300万局面、終盤12局面・20マス）：中盤 2／4／8 ×1.49／2.50／3.35（前 ×1.50／2.41／3.37）、遅いコアあり 8／10／14 ×3.40／3.33／3.36（前 ×3.35／3.13／2.91）。終盤 ×1.70／3.04／5.19（前 ×1.67／2.93／4.87）、遅いコアあり ×5.47／5.45／5.48（前 ×4.72／4.51／4.56）。中盤は余分な局面（8スレッドで1スレッドの約1.9倍）が大きく、同じ速さのコアでは伸びない。詳細は reversi/MODEL_CARD.md「マルチスレッド v5（Praline）」。Mac は `reversi/bench.html` と `?prev=1`（前の `engine_mt_v41.wasm`）で並べて測る。
-- **v6（2026-11-13、中盤の余分な局面の内訳）**：8スレッドで全スレッドの局面は1スレッドの ×1.84。余分のうち 45% は「カットした分割点で、カットした手より後ろの手」、23% は「二度読みで使わなかった分」、残り 32% は木の形の違い。PVS の読み直し・Multi-ProbCut の試し読み・置換表の当たり・反復深化のやり直しは増えていない。余分な局面の大半は空いているスレッドが読んでおり、減らしても速くならない（カットしそうな節で分けるのを遅らせると無駄は半分になるが手の空いた時間が増えて ×3.42 → ×2.89）。効いたのは仕事を増やす方：表で ALL 節（前に下回った）と分かる null window の節は、表の手をひとりで先に読まずに最初の手の前から分ける（リバーシのつなぎ側、共通ヘッダは変えていない）。中盤 8／10スレッド ×3.40／×3.76 → ×3.61／×4.06、終盤は同じ。ほかのゲームの YBW にも同じ考え（ALL 節では最初の手を待たない）を試す価値がある。詳細は reversi/MODEL_CARD.md「マルチスレッド v6」。
+- **一致**：通常版 `engine.wasm` は前処理後のソースが同じ（作り直していない）。`engine_mt.wasm` の1スレッドは `board/reversi/tools/mt-one.js` の40局面（中盤 MPC あり／なし、`lv.end`、勝敗読み、完全読み）で手・評価値・深さ・局面数が前の配信版と全一致。JS だけの読みも一致。
+- `tools/mtsim`（`g_reversi.h`：engine.js の反復深化・読み切りを C で。中盤15局面・1スレッド300万局面、終盤12局面・20マス）：中盤 2／4／8 ×1.49／2.50／3.35（前 ×1.50／2.41／3.37）、遅いコアあり 8／10／14 ×3.40／3.33／3.36（前 ×3.35／3.13／2.91）。終盤 ×1.70／3.04／5.19（前 ×1.67／2.93／4.87）、遅いコアあり ×5.47／5.45／5.48（前 ×4.72／4.51／4.56）。中盤は余分な局面（8スレッドで1スレッドの約1.9倍）が大きく、同じ速さのコアでは伸びない。詳細は board/reversi/MODEL_CARD.md「マルチスレッド v5（Praline）」。Mac は `board/reversi/bench.html` と `?prev=1`（前の `engine_mt_v41.wasm`）で並べて測る。
+- **v6（2026-11-13、中盤の余分な局面の内訳）**：8スレッドで全スレッドの局面は1スレッドの ×1.84。余分のうち 45% は「カットした分割点で、カットした手より後ろの手」、23% は「二度読みで使わなかった分」、残り 32% は木の形の違い。PVS の読み直し・Multi-ProbCut の試し読み・置換表の当たり・反復深化のやり直しは増えていない。余分な局面の大半は空いているスレッドが読んでおり、減らしても速くならない（カットしそうな節で分けるのを遅らせると無駄は半分になるが手の空いた時間が増えて ×3.42 → ×2.89）。効いたのは仕事を増やす方：表で ALL 節（前に下回った）と分かる null window の節は、表の手をひとりで先に読まずに最初の手の前から分ける（リバーシのつなぎ側、共通ヘッダは変えていない）。中盤 8／10スレッド ×3.40／×3.76 → ×3.61／×4.06、終盤は同じ。ほかのゲームの YBW にも同じ考え（ALL 節では最初の手を待たない）を試す価値がある。詳細は board/reversi/MODEL_CARD.md「マルチスレッド v6」。
 
 ---
 
@@ -296,7 +296,7 @@ Praline は将来、洗練してから Apache-2.0 で別リポジトリに公開
 - 未発表の企画、ユーザーの Mac の計測の生データ（数字の要約は README に載せてよい）。
 
 ### ライセンス
-- **サイト全体・各ゲームはライセンス未設定**（2026-11-11 時点。リポジトリ直下にもゲームのフォルダにも LICENSE は置かない。以前 `reversi/`・`shogi/` にあった Apache-2.0 の LICENSE と MODEL_CARD の `license: apache-2.0` は、ユーザーの指示で外した）。
+- **サイト全体・各ゲームはライセンス未設定**（2026-11-11 時点。リポジトリ直下にもゲームのフォルダにも LICENSE は置かない。以前 `board/reversi/`・`shogi/` にあった Apache-2.0 の LICENSE と MODEL_CARD の `license: apache-2.0` は、ユーザーの指示で外した）。
 - **Praline は、もっと洗練してから Apache-2.0 で別リポジトリに公開する予定**（急がない）。Praline の C・JS はこのリポジトリで書いたもので外部のコードを含まない。公開するときに公開リポジトリ側に LICENSE と SPDX 表記を付ける（サイトのリポジトリのファイルには付けない）。
 - **GPL のエンジン**（Stockfish・Pikafish・Rapfi・GNU Go 等）は、ユーザーの Mac 上で教師役・物差しとして使っただけで、**コードはサイトにも Praline にも含めない**（`handoff-common-rules.md` §2、各 MODEL_CARD）。Praline の公開物に GPL のコードが入っていないことを公開前に確認する（下のチェックリスト）。
 - **重み・データの出所**（Praline には含めないが、例やベンチで触れるときの注意）：チェスの NNUE は Lichess の評価済み局面データベース（**CC0**）＋自己対局（Stockfish で付け直し）、シャンチーの NNUE は Pikafish（GPL-3.0）の自己対局の局面と評価で学習（エンジンの出力を学習に使ったもので、コードは含まない）、五目並べは Gomocup の局面と Rapfi（GPL-3.0）の採点、囲碁のネットは sanderland/vibego（**CC BY 4.0**、教師は KataGo）。サンプルやベンチに重みを同梱するなら、それぞれのライセンス・クレジットを付ける（同梱しないのが簡単）。
@@ -360,7 +360,7 @@ Many cores (nuts) held together by shared memory (caramel).
 **トップページ（`index.html`）**：「開発室」の下に新しい見出し「ソフトウェア」（`#software`、14言語 `sw.h2`・`sw.sub`・`sw.desc`）を作り、開発室と同じギャラリー（`makeGallery`、`p: 'sw'`、台帳 `SOFTWARE`）で Praline を1項目置く。
 - 箱は開発室と同じ形（`.lab.sw`、キャラメル色の破線・方眼）、カードはパネル＋アイコンの並び。パネルの絵は `card.svg`（台帳の `soft: true` → `.gx-media.sf`：地を #100C0A、ぼかした背景の複製と下の影を出さない、スマホは枠を 3:2）。
 - **準備中**：台帳の `soon: true` で、アイコンの左上に「SOON」（バッジは英語表記の規則どおり）、タグと再生ボタンの位置に「準備中」（`tag.soon`、14言語）。ボタンは破線の押せない形（`aria-disabled`）、パネルの絵・アイコンをクリックしても遷移しない（Enter も選ぶだけ）。公開したら `soon` を外して `href` を入れる。
-- **公開（2026-12-09）**：第1弾 Praline REV（リバーシ、github.com/core-calmdust/praline、Apache-2.0、重み・定石込み、複数スレッド対応）を公開。トップの Praline は `soon` を外し、`ext: true` でリポジトリへ（ボタン「GitHub で見る」）。リポジトリの中身の更新は `reversi/tools/praline-export.sh`。
+- **公開（2026-12-09）**：第1弾 Praline REV（リバーシ、github.com/core-calmdust/praline、Apache-2.0、重み・定石込み、複数スレッド対応）を公開。トップの Praline は `soon` を外し、`ext: true` でリポジトリへ（ボタン「GitHub で見る」）。リポジトリの中身の更新は `board/reversi/tools/praline-export.sh`。
 - 説明は `pl.desc`（14言語、PC 幅392px・6行に収まることを計測済み）。公開タイトル数（`stat-titles`）には数えない。
 - **メニュー**（2026-11-11 ユーザー指示）：上のナビ（開発室の次）と下のタブ（4列に）に「ソフトウェア」（`#software`、`nav.sw`＝`sw.h2`、インドネシア語だけタブに収まる「Software」）。5項目でも1行に収まるよう 901〜1120px はナビの間隔と文字を詰める（901〜1000px はさらに詰める）。
 - **ゲームの中の表示**（2026-11-11）：§2 の表のゲームの単体ページに「Powered by Praline」（`shared/praline-badge.js`。PC は右下に固定、スマホは歯車のパネルの下。押すとトップの `#software`）。決まりは addendum「Powered by Praline の表示」。
@@ -370,11 +370,11 @@ Many cores (nuts) held together by shared memory (caramel).
 
 ## 10. 今後の課題（2026-11-13、リバーシの強化から持ち込む候補）
 
-2026-11-12〜13 のリバーシの強化（`reversi/MODEL_CARD.md`）は、ほとんどがリバーシの中身（評価・読み切り・置換表）の話で、Praline の共通部分（`shared/praline/`）は変えていない。ただ、ほかのゲームにも使える学びが3つあったので、課題として残す。どれも未着手。
+2026-11-12〜13 のリバーシの強化（`board/reversi/MODEL_CARD.md`）は、ほとんどがリバーシの中身（評価・読み切り・置換表）の話で、Praline の共通部分（`shared/praline/`）は変えていない。ただ、ほかのゲームにも使える学びが3つあったので、課題として残す。どれも未着手。
 
 ### ① 強さで測る道具を共通に
 - いまの計測（§1 ③）は「同じ深さまでの時間・nps・最善手の一致」が中心で、**速さ**は分かるが**強さ**は分からない。リバーシで効いたのは「読みの深さ（1手で +66〜83 Elo）」「終盤を読み切る範囲（1マスで約 +19 Elo）」など時間の使い方で、同じ深さの計測には出てこない。
-- リバーシには `reversi/tools/train/rvmatch.c`（設定 A 対 B を、同じ初期局面の組で先後を入れ替えて対戦し、Elo と誤差を出す。ネイティブで数百局）がある。JavaScript エンジン用の `shared/tools/nodematch.js` と合わせて、**「設定 A 対 B の両番対戦 → Elo ± 誤差」をどのゲームでも同じ形で回せる道具**にする。
+- リバーシには `board/reversi/tools/train/rvmatch.c`（設定 A 対 B を、同じ初期局面の組で先後を入れ替えて対戦し、Elo と誤差を出す。ネイティブで数百局）がある。JavaScript エンジン用の `shared/tools/nodematch.js` と合わせて、**「設定 A 対 B の両番対戦 → Elo ± 誤差」をどのゲームでも同じ形で回せる道具**にする。
 - 決めること：初期局面の作り方（ゲームごと）、1局の時間か局面数か（端末の速さに左右されない局面数が基本）、結果の書式（MODEL_CARD にそのまま貼れる形）。
 - 外部の強いソフトを物差しにするとき（リバーシは Edax、将棋は Gikou、シャンチーは Pikafish）は、作業機で使うだけでサイトには入れない（ライセンス）。
 
@@ -433,7 +433,7 @@ Many cores (nuts) held together by shared memory (caramel).
 - wasm のスレッド版だけ（`__wasm_atomics__`）。シミュレータ（ネイティブ）と `-DPL_NO_PARK` では入らない。実行中は `mt_park(0)` で切れる：ページの **`?park=0`**（`shared/mtengine.js` がページ自身のインスタンスから呼ぶ。フラグは共有メモリ）で前の待ち方と比べられる（例 `board/xiangqi/bench.html?park=0`）。
 - 作り直した `engine_mt.wasm`／`core_mt.wasm`：シャンチー・チャンギ・チェッカー・タフル・モリス・ファノロナ（アルケルケ）・チェス・マンカラ・アマゾンズ・ウゴルキ・アゴン・コナネ・五目並べ（将棋・リバーシは別の作業中のため次にその wasm を作るときに入る）。宣言するメモリのページ数は前と同じ。
 - **一致の確認**：1スレッドは配信中の版と全一致（`tools/mtsim/wasm1.js`：シャンチー・チャンギ・タフル深さ9／チェス深さ11、モリス `check_wasm.js` 深さ13、チェッカー・ファノロナ bench の12局面・深さ12、マンカラ `mtcheck.js` 425件、ウゴルキ・アゴン・コナネ `check_ab.js`、アマゾンズ `check_ab.js quick`）。実スレッド：マンカラ `mtcheck.js 3`（解けた8局面が1スレッドと同じ）、五目並べ `check-mt.js 1,2`（手10/10一致）、アマゾンズ MCTS `mt_node.js check 1 2`。headless Chrome の `engine-health.html` で全ゲーム「分離○・オン・組が動作」。シミュレータ（`tools/mtsim`、チャンギ）も生成・実行できる。
-- **リバーシ（2026-11-19）**：`reversi/engine_mt.wasm` を作り直した（`?v=16`、`mt_park` あり。宣言するメモリ・取り込みは前と同じ、`engine.wasm` は同じバイナリ）。1スレッドは配信中の版と全一致（`tools/mt-one.js --quick` の21行）、実スレッドは `tools/mt-bench.js 20 6`（1・2lazy・2split で石差が一致）と `levelmatch --plan L29:L29 --threads 2` の通し対局。`reversi/bench.html?park=0` で前の待ち方と比べられる。PRO（`pro/pro.js`）は自前の組なので `?park=0` は効かない（常にオン）。将棋はまだ。
+- **リバーシ（2026-11-19）**：`board/reversi/engine_mt.wasm` を作り直した（`?v=16`、`mt_park` あり。宣言するメモリ・取り込みは前と同じ、`engine.wasm` は同じバイナリ）。1スレッドは配信中の版と全一致（`tools/mt-one.js --quick` の21行）、実スレッドは `tools/mt-bench.js 20 6`（1・2lazy・2split で石差が一致）と `levelmatch --plan L29:L29 --threads 2` の通し対局。`board/reversi/bench.html?park=0` で前の待ち方と比べられる。PRO（`pro/pro.js`）は自前の組なので `?park=0` は効かない（常にオン）。将棋はまだ。
 - **未確認**：速さ・発熱への効果は実機でしか分からない（作業機は2コア共用）。Mac で `bench-all.html` と各 `bench.html?park=0` を並べて測る。遅くなるゲームがあれば `PL_PARK_SPIN` を上げるか、そのゲームだけ `-DPL_NO_PARK`。
 
 ## 検討して見送ったもの（2026-11-18）

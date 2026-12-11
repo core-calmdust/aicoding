@@ -1710,19 +1710,19 @@ function rvSolver() {
 }
 function reversi(opt) {
   const fs = require('fs'), vm = require('vm');
-  const L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/lessons.json'), 'utf8'));
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'reversi/index.html'), 'utf8');
+  const L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/lessons.json'), 'utf8'));
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/reversi/index.html'), 'utf8');
   const pre = ['  const fill = ', '  const L = (o, lang)'].map(k => { const i = src.indexOf(k); return src.slice(i, src.indexOf('\n', i)); }).join('\n');
   const X = vm.runInNewContext(pre + '\n' + src.slice(src.indexOf('  const RV_TABS = '), src.indexOf('  const rvNC = ')) + '\n;({ rvLsJa, rvEmpt, RV_CN })', {});
   const S = rvSolver(), out = [], only = opt && opt.only, add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑥⑨ a draw of 5 is put in order (fewer empties first, the exception last) in both versions
   if (!/probs\.every\(p => p\.type === 'exact'\)\) probs\.sort\(\(a, b\) => \(a\.trap \? 1 : 0\) - \(b\.trap \? 1 : 0\) \|\| rvEmpt\(a\) - rvEmpt\(b\)\)/.test(src)) add('-', -1, '⑥ the 3D REVERSI.lesson does not order the exact endgames');
-  if (!/probs\.every\(p => p\.type === 'exact'\)\) probs\.sort\(\(a, b\) => \(a\.trap \? 1 : 0\) - \(b\.trap \? 1 : 0\) \|\| nE\(a\) - nE\(b\)\)/.test(app)) add('-', -1, '⑥⑨ reversi/index.html startLesson does not order the exact endgames');
+  if (!/probs\.every\(p => p\.type === 'exact'\)\) probs\.sort\(\(a, b\) => \(a\.trap \? 1 : 0\) - \(b\.trap \? 1 : 0\) \|\| nE\(a\) - nE\(b\)\)/.test(app)) add('-', -1, '⑥⑨ board/reversi/index.html startLesson does not order the exact endgames');
   // ⑤ every position the game shows: lessons (problems + warm-ups) and puzzles, under the 8 symmetries
   const SY = []; for (let t = 0; t < 8; t++) { const m = []; for (let q = 0; q < 64; q++) { let r = q >> 3, c = q & 7; if (t & 1) c = 7 - c; if (t & 2) r = 7 - r; if (t & 4) [r, c] = [c, r]; m.push(r * 8 + c); } SY.push(m); }
   const dist = (a, b) => { let best = 99; for (const m of SY) { let n = 0; for (let q = 0; q < 64 && n < best; q++) if (a[q] !== b[m[q]]) n++; best = Math.min(best, n); } return best; };
   const pool = []; L.lessons.forEach(l => { l.problems.forEach((p, j) => pool.push([`${l.id} q${j + 1}`, String(p.cells), p])); (l.warm || []).forEach((w, j) => pool.push([`${l.id} warm ${j + 1}`, String(w.cells), w])); });
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/puzzles.json'), 'utf8')); (PZ.levels || []).forEach(lv => lv.puzzles.forEach((p, j) => pool.push([`puzzle ${lv.id} ${j + 1}`, String(p.cells), p])));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/puzzles.json'), 'utf8')); (PZ.levels || []).forEach(lv => lv.puzzles.forEach((p, j) => pool.push([`puzzle ${lv.id} ${j + 1}`, String(p.cells), p])));
   const nums = t => [...String(t).matchAll(/(\d+)石差で(勝ち|負け)|引き分け/g)].map(m => m[0] === '引き分け' ? 0 : m[2] === '勝ち' ? +m[1] : -m[1]);
   // (2026-11-25 第2期・担当A) rules（ルールと石の返し方）: counting the flips — ① the stored counts are the board's for every legal move,
   // ② one move flips the most (2D/3D: any other move below 16 points), ③ 3+ legal moves, ④ the answer flips 2+, ⑤ no position within 3
@@ -1732,14 +1732,14 @@ function reversi(opt) {
   { const l = L.lessons.find(x => x.id === 'rules'), li = L.lessons.indexOf(l);
     if (l && RV_DONE.has('rules') && !(only && !only.has('rules'))) { const id = 'rules', DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
       const dirs = (b, q, s) => { const o = 3 - s, out = []; for (const [dr, dc] of DIRS) { let r = (q >> 3) + dr, c = (q & 7) + dc, n = 0; while (r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === o) { n++; r += dr; c += dc; } if (n && r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === s) out.push({ nm: dr === 0 ? '横' : dc === 0 ? '縦' : 'ななめ', n }); } return out; };
-      const OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/openings.json'), 'utf8')), opp = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/opcourse-probs.json'), 'utf8')); } catch (e) { return {}; } })();
+      const OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/openings.json'), 'utf8')), opp = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/opcourse-probs.json'), 'utf8')); } catch (e) { return {}; } })();
       const others = pool.filter(([nm]) => !nm.startsWith('rules q')).map(([nm, c]) => [nm, c]);
       for (const st of OP.sets) for (const ln of st.lines) { const b = new Array(64).fill(0); b[27] = 2; b[28] = 1; b[35] = 1; b[36] = 2; let s = 1;
         for (const m of ln.moves.match(/../g) || []) { const q = (m.charCodeAt(0) - 97) + (+m[1] - 1) * 8; let f = S.flips(b, q, s); if (!f.length) { s = 3 - s; f = S.flips(b, q, s); } if (!f.length) break; b[q] = s; f.forEach(x => { b[x] = s; }); s = 3 - s; others.push([`opening ${ln.moves.slice(0, 2 * 10)}…`, b.join('')]); } }
       for (const k in opp) (opp[k] || []).forEach((p, j) => others.push([`opening practice ${k} ${j + 1}`, String(p.pos).split(':')[0]]));
       if (!/probs\.every\(p => p\.type === 'flips'\)\) probs\.sort\(\(a, b\) => \(a\.d \|\| 0\) - \(b\.d \|\| 0\)\)/.test(src)) add(id, -1, '⑥ the 3D REVERSI.lesson does not sort the counting problems by P.d');
-      if (!/probs\.every\(p => p\.type === 'flips'\)\) probs\.sort\(\(a, b\) => \(a\.d \|\| 0\) - \(b\.d \|\| 0\)\)/.test(app)) add(id, -1, '⑥⑨ reversi/index.html startLesson does not sort the counting problems by P.d');
-      if (!/if \(pr && \(pr\.type === 'flips' \|\| pr\.type === 'exact'\)\) return Math\.max\(0, Math\.round\(\(pr\.type === 'exact' \? 8 : 12\) \*/.test(app)) add(id, -1, '②⑨ reversi/index.html problemPoints gives a 2nd count 16+ points');
+      if (!/probs\.every\(p => p\.type === 'flips'\)\) probs\.sort\(\(a, b\) => \(a\.d \|\| 0\) - \(b\.d \|\| 0\)\)/.test(app)) add(id, -1, '⑥⑨ board/reversi/index.html startLesson does not sort the counting problems by P.d');
+      if (!/if \(pr && \(pr\.type === 'flips' \|\| pr\.type === 'exact'\)\) return Math\.max\(0, Math\.round\(\(pr\.type === 'exact' \? 8 : 12\) \*/.test(app)) add(id, -1, '②⑨ board/reversi/index.html problemPoints gives a 2nd count 16+ points');
       if (!/if \(P\.type === 'flips' \|\| P\.type === 'exact'\) return Math\.max\(0, Math\.round\(\(P\.type === 'exact' \? 8 : 12\) \*/.test(src)) add(id, -1, '②⑨ the 3D REVERSI.points gives a 2nd count 16+ points');
       const ds = [];
       if (!l.problems.length || l.problems[0].d !== 1) add(id, -1, '追14 the 3D warm-up plays problem 1 with the counts shown: it should be the easiest kind (d 1, one straight line)');
@@ -4130,10 +4130,10 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
       for (const m of t.matchAll(/(['"`])((?:(?!\1)[^\n\\]|\\.)*)\1/g)) if (NEARX.test(m[2])) out.push({ step: g + '-pz.js', q: 0, msg: `追78 a puzzle line says the move was close or praises it 「${m[2].slice(0, 40)}」` }); } }
   // 追82 (2026-11-25 担当D): the 2D lesson's end heading when not passed (ls.failed 「もう一息！」「Almost!」…) is said only when one more
   // right answer (20 points) passes (n + 20 >= 75); below that the heading is ls.failedFar, which says in no language that it was close.
-  // Done: the list below (every game with ls.failed in its 2D lessons; reversi/opcourse.js — the openings course — is 担当B's 「追82 未確認」).
+  // Done: the list below (every game with ls.failed in its 2D lessons; board/reversi/opcourse.js — the openings course — is 担当B's 「追82 未確認」).
   { const fs = require('fs'), NEARF = /もう一息|もう少し|あと少し|あと一歩|惜し|Almost|Close|Casi|Presque|Quase|Fast!|Почти|Hampir|Az kaldı|조금만|아깝|再加把|差一|लगभग|थोड़ा|تقريب|اقترب|Por poco|Sedikit/;
     // (2026-11-25 05:20 担当A) checkers・chess・go・hex・morris・reversi・tafl・xiangqi too: their 2D lesson end (and the openings' practice in the same
-    //  function) — go's in learn.js, morris・reversi's in index.html; reversi/opcourse.js (the openings course) is 担当B's. The key may be in ' or ".
+    //  function) — go's in learn.js, morris・reversi's in index.html; board/reversi/opcourse.js (the openings course) is 担当B's. The key may be in ' or ".
     for (const g of (opt && opt.done80) || ['janggi', 'fanorona', 'konane', 'foxgeese', 'checkers', 'chess', 'go', 'hex', 'morris', 'reversi', 'tafl', 'xiangqi']) { const I80 = { konane: 'i18n-kn-more.js', foxgeese: 'i18n-fg-more.js' }[g] || 'i18n.js', A80 = { go: 'learn.js', morris: 'index.html', reversi: 'index.html' }[g] || 'app.js'; const app = (opt && opt.app80 && opt.app80[g]) || fs.readFileSync(path.join(ROOT, gameDir(g), A80), 'utf8'), i18 = (opt && opt.i18n80 && opt.i18n80[g]) || fs.readFileSync(path.join(ROOT, gameDir(g), I80), 'utf8');
       if (!/'ls\.failed'/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the lesson end heading ls.failed not found (moved?)' });
       const bare = [...app.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^n \+ 20 >= (75|need) \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim()));
@@ -4143,15 +4143,15 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
       bare.forEach(m => out.push({ step: g + '/' + A80, q: 0, msg: `追82 a lesson end heading not under n + 20 >= 75: ${m[0].slice(0, 60)}` }));
       const fa = [...i18.matchAll(/(["'])ls\.failedFar\1\s*:\s*(["'])((?:(?!\2).)*)\2/g)].map(m => [m[0], m[3]]); if (fa.length < 14) out.push({ step: g + '/' + I80, q: 0, msg: `追82 ls.failedFar in ${fa.length} of 14 languages` });
       fa.forEach(m => { if (NEARF.test(m[1])) out.push({ step: g + '/' + I80, q: 0, msg: `追82 ls.failedFar says it was close 「${m[1]}」` }); }); }
-    // (2026-11-25 05:50 担当B) reversi/opcourse.js — the openings course: its steps have 1〜5 problems (picks/poolOf), so 「one more right answer」 is
+    // (2026-11-25 05:50 担当B) board/reversi/opcourse.js — the openings course: its steps have 1〜5 problems (picks/poolOf), so 「one more right answer」 is
     //  20 points on the step's total: near = (sum + 20) on 20 × the number of problems reaches 75. The heading must be ls.failed only when near.
-    { const oc = (opt && opt.oc80) || fs.readFileSync(path.join(ROOT, 'reversi/opcourse.js'), 'utf8');
-      if (!/'ls\.failed'/.test(oc)) out.push({ step: 'reversi/opcourse.js', q: 0, msg: '追82 the openings course end heading ls.failed not found (moved?)' });
-      [...oc.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^near \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim())).forEach(m => out.push({ step: 'reversi/opcourse.js', q: 0, msg: `追82 the openings course end heading not under near: ${m[0].slice(0, 60)}` }));
-      if (!/near = Math\.round\(\(sum \+ 20\) \* 100 \/ \(20 \* L\.ks\.length\)\) >= 75/.test(oc)) out.push({ step: 'reversi/opcourse.js', q: 0, msg: '追82 the openings course: near is not 「one more right answer (20 points) passes」' });
+    { const oc = (opt && opt.oc80) || fs.readFileSync(path.join(ROOT, 'board/reversi/opcourse.js'), 'utf8');
+      if (!/'ls\.failed'/.test(oc)) out.push({ step: 'board/reversi/opcourse.js', q: 0, msg: '追82 the openings course end heading ls.failed not found (moved?)' });
+      [...oc.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^near \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim())).forEach(m => out.push({ step: 'board/reversi/opcourse.js', q: 0, msg: `追82 the openings course end heading not under near: ${m[0].slice(0, 60)}` }));
+      if (!/near = Math\.round\(\(sum \+ 20\) \* 100 \/ \(20 \* L\.ks\.length\)\) >= 75/.test(oc)) out.push({ step: 'board/reversi/opcourse.js', q: 0, msg: '追82 the openings course: near is not 「one more right answer (20 points) passes」' });
       // and its numbers: for every step size 1〜5 and every total, near ⇔ one more full answer passes (the far heading never on a step one answer from passing)
       for (let k = 1; k <= 5; k++) for (let sum = 0; sum <= 20 * k; sum++) { const n = Math.round(sum * 100 / (20 * k)), near = Math.round((sum + 20) * 100 / (20 * k)) >= 75;
-        if (n < 75 && near !== (Math.round(Math.min(20 * k, sum + 20) * 100 / (20 * k)) >= 75)) out.push({ step: 'reversi/opcourse.js', q: 0, msg: `追82 near wrong at ${k} problems, ${sum} points` }); } } }
+        if (n < 75 && near !== (Math.round(Math.min(20 * k, sum + 20) * 100 / (20 * k)) >= 75)) out.push({ step: 'board/reversi/opcourse.js', q: 0, msg: `追82 near wrong at ${k} problems, ${sum} points` }); } } }
   return out; }
 const N81_DONE = ['gomoku', 'amazons', 'checkers', 'chess', 'connect4', 'go', 'hex', 'mancala', 'morris', 'shogi', 'tafl', 'xiangqi', 'konane', 'fanorona'], N81_NO_RAMPUI = new Set(['amazons', 'hex']);
 function xiangqiOpen(opt) {

@@ -102,7 +102,7 @@ const CHECKS = {
   // is d6 / f6 / f4 (縦取り / 斜め取り / 並び取り) — and each practice move (the line's next move) is legal where it is asked. The
   // numbers in the guide (flips, the opponent's moves after, openness) are counted on the board by atlas/lessons3d.js rvOpFacts.
   'reversi/open'() {
-    const O = J('reversi/openings.json'), G = 'reversi/open', D8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+    const O = J('board/reversi/openings.json'), G = 'reversi/open', D8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
     const sq = m => (+m[1] - 1) * 8 + 'abcdefgh'.indexOf(m[0]);
     const flips = (b, q, me) => { if (b[q]) return []; const o = []; for (const [dr, dc] of D8) { let r = (q >> 3) + dr, c = (q & 7) + dc; const t = [];
       while (r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === 3 - me) { t.push(r * 8 + c); r += dr; c += dc; } if (t.length && r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === me) o.push(...t); } return o; };
@@ -112,7 +112,7 @@ const CHECKS = {
       for (let i = 0; i < mv.length; i++) { if (!any(b, me)) me = 3 - me; const q = sq(mv[i]), f = flips(b, q, me);
         if (!f.length) { bad(G, K, `move ${i + 1}: ${mv[i]} is not legal`); return; } b[q] = me; f.forEach(z => { b[z] = me; }); me = 3 - me; } }));
 
-    // (2026-11-24 第2期・担当B) the verified lines (reversi/opcourse-probs.json: 5 problems off the study line, 追1): the strict ①〜⑨, the two
+    // (2026-11-24 第2期・担当B) the verified lines (board/reversi/opcourse-probs.json: 5 problems off the study line, 追1): the strict ①〜⑨, the two
     // stored searches, the way there, no near board, the order of the 2D and the 3D, リバガメ's words for every legal move — tools/lesson-verify-rvopen.js
     require('./lesson-verify-rvopen.js')().forEach(fa => bad(G, fa.step, `q${fa.q}: ${fa.msg}`));
   },
@@ -723,7 +723,7 @@ const CHECKS = {
   },
   // (2026-11-24 第2期) reversi: the strict ①〜⑨ of the verified exact endgames (RV_DONE: parity・finish) with an independent exact solver — tools/lesson-verify.js reversi
   reversi() {
-    const L = J('reversi/lessons.json');
+    const L = J('board/reversi/lessons.json');
     require('./lesson-verify.js').reversi().forEach(fa => bad('reversi', String(L.lessons.findIndex(l => l.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-24 第2期) xiangqi: the strict ①〜⑨ of the verified basics (XQ_DONE: b_rook・b_horse・b_cannon・b_pawn・b_mate1) — the goal set from the

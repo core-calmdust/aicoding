@@ -101,7 +101,7 @@ if (mode === 'build' || mode === 'facts') {
       for (const l of LANGS) { if (!txt[l]) throw new Error('missing language ' + l + ' in ' + lid); L.text[l].warm = txt[l]; }
     }
   }
-  if (mode === 'build') { if (bad) { console.log('not written:', bad, 'bad steps'); process.exit(1); } fs.writeFileSync(LF, JSON.stringify(require('../../tools/keep-langs.js').keepLangs(data, LF))); console.log('written', LF); }
+  if (mode === 'build') { if (bad) { console.log('not written:', bad, 'bad steps'); process.exit(1); } fs.writeFileSync(LF, JSON.stringify(require('../../../tools/keep-langs.js').keepLangs(data, LF))); console.log('written', LF); }
   else console.log('bad', bad);
 } else {
   let n = 0, bad = 0;

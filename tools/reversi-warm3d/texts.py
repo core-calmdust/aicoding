@@ -1,4 +1,4 @@
-# Reversi 3D lessons — the warm-ups' texts without square names (2026-11-15). reversi/lessons.json l.warm keeps the positions;
+# Reversi 3D lessons — the warm-ups' texts without square names (2026-11-15). board/reversi/lessons.json l.warm keeps the positions;
 # the 3D board shows the aids as: numbers on the squares, red dots (where the opponent can play), red frames (a move that hands a
 # corner over / outside discs), gold frames (the move to look at), green frames (discs that turn), X / C letters.
 J = lambda ja, en: {'ja': ja, 'en': en}

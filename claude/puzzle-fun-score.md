@@ -12,7 +12,7 @@
 | ドット＆ボックス | board/dots/tools/fun.js | 70 | 19 |
 | さめがめ | puzzle/samegame/tools/fun.js | 70 | 86/750（残り1） |
 | モリス（3ルール） | board/morris/tools/fun.js | 70 | 451/1781 |
-| リバーシ | reversi/tools/fun.js | 60（新問は70以上） | 182/1000（残り53） |
+| リバーシ | board/reversi/tools/fun.js | 60（新問は70以上） | 182/1000（残り53） |
 | 四目並べ | board/connect4/tools/fun.js | 70 | 85/306 |
 | マンカラ | board/mancala/tools/fun.js | 70 | 193（残り47） |
 | チェス | board/chess/tools/fun.js | 70 | 83/445 |

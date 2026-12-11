@@ -18,11 +18,11 @@
 - 自前の深い読みで教師値を付け直す道具（`rvlabel label`）も用意しましたが、Egaroucid のデータ（約3億局面）に対して一晩で付け直せる量（100〜200万局面）では効き目が小さいので、**最初の学習には使いません**（下の「おまけ」）。
 
 ## Mac での手順（順番どおり）
-作業フォルダ：`reversi/tools/train`。`~/data` は Egaroucid のデータを置いた場所（v4 のときと同じ）に読み替えてください。
+作業フォルダ：`board/reversi/tools/train`。`~/data` は Egaroucid のデータを置いた場所（v4 のときと同じ）に読み替えてください。
 
 ### 1. ビルド（数秒）
 ```sh
-cd reversi/tools/train
+cd board/reversi/tools/train
 cc -O3 -pthread -o rvtrain rvtrain.c -lz -lm
 cc -O3 -o rvlabel rvlabel.c -lz -lm
 ```
@@ -57,7 +57,7 @@ cc -O3 -o rvlabel rvlabel.c -lz -lm
 
 ### 5. 速さを比べる（1分）
 ```sh
-cd ../..          # reversi/
+cd ../..          # board/reversi/
 node tools/train/nps.js weights.bin.gz tools/train/weights_v5m.bin.gz --depth 13 --rounds 3
 ```
 
@@ -78,10 +78,10 @@ node tools/levelmatch.js report --out tools/levelmatch-out/results-v5.jsonl
 5. `ls -l tools/train/weights_v5m.bin.gz`（大きさ）
 6. 勝っていれば `weights_v5m.bin.gz` そのもの（GitHub Desktop で `reversi/weights_v5.bin.gz` として追加しても可）
 
-## 入れ替え（2026-11-23 に実施：`w_b60e4_13m.bin.gz` → `reversi/weights.bin.gz`、`?v=5`。次に入れ替えるときは `?v=6`。`weights.pk.bin.gz` は廃止）
-1. `weights_v5m.bin.gz` → `reversi/weights.bin.gz`（gzip 済みなので再圧縮不要）、`weights.json` を `{"nphase":60,"version":5,…}` に。
-2. `weights.bin.gz?v=4` → `?v=5`：`reversi/index.html`・`reversi/pro/pro.js`・`reversi/bench.html`・`atlas/games/reversi.js`（atlas は `atlas/lazy.js` の `games/reversi.js?v=` と `atlas/index.html` の `lazy.js?v=` も上げる）。`pro/pro.js` を変えたら `pro/index.html` の `pro.js?v=` も。
-3. `reversi/sw.js` の `CACHE` を上げる（weights は DATA の扱いでキャッシュ優先のため必須）。
+## 入れ替え（2026-11-23 に実施：`w_b60e4_13m.bin.gz` → `board/reversi/weights.bin.gz`、`?v=5`。次に入れ替えるときは `?v=6`。`weights.pk.bin.gz` は廃止）
+1. `weights_v5m.bin.gz` → `board/reversi/weights.bin.gz`（gzip 済みなので再圧縮不要）、`weights.json` を `{"nphase":60,"version":5,…}` に。
+2. `weights.bin.gz?v=4` → `?v=5`：`board/reversi/index.html`・`board/reversi/pro/pro.js`・`board/reversi/bench.html`・`atlas/games/reversi.js`（atlas は `atlas/lazy.js` の `games/reversi.js?v=` と `atlas/index.html` の `lazy.js?v=` も上げる）。`pro/pro.js` を変えたら `pro/index.html` の `pro.js?v=` も。
+3. `board/reversi/sw.js` の `CACHE` を上げる（weights は DATA の扱いでキャッシュ優先のため必須）。
 4. MODEL_CARD.md の概要の表（フェーズ・パターン・パラメータ数・大きさ）を v5 に。
 エンジン（engine.js `decodeV5` / engine.c `w_alloc`）はこの時点で v5 対応済みなので変更不要です。
 
@@ -89,7 +89,7 @@ node tools/levelmatch.js report --out tools/levelmatch-out/results-v5.jsonl
 重みや設定の差を、**ゲームと同じ探索をネイティブで**、たくさんの互角の序盤から測ります（定石なし・時間なし。1つの序盤を先後入れ替えて2局）。
 `levelmatch.js` の100局では ±30 Elo までしか見分けられませんが、これは数千局が数分で終わり、±5〜10 Elo まで見分けられます。
 ```sh
-cd reversi/tools/train
+cd board/reversi/tools/train
 cc -O3 -shared -fPIC -DENGINE_ALLOC=malloc -DENGINE_OWN_NOW -o rveng.so ../../engine.c     # エンジンをライブラリに（engine.c を変えたら作り直す）
 cc -O3 -o rvmatch rvmatch.c -ldl -lz -lm
 ./rvmatch openings pairs.bin op10.bin                                      # 互角の序盤 3000個（10手目・黒番・評価 ±1石以内。1回だけ）
@@ -141,7 +141,7 @@ EDAX=…/mEdax node ../edax-anchor.js --levels 12,15,18,21 --base lv28     # Eda
 評価の追加特徴（着手可能数・潜在的着手可能数）は、1回の評価で着手生成を2回行う。外すと1局面が軽くなり、同じ時間で深く読める（Edax・Egaroucid は入れていない）。精度が落ちるぶんとの差し引きを、Edax 相手に同じ時間で比べる。`rvtrain train --ext 0` で「パターンだけ」の重みを学習できる。
 
 ```sh
-cd reversi/tools/train && git pull
+cd board/reversi/tools/train && git pull
 cc -O3 -o rvtrain rvtrain.c -lz -lm -lpthread
 # 夜に続けて回す（1本 2〜4時間）。1本目は比較の基準（今と同じ形を同じデータ・同じやり方で学習し直したもの）
 caffeinate -i sh -c '
@@ -165,7 +165,7 @@ NEURAL=~/neural-reversi/target/release/cli node tools/edax-anchor.js --opp neura
 置き場所は外付けディスク（約21GB）。評価の形は今と同じ（パターンB・着手可能数あり）で、段だけ1手ごと（60段）にします（手番側への偏りが出ない形）。1手あたり約4,700万局面あるので、前後の手数を混ぜる窓は使いません（`--window 0`）。
 
 ```sh
-cd reversi/tools/train && git pull
+cd board/reversi/tools/train && git pull
 cc -O3 -pthread -o rvtrain rvtrain.c -lz -lm
 D="/Volumes/Orico A 8TB/shogi_data/reversi_data"
 mkdir -p "$D"
@@ -202,14 +202,14 @@ EDAX=… node netz/netz-acc.js <検証用の局面.bin> 200 16 ../../weights.bin
 今の評価は「パターンごとの表の値の和」。これを「パターンごとのベクトルの和 → 小さな全結合層」に変えて精度が上がるかを見る（計画書「次の大きなてこの調査」A）。まだ学習と精度の比較だけで、エンジンには入っていない。
 ```sh
 # Mac。1回だけ：
-cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi/tools/train && git pull
 python3 -m venv ~/venv-reversi && source ~/venv-reversi/bin/activate && pip install torch numpy
 cc -O3 -o rvx netz/rvx.c -lz
 D="/Volumes/Orico A 8TB/shogi_data/reversi_data"
 ./rvx "$D/games90" "$D/pn_train.x" --every 4            # 約3億局面・40GB（数分〜十数分）
 ./rvx "$D/games90" "$D/pn_valid.x" --every 400 --skip 1   # 検証用 約300万局面（学習用と重ならない）
 # 学習（大きさ3通り＋今の表への補正1通り。続けて回す）
-cd "$D" && N=~/Documents/GitHub/aicoding/reversi/tools/train/netz
+cd "$D" && N=~/Documents/GitHub/aicoding/board/reversi/tools/train/netz
 for d in 32 64 128; do h=32; [ $d = 32 ] && h=16      # zsh でも動く書き方（"32 16" を set -- で分ける形は zsh では分かれない）
   caffeinate -i python3 $N/pnet.py $d $h 40000 pn_$d --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_$d.log; done
 caffeinate -i python3 $N/pnet.py 64 32 40000 pn_r64 --residual --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_r64.log
@@ -223,7 +223,7 @@ caffeinate -i python3 $N/pnet.py 64 32 40000 pn_r64 --residual --seq --train pn_
 
 `engine.c` に `-DPNET` の試験ビルド（`tools/variants/engine_pn.wasm`）。表を読み込んだあとにネットの塊（blob）を渡すと、評価だけがネットに替わる（読みは同じ）。付けなければ公開中の wasm と同じバイナリ。
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull && source ~/venv-reversi/bin/activate
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull && source ~/venv-reversi/bin/activate
 D="/Volumes/Orico A 8TB/shogi_data/reversi_data"
 python3 tools/train/netz/pnet-export.py "$D/pn_32.pt" tools/train/pn32.bin --bits 16      # ネット → エンジン用の塊（26MB。--bits 8 なら 13MB）
 node tools/pn-match.js --pnet tools/train/pn32.bin --cfg 12,18,20,22 --n 200               # 表と同じ設定で対局（時間の比も出る。約2分）
@@ -237,7 +237,7 @@ node tools/edax-anchor.js --table
 ### 形の改良の2巡目（2026-12-02）
 32次元のネットが Edax 相手に同じ時間で表を +49 Elo 上回ったので、評価1回の重さを変えずに精度が上がる形を探す。7通りを続けて学習する（1本 20〜30分）。
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+cd ~/Documents/GitHub/aicoding/board/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
 sh netz/round2.sh "/Volumes/Orico A 8TB/shogi_data/reversi_data"
 ```
 最後に出る「summary」をそのまま送る。途中で止めても、同じコマンドで終わっていない分から再開する（やり直すときは `FORCE=1 sh …`）。
@@ -245,7 +245,7 @@ sh netz/round2.sh "/Volumes/Orico A 8TB/shogi_data/reversi_data"
 ### ネット用の枝刈りの幅（`tools/pn-mpc.js`、2026-12-02）
 Multi-ProbCut の幅（浅い読みと深い読みの値のずれ）は評価ごとに違う。表の幅は `rvlabel mpc` で測って重みファイルに入れているが、ネットは wasm でしか動かないので同じ測り方を JS で用意した。
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi
+cd ~/Documents/GitHub/aicoding/board/reversi
 node tools/pn-mpc.js "/Volumes/Orico A 8TB/shogi_data/reversi_data/sample/s_valid.bin" --pnet tools/train/pn32.bin --n 1500 --depth 12     # 局面は rvtrain の17バイト形式（手数ごとに均等に取った260万局面）
 ```
 最後の行の `--mpc A,B,C` を `edax-anchor.js`・`pn-match.js` に渡す。作業機（600局面・深さ12、同じ局面）では、表 397.74,-0.080,-4.090 に対しネット32次元 364.83,-3.684,-2.902（深さ7以上でずれが 1〜1.5割小さい＝その分強く切れる）。
@@ -253,13 +253,13 @@ node tools/pn-mpc.js "/Volumes/Orico A 8TB/shogi_data/reversi_data/sample/s_vali
 ### 公開版に入れるネットの学習（2026-12-03）
 形は 32次元・全結合16・8ビットで確定（計画書「A の結果その7」）。学習データを作り直してから（`rvx` が各ファイルを16か所から交互に読むようになった。前は各ファイルの末尾＝別の種類の対局が学習ファイルの最後に固まっていた）、2倍の長さで学習する。
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+cd ~/Documents/GitHub/aicoding/board/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
 cc -O3 -o rvx netz/rvx.c -lz
 D="/Volumes/Orico A 8TB/shogi_data/reversi_data"
 ./rvx "$D/games90" "$D/pn_train.x" --every 4 && ./rvx "$D/games90" "$D/pn_valid.x" --every 400 --skip 1
-cd "$D" && N=~/Documents/GitHub/aicoding/reversi/tools/train/netz
+cd "$D" && N=~/Documents/GitHub/aicoding/board/reversi/tools/train/netz
 caffeinate -i python3 $N/pnet.py 32 16 80000 pn_final --qat 96 --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_final.log
-cd ~/Documents/GitHub/aicoding/reversi
+cd ~/Documents/GitHub/aicoding/board/reversi
 python3 tools/train/netz/pnet-export.py "$D/pn_final.pt" tools/train/pnfinal.bin --bits 8
 node tools/pn-mpc.js "$D/sample/s_valid.bin" --pnet tools/train/pnfinal.bin --n 1500 --depth 12
 ```
@@ -268,7 +268,7 @@ node tools/pn-mpc.js "$D/sample/s_valid.bin" --pnet tools/train/pnfinal.bin --n 
 ### 正解の付け方の試験：対局結果と、自前の読みの値（`netz/relabel-pilot.sh`、2026-12-04）
 今の正解は「その局面から打った対局の最終石差」。これを自前のエンジンの読みの値に替える（または混ぜる）と精度が上がるかを、同じ局面・同じ形のネットで比べる（計画書「E 2. 正解の付け方」）。
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+cd ~/Documents/GitHub/aicoding/board/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
 sh netz/relabel-pilot.sh "/Volumes/Orico A 8TB/shogi_data/reversi_data"
 ```
 - `sample/train.bin`（2,080万局面）を公開中のエンジンと評価で読み直す（深さ10、残り16マス以下は完全読み。`rvlabel label`、全コア）。進み具合と残り時間が出る。止めても同じコマンドで続きから。
@@ -280,7 +280,7 @@ sh netz/relabel-pilot.sh "/Volumes/Orico A 8TB/shogi_data/reversi_data"
 ### 定石ありで外の相手と対局する（`edax-anchor.js --book`、2026-12-05）
 これまでの対局は決まった序盤から「定石なし」。定石の効き目を外の相手で測るときは `--book`：初期局面から始め、自前はページと同じように定石の手（最善から 0.3石以内を乱数で）を選び、定石を抜けたら読む。相手は定石なし。
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull
 git show 0975f6dc^:reversi/book.bin > /tmp/book-v3.bin        # 前の定石（v3、44,343局面）
 N=~/neural-reversi/target/release/cli
 NEURAL=$N node tools/edax-anchor.js --opp neural --levels 15 --n 300 --base L30 --book book.bin          # 今の定石（v6）
@@ -293,7 +293,7 @@ NEURAL=$N node tools/edax-anchor.js --opp neural --levels 15 --n 300 --base L30 
 ### 持ち時間モードの試作を測る（`edax-anchor.js --clock`、2026-12-05）
 エンジンの `think` に `opts.clock = { left: 残りミリ秒, cap: 1手の上限 }` を渡すと、固定の深さの代わりに残り時間から1手ごとの設定を作る（`engine.js` `clockLevel`。渡さなければ今までどおり）。同じ合計時間で今のレベルより強いかを測る：
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 21 --n 150 --base L32 --clock 9      # 比べる相手：Lv.32 固定（8.66秒、+74 ± 14）
 EDAX=$E node tools/edax-anchor.js --levels 21 --n 150 --base L34 --clock 19     # 比べる相手：Lv.34 固定（19.0秒、+120 ± 16）
@@ -309,7 +309,7 @@ EDAX=$E node tools/edax-anchor.js --levels 21 --n 50 --base L34 --clock 60 --inc
 
 #### 両者が同じ時計で対局する（`--both`）：同じ時間での比較はこれで測る
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull
 E=~/edax-reversi/bin/mEdax-armv8.5-a; N=~/neural-reversi/target/release/cli
 EDAX=$E   node tools/edax-anchor.js --levels 0 --n 100 --base L34 --clock 60 --both                 # Edax と：どちらも 1局 60秒
 NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 100 --base L34 --clock 30 --both    # Neural Reversi と：どちらも 1局 30秒
@@ -323,7 +323,7 @@ NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 100 --base L34 -
 
 ### 勝敗読みの見積もりに形勢を入れる（`CLOCK.SCEST`）を同じ時計で測る
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull
 N=~/neural-reversi/target/release/cli
 NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 100 --base L34 --clock 30 --both --ck "SCEST=1"
 ```
@@ -331,7 +331,7 @@ NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 100 --base L34 -
 
 ### 定石の序盤だけ幅を広げる（`--bme 0.8,6`）を同じ時計で測る
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull
 N=~/neural-reversi/target/release/cli
 NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 300 --base L34 --book book.bin --clock 20 --cap 4 --both
 NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 300 --base L34 --book book.bin --clock 20 --cap 4 --both --bme 0.8,6
@@ -353,7 +353,7 @@ ls -la pkg-node-relaxed/web_bg.wasm        # 約 36 MB
 
 まず Lite の各レベルが Mac で1局に何秒使うかを見る（数分）：
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi && git pull
+cd ~/Documents/GitHub/aicoding/board/reversi && git pull
 L=~/neural-reversi-wasm/pkg-node-relaxed
 for l in 14 16 18 20; do LITE=$L node tools/edax-anchor.js --opp lite --levels $l --n 12 --base L29 | grep 得点率; done
 ```
@@ -361,8 +361,8 @@ for l in 14 16 18 20; do LITE=$L node tools/edax-anchor.js --opp lite --levels $
 ### 評価の精度の再開・段階0：大きいネットで上限を見る（2026-12-08）
 今のデータのまま、256次元・全結合32・1手ごとに60組のネットを学習して、Edax の値との差（`vs Edax … | all`）が 32次元の 3.39（4万歩）からどこまで下がるかを見る。配る大きさの試験ではなく、頭打ちの原因が「データ」か「大きさ」かを分けるための1本。
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
-D="/Volumes/Orico A 8TB/shogi_data/reversi_data"; N=~/Documents/GitHub/aicoding/reversi/tools/train/netz
+cd ~/Documents/GitHub/aicoding/board/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+D="/Volumes/Orico A 8TB/shogi_data/reversi_data"; N=~/Documents/GitHub/aicoding/board/reversi/tools/train/netz
 cd "$D" && caffeinate -i python3 $N/pnet.py 256 32 40000 pn_c256 --nb 60 --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_c256.log
 ```
 送るもの：`pn_c256.log` の最後の5行（途中で遅すぎる場合は、最初の数行に出る1,000歩あたりの時間）。
@@ -372,14 +372,14 @@ cd "$D" && caffeinate -i python3 $N/pnet.py 256 32 40000 pn_c256 --nb 60 --seq -
 - 2026-12-05 の「読みの値を正解にする」試験（±0 Elo）との違い：あちらは「浅い読みの結果」を先取りするだけで、対局では実際に読むので上乗せにならなかった。こちらは読みでは得られない「大きいネットの局面の見方」を写す。
 - 段階0で大きいネットが 3.0 前後まで下がったときに行う（3.2 前後のままなら教師が今と同じ水準なので行わない）。
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
-D="/Volumes/Orico A 8TB/shogi_data/reversi_data"; N=~/Documents/GitHub/aicoding/reversi/tools/train/netz
+cd ~/Documents/GitHub/aicoding/board/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+D="/Volumes/Orico A 8TB/shogi_data/reversi_data"; N=~/Documents/GitHub/aicoding/board/reversi/tools/train/netz
 cc -O3 -o rvx netz/rvx.c -lz && ./rvx "$D/games90" "$D/pn_train2.x" --every 2   # 学習用を2倍（約6億局面・約80GB）
 cd "$D"
 # 生徒：教師の値 100%（tmix 1）と、教師 70%＋対局結果 30%（tmix 0.7）の2本。どちらも公開ネットと同じ形・同じ8ビットの学習
 for m in 1 0.7; do caffeinate -i python3 $N/pnet.py 32 16 120000 pn_kd$m --qat 96 --seq --train pn_train2.x --valid pn_valid.x --ref $N/ref \
   --teacher pn_c256.pt --tdim 256 --thid 32 --tnb 60 --tmix $m 2>&1 | tee pn_kd$m.log; done
-cd ~/Documents/GitHub/aicoding/reversi
+cd ~/Documents/GitHub/aicoding/board/reversi
 for m in 1 0.7; do python3 tools/train/netz/pnet-export.py "$D/pn_kd$m.pt" tools/train/pnkd$m.bin --bits 8
   node tools/pn-mpc.js "$D/sample/s_valid.bin" --pnet tools/train/pnkd$m.bin --n 1500 --depth 12 | tail -1; done
 ```
@@ -392,7 +392,7 @@ for m in 1 0.7; do python3 tools/train/netz/pnet-export.py "$D/pn_kd$m.pt" tools
 - 採否：いつもどおり、今の公開ネットと同じ設定で1000序盤×2局（`pn-match.js`、18,22,24,28）。誤差の数字だけでは決めない。
 
 ```sh
-cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+cd ~/Documents/GitHub/aicoding/board/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
 D="/Volumes/Orico A 8TB/shogi_data/reversi_data"
 cc -O3 -o rvlabel rvlabel.c -lz -lm
 # 1) 自己対局（止めても同じコマンドで続きから。--games を増やせば、同じフォルダに続きを足せる）

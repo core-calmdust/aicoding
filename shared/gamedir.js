@@ -88,5 +88,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'chess': 'board/chess',
   'checkers': 'board/checkers',
   'tafl': 'board/tafl',
+  'reversi': 'board/reversi',
   /*MOVED-END*/
 });
