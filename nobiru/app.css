@@ -3107,3 +3107,11 @@ html body .drk{min-height:209px}   /* 今日のランキング（5位まで）�
 .dart .dvr{position:absolute;inset-inline-start:5px;bottom:5px;z-index:1;display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 10px);padding:2px 8px 2px 2px;background:var(--card);box-shadow:0 0 0 2px var(--acc2),3px 3px 0 rgba(0,0,0,.18);pointer-events:none}
 .dart .dvr .ric{width:20px;height:20px;flex:none}.dart .dvr .ric svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .dart .dvr b{font-size:var(--fs-1);font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* (2026-12-11 ユーザー「大きくなってない」— iPhone Safari) phones: the rule course's stage is never shorter than about its own width.
+   On a short phone screen (Safari's bars leave ~650 px) the stage only got what the words, the task and the buttons left, and the
+   board, fitted to that height, stood at 4 tenths of the card. Now its row is at least min(screen width, 64 % of the screen height)
+   tall and the step scrolls a little when that leaves no room. The intro and the finish keep their own layout. */
+@media (max-width:760px){
+  .hfr:not(.is-intro):not(.is-fin){grid-template-rows:auto var(--txh,auto) minmax(min(calc(100vw - 6px),64svh),1fr) auto auto;overflow-y:auto;overscroll-behavior:contain}
+}
