@@ -3108,16 +3108,28 @@ html body .drk{min-height:209px}   /* 今日のランキング（5位まで）�
 .dart .dvr .ric{width:20px;height:20px;flex:none}.dart .dvr .ric svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .dart .dvr b{font-size:var(--fs-1);font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* (2026-12-11 ユーザー「大きくなってない」— iPhone Safari) phones: the rule course's stage is never shorter than about its own width.
-   On a short phone screen (Safari's bars leave ~650 px) the stage only got what the words, the task and the buttons left, and the
-   board, fitted to that height, stood at 4 tenths of the card. Now its row is at least min(screen width, 64 % of the screen height)
-   tall and the step scrolls a little when that leaves no room. The intro and the finish keep their own layout. */
+/* (2026-12-11 ユーザー「極力スクロールしないで済むようなレイアウトにしてほしい（大きさはOK）」) phones, a rule step: the board stays as large,
+   and the step fits one screen — a tighter top (step label, ✕, dots), smaller step number and title, the words at 14.5px, a one-line
+   answer line and 42px buttons; the words take only their own height (not the tallest page's), and the stage gets all the rest, never
+   less than min(screen width - 40px, 46% of the screen height) — on an iPhone SE-height screen it may still scroll a little. */
 @media (max-width:760px){
-  .hfr:not(.is-intro):not(.is-fin){grid-template-rows:auto var(--txh,auto) minmax(min(calc(100vw - 6px),64svh),1fr) auto auto;overflow-y:auto;overscroll-behavior:contain}
+  .hfr:not(.is-intro):not(.is-fin){grid-template-rows:auto auto minmax(min(calc(100vw - 40px),46svh),1fr) auto auto;overflow-y:auto;overscroll-behavior:contain}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-top{padding-top:6px!important;padding-bottom:0!important;row-gap:0!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-x{width:32px!important;height:32px!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-prog{height:26px!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-head{padding-top:0!important;padding-bottom:4px!important;max-height:24svh!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-num{font-size:22px!important;margin-inline-end:6px!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-head h2{font-size:17px!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-body{margin-top:3px!important;font-size:14.5px!important;line-height:1.55!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-q{padding:6px 10px!important;font-size:13.5px!important;line-height:1.4!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(.is-board):not(#z) .hfr-tk{padding-top:4px!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(.is-board):not(#z) .hfr-fb{min-height:1.6em!important;padding-top:2px!important;font-size:13.5px!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-nav{padding-top:6px!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+  html body .hfr:not(.is-intro):not(.is-fin):not(#z) .hfr-nav button{min-height:42px!important;padding-top:7px!important;padding-bottom:7px!important}
 }
 /* (2026-12-11) the rule steps with a board here stack top / head / task / stage / nav — the stage is the 4th row, so the stage's floor is set on that row (the shared rule above sets the 3rd, the task's). The landscape phone keeps its two columns. */
 @media (max-width:760px){
-  html body .hfr.is-board:not(.is-intro):not(.is-fin):not(#z){grid-template-rows:auto minmax(min-content,auto) minmax(min-content,auto) minmax(min(calc(100vw - 6px),64svh),1fr) auto;overflow-y:auto;overscroll-behavior:contain}
+  html body .hfr.is-board:not(.is-intro):not(.is-fin):not(#z){grid-template-rows:auto minmax(min-content,auto) minmax(min-content,auto) minmax(min(calc(100vw - 40px),46svh),1fr) auto;overflow-y:auto;overscroll-behavior:contain}
 }
 @media (max-width:760px) and (max-height:500px) and (orientation:landscape){
   html body .hfr.is-board:not(.is-intro):not(.is-fin):not(#z){grid-template-rows:auto minmax(0,1fr) auto auto;overflow-y:visible}
