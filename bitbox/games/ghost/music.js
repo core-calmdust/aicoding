@@ -505,6 +505,7 @@ const SFX = {
   battery: { A: '@scoin =72 3 =76 3 =79 3 =84 3 =88 10', pri: 3 },
   item: { A: '@scoin =79 3 =83 3 =86 3 =91 12', pri: 3 },
   cp: { A: '@scoin =76 4 =81 4 =88 10', pri: 2 },
+  tier: { A: '@scoin =79 3 =84 3 =88 3 =91 6 r2 =88 3 =96 16', B: '@stone v8 =67 6 =72 6 =76 18', pri: 4 },
   oneup: { A: '@scoin =72 4 =76 4 =79 4 =84 4 =79 4 =84 14', pri: 4 },
   boing: { B: '@sboing v8 =60 12', pri: 0 },
   fizz: { N: '@snoise #4 8', A: '@szap =84 6', pri: 1 },

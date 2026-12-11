@@ -2195,6 +2195,17 @@
       return tied.reduce((a, b) => v(b.m) > v(a.m) ? b : a).m;
     }
     const mmOut = p => { p.failed = true; p.state = 'fail'; streak = 0; chime(false); say(fill(MO.out, { n: p.n }) + ' ' + (line('retry') || X.retry)); buttons(); };
+    /* (2026-12-12 追42) off the solution the defender's reply is marked red and モリフク says what it did on the board (took a piece with a
+       mill / stood on your mill point / made its own mill threat / placed or moved — board/morris/pzwhy.js) and, from the solver, whether
+       the win (or the mill) is still there in the moves left (checked by tools/lesson-verify-mmstray.js). */
+    let mmJ = 0;
+    async function mmStray(p, mid, r) {
+      const W = window.MorrisPzWhy, w = W.why(mid, r), left = p.n - p.used, own = ctx.lang === 'ja' ? W.OWN.ja : null;
+      try { pz().mark([{ m: r, cls: 'ng' }]); } catch (e) {}
+      const L = await mmReq(p, left, false); if (p !== cur || stopped) return;
+      const reach = (L || []).some(e => e.need > 0 && e.need <= left);
+      say(W.say(ctx.lang, w, reach, left, p.goal, own, mmJ++)); p.state = 'play'; pz().wait(); buttons();
+    }
     async function mmMoved(p, m, info) {
       const before = info.before, pre = pz().moves().slice(0, -1), left = p.n - p.used;
       say(B.tx('pz.checking', ctx.lang));
@@ -2211,8 +2222,10 @@
         const r = await pz().think(8); if (p !== cur || stopped) return;
         await sleep(250); if (p !== cur) return;
         if (r == null) return mmOut(p);
+        const mid = before ? before.clone() : null; if (mid) mid.play(m);
         await pz().play(r); if (p !== cur) return;
         if (pz().state().over || p.used >= p.n) return mmOut(p);
+        if (mid && window.MorrisPzWhy) return mmStray(p, mid, r);   // (追42: the reply's fact on the board, then whether the goal is still there)
         say(B.tx('pz.stray', ctx.lang) + ' ' + fill(MO.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons(); return;
       }
       say(B.tx('pz.good', ctx.lang));
@@ -3360,7 +3373,7 @@
       if (ctx.pick && B.sets()[ctx.pick.i]) return begin(B.problem(ctx.pick.i, ctx.pick.j, X, ctx.lang), true);   // one chosen in 問題一覧
       nextPuzzle(); }).catch(() => { if (!stopped) say('⚠'); });
 
-    const dbg = { state: () => cur && { kind: cur.kind, i: cur.i, j: cur.j, state: cur.state, used: cur.used, k: cur.k, answer: cur.P.answer || (cur.P.a != null ? cur.P.a : 0) || cur.P.line || cur.P.sol || cur.P.s || (cur.P.plays && cur.P.plays[0][0]), bg: cur.bg, cube: cur.cube, moves: pz() ? pz().moves() : [], say: $('.tx').textContent }, go: (i, j) => begin(B.problem(i, j, X, ctx.lang), true), ex: () => cur && cur.ex, user: async u => { const p = cur; await pz().play(u); onMoved(p, u, {}); } };
+    const dbg = { state: () => cur && { kind: cur.kind, i: cur.i, j: cur.j, state: cur.state, used: cur.used, k: cur.k, answer: cur.P.answer || (cur.P.a != null ? cur.P.a : 0) || cur.P.line || cur.P.sol || cur.P.s || (cur.P.plays && cur.P.plays[0][0]), bg: cur.bg, cube: cur.cube, moves: pz() ? pz().moves() : [], say: $('.tx').textContent }, go: (i, j) => begin(B.problem(i, j, X, ctx.lang), true), ex: () => cur && cur.ex, user: async u => { const p = cur, before = pz().pos ? pz().pos() : null; await pz().play(u); onMoved(p, u, before ? { before } : {}); } };   // (before: as a real move gives it)
     window.__atlasPz = dbg;   // (test hook)
     return {
       stop() { stopped = true; if (window.__atlasPz === dbg) delete window.__atlasPz; clearInterval(typeT); timers.forEach(clearTimeout); if (sess) sess.stop(); sess = null; el.remove(); },

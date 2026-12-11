@@ -1345,6 +1345,7 @@ body.in-online:not(.ol-over) #coachCard{display:none!important}
 <script src="i18n_more.js?v=20261128-mr"></script>
 <script src="i18n_perfect.js?v=1"></script>
 <script src="i18n_coach.js?v=5sq-ls"></script>
+<script src="pzwhy.js?v=1"></script>
 <script src="../../shared/coachkit.js?v=17l14"></script>
 <script src="../../shared/seqprac.js?v=6"></script>
 <script src="../../shared/seqgame.js?v=4"></script>
@@ -3410,11 +3411,23 @@ async function puzzleMove(m) {
     await sleep(Math.max(0, moveDur(m) + 250));
     if (puzzle !== Pz) return;
     if (res.move === undefined || res.move < 0) { Pz.state = 'fail'; Pz.busy = false; renderPuzzleCard(); pzStatus(`<b class="ng">${t('pz.fail')}</b> ${PZBook.t('outOfMoves', { n: Pz.n })}`); return; }
+    const mid = posAt(cur).pos.clone();   // (the position after the wrong move, the defender to move)
     playMove2(res.move);
     await sleep(moveDur(res.move));
     if (puzzle !== Pz) return;
     Pz.busy = false;
     if (statusAt(cur).over) { Pz.state = 'fail'; playChime(false); renderPuzzleCard(); pzStatus(`<b class="ng">${t('pz.fail')}</b> ${PZBook.t('outOfMoves', { n: Pz.n })}`); return; }
+    // (2026-12-12 追42) the reply marked red and what it did on the board (pzwhy.js), then whether the goal is still there in the moves left
+    const W = window.MorrisPzWhy, nLeft = Pz.n - Pz.used;
+    if (W) {
+      lessonMarks = []; mark(res.move, 'ng'); Pz.busy = true;
+      const L2 = await mateReq(nLeft); if (puzzle !== Pz || tok !== busyToken) return;
+      Pz.busy = false;
+      const reach = (L2 || []).some(x => x.need > 0 && x.need <= nLeft);
+      renderPuzzleCard(); update(false); boardEl.classList.toggle('can', canHumanPlay());
+      pzStatus(`<b class="ng">${t('pz.stray')}</b> ${W.say(LANG, W.why(mid, res.move), reach, nLeft, Pz.goal, null)}`);
+      return;
+    }
     renderPuzzleCard(); boardEl.classList.toggle('can', canHumanPlay());
     pzStatus(`<b class="ng">${t('pz.stray')}</b> ${PZBook.t('movesLeft', { n: Pz.n - Pz.used })}`);
     return;
