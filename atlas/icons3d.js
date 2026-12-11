@@ -341,6 +341,7 @@
     nobiru: () => fromIcon('nobiru'),
     hashi: () => fromIcon('hashi', [1, 2]),
     zeroone: () => fromIcon('zeroone', [1, 2]),
+    sumcross: () => fromIcon('sumcross'),
     cube4: () => {   // a post on its plywood foot with a black and a white bead on it, a gold one coming down
       const g = new T.Group(), post = C(0xefd6a6, { roughness: .45 });
       g.add(puck(.62, .2, M({ map: X.wood('icc4b', '#d9ae74', '#b0814a'), roughness: .5 }), .4));
@@ -1818,6 +1819,23 @@
       g.add(at(pen, 1.6, .8, 1.1, .2, 0, .9));
       return g;
     },
+    sumcross() {   // サムクロス (2026-12-11): a 3×3 corner of the grid — slate clue blocks cut by the diagonal (down sums 3 and 8 on top,
+      // across sums 4 and 7 on the left), cream cells with the digits in red pencil (1 3 / 2), the last cell empty and its 5 floating up
+      const g = new T.Group(), SL = '#34405a', CR = '#fbf3df';
+      const clue = (a, d) => {   // a = across sum (upper right), d = down sum (lower left)
+        const tex = X.canvasTex('ic-smx' + a + '-' + d, 256, 256, (c, W) => {
+          c.fillStyle = SL; c.fillRect(0, 0, W, W); c.strokeStyle = 'rgba(251,243,223,.85)'; c.lineWidth = 10; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(22, 22); c.lineTo(W - 22, W - 22); c.stroke();
+          c.fillStyle = CR; c.font = '700 104px Fredoka, "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          if (a) c.fillText(String(a), W * .7, W * .3 + 6); if (d) c.fillText(String(d), W * .3, W * .7 + 6); });
+        const top = mesh(new T.PlaneGeometry(.8, .8), M({ map: tex, roughness: .5 })); top.rotation.x = -Math.PI / 2; top.position.y = .505;
+        return grp(rbox(1, .5, 1, .18, C(parseInt(SL.slice(1), 16), { roughness: .45 })), top);
+      };
+      const cells = [clue(0, 0), clue(0, 3), clue(0, 8), clue(4, 0), numTile(1, 1, CR, '#c8462f'), numTile(3, 1, CR, '#c8462f'), clue(7, 0), numTile(2, 1, CR, '#c8462f'), rbox(1, .42, 1, .18, C(0xefe5cf))];
+      cells.forEach((o, i) => g.add(at(o, (i % 3 - 1) * 1.1, 0, ((i / 3 | 0) - 1) * 1.1)));
+      g.add(HERO(at(numTile(5, 1.15, '#d0543d', '#ffffff'), 1.1, 1.5, .85, .35, .3, -.2)));
+      return g;
+    },
     speedsudoku() {
       const g = new T.Group(), cols = ['#ffffff', '#ffe2cc', '#ffffff', '#fff3c4'], nums = [1, '', 3, 2];
       for (let i = 0; i < 4; i++) { const x = (i % 2 - .5) * 1.15, z = ((i / 2 | 0) - .5) * 1.15; g.add(at(nums[i] ? numTile(nums[i], 1.05, cols[i]) : rbox(1.05, .5, 1.05, .18, C(parseInt(cols[i].slice(1), 16))), x, 0, z)); }
@@ -2809,7 +2827,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], zeroone: [0xeaf5f0, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], zeroone: [0xeaf5f0, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {

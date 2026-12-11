@@ -17,16 +17,10 @@
   const Core = root.PinRulesCore;
   const SHOTS = ['orbL', 'drop', 'rampL', 'scoop', 'tgt', 'rampR', 'orbR'];
   const ARROW = { orbL: 'aOrbL', drop: 'aDrop', rampL: 'aRampL', scoop: 'aScoop', tgt: 'aTgt', rampR: 'aRampR', orbR: 'aOrbR' };
-  const JA = /^ja/.test((document.documentElement.lang || navigator.language || 'ja'));
-  const S = JA ? {
-    modes: ['オリオン', 'はくちょう', 'さそり', 'こと', 'カシオペヤ', 'ペガスス'], skill: 'スキルショット', superSkill: 'スーパースキル', ready: 'ドームで開始', locked: 'ロック', mb: '日食マルチボール', jp: 'ジャックポット', sjp: '皆既 スーパージャックポット', eb: 'エクストラボール', ebLit: 'エクストラボール点灯', bonus: 'ボーナス', total: '合計', tilt: 'ティルト', warn: '警告', saved: 'ボールセーブ', combo: 'コンボ', bx: 'ボーナス', kick: 'キックバック点灯', wiz: 'グランドオーラリー', wizReady: 'ドームでウィザード', player: 'プレイヤー', ball: 'ボール', over: 'ゲームオーバー', hi: 'ハイスコア', press: 'はじめるを押してね', shootAgain: 'もう一度', complete: '達成', lanes: 'レーン完成', mode: '星座モード', time: '残り', lockLit: 'ロック点灯', shoot: 'を狙え',
-    goal: ['光るショットを狙え', '左右のランプを狙え', 'ドロップとスピナー', 'バンパーを鳴らせ', '5つのショットを全部', 'オービットを狙え'],
-  } : {
-    modes: ['ORION', 'CYGNUS', 'SCORPIUS', 'LYRA', 'CASSIOPEIA', 'PEGASUS'], skill: 'SKILL SHOT', superSkill: 'SUPER SKILL', ready: 'START AT DOME', locked: 'BALL LOCKED', mb: 'ECLIPSE MULTIBALL', jp: 'JACKPOT', sjp: 'TOTALITY SUPER JACKPOT', eb: 'EXTRA BALL', ebLit: 'EXTRA BALL LIT', bonus: 'BONUS', total: 'TOTAL', tilt: 'TILT', warn: 'WARNING', saved: 'BALL SAVED', combo: 'COMBO', bx: 'BONUS', kick: 'KICKBACK LIT', wiz: 'GRAND ORRERY', wizReady: 'WIZARD AT DOME', player: 'PLAYER', ball: 'BALL', over: 'GAME OVER', hi: 'HIGH SCORE', press: 'PRESS START', shootAgain: 'SHOOT AGAIN', complete: 'COMPLETE', lanes: 'LANES COMPLETE', mode: 'CONSTELLATION', time: '', lockLit: 'LOCK IS LIT', shoot: '',
-    goal: ['HIT THE LIT SHOTS', 'SHOOT THE RAMPS', 'DROPS AND SPINNER', 'RING THE BUMPERS', 'ALL FIVE SHOTS', 'SHOOT THE ORBITS'],
-  };
-  const FJ = '"Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif';
-  const txt = (g, s, x, y, px, o) => Core.txt(g, s, x, y, px, Object.assign({ f: JA ? FJ : undefined }, o || {}));
+  const I = root.PinI18n || { table: {}, font: null };
+  const S = I.table.observatory || {};
+  const FJ = I.font;
+  const txt = (g, s, x, y, px, o) => Core.txt(g, s, x, y, px, Object.assign({ f: FJ || undefined }, o || {}));
 
   function rules(A) {
     const W = A.world, T = A.T;
@@ -197,7 +191,7 @@
     C.on.playerUp = i => { C.show({ dur: 1.5, pri: 4, draw: (g, w, h) => txt(g, S.player + ' ' + (i + 1), w / 2, 16, 14) }); };
     C.on.ballEnd = (p, tilted, next) => {
       endMode();
-      const parts = tilted ? [] : [[S.modes[0] && '★', p.stars * 1000], ['RAMP', p.ramps * 10000], ['ORBIT', p.orbits * 5000], [S.mode, p.played.filter(Boolean).length * 25000 + p.done.filter(Boolean).length * 75000]].filter(x => x[1] > 0);
+      const parts = tilted ? [] : [['★', p.stars * 1000], [S.ramp, p.ramps * 10000], [S.orbit, p.orbits * 5000], [S.mode, p.played.filter(Boolean).length * 25000 + p.done.filter(Boolean).length * 75000]].filter(x => x[1] > 0);
       const base = parts.reduce((s, x) => s + x[1], 0), total = base * p.bx;
       const dur = tilted ? 1.2 : 1.1 + parts.length * .55 + 1.4;
       C.lampsOff();

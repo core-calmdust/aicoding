@@ -5,7 +5,7 @@ global.self = global; global.document = { documentElement: { lang: 'en' } }; glo
 const store = {}; global.localStorage = { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = String(v); } };
 const TABLE = process.argv[2] || 'observatory';
 const R = p => require(path.join(__dirname, '..', p));
-R('engine.js'); R('tables/' + TABLE + '.js'); R('rules-core.js'); R('tables/' + TABLE + '-rules.js');
+R('i18n.js'); R('engine.js'); R('tables/' + TABLE + '.js'); R('rules-core.js'); R('tables/' + TABLE + '-rules.js');
 const CONST = new Proxy({}, { get: () => ({ s: [[0, 0]], l: [] }) });
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 function setup(players) {
