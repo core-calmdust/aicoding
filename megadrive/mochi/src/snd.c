@@ -56,7 +56,7 @@ static void fm_patch(u8 ch, u8 pi) {
     ymc(ch, 0x50 + of, r[2]); ymc(ch, 0x60 + of, r[3]); ymc(ch, 0x70 + of, r[4]); ymc(ch, 0x80 + of, r[5]);
   }
   ymc(ch, 0xB0, p->algfb);
-  ymc(ch, 0xB4, PAN[ch] | p->lfo);
+  ymc(ch, 0xB4, (p->lfo & 0xC0) ? p->lfo : PAN[ch] | p->lfo);   /* a voice may set its own place */
 }
 static void fm_tl(u8 ch, u8 pi, u8 add) {   /* the carriers: their own level + volume */
   const FmPatch *p = &SND_PATCH[pi]; u8 o;
@@ -216,7 +216,7 @@ static void fm_calc(u8 ch, Voice *v, u8 duck) {
   pi = v->vo != 255 ? v->vo : SND_IPATCH[v->sinst][0];
   p = p16(v); { u16 sub; s16 o = oct_of(p, &sub); s16 bl = 4 + o; u16 fn = SND_FNUM[sub];
     while (bl < 0) { fn >>= 1; bl++; } if (bl > 7) bl = 7; fm_fr[ch] = (bl << 11) | (fn & 0x7FF); }
-  tl = SND_TLV[v->vol] + (v->vo != 255 ? SND_VLV[pi] : SND_IPATCH[v->sinst][1]) + duck + TRIM[ch]; if (tl > 127) tl = 127;
+  { s16 t = SND_TLV[v->vol] + (v->vo != 255 ? SND_VLV[pi] : SND_IPATCH[v->sinst][1]) + duck + TRIM[ch]; tl = t < 0 ? 0 : t > 127 ? 127 : t; }
   fm_pi[ch] = pi; fm_tlv[ch] = tl;
 }
 static void fm_out(u8 ch, Voice *v) {
