@@ -1,6 +1,6 @@
 #!/bin/bash
 # Where do our search tree and YaneuraOu's part? Both search the same position to the same depth from scratch, with the
-# same evaluation (the site's net; YaneuraOu through tools/match/yo-ours.patch), and write one line a node:
+# same evaluation (the site's net; YaneuraOu through yo-ours.patch, kept outside this repository: $WORK/yo-ours.patch or YOPATCH), and write one line a node:
 #   S <ply> <depth> <alpha> <beta> <the move that led here> [ex]     a search node (ex: with a move excluded)
 #   Q <ply> <alpha> <beta> <move>                                     a quiescence node
 # The two traces are put side by side from the first line that differs.
@@ -22,7 +22,7 @@ K=${1:?usage: treecmp.sh <opening number> <depth> [lines]}; D=${2:?depth}; SHOW=
 REV=b3055ce46448da507af74c5d982c817ee991106c
 if [ ! -x "$WORK/yo-ours" ] || ! grep -q OUR_NOM1 "$WORK/src/source/engine/yaneuraou-engine/yaneuraou-search.cpp" 2>/dev/null; then
   [ -d "$WORK/src" ] || git clone -q https://github.com/yaneurao/YaneuraOu "$WORK/src"
-  git -C "$WORK/src" checkout -q $REV && git -C "$WORK/src" checkout -q -- . && git -C "$WORK/src" apply "$HERE/yo-ours.patch"
+  git -C "$WORK/src" checkout -q $REV && git -C "$WORK/src" checkout -q -- . && { [ -e "${YOPATCH:-$WORK/yo-ours.patch}" ] || { echo "the patch for YaneuraOu is not in this repository (it holds lines of a GPL program): put it at $WORK/yo-ours.patch or set YOPATCH"; exit 1; }; } && git -C "$WORK/src" apply "${YOPATCH:-$WORK/yo-ours.patch}"
   CPU=AVX2; [ "$(uname -m)" = arm64 ] && CPU=APPLEM1
   make -C "$WORK/src/source" -j"$(getconf _NPROCESSORS_ONLN)" TARGET_CPU=$CPU YANEURAOU_EDITION=YANEURAOU_ENGINE_MATERIAL MATERIAL_LEVEL=100 COMPILER=clang++ normal > "$WORK/build.log" 2>&1 || { tail -20 "$WORK/build.log"; exit 1; }
   cp "$WORK/src/source/YaneuraOu-by-gcc" "$WORK/yo-ours"; touch "$WORK/.patch2"
