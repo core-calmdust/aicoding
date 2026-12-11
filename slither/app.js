@@ -1200,34 +1200,25 @@ function fitRkB() {
 }
 addEventListener('resize', () => fitRkB()); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRkB());
 function openRank(tab) {
+  // (2026-12-11 ユーザー「ポータルのランキングボックスが他と比べると貧弱なので、デザイン性が高い物にしてください」) the shared 2-pane
+  // (AxBook.rank): the podium for the top three, your rank on every tab, the same size whatever comes
   const tabs = ['e', 'm', 'h', 's'];
-  openModal(`<h3>${esc(t('rk.title'))}</h3><div class="rtabs">${tabs.map(k => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${esc(k === 's' ? t('rk.stars') : t('d.' + k))}</button>`).join('')}</div>
-    <div class="rlist" id="rList"></div><div class="rme" id="rMe"></div><div class="mact"><button class="btn go" id="rClose">${esc(t('close'))}</button></div>`, 'rank');
-  $('#rClose').onclick = closeModal;
-  $$('.rtabs button').forEach(b => { b.onclick = () => { $$('.rtabs button').forEach(x => x.classList.toggle('on', x === b)); loadRank(b.dataset.k); }; });
-  loadRank(tab);
-}
-const meHold = () => `<div class="rmine pend"><span>${esc(t('rk.me'))}</span><b>—</b><span>—</span></div>`;
-async function loadRank(k) {
-  const L = $('#rList'), me = $('#rMe'); if (!L) return;
-  if (!ON || !ON.available) { L.innerHTML = `<p class="rmsg">${esc(t('rk.prep'))}</p>`; me.innerHTML = ''; return; }
-  L.innerHTML = `<p class="rmsg">${esc(t('rk.loading'))}</p>`;
-  // (2026-12-10 ユーザー「順位表示でボックスサイズが変わるので、順位ありきのボックスサイズに最初からしておいて」) the row under the list is
-  // there from the start, the same height whatever comes: your rank (— while loading or without a record), or the join row
-  if (!DB.name) { if (!$('#rJoin')) { me.innerHTML = `<div class="rjoin"><span>${esc(t('rk.name'))}</span><input id="rName" maxlength="12" placeholder="${esc(t('s.nameph'))}"><button class="btn go sm" id="rJoin">${esc(t('rk.join'))}</button></div>`; $('#rJoin').onclick = () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].f != null ? r[x].f : r[x].t); }); setTimeout(() => loadRank((($('.rtabs button.on') || {}).dataset || {}).k || k), 600); }; } } else me.innerHTML = meHold();
-  const isS = k === 's', path = isS ? 'slit/s' : `slit/d/${today()}/${k}`;
-  try {
-    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r && (!newDaily(today()) || r.v === 3)) await ON.putDaily(today(), k, Object.assign({ n: DB.name, i: M ? M.iconNum() : 0, t: r.f != null ? r.f : r.t }, r.v ? { v: r.v } : {})).catch(() => {}); } }
-    // (2026-12-07) the release day of the new puzzles (NEW_FROM): the board holds times of the day's puzzle before too — only the
-    // times of the new one (v: 3) are shown and ranked
-    const mixed = !isS && today() === NEW_FROM;
-    let rows = await ON.top(path, mixed ? 200 : 50, isS ? 's' : 't', !isS);
-    if (mixed) rows = rows.filter(r => r.v === 3).slice(0, 50);
-    if ($('#rList') !== L) return;
-    L.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${M ? M.rankAvatar(r.i) : ''}<span class="rn">${esc(r.n)}</span><b>${isS ? '★ ' + r.s : fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg">${esc(t('rk.none'))}</p>`;
-    // (the join row was put up at the start: re-drawing it here would wipe a name being typed)
-    if (DB.name) { let m = await ON.mine(path, isS ? 's' : 't', !isS); if (m && mixed) { const ix = rows.findIndex(r => r.uid === ON.uid); m = m.me.v === 3 ? { me: m.me, rank: ix >= 0 ? ix + 1 : rows.filter(r => r.t < m.me.t).length + 1 } : null; } me.innerHTML = m ? `<div class="rmine"><span>${esc(t('rk.me'))}</span><b>${m.rank}${esc(t('rk.th'))}</b><span>${isS ? '★ ' + m.me.s : fmt(m.me.t)}</span></div>` : meHold(); }
-  } catch (e) { if ($('#rList') === L) L.innerHTML = `<p class="rmsg">${esc(t('rk.err'))}</p>`; }
+  const val = (r, isS) => isS ? '★ ' + r.s : fmt(r.t);
+  AxBook.rank({ open: openModal, $, $$, esc, t, lang: () => LANG, game: t('title'), title: t('rk.title'), av: () => M ? M.avatarHtml() : LINE_AV, motif: 'loop', tab,
+    tabs: tabs.map(k => ({ k, label: k === 's' ? t('rk.stars') : t('d.' + k) })), available: !!(ON && ON.available), avatar: i => M ? M.rankAvatar(i) : '',
+    joined: () => !!DB.name, name: () => DB.name, join: v => { DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].f != null ? r[x].f : r[x].t); }); },
+    load: async k => {
+      const isS = k === 's', path = isS ? 'slit/s' : `slit/d/${today()}/${k}`;
+      if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r && (!newDaily(today()) || r.v === 3)) await ON.putDaily(today(), k, Object.assign({ n: DB.name, i: M ? M.iconNum() : 0, t: r.f != null ? r.f : r.t }, r.v ? { v: r.v } : {})).catch(() => {}); } }
+      // (2026-12-07) the release day of the new puzzles (NEW_FROM): the board holds times of the day's puzzle before too — only the
+      // times of the new one (v: 3) are shown and ranked
+      const mixed = !isS && today() === NEW_FROM;
+      let rows = await ON.top(path, mixed ? 200 : 50, isS ? 's' : 't', !isS);
+      if (mixed) rows = rows.filter(r => r.v === 3).slice(0, 50);
+      let m = null;
+      if (DB.name) { m = await ON.mine(path, isS ? 's' : 't', !isS).catch(() => null); if (m && mixed) { const ix = rows.findIndex(r => r.uid === ON.uid); m = m.me.v === 3 ? { me: m.me, rank: ix >= 0 ? ix + 1 : rows.filter(r => r.t < m.me.t).length + 1 } : null; } }
+      return { rows: rows.map(r => ({ n: r.n, i: r.i, v: val(r, isS), me: r.uid === ON.uid })), mine: m ? { rank: m.rank, v: val(m.me, isS), i: m.me.i } : null };
+    } });
 }
 
 // ---------------------------------------------------------------- rules

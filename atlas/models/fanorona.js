@@ -1,16 +1,18 @@
 /* =====================================================================
    Fanorona on the 3D table — six boards and six sets of balls (2026-12-11; Table3D.BOARDS.fanorona / PIECES.fanorona):
-     'acacia'  (the default, below) the traditional carved acacia slab
+     'acacia'  (the default until 2026-12-11, below; now 'lambared') the traditional carved acacia slab
      'stone'   「王の丘の石盤」 the boards pecked into the granite of the royal hills of Imerina (Ambohimanga)
      'compo'   「三角のコンポジション」 the board's own triangles as colour fields in honed mineral, shadow joints, brass dots
-     'lamba'   「ランバの絹」 Malagasy wild silk woven with akotofahana bands, couched silk cord lines, a dark hardwood frame
+     'lambared' 「ランバ（赤）」 the 2D page's own red lamba skin (fanorona/tools/gen_lamba.py) as a painted cotton cloth on the slab:
+                 the lattice of red / indigo / ochre patches with leaves, the woven red-and-gold bands under the grooves, cream lines
+                 (2026-12-11, in place of 「ランバの絹」 at the user's wish)
      'palis'   「紫檀と金」 book-matched Madagascar rosewood under a piano finish, gold wire, mother-of-pearl, green velvet grooves
      'labra'   「ラブラドライトと銀」 a polished slab of Malagasy labradorite, sterling silver lines and studs, black granite, suede
    (fanorona/tools/gen_fano3d.py bakes each board whole per board size; fanorona/tools/bake_fano_ktx2.js → fanorona/img/k/
     <look>-<rule>-{c,n,r}[-h].ktx2 — GPU-compressed, 2048 / phones 1024 —, the 1024 WebP stand-ins img/3d-<look>-<rule>-*.webp and
     the sides img/3d-<look>-s|sn|sr.webp)
    Balls: 'wood' (pale rubberwood / ebony, the acacia board's), 'pebble' (river pebbles: milky quartz / basalt), 'ceramic' (satin glaze,
-   bone white / charcoal), 'silver' (Malagasy silver: bright / blackened, engraved), 'horn' (bone / zebu horn, a gold band),
+   bone white / charcoal), 'lacquer' (the 2D page's discs: natural cream with a baobab, red lacquer with a gold traveller's palm), 'horn' (bone / zebu horn, a gold band),
    'gem' (rose quartz / labradorite spheres). Every board keeps the same footprint and grooves (the full game's frame fits all).
    The acacia board:
    one slab of edge-glued acacia strips (golden to chocolate grain, oiled, matte),
@@ -171,25 +173,42 @@
 
   /* ---------- the slab: a carved top surface (a grid that dips into the two grooves) + the rounded outer edge ---------- */
   function grooveDepth(q) { return q >= GW ? 0 : GD * Math.sqrt(1 - (q / GW) * (q / GW)); }   // an elliptic channel
+  // the top (2026-12-11, about 1k triangles in place of 15k): a flat sheet with two stadium-shaped holes (the carving is in the
+  // normal map) + each groove as rings of the elliptic channel round its axis segment (straight runs need no columns, the round
+  // ends a fan of steps), the rim ring at q = GW meeting the hole's outline exactly
   function topGeo(D, re = RE, th = TH) {
     const TT = T(), lo = LO(), W = D.W, H = D.H, x0 = -W / 2 + re, x1 = W / 2 - re, z0 = -H / 2 + re, z1 = H / 2 - re;
-    const gz = H / 2 - GM, ga = (W - 1.1) / 2 - GW;
-    const xs = new Set(), zs = new Set(), add = (S, a, b, st) => { for (let v = a; v < b - 1e-6; v += st) S.add(+v.toFixed(4)); S.add(+b.toFixed(4)); };
-    add(xs, x0, x1, .5);   // the top is flat (the carving is in the normal map): only the groove's round ends need columns
-    [-1, 1].forEach(s => add(xs, s * ga - GW - .02, s * ga + GW + .02, lo ? .05 : .02));
-    add(zs, z0, z1, lo ? .45 : .3);
-    [-1, 1].forEach(s => add(zs, s * gz - GW - .015, s * gz + GW + .015, lo ? .04 : .018));
-    const X_ = [...xs].filter(v => v >= x0 - 1e-6 && v <= x1 + 1e-6).sort((a, b) => a - b), Z_ = [...zs].filter(v => v >= z0 - 1e-6 && v <= z1 + 1e-6).sort((a, b) => a - b);
-    const nx = X_.length, nz = Z_.length, P = new Float32Array(nx * nz * 3), UV = new Float32Array(nx * nz * 2), idx = [];
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const x = X_[i], z = Z_[j], q = Math.hypot(Math.max(0, Math.abs(x) - ga), Math.abs(Math.abs(z) - gz));
-      const k = j * nx + i; P[k * 3] = x; P[k * 3 + 1] = th - grooveDepth(q); P[k * 3 + 2] = z;
-      UV[k * 2] = x / W + .5; UV[k * 2 + 1] = .5 - z / H;
+    const gz = H / 2 - GM, ga = (W - 1.1) / 2 - GW, M = lo ? 7 : 11, NQ = lo ? 5 : 8;
+    // the stadium round one axis at offset q: the far straight, the right end, the near straight, the left end (counter-clockwise from above)
+    const ring = (cz, q) => {   // [x, z, the outward direction's x, z]
+      const pts = [];
+      for (let i = 0; i <= M; i++) { const a = -Math.PI / 2 + Math.PI * i / M; pts.push([ga + q * Math.cos(a), cz + q * Math.sin(a), Math.cos(a), Math.sin(a)]); }
+      for (let i = 0; i <= M; i++) { const a = Math.PI / 2 + Math.PI * i / M; pts.push([-ga + q * Math.cos(a), cz + q * Math.sin(a), Math.cos(a), Math.sin(a)]); }
+      return pts;
+    };
+    const P = [], NM = [], idx = [];
+    const v = (x, y, z, nx = 0, ny = 1, nz = 0) => { P.push(x, y, z); NM.push(nx, ny, nz); return P.length / 3 - 1; };
+    // the sheet with holes (ShapeGeometry in x / −z, laid flat)
+    const sh = new TT.Shape(); sh.moveTo(x0, -z1); sh.lineTo(x1, -z1); sh.lineTo(x1, -z0); sh.lineTo(x0, -z0); sh.lineTo(x0, -z1);
+    for (const cz of [-gz, gz]) { const r = ring(cz, GW), hp = new TT.Path(); r.forEach(([x, z], i) => i ? hp.lineTo(x, -z) : hp.moveTo(x, -z)); hp.closePath(); sh.holes.push(hp); }
+    const sg = new TT.ShapeGeometry(sh), sp = sg.attributes.position, si = sg.index;
+    const b0 = P.length / 3; for (let k = 0; k < sp.count; k++) v(sp.getX(k), th, -sp.getY(k));
+    for (let k = 0; k < si.count; k += 3) idx.push(b0 + si.getX(k), b0 + si.getX(k + 1), b0 + si.getX(k + 2));
+    sg.dispose();
+    // the channels: rings from the axis (q = 0) to the rim, spaced finer near the rim where the ellipse is steep
+    for (const cz of [-gz, gz]) {
+      const rows = [];
+      for (let j = 0; j <= NQ; j++) {   // the normals from the ellipse's slope (the axis ring's points coincide: no face normals there)
+        const q = GW * Math.sin(Math.PI / 2 * j / NQ), qq = Math.min(q / GW, .985), sl = GD * qq / GW / Math.sqrt(1 - qq * qq);
+        rows.push(ring(cz, q).map(([x, z, dx, dz]) => { const L = Math.hypot(sl, 1); return v(x, th - grooveDepth(q), z, -sl * dx / L, 1 / L, -sl * dz / L); }));
+      }
+      const n = rows[0].length;
+      for (let j = 0; j < NQ; j++) for (let i = 0; i < n; i++) { const i2 = (i + 1) % n, a = rows[j][i], b = rows[j][i2], c = rows[j + 1][i], d = rows[j + 1][i2]; idx.push(a, b, c, b, d, c); }
     }
-    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const UV = []; for (let k = 0; k < P.length; k += 3) UV.push(P[k] / W + .5, .5 - P[k + 2] / H);
     const g = new TT.BufferGeometry();
-    g.setAttribute('position', new TT.BufferAttribute(P, 3)); g.setAttribute('uv', new TT.BufferAttribute(UV, 2)); g.setIndex(idx);
-    g.computeVertexNormals(); g.computeBoundingSphere();
+    g.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new TT.Float32BufferAttribute(NM, 3)); g.setAttribute('uv', new TT.Float32BufferAttribute(UV, 2)); g.setIndex(idx);
+    g.computeBoundingSphere();
     return g;
   }
   // a profile [inset from the outer edge, height] swept round the rectangle (mitred corners)
@@ -242,7 +261,7 @@
       piece: (col, scale) => piece(col, scale),
       groove: {
         z: [-gz, gz], L,
-        y: s => grooveRest(s * R),
+        y: s => DISC(g.userData._set || curSet()) ? discRest(s * R) : grooveRest(s * R),
         at: (side, i, n) => { const s = Math.min(.49, (L - .06) / Math.max(1, n)); return [-L / 2 + .04 + s * (i + .5), side ? gz : -gz]; },
         step: n => Math.min(.49, (L - .06) / Math.max(1, n)),
       },
@@ -256,24 +275,28 @@
     return c;
   }
 
+  // a flat disc (radius r, its face at the bottom, the origin r above it) lying in the groove: its rim on the channel's walls
+  function discRest(r, th = TH) { return th - grooveDepth(Math.min(r, GW)) + r; }
+
   /* ---------- the five boards beside the acacia one (baked pictures, the same slab and grooves) ---------- */
-  const LOOKS = ['acacia', 'stone', 'compo', 'lamba', 'palis', 'labra'], SETS = ['wood', 'pebble', 'ceramic', 'silver', 'horn', 'gem'];
-  const SET_OF = { acacia: 'wood', stone: 'pebble', compo: 'ceramic', lamba: 'silver', palis: 'horn', labra: 'gem' };
-  const lookOk = k => LOOKS.includes(k) ? k : 'acacia', setOk = k => SETS.includes(k) ? k : 'wood';
-  const curLook = () => { try { const B = X.BOARDS && X.BOARDS.fanorona; if (B) return lookOk(B.get()); } catch (e) {} return 'acacia'; };
-  const curSet = () => { try { const P = X.PIECES && X.PIECES.fanorona; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[curLook()] || 'wood'; };
+  const LOOKS = ['lambared', 'acacia', 'compo', 'stone', 'palis', 'labra'], SETS = ['lacquer', 'wood', 'ceramic', 'pebble', 'horn', 'gem'];   // (the red lamba first and the default: こあ 2026-12-11)
+  const SET_OF = { acacia: 'wood', stone: 'pebble', compo: 'ceramic', lambared: 'lacquer', palis: 'horn', labra: 'gem' };
+  const DISC = k => k === 'lacquer';   // flat discs: they lie in the grooves on their face (discRest), they never roll
+  const lookOk = k => LOOKS.includes(k) ? k : k === 'lamba' ? 'lambared' : 'lambared', setOk = k => SETS.includes(k) ? k : k === 'silver' ? 'lacquer' : 'wood';
+  const curLook = () => { try { const B = X.BOARDS && X.BOARDS.fanorona; if (B) return lookOk(B.get()); } catch (e) {} return 'lambared'; };
+  const curSet = () => { try { const P = X.PIECES && X.PIECES.fanorona; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[curLook()] || 'lacquer'; };
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../fanorona/img/', s).href; } catch (e) {} return '../fanorona/img/'; })();
-  const V = 1, KV = 1;   // the pictures' versions (?v=): the WebP (sides, stand-ins) / the KTX2
+  const V = 3, KV = 3;   // the pictures' versions (?v=): the WebP (sides, stand-ins) / the KTX2
   // TH: the slab; edge: [kind 'round' | 'chamf', size]; top / side: the finish; rest: how high a ball's centre sits over a point
   // (a cup of radius a: TH + √(R² − a²); flat: TH + R; on a stud: + its height); plinth / feet: what it stands on
   const SPEC = {
-    stone: { TH: .7, edge: ['round', .16], top: { ns: 1.1, env: .55 }, side: { env: .5 }, cup: .135, ground: '#b3a29a' },
-    compo: { TH: .4, edge: ['chamf', .02], top: { ns: .8, env: .7 }, side: { env: .7 }, lift: .0, ground: '#ebe5d8',
+    stone: { TH: .7, edge: ['round', .16], top: { ns: 1.1, env: .55, det: ['grain', .24, 1.8, 2.6] }, side: { env: .5 }, cup: .135, ground: '#b3a29a' },
+    compo: { TH: .4, edge: ['chamf', .02], top: { ns: .8, env: .7, det: ['paint', .3, .1, .4] }, side: { env: .7 }, lift: .0, ground: '#ebe5d8',
       plinth: { h: .16, inset: .22, color: '#151515', rough: .55 } },
-    lamba: { TH: .56, edge: ['round', .07], top: { ns: 1.2, env: .6 }, side: { env: .7, cc: .4, ccr: .25 }, lift: .006, ground: '#cfae74' },
-    palis: { TH: .48, edge: ['round', .05], top: { ns: .8, env: 1.05, cc: 1, ccr: .04 }, side: { env: 1.05, cc: 1, ccr: .05 }, lift: .0, ground: '#4a2018',
+    lambared: { TH: .5, edge: ['round', .06], top: { ns: 1.0, env: .5, det: ['weave', .136, .25, 1.0] }, side: { env: .55 }, lift: 0, ground: '#a8402e' },
+    palis: { TH: .48, edge: ['round', .05], top: { ns: .8, env: 1.05, cc: 1, ccr: .04, det: ['pore', .24, .15, .3] }, side: { env: 1.05, cc: 1, ccr: .05 }, lift: .0, ground: '#4a2018',
       plinth: { h: .12, inset: .18, color: '#0b0807', rough: .2, cc: 1 } },
-    labra: { TH: .42, edge: ['chamf', .03], top: { ns: .9, env: 1.1, cc: 1, ccr: .03 }, side: { env: 1, cc: .6, ccr: .05 }, lift: .012, ground: '#2a2e2f',
+    labra: { TH: .42, edge: ['chamf', .03], top: { ns: .9, env: 1.1, cc: 1, ccr: .03, det: ['grain', .16, .12, .25] }, side: { env: 1, cc: .6, ccr: .05 }, lift: .012, ground: '#2a2e2f',
       feet: { h: .13, r: .16, inset: .5, color: '#dadad6' } },
   };
   function phys(o) {   // lite: the standard shader (no clearcoat)
@@ -281,6 +304,59 @@
     if (typeof p.color === 'string') p.color = lin(p.color);
     if (X.lite || p.clearcoat === undefined) { delete p.clearcoat; delete p.clearcoatRoughness; return new TT.MeshStandardMaterial(p); }
     return new TT.MeshPhysicalMaterial(p);
+  }
+  /* the detail (2026-12-11, 「テクスチャの解像度感」): a small tiling picture made here, laid over the board's own picture many
+     times (det: [kind, tile size in world units, colour amount, normal amount]) — the stone's crystals, the cloth's threads, the
+     wood's pores, the paint's tooth stay crisp up close, where the 2048 picture alone goes soft. B: the colour (×), R / G: a normal */
+  const detTex = {};
+  function detailTex(kind) {
+    if (detTex[kind]) return detTex[kind];
+    const TT = T(), S = LO() ? 128 : 256, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data, h = new Float32Array(S * S), a = new Float32Array(S * S);
+    const hash = (x, y, sd) => { const v = Math.sin(x * 127.1 + y * 311.7 + sd * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const tn = (x, y, P, sd) => {   // value noise that tiles with period P (in cells)
+      const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), m = v => ((v % P) + P) % P;
+      const v00 = hash(m(xi), m(yi), sd), v10 = hash(m(xi + 1), m(yi), sd), v01 = hash(m(xi), m(yi + 1), sd), v11 = hash(m(xi + 1), m(yi + 1), sd);
+      return (v00 * (1 - ux) + v10 * ux) * (1 - uy) + (v01 * (1 - ux) + v11 * ux) * uy;
+    };
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = x / S, v = y / S, i = y * S + x;
+      if (kind === 'grain') {   // granite: interlocking crystals (cells), dark mica flecks, pale feldspar, a tooled pitting
+        const c1 = tn(u * 24, v * 24, 24, 1), c2 = tn(u * 48, v * 48, 48, 2), c3 = tn(u * 96, v * 96, 96, 3);
+        const mica = c2 > .78 ? (c2 - .78) * 4.5 : 0, fel = c1 > .66 ? (c1 - .66) * 2.5 : 0;
+        a[i] = .5 - mica * .5 + fel * .3 + (c3 - .5) * .22; h[i] = c1 * .5 + c2 * .35 + c3 * .25 - mica * .3;
+      } else if (kind === 'weave') {   // plain weave: 8 warp × 8 weft threads a tile, over and under, slubbed
+        const n = 8, fu = u * n, fv = v * n, wi = Math.floor(fu), fi = Math.floor(fv), pu = fu - wi, pv = fv - fi, over = (wi + fi) % 2 === 0;
+        const pw = Math.sin(Math.PI * pu), pf = Math.sin(Math.PI * pv), sl = tn(u * 4, v * 64, 4, 5), sf = tn(u * 64, v * 4, 64, 6);
+        const p = over ? Math.pow(pw, .7) * (.9 + .2 * sl) : Math.pow(pf, .7) * (.9 + .2 * sf);
+        h[i] = p; a[i] = .5 + (p - .6) * .5 + ((over ? sl : sf) - .5) * .25;
+      } else if (kind === 'pore') {   // wood under lacquer: fine pores in short streaks
+        const s1 = tn(u * 6, v * 90, 6, 7), s2 = tn(u * 30, v * 30, 30, 8);
+        const pore = s1 > .7 ? (s1 - .7) * 3.3 : 0;
+        h[i] = -pore * .8 + s2 * .2; a[i] = .5 - pore * .4 + (s2 - .5) * .1;
+      } else {   // paint: the tooth of a matte gesso ground
+        const s1 = tn(u * 32, v * 32, 32, 9), s2 = tn(u * 96, v * 96, 96, 10);
+        h[i] = s1 * .6 + s2 * .4; a[i] = .5 + (s1 - .5) * .3 + (s2 - .5) * .3;
+      }
+    }
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const i = y * S + x, hx = h[y * S + (x + 1) % S] - h[y * S + (x + S - 1) % S], hy = h[((y + 1) % S) * S + x] - h[((y + S - 1) % S) * S + x];
+      d[i * 4] = Math.max(0, Math.min(255, 128 - hx * 160)); d[i * 4 + 1] = Math.max(0, Math.min(255, 128 + hy * 160)); d[i * 4 + 2] = Math.max(0, Math.min(255, a[i] * 255)); d[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    const t = new TT.CanvasTexture(c); t.wrapS = t.wrapT = TT.RepeatWrapping; t.anisotropy = 8; t.generateMipmaps = true;
+    return (detTex[kind] = t);
+  }
+  function withDetail(M, det, D) {
+    const TT = T(); if (!det || +TT.REVISION < 152 || /[?&]nodet\b/.test(location.search)) return;   // (the r128 fallback: no detail; ?nodet to compare)
+    const [kind, tile, ca, na] = det, tex = detailTex(kind), rep = new TT.Vector2(D.W / tile, D.H / tile), amt = new TT.Vector2(ca, na);
+    M.onBeforeCompile = sh => {
+      sh.uniforms.dMap = { value: tex }; sh.uniforms.dRep = { value: rep }; sh.uniforms.dAmt = { value: amt };
+      sh.fragmentShader = 'uniform sampler2D dMap;\nuniform vec2 dRep;\nuniform vec2 dAmt;\n' + sh.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\nvec4 dTx = texture2D(dMap, vMapUv * dRep);\ndiffuseColor.rgb *= 1.0 + (dTx.b - .5) * 2.0 * dAmt.x;')
+        .replace('#include <normal_fragment_maps>', TT.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale;\nmapN.xy += (dTx.rg * 2.0 - 1.0) * dAmt.y;'));
+    };
+    M.customProgramCacheKey = () => 'fnDet-' + kind;
   }
   const loadImg = src => new Promise(res => { const L = new (T().TextureLoader)(); L.load(src, t => res(t), undefined, () => res(null)); });
   const RK = rule => rule === 'dimy' || rule === 'alq' || rule === 'alqf' ? 'dimy' : rule === 'telo' ? 'telo' : 'sivy';
@@ -292,6 +368,7 @@
     const tx = [P.ground, '#8080ff', '#ffb300'].map(stub);   // (stand-ins until the pictures come)
     const M = phys(Object.assign({ map: tx[0], normalMap: tx[1], normalScale: new TT.Vector2(m.ns, m.ns), roughnessMap: tx[2], metalnessMap: tx[2], roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: m.env },
       m.cc && !X.lite ? { clearcoat: m.cc, clearcoatRoughness: m.ccr, clearcoatMap: tx[2] } : {}));   // (the clearcoat's strength: the r map's red)
+    withDetail(M, m.det, dims(rule));
     const use = t => { t.forEach((x, i) => { x.anisotropy = 8; if (i === 0) x.encoding = TT.sRGBEncoding; }); M.map = t[0]; M.normalMap = t[1]; M.roughnessMap = M.metalnessMap = t[2]; if (M.clearcoatMap) M.clearcoatMap = t[2]; M.needsUpdate = true; if (X.kick) X.kick(400); };
     const base = `${look}-${RK(rule)}`, webp = () => Promise.all(['c', 'n', 'r'].map(k => loadImg(IMG + `3d-${base}-${k}.webp?v=${V}`))).then(t => { if (t.every(Boolean)) use(t); });
     if (X.ktx2) Promise.all(['c', 'n', 'r'].map(k => X.ktx2(IMG + `k/${base}-${k}${LO() ? '-h' : ''}.ktx2?v=${KV}`))).then(kt => {
@@ -329,7 +406,7 @@
       const pl = new TT.Mesh(pg, pm); pl.position.y = q.h / 2; pl.castShadow = pl.receiveShadow = true; g.add(pl);
     }
     if (P.feet) {   // bun feet
-      const q = P.feet, fk = gk('feet-' + look), fg = lgeo[fk] || (lgeo[fk] = (() => { const e = new TT.SphereGeometry(q.r, LO() ? 14 : 22, LO() ? 8 : 12); e.scale(1, q.h / q.r * .58, 1); e.translate(0, q.h * .5, 0); if (X.share) X.share(e); return e; })());
+      const q = P.feet, fk = gk('feet-' + look), fg = lgeo[fk] || (lgeo[fk] = (() => { const e = new TT.SphereGeometry(q.r, LO() ? 8 : 10, LO() ? 3 : 4, 0, Math.PI * 2, 0, Math.PI / 2); e.scale(1, q.h / q.r * 1.16, 1); e.translate(0, -q.h * .5, 0); e.translate(0, q.h * .5, 0); if (X.share) X.share(e); return e; })());
       const fm = mat('feet-' + look, () => phys({ color: q.color, roughness: .22, metalness: 1, envMapIntensity: 1.3 })), ox = D.W / 2 - q.inset, oz = D.H / 2 - q.inset;
       for (const [x, z] of [[-ox, -oz], [ox, -oz], [-ox, oz], [ox, oz]]) { const f = new TT.Mesh(fg, fm); f.position.set(x, 0, z); f.castShadow = true; g.add(f); }
     }
@@ -341,7 +418,7 @@
       piece: (col, scale) => piece(col, scale),
       groove: {
         z: [-gz, gz], L,
-        y: s => base + grooveRest(s * R, th),
+        y: s => base + (DISC(g.userData._set || curSet()) ? discRest(s * R, th) : grooveRest(s * R, th)),
         at: (side, i, n) => { const s = Math.min(.49, (L - .06) / Math.max(1, n)); return [-L / 2 + .04 + s * (i + .5), side ? gz : -gz]; },
         step: n => Math.min(.49, (L - .06) / Math.max(1, n)),
       },
@@ -351,7 +428,7 @@
 
   /* ---------- the balls: six sets (unit-radius meshes, scaled to the ball; userData.ball rolls) ---------- */
   const geos = {};
-  function ballGeo() { const k = LO() ? 'lo' : 'hi'; if (geos[k]) return geos[k]; const g = new (T().SphereGeometry)(1, LO() ? 16 : 26, LO() ? 10 : 16); if (X.share) X.share(g); return (geos[k] = g); }
+  function ballGeo() { const k = LO() ? 'lo' : 'hi'; if (geos[k]) return geos[k]; const g = new (T().SphereGeometry)(1, LO() ? 14 : 18, LO() ? 8 : 11); if (X.share) X.share(g); return (geos[k] = g); }   // (18×11: 2026-12-11, was 26×16)
   function sphereGeo(k, ws, hs) { const key = gk(k); if (geos[key]) return geos[key]; const g = new (T().SphereGeometry)(1, LO() ? Math.round(ws * .7) : ws, LO() ? Math.round(hs * .7) : hs); if (X.share) X.share(g); return (geos[key] = g); }
   function ballMat(col) {
     return mat('b' + col, () => {
@@ -362,10 +439,10 @@
   // the drawn surfaces (u round the ball, v pole to pole); noise that closes round the ball (u wraps)
   const NZ = s => X.makeNoise ? X.makeNoise(s) : ((x, y) => .5 + .25 * Math.sin(x * 3.1 + y * 1.7));
   const wrapN = (N, u, v, su, sv, o) => (1 - u) * N(u * su + 50, v * sv, o) + u * N((u - 1) * su + 50, v * sv, o);
-  function ptex(key, w, h, f) {   // f(u, v) → [r, g, b] (0–255)
+  function ptex(key, w, h, f, over) {   // f(u, v) → [r, g, b] (0–255); over(u, v) → a colour on top, or null
     return X.canvasTex(key, w, h, (g, W, H) => {
       const img = g.createImageData(W, H), d = img.data;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = f(x / W, y / H, x, y), i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = (over && over(x / W, y / H)) || f(x / W, y / H, x, y), i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
       g.putImageData(img, 0, 0);
     });
   }
@@ -373,13 +450,22 @@
   // pebble: a flattened, slightly lopsided river pebble (three shapes); the bottom stays at −1 so the ball's rest height holds
   function pebbleGeo(i) {
     const key = gk('peb' + i); if (geos[key]) return geos[key];
-    const TT = T(), g = new TT.SphereGeometry(1, LO() ? 16 : 26, LO() ? 10 : 16), p = g.attributes.position, N = NZ(300 + i * 17);
+    const TT = T(), g = new TT.SphereGeometry(1, LO() ? 14 : 18, LO() ? 8 : 11), p = g.attributes.position, N = NZ(300 + i * 17);
     for (let j = 0; j < p.count; j++) {
       let x = p.getX(j), y = p.getY(j), z = p.getZ(j);
       const b = 1 + (N(x * .9 + i * 5, z * .9 + y * .6, 2) - .5) * .09;
       x *= b * (1.04 + i * .02); z *= b * (.97 - i * .015); y = y * .66 * (1 + (N(x * 1.2, z * 1.2 + 9, 1) - .5) * .05);
       p.setXYZ(j, x, y - .34, z);
     }
+    g.computeVertexNormals(); if (X.share) X.share(g); return (geos[key] = g);
+  }
+  // the lacquer disc: a flat round with a rounded rim and a slightly raised lip round its face (bottom at −1, the face at about −.66);
+  // the UVs are the top view (u across, v from the far side), so the emblem stands upright for the player
+  function discGeo() {
+    const key = gk('disc'); if (geos[key]) return geos[key];
+    const TT = T(), pr = [[0, -1], [.93, -1], [.99, -.975], [1, -.93], [1, -.74], [.988, -.692], [.945, -.664], [.89, -.672], [.84, -.684], [0, -.678]];
+    const g = new TT.LatheGeometry(pr.map(([x, y]) => new TT.Vector2(x, y)), LO() ? 20 : 24), p = g.attributes.position, uv = g.attributes.uv;
+    for (let j = 0; j < p.count; j++) uv.setXY(j, p.getX(j) * .5 + .5, .5 - p.getZ(j) * .5);
     g.computeVertexNormals(); if (X.share) X.share(g); return (geos[key] = g);
   }
   const SETMAT = {
@@ -401,17 +487,43 @@
       });
       return phys({ map: t, color: 0xffffff, roughness: dark ? .3 : .34, metalness: 0, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .85 });
     }),
-    silver: col => mat('sv' + col, () => {
-      const dark = col === 2;
-      // engraved: meridians and a zigzag band at the equator (the blackened ball's engraving bright, the bright ball's dark)
-      const t = ptex(dark ? 'fnSvD' : 'fnSvL', 512, 256, (u, v) => {
-        const mer = Math.abs(((u * 8) % 1) - .5) > .485 && Math.abs(v - .5) > .12 && Math.abs(v - .5) < .42;
-        const zz = Math.abs(v - .5 - (Math.abs(((u * 24) % 1) - .5) - .25) * .12) < .012;
-        const bd = Math.abs(Math.abs(v - .5) - .1) < .006;
-        const e = mer || zz || bd;
-        return dark ? (e ? [200, 196, 188] : [60, 58, 55]) : (e ? [96, 94, 90] : [236, 236, 232]);
+    lacquer: col => mat('lq' + col, () => {
+      // 「バオバブと旅人の木」 (the key stays 'lacquer', the 2D page's data-pcs): painted wooden discs, as Malagasy woodcraft — White pale
+      // wood with a baobab in madder paint, Black red-painted wood with a traveller's palm (ravinala, the island's emblem) in gold paint;
+      // a satin finish, not a lacquer gloss (2026-12-11) — the emblems are the 2D page's own (img/emb-*.svg)
+      const TT = T(), dark = col === 2, S = LO() ? 256 : 512, N = NZ(dark ? 101 : 103);
+      const draw = (g, W, rm) => {
+        const s = W / 100 * .74, o = W * .13;
+        g.save(); g.translate(o, o); g.scale(s, s);
+        if (dark) {
+          const leaf = new Path2D('M50 58C47 44 47 28 50 12c3 16 3 32 0 46z');
+          for (const a of [0, -18, 18, -36, 36, -54, 54, -72, 72]) { g.save(); g.translate(50, 58); g.rotate(a * Math.PI / 180); g.translate(-50, -58); g.fill(leaf); g.restore(); }
+          g.fill(new Path2D('M47 92V58h6v34z')); g.fill(new Path2D('M28 92h44v3H28z'));
+        } else {
+          g.fill(new Path2D('M41 88c2-14 3-30 2-44-6-2-12-6-16-11l3-2c4 4 8 7 13 8-1-5-4-9-8-12l3-2c4 3 7 8 8 13 2-6 2-12 0-18h4c2 6 2 12 1 18 2-5 5-10 9-13l3 2c-4 3-7 7-8 12 5-1 9-4 13-8l3 2c-4 5-10 9-16 11-1 14 0 30 2 44z'));
+          for (const [x, y, a, b] of [[27, 31, 8, 4.5], [37, 22, 7, 4], [50, 17, 8, 4.5], [63, 22, 7, 4], [73, 31, 8, 4.5]]) { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, Math.PI * 2); g.fill(); }
+          g.fill(new Path2D('M28 90h44v3H28z'));
+        }
+        g.restore();
+      };
+      const map = X.canvasTex('fnLq' + col + S, S, S, (g, W) => {
+        const gr = g.createRadialGradient(W * .42, W * .36, 0, W * .5, W * .5, W * .5);
+        (dark ? [[0, '#d24a52'], [.45, '#a82530'], [.8, '#8e1a24'], [1, '#6e121a']] : [[0, '#fff6e2'], [.5, '#f1e3c6'], [.8, '#e6d3ad'], [1, '#d4bc8e']]).forEach(([t, c]) => gr.addColorStop(t, c));
+        g.fillStyle = gr; g.fillRect(0, 0, W, W);
+        const img = g.getImageData(0, 0, W, W), d = img.data;   // the wood under the lacquer: a fine grain (the cream disc shows it, the red one hardly)
+        for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+          const n = N(x / W * 3, y / W * 40, 2), gn = N(x / W * 1.5, y / W * 6, 2), f = dark ? 1 + (gn - .5) * .06 : 1 + (n - .5) * .07 + (gn - .5) * .05, i = (y * W + x) * 4;
+          d[i] *= f; d[i + 1] *= f; d[i + 2] *= f;
+        }
+        g.putImageData(img, 0, 0);
+        g.fillStyle = dark ? '#e8b648' : '#7a1a20'; draw(g, W);
       });
-      return phys({ map: t, color: 0xffffff, roughness: dark ? .36 : .24, metalness: dark ? .75 : .72, envMapIntensity: 1.35 });
+      map.encoding = TT.sRGBEncoding; map.anisotropy = 4;
+      const rm = X.canvasTex('fnLqR' + col + S, S, S, (g, W) => {   // G roughness, B metalness: the gold leaf a metal, the ink a little duller
+        g.fillStyle = dark ? 'rgb(255,120,0)' : 'rgb(255,130,0)'; g.fillRect(0, 0, W, W);
+        g.fillStyle = dark ? 'rgb(255,90,200)' : 'rgb(255,150,0)'; draw(g, W);
+      });
+      return phys({ map, roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: dark ? .9 : .8, clearcoat: dark ? .35 : .25, clearcoatRoughness: dark ? .35 : .4 });
     }),
     horn: col => mat('hn' + col, () => {
       const dark = col === 2, N = NZ(dark ? 81 : 83);
@@ -419,8 +531,9 @@
         const a = wrapN(N, u, v, 2, 6, 3), b = wrapN(N, u, v, 8, 40, 2);
         if (dark) { const am = cl((a - .58) * 3.2); return [22 + 120 * am + 8 * b, 15 + 70 * am + 5 * b, 10 + 22 * am]; }   // zebu horn: black, a translucent amber streak here and there
         const t = cl(.5 + (a - .5) * .5 + (b - .5) * .4); return [238 - 22 * t, 226 - 26 * t, 200 - 32 * t];   // bone
-      });
-      return phys({ map: t, color: 0xffffff, roughness: dark ? .2 : .32, metalness: 0, clearcoat: 1, clearcoatRoughness: dark ? .05 : .2, envMapIntensity: 1.05 });
+      }, (u, v) => Math.abs(v - .5) < .016 ? [226, 185, 94] : null);   // the gold band round the equator (inlaid, no ring mesh: 2026-12-11)
+      const rm = ptex('fnHnR' + col, 256, 128, (u, v) => Math.abs(v - .5) < .016 ? [255, 56, 255] : [255, dark ? 51 : 82, 0]);
+      return phys({ map: t, roughnessMap: rm, metalnessMap: rm, color: 0xffffff, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: dark ? .05 : .2, envMapIntensity: 1.05 });
     }),
     gem: col => mat('gm' + col, () => {
       const dark = col === 2, N = NZ(dark ? 91 : 93);
@@ -438,7 +551,6 @@
       return phys({ map: t, color: 0xffffff, roughness: .08, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.2, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .22 });
     }),
   };
-  const ringGeo = () => geos[gk('ring')] || (geos[gk('ring')] = (() => { const g = new (T().TorusGeometry)(1.005, .045, LO() ? 5 : 8, LO() ? 28 : 48); g.rotateX(Math.PI / 2); if (X.share) X.share(g); return g; })());
   // col 1 White / 2 Black; the group's origin at the ball's centre (placed at userData.rest), the ball mesh scaled to its radius
   function piece(col, scale = 1, set) {
     set = set ? setOk(set) : curSet();
@@ -446,20 +558,20 @@
     let m;
     if (set === 'wood') { m = new TT.Mesh(ballGeo(), ballMat(col)); m.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28); }   // every ball shows its own grain
     else if (set === 'pebble') { m = new TT.Mesh(pebbleGeo((Math.random() * 3) | 0), SETMAT.pebble(col)); m.rotation.y = Math.random() * 6.28; }
+    else if (DISC(set)) { m = new TT.Mesh(discGeo(), SETMAT[set](col)); m.rotation.y = (Math.random() - .5) * .16; }
     else {
-      m = new TT.Mesh(sphereGeo('ball2', 28, 18), SETMAT[set](col));
+      m = new TT.Mesh(sphereGeo('ball2', 18, 11), SETMAT[set](col));
       if (set === 'gem' || set === 'ceramic') m.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
       else m.rotation.set((Math.random() - .5) * .5, Math.random() * 6.28, (Math.random() - .5) * .5);
-      if (set === 'horn') { const b = new TT.Mesh(ringGeo(), mat('hnGold', () => phys({ color: '#e2b95e', roughness: .22, metalness: 1, envMapIntensity: 1.3 }))); b.castShadow = true; m.add(b); }
     }
     m.scale.setScalar(r); m.castShadow = true; m.receiveShadow = true;
-    g.add(m); g.userData = { col, r, ball: m, set, noRoll: set === 'pebble' };
+    g.add(m); g.userData = { col, r, ball: m, set, noRoll: set === 'pebble' || DISC(set) };
     return g;
   }
 
   X.MODELS.fanorona = function (live, rule, o = {}) {
     const g = board(rule || 'sivy', o.look), U = g.userData, set = o.set ? setOk(o.set) : null;
-    if (set) U.piece = (col, scale) => piece(col, scale, set);
+    if (set) { U.piece = (col, scale) => piece(col, scale, set); U._set = set; }
     if (live) return g;
     // a game in progress (9×5): White from the near side, Black from the far side, some balls already in the grooves
     const spec = ['.b.bbbbbb', 'bb..b.bbb', 'w.bw..w.b', 'ww.wwb.ww', 'wwww.wwww'];

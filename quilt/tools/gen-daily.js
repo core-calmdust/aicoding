@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ほしぬいキルト — the pools of 今日の問題 (quilt/daily.json): for やさしい e / ふつう m / むずかしい h, PER puzzles each, built with the
+/* ほしぞらパッチワーク — the pools of 今日の問題 (quilt/daily.json): for やさしい e / ふつう m / むずかしい h, PER puzzles each, built with the
    tier's own settings (engine.js DAILY) and kept to one answer, a person's techniques and quality q ≥ 70 (claude/puzzle-fun-score.md:
    three times as many candidates as kept). app.js takes day n's puzzle from the pool ((n·97 + tier offset) mod PER); with no pool the
    device builds one (engine.daily). Own seeds: no stage or variant board.

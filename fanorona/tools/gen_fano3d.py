@@ -510,114 +510,86 @@ def lines_d(b):
     return out
 
 
-def silk(b, hx, hz):
-    """hand-woven wild silk (landibe): plain weave, warp along z, weft along x, slubbed threads each its own tone"""
-    sh = b.shape; k = b.k; p = .034
-    wi = np.floor(b.x / p); fi = np.floor(b.z / p)                     # warp / weft thread index
-    fu = b.x / p - wi; fv = b.z / p - fi
-    tw = np.sin(wi * 12.9898 + 3.1) * 43758.5453 % 1; tf = np.sin(fi * 78.233 + 1.7) * 43758.5453 % 1
-    slw = noise(sh, 0, 1, aniso=(.1, k * .25)); slf = noise(sh, 0, 1, aniso=(k * .25, .1))   # slubs along each thread
-    over = ((wi + fi) % 2 == 0)                                         # the warp on top
-    prof_w = np.sin(np.pi * fu) ** .6; prof_f = np.sin(np.pi * fv) ** .6
-    base = C('#cfae74')
-    cw = base * (.9 + .14 * tw[..., None]) * (1 + .06 * slw)[..., None]
-    cf = C('#d8b983') * (.9 + .12 * tf[..., None]) * (1 + .06 * slf)[..., None]
-    a = np.where(over[..., None], cw * (.86 + .14 * prof_w[..., None]), cf * (.86 + .14 * prof_f[..., None]))
-    a = a * (1 + .05 * fbm(sh, [(k * .4, 1), (k * .1, .4)]))[..., None]   # a cloud in the dye
-    h = np.where(over, prof_w, prof_f) * .0016 + (slw * over + slf * ~over) * .0004
-    return a, h, over
+WN = (C('#4a2028'), C('#2a1218'), C('#5a2a30'), C('#150809'))   # the red lamba board's frame: wine-dark lacquered hardwood
 
 
-def motif_band(b, x0, x1, z0, z1, vertical=False):
-    """an akotofahana band: rows of small lozenges with a dot, between black stripes, as supplementary-weft floats → (colour, mask)"""
-    sh = b.shape
-    u = (b.z - z0) / (z1 - z0) if vertical else (b.x - x0) / (x1 - x0)   # across / along swapped for a vertical band
-    along = b.z if vertical else b.x
-    across = ((b.x - x0) / (x1 - x0)) if vertical else ((b.z - z0) / (z1 - z0))
-    inside = (b.x >= x0) & (b.x <= x1) & (b.z >= z0) & (b.z <= z1)
-    L = (x1 - x0) if vertical else (z1 - z0)   # the band's width
-    pitch = L * .9
-    t = (along / pitch) % 1; jn = np.floor(along / pitch)
-    loz = np.abs(t - .5) * 2 * .9 + np.abs(across - .5) * 2 * .55     # a lozenge in each cell
-    col = np.zeros(sh + (3,)); m = np.zeros(sh)
-    stripe = (np.abs(across - .5) > .41) & (np.abs(across - .5) < .47)
-    col[stripe] = C('#1b1512'); m[stripe] = 1
-    lz = (loz < .62) & (loz > .4)
-    cA, cB = C('#283a6e'), C('#9a3324')
-    lc = np.where(((jn % 2) == 0)[..., None], cA, cB)
-    col = np.where(lz[..., None], lc, col); m = np.where(lz, 1.0, m)
-    dot = loz < .16
-    col = np.where(dot[..., None], C('#1b1512'), col); m = np.where(dot, 1.0, m)
-    tri = (np.abs(across - .5) <= .41) & (np.abs(across - .5) > .33) & (((t * 8) % 1) < .5)   # little teeth along the stripes
-    col = np.where(tri[..., None], C('#7a5b2a'), col); m = np.where(tri, 1.0, m)
-    return col, m * inside
-
-
-def lamba(b):
-    seed(1896)
+def lambared(b):
+    """the 2D page's own red lamba skin (tools/gen_lamba.py, the 'lambared' theme) laid on the 3D slab: the painted cotton
+    cloth on the board's own lattice, the woven red-and-gold bands under the grooves, cream lines and points (as the 2D SVG)"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gen_lamba
+    seed(77)
     sh = b.shape; k = b.k; NC, NR = b.NC, b.NR
-    # the frame: dark hardwood, mitred: grain along the nearer edge
-    ax, hx_ = rosewood(sh, k, 0, EB); ay, hy_ = rosewood(sh, k, 1, EB)
+    kx, ky = b.kx, b.ky
+    P = lambda c, r: ((c + 1.5) * kx, ((NR - 1 - r) + 2) * ky)   # point (c, r) of the 2D picture (r = 0 at the near side)
+    E0, BW = .16, .92                                             # the raffia piping; the woven band (centred on the groove's axis at GM)
+    y0 = int(round(E0 * ky)); bh = int(round(BW * ky))
+    geo = dict(S=k, W=b.Wp, H=b.Hp, P=P, cr=range(-3, NC + 2), rr=range(-3, NR + 2), bands=[(y0, bh), (b.Hp - y0 - bh, bh)])
+    sd = {'sivy': 11, 'dimy': 23, 'telo': 5}[b.rule] + 100
+    alb, tex = gen_lamba.render(b.rule, NC, NR, sd, 'lambared', geo)
+    h = (tex - .5) * .0016
+    rough = np.full(sh, .8); metal = np.zeros(sh)
+    # the woven bands: gold thread a little metallic
+    inB = (np.abs(np.abs(b.z) - (b.H / 2 - E0 - BW / 2)) < BW / 2)
+    gold = inB & (alb[..., 0] > 175) & (alb[..., 1] > 120) & (alb[..., 2] < 120)
+    metal = np.where(gold, .35, metal); rough = np.where(gold, .5, np.where(inB, .7, rough))
+    # the edge (2026-12-11, in place of a dark wooden frame): the cloth is stretched over the slab and its edge bound with a braided
+    # raffia piping — Madagascar's own fibre (rabane) — a three-strand plait in straw tones, round in section
+    e = b.edge(); ed = sm(E0 + .004, E0 - .004, e)
     along_x = (b.W / 2 - np.abs(b.x)) > (b.H / 2 - np.abs(b.z))
-    alb = np.where(along_x[..., None], ax, ay); h = np.where(along_x, hx_, hy_)
-    rough = np.full(sh, .42); metal = np.zeros(sh)
-    # the cloth
-    hx, hz = b.ox + .78, b.oz + .72
-    panel = b.rect(hx, hz)
-    inP = sm(-.004, .004, panel)
-    sa, shh, over = silk(b, hx, hz)
-    alb = mix(alb, sa, inP); h = h * (1 - inP) + (shh - .004) * inP; rough = rough * (1 - inP) + .5 * inP
-    # akotofahana bands along the long sides and the ends of the cloth, outside the field
-    fz0 = b.oz + .32; fx0 = b.ox + .3
-    for sgn in (-1, 1):
-        col, m = motif_band(b, -hx + .1, hx - .1, *(sorted([sgn * (fz0 + .02), sgn * (hz - .07)])))
-        fl = (.88 + .12 * np.sin(np.pi * ((b.x / .017) % 1)) ** .5)   # floats along the weft
-        alb = mix(alb, col * fl[..., None], m * inP); h = h + m * .0012
-        col, m = motif_band(b, *(sorted([sgn * (fx0 + .02), sgn * (hx - .07)])), -hz + .1, hz - .1, vertical=True)
-        m = m * (np.abs(b.z) < fz0 - .02)
-        alb = mix(alb, col * fl[..., None], m * inP); h = h + m * .0012
-    # the lines: couched silk cord (two-ply, twisted), a gold couching stitch every so often
-    fam = lines_d(b)
-    d = np.minimum.reduce([f[0] for f in fam]); along = np.zeros(sh)
-    for dd, al in fam: along = np.where(dd <= d + 1e-6, al, along)
-    cw = .022
-    q = np.clip(d / cw, 0, 1)
-    cord = (q < 1)
-    tw = .5 + .5 * np.sin((along / .02 + q * 1.4) * 2 * np.pi)
-    ccol = mix(C('#20140f'), C('#4a2a1c'), tw * .6)
-    prof = np.sqrt(np.clip(1 - q * q, 0, 1))
-    alb = mix(alb, ccol * (.75 + .3 * prof)[..., None], sm(1, .8, q) * inP)
-    h = h + prof * .009 * inP + tw * prof * .0008
-    st = (((along / .14) % 1) < .09) & (q < 1.25)
-    alb = mix(alb, C('#d9b45a'), st * inP * .9); h = h + st * .0012
-    # a drop of shadow beside the cord
-    alb = alb * (1 - .25 * sm(1.6, 1, d / cw) * (1 - cord))[..., None]
-    rough = np.where(cord, .46, rough)
-    # the points: a satin-stitched madder-red rosette with a dark centre
+    t = np.where(along_x, b.x, b.z)                                   # along the edge
+    w = np.clip(e / E0, 0, 1)                                         # across the piping: 0 outer … 1 inner
+    pitch = .07
+    ph = (t / pitch + np.abs(w - .5) * 1.6) % 1                       # chevrons: the strands lean one way on each half
+    strand = np.clip(np.sin(np.pi * ph), 0, 1) ** .6
+    sid = np.floor(t / pitch + np.abs(w - .5) * 1.6) + (w > .5) * 7
+    tone = (np.sin(sid * 12.9898) * 43758.5453) % 1
+    fib = fbm(sh, [(k * .012, 1)])
+    raf = mix(C('#b99a5a'), C('#e2cd98'), np.clip(.3 + .5 * tone + .08 * fib, 0, 1)[..., None]) * (.5 + .5 * strand)[..., None]
+    raf = raf * (.86 + .14 * np.clip(np.sin(np.pi * w), 0, 1) ** .5)[..., None]
+    alb = mix(alb, raf, ed)
+    h = h * (1 - ed) + (np.clip(np.sin(np.pi * w), 0, 1) ** .5 * .012 + strand * .004) * ed - .0015 * (1 - ed)
+    rough = rough * (1 - ed) + .72 * ed
+    alb = alb * (1 - .35 * sm(.03, 0, np.abs(e - E0)) * (1 - ed))[..., None]   # the cloth's turned edge in a little shade
+    # the lines and points: cream, as the 2D SVG (stroke .04, points r .12 / .15 on the strong points), a soft shadow under them
+    d, diag = b.lines()
     dp, pc, pr = b.point()
-    ros = sm(.07, .062, dp)
-    ang = np.arctan2(b.z - (pr - b.oz), b.x - (pc - b.ox))
-    sat = .85 + .15 * np.sin(ang * 14)
-    alb = mix(alb, C('#9e3324') * sat[..., None], ros * inP); h = h + ros * (.012 * np.sqrt(np.clip(1 - (dp / .07) ** 2, 0, 1)))
-    alb = mix(alb, C('#2a120c'), sm(.024, .018, dp) * inP)
-    # the cloth's edge: a gold twisted cord laid round it
-    ed = np.abs(panel)
-    q2 = np.clip(ed / .018, 0, 1); onE = q2 < 1
-    al2 = np.where(np.abs(np.abs(b.x) - hx) < np.abs(np.abs(b.z) - hz), b.z, b.x)
-    tw2 = .5 + .5 * np.sin((al2 / .018 + q2) * 2 * np.pi)
-    alb = mix(alb, mix(C('#8a6424'), C('#e4c070'), tw2), onE * sm(1, .7, q2))
-    h = h + np.sqrt(np.clip(1 - q2 * q2, 0, 1)) * .008 * onE; metal = np.maximum(metal, onE * .0); rough = np.where(onE, .4, rough)
-    # the grooves: in the frame, the end grain a little darker
-    q = b.groove(); gin = sm(GW + .004, GW - .004, q)
-    alb = mix(alb, alb * .5, gin)
-    export('lamba', b, alb, h, rough, metal)
+    strong = ((pc + pr) % 2 == 0)
+    pr_ = np.where(strong, .15, .12)
+    lw = .02
+    sh_d = np.minimum(d / (lw + .03), np.where(dp < pr_ + .05, (dp - pr_) / .05 + 1, 9))
+    alb = alb * (1 - .32 * np.clip(1.4 - np.clip(sh_d, 0, 9), 0, 1) * (1 - ed))[..., None]
+    cream = C('#fbf0dc')
+    ql = np.clip(d / lw, 0, 1); onL = sm(1, .75, ql)
+    qp = np.clip(dp / pr_, 0, 1); onP = sm(1, .9, qp)
+    m = np.maximum(onL, onP) * (1 - ed)
+    paint = cream * (.94 + .06 * (tex - .5))[..., None]
+    alb = mix(alb, paint, m)
+    hl = onL * np.sqrt(np.clip(1 - ql * ql, 0, 1)) * .0035; hp = onP * (.0042 + .0012 * np.sqrt(np.clip(1 - qp * qp, 0, 1)))
+    h = h + np.maximum(hl * (1 - onP), hp)
+    rough = np.where(m > .5, .62, rough)
+    # the grooves: lined with the band, in shade (the 2D reserve's dark veil)
+    q = b.groove(); gin = sm(GW - .004, GW - .014, q)
+    alb = mix(alb, alb * .5 * np.array([1.0, .9, .92]), gin); rough = np.where(gin > .5, .85, rough); metal = metal * (1 - .6 * gin)
+    export('lambared', b, alb, h, rough, metal)
 
 
-def lamba_sides():
-    seed(9)
+def lambared_sides():
+    """the sides: the cloth wraps round them — the woven band of the 2D page (dark, gold, red with gold lozenges, gold, dark)"""
+    seed(19)
     s = (128, 1024); k = 128 / .6
-    a, h = rosewood(s, k, 0, EB)
-    sides('lamba', a, h, np.full(s, .42), np.zeros(s), k)
+    H, W = s; v = (np.arange(H) + .5)[:, None] / H * np.ones((1, W)); u = np.arange(W)[None, :] * np.ones((H, 1))
+    B1, B2, B3 = C('#281e28'), C('#d69e34'), C('#8c1c22')
+    a = np.where((v < .24)[..., None] | (v > .76)[..., None], B1, np.where(((v < .31) | (v > .69))[..., None], B2, B3)).astype(float) * np.ones((H, W, 3))
+    p = W / 10; cx = (u % p) - p / 2; cy = (v - .5) * H
+    for R, col in ((H * .17, B2), (H * .095, B1), (H * .04, B2)):
+        m = (np.abs(cx) + np.abs(cy)) < R
+        a = np.where(m[..., None], col, a)
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    tex = np.where(((np.floor(xx / 3.2) + np.floor(yy / 3.2)) % 2) > 0, np.sin(2 * np.pi * xx / 3.2), np.sin(2 * np.pi * yy / 3.2)) * .5 + .5
+    a = a * (1 + .06 * (tex[..., None] - .5) + .03 * fbm(s, [(40, 1)])[..., None])
+    gold = ((np.abs(v - .275) < .035) | (np.abs(v - .725) < .035))
+    sides('lambared', a, tex * .0012, np.where(gold, .5, .82), np.where(gold, .3, 0.), k)
 
 
 # =========================================================================================== palis
@@ -765,8 +737,8 @@ def labra_sides():
     sides('labra', a, h, np.full(s, .2), np.zeros(s), bb.k)
 
 
-LOOKS = {'stone': stone, 'compo': compo, 'lamba': lamba, 'palis': palis, 'labra': labra}
-SIDES = {'stone': stone_sides, 'compo': compo_sides, 'lamba': lamba_sides, 'palis': palis_sides, 'labra': labra_sides}
+LOOKS = {'stone': stone, 'compo': compo, 'lambared': lambared, 'palis': palis, 'labra': labra}
+SIDES = {'stone': stone_sides, 'compo': compo_sides, 'lambared': lambared_sides, 'palis': palis_sides, 'labra': labra_sides}
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if '=' not in a and a not in ('preview', 'half')]

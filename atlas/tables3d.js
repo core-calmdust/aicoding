@@ -205,12 +205,13 @@
     // the Sámi reindeer hide, the Oseberg carving, Danish teak and sterling (2026-12-11, in place of Baltic amber: a saved 'amber' reads
     // as 'teak'); 'atlas-tafl-board3' (the full game's 3D / 2D choice: 'atlas-tafl-look')
     // fanorona (atlas/models/fanorona.js, 2026-12-11): six boards — the carved acacia (the default) + the royal hill's granite, a
-    // composition of triangles, Malagasy lamba silk, rosewood and gold, labradorite and silver; 'atlas-fanorona-board3'
-    fanorona: { list: ['acacia', 'stone', 'compo', 'lamba', 'palis', 'labra'], get: () => { const v = ls.get('atlas-fanorona-board3'); return BOARDS.fanorona.list.includes(v) ? v : 'acacia'; }, set: k => ls.set('atlas-fanorona-board3', k) },
+    // composition of triangles, the red lamba cloth (the 2D page's own skin, in place of the lamba silk 2026-12-11), rosewood and gold,
+    // labradorite and silver; 'atlas-fanorona-board3' (a saved 'lamba' reads as 'lambared')
+    fanorona: { list: ['lambared', 'acacia', 'compo', 'stone', 'palis', 'labra'], get: () => { let v = ls.get('atlas-fanorona-board3'); if (v === 'lamba') v = 'lambared'; return BOARDS.fanorona.list.includes(v) ? v : 'lambared'; }, set: k => ls.set('atlas-fanorona-board3', k) },
     tafl: { list: ['oak', 'royal', 'mono', 'sami', 'oseberg', 'teak'], get: () => { const v = ls.get('atlas-tafl-board3') === 'amber' ? 'teak' : ls.get('atlas-tafl-board3'); return BOARDS.tafl.list.includes(v) ? v : 'oak'; }, set: k => ls.set('atlas-tafl-board3', k) },
     // alquerque (atlas/models/alquerque.js, 2026-12-11): six boards — the first Damascene inlay (the default) + a cloister bench's limestone,
-    // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, a modern-art rhythm disc (shagreen until 2026-12-11); 'atlas-alquerque-board3'
-    alquerque: { list: ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'rhythm'], get: () => { let v = ls.get('atlas-alquerque-board3'); if (v === 'shagreen') v = 'rhythm'; return BOARDS.alquerque.list.includes(v) ? v : 'damascus'; }, set: k => ls.set('atlas-alquerque-board3', k) },
+    // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, a hard-edge supergraphic (shagreen → rhythm → ultra → overlap until 2026-12-11); 'atlas-alquerque-board3'
+    alquerque: { list: ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'hardedge'], get: () => { let v = ls.get('atlas-alquerque-board3'); if (v === 'shagreen' || v === 'rhythm' || v === 'ultra' || v === 'overlap') v = 'hardedge'; return BOARDS.alquerque.list.includes(v) ? v : 'damascus'; }, set: k => ls.set('atlas-alquerque-board3', k) },
     agon: { list: ['victorian', 'folk', 'pietra', 'slate', 'boulle', 'guilloche'],
       get: () => { let v = ls.get('atlas-agon-look3') || ls.get('atlas-agon-look'); if (v === 'malachite') v = 'boulle'; if (v === 'tunbridge') v = 'slate'; return BOARDS.agon.list.includes(v) ? v : 'victorian'; },
       set: k => { ls.set('atlas-agon-look', k); ls.set('atlas-agon-look3', k); } },
@@ -506,7 +507,7 @@
     acacia: { ja: 'アカシアの彫り盤', en: 'Carved acacia', zh: '相思木雕盘', 'zh-TW': '相思木雕盤', ko: '아카시아 조각 판', es: 'Acacia tallada', fr: 'Acacia sculpté', pt: 'Acácia entalhada', de: 'Geschnitzte Akazie', ru: 'Резная акация', tr: 'Oyma akasya', id: 'Akasia ukir', hi: 'नक्काशीदार बबूल', ar: 'أكاسيا منحوتة' },
     stone: { ja: '王の丘の石盤', en: 'Royal hill stone', zh: '王丘石盘', 'zh-TW': '王丘石盤', ko: '왕의 언덕 돌판', es: 'Piedra de la colina real', fr: 'Pierre de la colline royale', pt: 'Pedra da colina real', de: 'Stein des Königshügels', ru: 'Камень королевского холма', tr: 'Kraliyet tepesi taşı', id: 'Batu bukit kerajaan', hi: 'राजसी पहाड़ी का पत्थर', ar: 'حجر التل الملكي' },
     compo: { ja: '三角のコンポジション', en: 'Triangle composition', zh: '三角构成', 'zh-TW': '三角構成', ko: '삼각 컴포지션', es: 'Composición de triángulos', fr: 'Composition de triangles', pt: 'Composição de triângulos', de: 'Dreieckskomposition', ru: 'Композиция из треугольников', tr: 'Üçgen kompozisyon', id: 'Komposisi segitiga', hi: 'त्रिकोण संयोजन', ar: 'تكوين المثلثات' },
-    lamba: { ja: 'ランバの絹', en: 'Lamba silk', zh: '兰巴丝绸', 'zh-TW': '蘭巴絲綢', ko: '람바 실크', es: 'Seda lamba', fr: 'Soie lamba', pt: 'Seda lamba', de: 'Lamba-Seide', ru: 'Шёлк ламба', tr: 'Lamba ipeği', id: 'Sutra lamba', hi: 'लांबा रेशम', ar: 'حرير اللامبا' },
+    lambared: { ja: 'ランバ（赤）', en: 'Lamba (red)', zh: '兰巴（红）', ko: '람바 (빨강)', es: 'Lamba (rojo)', fr: 'Lamba (rouge)', pt: 'Lamba (vermelho)', de: 'Lamba (rot)', hi: 'लाम्बा (लाल)', ar: 'لامبا (أحمر)', ru: 'Ламба (красная)', 'zh-TW': '蘭巴布（紅）', id: 'Lamba (merah)', tr: 'Lamba (kırmızı)' },
     palis: { ja: '紫檀と金', en: 'Rosewood & gold', zh: '紫檀与金', 'zh-TW': '紫檀與金', ko: '자단과 금', es: 'Palisandro y oro', fr: 'Palissandre et or', pt: 'Pau-rosa e ouro', de: 'Palisander & Gold', ru: 'Палисандр и золото', tr: 'Gül ağacı ve altın', id: 'Sonokeling & emas', hi: 'शीशम और सोना', ar: 'خشب الورد والذهب' },
     labra: { ja: 'ラブラドライトと銀', en: 'Labradorite & silver', zh: '拉长石与银', 'zh-TW': '拉長石與銀', ko: '라브라도라이트와 은', es: 'Labradorita y plata', fr: 'Labradorite et argent', pt: 'Labradorita e prata', de: 'Labradorit & Silber', ru: 'Лабрадор и серебро', tr: 'Labradorit ve gümüş', id: 'Labradorit & perak', hi: 'लैब्राडोराइट और चाँदी', ar: 'لابرادوريت وفضة' } },
   alquerque: {   // (atlas/models/alquerque.js, 2026-12-11)
@@ -515,7 +516,7 @@
     alhambra: { ja: 'アルハンブラのタイル', en: 'Alhambra tiles', zh: '阿尔罕布拉瓷砖', 'zh-TW': '阿爾罕布拉磁磚', ko: '알함브라 타일', es: 'Alicatado de la Alhambra', fr: 'Zelliges de l’Alhambra', pt: 'Azulejos da Alhambra', de: 'Alhambra-Fliesen', ru: 'Плитка Альгамбры', tr: 'Elhamra çinileri', id: 'Ubin Alhambra', hi: 'अलहम्ब्रा की टाइलें', ar: 'زليج الحمراء' },
     triangles: { ja: '風車のコンポジション', en: 'Pinwheel composition', zh: '风车构成', 'zh-TW': '風車構成', ko: '바람개비 컴포지션', es: 'Composición en molinete', fr: 'Composition en moulinet', pt: 'Composição em cata-vento', de: 'Windrad-Komposition', ru: 'Композиция-вертушка', tr: 'Fırıldak kompozisyonu', id: 'Komposisi kincir', hi: 'फिरकी की रचना', ar: 'تكوين الدوّامة' },
     astrolabe: { ja: 'アストロラーベ', en: 'Astrolabe', zh: '星盘', 'zh-TW': '星盤', ko: '아스트롤라베', es: 'Astrolabio', fr: 'Astrolabe', pt: 'Astrolábio', de: 'Astrolabium', ru: 'Астролябия', tr: 'Usturlap', id: 'Astrolab', hi: 'एस्ट्रोलेब', ar: 'الأسطرلاب' },
-    rhythm: { ja: 'リズムの円', en: 'Rhythm in circles', zh: '圆的节奏', 'zh-TW': '圓的節奏', ko: '원의 리듬', es: 'Ritmo de círculos', fr: 'Rythme de cercles', pt: 'Ritmo de círculos', de: 'Rhythmus der Kreise', ru: 'Ритм кругов', tr: 'Dairelerin ritmi', id: 'Irama lingkaran', hi: 'वृत्तों की लय', ar: 'إيقاع الدوائر' } },
+    hardedge: { ja: 'ハードエッジ', en: 'Hard edge', zh: '硬边绘画', 'zh-TW': '硬邊繪畫', ko: '하드 에지', es: 'Hard edge', fr: 'Hard edge', pt: 'Hard edge', de: 'Hard Edge', ru: 'Хард-эдж', tr: 'Sert kenar', id: 'Hard edge', hi: 'हार्ड एज', ar: 'الحافة الحادة' } },
   tafl: {   // (atlas/models/tafl.js, 2026-12-10: the first oak board keeps its full game's name)
     oak: { ja: 'ヴァイキング', en: 'Viking', zh: '维京', 'zh-TW': '維京', ko: '바이킹', es: 'Vikingo', fr: 'Viking', pt: 'Viking', de: 'Wikinger', ru: 'Викинги', tr: 'Viking', id: 'Viking', hi: 'वाइकिंग', ar: 'فايكنغ' },
     royal: { ja: 'マカッサル黒檀と金', en: 'Macassar ebony & gold', zh: '望加锡乌木与金', 'zh-TW': '望加錫烏木與金', ko: '마카사르 흑단과 금', es: 'Ébano de Macasar y oro', fr: 'Ébène de Macassar et or', pt: 'Ébano de Macassar e ouro', de: 'Makassar-Ebenholz & Gold', ru: 'Макассарский эбен и золото', tr: 'Makassar abanozu ve altın', id: 'Eboni Makassar & emas', hi: 'मकस्सर आबनूस और सोना', ar: 'أبنوس مكاسر وذهب' },
@@ -874,21 +875,21 @@
       pearl: { ja: '黒蝶真珠と白蝶真珠', en: 'Black & white pearls', zh: '黑珍珠与白珍珠', 'zh-TW': '黑珍珠與白珍珠', ko: '흑진주와 백진주', es: 'Perlas negras y blancas', fr: 'Perles noires et blanches', pt: 'Pérolas negras e brancas', de: 'Schwarze & weiße Perlen', ru: 'Чёрный и белый жемчуг', tr: 'Siyah ve beyaz inciler', id: 'Mutiara hitam & putih', hi: 'काले और सफ़ेद मोती', ar: 'لآلئ سوداء وبيضاء' },
     } };
   // fanorona (atlas/models/fanorona.js SETS, 2026-12-11): 'atlas-fanorona-pc3'; never picked → the set the board came with
-  PIECES.fanorona = { list: ['wood', 'pebble', 'ceramic', 'silver', 'horn', 'gem'],
-    get: () => { const v = ls.get('atlas-fanorona-pc3'); if (PIECES.fanorona.list.includes(v)) return v; return { stone: 'pebble', compo: 'ceramic', lamba: 'silver', palis: 'horn', labra: 'gem' }[BOARDS.fanorona.get()] || 'wood'; },
+  PIECES.fanorona = { list: ['lacquer', 'wood', 'ceramic', 'pebble', 'horn', 'gem'],
+    get: () => { let v = ls.get('atlas-fanorona-pc3'); if (v === 'silver') v = 'lacquer'; if (PIECES.fanorona.list.includes(v)) return v; return { acacia: 'wood', stone: 'pebble', compo: 'ceramic', lambared: 'lacquer', palis: 'horn', labra: 'gem' }[BOARDS.fanorona.get()] || 'lacquer'; },
     set: k => ls.set('atlas-fanorona-pc3', k),
-    thumb: k => new URL('img/pc3-fanorona-' + k + '.webp?v=1', ME).href,
+    thumb: k => new URL('img/pc3-fanorona-' + k + '.webp?v=4', ME).href,
     names: {
       wood: { ja: '白木と黒檀', en: 'Pale wood & ebony', zh: '白木与乌木', 'zh-TW': '白木與烏木', ko: '백목과 흑단', es: 'Madera clara y ébano', fr: 'Bois clair et ébène', pt: 'Madeira clara e ébano', de: 'Helles Holz & Ebenholz', ru: 'Светлое дерево и эбен', tr: 'Açık ahşap ve abanoz', id: 'Kayu terang & eboni', hi: 'हल्की लकड़ी और आबनूस', ar: 'خشب فاتح وأبنوس' },
       pebble: { ja: '川の小石', en: 'River pebbles', zh: '河卵石', 'zh-TW': '河卵石', ko: '강 조약돌', es: 'Guijarros de río', fr: 'Galets de rivière', pt: 'Seixos de rio', de: 'Flusskiesel', ru: 'Речная галька', tr: 'Dere çakılları', id: 'Kerikil sungai', hi: 'नदी के कंकड़', ar: 'حصى النهر' },
       ceramic: { ja: '釉薬の陶球', en: 'Glazed ceramic', zh: '釉面陶球', 'zh-TW': '釉面陶球', ko: '유약 도자 구슬', es: 'Cerámica esmaltada', fr: 'Céramique émaillée', pt: 'Cerâmica vidrada', de: 'Glasierte Keramik', ru: 'Глазурованная керамика', tr: 'Sırlı seramik', id: 'Keramik berglasir', hi: 'चमकदार चीनी मिट्टी', ar: 'خزف مزجج' },
-      silver: { ja: '銀といぶし銀', en: 'Silver & oxidised silver', zh: '银与熏银', 'zh-TW': '銀與燻銀', ko: '은과 그을린 은', es: 'Plata y plata oxidada', fr: 'Argent et argent oxydé', pt: 'Prata e prata oxidada', de: 'Silber & geschwärztes Silber', ru: 'Серебро и чернёное серебро', tr: 'Gümüş ve oksitli gümüş', id: 'Perak & perak oksidasi', hi: 'चाँदी और काली चाँदी', ar: 'فضة وفضة مؤكسدة' },
+      lacquer: { ja: 'バオバブと旅人の木', en: "Baobab & traveller's palm", zh: '猴面包树与旅人蕉', ko: '바오밥과 여인목', es: 'Baobab y árbol del viajero', fr: 'Baobab et arbre du voyageur', pt: 'Baobá e árvore-do-viajante', de: 'Baobab & Baum der Reisenden', hi: 'बाओबाब और यात्री वृक्ष', ar: 'الباوباب وشجرة المسافر', ru: 'Баобаб и равенала', 'zh-TW': '猴麵包樹與旅人蕉', id: 'Baobab & pohon pengembara', tr: 'Baobab ve yolcu ağacı' },
       horn: { ja: '骨とコブウシの角', en: 'Bone & zebu horn', zh: '骨与瘤牛角', 'zh-TW': '骨與瘤牛角', ko: '뼈와 혹소 뿔', es: 'Hueso y cuerno de cebú', fr: 'Os et corne de zébu', pt: 'Osso e chifre de zebu', de: 'Knochen & Zebuhorn', ru: 'Кость и рог зебу', tr: 'Kemik ve zebu boynuzu', id: 'Tulang & tanduk zebu', hi: 'हड्डी और ज़ेबू सींग', ar: 'عظم وقرن الزيبو' },
       gem: { ja: '紅水晶と虹の長石', en: 'Rose quartz & labradorite', zh: '粉晶与拉长石', 'zh-TW': '粉晶與拉長石', ko: '로즈쿼츠와 라브라도라이트', es: 'Cuarzo rosa y labradorita', fr: 'Quartz rose et labradorite', pt: 'Quartzo rosa e labradorita', de: 'Rosenquarz & Labradorit', ru: 'Розовый кварц и лабрадор', tr: 'Pembe kuvars ve labradorit', id: 'Kuarsa mawar & labradorit', hi: 'रोज़ क्वार्ट्ज़ और लैब्राडोराइट', ar: 'كوارتز وردي ولابرادوريت' },
     } };
   // alquerque (atlas/models/alquerque.js SETS, 2026-12-11): 'atlas-alquerque-pc3'; never picked → the set the board came with
   PIECES.alquerque = { list: ['brass', 'bone', 'lustre', 'mono', 'astro', 'deco'],
-    get: () => { const v = ls.get('atlas-alquerque-pc3'); if (PIECES.alquerque.list.includes(v)) return v; return { cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', rhythm: 'deco' }[BOARDS.alquerque.get()] || 'brass'; },
+    get: () => { const v = ls.get('atlas-alquerque-pc3'); if (PIECES.alquerque.list.includes(v)) return v; return { cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', hardedge: 'deco' }[BOARDS.alquerque.get()] || 'brass'; },
     set: k => ls.set('atlas-alquerque-pc3', k),
     thumb: k => new URL('img/pc3-alquerque-' + k + '.webp?v=1', ME).href,
     names: {

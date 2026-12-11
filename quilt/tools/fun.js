@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ほしぬいキルト — the fun score (0–100) of a puzzle (claude/puzzle-fun-score.md): engine.metrics' q, from the logic solver's steps —
+/* ほしぞらパッチワーク — the fun score (0–100) of a puzzle (claude/puzzle-fun-score.md): engine.metrics' q, from the logic solver's steps —
    how many different techniques a person uses, how the steps spread over the board (not all in one corner), how few cells are free
    gifts at the start, how many real choices there are, and a hard step or two near the end. Base line 70; only LEVEL 1's five
    teaching boards (one technique, on purpose) are below it.

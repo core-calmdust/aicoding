@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ほしぬいキルト — 今日の問題の変わり種 (quilt/daily-var.json). shared/dailyvar.js decides which days ふつう / むずかしい take a rule and
+/* ほしぞらパッチワーク — 今日の問題の変わり種 (quilt/daily-var.json). shared/dailyvar.js decides which days ふつう / むずかしい take a rule and
    which one (engine.js DVAR_PLAN); this builds the puzzles those days draw from: per tier and rule a pool of PER (the j-th time a rule
    comes takes puzzle j). Each puzzle is the tier's own daily (engine.js DAILY: the same size, stars and techniques) with the rule on —
    当て布 hole · かず num · ななめOK diag · やじるし arrow (the time limit is a way of playing, not a rule, and stays out) — kept to one

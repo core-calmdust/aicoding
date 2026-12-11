@@ -14,7 +14,7 @@
 const MAX_BYTES = 300 * 1024, W = 1200, H = 630;
 const GAME_RE = /^[a-z0-9][a-z0-9-]{0,31}$/, ID_RE = /^[A-Za-z0-9]{10}$/;
 // the puzzles that share from their own page (the folder a person is sent to)
-const PAGES = { slither: 'slither/', mines: 'mines/', hashi: 'hashi/', hitofude: 'hitofude/', mathcross: 'mathcross/', nobiru: 'nobiru/', sudoku: 'sudoku/', 'speed-sudoku': 'speed-sudoku/', jailbreak: 'jailbreak/', samegame: 'samegame/' };
+const PAGES = { slither: 'slither/', mines: 'mines/', hashi: 'hashi/', zeroone: 'zeroone/', hitofude: 'hitofude/', mathcross: 'mathcross/', nobiru: 'nobiru/', sudoku: 'sudoku/', 'speed-sudoku': 'speed-sudoku/', jailbreak: 'jailbreak/', samegame: 'samegame/' };
 const LOCALE = { ja: 'ja_JP', en: 'en_US', zh: 'zh_CN', 'zh-TW': 'zh_TW', ko: 'ko_KR', es: 'es_ES', fr: 'fr_FR', pt: 'pt_BR', de: 'de_DE', hi: 'hi_IN', ar: 'ar_AR', ru: 'ru_RU', id: 'id_ID', tr: 'tr_TR' };
 // (2026-12-08 ユーザー「ゲーム紹介ではなくスコア表示で」「共有ボタンは全てスコア」) the page a person opens shows the card itself (the score), with a
 // button to the game: no more sending them on at once. The words of that page, in the 14 languages of the apps.
