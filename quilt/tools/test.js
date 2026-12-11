@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ほしぬいキルト — checks: every stage / variant / daily puzzle has exactly one answer, a person can reach it with its techniques, its
+/* ほしぞらパッチワーク — checks: every stage / variant / daily puzzle has exactly one answer, a person can reach it with its techniques, its
    rule is really there; the rules course's boards need their page's technique; the tutorial boards of the variants are sound; the
    words exist in all 14 languages; a full play (the engine's own moves) clears; the daily builds on the device the same twice.
    node quilt/tools/test.js */

@@ -1,4 +1,4 @@
-/* ほしぬいキルト — rewards and the character collection (2026-12-02), like まいにち数独 / さんすうクロス:
+/* ほしぞらパッチワーク — rewards and the character collection (2026-12-02), like まいにち数独 / さんすうクロス:
    coins for clears (today's puzzles with the streak bonus, stages by their stars), the daily stamp card, the welcome gift,
    month medals, ★-ranking rewards, collection rewards, titles, the gacha (first ten-pull free, once) and the character book.
 

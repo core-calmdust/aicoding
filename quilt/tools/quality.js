@@ -1,4 +1,4 @@
-/* ほしぬいキルト — the measures of a stage (node and page).
+/* ほしぞらパッチワーク — the measures of a stage (node and page).
    target(P, L): the ★3 target time in tenths of a second. A model of a focused person seeing the quilt the first time:
      reading it (0.5 s + 0.05 s a cell), sewing the stars (1.1 s a star: two taps), and thinking — each round of the solve costs by
      its level (fill 0.8 s + 0.2 s a cell, touch 2 s, line 3.5 s, count 6 s, trial 10 s + 0.3 s a step of the chase), slower on the

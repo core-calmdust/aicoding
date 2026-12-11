@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ほしぬいキルト — writes quilt/i18n.js: the portal's shared words (from ひとふでライン's i18n, the game words removed) + tools/i18n-src.js. */
+/* ほしぞらパッチワーク — writes quilt/i18n.js: the portal's shared words (from ひとふでライン's i18n, the game words removed) + tools/i18n-src.js. */
 const path = require('path'), fs = require('fs');
 const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 global.window = {}; require(path.join(__dirname, '..', '..', 'hitofude', 'i18n.js')); const W0 = window.HITO_I18N;
@@ -14,6 +14,6 @@ for (const l of L) { W[l] = {}; for (const k in W0[l] || {}) if (!DROP.test(k)) 
 const keys = new Set(); L.forEach(l => Object.keys(W[l]).forEach(k => keys.add(k)));
 const miss = []; L.forEach(l => keys.forEach(k => { if (W[l][k] == null) miss.push(l + ':' + k); }));
 if (miss.length) console.log('missing', miss.length, miss.slice(0, 20).join(' '));
-const out = `/* ほしぬいキルト — words in 14 languages (ja en zh zh-TW ko es fr pt de ru tr id hi ar). Built by tools/build-i18n.js — edit tools/i18n-src.js. */\nwindow.QUILT_I18N = ${JSON.stringify(W)};\n`;
+const out = `/* ほしぞらパッチワーク — words in 14 languages (ja en zh zh-TW ko es fr pt de ru tr id hi ar). Built by tools/build-i18n.js — edit tools/i18n-src.js. */\nwindow.QUILT_I18N = ${JSON.stringify(W)};\n`;
 fs.writeFileSync(path.join(__dirname, '..', 'i18n.js'), out);
 console.log('keys', keys.size, 'bytes', out.length);

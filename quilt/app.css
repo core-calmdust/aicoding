@@ -1,4 +1,4 @@
-/* ほしぬいキルト (from ひとふでライン / 橋をかけろ) — clean white pages, the theme colour on the bars (ref: the user's sample), rounded cards with soft shadows */
+/* ほしぞらパッチワーク (from ひとふでライン / 橋をかけろ) — clean white pages, the theme colour on the bars (ref: the user's sample), rounded cards with soft shadows */
 :root{--r:22px;--sh:0 0 0 1px rgba(20,40,30,.04),0 1px 2px rgba(20,40,30,.06),0 10px 26px -10px rgba(20,40,30,.2);--sh2:0 10px 40px rgba(20,40,30,.16)}
 body[data-theme=leaf]{--bar:#33b35d;--bar2:#239a4b;--acc:#2fbf63;--acc2:#0f9448;--bg:#f3f7f4;--board:#ffffff;--card:#ffffff;--text:#1d2a22;--mute:#69786f;--soft:#e7f4eb;--line:#e2e6e3}
 body[data-theme=night]{--bar:#1d2333;--bar2:#151a27;--acc:#46d9ad;--acc2:#7c9dff;--bg:#0d1017;--board:#11141d;--card:#181d2a;--text:#e6ebf5;--mute:#8d97ad;--soft:#212839;--line:#2a3040;--sh:0 1px 2px rgba(0,0,0,.3),0 6px 22px rgba(0,0,0,.35)}
@@ -1161,7 +1161,7 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
   .vpanel .vnm{font-size:13.5px}.vpanel .vds{font-size:11.5px}
 }
 
-/* ================= ほしぬいキルト: the linen-and-gold page (2026-12) =================
+/* ================= ほしぞらパッチワーク: the linen-and-gold page (2026-12) =================
    A light page: white cards, the quilt's gold for the bars and buttons (--bar/--acc from app.js skinVars), a madder second colour.
    Behind home: soft linen with faint stitched squares and a few gold stars — or the shared skin worn. */
 body[data-theme=quilt]{--text:#3a2a1e;--hfb:#f3ebdd;--sh:0 0 0 1px rgba(70,45,20,.05),0 1px 2px rgba(70,45,20,.06),0 10px 26px -12px rgba(80,50,20,.24);--sh2:0 12px 40px rgba(80,50,20,.18)}

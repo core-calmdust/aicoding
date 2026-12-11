@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ほしぬいキルト — build variants.json: 5 rule sets × 80 puzzles (変わり種).
+/* ほしぞらパッチワーク — build variants.json: 5 rule sets × 80 puzzles (変わり種).
    hole 当て布 (patched cells take no star) · num かず (a number cell takes no star; that many stars touch it) · arrow やじるし (at least
    one star lies the way the arrow points) · diag ななめOK (stars may touch at a corner) · time タイムアタック (a time limit).
    Each set rises in four steps of twenty (bigger quilts, two stars a line at the end, harder techniques). Every puzzle has exactly one

@@ -1,10 +1,10 @@
-# ほしぬいキルト（quilt/）仕様
+# ほしぞらパッチワーク（quilt/）仕様
 
 URL: https://core-calmdust.github.io/aicoding/quilt/ ／ 2026-12-11 ALPHA 公開。大百科のパズル枠に単独で置く新作（橋をかけろ・ひとふでライン・さんすうクロスと同じ扱い）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。ポータルの形は橋をかけろ（hashi/）と同じ。
 
 ## 名前
-- 日本語は **「ほしぬいキルト」で仮置き**。海外では Star Battle として知られるパズル（2003年の世界パズル選手権で出題）を、パッチワークのキルトに金の星を縫いつける見た目にしたもの。他の製品の名前・見た目は使わない。
-- 各言語：en Star Quilt／zh・zh-TW 星星拼布／ko 별 퀼트／es Colcha de estrellas／fr Courtepointe étoilée／pt Colcha de estrelas／de Sternenquilt／ru Звёздный квилт／tr Yıldız Yorgan／id Selimut Bintang／hi तारों की रज़ाई／ar لحاف النجوم。
+- 日本語は **「ほしぞらパッチワーク」で仮置き**。海外では Star Battle として知られるパズル（2003年の世界パズル選手権で出題）を、パッチワークのキルトに金の星を縫いつける見た目にしたもの。他の製品の名前・見た目は使わない。
+- 各言語：en Starry Patchwork／zh・zh-TW 星空拼布／ko 별하늘 패치워크／es Patchwork estrellado／fr Patchwork étoilé／pt Patchwork estrelado／de Sternenhimmel-Patchwork／ru Звёздный пэчворк／tr Yıldızlı Patchwork／id Patchwork Langit Bintang／hi तारों भरा पैचवर्क／ar باتشورك سماء النجوم。
 - 大百科の色 `#c98712`（刺しゅうの金）。トップの key `sqt`。保存キー `aicoding-quilt`（本編・変わり種）・`aicoding-quilt-daily`・`aicoding-quilt-rules`・`aicoding-quilt-rules-seen`。
 
 ## ルール（engine.js、DOMなし・node と共用）
