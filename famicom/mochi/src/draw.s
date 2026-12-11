@@ -59,7 +59,11 @@ draw_pyon:
   lda g_mode
   cmp #M_DYING
   bne @nd
-  ldx #PYF_OUCH
+  lda p_y+1
+  cmp #255
+  bcc :+
+  rts                       ; fallen off the bottom
+: ldx #PYF_OUCH
   lda #0
   sta ms_flip
   lda g_t

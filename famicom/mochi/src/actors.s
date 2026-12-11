@@ -1056,9 +1056,11 @@ gust_hits:
   adc #2
   adc t0
   cmp e_yh,x
-  bcs :+
+  beq @gno                  ; (strict: e.y - top < gust.y + 2; this used to be "beq :-", which looped forever
+  bcs @ghit                 ;  back to the sty above when the two were equal: the stage-3 hang)
+@gno:
   jmp @n
-: beq :-
+@ghit:
   ; hit
   lda e_type,x
   cmp #A_CROW
