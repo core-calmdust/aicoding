@@ -16,9 +16,10 @@
                the joints between them; a chalk-white frame on a black shadow plinth, brass dots at the points
     astrolabe  a brass plate engraved like the astrolabes of Toledo (al-Zarqālī, 11th c.): the field over the projection's arcs,
                the lines inlaid in silver, degree scales along the margins, pierced star pointers in the corners
-    overlap    contemporary art (2026-12-11, after shagreen, a rhythm disc and an ultramarine monochrome): circles of transparent
-               colour (pink, cyan, tangerine, violet, lemon) multiplied over one another on pale concrete; lines black edged in white
-python3 alquerque/tools/gen_alq3d.py [cloister] [alhambra] [triangles] [astrolabe] [overlap] [preview]
+    hardedge   contemporary art, bold (2026-12-11, after shagreen, rhythm, ultra and overlap): a hard-edge supergraphic over the
+               whole slab and its sides (electric blue, hot pink, lime, orange stripes, a black sun); the lines white edged in
+               black
+python3 alquerque/tools/gen_alq3d.py [cloister] [alhambra] [triangles] [astrolabe] [hardedge] [preview]
 (uses the material helpers of tafl/tools/gen_tafl3d.py)"""
 import os, sys, math
 import numpy as np
@@ -562,59 +563,58 @@ def lacquer(shape, base, sc=1.0):
     return a, h
 
 
-def overlap():
-    """contemporary art (2026-12-11, after the shagreen board, the rhythm disc and the ultramarine monochrome): large circles of
-    transparent colour laid over one another like sheets of tinted acrylic or a risograph print — where two cross a third colour
-    is born; vivid pink, cyan, tangerine, violet and lemon on a pale concrete ground; the lines black edged in white"""
-    seed(2026)
-    GROUND = C('#dcdad6')
-    a, h = lacquer(SH, GROUND)
-    L = Layers(a, h, r=.3)
-    WHITE, INK = C('#fbfaf6'), C('#191919')
-    # (centre x, z, radius, colour, opacity)
-    CIRC = [(-1.05, -.8, 1.85, C('#ff4f8f'), .66),
-            (1.15, -.55, 1.7, C('#16b6d8'), .64),
-            (-.05, 1.3, 1.65, C('#ff8c1a'), .66),
-            (1.75, 1.85, .78, C('#7552ff'), .8),
-            (-1.85, 1.7, .62, C('#f4e23a'), .85),
-            (-2.0, -2.35, .42, C('#16b6d8'), .8)]
-    out = np.ones(SH + (3,), np.float32)
-    for cx, cz, r, col, op in CIRC:
-        f = cov(np.hypot(XW - cx, ZW - cz) - r) * op
-        out = out * (1 - f[..., None] * (1 - col / 255.0))          # multiply, like inks or tinted sheets
-    out = np.maximum(out, .42)                                        # no overlap darker than a mid tone (the black pieces must read)
+def hardedge():
+    """contemporary art, bold (2026-12-11, after shagreen, a rhythm disc, an ultramarine monochrome and overlapping circles):
+    a hard-edge supergraphic over the whole slab — great flat fields of electric blue, hot pink, lime, orange stripes and a black
+    sun, meeting in knife-sharp edges and running on down the sides; the lines white edged in black, so they read on every field"""
+    seed(1965)
+    BLUE, PINK, LIME, ORNG, BLK, WHT = C('#2346ff'), C('#ff3d8b'), C('#c6ef3a'), C('#ff6b1a'), C('#141414'), C('#f7f5ef')
+    X_, Z_ = XW, ZW
+    col = np.tile(BLUE, SH + (1,)).astype(np.float32)
+    def lay(f, c):
+        nonlocal col
+        col = mix(col, c, np.clip(f, 0, 1))
+    lay(cov(np.hypot(X_ + 3.9, Z_ - 4.4) - 5.0), PINK)                       # a pink quarter-sun rising from the near left corner
+    d_l = (X_ * .8 - Z_ * .6)
+    lay(np.clip((d_l - 1.55) / AA + .5, 0, 1), LIME)                       # lime beyond a hard diagonal, far right
+    # three orange stripes across the pink and blue, parallel to the lime edge
+    for k in range(3):
+        o = -1.2 - k * .42
+        lay(band(d_l, o - .13, o + .13) * (np.hypot(X_ + 3.9, Z_ - 4.4) > 2.2), ORNG)
+    # the black sun in the far right corner, half over the lime (no point stands on it)
+    lay(cov(np.hypot(X_ - 3.0, Z_ + 3.6) - 1.25), BLK)
     la, lh = lacquer(SH, C('#ffffff'), 1.3)
-    inner = cov(.02 - EDGE)
-    col = a * out * (la / 255.0)
-    L.put(inner, a=col, r=.28)
-    # a hairline where each sheet ends (the edge of the acrylic catches the light)
-    for cx, cz, r, c_, op in CIRC:
-        e = np.clip(1 - (np.abs(np.hypot(XW - cx, ZW - cz) - r) - .003) / AA, 0, 1)
-        L.put(e * .55, a=WHITE, hadd=.5)
-    # the lines: black with a white hairline each side, so they read on every colour
+    a = col * (la / 255.0)
+    L = Layers(a, lh, r=.26)
+    # the lines and points: white, edged in black, so they read on every field
+    lc, ec = WHT, BLK
     dl = seg_dist(XW, ZW, SEGS)
-    L.put(cov(dl - .04), a=WHITE, r=.26, hadd=.6)
-    L.put(cov(dl - .026), a=INK, r=.22, hadd=.4)
+    L.put(cov(dl - .05), a=ec, r=.26, hadd=.6)
+    L.put(cov(dl - .027), a=lc, r=.22, hadd=.4)
     dp = pt_dist(XW, ZW)
-    L.put(cov(dp - .1), a=WHITE, r=.26, hadd=.8)
-    L.put(cov(dp - .072), a=INK, r=.2, hadd=.8)
+    L.put(cov(dp - .11), a=ec, r=.26, hadd=.8)
+    L.put(cov(dp - .078), a=lc, r=.2, hadd=.8)
     rr = np.hypot(XW, ZW)
-    L.put(cov(rr - .03), a=WHITE, r=.26, hadd=.9)
+    L.put(cov(rr - .035), a=ec, r=.26, hadd=.9)
     # the trays: a black rim, black felt inside
     tsd = tray_sd()
-    L.put(np.clip(1 - (np.abs(tsd - .03) - .02) / AA, 0, 1), a=INK, r=.2, hadd=.4)
-    fa = np.tile(C('#1d1c1c'), SH + (1,)) * (1 + .08 * noise(SH, .8, 1) + .05 * noise(SH, 6, 1))[..., None]
+    L.put(np.clip(1 - (np.abs(tsd - .03) - .02) / AA, 0, 1), a=BLK, r=.2, hadd=.4)
+    fa = np.tile(C('#1b1a1a'), SH + (1,)) * (1 + .08 * noise(SH, .8, 1) + .05 * noise(SH, 6, 1))[..., None]
     L.put(cov(tsd + .004), a=fa, h=noise(SH, .8, .4), r=.95)
-    export('overlap', L, nk=1.0)
+    export('hardedge', L, nk=1.0)
+    # ---- sides: the fields run down over the edge as bold blocks (the picture goes three times round the slab)
     s = (192, 1536)
-    G.seed(13)
-    a, hh = lacquer(s, GROUND)
-    yy = np.arange(192)[:, None] / 191.0 * np.ones(s)
-    gl = np.abs(yy - .2) < .018
-    a = np.where(gl[..., None], C('#ff4f8f'), a)
-    export_side('3d-overlap-s', a, hh, np.full(s, .3), np.zeros(s))
+    G.seed(14)
+    u = np.linspace(0, 1, 1536)[None, :] * np.ones(s); v = np.arange(192)[:, None] / 191.0 * np.ones(s)
+    sa = np.tile(BLUE, s + (1,)).astype(np.float32)
+    seq = [(0, .18, PINK), (.18, .24, ORNG), (.27, .33, ORNG), (.36, .55, BLUE), (.55, .8, LIME), (.8, .9, BLK), (.9, 1.0, PINK)]
+    for u0, u1, c in seq:
+        f = np.clip(np.minimum(u - u0, u1 - u) * 1536 + .5, 0, 1)
+        sa = mix(sa, c, f)
+    a2, hh = lacquer(s, C('#ffffff'))
+    export_side('3d-hardedge-s', sa * (a2 / 255.0), hh, np.full(s, .26), np.zeros(s))
 
 
 if __name__ == '__main__':
-    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['cloister', 'alhambra', 'triangles', 'astrolabe', 'overlap']
+    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['cloister', 'alhambra', 'triangles', 'astrolabe', 'hardedge']
     for k in todo: globals()[k]()
