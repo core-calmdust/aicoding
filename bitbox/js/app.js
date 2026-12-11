@@ -145,6 +145,7 @@ const art = {
 const has3d = !!window.THREE && Cab.init($('gl'), art);
 if (!has3d) { $('gl').style.background = 'radial-gradient(circle at 50% 40%,#2b2350,#07050f 70%)'; }
 function setView(v) {
+  if (v === 'play' && view === 'play') { document.body.classList.remove('attract'); placePad(); hint(); return; }   // already in front of the screen
   view = v === 'play' || !has3d ? 'play' : 'show';
   document.body.classList.toggle('attract', v !== 'play');
   if (has3d) { Cab.view(v, layout); $('scr').hidden = true; }
@@ -232,7 +233,8 @@ function startFromAttract() {
   startNew();
 }
 function toAttract() { resume(); game.S = game.attractState(); Chip.play('title'); setView('show'); }
-game.onEnd = () => { const sv = GameSave.get(SAVE); if (sv && sv.sid === runSid) GameSave.clear(SAVE); runSid = null; setView('show'); };
+// after a game the camera stays on the screen (title / BEST 10 run there): START or A plays again at once (こあ 2026-12-11)
+game.onEnd = () => { const sv = GameSave.get(SAVE); if (sv && sv.sid === runSid) GameSave.clear(SAVE); runSid = null; document.body.classList.add('attract'); hint(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.playing() && !paused && !ovKind) pauseMenu(); });
 
 /* ---------------- touch input ---------------- */

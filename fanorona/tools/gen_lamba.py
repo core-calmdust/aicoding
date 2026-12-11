@@ -154,7 +154,10 @@ def render(rule, NC, NR, seed, theme='lamba', geo=None):
         B1, B2, B3 = TH['bands']; stripes = [(0, .3, B1), (.3, .38, B2), (.38, .62, B3), (.62, .7, B2), (.7, 1, B1)]
         for a0, a1, col in stripes: bdr.rectangle([0, a0 * band, W, a1 * band], fill=col)
         cy = band / 2
-        for x in np.arange(S * .45, W, S * .62):
+        xs = np.arange(S * .45, W, S * .62)
+        if geo:   # the 3D board: centred on the board, mirror-symmetric
+            n = int((W / 2) // (S * .62)) + 1; xs = W / 2 + np.arange(-n, n + 1) * S * .62; xs = xs[np.abs(xs - W / 2) + band * .22 < geo.get('xin', W / 2)]   # no half lozenge under the braid
+        for x in xs:
             for R, col in ((band * .2, TH['gem'][0]), (band * .11, TH['gem'][1]), (band * .045, TH['gem'][0])):
                 bdr.polygon([(x, cy - R), (x + R, cy), (x, cy + R), (x - R, cy)], fill=col)
         bb = np.asarray(b).astype(np.float64)

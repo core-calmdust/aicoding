@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { molereversi: 'av/pikomogu-1', icereversi: 'av/hauzarashi-1', blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', vanished: 'av/loupenguin-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { molereversi: 'av/pikomogu-1', icereversi: 'av/hauzarashi-1', blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', vanished: 'av/loupenguin-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', sumcross: 'av/hamster-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/gzhelin-1', agon: 'av/hexthrone-1', fanorona: 'av/akashiamo-1',
     alquerque: 'av/linemo-1', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/postmo-1', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/rosetton-1', konane: 'av/papamoo-1', senet: 'av/senetta-1', janggi: 'av/jangpanda-1', ludo: 'av/yadorin-1', carrom: 'av/mannakame-1', crokinole: 'av/nijuppo-1', hockey: 'av/fuwarink-1', botao: 'av/tampinha-1', amazons: 'av/kerodan-1', peg: 'av/anapoko-1', shanghai: 'av/peacock-0', latrunculi: 'av/tabula-1', foxgeese: 'av/jujika-1', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/starhole-1', breakthrough: 'av/goaltan-1', domino: 'av/hariyama-1', patolli: 'av/petaten-1', hitblow: 'av/boss-hitblow-1-0', riichi: 'av/peacock-0', gbmj: 'av/chun-0', chaturaji: 'av/mayuran-1' };
@@ -69,7 +69,7 @@
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
   // (keep atlas/index.html's light Historia IDS the same — the home's buttons read that one before this file is loaded; CI: tools/check-lite.js)
-  const IDS = new Set('molereversi icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('molereversi icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished sumcross'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -1309,6 +1309,20 @@
         if (blank) body += `<text class="pc" style="--d:${dd + k++ * 260}ms" x="${x + S / 2}" y="${y + S / 2 + 6}" font-size="${ch.length > 1 ? 14 : 17}" text-anchor="middle" fill="#d0543d">${esc(ch)}</text>`;
         else out.push(`<text x="${x + S / 2}" y="${y + S / 2 + 6}" font-size="${op ? 16 : ch.length > 1 ? 14 : 17}" text-anchor="middle" fill="${op ? '#5b6abf' : '#2b3044'}">${esc(ch)}</text>`);
       });
+    } else if (T === 'sumx') {   // サムクロス (2026-12-11): a cross-sums grid — s.a as the game's boards ('#' a block, 1–9 the answer, row by row);
+      // a block before a run shows its sum (across upper right, down lower left) on a slash; the digits fill themselves in red pencil
+      const S = 32, n = s.w || 6, m = s.h || 6, A = s.a || ''; W = n * S + PD * 2; H = m * S + PD * 2;
+      const wh = (x, y) => x >= 0 && y >= 0 && x < n && y < m && A[y * n + x] !== '#', run = (x, y, dx, dy) => { let t = 0; for (let i = x + dx, j = y + dy; wh(i, j); i += dx, j += dy) t += +A[j * n + i]; return t; };
+      out.push(`<rect class="bd" x="${PD - 8}" y="${PD - 8}" width="${n * S + 16}" height="${m * S + 16}" rx="10" fill="#3a4a5e" stroke="#26313f" stroke-width="2"/>`);
+      let k = 0;
+      for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) { const X = PD + x * S, Y = PD + y * S;
+        if (wh(x, y)) { out.push(`<rect x="${X + 1}" y="${Y + 1}" width="${S - 2}" height="${S - 2}" rx="3" fill="#fffdf6"/>`);
+          body += `<text class="pc" style="--d:${dd + k++ * 160}ms" x="${X + S / 2}" y="${Y + S / 2 + 6.5}" font-size="18" text-anchor="middle" fill="#d0543d">${esc(A[y * n + x])}</text>`; continue; }
+        const ac = wh(x + 1, y) ? run(x, y, 1, 0) : 0, dn = wh(x, y + 1) ? run(x, y, 0, 1) : 0;
+        if (!ac && !dn) continue;
+        out.push(`<rect x="${X + 1}" y="${Y + 1}" width="${S - 2}" height="${S - 2}" rx="3" fill="#cfd8e3"/><line x1="${X + 2}" y1="${Y + 2}" x2="${X + S - 2}" y2="${Y + S - 2}" stroke="#8796a8" stroke-width="1"/>`);
+        if (ac) out.push(`<text x="${X + S - 4}" y="${Y + 12}" font-size="10.5" font-weight="700" text-anchor="end" fill="#2b3044">${ac}</text>`);
+        if (dn) out.push(`<text x="${X + 4}" y="${Y + S - 4}" font-size="10.5" font-weight="700" fill="#2b3044">${dn}</text>`); }
     } else if (T === 'bridge') {   // contract bridge (2026-12-07): the square table seen from above — N E S W, one trick (s.tr = 4 cards from North
       // clockwise, played in the order s.ord), the contract (s.ct) on its bid card
       const D = 220; W = H = D + PD * 2; const C = PD + D / 2, cw = 34, chh = 48;
