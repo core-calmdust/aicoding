@@ -207,13 +207,26 @@ function artFor(e) {
     side(g, w, h, s) { const CA = CAo(); if (CA) CA.side(g, w, h, s); },
   });
 }
-// the still on a game's tube: its title screen, drawn as it shows a little after it comes up
-function drawStill(gm) {
+// the tube of a game standing beside the one played: its own attract loop (title, cast, scores …), kept in the art (a.S)
+// and run by the game's step() — pure in the attract modes (no input, no sound) — while the hall is in view (こあ
+// 2026-12-11「隣のゲームが動くように（重くない程度に）」: 15 pictures a second, only while looking at the row)
+const ATTRACT = ['title', 'cast', 'scores', 'howplay'];
+function runStill(gm, n) {
   const a = ARTS[gm.id]; if (!a) return;
+  if (!a.S || !ATTRACT.includes(a.S.mode)) { a.S = gm.attractState(); n = Math.max(n, 100); }   // start a little into the title
   const c = a.screenCanvas, g2 = c.getContext('2d'), keep = gm.S, prev = D.use(g2);
-  try { BB.useSprites(gm.id); gm.S = gm.attractState(); gm.S.t = 100; if ('frame' in gm.S) gm.S.frame = 100; gm.draw(g2); }
-  catch (err) { g2.fillStyle = '#000'; g2.fillRect(0, 0, c.width, c.height); }
+  try { BB.useSprites(gm.id); gm.S = a.S; for (let i = 0; i < n; i++) gm.step(); gm.draw(g2); }
+  catch (err) { a.S = null; g2.fillStyle = '#000'; g2.fillRect(0, 0, c.width, c.height); }
   finally { gm.S = keep; D.use(prev); BB.useSprites(game.id); }
+}
+const drawStill = gm => runStill(gm, 0);
+let stillAcc = 0;
+function animStills(dt) {
+  stillAcc += dt; if (stillAcc < 1000 / 15) return;
+  const n = Math.min(8, Math.round(stillAcc / (1000 / 60))); stillAcc = 0;
+  let any = false;
+  for (const id in ARTS) { const gm = gameOf(id); if (gm && gm !== game) { runStill(gm, n); any = true; } }
+  if (any) Cab.touch();
 }
 function stills() { for (const id in ARTS) { const gm = gameOf(id); if (gm && gm !== game) drawStill(gm); } if (window.Cab && Cab.ok) Cab.touch(); }
 // a game's scripts arrived: its art follows the language, and its cards are drawn again once its fonts and pictures are in
@@ -449,7 +462,7 @@ function goGame(id, dir) {
 // the game at the middle of the row becomes the one played
 function bind(g) {
   resume(); Chip.stop(); wantOP = false; closeGamesPop();
-  const was = game; was.S = was.attractState();
+  const was = game; was.S = was.attractState(); if (ARTS[was.id]) ARTS[was.id].S = null;
   setGame(g); adopt(g); drawStill(was);
   low.width = g.w; low.height = g.h; lg = low.getContext('2d');
   Chip.useMusic(g.music);
@@ -523,6 +536,7 @@ function loop(now) {
     if (n === 4) acc = 0;
   } else IN.endStep();
   present();
+  if (has3d && view === 'show' && LIST.length > 1 && !document.hidden) animStills(dt);
   if (has3d) {
     Cab.frame(now);
     const busy = Cab.busy();
@@ -534,5 +548,5 @@ function loop(now) {
 hookRun(game);
 game.boot(); applyLang(); applySet(); setView('show', true); placeScreen();
 requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
-window.BBX = { get game() { return game; }, goGame, setView, get view() { return view; }, startNew, pauseMenu, get ov() { return ovKind; }, Cab };
+window.BBX = { get game() { return game; }, goGame, ARTS, setView, get view() { return view; }, startNew, pauseMenu, get ov() { return ovKind; }, Cab };
 })();
