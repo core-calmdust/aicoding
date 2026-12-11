@@ -1,0 +1,1154 @@
+/* IRON ZEPPELIN — a side-scrolling shooter with a ship too big to dodge. claude/bitbox-zeppelin-spec.md.
+   The ALBATROSS is a quarter of the screen long and heavy on the lever. Its two turrets fire on their own; holding B drops
+   the anchor and turns them toward the lever (all the way round). A fires the broadside when its gauge is full. Hits wear the
+   HULL down and knock out the station they land on (upper gun, lower gun, engine): a crewman runs out along the rigging to fix
+   it, and a hit there while he works blows him off the ship (he can be caught again under his parachute).
+   The bosses live in bosses.js (attached to this object). */
+(function () {
+'use strict';
+const { D, IN, rng } = BB;
+const STAGES = window.ZepStages, TRAIN = window.ZepTrain, SC = window.ZepScenery;
+const SW = 320, SH = 240, OY = 16, PH = 212;
+const RECKEY = 'zeppelin';
+
+/* ---------------- tuning ---------------- */
+const SCROLL = 0.5;
+const ACC = 0.1, VMAX = 1.25, DRAG = 0.9, ANCHOR = 0.8;       // the ship: heavy, but it answers
+const TURN = 0.09;                                             // turret turn, radians a frame (half a turn ≈ 0.6 s)
+const GUN_T = 10, SHELL_V = 5.5;                               // each turret fires every 10 frames (the two alternate)
+const HULL_MAX = 100, CREW_MAX = 6, CREW_START = 4;
+const BS_T = 8 * 60;                                           // broadside gauge: 8 s to fill
+const FIX_T = 210;                                             // a repair: 3.5 s (a little less with crew to spare)
+const DMG = { ebul: 4, ebulB: 5, shard: 3, bomb: 10, flak: 6, ram: 5, bolt: 12, big: 8 };
+
+/* ---------------- pixel helpers (palette fills only) ---------------- */
+function ell(cx, cy, rx, ry, c) { cx = Math.round(cx); cy = Math.round(cy); for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.01)))); D.rect(cx - w, cy + dy, w * 2 + 1, 1, c); } }
+const disc = (x, y, r, c) => ell(x, y, r, r, c);
+function ring(cx, cy, r, c, step) { const n = Math.max(12, Math.round(r * 6.3 / (step || 1))); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; D.px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, c); } }
+function line(x0, y0, x1, y1, c, w) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / (n || 1), y = y0 + (y1 - y0) * i / (n || 1); if (w > 1) D.rect(x - (w >> 1), y - (w >> 1), w, w, c); else D.px(x, y, c); } }
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const hsh = SC.hsh;
+const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+
+/* ---------------- the ALBATROSS: geometry (relative to its centre) ---------------- */
+const ENV_RX = 40, ENV_RY = 13;
+const STN = { up: { x: 3, y: -14, r: 11 }, lo: { x: 1, y: 23, r: 10 }, eng: { x: -33, y: 11, r: 11 } };
+const GUN = { up: { x: 3, y: -15 }, lo: { x: 1, y: 24 } };
+const HATCH = { x: -4, y: 15 };
+// the routes a crewman takes from the gondola hatch to each station
+const ROUTE = { up: [[-4, 15], [-8, 8], [-6, -2], [-2, -10], [2, -15]], lo: [[-4, 15], [-2, 20], [1, 21]], eng: [[-4, 15], [-14, 14], [-24, 12], [-31, 11]] };
+const envHalfW = dy => ENV_RX * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(dy) / (ENV_RY + 0.5), 2.4)), 1 / 2.4);
+function inShip(dx, dy) {
+  if (Math.abs(dy) <= ENV_RY && Math.abs(dx) <= envHalfW(dy)) return true;               // the envelope
+  if (dx > -19 && dx < 17 && dy > 11 && dy < 22) return true;                             // the gondola
+  if (dx > -46 && dx < -36 && Math.abs(dy) < 15) return true;                              // the fins
+  return Math.hypot(dx - STN.lo.x, dy - STN.lo.y) < 5 || Math.hypot(dx + 31, dy - 12) < 5;   // lower turret, engine pod
+}
+
+/* ---------------- texts ---------------- */
+const OPENING = [
+  { sc: 'fleet', l: ['THE BLACK SQUALL CAME OUT', 'OF THE STORM AND SWALLOWED', 'THE SKY ROUTES.'] },
+  { sc: 'dock', l: ['ONE SHIP WAS LEFT IN THE DOCKS:', 'THE IRON-CLAD AIRSHIP', 'ALBATROSS.'] },
+  { sc: 'launch', l: ['CAPTAIN VERA HALE, CAST OFF!', '', 'ALL GUNS - FIRE AT WILL!'] },
+];
+const ENDING = [
+  { sc: 'fall', l: ['THE STORMCROWN WENT DOWN', 'BURNING INTO THE CLOUDS.', 'THE SKY ROUTES ARE OPEN.'] },
+  { sc: 'home', l: ['THE ALBATROSS SAILS HOME', 'AT DAWN, HER CREW ON DECK.', ''] },
+  { sc: 'storm', l: ['BUT FAR ON THE HORIZON...', 'ANOTHER STORM IS GATHERING.', ''] },
+];
+const BOSSNAME = { thunder: 'THUNDERHEAD', maelstrom: 'MAELSTROM', goliath: 'IRON GOLIATH', hive: 'HIVE MOTHER', crown: 'STORMCROWN' };
+
+/* ---------------- TRAINING ---------------- */
+const TUT = [
+  { key: 'zTut1', goal: 'kill', n: 5 },     // the guns fire on their own: move and shoot
+  { key: 'zTut2', goal: 'aim', n: 3 },      // hold B, point the lever: the turrets turn (planes from behind)
+  { key: 'zTut3', goal: 'bside', n: 1 },    // A: broadside, catch 3 in one
+  { key: 'zTut4', goal: 'fix', n: 1 },      // a gun is hit, the crew fixes it: keep fire off that spot
+  { key: 'zTut5', goal: 'man', n: 2 },      // catch the airmen
+  { key: 'zTut6', goal: 'item', n: 1 },     // the carrier's P crate
+];
+
+/* =====================================================================================================
+   enemies. e: x (world), y, vx, vy, hp, t, face, flash, k. E[k]: hp, pts, hit half-size
+   ===================================================================================================== */
+const E = {
+  gnat: { hp: 1, pts: 100, hw: 8, hh: 4 },
+  hornet: { hp: 3, pts: 200, hw: 10, hh: 5 },
+  gyro: { hp: 7, pts: 300, hw: 9, hh: 7 },
+  kite: { hp: 3, pts: 150, hw: 9, hh: 6 },
+  flak: { hp: 8, pts: 400, hw: 9, hh: 6 },
+  rock: { hp: 2, pts: 250, hw: 6, hh: 7 },
+  corv: { hp: 40, pts: 1500, hw: 30, hh: 10 },
+  carr: { hp: 14, pts: 800, hw: 22, hh: 10 },
+};
+
+const G = {
+  id: RECKEY, name: 'IRON ZEPPELIN', screen: 'yoko', w: SW, h: SH, color: '#f29b1d',
+  S: null, music: window.ZepMusic, shipC: null,
+  _h: { ell, disc, ring, line, clamp, hsh, angDiff, SW, PH, SCROLL },
+
+  /* ---------------- app.js contract ---------------- */
+  boot() { this.S = this.attractState(); },
+  attractState() { return { mode: 'title', t: 0, frame: 0 }; },
+  playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores', 'howplay'].includes(m); },
+  canSave() { const S = this.S; return !!S && !S.tut && !S.boss && (S.mode === 'play' || S.mode === 'ready'); },
+  snapshot() { return JSON.parse(JSON.stringify(this.S)); },
+  restore(S) { this.S = S; this.loadStage(false); S.mode = 'ready'; S.t = 0; },
+  resumeSong(S) { return this.def().music; },
+  saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
+  padLabels: { a: 'zBS', b: 'zAim' },
+  howKeys(touch) {
+    return touch ? [['✚', 'zMoveL'], ['B + ✚', 'zAimL'], ['A', 'zBSL']]
+      : [['← → ↑ ↓ / WASD', 'zMoveL'], ['X / Shift + ← → ↑ ↓', 'zAimL'], ['Z / Space', 'zBSL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
+  },
+  tutNote: 'zTutNote',
+  logoAt: [160, 58],
+
+  /* ---------------- records ---------------- */
+  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
+  scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'VRA', s: 60000 }, { n: 'ALB', s: 50000 }, { n: 'IRN', s: 40000 }, { n: 'ZEP', s: 30000 }, { n: 'SKY', s: 25000 }, { n: 'GNT', s: 20000 }, { n: 'HRN', s: 15000 }, { n: 'GYR', s: 10000 }, { n: 'BIT', s: 5000 }, { n: 'BOX', s: 2000 }]; },
+  hi(gm) { return this.scores(gm)[0].s; },
+  contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },
+
+  /* ---------------- game flow ---------------- */
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, frame: 0, sel: fresh ? 3 : g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; Chip.play('title'); },
+  newGame(gm) {
+    gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
+    const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0 };
+    this.loadStage(true); this.S.mode = 'opening'; this.S.t = 0;
+    Chip.stop(); Chip.play('story');
+  },
+  def() { return this.S.tut ? TRAIN : STAGES[this.S.stage]; },
+  loadStage(fresh) {
+    const S = this.S;
+    S.cam = 0; S.si = 0; S.en = []; S.shots = []; S.hv = []; S.eb = []; S.items = []; S.men = []; S.fx = []; S.pops = []; S.warn = []; S.bolts = []; S.workers = [];
+    S.boss = null; S.bossDone = 0; S.storm = 0; S.spot = 0; S.bside = null; S.flash = 0; S.shake = 0; S.kills = 0; S.hits = 0;
+    S.st = { up: { hp: 2, broken: 0 }, lo: { hp: 2, broken: 0 }, eng: { hp: 2, broken: 0 } };
+    S.P = { x: 96, y: 96, vx: 0, vy: 0, aim: 0, inv: 120, gun: 0, prop: 0, anchor: 0, hitT: 0 };
+    S.bs = S.bs == null ? 0.5 : Math.max(S.bs, 0.5); S.hull = S.hull == null ? HULL_MAX : S.hull; if (fresh) S.hull = HULL_MAX;
+    S.frame = S.frame || 0; S.stageF = S.frame; S.mode = 'intro'; S.t = 0; S.patch = 0;
+    if (S.crew == null) S.crew = CREW_START;
+    if (!S.tut) { Chip.stop(); Chip.play('start'); }
+  },
+  bulletV() { const S = this.S; return (S.gm === 'easy' ? 0.75 : 1) * (1 + 0.15 * (S.round - 1)) * (S.gm === 'arcade' ? 1.1 : 1); },
+  fireMul() { const S = this.S; return (S.gm === 'easy' ? 1.6 : (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * (S.round - 1))) * [1.5, 1.25, 1.1, 1.05, 1][S.stage] * (S.spot > 0 ? 0.55 : 1); },   // a longer wait between shots early on
+  addScore(n, x, y, c) {
+    const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
+    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 30000 ? 50000 : 80000; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
+  },
+
+  /* ================= step ================= */
+  step() {
+    const S = this.S; S.t++;
+    if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores' || S.mode === 'howplay') { S.frame++; return this.stepAttract(); }
+    if (S.mode === 'entry') return this.stepEntry();
+    if (S.mode === 'select') { S.frame++; return this.stepSelect(); }
+    if (S.mode === 'continue') return this.stepContinue();
+    if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
+    if (S.mode === 'opening' || S.mode === 'ending') { S.frame++; return this.stepStory(); }
+    S.frame++;
+    if (S.mode === 'intro') { if (S.t > 150) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
+    if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.def().music); if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepWorld(true); return; }
+    if (S.mode === 'dying') return this.stepDying();
+    if (S.mode === 'clear') return this.stepClear();
+    this.stepWorld(true);
+  },
+  stepWorld(live) {
+    const S = this.S, def = this.def();
+    const stopAt = def.len - SW;
+    if (S.cam < stopAt) S.cam = Math.min(stopAt, S.cam + SCROLL);
+    else if (!S.boss && !S.bossDone && def.boss && !S.tut) this.startBoss();
+    this.spawn();
+    const play = live && S.mode === 'play';
+    if (play) this.stepPlayer(); else this.drift();
+    this.stepGuns(play || (live && S.mode === 'ready'));
+    this.stepShots();
+    for (const e of S.en) this.stepEnemy(e);
+    S.en = S.en.filter(e => !e.gone);
+    if (S.boss) this.stepBoss();
+    this.stepBullets(play);
+    this.stepItems(play);
+    this.stepHazards(play);
+    this.stepCrew(play);
+    this.stepFx();
+    if (play) {
+      if (S.P.inv > 0) S.P.inv--;
+      if (S.P.hitT > 0) S.P.hitT--;
+      // a small plane (or a rocketeer) that runs into the ship
+      for (const e of S.en) if (!e.dead && e.k !== 'corv' && e.k !== 'carr' && e.k !== 'flak' && this.touches(e)) { this.damage(DMG.ram, e.x, e.y); this.kill(e, false, true); }
+      if (S.boss && this.bossRam) this.bossRam();
+      if (S.hull <= 0) return this.die();
+      if (S.tut) this.stepTut();
+    }
+  },
+
+  /* ---- the ship ---- */
+  stepPlayer() {
+    const S = this.S, P = S.P, st = S.st;
+    const ix = (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0), iy = (IN.h('d') ? 1 : 0) - (IN.h('u') ? 1 : 0);
+    P.anchor = IN.h('b') ? 1 : 0;
+    if (P.anchor) {
+      // anchored: the ship settles, the lever turns the turrets
+      P.vx *= ANCHOR; P.vy *= ANCHOR;
+      if (ix || iy) P.aimT = Math.atan2(iy, ix);
+    } else {
+      const k = ix && iy ? 0.7071 : 1, mx = VMAX * (st.eng.broken ? 0.55 : 1) * k;
+      if (ix) P.vx = clamp(P.vx + ix * ACC, -mx, mx); else P.vx *= DRAG;
+      if (iy) P.vy = clamp(P.vy + iy * ACC, -mx, mx); else P.vy *= DRAG;
+    }
+    if (P.aimT != null) { const d = angDiff(P.aim, P.aimT); P.aim += clamp(d, -TURN, TURN); if (Math.abs(d) < 0.001) P.aim = P.aimT; }
+    if (Math.abs(P.vx) < 0.02) P.vx = 0; if (Math.abs(P.vy) < 0.02) P.vy = 0;
+    P.x = clamp(P.x + P.vx, 48, SW - 44); P.y = clamp(P.y + P.vy, 18, PH - 28);
+    if (P.x === 48 || P.x === SW - 44) P.vx = 0; if (P.y === 18 || P.y === PH - 28) P.vy = 0;
+    P.prop = (P.prop + (st.eng.broken ? 0 : 1 + Math.abs(P.vx) * 0.5)) % 8;
+    // the broadside
+    if (IN.p('a')) { if (S.bs >= 1 && !S.bside) this.broadside(); else Chip.sfx('nope'); }
+  },
+  // not under control (the stage intro, a new ship coming in): ease to a stop
+  drift() { const P = this.S.P; P.vx *= 0.9; P.vy *= 0.9; P.x += P.vx; P.y += P.vy; P.prop = (P.prop + 1) % 8; },
+  // the turrets: always firing, the two alternating; a broken turret is silent
+  stepGuns(on) {
+    const S = this.S, P = S.P;
+    if (S.bs < 1 && !S.bside) { S.bs = Math.min(1, S.bs + 1 / (S.gm === 'easy' || S.tut ? BS_T * 0.65 : BS_T)); if (S.bs >= 1) Chip.sfx('ready'); }
+    if (!on) return;
+    P.gun = (P.gun + 1) % GUN_T;
+    if (P.gun === 0) this.fire('up'); if (P.gun === GUN_T >> 1) this.fire('lo');
+  },
+  fire(which) {
+    const S = this.S, P = S.P; if (S.st[which].broken) return;
+    const g = GUN[which], a = P.aim, ox = S.cam + P.x + g.x + Math.cos(a) * 10, oy = P.y + g.y + Math.sin(a) * 10;
+    const put = (da, off) => { const aa = a + da; S.shots.push({ x: ox - Math.sin(a) * off, y: oy + Math.cos(a) * off, vx: Math.cos(aa) * SHELL_V + SCROLL, vy: Math.sin(aa) * SHELL_V, t: 0 }); };
+    if (S.power >= 3) { put(0, 0); put(-0.13, 0); put(0.13, 0); }
+    else if (S.power === 2) { put(0, -2); put(0, 2); }
+    else put(0, 0);
+    S.fx.push({ k: 'muz', x: ox, y: oy, t: 4, a });
+    Chip.sfx('gun');
+  },
+  stepShots() {
+    const S = this.S;
+    for (const s of S.shots) {
+      s.x += s.vx; s.y += s.vy; s.t++;
+      if (s.x > S.cam + SW + 8 || s.x < S.cam - 8 || s.y < -6 || s.y > PH + 6) { s.dead = 1; continue; }
+      for (const e of S.en) {
+        const ty = E[e.k]; if (e.dead || Math.abs(e.x - s.x) > ty.hw + 2 || Math.abs(e.y - s.y) > ty.hh + 2) { if (!(e.k === 'kite' && Math.abs(e.x - s.x) < 6 && Math.abs(e.y + 22 - s.y) < 6)) continue; }
+        s.dead = 1; this.hurt(e, 1); break;
+      }
+      if (!s.dead && S.boss && this.bossShot(s.x, s.y, 1)) s.dead = 1;
+      // flak shells and bombs can be shot: a shell bursts early (away from the ship), a bomb breaks up
+      if (!s.dead) for (const b of S.eb) {
+        if ((b.k !== 'flak' && b.k !== 'bomb') || b.dead || Math.abs(b.x - s.x) > 5 || Math.abs(b.y - s.y) > 5) continue;
+        s.dead = 1; if (b.k === 'flak') b.fuse = b.t; else { b.dead = 1; this.boom(b.x, b.y, 0); this.addScore(50, b.x, b.y - 8, '7'); } break;
+      }
+    }
+    S.shots = S.shots.filter(s => !s.dead);
+    // broadside shells: heavy, they burst where they hit or at the end of their run
+    for (const h of S.hv) {
+      if (h.wait > 0) { h.wait--; if (h.wait === 0) { const P = S.P; h.x = S.cam + P.x + h.ox; h.y = P.y + h.oy; S.fx.push({ k: 'muzB', x: h.x, y: h.y, t: 6, a: h.a }); Chip.sfx('bside'); } continue; }
+      h.x += h.vx; h.y += h.vy; h.t++;
+      let hit = h.t > h.life;
+      if (!hit) for (const e of S.en) { const ty = E[e.k]; if (!e.dead && Math.abs(e.x - h.x) < ty.hw + 3 && Math.abs(e.y - h.y) < ty.hh + 3) { hit = true; break; } }
+      if (!hit && S.boss && this.bossParts().some(p => Math.hypot(p.x - h.x, p.y - h.y) < p.r + 2)) hit = true;
+      if (hit) { h.dead = 1; this.burst(h.x, h.y); }
+      if (h.x > S.cam + SW + 20 || h.x < S.cam - 20 || h.y < -20 || h.y > PH + 20) h.dead = 1;
+    }
+    S.hv = S.hv.filter(h => !h.dead);
+    if (S.bside) { S.bside.t++; if (S.bside.t > 80 && !S.hv.length) this.endBroadside(); }
+  },
+  broadside() {
+    const S = this.S, P = S.P, a = P.aim;
+    S.bs = 0; S.bside = { t: 0, n: 0 }; S.shake = 8; S.flash = 2;
+    // the gun ports along the gondola and the envelope, fired in a ripple
+    const ports = [[-14, 16], [-8, 16], [-2, 16], [4, 16], [10, 16], [-26, 4], [-16, 6], [-6, 7], [6, 7], [16, 6], [26, 4], [-20, -6], [0, -9], [20, -6]];
+    ports.forEach(([ox, oy], i) => {
+      const k = i / (ports.length - 1), aa = a + (k - 0.5) * 1.7 + Math.sin(i * 2.3) * 0.05, v = 5.2 + (i % 3) * 0.4;
+      S.hv.push({ ox, oy, a: aa, x: 0, y: 0, vx: Math.cos(aa) * v + SCROLL, vy: Math.sin(aa) * v, t: 0, life: 22 + (i % 4) * 3, wait: 1 + i * 2 });
+    });
+    // the blast blows away the enemy fire around the ship
+    const px = S.cam + P.x, py = P.y;
+    for (const b of S.eb) if (Math.hypot(b.x - px, b.y - py) < 82) { b.dead = 1; S.fx.push({ k: 'puff', x: b.x, y: b.y, t: 10 }); }
+    S.eb = S.eb.filter(b => !b.dead);
+    S.pops.push({ x: px, y: py - 30, t: 60, n: 'BROADSIDE!', c: 'l' });
+    Chip.sfx('bsFire');
+    if (S.tut) S.tut.bsK = 0;
+  },
+  endBroadside() {
+    const S = this.S, v = S.bside; S.bside = null;
+    if (S.tut && TUT[S.tut.i].goal === 'bside' && v.n >= 3) S.tut.cnt = 1;
+    if (v.n >= 5) { const b = v.n * 500; this.addScore(b, S.cam + 160, 70, 'm'); S.pops.push({ x: S.cam + 160, y: 56, t: 90, n: 'FULL BROADSIDE!', c: 'l' }); Chip.sfx('perfect'); }
+  },
+  // a heavy shell's burst: hurts everything inside
+  burst(x, y) {
+    const S = this.S, R = 22;
+    S.fx.push({ k: 'flash', x, y, t: 12, r: R }); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.random(); S.fx.push({ k: 'chunk', x, y, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6, t: 14, c: 'lmno'[i % 4] }); }
+    for (const e of S.en) { if (e.dead) continue; const ty = E[e.k]; if (Math.abs(e.x - x) < R + ty.hw && Math.abs(e.y - y) < R + ty.hh) this.hurt(e, 6, true); }
+    if (S.boss) this.bossBurst(x, y, R);
+    Chip.sfx('boom');
+  },
+
+  /* ---- what hits the ship ---- */
+  touches(e) { const S = this.S, P = S.P, ty = E[e.k], dx = e.x - (S.cam + P.x), dy = e.y - P.y; return inShip(dx, dy) || inShip(dx - ty.hw * 0.6, dy) || inShip(dx + ty.hw * 0.6, dy) || inShip(dx, dy - ty.hh * 0.6) || inShip(dx, dy + ty.hh * 0.6); },
+  hitsShip(x, y) { const S = this.S, P = S.P; return inShip(x - (S.cam + P.x), y - P.y); },
+  // damage at a point of the ship: the hull, and the station the point is on
+  damage(n, wx, wy) {
+    const S = this.S, P = S.P; if (P.inv > 0 || S.mode !== 'play') return;
+    if (P.hitT > 0) n = Math.ceil(n / 2);            // a burst of shards landing together does not shred the ship
+    S.hull = Math.max(0, S.hull - (S.gm === 'easy' ? Math.ceil(n * 0.7) : n)); P.hitT = 8; S.hits++; S.patch = -90;
+    S.fx.push({ k: 'hitF', x: wx, y: wy, t: 8 }); S.shake = Math.max(S.shake, 4); Chip.sfx('hurt');
+    const dx = wx - (S.cam + P.x), dy = wy - P.y;
+    for (const k in STN) {
+      const s = STN[k], st = S.st[k]; if (Math.hypot(dx - s.x, dy - s.y) > s.r) continue;
+      const w = S.workers.find(w => w.k === k);
+      if (w && w.state === 'fix') { this.blowOff(w); continue; }
+      if (st.broken) continue;
+      st.hp--; if (st.hp <= 0) this.breakStation(k);
+    }
+    if (S.tut && TUT[S.tut.i].goal === 'fix' && !S.tut.cnt) S.tut.hurt = 1;
+  },
+  breakStation(k) {
+    const S = this.S, st = S.st[k]; st.broken = 1; st.hp = 0; st.fix = 0;
+    Chip.sfx('break'); const P = S.P; S.pops.push({ x: S.cam + P.x + STN[k].x, y: P.y + STN[k].y - 14, t: 70, n: k === 'eng' ? 'ENGINE HIT!' : k === 'up' ? 'UPPER GUN HIT!' : 'LOWER GUN HIT!', c: 'p' });
+    for (let i = 0; i < 6; i++) S.fx.push({ k: 'chunk', x: S.cam + P.x + STN[k].x, y: P.y + STN[k].y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 2, t: 16, c: 'nmo9'[i % 4] });
+  },
+  // a crewman blown off his station: he falls, opens his parachute, and can be caught again
+  blowOff(w) {
+    const S = this.S, P = S.P, pos = this.workerPos(w);
+    S.workers = S.workers.filter(q => q !== w); S.crew = Math.max(0, S.crew - 1); S.st[w.k].fix = 0;
+    S.men.push({ x: S.cam + P.x + pos[0], y: P.y + pos[1], vx: -1.2 + P.vx * 0.5, vy: -1.6, t: 0, fall: 1, nocatch: 80, ours: 1 });
+    Chip.sfx('blown'); S.pops.push({ x: S.cam + P.x + pos[0], y: P.y + pos[1] - 10, t: 60, n: 'MAN OVERBOARD!', c: 'p' });
+  },
+  /* ---- the crew: one man to each broken station, one at a time; spare hands patch the hull ---- */
+  stepCrew(live) {
+    const S = this.S, P = S.P;
+    for (const k of ['up', 'eng', 'lo']) {
+      const st = S.st[k];
+      if (st.broken && !S.workers.some(w => w.k === k) && S.workers.length < S.crew) S.workers.push({ k, i: 0, p: 0, state: 'walk', t: 0 });
+    }
+    const spare = S.crew - S.workers.length;
+    for (const w of S.workers) {
+      w.t++;
+      const R = ROUTE[w.k];
+      if (w.state === 'walk') {
+        const a = R[w.i], b = R[w.i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        w.p += 0.55 / d; if (w.p >= 1) { w.p = 0; w.i++; if (w.i >= R.length - 1) { w.state = 'fix'; w.t = 0; } }
+      } else if (w.state === 'fix') {
+        const st = S.st[w.k], need = Math.max(120, FIX_T - Math.max(0, spare) * 18) * (S.gm === 'easy' ? 0.75 : 1);
+        st.fix = (st.fix || 0) + 1 / need;
+        if (w.t % 14 === 0) { Chip.sfx('wrench'); const pos = this.workerPos(w); S.fx.push({ k: 'spark', x: S.cam + P.x + pos[0] + 3, y: P.y + pos[1] - 2, t: 6 }); }
+        if (st.fix >= 1) { st.broken = 0; st.hp = 2; st.fix = 0; w.state = 'back'; w.i = R.length - 1; w.p = 0; Chip.sfx('fixed'); S.pops.push({ x: S.cam + P.x + STN[w.k].x, y: P.y + STN[w.k].y - 12, t: 50, n: 'FIXED!', c: 'C' }); if (S.tut && TUT[S.tut.i].goal === 'fix') S.tut.cnt = 1; }
+      } else {
+        const a = R[w.i], b = R[w.i - 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        w.p += 0.7 / d; if (w.p >= 1) { w.p = 0; w.i--; if (w.i <= 0) w.done = 1; }
+      }
+    }
+    S.workers = S.workers.filter(w => !w.done);
+    // patching the hull when nothing is broken
+    if (live && S.crew > 0 && !S.workers.length && S.hull < HULL_MAX) { S.patch++; if (S.patch >= (S.gm === 'easy' ? 0.6 : 1) * (100 - 10 * S.crew)) { S.patch = 0; S.hull++; } } else if (S.patch > 0) S.patch = 0;   // spare hands patch faster; a hit stops them a while
+  },
+  workerPos(w) {
+    const R = ROUTE[w.k];
+    if (w.state === 'fix') return R[R.length - 1];
+    const a = R[w.i], b = w.state === 'back' ? R[Math.max(0, w.i - 1)] : R[Math.min(R.length - 1, w.i + 1)];
+    return [a[0] + (b[0] - a[0]) * w.p, a[1] + (b[1] - a[1]) * w.p];
+  },
+
+  /* ---- what flies in ---- */
+  spawn() {
+    const S = this.S, def = this.def(), sp = def.spawn;
+    while (S.si < sp.length && sp[S.si][0] <= S.cam) {
+      const [x, kind, y, opt] = sp[S.si++];
+      if (S.gm === 'easy' && (kind === 'kite' || kind === 'gnW') && S.si % 3 === 0) continue;
+      this.put(kind, y, opt);
+      if (S.gm === 'arcade' && S.si % 5 === 0 && (kind === 'gnW' || kind === 'gyro')) this.put(kind, clamp(y + 40, 40, 170), opt);
+    }
+  },
+  put(kind, y, opt) {
+    const S = this.S, wx = S.cam + SW + 16;
+    const mk = (k, x, yy, o) => { const e = Object.assign({ id: (S.eid = (S.eid || 0) + 1), k, x, y: yy, vx: 0, vy: 0, hp: Math.round(E[k].hp * (k === 'corv' || k === 'carr' ? 1 + 0.25 * (S.round - 1) : 1)), t: 0, face: -1, y0: yy, flash: 0 }, o || {}); S.en.push(e); return e; };
+    switch (kind) {
+      case 'gnW': for (let i = 0; i < 5; i++) mk('gnat', wx + i * 18, y, { path: 'wave', ph: i * 0.8, shoot: i === 2 }); return;
+      case 'gnL': for (let i = 0; i < 5; i++) mk('gnat', wx + i * 20, y, { path: 'loop', loopX: 170 + (y > 110 ? 10 : 0), shoot: i === 0 || i === 4 }); return;
+      case 'gnS': for (let i = 0; i < 5; i++) mk('gnat', wx - 60 + i * 22, -12 - i * 12, { path: 'swoop', ty: 70 + i * 16, shoot: i % 2 === 0 }); return;
+      case 'gnB': S.warn.push({ y, t: 0, kind: 'gnB' }); Chip.sfx('alert'); return;
+      case 'hor': for (let i = 0; i < (opt || 2); i++) mk('hornet', wx + 10 + i * 34, -14 - i * 6, { st: 'in', delay: i * 24 }); return;
+      case 'gyro': mk('gyro', wx, y, { hx: opt || 230, st: 'in' }); return;
+      case 'kite': mk('kite', wx, y); return;
+      case 'flak': mk('flak', wx, SC.groundY(this.def()) - 5, { cd: 70 }); return;
+      case 'rock': for (let i = 0; i < (opt || 3); i++) mk('rock', wx + i * 26, y + (i % 2 ? 16 : -16), { ph: i * 1.3 }); return;
+      case 'corv': mk('corv', wx + 30, y, { cd: 80 }); return;
+      case 'carr': mk('carr', wx + 10, y, { item: opt || 'P' }); return;
+      case 'man': S.men.push({ x: S.cam + 200 + (S.si * 37) % 90, y: -22, vx: 0, vy: 0.32, t: 0, fall: 0 }); return;
+      case 'bolt': S.bolts.push({ sx: opt || 200, t: 0 }); Chip.sfx('charge'); return;
+    }
+  },
+  stepEnemy(e) {
+    const S = this.S, P = S.P, px = S.cam + P.x, fm = this.fireMul(); e.t++;
+    if (e.flash > 0) e.flash--;
+    const sx = e.x - S.cam, on = sx > 8 && sx < SW - 8;
+    switch (e.k) {
+      case 'gnat': {
+        if (e.path === 'wave') { e.vx = -1.25; e.vy = Math.cos(e.t / 16 + e.ph) * 1.2; }
+        else if (e.path === 'loop') {
+          if (!e.lp && sx < e.loopX) { e.lp = 1; e.la = 0; }
+          if (e.lp === 1) { e.la += 0.075; e.vx = -Math.cos(e.la) * 1.6; e.vy = -Math.sin(e.la) * 1.6; if (e.la >= Math.PI * 2) e.lp = 2; } else { e.vx = -1.6; e.vy = 0; }
+        } else if (e.path === 'swoop') { e.vx = -0.9; e.vy = e.y < e.ty ? 1.6 : Math.max(0, e.vy - 0.08); if (e.y >= e.ty) e.vx = -1.7; }
+        else if (e.path === 'behind') { e.vx = 2.3; e.vy = Math.sin(e.t / 20 + e.ph) * 0.5; }
+        e.x += e.vx + (e.path === 'behind' ? 0 : SCROLL * 0.2); e.y += e.vy;
+        if (e.shoot && on && e.t > 40 && !e.shot && Math.abs(sx - P.x) > 70 && rng(S) < 0.03 / fm) { e.shot = 1; this.aimed(e.x, e.y, 'ebul', 1); }
+        break;
+      }
+      case 'hornet': {
+        if (e.delay > 0) { e.delay--; e.x += SCROLL; break; }
+        if (e.st === 'in') { e.vx = -1.3; e.vy = 0.55; if (e.x - px < 110 && e.y > 10) { e.st = 'dive'; const dx = px - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1; e.vx = dx / d * 2.4; e.vy = Math.max(1.2, dy / d * 2.4); Chip.sfx('dive'); } }
+        else if (e.st === 'dive') { if (e.y > P.y - 46 || Math.hypot(e.x - px, e.y - P.y) < 62 || e.y > PH - 40) { e.st = 'up'; S.eb.push({ x: e.x, y: e.y + 6, vx: e.vx * 0.45, vy: e.vy * 0.4, k: 'bomb', g: 0.05 * this.bulletV(), t: 0 }); Chip.sfx('drop'); } }
+        else { e.vy -= 0.12; e.vx += (-2 - e.vx) * 0.06; }
+        e.x += e.vx; e.y += e.vy;
+        break;
+      }
+      case 'gyro': {
+        if (e.st === 'in') { const tx = S.cam + e.hx; e.x += (tx - e.x) * 0.03 - 0.4; if (Math.abs(tx - e.x) < 4) { e.st = 'hold'; e.ht = 0; } }
+        else if (e.st === 'hold') {
+          e.x += SCROLL; e.ht++; e.y = e.y0 + Math.sin(e.ht / 30) * 6;
+          const per = Math.round(80 * fm); if (e.ht % per === Math.min(40, per - 1) && on) { this.spread(e.x - 6, e.y + 2, 3, 0.28, 'ebulB', 1); Chip.sfx('pop'); }
+          if (e.ht > 330) e.st = 'out';
+        } else { e.vy -= 0.03; e.y += e.vy; e.x += SCROLL + 0.5; }
+        e.rot = (e.rot || 0) + 0.6;
+        break;
+      }
+      case 'kite': e.y = e.y0 + Math.sin(e.t / 50 + e.id) * 5; break;   // tethered: it stays with the clouds
+      case 'flak': {
+        if (on && sx < SW - 20) { e.cd--; if (e.cd <= 0) { e.cd = Math.round(150 * fm); this.flakShot(e); } }
+        e.aim = Math.atan2(P.y - e.y, px - e.x);
+        break;
+      }
+      case 'rock': {
+        e.vx = -1.5; const ty = P.y + Math.sin(e.t / 14 + e.ph) * 30; e.vy += clamp(ty - e.y, -1, 1) * 0.05; e.vy = clamp(e.vy, -1.4, 1.4) * 0.98;
+        e.x += e.vx; e.y += e.vy; e.face = -1;
+        if (on && e.t === 46 && sx > P.x + 40) this.aimed(e.x - 4, e.y, 'ebul', 1.1);
+        if (e.t % 3 === 0) S.fx.push({ k: 'smoke', x: e.x + 6, y: e.y + 6, vx: 0.4, vy: 0.3, t: 14, c: '8' });
+        break;
+      }
+      case 'corv': {
+        e.x += 0.12; e.y = e.y0 + Math.sin(e.t / 60) * 8;
+        if (on && sx < SW - 30 && sx > 30) {
+          e.cd--;
+          if (e.cd <= 0) { e.cd = Math.round(110 * fm); e.burst = 3; e.bt = 0; }
+          if (e.burst > 0 && (e.bt++ % 7) === 0) { const gx = e.x - 16 + (3 - e.burst) * 14; this.aimed(gx, e.y + 10, 'ebul', 1); e.burst--; Chip.sfx('pop'); }
+          if (e.t % Math.round(220 * fm) === 120) { this.spread(e.x, e.y - 12, 5, 0.35, 'ebulB', 0.9); }
+        }
+        if (e.t % 4 === 0 && e.hp < E.corv.hp * 0.4) S.fx.push({ k: 'smoke', x: e.x + 20, y: e.y - 4, vx: 0.3, vy: -0.3, t: 24, c: '9' });
+        break;
+      }
+      case 'carr': e.x += 0.1; e.y = e.y0 + Math.sin(e.t / 50) * 6; break;
+    }
+    if (e.k === 'gnat' || e.k === 'hornet' || e.k === 'rock') e.face = e.vx > 0 ? 1 : -1;
+    if (e.x < S.cam - 70 || e.x > S.cam + SW + 260 || e.y < -80 || e.y > PH + 60) e.gone = 1;
+  },
+  aimed(x, y, k, spd) {
+    const S = this.S, P = S.P, dx = S.cam + P.x - x, dy = P.y - y, d = Math.hypot(dx, dy) || 1, v = 1.45 * spd * this.bulletV();
+    S.eb.push({ x, y, vx: dx / d * v, vy: dy / d * v, k, t: 0 });
+  },
+  spread(x, y, n, gap, k, spd) {
+    const S = this.S, P = S.P, a0 = Math.atan2(P.y - y, S.cam + P.x - x), v = 1.35 * spd * this.bulletV();
+    for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * gap; S.eb.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k, t: 0 }); }
+  },
+  radial(x, y, n, k, spd, a0) { const S = this.S, v = 1.2 * spd * this.bulletV(); for (let i = 0; i < n; i++) { const a = (a0 || 0) + i / n * Math.PI * 2; S.eb.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k, t: 0 }); } },
+  // a flak shell: flies toward where the ship is and bursts a little short of it, blinking as it goes
+  flakShot(e) {
+    const S = this.S, P = S.P, tx = S.cam + P.x + P.vx * 30, ty = P.y + 4, dx = tx - e.x, dy = ty - (e.y - 8), d = Math.hypot(dx, dy) || 1, v = 2.1 * this.bulletV();
+    S.eb.push({ x: e.x, y: e.y - 8, vx: dx / d * v, vy: dy / d * v, k: 'flak', t: 0, fuse: Math.max(24, Math.round((d - 46) / v)) });
+    e.recoil = 6; Chip.sfx('flak');
+  },
+  hurt(e, n, byBS) {
+    const S = this.S; e.hp -= n; e.flash = 4;
+    if (e.hp > 0) { Chip.sfx('hit'); return; }
+    this.kill(e, byBS);
+  },
+  kill(e, byBS, rammed) {
+    const S = this.S; if (e.dead) return; e.dead = 1; e.gone = 1; S.kills++;
+    let pts = E[e.k].pts;
+    if (byBS && S.bside) { const k = ++S.bside.n; pts *= Math.min(8, k); if (k >= 2) S.pops.push({ x: e.x, y: e.y - 18, t: 50, n: 'x' + Math.min(8, k), c: 'l' }); }
+    if (!rammed) this.addScore(pts, e.x, e.y - 10, byBS ? 'm' : '7');
+    if (!S.bside) S.bs = Math.min(1, S.bs + 0.03);
+    const big = e.k === 'corv' || e.k === 'carr' ? 2 : e.k === 'gyro' || e.k === 'kite' || e.k === 'flak' ? 1 : 0;
+    this.boom(e.x, e.y, big);
+    if (e.k === 'kite') { this.radial(e.x, e.y + 22, 8, 'shard', 0.9, 0.2); S.fx.push({ k: 'flash', x: e.x, y: e.y + 22, t: 12, r: 16 }); }
+    if (e.k === 'carr') S.items.push({ k: e.item || 'P', x: e.x, y: e.y + 12, t: 0 });
+    if (e.k === 'corv') { S.wrecks = S.wrecks || []; S.fx.push({ k: 'wreck', x: e.x, y: e.y, vx: -0.2, vy: 0.2, t: 120, kind: 'corv' }); }
+    if (e.k === 'gnat' || e.k === 'hornet' || e.k === 'gyro') S.fx.push({ k: 'fall', x: e.x, y: e.y, vx: e.vx * 0.4, vy: -0.6, t: 50, spr: e.k === 'gnat' ? 'gnat0' : e.k === 'hornet' ? 'hornet' : 'gyro', flip: e.face > 0 });
+    if (S.tut && S.tut.cnt != null) { const L = TUT[S.tut.i]; if (L.goal === 'kill' || (L.goal === 'aim' && e.behind)) S.tut.cnt++; }
+  },
+  stepBullets(play) {
+    const S = this.S;
+    for (const b of S.eb) {
+      b.t++; if (b.g) b.vy += b.g; b.x += b.vx; b.y += b.vy;
+      if (b.k === 'flak' && b.t >= b.fuse) { b.dead = 1; this.radial(b.x, b.y, 6, 'shard', 0.85, b.t * 0.3); S.fx.push({ k: 'flash', x: b.x, y: b.y, t: 10, r: 12 }); Chip.sfx('burst'); continue; }
+      if (b.x < S.cam - 12 || b.x > S.cam + SW + 12 || b.y < -12 || b.y > PH + 12) { b.dead = 1; continue; }
+      if (play && this.hitsShip(b.x, b.y)) { b.dead = 1; this.damage(DMG[b.k] || 6, b.x, b.y); if (b.k === 'bomb') { S.fx.push({ k: 'flash', x: b.x, y: b.y, t: 12, r: 14 }); Chip.sfx('boom'); } }
+    }
+    S.eb = S.eb.filter(b => !b.dead);
+  },
+  /* ---- crates and airmen ---- */
+  stepItems(play) {
+    const S = this.S, P = S.P;
+    for (const it of S.items) {
+      it.t++; it.y += 0.35; it.x += SCROLL + Math.sin(it.t / 20) * 0.3;
+      if (play && (this.hitsShip(it.x, it.y) || this.hitsShip(it.x, it.y - 8))) {
+        it.dead = 1;
+        if (it.k === 'R') { S.hull = Math.min(HULL_MAX, S.hull + 30); Chip.sfx('repair'); S.pops.push({ x: it.x, y: it.y - 12, t: 60, n: 'REPAIR +30', c: 'C' }); }
+        else if (S.power < 3) { S.power++; Chip.sfx('power'); S.pops.push({ x: it.x, y: it.y - 12, t: 60, n: 'POWER UP!', c: 'p' }); }
+        else { this.addScore(3000, it.x, it.y - 12, 'm'); Chip.sfx('power'); }
+        if (S.tut && TUT[S.tut.i].goal === 'item') S.tut.cnt = 1;
+      }
+      if (it.y > PH + 20) it.dead = 1;
+    }
+    S.items = S.items.filter(i => !i.dead);
+    for (const m of S.men) {
+      m.t++;
+      if (m.fall) { m.vy += 0.08; m.vx *= 0.98; if (m.t > 26) { m.fall = 0; m.vy = 0.34; m.vx = 0; } }
+      m.x += m.vx + SCROLL + Math.sin(m.t / 24) * 0.25; m.y += m.vy; if (m.nocatch > 0) m.nocatch--;
+      if (play && !m.nocatch && !m.fall && (this.hitsShip(m.x, m.y + 6) || this.hitsShip(m.x, m.y - 4))) {
+        m.dead = 1;
+        if (S.crew < CREW_MAX) { S.crew++; S.pops.push({ x: m.x, y: m.y - 14, t: 60, n: 'CREW +1', c: 'x' }); } else { S.hull = Math.min(HULL_MAX, S.hull + 15); S.pops.push({ x: m.x, y: m.y - 14, t: 60, n: 'HULL +15', c: 'C' }); }
+        this.addScore(500, m.x, m.y - 4, 'x'); Chip.sfx('rescue');
+        if (S.tut && TUT[S.tut.i].goal === 'man') S.tut.cnt++;
+      }
+      if (m.y > PH + 24) m.dead = 1;
+    }
+    S.men = S.men.filter(m => !m.dead);
+  },
+  /* ---- warnings from behind, lightning, searchlights ---- */
+  stepHazards(play) {
+    const S = this.S, P = S.P, def = this.def();
+    for (const w of S.warn) {
+      w.t++;
+      if (w.t === 70) { for (let i = 0; i < 4; i++) S.en.push({ id: (S.eid = (S.eid || 0) + 1), k: 'gnat', x: S.cam - 24 - i * 22, y: w.y + (i % 2 ? 10 : -10), vx: 2.3, vy: 0, hp: 1, t: 0, face: 1, y0: w.y, flash: 0, path: 'behind', ph: i, behind: 1, shoot: i === 1 }); w.done = 1; }
+    }
+    S.warn = S.warn.filter(w => !w.done);
+    for (const b of S.bolts) {
+      b.t++;
+      if (b.t === 70) { S.storm = 8; S.shake = 6; Chip.sfx('thunder'); b.path = []; let x = b.sx; for (let y = 0; y < PH; y += 6) { b.path.push([x, y]); x += (Math.random() - 0.5) * 10; } }
+      if (b.t >= 70 && b.t < 84 && play && Math.abs(P.x - b.sx) < ENV_RX + 4) {
+        if (!b.hit) { b.hit = 1; this.damage(DMG.bolt, S.cam + b.sx, P.y); }
+      }
+      if (b.t > 90) b.done = 1;
+    }
+    S.bolts = S.bolts.filter(b => !b.done);
+    // the sky lights up now and then in the storm
+    if (def.theme === 'storm' && !S.tut && S.frame % 431 === 200) S.storm = 5;
+    if (S.storm > 0) S.storm--;
+    // the searchlights of the armada
+    if (def.theme === 'night' && play) {
+      for (const bm of SC.beams(def, S.cam, S.frame)) {
+        const dx = P.x - bm.x, dy = P.y - bm.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+        if (d < 260 && Math.abs(angDiff(bm.a, a)) < bm.w + 0.06) { if (S.spot <= 0) { Chip.sfx('alert'); S.pops.push({ x: S.cam + P.x, y: P.y - 26, t: 50, n: 'SPOTTED!', c: 'p' }); } S.spot = 150; }
+      }
+    }
+    if (S.spot > 0) S.spot--;
+  },
+  /* ---- effects ---- */
+  boom(x, y, big) {
+    const S = this.S, n = big === 2 ? 20 : big ? 12 : 6;
+    S.fx.push({ k: 'flash', x, y, t: big ? 14 : 9, r: big === 2 ? 28 : big ? 16 : 10 });
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.random(), v = 0.6 + Math.random() * (big ? 2 : 1.1); S.fx.push({ k: 'chunk', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.3, t: 16 + (i % 6) * 3, c: 'lmno9'[i % 5] }); }
+    for (let i = 0; i < (big ? 5 : 2); i++) S.fx.push({ k: 'smoke', x: x + (i - 2) * 4, y, vx: (Math.random() - 0.5) * 0.4, vy: -0.3 - Math.random() * 0.3, t: 30 + i * 6, c: '9' });
+    Chip.sfx(big === 2 ? 'boomL' : 'boom'); if (big === 2) S.shake = 10;
+  },
+  stepFx() {
+    const S = this.S;
+    for (const f of S.fx) {
+      f.t--; if (f.vx != null) { f.x += f.vx; f.y += f.vy; }
+      if (f.k === 'chunk') { f.vx *= 0.93; f.vy = f.vy * 0.93 + 0.05; }
+      if (f.k === 'smoke') { f.vx *= 0.97; f.x += SCROLL * 0.6; }
+      if (f.k === 'fall') { f.vy += 0.07; if (f.t % 4 === 0) S.fx.push({ k: 'smoke', x: f.x, y: f.y, vx: 0, vy: -0.2, t: 20, c: '9' }); }
+      if (f.k === 'wreck') { f.vy += 0.015; if (f.t % 5 === 0) { S.fx.push({ k: 'smoke', x: f.x + (Math.random() - 0.5) * 40, y: f.y - 6, vx: 0, vy: -0.3, t: 30, c: '9' }); } if (f.t % 18 === 0) this.boom(f.x + (Math.random() - 0.5) * 40, f.y, 0); }
+    }
+    S.fx = S.fx.filter(f => f.t > 0);
+    for (const p of S.pops) { p.t--; p.y -= p.t > 30 ? 0.4 : 0; }
+    S.pops = S.pops.filter(p => p.t > 0);
+    if (S.shake > 0) S.shake--; if (S.flash > 0) S.flash--;
+    // smoke from a broken station, fire when the hull is low
+    const P = S.P;
+    if (P && S.mode !== 'clear') {
+      for (const k in STN) if (S.st[k].broken && S.frame % 6 === 0) S.fx.push({ k: 'smoke', x: S.cam + P.x + STN[k].x, y: P.y + STN[k].y - 2, vx: -0.6, vy: -0.4, t: 34, c: k === 'eng' ? '1' : '9' });
+      if (S.hull < 35 && S.frame % 9 === 0 && S.mode === 'play') S.fx.push({ k: 'fire', x: S.cam + P.x - 10 + Math.random() * 30, y: P.y - 6 + Math.random() * 10, vx: -0.5, vy: -0.5, t: 16 });
+    }
+  },
+  /* ---- losing the ship ---- */
+  die() {
+    const S = this.S; S.mode = 'dying'; S.t = 0; S.hull = 0;
+    Chip.stop(); Chip.sfx('die'); S.bside = null; S.hv = [];
+  },
+  stepDying() {
+    const S = this.S, P = S.P; S.frame++;
+    this.stepWorld(false);
+    P.y += 0.25 + S.t * 0.012; P.x -= 0.3; P.tilt = Math.min(0.45, S.t * 0.004);
+    if (S.t % 7 === 0) this.boom(S.cam + P.x + (Math.random() - 0.5) * 70, P.y + (Math.random() - 0.5) * 20, S.t % 21 === 0 ? 2 : 1);
+    if (S.t === 40) Chip.play('miss');
+    if (S.t === 170) {
+      if (S.tut) { this.respawn(); S.mode = 'ready'; S.t = 30; return; }
+      S.lives--;
+      if (S.lives <= 0) {
+        if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.play('cont'); return; }
+        S.mode = 'gameover'; S.t = 0; Chip.play('over'); return;
+      }
+      this.respawn(); S.mode = 'ready'; S.t = 0;
+    }
+  },
+  respawn() {
+    const S = this.S, P = S.P;
+    Object.assign(P, { x: -50, y: 96, vx: 2.6, vy: 0, inv: 170, tilt: 0, hitT: 0 });
+    S.hull = HULL_MAX; S.crew = Math.max(S.crew, CREW_START); S.workers = []; S.eb = [];
+    S.st = { up: { hp: 2, broken: 0 }, lo: { hp: 2, broken: 0 }, eng: { hp: 2, broken: 0 } };
+    S.power = Math.max(1, S.power - 1); S.bs = 1;
+  },
+  stepContinue() {
+    const S = this.S, n = 9 - Math.floor(S.t / 60);
+    if (S.cs == null) S.cs = 0;
+    if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
+    if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 30000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.crew = CREW_START; S.mode = 'ready'; S.t = 0; return; }
+      S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
+    }
+    if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
+    if (S.t % 60 === 0 && S.t > 0) Chip.sfx('tick');
+  },
+  stepClear() {
+    const S = this.S, P = S.P; S.frame++;
+    this.stepFx(); this.stepBullets(false); this.stepCrew(false);
+    if (S.t > 60) { P.x += 0.4 + (S.t - 60) * 0.03; P.y += (96 - P.y) * 0.02; P.aim += angDiff(P.aim, 0) * 0.05; }
+    P.prop = (P.prop + 2) % 8;
+    if (S.t === 20) Chip.play('clear');
+    // the tally: hull, then crew
+    if (S.t === 160) { S.hb = S.hull * 100; S.cb = S.crew * 1000; S.nb = S.hits === 0 ? 10000 : 0; this.addScore(S.hb + S.cb + S.nb); Chip.sfx('tally'); }
+    if (S.t > 400 || (S.t > 200 && IN.p('a'))) {
+      S.hb = S.cb = S.nb = 0;
+      if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.play('ending'); return; }
+      S.stage++; this.loadStage(true);
+    }
+  },
+  stepStory() {
+    const S = this.S, pages = S.mode === 'opening' ? OPENING : ENDING;
+    if (IN.p('st') || (S.t > 30 && IN.p('a'))) { if (IN.p('st')) S.sp = pages.length; else S.sp++; S.t = 0; Chip.sfx('move'); }
+    else if (S.t > 400) { S.sp++; S.t = 0; }
+    if (S.sp >= pages.length) {
+      if (S.mode === 'opening') { this.loadStage(true); return; }
+      if (S.gm === 'easy') { S.mode = 'gameover'; S.fin = 1; S.t = 0; Chip.play('allclear'); return; }
+      S.round++; S.stage = 0; this.loadStage(true);
+    }
+  },
+  /* ---- the attract loop, the mode select, the name entry ---- */
+  stepAttract() {
+    const S = this.S, len = S.mode === 'title' ? 600 : S.mode === 'howplay' ? 600 : 420;
+    if (S.t > len) { S.mode = S.mode === 'title' ? 'howplay' : S.mode === 'howplay' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = ['normal', 'arcade', 'easy'][(this.boardTurn = (this.boardTurn || 0) + 1) % 3]; }
+  },
+  stepSelect() {
+    const S = this.S;
+    if (IN.p('u') || IN.p('l')) { S.sel = (S.sel + 3) % 4; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('r')) { S.sel = (S.sel + 1) % 4; Chip.sfx('move'); }
+    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); if (S.sel === 3) { this.startTutorial(); return; } this.newGame(['easy', 'normal', 'arcade'][S.sel]); if (this.onStart) this.onStart(); }
+  },
+  afterGame() {
+    const S = this.S, sc = this.scores();
+    if (S.score > sc[sc.length - 1].s) { S.mode = 'entry'; S.t = 0; const last = BB.load().name; S.name = (typeof last === 'string' && last.length === 3 ? last : 'AAA').split(''); S.ni = 0; Chip.play('entry'); }
+    else { this.S = this.attractState(); Chip.play('title'); if (this.onEnd) this.onEnd(); }
+  },
+  stepEntry() {
+    const S = this.S, AL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ.-♥★';
+    let k = AL.indexOf(S.name[S.ni]); if (k < 0) k = 0;
+    if (IN.p('u') || IN.p('r')) { k = (k + 1) % AL.length; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('l')) { k = (k + AL.length - 1) % AL.length; Chip.sfx('move'); }
+    S.name[S.ni] = AL[k];
+    if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }
+    if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
+    if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
+    if (S.t > 3600) this.commitEntry();
+  },
+  commitEntry() {
+    const S = this.S, r = BB.load(); r.scores = r.scores || {};
+    const sc = this.scores().concat([{ n: S.name.join(''), s: S.score }]).sort((a, b) => b.s - a.s).slice(0, 10);
+    r.scores[this.boardKey(S.gm)] = sc; r.name = S.name.join(''); BB.save(r);
+    this.S = this.attractState(); this.S.mode = 'scores'; this.S.board = S.gm; this.S.hl = S.name.join('') + S.score;
+    Chip.play('title'); if (this.onEnd) this.onEnd();
+  },
+
+  /* ================= TRAINING ================= */
+  startTutorial() {
+    this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, seed: 7, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0, tut: { i: 0, cnt: 0, ok: 0, okT: 0 } };
+    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.stop(); Chip.play('train');
+    if (this.onTut) this.onTut();
+  },
+  lesson(i) {
+    const S = this.S, tu = S.tut; tu.i = i; tu.cnt = 0; tu.ok = 0; tu.okT = 0; tu.wave = 0; tu.hurt = 0;
+    S.en = []; S.eb = []; S.items = []; S.men = []; S.warn = []; S.hull = HULL_MAX; S.P.aimT = null;
+    const L = TUT[i];
+    if (L.goal === 'aim') { S.P.aim = 0; }
+    if (L.goal === 'bside') S.bs = 1;
+    if (L.goal === 'fix') { S.st.up.broken = 0; this.breakStation('up'); }
+    if (L.goal === 'item') S.power = 1;
+    if (this.onTut) this.onTut();
+  },
+  stepTut() {
+    const S = this.S, tu = S.tut, L = TUT[tu.i];
+    tu.wave++;
+    const live = S.en.length;
+    if (L.goal === 'kill' && live < 3 && tu.wave % 100 === 0) this.put('gnW', 60 + (tu.wave / 100 % 3) * 45);
+    if (L.goal === 'aim' && !S.warn.length && live < 2 && tu.wave % 150 === 30) this.put('gnB', tu.wave % 300 < 150 ? 60 : 150);
+    if (L.goal === 'bside') { if (live < 4 && tu.wave % 120 === 0) { this.put('gnW', 70); this.put('gnW', 130); } if (S.bs < 1 && !S.bside && tu.wave % 60 === 0) S.bs = 1; }
+    if (L.goal === 'fix' && live < 2 && tu.wave % 160 === 0) this.put('gnW', S.P.y > 106 ? 50 : 170);
+    if (L.goal === 'fix' && !S.st.up.broken && !tu.cnt) this.breakStation('up');
+    if (L.goal === 'man' && S.men.length < 1 && tu.wave % 90 === 0) this.put('man');
+    if (L.goal === 'item' && !live && !S.items.length && tu.wave % 120 === 0) this.put('carr', 90, 'P');
+    if (!tu.ok && tu.cnt >= L.n) { tu.ok = 1; tu.okT = 0; Chip.sfx('ok'); if (this.onTut) this.onTut(); }
+    if (tu.ok) { tu.okT++; S.P.inv = Math.max(S.P.inv, 2); if (tu.okT > 75) { if (tu.i + 1 >= TUT.length) return this.endTutorial(true); this.lesson(tu.i + 1); } }
+  },
+  endTutorial(done) {
+    const r = BB.load(); if (done) { r.tut = r.tut || {}; r.tut[RECKEY] = 1; BB.save(r); }
+    this.S = { mode: 'select', t: 0, frame: 0, sel: 1 }; Chip.play('clear'); this.S.tutDone = 120;
+    if (this.onTut) this.onTut();
+  },
+  tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
+  tutLines() {
+    const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
+    const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' };
+    const s = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F).toUpperCase();
+    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const out = []; let cur = '';
+    for (const w of s.split(' ')) { if ((cur + ' ' + w).trim().length > 37) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+    if (cur) out.push(cur); return out;
+  },
+
+  /* ================= draw ================= */
+  draw(ctx) {
+    const S = this.S; D.use(ctx);
+    if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores' || S.mode === 'howplay') return this.drawAttract();
+    if (S.mode === 'entry') return this.drawEntry();
+    if (S.mode === 'select') return this.drawSelect();
+    if (S.mode === 'opening' || S.mode === 'ending') return this.drawStory();
+    const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
+    D.clear('0');
+    ctx.save(); ctx.translate(sh[0], OY + sh[1]);
+    ctx.beginPath(); ctx.rect(0, 0, SW, PH); ctx.clip();
+    this.drawScene();
+    ctx.restore();
+    this.drawHud(); this.drawGauges();
+    if (S.tut) this.drawTutCap();
+    if (S.mode === 'intro') this.drawIntro();
+    if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
+    if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(BOSSNAME[this.def().boss] + ' APPROACHING', 160, 126, 'p', { a: 'c' }); }
+    if (S.mode === 'clear') this.drawTally();
+    if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
+    else if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    if (S.mode === 'continue') this.drawContinue();
+  },
+  drawScene() {
+    const S = this.S, def = this.def(), cam = S.cam, f = S.frame;
+    SC.back(def, cam, f, S);
+    // lightning warnings behind everything that flies; the bolt itself in front
+    for (const b of S.bolts) if (b.t < 70) { const on = (b.t >> 2) & 1; for (let y = 0; y < PH; y += 2) if (((y >> 1) + (b.t >> 1)) % 3 === 0) D.rect(b.sx - 7, y, 15, 1, on ? '5' : '4'); D.text('!', b.sx - 3, 4, on ? 'l' : 'p'); }
+    for (const fx of S.fx) if (fx.k === 'wreck' || fx.k === 'fall') this.drawFx(fx, cam);
+    if (S.boss) this.drawBoss();
+    for (const e of S.en) this.drawEnemy(e);
+    for (const m of S.men) this.drawMan(m);
+    for (const it of S.items) D.spr(it.k === 'R' ? 'itemR' : 'itemP', it.x - cam - 6, it.y - 12);
+    if (S.mode !== 'dying' || S.t < 150) this.drawShip();
+    for (const s of S.shots) D.spr('shell', s.x - cam - 2, s.y - 1);
+    for (const h of S.hv) if (!h.wait) { D.rect(h.x - cam - 2, h.y - 2, 5, 5, '1'); D.rect(h.x - cam - 1, h.y - 1, 3, 3, (f >> 1) & 1 ? 'l' : 'm'); D.px(h.x - cam - h.vx * 0.6, h.y - h.vy * 0.6, 'n'); }
+    for (const fx of S.fx) if (fx.k !== 'wreck' && fx.k !== 'fall') this.drawFx(fx, cam);
+    for (const b of S.eb) this.drawBullet(b, cam);
+    for (const b of S.bolts) if (b.t >= 70 && b.t < 84 && b.path) { for (let i = 1; i < b.path.length; i++) { line(b.path[i - 1][0], b.path[i - 1][1], b.path[i][0], b.path[i][1], '7', 3); line(b.path[i - 1][0], b.path[i - 1][1], b.path[i][0], b.path[i][1], b.t & 2 ? 'x' : '6'); } }
+    SC.front(def, cam, f);
+    // the turrets' sight while anchored
+    const P = S.P;
+    if (P.anchor && S.mode === 'play') { for (let r = 22; r < 120; r += 6) { const x = P.x + Math.cos(P.aim) * r, y = P.y + Math.sin(P.aim) * r; if (((r / 6) + (f >> 2)) & 1) D.px(x, y, 'l'); } const tx = P.x + Math.cos(P.aim) * 124, ty = P.y + Math.sin(P.aim) * 124; ring(tx, ty, 4, 'l', 2); D.px(tx, ty, 'm'); }
+    // warnings: planes coming from behind
+    for (const w of S.warn) if ((w.t >> 2) & 1) { D.rect(2, w.y - 6, 16, 12, '0'); D.frame(2, w.y - 6, 16, 12, 'p'); D.text('→', 6, w.y - 3, 'l', { sh: false }); }
+    for (const p of S.pops) D.text(p.n, p.x - cam, p.y - 8, p.c, { a: 'c' });
+    if (S.flash) for (let y = 0; y < PH; y += 2) D.rect(0, y, SW, 1, '7');
+    if (S.storm > 0 && S.storm > 5) for (let y = 0; y < PH; y += 3) D.rect(0, y, SW, 1, '6');
+    if (S.boss && S.boss.st !== 'enter') { const B = S.boss; D.rect(110, 2, 100, 4, '1'); D.rect(110, 2, Math.ceil(100 * B.hp / B.max), 4, B.hp < B.max * 0.3 ? 'p' : 'n'); D.frame(109, 1, 102, 6, '9'); }
+  },
+  /* ---- the ALBATROSS (drawn into its own canvas, so it can heel over when it goes down) ---- */
+  drawShip() {
+    const S = this.S, P = S.P, f = S.frame;
+    if (P.inv > 0 && (f >> 2) & 1 && S.mode === 'play') return;
+    if (!this.shipC) { this.shipC = document.createElement('canvas'); this.shipC.width = 112; this.shipC.height = 64; this.shipG = this.shipC.getContext('2d'); }
+    const g = this.shipG, prev = D.use(g); g.clearRect(0, 0, 112, 64);
+    this.paintShip(56, 26, { aim: P.aim, prop: P.prop, st: S.st, hurt: P.hitT > 4, f, workers: S.workers, anchor: P.anchor, fire: P.gun, ws: w => this.workerPos(w) });
+    D.use(prev);
+    const x = Math.round(P.x), y = Math.round(P.y);
+    if (P.tilt) { D.g.save(); D.g.translate(x, y); D.g.rotate(P.tilt); D.g.drawImage(this.shipC, -56, -26); D.g.restore(); }
+    else D.g.drawImage(this.shipC, x - 56, y - 26);
+  },
+  // the ship itself at (cx, cy): o = { aim, prop, st, hurt, f, workers, ws }
+  paintShip(cx, cy, o) {
+    const f = o.f || 0, st = o.st || { up: {}, lo: {}, eng: {} }, hurt = o.hurt;
+    const C = c => hurt ? (c === '1' || c === '0' ? c : '7') : c;
+    // rigging and struts under the envelope
+    line(cx - 14, cy + 8, cx - 18, cy + 12, C('1')); line(cx + 12, cy + 8, cx + 16, cy + 12, C('1'));
+    line(cx - 22, cy + 7, cx - 30, cy + 10, C('9'));
+    // the engine pod (aft, below) and its propeller
+    ell(cx - 31, cy + 11, 7, 3, C('1')); ell(cx - 31, cy + 11, 6, 2, C('9')); D.rect(cx - 36, cy + 10, 10, 1, C('8')); D.rect(cx - 25, cy + 10, 2, 3, C('m'));
+    if (st.eng.broken) { line(cx - 39, cy + 6, cx - 38, cy + 16, C('9')); }
+    else { const pf = (o.prop | 0) >> 1; if (pf & 1) { line(cx - 39, cy + 4, cx - 39, cy + 18, C('8')); D.px(cx - 39, cy + 4, C('6')); D.px(cx - 39, cy + 18, C('6')); } else { for (let k = -6; k <= 6; k += 2) D.px(cx - 39, cy + 11 + k, C('6')); D.px(cx - 40, cy + 11, C('9')); } }
+    // tail fins: upper, lower, the stabiliser — red with a white stripe
+    for (let k = 0; k < 11; k++) { D.rect(cx - 45 + k * 0.4, cy - 7 - k, 10 - k * 0.5, 1, C(k === 5 ? '7' : 'q')); D.rect(cx - 45 + k * 0.4, cy + 7 + k, 10 - k * 0.5, 1, C(k === 5 ? '7' : 'q')); }
+    D.rect(cx - 46, cy - 18, 3, 37, C('1')); D.rect(cx - 45, cy - 17, 1, 35, C('r'));
+    D.rect(cx - 47, cy - 1, 12, 3, C('1')); D.rect(cx - 46, cy, 10, 1, C('8'));
+    // the envelope: outline, banded shading lit from above, iron nose and tail caps, ribs, a riveted seam
+    for (let dy = -ENV_RY - 1; dy <= ENV_RY + 1; dy++) { const w = Math.round(envHalfW(dy * ENV_RY / (ENV_RY + 1)) + 1); D.rect(cx - w, cy + dy, w * 2 + 1, 1, C('1')); }
+    for (let dy = -ENV_RY; dy <= ENV_RY; dy++) {
+      const w = Math.round(envHalfW(dy)); if (w <= 0) continue;
+      const c = dy < -10 ? '7' : dy < -7 ? '6' : dy < -2 ? '8' : dy < 4 ? '8' : dy < 8 ? '9' : dy < 11 ? '2' : '1';
+      D.rect(cx - w, cy + dy, w * 2 + 1, 1, C(c));
+      if (dy >= -7 && dy < -2) for (let x = -w; x <= w; x++) if (SC.dith(cx + x, cy + dy, 0.35)) D.px(cx + x, cy + dy, C('6'));
+      if (dy >= 4 && dy < 8) for (let x = -w; x <= w; x++) if (SC.dith(cx + x, cy + dy, 0.4)) D.px(cx + x, cy + dy, C('8'));
+      // the iron caps
+      const nose = Math.max(0, w - 31), tail = Math.max(0, w - 33);
+      if (nose > 0) { D.rect(cx + w - nose, cy + dy, nose, 1, C(dy < -6 ? '6' : dy < 4 ? '9' : '2')); D.rect(cx - w, cy + dy, tail + 2, 1, C(dy < -6 ? '8' : dy < 4 ? '9' : '2')); }
+    }
+    for (let x = -30; x <= 30; x += 8) { const hw = ENV_RY * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(x) / ENV_RX, 2.4))); for (let dy = -hw + 1; dy < hw - 1; dy++) D.px(cx + x, cy + dy, C(dy < -7 ? '8' : dy < 4 ? '9' : '2')); }
+    for (let x = -34; x <= 34; x += 3) D.px(cx + x, cy - 4 + Math.round(Math.abs(x) * Math.abs(x) / 900), C('6'));
+    D.rect(cx + 31, cy - 9, 1, 18, C('m')); D.rect(cx - 33, cy - 8, 1, 16, C('m'));
+    // the roundel: red ring, white, a gold wing through it
+    disc(cx + 16, cy - 1, 4, C('1')); disc(cx + 16, cy - 1, 3, C('q')); disc(cx + 16, cy - 1, 2, C('7')); D.px(cx + 16, cy - 1, C('q')); D.rect(cx + 9, cy - 2, 4, 1, C('m')); D.rect(cx + 20, cy - 2, 4, 1, C('m'));
+    // the gondola: dark iron with lit brass windows, a glazed bridge at the front, the hatch
+    D.rect(cx - 19, cy + 11, 36, 11, C('1')); D.rect(cx - 18, cy + 12, 34, 9, C('e')); D.rect(cx - 18, cy + 12, 34, 2, C('d')); D.rect(cx - 18, cy + 19, 34, 2, C('f'));
+    for (let k = 0; k < 6; k++) { D.rect(cx - 15 + k * 5, cy + 15, 3, 3, C('1')); D.px(cx - 14 + k * 5, cy + 16, C(((f >> 5) + k) % 7 ? 'm' : 'l')); D.px(cx - 15 + k * 5, cy + 15, C('n')); }
+    D.rect(cx + 14, cy + 12, 5, 9, C('1')); D.rect(cx + 15, cy + 13, 3, 6, C('x')); D.px(cx + 15, cy + 13, C('7')); D.rect(cx + 17, cy + 14, 1, 4, C('y'));
+    D.rect(cx - 6, cy + 13, 4, 6, C('f')); D.px(cx - 4, cy + 16, C('m'));
+    for (let k = -18; k < 16; k += 3) D.px(cx + k, cy + 21, C('9'));
+    // the turrets: an armoured dome each, the barrels pointing where they aim
+    const tur = (gx, gy, up, broken, firing) => {
+      const a = broken ? (up ? -2.4 : 2.4) : o.aim, bx = cx + gx, by = cy + gy;
+      const L = broken ? 7 : 10 - (firing ? 2 : 0), ex = bx + Math.cos(a) * L, ey = by + Math.sin(a) * L;
+      line(bx, by, ex, ey, C('1'), 3); line(bx, by, ex, ey, C(broken ? '9' : '8'));
+      if (up) { ell(bx, by + 2, 6, 4, C('1')); ell(bx, by + 2, 5, 3, C(broken ? '2' : '9')); ell(bx - 1, by + 1, 3, 1, C(broken ? '9' : '6')); D.rect(bx - 6, by + 4, 13, 2, C('1')); }
+      else { ell(bx, by - 2, 5, 4, C('1')); ell(bx, by - 2, 4, 3, C(broken ? '2' : '9')); ell(bx - 1, by - 3, 2, 1, C(broken ? '9' : '8')); }
+      if (broken && (f >> 3) & 1) D.px(bx, by + (up ? 1 : -2), 'p');
+    };
+    tur(GUN.lo.x, GUN.lo.y, false, st.lo.broken, (o.fire | 0) >= 5 && (o.fire | 0) < 7);
+    tur(GUN.up.x, GUN.up.y, true, st.up.broken, (o.fire | 0) < 2);
+    // the crew out on the rigging
+    for (const w of o.workers || []) {
+      const [wx, wy] = o.ws(w), x = Math.round(cx + wx) - 2, y = Math.round(cy + wy) - 7;
+      if (w.state !== 'fix') line(cx + HATCH.x, cy + HATCH.y, cx + wx, cy + wy - 3, '1');
+      D.spr(w.state === 'fix' ? 'crew' : ((f >> 3) & 1 ? 'crewW' : 'crew'), x, y);
+      if (w.state === 'fix' && (f >> 2) & 1) D.px(x + 5, y + 2, 'l');
+    }
+  },
+  drawEnemy(e, tnt) {
+    const S = this.S, x = Math.round(e.x - S.cam), y = Math.round(e.y), f = S.frame;
+    if (x < -60 || x > SW + 60) return;
+    const tint = e.flash ? '7' : null;
+    switch (e.k) {
+      case 'gnat': case 'hornet': case 'rock': {
+        const nm = e.k === 'gnat' ? 'gnat' + ((f >> 1) & 1) : e.k === 'hornet' ? 'hornet' : 'rocket', sp = BB.SPR[nm];
+        let rot = 0; const fl = e.vx > 0;
+        if (e.k !== 'rock' && (e.vx || e.vy)) rot = fl ? Math.atan2(e.vy, e.vx) : Math.atan2(e.vy, e.vx) - Math.PI;
+        if (e.k === 'gnat' && e.lp === 1) rot = Math.atan2(e.vy, e.vx) - Math.PI;
+        D.spr(nm, x - (sp.w >> 1), y - (sp.h >> 1), { flip: fl && !(e.k === 'gnat' && e.lp === 1), tint, rot: Math.abs(rot) > 0.02 ? rot : 0 });
+        if (e.k === 'rock') { D.rect(x + 4, y + 4, 2, 2 + ((f >> 1) & 1) * 2, 'm'); D.px(x + 4, y + 7 + ((f >> 1) & 1) * 2, 'l'); }
+        break;
+      }
+      case 'gyro': {
+        D.spr('gyro', x - 10, y - 7, { tint });
+        const r = 13, a = e.rot || 0; for (let k = -r; k <= r; k++) { const w = Math.abs(Math.cos(a)); D.px(x + k * w, y - 8 - Math.abs(k) * 0.05, k % 3 ? '8' : '9'); }
+        D.rect(x - 1, y - 9, 2, 2, '1');
+        break;
+      }
+      case 'kite': {
+        // the cable runs down into the cloud sea; the mine hangs on it
+        for (let yy = y + 6; yy < PH; yy += 2) D.px(x + Math.sin((yy + f) / 30) * 1.5, yy, '1');
+        D.spr('kite', x - 9, y - 6, { tint }); D.spr('mine', x - 4, y + 18, { tint: tint || ((f >> 4) & 1 ? null : { q: 'p' }) });
+        break;
+      }
+      case 'flak': {
+        const a = e.aim || -1.2, rc = e.recoil > 0 ? e.recoil-- : 0;
+        D.rect(x - 9, y + 1, 19, 5, '1'); D.rect(x - 8, y + 2, 17, 3, tint || '9'); D.rect(x - 8, y + 2, 17, 1, tint || '8');
+        line(x, y - 1, x + Math.cos(a) * (11 - rc * 0.5), y - 1 + Math.sin(a) * (11 - rc * 0.5), '1', 3); line(x, y - 1, x + Math.cos(a) * (10 - rc * 0.5), y - 1 + Math.sin(a) * (10 - rc * 0.5), tint || '8');
+        ell(x, y - 1, 5, 4, '1'); ell(x, y - 1, 4, 3, tint || 'q'); D.px(x - 1, y - 3, 's');
+        break;
+      }
+      case 'corv': this.paintCorvette(x, y, f, tint, e); break;
+      case 'carr': this.paintCarrier(x, y, f, tint, e); break;
+    }
+  },
+  // the Black Squall's corvette: a black hull, red stripe, three gun blisters under the keel, a smoking stack
+  paintCorvette(x, y, f, tint, e) {
+    const C = c => tint || c;
+    ell(x, y, 31, 11, '1'); ell(x, y, 30, 10, C('2')); ell(x + 2, y - 3, 26, 6, C('3')); ell(x + 4, y - 6, 16, 2, C('4'));
+    D.rect(x - 28, y + 1, 58, 2, C('q')); for (let k = -24; k < 28; k += 6) D.px(x + k, y - 1, C('9'));
+    D.rect(x + 26, y - 11, 6, 22, '1'); D.rect(x + 27, y - 10, 4, 20, C('r')); D.rect(x + 22, y - 1, 12, 3, '1');
+    ell(x - 29, y, 4, 7, '1'); ell(x - 29, y, 3, 6, C('9')); D.px(x - 30, y - 2, C('6'));
+    D.rect(x - 18, y + 9, 36, 6, '1'); D.rect(x - 17, y + 10, 34, 4, C('2')); for (let k = 0; k < 5; k++) D.px(x - 14 + k * 7, y + 11, C((f >> 4) + k & 1 ? 'n' : 'o'));
+    for (let k = 0; k < 3; k++) { const gx = x - 16 + k * 14; ell(gx, y + 16, 3, 2, '1'); ell(gx, y + 16, 2, 1, C('9')); line(gx, y + 16, gx - 5, y + 19, '1'); }
+    D.rect(x - 4, y - 16, 6, 6, '1'); D.rect(x - 3, y - 15, 4, 5, C('9'));
+    D.rect(x - 2, y - 18, 2, 3, '1');
+    // the props at the stern
+    const p = (f >> 1) & 1; line(x + 35, y - 6 + p * 2, x + 35, y + 6 - p * 2, '8');
+  },
+  // a supply carrier: a fat grey gasbag, a crate slung under it in a net
+  paintCarrier(x, y, f, tint, e) {
+    const C = c => tint || c;
+    ell(x, y, 23, 10, '1'); ell(x, y, 22, 9, C('8')); ell(x - 1, y - 3, 18, 5, C('6')); ell(x - 3, y - 6, 9, 1, C('7'));
+    for (let k = -16; k <= 16; k += 8) for (let dy = -8; dy < 8; dy++) if (Math.abs(dy) < 9 * Math.sqrt(1 - k * k / 600)) D.px(x + k, y + dy, C('9'));
+    D.rect(x + 20, y - 9, 5, 18, '1'); D.rect(x + 21, y - 8, 3, 16, C('9'));
+    line(x - 10, y + 8, x - 6, y + 14, '1'); line(x + 10, y + 8, x + 6, y + 14, '1');
+    D.rect(x - 8, y + 14, 16, 10, '1'); D.rect(x - 7, y + 15, 14, 8, C(e.item === 'R' ? 'i' : 'd')); for (let k = 0; k < 3; k++) D.rect(x - 7, y + 16 + k * 3, 14, 1, C('f'));
+    D.text(e.item === 'R' ? 'R' : 'P', x - 3, y + 15, tint || '7', { sh: false });
+    if ((f >> 4) & 1) D.px(x - 22, y, 'p');
+  },
+  drawMan(m) {
+    const S = this.S, x = Math.round(m.x - S.cam), y = Math.round(m.y);
+    if (m.fall) { D.spr('crew', x - 2, y - 3, { rot: m.t * 0.4 }); return; }
+    D.spr('chute', x - 7, y - 12);
+    if (!m.nocatch && ((S.frame >> 4) & 1)) { D.px(x - 9, y - 4, 'l'); D.px(x + 9, y - 4, 'l'); }
+  },
+  drawBullet(b, cam) {
+    const x = b.x - cam, y = b.y, f = this.S.frame;
+    if (b.k === 'ebul') D.spr('ebul', x - 2, y - 2, { tint: (f >> 2) & 1 ? null : { p: 'q' } });
+    else if (b.k === 'ebulB') D.spr('ebulB', x - 2, y - 2, { tint: (f >> 2) & 1 ? null : { x: 'y' } });
+    else if (b.k === 'shard') D.spr('shard', x - 1, y - 1);
+    else if (b.k === 'bomb') D.spr('bomb', x - 1, y - 3);
+    else if (b.k === 'flak') { D.spr('flak', x - 2, y - 2, { tint: (b.fuse - b.t < 20 ? (b.t >> 1) & 1 : (b.t >> 3) & 1) ? { o: 'p', m: '7' } : null }); }
+    else if (b.k === 'big') { disc(x, y, 4, '1'); disc(x, y, 3, (f >> 2) & 1 ? 'p' : 'o'); D.px(x - 1, y - 1, '7'); }
+  },
+  drawFx(fx, cam) {
+    const x = fx.x - cam, y = fx.y;
+    switch (fx.k) {
+      case 'chunk': D.px(x, y, fx.t > 6 ? fx.c : '9'); break;
+      case 'smoke': { const r = fx.t > 20 ? 1 : fx.t > 10 ? 2 : 3; ell(x, y, r, r, fx.t > 10 ? fx.c : (fx.c === '1' ? '2' : '8')); break; }
+      case 'fire': D.px(x, y, fx.t > 10 ? 'l' : fx.t > 5 ? 'n' : 'o'); D.px(x, y - 1, fx.t > 8 ? 'm' : 'o'); break;
+      case 'flash': { const r = fx.r * (1 - fx.t / 18); disc(x, y, Math.max(1, Math.round(r * 0.6)), fx.t > 8 ? '7' : 'l'); ring(x, y, r, fx.t > 6 ? 'm' : 'o', 1); break; }
+      case 'hitF': if (fx.t > 4) { disc(x, y, 3, '7'); } else ring(x, y, 4, 'n', 1); break;
+      case 'muz': { const a = fx.a; D.px(x + Math.cos(a) * 2, y + Math.sin(a) * 2, 'l'); if (fx.t > 2) { disc(x + Math.cos(a) * 3, y + Math.sin(a) * 3, 2, '7'); } break; }
+      case 'muzB': disc(x + Math.cos(fx.a) * 3, y + Math.sin(fx.a) * 3, fx.t > 3 ? 4 : 2, fx.t > 3 ? '7' : 'l'); ring(x, y, 8 - fx.t, 'n', 2); break;
+      case 'puff': ring(x, y, 5 - fx.t / 3, '8', 2); break;
+      case 'spark': D.px(x, y, 'l'); D.px(x + 1, y - 1, '7'); D.px(x - 1, y + 1, 'm'); break;
+      case 'fall': D.spr(fx.spr, x - 10, y - 6, { rot: (50 - fx.t) * 0.12 * (fx.flip ? 1 : -1), flip: fx.flip, tint: { q: 'r', p: 'r', i: 'j', E: '9' } }); break;
+      case 'wreck': { this.paintCorvette(x, y, this.S.frame, null, {}); for (let i = 0; i < 4; i++) D.px(x - 20 + i * 12 + Math.random() * 4, y - 6 + Math.random() * 10, 'n'); break; }
+    }
+  },
+
+  /* ---- HUD, gauges ---- */
+  drawHud() {
+    const S = this.S, def = this.def();
+    D.rect(0, 0, SW, OY, '0');
+    if (S.tut) {
+      D.text('TRAINING', 8, 4, 'n'); D.text((S.tut.i + 1) + ' / ' + TUT.length, 312, 4, '7', { a: 'r' });
+      for (let i = 0; i < TUT.length; i++) D.rect(124 + i * 12, 6, 9, 4, i < S.tut.i || (i === S.tut.i && S.tut.ok) ? 'm' : i === S.tut.i ? '7' : '2');
+      return;
+    }
+    D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(5, S.lives - 1); i++) D.spr('life', 36 + i * 16, 0);
+    D.text(D.num(S.score), 8, 8, '7');
+    if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(def.name, 160, 8, '7', { a: 'c' }); }
+    else { D.text('HI-SCORE', 160, 0, 'n', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
+    D.text(S.gm === 'arcade' ? 'ARCADE' : S.gm === 'easy' ? 'EASY' : 'NORMAL', 312, 0, '9', { a: 'r', sh: false });
+    if (S.spot > 0 && (S.frame >> 3) & 1) D.text('SPOTTED', 312, 8, 'p', { a: 'r' });
+  },
+  drawGauges() {
+    const S = this.S, y = OY + PH, f = S.frame;
+    D.rect(0, y, SW, 12, '0'); D.rect(0, y, SW, 1, '2');
+    // HULL
+    const hk = S.hull / HULL_MAX, low = hk < 0.3;
+    D.text('HULL', 4, y + 3, low && (f >> 3) & 1 ? 'p' : 'E');
+    D.rect(38, y + 3, 62, 7, '1'); D.rect(39, y + 4, Math.ceil(60 * hk), 5, low ? 'p' : hk < 0.6 ? 'm' : 'h'); for (let i = 1; i < 5; i++) D.rect(38 + i * 12, y + 4, 1, 5, '0');
+    // CREW
+    D.text('CREW', 106, y + 3, 'x');
+    for (let i = 0; i < CREW_MAX; i++) { const x = 140 + i * 6, on = i < S.crew, busy = on && i >= S.crew - S.workers.length; D.rect(x + 1, y + 3, 3, 2, on ? 'b' : '2'); D.rect(x, y + 5, 5, 3, on ? (busy ? 'n' : 'A') : '2'); D.rect(x + 1, y + 8, 3, 2, on ? 'F' : '2'); }
+    // the stations: upper gun, lower gun, engine
+    [['up', 'U'], ['lo', 'L'], ['eng', 'E']].forEach(([k, ch], i) => {
+      const s = S.st[k], x = 180 + i * 10, c = s.broken ? (S.workers.some(w => w.k === k && w.state === 'fix') ? ((f >> 3) & 1 ? 'm' : 'n') : ((f >> 2) & 1 ? 'p' : 'q')) : 'h';
+      D.rect(x, y + 2, 9, 9, c); D.text(ch, x + 1, y + 3, '0', { sh: false });
+      if (s.broken && s.fix) D.rect(x, y + 10, Math.round(9 * s.fix), 1, 'C');
+    });
+    // BROADSIDE: three barrels, then the gauge; full, it flashes READY
+    const ready = S.bs >= 1 && !S.bside;
+    for (let i = 0; i < 3; i++) { D.rect(212, y + 3 + i * 3, 9, 2, ready ? 'm' : '8'); D.px(221, y + 3 + i * 3, ready && (f >> 2) & 1 ? 'l' : '9'); }
+    D.rect(224, y + 2, 56, 9, '1'); D.rect(225, y + 3, Math.ceil(54 * S.bs), 7, ready ? ((f >> 3) & 1 ? 'l' : 'm') : 'o');
+    if (ready) D.text('READY', 252, y + 3, '0', { a: 'c', sh: false });
+    // POWER
+    D.text('P', 286, y + 3, 'p'); for (let i = 0; i < 3; i++) D.rect(295 + i * 8, y + 4, 6, 5, i < S.power ? 'p' : '2');
+  },
+  banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
+  drawIntro() {
+    const S = this.S, def = this.def(), k = Math.min(1, S.t / 20), bh = 62;
+    if (S.tut) return;
+    D.rect(0, 84, SW, bh * k, '0'); D.rect(0, 84, SW, 1, 'n'); D.rect(0, 84 + bh * k - 1, SW, 1, 'n');
+    if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
+    if (S.t > 50) D.text(['ALL GUNS READY', 'HOLD STEADY IN THE STORM', 'FLAK BELOW - WATCH THE FLOOR', 'STAY OUT OF THE LIGHTS', 'FOR THE SKY ROUTES!'][S.stage] || '', 160, 128, 'n', { a: 'c' });
+  },
+  drawTally() {
+    const S = this.S, t = S.t;
+    if (t > 30) this.banner('STAGE CLEAR!', 'm', -40);
+    if (t > 160) {
+      D.rect(76, 104, 168, 58, '0'); D.frame(76, 104, 168, 58, '9');
+      D.text('HULL  ' + String(S.hull).padStart(3, ' ') + ' x 100', 84, 112, 'E'); D.text(String(S.hb || 0), 236, 112, '7', { a: 'r' });
+      if (t > 190) { D.text('CREW  ' + String(S.crew).padStart(3, ' ') + ' x1000', 84, 126, 'x'); D.text(String(S.cb || 0), 236, 126, '7', { a: 'r' }); }
+      if (t > 220) { D.text(S.nb ? 'NO DAMAGE!' : 'NO DAMAGE  -', 84, 140, S.nb ? 'l' : '9'); D.text(String(S.nb || 0), 236, 140, '7', { a: 'r' }); }
+    }
+  },
+  drawTutCap() {
+    const S = this.S, tu = S.tut, lines = this.tutLines(); if (!lines) return;
+    const h = lines.length * 10 + 8, w = Math.max(...lines.map(l => D.tw(l))) + 16, x = 160 - w / 2, y = 20;
+    D.rect(x, y, w, h, '0'); D.frame(x, y, w, h, tu.ok ? 'm' : 'n');
+    lines.forEach((l, i) => D.text(l, 160, y + 5 + i * 10, tu.ok ? 'm' : '7', { a: 'c' }));
+    if (tu.ok) D.text('OK!', 160, y + h + 6, 'm', { a: 'c', s: 2 });
+    else if (TUT[tu.i].n > 1) D.text(tu.cnt + ' / ' + TUT[tu.i].n, 160, y + h + 4, '8', { a: 'c' });
+  },
+  drawContinue() {
+    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
+    D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'n');
+    D.text('CONTINUE?', 160, 84, 'n', { a: 'c', s: 2 });
+    D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
+    D.text('CREDIT ' + S.cont, 160, 132, 'm', { a: 'c' });
+    const cs = S.cs || 0;
+    [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
+  },
+  drawTheEnd() {
+    const S = this.S; D.clear('0'); this.skyBg(S.t, 'dawn');
+    this.paintShip(160, 80, { aim: 0, prop: S.t % 8, f: S.t });
+    this.banner('THE END', 'm', 20); D.text('THANK YOU FOR PLAYING!', 160, 166, 'n', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 182, '7', { a: 'c' });
+  },
+  drawSelect() {
+    const S = this.S, t = S.t; D.clear('0'); this.skyBg(t);
+    D.text('SELECT MODE', 160, 14, 'm', { a: 'c', s: 2 });
+    const rows = [['EASY', 'CONTINUE x 2', 'CALM SKIES - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', 'MORE ENEMIES'], ['TRAINING', 'LEARN BY PLAYING', TUT.length + ' SHORT LESSONS']];
+    rows.forEach((r, i) => {
+      const y = 36 + i * 44, on = S.sel === i;
+      D.rect(44, y, 232, 40, on ? 'e' : '0'); D.frame(44, y, 232, 40, on ? 'n' : '9');
+      D.spr('life', 52 + (on ? Math.round(Math.sin(t / 8) * 2) : 0), y + 15, { tint: on ? null : { E: '9', F: '3', e: '2', '7': '8', m: '3' } });
+      D.text(r[0], 84, y + 6, on ? 'm' : '8', { s: 2 }); D.text(r[1], 84, y + 22, on ? 'n' : '9'); D.text(r[2], 84, y + 30, on ? '7' : '9');
+    });
+    D.text('A / START = GO', 160, 216, '8', { a: 'c' });
+    if (S.tutDone > 0) { S.tutDone--; this.banner('TRAINING CLEAR!', 'm', -10); }
+  },
+  // a quiet sky behind the menus: dusk bands, slow clouds
+  skyBg(t, kind) {
+    D.g.drawImage(SC.vgrad(SW, SH, kind === 'dawn' ? ['0', 'I', 'H', 'v', 'u', 't', 'n'] : ['0', 'I', 'v', 'u', 'v', 'I'], kind === 'dawn' ? [0, 0.3, 0.5, 0.65, 0.78, 0.88, 1] : [0, 0.35, 0.6, 0.75, 0.88, 1]), 0, 0);
+    for (let i = 0; i < 40; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 140; if (((t >> 4) + i) % 9) D.px(x, y, i % 3 ? '3' : '5'); }
+    for (let i = 0; i < 5; i++) { const x = ((i * 90 - t * (0.15 + i * 0.03)) % 420 + 420) % 420 - 60, y = 150 + i * 16; SC.ell(x, y, 40 + i * 4, 6, i % 2 ? 'v' : 'u'); }
+  },
+  drawEntry() {
+    const S = this.S, t = S.t; D.clear('0'); this.skyBg(t);
+    D.text('NEW RECORD!', 160, 30, 'm', { a: 'c', s: 2 });
+    D.text('ENTER YOUR NAME', 160, 66, '7', { a: 'c' });
+    D.text('SCORE ' + D.num(S.score), 160, 84, 'n', { a: 'c' });
+    for (let i = 0; i < 3; i++) { const x = 136 + i * 20, on = i === S.ni; D.text(S.name[i], x, 116, on && (t >> 3) & 1 ? 'm' : '7', { s: 2 }); D.rect(x, 134, 14, 2, on ? 'm' : '9'); }
+    D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, '8', { a: 'c' }); D.text('START = DONE', 160, 176, '8', { a: 'c' });
+    D.spr('life', 153, 196);
+  },
+  /* ---- story ---- */
+  drawStory() {
+    const S = this.S, pages = S.mode === 'opening' ? OPENING : ENDING, pg = pages[Math.min(S.sp, pages.length - 1)], t = S.t;
+    D.clear('0');
+    this.storyPic(pg.sc, t);
+    D.rect(0, 160, SW, 80, '0'); D.rect(0, 160, SW, 1, 'n');
+    let shown = Math.floor(t * 0.8);
+    pg.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, shown)); shown -= l.length; D.text(s, 160, 176 + i * 14, i === 2 && pg.sc === 'launch' ? 'm' : '7', { a: 'c' }); });
+    if ((t >> 4) & 1) D.text('A NEXT  START SKIP', 312, 228, '9', { a: 'r', sh: false });
+  },
+  storyPic(sc, t) {
+    const g = D.g;
+    g.save(); g.beginPath(); g.rect(0, 0, SW, 160); g.clip();
+    if (sc === 'fleet' || sc === 'storm') {
+      g.drawImage(SC.vgrad(SW, 160, ['0', '1', '2', '3'], [0, 0.4, 0.8, 1]), 0, 0);
+      for (let i = 0; i < 6; i++) SC.cumulus(30 + i * 60, 150, 30 + (i % 3) * 8, ['4', '3', '2', '1'], -1, i + 3);
+      // the armada coming out of the storm
+      for (let k = 0; k < 4; k++) { const x = 330 - ((t * (0.25 + k * 0.05) + k * 90) % 420), y = 46 + k * 22, L = 70 - k * 10; ell(x, y, L / 2, L * 0.1, '0'); D.rect(x - L * 0.15, y + L * 0.1 - 1, L * 0.3, 4, '0'); D.rect(x + L / 2 - 2, y - L * 0.14, 4, L * 0.28, '0'); for (let j = 0; j < 5; j++) D.px(x - L * 0.12 + j * 4, y + L * 0.1 + 1, 'p'); }
+      if ((t % 140) < 6) { for (let y = 0; y < 160; y += 2) D.rect(0, y, SW, 1, '5'); line(220, 0, 210, 60, '7', 2); line(210, 60, 226, 110, '7', 2); }
+    } else if (sc === 'dock') {
+      g.drawImage(SC.vgrad(SW, 160, ['1', 'I', 'v', 'u'], [0, 0.4, 0.8, 1]), 0, 0);
+      // the hangar: girders, the ALBATROSS in her cradle, workers' lamps
+      for (let x = 10; x < SW; x += 40) { D.rect(x, 10, 4, 150, '1'); for (let y = 20; y < 150; y += 20) line(x, y, x + 40, y + 20, '1'); }
+      D.rect(0, 8, SW, 6, '1'); D.rect(0, 140, SW, 20, '1'); D.rect(0, 140, SW, 1, '9');
+      this.paintShip(160, 86, { aim: -0.3, prop: 0, f: t });
+      for (let i = 0; i < 5; i++) { const x = 60 + i * 50; D.px(x, 20 + (i % 2) * 6, (t >> 3) + i & 1 ? 'l' : 'm'); }
+    } else if (sc === 'launch' || sc === 'home') {
+      g.drawImage(SC.vgrad(SW, 160, sc === 'home' ? ['I', 'v', 'u', 't', 'n', 'm'] : ['v', 'u', 't', 'o', 'n', 'm'], [0, 0.2, 0.45, 0.65, 0.85, 1]), 0, 0);
+      disc(250, 140, 28, 'l');
+      for (let i = 0; i < 5; i++) SC.cumulus(20 + i * 75, 160, 26, ['s', 't', 'u', 'v'], 1, i + 20);
+      const x = sc === 'home' ? 140 + Math.sin(t / 60) * 6 : Math.min(150, -60 + t * 1.1);
+      this.paintShip(x, 70 + Math.sin(t / 40) * 2, { aim: sc === 'home' ? 0 : -0.4, prop: t % 8, f: t });
+    } else if (sc === 'fall') {
+      g.drawImage(SC.vgrad(SW, 160, ['0', 'I', 'H', 'v', 'u'], [0, 0.4, 0.6, 0.8, 1]), 0, 0);
+      const y = 40 + t * 0.25, x = 190;
+      ell(x, y, 90, 18, '1'); ell(x, y, 88, 16, '2'); D.rect(x - 30, y + 16, 60, 8, '1');
+      for (let i = 0; i < 10; i++) { const fx = x - 80 + (i * 37 + t) % 160, fy = y - 10 + (i * 13) % 26; disc(fx, fy, 3 + ((t >> 2) + i) % 3, (t >> 2) + i & 1 ? 'n' : 'o'); }
+      for (let i = 0; i < 6; i++) SC.cumulus(20 + i * 60, 160, 24, ['s', 't', 'u', 'v'], 1, i + 40);
+    }
+    g.restore();
+  },
+
+  /* ---- attract ---- */
+  drawAttract() {
+    const S = this.S, t = S.t, f = S.frame;
+    D.clear('0');
+    if (S.mode === 'title') {
+      SC.back(STAGES[0], f * 0.5, f, S);
+      // the ALBATROSS rides through, a squadron of GNATs crosses behind
+      for (let k = 0; k < 5; k++) { const dx = ((t * 1.1 + k * 30) % 520) - 80; D.spr('gnat' + ((f >> 1) & 1), 330 - dx, 120 + k * 8 + Math.round(Math.sin((t + k * 20) / 14) * 3)); }
+      this.paintShip(108, 132 + Math.round(Math.sin(t / 30) * 2), { aim: -0.5 + Math.sin(t / 70) * 0.3, prop: f % 8, f });
+      SC.front(STAGES[0], f * 0.5, f);
+      D.rect(0, 0, SW, 14, '0');
+      this.logo(160, 58);
+      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 104, 'l', { a: 'c' });
+      D.rect(0, 196, SW, 44, '0');
+      D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 202, 'n', { a: 'c' });
+      D.text('© 2026 CALMDUST', 160, 222, '8', { a: 'c' });
+      D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
+    } else if (S.mode === 'howplay') {
+      this.skyBg(f);
+      D.text('HOW TO FLY', 160, 10, 'm', { a: 'c', s: 2 });
+      // a demonstration: GNATs come from behind, the anchor drops, the guns swing round; then the broadside
+      const k = t % 300, sx = 120, sy = 100;
+      D.rect(16, 32, 288, 136, '0'); D.frame(16, 32, 288, 136, '2');
+      {
+        const aim = k < 60 ? 0 : k < 90 ? -(k - 60) / 30 * Math.PI : k < 180 ? Math.PI : k < 210 ? Math.PI - (k - 180) / 30 * Math.PI * 0.85 : Math.PI * 0.15;
+        D.g.save(); D.g.beginPath(); D.g.rect(17, 33, 286, 134); D.g.clip();
+        this.paintShip(sx, sy, { aim, prop: f % 8, f, fire: (t % 10) });
+        for (let i = 0; i < 3; i++) { const ex = k < 60 ? -10 : 20 + (k - 60) * 0.9 - i * 18, ey = 70 + i * 22, dead = k > 120 + i * 14 && k < 300; if (!dead && ex > 18 && k < 170) D.spr('gnat0', ex, ey, { flip: true }); if (k > 120 + i * 14 && k < 140 + i * 14) disc(ex, ey + 4, 5, 'l'); }
+        if (k > 60 && k < 170) for (let r = 22; r < 90; r += 6) if (((r / 6) + (f >> 2)) & 1) D.px(sx + Math.cos(aim) * r, sy + Math.sin(aim) * r, 'l');
+        if (k >= 220) { const p = (k - 220) / 40; for (let i = 0; i < 9; i++) { const a = aim + (i / 8 - 0.5) * 1.7, r = Math.min(1, p) * 120; if (p < 1) D.rect(sx + Math.cos(a) * r - 1, sy + Math.sin(a) * r - 1, 3, 3, 'l'); else if (p < 1.4) disc(sx + Math.cos(a) * 120, sy + Math.sin(a) * 120, 6, (f >> 1) & 1 ? 'l' : 'n'); } }
+        D.g.restore();
+      }
+      D.text(k < 60 ? 'THE GUNS FIRE ON THEIR OWN' : k < 210 ? 'HOLD B + LEVER: TURN THE GUNS' : 'A: BROADSIDE!', 160, 154, k < 210 ? 'n' : 'l', { a: 'c' });
+      D.text('A HIT STOPS A GUN OR THE ENGINE.', 160, 180, '7', { a: 'c' }); D.text('THE CREW RUNS OUT TO FIX IT -', 160, 192, '7', { a: 'c' }); D.text('KEEP THE FIRE OFF THEM!', 160, 204, 'm', { a: 'c' });
+    } else if (S.mode === 'cast') {
+      this.skyBg(f);
+      D.text('- BLACK SQUALL -', 160, 8, 'n', { a: 'c', s: 2 });
+      const rows = [['gnat0', 'GNAT', 'BIPLANE SQUADRONS', 100], ['hornet', 'HORNET', 'DIVE BOMBER', 200], ['gyro', 'WHIRLIGIG', 'AUTOGYRO GUNSHIP', 300], ['kite', 'KITE MINE', 'BARRAGE BALLOON', 150], ['rocket', 'ROCKETEER', 'JET TROOPER', 250], ['corv', 'CORVETTE', 'ARMOURED AIRSHIP', 1500], ['chute', 'AIRMAN', 'CATCH HIM: CREW +1', 500]];
+      rows.forEach((r, i) => {
+        if (t < 16 + i * 24) return; const y = 32 + i * 26;
+        if (r[0] === 'corv') { D.g.save(); D.g.translate(52, y + 6); D.g.scale(0.6, 0.6); this.paintCorvette(0, 0, f, null, {}); D.g.restore(); }
+        else { const sp = BB.SPR[r[0]]; D.spr(r[0], 52 - (sp.w >> 1), y + 6 - (sp.h >> 1)); }
+        D.text(r[1], 84, y, r[0] === 'chute' ? 'x' : 'n'); D.text(r[2], 84, y + 9, '8'); D.text(String(r[3]), 300, y + 4, '7', { a: 'r' });
+      });
+    } else {
+      this.skyBg(f);
+      const bd = S.board || 'normal';
+      D.text('BEST 10', 160, 8, 'm', { a: 'c', s: 2 }); D.text(bd.toUpperCase(), 160, 28, bd === 'arcade' ? 'p' : bd === 'easy' ? 'C' : 'n', { a: 'c' });
+      this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
+    }
+  },
+  // IRON ZEPPELIN in riveted steel letters: a dark outline, steel rows from white to gunmetal, a brass rule with rivets
+  logo(cx, y) {
+    const draw = (txt, s, yy, cols, ol) => {
+      const w = D.tw(txt, s), x = Math.round(cx - w / 2);
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [2, 2], [1, 2], [2, 1], [3, 3], [2, 3], [3, 2]]) D._t(txt, x + dx, yy + dy, ol || '1', s);
+      const g = D.g; cols.forEach((c, i) => { g.save(); g.beginPath(); g.rect(x - 2, yy + i * s * 7 / cols.length, w + 4, s * 7 / cols.length + 0.5); g.clip(); D._t(txt, x, yy, c, s); g.restore(); });
+      return [x, w];
+    };
+    const [x1, w1] = draw('IRON', 3, y - 40, ['7', '6', '8', '9'], '0');
+    const [x2, w2] = draw('ZEPPELIN', 4, y - 14, ['7', '6', '6', '8', '9', '2'], '0');
+    // rivets on the steel and the brass rule under it
+    for (let i = 0; i < 8; i++) D.px(x2 + 6 + i * 32, y - 12, 'E');
+    D.rect(x2 - 4, y + 18, w2 + 8, 3, '1'); D.rect(x2 - 3, y + 18, w2 + 6, 2, 'n'); D.rect(x2 - 3, y + 18, w2 + 6, 1, 'm');
+    for (let i = 0; i < w2 + 4; i += 10) D.px(x2 - 2 + i, y + 19, 'l');
+    const t = this.S ? this.S.t : 0, sx = ((t * 2) % 300) - 20; for (let k = 0; k < 4; k++) { const xx = x2 + sx + k; if (xx > x2 && xx < x2 + w2) D.px(xx, y - 13 + k * 2, '7'); }
+  },
+};
+BB.add(G);
+window.ZepGame = G;
+})();
