@@ -226,9 +226,11 @@ window.addEventListener('keydown', (e) => {
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') { ovMove(1); e.preventDefault(); }
     else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') { if (!e.repeat) ovGo(); e.preventDefault(); }
     else if ((e.code === 'Escape' || e.code === 'KeyP') && ovKind === 'pause') { resume(); e.preventDefault(); }
+    else if ((e.code === 'Escape' || e.code === 'KeyH') && ovKind === 'help') { if (!e.repeat) ovGo(); e.preventDefault(); }
     return;
   }
   if ((e.code === 'Escape' || e.code === 'KeyP') && running) { if (!e.repeat) togglePause(); e.preventDefault(); return; }
+  if (e.code === 'KeyH' && !e.repeat) { helpCard(); e.preventDefault(); return; }
   const k = KEYS[game.sys][e.code];
   if (k) { held.add(k); tapped.add(k); e.preventDefault(); }
 }, true);
@@ -405,16 +407,23 @@ function ovPaint() { document.querySelectorAll('#ov [data-k]').forEach((b) => b.
 function ovMove(d) { if (!ovItems.length) return; ovSel = (ovSel + d + ovItems.length) % ovItems.length; ovPaint(); }
 function ovGo() { const it = ovItems[ovSel]; if (!it) return; if (it.href) { const a = document.querySelector(`#ov [data-i="${ovSel}"]`); if (a) a.click(); return; } it.go(); }
 function ovClose() { ovKind = null; ovItems = []; $('ov').hidden = true; $('ov').innerHTML = ''; showHint(); }
-function ovRefresh() { if (ovKind === 'title') titleCard(); else if (ovKind === 'pause') pauseCard(); }
+function ovRefresh() { if (ovKind === 'title') titleCard(); else if (ovKind === 'pause') pauseCard(); else if (ovKind === 'help') helpCard(true); }
 const mi = (it, i, extra) => it.href ? `<a class="mi dl" data-k="${it.k}" data-i="${i}" href="${it.href}" download="${it.file}">${DL}${esc(it.label)}</a>` : `<button class="mi" data-k="${it.k}" data-i="${i}">${esc(it.label)}${extra || ''}</button>`;
 function keyRows() {
   const k = (s) => s.split(' ').map((x) => `<kbd>${x}</kbd>`).join('');
   const lbl = (b) => { const p = game.pad.find((q) => q[0] === b); return p ? T(p[1]) : ''; };
   let rows;
+  if (isTouch) {
+    const pb = (b) => `<kbd>${b.toUpperCase()}</kbd>`;
+    rows = [[T('move'), '<kbd>✚</kbd>']].concat(game.pad.map(([b, l]) => [T(l), pb(b)]), game.small.map(([b, l]) => [l.toUpperCase(), pb(T(l === 'start' ? 'start_' : l))]));
+    rows.push([T('menu'), '<kbd>❚❚</kbd>']);
+    return `<div class="keys"><b>${esc(T('keys'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div><p class="note">${esc(T('gamepad'))}</p>`;
+  }
   if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), k('Z Space')], ['B ' + lbl('b'), k('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')], ['X Y Z', k('Q W E')]];
   if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
   rows.push([T('menu'), k('Esc P')]);
+  rows.push([T('howto'), k('H')]);
   if (canFull) rows.push([T('fsKey'), k('F')]);
   return `<div class="keys"><b>${esc(T('keys'))} · ${esc(T('gamepad'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div>`;
 }
@@ -429,18 +438,32 @@ function titleCard(err) {
   const html = `<h2>${esc(titleOf(game))}</h2><p class="sys2">${esc(T(game.sys + 'Sys'))}</p>` +
     (err ? `<p class="err">${esc(err)}</p>` : '') +
     (ready ? items.map((it, i) => mi(it, i, it.sub ? `<small>${esc(it.sub)}</small>` : '')).join('') + `<p class="note">${esc(T('dlNote'))}</p>` : `<p class="note">${esc(avail[game.rom] === false ? T('notReady') : T('loading'))}</p>`) +
-    (!isTouch && (ready || avail[game.rom] !== false) ? keyRows() : '') +
     `<p class="note">${esc(T('batt'))}</p>`;
   ov('title', html, ready ? items : []);
 }
 function pauseCard() {
   const items = [{ k: 'resume', label: T('resume'), go: resume, def: true }];
+  const sv = GameSave.get(SAVE());
+  if (sv && sv.sys === game.sys && sv.state) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => { try { M.loadState(sv.state); runSid = sv.sid || runSid; } catch (e) {} resume(); } });
   if (!GameSave.phone()) items.push({ k: 'save', label: GameSave.tx('btn', lang), go: () => { if (saveNow()) GameSave.toast(null, lang); resume(); } });
   items.push({ k: 'reset', label: T('reset'), go: () => { M.reset(); resume(); } });
   items.push({ k: 'quit', label: T('quit'), go: quitAsk });
-  ov('pause', `<h2>${esc(T('pause'))}</h2>` + items.map((it, i) => mi(it, i)).join('') + (isTouch ? '' : keyRows()), items);
+  ov('pause', `<h2>${esc(T('pause'))}</h2>` + items.map((it, i) => mi(it, i, it.sub ? `<small>${esc(it.sub)}</small>` : '')).join(''), items);
 }
-function togglePause() { if (!running) return; if (paused) resume(); else pause(); }
+// the book button (こあ 2026-12-11「本のアイコンで操作方法」): the controls, over a frozen game
+let helpBack = null;
+function helpCard(refresh) {
+  if (!game) return;
+  if (!refresh) {
+    if (ovKind === 'help') { ovGo(); return; }
+    if (running && !paused) { paused = true; if (ac) ac.suspend().catch(() => {}); helpBack = 'run'; }
+    else helpBack = ovKind;
+  }
+  const close = () => { if (helpBack === 'run') resume(); else if (helpBack === 'pause') pauseCard(); else if (helpBack === 'start') { ovClose(); autoStart(); } else if (helpBack === 'title') titleCard(); else ovClose(); };
+  ov('help', `<h2>${esc(T('howto'))}</h2><p class="sys2">${esc(titleOf(game))} · ${esc(T(game.sys))}</p>` + keyRows() + mi({ k: 'close', label: T('close') }, 0), [{ k: 'close', label: T('close'), go: close, def: true }]);
+}
+$('btnHelp').onclick = (e) => { e.stopPropagation(); helpCard(); };
+function togglePause() { if (!running) return; if (ovKind === 'help') { pauseCard(); return; } if (paused) resume(); else pause(); }
 function pause() { if (!running || paused) return; paused = true; if (ac) ac.suspend().catch(() => {}); pauseCard(); }
 function resume() { paused = false; ovClose(); if (ac) { ac.resume().catch(() => {}); if (outNode) outNode.port.postMessage({ flush: 1 }); } last = performance.now(); }
 function quitAsk() {
@@ -455,7 +478,8 @@ function stopGame() {
   running = false; paused = false; held.clear(); touches.clear(); padUpdate();
   if (ac) ac.suspend().catch(() => {});
   document.body.classList.remove('playing'); $('btnPause').hidden = true; $('btnSave').hidden = true;
-  M = null; layout(); titleCard(); dctx.fillStyle = '#000'; dctx.fillRect(0, 0, disp.width, disp.height);
+  M = null; dctx.fillStyle = '#000'; dctx.fillRect(0, 0, disp.width, disp.height);
+  location.href = './';
 }
 $('btnPause').onclick = () => togglePause();
 $('btnSave').innerHTML = GameSave.icon;
@@ -494,18 +518,26 @@ function showHint() {
 window.addEventListener('blur', () => { if (running && !paused && !document.hasFocus()) pause(); });
 
 /* ---------------- boot the page ---------------- */
+// あそぶ goes straight into the game (こあ 2026-12-11「一発でゲームが出る」): carry on from an unfinished
+// session when there is one, otherwise power on. A saved game is loaded from the pause menu.
+function autoStart() {
+  if (ovKind && ovKind !== 'title') { helpBack = 'start'; return; }
+  const au = GameSave.get(AUTO());
+  boot(au && au.sys === game.sys && au.state ? au : null);
+}
 syncOpts();
 if (game) {
   document.body.classList.remove('lobby');
   $('lobby').hidden = true; $('play').hidden = false;
   $('home').href = './';
   $('optRa').hidden = false;
+  $('btnHelp').hidden = false;
   buildPad(); layout();
   audioInit();
   titleCard();
   checkRom(game).then((ok) => {
     if (!ok) { titleCard(); return; }
-    return fetch(game.rom).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { romBytes = new Uint8Array(b); if (ovKind === 'title') titleCard(); });
+    return fetch(game.rom).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { romBytes = new Uint8Array(b); autoStart(); });
   }).catch((e) => titleCard(T('err') + ' (' + e.message + ')'));
 } else {
   $('optRa').hidden = true; $('optScan').hidden = true;
