@@ -255,5 +255,22 @@ function spray() {
   return svg(160, 200, `${b}${foam(70, 92, 20)}${foam(92, 108, 16)}${foam(56, 116, 14)}${canG(80, 150, 0.9, -14)}`);
 }
 
-window.FIZZ_ART = { OL, pip, can, plonk, boing, whirr, spout, bulk, vendo, chiller, grinder, baron, cap, gold, heart, lever, button, spray, bubbleSvg: (r) => svg(r * 2 + 6, r * 2 + 6, bubble(r + 3, r + 3, r)) };
+/* ---------- a fizzed Flatbot: blown up into a pink balloon on a string, its neighbour bursting in a star ---------- */
+function balloon() {
+  const B = '#ff8fb8', B2 = '#e8507e';
+  const bot = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M0 58q-6 16 4 30t-2 30" fill="none" stroke="${OL}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-7 52h14l-4 8h-6z" fill="${B2}" ${sw(3)}/>
+    ${shaded(ell(0, 0, 58, 54), B, B2, ell(18, 22, 58, 50), { w: 4.5, hi: ell(-26, -26, 16, 10), hiA: 0.85 })}
+    ${visor(-38, -16, 76, 26, 0)}
+    <path d="M-40 26q8 6 16 0M24 26q8 6 16 0" stroke="${OL}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M30 -48V-62" stroke="${OL}" stroke-width="4"/><circle cx="30" cy="-64" r="6" fill="#ff4d6d" ${sw(3)}/></g>`;
+  const star = (x, y, r) => { let d = ''; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr = i % 2 ? r * 0.55 : r; d += (i ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); } return d + 'Z'; };
+  return svg(220, 200, `
+    <path d="${star(160, 70, 54)}" fill="#ffd23f" ${sw(4)}/><path d="${star(160, 70, 32)}" fill="#fff"/>
+    ${foam(126, 46, 9)}${foam(196, 96, 8)}${foam(186, 30, 7)}${bubble(206, 58, 6)}${bubble(136, 112, 5)}
+    ${bot(78, 86, 0.95)}
+    <path d="M150 66l8 -8M166 82l10 -2M158 86l-2 10" stroke="${OL}" stroke-width="3.5" stroke-linecap="round"/>`);
+}
+window.FIZZ_ART = { OL, balloon, pip, can, plonk, boing, whirr, spout, bulk, vendo, chiller, grinder, baron, cap, gold, heart, lever, button, spray, bubbleSvg: (r) => svg(r * 2 + 6, r * 2 + 6, bubble(r + 3, r + 3, r)) };
 })();
