@@ -1048,7 +1048,7 @@ function pgnText() {   // PGN export: Seven Tag Roster (+ SetUp / FEN for a set-
   const q = v => String(v == null ? '' : v).replace(/["\\]/g, '');
   const wn = net && net.game ? net.game.wn : settings.mode === 'ai' ? (humanColor === P1 ? 'You' : 'AI Lv.' + settings.level) : (pgnName(P1) || '?');
   const bn = net && net.game ? net.game.bn : settings.mode === 'ai' ? (humanColor === P2 ? 'You' : 'AI Lv.' + settings.level) : (pgnName(P2) || '?');
-  return `[Event "${net ? 'World Board Game Atlas online' : 'World Board Game Atlas'}"]\n[Site "core-calmdust.github.io/aicoding/chess"]\n[Date "${date}"]\n[Round "-"]\n[White "${q(wn)}"]\n[Black "${q(bn)}"]\n[Result "${res}"]\n${startFen ? `[SetUp "1"]\n[FEN "${startFen}"]\n` : ''}\n${RecordExport.lines(tk)}\n`;
+  return `[Event "${net ? 'World Board Game Atlas online' : 'World Board Game Atlas'}"]\n[Site "core-calmdust.github.io/aicoding/board/chess"]\n[Date "${date}"]\n[Round "-"]\n[White "${q(wn)}"]\n[Black "${q(bn)}"]\n[Result "${res}"]\n${startFen ? `[SetUp "1"]\n[FEN "${startFen}"]\n` : ''}\n${RecordExport.lines(tk)}\n`;
 }
 function pgnName(p) { try { return playerName(p); } catch (e) { return ''; } }
 $('#btnCopy').onclick = async () => {

@@ -2001,7 +2001,7 @@ function pzMigrate(pr) {
   return pr;
 }
 // puzzles replaced on 2026-11-04 (tools/audit_puzzles.js: the material won was lost right back): PUZZLES.old["id-j"] keeps
-// the previous puzzle of the slot (as chess/ since 2026-10-21). A player who already has a record for the slot keeps the
+// the previous puzzle of the slot (as board/chess/ since 2026-10-21). A player who already has a record for the slot keeps the
 // old puzzle; records of the new one go to "id-j~2". The daily puzzle keeps the old one for dates up to PUZZLES.cut.
 function pzSlot(T, j, pr, date) {
   const k = pzKey(T.id, j), o = PUZZLES.old && PUZZLES.old[k];

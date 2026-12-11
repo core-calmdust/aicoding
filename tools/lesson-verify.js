@@ -3636,8 +3636,8 @@ function openLines(opt) {
     cross('xiangqi', L); }
   return out;
 }
-// (2026-11-24 第2期・担当B) chess openings (chess/openings.json, chess/open): the problems of set.drill (picked by chess/tools/op_curate.js
-// from the pool of positions of strong games, cand: [uci, games]), each against the rules (chess/engine.js), the site's engine (chess/tools/
+// (2026-11-24 第2期・担当B) chess openings (board/chess/openings.json, chess/open): the problems of set.drill (picked by board/chess/tools/op_curate.js
+// from the pool of positions of strong games, cand: [uci, games]), each against the rules (board/chess/engine.js), the site's engine (board/chess/tools/
 // wasm.js analyze, node-limited = deterministic) and the stored game counts: ① the answer is the most played move, legal, within 40 of the
 // engine's best; ② played 30 times or more, the second move 36% of it or less (= 12 points or less in the 2D problemPoints and the 3D
 // CHESS.points, so no other move is right or "close"); ③ 3+ legal moves, 2+ other moves played, 2+ other moves within 80 of the best (a
@@ -3652,18 +3652,18 @@ function openLines(opt) {
 // ⑨ the 2D and the 3D score alike, and a move that is not right does not move on by itself in the 2D.
 let chW = null;
 function chessOpenCtx(OP) {
-  const fs = require('fs'), vm = require('vm'), E = require(path.join(ROOT, 'chess/engine.js'));
-  if (!chW) chW = require(path.join(ROOT, 'chess/tools/wasm.js'));
+  const fs = require('fs'), vm = require('vm'), E = require(path.join(ROOT, 'board/chess/engine.js'));
+  if (!chW) chW = require(path.join(ROOT, 'board/chess/tools/wasm.js'));
   const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const pre = src.slice(src.indexOf('  const shSeed = '), src.indexOf('  const shPerm = ')) + src.slice(src.indexOf('  const shPerm = '), src.indexOf('\n', src.indexOf('  const shPerm = ')));
   const X = vm.runInNewContext(pre + '\n' + src.slice(src.indexOf('  const CHJ_OP = {'), src.indexOf('  function chHits(')) + '\n;({ chFacts, chKind, chOpJa, chOpVoice, chStepNotesJa, CHJ_OP, CH_PN, CH_VAL, chBoard, chAtt, chMove })', { console });
-  OP = OP || JSON.parse(fs.readFileSync(path.join(ROOT, 'chess/openings.json'), 'utf8'));
+  OP = OP || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/chess/openings.json'), 'utf8'));
   const brd = fen => { const b = Array(64).fill('.'); String(fen).split(' ')[0].split('/').forEach((row, ri) => { let f = 0; for (const ch of row) { if (/\d/.test(ch)) f += +ch; else { b[(7 - ri) * 8 + f] = ch; f++; } } }); return b.join(''); };
   const swap = b => { let o = ''; for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) { const c = b[r * 8 + f]; o += c === '.' ? c : c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase(); } return o; };
   const dist = (a, b) => { let n = 0; for (let i = 0; i < 64; i++) if (a[i] !== b[i]) n++; return n; };
   const key = fen => fen.split(' ').slice(0, 3).join(' ');   // (the en passant square is written differently by the pool and the engine)
   // the fixed pool: lessons, warm-ups, puzzles and every position of every study line (追1)
-  const fixed = [], LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'chess/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'chess/puzzles.json'), 'utf8'));
+  const fixed = [], LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/chess/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/chess/puzzles.json'), 'utf8'));
   LS.steps.forEach(st => { (st.problems || []).forEach((q, j) => q.fen && fixed.push([`lesson ${st.id} ${j + 1}`, brd(q.fen)])); (st.ramp || []).forEach((q, j) => q.fen && fixed.push([`warm-up ${st.id} ${j + 1}`, brd(q.fen)])); if (st.diagram && st.diagram.fen) fixed.push([`lesson ${st.id} diagram`, brd(st.diagram.fen)]); });
   (PZ.levels || []).forEach(l => (l.puzzles || []).forEach((q, j) => fixed.push([`puzzle ${l.n} ${j + 1}`, brd(q.fen)])));
   Object.entries(PZ.old || {}).forEach(([k, q]) => fixed.push([`puzzle old ${k}`, brd(q.fen)]));
@@ -3680,7 +3680,7 @@ function chessOpenCtx(OP) {
   return { E, X, OP, brd, swap, dist, key, fixed, lineFens, reach, ana: {} };
 }
 const chessOpenD = P => { const f = P.fen.split(' '); return (+f[5] - 1) * 2 + (f[1] === 'b' ? 1 : 0) + 20 * ((P.cand[1] || [0, 0])[1] / P.cand[0][1]); };
-const chPts = (P, u) => { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; };   // (= chess/app.js problemPoints, the 3D CHESS.points)
+const chPts = (P, u) => { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; };   // (= board/chess/app.js problemPoints, the 3D CHESS.points)
 function chessOpenProblem(ctx, s, P, j, opt) {
   const { E, X } = ctx, out = [], a = m => out.push(m), A = (P.cand[0] || [])[0], pos = E.Pos.fromFEN(P.fen), L = pos.legal(), U = new Set(L.map(m => pos.uci(m)));
   // ①
@@ -3777,9 +3777,9 @@ function chessOpenSet(ctx, s, drill, picks) {
 }
 function chessOpen() {
   const fs = require('fs'), out = [], ctx = chessOpenCtx();
-  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'chess/app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/chess/app.js'), 'utf8');
   // ⑨ the same points in both; ⑥ the drill's order in both; 追3 a move that is not right does not go on by itself in the 2D
-  if (!app.includes('if (P._freq) { if (P._acc && P._acc.has(m)) return 20; const c = P._freq.get(m) || 0, top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }')) out.push({ step: '-', q: 0, msg: '⑨ chess/app.js problemPoints (freq) changed' });
+  if (!app.includes('if (P._freq) { if (P._acc && P._acc.has(m)) return 20; const c = P._freq.get(m) || 0, top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }')) out.push({ step: '-', q: 0, msg: '⑨ board/chess/app.js problemPoints (freq) changed' });
   if (!src.includes('if (P.cand) { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }')) out.push({ step: '-', q: 0, msg: '⑨ the 3D CHESS.points (cand) changed' });
   if (!app.includes('const pool = g.drill ? shuffle(g.drill.slice()).slice(0, 5).sort((a, b) => g.drill.indexOf(a) - g.drill.indexOf(b)).map(i => g.problems[i])')) out.push({ step: '-', q: 0, msg: '⑥ the 2D practice does not keep the drill order' });
   if (!src.includes('const probs = s.drill ? shuffle(s.drill.slice()).slice(0, 5).sort((a, b) => s.drill.indexOf(a) - s.drill.indexOf(b)).map(i => s.problems[i])')) out.push({ step: '-', q: 0, msg: '⑥ the 3D practice does not keep the drill order' });
@@ -4310,7 +4310,7 @@ function dupkey89() {
 // right first moves (the shortest route) are a third of the piece's moves at most (before: the pawn 1 of 2, the king / knight 2 of 3 …)
 function chessDrill(opt) {
   const fs = require('fs'), vm = require('vm'), src = (opt && opt.src) || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
-  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'chess/lessons.json'), 'utf8')), out = [];
+  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/chess/lessons.json'), 'utf8')), out = [];
   const a = src.indexOf('  const CDQ = {'), f = src.indexOf('  function chDrillQs('), b = src.indexOf('\n  }\n', f) + 4;
   if (a < 0 || f < 0) return [{ step: '-', q: 0, msg: 'chDrillQs not found' }];
   const code = src.slice(a, b) + '\n;({ chDrillQs })';

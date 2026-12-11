@@ -15,7 +15,7 @@
 | リバーシ | reversi/tools/fun.js | 60（新問は70以上） | 182/1000（残り53） |
 | 四目並べ | board/connect4/tools/fun.js | 70 | 85/306 |
 | マンカラ | board/mancala/tools/fun.js | 70 | 193（残り47） |
-| チェス | chess/tools/fun.js | 70 | 83/445 |
+| チェス | board/chess/tools/fun.js | 70 | 83/445 |
 | 将棋（詰将棋） | shogi/tools/fun.js（検証 tools/tsume/solve.js） | 70 | 47（残り90：主に9手以上。実戦詰将棋は対象外） |
 | アマゾンズ | board/amazons/tools/fun.js（2026-11-11、版2で全問入れ替え。同日 w2・w3・t2 を作り直し、t3・d2 を追加） | 70 | 163（w2・w3・t2・t3・e3 各30、d2 13） |
 | アルケルケ | board/alquerque/tools/fun.js（2026-11-14 新設。生成 gen_puzzles.js が採用時に使う） | 70 | 新規 240（8テーマ×30） |

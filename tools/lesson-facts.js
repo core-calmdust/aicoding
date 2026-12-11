@@ -620,12 +620,12 @@ const CHECKS = {
     require('./lesson-verify.js').checkersOpen().forEach(fa => bad(G, fa.step, `q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-23 lesson loop) the chess lessons ('chess', key = the step's id): every answer and every listed move is legal, and what
-  // ナイトン says about the answer (atlas/lessons3d.js chLsF → chLsJa) holds on the engine's board (chess/engine.js): a check gives check,
+  // ナイトン says about the answer (atlas/lessons3d.js chLsF → chLsJa) holds on the engine's board (board/chess/engine.js): a check gives check,
   // a mate mates (and is a check — not a stalemate), the 2-move mate is mate in 2 against every reply, a capture takes the piece named
   // and, when the words say it is not defended, nothing takes back; a piece led to safety cannot be taken; a pin / skewer's two pieces
   // stand on the line; a fork hits the two pieces named; the check escaped by taking takes the checking piece.
   chess() {
-    const E = require(path.join(ROOT, 'chess/engine.js')), LS = J('chess/lessons.json'), G = 'chess', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/chess/engine.js')), LS = J('board/chess/lessons.json'), G = 'chess', vm = require('vm');
     // 追72 (2026-11-25 担当A): the 3D ★ drill problems (chDrillQs, seeded) — the right first moves a third of the moves at most: tools/lesson-verify.js chessDrill
     require('./lesson-verify.js').chessDrill().forEach(fa => bad(G, fa.step, fa.msg));
     // (2026-11-26 第2期 担当A) b_check・b_escape・b_mate・b_special: the strict ①〜⑧ — tools/lesson-verify-chbasic.js
@@ -673,9 +673,9 @@ const CHECKS = {
   // (2026-11-22 lesson loop) the chess openings ('chess/open', key = the opening's id): every line replays legally from the start, every
   // practice position's stored moves are legal, and what the 3D guide says about a move (atlas/lessons3d.js chFacts → chKind: castling,
   // taking / taking back, a pin, a pawn chasing a piece, a piece leaving its first square, the piece a wrong move leaves to be taken)
-  // is re-checked on the engine's board (chess/engine.js), for each move of the line and each practice answer.
+  // is re-checked on the engine's board (board/chess/engine.js), for each move of the line and each practice answer.
   'chess/open'() {
-    const E = require(path.join(ROOT, 'chess/engine.js')), OP = J('chess/openings.json'), G = 'chess/open', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/chess/engine.js')), OP = J('board/chess/openings.json'), G = 'chess/open', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('  const CH_PN = '), b = src.indexOf('  const chF = ');
     const X = vm.runInNewContext(src.slice(a, b) + '\n;({ chFacts, chKind, CH_PN })', {});
     const NAME = { 1: 'ポーン', 2: 'ナイト', 3: 'ビショップ', 4: 'ルーク', 5: 'クイーン', 6: 'キング' }, VAL = { 1: 1, 2: 3, 3: 3, 4: 5, 5: 9, 6: 100 };
@@ -708,7 +708,7 @@ const CHECKS = {
         if (P.n && C.reduce((t, x) => t + x[1], 0) > P.n) bad(G, id, `${w}: the moves' games add up past n`);
         for (let k = 1; k < C.length; k++) if (C[k][1] > C[k - 1][1]) bad(G, id, `${w}: the most played move is not first`); });
     });
-    // (2026-11-24 第2期・担当B) the strict ①〜⑨ of the drills (openings.json drill, chess/tools/op_curate.js) — tools/lesson-verify.js chessOpen
+    // (2026-11-24 第2期・担当B) the strict ①〜⑨ of the drills (openings.json drill, board/chess/tools/op_curate.js) — tools/lesson-verify.js chessOpen
     require('./lesson-verify.js').chessOpen().forEach(fa => bad(G, fa.step, `q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-23 第2期) dots & boxes: the strict ①〜⑧ of the verified lessons (DT_DONE) with the exact solver — tools/lesson-verify.js dots

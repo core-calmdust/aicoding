@@ -4,7 +4,7 @@
 
 ## Mac で回す（一晩〜）
 ```sh
-cd ~/Documents/GitHub/aicoding/chess && git pull
+cd ~/Documents/GitHub/aicoding/board/chess && git pull
 caffeinate -i python3 tools/spsa/spsa.py run --pairs 30000 --ms 80 2>&1 | tee nnwork/spsa.log
 ```
 - 1手80ミリ秒（ネイティブ）。1組2局を、CPU のコア数−1 の並列で回す（`--workers` で変えられる）。M4 Pro で 1時間に約2,500組、3万組で約12時間の見込み。

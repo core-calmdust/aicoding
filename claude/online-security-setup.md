@@ -10,7 +10,7 @@
 
 | 統合先のプロジェクト | ルートのゲーム | 節に入るゲーム | 貼り付けるルール |
 |---|---|---|---|
-| `shogi-multiplay` | 将棋 | チェス `chess/`・シャンチー `board/xiangqi/`・チャンギ `board/janggi/` | `shogi/database.rules.json` |
+| `shogi-multiplay` | 将棋 | チェス `board/chess/`・シャンチー `board/xiangqi/`・チャンギ `board/janggi/` | `shogi/database.rules.json` |
 | `reversi-multiplay` | リバーシ | 囲碁 `board/go/`・五目並べ `board/gomoku/`・ヘックス `board/hex/` | `reversi/database.rules.json` |
 | `checkers-multiplay` | チェッカー | ウゴルキ `board/ugolki/`・ファノロナ `board/fanorona/`・アルケルケ `alq/` | `checkers/database.rules.json` |
 | `tafl-multiplay`（表示名 **Tafl-Agon-Group**、2026-11-19 改名。プロジェクトIDは変わらない） | タフル | アゴン `board/agon/`・ラトルンクロルム `board/latrunculi/`・狐とガチョウ `board/foxgeese/`（2026-11-19 追加、もとのプロジェクトはないので公開までは「準備中」。これで満員） | `tafl/database.rules.json` |

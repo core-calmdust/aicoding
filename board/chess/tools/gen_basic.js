@@ -4,7 +4,7 @@
 //   spec: white pieces besides the king / black pieces besides the king, e.g. "R,N/p" ; the first white piece moves (b_check, b_mate)
 'use strict';
 const path = require('path');
-const V = require(path.join(__dirname, '../../tools/lesson-verify-chbasic.js'));
+const V = require(path.join(__dirname, '../../../tools/lesson-verify-chbasic.js'));
 const Lb = V.lib(), { E } = Lb;
 const [sid, spec, cnt = '5', seed0 = '1'] = process.argv.slice(2);
 let seed = +seed0 >>> 0 || 1; const rnd = n => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed % n; };

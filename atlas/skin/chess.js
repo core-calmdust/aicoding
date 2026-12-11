@@ -1,5 +1,5 @@
 /* =====================================================================
-   Chess — portal skin (chess/?skin=atlas)
+   Chess — portal skin (board/chess/?skin=atlas)
    The full chess page keeps every feature (AI, rated, lessons, puzzles,
    openings, review, online play with the 2D version, chat…). This file:
      • draws the luxury lacquered board with the 3D table; the camera is aligned
@@ -28,7 +28,7 @@
     skip: 'squares|\\.pc|\\.hl|\\.dot|fxsvg|hintlbl|reserve|\\.cp|promo|frame',
     start(lv, side, mode) {
       if (typeof openNewDialog !== 'function' || typeof draft !== 'object' || typeof segSync !== 'function' || !document.getElementById('btnStart')) return null;
-      // the portal's card / 「あそぶ」 sheet: straight to the puzzles / lessons / openings / a rated game (chess/app.js AtlasDeep)
+      // the portal's card / 「あそぶ」 sheet: straight to the puzzles / lessons / openings / a rated game (board/chess/app.js AtlasDeep)
       if (/^(puzzle|lesson|online)$/.test(mode)) { if (!window.AtlasDeep) return null; const q = new URLSearchParams(location.search); return AtlasDeep(mode, q.get('sub'), q.get('tc')); }
       openNewDialog();
       draft.mode = mode === 'rated' || mode === 'pvp' ? mode : 'ai';

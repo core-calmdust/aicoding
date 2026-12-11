@@ -3,7 +3,7 @@
 //   json: { "b_check": ["fen", ...], ... } — the answer is worked out from the board (the checks / the mate / the engine's best)
 'use strict';
 const fs = require('fs'), path = require('path');
-const V = require(path.join(__dirname, '../../tools/lesson-verify-chbasic.js')), Lb = V.lib(), W = require('./wasm.js');
+const V = require(path.join(__dirname, '../../../tools/lesson-verify-chbasic.js')), Lb = V.lib(), W = require('./wasm.js');
 const file = path.join(__dirname, '../lessons.json'); let src = fs.readFileSync(file, 'utf8'); const LS = JSON.parse(src);
 const pick = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 for (const [sid, fens] of Object.entries(pick)) {

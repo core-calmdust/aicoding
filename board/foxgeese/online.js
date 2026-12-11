@@ -96,7 +96,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
 
   function firebaseDB() {
     const f = firebase.database();
-    // a game sharing its Firebase project with others keeps everything under its own node (window.FIREBASE_ROOT, e.g. 'chess/'):
+    // a game sharing its Firebase project with others keeps everything under its own node (window.FIREBASE_ROOT, e.g. 'board/chess/'):
     // rooms, players, ratings, chat and sync never mix with the other games of that database
     const ROOT = window.FIREBASE_ROOT || '', at = p => ROOT + p;
     let offset = 0;

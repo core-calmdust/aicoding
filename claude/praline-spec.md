@@ -88,7 +88,7 @@ wasm の αβ エンジン（`engine_mt.wasm`、`-DMT`）の**仕事を分ける
 | ファノロナ（`board/fanorona/`、アルケルケも 2026-11-14 から） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
 | リバーシ（`reversi/`） | C（wasm）＋JS | **YBW**（中盤は深さ5、読み切りは12マス）＋10スレッドより先は Lazy SMP（2026-11-13、v5。busy marks は入れたが効かず既定でなし）。v6（同日）：表で ALL 節と分かる中盤の節（残り深さ7以上）は最初の手を待たずに分ける | mtengine・**praline（2026-11-13、分割点256個・`PL_NO_VALS`・`PL_MT_SPLIT`）**・proset・ponder |
 | 将棋（`shogi/`） | C（wasm、NNUE） | **YBW**（4）＋busy marks＋10スレッドより先は Lazy SMP（`YBW_MAX`） | mtengine・**praline（移行済み、`PL_VAL` double・読み筋・`PL_IDLE_HOOK`）**・proset・ponder |
-| チェス（`chess/`） | C（wasm、NNUE） | **YBW**（6、予想カット節も）＋busy marks＋10スレッドより先は Lazy SMP（2026-11-12、v3。前は YBW 1＋Lazy SMP） | mtengine・**praline（移行済み、読み筋・カットの印・`PL_MT_SPLIT`）**・proset・ponder |
+| チェス（`board/chess/`） | C（wasm、NNUE） | **YBW**（6、予想カット節も）＋busy marks＋10スレッドより先は Lazy SMP（2026-11-12、v3。前は YBW 1＋Lazy SMP） | mtengine・**praline（移行済み、読み筋・カットの印・`PL_MT_SPLIT`）**・proset・ponder |
 | 五目並べ（`board/gomoku/`） | **C（wasm、2026-11-12）**：盤の形・禁手・VCF/VCT・αβ・評価ネットごと `core.c`（`core_simd.wasm`／`core.wasm`、スレッドは `core_mt.wasm`）。JS は予備（`?nowasm`） | **YBW**（4、読み筋の節は2）＋busy marks、解析は候補手を分割点に | mtengine・**praline（2026-11-12）**・proset |
 | 囲碁（`board/go/`）・ヘックス（`board/hex/`） | C（wasm） | 共有木 MCTS（virtual loss） | mtengine・proset |
 | アマゾンズ（`board/amazons/`） | C（wasm、αβ の探索ごと core.c、2026-11-11） | αβ は **YBW**（3）＋busy marks、Lv.19〜23 は共有木 MCTS（同じ `core_mt.wasm`、補助は両方を待つ）。分離できないページは mtsplit の非共有 | mtengine・**praline（2026-11-11）**・proset（mtsplit は非共有だけ）。MCTS は評価 v2（2026-11-14、`ev_set`、重みだけ）→ 2026-11-15 から v3（閉じた盤で陣地 t1 を重く）と、最後の手を「訪問が最多の半分以上の手のうち値が最良」に（core.c `P_FIN`）。αβ は Lv.13〜15 だけ v2、ほかは従来の評価。Lv.16〜18 は評価数で決める1スレッドの MCTS（2026-11-14 のレベルの測り直し） |
@@ -229,7 +229,7 @@ JavaScript エンジンは `shared/mtsplit.js`（＋`mttt.js`）、独立な仕�
 | チェス | 前（YBW 1＋Lazy） | ×1.43 | ×1.89 | ×2.60 | ×2.46 | ×2.56 | ×2.68 |
 | チェス | **v3** | ×1.49 | ×2.09 | ×2.76 | ×2.94 | ×2.59 | ×2.89 |
 
-  - 全部 YBW の深さ 4・5・7、カット節で分けない形なども試したが、どれも 8スレッド ×2.4〜2.9 で揺れの近く。チェスは余分な局面（8スレッドで 2.2〜2.5倍）が大きく、将棋ほど YBW で伸びない。Mac の `chess/bench.html` と `?ybw=1`・`?ybw=0` で並べて決める（chess/MODEL_CARD.md「マルチスレッド v3」）。
+  - 全部 YBW の深さ 4・5・7、カット節で分けない形なども試したが、どれも 8スレッド ×2.4〜2.9 で揺れの近く。チェスは余分な局面（8スレッドで 2.2〜2.5倍）が大きく、将棋ほど YBW で伸びない。Mac の `board/chess/bench.html` と `?ybw=1`・`?ybw=0` で並べて決める（board/chess/MODEL_CARD.md「マルチスレッド v3」）。
 
 ### 移行の判断と次の候補
 - **将棋（第3段で移行済み）**：読み筋を分割点経由で戻す（`pvTable` の写し）・継続履歴の共有・`YBW_MAX`（10スレッドより先の補助は Lazy SMP：`lazyRun`・`gRootSeq`・`gRootP`）がある。Praline に「手が alpha を上げたときのつなぎ（読み筋）」と「Lazy の補助の上限 `YBW_MAX`」（`mt_idle` の入口で `threadId >= ybwMax` なら Lazy の根の読みへ、`mtCheck` で主の根の更新を見る）を足してから移す。将棋の移行と同時に、将棋の12局面で全一致を確かめて入れる（使うゲームのない共通コードは先に入れない）。

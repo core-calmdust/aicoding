@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   const Q = new URLSearchParams(location.search), MOCK = Q.has('mock');
-  const SEC = '../shared/onlinesec.js?v=2l14as1sh1';
+  const SEC = '../shared/onlinesec.js?v=2l14as1sh1m';
   // per game: the online module's global, its files (as the game's index.html loads them), the variants (record v) with the
   // clock of each (online.js TC, ms), the default, and the table's board size / 種目 code for each variant (the adapter's size)
   const T = (main, inc) => ({ main, inc });

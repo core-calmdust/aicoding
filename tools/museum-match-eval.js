@@ -1,5 +1,5 @@
 // 博物館「名局選」の形勢（2026-11-27 ユーザー: 形勢評価が出るといい）: every position of every game is read by the site's own engine
-// (chess/engine.js's JS search; shogi, xiangqi, go and checkers: their WebAssembly engines with the nets, as the pages' workers load them;
+// (board/chess/engine.js's JS search; shogi, xiangqi, go and checkers: their WebAssembly engines with the nets, as the pages' workers load them;
 // reversi: reversi/engine.js with its weights and book) and kept as the first side's chance of winning, 0–100
 // (White / 先手 / Red / Black in go), in atlas/museum/match-eval.js — window.MATCH_EVAL = { <game id>: { e: 'chess-hce' | 'shogi-nnue' | 'xiangqi-nnue' | 'go-net' | 'reversi-pattern' | 'checkers-nnue', ms, w: [ply 0 … n] } }.
 // Run: node tools/museum-match-eval.js [ms per position, default 600] [game ids…]   (games already there are kept; name ids to redo them)
@@ -12,7 +12,7 @@ const M = window.AtlasMatch, out = path.join(root, 'atlas/museum/match-eval.js')
 const prev = (() => { const w = {}; try { new Function('window', fs.readFileSync(out, 'utf8'))(w); } catch (e) {} return w.MATCH_EVAL || {}; })();
 const pct = x => Math.max(0, Math.min(100, Math.round(x * 100)));
 // the engines' scores (from the side to move) → the first side's chance, the usual logistic fits (chess: lichess's; shogi: 600 units ≈ ×e)
-const CH = require(path.join(root, 'chess/engine.js'));
+const CH = require(path.join(root, 'board/chess/engine.js'));
 const chessW = (cp, white) => { const v = white ? cp : -cp; if (Math.abs(v) > CH.MATET) return v > 0 ? 1 : 0; return 1 / (1 + Math.exp(-0.00368208 * v)); };
 // shogi (2026-11-27): the page's WebAssembly search with its NNUE (engine_simd_s1280.wasm + nnue-s1280.bin.gz, search v6), loaded as
 // the worker does (shogi/engine.js); the JS search cannot read that net. Scores from the side to move, sigmoid(v / 600) (MODEL_CARD.md).

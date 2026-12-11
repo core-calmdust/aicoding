@@ -15,11 +15,11 @@
 2. 準備（最初の1回、下の「1. 準備」）：`brew install zstd stockfish`、Python の仮想環境に `torch numpy`
 3. ターミナルで実行（一晩〜1日、途中で止めても同じコマンドで再開）：
    ```sh
-   cd /Users/core_tan/Documents/GitHub/aicoding/chess
+   cd /Users/core_tan/Documents/GitHub/aicoding/board/chess
    source ~/chess-nnue-venv/bin/activate
    caffeinate -i bash tools/nnue/run.sh
    ```
-4. 終わったら `~/chess-nnue-work/` の **`nnue-candidate.bin.gz`・`log.txt`・`net.bin.log`** の3つを、Claude のチャットに添付するか、`chess/tools/nnue/results/` にコピーして GitHub Desktop で新しいブランチにコミット・Push（下の「5. 送ってほしいもの」。Hugging Face には上げない）
+4. 終わったら `~/chess-nnue-work/` の **`nnue-candidate.bin.gz`・`log.txt`・`net.bin.log`** の3つを、Claude のチャットに添付するか、`board/chess/tools/nnue/results/` にコピーして GitHub Desktop で新しいブランチにコミット・Push（下の「5. 送ってほしいもの」。Hugging Face には上げない）
 5. Claude に「チェスの NNUE 候補を送った」と伝える（ブランチで送ったときはブランチ名も）
 
 ---
@@ -58,7 +58,7 @@ python3 -c "import torch; print(torch.backends.mps.is_available())"   # True な
 GitHub Desktop で main を Pull してから：
 
 ```sh
-cd /Users/core_tan/Documents/GitHub/aicoding/chess
+cd /Users/core_tan/Documents/GitHub/aicoding/board/chess
 source ~/chess-nnue-venv/bin/activate
 caffeinate -i bash tools/nnue/run.sh
 ```
@@ -116,9 +116,9 @@ caffeinate -i bash tools/nnue/run.sh
 **B. GitHub Desktop で新しいブランチに入れる**：
 
 ```sh
-mkdir -p /Users/core_tan/Documents/GitHub/aicoding/chess/tools/nnue/results
+mkdir -p /Users/core_tan/Documents/GitHub/aicoding/board/chess/tools/nnue/results
 cp ~/chess-nnue-work/nnue-candidate.bin.gz ~/chess-nnue-work/log.txt ~/chess-nnue-work/net.bin.log \
-   /Users/core_tan/Documents/GitHub/aicoding/chess/tools/nnue/results/
+   /Users/core_tan/Documents/GitHub/aicoding/board/chess/tools/nnue/results/
 ```
 
 GitHub Desktop に3つのファイルが出るので、**Current Branch → New Branch**（例：`chess-nnue-results`）→ Summary に「chess: NNUE candidate」と書いて **Commit → Publish branch（Push）**。
@@ -135,7 +135,7 @@ M2 で自己対局のデータだけ作り、M4 Pro / Mac mini の学習に足�
 
 ```sh
 # M2
-cd /Users/core_tan/Documents/GitHub/aicoding/chess
+cd /Users/core_tan/Documents/GitHub/aicoding/board/chess
 LICHESS=0 SEEDBASE=1 ONLY=data caffeinate -i bash tools/nnue/run.sh     # ~/chess-nnue-work/sp/t-*.bin（教師なしなら d-*.bin）ができる
 # それを AirDrop などで学習する Mac の ~/chess-m2/ に置いて
 EXTRA_DATA="$(ls ~/chess-m2/*.bin | tr '\n' ' ')" caffeinate -i bash tools/nnue/run.sh
@@ -163,7 +163,7 @@ $W/nntool bench a.bin data.bin 24 200000                    # 速さ（同じ探
 
 ## 8. より大きなネットにする場合（512 は試し済み：差なし → 384 のまま）
 
-**結果（2026-11-09）：同じデータで中間層 512 を学習して比べたところ、同じ持ち時間では v2（384）と差がありませんでした**（v2 との直接対局 1手0.1秒 280局：+90 −94 =96、Elo −5（−38 .. +28））。valid は 0.013520 → 0.013105 と下がり、v1 との対局では局面数で約 +27 上でしたが、ブラウザ（wasm SIMD）で約3%遅くなる分と相殺されました。サイトは 384 のままです（詳しくは `chess/MODEL_CARD.md` の「中間層 512 の試し」、ログは `tools/nnue/results/log-h512.txt`・`net-h512.bin.log`）。**中間層をさらに広げる（768 など）より、下の「さらに先」の king buckets を先に試す方が見込みがあります。**
+**結果（2026-11-09）：同じデータで中間層 512 を学習して比べたところ、同じ持ち時間では v2（384）と差がありませんでした**（v2 との直接対局 1手0.1秒 280局：+90 −94 =96、Elo −5（−38 .. +28））。valid は 0.013520 → 0.013105 と下がり、v1 との対局では局面数で約 +27 上でしたが、ブラウザ（wasm SIMD）で約3%遅くなる分と相殺されました。サイトは 384 のままです（詳しくは `board/chess/MODEL_CARD.md` の「中間層 512 の試し」、ログは `tools/nnue/results/log-h512.txt`・`net-h512.bin.log`）。**中間層をさらに広げる（768 など）より、下の「さらに先」の king buckets を先に試す方が見込みがあります。**
 
 以下は試す前に書いた見込みと手順です（768 などを試すときにも同じ手順が使えます）。
 
@@ -179,7 +179,7 @@ $W/nntool bench a.bin data.bin 24 200000                    # 速さ（同じ探
 **やり方**（384 の学習が終わった同じ作業フォルダで。ダウンロード・自己対局・教師のデータはそのまま使い、ネットだけ別に作ります）：
 
 ```sh
-cd /Users/core_tan/Documents/GitHub/aicoding/chess
+cd /Users/core_tan/Documents/GitHub/aicoding/board/chess
 source ~/chess-nnue-venv/bin/activate
 HIDDEN=512 caffeinate -i bash tools/nnue/run.sh
 ```
@@ -187,7 +187,7 @@ HIDDEN=512 caffeinate -i bash tools/nnue/run.sh
 - 学習（1〜3時間、384 の約1.3倍）→ 一致の確認（`-DNN_H=512` のエンジン `nntool-512` で）→ 今のサイトのネット（384）との対局、まで自動です。
 - できるもの：`~/chess-nnue-work/nnue-candidate-h512.bin.gz` と `net-h512.bin.log`。`log.txt` の **100ms の行（同じ持ち時間）** で判断します。384 の候補と 512 の候補を直接比べるなら：
   `UCI="$HOME/chess-nnue-work/chess-uci-512,$HOME/chess-nnue-work/chess-uci" bash tools/nnue/match.sh ~/chess-nnue-work/net-h512.bin ~/chess-nnue-work/net.bin 100ms 20`
-- 送るもの：上の2つ（＋`log.txt`）を `chess/tools/nnue/results/` へ（「5. 送ってほしいもの」と同じ）。
+- 送るもの：上の2つ（＋`log.txt`）を `board/chess/tools/nnue/results/` へ（「5. 送ってほしいもの」と同じ）。
 - 512 を採用するときは、Claude 側で `engine.c` を 512 でビルドし直した wasm（通常版・マルチスレッド版）を用意します（今の wasm は 384 のまま）。
 
 ### さらに先
@@ -216,12 +216,12 @@ HIDDEN=512 caffeinate -i bash tools/nnue/run.sh
 1. GitHub Desktop で main を Pull
 2. ターミナルで：
    ```sh
-   cd /Users/core_tan/Documents/GitHub/aicoding/chess
+   cd /Users/core_tan/Documents/GitHub/aicoding/board/chess
    source ~/chess-nnue-venv/bin/activate
    KB=4 caffeinate -i bash tools/nnue/run.sh
    ```
 3. （任意）続けて8区分も比べるなら、終わってから `KB=8 caffeinate -i bash tools/nnue/run.sh`
-4. 終わったら `~/chess-nnue-work/` の **`nnue-candidate-kb4.bin.gz`・`net-kb4.bin.log`・`log.txt`** の3つを送る（8区分も回したら `nnue-candidate-kb8.bin.gz`・`net-kb8.bin.log` も）。送り方は「5. 送ってほしいもの」と同じ（チャットに添付、または `chess/tools/nnue/results/` に入れて新しいブランチ。Hugging Face には上げない）。
+4. 終わったら `~/chess-nnue-work/` の **`nnue-candidate-kb4.bin.gz`・`net-kb4.bin.log`・`log.txt`** の3つを送る（8区分も回したら `nnue-candidate-kb8.bin.gz`・`net-kb8.bin.log` も）。送り方は「5. 送ってほしいもの」と同じ（チャットに添付、または `board/chess/tools/nnue/results/` に入れて新しいブランチ。Hugging Face には上げない）。
 5. Claude に「チェスの king buckets 候補を送った」と伝える
 
 **自動で進むこと**：ビルド → 学習（8エポック）→ 一致の確認（学習器の整数計算とエンジンの評価が2,000局面で完全一致するか）→ 速さ（同じ探索の局面数/秒、今のネットと比べて `speed:` の2行）→ 今のサイトのネット（v2）との対局（1手2万局面・520局、1手0.1秒・260局）。
@@ -245,7 +245,7 @@ HIDDEN=512 caffeinate -i bash tools/nnue/run.sh
 1. GitHub Desktop で main を Pull（v3 が入った main。`nnue.bin.gz` が v3 になり、`run.sh` は区分の学習を **v2（`tools/nnue/nnue-v2.bin.gz`）から**始めます＝4区分と同じ出発点）
 2. ターミナルで：
    ```sh
-   cd /Users/core_tan/Documents/GitHub/aicoding/chess
+   cd /Users/core_tan/Documents/GitHub/aicoding/board/chess
    source ~/chess-nnue-venv/bin/activate
    KB=8 caffeinate -i bash tools/nnue/run.sh
    ```

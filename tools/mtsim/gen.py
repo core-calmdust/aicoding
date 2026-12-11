@@ -99,7 +99,7 @@ if 'busyT[' in s:
     s = re.sub(r'SIMWB\(&busyT\[i\], ([^;]*), __ATOMIC_RELAXED\);', r'SIMWB(&busyT[i], \1);', s)
     rep('__atomic_compare_exchange_n(&busyT[i], &mine, 0, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED);', 'SIMCB(&busyT[i], mine);')
 
-# chess's YBW (2026-11-10, chess/MODEL_CARD.md「マルチスレッド v2」): g_chess.h calls mt_idle / mt_lazy, and an idle thread's
+# chess's YBW (2026-11-10, board/chess/MODEL_CARD.md「マルチスレッド v2」): g_chess.h calls mt_idle / mt_lazy, and an idle thread's
 # spin (MT_PAUSE) ticks the clock
 # shogi's Lazy SMP helpers past the first ybwMax threads (2026-11-11, shogi/MODEL_CARD.md「マルチスレッド その4」): SIM_YBWN=<n>
 # in the environment sets mt_ybw(n) (99: every thread YBW, as before)

@@ -60,7 +60,7 @@ const AD = {
       lines, probs: sets.flatMap(s => (s.problems || []).concat(s.lineProbs || []).map((P, j) => ({ set: s.id, q: j + 1, done: DONE.has(s.id), pos: pos(P.sfen), ok: ok(P) }))) };
   },
   chess() {
-    const E = require(path.join(ROOT, 'chess/engine.js')), O = J('chess/openings.json');
+    const E = require(path.join(ROOT, 'board/chess/engine.js')), O = J('board/chess/openings.json');
     const brd = f => { const R = f.split(' ')[0].split('/').map(r => r.replace(/\d/g, d => '.'.repeat(+d))); return R; };
     const sc = c => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase());
     const key = p => { const f = p.fen().split(' '), R = brd(p.fen()), a = R.join('/') + ' ' + f[1] + ' ' + f[2];

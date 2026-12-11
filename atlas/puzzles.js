@@ -1,6 +1,6 @@
 /* =====================================================================
    Puzzles on the 3D table (2026-11-10) — chess (mates and tactics) and shogi (詰将棋)
-   The same problems as the full games (../chess/puzzles.json, ../shogi/tsume.json), played on the portal's
+   The same problems as the full games (../board/chess/puzzles.json, ../shogi/tsume.json), played on the portal's
    3D board, with the rules tour's guide character asking for the move and reacting to it. The progress is the
    full game's own (same localStorage keys), so a puzzle solved here is solved there too, and the other way round.
    Simplified judging (the full games use their engines more):
@@ -426,8 +426,8 @@
   /* ---------- the two collections: problems, records ---------- */
   const BOOK = {
     chess: {
-      // chess/app.js: PZ_STORE 'aicoding-chess-puzzles' { "L-j": stars } (old saves: true = ★3), PZ_LAST, PUZZLES.old["L-j"] (pzSlot)
-      url: '../chess/puzzles.json?v=20261021f', KEY: 'aicoding-chess-puzzles', LAST: 'aicoding-chess-pz-last', data: null,
+      // board/chess/app.js: PZ_STORE 'aicoding-chess-puzzles' { "L-j": stars } (old saves: true = ★3), PZ_LAST, PUZZLES.old["L-j"] (pzSlot)
+      url: '../board/chess/puzzles.json?v=20261021f', KEY: 'aicoding-chess-puzzles', LAST: 'aicoding-chess-pz-last', data: null,
       sv: x => x === true ? 3 : (+x || 0),
       slot(i, j, pr) { const D = this.data, k = i + '-' + j, o = D.old && D.old[k]; if (!o) return { P: D.levels[i].puzzles[j], rk: k }; return pr[k] != null ? { P: o, rk: k } : { P: D.levels[i].puzzles[j], rk: k + '~2' }; },
       recs(i, pr) { return this.data.levels[i].puzzles.map((_, j) => this.sv(pr[this.slot(i, j, pr).rk])); },
@@ -1405,7 +1405,7 @@
       const y0 = new Date(now.getFullYear(), 0, 0), k = Math.floor((new Date(date + 'T00:00:00') - y0) / 864e5) % 366, L = which === 'd2' ? D.easy : D.list;
       return L && L[k] ? { date, P: L[k], easy: which === 'd2' } : null;
     }
-    if (id === 'chess') {   // (chess/app.js dailyPick)
+    if (id === 'chess') {   // (board/chess/app.js dailyPick)
       const D = B.data; if (!D || D.levels.length < 4) return null;
       const T = D.levels.map((x, i) => x.kind === 'line' ? i : -1).filter(i => i >= 0);
       const L = T.length >= 5 ? [3, T[0], T[1], T[2], T[2], T[3], T[4]][wd] : (wd >= 1 && wd <= 2 ? 1 : wd >= 3 && wd <= 4 ? 2 : 3);

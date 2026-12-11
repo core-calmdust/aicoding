@@ -22,7 +22,7 @@ if (G === 'xiangqi' || G === 'janggi') {
       out.push('P ' + Array.from(s, c => c.charCodeAt(0)).join(' '));
     }
   }
-  fs.writeFileSync('net_chess.bin', gunzip(W + '/chess/nnue.bin.gz'));
+  fs.writeFileSync('net_chess.bin', gunzip(W + '/board/chess/nnue.bin.gz'));
 } else if (G === 'shogi') {   // board (81), hand (16), side, then the moves (engine codes)
   const SFEN = E.START_SFEN || 'lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1';
   while (out.length < NPOS) {

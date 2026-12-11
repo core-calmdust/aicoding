@@ -1,6 +1,6 @@
 /* =====================================================================
    Lessons and openings (定跡) on the 3D table (2026-11-10) — shogi and chess
-   The same lessons as the full games (../shogi/lessons.json + openings*.json, ../chess/lessons.json + openings.json),
+   The same lessons as the full games (../shogi/lessons.json + openings*.json, ../board/chess/lessons.json + openings.json),
    played on the portal's 3D board through the puzzle mode of the table adapters (atlas/games/*.js ctx.pz), with the
    puzzles' guide character (atlas/puzzles.js AtlasPuzzles.G) explaining. The progress is the full game's own (same
    localStorage keys and pass rules: 20 points a problem, −4 for a hint, 75 % to pass), so a lesson passed here is passed there.
@@ -1308,7 +1308,7 @@
   /* (2026-11-21 lesson loop) the chess lesson problems (check, escape, mate, special rules, stalemate, tactics) in ナイトン's words,
      Japanese: a varied question, a hint about what to look at, and after the answer why the move works or what yours misses —
      from the board (check, the king's ways out, the pieces a move hits, lines through two pieces, pieces left to be taken)
-     and the stored values (chess/lessons.json sc). {m} / {x} = the best move / yours, filled by the runner. */
+     and the stored values (board/chess/lessons.json sc). {m} / {x} = the best move / yours, filled by the runner. */
   function chHits(b, z) {   // the squares the piece on z attacks
     const ch = b[z]; if (!ch) return []; const lo = ch.toLowerCase(), w = chW(ch), r = z >> 3, f = z & 7, out = [], ok = (rr, ff) => rr >= 0 && rr < 8 && ff >= 0 && ff < 8;
     if (lo === 'p') { for (const df of [-1, 1]) if (ok(r + (w ? 1 : -1), f + df)) out.push((r + (w ? 1 : -1)) * 8 + f + df); return out; }
@@ -1545,7 +1545,7 @@
   /* (2026-11-21 lesson loop, user: 駒の動き8本にも手順から問題を作る) chess's beginner ★ drills: after the ★ stages, 3 problems from
      the stages' shortest routes — 「次にどこへ動かす？」 at a position on a shortest route (right = every move that keeps the route
      shortest; a 'safe' stage bars the squares a black piece attacks, as the drill does). Solved here by a breadth-first search over
-     (square, piece, black pieces left, ★ left) — the black pieces never move, a ★ is taken by landing on it (= chess/app.js drillMove). */
+     (square, piece, black pieces left, ★ left) — the black pieces never move, a ★ is taken by landing on it (= board/chess/app.js drillMove). */
   // the words, per language (2026-11-22 user: ほかの言語もナイトンらしく): ask / hint by the piece, praise good(x, R) + R (why it is right),
   // a miss ng(m, x, W) + W (what yours costs). R / W entries: a string or p => string, p = { r: moves left after, e: moves lost, cp: the black
   // piece taken (in the form the line needs), how (ja), k: the king, t: the right move took a ★, M: n → 'n moves' }. Each list has 3 so the
@@ -2198,7 +2198,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204pr1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m2'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/chess/lessons.json?v=30261204pr1'), getJ('../board/chess/openings.json?v=20261126o2'), txt('../board/chess/i18n.js?v=20261107pro2-i14-p61'), txt('../board/chess/i18n_basics.js?v=20261204m2'), txt('../board/chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
@@ -2214,7 +2214,7 @@
       return D.ls.steps.map((s, i) => ({ key: String(i), cat: s.course || 'tactics', catName: this.tx('course.' + (s.course || 'tactics'), lang), title: this.tx('ls.' + s.id + '.title', lang) || s.id, sub: this.tx('ls.' + s.id + '.sub', lang), svg: mini((s.diagram && s.diagram.fen) || ((s.problems || [])[0] || {}).fen || ((s.stages || [])[0] || {}).fen),
         st: pr[s.id] ? (pr[s.id].clear ? 'pass' : 'try') : '', full: false }));   // (the beginner drills play on the 3D table too, 2026-11-13)
     },
-    introPos(c) {   // the lesson's diagram (chess/lessons.json step.diagram: fen, dots, hl, arrows), shown locked while the intro is read
+    introPos(c) {   // the lesson's diagram (board/chess/lessons.json step.diagram: fen, dots, hl, arrows), shown locked while the intro is read
       const s = this.data.ls.steps.find(x => x.id === c.id), d = s && s.diagram; if (!d || !d.fen) return null;
       const fen = d.fen.split(' ').length > 1 ? d.fen.split(' ')[0] + ' w - - 0 1' : d.fen + ' w - - 0 1';
       return { pos: fen, drill: { stars: [], lock: true }, annot: [...(d.dots || []).map(q => ({ at: q, cls: 'ok' })), ...(d.hl || []).map(q => ({ at: q, cls: 'hang' })), ...(d.arrows || []).map(([a, b]) => ({ arrow: [a, b], cls: '' }))] };
@@ -2224,7 +2224,7 @@
       const T = k => this.tx('ls.' + s.id + '.' + k, lang);
       if (s.kind === 'drill') return { id: s.id, title: T('title'), intro: T('intro'), goal: T('goal'), drill: s.stages, dx: k => this.tx(k, lang),
         probs: CDQ[lang] ? (() => { try { return chDrillQs(s, lang); } catch (e) { console.warn('[lessons3d] chess drill problems', e); return []; } })() : [],   // (2026-11-21 lesson loop: 3 problems from the stages' shortest routes, after the ★ — every language, 2026-11-22)
-        qsave: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= 75; pr[s.id] = { best: o.best || 0, clear: o.clear || pass }; put(this.LKEY, pr); return pass; },   // ★ stages (= chess/app.js drillMove: 3 ★ within par, 2 within par + 2, else 1; always passed)
+        qsave: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= 75; pr[s.id] = { best: o.best || 0, clear: o.clear || pass }; put(this.LKEY, pr); return pass; },   // ★ stages (= board/chess/app.js drillMove: 3 ★ within par, 2 within par + 2, else 1; always passed)
         save: (n, max, q) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }; pr[s.id] = { best: Math.max(o.best || 0, n), clear: o.clear || !q }; put(this.LKEY, pr); return true; } };   // (q: problems follow — cleared by them)
       const V = lang === 'ja' ? (this.V || {}) : {};
       const RU = (k, v) => fill(V['ui:' + k] != null ? V['ui:' + k] : L((this.data.ls.rampUi || {})[k], lang), v || {});
@@ -2247,8 +2247,8 @@
         probs: probs.map((p, i) => { const o = { pos: p.fen, kind: 'best', P: p, ans: p.cand && p.cand[0][0] }; if (ja && o.ans) try { Object.assign(o, chOpJa(o, L(s.title, 'ja'), CV, i)); } catch (e) { console.warn('[lessons3d] chess opening', e); } return o; }),
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[s.id] || { best: 0, pass: false }, pass = pts >= 75; pr[s.id] = { best: Math.max(o.best || 0, pts), pass: o.pass || pass }; put(this.OKEY, pr); return pass; } };
     },
-    points(P, u) {   // = chess/app.js problemPoints (the stored scores)
-      if (P.cand) { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }   // (acc: the moves as good and as often played as the most played one — openings.json, chess/tools/op_curate.js)
+    points(P, u) {   // = board/chess/app.js problemPoints (the stored scores)
+      if (P.cand) { if (P.acc && P.acc.includes(u)) return 20; const c = (P.cand.find(x => x[0] === u) || [0, 0])[1], top = P.cand[0][1]; return c >= top ? 20 : c ? Math.max(4, Math.round(20 * Math.sqrt(c / top))) : 0; }   // (acc: the moves as good and as often played as the most played one — openings.json, board/chess/tools/op_curate.js)
       if (P.ok) return P.ok.includes(u) ? 20 : 0;
       if (!P.sc) return u === P.best ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), MT = 20000, mine = val.has(u) ? val.get(u) : -30000;
@@ -7844,7 +7844,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         else pz().load(pos, sol || []);
       });
     }
-    /* ---------- the warm-up before a lesson's problems (chess lessons.json step.ramp = chess/app.js loadRamp / rampMove): first the
+    /* ---------- the warm-up before a lesson's problems (chess lessons.json step.ramp = board/chess/app.js loadRamp / rampMove): first the
        idea on a board with arrows and frames (explain), then a guided move or two (try: any move in ok; a miss is taken back) ---------- */
     const rmk = it => [...(it.hl || []).map(([q, c]) => ({ at: q, cls: c })), ...(it.ar || []).map(([a, b, c]) => ({ arrow: [a, b], cls: c || '' }))];
     async function ramp(i) {

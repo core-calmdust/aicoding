@@ -1,7 +1,7 @@
 /* =====================================================================
    Chess rules — a guided tour on the 3D table, told by the guide
    character (Knighton). Built from the full game's illustrated rules
-   (chess/rules.js: shared/ruletour.js pages), turned into a short
+   (board/chess/rules.js: shared/ruletour.js pages), turned into a short
    hands-on scenario on the luxury board.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart() }

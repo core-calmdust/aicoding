@@ -150,7 +150,7 @@ let aiW = makeWorker(), anaW = makeWorker();
 // root moves and the main line (Young Brothers Wait). Analysis, hints, the coach, the review box and the levels that think by
 // time (Lv.19〜23, rated games too) go to the threads when they are free; the levels decided by evaluations stay on one thread.
 // Shared mode: on a cross-origin isolated page (sw.js) the workers share one transposition table (shared/mttt.js).
-if (window.MTSplit) MTSplit.init({ sw: 'sw.js?v=1' });
+if (window.MTSplit) MTSplit.init({ sw: 'sw.js?v=2' });
 const MTP = window.MTSplit ? MTSplit.use({ url: ENGINE_URL, drive: MTSplit.ladder.drive }) : null;
 const mtLevel = lv => { const L = E.LEVELS[lv]; return !!(L && L.s && L.ms && !L.nk); };   // a level that thinks by time
 // The MCTS on several threads (2026-11-10, claude/amazons-spec.md「MCTS」): Lv.19〜23 (mc in LEVELS; rated games, the coach's deeper
