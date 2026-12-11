@@ -439,6 +439,7 @@ life_reset:
   sta p_coy
   sta p_buf
   sta p_hop
+  sta p_spr
   sta p_airt
   sta p_skid
   sta p_grab
