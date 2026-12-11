@@ -333,7 +333,9 @@
   function piece(code, o = {}, set0) {
     const TT = T(), han = code >= 8, tp = code & 7, set = setOf(set0 || o.set), h = PHT[tp] * u;
     const body = new TT.Mesh(bodyGeo(tp, han), pic('pcs-' + set, PSIDE[set] || PGLOSS[set], .002)); body.castShadow = true; body.receiveShadow = true;
-    const cap = new TT.Mesh(faceGeo(code), pic('pc-' + set, PGLOSS[set], PBUMP[set])); cap.rotation.x = -Math.PI / 2; cap.position.y = h + .001; cap.receiveShadow = true;
+    const cm = pic('pc-' + set, PGLOSS[set], PBUMP[set]); cm.polygonOffset = true; cm.polygonOffsetFactor = -2; cm.polygonOffsetUnits = -6;   // (the face drawn in front of the chamfer under it: no line across it from afar)
+    const cap = new TT.Mesh(faceGeo(code), cm); cap.rotation.x = -Math.PI / 2; cap.position.y = h; cap.scale.setScalar(1.006);   // (on the chamfer's top edge, a hair over it: no seam where the open body shows through)
+    cap.receiveShadow = true;
     const p = new TT.Group(); p.add(body, cap); p.userData = { code, type: TYPE[tp], black: han, h, r: SIZE[tp] * u, set };
     return p;
   }
