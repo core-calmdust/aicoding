@@ -15,6 +15,7 @@ let lang = (() => { let l = null; try { l = localStorage.getItem('aicoding-lang'
 const T = k => (BB_I18N[lang] && BB_I18N[lang][k]) || BB_I18N.en[k] || k;
 function applyLang() {
   game.lang = lang;   // the story is drawn in Japanese for 'ja'
+  if (window.MOCHI_CAB && game.id === 'mochi') { MOCHI_CAB.lang = lang; if (window.Cab && Cab.ok) Cab.redraw(); }   // the printed cards follow the language
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   $('btnHow').setAttribute('aria-label', T('howto')); $('btnPause').setAttribute('aria-label', T('pause'));
@@ -157,27 +158,29 @@ function present() {
 
 /* ---------------- the cabinet ---------------- */
 let view = 'show';
+const CA = window.MOCHI_CAB && game.id === 'mochi' ? window.MOCHI_CAB : null;   // the game's printed cabinet art
 const art = {
   aspect: 'yoko', screenCanvas: low,
   marquee(g, w, h) {
+    if (CA) return CA.marquee(g, w, h);
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b1450'); gr.addColorStop(1, '#0d0820'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${0.15 + (i % 3) * 0.15})`; g.fillRect((i * 97) % w, (i * 41) % h, 2, 2); }
     const c = document.createElement('canvas'); c.width = 280; c.height = 34; const cg = c.getContext('2d'); const prev = D.use(cg);
     game.logo(140, 6); D.use(prev);
     const k = Math.min(4.4, (w - 80) / 280, (h - 10) / 34);
     g.imageSmoothingEnabled = false; g.drawImage(c, (w - 280 * k) / 2, (h - 34 * k) / 2, 280 * k, 34 * k);
-    g.fillStyle = '#ffd23f'; g.font = 'bold 18px monospace'; g.textAlign = 'right'; g.fillText('BITBOX', w - 18, h - 12);
   },
-  bezel: (g, w, h, side) => game.bezel(g, w, h, side),
-  panel(g, w, h) {
+  card(g, w, h, side) {
+    if (CA) return CA.card(g, w, h, side);
+    g.fillStyle = '#120d2a'; g.fillRect(0, 0, w, h);
+  },
+  panel(g, w, h, L) {
+    if (CA) return CA.panel(g, w, h, L);
     g.fillStyle = '#1b1640'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ff4d6d'; g.fillRect(0, 0, w, 10); g.fillStyle = '#ffd23f'; g.fillRect(0, 10, w, 6);
-    g.fillStyle = '#efeaff'; g.font = 'bold 22px monospace'; g.textAlign = 'center';
-    g.fillText('A  JUMP', w * 0.65, h - 40); g.fillText('B  FAN', w * 0.745, h - 12); g.fillText('START', w * 0.5, h - 20);
   },
-  side(g, w, h) { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const prev = D.use(c.getContext('2d')); D.spr('moon', 8, 8, { s: 3 }); D.use(prev); g.imageSmoothingEnabled = false; g.globalAlpha = 0.9; g.drawImage(c, w * 0.25, h * 0.08, 256, 256); g.globalAlpha = 1; },
+  side(g, w, h, s) { if (CA) CA.side(g, w, h, s); },
 };
 const has3d = !!window.THREE && Cab.init($('gl'), art);
+if (CA) { CA.lang = lang; CA.onReady = () => { if (has3d) Cab.redraw(); }; if (CA.ready && has3d) Cab.redraw(); }
 if (!has3d) { $('gl').style.background = 'radial-gradient(circle at 50% 40%,#2b2350,#07050f 70%)'; }
 function setView(v) {
   if (v === 'play' && view === 'play') { document.body.classList.remove('attract'); placePad(); hint(); return; }   // already in front of the screen
