@@ -278,6 +278,8 @@ const ttP1 = express('L @lead v13 ~3,5 ' +
     'o5 d8 f8 a8 o6 c8 d4 c8 o5 a8 | o5 g8 a8 g8 e8 c4 r8 c8 | o5 d8. f16 g8 a8 o6 c8. d16 c8 o5 a8 | o5 g2 c8 d8 e8 g8');
 const title = {
   t16: 7,
+  // key changes in the manner of bold arcade scores (こあ 2026-12-11「並木学的な転調を取り入れた曲に」): B in the key a minor third up; its last chord lands a whole step under home (bVII → I)
+  keys: [[8, 16, 3]],
   P1: ttP1,
   P2: accomp(TT_A + ' ' + TT_B, sec([[8, ['0123432101234543', '0213243502132435']], [8, ['F---F--.F-F-F---', 'F---F--.F---F-F-']]]), { base: 50, vol: 7, mask: leadMask(ttP1, 7, 256), scale: F_MAJ }),
   T: '@tbass q8 ' + bassline(TT_A + ' ' + TT_B, ['1-1-8-8-1-1-8-8-', '8-5-3-1-8-5-1-a-'], 34),
@@ -322,6 +324,8 @@ const S1_ALL = S1_A + ' ' + S1_A2 + ' ' + S1_B + ' ' + S1_C;
 const st1P1 = express(rest(2) + ' L @lead v13 ~2,6 ' + s1melA + s1melA2 + ' @lead12 v8 k12 ' + s1melB + ' k0 @lead v12 ' + s1melC);
 const st1 = {
   t16: 6,
+  // key changes in the manner of bold arcade scores (こあ 2026-12-11「並木学的な転調を取り入れた曲に」): A2 a half step up (D → Eb), B up again to F, C drops back to D for the loop
+  keys: [[10, 18, 1], [18, 26, 3]],
   P1: st1P1,
   // A: rolling two-octave arpeggios; B: denser 16ths under the octave lead; C: broader, rising shapes
   P2: accomp(S1_I + ' ' + S1_ALL, sec([[2, ['0123454321012345']], [16, ['0123454321012345', '0123454321012345', '0123454321023454', '0123450123432101']], [8, ['F---F--.F-F-F---', 'F---F--.F---F-F-']], [8, ['0-2-4-5-3-2-1-3-', '0-2-4-5-4-3-2-1-']]]),
@@ -357,6 +361,8 @@ const S2_ALL = S2_A + ' ' + S2_B + ' ' + S2_A + ' ' + S2_C;
 const st2P1 = express(rest(2) + ' L @lead v13 ~2,7 ' + s2melA + ' @lead12 v9 k12 ' + s2melB + ' k0 @lead v13 ' + s2melA + ' @leadS v12 ' + s2melC);
 const st2 = {
   t16: 6,
+  // key changes in the manner of bold arcade scores (こあ 2026-12-11「並木学的な転調を取り入れた曲に」): A returns a whole step up (Gm → Am); C slides back down a half step onto Ebmaj7
+  keys: [[18, 26, 2]],
   P1: st2P1,
   // the pounding: syncopated wide arps that jump octaves on the off-beats
   P2: accomp(S2_I + ' ' + S2_ALL, sec([[2, ['0.12.34.5.43.21.']], [8, ['0.12.34.5.43.21.', '0.13.24.5.42.31.']], [8, ['0-2-4-1-3-5-4-2-']], [8, ['0.12.34.5.43.21.', '0.13.24.5.42.31.']], [8, ['F--.F--.F-F-F---', 'F--.F--.F---F-F-']]]),
@@ -392,6 +398,8 @@ const S3_ALL = S3_A + ' ' + S3_A2 + ' ' + S3_B;
 const st3P1 = express(rest(2) + ' L @lead v14 ~3,5 ' + s3melA + s3melA2 + ' @lead v13 ' + s3melB);
 const st3 = {
   t16: 5,
+  // key changes in the manner of bold arcade scores (こあ 2026-12-11「並木学的な転調を取り入れた曲に」): A2 a minor third up (Em → Gm), then B drops straight back
+  keys: [[10, 18, 3]],
   P1: st3P1,
   P2: accomp(S3_I + ' ' + S3_ALL, sec([[2, ['0123454321012345']], [16, ['0123454321012345', '0213243502132435']], [8, ['F---F--.F-F-F---', 'F-F-F--.F---F-F-']]]),
     { base: 52, vol: 6, mask: leadMask(st3P1, 5, 26 * 16), scale: E_MIN, from: 32 }),
@@ -427,6 +435,8 @@ const SH_ALL = SH_A + ' ' + SH_B + ' ' + SH_A + ' ' + SH_C;
 const shP1 = express(rest(2) + ' L @lead v13 ~2,6 ' + shA + ' @lead12 v9 k12 ' + shB + ' k0 @lead v13 ' + shA + ' @leadS v12 ' + shC);
 const shrine = {
   t16: 6,
+  // key changes in the manner of bold arcade scores (こあ 2026-12-11「並木学的な転調を取り入れた曲に」): B in C minor's colours (+3), A returns in B minor (+2), C back home for the loop
+  keys: [[10, 18, 3], [18, 26, 2]],
   P1: shP1,
   // A: rolling 8ths over two octaves; B: the fast-arp chord as a bed under the soft tune; C: taiko-like dotted hits
   P2: accomp(SH_I + ' ' + SH_ALL, sec([[2, ['0-1-2-3-4-3-2-1-']], [8, ['0-1-2-3-4-3-2-1-', '0-2-1-3-2-4-3-5-']], [8, ['F---F--.F-F-F---', 'F---F--.F---F-F-']], [8, ['0-1-2-3-4-3-2-1-', '0-2-1-3-2-4-3-5-']], [8, ['0..1..2.3..4..5.', '5..4..3.2..1..0.']]]),
@@ -464,6 +474,8 @@ const PL_ALL = PL_A + ' ' + PL_B + ' ' + PL_A + ' ' + PL_C;
 const plP1 = express(rest(2) + ' L @lead v13 ~3,6 ' + plA + ' @lead v14 ' + plB + ' @lead v13 ' + plA + ' @leadS v12 ' + plC);
 const palace = {
   t16: 6,
+  // key changes in the manner of bold arcade scores (こあ 2026-12-11「並木学的な転調を取り入れた曲に」): B a half step up, A returns a minor third up (Cm → Ebm), C home
+  keys: [[10, 18, 1], [18, 26, 3]],
   P1: plP1,
   P2: accomp(PL_I + ' ' + PL_ALL, sec([[2, ['0-2-1-3-2-4-3-5-']], [8, ['0-2-1-3-2-4-3-5-', '0123454321012345']], [8, ['F---F--.F-F-F---', 'F-F-F--.F---F-F-']], [8, ['0-2-1-3-2-4-3-5-', '0123454321012345']], [8, ['0..0..0.5..5..5.', '0..0..0.5.4.3.2.']]]),
     { base: 48, vol: 7, mask: leadMask(plP1, 6, 34 * 16), scale: C_HMIN, from: 32 }),
@@ -495,6 +507,8 @@ const bnB = 'o5 f+4. a8 o6 d4 c+8 o5 b8 | o5 g+4. b8 o6 e4 d8 c+8 | o6 c+8 o5 b8
 const bnP1 = express(rest(1) + ' L @lead v13 ~2,5 ' + bnA + ' @lead v14 ' + bnB);
 const bonus = {
   t16: 5,
+  // key changes in the manner of bold arcade scores (こあ 2026-12-11「並木学的な転調を取り入れた曲に」): B a minor third up; it ends on G and the loop rises a whole step back to A
+  keys: [[9, 17, 3]],
   P1: bnP1,
   P2: accomp('E ' + BN_A + ' ' + BN_B, sec([[1, ['0-2-4-5-4-2-0-2-']], [8, ['0123454321012345', '0213243502132435']], [8, ['F-F-F--.F-F-F-F-', 'F---F-F-F-F-F---']]]),
     { base: 52, vol: 7, mask: leadMask(bnP1, 5, 17 * 16), scale: A_MAJ, from: 16 }),
