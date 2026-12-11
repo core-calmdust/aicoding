@@ -157,6 +157,8 @@ module.exports = function (opt) {
   const app = fs.readFileSync(path.join(ROOT, 'board/backgammon/app.js'), 'utf8'), l3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   if (!/C\.ng\(P, lesson\.choice/.test(app)) bad('2D', 0, '⑨/追22: board/backgammon/app.js does not show the wrong choice\'s words');
   if (!/AtlasBgChoice\.kind\(P, i\)/.test(l3) || !/C\.ng\(P, typeof u/.test(l3)) bad('3D', 0, '⑨/追22: atlas/lessons3d.js does not show the wrong choice\'s words');
+  // 追14・追45 (2026-12-12 担当A): the warm-ups against the board (tools/lesson-verify-bgramp.js)
+  require('./lesson-verify-bgramp.js').verify().forEach(x => bad(x.step, x.q, x.msg));
   return F;
 };
 if (require.main === module) { const f = module.exports(); f.forEach(x => console.log(`NG backgammon ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK backgammon (shots・race の①〜⑨・追22・追23・追40・追54、キューブの①②③⑧、手の問題 enter・hit・bearoff・prime・anchor・blitz・escape・safe・bold・bearcontact・bearopt・holding・backgame・gammon・open3・race の①②③④⑤⑧)'); process.exit(f.length ? 1 : 0); }
