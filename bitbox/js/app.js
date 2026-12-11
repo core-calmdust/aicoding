@@ -30,11 +30,13 @@ let lang = (() => { let l = null; try { l = localStorage.getItem('aicoding-lang'
 const T = k => (BB_I18N[lang] && BB_I18N[lang][k]) || BB_I18N.en[k] || k;
 // a game's printed parts: its own (game.cab), else ones registered for it (BB_CABS[id])
 const cabOf = g => (g && g.cab) || (window.BB_CABS || {})[g && g.id] || null;
-function applyLang() {
+// cab: false when only the game changed (bind): the printed parts are already in this language, and painting every
+// cabinet's sheets again stalled the hall for seconds after each step (こあ 2026-12-12「ボタンを押した瞬間に動くくらいクイックに」)
+function applyLang(cab = true) {
   dirtyScr = true;
   // the story is drawn in Japanese for 'ja'; the printed cards and the stills of every game in the row follow the language
   for (const g of BB.GAMES) { g.lang = lang; const c = cabOf(g); if (c) c.lang = lang; }
-  if (window.Cab && Cab.ok) { stills(); Cab.redraw(); }
+  if (cab && window.Cab && Cab.ok) { stills(); Cab.redraw(); }
   $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b;
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
@@ -294,11 +296,15 @@ function animStills(dt) {
 }
 function stills() { for (const id in ARTS) { const gm = gameOf(id); if (gm && gm !== game) drawStill(gm); } if (window.Cab && Cab.ok) Cab.touch(); }
 // a game's scripts arrived: its art follows the language, and its cards are drawn again once its fonts and pictures are in
+// (once per game: loadNear hands back the games already in after every step; only that game's cabinet is painted again)
+const adopted = new Set();
 function adopt(gm) {
   if (!gm) return;
-  gm.lang = lang; const cb = cabOf(gm); if (cb) { cb.lang = lang; cb.onReady = () => { if (gm !== game) drawStill(gm); if (has3d) { Cab.redraw(); Cab.touch(); } }; }
+  gm.lang = lang; const cb = cabOf(gm); if (cb) cb.lang = lang;
+  if (adopted.has(gm.id)) return; adopted.add(gm.id);
+  if (cb) cb.onReady = () => { if (gm !== game) drawStill(gm); if (has3d) { Cab.redraw(gm.id); Cab.touch([gm.id]); } };
   if (gm !== game) drawStill(gm);
-  if (has3d) { Cab.redraw(); Cab.touch(); }
+  if (has3d) { Cab.redraw(gm.id); Cab.touch([gm.id]); }
 }
 const ENTRY = id => (window.BB_LIST || []).find(g => g.id === id) || { id, ori: game.h > game.w ? 'tate' : 'yoko', title: id.toUpperCase() };
 const art0 = Object.assign({}, artFor(ENTRY(game.id)), { live: low });
@@ -469,10 +475,10 @@ document.querySelectorAll('.pb').forEach(b => {
 let swipe = null;
 $('gl').addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') IN.last = 'touch';
-  if (game.playing() || ovKind || view !== 'show' || (has3d && Cab.busy())) return;
+  if (game.playing() || ovKind || view !== 'show') return;   // (a swipe while walking is taken as the next step)
   // a mouse drags the view round the cabinet; a click (no drag) steps up to it
   if (e.pointerType === 'mouse' && has3d) { swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, mouse: true, lx: e.clientX, ly: e.clientY, moved: 0 }; $('gl').setPointerCapture(e.pointerId); return; }
-  if (LIST.length < 2) { approach(); return; }
+  if (LIST.length < 2) { if (!(has3d && Cab.busy())) approach(); return; }
   swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
 $('gl').addEventListener('pointermove', e => {
@@ -485,10 +491,10 @@ $('gl').addEventListener('lostpointercapture', () => { if (swipe && swipe.mouse)
 $('gl').addEventListener('pointerup', e => {
   const s0 = swipe; swipe = null;
   if (s0 && s0.mouse) { Cab.orbitEnd(); document.body.classList.remove('orbiting'); if (s0.moved <= 5 && s0.id === e.pointerId && !game.playing() && !ovKind && view === 'show' && !Cab.busy()) approach(); return; }
-  if (!s0 || s0.id !== e.pointerId || game.playing() || ovKind || view !== 'show' || (has3d && Cab.busy())) return;
+  if (!s0 || s0.id !== e.pointerId || game.playing() || ovKind || view !== 'show') return;
   let [dx, dy] = toL(e.clientX, e.clientY); const [sx, sy] = toL(s0.x, s0.y); dx -= sx; dy -= sy;
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1);
-  else if (Math.hypot(dx, dy) < 24) approach();
+  else if (Math.hypot(dx, dy) < 24 && !(has3d && Cab.busy())) approach();
 });
 $('gl').addEventListener('pointercancel', () => { swipe = null; });
 $('scr').addEventListener('pointerdown', e => { if (!game.playing() && !ovKind) (view === 'show' ? approach : startFromAttract)(); });
@@ -531,7 +537,7 @@ function goGame(id, dir) {
   switching = true;
   const load = BB_LOAD(id);
   const walk = dir && has3d && view === 'show';
-  if (walk) { Chip.sfx('move'); Cab.slideOut(dir, () => load.then(g => { if (g) bind(g); Cab.settle(); switching = false; })); }
+  if (walk) { Chip.sfx('move'); Cab.slideOut(dir, () => load.then(g => { if (g) bind(g); Cab.settle(); switching = false; const d = nextStep; nextStep = 0; if (d) step(d); })); }
   else if (has3d) Cab.dip(() => load.then(g => { if (g) bind(g); switching = false; }));
   else load.then(g => { if (g) bind(g); switching = false; });
 }
@@ -555,10 +561,12 @@ function bind(g) {
   try { history.replaceState(null, '', '?g=' + encodeURIComponent(g.id)); } catch (e) {}
   if (has3d) { Cab.setLive(g.id, low); layRow(); }
   markRow(); loadNear();
-  applyLang(); placeScreen(); hint(); tutCap();
+  applyLang(false); placeScreen(); hint(); tutCap();
   if (view === 'play') { if (has3d) Cab.view('play', layout, true); placeScreen(); if (!game.playing()) Chip.play('title'); }
 }
-function step(d) { if (LIST.length > 1 && !(has3d && Cab.busy())) goGame(at(gi + d).id, d); }
+// a press while walking is kept and taken as soon as the walk arrives (so quick presses walk on without a pause)
+let nextStep = 0;
+function step(d) { if (LIST.length < 2) return; if (has3d && (Cab.busy() || switching)) { nextStep = d; return; } goGame(at(gi + d).id, d); }
 function closeGamesPop() { $('gamesPop').hidden = true; }
 function markRow() {
   $('gamesPop').querySelectorAll('.gm').forEach(b => b.setAttribute('aria-current', b.dataset.id === game.id));
@@ -609,7 +617,7 @@ function loop(now) {
         const busy = has3d && Cab.busy();
         if ((IN.p('b') || IN.p('sel')) && view === 'play' && has3d) { if (!busy) toAttract(); }
         else if (IN.p('st') || IN.p('a')) { if (!busy) (view === 'show' ? approach : startFromAttract)(); }
-        else if (view === 'show' && !busy && (IN.p('l') || IN.p('r'))) step(IN.p('r') ? 1 : -1);   // ← → / A D / the pad's left and right: along the row
+        else if (view === 'show' && (IN.p('l') || IN.p('r'))) step(IN.p('r') ? 1 : -1);   // ← → / A D / the pad's left and right: along the row (kept while walking: step)
       }
       else if ((IN.p('st') || IN.p('sel')) && !(game.noPause || ['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear']).includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       game.step();
