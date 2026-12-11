@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the Overkill engine (okengine.c) for the shogi net's hidden size (shogi/nnue.bin.gz: 512).
+# Build the Overkill engine (okengine.c) for the shogi net's hidden size (board/shogi/nnue.bin.gz: 512).
 #   okengine.wasm       scalar
 #   okengine_simd.wasm  -msimd128 (the compiler vectorises the accumulator loops)
 cd "$(dirname "$0")/.."

@@ -61,7 +61,7 @@
     return j ? { move: j, score: X.res_score(), depth: r[1], nodes: r[2] } : null;
   }
 
-  // the net: shogi/nnue.bin.gz (magic, H, NIN, W1 i16, B1 i32, W2 i16[2H], B2 i32)
+  // the net: board/shogi/nnue.bin.gz (magic, H, NIN, W1 i16, B1 i32, W2 i16[2H], B2 i32)
   function loadNet(X, mem, buf) {
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     if (dv.getUint32(0, true) !== 0x5145554E) return false;
@@ -87,7 +87,7 @@
     const simdOK = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } })();
     async function fetchNet() {
       if (typeof DecompressionStream === 'undefined') return null;
-      const res = await fetch(new URL('../../shogi/nnue.bin.gz', self.location.href)); if (!res.ok) return null;
+      const res = await fetch(new URL('../../board/shogi/nnue.bin.gz', self.location.href)); if (!res.ok) return null;
       let buf = new Uint8Array(await res.arrayBuffer());
       if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
       return buf;

@@ -735,7 +735,7 @@ const CHECKS = {
   // (2026-11-24 第2期) shogi: the strict ①〜⑨ of the verified steps (SH_DONE: k20) — the goal set from the rules, the stored candidates,
   // the engine, the pool, the order of the 2D and the 3D, and ショウギツネ's words for every legal move — tools/lesson-verify.js shogi
   shogi() {
-    const L = J('shogi/lessons.json');
+    const L = J('board/shogi/lessons.json');
     require('./lesson-verify.js').shogi().forEach(fa => bad('shogi', String(L.grades.findIndex(g => g.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-11-24 第2期・担当B) the openings (shogi/open): the strict ①〜⑨ of the verified sets (SHO_DONE: nakabisha・mukai・migishiken) —
     // the most played move and the engine, a clear first, the set's pattern and side, the pool, the order and ショウギツネ's words

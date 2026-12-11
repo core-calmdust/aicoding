@@ -1,5 +1,5 @@
 'use strict';
-// ドット＆ボックス コーチ (common spec shared/COACH.md, model: shogi/coach.js; look and behaviour: shared/coachkit.js)
+// ドット＆ボックス コーチ (common spec shared/COACH.md, model: board/shogi/coach.js; look and behaviour: shared/coachkit.js)
 // Shown while the player is to move against the AI (and in local two-player games): the position at a glance (見込み・箱・
 // 局面・鎖の形「長い鎖◯本模様」・長鎖ルールのねらい for both sides), the recommended plan with its reason, the candidate
 // lines classified into plans (安全な線・犠牲・取る・2つ残し・鎖を渡す…; shown on hover / tap, drawn on the board on hover),

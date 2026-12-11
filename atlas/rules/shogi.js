@@ -1,7 +1,7 @@
 /* =====================================================================
    Shogi rules — a guided tour on the 3D table, told by the guide
    character (Shogitsune). Built from the full game's illustrated rules
-   (shogi/rules.js + rules-i18n.js), turned into a short hands-on scenario.
+   (board/shogi/rules.js + rules-i18n.js), turned into a short hands-on scenario.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart() }
    Board coordinates: c = 0 left column on screen (file 9), r = 0 top row (rank 一).

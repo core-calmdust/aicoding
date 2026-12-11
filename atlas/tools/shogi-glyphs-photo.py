@@ -10,7 +10,7 @@
 #    widened by the photo piece's width/height over the 3D piece's (atlas/models/shogi.js pieceGeo) so the characters keep their shape
 #  - 王將: the photo's 王將 is washed out by glare, so it is the 玉將 without its dot
 # The promoted sides (not in the photo) stay as shogi-glyphs-faithful.py made them (LuffyKudo's SVGs): run that first, then this.
-# Also writes shogi/pieces/<set>/traced.png (the 9 traced inscriptions as alpha masks in the photo pieces' own frames, 512×592
+# Also writes board/shogi/pieces/<set>/traced.png (the 9 traced inscriptions as alpha masks in the photo pieces' own frames, 512×592
 # each, FU KY KE GI KA HI KI GY OU) for atlas/tools/shogi-traced-svg.py, which draws the 2D pieces from them.
 import os, sys, numpy as np, cv2
 from scipy import ndimage as ndi
@@ -155,7 +155,7 @@ for code in [c for c in KIND if c not in ('GY', 'OU')] + ['GY', 'OU']:
     sheet.paste(Image.new('RGBA', (CW, CH), (255, 255, 255, 0)), box); sheet.paste(cell(a, code, asp), box)
     tr.paste(Image.fromarray(np.round(cv2.resize(a, (512, 592), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)), (TR.index(code) * 512, 0))
     info.append(f'{code}:{asp:.3f}'); print(code, n, round(asp, 3))
-sheet.save(path); tr.save(os.path.join(ROOT, 'shogi', 'pieces', SET, 'traced.png'), optimize=True)
+sheet.save(path); tr.save(os.path.join(ROOT, 'board/shogi', 'pieces', SET, 'traced.png'), optimize=True)
 print('photo pieces width/height —', ' '.join(info))
 
 # (2026-11-15) the WebP copies and the phones' half-size pictures (atlas/tools/mobile-tex.py)

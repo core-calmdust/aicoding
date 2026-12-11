@@ -87,7 +87,7 @@ wasm の αβ エンジン（`engine_mt.wasm`、`-DMT`）の**仕事を分ける
 | モリス（`board/morris/`） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
 | ファノロナ（`board/fanorona/`、アルケルケも 2026-11-14 から） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
 | リバーシ（`board/reversi/`） | C（wasm）＋JS | **YBW**（中盤は深さ5、読み切りは12マス）＋10スレッドより先は Lazy SMP（2026-11-13、v5。busy marks は入れたが効かず既定でなし）。v6（同日）：表で ALL 節と分かる中盤の節（残り深さ7以上）は最初の手を待たずに分ける | mtengine・**praline（2026-11-13、分割点256個・`PL_NO_VALS`・`PL_MT_SPLIT`）**・proset・ponder |
-| 将棋（`shogi/`） | C（wasm、NNUE） | **YBW**（4）＋busy marks＋10スレッドより先は Lazy SMP（`YBW_MAX`） | mtengine・**praline（移行済み、`PL_VAL` double・読み筋・`PL_IDLE_HOOK`）**・proset・ponder |
+| 将棋（`board/shogi/`） | C（wasm、NNUE） | **YBW**（4）＋busy marks＋10スレッドより先は Lazy SMP（`YBW_MAX`） | mtengine・**praline（移行済み、`PL_VAL` double・読み筋・`PL_IDLE_HOOK`）**・proset・ponder |
 | チェス（`board/chess/`） | C（wasm、NNUE） | **YBW**（6、予想カット節も）＋busy marks＋10スレッドより先は Lazy SMP（2026-11-12、v3。前は YBW 1＋Lazy SMP） | mtengine・**praline（移行済み、読み筋・カットの印・`PL_MT_SPLIT`）**・proset・ponder |
 | 五目並べ（`board/gomoku/`） | **C（wasm、2026-11-12）**：盤の形・禁手・VCF/VCT・αβ・評価ネットごと `core.c`（`core_simd.wasm`／`core.wasm`、スレッドは `core_mt.wasm`）。JS は予備（`?nowasm`） | **YBW**（4、読み筋の節は2）＋busy marks、解析は候補手を分割点に | mtengine・**praline（2026-11-12）**・proset |
 | 囲碁（`board/go/`）・ヘックス（`board/hex/`） | C（wasm） | 共有木 MCTS（virtual loss） | mtengine・proset |
@@ -296,7 +296,7 @@ Praline は将来、洗練してから Apache-2.0 で別リポジトリに公開
 - 未発表の企画、ユーザーの Mac の計測の生データ（数字の要約は README に載せてよい）。
 
 ### ライセンス
-- **サイト全体・各ゲームはライセンス未設定**（2026-11-11 時点。リポジトリ直下にもゲームのフォルダにも LICENSE は置かない。以前 `board/reversi/`・`shogi/` にあった Apache-2.0 の LICENSE と MODEL_CARD の `license: apache-2.0` は、ユーザーの指示で外した）。
+- **サイト全体・各ゲームはライセンス未設定**（2026-11-11 時点。リポジトリ直下にもゲームのフォルダにも LICENSE は置かない。以前 `board/reversi/`・`board/shogi/` にあった Apache-2.0 の LICENSE と MODEL_CARD の `license: apache-2.0` は、ユーザーの指示で外した）。
 - **Praline は、もっと洗練してから Apache-2.0 で別リポジトリに公開する予定**（急がない）。Praline の C・JS はこのリポジトリで書いたもので外部のコードを含まない。公開するときに公開リポジトリ側に LICENSE と SPDX 表記を付ける（サイトのリポジトリのファイルには付けない）。
 - **GPL のエンジン**（Stockfish・Pikafish・Rapfi・GNU Go 等）は、ユーザーの Mac 上で教師役・物差しとして使っただけで、**コードはサイトにも Praline にも含めない**（`handoff-common-rules.md` §2、各 MODEL_CARD）。Praline の公開物に GPL のコードが入っていないことを公開前に確認する（下のチェックリスト）。
 - **重み・データの出所**（Praline には含めないが、例やベンチで触れるときの注意）：チェスの NNUE は Lichess の評価済み局面データベース（**CC0**）＋自己対局（Stockfish で付け直し）、シャンチーの NNUE は Pikafish（GPL-3.0）の自己対局の局面と評価で学習（エンジンの出力を学習に使ったもので、コードは含まない）、五目並べは Gomocup の局面と Rapfi（GPL-3.0）の採点、囲碁のネットは sanderland/vibego（**CC BY 4.0**、教師は KataGo）。サンプルやベンチに重みを同梱するなら、それぞれのライセンス・クレジットを付ける（同梱しないのが簡単）。

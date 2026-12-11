@@ -1,5 +1,5 @@
 // (2026-11-27 第2期 担当A) shogi d1「7手詰」(kind tsume, n 7): the strict ①〜⑨ for every problem, called from tools/lesson-verify.js
-// shogi(). The checks of tools/lesson-verify-shmate5.js for a mate in N (here 7), from the rules (shogi/engine.js), afresh, over every
+// shogi(). The checks of tools/lesson-verify-shmate5.js for a mate in N (here 7), from the rules (board/shogi/engine.js), afresh, over every
 // legal move: ① the stored line is legal and at every attacker's turn i (0, 2, 4, 6) the moves that mate within N - i are exactly
 // { sol[i] } and none mates within N - i - 2 (so every stored defence is a longest one); ② the goal set is { sol[0] }; ③ 3+ legal
 // moves, 3〜15 checks; ④ 2+ defences after the answer, drops / board moves 3+ each, 3+ kinds of first piece, the king runs in 6+
@@ -20,7 +20,7 @@ module.exports = function shMateN({ E, L, X, pool, brd, dist, add, src, app }, G
     if (!rs.length || (n > 1 && rs.every(r => { p.doMove(r); const v = within(p, n - 2).length > 0; p.undoMove(); return v; }))) o.push(p.toUsi(m)); } p.undoMove(); } return o; };
   const NOCHK = /王手じゃない|王手にならない|王手でない|王手がかからない/;
   for (const x of ["if (!p.inCheck()) return fail(t('ts.notCheck'), pr.n > 1);", "if (!p.legalMoves(false).length) return lessonScored(Math.max(0, PTS - pen), { solved: true, alt: !!lesson.offline });", "const res = onLine && pr.u && pr.sol[moves.length] ? { reply: pr.sol[moves.length], mate: true }"])
-    if (!app.includes(x)) add(GID, -1, '⑨ shogi/index.html (tsume) changed: ' + x.slice(0, 50));
+    if (!app.includes(x)) add(GID, -1, '⑨ board/shogi/index.html (tsume) changed: ' + x.slice(0, 50));
   for (const x of ["if (F && !F.check) { p.pre = mv.slice(0, -1); return scored(p, 0, undefined, last); }", "if (mv.length === 1 && !onLine && p.P.ref[mv[0]]) { await sleep(120); await pz().play(p.P.ref[mv[0]]);", "let reply = onLine && sol[mv.length] ? sol[mv.length] : null;"])
     if (!src.includes(x)) add(GID, -1, '⑨ the 3D mate flow changed: ' + x.slice(0, 50));
   const nDrop = [0, 0], kinds = new Set(), shapes = new Map(); let prevD = -1, runs = 0, sacs = 0;

@@ -35,7 +35,7 @@
 
 ## オンライン
 - Firebase は将棋のプロジェクト（shogi-multiplay）を共用（2026-11-16 統合）。データはすべて `board/janggi/` 配下（FIREBASE_ROOT）。
-- ルールは shared/tools/secrules.py の janggi（シャンチーと同じ設定、host＝shogi）で shogi/database.rules.json に入る（board/janggi/tools/make_rules.py は廃止）。
+- ルールは shared/tools/secrules.py の janggi（シャンチーと同じ設定、host＝shogi）で board/shogi/database.rules.json に入る（board/janggi/tools/make_rules.py は廃止）。
 
 ## 3D（大百科）
 - atlas/models/janggi.js：木製の厚い盤＋八角形の駒（将が大、士・兵が小）。 駒面は八角の平らな辺が上下、文字は正立（CircleGeometry を rotateZ したら UV を位置から振り直す。rotateZ は UV ごと回るので文字が22.5°傾く）。icons3d.js の jgPiece も同じ。

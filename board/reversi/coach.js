@@ -1,5 +1,5 @@
 'use strict';
-// リバーシ（オセロ）コーチ (common spec: shared/COACH.md, model: shogi/coach.js) — shown while the player is to move against
+// リバーシ（オセロ）コーチ (common spec: shared/COACH.md, model: board/shogi/coach.js) — shown while the player is to move against
 // the AI (and in local two-player games): the position at a glance (形勢・石数・局面・定石の型・打てる場所・確定石・外側の石),
 // the recommended plan with its reason, the candidate directions (分かれ道: the AI's top moves classified into Othello plans —
 // 隅・パスさせる・X/C打ち・辺の割り込み・偶数理論・辺・静かな手・着手を減らす・多く返す), prioritized "how to think" tips read from

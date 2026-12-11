@@ -1,5 +1,5 @@
 // (2026-11-26 第2期 担当A) shogi k6「3手詰（基本）」(kind tsume, n 3): the strict ①〜⑨ for every problem, called from
-// tools/lesson-verify.js shogi(). From the rules (shogi/engine.js), afresh, over every legal move:
+// tools/lesson-verify.js shogi(). From the rules (board/shogi/engine.js), afresh, over every legal move:
 //  ① the stored line is legal, sol[0] checks, every defence after it is mated at once, sol[2] mates after sol[1];
 //  ② the goal set (every first move that mates in three) is exactly { sol[0] }, no mate in one, and after sol[1] one move mates;
 //  ③ 3+ legal moves, 3+ checks (a choice among checks), the mover is not in check;
@@ -29,7 +29,7 @@ module.exports = function shMate3({ E, L, X, pool, brd, dist, add, src, app }, G
   const NOCHK = /王手じゃない|王手にならない|王手でない|王手がかからない/;
   // ⑨ the 2D and the 3D flow
   for (const x of ["if (!p.inCheck()) return fail(t('ts.notCheck'), pr.n > 1);", "if (!p.legalMoves(false).length) return lessonScored(Math.max(0, PTS - pen), { solved: true, alt: !!lesson.offline });"])
-    if (!app.includes(x)) add(GID, -1, '⑨ shogi/index.html (tsume) changed: ' + x.slice(0, 50));
+    if (!app.includes(x)) add(GID, -1, '⑨ board/shogi/index.html (tsume) changed: ' + x.slice(0, 50));
   for (const x of ["if (F && !F.check) { p.pre = mv.slice(0, -1); return scored(p, 0, undefined, last); }", "if (mv.length === 1 && !onLine && p.P.ref[mv[0]]) { await sleep(120); await pz().play(p.P.ref[mv[0]]);"])
     if (!src.includes(x)) add(GID, -1, '⑨ the 3D mate-in-3 flow changed: ' + x.slice(0, 50));
   const nDrop = [0, 0], kinds = new Set(), shapes = new Map(); let prevD = -1;

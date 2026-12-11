@@ -8,7 +8,7 @@
 // (push(rows, {depth, nodes, partial})); this file shows them as they come (rows re-used per move, at most every 300 ms),
 // stops on another position / box closed / time limit (LIMIT) / the page's done() (mate or depth cap), and offers
 // Stop / Resume. Results stay cached per position (a revisit shows them and goes on deeper unless finished).
-// Same file in shogi/, board/chess/, board/xiangqi/.
+// Same file in board/shogi/, board/chess/, board/xiangqi/.
 (function () {
   const S = {
     ja: { final: '最終局面', now: '現在の局面', from: '{n}手目の局面から（+{k}手）', unit: '評価は手番側から見た値', expl: '解説', cands: '候補手', loading: '読み込み中…', study: '検討する', restore: '元に戻す', studying: '検討中', back: '1手戻す', played: '実戦', none: '候補手はありません', tip: 'マウスを乗せると盤に表示・クリックでその手から検討', tipS: 'クリックでその手を指す', help: '盤上で自由に指して、局面がどう変わるか調べられます（両者の手を交互に指します）。候補手をクリックするとその手を指します。◀で1手戻し、［元に戻す］で対局の局面にすぐ戻ります。', pv: '読み筋', depth: '深さ {n}', nodes: '{n}局面', sec: '{n}秒', stop: '停止', resume: '再開', running: '解析中', fin: '解析完了' },

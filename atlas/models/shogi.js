@@ -29,7 +29,7 @@
      The SVGs draw each character as stacked grey (or red) layers, light → dark: that stack is used as the
      height of the raised lacquer (bump) and its outline as the lacquer itself. */
   const PCODE = ['', 'FU', 'KY', 'KE', 'GI', 'KA', 'HI', 'KI', 'GY', 'TO', 'NY', 'NK', 'NG', 'UM', 'RY'];
-  const GLYPH_BASE = (() => { try { return new URL('../../shogi/pieces/2kanji_3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../shogi/pieces/2kanji_3d/'; } })();
+  const GLYPH_BASE = (() => { try { return new URL('../../board/shogi/pieces/2kanji_3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../board/shogi/pieces/2kanji_3d/'; } })();
   const GLYPHS = {};   // 'k<type>[o]' → canvas (RGBA: rgb = colour, a = coverage; height in the red channel of .h)
   function loadGlyph(type, ou) {
     const code = type === 8 && ou ? 'OU' : PCODE[type];
@@ -55,7 +55,7 @@
   const SHEET_KEYS = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9', 'k10', 'k11', 'k12', 'k13', 'k14', 'k8o'];
   /* ---------- the six 3D piece sets (2026-11-11, Table3D.PIECES.shogi, key 'atlas-shogi-pc3'): the same raised-lacquer boxwood pieces with
      the inscriptions of the 2D sets — 盛り上げ (2kanji_3d, the original) · 一字書き (1kanji_3d) · 錦旗 · 水無瀬 · 菱湖 (LuffyKudo) · 浮木 (sunfish-shogi's two-character pieces, CC0, atlas/tools/shogi-glyphs-futamoji.py).
-     Sheets: images/atlas/shogi-glyphs-<set>.png (atlas/tools/shogi-glyphs-faithful.py; licences in shogi/pieces/README.md) ---------- */
+     Sheets: images/atlas/shogi-glyphs-<set>.png (atlas/tools/shogi-glyphs-faithful.py; licences in board/shogi/pieces/README.md) ---------- */
   const PSETS = ['moriage', 'ichiji', 'kinki', 'minase', 'ryoko', 'futofude'];
   const GLY = { moriage: GLYPHS };
   const curSet = () => { try { const v = X.PIECES && X.PIECES.shogi ? X.PIECES.shogi.get() : 'ryoko'; return PSETS.includes(v) ? v : 'ryoko'; } catch (e) { return 'ryoko'; } };
@@ -176,7 +176,7 @@
   }
   // board top: straight-grained kaya with the black lacquer lines (太刀盛り) and four stars
   // n: squares per side (9; 5 for 5五将棋 — no stars)
-  // 本榧 (2026-11-10): the same grain as the 2D board (shogi/index.html body.skin-kaya), pre-rendered to images/atlas/shogi-kaya.webp
+  // 本榧 (2026-11-10): the same grain as the 2D board (board/shogi/index.html body.skin-kaya), pre-rendered to images/atlas/shogi-kaya.webp
   // (a same-origin picture: an SVG filter drawn into the canvas would taint it for WebGL); the top is redrawn once it has loaded
   let kayaImg = null;
   // phones (Table3D.coarse / lite): the half-size copies <name>-h.webp (atlas/tools/mobile-tex.py, 2026-11-15) — they shrank the full picture anyway
@@ -284,7 +284,7 @@
     if (L.lacq || L.raden) m.userData.plain = M({ color: L.raden ? 0x460c0b : 0x120d0a, roughness: .16, clearcoat: .9, clearcoatRoughness: .06 });
     return (standMs[look] = m);
   }
-  // cr {c0, r0} (詰将棋's close-up, shogi/index.html tzWindow): an n×n window of the 9×9 board — the stars where they fall inside it
+  // cr {c0, r0} (詰将棋's close-up, board/shogi/index.html tzWindow): an n×n window of the 9×9 board — the stars where they fall inside it
   // and that part of the board's grain, so it reads as the same board seen closer (2026-11-10)
   const crStars = (n, cr) => !cr ? (n === 9 ? [[3, 3], [6, 3], [3, 6], [6, 6]] : []) : [[3, 3], [6, 3], [3, 6], [6, 6]].map(([i, j]) => [i - cr.c0, j - cr.r0]).filter(([i, j]) => i > 0 && i < n && j > 0 && j < n);
   const crKey = (n, cr, nh = n) => cr ? `-${n}c${cr.c0}r${cr.r0}` : n === 9 && nh === 9 ? '' : '-' + n + (nh !== n ? 'x' + nh : '');

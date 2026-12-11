@@ -1,7 +1,7 @@
 # AI を強くする作業での計測の失敗と決まり（将棋 2026-11 の記録から）
 
 将棋の AI 強化で、同じ型の失敗を何度も繰り返した。ゲームを問わず当てはまるので、リバーシほか全ゲームの AI 強化の前に読む。
-元の記録：`claude/shogi-search-comparison.md` §0.13〜0.21、`shogi/MODEL_CARD.md`。
+元の記録：`claude/shogi-search-comparison.md` §0.13〜0.21、`board/shogi/MODEL_CARD.md`。
 
 ## 失敗の一覧（何が起きて、何が正しかったか）
 

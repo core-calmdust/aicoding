@@ -26,9 +26,9 @@
   const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
   const mix = (a, b, t) => a + (b - a) * t;
 
-  /* ---------- 2D boards (shogi/index.html body.skin-grain / skin-ink): the same gradient + SVG grain, so 3D = 2D ---------- */
+  /* ---------- 2D boards (board/shogi/index.html body.skin-grain / skin-ink): the same gradient + SVG grain, so 3D = 2D ---------- */
   let SRC = null;
-  const page = () => SRC || (SRC = fetch('../../shogi/index.html').then(r => r.text()));
+  const page = () => SRC || (SRC = fetch('../../board/shogi/index.html').then(r => r.text()));
   const svgOf = (txt, sel) => { const i = txt.indexOf(sel); const m = txt.slice(i).match(/url\("(data:image\/svg\+xml,[^"]+)"\)/); return decodeURIComponent(m[1].slice('data:image/svg+xml,'.length)); };
   const loadImg = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
   async function top2d(kind) {

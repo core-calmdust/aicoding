@@ -153,7 +153,7 @@ let aiW = makeWorker(), anaW = makeWorker();
 // Shared mode (2026-11-09): on a cross-origin isolated page (sw.js: Document-Isolation-Policy on Chromium; elsewhere the COOP mode
 // once the option is turned on, without sign-in / online play — the same choice as the mtengine.js games) the workers share one
 // transposition table (shared/mttt.js); otherwise they run as before, each with its own.
-if (window.MTSplit) MTSplit.init({ sw: 'sw.js?v=2' });
+if (window.MTSplit) MTSplit.init({ sw: 'sw.js?v=3' });
 const MTP = window.MTSplit ? MTSplit.use({ url: ENGINE_URL, drive: MTSplit.ladder.drive }) : null;
 // (2026-11-11) On an isolated page the threads are core_mt.wasm's instead (shared/mtengine.js: the lead engine.js?…&mt=1, the helpers
 // mt-helper.js): Praline's Young Brothers Wait in C splits every node of the search (and the root), one table in the shared memory

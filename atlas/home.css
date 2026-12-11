@@ -2160,7 +2160,7 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
 .bk-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
 .bk-body .lesson-list{display:grid;gap:10px}.bk-body .lesson-list.lx-on{display:block}.bk-wait{text-align:center;color:var(--muted);padding:30px}
 /* レッスン・定跡の一覧 (every game, and 将棋's own cards): the portal's fonts and colours (2026-11-11) — ids in the selectors to
-   win over the full game's list styles (shogi/lists-ui.js) */
+   win over the full game's list styles (board/shogi/lists-ui.js) */
 #lessonOverlay{font-family:var(--font)!important}
 #lessonOverlay .bk-t{font:900 19px var(--font)!important;color:var(--ink)!important;letter-spacing:.04em!important}
 #lessonOverlay #lessonList .lx-tabs{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important;gap:8px!important;margin:0 0 14px!important;overflow-x:auto!important;scrollbar-width:none!important;padding:2px 2px 6px!important}

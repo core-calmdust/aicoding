@@ -1,5 +1,5 @@
 'use strict';
-// マンカラ・コーチ (common spec: shared/COACH.md, model: shogi/coach.js) — shown while the player is to move against the AI
+// マンカラ・コーチ (common spec: shared/COACH.md, model: board/shogi/coach.js) — shown while the player is to move against the AI
 // (and in local two-player games): the position at a glance (形勢・ストア差・局面・定跡／陣形), the recommended plan with its
 // reason, the candidate directions of the position (分かれ道: each candidate's plan, the pit named; where the last seed lands
 // is shown on hover / tap, with the sowing preview on the board), prioritized "how to think" tips read from the position

@@ -44,9 +44,9 @@ const AD = {
       probs: O.sets.flatMap(g => (g.problems || []).map((P, j) => ({ set: g.id, q: j + 1, done: !!g.verified, pos: E.Pos.from(P.s), ok: CU.acc(P.sc) }))) };
   },
   shogi() {
-    const E = require(path.join(ROOT, 'shogi/engine.js')), sets = [];
+    const E = require(path.join(ROOT, 'board/shogi/engine.js')), sets = [];
     ['beg', 'mid', 'adv', 'sp', 'new', 'castle'].forEach(c => J(`shogi/openings-${c}.json`).sets.forEach(s => sets.push(s)));
-    J('shogi/openings.json').sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
+    J('board/shogi/openings.json').sets.forEach(s => { if (!sets.some(x => x.id === s.id)) sets.push(s); });
     const src = fs.readFileSync(path.join(ROOT, 'tools/lesson-verify.js'), 'utf8'), DONE = new Set(eval(src.match(/const SHO_DONE = new Set\((\[[^\]]*\])\)/)[1]));
     const pos = sf => { const p = new E.Position(); p.setSfen(sf); return p; };
     const sq = t => { const o = []; t.split('/').forEach(r => { for (let i = 0; i < r.length; i++) { const c = r[i]; if (/\d/.test(c)) for (let k = 0; k < +c; k++) o.push('.'); else if (c === '+') { o.push('+' + r[++i]); } else o.push(c); } }); return o; };

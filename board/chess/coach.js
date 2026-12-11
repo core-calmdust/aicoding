@@ -1,5 +1,5 @@
 'use strict';
-// Chess coach (common spec: shared/COACH.md, model: shogi/coach.js) — shown while the player is to move against the AI
+// Chess coach (common spec: shared/COACH.md, model: board/shogi/coach.js) — shown while the player is to move against the AI
 // (and in local two-player games): the position at a glance (形勢・駒割り・局面・オープニング・キングの安全・ポーン形),
 // the recommended plan with its reason, the candidate directions (分かれ道: the engine's top moves classified into chess
 // plans — mate / win material / trade / check / castle / develop / centre / passed pawn / open file / attack / defence …),

@@ -1,5 +1,5 @@
 'use strict';
-// バックギャモン・コーチ (common spec: shared/COACH.md, model: shogi/coach.js) — shown while the player is to move against
+// バックギャモン・コーチ (common spec: shared/COACH.md, model: board/shogi/coach.js) — shown while the player is to move against
 // the AI (and in local two-player games): the position at a glance (形勢・ピップ・局面・作戦（ゲームプラン）・陣形),
 // the recommended plan with its reason, the candidate plays of the roll classified into backgammon plans (ヒット・ポイント作り・
 // プライム・アンカー・ランニング・スプリット・スロット・ビルダー・安全策 …; moves shown on hover / tap, arrows on the board),

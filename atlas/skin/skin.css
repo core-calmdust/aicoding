@@ -199,12 +199,12 @@ html.atlas-shogi .pc.atlas3d{filter:drop-shadow(0 calc(var(--cw)*.05) calc(var(-
 html.atlas-shogi .pc.atlas3d .k img{width:100%;height:100%;margin:0;object-fit:contain}
 /* the pieces on the board a little nearer their owner's line (先手: the bottom line, 後手: the top line), every board and variant (2026-11-12) */
 html.atlas-shogi #board .pc.atlas3d:not([data-up="1"]){translate:0 3%}html.atlas-shogi #board .pc.atlas3d[data-up="1"]{translate:0 -3%}
-/* a variant's W×H board (shogi/variants, body.variant + --vw / --vhh on <body>): the whole board frame W×H real squares (1 : 1.1),
+/* a variant's W×H board (board/shogi/variants, body.variant + --vw / --vhh on <body>): the whole board frame W×H real squares (1 : 1.1),
    as the 3D board under it — the page's own 9×9 box stretched the squares (4×5, 9×8, 5×6 boards came out of line with the 3D lines,
    the coordinates too), 2026-11-12 */
 html.atlas-shogi body.variant{--bw:calc(var(--cw) * var(--vw, 9))!important;--bh:calc(var(--ch) * var(--vhh, 9))!important}
 html.atlas-shogi .pc.atlas3d .k img.up{transform:rotate(180deg)}
-html.atlas-shogi .pc.atlas3d .k::after{inset:0}html.atlas-shogi .pc.atlas3d .k.up::after{transform:rotate(180deg)}   /* the face grain (shogi/index.html .pc.img .k::after) on the 3D renders */
+html.atlas-shogi .pc.atlas3d .k::after{inset:0}html.atlas-shogi .pc.atlas3d .k.up::after{transform:rotate(180deg)}   /* the face grain (board/shogi/index.html .pc.img .k::after) on the 3D renders */
 /* komadai (piece stands): light wood trays, at board height — always above the 3D canvas (the board's shadow never falls on them) */
 html.atlas-shogi:not(.atlas-2d) .hand{position:relative;z-index:3;isolation:isolate}
 html.atlas-shogi:not(.atlas-2d) .hand{background:linear-gradient(160deg,#e2c4a5,#cca781)!important;box-shadow:0 14px 26px -14px rgba(88,50,13,.6),inset 0 0 0 2px rgba(255,255,255,.35),inset 0 -6px 0 rgba(123,80,37,.25)!important;border-radius:14px}
@@ -847,7 +847,7 @@ html.atlas-skin:not(.atlas-2d) body:not(#_) #newOverlay > .modal.ngl[data-ngl-or
 html.atlas-skin:not(.atlas-2d) body:not(#_) #newOverlay > .modal.ngl[data-ngl-order] :is(#fLevel,#fLevel2) .lv-row:not(#_){order:-1;display:flex!important;align-items:center;justify-content:space-between;gap:14px}
 html.atlas-skin:not(.atlas-2d) body:not(#_) #newOverlay > .modal.ngl[data-ngl-order] :is(#fLevel,#fLevel2) .lv-row .level-name:not(#_):not(#_){text-align:left;margin:0!important}
 /* (2026-11-13) shogi's 新しい対局 as reversi's: the level centred (name, then the slider), 戦型 under them in a tile of the mode
-   row's colour; 手合い on the right with 手番 and 持ち時間 (shogi/index.html data-ngl-order with '|'); the 駒音 credit beside the
+   row's colour; 手合い on the right with 手番 and 持ち時間 (board/shogi/index.html data-ngl-order with '|'); the 駒音 credit beside the
    buttons, so the panels reach down to them */
 html.atlas-skin:not(.atlas-2d) body:not(#_) #newOverlay > .modal.ngl[data-ngl-order] :is(#fLevel,#fLevel2) .lv-row:not(#_):not(#_){display:contents!important}
 html.atlas-skin:not(.atlas-2d) body:not(#_) #newOverlay > .modal.ngl[data-ngl-order] :is(#fLevel,#fLevel2) .lv-row .level-name:not(#_):not(#_):not(#_){order:-1;text-align:center;margin:6px 0 0!important}

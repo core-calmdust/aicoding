@@ -9,7 +9,7 @@
 
 ```bash
 cd ~/Documents/GitHub/aicoding
-bash shogi/tools/match/run-gikou.sh
+bash board/shogi/tools/match/run-gikou.sh
 ```
 
 1. サイトのエンジンをネイティブでビルド（`usimatch`）
@@ -22,7 +22,7 @@ bash shogi/tools/match/run-gikou.sh
 ## 設定（任意）
 
 ```bash
-NODES=370000 DEPTHS="5 6" GAMES=60 bash shogi/tools/match/run-gikou.sh
+NODES=370000 DEPTHS="5 6" GAMES=60 bash board/shogi/tools/match/run-gikou.sh
 ```
 
 | 変数 | 既定 | 内容 |
@@ -30,13 +30,13 @@ NODES=370000 DEPTHS="5 6" GAMES=60 bash shogi/tools/match/run-gikou.sh
 | `NODES` | 1500000 | サイトのAIが1手に読む局面数（最強 1,500,000、その下の段階 250,000・100,000・50,000 …、shogi/index.html の LEVELS） |
 | `DEPTHS` | `5 6 7` | 技巧の読みの深さ |
 | `GAMES` | 40 | 深さごとの対局数 |
-| `NET` | `shogi/nnue.bin.gz` | 評価関数ファイル（512幅も可） |
+| `NET` | `board/shogi/nnue.bin.gz` | 評価関数ファイル（512幅も可） |
 
 ## 木の突き合わせ（treecmp.sh、2026-12-11）
 
-`bash shogi/tools/match/treecmp.sh <局面の番号> <深さ> [表示行数]`：同じ局面・同じ深さ・同じ評価関数で、こちらの探索と やねうら王の探索の節点を1行ずつ書き出し、最初に食い違う所から並べて表示する（`claude/shogi-search-comparison.md` 0.93・0.94）。既定は 探索 v9（`spsa.py` の Y2）。探索 v10（やねうら王の探索の再実装、計測専用。リポジトリには置かない）のファイルを手元で入れてあるときは v10 が既定になり、序盤100局面（深さ10）と中終盤34局面（`POS=treecmp-mid.txt`、深さ9）は全行が一致する。`POS=` で局面のファイル（既定 openings.txt）、`PARAMS=` で こちらの設定（v9 は `spsa.py` の Y2 など）。
+`bash board/shogi/tools/match/treecmp.sh <局面の番号> <深さ> [表示行数]`：同じ局面・同じ深さ・同じ評価関数で、こちらの探索と やねうら王の探索の節点を1行ずつ書き出し、最初に食い違う所から並べて表示する（`claude/shogi-search-comparison.md` 0.93・0.94）。既定は 探索 v9（`spsa.py` の Y2）。探索 v10（やねうら王の探索の再実装、計測専用。リポジトリには置かない）のファイルを手元で入れてあるときは v10 が既定になり、序盤100局面（深さ10）と中終盤34局面（`POS=treecmp-mid.txt`、深さ9）は全行が一致する。`POS=` で局面のファイル（既定 openings.txt）、`PARAMS=` で こちらの設定（v9 は `spsa.py` の Y2 など）。
 
 
 ## 開始局面（2026-12-11）
 
-`openings.txt`（100行）は先後入れ替えで200局までしか別の対局にならない（局面数を固定するとエンジンは同じ手を指す）。`yo-ours.sh` の既定は `openings-1000.txt`（`python3 shogi/tools/match/gen-openings.py 1000 1` でサイトの定跡から作る、2000局まで別の対局）。`OPENINGS=<ファイル>` で差し替え。
+`openings.txt`（100行）は先後入れ替えで200局までしか別の対局にならない（局面数を固定するとエンジンは同じ手を指す）。`yo-ours.sh` の既定は `openings-1000.txt`（`python3 board/shogi/tools/match/gen-openings.py 1000 1` でサイトの定跡から作る、2000局まで別の対局）。`OPENINGS=<ファイル>` で差し替え。

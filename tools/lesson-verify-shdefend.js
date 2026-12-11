@@ -1,8 +1,8 @@
 // (2026-11-27 第2期 担当A) shogi k3「詰めろを受ける」(src defend, mode cp): the strict ①〜⑨ for every problem, called from
-// tools/lesson-verify.js shogi(). From the rules (shogi/engine.js), afresh: the mover is not in check, with a pass the opponent mates
+// tools/lesson-verify.js shogi(). From the rules (board/shogi/engine.js), afresh: the mover is not in check, with a pass the opponent mates
 // in one (P.th = exactly those mates), ① ② exactly one legal move (the answer) leaves the opponent no mate within three (and none
 // within seven: solveMate) — after every other move the opponent mates within three (P.rep = that first mating move, the same in
-// shogi/lesson-replies.json with a mate score); the answer gives no check and after it no piece but a pawn is taken for free; the
+// board/shogi/lesson-replies.json with a mate score); the answer gives no check and after it no piece but a pawn is taken for free; the
 // engine (depth 5, every root move) puts the answer first and 500+ above the second; cand = every legal move once, best first, the
 // others 600+ below (0 points in the 2D and the 3D — 追3・追72); ③ 12+ legal moves; ⑤ 7+ squares from every other shogi problem /
 // warm-up / tsume; ⑥ d = the other moves that stop the mate in one but are mated in three (+ legal / 1000) never falls; 追27 three
@@ -13,7 +13,7 @@
 const path = require('path'), fs = require('fs');
 module.exports = function shDefend({ ROOT, E, L, X, pool, brd, dist, add, src, app }) {
   const T = E.typeOf, g = L.grades.find(x => x.id === 'k3'); if (!g) return;
-  const REP = JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi/lesson-replies.json'), 'utf8'));
+  const REP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/shogi/lesson-replies.json'), 'utf8'));
   const pos = s => { const p = new E.Position(); p.setSfen(s); return p; };
   const NM = ['', '歩', '香車', '桂馬', '銀', '角', '飛車', '金', '玉', 'と金', '成香', '成桂', '成銀', '馬', '竜'];
   const ZEN = '０１２３４５６７８９', KAN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'], sqJ = u => ZEN[+u[2]] + KAN[u.charCodeAt(3) - 96];
@@ -24,10 +24,10 @@ module.exports = function shDefend({ ROOT, E, L, X, pool, brd, dist, add, src, a
   const plain = t => String(t).replace(/<[^>]+>/g, '');
   const CP = "if (P.mode === 'cp') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u), s = c ? c[1] : P.floor; return Math.max(0, Math.min(PTS - 1, Math.round(PTS * (1 - (best - s) / 500)))); }";
   if (!src.includes(CP)) add('k3', -1, '⑨ the 3D SHOGI.points (cp) changed');
-  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('k3', -1, '⑨ shogi/index.html movePoints (cp) changed');
+  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('k3', -1, '⑨ board/shogi/index.html movePoints (cp) changed');
   for (const x of ["case 'defend': {", "return th ? t('r.dfOk', { m: M, r: kan1(pr.sfen.replace(/ ([bw]) /, (_, c) => c === 'b' ? ' w ' : ' b '), th) }) : '';", "return t('r.evMate', { m: M, r: kan1(q.sfen(), rp[0]) });"])
-    if (!app.includes(x)) add('k3', -1, '⑨ shogi/index.html lessonReason (defend) changed: ' + x.slice(0, 60));
-  const I18 = fs.readFileSync(path.join(ROOT, 'shogi/i18n.js'), 'utf8'); for (const k of ['r.dfOk', 'r.evMate']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k3', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
+    if (!app.includes(x)) add('k3', -1, '⑨ board/shogi/index.html lessonReason (defend) changed: ' + x.slice(0, 60));
+  const I18 = fs.readFileSync(path.join(ROOT, 'board/shogi/i18n.js'), 'utf8'); for (const k of ['r.dfOk', 'r.evMate']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k3', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
   for (const [k, v] of Object.entries(g.intro)) if (!/ただ一つ|only one|只有一个|하나뿐|solo una|un seul|só um|nur ein|सिर्फ़ एक|واحدة فقط|только один|只有一個|hanya satu|tek bir/.test(v.join(' '))) add('k3', -1, `⑧ the intro (${k}) does not say one move only stops the mate`);
   X.setRep(REP);
   let prevD = -1; const kinds = {}, movers = new Set();
@@ -51,7 +51,7 @@ module.exports = function shDefend({ ROOT, E, L, X, pool, brd, dist, add, src, a
         if (p.inCheck()) a('④ the answer gives check (a defence by check)');
         let m5 = null; try { m5 = E.solveMate(p, 7, 1000000); } catch (e) {} if (m5 && m5.mate) a(`① after the answer a mate in ${m5.mate}`);
         for (const y of p.legalMoves(true)) { if (E.isDrop(y) || !p.board[E.mTo(y)]) continue; const tk = T(p.board[E.mTo(y)]); p.doMove(y); const back = p.legalMoves(true).some(z => !E.isDrop(z) && E.mTo(z) === E.mTo(y)); p.undoMove(); if (!back && tk !== 1) a(`⑧ after ${ans} the opponent takes a ${NM[tk]} for free (${p.toUsi(y)})`); }
-        if (!R[ans] || R[ans][1] <= -29000) a('⑦ shogi/lesson-replies.json: no answer (or a mate) after the answer');
+        if (!R[ans] || R[ans][1] <= -29000) a('⑦ board/shogi/lesson-replies.json: no answer (or a mate) after the answer');
         if ((P.pv || [])[0] !== ans || (R[ans] && P.pv[1] !== R[ans][0])) a('⑧ pv is not the answer and the opponent\'s reply');
       } else {
         if (!f3.length) a(`② ${u} also leaves no mate within three`);

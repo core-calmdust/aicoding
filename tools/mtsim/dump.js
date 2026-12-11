@@ -34,7 +34,7 @@ if (G === 'xiangqi' || G === 'janggi') {
       out.push('P ' + a.join(' '));
     }
   }
-  fs.writeFileSync('net_shogi.bin', gunzip(W + '/shogi/nnue.bin.gz'));
+  fs.writeFileSync('net_shogi.bin', gunzip(W + '/board/shogi/nnue.bin.gz'));
   if (E.defaultWeights) fs.writeFileSync('w_shogi.bin', Buffer.from(Int16Array.from(E.defaultWeights()).buffer));
 }
 if (G === 'tafl') {   // (2026-11-11) Copenhagen: board/tafl/bench.html's positions, IO = [variant, side, cells, nmoves, moves]

@@ -2,7 +2,7 @@
 
 > 玉の位置 × 駒の位置（HalfKP 方式）のネットを学習する手順は [`../TRAIN.md`](../TRAIN.md)（`run-kp.sh`・`trainkp.c`・`kptool.c`）。このページは今のサイトの形（区分なし）の学習です。
 
-将棋AIの評価関数 `shogi/nnue.bin.gz` を、公開されている強いエンジンの教師データで学習し直すための一式です。
+将棋AIの評価関数 `board/shogi/nnue.bin.gz` を、公開されている強いエンジンの教師データで学習し直すための一式です。
 
 - 学習データ: [nodchip/tanuki-.nnue-pytorch-2024-07-30.1](https://huggingface.co/datasets/nodchip/tanuki-.nnue-pytorch-2024-07-30.1)（MIT、深さ9、YaneuraOu PackedSfenValue 形式）
 - 検証データ: [nodchip/shogi_suisho5_depth9](https://huggingface.co/datasets/nodchip/shogi_suisho5_depth9) の `shuffled.bin`（MIT、水匠5 深さ9、720万局面）
@@ -14,7 +14,7 @@
 
 ```bash
 cd ~/Documents/GitHub/aicoding
-bash shogi/tools/nnue/run.sh
+bash board/shogi/tools/nnue/run.sh
 ```
 
 自動で次の順に進みます（途中で止めても、もう一度実行すれば続きから）。
@@ -36,7 +36,7 @@ bash shogi/tools/nnue/run.sh
 環境変数で変えられます。
 
 ```bash
-COUNT=60 EPOCHS=12 bash shogi/tools/nnue/run.sh
+COUNT=60 EPOCHS=12 bash board/shogi/tools/nnue/run.sh
 ```
 
 | 変数 | 既定 | 内容 |
@@ -54,7 +54,7 @@ COUNT=60 EPOCHS=12 bash shogi/tools/nnue/run.sh
 
 ```bash
 cd ~/shogi-nnue-work && mv nnue.bin prev.bin && rm -rf raw train.bin && cd -
-ROUND=2 EXTRA="--init $HOME/shogi-nnue-work/prev.bin --lr 0.0003" bash shogi/tools/nnue/run.sh
+ROUND=2 EXTRA="--init $HOME/shogi-nnue-work/prev.bin --lr 0.0003" bash board/shogi/tools/nnue/run.sh
 ```
 
 3回目は `ROUND=3`、以降も同様です（`COUNT=30` なら最大30回ぶん別のデータがあります）。

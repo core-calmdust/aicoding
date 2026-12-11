@@ -1,6 +1,6 @@
 /* =====================================================================
    Puzzles on the 3D table (2026-11-10) — chess (mates and tactics) and shogi (詰将棋)
-   The same problems as the full games (../board/chess/puzzles.json, ../shogi/tsume.json), played on the portal's
+   The same problems as the full games (../board/chess/puzzles.json, ../board/shogi/tsume.json), played on the portal's
    3D board, with the rules tour's guide character asking for the move and reacting to it. The progress is the
    full game's own (same localStorage keys), so a puzzle solved here is solved there too, and the other way round.
    Simplified judging (the full games use their engines more):
@@ -442,9 +442,9 @@
       look(i) { const L = this.data.levels[i], p0 = L && L.puzzles[0]; return { board: p0 && p0.fen ? 'fen:' + p0.fen : '' }; },
     },
     shogi: {
-      // shogi/index.html: problems sorted by d; stars per problem id in 'shogi-kaya-tsume-v2' (v1: solved → ★3); replaced
+      // board/shogi/index.html: problems sorted by d; stars per problem id in 'shogi-kaya-tsume-v2' (v1: solved → ★3); replaced
       // problems: set.old[newId], pinned per slot in 'shogi-kaya-tsume-pin' (tsPick / tsPin); TS_LAST = the set index
-      url: '../shogi/tsume.json?v=20261107l14', KEY: 'shogi-kaya-tsume-v2', V1: 'shogi-kaya-tsume-v1', PIN: 'shogi-kaya-tsume-pin', LAST: 'shogi-kaya-tsume-last', data: null,
+      url: '../board/shogi/tsume.json?v=20261107l14', KEY: 'shogi-kaya-tsume-v2', V1: 'shogi-kaya-tsume-v1', PIN: 'shogi-kaya-tsume-pin', LAST: 'shogi-kaya-tsume-last', data: null,
       prep(d) { for (const g of d.sets) { g.problems = g.problems.map((p, i) => [p, i]).sort((a, b) => ((a[0].d || 0) - (b[0].d || 0)) || a[1] - b[1]).map(x => x[0]); if (g.old) g.base = g.problems; } return d; },
       stars() { let s = store.get(this.KEY, null); if (!s) { s = {}; const v1 = store.get(this.V1, {}); for (const id in v1) if (v1[id]) s[id] = 3; } return s; },
       list(g, st) { if (!g.base) return g.problems; const pin = store.get(this.PIN, {}); return g.base.map(p => { const o = g.old[p.id]; if (!o) return p; const v = pin[g.id + ':' + p.id]; return v === 'o' ? o : v === 'n' ? p : st[o.id] ? o : p; }); },
@@ -1412,7 +1412,7 @@
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: L, j: (h >>> 0) % D.levels[L].puzzles.length };
     }
-    const S = B.data && B.data.sets; if (!S) return null;   // (shogi/index.html dailyPick)
+    const S = B.data && B.data.sets; if (!S) return null;   // (board/shogi/index.html dailyPick)
     const idx = ids => ids.map(x => S.findIndex(g => g.id === x)).find(i => i >= 0);
     if (which === 'd2') {
       const si = idx(day % 2 ? ['c5', 'p5'] : ['c3', 'p3']); if (si === undefined) return null;

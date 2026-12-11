@@ -49,7 +49,7 @@
 {"@context":"https://schema.org","@type":"WebSite","name":"CALMDUST COLLECTION","alternateName":"AI CODING ARCADE","url":"https://core-calmdust.github.io/aicoding/","inLanguage":["ja","en","zh","zh-TW","ko","es","fr","pt","de","ru","tr","id","hi","ar"],
  "description":"Free browser games built with AI coding: the award-winning NEORETRO ARCADES series, Shogi (NNUE AI, 613 tsume) and Reversi with learned AI, Connect Four and Dots and Boxes with perfect-play AI, lessons, puzzles and online play.",
  "hasPart":[
-  {"@type":"VideoGame","name":"将棋 SHOGI","alternateName":"Shogi (Japanese chess) with learned AI","url":"https://core-calmdust.github.io/aicoding/shogi/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
+  {"@type":"VideoGame","name":"将棋 SHOGI","alternateName":"Shogi (Japanese chess) with learned AI","url":"https://core-calmdust.github.io/aicoding/board/shogi/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
   {"@type":"VideoGame","name":"シャンチー Xiangqi","alternateName":"Xiangqi (Chinese chess) with a 20-level AI, openings and 543 mate puzzles","url":"https://core-calmdust.github.io/aicoding/board/xiangqi/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
   {"@type":"VideoGame","name":"ネファタフル Hnefatafl","alternateName":"Hnefatafl (Viking chess): Copenhagen, Fetlar, Tawlbwrdd, Tablut, Brandubh and Ard Ri with an AI for both sides","url":"https://core-calmdust.github.io/aicoding/board/tafl/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
   {"@type":"VideoGame","name":"ヘックス Hex","alternateName":"Hex connection game, 7x7 to 13x13 with swap rule, AI and 403 puzzles","url":"https://core-calmdust.github.io/aicoding/board/hex/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
@@ -696,7 +696,7 @@ html[lang=ar] :is(.btn, .play, .tag, .stat span, footer a, footer span, .logo sp
     <!-- Rendered from the GAMES array in the script at the bottom of the page. -->
     <div class="gx reveal" id="gx">
       <article class="gx-panel" id="gx-panel" aria-labelledby="gx-title">
-        <a class="gx-media" id="gx-media" href="./shogi/" tabindex="-1">
+        <a class="gx-media" id="gx-media" href="./board/shogi/" tabindex="-1">
           <img class="bg" id="gx-bg" src="./images/shogi.webp?v=4" alt="" aria-hidden="true" decoding="async">
           <img class="shot" id="gx-shot" src="./images/shogi.webp?v=4" alt="将棋 SHOGI" decoding="async">
           <span class="gx-count" id="gx-count">01 / 11</span>
@@ -708,7 +708,7 @@ html[lang=ar] :is(.btn, .play, .tag, .stat span, footer a, footer span, .logo sp
           <div class="tags" id="gx-tags"></div>
           <div class="gx-foot">
             <dl class="gx-facts" id="gx-facts"></dl>
-            <a class="btn primary gx-play" id="gx-play" href="./shogi/">対局をはじめる</a>
+            <a class="btn primary gx-play" id="gx-play" href="./board/shogi/">対局をはじめる</a>
           </div>
         </div>
       </article>
@@ -1048,7 +1048,7 @@ window.ltrRuns = function (html, l) {
      facts   (optional) { ai, lessons, puzzles, players } shown as key figures
    ===================================================================== */
 const GAMES = [
-  { id:'shogi',      href:'./shogi/',         thumb:'images/shogi.webp?v=4',       icon:'images/icons/shogi.svg?v=2',       cat:'chess',      kind:'BOARD GAME', key:'sh',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','openings','mobile'], facts:{ ai:19, lessons:15, puzzles:613, players:'1–2' } },
+  { id:'shogi',      href:'./board/shogi/',         thumb:'images/shogi.webp?v=4',       icon:'images/icons/shogi.svg?v=2',       cat:'chess',      kind:'BOARD GAME', key:'sh',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','openings','mobile'], facts:{ ai:19, lessons:15, puzzles:613, players:'1–2' } },
   { id:'chess',      href:'./board/chess/',          thumb:'images/chess.webp?v=4',     icon:'images/icons/chess.svg',       cat:'chess',      kind:'BOARD GAME', key:'cs',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','openings','mobile'], facts:{ ai:20, lessons:20, puzzles:445, players:'1–2' } },
   { id:'xiangqi',    href:'./board/xiangqi/',       thumb:'images/xiangqi.webp?v=2', icon:'images/icons/xiangqi.svg',     cat:'chess',     kind:'BOARD GAME', key:'xq',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','openings','mobile'], facts:{ ai:20, lessons:16, puzzles:543, players:'1–2' } },
   { id:'janggi',     href:'./board/janggi/',        thumb:'images/janggi.webp', icon:'images/icons/janggi.svg',     cat:'chess',     kind:'BOARD GAME', key:'jg',   isNew:true, beta:1,  tags:['classic','ai','online','rated','daily','lessons','puzzles','mobile'], facts:{ ai:20, lessons:15, puzzles:289, players:'1–2' } },
@@ -1536,6 +1536,6 @@ makeGallery({ p: 'nx', games: ARCADE, cats: null, store: 'aicoding-arcade', hash
 <script src="shared/langsel.js?v=2" defer></script>
 <script>window.ATLAS_NO_ACH = 1;   // the top page reads only the badge rule from shared/atlas.js (no achievement banners here)</script>
 <script src="shared/atlas-updates.js?v=171" defer></script>
-<script src="shared/atlas.js?v=20261211glr3mm" defer onload="document.dispatchEvent(new Event('atlasready'))"></script>
+<script src="shared/atlas.js?v=20261211glr3mmm" defer onload="document.dispatchEvent(new Event('atlasready'))"></script>
 </body>
 </html>

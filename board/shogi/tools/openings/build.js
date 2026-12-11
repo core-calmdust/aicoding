@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const { conv, show, START } = require('./kif.js');
 const DIR = path.join(__dirname, '../..');
 const LANGS = ['ja', 'en', 'zh', 'ko', 'es', 'fr', 'pt', 'de', 'hi', 'ar'];   // the languages of src/*.js (ru / zh-TW / id / tr are kept from the current openings-*.json by tools/keep-langs.js)
-const { keepLangs } = require(path.join(__dirname, '../../../tools/keep-langs.js'));
+const { keepLangs } = require(path.join(__dirname, '../../../../tools/keep-langs.js'));
 const book = JSON.parse(fs.readFileSync(path.join(DIR, 'book.json'), 'utf8'));
 const probs = fs.existsSync(path.join(__dirname, 'problems.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'problems.json'), 'utf8')) : {};
 const VER = fs.existsSync(path.join(__dirname, 'verified.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'verified.json'), 'utf8')) : {};   // (curate.js, 2026-11-24 第2期: the problems that pass the strict check, easy → hard)

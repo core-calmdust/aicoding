@@ -29,7 +29,7 @@ Classic board games and puzzles from around the world, each with a serious AI, s
 
 | Title | Category | AI | Lessons | Puzzles | Highlights |
 |---|---|---|---|---|---|
-| [Shogi](https://core-calmdust.github.io/aicoding/shogi/) 🌐 | Chess & Shogi | 19 ranks (to ~2 dan on Shogi Club 24) | 15 steps | 613 tsume | NNUE evaluation learned from Floodgate games, handicap games, rated games vs AI, online play |
+| [Shogi](https://core-calmdust.github.io/aicoding/board/shogi/) 🌐 | Chess & Shogi | 19 ranks (to ~2 dan on Shogi Club 24) | 15 steps | 613 tsume | NNUE evaluation learned from Floodgate games, handicap games, rated games vs AI, online play |
 | [Chess](https://core-calmdust.github.io/aicoding/board/chess/) 🌐 | Chess & Shogi | 20 levels (≈ Elo 3000 at the top) | 20 steps | 445 | NNUE trained on Lichess evaluated positions, beginner course, 12 opening studies, PGN/FEN ([model card](board/chess/MODEL_CARD.md)) |
 | [Checkers](https://core-calmdust.github.io/aicoding/board/checkers/) 🌐 | Chess & Shogi | 20 levels (15 kyu – 5 dan) | 13 steps | 500 | Learned evaluation + endgame database (WebAssembly), 19 openings ([model card](board/checkers/MODEL_CARD.md)) |
 | [Reversi V4](https://core-calmdust.github.io/aicoding/board/reversi/) 🌐 | Line-up & Territory | 20 levels | 9 steps | 1,000 | Pattern evaluation from 48M positions, exact solving of the last 20 squares, 85 named openings, rated online play ([model card](board/reversi/MODEL_CARD.md)) |
@@ -64,7 +64,7 @@ New games go into a category folder — `board/`, `puzzle/`, `card/`, `deduction
 
 | Category | Folders |
 |---|---|
-| Chess & Shogi family | [`shogi/`](shogi/) Shogi · [`board/chess/`](board/chess/) Chess · [`board/xiangqi/`](board/xiangqi/) Xiangqi · [`board/janggi/`](board/janggi/) Janggi · [`board/checkers/`](board/checkers/) Checkers · [`board/diamond/`](board/diamond/) Diamond Game · [`board/agon/`](board/agon/) Agon · [`board/alquerque/`](board/alquerque/) Alquerque · [`board/fanorona/`](board/fanorona/) Fanorona · [`board/tafl/`](board/tafl/) Hnefatafl · [`board/ugolki/`](board/ugolki/) Ugolki · [`board/loa/`](board/loa/) Lines of Action · [`arcade/overkill/`](arcade/overkill/) Shogi Overkill! |
+| Chess & Shogi family | [`board/shogi/`](board/shogi/) Shogi · [`board/chess/`](board/chess/) Chess · [`board/xiangqi/`](board/xiangqi/) Xiangqi · [`board/janggi/`](board/janggi/) Janggi · [`board/checkers/`](board/checkers/) Checkers · [`board/diamond/`](board/diamond/) Diamond Game · [`board/agon/`](board/agon/) Agon · [`board/alquerque/`](board/alquerque/) Alquerque · [`board/fanorona/`](board/fanorona/) Fanorona · [`board/tafl/`](board/tafl/) Hnefatafl · [`board/ugolki/`](board/ugolki/) Ugolki · [`board/loa/`](board/loa/) Lines of Action · [`arcade/overkill/`](arcade/overkill/) Shogi Overkill! |
 | Line-up & Territory | [`board/reversi/`](board/reversi/) Reversi · [`board/go/`](board/go/) Go · [`board/gomoku/`](board/gomoku/) Gomoku & Renju · [`board/connect4/`](board/connect4/) Connect Four · [`board/hex/`](board/hex/) Hex · [`board/amazons/`](board/amazons/) Amazons · [`board/breakthrough/`](board/breakthrough/) Breakthrough · [`board/morris/`](board/morris/) Nine Men's Morris · [`board/cube4/`](board/cube4/) 3D Four in a Row |
 | Paper & Pencil | [`board/dots/`](board/dots/) Dots and Boxes · [`board/uttt/`](board/uttt/) Ultimate Tic-Tac-Toe |
 | Race & Sowing | [`board/backgammon/`](board/backgammon/) Backgammon · [`board/ludo/`](board/ludo/) Ludo & Pachisi · [`board/mancala/`](board/mancala/) Mancala |
