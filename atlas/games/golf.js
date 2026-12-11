@@ -324,7 +324,9 @@
       const sc = T3._scene && T3._scene(); if (!sc || !MG.scenery) return;
       const sk = h.id;   // (the land is flat under the board: rebuilt for a bigger hole)
       if (scen && (scenTh !== sk || !sceneOn)) { sc.remove(scen); sc.fog = null; outdoor(sc, null); scen.traverse(o => { if (o.geometry && o.geometry.userData && !o.geometry.__shared) try { o.geometry.dispose(); } catch (e) {} }); scen = null; }
-      if (sceneOn && !scen) {
+      const GS = T3.golfScene, hid = h.id;   // (2026-12-12: each land is its own file — fetched the first time its course is played; staged() waits for it, this catches the rest)
+      if (sceneOn && !scen && GS && GS.need && GS.has(h.th) && !GS.ready(h.th)) GS.need(h.th).then(() => { if (!stopped && h && h.id === hid && !scen) scenery(); });
+      else if (sceneOn && !scen) {
         const B = h._b, ya = holeYaw(), yc = Math.cos(ya), ys = Math.sin(ya); let hw = 0, hd = 0;   // (the course's half width / length as the land is laid out: along the hole)
         h._list.forEach(o => { for (const [dx, dy] of [[-E.S, 0], [E.S, 0], [0, -E.S], [0, E.S]]) { const [lx, lz] = U.xz(o.x + dx, o.y + dy); hw = Math.max(hw, Math.abs(lx * yc + lz * ys)); hd = Math.max(hd, Math.abs(-lx * ys + lz * yc)); } });
         const tiles = h._list.filter(o => !o.s.void).map(o => { const [lx, lz] = U.xz(o.x, o.y); return [lx * yc + lz * ys, -lx * ys + lz * yc]; });   // (the board's own outline, in the land's frame: the land is laid out round it)
@@ -952,6 +954,7 @@
         try {
           if (bar) await breath(); if (!still()) return false;
           try { a(); } catch (e) { console.warn(e); } if (pa) pa.set(1); await breath(); if (!still()) return false;
+          { const GS = T3.golfScene; if (sceneOn && h && GS && GS.need) { await GS.need(h.th); if (!still()) return false; } }   // (the course's land, its own file)
           try { b(); } catch (e) { console.warn(e); } if (pb) pb.set(1); await breath(); if (!still()) return false;
           if (T3.warm) await T3.warm(f => { if (pw && still()) pw.set(f); });
           return still();
