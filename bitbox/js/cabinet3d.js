@@ -33,6 +33,12 @@ let slide = null, camX = 0, fadeIn = 0, liveId = null;
 const LITE = (() => { try { return (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) || Math.min(screen.width, screen.height) < 700; } catch (e) { return false; } })();
 const PR_MOVE = LITE ? 1.5 : 2, PR_STILL = 2;
 let prCap = PR_MOVE, lastA = -1e9;
+// How often the hall is drawn (こあ 2026-12-11「フレームレートが低い？」): a PC draws every display frame; a phone at most
+// 60 a second. Only once the hall has been left alone for a while (nothing touched, no drag, the view home) does a phone
+// drop the slow sway to 30 a second — the only time the picture changes slowly enough not to show it
+const MOVE_MS = LITE ? 12 : 0, IDLE_MS = 29, IDLE_AFTER = 12000;
+let lastPoke = 0;
+try { for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastPoke = performance.now(); }, { capture: true, passive: true }); } catch (e) {}
 const seenIds = new Set();          // the games whose cabinets were in the picture last drawn (their demos are run, app.js)
 const frus = new (window.THREE ? window.THREE.Frustum : Object)(), pv = window.THREE ? new window.THREE.Matrix4() : null;
 const orb = { yaw: 0, pitch: 0, f: 0, on: false, t: 0 };   // the view turned by dragging (Cab.orbit)
@@ -499,10 +505,12 @@ const Cab = {
   // is game id's cabinet in the picture (as last drawn)?
   seen(id) { return seenIds.has(id); },
   // will the next Cab.frame(now) draw? (app.js draws the game for the tube only then)
+  // the least time between two pictures of the hall (see MOVE_MS)
+  showGap(now) { return LITE && !orb.on && orb.f < 0.02 && !orb.yaw && !orb.pitch && now - Math.max(lastPoke, orb.t) > IDLE_AFTER ? IDLE_MS : MOVE_MS; },
   due(now) {
     if (!this.ok) return false;
-    if (slide || anim) return now - lastA >= 12;
-    return mode === 'show' && now - lastT >= 29;
+    if (slide || anim) return now - lastA >= MOVE_MS;
+    return mode === 'show' && now - lastT >= this.showGap(now);
   },
   // dir +1: walk on to the next cabinet on the right, -1: back to the one on the left. done() runs on arrival; the walk
   // then holds there (busy) until Cab.settle()
@@ -522,7 +530,7 @@ const Cab = {
   frame(now) {
     if (!this.ok) return false;
     if (fadeIn && --fadeIn === 0) { cv.style.transition = `opacity ${ARRIVE_MS}ms ease-out`; cv.style.opacity = '1'; }   // after the first frames (shaders, textures)
-    if ((slide && slide.t0 != null) || anim) { if (now - lastA < 12) return false; lastA = now; this.density(PR_MOVE); }
+    if ((slide && slide.t0 != null) || anim) { if (now - lastA < MOVE_MS) return false; lastA = now; this.density(PR_MOVE); }
     if (slide && slide.t0 != null) {
       const k = Math.min(1, (now - slide.t0) / SLIDE_MS);
       camX = slide.dir * SP * ease(k); rig.position.x = camX;
@@ -540,7 +548,7 @@ const Cab = {
     }
     if (mode === 'show') {
       this.thaw();
-      if (now - lastT < 29) return false;   // 30 a second (29: a frame time a hair short at 60 / 120 Hz must not skip one)
+      if (now - lastT < this.showGap(now)) return false;   // (29 for 30 a second: a frame a hair short at 60 / 120 Hz must not skip one)
       this.density(PR_MOVE);
       const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
       // after a few seconds left alone the turned view comes home the short way round; the neighbours step back in
@@ -551,8 +559,14 @@ const Cab = {
       }
       const want = orb.on || Math.abs(orb.yaw) > 0.08 || orb.pitch > 0.08 ? 1 : 0;
       orb.f += (want - orb.f) * (1 - Math.exp(-dt * 4));
-      for (const c of placed) { const kq = c.userData.k; if (kq) { c.position.x = kq * SP + Math.sign(kq) * 26 * ease(Math.min(1, orb.f)); c.visible = Math.abs(kq) <= 2 && orb.f < 0.98; } }
-      this.place(this.showPose()); scrTex.needsUpdate = true; this.render(); return true;
+      // turning the view (こあ 2026-12-11「筐体回転する時は隣のやつとかも一緒に回るように」): the row stays where it stands and the
+      // camera swings round the whole hall; the far ones (±3) are shown too, and a cabinet the camera passes through is hidden
+      this.place(this.showPose());
+      for (const c of placed) {
+        const kq = c.userData.k; c.position.x = kq * SP;
+        const far = Math.abs(kq) <= 2 || orb.f > 0.02, dx = cam.position.x - c.position.x, dz = cam.position.z + 0.2;
+        c.visible = far && dx * dx + dz * dz > 30;
+      } scrTex.needsUpdate = true; this.render(); return true;
     }
     // the frozen frame lies under #scr: draw its tube black, so an edge of it peeking past #scr never shows an old picture
     if (dirty) { this.density(PR_STILL); dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }
