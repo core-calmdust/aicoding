@@ -1544,3 +1544,11 @@ html.pcz .hfr-top,html.pcz .hfr-copy,html.pcz .hfr-nav,html.pcz .hfr-mode,html.p
 .dvr b{font-size:12px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.drule.dvar{width:100%;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer;background:color-mix(in srgb,var(--v1) 30%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--v2) 55%,transparent)}
 .drule.dvar .ric{width:26px;height:26px}
+
+/* (2026-12-11 ユーザー「大きくなってない」— iPhone Safari) phones: the rule course's stage is never shorter than about its own width.
+   On a short phone screen (Safari's bars leave ~650 px) the stage only got what the words, the task and the buttons left, and the
+   board, fitted to that height, stood at 4 tenths of the card. Now its row is at least min(screen width, 64 % of the screen height)
+   tall and the step scrolls a little when that leaves no room. The intro and the finish keep their own layout. */
+@media (max-width:760px){
+  .hfr:not(.is-intro):not(.is-fin){grid-template-rows:auto var(--txh,auto) minmax(min(calc(100vw - 6px),64svh),1fr) auto auto;overflow-y:auto;overscroll-behavior:contain}
+}

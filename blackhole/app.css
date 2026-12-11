@@ -1712,3 +1712,11 @@ body.hskon .card,body.hskon .lv,body.hskon .stt{background-color:color-mix(in sr
 /* ランキングの「あなた」の行：最初から同じ高さ（2026-12-10、順位が出たときに箱の大きさが変わらないように） */
 .rme{min-height:48px}.rmine{height:48px;box-sizing:border-box;padding-block:0;line-height:48px}.rmine.pend{opacity:.55}
 .drk{min-height:185px}   /* 今日のランキング（5位まで）は最初から5行ぶんの高さ（2026-12-10、読み込み中・記録なしで箱が縮まないように） */
+
+/* (2026-12-11 ユーザー「大きくなってない」— iPhone Safari) phones: the rule course's stage is never shorter than about its own width.
+   On a short phone screen (Safari's bars leave ~650 px) the stage only got what the words, the task and the buttons left, and the
+   board, fitted to that height, stood at 4 tenths of the card. Now its row is at least min(screen width, 64 % of the screen height)
+   tall and the step scrolls a little when that leaves no room. The intro and the finish keep their own layout. */
+@media (max-width:760px){
+  .hfr:not(.is-intro):not(.is-fin){grid-template-rows:auto var(--txh,auto) minmax(min(calc(100vw - 6px),64svh),1fr) auto auto;overflow-y:auto;overscroll-behavior:contain}
+}
