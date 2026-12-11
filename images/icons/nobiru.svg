@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
   <!-- にょろろんアナゴン (2026-12-08 ユーザー「もっとゲームの本質を表現したような感じに」): the game in one picture. A coral room of sand;
        Anagon has stretched out of its burrow (bottom right) in one stroke over every cell but one, and looks down at that last cell (bottom left).
-       The room inside the frame is the game's own pixels (puzzle/nobiru/board.js thumb: a 3×3 room, day, the sakura scene), 1 art pixel =
+       The room inside the frame is the game's own pixels (nobiru/board.js thumb: a 3×3 room, day, the sakura scene), 1 art pixel =
        1.5 units (3 device pixels on a 2× screen); the frame is the tile itself, the same coral with a lit top and a deeper front. -->
   <defs>
     <linearGradient id="nb-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7b0a8"/><stop offset=".5" stop-color="#f2988f"/><stop offset="1" stop-color="#e98580"/></linearGradient>

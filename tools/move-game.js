@@ -66,7 +66,7 @@ function rewrite(fileBefore) {
   // 4) repo-rooted spellings
   const esc = OLD.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   out = out.replace(new RegExp(`(github\\.io/aicoding/|localhost:\\d+/|127\\.0\\.0\\.1:\\d+/|["'\`(]/)${esc}(?=[/"'\`?#)])`, 'g'), (m, pre) => { nAbs++; return pre + NEW; });
-  if (!moved || /\.md$/i.test(fileBefore)) {
+  if ((!moved || /\.md$/i.test(fileBefore)) && !/\.svg$/i.test(fileBefore)) {   // (an svg's comments: leave them, or its ?v= would have to rise)
     // `seabattle/`, (seabattle/), node seabattle/tools/…, 'seabattle/engine.js' read from the repository root by node tools
     out = out.replace(new RegExp(`(^|[\\s\`'"(\\[（「『])${esc}/`, 'gm'), (m, pre) => { nAbs++; return pre + NEW + '/'; });
   }
