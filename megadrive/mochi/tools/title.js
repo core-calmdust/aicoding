@@ -43,6 +43,17 @@ function picture(lang) {
   for (const [x, y, r] of [[146, 60, 7], [176, 82, 5], [170, 56, 3], [150, 92, 4]]) arc(x, y, r, 'E');
   const L = readPng(path.join(__dirname, '../art/logo_' + lang + '.png'));
   const lx = Math.round(160 - L.w / 2), ly = 52 - 46;
+  // dotLogo snaps the cabinet logo's soft edge to the palette, which leaves single dark-red pixels scattered along the
+  // dark outline (they read as red specks on the black sky). A dark-red pixel that touches no letter colour is outline.
+  const at = (x, y) => { if (x < 0 || y < 0 || x >= L.w || y >= L.h) return null; const o = (y * L.w + x) * 4;
+    return L.d[o + 3] < 128 ? null : hex(L.d[o], L.d[o + 1], L.d[o + 2]); };
+  const OUT = PAL['1'].toLowerCase(), SPECK = PAL['r'].toLowerCase();
+  const fix = [];
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { if (at(x, y) !== SPECK) continue; let lone = true;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = at(x + dx, y + dy); if (n && n !== OUT && n !== SPECK) lone = false; }
+    if (lone) fix.push((y * L.w + x) * 4); }
+  const oc = [1, 3, 5].map(i => parseInt(OUT.slice(i, i + 2), 16));
+  for (const o of fix) { L.d[o] = oc[0]; L.d[o + 1] = oc[1]; L.d[o + 2] = oc[2]; }
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const o = (y * L.w + x) * 4; if (L.d[o + 3] < 128) continue;
     const l = HEX[hex(L.d[o], L.d[o + 1], L.d[o + 2])]; if (!l) throw new Error('logo colour not in the palette'); set(lx + x, ly + y, l); }
   // "DANGO COLLECTOR", centred at y 82, with the 1-px shadow (D.text)
