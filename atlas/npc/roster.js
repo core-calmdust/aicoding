@@ -479,7 +479,7 @@
       b('sugoroku6', { body: 'azekura', c: [0x8a6a48, 0x3a3a42, 0xffc040] }, 'ショウソウタカ|Shosohawk|正仓隼|正倉隼|쇼소타카|Шосохок|शोसोहॉक|شوسوهوك'),
       b('sugoroku7', { body: 'ban', c: [0x4a2018, 0x2f6a44, 0xffd65a], hc: [0xffd65a], cape: 0x6a3a8a }, 'テンピョウドラ|Tempyodra|天平龙宝|天平龍寶|덴표도라|Тэмпёдра|टेम्प्योड्रा|تيمبيودرا'),
     ],
-    // ドミノ (domino/, 2026-11-30): the game itself and its story — Pipphin the café dolphin who IS a [0|1] tile (the rules guide),
+    // ドミノ (card/domino/, 2026-11-30): the game itself and its story — Pipphin the café dolphin who IS a [0|1] tile (the rules guide),
     // the parrot of the Caribbean street-corner tables where the tiles are slammed down, the Venetian cat in the hooded carnival
     // cloak the game is named after (domino, 18th-century Italy), the bulldog of the British pub's Fives and Threes, the owl who
     // calls "Muggins!" on every missed five, the panda of the Chinese 骨牌 (the older tiles of Song China), and the lion who IS

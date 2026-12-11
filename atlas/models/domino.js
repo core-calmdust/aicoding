@@ -22,7 +22,7 @@
   const LO = () => !!(X.coarse || X.lite);
   const E = () => window.DominoEngine;
   const U = .44, TL = 2 * U, TW = U, TH = .19;   // a layout unit (one tile is 1 × 2), the tile's length · width · thickness
-  const AREA = { w: 24, h: 16 };               // the layout's bounds in units (domino/layout.js)
+  const AREA = { w: 24, h: 16 };               // the layout's bounds in units (card/domino/layout.js)
   const MW = 13.2, MD = 10.2, MH = .16;        // the insert (mat) and its rail
   const SETS = ['ivory', 'ebony', 'cafe', 'acrylic', 'bakelite', 'marble'];
   const LOOKS = ['cafe', 'felt', 'walnut', 'leather', 'talavera', 'slate'];

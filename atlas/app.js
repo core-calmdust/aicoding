@@ -2460,8 +2460,8 @@
   Object.keys(OWN_LV).forEach(id => { if (!RTG[id]) RTG[id] = { key: 'atlas-rated-' + id, start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' }, lv: OWN_LV[id], own: true }; });
   // (online rated games exist only where the full game or the adapter has them: the rest offer the AI alone)
   const SOON = { ja: 'オンライン（準備中）', en: 'Online (soon)', zh: '在线（准备中）', 'zh-TW': '線上（準備中）', ko: '온라인 (준비 중)', es: 'En línea (pronto)', fr: 'En ligne (bientôt)', pt: 'Online (em breve)', de: 'Online (bald)', hi: 'ऑनलाइन (जल्द)', ar: 'عبر الإنترنت (قريبًا)', ru: 'Онлайн (скоро)', id: 'Online (segera)', tr: 'Çevrim içi (yakında)' };
-  // dominoes (2026-11-30): the rated game is 2 players, Block to 100 — the 2D page (domino/) keeps the same record; the levels' ratings
-  // from domino/tools/arena.js (matches, Bradley–Terry), on the common scale (a game of luck: no 天上, 400 → 1900)
+  // dominoes (2026-11-30): the rated game is 2 players, Block to 100 — the 2D page (card/domino/) keeps the same record; the levels' ratings
+  // from card/domino/tools/arena.js (matches, Bradley–Terry), on the common scale (a game of luck: no 天上, 400 → 1900)
   RTG.domino = { key: 'aicoding-domino-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 22, tc: { id: 'rt' }, own: true,
     lv: [0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900] };
   RTG.hitblow.randSide = true; RTG.cube4.randSide = true;   // (立体四目並べ: the first player has the edge — sides at random, 2026-11-30)   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)

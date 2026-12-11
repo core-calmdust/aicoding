@@ -546,7 +546,7 @@
       now: () => (db ? db.now() : Date.now()), init, setName, cleanName, setPresence, enterLobby, leaveLobby, leave, createRoom, closeRoom, extendRoom, joinRoom, onRoom, watchRooms,
       watchGame, getGame: gid => db.get('games/' + gid), act, resign, claimTimeout, claimAbandon, dispute, winnerOf, sideNo, nextUid, applyResult, history, topPlayers,
       presenceOf: u => db.get('presence/' + u), presLive, live, myK, pubProfile, avatarOf, avKnown: u => u === uid ? (myA !== undefined ? myA : avOf(myAv())) : AVR[u],
-      // the long messages of a game (dominoes' hidden deal, domino/mpgame.js): xs/<gid>/<i>, write-once, the game's players only
+      // the long messages of a game (dominoes' hidden deal, card/domino/mpgame.js): xs/<gid>/<i>, write-once, the game's players only
       perMove: !!GI.act, slot: (gid, i) => db.get('xs/' + gid + '/' + i), slotPut: (gid, i, d) => db.set('xs/' + gid + '/' + i, { u: uid, d }), slotsClear: gid => db.remove('xs/' + gid),
     };
   }

@@ -7,7 +7,7 @@
 const A = window.DmApp, E = window.DominoEngine, LY = window.DominoLayout, TL = window.DominoTiles, $ = s => document.querySelector(s);
 const esc = s => A.esc(s), t = (k, v) => A.t(k, v);
 const R = (id, k, v) => t('r.' + id + '.' + k, v);
-const IMG = '../images/atlas/domino.webp';
+const IMG = '../../images/atlas/domino.webp';
 const T = (a, b) => E.tid(a, b);
 // a small layout: tiles played in order [seat, a, b, arm] on a fresh hand (the hands only hold what is played)
 function lay(rule, seq) {

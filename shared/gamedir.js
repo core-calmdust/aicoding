@@ -83,5 +83,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'jailbreak': 'puzzle/jailbreak',
   'samegame': 'puzzle/samegame',
   'peg': 'puzzle/peg',
+  'domino': 'card/domino',
   /*MOVED-END*/
 });

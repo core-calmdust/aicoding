@@ -4,36 +4,36 @@
 <meta charset="utf-8">
 <script>try { const S = (JSON.parse(localStorage.getItem('aicoding-domino') || '{}') || {}).set || {}; const d = document.documentElement.dataset; d.mat = S.mat || 'cafe'; d.tiles = S.tiles || 'ivory'; } catch (e) {}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=10">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
 <style>:root{--gob-base:var(--felt2)}   /* 主ボタン・副ボタンの色の元＝この卓・パネルの色（shared/gobtn.css） */</style>
-<script src="../shared/latinfs.js?v=2l14"></script>
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <title>ドミノ | 世界のボドゲ大百科</title>
 <meta name="description" content="ダブルシックス28枚のドミノ。ドロー・ブロック・オールファイブ（マギンズ）・中南米のペア戦を、見えない牌を推理するAI（Lv.1〜20）と2〜4人で。詰めドミノ200問、レッスン、ルール説明、レート戦つき。大百科の3D卓でも遊べます。">
 <meta property="og:title" content="ドミノ | 世界のボドゲ大百科">
 <meta property="og:description" content="ダブルシックス28枚のドミノ。ドロー・ブロック・オールファイブ（マギンズ）・中南米のペア戦を、見えない牌を推理するAI（Lv.1〜20）と2〜4人で。詰めドミノ200問、レッスン、ルール説明、レート戦つき。大百科の3D卓でも遊べます。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/domino/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/card/domino/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/domino.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1d1a24">
-<link rel="icon" href="../images/icons/domino.svg?v=1">
+<link rel="icon" href="../../images/icons/domino.svg?v=1">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700-900.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=7">
 <style>#btnSound{display:none!important}</style>
 </head>
 <body class="pk dm">
 <div class="app" id="app">
   <div class="brand">
-    <div class="brand-l"><a class="series" href="../" data-i18n="series">世界のボドゲ大百科</a><h1><span id="brandTitle">ドミノ</span><small id="brandSub">Dominoes</small></h1><div class="m-game" id="mGame"></div></div>
+    <div class="brand-l"><a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a><h1><span id="brandTitle">ドミノ</span><small id="brandSub">Dominoes</small></h1><div class="m-game" id="mGame"></div></div>
     <span class="brand-r">
       <button id="btnSound" class="snd" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/></svg></button>
       <button id="btnSettings" class="snd" data-i18n-title="btn.settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select>
-      <a href="../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>
+      <a href="../../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>
     </span>
   </div>
   <div class="controls">
@@ -101,25 +101,25 @@
 <script src="tiles2d.js?v=1"></script>
 <script src="puzzles-data.js?v=1"></script>
 <script src="puzzles.js?v=4"></script>
-<script src="../shared/rulesoffer.js?v=24dm"></script>
-<script src="../shared/headerbar.js?v=75"></script>
-<script src="../shared/ruletour.js?v=40twm"></script>
-<script src="../shared/resign.js?v=3l14"></script>
-<script src="../shared/record.js?v=17"></script>
-<script src="../shared/playtime.js?v=1" data-g="domino"></script>
-<script src="../shared/placement.js?v=3rs"></script>
-<script src="../shared/cardbar.js?v=16l14"></script>
+<script src="../../shared/rulesoffer.js?v=24dm"></script>
+<script src="../../shared/headerbar.js?v=75"></script>
+<script src="../../shared/ruletour.js?v=40twm"></script>
+<script src="../../shared/resign.js?v=3l14"></script>
+<script src="../../shared/record.js?v=17"></script>
+<script src="../../shared/playtime.js?v=1" data-g="domino"></script>
+<script src="../../shared/placement.js?v=3rs"></script>
+<script src="../../shared/cardbar.js?v=16l14"></script>
 <script src="app.js?v=3"></script>
 <script src="rated.js?v=2-rs1"></script>
-<script src="../shared/ngtabs.js?v=38"></script>
+<script src="../../shared/ngtabs.js?v=38"></script>
 <script src="lessons-data.js?v=1"></script>
 <script src="lessons.js?v=1"></script>
 <script src="rules.js?v=2"></script>
-<script src="../shared/atlas.js?v=20261211bitmmmmm" defer></script>
-<script src="../shared/atlas-firebase-config.js?v=4l14" defer></script>
-<script src="../shared/atlas-account.js?v=20261211prl" defer></script>
-<script src="../shared/langsel.js?v=2l14" defer></script>
-<script src="../shared/rulelink.js?v=1l14"></script>
-<script src="../shared/homeback.js?v=2"></script>
+<script src="../../shared/atlas.js?v=20261211bitmmmmm" defer></script>
+<script src="../../shared/atlas-firebase-config.js?v=4l14" defer></script>
+<script src="../../shared/atlas-account.js?v=20261211prl" defer></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/rulelink.js?v=1l14"></script>
+<script src="../../shared/homeback.js?v=2"></script>
 </body>
 </html>

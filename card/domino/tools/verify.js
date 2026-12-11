@@ -85,7 +85,7 @@ if (what === 'all' || what === 'i18n') {
   const T = window.DOMINO_I18N, en = T.en; let keys = 0;
   for (const l of LANGS) { const d = T[l]; if (!d) { fail('DOMINO_I18N', l, 'missing'); continue; }
     for (const k in en) { keys++; if (d[k] == null || d[k] === '') fail('DOMINO_I18N', l, k, 'missing'); else if (ph(d[k]) !== ph(en[k])) fail('DOMINO_I18N', l, k, 'placeholders', ph(d[k]), '≠', ph(en[k])); } }
-  window.AtlasRules = {}; require('../../atlas/rules/domino.js');
+  window.AtlasRules = {}; require('../../../atlas/rules/domino.js');
   const R = window.AtlasRules.domino.TXT;
   for (const l of LANGS) { const d = R[l]; if (!d) { fail('rules', l, 'missing'); continue; }
     for (const k in R.en) if (k !== 's' && !d[k]) fail('rules', l, k);
