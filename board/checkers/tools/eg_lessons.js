@@ -5,7 +5,7 @@
 // node checkers/tools/eg_lessons.js <e_kings|e_men|e_draw> [count] [seed]
 'use strict';
 const path = require('path'), fs = require('fs');
-const V = require(path.join(__dirname, '../../tools/lesson-verify.js'));
+const V = require(path.join(__dirname, '../../../tools/lesson-verify.js'));
 const [id, cnt = '40', seed0 = '7'] = process.argv.slice(2);
 const { E, val, moveVal } = V._ck.ckExact(), L = JSON.parse(fs.readFileSync(path.join(__dirname, '../lessons.json'), 'utf8'));
 const pool = V._ck.ckPool(fs, L).filter(([, , o]) => !(L.steps.find(s => s.id === id).problems.includes(o)));

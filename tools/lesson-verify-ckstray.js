@@ -1,14 +1,14 @@
 // (2026-11-24 担当A, claude/lesson-quality.md 追42・追20) 詰めチェッカー: the words after a move off the solution.
-// Every puzzle of 2 moves or more in checkers/puzzles.json (the 10 themes and the old slots still shown for past dailies) × every wrong
-// first move the page plays on (not the answer set, not a blunder taken back: checkers/app.js pzBlunder) × EVERY reply of the defender:
-//   - the class of checkers/pzwhy.js why() against the board recomputed here (pieces taken = the jumped squares that held the
+// Every puzzle of 2 moves or more in board/checkers/puzzles.json (the 10 themes and the old slots still shown for past dailies) × every wrong
+// first move the page plays on (not the answer set, not a blunder taken back: board/checkers/app.js pzBlunder) × EVERY reply of the defender:
+//   - the class of board/checkers/pzwhy.js why() against the board recomputed here (pieces taken = the jumped squares that held the
 //     attacker's pieces, crowned = a man landing on its last row, flee = the moved piece could be jumped before and not after, king /
 //     move by the piece) and "only" = the defender's legal move count is 1;
-//   - reach / noreach from the solver (checkers/tools/wasm.js puzzle(): the attacker's own moves left, the gain still missing);
+//   - reach / noreach from the solver (board/checkers/tools/wasm.js puzzle(): the attacker's own moves left, the gain still missing);
 //   - the words in the 14 languages: every class present, {c} {n} {g} filled with the board's numbers, no praise (追20), チェッカニ's
 //     3D words plain (no です・ます), gain puzzles speak of the gain;
-//   - the pages use it: atlas/puzzles.js ckMoved no longer says pz.stray / CA.mid after a wrong move, checkers/app.js puzzleMove no
-//     longer says pz.stray, both load checkers/pzwhy.js (atlas/lazy.js · checkers/index.html).
+//   - the pages use it: atlas/puzzles.js ckMoved no longer says pz.stray / CA.mid after a wrong move, board/checkers/app.js puzzleMove no
+//     longer says pz.stray, both load board/checkers/pzwhy.js (atlas/lazy.js · board/checkers/index.html).
 //   - 追58: the words with a number that can be 1 (cap1 / reachG1, CKX.mid) have no plural noun after it.
 // Usage: node tools/lesson-verify-ckstray.js [--quick]   (lesson-verify.js checkers calls verify())
 'use strict';
@@ -20,8 +20,8 @@ const PRAISE = /いい調子|すごい|ナイス|お見事|Nice|Great|Well done|
 const lead = (q, me) => q.count(me) - q.count(3 - me);
 function verify(opt) {
   opt = opt || {};
-  const W = opt.W || require(path.join(ROOT, 'checkers/pzwhy.js'));
-  const ck = opt.ck || require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync(), E = ck.E;
+  const W = opt.W || require(path.join(ROOT, 'board/checkers/pzwhy.js'));
+  const ck = opt.ck || require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync(), E = ck.E;
   const out = [], add = (step, q, msg) => out.push({ step, q, msg });
   // ---- the words
   for (const lang of LANGS) for (const k of KEYS) if (!(W.T[lang] && W.T[lang][k])) add('words', lang, `追42 ${lang} has no ${k}`);
@@ -51,13 +51,13 @@ function verify(opt) {
     for (const m of blk.matchAll(/mid: '([^']*)'/g)) if (/\{n\} (moves|jugadas|coups|lances|Züge|Zügen|ходов|चालें)/.test(m[1])) add('pages', '3D', `追58 CKX.mid puts a plural noun after {n} (1 at the end): ${m[1]}`);
     if (c0 < 0) add('pages', '3D', 'atlas/puzzles.js has no CKX'); }
   const lazy = fs.readFileSync(path.join(ROOT, 'atlas/lazy.js'), 'utf8');
-  if (!/"checkers": \[[^\]]*"\.\.\/checkers\/pzwhy\.js\?v=\d+"/.test(lazy)) add('pages', '3D', 'atlas/lazy.js does not load ../checkers/pzwhy.js for checkers');
-  const app = fs.readFileSync(path.join(ROOT, 'checkers/app.js'), 'utf8'), b0 = app.indexOf('async function puzzleMove('), b1 = app.indexOf('\nfunction playMove2', b0), ab = app.slice(b0, b1);
+  if (!/"checkers": \[[^\]]*"\.\.\/checkers\/pzwhy\.js\?v=\d+"/.test(lazy)) add('pages', '3D', 'atlas/lazy.js does not load ../board/checkers/pzwhy.js for checkers');
+  const app = fs.readFileSync(path.join(ROOT, 'board/checkers/app.js'), 'utf8'), b0 = app.indexOf('async function puzzleMove('), b1 = app.indexOf('\nfunction playMove2', b0), ab = app.slice(b0, b1);
   if (/t\('pz\.stray'\)/.test(ab)) add('pages', '2D', '追42 puzzleMove still says pz.stray after a wrong move');
   if (!/CheckersPzWhy/.test(ab)) add('pages', '2D', '追42 puzzleMove does not use CheckersPzWhy');
-  if (!/<script src="pzwhy\.js\?v=\d+"><\/script>/.test(fs.readFileSync(path.join(ROOT, 'checkers/index.html'), 'utf8'))) add('pages', '2D', 'checkers/index.html does not load pzwhy.js');
+  if (!/<script src="pzwhy\.js\?v=\d+"><\/script>/.test(fs.readFileSync(path.join(ROOT, 'board/checkers/index.html'), 'utf8'))) add('pages', '2D', 'board/checkers/index.html does not load pzwhy.js');
   // ---- every puzzle × wrong first move × reply
-  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/puzzles.json'), 'utf8'));
+  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/puzzles.json'), 'utf8'));
   const jobs = [];
   D.themes.forEach(T => T.puzzles.forEach((P, j) => jobs.push({ id: `${T.id}-${j}`, P, g: P.g || T.g || 0 })));
   for (const [k, P] of Object.entries(D.old || {})) { const T = D.themes.find(x => k.startsWith(x.id + '-')); jobs.push({ id: 'old ' + k, P, g: P.g || (T && T.g) || 0 }); }
@@ -69,7 +69,7 @@ function verify(opt) {
     const start = E.Pos.from(P.s), me = start.turn, base = lead(start, me), n = P.n;
     const reached = q => q.status() === -1 || (g > 0 && !q.hasCaps() && lead(q, me) - base >= g);
     const L = ck.puzzle(P.s, [], n, false, g, base) || [], good = L.filter(x => x.need > 0 && x.need <= n);
-    const coop = (q, k, bud) => {   // = checkers/app.js pzCoop
+    const coop = (q, k, bud) => {   // = board/checkers/app.js pzCoop
       for (const d of q.moves()) { if (--bud.n < 0) return null; const r = q.clone().play(d); if (r.status() === -1) continue;
         for (const a of r.moves()) { if (--bud.n < 0) return null; const z = r.clone().play(a); if (reached(z)) return true; if (k > 1) { const x = coop(z, k - 1, bud); if (x !== false) return x; } } }
       return false;

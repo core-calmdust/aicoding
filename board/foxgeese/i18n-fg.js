@@ -1,4 +1,4 @@
-// Fox and Geese: the texts that differ from Checkers (the page reuses checkers/i18n.js and these override it). ja / en here,
+// Fox and Geese: the texts that differ from Checkers (the page reuses board/checkers/i18n.js and these override it). ja / en here,
 // the other languages in i18n-fg-more.js.
 // Sources checked 2026-11 (claude/foxgeese-spec.md): Wikipedia "Fox games" (Halatafl in Grettis saga, known from the 14th
 // century; Edward IV's two foxes and 26 hounds; 13 geese favour the fox, 15 / 17 / 18 geese are better balanced; capturing

@@ -580,7 +580,7 @@ const CHECKS = {
   // names (atlas/lessons3d.js ckFacts → CK_WHY / CK_SHORT: a capture / the recapture / an exchange, an exchange offered, a shot, a crowning,
   // a piece saved, a back-row piece brought out, a step to the centre / the edge, a jump threatened next) is re-checked on the engine's board.
   'checkers/open'() {
-    const E = require(path.join(ROOT, 'checkers/engine.js')), O = J('checkers/openings.json'), G = 'checkers/open', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/checkers/engine.js')), O = J('board/checkers/openings.json'), G = 'checkers/open', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('  function ckFacts('), b = src.indexOf('  const CK_SIDE');
     const X = vm.runInNewContext(src.slice(a, b) + '\n;({ ckFacts })', {});
     const mat = (p, s) => { const own = s ? p.w : p.b; return E.popc(own); };
@@ -718,7 +718,7 @@ const CHECKS = {
   },
   // (2026-11-24 第2期) checkers: the strict ①〜⑨ of the verified endgames (CK_DONE: e_kings・e_men・e_draw) from the endgame database — tools/lesson-verify.js checkers
   checkers() {
-    const L = J('checkers/lessons.json');
+    const L = J('board/checkers/lessons.json');
     require('./lesson-verify.js').checkers().forEach(fa => bad('checkers', String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-24 第2期) reversi: the strict ①〜⑨ of the verified exact endgames (RV_DONE: parity・finish) with an independent exact solver — tools/lesson-verify.js reversi

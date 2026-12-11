@@ -12,7 +12,7 @@
 |---|---|---|---|
 | `shogi-multiplay` | 将棋 | チェス `board/chess/`・シャンチー `board/xiangqi/`・チャンギ `board/janggi/` | `shogi/database.rules.json` |
 | `reversi-multiplay` | リバーシ | 囲碁 `board/go/`・五目並べ `board/gomoku/`・ヘックス `board/hex/` | `reversi/database.rules.json` |
-| `checkers-multiplay` | チェッカー | ウゴルキ `board/ugolki/`・ファノロナ `board/fanorona/`・アルケルケ `alq/` | `checkers/database.rules.json` |
+| `checkers-multiplay` | チェッカー | ウゴルキ `board/ugolki/`・ファノロナ `board/fanorona/`・アルケルケ `alq/` | `board/checkers/database.rules.json` |
 | `tafl-multiplay`（表示名 **Tafl-Agon-Group**、2026-11-19 改名。プロジェクトIDは変わらない） | タフル | アゴン `board/agon/`・ラトルンクロルム `board/latrunculi/`・狐とガチョウ `board/foxgeese/`（2026-11-19 追加、もとのプロジェクトはないので公開までは「準備中」。これで満員） | `tafl/database.rules.json` |
 | `backgammon-multi` | バックギャモン | ウル `board/ur/`・セネト `board/senet/`・カーリングリバーシ `board/icereversi/`（2026-12-09、パトリの枠を使用） | `board/backgammon/database.rules.json` |
 | `ninemens-multiplay` | モリス | マンカラ `board/mancala/`・コネクトフォー `board/connect4/`・ドット＆ボックス `board/dots/` | `board/morris/database.rules.json` |
@@ -95,7 +95,7 @@
 | 将棋 | `shogi-multiplay` | `shogi/database.rules.json` ※1 | 登録する |
 | チェス | `chess-multiplay` | `chess/database.rules.json` | 登録する |
 | 五目並べ・連珠 | `renju-multiplay` | `gomoku/database.rules.json` | 登録する |
-| チェッカー | `checkers-multiplay` | `checkers/database.rules.json` | 登録する |
+| チェッカー | `checkers-multiplay` | `board/checkers/database.rules.json` | 登録する |
 | ナイン・メンズ・モリス | `ninemens-multiplay` | `board/morris/database.rules.json` | 登録する |
 | ドット＆ボックス | `dot-and-box-multiplay` | `dots/database.rules.json` | 登録する |
 | バックギャモン | `backgammon-multi` | `board/backgammon/database.rules.json` | 登録する |

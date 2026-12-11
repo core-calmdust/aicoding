@@ -1,4 +1,4 @@
-// Game of the Amazons: zh / zh-TW / ko / es / fr / pt / de / ru / tr / id / hi / ar (same keys as i18n-am.js; overrides checkers/i18n.js)
+// Game of the Amazons: zh / zh-TW / ko / es / fr / pt / de / ru / tr / id / hi / ar (same keys as i18n-am.js; overrides board/checkers/i18n.js)
 (function (A) { for (const l in A) if (window.I18N) I18N[l] = Object.assign(I18N[l] || {}, A[l]); })({
 zh: {
   'tab.game': '对局',

@@ -2334,7 +2334,7 @@
     checkers: [{ id: 'english', main: 300, inc: 5 }],
     xiangqi: [{ id: 'standard', main: 600, inc: 5 }],
     hex: [{ id: 's9', size: 9, main: 180, inc: 3 }, { id: 's11', size: 11, main: 300, inc: 5 }, { id: 's13', size: 13, main: 420, inc: 5 }],   // (board/hex/online.js TC: the board size decides the clock, 2026-11-15)
-    backgammon: [{ id: 'g1', main: 180, dly: 12 }] };   // (board/backgammon/online.js FORMATS.g1: the rated single game without the cube — 12 s free per action, then a 3-minute reserve. Rated games against the AI as well since 2026-11-15: RTG.backgammon)   // (board/xiangqi/online.js TC: one clock, 2026-11-14)   // (checkers/online.js TC: one clock, 2026-11-14)
+    backgammon: [{ id: 'g1', main: 180, dly: 12 }] };   // (board/backgammon/online.js FORMATS.g1: the rated single game without the cube — 12 s free per action, then a 3-minute reserve. Rated games against the AI as well since 2026-11-15: RTG.backgammon)   // (board/xiangqi/online.js TC: one clock, 2026-11-14)   // (board/checkers/online.js TC: one clock, 2026-11-14)
   const rtList = (id, opp) => opp === 'online' ? OTC[id] : RTG[id] ? [RTG[id].tc] : null;   // (the AI's rated games: the full game's fixed clock)
   const rtOpp = id => pref[id + ':rtOpp'] === 'online' && !RT_NO_ONLINE[id] && !ol3Soon(id) ? 'online' : 'ai';
   const olNowTxt = id => { let o = null; try { o = JSON.parse(localStorage.getItem(id + '-online-rt') || 'null'); } catch (e) {} if (!o && id !== 'shogi' && !(window.Atlas3D && Atlas3D[id] && Atlas3D[id].online)) return null; return o && o.n > 0 && typeof o.r === 'number' ? 'R ' + o.r : UNPL[lang] || UNPL.en; };   // (null: a game whose full page does not save its online rating yet — no box)
@@ -2408,7 +2408,7 @@
       lv: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1850, 1900, 1950, 2000, 2050, 2100, 2150, 2200, 2250, 2300, 2350, 2400, 2450, 2500, 2700, 2800, 2900, 3000, 3100] },
     xiangqi: { key: 'aicoding-xiangqi-rated', start: 1000, flag: 'k', off: 0, from: 1, tc: { id: 'rt', main: 600, inc: 5 },   // (board/xiangqi/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-14)
       lv: [0, 100, 195, 355, 485, 625, 820, 985, 1155, 1280, 1530, 1635, 1695, 1805, 1925, 2065, 2165, 2205, 2230, 2430, 2500] },
-    checkers: { key: 'aicoding-checkers-rated', start: 1000, flag: 'k', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (checkers/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-14)
+    checkers: { key: 'aicoding-checkers-rated', start: 1000, flag: 'k', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (board/checkers/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-14)
       lv: [0, 100, 255, 410, 570, 725, 880, 1040, 1195, 1350, 1505, 1660, 1820, 1975, 2075, 2150, 2225, 2290, 2350, 2440, 2500] },
     gomoku: { key: 'aicoding-gomoku-rated', start: 1000, flag: 'k', off: 0, from: 1, size: 1, tc: { id: 'rt', main: 600, inc: 5 },   // (board/gomoku/app.js RT_STORE / RT_LV / RT_CLOCK, 2026-11-13)
       lv: [0, 100, 200, 305, 405, 510, 610, 715, 815, 915, 1020, 1120, 1225, 1325, 1430, 1530, 1685, 1885, 2090, 2295, 2500] },

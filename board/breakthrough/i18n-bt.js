@@ -1,4 +1,4 @@
-// Breakthrough: the texts that differ from Checkers (the page reuses checkers/i18n.js and these override it). 14 languages.
+// Breakthrough: the texts that differ from Checkers (the page reuses board/checkers/i18n.js and these override it). 14 languages.
 // Rules and history checked 2026-11 (claude/breakthrough-spec.md「出典」): Wikipedia "Breakthrough (board game)"; mindsports.nl;
 // C. Luna-Mota "Basic Introduction to Breakthrough" (Little Golem, with the designer's strategy notes); jpneto.github.io (W. D.
 // Troyka's rules: the 2001 8x8 Game Design Competition, sponsored by About Board Games, Abstract Games Magazine and the Strategy

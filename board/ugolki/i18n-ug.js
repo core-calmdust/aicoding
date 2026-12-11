@@ -1,4 +1,4 @@
-// Ugolki: the texts that differ from Checkers (the page reuses checkers/i18n.js and these override it).
+// Ugolki: the texts that differ from Checkers (the page reuses board/checkers/i18n.js and these override it).
 // Rules checked 2026-11: I. Troitsky's textbook of classic ugolki, gamerules.ru, sports.ru, Wikipedia "Ugolki".
 (function (A) { for (const l in A) if (window.I18N && I18N[l]) Object.assign(I18N[l], A[l]); })({
 ja: {

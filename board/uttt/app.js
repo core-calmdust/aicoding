@@ -2404,7 +2404,7 @@ document.addEventListener('keydown', e => {
   navGo(k);
 });
 window.addEventListener('resize', () => renderFx());
-// ---- the portal's 3D view card opens this page at a part of it (2026-12-05, as checkers/app.js): ?mode=puzzle|lesson|rated &sub=…
+// ---- the portal's 3D view card opens this page at a part of it (2026-12-05, as board/checkers/app.js): ?mode=puzzle|lesson|rated &sub=…
 // (the 3D skin calls it from its start(); the plain 2D page on load, below). null: not ready yet (called again)
 window.AtlasDeep = function (mode, sub, tc) {
   if (typeof openPuzzles !== 'function' || typeof openNewDialog !== 'function' || !$('#btnStart')) return null;

@@ -3660,17 +3660,17 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       return { pos: { spec: sp, me: sp.turn || 1, view: d.view || goCrop(sp), lock: true }, marks: (d.marks || []).map(([q, k]) => [goPc(q, N), GO_CLS[k] || 'hl']).filter(x => x[0] != null && x[0] >= 0) };
     },
   };
-  /* checkers (2026-11-14): the lessons (checkers/lessons.json: 13 steps of 5 one-move problems — 'ok' kinds (any listed move is
-     right) and 'sc' kinds scored by the engine's values (= checkers/app.js problemPoints) — a warm-up ramp before the shot / defence
+  /* checkers (2026-11-14): the lessons (board/checkers/lessons.json: 13 steps of 5 one-move problems — 'ok' kinds (any listed move is
+     right) and 'sc' kinds scored by the engine's values (= board/checkers/app.js problemPoints) — a warm-up ramp before the shot / defence
      steps) and the 19 named openings (openings.json: the line move by move with its notes, then 5 practice positions scored by the
      stored values). Progress = the full game's ('aicoding-checkers-lessons' { id: { best, clear } }, 'aicoding-checkers-open'
-     { id: { best, pass } }). Texts: checkers/i18n.js (a sandbox) and lux.json (each opening's story). The 3D board has no square numbers:
+     { id: { best, pass } }). Texts: board/checkers/i18n.js (a sandbox) and lux.json (each opening's story). The 3D board has no square numbers:
      the moves the texts name ({m}, {x}) become their arrows on the board, the ramps' and openings' own texts come from atlas/nocoord. A
-     position here is { spec: { b, side } (null = the start), me }. Moves: checkers/engine.js move numbers. */
-  const CK_ENG = '../checkers/engine.js?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm';   // (the table adapter's file: one cache)
+     position here is { spec: { b, side } (null = the start), me }. Moves: board/checkers/engine.js move numbers. */
+  const CK_ENG = '../board/checkers/engine.js?v=rb4-pro1-n43-mt1-sv2-zf1-eg6tm';   // (the table adapter's file: one cache)
   const ckEng = () => window.CheckersEngine ? Promise.resolve(window.CheckersEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = CK_ENG; sc.onload = () => window.CheckersEngine ? res(window.CheckersEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   const CK_WIN = 30000, CK_WINT = 29000;
-  const ckS = v => v > CK_WINT ? 0.9 + 0.1 * Math.min(1, 6 / (CK_WIN - v + 1)) : v < -CK_WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (CK_WIN + v + 1))) : v > CK_WINT - 1000 ? 0.88 : v < -(CK_WINT - 1000) ? -0.88 : Math.tanh(v / 260) * 0.82;   // (= checkers/app.js sOfV)
+  const ckS = v => v > CK_WINT ? 0.9 + 0.1 * Math.min(1, 6 / (CK_WIN - v + 1)) : v < -CK_WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (CK_WIN + v + 1))) : v > CK_WINT - 1000 ? 0.88 : v < -(CK_WINT - 1000) ? -0.88 : Math.tanh(v / 260) * 0.82;   // (= board/checkers/app.js sOfV)
   const CKM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の矢印の手' : '赤い矢印の手') + '\u0002' : `<i class="ls-spot ${k}"></i>`;   // (a move named by its arrow)
   const ckByName = (spec, nm) => { const E = window.CheckersEngine; if (!E) return null; const p = E.Pos.from(spec); return p.moves().find(m => E.name(p, m) === nm) || null; };
   /* (2026-11-21 lesson loop) the checkers openings in チェッカニ's words, Japanese, for the 3D table (no square numbers): his own intro,
@@ -4011,7 +4011,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-checkers-lessons', OKEY: 'aicoding-checkers-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../checkers/lessons.json?v=30261127bk1-ts1-td1-tb1'), getJ('../checkers/openings.json?v=7'), getJ('../checkers/lux.json?v=1').catch(() => ({})), fetch('../checkers/i18n.js?v=20261107l14-nd1-bk1-bs1-ts1-td1-tb1').then(r => r.text()), ckEng(), fetch('../checkers/voice-crab-ja.js?v=8').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/checkers/lessons.json?v=30261127bk1-ts1-td1-tb1'), getJ('../board/checkers/openings.json?v=7'), getJ('../board/checkers/lux.json?v=1').catch(() => ({})), fetch('../board/checkers/i18n.js?v=20261107l14-nd1-bk1-bs1-ts1-td1-tb1').then(r => r.text()), ckEng(), fetch('../board/checkers/voice-crab-ja.js?v=8').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, lux, tx, , vc]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] checkers texts', e); } this.I = w.I18N || {}; this.data = { ls, op, lux };
           try { const v = {}; new Function('window', vc)(v); this.V = ((v.I18N || {})['ja@crab']) || {}; } catch (e) { this.V = {}; }   // (チェッカニ's own lines, 3D, ja)
           return this; })
@@ -4055,7 +4055,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }),
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[g.id] || { best: 0, pass: false }, pass = pts >= max * .75; pr[g.id] = { best: Math.max(o.best || 0, pts), pass: o.pass || pass }; put(this.OKEY, pr); return pass; } };
     },
-    points(P, m) {   // = checkers/app.js problemPoints
+    points(P, m) {   // = board/checkers/app.js problemPoints
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -CK_WIN;
       if (mine >= best - 6 && !(best > CK_WINT && mine < best)) return 20;
@@ -5729,7 +5729,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   };
   const HXM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の点' : k === 'hl' ? '金の印の点' : '赤い印の点') + '\u0002' : `<i class="ls-spot ${k}"></i>`;   // (a cell named by its mark)
   /* amazons (2026-11-15): board/amazons/lessons.json (8 steps of 5 one-move problems: any move in P.ok is right — 20 points or 0, = board/amazons/app.js
-     lessonAnswer). Progress = the full game's ('aicoding-amazons-lessons' { id: { best, clear } }). Texts: checkers/i18n.js + board/amazons/
+     lessonAnswer). Progress = the full game's ('aicoding-amazons-lessons' { id: { best, clear } }). Texts: board/checkers/i18n.js + board/amazons/
      i18n-am*.js (the page's own order), read into a sandbox. The 3D board has no coordinates: the moves the texts name ({m}, {x}) are
      their marks on the board (the amazon's square ring, the destination dot, the arrow's diamond). The warm-ups (step.ramp) play here
      too, with texts without coordinates (atlas/nocoord/amazons.json, 2026-11-16); an intro's notation paragraph is dropped.
@@ -5951,7 +5951,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-amazons-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      const tx = ['../checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1', '../board/amazons/i18n-am.js?v=4', '../board/amazons/i18n-am-more.js?v=4', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
+      const tx = ['../board/checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1', '../board/amazons/i18n-am.js?v=5', '../board/amazons/i18n-am-more.js?v=5', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
       return (this.p = Promise.all([getJ('../board/amazons/lessons.json?v=7'), Promise.all(tx.map(u => fetch(u).then(r => r.text()).catch(() => ''))), amEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + T.slice(1).join('\n'))(w); } catch (e) { console.warn('[lessons3d] amazons texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -7676,17 +7676,17 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     .then(() => { const U = AtlasLsPatolli.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* fox and geese (2026-11-24 担当C): the data, ドミダック's words and the board facts are in atlas/ls-foxgeese.js (loaded the first time) */
-  const FOXGEESE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFoxgeese) return res(); const sc = document.createElement('script'); sc.src = 'ls-foxgeese.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const FOXGEESE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFoxgeese) return res(); const sc = document.createElement('script'); sc.src = 'ls-foxgeese.js?v=4'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsFoxgeese.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* kōnane (2026-11-25 担当C): the data, パパモー's words and the board facts are in atlas/ls-konane.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsKonane.READY — tools/lesson-verify-konane.js --lessons) */
-  const KONANE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsKonane) return res(); const sc = document.createElement('script'); sc.src = 'ls-konane.js?v=8'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const KONANE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsKonane) return res(); const sc = document.createElement('script'); sc.src = 'ls-konane.js?v=9'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsKonane.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* ugolki (2026-11-24 担当D): the data, モリフク's words and the board facts are in atlas/ls-ugolki.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsUgolki.READY — tools/lesson-verify-ugolki-ls.js) */
-  const UGOLKI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUgolki) return res(); const sc = document.createElement('script'); sc.src = 'ls-ugolki.js?v=6'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const UGOLKI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUgolki) return res(); const sc = document.createElement('script'); sc.src = 'ls-ugolki.js?v=7'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUgolki.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* fanorona (2026-11-27 担当E): the data, チェッカニ's words and the board facts are in atlas/ls-fanorona.js (loaded the first time; only the
@@ -7696,21 +7696,21 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     .catch(e => { this.p = null; throw e; })); } };
   /* agon (2026-11-27 担当F): the data, キンダイスン's words and the board facts are in atlas/ls-agon.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsAgon.READY — tools/lesson-verify-agon-ls.js) */
-  const AGON = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsAgon) return res(); const sc = document.createElement('script'); sc.src = 'ls-agon.js?v=12'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const AGON = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsAgon) return res(); const sc = document.createElement('script'); sc.src = 'ls-agon.js?v=13'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsAgon.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* latrunculi (2026-11-27 担当C): the data, ポンメェ's words and the board facts are in atlas/ls-latrunculi.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsLatrunculi.READY — tools/lesson-verify-latrunculi-ls.js) */
-  const LATRUNCULI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsLatrunculi) return res(); const sc = document.createElement('script'); sc.src = 'ls-latrunculi.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const LATRUNCULI = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsLatrunculi) return res(); const sc = document.createElement('script'); sc.src = 'ls-latrunculi.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsLatrunculi.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* breakthrough (2026-12-05): the data is board/breakthrough/lessons.json (the 2D's, the engine's exact answers); ビショパカ's words and the
      marks are in atlas/ls-breakthrough.js (loaded the first time) */
-  const BREAKTHROUGH = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsBreakthrough) return res(); const sc = document.createElement('script'); sc.src = 'ls-breakthrough.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const BREAKTHROUGH = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsBreakthrough) return res(); const sc = document.createElement('script'); sc.src = 'ls-breakthrough.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsBreakthrough.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* uttt (2026-12-05): the data is board/uttt/lessons.json (the 2D's), the words the 2D's over board/uttt/ls-facts.js — atlas/ls-uttt.js (loaded the first time) */
-  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=4'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUttt.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* diamond (2026-11-30 担当G): the data, ビーダマライム's words and the board facts are board/diamond/lessons.json + board/diamond/lessons.js,

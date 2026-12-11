@@ -84,13 +84,13 @@ function goEval(moves, n, komi) {   // moves: SGF points ('qd'; '': pass) → Bl
   return (wl + 1) / 2;
 }
 // checkers (2026-12-04): the page's WebAssembly search (engine_simd.wasm) with its NNUE (evalnet.bin.gz) and the 4-piece endgame database,
-// loaded as the page's worker does (checkers/tools/wasm.js); the deep search best(). A single legal move (a forced capture) is not searched: the value after it. The net's output is the logit of the expected score
+// loaded as the page's worker does (board/checkers/tools/wasm.js); the deep search best(). A single legal move (a forced capture) is not searched: the value after it. The net's output is the logit of the expected score
 // × its scale (the file's header, 35; a man ≈ 100), from the side to move; Black (the first side) moves first. Endgame databases up to 6 pieces.
 let ckX = null;
-const CK = require(path.join(root, 'checkers/engine.js'));
+const CK = require(path.join(root, 'board/checkers/engine.js'));
 function ckEval(moves, ms) {
   if (!ckX) {
-    ckX = require(path.join(root, 'checkers/tools/wasm.js')).loadSync(); const b = zlib.gunzipSync(fs.readFileSync(path.join(root, 'checkers/evalnet.bin.gz'))); ckX.K = new DataView(b.buffer, b.byteOffset, b.byteLength).getFloat32(24, true) || 35;
+    ckX = require(path.join(root, 'board/checkers/tools/wasm.js')).loadSync(); const b = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/checkers/evalnet.bin.gz'))); ckX.K = new DataView(b.buffer, b.byteOffset, b.byteLength).getFloat32(24, true) || 35;
     for (const f of ['egdb5.bin.gz', 'egdb6.bin.gz']) {   // (the 5- and 6-piece classes too, as the page's analysis on a computer loads them; above the memory in use)
       const X = ckX.X, g = zlib.gunzipSync(fs.readFileSync(path.join(root, 'checkers', f))), dv = new DataView(g.buffer, g.byteOffset, g.byteLength), nc = dv.getUint32(4, true), o = 8 + nc * 8;
       const base = (X.memory.buffer.byteLength + 15) & ~15; X.memory.grow(Math.ceil((g.length + 65536) / 65536));

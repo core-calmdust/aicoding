@@ -106,7 +106,7 @@
       LKEY: 'aicoding-konane-lessons', data: null, I: null, JA, READY, kindOf,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../board/konane/lessons.json?v=9'), ld('../board/konane/i18n-kn.js?v=3'), ld('../board/konane/i18n-kn-more.js?v=9'),
+        return this.p || (this.p = Promise.all([getJ('../board/konane/lessons.json?v=9'), ld('../board/konane/i18n-kn.js?v=4'), ld('../board/konane/i18n-kn-more.js?v=10'),
           loadJs('../board/konane/engine.js?v=10-v3nn', () => !!window.KonaneEngine).then(() => loadJs('../board/konane/ls-facts.js?v=5', () => !!window.KonaneLsFacts))])
           .then(([d, a, b]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) { console.warn('[lessons3d] konane texts', e); } }
             this.I = w.I18N; this.data = d; return this; })

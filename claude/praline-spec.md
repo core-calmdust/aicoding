@@ -70,7 +70,7 @@ wasm の αβ エンジン（`engine_mt.wasm`、`-DMT`）の**仕事を分ける
 | 道具 | 使い方 |
 |---|---|
 | `tools/mtsim/`（`gen.py`・`sim.c`・`simcore.h`・`g_<game>.h`・`dump.js`・`wasm1.js`） | wasm の αβ（シャンチー・チャンギ・チェス・将棋・タフル、リバーシ＝`g_reversi.h` が engine.js の反復深化・読み切りの代わり（`SIM_END`・`SIM_YBWN`）、アマゾンズ＝評価数の時計・局面は `board/amazons/tools/mtsim_pos.js`）の「本当に同時」のシミュレーション：全スレッドが一定の局面数ずつ足並みをそろえ、置換表と busy marks の書き込みはその回の終わりまでほかに見えない。`-DSIM_Q=64`（YBW は細かく）、`SIM_SLOW=k`（k 番以降が 2/5 の速さ＝高効率コア）、`SIM_SLOWSET`・`SIM_MIG`。`wasm1.js` は本物の `engine_mt.wasm` の1スレッドの局面数・手。`gen.py` は Praline のヘッダを取り込んでから書き換える |
-| `checkers/tools/mtsim/`・`board/morris/tools/mtsim/`・`board/fanorona/tools/mtsim/` | 同じ方式のゲーム別版（3つとも `gen.py` が Praline のヘッダを取り込んでから書き換える） |
+| `board/checkers/tools/mtsim/`・`board/morris/tools/mtsim/`・`board/fanorona/tools/mtsim/` | 同じ方式のゲーム別版（3つとも `gen.py` が Praline のヘッダを取り込んでから書き換える） |
 | `shared/tools/mtsim.js`・`mtstep.js`・`mtlazy.js`・`nodematch.js` | JavaScript エンジン（mtsplit.js）の見積もり：局面数の時計、歩調合わせ（`--slow K:R`）、Lazy SMP、時間2倍の強さ |
 | `<game>/bench.html`・`bench-all.html` | ユーザーの Mac で測るページ（1・2・4・8・10・14スレッド、同じ深さまでの時間・nps・最善手の一致、「結果をコピー」）。`bench-all.html` で全ゲームをまとめて |
 
@@ -82,7 +82,7 @@ wasm の αβ エンジン（`engine_mt.wasm`、`-DMT`）の**仕事を分ける
 |---|---|---|---|
 | シャンチー（`board/xiangqi/`） | C（wasm、NNUE） | **YBW**（分割の深さ3）＋busy marks | mtengine・**praline.h／praline_ybw.h（移行済み）**・proset・ponder |
 | チャンギ（`board/janggi/`） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset・ponder |
-| チェッカー（`checkers/`） | C（wasm、NNUE・終盤DB） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
+| チェッカー（`board/checkers/`） | C（wasm、NNUE・終盤DB） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
 | タフル（`tafl/`） | C（wasm、NNUE） | **YBW**（3、busy marks なし） | mtengine・**praline（移行済み）**・proset・ponder |
 | モリス（`board/morris/`） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
 | ファノロナ（`board/fanorona/`、アルケルケも 2026-11-14 から） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
@@ -168,7 +168,7 @@ JavaScript エンジンは `shared/mtsplit.js`（＋`mttt.js`）、独立な仕�
 
 **マルチスレッド（`tools/mtsim` の「本当に同時」のシミュレーション、64局面ごとに同期）**：結果は下の表（前＝前のソース、新＝Praline 版。同じ局面・同じ設定）。
 
-作業機（共用2コア、ほかのエージェントの計算と同時）の `tools/mtsim`（シャンチー・チャンギ：`bench.html` と同じ乱数の対局から24局面、1スレッド100万局面の深さまで。チェッカー：`checkers/tools/mtsim`、`bench.html` の12局面のうち6局面、1スレッド500万局面の深さまで）。同じ深さまでの時間の1スレッド比、全局面の合計。「全部同じ速さ」は2〜3回の平均（カッコは各回）、「遅いコアあり」（`SIM_SLOW=8`：8番以降が 2/5 の速さ）は1回。
+作業機（共用2コア、ほかのエージェントの計算と同時）の `tools/mtsim`（シャンチー・チャンギ：`bench.html` と同じ乱数の対局から24局面、1スレッド100万局面の深さまで。チェッカー：`board/checkers/tools/mtsim`、`bench.html` の12局面のうち6局面、1スレッド500万局面の深さまで）。同じ深さまでの時間の1スレッド比、全局面の合計。「全部同じ速さ」は2〜3回の平均（カッコは各回）、「遅いコアあり」（`SIM_SLOW=8`：8番以降が 2/5 の速さ）は1回。
 
 | ゲーム | 版 | 2 | 4 | 8 | 遅いコアあり 8 | 10 | 14 |
 |---|---|---|---|---|---|---|---|
@@ -277,7 +277,7 @@ Praline は将来、洗練してから Apache-2.0 で別リポジトリに公開
 | 本体（JS）＋サイトの UI | `shared/mtengine.js`・`shared/mt-sw.js` | `HeaderBar`、`Online.available`（オンライン対戦）、`atlas`、`aicoding-*` のキー、Firebase のドメインの扱い（mt-sw.js） | 同上。分離（Document-Isolation-Policy／COOP・COEP の Service Worker）とスレッドの組は本体、オンライン・ログインとの調停と歯車はサイト |
 | サイト専用 | `shared/proset.js`（PRO の画面、大百科の配色）・`shared/ponder.js`（PRO の先読み）・`shared/bench-auto.js`・`bench-all.html` | 対局設定の画面・大百科・サイトの計測の流れ | 公開しない（ponder の「人の手番に読み続ける」考え方はサンプルとして README で紹介だけ） |
 | **シミュレータ本体** | `tools/mtsim/sim.c`・`simcore.h`、`shared/tools/mtstep.js` の歩調合わせ部分 | なし（`GAME_H` で差し込む） | 公開 |
-| シミュレータのつなぎ | `tools/mtsim/gen.py`（ゲームごとの書き換え規則）・`g_<game>.h`・`dump.js`・`wasm1.js`、`checkers/tools/mtsim/` 等 | ゲームの `engine.c`・`bench.html` の局面 | サンプルとして1〜2ゲーム分だけ |
+| シミュレータのつなぎ | `tools/mtsim/gen.py`（ゲームごとの書き換え規則）・`g_<game>.h`・`dump.js`・`wasm1.js`、`board/checkers/tools/mtsim/` 等 | ゲームの `engine.c`・`bench.html` の局面 | サンプルとして1〜2ゲーム分だけ |
 | ゲームのつなぎ | 各 `engine.c` の `PL_SP_FIELDS`・`spFillPos`／`spLoadPos`・`spSearch`・`spCutoff`・`spTop`・`waitCheck`・`spIdleReset`、`mt-helper.js`、`app.js` の `MTEngine.use` | ゲームそのもの | サンプルとして公開（下記） |
 
 今回は移動はせず、境目だけをはっきりさせた（C のヘッダは本体のみ・コメントからもサイトの参照を外した）。切り出すときは `shared/praline/` を `praline/`（c/・js/・sim/・examples/・bench/）の1つのフォルダにまとめる。

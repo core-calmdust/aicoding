@@ -1834,13 +1834,13 @@ function reversi(opt) {
   return out;
 }
 // (2026-11-24 第2期) checkers: the endgame course (e_kings・e_men・e_draw) — every legal move solved again from the endgame database
-// (checkers/tools/wasm.js loadSync: egdb4 probe, the positions it leaves out — a capture pending — opened by a short full-width search),
+// (board/checkers/tools/wasm.js loadSync: egdb4 probe, the positions it leaves out — a capture pending — opened by a short full-width search),
 // the step's shape, no near-duplicates across everything the game shows (lessons, warm-ups, puzzles, openings; the colour-swapped turn
 // too), the easy-to-hard order, CK_EG (the wrong moves' results the 3D words use) and チェッカニ's words for every move (lessons3d ckLsJa).
 const CK_DONE = new Set(['e_kings', 'e_men', 'e_draw']);
 let ckW = null;
 function ckExact() {
-  if (!ckW) ckW = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync();
+  if (!ckW) ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync();
   const W = ckW, E = W.E, memo = new Map();
   const val = (p, d) => { const k = p.spec().b + p.side; if (memo.has(k)) return memo.get(k);   // the side to move: 1 win, 0 draw, -1 loss (null: not resolved)
     const L = p.moves(); let r;
@@ -1853,22 +1853,22 @@ function ckExact() {
 function ckPool(fs, L) {
   const out = []; L.steps.forEach(s => { s.problems.forEach((p, j) => out.push([`${s.id} q${j + 1}`, p.s.b, p])); (s.ramp || []).forEach((r, j) => out.push([`${s.id} warm-up ${j + 1}`, r.s.b, r])); });
   const walk = (o, n) => { if (!o || typeof o !== 'object') return; if (o.s && typeof o.s.b === 'string') out.push([n, o.s.b, o]); for (const k in o) if (k !== 's') walk(o[k], n + '/' + k); };
-  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/puzzles.json'), 'utf8')), 'puzzle');
-  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/openings.json'), 'utf8')).sets.map(s => s.problems), 'opening');
+  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/puzzles.json'), 'utf8')), 'puzzle');
+  walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/openings.json'), 'utf8')).sets.map(s => s.problems), 'opening');
   return out;
 }
 const ckFlip = b => [...b].reverse().map(c => ({ b: 'w', w: 'b', B: 'W', W: 'B' })[c] || c).join('');
 const ckDist = (a, b) => { const d = (x, y) => { let n = 0; for (let i = 0; i < 32; i++) if (x[i] !== y[i]) n++; return n; }; return Math.min(d(a, b), d(a, ckFlip(b))); };
 function checkers(opt) {
   const fs = require('fs'), vm = require('vm');
-  const L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/lessons.json'), 'utf8'));
+  const L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/lessons.json'), 'utf8'));
   const src = (opt && opt.src) || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const X = vm.runInNewContext('const CHECKERS = { data: null }; const xqPick = () => ""; const xqSn = () => []; const CK_WIN = 30000, CK_WINT = 29000;' + src.slice(src.indexOf('  const CKM = '), src.indexOf('  const CHECKERS = {')) + '\n;({ ckLsJa, ckLF, CK_EG, CK_DC, CKJ_LS, CHECKERS })', {});
   X.CHECKERS.data = { ls: L };
   const { E, moveVal, val } = ckExact(), out = [], only = opt && opt.only, add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑨ both versions score P.ok
-  const app = fs.readFileSync(path.join(ROOT, 'checkers/app.js'), 'utf8');
-  if (!/if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ checkers/app.js problemPoints does not score P.ok');
+  const app = fs.readFileSync(path.join(ROOT, 'board/checkers/app.js'), 'utf8');
+  if (!/if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ board/checkers/app.js problemPoints does not score P.ok');
   if (!/if \(P\.ok\) return P\.ok\.includes\(m\) \? 20 : 0;/.test(src)) add('-', -1, '⑨ the 3D CHECKERS.points does not score P.ok');
   const pool = ckPool(fs, L), R = { 1: 'w', 0: 'd', '-1': 'l' };
   const plain = t => String(t).replace(/[\u0001\u0002]/g, '');
@@ -1948,11 +1948,11 @@ function checkers(opt) {
   // (2026-11-25 第2期 担当A) the basics b_move・b_jump・b_multi: every problem and warm-up, every move (tools/lesson-verify-ckbasic.js)
   require('./lesson-verify-ckbasic.js').verify({ E, W: ckW, X, L, pool, ckDist, only }).forEach(o => out.push(o));
   // (2026-11-24 担当A, 追42・追20) the puzzles: the words after a move off the solution — every wrong move × every reply (tools/lesson-verify-ckstray.js)
-  if (!only) require('./lesson-verify-ckstray.js').verify({ ck: ckW || (ckW = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync()) }).out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
+  if (!only) require('./lesson-verify-ckstray.js').verify({ ck: ckW || (ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync()) }).out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
   return out;
 }
 // (2026-11-24 第2期 追14) the checkers warm-ups of CK_DONE (lessons.json step.ramp, the 2D words in ja and チェッカニ's 3D lines in
-//   checkers/voice-crab-ja.js 'ramp:<id>/<j>/<f>'): explain — the marked move (hl → ok) is legal and keeps the lesson's result (①), the
+//   board/checkers/voice-crab-ja.js 'ramp:<id>/<j>/<f>'): explain — the marked move (hl → ok) is legal and keeps the lesson's result (①), the
 //   words say 「その一つ」 when more moves keep it, every claim is the board's (the number of moves that keep it, 勝ち / 引き分け, a king
 //   jumped next to the enemy king, a man about to be jumped that crowns, a double corner, the enemy man caught when it comes on, the
 //   crowning moves that only draw), and at least one board reason is given (⑧); try — P.ok = the moves that keep the result (①②), the
@@ -1960,7 +1960,7 @@ function checkers(opt) {
 function ckWarm(opt, L, E, X, val, moveVal, add, only) {
   const fs = require('fs');
   let V = (opt && opt.voice) || null;
-  if (!V) { const w = {}; try { new Function('window', fs.readFileSync(path.join(ROOT, 'checkers/voice-crab-ja.js'), 'utf8'))(w); } catch (e) {} V = ((w.I18N || {})['ja@crab']) || {}; }
+  if (!V) { const w = {}; try { new Function('window', fs.readFileSync(path.join(ROOT, 'board/checkers/voice-crab-ja.js'), 'utf8'))(w); } catch (e) {} V = ((w.I18N || {})['ja@crab']) || {}; }
   const ja = x => x == null ? '' : typeof x === 'string' ? x : String(x.ja || '');
   const N = t => { const k = '〇一二三四五六七八九'.indexOf(t); return k >= 0 ? k : +t; };
   L.steps.forEach(st => { const id = st.id; if (!CK_DONE.has(id) || (only && !only.has(id)) || !st.ramp) return;
@@ -3453,7 +3453,7 @@ function taflOpen(opt) {
   return out;
 }
 // (2026-11-24 第2期・担当B) checkers openings (checkers/open): the practice problems of every named opening (CKO_DONE), the pool
-// chosen by checkers/tools/op_curate.js. ① the stored best is the engine's best again (a fresh search) and the stored values
+// chosen by board/checkers/tools/op_curate.js. ① the stored best is the engine's best again (a fresh search) and the stored values
 // cover every legal move, best first (a fresh search: depth 14, about 0.7 s); ② every other move scores 12 points or less in the 2D / 3D scoring (= problemPoints) — by the
 // stored values and by the fresh search; ③ 3+ legal moves, and 2+ moves besides the answer that do not drop a piece at once (the
 // answer is not just "the one move that does not hang a piece"); ④ the position is the opening's: its path replays legally from the
@@ -3467,11 +3467,11 @@ function taflOpen(opt) {
 const CKO_DONE = new Set(['cross', 'old14', 'alma', 'souter', 'fife', 'whilter', 'edinburgh', 'double', 'dcross', 'pioneer', 'denny', 'kelso', 'bristol', 'bcross', 'dundee', 'single', 'ayrshire', 'glasgow', 'laird']);   // (all 19; single・ayrshire・glasgow・laird 2026-11-25: at most 4 shots each)
 function checkersOpen(opt) {
   const fs = require('fs'), vm = require('vm');
-  if (!ckW) ckW = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync();
+  if (!ckW) ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync();
   const W = ckW, E = W.E, out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
-  const ckFresh = () => require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync();   // (a new instance: nothing left from other searches)
-  const O = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/openings.json'), 'utf8'));
-  const src = (opt && opt.src) || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'checkers/app.js'), 'utf8');
+  const ckFresh = () => require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync();   // (a new instance: nothing left from other searches)
+  const O = (opt && opt.op) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/openings.json'), 'utf8'));
+  const src = (opt && opt.src) || fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/checkers/app.js'), 'utf8');
   const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
   const line = a => src.slice(src.indexOf(a), src.indexOf('\n', src.indexOf(a)) + 1);
   const X = vm.runInNewContext(line('  const shSeed = ') + line('  const shPerm = ') + cut('  const xqSn = ', '  const XQ_TAIL = ') + cut('  const xqJoin = ', '  function xqOpJa(')
@@ -3490,7 +3490,7 @@ function checkersOpen(opt) {
   // the material the side to move wins by its forced captures, read to the end (an independent reading from ckFacts')
   const swing = (p, d) => { const c = p.caps(); if (!c.length || d > 12) return 0; let b = -99; for (const m of c) b = Math.max(b, E.popc(E.mCap(m)) - swing(p.clone().play(m), d + 1)); return b; };
   const net = (p, m) => E.popc(E.mCap(m)) - swing(p.clone().play(m), 0);
-  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'checkers/lessons.json'), 'utf8')), pool = ckPool(fs, L).filter(([n]) => !n.startsWith('opening'));
+  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/checkers/lessons.json'), 'utf8')), pool = ckPool(fs, L).filter(([n]) => !n.startsWith('opening'));
   O.sets.forEach(s => (s.problems || []).forEach((P, j) => pool.push([`opening ${s.id} ${j + 1}`, P.s.b, P])));
   const VAGUE = new Set(X.CKJ_OP.gap);
   const plain = t => String(t).replace(/[\u0001\u0002]/g, '');
@@ -3617,8 +3617,8 @@ function openLines(opt) {
       L[g.id] = ks; }
     cross('tafl', L); }
   { // checkers
-    if (!ckW) ckW = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync();
-    const E = ckW.E, O = (opt && opt.checkers) || J('checkers/openings.json'), L = {}, key = p => JSON.stringify(p.spec());
+    if (!ckW) ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync();
+    const E = ckW.E, O = (opt && opt.checkers) || J('board/checkers/openings.json'), L = {}, key = p => JSON.stringify(p.spec());
     for (const g of O.sets) { let p = E.Pos.from(null); const ks = [key(p)], named = []; { let q = E.Pos.from(null); for (const t of g.moves.split(' ')) { const m = E.parse(q, t); named.push(m); q.play(m); } }
       if (!named.every((m, k) => g.study.line[k] === m)) add(`checkers ${g.id}`, `④ the line does not begin with ${g.moves}`);
       for (const [k, m] of g.study.line.entries()) { if (!p.moves().includes(m)) { add(`checkers ${g.id}`, `① move ${k + 1} is not legal`); break; } p = p.clone().play(m); ks.push(key(p)); }
@@ -4454,7 +4454,7 @@ function morrisBasic(opt) { return require('./lesson-verify-mmbasic.js').verify(
 // (2026-11-26 第2期 担当A) chess b_check・b_escape・b_mate — tools/lesson-verify-chbasic.js
 function chessBasic(opt) { return require('./lesson-verify-chbasic.js').verify(opt); }
 const GAMES = { pz88, dupkey89, chessDrill, chessBasic, morrisBasic, morris72, morrisTwelve, morrisSix, morrisSixDb, near53, goOpen, open67, plural58, backgammon, gomokuOpen, bgOpen, chessOpen, xiangqiOpen, reversiOpen, ur, senet, patolli, foxgeese, konane, ugolki, fanorona, agon, latrunculi, latrunculiLs, stray, hex, connect4, mancala, gomoku, dots, amazons, reversi, checkers, tafl, xiangqi, shogi, shogiOpen, taflOpen, checkersOpen, openLines, janggi, hexOpen };
-module.exports = GAMES; Object.defineProperty(GAMES, '_gm', { value: { gmForbid, gmTrap } }); GAMES.mancalaWords = mancalaWords; Object.assign(GAMES, { chessOpenCtx, chessOpenProblem, chessOpenSet, chessOpenD }); Object.defineProperty(GAMES, '_hex', { value: { deep1: hxDeep1, ctx: hxCtx, near: hxNear, problem: hxProblem, d: hxD, pts: hxPts, kind: (sp, m) => { const X = hxX(); return X.HXA.kind(X.HXA.facts(sp, m)); } } }); Object.defineProperty(GAMES, '_mc', { value: { topic: mcTopic } }); Object.defineProperty(GAMES, '_ck', { value: { ckExact, ckPool, ckDist } });   // (_ck: for checkers/tools/eg_lessons.js)   // (not a game of the CLI: the words pass alone, for tests)
+module.exports = GAMES; Object.defineProperty(GAMES, '_gm', { value: { gmForbid, gmTrap } }); GAMES.mancalaWords = mancalaWords; Object.assign(GAMES, { chessOpenCtx, chessOpenProblem, chessOpenSet, chessOpenD }); Object.defineProperty(GAMES, '_hex', { value: { deep1: hxDeep1, ctx: hxCtx, near: hxNear, problem: hxProblem, d: hxD, pts: hxPts, kind: (sp, m) => { const X = hxX(); return X.HXA.kind(X.HXA.facts(sp, m)); } } }); Object.defineProperty(GAMES, '_mc', { value: { topic: mcTopic } }); Object.defineProperty(GAMES, '_ck', { value: { ckExact, ckPool, ckDist } });   // (_ck: for board/checkers/tools/eg_lessons.js)   // (not a game of the CLI: the words pass alone, for tests)
 Object.defineProperty(GAMES, '_xqStray', { value: xqStray42 });   // (the xiangqi 追42 check alone, with a broken pzwhy for tests)
 if (require.main === module) {
   const a = process.argv.slice(2), games = (a.find(x => !x.startsWith('-')) || 'pz88,dupkey89,chessDrill,chessBasic,morrisBasic,near53,plural58,backgammon,reversiOpen,gomokuOpen,goOpen,open67,connect4,mancala,gomoku,dots,amazons,reversi,checkers,tafl,xiangqi,shogi,shogiOpen,taflOpen,checkersOpen,chessOpen,xiangqiOpen,openLines,janggi,foxgeese,konane,fanorona,agon,latrunculi,latrunculiLs,ugolki,hex,hexOpen,bgOpen').split(',');

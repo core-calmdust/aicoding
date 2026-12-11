@@ -3,7 +3,7 @@
 // basics: "ok" lists (rule-level answers); tactics: engine values of every move ("sc"); endgames: database results ("ok").
 const fs = require('fs'), path = require('path');
 const { load } = require('./wasm.js');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 (async () => {
   const W = await load(), E = W.E;
   const [dataFile, pzPos, pzEg] = process.argv.slice(2);

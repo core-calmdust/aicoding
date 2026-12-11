@@ -86,5 +86,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'domino': 'card/domino',
   'gallery': 'puzzle/gallery',
   'chess': 'board/chess',
+  'checkers': 'board/checkers',
   /*MOVED-END*/
 });

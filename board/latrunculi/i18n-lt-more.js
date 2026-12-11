@@ -1,4 +1,4 @@
-// Ludus latrunculorum: zh / zh-TW / ko / es / fr / pt / de / ru / tr / id / hi / ar (same keys as i18n-lt.js; overrides checkers/i18n.js).
+// Ludus latrunculorum: zh / zh-TW / ko / es / fr / pt / de / ru / tr / id / hi / ar (same keys as i18n-lt.js; overrides board/checkers/i18n.js).
 // window.LT_LANGS lists the languages this file carries: app.js offers them in the language menu (SUPPORTED).
 (function (A) { if (!window.I18N) return; for (const l in A) I18N[l] = Object.assign(I18N[l] || {}, A[l]); window.LT_LANGS = Object.keys(A); })({
 zh: {

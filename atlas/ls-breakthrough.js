@@ -111,7 +111,7 @@
       LKEY: 'aicoding-breakthrough-lessons', data: null, I: null, JA,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../board/breakthrough/lessons.json?v=1'), ld('../board/breakthrough/i18n-bt.js?v=1')])
+        return this.p || (this.p = Promise.all([getJ('../board/breakthrough/lessons.json?v=1'), ld('../board/breakthrough/i18n-bt.js?v=2')])
           .then(([d, a]) => { const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; }); try { new Function('window', 'I18N', a)(w, w.I18N); } catch (e) { console.warn('[lessons3d] breakthrough texts', e); }
             this.I = w.I18N; this.data = d; return this; })
           .catch(e => { this.p = null; throw e; }));

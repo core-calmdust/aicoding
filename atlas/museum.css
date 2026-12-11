@@ -1097,7 +1097,7 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
 .mxx .mxxt{fill:#f0d9a6;stroke:#1f1a14;stroke-width:.04}.mxx .mxxt.r{stroke:#c0281b}.mxx .mxxg{font-size:50px;font-weight:900;text-anchor:middle;fill:#1f1a14;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif}.mxx .mxxg.r{fill:#c0281b}
 .mxx .mxth.k-xiangqi{background:#efe3c8}
 .mxx .mxdot.r{background:#d23a2a;border-color:#7d1a10}
-/* (2026-11-27 名局選：チェッカー) the site's checkers (checkers/): a wine-red frame with a brass line, ivory and green squares with the PDN numbers,
+/* (2026-11-27 名局選：チェッカー) the site's checkers (board/checkers/): a wine-red frame with a brass line, ivory and green squares with the PDN numbers,
    round pieces (ebony and ivory), a gold crown on a king. Black (first) at the top */
 .mxx .mxckf{fill:#4f1020}.mxx .mxckr{fill:none;stroke:#c9a961;stroke-width:.04}
 .mxx .mxckl{fill:#ddc9a0}.mxx .mxckd{fill:#2f5a45}

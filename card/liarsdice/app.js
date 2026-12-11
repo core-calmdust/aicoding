@@ -796,7 +796,7 @@ window.LdApp = { get M() { return M; }, get G() { return G(); }, get LANG() { re
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-csw]'); if (!b || !G()) return; e.preventDefault(); const sc = document.querySelector('.stage'), st = sc ? sc.scrollTop : 0; set.coach = set.coach ? 0 : 1; save(); render(); toast(t('side.coach') + ' ' + (set.coach ? 'ON' : 'OFF')); if (sc) sc.scrollTop = st; });
 // ---- the portal skin (liarsdice/?skin=atlas, atlas/skin/liarsdice.js) reads the game and starts games through this (2026-12-05)
 window.LdPage = { G, U, get M() { return M; }, get NG() { return NG; }, openNew, renderNew, onRender: null };
-// ---- the portal's 3D view card opens this page at a part of it (2026-12-05, as checkers/app.js): ?mode=lesson|rated
+// ---- the portal's 3D view card opens this page at a part of it (2026-12-05, as board/checkers/app.js): ?mode=lesson|rated
 // (the 3D skin calls it from its start(); the plain 2D page on load, below). null: not ready yet (called again)
 window.AtlasDeep = function (mode) {
   if (!$('#btnStart')) return null;

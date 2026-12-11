@@ -1,6 +1,6 @@
 # ファノロナ（board/fanorona/）仕様メモ（2026-11-05 更新）
 
-- チェッカー（checkers/）を土台に作成。共通仕様（game-conventions.md / 追補）準拠。
+- チェッカー（board/checkers/）を土台に作成。共通仕様（game-conventions.md / 追補）準拠。
 - 盤（対局設定「ゲーム」タブで選択、settings.rule）：
   - sivy＝ツィヴィ 9×5（標準・22枚ずつ）、dimy＝ディミ 5×5（12枚ずつ、中段 `bw.bw`、同ルール）、telo＝テロ 3×3（3枚ずつ交互に置く→線に沿って1歩動かす、3つ並べたら勝ち・取りなし。完全解析済み：先手必勝）。
   - 点の番号は全盤共通で i = r*9 + c（小さい盤は左下の部分を使う）。engine.js `setRule()`、engine.c `set_rule(w,h)`。終盤DB・学習評価・定跡は 9×5 専用。
@@ -12,7 +12,7 @@
 - デザイン：盤＝アカシア／メープル／ウォルナット／ローズウッド／モダン（無地）／ランバ（布・tools/gen_lamba.py のオリジナル柄）。駒＝木の玉／貝殻／石／翡翠／フラット／円盤。
 - レイアウト：PC はバックギャモン準拠（盤が上、情報行が下）。スマホ横向きは landtabs.js（右タブレール＋引き出し）。
 - コーチ：解析の深さ6以上の結果だけで推奨を出す（浅い読みの貪欲な取りを避ける）。
-- オンライン：Firebase はチェッカーのプロジェクト checkers-multiplay の節 board/fanorona/（FIREBASE_ROOT）（2026-11-16 統合）、レートは 1500 からやり直し。ルールは checkers/database.rules.json（shared/tools/secrules.py（fanorona: v=sivy/dimy/telo、持ち時間 8分+5秒／4分+3秒／2分+2秒）。指し手は3文字（from+1, to, 同じ from/to 内の番号）。共通アカウント（atlas-account.js GAME_AUTH）に登録済み。
+- オンライン：Firebase はチェッカーのプロジェクト checkers-multiplay の節 board/fanorona/（FIREBASE_ROOT）（2026-11-16 統合）、レートは 1500 からやり直し。ルールは board/checkers/database.rules.json（shared/tools/secrules.py（fanorona: v=sivy/dimy/telo、持ち時間 8分+5秒／4分+3秒／2分+2秒）。指し手は3文字（from+1, to, 同じ from/to 内の番号）。共通アカウント（atlas-account.js GAME_AUTH）に登録済み。
 - ポータル：shared/atlas.js・atlas/app.js（R3）に登録、タグ online / variants。
 
 ## 3D盤（2026-11-05）

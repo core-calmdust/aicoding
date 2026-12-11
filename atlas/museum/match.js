@@ -632,7 +632,7 @@
     return { init, play, label, pieces, over, cols: 8, rows: 8, sides: ['b', 'w'], first: 'b', disc: true,
       xy: (s, flip) => { const f = s.charCodeAt(0) - 97, r = s.charCodeAt(1) - 49; return flip ? [7 - f, 7 - r] : [f, r]; } };
   })();
-  // checkers (English draughts / American checkers, as the site's checkers/): PDN numbers 1…32 on the dark squares. Black (b) moves first
+  // checkers (English draughts / American checkers, as the site's board/checkers/): PDN numbers 1…32 on the dark squares. Black (b) moves first
   // and starts on 1…12 at the top (the usual diagram: White at the bottom, 1 in the top row from White's left); a man steps forward,
   // a king either way; taking is a must, a jump goes on to the end, and a man that reaches the far row is crowned there (its move ends).
   // Moves as written: 11-15, 22x15, 18x11x2 (each landing square), or the start and end alone (22x8) when only one way of jumping fits.

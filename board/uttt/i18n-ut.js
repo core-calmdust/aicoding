@@ -1,4 +1,4 @@
-// Ultimate Tic-Tac-Toe: the texts that differ from Checkers (the page reuses checkers/i18n.js and these override it). ja / en here,
+// Ultimate Tic-Tac-Toe: the texts that differ from Checkers (the page reuses board/checkers/i18n.js and these override it). ja / en here,
 // the other 12 languages in i18n-ut-more.js.
 // Rules checked 2026-11: Wikipedia "Ultimate tic-tac-toe"; Ben Orlin, "Ultimate Tic-Tac-Toe", Math with Bad Drawings (2013-06-16,
 // updated 2013-07-16: sent to a won board → anywhere; a tied board counts for neither, optionally for both); victorz.ca UT3 rules

@@ -1,5 +1,5 @@
 /*
- * "Fun" score for Go tsumego (0–100): a puzzle must be sound AND enjoyable (same spirit as checkers/tools/fun.js).
+ * "Fun" score for Go tsumego (0–100): a puzzle must be sound AND enjoyable (same spirit as board/checkers/tools/fun.js).
  * Soundness is a gate (score 0 when it fails): every stone has a liberty, the goal is not reached at the start, exactly one
  * first move reaches the goal in the fewest player moves and that number is P.n (go/tsumego.js solve()), the answer
  * matches, the status depends on who moves first (the opponent moving first defends), and the main line is legal, has

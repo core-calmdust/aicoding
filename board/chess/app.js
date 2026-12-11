@@ -2220,7 +2220,7 @@ async function pzMateBlunder(Pz, ms) {
 }
 // the defender's reply: longest resistance; if the proof search gives up (big trees after a stray move), the engine's move
 // among replies that resist equally long, the one the engine values best (not the first in move order, which could drop
-// material for nothing — the same fix as checkers/, 2026-11-04; tools/audit_puzzles.js)
+// material for nothing — the same fix as board/checkers/, 2026-11-04; tools/audit_puzzles.js)
 async function pzTieBreak(list) {
   if (!list.length) return 0;
   const sc = e => e.need ? e.need : 99, top = Math.max(...list.map(sc)), tied = list.filter(e => sc(e) === top);

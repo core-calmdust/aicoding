@@ -24,7 +24,7 @@ const GAMES = {
   janggi: { rule: 'std', msg: (moves, ms, rule, start) => ({ type: 'analyze', start, moves, time: ms }), out: () => 'book.json',
     starts: E => { const a = []; for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) a.push(E.startFen(x, y)); return a; },
     replay: (E, moves, rule, start) => E.replay(start, moves) },
-  // checkers (2026-11-17): the levels with "book" (四段・五段, PRO with book); Mac: checkers/tools/book.sh
+  // checkers (2026-11-17): the levels with "book" (四段・五段, PRO with book); Mac: board/checkers/tools/book.sh
   checkers: { rule: 'std', msg: (moves, ms) => ({ type: 'analyze', start: null, moves, time: ms }), out: () => 'book.json',
     replay: (E, moves) => E.replay(null, moves) },
   ugolki: { rule: 'c33', msg: (moves, ms, rule) => ({ type: 'analyze', start: null, moves, time: ms, rule }), out: r => `book-${r}.json`,

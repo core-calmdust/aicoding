@@ -23,7 +23,7 @@ const AD = {
       probs: O.sets.flatMap(g => (g.problems || []).map((P, j) => ({ set: g.id, q: j + 1, done: !!g.verified, pos: E.Pos.from(P.s), ok: CU.acc ? CU.acc(P.sc) : P.sc.filter(x => CU.points(P.sc, x[0]) === 20).map(x => x[0]) }))) };
   },
   checkers() {
-    const E = require(path.join(ROOT, 'checkers/tools/wasm.js')).loadSync().E, O = J('checkers/openings.json');
+    const E = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync().E, O = J('board/checkers/openings.json');
     const DONE = new Set(['cross', 'old14', 'alma', 'souter', 'fife', 'whilter', 'edinburgh', 'double', 'dcross', 'pioneer', 'denny', 'kelso', 'bristol', 'bcross', 'dundee', 'single', 'ayrshire', 'glasgow', 'laird']);   // (= lesson-verify.js CKO_DONE)
     const sw = { b: 'w', w: 'b', B: 'W', W: 'B', '.': '.' };
     const key = p => { const s = p.spec(), a = s.b + s.side, r = [...s.b].reverse().map(c => sw[c] || c).join('') + (3 - s.side); return a < r ? a : r; };

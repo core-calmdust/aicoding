@@ -1072,7 +1072,7 @@ function tourPage(id, spec, o) {
 }
 const tourRead = (id, html) => ({ id, title: () => t('tr.' + id + '.t'), body: () => t('tr.' + id + '.b').split('\n').map(x => `<p>${x}</p>`).join(''), html });
 // page 1: what the game is (history / how to win / culture), read only — common spec
-const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/checkers.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
+const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/checkers.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const TOUR_PAGES = [
   introPage(),
   tourRead('board', () => `<div class="tour-pic">${miniSVG({ b: 'bbbbbbbbbbbb........wwwwwwwwwwww', side: P1 }, { cls: '' })}</div>`),
@@ -2363,7 +2363,7 @@ function ckPdn() {
   moves.forEach((m, i) => { if (i % 2 === 0) tk.push((i / 2 + 1) + '.'); tk.push(E.name(pos, m)); pos.play(m); });
   tk.push(res);
   const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, q = v => String(v || '?').replace(/["\\]/g, '');
-  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/checkers"]\n[Date "${date}"]\n[Round "-"]\n[Black "${q(playerName(P1))}"]\n[White "${q(playerName(P2))}"]\n[Result "${res}"]\n[GameType "21"]\n${startSpec ? `[SetUp "1"]\n[FEN "${ckFen(E.Pos.from(startSpec))}"]\n` : ''}\n${RecordExport.lines(tk)}\n`;
+  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/board/checkers"]\n[Date "${date}"]\n[Round "-"]\n[Black "${q(playerName(P1))}"]\n[White "${q(playerName(P2))}"]\n[Result "${res}"]\n[GameType "21"]\n${startSpec ? `[SetUp "1"]\n[FEN "${ckFen(E.Pos.from(startSpec))}"]\n` : ''}\n${RecordExport.lines(tk)}\n`;
 }
 async function ckDiagram(mode) {
   const RX = RecordExport, S = 60, B = S * 8, pos = posAt(cur).pos;

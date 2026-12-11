@@ -1,4 +1,4 @@
-// Game of the Amazons: the texts that differ from Checkers (the page reuses checkers/i18n.js and these override it). ja / en here,
+// Game of the Amazons: the texts that differ from Checkers (the page reuses board/checkers/i18n.js and these override it). ja / en here,
 // the other 12 languages in i18n-am-more.js.
 // Facts checked 2026-11: Wikipedia "Game of the Amazons" (Walter Zamkauskas, Argentina, 1988; first published in Spanish in the
 // Argentine puzzle magazine El Acertijo, December 1992; English translation by Michael Keller, World Game Review, January 1994;
