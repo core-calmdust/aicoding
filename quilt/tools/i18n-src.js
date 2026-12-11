@@ -1,7 +1,7 @@
-/* ほしぬいキルト — the game's own words in 14 languages (order: ja en zh zh-TW ko es fr pt de ru tr id hi ar).
+/* ほしぞらパッチワーク — the game's own words in 14 languages (order: ja en zh zh-TW ko es fr pt de ru tr id hi ar).
    node quilt/tools/build-i18n.js merges these over the shared portal words (taken from ひとふでライン's i18n) into quilt/i18n.js. */
 module.exports = {
-  title: ['ほしぬいキルト', 'Star Quilt', '星星拼布', '星星拼布', '별 퀼트', 'Colcha de estrellas', 'Courtepointe étoilée', 'Colcha de estrelas', 'Sternenquilt', 'Звёздный квилт', 'Yıldız Yorgan', 'Selimut Bintang', 'तारों की रज़ाई', 'لحاف النجوم'],
+  title: ['ほしぞらパッチワーク', 'Starry Patchwork', '星空拼布', '星空拼布', '별하늘 패치워크', 'Patchwork estrellado', 'Patchwork étoilé', 'Patchwork estrelado', 'Sternenhimmel-Patchwork', 'Звёздный пэчворк', 'Yıldızlı Patchwork', 'Patchwork Langit Bintang', 'तारों भरा पैचवर्क', 'باتشورك سماء النجوم'],
   'h.size': ['{n}×{n}・1行に★{k}', '{n}×{n} · {k}★ a line', '{n}×{n}・每行★{k}', '{n}×{n}・每列★{k}', '{n}×{n}・한 줄에 ★{k}', '{n}×{n} · {k}★ por línea', '{n}×{n} · {k}★ par ligne', '{n}×{n} · {k}★ por linha', '{n}×{n} · {k}★ pro Reihe', '{n}×{n} · {k}★ в ряду', '{n}×{n} · sıra başına {k}★', '{n}×{n} · {k}★ per baris', '{n}×{n} · हर पंक्ति {k}★', '{n}×{n} · {k}★ لكل صف'],
 "h.locked": ["LEVEL {n} を30ステージクリアすると開きます","Clear 30 stages of LEVEL {n} to open","通关 LEVEL {n} 的30关后开放","通關 LEVEL {n} 的30關後開放","LEVEL {n}에서 30스테이지를 클리어하면 열립니다","Supera 30 fases del NIVEL {n} para abrirlo","Réussissez 30 niveaux du NIVEAU {n} pour l’ouvrir","Conclua 30 fases do NÍVEL {n} para abrir","Schaffe 30 Stufen von LEVEL {n}, um es zu öffnen","Пройдите 30 этапов УРОВНЯ {n}, чтобы открыть","Açmak için SEVİYE {n} içinde 30 bölüm geç","Selesaikan 30 tahap LEVEL {n} untuk membuka","खोलने के लिए LEVEL {n} के 30 चरण पूरे करें","أكمل 30 مرحلة من المستوى {n} لفتحه"],
 "g.a": ["入門","Starter","入门","入門","입문","Inicio","Débutant","Iniciante","Einstieg","Начало","Başlangıç","Pemula","शुरुआत","مبتدئ"],

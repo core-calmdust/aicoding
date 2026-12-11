@@ -1,4 +1,4 @@
-/* QuiltSound — the sounds of ほしぬいキルト (橋をかけろ's mallet and chords, with a needle's soft pluck for each star), made with Web Audio (no files).
+/* QuiltSound — the sounds of ほしぞらパッチワーク (橋をかけろ's mallet and chords, with a needle's soft pluck for each star), made with Web Audio (no files).
    A soft mallet (kalimba-like: a sine with a quick inharmonic partial) through a small generated room reverb.
    Each line drawn rings the next step of a major pentatonic scale, climbing with the progress of the figure, so the last line
    lands on the top note; the clear is a rising arpeggio with a bell shimmer. Undo is the same note, muted and falling. */
@@ -294,7 +294,7 @@ const S = {
   shift(z) { if (!on || !init()) return; shiftAt(z, ctx.currentTime); },
   arpTimes, // the clear's note offsets (s), for the board's colour steps
   tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
-  // ほしぬいキルト: a star sewn in — the needle's soft pluck (a quick bright touch) under the theme's mallet note, which climbs as the
+  // ほしぞらパッチワーク: a star sewn in — the needle's soft pluck (a quick bright touch) under the theme's mallet note, which climbs as the
   // stars fill the quilt (k of n); a star taken out — the note an octave down, softer; a patch that got its stars — a bright two-note
   // bell from the chord; a star that touches another — a dull muted knock
   plank(k, n) { if (!on || !init()) return; const t = ctx.currentTime, p = n <= 1 ? 1 : Math.min(1, k / n);
