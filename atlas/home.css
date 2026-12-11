@@ -3101,3 +3101,17 @@ html .pl-btns button.dng{border:0;background:var(--coral);color:#fff;box-shadow:
 .glc .svb{top:11px;inset-inline-end:11px;width:26px;height:26px}
 .glc.fav .svb{inset-inline-end:42px}
 .bvi .kindrow .olopt{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px}.bvi .kindrow .olopt[hidden],.bvi .kindrow.kolo .kpick{display:none!important}.bvi .kindrow.kolo{flex-wrap:nowrap!important;align-items:center}.bvi .kindrow.kolo > label{flex:none!important;width:auto!important;margin:0!important}.bvi .kindrow .olopt .kdice{flex:none;display:inline-flex;width:30px;height:30px;cursor:help}.bvi .kindrow .olopt .kdice svg{width:100%;height:100%;display:block}.bvi .kindrow .olopt .sidetg{flex:1 1 auto!important;box-sizing:border-box;height:var(--bh,48px)}.bvi .kindrow .olopt .sidetg > button{flex:1 1 0!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:6px}   /* (online レート戦 of an ad.olOpt game — カーリングリバーシ 2026-12-10: the dice = the 種目 is random, then the game's own two-way choice) */
+/* すべての更新 / NEW: a group line (several games, the same news — shared/atlas-updates.js, 2026-12-11 ユーザー：「パズル」のように一つに).
+   Its picture is the first four games' pictures in a 2×2 cluster; under its text, a small button for each game. */
+.ugi{display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));place-items:center;width:100%;height:100%;padding:6%;box-sizing:border-box}
+.ugi.two{grid-template-rows:minmax(0,1fr)}
+.usr .usi .ugi img,.usr.hl .usi .ugi img,.ugh .usi .ugi img,.updline .ul-a .ugi img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
+.usr.hl .usi .ugi{width:auto;aspect-ratio:1;max-width:100%;padding:10px}
+.updline .ul-a .ugi{padding:2px}
+.ut .pan .ugi{position:absolute;left:50%;bottom:-4px;width:104px;height:92px;z-index:1;transform:translateX(-50%);padding:0}
+.ut .pan .ugi img{position:static;width:100%;height:100%;transform:none;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+.usr.ugr{cursor:default}.usr.ugr:active,.usr.ugr:hover{transform:none;box-shadow:none}
+.usr .ugl{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.usr .ugb{--c:#888;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:2px 11px 2px 3px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--ink);font:800 12.5px/1.2 var(--round);cursor:pointer;transition:transform .15s,background .15s}
+.usr .ugb img{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
+.usr .ugb:hover{background:color-mix(in srgb,var(--c) 20%,#fff)}.usr .ugb:active{transform:scale(.95)}
