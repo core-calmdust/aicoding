@@ -12,14 +12,16 @@ index 0740dea7..96035adb 100644
  			#define LONG_EFFECT_LIBRARY
  		#endif
 diff --git a/source/engine/yaneuraou-engine/yaneuraou-search.cpp b/source/engine/yaneuraou-engine/yaneuraou-search.cpp
-index d254d828..6a285361 100644
+index d254d828..9fa7adc5 100644
 --- a/source/engine/yaneuraou-engine/yaneuraou-search.cpp
 +++ b/source/engine/yaneuraou-engine/yaneuraou-search.cpp
-@@ -65,6 +65,14 @@
+@@ -65,6 +65,16 @@
  #include "../../eval/nnue/evaluate_nnue.h"
  #endif
  
 +#include <cstdlib>
++#include <cstdlib>
++static const bool OUR_NOM1 = getenv("OURNOM1") != nullptr;
 +// (experiment) OURABL: bits switch parts of the search off, to measure what each is worth
 +static const unsigned ABL = getenv("OURABL") ? (unsigned)strtoul(getenv("OURABL"), nullptr, 0) : 0;
 +// (experiment) where the cut-offs come: [table move / capture / quiet][place of the move: 1, 2, 3, 4-6, 7-10, 11-20, 21-40, 41+]
@@ -30,7 +32,16 @@ index d254d828..6a285361 100644
  namespace YaneuraOu {
  
  using namespace Search;
-@@ -2490,6 +2498,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -1616,6 +1626,8 @@ bool Search::YaneuraOuWorker::iterative_deepening() {
+     bool uciPvSent          = false;
+ 
+     // 💡 lowPlyHistoryは、試合開始時に1回だけではなく、"go"の度に初期化したほうが強い。
++    // (comparison with another search, OURCANON: the root's moves start in the same fixed order as the generated ones)
++    if (getenv("OURCANON")) std::stable_sort(rootMoves.begin(), rootMoves.end(), [](const RootMove& a, const RootMove& b) { return a.pv[0].to_move16().to_u16() < b.pv[0].to_move16().to_u16(); });
+     lowPlyHistory.fill(102);
+ 
+     // Adjust main history for the new root position.
+@@ -2490,6 +2502,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      // 拡張によって深さが大きくなりすぎた場合、深さを制限します
  
      depth = std::min(depth, MAX_PLY - 1);
@@ -38,7 +49,7 @@ index d254d828..6a285361 100644
  
  	// 📝 次の指し手で引き分けに持ち込めてかつ、betaが引き分けのスコアより低いなら
      //     早期枝刈りが実施できる。
-@@ -2776,7 +2785,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -2776,7 +2789,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      (ss + 2)->cutoffCnt = 0;
      (ss + 1)->priorNMPFailHigh = 0;
  
@@ -47,7 +58,16 @@ index d254d828..6a285361 100644
  
  	// -----------------------
      // Step 4. Transposition table lookup
-@@ -3395,7 +3404,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -2957,7 +2970,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+     {
+         if (!ss->inCheck)
+         {
+-            move = Mate::mate_1ply(pos);
++            move = OUR_NOM1 ? Move::none() : Mate::mate_1ply(pos);   // (comparison with another search, OURNOM1: without the mate in one, whose coverage differs)
+ 
+             if (move != Move::none())
+             {
+@@ -3395,7 +3408,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      // 評価値が非常に低いallNodeでは通常探索を省き、qsearchの値を返す。
      // 詰み探索モードでは、この枝刈りを行わない。
  
@@ -56,7 +76,7 @@ index d254d828..6a285361 100644
          return qsearch<NonPV>(pos, ss, alpha, beta);
  
  	// -----------------------
-@@ -3417,7 +3426,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -3417,7 +3430,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
  			Stockfish10でnonPVにのみの適用に変更になった。
  	*/
  
@@ -65,7 +85,7 @@ index d254d828..6a285361 100644
          && !is_loss(beta) && !is_win(eval))
      {
          Value futilityMult = std::min(45 + depth * 4, 85);
-@@ -3446,7 +3455,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -3446,7 +3459,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      // -----------------------
  
      //  🖊 evalがbetaを超えているので1手パスしてもbetaは超えそう。だからnull moveを試す
@@ -74,7 +94,7 @@ index d254d828..6a285361 100644
          && ss->staticEval + 50 * ss->priorNMPFailHigh >= beta - 13 * depth - 47 * improving + 365
          && !excludedMove
  #if STOCKFISH
-@@ -3537,7 +3546,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -3537,7 +3550,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      // 十分な探索深さがある場合、置換表（TTMove）に手がないPVノードやCutノードについては探索深さを削減する。
      //（*Scaler）IIR をよりアグレッシブにすると、スケーリング効率が悪化する。
  
@@ -83,7 +103,7 @@ index d254d828..6a285361 100644
          depth--;
          
  	// -----------------------
-@@ -3555,7 +3564,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
+@@ -3555,7 +3568,7 @@ SYSV_ABI Value Search::YaneuraOuWorker::search(
      // probCutに使うbeta値。
      probCutBeta = beta + 241 - 64 * improving;
  
@@ -92,7 +112,7 @@ index d254d828..6a285361 100644
          && !is_decisive(beta)
          // If value from transposition table is lower than probCutBeta, don't attempt
          // probCut there
-@@ -3757,7 +3766,7 @@ moves_loop:  // When in check, search starts here
+@@ -3757,7 +3770,7 @@ moves_loop:  // When in check, search starts here
  
          // 📊 【計測資料 7.】 浅い深さでの枝刈りを行なうときに王手がかかっていないことを条件に入れる/入れない
  
@@ -101,7 +121,7 @@ index d254d828..6a285361 100644
  #if STOCKFISH
              && pos.non_pawn_material(us)
  #endif
-@@ -3916,7 +3925,7 @@ moves_loop:  // When in check, search starts here
+@@ -3916,7 +3929,7 @@ moves_loop:  // When in check, search starts here
  		*/
  
  		// singular延長をするnodeであるか。
@@ -110,7 +130,7 @@ index d254d828..6a285361 100644
              && is_valid(ttData.value) && !is_decisive(ttData.value) && (ttData.bound & BOUND_LOWER)
              && ttData.depth >= depth - 3 && !is_shuffling(move, ss, pos) && !seekMate)
          {
-@@ -4132,6 +4141,7 @@ moves_loop:  // When in check, search starts here
+@@ -4132,6 +4145,7 @@ moves_loop:  // When in check, search starts here
  
          // Apply the computed LMR
          // 計算したLMRを適用する。
@@ -118,7 +138,7 @@ index d254d828..6a285361 100644
          if (depth >= 2 && moveCount > 1)
          {
              /*
-@@ -4410,6 +4420,7 @@ moves_loop:  // When in check, search starts here
+@@ -4410,6 +4424,7 @@ moves_loop:  // When in check, search starts here
  
                  if (value >= beta)
                  {
@@ -126,7 +146,7 @@ index d254d828..6a285361 100644
  					// (*Scaler) Infrequent and small updates scale well
  					// （*Scaler）まれで、小さな更新はスケールする。
  
-@@ -4708,6 +4719,7 @@ Value Search::YaneuraOuWorker::qsearch(Position& pos, Stack* ss, Value alpha, Va
+@@ -4708,6 +4723,7 @@ Value Search::YaneuraOuWorker::qsearch(Position& pos, Stack* ss, Value alpha, Va
      int moveCount;
  
      // -----------------------
@@ -134,7 +154,7 @@ index d254d828..6a285361 100644
      // Step 1. Initialize node
      // Step 1. ノードの初期化
      // -----------------------
-@@ -4898,7 +4910,7 @@ Value Search::YaneuraOuWorker::qsearch(Position& pos, Stack* ss, Value alpha, Va
+@@ -4898,7 +4914,7 @@ Value Search::YaneuraOuWorker::qsearch(Position& pos, Stack* ss, Value alpha, Va
          bestValue = futilityBase = -VALUE_INFINITE;
      else
      {
@@ -143,6 +163,15 @@ index d254d828..6a285361 100644
  
  		if (ss->ttHit)
          {
+@@ -4960,7 +4976,7 @@ Value Search::YaneuraOuWorker::qsearch(Position& pos, Stack* ss, Value alpha, Va
+                 //    play_time = b6000 ,  538 - 23 - 439(55.07% R35.33) [2016/08/19]
+ 
+                 // 1手詰めなのでこの次のnodeで(指し手がなくなって)詰むという解釈
+-                move = Mate::mate_1ply(pos);
++                move = OUR_NOM1 ? Move::none() : Mate::mate_1ply(pos);   // (comparison with another search, OURNOM1: without the mate in one, whose coverage differs)
+                 if (move != Move::none())
+                 {
+                     bestValue = mate_in(ss->ply + 1);
 diff --git a/source/eval/material/evaluate_material.cpp b/source/eval/material/evaluate_material.cpp
 index d4d7715c..aa3ad3f0 100644
 --- a/source/eval/material/evaluate_material.cpp
@@ -224,11 +253,86 @@ index d4d7715c..aa3ad3f0 100644
  #endif // MATERIAL_LEVEL
  
  } // namespace Eval
+diff --git a/source/history.h b/source/history.h
+index b886f461..87402a35 100644
+--- a/source/history.h
++++ b/source/history.h
+@@ -328,6 +328,21 @@ struct ContinuationHistoryBlock {
+ // 渡される size は、インデックス計算をより効率的にするため、
+ // 2 の冪である必要があります。
+ 
++// (comparison with another search, OURCANON: the keys of the board's parts computed in a way both engines share, so
++// that the histories' tables alias the same way in both)
++inline u64 canon_mix(u64 x) { x += 0x9E3779B97F4A7C15ULL; x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL; x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL; return x ^ (x >> 31); }
++inline u64 canon_key(const Position& pos, int kind) {   // 0 pawns, 1 minor pieces, 2 the first player's pieces other than pawns, 3 the second player's
++    u64 k = 0;
++    for (int s = 0; s < 81; ++s) {
++        const int pc = int(pos.piece_on(Square(s))); if (!pc) continue;
++        const int t = pc & 15; const bool w = pc >= 16;
++        const bool in = kind == 0 ? t == 1 : kind == 1 ? (t == 2 || t == 3 || t == 4 || t == 7 || (t >= 9 && t <= 12)) : (t != 1 && (kind == 3) == w);
++        if (in) k ^= canon_mix(u64(s) * 32 + u64(pc)) & 0xFFFFFFFFULL;
++    }
++    return k;
++}
++inline const bool CANONK = getenv("OURCANON") != nullptr;
++template<class T> inline usize canon_idx(const Position& pos, int kind, T orig, usize mask) { return CANONK ? usize(canon_key(pos, kind) & mask) : usize(orig); }
+ struct SharedHistories {
+     SharedHistories(usize threadCount) :
+         correctionHistory(threadCount),
+@@ -343,33 +358,33 @@ struct SharedHistories {
+     usize get_size() const { return sizeMinus1 + 1; }
+ 
+     auto& pawn_entry(const Position& pos) {
+-        return pawnHistory[pos.pawn_key() & pawnHistSizeMinus1];
++        return pawnHistory[canon_idx(pos, 0, pos.pawn_key() & pawnHistSizeMinus1, pawnHistSizeMinus1)];
+     }
+     const auto& pawn_entry(const Position& pos) const {
+-        return pawnHistory[pos.pawn_key() & pawnHistSizeMinus1];
++        return pawnHistory[canon_idx(pos, 0, pos.pawn_key() & pawnHistSizeMinus1, pawnHistSizeMinus1)];
+     }
+ 
+     auto& pawn_correction_entry(const Position& pos) {
+-        return correctionHistory[pos.pawn_key() & sizeMinus1];
++        return correctionHistory[canon_idx(pos, 0, pos.pawn_key() & sizeMinus1, sizeMinus1)];
+     }
+     const auto& pawn_correction_entry(const Position& pos) const {
+-        return correctionHistory[pos.pawn_key() & sizeMinus1];
++        return correctionHistory[canon_idx(pos, 0, pos.pawn_key() & sizeMinus1, sizeMinus1)];
+     }
+ 
+     auto& minor_piece_correction_entry(const Position& pos) {
+-        return correctionHistory[pos.minor_piece_key() & sizeMinus1];
++        return correctionHistory[canon_idx(pos, 1, pos.minor_piece_key() & sizeMinus1, sizeMinus1)];
+     }
+     const auto& minor_piece_correction_entry(const Position& pos) const {
+-        return correctionHistory[pos.minor_piece_key() & sizeMinus1];
++        return correctionHistory[canon_idx(pos, 1, pos.minor_piece_key() & sizeMinus1, sizeMinus1)];
+     }
+ 
+     template<Color c>
+     auto& nonpawn_correction_entry(const Position& pos) {
+-        return correctionHistory[pos.non_pawn_key(c) & sizeMinus1];
++        return correctionHistory[canon_idx(pos, c == BLACK ? 2 : 3, pos.non_pawn_key(c) & sizeMinus1, sizeMinus1)];
+     }
+     template<Color c>
+     const auto& nonpawn_correction_entry(const Position& pos) const {
+-        return correctionHistory[pos.non_pawn_key(c) & sizeMinus1];
++        return correctionHistory[canon_idx(pos, c == BLACK ? 2 : 3, pos.non_pawn_key(c) & sizeMinus1, sizeMinus1)];
+     }
+ 
+     UnifiedCorrectionHistory               correctionHistory;
 diff --git a/source/movepick.cpp b/source/movepick.cpp
-index bc3d2201..0444c17c 100644
+index bc3d2201..7420a414 100644
 --- a/source/movepick.cpp
 +++ b/source/movepick.cpp
-@@ -7,6 +7,8 @@
+@@ -1,12 +1,15 @@
+ ﻿#include "movepick.h"
+ 
+ #include <cassert>
++#include <algorithm>
+ #include <limits>
+ 
+ #include "bitboard.h"
  #include "misc.h"
  #include "position.h"
  
@@ -237,7 +341,23 @@ index bc3d2201..0444c17c 100644
  namespace YaneuraOu {
  #if !STOCKFISH
  using Eval::PieceValue;
-@@ -422,6 +424,8 @@ ExtMove* MovePicker::generate_and_score() {
+@@ -327,8 +330,14 @@ ExtMove* MovePicker::generate_and_score() {
+                             // 指し手を生成する。
+ 
+     ExtMove* it = cur;
+-    for (auto move : ml)
++    // (comparison with another search, OURCANON: the moves in a fixed order — ascending 16-bit move — so that equal scores fall the same way in both)
++    static const bool CANON = getenv("OURCANON") != nullptr;
++    Move canonBuf[MAX_MOVES]; size_t canonN = 0;
++    for (auto move : ml) canonBuf[canonN++] = move;
++    if (CANON) std::stable_sort(canonBuf, canonBuf + canonN, [](Move a, Move b) { return a.to_move16().to_u16() < b.to_move16().to_u16(); });
++    for (size_t ci = 0; ci < canonN; ci++)
+     {
++        Move move = canonBuf[ci];
+         ExtMove& m = *it++;
+         m          = move;
+ 
+@@ -422,6 +431,8 @@ ExtMove* MovePicker::generate_and_score() {
                  value += 2048 * int((*lowPlyHistory)[ply][m.raw()]) / (256 * (1 + ply));
  #endif
  
