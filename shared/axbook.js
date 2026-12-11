@@ -125,7 +125,9 @@ function card(o, a, soon) {
 
 /* o: as for ach (open, $, $$, esc, t, lang, game, av, motif, COIN, fmtN, coinPill, claim, owed, claimed, medal, after) and
    SC, RORD, rarityOf(i), ownedMap(), myIcon(), chImg(i, cls), rar(r), talk(i, el), gacha() (opens it), list() (the achievements),
-   skin: null or { thumb(id), name(id), worn(), owned(), count, title, note, book(el, redraw) }, icons: { chars, skin } (svg inside) */
+   skin: null or { thumb(id), name(id), worn(), owned(), count, title, note, book(el, redraw) }, icons: { chars, skin } (svg inside),
+   more: optional extra tabs after the skins [{ k, title, ic (svg inside), col, have(), count, hero() → band html, book(el, redraw) }]
+   (2026-12-11 まいにち数独: its own home backgrounds) */
 const zs = {};
 function zk(o) {
   const { $, $$, esc, t, SC } = o, key = o.motif || 'x', s = zs[key] || (zs[key] = { mode: 'prof', rar: 'all', sel: -1 }), lang = o.lang();
@@ -135,15 +137,17 @@ function zk(o) {
   $('#zkGa').onclick = () => o.gacha();
   const draw = () => {
     const own = o.ownedMap(), cur = o.myIcon(), RO = SC.list;
-    if (s.mode !== 'skin' || !o.skin) s.mode = 'prof';
+    const MO = o.more || [], mo = MO.find(x => x.k === s.mode);
+    if (!(s.mode === 'skin' && o.skin) && !mo) s.mode = 'prof';
     const all = RO.map((d, i) => i).filter(i => o.rarityOf(i) !== 'SP'), have = all.filter(i => own[i]).length;
     const sk = o.skin, skOwn = sk ? sk.owned() : {}, skHave = sk ? Object.keys(skOwn).filter(id => skOwn[id]).length : 0;
-    const tabs = [['prof', wt('chars', lang), o.icons.chars, '#9a6ff0', have, all.length], ...(sk ? [['skin', sk.title, o.icons.skin, 'var(--acc)', skHave, sk.count]] : [])];
+    const tabs = [['prof', wt('chars', lang), o.icons.chars, '#9a6ff0', have, all.length], ...(sk ? [['skin', sk.title, o.icons.skin, 'var(--acc)', skHave, sk.count]] : []), ...MO.map(x => [x.k, x.title, x.ic, x.col || 'var(--acc)', x.have(), x.count])];
     { const av = $('#axAv'), h = avH(o); if (av && av._h !== h) { av._h = h; av.innerHTML = h; } }
-    $('#zkCnt').innerHTML = s.mode === 'skin' ? `${skHave}<small>/${sk.count}</small>` : `${have}<small>/${all.length}</small>`;
+    $('#zkCnt').innerHTML = mo ? `${mo.have()}<small>/${mo.count}</small>` : s.mode === 'skin' ? `${skHave}<small>/${sk.count}</small>` : `${have}<small>/${all.length}</small>`;
     $('#zkTabs').style.setProperty('--cols', tabs.length);
     $('#zkTabs').innerHTML = tabs.map(([k, l, ic, col, d, n]) => `<button type="button" role="tab" data-k="${k}" class="axtab${k === s.mode ? ' on' : ''}" style="--pc:${col}" aria-selected="${k === s.mode}">${tile(ic)}<span class="axtl"><b>${esc(l)}</b><span class="axtb"><span class="axbar"><i style="width:${(d / Math.max(1, n) * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n}</small></span></span></button>`).join('');
     $$('#zkTabs button').forEach(b => b.onclick = () => { if (s.mode === b.dataset.k) return; s.mode = b.dataset.k; draw(); $('#zkBody').scrollTop = 0; });
+    if (mo) { $('#zkHero').innerHTML = mo.hero(); mo.book($('#zkBody'), draw); return; }
     if (s.mode === 'skin') {
       const wi = sk.worn();
       // (2026-12-11 ユーザー「いつもの背景の上側の表示がおかしい」) the usual background (no skin worn, id ''): its picture is the page's

@@ -2087,7 +2087,36 @@ function openZukan() {
     chImg: (i, cls) => SC.img(i, { cls: 'chimg ' + (cls || ''), lang: LANG }), rar: r => rarChip(r), talk, gacha: () => { closeModals(); setTimeout(openGacha, 60); },
     icons: { chars: '<circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c1.8 1.9 5 1.9 6.8 0"/><circle cx="9" cy="10" r=".9"/><circle cx="15" cy="10" r=".9"/>', skin: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 15.5l4.5-4 4 3.5 3-2.5 4.5 3.5"/><circle cx="15.5" cy="9.5" r="1.6"/>' },
     skin: SSK ? { thumb: id => id ? `<img src="${SSK.thumb(id)}" alt="">` : NOICON, name: id => id ? SSK.name(id, LANG) : sT('sk.none'), worn: () => DB.set.skin && DB.sk[DB.set.skin] ? DB.set.skin : '', owned: () => DB.sk, count: SSK.list.length, title: sT('sk.tab.sk'), note: sT('sk.note'),
-      book: (el, redraw) => { const c = skinCtx(); el.innerHTML = SSK.bookHtml(c).replace(/^<p class="ssk-note">[\s\S]*?<\/p>/, ''); SSK.wireBook(el, c, redraw); } } : null });
+      book: (el, redraw) => { const c = skinCtx(); el.innerHTML = SSK.bookHtml(c).replace(/^<p class="ssk-note">[\s\S]*?<\/p>/, ''); SSK.wireBook(el, c, redraw); } } : null,
+    more: [hbTab()] });
+}
+/* (2026-12-11 ユーザー「設定で背景を選択するのをやめて着せ替えで変える」「スキンはスキンで使えるように」) the sudoku series' own home
+   backgrounds (collection themes cleared, すぴーど achievements) are picked in きせかえ, a tab of their own beside the shared skins;
+   settings no longer has the picker. Picking one takes a worn skin off, as before (a skin covers the home background). */
+const hbSp = () => MODE === 'speed' || gmode() === 'sp';
+function hbItems() {
+  // the daily app in すぴーど mode shows only the すぴーど backgrounds (its home ignores the others); '' = the mode's usual one
+  if (MODE !== 'speed' && hbSp()) return ['', ...(SPD ? SPD.bgs.filter(k => k !== 'speedway') : [])];
+  return hbList();
+}
+const hbOK2 = k => !k || hbOK(k);
+const hbNm = k => (!k && hbSp() ? t('sbg.speedway') : bgName(k));
+const hbPic = (k, w, h) => BG.svg(k || (hbSp() ? 'speedway' : 'daily'), w, h, k ? '' : 'm');
+function hbTab() {
+  const L = hbItems(), cur = () => { const c = DB.set[hbKey()] || ''; return L.includes(c) && hbOK2(c) ? c : ''; };
+  const skinOn = () => !!(SSK && DB.set.skin && DB.sk[DB.set.skin] && SSK.info(DB.set.skin));
+  const have = () => L.filter(hbOK2).length;
+  return { k: 'hb', title: t('hb.title'), col: '#3fa27a', count: L.length, have,
+    ic: '<path d="M3 18.5l5-6 4 4.5 3-3.5 6 5"/><circle cx="16.5" cy="7.5" r="2.2"/><path d="M3 21h18"/>',
+    hero: () => { const c = cur(), h = have();
+      return `<div class="axband zkb" style="--pc:#3fa27a;--mo:${AxBook.motifUrl('sudoku')}"><span class="zkpic hb">${hbPic(c, 120, 120)}</span><div class="axbt"><b>${esc(hbNm(c))}</b><span class="zkdesc">${MODE !== 'speed' && hbSp() ? esc(t('hb.spdesc')) : esc(t('hb.desc')) + (SPD ? ' ' + esc(t('hb.spdesc')) : '')}</span></div>
+        <span class="axring">${AxBook.ring(h / Math.max(1, L.length))}<b class="num">${h}<small>/${L.length}</small></b></span></div>`; },
+    book: (el, redraw) => {
+      const c = cur(), sk = skinOn();
+      el.innerHTML = `<div class="zkhb"><div class="hbgrid">${L.map(k => { const ok = hbOK2(k), on = ok && k === c && !sk;
+        return `<button type="button" class="hbt ${on ? 'on' : ''} ${ok ? '' : 'lock'}" data-hb="${k}" ${ok ? '' : 'disabled'} title="${esc(hbNm(k) + (ok ? '' : ' · ' + (isSpBg(k) ? SPD.bgCond(k) : t('hb.lock'))))}">${hbPic(k, 160, 100)}${ok ? '' : '<i>🔒</i>'}<span>${esc(hbNm(k))}</span></button>`; }).join('')}</div></div>`;
+      el.querySelectorAll('.hbt:not(.lock)').forEach(b => b.onclick = () => { const k = b.dataset.hb; if (k === cur() && !skinOn()) return; SKP = null; setHomeBg(k); if (screen === 'home') homeScene(); redraw(); });
+    } };
 }
 
 
@@ -2197,12 +2226,10 @@ function openSettings() {
   $('#setBody').innerHTML = `<button class="set langset" id="sLang" aria-haspopup="dialog"><span class="lbl"><b>${esc(t('set.lang'))}</b></span><span class="lval"><b lang="${LANG}">${LN[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>`
     + `<div class="set" style="flex-wrap:wrap"><span class="lbl"><b>${esc(t('set.tod'))}</b><small>${esc(t('set.tod.d'))}</small></span><span class="seg" id="todSeg">${tods.map(k => `<button data-k="${k}" class="${DB.set.tod === k ? 'on' : ''}">${esc(t('tod.' + k))}</button>`).join('')}</span></div>`
     + (SSK ? `<div class="set" style="flex-wrap:wrap"><span class="lbl"><b>${esc(SharedCharsI18n.t('sk.tab.sk', LANG))}</b><small>${esc(SharedCharsI18n.t('sk.note', LANG))}${skinWorn() ? ' — ' + esc(SSK.name(skinWorn(), LANG)) : ''}</small></span><button class="btn sm" id="skPick">${esc(SharedCharsI18n.t('sk.picker', LANG))}</button></div>` : '')
-    + `<div class="set hbset"><span class="lbl"><b>${esc(t('hb.title'))}</b><small>${esc(t('hb.desc'))}${SPD ? ' ' + esc(t('hb.spdesc')) : ''}</small></span><div class="hbgrid">${hbList().map(k => { const ok = !k || hbOK(k), cur = DB.set[hbKey()] || '', on = cur === k && ok || (!k && cur && !hbOK(cur)); return `<button class="hbt ${on ? 'on' : ''} ${ok ? '' : 'lock'}" data-hb="${k}" ${ok ? '' : 'disabled'} title="${esc(bgName(k) + (ok ? '' : ' · ' + (isSpBg(k) ? SPD.bgCond(k) : t('hb.lock'))))}">${BG.svg(k || (MODE === 'speed' ? 'speedway' : 'daily'), 160, 100, k ? '' : 'm')}${ok ? '' : '<i>🔒</i>'}<span>${esc(bgName(k))}</span></button>`; }).join('')}</div></div>`
     + items.map(([k, l]) => `<button class="set ${DB.set[k] ? 'on' : ''}" data-k="${k}"><span class="lbl"><b>${esc(t(l))}</b><small>${esc(t(l + '.d'))}</small></span><span class="sw"></span></button>`).join('')
     + syncSection() + `<button class="set" id="setName"><span class="lbl"><b>${esc(t('prof.edit'))}</b><small>${esc(DB.prof.name || '—')}</small></span></button><button class="danger" id="resetAll">${esc(t('set.reset'))}</button>`;
   $$('#todSeg button').forEach(b => b.onclick = () => { DB.set.tod = b.dataset.k; persist(); $$('#todSeg button').forEach(x => x.classList.toggle('on', x === b)); applyTod(); SFX.tap(); });
   $$('#setBody .set[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; DB.set[k] = !DB.set[k]; if (k === 'sound') saveSitePref(); b.classList.toggle('on', DB.set[k]); persist(); applySettings(); render(); SFX.tap(); });
-  $$('#setBody .hbt:not(.lock)').forEach(b => b.onclick = () => { setHomeBg(b.dataset.hb); $$('#setBody .hbt').forEach(x => x.classList.toggle('on', x === b)); if (screen === 'home') homeScene(); });
   wireSync();
   const skp = $('#skPick'); if (skp) skp.onclick = () => { closeModals(); setTimeout(() => SSK.openPicker(Object.assign(skinCtx(), { onClose: () => {} })), 60); };
   $('#sLang').onclick = () => { SFX.tap(); langPick(LN, l => {
