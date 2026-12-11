@@ -6,8 +6,9 @@ Every board is baked whole for each size (6 × 6, 8 × 8, 10 × 10: the cups mov
   img/3d-<look>-s|sn|sr.webp     the slab's sides (u along the edge, v up)
 and the tops are then GPU-compressed (konane/tools/bake_konane_ktx2.js → img/k/<look>-<n>-c|n|r[-h].ktx2).
   boards:
-    alii      「コア材とペワ継ぎ」 history: curly koa as in the ali'i's heirloom calabashes, one book-matched slab, oiled, turned cups;
-              natural checks in the band stopped by bow-tie patches (pewa) of dark kou, as the old bowl-makers mended their bowls
+    alii      「星の羅針盤」 the Polynesian navigator's star compass: 32 houses in gold leaf on deep indigo lacquer, the Milky Way,
+              stars in mother-of-pearl, Māui's fishhook (Scorpius) and Makali'i (the Pleiades) in gold hairline (the key kept
+              from the first designs: the feathers, then curly koa)
     horizon   「水平線」 modern / abstract: one honed slab laid as sky, sea and sand, a terracotta sun on the horizon, its reflection
               in bars, a brass hairline along the horizon; machined cups polished inside
     surf      「ウッドサーフボード」 a proposal: a glassed wooden longboard — strips of balsa, koa, paulownia and cedar about a
@@ -294,239 +295,135 @@ def surf_sides():
 
 
 # =========================================================================================== alii (koa calabash & pewa)
-def table(n, step, rs):
-    """1D: the grain lines across the board (index = u' / step): dark lines of random weight, clustered"""
-    a = rs.exponential(1, n) ** 1.6
-    a = a * (rs.rand(n) < .5)
-    env = gaussian_filter(rs.standard_normal(n), 40); env = env / env.std()
-    a = a * np.clip(.85 + .35 * env, .45, 1.6)
-    lines = gaussian_filter(a, .6); lines = lines / np.percentile(lines, 96)
-    broad = gaussian_filter(rs.standard_normal(n), 60); broad /= broad.std()
-    mid = gaussian_filter(rs.standard_normal(n), 12); mid /= mid.std()
-    return np.clip(lines, 0, 1.4), broad, mid
-
-def koa(U, V, ppu, sd=1, curl=1.0):
-    """curly koa: U across the grain, V along it (units), ppu px per unit. returns albedo (0..255), height (px-ish), roughness"""
-    rs = np.random.RandomState(sd); G.seed(sd)
-    sh = U.shape; s = ppu / 213.3
-    # the grain's slow sweep, and a cathedral bend here and there
-    sweep = noise(sh, 0, 1, aniso=(260 * s, 90 * s)) * .1 + noise(sh, 0, 1, aniso=(80 * s, 40 * s)) * .05
-    # the curl: the fibres ripple sideways; the ripple's wavelength / phase wander, its strength comes and goes in patches
-    lam = .09 * (1 + .18 * noise(sh, 0, 1, aniso=(200 * s, 200 * s)))
-    ph = V / lam + noise(sh, 0, 1, aniso=(40 * s, 220 * s)) * 1.6 + U * .6 + noise(sh, 0, 1, aniso=(3 * s, 10 * s)) * .12
-    wv = np.sin(2 * np.pi * ph) + .15 * np.sin(4 * np.pi * ph + .8)
-    A = np.clip(.55 + .55 * noise(sh, 0, 1, aniso=(70 * s, 160 * s)), 0, 1.2) * curl
-    d = A * .0062 * wv
-    up = U + sweep + d
-    step = .0042; n0 = int(np.floor(up.min() / step)) - 4; n = int(np.ceil(up.max() / step)) - n0 + 8
-    lines, broad, mid = table(n, step, rs)
-    idx = up / step - n0
-    L = np.interp(idx, np.arange(n), lines); B = np.interp(idx, np.arange(n), broad); M = np.interp(idx, np.arange(n), mid)
-    # colour: from the broad streaks along the grain (gold ↔ red-brown), the grain lines dark chocolate
-    t = np.clip(.55 + .26 * B + .15 * M + .05 * noise(sh, 0, 1, aniso=(4 * s, 40 * s)), 0, 1)
-    lo, me, hi = C('#6e2c0a'), C('#b5601c'), C('#e8aa56')
-    base = np.where((t < .5)[..., None], mix(lo, me, t / .5), mix(me, hi, (t - .5) / .5))
-    base = mix(base, C('#3a1203'), np.clip(L, 0, 1) ** .9 * .6)
-    # the chatoyance: where the fibres lean one way the light comes back bright, the other way dark
-    sl = np.gradient(gaussian_filter(d, 2.5 * s), axis=0) * ppu   # d(d)/dV
-    sl = sl / (np.percentile(np.abs(sl), 98) + 1e-6)
-    chat = np.tanh(sl * 1.6)
-    base = base * (1 + .17 * chat)[..., None]
-    # fine fibres following the same ripple
-    fs = .0016; fn = int(np.ceil((up.max() - up.min()) / fs)) + 8
-    fib = gaussian_filter(rs.standard_normal(fn), .7); fib /= fib.std()
-    F = np.interp((up - up.min()) / fs, np.arange(fn), fib)
-    base = base * (1 + .07 * F)[..., None]
-    # pores: tiny dark dashes along the lines
-    pr = np.clip(noise(sh, 0, 1, aniso=(2.5 * s, .6 * s)) - 2.4, 0, 1)
-    base = base * (1 - pr * .35)[..., None]
-    h = -L * .06 - pr * .25   # (oiled and rubbed flat: the figure is in the light, not in the relief)
-    rough = .32 - .05 * chat + .03 * L
-    return base, h, rough
+def nacre(T, sc=1.0):
+    """white mother-of-pearl: a milky shell, faint rose / green / blue orient in fine bands"""
+    u = T.nz(0, 1, aniso=(5 * sc, 14 * sc)) * 1.2 + T.nz(2 * sc, .4) + T.X * 3.1 - T.Z * 1.3
+    pal = [C('#f4efe6'), C('#f3dfe2'), C('#e2efe4'), C('#dfe8f4'), C('#f6f0dc')]
+    f = (u * 2.2) % len(pal); i0 = np.floor(f).astype(int); t = f - i0
+    P = np.stack(pal); return P[i0 % len(pal)] * (1 - t[..., None]) + P[(i0 + 1) % len(pal)] * t[..., None]
 
 
-def koa3(Hp, Wp, ppu, sd=1):
-    """curly koa as in the photographs: a dense run of fine dark fibre lines (a few px apart) along the grain, each kinking in
-    small steps where the curl crosses — the kinks lined up across the board in bands, which catch the light (chatoyance);
-    fine pale lines between, a golden ground streaked lighter and darker. Hp × Wp px, ppu px per unit; the grain runs down
-    the picture (rows). returns albedo, height, roughness"""
-    rs = np.random.RandomState(sd); G.seed(sd)
-    sh = (Hp, Wp); s = ppu / 100.0
-    nz = lambda sy, sx, a=1.0: noise(sh, 0, a, aniso=(sy * s, sx * s))
-    y, x = np.mgrid[0:Hp, 0:Wp].astype(np.float32)
-    # ---- the curl: its phase down the grain (bands gently arched and tilted), its strength in patches, the step-shaped jog
-    sweep = nz(300, 160) * .16 * ppu
-    lam = .1 * ppu * (1 + .2 * nz(200, 200) + .08 * nz(40, 40))
-    ph = np.cumsum(1.0 / lam, axis=0) + nz(60, 120) * .9 + x / ppu * .22 + nz(220, 420) * 1.6
-    stre = np.clip(.9 + .22 * nz(120, 70) + .22 * nz(18, 140), .45, 1.3)
-    P = 2 * np.pi * ph
-    tri = (np.sin(P) + .34 * np.sin(2 * P) + .1 * np.sin(3 * P)) / 1.2   # (a slow lean then a quick jog back: the curl's hook, not a zigzag)
-    ph = ph - ph.min(); NB = int(ph.max()) + 3; ab = np.clip(rs.gamma(3.0, .36, NB), .4, 2.0)   # (each ripple its own depth: some deep, some hardly there)
-    tri = tri * np.interp(ph, np.arange(NB), ab)
-    D = sweep + stre * .03 * ppu * (tri + .3 * nz(5, 12))   # (+ each line's own touch: the kinks are not stamped)
-    xs = x + D
-    # ---- the lines: isolines of a warped coordinate q, unevenly spaced (a 1D density across the grain)
-    N1 = Wp * 3; xx1 = np.arange(N1) - Wp
-    dens = gaussian_filter(rs.standard_normal(N1), .05 * ppu); dens /= dens.std()
-    dens2 = gaussian_filter(rs.standard_normal(N1), .012 * ppu); dens2 /= dens2.std()
-    dens = np.clip(1 + .3 * dens + .2 * dens2, .35, 2) / (.03 * ppu)
-    Q1 = np.cumsum(dens)
-    q = np.interp(xs, xx1, Q1)
-    qy, qx = np.gradient(q)
-    gq = np.sqrt(qx ** 2 + qy ** 2) + 1e-6
-    idx = np.floor(q).astype(np.int64); fq = q - idx
-    NL = int(Q1[-1]) + 4
-    cl = gaussian_filter(rs.standard_normal(NL), 7.0); cl /= cl.std()   # (lines gather in darker runs)
-    wt = np.clip((.25 + rs.exponential(1.0, NL) ** 1.2 * .6) * (1 + .2 * cl), 0, 1.4) * (rs.rand(NL) < .93)
-    wd = (.0045 + rs.exponential(.0035, NL)) * ppu
-    brk = np.clip(.55 + .6 * nz(22, 1.5), 0, 1.3)   # (a line fades and comes back along its length)
-    dpx = np.abs(fq - .5) / gq   # (distance to the line at q = idx + .5, in px across it: even where it leans)
-    dark = wt[idx] * np.exp(-(dpx / wd[idx]) ** 2) * brk
-    lt = rs.exponential(1.0, NL) * .7 * (rs.rand(NL) < .7)
-    dl = np.minimum(fq, 1 - fq) / gq   # (the pale fibre between: at q = idx)
-    pale = lt[idx] * np.exp(-(dl / (.004 * ppu)) ** 2) * np.clip(.5 + .7 * nz(15, 1.5), 0, 1)
-    q2 = q * 2.6 + .3 * np.interp(xs, xx1, dens2 * 0 + gaussian_filter(rs.standard_normal(N1), 3.0) * 4)
-    i2 = np.floor(q2).astype(np.int64); f2 = q2 - i2; N2 = int(q2.max()) + 4; i2 = np.clip(i2, 0, N2 - 1)
-    w2 = rs.exponential(1.0, N2) * .22
-    fine2 = w2[np.clip(i2, 0, N2 - 1)] * np.exp(-((np.abs(f2 - .5) / (gq * 2.6)) / (.0028 * ppu)) ** 2) * np.clip(.4 + .8 * nz(9, 1), 0, 1)   # (the fibres between: hair-fine, broken)
-    dark = dark + fine2
-    # ---- the ground: broad streaks along the grain (through the warp), the fibre texture, pores
-    def streak(sig_u):
-        t1 = gaussian_filter(rs.standard_normal(N1), sig_u * ppu); t1 /= t1.std()
-        return np.interp(xs, xx1, t1)
-    B = streak(.16); M = streak(.045)
-    t = np.clip(.56 + .14 * B + .1 * M + .05 * nz(40, 10), 0, 1)
-    c0, c1, c2 = C('#7c3810'), C('#bf7230'), C('#e8b062')
-    base = np.where((t < .5)[..., None], mix(c0, c1, t / .5), mix(c1, c2, (t - .5) / .5))
-    NF = noise((Hp, N1), 0, 1, aniso=(3.5 * s, .22 * s))
-    fibre = map_coordinates(NF, [y, xs + Wp], order=1, mode='nearest')
-    base = base * (1 + .1 * fibre)[..., None]
-    PN = noise((Hp, N1), 0, 1, aniso=(.9 * s, .25 * s))
-    pore = np.clip((map_coordinates(PN, [y, xs + Wp], order=1, mode='nearest') - 2.1) * 1.5, 0, 1)
-    base = mix(base, C('#f2c888'), np.clip(pale, 0, 1) * .5)
-    dk = np.clip(dark * 1.15 + pore * .5, 0, 1)
-    base = mix(base, C('#4e1c06'), dk ** .8 * .78)
-    # ---- the light: the fibres' lean in the curl (bright one way, dark the other: bands across), and broad soft shading
-    sl = np.gradient(gaussian_filter(D - sweep, (2.5 * s, 1.5 * s)), axis=0); sl /= np.percentile(np.abs(sl), 97) + 1e-6
-    fine = np.tanh(sl * 1.4) * np.clip(stre, 0, 1)
-    hb = gaussian_filter(np.sin(2 * np.pi * (ph / 4.3 + nz(150, 200) * .35)) + .5 * np.sin(2 * np.pi * (ph / 2.6 + nz(90, 160) * .4)), (4 * s, 2 * s)) / 1.2
-    lum = 1 + .17 * fine + .12 * hb + .04 * nz(80, 30)
-    base = base * lum[..., None]
-    base = mix(base, C('#8a3a0e'), np.clip(-fine, 0, 1) * .18)   # (the shadowed side of a band goes red-brown, not grey)
-    base = gaussian_filter(base, (.3 * s, .3 * s, 0))
-    h = -dk * .03
-    rough = .34 - .05 * fine + .02 * dk
-    return base, h, rough
+# Ka Makau Nui o Māui (Scorpius as the hook Māui fished the islands up with): the head's three stars, then the body down
+# and round to the barb; units of the hook's size, y down. Antares (index 4) the red heart
+HOOK_HEAD = [(-.30, -1.02), (-.02, -1.0), (.24, -.9)]
+HOOK = [(-.02, -1.0), (.08, -.72), (.14, -.46), (.13, -.22), (.10, .02), (.02, .3), (-.14, .56), (-.36, .72), (-.6, .74), (-.78, .6), (-.84, .38), (-.74, .22)]
+PLEIADES = [(0, 0), (.09, -.05), (.17, .02), (.12, .1), (.03, .12), (.22, -.08), (.07, .2)]
 
 
-def bowtie(m, cx, cy, ang, L, Wd, waist):
-    """a pewa: the bow-tie patch that stops a crack in a calabash — two flared wings meeting at a narrow waist (px)"""
-    ca, sa = math.cos(ang), math.sin(ang)
-    P = lambda u, v: (cx + u * ca - v * sa, cy + u * sa + v * ca)
-    m.poly([P(-L / 2, -Wd / 2), P(0, -waist / 2), P(L / 2, -Wd / 2), P(L / 2, Wd / 2), P(0, waist / 2), P(-L / 2, Wd / 2)])
-
-
-def alii(n):
-    """koa as in the ali'i's heirloom calabashes ('umeke lā'au): one wide slab of curly koa, oiled; two natural checks
-    in the band stopped by pewa of dark kou, as the old bowl-makers mended their treasured bowls"""
-    seed(77 + n); T = Top(n); sh = T.shape; k = T.k
+def starcompass(n):
+    """「星の羅針盤」 the sky a Polynesian navigator reads: the star compass — the horizon in 32 houses where the stars rise and
+    set — laid in gold leaf on deep indigo lacquer, the Milky Way a dust of light across it, the stars set as mother-of-pearl,
+    Māui's fishhook (Scorpius, red Antares at its heart) and Makali'i (the Pleiades) drawn in gold hairline"""
+    seed(1200 + n); T = Top(n); sh = T.shape; k = T.k
     X, Z, W, H = T.X, T.Z, T.Wu, T.Hu
-    hw = T.Wp // 2
-    hs = (T.Hp, hw)
-    # the half slab: curly koa, the grain along the board's length (the lines ripple sideways: the curl, and its chatoyance)
-    alb, h, rough = koa3(T.Hp, T.Wp, T.Wp / T.Wu, 77)   # (fibre bundles drawn one by one: see koa3)
-    seed(78 + n)
-    h = h * .5; rough = rough + T.nz(3, .02)
-    cc = np.full(sh, .6); metal = np.zeros(sh)
-    # two incised lines round the field, as the turner's lines round a bowl's lip
-    for off in (.1, .14):
-        dl = np.maximum(np.abs(T.fx - n / 2) - n / 2, np.abs(T.fz - n / 2) - n / 2)
-        g = np.exp(-((dl - off) / .006) ** 2)
-        alb = alb * (1 - g * .45)[..., None]; h = h - g * .006 * k
-    # the checks and their pewa (in the band only): a meandering crack from the edge, stopped by bow ties of dark kou
-    crk = Mask(sh, ss=2); pw = Mask(sh, ss=3)
-    rs = np.random.RandomState(40 + n)
-    def check(x0, z0, dx, dz, L, ties):
-        pts = []; x, z = x0, z0
-        for i in range(24):
-            t = i / 23; pts.append((x * k * T.Wp / (W * k), z * k))
-            x += dx * L / 23 + rs.uniform(-.012, .012) * (dz != 0); z += dz * L / 23 + rs.uniform(-.012, .012) * (dx != 0)
-        crk.line(pts, max(1.4, k * .0026))
-        ang = math.atan2(dz, dx) + math.pi / 2
-        for t in ties:
-            px_, pz_ = pts[int(t * 23)]
-            bowtie(pw, px_, pz_, ang, .4 * k, .21 * k, .085 * k)
-    check(W * .27, 0, 0, 1, .66, (.26, .8))   # from the far edge
-    check(W * .71, H, 0, -1, .6, (.5,))   # from the near edge
-    check(W, H * .58, -1, 0, .34, (.55,))   # from the right edge, in the narrow band
-    cm = crk.get(); pm = pw.get()
-    cm = cm * (1 - pm)
-    alb = alb * (1 - cm * .75)[..., None]; h = h - cm * .012 * k
-    # the patches: kou, near-black brown with its own fine grain across the crack, a hairline round each
-    ka, kh = G.wood(sh, 14 * T.s, C('#4a2512'), C('#2e1408'), C('#140802'), warpk=8 * T.s, pore=.3, axis=0)
-    edge = np.clip(gaussian_filter(pm, 1.0) - pm, 0, 1) + np.clip(pm - gaussian_filter(pm, 1.0), 0, 1)
-    alb = mix(alb, ka, pm); h = h * (1 - pm) + kh * pm * .8
-    alb = alb * (1 - np.clip(edge * 2.5, 0, 1) * .5)[..., None]
-    rough = np.where(pm > .5, .3, rough)
-    # the cups: turned, darker in the end grain, faint tool rings, a fine bead round the rim
-    m, ch, rr = T.cups()
+    rs = np.random.RandomState(1200 + n)
+    cx, cy = W / 2, H / 2
+    dx, dy = X - cx, Z - cy; R = np.hypot(dx, dy); A = np.arctan2(dy, dx)
+    # ---- the lacquer: indigo, lighter in the middle of the sky, the faint depth of many coats
+    t = np.clip(R / (math.hypot(W, H) / 2), 0, 1)
+    alb = mix(C('#22386c'), C('#0e1733'), t ** 1.3)
+    alb = alb * (1 + .05 * T.nz(0, 1, aniso=(70, 70)) + .02 * T.nz(4, 1))[..., None]
+    # the Milky Way: a soft dusty band slanting across, uneven, with dark lanes
+    ang = math.radians(-34)
+    v = (X - cx) * math.sin(ang) + (Z - cy) * math.cos(ang) + T.nz(0, 1, aniso=(160, 160)) * .3
+    mw = np.exp(-(v / 1.1) ** 2) * np.clip(.7 + .35 * T.nz(0, 1, aniso=(30, 50)), 0, 1.3)
+    lane = np.clip(T.nz(0, 1, aniso=(12, 40)) - .4, 0, 1) * np.exp(-(v / .5) ** 2)
+    alb = mix(alb, C('#5d6fa6'), np.clip(mw * .42 - lane * .3, 0, 1))
+    dust = np.clip(T.nz(.45, 1) - 2.1, 0, 1) * 1.6 * (.3 + mw) * np.clip(.6 + .6 * T.nz(6, 1), 0, 1.4)   # (the uncountable faint stars, thick in the band)
+    alb = alb + (dust * 90)[..., None] * np.array([.85, .9, 1])
+    rough = np.full(sh, .07); cc = np.ones(sh); metal = np.zeros(sh)
+    h = T.nz(14, .15) * .2
+    gold = C('#ecc56a') * (1 + .05 * T.nz(1.5, 1))[..., None]
+    def put_gold(m, lift=.003):
+        nonlocal alb, metal, rough, h
+        alb = mix(alb, gold, m); metal = np.maximum(metal, m); rough = np.where(m > .5, .24, rough); h = h + m * lift * k
+    # ---- the compass: outer double ring, an inner ring, 32 houses as hairlines, ticks, the four quarters marked
+    Ro = min(W, H) / 2 - .32; Ri = Ro * .36
+    hw = .0065   # (gold hairline half width, units)
+    aa = lambda d: np.clip(1 - np.abs(d) / hw + .5, 0, 1)   # (antialiased line from a distance in units)
+    ring = aa(R - Ro) + aa(R - (Ro - .07)) + aa(R - Ri) + aa(R - Ri * .55)
+    houses = np.round(A / (2 * np.pi / 32)) * (2 * np.pi / 32)
+    da = (A - houses) * R   # (distance across the nearest house line, units)
+    spoke = aa(da) * ((R > Ri) & (R < Ro - .07))
+    major = np.abs(np.sin(houses * 2)) < 1e-3   # (the quarters and their halves: N S E W and the four between)
+    spoke = spoke * np.where(major, 1, .55)
+    tick = aa(da * .6) * ((R > Ro - .07) & (R < Ro))
+    m_, ch, rr = T.cups(); bowl = T.inF & (rr < 1.03)
+    put_gold(np.clip(ring + spoke + tick, 0, 1) * np.where(bowl, .25, 1))   # (faint in the bowls: the line dips under the stone)
+    # the four quarters: a small gold diamond outside the ring at N, E, S, W (ʻĀkau, Hikina, Hema, Komohana)
+    mk = Mask(sh, ss=3)
+    for q in range(4):
+        a0 = q * np.pi / 2; r0 = Ro + .12; L = .13; Wd = .05
+        px_ = lambda r, a: ((cx + r * math.cos(a)) * k, (cy + r * math.sin(a)) * k)
+        c0 = px_(r0 - L, a0); c1 = px_(r0 + L, a0)
+        e0 = ((cx + r0 * math.cos(a0) - Wd * math.sin(a0)) * k, (cy + r0 * math.sin(a0) + Wd * math.cos(a0)) * k)
+        e1 = ((cx + r0 * math.cos(a0) + Wd * math.sin(a0)) * k, (cy + r0 * math.sin(a0) - Wd * math.cos(a0)) * k)
+        mk.poly([c0, e0, c1, e1])
+    # the heart: an eight-pointed star where the four middle squares meet
+    pts = []
+    for i in range(16):
+        r_ = (.16 if i % 4 == 0 else .07 if i % 2 == 0 else .035); a_ = i * np.pi / 8
+        pts.append(((cx + r_ * math.cos(a_)) * k, (cy + r_ * math.sin(a_)) * k))
+    mk.poly(pts)
+    put_gold(mk.get() / 255.0 if mk.get().max() > 1 else mk.get(), .005)
+    # ---- the constellations in gold hairline, their stars in nacre (Antares coral)
+    lm = Mask(sh, ss=3)
+    hk = 1.7; hx, hy = W * .27, H * .5
+    P_ = lambda p, s, ox, oy: ((ox + p[0] * s) * k, (oy + p[1] * s) * k)
+    lm.line([P_(p, hk, hx, hy) for p in HOOK], max(1.0, hw * 1.6 * k))
+    lm.line([P_(p, hk, hx, hy) for p in HOOK_HEAD], max(1.0, hw * 1.6 * k))
+    lmm = lm.get(); lmm = lmm / 255.0 if lmm.max() > 1 else lmm
+    put_gold(lmm * .9)
+    stars = [(hx + p[0] * hk, hy + p[1] * hk, .05 if i == 4 else .032, i == 4) for i, p in enumerate(HOOK)]
+    stars += [(hx + p[0] * hk, hy + p[1] * hk, .034, False) for p in HOOK_HEAD[::2]]
+    px0, py0 = W * .74, H * .26
+    stars += [(px0 + p[0] * 1.6, py0 + p[1] * 1.6, .026 if i == 0 else .019, False) for i, p in enumerate(PLEIADES)]
+    # the other bright stars, scattered (not on the hook)
+    for i in range(46):
+        x_, y_ = rs.uniform(.25, W - .25), rs.uniform(.3, H - .3)
+        stars.append((x_, y_, .012 + rs.exponential(.009), False))
+    nac = nacre(T); coral = mix(nac, C('#f08a6a'), .6)
+    sm_ = np.zeros(sh); sc_ = np.zeros(sh)
+    for x_, y_, r_, red in stars:
+        x0, x1 = int(max(0, (x_ - r_ * 4) * T.Wp / W)), int(min(T.Wp, (x_ + r_ * 4) * T.Wp / W) + 1)
+        y0, y1 = int(max(0, (y_ - r_ * 4) * k)), int(min(T.Hp, (y_ + r_ * 4) * k) + 1)
+        if x0 >= x1 or y0 >= y1: continue
+        d = np.hypot(X[y0:y1, x0:x1] - x_, Z[y0:y1, x0:x1] - y_)
+        disc = np.clip((r_ - d) * k + .5, 0, 1)
+        sm_[y0:y1, x0:x1] = np.maximum(sm_[y0:y1, x0:x1], disc)
+        if red: sc_[y0:y1, x0:x1] = np.maximum(sc_[y0:y1, x0:x1], disc)
+        # a faint glow round the bigger ones, in the lacquer
+        g = np.exp(-(d / (r_ * 2.6)) ** 2) * min(1, r_ / .03) * .35
+        alb[y0:y1, x0:x1] = alb[y0:y1, x0:x1] + (g * 60)[..., None] * np.array([.8, .88, 1])
+    starc = mix(nac, coral, sc_)
+    alb = mix(alb, starc, sm_); rough = np.where(sm_ > .5, .1, rough); h = h + sm_ * .002 * k
+    # ---- the cups: lacquered bowls, darker, a gold leaf ring at the lip
+    m_, ch, rr = T.cups()
     inside = T.inF & (rr < 1)
-    alb = np.where(inside[..., None], alb * (.82 + .14 * rr ** 2)[..., None], alb)
-    h = h + ch + np.sin(rr * 46) * .04 * inside
-    bead = np.exp(-((rr - 1.06) * CUP / .012) ** 2) * T.inF
-    h = h + bead * .01 * k; alb = mix(alb, alb * 1.1, bead * .5)
-    rough = np.where(inside, .42, rough)
-    out_top('alii', T, alb, h, rough, metal, cc)
+    alb = np.where(inside[..., None], alb * (.55 + .35 * rr ** 2)[..., None], alb)
+    h = h + ch
+    put_gold(np.clip(1 - np.abs(rr - 1.025) * T.k * CUP / 1.3, 0, 1) * T.inF * .45, .0015)
+    # ---- the frame: a gold pinstripe round the field, a black lacquer rim
+    dl = np.maximum(np.abs(T.fx - n / 2) - n / 2, np.abs(T.fz - n / 2) - n / 2)
+    edge = np.minimum(T.d, 9)
+    put_gold(aa(T.d - .14) + aa(T.d - .17) * .6)
+    rim = np.clip((.09 - T.d) / .03, 0, 1)
+    alb = mix(alb, C('#0a0f1f'), rim)
+    out_top('alii', T, alb, h, rough, metal, cc, blur=.5)
 
 
-def alii_sides():
-    """the slab's sides in one picture, two halves (a gutter between): the top half the long edges — the grain running along them,
-    the curl crossing it as soft bands — and the bottom half the end grain of the far / near ends — the growth rings in shallow
-    arcs, the scattered pores; tiling round (u: 2.4 units a repeat, as atlas/models/konane.js maps the sides)"""
-    Wp, Hh = 2048, 256; P = 2.4; ppu = Wp / P; s = ppu / 213.3
-    rs = np.random.RandomState(9); G.seed(9)
-    y, x = np.mgrid[0:Hh, 0:Wp].astype(np.float32)
-    U = x / ppu; V = y * .52 / Hh   # (V down from the top edge: the 256 rows span the slab's .52)
-    sh = (Hh, Wp)
-    wn = lambda sy, sx, a=1.0: noise(sh, 0, a, wrap=True, aniso=(sy, sx))
-    # ---- the long edge: fibres along u, their lines straight across v (on the edge the curl does not bend the lines: it shows as
-    # soft bands of light and shade crossing them, the "flame")
-    lam = P / round(P / .09)
-    ph = U / lam + wn(30 * s, 200 * s) * .8 + V * 1.2
-    band = np.sin(2 * np.pi * ph); band = gaussian_filter(np.sign(band) * np.abs(band) ** .7, 1.5 * s, mode='wrap')
-    amt = np.clip(.5 + .5 * wn(60 * s, 300 * s), 0, 1)
-    vp = V + wn(80 * s, 400 * s) * .012
-    step = .0042; n0 = int(np.floor(vp.min() / step)) - 4; n = int(np.ceil(vp.max() / step)) - n0 + 8
-    lines, broad, mid = table(n, step, rs)
-    idx = vp / step - n0
-    L = np.interp(idx, np.arange(n), lines); B = np.interp(idx, np.arange(n), broad); M = np.interp(idx, np.arange(n), mid)
-    t = np.clip(.5 + .24 * B + .15 * M + .04 * wn(2 * s, 30 * s), 0, 1)
-    lo, me, hi = C('#6e2c0a'), C('#b5601c'), C('#dc9a4a')
-    ea = np.where((t < .5)[..., None], mix(lo, me, t / .5), mix(me, hi, (t - .5) / .5))
-    ea = mix(ea, C('#3a1203'), np.clip(L, 0, 1) ** .9 * .5)
-    chat = band * amt
-    ea = ea * (1 + .14 * chat)[..., None]
-    eh = -L * .06; er = .32 - .05 * chat + .03 * L
-    # ---- the end grain: growth rings in shallow arcs (the log's heart far below), late wood a fine dark line, pores as dots
-    rr = V + .05 * (1 - np.cos(2 * np.pi * U / P)) + wn(20 * s, 60 * s) * .01
-    rw = .05; f = rr / rw; fr = f - np.floor(f)
-    late = np.exp(-((fr - .88) / .05) ** 2) + .5 * np.exp(-((fr - .2) / .12) ** 2)
-    na = mix(C('#7a3610'), C('#a3541c'), np.clip(.5 + .35 * wn(10 * s, 40 * s), 0, 1))
-    na = mix(na, C('#4a1a06'), np.clip(late, 0, 1) * .55)
-    pores = np.clip(noise(sh, .8 * s, 1, wrap=True) - 2.2, 0, 1)
-    na = mix(na, C('#2a0e04'), pores * .8)
-    rays = np.clip(wn(4 * s, .5 * s) - 2.0, 0, 1) * .12   # (the fine rays, across the rings)
-    na = na * (1 + rays)[..., None]
-    nh = -pores * .4 - late * .05; nr = np.full(sh, .46) + pores * .2
-    # the two halves, a gutter of 16 px of each between (the picture is upside down to v: row 0 is v = 1)
-    g = 16
-    a = np.zeros((2 * Hh + 2 * g, Wp, 3)); h = np.zeros(a.shape[:2]); r = np.zeros(a.shape[:2])
-    a[:Hh + g] = np.concatenate([ea, ea[-1:].repeat(g, 0)]); h[:Hh + g] = np.concatenate([eh, eh[-1:].repeat(g, 0)]); r[:Hh + g] = np.concatenate([er, er[-1:].repeat(g, 0)])
-    a[Hh + g:] = np.concatenate([na[:1].repeat(g, 0), na]); h[Hh + g:] = np.concatenate([nh[:1].repeat(g, 0), nh]); r[Hh + g:] = np.concatenate([nr[:1].repeat(g, 0), nr])
-    side_maps('alii', a, h * 6, r, None, np.full(r.shape, .6), k=1)
+def starcompass_sides():
+    """the slab's sides: the indigo lacquer darkening to the foot, a gold pinstripe below the top edge"""
+    seed(31)
+    s = (128, 1024)
+    yy = np.arange(128)[:, None] / 127.0 * np.ones(s)
+    a = mix(C('#1c2e5c'), C('#0b1226'), yy ** .8) * (1 + .03 * noise(s, 14, 1))[..., None]
+    m = np.zeros(s); r = np.full(s, .08); c = np.ones(s); h = noise(s, 10, .03)
+    ln = np.clip(1 - np.abs(yy - .16) / .012, 0, 1)
+    a = mix(a, C('#e0b860'), ln); m = np.maximum(m, ln); r = np.where(ln > .5, .24, r)
+    side_maps('alii', a, h, r, m, c, k=1)
 
 
-# =========================================================================================== heirloom (lagoon twilight)
 def paua(T, sc=1.0):
     """pāua / abalone: ribbons of teal, green, violet and blue, bright seams between them"""
     sh = T.shape
@@ -613,7 +510,7 @@ def heirloom_sides():
 
 
 # =========================================================================================== main
-LOOKS = {'alii': (alii, alii_sides), 'horizon': (horizon, horizon_sides), 'surf': (surf, surf_sides), 'heirloom': (heirloom, heirloom_sides)}
+LOOKS = {'alii': (starcompass, starcompass_sides), 'horizon': (horizon, horizon_sides), 'surf': (surf, surf_sides), 'heirloom': (heirloom, heirloom_sides)}
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if a != 'preview' and not a.startswith('n=')]
