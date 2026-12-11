@@ -74,7 +74,8 @@ if (process.argv.includes('--merge')) {   // OUT=dir node op_curate.js c9,e9 --m
     for (let ci = 0; ci < cands.length; ci++) { if (PF) fs.writeFileSync(PF, JSON.stringify({ done: ci, keep })); if (ci < PR.done) continue; const mv = cands[ci];
       const p = replay(mv), spec = p.spec(); if (p.swapOk) spec.sw = 1;
       if (CHK.near(ctx, spec, id, []) <= 2) continue;
-      await N.setpos(spec); const a = await N.analyze(ms * 2, 0, 3); if (a.list.length < 2 || a.list[0].v - a.list[1].v < 150 || Math.abs(a.list[0].v) > 600) continue;
+      await N.setpos(spec); const a = await N.analyze(ms * 2, 0, 3); const a2 = a.list[1] && a.list[1].v >= a.list[0].v - 15 ? a.list[2] : a.list[1];   // (a twin move within 15 is worth 20 points too — up to 2 such moves, lesson-verify.js hxProblem — the gap is to the next one)
+      if (!a2 || a.list[0].v - a2.v < 150 || Math.abs(a.list[0].v) > 600) continue;
       if (SKIPK.length && SKIPK.includes(CHK.kind(spec, a.list[0].m))) continue;
       const A = await scored(spec, ms, 12), B = await scored(spec, ms * 2, 12);
       const P = { s: spec, best: B.sc[0][0], sc: B.sc, sc2: A.sc, mv }, P2 = { s: spec, best: A.sc[0][0], sc: A.sc };
