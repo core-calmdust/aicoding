@@ -63,6 +63,9 @@ const JA = {
   quotes: ['たぬきどもの借りだ。根こそぎ取れ。', '神とて借りは返すものよ。', '払わぬなら、餅のようについてしまえ。', '鬼は決して払わぬ。払わせろ。', '帰ってこい、小さな取り立て人よ。'],
   title: 'ぺったんたん！',
   // digits: full-width, so the round number matches the 16px kana (koa 2026-12-11)
+  tut: [['← → で歩いて、団子を取ろう'], ['{J} でジャンプ。長押しで高く跳べる'], ['はしごの前で ↑ を押すと登れる'], ['太鼓のジャンプ台に乗ると、', '上の階まで跳べる'], ['↓ を押しながら {J} で、', '床をすり抜けて下りる'],
+    ['左右の端はつながっている。', '右へ抜けると左から出る'], ['小さい妖怪は跳び越せる。', 'たぬきを跳び越そう'], ['うちわを拾って {F} で風。', '止まった妖怪に触ると蹴り飛ばせる'], ['大きな鬼は跳び越せない。', 'はしごで逃げながら団子を取ろう'], ['団子を全部取ると、天狗が', '「月の餅」を落とす。取ればクリア！']],
+  keys: 'ＺＸＡＢ',
   digits: '０１２３４５６７８９', round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
 };
 /* /JA */
@@ -685,6 +688,34 @@ const G = {
     this.loadStage(true); Chip.stop(); Chip.play(this.def().music);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
+  // the lesson's line, drawn on the screen itself (こあ 2026-12-11「ゲーム画面側で文字を出すようにしてほしい」): Japanese in the 16px glyphs,
+  // other languages in the arcade font when every letter is in it (English, Indonesian); null leaves it to the page (accents, other scripts)
+  tutLines() {
+    const S = this.S; if (!S || !S.tut) return null;
+    const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
+    if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
+    const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
+    const u = sub(t).replace(/[\u2018\u2019]/g, "'").toUpperCase();
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const l = []; let cur = '';
+    for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 37 && cur) { l.push(cur); cur = w; } else cur = n; }
+    if (cur) l.push(cur);
+    return l.length > 3 ? null : { ja: 0, l };
+  },
+  drawTutCap() {
+    const S = this.S, T = this.tutLines(); if (!T || S.mode === 'clear') return;
+    const g = D.g, lh = T.ja ? 18 : 10, h = T.l.length * lh + (T.ja ? 6 : 8);
+    const w = Math.min(312, Math.max(...T.l.map(s => T.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
+    // see-through while Pyon is behind it
+    const P = S.P, under = P && P.y > y - 4 && P.y - 18 < y + h && P.x > x - 8 && P.x < x + w + 8;
+    g.globalAlpha = under ? 0.3 : 0.82; D.rect(x + 1, y, w - 2, h, '0'); D.rect(x, y + 1, w, h - 2, '0');
+    g.globalAlpha = under ? 0.4 : 1;
+    const bc = S.tut.ok ? 'm' : '4'; D.rect(x + 2, y, w - 4, 1, bc); D.rect(x + 2, y + h - 1, w - 4, 1, bc); D.rect(x, y + 2, 1, h - 4, bc); D.rect(x + w - 1, y + 2, 1, h - 4, bc);
+    D.px(x + 1, y + 1, bc); D.px(x + w - 2, y + 1, bc); D.px(x + 1, y + h - 2, bc); D.px(x + w - 2, y + h - 2, bc);
+    const c = S.tut.ok ? 'm' : '7';
+    T.l.forEach((s, i) => { if (T.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
+    g.globalAlpha = 1;
+  },
   stepTut(left) {
     const S = this.S, T = S.tut, g = this.def().goal;
     if (!T.ok && ((g === 'dango' && left === 0) || (g === 'hop' && T.hop) || (g === 'kick' && T.kick))) {
@@ -1002,6 +1033,7 @@ const G = {
     if (S.chainT > 0 && S.chain >= 2) D.text('x' + S.chain, S.P.x, S.P.y - 30, S.chain >= 5 ? 'm' : '6', { a: 'c' });
     ctx.restore();
     this.drawHud();
+    if (S.tut) this.drawTutCap();
     // banners
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
