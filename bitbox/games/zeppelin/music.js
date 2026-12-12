@@ -872,40 +872,36 @@ const st4 = fbSong({
 /* STAGE 5 — "Stratosphere" (D major / B minor), 150 bpm future bass that saves its biggest lift for last
    (こあ「最後の盛り上がりがある感じで」): after the climax the drop comes back a minor third higher (F major) with the
    climax kit, and finds its way home a half step down in the last bar.
-   In: two risers and a stuttering pad that speeds up into a crash. (12-12: a whole song in D major, below.) */
+   In: two risers and a stuttering pad that speeds up into a crash.
+   Turns: A bar 7 B-flat → C (F major); B bar 7 F → G (C major); C bar 7 A-flat → B-flat (E-flat major).
+   (こあ 12-12「st5は以前までの曲の雰囲気の方が良かった」: the 12-12 whole-song rewrite in D major was put back to this.) */
 T16 = 6;
-// (こあ「4536進行を無しに」「Aメロ、Bメロ、サビを意識」「終止できずに次のフェイズに戻るメロディを直して」) — the last stage
-// as a whole song, all in D major (no more lifts into other keys): 1番 Aメロ (landing on D) – Bメロ (rising ii–iii–IV, held on
-// A) – サビ (IV–V–vi, IV–V–I, landing on D); 2番 the same; then the 落ちサビ over held chords alone and the ラスサビ into the coda
-const ST5_A = 'Dmaj7 Dmaj7 Gmaj7 Gmaj7 Dmaj7 Bm7 Em7|A Dmaj7', ST5_B = 'Em7 F#m7 Gmaj7 Gmaj7 Em7 F#m7 Gmaj7 Asus4|A', ST5_S = 'Gmaj7 A Bm7 Bm7 Gmaj7 A Dmaj7 Dmaj7';
-const s5A = 'r16 o6 d16 f+8 a8 b8 r8 a8 f+8 d8 | o6 e4. f+8 a4 f+4 | r16 o6 d16 g8 b8 o7 d8 r8 c+8 o6 b8 g8 | o6 a4. g8 f+4 r4 |' +
-  'r16 o6 d16 f+8 a8 o7 d8 r8 c+8 o6 a8 f+8 | o6 b4. a8 f+4 d4 | o6 e4 g8 b8 a4 o7 c+4 | o7 d2. r4 |';
-const s5Bm = 'o6 g4 b8 g8 e4 g4 | o6 a4 o7 c+8 o6 a8 f+4 a4 | o6 b4 o7 d8 o6 b8 g4 b4 | o7 d2 o6 b4 r4 |' +
-  'o6 g4 b8 o7 d8 e4 d4 | o7 c+4 e8 c+8 o6 a4 f+4 | o6 g4 b8 o7 d8 f+4 d4 | o7 d4 e8 d8 c+2 |';
-const s5S6 = '*o7 d16 d16 c+16 o6 b16 a8 b8 r16 o7 d16 f+8 e8 d8 | o7 c+8 e8 c+8 o6 a8 r16 e16 a8 o7 c+8 e8 | o7 d4. c+8 o6 b4 f+4 | o7 f+4 d8 o6 b8 a4 r4 |' +
-  '*o7 d16 d16 c+16 o6 b16 a8 b8 r16 o7 d16 g8 f+8 e8 | o7 e4. f+8 e8 c+8 o6 a8 o7 c+8 |';
-const s5S = s5S6 + 'o7 f+4. e8 d4 c+4 | o7 d2. r4 |';
+const s5B = '*o7 d16 d16 c+16 o6 b16 a8 b8 r16 f+16 a8 b8 o7 d8 | o7 c+8 e8 c+8 o6 a8 r16 e16 a8 o7 c+8 e8 | o7 d16 d16 c+16 o6 b16 a8 f+8 r16 a16 b8 o7 d8 f+8 | o7 e4. f+8 `a4 r4 |' +
+  '*o7 d16 d16 c+16 o6 b16 a8 b8 r16 o7 d16 f+8 e8 d8 | o7 c+8 e8 a8 g8 r16 e16 c+8 d8 e8 | o7 /f8 e8 c8 o6 a8 b8 o7 d8 g8 b8 | o7 a4. g8 e4 c+4 |';
+const s5Body = 'v13 r16 o6 d16 f+8 a8 b8 r8 a8 f+8 d8 | o6 e4. c+8 e8 a8 g8 e8 | o6 f+4 a8 o7 c+8 `e4 c+8 o6 a8 | o6 b2 r8 a8 b8 o7 d8 |' +
+    'r16 o7 d16 c+8 o6 b8 a8 r8 b8 o7 d8 f+8 | o7 e4. c+8 o6 a8 b8 o7 c+8 d8 | o7 /d4 o6 b-8 f8 g8 o7 c8 e8 g8 | o7 f+4 e8 d8 c+4 e8 a8 |' +
+    'v14 ' + s5B +
+    'o6 b8 o7 d8 e8 g8 r8 f+8 e8 d8 | o7 c+4 e8 c+8 o6 `a4 b8 o7 c+8 | o7 d4. f+8 e8 d8 o6 b8 o7 d8 | o7 e2 c+8 o6 a8 b8 o7 c+8 |' +
+    'o7 g4 e8 d8 o6 b8 o7 d8 e8 g8 | o7 a4. f+8 e8 c+8 o6 a8 o7 c+8 | o7 /e-4 c8 o6 a-8 b-8 o7 d8 f8 b-8 | o7 a4 f+8 d8 e4 c+4 |' +
+    'v15 ' + s5B.replace(/\|\s*$/, '');
 const st5 = fbSong({
   secs: [
     { chart: 'Gmaj7 A', pad: ['F---F---F-F-F-F-', 'F-F-F-F-FFFFFFFF'], padI: 'pw', padV: 6, tri: ['1---------------', '1-------........'],
       drums: dgrid({ R: 'x...x...x...x...', h: '........x.x.xxxx' }) + dgrid({ S: 'x.x.x.x.xxxxxxxx', R: 'x...x...x...x...' }, { ramp: 1 }) },
-    S_(VERSE, { chart: ST5_A, drums: drums8('half') }),
-    S_(DROP, { chart: ST5_B, drums: drums8('half', [null, null, null, null, DR.drop(0), DR.drop(1), DR.drop(2)]) }),
-    S_(CLIMAX, { chart: ST5_S, drums: drums8('climax') }),
-    S_(VERSE, { chart: ST5_A, drums: drums8('half') }),
-    S_(DROP, { chart: ST5_B, drums: drums8('drop') }),
-    S_(CLIMAX, { chart: ST5_S, drums: drums8('climax') }),
-    { chart: ST5_S, ctr: true, ctrV: 10, pad: ['F---------------'], padI: 'pw', padV: 5, tri: ['1---------------'],
-      drums: drums8('none', null, 6) + dgrid({ R: 'x...x...x...x...', h: '........x.x.xxxx' }) + dgrid({ S: 'x.x.x.x.xxxxxxxx', R: 'x...x...x...x...' }, { ramp: 1 }) },
-    S_(CLIMAX, { chart: 'Gmaj7 A Bm7 Bm7 Gmaj7 A Gmaj7|Asus4 A', pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padV: 8, chop: ['5.4.5.3.5.4.5.3.', '4.5.4.3.2.3.4.5.'], chopV: 7, bass: ['1-8-1-8-1-8-1-a-', '1-8-1---1-8-8-a-'],
+    S_(VERSE, { chart: 'Gmaj7 A F#m7 Bm7 Gmaj7 A Bbmaj7|C Em7|A', drums: drums8('half') }),
+    S_(DROP, { chart: 'Gmaj7 A Bm7 D Gmaj7 A Fmaj7|G Asus4|A', drums: drums8('drop') }),
+    S_(CLIMAX, { chart: 'Em7 F#m7 Gmaj7 A Em7 F#m7 Abmaj7|Bb Gmaj7|A', drums: drums8('climax') }),
+    S_(CLIMAX, { chart: 'Gmaj7 A Bm7 D Gmaj7 A Fmaj7|G Asus4|A', pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padV: 8, chop: ['5.4.5.3.5.4.5.3.', '4.5.4.3.2.3.4.5.'], chopV: 7, bass: ['1-8-1-8-1-8-1-a-', '1-8-1---1-8-8-a-'],
+      drums: drums8('climax', [dgrid({ k: 'x......x..x...x.', x: '........x.......', S: '........x.....x.', h: 'xrxxxrxxxxtxxrxx', o: '...x.......x....', c: 'x.......x.......' }, { hv: 1 })]) }),
+    S_(VERSE, { chart: 'Gmaj7 A F#m7 Bm7 Gmaj7 A Bbmaj7|C Em7|A', drums: drums8('half') }),
+    S_(DROP, { chart: 'Gmaj7 A Bm7 D Gmaj7 A Fmaj7|G Asus4|A', drums: drums8('drop') }),
+    S_(CLIMAX, { chart: 'Em7 F#m7 Gmaj7 A Em7 F#m7 Abmaj7|Bb Gmaj7|A', drums: drums8('climax') }),
+    S_(CLIMAX, { chart: 'Gmaj7 A Bm7 D Gmaj7 A Fmaj7|G Asus4|A', pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padV: 8, chop: ['5.4.5.3.5.4.5.3.', '4.5.4.3.2.3.4.5.'], chopV: 7, bass: ['1-8-1-8-1-8-1-a-', '1-8-1---1-8-8-a-'],
       drums: drums8('climax', [dgrid({ k: 'x......x..x...x.', x: '........x.......', S: '........x.....x.', h: 'xrxxxrxxxxtxxrxx', o: '...x.......x....', c: 'x.......x.......' }, { hv: 1 })]) }),
     CODA('D'),
   ],
-  lead: 'r1 | r1 | L ' +
-    'v13 ' + s5A + 'v13 ' + s5Bm + 'v14 ' + s5S +                             // 1番：Aメロ・Bメロ・サビ
-    'v13 ' + s5A + 'v13 ' + s5Bm + 'v14 ' + s5S +                             // 2番
-    'v11 ' + s5S +                                                          // 落ちサビ
-    'v15 ' + s5S6 + 'o7 d4 o6 b8 g8 a4 b8 o7 d8 | o7 c+2 e4 c+4 | o7 d1. r2',   // ラスサビ, into the coda
+  keys: [[26, 33, 3], [58, 65, 3]],
+  lead: 'r1 | r1 | L ' + s5Body + ' | ' + s5Body + ' o7 d1. r2',
 });
 
 /* BOSS — "Broadside" (F minor), 180 bpm (こあ「ボスは早めのテンポで」), hard on one chord (こあ 2026-12-12「通常ボスも
