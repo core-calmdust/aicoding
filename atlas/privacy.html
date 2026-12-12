@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>プライバシーポリシー — 世界のボドゲ大百科</title>
+<meta name="description" content="世界のボドゲ大百科（World Board Game Atlas）のプライバシーポリシー。端末に保存するデータ、Google アカウント連携・オンライン対戦・結果のシェアで扱う情報と、利用している外部サービスについて。">
+<meta name="theme-color" content="#fff4dc">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/atlas/apple-touch-icon.png?v=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="../shared/fonts/gf-rocknroll-one.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
+<!-- 世界のボドゲ大百科のプライバシーポリシー（2026-12-12 制定）。本文は privacy.js（14言語）。大百科の画面下のクレジット（index.html p.foot）からリンク。
+     見た目は大百科のポータル（home.css）の配色・書体・カードに合わせる。言語：?lang= → localStorage 'aicoding-lang' → ブラウザ。 -->
+<style>
+:root{
+  --cream:#fff6e2; --paper:#fffdf7; --ink:#2b3044; --ink2:#6a7088; --line:#efe3c8;
+  --coral:#ff5d5d; --sky:#36b4ff; --sun:#ffc928; --mint:#3ccf91; --grape:#8d6bff; --pink:#ff7fbe;
+  --shadow:0 2px 0 rgba(43,48,68,.06), 0 10px 24px -12px rgba(120,80,20,.28);
+  --font:'Zen Maru Gothic','Fredoka','Noto Sans Devanagari','Noto Sans Arabic',system-ui,sans-serif;
+  --round:'Fredoka','Zen Maru Gothic','Noto Sans Devanagari','Noto Sans Arabic',sans-serif;
+}
+html[lang=zh]{--zhf:'Noto Sans SC'} html[lang=zh-TW]{--zhf:'Noto Sans TC'}
+html[lang^=zh]{--font:var(--zhf),'Fredoka',system-ui,sans-serif;--round:'Fredoka',var(--zhf),sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--cream);
+  background-image:radial-gradient(circle at 1px 1px,rgba(200,150,60,.16) 1.4px,transparent 1.6px);background-size:22px 22px;min-height:100vh;
+  padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+a{color:#1789d6}
+button,select{font:inherit;color:inherit}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+/* header (the portal's) */
+header{position:sticky;top:0;z-index:30;background:rgba(255,246,226,.95);border-bottom:2px solid var(--line);padding-top:env(safe-area-inset-top)}
+.hd{display:flex;align-items:center;gap:12px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;min-width:0}
+.brand img{flex:none;width:44px;height:44px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.08))}
+.brand b{font-family:'RocknRoll One',var(--round);font-weight:400;font-size:19px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#111}
+html[lang^=zh] .brand b{font-family:var(--zhf),'Fredoka',sans-serif;font-weight:900}
+.sp{flex:1}
+.lsel{position:relative;flex:none}
+.lsel select{appearance:none;-webkit-appearance:none;height:40px;padding:0 30px 0 36px;border-radius:99px;border:2px solid var(--line);background:#fff;box-shadow:0 2px 0 var(--line);
+  font-family:var(--round);font-weight:700;font-size:14px;cursor:pointer;max-width:170px}
+html[dir=rtl] .lsel select{padding:0 36px 0 30px}
+.lsel select:focus-visible,.icbtn:focus-visible,.xbtn:focus-visible,.back:focus-visible{outline:3px solid #36b4ff;outline-offset:2px}
+.lsel svg{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lsel .gl{inset-inline-start:11px;width:18px;height:18px}.lsel .cv{inset-inline-end:11px;width:12px;height:12px}
+.icbtn{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:#fff;display:grid;place-items:center;box-shadow:0 2px 0 var(--line);color:var(--ink)}
+.icbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover){.icbtn:hover,.lsel select:hover{transform:translateY(-1px)}}
+@media (max-width:560px){.brand b{font-size:15px}.brand img{width:38px;height:38px}.hd{gap:8px}.lsel select{max-width:118px;padding-inline-end:26px}}
+/* title */
+.ttl{display:flex;align-items:center;gap:14px;margin:30px 0 18px}
+.ttl .ic{flex:none;width:56px;height:56px;border-radius:18px;background:var(--mint);display:grid;place-items:center;box-shadow:0 3px 0 #1ea36c}
+.ttl .ic svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ttl h1{font-family:var(--round);font-weight:700;font-size:clamp(24px,5vw,32px);margin:0;line-height:1.2}
+.ttl small{display:block;font-family:'RocknRoll One',var(--round);font-size:12px;color:var(--ink2);letter-spacing:.06em;margin-top:4px}
+html[lang^=zh] .ttl small{font-family:var(--font)}
+/* cards */
+.card{background:var(--paper);border:2px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
+.lead{padding:20px 24px;font-size:15.5px;line-height:1.9;margin:0 0 16px}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;margin:0 0 16px;border-radius:16px;background:#fff;border:2px dashed var(--line);font-size:13.5px;line-height:1.7;color:var(--ink2)}
+.note svg{flex:none;width:18px;height:18px;margin-top:3px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sec{padding:22px 24px 20px;margin:0 0 16px}
+.sec h2{display:flex;align-items:center;gap:12px;font-family:var(--round);font-weight:700;font-size:19px;margin:0 0 12px;line-height:1.35}
+.sec h2 .n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:'Fredoka',var(--round);font-size:16px;font-weight:700;background:var(--c);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.sec p,.sec li{font-size:15px;line-height:1.85;margin:0}
+.sec p + p,.sec p + .svc,.svc + p{margin-top:12px}
+.sec ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.sec ul li{position:relative;padding-inline-start:20px}
+.sec ul li::before{content:'';position:absolute;inset-inline-start:4px;top:.72em;width:8px;height:8px;border-radius:50%;background:var(--c)}
+/* §1: the four kinds of data */
+.dl{display:grid;gap:12px}
+.di{display:flex;gap:14px;padding:14px 16px;border-radius:18px;background:#fff;border:2px solid var(--line)}
+.di .ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--ic) 16%,#fff)}
+.di .ic svg{width:22px;height:22px;fill:none;stroke:var(--ic);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.di h3{font-family:var(--round);font-weight:700;font-size:15.5px;margin:1px 0 4px;line-height:1.4}
+.di p{font-size:14.5px;line-height:1.8}
+@media (max-width:560px){.di{flex-direction:column;gap:8px;padding:12px 14px}.di .ic{width:34px;height:34px}.di .ic svg{width:19px;height:19px}}
+/* §3: the outside services */
+.svc{width:100%;border-collapse:separate;border-spacing:0;border:2px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;font-size:14px}
+.svc th,.svc td{padding:10px 12px;text-align:start;vertical-align:top;line-height:1.6}
+.svc thead th{background:#fff4dc;font-family:var(--round);font-weight:700;font-size:13px;color:var(--ink2)}
+.svc tbody tr + tr td{border-top:1px solid var(--line)}
+.svc .nm b{display:block;font-family:'Fredoka',var(--round);font-weight:600;font-size:14.5px}
+.svc .nm span{font-size:12.5px;color:var(--ink2)}
+.svc .pl{white-space:nowrap}
+.svc a{font-weight:700;text-decoration:none}.svc a:hover{text-decoration:underline}
+@media (max-width:620px){
+  .svc thead{display:none}
+  .svc,.svc tbody,.svc tr,.svc td{display:block}
+  .svc tr{padding:10px 12px}.svc tbody tr + tr{border-top:1px solid var(--line)}
+  .svc td{padding:0;border:0!important}.svc td + td{margin-top:3px}
+}
+/* §8: contact */
+.xbtn{display:inline-flex;align-items:center;gap:10px;margin-top:14px;height:48px;padding:0 22px 0 16px;border-radius:99px;background:#111;color:#fff;text-decoration:none;
+  font-family:'Fredoka',var(--round);font-weight:600;font-size:16px;box-shadow:0 3px 0 #000,0 10px 20px -10px rgba(0,0,0,.5);transition:transform .1s}
+.xbtn svg{width:18px;height:18px;fill:#fff}
+@media (hover:hover){.xbtn:hover{transform:translateY(-1px)}}
+.xbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.est{text-align:end;font-size:13.5px;color:var(--ink2);margin:6px 4px 0;font-weight:700}
+.back{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;margin:28px auto 0;height:48px;padding:0 26px;border-radius:99px;background:var(--sky);color:#fff;
+  text-decoration:none;font-family:var(--round);font-weight:700;font-size:16px;box-shadow:0 3px 0 #1789d6;transition:transform .1s}
+.back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+html[dir=rtl] .back svg{transform:scaleX(-1)}
+@media (hover:hover){.back:hover{transform:translateY(-1px)}}
+.back:active{transform:translateY(2px);box-shadow:0 1px 0 #1789d6}
+.foot{margin-top:30px;text-align:center;font-size:12px;font-weight:700;color:var(--ink2)}
+.foot a{color:inherit}
+@media (max-width:560px){.lead,.sec{padding:16px 16px 15px;border-radius:20px}.sec h2{font-size:17.5px}.ttl{margin:22px 0 14px}.ttl .ic{width:48px;height:48px;border-radius:15px}.ttl .ic svg{width:27px;height:27px}}
+@media print{header{position:static}.lsel,.icbtn,.back{display:none}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <a class="brand" href="./"><img src="logo.svg" alt="" width="44" height="44"><b id="site"></b></a>
+    <span class="sp"></span>
+    <label class="lsel"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+      <select id="lang" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select>
+      <svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
+    <a class="icbtn" href="./" id="homeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>
+  </div>
+</header>
+<main class="wrap" id="main"></main>
+<script src="privacy.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var P = window.ATLAS_PRIVACY, SVC = window.ATLAS_PRIVACY_SVC, X = window.ATLAS_PRIVACY_X;
+  var norm = function (l) { l = String(l || ''); if (/^zh-(tw|hk|mo|hant)/i.test(l)) return 'zh-TW'; if (P[l]) return l; l = l.slice(0, 2); return P[l] ? l : ''; };
+  var lang = norm(new URLSearchParams(location.search).get('lang'));
+  if (!lang) { try { lang = norm(localStorage.getItem('aicoding-lang')); } catch (e) {} }
+  if (!lang) lang = norm(navigator.language) || 'en';
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var COL = ['#ff5d5d', '#36b4ff', '#3ccf91', '#8d6bff', '#ffb21e', '#ff7fbe', '#1ea36c', '#6a7088'];
+  // §1's four kinds of data: device · Google · online · share
+  var IC = [
+    ['#3ccf91', '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'],
+    ['#36b4ff', '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/>'],
+    ['#ff5d5d', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'],
+    ['#8d6bff', '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/>']];
+  var XLOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>';
+  function render() {
+    var T = P[lang], J = P.ja, de = document.documentElement;
+    de.lang = lang; de.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = T.h + ' — ' + T.site;
+    var f = lang === 'zh' ? 'SC' : lang === 'zh-TW' ? 'TC' : lang === 'hi' ? 'Devanagari' : lang === 'ar' ? 'Arabic' : '';
+    if (f && !document.getElementById('nf' + f)) { var lk = document.createElement('link'); lk.id = 'nf' + f; lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+' + f + ':wght@500;700' + (f.length > 2 ? '' : ';900') + '&display=swap'; document.head.appendChild(lk); }
+    document.getElementById('site').textContent = T.site;
+    document.getElementById('lang').value = lang;
+    var hb = document.getElementById('homeBtn'); hb.setAttribute('aria-label', T.back); hb.title = T.back;
+    var h = '<div class="ttl"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.8v5.6c0 4.6 3.1 8.5 7.5 9.8 4.4-1.3 7.5-5.2 7.5-9.8V5.8z"/><path d="M8.8 12.2l2.3 2.3 4.3-4.6"/></svg></span><h1>' + esc(T.h) + '<small>' + (lang === 'ja' ? 'Privacy Policy' : esc(T.site)) + '</small></h1></div>';
+    if (lang !== 'ja') h += '<p class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg><span>' + esc(T.note) + ' <a href="?lang=ja" data-l="ja">' + esc(T.orig) + '</a></span></p>';
+    h += '<p class="card lead">' + esc(T.lead) + '</p>';
+    T.s.forEach(function (s, i) {
+      var c = COL[i % COL.length];
+      h += '<section class="card sec" style="--c:' + c + '"><h2><span class="n" aria-hidden="true">' + (i + 1) + '</span>' + esc(s.t) + '</h2>';
+      if (s.d) h += '<div class="dl">' + s.d.map(function (d, k) { return '<div class="di" style="--ic:' + IC[k][0] + '"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k][1] + '</svg></span><div><h3>' + esc(d[0]) + '</h3><p>' + esc(d[1]) + '</p></div></div>'; }).join('') + '</div>';
+      if (s.p) h += '<p>' + esc(s.p) + '</p>';
+      if (s.x) h += '<table class="svc"><thead><tr><th>' + esc(T.svc || J.svc) + '</th><th>' + esc(T.use || J.use) + '</th><th>' + esc(T.pol || J.pol) + '</th></tr></thead><tbody>' +
+        SVC.map(function (v, k) { return '<tr><td class="nm"><b dir="ltr">' + esc(v[0]) + '</b><span dir="ltr">' + esc(v[1]) + '</span></td><td>' + esc(s.x[k]) + '</td><td class="pl"><a href="' + v[2] + '" target="_blank" rel="noopener noreferrer">' + esc(T.pol || J.pol) + ' ↗</a></td></tr>'; }).join('') + '</tbody></table>';
+      if (s.q) h += '<p>' + esc(s.q) + '</p>';
+      if (s.l) h += '<ul>' + s.l.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      if (i === T.s.length - 1) h += '<a class="xbtn" href="' + X.url + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + XLOGO + '<span>' + esc(X.handle) + '</span></a>';
+      h += '</section>';
+    });
+    h += '<p class="est">' + esc(T.est) + '</p>';
+    h += '<a class="back" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>' + esc(T.back) + '</a>';
+    h += '<p class="foot"><a href="../">' + esc(T.top) + '</a> · CALMDUST COLLECTION</p>';
+    var m = document.getElementById('main'); m.innerHTML = h;
+    var o = m.querySelector('[data-l]'); if (o) o.onclick = function (e) { e.preventDefault(); set('ja'); };
+  }
+  function set(l) {
+    lang = l; var u = new URL(location.href); u.searchParams.set('lang', l); history.replaceState(null, '', u); render(); scrollTo(0, 0);
+  }
+  document.getElementById('lang').onchange = function (e) { set(e.target.value); };
+  render();
+})();
+</script>
+</body>
+</html>
