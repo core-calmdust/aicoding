@@ -156,7 +156,7 @@ Object.assign(G, {
       C_.disc(180, 70, 22, wet ? 'l' : 'l'); C_.disc(180, 70, 18, wet ? 'D' : 'm');
       D.rect(0, 150, SW, 60, wet ? 'i' : 'c'); for (let x = 0; x < SW; x += 7) D.px(x, 152 + (x * 13) % 40, wet ? 'h' : 'd');
       // the water tower and the low houses of the town
-      D.rect(60, 70, 4, 80, '1'); D.rect(96, 70, 4, 80, '1'); D.rect(72, 100, 2, 50, '1'); D.rect(54, 46, 52, 28, '1'); D.rect(56, 48, 48, 24, wet ? 'y' : 'F'); D.rect(56, 48, 48, 3, wet ? 'x' : 'E');
+      D.rect(60, 70, 4, 80, '1'); D.rect(96, 70, 4, 80, '1'); D.rect(72, 100, 2, 50, '1'); D.rect(49, 46, 62, 28, '1'); D.rect(51, 48, 58, 24, wet ? 'y' : 'F'); D.rect(51, 48, 58, 3, wet ? 'x' : 'E');
       D.text('HOPE', 80, 54, '1', { a: 'c', sh: false }); D.text('SPRINGS', 80, 62, '1', { a: 'c', sh: false });
       if (wet) for (let i = 0; i < 12; i++) { const x = 58 + (i * 37) % 44, y = 76 + ((f * 2 + i * 23) % 70); D.rect(x, y, 1, 3, 'x'); }
       for (let i = 0; i < 5; i++) { const x = 120 + i * 24; D.rect(x, 128, 20, 22, '1'); D.rect(x + 1, 129, 18, 21, wet ? 'F' : 'e'); D.rect(x + 6, 138, 5, 6, wet ? 'l' : '1'); }

@@ -46,6 +46,43 @@ const ENDING = [
   ['HOPE SPRINGS DRINKS', 'FOR THE FIRST TIME', 'IN A YEAR.'],
   ['BUT THE ROAD IS LONG', 'AND THE KING', 'KEEPS ON TRUCKING.'],
 ];
+// TRAINING: eight lessons on the training yard, each a line (i18n cvTut1..8) and a goal counted in stepTut
+const TUT = [
+  { key: 'cvTut1', goal: 'star', n: 4, kit: ['magnet', 'water'] },     // steer: the stars left and right
+  { key: 'cvTut2', goal: 'speed', n: 2, kit: ['magnet', 'water'] },    // throttle up, then brake
+  { key: 'cvTut3', goal: 'swing', n: 3, kit: ['magnet', 'water'] },    // A + a hard turn swings the trailers out
+  { key: 'cvTut4', goal: 'smash', n: 3, kit: ['magnet', 'water'] },    // smash the bikers with the swinging trailers
+  { key: 'cvTut5', goal: 'big', n: 1, kit: ['magnet', 'water'] },      // a BIG SWING
+  { key: 'cvTut6', goal: 'jack', n: 2, kit: ['magnet', 'water'] },     // into the red and back out without jackknifing
+  { key: 'cvTut7', goal: 'wash', n: 2, kit: ['magnet', 'water'] },     // B: the water cannon spins bikers out
+  { key: 'cvTut8', goal: 'hitch', n: 1, kit: ['water'] },              // a HITCH depot by the road
+];
+
+/* JA */
+const JA = {
+  keys: 'ＡＢＸＺ',   // {J}/{F} in the lessons, full width
+  tut: [
+    ['← → でハンドル。', '左右の星を４つ取ろう'],
+    ['↑でアクセル ↓でブレーキ', '全開にしてから 落とそう'],
+    ['{J} を押しながら急ハンドル！', '荷台を大きく３回振ろう'],
+    ['振った荷台を 暴走族に', 'ぶつけて ３台倒そう'],
+    ['強く振るほど 高得点。', 'BIG SWING で１台倒そう'],
+    ['振りすぎは ジャックナイフ！', '赤く光ったら ハンドルを戻す', '（２回）'],
+    ['{F} で 最後尾の積荷を使う。', '水で バイクを２台 転ばせよう'],
+    ['道ばたの HITCH の看板に', '寄せて 荷台をつなごう'],
+  ],
+  op: [
+    ['ホープスプリングスの町は', '水が枯れて 干上がった。', 'ハイエナズが 道をふさぐ。'],
+    ['だが 走り続ける男がいた。', 'バック・ブラニガン、', '人呼んで コンボイキング！'],
+    ['積荷は 水・磁石・火薬。', '荷台を振って', '道をこじ開けろ！'],
+  ],
+  ed: [
+    ['ハイエナズは', '砂けむりの中へ 逃げ去った。'],
+    ['ホープスプリングスに', '一年ぶりの 水が届いた。'],
+    ['道は まだまだ続く。', 'キングは 今日も走る。', '遊んでくれて ありがとう！'],
+  ],
+};
+/* /JA */
 const BOSSNAME = { crusher: 'BONECRUSHER', scorpion: 'SCORPION', vipers: 'TWIN VIPERS', mammoth: 'IRON MAMMOTH', warrig: 'KING JACKAL' };
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -98,7 +135,7 @@ const G = {
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },
 
   /* ---------------- game flow ---------------- */
-  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, frame: 0, sel: g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; Chip.play('title'); },
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, frame: 0, sel: fresh ? 3 : g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; Chip.play('title'); },   // a first-timer starts on TRAINING
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
@@ -139,7 +176,7 @@ const G = {
   // the pressure: how fast the HYENAS attack, by mode and round
   lv() { const S = this.S; return S.tut ? 0.6 : (S.gm === 'easy' ? 0.72 : S.gm === 'arcade' ? 1.25 : 1) + 0.22 * ((S.round || 1) - 1); },
   addScore(n, x, d, c, tag) {
-    const S = this.S; if (S.tut) return; S.score += n;
+    const S = this.S; if (S.tut) { if (x != null && tag) S.pops.push({ x, d, t: 50, n: tag, c: c || '7' }); return; } S.score += n;
     if (x != null) S.pops.push({ x, d, t: 50, n: tag ? tag : String(n), c: c || '7' });
     if (S.score >= S.nextLife && S.exts < 3) { S.exts++; S.nextLife = S.exts < 3 ? S.nextLife + 200000 : Infinity; if (S.lives >= LIVES_MAX) return; S.lives++; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, d: S.P.d + 40, t: 80, n: '1UP!', c: 'm' }); }
   },
@@ -157,7 +194,7 @@ const G = {
     if (S.mode === 'intro') { if (S.t > 150) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
     if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.tune()); if (S.t > 40) { S.mode = 'play'; S.t = 0; } this.stepWorld(true); return; }
     if (S.mode === 'dying') return this.stepDying();
-    if (S.mode === 'clear') return this.stepClear();
+    if (S.mode === 'clear') return S.tut ? this.stepTutClear() : this.stepClear();
     this.stepWorld(true);
   },
   input(live) {
@@ -522,6 +559,7 @@ const G = {
     const S = this.S; if (e.dead) return;
     if (e.st === 'hook') this.unhook(e);
     e.dead = 1; e.dt = 0; e.va = (Math.random() - 0.5) * 0.6; S.kills++;
+    if (S.tut) { S.tut.kills++; if (pow >= 3) S.tut.big++; if (tag === 'WASHOUT') S.tut.wash++; }
     const ty = E[e.k], mul = pow >= 3 ? 4 : pow >= 2 ? 2 : 1;
     S.sweep.n++; S.sweep.t = 45;
     const pts = ty.pts * mul + (S.sweep.n > 1 ? 100 * S.sweep.n : 0);
@@ -595,6 +633,7 @@ const G = {
     const S = this.S;
     if (o.k === 'fuel') { S.fuel = Math.min(100, S.fuel + 35); this.addScore(200, o.x, o.d, 'n', 'FUEL +'); Chip.sfx('item'); }
     if (o.k === 'wrench') { let w = null; for (const t of S.tr) if (t.hp < TR_HP && (!w || t.hp < w.hp)) w = t; if (w) { w.hp++; this.keepRig(); } this.addScore(w ? 300 : 1000, o.x, o.d, 'x', w ? 'REPAIR' : null); Chip.sfx('item'); }
+    if (o.k === 'star' && S.tut) S.tut.cnt++;
     if (o.k === 'star') { S.star = (S.star || 0) + 1; const p = Math.min(2000, 100 * S.star); this.addScore(p, o.x, o.d, 'm'); Chip.sfx('star'); }
   },
   // a trailer waiting at a depot: hitched to the back of the rig (it swings into line from where it stood)
@@ -840,9 +879,9 @@ const G = {
     this.drawScene();
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut) { if ((S.t >> 3) & 1 || S.t > 30) D.text('GO!', 120, 120, 'm', { a: 'c', s: 3 }); }
-    if (S.mode === 'clear') this.drawClear();
+    if (S.mode === 'clear') { if (S.tut) this.drawTutClear(); else this.drawClear(); }
     if (S.boss && S.warnT > 0) this.drawWarning();
-    if (S.tut && this.drawTutCap) this.drawTutCap();
+    if (S.tut && S.mode !== 'clear') this.drawTutCap();
   },
   drawScene() {
     const S = this.S, def = this.def(), g = D.g;
@@ -1029,6 +1068,126 @@ const G = {
     if ((k >> 3) & 1) { D.rect(0, y - 2, SW, 30, '0'); for (let x = -20; x < SW + 20; x += 16) { D.rect(x + (S.frame % 16), y - 2, 8, 3, 'm'); D.rect(x + 8 - (S.frame % 16), y + 25, 8, 3, 'm'); } D.text('WARNING', 120, y + 4, 'p', { a: 'c', s: 2 }); D.text(BOSSNAME[S.boss.k] + ' APPROACHING', 120, y + 18, '7', { a: 'c' }); }
   },
   drawShadowText(str, x, y, c, s) { D.text(str, x, y, c, { a: 'c', s: s || 1 }); },
+
+  /* ================= TRAINING ================= */
+  tutNote: 'cvTutNote',
+  startTutorial() {
+    this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, exts: 3, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, fuel: 100, cg: 1, kit: TUT[0].kit.slice(), tut: { i: 0, cnt: 0, ok: 0, okT: 0, safe: 1, kills: 0, big: 0, wash: 0 } };
+    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.stop();
+    if (this.onTut) this.onTut();
+  },
+  // a lesson starts where the rig is, the road cleared, the trailers it needs behind it
+  lesson(i) {
+    const S = this.S, tu = S.tut, L = TUT[i], P = S.P;
+    Object.assign(tu, { i, cnt: 0, ok: 0, okT: 0, kills: 0, big: 0, wash: 0, arm: 0, warn: 0, lost: 0, wave: 0, next: 0 });
+    S.en = []; S.eb = []; S.obj = S.obj.filter(o => o.k === 'fire' && false); S.spray = 0; S.mag = 0; S.jk = 0; S.cg = 1;
+    S.trk = L.kit.map(k => ({ k, hp: TR_HP })); const v = P.v; this.placeRig(120, P.d); S.P.v = v; S.P.inv = 0;
+    tu.tr0 = S.tr.length;
+    if (L.goal === 'star') tu.next = P.d + 150;
+    if (L.goal === 'hitch') tu.next = P.d + 220;
+    if (this.onTut) this.onTut();
+  },
+  stepTut() {
+    const S = this.S, tu = S.tut, L = TUT[tu.i], P = S.P, def = this.def(), road = SC.roadAt(def, P.d);
+    tu.wave++;
+    // a trailer lost to a jackknife (or a biker) comes back after a moment, except in the hitching lesson
+    if (L.goal !== 'hitch' && S.tr.length < L.kit.length) { if (++tu.lost > 70) { tu.lost = 0; S.trk = L.kit.map(k => ({ k, hp: TR_HP })); const v = P.v, x = P.x; this.placeRig(x, P.d); S.P.v = v; S.P.inv = 0; S.fx.push({ k: 'ring', x, d: P.d - 30, t: 20 }); Chip.sfx('hitch'); } }
+    else tu.lost = 0;
+    for (const t of S.tr) t.hp = TR_HP;
+    if (tu.ok) { tu.okT++; if (tu.okT > 80) { if (tu.i + 1 >= TUT.length) { S.mode = 'clear'; S.t = 0; Chip.play('clear'); return; } this.lesson(tu.i + 1); } return; }
+    switch (L.goal) {
+      case 'star': {   // the next pair of stars, one each side, while the ones before have gone by
+        if (P.d > tu.next - 260 && !S.obj.some(o => o.k === 'star' && o.d > P.d - 20)) { const n = tu.cnt + S.obj.filter(o => o.k === 'star').length; for (let k = 0; k < 2; k++) S.obj.push({ k: 'star', x: road.cx + ((n + k) % 2 ? 1 : -1) * 40, d: tu.next + k * 120 }); tu.next += 240; }
+        break;
+      }
+      case 'speed':
+        if (tu.cnt === 0 && P.v >= VFAST - 0.1) { tu.cnt = 1; Chip.sfx('tick'); S.pops.push({ x: P.x, d: P.d + 30, t: 50, n: 'FULL SPEED', c: 'm' }); }
+        if (tu.cnt === 1 && P.v <= VSLOW + 0.12) { tu.cnt = 2; }
+        break;
+      case 'swing':
+        if (!tu.arm && S.jkA > 0.9) { tu.arm = 1; tu.cnt++; Chip.sfx('tick'); S.pops.push({ x: P.x, d: P.d + 30, t: 40, n: 'SWING ' + tu.cnt, c: 'm' }); }
+        if (tu.arm && S.jkA < 0.35) tu.arm = 0;
+        break;
+      case 'smash': case 'big': case 'wash': {
+        tu.cnt = L.goal === 'smash' ? tu.kills : L.goal === 'big' ? tu.big : tu.wash;
+        const alive = S.en.filter(e => !e.dead).length, want = L.goal === 'smash' ? 2 : 3;
+        if (alive < want && tu.wave % 45 === 0) this.enemy(L.goal === 'wash' && (tu.wave / 45) % 2 ? 'torch' : 'spike', {});
+        break;
+      }
+      case 'jack':
+        if (S.jk > 14) tu.warn = 1;
+        if (tu.warn && S.jk === 0 && S.jkA < JWARN && S.tr.length === L.kit.length) { tu.warn = 0; tu.cnt++; Chip.sfx('tick'); S.pops.push({ x: P.x, d: P.d + 30, t: 40, n: 'SAVED ' + tu.cnt, c: 'm' }); }
+        if (S.tr.length < L.kit.length) tu.warn = 0;
+        break;
+      case 'hitch':
+        if (S.tr.length > tu.tr0) tu.cnt = 1;
+        else if (!S.obj.some(o => o.k === 'depot' && !o.used && o.d > P.d - 40)) { const d = Math.max(tu.next, P.d + 220), r = SC.roadAt(def, d), side = (tu.wave >> 8) & 1 ? -1 : 1; S.obj.push({ k: 'depot', cargo: ['magnet', 'tnt'][(tu.wave >> 8) & 1], x: r.cx + side * (r.hw + 2), d, side }); tu.next = d + 300; }
+        break;
+    }
+    if (tu.cnt >= L.n) { tu.ok = 1; tu.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: P.x, d: P.d + 44, t: 70, n: 'OK!', c: 'm' }); if (this.onTut) this.onTut(); }
+  },
+  stepTutClear() {
+    const S = this.S; S.frame++;
+    this.stepRig(S, { l: 0, r: 0, u: 1, d: 0, a: 0, b: 0 }, this.def()); this.stepFx(); this.stepObjects(false);
+    for (const e of S.en) this.stepEnemy(e, false);
+    if (S.t > 300 || (S.t > 120 && (IN.p('a') || IN.p('st')))) this.endTutorial(true);
+  },
+  endTutorial(done) {
+    const r = BB.load(); if (done) { r.tut = r.tut || {}; r.tut[RECKEY] = 1; BB.save(r); }
+    this.S = { mode: 'select', t: 0, frame: 0, sel: 1 }; Chip.play('title');
+    if (this.onTut) this.onTut();
+  },
+  tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
+  tutLines() {
+    const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
+    const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F);
+    if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xfee0); return { ja: 1, l: JA.tut[S.tut.i].map(l => l.replace(/\{J\}/g, fw(keys.J)).replace(/\{F\}/g, fw(keys.F))) }; }
+    const s = sub(this.tutStr(TUT[S.tut.i].key)).replace(/[‘’]/g, "'").toUpperCase();
+    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const out = []; let cur = '';
+    for (const w of s.split(' ')) { if ((cur + ' ' + w).trim().length > 27 && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+    if (cur) out.push(cur);
+    return out.length > 4 ? null : { ja: 0, l: out };
+  },
+  // the lesson's line in a road-sign box under the HUD, yellow once it is done
+  drawTutCap() {
+    const S = this.S, tu = S.tut, TL = this.tutLines(); if (!TL) return;
+    const ja = TL.ja, lh = ja ? 18 : 10, h = TL.l.length * lh + 8, y = OY + 4, c = tu.ok ? 'm' : '7';
+    D.rect(4, y, SW - 8, h, '0'); D.frame(4, y, SW - 8, h, tu.ok ? 'm' : 'h'); D.frame(5, y + 1, SW - 10, h - 2, '1');
+    TL.l.forEach((s, i) => ja ? this.jtext(s, 120, y + 4 + i * lh, c, { a: 'c' }) : D.text(s, 120, y + 5 + i * lh, c, { a: 'c' }));
+  },
+  // the HUD of the training: the lesson's number and a row of lights
+  drawTutHud() {
+    const S = this.S, tu = S.tut, L = TUT[tu.i];
+    D.text('LESSON ' + (tu.i + 1) + '/' + TUT.length, 236, 4, '7', { a: 'r' });
+    for (let k = 0; k < TUT.length; k++) D.rect(76 + k * 8, 5, 6, 5, k < tu.i || (k === tu.i && tu.ok) ? 'm' : k === tu.i ? ((S.frame >> 4) & 1 ? 'h' : '2') : '2');
+    if (L.n > 1 && !tu.ok) D.text(Math.min(tu.cnt, L.n) + '/' + L.n, 120, PB - 24, 'l', { a: 'c' });
+  },
+  drawTutClear() {
+    const S = this.S, y = 132;
+    if (S.t < 20) return;
+    BBCard.dith(0, y - 10, SW, 50, '0', 12); D.rect(0, y - 10, SW, 1, 'm'); D.rect(0, y + 39, SW, 1, 'm');
+    D.text('TRAINING CLEAR!', 120, y, 'm', { a: 'c', s: 1 });
+    if (S.t > 70) D.text('NOW PICK A MODE!', 120, y + 18, '7', { a: 'c' });
+  },
+  ja() { return this.lang === 'ja' && window.ConvoyJP; },
+  jw(str) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w; },
+  jtext(str, x, y, c, o) {
+    o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : x);
+    for (const ch of str) {
+      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
+      const hx = window.ConvoyJP.g[ch]; if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
+        g.fillStyle = BB.PAL[col];
+        for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + dx, y + r + dy, 1, 1); }
+      }
+      x0 += 16;
+    }
+  },
+  // the story in Japanese: the lines type out under the picture
+  jaStory(S, pages, t) {
+    const pi = Math.min(S.sp, pages.length - 1), jl = (S.mode === 'opening' ? JA.op : JA.ed)[pi]; let shown = Math.floor(t * 0.4);
+    jl.forEach((l, i) => { const s = Array.from(l).slice(0, Math.max(0, shown)).join(''); shown -= Array.from(l).length; this.jtext(s, 120 - Math.min(116, this.jw(l) / 2), 222 + i * 22, i === 2 && S.mode === 'opening' ? 'm' : '7'); });
+  },
 };
 window.ConvoyGame = G;
 BB.add(G);
