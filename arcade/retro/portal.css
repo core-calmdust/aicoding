@@ -10,11 +10,11 @@ body.lobby{background:#07050f radial-gradient(1200px 520px at 50% -120px,rgba(11
 .hero .eyebrow span{display:inline-flex;align-items:center;gap:12px}
 .hero .eyebrow span::before,.hero .eyebrow span::after{content:'';width:46px;height:1px;background:linear-gradient(90deg,transparent,#5d52a8)}
 .hero .eyebrow span::after{transform:scaleX(-1)}
-.hero h1{margin:0;display:inline-flex;align-items:flex-start;gap:18px;font-weight:400}
-.hero h1 img{height:66px;width:auto;display:block;filter:drop-shadow(0 6px 18px rgba(255,61,110,.25))}
-.hero h1 .cw{height:46px;margin-top:13px;filter:drop-shadow(0 6px 18px rgba(60,150,255,.3))}
+.hero h1{margin:0;display:inline-flex;align-items:center;gap:22px;font-weight:400}
+.hero h1 img{height:84px;width:auto;display:block;filter:drop-shadow(0 8px 22px rgba(0,0,0,.45))}
+.hero h1 .cw{height:35px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
 .hero .lead{max-width:800px;margin:16px auto 0;font-size:16.5px;line-height:1.85;color:#cfc8f2}
-@media (max-width:560px){.hero{padding:10px 0 10px}.hero h1{gap:10px}.hero h1 img{height:36px}.hero h1 .cw{height:24px;margin-top:8px}.hero h1{gap:11px}.hero .lead{font-size:13.5px;line-height:1.7}.hero .eyebrow{letter-spacing:.3em;font-size:10.5px}}
+@media (max-width:560px){.hero{padding:10px 0 10px}.hero h1{gap:10px}.hero h1 img{height:46px}.hero h1 .cw{height:19px}.hero h1{gap:11px}.hero .lead{font-size:13.5px;line-height:1.7}.hero .eyebrow{letter-spacing:.3em;font-size:10.5px}}
 body.lobby #top .brand{opacity:0;pointer-events:none;transition:opacity .2s}
 
 /* ---------- tabs + tools ---------- */
@@ -154,7 +154,8 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .cb-co .cube{width:calc(var(--u) * 2);height:auto}
 /* the long sides (top, bottom): product number in a box, the title, the bit count; the ends: the cube */
 .bx.cbx .tp,.bx.cbx .bt{display:flex;align-items:center;gap:calc(var(--u) * 2.4);padding:0 calc(var(--u) * 3)}
-.bx.cbx .tp>img,.bx.cbx .bt>img{height:72%;width:auto;flex:1;object-fit:contain;object-position:left center;min-width:0}
+/* the title logo big in the middle of the long sides, as the boxes printed it (こあ 2026-12-12「箱側面（長辺）にタイトルロゴ」) */
+.bx.cbx .tp>img,.bx.cbx .bt>img{height:92%;width:auto;flex:1;object-fit:contain;object-position:center;min-width:0;filter:drop-shadow(0 calc(var(--u) * .2) 0 rgba(0,0,0,.25))}
 .cb-sc{flex:none;padding:calc(var(--u) * .3) calc(var(--u) * .9);border:calc(var(--u) * .35) solid var(--ink);background:#fff8ea;color:var(--ink);font-size:calc(var(--u) * 2.1);letter-spacing:.04em}
 .cb-sb{flex:none;font-style:italic;font-size:calc(var(--u) * 2.4);color:#fff8ea}
 .bx.cbx .lf,.bx.cbx .rt{display:grid;place-items:center}
@@ -177,8 +178,10 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .bx.cbx.lt .bt::after{background:rgba(0,0,0,.26)}
 .slot.s-nes .ct{width:54%;right:-26%}
 /* a landscape box swings its near edge further out: turn it less so its title band stays above the shelf */
-.slot.s-nes .turn{transform:translateY(-8px) rotateY(16deg) rotateX(-3deg)}
-.slot.s-nes:hover .turn,.slot.s-nes:has(.pk:focus-visible) .turn{transform:translateY(-16px) rotateY(6deg) rotateX(-2deg)}
+.slot.s-nes .turn{transform:translateY(-16px) rotateX(-11deg) rotateY(16deg)}
+.slot.s-nes:hover .turn,.slot.s-nes:has(.pk:focus-visible) .turn{transform:translateY(-24px) rotateX(-11deg) rotateY(6deg)}
+/* seen a little from above, so the long side with the title shows */
+.s-nes .rd-turn{transform:rotateX(-22deg) rotateY(var(--ry))}
 /* MD / GEN — a plastic case: black moulding round a printed sleeve under clear film, the hinge on the spine side, a thin
    graphite band at the top with the series mark (no bit count on the front), the painting running from under it to the foot */
 .s-md .fr{background:linear-gradient(135deg,#202027,#09090c 40%,#141419);border-radius:calc(var(--u) * 1.6)}

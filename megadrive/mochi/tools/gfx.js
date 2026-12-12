@@ -6,7 +6,11 @@ const { load, FCanvas } = require('./mdart.js');
 const PO = require('./palopt.js');
 const png = require('./png.js');
 const A = load(), G = A.G, Ph = A.Ph;
+// two stand-in colours for the scenery's lights that flicker (lanterns, windows): each has a palette slot of its own
+// (P1 14, 15) whose colour the game changes every few frames; nothing else may land in those slots
+const FLK = ['{', '|']; A.PAL['{'] = '#ff00ff'; A.PAL['|'] = '#00ffff';
 PO.setPal(A.PAL);
+{ const near = PO.nearest; PO.nearest = (l, pal) => FLK.includes(l) ? pal.indexOf(l) : near(l, pal.map(q => FLK.includes(q) ? null : q)); }
 const OUT = path.join(__dirname, '../data');
 const PREV = '/tmp/mdt'; fs.mkdirSync(PREV, { recursive: true });
 
@@ -67,6 +71,10 @@ for (const sq of [0, 2]) {
   D.use(prev); addF('spring' + (sq ? 1 : 0), fromCanvas(cv, 0, 0, 16, 6), 0, -6, 2);
 }
 { const im = img(12, 12); for (let i = 0; i < 12; i++) { im.px[0][i] = im.px[11][i] = im.px[i][0] = im.px[i][11] = 'm'; } addF('hotbox', im, 2, 2, 1); }
+// the background's life (drawAmbient): a star brightening into a cross, a crow's two wing beats, a shooting star's trail
+{ const im = img(3, 3); im.px[1][1] = '7'; im.px[0][1] = im.px[2][1] = im.px[1][0] = im.px[1][2] = '6'; addF('amb_star', im, 0, 0, 1); }
+for (const up of [0, 1]) { const im = img(6, 3), P = (x, y) => { im.px[y][x] = '1'; }; P(2, 1); P(3, 1); P(1, up ? 0 : 1); P(4, up ? 0 : 1); P(0, up ? 0 : 2); P(5, up ? 0 : 2); addF('amb_crow' + up, im, 0, 0, 1); }
+{ const im = img(16, 8); for (let j = 0; j < 8; j++) im.px[Math.min(7, j)][15 - j * 2] = j ? (j < 4 ? '6' : '4') : '7'; addF('amb_sstar', im, 0, 0, 1); }
 // the bonus stage's three mochi cushions, squashed by d = -4..8 px (drawBonus): drawn around their centre, top at BONUS.top
 const BTOP = 4;
 for (const [x0, x1, cc, kk] of A.BONUS.pads) for (let d = -4; d <= 8; d++) {
@@ -141,14 +149,29 @@ const LV = A.STAGES.map((d, i) => ({ def: d, n: i + 1, id: 'S' + (i + 1) }))
   .concat(A.TUT.map((d, i) => ({ def: d, n: 20 + i, id: 'T' + (i + 1) })));
 const T = Ph.T;
 const dango = spr('dango_p');
+const inBox = (x, y, b) => b.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+const NEAR = {   // which scenery pixels stay put (by colour and place; the browser's drawBackdrop for the shapes)
+  bamboo: (x, y, l) => 'kji'.includes(l),   // the stalks, their nodes and leaves; the moon and stars behind them move
+  shrine: (x, y, l) => (inBox(x, y, [[80, 0, 240, 26], [89, 24, 231, 33], [99, 51, 221, 61], [151, 32, 169, 52], [108, 30, 126, 224], [195, 30, 213, 224], [28, 174, 44, 216], [284, 174, 300, 216]]) && !'I2753'.includes(l)) || (l === '2' && y === 20 && x >= 104 && x <= 216 && !(x & 7)),
+  workshop: () => true,   // indoors: the walls are all near
+  castle: (x, y, l) => (x >= 16 && x <= 100 && y >= 26 && !'IHvr'.includes(l)) || (y >= 168 && '1n'.includes(l)),
+  moon: (x, y, l) => (inBox(x, y, [[166, 30, 300, 200]]) && !'0I764'.includes(l)) || (y >= 186 && '982'.includes(l)),
+};
 const levelOut = [];
 for (const lv of LV) {
   const def = lv.def, L = Ph.makeLevel(def); G.L = L;
   // two layers (こあ 2026-12-12「左右移動で微妙に奥の方を多重スクロール」): drawBackdrop paints the scenery, then clears the
   // tile canvas and paints the tiles (floors, ladders, poles) over it. At that clear the scenery is taken away whole for
   // plane B (it scrolls behind), and the same canvas, emptied, collects the tiles for plane A (fixed, with the dango).
-  const bg = new FCanvas(320, 224), fg = new FCanvas(320, 224); let scen = null;
-  { const clr = fg.ctx.clearRect.bind(fg.ctx); fg.ctx.clearRect = (...a) => { if (!scen) { scen = bg.clone(); bg.buf.fill(null); } clr(...a); }; }
+  // Only the far things move (こあ「建物まで動くのは違和感あるかも」): while the scenery is drawn, each pixel goes either to
+  // the far layer (sky, stars, moon and sun, clouds, far hills, the sea) or, when NEAR says so, to the near layer
+  // (bamboo, the torii and lanterns, the keep and the town's roofs, the palace and the lunar ground, the workshop's
+  // walls), which joins the tiles on plane A and stays put. The far layer is drawn whole (also behind the near things).
+  const bg = new FCanvas(320, 224), fg = new FCanvas(320, 224), nearC = new FCanvas(320, 224); let scen = null, routing = true;
+  const near = NEAR[def.theme] || (() => false);
+  { const cx = bg.ctx; cx.plot = function (x, y, l) { if (this.st.a < 0.5 || l == null || !this.inClip(x, y)) return; const yy = y - this.originY;
+      if (routing && near(x, yy, l)) nearC.set(x, yy, l); else { bg.set(x, yy, l); if (routing) nearC.set(x, yy, null); } }; }
+  { const clr = fg.ctx.clearRect.bind(fg.ctx); fg.ctx.clearRect = (...a) => { if (!scen) { scen = bg.clone(); bg.buf.fill(null); routing = false; } clr(...a); }; }
   A.consts.drawBackdrop(bg.ctx, L, def.theme, lv.n, fg.ctx);
   if (!scen) throw new Error(lv.id + ': drawBackdrop did not clear its tile canvas');
   // sticky mochi: the browser draws it every frame (drawDynTiles: bubbles, drips); here one still frame goes into the backdrop
@@ -173,6 +196,18 @@ for (const lv of LV) {
     D.use(prev);
   }
   const sci = fromCanvas(scen, 0, 0, 320, 224), tei = fromCanvas(bg, 0, 0, 320, 224);
+  for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) if (tei.px[y][x] == null) tei.px[y][x] = nearC.get(x, y);   /* the tiles over the near things */
+  // lights that flicker (drawAmbient's flick): their pixels take the stand-in colours; flk lists [stand-in, real colour]
+  const flk = [];
+  { const th = def.theme, rec = (inside, from, to) => { let n = 0; for (const im of [sci, tei]) for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) if (im.px[y][x] === from && inside(x, y)) { im.px[y][x] = to; n++; } if (n && !flk.some(f => f[0] === to)) flk.push([to, from]); };
+    const disc = (cx, cy, r) => (x, y) => (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r + r;
+    const rect = (x0, y0, w, h) => (x, y) => x >= x0 && y >= y0 && x < x0 + w && y < y0 + h;
+    const any = fs => (x, y) => fs.some(f => f(x, y));
+    if (th === 'workshop') { const L = [[44, 28], [154, 38], [274, 30], [100, 128], [234, 126]]; rec(any(L.map(([x, y]) => disc(x, y, 5))), 'm', '{'); rec(any(L.map(([x, y]) => disc(x, y, 7))), 'n', '|'); }
+    if (th === 'shrine') rec(any([30, 286].map(x => rect(x + 3, 180, 6, 4))), 'm', '{');
+    if (th === 'castle') { const W = [[44, 68], [56, 68], [68, 68], [38, 102], [50, 102], [62, 102], [74, 102], [54, 44]]; rec(any(W.filter((_, i) => !(i & 1)).map(([x, y]) => rect(x + 1, y + 1, 2, 4))), 'o', '{'); rec(any(W.filter((_, i) => i & 1).map(([x, y]) => rect(x + 1, y + 1, 2, 4))), 'o', '|'); }
+    if (th === 'moon') rec(any([[194, 140], [270, 140]].map(([x, y]) => disc(x, y, 4))), 'q', '{');
+  }
   const tcell = (cx, cy) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (tei.px[cy * 8 + y][cx * 8 + x] != null) return true; return false; };
   // a dango's cells (top, bottom; bobbed a pixel lower: top, middle, bottom) over the tiles there: a cell that has tile
   // art too gets a tile of both (plane A holds one tile per cell)
@@ -207,12 +242,13 @@ for (const lv of LV) {
   // palette fit: backdrop tiles + dynamic tiles, choosing among P0, P1 (free) and the two sprite palettes
   const P0 = { slots: new Array(16).fill(null), free: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] };
   const P1 = { slots: new Array(16).fill(null), free: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] };
+  for (const [f] of flk) { const k = 14 + FLK.indexOf(f); P1.slots[k] = f; P1.free = P1.free.filter(i => i !== k); }
   const pals = [P0, P1, { slots: SPAL[0].slice(), free: [] }, { slots: SPAL[1].slice(), free: [] }];
   const cells = [];
-  for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) cells.push({ hist: hist(sci, tx * 8, ty * 8, 8, 8), w: 1, allow: [0, 1, 2, 3], x: tx, y: ty });
+  for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) { const h = hist(sci, tx * 8, ty * 8, 8, 8); cells.push({ hist: h, w: 1, allow: FLK.some(f => h[f]) ? [1] : [0, 1, 2, 3], x: tx, y: ty }); }
   const tcells = [];
-  for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) if (tcell(tx, ty)) { const t = { hist: hist(tei, tx * 8, ty * 8, 8, 8), w: 2, allow: [0, 1, 2, 3], x: tx, y: ty }; cells.push(t); tcells.push(t); }
-  for (const q of comps) cells.push(q.it = { hist: hist(q.im, 0, 0, 8, 8), w: 2, allow: [0, 1, 2, 3] });
+  for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) if (tcell(tx, ty)) { const h = hist(tei, tx * 8, ty * 8, 8, 8), t = { hist: h, w: 2, allow: FLK.some(f => h[f]) ? [1] : [0, 1, 2, 3], x: tx, y: ty }; cells.push(t); tcells.push(t); }
+  for (const q of comps) { const h = hist(q.im, 0, 0, 8, 8); cells.push(q.it = { hist: h, w: 2, allow: FLK.some(f => h[f]) ? [1] : [0, 1, 2, 3] }); }
   for (const d of dyn) cells.push(d.it = { hist: hist(d.im, 0, 0, 8, 8), w: 4, allow: [0, 1, 2, 3] });
   const err = PO.optimise(pals, cells);
   // tiles with flip dedupe
@@ -239,9 +275,12 @@ for (const lv of LV) {
   const nbg = tiles.length / 8;
   if (nbg > VT.BGMAX) throw new Error(lv.id + ': too many backdrop tiles ' + nbg);
   const dynOut = dyn.map(d => ({ key: d.key, pal: d.it.pal, w: tileWords(d.im, 0, 0, pals[d.it.pal].slots) }));
-  const palWords = [0, 1].map(p => pals[p].slots.map((l, i) => i === 0 || l == null ? 0 : PO.mdWord(l)));
+  const realOf = l => { const f = flk.find(q => q[0] === l); return f ? f[1] : l; };
+  const palWords = [0, 1].map(p => pals[p].slots.map((l, i) => i === 0 || l == null ? 0 : PO.mdWord(realOf(l))));
   console.log(`${lv.id.padEnd(3)} ${def.name.padEnd(15)} bg tiles ${String(nbg).padStart(3)} (tiles ${tcells.length} cells, dango over tiles ${comps.length})  dyn ${dyn.length}  error ${Math.round(err)}  P0 ${pals[0].slots.map(l => l || '.').join('')} P1 ${pals[1].slots.map(l => l || '.').join('')}`);
-  levelOut.push({ lv, tiles, map, tmap: tmapA, dcell, nbg, dynOut, palWords, pals: pals.map(p => p.slots) });
+  // flicker: for each stand-in, its slot and four levels of the real colour (dim .. full)
+  const flkOut = flk.map(([f, real]) => { const [r, g, b] = PO.md[real]; return { slot: 16 + 14 + FLK.indexOf(f), lv: [0.55, 0.72, 0.87, 1].map(k => (Math.round(b * k) << 9) | (Math.round(g * k) << 5) | (Math.round(r * k) << 1)), real }; });
+  levelOut.push({ lv, flk: flkOut, realOf, tiles, map, tmap: tmapA, dcell, nbg, dynOut, palWords, pals: pals.map(p => p.slots) });
 }
 // dango on plane A: top / bottom, and the bobbed copy (one pixel lower: top / middle / bottom)
 const dpal = (() => { const h = hist(dango, 0, 0, 8, 16); return PO.itemErr(h, SPAL[0]) <= PO.itemErr(h, SPAL[1]) ? 0 : 1; })();
@@ -256,7 +295,7 @@ let c = '/* generated by megadrive/mochi/tools/gfx.js from the browser version\'
 let h = '/* generated by megadrive/mochi/tools/gfx.js — do not edit */\n#ifndef GFX_H\n#define GFX_H\n';
 h += Object.entries(VT).map(([k, v]) => `#define VT_${k} ${v}`).join('\n') + '\n';
 h += 'typedef struct { u16 t; u8 w, h, pal; s8 dx, dy; u8 sz; } SprPart;\ntypedef struct { u16 p0; u8 n; s8 ox, oy; u8 w, h; u8 tiles; } SprFrame;\n';
-h += 'typedef struct { const u32 *tiles; u16 ntiles; const u16 *map; const u16 *pal; const u32 *dyn; u8 ndyn; const u8 *dynkey; const u8 *dynpal; const u16 *tmap; const u16 *dcell; } LevelGfx;\n';
+h += 'typedef struct { const u32 *tiles; u16 ntiles; const u16 *map; const u16 *pal; const u32 *dyn; u8 ndyn; const u8 *dynkey; const u8 *dynpal; const u16 *tmap; const u16 *dcell; const u16 *flk; u8 nflk; } LevelGfx;\n';
 const LET = Object.keys(A.PAL);
 c += `const u16 LETTER_MD[${LET.length}] = {${LET.map(l => PO.mdWord(l)).join(',')}};\n`;
 c += `const u8 LIDX[128] = {${Array.from({ length: 128 }, (_, i) => { const k = LET.indexOf(String.fromCharCode(i)); return k < 0 ? 255 : k; }).join(',')}};\n`;
@@ -280,16 +319,47 @@ levelOut.forEach((o, i) => {
   c += `static const u32 lv${i}_tiles[${o.tiles.length}] = {${hexw(o.tiles)}};\n`;
   c += `static const u16 lv${i}_map[1120] = {${o.map.join(',')}};\n`;
   c += `static const u16 lv${i}_tmap[1120] = {${o.tmap.join(',')}};\n`;
+  c += `static const u16 lv${i}_flk[${Math.max(1, o.flk.length * 5)}] = {${o.flk.length ? o.flk.map(f => [f.slot, ...f.lv].join(',')).join(',') : '0'}};\n`;
   c += `static const u16 lv${i}_dcell[${Math.max(1, o.dcell.length)}] = {${o.dcell.length ? o.dcell.map(v => v < 0 && v > -6 ? ((2 + dpal) << 13) | (VT.DANGO + (-1 - v)) : v).join(',') : '0'}};\n`;
   c += `static const u16 lv${i}_pal[32] = {${o.palWords.flat().join(',')}};\n`;
   c += `static const u32 lv${i}_dyn[${Math.max(1, o.dynOut.length * 8)}] = {${o.dynOut.length ? hexw(o.dynOut.flatMap(d => d.w)) : '0'}};\n`;
   c += `static const u8 lv${i}_dynkey[${Math.max(1, o.dynOut.length)}] = {${o.dynOut.length ? o.dynOut.map(d => DYNKEYS.indexOf(d.key)).join(',') : '0'}};\n`;
   c += `static const u8 lv${i}_dynpal[${Math.max(1, o.dynOut.length)}] = {${o.dynOut.length ? o.dynOut.map(d => d.pal).join(',') : '0'}};\n`;
 });
-c += `const LevelGfx LEVEL_GFX[${levelOut.length}] = {${levelOut.map((o, i) => `{lv${i}_tiles,${o.nbg},lv${i}_map,lv${i}_pal,lv${i}_dyn,${o.dynOut.length},lv${i}_dynkey,lv${i}_dynpal,lv${i}_tmap,lv${i}_dcell}`).join(',')}};\n`;
+c += `const LevelGfx LEVEL_GFX[${levelOut.length}] = {${levelOut.map((o, i) => `{lv${i}_tiles,${o.nbg},lv${i}_map,lv${i}_pal,lv${i}_dyn,${o.dynOut.length},lv${i}_dynkey,lv${i}_dynpal,lv${i}_tmap,lv${i}_dcell,lv${i}_flk,${o.flk.length}}`).join(',')}};\n`;
 h += `#define N_LEVELGFX ${levelOut.length}\n`;
 h += 'extern const u16 LETTER_MD[];\nextern const u8 LIDX[128];\nextern const u16 PAL_SPR[32];\nextern const u32 SPR_TILES[];\nextern const SprPart SPR_PARTS[];\nextern const SprFrame SPR_FRAMES[];\nextern const u32 FONT_TILES[];\nextern const char FONT_CHARS[];\nextern const u32 DANGO_TILES[];\nextern const u32 MISC_TILES[];\nextern const u16 ROT_BASE[];\nextern const LevelGfx LEVEL_GFX[];\n#endif\n';
-fs.writeFileSync(path.join(OUT, 'gfx.c'), c); fs.writeFileSync(path.join(OUT, 'gfx.h'), h);
+/* ---------------- the background's life: per-theme tables for draw.c draw_ambient (the browser's drawAmbient) ---------------- */
+{
+  const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+  // stars: [count, max y, seed] (twinkle), as the browser; the period is 256 or 512 frames here (a mask, not a divide)
+  const STARS = { bamboo: [8, 130, 1], shrine: [8, 120, 7], workshop: [0], castle: [0], moon: [12, 180, 17], night: [10, 200, 21] };
+  // motes: [count, seed, vy px/frame (+ falls, - rises), sway px, y0, y1, sway cycles over the span (about one every 250 frames)]
+  // Each theme's path is in ROM (AMB_MY: y at t8 = 0..255, AMB_MSW: the sway): draw.c only looks them up (the sine and products a mote cost the 68000 about 1000 cycles)
+  const MOTES = { bamboo: [6, 6, 0.22, 10, 0, 224, 4], shrine: [7, 11, 0.25, 12, 0, 224, 4], workshop: [8, 12, -0.08, 18, 10, 220, 10], castle: [10, 15, -0.3, 8, 30, 214, 3], moon: [0], night: [0] };
+  const order = ['bamboo', 'shrine', 'workshop', 'castle', 'moon', 'night'];
+  const st = [], mo = [], sidx = [], midx = [], my = [], msw = [];
+  for (const th of order) {
+    const [n, ymax, sd] = STARS[th]; sidx.push(st.length);
+    for (let i = 0; i < n; i++) st.push([hsh(i, sd + 2) * 320 | 0, hsh(i, sd + 3) * ymax | 0, hsh(i, sd + 1) * 255 | 0, hsh(i, sd) < 0.5 ? 1 : 0]);
+    const [m, md, vy, sway, y0, y1, cyc] = MOTES[th]; midx.push(mo.length);
+    if (order.indexOf(th) < 4) for (let t = 0; t < 256; t++) {
+      const d = Math.floor(t * (y1 - y0) / 256);
+      my.push(vy > 0 ? y0 + d : y1 - d); msw.push(Math.round(sway * Math.sin(2 * Math.PI * t * cyc / 256)));
+    }
+    for (let i = 0; i < m; i++) {
+      const sp = Math.abs(vy) * (0.7 + hsh(i, md) * 0.6), span = y1 - y0;
+      // t8 (0..255 over the span) advances sp * 256 / span a frame: kept in 1/64 of a t8 step
+      mo.push([hsh(i, md + 2) * 320 | 0, Math.max(1, Math.min(255, Math.round(sp * 256 / span * 64))), hsh(i, md + 1) * 255 | 0, hsh(i, md + 3) * 255 | 0]);
+    }
+  }
+  sidx.push(st.length); midx.push(mo.length);
+  c += `const AmbStar AMB_STAR[${Math.max(1, st.length)}] = {${st.map(a => `{${a.join(',')}}`).join(',')}};\nconst u8 AMB_STAR_I[${sidx.length}] = {${sidx.join(',')}};\n`;
+  c += `const AmbMote AMB_MOTE[${Math.max(1, mo.length)}] = {${mo.map(a => `{${a.join(',')}}`).join(',')}};\nconst u8 AMB_MOTE_I[${midx.length}] = {${midx.join(',')}};\nconst u8 AMB_MY[${my.length}] = {${my.join(',')}};\nconst s8 AMB_MSW[${msw.length}] = {${msw.join(',')}};\n`;
+  h = h.replace(/#endif\n$/, '');
+  h += 'typedef struct { u16 x; u8 y, off, lng; } AmbStar;\ntypedef struct { u16 x0; u8 sp, ph, sph; } AmbMote;\nextern const AmbStar AMB_STAR[];\nextern const u8 AMB_STAR_I[];\nextern const AmbMote AMB_MOTE[];\nextern const u8 AMB_MOTE_I[];\nextern const u8 AMB_MY[];\nextern const s8 AMB_MSW[];\n#define VT_AMB_CROW (VT_MISC + 45)\n#define VT_AMB_STAR (VT_MISC + 47)\n';
+}
+fs.writeFileSync(path.join(OUT, 'gfx.c'), c); fs.writeFileSync(path.join(OUT, 'gfx.h'), h.replace(/#endif\n$/, '') + '#endif\n');
 console.log('wrote data/gfx.c', (c.length / 1024).toFixed(0), 'KB source');
 
 /* ---------------- previews: each level as the Mega Drive will show it, and the sprite sheet ---------------- */
@@ -299,7 +369,7 @@ function previewLevel(o, file) {
   for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) {
     const a = o.tmap[ty * 40 + tx] || o.map[ty * 40 + tx], a0 = o.map[ty * 40 + tx], ti = (a & 0x7FF) - VT.BG, pal = (a >> 13) & 3, hf = (a >> 11) & 1, vf = (a >> 12) & 1;
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      const px = at => { if (!at) return null; const t = (at & 0x7FF) - VT.BG, pl = (at >> 13) & 3, sy = (at >> 12) & 1 ? 7 - y : y, sx = (at >> 11) & 1 ? 7 - x : x, i = (o.tiles[t * 8 + sy] >>> ((7 - sx) * 4)) & 15; return i ? o.pals[pl][i] : null; };
+      const px = at => { if (!at) return null; const t = (at & 0x7FF) - VT.BG, pl = (at >> 13) & 3, sy = (at >> 12) & 1 ? 7 - y : y, sx = (at >> 11) & 1 ? 7 - x : x, i = (o.tiles[t * 8 + sy] >>> ((7 - sx) * 4)) & 15; return i ? o.realOf(o.pals[pl][i]) : null; };
       void ti; void pal; void hf; void vf; let idx = 0;
       const l = px(o.tmap[ty * 40 + tx]) || px(a0) || '0', c3 = mdRGB(l), p = ((ty * 8 + y) * W + tx * 8 + x) * 3; rgb[p] = c3[0]; rgb[p + 1] = c3[1]; rgb[p + 2] = c3[2];
     }

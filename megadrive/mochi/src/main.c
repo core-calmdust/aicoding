@@ -2,6 +2,7 @@
 #include "game.h"
 s16 isin(u16 a) { return (s16)(ISIN((u8)(a >> 2)) >> 6); }
 u16 hbuf_n = 999;
+u16 frame_vf;   /* vframe when this frame's work began (draw.c amb_room) */
 int main(void) {
   vdp_init();
   __asm__ volatile("move.w #0x2000, %sr");
@@ -29,6 +30,7 @@ int main(void) {
 #ifdef PROFLATE
     { extern u16 hbuf_n; hbuf_n = 0; }
 #endif
+    frame_vf = vframe;
     game_frame();
 #ifdef PROFLATE
     { extern u16 hbuf_n; extern u32 big_ram[]; u16 k, n = hbuf_n; hbuf_n = 999; if (vframe != v0) for (k = 0; k < n; k++) { u32 a = (big_ram[8800 + k] - PROFLATE_BASE) >> PROFLATE_SH; if (a < 1024) ((u16 *)(big_ram + 9048))[a]++; } }
