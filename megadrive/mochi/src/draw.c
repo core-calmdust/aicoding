@@ -43,7 +43,7 @@ static void dango_cells(u8 i, u8 show, u8 bob);
 void dango_hide(u8 i) { if (dango_bob[i] != 2) { dango_bob[i] = 2; dango_cells(i, 0, 0); } }
 /* a dango's three cells (its two and the one under it for the bob), as pa_set would write them but with the row's
    offset found once: a bob change was ~4000 cycles of the 68000 through three pa_set calls */
-static const u16 *dcell_lv;   /* LEVEL_GFX[cur_lv].dcell: 9 cell values a dango (tools/gfx.js) */
+static const u16 *dcell_lv; static const u16 *flk_lv; static u8 nflk_lv;   /* the level's flickering light slots (draw_ambient) */   /* LEVEL_GFX[cur_lv].dcell: 9 cell values a dango (tools/gfx.js) */
 static void dango_cells(u8 i, u8 show, u8 bob) {
   /* the floors and ladders share plane A with the dango (plane B is the scenery, which scrolls): a cell with both holds
      a tile of both, and a cell given back shows the floor again. 0xFFFF: a moving tile is there (update_dyn's) */
@@ -115,6 +115,7 @@ static void update_dyn(void) {
    comes into view (one now and then: the V-blank writes it). Rows 28 (the bottom row again) and 29-31 (the top row) are
    there for the up-and-down. */
 static const u16 *par_map; static s32 par_acc, par_px, par_wlo, par_whi; static s16 par_bx, par_oy8;
+static s16 par_bw, par_mw, par_olast;   /* the scenery's offset mod 320, a nearer layer's (twice it) mod 320 (draw_ambient) */
 static u8 par_q[8][2], par_nq;
 static void par_col(s32 w) {
   if (par_nq < 8) { par_q[par_nq][0] = (u8)(w & 63); par_q[par_nq][1] = (u8)(((w % 40) + 40) % 40); par_nq++; }
@@ -128,7 +129,7 @@ static void par_write(u8 p, u8 sc) {   /* plane B column p <- scenery column sc 
 }
 static void par_setup(const u16 *map) {
   s32 w;
-  par_map = map; par_acc = 0; par_px = S.P.x; par_bx = 0; par_oy8 = 0; par_nq = 0;
+  par_map = map; par_acc = 0; par_px = S.P.x; par_bx = 0; par_oy8 = 0; par_nq = 0; par_bw = par_mw = par_olast = 0;
   par_wlo = -12; par_whi = 51;
   for (w = par_wlo; w <= par_whi; w++) par_write((u8)(w & 63), (u8)(((w % 40) + 40) % 40));
 }
@@ -146,6 +147,9 @@ static void par_step(void) {
   while (par_wlo > oc) { par_wlo--; par_col(par_wlo); if (par_whi - par_wlo > 63) par_whi--; }
   while (par_whi < oc + 40) { par_whi++; par_col(par_whi); if (par_whi - par_wlo > 63) par_wlo++; }
   par_bx = (s16)-o;
+  { s16 dd = (s16)o - par_olast; par_olast = (s16)o;
+    par_bw += dd; while (par_bw >= 320) par_bw -= 320; while (par_bw < 0) par_bw += 320;
+    par_mw += dd * 2; while (par_mw >= 320) par_mw -= 320; while (par_mw < 0) par_mw += 320; }
   /* up and down: ±6 px over the screen's height, eased a pixel every other frame (in 1/8 px) */
   ty = (s16)(((s16)(S.P.y >> 8) - 112) * 7 >> 4);   /* -49..49 eighths */
   if (par_oy8 < ty - 3) par_oy8 += 4; else if (par_oy8 > ty + 3) par_oy8 -= 4;
@@ -172,7 +176,7 @@ void play_screen(u8 lv) {
   par_setup(G->map);
   vdp_fill(VR_PLANEA, 0x1000, 0); memcpy(planeA_shadow, G->tmap, sizeof planeA_shadow);
   for (y = 0; y < 28; y++) put_map_row(VR_PLANEA, 0, y, G->tmap + y * 40, 40);
-  dcell_lv = G->dcell;
+  dcell_lv = G->dcell; flk_lv = G->flk; nflk_lv = G->nflk;
   vdp_fill(VR_WINDOW, 0x100, 0);
   ov.shown = ov2.shown = 0; ov_id = ov2_id = 0; ov_vis = 0;
   conv_phase = 0xFF; blink_key = 0xFFFF;
@@ -193,6 +197,16 @@ void play_screen(u8 lv) {
     fx_at[0] = fx_attr(LIDX['8'], 0); fx_at[1] = fx_attr(LIDX['E'], 0); fx_at[2] = fx_attr(LIDX['7'], 0); fx_at[3] = fx_attr(LIDX['l'], 0);
     fx_at[6] = fx_attr(LIDX['r'], 0); fx_at[7] = fx_attr(LIDX['q'], 0);
     for (j = 0; j < LEAF_N; j++) fx_at[8 + j] = fx_attr(LIDX[(u8)lc[j]], 2); }
+  { /* draw_ambient's crows (two wing beats) and the star's cross: 8×8 tiles after the dot tiles, in the colour index the
+       letters got just above (so a plain spr_put8 draws them: spr_frame costs the 68000 several lines for two crows) */
+    static const u8 CROW[2][3] = { { 0x0C, 0x33, 0x00 }, { 0x3F, 0x0C, 0x00 } };   /* bit 5 = the leftmost of six pixels */
+    u32 t[8]; u8 w, y, x; u8 c1 = spc[LIDX['1']] & 15, c6 = spc[LIDX['6']], c7 = spc[LIDX['7']];
+    c7 = (c7 >> 4) == (c6 >> 4) ? c7 & 15 : c6 & 15; c6 &= 15;
+    for (w = 0; w < 2; w++) { for (y = 0; y < 8; y++) { u32 v = 0; if (y < 3) for (x = 0; x < 6; x++) if (CROW[w][y] & (0x20 >> x)) v |= (u32)c1 << (28 - x * 4); t[y] = v; }
+      vdp_dma_now((VT_AMB_CROW + w) * 32, t, 16); }
+    for (y = 0; y < 8; y++) t[y] = 0;
+    t[0] = t[2] = (u32)c6 << 24; t[1] = ((u32)c6 << 28) | ((u32)c7 << 24) | ((u32)c6 << 20);
+    vdp_dma_now(VT_AMB_STAR * 32, t, 16); }
   cv_init(&hud, VR_WINDOW, 0, 0, 40, 2, VT_HUD, hud_ram, 1);
   hud_reset();
   (void)row; (void)meter_tiles_pc;
@@ -648,6 +662,88 @@ static void dango_bobs(void) {
   }
   dk_last = S.frame;
 }
+/* ---- the background's life (こあ 2026-12-12「背景を結構アニメさせたり」; the browser's drawAmbient, which draws it
+   half-transparent between the scenery and the tiles). Here: the lights in the scenery flicker through two palette
+   slots of their own (tools/gfx.js FLK), and the small things are one-pixel sprites put last (the first to go when a
+   line is full): stars brightening into a cross, fireflies, falling leaves and petals, dust and embers rising, glints
+   on the waves, crows, a shooting star. Stars, glints, crows and the shooting star sit on the scenery and drift with
+   it; the motes are nearer (twice the drift). Everything comes from the frame count and ROM tables (gfx.js), no RAM. */
+static inline u16 amb_at(char ch, u8 shape) { u8 pc = spc[LIDX[(u8)ch]]; return ((u16)(pc >> 4) << 13) | (VT_MISC + shape * 15 + (pc & 15) - 1); }
+static inline u16 amb_pal(char ch) { return (u16)(spc[LIDX[(u8)ch]] >> 4) << 13; }
+static inline s16 amb_wrap(s16 x) { if (x < 0) x += 320; else if (x >= 320) x -= 320; return x; }   /* x within one width of the screen */
+/* Room for the small things? They are decoration: on a frame whose work is already near the next V-blank (line AMB_LAST of
+   224, or past the blank) they are left out, so they never make a frame late (60 fps first; they come back next frame). */
+#define AMB_LAST 180
+static u8 amb_room(void) { extern u16 frame_vf; u8 v = VDP_HV >> 8; return vframe == frame_vf && (v >= 0xE0 || v < AMB_LAST); }
+static void draw_ambient(u8 th) {
+  u16 f = (u16)S.frame; s16 oy = par_oy8 >> 3, x, y; u8 i;
+  if (!amb_room()) return;
+  /* the lights: 0.6 + 0.25 sin(f/7 + 2.1k) + 0.15 sin(f/2.9 + 5.3k), in four steps (every other frame) */
+  if (nflk_lv && !(f & 1)) for (i = 0; i < nflk_lv; i++) {
+    const u16 *q = flk_lv + i * 5;
+    s16 v = (s16)((muls16(ISIN((u8)((u16)mulu16(f, 93) >> 4) + i * 86), 25) + muls16(ISIN((u8)((u16)mulu16(f, 225) >> 4) + i * 216), 15)) >> 12);   /* ±160 */
+    u8 k = v < -80 ? 0 : v < 0 ? 1 : v < 80 ? 2 : 3;
+    if (pal_buf[q[0]] != q[1 + k]) pal_set((u8)q[0], q[1 + k]);
+  }
+  /* stars: a dot, brightening into a cross for a moment */
+  { const AmbStar *a = AMB_STAR + AMB_STAR_I[th], *e = AMB_STAR + AMB_STAR_I[th + 1];
+    if (a < e) { u16 dot = amb_at('6', 0), cross = amb_pal('6') | VT_AMB_STAR;
+      for (; a < e; a++) {
+        u16 ph = (f + a->off) & (a->lng ? 511 : 255);
+        if (ph > 30) continue;
+        x = amb_wrap((s16)a->x - par_bw); y = (s16)a->y - oy;
+        if (ph > 10 && ph < 20) spr_put8(cross, x - 1, y - 1); else spr_put8(dot, x, y);
+      } } }
+  /* motes: each theme's path (y and sway against t8, 0..255 over the span) is a ROM table (tools/gfx.js) */
+  if (th < 4) { const AmbMote *m = AMB_MOTE + AMB_MOTE_I[th], *e = AMB_MOTE + AMB_MOTE_I[th + 1];
+    const u8 *py = AMB_MY + ((u16)th << 8); const s8 *psw = AMB_MSW + ((u16)th << 8);
+    static const char COL[4][3] = { "ih", "st", "FE", "oqn" };
+    u16 at[4]; u8 k = 0, c = 0, nc = th == TH_CASTLE ? 3 : 2, leaf = th < 2;
+    if (leaf) { at[0] = amb_at(COL[th][0], 1); at[1] = amb_at(COL[th][1], 1); at[2] = amb_at(COL[th][0], 2); at[3] = amb_at(COL[th][1], 2); }
+    else { at[0] = amb_at(COL[th][0], 0); at[1] = amb_at(COL[th][1], 0); at[2] = amb_at(COL[th][nc - 1], 0); }
+    for (; m < e; m++, k++) {
+      u8 t8 = (u8)((u16)(mulu16(f, m->sp) >> 6) + m->ph), a;
+      if ((u8)(t8 - 10) > 235) continue;   /* fading in and out at the ends */
+      x = amb_wrap((s16)m->x0 + psw[(u8)(t8 + m->sph)] - par_mw); y = py[t8] - oy;
+      if (leaf) a = (k & 1) | ((u8)((f + (k << 4) + k) >> 3) & 2);   /* a leaf or petal turning over */
+      else { a = c; if (++c == nc) c = 0; }
+      spr_put8(at[a], x, y);
+    } }
+  if (th == TH_BAMBOO) {   /* fireflies wandering low among the stalks, glowing on and off */
+    static const s16 X0[5] = { 34, 98, 166, 226, 292 }, Y0F[5] = { 168, 182, 160, 192, 174 };
+    static const u16 K1[5] = { 116, 101, 89, 80, 72 }, K2[5] = { 222, 192, 168, 150, 135 }, K3[5] = { 261, 212, 179, 155, 137 };   /* 65536 / (2π · (90 + 13i), (47 + 7i), (40 + 9i)) */
+    u16 dim = amb_at('h', 0), lit = amb_at('l', 0); s16 drift = (s16)(mulu16(f, 10) >> 8) - par_mw;
+    for (i = 0; i < 5; i++) {
+      s16 on = ISIN((u8)((mulu16(f, K3[i]) >> 8) + i * 70));
+      if (on < 4900) continue;
+      x = X0[i] + (ISIN((u8)((mulu16(f, K1[i]) >> 8) + i * 41)) >> 9) + drift;   /* ±32 */
+      while (x < 0) x += 320; while (x >= 320) x -= 320;
+      y = Y0F[i] + (ISIN((u8)((mulu16(f, K2[i]) >> 8) + i * 82)) >> 11) - oy;   /* ±8 */
+      spr_put8(on > 11000 ? lit : dim, x, y);
+    }
+  } else if (th == TH_SHRINE) {   /* moonlight glinting on the waves */
+    static const s16 GX[5] = { 20, 84, 150, 214, 270 }; static const u8 GR[5] = { 3, 7, 1, 5, 8 };
+    u16 gl = amb_at('4', 1); s16 drift = (s16)(mulu16(f, 38) >> 8) - par_bw;
+    for (i = 0; i < 5; i++) {
+      s16 a = ISIN((u8)((mulu16(f, 13) >> 4) + i * 94));   /* sin(f/50 + 2.3 i) */
+      if (a < 6000) continue;
+      x = GX[i] + drift; while (x < 0) x += 320; while (x >= 320) x -= 320;
+      spr_put8(gl, x, 152 + GR[i] * 8 - oy);
+    }
+  } else if (th == TH_CASTLE) {   /* crows crossing the sky, slowly */
+    u16 pal = amb_pal('1');
+    for (i = 0; i < 2; i++) {
+      u16 w = umod32_16((u16)(mulu16(f, i ? 64 : 46) >> 8) + i * 170, 360);
+      x = amb_wrap((s16)w - 20 - par_bw); y = 34 + i * 22 + (ISIN((u8)((mulu16(f, 68) >> 8) + i * 41)) >> 12) - oy;
+      spr_put8(pal | (VT_AMB_CROW + (((f >> 3) + i) & 1)), x - 2, y - 1);
+    }
+  } else if (th == TH_MOON) {   /* a shooting star every 12 seconds, faint and short */
+    u16 sp = umod32_16(S.frame, 720);
+    if (sp < 26) { u16 h = (u16)((S.frame - sp) * 0x9E37 >> 7);
+      x = amb_wrap(120 + (s16)umod32_16(h, 160) - (s16)(sp * 3) - par_bw); y = 10 + (s16)umod32_16(h >> 8, 40) + (s16)((sp * 3) >> 1) - oy;
+      spr_frame(F_AMB_SSTAR, x - 15, y, 0); }
+  }
+}
 void draw_play(void) {
   u8 i;
   if (screen_kind != SK_PLAY) return;
@@ -656,7 +752,7 @@ void draw_play(void) {
   if (S.paused) shx = shy = spr_dx = spr_dy = 0;
   spr_begin();
   hud_sprites(); 
-  if (S.bon) { draw_bonus_sprites(); draw_hud(); draw_overlays(); spr_end(); return; }
+  if (S.bon) { draw_bonus_sprites(); draw_hud(); draw_overlays(); TM(15, draw_ambient(TH_NIGHT)); spr_end(); return; }
   update_dyn(); 
   /* dango on plane A */
   TM(9, dango_bobs());
@@ -685,5 +781,6 @@ void draw_play(void) {
   for (i = 0; i < L.nspring; i++) { Spring *s = &L.spring[i]; spr_frame(s->hit ? F_SPRING1 : F_SPRING0, s->x, s->y, 0); if (s->hit) s->hit--; });
   draw_hud(); 
   draw_overlays(); 
+  TM(15, draw_ambient(DEF->theme));
   spr_end(); 
 }
