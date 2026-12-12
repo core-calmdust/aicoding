@@ -7,7 +7,8 @@
    The package designs are this site's own (no console maker's marks): every console gets a BITBOX "series" trade dress
    (8-BIT / 16-BIT / 24-BIT bands, the BITBOX cube) and its own cartridge shell (fc / md / aes, drawn in SVG here).
    The shells follow the real cartridges' outlines and the packages the period's formats (こあ 2026-12-12「FC,GENとも
-   ファミコン、メガドラのカセットと形状は同じに」「外箱も当時の感じを」): FC / NES a printed card box (paper grain, a
+   ファミコン、メガドラのカセットと形状は同じに」「外箱も当時の感じを」「メガドラはこういう感じのカセット」＝日本の
+   メガドライブのカセットの写真): FC / NES a printed card box (paper grain, a
    little faded, worn edges), MD / GEN a plastic case with the printed sleeve under clear film.
    Search + sort are built in and show by themselves once the catalogue is big enough (TOOLS_MIN; ?tools=1 forces them).
    app.js calls RetroPortal.init(api) on the lobby and RetroPortal.render() when the language changes.            */
@@ -86,49 +87,61 @@ function cartSVG(g) {
   const shade = `<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
     <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".62"/><stop offset=".42" stop-color="#000" stop-opacity="0"/></linearGradient>`;
   if (S.cart === 'fc') {
-    // the 8-bit shell, front view, to the real proportions (≈ 108 × 71 mm): a wide body with chamfered top corners, the
-    // narrower edge-connector tab below it, a raised frame and the label sticker over most of the face. No maker marks.
-    const body = 'M8 0H192L200 8V112Q200 114.5 197.5 114.5H186.5V128Q186.5 131 183.5 131H16.5Q13.5 131 13.5 128V114.5H2.5Q0 114.5 0 112V8Z';
-    const L = { x: 13.8, y: 12.4, w: 172.4, h: 86.4 };
-    return `<svg class="cart k-fc" viewBox="0 0 200 131" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.6"/></clipPath></defs>
+    // the 8-bit shell, front view, to the real proportions (≈ 108 × 69 mm; こあ 2026-12-12 の写真): a thin rim along the top
+    // (its two little slots show on the top face), a raised frame running round the face with the label sticker sunk inside
+    // it, a band under the frame and the narrower edge-connector tab stepping in at the foot. No maker marks.
+    const L = { x: 14.6, y: 14, w: 170.4, h: 83 };
+    const body = 'M4 0H196Q200 0 200 4V113Q200 114.7 198.3 114.7H186.2V126.4Q186.2 128 184.6 128H15.4Q13.8 128 13.8 126.4V114.7H1.7Q0 114.7 0 113V4Q0 0 4 0Z';
+    return `<svg class="cart k-fc" viewBox="0 0 200 128" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.4"/></clipPath></defs>
       <path d="${body}" fill="${col}"/><path d="${body}" fill="url(#${id}s)"/>
-      <path d="M8.6 1.2H191.4L198.8 8.6V112" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>
-      <path d="M1.2 8.6V112.6" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1"/>
-      <path d="M13.5 114.5H186.5" stroke="#000" stroke-opacity=".18" stroke-width="1"/><path d="M14.6 115.6H185.4" stroke="#fff" stroke-opacity=".3" stroke-width=".7"/>
-      <path d="M13.5 114.5V128Q13.5 131 16.5 131H183.5Q186.5 131 186.5 128V114.5" fill="#000" fill-opacity=".07"/>
-      <rect x="8.3" y="7.7" width="183.4" height="94.6" rx="3.4" fill="#000" fill-opacity=".13"/><rect x="8.9" y="8.3" width="182.2" height="93.4" rx="3" fill="${col}"/>
-      <rect x="8.9" y="8.3" width="182.2" height="93.4" rx="3" fill="url(#${id}s)" opacity=".7"/>
+      <path d="M4 0H196Q200 0 200 4V4.8H0V4Q0 0 4 0Z" fill="#fff" fill-opacity=".35"/>
+      <rect x="22" y=".9" width="11" height="2.6" rx=".7" fill="#000" fill-opacity=".35"/><rect x="167" y=".9" width="11" height="2.6" rx=".7" fill="#000" fill-opacity=".35"/>
+      <path d="M0 4.8H200" stroke="#000" stroke-opacity=".16" stroke-width=".8"/>
+      <rect x="4.8" y="5.6" width="190.4" height="101.2" rx="2.2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>
+      <rect x="5.6" y="6.4" width="189.6" height="100.6" rx="2" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="1"/>
+      <rect x="9.6" y="10.4" width="180.8" height="92.4" rx="1.8" fill="#000" fill-opacity=".05"/>
+      <path d="M9.6 102.8V12.2Q9.6 10.4 11.4 10.4H188.6" fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".9"/>
+      <path d="M190.4 12.2V101Q190.4 102.8 188.6 102.8H11.4" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".9"/>
+      <path d="M0 107.6H200" stroke="#000" stroke-opacity=".14" stroke-width=".8"/><path d="M0 108.5H200" stroke="#fff" stroke-opacity=".3" stroke-width=".6"/>
+      <path d="M1 5.6V113" stroke="#fff" stroke-opacity=".3" stroke-width="1"/><path d="M199 5.6V113" stroke="#000" stroke-opacity=".16" stroke-width="1"/>
+      <path d="M13.8 114.7H186.2" stroke="#000" stroke-opacity=".22" stroke-width="1"/><path d="M13.8 114.7V126.4Q13.8 128 15.4 128H184.6Q186.2 128 186.2 126.4V114.7" fill="#000" fill-opacity=".08"/>
       <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff"/>${art(g, L.x, L.y, L.w, L.h)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="url(#${id}t)"/>
-        <image href="${logo}" x="44" y="13.5" width="112" height="43"/>
-        <rect x="${L.x}" y="89" width="${L.w}" height="9.8" fill="#f4ecd9"/><path d="M${L.x} 89H40L36 98.8H${L.x}Z" fill="${ink}"/>
-        <path d="M44 91.2H${(L.x + L.w - 40).toFixed(1)}M46 93.9H${(L.x + L.w - 42).toFixed(1)}M48 96.6H${(L.x + L.w - 44).toFixed(1)}" stroke="${ink}" stroke-opacity=".55" stroke-width=".9"/>
-        <text x="25.5" y="96.2" text-anchor="middle" class="lb b" fill="#fff">${S.bits}-BIT</text><text x="${(L.x + L.w - 3).toFixed(1)}" y="96.2" text-anchor="end" class="lb" fill="#3a3024">${esc(g.code)}</text>
+        <image href="${logo}" x="46" y="${L.y + 1.5}" width="108" height="41.2"/>
+        <rect x="${L.x}" y="${L.y + L.h - 9.6}" width="${L.w}" height="9.6" fill="#f4ecd9"/><path d="M${L.x} ${L.y + L.h - 9.6}H${L.x + 26}L${L.x + 22} ${L.y + L.h}H${L.x}Z" fill="${ink}"/>
+        <path d="M${L.x + 30} ${L.y + L.h - 7.4}H${L.x + L.w - 40}M${L.x + 32} ${L.y + L.h - 4.8}H${L.x + L.w - 42}M${L.x + 34} ${L.y + L.h - 2.2}H${L.x + L.w - 44}" stroke="${ink}" stroke-opacity=".55" stroke-width=".9"/>
+        <text x="${L.x + 11.5}" y="${L.y + L.h - 2.6}" text-anchor="middle" class="lb b" fill="#fff">${S.bits}-BIT</text><text x="${L.x + L.w - 3}" y="${L.y + L.h - 2.6}" text-anchor="end" class="lb" fill="#3a3024">${esc(g.code)}</text>
         <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff8e6" fill-opacity=".06"/></g>
-      <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.6" fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".8"/>
-      <text x="100" y="109.6" text-anchor="middle" class="emb s" fill="#000" fill-opacity=".14">BITBOX</text></svg>`;
+      <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.4" fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".7"/>
+      <text x="100" y="112.6" text-anchor="middle" class="emb s" fill="#000" fill-opacity=".12">BITBOX</text></svg>`;
   }
   if (S.cart === 'md') {
-    // the 16-bit shell, front view, to the real outline: straight sides rising into wide rounded shoulders, a moulded
-    // panel at the top, the label below it, grip ribs on both sides, the lock notch in the left edge and the lip at the foot.
-    const body = 'M4 150V138H8.5V129H4V72C4 30 28 6 66 6H134C172 6 196 30 196 72V150Q196 152 194 152H190.5L188.5 156H11.5L9.5 152H6Q4 152 4 150Z';
-    const L = { x: 30, y: 58, w: 140, h: 88 };
-    const grip = (x) => [0, 1, 2, 3].map((i) => `<rect x="${x}" y="${96 + i * 8}" width="15" height="3.6" rx="1.8" fill="#000" fill-opacity=".55"/><path d="M${x + 1.5} ${100.3 + i * 8}H${x + 13.5}" stroke="#fff" stroke-opacity=".13" stroke-width=".8"/>`).join('');
-    return `<svg class="cart k-md" viewBox="0 0 200 156" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="2.4"/></clipPath>
+    // the 16-bit shell as sold in Japan, front view (こあ 2026-12-12 の写真): a black body a little wider than tall, the
+    // label wrapping over the top edge and covering most of the face, a plain black band at the foot, and the ribbed grips
+    // standing out on both sides, each split by the lock notch. No maker marks.
+    const L = { x: 25, y: 0, w: 151, h: 112.8 };
+    const grip = (x0, x1, out) => {   // out: the side the ribs face (-1 left, 1 right)
+      const rx = out < 0 ? x0 : x1, r = 6;
+      const seg = (y0, y1) => out < 0
+        ? `M${x1} ${y0}H${x0 + r}Q${x0} ${y0} ${x0} ${y0 + r}V${y1 - r}Q${x0} ${y1} ${x0 + r} ${y1}H${x1}Z`
+        : `M${x0} ${y0}H${x1 - r}Q${x1} ${y0} ${x1} ${y0 + r}V${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}H${x0}Z`;
+      const ribs = (y0, y1) => { let d = ''; for (let y = y0 + 7; y < y1 - 6; y += 2.6) d += `M${rx} ${y.toFixed(1)}h${-out * 3.4}`; return `<path d="${d}" stroke="#000" stroke-opacity=".75" stroke-width="1.1"/>`; };
+      return `<path d="${seg(2.7, 73.8)}" fill="#1b1b20"/><path d="${seg(81.9, 126.2)}" fill="#1b1b20"/>${ribs(2.7, 73.8)}${ribs(81.9, 126.2)}
+        <path d="M${(x0 + x1) / 2} 4.5V72M${(x0 + x1) / 2} 83.6V124.5" stroke="#fff" stroke-opacity=".08" stroke-width="2"/>`;
+    };
+    return `<svg class="cart k-md" viewBox="0 0 200 130" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><path d="M${L.x} 0H${L.x + L.w}V${L.h - 4}Q${L.x + L.w} ${L.h} ${L.x + L.w - 4} ${L.h}H${L.x + 4}Q${L.x} ${L.h} ${L.x} ${L.h - 4}Z"/></clipPath>
       <linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fd0ff"/><stop offset=".5" stop-color="${S.color}"/><stop offset="1" stop-color="#173c8a"/></linearGradient>
       <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#d6e6ff"/><stop offset=".52" stop-color="#4a8cff"/><stop offset="1" stop-color="#d9ecff"/></linearGradient></defs>
-      <path d="${body}" fill="${col}"/><path d="${body}" fill="url(#${id}s)"/>
-      <path d="M5.4 70C5.4 31 29 7.4 66 7.4H134C171 7.4 194.6 31 194.6 70" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.2"/>
-      <path d="M52 14H148Q156 14 158 22L163.4 45Q164.4 50 159.4 50H40.6Q35.6 50 36.6 45L42 22Q44 14 52 14Z" fill="#000" fill-opacity=".38"/>
-      <path d="M38 49.2H162" stroke="#fff" stroke-opacity=".14" stroke-width="1"/>
-      <text x="100" y="34" text-anchor="middle" class="emb" fill="#fff" fill-opacity=".16">BITBOX</text>
-      <text x="100" y="44.5" text-anchor="middle" class="emb s" fill="#fff" fill-opacity=".12">16-BIT</text>
-      <rect x="${L.x - 2.5}" y="${L.y - 2.5}" width="${L.w + 5}" height="${L.h + 5}" rx="4" fill="#000" fill-opacity=".45"/>
-      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, L.y + 13, L.w, L.h - 13)}<rect x="${L.x}" y="${L.y + 13}" width="${L.w}" height="${L.h - 13}" fill="url(#${id}t)"/>
-        <rect x="${L.x}" y="${L.y}" width="${L.w}" height="13" fill="#0b0b10"/><rect x="${L.x}" y="${L.y + 10.4}" width="${L.w}" height="2.6" fill="url(#${id}c)"/>
-        <text x="${L.x + 6}" y="${L.y + 8.8}" class="lb b" fill="url(#${id}m)">${S.bits}-BIT</text><text x="${L.x + L.w - 5}" y="${L.y + 8}" text-anchor="end" class="lb" fill="#9aa">${esc(g.code)}</text>
-        <image href="${logo}" x="${L.x + 14}" y="${L.y + 14}" width="${L.w - 28}" height="${((L.w - 28) * 420 / 1100).toFixed(1)}"/></g>
-      ${grip(9)}${grip(176)}
-      <path d="M11.5 152H188.5" stroke="#000" stroke-opacity=".5" stroke-width="1"/></svg>`;
+      ${grip(1, 16, -1)}${grip(184, 199, 1)}
+      <rect x="13.4" y="0" width="173.2" height="129" rx="3" fill="${col}"/><rect x="13.4" y="0" width="173.2" height="129" rx="3" fill="url(#${id}s)"/>
+      <path d="M14.6 127.8H185.4" stroke="#000" stroke-opacity=".5" stroke-width="1"/>
+      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="0" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, 0, L.w, L.h - 15)}<rect x="${L.x}" y="0" width="${L.w}" height="${L.h - 15}" fill="url(#${id}t)"/>
+        <image href="${logo}" x="${L.x + 15}" y="4" width="${L.w - 30}" height="${((L.w - 30) * 420 / 1100).toFixed(1)}"/>
+        <rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="15" fill="#0b0b10"/><rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="2.4" fill="url(#${id}c)"/>
+        <text x="${L.x + 6}" y="${L.h - 4.2}" class="lb b" fill="url(#${id}m)">${S.bits}-BIT</text>
+        <g transform="translate(${L.x + L.w / 2 - 15} ${L.h - 10.6}) scale(.27)">${CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '')}</g><text x="${L.x + L.w / 2 - 7.6}" y="${L.h - 4.6}" class="lb" fill="#fff">BITBOX</text>
+        <text x="${L.x + L.w - 5}" y="${L.h - 4.6}" text-anchor="end" class="lb" fill="#9aa">${esc(g.code)}</text></g>
+      <path d="M${L.x} ${L.h - 4}Q${L.x} ${L.h} ${L.x + 4} ${L.h}H${L.x + L.w - 4}Q${L.x + L.w} ${L.h} ${L.x + L.w} ${L.h - 4}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/>
+      <path d="M14 1H186" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/></svg>`;
   }
   // aes: the big long shell
   const body = 'M10 8H250Q256 8 256 14V146Q256 152 250 152H10Q4 152 4 146V14Q4 8 10 8Z';
