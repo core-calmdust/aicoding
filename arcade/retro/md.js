@@ -26,7 +26,10 @@
       stride: 320, fps: x.md_fps_x1000() / 1000, aspect: 1,   // the Mega Drive's H40 pixel is about square on a TV
       pads: [0, 0],
       setButtons(p, m) { this.pads[p] = m; },
-      runFrame() { x.md_set_input(0, this.pads[0]); x.md_set_input(1, this.pads[1]); x.md_run_frame(); },
+      // skip (run-ahead, see app.js frameStep): 1 = the picture will not be shown (only the sprite pass runs, for the
+      // flags the game can read), 2 = the sound will be thrown away (only the YM timers run). The frame the game plays
+      // is the same either way; the shown picture and the played sound are bit-identical to a full frame.
+      runFrame(skip) { x.md_set_input(0, this.pads[0]); x.md_set_input(1, this.pads[1]); x.md_set_skip(skip | 0); x.md_run_frame(); },
       // RGBA bytes of the visible picture, rows of `stride` pixels
       frame() { return new Uint8ClampedArray(mem(), x.md_framebuffer(), 320 * x.md_height() * 4); },
       // interleaved int16 stereo at `rate`
@@ -36,8 +39,10 @@
       getSram() { const n = x.md_sram_size(); return n ? new Uint8Array(mem(), x.md_sram(), n).slice() : null; },
       setSram(b) { const n = Math.min(x.md_sram_size(), b.length); if (n) new Uint8Array(mem(), x.md_sram(), n).set(b.subarray(0, n)); },
       sramDirty() { return !!x.md_sram_dirty(); },
-      snap() { const p = x.md_state_buffer(), n = x.md_state_save(p); return new Uint8Array(mem(), p, n).slice(); },
-      unsnap(b) { const p = x.md_state_buffer(); new Uint8Array(mem(), p, b.length).set(b); x.md_state_load(p, b.length); },
+      // run-ahead's snapshot stays in the core's own buffer (no 200 KB copy and garbage every frame); snap → unsnap
+      // pairs never interleave with saveState/loadState (both are synchronous)
+      snap() { return x.md_state_save(x.md_state_buffer()); },
+      unsnap(n) { x.md_state_load(x.md_state_buffer(), n); },
       saveState() { const p = x.md_state_buffer(), n = x.md_state_save(p); return b64(new Uint8Array(mem(), p, n)); },
       loadState(s) {
         const b = unb64(s); if (b.length !== x.md_state_size()) return false;
