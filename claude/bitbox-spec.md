@@ -1,6 +1,6 @@
 # BITBOX ARCADE（bitbox/）仕様
 
-BETA（2026-12-12 こあ「BITBOXはBETAにしてNeoRetro Arcadesの一番先頭に」：トップでは開発室から NEORETRO ARCADES の先頭へ移した。BITBOX CONSOLE〈arcade/retro/〉は開発室の ALPHA のまま）。3Dで描いたアーケード筐体に、ワンスクリーン（スクロールしない）の8bit風ゲームを1本ずつ入れていく。
+BETA（2026-12-12 こあ「BITBOXはBETAにしてNeoRetro Arcadesの一番先頭に」：トップでは開発室から NEORETRO ARCADES の先頭へ移した。同日 BITBOX CONSOLE〈arcade/retro/〉も BETA にして ARCADE の次へ。トップの紹介文は「架空のアーケードプラットフォーム」を軸に）。3Dで描いたアーケード筐体に、ワンスクリーン（スクロールしない）の8bit風ゲームを1本ずつ入れていく。
 品質の基準：触ってすぐ気持ちよく、理不尽がなく、曲が耳に残ること。妥協したものは収録しない。
 
 ## 0. 方針（ユーザー決定 2026-12-10）
