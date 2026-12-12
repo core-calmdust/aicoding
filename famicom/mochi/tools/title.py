@@ -1,5 +1,5 @@
-# PETTANTAN! (Famicom): the title screen (Japanese / English logo) and the stage intros, from the arcade's
-# drawAttract / logo / drawIntro, laid out for 256 x 240.
+# PETTANTAN! (Famicom): the title screen (Japanese / English logo) and THE END, from the arcade's drawAttract /
+# logo, laid out for 256 x 240.
 import numpy as np
 from screens import Pic, Screen, JP
 from story import stars
@@ -57,56 +57,7 @@ def title_screen(ja):
     # the logo's blocks: palette 0; the moon's: 1
     return S
 
-QUOTES = ['THE TANUKI OWE ME.|TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBTS.', 'POUND THEM FLAT IF YOU MUST.', 'THE ONI NEVER PAY. MAKE THEM.', 'COME HOME, LITTLE COLLECTOR.']
-QUOTES_JA = ['たぬきどもの借りだ。|根こそぎ取れ。', '神とて借りは返すものよ。', '払わぬなら、|餅のようについてしまえ。', '鬼は決して払わぬ。払わせろ。', '帰ってこい、|小さな取り立て人よ。']
-ROUND_EN = 'ROUND #: THE INTEREST|HAS GROWN.'
-ROUND_JA = '#周目：利息がふくらんだぞ。'
-NAMES = ['BAMBOO GROVE', 'SHRINE STEPS', 'MOCHI WORKSHOP', 'CASTLE ROOFS', 'MOON PALACE']
-# P0 white / pink text, P1 font (yellow letters, white digits) + grey, P2 the big yellow STAGE n
-INTRO_PALS = [[0x0F, 0x30, 0x26, 0x10], [0x0F, 0x10, 0x30, 0x27], [0x0F, 0x27, 0x37, 0x38], [0x0F, 0x30, 0x26, 0x10]]
-INTRO_ROUND_ROW = 8      # ROUND n (font, by the ROM, rounds 2+)
-
-def intro_screen(stage, ja, rnd):
-    """rnd: the 'round 2+' version of stage 1's quote (the round number is written by the ROM in the # cell)"""
-    S = Screen('intro%d%s_%s' % (stage, 'r' if rnd else '', 'ja' if ja else 'en'), INTRO_PALS, font=True)
-    p = Pic('0')
-    S.base = [p.c]
-    t = S.tx
-    t.text('STAGE %d' % (stage + 1), 128, 80, 'm', 2, 'c'); S.tx_mask[80:94, :] = True
-    t.text(NAMES[stage], 128, 104, '7', 1, 'c'); S.tx_mask[104:112, :] = True
-    S.reveal.append((20, 10, 0, 32, 2)); S.reveal.append((20, 13, 0, 32, 1))
-    q = (ROUND_JA if ja else ROUND_EN) if rnd else (QUOTES_JA if ja else QUOTES)[stage]
-    lines = q.split('|')
-    S.digit = None
-    for li, ln in enumerate(lines):
-        if ja:
-            w = sum(16 if ord(ch) >= 128 or ch == '#' else 8 for ch in ln); x = (128 - w // 2) // 8 * 8; y = (16 + li * 2) * 8
-            for ch in ln:
-                if ch == '#': S.digit = (y // 8, x // 8, 2); x += 16; continue
-                if ord(ch) >= 128: t.jglyph(ch, x, y, 'p'); x += 16
-                else: t.text(ch, x, y + 4, 'p'); x += 8
-            S.tx_mask[y:y + 16, :] = True; S.reveal.append((50, y // 8, 0, 32, 2))
-        else:
-            w = len(ln) * 8; x = (128 - w // 2) // 8 * 8; y = (16 + li * 2) * 8
-            for ch in ln:
-                if ch == '#': S.digit = (y // 8, x // 8, 1); x += 8; continue
-                t.text(ch, x, y, 'p'); x += 8
-            S.tx_mask[y:y + 8, :] = True; S.reveal.append((50, y // 8, 0, 32, 1))
-    sig = '― 餅大王' if ja else '- MOCHI KING'
-    if ja:
-        x = 240 - 16 * 4 - 8; y = 21 * 8
-        for ch in sig:
-            if ch == ' ': x += 8; continue
-            t.jglyph(ch, x, y, '8'); x += 16
-        S.tx_mask[y:y + 16, :] = True; S.reveal.append((50, 21, 0, 32, 2))
-    else:
-        t.text(sig, 240, 21 * 8, '8', 1, 'r'); S.tx_mask[168:176, :] = True; S.reveal.append((50, 21, 0, 32, 1))
-    if rnd and ja:   # the full-width digits the ROM puts in the # cell
-        S.digits = []
-        for d in '０１２３４５６７８９':
-            q2 = Pic('0'); q2.jglyph(d, 0, 0, 'p'); S.digits.append(q2.c[:16, :16].copy())
-    for bx in range(16): S.attr_force[(bx, INTRO_ROUND_ROW // 2)] = 1
-    return S
+# (the stage intros: tools/card.py)
 
 # THE END (EASY, after its one round): the moon, Pyon cheering, THANK YOU FOR PLAYING!, the score (ROM, font)
 END_PALS = [[0x0F, 0x30, 0x27, 0x37], [0x0F, 0x10, 0x30, 0x28], [0x0F, 0x26, 0x30, 0x16], [0x0F, 0x2C, 0x30, 0x2C]]

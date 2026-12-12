@@ -336,7 +336,7 @@ pi_reveal:
   beq @due
   bcs @r
 @due:
-  ; room? w * h + 3 * h
+  ; room? (w + VB_ENTRY) * h: each row is an entry
   ldy #4
   lda (pic_ptr),y
   sta t2                  ; w
@@ -344,21 +344,15 @@ pi_reveal:
   lda (pic_ptr),y
   sta t3                  ; h
   lda t2
+  bmi @col
   clc
-  adc #3
+  adc #VB_ENTRY
   ldy t3
   jsr mul8
   jsr vb_free
   cmp m_p
   bcc @r
-  ldy #2
-  lda (pic_ptr),y
-  sta ptr+1
-  iny
-  lda (pic_ptr),y
-  sta ptr
-  lda #6
-  jsr pic_skip
+  jsr @addr
 @row:
   lda t2
   ldy #0
@@ -380,6 +374,7 @@ pi_reveal:
   inc ptr+1
 : dec t3
   bne @row
+@next:
   lda pic_ptr
   sta pic_rv
   lda pic_ptr+1
@@ -388,6 +383,37 @@ pi_reveal:
   jmp pi_reveal
 @r:
   rts
+@addr:                    ; ptr = the entry's PPU address; past its header
+  ldy #2
+  lda (pic_ptr),y
+  sta ptr+1
+  iny
+  lda (pic_ptr),y
+  sta ptr
+  lda #6
+  jmp pic_skip
+@col:                     ; w = $81: one column of h tiles, written downwards (the stage intro's scroll)
+  lda t3
+  clc
+  adc #VB_ENTRY
+  sta m_p
+  jsr vb_free
+  cmp m_p
+  bcc @r
+  jsr @addr
+  lda t3
+  ldy #$80
+  jsr vb_open
+  ldy #0
+: lda (pic_ptr),y
+  sta vbuf,x
+  inx
+  iny
+  cpy t3
+  bne :-
+  lda t3
+  jsr pic_skip
+  jmp @next
 
 ; pic_reveal_all: every entry now (t = the typing's end)
 pic_to_full:

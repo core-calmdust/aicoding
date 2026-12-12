@@ -30,6 +30,7 @@ ppu_mask:  .res 1
 scroll_x:  .res 1
 scroll_y:  .res 1
 vb_len:    .res 1      ; bytes used in vbuf
+vb_cost:   .res 1      ; its time in vblank (core.s vb_open)
 pal_dirty: .res 1
 vb_t:      .res 1
 oam_i:     .res 1      ; next free OAM byte
