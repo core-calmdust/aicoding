@@ -8,13 +8,13 @@
 //   1. the beacon's floor (or a boss's arena floor) is reached from the start;
 //   2. from every place reached, the beacon is still reachable (no pit he can fall into and never get out of);
 //   3. every gem, heart and pouch can be picked up on a path that still reaches the beacon.
-//   node tools/bitbox-flare-check.js [stage numbers, from 1]
+//   node tools/bitbox-flare-check.js [stage numbers, from 1] [tut]   (tut: the tutorial's lessons too; alone: only them)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const sb = { window: {}, console, Math };
 sb.window = sb; vm.createContext(sb);
 for (const f of ['physics.js', 'stages.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../bitbox/games/flare', f), 'utf8'), sb, { filename: f });
 const Ph = sb.FlarePhys, STAGES = sb.FlareStages, CH = sb.FlareChunks, T = Ph.T, TS = 8;
-const want = process.argv.slice(2).map(Number);
+const args = process.argv.slice(2), tut = args.includes('tut'), want = args.filter(a => a !== 'tut').map(Number);
 let bad = 0;
 
 function simulate(L, P0, plan, maxF) {
@@ -32,8 +32,8 @@ function simulate(L, P0, plan, maxF) {
 }
 const key = P => Math.round(P.x) + ',' + Math.round(P.y);
 
-function check(si) {
-  const def = STAGES[si], L = Ph.makeLevel(def, CH), L2 = Ph.makeLevel(def, CH);
+function check(def) {
+  const L = Ph.makeLevel(def, CH), L2 = Ph.makeLevel(def, CH);
   for (let i = 0; i < L.g.length; i++) if (L.g[i] === T.WEB || L.g[i] === T.CRUMB) L.g[i] = T.E;
   const where = r => { let n = 0; for (const id of def.chunks) { const h = (CH[id.replace('~', '')] || []).length; if (r < n + h) return id + ':' + (r - n); n += h; } return '?'; };
   const A = explore(L, null), B = explore(L2, [...A.nodes.values()].map(n => n.P));
@@ -111,5 +111,6 @@ function finish(def, L, A, B, where) {
   if (miss.length) { bad++; console.log(`${def.name}: ${miss.length} pick-ups out of reach: ${miss.map(t => t.k + '@' + t.c + ',' + t.r + '(' + where(t.r) + ')').join(' ')}`); }
   console.log(`${def.name}: ok — ${nodes.size} places, beacon reached, ${picks.length - miss.length}/${picks.length} pick-ups${traps.length ? '' : ', no traps'}`);
 }
-STAGES.forEach((s, i) => { if (!want.length || want.includes(i + 1)) check(i); });
+STAGES.forEach((s, i) => { if (want.includes(i + 1) || !want.length && !(tut && args.length === 1)) check(s); });
+if (tut) sb.FlareTutorial.forEach((s, i) => check(Object.assign({}, s, { name: 'TUTORIAL ' + (i + 1) })));
 process.exit(bad ? 1 : 0);

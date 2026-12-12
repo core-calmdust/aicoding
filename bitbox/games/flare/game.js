@@ -9,7 +9,7 @@
 (function () {
 'use strict';
 const { D, IN, rng } = BB;
-const Ph = window.FlarePhys, STAGES = window.FlareStages, CHUNKS = window.FlareChunks, SPR = window.FlareSprites;
+const Ph = window.FlarePhys, STAGES = window.FlareStages, TUT = window.FlareTutorial || [], CHUNKS = window.FlareChunks, SPR = window.FlareSprites;
 const T = Ph.T, K = Ph.K, TS = 8;
 const SW = 240, SH = 320, FY = 16, FH = 292;   // the field: under the 16px HUD, over the 12px bar
 BB.defSprites(SPR);
@@ -151,13 +151,14 @@ const G = {
   S: null, L: null, terr: null, memo: null, dark: null, bakedFor: null,
 
   boot() { this.S = this.attractState(); },
-  def() { return STAGES[this.S.stage]; },
+  def() { const S = this.S; return S.tut ? TUT[S.tut.i] : STAGES[S.stage]; },
+  tutNote: 'flNote',
   attractState() { return { mode: 'title', t: 0 }; },
   boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
   scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'FLT', s: 50000 }, { n: 'GLM', s: 40000 }, { n: 'DIV', s: 30000 }, { n: 'LMP', s: 25000 }, { n: 'ABY', s: 20000 }, { n: 'EMB', s: 15000 }, { n: 'WCK', s: 10000 }, { n: 'BAT', s: 7000 }, { n: 'BIT', s: 4000 }, { n: 'BOX', s: 2000 }]; },
   hi(gm) { return this.scores(gm)[0].s; },
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(3, 2 + Math.floor(n / 4)); },
-  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, sel: g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, sel: fresh ? 3 : g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
@@ -179,6 +180,7 @@ const G = {
     this.lavaLights();
     this.resetPlayer();
     this.bake();
+    if (S.tut) { S.hearts = HEARTS0; S.beaconT = 0; S.tut.retry = 0; S.mode = 'ready'; S.t = 0; Chip.stop(); if (this.onTut) this.onTut(); return; }
     S.mode = 'intro'; S.t = 0;
     Chip.stop(); Chip.play('start');
   },
@@ -276,7 +278,9 @@ const G = {
     if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.def().music); this.stepFx(); this.mark(); if (S.t > 50) { S.mode = 'play'; S.t = 0; } return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
+    if (S.mode === 'tutdone') { this.stepFx(); if (S.t === 20) Chip.play('clear'); if (S.t > 260 || (S.t > 60 && (IN.p('a') || IN.p('st')))) this.endTutorial(true); return; }
     this.stepPlay();
+    if (S.tut) this.stepTut();
   },
   stepPlay() {
     const S = this.S, L = this.L, P = S.P;
@@ -310,7 +314,7 @@ const G = {
     if (want > S.cam) S.cam = Math.min(want, S.cam + Math.max(1, (want - S.cam) * 0.25));
     if (this.bossCam) this.bossCam();
     if (S.cam > S.camMax + 8) { S.camMax = S.cam; S.idle = 0; } else S.idle++;
-    if (S.idle === IDLE_T || (S.idle > IDLE_T && (S.idle - IDLE_T) % 600 === 0)) this.stir();
+    if (!S.tut && S.idle === IDLE_T || (!S.tut && S.idle > IDLE_T && (S.idle - IDLE_T) % 600 === 0)) this.stir();
     // pick-ups
     this.takeThings();
     // hazards
@@ -396,6 +400,7 @@ const G = {
     if (S.t > 30) { P.vy = Math.min(4, P.vy + 0.18); P.y += P.vy; }
     if (S.t === 40) Chip.play('miss');
     this.stepFx();
+    if (S.tut && S.t > 120) { this.loadStage(true); return; }
     if (S.t > 190) {
       if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.stop(); Chip.play('cont'); }
       else { S.mode = 'gameover'; S.t = 0; Chip.play('over'); }
@@ -448,7 +453,7 @@ const G = {
     if (L.things.some(t => t.k === 'crystal')) { S.glow = S.glow || {}; L.things.forEach((t, i) => { if (t.k !== 'crystal') return; if (this.litBy(t.x, t.y - 4, lights, false)) S.glow[i] = 420; else if (S.glow[i] > 0) S.glow[i]--; }); }
   },
   lightLantern(i) {
-    const S = this.S, t = this.L.things[i]; S.lit[i] = 1; S.litN++;
+    const S = this.S, t = this.L.things[i]; S.lit[i] = 1; S.litN++; if (S.tut) S.tut.lantern = 1;
     this.addScore(PTS.lantern, t.x, t.y - 22, 'm'); Chip.sfx('lantern'); this.sparkle(t.x, t.y - 6, 10);
     if (S.litN === S.lanterns && S.lanterns > 1) { S.pops.push({ x: 120, y: t.y - 40, t: 100, n: 'ALL LANTERNS LIT!', c: 'l' }); }
   },
@@ -576,6 +581,7 @@ const G = {
   },
   kill(e, how, lights) {
     const S = this.S;
+    if (S.tut) { if (how === 'stomp') S.tut.stomp = 1; else if (how === 'flare') S.tut.burn = 1; }
     if (how === 'stomp') S.chain++;
     else if (!S.P.gnd) S.chain++;
     // a foe taken in the dark (lit only by GLIM, or not at all) is worth double
@@ -591,6 +597,7 @@ const G = {
   },
   reachBeacon() {
     const S = this.S; if (S.mode !== 'play') return;
+    if (S.tut) { if (!S.beaconT) { S.beaconT = 1; Chip.sfx('beacon'); } S.tut.beacon = 1; return; }
     S.mode = 'clear'; S.t = 0; S.beaconT = 1; Chip.stop(); Chip.sfx('beacon');
     S.bonus = { lan: S.litN, of: S.lanterns, all: S.litN === S.lanterns && S.lanterns > 0, flares: S.flares };
   },
@@ -636,12 +643,54 @@ const G = {
     }
   },
 
+  /* ---- the tutorial: short shafts, one thing each (stages.js TUT); the line comes from the hall's words ---- */
+  startTutorial() {
+    this.S = { mode: 'ready', t: 0, stage: 0, score: 0, hearts: HEARTS0, maxF: FL.MAX0, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, depth0: 0, tut: { i: 0, ok: 0 } };
+    this.loadStage(true);
+  },
+  tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
+  tutLines() {   // the line set in the arcade font, when every letter is in it (else the hall shows it under the screen)
+    const S = this.S; if (!S || !S.tut) return null;
+    const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
+    const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
+    const u = sub(t).replace(/[‘’]/g, "'").toUpperCase();
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const l = []; let cur = '';
+    for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 27 && cur) { l.push(cur); cur = w; } else cur = n; }
+    if (cur) l.push(cur);
+    return l.length > 4 ? null : { l };
+  },
+  drawTutCap() {
+    const S = this.S, TL = this.tutLines(); if (!TL || S.mode === 'tutdone') return;
+    const g = D.g, h = TL.l.length * 10 + 8, w = Math.min(232, Math.max(...TL.l.map(s => D.tw(s))) + 16), x = 120 - (w >> 1), y = FY + 4;
+    g.globalAlpha = 0.85; D.rect(x, y, w, h, '0'); g.globalAlpha = 1;
+    D.frame(x, y, w, h, S.tut.ok ? 'C' : 'n');
+    TL.l.forEach((s, i) => D.text(s, 120, y + 5 + i * 10, S.tut.ok ? 'C' : '7', { a: 'c' }));
+  },
+  stepTut() {
+    const S = this.S, Tt = S.tut, goal = this.def().goal;
+    if (S.beaconT) S.beaconT++;
+    if (!Tt.ok && Tt[goal]) { Tt.ok = 1; Tt.okT = 0; Chip.sfx('lantern'); S.pops.push({ x: S.P.x, y: S.P.y - 30, t: 70, n: 'OK!', c: 'C' }); if (this.onTut) this.onTut(); }
+    // at the beacon with the lesson's own thing not done yet: show what is missing and go again
+    if (!Tt.ok && Tt.beacon && !Tt.retry) { Tt.retry = 1; S.pops.push({ x: 120, y: S.P.y - 40, t: 90, n: goal === 'burn' ? 'BURN ONE FIRST!' : goal === 'stomp' ? 'STOMP ONE FIRST!' : 'LIGHT ONE FIRST!', c: 'p' }); Chip.sfx('empty'); }
+    if (Tt.retry && ++Tt.retry > 100) { this.loadStage(true); return; }
+    if (Tt.ok && ++Tt.okT > 90) {
+      Tt.i++; Tt.ok = 0; Tt.beacon = Tt.burn = Tt.stomp = Tt.lantern = 0;
+      if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'tutdone'; S.t = 0; Chip.stop(); if (this.onTut) this.onTut(); return; }
+      this.loadStage(true);
+    }
+  },
+  endTutorial(done) {
+    if (done) { const r = BB.load(); r.tut = r.tut || {}; r.tut[RECKEY] = 1; BB.save(r); }
+    this.selectMode(); if (done) this.S.sel = 1; Chip.stop(); Chip.play('title'); if (this.onTut) this.onTut();
+  },
+
   /* ---- between the stages ---- */
   stepSelect() {
     const S = this.S;
-    if (IN.p('u') || IN.p('l')) { S.sel = (S.sel + 2) % 3; Chip.sfx('move'); }
-    if (IN.p('d') || IN.p('r')) { S.sel = (S.sel + 1) % 3; Chip.sfx('move'); }
-    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); this.newGame(['easy', 'normal', 'arcade'][S.sel]); if (this.onStart) this.onStart(); }
+    if (IN.p('u') || IN.p('l')) { S.sel = (S.sel + 3) % 4; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('r')) { S.sel = (S.sel + 1) % 4; Chip.sfx('move'); }
+    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); if (S.sel === 3) { this.startTutorial(); if (this.onStart) this.onStart(); return; } this.newGame(['easy', 'normal', 'arcade'][S.sel]); if (this.onStart) this.onStart(); }
   },
   stepContinue() {
     const S = this.S, n = 9 - Math.floor(S.t / 60);
@@ -709,7 +758,9 @@ const G = {
     this.drawField(ctx);
     this.drawHud();
     if (S.mode === 'intro') this.drawIntro();
-    if (S.mode === 'ready' && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
+    if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
+    if (S.tut) this.drawTutCap();
+    if (S.mode === 'tutdone') { this.banner('TUTORIAL CLEAR!', 'C', 130); D.text('GOOD LUCK, FLINT!', 120, 164, '7', { a: 'c' }); }
     if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'gameover') this.drawOver();
     if (S.mode === 'continue') this.drawContinue();
@@ -855,6 +906,7 @@ const G = {
     D.rect(0, 0, SW, FY, '0');
     D.text('1UP', 4, 0, 'p'); D.text(D.num(S.score), 4, 8, '7');
     D.text('HI-SCORE', 236, 0, 'x', { a: 'r' }); D.text(D.num(Math.max(S.score, this.hi())), 236, 8, '7', { a: 'r' });
+    if (S.tut) { D.text('TUTORIAL ' + (S.tut.i + 1) + '/' + TUT.length, 120, 0, 'C', { a: 'c' }); D.text(S.tut.ok ? 'OK!' : 'LESSON', 120, 8, S.tut.ok ? 'C' : '8', { a: 'c' }); return; }
     D.text('STAGE ' + (S.stage + 1), 120, 0, 'n', { a: 'c' });
     if (S.boss && S.boss.hp > 0 && S.boss.on) { for (let i = 0; i < S.boss.max; i++) D.rect(120 - S.boss.max * 3 + i * 6, 10, 4, 4, i < S.boss.hp ? 'p' : '2'); }
     else D.text(Math.floor(this.depthOf(S.P ? S.P.y : 0)) + 'M', 120, 8, 'E', { a: 'c' });
@@ -871,14 +923,14 @@ const G = {
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
     D.text('SELECT MODE', 120, 30, 'n', { a: 'c', s: 2 });
-    const rows = [['EASY', 'CONTINUE x 3', 'LONGER FLARES, SLOWER FOES'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'THE WHOLE ABYSS'], ['ARCADE', 'NO CONTINUE', 'FASTER FOES']];
+    const rows = [['EASY', 'CONTINUE x 3', 'SLOWER FOES'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'THE WHOLE ABYSS'], ['ARCADE', 'NO CONTINUE', 'FASTER FOES'], ['TUTORIAL', TUT.length + ' LESSONS', 'LEARN TO DIVE']];
     rows.forEach((r, i) => {
-      const y = 64 + i * 64, on = S.sel === i;
-      D.rect(16, y, 208, 56, on ? '2' : '0'); D.frame(16, y, 208, 56, on ? 'n' : '9');
-      D.spr(on ? ((t >> 4) & 1 ? 'fl_fall' : 'fl_dive') : 'fl_stand', 26, y + 18);
-      D.text(r[0], 52, y + 8, on ? 'l' : '8', { s: 2 }); D.text(r[1], 52, y + 28, on ? 'x' : '9'); D.text(r[2], 52, y + 40, on ? '7' : '9');
+      const y = 56 + i * 52, on = S.sel === i;
+      D.rect(16, y, 208, 46, on ? '2' : '0'); D.frame(16, y, 208, 46, on ? (i === 3 ? 'C' : 'n') : '9');
+      D.spr(on ? ((t >> 4) & 1 ? 'fl_fall' : 'fl_dive') : 'fl_stand', 26, y + 14);
+      D.text(r[0], 52, y + 5, on ? (i === 3 ? 'C' : 'l') : '8', { s: 2 }); D.text(r[1], 52, y + 24, on ? 'x' : '9'); D.text(r[2], 52, y + 34, on ? '7' : '9');
     });
-    D.text('A / START = GO', 120, 272, '8', { a: 'c' });
+    D.text('A / START = GO', 120, 278, '8', { a: 'c' });
   },
   drawStory() {
     const S = this.S, pn = this.storyPanel(), t = S.t, f = t;
@@ -950,7 +1002,7 @@ const G = {
   // ---- save support ----
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
   restore(S) { this.S = S; this.L = Ph.makeLevel(this.def(), CHUNKS); for (const i of S.gone) this.L.g[i] = T.E; this.lavaLights(); this.bake(); S.mode = 'ready'; S.t = 0; },
-  canSave() { const m = this.S && this.S.mode; return m === 'play' || m === 'ready'; },
+  canSave() { const m = this.S && this.S.mode; return !this.S.tut && (m === 'play' || m === 'ready'); },
   playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores'].includes(m); },
 };
 window.FlareGame = G;
