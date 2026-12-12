@@ -131,7 +131,7 @@ static inline __attribute__((always_inline)) void frame(Voice *v) {
 }
 static inline __attribute__((always_inline)) s16 p16(Voice *v) {   /* pitch in 1/16 semitones */
   s16 p = (v->pitch + v->arp) * 16 + v->pacc;
-  if (v->vibd) p += divs_w((s16)SND_SIN[v->vibp] * v->vibd, 127);
+  if (v->vibd) p += v->vibd < 4 ? SND_VIB[v->vibd][v->vibp] : divs_w((s16)SND_SIN[v->vibp] * v->vibd, 127);   /* (a table for the depths the songs use) */
   return p;
 }
 /* one tick of a stream: returns 0 when the stream has ended */

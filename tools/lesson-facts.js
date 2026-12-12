@@ -96,6 +96,8 @@ const CHECKS = {
     }));
     // (2026-11-24 第2期・担当A) the strict ①〜⑨・追22・追23・追40 of the choice questions (shots・race) — tools/lesson-verify-bg.js
     require('./lesson-verify-bg.js')().forEach(fa => bad(G, String(LS.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
+    // 追63 (2026-12-12 担当A): the stored play values = the engine's 2-ply now, no play judged wrong within 0.02 of the best at 1-ply or 2-ply
+    require('./lesson-verify-bg63.js').verify().forEach(fa => bad(G, String(LS.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-22 lesson loop) the reversi openings ('reversi/open', key = the line's moves): every line replays legally from the start
   // (a side with no move passes), the 3D guide's fixed words hold — the first move is f5 (「4か所どこに打っても同じ形」), the second
