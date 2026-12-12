@@ -232,6 +232,7 @@ let view = 'show';
 // MOCHI_CAB) once its scripts are in, else plain ones; and a still of its title screen for its tube when not played.
 const ARTS = {};
 const gameOf = id => BB.GAMES.find(g => g.id === id) || null;
+const wanted = new Set(), broken = new Set();   // the games whose scripts were asked for (loadNear): their cabinets wait for their own art (unless they failed to load)
 function artFor(e) {
   if (ARTS[e.id]) return ARTS[e.id];
   const tate = e.ori === 'tate', still = document.createElement('canvas'); still.width = tate ? 240 : 320; still.height = tate ? 320 : 240;
@@ -255,6 +256,9 @@ function artFor(e) {
   return (ARTS[e.id] = {
     id: e.id, aspect: tate ? 'tate' : 'yoko', screenCanvas: still,
     no: Math.max(1, (window.BB_LIST || []).findIndex(x => x.id === e.id) + 1), title: e.title,   // the collector's plate on the side
+    // is the art complete? (Cab paints a cabinet's sheets once, when this says so: all the game's scripts are in (adopt)
+    // and its print fonts and pictures have arrived. A game not being loaded is printed with the stand-ins at once)
+    ready() { if (!adopted.has(e.id)) return e.id !== game.id && (!wanted.has(e.id) || broken.has(e.id)); const cb = cabOf(gameOf(e.id)); return !cb || !!cb.ready; },
     marquee(g, w, h) {
       const CA = CAo(); if (CA && CA.marquee) return CA.marquee(g, w, h);
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b1450'); gr.addColorStop(1, '#0d0820'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -528,7 +532,8 @@ function layRow() {
   if (LIST.length > 1) for (let k = -3; k <= 3; k++) if (k) { const e = at(gi + k); list.push({ k, id: e.id, art: artFor(e) }); }
   Cab.row(list);
 }
-function loadNear() { if (LIST.length > 1) for (const k of [1, -1, 2, -2]) BB_LOAD(at(gi + k).id).then(adopt); }
+// (-2 before +2: the slow sway looks from the right, so a wide window sees the second cabinet on the left)
+function loadNear() { if (LIST.length > 1) for (const k of [1, -1, -2, 2]) { const id = at(gi + k).id; wanted.add(id); BB_LOAD(id).then(g => { if (g) adopt(g); else broken.add(id); }); } }
 let switching = false;
 // switch to game id in this page. dir ±1: stepped along the row in the hall — the camera walks to the next cabinet first
 function goGame(id, dir) {
@@ -639,7 +644,8 @@ function loop(now) {
   }
 }
 hookRun(game);
-game.boot(); applyLang(); applySet(); setView('show', true); placeScreen();
+// (applyLang(false): the cabinets are painted in this language once their art is in, Cab paintQ)
+game.boot(); applyLang(false); applySet(); setView('show', true); placeScreen();
 requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
 window.BBX = { get game() { return game; }, goGame, ARTS, setView, get view() { return view; }, startNew, pauseMenu, get ov() { return ovKind; }, Cab };
 })();
