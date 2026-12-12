@@ -1098,7 +1098,7 @@ const G = {
     if (t > snap) this.leaves(t - snap, Math.min(14, (t - snap) >> 2), 5);
     // Tsukimi, who was sitting on the board, tumbles off
     if (t > 20) { if (t < snap + 4) D.spr('py_stand', sx + W - 50, sy - 15); else { const k = t - snap - 4, x = sx + W - 50 + k * 0.6, y = sy - 15 - 10 * Math.sin(Math.min(k, 20) / 20 * Math.PI) + Math.max(0, k - 20) ** 2 * 0.08; if (y < SH) D.spr('py_ouch', x, y, { rot: k * 0.15 }); } }
-    if (t > 110) D.text('THE DEBT REMAINS...', 160, 196, (t >> 5) & 1 ? 'E' : '8', { a: 'c', sh: '1' });
+    if (t > 110) D.text('THE JUNGLE WINS THIS TIME...', 160, 196, (t >> 5) & 1 ? 'E' : '8', { a: 'c', sh: '1' });
     if (S.score > 0 && t > 110) D.text('SCORE ' + D.num(S.score), 160, 212, '7', { a: 'c', sh: '1' });
     g.restore();
   },
