@@ -12,7 +12,7 @@ const ST = [];
 const add = (o) => ST.push(o);
 
 /* 1 — SUNSET CLOUDSEA: learn the guns. Planes from ahead, the first pair from behind, the first carrier and corvette. */
-add({ n: 1, name: 'SUNSET CLOUDSEA', theme: 'sunset', music: 'st1', boss: 'thunder', len: 2508, bars: 44,
+add({ n: 1, name: 'SUNSET CLOUDSEA', theme: 'sunset', music: 'st1', boss: 'thunder', len: 2508, bars: 46,
   spawn: [
     [56, 'gnW', 70], [126, 'gnW', 70], [182, 'gnW', 140], [240, 'gnL', 150], [283, 'kite', 60], [328, 'kite', 150],
     [397, 'gnL', 90], [454, 'gnW', 160], [498, 'man', 0], [543, 'hor', 0, 2], [589, 'gnS', 0], [634, 'gnW', 60],
@@ -25,7 +25,7 @@ add({ n: 1, name: 'SUNSET CLOUDSEA', theme: 'sunset', music: 'st1', boss: 'thund
   ] });
 
 /* 2 — STORM FRONT: night, rain, the lightning (always shown as a column of warning first). Autogyros hold the clouds. */
-add({ n: 2, name: 'STORM FRONT', theme: 'storm', music: 'st2', boss: 'maelstrom', len: 2508, bars: 44,
+add({ n: 2, name: 'STORM FRONT', theme: 'storm', music: 'st2', boss: 'maelstrom', len: 2508, bars: 46,
   spawn: [
     [41, 'gnW', 80], [92, 'gnL', 150], [144, 'bolt', 0, 230], [185, 'gyro', 60, 240], [257, 'gnW', 160], [318, 'kite', 70],
     [349, 'kite', 140], [390, 'bolt', 0, 120], [431, 'hor', 0, 3], [483, 'gnW', 160], [515, 'gnS', 0], [534, 'man', 0],
@@ -39,7 +39,7 @@ add({ n: 2, name: 'STORM FRONT', theme: 'storm', music: 'st2', boss: 'maelstrom'
   ] });
 
 /* 3 — RED CANYON: low over a burning foundry valley. Flak guns on the canyon floor, planes that come up from behind. */
-add({ n: 3, name: 'RED CANYON', theme: 'canyon', music: 'st3', boss: 'goliath', len: 2860, bars: 44,
+add({ n: 3, name: 'RED CANYON', theme: 'canyon', music: 'st3', boss: 'goliath', len: 2860, bars: 46,
   spawn: [
     [36, 'gnW', 70], [95, 'gnW', 160], [143, 'flak', 0], [191, 'gnS', 0], [239, 'flak', 0], [299, 'hor', 0, 2],
     [339, 'gnL', 120], [346, 'gnL', 80], [394, 'gnB', 60], [453, 'flak', 0], [501, 'carr', 90, 'P'], [550, 'gnW', 110],
@@ -54,7 +54,7 @@ add({ n: 3, name: 'RED CANYON', theme: 'canyon', music: 'st3', boss: 'goliath', 
   ] });
 
 /* 4 — MOONLIT ARMADA: the enemy fleet at anchor in the moonlight. Searchlights sweep; caught in one, every gun turns on you. */
-add({ n: 4, name: 'MOONLIT ARMADA', theme: 'night', music: 'st4', boss: 'hive', len: 3116, bars: 68,
+add({ n: 4, name: 'MOONLIT ARMADA', theme: 'night', music: 'st4', boss: 'hive', len: 3116, bars: 70,
   spawn: [
     [36, 'gnW', 80], [84, 'gnS', 0], [132, 'rock', 120, 3], [192, 'gnL', 80], [240, 'gnW', 160], [272, 'gnS', 0],
     [313, 'corv', 60], [366, 'gnW', 160], [420, 'gnB', 160], [492, 'rock', 70, 3], [516, 'rock', 140, 3], [570, 'gnW', 70],
@@ -69,7 +69,7 @@ add({ n: 4, name: 'MOONLIT ARMADA', theme: 'night', music: 'st4', boss: 'hive', 
   ] });
 
 /* 5 — STRATOSPHERE: dawn at the edge of space. Everything the Squall has left, then the flagship itself. */
-add({ n: 5, name: 'STRATOSPHERE', theme: 'strato', music: 'st5', boss: 'crown', len: 3564, bars: 66,
+add({ n: 5, name: 'STRATOSPHERE', theme: 'strato', music: 'st5', boss: 'crown', len: 3564, bars: 68,
   spawn: [
     [42, 'gnW', 60], [70, 'gnW', 160], [102, 'gnS', 0], [140, 'gnL', 80], [209, 'rock', 110, 4], [273, 'gnL', 130],
     [279, 'gnW', 110], [330, 'rock', 80, 3], [334, 'corv', 80], [398, 'gnW', 110], [461, 'gnB', 150], [529, 'hor', 0, 3],
