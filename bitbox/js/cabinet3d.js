@@ -448,30 +448,33 @@ function build(main, lod = 0) {
   const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, bw, 16), tmold); lip.rotation.z = Math.PI / 2; lip.position.set(0, -0.06, cpLen / 2 + 0.01); cp.add(lip);
   const apron = new THREE.Mesh(new THREE.BoxGeometry(bw, C.cpTop - C.cpBot, 0.1), body); apron.position.set(0, (C.cpTop + C.cpBot) / 2 - 0.08, C.cpz - 0.06); cab.add(apron);
   const onPanel = (x, along, obj) => { obj.position.set(x, 0, along); cp.add(obj); return obj; };
-  // lever: dust washer, chrome shaft, a glossy ball
+  // the parts as they are made (こあ 2026-12-12「レバーが高い・ボタンが大きい・形がリアルと違う」): drawn in millimetres from the
+  // makers' sizes and set at the cabinet's scale (MM: the 4:3 tube ≈ a 25" monitor, 508 mm across = 4 units)
+  const MM = 1 / 127;
+  const lathe = (pts, seg = 40) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r * MM, y * MM)), seg);
+  // lever: a Japanese ball-top stick (Sanwa JLF + LB-35) — a thin black dust washer, an 8 mm chrome shaft, the φ35 ball
+  // about 64 mm above the deck
   const stick = new THREE.Group();
-  const washer = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.015, 32), blackPl); washer.position.y = 0.008;
-  const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.08, 16), blackPl); boot.position.y = 0.05;
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 12), chrome); shaft.position.y = 0.3;
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.19, 32, 20), mat({ color: TM.ball || 0xe8203f, roughness: 0.16, envMapIntensity: 1.2 })); ball.position.y = 0.6;
-  stick.add(washer, boot, shaft, ball); Cab._stick = stick;
+  const washer = new THREE.Mesh(lathe([[23.6, 0], [24, 0.3], [23.6, 1.1], [21.5, 1.6], [0, 1.6]], 40), blackPl);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(4 * MM, 4 * MM, 36 * MM, 14), chrome); shaft.position.y = 19 * MM;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(17.5 * MM, 32, 20), mat({ color: TM.ball || 0xe8203f, roughness: 0.16, envMapIntensity: 1.2 })); ball.position.y = 46.5 * MM;
+  stick.add(washer, shaft, ball); Cab._stick = stick;
   onPanel(L.stick[0], L.stick[1], stick);
-  // buttons: a black bezel ring and a concave cap
-  const btn = (color, r = 0.2) => {
-    const gq = new THREE.Group();
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.06, r + 0.07, 0.05, 40), blackPl); ring.position.y = 0.025;
-    const capM = mat({ color, roughness: 0.22, envMapIntensity: 1.1 });
-    const capS = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.08, 40), capM); capS.position.y = 0.07;
-    const dish = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.78, r * 0.78, 0.01, 40), mat({ color: new THREE.Color(color).multiplyScalar(0.82), roughness: 0.3 })); dish.position.y = 0.11;
-    gq.add(ring, capS, dish); return gq;
+  // buttons: Sanwa OBSF-30 — the snap-in body's flange and the plunger in the same coloured plastic; a low φ33 flange
+  // rounded over to a φ26 mouth, the φ24 plunger standing 3.5 mm proud of it, its rim rounded and its face a shallow dish
+  const BEZEL = [[16.5, 0], [16.5, 0.5], [16.2, 1.6], [15.4, 2.3], [14.2, 2.6], [13.2, 2.4], [13, 1.4], [12.4, 1.2]];
+  const PLUNGER = [[11.9, 1.2], [12, 4.8], [11.85, 5.5], [11.4, 5.95], [10.8, 6.1], [10.2, 6.0], [8, 5.55], [5, 5.2], [2, 5.04], [0, 5.02]];
+  const btn = (color) => {
+    const gq = new THREE.Group(), m = mat({ color, roughness: 0.24, envMapIntensity: 1.1 });
+    gq.add(new THREE.Mesh(lathe(BEZEL), m), new THREE.Mesh(lathe(PLUNGER), m)); return gq;
   };
   onPanel(L.a[0], L.a[1], btn(0xffc81e)); onPanel(L.b[0], L.b[1], btn(0x22b8e8));
-  // 1P START: a small square, lit
+  // 1P START: a small lit rectangular push button, as low as the others (a 36×26 mm bezel, the cap 4 mm proud of it)
   const st = new THREE.Group();
-  const stRing = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.24), blackPl); stRing.position.y = 0.02;
+  const stRing = new THREE.Mesh(new THREE.BoxGeometry(36 * MM, 3 * MM, 26 * MM), blackPl); stRing.position.y = 1.5 * MM;
   const stTex = canvasTex(128, 96, (g, w, h) => { g.fillStyle = '#fff2c2'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8321e'; g.font = '800 30px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1P', w / 2, h * 0.36); g.font = '800 22px system-ui,sans-serif'; g.fillText('START', w / 2, h * 0.72); }, { once: true });
-  const stCap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.17), [glow(0xfff2c2), glow(0xfff2c2), new THREE.MeshBasicMaterial({ map: stTex, toneMapped: false }), glow(0xfff2c2), glow(0xfff2c2), glow(0xfff2c2)]);
-  stCap.position.y = 0.06; st.add(stRing, stCap); onPanel(L.start[0], L.start[1], st);
+  const stCap = new THREE.Mesh(new THREE.BoxGeometry(29 * MM, 5 * MM, 19 * MM), [glow(0xfff2c2), glow(0xfff2c2), new THREE.MeshBasicMaterial({ map: stTex, toneMapped: false }), glow(0xfff2c2), glow(0xfff2c2), glow(0xfff2c2)]);
+  stCap.position.y = 4.5 * MM; st.add(stRing, stCap); onPanel(L.start[0], L.start[1], st);
 
   /* ---- the front below the panel: a painted sheet following the sweep, the coin entry, the game's name; the plinth ---- */
   const FN = 40, fpts = []; for (let i = 0; i <= FN; i++) fpts.push([bz3(FR, i / FN, 0), bz3(FR, i / FN, 1)]);
