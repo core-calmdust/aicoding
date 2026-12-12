@@ -66,7 +66,7 @@ extern const u8 BT_TAB1_IX[];
 #define BT_GO_TH 4
 #define BT_GO_T0 13
 extern const u8 BT_SMOKE[1400];
-#define BT_CLOUD_N 236
+#define BT_CLOUD_N 300
 extern const u32 BT_CLOUD_TILES[];
 extern const u16 BT_CLOUD_MAP[];
 extern const s16 BT_CHIPS[];
