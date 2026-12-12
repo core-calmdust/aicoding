@@ -16,6 +16,7 @@ window.BB_LIST = [
   { id: 'tatan', ori: 'yoko', title: 'PETTATATAN!', files: ['games/tatan/i18n.js?v=2', 'games/tatan/sprites.js?v=1', 'games/tatan/physics.js?v=3', 'games/tatan/stages.js?v=6', 'games/tatan/music.js?v=2', 'games/tatan/jpfont.js?v=2', 'games/tatan/game.js?v=7', 'games/tatan/bosses.js?v=2', 'games/mochi/cab/art.js?v=2', 'games/tatan/cab/art.js?v=1', 'games/tatan/cab/cabinet.js?v=2', 'games/tatan/demo.js?v=1'] },
   { id: 'hook', dev: true, ori: 'tate', title: 'HOOK & LADDER', files: ['games/hook/sprites.js?v=1', 'games/hook/stages.js?v=1', 'games/hook/scenery.js?v=1', 'games/hook/music.js?v=1', 'games/hook/game.js?v=1', 'games/hook/draw.js?v=1', 'games/hook/screens.js?v=1', 'games/hook/bosses.js?v=1', 'games/hook/i18n.js?v=1', 'games/hook/jpfont.js?v=1'] },
   { id: 'flare', dev: true, ori: 'tate', title: 'FLARE DIVE', files: ['games/flare/i18n.js?v=1', 'games/flare/sprites.js?v=1', 'games/flare/physics.js?v=1', 'games/flare/stages.js?v=1', 'games/flare/music.js?v=1', 'games/flare/game.js?v=2', 'games/flare/bosses.js?v=1', 'games/flare/screens.js?v=1'] },
+  { id: 'wreck', dev: true, ori: 'tate', title: 'DEMOLITION DROP', files: ['games/wreck/i18n.js?v=1', 'games/wreck/sprites.js?v=1', 'games/wreck/physics.js?v=1', 'games/wreck/stages.js?v=1', 'games/wreck/music.js?v=2', 'games/wreck/game.js?v=1'] },
 ];
 window.BB_APP = 'js/app.js?v=42';
 (function () {
