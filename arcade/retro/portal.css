@@ -154,7 +154,8 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .cb-co .cube{width:calc(var(--u) * 2);height:auto}
 /* the long sides (top, bottom): product number in a box, the title, the bit count; the ends: the cube */
 .bx.cbx .tp,.bx.cbx .bt{display:flex;align-items:center;gap:calc(var(--u) * 2.4);padding:0 calc(var(--u) * 3)}
-.bx.cbx .tp>img,.bx.cbx .bt>img{height:72%;width:auto;flex:1;object-fit:contain;object-position:left center;min-width:0}
+/* the title logo big in the middle of the long sides, as the boxes printed it (こあ 2026-12-12「箱側面（長辺）にタイトルロゴ」) */
+.bx.cbx .tp>img,.bx.cbx .bt>img{height:92%;width:auto;flex:1;object-fit:contain;object-position:center;min-width:0;filter:drop-shadow(0 calc(var(--u) * .2) 0 rgba(0,0,0,.25))}
 .cb-sc{flex:none;padding:calc(var(--u) * .3) calc(var(--u) * .9);border:calc(var(--u) * .35) solid var(--ink);background:#fff8ea;color:var(--ink);font-size:calc(var(--u) * 2.1);letter-spacing:.04em}
 .cb-sb{flex:none;font-style:italic;font-size:calc(var(--u) * 2.4);color:#fff8ea}
 .bx.cbx .lf,.bx.cbx .rt{display:grid;place-items:center}
@@ -177,8 +178,10 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .bx.cbx.lt .bt::after{background:rgba(0,0,0,.26)}
 .slot.s-nes .ct{width:54%;right:-26%}
 /* a landscape box swings its near edge further out: turn it less so its title band stays above the shelf */
-.slot.s-nes .turn{transform:translateY(-8px) rotateY(16deg) rotateX(-3deg)}
-.slot.s-nes:hover .turn,.slot.s-nes:has(.pk:focus-visible) .turn{transform:translateY(-16px) rotateY(6deg) rotateX(-2deg)}
+.slot.s-nes .turn{transform:translateY(-16px) rotateX(-11deg) rotateY(16deg)}
+.slot.s-nes:hover .turn,.slot.s-nes:has(.pk:focus-visible) .turn{transform:translateY(-24px) rotateX(-11deg) rotateY(6deg)}
+/* seen a little from above, so the long side with the title shows */
+.s-nes .rd-turn{transform:rotateX(-22deg) rotateY(var(--ry))}
 /* MD / GEN — a plastic case: black moulding round a printed sleeve under clear film, the hinge on the spine side, a thin
    graphite band at the top with the series mark (no bit count on the front), the painting running from under it to the foot */
 .s-md .fr{background:linear-gradient(135deg,#202027,#09090c 40%,#141419);border-radius:calc(var(--u) * 1.6)}
