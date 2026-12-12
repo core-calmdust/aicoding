@@ -31,7 +31,7 @@ window.RETRO_GAMES = [
     id: 'pettantan-fc', sys: 'nes', series: 'pettantan', rom: '../../famicom/mochi/pettantan.nes', file: 'pettantan.nes',
     title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, sortKey: { ja: 'ぺったんたん' },
     genre: 'action', players: 1, released: '2026-12-11', code: 'BBC-F001', mbit: 4,
-    box: { key: 'images/box/pettantan-fc.webp?v=1', wide: 'images/box/pettantan-fc-wide.webp?v=1', color: '#e8443a', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.42 },
+    box: { key: 'images/box/pettantan-fc.webp?v=1', wide: 'images/box/pettantan-fc-wide.webp?v=1', color: '#f3efe6', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.42 },
     cart: { color: '#f3eadb', ink: '#c23a52' }, shots: ['images/pettantan-fc.webp?v=2'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
     spec: 'iNES · Mapper 26 (Konami VRC6) · PRG 256KB · CHR 256KB · Battery RAM',

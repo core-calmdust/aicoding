@@ -134,17 +134,23 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .cb-mk .cube{width:calc(var(--u) * 2.8);height:auto}
 .bx.cbx .gl{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.12) 0,transparent 30%,transparent 74%,rgba(255,255,255,.05) 88%,transparent);box-shadow:inset 0 0 0 calc(var(--u) * .35) rgba(255,250,236,.7),inset 0 0 calc(var(--u) * 1.2) calc(var(--u) * .15) rgba(255,248,232,.5)}
 /* back */
-.cb-bk{position:absolute;inset:0;padding:5% 4.3% 15%;display:grid;grid-template-columns:52% 1fr;grid-template-rows:auto 1fr auto;column-gap:4%;row-gap:4%}
+.cb-bk{position:absolute;inset:0;padding:4.5% 4.3% 30%;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;column-gap:4%;row-gap:4%}
 .cb-bl{grid-column:1 / 3;height:calc(var(--u) * 9);width:auto;justify-self:start;filter:drop-shadow(0 calc(var(--u) * .3) 0 rgba(0,0,0,.35))}
-.cb-sh{grid-row:2 / 4;align-self:start;border:calc(var(--u) * .8) solid #fff8ea;box-shadow:0 0 0 calc(var(--u) * .3) var(--ink)}
-.cb-sh img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;image-rendering:pixelated}
+.cb-sh{grid-row:2 / 4;align-self:stretch;height:100%;box-sizing:border-box;aspect-ratio:4/3;border:calc(var(--u) * .8) solid #fff8ea;box-shadow:0 0 0 calc(var(--u) * .3) var(--ink)}
+.cb-sh img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
 .cb-d{margin:0;font-family:system-ui,sans-serif;font-weight:700;font-size:calc(var(--u) * 2.25);line-height:1.5;color:#fff8ea;text-shadow:0 calc(var(--u) * .2) 0 rgba(0,0,0,.35);overflow:hidden}
-.cb-nt{display:flex;flex-wrap:wrap;gap:calc(var(--u) * .8);align-content:flex-start;padding:calc(var(--u) * 1.2);border:calc(var(--u) * .35) solid var(--ink);border-radius:calc(var(--u) * 1)}
-.cb-nt span{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:calc(var(--u) * 1.9);letter-spacing:.06em;color:var(--ink)}
-.cb-bar{position:absolute;right:4.3%;bottom:3%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * .4);padding:calc(var(--u) * .8) calc(var(--u) * 1.2);background:#fffdf6;border-radius:calc(var(--u) * .4)}
+.cb-nt{display:flex;flex-wrap:wrap;gap:calc(var(--u) * .4) calc(var(--u) * 1.4);align-content:flex-end}
+.cb-nt span{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:calc(var(--u) * 1.9);letter-spacing:.06em;color:#fff8ea}
+.cb-nt span::before{content:'★';margin-right:.3em;color:#ffd23f}
+/* the notice every 8-bit box printed (こあ 2026-12-12): an ink-ruled box, its heading in a rounded tab on the rule */
+.cb-cn{position:absolute;left:4.3%;right:31%;bottom:10.5%;box-sizing:border-box;padding:calc(var(--u) * 2.1) calc(var(--u) * 1.6) calc(var(--u) * .8);border:calc(var(--u) * .35) solid var(--ink);border-radius:calc(var(--u) * .6);font-family:system-ui,sans-serif;color:var(--ink)}
+.cb-cn b{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);padding:calc(var(--u) * .2) calc(var(--u) * 1.6);border:calc(var(--u) * .3) solid var(--ink);border-radius:999px;background:var(--bc);font-size:calc(var(--u) * 1.6);font-weight:800;white-space:nowrap;letter-spacing:.04em}
+.cb-cn p{margin:0;padding-left:1.1em;text-indent:-1.1em;font-size:calc(var(--u) * 1.62);line-height:1.38;font-weight:600}
+.cb-cn p::before{content:'●';display:inline-block;width:1.1em;text-indent:0;font-size:.8em}
+.cb-bar{position:absolute;right:4.3%;bottom:10.5%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * .4);padding:calc(var(--u) * .8) calc(var(--u) * 1.2);background:#fffdf6;border-radius:calc(var(--u) * .4)}
 .cb-bar i{width:calc(var(--u) * 17);height:calc(var(--u) * 6);background:#fff repeating-linear-gradient(90deg,#000 0 1px,#fff 1px 3px,#000 3px 5px,#fff 5px 6px,#000 6px 7px,#fff 7px 10px)}
 .cb-bar span{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:700;font-size:calc(var(--u) * 1.5);letter-spacing:.14em;color:#222}
-.cb-co{position:absolute;left:4.3%;bottom:4.5%;display:inline-flex;align-items:center;gap:calc(var(--u) * .6);font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:calc(var(--u) * 1.6);letter-spacing:.08em;color:var(--ink)}
+.cb-co{position:absolute;left:4.3%;bottom:3%;display:inline-flex;align-items:center;gap:calc(var(--u) * .6);font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:calc(var(--u) * 1.6);letter-spacing:.08em;color:var(--ink)}
 .cb-co .cube{width:calc(var(--u) * 2);height:auto}
 /* the long sides (top, bottom): product number in a box, the title, the bit count; the ends: the cube */
 .bx.cbx .tp,.bx.cbx .bt{display:flex;align-items:center;gap:calc(var(--u) * 2.4);padding:0 calc(var(--u) * 3)}
@@ -158,20 +164,32 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .bx.cbx .rt::after{background:rgba(0,0,0,.3)}
 .bx.cbx .tp::after{background:rgba(255,255,255,.07)}
 .bx.cbx .bt::after{background:rgba(0,0,0,.4)}
+/* the white board: dark ink for the text that sits on the board, an ink keyline round the painting and the screen shot */
+.bx.cbx.lt .cb-d{color:var(--ink);text-shadow:none}
+.bx.cbx.lt .cb-sb,.bx.cbx.lt .cb-nt span{color:var(--ink)}
+.bx.cbx.lt .cb-nt span::before{color:#e8443a}
+.bx.cbx.lt .cb-art{box-shadow:0 0 0 calc(var(--u) * .35) var(--ink)}
+.bx.cbx.lt .cb-sh{border-color:#fff}
+.bx.cbx.lt .cb-ttl,.bx.cbx.lt .cb-bl{filter:drop-shadow(0 calc(var(--u) * .3) 0 rgba(0,0,0,.18))}
+.bx.cbx.lt .gl{box-shadow:inset 0 0 0 calc(var(--u) * .35) rgba(255,255,255,.8),inset 0 0 calc(var(--u) * 1.2) calc(var(--u) * .15) rgba(0,0,0,.08)}
+.bx.cbx.lt .tx{opacity:.45}
+.bx.cbx.lt .rt::after{background:rgba(0,0,0,.18)}
+.bx.cbx.lt .bt::after{background:rgba(0,0,0,.26)}
 .slot.s-nes .ct{width:54%;right:-26%}
 /* a landscape box swings its near edge further out: turn it less so its title band stays above the shelf */
 .slot.s-nes .turn{transform:translateY(-8px) rotateY(16deg) rotateX(-3deg)}
 .slot.s-nes:hover .turn,.slot.s-nes:has(.pk:focus-visible) .turn{transform:translateY(-16px) rotateY(6deg) rotateX(-2deg)}
-/* MD / GEN — "16-BIT", a plastic case: black moulding round a printed sleeve under clear film, the hinge on the spine
-   side, the sleeve's graphite band with chrome numerals, blue speed stripes and a fine grid */
+/* MD / GEN — a plastic case: black moulding round a printed sleeve under clear film, the hinge on the spine side, a thin
+   graphite band at the top with the series mark (no bit count on the front), the painting running from under it to the foot */
 .s-md .fr{background:linear-gradient(135deg,#202027,#09090c 40%,#141419);border-radius:calc(var(--u) * 1.6)}
-.s-md .fr .ka{top:calc(var(--u) * 16.6);left:calc(var(--u) * 6.4);width:calc(100% - var(--u) * 9.4);height:calc(100% - var(--u) * 19.6);box-shadow:0 0 0 calc(var(--u) * .45) #b9c3d6}
-.s-md .td-top{top:calc(var(--u) * 3);left:calc(var(--u) * 6.4);right:calc(var(--u) * 3);height:calc(var(--u) * 13.6);padding:0 calc(var(--u) * 3);
+.s-md .fr .ka{top:calc(var(--u) * 11.4);left:calc(var(--u) * 6.4);width:calc(100% - var(--u) * 9.4);height:calc(100% - var(--u) * 14.4);box-shadow:0 0 0 calc(var(--u) * .45) #b9c3d6}
+.s-md .td-top{top:calc(var(--u) * 3);left:calc(var(--u) * 6.4);right:calc(var(--u) * 3);height:calc(var(--u) * 7.8);padding:0 calc(var(--u) * 2.4);justify-content:flex-end;
   background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px calc(var(--u) * 2.4)),repeating-linear-gradient(180deg,rgba(255,255,255,.045) 0 1px,transparent 1px calc(var(--u) * 2.4)),linear-gradient(180deg,#26262e,#0a0a0e)}
-.s-md .td-top::after{content:'';position:absolute;left:0;right:0;bottom:calc(var(--u) * 1.6);height:calc(var(--u) * 3.2);background:linear-gradient(90deg,transparent 0 46%,#9fd0ff 46% 47%,transparent 47% 49%,var(--sc) 49% 100%);clip-path:polygon(44% 0,100% 0,100% 100%,40% 100%);opacity:.95}
-.s-md .td-top .bitn{position:relative;z-index:1;font-size:calc(var(--u) * 8.4);background:linear-gradient(180deg,#ffffff 0%,#dbe9ff 45%,#4a8cff 50%,#a9d0ff 80%,#ffffff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 calc(var(--u) * .4) 0 #000)}
-.s-md .td-top .sr{position:relative;z-index:1;margin-bottom:calc(var(--u) * 3.6)}
-.s-md .lg{top:calc(var(--u) * 19);left:calc(var(--u) * 9);width:calc(100% - var(--u) * 14)}
+.s-md .td-top::after{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(var(--u) * .7);background:linear-gradient(90deg,#9fd0ff,var(--sc) 30%,var(--sc));opacity:.9}
+/* the sleeves of the day rarely print the bit count on the front (こあ 2026-12-12): the band carries the series mark only */
+.s-md .td-top .bitn{display:none}
+.s-md .td-top .sr{position:relative;z-index:1;margin-bottom:calc(var(--u) * .4)}
+.s-md .lg{top:calc(var(--u) * 14);left:calc(var(--u) * 9);width:calc(100% - var(--u) * 14)}
 .s-md .td-bot{left:calc(var(--u) * 6.4);right:calc(var(--u) * 3);bottom:calc(var(--u) * 3)}
 .s-md .hg{display:block;position:absolute;left:0;top:0;bottom:0;width:calc(var(--u) * 5);pointer-events:none;
   background:repeating-linear-gradient(180deg,rgba(255,255,255,.07) 0 calc(var(--u) * .5),transparent calc(var(--u) * .5) calc(var(--u) * 2.2)),linear-gradient(90deg,#2a2a32,#0c0c10 60%,#1a1a20);box-shadow:inset calc(var(--u) * -.4) 0 0 rgba(0,0,0,.6),calc(var(--u) * .3) 0 0 rgba(255,255,255,.08)}
