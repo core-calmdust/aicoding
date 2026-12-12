@@ -61,7 +61,8 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .slot .pkg{position:relative;display:flex;align-items:flex-end;justify-content:center;perspective:1000px;perspective-origin:50% 30%}
 .slot .turn{display:block;transform-style:preserve-3d;transform:rotateY(26deg) rotateX(-3deg);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .slot .ct{position:absolute;z-index:3;right:-12%;bottom:-3px;width:64%;transform:rotate(-5deg);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 10px 10px rgba(0,0,0,.55))}
-.slot.s-md .ct{width:66%}.slot.s-neogeo .ct{width:78%;right:-20%}
+.slot.s-md .ct{width:66%}.slot.s-neogeo .ct{width:54%;right:-40%;bottom:-6px}
+.slot.s-neogeo .turn{transform:translateY(-8px) rotateY(26deg) rotateX(-3deg)}
 .slot .ct svg{display:block;width:100%;height:auto}
 .slot .pool{position:absolute;left:-20%;right:-20%;bottom:-10px;height:26px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--sc) 45%,transparent),transparent);opacity:.55;transition:opacity .3s;pointer-events:none}
 .slot:hover .turn,.slot:has(.pk:focus-visible) .turn{transform:translateY(-10px) rotateY(8deg) rotateX(-2deg)}
@@ -205,11 +206,31 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .s-md .sp-c{background:linear-gradient(180deg,#9fd0ff,var(--sc))}
 .s-md .rt{background:linear-gradient(90deg,#16161c,#0b0b0f 46%,#2a2a33 50%,#0b0b0f 54%,#16161c)}
 .s-md .tp,.s-md .bt{background:linear-gradient(180deg,#1a1a20,#0b0b0f 46%,#2a2a33 50%,#0b0b0f 54%,#1a1a20)}
-/* AES / MVS — "24-BIT": black and gold */
-.s-neogeo .fr .ka{top:calc(var(--u) * 13);height:calc(100% - var(--u) * 13)}
-.s-neogeo .td-top{height:calc(var(--u) * 13);padding:0 calc(var(--u) * 3.5);background:#050505;border-bottom:calc(var(--u) * .7) solid var(--sc)}
-.s-neogeo .td-top .bitn{font-size:calc(var(--u) * 8);background:linear-gradient(180deg,#fff6d6,#e8b84a 55%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent}
-.s-neogeo .lg{top:calc(var(--u) * 16)}
+/* AES / MVS — the 24-bit hard case (portal.js caseFront): a black clamshell with a thin moulded rim round the sleeve under
+   clear plastic; the sleeve's info strip down the left (19%), the BITBOX mark top right, the title across the foot */
+.s-neogeo .fr{background:linear-gradient(135deg,#1d1c22,#060608 45%,#121116);border-radius:calc(var(--u) * 1.4)}
+.cs-sl{position:absolute;inset:calc(var(--u) * 2.2) calc(var(--u) * 2.2) calc(var(--u) * 2.2) calc(var(--u) * 4.6);overflow:hidden;border-radius:calc(var(--u) * .4);background:#050305}
+.cs-sl .ka{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cs-st{position:absolute;left:0;top:0;bottom:0;width:19%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 2.2);padding:calc(var(--u) * 2.4) 0 calc(var(--u) * 2);
+  background:repeating-linear-gradient(135deg,rgba(232,184,74,.07) 0 calc(var(--u) * .5),transparent calc(var(--u) * .5) calc(var(--u) * 2)),linear-gradient(180deg,rgba(20,14,10,.94),rgba(34,22,14,.9) 60%,rgba(14,10,8,.95));box-shadow:calc(var(--u) * .3) 0 0 rgba(232,184,74,.55)}
+.cs-mg{display:flex;flex-direction:column;align-items:center;justify-content:center;width:72%;aspect-ratio:1;border-radius:calc(var(--u) * 1);background:linear-gradient(160deg,#2fd0c0,#0e7f86);box-shadow:inset 0 0 0 calc(var(--u) * .4) rgba(255,255,255,.5);color:#fff;line-height:.9}
+.cs-mg b{font-size:calc(var(--u) * 5.4);letter-spacing:-.04em}
+.cs-mg i{font-style:normal;font-size:calc(var(--u) * 1.8);letter-spacing:.1em}
+.cs-sh{width:84%;aspect-ratio:4/3;transform:rotate(-4deg);border:calc(var(--u) * .5) solid #fff8e6;box-shadow:0 calc(var(--u) * .6) calc(var(--u) * 1) rgba(0,0,0,.6);background:#000}
+.cs-sh img{display:block;width:100%;height:100%;object-fit:cover}
+.cs-vt{flex:1;min-height:0;writing-mode:vertical-rl;font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-weight:700;font-size:calc(var(--u) * 3);letter-spacing:.2em;color:#f2d68a;overflow:hidden;text-shadow:0 0 calc(var(--u) * .8) rgba(0,0,0,.8)}
+.cs-bd{display:grid;place-items:center;width:84%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#0c0a10 62%,#ffe9a8 66%,#e8b84a 76%,#8a5e14 100%);box-shadow:0 calc(var(--u) * .4) calc(var(--u) * .8) rgba(0,0,0,.6)}
+.cs-bd .cube{width:52%;height:auto}
+.cs-mk{position:absolute;right:calc(var(--u) * 3);top:calc(var(--u) * 2.6);display:flex;align-items:center;gap:calc(var(--u) * .8);color:#fff;font-size:calc(var(--u) * 4);letter-spacing:.04em;filter:drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * .6) rgba(0,0,0,.7))}
+.cs-mk .cube{width:calc(var(--u) * 4.4);height:auto}
+.cs-lg{position:absolute;left:22%;right:3%;bottom:calc(var(--u) * 3);width:75%;height:auto;filter:drop-shadow(0 calc(var(--u) * .8) calc(var(--u) * 1.4) rgba(0,0,0,.7))}
+.s-neogeo .gl{background:linear-gradient(112deg,rgba(255,255,255,0) 6%,rgba(255,255,255,.22) 14%,rgba(255,255,255,.04) 22%,transparent 32%,transparent 70%,rgba(255,255,255,.08) 80%,rgba(255,255,255,0) 88%);
+  box-shadow:inset 0 0 0 calc(var(--u) * .3) rgba(255,255,255,.14),inset calc(var(--u) * 4.6) 0 0 0 rgba(0,0,0,0)}
+/* the hinge down the spine side of the front, and the case's black ends */
+.s-neogeo .fr::before{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(var(--u) * 4.2);z-index:2;background:repeating-linear-gradient(180deg,rgba(255,255,255,.06) 0 calc(var(--u) * .5),transparent calc(var(--u) * .5) calc(var(--u) * 2.4)),linear-gradient(90deg,#26252c,#08080a 60%,#18171c);box-shadow:inset calc(var(--u) * -.4) 0 0 rgba(0,0,0,.7)}
+.s-neogeo .lf{background:linear-gradient(90deg,#24232a,#09090c 18%,#09090c 82%,#1c1b21)}
+.s-neogeo .rt{background:linear-gradient(90deg,#141318,#08080a 46%,#26252c 50%,#08080a 54%,#141318)}
+.s-neogeo .tp,.s-neogeo .bt{background:linear-gradient(180deg,#18171c,#08080a 46%,#26252c 50%,#08080a 54%,#18171c)}
 
 /* spine: the console colour at the top, the cube, the logo running down, the bit count at the foot */
 .bx .lf>span{position:absolute;left:0;right:0;display:grid;place-items:center}
@@ -258,7 +279,7 @@ html[dir=rtl] .rd-x{right:auto;left:12px}
 .rd-turn.anim{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
 .rd-turn .bx .fr,.rd-turn .bx .bk{box-shadow:0 0 0 .5px rgba(255,255,255,.14)}
 .rd-cart{position:absolute;z-index:3;right:5%;bottom:56px;width:38%;max-width:240px;transform:rotate(-7deg);filter:drop-shadow(0 16px 18px rgba(0,0,0,.6));pointer-events:none;animation:rdcart .6s .1s cubic-bezier(.2,.8,.2,1) both}
-.s-neogeo .rd-cart{width:46%;max-width:300px}
+.s-neogeo .rd-cart{width:40%;max-width:250px;right:1%;bottom:40px}
 @keyframes rdcart{from{transform:translateY(30px) rotate(-12deg);opacity:0}}
 .rd-cart svg{display:block;width:100%;height:auto}
 .rd-flip{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:4px;padding:3px;border-radius:11px;background:rgba(10,7,25,.7);border:1px solid rgba(190,170,255,.18);z-index:4}
