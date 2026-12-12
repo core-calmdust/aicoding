@@ -55,9 +55,10 @@ function query() {
 
 /* ---------------- package: the box (6 faces, CSS 3D) ---------------- */
 const logoOf = (g) => (api.lang() === 'ja' ? g.box.logo.ja : g.box.logo.en);
-// BITBOX in the logo's own capitals (tools/bitbox-logo.py → images/bitbox-word.svg), painted in the current colour through a mask,
-// so the packages' marks carry the same lettering as the logo, not the system's Arial Black
-const WORD = '<i class="bw" role="img" aria-label="BITBOX"></i>';
+// BiTBOX in the logo's own letters with the pink dot (tools/bitbox-logo.py → images/bitbox-word[-ink].svg), so the packages'
+// marks carry the same lettering as the logo: ink on the FC box's cream oval, cream on the MD box's dark band
+const WORD = '<img class="bw" src="images/bitbox-word.svg?v=2" alt="BITBOX" draggable="false">';
+const WORD_INK = '<img class="bw" src="images/bitbox-word-ink.svg?v=1" alt="BITBOX" draggable="false">';
 const CUBE = '<svg class="cube" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1 22.4 7 12 13 1.6 7z" fill="#ffd23f"/><path d="M1.6 7 12 13v12L1.6 19z" fill="#ff3d6e"/><path d="M22.4 7 12 13v12l10.4-6z" fill="#22b8e8"/><path d="M12 4.6 14 5.8 12 7 10 5.8z" fill="#fff8dc"/></svg>';
 function boxHTML(g, k, cls = '') {
   const S = SYSBY[g.sys], b = S.box, w = b.w * k, h = b.h * k, d = b.d * k, u = w / 100;
@@ -86,7 +87,7 @@ function boxHTML(g, k, cls = '') {
 function cardBoxHTML(g, S, w, h, d, u, cls) {
   const t = esc(titleOf(g)), logo = logoOf(g), bc = g.box.color || S.color;
   const lum = ((n) => (0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255)(parseInt(bc.slice(1), 16)), lt = lum > 0.6 ? ' lt' : '';   // a white board (こあ 2026-12-12「白箱でもいいかも」) takes dark ink
-  const mark = `<span class="cb-mk">${CUBE}${WORD}</span>`;
+  const mark = `<span class="cb-mk">${CUBE}${WORD_INK}</span>`;
   const front = `<div class="cb-art"><img src="${g.box.wide}" alt="" draggable="false" decoding="async"></div>
     <div class="cb-band"><img class="cb-ttl" src="${logo}" alt="${t}" draggable="false" decoding="async">${mark}</div><i class="tx"></i><i class="gl"></i>`;
   const shot = (g.shots && g.shots[0]) || g.box.wide;
@@ -179,7 +180,7 @@ function cartSVG(g) {
         <image href="${logo}" x="${L.x + 15}" y="4" width="${L.w - 30}" height="${((L.w - 30) * 420 / 1100).toFixed(1)}"/>
         <rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="15" fill="#0b0b10"/><rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="2.4" fill="url(#${id}c)"/>
         <text x="${L.x + 6}" y="${L.h - 4.2}" class="lb b" fill="url(#${id}m)">${S.bits}-BIT</text>
-        <g transform="translate(${L.x + L.w / 2 - 15} ${L.h - 10.6}) scale(.27)">${CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '')}</g><image href="images/bitbox-word.svg?v=1" x="${L.x + L.w / 2 - 7.6}" y="${L.h - 9.32}" width="27.6" height="4.83"/>
+        <g transform="translate(${L.x + L.w / 2 - 15} ${L.h - 10.6}) scale(.27)">${CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '')}</g><image href="images/bitbox-word.svg?v=2" x="${L.x + L.w / 2 - 7.6}" y="${L.h - 10.04}" width="24.3" height="6.28"/>
         <text x="${L.x + L.w - 5}" y="${L.h - 4.6}" text-anchor="end" class="lb" fill="#9aa">${esc(g.code)}</text></g>
       <path d="M${L.x} ${L.h - 4}Q${L.x} ${L.h} ${L.x + 4} ${L.h}H${L.x + L.w - 4}Q${L.x + L.w} ${L.h} ${L.x + L.w} ${L.h - 4}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/>
       <path d="M14 1H186" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/></svg>`;
