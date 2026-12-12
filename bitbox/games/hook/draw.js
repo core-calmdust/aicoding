@@ -459,9 +459,11 @@ Object.assign(G, {
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [2, 2], [1, 2], [2, 1], [3, 3]]) D._t(txt, x + dx, yy + dy, ol, s);
       const g = D.g; cols.forEach((c, i) => { g.save(); g.beginPath(); g.rect(x - 2, yy + i * s * 7 / cols.length, w + 4, s * 7 / cols.length + 0.5); g.clip(); D._t(txt, x, yy, c, s); g.restore(); });
     };
-    draw('HOOK', 4, y - 44, ['l', 'm', 'n', 'o', 'p', 'q'], '0');
-    draw('&', 2, y - 12, ['7', 'E'], '0');
-    draw('LADDER', 4, y + 4, ['l', 'm', 'n', 'o', 'p', 'q'], '0');
+    draw('HOOK', 4, y - 50, ['l', 'm', 'n', 'o', 'p', 'q'], '0');
+    // the ampersand between two gold rules, like the lettering on the truck's door
+    for (const s of [-1, 1]) { const x0 = s < 0 ? cx - 70 : cx + 18; D.rect(x0, y - 11, 52, 4, '0'); D.rect(x0 + 1, y - 10, 50, 1, 'l'); D.rect(x0 + 1, y - 9, 50, 1, 'n'); D.rect(s < 0 ? x0 + 48 : x0, y - 13, 4, 8, '0'); D.rect(s < 0 ? x0 + 49 : x0 + 1, y - 12, 2, 6, 'm'); }
+    draw('&', 3, y - 19, ['7', '7', 'E', 'E'], '0');
+    draw('LADDER', 4, y + 6, ['l', 'm', 'n', 'o', 'p', 'q'], '0');
     const t = this.S ? this.S.frame : 0; for (let i = 0; i < 9; i++) { const x = cx - 100 + ((i * 23 + t) % 200), yy = y - 48 + ((i * 17 + t * 2) % 90); if ((t + i) % 5) D.px(x, yy, i & 1 ? 'l' : 'n'); }
   },
 });
