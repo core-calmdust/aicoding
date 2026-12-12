@@ -417,6 +417,14 @@ const G = {
     return false;
   },
   // fizz lands on a grey street tile: it and its neighbours get their colour back
+  // a crate shot to pieces (3 hits): gone for the rest of the stage (S.crates keeps it gone after a miss, loadStage)
+  breakCrate(c, r) {
+    const S = this.S, L = this.L, k = r * L.W + c, x = c * TS + 8, y = r * TS + 8;
+    L.g[k] = T.E; L.hp[k] = 0; S.crates[k] = 1;
+    this.addScore(50, x, y - 6);
+    for (let i = 0; i < 12; i++) S.fx.push({ k: 'chip', x: x + (rr(S) - 0.5) * 12, y: y + (rr(S) - 0.5) * 12, vx: (rr(S) - 0.5) * 3, vy: -1.5 - rr(S) * 2, t: 34, c: 'cde'[i % 3] });
+    Chip.sfx('crate');
+  },
   isFlat(c) { const f = this.def().flat; if (!f) return false; for (const [a, b] of f) if (c >= a && c <= b) return true; return false; },
   fizzTile(c, r) {
     const S = this.S, L = this.L;
