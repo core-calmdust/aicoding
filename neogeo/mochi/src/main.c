@@ -12,7 +12,11 @@ int main(void) {
   { u8 i, k; for (i = 0; i < N_SFX; i++) { snd_sfx(i); for (k = 0; k < 40; k++) wait_vblank(); } for (;;) wait_vblank(); }
 #endif
 #ifdef SONGTEST
-  snd_play(SONGTEST); for (;;) wait_vblank();
+  snd_play(SONGTEST);
+#ifdef SONGHURRY
+  snd_tempo(294);
+#endif
+  for (;;) wait_vblank();
 #endif
   game_init();
   for (;;) {
