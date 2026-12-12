@@ -13,7 +13,7 @@
    app.js calls RetroPortal.init(api) on the lobby and RetroPortal.render() when the language changes.            */
 (function () {
 'use strict';
-const SYS = window.RETRO_SYSTEMS, GAMES = window.RETRO_GAMES;
+const SYS = window.RETRO_SYSTEMS, GAMES = window.RETRO_GAMES.filter((g) => !g.dev || /[?&]dev=1/.test(location.search));
 const SYSBY = Object.fromEntries(SYS.map((s) => [s.id, s]));
 const KEY_W = 960, KEY_H = 1280;          // the size every front painting is drawn at (tools/retro-boxart.html)
 const GAP = () => (window.innerWidth <= 560 ? 16 : 40);   // px between slots on a shelf (portal.css .row gap)

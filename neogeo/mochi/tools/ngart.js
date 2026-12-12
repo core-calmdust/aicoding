@@ -1,0 +1,257 @@
+// PETTANTAN! (NEOGEO): every picture of the cartridge, converted from the browser version's own drawing code
+// (megadrive/mochi/tools/mdart.js runs bitbox/games/mochi against a fake canvas that records palette letters).
+//   node neogeo/mochi/tools/ngart.js   -> neogeo/mochi/build/c.bin, s.bin (C ROM, S ROM)
+//                                         neogeo/mochi/data/gfx.c, gfx.h (frames, palettes, levels, HUD, texts)
+//                                         previews in /tmp/ngt/
+// What goes where (claude/neogeo-mochi-spec.md §2):
+//   sprites   every actor frame (as the Mega Drive's list: tools/gfx.js), the level backdrops (one layer of 20 sprites,
+//             the dango / blinking floors / conveyors baked into it as alternative tiles), banners, boxes, text lines,
+//             the stage card, the title, the story scenes
+//   fix layer the HUD (two rows, always on top), with its numbers in the 8×8 arcade font
+'use strict';
+const fs = require('fs'), path = require('path');
+const { load, FCanvas } = require('../../../megadrive/mochi/tools/mdart.js');
+const N = require('./ngimg.js');
+const png = require('../../../megadrive/mochi/tools/png.js');
+const A = load(), G = A.G, Ph = A.Ph, D = A.BB.D;
+N.setPal(A.PAL);
+const OUT = path.join(__dirname, '../data'), BUILD = path.join(__dirname, '../build'), PREV = '/tmp/ngt';
+for (const d of [OUT, BUILD, PREV]) fs.mkdirSync(d, { recursive: true });
+const { img, blit, fromCanvas, scale } = N;
+const spr = name => { const s = A.SPR[name]; const rows = Array.isArray(s) ? s : s.trim().split(/\s+/); return { w: rows[0].length, h: rows.length, px: rows.map(r => [...r].map(c => c === '.' ? null : c)) }; };
+const canvasDraw = (w, h, fn) => { const cv = new FCanvas(w, h), prev = D.use(cv.ctx); try { fn(cv.ctx); } finally { D.use(prev); } return fromCanvas(cv, 0, 0, w, h); };
+function rotate(s, ang, size) {
+  const o = img(size, size), c = Math.cos(ang), sn = Math.sin(ang), cx = s.w / 2, cy = s.h / 2, oc = size / 2;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = x + 0.5 - oc, dy = y + 0.5 - oc, u = c * dx + sn * dy + cx, v = -sn * dx + c * dy + cy;
+    const ux = Math.floor(u), vy = Math.floor(v); if (ux >= 0 && vy >= 0 && ux < s.w && vy < s.h) o.px[y][x] = s.px[vy][ux];
+  }
+  return o;
+}
+
+/* ================= the fix layer's palettes (0..15) ================= */
+// HUD art (life, fan, meter, dots, the fixed words): one palette; the numbers: one palette per colour (ink in slot 15,
+// the HUD's black in slot 1)
+const HUDL = ['0', '1', '7', 'm', 'p', 'x', '2', 's', '6', '4', '3', 'E', '8', '9'];
+const FP = {};
+FP.HUD = N.fixedPal('hud', 1, [null].concat(HUDL));
+const TCOL = ['7', 'm', 'p', 'x', '8'];
+TCOL.forEach((c, i) => { FP['T' + c] = N.fixedPal('t' + c, 2 + i, (() => { const s = new Array(16).fill(null); s[1] = '0'; s[15] = c; return s; })()); });
+
+/* ================= actor frames (the same list and names as the Mega Drive's tools/gfx.js) ================= */
+const STORY_ONLY = new Set(['king0', 'king1', 'contract', 'scroll', 'paw', 'fullmoon']);
+for (const k in A.SPR) if (!STORY_ONLY.has(k)) N.addFrame(k, spr(k), 0, 0);
+for (const [k, n] of [['py_cheer', 2], ['py_stand', 2], ['tg_idle0', 2], ['tg_idle1', 2], ['moon', 4]]) N.addFrame(k + '_x' + n, scale(spr(k), n), 0, 0);
+const ROT = ['py_ouch', 'tanuki_ball', 'wisp0', 'tanuki_s0', 'crow0', 'kasa0', 'daruma0', 'daruma_side', 'daruma_back'];
+for (const k of ROT) for (let r = 1; r < 8; r++) N.addFrame(k + '@' + r, rotate(spr(k), r * Math.PI / 8, 24), -4, -4);
+const THEMES = A.consts.THEMES;
+for (const th in THEMES) {
+  const k = THEMES[th].cloud || ['D', '6', '5'];
+  N.addFrame('cloud_' + th, canvasDraw(24, 12, () => { const c = { x: 0, y: 3, w: 24 }; D.rect(c.x + 2, c.y, c.w - 4, 6, k[0]); D.rect(c.x, c.y + 2, c.w, 3, k[0]); D.rect(c.x + 4, c.y - 2, 8, 3, k[0]); D.rect(c.x + 12, c.y - 3, 7, 4, k[0]); D.rect(c.x + 2, c.y + 5, c.w - 4, 2, k[1]); D.rect(c.x + 4, c.y + 7, c.w - 8, 1, k[2]); }), 0, -3);
+}
+for (const sq of [0, 2]) N.addFrame('spring' + (sq ? 1 : 0), canvasDraw(16, 6, () => { const y = 6; D.rect(1, y - 6 + sq, 14, 6 - sq, 'q'); D.rect(1, y - 6 + sq, 14, 1, 'D'); D.rect(1, y - 1, 14, 1, 'r'); D.rect(0, y - 6 + sq, 1, 6 - sq, '1'); D.rect(15, y - 6 + sq, 1, 6 - sq, '1'); D.rect(4, y - 4 + sq, 8, 2, 'm'); }), 0, -6);
+{ const im = img(12, 12); for (let i = 0; i < 12; i++) { im.px[0][i] = im.px[11][i] = im.px[i][0] = im.px[i][11] = 'm'; } N.addFrame('hotbox', im, 2, 2); }
+const BTOP = 4;
+for (const [x0, x1, cc, kk] of A.BONUS.pads) for (let d = -4; d <= 8; d++) {
+  N.addFrame('pad' + x0 + '_' + (d + 4), canvasDraw(100, 32, () => {
+    const w = x1 - x0, cx = 50, h = Math.max(8, 14 - d), half = w / 2 + Math.max(0, d) * 0.6, y0 = BTOP + d;
+    for (let r = 0; r < h; r++) {
+      const yy = y0 + r, f = r / h, ww = Math.round(half * Math.pow(1 - Math.pow(1 - Math.min(1, (r + 0.5) / (h * 0.7)), 3), 1 / 3));
+      D.rect(cx - ww, yy, ww * 2, 1, r === 0 ? '1' : f > 0.78 ? kk : cc); D.px(cx - ww - 1, yy, '1'); D.px(cx + ww, yy, '1');
+    }
+    D.rect(cx - half * 0.6, y0 + 3, half * 0.55, 1, '7'); D.rect(cx - half * 0.5, y0 + 4, half * 0.25, 1, '7');
+    D.rect(cx - half, y0 + h, half * 2, 1, '1');
+  }), -50, -BTOP);
+}
+{ const im = img(20, 37), k = spr('kine'); for (let y = 0; y < 27; y++) { im.px[y][7] = '1'; im.px[y][8] = 'G'; im.px[y][9] = 'G'; im.px[y][10] = 'c'; im.px[y][11] = '1'; } blit(im, k, 0, 26); N.addFrame('kinefull', im, 2, -26); }
+const WIND = { x0: -20, y0: -34, w: 96, h: 40 };
+for (let seed = 0; seed < 5; seed++) for (let t = 0; t < 30; t++) N.addFrame('wind' + seed + '_' + t, canvasDraw(WIND.w, WIND.h, () => G.drawWind({ x: -WIND.x0, y: -WIND.y0, dir: 1, t, seed })), WIND.x0, WIND.y0);
+// the fan meter on Pyon's back: 14×4, its fill 0..12 px in three colours (the Mega Drive built it in VRAM each time)
+for (const c of ['x', 'm', 'p']) for (let w = 0; w <= 12; w++) N.addFrame('meter_' + c + w, canvasDraw(16, 4, () => { D.rect(0, 0, 14, 4, '1'); D.rect(1, 1, 12, 2, '2'); if (w) D.rect(1, 1, w, 2, c); }), 0, 0);
+// particles: the Mega Drive's 1×1, 2×1 and 1×2 dots, in every colour the effects use
+const DOTC = ['3', '5', '8', 'E', '7', 'l', 'r', 'q', 'g', 'h', 's', 'D', 'E', 'g', 'D', 'm', 'p', 'x', 'C', 'y', 'c', 'n', 'D'];
+const dotSet = [...new Set(DOTC)];
+for (const c of dotSet) for (const [si, sh] of [[[0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]]].entries()) { const im = img(2, 2); for (const [x, y] of sh) im.px[y][x] = c; N.addFrame('dot' + si + '_' + (/[a-z]/.test(c) ? c + '_' : c), im, 0, 0); }
+
+/* ================= fonts: glyph tiles for text drawn at run time ================= */
+const FONT = A.BB.FONT, FONT_CHARS = [' '].concat(Object.keys(FONT)).slice(0, 64);
+const SYM = { '♥': 1, '★': 2, '©': 3, '↑': 4, '↓': 5, '→': 6, '←': 7 };
+const fontIdx = new Array(128).fill(0);
+FONT_CHARS.forEach((ch, i) => { const code = SYM[ch] || ch.charCodeAt(0); if (code < 128) fontIdx[code] = i; });
+const glyphPx = (ch, sc, sh, ink, shc, w, h) => {   // an image of one glyph at scale sc with its shadow (+sc, +sc)
+  const g = FONT[ch], im = img(w, h);
+  if (!g) return im;
+  const put = (ox, oy, c) => { for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (g[r * 7 + q] === '#') for (let a = 0; a < sc; a++) for (let b = 0; b < sc; b++) { const x = ox + q * sc + b, y = oy + r * sc + a; if (x < w && y < h) im.px[y][x] = c; } };
+  if (sh) put(sc, sc, shc); put(0, 0, ink); return im;
+};
+// text frames hold raw indices: 15 the ink, 1 the shadow (palette chosen when drawn)
+const idxIm = im => ({ w: im.w, h: im.h, px: im.px.map(r => r.map(v => v == null ? null : v)) });
+const GLYPHS = { g1s: [], g1: [], g2s: [], g3s: [] };
+for (const ch of FONT_CHARS) {
+  GLYPHS.g1s.push(N.ctileIdx(tile16(glyphPx(ch, 1, 1, 15, 1, 16, 16))).t);
+  GLYPHS.g1.push(N.ctileIdx(tile16(glyphPx(ch, 1, 0, 15, 1, 16, 16))).t);
+  GLYPHS.g2s.push(N.ctileIdx(tile16(glyphPx(ch, 2, 1, 15, 1, 16, 16))).t);
+}
+for (let d = 0; d < 10; d++) { const im = glyphPx(String(d), 3, 1, 15, 1, 32, 32); for (const [x, y] of [[0, 0], [0, 16], [16, 0], [16, 16]]) GLYPHS.g3s.push(N.ctileIdx(tile16(sub(im, x, y))).t); }
+function tile16(im) { const o = []; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) o.push(y < im.h && x < im.w && im.px[y][x] != null ? im.px[y][x] : 0); return o; }
+function sub(im, x0, y0) { const o = img(16, 16); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) o.px[y][x] = y0 + y < im.h && x0 + x < im.w ? im.px[y0 + y][x0 + x] : null; return o; }
+// sprite text colours (the palettes the run-time text uses): ink letters
+const STEXT = ['7', 'm', 'p', 'x', '8', '9', 'q', '4', '5', '2', 'C', 'E', 'n', '6', 'y', 'c', '3', '1', 'e', 'D'];
+const STP = {}; for (const c of STEXT) STP[c] = N.textPal(c, '0');   // the browser's text shadow is '0'
+
+/* ================= levels: the backdrop as one sprite layer (20 columns × 14 tiles) ================= */
+const LV = A.STAGES.map((d, i) => ({ def: d, n: i + 1, id: 'S' + (i + 1) }))
+  .concat([{ def: A.BONUS, n: 6, id: 'B' }])
+  .concat(A.TUT.map((d, i) => ({ def: d, n: 20 + i, id: 'T' + (i + 1) })));
+const T = Ph.T, dangoIm = spr('dango_p');
+const levelOut = [];
+for (const lv of LV) {
+  const def = lv.def, L = Ph.makeLevel(def); G.L = L;
+  const bg = new FCanvas(320, 224), fg = new FCanvas(320, 224);
+  A.consts.drawBackdrop(bg.ctx, L, def.theme, lv.n, fg.ctx);
+  { const prev = D.use(bg.ctx); for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) if (L.g[r * Ph.W + c] === T.STICKY) A.consts.drawSticky(bg.ctx, c * 8, r * 8, c, r, 60, L.g); D.use(prev); }
+  if (lv.id === 'B') {
+    const prev = D.use(bg.ctx), pads = A.BONUS.pads.map(([x0, x1]) => ({ x0, x1 }));
+    for (let i = 0; i + 1 < pads.length; i++) {
+      const x0 = pads[i].x1 - 2, x1 = pads[i + 1].x0 + 2, w = x1 - x0;
+      for (let y = 205; y < 222; y++) { const k = (y - 205) / 17, ins = Math.round(k * k * 7); D.rect(x0 + ins, y, w - ins * 2, 1, '1'); if (y < 218) D.rect(x0 + ins + 1, y, w - ins * 2 - 2, 1, y === 205 ? 'q' : 'I'); }
+      D.rect(x0 + 9, 207, 3, 8, 'r'); D.rect(x0 + 8, 222, w - 16, 2, '1'); D.rect(x0 + 9, 222, w - 18, 1, 'I');
+      D.rect(x0 - 1, 201, w + 2, 4, '1'); D.rect(x0, 202, w, 2, 'q'); D.rect(x0, 202, w, 1, 'p');
+      D.rect(x0 + 1, 203, w - 2, 2, 'e'); D.rect(x0 + 4, 203, w - 12, 1, 'd');
+      for (let b = 0; b < 5; b++) D.px(x0 + 3 + ((b * 7 + i * 3) % (w - 6)), 204, 'f');
+    }
+    for (const p of pads) {
+      const w = p.x1 - p.x0, cx = (p.x0 + p.x1) / 2;
+      D.rect(p.x0 + 6, 214, w - 12, 10, '1'); D.rect(p.x0 + 7, 214, w - 14, 10, 'F'); D.rect(p.x0 + 7, 214, w - 14, 1, 'e');
+      for (let k = -1; k <= 1; k += 2) { D.rect(cx + k * 16 - 5, 216, 10, 8, '1'); D.rect(cx + k * 16 - 4, 217, 8, 7, 'f'); D.rect(cx + k * 16 - 3, 216, 6, 1, '1'); }
+      D.rect(p.x0 - 1, 209, w + 2, 6, '1'); D.rect(p.x0, 210, w, 4, 'E'); D.rect(p.x0, 210, w, 1, 'D');
+      for (let x = p.x0 + 1; x < p.x1 - 1; x += 4) D.rect(x, 212, 2, 1, (x >> 2) & 1 ? 'q' : '7');
+    }
+    D.use(prev);
+  }
+  const base = fromCanvas(bg, 0, 0, 320, 224);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 320; x++) base.px[y][x] = '0';   // under the HUD
+  // the moving cells (the Mega Drive's plane A): tile pictures, 8×8
+  const th = THEMES[def.theme];
+  const draw8 = fn => canvasDraw(8, 12, g => fn(g)).px.slice(0, 8);
+  const DYN = {};
+  DYN.blink = [0, 1].map(par => draw8(g => A.consts.drawTile(g, 0, 0, th.plat, th, par, -1)));
+  DYN.blinks = [0, 1].map(par => draw8(g => { A.consts.drawTile(g, 0, 0, th.plat, th, par, -1); D.px(3, 2, '7'); }));
+  DYN.blinkoff = draw8(() => D.frame(0, 0, 8, 3, '3'));
+  const conv = (v, f) => draw8(() => {
+    const x = 0, y = 0; D.rect(x, y, 8, 8, '9'); D.rect(x, y, 8, 1, '8'); D.rect(x, y + 7, 8, 1, '1');
+    const ph = (f * (v === T.CONVR ? 1 : -1)) & 7;
+    for (let i = 0; i < 8; i += 4) { const xx = x + ((i + ph) & 7); D.rect(xx, y + 2, 2, 1, 'm'); D.rect(xx + (v === T.CONVR ? 1 : -1), y + 3, 2, 1, 'm'); D.rect(xx, y + 4, 2, 1, 'm'); }
+    D.rect(x + 3, y + 6, 2, 1, '8'); });
+  DYN.convL = [0, 1, 2, 3, 4, 5, 6, 7].map(f => conv(T.CONVL, f)); DYN.convR = [0, 1, 2, 3, 4, 5, 6, 7].map(f => conv(T.CONVR, f));
+  DYN.spike = draw8(() => { for (let i = 0; i < 8; i += 4) { D.rect(i + 1, 4, 2, 4, '8'); D.rect(i + 1, 2, 2, 2, '6'); D.px(i + 1, 1, '7'); } });
+  const cellPut = (im, cx, cy, t8) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = t8[y][x]; if (l != null) im.px[cy * 8 + y][cx * 8 + x] = l; } };
+  const g = (c, r) => c < 0 || r < 0 || c >= 40 || r >= 28 ? -1 : L.g[r * 40 + c];
+  // spikes never change: into the base
+  for (let r = 0; r < 28; r++) for (let c = 0; c < 40; c++) if (g(c, r) === T.SPIKE) cellPut(base, c, r, DYN.spike);
+  // the variables: 0 blink (7 states: off, hidden, on with the sparkle at phase 0..4), 1 conveyors (8 phases), 2.. dango (shown, bobbed, gone)
+  const isDyn = (c, r) => { const v = g(c, r); return v === T.BLINK || v === T.CONVL || v === T.CONVR || v === T.SPIKE; };
+  const vars = [{ n: 7, cells: [] }, { n: 8, cells: [] }];
+  for (let r = 0; r < 28; r++) for (let c = 0; c < 40; c++) { const v = g(c, r); if (v === T.BLINK) vars[0].cells.push([c, r]); if (v === T.CONVL || v === T.CONVR) vars[1].cells.push([c, r]); }
+  const isBonus = lv.id === 'B';
+  const dvars = [];
+  if (!isBonus) L.dango.forEach((d, i) => { const c = (d.x - 4) >> 3, r = (d.y - 16) >> 3; const v = { n: 3, cells: [[c, r], [c, r + 1]], dango: { c, r, bel: !isDyn(c, r + 2) } }; if (v.dango.bel) v.cells.push([c, r + 2]); vars.push(v); dvars.push(i); });
+  // which variables each 16×16 tile depends on
+  const tv = Array.from({ length: 280 }, () => []);
+  vars.forEach((v, vi) => { for (const [c, r] of v.cells) { if (c < 0 || r < 0 || c >= 40 || r >= 28) continue; const t = (r >> 1) * 20 + (c >> 1); if (!tv[t].includes(vi)) tv[t].push(vi); } });
+  // a tile's picture for a set of states
+  const render = (t, st) => {
+    const tx = t % 20, ty = (t / 20) | 0, im = img(16, 16);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) im.px[y][x] = base.px[ty * 16 + y][tx * 16 + x];
+    const put = (c, r, t8, ox, oy) => { if ((c >> 1) !== tx || (r >> 1) !== ty) return; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = t8[y][x]; if (l != null) im.px[(r & 1) * 8 + y][(c & 1) * 8 + x] = l; } };
+    tv[t].forEach(vi => {
+      const s = st[vi], v = vars[vi];
+      if (vi === 0) for (const [c, r] of v.cells) { if (s === 1) continue; put(c, r, s === 0 ? DYN.blinkoff : (((c + s - 2) % 5) === 0 ? DYN.blinks : DYN.blink)[c & 1]); }
+      else if (vi === 1) for (const [c, r] of v.cells) put(c, r, g(c, r) === T.CONVL ? DYN.convL[(8 - s) & 7] : DYN.convR[s]);
+    });
+    tv[t].forEach(vi => {   // the dango over the moving tiles
+      const v = vars[vi]; if (!v.dango || st[vi] === 2) return;
+      const { c, r, bel } = v.dango, b = st[vi];
+      for (let y = 0; y < 16 + b; y++) { if (y >= 16 && !bel) continue; const yy = y - b; if (yy < 0 || yy >= 16) continue;
+        for (let x = 0; x < 8; x++) { const l = dangoIm.px[yy][x]; if (l == null) continue; const py = r * 8 + y, px = c * 8 + x; if ((px >> 4) !== tx || (py >> 4) !== ty) continue; im.px[py - ty * 16][px - tx * 16] = l; } }
+    });
+    return im;
+  };
+  const ents = [], tb = new Array(280);
+  for (let t = 0; t < 280; t++) {
+    const vl = tv[t]; tb[t] = ents.length;
+    const counts = vl.map(vi => vars[vi].n), total = counts.reduce((a, b) => a * b, 1);
+    for (let k = 0; k < total; k++) {
+      const st = {}; let q = k; vl.forEach((vi, j) => { st[vi] = q % counts[j]; q = Math.floor(q / counts[j]); });
+      const im = render(t, st), px = []; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px.push(im.px[y][x]);
+      ents.push(N.ctile(px));
+    }
+  }
+  // strides: in a tile's own variable order, the first changes fastest
+  const tvars = [], toff = [];
+  for (let t = 0; t < 280; t++) { toff.push(tvars.length / 2); let s = 1; for (const vi of tv[t]) { tvars.push(vi, s); s *= vars[vi].n; } }
+  const vtiles = vars.map((v, vi) => { const o = []; for (let t = 0; t < 280; t++) if (tv[t].includes(vi)) o.push(t); return o; });
+  levelOut.push({ lv, ents, tb, tvars, toff, tv, vtiles, nvar: vars.length, dvars });
+  console.log(`${lv.id.padEnd(3)} ${def.name.padEnd(15)} tiles ${ents.length} vars ${vars.length}`);
+}
+
+/* ================= the HUD on the fix layer ================= */
+// fixed words and pictures, composited: an element has states (each a picture of the 320×16 HUD); each cell the
+// elements touch gets a map word for every combination of their states. Numbers go straight in from the font.
+const HUD_FONT = [0, 1].map(o => FONT_CHARS.map(ch => { const im = img(8, 8); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) im.px[y][x] = 1; const g = FONT[ch]; if (g) for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (g[r * 7 + q] === '#' && q + o < 8) im.px[r][q + o] = 15; return N.stile(im.px.flat()); }));
+const hudText = (s, x, y, c, a) => { s = String(s).toUpperCase(); const w = s.length * 8 - 1, x0 = Math.round(a === 'c' ? x - w / 2 : a === 'r' ? x - w : x); D._t(s, x0, y, c, 1); };
+const LAYOUTS = {};
+function layout(name, elems) { LAYOUTS[name] = elems; }
+const stageLabels = []; for (let r = 1; r <= 20; r++) for (let s = 1; s <= 5; s++) stageLabels.push('STAGE ' + (r > 1 ? r + '-' : '') + s);
+const NDEF = A.STAGES.length + 1 + A.TUT.length;
+const defName = i => (i < 5 ? A.STAGES[i] : i === 5 ? A.BONUS : A.TUT[i - 6]).name;
+const lifeIm = spr('life');
+layout('play', [
+  { name: 'oneup', n: 1, draw: () => hudText('1UP', 8, 0, 'p') },
+  { name: 'lives', n: 7, draw: k => { for (let i = 0; i < k; i++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = lifeIm.px[y][x]; if (l) D.px(36 + i * 9 + x, y, l); } } },
+  { name: 'bonusw', n: 1, draw: () => hudText('BONUS', 312, 0, 'p', 'r') },
+  { name: 'mid0', n: 1 + stageLabels.length, draw: k => k === 0 ? hudText('HI-SCORE', 160, 0, 'x', 'c') : hudText(stageLabels[k - 1], 160, 0, 'm', 'c') },
+  { name: 'mid1', n: 1 + NDEF, draw: k => { if (k) hudText(defName(k - 1), 160, 8, '7', 'c'); } },
+  { name: 'fanico', n: 2, draw: k => { if (k) { const s = spr('fan_ico'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (s.px[y][x]) D.px(64 + x, 8 + y, s.px[y][x]); } } },
+  { name: 'meter', n: 1 + 29 * 3, draw: k => { if (!k) return; k--; const w = k % 29, c = ['p', 'm', 'x'][(k / 29) | 0]; D.rect(74, 10, 28, 4, '1'); if (w) D.rect(74, 10, w, 4, c); } },
+]);
+layout('bonus', [
+  { name: 'oneup', n: 1, draw: () => hudText('1UP', 8, 0, 'p') },
+  { name: 'title', n: 1, draw: () => hudText('BONUS STAGE', 160, 0, 'm', 'c') },
+  { name: 'time', n: 1, draw: () => hudText('TIME', 312, 0, 'p', 'r') },
+  { name: 'lives', n: 7, draw: k => { for (let i = 0; i < k; i++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = lifeIm.px[y][x]; if (l) D.px(36 + i * 9 + x, y, l); } } },
+  { name: 'blv', n: 4, draw: k => { for (let i = 0; i < 4; i++) { D.rect(64 + i * 7, 12 - i * 2, 5, 3 + i * 2, '1'); if (i <= k) D.rect(65 + i * 7, 13 - i * 2, 3, 1 + i * 2, i === 3 ? 'm' : 'x'); } } },
+  { name: 'count', n: 39, draw: k => hudText(k + '/' + 38, 160, 8, '7', 'c') },
+]);
+layout('tut', [
+  { name: 'tutw', n: 1, draw: () => hudText('TUTORIAL', 8, 4, 'm') },
+  { name: 'lesson', n: 10, draw: k => hudText((k + 1) + ' / ' + 10, 312, 4, '7', 'r') },
+  ...Array.from({ length: 10 }, (_, i) => ({ name: 'dot' + i, n: 3, draw: k => D.rect(112 + i * 10, 6, 7, 4, ['2', '7', 'm'][k]) })),
+  { name: 'fanico', n: 2, draw: k => { if (k) { const s = spr('fan_ico'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (s.px[y][x]) D.px(228 + x, 4 + y, s.px[y][x]); } } },
+  { name: 'meter', n: 1 + 25 * 3, draw: k => { if (!k) return; k--; const w = k % 25, c = ['p', 'm', 'x'][(k / 25) | 0]; D.rect(238, 6, 24, 4, '1'); if (w) D.rect(238, 6, w, 4, c); } },
+]);
+const hudData = {};
+for (const ln in LAYOUTS) {
+  const els = LAYOUTS[ln];
+  const pic = (e, k) => canvasDraw(320, 16, () => e.draw(k));
+  const pics = els.map(e => Array.from({ length: e.n }, (_, k) => pic(e, k)));
+  const cellEls = new Map();   // cell (r*40+c) -> [elements]
+  els.forEach((e, ei) => { for (let k = 0; k < e.n; k++) { const im = pics[ei][k]; for (let y = 0; y < 16; y++) for (let x = 0; x < 320; x++) if (im.px[y][x] != null) { const ci = (y >> 3) * 40 + (x >> 3); if (!cellEls.has(ci)) cellEls.set(ci, []); const l = cellEls.get(ci); if (!l.includes(ei)) l.push(ei); } } });
+  const cells = [...cellEls.keys()].sort((a, b) => a - b), words = [], cinfo = [];
+  for (const ci of cells) {
+    const el = cellEls.get(ci).sort((a, b) => a - b), cnt = el.map(ei => els[ei].n), tot = cnt.reduce((a, b) => a * b, 1), cx = ci % 40, cy = (ci / 40) | 0;
+    const w0 = words.length;
+    for (let k = 0; k < tot; k++) {
+      let q = k; const st = el.map((ei, j) => { const s = q % cnt[j]; q = Math.floor(q / cnt[j]); return s; });
+      const px = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { let l = '0'; el.forEach((ei, j) => { const v = pics[ei][st[j]].px[cy * 8 + y][cx * 8 + x]; if (v != null) l = v; }); px.push(l); }
+      words.push(N.scell(px, FP.HUD));
+    }
+    let s = 1; const strides = el.map((ei, j) => { const r = [ei, s]; s *= cnt[j]; return r; });
+    cinfo.push({ ci, w0, strides });
+  }
+  hudData[ln] = { els, cells: cinfo, words };
+  console.log('HUD', ln, 'cells', cells.length, 'map words', words.length);
+}
+
+module.exports = { A, N, G, D, spr, canvasDraw, img, blit, fromCanvas, scale, FONT, FONT_CHARS, fontIdx, GLYPHS, STP, levelOut, hudData, HUD_FONT, FP, TCOL, WIND, glyphPx, tile16, sub, idxIm, LV, THEMES };
+if (require.main === module) require('./ngart2.js');
