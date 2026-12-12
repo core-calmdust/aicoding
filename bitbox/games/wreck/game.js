@@ -13,15 +13,6 @@ BB.defSprites(SPR);
 const RECKEY = 'wreck';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-/* ---------------- looks per building ---------------- */
-// wall: the room's back wall (two tones), trim: skirting and the slab's face, win: window glass, lit: lit windows outside
-const THEMES = {
-  hotel: { wall: ['r', 'q'], pat: 'damask', trim: 'm', slab: ['E', '8', '9'], win: 'A', lit: 'm', sky: ['I', 'H'], furn: ['G', 'c', 'd'] },
-  mart: { wall: ['5', '4'], pat: 'tiles', trim: 's', slab: ['D', 'E', '8'], win: 'z', lit: 'x', sky: ['I', '2'], furn: ['s', 't', 'u'] },
-  steel: { wall: ['2', '1'], pat: 'bare', trim: 'm', slab: ['8', '9', '1'], win: 'I', lit: 'n', sky: ['v', 'H'], furn: ['n', 'o', 'e'] },
-  tv: { wall: ['H', 'I'], pat: 'grid', trim: 'y', slab: ['8', '9', '2'], win: 'I', lit: 'p', sky: ['I', '1'], furn: ['5', '4', '3'] },
-  krush: { wall: ['F', 'e'], pat: 'panel', trim: 'm', slab: ['E', 'F', '9'], win: 'A', lit: 'l', sky: ['I', 'H'], furn: ['m', 'n', 'F'] },
-};
 const TENANTS = { robe: { s: 's', d: 'D' }, shopper: { s: 'w', d: 'd' }, worker: { s: 'n', d: 'f' }, anchor: { s: 'y', d: 'm' }, clerk: { s: '8', d: 'e' } };
 const CRATE_LOOT = ['cash', 'cash', 'helmet', 'cash', 'jack', 'cash', 'mega', 'cash'];
 const CASH = [200, 500, 1000];
@@ -50,7 +41,7 @@ const G = {
   i18n: window.WreckI18n || {},
   tutNote: 'ddNote',
   logoAt: [120, 70],
-  S: null, L: null, bakes: null,
+  S: null, L: null, bakes: null, K, FR: Ph.FR, FH,
   boot() { this.S = this.attractState(); },
   def() { const S = this.S; return S.tut ? TUT[S.tut.i] : STAGES[S.stage]; },
   attractState() { return { mode: 'title', t: 0 }; },
@@ -776,137 +767,9 @@ const G = {
     for (const d of S.deb) this.drawDebris(d);
     this.drawFx();
     this.drawCollapse();
+    this.drawDanger();
     this.drawColGauge();
     for (const p of S.pops) D.text(p.n, clamp(p.x, 4 + D.tw(p.n) / 2, 236 - D.tw(p.n) / 2), this.sy(p.y), p.c, { a: 'c' });
-  },
-  // a floor's still parts (the back wall, the windows, the furniture) are painted once and kept
-  floorBake(fi) {
-    let c = this.bakes[fi]; if (c) return c;
-    const keys = Object.keys(this.bakes); if (keys.length > 10) delete this.bakes[keys[0]];
-    c = this.bakes[fi] = document.createElement('canvas'); c.width = SW; c.height = FH;
-    const g = c.getContext('2d'), prev = D.use(g), F = this.L.floors[fi], th = THEMES[F.theme], R = rngLocal(fi * 131 + this.S.stage * 7 + 3);
-    // back wall
-    D.rect(0, 0, SW, 56, th.wall[0]);
-    this.wallPattern(th, F, R);
-    // windows to the night city
-    const isPit = this.def().boss && fi >= this.L.n - 2;
-    if (!isPit) for (let x = 20 + (fi % 3) * 6; x < 220; x += 44) this.window(x, 8, th, fi, R);
-    else this.pitWall(th, F);
-    // furniture (one-way tops) and solid blocks
-    const r0 = fi * Ph.FR;
-    for (let r = 0; r < 7; r++) for (let cc = 1; cc < 29; cc++) {
-      const k = this.L.g[(r0 + r) * W + cc];
-      if (k === K.ONE) { const left = this.L.g[(r0 + r) * W + cc - 1] !== K.ONE, right = this.L.g[(r0 + r) * W + cc + 1] !== K.ONE; this.furn(cc * TS, r * TS, th, F.f, left, right, r); }
-      else if (k === K.BLOCK) { D.rect(cc * TS, r * TS, 8, 8, th.slab[1]); D.rect(cc * TS, r * TS, 8, 1, th.slab[0]); D.rect(cc * TS + 7, r * TS, 1, 8, th.slab[2]); if ((cc + r) % 2) D.px(cc * TS + 3, r * TS + 4, th.slab[2]); }
-      else if (k === K.LADDER) { D.rect(cc * TS + 1, r * TS, 1, 8, 'n'); D.rect(cc * TS + 6, r * TS, 1, 8, 'n'); D.rect(cc * TS + 1, r * TS + 3, 6, 1, 'm'); D.rect(cc * TS + 1, r * TS + 7, 6, 1, 'o'); }
-    }
-    // the floor number, painted on the wall
-    const lab = this.flLabel(fi); D.rect(196, 34, 30, 13, '1'); D.rect(197, 35, 28, 11, th.trim); D.rect(198, 36, 26, 9, '1'); D.text(lab, 211, 37, th.trim, { a: 'c', sh: false });
-    // the outer walls: the building's frame
-    for (const x of [0, 232]) { D.rect(x, 0, 8, FH, '9'); D.rect(x + (x ? 0 : 6), 0, 2, FH, '1'); D.rect(x + (x ? 2 : 1), 0, 1, FH, '8'); for (let y = 6; y < FH; y += 16) D.rect(x + 2, y, 4, 2, '1'); }
-    D.use(prev);
-    return c;
-  },
-  wallPattern(th, F, R) {
-    const c2 = th.wall[1];
-    if (th.pat === 'damask') { for (let y = 2; y < 50; y += 10) for (let x = 8 + (y % 20 ? 5 : 0); x < 232; x += 10) { D.px(x, y, c2); D.px(x - 1, y + 1, c2); D.px(x + 1, y + 1, c2); D.px(x, y + 2, c2); } D.rect(8, 44, 224, 1, 'm'); D.rect(8, 45, 224, 11, c2); D.rect(8, 45, 224, 1, 'r'); }
-    else if (th.pat === 'tiles') { for (let y = 0; y < 56; y += 8) for (let x = 8; x < 232; x += 8) { D.rect(x, y, 8, 1, c2); D.rect(x, y, 1, 8, c2); } D.rect(8, 0, 224, 4, '6'); for (let x = 12; x < 232; x += 24) D.rect(x, 0, 12, 3, '7'); }
-    else if (th.pat === 'bare') { for (let x = 8; x < 232; x += 48) { D.rect(x + 20, 0, 6, 56, '9'); D.rect(x + 21, 0, 1, 56, '8'); for (let y = 4; y < 56; y += 12) D.px(x + 23, y, '1'); } D.rect(8, 2, 224, 3, 'n'); D.rect(8, 3, 224, 1, 'o'); }
-    else if (th.pat === 'grid') { for (let y = 0; y < 56; y += 7) D.rect(8, y, 224, 1, c2); for (let x = 8; x < 232; x += 14) D.rect(x, 0, 1, 56, c2); D.rect(8, 50, 224, 1, 'y'); }
-    else if (th.pat === 'panel') { for (let x = 8; x < 232; x += 28) { D.rect(x, 0, 1, 56, c2); D.rect(x + 1, 0, 1, 56, 'F'); } D.rect(8, 40, 224, 2, 'm'); D.rect(8, 42, 224, 14, c2); }
-    void R; void F;
-  },
-  window(x, y, th, fi, R) {
-    const w = 18, h = 24;
-    D.rect(x - 1, y - 1, w + 2, h + 2, '1'); D.rect(x, y, w, h, th.sky[0]);
-    // the city outside, a little lower each floor (the view sinks as she goes down)
-    const S = this.S, sink = Math.min(18, fi * 1.2);
-    for (let k = 0; k < 4; k++) { const bx = x + ((k * 7 + fi * 3) % 18), bh = 6 + ((k * 5 + fi) % 7) + sink, bw = 3 + (k % 2) * 2; D.rect(bx, y + h - Math.min(h, bh), Math.min(bw, x + w - bx), Math.min(h, bh), th.sky[1]); for (let yy = y + h - Math.min(h, bh) + 2; yy < y + h - 1; yy += 3) if (R() < 0.45 && bx + 1 < x + w) D.px(bx + 1, yy, th.lit); }
-    if (fi < 4 && R() < 0.8) D.px(x + 3 + (fi * 5) % 12, y + 3, '7');
-    D.rect(x + w / 2 - 1, y, 1, h, '1'); D.rect(x, y + h / 2, w, 1, '1');
-    D.rect(x - 2, y + h + 1, w + 4, 2, th.trim);
-    void S;
-  },
-  pitWall(th, F) {
-    // the pits under the towers: bare concrete, hazard stripes, lamps
-    D.rect(8, 0, 224, 56, '2'); for (let x = 8; x < 232; x += 32) { D.rect(x, 0, 2, 56, '1'); }
-    for (let x = 8; x < 232; x += 8) { D.rect(x, 50, 4, 6, 'm'); D.rect(x + 4, 50, 4, 6, '1'); }
-    for (const x of [40, 120, 200]) { D.rect(x - 4, 4, 9, 3, '9'); D.rect(x - 3, 7, 7, 2, 'l'); }
-    if (F.name === 'garage') for (let x = 24; x < 232; x += 56) { D.rect(x, 22, 2, 16, '7'); D.text('P', x + 6, 24, 'x', { sh: false }); }
-  },
-  furn(x, y, th, f, left, right, row) {
-    const [a, b, c] = th.furn;
-    switch (f) {
-      case 'bed': D.rect(x, y, 8, 8, '7'); D.rect(x, y, 8, 2, 'D'); D.rect(x, y + 4, 8, 4, th.wall[1]); if (left) { D.rect(x, y - 3, 2, 11, 'd'); D.rect(x + 2, y + 1, 4, 3, 'D'); } if (right) D.rect(x + 6, y - 1, 2, 9, 'd'); break;
-      case 'counter': case 'bar': D.rect(x, y, 8, 2, f === 'bar' ? 'd' : '8'); D.rect(x, y + 2, 8, 6, f === 'bar' ? 'e' : '9'); D.rect(x + 3, y + 3, 2, 3, f === 'bar' ? 'd' : '8'); break;
-      case 'shelf': case 'rack': D.rect(x, y, 8, 2, c); D.rect(x, y + 2, 8, 1, '1'); if (left || right) D.rect(x + (left ? 0 : 6), y + 2, 2, 54 - y, c); if ((x >> 3) % 2) { D.rect(x + 1, y - 5, 3, 5, a); D.rect(x + 4, y - 4, 3, 4, b); } break;
-      case 'table': D.rect(x, y, 8, 2, 'D'); D.rect(x, y + 2, 8, 2, 'E'); if (left || right) D.rect(x + 3, y + 4, 2, 52 - y, 'e'); if ((x >> 3) % 3 === 0) { D.rect(x + 2, y - 3, 3, 3, 'm'); D.px(x + 3, y - 4, 'l'); } break;
-      case 'balcony': case 'rail': D.rect(x, y, 8, 2, th.trim); D.rect(x, y + 2, 8, 1, '1'); for (let k = 1; k < 8; k += 3) D.rect(x + k, y - 6, 1, 6, th.trim); D.rect(x, y - 7, 8, 1, th.trim); break;
-      case 'girder': case 'scaffold': D.rect(x, y, 8, 3, 'o'); D.rect(x, y + 1, 8, 1, 'n'); D.rect(x, y + 3, 8, 1, '1'); if ((x >> 3) % 2) D.px(x + 4, y + 1, '1'); if (f === 'scaffold' && (left || right)) D.rect(x + 3, y + 4, 2, 52 - y, '8'); break;
-      case 'desk': D.rect(x, y, 8, 2, 'd'); D.rect(x, y + 2, 8, 6, 'e'); if (left) D.rect(x + 2, y - 7, 6, 6, '9'); if (left) D.rect(x + 3, y - 6, 4, 4, 'C'); break;
-      case 'stage': D.rect(x, y, 8, 3, 'u'); D.rect(x, y + 3, 8, 5, 'v'); D.px(x + 3, y + 1, 'l'); break;
-      case 'neon': D.rect(x, y, 8, 2, 'p'); D.rect(x, y + 2, 8, 1, 'u'); break;
-      case 'tv': D.rect(x, y, 8, 2, '9'); D.rect(x + 1, y - 6, 6, 6, '1'); D.rect(x + 2, y - 5, 4, 4, ((x >> 3) % 3) ? 'y' : 'p'); break;
-      case 'piano': D.rect(x, y, 8, 3, '1'); D.rect(x, y + 3, 8, 2, '7'); for (let k = 1; k < 8; k += 2) D.px(x + k, y + 3, '1'); break;
-      case 'tub': D.rect(x, y, 8, 6, '7'); D.rect(x, y + 1, 8, 2, 'x'); D.rect(x, y + 6, 8, 2, '6'); break;
-      case 'lounger': D.rect(x, y, 8, 2, 'x'); D.rect(x, y + 2, 8, 1, '7'); if (left) D.rect(x, y - 4, 2, 4, 'x'); D.rect(x + 3, y + 3, 1, 5, '8'); break;
-      case 'sign': D.rect(x, y, 8, 3, 'm'); D.rect(x, y + 3, 8, 1, '1'); D.rect(x + 3, y + 4, 2, 52 - y, '9'); break;
-      case 'mirror': D.rect(x, y, 8, 2, 's'); D.rect(x, y + 2, 8, 6, 'u'); if (left) { D.rect(x + 1, y - 9, 6, 8, '6'); D.rect(x, y - 10, 8, 1, 'm'); } break;
-      case 'coil': D.rect(x, y, 8, 3, '8'); D.rect(x + 2, y + 3, 4, 53 - y, '9'); for (let yy = y + 5; yy < 54; yy += 3) D.rect(x + 1, yy, 6, 1, 'n'); break;
-      case 'dish': D.rect(x, y, 8, 2, '8'); D.rect(x + 3, y + 2, 2, 54 - y, '9'); break;
-      case 'sofa': D.rect(x, y, 8, 5, 'q'); D.rect(x, y, 8, 1, 'p'); D.rect(x, y + 5, 8, 3, 'r'); break;
-      case 'gold': D.rect(x, y, 8, 2, 'm'); D.rect(x, y + 2, 8, 6, 'n'); D.rect(x + 1, y + 3, 6, 1, 'l'); break;
-      case 'statue': D.rect(x, y, 8, 8, 'E'); D.rect(x, y, 8, 1, 'D'); if (left) { D.rect(x + 2, y - 12, 5, 12, 'm'); D.rect(x + 3, y - 15, 3, 3, 'm'); } break;
-      case 'model': D.rect(x, y, 8, 2, '6'); D.rect(x, y + 2, 8, 1, '1'); D.rect(x + 1 + (x >> 3) % 3, y - 8 + (x >> 3) % 4, 3, 8 - (x >> 3) % 4, '5'); break;
-      case 'monitor': D.rect(x, y, 8, 2, '9'); D.rect(x + 1, y - 6, 6, 6, '1'); D.rect(x + 2, y - 5, 4, 4, 'C'); break;
-      case 'bench': D.rect(x, y, 8, 2, '1'); D.rect(x, y + 2, 8, 2, '9'); if (left) D.rect(x + 1, y - 6, 1, 6, '8'); break;
-      case 'car': {
-        D.rect(x, y, 8, 3, a); D.rect(x, y + 3, 8, 5, b); D.rect(x, y + 8 - 1, 8, 1, '1');
-        if (left) { D.rect(x, y + 6, 8, 6, '1'); D.rect(x + 2, y + 8, 4, 4, '9'); }
-        if (right) { D.rect(x, y + 6, 8, 6, '1'); D.rect(x + 2, y + 8, 4, 4, '9'); D.rect(x + 6, y + 3, 2, 2, 'l'); }
-        if (!left && !right) { D.rect(x, y + 1, 8, 2, 'x'); D.rect(x, y + 8, 8, 4, b); }
-        D.rect(x, y + 12, 8, 44 - y - 12 > 0 ? 0 : 0, '1');
-        break;
-      }
-      case 'crane': D.rect(x, y, 8, 3, 'm'); D.rect(x, y + 3, 8, 1, '1'); for (let k = 0; k < 8; k += 4) D.px(x + k + (row % 2), y + 1, '1'); break;
-      case 'mixer': D.rect(x, y, 8, 8, '8'); D.rect(x, y, 8, 2, '9'); D.rect(x + 3, y + 3, 2, 2, 'n'); break;
-      case 'pipe': D.rect(x, y, 8, 4, '8'); D.rect(x, y, 8, 1, '7'); D.rect(x, y + 3, 8, 1, '9'); if ((x >> 3) % 4 === 0) D.rect(x + 3, y - 1, 2, 6, 'q'); break;
-      default: D.rect(x, y, 8, 2, a); D.rect(x, y + 2, 8, 2, b);
-    }
-  },
-  drawFloor(fi) {
-    const S = this.S, L = this.L, y = this.sy(fi * FH);
-    D.g.drawImage(this.floorBake(fi), 0, y);
-    // the slab (and crates, which change) from the tiles
-    const th = THEMES[L.floors[fi].theme], r = fi * Ph.FR + 7, yy = y + 56;
-    for (let c = 1; c < 29; c++) {
-      const k = L.g[r * W + c], x = c * TS;
-      if (k === K.AIR) { D.rect(x, yy, 8, 8, '0'); if (L.g[r * W + c - 1] !== K.AIR) D.rect(x, yy, 1, 8, '9'); if (L.g[r * W + c + 1] !== K.AIR) D.rect(x + 7, yy, 1, 8, '9'); continue; }
-      this.slabTile(x, yy, k, th, c, S.crum.find(q => q.r === r && c >= q.c0 && c <= q.c1));
-    }
-    for (let rr = 0; rr < 7; rr++) for (let c = 1; c < 29; c++) if (L.g[(fi * Ph.FR + rr) * W + c] === K.CRATE) this.crateTile(c, fi * Ph.FR + rr, y + rr * TS);
-  },
-  slabTile(x, y, k, th, c, crum) {
-    const sh = crum ? ((crum.t >> 1) % 2 ? 1 : -1) * (crum.t < 12 ? 1 : 0) : 0; x += sh;
-    switch (k) {
-      case K.CON: D.rect(x, y, 8, 8, th.slab[1]); D.rect(x, y, 8, 2, th.slab[0]); D.rect(x, y + 7, 8, 1, th.slab[2]); if (c % 3 === 0) D.px(x + 2, y + 4, th.slab[2]); break;
-      case K.CRACK: D.rect(x, y, 8, 8, th.slab[1]); D.rect(x, y, 8, 2, th.slab[0]); D.rect(x, y + 7, 8, 1, th.slab[2]); D.px(x + 1 + c % 3, y + 2, '1'); D.px(x + 2 + c % 3, y + 3, '1'); D.px(x + 2 + c % 3, y + 4, '1'); D.px(x + 3 + c % 3, y + 5, '1'); D.px(x + 5, y + 3 + c % 2, '1'); D.px(x + 6, y + 2 + c % 2, '1'); break;
-      case K.STEEL: D.rect(x, y, 8, 8, '9'); D.rect(x, y, 8, 2, '8'); D.rect(x, y + 6, 8, 2, '1'); D.rect(x, y + 3, 8, 2, '2'); if (c % 2) { D.px(x + 3, y + 1, '7'); D.px(x + 3, y + 6, '9'); } break;
-      case K.GLASS: D.rect(x, y, 8, 8, 'A'); D.rect(x, y, 8, 1, 'x'); D.rect(x, y + 7, 8, 1, 'z'); D.px(x + (c * 3) % 6 + 1, y + 2, '7'); D.px(x + (c * 3) % 6 + 2, y + 3, 'x'); break;
-      case K.REBAR: case K.REBAR2: D.rect(x, y, 8, 8, th.slab[1]); D.rect(x, y, 8, 2, th.slab[0]); for (let k2 = 1; k2 < 8; k2 += 3) D.rect(x, y + k2 + 1, 8, 1, k === K.REBAR2 ? 'c' : 'd'); if (k === K.REBAR2) { D.px(x + 3, y + 1, '1'); D.px(x + 4, y + 2, '1'); } break;
-      case K.FOUND: D.rect(x, y, 8, 8, '9'); D.rect(x, y, 8, 2, th.slab[0]); D.rect(x, y + 2, 8, 1, '8'); D.rect(x + (c % 2) * 4, y + 4, 4, 1, '1'); break;
-      case K.LADDER: D.rect(x, y, 8, 8, '1'); D.rect(x + 1, y, 1, 8, 'n'); D.rect(x + 6, y, 1, 8, 'n'); D.rect(x + 1, y + 3, 6, 1, 'm'); break;
-      default: D.rect(x, y, 8, 8, '9');
-    }
-  },
-  crateTile(c, r, y) {
-    // the crate's top-left tile draws the whole 16×16 crate
-    if (this.L.g[r * W + c - 1] === K.CRATE && !this.crateEdge(c, r)) return;
-    if (this.L.g[(r - 1) * W + c] === K.CRATE) return;
-    const x = c * TS;
-    D.rect(x, y, 16, 16, '1'); D.rect(x + 1, y + 1, 14, 14, 'c'); D.rect(x + 1, y + 1, 14, 2, 'G'); D.rect(x + 2, y + 7, 12, 2, 'd');
-    for (let k = 0; k < 10; k++) { D.px(x + 3 + k, y + 3 + k, 'd'); D.px(x + 3 + k, y + 4 + k, 'd'); }
-    D.rect(x + 1, y + 13, 14, 2, 'd');
   },
   // crates are 2 wide: a tile whose left neighbour is also a crate is the crate's right half — unless crates stand side by side
   crateEdge(c, r) { const S = this.S; return S.en.some(e => e.k === 'crate' && !e.gone && e.c === c && (e.r === r || e.r - 1 === r)); },
@@ -1021,19 +884,6 @@ const G = {
   bossBar(name, B) {
     D.rect(20, VY + 4, 200, 10, '0'); D.text(name, 24, VY + 5, 'l', { sh: false });
     const w = 90, x = 126; D.rect(x - 1, VY + 5, w + 2, 7, '7'); D.rect(x, VY + 6, w, 5, '1'); D.rect(x, VY + 6, Math.round(w * Math.max(0, B.hp) / B.max), 5, 'p');
-  },
-  drawCollapse() {
-    const S = this.S, y = this.sy(S.col);
-    if (y < VY - 40) return;
-    const g = D.g, top = VY, bot = Math.min(SH, y);
-    if (bot > top) {
-      D.rect(0, top, SW, bot - top, '1');
-      for (let yy = top; yy < bot; yy += 6) for (let x = ((yy * 7) % 12); x < SW; x += 12) D.rect(x, yy, 5, 3, (x + yy) % 3 ? '2' : '9');
-    }
-    // the ragged front, rolling dust
-    for (let x = 0; x < SW; x += 4) { const h = 3 + ((x * 13 + (S.frame >> 2) * 5) % 7); D.rect(x, y - 2, 4, h, (x >> 2) % 3 ? '9' : '8'); }
-    for (let k = 0; k < 10; k++) { const x = (k * 29 + S.frame * (k % 2 ? 0.7 : -0.5)) % 260 - 10, r = 5 + (k * 3) % 5; g.globalAlpha = 0.7; BBCardSafe('disc', x, y + 3 + (k % 3), r, k % 2 ? 'E' : '8'); g.globalAlpha = 1; }
-    if (S.jack > 0) { for (const x of [40, 120, 200]) { D.rect(x - 2, y, 4, 10, '9'); D.rect(x - 5, y + 9, 10, 3, 'n'); } }
   },
   drawColGauge() {
     // the strip on the right wall: the tower, Hanna, and the front
@@ -1304,23 +1154,12 @@ G.stepPlayer = function () {
     Chip.sfx('door'); this.stageClear();
   }
 };
-// the exit door is painted in the lobby's bake
-const floorBake0 = G.floorBake;
-G.floorBake = function (fi) {
-  const had = this.bakes[fi]; const c = floorBake0.call(this, fi);
-  if (!had && this.L.exit && this.L.exit.floor === fi) {
-    const g = c.getContext('2d'), prev = D.use(g), x = this.L.exit.x;
-    D.rect(x - 12, 22, 24, 34, '1'); D.rect(x - 11, 23, 22, 33, 'C'); D.rect(x - 9, 25, 8, 31, 'B'); D.rect(x + 1, 25, 8, 31, 'B'); D.rect(x - 10, 14, 20, 8, 'i'); D.text('EXIT', x, 15, '7', { a: 'c', sh: false });
-    D.use(prev);
-  }
-  return c;
-};
-function rngLocal(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 // BBCard helpers that may not exist (disc / seven-segment numbers)
 function BBCardSafe(what, x, y, a, b) {
   const Cd = window.BBCard;
   if (what === 'disc') { if (Cd && Cd.disc) return Cd.disc(Math.round(x), Math.round(y), Math.round(a), b); const r = Math.round(a); for (let yy = -r; yy <= r; yy++) { const w = Math.floor(Math.sqrt(r * r - yy * yy)); D.rect(x - w, y + yy, w * 2 + 1, 1, b); } return; }
   if (what === 'seg') { D.text(a, x, y + 1, b, { sh: false }); }
 }
+window.WreckScenery.install(G);
 BB.add(G);
 })();
