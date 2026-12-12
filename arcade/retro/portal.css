@@ -119,49 +119,77 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .bx .td-bot .pf{margin-left:auto;padding:calc(var(--u) * 1) calc(var(--u) * 1.8);border-radius:calc(var(--u) * .8);background:var(--sc);color:#0b0716;font-size:calc(var(--u) * 2.6);letter-spacing:.1em}
 
 .bx .st,.bx .rc,.bx .tx,.bx .hg{display:none}
-/* FC / NES — "8-BIT", a printed card box of the period: cream board, a stripe band over the painting, the painting in a
-   white border, a cream foot; paper grain, a slight fade and worn, whitened edges (no gloss of a plastic case) */
-.s-nes{--pp:#efe6d2}
-.s-nes .fr{background:var(--pp);border-radius:calc(var(--u) * .35)}
-.s-nes .fr .ka{top:calc(var(--u) * 13.5);left:calc(var(--u) * 3);width:calc(100% - var(--u) * 6);height:calc(100% - var(--u) * 25);filter:saturate(.86) contrast(.97) sepia(.07);box-shadow:0 0 0 calc(var(--u) * .9) #fbf6ea,0 0 0 calc(var(--u) * 1.25) rgba(40,26,10,.55)}
-.s-nes .td-top{height:calc(var(--u) * 11.5);padding:0 calc(var(--u) * 3) 0 0;background:var(--pp)}
-.s-nes .td-top .bitn{height:100%;align-items:center;padding:0 calc(var(--u) * 4.4) 0 calc(var(--u) * 3);background:var(--sc);clip-path:polygon(0 0,100% 0,84% 100%,0 100%);font-size:calc(var(--u) * 7.6);color:#fff8ea;text-shadow:calc(var(--u) * .5) calc(var(--u) * .5) 0 rgba(90,10,20,.45)}
-.s-nes .td-top .st{display:block;flex:1;align-self:stretch;margin:calc(var(--u) * 2.6) calc(var(--u) * 2.2) calc(var(--u) * 2.6) calc(var(--u) * -1.2);transform:skewX(-24deg);background:linear-gradient(180deg,#e8384f 0 22%,transparent 22% 39%,#f08a2c 39% 61%,transparent 61% 78%,#f2c230 78% 100%)}
-.s-nes .td-top .sr{color:#22180e}
-.s-nes .td-top .sr i{opacity:.62}
-.s-nes .lg{top:calc(var(--u) * 16)}
-.s-nes .td-bot{height:calc(var(--u) * 11.5);padding:0 calc(var(--u) * 3);background:var(--pp);color:#22180e}
-.s-nes .td-bot .pl{background:#22180e;color:var(--pp)}
-.s-nes .td-bot .cd{opacity:.7}
-.s-nes .td-bot .rc{display:block;margin-left:auto;font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-style:italic;font-size:calc(var(--u) * 2.5);letter-spacing:.16em;opacity:.78}
-.s-nes .td-bot .pf{margin-left:calc(var(--u) * 1.5);color:#fff8ea}
-.s-nes .tx{display:block;position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .22 0 0 0 .9 -.28'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(150,110,50,.22));mix-blend-mode:multiply;opacity:.75}
-.s-nes .gl{background:linear-gradient(115deg,rgba(255,255,255,.1) 0,transparent 30%,transparent 74%,rgba(255,255,255,.05) 88%,transparent);box-shadow:inset 0 0 0 calc(var(--u) * .45) rgba(255,251,240,.75),inset 0 0 calc(var(--u) * 1.6) calc(var(--u) * .2) rgba(255,248,232,.6)}
-.s-nes .lf,.s-nes .rt,.s-nes .tp,.s-nes .bt{background:var(--pp)}
-.s-nes .lf::after,.s-nes .rt::after,.s-nes .tp::after,.s-nes .bt::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .22 0 0 0 .9 -.28'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:multiply;opacity:.7}
-.s-nes .lf::before,.s-nes .rt::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 0 calc(var(--u) * .4) rgba(255,251,240,.8)}
-.s-nes .rt span{color:rgba(34,24,14,.6)}
-.s-nes .rt{filter:brightness(.82)}
-.s-nes .tp{background:linear-gradient(180deg,var(--pp) 0 70%,#d9ccb0 70% 71%,var(--pp) 71%)}
-.s-nes .bt{filter:brightness(.7)}
-.s-nes .sp-c{background:var(--sc)}
-.s-nes .sp-b{color:#22180e;border-top-color:rgba(34,24,14,.2)}
-.s-nes .bk-in{background:var(--pp)}
-.s-nes .bk-in::after{content:'';position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .22 0 0 0 .9 -.28'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:multiply;opacity:.7}
-.s-nes .bk-h b,.s-nes .bk-d,.s-nes .bk-f span{color:#22180e}
-.s-nes .bk-f span{border-color:rgba(34,24,14,.4)}
-.s-nes .bk-shot{box-shadow:0 0 0 calc(var(--u) * .9) #fbf6ea,0 0 0 calc(var(--u) * 1.25) rgba(40,26,10,.55)}
-.s-nes .bk-bar span{color:#5a4a36}
-/* MD / GEN — "16-BIT", a plastic case: black moulding round a printed sleeve under clear film, the hinge on the spine
-   side, the sleeve's graphite band with chrome numerals, blue speed stripes and a fine grid */
+/* FC / NES — the 8-bit era's card box (landscape; portal.js cardBoxHTML): a solid colour board (--bc) with the painting
+   framed in it and the title band below, a slight fade, paper grain and worn, whitened edges */
+.bx.cbx{--ink:#1d140c}
+.bx.cbx .fc{background:var(--bc)}
+.bx.cbx .tx{display:block;position:absolute;inset:0;z-index:3;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .22 0 0 0 .9 -.28'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(120% 100% at 50% 45%,transparent 55%,rgba(90,50,10,.22));mix-blend-mode:multiply;opacity:.7}
+.bx.cbx .fr{border-radius:calc(var(--u) * .3)}
+.cb-art img,.cb-sh img{filter:saturate(.9) sepia(.05)}
+.cb-art{position:absolute;left:4.3%;top:7.5%;width:91.4%;height:72.5%;overflow:hidden;box-shadow:0 0 0 calc(var(--u) * .35) rgba(0,0,0,.55)}
+.cb-art img{display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.cb-band{position:absolute;left:4.3%;right:4.3%;top:81%;bottom:2.5%;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u) * 2)}
+.cb-ttl{height:100%;width:auto;max-width:72%;object-fit:contain;object-position:left center;filter:drop-shadow(0 calc(var(--u) * .3) 0 rgba(0,0,0,.35))}
+.cb-mk{flex:none;display:inline-flex;align-items:center;gap:calc(var(--u) * .7);padding:calc(var(--u) * .7) calc(var(--u) * 2);border-radius:999px;background:#fff8ea;border:calc(var(--u) * .45) solid var(--ink);color:var(--ink);font-size:calc(var(--u) * 2.6);letter-spacing:.06em}
+.cb-mk .cube{width:calc(var(--u) * 2.8);height:auto}
+.bx.cbx .gl{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.12) 0,transparent 30%,transparent 74%,rgba(255,255,255,.05) 88%,transparent);box-shadow:inset 0 0 0 calc(var(--u) * .35) rgba(255,250,236,.7),inset 0 0 calc(var(--u) * 1.2) calc(var(--u) * .15) rgba(255,248,232,.5)}
+/* back */
+.cb-bk{position:absolute;inset:0;padding:4.5% 4.3% 30%;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;column-gap:4%;row-gap:4%}
+.cb-bl{grid-column:1 / 3;height:calc(var(--u) * 9);width:auto;justify-self:start;filter:drop-shadow(0 calc(var(--u) * .3) 0 rgba(0,0,0,.35))}
+.cb-sh{grid-row:2 / 4;align-self:stretch;height:100%;box-sizing:border-box;aspect-ratio:4/3;border:calc(var(--u) * .8) solid #fff8ea;box-shadow:0 0 0 calc(var(--u) * .3) var(--ink)}
+.cb-sh img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.cb-d{margin:0;font-family:system-ui,sans-serif;font-weight:700;font-size:calc(var(--u) * 2.25);line-height:1.5;color:#fff8ea;text-shadow:0 calc(var(--u) * .2) 0 rgba(0,0,0,.35);overflow:hidden}
+.cb-nt{display:flex;flex-wrap:wrap;gap:calc(var(--u) * .4) calc(var(--u) * 1.4);align-content:flex-end}
+.cb-nt span{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:calc(var(--u) * 1.9);letter-spacing:.06em;color:#fff8ea}
+.cb-nt span::before{content:'★';margin-right:.3em;color:#ffd23f}
+/* the notice every 8-bit box printed (こあ 2026-12-12): an ink-ruled box, its heading in a rounded tab on the rule */
+.cb-cn{position:absolute;left:4.3%;right:31%;bottom:10.5%;box-sizing:border-box;padding:calc(var(--u) * 2.1) calc(var(--u) * 1.6) calc(var(--u) * .8);border:calc(var(--u) * .35) solid var(--ink);border-radius:calc(var(--u) * .6);font-family:system-ui,sans-serif;color:var(--ink)}
+.cb-cn b{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);padding:calc(var(--u) * .2) calc(var(--u) * 1.6);border:calc(var(--u) * .3) solid var(--ink);border-radius:999px;background:var(--bc);font-size:calc(var(--u) * 1.6);font-weight:800;white-space:nowrap;letter-spacing:.04em}
+.cb-cn p{margin:0;padding-left:1.1em;text-indent:-1.1em;font-size:calc(var(--u) * 1.62);line-height:1.38;font-weight:600}
+.cb-cn p::before{content:'●';display:inline-block;width:1.1em;text-indent:0;font-size:.8em}
+.cb-bar{position:absolute;right:4.3%;bottom:10.5%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * .4);padding:calc(var(--u) * .8) calc(var(--u) * 1.2);background:#fffdf6;border-radius:calc(var(--u) * .4)}
+.cb-bar i{width:calc(var(--u) * 17);height:calc(var(--u) * 6);background:#fff repeating-linear-gradient(90deg,#000 0 1px,#fff 1px 3px,#000 3px 5px,#fff 5px 6px,#000 6px 7px,#fff 7px 10px)}
+.cb-bar span{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:700;font-size:calc(var(--u) * 1.5);letter-spacing:.14em;color:#222}
+.cb-co{position:absolute;left:4.3%;bottom:3%;display:inline-flex;align-items:center;gap:calc(var(--u) * .6);font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:calc(var(--u) * 1.6);letter-spacing:.08em;color:var(--ink)}
+.cb-co .cube{width:calc(var(--u) * 2);height:auto}
+/* the long sides (top, bottom): product number in a box, the title, the bit count; the ends: the cube */
+.bx.cbx .tp,.bx.cbx .bt{display:flex;align-items:center;gap:calc(var(--u) * 2.4);padding:0 calc(var(--u) * 3)}
+.bx.cbx .tp>img,.bx.cbx .bt>img{height:72%;width:auto;flex:1;object-fit:contain;object-position:left center;min-width:0}
+.cb-sc{flex:none;padding:calc(var(--u) * .3) calc(var(--u) * .9);border:calc(var(--u) * .35) solid var(--ink);background:#fff8ea;color:var(--ink);font-size:calc(var(--u) * 2.1);letter-spacing:.04em}
+.cb-sb{flex:none;font-style:italic;font-size:calc(var(--u) * 2.4);color:#fff8ea}
+.bx.cbx .lf,.bx.cbx .rt{display:grid;place-items:center}
+.cb-ec .cube{width:calc(var(--d) * .5);height:auto}
+.bx.cbx .lf::after,.bx.cbx .rt::after,.bx.cbx .tp::after,.bx.cbx .bt::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none}
+.bx.cbx .lf::after{background:linear-gradient(90deg,rgba(255,255,255,.12),rgba(0,0,0,.12))}
+.bx.cbx .rt::after{background:rgba(0,0,0,.3)}
+.bx.cbx .tp::after{background:rgba(255,255,255,.07)}
+.bx.cbx .bt::after{background:rgba(0,0,0,.4)}
+/* the white board: dark ink for the text that sits on the board, an ink keyline round the painting and the screen shot */
+.bx.cbx.lt .cb-d{color:var(--ink);text-shadow:none}
+.bx.cbx.lt .cb-sb,.bx.cbx.lt .cb-nt span{color:var(--ink)}
+.bx.cbx.lt .cb-nt span::before{color:#e8443a}
+.bx.cbx.lt .cb-art{box-shadow:0 0 0 calc(var(--u) * .35) var(--ink)}
+.bx.cbx.lt .cb-sh{border-color:#fff}
+.bx.cbx.lt .cb-ttl,.bx.cbx.lt .cb-bl{filter:drop-shadow(0 calc(var(--u) * .3) 0 rgba(0,0,0,.18))}
+.bx.cbx.lt .gl{box-shadow:inset 0 0 0 calc(var(--u) * .35) rgba(255,255,255,.8),inset 0 0 calc(var(--u) * 1.2) calc(var(--u) * .15) rgba(0,0,0,.08)}
+.bx.cbx.lt .tx{opacity:.45}
+.bx.cbx.lt .rt::after{background:rgba(0,0,0,.18)}
+.bx.cbx.lt .bt::after{background:rgba(0,0,0,.26)}
+.slot.s-nes .ct{width:54%;right:-26%}
+/* a landscape box swings its near edge further out: turn it less so its title band stays above the shelf */
+.slot.s-nes .turn{transform:translateY(-8px) rotateY(16deg) rotateX(-3deg)}
+.slot.s-nes:hover .turn,.slot.s-nes:has(.pk:focus-visible) .turn{transform:translateY(-16px) rotateY(6deg) rotateX(-2deg)}
+/* MD / GEN — a plastic case: black moulding round a printed sleeve under clear film, the hinge on the spine side, a thin
+   graphite band at the top with the series mark (no bit count on the front), the painting running from under it to the foot */
 .s-md .fr{background:linear-gradient(135deg,#202027,#09090c 40%,#141419);border-radius:calc(var(--u) * 1.6)}
-.s-md .fr .ka{top:calc(var(--u) * 16.6);left:calc(var(--u) * 6.4);width:calc(100% - var(--u) * 9.4);height:calc(100% - var(--u) * 19.6);box-shadow:0 0 0 calc(var(--u) * .45) #b9c3d6}
-.s-md .td-top{top:calc(var(--u) * 3);left:calc(var(--u) * 6.4);right:calc(var(--u) * 3);height:calc(var(--u) * 13.6);padding:0 calc(var(--u) * 3);
+.s-md .fr .ka{top:calc(var(--u) * 11.4);left:calc(var(--u) * 6.4);width:calc(100% - var(--u) * 9.4);height:calc(100% - var(--u) * 14.4);box-shadow:0 0 0 calc(var(--u) * .45) #b9c3d6}
+.s-md .td-top{top:calc(var(--u) * 3);left:calc(var(--u) * 6.4);right:calc(var(--u) * 3);height:calc(var(--u) * 7.8);padding:0 calc(var(--u) * 2.4);justify-content:flex-end;
   background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px calc(var(--u) * 2.4)),repeating-linear-gradient(180deg,rgba(255,255,255,.045) 0 1px,transparent 1px calc(var(--u) * 2.4)),linear-gradient(180deg,#26262e,#0a0a0e)}
-.s-md .td-top::after{content:'';position:absolute;left:0;right:0;bottom:calc(var(--u) * 1.6);height:calc(var(--u) * 3.2);background:linear-gradient(90deg,transparent 0 46%,#9fd0ff 46% 47%,transparent 47% 49%,var(--sc) 49% 100%);clip-path:polygon(44% 0,100% 0,100% 100%,40% 100%);opacity:.95}
-.s-md .td-top .bitn{position:relative;z-index:1;font-size:calc(var(--u) * 8.4);background:linear-gradient(180deg,#ffffff 0%,#dbe9ff 45%,#4a8cff 50%,#a9d0ff 80%,#ffffff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 calc(var(--u) * .4) 0 #000)}
-.s-md .td-top .sr{position:relative;z-index:1;margin-bottom:calc(var(--u) * 3.6)}
-.s-md .lg{top:calc(var(--u) * 19);left:calc(var(--u) * 9);width:calc(100% - var(--u) * 14)}
+.s-md .td-top::after{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(var(--u) * .7);background:linear-gradient(90deg,#9fd0ff,var(--sc) 30%,var(--sc));opacity:.9}
+/* the sleeves of the day rarely print the bit count on the front (こあ 2026-12-12): the band carries the series mark only */
+.s-md .td-top .bitn{display:none}
+.s-md .td-top .sr{position:relative;z-index:1;margin-bottom:calc(var(--u) * .4)}
+.s-md .lg{top:calc(var(--u) * 14);left:calc(var(--u) * 9);width:calc(100% - var(--u) * 14)}
 .s-md .td-bot{left:calc(var(--u) * 6.4);right:calc(var(--u) * 3);bottom:calc(var(--u) * 3)}
 .s-md .hg{display:block;position:absolute;left:0;top:0;bottom:0;width:calc(var(--u) * 5);pointer-events:none;
   background:repeating-linear-gradient(180deg,rgba(255,255,255,.07) 0 calc(var(--u) * .5),transparent calc(var(--u) * .5) calc(var(--u) * 2.2)),linear-gradient(90deg,#2a2a32,#0c0c10 60%,#1a1a20);box-shadow:inset calc(var(--u) * -.4) 0 0 rgba(0,0,0,.6),calc(var(--u) * .3) 0 0 rgba(255,255,255,.08)}

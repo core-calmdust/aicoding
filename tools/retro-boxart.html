@@ -63,6 +63,31 @@ function mochiFC(g, w, h) {
   pic(g, 'dango', w * 0.2, h * 0.56, w * 0.12, { rot: -0.4, shadow: 'rgba(20,0,40,.4)' });
   K.vignette(g, w, h, 0.4); K.grain(g, w, h, 6000, 0.06, 7);
 }
+// Famicom-side box, landscape (the 8-bit card box of the period is wider than tall: the painting sits in a coloured
+// frame with the title band under it — こあ 2026-12-12 の参考の箱). Same poster as mochiFC, spread out sideways.
+function mochiFCWide(g, w, h) {
+  K.vgrad(g, 0, 0, w, h, [[0, '#120a3c'], [0.4, '#2a1474'], [0.66, '#5a1f86'], [0.84, '#a23a7a'], [1, '#e2625a']]);
+  fibres(g, w, h, 3);
+  K.rays(g, w * 0.47, h * 0.5, 34, w * 0.9, '#ffe3a0', 0.07, 0.05);
+  K.stars(g, 0, 0, w, h * 0.55, 160, 9, '#fff6d8');
+  moon(g, w * 0.47, h * 0.47, h * 0.4);
+  K.tint(g, I.king, w * 0.5, h * 0.5, h * 0.55, 'rgba(120,70,110,.38)');
+  const gold = ['#fff0b8', '#e6b34e', '#c88a2a'], ink = '#6e3f10';
+  K.cloud(g, -w * 0.05, h * 0.7, w * 0.45, h * 0.06, gold, ink, 4); K.cloud(g, w * 0.62, h * 0.64, w * 0.45, h * 0.05, gold, ink, 6);
+  dangoRain(g, w, h * 1.1, h * 0.12, h * 0.62, 21, 12);
+  { const r = K.rnd(41); g.save(); g.fillStyle = 'rgba(30,8,60,.7)'; for (let i = 0; i < 9; i++) { const left = i < 4, x = left ? w * (0.0 + i * 0.035) : w * (0.8 + (i - 4) * 0.045), bw = w * (0.013 + r() * 0.007), top = h * (0.42 + r() * 0.12); g.fillRect(x, top, bw, h); for (let y = top + h * 0.04; y < h; y += h * 0.06) g.fillRect(x - bw * 0.2, y, bw * 1.4, bw * 0.3); } g.restore(); }
+  K.cloud(g, w * 0.66, h * 0.46, w * 0.3, h * 0.05, gold, ink, 8);
+  pic(g, 'tengu', w * 0.8, h * 0.36, h * 0.52, { rot: 0.08, shadow: 'rgba(20,0,40,.5)' });
+  K.glow(g, w * 0.5, h * 1.0, w * 0.5, 'rgba(255,120,120,.35)', 0.7);
+  pic(g, 'oni', w * 0.13, h * 0.76, h * 0.62, { shadow: 'rgba(30,0,30,.6)' });
+  pic(g, 'kasa', w * 0.93, h * 0.76, h * 0.34, { rot: 0.18, shadow: 'rgba(30,0,30,.5)' });
+  pic(g, 'tanuki', w * 0.72, h * 0.88, h * 0.3, { rot: -0.08 });
+  K.glow(g, w * 0.3, h * 0.9, h * 0.2, 'rgba(120,220,255,.6)'); pic(g, 'wisp', w * 0.3, h * 0.9, h * 0.17);
+  K.speed(g, w * 0.48, h * 0.58, 60, h * 0.4, w * 0.6, '#fff3d0', 0.25, 5);
+  pic(g, 'pyonJ', w * 0.48, h * 0.56, h * 0.8, { rot: 0.1, shadow: 'rgba(20,0,40,.55)' });
+  pic(g, 'dango', w * 0.25, h * 0.38, h * 0.17, { rot: -0.4, shadow: 'rgba(20,0,40,.4)' });
+  K.vignette(g, w, h, 0.4); K.grain(g, w, h, 8000, 0.06, 7);
+}
 // Mega Drive-side box: a moodier night print — the Mochi King's shadow in a great moon, gold clouds, the blue-sea waves.
 function mochiMD(g, w, h) {
   K.vgrad(g, 0, 0, w, h, [[0, '#04061c'], [0.35, '#0d1650'], [0.6, '#1d1a6a'], [0.78, '#13245e'], [1, '#050c26']]);
@@ -92,6 +117,40 @@ function mochiMD(g, w, h) {
   pic(g, 'fan', w * 0.6, h * 0.66, w * 0.16, { rot: 0.5, shadow: 'rgba(0,0,40,.4)' });
   K.vignette(g, w, h, 0.45); K.grain(g, w, h, 6000, 0.06, 9);
 }
+// NEOGEO-side box (the 24-bit black-and-gold series): the showdown — the Mochi King in full colour, huge, crowned against
+// a blood-red moon and gold flame-rays; the palace roofs below; the hero and the tengu charging up at him from the front.
+function mochiNG(g, w, h) {
+  K.vgrad(g, 0, 0, w, h, [[0, '#050308'], [0.3, '#1a0610'], [0.55, '#3a0a16'], [0.78, '#1a0510'], [1, '#040205']]);
+  fibres(g, w, h, 17);
+  const mx = w * 0.5, my = h * 0.4, mr = w * 0.42;
+  K.rays(g, mx, my, 36, h * 1.3, '#ffcf6a', 0.09, 0.06);
+  K.glow(g, mx, my, mr * 2.1, 'rgba(255,70,60,.45)', 0.9);
+  { const gr = g.createRadialGradient(mx - mr * 0.25, my - mr * 0.25, mr * 0.1, mx, my, mr);
+    gr.addColorStop(0, '#ffb08a'); gr.addColorStop(0.55, '#e0393f'); gr.addColorStop(1, '#8a0f24'); g.fillStyle = gr; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); }
+  g.save(); g.strokeStyle = 'rgba(255,207,106,.7)'; for (const [k, lw] of [[1.06, 4], [1.16, 1.6], [1.3, 1]]) { g.lineWidth = lw; g.beginPath(); g.arc(mx, my, mr * k, 0, 7); g.stroke(); } g.restore();
+  K.stars(g, 0, 0, w, h * 0.55, 140, 13, '#ffe9c8');
+  // the King, in his own colours, filling the moon
+  pic(g, 'king', mx, my + mr * 0.08, mr * 1.55, { shadow: 'rgba(40,0,0,.7)' });
+  const gold = ['#fff0b8', '#e6b34e', '#c88a2a'], ink = '#5a2a08';
+  K.cloud(g, -w * 0.1, h * 0.6, w * 0.7, h * 0.05, gold, ink, 7); K.cloud(g, w * 0.48, h * 0.63, w * 0.66, h * 0.045, gold, ink, 9);
+  // palace roofs in silhouette, gold-edged
+  g.save(); g.fillStyle = '#0c0306'; g.strokeStyle = 'rgba(230,179,78,.85)'; g.lineWidth = w * 0.006;
+  for (const [cx, cy, rw] of [[0.18, 0.74, 0.34], [0.8, 0.72, 0.38], [0.5, 0.78, 0.5]]) { const x = w * cx, y = h * cy, r = w * rw;
+    g.beginPath(); g.moveTo(x - r * 0.62, y + h * 0.02); g.quadraticCurveTo(x - r * 0.3, y - h * 0.005, x - r * 0.12, y - h * 0.05); g.lineTo(x + r * 0.12, y - h * 0.05);
+    g.quadraticCurveTo(x + r * 0.3, y - h * 0.005, x + r * 0.62, y + h * 0.02); g.closePath(); g.fill(); g.stroke(); g.fillRect(x - r * 0.4, y + h * 0.015, r * 0.8, h); }
+  g.restore();
+  dangoRain(g, w, h, h * 0.5, h * 0.74, 37, 8);
+  // the yokai at the foot, the tengu to the right, the hero leaping up the middle with the fan raised
+  K.glow(g, w * 0.5, h * 0.98, w * 0.8, 'rgba(255,90,60,.35)', 0.7);
+  pic(g, 'oni', w * 0.16, h * 0.9, w * 0.34, { shadow: 'rgba(0,0,0,.6)' });
+  pic(g, 'kasa', w * 0.9, h * 0.9, w * 0.2, { rot: -0.15, shadow: 'rgba(0,0,0,.5)' });
+  pic(g, 'tengu', w * 0.8, h * 0.74, w * 0.3, { rot: -0.06, shadow: 'rgba(0,0,0,.6)', flip: true });
+  K.speed(g, w * 0.46, h * 0.78, 50, w * 0.25, w * 0.85, '#ffe0b0', 0.22, 13);
+  pic(g, 'pyonJ', w * 0.44, h * 0.8, w * 0.56, { rot: -0.12, shadow: 'rgba(0,0,0,.65)' });
+  pic(g, 'fan', w * 0.66, h * 0.66, w * 0.17, { rot: -0.5, shadow: 'rgba(0,0,0,.4)' });
+  K.glow(g, w * 0.3, h * 0.97, w * 0.12, 'rgba(120,220,255,.55)'); pic(g, 'wisp', w * 0.3, h * 0.97, w * 0.1);
+  K.vignette(g, w, h, 0.5); K.grain(g, w, h, 6000, 0.06, 13);
+}
 function mochiLogo(lang) {
   return (g, w, h) => { M.lang = lang; M.logo(g, w * (lang === 'ja' ? 0.47 : 0.45), h * 0.46, w * (lang === 'ja' ? 0.8 : 0.74), h * 0.62);
     const t = 'DANGO COLLECTOR'; g.font = `400 ${h * 0.15}px 'BB Dela', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -101,7 +160,9 @@ const ONLY = new URLSearchParams(location.search).get('only');
 M.onReady = () => {
   const want = (n) => !ONLY || n.startsWith(ONLY);
   if (want('pettantan-fc')) mk('pettantan-fc', 960, 1280, mochiFC);
+  if (want('pettantan-fc-wide')) mk('pettantan-fc-wide', 1600, 870, mochiFCWide);
   if (want('pettantan-md')) mk('pettantan-md', 960, 1280, mochiMD);
+  if (want('pettantan-ng')) mk('pettantan-ng', 960, 1280, mochiNG);
   if (want('pettantan-logo')) { mk('pettantan-logo-ja', 1100, 420, mochiLogo('ja')); mk('pettantan-logo-en', 1100, 420, mochiLogo('en')); }
   window.DONE = Object.keys(OUT);
 };

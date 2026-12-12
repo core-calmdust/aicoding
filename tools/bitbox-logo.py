@@ -127,18 +127,13 @@ def icon_arcade():
             f'<circle cx="48" cy="34" r="33" fill="url(#{p}gl)"/>')
     return icon(p, '#5c2ab8', '#250d52', glow + mark(p, 48, 34, 25) + wm)
 def icon_console():
-    """images/icons/retro.svg — a ROM cartridge whose label is the BITBOX logo (BITBOX CONSOLE)"""
-    p = 'bbc-'
-    # the shell: chamfered top corners, grip ribs down both sides, the edge connector at the bottom
-    shell = '<path d="M24 9h48l9 9v62a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5V18z" fill="#34405e"/>'
-    shade = '<path d="M24 9h48l9 9v4H15v-4z" fill="#46557a"/><path d="M15 76h66v4a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5z" fill="#28314a"/>'
-    ribs = "".join(f'<rect x="{x}" y="{y}" width="3" height="1.6" rx=".8" fill="#222a40"/>' for y in range(30, 70, 5) for x in (16.5, 76.5))
-    pins = '<path d="M30 85h36v4a2 2 0 0 1-2 2H32a2 2 0 0 1-2-2z" fill="#1d2438"/>' + "".join(f'<rect x="{x}" y="86" width="2" height="4" fill="#c9a43a"/>' for x in range(33, 63, 4))
-    label = ('<rect x="21" y="25" width="54" height="49" rx="4" fill="#0f0a22"/>'
-             '<rect x="21" y="25" width="54" height="49" rx="4" fill="none" stroke="#ffd23f" stroke-width="1.6"/>')
-    body = pins + shell + shade + ribs + label
-    wm, wh = wordmark(p, 25.5, 60, 45)
-    return icon(p, '#12b0a4', '#06574f', body + mark(p, 48, 41, 14.5) + wm)
+    """images/icons/retro.svg — the logo big on the console's teal, over a cartridge's gold edge connector (BITBOX CONSOLE).
+    No cartridge shell round it: at icon size the frame only shrank the logo (こあ 2026-12-12「小さいので外枠不要」)."""
+    p = 'bbc-'; wm, wh = wordmark(p, 17, 56, 62)   # narrower than ARCADE's so the X stays clear of the phone badge
+    glow = (f'<radialGradient id="{p}gl"><stop offset="0" stop-color="#7dffe9" stop-opacity=".4"/><stop offset="1" stop-color="#7dffe9" stop-opacity="0"/></radialGradient>'
+            f'<circle cx="48" cy="32" r="32" fill="url(#{p}gl)"/>')
+    pins = '<rect x="29" y="76" width="38" height="7.5" rx="1.6" fill="#06342f"/>' + "".join(f'<rect x="{31.4 + i * 4:.1f}" y="77.6" width="2.2" height="5.4" rx=".4" fill="#e2b847"/>' for i in range(9))
+    return icon(p, '#12b0a4', '#06574f', glow + mark(p, 48, 31, 22) + wm + pins)
 def write(rel, text):
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', rel), 'w').write(text)
 if __name__ == '__main__':
