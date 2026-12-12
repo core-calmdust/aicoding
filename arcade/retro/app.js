@@ -25,7 +25,7 @@ function applyLang() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T(e.dataset.t); });
   if (game) { $('ttl').innerHTML = esc(titleOf(game)) + '<small>' + esc(T(game.sys)) + '</small>'; document.title = titleOf(game) + ' — ' + T(game.sys); buildPad(); }
-  else { document.title = 'BITBOX CONSOLE — ' + T('lobbyT'); renderLobby(); }
+  else { document.title = 'BITBOX CONSOLE — ' + T('lobbyT'); RetroPortal.render(); }
   if (ovKind) ovRefresh();
   showHint();
 }
@@ -69,18 +69,6 @@ function checkRom(g) {
   if (g.rom in avail) return Promise.resolve(avail[g.rom]);
   return fetch(g.rom, { method: 'HEAD', cache: 'no-cache' }).then((r) => (avail[g.rom] = r.ok)).catch(() => (avail[g.rom] = false));
 }
-function renderLobby() {
-  const L = $('list');
-  L.innerHTML = RETRO_GAMES.map((g) => {
-    const ok = avail[g.rom];
-    return `<article class="gc"><div class="art" style="background-image:url('${g.art}')"><span class="sys ${g.sys}">${esc(T(g.sys))}</span></div>
-      <div class="bd"><h2>${esc(titleOf(g))}</h2><div class="sub">${esc(T(g.sys + 'Sys'))}</div><div class="spec">${esc(g.spec)}</div>
-      ${ok === false ? `<div class="soon">${esc(T('notReady'))}</div>` : ''}
-      <div class="acts"><a class="btn go" href="?g=${g.id}" aria-disabled="${ok === false}">▶ ${esc(T('play'))}</a>
-      <a class="btn" href="${g.rom}" download="${g.file}" aria-disabled="${ok !== true}">${DL}${esc(T('dl'))}</a></div></div></article>`;
-  }).join('');
-}
-
 /* ---------------- audio ---------------- */
 let ac = null, outNode = null, gainNode = null, audioOn = false, fill = 0, adj = 1;
 function audioInit() {
@@ -577,8 +565,8 @@ if (game) {
   }).catch((e) => titleCard(T('err') + ' (' + e.message + ')'));
 } else {
   $('optRa').hidden = true; $('optScan').hidden = true; $('optSpr').hidden = true;
-  renderLobby();
-  Promise.all(RETRO_GAMES.map(checkRom)).then(renderLobby);
+  // the lobby is the portal (portal.js): the rack of boxes and cartridges, drawn from games.js
+  RetroPortal.init({ T, esc, titleOf, lang: () => lang, avail, checkRom });
 }
 applyLang();
 })();
