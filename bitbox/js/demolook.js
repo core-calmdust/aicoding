@@ -218,6 +218,33 @@ const looks = {
       K.big(PUSH, w / 2 + 6, py, Object.assign({ a: 'c' }, ps));
     }
   },
+  // FLARE DIVE — a slab of the shaft's rock hung on two ropes from the top (Flint is kept a third of the way down, so
+  // it hangs over the dark he came down), flame letters cut into it and a lit flare wedged at each end; PUSH START in
+  // small flame letters on a short slab at the foot
+  flare(w, h, t) {
+    const st = { s: 2, fill: ['l', 'm', 'n', 'o'], ol: '0', ol2: 'r', sh: '0', sd: 1, hi: '7' }, tw = K.w(WORD, st), bw = tw + 26, bh = 26, x = (w - bw) >> 1, y = 26;
+    const stone = (W, H) => {
+      R(2, 0, W - 4, H, '0'); R(0, 2, W, H - 4, '0'); R(1, 1, W - 2, H - 2, '0');
+      R(2, 2, W - 4, H - 4, '2'); R(2, 2, W - 4, 1, '3'); R(2, 2, 1, H - 4, '3'); R(2, H - 3, W - 4, 1, '1'); R(W - 3, 2, 1, H - 4, '1');
+      for (let i = 0; i < W * H / 90; i++) { const a = (i * 97) % (W - 8), b = (i * 37) % (H - 8); D.px(4 + a, 4 + b, i & 1 ? '1' : '3'); }
+    };
+    put(bake('flare-slab', bw, bh, stone), x, y);
+    // the ropes, a little sway
+    const sw = Math.round(Math.sin(t / 40));
+    for (const rx of [x + 12, x + bw - 13]) for (let yy = 16; yy < y; yy++) { D.px(rx + (yy > y - 5 ? sw : 0), yy, (yy >> 1) & 1 ? 'F' : 'd'); D.px(rx + 1 + (yy > y - 5 ? sw : 0), yy, (yy >> 1) & 1 ? 'd' : 'f'); }
+    // a flare at each end: red stick, flickering flame, a spark now and then
+    for (const fx of [x - 3, x + bw + 1]) {
+      R(fx, y + 10, 3, 9, 'p'); R(fx, y + 13, 3, 1, '7');
+      const f = (t >> 2) & 1; R(fx, y + 6 - f, 3, 4 + f, 'n'); R(fx + 1, y + 7 - f, 1, 3, 'l'); D.px(fx + 1, y + 5 - f, 'm');
+      if ((t + fx) % 23 < 3) D.px(fx + ((t >> 1) % 5) - 1, y + 2 - ((t + fx) % 23), 'l');
+    }
+    K.big(WORD, x + bw / 2, y + 7, Object.assign({ a: 'c' }, st));
+    if (blink(t)) {
+      const ps = { s: 1, fill: ['l', 'n'], sh: '0', sd: 1 }, pw = K.w(PUSH, ps), py = h - 26;
+      put(bake('flare-push', pw + 16, 14, stone), (w - pw - 16) >> 1, py - 4);
+      K.big(PUSH, w / 2, py, Object.assign({ a: 'c' }, ps));
+    }
+  },
 };
 BB.demo.looks = looks;
 })();
