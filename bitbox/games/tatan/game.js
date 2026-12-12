@@ -309,7 +309,7 @@ const G = {
     if (wait) { e.st0 = e.st; e.st = 'wait'; }
     return e;
   },
-  spd() { return this.S.gm === 'easy' ? 0.72 : Math.min(2.1, 1 + (this.S.round - 1) * 0.28); },
+  spd() { return this.S.gm === 'easy' ? 0.65 : Math.min(1.8, 0.85 + (this.S.round - 1) * 0.2); },   // gentler than the first game (こあ 2026-12-12「難易度が上がりすぎ」)
   powT() { return this.S.gm === 'easy' ? POW_T * 1.5 : POW_T; },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
@@ -390,7 +390,7 @@ const G = {
       S.moon.t++;
       if (S.moon.t > 50 && P.x + 5 > S.moon.x && P.x - 5 < S.moon.x + 16 && P.y - 14 < S.moon.y + 16 && P.y > S.moon.y) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.sfx('moon'); this.addScore(1000, S.moon.x + 8, S.moon.y - 8, 'm'); return; }
     }
-    if (S.frame % 100 === 0 && S.bonus > 0 && !S.tut && !this.def().boss) { S.bonus -= 100; if (S.bonus <= 0) { S.bonus = 0; S.hurry = 1; Chip.tempo(1.15); Chip.sfx('warn'); S.pops.push({ x: 160, y: 100, t: 120, n: 'HURRY!', c: 'p' }); S.onibi = { x: 160, y: -10, t: 0 }; } }
+    if (S.frame % 140 === 0 && S.bonus > 0 && !S.tut && !this.def().boss) { S.bonus -= 100; if (S.bonus <= 0) { S.bonus = 0; S.hurry = 1; Chip.tempo(1.15); Chip.sfx('warn'); S.pops.push({ x: 160, y: 100, t: 120, n: 'HURRY!', c: 'p' }); S.onibi = { x: 160, y: -10, t: 0 }; } }
     this.stepEnemies(ox);
     if (this.def().boss && this.bossStep) this.bossStep();
     this.stepFx();
@@ -463,7 +463,7 @@ const G = {
     for (const d of S.dar) this.stepDaruma(d);
     S.dar = S.dar.filter(d => !d.dead);
     if (S.kickT > 0) S.kickT--;
-    if (S.onibi) { const o = S.onibi; o.t++; const ang = Math.atan2(P.y - 8 - o.y, Ph.wdx(P.x, o.x)), sp = 0.42 * spd; if (o.stun > 0) o.stun--; else { o.x += Math.cos(ang) * sp; o.y += Math.sin(ang) * sp; } }
+    if (S.onibi) { const o = S.onibi; o.t++; const ang = Math.atan2(P.y - 8 - o.y, Ph.wdx(P.x, o.x)), sp = 0.32 * spd; if (o.stun > 0) o.stun--; else { o.x += Math.cos(ang) * sp; o.y += Math.sin(ang) * sp; } }
     for (const d of S.dar) if (d.hot) for (const e of S.en) if (e.st !== 'kicked' && e.st !== 'wait' && e.st !== 'spawn' && Math.abs(e.x - d.x) < 12 && Math.abs(e.y - d.y) < 12) { if (e.type === 'oni') { if (e.st !== 'stun') this.stun(e, 170); d.vx = -d.vx; } else this.kickOff(e); }
     // jump-over scoring (small yokai on the floors)
     if (P.st === 'air') {
@@ -581,6 +581,7 @@ const G = {
     d.t++;
     if (d.st === 'kicked') { d.vy += 0.18; d.x += d.vx; d.y += d.vy; if (d.y > 270) d.dead = true; return; }
     if (d.st === 'stun') { if (--d.stunT <= 0) d.st = 'roll'; return; }
+    if (d.boss && d.t > 330 && d.st !== 'air') { d.dead = true; this.puff(d.x, d.y - 8); return; }   // Kurobane's daruma crumble after a while
     if (d.st === 'air') {
       d.vy = Math.min(4, d.vy + 0.25); const y0 = d.y; d.x += d.vx * d.spd * 0.7; d.y += d.vy;
       if (d.vy > 0) for (let r = Math.floor(y0 / 8) + 1; r * 8 <= d.y; r++) { if (Ph.support(L, d.x, r * 8)) { d.y = r * 8; if (d.vy > 2.2) { d.vy = -1.4; Chip.sfx('bonk'); } else { d.vy = 0; d.st = 'roll'; } break; } }
