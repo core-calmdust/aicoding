@@ -1088,5 +1088,5 @@ const SFX = {
   tick: { A: '@sbeep v6 =96 2', pri: 0 },
 };
 
-window.ZepMusic = { insts: I, songs: { title, story, st1, st2, st3, st4, st5, train, boss, final, start, clear, miss, over, warning, ending, entry, allclear }, sfx: SFX };
+window.ZepMusic = { hw: true, insts: I, songs: { title, story, st1, st2, st3, st4, st5, train, boss, final, start, clear, miss, over, warning, ending, entry, allclear }, sfx: SFX };
 })();
