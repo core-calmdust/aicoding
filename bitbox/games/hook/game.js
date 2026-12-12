@@ -19,7 +19,8 @@ const PVX = 30, PVY = 30;                              // the turntable on the t
 
 /* ---------------- tuning ---------------- */
 const LIVES_MAX = 5;
-const EXT_UP = 0.75, EXT_DN = 1.5;                     // the ladder runs out / in (px a frame)
+const EXT_UP = 1, EXT_DN = 2;                           // the ladder runs out / in (px a frame): whole dots, so the tower scrolls
+                                                       // one dot every frame (koa2 2026-12-12: 0.75 scrolled 1,1,1,0 and looked like a low frame rate)
 const SWING_ACC = 0.11, SWING_MAX = 1.35;              // the bucket's left / right command
 const SPRAY_N = 2, SPRAY_V = 4.1, GRAV = 0.1;          // droplets a frame, their speed, gravity
 const WATER_USE = 0.42, PUMP = 0.1, PIPE = 1.25;       // the tank: per frame of spraying, the truck's pump, a standpipe
@@ -27,6 +28,8 @@ const DRY_OK = 20;                                       // a tank run dry spray
 const DOUSE = 0.028;                                   // fire one droplet takes off a window
 const HEAT_ROAR = 0.75, HEAT_BURN = 0.28, COOL = 0.35;
 const BOARD_T = 26, SLIDE_T = 96;
+const WASD = { l: 'KeyA', r: 'KeyD', u: 'KeyW', d: 'KeyS' };
+const DEB_W = { glass: 6, pot: 6, block: 7, rail: 11, ac: 10 };   // half widths of what falls
 const BARS_HP = 50, GOND_H = 16, WIRE_T = 260;           // frames of hooking to pry the bars, the gondola's height, the wires' cycle
 
 /* ---------------- pixel helpers ---------------- */
@@ -68,7 +71,8 @@ const NW = {
   cat: ['CATS', 'STOP AT THE WINDOW TO TAKE', 'ONE ALONG: A BIG BONUS.'],
   neon: ['NEON SIGNS', 'TWO FLOORS TALL.', 'SWING AROUND THEM.'],
   bug: ['FIREBUG', 'HE SETS FIRES FROM A ROPE.', 'HOSE HIM OFF IT!'],
-  deb: ['FALLING DEBRIS', 'A RED ARROW WARNS FIRST.', 'SWING OUT OF THE WAY.'],
+  deb: ['FALLING DEBRIS', 'A RED ARROW WARNS FIRST.', 'A HIT COSTS A LIFE!'],
+  heavy: ['HEAVY DEBRIS', 'AIR CONDITIONERS COME DOWN.', 'A BALCONY ABOVE YOU STOPS IT.'],
   wind: ['HIGH WIND', 'THE LADDER SWAYS MORE.', 'HOOK ON TO HOLD STILL.'],
   bd: ['BACKDRAFT', 'GLOWING ROOMS BLOW OUT.', 'COOL THEM WITH WATER.'],
   bars: ['IRON BARS', 'STOP AT THE WINDOW AND', 'HOOK ON TO PRY THEM OFF.'],
@@ -89,7 +93,8 @@ const JA = {
     cat: ['窓の前で止まると乗る', '連れ帰ればボーナス'],
     neon: ['2階分の高さがある', '回りこんでよけよう'],
     bug: ['ロープで火をつけに来る', '水を当てて落とせ！'],
-    deb: ['赤い矢印のあとに', '落ちてくる よけよう'],
+    deb: ['赤い矢印のあとに落下', '当たるとミス！よけろ'],
+    heavy: ['室外機も落ちてくる', 'ベランダの下は安全'],
     wind: ['はしごが大きくゆれる', 'フックで止められる'],
     bd: ['光る窓は爆発する', '水で冷やそう'],
     bars: ['窓の前でフックを掛け', 'こじ開けよう'],
@@ -170,7 +175,7 @@ const G = {
   loadStage() {
     const S = this.S, def = this.def(), rows = def.rows, N = rows.length + 1;
     S.win = []; S.obs = []; S.pipes = []; S.gonds = []; S.sprk = []; S.wires = []; S.brk = []; S.smoke = []; S.cats = 0; S.catRide = 0; S.junk = []; S.power = 1; S.trig = []; S.wind = []; S.drops = []; S.riders = []; S.fall = []; S.bugs = []; S.deb = []; S.bombs = []; S.fx = []; S.pops = []; S.steam = [];
-    S.boss = null; S.bossDone = 0; S.strikes = 0; S.flash = 0; S.shake = 0; S.board = null; S.miss = 0; S.out = 0; S.saved = 0; S.lost = 0; S.debT = 0; S.windNow = 0;
+    S.boss = null; S.bossDone = 0; S.strikes = 0; S.flash = 0; S.shake = 0; S.board = null; S.miss = 0; S.out = 0; S.saved = 0; S.lost = 0; S.debT = 240; S.windNow = 0;
     let vi = 0, windFrom = null, windDir = 0;
     for (let i = rows.length - 1; i >= 0; i--) {
       const f = rows.length - i, [cells, ...tok] = rows[i].split(' '), base = STREET + f * FH;
@@ -203,6 +208,7 @@ const G = {
       }
     }
     if (windFrom != null) S.wind.push({ y0: STREET + windFrom * FH, y1: STREET + N * FH + 200, dir: windDir });
+    if (!S.tut) S.trig.push({ k: 'deb', f: 3, done: 0 });   // things fall from the third floor on, every stage
     S.wins = S.win.length; S.roofN = def.roof || 0; S.roofSaved = 0;
     S.struct = 100; S.drain = def.struct ? 100 / (def.struct * 60) : 0;
     S.P = { x: 120, sx: 0, vx: 0, u: 0, y: STREET + 8, hook: 0, hookT: 0, aim: [0.6, -0.8], spray: 0, heat: 0, water: 100, inv: 0, emptyT: 0 };
@@ -276,21 +282,49 @@ const G = {
     if (S.gonds) for (const g of S.gonds) if (b.x1 > g.x0 && b.x0 < g.x1 && b.y1 > g.y && b.y0 < g.y + GOND_H) return g;
     return null;
   },
+  // the second stick: the pad's right stick (any angle), or the arrow keys while WASD is the lever (8 ways)
+  twinAim() {
+    const st = IN.stick2; if (st) { const n = Math.hypot(st[0], st[1]); return [st[0] / n, st[1] / n]; }
+    if (!this.kbTwin()) return null;
+    const c = IN.codes, ax = (c.ArrowRight ? 1 : 0) - (c.ArrowLeft ? 1 : 0), ay = (c.ArrowDown ? 1 : 0) - (c.ArrowUp ? 1 : 0);
+    if (!ax && !ay) return null; const n = Math.hypot(ax, ay); return [ax / n, ay / n];
+  },
+  // a keyboard player who moves with WASD: from then on (for ten seconds after the last WASD key) the arrows aim
+  kbTwin() { const S = this.S, c = IN.codes; if (c.KeyW || c.KeyA || c.KeyS || c.KeyD) S.wasdT = S.frame; return S.wasdT != null && S.frame - S.wasdT < 600; },
+  // the bucket already caught in something (a gondola that came down on it, a respawn): any way out is allowed
+  // stuck: what overlaps now; a move is let through only if it overlaps less (never deeper through a balcony)
+  stuck(b) { const o = this.hitObs(this.bucketBox()); if (!o) return false; const ov = (bb) => { const x = Math.min(bb.x1, o.x1) - Math.max(bb.x0, o.x0), y = Math.min(bb.y1, o.y1 != null ? o.y1 : o.y + GOND_H) - Math.max(bb.y0, o.y0 != null ? o.y0 : o.y); return x > 0 && y > 0 ? x * y : 0; }; return ov(b) < ov(this.bucketBox()); },
   topY() { const S = this.S; return S.boss ? S.boss.ceil : this.roofY() + 10; },
   stepPlayer() {
     const S = this.S, P = S.P;
     if (P.inv > 0) P.inv--;
-    const sprayHeld = IN.h('a') && !S.lockSpray;
+    // twin stick (koa2 2026-12-12「アケ版はツインスティックでも遊べるように」): a pad's right stick, or on a keyboard the arrow keys
+    // while moving with WASD, aim the nozzle and spray, and the ladder still moves (left stick / WASD). A + lever stays as it was.
+    const tw = S.tut && S.tut.i < 1 ? null : this.twinAim(), kbTw = this.kbTwin();
+    const mv = d => kbTw ? !!(IN.held[d] & ~1) || !!IN.codes[WASD[d]] : IN.h(d);
+    const sprayHeld = (IN.h('a') || !!tw) && !S.lockSpray;
     // the hook: B throws it onto the wall (only in front of the building), B again (or moving) lets go
     if (IN.p('b')) {
       if (P.hook) { P.hook = 0; Chip.sfx('unhook'); }
-      else if (P.x + P.sx > FAC + 10) { P.hook = 1; P.hookT = 0; P.hx = P.x + P.sx; Chip.sfx('hook'); if (S.tut && S.tut.i === 4) S.tut.hooked = 1; }
+      else if (P.x + P.sx > FAC + 10) {
+        // the bucket stays where it hangs: the swing folds into its position (koa2 2026-12-12: hooking on with the bucket swung
+        // out pulled it back into the neon sign beside it, and it could not move again)
+        P.x = clamp(P.x + P.sx, 16, 226); P.sx = 0; P.vx = 0;
+        P.hook = 1; P.hookT = 0; P.hx = P.x; Chip.sfx('hook'); if (S.tut && S.tut.i === 4) S.tut.hooked = 1; }
       else { Chip.sfx('clink'); this.pop('NO WALL', P.x + P.sx, P.y + 30, '8', 30); }
     }
     if (P.hook && !sprayHeld && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { P.hook = 0; Chip.sfx('unhook'); }
+    if (P.hook && tw && (mv('l') || mv('r') || mv('u') || mv('d'))) { P.hook = 0; Chip.sfx('unhook'); }
     if (P.hook) P.hookT++;
     let u = 0;
-    if (sprayHeld) {
+    if (tw) {
+      P.aim = tw;
+      if (!P.hook) {
+        const want = ((mv('r') ? 1 : 0) - (mv('l') ? 1 : 0)) * SWING_MAX;
+        P.u += clamp(want - P.u, -SWING_ACC, SWING_ACC);
+        if (mv('u')) this.extend(EXT_UP); else if (mv('d')) this.extend(-EXT_DN);
+      } else P.u = 0;
+    } else if (sprayHeld) {
       // the nozzle: the lever aims it (8 ways); with the lever let go it keeps its last aim
       const ax = (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0), ay = (IN.h('d') ? 1 : 0) - (IN.h('u') ? 1 : 0);
       if (ax || ay) { const n = Math.hypot(ax, ay); P.aim = [ax / n, ay / n]; }
@@ -298,14 +332,14 @@ const G = {
     } else if (!P.hook) {
       const want = ((IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0)) * SWING_MAX;
       P.u += clamp(want - P.u, -SWING_ACC, SWING_ACC);
-      if (IN.h('u')) this.extend(EXT_UP * (S.gm === 'easy' ? 1.1 : 1));
+      if (IN.h('u')) this.extend(EXT_UP);
       else if (IN.h('d')) this.extend(-EXT_DN);
     } else P.u = 0;
     // the commanded position moves; the tip lags behind it on a long ladder (and swings past when it stops)
     const du = P.u;
     if (du) {
       const nx = clamp(P.x + du, 16, 226), b = this.bucketBox(nx + P.sx, P.y);
-      if (this.hitObs(b)) { P.u = 0; P.vx -= du * 0.3; } else { const a = nx - P.x - (P.lastDu || 0); P.x = nx; P.vx -= a * 1.7 * this.limp(); }
+      if (this.hitObs(b) && !this.stuck(b)) { P.u = 0; P.vx -= du * 0.3; } else { const a = nx - P.x - (P.lastDu || 0); P.x = nx; P.vx -= a * 1.7 * this.limp(); }
     }
     P.lastDu = du;
     // spraying
@@ -342,7 +376,7 @@ const G = {
     const ny = clamp(P.y + d, S.boss ? S.boss.cam + 24 : STREET + 4, this.topY());
     if (ny === P.y) return;
     const b = this.bucketBox(P.x + P.sx, ny);
-    if (this.hitObs(b)) { if (d > 0 && S.frame % 20 === 0) Chip.sfx('bump'); return; }
+    if (this.hitObs(b) && !this.stuck(b)) { if (d > 0 && S.frame % 20 === 0) Chip.sfx('bump'); return; }
     P.y = ny;
   },
   stepSway(live) {
@@ -379,7 +413,7 @@ const G = {
     want = clamp(want, 0, Math.max(0, this.roofY() + 120 - PH));
     S.cam += (want - S.cam) * 0.12; if (Math.abs(want - S.cam) < 0.3) S.cam = want;
   },
-  sy(wy) { return PB - (wy - this.S.cam); },
+  sy(wy) { return PB - (wy - Math.round(this.S.cam)); },   // the camera in whole dots: everything on the screen steps together
   onScreen(wy, m) { const S = this.S; m = m || 0; return wy > S.cam - m && wy < S.cam + PH + m; },
 
   /* ---------------- fire ---------------- */
@@ -523,23 +557,30 @@ const G = {
       if (m.y < S.cam - 20 || m.t > 200) S.bombs.splice(i, 1);
     }
   },
+  // what falls from the burning floors above: a red arrow at the top edge first, then it comes down at the bucket. A hit
+  // costs a life (koa2 2026-12-12: the first stages were too tame; something to dodge from stage 1). Balconies, signs and
+  // air conditioners above the bucket stop it: they are cover. From stage 7 the heavy things come down too.
   stepDebris() {
     const S = this.S, P = S.P;
-    const on = S.trig.some(t => t.k === 'deb' && t.on);
-    if (on && !S.boss && --S.debT <= 0) {
-      S.debT = Math.round((360 + rng(S) * 240) / Math.max(0.6, this.rate()));
-      // above the bucket, a little to one side or the other: there is always room to swing clear
-      const x = clamp(P.x + P.sx + (rng(S) < 0.5 ? -1 : 1) * (6 + rng(S) * 24), 70, 228);
-      S.deb.push({ x, y: S.cam + PH + 30, vy: 0, warn: 70, k: rng(S) < 0.5 ? 'glass' : 'block', r: rng(S) * 6 });
+    const on = S.trig.some(t => t.k === 'deb' && t.on), heavy = S.stage >= 6;
+    if (on && !S.boss && !S.board && --S.debT <= 0) {
+      S.debT = Math.round((300 + rng(S) * 260) / Math.max(0.6, this.rate()) * (heavy ? 0.8 : 1));
+      // at the bucket or a little to one side: the arrow gives time to swing clear
+      const x = clamp(P.x + P.sx + (rng(S) - 0.5) * 44, 64, 228), r = rng(S);
+      const k = heavy && r < 0.25 ? 'ac' : r < 0.45 ? 'glass' : r < 0.65 ? 'pot' : r < 0.85 ? 'rail' : 'block';
+      S.deb.push({ x, y: S.cam + PH + 30, vy: 0, warn: 72, k, hw: DEB_W[k], r: rng(S) * 6 });
       Chip.sfx('crack');
     }
     const b = this.bucketBox();
     for (let i = S.deb.length - 1; i >= 0; i--) {
       const d = S.deb[i];
       if (d.warn > 0) { d.warn--; if (d.warn === 0) Chip.sfx('whistle'); continue; }
-      d.vy -= 0.14; d.y += d.vy; d.r += 0.2;
-      if (d.x + 6 > b.x0 && d.x - 6 < b.x1 && d.y - 6 < b.y1 && d.y + 6 > b.y0 && S.P.inv <= 0) {
-        S.P.heat += 32; S.P.vx += (S.P.x + S.P.sx < d.x ? -1 : 1) * 1.6; S.shake = 12; S.flash = 6; this.burst(d.x, d.y, 0); Chip.sfx('clang'); S.deb.splice(i, 1); continue;
+      d.vy -= d.k === 'ac' ? 0.17 : 0.14; d.y += d.vy; d.r += d.k === 'rail' ? 0.06 : 0.2;
+      const box = { x0: d.x - d.hw, x1: d.x + d.hw, y0: d.y - 5, y1: d.y + 5 };
+      if (d.y < S.cam + PH - 4 && this.hitObs(box)) { this.burst(d.x, d.y, 0); Chip.sfx('bump'); S.deb.splice(i, 1); continue; }
+      if (box.x1 > b.x0 && box.x0 < b.x1 && box.y0 < b.y1 && box.y1 > b.y0 && P.inv <= 0) {
+        S.shake = 16; S.flash = 8; this.burst(d.x, d.y, 1); Chip.sfx('clang'); S.deb.splice(i, 1);
+        return this.die('crush');
       }
       if (d.y < S.cam - 30) S.deb.splice(i, 1);
     }
@@ -608,7 +649,7 @@ const G = {
     if (!S.boss) P.y = Math.max(STREET + 8, P.y - FH * 2); else P.y = S.boss.home;
     while (this.hitObs(this.bucketBox(P.x, P.y)) && P.y > STREET + 8) P.y -= 4;
     Object.assign(P, { sx: 0, vx: 0, u: 0, hook: 0, heat: 0, water: 100, inv: 150 });
-    S.strikes = 0; S.struct = Math.max(S.struct, 50); S.deb = []; S.bombs = []; S.fall = [];
+    S.strikes = 0; S.struct = Math.max(S.struct, 50); S.deb = []; S.debT = Math.max(S.debT, 200); S.bombs = []; S.fall = [];
     for (const w of S.win) if (w.vic && w.vic.st === 'wait') w.vic.p = Math.min(w.vic.p, 0.4);
     // the flames right around her are knocked back by the crews inside
     for (const w of S.win) if (Math.abs(this.winBase(w) - P.y) < FH * 2) w.fire = Math.min(w.fire, 0.4);

@@ -27,7 +27,7 @@ Object.assign(G, {
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(G.BOSSNAME[this.def().boss] + (this.def().lv > 1 ? ' RETURNS' : ' AWAKES'), 120, 166, 'p', { a: 'c' }); }
-    if (S.mode === 'dying' && S.t > 30) this.banner(S.why === 'struct' ? 'COLLAPSE!' : S.why === 'strike' ? 'TOO MANY LOST' : 'TOO HOT!', 'p');
+    if (S.mode === 'dying' && S.t > 30) this.banner(S.why === 'struct' ? 'COLLAPSE!' : S.why === 'strike' ? 'TOO MANY LOST' : S.why === 'crush' ? 'LOOK OUT!' : 'TOO HOT!', 'p');
     if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
     else if (S.mode === 'gameover') this.drawOver();
@@ -246,11 +246,25 @@ Object.assign(G, {
     D.spr(g.hit ? 'bugX' : (f >> 3) & 1 ? 'bug' : 'bugF', x - 6, y, { flip: g.x > g.rx });
     if (g.st === 'rope') SC.flame(x + (g.x > g.rx ? 6 : -6) + 0, y + 11, 3, 6, f, 77, 0.8);
   },
+  // what falls: drawn large, outlined in black and trailing speed lines, so it reads against the wall (a hit costs a life)
   drawDebris(d, f) {
     if (d.warn > 0) return;
     const x = Math.round(d.x), y = Math.round(this.sy(d.y));
-    if (d.k === 'glass') { for (let i = 0; i < 4; i++) { const a = d.r + i * 1.6; line(x + Math.cos(a) * 2, y + Math.sin(a) * 2, x + Math.cos(a) * 6, y + Math.sin(a) * 6, i & 1 ? 'x' : '6'); } }
-    else { D.rect(x - 5, y - 4, 10, 8, '9'); D.rect(x - 5, y - 4, 10, 1, '8'); D.rect(x - 3, y - 2, 3, 3, '2'); line(x + 2, y - 4, x + 6, y - 9, '8'); }
+    for (let i = 0; i < 3; i++) { const lx = x - d.hw + 2 + i * (d.hw - 2), ln = 6 + ((i * 5 + f) % 4) * 2; D.rect(lx, y - 9 - ln, 1, ln, i === 1 ? '7' : '6'); }
+    const shape = (o) => {
+      const R = (rx, ry, w, h, c) => D.rect(x + rx + (o ? o[0] : 0), y + ry + (o ? o[1] : 0), w, h, o ? '0' : c);
+      const L = (x0, y0, x1, y1, c, w) => line(x + x0 + (o ? o[0] : 0), y + y0 + (o ? o[1] : 0), x + x1 + (o ? o[0] : 0), y + y1 + (o ? o[1] : 0), o ? '0' : c, w);
+      if (d.k === 'glass') { for (let i = 0; i < 5; i++) { const a = d.r + i * 1.25; L(Math.cos(a) * 2, Math.sin(a) * 2, Math.cos(a) * 7, Math.sin(a) * 7, i & 1 ? 'x' : '7', 2); } }
+      else if (d.k === 'pot') { R(-5, -3, 10, 8, 'o'); R(-6, -4, 12, 3, 'q'); R(-4, 5, 8, 1, 'f'); R(-3, -2, 2, 5, 'n'); R(-3, -10, 2, 6, 'h'); R(1, -11, 2, 7, 'h'); R(-5, -9, 2, 2, 'g'); R(3, -10, 2, 2, 'g'); R(-1, -13, 2, 2, 'g'); }
+      else if (d.k === 'rail') {
+        const c = Math.cos(d.r), sn = Math.sin(d.r) * 0.5;
+        L(-11 * c, -11 * sn - 4, 11 * c, 11 * sn - 4, '7', 2); L(-11 * c, -11 * sn + 4, 11 * c, 11 * sn + 4, '8', 2);
+        for (let i = -10; i <= 10; i += 4) L(i * c, i * sn - 4, i * c, i * sn + 4, '8');
+      } else if (d.k === 'ac') { R(-10, -6, 20, 13, '8'); R(-10, -6, 20, 1, '7'); R(-10, 6, 20, 1, '9'); for (let i = -8; i < 2; i += 2) R(i, -4, 1, 9, '9'); R(3, -3, 6, 6, '9'); R(5, -1, 2, 2, (f >> 1) & 1 ? '7' : '2'); }
+      else { R(-6, -5, 12, 10, '9'); R(-6, -5, 12, 2, '8'); R(-6, -5, 1, 10, '8'); R(-3, -2, 4, 4, '2'); L(2, -5, 7, -11, '8'); R(4, 1, 2, 2, '2'); }
+    };
+    for (const o of [[-1, 0], [1, 0], [0, -1], [0, 1]]) shape(o);
+    shape(null);
   },
   // the dark: a black veil with holes where the fire and the lamp light it (dithered rims)
   drawDark(f) {
