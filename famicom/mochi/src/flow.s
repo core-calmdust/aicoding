@@ -662,24 +662,29 @@ cont_step:
   rts
 credit_word:
   TX "CREDIT "
-cont_cursor:              ; A = 0 (YES) / 1 (NO): '>' blinking before the chosen one
-  sta t6
+cont_cursor:              ; A = 0 (YES) / 1 (NO): a '>' always before the chosen one, stepping in and out (2 cells: "> " / " >")
   tay
   lda cur_col,y
   sta pn_col
-  lda #1
+  lda #2
   sta pn_n
   lda #0
+  sta pn_buf
+  sta pn_buf+1
   cpy cs_sel
   bne :+
-  lda g_frame
-  and #8
-  beq :+
+  lda g_t                 ; (g_frame stands still here: it counts only in play)
+  lsr
+  lsr
+  lsr
+  lsr
+  and #1
+  tax
   lda #TID_GT
-: sta pn_buf
-  lda #7
+  sta pn_buf,x
+: lda #7
   jmp pn_bput
-cur_col: .byte 11, 17
+cur_col: .byte 10, 16       ; the cells before YES (12-14) and NO (18-19)
 
 ; ---------------- game over ----------------
 over_enter:
