@@ -1,0 +1,30 @@
+/* PETTANTAN! – Dango Collector (ぺったんたん！) for the NEOGEO. © 2026 CALMDUST */
+#include "game.h"
+#include "ngdraw.h"
+#include "ng.h"
+#ifdef PERF
+u16 ml_lines;
+#endif
+int main(void) {
+  ng_init();
+  snd_init();
+#ifdef SFXTEST
+  { u8 i, k; for (i = 0; i < N_SFX; i++) { snd_sfx(i); for (k = 0; k < 40; k++) wait_vblank(); } for (;;) wait_vblank(); }
+#endif
+#ifdef SONGTEST
+  snd_play(SONGTEST); for (;;) wait_vblank();
+#endif
+  game_init();
+  for (;;) {
+#ifdef PERF
+    extern u16 ml_lines; u16 l0 = REG_LINE, l1;
+#endif
+    pad_read();
+    game_frame();
+#ifdef PERF
+    l1 = REG_LINE; ml_lines = l1 >= l0 ? l1 - l0 : l1 + 264 - l0;
+#endif
+    wait_vblank();
+  }
+  return 0;
+}

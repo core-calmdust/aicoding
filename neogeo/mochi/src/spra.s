@@ -1,0 +1,266 @@
+| PETTANTAN! (NEOGEO) — the two calls every screen makes hundreds of times a frame, by hand (spr.c has the rest).
+| gcc's code for them (with the flags the Mega Drive game needs, build.sh) cost 3-4 times this. The layouts are spr.h's
+| SprCol (16 bytes: e.l, t0.w, x.w, y.w, n.b, fl.b, pal.b, pad) and gfx.h's NgFrame (12: c0.w nc.b idx.b ox.w oy.w w.w
+| h.w) and NgCol (10: dx.w dy.w n.w e.l).
+    .equ    MAXC, 360               | MAX_COLS
+    .text
+
+| void spr_frame(u16 f, s16 x, s16 y, u8 fl) / spr_frame_pal(..., u8 pal): a frame's columns into the list
+    .globl  spr_frame
+spr_frame:
+    moveq   #0, %d1                 | pal
+    move.b  19(%sp), %d0            | fl
+    bne.s   1f
+    tst.b   cu_on
+    beq.s   fast
+1:  clr.l   -(%sp)                  | mirrored or with a cut-out: spr.c, with pal 0
+    move.l  20(%sp), -(%sp)
+    move.l  20(%sp), -(%sp)
+    move.l  20(%sp), -(%sp)
+    move.l  20(%sp), -(%sp)
+    jsr     spr_frame_slow
+    lea     20(%sp), %sp
+    rts
+    .globl  spr_frame_pal
+spr_frame_pal:
+    move.b  23(%sp), %d1
+    tst.b   19(%sp)
+    bne.s   2f
+    tst.b   cu_on
+    beq.s   fast
+2:  jmp     spr_frame_slow          | (same arguments)
+fast:                               | d1 = pal
+    movem.l %d2-%d6/%a2-%a3, -(%sp) | (the arguments are now 28 further)
+    moveq   #0, %d0
+    move.w  34(%sp), %d0            | f
+    move.l  %d0, %d2
+    add.l   %d0, %d0
+    add.l   %d2, %d0
+    add.l   %d0, %d0
+    add.l   %d0, %d0                | f * 12
+    lea     NG_FRAME, %a0
+    add.l   %d0, %a0
+    moveq   #0, %d0
+    move.w  (%a0), %d0              | c0
+    move.l  %d0, %d2
+    add.l   %d0, %d0
+    add.l   %d0, %d0
+    add.l   %d2, %d0
+    add.l   %d0, %d0                | c0 * 10
+    lea     NG_COL, %a1
+    add.l   %d0, %a1
+    moveq   #0, %d4
+    move.b  2(%a0), %d4             | nc
+    beq.w   9f
+    subq.w  #1, %d4
+    move.w  38(%sp), %d2
+    add.w   4(%a0), %d2
+    add.w   spr_dx, %d2             | x
+    move.w  42(%sp), %d3
+    add.w   6(%a0), %d3
+    add.w   spr_dy, %d3             | y
+    move.l  spr_cols, %a2
+    lea     MAXC*16(%a2), %a3       | the end of the list
+    moveq   #0, %d0
+    move.w  spr_ncol, %d0
+    lsl.l   #4, %d0
+    add.l   %d0, %a2
+3:  move.w  (%a1)+, %d0
+    add.w   %d2, %d0                | sx
+    move.w  %d0, %d6
+    add.w   #15, %d6
+    cmp.w   #335, %d6
+    bcc.s   5f                      | (u16)(sx + 15) >= 335: off the sides
+    move.w  (%a1)+, %d5
+    add.w   %d3, %d5                | sy
+    cmp.w   #224, %d5
+    bge.s   6f                      | below
+    move.w  (%a1)+, %d6
+    lsl.w   #4, %d6
+    add.w   %d5, %d6
+    ble.s   7f                      | above
+    cmp.l   %a3, %a2
+    beq.s   8f                      | the list is full
+    move.l  (%a1)+, (%a2)+          | e
+    addq.l  #2, %a2                 | (t0)
+    move.w  %d0, (%a2)+             | x
+    move.w  %d5, (%a2)+             | y
+    move.b  -5(%a1), (%a2)+         | n
+    clr.b   (%a2)+                  | fl
+    move.b  %d1, (%a2)+             | pal
+    addq.l  #3, %a2
+    dbra    %d4, 3b
+    bra.s   8f
+5:  addq.l  #8, %a1
+    dbra    %d4, 3b
+    bra.s   8f
+6:  addq.l  #6, %a1
+    dbra    %d4, 3b
+    bra.s   8f
+7:  addq.l  #4, %a1
+    dbra    %d4, 3b
+8:  move.l  %a2, %d0
+    sub.l   spr_cols, %d0
+    lsr.l   #4, %d0
+    move.w  %d0, spr_ncol
+9:  movem.l (%sp)+, %d2-%d6/%a2-%a3
+    rts
+
+| void spr_tile(u16 tile, s16 x, s16 y, u8 pal): one 16x16 tile
+    .globl  spr_tile
+spr_tile:
+    move.w  10(%sp), %d0
+    add.w   spr_dx, %d0             | x
+    move.w  %d0, %d1
+    add.w   #15, %d1
+    cmp.w   #335, %d1
+    bcc.s   1f
+    move.w  14(%sp), %d1
+    add.w   spr_dy, %d1             | y
+    cmp.w   #-15, %d1
+    blt.s   1f
+    cmp.w   #224, %d1
+    bge.s   1f
+    move.l  %d2, -(%sp)
+    moveq   #0, %d2
+    move.w  spr_ncol, %d2
+    cmp.w   #MAXC, %d2
+    bcc.s   2f
+    addq.w  #1, spr_ncol
+    lsl.l   #4, %d2
+    move.l  spr_cols, %a0
+    add.l   %d2, %a0
+    clr.l   (%a0)+                  | e = NULL
+    move.w  10(%sp), (%a0)+         | t0
+    move.w  %d0, (%a0)+
+    move.w  %d1, (%a0)+
+    move.w  #0x0100, (%a0)+         | n 1, fl 0
+    move.b  23(%sp), (%a0)          | pal
+2:  move.l  (%sp)+, %d2
+1:  rts
+
+| void spr_put(const SprCol *cols, u16 n, u16 m): the V-blank's half of spr_upload (spr.c): the list's tiles into SCB1
+| where a sprite's column differs from the frame before (spr_ce/spr_ck: its entries and its n/fl/pal/pad long), then y
+| and size into SCB3 (and size 0 for sprites n..m-1 that the last list had), then x into SCB4. Column i is sprite
+| SPR_TOP - i.
+    .equ    SPRTOP, 380
+    .globl  spr_put
+spr_put:
+    movem.l %d2-%d7/%a2-%a5, -(%sp) | (the arguments are now 40 further)
+    move.l  44(%sp), %a0            | cols
+    move.w  50(%sp), %d7            | n
+    lea     0x3C0000, %a4           | REG_VRAMADDR
+    lea     2(%a4), %a3             | REG_VRAMRW
+    move.w  #1, 4(%a4)              | REG_VRAMMOD
+    lea     spr_ce, %a1
+    lea     spr_ck, %a2
+    move.w  #SPRTOP*64, %d2
+    move.w  %d7, %d6
+    subq.w  #1, %d6
+    bmi     20f
+1:  move.l  (%a0), %d0              | e, or 0x80000000 | t0 for one tile
+    bne     2f
+    move.w  4(%a0), %d0
+    bset    #31, %d0
+2:  move.l  10(%a0), %d1            | n, fl, pal, pad
+    cmp.l   (%a1), %d0
+    bne     3f
+    cmp.l   (%a2), %d1
+    beq     9f
+3:  move.l  %d0, (%a1)
+    move.l  %d1, (%a2)
+    move.w  %d2, (%a4)
+    tst.l   (%a0)
+    bne     4f
+    move.w  4(%a0), (%a3)           | one tile in palette pal
+    moveq   #0, %d0
+    move.b  12(%a0), %d0
+    lsl.w   #8, %d0
+    move.w  %d0, (%a3)
+    bra     9f
+4:  move.l  (%a0), %a5
+    moveq   #0, %d3
+    move.b  10(%a0), %d3
+    subq.w  #1, %d3                 | n - 1
+    move.b  11(%a0), %d4            | fl (high byte), pal (low byte)
+    lsl.w   #8, %d4
+    move.b  12(%a0), %d4
+    tst.w   %d4
+    bne     5f
+6:  move.w  (%a5)+, (%a3)           | plain: the entries as they are
+    move.w  (%a5)+, (%a3)
+    dbra    %d3, 6b
+    bra     9f
+5:  moveq   #0, %d5
+    move.b  %d4, %d5                | pal
+    lsl.w   #8, %d5                 | palw
+    move.w  #0xFFFF, %d1            | andm
+    tst.b   %d4
+    beq     7f
+    move.w  #0x00FF, %d1
+7:  lsr.w   #8, %d4
+    and.w   #3, %d4                 | orm = the mirror bits
+    btst    #1, %d4
+    beq     8f
+    move.w  %d3, %d0                | upside down: the column's entries from the last
+    lsl.w   #2, %d0
+    add.w   %d0, %a5
+10: move.w  (%a5), (%a3)
+    move.w  2(%a5), %d0
+    and.w   %d1, %d0
+    or.w    %d5, %d0
+    eor.w   %d4, %d0
+    move.w  %d0, (%a3)
+    subq.l  #4, %a5
+    dbra    %d3, 10b
+    bra     9f
+8:  move.w  (%a5)+, (%a3)
+    move.w  (%a5)+, %d0
+    and.w   %d1, %d0
+    or.w    %d5, %d0
+    eor.w   %d4, %d0
+    move.w  %d0, (%a3)
+    dbra    %d3, 8b
+9:  addq.l  #4, %a1
+    addq.l  #4, %a2
+    lea     16(%a0), %a0
+    sub.w   #64, %d2
+    dbra    %d6, 1b
+20: move.w  54(%sp), %d6            | m
+    move.w  #0x8200+SPRTOP+1, %d0   | SCB3 + SPR_TOP + 1 - m
+    sub.w   %d6, %d0
+    move.w  %d0, (%a4)
+    sub.w   %d7, %d6                | m - n sprites to hide
+    bra     22f
+21: clr.w   (%a3)
+22: dbra    %d6, 21b
+    move.l  44(%sp), %a0
+    move.w  %d7, %d0
+    lsl.w   #4, %d0
+    add.w   %d0, %a0                | the end of the list: columns go up last first
+    move.l  %a0, %a1
+    move.w  #496, %d4
+    move.w  #511, %d5
+    move.w  %d7, %d6
+    bra     24f
+23: lea     -16(%a0), %a0
+    move.w  %d4, %d0
+    sub.w   8(%a0), %d0
+    and.w   %d5, %d0
+    lsl.w   #7, %d0
+    or.b    10(%a0), %d0
+    move.w  %d0, (%a3)
+24: dbra    %d6, 23b
+    move.w  #0x8400+SPRTOP+1, %d0
+    sub.w   %d7, %d0
+    move.w  %d0, (%a4)
+    move.w  %d7, %d6
+    bra     26f
+25: lea     -16(%a1), %a1
+    move.w  6(%a1), %d0
+    and.w   %d5, %d0
+    lsl.w   #7, %d0
+    move.w  %d0, (%a3)
+26: dbra    %d6, 25b
+    movem.l (%sp)+, %d2-%d7/%a2-%a5
+    rts

@@ -1,0 +1,703 @@
+/* HOOK & LADDER — a rescue on a burning tower, on a TATE screen. claude/bitbox-hook-spec.md.
+   RUBY rides the bucket at the top of LADDER 9's ladder. Up / down runs the ladder out and in (the screen follows her up
+   the building), left / right swings it — the longer the ladder, the more it sways and the longer the sway rings on.
+   Holding A sprays water (the lever aims the nozzle); B throws the hook onto the wall and holds the ladder still (and,
+   beside a standpipe, fills the tank). People at the windows climb aboard when the bucket stops in front of them and slide
+   down the chute along the ladder; one who panics jumps, and must be caught in the bucket.
+   The bosses live in bosses.js, the scenery (sky, city, facades, flames) in scenery.js. */
+(function () {
+'use strict';
+const { D, IN, rng } = BB;
+const STAGES = window.HookStages, TRAIN = window.HookTrain, SC = window.HookScenery;
+const SW = 240, SH = 320, PT = 16, PB = 304, PH = PB - PT;
+const RECKEY = 'hook';
+
+/* ---------------- the building ---------------- */
+const STREET = 40, FH = 32, FAC = 56;                 // street level (world y), floor height, the facade's left edge
+const WX = c => 66 + c * 36, WW = 22, WY0 = 7, WH = 19;  // window c: x, width; its sill sits WY0 above the floor line
+const PVX = 30, PVY = 30;                              // the turntable on the truck (world)
+
+/* ---------------- tuning ---------------- */
+const LIVES_MAX = 5;
+const EXT_UP = 0.75, EXT_DN = 1.5;                     // the ladder runs out / in (px a frame)
+const SWING_ACC = 0.11, SWING_MAX = 1.35;              // the bucket's left / right command
+const SPRAY_N = 2, SPRAY_V = 4.1, GRAV = 0.1;          // droplets a frame, their speed, gravity
+const WATER_USE = 0.42, PUMP = 0.1, PIPE = 1.25;       // the tank: per frame of spraying, the truck's pump, a standpipe
+const DOUSE = 0.028;                                   // fire one droplet takes off a window
+const HEAT_ROAR = 0.75, HEAT_BURN = 0.28, COOL = 0.35;
+const BOARD_T = 26, SLIDE_T = 96;
+
+/* ---------------- pixel helpers ---------------- */
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function ell(cx, cy, rx, ry, c) { cx = Math.round(cx); cy = Math.round(cy); for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / ((ry + 0.5) * (ry + 0.5))))); D.rect(cx - w, cy + dy, w * 2 + 1, 1, c); } }
+const disc = (x, y, r, c) => ell(x, y, r, r, c);
+function line(x0, y0, x1, y1, c, w) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; w = w || 1; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / (n || 1), y = y0 + (y1 - y0) * i / (n || 1); D.rect(Math.round(x - (w - 1) / 2), Math.round(y - (w - 1) / 2), w, w, c); } }
+
+/* ---------------- the people's colours ---------------- */
+const TINTS = [{ X: 'x', Y: 'y', Z: 'e' }, { X: 's', Y: 't', Z: 'n' }, { X: 'g', Y: 'h', Z: 'f' }, { X: 'w', Y: 'u', Z: '1' }, { X: 'l', Y: 'm', Z: 'd' }, { X: '7', Y: '8', Z: '9' }, { X: 'C', Y: 'i', Z: 'e' }, { X: 'D', Y: 'E', Z: 'F' }];
+
+/* ---------------- texts ---------------- */
+const OPENING = [
+  { sc: 'city', l: ['MIDNIGHT. THE CITY SLEEPS...', 'BUT SOMEONE IS AWAKE.'] },
+  { sc: 'match', l: ['MATCHSTICK AND HIS FIREBUGS', 'STRIKE A CURSED MATCH -', 'AND THE FLAMES COME ALIVE.'] },
+  { sc: 'station', l: ['ALARM! ALARM! ALL COMPANIES!', 'LADDER 9 ROLLS OUT.', 'ROOKIE RUBY TAKES THE BUCKET.'] },
+];
+const ENDING = [
+  { sc: 'dawn', l: ['THE LAST FLAME GOES OUT.', 'THE SPIRE STANDS IN THE DAWN.'] },
+  { sc: 'heli', l: ['MATCHSTICK IS IN HANDCUFFS.', 'EVERY ONE OF THEM IS SAFE.'] },
+  { sc: 'home', l: ['LADDER 9 RETURNS TO QUARTERS.', 'WELL DONE, FIREFIGHTER RUBY.', 'THANK YOU FOR PLAYING!'] },
+];
+const BOSSNAME = { beast: 'BLAZE BEAST', inferno: 'INFERNO' };
+
+/* ---------------- TRAINING (the lessons are played on the academy's practice tower) ---------------- */
+const TUT = [
+  { key: 'hTut1', goal: 'climb', n: 1 },    // run the ladder up to the marked floor
+  { key: 'hTut2', goal: 'douse', n: 3 },    // put out three windows
+  { key: 'hTut3', goal: 'save', n: 2 },     // stop in front of the people
+  { key: 'hTut4', goal: 'catch', n: 2 },    // catch the jumpers
+  { key: 'hTut5', goal: 'hook', n: 1 },     // hook beside the standpipe and fill the tank
+  { key: 'hTut6', goal: 'bug', n: 2 },      // knock the firebugs off their ropes
+];
+
+/* JA */
+const JA = {
+  tut: [
+    ['↑で はしごを伸ばして', '光る階まで 上ろう'],
+    ['{J}を押したまま レバーで狙い', '放水！ 窓の火を3つ消そう'],
+    ['人のいる窓の前で止まると', '乗り移って 下へ降りる。2人'],
+    ['飛び降りた人を', 'バスケットで受け止めて！2人'],
+    ['赤いバルブの横で{F}', 'フックを掛けて 水を補給'],
+    ['ロープの放火魔に水を当てて', '落とそう！2人'],
+  ],
+  op: [
+    ['真夜中の街は 眠っている…', 'だが 起きている者がいた。'],
+    ['放火魔マッチスティックが', '呪いのマッチをすった——', '炎が生き物になって暴れだす！'],
+    ['出動！出動！全隊出動！', 'はしご車ラダー9、出場。', '新人ルビーが バスケットへ。'],
+  ],
+  ed: [
+    ['最後の炎が消えた。', '夜明けの空に塔が立つ。'],
+    ['マッチスティックは逮捕。', '一人残らず助かった。'],
+    ['ラダー9は消防署へ帰る。', 'よくやった、消防士ルビー。', '遊んでくれてありがとう！'],
+  ],
+};
+/* /JA */
+
+const G = {
+  id: RECKEY, name: 'HOOK & LADDER', screen: 'tate', w: SW, h: SH, color: '#ff4d6d',
+  S: null, music: window.HookMusic,
+  _h: { ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY },
+
+  /* ---------------- app.js contract ---------------- */
+  boot() { this.S = this.attractState(); },
+  attractState() { return { mode: 'title', t: 0, frame: 0 }; },
+  playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores', 'howplay'].includes(m); },
+  canSave() { const S = this.S; return !!S && !S.tut && !S.boss && (S.mode === 'play' || S.mode === 'ready'); },
+  snapshot() { return JSON.parse(JSON.stringify(this.S)); },
+  restore(S) { this.S = S; S.mode = 'ready'; S.t = 0; },
+  resumeSong(S) { return this.def().music; },
+  saveLabel(S) { return 'STAGE ' + (S.stage + 1) + ' / ' + this.floorOf(S.P.y) + 'F'; },
+  padLabels: { a: 'hSpray', b: 'hHook' },
+  howKeys(touch) {
+    return touch ? [['✚ ↑↓', 'hExtL'], ['✚ ←→', 'hSwingL'], ['A + ✚', 'hSprayL'], ['B', 'hHookL']]
+      : [['↑ ↓ / W S', 'hExtL'], ['← → / A D', 'hSwingL'], ['Z / Space + ← → ↑ ↓', 'hSprayL'], ['X / Shift', 'hHookL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
+  },
+  tutNote: 'hTutNote',
+  logoAt: [120, 84],
+  get cab() { return window.HOOK_CAB || null; },
+
+  /* ---------------- records ---------------- */
+  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
+  scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'RBY', s: 60000 }, { n: 'GUS', s: 50000 }, { n: 'LDR', s: 40000 }, { n: 'HOK', s: 30000 }, { n: 'SPR', s: 25000 }, { n: 'AXE', s: 20000 }, { n: 'HOS', s: 15000 }, { n: 'SIR', s: 10000 }, { n: 'BIT', s: 5000 }, { n: 'BOX', s: 2000 }]; },
+  hi(gm) { return this.scores(gm)[0].s; },
+  contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },
+
+  /* ---------------- game flow ---------------- */
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, frame: 0, sel: fresh ? 3 : g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; Chip.play('title'); },
+  newGame(gm) {
+    gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
+    const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 100000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0, savedAll: 0 };
+    Chip.stop(); Chip.play('story');
+  },
+  def() { return this.S.tut ? TRAIN : STAGES[this.S.stage]; },
+  floors() { return this.def().rows.length + 1; },
+  roofY() { return STREET + this.floors() * FH; },
+  floorOf(y) { return clamp(Math.floor((y - STREET) / FH) + 1, 1, this.floors()); },
+  // the pace of the fire: the mode, the round, the stage
+  rate() { const S = this.S; return S.tut ? 0 : this.def().rate * (S.gm === 'easy' ? 0.7 : S.gm === 'arcade' ? 1.2 : 1) * (1 + 0.25 * ((S.round || 1) - 1)); },
+  // build the stage from its rows (stages.js)
+  loadStage() {
+    const S = this.S, def = this.def(), rows = def.rows, N = rows.length + 1;
+    S.win = []; S.obs = []; S.pipes = []; S.trig = []; S.wind = []; S.drops = []; S.riders = []; S.fall = []; S.bugs = []; S.deb = []; S.bombs = []; S.fx = []; S.pops = []; S.steam = [];
+    S.boss = null; S.bossDone = 0; S.strikes = 0; S.flash = 0; S.shake = 0; S.board = null; S.miss = 0; S.out = 0; S.saved = 0; S.lost = 0; S.debT = 0; S.windNow = 0;
+    let vi = 0, windFrom = null, windDir = 0;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const f = rows.length - i, [cells, ...tok] = rows[i].split(' '), base = STREET + f * FH;
+      for (let c = 0; c < 5; c++) {
+        const ch = cells[c], w = { f, c, fire: 0, wet: 0, k: '.', vic: null, bd: null, gas: null };
+        if (ch === 'x') w.k = 'x'; else if (ch === 'o') w.k = 'o';
+        else if (ch === 'f') w.fire = 0.45; else if (ch === 'F') w.fire = 0.9; else if (ch === '~') w.fire = 0.15;
+        else if (ch === 'h') { w.vic = { p: 0, t: 0, tint: (vi * 5 + S.stage * 3) % TINTS.length, st: 'wait' }; vi++; }
+        else if (ch === 'b') w.bd = { st: 'armed', t: 0, cool: 0, at: 300 + Math.floor(hsh(f, c) * 600) };
+        else if (ch === 'g') w.gas = { st: 'ok', t: 0, cool: 0 };
+        S.win.push(w);
+      }
+      for (const tk of tok) {
+        const k = tk[0], a = tk.slice(1);
+        if (k === 'B') { const [c0, c1] = a.split('-').map(Number); S.obs.push({ k: 'bal', x0: WX(c0) - 7, x1: WX(c1) + WW + 7, y0: base - 3, y1: base + 3 }); }
+        else if (k === 'A') { const c = +a; S.obs.push({ k: 'ac', x0: WX(c) + 2, x1: WX(c) + 20, y0: base - 9, y1: base + 1 }); }
+        else if (k === 'N') { const c = +a, x = WX(c) + WW + 3; S.obs.push({ k: 'neon', x0: x, x1: x + 9, y0: base + 2, y1: base + FH * 2 - 4, hue: (f + c) % 3 }); }
+        else if (k === 'P') { const c = +a; S.pipes.push({ x: WX(c) + WW + 7, y: base + 12, f }); }
+        else if (k === 'G') S.trig.push({ k: 'bug', f, done: 0 });
+        else if (k === 'D') S.trig.push({ k: 'deb', f, done: 0 });
+        else if (k === 'W') { if (windFrom != null) S.wind.push({ y0: STREET + windFrom * FH, y1: base, dir: windDir }); windFrom = f; windDir = a === '<' ? -1 : 1; }
+        else if (k === 'w') { if (windFrom != null) S.wind.push({ y0: STREET + windFrom * FH, y1: base, dir: windDir }); windFrom = null; }
+      }
+    }
+    if (windFrom != null) S.wind.push({ y0: STREET + windFrom * FH, y1: STREET + N * FH + 200, dir: windDir });
+    S.wins = S.win.length; S.roofN = def.roof || 0; S.roofSaved = 0;
+    S.struct = 100; S.drain = def.struct ? 100 / (def.struct * 60) : 0;
+    S.P = { x: 120, sx: 0, vx: 0, u: 0, y: STREET + 8, hook: 0, hookT: 0, aim: [0.6, -0.8], spray: 0, heat: 0, water: 100, inv: 0, emptyT: 0 };
+    S.cam = 0; S.camT = 0;
+    S.frame = S.frame || 0; S.mode = 'intro'; S.t = 0;
+    if (!S.tut) { Chip.stop(); Chip.play('start'); }
+  },
+  winAt(f, c) { return f >= 1 && f < this.floors() && c >= 0 && c < 5 ? this.S.win[(f - 1) * 5 + c] : null; },
+  winBase(w) { return STREET + w.f * FH; },
+  tune() { const S = this.S, B = S.boss; return !B || S.bossDone ? this.def().music : B.k === 'inferno' ? 'final' : 'boss'; },
+  addScore(n, x, y, c) {
+    const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
+    if (S.score >= S.nextLife && (S.exts || 0) < 3) { S.exts = (S.exts || 0) + 1; S.nextLife = S.exts < 3 ? S.nextLife + 200000 : Infinity; if (S.lives >= LIVES_MAX) return; S.lives++; Chip.sfx('oneup'); S.pops.push({ x: 120, y: S.P.y + 40, t: 80, n: '1UP!', c: 'm' }); }
+  },
+  pop(n, x, y, c, t) { this.S.pops.push({ x, y, t: t || 60, n, c: c || '7' }); },
+
+  /* ================= step ================= */
+  step() {
+    const S = this.S; S.t++;
+    if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores' || S.mode === 'howplay') { S.frame++; return this.stepAttract(); }
+    if (S.mode === 'entry') return this.stepEntry();
+    if (S.mode === 'select') { S.frame++; return this.stepSelect(); }
+    if (S.mode === 'continue') return this.stepContinue();
+    if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
+    if (S.mode === 'opening' || S.mode === 'ending') { S.frame++; return this.stepStory(); }
+    S.frame++;
+    if (S.mode === 'intro') { if (S.t > 170) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
+    if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.tune()); if (S.t > 50) { S.mode = 'play'; S.t = 0; } this.stepWorld(false); return; }
+    if (S.mode === 'dying') return this.stepDying();
+    if (S.mode === 'clear') return this.stepClear();
+    this.stepWorld(true);
+  },
+  stepWorld(live) {
+    const S = this.S;
+    if (live) this.stepPlayer(); else this.stepSway(0);
+    this.stepCam();
+    this.stepFire(live);
+    this.stepPeople(live);
+    this.stepDrops();
+    if (live) { this.stepTriggers(); this.stepBugs(); this.stepDebris(); this.stepHazards(); }
+    if (S.boss && this.stepBoss) this.stepBoss(live);
+    this.stepFx();
+    if (S.tut) { if (live) this.stepTut(); return; }
+    if (!live) return;
+    // the building gives way, faster the more of it burns
+    if (!S.boss) { S.struct -= S.drain * (0.55 + 1.6 * this.burnFrac()); if (S.struct <= 0) { S.struct = 0; return this.die('struct'); } }
+    if (S.roofNag && S.P.y < this.roofY() - 40) S.roofNag = 0;
+    if (S.P.heat >= 100) return this.die('heat');
+    if (S.strikes >= 3) return this.die('strike');
+    // the roof: the stage is won (or the boss comes)
+    if (!S.boss && S.P.y >= this.roofY() - 6) {
+      // everyone at the windows first: the roof waits until nobody is left inside
+      if (this.waiting()) { if (!S.roofNag) { S.roofNag = 1; Chip.sfx('warn'); this.pop('SAVE EVERYONE FIRST!', 120, S.P.y + 50, 'p', 110); } return; }
+      if (this.def().boss && !S.bossDone && this.startBoss) return this.startBoss();
+      return this.clear();
+    }
+  },
+  burningNear(f) { let n = 0; for (const w of this.S.win) if (w.fire > 0.3 && Math.abs(w.f - f) <= 1) n++; return n; },
+  waiting() { let n = 0; for (const w of this.S.win) if (w.vic && w.vic.st === 'wait') n++; return n; },
+  burnFrac() { const S = this.S; let n = 0; for (const w of S.win) if (w.fire > 0.3) n++; return n / Math.max(1, S.wins); },
+
+  /* ---------------- the ladder and the bucket ---------------- */
+  height() { return Math.max(0, this.S.P.y - PVY); },
+  // how much the ladder answers late: 0 near the truck, near 1 at the top of a tall tower
+  limp() { const h = this.height(); return h / (h + 260); },
+  bucketBox(x, y) { const P = this.S.P; x = x == null ? P.x + P.sx : x; y = y == null ? P.y : y; return { x0: x - 12, x1: x + 12, y0: y - 2, y1: y + 22 }; },
+  hitObs(b) { for (const o of this.S.obs) if (b.x1 > o.x0 && b.x0 < o.x1 && b.y1 > o.y0 && b.y0 < o.y1) return o; return null; },
+  topY() { const S = this.S; return S.boss ? S.boss.ceil : this.roofY() + 10; },
+  stepPlayer() {
+    const S = this.S, P = S.P;
+    if (P.inv > 0) P.inv--;
+    const sprayHeld = IN.h('a') && !S.lockSpray;
+    // the hook: B throws it onto the wall (only in front of the building), B again (or moving) lets go
+    if (IN.p('b')) {
+      if (P.hook) { P.hook = 0; Chip.sfx('unhook'); }
+      else if (P.x + P.sx > FAC + 10) { P.hook = 1; P.hookT = 0; P.hx = P.x + P.sx; Chip.sfx('hook'); if (S.tut && S.tut.i === 4) S.tut.hooked = 1; }
+      else { Chip.sfx('clink'); this.pop('NO WALL', P.x + P.sx, P.y + 30, '8', 30); }
+    }
+    if (P.hook && !sprayHeld && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { P.hook = 0; Chip.sfx('unhook'); }
+    if (P.hook) P.hookT++;
+    let u = 0;
+    if (sprayHeld) {
+      // the nozzle: the lever aims it (8 ways); with the lever let go it keeps its last aim
+      const ax = (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0), ay = (IN.h('d') ? 1 : 0) - (IN.h('u') ? 1 : 0);
+      if (ax || ay) { const n = Math.hypot(ax, ay); P.aim = [ax / n, ay / n]; }
+      P.u *= 0.8;
+    } else if (!P.hook) {
+      const want = ((IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0)) * SWING_MAX;
+      P.u += clamp(want - P.u, -SWING_ACC, SWING_ACC);
+      if (IN.h('u')) this.extend(EXT_UP * (S.gm === 'easy' ? 1.1 : 1));
+      else if (IN.h('d')) this.extend(-EXT_DN);
+    } else P.u = 0;
+    // the commanded position moves; the tip lags behind it on a long ladder (and swings past when it stops)
+    const du = P.u;
+    if (du) {
+      const nx = clamp(P.x + du, 16, 226), b = this.bucketBox(nx + P.sx, P.y);
+      if (this.hitObs(b)) { P.u = 0; P.vx -= du * 0.3; } else { const a = nx - P.x - (P.lastDu || 0); P.x = nx; P.vx -= a * 1.7 * this.limp(); }
+    }
+    P.lastDu = du;
+    // spraying
+    P.spray = 0;
+    if (sprayHeld) {
+      if (P.water > 0) {
+        P.spray = 1; P.water = Math.max(0, P.water - WATER_USE * (S.tut ? 0.5 : 1));
+        const nx = P.x + P.sx + P.aim[0] * 9, ny = P.y + 15 - P.aim[1] * 7;
+        for (let i = 0; i < SPRAY_N; i++) {
+          const a = Math.atan2(-P.aim[1], P.aim[0]) + (rng(S) - 0.5) * 0.12, v = SPRAY_V * (0.94 + rng(S) * 0.1);
+          S.drops.push({ x: nx, y: ny, vx: Math.cos(a) * v + P.vx * 0.5, vy: Math.sin(a) * v, t: 0 });
+        }
+        if (S.frame % 8 === 0) Chip.sfx('spray');
+        if (!P.hook) P.vx -= P.aim[0] * 0.05 * this.limp();   // the kick of the jet
+        if (S.tut && S.tut.i === 1) S.tut.sprayed = 1;
+      } else { P.emptyT++; if (P.emptyT % 30 === 1) { Chip.sfx('empty'); this.pop('EMPTY!', P.x + P.sx, P.y + 34, 'p', 28); } }
+    } else P.emptyT = 0;
+    // the tank: the truck's pump (weaker the higher the bucket), a standpipe with the hook on
+    const pipe = P.hook ? this.pipeNear() : null;
+    if (pipe) { if (P.water < 100) { P.water = Math.min(100, P.water + PIPE); if (S.frame % 10 === 0) Chip.sfx('fill'); } pipe.on = 8; if (S.tut && S.tut.i === 4 && P.water >= 90) S.tut.filled = 1; }
+    else if (!P.spray && !(S.tut && S.tut.i === 4)) P.water = Math.min(100, P.water + PUMP * (1.4 - this.limp()));   // (the hook lesson: the pump is off)
+    this.stepSway(1);
+    // heat: the flames near the bucket; it cools away from them
+    const hot = this.heatAt(P.x + P.sx, P.y);
+    if (hot > 0 && P.inv <= 0) { P.heat = Math.min(100, P.heat + hot * (S.gm === 'easy' ? 0.7 : 1) * (S.tut ? 0.4 : 1)); if (S.frame % 12 === 0) Chip.sfx('sizzle'); }
+    else P.heat = Math.max(0, P.heat - COOL - (P.spray && P.aim[1] < -0.5 ? 0.3 : 0));
+  },
+  // the bucket runs up / down the building, unless something overhangs it
+  extend(d) {
+    const S = this.S, P = S.P;
+    const ny = clamp(P.y + d, S.boss ? S.boss.cam + 24 : STREET + 4, this.topY());
+    if (ny === P.y) return;
+    const b = this.bucketBox(P.x + P.sx, ny);
+    if (this.hitObs(b)) { if (d > 0 && S.frame % 20 === 0) Chip.sfx('bump'); return; }
+    P.y = ny;
+  },
+  stepSway(live) {
+    const S = this.S, P = S.P, m = this.limp();
+    if (P.hook) { P.sx *= 0.75; P.vx *= 0.5; if (Math.abs(P.sx) < 0.2) P.sx = 0; return; }
+    // a spring that weakens with the ladder's length; little damping high up, so the sway rings on
+    const k = 0.05 * (1 - m * 0.82), c = 0.14 * (1 - m * 0.75);
+    let f = -k * P.sx - c * P.vx;
+    const wnd = this.windAt(P.y);
+    if (wnd) f += wnd * (0.012 + 0.01 * Math.sin(S.frame / 50)) * (0.4 + m);
+    P.vx += f; const nsx = clamp(P.sx + P.vx, -34, 34);
+    // the bucket swings against what overhangs: it bounces off
+    const b = this.bucketBox(P.x + nsx, P.y);
+    if (this.hitObs(b)) { P.vx = -P.vx * 0.4; } else P.sx = nsx;
+    const tx = P.x + P.sx; if (tx < 12 || tx > 230) { P.vx = -P.vx * 0.5; P.sx = clamp(tx, 12, 230) - P.x; }
+  },
+  windAt(y) { for (const w of this.S.wind) if (y >= w.y0 && y < w.y1) return w.dir; return 0; },
+  pipeNear() { const S = this.S, P = S.P, x = P.x + P.sx; for (const p of S.pipes) if (Math.abs(p.x - x) < 20 && Math.abs(p.y - (P.y + 10)) < 18) return p; return null; },
+  // how hot the flames make it here (per frame)
+  heatAt(x, y) {
+    const S = this.S, b = this.bucketBox(x, y); let h = 0;
+    for (const w of S.win) {
+      if (w.fire < 0.3) continue;
+      const base = this.winBase(w), wx = WX(w.c), roar = w.fire > 0.7;
+      const r = roar ? { x0: wx - 9, x1: wx + WW + 9, y0: base + WY0 - 2, y1: base + WY0 + WH + 12 } : { x0: wx - 2, x1: wx + WW + 2, y0: base + WY0, y1: base + WY0 + WH };
+      if (b.x1 > r.x0 && b.x0 < r.x1 && b.y1 > r.y0 && b.y0 < r.y1) h += roar ? HEAT_ROAR * w.fire : HEAT_BURN;
+    }
+    return h;
+  },
+  stepCam() {
+    const S = this.S, P = S.P;
+    let want = P.y - 96;
+    if (S.boss) want = S.boss.cam;
+    want = clamp(want, 0, Math.max(0, this.roofY() + 120 - PH));
+    S.cam += (want - S.cam) * 0.12; if (Math.abs(want - S.cam) < 0.3) S.cam = want;
+  },
+  sy(wy) { return PB - (wy - this.S.cam); },
+  onScreen(wy, m) { const S = this.S; m = m || 0; return wy > S.cam - m && wy < S.cam + PH + m; },
+
+  /* ---------------- fire ---------------- */
+  stepFire(live) {
+    const S = this.S, r = this.rate(), N = this.floors();
+    for (const w of S.win) {
+      if (w.wet > 0) w.wet--;
+      if (w.fire > 0) {
+        if (live) w.fire = Math.min(1, w.fire + (0.00025 + 0.0006 * w.fire) * r);
+        // it spreads: upward most, sideways, rarely down; only near the bucket's floors (what is far away waits)
+        if (live && w.fire > 0.55 && Math.abs(this.winBase(w) - S.P.y) < FH * 9 && rng(S) < 0.0011 * w.fire * r) {
+          const d = rng(S), [df, dc] = d < 0.45 ? [1, 0] : d < 0.7 ? [0, -1] : d < 0.95 ? [0, 1] : [-1, 0];
+          const n = this.winAt(w.f + df, w.c + dc);
+          // never a wall of fire: a floor and its neighbours hold at most five burning windows between them
+          if (n && n.k !== 'x' && n.fire === 0 && n.wet <= 0 && !n.vic && !n.bd && this.burningNear(n.f) < 5) n.fire = 0.2;
+        }
+      }
+      if (w.vic && w.fire > 0) w.fire = Math.max(0, w.fire - 0.002);   // a trapped room never goes up itself: the flames come from beside it
+    }
+  },
+  douse(w, n) {
+    const S = this.S, was = w.fire;
+    w.fire = Math.max(0, w.fire - n); if (w.fire < 0.06) w.fire = 0;   // the last embers go with the steam
+    if (was > 0 && S.frame % 3 === 0) S.steam.push({ x: WX(w.c) + 4 + rng(S) * 14, y: this.winBase(w) + WY0 + 10 + rng(S) * 8, t: 0, r: 2 });
+    if (was > 0 && w.fire === 0) {
+      w.wet = 900; S.out++;
+      const pts = was > 0.7 ? 200 : 100; this.addScore(pts, WX(w.c) + 11, this.winBase(w) + 30, 'x');
+      Chip.sfx('douse'); for (let i = 0; i < 6; i++) S.steam.push({ x: WX(w.c) + 2 + i * 3, y: this.winBase(w) + WY0 + 4 + rng(S) * 12, t: -i * 3, r: 3 });
+      if (S.tut && S.tut.i === 1) S.tut.cnt++;
+    }
+  },
+  stepDrops() {
+    const S = this.S, P = S.P, b = this.bucketBox();
+    for (let i = S.drops.length - 1; i >= 0; i--) {
+      const d = S.drops[i]; d.t++; d.vy -= GRAV; d.x += d.vx; d.y += d.vy;
+      let gone = d.t > 90 || d.y < S.cam - 20 || d.x < -4 || d.x > SW + 4;
+      if (!gone && d.x > FAC) {
+        // on a window: the flames (or the backdraft's seals, or a gas cylinder) take it
+        const f = Math.floor((d.y - STREET) / FH), w = f >= 1 ? this.winAt(f, Math.round((d.x - 66 - 11) / 36)) : null;
+        if (w) {
+          const base = this.winBase(w), wx = WX(w.c);
+          if (d.x >= wx - 3 && d.x <= wx + WW + 3 && d.y >= base + WY0 - 2 && d.y <= base + WY0 + WH + (w.fire > 0.7 ? 10 : 2)) {
+            if (w.fire > 0) { this.douse(w, DOUSE * (S.gm === 'easy' ? 1.25 : 1)); gone = true; }
+            else if (w.bd && w.bd.st !== 'gone') { this.coolBd(w); gone = true; }
+            else if (w.gas && w.gas.st === 'arm') { w.gas.cool++; if (w.gas.cool > 20) { w.gas.st = 'ok'; w.gas.t = 0; w.gas.cool = 0; this.addScore(300, wx + 11, base + 30, 'x'); this.pop('COOLED', wx + 11, base + 40, 'x'); Chip.sfx('douse'); } gone = true; }
+            else if (w.wet < 200 && d.t > 6) { w.wet = Math.max(w.wet, 200); }
+          }
+        }
+        if (!gone) for (const g of S.bugs) if (g.st === 'rope' && Math.abs(d.x - g.x) < 7 && d.y > g.y - 2 && d.y < g.y + 16) { this.hitBug(g); gone = true; break; }
+      }
+      if (!gone && this.hitBossDrop && this.hitBossDrop(d)) gone = true;
+      // a droplet falling back onto the bucket cools it
+      if (!gone && d.vy < 0 && d.t > 8 && d.x > b.x0 && d.x < b.x1 && d.y > b.y0 && d.y < b.y0 + 14) { P.heat = Math.max(0, P.heat - 0.4); gone = true; }
+      if (gone) S.drops.splice(i, 1);
+    }
+  },
+
+  /* ---------------- people ---------------- */
+  stepPeople(live) {
+    const S = this.S, P = S.P, bx = P.x + P.sx;
+    // someone climbing into the bucket
+    if (S.board) { S.board.t++; if (S.board.t >= BOARD_T) { S.riders.push({ s: 0, tint: S.board.tint }); S.board = null; } }
+    for (const w of S.win) {
+      const v = w.vic; if (!v || v.st !== 'wait') continue;
+      v.t++;
+      const base = this.winBase(w), cx = WX(w.c) + 11;
+      // into the bucket: the bucket stopped at the sill
+      if (live && !S.board && !v.jumper && Math.abs(bx - cx) < 13 && Math.abs(P.y - (base + WY0 - 4)) < 10 && Math.abs(P.vx) < 1.6) {
+        v.st = 'gone'; S.board = { t: 0, tint: v.tint, x: cx, y: base + WY0 };
+        S.saved++; this.addScore(500, cx, base + 34, 'm'); this.pop('SAVED!', cx, base + 44, 'C', 50); Chip.sfx('board');
+        if (S.tut && S.tut.i === 2) S.tut.cnt++;
+        continue;
+      }
+      // panic: the flames beside the room; only while on the screen (nobody jumps where it cannot be seen)
+      if (!live || !this.onScreen(base + 20, -8)) continue;
+      let heat = 0; for (const [df, dc] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { const n = this.winAt(w.f + df, w.c + dc); if (n) heat += n.fire * (df === -1 ? 1.3 : 1); }
+      const pace = S.tut ? (S.tut.i === 3 ? 0.006 : 0) : (0.00012 + 0.0011 * heat) * this.rate();
+      v.p = Math.min(1, v.p + pace);
+      if (v.p >= 1) { v.st = 'jump'; S.fall.push({ x: cx - 6, y: base + WY0 + 2, vx: (rng(S) - 0.5) * 0.6, vy: 1.6, t: 0, tint: v.tint, w }); Chip.sfx('scream'); }
+    }
+    // the jumpers
+    const b = this.bucketBox();
+    for (let i = S.fall.length - 1; i >= 0; i--) {
+      const f = S.fall[i]; f.t++; f.vy = Math.max(-3.2, f.vy - 0.11); f.x += f.vx; f.y += f.vy;
+      if (f.vy < 0 && f.x + 10 > b.x0 && f.x + 2 < b.x1 && f.y > b.y0 + 4 && f.y < b.y0 + 24) {
+        S.fall.splice(i, 1); S.riders.push({ s: 0, tint: f.tint }); S.saved++;
+        this.addScore(1000, f.x + 6, f.y + 20, 'm'); this.pop('NICE CATCH!', f.x + 6, f.y + 32, 'l', 70); Chip.sfx('catch');
+        P.vx += f.vx * 0.5 - 0.4 * Math.sign(P.vx || 1); S.shake = 6;
+        if (S.tut && S.tut.i === 3) S.tut.cnt++;
+        continue;
+      }
+      if (f.y < S.cam - 30) {
+        S.fall.splice(i, 1);
+        if (S.tut) { if (f.w && f.w.vic) { f.w.vic.st = 'wait'; f.w.vic.p = 0; } continue; }
+        S.strikes++; S.lost++; Chip.sfx('strike'); this.pop('MISS!', 120, S.cam + 30, 'p', 80); S.flash = 10;
+      }
+    }
+    // down the chute
+    for (let i = S.riders.length - 1; i >= 0; i--) { const r = S.riders[i]; r.s += 1 / SLIDE_T; if (r.s >= 1) S.riders.splice(i, 1); }
+  },
+
+  /* ---------------- firebugs, debris, the dangerous windows ---------------- */
+  stepTriggers() {
+    const S = this.S, P = S.P;
+    for (const tr of S.trig) {
+      const y = STREET + tr.f * FH;
+      if (tr.k === 'bug' && !tr.done && P.y > y - FH * 3) {
+        tr.done = 1;
+        // he comes down a rope from three floors above, on the side away from the bucket
+        const x = P.x + P.sx < 140 ? 196 : 92;
+        S.bugs.push({ x, rx: x, y: y + FH * 3 + 10, vy: -0.32, st: 'rope', hp: 0, t: 0, sw: 0, bomb: 140 });
+        Chip.sfx('laugh');
+      }
+      if (tr.k === 'deb' && P.y > y) tr.on = 1;
+    }
+  },
+  hitBug(g) {
+    const S = this.S; g.hp++; g.hit = 6; Chip.sfx('pssh');
+    if (g.hp >= 5) { g.st = 'fall'; g.vy = 1.5; g.vx = (g.x > 150 ? 0.6 : -0.6); this.addScore(500, g.x, g.y + 20, 'm'); this.pop('BUSTED!', g.x, g.y + 30, 'l', 60); Chip.sfx('bust'); if (S.tut && S.tut.i === 5) S.tut.cnt++; }
+  },
+  stepBugs() {
+    const S = this.S, P = S.P;
+    for (let i = S.bugs.length - 1; i >= 0; i--) {
+      const g = S.bugs[i]; g.t++; if (g.hit) g.hit--;
+      if (g.st === 'rope') {
+        // he swings out from the wall and lets himself down, lighting the windows he passes
+        g.y += g.vy * (S.tut ? 0.6 : 1); g.x = g.rx + Math.sin(g.t / 40) * 30;
+        const f = Math.floor((g.y - STREET) / FH), w = this.winAt(f, Math.round((g.x - 77) / 36));
+        if (w && w.k !== 'x' && !w.vic && !w.bd && w.fire === 0 && w.wet <= 0 && g.t % 30 === 0 && rng(S) < 0.6) { w.fire = 0.35; Chip.sfx('ignite'); }
+        // later stages: a firebomb at the bucket
+        if (S.stage >= 3 && !S.tut && --g.bomb <= 0) { g.bomb = 180; const dx = P.x + P.sx - g.x, dy = P.y + 12 - g.y; S.bombs.push({ x: g.x, y: g.y + 6, vx: clamp(dx / 60, -2, 2), vy: dy / 60 + 1.8, t: 0 }); Chip.sfx('throw'); }
+        if (g.y < STREET + FH + 4) { g.st = 'away'; }
+      } else if (g.st === 'away') { g.x += g.x > 120 ? 1.2 : -1.2; if (g.x < -12 || g.x > SW + 12) S.bugs.splice(i, 1); }
+      else { g.vy -= 0.12; g.y += g.vy; g.x += g.vx; if (g.y < S.cam - 30) S.bugs.splice(i, 1); }
+    }
+    // firebombs
+    const b = this.bucketBox();
+    for (let i = S.bombs.length - 1; i >= 0; i--) {
+      const m = S.bombs[i]; m.t++; m.vy -= 0.06; m.x += m.vx; m.y += m.vy;
+      if (m.x > b.x0 && m.x < b.x1 && m.y > b.y0 && m.y < b.y1 && S.P.inv <= 0) { S.P.heat += 20; this.burst(m.x, m.y, 1); S.bombs.splice(i, 1); Chip.sfx('boom'); continue; }
+      if (m.y < S.cam - 20 || m.t > 200) S.bombs.splice(i, 1);
+    }
+  },
+  stepDebris() {
+    const S = this.S, P = S.P;
+    const on = S.trig.some(t => t.k === 'deb' && t.on);
+    if (on && !S.boss && --S.debT <= 0) {
+      S.debT = Math.round((360 + rng(S) * 240) / Math.max(0.6, this.rate()));
+      // above the bucket, a little to one side or the other: there is always room to swing clear
+      const x = clamp(P.x + P.sx + (rng(S) < 0.5 ? -1 : 1) * (6 + rng(S) * 24), 70, 228);
+      S.deb.push({ x, y: S.cam + PH + 30, vy: 0, warn: 70, k: rng(S) < 0.5 ? 'glass' : 'block', r: rng(S) * 6 });
+      Chip.sfx('crack');
+    }
+    const b = this.bucketBox();
+    for (let i = S.deb.length - 1; i >= 0; i--) {
+      const d = S.deb[i];
+      if (d.warn > 0) { d.warn--; if (d.warn === 0) Chip.sfx('whistle'); continue; }
+      d.vy -= 0.14; d.y += d.vy; d.r += 0.2;
+      if (d.x + 6 > b.x0 && d.x - 6 < b.x1 && d.y - 6 < b.y1 && d.y + 6 > b.y0 && S.P.inv <= 0) {
+        S.P.heat += 32; S.P.vx += (S.P.x + S.P.sx < d.x ? -1 : 1) * 1.6; S.shake = 12; S.flash = 6; this.burst(d.x, d.y, 0); Chip.sfx('clang'); S.deb.splice(i, 1); continue;
+      }
+      if (d.y < S.cam - 30) S.deb.splice(i, 1);
+    }
+  },
+  coolBd(w) {
+    const bd = w.bd; bd.cool++;
+    if (bd.cool >= 26) { bd.st = 'gone'; w.wet = 900; this.addScore(300, WX(w.c) + 11, this.winBase(w) + 30, 'x'); this.pop('COOLED', WX(w.c) + 11, this.winBase(w) + 40, 'x'); Chip.sfx('douse'); if (bd.st === 'blow') bd.st = 'gone'; }
+  },
+  stepHazards() {
+    const S = this.S, P = S.P, bx = P.x + P.sx;
+    for (const w of S.win) {
+      const base = this.winBase(w), cx = WX(w.c) + 11, cy = base + WY0 + 10;
+      if (w.bd && w.bd.st !== 'gone') {
+        const bd = w.bd;
+        if (bd.st === 'armed' && this.onScreen(cy, -20)) { bd.t++; if (bd.t > bd.at || (Math.abs(bx - cx) < 40 && Math.abs(P.y + 10 - cy) < 44)) { bd.st = 'swell'; bd.t = 0; Chip.sfx('rumble'); } }
+        else if (bd.st === 'swell') { bd.t++; if (bd.t > 70) { bd.st = 'blow'; bd.t = 0; Chip.sfx('boom'); S.shake = 14; } }
+        else if (bd.st === 'blow') {
+          bd.t++;
+          const r = Math.min(60, bd.t * 4);
+          if (P.inv <= 0 && !bd.hit && Math.abs(bx - cx) < r + 8 && Math.abs(P.y + 10 - cy) < 22) { bd.hit = 1; P.heat += 45; P.vx += Math.sign(bx - cx || 1) * 2; S.flash = 8; }
+          if (bd.t > 40) { bd.st = 'gone'; w.fire = 1; }
+        }
+      }
+      if (w.gas && w.gas.st !== 'gone') {
+        const g = w.gas;
+        let near = w.fire; for (const [df, dc] of [[0, -1], [0, 1], [-1, 0]]) { const n = this.winAt(w.f + df, w.c + dc); if (n) near = Math.max(near, n.fire); }
+        if (g.st === 'ok' && near > 0.6 && this.onScreen(cy, -10)) { g.st = 'arm'; g.t = 0; g.cool = 0; Chip.sfx('hiss'); }
+        else if (g.st === 'arm') { g.t++; if (g.t > 170) { g.st = 'gone'; this.burst(cx, cy, 2); Chip.sfx('boom'); S.shake = 16; if (P.inv <= 0 && Math.hypot(bx - cx, P.y + 10 - cy) < 48) { P.heat += 40; P.vx += Math.sign(bx - cx || 1) * 2.2; S.flash = 8; } for (const [df, dc] of [[0, -1], [0, 1], [1, 0], [0, 0]]) { const n = this.winAt(w.f + df, w.c + dc); if (n && n.k !== 'x' && !n.vic) n.fire = Math.max(n.fire, 0.65); } } }
+      }
+    }
+  },
+  burst(x, y, big) { const S = this.S; S.fx.push({ k: 'boom', x, y, t: 0, big }); for (let i = 0; i < 10 + big * 8; i++) { const a = rng(S) * 6.28, v = 0.6 + rng(S) * (1.5 + big); S.fx.push({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 0.8, t: 0, l: 24 + (rng(S) * 20 | 0) }); } },
+  stepFx() {
+    const S = this.S;
+    for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.t++; if (f.k === 'spark') { f.vy -= 0.05; f.x += f.vx; f.y += f.vy; if (f.t > f.l) S.fx.splice(i, 1); } else if (f.t > 30) S.fx.splice(i, 1); }
+    for (let i = S.steam.length - 1; i >= 0; i--) { const s = S.steam[i]; s.t++; if (s.t > 0) s.y += 0.35; if (s.t > 40) S.steam.splice(i, 1); }
+    for (let i = S.pops.length - 1; i >= 0; i--) { const p = S.pops[i]; p.t--; p.y += 0.3; if (p.t <= 0) S.pops.splice(i, 1); }
+    if (S.shake) S.shake--; if (S.flash) S.flash--;
+    for (const p of S.pipes) if (p.on) p.on--;
+  },
+
+  /* ---------------- miss, continue, clear ---------------- */
+  die(why) {
+    const S = this.S; S.mode = 'dying'; S.t = 0; S.why = why; S.miss++;
+    Chip.stop(); Chip.sfx('die'); S.P.spray = 0; S.P.hook = 0;
+  },
+  stepDying() {
+    const S = this.S, P = S.P; S.frame++;
+    this.stepFire(false); this.stepDrops(); this.stepFx(); this.stepPeople(false); this.stepCam();
+    P.sx += P.vx; P.vx *= 0.96;
+    if (S.t % 9 === 0) S.steam.push({ x: P.x + P.sx - 6 + (S.t % 18) * 0.6, y: P.y + 18, t: 0, r: 3 });
+    if (S.t === 40) Chip.play('miss');
+    if (S.t === 170) {
+      if (S.tut) { this.respawn(); S.mode = 'ready'; S.t = 30; return; }
+      S.lives--;
+      if (S.lives <= 0) {
+        if (S.cont > 0 && S.round === 1) { S.mode = 'continue'; S.t = 0; Chip.play('cont'); return; }
+        S.mode = 'gameover'; S.t = 0; Chip.play('over'); return;
+      }
+      this.respawn(); S.mode = 'ready'; S.t = 0;
+    }
+  },
+  respawn() {
+    const S = this.S, P = S.P;
+    // back down two floors (out of what got her), cooled, the tank full; the building gets a breather
+    if (!S.boss) P.y = Math.max(STREET + 8, P.y - FH * 2); else P.y = S.boss.home;
+    while (this.hitObs(this.bucketBox(P.x, P.y)) && P.y > STREET + 8) P.y -= 4;
+    Object.assign(P, { sx: 0, vx: 0, u: 0, hook: 0, heat: 0, water: 100, inv: 150 });
+    S.strikes = 0; S.struct = Math.max(S.struct, 50); S.deb = []; S.bombs = []; S.fall = [];
+    for (const w of S.win) if (w.vic && w.vic.st === 'wait') w.vic.p = Math.min(w.vic.p, 0.4);
+    // the flames right around her are knocked back by the crews inside
+    for (const w of S.win) if (Math.abs(this.winBase(w) - P.y) < FH * 2) w.fire = Math.min(w.fire, 0.4);
+  },
+  stepContinue() {
+    const S = this.S, n = 9 - Math.floor(S.t / 60);
+    if (S.cs == null) S.cs = 0;
+    if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
+    if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = (S.exts || 0) < 3 ? 100000 + 200000 * (S.exts || 0) : Infinity; S.cs = null; Chip.sfx('coin'); this.respawn(); S.mode = 'ready'; S.t = 0; return; }
+      S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
+    }
+    if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
+    if (S.t % 60 === 0 && S.t > 0) Chip.sfx('tick');
+  },
+  clear() {
+    const S = this.S; S.mode = 'clear'; S.t = 0; S.P.spray = 0; S.P.hook = 0; S.deb = []; S.bombs = [];
+    Chip.stop(); Chip.play('clear');
+  },
+  stepClear() {
+    const S = this.S, P = S.P; S.frame++;
+    this.stepFx(); this.stepDrops(); this.stepPeople(false); this.stepCam(); this.stepSway(0);
+    // the fire dies down everywhere (the crews inside have it now); the people on the roof come down the chute
+    for (const w of S.win) if (w.fire > 0) w.fire = Math.max(0, w.fire - 0.004);
+    if (S.t > 30 && S.roofSaved < S.roofN && S.t % 34 === 0) { S.roofSaved++; S.riders.push({ s: 0, tint: (S.roofSaved * 3 + 1) % TINTS.length }); Chip.sfx('board'); }
+    if (S.t === 220) {
+      const left = S.win.filter(w => w.vic && w.vic.st === 'wait').length;
+      S.allSaved = !left && !S.lost;
+      S.tb = { saved: (S.saved + S.roofN) * 500, out: S.out * 50, water: Math.round(P.water) * 10, struct: Math.round(S.struct) * 50, nomiss: !S.miss ? 10000 : 0, all: S.allSaved ? 5000 : 0 };
+      this.addScore(S.tb.saved + S.tb.out + S.tb.water + S.tb.struct + S.tb.nomiss + S.tb.all); Chip.sfx('tally');
+    }
+    if (S.t > 220 && S.t < 320 && S.t % 16 === 0) Chip.sfx('tally');
+    if (S.t > 560 || (S.t > 330 && IN.p('a'))) {
+      S.tb = null;
+      if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.play('ending'); return; }
+      S.stage++; this.loadStage();
+    }
+  },
+  stepStory() {
+    const S = this.S, pages = S.mode === 'opening' ? OPENING : ENDING;
+    if (IN.p('st') || (S.t > 30 && IN.p('a'))) { if (IN.p('st')) S.sp = pages.length; else S.sp++; S.t = 0; Chip.sfx('move'); }
+    else if (S.t > 420) { S.sp++; S.t = 0; }
+    if (S.sp >= pages.length) {
+      if (S.mode === 'opening') { this.loadStage(); return; }
+      if (S.gm === 'easy') { S.mode = 'gameover'; S.fin = 1; S.t = 0; Chip.play('allclear'); return; }
+      S.round++; S.stage = 0; this.loadStage();
+    }
+  },
+  /* ---- the attract loop, the mode select, the name entry ---- */
+  stepAttract() {
+    const S = this.S, len = S.mode === 'title' ? 600 : S.mode === 'howplay' ? 660 : 420;
+    if (S.t > len) { S.mode = S.mode === 'title' ? 'howplay' : S.mode === 'howplay' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = ['normal', 'arcade', 'easy'][(this.boardTurn = (this.boardTurn || 0) + 1) % 3]; }
+  },
+  stepSelect() {
+    const S = this.S;
+    if (IN.p('u') || IN.p('l')) { S.sel = (S.sel + 3) % 4; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('r')) { S.sel = (S.sel + 1) % 4; Chip.sfx('move'); }
+    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); if (S.sel === 3) { this.startTutorial(); return; } this.newGame(['easy', 'normal', 'arcade'][S.sel]); if (this.onStart) this.onStart(); }
+  },
+  afterGame() {
+    const S = this.S, sc = this.scores();
+    if (S.score > sc[sc.length - 1].s) { S.mode = 'entry'; S.t = 0; const last = BB.load().name; S.name = (typeof last === 'string' && last.length === 3 ? last : 'AAA').split(''); S.ni = 0; Chip.play('entry'); }
+    else { this.S = this.attractState(); Chip.play('title'); if (this.onEnd) this.onEnd(); }
+  },
+  stepEntry() {
+    const S = this.S, AL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ.-♥★';
+    let k = AL.indexOf(S.name[S.ni]); if (k < 0) k = 0;
+    if (IN.p('u') || IN.p('r')) { k = (k + 1) % AL.length; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('l')) { k = (k + AL.length - 1) % AL.length; Chip.sfx('move'); }
+    S.name[S.ni] = AL[k];
+    if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }
+    if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
+    if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
+    if (S.t > 3600) this.commitEntry();
+  },
+  commitEntry() {
+    const S = this.S, r = BB.load(); r.scores = r.scores || {};
+    const sc = this.scores().concat([{ n: S.name.join(''), s: S.score }]).sort((a, b) => b.s - a.s).slice(0, 10);
+    r.scores[this.boardKey(S.gm)] = sc; r.name = S.name.join(''); BB.save(r);
+    this.S = this.attractState(); this.S.mode = 'scores'; this.S.board = S.gm; this.S.hl = S.name.join('') + S.score;
+    Chip.play('title'); if (this.onEnd) this.onEnd();
+  },
+
+  /* ================= TRAINING ================= */
+  startTutorial() {
+    this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, seed: 7, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, tut: { i: 0, cnt: 0, ok: 0, okT: 0 } };
+    this.loadStage(); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.stop(); Chip.play('train');
+    if (this.onTut) this.onTut();
+  },
+  lesson(i) {
+    const S = this.S, tu = S.tut; tu.i = i; tu.cnt = 0; tu.ok = 0; tu.okT = 0; tu.wave = 0; tu.hooked = 0; tu.filled = 0;
+    S.fall = []; S.bugs = []; S.drops = []; S.pipes = []; S.P.heat = 0; S.P.water = 100; S.P.hook = 0;
+    for (const w of S.win) { w.fire = 0; w.vic = null; w.wet = 0; }
+    const L = TUT[i];
+    // each lesson starts the bucket low on the practice tower, below what the lesson is about
+    Object.assign(S.P, { x: L.goal === 'hook' ? 90 : 110, sx: 0, vx: 0, u: 0, y: L.goal === 'climb' ? STREET + 8 : STREET + (L.goal === 'save' ? 2 : 3) * FH, inv: 0 });
+    if (L.goal === 'climb') tu.mark = 4;
+    if (L.goal === 'douse') { for (const [f, c] of [[4, 1], [5, 2], [5, 3]]) this.winAt(f, c).fire = 0.5; }
+    if (L.goal === 'save') { this.winAt(4, 0).vic = { p: 0, t: 0, tint: 1, st: 'wait' }; this.winAt(5, 3).vic = { p: 0, t: 0, tint: 4, st: 'wait' }; }
+    if (L.goal === 'catch') { this.winAt(6, 2).vic = { p: 0.3, t: 0, tint: 2, st: 'wait', jumper: 1 }; tu.next = [[6, 4], [6, 0]]; }
+    if (L.goal === 'hook') { S.P.water = 15; S.pipes.push({ x: WX(2) + WW + 7, y: STREET + 4 * FH + 12, f: 4 }); }
+    if (L.goal === 'bug') { tu.bugs = 0; }
+    if (this.onTut) this.onTut();
+  },
+  stepTut() {
+    const S = this.S, tu = S.tut, L = TUT[tu.i], P = S.P;
+    tu.wave++;
+    if (L.goal === 'climb' && P.y >= STREET + tu.mark * FH && !tu.cnt) tu.cnt = 1;
+    if (L.goal === 'catch' && !S.fall.length && !this.S.win.some(w => w.vic && w.vic.st === 'wait') && tu.next && tu.next.length && tu.cnt < 2) { const [f, c] = tu.next.shift(); this.winAt(f, c).vic = { p: 0.2, t: 0, tint: 5, st: 'wait', jumper: 1 }; }
+    if (L.goal === 'hook' && tu.filled && !tu.cnt) tu.cnt = 1;
+    if (L.goal === 'bug' && S.bugs.filter(g => g.st === 'rope').length < 1 && tu.cnt + S.bugs.filter(g => g.st === 'rope').length < 2 && tu.wave % 60 === 0) { const x = tu.bugs++ % 2 ? 100 : 180; S.bugs.push({ x, rx: x, y: STREET + 7 * FH, vy: -0.3, st: 'rope', hp: 0, t: 0, bomb: 1e9 }); }
+    if (!tu.ok && tu.cnt >= L.n) { tu.ok = 1; tu.okT = 0; Chip.sfx('ok'); if (this.onTut) this.onTut(); }
+    if (tu.ok) { tu.okT++; P.inv = Math.max(P.inv, 2); if (tu.okT > 80) { if (tu.i + 1 >= TUT.length) return this.endTutorial(true); this.lesson(tu.i + 1); } }
+  },
+  endTutorial(done) {
+    const r = BB.load(); if (done) { r.tut = r.tut || {}; r.tut[RECKEY] = 1; BB.save(r); }
+    this.S = { mode: 'select', t: 0, frame: 0, sel: 1 }; Chip.play('clear'); this.S.tutDone = 120;
+    if (this.onTut) this.onTut();
+  },
+  tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
+  tutLines() {
+    const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
+    const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' };
+    if (this.ja()) return { ja: 1, l: JA.tut[S.tut.i].map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) };
+    const s = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F).toUpperCase();
+    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const out = []; let cur = '';
+    for (const w of s.split(' ')) { if ((cur + ' ' + w).trim().length > 27) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+    if (cur) out.push(cur); return out;
+  },
+  ja() { return this.lang === 'ja' && window.HookJP; },
+  jw(str) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w; },
+  jtext(str, x, y, c, o) {
+    o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : x);
+    for (const ch of str) {
+      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
+      const hx = window.HookJP.g[ch]; if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
+        g.fillStyle = BB.PAL[col];
+        for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + dx, y + r + dy, 1, 1); }
+      }
+      x0 += 16;
+    }
+  },
+};
+G.TINTS = TINTS; G.OPENING = OPENING; G.ENDING = ENDING; G.JA = JA; G.TUT = TUT; G.BOSSNAME = BOSSNAME; G.STAGES = STAGES; G.TRAIN = TRAIN;
+BB.add(G);
+window.HookGame = G;
+})();

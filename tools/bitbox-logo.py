@@ -127,18 +127,63 @@ def icon_arcade():
             f'<circle cx="48" cy="34" r="33" fill="url(#{p}gl)"/>')
     return icon(p, '#5c2ab8', '#250d52', glow + mark(p, 48, 34, 25) + wm)
 def icon_console():
-    """images/icons/retro.svg — a ROM cartridge whose label is the BITBOX logo (BITBOX CONSOLE)"""
+    """images/icons/retro.svg — BITBOX CONSOLE's icon as pixel art on a 32 × 32 grid (こあ 2026-12-12「小さいので外枠不要」
+    「ドット絵で」): the cube rasterised from the logo's own faces, BITBOX in a 3 × 5 pixel face with a pink drop shadow, and a
+    cartridge's gold edge connector underneath. The word sits clear of the top page's phone badge (bottom right)."""
+    G, P = 32, 3                       # grid, px per dot (96 / 32)
+    def inside(poly, x, y):
+        c = False
+        for k in range(len(poly)):
+            (x1, y1), (x2, y2) = poly[k], poly[k - 1]
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: c = not c
+        return c
+    # a 2:1 pixel cube, 14 dots wide, kept small so the word above row 26 stays clear of the phone badge
+    faces = [([(16, 2), (23, 5.5), (16, 9), (9, 5.5)], ('#fff1a8', '#ffd23f', '#f0a81c')),
+             ([(9, 5.5), (16, 9), (16, 17), (9, 13.5)], ('#ff7a9c', '#ff3d6e', '#c81f50')),
+             ([(23, 5.5), (16, 9), (16, 17), (23, 13.5)], ('#7fe0ff', '#22b8e8', '#1180b8'))]
+    px = {}
+    for y in range(G):
+        for x in range(G):
+            for poly, (lit, mid, dark) in faces:
+                if inside(poly, x + .5, y + .5): px[(x, y)] = mid; break
+    # the edges where the faces meet catch the light; the foot of each side falls into shade
+    for (x, y), c in list(px.items()):
+        for poly, (lit, mid, dark) in faces:
+            if c != mid: continue
+            below = px.get((x, y + 1))
+            if mid == '#ffd23f' and below is not None and below != mid: px[(x, y)] = lit
+            elif mid != '#ffd23f' and (x, y + 2) not in px: px[(x, y)] = dark
+    for x, y in [(16, 4), (15, 5), (17, 5), (16, 6)]: px[(x, y)] = '#fffbe6'   # the small light in the top face
+    out = {}
+    for (x, y) in px:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + dx, y + dy) not in px: out[(x + dx, y + dy)] = '#0b1f2a'
+    font = {'B': ['110', '101', '110', '101', '110'], 'I': ['111', '010', '010', '010', '111'], 'T': ['111', '010', '010', '010', '010'],
+            'O': ['111', '101', '101', '101', '111'], 'X': ['101', '101', '010', '101', '101']}
+    ramp = ['#ffffff', '#fff4cf', '#ffd23f', '#ffb02a', '#ff8a1f']
+    word = {}; shadow = {}
+    x0, y0 = 4, 19
+    for n, ch in enumerate('BITBOX'):
+        for r, row in enumerate(font[ch]):
+            for c, b in enumerate(row):
+                if b == '1': word[(x0 + n * 4 + c, y0 + r)] = ramp[r]
+    for (x, y) in word:
+        if (x, y + 1) not in word: shadow[(x, y + 1)] = '#ff3d6e'
+    word[(x0 + 4 * 4 + 1, y0 + 2)] = '#ff3d6e'                        # the pink bit in the O
+    rim = {}
+    for (x, y) in list(word) + list(shadow):
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                q = (x + dx, y + dy)
+                if q not in word and q not in shadow: rim[q] = '#0b1f2a'
+    pins = {(x, y): '#06342f' for x in range(10, 22) for y in (26, 27)}
+    for x in range(11, 21, 2): pins[(x, 26)] = pins[(x, 27)] = '#e2b847'
+    dots = {**pins, **out, **px, **rim, **shadow, **word}
+    rects = "".join(f'<rect x="{x * P}" y="{y * P}" width="{P}" height="{P}" fill="{c}"/>' for (x, y), c in sorted(dots.items(), key=lambda t: (t[0][1], t[0][0])) if 0 <= x < G and 0 <= y < G)
     p = 'bbc-'
-    # the shell: chamfered top corners, grip ribs down both sides, the edge connector at the bottom
-    shell = '<path d="M24 9h48l9 9v62a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5V18z" fill="#34405e"/>'
-    shade = '<path d="M24 9h48l9 9v4H15v-4z" fill="#46557a"/><path d="M15 76h66v4a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5z" fill="#28314a"/>'
-    ribs = "".join(f'<rect x="{x}" y="{y}" width="3" height="1.6" rx=".8" fill="#222a40"/>' for y in range(30, 70, 5) for x in (16.5, 76.5))
-    pins = '<path d="M30 85h36v4a2 2 0 0 1-2 2H32a2 2 0 0 1-2-2z" fill="#1d2438"/>' + "".join(f'<rect x="{x}" y="86" width="2" height="4" fill="#c9a43a"/>' for x in range(33, 63, 4))
-    label = ('<rect x="21" y="25" width="54" height="49" rx="4" fill="#0f0a22"/>'
-             '<rect x="21" y="25" width="54" height="49" rx="4" fill="none" stroke="#ffd23f" stroke-width="1.6"/>')
-    body = pins + shell + shade + ribs + label
-    wm, wh = wordmark(p, 25.5, 60, 45)
-    return icon(p, '#12b0a4', '#06574f', body + mark(p, 48, 41, 14.5) + wm)
+    glow = (f'<defs><radialGradient id="{p}gl"><stop offset="0" stop-color="#7dffe9" stop-opacity=".4"/><stop offset="1" stop-color="#7dffe9" stop-opacity="0"/></radialGradient></defs>'
+            f'<circle cx="48" cy="34" r="34" fill="url(#{p}gl)"/>')
+    return icon(p, '#12b0a4', '#06574f', glow + f'<g shape-rendering="crispEdges">{rects}</g>')
 def write(rel, text):
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', rel), 'w').write(text)
 if __name__ == '__main__':
