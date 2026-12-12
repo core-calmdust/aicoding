@@ -51,7 +51,11 @@ static u8 fx_hint;   /* where the last free slot was: bursts (sparkles, puffs) t
 u8 fx_hi;   /* the slots past this are all free: step_fx and draw_fx stop there */
 static Fx *fx_new(void) { u8 i, k = fx_hint; for (i = 0; i < MAX_FX; i++) { Fx *f = &S.fx[k]; if (++k >= MAX_FX) k = 0; if (f->t <= 0) { u8 n = k ? k : MAX_FX; if (n > fx_hi) fx_hi = n; fx_hint = k; return f; }   /* n: f's index + 1 (k has moved past it) */ } return 0; }
 static void dust(s32 x, s32 y, u8 n) { u8 i; for (i = 0; i < n; i++) { Fx *f = fx_new(); if (!f) return; f->k = FK_DUST; f->x = x + (i * 2 - n) * 384; f->y = y - 256; f->vx = (i * 2 - n) * 32; f->vy = -77 - (rnd16() * 77 >> 16); f->t = 16; } }
-static void sparkle(s32 x, s32 y, u8 n) { u8 i; for (i = 0; i < n; i++) { Fx *f = fx_new(); u16 a = udiv16((u16)i << 8, n); if (!f) return; f->k = FK_SPARK; f->x = x; f->y = y; f->vx = (s32)ICOS(a) * 307 >> 14; f->vy = (s32)ISIN(a) * 307 >> 14; f->t = 20; } }
+static void sparkle(s32 x, s32 y, u8 n) {   /* n sparks at the angles i * 256 / n, stepped (a divide per spark was ~140 cycles) */
+  u8 i, rem = 0, a = 0; u16 q = udiv16(256, n), r = 256 - q * n;
+  for (i = 0; i < n; i++) { Fx *f = fx_new(); if (!f) return; f->k = FK_SPARK; f->x = x; f->y = y; f->vx = (s32)ICOS(a) * 307 >> 14; f->vy = (s32)ISIN(a) * 307 >> 14; f->t = 20;
+    a += q; rem += r; if (rem >= n) { rem -= n; a++; } }
+}
 static void puff(s32 x, s32 y) { u8 i; for (i = 0; i < 6; i++) { Fx *f = fx_new(); if (!f) return; f->k = FK_DUST; f->x = x + (i - 3) * 512; f->y = y; f->vx = (i - 3) * 77; f->vy = -154; f->t = 22; } }
 static void splash(s32 x) { u8 i; for (i = 0; i < 14; i++) { Fx *f = fx_new(); u16 a = (u16)(128 * (15 + 70 * i / 13) / 100); if (!f) return; f->k = FK_SOUP; f->x = x; f->y = FX(204); f->vx = (s32)ICOS(a) * (256 + (i % 3) * 128) >> 14; f->vy = -((s32)ISIN(a) * (563 + (i % 4) * 102) >> 14); f->t = 30; } }
 static void blow(void) {
@@ -61,7 +65,7 @@ static void blow(void) {
   S.winds[i].x = PX(P->x); S.winds[i].y = PX(P->y); S.winds[i].dir = d; S.winds[i].t = 0; S.winds[i].seed = (u8)((S.frame * 7) % 5);
   /* the leaves fly a fixed path (tools/leaves.js): x, y stay where they were blown from, vx points
      at the path's entry for t = 0 (draw_fx reads it t entries back) */
-  for (i = 0; i < LEAF_N; i++) { Fx *f = fx_new(); if (!f) break; f->k = FK_LEAF; f->x = P->x; f->y = P->y; f->t = LEAF_T0[i]; f->vx = (s32)LEAF_PATH[d < 0][i][LEAF_T0[i]]; f->ph = 0; f->c = "ghsDEgD"[i]; }
+  for (i = 0; i < LEAF_N; i++) { Fx *f = fx_new(); if (!f) break; f->k = FK_LEAF; f->x = P->x; f->y = P->y; f->t = LEAF_T0[i]; f->vx = (s32)LEAF_PATH[d < 0][i][LEAF_T0[i]]; f->c = i; }   /* its colour: fx_at[8 + i] (draw.c) */
   if (P->st == ST_GROUND) for (i = 0; i < 4; i++) { Fx *f = fx_new(); if (!f) break; f->k = FK_DUST; f->x = P->x + d * FX(4 + i * 3); f->y = P->y - 256; f->vx = d * (307 + i * 102); f->vy = -51 - i * 26; f->t = 14; }
 }
 static void step_fx(void) {
@@ -73,7 +77,7 @@ static void step_fx(void) {
     if (f->k == FK_LEAF) continue;   /* its path is a table (draw_fx) */
     f->x += f->vx; f->y += f->vy; f->vy += f->k == FK_DUST ? -3 : 10;
   }
-  fx_hi = hi; }
+  fx_hi = hi; fx_hint = 0; }   /* new pieces fill the lowest free slots: fx_hi stays near the live count (both loops stop there) */
   for (i = 0; i < MAX_WINDS; i++) if (S.winds[i].t >= 0 && S.winds[i].t < 30) S.winds[i].t++;
   for (i = 0; i < MAX_POPS; i++) { Pop *p = &S.pops[i]; if (p->t > 0) { p->t--; if (p->t > 30) p->y -= 102; } }
   if (S.shake) S.shake--;
@@ -190,7 +194,7 @@ static void die(void) {
 #endif
   S.mode = M_DYING; S.t = 0; if (!S.tut) snd_stop(); snd_sfx(SFX_DIE); S.P.vy = -768; S.shake = 14; }
 
-static u8 sup(s32 x, s32 y) { return support(&L, x, y, 0); }
+static u8 sup(s32 x, s32 y) { return support_in(&L, x, y, 0); }
 static u8 solid_at(s32 x, s32 y) { return is_solid(tile_at(&L, (s16)(wrapX(x) >> 11), (s16)(y >> 11))); }
 static u8 solid_px(s32 x, s32 y) { s16 c = (s16)(x >> 11); if (x < 0) c = (s16)((x - 2047) >> 11); return is_solid(tile_at(&L, c, (s16)(y >> 11))); }
 static s16 floor8(s32 y) { return (s16)(y >> 11); }   /* floor(y/8) for FX y ≥ 0 */
@@ -210,9 +214,9 @@ static void route(Actor *e) {
     const Ladder *l = &L.ladder[i];
     if (up ? FX(l->bot) != e->y : FX(l->top) != e->y) continue;
     for (dir = -1; dir <= 1; dir += 2) {
-      s32 d = dir < 0 ? -wdx(FX(l->cx), e->x) : wdx(FX(l->cx), e->x), k, cost, *rc = &reach[dir > 0]; u8 ok;
+      s32 d = dir < 0 ? -wdx(FX(l->cx), e->x) : wdx(FX(l->cx), e->x), cost, *rc = &reach[dir > 0]; u8 ok;
       if (d < 0) d += FX(320); if (d > FX(300)) continue;
-      if (*rc < 0) { for (k = FX(4); k < FX(300); k += FX(4)) if (!sup(wrapX(e->x + dir * k), e->y)) break; *rc = k; }
+      if (*rc < 0) *rc = floor_reach(&L, e->x, e->y, dir);
       ok = *rc >= d;
       cost = d + (ABS(wdx(FX(l->cx), P->x)) * 90 >> 8);
       if (ok && cost < bd) { bd = cost; e->has_tgt = 1; e->tgt_x = l->cx; e->tgt_lad = i; e->tgt_dir = dir; }
@@ -361,28 +365,30 @@ static void step_daruma(Actor *d) {
   if (!sup(d->x, d->y)) { d->st = ES_AIR; d->vy = 0; d->back = 0; }
 }
 static void step_enemies(s32 ox) {
-  Player *P = &S.P; s32 sp = spd(); u8 i, j, n;
+  /* the passes walk the actors with a pointer (an index into the 70-byte actors cost a multiply each time), and the
+     ones after the step are one pass: the jump-over check, rel and the contact all want the same wdx(P->x, e->x) */
+  Player *P = &S.P; s32 sp = spd(); u8 j, n, died; Actor *e, *end;
   /* gust */
   if (S.gust_on && S.gust_t >= 2 && S.gust_t <= 12) {
-    s32 gx0 = S.gust_dir > 0 ? FX(S.gust_x + 2) : FX(S.gust_x - 46), gx1 = gx0 + FX(44), gy0 = FX(S.gust_y - 18), gy1 = FX(S.gust_y + 2);
-    for (j = 0; j < 2; j++) for (i = 0; i < (j ? MAX_DAR : S.nen); i++) {
-      Actor *e = j ? &S.dar[i] : &S.en[i]; s32 ex, top;
+    s32 gc = FX(S.gust_x), gx0 = S.gust_dir > 0 ? FX(S.gust_x + 2) : FX(S.gust_x - 46), gx1 = gx0 + FX(44), gy0 = FX(S.gust_y - 18), gy1 = FX(S.gust_y + 2);
+    for (j = 0, e = S.en, end = S.en + S.nen; j < 2; j++, e = S.dar, end = S.dar + MAX_DAR) for (; e < end; e++) {
+      s32 ex, top; u8 st = e->st;
       if (!e->used || (j && e->dead)) continue;
-      if (e->st == ES_KICKED || e->st == ES_STUN || e->st == ES_WAIT || e->st == ES_SPAWN) continue;
-      ex = FX(S.gust_x) + wdx(e->x, FX(S.gust_x)); top = e->type == EN_ONI ? FX(30) : FX(12);
-      if (ex + FX(6) > gx0 && ex - FX(6) < gx1 && e->y > gy0 && e->y - top < gy1) {
-        if (e->type == EN_CROW) { kick_off(e); continue; }
-        if (e->st == ES_FALL) continue;
-        if (e->type == EN_ONI) { stun(e, 170); sparkle(e->x, e->y - FX(28), 4); continue; }
-        if (j) { if (e->st == ES_WOB) e->st = ES_ROLL; e->vx = -e->vx; e->spd = e->spd * 410 >> 8; e->back = 1; e->hot = 1; sparkle(e->x, e->y - FX(8), 3); continue; }
-        stun(e, 200); sparkle(e->x, e->y - FX(12), 4);
-      }
+      if (st == ES_KICKED || st == ES_STUN || st == ES_WAIT || st == ES_SPAWN) continue;
+      if (e->y <= gy0) continue;
+      ex = gc + wdx(e->x, gc); if (ex + FX(6) <= gx0 || ex - FX(6) >= gx1) continue;
+      top = e->type == EN_ONI ? FX(30) : FX(12); if (e->y - top >= gy1) continue;
+      if (e->type == EN_CROW) { kick_off(e); continue; }
+      if (st == ES_FALL) continue;
+      if (e->type == EN_ONI) { stun(e, 170); sparkle(e->x, e->y - FX(28), 4); continue; }
+      if (j) { if (st == ES_WOB) e->st = ES_ROLL; e->vx = -e->vx; e->spd = e->spd * 410 >> 8; e->back = 1; e->hot = 1; sparkle(e->x, e->y - FX(8), 3); continue; }
+      stun(e, 200); sparkle(e->x, e->y - FX(12), 4);
     }
   }
-  for (i = 0; i < S.nen; i++) { Actor *e = &S.en[i];
+  for (e = S.en, end = S.en + S.nen; e < end; e++) {
     if (e->st == ES_WAIT && e->wait > 1) { e->t++; if (S.kickT > 0) S.kickT--; e->wait--; continue; }   /* step_enemy's waiting branch, without its call */
     step_enemy(e, sp); }
-  for (i = 0; i < MAX_DAR; i++) if (S.dar[i].used) { step_daruma(&S.dar[i]); if (S.dar[i].dead) S.dar[i].used = 0; }
+  for (e = S.dar, end = S.dar + MAX_DAR; e < end; e++) if (e->used) { step_daruma(e); if (e->dead) e->used = 0; }
   if (S.onibi_on) {
     s32 dx = (P->x - S.ob_x) >> 4, dy = (P->y - FX(8) - S.ob_y) >> 4, len = 0, v = (s32)(s16)sp * 107 >> 8, q;
     { u32 sq = (u32)(muls16((s16)dx, (s16)dx) + muls16((s16)dy, (s16)dy)), r = 0, b = 1UL << 30; while (b > sq) b >>= 2; while (b) { if (sq >= r + b) { sq -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; } len = (s32)r; }
@@ -393,39 +399,39 @@ static void step_enemies(s32 ox) {
     if (S.ob_stun > 0) S.ob_stun--;
   }
   /* a hot daruma knocks out what it hits */
-  for (j = 0; j < MAX_DAR; j++) { Actor *d = &S.dar[j]; if (!d->used || !d->hot) continue;
-    for (i = 0; i < S.nen; i++) { Actor *e = &S.en[i];
-      if (e->st == ES_KICKED || e->st == ES_WAIT || e->st == ES_SPAWN) continue;
-      if (ABS(wdx(e->x, d->x)) < FX(12) && ABS(e->y - d->y) < FX(12)) { if (e->type == EN_ONI) { if (e->st != ES_STUN && e->st != ES_FALL) stun(e, 170); d->vx = -d->vx; } else kick_off(e); }
+  for (e = S.dar, end = S.dar + MAX_DAR; e < end; e++) { Actor *d = e, *f, *fe; if (!d->used || !d->hot) continue;
+    for (f = S.en, fe = S.en + S.nen; f < fe; f++) {
+      if (f->st == ES_KICKED || f->st == ES_WAIT || f->st == ES_SPAWN) continue;
+      if (ABS(wdx(f->x, d->x)) < FX(12) && ABS(f->y - d->y) < FX(12)) { if (f->type == EN_ONI) { if (f->st != ES_STUN && f->st != ES_FALL) stun(f, 170); d->vx = -d->vx; } else kick_off(f); }
     } }
-  /* jump-over scoring */
-  if (P->st == ST_AIR) {
-    n = 0;
-    for (j = 0; j < 2; j++) for (i = 0; i < (j ? MAX_DAR : S.nen); i++) {
-      Actor *e = j ? &S.dar[i] : &S.en[i]; s32 a, b; u8 crossed;
-      if (!e->used || e->st == ES_KICKED || e->st == ES_WAIT || e->type == EN_ONI) continue;
-      a = e->relset ? e->rel : wdx(ox, e->x); b = wdx(P->x, e->x);
-      crossed = ((a <= 0 && b >= 0) || (a >= 0 && b <= 0)) && a != b && ABS(a) < FX(40);
-      if (crossed && P->y < e->y - FX(12) && P->y > e->y - FX(48) && !e->over) { e->over = 30; n++; }
-      if (S.tut && crossed && P->y < e->y - FX(6) && P->y > e->y - FX(64)) S.tut_hop = 1;
+  /* jump-over scoring, rel (where each was from her, for the next frame's jump-over) and the contact, in one pass */
+  { u8 air = P->st == ST_AIR, hit = !S.inv; s32 px = P->x, py = P->y;
+    n = 0; died = 0;
+    for (j = 0, e = S.en, end = S.en + S.nen; j < 2; j++, e = S.dar, end = S.dar + MAX_DAR) for (; e < end; e++) {
+      s32 b, ab; u8 st;
+      if (!e->used) continue;
+      st = e->st; b = wdx(px, e->x);
+      if (air && st != ES_KICKED && st != ES_WAIT && e->type != EN_ONI) {
+        s32 a = e->relset ? e->rel : wdx(ox, e->x); u8 crossed;
+        crossed = ((a <= 0 && b >= 0) || (a >= 0 && b <= 0)) && a != b && ABS(a) < FX(40);
+        if (crossed && py < e->y - FX(12) && py > e->y - FX(48) && !e->over) { e->over = 30; n++; }
+        if (S.tut && crossed && py < e->y - FX(6) && py > e->y - FX(64)) S.tut_hop = 1;
+      }
+      if (e->over) e->over--;
+      e->rel = b; e->relset = 1;
+      if (!hit || st == ES_KICKED || st == ES_WAIT || st == ES_SPAWN) continue;
+      ab = ABS(b);
+      if (e->type == EN_ONI) {
+        if (ab < 2176 && py > e->y - FX(33) && py - FX(12) < e->y && st != ES_STUN) { die(); died = 1; hit = 0; }
+        continue;
+      }
+      if (!(ab < 1664 && ABS(e->y - py) < 1920)) continue;
+      if (st == ES_STUN || e->hot) { kick_off(e); continue; }
+      die(); died = 1; hit = 0;
     }
     if (n) { add_score(n == 1 ? 100 : n == 2 ? 300 : 600, P->x, P->y - FX(24), 3); snd_sfx(SFX_ITEM); }
   }
-  { Actor *e = S.en, *end = S.en + S.nen; s32 px = P->x;
-    for (j = 0; j < 2; j++, e = S.dar, end = S.dar + MAX_DAR) for (; e < end; e++) { if (!e->used) continue; if (e->over) e->over--; e->rel = wdx(px, e->x); e->relset = 1; } }
-  /* contact */
-  if (S.inv) return;
-  for (j = 0; j < 2; j++) for (i = 0; i < (j ? MAX_DAR : S.nen); i++) {
-    Actor *e = j ? &S.dar[i] : &S.en[i];
-    if (!e->used || e->st == ES_KICKED || e->st == ES_WAIT || e->st == ES_SPAWN) continue;
-    if (e->type == EN_ONI) {
-      if (ABS(wdx(e->x, P->x)) < 2176 && P->y > e->y - FX(33) && P->y - FX(12) < e->y && e->st != ES_STUN) { die(); return; }
-      continue;
-    }
-    if (!(ABS(wdx(e->x, P->x)) < 1664 && ABS(e->y - P->y) < 1920)) continue;
-    if (e->st == ES_STUN || e->hot) { kick_off(e); continue; }
-    die(); return;
-  }
+  if (S.inv || died) return;
   if (S.onibi_on && ABS(wdx(S.ob_x, P->x)) < FX(7) && ABS(S.ob_y - (P->y - FX(7))) < FX(8) && !(S.ob_stun > 0)) { die(); return; }
   if (S.onibi_on && S.gust_on && S.gust_t > 2 && S.gust_t < 12 && ABS(S.ob_x - FX(S.gust_x + S.gust_dir * 22)) < FX(24) && ABS(S.ob_y - FX(S.gust_y - 8)) < FX(14)) S.ob_stun = 120;
 }
@@ -484,7 +490,7 @@ static void step_play(void) {
   in.l = !!(pad_h & B_LF); in.r = !!(pad_h & B_RT); in.u = !!(pad_h & B_UP); in.d = !!(pad_h & B_DN);
   in.jp = !!(pad_p & (B_B | B_C)); in.jh = !!(pad_h & (B_B | B_C));
   ox = P->x;
-  ev = player_step(P, &in, &L);
+  TM(6, ev = player_step(P, &in, &L));
   if (ev & EV_JUMP) { snd_sfx(SFX_JUMP); dust(P->x, P->y, 3); }
   if (ev & EV_LAND) { snd_sfx(SFX_LAND); dust(P->x, P->y, 4); }
   if (ev & EV_SPRING) snd_sfx(SFX_SPRING);
@@ -543,9 +549,9 @@ static void step_play(void) {
     S.bonus -= 100;
     if (S.bonus <= 0) { S.bonus = 0; S.hurry = 1; snd_tempo(294); snd_sfx(SFX_WARN); pop(FX(160), FX(100), "HURRY!", 2, 120); S.onibi_on = 1; S.ob_x = FX(160); S.ob_y = FX(-10); S.ob_stun = 0; S.ob_t = 0; }
   }
-  step_enemies(ox);
+  TM(7, step_enemies(ox));
   if (S.mode != M_PLAY) return;
-  step_fx();
+  TM(8, step_fx());
   if (!S.inv) {
     u8 dead = 0;
     if (tile_at(&L, (s16)(P->x >> 11), (s16)((P->y - 256) >> 11)) == T_SPIKE) dead = 1;
@@ -658,7 +664,7 @@ static void step(void) {
   }
   if (S.bon) { step_bonus(); return; }
   S.frame++;
-  clouds_step(&L, S.frame);
+  TM(5, clouds_step(&L, S.frame));
   { u8 bp = umod32_16(S.frame, 240), i; L.blinkOn = bp < 190;
     for (i = 0; i < L.nmallet; i++) if (mallet_cycle(&L.mallet[i]) == 72) { S.shake = MAX(S.shake, 3); snd_sfx(SFX_BONK); } }
   if (S.mode == M_INTRO) { if (S.t > 150) { S.mode = M_READY; S.t = 0; } return; }
@@ -686,6 +692,9 @@ void game_init(void) {
   S.seed = 0x12345678UL ^ vframe;
   sav_init();
   S.ja = sav_lang();
+#ifdef JATEST
+  S.ja = JATEST;
+#endif
 #ifdef BENCH
   { extern void bench(void); bench(); }
 #endif

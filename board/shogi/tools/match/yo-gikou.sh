@@ -106,7 +106,10 @@ if [ "$OPP" = micro ]; then
   echo "== $WHAT, $NODES nodes a move, vs YaneuraOu + $(basename "$MICRO"), $ONODES nodes a move: $P processes x $GAMES games"
   T0=$(date +%s); i=1
   while [ $i -le $P ]; do
-    R=$(( (i - 1) * 7 % 100 )); tail -n +$(( R + 1 )) "$HERE/openings.txt" > "g-op-$i.txt"; if [ $R -gt 0 ]; then head -n $R "$HERE/openings.txt" >> "g-op-$i.txt"; fi
+    # (2026-12-12) OPENINGS=<file> (e.g. openings-1000.txt): each process starts GAMES/2 lines after the one before, so that
+    # no game is played twice while GAMES x P <= 2 x the lines. Without it: openings.txt, 7 lines apart (140 games at 14 x 10).
+    if [ -n "$OPENINGS" ]; then OPF="$OPENINGS"; [ -e "$OPF" ] || OPF="$HERE/$OPENINGS"; NOP=$(grep -c . "$OPF"); R=$(( (i - 1) * (GAMES + 1) / 2 % NOP )); else OPF="$HERE/openings.txt"; R=$(( (i - 1) * 7 % 100 )); fi
+    tail -n +$(( R + 1 )) "$OPF" > "g-op-$i.txt"; if [ $R -gt 0 ]; then head -n $R "$OPF" >> "g-op-$i.txt"; fi
     if [ "$US" = site ]; then USARG=""; elif [ "$US" = kp ]; then USARG="--us $KP $WORK --usopt Nodes=$NODES"; else USARG="--us $YOO $WORK --usopt BookFile=no_book --usopt USI_Hash=256 --usopt Threads=1 --usopt NodesLimit=$NODES --usopt NetworkDelay=0 --usopt NetworkDelay2=0"; fi
     OURNET="$WORK/site.bin" OURSCALE=${OURSCALE:-100} ./usimatch site.bin $NODES "$OYO" "$WORK" $GAMES --opt BookFile=no_book --opt USI_Hash=256 --opt Threads=1 --opt NodesLimit=$ONODES \
       --opt NetworkDelay=0 --opt NetworkDelay2=0 $OOPT --openings "g-op-$i.txt" --byoyomi 60000 $USARG > "g-$TAG-$i.log" 2>&1 &

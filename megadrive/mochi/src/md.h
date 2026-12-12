@@ -106,9 +106,10 @@ static inline s16 sdiv16(s32 n, s16 d) { __asm__("divs.w %1,%0" : "+d"(n) : "dmi
 #define SGN(x) ((x) > 0 ? 1 : (x) < 0 ? -1 : 0)
 /* VBTEST builds: lines spent in a piece of a frame (tools/perf.py prints the averages) */
 #ifdef VBTEST
-extern u32 tm_acc[5]; extern u16 tm_n; extern u8 tm_on;
+extern u32 tm_acc[16]; extern u16 tm_n; extern u8 tm_on;
 static inline u16 tm_line(void) { u16 v = VDP_HV >> 8; return v >= 0xE0 ? v - 0xE0 : v + 38; }
-#define TM(i, ...) { u16 t0_ = tm_line(), t1_; __VA_ARGS__; t1_ = tm_line(); if (tm_on) tm_acc[i] += t1_ >= t0_ ? t1_ - t0_ : t0_ - t1_ <= 6 ? t1_ + 6 - t0_ : t1_ + 262 - t0_; }   /* the V counter runs E5-EA twice in the blank */
+extern u16 tm_vi;   /* lines spent in the V-int so far: a piece that the V-int cut into does not count them */
+#define TM(i, ...) { u16 t0_ = tm_line(), t1_, v0_ = tm_vi; __VA_ARGS__; t1_ = tm_line(); if (tm_on) { u16 d_ = t1_ >= t0_ ? t1_ - t0_ : t0_ - t1_ <= 6 ? t1_ + 6 - t0_ : t1_ + 262 - t0_; if (i >= 2 && i <= 4) tm_acc[i] += d_; else tm_acc[i] += d_ - (tm_vi - v0_); } }   /* the V counter runs E5-EA twice in the blank */
 #else
 #define TM(i, ...) { __VA_ARGS__; }
 #endif

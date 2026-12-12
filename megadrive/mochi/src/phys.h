@@ -100,7 +100,8 @@ enum { EN_WISP, EN_TANUKI, EN_ONI, EN_CROW, EN_DARUMA, EN_KASA };
 void lv_make(Level *L, const s16 *ops);
 u8 tile_at_far(const Level *L, s16 c, s16 r);
 /* the common case inline (on the map): rows are 40 = 32 + 8 cells */
-static inline u8 tile_at(const Level *L, s16 c, s16 r) { return (u16)c < LW && (u16)r < LH ? L->g[(u16)((r << 5) + (r << 3) + c)] : tile_at_far(L, c, r); }
+extern const u16 ROW40[LH];   /* r * 40 (a muls.w is ~70 cycles) */
+static inline u8 tile_at(const Level *L, s16 c, s16 r) { return (u16)c < LW && (u16)r < LH ? L->g[ROW40[r] + (u16)c] : tile_at_far(L, c, r); }
 s32 wrapX_far(s32 x);
 /* inline: called several times per actor per frame, and a C call costs the 68000 more than the work */
 static inline s32 wrapX(s32 x) { return (u32)x < (u32)WRAPW ? x : wrapX_far(x); }
@@ -112,6 +113,18 @@ static inline u8 is_top(u8 v, const Level *L) { return v < 16 && (((TOP_MASK >> 
 #define is_ladder(v) ((v) == T_LAD || (v) == T_LTOP)
 /* support: 0 none, else tile kind (cloud: T_PLAT and *cl = index) */
 u8 support(const Level *L, s32 x, s32 y, s8 *cl);
+u8 support_far(const Level *L, s32 x, s32 y, s8 *cl);
+extern const u8 TOPV[16];
+/* support() inline for the common case, an actor on a row inside the grid with a tile under its middle (each actor
+   asks a few times a frame: ~13 lines of the 68000 on 5-1 while fanning went to calls); the rest is support_far */
+static inline u8 support_in(const Level *L, s32 x, s32 y, s8 *cl) {
+  if ((y & 2047) == 0 && (u32)y < (u32)FX(LH * 8) && (u32)(x - FX(K_FOOT)) < (u32)(FX(LW * 8) - 2 * FX(K_FOOT))) {
+    const u8 *g = L->g + ROW40[(u16)(y >> 11)]; u8 v = g[(u16)(x >> 11)], t = TOPV[v];
+    if (t && (t == 1 || L->blinkOn)) { if (cl) *cl = -1; return v; }
+  }
+  return support_far(L, x, y, cl);
+}
+s32 floor_reach(const Level *L, s32 x, s32 y, s8 dir);
 s8 ladder_at(const Level *L, s32 x, s32 y);        /* column or -1 */
 s8 ladder_below(const Level *L, s32 x, s32 y);
 void ladder_span(const Level *L, u8 c, s32 y, s32 *top, s32 *bot);

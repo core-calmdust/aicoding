@@ -30,6 +30,9 @@ vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'bitbox/js/stagecard.js'), 'u
 const K = sb.window.BBCard;
 
 function picture(n) {   // n 0: the bare scroll; 1..5: stage n
+  // the rows, top to bottom (each part on cell rows of its own, since the ROM copies the parts in one after another):
+  // waves 3-12, red line 14, king/lettering/seal 11-43 (cell rows 1-5), ribbon 48-60 (rows 6-7), the king's words
+  // 61-79 (drawn by the ROM: Japanese ink 63-78 and its shadow, draw.c draw_intro), red line 81, waves 83-92
   const img = new Array(W * H).fill(null);
   const set = (x, y, l) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H && l) img[y * W + x] = l; };
   const rect = (x, y, w, h, l) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) set(xx, yy, l); };
@@ -39,7 +42,7 @@ function picture(n) {   // n 0: the bare scroll; 1..5: stage n
   rect(8, 3, 304, 90, 'D'); rect(8, 4, 304, 1, 'E'); rect(8, 91, 304, 1, 'E');
   for (let x = 13; x < 312; x += 23) { set(x, 30 + (x * 7) % 40, 'E'); set(x + 9, 24 + (x * 13) % 44, 'E'); }
   // seigaiha borders (indigo waves, lavender rings, gold rim), as on the browser's scroll
-  for (const y0 of [6, 80]) {
+  for (const y0 of [3, 83]) {
     rect(8, y0, 304, 10, '2');
     for (let y = 0; y < 10; y++) for (let x = 8; x < 312; x++) {
       let best = 99; for (const [cx, cy] of [[((x + 8) >> 4) * 16, 12], [(x >> 4) * 16 + 8, 18]]) { const d = Math.hypot(x - cx, y - cy); if (d < 12 && cy === 12) best = Math.min(best, d); else if (best === 99 && d < 12) best = d; }
@@ -47,23 +50,24 @@ function picture(n) {   // n 0: the bare scroll; 1..5: stage n
     }
     rect(8, y0, 304, 1, 'm'); rect(8, y0 + 9, 304, 1, 'm');
   }
-  rect(8, 17, 304, 1, 'q'); rect(8, 78, 304, 1, 'q');
+  rect(8, 14, 304, 1, 'q'); rect(8, 81, 304, 1, 'q');
   // the lacquered rollers, one cell wide at each end, with gold caps
   for (const rx of [0, 312]) { rect(rx + 1, 0, 6, 96, 'r'); rect(rx + 2, 0, 1, 96, 'q'); rect(rx + 5, 0, 1, 96, '1'); rect(rx, 0, 8, 3, 'm'); rect(rx, 93, 8, 3, 'm'); rect(rx, 0, 8, 1, '7'); rect(rx, 95, 8, 1, '1'); }
   if (!n) return img;
   // the stage number in red lacquer (same style as the browser card)
   const st = 'STAGE ' + n, sty = { s: 3, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: '1', ol2: 'D', sh: 'E', sd: 2 };
-  let x = Math.round(160 - K.w(st, sty) / 2); const pad = K.pad(sty), by = 23;
+  let x = Math.round(160 - K.w(st, sty) / 2); const pad = K.pad(sty), by = 18;
   for (const ch of st) {
     if (ch !== ' ') { const cv = K.glyph(ch, sty), d = cv.img.data; for (let yy = 0; yy < cv.img.height; yy++) for (let xx = 0; xx < cv.img.width; xx++) { const i = (yy * cv.img.width + xx) * 4; if (d[i + 3]) set(x - pad + xx, by - pad + yy, RGB2L[d[i] + ',' + d[i + 1] + ',' + d[i + 2]]); } }
     x += 24;
   }
   // the king (left) and his seal (right)
-  const k = SPR.king0; k.rows.forEach((row, yy) => { for (let xx = 0; xx < row.length; xx++) if (row[xx] !== '.') set(14 + xx, 14 + yy, row[xx]); });
-  rect(266, 21, 26, 26, 'q'); rect(268, 23, 22, 1, 'D'); rect(268, 44, 22, 1, 'D'); rect(268, 23, 1, 22, 'D'); rect(289, 23, 1, 22, 'D'); set(266, 21, 'D'); set(291, 46, 'D'); set(291, 24, 'p'); set(270, 46, 'p');
-  text(String(n), 279 - 7, 27, 'D', 2); rect(271, 27, 1, 3, 'p'); rect(283, 37, 2, 1, 'p');
+  const k = SPR.king0; k.rows.forEach((row, yy) => { for (let xx = 0; xx < row.length; xx++) if (row[xx] !== '.') set(14 + xx, 11 + yy, row[xx]); });
+  const sy = 16;   // the seal, level with the lettering
+  rect(266, sy, 26, 26, 'q'); rect(268, sy + 2, 22, 1, 'D'); rect(268, sy + 23, 22, 1, 'D'); rect(268, sy + 2, 1, 22, 'D'); rect(289, sy + 2, 1, 22, 'D'); set(266, sy, 'D'); set(291, sy + 25, 'D'); set(291, sy + 3, 'p'); set(270, sy + 25, 'p');
+  text(String(n), 279 - 7, sy + 6, 'D', 2); rect(271, sy + 6, 1, 3, 'p'); rect(283, sy + 16, 2, 1, 'p');
   // the ribbon with the stage's name
-  const name = A.STAGES[n - 1].name, w = tw(name) + 28, rx = 160 - (w >> 1), ry = 50;
+  const name = A.STAGES[n - 1].name, w = tw(name) + 28, rx = 160 - (w >> 1), ry = 48;
   rect(rx, ry, w, 13, '2'); rect(rx, ry + 1, w, 1, 'm'); rect(rx, ry + 11, w, 1, 'm');
   for (let i = 0; i < 6; i++) { rect(rx - 8 + i, ry + 1 + i, 8 - i, 1, '1'); rect(rx - 8 + i, ry + 11 - i, 8 - i, 1, '1'); rect(rx + w, ry + 1 + i, 8 - i, 1, '1'); rect(rx + w, ry + 11 - i, 8 - i, 1, '1'); }
   text(name, 160 - (tw(name) >> 1) + 1, ry + 4, '1'); text(name, 160 - (tw(name) >> 1), ry + 3, 'm');

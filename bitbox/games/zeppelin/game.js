@@ -216,9 +216,12 @@ const G = {
   // EASY plays as the old second round, NORMAL and ARCADE as the old third, and each later round adds half a step;
   // then (こあ 2026-12-12「EASYの難易度を今の2周目と同じで良い（つまりNORMALなどはあげて）」) everything one round and a half up again:
   // EASY = the NORMAL second round of #6103, NORMAL and ARCADE one step above it
-  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.5 * ((S.round || 1) - 1); },
+  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.3 * ((S.round || 1) - 1); },   // the rounds add new patterns (loopN), so the pace climbs less
   // a boss's patterns are built to be dodged: the level speeds its shells up only a little (the rest goes into its armour)
   bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1) * (boss || S.tut ? 1 : STAGE_BV[S.stage]); },
+  // the round (こあ 2026-12-12「周回してもボスや敵の弾幕パターンはあまり変わらない？それを入れた方がはっきり難易度上昇を感じる」):
+  // from the second round the patterns themselves change — enemies return fire as they fall, more guns join — not only the pace
+  loopN() { const S = this.S; return S.tut ? 1 : (S.round || 1); },
   fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (S.spot > 0 ? 0.5 : 1); },   // a longer wait between shots early on
   // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
@@ -507,7 +510,7 @@ const G = {
         if (e.st === 'in') { const tx = S.cam + e.hx; e.x += (tx - e.x) * 0.03 - 0.4; if (Math.abs(tx - e.x) < 4) { e.st = 'hold'; e.ht = 0; } }
         else if (e.st === 'hold') {
           e.x += SCROLL; e.ht++; e.y = e.y0 + Math.sin(e.ht / 30) * 6;
-          const per = Math.round(80 * fm); if (e.ht % per === Math.min(40, per - 1) && on) { this.spread(e.x - 6, e.y + 2, 3, 0.28, 'ebulB', 1); Chip.sfx('pop'); }
+          const per = Math.round(80 * fm); if (e.ht % per === Math.min(40, per - 1) && on) { this.spread(e.x - 6, e.y + 2, this.loopN() >= 4 ? 5 : this.loopN() >= 2 ? 4 : 3, this.loopN() >= 2 ? 0.25 : 0.28, 'ebulB', 1); Chip.sfx('pop'); }
           if (e.ht > 330) e.st = 'out';
         } else { e.vy -= 0.03; e.y += e.vy; e.x += SCROLL + 0.5; }
         e.rot = (e.rot || 0) + 0.6;
@@ -515,7 +518,7 @@ const G = {
       }
       case 'kite': e.y = e.y0 + Math.sin(e.t / 50 + e.id) * 5; break;   // tethered: it stays with the clouds
       case 'flak': {
-        if (on && sx < SW - 20) { e.cd--; if (e.cd <= 0) { e.cd = Math.round(150 * fm); this.flakShot(e); } }
+        if (on && sx < SW - 20) { e.cd--; if (e.cd <= 0) { e.cd = Math.round(150 * fm); this.flakShot(e); if (this.loopN() >= 3) e.cd2 = 24; } if (e.cd2 > 0 && --e.cd2 === 0) this.flakShot(e); }
         e.aim = Math.atan2(P.y - e.y, px - e.x);
         break;
       }
@@ -533,6 +536,7 @@ const G = {
           if (e.cd <= 0) { e.cd = Math.round(110 * fm); e.burst = 3; e.bt = 0; }
           if (e.burst > 0 && (e.bt++ % 7) === 0) { const gx = e.x - 16 + (3 - e.burst) * 14; this.aimed(gx, e.y + 10, 'ebul', 1); e.burst--; Chip.sfx('pop'); }
           if (e.t % Math.round(220 * fm) === 120) { this.spread(e.x, e.y - 12, 5, 0.35, 'ebulB', 0.9); }
+          if (this.loopN() >= 4 && e.t % Math.round(220 * fm) === 30) { this.radial(e.x, e.y, 10, 'ebul', 0.7, e.t * 0.05); }
         }
         if (e.t % 4 === 0 && e.hp < E.corv.hp * 0.4) S.fx.push({ k: 'smoke', x: e.x + 20, y: e.y - 4, vx: 0.3, vy: -0.3, t: 24, c: '9' });
         break;
@@ -570,6 +574,12 @@ const G = {
     if (!S.bside) S.bs = Math.min(1, S.bs + 0.03);
     const big = e.k === 'corv' || e.k === 'carr' ? 2 : e.k === 'gyro' || e.k === 'kite' || e.k === 'flak' ? 1 : 0;
     this.boom(e.x, e.y, big);
+    // the return fire of the later rounds: a slow shot at the ship as it falls (half the small ones in the 2nd round, all of them
+    // from the 3rd, a three-way from the 4th); never from close by, never at the edge where it could not be seen coming
+    const L = this.loopN(), sx0 = e.x - S.cam;
+    if (L >= 2 && !rammed && !S.boss && (e.k === 'gnat' || e.k === 'hornet' || e.k === 'rock') && sx0 > 24 && sx0 < SW - 8 && Math.hypot(sx0 - S.P.x, e.y - S.P.y) > 80 && (rng(S) < (L >= 3 ? 0.55 : 0.35))) {
+      if (L >= 4) this.spread(e.x, e.y, 3, 0.3, 'ebul', 0.6); else this.aimed(e.x, e.y, 'ebul', 0.62);
+    }
     if (e.k === 'kite') { this.radial(e.x, e.y + 22, 8, 'shard', 0.9, 0.2); S.fx.push({ k: 'flash', x: e.x, y: e.y + 22, t: 12, r: 16 }); }
     if (e.k === 'carr') S.items.push({ k: e.item || 'P', x: e.x, y: e.y + 12, t: 0 });
     if (e.k === 'corv') { S.wrecks = S.wrecks || []; S.fx.push({ k: 'wreck', x: e.x, y: e.y, vx: -0.2, vy: 0.2, t: 120, kind: 'corv' }); }

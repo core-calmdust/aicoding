@@ -97,9 +97,10 @@ Object.assign(G, {
     B.sx = 226 + Math.sin(B.t / 140) * 16; B.sy = 86 + Math.sin(B.t / 90) * 30;
     const top = this.part('top'), kA = this.part('keelA'), kB = this.part('keelB'), br = this.part('bridge');
     const cyc = B.t % Math.round(150 * fm);
-    if (!kA.dead && cyc === 20) for (let i = 0; i < 3; i++) setTimeout0(this, 7 * i, () => !kA.dead && this.aimed(kA.x - 6, kA.y + 4, 'ebul', 1));
-    if (!kB.dead && cyc === 70) for (let i = 0; i < 3; i++) setTimeout0(this, 7 * i, () => !kB.dead && this.aimed(kB.x - 6, kB.y + 4, 'ebul', 1));
-    if (!top.dead && B.t % Math.round(190 * fm) === phz(Math.round(190 * fm), 100)) { this.spread(top.x - 10, top.y - 2, 5, 0.22, 'ebulB', 0.95); Chip.sfx('pop'); }
+    const L = this.loopN(), keel = (p) => L >= 2 ? this.spread(p.x - 6, p.y + 4, 3, 0.22, 'ebul', 1) : this.aimed(p.x - 6, p.y + 4, 'ebul', 1);   // the rounds: a three-way from the keel guns, the fan twice
+    if (!kA.dead && cyc === 20) for (let i = 0; i < 3; i++) setTimeout0(this, 7 * i, () => !kA.dead && keel(kA));
+    if (!kB.dead && cyc === 70) for (let i = 0; i < 3; i++) setTimeout0(this, 7 * i, () => !kB.dead && keel(kB));
+    if (!top.dead && B.t % Math.round(190 * fm) === phz(Math.round(190 * fm), 100)) { this.spread(top.x - 10, top.y - 2, 5, 0.22, 'ebulB', 0.95); if (L >= 3) setTimeout0(this, 22, () => !top.dead && this.spread(top.x - 10, top.y - 2, 4, 0.22, 'ebulB', 0.95)); Chip.sfx('pop'); }
     // the mine racks: three kite mines dropped behind the ship's path (they float, then burst when shot)
     if (B.t % Math.round(520 * fm) === phz(Math.round(520 * fm), 300)) { for (let i = 0; i < 3; i++) this.S.en.push({ id: (S.eid = (S.eid || 0) + 1), k: 'kite', x: S.cam + B.sx - 40 - i * 34, y: 40 + i * 50, vx: 0, vy: 0, hp: 3, t: 0, face: -1, y0: 40 + i * 50, flash: 0 }); Chip.sfx('drop'); }
     // GNATs launched to come round behind the ALBATROSS
@@ -186,7 +187,8 @@ Object.assign(G, {
     B.spin = (B.spin || 0) + 0.3 + (4 - left) * 0.08;
     const core = this.part('core'), cyc = B.t % Math.round(300 * fm);
     // the spiral: four arms turning, for two seconds
-    if (cyc > 40 && cyc < 160 && cyc % 9 === 0) { for (let i = 0; i < 4; i++) { const a = B.t * 0.045 + i * Math.PI / 2, v = 1.15 * this.bulletV(); S.eb.push({ x: core.x, y: core.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: 'ebulB', t: 0 }); } if (cyc % 27 === 0) Chip.sfx('pop'); }
+    const L = this.loopN(), arms = L >= 2 ? 5 : 4, dir = L >= 3 && ((B.t / Math.round(300 * fm)) | 0) % 2 ? -1 : 1;   // the rounds: a fifth arm, then the turn reversed
+    if (cyc > 40 && cyc < 160 && cyc % 9 === 0) { for (let i = 0; i < arms; i++) { const a = dir * B.t * 0.045 + i * Math.PI * 2 / arms, v = 1.15 * this.bulletV(); S.eb.push({ x: core.x, y: core.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: 'ebulB', t: 0 }); } if (cyc % 27 === 0) Chip.sfx('pop'); }
     // the lightning rod calls a bolt down on the ALBATROSS (warned)
     if (cyc === 200) { S.bolts.push({ sx: clamp(S.P.x, 30, 290), t: 0 }); Chip.sfx('charge'); }
     // live rotors snipe
@@ -236,7 +238,7 @@ Object.assign(G, {
     // it runs up and down the line under the ship
     const sp = 0.45 + (this.part('flakA').dead ? 0.15 : 0) + (this.part('flakB').dead ? 0.15 : 0);
     B.sx += B.dir * sp; if (B.sx < 70) B.dir = 1; if (B.sx > 250) B.dir = -1; B.sy = gy;
-    for (const id of ['flakA', 'flakB']) { const p = this.part(id); if (!p.dead) { p.cd = (p.cd == null ? (id === 'flakA' ? 40 : 100) : p.cd) - 1; if (p.cd <= 0) { p.cd = Math.round(150 * fm); this.flakShot({ x: p.x, y: p.y + 8 }); p.recoil = 6; } } }
+    for (const id of ['flakA', 'flakB']) { const p = this.part(id); if (!p.dead) { p.cd = (p.cd == null ? (id === 'flakA' ? 40 : 100) : p.cd) - 1; if (p.cd <= 0) { p.cd = Math.round(150 * fm); this.flakShot({ x: p.x, y: p.y + 8 }); p.recoil = 6; if (this.loopN() >= 3) setTimeout0(this, 26, () => !p.dead && this.flakShot({ x: p.x, y: p.y + 8 })); } } }
     // the big gun: aims, glows for a second, fires a heavy shell that bursts at the ship's height
     const gun = this.part('gun');
     B.gunA = B.gunA == null ? -2.2 : B.gunA;
@@ -247,7 +249,7 @@ Object.assign(G, {
     // (not both at once: こあ 2026-12-12「3-3ボス：もう少し回避できる要素があると良い」)
     if (!(this.part('flakA').dead && this.part('flakB').dead) && B.t % Math.round(190 * fm) === phz(Math.round(190 * fm), 50)) for (let i = 0; i < 3; i++) setTimeout0(this, 6 * i, () => this.aimed(gun.x - 14, gun.y - 6, 'ebul', 1.05));
     if (this.part('flakA').dead && this.part('flakB').dead && B.t % Math.round(110 * fm) === phz(Math.round(110 * fm), 20)) { this.spread(gun.x, gun.y - 10, 4, 0.34, 'ebulB', 0.95); Chip.sfx('pop'); }
-    for (const b of S.eb) if (b.k === 'big' && b.burstAt && b.t >= b.burstAt) { b.dead = 1; this.radial(b.x, b.y, 8, 'shard', 0.95, 0.1); S.fx.push({ k: 'flash', x: b.x, y: b.y, t: 12, r: 18 }); Chip.sfx('burst'); }
+    for (const b of S.eb) if (b.k === 'big' && b.burstAt && b.t >= b.burstAt) { b.dead = 1; this.radial(b.x, b.y, this.loopN() >= 2 ? 11 : 8, 'shard', 0.95, 0.1); S.fx.push({ k: 'flash', x: b.x, y: b.y, t: 12, r: 18 }); Chip.sfx('burst'); }
     this.tick();
   },
   l_goliath(B, cam) {
@@ -292,7 +294,7 @@ Object.assign(G, {
       const p = this.part(id); if (p.dead) continue;
       const c = (B.t + off) % Math.round(440 * fm);
       p.open = c > 60 && c < 220; p.op = clamp(c < 60 ? 0 : c < 80 ? (c - 60) / 20 : c < 200 ? 1 : c < 220 ? (220 - c) / 20 : 0, 0, 1);
-      if (c === 90 || c === 130 || c === 170) { S.en.push({ id: (S.eid = (S.eid || 0) + 1), k: 'gnat', x: p.x - 6, y: p.y + 6, vx: -1.6, vy: 0.6, hp: 1, t: 0, face: -1, y0: p.y, flash: 0, path: 'swoop', ty: clamp(P.y + (c - 130) * 0.6, 30, 180), shoot: c === 130 }); Chip.sfx('launch'); }
+      if (c === 90 || c === 130 || c === 170) { S.en.push({ id: (S.eid = (S.eid || 0) + 1), k: 'gnat', x: p.x - 6, y: p.y + 6, vx: -1.6, vy: 0.6, hp: 1, t: 0, face: -1, y0: p.y, flash: 0, path: 'swoop', ty: clamp(P.y + (c - 130) * 0.6, 30, 180), shoot: c === 130 || (this.loopN() >= 3 && c === 170) }); Chip.sfx('launch'); }
     }
     // the bomb bay over the ship
     const br = this.part('bridge');
@@ -301,8 +303,9 @@ Object.assign(G, {
     if (!open2 && B.t % Math.round(120 * fm) === phz(Math.round(120 * fm), 60)) { this.spread(br.x - 8, br.y + 4, 3, 0.3, 'ebul', 1); Chip.sfx('pop'); }
     // the gun galleries along the hull: a sweeping line of shots, port to stern
     if ((B.t + 60) % Math.round(360 * fm) === 0) for (let i = 0; i < 3; i++) setTimeout0(this, 8 * i, () => this.aimed(S.cam + B.sx - 40 + i * 30, B.sy + 18, 'ebulB', 0.95));
-    if (open2 && B.t % Math.round(96 * fm) === phz(Math.round(96 * fm), 30)) { this.radial(br.x, br.y, 8, 'ebulB', 0.9, B.t * 0.07); }
-    if (open2 && B.t % Math.round(96 * fm) === phz(Math.round(96 * fm), 78)) { this.aimed(br.x - 8, br.y + 4, 'ebul', 1); }
+    const per2 = Math.max(86, Math.round(96 * fm));   // the last stand keeps its gaps however late the round
+    if (open2 && B.t % per2 === phz(per2, 30)) { this.radial(br.x, br.y, 8, 'ebulB', 0.9, B.t * 0.07); }
+    if (open2 && B.t % per2 === phz(per2, 74)) this.aimed(br.x - 8, br.y + 4, 'ebul', 1);
     // its searchlight finds the ship: everything fires sooner
     B.beam = Math.PI * 0.72 + Math.sin(B.t / 100) * 0.5;
     const bx = B.sx - 70, by = B.sy + 18, a = Math.atan2(P.y - by, P.x - bx); if (Math.abs(H.angDiff(B.beam, a)) < 0.12 && S.mode === 'play') { if (S.spot <= 0) S.pops.push({ x: S.cam + P.x, y: P.y - 26, t: 50, n: 'SPOTTED!', c: 'p' }); S.spot = 120; }
@@ -361,7 +364,7 @@ Object.assign(G, {
       if (cyc === 120) { S.warn.push({ y: P.y < 106 ? 170 : 60, t: 0 }); Chip.sfx('alert'); }
     } else if (phase === 1) {
       // the broadside battery: the gun ports fire in a ripple down the line
-      ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => { const p = this.part(id); if (!p.dead && (B.t + i * 16) % Math.round(110 * fm) === 0) { this.aimed(p.x, p.y + 4, 'ebul', 1.1); this.S.fx.push({ k: 'muz', x: p.x, y: p.y + 4, t: 4, a: Math.PI / 2 }); } });
+      ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => { const p = this.part(id); if (!p.dead && (B.t + i * 16) % Math.round(110 * fm) === 0) { if (this.loopN() >= 2) this.spread(p.x, p.y + 4, 2, 0.32, 'ebul', 1.1); else this.aimed(p.x, p.y + 4, 'ebul', 1.1); this.S.fx.push({ k: 'muz', x: p.x, y: p.y + 4, t: 4, a: Math.PI / 2 }); } });
       if (cyc === 60) { this.radial(S.cam + B.sx + 80, B.sy + 30, 12, 'ebulB', 0.8, B.t * 0.05); Chip.sfx('pop'); }
     } else if (phase === 2) {
       // the bow ram-cannon: a sight line, then a stream of heavy shells down it
@@ -378,7 +381,7 @@ Object.assign(G, {
       const per = Math.round(250 * fm), q = B.t % per;
       if (q === 0 || q === Math.round(per * 0.2)) { this.radial(c.x, c.y, 10, 'ebulB', 0.85, (B.t / per | 0) * 0.7 + (q ? Math.PI / 10 : 0)); Chip.sfx('pop'); }
       if (q === Math.round(per * 0.42)) { S.bolts.push({ sx: clamp(P.x, 30, 290), t: 0 }); Chip.sfx('charge'); }
-      if (q === Math.round(per * 0.75)) this.spread(c.x, c.y, 3, 0.3, 'ebul', 1);
+      if (q === Math.round(per * 0.75)) this.spread(c.x, c.y, this.loopN() >= 3 ? 5 : 3, this.loopN() >= 3 ? 0.26 : 0.3, 'ebul', 1);   // the 3rd round on: a five-way
     }
     this.tick();
   },
