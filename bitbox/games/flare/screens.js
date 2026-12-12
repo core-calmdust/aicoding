@@ -2,8 +2,9 @@
    The look: the dark of the shaft, warm flare light, carved stone slabs hung on ropes, flame lettering.
    Stage card: a flare drops out of the dark, lands, and its light shows a slab lowered on two ropes (STAGE n, the shaft's
    name, how deep it starts). Clear: the beacon's fire, BEACON LIT! in flame letters, a slab tallying the lanterns lit and
-   the flares kept. Continue: a flare stuck in the rock burns down as the count; YES / NO are two lanterns. Game over:
-   GLIM's light gutters and goes out over carved stone letters. The end: dawn over Lantern Hollow, the light climbing
+   the flares kept. Continue: a flare stuck in the rock burns down as the count, a moth more at its flame every second, Flint
+   huddled by it; YES / NO are two lanterns. Game over: the moths smother it, huge eyes open behind Flint and he drops
+   down the shaft yelling; carved stone letters after. The end: dawn over Lantern Hollow, the light climbing
    the shaft lantern by lantern from the Heartlight. Lettering stays English (all 14 languages). */
 (function () {
 'use strict';
@@ -125,6 +126,12 @@ Object.assign(G, {
     C.big('BEACON', 120, 34, Object.assign(FLAME(3), { a: 'c', fx: drop(46) }));
     C.big('LIT!', 120, 62, Object.assign(FLAME(4), { a: 'c', fx: drop(64) }));
     if (t > 80) embers(120, 96, t, 14, 40);
+    // Flint jumps for joy under the beacon with GLIM, and the moths and bats scatter from the big light
+    if (t > 70) {
+      const hop = (t >> 3) & 1 && t > 90 ? -4 : 0; D.spr(t > 90 && (t >> 4) & 1 ? 'fl_cheer' : 'fl_stand', 106, 262 + hop, { s: 2 });
+      const gx = 140 + Math.round(Math.cos(t / 8) * 10), gy = 262 + Math.round(Math.sin(t / 8) * 6); drawGlow(gx + 3, gy + 3, 12, ['l', 'C', 'i']); D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', gx, gy);
+      for (let i = 0; i < 6; i++) { const q = t - 70 - i * 6; if (q < 0) continue; const x = 120 + (i & 1 ? 1 : -1) * (30 + q * (1.2 + i * 0.2)), y = 100 - q * 0.4 - Math.sin(q / 6 + i) * 4; if (x > -10 && x < SW + 10) D.spr(i % 3 ? ((t >> 2) & 1 ? 'moth0' : 'moth1') : ((t >> 2) & 1 ? 'bat0' : 'bat1'), Math.round(x), Math.round(y), { flip: i & 1 }); }
+    }
     // the tally slab
     if (t < 100) return;
     const W = 208, H = 132, x = 16, y = Math.round(116 + 60 * (1 - C.out(C.k(t, 100, 118))));
@@ -156,13 +163,19 @@ Object.assign(G, {
     C.big('CONTINUE?', 120, 20, Object.assign(STONE(3), { a: 'c' }));
     // the flare stuck in the rock: its stick burns down with the count
     const left = (n + part) / 10, top = Math.round(176 - 80 * left), cx = 120;
-    drawGlow(cx, top, Math.round(40 + 6 * Math.sin(t / 3)), ['n', 'o', 'e', 'f']);
+    // the story: a moth comes out of the dark every second to the flame (moths eat light) and the glow shrinks with them;
+    // Flint huddles on the slab with GLIM, and from three seconds left the Gloom's eyes open at the edge of the light
+    const moths = Math.min(9, Math.floor(t / 60) + 1);
+    drawGlow(cx, top, Math.round((40 + 6 * Math.sin(t / 3)) * (1 - moths * 0.04)), ['n', 'o', 'e', 'f']);
     D.g.drawImage(slab(80, 26, 'cold'), cx - 40, 176);
     D.rect(cx - 3, top, 7, 176 - top, 'q'); D.rect(cx - 3, top, 2, 176 - top, 'p'); D.rect(cx + 3, top, 1, 176 - top, 'r');
     for (let yy = top + 6; yy < 176; yy += 10) D.rect(cx - 3, yy, 7, 2, '7');
     // the burning tip
     C.disc(cx, top - 2, 5 + ((t >> 1) & 1), 'n'); C.disc(cx, top - 2, 3, 'l'); D.px(cx, top - 3, '7');
     embers(cx, top - 4, t, 10, 14);
+    this.mothSwarm(cx, top - 2, t, moths, t % 60 / 60, 1);
+    this.huddle(t, n <= 3);
+    if (n <= 3) this.gloomEyes(t, 4 - n, 1);
     // the count, carved into the slab under it
     C.big(String(n), cx, 50, Object.assign(n <= 3 ? FLAME(4) : STONE(4), { a: 'c', fx: () => ({ dy: t % 60 < 6 ? -2 : 0, hide: false }) }));
     // YES / NO: two lanterns, the chosen one lit
@@ -178,20 +191,85 @@ Object.assign(G, {
     for (let i = 0; i < S.cont; i++) D.spr('fl_ico', 120 - S.cont * 4 + i * 8, 280);
   },
 
-  /* ---------------- GAME OVER ---------------- */
+  /* ---------------- the story of CONTINUE? / GAME OVER (こあ 2026-12-12「幕間は物語に沿った動きのある演出に」) ---------------- */
+  // moths round the flame at (x, y): n of them, the newest fluttering in from the dark (k 0..1 of its second); tight 0..1
+  mothSwarm(x, y, t, n, k, tight) {
+    for (let i = 0; i < n; i++) {
+      const a = t * (0.07 + (i % 3) * 0.02) * (i & 1 ? 1 : -1) + i * 2.4, r = (10 + (i * 7) % 16) * tight + Math.sin(t / 5 + i) * 2;
+      let mx = x + Math.cos(a) * r, my = y + Math.sin(a) * r * 0.6;
+      if (i === n - 1 && k < 0.5) { const q = 1 - k * 2, sx = (i & 1 ? 1 : -1) * 130; mx += sx * q; my -= 60 * q; }
+      D.spr((t + i * 3) >> 2 & 1 ? 'moth0' : 'moth1', Math.round(mx) - 4, Math.round(my) - 3);
+    }
+  },
+  // Flint sitting on the slab's left end, GLIM bobbing by him; scared: he shivers and hugs his knees
+  huddle(t, scared, x) {
+    x = x == null ? 86 : x;
+    D.spr(scared ? 'fl_hurt' : 'fl_stand', x + (scared && (t >> 1) & 1 ? 1 : 0), 144, { s: 2 });
+    const gx = x - 18 + Math.round(Math.sin(t / 9) * 4), gy = 146 + Math.round(Math.cos(t / 7) * 3);
+    drawGlow(gx + 3, gy + 3, 12, ['l', 'C', 'i']); D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', gx, gy);
+    if (scared && (t >> 4) & 1) { D.rect(x + 2, 142, 2, 3, 'C'); D.rect(x + 26, 148, 2, 3, 'C'); }
+  },
+  // the Gloom's eyes opening in the dark around the light: n pairs (1..4); big: one huge pair behind the slab
+  gloomEyes(t, n, alpha, big) {
+    const P = [[22, 120], [204, 104], [30, 236], [196, 236]];
+    for (let i = 0; i < Math.min(4, n); i++) {
+      const [ex, ey] = P[i], bl = ((t + i * 37) % 150) < 6, op = Math.min(1, alpha);
+      if (op <= 0) continue;
+      D.g.globalAlpha = op;
+      if (bl) { D.rect(ex - 7, ey, 6, 1, 'q'); D.rect(ex + 3, ey, 6, 1, 'q'); }
+      else for (const dx of [-5, 5]) { D.rect(ex + dx - 3, ey - 2, 6, 4, 'q'); D.rect(ex + dx - 2, ey - 3, 4, 6, 'q'); D.rect(ex + dx - 1, ey - 1, 2, 2, 'p'); }
+      D.g.globalAlpha = 1;
+    }
+    if (big) {
+      const op = big, ex = 120, ey = 104; D.g.globalAlpha = Math.min(1, op);
+      for (const dx of [-26, 26]) { C.disc(ex + dx, ey, 11, 'r'); C.disc(ex + dx, ey, 9, 'q'); C.disc(ex + dx, ey + 1, 4, 'p'); D.rect(ex + dx - 1, ey - 3, 2, 8, '0'); }
+      D.g.globalAlpha = 1;
+    }
+  },
+  /* ---------------- GAME OVER: the punch line. The moths close in and smother the flare — FFT! — and in GLIM's little
+     light two huge red eyes open right behind Flint. He looks round, yelps, jumps back off the slab and drops down the
+     shaft, his AAAAH... trailing away below with GLIM racing after him. Then the carved letters, faint in the dark ---------------- */
   drawOver() {
-    const S = this.S, t = S.t;
-    C.dim(SW, SH, '0', 16 * C.k(t, 0, 50));
-    // GLIM sinks, flickering, and goes out
-    const gk = C.k(t, 10, 140), gx = 120 + Math.sin(t / 11) * 18 * (1 - gk), gy = 70 + gk * 70;
-    const alive = t < 150 && !(t > 100 && ((t * 7) % 13) < (t - 100) / 6);
-    if (alive) { drawGlow(gx, gy, Math.round(56 * (1 - gk * 0.6)), ['l', 'C', 'i', 'k']); D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', Math.round(gx) - 3, Math.round(gy) - 3); }
-    else if (t < 200) D.px(Math.round(gx), Math.round(gy), (t >> 2) & 1 ? 'i' : 'k');
-    // the carved letters show in GLIM's last light, and stay faintly
-    const lit = alive ? 1 : 0;
-    C.big('GAME', 120, 118, Object.assign(lit ? STONE(4) : { s: 4, fill: ['2', '1'], ol: '0' }, { a: 'c' }));
-    C.big('OVER', 120, 158, Object.assign(lit ? STONE(4) : { s: 4, fill: ['2', '1'], ol: '0' }, { a: 'c' }));
-    if (t > 160) {
+    const S = this.S, t = S.t, cx = 120;
+    C.dim(SW, SH, '0', 15);
+    const OUT = 26, EYE = 44, LOOK = 78, JUMP = 92;
+    D.g.drawImage(slab(80, 26, 'cold'), cx - 40, 176);
+    // the stub of the flare, its flame choked by the moths
+    D.rect(cx - 3, 168, 7, 8, '2'); D.rect(cx - 3, 168, 2, 8, '3');
+    if (t < OUT) { const fl = 1 - t / OUT; drawGlow(cx, 166, Math.round(30 * fl + 4), ['n', 'o', 'e', 'f']); C.disc(cx, 166, 2 + Math.round(3 * fl), 'n'); }
+    else if (t < OUT + 40) for (let i = 0; i < 4; i++) { const q = ((t - OUT) * 0.8 + i * 6) % 30; D.px(cx + Math.round(Math.sin((t + i * 9) / 5) * 2), 164 - q, q < 15 ? '9' : '2'); }
+    if (t < OUT + 30) this.mothSwarm(cx, 166, t, 9, 1, Math.max(0.1, 1 - t / OUT));
+    if (t >= OUT && t < OUT + 18) D.text('FFT!', cx + 18, 150 - ((t - OUT) >> 2), '8', { a: 'c' });
+    // Flint: on the slab until he jumps, then down the shaft
+    if (t < JUMP) {
+      const turned = t >= LOOK;
+      D.spr(turned ? 'fl_hurt' : 'fl_stand', 86, 144 - (turned && t < LOOK + 6 ? 3 : 0), { s: 2, flip: turned });
+      const gx = 116 + Math.round(Math.sin(t / 9) * 4), gy = 140 + Math.round(Math.cos(t / 7) * 3);
+      drawGlow(gx + 3, gy + 3, 26, ['l', 'C', 'i', 'k']); D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', gx, gy);
+      if (t >= LOOK && t < JUMP) D.text('!!', 100, 128, '7', { a: 'c' });
+    } else {
+      const f = t - JUMP, x = 86 - f * 1.1, y = 144 - 18 * Math.sin(Math.min(f, 10) / 10 * Math.PI / 2) + Math.max(0, f - 10) ** 2 * 0.12;
+      if (y < SH) D.spr(f < 10 ? 'fl_jump' : 'fl_fall', Math.round(x), Math.round(y), { s: 2, flip: true });
+      const gx = x + 30 - Math.min(f, 30), gy = Math.min(y + 10, SH + 4) - 20 + Math.max(0, 20 - f);
+      if (gy < SH) { drawGlow(gx + 3, gy + 3, 14, ['l', 'C', 'i']); D.spr((t >> 1) & 1 ? 'glim0' : 'glim1', Math.round(gx), Math.round(gy)); }
+      // the yell, left behind in the shaft and fading
+      const word = 'AAAAAAH...', at = q => [86 - q * 1.1, 144 - 18 * Math.sin(Math.min(q, 10) / 10 * Math.PI / 2) + Math.max(0, q - 10) ** 2 * 0.12];
+      for (let i = 0; i < word.length; i++) { const q = 16 + i * 4, lt = f - q; if (lt < 0) break; const [px, py] = at(q), fade = Math.max(0, 1 - lt / 50); if (fade <= 0 || py > SH) continue; D.g.globalAlpha = fade; D.text(word[i], Math.round(px + 14), Math.round(py + 4), i < 6 ? '7' : '8', { s: i < 3 ? 2 : 1 }); D.g.globalAlpha = 1; }
+    }
+    // the eyes behind him: open, stare, and laugh as he goes
+    if (t >= EYE) {
+      const op = Math.min(1, (t - EYE) / 10) * (t > 140 ? Math.max(0, 1 - (t - 140) / 30) : 1);
+      this.gloomEyes(t, 4, op * 0.7, op);
+      if (t > JUMP + 20 && t < 150 && (t >> 3) & 1) D.text('HEH HEH HEH', cx, 72, 'q', { a: 'c' });
+    }
+    // the carved letters show faint in the dark
+    if (t > 150) {
+      const k = C.k(t, 150, 190); D.g.globalAlpha = k;
+      C.big('GAME', 120, 96, Object.assign({ s: 4, fill: ['3', '2'], ol: '0' }, { a: 'c' }));
+      C.big('OVER', 120, 136, Object.assign({ s: 4, fill: ['3', '2'], ol: '0' }, { a: 'c' }));
+      D.g.globalAlpha = 1;
+    }
+    if (t > 190) {
       D.text('SCORE ' + D.num(S.score, 7), 120, 214, '9', { a: 'c' });
       D.text('THE DARK KEEPS ITS SECRETS', 120, 234, '3', { a: 'c' });
     }
