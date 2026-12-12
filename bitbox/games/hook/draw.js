@@ -222,6 +222,7 @@ Object.assign(G, {
   drawBucket(f) {
     const S = this.S, P = S.P, bx = Math.round(P.x + P.sx), by = Math.round(this.sy(P.y));
     if (S.mode === 'dying' && (S.t >> 2) & 1) return;
+    if (S.mode === 'continue' || S.mode === 'gameover') return;   // the screens' story shows Ruby there
     if (P.inv > 0 && (P.inv >> 2) & 1 && S.mode === 'play') return;
     // someone climbing aboard: over the rail
     if (S.board) { const k = S.board.t / 26, x = Math.round(S.board.x + (bx - S.board.x) * k - 6), y = Math.round(this.sy(S.board.y + 14 * (1 - k)) - 6); D.spr('vicA', x, y, { tint: TINTS[S.board.tint] }); }
