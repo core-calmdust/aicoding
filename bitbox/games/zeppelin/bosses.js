@@ -87,7 +87,13 @@ Object.assign(G, {
   layout() { const B = this.S.boss; B.body = []; this['l_' + B.k](B, this.S.cam); B.x = this.S.cam + B.sx; B.y = B.sy; },
   // the wait between a boss's shots: its own pace (BOSS_FM), a little shorter each level and on ARCADE, shorter when hurt.
   // The stage's easing and the SPOTTED rush do not apply. (こあ 2026-12-12「3-4ボス以降ははっきり回避が難しく理不尽」)
-  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1); },
+  // the rank (こあ 2026-12-12「Pが少ない時は少ない時用にボスの調整を…Pがある方が楽にクリアできるようにはしたい」): with fewer
+  // guns the shells bite deeper and the boss fires a little less often, so two ships lost at a boss never leave it out of reach,
+  // yet full power still wins faster: guns × bite on a boss ≈ 1.7 at P1, 2.3 at P2, 2.5–3 at P3 (the spread)
+  pRank() { const p = this.S.power; return this.S.tut || p >= 3 ? 0 : p === 2 ? 1 : 2; },
+  // (こあ「ランク調整は道中もした方が良い」) on the way the planes take the same deeper bite, a little less of it
+  pBite(road) { return (road ? [1, 1.1, 1.45] : [1, 1.15, 1.7])[this.pRank()]; },
+  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * [1, 1.05, 1.12][this.pRank()]; },
   shootAt(x, y, k, spd) { this.aimed(x, y, k, spd); },
 
   /* ======================= 1 THUNDERHEAD: the armoured cruiser ======================= */

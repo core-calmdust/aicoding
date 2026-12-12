@@ -7,14 +7,15 @@
 //   aim   — the same aim, but it only lines up with the weak point and takes what comes
 // The dodge autopilot should take little damage and kill each boss in about 30–60 s; the aim one should take several
 // hulls' worth (dodging is the game).  --road measures the stage before the boss instead (from its start to the boss).
-//   node tools/bitbox-zeppelin-dodge.js [stage 1-5 ...] [--road] [--aim-only|--dodge-only] [--easy|--arcade] [--round N] [--runs N]
+//   node tools/bitbox-zeppelin-dodge.js [stage 1-5 ...] [--road] [--aim-only|--dodge-only] [--easy|--arcade] [--round N] [--runs N] [--power 1-3]
+//   (--power: the ship's P for the whole fight, 1 by default; a boss should fall faster at P3 than at P1, but never be out of reach at P1)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2), road = args.includes('--road');
-const stages = args.filter((a, i) => /^\d$/.test(a) && !/^--(round|runs)$/.test(args[i - 1])).map(a => +a - 1);
+const stages = args.filter((a, i) => /^\d$/.test(a) && !/^--(round|runs|power)$/.test(args[i - 1])).map(a => +a - 1);
 const gm = args.includes('--easy') ? 'easy' : args.includes('--arcade') ? 'arcade' : 'normal';
-const opt = k => { const i = args.indexOf(k); return i >= 0 ? +args[i + 1] : 1; }, round = opt('--round'), runs = opt('--runs');
+const opt = k => { const i = args.indexOf(k); return i >= 0 ? +args[i + 1] : 1; }, round = opt('--round'), runs = opt('--runs'), power = opt('--power');
 const modes = args.includes('--aim-only') ? ['aim'] : args.includes('--dodge-only') ? ['dodge'] : ['dodge', 'aim'];
 
 const BOT = function (mode) {
@@ -68,9 +69,9 @@ const BOT = function (mode) {
   return f => { if (f % T1 === 0 || mode === 'aim') st.K = think(); else { aim(target()); st.K = Object.assign({}, st.K, { a: 0 }); } return st.K; };
 };
 
-const RUN = ([stage, mode, road, botSrc, gm, round]) => {
+const RUN = ([stage, mode, road, botSrc, gm, round, power]) => {
   const G = ZepGame, IN = BB.IN; window.__stop = true;
-  G.newGame(gm); G.S.round = round; G.S.stage = stage; G.loadStage(true); G.S.mode = 'play';
+  G.newGame(gm); G.S.round = round; G.S.stage = stage; G.loadStage(true); G.S.mode = 'play'; G.S.power = power;
   if (!road) { G.S.cam = G.def().len - 340; G.S.si = G.def().spawn.length; }
   const bot = eval('(' + botSrc + ')')(mode);
   let dmg = 0, hits = 0, f0 = 0, f = 0, res = 'timeout';
@@ -81,7 +82,7 @@ const RUN = ([stage, mode, road, botSrc, gm, round]) => {
       if (S.boss) { const ph = S.boss.parts.filter(p => !p.dead).map(p => p.id).join('+'); phase[ph] = (phase[ph] || 0) + h0 - S.hull; } } };
   for (; f < (road ? 14000 : 7200); f++) {
     const K = bot(f); for (const k of ['u', 'd', 'l', 'r', 'a']) { if (K[k]) { if (!IN.held[k]) IN.press[k] = true; IN.held[k] = 8; } else IN.held[k] = 0; }
-    const S = G.S; S.hull = Math.max(S.hull, 60); S.lives = Math.max(S.lives, 3);
+    const S = G.S; S.hull = Math.max(S.hull, 60); S.lives = Math.max(S.lives, 3); S.power = power;
     G.step(); IN.endStep();
     const B = G.S.boss; if (road && B) { res = 'boss'; break; }
     if (B && B.st === 'fight' && !f0) f0 = f; if (B && B.st === 'die') { res = 'kill'; break; }
@@ -97,8 +98,8 @@ const RUN = ([stage, mode, road, botSrc, gm, round]) => {
   for (const s of stages.length ? stages : [0, 1, 2, 3, 4]) for (const m of modes) for (let n = 0; n < runs; n++) jobs.push((async () => {
     const p = await browser.newPage(); p.on('pageerror', e => console.log('page error', e.message));
     await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.ZepGame && ZepGame.startBoss && ZepGame.cab, null, { timeout: 20000 });
-    const r = await p.evaluate(RUN, [s, m, road, BOT.toString(), gm, round]); await p.close();
-    return `${gm} ${round}-${s + 1} ${road ? 'stage' : 'boss'}  ${m.padEnd(5)}  ${r.res.padEnd(7)} ${String(r.sec).padStart(6)} s   damage ${String(r.dmg).padStart(5)} (${r.hits} hits)` + (args.includes('--detail') ? '\n    ' + JSON.stringify(r.kinds) + '\n    ' + JSON.stringify(r.phase) : '');
+    const r = await p.evaluate(RUN, [s, m, road, BOT.toString(), gm, round, power]); await p.close();
+    return `${gm} P${power} ${round}-${s + 1} ${road ? 'stage' : 'boss'}  ${m.padEnd(5)}  ${r.res.padEnd(7)} ${String(r.sec).padStart(6)} s   damage ${String(r.dmg).padStart(5)} (${r.hits} hits)` + (args.includes('--detail') ? '\n    ' + JSON.stringify(r.kinds) + '\n    ' + JSON.stringify(r.phase) : '');
   })());
   for (const line of await Promise.all(jobs)) console.log(line);
   await browser.close(); srv.close();
