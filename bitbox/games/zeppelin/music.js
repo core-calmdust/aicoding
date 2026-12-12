@@ -878,14 +878,18 @@ const st4 = fbSong({
    (こあ 12-12「st5は以前までの曲の雰囲気の方が良かった」: the 12-12 whole-song rewrite in D major was put back to this.)
    こあ「メロが高く上がりすぎてうまく終止できてない部分は直して」: the phrase ends that climbed to a high A / B / B-flat and ran on
    into the next section now come down: Aメロ and the drop end on the leading tone held (C♯ over A), the drop's first half lands on D,
-   the climax's turn bar falls back to D. */
+   the climax's turn bar falls back to D.
+   こあ「まだちょっとメロの進行がおかしいところがある、より自然に」: the climax no longer leaps a tritone (C♯ up to G) into its
+   second half but walks up to it; the drop's sixth bar answers its second bar a step higher instead of jumping to a high A (in
+   the lifted last drop that was a C two octaves up); the lifted drop's turn bar falls back to the 6th, a half step above the E it
+   comes home to, instead of a diminished fourth (A♭ → E). */
 T16 = 6;
 const s5B = '*o7 d16 d16 c+16 o6 b16 a8 b8 r16 f+16 a8 b8 o7 d8 | o7 c+8 e8 c+8 o6 a8 r16 e16 a8 o7 c+8 e8 | o7 d16 d16 c+16 o6 b16 a8 f+8 r16 a16 b8 o7 d8 f+8 | o7 e4. f+8 d4 r4 |' +
-  '*o7 d16 d16 c+16 o6 b16 a8 b8 r16 o7 d16 f+8 e8 d8 | o7 c+8 e8 a8 g8 r16 e16 c+8 d8 e8 | o7 /f8 e8 c8 o6 a8 b8 o7 d8 e8 f8 | o7 e4. d8 c+2 |';
+  '*o7 d16 d16 c+16 o6 b16 a8 b8 r16 o7 d16 f+8 e8 d8 | o7 c+8 e8 f+8 e8 r16 c+16 o6 b8 o7 c+8 e8 | o7 /f8 e8 c8 o6 a8 b8 o7 d8 e8 d8 | o7 e4. d8 c+2 |';
 const s5Body = 'v13 r16 o6 d16 f+8 a8 b8 r8 a8 f+8 d8 | o6 e4. c+8 e8 a8 g8 e8 | o6 f+4 a8 o7 c+8 `e4 c+8 o6 a8 | o6 b2 r8 a8 b8 o7 d8 |' +
     'r16 o7 d16 c+8 o6 b8 a8 r8 b8 o7 d8 f+8 | o7 e4. c+8 o6 a8 b8 o7 c+8 d8 | o7 /d4 o6 b-8 f8 g8 o7 c8 d8 e8 | o7 f+4 e8 d8 c+2 |' +
     'v14 ' + s5B +
-    'o6 b8 o7 d8 e8 g8 r8 f+8 e8 d8 | o7 c+4 e8 c+8 o6 `a4 b8 o7 c+8 | o7 d4. f+8 e8 d8 o6 b8 o7 d8 | o7 e2 c+8 o6 a8 b8 o7 c+8 |' +
+    'o6 b8 o7 d8 e8 g8 r8 f+8 e8 d8 | o7 c+4 e8 c+8 o6 `a4 b8 o7 c+8 | o7 d4. f+8 e8 d8 o6 b8 o7 d8 | o7 e2 c+8 d8 e8 f+8 |' +
     'o7 g4 e8 d8 o6 b8 o7 d8 e8 g8 | o7 a4. f+8 e8 c+8 o6 a8 o7 c+8 | o7 /e-4 c8 o6 a-8 b-8 o7 d8 f8 d8 | o7 d4 o6 b8 o7 d8 e4 c+4 |' +
     'v15 ' + s5B.replace(/\|\s*$/, '');
 const st5 = fbSong({
