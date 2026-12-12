@@ -99,6 +99,7 @@ const G = {
   get cab() { return window.RAPID_CAB || null; },
   resumeSong(S) { return this.def().music; },
   saveLabel(S) { return 'RIVER ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
+  get cab() { return window.RAPID_CAB || null; },
   padLabels: { a: 'rOar', b: 'rHop' },
   howKeys(touch) {
     return touch ? [['✚', 'rkMove'], ['A', 'rkOar'], ['B', 'rkHop']]
