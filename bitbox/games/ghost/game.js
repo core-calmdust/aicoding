@@ -769,7 +769,7 @@ const G = {
     }
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'clear') this.drawClear();
-    if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    if (S.mode === 'gameover') this.drawOver();
     if (S.mode === 'continue') this.drawContinue();
   },
   drawWorld(ctx) {
@@ -1264,24 +1264,164 @@ const G = {
       if (!blink) { if (this.ja()) this.jtext(q, 160, y - 4, 'm', { a: 'c' }); else D.text(q, 160, y, 'm', { a: 'c' }); }
     }
   },
-  drawClear() {
-    const S = this.S, T = S.tally;
-    if (S.t < 30) return;
-    const tm = !S.bonusRun, y0 = tm ? 100 : 88, h = (y0 - 56) + T.rows.length * 14 + 8;
-    D.rect(40, 56, 240, h, '0'); D.frame(40, 56, 240, h, 'm');
-    D.text(S.bonusRun ? 'PARADE OVER!' : 'STAGE CLEAR!', 160, 64, 'm', { a: 'c', s: 2 });
-    if (tm) D.text('TIME ' + this.clock(S.tPlay || 0) + '   PAR ' + this.clock(this.par() * 60), 160, 84, '7', { a: 'c' });
-    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = y0 + i * 14; D.text(r[0], 52, y, r[0] === 'TIME BONUS' ? 'l' : r[0] === 'GHOST BONUS' ? 'C' : 'x');
-      if (r[0] === 'GHOST BONUS') { for (let k = 0; k < GTIERS.length; k++) D.text('★', 172 + k * 8, y, k < r[3] ? 'm' : '9'); }
-      else D.text(r[0] === 'NO MISS' || r[0] === 'PERFECT!' ? '' : r[1] + ' x ' + r[2], 212, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 268, y, 'm', { a: 'r' }); });
+
+
+  // ---- the screens between rides (こあ 2026-12-12「コンティニューやゲームオーバーやクリアの画面をいい感じにデザインされた画面に」):
+  // all of them are built from the park's own pieces — the bulb sign on chains of the stage card, the ADMIT ONE ticket, Fuwarin
+  // a bulb sign: a red board with bulbs chasing round its edge and the word in bulb letters. o: { s, on0 (letters light one by
+  // one from this frame), lit/dim/hot (the bulb styles), dead(i) (letter i is out), chains }; returns the board's box
+  bulbSign(txt, py, t, o) {
+    const K = BBCard, s = o.s || 3, lit = o.lit || { s, bulb: s - 0.2, fill: ['l'], hi: 'D', ol: 'n' }, dim = o.dim || { s, bulb: s - 0.2, fill: ['e'], ol: 'f' }, hot = o.hot || { s, bulb: s - 0.2, fill: ['D'], ol: 'l' };
+    const tw = K.w(txt, lit), pw = tw + (o.padX || 40), px = 160 - (pw >> 1), ph = 14 + 7 * s + (o.padY || 9);
+    py = Math.round(py);
+    if (o.chains !== false) for (const cx of [px + 18, px + pw - 19]) for (let y = py - 2; y > PY - 8; y -= 4) { D.rect(cx - 1, y - 3, 3, 3, '9'); D.px(cx, y - 2, '1'); }
+    D.rect(px + 2, py + 2, pw, ph + 2, '1');
+    D.rect(px, py, pw, ph, o.frame || 'q'); D.rect(px + 1, py + 1, pw - 2, 1, o.frameHi || 'p'); D.rect(px + 3, py + 3, pw - 6, ph - 6, 'm'); D.rect(px + 4, py + 4, pw - 8, ph - 8, 'I'); D.rect(px, py + ph, pw, 2, 'r');
+    let n = 0; const chase = t >> 2, off = o.bulbOff || (() => false);
+    const bulb = (x, y) => { const k = n++, on = !off(k) && (k + chase) % 3 !== 0; D.rect(x - 1, y, 3, 1, on ? 'l' : 'd'); D.rect(x, y - 1, 1, 3, on ? 'l' : 'd'); if (on) D.px(x, y, 'D'); };
+    for (let x = px + 4; x < px + pw - 2; x += 6) bulb(x, py + 1);
+    for (let y = py + 7; y < py + ph - 2; y += 6) bulb(px + pw - 2, y);
+    for (let x = px + pw - 4; x > px + 2; x -= 6) bulb(x, py + ph - 2);
+    for (let y = py + ph - 7; y > py + 2; y -= 6) bulb(px + 1, y);
+    const on0 = o.on0 == null ? -99 : o.on0, sweep = ((t - on0 - 40) / 3 | 0) % (txt.length + 10), dead = o.dead || (() => false);
+    K.big(txt, 160, py + ((ph - 7 * s) >> 1) + 1, Object.assign(lit, { a: 'c', fx: i => dead(i) || t < on0 + i * 4 ? { c: dim } : t < on0 + i * 4 + 3 || (t > on0 + 40 && sweep === i) ? { c: hot } : null }));
+    return { px, pw, py, ph };
   },
+  // a paper ticket: punched corners, a dotted tear line, ADMIT ONE on the stub
+  ticketCard(tx, ty, tw, th, stub, o) {
+    const K = BBCard; o = o || {};
+    D.rect(tx + 2, ty + 2, tw, th, '1');
+    D.rect(tx, ty, tw, th, o.paper || 'D'); D.frame(tx + 2, ty + 2, tw - 4, th - 4, o.ink || 'q'); D.frame(tx + 3, ty + 3, tw - 6, th - 6, o.ink2 || 's');
+    for (const [cx, cy] of [[tx, ty], [tx + tw - 1, ty], [tx, ty + th - 1], [tx + tw - 1, ty + th - 1]]) K.disc(cx, cy, 3, o.bg || '1');
+    if (stub) { const sx = tx + stub; for (let y = ty + 3; y < ty + th - 3; y += 3) D.px(sx, y, 'F'); K.disc(sx, ty - 1, 3, o.bg || '1'); K.disc(sx, ty + th, 3, o.bg || '1'); }
+  },
+  // STAGE CLEAR: the sign drops in on its chains and lights letter by letter, then the ride's ticket slides up and the
+  // station's conductor punches a hole for every line of the tally as it is added; NO MISS / PERFECT is a red rubber stamp
+  drawClear() {
+    const S = this.S, T = S.tally, t = S.t, K = BBCard;
+    if (t < 24) return;
+    K.dim(SW, SH, '1', Math.min(9, (t - 24) / 2), PY, PY + PH);
+    const drop = K.out(K.k(t, 30, 48)), sy = Math.round(26 - (1 - drop) * 90 + (drop < 1 ? 0 : K.swing(t - 48, 40, 30) * 1.5));
+    const head = S.bonusRun ? 'PARADE OVER' : 'STAGE CLEAR';
+    const sg = this.bulbSign(head, sy, t, { s: 2, on0: 44, padX: 32 });
+    if (t > 46) { const k = K.out(K.k(t, 46, 60)); D.spr((t >> 4) & 1 ? 'sheet1' : 'sheet0', sg.px - 14 + Math.round((1 - k) * 18), sg.py + 6 + Math.round(Math.sin(t / 9) * 2)); }
+    if (t > 52) for (let i = 0; i < 6; i++) { const ph = (t + i * 17) % 50; if (ph < 14) { const r = K.rnd(i * 31 + ((t + i * 17) / 50 | 0)); K.spark(sg.px + r() * sg.pw, sg.py - 4 + r() * (sg.ph + 8), ph < 7 ? 2 : 1, 'l', 'm'); } }
+    if (t < 70) return;
+    // the ticket
+    const rows = T.rows, tm = !S.bonusRun, th = 44 + rows.length * 12 + (tm ? 10 : 0), tw = 268, tx = 160 - tw / 2;
+    const ty = Math.round(sg.py + sg.ph + 12 + (1 - K.out(K.k(t, 70, 88))) * 160);
+    this.ticketCard(tx, ty, tw, th, 50);
+    for (let i = 0; i < 2; i++) { const yy = ty + 9 + i * 9; D.text(['ADMIT', 'ONE'][i], tx + 25, yy, 'q', { a: 'c', sh: false }); }
+    D.text('No.' + (S.bonusRun ? '7' : String(S.stage + 1)), tx + 25, ty + th - 14, 'F', { a: 'c', sh: false });
+    for (let i = 0; i < 3; i++) D.spr(i === 1 ? 'ticket1' : 'ticket', tx + 17, ty + 30 + i * 11);
+    const lx = tx + 62, rx = tx + tw - 9;
+    D.text(S.bonusRun ? 'GHOST PARADE' : this.def().name, lx, ty + 8, 'r', { sh: false });
+    let y = ty + 20;
+    if (tm) { D.text('TIME ' + this.clock(S.tPlay || 0), lx, y, 'F', { sh: false }); D.text('PAR ' + this.clock(this.par() * 60), rx, y, 'F', { a: 'r', sh: false }); y += 10; }
+    D.rect(lx, y, rx - lx, 1, 'E'); y += 5;
+    rows.forEach((r, i) => {
+      const yy = y + i * 12, done = i < T.i, stamp = r[0] === 'NO MISS' || r[0] === 'PERFECT!';
+      // the hole punched beside the line once it has been added (a ring of torn paper for a few frames)
+      const ago = done ? (S.t - (90 + 24 * (i + 1))) : -1;
+      if (done) { K.disc(lx - 6, yy + 3, 2, '1'); if (ago >= 0 && ago < 6) K.ring(lx - 6, yy + 3, 3 + (ago >> 1), 'E'); } else K.ring(lx - 6, yy + 3, 2, 'E');
+      D.text(r[0], lx, yy, done ? (r[0] === 'GHOST BONUS' ? 'u' : 'f') : 'E', { sh: false });
+      if (r[0] === 'GHOST BONUS' && done) { D.rect(lx, yy + 8, 87, 1, 'D'); }
+      if (!done) return;
+      if (r[0] === 'GHOST BONUS') for (let k = 0; k < GTIERS.length; k++) D.text('★', lx + 96 + k * 8, yy, k < r[3] ? 'n' : 'E', { sh: false });
+      else if (!stamp) D.text(r[1] + ' x ' + r[2], rx - 48, yy, 'F', { a: 'r', sh: false });
+      D.text(String(r[1] * r[2]), rx, yy, 'q', { a: 'r', sh: false });
+    });
+    // the rubber stamp, slammed on askew once the last line is in
+    const st = rows.find(r => r[0] === 'NO MISS' || r[0] === 'PERFECT!'), tEnd = 90 + 24 * rows.length + 10;
+    if (st && T.i >= rows.length && t > tEnd) {
+      const k = K.k(t, tEnd, tEnd + 6), sc = 1 + (1 - k) * 1.4, g = D.g, w = D.tw(st[0]) + 14;
+      g.save(); g.translate(tx + tw - 60, ty + th - 11); g.rotate(-0.1); g.scale(sc, sc); g.globalAlpha = k < 1 ? 0.6 : 0.9;
+      D.frame(-w / 2, -8, w, 16, 'q'); D.frame(-w / 2 + 2, -6, w - 4, 12, 'q'); D.text(st[0], 0, -3, 'q', { a: 'c', sh: false });
+      g.restore();
+    }
+    if (T.i >= rows.length && t > tEnd + 20 && (t >> 4) & 1) D.text('A  NEXT RIDE', lx, ty + th - 12, 'F', { sh: false });
+  },
+  // CONTINUE?: the ticket booth of the park. Its bulb sign asks, the seconds are a ring of ten bulbs round the big number in the
+  // window (one goes dark every second, the next one flickers), and YES / NO are two tickets on the counter; Fuwarin waits
   drawContinue() {
-    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
-    D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'x');
-    D.text('CONTINUE?', 160, 84, 'x', { a: 'c', s: 2 });
-    D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-    D.text('CREDIT ' + S.cont, 160, 132, 'm', { a: 'c' });
-    [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = S.cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
+    const S = this.S, t = S.t, K = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0, g = D.g;
+    K.dim(SW, SH, '1', Math.min(12, t), PY, PY + PH);
+    const up = K.out(K.k(t, 0, 16)), by = Math.round(58 + (1 - up) * 170), bx = 92, bw = 136;
+    // the booth: a striped awning, a wooden body, the window
+    D.rect(bx + 6, by + 4, bw - 12, 108, 'e'); D.rect(bx + 6, by + 4, 2, 108, 'd'); D.rect(bx + bw - 8, by + 4, 2, 108, 'f');
+    for (let i = 0; i < 9; i++) { const x = bx + i * 16 - 4; D.rect(x, by - 8, 16, 12, i & 1 ? 'D' : 'q'); for (let k = 0; k < 4; k++) D.rect(x + 2 + k * 3, by + 4, 3 - (k & 1), 2 + (k & 1), i & 1 ? 'D' : 'q'); }
+    D.rect(bx - 4, by - 10, bw + 8, 2, 'r'); D.rect(bx - 4, by + 7, bw + 8, 1, 'f');
+    const wx = bx + 18, wy = by + 12, ww = bw - 36, wh = 66;
+    D.rect(wx - 2, wy - 2, ww + 4, wh + 4, 'm'); D.rect(wx, wy, ww, wh, '1'); K.dith(wx, wy, ww, wh, '2', 5);
+    const cx = 160, cy = wy + 33;
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, x = cx + Math.round(Math.cos(a) * 27), y = cy + Math.round(Math.sin(a) * 27);
+      const on = i < n || (i === n && (f < 0.6 || ((t >> 2) & 1)));
+      if (on) { K.disc(x, y, 3, '2'); K.disc(x, y, 2, 'n'); D.rect(x - 1, y - 1, 2, 2, 'l'); D.px(x - 1, y - 1, 'D'); } else { K.disc(x, y, 2, 'f'); D.px(x - 1, y - 1, 'e'); }
+    }
+    const late = n <= 3, ns = { s: 4, bulb: 3.6, fill: [late ? 'p' : 'l'], hi: 'D', ol: late ? 'r' : 'n' };
+    const pop = f < 0.12 ? 1 - f / 0.12 : 0;
+    K.big(String(n), cx + 1, cy - 14 - Math.round(pop * 3), Object.assign(ns, { a: 'c' }));
+    // counter, tickets
+    D.rect(bx, by + 84, bw, 6, 'F'); D.rect(bx, by + 84, bw, 1, 'E'); D.rect(bx, by + 90, bw, 1, 'f');
+    D.text('CREDIT ' + S.cont, 160, by + 98, 'm', { a: 'c', sh: 'f' });
+    [['YES', 120], ['NO', 200]].forEach(([w, x], i) => {
+      const on = cs === i, lift = on ? 3 + Math.round(Math.sin(t / 6)) : 0, tx = x - 26, ty = by + 116 - lift;
+      this.ticketCard(tx, ty, 52, 22, 14, { paper: on ? 'D' : 'E', ink: on ? 'q' : '9', ink2: on ? 's' : 'E' });
+      D.text(w, tx + 33, ty + 8, on ? 'q' : '9', { a: 'c', sh: false });
+      D.px(tx + 7, ty + 7, on ? 'q' : '9'); D.px(tx + 7, ty + 11, on ? 'q' : '9'); D.px(tx + 7, ty + 15, on ? 'q' : '9');
+      if (on && (t >> 3) & 1) D.text('>', tx - 10, ty + 8, 'm');
+    });
+    // the sign on top
+    this.bulbSign('CONTINUE?', by - 46, t, { s: 2, padX: 28, chains: true });
+    // Fuwarin, peeking round the booth
+    D.spr((t >> 4) & 1 ? 'sheet1' : 'sheet0', bx + bw - 2 + Math.round(Math.sin(t / 20) * 2), by + 40 + Math.round(Math.sin(t / 9) * 3), { flip: true });
+  },
+  // GAME OVER: the sign comes down with its bulbs still flickering and dies letter by letter; a chain with a CLOSED plate
+  // swings across the track and Fuwarin floats past, laughing
+  drawOver() {
+    const S = this.S, t = S.t, K = BBCard;
+    K.dim(SW, SH, '1', Math.min(11, t / 2), PY, PY + PH);
+    const drop = K.bounce(K.k(t, 6, 34)), sy = Math.round(70 - (1 - drop) * 120);
+    const r = K.rnd(17), deadAt = [...'GAME OVER'].map(() => 70 + (r() * 90 | 0));
+    this.bulbSign('GAME OVER', sy, t, { s: 3, padX: 34, lit: { s: 3, bulb: 2.8, fill: ['p'], hi: 's', ol: 'r' }, hot: { s: 3, bulb: 2.8, fill: ['D'], ol: 'p' },
+      dead: i => t > deadAt[i] + 30 ? (i % 4 === 1) : t > deadAt[i] ? ((t >> 1) + i) % 5 < 2 : false, bulbOff: k => t > 60 && (k * 7) % 11 < Math.min(8, (t - 60) / 20) });
+    // the chain across the track
+    if (t > 30) {
+      const k = K.out(K.k(t, 30, 50)), sw = K.swing(t - 30, 50, 50) * 5, y0 = 160, x0 = -10, x1 = Math.round(-10 + 340 * k);
+      for (let x = x0; x < x1; x += 4) { const u = (x - x0) / 340, y = y0 + Math.round(Math.sin(u * Math.PI) * (16 + sw)); D.rect(x, y - 1, 3, 3, '8'); D.px(x + 1, y, '1'); }
+      if (k >= 1) {
+        const py = y0 + 16 + Math.round(sw), a = K.swing(t - 50, 46, 60) * 0.25, g = D.g;
+        g.save(); g.translate(160, py); g.rotate(a);
+        D.rect(-1, 0, 3, 6, '8'); D.rect(-34, 6, 68, 18, '1'); D.rect(-33, 5, 68, 18, 'q'); D.frame(-31, 7, 64, 14, 'D'); D.text('CLOSED', 1, 10, 'D', { a: 'c', sh: false });
+        g.restore();
+      }
+    }
+    if (t > 80) { const x = 340 - ((t - 80) * 1.3) % 400; const gy = 138 + Math.round(Math.sin(t / 10) * 6); D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', x, gy); if ((t >> 4) & 1) D.text('HEE HEE', x + 8, gy - 12, 'x', { a: 'c', sh: '1' }); }
+    if (S.score > 0 && t > 50) D.text('SCORE ' + D.num(S.score), 160, 206, '7', { a: 'c', sh: '1' });
+  },
+  // THE END: fireworks over the wheel, the sign in full chase, Stella cheering in her cart, and the score on a ticket
+  drawTheEnd() {
+    const S = this.S, g = D.g, t = S.t, K = BBCard; D.clear('0');
+    const B = this.bg('midway'); g.drawImage(B.sky, 0, -40); this.drawFerris(g, 160, 100);
+    for (let i = 0; i < 5; i++) {
+      const per = 70 + i * 9, cyc = (t + i * 23) / per | 0, ph = (t + i * 23) % per, x = 24 + (i * 67 + cyc * 113) % 272, y = 22 + (i * 29 + cyc * 41) % 80, c = 'lpxCw'[(i + ((t + i * 23) / per | 0)) % 5];
+      if (ph < 12) { D.rect(x, y + (12 - ph) * 4, 1, 3, 'm'); continue; }
+      const k = (ph - 12) / (per - 12), rad = 4 + K.out(k) * 22; if (k > 0.85 && (t & 1)) continue;
+      for (let a = 0; a < 20; a++) { const an = a * Math.PI / 10, d = rad; D.rect(x + Math.cos(an) * d, y + Math.sin(an) * d + k * k * 10, 2, 2, k < 0.5 ? c : (a & 1 ? c : '9')); D.px(x + Math.cos(an) * d * 0.78, y + Math.sin(an) * d * 0.78 + k * k * 8, k < 0.4 ? 'D' : c); if (k < 0.5) D.px(x + Math.cos(an) * d * 0.5, y + Math.sin(an) * d * 0.5 + k * 4, 'D'); }
+      if (k < 0.15) K.disc(x, y, 3 - k * 18, 'D');
+    }
+    this.bulbSign('THE END', 26, t, { s: 4, on0: 10, padX: 36, chains: false });
+    for (let x = 0; x < SW; x++) { const y = 180; R(g, x, y - 1, 1, 1, '7'); R(g, x, y, 1, 1, '8'); if (x % 8 < 2) R(g, x, y + 1, 1, 3, 'e'); }
+    const kx = Math.min(146, -40 + t * 1.6);
+    g.save(); g.translate(kx + 16, 173); D.spr((t >> 4) & 1 ? 'lumi_cheer' : 'lumi', -15, -21); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
+    for (let i = 0; i < 4; i++) D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', 30 + i * 78 + Math.sin(t / 14 + i) * 6, 130 + Math.sin(t / 11 + i * 2) * 5, { flip: i & 1 });
+    if (t > 60) {
+      const k = K.back(K.k(t, 60, 76)), tx = Math.round(62 + (1 - k) * 260), ty = 194;
+      this.ticketCard(tx, ty, 196, 30, 48, { bg: '0' });
+      D.text('ADMIT', tx + 24, ty + 7, 'q', { a: 'c', sh: false }); D.text('ONE', tx + 24, ty + 17, 'q', { a: 'c', sh: false });
+      D.text('THANKS FOR RIDING!', tx + 122, ty + 7, 'r', { a: 'c', sh: false }); D.text('SCORE ' + D.num(S.score), tx + 122, ty + 17, 'F', { a: 'c', sh: false });
+    }
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
   drawSelect() {
@@ -1392,13 +1532,7 @@ const G = {
     else pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 18, 178 + i * 14, i === 0 ? 'x' : '7'); });
     if (S.mode === 'opening') D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
   },
-  drawTheEnd() {
-    const S = this.S, g = D.g, t = S.t; D.clear('0');
-    const B = this.bg('midway'); g.drawImage(B.sky, 0, -40); this.drawFerris(g, 160, 96);
-    for (let i = 0; i < 30; i++) { const x = (i * 41) % 320, y = 40 + (i * 23) % 100; if ((i + (t >> 3)) % 4) R(g, x, y, 2, 2, 'lmpxC'[i % 5]); }
-    D.spr((t >> 4) & 1 ? 'lumi_cheer' : 'lumi_full', 148, 148);
-    this.banner('THE END', 'm', 0); D.text('THANK YOU FOR PLAYING!', 160, 196, 'x', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 210, '7', { a: 'c' });
-  },
+
   drawEntry() {
     const S = this.S, t = S.t; D.clear('0'); this.nightBack(t);
     D.text('CONGRATULATIONS!', 160, 30, 'x', { a: 'c', s: 2 });

@@ -939,7 +939,7 @@ const G = {
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.mode === 'clear') this.drawClear();
-    if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    if (S.mode === 'gameover') this.drawOver();
     if (S.mode === 'continue') this.drawContinue();
   },
   drawAmbient(th, cam) {
@@ -1358,20 +1358,144 @@ const G = {
     D.use(prev); return (this._burst[k] = c);
   },
 
-  drawClear() {
-    const S = this.S;
-    if (S.t > 20) this.banner('STAGE CLEAR!', 'C', -30);
-    if (S.t > 140) D.text('LIFE BONUS  1000 x ' + (S.hpBonus || 0), 160, 116, '7', { a: 'c' });
-    if (S.t > 150) D.text('FIZZ BONUS', 160, 128, 'x', { a: 'c' });
-    if (S.t > 200 && this.flatN) D.text('TOWN FIZZED ' + S.townPct + '%  ' + S.townPct * 100, 160, 140, S.townPct >= 100 ? 'm' : 'C', { a: 'c' });
+
+
+  // ---- the screens between stages (こあ 2026-12-12「コンティニューやゲームオーバーやクリアの画面をいい感じにデザインされた画面に」):
+  // comic-book pages like the stage card — white panels with speed lines and fat black borders, red Ben-Day starbursts,
+  // yellow caption boxes, speech balloons and sound effects
+  // a panel's paper (speed lines aimed at cx, cy) in a fat black border; kept per size. o.tone: a halftone tint instead
+  pagePanel(x, y, w, h, cx, cy, tone) {
+    const key = [w, h, cx, cy, tone].join(','); this._pp = this._pp || {};
+    let c = this._pp[key];
+    if (!c) {
+      c = document.createElement('canvas'); c.width = w; c.height = h; const prev = D.use(c.getContext('2d'));
+      D.rect(0, 0, w, h, tone ? tone[0] : 'D');
+      if (tone) { for (let yy = 0; yy < h; yy++) for (let xx = (yy % 4 < 2 ? 0 : 2); xx < w; xx += 4) if (yy % 2 === 0) D.px(xx, yy, tone[1]); }
+      for (let i = 0; i < 64; i++) {
+        const a = i / 64 * Math.PI * 2 + (i % 3) * 0.02, r0 = Math.min(w, h) * 0.45 + (i * 37 % 30);
+        for (let r = r0; r < 300; r++) { const xx = cx + Math.cos(a) * r * 1.4, yy = cy + Math.sin(a) * r * 0.75; if (xx < 0 || yy < 0 || xx >= w || yy >= h) break; D.px(xx, yy, tone ? tone[2] : i % 4 === 0 ? '8' : 'E'); }
+      }
+      D.rect(0, 0, w, 3, '0'); D.rect(0, h - 3, w, 3, '0'); D.rect(0, 0, 3, h, '0'); D.rect(w - 3, 0, 3, h, '0');
+      D.use(prev); this._pp[key] = c;
+    }
+    D.rect(x + 4, y + 4, w, h, '0'); D.g.drawImage(c, x, y);
   },
+  caption(x, y, txt, c, bg) { const w = D.tw(txt) + 14; D.rect(x + 2, y + 2, w, 15, '0'); D.rect(x, y, w, 15, bg || 'l'); D.frame(x, y, w, 15, '0'); D.text(txt, x + 7, y + 4, c || '0', { sh: false }); return w; },
+  // a speech balloon with its tail pointing down-left (tail: 'l') or down-right ('r')
+  balloon(x, y, txt, tail, hot) {
+    const bw = D.tw(txt) + 16, h = 19;
+    D.rect(x - 1, y - 1, bw + 2, h + 2, '0'); D.rect(x, y, bw, h, hot ? 'l' : 'D'); D.rect(x + 1, y - 1, bw - 2, 1, '0');
+    const tx = tail === 'r' ? x + bw - 14 : x + 8;
+    for (let i = 0; i < 6; i++) { const d = tail === 'r' ? i : -i; D.rect(tx + d, y + h + i, 3, 1, '0'); if (i < 5) D.rect(tx + d + (tail === 'r' ? 0 : 1), y + h - 1 + i, 2, 1, hot ? 'l' : 'D'); }
+    D.text(txt, x + 8, y + 6, '0', { sh: false });
+  },
+  fat(s, c) { return c === 'red' ? { s, fill: ['s', 'p', 'p', 'p', 'q', 'q', 'r'], hi: 'D', ol: '0', ow: 2, sh: '0', sd: s, a: 'c' } : c === 'grey' ? { s, fill: ['7', '6', '8', '8', '9', '9', '2'], ol: '0', ow: 2, sh: '0', sd: s, a: 'c' } : { s, fill: ['l', 'l', 'm', 'm', 'm', 'n', 'n'], hi: 'D', ol: '0', ow: 2, sh: '0', sd: s, a: 'c' }; },
+  // STAGE CLEAR: a splash panel drops in — the red burst, STAGE CLEAR! in fat yellow letters, a KA-POW! — and under it three
+  // small panels add up the bonuses: the life left, the fizz in the can, and how much of the town got fizzed
+  drawClear() {
+    const S = this.S, t = S.t, C = BBCard, g = D.g;
+    C.dim(SW, SH, '0', Math.min(9, t / 2), OY, OY + FH);
+    if (t < 16) return;
+    const X0 = 18, X1 = 302, Y0 = 26, Y1 = 118, cx = 160, cy = 72;
+    const dy = Math.round(-(1 - C.bounce(C.k(t, 16, 34))) * 150);
+    g.save(); g.translate(0, dy);
+    this.pagePanel(X0, Y0, X1 - X0, Y1 - Y0, cx - X0, cy - Y0);
+    const bk = C.back(C.k(t, 22, 34)); if (bk > 0.02) g.drawImage(this.cardBurst(Math.round(Math.min(1, bk * 0.86) * 20) / 20), 0, 0, 260, 110, cx - 130, cy - 55, 260, 110);
+    C.big('STAGE CLEAR!', cx, cy - 10, Object.assign(this.fat(2), { fx: i => { const k = C.k(t, 30 + i * 2, 40 + i * 2); return k <= 0 ? { hide: 1 } : { dy: -(C.back(k) - 1) * 10 - (1 - k) * 8 }; } }));
+    if (t > 50) { const k = C.back(C.k(t, 50, 60)); C.big('KA-POW!', X1 - 10, Y0 + 8 - (1 - k) * 6, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'r', fx: i => ({ dy: Math.round(Math.sin(t / 5 + i) * 1.5) }) }); }
+    if (t > 40) { const k = C.out(C.k(t, 40, 50)); this.caption(X0 - 6, Y0 - 8 + Math.round((k - 1) * 20), this.def().name); }
+    if (t > 56) { g.save(); g.beginPath(); g.rect(X0 + 3, Y0 + 3, X1 - X0 - 6, Y1 - Y0 - 6); g.clip(); D.spr((t >> 3) & 1 ? 'pip_cheer' : 'pip_stand', X0 + 12, Y1 - 36 + Math.round((1 - C.back(C.k(t, 56, 66))) * 30), { s: 2 }); g.restore(); }
+    g.restore();
+    // the three bonus panels
+    const pw = 92, py = 128, ph = 72;
+    const box = (i, a, head, draw) => {
+      if (t < a) return; const k = C.back(C.k(t, a, a + 10)), x = 18 + i * (pw + 4), y = py + Math.round((1 - k) * 120);
+      this.pagePanel(x, y, pw, ph, pw >> 1, ph >> 1);
+      D.rect(x + 3, y + 3, pw - 6, 13, 'l'); D.rect(x + 3, y + 16, pw - 6, 1, '0'); D.text(head, x + pw / 2, y + 6, '0', { a: 'c', sh: false });
+      draw(x, y);
+    };
+    box(0, 120, 'LIFE BONUS', (x, y) => {
+      const n = S.hpBonus || 0, left = S.hp || 0; for (let i = 0; i < n + left; i++) D.spr(i < n ? 'heart' : 'heart', x + 8 + (i % 7) * 11, y + 22 + ((i / 7) | 0) * 10, i < n ? {} : { a: 0.35 });
+      C.big(String(n * 1000), x + pw / 2, y + 48, { s: 1, fill: ['q'], ol: 'D', a: 'c' });
+    });
+    box(1, 150, 'FIZZ BONUS', (x, y) => {
+      D.spr(S.t > 150 && S.fz >= 20 ? 'can_hot' : 'can', x + 12, y + 26, { s: 2 });
+      const f = Math.min(1, (S.fz || 0) / 100); D.rect(x + 30, y + 30, 52, 8, '0'); D.rect(x + 31, y + 31, Math.round(50 * f), 6, 'C'); for (let i = 0; i < 4; i++) D.px(x + 34 + i * 12, y + 28 - ((t + i * 7) % 8), 'x');
+      D.text('FIZZ', x + 56, y + 44, '0', { a: 'c', sh: false });
+    });
+    box(2, 200, 'TOWN FIZZED', (x, y) => {
+      const p = this.flatN ? (S.townPct || 0) : null;
+      if (p == null) { D.text('---', x + pw / 2, y + 34, '9', { a: 'c', sh: false }); return; }
+      C.big(p + '%', x + pw / 2, y + 24, Object.assign(this.fat(2, p >= 100 ? 'y' : 'red'), { sd: 1 }));
+      D.text('+' + p * 100, x + pw / 2, y + 52, '0', { a: 'c', sh: false });
+      if (p >= 100 && t > 214) { const k = C.k(t, 214, 220), sc = 1 + (1 - k) * 1.3; g.save(); g.translate(x + pw / 2, y + ph - 6); g.rotate(-0.15); g.scale(sc, sc); D.rect(-34, -7, 68, 13, 'q'); D.frame(-34, -7, 68, 13, '0'); D.text('PERFECT!', 0, -4, 'l', { a: 'c', sh: '0' }); g.restore(); }
+    });
+  },
+  // CONTINUE?: a dark halftone panel — Pip is seeing stars — with TO BE CONTINUED...? in a caption and the count in the red
+  // burst, shrinking a little every second; YES! / NO... are two speech balloons
   drawContinue() {
-    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
-    D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'C');
-    D.text('CONTINUE?', 160, 84, 'C', { a: 'c', s: 2 });
-    D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-    D.text('CREDIT ' + S.cont, 160, 132, 'x', { a: 'c' });
-    [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = (S.cs || 0) === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
+    const S = this.S, t = S.t, C = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0, g = D.g;
+    C.dim(SW, SH, '0', Math.min(10, t / 2), OY, OY + FH);
+    const X0 = 30, X1 = 290, Y0 = 32, Y1 = 186, dy = Math.round(-(1 - C.bounce(C.k(t, 0, 18))) * 180);
+    g.save(); g.translate(0, dy);
+    this.pagePanel(X0, Y0, X1 - X0, Y1 - Y0, 190 - X0, 92 - Y0, ['2', '3', '1']);
+    // the burst with the count
+    const pulse = f < 0.12 ? 1 + (1 - f / 0.12) * 0.15 : 1, bk = C.back(C.k(t, 6, 18)) * (0.55 + 0.04 * n) * pulse;
+    if (bk > 0.02) g.drawImage(this.cardBurst(Math.round(Math.min(1.2, bk) * 20) / 20), 0, 0, 260, 110, 190 - 130, 86 - 55, 260, 110);
+    C.big(String(n), 190, 86 - 17, Object.assign(this.fat(5, n <= 3 ? 'grey' : 'y'), { sd: 3 }));
+    // Pip, dazed, with stars going round
+    g.save(); g.beginPath(); g.rect(X0 + 3, Y0 + 3, X1 - X0 - 6, Y1 - Y0 - 6); g.clip();
+    D.spr('pip_hurt', X0 + 16, Y1 - 50, { s: 2 });
+    for (let i = 0; i < 3; i++) { const a = t / 10 + i * 2.1, x = X0 + 32 + Math.cos(a) * 14, y = Y1 - 54 + Math.sin(a) * 4; C.spark(x, y, 2, 'l', 'm'); }
+    g.restore();
+    this.caption(X0 - 8, Y0 - 9, 'TO BE CONTINUED...?');
+    this.caption(X1 - 70, Y1 - 10, 'CREDIT ' + S.cont, '0', 'D');
+    // the balloons
+    [['YES!', X0 + 64, 'l'], ['NO...', X0 + 140, 'l']].forEach(([w, x, tl], i) => {
+      const on = cs === i, y = Y1 - 56 - (on ? 2 + Math.round(Math.sin(t / 5)) : 0);
+      this.balloon(x, y, w, tl, on);
+      if (on && (t >> 3) & 1) D.text('>', x - 10, y + 6, 'l', { sh: '0' });
+    });
+    g.restore();
+  },
+  // GAME OVER: the last panel — grey halftone, the can knocked over and its fizz running out in a puddle, GAME OVER in fat grey
+  // letters and FIZZLED OUT... in the caption
+  drawOver() {
+    const S = this.S, t = S.t, C = BBCard, g = D.g;
+    C.dim(SW, SH, '0', Math.min(12, t / 2), OY, OY + FH);
+    const X0 = 40, X1 = 280, Y0 = 50, Y1 = 176, dy = Math.round(-(1 - C.bounce(C.k(t, 4, 24))) * 180);
+    g.save(); g.translate(0, dy);
+    this.pagePanel(X0, Y0, X1 - X0, Y1 - Y0, 160 - X0, 90 - Y0, ['E', '8', '8']);
+    g.save(); g.beginPath(); g.rect(X0 + 3, Y0 + 3, X1 - X0 - 6, Y1 - Y0 - 6); g.clip();
+    // the can, rolling to a stop on its side, the last bubbles leaking into a puddle
+    const rk = C.out(C.k(t, 20, 60)), cx = X0 + 40 + rk * 60, cy = Y1 - 26;
+    const pw = Math.round(C.k(t, 40, 160) * 60); if (pw > 0) { D.rect(cx + 8, cy + 8, pw, 3, 'y'); D.rect(cx + 10, cy + 8, pw - 4, 1, 'x'); }
+    g.save(); g.translate(cx + 8, cy); g.rotate(Math.PI / 2 + (1 - rk) * 3); g.scale(2, 2); D.spr('can', -2.5, -4); g.restore();
+    for (let i = 0; i < 4; i++) { const ph = (t + i * 13) % 50; if (t > 40 && ph < 30) D.px(cx + 18 + i * 3, cy + 4 - ph * 0.4, ph < 15 ? 'x' : '9'); }
+    D.spr('pip_hurt', X1 - 64, Y1 - 50, { s: 2, tint: '9' });
+    g.restore();
+    if (t > 16) C.big('GAME OVER', 160, Y0 + 26, Object.assign(this.fat(3, 'grey'), { fx: i => { const k = C.k(t, 16 + i * 3, 26 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(C.back(k) - 1) * 10 - (1 - k) * 8 }; } }));
+    if (t > 50) this.caption(X0 - 8, Y0 - 9, 'FIZZLED OUT...');
+    if (t > 70) { const k = C.back(C.k(t, 70, 80)); C.big('PSSSH...', X0 + 96, Y1 - 46 - (1 - k) * 6, { s: 1, ital: 2, fill: ['7', '6', '8'], ol: '0' }); }
+    g.restore();
+    if (S.score > 0 && t > 60) D.text('SCORE ' + D.num(S.score), 160, 196, '7', { a: 'c', sh: '0' });
+  },
+  // THE END: the back cover — a sunburst of halftone rays, THE END in the burst, Pip with a can held high, and the score
+  // in a caption box
+  drawTheEnd() {
+    const S = this.S, t = S.t, C = BBCard, g = D.g;
+    D.clear('C');
+    for (let i = 0; i < 16; i++) { const a0 = i * Math.PI / 8 + t * 0.004, a1 = a0 + Math.PI / 16; g.fillStyle = BB.PAL.B; g.beginPath(); g.moveTo(160, 100); g.lineTo(160 + Math.cos(a0) * 400, 100 + Math.sin(a0) * 400); g.lineTo(160 + Math.cos(a1) * 400, 100 + Math.sin(a1) * 400); g.closePath(); g.fill(); }
+    for (let y = 0; y < 240; y += 6) for (let x = (y % 12 ? 3 : 0); x < 320; x += 6) { const d = Math.hypot(x - 160, y - 100); if (d > 130) D.rect(x, y, d > 170 ? 2 : 1, d > 170 ? 2 : 1, 'h'); }
+    D.rect(0, 0, 320, 5, '0'); D.rect(0, 235, 320, 5, '0'); D.rect(0, 0, 5, 240, '0'); D.rect(315, 0, 5, 240, '0');
+    const bk = C.back(C.k(t, 6, 20)); if (bk > 0.02) g.drawImage(this.cardBurst(Math.round(Math.min(1, bk) * 20) / 20), 0, 0, 260, 110, 30, 18, 260, 110);
+    C.big('THE END', 160, 58, Object.assign(this.fat(4), { fx: i => { const k = C.k(t, 18 + i * 3, 28 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(C.back(k) - 1) * 10 - (1 - k) * 8 }; } }));
+    const hop = Math.abs(Math.sin(t / 10)) * 6;
+    D.spr('pip_cheer', 132, 136 - hop, { s: 3 }); D.spr('can_hot', 176, 128 - hop, { s: 3 });
+    for (let i = 0; i < 8; i++) { const ph = (t * 1.5 + i * 11) % 60; D.rect(184 + Math.sin(ph / 6 + i) * 6, 126 - hop - ph, 2, 2, ph < 30 ? 'D' : 'x'); }
+    if (t > 40) { const k = C.out(C.k(t, 40, 50)); this.caption(16, 12 + Math.round((k - 1) * 20), 'THANK YOU FOR PLAYING!'); }
+    if (t > 50) { const w = D.tw('SCORE ' + D.num(S.score)) + 14; this.caption(304 - w, 210, 'SCORE ' + D.num(S.score)); }
+    if (t > 60) { const k = C.back(C.k(t, 60, 70)); C.big('FIZZ!', 300, 26 - (1 - k) * 6, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'r', fx: i => ({ dy: Math.round(Math.sin(t / 5 + i) * 1.5) }) }); }
   },
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0'); this.bubblesBg(t);
@@ -1420,12 +1544,7 @@ const G = {
       D.spr('boom2', cx - 18, 66, { s: 4 });
     }
   },
-  drawTheEnd() {
-    const S = this.S, t = S.t; D.clear('0'); this.bubblesBg(t);
-    D.spr('pip_cheer', 144, 70, { s: 2 }); D.spr('can_hot', 164, 62, { s: 2 });
-    this.banner('THE END', 'C', 20);
-    D.text('THANK YOU FOR PLAYING!', 160, 170, 'x', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 186, '7', { a: 'c' });
-  },
+
   drawAttract() {
     const S = this.S, t = S.t;
     D.clear('0'); this.bubblesBg(t);

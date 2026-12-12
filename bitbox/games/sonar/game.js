@@ -802,9 +802,9 @@ const G = {
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(BOSSNAME[this.def().boss] + ' APPROACHING', 160, 126, 'p', { a: 'c' }); }
-    if (S.mode === 'clear') { if (S.t > 30) this.banner('STAGE CLEAR!', 'm', -16); if (S.t > 140) D.text('AIR BONUS  ' + D.num(Math.ceil(S.air / AIR_T * 100), 3) + '%', 160, 132, 'x', { a: 'c' }); }
+    if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
-    else if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    else if (S.mode === 'gameover') this.drawOver();
     if (S.mode === 'continue') this.drawContinue();
   },
   // the sea, the cave, everyone in it, then the dark over it all, then what shines through the dark
@@ -1219,19 +1219,135 @@ const G = {
     if (tu.ok) D.text('OK!', 160, y + h + 6, 'm', { a: 'c', s: 2 });
     else if (TUT[tu.i].n > 1) D.text(tu.cnt + ' / ' + TUT[tu.i].n, 160, y + h + 4, '8', { a: 'c' });
   },
-  drawContinue() {
-    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
-    D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'x');
-    D.text('CONTINUE?', 160, 84, 'x', { a: 'c', s: 2 });
-    D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-    D.text('CREDIT ' + S.cont, 160, 132, 'y', { a: 'c' });
-    const cs = S.cs || 0;
-    [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
+
+
+  // ---- the screens between dives (こあ 2026-12-12「コンティニューやゲームオーバーやクリアの画面をいい感じにデザインされた画面に」):
+  // all on the sonar console of the stage card — riveted steel, a dark scanlined glass, green phosphor, aqua type
+  // the console frame (riveted steel round dark glass); o.alarm turns its rim red and flashing
+  consoleFrame(X0, Y0, X1, Y1, o) {
+    o = o || {}; const a = o.alarm, fl = a && (o.t >> 4) & 1;
+    D.rect(X0 + 3, Y0 + 3, X1 - X0, Y1 - Y0, '0');
+    D.rect(X0, Y0, X1 - X0, Y1 - Y0, '9'); D.rect(X0, Y0, X1 - X0, 1, '8'); D.rect(X0, Y1 - 1, X1 - X0, 1, '2'); D.rect(X0 + 1, Y0 + 1, 1, Y1 - Y0 - 2, '8');
+    if (a) for (let x = X0 + 10; x < X1 - 10; x += 8) { D.rect(x, Y0 + 1, 4, 2, fl ? 'p' : 'q'); D.rect(x + 4, Y1 - 3, 4, 2, fl ? 'p' : 'q'); }
+    for (const x of [X0 + 4, X1 - 5]) for (let y = Y0 + 5; y < Y1 - 3; y += 12) { D.rect(x - 1, y - 1, 3, 3, '2'); D.px(x - 1, y - 1, '8'); }
+    D.rect(X0 + 9, Y0 + 5, X1 - X0 - 18, Y1 - Y0 - 10, '0'); D.frame(X0 + 8, Y0 + 4, X1 - X0 - 16, Y1 - Y0 - 8, a ? (fl ? 'q' : 'r') : '2');
+    for (let y = Y0 + 6; y < Y1 - 6; y += 2) D.rect(X0 + 9, y, X1 - X0 - 18, 1, '1');
   },
+  // the console opening (a bright line that grows, then the screen unfolds from it): returns false while it is still a line
+  consoleOpen(t, t0, X0, Y0, X1, Y1) {
+    const K = BBCard, on = K.out(K.k(t, t0, t0 + 14)), cy = (Y0 + Y1) >> 1, hh = Math.round((Y1 - Y0) / 2 * on);
+    if (t < t0) return false;
+    if (hh < 2) { const hw = Math.round((X1 - X0) / 2 * K.k(t, t0, t0 + 6)); D.rect(160 - hw, cy - 1, hw * 2, 2, 'B'); return false; }
+    D.g.save(); D.g.beginPath(); D.g.rect(X0 - 2, cy - hh, X1 - X0 + 8, hh * 2 + 4); D.g.clip(); return true;
+  },
+  // STAGE CLEAR: the console reports in — the scope sweeps round the sub at the centre, STAGE CLEAR types out, the air left in
+  // the tank drains into the score on a gauge, then the next area's name comes up
+  drawClear() {
+    const S = this.S, t = S.t, K = BBCard, def = this.def();
+    if (S.tut) { if (t > 30) this.banner('STAGE CLEAR!', 'm', -16); return; }
+    const X0 = 12, X1 = 308, Y0 = 58, Y1 = 174, cy = (Y0 + Y1) >> 1;
+    if (!this.consoleOpen(t, 30, X0, Y0, X1, Y1)) return;
+    this.consoleFrame(X0, Y0, X1, Y1);
+    // the scope: rings, the sweep, the sub at its centre and the contacts it has cleared, crossed out
+    const sx = X0 + 50, R = 38, ang = t * 0.11;
+    K.disc(sx, cy, R, 'k'); K.ring(sx, cy, R, 'i'); K.ring(sx, cy, R + 1, '2'); K.ring(sx, cy, 27, 'j'); K.ring(sx, cy, 14, 'j');
+    D.rect(sx - R + 2, cy, R * 2 - 3, 1, 'j'); D.rect(sx, cy - R + 2, 1, R * 2 - 3, 'j');
+    for (let k = 9; k >= 0; k--) { const a = ang - k * 0.07, c = k === 0 ? 'B' : k < 3 ? 'C' : k < 6 ? 'i' : 'j'; for (let r = 2; r < R - 1; r++) D.px(sx + Math.cos(a) * r, cy + Math.sin(a) * r, c); }
+    const rr = K.rnd(S.stage * 131 + 7);
+    for (let i = 0; i < 6; i++) { const a = rr() * Math.PI * 2, r = 12 + rr() * (R - 16), bx = Math.round(sx + Math.cos(a) * r), by = Math.round(cy + Math.sin(a) * r); D.px(bx - 1, by - 1, 'i'); D.px(bx + 1, by + 1, 'i'); D.px(bx + 1, by - 1, 'i'); D.px(bx - 1, by + 1, 'i'); D.px(bx, by, 'C'); }
+    D.rect(sx - 3, cy - 1, 7, 3, 'B'); D.rect(sx - 1, cy - 2, 3, 1, 'B'); D.px(sx + 4, cy, (t >> 3) & 1 ? 'D' : 'C');
+    D.text('SONAR', sx, Y1 - 13, 'i', { a: 'c', sh: false });
+    const tx = X0 + 98, tr = X1 - 14;
+    const head = 'STAGE CLEAR', n = Math.floor(K.clamp((t - 42) / 3, 0, head.length)), sty = { s: 2, fill: ['D', 'B', 'x', 'x', 'y', 'y', 'z'], ol: 'A', sh: '1', sd: 1 };
+    K.big(head, tx + 2, Y0 + 13, Object.assign(sty, { fx: i => i >= n ? { hide: 1 } : null }));
+    if (n < head.length) D.rect(tx + 2 + n * 16, Y0 + 13, 13, 14, 'x');
+    if (t > 80) D.text(K.type('> ' + def.name + ' SECURED', t - 80, 1), tx + 4, Y0 + 36, 'B', { sh: false });
+    // the air gauge draining into the score
+    if (t > 120) {
+      const gy = Y0 + 56, gx = tx + 4, gw = tr - gx, f = Math.max(0, S.air / AIR_T), pts = Math.floor((S.airPts || 0) / 2) * 100;
+      D.text('AIR', gx, gy, 'y', { sh: false }); D.text(D.num(Math.ceil(f * 100), 3) + '%', tr, gy, 'x', { a: 'r', sh: false });
+      D.rect(gx, gy + 10, gw, 6, 'A'); D.frame(gx - 1, gy + 9, gw + 2, 8, '2'); D.rect(gx, gy + 10, Math.round(gw * f), 6, f < 0.25 ? 'p' : 'y'); D.rect(gx, gy + 10, Math.round(gw * f), 1, f < 0.25 ? 's' : 'x');
+      for (let i = 1; i < 10; i++) D.rect(gx + Math.round(gw * i / 10), gy + 15, 1, 2, '2');
+      if (S.t > 200 && S.air > 0) for (let i = 0; i < 3; i++) { const ph = (t * 2 + i * 9) % 26; D.px(gx + Math.round(gw * f) - 2 + (i - 1) * 3, gy + 8 - ph, 'x'); }
+      D.text('AIR BONUS', gx, gy + 24, 'y', { sh: false }); D.text('+' + pts, tr, gy + 24, pts ? 'D' : '9', { a: 'r', sh: false });
+    }
+    if (S.clearT) {
+      const last = S.stage === STAGES.length - 1, nxt = last ? 'SURFACE' : STAGES[S.stage + 1].name, msg = '> NEXT: ' + nxt;
+      D.text(K.type(msg, t - S.clearT, 1.2), tx + 4, Y1 - 15, (t >> 3) & 1 || t - S.clearT < 30 ? 'm' : 'n', { sh: false });
+    }
+    D.g.restore();
+  },
+  // CONTINUE?: the console in alarm — the rim strobes red, a ring of ten oxygen cells round the big count drains one a second,
+  // and YES / NO are two lit console keys
+  drawContinue() {
+    const S = this.S, t = S.t, K = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0;
+    K.dim(SW, SH, '0', Math.min(10, t / 2), OY, OY + PH);
+    const X0 = 40, X1 = 280, Y0 = 46, Y1 = 196;
+    if (!this.consoleOpen(t, 0, X0, Y0, X1, Y1)) return;
+    this.consoleFrame(X0, Y0, X1, Y1, { alarm: 1, t });
+    if ((t >> 4) & 1) D.text('! HULL BREACH !', 160, Y0 + 9, 'p', { a: 'c', sh: false }); else D.text('! HULL BREACH !', 160, Y0 + 9, 'q', { a: 'c', sh: false });
+    K.big('CONTINUE?', 160, Y0 + 20, { s: 2, fill: ['D', 'B', 'x', 'x', 'y', 'y', 'z'], ol: 'A', sh: '1', sd: 1, a: 'c' });
+    // the oxygen ring
+    const cx = 160, cyy = Y0 + 74, late = n <= 3;
+    for (let i = 0; i < 10; i++) {
+      const a0 = -Math.PI / 2 + i * Math.PI / 5 + 0.06, a1 = a0 + Math.PI / 5 - 0.12, on = i < n || (i === n && ((t >> 2) & 1) && f < 0.8);
+      const c = on ? (late ? 'p' : 'C') : '2';
+      for (let a = a0; a < a1; a += 0.03) for (let r = 27; r < 33; r++) D.px(cx + Math.cos(a) * r, cyy + Math.sin(a) * r, c);
+    }
+    K.ring(cx, cyy, 25, 'j'); K.ring(cx, cyy, 35, 'j');
+    const pop = f < 0.1 ? 1 - f / 0.1 : 0;
+    K.big(String(n), cx, cyy - 14 - Math.round(pop * 3), { s: 4, fill: late ? ['D', 's', 'p', 'p', 'q', 'q', 'r'] : ['D', 'B', 'B', 'C', 'C', 'i', 'i'], ol: late ? 'r' : 'k', sh: '1', sd: 1, a: 'c' });
+    D.text('O2', cx - 62, cyy - 3, late ? 'p' : 'C', { a: 'c', sh: false });
+    D.text('CREDIT ' + S.cont, cx + 80, cyy - 3, 'x', { a: 'c', sh: false });
+    // the keys
+    [['YES', 120], ['NO', 200]].forEach(([w, x], i) => {
+      const on = cs === i, ky = Y1 - 30 + (on ? 1 : 0), kw = 50;
+      D.rect(x - kw / 2, Y1 - 30 + 3, kw, 18, '1');
+      D.rect(x - kw / 2, ky, kw, 18, on ? 'C' : '9'); D.rect(x - kw / 2, ky, kw, 1, on ? 'B' : '8'); D.rect(x - kw / 2 + 2, ky + 2, kw - 4, 14, on ? (((t >> 3) & 1) ? 'B' : 'C') : '2');
+      D.text(w, x, ky + 6, on ? 'k' : '8', { a: 'c', sh: false });
+    });
+  },
+  // GAME OVER: the console screen fills with static, the sub's echo is lost — SIGNAL LOST over a flat line — then GAME OVER
+  drawOver() {
+    const S = this.S, t = S.t, K = BBCard;
+    K.dim(SW, SH, '0', Math.min(10, t / 3), OY, OY + PH);
+    const X0 = 24, X1 = 296, Y0 = 60, Y1 = 176, cy = (Y0 + Y1) >> 1;
+    if (!this.consoleOpen(t, 6, X0, Y0, X1, Y1)) return;
+    this.consoleFrame(X0, Y0, X1, Y1);
+    const r = K.rnd(t * 7 + 1), noise = 1 - K.k(t, 24, 70);
+    if (noise > 0) for (let i = 0; i < 900 * noise; i++) { const x = X0 + 9 + r() * (X1 - X0 - 18), y = Y0 + 5 + r() * (Y1 - Y0 - 10); D.px(x, y, r() < 0.5 ? '9' : r() < 0.5 ? '8' : 'C'); }
+    if (noise > 0.3) for (let i = 0; i < 3; i++) D.rect(X0 + 9, Y0 + 5 + ((t * 5 + i * 31) % (Y1 - Y0 - 12)), X1 - X0 - 18, 2, '8');
+    if (t < 50) return D.g.restore();
+    // the echo trace, running flat
+    const lx = X0 + 16, lw = X1 - X0 - 32, ly = Y1 - 26, head = Math.min(lw, (t - 50) * 3);
+    for (let x = 0; x < head; x++) { const live = x < 40, y = ly + (live ? Math.round(Math.sin(x * 0.9) * (40 - x) / 4) : 0); D.px(lx + x, y, x > head - 6 ? 'B' : 'i'); }
+    if ((t >> 4) & 1 || t > 130) D.text('SIGNAL LOST', 160, Y0 + 12, 'p', { a: 'c', sh: false });
+    if (t > 70) {
+      const n = Math.floor(K.clamp((t - 70) / 4, 0, 9));
+      K.big('GAME OVER', 160, Y0 + 28, { s: 3, sp: -1, fill: ['D', 's', 'p', 'p', 'q', 'q', 'r'], ol: 'f', sh: '1', sd: 1, a: 'c', fx: i => i >= n ? { hide: 1 } : null });
+    }
+    if (t > 120 && S.score > 0) D.text('SCORE ' + D.num(S.score), 160, Y0 + 60, 'x', { a: 'c', sh: false });
+    D.g.restore();
+  },
+  // THE END: up from the deep at dawn — the sub breaks the surface in a burst of spray under a rising sun and gulls
   drawTheEnd() {
-    const S = this.S; D.rect(0, 0, SW, SH, '0');
-    for (let i = 0; i < 50; i++) { const x = (i * 97 + 13) % 320, y = ((i * 61 + 7) + S.t * 0.3) % 240; D.px(x, 240 - y, i % 3 ? '3' : '5'); }
-    D.spr('sub0', 148, 60, { s: 2 }); this.banner('THE END', 'x', 20); D.text('THANK YOU FOR PLAYING!', 160, 166, 'y', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 182, '7', { a: 'c' });
+    const S = this.S, t = S.t, K = BBCard, g = D.g;
+    const bands = ['H', 'u', 't', 'o', 'n', 'm'], hz = 124;
+    for (let i = 0; i < bands.length; i++) { const y0 = Math.round(i * hz / bands.length), y1 = Math.round((i + 1) * hz / bands.length); D.rect(0, y0, SW, y1 - y0, bands[i]); if (i) K.dith(0, y0 - 3, SW, 3, bands[i], 8); }
+    const sy = hz - Math.round(K.out(K.k(t, 0, 120)) * 26);
+    K.disc(160, sy, 30, 'l'); K.disc(160, sy, 26, 'D');
+    for (let i = 0; i < 12; i++) { const a = Math.PI + i * Math.PI / 11 + t * 0.002; for (let r = 36; r < 120; r += 3) if ((r + i) % 6 < 3) D.px(160 + Math.cos(a) * r, sy + Math.sin(a) * r * 0.8, 'm'); }
+    D.rect(0, hz, SW, SH - hz, 'z'); K.dith(0, hz + 30, SW, 40, 'A', 8); D.rect(0, hz + 70, SW, SH - hz - 70, 'A');
+    for (let y = hz + 2; y < SH; y += 6) for (let x = ((y * 7 + t) >> 1) % 24 - 24; x < SW; x += 24) D.rect(x, y, 10, 1, y < hz + 30 ? 'x' : 'y');
+    for (let x = 130; x < 190; x += 2) D.px(x + ((t >> 2) & 1), hz + 4 + (x % 5), 'l');   // the sun's road on the water
+    // the sub, breaching
+    const k = K.k(t, 20, 70), by = Math.round(hz + 24 - K.out(k) * 34 + (k >= 1 ? Math.sin(t / 18) * 2 : 0));
+    D.spr('sub0', 132, by - 10, { s: 3 });
+    D.rect(120, hz, 80, 3, 'x'); D.rect(124, hz + 3, 72, 2, 'y');
+    if (t > 40) for (let i = 0; i < 14; i++) { const ph = (t - 40 + i * 7) % 50, x = 160 + (i - 7) * 6 + (i - 7) * ph * 0.3, y = hz - ph * 1.2 + ph * ph * 0.03; if (y < hz) D.rect(x, y, 2, 2, ph < 20 ? 'D' : 'x'); }
+    for (let i = 0; i < 4; i++) { const x = (i * 83 + t * (0.6 + i * 0.1)) % 360 - 20, y = 30 + i * 11 + Math.sin(t / 12 + i) * 3, w = (t >> 3) + i & 1; D.px(x, y, '1'); D.px(x - 1, y - w, '1'); D.px(x - 2, y - w, '1'); D.px(x + 1, y - w, '1'); D.px(x + 2, y - w, '1'); }
+    K.big('THE END', 160, 150, { s: 3, sp: -1, fill: ['D', 'B', 'x', 'x', 'y', 'y', 'z'], ol: 'A', ol2: 'D', sh: '1', sd: 2, a: 'c', fx: i => { const kk = K.k(t, 50 + i * 4, 62 + i * 4); return kk <= 0 ? { hide: 1 } : { dy: (1 - K.out(kk)) * 12 }; } });
+    if (t > 90) { D.text('THANK YOU FOR PLAYING!', 160, 188, 'D', { a: 'c', sh: 'A' }); D.text('SCORE ' + D.num(S.score), 160, 202, 'l', { a: 'c', sh: 'A' }); }
   },
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');

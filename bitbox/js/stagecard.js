@@ -8,6 +8,7 @@
 'use strict';
 const { PAL, RGB, FONT, D } = BB;
 const GC = new Map();   // style key + letter -> canvas
+const PATS = new Map(); // colour + level + phase -> a 4×4 dither pattern
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 const C = {
@@ -99,18 +100,23 @@ const C = {
     return w;
   },
 
-  // ordered dither of a colour over a box: lv 0 (nothing) .. 16 (solid). ph shifts the pattern
+  // ordered dither of a colour over a box: lv 0 (nothing) .. 16 (solid). ph shifts the pattern. Drawn with a cached 4×4
+  // pattern (one fill per call, not one per pixel: the screens between stages hold a dim for seconds — bitbox-spec §3)
+  pat(c, lv, ph) {
+    const key = c + lv + '|' + (ph & 3); let p = PATS.get(key); if (p) return p;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 4; const x = cv.getContext('2d'); x.fillStyle = PAL[c] || c;
+    for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) if (BAYER[yy * 4 + ((xx + ph) & 3)] < lv) x.fillRect(xx, yy, 1, 1);
+    p = D.g.createPattern(cv, 'repeat'); PATS.set(key, p); return p;
+  },
   dith(x, y, w, h, c, lv, ph) {
     lv = Math.round(lv); if (lv <= 0) return; if (lv >= 16) { D.rect(x, y, w, h, c); return; }
-    const g = D.g; g.fillStyle = PAL[c] || c; x = Math.round(x); y = Math.round(y);
-    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (BAYER[((y + yy) & 3) * 4 + ((x + xx + (ph || 0)) & 3)] < lv) g.fillRect(x + xx, y + yy, 1, 1);
+    const g = D.g; g.fillStyle = C.pat(c, lv, ph || 0); g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   },
-  // a whole-screen fade toward a colour, in rows of dither (cheap: rows are drawn as runs)
+  // a whole-screen fade toward a colour, in dither
   dim(w, h, c, lv, y0, y1) {
     lv = Math.round(lv); if (lv <= 0) return; y0 = y0 || 0; y1 = y1 == null ? h : y1;
     if (lv >= 16) { D.rect(0, y0, w, y1 - y0, c); return; }
-    const g = D.g; g.fillStyle = PAL[c] || c;
-    for (let y = y0; y < y1; y++) for (let q = 0; q < 4; q++) if (BAYER[(y & 3) * 4 + q] < lv) for (let x = q; x < w; x += 4) g.fillRect(x, y, 1, 1);
+    const g = D.g; g.fillStyle = C.pat(c, lv, 0); g.fillRect(0, y0, w, y1 - y0);
   },
   // pixel circle outline / filled disc
   ring(cx, cy, r, c) {

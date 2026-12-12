@@ -807,19 +807,11 @@ const G = {
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.mode === 'clear' && S.tut) { if (S.t > 30) this.banner('TUTORIAL CLEAR!', 'm', -16); if (S.t > 90) D.text('NOW PICK A MODE AND PLAY!', 160, 136, '7', { a: 'c' }); }
-    else if (S.mode === 'clear') { if (S.t > 30) this.banner('STAGE CLEAR!', 'm', -16); if (S.t > 150) D.text('BONUS ' + D.num(S.bonus, 4), 160, 136, '7', { a: 'c' }); }
+    else if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'bintro' || S.mode === 'bend') this.drawBonusTitle();
-    if (S.mode === 'gameover' && S.fin) { D.rect(0, 0, 320, 240, '0'); for (let i = 0; i < 60; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 240; if (((S.t >> 4) + i) % 7) D.px(x, y, i % 3 ? '3' : '5'); } D.spr('moon', 128, 40, { s: 4 }); D.spr((S.t >> 4) & 1 ? 'py_cheer' : 'py_stand', 144, 116, { s: 2 }); this.banner('THE END', 'm', 54); D.text('THANK YOU FOR PLAYING!', 160, 196, 'x', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 212, '7', { a: 'c' }); }
-    else if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
-    if (S.mode === 'continue') {
-      const n = Math.max(0, 9 - Math.floor(S.t / 60));
-      D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'm');
-      D.text('CONTINUE?', 160, 84, 'm', { a: 'c', s: 2 });
-      D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-      D.text('CREDIT ' + S.cont, 160, 132, 'x', { a: 'c' });
-      const cs = S.cs || 0;
-      [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
-    }
+    if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
+    else if (S.mode === 'gameover') this.drawOver();
+    if (S.mode === 'continue') this.drawContinue();
   },
   drawDynTiles(th) {
     const S = this.S, L = this.L, g = D.g;
@@ -987,6 +979,149 @@ const G = {
       if (ja) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + JA.round : JA.quotes[S.stage % JA.quotes.length]; this.jtext(C.type(q, t - 50, 0.5), 160, by + 4, 'p', { a: 'c' }); if (t > 90) this.jtext(JA.sig, 312, by + 22, '8', { a: 'r' }); }
       else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage % QUOTES.length]; D.text(C.type(q, t - 50, 0.8), 160, by + 6, 'p', { a: 'c' }); if (t > 96) D.text('- MOCHI KING', 312, by + 18, '8', { a: 'r' }); }
     }
+  },
+  // ---- the screens between stages (こあ 2026-12-12「コンティニューやゲームオーバーやクリアの画面をいい感じにデザインされた画面に」):
+  // built from the stage card's jungle pieces — a plank board in a bamboo frame on two vines, name planks on ropes
+  // a vine from the top of the playfield down to (x, y), leaning from x0 at the top; leaves every few pixels
+  vine(x0, x, y) {
+    for (let yy = OY; yy < y; yy++) { const xx = Math.round(x0 + (x - x0) * (yy - OY) / Math.max(1, y - OY)); D.rect(xx, yy, 2, 1, (yy >> 2) & 1 ? 'i' : 'h'); if (yy % 11 === 0) { D.rect(xx + 2, yy - 1, 4, 2, 'g'); D.px(xx + 5, yy - 2, 'h'); } if (yy % 11 === 6) { D.rect(xx - 4, yy, 4, 2, 'h'); D.px(xx - 5, yy + 1, 'g'); } }
+  },
+  // the board: planks with grain in a bamboo frame, nailed at the corners (drawn at x, y: callers may translate/rotate)
+  plankBoard(sx, sy, W, H, seed) {
+    D.rect(sx + 3, sy + 3, W, H, '0');
+    const n = Math.max(1, Math.round((H - 8) / 14)), ph = (H - 8) / n;
+    for (let i = 0; i < n; i++) { const py = Math.round(sy + 4 + i * ph), h = Math.round(sy + 4 + (i + 1) * ph) - py - 1; D.rect(sx, py, W, h, (i + seed) % 2 ? 'c' : 'd'); D.rect(sx, py, W, 1, 'b'); D.rect(sx, py + h, W, 1, 'f'); for (let k = 0; k < 5; k++) { const gx = sx + 10 + ((i * 53 + k * 41 + seed * 17) % Math.max(1, W - 30)); D.rect(gx, py + 3 + (k % 3) * 3, 12 + (k * 7) % 10, 1, 'e'); } }
+    for (const by of [sy, sy + H - 4]) { D.rect(sx - 4, by, W + 8, 4, 'h'); D.rect(sx - 4, by, W + 8, 1, 'g'); D.rect(sx - 4, by + 3, W + 8, 1, 'i'); for (let x = sx + 8; x < sx + W; x += 26) D.rect(x, by, 1, 4, 'j'); }
+    for (const bx of [sx - 4, sx + W]) { D.rect(bx, sy, 4, H, 'h'); D.rect(bx, sy, 1, H, 'g'); D.rect(bx + 3, sy, 1, H, 'i'); }
+    for (const [nx, ny] of [[sx + 6, sy + 8], [sx + W - 7, sy + 8], [sx + 6, sy + H - 10], [sx + W - 7, sy + H - 10]]) { D.rect(nx - 1, ny - 1, 3, 3, '9'); D.px(nx - 1, ny - 1, '8'); }
+  },
+  // a small plank on two cords, hung from y0 (the cords lean with sw)
+  namePlank(cx, y0, y, txt, c, sw) {
+    const nw = D.tw(txt) + 20, nx = Math.round(cx - nw / 2 + sw);
+    for (const rx of [nx + 6, nx + nw - 7]) for (let yy = y0; yy < y; yy++) D.px(rx - Math.round(sw * (y - yy) / Math.max(1, y - y0)), yy, (yy & 1) ? 'F' : 'E');
+    D.rect(nx + 2, y + 2, nw, 13, '0'); D.rect(nx, y, nw, 13, 'e'); D.rect(nx, y, nw, 1, 'd'); D.rect(nx, y + 12, nw, 1, 'f');
+    D.text(txt, nx + (nw >> 1), y + 3, c || 'l', { a: 'c', sh: 'f' });
+  },
+  // the Mochi King's vermilion seal (as in PETTANTAN!), slammed down as k goes 0 → 1
+  sealRound(cx, cy, r, words, k, rot) {
+    const K = BBCard, g = D.g, sc = 1 + (1 - k) * 1.3;
+    g.save(); g.translate(cx, cy); g.rotate(rot || -0.18); g.scale(sc, sc); if (k < 1) g.globalAlpha = 0.55;
+    K.disc(0, 0, r, 'D'); K.ring(0, 0, r, 'q'); K.ring(0, 0, r - 1, 'q'); K.ring(0, 0, r - 4, 'q');
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.2; D.px(Math.cos(a) * (r - 2.5), Math.sin(a) * (r - 2.5), 'q'); }
+    words.forEach((w, i) => D.text(w, 0, -words.length * 5 + i * 10 + 1, 'q', { a: 'c', sh: false }));
+    g.restore();
+  },
+  leaves(t, n, seed) { for (let i = 0; i < n; i++) { const x = (i * 71 + seed * 13 + Math.sin(t / 17 + i) * 14 + t * 0.2) % 330 - 5, y = OY + (i * 43 + t * (0.6 + (i % 3) * 0.25)) % (SH - OY); D.rect(x, y, 3, 2, i % 3 ? 'h' : 'g'); D.px(x + ((t >> 3) + i & 1 ? 3 : -1), y + 1, 'i'); } },
+  // STAGE CLEAR: the moon mochi shines up behind the treetops, the board drops in on its vines and STAGE CLEAR hops on letter by
+  // letter; Tsukimi climbs up and cheers on top, the bonus plank is counted into the score and the king's seal says PAID
+  drawClear() {
+    const S = this.S, t = S.t, K = BBCard, g = D.g;
+    K.dim(SW, SH, '1', 11 * K.k(t, 6, 26), OY, SH);
+    if (t < 20) return;
+    // the moon mochi, rising behind
+    const mk = K.out(K.k(t, 20, 60)), my = Math.round(150 - mk * 90);
+    K.disc(160, my, 40, '2'); K.disc(160, my, 34, '3'); K.disc(160, my, 28, 'E'); K.disc(158, my - 2, 26, 'D');
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + t * 0.01, r0 = 44 + ((t + i * 5) % 20) * 0.6; if ((t + i) % 3) D.rect(160 + Math.cos(a) * r0, my + Math.sin(a) * r0, 2, 2, 'm'); }
+    g.save(); g.beginPath(); g.rect(0, OY, SW, SH - OY); g.clip();
+    const drop = K.out(K.k(t, 30, 46)), sway = t >= 46 ? Math.round(K.swing(t - 46, 34, 26) * 6) : 0;
+    const W = 236, H = 42, sx = 160 - W / 2 + sway, sy = Math.round(74 - (1 - drop) * 120);
+    for (const vx of [sx + 26, sx + W - 27]) this.vine(vx - sway, vx, sy + 2);
+    this.plankBoard(sx, sy, W, H, 1);
+    const sty = { s: 2, fill: ['7', 'D', 'D', 'a', 'a', 'G', 'b'], ol: 'f', sh: 'e', sd: 2, a: 'c' };
+    K.big('STAGE CLEAR', 160 + sway, sy + 14, Object.assign(sty, { fx: i => { const k = K.k(t, 44 + i * 3, 54 + i * 3); return k <= 0 ? { hide: 1 } : k < 1 ? { dx: -(1 - k) * 14, dy: -Math.sin(k * Math.PI) * 12 } : null; } }));
+    // Tsukimi climbs the left vine and sits on the board, cheering
+    if (t > 50) { const k = K.k(t, 50, 110); if (k < 1) D.spr((t >> 3) & 1 ? 'py_climb0' : 'py_climb1', sx + 18, Math.round(sy + 30 - k * 46)); else D.spr((t >> 4) & 1 ? 'py_cheer' : 'py_stand', sx + 40, sy - 15); }
+    // the bonus plank, a beat behind
+    if (t > 80) {
+      const s2 = t >= 84 ? Math.round(K.swing(t - 84, 30, 22) * 8) : 0, ny = sy + H + 10 + Math.round((1 - K.out(K.k(t, 80, 90))) * -12);
+      this.namePlank(160 + sway, sy + H, ny, 'BONUS ' + D.num(Math.max(0, S.bonus), 5), S.bonus > 0 ? 'l' : 'E', s2);
+      if (S.clearT) { this.namePlank(160 + sway, ny + 13, ny + 28, 'SCORE ' + D.num(S.score, 7), 'D', Math.round(K.swing(t - S.clearT, 28, 20) * 6)); this.sealRound(160 + sway + 80, ny + 24, 15, ['PAID'], K.k(t, S.clearT, S.clearT + 6), 0.2); }
+    }
+    if (t > 46) this.leaves(t, 10, 3);
+    g.restore();
+  },
+  // CONTINUE?: the board asks with the seconds in big letters; a bamboo water spout below fills up and clacks over once a
+  // second (the countdown's tick), YES / NO hang from a branch, and Tsukimi hangs from a vine and waits
+  drawContinue() {
+    const S = this.S, t = S.t, K = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0, g = D.g;
+    K.dim(SW, SH, '1', Math.min(13, t / 1.5), OY, SH);
+    g.save(); g.beginPath(); g.rect(0, OY, SW, SH - OY); g.clip();
+    const drop = K.out(K.k(t, 0, 14)), sway = t >= 14 ? Math.round(K.swing(t - 14, 34, 26) * 4) : 0;
+    const W = 176, H = 76, sx = 160 - W / 2 + sway, sy = Math.round(30 - (1 - drop) * 110);
+    for (const vx of [sx + 24, sx + W - 25]) this.vine(vx - sway, vx, sy + 2);
+    this.plankBoard(sx, sy, W, H, 0);
+    K.big('CONTINUE?', 160 + sway, sy + 9, { s: 2, fill: ['7', 'D', 'D', 'a', 'a', 'G', 'b'], ol: 'f', sh: 'e', sd: 1, a: 'c' });
+    const late = n <= 3, pop = f < 0.1 ? 1 - f / 0.1 : 0;
+    K.big(String(n), 160 + sway, sy + 30 - Math.round(pop * 4), { s: 5, fill: late ? ['p', 'p', 'q', 'q', 'q', 'r', 'r'] : ['g', 'g', 'h', 'h', 'h', 'i', 'i'], hi: late ? 't' : 'l', ol: 'k', ol2: late ? 'D' : 'D', sh: '0', sd: 2, a: 'c' });
+    // the bamboo spout (shishi-odoshi): water runs in, the tube tips over at the end of every second
+    g.save(); g.translate(250, 204); g.scale(1.6, 1.6); g.translate(-250, -204);
+    const bx = 250, by = 186, tilt = f < 0.86 ? -0.32 + f * 0.25 : 0.55 - (f - 0.86) * 2;
+    D.rect(bx - 2, by - 2, 4, 26, 'i'); D.rect(bx - 2, by - 2, 1, 26, 'g'); D.rect(bx - 12, by + 22, 30, 4, '9'); D.rect(bx - 12, by + 22, 30, 1, '8');
+    D.rect(bx - 30, by - 20, 16, 3, 'h'); D.rect(bx - 30, by - 20, 16, 1, 'g'); D.rect(bx - 15, by - 20, 2, 3, 'j'); D.rect(bx - 32, by - 24, 3, 10, 'i'); D.rect(bx - 32, by - 24, 1, 10, 'g');   // the spout that feeds it
+    if (f < 0.86) for (let y = by - 17; y < by - 6; y += 2) D.px(bx - 14 + ((y + t) & 1), y, 'x');
+    g.save(); g.translate(bx, by); g.rotate(tilt);
+    D.rect(-22, -4, 34, 7, 'h'); D.rect(-22, -4, 34, 1, 'g'); D.rect(-22, 2, 34, 1, 'i'); D.rect(-12, -4, 1, 7, 'j'); D.rect(-24, -4, 3, 7, 'g'); D.rect(-23, -3, 1, 5, 'j');
+    g.restore();
+    if (f > 0.86 && f < 0.97) for (let i = 0; i < 6; i++) D.px(bx + 18 + i * 2, by + 14 + ((i * 5 + t) % 7), 'x');
+    g.restore();
+    if (f < 0.08 && t > 60) D.text('CLACK!', 262, 150 - Math.round(f * 60), 'D', { a: 'c', sh: 'f' });
+    // Tsukimi hanging from a vine on the left
+    const hx = 46, hsw = Math.sin(t / 22) * 6; this.vine(hx, Math.round(hx + hsw), 150);
+    D.spr((t >> 4) & 1 ? 'py_hang0' : 'py_hang1', Math.round(hx + hsw - 14), 146, { s: 2 });
+    // the branch with YES / NO
+    const ry = 128; D.rect(84, ry, 152, 3, 'e'); D.rect(84, ry, 152, 1, 'd'); D.rect(232, ry - 4, 6, 3, 'h'); D.rect(80, ry + 1, 6, 3, 'h');
+    [['YES', 128], ['NO', 192]].forEach(([w, x], i) => {
+      const on = cs === i, sw = on ? Math.round(Math.sin(t / 7) * 2) : 0;
+      this.namePlank(x, ry + 3, ry + 12 + (on ? 2 : 0), w, on ? 'l' : '8', sw);
+      if (on && (t >> 3) & 1) D.text('>', x - 26 + sw, ry + 17, 'l', { sh: 'f' });
+    });
+    D.text('CREDIT ' + S.cont, 160, 214, 'g', { a: 'c', sh: 'k' });
+    g.restore();
+  },
+  // GAME OVER: the board drops in on its vines — then the right vine snaps and the board swings down hanging by one corner;
+  // leaves come down and Tsukimi tumbles away
+  drawOver() {
+    const S = this.S, t = S.t, K = BBCard, g = D.g;
+    K.dim(SW, SH, '1', Math.min(12, t / 2.5), OY, SH);
+    g.save(); g.beginPath(); g.rect(0, OY, SW, SH - OY); g.clip();
+    const W = 200, H = 46, sx = 160 - W / 2, drop = K.out(K.k(t, 4, 20)), sy = Math.round(60 - (1 - drop) * 120), snap = 64;
+    const ax = sx + 26, ay = sy + 2;   // the left vine's knot: the board hangs from it once the right vine has gone
+    this.vine(ax, ax, ay);
+    let ang = 0;
+    if (t >= snap) { const k = K.k(t, snap, snap + 22); ang = K.bounce(k) * 0.42 + (k >= 1 ? K.swing(t - snap - 22, 46, 70) * 0.05 : 0); }
+    else { const bx2 = sx + W - 27; this.vine(bx2, bx2 + (t > snap - 10 ? ((t & 1) ? 1 : -1) : 0), ay); }
+    if (t >= snap && t < snap + 30) { const k = (t - snap) / 30, bx2 = sx + W - 27; for (let yy = OY; yy < ay - 30 * k - 10; yy++) D.rect(bx2, yy, 2, 1, (yy >> 2) & 1 ? 'i' : 'h'); for (let i = 0; i < 6; i++) D.px(bx2 + (i - 3) * k * 8, ay - 14 + k * k * 30 + i, 'g'); }
+    g.save(); g.translate(ax + 1, ay); g.rotate(ang); g.translate(-ax - 1, -ay);
+    this.plankBoard(sx, sy, W, H, 1);
+    K.big('GAME OVER', 160, sy + 15, { s: 2, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', sh: 'e', sd: 2, a: 'c' });
+    g.restore();
+    if (t > snap) this.leaves(t - snap, Math.min(14, (t - snap) >> 2), 5);
+    // Tsukimi, who was sitting on the board, tumbles off
+    if (t > 20) { if (t < snap + 4) D.spr('py_stand', sx + W - 50, sy - 15); else { const k = t - snap - 4, x = sx + W - 50 + k * 0.6, y = sy - 15 - 10 * Math.sin(Math.min(k, 20) / 20 * Math.PI) + Math.max(0, k - 20) ** 2 * 0.08; if (y < SH) D.spr('py_ouch', x, y, { rot: k * 0.15 }); } }
+    if (t > 110) D.text('THE DEBT REMAINS...', 160, 196, (t >> 5) & 1 ? 'E' : '8', { a: 'c', sh: '1' });
+    if (S.score > 0 && t > 110) D.text('SCORE ' + D.num(S.score), 160, 212, '7', { a: 'c', sh: '1' });
+    g.restore();
+  },
+  // THE END: a night jungle under the full moon, fireflies; THE END on the board, Tsukimi swinging across on a vine
+  drawTheEnd() {
+    const S = this.S, t = S.t, K = BBCard, g = D.g;
+    D.rect(0, 0, 320, 240, '1'); K.dim(320, 240, '2', 9, 0, 140);
+    for (let i = 0; i < 50; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 140; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '3' : '5'); }
+    K.disc(236, 62, 40, '2'); K.disc(236, 62, 34, '3'); K.disc(236, 62, 28, 'E'); K.disc(234, 60, 26, 'D'); K.disc(226, 52, 5, 'E'); K.disc(244, 70, 4, 'E');
+    // bamboo and canopy silhouettes
+    for (let i = 0; i < 9; i++) { const x = 6 + i * 38 + (i * 13) % 11, h = 120 + (i * 29) % 60; D.rect(x, SH - h, 5, h, 'k'); for (let y = SH - h + 10; y < SH; y += 18) D.rect(x - 1, y, 7, 1, 'j'); }
+    for (let x = 0; x < SW; x += 2) { const y = 196 + Math.round(Math.sin(x / 13) * 5 + Math.sin(x / 5) * 2); D.rect(x, y, 2, SH - y, 'k'); }
+    for (let i = 0; i < 16; i++) { const x = (i * 59 + Math.sin(t / 30 + i) * 20 + 400) % 320, y = 120 + (i * 37) % 80 + Math.sin(t / 19 + i * 2) * 8; if (((t >> 3) + i) % 5) { D.px(x, y, 'g'); if (((t >> 3) + i) % 5 === 1) { D.px(x - 1, y, 'h'); D.px(x + 1, y, 'h'); D.px(x, y - 1, 'h'); D.px(x, y + 1, 'h'); } } }
+    // Tsukimi swinging on a long vine from the top
+    const a = Math.sin(t / 34) * 0.7, px = 70 + Math.sin(a) * 100, py = -10 + Math.cos(a) * 100;
+    for (let i = 0; i < 40; i++) { const u = i / 40; D.rect(70 + (px - 70) * u, -10 + (py + 10) * u, 2, 3, i & 1 ? 'h' : 'i'); }
+    D.spr((t >> 4) & 1 ? 'py_hang0' : 'py_hang1', px - 7, py - 2);
+    // the board
+    const drop = K.out(K.k(t, 10, 26)), sway = t >= 26 ? Math.round(K.swing(t - 26, 34, 26) * 5) : 0, W = 176, H = 46, sx = 160 - W / 2 + sway, sy = Math.round(118 - (1 - drop) * 140);
+    for (const vx of [sx + 24, sx + W - 25]) { const x0 = vx - sway; for (let yy = 0; yy < sy + 2; yy++) { const xx = Math.round(x0 + (vx - x0) * yy / Math.max(1, sy)); D.rect(xx, yy, 2, 1, (yy >> 2) & 1 ? 'i' : 'h'); if (yy % 11 === 0) D.rect(xx + 2, yy - 1, 4, 2, 'g'); if (yy % 11 === 6) D.rect(xx - 4, yy, 4, 2, 'h'); } }
+    this.plankBoard(sx, sy, W, H, 0);
+    K.big('THE END', 160 + sway, sy + 12, { s: 3, sp: -1, fill: ['7', 'D', 'D', 'a', 'a', 'G', 'b'], ol: 'f', sh: 'e', sd: 2, a: 'c', fx: i => { const k = K.k(t, 24 + i * 4, 34 + i * 4); return k <= 0 ? { hide: 1 } : k < 1 ? { dy: -Math.sin(k * Math.PI) * 12 } : null; } });
+    if (t > 60) { const s2 = Math.round(K.swing(t - 60, 30, 22) * 6); this.namePlank(160 + sway, sy + H, sy + H + 10, 'THANK YOU FOR PLAYING!', 'l', s2); this.namePlank(160 + sway, sy + H + 23, sy + H + 32, 'SCORE ' + D.num(S.score), 'D', s2); }
   },
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
