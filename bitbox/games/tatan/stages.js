@@ -19,11 +19,11 @@ const En = (t, c, r, d, o) => ['enemy', t, c, r, d, o];
 const Fr = (x, y, k) => ['fruit', x, y, k || 0];
 
 const STAGES = [
-  { // 1 — BAMBOO CREEK: a gentle start. Solid banks with one narrow creek; side vines to the ledges, two vines side by side up the middle
+  { // 1 — BAMBOO CREEK: banks cut by two narrow creeks; side vines to the ledges, two vines side by side up the middle, the yokai on every level
     name: 'BAMBOO CREEK', theme: 'creek', music: 'st1', bonus: 6000, water: 200,
     start: [3, 24], moon: [20, 4],
     build: [
-      B(0, 24, 25, 27), B(28, 24, 39, 27),
+      B(0, 24, 10, 27), B(13, 24, 25, 27), B(28, 24, 39, 27),
       F(17, 0, 9), F(17, 30, 39),
       F(10, 0, 7), F(10, 32, 39),
       F(4, 14, 25),
@@ -33,10 +33,10 @@ const STAGES = [
       Dg(17, [2, 8, 31, 37]),
       Dg(10, [2, 37]),
       Dg(4, [16, 23]),
-      Dg(14, [19.5]), Dg(8, [19.5]), Dg(21, [5]), Dg(21, [34]),
+      Dg(14, [19.5]), Dg(8, [19.5]), Dg(21, [5]), Dg(21, [34]), Dg(21, [11.5]), Dg(21, [26.5]),
       Fr(132, 112, 0), Fr(188, 112, 1),
       ['fan', 2, 17], ['item', 37, 10],
-      En('tanuki', 36, 24, -1, { pace: [29, 38] }), En('wisp', 34, 14, 1, { mode: 'patrol' }),
+      En('tanuki', 36, 24, -1), En('tanuki', 3, 17, 1), En('wisp', 34, 14, 1, { mode: 'patrol' }), En('wisp', 19, 12, 1, { mode: 'patrol', pair: 1 }),
     ],
   },
   { // 2 — WATERFALL ROPES: an island in the falls, short gaps with a rope over each, bars across the top
@@ -44,7 +44,7 @@ const STAGES = [
     start: [3, 24], moon: [17, 12],
     build: [
       B(0, 24, 11, 27), B(15, 24, 24, 27), B(28, 24, 39, 27),
-      F(16, 0, 8), F(16, 31, 39),
+      F(16, 0, 9), F(16, 30, 39),
       F(9, 0, 6), F(9, 33, 39),
       F(12, 15, 24),
       ['swing', 104, 0, 112, 0.42, 180, 0], ['swing', 216, 0, 112, 0.42, 180, 0.5],
