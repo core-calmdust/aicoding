@@ -429,7 +429,7 @@ const G = {
   powT() { return this.S.gm === 'easy' ? POW_T * 1.5 : POW_T; },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 30000 : 50000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife) { S.lives++; S.nextLife += 10000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
   },
 
   /* ================= step ================= */
@@ -1594,7 +1594,7 @@ const G = {
       D.text('COLLECT ALL', w / 2, y0 + 10, 'm', { a: 'c' }); D.text('DANGO!', w / 2, y0 + 22, 'm', { a: 'c' });
       D.spr('dango_p', bx + 12, y0 + 40); D.text('50 x CHAIN', bx + 30, y0 + 46, '7');
       D.spr('fan', bx + 10, y0 + 62); D.text('FAN 12 SEC', bx + 34, y0 + 66, '7');
-      D.spr('life', bx + 12, y0 + 86, { s: 2 }); D.text('20000 UP', bx + 34, y0 + 88, '7');
+      D.spr('life', bx + 12, y0 + 86, { s: 2 }); D.text('20000 UP', bx + 34, y0 + 84, '7'); D.text('+10000 EACH', bx + 34, y0 + 94, '7');
       D.spr('moon', w / 2 - 32, Math.round(h * 0.72), { s: 4 });
     } else {
       D.spr('tg_idle0', w / 2 - 48, Math.round(h * 0.05), { s: 4, flip: true });
