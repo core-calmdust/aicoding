@@ -1,8 +1,9 @@
 /* BITBOX CONSOLE — the ROM player (looks like BITBOX ARCADE: night purple, dot font) */
 :root{--bg:#07050f;--panel:#151030;--line:rgba(190,170,255,.18);--text:#efeaff;--muted:#a49bd0;--yel:#ffd23f;--cyan:#2ec4e6;--pink:#ff4d6d;--grn:#45d6a0;--hdr:46px}
-*{box-sizing:border-box}
+*{box-sizing:border-box;touch-action:manipulation}   /* no double-tap zoom anywhere (iOS Safari reads it per element), see app.js tapT */
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'DotGothic16',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'DotGothic16',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+input,textarea{user-select:text;-webkit-user-select:text}
 body.playing{overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #top{position:fixed;left:0;right:0;top:0;height:var(--hdr);display:flex;align-items:center;gap:6px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));z-index:20;background:linear-gradient(180deg,rgba(7,5,15,.95),rgba(7,5,15,.7));border-bottom:1px solid var(--line)}
 #top .home,#top .hb{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;padding:0}
@@ -47,6 +48,8 @@ body.fs.showtop #top{transform:none}
 #pad{position:absolute;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
 #pad>*{pointer-events:auto}
 .dpad{position:relative;width:var(--dp,150px);height:var(--dp,150px);border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(60,50,110,.85),rgba(20,15,45,.9));box-shadow:0 6px 0 #05030b,inset 0 0 0 2px rgba(190,170,255,.25);touch-action:none}
+.dpad::before{content:'';position:absolute;inset:-22px;border-radius:50%}   /* a wider grab: the stick is relative, so the exact spot does not matter */
+.dpad.act{box-shadow:0 6px 0 #05030b,inset 0 0 0 2px rgba(190,170,255,.5)}
 .dpad i{position:absolute;width:0;height:0;border:9px solid transparent;opacity:.55}
 .dpad i.u{left:50%;top:12px;transform:translateX(-50%);border-bottom:13px solid #fff;border-top:0}
 .dpad i.d{left:50%;bottom:12px;transform:translateX(-50%);border-top:13px solid #fff;border-bottom:0}
