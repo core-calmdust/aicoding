@@ -19,21 +19,26 @@ const TL = 28, TLINK = 36, TC = 15;              // trailer: kingpin → rear ax
 const HWU = 8;                                   // half width of the cab and the trailers
 const JWARN = 1.25, JMAX = 1.85;                 // jackknife: warning angle, hard stop (rad)
 const GRIP = 0.3, GRIP_DRIFT = 0.055, GRIP_DIRT = 0.22, GRIP_OIL = 0.015;
-const STEER = 1.75, STEER_HARD = 2.75, CRUISE = 2.3, VFAST = 3.3, VSLOW = 1.35;
+const STEER = 1.75, STEER_HARD = 2.75, CRUISE = 2.3, VFAST = 3.3, VSLOW = 1.35, VCOAST = 1.9, VBRAKE = 1.05;
+// the whip: A (brake) while turning lets the trailers swing out and winds it up; letting go cracks them back across
+const WHIP_T = 45, WHIP_MIN = 0.3, WHIP_K0 = 0.9, WHIP_K1 = 1.9;
 const TR_HP = 3, TR_MAX = 3;
 const FUEL_DRAIN = 0.0105;
 const CARGO_C = { water: 'y', magnet: 'm', tnt: 'q' };
 const CARGO_N = { water: 'WATER', magnet: 'MAGNET', tnt: 'TNT' };
+// the water for Hope Springs: what is left in the tanker at the end of a stage pays out; hard swings and hits slop it
+const SPILL_SWING = 0.01, SPILL_HIT = 5, SPILL_WHIP = [0.4, 0.8], WATER_PTS = 100;
+const VRAM = VCOAST + 0.55;   // the cab smashes what it rams only with the throttle open
 
 /* ---------------- the HYENAS ---------------- */
 // thr: the impact speed (px/frame along the hit) that smashes it; below that it is shoved away. r: hit radius
 const E = {
-  spike: { hp: 1, thr: 0.45, pts: 100, r: 5, name: 'SPIKE' },
-  torch: { hp: 1, thr: 0.45, pts: 150, r: 5, name: 'TORCH' },
-  gun: { hp: 2, thr: 0.6, pts: 300, r: 7, name: 'SIDECAR' },
-  rod: { hp: 1, thr: 1.2, pts: 500, r: 8, name: 'HOT ROD' },
-  buggy: { hp: 2, thr: 0.9, pts: 400, r: 8, name: 'HARPOONER' },
-  van: { hp: 3, thr: 1.0, pts: 1000, r: 10, name: 'BULWARK' },
+  spike: { hp: 1, thr: 1.0, pts: 100, r: 5, name: 'SPIKE' },
+  torch: { hp: 1, thr: 1.0, pts: 150, r: 5, name: 'TORCH' },
+  gun: { hp: 2, thr: 1.2, pts: 300, r: 7, name: 'SIDECAR' },
+  rod: { hp: 1, thr: 1.6, pts: 500, r: 8, name: 'HOT ROD' },
+  buggy: { hp: 2, thr: 1.4, pts: 400, r: 8, name: 'HARPOONER' },
+  van: { hp: 3, thr: 1.5, pts: 1000, r: 10, name: 'BULWARK' },
 };
 
 const OPENING = [
@@ -49,13 +54,14 @@ const ENDING = [
 // TRAINING: eight lessons on the training yard, each a line (i18n cvTut1..8) and a goal counted in stepTut
 const TUT = [
   { key: 'cvTut1', goal: 'star', n: 4, kit: ['magnet', 'water'] },     // steer: the stars left and right
-  { key: 'cvTut2', goal: 'speed', n: 2, kit: ['magnet', 'water'] },    // throttle up, then brake
-  { key: 'cvTut3', goal: 'swing', n: 3, kit: ['magnet', 'water'] },    // A + a hard turn swings the trailers out
-  { key: 'cvTut4', goal: 'smash', n: 3, kit: ['magnet', 'water'] },    // smash the bikers with the swinging trailers
-  { key: 'cvTut5', goal: 'big', n: 1, kit: ['magnet', 'water'] },      // a BIG SWING
-  { key: 'cvTut6', goal: 'jack', n: 2, kit: ['magnet', 'water'] },     // into the red and back out without jackknifing
-  { key: 'cvTut7', goal: 'wash', n: 2, kit: ['magnet', 'water'] },     // B: the water cannon spins bikers out
-  { key: 'cvTut8', goal: 'hitch', n: 1, kit: ['water'] },              // a HITCH depot by the road
+  { key: 'cvTut2', goal: 'speed', n: 2, kit: ['magnet', 'water'] },    // X the throttle, A the brake
+  { key: 'cvTut3', goal: 'whip', n: 3, kit: ['magnet', 'water'] },     // A into a turn winds up the whip, letting go cracks it
+  { key: 'cvTut4', goal: 'smash', n: 3, kit: ['magnet', 'water'] },    // whip the bikers as they close in
+  { key: 'cvTut5', goal: 'ram', n: 2, kit: ['magnet', 'water'] },      // X: ram the bikers ahead with the cab
+  { key: 'cvTut6', goal: 'big', n: 1, kit: ['magnet', 'water'] },      // a full wind-up: BIG SWING
+  { key: 'cvTut7', goal: 'traffic', n: 3, kit: ['magnet', 'water'] },  // let three oncoming cars by without touching them
+  { key: 'cvTut8', goal: 'wash', n: 2, kit: ['magnet', 'water'] },     // ↑: the water cannon spins bikers out
+  { key: 'cvTut9', goal: 'hitch', n: 1, kit: ['water'] },              // a HITCH depot by the road
 ];
 
 /* JA */
@@ -63,12 +69,13 @@ const JA = {
   keys: 'ＡＢＸＺ',   // {J}/{F} in the lessons, full width
   tut: [
     ['← → でハンドル。', '左右の星を４つ取ろう'],
-    ['↑でアクセル ↓でブレーキ', '全開にしてから 落とそう'],
-    ['{J} を押しながら急ハンドル！', '荷台を大きく３回振ろう'],
-    ['振った荷台を 暴走族に', 'ぶつけて ３台倒そう'],
-    ['強く振るほど 高得点。', 'BIG SWING で１台倒そう'],
-    ['振りすぎは ジャックナイフ！', '赤く光ったら ハンドルを戻す', '（２回）'],
-    ['{F} で 最後尾の積荷を使う。', '水で バイクを２台 転ばせよう'],
+    ['{F} でアクセル {J} でブレーキ', '全開にしてから 落とそう'],
+    ['{J}を押しながら 曲がって溜め', '離すと 荷台がしなる！３回'],
+    ['寄ってきた暴走族を', 'しなる荷台で ３台倒そう'],
+    ['前を走るバイクには', '{F} で加速して 体当たり！２台'],
+    ['ゲージが満タンで放つと', 'BIG SWING。１台倒そう'],
+    ['対向車に当てると 事故！', '振らずに ３台やりすごそう'],
+    ['↑ で 最後尾の積荷を使う。', '水で バイクを２台 転ばせよう'],
     ['道ばたの HITCH の看板に', '寄せて 荷台をつなごう'],
   ],
   op: [
@@ -89,7 +96,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const hsh = SC.hsh;
 const len2 = (x, y) => Math.sqrt(x * x + y * y);
 // how hard a swing lands: 1, 2 (a big swing) or 3 (a whip) by the impact speed
-const POW2 = 1.5, POW3 = 2.2;
+const POW2 = 2.2, POW3 = 3.1;
 const pw = s => s >= POW3 ? 3 : s >= POW2 ? 2 : 1;
 
 /* ---------------- rotated sprites (64 angles, cached: a rotated drawImage every frame for every trailer would be the
@@ -120,10 +127,10 @@ const G = {
   restore(S) { this.S = S; S.mode = 'ready'; S.t = 0; },
   resumeSong(S) { return this.def().music; },
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
-  padLabels: { a: 'cvDrift', b: 'cvCargo' },
+  padLabels: { a: 'cvBrake', b: 'cvGas' },
   howKeys(touch) {
-    return touch ? [['✚', 'cvMoveL'], ['A', 'cvDriftL'], ['B', 'cvCargoL']]
-      : [['← → / A D', 'cvSteerL'], ['↑ ↓ / W S', 'cvSpeedL'], ['Z / Space', 'cvDriftL'], ['X / Shift', 'cvCargoL']];
+    return touch ? [['✚', 'cvMoveL'], ['B', 'cvGasL'], ['A', 'cvBrakeL'], ['↑', 'cvCargoL']]
+      : [['← → / A D', 'cvSteerL'], ['X / Shift', 'cvGasL'], ['Z / Space', 'cvBrakeL'], ['↑ / W', 'cvCargoL']];
   },
   logoAt: [120, 70],
   get cab() { return window.CONVOY_CAB || null; },
@@ -156,6 +163,7 @@ const G = {
     S.cam = 0; S.qi = 0; S.en = []; S.eb = []; S.obj = []; S.fx = []; S.pops = []; S.boss = null; S.bossDone = 0; S.warnT = 0;
     S.spray = 0; S.mag = 0; S.horn = 0; S.sweep = { t: 0, n: 0 }; S.jk = 0; S.shake = 0; S.flash = 0; S.miss = 0; S.kills = 0; S.stageF = S.frame || 0;
     S.fuel = Math.max(S.fuel == null ? 100 : S.fuel, 70); if (fresh) S.fuel = 100;
+    S.water = 100;
     if (!S.trk || !S.trk.length) S.trk = (S.kit || ['magnet', 'water']).map(k => ({ k, hp: TR_HP }));
     this.placeRig(120, 60);
     S.mode = 'intro'; S.t = 0;
@@ -164,7 +172,7 @@ const G = {
   // put the rig on the road at (x, d), the trailers straight behind it (S.trk: the trailers kept between stages)
   placeRig(x, d) {
     const S = this.S;
-    S.P = { x, d, vx: 0, v: CRUISE, hd: 0, sy: 176, inv: 120, slip: 0, stall: 0 };
+    S.P = { x, d, vx: 0, v: VCOAST, hd: 0, sy: 176, inv: 120, slip: 0, stall: 0, wc: 0, wk: 0, wt: 0, wcd: 0 }; S.pl = 1;
     S.tr = (S.trk || []).map((t, i) => {
       const fd = d - CAB_HITCH - i * TLINK, rd = fd - TL;
       return { k: t.k, hp: t.hp, fx: x, fd, pfx: x, pfd: fd - CRUISE, rx: x, rd, px: x, pd: rd - CRUISE, ex: 0, ed: -1, ang: 0, inv: 0, hit: 0, oil: 0 };
@@ -199,7 +207,7 @@ const G = {
   },
   input(live) {
     if (!live) return { l: 0, r: 0, u: 0, d: 0, a: 0, b: 0, bp: 0 };
-    return { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), a: IN.h('a'), b: IN.h('b'), bp: IN.p('b') };
+    return { l: IN.h('l'), r: IN.h('r'), u: IN.h('b'), d: IN.h('a'), a: 0, b: 0, bp: IN.p('u') };
   },
   stepWorld(live) {
     const S = this.S, def = this.def(), play = live && S.mode === 'play';
@@ -230,6 +238,7 @@ const G = {
       for (const t of S.tr) if (t.inv > 0) t.inv--;
       if (S.sweep.t > 0 && --S.sweep.t === 0) S.sweep.n = 0;
       this.stepJack();
+      if (S.jkA > 1.0) this.spill(SPILL_SWING * (S.jkA - 0.6) * 4);
       if (S.tut && this.stepTut) this.stepTut();
     }
     if (S.shake > 0) S.shake--;
@@ -241,14 +250,25 @@ const G = {
   stepRig(R, inp, def) {
     const P = R.P, road = SC.roadAt(def, P.d), off = Math.abs(P.x - road.cx) > road.hw + 3;
     // speed: the lever up and down; the shoulder and the sand slow the rig, so does an empty tank and a harpoon line
-    let vt = inp.u ? VFAST : inp.d ? VSLOW : CRUISE;
+    // the player's rig coasts unless X opens the throttle (R.pl); the rival rig keeps the old cruise
+    let vt = R.pl ? (inp.u ? VFAST : inp.d ? VBRAKE : VCOAST) : (inp.u ? VFAST : inp.d ? VSLOW : CRUISE);
     if (off) vt = Math.min(vt, 1.7);
     if (R.fuel != null && R.fuel <= 0) vt = Math.min(vt, 0.55);
     if (R.hooks) vt -= 0.45 * R.hooks;
     if (R.mode === 'dying') vt = 0.4;
     P.v += (vt - P.v) * (vt > P.v ? 0.025 : 0.055);
     // steering: A holds the wheel hard over — quicker, wider, and the trailers let go of the road
-    const hard = inp.a, tvx = ((inp.r ? 1 : 0) - (inp.l ? 1 : 0)) * (hard ? STEER_HARD : STEER);
+    // the whip (the player's rig): braking into a turn winds it up, the trailers let go of the road and swing out;
+    // letting go of the brake cracks them back across (whip); a moment after, it cannot wind up again
+    const steer = inp.l || inp.r;
+    if (R.pl) {
+      if (P.wcd > 0) P.wcd--; if (P.wt > 0) P.wt--;
+      const wind = inp.d && steer && !(P.wcd > 0) && R.tr.length;
+      if (wind) { P.wc = Math.min(1, (P.wc || 0) + 1 / WHIP_T); P.wk = 1; }
+      else if (P.wk && !inp.d) { if (P.wc >= WHIP_MIN) this.whip(R, P.wc); P.wc = 0; P.wk = 0; }
+      else if (P.wc > 0) { P.wc = Math.max(0, P.wc - 0.04); if (!P.wc) P.wk = 0; }
+    }
+    const hard = inp.a || (R.pl && (P.wk && inp.d && steer || P.wt > 0)), tvx = ((inp.r ? 1 : 0) - (inp.l ? 1 : 0)) * (inp.a ? STEER_HARD : STEER);
     let k = hard ? 0.2 : 0.15; if (P.slip > 0) { k *= 0.18; P.slip--; }
     P.vx += (tvx - P.vx) * k;
     P.x += P.vx; P.d += P.v;
@@ -287,6 +307,27 @@ const G = {
       hx = hx + ux * TLINK; hd = hd + ud * TLINK; bx = ux; bd = ud;
     }
   },
+  // the whip: each trailer's tail is flung back across the line of the rig, the last one hardest
+  whip(R, k) {
+    const P = R.P, n = R.tr.length;
+    R.tr.forEach((t, i) => {
+      const sg = Math.sign(t.ang) || (P.vx > 0 ? -1 : 1), K = (WHIP_K0 + WHIP_K1 * k) * (0.75 + 0.25 * (i + 1) / n);
+      t.px -= sg * t.ed * K; t.pd += sg * t.ex * K;
+    });
+    P.wt = 20; P.wcd = 24; P.lastWhip = k;
+    if (R === this.S && R.tut && k >= 0.6) { R.tut.whips++; R.pops.push({ x: P.x, d: P.d + 30, t: 40, n: 'WHIP ' + R.tut.whips, c: 'm' }); }
+    if (R === this.S) {
+      Chip.sfx(k > 0.8 ? 'snap' : 'lash'); this.S.shake = Math.max(this.S.shake, k > 0.8 ? 5 : 3);
+      const last = R.tr[n - 1]; if (last) R.fx.push({ k: 'ring', x: last.rx, d: last.rd, t: 12 });
+      if (this.spill) this.spill(SPILL_WHIP[0] + SPILL_WHIP[1] * k);
+    }
+  },
+  spill(n) {
+    const S = this.S; if (!S.tr.some(t => t.k === 'water') || S.tut) return;
+    const was = S.water; S.water = Math.max(0, S.water - n);
+    if (n >= 2 && S.frame % 3 === 0) { const t = S.tr.find(q => q.k === 'water'); S.fx.push({ k: 'drop', x: t.rx, d: t.rd, vx: (Math.random() - 0.5) * 2, vd: -1, t: 18 }); }
+    if (was > 25 && S.water <= 25) { Chip.sfx('warn'); S.pops.push({ x: S.P.x, d: S.P.d + 40, t: 90, n: 'WATER LOW!', c: 'y' }); }
+  },
   spark(R, x, d) { if (R.fx && (R.frame & 1)) R.fx.push({ k: 'spark', x, d, t: 10, vx: (Math.random() - 0.5) * 2, vd: -R.P.v * 0.5 }); if (R === this.S && (R.frame % 6) === 0) Chip.sfx('scrape'); },
   // the units of the rig as segments: the cab, then each trailer (front, back, velocities of both ends)
   units() {
@@ -317,6 +358,7 @@ const G = {
   // the last trailer tips over and rolls away, flattening whatever it rolls into
   jackknife() {
     const S = this.S, t = S.tr.pop(); if (!t) return;
+    if (t.k === 'water' && !S.tr.some(q => q.k === 'water')) S.water = 0;
     S.fx.push({ k: 'roll', x: t.fx + t.ex * TC, d: t.fd + t.ed * TC, vx: (t.rx - t.px) * 0.8, vd: (t.rd - t.pd) * 0.5, a: Math.atan2(-t.ex, -t.ed), va: Math.sign(t.ang || 1) * 0.12, t: 90, cargo: t.k });
     S.pops.push({ x: S.P.x, d: S.P.d + 30, t: 80, n: 'JACKKNIFE!', c: 'p' });
     S.shake = 16; Chip.sfx('crash'); this.keepRig();
@@ -333,7 +375,7 @@ const G = {
       S.pops.push({ x: S.P.x, d: S.P.d + 16, t: 40, n: 'CAB HIT', c: 'p' });
     }
     const t = S.tr[ui]; if (!t || t.inv > 0) return false;
-    t.hp--; t.inv = 50; t.hit = 12; S.shake = Math.max(S.shake, 6); Chip.sfx('hurt');
+    t.hp--; t.inv = 50; t.hit = 12; if (t.k === 'water') this.spill(SPILL_HIT); S.shake = Math.max(S.shake, 6); Chip.sfx('hurt');
     if (x != null) S.fx.push({ k: 'boom', x, d, t: 14, r: 6 });
     if (t.hp <= 0) this.loseTrailer(ui);
     this.keepRig();
@@ -346,6 +388,7 @@ const G = {
     for (let k = 0; k < 8; k++) S.fx.push({ k: 'deb', x, d, vx: (Math.random() - 0.5) * 3, vd: (Math.random() - 0.5) * 3 - S.P.v * 0.4, t: 30 + k * 3, c: CARGO_C[t.k] });
     S.fx.push({ k: 'boom', x, d, t: 24, r: 14 }); S.shake = 14; Chip.sfx('crash');
     S.pops.push({ x, d: d + 10, t: 70, n: 'LOST ' + CARGO_N[t.k], c: 'p' });
+    if (t.k === 'water' && !S.tr.some(q => q.k === 'water')) S.water = 0;
     if (t.k === 'tnt') this.blast(x, d, 36, 3, true);
     this.keepRig();
   },
@@ -380,7 +423,7 @@ const G = {
     const S = this.S, def = this.def(), r = SC.roadAt(def, S.P.d);
     S.trk = ['magnet', 'water'].map(k => ({ k, hp: TR_HP }));
     const d = S.P.d; this.placeRig(r.cx, d); S.P.inv = 170; S.P.sy = 280; S.cam = d - (PB - 280);
-    S.fuel = Math.max(S.fuel, 60); S.eb = []; S.jk = 0; S.cg = Math.max(S.cg, 0.5);
+    S.fuel = Math.max(S.fuel, 60); S.water = Math.max(S.water || 0, 50); S.eb = []; S.jk = 0; S.cg = Math.max(S.cg, 0.5);
     for (const e of S.en) if (Math.abs(e.d - d) < 60) { e.d -= 120; }
   },
 
@@ -413,6 +456,12 @@ const G = {
       case 'depot': S.obj.push({ k: 'depot', cargo: opt.cargo, x: r.cx + side * (r.hw + 2), d, side }); break;
       case 'gas': S.obj.push({ k: 'gas', x: r.cx + side * (r.hw + 18), d, side, used: 0 }); break;
       case 'fuel': case 'wrench': case 'star': S.obj.push({ k, x: opt.x, d }); break;
+      case 'civ': {   // a car coming the other way in the oncoming lane (drives down the screen)
+        const dd = S.cam + (PB - OY) + 40, rr = SC.roadAt(def, dd), lane = opt.lane === 'R' ? 1 : -1;
+        S.obj.push({ k: 'civ', x: rr.cx + lane * rr.hw * 0.5, d: dd, v: -(opt.v || 1.1), c: opt.c || ['y', 'h', 'C', 'F', '7'][Math.floor(this.rng() * 5)], lane, hit: 0 });
+        if (opt.horn !== 0) Chip.sfx('horn');
+        break;
+      }
     }
   },
   enemy(k, opt) {
@@ -449,8 +498,9 @@ const G = {
     const U = this.unitAt(e.unit != null && e.unit < S.tr.length ? e.unit : (S.tr.length ? S.tr.length - 1 : -1));
     switch (e.k) {
       case 'spike': {
-        // ride alongside its trailer, wind up the chain, lash out; then sheer off and come back
-        const sd = e.side, tx = U.x + U.nx * sd * 17, td = U.d + U.nd * sd * 17;
+        // ride alongside its trailer just out of a plain swing's reach, close in to wind up the chain, lash out; then sheer
+        // off and come back (the moment it closes in is the moment to crack the whip)
+        const sd = e.side, gap = e.st === 'wind' ? 16 : 27, tx = U.x + U.nx * sd * gap, td = U.d + U.nd * sd * gap;
         if (e.st === 'in' || e.st === 'ride') {
           this.steerTo(e, tx, td);
           if (e.st === 'in' && Math.abs(e.d - td) < 14 && Math.abs(e.x - tx) < 10) { e.st = 'ride'; e.t = 0; e.cool = (60 + this.rng() * 40) / lv; }
@@ -581,11 +631,12 @@ const G = {
       for (const u of U) {
         const c = this.contact(u, e.x, e.d, e.vx, e.v);
         if (c.dist > HWU + ty.r) continue;
-        if (c.s >= ty.thr && !(e.k === 'rod' && u.i < 0 && c.s < ty.thr * 1.3)) {
+        const thr = u.i < 0 ? (S.P.v >= VRAM ? 0.7 : 99) : ty.thr;
+        if (c.s >= thr) {
           // smashed (several hits for the heavy ones; a big swing counts more)
           const pow = pw(c.s);
           e.hp -= pow; e.hit = 8;
-          if (e.hp <= 0) this.kill(e, pow);
+          if (e.hp <= 0) { this.kill(e, u.i < 0 ? 1 : pow, u.i < 0 ? 'RAMMED!' : null); if (u.i < 0 && S.tut) S.tut.ram++; }
           else { e.vx += c.nx * (c.s + 1); e.v += c.nd * (c.s + 1) * 0.5; e.stun = 24; Chip.sfx('clank'); S.pops.push({ x: e.x, d: e.d + 8, t: 24, n: String(e.hp), c: 'n' }); }
         } else {
           // shoved: pushed out of the rig, a little dazed
@@ -613,6 +664,12 @@ const G = {
         case 'tum': for (const u of U) { if (this.contact(u, o.x, o.d).dist < HWU + 4) { o.gone = 1; this.debris(o.x, o.d, 'F', 6); this.addScore(10, o.x, o.d); break; } } break;
         case 'rock':
           if (o.fall >= 50) for (const u of U) { const c = this.contact(u, o.x, o.d); if (c.dist < HWU + 7) { if (u.i < 0) { this.hurt(-1, o.x, o.d); o.gone = 1; this.debris(o.x, o.d, 'E', 8); } else if (u.t) { const p = HWU + 7 - c.dist; u.t.rx -= c.nx * p; } } }
+          break;
+        case 'civ':
+          if (!o.hit) for (const u of U) { const c = this.contact(u, o.x, o.d); if (c.dist < HWU + 6) {
+            o.hit = 1; o.vx = -c.nx * 2.5; o.va = (Math.random() < 0.5 ? -1 : 1) * 0.25;
+            this.hurt(u.i, o.x, o.d); this.spill(SPILL_HIT); S.shake = Math.max(S.shake, 10); Chip.sfx('crash');
+            S.pops.push({ x: o.x, d: o.d + 12, t: 60, n: 'CRASH!', c: 'p' }); break; } }
           break;
         case 'fuel': case 'wrench': case 'star':
           for (const u of U) { if (this.contact(u, o.x, o.d).dist < HWU + 5) { o.gone = 1; this.pick(o); break; } } break;
@@ -653,11 +710,13 @@ const G = {
       if (o.k === 'tum') { o.x += o.vx; o.a += o.vx * 0.2; o.d += Math.sin(S.frame / 9) * 0.2; }
       if (o.k === 'rock' && o.fall < 50) { o.fall++; if (o.fall === 50) { S.shake = Math.max(S.shake, 6); this.debris(o.x, o.d, 'E', 4); Chip.sfx('thud'); } }
       if (o.k === 'fire') { o.t--; if (o.t <= 0) o.gone = 1; }
+      if (o.k === 'civ') { const rr = SC.roadAt(def, o.d); if (o.hit) { o.hit++; o.d += o.v * 0.3; o.x += o.vx || 0; o.vx = (o.vx || 0) * 0.92; o.a = (o.a || 0) + (o.va || 0); o.va = (o.va || 0) * 0.95; } else { o.d += o.v; o.x += (rr.cx + o.lane * rr.hw * 0.5 - o.x) * 0.05; } }
       if (o.k === 'tnt') {
         o.t--; o.x += o.vx; o.d += o.v; o.vx *= 0.95; o.v *= 0.97;
         if (o.t <= 0) { o.gone = 1; this.blast(o.x, o.d, 40, 4, false); }
       }
       if (o.d < S.cam - 120 || o.d > S.cam + 900) o.gone = 1;
+      if (o.k === 'civ' && o.d < S.cam - 30) o.gone = 1;
     }
     S.obj = S.obj.filter(o => !o.gone);
   },
@@ -713,7 +772,7 @@ const G = {
     if (play && inp.bp && S.cg >= 1) {
       S.cg = 0;
       if (!last) { S.horn = 40; Chip.sfx('horn'); for (const e of S.en) if (!e.dead && len2(e.x - P.x, e.d - P.d) < 60) { e.stun = 40; e.vx += Math.sign(e.x - P.x || 1) * 2; } }
-      else if (last.k === 'water') { S.spray = 80; Chip.sfx('spray'); }
+      else if (last.k === 'water') { S.spray = 80; Chip.sfx('spray'); this.spill(8); }
       else if (last.k === 'magnet') { S.mag = 150; Chip.sfx('magnet'); }
       else if (last.k === 'tnt') { S.obj.push({ k: 'tnt', x: last.rx, d: last.rd - 4, vx: (last.rx - last.px) * 0.6, v: P.v * 0.55, t: 46 }); Chip.sfx('drop'); }
       if (this.onCargo) this.onCargo(last ? last.k : 'horn');
@@ -789,10 +848,10 @@ const G = {
     this.stepRig(S, { l: 0, r: 0, u: S.t > 120 ? 1 : 0, d: 0, a: 0, b: 0 }, this.def());
     this.stepFx(); this.stepObjects(false);
     if (S.t === 10) Chip.play('clear');
-    if (S.t === 170) { S.tb = S.tr.reduce((a, t) => a + t.hp, 0) * 1000; S.fb = Math.round(S.fuel) * 30; S.nb = !S.miss ? 10000 : 0; this.addScore(S.tb + S.fb + S.nb); Chip.sfx('tally'); }
-    if (S.t === 196 || S.t === 222 || (S.t === 248 && S.nb)) Chip.sfx('tally');
+    if (S.t === 170) { S.tb = S.tr.reduce((a, t) => a + t.hp, 0) * 1000; S.fb = Math.round(S.fuel) * 30; S.nb = !S.miss ? 10000 : 0; S.wb = Math.round(S.water) * WATER_PTS; this.addScore(S.tb + S.fb + S.nb + S.wb); Chip.sfx('tally'); }
+    if (S.t === 196 || S.t === 222 || S.t === 248 || (S.t === 274 && S.nb)) Chip.sfx('tally');
     if (S.t > 460 || (S.t > 260 && IN.p('a'))) {
-      S.tb = S.fb = S.nb = 0; this.keepRig();
+      S.tb = S.fb = S.nb = S.wb = 0; this.keepRig();
       if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.play('ending'); return; }
       S.stage++; this.loadStage(false);
     }
@@ -940,6 +999,9 @@ const G = {
     if (!inv) drawRot('rig', P.x, sy(P.d), P.hd);
     // exhaust from the stacks
     if (S === this.S && f % 5 === 0 && S.mode !== 'dying') { const bx = Math.sin(P.hd), bd = Math.cos(P.hd); for (const s of [-1, 1]) S.fx.push({ k: 'smoke', x: P.x + bd * s * 7 - bx * 4, d: P.d - bd * 4 + bx * s * 7, t: 14, small: 1 }); }
+    // the whip's wind-up: a gauge over the cab that fills while A is held into the turn, flashing when full
+    if (S === this.S && P.wc > 0) { const w = 18, x = Math.round(P.x - w / 2), y = Math.round(sy(P.d)) - 22, full = P.wc >= 1, ok = P.wc >= WHIP_MIN;
+      D.rect(x - 1, y - 1, w + 2, 5, '0'); D.rect(x, y, Math.round(w * P.wc), 3, full ? ((f >> 2) & 1 ? 'l' : 'm') : ok ? 'n' : '9'); D.px(x + Math.round(w * WHIP_MIN), y + 3, '7'); }
     // the jackknife warning: the couplings flash red
     if (S === this.S && S.jkA > JWARN) for (const t of S.tr) if (Math.abs(t.ang) > JWARN && (f >> 2) & 1) { BBCard.ring(t.fx, sy(t.fd), 5, 'p'); }
   },
@@ -985,8 +1047,23 @@ const G = {
         case 'tnt': drawRot('bottle', x, y, f * 0.3, null); BBCard.disc(x, y, 4, 'q'); D.rect(x - 1, y - 3, 3, 6, 'p'); if ((o.t >> 2) & 1) D.px(x, y - 6, 'l'); break;
         case 'depot': this.drawDepot(o, x, y, f); break;
         case 'gas': this.drawGas(o, x, y, f); break;
+        case 'civ': this.drawCiv(o, x, y, f); break;
       }
     }
+  },
+  // a car coming the other way: nose down the screen, headlights on, a shadow under it
+  drawCiv(o, x, y, f) {
+    const g = D.g; g.save(); g.translate(x, y); if (o.a) g.rotate(o.a);
+    D.rect(-5, -8, 12, 20, '1');                                              // the shadow
+    D.rect(-6, -10, 12, 20, '1'); D.rect(-5, -9, 10, 18, o.c);                  // the body
+    D.rect(-5, -9, 10, 1, '7'); D.rect(-5, -9, 1, 18, '7');                     // the light edge
+    D.rect(-4, -6, 8, 3, 'x'); D.rect(-4, 2, 8, 4, 'x'); D.rect(-4, -3, 8, 5, '9'); D.rect(-3, 3, 3, 1, '7');   // rear glass, windshield, roof
+    D.rect(-5, -10, 2, 1, 'p'); D.rect(3, -10, 2, 1, 'p');                      // tail lights
+    D.rect(-5, 9, 2, 1, 'l'); D.rect(3, 9, 2, 1, 'l');                          // headlights
+    D.rect(-7, -7, 1, 4, '0'); D.rect(6, -7, 1, 4, '0'); D.rect(-7, 4, 1, 4, '0'); D.rect(6, 4, 1, 4, '0');   // wheels
+    g.restore();
+    // the headlight beams down the road, flickering
+    if (!o.hit && (f >> 1) & 1) { D.px(x - 4, y + 12, 'l'); D.px(x + 4, y + 12, 'l'); D.px(x - 4, y + 15, 'D'); D.px(x + 4, y + 15, 'D'); }
   },
   drawDepot(o, x, y, f) {
     // the waiting trailer, a signpost, and a flashing hitch ring where the cab must pass
@@ -1052,14 +1129,18 @@ const G = {
       if (t) { D.text(t.k[0].toUpperCase(), x + 2, y + 4, '0', { sh: false }); for (let h = 0; h < TR_HP; h++) D.rect(x + 10 + h * 3, y + 5, 2, 5, h < t.hp ? (t.hp === 1 && (f >> 3) & 1 ? 'p' : '7') : '0'); }
       if (t && i === S.tr.length - 1) D.rect(x + 7, y + 12, 5, 1, 'l');
     }
+    // ↑ the cargo gauge (the cargo's letter when ready), the water left for Hope Springs, the fuel
     const last = S.tr[S.tr.length - 1], ready = S.cg >= 1;
-    D.text('B', 72, y + 4, ready && (f >> 3) & 1 ? 'l' : '8');
-    D.rect(81, y + 4, 52, 7, '1'); D.rect(82, y + 5, Math.ceil(50 * S.cg), 5, ready ? ((f >> 3) & 1 ? 'l' : 'm') : 'o');
-    if (ready) D.text(last ? CARGO_N[last.k] : 'HORN', 107, y + 4, '0', { a: 'c', sh: false });
+    D.text('↑', 70, y + 4, ready && (f >> 3) & 1 ? 'l' : '8');
+    D.rect(78, y + 4, 30, 7, '1'); D.rect(79, y + 5, Math.ceil(28 * S.cg), 5, ready ? ((f >> 3) & 1 ? 'l' : 'm') : 'o');
+    if (ready) D.text(last ? CARGO_N[last.k][0] : 'H', 93, y + 4, '0', { a: 'c', sh: false });
+    const wet = S.tr.some(t => t.k === 'water'), wl = S.water == null ? 100 : S.water, wlow = wl < 25;
+    D.text('H2O', 112, y + 4, !wet ? '2' : wlow && (f >> 3) & 1 ? 'p' : 'y');
+    D.rect(137, y + 4, 30, 7, '1'); if (wet) D.rect(138, y + 5, Math.ceil(28 * wl / 100), 5, wlow ? 'p' : 'y');
     const low = S.fuel < 20;
-    D.text('FUEL', 140, y + 4, low && (f >> 3) & 1 ? 'p' : 'n');
-    D.rect(174, y + 4, 62, 7, '1'); D.rect(175, y + 5, Math.ceil(60 * S.fuel / 100), 5, low ? 'p' : S.fuel < 45 ? 'm' : 'h');
-    for (let i = 1; i < 4; i++) D.rect(174 + i * 15, y + 5, 1, 5, '0');
+    D.text('GAS', 172, y + 4, low && (f >> 3) & 1 ? 'p' : 'n');
+    D.rect(197, y + 4, 40, 7, '1'); D.rect(198, y + 5, Math.ceil(38 * S.fuel / 100), 5, low ? 'p' : S.fuel < 45 ? 'm' : 'h');
+    for (let i = 1; i < 4; i++) D.rect(197 + i * 10, y + 5, 1, 5, '0');
     // the jackknife meter: a strip over the bar, as the couplings bend toward the stop
     if (S.jkA > 0.6 && S.tr.length) { const k = clamp((S.jkA - 0.6) / (JMAX - 0.6), 0, 1); D.rect(0, y - 3, Math.round(SW * k), 2, k > 0.55 ? ((f >> 2) & 1 ? 'p' : 'q') : 'm'); if (k > 0.55 && (f >> 3) & 1) D.text('JACKKNIFE!', 120, y - 14, 'p', { a: 'c' }); }
   },
@@ -1072,14 +1153,14 @@ const G = {
   /* ================= TRAINING ================= */
   tutNote: 'cvTutNote',
   startTutorial() {
-    this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, exts: 3, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, fuel: 100, cg: 1, kit: TUT[0].kit.slice(), tut: { i: 0, cnt: 0, ok: 0, okT: 0, safe: 1, kills: 0, big: 0, wash: 0 } };
+    this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, exts: 3, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, fuel: 100, cg: 1, kit: TUT[0].kit.slice(), tut: { i: 0, cnt: 0, ok: 0, okT: 0, safe: 1, kills: 0, big: 0, wash: 0, ram: 0, whips: 0 } };
     this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.stop();
     if (this.onTut) this.onTut();
   },
   // a lesson starts where the rig is, the road cleared, the trailers it needs behind it
   lesson(i) {
     const S = this.S, tu = S.tut, L = TUT[i], P = S.P;
-    Object.assign(tu, { i, cnt: 0, ok: 0, okT: 0, kills: 0, big: 0, wash: 0, arm: 0, warn: 0, lost: 0, wave: 0, next: 0 });
+    Object.assign(tu, { i, cnt: 0, ok: 0, okT: 0, kills: 0, big: 0, wash: 0, ram: 0, whips: 0, lost: 0, wave: 0, next: 0 });
     S.en = []; S.eb = []; S.obj = S.obj.filter(o => o.k === 'fire' && false); S.spray = 0; S.mag = 0; S.jk = 0; S.cg = 1;
     S.trk = L.kit.map(k => ({ k, hp: TR_HP })); const v = P.v; this.placeRig(120, P.d); S.P.v = v; S.P.inv = 0;
     tu.tr0 = S.tr.length;
@@ -1102,23 +1183,20 @@ const G = {
       }
       case 'speed':
         if (tu.cnt === 0 && P.v >= VFAST - 0.1) { tu.cnt = 1; Chip.sfx('tick'); S.pops.push({ x: P.x, d: P.d + 30, t: 50, n: 'FULL SPEED', c: 'm' }); }
-        if (tu.cnt === 1 && P.v <= VSLOW + 0.12) { tu.cnt = 2; }
+        if (tu.cnt === 1 && P.v <= VBRAKE + 0.15) { tu.cnt = 2; }
         break;
-      case 'swing':
-        if (!tu.arm && S.jkA > 0.9) { tu.arm = 1; tu.cnt++; Chip.sfx('tick'); S.pops.push({ x: P.x, d: P.d + 30, t: 40, n: 'SWING ' + tu.cnt, c: 'm' }); }
-        if (tu.arm && S.jkA < 0.35) tu.arm = 0;
-        break;
-      case 'smash': case 'big': case 'wash': {
-        tu.cnt = L.goal === 'smash' ? tu.kills : L.goal === 'big' ? tu.big : tu.wash;
+      case 'whip': tu.cnt = tu.whips; break;
+      case 'smash': case 'big': case 'wash': case 'ram': {
+        tu.cnt = L.goal === 'smash' ? tu.kills : L.goal === 'big' ? tu.big : L.goal === 'ram' ? tu.ram : tu.wash;
         const alive = S.en.filter(e => !e.dead).length, want = L.goal === 'smash' ? 2 : 3;
-        if (alive < want && tu.wave % 45 === 0) this.enemy(L.goal === 'wash' && (tu.wave / 45) % 2 ? 'torch' : 'spike', {});
+        if (alive < want && tu.wave % 45 === 0) this.enemy(L.goal === 'ram' ? 'torch' : L.goal === 'wash' && (tu.wave / 45) % 2 ? 'torch' : 'spike', {});
         break;
       }
-      case 'jack':
-        if (S.jk > 14) tu.warn = 1;
-        if (tu.warn && S.jk === 0 && S.jkA < JWARN && S.tr.length === L.kit.length) { tu.warn = 0; tu.cnt++; Chip.sfx('tick'); S.pops.push({ x: P.x, d: P.d + 30, t: 40, n: 'SAVED ' + tu.cnt, c: 'm' }); }
-        if (S.tr.length < L.kit.length) tu.warn = 0;
+      case 'traffic': {   // cars come down the oncoming lane; one that gets by untouched counts
+        for (const o of S.obj) if (o.k === 'civ' && !o.hit && !o.past && o.d < P.d - 70) { o.past = 1; tu.cnt++; Chip.sfx('tick'); S.pops.push({ x: P.x, d: P.d + 30, t: 40, n: 'CLEAR ' + tu.cnt, c: 'm' }); }
+        if (tu.wave % 100 === 30 && S.obj.filter(o => o.k === 'civ').length < 2) this.put([0, 'civ', {}]);
         break;
+      }
       case 'hitch':
         if (S.tr.length > tu.tr0) tu.cnt = 1;
         else if (!S.obj.some(o => o.k === 'depot' && !o.used && o.d > P.d - 40)) { const d = Math.max(tu.next, P.d + 220), r = SC.roadAt(def, d), side = (tu.wave >> 8) & 1 ? -1 : 1; S.obj.push({ k: 'depot', cargo: ['magnet', 'tnt'][(tu.wave >> 8) & 1], x: r.cx + side * (r.hw + 2), d, side }); tu.next = d + 300; }
