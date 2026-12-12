@@ -18,10 +18,10 @@ const PARTS = {
 };
 
 // toughness and fire rate by boss, rising through the game (fm: the wait between shots, smaller = more often)
-const BOSS_HP = { thunder: 0.9, maelstrom: 1.1, goliath: 1.7, hive: 1.4, crown: 1.25 };
+const BOSS_HP = { thunder: 0.9, maelstrom: 1.1, goliath: 1.7, hive: 1.75, crown: 1.25 };
 // a phase inside a period that a faster fire rate may have shortened below it
 const phz = (per, k) => Math.min(k, per - 1);
-const BOSS_FM = [1.3, 1.1, 0.95, 0.82, 0.72];
+const BOSS_FM = [1.3, 1.1, 0.95, 0.74, 0.72];   // HIVE quicker again (こあ 2026-12-12「4ボスが弱くなりすぎた」)
 
 Object.assign(G, {
   startBoss() {

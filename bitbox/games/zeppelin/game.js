@@ -28,7 +28,9 @@ const FIX_T = 210;                                             // a repair: 3.5 
 // こあ 2026-12-12「5機以上残して初見で全クリできた、耐久性が高すぎるのもあるかも」: an arcade first run should not see the end —
 // hits cost about 40% more, the crew patches the hull at a third of the old speed, pickups mend less, extends come later
 // the wait between enemy shots on the way, by stage (bigger = slower). こあ 2026-12-12「道中はそこまで難しくないので、もう少しハードル上げても」: was 1.45 1.2 1.05 1 0.95
-const STAGE_FIRE = [1.05, 0.95, 0.85, 0.8, 0.75];
+// the way to each boss (こあ 2026-12-12「2、3面はもう少し道中が難しくて良い」「4、5ははっきり道中が難しくて良い」): the wait between
+// shots shrinks and, from the 2面 on, the shells fly a little faster
+const STAGE_FIRE = [1.05, 0.86, 0.76, 0.6, 0.54], STAGE_BV = [1, 1.03, 1.06, 1.12, 1.16];
 const DMG = { ebul: 6, ebulB: 7, shard: 4, bomb: 14, flak: 8, ram: 7, bolt: 16, big: 12 };
 
 /* ---------------- pixel helpers (palette fills only) ---------------- */
@@ -214,7 +216,7 @@ const G = {
   // EASY plays as the old second round, NORMAL and ARCADE as the old third, and each later round adds half a step
   lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 1 : 2) + 0.5 * ((S.round || 1) - 1); },
   // a boss's patterns are built to be dodged: the level speeds its shells up only a little (the rest goes into its armour)
-  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1); },
+  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1) * (boss || S.tut ? 1 : STAGE_BV[S.stage]); },
   fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (S.spot > 0 ? 0.5 : 1); },   // a longer wait between shots early on
   // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
