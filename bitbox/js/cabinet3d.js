@@ -207,6 +207,44 @@ function envMap() {
   return env;
 }
 
+// Draw calls (claude/bitbox-spec.md §3): a cabinet was ~65 draws — a box with a printed face drew each of its 6 sides apart,
+// and small parts of one material (the two coin-slot lights, a button's flange and plunger…) one draw each. Once built:
+// a mesh's faces are regrouped so each material draws once, and opaque, untextured, plain meshes sharing a material are
+// baked into one mesh in the cabinet's space. Left alone: anything textured, transparent, ordered or kept by reference.
+function mergeParts(cab) {
+  cab.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(cab.matrixWorld).invert();
+  const keep = new Set([cab.userData.scr, Cab._glass].filter(Boolean));
+  const multi = [], byMat = new Map();
+  cab.traverse(m => {
+    if (!m.isMesh || keep.has(m) || m.renderOrder) return;
+    if (Array.isArray(m.material)) { multi.push(m); return; }
+    const mt = m.material; if (mt.transparent || mt.map || m.userData.logoH != null || m.userData.ownMat) return;
+    if (!byMat.has(mt)) byMat.set(mt, []); byMat.get(mt).push(m);
+  });
+  // faces of one material together: 6 draws of a textured box become 2
+  for (const m of multi) {
+    const g = m.geometry; if (!g.index || !g.groups.length) continue;
+    const mats = [...new Set(g.groups.map(q => m.material[q.materialIndex]))]; if (mats.length === g.groups.length) continue;
+    const src = g.index.array, out = []; const groups = [];
+    for (let k = 0; k < mats.length; k++) { const start = out.length; for (const q of g.groups) if (m.material[q.materialIndex] === mats[k]) for (let i = q.start; i < q.start + q.count; i++) out.push(src[i]); groups.push({ start, count: out.length - start, materialIndex: k }); }
+    const ng = g.clone(); ng.setIndex(out); ng.clearGroups(); for (const q of groups) ng.addGroup(q.start, q.count, q.materialIndex);
+    m.geometry = ng; m.material = mats; g.dispose();
+  }
+  // same material, one mesh
+  for (const [mt, list] of byMat) {
+    if (list.length < 2) continue;
+    const parts = list.map(m => { const g = (m.geometry.index ? m.geometry : m.geometry.clone()).clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); if (!g.index) { const a = []; for (let i = 0; i < g.attributes.position.count; i++) a.push(i); g.setIndex(a); } return g; });
+    const names = ['position', 'normal', 'uv'].filter(n => parts.every(g => g.attributes[n]));
+    const geo = new THREE.BufferGeometry(); let base = 0; const idx = [];
+    for (const n of names) { const sz = parts[0].attributes[n].itemSize, tot = parts.reduce((a, g) => a + g.attributes[n].count, 0), arr = new Float32Array(tot * sz); let o = 0; for (const g of parts) { const at = g.attributes[n]; for (let i = 0; i < at.count; i++) for (let c = 0; c < sz; c++) arr[o++] = at.getComponent(i, c); } geo.setAttribute(n, new THREE.BufferAttribute(arr, sz)); }
+    for (const g of parts) { for (const v of g.index.array) idx.push(v + base); base += g.attributes.position.count; g.dispose(); }
+    geo.setIndex(idx); geo.computeBoundingSphere();
+    for (const m of list) { m.parent.remove(m); m.geometry.dispose(); }
+    cab.add(new THREE.Mesh(geo, mt));
+  }
+}
+
 function build(main, lod = 0) {
   const art0 = arts.length;
   // deadline: the cabinet in front waits for its art at most ART_WAIT; the others wait for their game's scripts as long as
@@ -230,7 +268,7 @@ function build(main, lod = 0) {
   const chrome = mat({ color: 0xe6e8f0, metalness: 1, roughness: 0.18 });
   const alu = mat({ color: 0xb8bcc8, metalness: 1, roughness: 0.34 });
   const blackPl = mat({ color: 0x0d0c12, roughness: 0.35, envMapIntensity: 0.8 });
-  const glow = (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+  const glowM = {}, glow = (c) => glowM[c] || (glowM[c] = new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));   // one per colour (merged below)
 
   /* ---- side panels: one curved profile (z forward, y up) ----
      Slim and tall (こあ 2026-12-11「これくらいスマートに」): a shallow body, the top running back from the marquee into one
@@ -254,7 +292,12 @@ function build(main, lod = 0) {
   prof.lineTo(SH[0][0], SH[0][1]); prof.bezierCurveTo(SH[1][0], SH[1][1], SH[2][0], SH[2][1], SH[3][0], SH[3][1]);
   prof.closePath();
   const TH = 0.14, BV = 0.035;
-  const sideGeo = new THREE.ExtrudeGeometry(prof, { depth: TH, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 3, curveSegments: 24 });
+  // the solid side: the long sweeps (cubic) in 24 steps as before, the small rounded corners (quadratic) in 10, straight runs
+  // in one — the same outline with ~40% fewer triangles (the side art keeps prof.getPoints(24))
+  const sidePts = [];
+  for (const cv of prof.curves) { const n = cv.isLineCurve ? 1 : cv.isCubicBezierCurve ? 24 : 10; const pts = cv.getPoints(n); for (let i = sidePts.length ? 1 : 0; i < pts.length; i++) sidePts.push(pts[i]); }
+  if (sidePts.length > 1 && sidePts[0].distanceTo(sidePts[sidePts.length - 1]) < 1e-6) sidePts.pop();
+  const sideGeo = new THREE.ExtrudeGeometry(new THREE.Shape(sidePts), { depth: TH, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 3, curveSegments: 1 });
   const zN = z => (z - C.bk) / (C.cpz - C.bk), yN = y => (y - y0) / (C.roof - y0);
   const sideH = 1600, sideW = Math.round(sideH * (C.cpz - C.bk) / (C.roof - y0));
   const ppx = sideH / (C.roof - y0);   // sheet px per unit
@@ -457,7 +500,7 @@ function build(main, lod = 0) {
   const stick = new THREE.Group();
   const washer = new THREE.Mesh(lathe([[23.6, 0], [24, 0.3], [23.6, 1.1], [21.5, 1.6], [0, 1.6]], 40), blackPl);
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(4 * MM, 4 * MM, 36 * MM, 14), chrome); shaft.position.y = 19 * MM;
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(17.5 * MM, 32, 20), mat({ color: TM.ball || 0xe8203f, roughness: 0.16, envMapIntensity: 1.2 })); ball.position.y = 46.5 * MM;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(17.5 * MM, 28, 16), mat({ color: TM.ball || 0xe8203f, roughness: 0.16, envMapIntensity: 1.2 })); ball.position.y = 46.5 * MM;
   stick.add(washer, shaft, ball); Cab._stick = stick;
   onPanel(L.stick[0], L.stick[1], stick);
   // buttons: Sanwa OBSF-30 — the snap-in body's flange and the plunger in the same coloured plastic; a low φ33 flange
@@ -520,6 +563,7 @@ function build(main, lod = 0) {
     noise(g, w, h, 1800, 0.04);
   }, { lod: LOD_BIG });
   sheet(fpts, mat({ map: frontTex, roughness: 0.34, envMapIntensity: 0.7 }));
+  const slitM = new THREE.MeshBasicMaterial({ color: 0x050407 });
   // the coin entry: a smoked-glass plate in a thin chrome rim, two coin slots lit in the trim colour, a slim return pocket
   {
     const P = along(COIN + CH / 2 / flen), coin = new THREE.Group(); coin.position.set(0, P.y, P.z + 0.005); coin.rotation.x = -P.ang; cab.add(coin);
@@ -540,9 +584,9 @@ function build(main, lod = 0) {
     const glass = new THREE.Mesh(new THREE.BoxGeometry(CW, CH, 0.035), [blackPl, blackPl, blackPl, blackPl, mat({ map: coinTex, roughness: 0.12, metalness: 0.1, envMapIntensity: 1.2 }), blackPl]); glass.position.z = 0.02; coin.add(glass);
     for (const sx of [-0.2, 0.2]) {   // a coin slot: a glowing ring round a dark slit
       const ringG = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.01), glow(TM.trim)); ringG.position.set(sx, CH / 2 - 0.42, 0.04); coin.add(ringG);
-      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.27, 0.012), new THREE.MeshBasicMaterial({ color: 0x050407 })); slit.position.set(sx, CH / 2 - 0.42, 0.042); coin.add(slit);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.27, 0.012), slitM); slit.position.set(sx, CH / 2 - 0.42, 0.042); coin.add(slit);
     }
-    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.012), new THREE.MeshBasicMaterial({ color: 0x050407 })); pocket.position.set(0, -CH / 2 + 0.43, 0.04); coin.add(pocket);
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.012), slitM); pocket.position.set(0, -CH / 2 + 0.43, 0.04); coin.add(pocket);
     const lip = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.025, 0.03), chrome); lip.position.set(0, -CH / 2 + 0.37, 0.05); coin.add(lip);
   }
   // the plinth: dark, set back on every side, and a pool of the trim colour on the floor round it
@@ -554,6 +598,7 @@ function build(main, lod = 0) {
   // a soft contact shadow under the cabinet
   const shTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { once: true });
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 2.6, C.cpz - C.bk + 1.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, (C.bk + C.cpz) / 2); cab.add(shadow);
+  mergeParts(cab);   // fewer draw calls: same-material parts in one mesh, each material's faces in one group
   cab.userData.arts = arts.slice(art0); cab.userData.own = curOwn;   // this cabinet's sheets (Cab.row lets go of a cabinet no longer in the row)
   if (!main) return;
 
