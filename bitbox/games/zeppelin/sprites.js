@@ -137,26 +137,28 @@ put('crewW', `
 .1.1.
 1...1`);
 
-/* ---------------- items: P (gun power) and R (repair) in crates on little parachutes (12×16) ---------------- */
-const CRATE = `
-...111111...
-.1177777711.
-1777777777E1
-111111111111
-.1...1.1...1
-..1..1.1..1.
-...1.1.1.1..
-....11111...
-..11111111..
-.1@@@@@@@@1.
-.1@###@@@@1.
-.1@#@@#@@@1.
-.1@###@@@@1.
-.1@#@@@@@@1.
-.1@@@@@@@@1.
-..11111111..`;
-put('itemP', CRATE.replace(/@/g, 'q').replace(/#/g, '7'));
-put('itemR', CRATE.replace('.1@#@@@@@@1.', '.1@#@#@@@@1.').replace(/@/g, 'h').replace(/#/g, '7'));   // P with a leg: R
+/* ---------------- items: P (gun power) and R (repair) in crates on little parachutes (16×21) ----------------
+   (こあ 2026-12-12「PとEアイテムのデザインを改善」: the old 4×5 R read as an E) — a striped canopy in the crate's colour, shroud
+   lines, a brass-banded crate with corner rivets, and a bold 6×7 letter: P gold on crimson (a shell beside it), R white on green
+   (a wrench beside it), so they part at a glance by colour, letter and badge */
+const GLYPH = {
+  P: ['#####.', '##..##', '##..##', '#####.', '##....', '##....', '##....'],
+  R: ['#####.', '##..##', '##..##', '#####.', '##.##.', '##..##', '##..##'],
+};
+const BADGE = {   // 3×7 beside the letter
+  P: ['.8.', '878', '888', '888', '999', 'mmm', 'ddd'],   // a steel shell on a brass case
+  R: ['8.8', '888', '.8.', '.8.', '.8.', '888', '8.8'],   // a wrench
+};
+function crate(L, cv, cl, hi, glyph, dark) {
+  const rows = [
+    '....11111111....', '..11DXXXXXXD11..', '.1DDXXHHXXXXDD1.', '1DDDXXXXXXXXDDD1', '1111111111111111',
+    '.1....1..1....1.', '..1...1..1...1..', '...1..1..1..1...', '....1.1..1.1....', '..111111111111..', '.1lmmmmmmmmmml1.'];
+  for (let r = 0; r < 7; r++) rows.push('.1' + 'C' + GLYPH[L][r].replace(/#/g, 'G').replace(/\./g, 'C') + 'C' + BADGE[L][r].replace(/\./g, 'C') + 'C1.');
+  rows.push('.1lmmmmmmmmmml1.', '..111111111111..');
+  return rows.map(r => r.replace(/X/g, cv).replace(/H/g, hi).replace(/C/g, dark).replace(/G/g, glyph)).join('\n');
+}
+put('itemP', crate('P', 'q', '', 'p', 'm', 'r'));
+put('itemR', crate('R', 'h', '', 'g', '7', 'j'));
 
 /* ---------------- shots ---------------- */
 put('shell', `
