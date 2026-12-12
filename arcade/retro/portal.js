@@ -106,6 +106,16 @@ function art(g, x, y, w, h) {
   const vh = Math.min(KEY_H, KEY_W * h / w), vy = Math.max(0, Math.min(KEY_H - vh, g.box.y * KEY_H - vh / 2)), vw = vh * w / h, vx = (KEY_W - vw) / 2;
   return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" preserveAspectRatio="xMidYMid slice"><image href="${g.box.key}" width="${KEY_W}" height="${KEY_H}"/></svg>`;
 }
+// the 8-bit label is wide and its upper half carries the logo, so it prints from the landscape painting (box.wide, 1600 × 870)
+// instead: zoomed in, the hero (box.hero, the painting's fraction) set low in the label, under the logo
+// (こあ 2026-12-12「カセットが耳しか出てない」).
+const WIDE_W = 1600, WIDE_H = 870;
+function artWide(g, x, y, w, h) {
+  if (!g.box.wide) return art(g, x, y, w, h);
+  const [fx, fy] = g.box.hero || [0.5, 0.5], vh = WIDE_H * 0.7, vw = vh * w / h;
+  const vx = Math.max(0, Math.min(WIDE_W - vw, fx * WIDE_W - vw / 2)), vy = Math.max(0, Math.min(WIDE_H - vh, fy * WIDE_H - vh * 0.48));
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" preserveAspectRatio="xMidYMid slice"><image href="${g.box.wide}" width="${WIDE_W}" height="${WIDE_H}"/></svg>`;
+}
 const ridges = (x0, x1, y0, n, gap, dark, lite) => Array.from({ length: n }, (_, i) => `<path d="M${x0} ${y0 + i * gap}H${x1}" stroke="${dark}" stroke-width="1.6"/><path d="M${x0} ${y0 + i * gap + 1.3}H${x1}" stroke="${lite}" stroke-width=".8"/>`).join('');
 function cartSVG(g) {
   const S = SYSBY[g.sys], id = 'c' + (++uid), col = g.cart.color, ink = g.cart.ink, logo = logoOf(g), t = esc(titleOf(g));
@@ -133,7 +143,7 @@ function cartSVG(g) {
       </g>
       <path d="${body}" fill="url(#${id}s)" opacity=".55"/>
       <rect x="${L.x + .5}" y="${L.y + .8}" width="${L.w}" height="${L.h}" rx="2" fill="#000" fill-opacity=".16"/>
-      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff"/>${art(g, L.x, L.y, L.w, L.h)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="url(#${id}t)"/>
+      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff"/>${artWide(g, L.x, L.y, L.w, L.h)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="url(#${id}t)"/>
         <image href="${logo}" x="46" y="${L.y + 1.5}" width="108" height="41.2"/>
         <rect x="${L.x}" y="${L.y + L.h - 9.6}" width="${L.w}" height="9.6" fill="#f4ecd9"/><path d="M${L.x} ${L.y + L.h - 9.6}H${L.x + 26}L${L.x + 22} ${L.y + L.h}H${L.x}Z" fill="${ink}"/>
         <path d="M${L.x + 30} ${L.y + L.h - 7.4}H${L.x + L.w - 40}M${L.x + 32} ${L.y + L.h - 4.8}H${L.x + L.w - 42}M${L.x + 34} ${L.y + L.h - 2.2}H${L.x + L.w - 44}" stroke="${ink}" stroke-opacity=".55" stroke-width=".9"/>
