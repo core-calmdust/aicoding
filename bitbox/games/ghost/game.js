@@ -82,6 +82,8 @@ function opoly(g, pts, c, o) { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1],
 function crescent(g, x, y, r, ox, oy, c) { fill(g, c); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r && (dx - ox) ** 2 + (dy - oy) ** 2 > r * r) g.fillRect(x + dx, y + dy, 1, 1); }
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
 // a seeded hash for baked detail
+// Stella blinks: about every two seconds, unevenly, and now and then twice in a row; each one lasts 8 frames
+const blinkAt = (f) => { const k = ((f | 0) % 420 + 420) % 420; return (k >= 70 && k < 78) || (k >= 200 && k < 208) || (k >= 214 && k < 222) || (k >= 330 && k < 338); };
 const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function skyBands(g, h, cols) {
   const n = cols.length, bh = h / n;
@@ -968,8 +970,8 @@ const G = {
     ang = Math.round(ang / 0.09) * 0.09;
     g.save(); g.translate(Math.round(x), Math.round(y - 7)); g.rotate(ang);
     // Stella, then her arm and the flashlight, then the cart in front
-    const air = C.rail < 0, blink = (S.frame % 180) < 6;
-    const spr = S.mode === 'dying' ? 'lumi_ouch' : air ? 'lumi_jump' : blink ? 'lumi_blink' : 'lumi';
+    const air = C.rail < 0, blink = blinkAt(S.frame);
+    const spr = S.mode === 'dying' ? 'lumi_ouch' : air ? (blink ? 'lumi_jump_blink' : 'lumi_jump') : blink ? 'lumi_blink' : 'lumi';
     D.spr(spr, -15, -21 - (air ? 1 : 0) + (S.frame >> 3 & 1 && C.rail >= 0 && C.vx > 2 ? 1 : 0));
     if (S.mode !== 'dying') {
       const a = S.aim - ang, sx = 2, sy = -8, ex = sx + Math.cos(a) * 9, ey = sy + Math.sin(a) * 9;
@@ -1342,7 +1344,7 @@ const G = {
       // a little loop of track with Stella riding it
       for (let x = 0; x < SW; x++) { const y = 206 + Math.round(Math.sin((x + t * 1.6) / 40) * 4); R(g, x, y - 1, 1, 1, '7'); R(g, x, y, 1, 1, '8'); R(g, x, y + 1, 1, 1, '9'); if ((x + (t * 1.6 | 0)) % 8 < 2) R(g, x, y + 2, 1, 2, 'e'); }
       const kx = (t * 1.2) % 420 - 50, ky = 206 + Math.round(Math.sin((kx + t * 1.6) / 40) * 4);
-      g.save(); g.translate(kx, ky - 7); D.spr('lumi', -15, -21); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
+      g.save(); g.translate(kx, ky - 7); D.spr(blinkAt(t) ? 'lumi_blink' : 'lumi', -15, -21); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
       for (let i = 0; i < 3; i++) { const gx = (kx + 60 + i * 26) % 420 - 50, gy = 170 + Math.sin(t / 15 + i) * 8; D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', gx, gy - i * 10); }
       if (!this.dotLogo()) R(g, 40, 14, 240, 84, '0');
       this.logo(160, 22);
@@ -1381,7 +1383,7 @@ const G = {
       for (let i = 0; i < 4; i++) D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', 190 + i * 30 + Math.sin(t / 12 + i) * 6, 60 + i * 14 - Math.min(40, t / 3));
     } else if (sc === 'lumi') {
       g.drawImage(B.sky, 0, -40);
-      D.spr('lumi_full', 124, 68, { s: 3 });
+      D.spr(blinkAt(t + 30) ? 'lumi_full_blink' : 'lumi_full', 124, 68, { s: 3 });
       const a = -0.3; g.globalAlpha = 0.25; fill(g, 'l'); g.beginPath(); g.moveTo(186, 118); g.lineTo(330, 60); g.lineTo(330, 150); g.fill(); g.globalAlpha = 1;
     }
     D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, 'x');
