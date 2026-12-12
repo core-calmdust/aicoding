@@ -62,6 +62,7 @@ const THEMES = {
   zeppelin: { body: '#6a1a26', trim: '#e8b448', ink: '#1a0a10', ball: '#e8b448' },  // oxblood hull, brass fittings
   rapid: { body: '#127a6a', trim: '#ff8a2a', ink: '#06241e', ball: '#ff8a2a' },     // jungle-river teal, sunset orange
   hook: { body: '#d61f1f', trim: '#f2c14e', ink: '#1a0a0a', ball: '#f4f2ea' },       // fire-engine red, gold-leaf lettering, white helmet
+  wreck: { body: '#4a4e5c', trim: '#ffc21a', ink: '#15141c', ball: '#ffc21a' },   // poured-concrete grey, hazard yellow
 };
 const PRESETS = [
   { body: '#e8b21e', trim: '#d8321e', ink: '#2a1a08', ball: '#d8321e' },
