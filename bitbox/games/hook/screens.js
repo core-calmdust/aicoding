@@ -1,8 +1,9 @@
 /* HOOK & LADDER — the screens between stages, built from the fire house's own things (claude/bitbox-spec.md §2):
    the stage card is the dispatch (an alarm bell on a red enamel sign in gold-leaf letters, the teleprinter ticker, the
    truck's light bar sweeping), STAGE CLEAR is the incident report on the chief's clipboard with the red rubber stamp,
-   CONTINUE? is the pump's pressure gauge running down with YES / NO on brass valve tags, GAME OVER is the sign coming
-   off its chain over a scorched helmet, and THE END is dawn over the city with the ladder raised.
+   CONTINUE? is the pump's pressure gauge running down with YES / NO on brass valve tags (the fire climbing toward a woman
+   at the top window, Ruby's jet falling short), GAME OVER is the backdraft that throws Ruby into the chief's net, black
+   with soot, and THE END is dawn over the city with the ladder raised.
    Attached to HookGame. */
 (function () {
 'use strict';
@@ -12,6 +13,8 @@ const { ell, disc, line, hsh, SW, SH, PT, PB } = G._h;
 const TINTS = G.TINTS;
 const K = () => window.BBCard;
 // gold-leaf lettering, as on the doors of the truck
+// Ruby after the backdraft: soot over everything but the helmet
+const SOOT = { b: '9', F: '2', m: '9', n: '1', '7': '9', s: 'q' };
 const GOLD = { fill: ['l', 'm', 'm', 'n', 'n', 'o', 'o'], hi: 'l', ol: 'r', sh: '0', sd: 2 };
 
 
@@ -126,6 +129,15 @@ Object.assign(G, {
       this.enamel(sx, sy, W, H);
       C.big('FIRE OUT!', sx + W / 2, sy + 13, Object.assign({ s: 2, a: 'c', fx: i => { const q = C.k(t, 10 + i * 3, 18 + i * 3); return q <= 0 ? { hide: 1 } : q < 1 ? { dy: -Math.sin(q * Math.PI) * 8 } : null; } }, GOLD));
       if (t > 60) D.text(S.roofSaved < S.roofN ? 'ROOF PARTY COMING DOWN!' : 'BUILDING SAFE', 120, sy + H + 10, (t >> 4) & 1 ? 'l' : 'D', { a: 'c', sh: '0' });
+      // down on the street the people she saved jump for joy and the chief throws his helmet up
+      if (t > 24) {
+        const up = C.out(C.k(t, 24, 40)), base = Math.round(PB - 6 - up * 34);
+        D.rect(0, base + 26, SW, PB - base - 26, '1');
+        for (let i = 0; i < 6; i++) { const hop = Math.max(0, Math.sin((t + i * 11) / 7)) * 8; D.spr(((t >> 3) + i) & 1 ? 'vicA' : 'vicB', 14 + i * 34 + (i > 2 ? 30 : 0), Math.round(base + 4 - hop), { s: 1.5, tint: TINTS[(i * 3 + 1) % TINTS.length] }); }
+        const hk = ((t - 24) % 70) / 70, hy = base - Math.sin(hk * Math.PI) * 60;
+        D.spr('chief', 112, base - 4, { s: 1.5 }); D.rect(114, Math.round(hy - 8), 18, 5, 'D'); D.rect(116, Math.round(hy - 11), 14, 4, 'D'); D.rect(120, Math.round(hy - 10), 6, 3, 'm');
+        if ((t >> 4) & 1) D.text('HOORAY!', 120, base - 30, 'm', { a: 'c', sh: '0' });
+      }
       return;
     }
     C.dim(SW, SH, '1', 12 * C.k(t, 204, 220), PT, PB);
@@ -211,6 +223,10 @@ Object.assign(G, {
     C.big(String(n), cx, cy + 21 - Math.round(pop * 3), { s: 3, fill: late ? ['p', 'p', 'q', 'q', 'q', 'r', 'r'] : ['2', '2', '1', '1', '1', '1', '1'], a: 'c', sh: late ? 'r' : '8', sd: 1 });
     if (late) for (let i = 0; i < 6; i++) { const st = (t * 1.3 + i * 13) % 40, sxp = cx + 10 + st * (i & 1 ? 0.9 : 0.5) + i, syp = cy - R - 6 - st * 0.7; C.disc(sxp, syp, 1 + st / 10, st > 28 ? '9' : '8'); }
     if (late && (t % 60) < 8) D.text('HISS!', cx + 40, cy - R - 2, 'D', { a: 'c', sh: '1' });
+    // the story: the fire climbs the tower on the left a floor every two seconds toward the woman at the top window, while
+    // Ruby's hose on the right reaches less far every second as the pressure runs down
+    this.tower(t, Math.min(4, t / 120 + 0.5), late);
+    this.rubyHose(t, v / 9, late);
     // YES / NO on brass valve tags hanging from the rail
     const ry = 222; D.rect(40, ry, 160, 3, '9'); D.rect(40, ry, 160, 1, '7'); D.rect(36, ry - 2, 6, 7, '8'); D.rect(198, ry - 2, 6, 7, '8');
     [['YES', 84], ['NO', 156]].forEach(([w, x], i) => {
@@ -227,38 +243,110 @@ Object.assign(G, {
     g.restore();
   },
 
-  /* ---------- GAME OVER: the sign comes off its chain over a scorched helmet ---------- */
-  helmet(cx, cy) {
-    const C = K();
-    ell(cx, cy + 4, 36, 7, '1'); ell(cx, cy, 34, 6, 'r'); ell(cx, cy - 1, 32, 5, 'q');
-    for (let y = -24; y <= 0; y++) { const w = Math.round(22 * Math.sqrt(Math.max(0, 1 - (y * y) / 576))); D.rect(cx - w, cy - 4 + y, w * 2 + 1, 1, y < -16 ? 'p' : 'q'); }
-    for (let y = -22; y <= -2; y += 4) D.rect(cx - 1, cy - 4 + y, 2, 3, 'r');
-    D.rect(cx - 7, cy - 22, 14, 16, 'n'); D.rect(cx - 6, cy - 21, 12, 14, 'm'); D.rect(cx - 6, cy - 21, 12, 1, 'l'); D.text('9', cx, cy - 18, 'r', { a: 'c', sh: false });
-    C.dith(cx - 22, cy - 28, 26, 20, '1', 6, 1); C.dith(cx + 8, cy - 6, 26, 8, '1', 5, 2);
+  /* ---------- the story of CONTINUE? / GAME OVER (こあ 2026-12-12「幕間は物語に沿った動きのある演出に」) ---------- */
+  // the burning tower at the left edge: four windows, the lowest `fire` of them burning (fractions grow in); the woman in the
+  // top one calls for help, and panics once the fire is under her. blast >= 0: frames since the top window blew out
+  tower(t, fire, late, blast) {
+    const C = K(), x = 0, w = 58, f = this.S.frame || t;
+    D.rect(x, 70, w, 160, '2'); D.rect(x + w, 70, 2, 160, '1'); C.dith(x, 70, w, 160, '3', 3, 0);
+    for (let y = 74; y < 230; y += 6) for (let xx = x + ((y / 6) & 1) * 5; xx < x + w; xx += 10) D.rect(xx, y, 9, 1, '1');
+    D.rect(x, 66, w + 4, 4, '9'); D.rect(x, 66, w + 4, 1, '8');
+    for (let i = 0; i < 4; i++) {
+      const wy = 196 - i * 38, wx = x + 16, burn = Math.max(0, Math.min(1, fire - i)), top = i === 3;
+      D.rect(wx - 2, wy - 2, 30, 26, '1'); D.rect(wx, wy, 26, 22, burn > 0 ? 'o' : '0'); if (burn > 0) C.dith(wx, wy, 26, 22, 'n', Math.round(burn * 4), 0);
+      D.rect(wx - 3, wy + 22, 32, 3, '8');
+      if (top && !(blast >= 0)) { const pan = late || burn > 0; D.spr(pan ? 'vicP' : (t >> 4) & 1 ? 'vicA' : 'vicB', wx + 5 + (pan ? ((t >> 1) & 1) : 0), wy + 4, { tint: TINTS[1] }); if ((t >> 3) & 1 || pan) D.text('HELP!', wx + 13, wy - 10, pan ? 'p' : 'D', { a: 'c', sh: '1' }); }
+      if (burn > 0) SC.flame(wx + 13, wy + 22, 26 * burn, 20 + 14 * burn, f, 31 + i, burn);
+      if (burn > 0.6) SC.flame(wx + 13, wy - 2, 18, 12 * burn, f, 51 + i, burn * 0.7);   // licking up the wall
+    }
+    if (fire > 0) for (let i = 0; i < 5; i++) { const st = (t * 0.6 + i * 31) % 120; SC.puff(10 + i * 10 + Math.sin(t / 20 + i) * 4, 220 - fire * 34 - st, 4 + st / 12, '9', st / 120); }
   },
+  // Ruby in the bucket at the right, the ladder running down off the screen; p 0..1 is the water pressure: the jet reaches
+  // the tower at full pressure and falls short as it drops, sputtering at the end
+  rubyHose(t, p, late, soot) {
+    const C = K(), bx = 212, by = 120;
+    for (let i = 0; i < 12; i++) { const u = i / 11; line(bx + 4 + u * 40 - 3, by + 4 + u * 200, bx + 4 + u * 40 + 3, by + 4 + u * 200, '9'); }
+    line(bx + 1, by + 4, bx + 41, by + 204, '8', 2); line(bx + 7, by + 4, bx + 47, by + 204, '7', 2);
+    D.spr('rubyS', bx - 14, by - 32, { s: 2, flip: true });
+    D.rect(bx - 12, by - 14, 24, 13, 'q'); D.rect(bx - 12, by - 14, 24, 1, 'p'); D.rect(bx - 12, by - 8, 24, 3, '7'); D.text('9', bx, by - 9, 'q', { a: 'c', sh: false }); D.rect(bx - 12, by - 2, 24, 2, '1');
+    // the jet: a parabola out of the nozzle; it breaks up as the pressure goes
+    const nx = bx - 16, ny = by - 18, vx = -(1.2 + p * 3.1), vy = -1.6 - p * 0.6;
+    for (let i = 0; i < 70; i++) {
+      const s = i * 1.6, x = nx + vx * s, y = ny + vy * s + 0.045 * s * s, ph = (i + (t >> 1)) % 6;
+      if (y > 300 || x < 4) break; if (p < 0.35 && ph > 2) continue; if (p < 0.12 && i > 8) break;
+      D.rect(Math.round(x), Math.round(y), 2, 2, ph < 2 ? '7' : 'x');
+    }
+    if (late && (t >> 4) & 1) D.text("C'MON!", bx - 2, by - 48, 'D', { a: 'c', sh: '1' });
+  },
+  // GAME OVER, the punch line: the hose gives out (PFFT...), the top window blows — BACKDRAFT! — the fireball throws Ruby off
+  // the ladder, black with soot, and she drops into the chief's net at the bottom, coughing smoke; then the sign comes down
   drawOver() {
-    const S = this.S, t = S.t, C = K(), g = D.g;
-    C.dim(SW, SH, '1', Math.min(12, t / 2.5), PT, PB);
+    const S = this.S, t = S.t, C = K(), g = D.g, f = S.frame || t;
+    C.dim(SW, SH, '1', Math.min(13, 6 + t / 3), PT, PB);
     g.save(); g.beginPath(); g.rect(0, PT, SW, PB - PT); g.clip();
-    // smoke rolling up, embers
-    for (let i = 0; i < 9; i++) { const st = (t * 0.5 + i * 37) % 300, x = (i * 53 + Math.sin(t / 40 + i) * 16) % 260 - 10; C.disc(x, PB - st, 12 + st / 18, C.pat('9', 3, i & 3)); }
-    for (let i = 0; i < 14; i++) { const st = (t * (0.9 + (i % 4) * 0.3) + i * 29) % 260, x = 120 + Math.sin(i * 2.1) * 60 + Math.sin(t / 15 + i) * 8; if ((t + i) % 4) D.px(x, PB - 20 - st, st > 180 ? 'o' : i & 1 ? 'n' : 'l'); }
-    this.helmet(120, 262);
+    const BL = 26, HIT = 44, LAND = 92;
+    this.tower(t, 4, true, t >= BL ? t - BL : -1);
+    // the backdraft: the top window blows out and a fireball rolls across to the ladder
+    if (t >= BL - 8 && t < BL) for (let i = 0; i < 3; i++) D.rect(18 + i * 8, 120 - 4 + ((t + i) & 1), 6, 1, 'p');
+    if (t >= BL && t < HIT + 24) {
+      const k = C.k(t, BL, HIT), fx = 30 + k * 170, fy = 132 - Math.sin(k * Math.PI) * 18, r = 10 + k * 14 + (t >= HIT ? (t - HIT) * 1.4 : 0), fade = t >= HIT ? (t - HIT) / 24 : 0;
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 0.3, d = r * 0.45; C.disc(fx + Math.cos(a) * d - k * 8, fy + Math.sin(a) * d, r * 0.55 * (1 - fade), fade > 0.5 ? '9' : i & 1 ? 'n' : 'o'); }
+      C.disc(fx, fy, r * 0.5 * (1 - fade), fade > 0.3 ? 'o' : 'm'); C.disc(fx - 2, fy - 2, r * 0.25 * (1 - fade), 'l');
+      for (let i = 0; i < 8; i++) { const q = ((t - BL) * 3 + i * 9) % 30; D.px(fx - q * 2 - i, fy - 10 + i * 3, i & 1 ? 'l' : 'n'); }
+      if (t < HIT + 16) D.text(t < HIT ? 'BACKDRAFT!' : 'FWOOMP!', 120, 84 - Math.round(C.k(t, BL, BL + 8) * 6), t < HIT ? 'p' : 'm', { a: 'c', s: t >= HIT && t < HIT + 4 ? 2 : 1, sh: '1' });
+    }
+    // Ruby: on the ladder, the hose dribbling, until the fireball reaches her; then she flies
+    const bx = 212, by = 120;
+    if (t < HIT) {
+      for (let i = 0; i < 12; i++) { const u = i / 11; line(bx + 4 + u * 40 - 3, by + 4 + u * 200, bx + 4 + u * 40 + 3, by + 4 + u * 200, '9'); }
+      line(bx + 1, by + 4, bx + 41, by + 204, '8', 2); line(bx + 7, by + 4, bx + 47, by + 204, '7', 2);
+      D.spr(t < BL ? 'ruby' : 'rubyS', bx - 14, by - 32, { s: 2, flip: true });
+      D.rect(bx - 12, by - 14, 24, 13, 'q'); D.rect(bx - 12, by - 14, 24, 1, 'p'); D.rect(bx - 12, by - 8, 24, 3, '7'); D.text('9', bx, by - 9, 'q', { a: 'c', sh: false }); D.rect(bx - 12, by - 2, 24, 2, '1');
+      for (let i = 0; i < 3; i++) { const q = (t * 2 + i * 9) % 26; D.rect(bx - 17 - (q >> 3), by - 16 + q, 1, 2, 'x'); }
+      if (t < BL) D.text('PFFT...', bx - 20, by - 46, '8', { a: 'c', sh: '1' });
+    } else {
+      // the bucket, empty, swings on; the ladder stays
+      for (let i = 0; i < 12; i++) { const u = i / 11; line(bx + 4 + u * 40 - 3, by + 4 + u * 200, bx + 4 + u * 40 + 3, by + 4 + u * 200, '9'); }
+      line(bx + 1, by + 4, bx + 41, by + 204, '8', 2); line(bx + 7, by + 4, bx + 47, by + 204, '7', 2);
+      C.dith(bx - 12, by - 14, 24, 13, '1', 4, 0);
+    }
+    // the chief's net at the bottom
+    const nx = 120, ny = 266, bounce = t >= LAND && t < LAND + 30 ? Math.round(Math.sin((t - LAND) / 30 * Math.PI * 3) * 5 * (1 - (t - LAND) / 30)) : 0;
+    D.spr('chief', nx - 66, ny - 36, { s: 2 }); D.spr('chief', nx + 38, ny - 36, { s: 2, flip: true });
+    ell(nx, ny + 2 + Math.max(0, bounce), 40, 7, '1'); ell(nx, ny + Math.max(0, bounce), 38, 5, '7');
+    for (let x = -34; x <= 34; x += 6) D.rect(nx + x, ny - 3 + Math.max(0, bounce), 1, 6, '8');
+    D.rect(nx - 40, ny - 1, 3, 3, 'q'); D.rect(nx + 37, ny - 1, 3, 3, 'q');
+    if (t >= HIT) {
+      // up, over and down into the net; black with soot from the blast, two white eyes, hair standing on end
+      const k = Math.min(1, (t - HIT) / (LAND - HIT)), x = Math.round(bx - 14 + (nx - 14 - bx + 14) * k), y = Math.round(by - 32 + (ny - 30 - by + 32) * k - Math.sin(k * Math.PI) * 90) + (k >= 1 ? -bounce : 0);
+      const rot = k < 1 ? (t - HIT) * 0.32 : 0;
+      if (k < 1) for (let i = 1; i < 5; i++) SC.puff(x + 14 + i * 6, y + 14 + i * 9 * (k < 0.5 ? 1 : -1), 3 + i, '9', i / 5);
+      D.spr('ruby', x, y, { s: 2, tint: SOOT, rot });
+      if (k >= 1) {
+        D.rect(x + 14, y + 12, 4, 4, '7'); D.rect(x + 16, y + 14, 2, 2, '0'); D.rect(x + 20, y + 12, 3, 4, '7'); D.rect(x + 21, y + 14, 2, 2, '0');
+        for (let i = 0; i < 7; i++) D.rect(x + 4 + i * 3, y - 2 - ((i * 5) % 4) - ((t >> 3) + i & 1), 2, 4, '1');
+        const ct = (t - LAND - 30) % 70;
+        if (t > LAND + 30 && ct < 40) { const q = ct / 40; C.ring(x + 14 - q * 10, y + 20 - q * 34, 2 + q * 6, q < 0.6 ? '8' : '9'); if (ct < 16) D.text('COUGH!', x + 34, y - 6, '8', { a: 'c', sh: '1' }); }
+      }
+      if (t >= LAND && t < LAND + 22) D.text('BOING!', nx, ny - 54 - (t - LAND) / 3, 'D', { a: 'c', sh: '1' });
+    }
     // the sign: hangs from two chains, then the left one snaps and it swings down by the right
-    const W = 196, H = 44, sx = 22, drop = C.out(C.k(t, 4, 20)), sy = Math.round(84 - (1 - drop) * 140), snap = 64;
-    const ax = sx + W - 26, ay = sy;
-    this.chain(ax, PT, ay);
-    let ang = 0;
-    if (t >= snap) { const k = C.k(t, snap, snap + 24); ang = -(C.bounce(k) * 0.5 + (k >= 1 ? C.swing(t - snap - 24, 50, 80) * 0.05 : 0)); }
-    else this.chain(sx + 26 + (t > snap - 10 ? ((t & 1) ? 1 : -1) : 0), PT, ay);
-    if (t >= snap && t < snap + 30) { const k = (t - snap) / 30; for (let i = 0; i < 5; i++) D.rect(sx + 26 + (i - 2) * k * 10, ay - 10 + k * k * 60 + i * 3, 3, 2, '8'); }
-    g.save(); g.translate(ax, ay); g.rotate(ang); g.translate(-ax, -ay);
-    this.enamel(sx, sy, W, H);
-    C.big('GAME OVER', sx + W / 2, sy + 14, Object.assign({ s: 2, a: 'c' }, GOLD));
-    C.dith(sx + 2, sy + 2, W * 0.4, H - 4, '1', t > snap ? 5 : 3, 1);
-    g.restore();
-    if (t > 110) D.text('THE FIRE WON THIS ONE...', 120, 196, (t >> 5) & 1 ? 'E' : '8', { a: 'c', sh: '1' });
-    if (S.score > 0 && t > 110) D.text('SCORE ' + D.num(S.score), 120, 212, '7', { a: 'c', sh: '1' });
+    const W = 196, H = 44, sx = 22, T0 = 110, drop = C.out(C.k(t, T0, T0 + 16)), sy = Math.round(84 - (1 - drop) * 140), snap = T0 + 70;
+    if (t > T0) {
+      const ax = sx + W - 26, ay = sy;
+      this.chain(ax, PT, ay);
+      let ang = 0;
+      if (t >= snap) { const k = C.k(t, snap, snap + 24); ang = -(C.bounce(k) * 0.5 + (k >= 1 ? C.swing(t - snap - 24, 50, 80) * 0.05 : 0)); }
+      else this.chain(sx + 26 + (t > snap - 10 ? ((t & 1) ? 1 : -1) : 0), PT, ay);
+      if (t >= snap && t < snap + 30) { const k = (t - snap) / 30; for (let i = 0; i < 5; i++) D.rect(sx + 26 + (i - 2) * k * 10, ay - 10 + k * k * 60 + i * 3, 3, 2, '8'); }
+      g.save(); g.translate(ax, ay); g.rotate(ang); g.translate(-ax, -ay);
+      this.enamel(sx, sy, W, H);
+      C.big('GAME OVER', sx + W / 2, sy + 14, Object.assign({ s: 2, a: 'c' }, GOLD));
+      C.dith(sx + 2, sy + 2, W * 0.4, H - 4, '1', t > snap ? 5 : 3, 1);
+      g.restore();
+    }
+    if (t > 150) D.text('THE FIRE WON THIS ONE...', 120, 190, (t >> 5) & 1 ? 'E' : '8', { a: 'c', sh: '1' });
+    if (S.score > 0 && t > 150) D.text('SCORE ' + D.num(S.score), 120, 204, '7', { a: 'c', sh: '1' });
     g.restore();
   },
 
