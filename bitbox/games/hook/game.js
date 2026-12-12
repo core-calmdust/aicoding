@@ -23,6 +23,7 @@ const EXT_UP = 0.75, EXT_DN = 1.5;                     // the ladder runs out / 
 const SWING_ACC = 0.11, SWING_MAX = 1.35;              // the bucket's left / right command
 const SPRAY_N = 2, SPRAY_V = 4.1, GRAV = 0.1;          // droplets a frame, their speed, gravity
 const WATER_USE = 0.42, PUMP = 0.1, PIPE = 1.25;       // the tank: per frame of spraying, the truck's pump, a standpipe
+const DRY_OK = 20;                                       // a tank run dry sprays again from this much water
 const DOUSE = 0.028;                                   // fire one droplet takes off a window
 const HEAT_ROAR = 0.75, HEAT_BURN = 0.28, COOL = 0.35;
 const BOARD_T = 26, SLIDE_T = 96;
@@ -257,8 +258,11 @@ const G = {
     P.lastDu = du;
     // spraying
     P.spray = 0;
+    // a dry tank stays dry until the pump or a standpipe has put back a usable head of water (koa2 2026-12-12: the pump's
+    // trickle used to let a frame of spray out every other frame while EMPTY! was showing)
+    if (P.water <= 0) P.dry = 1; else if (P.water >= DRY_OK) P.dry = 0;
     if (sprayHeld) {
-      if (P.water > 0) {
+      if (P.water > 0 && !P.dry) {
         P.spray = 1; P.water = Math.max(0, P.water - WATER_USE * (S.tut ? 0.5 : 1));
         const nx = P.x + P.sx + P.aim[0] * 9, ny = P.y + 15 - P.aim[1] * 7;
         for (let i = 0; i < SPRAY_N; i++) {
