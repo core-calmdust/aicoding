@@ -246,23 +246,14 @@ void scr_entry_draw(void) {
 }
 
 /* ---- THE END (EASY, after one round) ---- */
-void scr_gameover_draw(void) {
-  u16 key = 0x6000;
+void scr_gameover_draw(void) {   /* THE END: draw.c draw_theend */
+  extern void draw_theend(u8 first);
+  u8 first = screen_kind != SK_FULL || fs_key != 0x6000;
   spr_begin();
-  if (screen_kind != SK_FULL) full_screen();
-  if ((fs_key & 0xF000) != 0x6000) {
-    char b[16] = "SCORE ";
-    use_menu_pal(); cv_clear(&fc);
-    { s16 w = cv_tw("THE END", 2) + 24; s16 y = 104 + 54 + FDY; cv_rect(&fc, 160 - w / 2, y, w, 26, PC_BLACK); cv_frame(&fc, 160 - w / 2, y, w, 26, PC('m')); cv_text(&fc, "THE END", 160, y + 6, PC('m'), 1, 2, 1); }
-    cv_text(&fc, "THANK YOU FOR PLAYING!", 160, 196 + FDY, PC('x'), 1, 1, 1);
-    game_num(S.score, b + 6, 6); cv_text(&fc, b, 160, 210 + FDY, PC('7'), 1, 1, 1);
-    stars(60, 240, FDY, S.t, PC('3'), PC('5'));
-    fs_key = key; fs_show(); fs_on();
-  } else if ((S.t & 15) == 0) stars(60, 240, FDY, S.t, PC('3'), PC('5'));
-  spr_frame((S.t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, 144, 116 + FDY, 0);
-  spr_frame(F_MOON_X4, 128, 40 + FDY, 0);
-  fs_show();
+  if (first) { full_screen(); fs_key = 0x6000; }
+  draw_theend(first);
   spr_end();
+  if (first) fs_on();
 }
 
 #ifdef BENCH

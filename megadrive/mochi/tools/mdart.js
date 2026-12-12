@@ -26,6 +26,10 @@ class FCtx {
   plot(x, y, l) { if (this.st.a < 0.5 || l == null) return; if (!this.inClip(x, y)) return; this.canvas.set(x, y - this.originY, l); }
   fillRect(x, y, w, h) {
     const m = this.st.m, l = this.letter();
+    if (m[1] || m[2]) {   // turned (a seal at an angle): each unit pixel's centre, mapped
+      for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) { const px = x + u + 0.5, py = y + v + 0.5; this.plot(Math.floor(m[0] * px + m[2] * py + m[4]), Math.floor(m[1] * px + m[3] * py + m[5]), l); }
+      return;
+    }
     const x0 = Math.round(m[0] * x + m[4]), y0 = Math.round(m[3] * y + m[5]), x1 = Math.round(m[0] * (x + w) + m[4]), y1 = Math.round(m[3] * (y + h) + m[5]);
     for (let yy = Math.min(y0, y1); yy < Math.max(y0, y1); yy++) for (let xx = Math.min(x0, x1); xx < Math.max(x0, x1); xx++) this.plot(xx, yy, l);
   }
@@ -49,8 +53,13 @@ class FCtx {
       this.canvas.set(x0 + x, y0 + y, HEX2L[hex]);
     }
   }
-  drawImage(img, x, y, w, h) {
+  drawImage(img, x, y, w, h, ...r) {
     if (!(img instanceof FCanvas)) return;
+    if (r.length === 4) {   // (img, sx, sy, sw, sh, dx, dy, dw, dh): the part, at 1:1 (the scroll's wave strip)
+      const [sx, sy, sw, sh] = [x, y, w, h], [dx, dy] = r, part = new FCanvas(sw, sh);
+      for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) part.set(xx, yy, img.get(sx + xx, sy + yy));
+      return this.drawImage(part, dx, dy, r[2], r[3]);
+    }
     w = w == null ? img.width : w; h = h == null ? img.height : h;
     const m = this.st.m, det = m[0] * m[3] - m[1] * m[2];
     // device-space bounding box of the destination rectangle

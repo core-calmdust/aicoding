@@ -67,6 +67,7 @@ void set_map(u16 base, u8 x, u8 y, u16 attr);
 void put_map_row(u16 base, u8 x, u8 y, const u16 *src, u8 n);
 void map_queue(u16 addr, const u16 *src, u8 n);
 void map_queue1(u16 addr, u16 v);
+u16 *map_queue_n(u16 addr, u8 n);
 extern u16 lag;
 extern volatile u16 vframe;
 extern u16 pal_buf[64];
@@ -103,6 +104,21 @@ static inline u32 mulu16(u16 a, u16 b) { u32 r = a; __asm__("mulu.w %1,%0" : "+d
 static inline s32 mul_s16u16(s16 a, u16 b) { return a < 0 ? -(s32)mulu16((u16)-a, b) : (s32)mulu16((u16)a, b); }   /* a × b, b up to 65535 */
 static inline s16 sdiv16(s32 n, s16 d) { __asm__("divs.w %1,%0" : "+d"(n) : "dmi"(d)); return (s16)n; }
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
+#ifdef BTPROF
+extern u32 big_ram[];
+#define BPV ((u16 *)(big_ram + 9000))   /* (the RAM is tight: the probe's variables in big_ram) */
+#define bp_vi BPV[0]
+#define bp_dw BPV[1]
+#define bp_dn BPV[2]
+#define bp_dw2 BPV[3]
+#define bp_mid BPV[4]
+#define bp_mq BPV[5]
+#define bp_e1 BPV[6]
+#define bp_e2 BPV[7]
+#define bp_t BPV[8]
+#define bp_mode BPV[9]
+#define bp_m ((u32 *)(big_ram + 9010))
+#endif
 #define SGN(x) ((x) > 0 ? 1 : (x) < 0 ? -1 : 0)
 /* VBTEST builds: lines spent in a piece of a frame (tools/perf.py prints the averages) */
 #ifdef VBTEST

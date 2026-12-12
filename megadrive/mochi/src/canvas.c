@@ -247,7 +247,7 @@ void cv_flush(Canvas *c) {
   if (c->anyd) for (i = 0; i < n; ) {   /* runs of dirty tiles go up in one DMA each */
     u16 j;
     if (!c->dirty[i]) { i++; continue; }
-    j = i; while (j < n && c->dirty[j]) { c->dirty[j] = 0; j++; }
+    j = i; for (;;) { u16 k; while (j < n && c->dirty[j]) { c->dirty[j] = 0; j++; } for (k = j; k < n && k < j + 4 && !c->dirty[k]; k++) {} if (k < n && k < j + 4) j = k; else break; }   /* (gaps of up to 3 clean tiles go along: the DMA queue is 48 long, and a full one is sent at once, in the display, at a fraction of the speed) */
     vdp_dma_vram((c->vbase + i) * 32, c->tiles + i * 8, (j - i) * 16);
     i = j;
   }
@@ -272,6 +272,62 @@ void cv_tile(Canvas *c, u8 x, u8 y, const u32 *src, u8 pal) {
   if (!src) { if (c->tpal[t] != 0xFF) { memset(c->tiles + (t << 3), 0, 32); c->tpal[t] = 0xFF; c->maprows |= 1UL << y; } return; }
   memcpy(c->tiles + (t << 3), src, 32); c->dirty[t] = 1; c->anyd = 1;
   if (c->tpal[t] != pal) { c->tpal[t] = pal; c->maprows |= 1UL << y; }
+}
+/* the dirty tiles' DMA only, at most max of them (the map stays as it is): a canvas not shown yet can be filled ahead
+   over a few frames and then shown at once by cv_flush (draw.c: the screens between stages) */
+void cv_upload(Canvas *c, u16 max) {
+  u16 i, n = (u16)c->cw * c->ch, left = 0;
+  if (!c->anyd) return;
+  for (i = 0; i < n; ) {
+    u16 j;
+    if (!c->dirty[i]) { i++; continue; }
+    if (!max) { left = 1; break; }
+    j = i; for (;;) { u16 k; while (j < n && c->dirty[j] && max) { c->dirty[j] = 0; j++; max--; } if (!max) break; for (k = j; k < n && k < j + 4 && !c->dirty[k]; k++) {} if (k < n && k < j + 4) j = k; else break; }
+    vdp_dma_vram((c->vbase + i) * 32, c->tiles + i * 8, (j - i) * 16);
+    i = j;
+  }
+  c->anyd = left;
+}
+/* cv_flush within a budget of tiles shared by the canvases of a frame (*bud, lowered by what went): what does not fit
+   goes the next frame, and the map of a row changes only once all its tiles are up (a cell never shows a tile half
+   new, or in the palette of the next one). V-blank carries only ~2.5 KB of DMA: more runs on into the display. */
+void cv_flushb(Canvas *c, u16 *bud) {   /* (pointers, not indices: with combine off gcc is slow at both) */
+  static const u16 PALW[4] = {0x0000, 0x2000, 0x4000, 0x6000};
+  u16 n = (u16)mulu16(c->cw, c->ch), stop = n, max = *bud;
+  if (c->anyd) {   /* a row at a time, and a row whole (its map changes with it): the budget may be overrun by a row */
+    u8 *d0 = c->dirty, *rp = d0, *e = d0 + n, cw = c->cw;
+    for (; rp < e; rp += cw) {
+      u8 *p = rp, *re = rp + cw;
+      while (p < re && !*p) p++;
+      if (p == re) continue;
+      if (!max) { stop = (u16)(rp - d0); break; }
+      while (p < re) {
+        u8 *q = p;
+        for (;;) {
+          while (q < re && *q) { *q++ = 0; if (max) max--; }
+          { u8 *r = q, *lim = re - q > 4 ? q + 4 : re; while (r < lim && !*r) r++;   /* (gaps of up to 3 clean tiles go along: fewer DMAs) */
+            if (r < lim) q = r; else break; }
+        }
+        { u16 i = (u16)(p - d0); vdp_dma_vram((c->vbase + i) << 5, c->tiles + ((u32)i << 3), (u16)(q - p) << 4); }
+        p = q; while (p < re && !*p) p++;
+      }
+    }
+    c->anyd = stop < n; *bud = max;
+  }
+  if (c->mapdirty || !c->shown) { if (stop < n) return; c->maprows = 0xFFFFFFFFUL; c->mapdirty = 0; }
+  if (c->maprows) {
+    u32 ok = stop < n ? (1UL << udiv16(stop, c->cw)) - 1 : 0xFFFFFFFFUL, rows = c->maprows & ok;   /* (stop is a row's start) */
+    u8 y, cw = c->cw, pa = c->plane == VR_PLANEA; u16 a0 = TILE_ATTR(0, c->pri, 0, 0, c->vbase), k = 0, addr = c->plane + ((u16)(c->cy * PLANE_W + c->cx) << 1);
+    const u16 *sh0 = planeA_shadow + (u16)mulu16(c->cy, 40) + c->cx;
+    for (y = 0; y < c->ch; y++, k += cw, addr += PLANE_W * 2, sh0 += 40) {
+      const u8 *tp; const u16 *sh; u16 a, *o; u8 x;
+      if (!((rows >> y) & 1)) continue;
+      tp = c->tpal + k; sh = sh0; a = a0 + k; o = map_queue_n(addr, cw); x = cw;
+      do { u8 t = *tp++; *o++ = t == 0xFF ? (pa ? *sh : 0) : a | PALW[t & 3]; sh++; a++; } while (--x);
+    }
+    c->maprows &= ~rows;
+  }
+  c->shown = 1;
 }
 void cv_setpri(Canvas *c, u8 pri) { if (c->pri != pri) { c->pri = pri; c->mapdirty = 1; } }
 void planeA_restore(u8 cx, u8 cy, u8 cw, u8 ch) {
