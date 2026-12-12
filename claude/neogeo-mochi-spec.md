@@ -1,0 +1,78 @@
+# ぺったんたん！ NEOGEO版ROM（neogeo/mochi/）仕様
+
+BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」の NEOGEO（AES）版。中身（ゲームの処理）は
+メガドライブ版（megadrive/mochi、`claude/megadrive-mochi-spec.md`）と同じ C をそのまま使い、絵・音・画面の出し方を
+NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`（NeoSD 形式の .neo、リポジトリに置く）。
+
+## 0. 方針（2026-12-12 こあ「逆にぺったんたんをNEOGEOにしてください」）
+
+- まず動く版、品質はメガドラ版以上。BITBOX CONSOLE（arcade/retro/）の AES / MVS 枠に載せる（`?g=pettantan-ng`）。
+- SNK の BIOS など配布できないものは一切使わない・置かない。BIOS は ngdevkit の nullbios（LGPL-3.0）、エミュは Geolith
+  （BSD-3）。出典・ライセンスは `arcade/retro/ng/README.md` と `arcade/retro/ng/licenses/`。
+- 開発中は `games.js` の `dev: true` で棚に出さない（`?dev=1` で出る、`?g=pettantan-ng` は直接開ける）。公開するときに
+  `dev` を外して NEW に載せる。
+- メガドラ版のファイルは共有の部分（game.c・phys.c・stages.c・leaves.c・tools/music.js）以外は触らない。共有部分を
+  直したらメガドラ版も作り直す。
+
+## 1. 構成とビルド
+
+- `sh neogeo/mochi/build.sh`（apt：gcc-m68k-linux-gnu、sdcc、python3、node、git、autoconf）。`tools/ngdk.sh` が ngdevkit を
+  固定 commit（6962480b）で取ってきて、Ubuntu の gcc・sdcc で C ランタイム（crt0・リンクスクリプト・libngdevkit）と
+  nullbios を作る（`tools/m68k-neogeo-elf-gcc` は名前合わせのシム）。
+- ゲームの処理はメガドラ版の `src/game.c`・`src/phys.c`・`data/stages.c`・`data/leaves.c` を build/md/ に写してそのまま
+  コンパイルする（NEOGEO 側の md.h・spr.h・gfx.h が先に見つかるように）。gcc のフラグはメガドラ版と同じ
+  （`-mstrict-align -fno-store-merging -fdisable-rtl-combine`、理由はメガドラ版 spec §1）。
+- 絵：`node tools/ngart.js`（ngart2.js・ngart3.js・ngimg.js・ngout.js）が、メガドラ版の `tools/mdart.js`（ブラウザ版の
+  描画を偽の canvas で動かす）でブラウザ版の絵を取り出し、C ROM（スプライト）・S ROM（fix）・`data/gfx.c` を書く。
+  絵を変えたときだけ流す（gfx.c はコミット物）。
+- .neo は `tools/neo.py`（P はバイトスワップ、C は C1/C2 を1バイトずつ交互）。P 1MB・S 128KB・M1 128KB・V 64KB・
+  C 2MB、計 26.5Mbit（箱の表記 27MBIT）。
+- 試験ビルド：`STAGETEST=周*10+面`（19＝ボーナス面）、`NODIE=1`、`SONGTEST=n`（曲だけ）、`SFXTEST=1`（効果音を順に）、
+  `SOLO=c`（音の1パートだけ）、`PERF=1`（処理の時間を `tm_acc`・`vb_lines`・`ml_lines` に）、`OUT=path`。
+- `tools/run.js`：サイトのコア（arcade/retro/ng/ngcore.wasm＋nullbios）を node で回す（画像・WAV）。
+
+## 2. 画面
+
+- NEOGEO 320×224。ブラウザ版 320×240 からの詰め方はメガドラ版と同じ。
+- 背景（面の絵）はスプライト 1〜20 の1層（16px の列×20、14タイル）。団子・点滅する床・ベルトコンベアは
+  別タイルとして焼き込み、`set_var` が変わったセルだけ V ブランクで書き換える（`bg_cell`）。団子の揺れは 256 の表で、
+  状態が変わった団子だけ書く。
+- 動くもの（キャラ・効果・文字・巻物・物語の場面）はスプライト 21〜380。1コマ＝16px の列の集まり（NG_FRAME/NG_COL）。
+  先に描いたものが手前（スプライト番号が大きい方から割り当てる）。1ラインに96枚の上限に収まるように列を作る。
+- HUD は fix 層（常に最前面、2行）。
+- スプライトの登録（`spr_frame`・`spr_tile`）と V ブランクの転送（`spr_put`）は `src/spra.s` の手書き asm。gcc の出す
+  コードはこの3〜4倍かかった。転送は、前のフレームと同じ中身のスプライトはタイル（SCB1）を書かず、位置（SCB3/4）だけ。
+  鏡像・切り抜きは C（`spr_frame_slow`）。
+
+## 3. 音（YM2610）
+
+- Z80 のドライバは SDCC の C（`z80/snd.c`・`z80/crt0.s`）。曲・効果音のデータはメガドラ版と同じ `megadrive/mochi/tools/music.js`
+  から `tools/ngmusic.js` が作る（M1：ドライバと固定データ 0x0000-0x7FFF、曲は 0x8000 からの 16KB バンク）。
+- パートの割り当て：FM 4ch＝主旋律・伴奏・ベース・VRC6 パート2（メガドラ版と同じ FM 音色と時間で変わる音色の動き）、
+  ADPCM-B＝ノコギリ（1周期 64 サンプルのループを音程で delta-N を変えて鳴らす）、ADPCM-A＝ドラム（ブラウザ版の
+  キットを 18.5kHz で作り直したもの）とハット・シンバル、SSG＝ハーモニー・きらきら・VRC6 パート1、効果音は SSG。
+- 68000 からは1バイトのコマンド（0x10+n 曲、0x20 止める、0x21/0x22 ポーズ、0x23/0x24 HURRY、0x40+n 効果音）。
+- 音量は各パートを1つずつ鳴らしてメガドラ版（サイトのコア）と比べて合わせる：`sh tools/balance.sh <曲> <パート…>`
+  （`tools/mdrun.js`）、`tools/ngmusic.js` の `MIX`。曲の書き出しは `sh tools/render.sh <曲> <秒> out.wav [SOLO]`。
+
+## 4. 操作
+
+- A＝ジャンプ、B＝うちわ、C＝ジャンプ、D＝うちわ、START＝スタート・ポーズ（`src/ngsys.c` pad_read がメガドラ版の
+  ボタンに読み替える）。メニューは A / START で決定、ネーム入力は A で次・B で戻る。
+- サイト（arcade/retro/）のキー：A＝Z・A・Space、B＝X・S、C＝C・D、D＝V・F、START＝Enter、SELECT＝Shift。
+  パッドは games.js の `padFace`（下・右＝ジャンプ、左・上と RB/RT＝うちわ）。
+
+## 5. セーブ
+
+- メモリーカード（2KB、$800000 の奇数番地）の $600 から（BIOS の目録の場所を避ける）。中身はメガドラ版のバッテリー
+  RAM と同じ（BEST 10 ×3、遊んだ回数、チュートリアル、名前、モード、言語）。書くときだけカードの鍵を開ける。
+- 検算は `sum` の欄の手前まで（以前は欄そのもの＝構造体の詰め物込みで数えていて、電源を入れ直すと記録が消えた。
+  メガドラ版も同じだったので同時に直した、2026-12-12）。
+- サイトはカードを `retro-sram-pettantan-ng` に保存する（ng.js の getSram/setSram）。
+
+## 6. 重さ（2026-12-12）
+
+- 3000フレームの乱打（うちわ・ジャンプ・移動、NODIE）で遅れたフレーム：1面 2、2面 2、3面 5、4面 2、5面 2、
+  ボーナス 2、2周目1面 5（どれも面の開始の読み込みを含む）。V ブランクの処理は平均 11〜22 ライン。
+- asm 化の前は 3面 約220、5面 約100 遅れていた。測り方は PERF ビルドで `vb_lines`・`ml_lines`・`tm_acc`
+  （draw.c・game.c の `TM(i, …)` の区間ごとのライン数）を読む。

@@ -307,5 +307,9 @@ c += `const u8 SND_DRUMS[${SMP.length}] __attribute__((section(".zbank"), aligne
 c += `const u16 SND_DRUM_OFF[${SOFF.length}][2] = {${SOFF.map(o => `{${o[0]},${o[1]}}`).join(',')}};\n`;
 h += 'extern const u8 SND_DRUMS[];\nextern const u16 SND_DRUM_OFF[][2];\n';
 h += '#endif\n';
+// (neogeo/mochi/tools/ngmusic.js requires this file for the same songs, arranged for the YM2610: it writes nothing then)
+module.exports = { M, C, SONGS, SFX, INST, seqBytes, encode, AUTOS, FV, VN, regs, KIT, NOISE_P };
+if (require.main === module) {
 fs.writeFileSync(path.join(__dirname, '../data/music.c'), c); fs.writeFileSync(path.join(__dirname, '../data/music.h'), h);
 console.log('songs', total, 'bytes; sequences', seqBytes.length, '; drums', SMP.length, 'bytes at', ZD.RATE.toFixed(0), 'Hz; voices', VN.join(','));
+}
