@@ -17,6 +17,7 @@ window.BB_LIST = [
   { id: 'hook', dev: true, ori: 'tate', title: 'HOOK & LADDER', files: ['games/hook/sprites.js?v=1', 'games/hook/stages.js?v=1', 'games/hook/scenery.js?v=1', 'games/hook/music.js?v=2', 'games/hook/game.js?v=1', 'games/hook/draw.js?v=2', 'games/hook/screens.js?v=2', 'games/hook/bosses.js?v=1', 'games/hook/i18n.js?v=1', 'games/hook/jpfont.js?v=1'] },
   { id: 'flare', dev: true, ori: 'tate', title: 'FLARE DIVE', files: ['games/flare/i18n.js?v=1', 'games/flare/sprites.js?v=1', 'games/flare/physics.js?v=1', 'games/flare/stages.js?v=1', 'games/flare/music.js?v=1', 'games/flare/game.js?v=2', 'games/flare/bosses.js?v=1', 'games/flare/screens.js?v=1'] },
   { id: 'wreck', dev: true, ori: 'tate', title: 'DEMOLITION DROP', files: ['games/wreck/i18n.js?v=1', 'games/wreck/sprites.js?v=1', 'games/wreck/physics.js?v=1', 'games/wreck/stages.js?v=1', 'games/wreck/music.js?v=2', 'games/wreck/game.js?v=1'] },
+  { id: 'convoy', dev: true, ori: 'tate', title: 'CONVOY KING', files: ['games/convoy/sprites.js?v=1', 'games/convoy/stages.js?v=1', 'games/convoy/scenery.js?v=1', 'games/convoy/music.js?v=1', 'games/convoy/game.js?v=1', 'games/convoy/bosses.js?v=1', 'games/convoy/screens.js?v=1', 'games/convoy/i18n.js?v=1'] },
 ];
 window.BB_APP = 'js/app.js?v=42';
 (function () {
