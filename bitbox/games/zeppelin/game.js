@@ -750,6 +750,7 @@ const G = {
     if (S.t === 20) Chip.play('clear');
     // the tally: hull, then crew
     if (S.t === 160) { S.hb = S.hull * 100; S.cb = S.crew * 1000; S.nb = S.hits === 0 ? 10000 : 0; this.addScore(S.hb + S.cb + S.nb); Chip.sfx('tally'); }
+    if (S.t === 188 || (S.t === 216 && !S.nb) || (S.t === 228 && S.nb)) Chip.sfx('tally');
     if (S.t > 400 || (S.t > 200 && IN.p('a'))) {
       S.hb = S.cb = S.nb = 0;
       if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.play('ending'); return; }
@@ -1178,15 +1179,86 @@ const G = {
       D.text(tx, 160 - (w >> 1) + 10, y + 4, '1', { sh: false }); if (n < q.length || (t >> 3) & 1) D.rect(160 - (w >> 1) + 10 + tx.length * 8, y + 4, 6, 7, 'q');
     }
   },
-  drawTally() {
-    const S = this.S, t = S.t;
-    if (t > 30) this.banner('STAGE CLEAR!', 'm', -40);
-    if (t > 160) {
-      D.rect(76, 104, 168, 58, '0'); D.frame(76, 104, 168, 58, '9');
-      D.text('HULL  ' + String(S.hull).padStart(3, ' ') + ' x 100', 84, 112, 'E'); D.text(String(S.hb || 0), 236, 112, '7', { a: 'r' });
-      if (t > 190) { D.text('CREW  ' + String(S.crew).padStart(3, ' ') + ' x1000', 84, 126, 'x'); D.text(String(S.cb || 0), 236, 126, '7', { a: 'r' }); }
-      if (t > 220) { D.text(S.nb ? 'NO DAMAGE!' : 'NO DAMAGE  -', 84, 140, S.nb ? 'l' : '9'); D.text(String(S.nb || 0), 236, 140, '7', { a: 'r' }); }
+  // the stage-clear screen (こあ 2026-12-12「STAGE CLEARをグラフィカルな描写にしてほしい」): the corps' winged brass medal opens its
+  // wings over a slowly turning sunburst, a crimson ribbon unfurls under it and STAGE CLEAR is stamped onto it letter by letter
+  // in brass, sparks twinkle round the medal; then the captain's log card slides up from below and the bonuses count up line by
+  // line — the hull gauge, the crew in little figures, and a red PERFECT rubber stamp slammed on a no-damage run
+  drawTally() { const g = D.g; g.save(); g.beginPath(); g.rect(0, OY, SW, PH); g.clip(); this.drawClearArt(); g.restore(); },
+  drawClearArt() {
+    const S = this.S, t = S.t, C = BBCard, g = D.g, cx = 160, my = 58;
+    if (t < 24) return;
+    const ko = C.out(C.k(t, 24, 44)), kw = C.back(C.k(t, 28, 46));
+    // sunburst behind the medal: 14 rays in a 50% dither, turning slowly
+    if (!this._dz) { const c = document.createElement('canvas'); c.width = c.height = 2; const x = c.getContext('2d'); x.fillStyle = BB.PAL.n; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1); this._dz = g.createPattern(c, 'repeat'); }
+    const R = 92 * ko, rot = t * 0.006;
+    g.save(); g.fillStyle = this._dz; g.beginPath();
+    for (let i = 0; i < 14; i++) { const a0 = rot + i * Math.PI / 7, a1 = a0 + 0.11; g.moveTo(cx, my); g.lineTo(cx + Math.cos(a0) * R, my + Math.sin(a0) * R); g.lineTo(cx + Math.cos(a1) * R, my + Math.sin(a1) * R); g.closePath(); }
+    g.fill(); g.restore();
+    // the wings: five feathers a side, longest on top, sweeping open
+    for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) {
+      const len = (52 - i * 8) * kw, fy = my - 9 + i * 5, x0 = cx + sd * 15, x1 = x0 + sd * len, lift = (4 - i) * 1.5 * kw;
+      if (len < 2) continue;
+      g.fillStyle = BB.PAL[['l', 'm', 'm', 'n', 'n'][i]]; g.beginPath(); g.moveTo(x0, fy); g.lineTo(x1, fy - lift - 3); g.lineTo(x1 - sd * 6, fy - lift + 4); g.lineTo(x0, fy + 5); g.closePath(); g.fill();
+      g.fillStyle = BB.PAL.d; g.fillRect(Math.round(Math.min(x0, x1 - sd * 6)), Math.round(fy + 4), Math.round(Math.abs(x1 - sd * 6 - x0)), 1);
     }
+    // the medal: brass ring, crimson enamel, the ALBATROSS in brass
+    const mr = Math.round(18 * C.back(C.k(t, 24, 36)));
+    if (mr > 1) {
+      C.disc(cx + 1, my + 2, mr, '0'); C.disc(cx, my, mr, 'd'); C.disc(cx, my, mr - 1, 'm'); C.ring(cx, my, mr - 1, 'l');
+      if (mr > 6) {
+        C.disc(cx, my, mr - 4, 'e'); C.disc(cx, my, mr - 5, 'r'); C.ring(cx, my, mr - 5, 'q');
+        if (mr >= 16) {   // the airship: envelope, gondola, fins
+          D.rect(cx - 8, my - 4, 15, 6, 'm'); D.rect(cx - 9, my - 3, 17, 4, 'm'); D.rect(cx - 6, my - 4, 11, 1, 'l');
+          D.rect(cx - 7, my + 1, 13, 1, 'd'); D.rect(cx - 3, my + 3, 6, 2, 'n'); D.px(cx - 2, my + 2, 'd'); D.px(cx + 2, my + 2, 'd');
+          D.rect(cx - 11, my - 5, 2, 3, 'n'); D.rect(cx - 11, my + 1, 2, 3, 'n');
+          for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.39; D.px(cx + Math.cos(a) * (mr - 2.5), my + Math.sin(a) * (mr - 2.5), 'd'); }
+        }
+      }
+    }
+    // the ribbon: unfurls from the middle, folded tails with notched ends, STAGE CLEAR stamped on in brass
+    const rw = Math.round(118 * C.out(C.k(t, 34, 48))), ry = my + 24;
+    if (rw > 2) {
+      for (const sd of [-1, 1]) {   // tails, behind
+        const tx = cx + sd * (rw - 6);
+        g.fillStyle = BB.PAL.r; g.beginPath(); g.moveTo(tx, ry + 4); g.lineTo(tx + sd * 22, ry + 4); g.lineTo(tx + sd * 15, ry + 13); g.lineTo(tx + sd * 22, ry + 22); g.lineTo(tx, ry + 22); g.closePath(); g.fill();
+        g.fillStyle = BB.PAL.f; g.beginPath(); g.moveTo(tx, ry + 18); g.lineTo(tx - sd * 0, ry + 22); g.lineTo(tx - sd * 7, ry + 18); g.closePath(); g.fill();
+      }
+      D.rect(cx - rw + 1, ry + 1, rw * 2, 20, '0');
+      D.rect(cx - rw, ry, rw * 2, 19, 'q'); D.rect(cx - rw, ry + 1, rw * 2, 1, 'p'); D.rect(cx - rw, ry + 17, rw * 2, 2, 'r');
+      D.rect(cx - rw, ry + 3, rw * 2, 1, 'm'); D.rect(cx - rw, ry + 15, rw * 2, 1, 'm');   // brass piping
+      for (let x = cx - rw + 3; x < cx + rw - 2; x += 4) D.px(x, ry + 9, (x >> 2) & 1 ? 'r' : 'q');
+    }
+    if (t >= 46) {
+      const sty = { s: 2, fill: ['l', 'm', 'm', 'n', 'n', 'o', 'd'], hi: 'D', lo: 'e', ol: 'e', ol2: 'f', sh: '0', sd: 1, a: 'c' };
+      C.big('STAGE CLEAR', cx, ry + 2, Object.assign(sty, { fx: i => t < 46 + i * 2 ? { hide: 1 } : t < 48 + i * 2 ? { dy: -3 } : null }));
+    }
+    if (t >= 70) D.text('STAGE ' + C.num(S) + '  ' + this.def().name, cx, ry + 27, 'D', { a: 'c' });
+    // sparks round the medal
+    if (t >= 40) { const r = C.rnd(7); for (let i = 0; i < 7; i++) { const a = r() * Math.PI * 2, d = 26 + r() * 46, ph = (t + i * 13) % 40; if (ph < 12) C.spark(cx + Math.cos(a) * d * 1.4, my + Math.sin(a) * d * 0.6, ph < 6 ? 2 : 1, 'l', 'm'); } }
+    // the captain's log card
+    if (t < 150) return;
+    const cy = Math.round(118 + 90 * (1 - C.out(C.k(t, 150, 166)))), cw = 196, chh = 76, x0 = cx - cw / 2;
+    D.rect(x0 + 3, cy + 3, cw, chh, '0'); D.rect(x0, cy, cw, chh, 'D'); D.frame(x0, cy, cw, chh, 'F');
+    for (let y = cy + 15; y < cy + chh - 4; y += 13) D.rect(x0 + 4, y, cw - 8, 1, 'E');
+    D.rect(x0 + 22, cy + 2, 1, chh - 4, 's');   // the margin
+    for (const bx of [x0 + 10, x0 + cw - 11]) { D.rect(bx - 4, cy - 3, 9, 6, 'd'); D.rect(bx - 3, cy - 2, 7, 4, 'm'); D.px(bx - 2, cy - 2, 'l'); }   // brass clips
+    D.text("CAPTAIN'S LOG", x0 + 28, cy + 5, 'e', { sh: false });
+    const cnt = (v, a) => Math.round((v || 0) * C.k(t, a, a + 22));
+    const row = (i, a, label, val, icon) => {
+      if (t < a) return; const y = cy + 19 + i * 13;
+      icon(x0 + 6, y); D.text(label, x0 + 28, y + 1, 'e', { sh: false }); D.text(String(cnt(val, a)), x0 + cw - 8, y + 1, 'f', { a: 'r', sh: false });
+    };
+    row(0, 160, 'HULL ' + String(S.hull).padStart(3, ' ') + ' x 100', S.hb, (x, y) => { D.rect(x, y + 2, 13, 6, 'f'); D.rect(x + 1, y + 3, Math.ceil(11 * S.hull / HULL_MAX), 4, 'h'); });
+    row(1, 188, 'CREW ' + String(S.crew).padStart(3, ' ') + ' x1000', S.cb, (x, y) => { for (let k = 0; k < 2; k++) { D.rect(x + 2 + k * 7, y + 1, 3, 2, 'b'); D.rect(x + 1 + k * 7, y + 3, 5, 3, 'A'); D.rect(x + 2 + k * 7, y + 6, 3, 2, 'F'); } });
+    row(2, 216, 'NO DAMAGE', S.nb, (x, y) => { D.rect(x + 1, y + 1, 11, 7, S.nb ? 'm' : 'E'); D.px(x + 6, y + 4, S.nb ? 'l' : 'F'); });
+    // PERFECT: a rubber stamp slammed on askew
+    if (S.nb && t >= 228) {
+      const k = C.k(t, 228, 234), sc = 1 + (1 - k) * 1.2;
+      g.save(); g.translate(x0 + cw - 60, cy + 65); g.rotate(-0.12); g.scale(sc, sc); g.globalAlpha = k < 1 ? 0.6 : 0.88;
+      D.frame(-34, -9, 68, 18, 'q'); D.frame(-32, -7, 64, 14, 'q'); D.text('PERFECT', 0, -3, 'q', { a: 'c', sh: false });
+      g.restore();
+    }
+    if (t > 200 && (t >> 4) & 1) D.text('A  NEXT', x0 + cw - 4, cy + chh + 4, '8', { a: 'r' });
   },
   drawTutCap() {
     const S = this.S, tu = S.tut, T = this.tutLines(); if (!T) return;
