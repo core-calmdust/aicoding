@@ -3,18 +3,19 @@
    game's scripts are loaded, then app.js starts. To add a game: make games/<id>/ (BB.add(game) at the end of its game
    script) and add one line here. When a game's files change, bump their ?v= here.
    ori: 'yoko' (320×240, 4:3) or 'tate' (240×320, 3:4). title: as printed on the marquee (arcade English).
-   dev: true — still being made: not in the hall's list (open it with ?g=<id>), never picked as the last game played. */
+   dev: true — still being made: not in the hall's list (open it with ?g=<id>), never picked as the last game played.
+   pics: the painted pictures (webp) its cab/cabinet.js loads, fetched early with its scripts (keep the ?v= in step). */
 window.BB_LIST = [
   { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=17', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=9', 'games/mochi/music.js?v=16', 'games/mochi/jpfont.js?v=7', 'games/mochi/game.js?v=43', 'games/mochi/cab/art.js?v=2', 'games/mochi/cab/cabinet.js?v=8'] },
-  { id: 'ghost', ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=7', 'games/ghost/physics.js?v=1', 'games/ghost/stages.js?v=5', 'games/ghost/music.js?v=2', 'games/ghost/jpfont.js?v=2', 'games/ghost/game.js?v=14', 'games/ghost/cab/art.js?v=7', 'games/ghost/cab/cabinet.js?v=8'] },
+  { id: 'ghost', ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=7', 'games/ghost/physics.js?v=1', 'games/ghost/stages.js?v=5', 'games/ghost/music.js?v=2', 'games/ghost/jpfont.js?v=2', 'games/ghost/game.js?v=14', 'games/ghost/cab/art.js?v=7', 'games/ghost/cab/cabinet.js?v=8'], pics: ['stella.webp?v=1'] },
   { id: 'sonar', ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=2', 'games/sonar/stages.js?v=2', 'games/sonar/music.js?v=2', 'games/sonar/scenery.js?v=1', 'games/sonar/game.js?v=4', 'games/sonar/i18n.js?v=2', 'games/sonar/cab/cabinet.js?v=2'] },
   { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=2', 'games/roller/stages.js?v=3', 'games/roller/music.js?v=2', 'games/roller/game.js?v=5', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=2'] },
   { id: 'shadow', dev: true, ori: 'yoko', title: 'SHADOWPLAY', files: ['games/shadow/sprites.js?v=1', 'games/shadow/physics.js?v=2', 'games/shadow/stages.js?v=2', 'games/shadow/music.js?v=2', 'games/shadow/game.js?v=3'] },
   { id: 'fizz', dev: true, ori: 'yoko', title: 'FIZZ FORCE', files: ['games/fizz/sprites.js?v=1', 'games/fizz/physics.js?v=2', 'games/fizz/stages.js?v=2', 'games/fizz/music.js?v=2', 'games/fizz/i18n.js?v=3', 'games/fizz/game.js?v=5', 'games/fizz/cab/art.js?v=2', 'games/fizz/cab/cabinet.js?v=4'] },
-  { id: 'zeppelin', ori: 'yoko', title: 'IRON ZEPPELIN', files: ['games/zeppelin/sprites.js?v=1', 'games/zeppelin/stages.js?v=7', 'games/zeppelin/scenery.js?v=5', 'games/zeppelin/music.js?v=12', 'games/zeppelin/game.js?v=13', 'games/zeppelin/bosses.js?v=7', 'games/zeppelin/i18n.js?v=2', 'games/zeppelin/jpfont.js?v=1', 'games/zeppelin/cab/art.js?v=2', 'games/zeppelin/cab/cabinet.js?v=2'] },
+  { id: 'zeppelin', ori: 'yoko', title: 'IRON ZEPPELIN', files: ['games/zeppelin/sprites.js?v=1', 'games/zeppelin/stages.js?v=7', 'games/zeppelin/scenery.js?v=5', 'games/zeppelin/music.js?v=12', 'games/zeppelin/game.js?v=13', 'games/zeppelin/bosses.js?v=7', 'games/zeppelin/i18n.js?v=2', 'games/zeppelin/jpfont.js?v=1', 'games/zeppelin/cab/art.js?v=2', 'games/zeppelin/cab/cabinet.js?v=2'], pics: ['vera.webp?v=1', 'vera-bust.webp?v=1', 'crew.webp?v=1', 'chute.webp?v=1', 'rocketeer.webp?v=1'] },
   { id: 'tatan', ori: 'yoko', title: 'PETTATATAN!', files: ['games/tatan/i18n.js?v=2', 'games/tatan/sprites.js?v=1', 'games/tatan/physics.js?v=3', 'games/tatan/stages.js?v=4', 'games/tatan/music.js?v=2', 'games/tatan/jpfont.js?v=2', 'games/tatan/game.js?v=4', 'games/tatan/bosses.js?v=1', 'games/mochi/cab/art.js?v=2', 'games/tatan/cab/art.js?v=1', 'games/tatan/cab/cabinet.js?v=1'] },
 ];
-window.BB_APP = 'js/app.js?v=36';
+window.BB_APP = 'js/app.js?v=37';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);
@@ -36,13 +37,38 @@ window.BB_APP = 'js/app.js?v=36';
       document.body.appendChild(s);
     });
   }
+  // Opening the page with nothing cached (こあ 2026-12-12「新規にロードした際の読み込みが遅い」): the scripts run one after
+  // another, but each used to be asked for only once the one before it had run — a round trip to the server per file,
+  // some 40 files for the game and the four beside it. Every file of a game is now fetched at once, the moment the game
+  // is asked for (<link rel=preload>); they still run in order, from the browser's cache.
+  const pre = new Set();
+  function preload(src) {
+    if (done.has(src) || pre.has(src)) return; pre.add(src);
+    const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src; document.head.appendChild(l);
+  }
+  // and the printed cabinet's own files, which its cab/cabinet.js asks for only once it has run: the two print fonts (always
+  // cabfont-dela / cabfont-round ?v=1 beside it) and its painted pictures (pics: keep them in step with cab/cabinet.js)
+  function preAsset(href, as) {
+    if (pre.has(href)) return; pre.add(href);
+    const l = document.createElement('link'); l.rel = 'preload'; l.as = as; l.href = href; if (as === 'font') { l.type = 'font/woff2'; l.crossOrigin = 'anonymous'; } document.head.appendChild(l);
+  }
+  const fetchAll = gid => {
+    const e = BB_LIST.find(g => g.id === gid); if (!e) return;
+    e.files.forEach(preload);
+    const cab = e.files.find(f => /\/cab\/cabinet\.js/.test(f));
+    if (cab) { const dir = cab.replace(/[^/]*$/, ''); for (const f of ['cabfont-dela', 'cabfont-round']) preAsset(dir + f + '.woff2?v=1', 'font'); for (const f of e.pics || []) preAsset(dir + f, 'image'); }
+  };
   let chain = Promise.resolve();   // one game at a time: BB.loading must name the game whose scripts are running
-  window.BB_LOAD = gid => jobs[gid] || (jobs[gid] = chain = chain.then(async () => {
+  window.BB_LOAD = gid => jobs[gid] || (jobs[gid] = chain = (fetchAll(gid), chain).then(async () => {
     const e = BB_LIST.find(g => g.id === gid); if (!e) return null;
     BB.loading = gid;
     for (const f of e.files) await script(f);
     BB.loading = null;
     return BB.GAMES.find(g => g.id === gid) || null;
   }));
-  BB_LOAD(id).then(() => script(BB_APP));
+  // games.js is read in the page's <head>: the game's files (and app.js) are fetched from the start, alongside three.js and
+  // the rest, and run once the page's own scripts have (DOMContentLoaded; they need core.js)
+  fetchAll(id); preload(BB_APP);
+  const start = () => BB_LOAD(id).then(() => script(BB_APP));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
