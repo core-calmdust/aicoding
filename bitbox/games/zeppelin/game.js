@@ -13,6 +13,12 @@ const RECKEY = 'zeppelin';
 
 /* ---------------- tuning ---------------- */
 const SCROLL = 0.5;
+// the stage and its tune keep one clock (こあ 2026-12-12「曲の切れ目でちょうど良いタイミングでボスが出るように」): the stage tune
+// starts when the camera stands at MUS_CAM, one tick of it to every frame (half a pixel of scroll), so a stage of
+// def.bars bars of its tune brings the boss in on that bar line — and a new ship after a miss picks the tune up where the
+// camera is, so the meeting still falls on the bar line
+const MUS_CAM = 75.5;   // 151 frames of the stage card at half a pixel each
+for (const st of STAGES) if (st.bars) st.len = SW + MUS_CAM + st.bars * 8 * window.ZepMusic.songs[st.music].t16;
 const ACC = 0.15, VMAX = 1.75, DRAG = 0.86, ANCHOR = 0.8;     // the ship: heavy, but quick enough to slip between shots (was 0.1 / 1.25 / 0.9)
 const TURN = 0.09;                                             // turret turn, radians a frame (half a turn ≈ 0.6 s)
 const GUN_T = 10, SHELL_V = 5.5;                               // each turret fires every 10 frames (the two alternate)
@@ -228,7 +234,7 @@ const G = {
     if (S.mode === 'opening' || S.mode === 'ending') { S.frame++; return this.stepStory(); }
     S.frame++;
     if (S.mode === 'intro') { if (S.t > 150) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
-    if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.tune()); if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepWorld(true); return; }
+    if (S.mode === 'ready') { if (S.t === 1) { const k = this.tune(); Chip.play(k, k === this.def().music && !S.tut ? { at: Math.max(0, Math.round((S.cam - MUS_CAM) * 2)) } : null); } if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepWorld(true); return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
     this.stepWorld(true);
