@@ -86,6 +86,22 @@ function audioInit() {
 }
 function audioUnlock() { if (ac && ac.state !== 'running' && running && !paused) ac.resume().catch(() => {}); }
 ['pointerdown', 'keydown', 'touchend', 'click'].forEach((ev) => window.addEventListener(ev, audioUnlock, true));
+// no zooming on a phone (こあ2 2026-12-12「コンソール、ダブルタップで拡大鏡になるので無効に」), same as BITBOX ARCADE
+// (bitbox/js/app.js): iOS Safari ignores user-scalable=no, and a quick second tap on a button can still zoom despite
+// touch-action, so the second of two taps close together is cancelled and its click handed to the button directly
+// (the stick, A/B and SELECT/START work on pointerdown and need none); pinch / double-click zoom are refused. Several
+// fingers at once (the stick held, A tapped) are only counted per finger lifted, which is what a double tap is
+let tapT = 0;
+window.addEventListener('touchend', (e) => {
+  const t = e.timeStamp, el = e.target;
+  if (e.touches.length === 0 && t - tapT < 400 && !(el.closest && el.closest('select,input,textarea'))) {
+    e.preventDefault();
+    const b = el.closest && el.closest('button,a,label');
+    if (b && !b.closest('#pad')) b.click();
+  }
+  tapT = t;
+}, { passive: false });
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 function applyVol() { if (gainNode) gainNode.gain.value = SET.snd ? (game && game.sys === 'md' ? 0.9 : game && game.sys === 'neogeo' ? 1 : 1.25) : 0; }
 // keep ~2 video frames of sound queued: enough to ride out a late frame, short enough not to lag
 function rateControl() {
@@ -271,34 +287,67 @@ window.addEventListener('keyup', (e) => { if (!game) return; const k = KEYS[game
 window.addEventListener('blur', () => { held.clear(); });
 
 /* touch pad */
+const stick = { id: null, ox: 0, oy: 0 };   // the relative stick's finger and centre (see stickDirs)
 function buildPad() {
   if (!game) return;
+  if (stick.id !== null) { touches.delete(stick.id); stickEnd(); }
   $('pbtns').innerHTML = game.pad.map(([b, lbl], i) => `<button class="pb c${i + 1}" data-b="${b}"><span>${b.toUpperCase()}</span><small>${esc(T(lbl))}</small></button>`).join('');
   $('psmall').innerHTML = game.small.map(([b, lbl]) => `<button class="sb" data-b="${b}">${esc(T(lbl === 'start' ? 'start_' : lbl).toUpperCase())}</button>`).join('');
 }
 const touches = new Map();   // pointerId → button names
-function padFrom(e) {
-  const dp = $('dpad').getBoundingClientRect();
-  if (e.target.closest && e.target.closest('#dpad')) {
-    const cx = dp.left + dp.width / 2, cy = dp.top + dp.height / 2, dx = e.clientX - cx, dy = e.clientY - cy;
-    const s = new Set(); if (Math.hypot(dx, dy) < dp.width * 0.12) return s;
+// the stick is relative (こあ2 2026-12-12「操作レバーの操作がしづらいので相対移動っぽいレバーに」): where the finger lands
+// is the centre, and the way it slides from there picks the direction — wherever it goes, off the ring too (the finger
+// is followed until it lifts). The centre trails the finger once it is more than a reach away, so turning back
+// answers at once instead of first sliding all the way home
+function stickDirs(x, y) {
+  const w = $('dpad').getBoundingClientRect().width || 150, reach = w * 0.26, dead = w * 0.085;
+  let dx = x - stick.ox, dy = y - stick.oy, d = Math.hypot(dx, dy);
+  if (d > reach) { stick.ox = x - dx / d * reach; stick.oy = y - dy / d * reach; dx = x - stick.ox; dy = y - stick.oy; d = reach; }
+  const s = new Set();
+  if (d >= dead) {
     const a = Math.atan2(dy, dx) * 180 / Math.PI;   // 8 ways, diagonals in 45° wedges around the corners
     if (a > -157.5 && a < -22.5) s.add('u'); if (a > 22.5 && a < 157.5) s.add('d');
     if (a > 112.5 || a < -112.5) s.add('l'); if (a > -67.5 && a < 67.5) s.add('r');
-    return s;
   }
+  const k = Math.min(1, d / reach) * w * 0.2;   // the knob leans the way the finger slides
+  $('dpad').querySelector('b').style.transform = d ? `translate(calc(-50% + ${(dx / d * k).toFixed(1)}px), calc(-50% + ${(dy / d * k).toFixed(1)}px))` : '';
+  return s;
+}
+function stickEnd() { stick.id = null; $('dpad').querySelector('b').style.transform = ''; $('dpad').classList.remove('act'); }
+function padFrom(e) {
   const b = e.target.closest && e.target.closest('[data-b]');
   return new Set(b ? [b.dataset.b] : []);
 }
 function padUpdate() {
+  const was = touchHeld;
   touchHeld = new Set(); for (const s of touches.values()) for (const b of s) touchHeld.add(b);
+  for (const b of touchHeld) if (!was.has(b)) tapped.add(b);   // a flick shorter than a frame still counts once
   document.querySelectorAll('#dpad i').forEach((i) => i.classList.toggle('on', touchHeld.has(i.className.split(' ')[0])));
   document.querySelectorAll('#pad [data-b]').forEach((b) => b.classList.toggle('on', touchHeld.has(b.dataset.b)));
 }
 const pad = $('pad');
-pad.addEventListener('pointerdown', (e) => { if (e.target === pad) return; e.preventDefault(); try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch (x) {} touches.set(e.pointerId, padFrom(e)); padUpdate(); for (const b of touchHeld) tapped.add(b); if (ovKind) ovGo(); });
-pad.addEventListener('pointermove', (e) => { if (!touches.has(e.pointerId)) return; const el = document.elementFromPoint(e.clientX, e.clientY); touches.set(e.pointerId, el && pad.contains(el) ? padFrom({ target: el, clientX: e.clientX, clientY: e.clientY }) : new Set()); padUpdate(); });
-['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => pad.addEventListener(ev, (e) => { if (touches.delete(e.pointerId)) padUpdate(); }));
+pad.addEventListener('pointerdown', (e) => {
+  if (e.target === pad) return; e.preventDefault();
+  if (e.target.closest('#dpad') && stick.id === null) {
+    stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; $('dpad').classList.add('act');
+    try { $('dpad').setPointerCapture(e.pointerId); } catch (x) {}
+    touches.set(e.pointerId, stickDirs(e.clientX, e.clientY));
+  } else {
+    try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch (x) {}
+    touches.set(e.pointerId, padFrom(e));
+  }
+  padUpdate(); if (ovKind) ovGo();
+});
+pad.addEventListener('pointermove', (e) => {
+  if (!touches.has(e.pointerId)) return;
+  if (e.pointerId === stick.id) { touches.set(e.pointerId, stickDirs(e.clientX, e.clientY)); padUpdate(); return; }
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  touches.set(e.pointerId, el && pad.contains(el) && !el.closest('#dpad') ? padFrom({ target: el }) : new Set()); padUpdate();
+});
+['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach((ev) => pad.addEventListener(ev, (e) => {
+  if (e.pointerId === stick.id) { if (ev === 'pointerleave') return; stickEnd(); }
+  if (touches.delete(e.pointerId)) padUpdate();
+}));
 pad.addEventListener('contextmenu', (e) => e.preventDefault());
 
 /* ---------------- display ---------------- */
