@@ -75,7 +75,10 @@ const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
 
 /* ---------------- backdrops ---------------- */
-function drawBackdrop(g, L, theme, stageNo, gf) {
+// live: the browser game. The stalks and lanterns then sway in drawAmbient (scenery.js) and the tiles go on gf, above it.
+// Without it (the Mega Drive / NEOGEO build tools: megadrive/mochi/tools/gfx.js, neogeo/mochi/tools/ngart.js) the old still
+// picture is drawn, as those tools expect: the stalks and lanterns baked in, the tiles on g after gf is cleared.
+function drawBackdrop(g, L, theme, stageNo, gf, live) {
   const prev = D.use(g); const th = THEMES[theme];
   const W = 320, H = 224;
   // sky: two-colour ordered dither, darker at the top
@@ -88,7 +91,7 @@ function drawBackdrop(g, L, theme, stageNo, gf) {
   if (theme !== 'workshop' && theme !== 'castle') for (let i = 0; i < 70; i++) { const x = R() * W | 0, y = R() * 150 | 0; D.px(x, y, R() < 0.2 ? '7' : R() < 0.5 ? '5' : '3'); }
   if (theme === 'bamboo') {
     disc(262, 40, 26, '6'); disc(262, 40, 24, 'D'); disc(254, 34, 5, 'E'); disc(270, 48, 4, 'E'); disc(266, 30, 2, 'E');
-    for (let i = 0; i < 14; i++) { // bamboo stalks in two depths
+    if (!live) for (let i = 0; i < 14; i++) { // bamboo stalks in two depths (the browser game sways its own: MochiScenery.bamboo)
       const far = i % 2, x = (i * 23 + (far ? 9 : 0)) % W, w = far ? 3 : 5, c = far ? 'k' : 'j';
       D.rect(x, 0, w, H, c); for (let y = (i * 17) % 30; y < H; y += 30) { D.rect(x - 1, y, w + 2, 1, far ? 'j' : 'i'); }
       for (let y = 20 + i * 11 % 40; y < H; y += 46) { D.rect(x + w, y, 6, 2, c); D.rect(x + w + 4, y - 2, 5, 2, c); }
@@ -123,7 +126,7 @@ function drawBackdrop(g, L, theme, stageNo, gf) {
     for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) { g.fillStyle = BB.PAL.e; const line = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); }; line(x, y, x + 16, y + 16); line(x + 16, y, x, y + 16); line(x + 8, y, x + 8, y + 16); }
     for (let x = 0; x < W; x += 64) D.rect(x, 0, 6, H, 'f');
     D.rect(0, 0, W, 6, 'f');
-    for (const [x, y] of [[40, 20], [150, 30], [270, 22], [96, 120], [230, 118]]) { D.rect(x + 3, 0, 1, y, '1'); disc(x + 4, y + 8, 7, 'n'); disc(x + 4, y + 8, 5, 'm'); D.rect(x, y + 1, 9, 2, '1'); D.rect(x, y + 14, 9, 2, '1'); }
+    if (!live) for (const [x, y] of [[40, 20], [150, 30], [270, 22], [96, 120], [230, 118]]) { D.rect(x + 3, 0, 1, y, '1'); disc(x + 4, y + 8, 7, 'n'); disc(x + 4, y + 8, 5, 'm'); D.rect(x, y + 1, 9, 2, '1'); D.rect(x, y + 14, 9, 2, '1'); }   // (live: they swing, MochiScenery.lanterns)
   } else if (theme === 'castle') {
     // a huge setting sun cut by bands of cloud, low on the horizon
     // (toned down: こあ 2026-12-11「4面がちょっとギラギラしてて見づらい」 — a dim, deep-red sun, no bright core)
@@ -177,16 +180,17 @@ function drawBackdrop(g, L, theme, stageNo, gf) {
     // kikkou (hexagon) lattice in the lower half
     g.fillStyle = BB.PAL.H; for (let y = 140; y < H; y += 12) for (let x = ((y / 12) % 2) * 10; x < W; x += 20) { g.fillRect(x + 3, y, 7, 1); g.fillRect(x, y + 6, 3, 1); g.fillRect(x + 10, y + 6, 3, 1); }
   }
-  // tiles go on their own canvas so the background's life (drawAmbient) moves between the scenery and them
+  // tiles go on their own canvas so the background's life (drawAmbient) moves between the scenery and them (live only)
   D.use(gf); gf.clearRect(0, 0, W, H);
+  const tg = live ? gf : g;
   for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) {
     const v = L.g[r * Ph.W + c], x = c * 8, y = r * 8;
-    if (v === T.SOLID) drawTile(g, x, y, th.ground, th, c, r);
-    else if (v === T.PLAT || v === T.LTOP) drawTile(g, x, y, th.plat, th, c, -1);
+    if (v === T.SOLID) drawTile(tg, x, y, th.ground, th, c, r);
+    else if (v === T.PLAT || v === T.LTOP) drawTile(tg, x, y, th.plat, th, c, -1);
     // (sticky mochi is drawn every frame by drawDynTiles: it bubbles and drips)
-    if (v === T.LAD || v === T.LTOP) drawLadder(g, x, y, th, v === T.LTOP);
+    if (v === T.LAD || v === T.LTOP) drawLadder(tg, x, y, th, v === T.LTOP);
   }
-  for (const p of L.poles) for (let r = p.r0; r <= p.r1; r++) drawPole(g, p.c * 8, r * 8, th, r);
+  for (const p of L.poles) for (let r = p.r0; r <= p.r1; r++) drawPole(tg, p.c * 8, r * 8, th, r);
   for (const s of L.springs) { D.rect(s.x + 1, s.y - 1, 14, 1, '1'); }
   D.use(prev);
 }
@@ -194,7 +198,8 @@ function drawBackdrop(g, L, theme, stageNo, gf) {
 // drawn every frame between the baked sky/scenery and the baked tiles, in layers that move at different speeds
 // (far mist slow, near things faster), all slow, small, half-transparent and close to the sky's own colours
 const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
-const AMB_LANTERNS = { workshop: [[44, 28], [154, 38], [274, 30], [100, 128], [234, 126]], moon: [[194, 140], [270, 140]] };
+const AMB_LANTERNS = { moon: [[194, 140], [270, 140]] };
+const SC = window.MochiScenery;
 const AMB_WINDOWS = [[44, 68], [56, 68], [68, 68], [38, 102], [50, 102], [62, 102], [74, 102], [54, 44]];
 function drawAmbient(g, theme, f) {
   const A = a => { g.globalAlpha = a; }, wrap = (v, m) => ((v % m) + m) % m;
@@ -226,13 +231,15 @@ function drawAmbient(g, theme, f) {
   const flick = i => 0.6 + 0.25 * Math.sin(f / 7 + i * 2.1) + 0.15 * Math.sin(f / 2.9 + i * 5.3);
   if (theme === 'bamboo') {
     twinkle(10, 130, 1);
-    drift(138, 6, 0.05, '3', 0.16, 2); drift(176, 8, 0.11, '3', 0.2, 3);
+    // the grove in three depths, each bending in the same wind a beat later; mist between the depths
+    SC.bamboo(g, f, 0); drift(138, 6, 0.05, '3', 0.16, 2); SC.bamboo(g, f, 1); drift(176, 8, 0.11, '3', 0.2, 3); SC.bamboo(g, f, 2);
     for (let i = 0; i < 5; i++) {   // fireflies wandering low among the stalks, glowing on and off
       const x = Math.round(wrap(hsh(i, 4) * 320 + Math.sin(f / (90 + i * 13) + i) * 30 + f * 0.04, 320)), y = Math.round(150 + hsh(i, 5) * 50 + Math.sin(f / (47 + i * 7) + i * 2) * 12);
       const on = Math.max(0, Math.sin(f / (40 + i * 9) + i * 1.7)); if (on <= 0.05) continue;
       glow(x, y, 2, 'l', 0.12 * on); A(0.8 * on); D.px(x, y, 'l');
     }
     motes(6, 6, ['i', 'h'], 0.22, 10, 0.7, -4, 224);
+    SC.gustLeaves(g, f);
   } else if (theme === 'shrine') {
     twinkle(10, 120, 7);
     drift(26, 5, 0.05, '3', 0.35, 8, 2);   // thin cloud passing over the moon
@@ -241,9 +248,11 @@ function drawAmbient(g, theme, f) {
       A(0.45 * a); D.rect(x, row + 2, 3, 1, '4');
     }
     for (const [i, x] of [[0, 30], [1, 286]]) { const k = flick(i); glow(x + 6, 182, 9, 'm', 0.07 * k); A(0.45 * k); D.rect(x + 3, 181, 6, 2, 'l'); }
+    SC.sakura(g, f);
     motes(7, 11, ['s', 't'], 0.25, 12, 0.65, -4, 224);
   } else if (theme === 'workshop') {
-    AMB_LANTERNS.workshop.forEach(([x, y], i) => { const k = flick(i); glow(x, y, 12, 'm', 0.06 * k); glow(x, y, 7, 'l', 0.07 * k); });
+    SC.lanterns(g, f);
+    for (let i = 0; i < 5; i++) { const [x, y] = SC.lanternAt(i, f), k = flick(i); glow(x, y, 12, 'm', 0.06 * k); glow(x, y, 7, 'l', 0.07 * k); }
     motes(12, 12, ['E', 'D'], -0.08, 18, 0.35, 10, 220);   // dust in the lantern light
     for (let i = 0; i < 3; i++) {   // steam drifting up from the floor
       const t = wrap(f * 0.25 + i * 40, 120), x = 60 + i * 100 + Math.round(Math.sin((f + i * 40) / 30) * 4), y = 214 - t, a = 0.18 * Math.min(1, t / 20) * (1 - t / 120);
@@ -251,6 +260,7 @@ function drawAmbient(g, theme, f) {
     }
   } else if (theme === 'castle') {
     drift(44, 5, 0.06, 'v', 0.22, 13); drift(92, 6, 0.13, 'r', 0.2, 14);
+    SC.streamer(g, f);
     AMB_WINDOWS.forEach(([x, y], i) => { const k = flick(i); A(0.35 * k); D.rect(x + 1, y + 1, 2, 4, 'o'); });
     motes(16, 15, ['o', 'q', 'n'], -0.3, 8, 0.8, 30, 214);   // embers rising out of the town
     for (let i = 0; i < 2; i++) {   // crows crossing the sky, slowly
@@ -268,6 +278,7 @@ function drawAmbient(g, theme, f) {
   } else if (theme === 'night') {
     twinkle(14, 200, 21);
     drift(70, 4, 0.06, 'H', 0.4, 22); drift(150, 5, 0.12, '2', 0.3, 23);
+    SC.susuki(g, f);
   }
   A(1);
 }
@@ -366,7 +377,7 @@ const G = {
       : [['← → ↑ ↓ / WASD', 'kMove'], ['Z / Space', 'kJump'], ['X / Shift', 'kFan'], ['↓ + Z', 'kDrop']];
   },
   S: null, L: null, bg: null, fg: null, bgStage: -1,
-  bake(theme, n) { for (const k of ['bg', 'fg']) { this[k] = this[k] || document.createElement('canvas'); this[k].width = 320; this[k].height = 224; } drawBackdrop(this.bg.getContext('2d'), this.L, theme, n, this.fg.getContext('2d')); },
+  bake(theme, n) { for (const k of ['bg', 'fg']) { this[k] = this[k] || document.createElement('canvas'); this[k].width = 320; this[k].height = 224; } drawBackdrop(this.bg.getContext('2d'), this.L, theme, n, this.fg.getContext('2d'), true); },
   boot() { this.S = this.attractState(); },
   def() { const S = this.S; return S.tut ? TUT[S.tut.i] : STAGES[S.stage]; },   // the stage being played (a tutorial lesson too)
   attractState() { return { mode: 'title', t: 0, page: 0 }; },
