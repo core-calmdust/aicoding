@@ -210,7 +210,9 @@ Object.assign(G, {
   /* ======================= 2 MAELSTROM: the rotor fortress ======================= */
   b_maelstrom(B) {
     const S = this.S, fm = this.fm(), left = B.parts.filter(p => !p.core && !p.dead).length;
-    if (B.st === 'enter') { B.sx -= 1; B.sy = 90; if (B.sx <= 230) { B.st = 'fight'; B.t = 0; B.a = 0; } return; }
+    // it glides in, slowing, to exactly where its orbit starts (a = 0: 254, 96), so there is no jump when the fight begins
+    // (こあ 12-12「2ボス：登場してから定位置にガクっと動くのをやめて」: it used to stop at 230, 90 and snap 24 px back)
+    if (B.st === 'enter') { B.sx -= Math.max(0.3, Math.min(1, (B.sx - 254) * 0.025)); B.sy = 96; if (B.sx <= 254.3) { B.sx = 254; B.st = 'fight'; B.t = 0; B.a = 0; } return; }
     B.a = (B.a || 0) + 0.006 * (1 + (4 - left) * 0.25);
     B.sx = 220 + Math.cos(B.a) * 34; B.sy = 96 + Math.sin(B.a * 2) * 40;
     B.spin = (B.spin || 0) + 0.3 + (4 - left) * 0.08;
@@ -369,7 +371,7 @@ Object.assign(G, {
   /* ======================= 4 HIVE MOTHER: the carrier ======================= */
   b_hive(B) {
     const S = this.S, fm = this.fm(), P = S.P;
-    if (B.st === 'enter') { B.sx -= 0.8; B.sy = 60; if (B.sx <= 214) { B.st = 'fight'; B.t = 0; } return; }
+    if (B.st === 'enter') { B.sx -= 0.8; B.sy = 62; if (B.sx <= 214) { B.st = 'fight'; B.t = 0; } return; }
     B.sx = 214 + Math.sin(B.t / 160) * 20; B.sy = 62 + Math.sin(B.t / 70) * 14;
     // the hangar doors open in turn and launch GNATs; they can be hit only while open
     for (const [id, off] of [['doorA', 0], ['doorB', 220]]) {
