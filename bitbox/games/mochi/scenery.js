@@ -42,17 +42,31 @@ function leaf(px, x0, y0, a, L, col, hi, dp) {   // dp: far leaves are single st
 }
 
 /* ---------- the bamboo grove ---------- */
+// (こあ2 2026-12-12「1面は揺れているというより絵画がおかしくなってるような感じにしか見えない」) A first version bent each
+// stalk's whole picture, leaves and all, in sliding strips, with neighbouring stalks out of step: the sprays tore apart
+// and the grove seemed to warp. Now a stalk is only its culm (a narrow column, so a strip bend reads as a stem that
+// flexes from its fixed root), the whole grove leans together in one wind (each stalk only a little out of step, the far
+// row hardly moving), and every leaf spray is a separate rigid picture riding on its node, turning between four poses
+// as the wind lifts it. The wind's waves divide the 900-frame gust cycle, so the NEOGEO bake loops without a seam.
 // depth styles: far = flat silhouettes in the dusk, mid = dark green, near = moonlit (the moon is up to the right)
 const DEPTH = [
-  { w: 2, sh: '1', bo: '1', hi: '1', ring: '1', ringHi: null, leaf: '1', leafHi: null, A: 2.2, lag: 0 },
-  { w: 4, sh: '1', bo: 'k', hi: 'j', ring: '1', ringHi: 'j', leaf: 'k', leafHi: 'j', A: 3.2, lag: 0.7 },
-  { w: 6, sh: 'k', bo: 'j', hi: 'i', ring: 'k', ringHi: 'i', leaf: 'j', leafHi: 'i', A: 4.2, lag: 1.3 },
+  { w: 2, sh: '1', bo: '1', hi: '1', ring: '1', ringHi: null, leaf: '1', leafHi: null, A: 1.1, lag: 0 },
+  { w: 4, sh: '1', bo: 'k', hi: 'j', ring: '1', ringHi: 'j', leaf: 'k', leafHi: 'j', A: 2.3, lag: 0.5 },
+  { w: 6, sh: 'k', bo: 'j', hi: 'i', ring: 'k', ringHi: 'i', leaf: 'j', leafHi: 'i', A: 3.2, lag: 0.9 },
 ];
-const PADX = 24;   // room in a stalk's canvas for its leaves (and its resting lean)
+const PADX = 4;     // room in a culm's canvas for its node ridges and its resting lean
+const CL = { w: 44, h: 36, ax: 22, ay: 24 };   // a leaf spray's canvas and the node point (its anchor) inside it
+const POSES = [-1, 0, 1, 2];                  // how far the wind has turned a spray's leaves (-1 back, 2 blown flat)
+const TAU = Math.PI * 2;
+// the grove's lean (tip offset per unit of A): a slow swell (225 f) and a gentler sway (100 f) that nearly the whole
+// grove shares, plus the gust (gustAt) arriving at each stalk in turn as it rolls through from the left
+function groveWind(f, x, d) {
+  return 0.55 * Math.sin(f * TAU / 225 + x / 400 + d) + 0.2 * Math.sin(f * TAU / 100 + x / 260 + d * 1.3) + 1.3 * gustAt(f - d * 10, x);
+}
 function makeStalk(dp, seed) {
-  const st = DEPTH[dp], w = st.w, c = canvas(w + PADX * 2, H), px = plotter(c);
-  const lean = Math.round((hsh(seed, 1) - 0.5) * 6);   // a stalk at rest is never quite upright
-  const lx = y => PADX + Math.round(lean * Math.pow((H - y) / H, 1.5));
+  const st = DEPTH[dp], w = st.w, lean = Math.round((hsh(seed, 1) - 0.5) * 6);   // a stalk at rest is never quite upright
+  const c = canvas(w + PADX * 2 + Math.abs(lean), H), px = plotter(c), x0 = PADX + Math.max(0, -lean);
+  const lx = y => x0 + Math.round(lean * Math.pow((H - y) / H, 1.5));
   // the culm: a shadow edge, the body, a lit edge (near ones also a faint second sheen)
   for (let y = 0; y < H; y++) {
     const x = lx(y);
@@ -71,26 +85,35 @@ function makeStalk(dp, seed) {
     }
     y += 22 + Math.round(hsh(seed, y + 3) * 12) + dp * 4;
   }
-  // twigs and leaf sprays at some nodes, more of them high up (the canopy is above the screen)
+  // twigs and leaf sprays at some nodes, more of them high up (the canopy is above the screen); each spray is its own
+  // picture in four poses, hung on the node
+  const sprays = [];
   nodes.forEach((ny, k) => {
     if (hsh(seed, 40 + k) > 0.78 - (1 - ny / H) * 0.35) return;
-    const side = hsh(seed, 60 + k) < 0.5 ? -1 : 1, x = lx(ny) + (side > 0 ? w : -1);
-    const tl = 4 + Math.round(hsh(seed, 80 + k) * (4 + dp * 2));
-    let tx = x, ty = ny;
-    for (let t = 0; t < tl; t++) { tx += side * (t % 3 === 2 ? 0 : 1); ty -= t % 2 ? 1 : 0; px(tx, ty, st.sh === '1' && dp ? st.bo : st.sh); }
-    const n = 3 + Math.round(hsh(seed, 100 + k) * 2);
-    for (let j = 0; j < n; j++) {
-      const a0 = -0.25 + j / (n - 1) * 1.45 + (hsh(seed, 120 + k * 5 + j) - 0.5) * 0.3;   // fanned out and drooping
-      const a = side > 0 ? a0 : Math.PI - a0, L = 6 + Math.round(hsh(seed, 140 + k * 5 + j) * 3) + dp;
-      leaf(px, tx, ty, a, L, st.leaf, st.leafHi, dp);
-    }
+    const side = hsh(seed, 60 + k) < 0.5 ? -1 : 1, nx = lx(ny) + (side > 0 ? w : -1);
+    const tl = 4 + Math.round(hsh(seed, 80 + k) * (4 + dp * 2)), n = 3 + Math.round(hsh(seed, 100 + k) * 2);
+    const poses = POSES.map(p => {
+      const cv = canvas(CL.w, CL.h), pp = plotter(cv);
+      let tx = CL.ax, ty = CL.ay;
+      for (let t = 0; t < tl; t++) { tx += side * (t % 3 === 2 ? 0 : 1); ty -= t % 2 ? 1 : 0; pp(tx, ty, st.sh === '1' && dp ? st.bo : st.sh); }
+      for (let j = 0; j < n; j++) {
+        const a0 = -0.25 + j / (n - 1) * 1.45 + (hsh(seed, 120 + k * 5 + j) - 0.5) * 0.3;   // fanned out and drooping
+        let a = side > 0 ? a0 : Math.PI - a0;
+        a -= Math.sin(a) * p * 0.28 * (0.7 + j / n * 0.6);   // the wind (to the right) swings each leaf towards pointing downwind
+        const L = 6 + Math.round(hsh(seed, 140 + k * 5 + j) * 3) + dp;
+        leaf(pp, tx, ty, a, L, st.leaf, st.leafHi, dp);
+      }
+      return cv;
+    });
+    sprays.push({ poses, x: nx - x0, y: ny, ph: hsh(seed, 160 + k) * TAU, sp: 11 + Math.round(hsh(seed, 170 + k) * 6) });
   });
-  return c;
+  return { cv: c, x0, sprays };
 }
 let GROVE = null;
+const FAR = new Map();
 function grove() {
   if (GROVE) return GROVE;
-  const make = (dp, xs) => xs.map((x, i) => ({ cv: makeStalk(dp, dp * 50 + i), x: x - PADX, dp }));
+  const make = (dp, xs) => xs.map((x, i) => { const s = makeStalk(dp, dp * 50 + i); return Object.assign(s, { x: x - s.x0, cx: x, dp }); });
   // far: a dense wall; mid: in between (one across the moon); near: few and heavy, kept to the edges and between floors
   const far = [], mid = [];
   for (let i = 0; i < 17; i++) far.push(Math.round(i * 19 + hsh(i, 9) * 10));
@@ -126,9 +149,20 @@ function bendX(g, cv, x0, y0, k) {   // a piece held at its right edge, free tip
 /* ---------- the layers, called from drawAmbient between the baked sky and the baked tiles ---------- */
 function bamboo(g, f, dp) {
   g.globalAlpha = 1;
+  const st = DEPTH[dp];
+  if (dp === 0) {   // the far row bends as one (it hardly moves): a whole-row picture per half-pixel of lean, made once
+    const k = Math.round(st.A * groveWind(f, 160, 0) * 2) / 2;
+    let cv = FAR.get(k);
+    if (!cv) { cv = canvas(W, H); const fg = cv.getContext('2d'); for (const s of grove()[0]) { bendY(fg, s.cv, s.x, 0, k); for (const sp of s.sprays) fg.drawImage(sp.poses[1], s.x + s.x0 + sp.x + Math.round(k * qtab(H)[sp.y]) - CL.ax, sp.y - CL.ay); } FAR.set(k, cv); }
+    g.drawImage(cv, 0, 0); return;
+  }
   for (const s of grove()[dp]) {
-    const st = DEPTH[dp], cx = s.x + PADX;
-    bendY(g, s.cv, s.x, 0, st.A * wind(f, cx, st.lag + (cx % 7) * 0.05));
+    const w = groveWind(f, s.cx, st.lag + (s.cx % 5) * 0.04), k = st.A * w, q = qtab(H);
+    bendY(g, s.cv, s.x, 0, k);
+    for (const sp of s.sprays) {   // each spray rides its node and turns with the wind, a little restless on its own
+      const p = Math.max(-1, Math.min(2, Math.round(w * 1.1 + 0.45 * Math.sin(f * TAU / 900 * sp.sp + sp.ph))));
+      g.drawImage(sp.poses[p + 1], s.x + s.x0 + sp.x + Math.round(k * q[sp.y]) - CL.ax, sp.y - CL.ay);
+    }
   }
 }
 // leaves torn off by the gust: they race along just behind its front, tumbling and fading
