@@ -1,6 +1,8 @@
-/* DEMOLITION DROP — music and sound effects (BITBOX chip: 2A03 + VRC6). All songs are new; the instruments and the
-   arranging helpers are the house set shared with ぺったんたたん！ (claude/bitbox-spec.md §4).
-   Channels: P1 lead · P2 written-out accompaniment · T bass · N/D drums · V1 echo · V2 pad or harmony · S saw. */
+/* DEMOLITION DROP — music and sound effects (BITBOX chip: 2A03 + VRC6).
+   Scored like an action film, driven by rhythm (2026-12-12 rewrite, see the note above the songs): P1 horn / trumpet
+   motifs · P2 string ostinato · T bass · N/D orchestral and tribal percussion · V1 second horn or VRC6 pulse ·
+   V2 sustained high strings · S low brass (braams and stabs). Instruments and arranging helpers as in HOOK & LADDER.
+   Every song's channels must add up to the same length (tools/bitbox-music-check.js wreck checks it). */
 (function () {
 'use strict';
 
@@ -57,6 +59,19 @@ ins('vlead', Object.assign(sus([11, 13, 12, 11, 11, 10, 10, 10, 9, 9, 9, 8], [6,
 ins('vecho', Object.assign(sus([9, 10, 9, 9, 8, 8, 8, 7], [5, 3, 1, 0]), { duty: [1] }));
 ins('vpad', Object.assign(sus([2, 4, 6, 7, 8, 8, 9, 9, 9, 9, 8, 8, 8, 8, 7], [5, 4, 3, 2, 1, 0]), { duty: [5] }));
 ins('vpluck', { vol: [11, 9, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0], duty: [3] });
+// film-score voices (2026-12-12 rewrite): horn (soft swell, 50% duty), trumpet (brighter attack), muted trumpet,
+// string spiccato / pizzicato / legato, VRC6 horn and sustained strings, a short VRC6 spiccato, saw low brass
+ins('horn', Object.assign(sus([5, 8, 10, 11, 12, 12, 12, 11, 11, 11, 11, 10, 10, 10, 10, 10, 9], [6, 4, 3, 2, 1, 0]), { duty: [2] }));
+ins('tpt', Object.assign(sus([10, 13, 14, 13, 12, 12, 12, 11, 11, 11, 11, 10, 10, 10, 10, 10, 9], [6, 4, 2, 1, 0]), { duty: [1, 1, 2, 2, 1], dutyLoop: 4 }));
+ins('mute', Object.assign(sus([11, 12, 11, 10, 9, 9, 8, 8, 8, 7], [4, 2, 1, 0]), { duty: [0, 1, 0], dutyLoop: 2 }));
+ins('str', { vol: [10, 8, 7, 6, 5, 4, 3, 2, 1, 0], duty: [1] });
+ins('pizz', { vol: [12, 9, 6, 4, 3, 2, 1, 0], duty: [2, 1] });
+ins('legato', Object.assign(sus([4, 6, 8, 9, 9, 9, 8, 8, 8, 7], [4, 3, 2, 1, 0]), { duty: [1] }));
+ins('vhorn', Object.assign(sus([3, 5, 7, 8, 9, 10, 10, 10, 9, 9, 9, 9, 8], [5, 3, 2, 1, 0]), { duty: [6] }));
+ins('vstr', Object.assign(sus([1, 2, 3, 4, 5, 6, 6, 7, 7, 8, 8, 8, 8, 7], [6, 5, 4, 3, 2, 1, 0]), { duty: [4] }));
+ins('vstac', { vol: [9, 7, 5, 4, 3, 2, 1, 0], duty: [3] });
+ins('sbrass', Object.assign(sus([3, 5, 7, 9, 10, 11, 12, 12, 11, 11, 11, 11, 10, 10, 10], [6, 4, 2, 1, 0])));
+ins('sbrassS', { vol: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] });   // low brass stab
 // drums (noise); the DPCM side needs no instrument
 ins('dkick', { vol: [13, 10, 7, 4, 2, 0], arp: [0, 1, 2, 3], mode: 0 });
 ins('dsnare', { vol: [15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], arp: [0, 0, 1, 1, 2] });
@@ -267,190 +282,275 @@ function bassline(chart, pats, base) {
   return out;
 }
 
+
 /* =====================================================================================================
-   The songs of DEMOLITION DROP — all new. Late-80s arcade action: driving eighth-note bass, a lead that rides on top
-   of the chords, written-out accompaniment that answers it (the house arranging helpers above), the saw stabbing
-   the off-beats. Every song is built by band(): an intro, then sections of 8 bars, looping after the intro.
+   The score of DEMOLITION DROP (2026-12-12 rewrite, こあ2「音楽も映画的な感じで」「メロディというよりリズムの映画的な曲」
+   「メロディアスだがメロメロしすぎない」「曲ごとにバリエーションを」). An action-film score driven by rhythm, not tunes:
+   - each song runs on its own rhythmic engine (taiko in 3-3-2, a ticking clock, tribal toms, anvils, a news-ticker
+     pulse, a full drum ensemble, an engine's piston beat, a pounding 16th march),
+   - strings and the VRC6 hold ostinatos under it; the saw is the low brass: sustained "braams" and short stabs,
+   - the horns and trumpets play short motifs and repeated-note calls, not long songs;
+   - the main motif is "Freefall": four notes falling E–D–C–B in 3-3-2 (dotted, dotted, plain), the floors giving way.
+     It opens the title, starts every stage, returns in STAGE 5 and the final boss (in C# minor), the miss jingle,
+     GAME OVER, the story and, turned to E major, the ALL CLEAR.
+   Bars are 16 sixteenths; every channel of a song adds up to the same length (tools/bitbox-music-check.js wreck).
    ===================================================================================================== */
-const SC = {
-  Am: [9, 11, 0, 2, 4, 5, 7, 8], Em: [4, 6, 7, 9, 11, 0, 2, 3], F: [5, 7, 9, 10, 0, 2, 4], Dm: [2, 4, 5, 7, 9, 10, 0, 1],
-  Gmix: [7, 9, 11, 0, 2, 4, 5, 6], Cm: [0, 2, 3, 5, 7, 8, 10, 11], Bm: [11, 1, 2, 4, 6, 7, 9, 10], Fm: [5, 7, 8, 10, 0, 1, 3, 4],
-  Bb: [10, 0, 2, 3, 5, 7, 9], D: [2, 4, 6, 7, 9, 11, 1],
-};
-const down = s => s.replace(/o(\d)/g, (m, d) => 'o' + (+d - 1));
-const nbars = c => bars(c).length;
-// o: { t16, scale, acc (accompaniment base), bass (bass base), intro: { c, m, acc, bass, dr }, secs: [{ c, m, ins, v, acc, bass, dr, fill, saw, pad }] }
-function band(o) {
-  const I0 = o.intro, nI = nbars(I0.c), allC = [I0.c].concat(o.secs.map(s => s.c)).join(' '), nAll = nbars(allC);
-  const lead = '@leadS v12 ' + I0.m + ' L ' + o.secs.map(s => `@${s.ins || 'lead'} v${s.v || 13} ${s.vib || '~2,6'} ${s.m}`).join(' ');
-  const P1 = express(lead);
-  const P2 = accomp(allC, sec([[nI, I0.acc]].concat(o.secs.map(s => [nbars(s.c), s.acc]))), { base: o.acc, vol: 7, mask: leadMask(P1, o.t16, nAll * 16), scale: o.scale, from: nI * 16 });
-  const T = '@tbass q8 ' + bassline(I0.c, I0.bass, o.bass) + o.secs.map(s => bassline(s.c, s.bass, o.bass)).join('');
-  const sawOf = s => s.saw === 'lead' ? ' @slead v10 ~3,6 ' + down(s.m) : s.saw === 'bass' ? ' @sbass v9 ' + gen(s.c, '1.1.1.1.1.1.1.1.', o.bass + 7) : s.saw === 'rest' ? rest(nbars(s.c)) : ' @sstab v8 ' + gen(s.c, '..5...5...5..5..', o.acc + 1);
-  const S = ' @sstab v8 ' + gen(I0.c, '..5...5...5..5..', o.acc + 1) + o.secs.map(sawOf).join('');
-  const padOf = s => s.pad === 'lead' ? ' @vlead v9 ' + down(s.m) : s.pad === 'rest' ? rest(nbars(s.c)) : ' @vpad ' + guide(s.c, s.pad || '1-------1-------', 62, 8);
-  const V2 = rest(nI) + o.secs.map(padOf).join('');
-  const drums = I0.dr + ' | L ' + o.secs.map(s => `[${s.dr}]${nbars(s.c) - 1} ${s.fill} |`).join(' ');
-  return { t16: o.t16, P1, P2, T, V1: '', V2, S, drums, echo: [['V1', 'P1', o.t16 + 3, 7, 0, 'vecho']] };
+ins('braam', Object.assign(sus([4, 7, 10, 13, 15, 14, 13, 12, 12, 11, 11, 10, 10, 10, 9], [6, 4, 3, 2, 1, 0])));   // low brass swell (saw)
+const D_MAJ = [2, 4, 6, 7, 9, 11, 1], E_MAJ = [4, 6, 8, 9, 11, 1, 3];
+const E_MIN = [4, 6, 7, 9, 11, 0, 2], A_MIN = [9, 11, 0, 2, 4, 5, 7], D_MIN = [2, 4, 5, 7, 9, 10, 0], G_MIN = [7, 9, 10, 0, 2, 3, 5];
+const FS_MIN = [6, 8, 9, 11, 1, 2, 4], B_MIN = [11, 1, 2, 4, 6, 7, 9], C_MIN = [0, 2, 3, 5, 7, 8, 10], CS_MIN = [1, 3, 4, 6, 8, 9, 11];
+const NOTE_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+// harmC(): a second horn under a written line — the nearest chord tone at least a minor third below
+function harmC(src, chart, scale, minGap) {
+  const TL = timeline(chart), gap = minGap || 3; let o = 4, s = 0, out = '';
+  const inScale = p => scale.includes(((p % 12) + 12) % 12);
+  for (const tok of src.trim().split(/\s+/)) {
+    let m;
+    if ((m = /^o(\d)$/.exec(tok))) { o = +m[1]; continue; }
+    if ((m = /^([a-g])([+\-]?)(\d+)(\.*)$/.exec(tok))) {
+      const p = 12 * (o + 1) + NOTE_PC[m[1]] + (m[2] === '+' ? 1 : m[2] === '-' ? -1 : 0), steps = 16 / +m[3] * (m[4] ? 1.5 : 1);
+      const ch = TL[Math.min(TL.length - 1, Math.round(s))], tones = ch.iv.map(i => (ch.pc + i) % 12);
+      let q = p - gap;
+      if (tones.includes(((p % 12) + 12) % 12)) { while (!tones.includes(((q % 12) + 12) % 12)) q--; }
+      else { q = p; let k = 0; while (k < 2) { q--; if (inScale(q)) k++; } }
+      out += ` =${q} ${m[3]}${m[4]}`; s += steps; continue;
+    }
+    if ((m = /^[r^](\d+)(\.*)$/.exec(tok))) { s += 16 / +m[1] * (m[2] ? 1.5 : 1); out += ' ' + tok; continue; }
+    out += ' ' + tok;
+  }
+  return out;
 }
-const INTRO_DR = 'k8 h8 s8 h8 k8 k8 s8 h8 | k8 h8 s8 h8 R4 S8 S8';
-const ARP_A = ['0123454321012345', '0213243502132435'], ARP_F = ['F---F--.F-F-F---', 'F---F--.F---F-F-'], ARP_8 = ['0-2-4-5-3-2-1-3-', '0-2-4-5-4-3-2-1-'];
-const BASS_8 = ['1-8-1-8-5-8-1-8-', '1-8-5-8-3-1-5-a-'], BASS_R = ['1.1.8.1.1.1.8.a.', '1.1.8.1.5.3.1.a.'], BASS_G = ['1.11.11.8.88.88.', '8.55.33.1.11.5a.'];
+const dsec = (n, bar, fill) => `[${bar}]${n - 1} ${fill} |`;
+const ROLL = 'S16 S16 S16 S16 S16 S16 S16 S16', ROLL4 = 'S16 S16 S16 S16';
+const TAIKO = 'T8. T8. K8 T8. T8. B8';                       // the 3-3-2 taiko figure of the main title
 
-/* TITLE — "Wrecking Crew" (A minor, 128 bpm): a riff on the low strings, then the hook climbs out of it */
-const title = band({ t16: 7, scale: SC.Am, acc: 45, bass: 33,
-  intro: { c: 'Am Am', m: 'o4 a8 a8 o5 c8 o4 a8 o5 d8 c8 o4 a8 g8 | o4 a8 a8 o5 c8 o4 a8 o5 e4 d8 c8 |', acc: ['F---F--.F-F-F---'], bass: ['1.1.8.1.1.1.8.1.'], dr: INTRO_DR },
-  secs: [
-    { c: 'Am F G Am Am F G|E Am', m: 'o5 a8 a8 o6 c8 o5 a8 g8 e8 d8 e8 | o5 f4 a8 o6 c8 o5 a4 r4 | o5 g8 g8 b8 g8 f8 d8 c8 d8 | o5 e2. r4 | o5 a8 a8 o6 c8 o5 a8 o6 e8 d8 c8 o5 a8 | o6 c4 o5 a8 f8 a4 o6 c4 | o5 b8 a8 g8 b8 g+8 e8 g+8 b8 | o5 a2 r2 |',
-      acc: ARP_A, bass: BASS_8, dr: 'k8 h8 s8 h8 k8 k8 s8 h8', fill: 'k8 h8 s8 h8 s16 s16 s16 s16 S8 c8' },
-    { c: 'F G Em Am F G E E', m: 'o6 c4. o5 a8 f4 a4 | o5 b4. g8 d4 g4 | o5 b8 o6 c8 d8 e8 d8 c8 o5 b8 g8 | o6 c2 o5 a4 r4 | o6 f4. e8 d8 c8 o5 a8 o6 c8 | o6 d4. c8 o5 b8 a8 g8 b8 | o5 g+8 b8 o6 d8 e8 d8 o5 b8 g+8 b8 | o5 e2 g+4 b4 |',
-      ins: 'lead', v: 14, acc: ARP_F, bass: BASS_R, dr: 'k8 o8 s8 h16 h16 k8 k8 s8 o8', fill: 'k8 h8 s8 h8 R4 S8 c8', saw: 'lead', pad: 'rest' },
-  ] });
-
-/* STAGE 1 — "Midnight Hotel" (E minor, 150 bpm): nervous eighths in the bass, a lead that keeps looking over its shoulder */
-const st1 = band({ t16: 6, scale: SC.Em, acc: 47, bass: 35,
-  intro: { c: 'Em D', m: 'o4 b8 b8 o5 e8 o4 b8 o5 d8 e8 g8 e8 | o5 f+8 f+8 a8 f+8 d4 e8 f+8 |', acc: ['0123454321012345'], bass: ['1-1-8-1-1-1-8-a-'], dr: INTRO_DR },
-  secs: [
-    { c: 'Em C D B7 Em C Am|B7 Em', m: 'o5 e8 g8 a8 b8 r8 b8 a8 g8 | o5 e8 g8 e8 d8 e4 r4 | o5 f+8 a8 o6 d8 o5 a8 b8 a8 f+8 a8 | o5 b4. a8 g8 f+8 d+8 f+8 | o5 e8 g8 a8 b8 r8 o6 e8 d8 o5 b8 | o6 c8 o5 b8 a8 g8 e4 r8 g8 | o5 a8 o6 c8 o5 b8 a8 g8 f+8 d+8 f+8 | o5 e2 r4 o4 b8 o5 d8 |',
-      acc: ARP_A, bass: BASS_8, dr: 'k8 h16 h16 s8 h8 k8 k16 h16 s8 o8', fill: 'k8 h8 s8 h8 k8 s16 s16 S8 c8' },
-    { c: 'C D Bm Em C D B7 B7', m: 'o5 g4. e8 g8 a8 g8 e8 | o5 f+4. d8 f+8 a8 f+8 d8 | o5 b4 a8 b8 o6 d4 o5 b8 a8 | o5 g2 e4 r4 | o6 c4. o5 b8 a8 g8 e8 g8 | o5 a4. g8 f+8 e8 d8 f+8 | o5 b8 a8 b8 o6 c8 o5 b8 a8 g8 f+8 | o5 d+2 f+4 a4 |',
-      ins: 'lead12', v: 10, acc: ARP_F, bass: BASS_R, dr: 'k8 g16 g16 s8 h8 k16 k16 h8 s8 h8', fill: 'k8 h8 s8 h8 s16 s16 s16 s16 S8 c8', saw: 'lead', pad: 'rest' },
-    { c: 'Em C D B7 Em C Am|B7 Em', m: 'o5 e8 g8 a8 b8 r8 b8 a8 g8 | o5 e8 g8 e8 d8 e4 r4 | o5 f+8 a8 o6 d8 o5 a8 b8 a8 f+8 a8 | o5 b4. a8 g8 f+8 d+8 f+8 | o5 e8 g8 a8 b8 r8 o6 e8 d8 o5 b8 | o6 c8 o5 b8 a8 g8 e4 r8 g8 | o5 a8 o6 c8 o5 b8 a8 g8 f+8 d+8 f+8 | o5 e2 r2 |',
-      v: 14, acc: ARP_8, bass: BASS_8, dr: 'k8 h16 h16 s8 h8 k8 k16 h16 s8 o8', fill: 'k8 k8 S8 k8 R4 S8 c8', pad: 'lead' },
-  ] });
-
-/* STAGE 2 — "Shop Till You Drop" (F major, 150 bpm): bouncy, a department-store jingle that won't stay polite */
-const st2 = band({ t16: 6, scale: SC.F, acc: 48, bass: 34,
-  intro: { c: 'F C', m: 'o5 c8 f8 a8 f8 c8 f8 a8 o6 c8 | o5 b-4 g4 e4 g4 |', acc: ['F-F-F-F-F-F-F-F-'], bass: ['1-8-1-8-1-8-1-8-'], dr: INTRO_DR },
-  secs: [
-    { c: 'F Dm Bb C F Dm Gm|C F', m: 'o5 c8 f8 a8 f8 c8 f8 a8 o6 c8 | o6 d4 c8 o5 a8 f4 r8 d8 | o5 d8 f8 b-8 f8 d8 f8 b-8 o6 d8 | o6 c4. o5 b-8 a8 g8 e8 g8 | o5 c8 f8 a8 f8 o6 c8 f8 e8 c8 | o6 d8 c8 o5 a8 f8 d4 f8 a8 | o5 b-8 a8 g8 b-8 o6 c8 o5 b-8 a8 g8 | o5 f2 r4 c8 e8 |',
-      ins: 'leadS', acc: ['0-2-4-5-4-2-0-2-', '0-3-5-3-1-3-5-3-'], bass: ['1.8.1.8.5.8.1.8.', '1.8.5.8.3.8.5.a.'], dr: 'k8 h8 s8 h16 k16 h8 k8 s8 o8', fill: 'k8 s16 s16 s8 s16 s16 S16 S16 S16 S16 S8 c8' },
-    { c: 'Bb C Am Dm Gm C F C', m: 'o5 f4 b-4 o6 d4 c8 o5 b-8 | o5 a4 g4 e4 g4 | o5 a8 b-8 o6 c8 e8 d8 c8 o5 b-8 a8 | o5 f2 d4 r4 | o5 g4 b-4 o6 d4 f4 | o6 e4. d8 c8 o5 b-8 a8 g8 | o5 a8 o6 c8 f8 c8 a8 f8 c8 o5 a8 | o5 g2 c4 e4 |',
-      acc: ARP_A, bass: BASS_8, dr: 'k8 h8 s8 h8 k8 k8 s8 h8', fill: 'k8 h8 s8 h8 R4 S8 c8', saw: 'lead', pad: 'rest' },
-  ] });
-
-/* STAGE 3 — "Steel Frame" (D minor, 150 bpm): hammered, industrial, the heavy kit */
-const st3 = band({ t16: 6, scale: SC.Dm, acc: 50, bass: 38,
-  intro: { c: 'Dm Dm', m: 'o4 d8 d8 o5 d8 o4 d8 o5 c8 o4 d8 a8 b-8 | o4 d8 d8 o5 d8 o4 d8 o5 f8 e8 d8 c+8 |', acc: ['F---F---F---F---'], bass: ['1.11.11.1.11.11.'], dr: 'K8 h8 B8 h8 K8 K8 B8 h8 | K8 h8 B8 h8 R4 B8 B8' },
-  secs: [
-    { c: 'Dm Bb C Dm Dm Bb Gm|A Dm', m: 'o5 d8 r8 d8 f8 a4 g8 f8 | o5 f8 e8 d8 e8 f4 r4 | o5 e8 r8 e8 g8 o6 c4 o5 b-8 a8 | o5 a2. r4 | o5 d8 r8 d8 f8 a8 o6 d8 c8 o5 a8 | o5 b-8 a8 g8 f8 d4 r8 f8 | o5 g8 f8 e8 g8 c+8 e8 a8 g8 | o5 f2 d4 r4 |',
-      ins: 'leadS', acc: ARP_A, bass: BASS_G, dr: 'K8 h8 B8 h8 K8 K8 B8 h8', fill: 'K8 h8 B8 h8 B16 B16 B16 B16 S8 c8', saw: 'bass' },
-    { c: 'Gm A Dm Dm Bb C A A', m: 'o5 b-4. a8 g4 d4 | o5 c+4. d8 e4 a4 | o5 f8 e8 d8 e8 f8 a8 o6 d8 f8 | o6 e2 d4 r4 | o6 d4. c8 o5 b-8 a8 g8 f8 | o5 g4. f8 e8 d8 c8 e8 | o5 c+8 e8 a8 o6 c+8 e8 c+8 o5 a8 e8 | o5 a2 c+4 e4 |',
-      v: 14, acc: ARP_F, bass: BASS_R, dr: 'K8 h8 B8 k8 K8 h8 B8 o8', fill: 'K8 B16 B16 B8 B16 B16 Z4 S8 c8', saw: 'lead', pad: 'rest' },
-  ] });
-
-/* STAGE 4 — "On the Air" (G mixolydian, 150 bpm): bright synth-pop with the flat seventh of a TV theme */
-const st4 = band({ t16: 6, scale: SC.Gmix, acc: 47, bass: 35,
-  intro: { c: 'G F', m: 'o5 d8 g8 b8 g8 o6 d8 c8 o5 b8 g8 | o5 a4 f4 c4 f8 a8 |', acc: ['0123454321012345'], bass: ['1-8-1-8-1-8-5-8-'], dr: INTRO_DR },
-  secs: [
-    { c: 'G F C G G F C|D G', m: 'o5 d8 g8 b8 g8 o6 d8 c8 o5 b8 g8 | o5 a4 f4 c4 f8 a8 | o5 g8 o6 c8 e8 c8 o5 g8 o6 c8 d8 e8 | o6 d2 o5 b4 r4 | o5 d8 g8 b8 g8 o6 d8 g8 f8 d8 | o6 c8 o5 a8 f8 a8 o6 c4 o5 a4 | o5 g8 e8 g8 o6 c8 o5 f+8 a8 o6 c8 d8 | o5 b2 r4 d8 e8 |',
-      acc: ARP_A, bass: BASS_8, dr: 'k8 o8 s8 o8 k8 k8 s8 o8', fill: 'k8 o8 s8 o8 R4 S8 c8' },
-    { c: 'Em C D G Em C Am|D D', m: 'o5 g4. e8 g8 b8 o6 e4 | o6 e4. d8 c8 o5 b8 g4 | o5 a8 b8 o6 c8 d8 e8 d8 c8 o5 a8 | o5 b2 g4 r4 | o5 e8 g8 b8 o6 e8 g8 e8 d8 o5 b8 | o6 c4. o5 b8 a8 g8 e8 g8 | o5 a8 o6 c8 e8 c8 o5 f+8 a8 o6 d8 c8 | o5 a2 f+4 a4 |',
-      ins: 'lead12', v: 10, acc: ARP_F, bass: BASS_R, dr: 'k8 h16 h16 s8 h8 k16 k16 h8 s8 h8', fill: 'k8 h8 s8 h8 s16 s16 S16 S16 S8 c8', saw: 'lead', pad: 'rest' },
-  ] });
-
-/* STAGE 5 — "Krush Tower" (C minor, 180 bpm): the last climb down, heroic and pushing */
-const st5 = band({ t16: 5, scale: SC.Cm, acc: 48, bass: 36,
-  intro: { c: 'Cm Ab|Bb', m: 'o5 c8 e-8 g8 o6 c8 o5 b-8 g8 e-8 g8 | o5 a-8 o6 c8 e-8 c8 o5 b-8 o6 d8 f8 d8 |', acc: ['0123454321012345'], bass: ['1.11.11.8.88.88.'], dr: INTRO_DR },
-  secs: [
-    { c: 'Cm Ab Bb Cm Cm Ab Fm|G Cm', m: 'o5 g4 o6 c8 e-8 d4 c8 o5 b-8 | o5 a-4. g8 f8 e-8 c8 e-8 | o5 f8 g8 b-8 o6 d8 f4 e-8 d8 | o6 c2. r4 | o5 g8 o6 c8 e-8 g8 f8 e-8 d8 c8 | o6 c4 o5 a-8 f8 a-4 o6 c4 | o5 a-8 g8 f8 a-8 b8 d8 f8 b8 | o6 c2 r4 o5 g8 b8 |',
-      v: 14, acc: ARP_A, bass: BASS_G, dr: 'k8 h8 s8 h8 k16 k16 h8 s8 h8', fill: 'k8 h8 s8 h8 s16 s16 S16 S16 S8 c8' },
-    { c: 'Ab Bb Gm Cm Ab Bb G G', m: 'o6 c4. e-8 d8 c8 o5 a-8 o6 c8 | o6 d4. f8 e-8 d8 o5 b-8 o6 d8 | o6 d8 e-8 d8 c8 o5 b-8 a-8 g8 b-8 | o6 c2 o5 g4 r4 | o6 e-4. d8 c8 o5 a-8 o6 c8 e-8 | o6 f4. e-8 d8 o5 b-8 o6 d8 f8 | o6 g8 f8 e-8 d8 o5 b8 o6 d8 f8 d8 | o5 b2 o6 d4 f4 |',
-      v: 14, acc: ARP_F, bass: BASS_R, dr: 'k8 o8 s8 o8 k8 k8 s8 o8', fill: 'k8 s16 s16 S8 s16 s16 S8 R4 c8', saw: 'lead', pad: 'rest' },
-  ] });
-
-/* BOSS — "Bull Run" (B minor, 180 bpm): galloping bass, a lead that charges in 16th pickups */
-const boss = band({ t16: 5, scale: SC.Bm, acc: 47, bass: 35,
-  intro: { c: 'Bm F#', m: 'o4 b8 b8 o5 d8 o4 b8 o5 f+8 e8 d8 o4 b8 | o4 a+8 a+8 o5 c+8 o4 a+8 o5 f+4 e8 c+8 |', acc: ['F---F---F---F---'], bass: ['1.11.11.1.11.11.'], dr: 'T8 s8 T8 s8 T8 s8 T8 s8 | R2 S8 S8 S8 c8' },
-  secs: [
-    { c: 'Bm G A F# Bm G Em|F# Bm', m: 'o5 f+8 r16 f+16 f+8 d8 o4 b4 o5 a8 f+8 | o5 g8 f+8 e8 d8 e4 r4 | o5 e8 r16 e16 e8 c+8 o4 a4 o5 g8 e8 | o5 f+2 a+4 o6 c+4 | o5 f+8 r16 f+16 f+8 b8 o6 d4 c+8 o5 b8 | o5 b8 a8 g8 f+8 g4 b4 | o5 e8 g8 b8 g8 f+8 a+8 o6 c+8 e8 | o6 d2 o5 b4 r4 |',
-      v: 14, acc: ARP_A, bass: BASS_G, dr: 'T8 h8 s8 k8 T8 h8 s8 o8', fill: 'T8 s16 s16 S8 s16 s16 S8 S8 S8 c8', saw: 'bass' },
-    { c: 'G A Bm Bm G A F# F#', m: 'o5 b4. o6 d8 c+8 o5 b8 a8 g8 | o5 a4. o6 c+8 o5 b8 a8 g8 e8 | o5 f+8 g8 a8 b8 o6 c+8 d8 e8 f+8 | o6 f+2 d4 r4 | o6 g4. f+8 e8 d8 o5 b8 o6 d8 | o6 e4. d8 c+8 o5 a8 o6 c+8 e8 | o6 f+8 e8 c+8 o5 a+8 f+8 a+8 o6 c+8 e8 | o6 f+2 o5 a+4 o6 c+4 |',
-      v: 14, acc: ARP_F, bass: BASS_R, dr: 'k8 h8 s8 h8 k8 k8 s8 h8', fill: 'k8 h8 s8 h8 s16 s16 S16 S16 S8 c8', saw: 'lead', pad: 'rest' },
-  ] });
-
-/* FINAL — "The Krusher" (F minor, 180 bpm): the drill under the floor; the leading tone pulls at every phrase end */
-const final = band({ t16: 5, scale: SC.Fm, acc: 48, bass: 34,
-  intro: { c: 'Fm Db|Eb', m: 'o5 f8 r8 f8 a-8 o6 c8 o5 a-8 f8 e8 | o5 d-8 f8 a-8 f8 e-8 g8 b-8 g8 |', acc: ['F---F---F---F---'], bass: ['1.11.11.8.88.88.'], dr: 'K8 h8 B8 h8 K8 K8 B8 h8 | K8 h8 B8 h8 R4 B8 B8' },
-  secs: [
-    { c: 'Fm Db Eb Fm Fm Db Bbm|C Fm', m: 'o6 c4 c8 d-8 c4 o5 a-8 f8 | o5 a-8 b-8 o6 c8 d-8 f4 e-8 d-8 | o6 e-4 e-8 f8 e-4 o5 b-8 g8 | o6 c2. r4 | o6 f4 f8 e8 f4 c8 o5 a-8 | o6 d-4 c8 o5 b-8 a-4 f4 | o5 b-8 o6 c8 d-8 f8 e8 g8 b-8 g8 | o6 f2 r4 c8 e8 |',
-      v: 14, acc: ARP_A, bass: BASS_G, dr: 'K8 h16 h16 B8 h8 K8 K8 B8 h8', fill: 'K8 B16 B16 B8 B16 B16 Z4 S8 c8', saw: 'bass' },
-    { c: 'Db Eb Cm Fm Db Eb C C', m: 'o6 f4. e-8 d-4 o5 a-4 | o6 g4. f8 e-4 o5 b-4 | o6 c8 d8 e-8 f8 g8 f8 e-8 d8 | o6 c2 o5 a-4 r4 | o6 a-4. g8 f8 e-8 d-8 f8 | o6 g4. f8 e-8 d8 e-8 g8 | o6 e8 g8 b-8 g8 e8 c8 o5 b-8 g8 | o5 e2 g4 b-4 |',
-      v: 14, acc: ARP_F, bass: BASS_R, dr: 'K8 h8 B8 k8 K8 h8 B8 o8', fill: 'K8 B16 B16 B8 B16 B16 S8 S8 S8 c8', saw: 'lead', pad: 'rest' },
-  ] });
-
-/* STORY — "Midnight Charges" (B-flat major, 112 bpm): the tale told over a soft shuffle */
-const STC = 'Bb Gm Eb F Bb Gm Cm|F Bb';
-const stP1 = express('L @lead12 v11 ~3,4 o5 d4. f8 b-4 a8 g8 | o5 f4 d4 o4 b-2 | o5 e-4. g8 b-4 o6 c8 o5 b-8 | o5 a2. r4 | o5 d4. f8 b-4 o6 d8 c8 | o5 b-4 g4 d2 | o5 e-8 f8 g8 b-8 a8 g8 f8 e-8 | o5 d2. r4');
-const story = {
-  t16: 8, P1: stP1,
-  P2: accomp(STC, ['0-2-4-3-1-3-5-3-', '0-2-4-5-4-3-2-1-'], { base: 46, vol: 7, mask: leadMask(stP1, 8, 128), scale: SC.Bb, lift: 1 }),
-  T: '@tbass q8 ' + bassline(STC, ['1---5---8---5---', '8---5---3---a---'], 34),
-  V1: '', V2: '@vpad ' + guide(STC, '1-------1-------', 62, 8),
-  drums: 'L [k4 h8 h8 x4 h8 h8]8',
-  echo: [['V1', 'P1', 12, 6, 0, 'vecho']],
+/* MAIN TITLE — "Demolition Drop" (E minor, 112 bpm). Taiko in 3-3-2 under a 16th string ostinato; braams on the
+   downbeats; the horns state Freefall and answer it, the trumpets hammer repeated-note calls in the B strain.
+   intro 4 · A 8 · B 8 → A */
+const TI = 'Em Em C C', TA = 'Em Em C C Am Am B B', TB = 'C D Em Em C D B B';
+const mA = 'o5 e4. d4. c4 | o4 b1 | r1 | r2. r8 o4 b8 | o5 e4. d4. c4 | o4 a1 | o4 b4. a+4. f+4 | o4 b1 |';
+const mB = 'o5 g4. g4. g4 | o5 a4. a4. a4 | o5 b1 | r1 | o5 g4. g4. g4 | o5 a4. a4. f+4 | o5 b2. a+4 | o5 b2 r2 |';
+const title = {
+  t16: 8,
+  P1: '@horn v12 ~2,5 r1 r1 r1 r1 L ' + mA + ' @tpt v14 ~2,5 ' + mB,
+  P2: '@str v7 ' + gen(TI, '8..8..8.8..8..8.', 52) + ' v9 ' + gen(TA + ' ' + TB, '8118118181181181', 52),
+  T: '@tbass ' + bassline(TI, '1---------------', 40) + bassline(TA + ' ' + TB, '1--1--1-1--1--1-', 40),
+  V1: '@vstac v6 ' + gen(TI + ' ' + TA, '..5..5.5..5..5.5', 52) + ' @vhorn v10 ' + harmC(mB, TB, E_MIN),
+  V2: '@vstr v6 ' + gen(TI + ' ' + TA, '5---------------', 64) + ' v8 ' + gen(TB, '9---------------', 64),
+  S: '@braam v12 ' + gen(TI, ['1---------------', '................', '1---------------', '........1-------'], 40) + gen(TA, ['1---------------', '................'], 40) + gen(TB, '1-------1-------', 40),
+  drums: 'T4 r4 r4 r4 | T4 r4 T4 r4 | T8. T8. T8 T8. T8. T8 | T8. T8. T8 ' + ROLL4 + ' Z4 |' +
+    'c+' + TAIKO + ' | ' + dsec(7, TAIKO, 'T8. T8. K8 ' + ROLL4 + ' B8 B8') +
+    'c+K8 T16 T16 B8 T8 K8 T16 T16 B8 T8 | ' + dsec(7, 'K8 T16 T16 B8 T8 K8 T16 T16 B8 T8', ROLL + ' B8 B8 Z4'),
 };
 
-/* STAGE START — two bars of fanfare in E */
+/* STAGE START — a snare roll into Freefall struck by the whole orchestra, and the floor gives */
 const start = {
   t16: 6, loop: false,
-  P1: '@lead v14 o5 e16 g+16 b8 o6 e8 o5 b8 o6 g+4 f+8 e8 | o6 e4 b4 r2',
-  P2: '@fw_M v10 =52 2 =57 4 =59 4 | @fw_M =52 2 r2',
-  T: '@tbass o2 e8 r8 e8 r8 a8 r8 b8 r8 | o2 e4 o3 e4 r2',
-  V1: '@vlead v11 o4 b16 o5 e16 g+8 b8 g+8 o6 e4 d+8 c+8 | o5 b4 o6 e4 r2',
-  S: '@sstab v10 o3 b8 r8 b8 r8 o4 c+8 r8 d+8 r8 | o3 e4 b4 r2',
-  drums: 'k8 k8 s8 h8 k16 k16 s8 S8 S8 | c4 k4 r2',
+  P1: '@tpt v14 r1 | o5 e8. d8. c8 o4 b2 | o4 b1',
+  P2: '@str v9 ' + gen('B Em Em', ['1111111111111111', '8..8..8.1-------', '1---------------'], 52),
+  T: '@tbass o2 b1 | o2 e8. e8. e8 e2 | o2 e1',
+  V1: '@vhorn v11 r1 | o4 b8. b8. g8 f+2 | o4 g1',
+  V2: '@vstr v8 o4 f+1 | o4 b1 | o4 b1',
+  S: '@braam v13 o2 b1 | o2 e8. e8. e8 e2 | o2 e1',
+  drums: 'R4 ' + ROLL + ' ' + ROLL4 + ' | c+T8. T8. T8 B2 | c+T2 r2',
 };
-/* STAGE CLEAR — up and out into the street */
+
+/* STAGE 1 HOTEL ROYALE — "Checkout Time" (A minor, 128 bpm). A heist at midnight: a ticking rim clock with toms,
+   pizzicato in 3-3-2, the muted trumpet's three-note stabs; the B strain's trumpets march on repeated notes.
+   intro 2 · A 8 · B 8 → A */
+const A1I = 'Am Am', A1A = 'Am Am F F Dm Dm E E', A1B = 'F G Am Am F G E E';
+const a1A = 'r1 | o5 a8. g8. e8 r2 | r1 | o5 a8. g8. f8 r2 | r1 | o5 f8. e8. d8 r2 | o5 e4. f4. e4 | o5 g+2. r4 |';
+const a1B = 'o5 c4. c4. c4 | o5 d4. d4. d4 | o5 e1 | r2 o5 e8. d8. c8 | o5 c4. c4. o4 a4 | o4 b4. b4. o5 d4 | o5 e2. d4 | o4 b2 r2 |';
+const CLOCK = 'K16 x16 x16 x16 x16 x16 t16 x16 x16 x16 B16 x16 x16 x16 t16 x16', CLOCK2 = 'K8 x16 x16 B8 x16 t16 K8 x16 x16 B8 u8';
+const st1 = {
+  t16: 7,
+  P1: '@mute v11 r1 r1 L ' + a1A + ' @tpt v13 ~2,5 ' + a1B,
+  P2: '@pizz v10 ' + gen(A1I + ' ' + A1A + ' ' + A1B, '1..8..5.1..8..5.', 45),
+  T: '@tbass q5 ' + bassline(A1I + ' ' + A1A + ' ' + A1B, '1.11.11.1.11.1a.', 33),
+  V1: '@vstac v6 ' + gen(A1I + ' ' + A1A, '...5...5...5...5', 57) + ' @vhorn v9 ' + harmC(a1B, A1B, A_MIN),
+  V2: '@vstr v6 ' + gen(A1I + ' ' + A1A, '3---------------', 57) + ' v8 ' + gen(A1B, '5-------3-------', 64),
+  S: '@sbrassS v9 ' + gen(A1I + ' ' + A1A, '1.....1.....1...', 33) + ' @braam v11 ' + gen(A1B, '1-------1-------', 45),
+  drums: CLOCK + ' | K16 x16 x16 x16 x16 x16 t16 x16 ' + ROLL4 + ' Z4 |' +
+    dsec(8, CLOCK, 'K16 x16 x16 x16 t8 t8 ' + ROLL4 + ' B8 u8') + dsec(8, CLOCK2, ROLL + ' B8 B8 Z4'),
+};
+
+/* STAGE 2 GALAXY MART — "Price War" (D minor, 150 bpm). The mall after dark as a chase: tribal toms, a 16th
+   spiccato that never stops, brass stabs off the beat; Freefall turned upside down (rising) in the trumpet.
+   intro 2 · A 8 · B 8 → A */
+const D2I = 'Dm Dm', D2A = 'Dm Dm Bb Bb Gm Gm A A', D2B = 'Bb C Dm Dm Bb C A A';
+const a2A = 'r1 | r2 o5 d8. e8. f8 | o5 f1 | r1 | r1 | r2 o5 g8. a8. b-8 | o5 a1 | o5 a2 r2 |';
+const a2B = 'o5 f4 r8 f8 r8 f8 g4 | o5 g4 r8 g8 r8 g8 a4 | o5 a2. r4 | r2 o5 a8. b-8. o6 c8 | o6 d4 r8 d8 r8 d8 c4 | o5 b-4 r8 b-8 r8 b-8 a4 | o5 a1 | o5 a2 r2 |';
+const TRIBE = 't8 u16 u16 t8 u8 t16 t16 u8 t8 B8', TRIBE2 = 'K8 u16 u16 B8 t16 t16 K8 u8 B8 t8';
+const st2 = {
+  t16: 6,
+  P1: '@tpt v13 ~2,5 r1 r1 L ' + a2A + ' ' + a2B,
+  P2: '@str v8 ' + gen(D2I + ' ' + D2A + ' ' + D2B, '8115811581158115', 50),
+  T: '@tbass q6 ' + bassline(D2I + ' ' + D2A + ' ' + D2B, '1.1.1.1.1.1.1.1.', 38),
+  V1: '@vstac v7 ' + gen(D2I + ' ' + D2A, '..9...9...9...9.', 57) + ' @vhorn v10 ' + harmC(a2B, D2B, D_MIN),
+  V2: '@vstr v7 ' + gen(D2I + ' ' + D2A + ' ' + D2B, '5---------------', 62),
+  S: '@sbrassS v10 ' + gen(D2I + ' ' + D2A, '..1...1...1.1.1.', 38) + ' @braam v12 ' + gen(D2B, '1-------........', 38),
+  drums: TRIBE + ' | t8 u16 u16 t8 u8 ' + ROLL4 + ' Z4 |' + dsec(8, TRIBE, 'T8 T8 t8 u8 ' + ROLL4 + ' B8 B8') + dsec(8, TRIBE2, ROLL + ' T8 T8 Z4'),
+};
+
+/* STAGE 3 SKELETON TOWER — "Steel and Sparks" (C minor, 128 bpm). Half-time and heavy: an anvil rhythm on the rim
+   over the heavy kit, the low brass hammering 8ths like rivet guns, the horns low and slow; the B strain strikes
+   Freefall's 3-3-2 on single notes, climbing.  intro 2 · A 8 · B 8 → A */
+const C3I = 'Cm Cm', C3A = 'Cm Cm Ab Ab Cm Cm G G', C3B = 'Ab Bb Cm Cm Ab Bb G G';
+const a3A = 'o4 g2. f4 | o4 e-1 | o4 c2. e-4 | o4 f1 | o4 g2. f4 | o4 e-2 d2 | o4 d1 | o3 b2. r4 |';
+const a3B = 'o5 c8. c8. c8 c2 | o5 d8. d8. d8 d2 | o5 e-4. d4. c4 | o5 c1 | o5 e-8. e-8. e-8 e-2 | o5 f8. f8. f8 f2 | o5 g2 f2 | o5 d2 r2 |';
+const ANVIL = 'K8 x8 x16 x16 x8 B8 x8 x16 K16 x8', ANVIL2 = 'K8 T8 x8 T8 B8 T8 x16 x16 T8';
+const st3 = {
+  t16: 7,
+  P1: '@horn v12 ~2,5 r1 r1 L ' + a3A + ' @tpt v13 ~2,5 ' + a3B,
+  P2: '@str v8 ' + gen(C3I + ' ' + C3A + ' ' + C3B, '11.1.11.1.11.1.1', 48),
+  T: '@tbass ' + bassline(C3I + ' ' + C3A + ' ' + C3B, '1-------1---5---', 36),
+  V1: '@vstac v6 ' + gen(C3I + ' ' + C3A, '8.......8...8...', 60) + ' @vhorn v10 ' + harmC(a3B, C3B, C_MIN),
+  V2: '@vstr v6 ' + gen(C3I + ' ' + C3A, '3---------------', 60) + ' v8 ' + gen(C3B, '5-------9-------', 60),
+  S: '@sbrassS v11 ' + gen(C3I + ' ' + C3A + ' ' + C3B, '1.1.11.1.1.11.1.', 36),
+  drums: 'K4 x8 x8 B4 x8 x8 | K4 x8 x8 ' + ROLL4 + ' Z4 |' + dsec(8, ANVIL, 'K8 x8 x16 x16 x8 ' + ROLL4 + ' B8 B8') + dsec(8, ANVIL2, ROLL + ' K8 B8 Z4'),
+};
+
+/* STAGE 4 KRSH-TV TOWER — "Breaking News" (F# minor, 150 bpm). A news-ticker pulse in 16ths on the VRC6, timpani on
+   one and three, strings in 3-3-3-3-2-2; the trumpet's calls are a station ident gone wrong.
+   intro 2 · A 8 · B 8 → A */
+const F4I = 'F#m F#m', F4A = 'F#m F#m D D Bm Bm C#7 C#7', F4B = 'D E F#m F#m D E C#7 C#7';
+const a4A = 'o5 f+16 f+16 f+8 r4 c+8. c+8. c+8 | o5 f+2 r2 | o5 f+16 f+16 f+8 r4 d8. d8. d8 | o5 a2 r2 | o5 f+16 f+16 f+8 r4 b8. b8. b8 | o5 f+2 r2 | o5 g+8. g+8. g+8 e+2 | o5 c+2 r2 |';
+const a4B = 'o5 a4. a4. a4 | o5 b4. b4. b4 | o6 c+1 | r1 | o5 a4. a4. a4 | o5 b4. b4. o6 d4 | o6 c+2. o5 b4 | o5 g+2 r2 |';
+const NEWS = 'T4 x16 x16 x8 T4 x8 B8', NEWS2 = 'K8 x16 x16 B8 x8 K16 K16 x8 B8 x8';
+const st4 = {
+  t16: 6,
+  P1: '@tpt v13 ~2,5 r1 r1 L ' + a4A + ' ' + a4B,
+  P2: '@str v8 ' + gen(F4I + ' ' + F4A + ' ' + F4B, '1..1..1..1..1.1.', 54),
+  T: '@tbass ' + bassline(F4I + ' ' + F4A + ' ' + F4B, '1-----1-----1-1-', 42),
+  V1: '@vstac v6 ' + gen(F4I + ' ' + F4A, '8585858585858585', 54) + ' @vhorn v10 ' + harmC(a4B, F4B, FS_MIN),
+  V2: '@vstr v6 ' + gen(F4I + ' ' + F4A, '5---------------', 66) + ' v8 ' + gen(F4B, '9---------------', 66),
+  S: '@braam v11 ' + gen(F4I + ' ' + F4A + ' ' + F4B, ['1---------------', '........1-------'], 42),
+  drums: NEWS + ' | T4 x16 x16 x8 ' + ROLL4 + ' Z4 |' + dsec(8, NEWS, 'T4 x16 x16 x8 T8 T8 B8 B8') + dsec(8, NEWS2, ROLL + ' ' + ROLL4 + ' Z4'),
+};
+
+/* STAGE 5 KRUSH TOWER — "Top of the World" (B minor → E minor, 150 bpm). The whole drum ensemble in 16ths, horns
+   firing Freefall's rhythm on falling triads; then the main title's taiko and Freefall itself in the trumpets.
+   intro 2 · A 8 · the main theme 8 → A */
+const B5I = 'Bm Bm', B5A = 'Bm Bm G G Em Em F# F#';
+const a5A = 'o5 b8. a8. f+8 r2 | o5 b8. a8. f+8 d2 | o5 g8. f+8. d8 r2 | o5 g8. f+8. d8 o4 b2 | o5 e8. d8. o4 b8 r2 | o5 e8. f+8. g8 a2 | o5 a+4. a+4. a+4 | o5 f+2 r2 |';
+const ENS = 'T16 T16 t16 t16 T16 u16 t16 u16 T16 T16 t16 t16 B8 t16 u16';
+const st5 = {
+  t16: 6,
+  P1: '@horn v13 ~2,5 r1 r1 L ' + a5A + ' @tpt v14 ~2,5 ' + mA,
+  P2: '@str v9 ' + gen(B5I + ' ' + B5A, '8181818181818181', 47) + ' ' + gen(TA, '8118118181181181', 52),
+  T: '@tbass ' + bassline(B5I + ' ' + B5A, '1-1-1-1-1-1-1-1-', 35) + bassline(TA, '1--1--1-1--1--1-', 40),
+  V1: '@vhorn v9 ' + guide(B5I, '1---------------', 62, 8) + ' v10 ' + harmC(a5A, B5A, B_MIN) + ' v11 ' + harmC(mA, TA, E_MIN),
+  V2: '@vstr v7 ' + gen(B5I + ' ' + B5A, '5---------------', 59) + ' v9 ' + gen(TA, '9---------------', 64),
+  S: '@braam v12 ' + gen(B5I + ' ' + B5A, '1-------1-------', 35) + gen(TA, '1---------------', 40),
+  drums: 'T4 T4 T4 T4 | T8 T8 T8 T8 ' + ROLL4 + ' Z4 |' + dsec(8, ENS, ROLL + ' T8 T8 B8 B8') + 'c+' + TAIKO + ' | ' + dsec(7, TAIKO, ROLL + ' B8 B8 Z4'),
+};
+
+/* BOSS — "Big Bruno" (G minor, 180 bpm). The dozer's engine: kick-kick-snare pistons in 3-3-2, low brass on the same
+   beat, strings sawing in 16ths; the trumpet's short calls bark over it.  intro 2 · A 8 · B 8 → A */
+const G6I = 'Gm Gm', G6A = 'Gm Gm Eb Eb Gm Gm D D', G6B = 'Eb F Gm Gm Eb F D D';
+const bA = 'r1 | o5 g8. g8. g8 f+2 | r1 | o5 g8. g8. b-8 a2 | r1 | o5 g8. g8. g8 f+2 | o5 d8. d8. d8 e-8. e-8. f+8 | o5 g2 r2 |';
+const bB = 'o5 b-4. b-4. b-4 | o6 c4. c4. c4 | o6 d1 | r1 | o5 b-4. b-4. b-4 | o6 c4. c4. o5 a4 | o5 f+1 | o5 d2 r2 |';
+const ENG = 'K8. K8. B8 K8. K8. B8', ENG2 = 'K16 K16 t8 B8 u8 K16 K16 t8 B8 u8';
+const boss = {
+  t16: 5,
+  P1: '@tpt v13 ~2,5 r1 r1 L ' + bA + ' ' + bB,
+  P2: '@str v9 ' + gen(G6I + ' ' + G6A + ' ' + G6B, '1118111811181118', 43),
+  T: '@tbass ' + bassline(G6I + ' ' + G6A + ' ' + G6B, '1--1--1-1--1--1-', 31),
+  V1: '@vstac v7 ' + gen(G6I + ' ' + G6A, '.5.5.5.5.5.5.5.5', 55) + ' @vhorn v10 ' + harmC(bB, G6B, G_MIN),
+  V2: '@vstr v7 ' + gen(G6I + ' ' + G6A + ' ' + G6B, '3---------------', 62),
+  S: '@sbrassS v11 ' + gen(G6I + ' ' + G6A + ' ' + G6B, '1..1..1.1..1..1.', 31),
+  drums: ENG + ' | K8. K8. B8 ' + ROLL4 + ' Z4 |' + dsec(8, ENG, 'K8. K8. B8 t16 t16 u16 u16 B8 B8') + dsec(8, ENG2, ROLL + ' B8 B8 Z4'),
+};
+
+/* FINAL BOSS — "The Krusher" (C# minor, 180 bpm). A pounding 16th march on the taiko, braams on every downbeat,
+   Freefall in the horns a minor third down, the trumpets' repeated-note climb to G#.  intro 2 · A 8 · B 8 → A */
+const C7I = 'C#m C#m', C7A = 'C#m C#m A A F#m F#m G# G#', C7B = 'A B C#m C#m A B G# G#';
+const fA = 'o5 c+4. o4 b4. a4 | o4 g+1 | r1 | r2. r8 o4 g+8 | o5 c+4. o4 b4. a4 | o4 f+1 | o4 g+4. g4. d+4 | o4 g+1 |';
+const fB = 'o5 e4. e4. e4 | o5 f+4. f+4. f+4 | o5 g+1 | r1 | o5 e4. e4. e4 | o5 f+4. f+4. d+4 | o5 g+2. g4 | o5 g+2 r2 |';
+const DOOM = 'T16 T16 T16 T16 B8 T16 T16 T16 T16 T16 T16 B8 T8', DOOM2 = 'K16 T16 T16 T16 B8 K16 K16 T16 T16 T16 T16 B8 B8';
+const final = {
+  t16: 5,
+  P1: '@horn v13 ~2,5 r1 r1 L ' + fA + ' @tpt v14 ~2,5 ' + fB,
+  P2: '@str v9 ' + gen(C7I + ' ' + C7A + ' ' + C7B, '8181811881818118', 49),
+  T: '@tbass ' + bassline(C7I + ' ' + C7A + ' ' + C7B, '1-1-1-1-1-1-1-1-', 37),
+  V1: '@vstac v7 ' + gen(C7I + ' ' + C7A, '5555555555555555', 61) + ' @vhorn v11 ' + harmC(fB, C7B, CS_MIN),
+  V2: '@vstr v8 ' + gen(C7I + ' ' + C7A + ' ' + C7B, '9---------------', 61),
+  S: '@braam v13 ' + gen(C7I + ' ' + C7A + ' ' + C7B, '1-------1---1---', 37),
+  drums: 'T4 T4 T4 T4 | ' + ROLL + ' ' + ROLL4 + ' Z4 |' + dsec(8, DOOM, ROLL + ' B8 B8 B8 B8') + dsec(8, DOOM2, ROLL + ' T8 T8 Z4'),
+};
+
+/* STORY — "Midnight Charges" (E minor, 100 bpm). A clock ticks on the rim, a heartbeat on the bass drum, the pizzicato
+   counts down; the horn plays Freefall once, softly, and its answer.  8 bars, looped */
+const STC = 'Em Em C C Am Am B B';
+const story = {
+  t16: 9,
+  P1: 'L @horn v10 ~3,4 r1 r1 o5 e4. d4. c4 | o4 b1 | r1 r1 o4 b4. a+4. f+4 | o4 b1',
+  P2: '@pizz v8 ' + gen(STC, '1...1...1...1...', 52),
+  T: '@tbass ' + bassline(STC, '1---------------', 40),
+  V2: '@vstr v6 ' + gen(STC, '5---------------', 64),
+  S: '@braam v8 ' + gen(STC, ['1---------------', '................'], 40),
+  drums: 'L [K8 x8 x8 x8 K8 x8 x8 x8]8',
+};
+
+/* STAGE CLEAR — out of the building: Freefall turned upward in E major, struck in 3-3-2 by the whole orchestra */
 const clear = {
   t16: 6, loop: false,
-  P1: '@lead v14 o5 g8 b8 o6 d8 g8 f+8 d8 e8 f+8 | o6 g4 d8 o5 b8 o6 c8 e8 d8 c8 | o5 b2 o6 g2',
-  P2: '@fw_M v10 =55 4 =60 4 =62 4 =55 4 | =55 4 =59 4 =60 4 =62 4 | @fw_M =55 1',
-  T: '@tbass o2 g4 o3 d4 g4 d4 | o2 e4 b4 a4 o3 d4 | o2 g1',
-  V1: '@vlead v10 o5 d8 g8 b8 o6 d8 c8 o5 a8 b8 o6 c8 | o5 b4 g8 g8 a8 o6 c8 o5 b8 a8 | o5 g2 o6 d2',
-  S: '@sstab v9 o3 b4 b4 b4 b4 | o3 b4 b4 o4 c4 d4 | o3 b1',
-  drums: 'k8 h8 s8 h8 k8 k8 s8 h8 | k8 h8 s8 h8 k8 s16 s16 S8 S8 | c1',
+  P1: '@tpt v14 ~2,5 o5 b8. b8. b8 o6 c+8. c+8. d+8 | o6 e8. d+8. c+8 o5 b2 | o6 e1',
+  P2: '@str v9 ' + gen('E A|B E', ['1111111111111111', '1111111111111111', '1---------------'], 52),
+  T: '@tbass o2 e8. e8. e8 e8. e8. e8 | o2 a4. b4. o3 e4 | o2 e1',
+  V1: '@vhorn v11 o5 g+8. g+8. g+8 a8. a8. b8 | o5 c+8. b8. a8 g+2 | o5 g+1',
+  V2: '@vstr v8 o4 b1 | o5 c+2 d+2 | o5 e1',
+  S: '@braam v12 o2 e1 | o2 a2 b2 | o2 e1',
+  drums: 'c+T8. T8. T8 T8. T8. B8 | T8. T8. B8 ' + ROLL4 + ' Z4 | c+T2 r2',
 };
-/* MISS — the floor gives out */
+
+/* MISS — Freefall in the low horn, slow, and the floor is gone */
 const miss = {
   t16: 7, loop: false,
-  P1: '@leadF v13 o5 e8 d+8 d8 c+8 c4 o4 b4 | o4 a+1',
-  T: '@tbass o3 e4 d4 c4 o2 b4 | o2 a+1',
-  V2: '@vpad v9 o4 g2 f+2 | o4 f1',
-  drums: 'r2 S8 r8 S8 r8 | c1',
+  P1: '@horn v12 ~3,4 o4 e4. d4. c4 | o3 b1',
+  T: '@tbass o2 e1 | o1 b1',
+  V1: '@vhorn v9 o4 g4. f+4. e4 | o4 d+1',
+  V2: '@vstr v6 o5 e1 | o4 b1',
+  S: '@braam v11 o2 e1 | o1 b1',
+  drums: 'T8. T8. T8 S2 | T2 r2',
 };
-/* GAME OVER — the dust settles */
+
+/* GAME OVER — the heartbeat slows; Freefall falls through two octaves and stops */
 const over = {
-  t16: 8, loop: false,
-  P1: '@lead v12 ~3,4 o5 a4 g8 f8 e4 c4 | o5 d2 o4 b2 | o4 a1',
-  T: '@tbass q7 o2 a2 f2 | o2 g2 e2 | o2 a1',
-  V2: '@vpad v9 o4 c2 a2 | o4 b2 g+2 | o4 a1',
-  drums: 'T4 r4 T8 T8 T8 T8 | T4 r4 T4 r4 | Z2 c2',
-  echo: [['V1', 'P1', 12, 6, 0, 'vecho']],
+  t16: 9, loop: false,
+  P1: '@horn v11 ~3,4 o4 e4. d4. c4 | o3 b1 | o4 c4. o3 b4. a4 | o3 b1',
+  T: '@tbass o2 e1 | o1 b1 | o2 c1 | o2 e1',
+  V1: '@vhorn v8 o4 b1 | o4 b1 | o4 a1 | o4 g1',
+  V2: '@vstr v6 o4 g1 | o4 f+1 | o4 e1 | o4 e1',
+  S: '@braam v9 o2 e1 | o1 b1 | o2 c1 | o2 e1',
+  drums: 'K8 K8 r4 r2 | K8 K8 r4 r2 | K8 r8 K4 r2 | r1',
 };
-/* NAME ENTRY — after the shift, D major, 112 bpm */
-const EN = 'Dmaj7 Bm7 Gmaj7 A Dmaj7 Bm7 Em7 A';
-const enP1 = 'L @lead12 v10 ~3,4 o5 f+4. e8 d4 c+4 | o5 b4 d8 f+8 a2 | o5 g4. f+8 e4 d4 | o5 e2. r4 | o5 f+4. e8 d4 f+4 | o5 a4 b8 a8 f+2 | o5 g4 f+8 e8 d4 o4 b4 | o5 c+2. r4';
+
+/* NAME ENTRY — after the job: brushes of rim, a pizzicato walking, long horn tones over A minor (no tune: calm) */
+const EN = 'Am F C G Am F E E';
 const entry = {
-  t16: 8, P1: enP1,
-  P2: accomp(EN, ['0-2-4-3-1-3-5-3-', '0-2-4-5-4-3-2-1-'], { base: 50, vol: 7, mask: leadMask(enP1, 8, 128), scale: SC.D, lift: 1 }),
-  T: '@tbass q8 ' + bassline(EN, ['1---5---8---5---', '8---5---3---a---'], 34),
-  V1: '', V2: '@vpad v8 ' + gen(EN, '3-------7-------', 60),
-  drums: 'L [k4 h8 h8 x4 h8 h8]8',
-  echo: [['V1', 'P1', 12, 6, 0, 'vecho']],
+  t16: 7,
+  P1: 'L @horn v9 ~3,4 o5 c1 | o4 a1 | o5 e1 | o5 d1 | o5 c1 | o4 a1 | o4 g+1 | o4 b1',
+  P2: '@pizz v8 ' + gen(EN, '1.5.8.5.1.5.8.5.', 45),
+  T: '@tbass ' + bassline(EN, '1-------5-------', 33),
+  V1: '@vstac v5 ' + gen(EN, '...8...8...8...8', 57),
+  V2: '@vstr v6 ' + gen(EN, '3---------------', 64),
+  drums: 'L [x8 x8 x8 x8 K8 x8 x8 x8]8',
 };
-/* ALL CLEAR — the title's hook in daylight */
-const AC = 'Am F G Am Am F G|E A';
-const acP1 = express('@lead v14 ~3,5 o5 a8 a8 o6 c8 o5 a8 g8 e8 d8 e8 | o5 f4 a8 o6 c8 o5 a4 r4 | o5 g8 g8 b8 g8 f8 d8 c8 d8 | o5 e2. r4 | o5 a8 a8 o6 c8 o5 a8 o6 e8 d8 c8 o5 a8 | o6 c4 o5 a8 f8 a4 o6 c4 | o5 b8 a8 g8 b8 g+8 b8 o6 d8 e8 | o6 c+1');
+
+/* ALL CLEAR — dawn: Freefall's three steps go up instead of down (C, D) and land on E major */
+const acP1 = '@tpt v14 ~2,5 o5 e4. d4. c4 | o5 d4. e4. f+4 | o5 g+1 | o5 g+1';
 const allclear = {
-  t16: 7, loop: false, P1: acP1,
-  P2: accomp(AC, ['0123432101234543', '0213243502132435'], { base: 45, vol: 8, mask: leadMask(acP1, 7, 128), scale: SC.Am }),
-  T: '@tbass q8 ' + bassline(AC, ['1-1-8-8-1-1-8-8-', '8-5-3-1-8-5-1-a-'], 33),
-  V2: '@vpad ' + guide(AC, '1-------1-------', 62, 9),
-  S: '@sstab v9 ' + gen(AC, '..5...5...5...5.', 46),
-  drums: '[k8 h8 s8 h8 k8 k8 s8 h16 h16]7 c1',
-  echo: [['V1', 'P1', 10, 7, 0, 'vecho']],
+  t16: 7, loop: false,
+  P1: acP1,
+  P2: '@str v9 ' + gen('C D E E', ['8118118181181181', '8118118181181181', '1111111111111111', '1---------------'], 52),
+  T: '@tbass o2 c8. c8. c8 c8. c8. c8 | o2 d8. d8. d8 d8. d8. d8 | o2 e1 | o2 e1',
+  V1: '@vhorn v11 ' + harmC(acP1.replace(/@\S+|v\d+|~\S+/g, ''), 'C D E E', E_MAJ),
+  V2: '@vstr v8 o4 g1 | o4 a1 | o4 b1 | o4 b1',
+  S: '@braam v12 o2 c1 | o2 d1 | o2 e1 | o2 e1',
+  drums: 'c+' + TAIKO + ' | ' + TAIKO + ' | c+T8. T8. T8 ' + ROLL + ' | c+T2 r2',
 };
+void D_MAJ;
 
 /* ---------------- sound effects (lengths in frames) ---------------- */
 ins('sdrop', { vol: [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], pit: [-4], pitLoop: 0, duty: [2] });
