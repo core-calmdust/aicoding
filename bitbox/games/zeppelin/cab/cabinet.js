@@ -42,8 +42,11 @@ const base = (document.currentScript && document.currentScript.src || '').replac
       document.fonts.add(f); jobs.push(f.load().catch(() => null));
     }
   }
-  const pics = { ship: A.albatross({ fire: 1, aim: -0.3 }), shipC: A.albatross({ aim: -0.5 }), vera: A.vera(), crew: A.crew(), chute: A.crew({ chute: 1 }), gnat: A.gnat(), hornet: A.hornet(), gyro: A.gyro(), kite: A.kite(), rock: A.rocketeer(), corv: A.corvette(), carr: A.carrier('P'), flak: A.flak(), crown: A.crown(), lever: A.lever(), btnA: A.button('#ff5a3a', '#b02a14'), btnB: A.button('#ffc81e', '#c99a00'), burst: A.burst(), crP: A.crate('P'), crR: A.crate('R') };
+  const pics = { ship: A.albatross({ fire: 1, aim: -0.3 }), shipC: A.albatross({ aim: -0.5 }), gnat: A.gnat(), hornet: A.hornet(), gyro: A.gyro(), kite: A.kite(), corv: A.corvette(), carr: A.carrier('P'), flak: A.flak(), crown: A.crown(), lever: A.lever(), btnA: A.button('#ff5a3a', '#b02a14'), btnB: A.button('#ffc81e', '#c99a00'), burst: A.burst(), crP: A.crate('P'), crR: A.crate('R') };
   for (const k in pics) jobs.push(new Promise(res => { const i = new Image(); i.onload = () => { CAB.img[k] = i; res(); }; i.onerror = () => res(); i.src = URL.createObjectURL(new Blob([pics[k]], { type: 'image/svg+xml' })); }));
+  // the cast, painted (こあ 2026-12-12): Vera full length and in a bust, the crewman, the crewman under his parachute, the Rocketeer
+  for (const [k, f] of [['vera', 'vera.webp'], ['veraB', 'vera-bust.webp'], ['crew', 'crew.webp'], ['chute', 'chute.webp'], ['rock', 'rocketeer.webp']])
+    jobs.push(new Promise(res => { const i = new Image(); i.onload = () => { CAB.img[k] = i; res(); }; i.onerror = () => res(); i.src = `${base}${f}?v=1`; }));
   Promise.all(jobs).then(() => { CAB.ready = true; if (CAB.onReady) CAB.onReady(); });
 })();
 
@@ -308,7 +311,7 @@ function cardCast(g, w, h) {
     K().glow(g, cx, cy, 240, 'rgba(255,170,90,.55)');
     g.save(); g.beginPath(); g.arc(cx, cy - 10, 186, 0, 7); g.clip(); K().rays(g, cx, cy - 10, 24, 260, 'rgba(255,220,140,.16)'); g.restore();
     g.strokeStyle = 'rgba(232,180,72,.7)'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy - 10, 186, 0, 7); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy - 10, 196, 0, 7); g.stroke();
-    pic(g, 'vera', cx, cy + 4, 370, { shadow: 'rgba(0,0,0,.45)' });
+    pic(g, 'veraB', cx + 6, cy + 22, 356, { shadow: 'rgba(0,0,0,.45)' });
     // the name plate over the bottom of the portrait
     const py = 476; g.fillStyle = INK; rr(g, m + 8, py, iw - 16, 60, 12); g.fill();
     { const gr = g.createLinearGradient(0, py, 0, py + 60); gr.addColorStop(0, '#fff0b0'); gr.addColorStop(0.5, '#e8b448'); gr.addColorStop(1, '#9a6418'); g.strokeStyle = gr; g.lineWidth = 4; rr(g, m + 14, py + 6, iw - 28, 48, 9); g.stroke(); }
@@ -424,10 +427,10 @@ function side(g, w, h) {
   const sz = logo(g, w * 0.5, h * 0.585, w * 0.88, w * 0.13);
   text(g, 'ARMOURED AIRSHIP SHOOTER', w * 0.5, h * 0.585 + sz * 1.2, w * 0.036, { font: FDL, weight: 400, color: '#ffe9a8', stroke: INK, sw: w * 0.012, ls: 3 });
   // Vera Hale below, framed by the dark clouds, a rescued crewman drifting by
-  B.glow(g, w * 0.3, h * 0.86, w * 0.42, 'rgba(255,150,80,.35)');
-  pic(g, 'vera', w * 0.3, h * 0.855, w * 0.44, { shadow: 'rgba(0,0,0,.5)' });
-  pic(g, 'chute', w * 0.74, h * 0.8, w * 0.17, { rot: 0.1 });
-  pic(g, 'crew', w * 0.88, h * 0.875, w * 0.13, { flip: true });
+  B.glow(g, w * 0.28, h * 0.84, w * 0.42, 'rgba(255,150,80,.35)');
+  pic(g, 'vera', w * 0.26, h * 0.852, h * 0.28, { shadow: 'rgba(0,0,0,.5)' });
+  pic(g, 'chute', w * 0.72, h * 0.79, w * 0.22, { rot: 0.1 });
+  pic(g, 'crew', w * 0.89, h * 0.87, w * 0.17, { flip: true });
   // a brass plate: the ship's name, riveted
   { const px = w * 0.75, py = h * 0.955, pw = w * 0.4, ph = w * 0.07;
     g.fillStyle = INK; rr(g, px - pw / 2 - 4, py - ph / 2 - 4, pw + 8, ph + 8, 10); g.fill();
