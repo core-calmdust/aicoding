@@ -803,40 +803,7 @@ const G = {
     for (let i = 0; i < HEARTS_MAX; i++) if (i < S.hearts) D.spr('heart', 236 - (HEARTS_MAX - i) * 9, by + 3); else if (i < HEARTS0) D.rect(236 - (HEARTS_MAX - i) * 9 + 2, by + 6, 3, 2, '2');
   },
   banner(txt, c, y) { y = y || 150; const w = D.tw(txt, 2) + 20; D.rect(120 - w / 2, y, w, 24, '0'); D.frame(120 - w / 2, y, w, 24, c); D.text(txt, 120, y + 5, c, { a: 'c', s: 2 }); },
-  drawIntro() {
-    const S = this.S, t = S.t, def = this.def();
-    if (t > 130) return;
-    const k = Math.min(1, t / 14), y = Math.round(80 - (1 - k) * 60);
-    D.rect(20, y, 200, 62, '0'); D.frame(20, y, 200, 62, 'n'); D.frame(22, y + 2, 196, 58, 'o');
-    D.text('STAGE ' + (S.stage + 1), 120, y + 10, 'l', { a: 'c', s: 2 });
-    D.text(def.name, 120, y + 32, '7', { a: 'c' });
-    D.text(Math.floor(S.depth0 || 0) + 'M DOWN', 120, y + 46, '8', { a: 'c' });
-  },
-  drawClear() {
-    const S = this.S, t = S.t, B = S.bonus;
-    if (t < 60) return;
-    D.rect(16, 60, 208, 120, '0'); D.frame(16, 60, 208, 120, 'm');
-    D.text('BEACON LIT!', 120, 70, 'l', { a: 'c', s: 2 });
-    if (t > 120) D.text('LANTERNS ' + B.lan + '/' + B.of + '  x500', 120, 100, 'm', { a: 'c' });
-    if (t > 160 && B.all) D.text('ALL LIT! 3000', 120, 116, 'l', { a: 'c' });
-    if (t > 200) D.text('FLARES ' + B.flares + '  x200', 120, 132, 'n', { a: 'c' });
-    if (t > 240) D.text('SCORE ' + D.num(S.score, 7), 120, 156, '7', { a: 'c' });
-  },
-  drawContinue() {
-    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60)), cs = S.cs || 0;
-    D.rect(20, 90, 200, 120, '0'); D.frame(20, 90, 200, 120, 'n');
-    D.text('CONTINUE?', 120, 100, 'l', { a: 'c', s: 2 });
-    D.text(String(n), 120, 126, n <= 3 ? 'p' : 'm', { a: 'c', s: 3 });
-    D.text('YES', 84, 170, cs === 0 ? 'l' : '8', { a: 'c' }); D.text('NO', 156, 170, cs === 1 ? 'l' : '8', { a: 'c' });
-    D.text('>', cs === 0 ? 66 : 142, 170, 'l');
-    D.text('CREDIT ' + S.cont, 120, 194, 'C', { a: 'c' });
-  },
-  drawOver() {
-    const S = this.S; D.rect(0, 130, SW, 50, '0'); D.text('GAME OVER', 120, 140, 'p', { a: 'c', s: 2 }); if (S.t > 60) D.text('SCORE ' + D.num(S.score), 120, 164, '7', { a: 'c' });
-  },
-  drawTheEnd() {
-    const S = this.S; D.clear('0'); D.text('THE END', 120, 120, 'l', { a: 'c', s: 3 }); D.text('THANK YOU FOR PLAYING!', 120, 160, 'm', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 120, 180, '7', { a: 'c' });
-  },
+  // drawIntro / drawClear / drawContinue / drawOver / drawTheEnd: screens.js
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
     D.text('SELECT MODE', 120, 30, 'n', { a: 'c', s: 2 });

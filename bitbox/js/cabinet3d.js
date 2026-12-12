@@ -161,7 +161,7 @@ let logoMat = null;
 function logoDecal(on, h, y, a) {
   if (!logoMat) logoMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.62, visible: false, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), logoMat);
-  m.userData.logoH = h; m.position.set(0, y, 0.004); m.scale.set(h * 386 / 74, h, 1); on.add(m);
+  m.userData.logoH = h; m.position.set(0, y, 0.004); m.scale.set(h * 449 / 118, h, 1); on.add(m);
   if (a < 1) { m.material = logoMat.clone(); m.material.opacity = a; m.userData.ownMat = true; }
   (logoDecal.all || (logoDecal.all = [])).push(m);
 }
@@ -431,7 +431,7 @@ function build(main, lod = 0) {
   }, { lod: LOD_SMALL });
   const bezel = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat({ map: bezelTex, roughness: 0.4 }));
   // the BITBOX logo under the tube: its own sharp decal, not painted into the bezel sheet (it came out soft there)
-  logoDecal(bezel, 0.11, -(sh / 2 + 0.05 + 0.055), 0.85);
+  logoDecal(bezel, 0.15, -(sh / 2 + 0.05 + 0.075), 0.92);
   cab.add(bezel);
   // the frame the bezel sits in (inside of the cabinet between the side panels)
   const sill = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.06, C.cpBack + 0.1), lam); sill.position.set(0, bot - 0.03, (C.cpBack + 0.1) / 2 - 0.05); cab.add(sill);
@@ -471,7 +471,7 @@ function build(main, lod = 0) {
   }, { lod: LOD_SMALL });
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(bw, spLen), mat({ map: grille, roughness: 0.6 }));
   sp.rotation.x = -(Math.PI / 2 - spAng); sp.position.set(0, top + 0.27, (C.mqz + 0.08) / 2 - 0.04); cab.add(sp);
-  logoDecal(sp, 62 / 128 * spLen, (13 / 128) * spLen, 1);   // the logo between the speakers (the sheet keeps the words under it)
+  logoDecal(sp, 74 / 128 * spLen, (14 / 128) * spLen, 1);   // the logo between the speakers (the sheet keeps the words under it)
   const mqH = C.roof - 0.26 - (top + 0.56), mqY = top + 0.56 + mqH / 2;
   const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); }, { lod: LOD_BIG });
   const lit = new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false });
@@ -647,7 +647,7 @@ const Cab = {
     build(true); built[o.id] = cab; liveId = o.id; this.ok = true; this.resize();
     this.arrive();
     // the logo is a decal of its own: no sheet needs painting again when it arrives
-    LOGO.onload = () => { logoReady(); dirty = true; }; LOGO.src = (o.logo || 'logo.svg') + '?v=2';
+    LOGO.onload = () => { logoReady(); dirty = true; }; LOGO.src = (o.logo || 'logo.svg') + '?v=3';
     return true;
   },
   // art changed (language, a font or an image arrived): paint every printed part again
