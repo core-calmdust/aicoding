@@ -960,7 +960,8 @@ const G = {
   drawAttract() {
     const S = this.S, t = S.t, g = D.g;
     D.clear('0');
-    if (S.mode === 'title') {
+    if (S.mode === 'title' && this.drawTitle) this.drawTitle();
+    else if (S.mode === 'title') {
       // a flare falling down the dark shaft behind the logo
       const fy = (t * 1.6) % 420 - 60, r = 52;
       for (let y = 0; y < 320; y += 8) for (let x = 0; x < 240; x += 8) { const d = Math.hypot(x + 4 - 120, y + 4 - fy); if (d < r && (x < 40 || x > 192)) D.rect(x, y, 8, 8, d < r * 0.6 ? 'd' : 'e'); }

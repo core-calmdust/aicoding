@@ -232,5 +232,75 @@ Object.assign(G, {
     if (t > 230) { D.text('SCORE', 120, 200, '8', { a: 'c' }); D.text(D.num(S.score, 7), 120, 212, '7', { a: 'c' }); }
     if (t > 260 && S.conts === 0) D.text('NO CONTINUE!', 120, 228, 'C', { a: 'c' });
   },
+  /* ---- the title: Flint drops down the dark shaft; every few seconds he lets a flare go, and as it falls its light
+     shows the rock walls sliding past and lights the lanterns hung along them. FLARE in flame, DIVE in cold stone-blue. */
+  drawTitle() {
+    const S = this.S, t = S.t, g = D.g, CYC = 200, k = t % CYC, scroll = t * 0.9;
+    D.clear('0');
+    const H = 640, wall = shaftArt(H), off = Math.floor(scroll % H);
+    // the faint shaft (what GLIM shows), then the part the flare lights
+    g.globalAlpha = 0.4; g.drawImage(wall, 0, -off); g.drawImage(wall, 0, H - off); g.globalAlpha = 1;
+    const fx = 118 + Math.round(Math.sin(t / 30) * 3), fy = 172 + Math.round(k * k * 0.012 + k * 0.4);
+    if (fy < SH + 60) {
+      const r = 150 - Math.max(0, k - 140) * 1.2;
+      drawGlow(fx, fy - 6, Math.round(r * 0.45), ['e', 'f', 'f', '1']);
+      const lit = litCanvas(); const lg = lit.getContext('2d');
+      // the walls, then cut to the flare's circle (destination-in: one mask for both copies of the tiled picture)
+      lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, SW, SH); lg.drawImage(wall, 0, -off); lg.drawImage(wall, 0, H - off);
+      lg.globalCompositeOperation = 'destination-in'; lg.drawImage(glow(Math.round(r), ['7', '7', '7', '9']), Math.round(fx - r), Math.round(fy - 6 - r));
+      lg.globalCompositeOperation = 'source-atop'; lg.globalAlpha = 0.45; lg.drawImage(glow(Math.round(r), ['m', 'n', 'o', 'e']), Math.round(fx - r), Math.round(fy - 6 - r)); lg.globalAlpha = 1;
+      g.drawImage(lit, 0, 0);
+      D.spr((t >> 2) & 1 ? 'flare0' : 'flare1', fx - 2, fy - 8);
+      if ((t & 3) === 0) for (let i = 0; i < 2; i++) D.px(fx - 3 + ((t * 7 + i * 5) % 7), fy - 12 - ((t + i * 3) % 9), 'l');
+    }
+    // lanterns on the walls: they scroll up with the shaft and stay lit once the flare has passed them this time round
+    for (let i = 0; i < 6; i++) {
+      const ly = ((i * 120 + 70 - scroll) % 720 + 720) % 720 - 40, lx = i & 1 ? 204 : 26;
+      if (ly < -20 || ly > SH || (ly > 14 && ly < 132)) continue;   // never over the logo
+      const on = fy > ly + 12 && k > 4 && fy - ly < 400 && Math.abs(fx - lx) < 200;
+      for (let yy = ly - 14; yy < ly - 4; yy += 2) D.px(lx + 3, yy, '9');
+      if (on) drawGlow(lx + 3, ly + 2, 14, ['n', 'o', 'f']);
+      D.spr(on ? 'lantern_on' : 'lantern_off', lx, ly - 4);
+    }
+    // the logo
+    C.big('FLARE', 120, 44, Object.assign(FLAME(5), { a: 'c', fx: (i) => ({ dy: Math.round(Math.sin(t / 9 + i) * 0.6) }) }));
+    C.big('DIVE', 120, 92, Object.assign(COLD(5), { a: 'c' }));
+    // Flint, falling in place, letting a flare go at the top of each round
+    const th = k < 10;
+    D.spr(th ? 'fl_throw' : (t >> 4) & 1 ? 'fl_fall' : 'fl_dive', 112, 150 + Math.round(Math.sin(t / 20) * 3));
+    D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', 132 + Math.round(Math.sin(t / 13) * 4), 144 + Math.round(Math.cos(t / 11) * 3));
+    if ((t >> 5) % 2 === 0) C.big('PUSH START', 120, 236, { a: 'c', s: 1, fill: ['l', 'n'], sh: '0', sd: 1 });
+    D.text('NORMAL ' + D.num(this.hi('normal')), 120, 262, 'x', { a: 'c' });
+    D.text('© 2026 CALMDUST', 120, 300, '8', { a: 'c' });
+  },
 });
+const COLD = s => ({ s, fill: ['6', '5', '4', '3'], ol: '0', ol2: '2', sh: '0', sd: 1, hi: '7' });
+// the shaft's walls for the title, W×H tall (tiles across the scroll): jagged rock on both sides, ledges, crystals
+function shaftArt(H) {
+  const key = 'shaft' + H; let cv = CV.get(key); if (cv) return cv;
+  cv = document.createElement('canvas'); cv.width = SW; cv.height = H; const g = cv.getContext('2d');
+  const P = (c, x, y, w, h) => { g.fillStyle = BB.PAL[c]; g.fillRect(x, y, w || 1, h || 1); };
+  const rnd = C.rnd(77);
+  for (const side of [0, 1]) {
+    let d = 30;
+    for (let y = 0; y < H; y += 4) {
+      // the edge wanders, and joins up with itself at the bottom so the picture tiles
+      const want = 26 + Math.round(Math.sin((y / H) * Math.PI * 2 * 3 + side * 2) * 8 + Math.sin((y / H) * Math.PI * 2 * 7 + side) * 4);
+      d += Math.sign(want - d) * Math.min(2, Math.abs(want - d)) + (rnd() < 0.15 ? (rnd() < 0.5 ? -1 : 1) : 0);
+      const x0 = side ? SW - d : 0;
+      P('2', x0, y, d, 4);
+      // strata and grit
+      if (y % 24 === 0) P('1', x0, y, d, 1);
+      for (let i = 0; i < 3; i++) P(rnd() < 0.5 ? '3' : '1', x0 + Math.floor(rnd() * d), y + Math.floor(rnd() * 4));
+      // the lit face: a highlight along the inner edge, ink on the very edge
+      P('3', side ? x0 + 1 : x0 + d - 3, y, 2, 4); P('0', side ? x0 : x0 + d - 1, y, 1, 4);
+    }
+    // a few ledges sticking out, and a crystal cluster
+    for (let i = 0; i < 5; i++) { const y = 40 + i * 128 + side * 64, w = 10 + (i * 7) % 12, x = side ? SW - 34 - w : 34; P('0', x - 1, y - 1, w + 2, 6); P('2', x, y, w, 4); P('3', x, y, w, 1); }
+    for (let i = 0; i < 2; i++) { const y = 100 + i * 320 + side * 150, x = side ? SW - 30 : 28; for (const [dx, h] of [[-3, 6], [0, 9], [3, 5]]) { P('0', x + dx - 1, y - h - 1, 3, h + 2); P('x', x + dx, y - h, 1, h); P('y', x + dx + 1, y - h + 2, 1, h - 2); } }
+  }
+  CV.set(key, cv); return cv;
+}
+let LIT = null;
+const litCanvas = () => { if (!LIT) { LIT = document.createElement('canvas'); LIT.width = SW; LIT.height = SH; } return LIT; };
 })();

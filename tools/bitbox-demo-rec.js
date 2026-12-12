@@ -47,6 +47,10 @@ const CFG = {
   // trailers whole and the coupling out of a jackknife
   convoy: { seg: 12, moves: [[[0, 12]], [[L, 12]], [[R, 12]], [[L | A, 12]], [[R | A, 12]], [[L | A, 8], [R | A, 4]], [[R | A, 8], [L | A, 4]], [[U, 12]], [[U | L, 12]], [[U | R, 12]], [[B, 2], [0, 10]]], fit: 'score', press: 20,
     fx: 'let h = 0; for (const t of S.tr || []) h += t.hp; return h * 1500 - (S.jkA || 0) * 800;' },
+  // FLARE DIVE (TATE): down the dark shaft — drop flares ahead (B in the air), throw them at what is in the way (B on the
+  // ground), stomp what can be stomped, dive (↓) through the open drops
+  flare: { seg: 16, moves: [[[R, 16]], [[L, 16]], [[0, 16]], [[R | A, 12], [R, 4]], [[L | A, 12], [L, 4]], [[A, 12], [0, 4]], [[R | A, 5], [R, 11]], [[L | A, 5], [L, 11]], [[B, 3], [0, 13]], [[R | B, 3], [R, 13]], [[L | B, 3], [L, 13]], [[D, 16]], [[R | D, 16]], [[L | D, 16]], [[D | A, 4], [0, 12]]], fit: 'score', press: 20,
+    fx: 'return S.P ? S.P.y * 25 + (S.hearts || 0) * 2000 : 0;' },   // the deeper the better, and unhurt
 };
 
 function serve() {
