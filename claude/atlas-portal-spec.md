@@ -551,3 +551,10 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
   - マンカラ：1手ごとの無料時間 `dly`（5秒）を時計と時間切れの判定に入れる。種目は「ルール・粒数」。新しく足すときは olboard.js の G 表（モジュール名・エンジンの事前読込・online.js の ?v=・種目→盤サイズ）とアダプタの OL 対応。
 - フル機能のカードで「オンライン」を選んで「フル機能で遊ぶ」と、2D版の skin の start('online') が `olStartSearch()` を呼び、相手さがしから始まる。
 - 試験：`?mock=1` で localStorage のDBを2つのタブで共有し、3Dのロビーと2Dのページを対戦させる。
+
+## プライバシーポリシー（2026-12-12 制定、`atlas/privacy.html`）
+- 画面下のクレジット（`p.foot`）の二列目（次の行の中央）にリンク（`#footPriv`、文字は i18n の `privacy`。2026-12-12 ユーザー「二列目に」）。PC は「トップへ · CALMDUST COLLECTION · Powered by Praline」の下、スマホはクレジットの行の下で Praline のロゴはその下。
+- 本文と描画は `atlas/privacy.js`（14言語、`PrivacyPage()`）、見た目は `atlas/privacy.css`。サイトのトップ用の `privacy.html`（ルート、トップの ABOUT からリンク、`PrivacyPage({ top: true })`・`html.dk` でトップの暗い見た目）も同じファイルを読む。対象はサイト全体（大百科と各ゲーム）。日本語が原文で、ほかの言語には「翻訳です。日本語版が優先」の注記。言語は `?lang=` → `localStorage 'aicoding-lang'` → ブラウザ。
+- Google アカウント連携（2026-12-12 ユーザー指摘）：名前・メール・プロフィール画像はサイトのDB（`users/<uid>/kv`）に保存しない（画面表示だけ）。DBはランダムなUIDにひもづく。パスワードは受け取らない。※Firebase Authentication 自体は Google ログインの利用者のメールを持つため、「運営者は一切受け取らない」とは書かない。
+- 書いてある内容：端末内の保存（localStorage・IndexedDB・Service Worker のキャッシュ）、Google アカウント連携（Firebase）、オンライン対戦（Firebase・App Check の reCAPTCHA）、結果のシェア（Cloudflare Workers に30日・Turnstile）、Google Fonts、GitHub Pages。アクセス解析・広告はなし。問い合わせは X（@core_tan）。
+- **外部サービスや保存するデータを増やしたら（アクセス解析・広告・新しいオンライン機能など）、privacy.js の全言語と制定日／改定日を直す。**

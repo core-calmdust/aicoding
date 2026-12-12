@@ -13,6 +13,12 @@ const RECKEY = 'zeppelin';
 
 /* ---------------- tuning ---------------- */
 const SCROLL = 0.5;
+// the stage and its tune keep one clock (こあ 2026-12-12「曲の切れ目でちょうど良いタイミングでボスが出るように」): the stage tune
+// starts when the camera stands at MUS_CAM, one tick of it to every frame (half a pixel of scroll), so a stage of
+// def.bars bars of its tune brings the boss in on that bar line — and a new ship after a miss picks the tune up where the
+// camera is, so the meeting still falls on the bar line
+const MUS_CAM = 75.5;   // 151 frames of the stage card at half a pixel each
+for (const st of STAGES) if (st.bars) st.len = SW + MUS_CAM + st.bars * 8 * window.ZepMusic.songs[st.music].t16;
 const ACC = 0.15, VMAX = 1.75, DRAG = 0.86, ANCHOR = 0.8;     // the ship: heavy, but quick enough to slip between shots (was 0.1 / 1.25 / 0.9)
 const TURN = 0.09;                                             // turret turn, radians a frame (half a turn ≈ 0.6 s)
 const GUN_T = 10, SHELL_V = 5.5;                               // each turret fires every 10 frames (the two alternate)
@@ -22,7 +28,9 @@ const FIX_T = 210;                                             // a repair: 3.5 
 // こあ 2026-12-12「5機以上残して初見で全クリできた、耐久性が高すぎるのもあるかも」: an arcade first run should not see the end —
 // hits cost about 40% more, the crew patches the hull at a third of the old speed, pickups mend less, extends come later
 // the wait between enemy shots on the way, by stage (bigger = slower). こあ 2026-12-12「道中はそこまで難しくないので、もう少しハードル上げても」: was 1.45 1.2 1.05 1 0.95
-const STAGE_FIRE = [1.05, 0.95, 0.85, 0.8, 0.75];
+// the way to each boss (こあ 2026-12-12「2、3面はもう少し道中が難しくて良い」「4、5ははっきり道中が難しくて良い」): the wait between
+// shots shrinks and, from the 2面 on, the shells fly a little faster
+const STAGE_FIRE = [1.05, 0.86, 0.76, 0.6, 0.54], STAGE_BV = [1, 1.03, 1.06, 1.12, 1.16];
 const DMG = { ebul: 6, ebulB: 7, shard: 4, bomb: 14, flak: 8, ram: 7, bolt: 16, big: 12 };
 
 /* ---------------- pixel helpers (palette fills only) ---------------- */
@@ -205,10 +213,12 @@ const G = {
   // the music for the moment: the stage's, or the boss's once it has come in (a new ship after a miss goes on with it)
   tune() { const S = this.S, B = S.boss; return !B || S.bossDone ? this.def().music : S.warnT > 0 ? 'warning' : B.k === 'crown' ? 'final' : 'boss'; },
   // the pressure level (こあ 2026-12-12「今の2週目がEASYの難易度くらいで良い」「3週目〜の難易度がNORMALとARCADEにいい」):
-  // EASY plays as the old second round, NORMAL and ARCADE as the old third, and each later round adds half a step
-  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 1 : 2) + 0.5 * ((S.round || 1) - 1); },
+  // EASY plays as the old second round, NORMAL and ARCADE as the old third, and each later round adds half a step;
+  // then (こあ 2026-12-12「EASYの難易度を今の2周目と同じで良い（つまりNORMALなどはあげて）」) everything one round and a half up again:
+  // EASY = the NORMAL second round of #6103, NORMAL and ARCADE one step above it
+  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.5 * ((S.round || 1) - 1); },
   // a boss's patterns are built to be dodged: the level speeds its shells up only a little (the rest goes into its armour)
-  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1); },
+  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1) * (boss || S.tut ? 1 : STAGE_BV[S.stage]); },
   fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (S.spot > 0 ? 0.5 : 1); },   // a longer wait between shots early on
   // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
@@ -228,7 +238,7 @@ const G = {
     if (S.mode === 'opening' || S.mode === 'ending') { S.frame++; return this.stepStory(); }
     S.frame++;
     if (S.mode === 'intro') { if (S.t > 150) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
-    if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.tune()); if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepWorld(true); return; }
+    if (S.mode === 'ready') { if (S.t === 1) { const k = this.tune(); Chip.play(k, k === this.def().music && !S.tut ? { at: Math.max(0, Math.round((S.cam - MUS_CAM) * 2)) } : null); } if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepWorld(true); return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
     this.stepWorld(true);
@@ -451,11 +461,12 @@ const G = {
   },
   put(kind, y, opt) {
     const S = this.S, wx = S.cam + SW + 16;
+    const xs = Math.min(0.6, 0.1 * S.stage + 0.08 * (this.lv() - 2)), sh = c => c || (!S.tut && rng(S) < xs);   // extra gnats that shoot (こあ「道中が簡単なのは敵弾が少ない」)
     const mk = (k, x, yy, o) => { const e = Object.assign({ id: (S.eid = (S.eid || 0) + 1), k, x, y: yy, vx: 0, vy: 0, hp: Math.round(E[k].hp * (k === 'corv' || k === 'carr' ? 1 + 0.25 * this.lv() : 1)), t: 0, face: -1, y0: yy, flash: 0 }, o || {}); S.en.push(e); return e; };
     switch (kind) {
-      case 'gnW': for (let i = 0; i < 5; i++) mk('gnat', wx + i * 18, y, { path: 'wave', ph: i * 0.8, shoot: i === 2 }); return;
-      case 'gnL': for (let i = 0; i < 5; i++) mk('gnat', wx + i * 20, y, { path: 'loop', loopX: 170 + (y > 110 ? 10 : 0), shoot: i === 0 || i === 4 }); return;
-      case 'gnS': for (let i = 0; i < 5; i++) mk('gnat', wx - 60 + i * 22, -12 - i * 12, { path: 'swoop', ty: 70 + i * 16, shoot: i % 2 === 0 }); return;
+      case 'gnW': for (let i = 0; i < 5; i++) mk('gnat', wx + i * 18, y, { path: 'wave', ph: i * 0.8, shoot: sh(i === 2) }); return;
+      case 'gnL': for (let i = 0; i < 5; i++) mk('gnat', wx + i * 20, y, { path: 'loop', loopX: 170 + (y > 110 ? 10 : 0), shoot: sh(i === 0 || i === 4) }); return;
+      case 'gnS': for (let i = 0; i < 5; i++) mk('gnat', wx - 60 + i * 22, -12 - i * 12, { path: 'swoop', ty: 70 + i * 16, shoot: sh(i % 2 === 0) }); return;
       case 'gnB': S.warn.push({ y, t: 0, kind: 'gnB' }); Chip.sfx('alert'); return;
       case 'hor': for (let i = 0; i < (opt || 2); i++) mk('hornet', wx + 10 + i * 34, -14 - i * 6, { st: 'in', delay: i * 24 }); return;
       case 'gyro': mk('gyro', wx, y, { hx: opt || 230, st: 'in' }); return;
@@ -481,7 +492,7 @@ const G = {
         } else if (e.path === 'swoop') { e.vx = -0.9; e.vy = e.y < e.ty ? 1.6 : Math.max(0, e.vy - 0.08); if (e.y >= e.ty) e.vx = -1.7; }
         else if (e.path === 'behind') { e.vx = 2.3; e.vy = Math.sin(e.t / 20 + e.ph) * 0.5; }
         e.x += e.vx + (e.path === 'behind' ? 0 : SCROLL * 0.2); e.y += e.vy;
-        if (e.shoot && on && e.t > 40 && !e.shot && Math.abs(sx - P.x) > 70 && rng(S) < 0.03 / fm) { e.shot = 1; this.aimed(e.x, e.y, 'ebul', 1); }
+        if (e.shoot && on && e.t > 40 && (e.shot || 0) < (S.stage >= 3 && !S.tut ? 2 : 1) && e.t - (e.lastShot || -99) > 60 && Math.abs(sx - P.x) > 70 && rng(S) < 0.03 / fm) { e.shot = (e.shot || 0) + 1; e.lastShot = e.t; this.aimed(e.x, e.y, 'ebul', 1); }
         break;
       }
       case 'hornet': {
@@ -674,6 +685,14 @@ const G = {
   die() {
     const S = this.S; S.mode = 'dying'; S.t = 0; S.hull = 0;
     Chip.stop(); Chip.sfx('die'); S.bside = null; S.hv = [];
+    // a ship lost at the boss gives it time to patch itself (こあ 2026-12-12「ボスで一機落としたらボスのHPがいくらか回復するように」):
+    // a fifth of its whole armour back, into the parts still standing (what was shot away stays gone)
+    const B = S.boss;
+    if (B && !S.bossDone && B.st === 'fight' && !S.tut) {
+      let h = Math.round(B.max * 0.2);
+      for (const p of B.parts) if (p.hp > 0 && h > 0) { const a = Math.min(p.max - p.hp, h); p.hp += a; h -= a; }
+      this.bossSum(); S.pops.push({ x: S.cam + B.sx, y: Math.max(20, B.sy - 34), t: 110, n: 'REPAIRED', c: 'p' });
+    }
   },
   stepDying() {
     const S = this.S, P = S.P; S.frame++;

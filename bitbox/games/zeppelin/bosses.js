@@ -18,10 +18,10 @@ const PARTS = {
 };
 
 // toughness and fire rate by boss, rising through the game (fm: the wait between shots, smaller = more often)
-const BOSS_HP = { thunder: 0.9, maelstrom: 1.1, goliath: 1.7, hive: 1.4, crown: 1.25 };
+const BOSS_HP = { thunder: 0.9, maelstrom: 1.1, goliath: 1.7, hive: 1.75, crown: 1.25 };
 // a phase inside a period that a faster fire rate may have shortened below it
 const phz = (per, k) => Math.min(k, per - 1);
-const BOSS_FM = [1.3, 1.1, 0.95, 0.82, 0.72];
+const BOSS_FM = [1.3, 1.1, 0.95, 0.74, 0.72];   // HIVE quicker again (こあ 2026-12-12「4ボスが弱くなりすぎた」)
 
 Object.assign(G, {
   startBoss() {
@@ -113,27 +113,68 @@ Object.assign(G, {
     const set = (id, dx, dy) => { const p = this.part(id); p.x = x + dx; p.y = y + dy; };
     set('top', -8, -26); set('keelA', -46, 24); set('keelB', 30, 28); set('bridge', -16, 19);
   },
-  // the cruiser: a long black-iron hull, red stripe, armour plates, three turrets, a bridge gondola, six props
+  // the cruiser (こあ 2026-12-12「1ボスの飛行船をもっと書き込み増やす感じでカッコよく」): a long black-iron hull in riveted plates
+  // with a red-and-gold stripe and lit portholes, the storm-bolt crest on its flank, an armoured citadel with two smoking
+  // funnels, a radio mast and pennant, twin lightning rods crackling at the stern, a cruciform tail with four props on
+  // outriggers, a ram, a bridge gondola hung on struts with a searchlight — and the three turrets
   d_thunder(B, sx, sy, f) {
-    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy);
-    // props and fins at the stern (right)
-    for (const dy of [-14, 14]) { line(x + 84, y + dy - 8, x + 84, y + dy + 8, '1', 2); const p = (f >> 1) & 1; line(x + 88, y + dy - 7 + p * 3, x + 88, y + dy + 7 - p * 3, C('8')); }
-    for (let k = 0; k < 14; k++) { D.rect(x + 66 + k * 0.6, y - 14 - k, 14 - k * 0.6, 1, C(k === 7 ? 'p' : 'r')); D.rect(x + 66 + k * 0.6, y + 14 + k, 14 - k * 0.6, 1, C(k === 7 ? 'p' : 'r')); }
-    // the hull
-    ell(x + 6, y, 82, 22, '0'); ell(x + 6, y, 80, 20, C('2')); ell(x + 8, y - 5, 74, 12, C('3')); ell(x + 10, y - 11, 58, 5, C('4')); ell(x + 12, y - 15, 36, 2, C('5'));
-    for (let k = -66; k < 82; k += 10) { const hw = 20 * Math.sqrt(Math.max(0, 1 - Math.pow((k - 6) / 80, 2))); for (let dy = -hw + 2; dy < hw - 1; dy++) D.px(x + k, y + dy, C('1')); D.px(x + k + 2, y - hw + 3, C('6')); }
-    D.rect(x - 70, y + 4, 150, 3, C('q')); D.rect(x - 70, y + 7, 150, 1, C('r'));
-    // the ram at the bow (left), iron with rivets
-    for (let k = 0; k < 18; k++) D.rect(x - 74 - k, y - 6 + k * 0.33, 4, 12 - k * 0.66, C(k < 3 ? '9' : '8'));
-    for (let k = 0; k < 5; k++) D.px(x - 70 + k * 4, y - 3, C('6'));
-    // the bridge gondola and its lit windows
-    D.rect(x - 34, y + 15, 44, 12, '0'); D.rect(x - 33, y + 16, 42, 10, C('2')); D.rect(x - 33, y + 16, 42, 2, C('3'));
-    for (let k = 0; k < 7; k++) D.px(x - 30 + k * 6, y + 20, C(((f >> 4) + k) % 5 ? 'l' : 'n'));
+    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy), hurt = B.max ? 1 - B.hp / B.max : 0;
+    // funnel smoke trailing astern (behind everything)
+    for (let i = 0; i < 9; i++) { const t = ((f * 0.7 + i * 11) % 99) / 99, px = x + 24 + (i & 1) * 12 + t * 70, py = y - 40 - t * 14 + Math.sin(f / 13 + i) * 2, r = 2 + t * 5;
+      disc(px, py, r, C(t > 0.6 ? '9' : hurt > 0.5 ? '1' : '8')); if (r > 3) disc(px - 1, py - 1, r - 2, C(t > 0.6 ? '8' : hurt > 0.5 ? '9' : '6')); }
+    // the stern: outrigger arms and four props, the cruciform tail with its stripes
+    for (const dy of [-1, 1]) {
+      line(x + 54, y + dy * 12, x + 72, y + dy * 26, '0', 3); line(x + 54, y + dy * 12, x + 72, y + dy * 26, C('9'));
+      ell(x + 74, y + dy * 26, 7, 3, '0'); ell(x + 74, y + dy * 26, 6, 2, C('3')); D.px(x + 70, y + dy * 26 - 1, C('5'));
+      const bl = (f >> 1) % 3; line(x + 82, y + dy * 26 - 8 + bl * 2, x + 82, y + dy * 26 + 8 - bl * 2, C('8')); line(x + 83, y + dy * 26 - 6 + bl, x + 83, y + dy * 26 + 6 - bl, C('6')); D.rect(x + 80, y + dy * 26 - 1, 2, 2, C('n'));
+    }
+    for (const dy of [-12, 12]) { line(x + 86, y + dy - 7, x + 86, y + dy + 7, '1', 2); const pp = (f >> 1) & 1; line(x + 90, y + dy - 7 + pp * 3, x + 90, y + dy + 7 - pp * 3, C('8')); }
+    for (let k = 0; k < 16; k++) { const w = 16 - k * 0.7, c = k === 6 || k === 7 ? 'D' : k === 9 ? 'm' : 'q';
+      D.rect(x + 64 + k * 0.7, y - 15 - k, w, 1, C(c)); D.rect(x + 64 + k * 0.7, y + 15 + k, w, 1, C(c)); }
+    line(x + 64, y - 15, x + 76, y - 30, '0'); line(x + 64, y + 15, x + 76, y + 30, '0');
+    // the hull: dark iron, shaded in bands, the light along its back
+    ell(x + 6, y, 84, 23, '0'); ell(x + 6, y, 82, 21, C('1')); ell(x + 6, y - 1, 80, 19, C('2')); ell(x + 8, y - 5, 75, 13, C('3')); ell(x + 10, y - 11, 60, 6, C('4')); ell(x + 12, y - 15, 40, 2, C('5')); D.rect(x - 8, y - 18, 36, 1, C('6'));
+    // plates: frames every 10 px with a rivet line, two seams along the length, a darker belly
+    for (let k = -70; k < 84; k += 10) { const hw = 20 * Math.sqrt(Math.max(0, 1 - Math.pow((k - 6) / 81, 2))); for (let dy = -hw + 2; dy < hw - 1; dy++) D.px(x + k, y + dy, C(dy < -8 ? '2' : '1'));
+      for (let dy = -hw + 4; dy < hw - 2; dy += 4) D.px(x + k + 2, y + dy, C(dy < -8 ? '5' : dy < 4 ? '4' : '3')); }
+    for (const [dy, c] of [[-9, '2'], [-2, '2'], [12, '1']]) for (let k = -72; k < 84; k++) { const hw = 21 * Math.sqrt(Math.max(0, 1 - Math.pow((k - 6) / 82, 2))); if (Math.abs(dy) < hw - 2 && (k & 7) !== 5) D.px(x + k, y + dy, C(c)); }
+    for (let k = -66; k < 80; k++) { const hw = 21 * Math.sqrt(Math.max(0, 1 - Math.pow((k - 6) / 82, 2))); if (hw > 14) D.px(x + k, y + 16, C(k & 1 ? '1' : '0')); }
+    // the stripe: red with a gold rule above and below, portholes lit along it
+    D.rect(x - 70, y + 3, 150, 1, C('m')); D.rect(x - 70, y + 4, 150, 3, C('q')); D.rect(x - 70, y + 5, 150, 1, C('p')); D.rect(x - 70, y + 7, 150, 1, C('n'));
+    for (let k = 0; k < 13; k++) { const px = x - 58 + k * 10; if (px > x - 40 && px < x + 4) continue; D.rect(px, y - 1, 3, 2, C('0')); D.px(px + 1, y - 1, C(((f >> 5) + k * 3) % 7 ? 'l' : 'n')); }
+    // the crest on the flank: a storm-bolt in a gold ring
+    { const cx = x + 44, cy = y - 3; disc(cx, cy, 7, '0'); disc(cx, cy, 6, C('n')); disc(cx, cy, 5, C('r')); disc(cx, cy, 4, C('q'));
+      const zz = [[1, -4], [-1, -1], [1, -1], [-1, 3]]; for (let i = 0; i < 3; i++) line(cx + zz[i][0], cy + zz[i][1], cx + zz[i + 1][0], cy + zz[i + 1][1], C((f >> 3) & 1 ? 'l' : 'm')); }
+    // the ram at the bow: banded iron, rivets, a blinking running light
+    for (let k = 0; k < 20; k++) D.rect(x - 74 - k, y - 6 + k * 0.3, 4, 12 - k * 0.6, C(k < 3 ? '9' : k % 6 === 5 ? '3' : '8'));
+    line(x - 94, y + 0, x - 76, y - 5, C('6')); for (let k = 0; k < 5; k++) { D.px(x - 70 + k * 4, y - 3, C('6')); D.px(x - 70 + k * 4, y + 9, C('9')); }
+    D.px(x - 72, y - 9, C((f >> 4) & 1 ? 'p' : 'r'));
+    // the citadel on the back: an armoured deckhouse with a window row, two funnels banded in red, the radio mast and pennant
+    { const cx = x + 16, cy = y - 22; D.rect(cx - 2, cy - 7, 34, 9, '0'); D.rect(cx - 1, cy - 6, 32, 8, C('3')); D.rect(cx - 1, cy - 6, 32, 2, C('5')); D.rect(cx - 1, cy, 32, 1, C('2'));
+      for (let k = 0; k < 6; k++) D.rect(cx + 2 + k * 5, cy - 3, 2, 2, C(((f >> 4) + k) % 4 ? 'l' : 'n'));
+      for (const fx of [cx + 6, cx + 18]) { D.rect(fx - 1, cy - 18, 8, 12, '0'); D.rect(fx, cy - 17, 6, 11, C('9')); D.rect(fx, cy - 17, 2, 11, C('8')); D.rect(fx, cy - 14, 6, 2, C('q')); D.rect(fx, cy - 17, 6, 1, C('1')); }
+      line(cx + 30, cy - 6, cx + 30, cy - 28, '0', 2); line(cx + 30, cy - 6, cx + 30, cy - 28, C('8')); line(cx + 25, cy - 22, cx + 35, cy - 22, C('8'));
+      line(cx + 30, cy - 28, x + 74, y - 28, C('9'));   // the aerial wire to the tail
+      const fl = (f >> 2) & 3; for (let k = 0; k < 9; k++) D.rect(cx + 31 + k, cy - 28 + Math.round(Math.sin(k / 2 + fl) * 1), 1, Math.max(1, 4 - (k >> 1)), C(k < 3 ? 'm' : 'q'));
+      D.px(cx + 30, cy - 29, C((f >> 3) & 1 ? 'p' : 'q')); }
+    // the lightning rods astern of the citadel, crackling between their tips
+    { const r1 = x + 52, r2 = x + 62, ty = y - 28; for (const rx of [r1, r2]) { line(rx, y - 17, rx, ty, '0', 3); line(rx, y - 17, rx, ty, C('8')); disc(rx, ty, 2, C('6')); D.px(rx, ty, C('7')); }
+      if ((f >> 1) % 5 < 3) { let px = r1, py = ty; for (let k = 1; k <= 5; k++) { const nx = r1 + (r2 - r1) * k / 5, ny = ty + (k < 5 ? Math.round(Math.sin(f * 1.7 + k * 2.3) * 3) : 0); line(px, py, nx, ny, C(k & 1 ? 'x' : '7')); px = nx; py = ny; } } }
+    // the bridge gondola on its struts: framed windows, a searchlight beneath
+    line(x - 30, y + 13, x - 28, y + 17, C('9')); line(x + 6, y + 13, x + 4, y + 17, C('9')); line(x - 12, y + 14, x - 12, y + 17, C('9'));
+    D.rect(x - 36, y + 15, 48, 13, '0'); D.rect(x - 35, y + 16, 46, 11, C('2')); D.rect(x - 35, y + 16, 46, 2, C('4')); D.rect(x - 35, y + 25, 46, 2, C('1'));
+    for (let k = 0; k < 7; k++) { D.rect(x - 32 + k * 6, y + 19, 4, 3, C('1')); D.rect(x - 31 + k * 6, y + 19, 2, 2, C(((f >> 4) + k) % 5 ? 'l' : 'n')); }
+    D.rect(x - 38, y + 18, 3, 7, C('9')); D.rect(x + 12, y + 18, 3, 7, C('9'));
+    disc(x + 2, y + 29, 3, '0'); disc(x + 2, y + 29, 2, C('m')); D.px(x + 2, y + 29, C('7'));
+    // smoke and sparks once it is badly hurt
+    if (hurt > 0.45) for (let i = 0; i < 3; i++) { const t = ((f + i * 23) % 40) / 40; disc(x - 40 + i * 38 + t * 20, y - 14 - t * 16, 1 + t * 3, C(t < 0.3 ? 'o' : '9')); if ((f + i * 7) % 11 === 0) D.px(x - 36 + i * 38, y - 10, C('l')); }
     // the turrets
-    const tur = (id, dx, dy, dn) => { const p = this.part(id), tx = x + dx, ty = y + dy; if (p.dead) { disc(tx, ty, 6, '1'); disc(tx, ty, 4, '0'); if ((f >> 2) & 1) D.px(tx, ty - 2, 'o'); return; } const a = Math.atan2(this.S.P.y - ty, this.S.P.x - tx); line(tx, ty, tx + Math.cos(a) * 13, ty + Math.sin(a) * 13, '0', 4); line(tx, ty, tx + Math.cos(a) * 12, ty + Math.sin(a) * 12, C('9'), 2); ell(tx, ty, 9, 6, '0'); ell(tx, ty, 8, 5, this.pc(p, '3')); ell(tx - 2, ty + (dn ? 1 : -2), 5, 2, this.pc(p, '5')); D.px(tx + 3, ty, this.pc(p, 'p')); };
+    const tur = (id, dx, dy, dn) => { const pt = this.part(id), tx = x + dx, ty = y + dy; if (pt.dead) { disc(tx, ty, 6, '1'); disc(tx, ty, 4, '0'); if ((f >> 2) & 1) D.px(tx, ty - 2, 'o'); return; }
+      const a = Math.atan2(this.S.P.y - ty, this.S.P.x - tx); line(tx, ty, tx + Math.cos(a) * 14, ty + Math.sin(a) * 14, '0', 4); line(tx, ty, tx + Math.cos(a) * 13, ty + Math.sin(a) * 13, C('9'), 2); D.px(tx + Math.cos(a) * 13, ty + Math.sin(a) * 13, C('1'));
+      ell(tx, ty + (dn ? -2 : 2), 10, 3, '0'); ell(tx, ty, 9, 6, '0'); ell(tx, ty, 8, 5, this.pc(pt, '3')); ell(tx - 1, ty + (dn ? 1 : -2), 6, 2, this.pc(pt, '5')); D.rect(tx - 7, ty + (dn ? -1 : 1), 14, 1, this.pc(pt, '2'));
+      for (let k = -6; k <= 6; k += 3) D.px(tx + k, ty + (dn ? -1 : 1), this.pc(pt, '6')); D.px(tx + 3, ty, this.pc(pt, 'p')); };
     tur('top', -8, -26, 0); tur('keelA', -46, 24, 1); tur('keelB', 30, 28, 1);
-    const br = this.part('bridge'); if (!br.dead) { disc(x - 16, y + 19, 7, '0'); disc(x - 16, y + 19, 6, this.pc(br, this.vuln(br) ? 'n' : '9')); disc(x - 16, y + 19, 3, this.pc(br, this.vuln(br) ? ((f >> 2) & 1 ? 'l' : 'm') : '2')); }
-    for (let k = 0; k < 3; k++) D.px(x + 20 + k * 18, y - 18 + (k & 1), C((f >> 3) + k & 1 ? 'p' : 'r'));
+    const br = this.part('bridge'); if (!br.dead) { disc(x - 16, y + 19, 8, '0'); disc(x - 16, y + 19, 7, C('n')); disc(x - 16, y + 19, 6, this.pc(br, this.vuln(br) ? 'n' : '9')); disc(x - 16, y + 19, 3, this.pc(br, this.vuln(br) ? ((f >> 2) & 1 ? 'l' : 'm') : '2')); }
   },
 
   /* ======================= 2 MAELSTROM: the rotor fortress ======================= */

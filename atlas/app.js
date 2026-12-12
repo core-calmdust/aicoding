@@ -4491,7 +4491,7 @@
     fitBrandSoon();   // (2026-12-03 perf: measured in the next frame, after the page is redrawn in the new language — one layout, not one per measurer)
     document.title = title + ' — ' + (lang === 'en' ? '世界のボドゲ大百科' : 'World Board Game Atlas');
     $('langSel').value = lang; $('langCode').textContent = lang === 'zh-TW' ? 'TW' : lang.toUpperCase();
-    $('homeBtn').setAttribute('aria-label', t('tab.home')); $('footBack').textContent = t('back');
+    $('homeBtn').setAttribute('aria-label', t('tab.home')); $('footBack').textContent = t('back'); $('footPriv').textContent = t('privacy');
     tabsEl.querySelectorAll('.tab').forEach(b => { b.querySelector('span').textContent = t('tab.' + b.dataset.k); });
     requestAnimationFrame(fitHeader);
     document.querySelectorAll('#gsSeg button').forEach(b => { b.textContent = t('tab.' + b.dataset.v); });

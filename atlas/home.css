@@ -1572,6 +1572,12 @@ button.nct[data-go]:hover{transform:translateY(-1px);box-shadow:0 3px 0 var(--li
 .seg button[aria-pressed=true]{background:var(--sky);color:#fff}
 .foot{margin-top:30px;text-align:center;font-size:12px;font-weight:700;color:var(--ink2)}
 .foot a{color:inherit}
+/* (2026-12-12 user「プライバシーポリシーは二列目に」) the privacy policy link (privacy.html) on its own second line, centred:
+   PC 「トップへ · CALMDUST COLLECTION · Powered by Praline」 / プライバシーポリシー; phones (the Praline mark is a line of its own there)
+   the credit line / プライバシーポリシー / Praline */
+.foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline}
+.foot .fpv{order:3;flex-basis:100%;margin-top:6px}
+@media (max-width:519px){.foot{flex-direction:column;align-items:center}.foot .fpv{flex-basis:auto}.foot .prlb.prlb-inl{order:4}}
 
 /* ---- character-guided rules (atlas/rules/*.js): the guide sits at the bottom, speaking in a bubble; one nav row ---- */
 

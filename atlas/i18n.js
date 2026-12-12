@@ -21,7 +21,7 @@ ja: {
   'g.h': 'アトラスガチャ', 'g.one': '1回ひく', 'g.ten': '10回ひく', 'g.tenNote': '10回目は SR 以上', 'g.dup': 'かぶりはコインにもどります', 'g.rates': '提供割合', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': 'もう一度', 'g.close': 'とじる', 'g.tap': 'タップでひらく', 'g.skip': 'タップでスキップ', 'g.have': '所持コイン', 'g.badge': '10回目SR以上確定', 'g.coll': 'コレクション', 'g.toDress': 'きせかえへ', 'g.need': 'あと{n}コイン',
   'login.h': 'ログインボーナス', 'login.day': '{n}日連続', 'login.week': '7日ごとにボーナス+150',
   'dress.h': 'きせかえ', 'dress.wear': 'つける', 'dress.on': 'つけている', 'dress.got': '{n} / {m} 個',
-  'back': 'トップへ', 'how': 'コインは実績の達成・ログインボーナス・ガチャのかぶりで増えます。',
+  'privacy': 'プライバシーポリシー', 'back': 'トップへ', 'how': 'コインは実績の達成・ログインボーナス・ガチャのかぶりで増えます。',
 },
 en: {
   'res.win': 'You win!', 'res.lose': 'You lose', 'res.draw': 'Draw', 'p.you': 'You', 'p.ai': 'AI', 'p.turn': 'Your move', 'p.think': 'AI is thinking…', 'p.pass': 'Pass',
@@ -44,7 +44,7 @@ en: {
   'g.h': 'Atlas Gacha', 'g.one': 'Pull ×1', 'g.ten': 'Pull ×10', 'g.tenNote': '10th pull is SR or better', 'g.dup': 'Duplicates turn back into coins', 'g.rates': 'Rates', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': 'Again', 'g.close': 'Close', 'g.tap': 'Tap to open', 'g.skip': 'Tap to skip', 'g.have': 'Your coins', 'g.badge': '10th is SR+ guaranteed', 'g.coll': 'Collection', 'g.toDress': 'Go to Style', 'g.need': '{n} more coins',
   'login.h': 'Login bonus', 'login.day': '{n}-day streak', 'login.week': '+150 bonus every 7 days',
   'dress.h': 'Style', 'dress.wear': 'Wear', 'dress.on': 'Wearing', 'dress.got': '{n} / {m}',
-  'back': 'Top page', 'how': 'Earn coins from awards, the login bonus and gacha duplicates.',
+  'privacy': 'Privacy Policy', 'back': 'Top page', 'how': 'Earn coins from awards, the login bonus and gacha duplicates.',
 },
 zh: {
   'res.win': '你赢了！', 'res.lose': '可惜…', 'res.draw': '平局', 'p.you': '你', 'p.ai': 'AI', 'p.turn': '轮到你', 'p.think': 'AI思考中…', 'p.pass': '跳过',
@@ -66,7 +66,7 @@ zh: {
   'g.h': 'Atlas 扭蛋', 'g.one': '抽1次', 'g.ten': '抽10次', 'g.tenNote': '第10次必出SR以上', 'g.dup': '重复会返还金币', 'g.rates': '概率', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': '再来一次', 'g.close': '关闭', 'g.tap': '点击打开', 'g.skip': '点击跳过', 'g.have': '持有金币', 'g.badge': '第10次必得SR以上', 'g.coll': '收藏', 'g.toDress': '去装扮', 'g.need': '还差{n}金币',
   'login.h': '登录奖励', 'login.day': '连续{n}天', 'login.week': '每7天额外+150',
   'dress.h': '装扮', 'dress.wear': '装备', 'dress.on': '装备中', 'dress.got': '{n} / {m}',
-  'back': '返回首页', 'how': '达成成就、登录奖励和扭蛋重复都能获得金币。',
+  'privacy': '隐私政策', 'back': '返回首页', 'how': '达成成就、登录奖励和扭蛋重复都能获得金币。',
 },
 ko: {
   'res.win': '승리!', 'res.lose': '아쉬워요…', 'res.draw': '무승부', 'p.you': '나', 'p.ai': 'AI', 'p.turn': '내 차례', 'p.think': 'AI 생각 중…', 'p.pass': '패스',
@@ -88,7 +88,7 @@ ko: {
   'g.h': '아틀라스 뽑기', 'g.one': '1회 뽑기', 'g.ten': '10회 뽑기', 'g.tenNote': '10번째는 SR 이상', 'g.dup': '중복은 코인으로 돌아옵니다', 'g.rates': '확률', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': '다시', 'g.close': '닫기', 'g.tap': '탭해서 열기', 'g.skip': '탭하여 건너뛰기', 'g.have': '보유 코인', 'g.badge': '10번째 SR 이상 확정', 'g.coll': '컬렉션', 'g.toDress': '꾸미기로', 'g.need': '{n}코인 부족',
   'login.h': '로그인 보너스', 'login.day': '{n}일 연속', 'login.week': '7일마다 +150',
   'dress.h': '꾸미기', 'dress.wear': '장착', 'dress.on': '장착 중', 'dress.got': '{n} / {m}',
-  'back': '처음으로', 'how': '업적, 로그인 보너스, 뽑기 중복으로 코인을 얻을 수 있어요.',
+  'privacy': '개인정보 처리방침', 'back': '처음으로', 'how': '업적, 로그인 보너스, 뽑기 중복으로 코인을 얻을 수 있어요.',
 },
 es: {
   'res.win': '¡Ganaste!', 'res.lose': 'Perdiste', 'res.draw': 'Empate', 'p.you': 'Tú', 'p.ai': 'IA', 'p.turn': 'Tu turno', 'p.think': 'La IA piensa…', 'p.pass': 'Pasa',
@@ -110,7 +110,7 @@ es: {
   'g.h': 'Gacha Atlas', 'g.one': 'Tirar ×1', 'g.ten': 'Tirar ×10', 'g.tenNote': 'La 10.ª es SR o mejor', 'g.dup': 'Los repetidos se devuelven en monedas', 'g.rates': 'Probabilidades', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': 'Otra vez', 'g.close': 'Cerrar', 'g.tap': 'Toca para abrir', 'g.skip': 'Toca para saltar', 'g.have': 'Tus monedas', 'g.badge': '10.ª: SR o mejor garantizado', 'g.coll': 'Colección', 'g.toDress': 'Ir a Estilo', 'g.need': 'Faltan {n} monedas',
   'login.h': 'Bono diario', 'login.day': 'Racha de {n} días', 'login.week': '+150 cada 7 días',
   'dress.h': 'Estilo', 'dress.wear': 'Usar', 'dress.on': 'En uso', 'dress.got': '{n} / {m}',
-  'back': 'Portada', 'how': 'Gana monedas con logros, el bono diario y los repetidos del gacha.',
+  'privacy': 'Política de privacidad', 'back': 'Portada', 'how': 'Gana monedas con logros, el bono diario y los repetidos del gacha.',
 },
 fr: {
   'res.win': 'Gagné !', 'res.lose': 'Perdu…', 'res.draw': 'Égalité', 'p.you': 'Vous', 'p.ai': 'IA', 'p.turn': 'À vous', 'p.think': 'L’IA réfléchit…', 'p.pass': 'Passe',
@@ -132,7 +132,7 @@ fr: {
   'g.h': 'Gacha Atlas', 'g.one': 'Tirer ×1', 'g.ten': 'Tirer ×10', 'g.tenNote': 'Le 10e tirage est SR ou mieux', 'g.dup': 'Les doublons sont rendus en pièces', 'g.rates': 'Taux', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': 'Encore', 'g.close': 'Fermer', 'g.tap': 'Touchez pour ouvrir', 'g.skip': 'Touchez pour passer', 'g.have': 'Vos pièces', 'g.badge': '10e : SR ou mieux garanti', 'g.coll': 'Collection', 'g.toDress': 'Aller au style', 'g.need': 'Encore {n} pièces',
   'login.h': 'Bonus de connexion', 'login.day': 'Série de {n} jours', 'login.week': '+150 tous les 7 jours',
   'dress.h': 'Style', 'dress.wear': 'Porter', 'dress.on': 'Porté', 'dress.got': '{n} / {m}',
-  'back': 'Accueil du site', 'how': 'Gagnez des pièces avec les succès, le bonus de connexion et les doublons du gacha.',
+  'privacy': 'Politique de confidentialité', 'back': 'Accueil du site', 'how': 'Gagnez des pièces avec les succès, le bonus de connexion et les doublons du gacha.',
 },
 pt: {
   'res.win': 'Você venceu!', 'res.lose': 'Você perdeu', 'res.draw': 'Empate', 'p.you': 'Você', 'p.ai': 'IA', 'p.turn': 'Sua vez', 'p.think': 'A IA está pensando…', 'p.pass': 'Passa',
@@ -154,7 +154,7 @@ pt: {
   'g.h': 'Gacha Atlas', 'g.one': 'Girar ×1', 'g.ten': 'Girar ×10', 'g.tenNote': 'O 10º é SR ou melhor', 'g.dup': 'Repetidos voltam como moedas', 'g.rates': 'Chances', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': 'De novo', 'g.close': 'Fechar', 'g.tap': 'Toque para abrir', 'g.skip': 'Toque para pular', 'g.have': 'Suas moedas', 'g.badge': '10º: SR ou melhor garantido', 'g.coll': 'Coleção', 'g.toDress': 'Ir para Estilo', 'g.need': 'Faltam {n} moedas',
   'login.h': 'Bônus de login', 'login.day': '{n} dias seguidos', 'login.week': '+150 a cada 7 dias',
   'dress.h': 'Estilo', 'dress.wear': 'Usar', 'dress.on': 'Em uso', 'dress.got': '{n} / {m}',
-  'back': 'Página inicial', 'how': 'Ganhe moedas com conquistas, bônus de login e repetidos do gacha.',
+  'privacy': 'Política de Privacidade', 'back': 'Página inicial', 'how': 'Ganhe moedas com conquistas, bônus de login e repetidos do gacha.',
 },
 de: {
   'res.win': 'Gewonnen!', 'res.lose': 'Verloren…', 'res.draw': 'Remis', 'p.you': 'Du', 'p.ai': 'KI', 'p.turn': 'Du bist dran', 'p.think': 'KI denkt…', 'p.pass': 'Passen',
@@ -176,7 +176,7 @@ de: {
   'g.h': 'Atlas-Gacha', 'g.one': '×1 ziehen', 'g.ten': '×10 ziehen', 'g.tenNote': 'Der 10. Zug ist SR oder besser', 'g.dup': 'Doppelte werden zu Münzen', 'g.rates': 'Chancen', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': 'Nochmal', 'g.close': 'Schließen', 'g.tap': 'Zum Öffnen tippen', 'g.skip': 'Tippen zum Überspringen', 'g.have': 'Deine Münzen', 'g.badge': '10. Zug: SR+ garantiert', 'g.coll': 'Sammlung', 'g.toDress': 'Zum Stil', 'g.need': 'Noch {n} Münzen',
   'login.h': 'Login-Bonus', 'login.day': '{n} Tage in Folge', 'login.week': 'Alle 7 Tage +150',
   'dress.h': 'Stil', 'dress.wear': 'Tragen', 'dress.on': 'Getragen', 'dress.got': '{n} / {m}',
-  'back': 'Startseite', 'how': 'Münzen gibt es für Erfolge, den Login-Bonus und doppelte Gacha-Gegenstände.',
+  'privacy': 'Datenschutzerklärung', 'back': 'Startseite', 'how': 'Münzen gibt es für Erfolge, den Login-Bonus und doppelte Gacha-Gegenstände.',
 },
 hi: {
   'res.win': 'आप जीते!', 'res.lose': 'अफ़सोस…', 'res.draw': 'बराबरी', 'p.you': 'आप', 'p.ai': 'AI', 'p.turn': 'आपकी चाल', 'p.think': 'AI सोच रहा है…', 'p.pass': 'पास',
@@ -198,7 +198,7 @@ hi: {
   'g.h': 'एटलस गाचा', 'g.one': '×1 खींचें', 'g.ten': '×10 खींचें', 'g.tenNote': '10वाँ SR या बेहतर', 'g.dup': 'दोहराव सिक्कों में लौटते हैं', 'g.rates': 'संभावना', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': 'फिर से', 'g.close': 'बंद करें', 'g.tap': 'खोलने के लिए टैप करें', 'g.skip': 'छोड़ने के लिए टैप करें', 'g.have': 'आपके सिक्के', 'g.badge': '10वाँ SR+ पक्का', 'g.coll': 'संग्रह', 'g.toDress': 'स्टाइल पर जाएँ', 'g.need': '{n} सिक्के और चाहिए',
   'login.h': 'लॉगिन बोनस', 'login.day': 'लगातार {n} दिन', 'login.week': 'हर 7 दिन +150',
   'dress.h': 'स्टाइल', 'dress.wear': 'पहनें', 'dress.on': 'पहना है', 'dress.got': '{n} / {m}',
-  'back': 'मुख्य पेज', 'how': 'उपलब्धियों, लॉगिन बोनस और गाचा दोहराव से सिक्के मिलते हैं।',
+  'privacy': 'गोपनीयता नीति', 'back': 'मुख्य पेज', 'how': 'उपलब्धियों, लॉगिन बोनस और गाचा दोहराव से सिक्के मिलते हैं।',
 },
 ar: {
   'res.win': 'فزت!', 'res.lose': 'للأسف…', 'res.draw': 'تعادل', 'p.you': 'أنت', 'p.ai': 'الذكاء', 'p.turn': 'دورك', 'p.think': 'الذكاء الاصطناعي يفكر…', 'p.pass': 'تمرير',
@@ -220,7 +220,7 @@ ar: {
   'g.h': 'غاتشا الأطلس', 'g.one': 'سحب ×1', 'g.ten': 'سحب ×10', 'g.tenNote': 'السحب العاشر SR أو أفضل', 'g.dup': 'المكرر يعود عملات', 'g.rates': 'النسب', 'g.new': 'NEW', 'g.refund': '+{n}', 'g.again': 'مرة أخرى', 'g.close': 'إغلاق', 'g.tap': 'المس للفتح', 'g.skip': 'المس للتخطي', 'g.have': 'عملاتك', 'g.badge': 'العاشر SR أو أفضل مضمون', 'g.coll': 'المجموعة', 'g.toDress': 'إلى المظهر', 'g.need': 'تحتاج {n} عملة أخرى',
   'login.h': 'مكافأة الدخول', 'login.day': '{n} أيام متتالية', 'login.week': '+150 كل 7 أيام',
   'dress.h': 'المظهر', 'dress.wear': 'ارتداء', 'dress.on': 'مرتدى', 'dress.got': '{n} / {m}',
-  'back': 'الصفحة الرئيسية', 'how': 'اكسب العملات من الإنجازات ومكافأة الدخول ومكررات الغاتشا.',
+  'privacy': 'سياسة الخصوصية', 'back': 'الصفحة الرئيسية', 'how': 'اكسب العملات من الإنجازات ومكافأة الدخول ومكررات الغاتشا.',
 },
 ru: {
   'res.win': 'Вы победили!',
@@ -365,7 +365,7 @@ ru: {
   'dress.wear': 'Надеть',
   'dress.on': 'Надето',
   'dress.got': '{n} / {m}',
-  back: 'На главную',
+  privacy: 'Политика конфиденциальности', back: 'На главную',
   how: 'Монеты дают за награды, бонус за вход и повторы в гаче.'
 },
 'zh-TW': {
@@ -511,7 +511,7 @@ ru: {
   'dress.wear': '裝備',
   'dress.on': '裝備中',
   'dress.got': '{n} / {m}',
-  back: '回到首頁',
+  privacy: '隱私權政策', back: '回到首頁',
   how: '達成成就、登入獎勵與扭蛋重複都能獲得金幣。'
 },
 id: {
@@ -657,7 +657,7 @@ id: {
   'dress.wear': 'Pakai',
   'dress.on': 'Dipakai',
   'dress.got': '{n} / {m}',
-  back: 'Halaman utama',
+  privacy: 'Kebijakan Privasi', back: 'Halaman utama',
   how: 'Dapatkan koin dari penghargaan, bonus masuk, dan duplikat gacha.'
 },
 tr: {
@@ -803,7 +803,7 @@ tr: {
   'dress.wear': 'Tak',
   'dress.on': 'Takılı',
   'dress.got': '{n} / {m}',
-  back: 'Ana sayfa',
+  privacy: 'Gizlilik Politikası', back: 'Ana sayfa',
   how: 'Ödüllerden, giriş bonusundan ve gacha kopyalarından coin kazan.'
 },
 };
