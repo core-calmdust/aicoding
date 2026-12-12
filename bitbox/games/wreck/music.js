@@ -329,7 +329,7 @@ const st2 = band({ t16: 6, scale: SC.F, acc: 48, bass: 34,
       acc: ARP_A, bass: BASS_8, dr: 'k8 h8 s8 h8 k8 k8 s8 h8', fill: 'k8 h8 s8 h8 R4 S8 c8', saw: 'lead', pad: 'rest' },
   ] });
 
-/* STAGE 3 — "Steel Skeleton" (D minor, 150 bpm): hammered, industrial, the heavy kit */
+/* STAGE 3 — "Steel Frame" (D minor, 150 bpm): hammered, industrial, the heavy kit */
 const st3 = band({ t16: 6, scale: SC.Dm, acc: 50, bass: 38,
   intro: { c: 'Dm Dm', m: 'o4 d8 d8 o5 d8 o4 d8 o5 c8 o4 d8 a8 b-8 | o4 d8 d8 o5 d8 o4 d8 o5 f8 e8 d8 c+8 |', acc: ['F---F---F---F---'], bass: ['1.11.11.1.11.11.'], dr: 'K8 h8 B8 h8 K8 K8 B8 h8 | K8 h8 B8 h8 R4 B8 B8' },
   secs: [
