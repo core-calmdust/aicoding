@@ -146,9 +146,19 @@ const HDR = 46;
 // height; the stick and A/B sit low in the margins beside it (laid over the screen's corners when the margins are narrow)
 const lsp = () => isTouch() && VW() > VH();
 const SIDE = 54;   // the narrowest margin kept beside the screen: the icon columns never cover it
+// upright window, upright game: the height kept under the screen for the stick and A/B (the stick 120–150 px across,
+// its 6 px foot, 10 px above and below)
+const PAD_DP = w => Math.max(120, Math.min(150, w * 0.34)), PAD_T = w => PAD_DP(w) + 26;
 // where the screen goes: { cx, cy, h } in CSS px
 function layout(w, h) {
   const portrait = h > w;
+  if (portrait && AR < 1) {
+    // an upright (tate) game held upright (こあ 2026-12-12「縦型ゲームはもう少しゲーム画面を大きく、コントローラとはあまり被さない程度で」):
+    // the screen takes all the height the stick and A/B leave free (PAD_T below it), just under the header, as wide as
+    // the window allows less a sliver of bezel (never narrower than before); a tall window's height to spare goes a third above, the rest to the pad
+    const top = HDR + 4, sh = Math.max(120, Math.min((w - 12) / AR, h - top - PAD_T(w)));
+    return { cx: w / 2, cy: top + sh / 2 + Math.max(0, h - top - PAD_T(w) - sh) / 3, h: sh };
+  }
   if (portrait) {   // the screen edge to edge across the width, in the middle of the window; header above, pad below
     const sh = Math.min(w / AR, (h - HDR) * 0.62);
     return { cx: w / 2, cy: Math.max(HDR + sh / 2 + 4, h / 2), h: sh };
@@ -192,7 +202,7 @@ function placePad() {
   const w = VW(), h = VH(), portrait = h > w;
   if (portrait) {
     const top = (rect ? rect.y + rect.h : h * 0.5) + 10, room = h - top - 10;
-    const dp = Math.max(120, Math.min(190, room * 0.8, w * 0.44));
+    const dp = AR < 1 ? Math.max(120, Math.min(190, room - 26, w * 0.44)) : Math.max(120, Math.min(190, room * 0.8, w * 0.44));
     pad.style.top = top + 'px'; pad.style.height = room + 'px'; pad.style.bottom = '';
     pad.style.setProperty('--dp', dp + 'px'); pad.style.setProperty('--pbs', Math.min(96, dp * 0.56) + 'px');
     pad.classList.remove('over', 'ghost');
