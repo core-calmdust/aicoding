@@ -8,7 +8,7 @@ window.RETRO_GAMES = [
   {
     id: 'pettantan-fc', sys: 'nes', rom: '../../famicom/mochi/pettantan.nes', file: 'pettantan.nes',
     title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, from: '../../bitbox/',
-    art: 'images/pettantan-fc.webp?v=1',
+    art: 'images/pettantan-fc.webp?v=2',
     spec: 'iNES · Mapper 26 (Konami VRC6) · PRG 256KB · CHR 256KB · Battery RAM',
     pad: [['b', 'fan'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     // like BITBOX ARCADE (こあ 2026-12-11): pad A・B jump, X・Y (and RB/RT) fan
@@ -17,7 +17,7 @@ window.RETRO_GAMES = [
   {
     id: 'pettantan-md', sys: 'md', rom: '../../megadrive/mochi/pettantan.bin', file: 'pettantan.bin',
     title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, from: '../../bitbox/',
-    art: '../../images/bitbox.webp?v=4',
+    art: 'images/pettantan-md.webp?v=1',
     spec: 'SEGA MEGA DRIVE · 3-button pad · SRAM',
     pad: [['a', 'fan'], ['b', 'jump']], small: [['st', 'start']],
   },
