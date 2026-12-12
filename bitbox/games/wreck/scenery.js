@@ -947,7 +947,7 @@ function storyKrush(x, y, w, h, T) {
   // him, smug; a glint off the gold tooth
   const bx = cx - 62, by = y + 42;
   D.spr('kr_bust', bx, by);
-  const gl = T % 120; if (gl < 14) { const gx = bx + 40, gy = by + 52, r = gl < 7 ? gl >> 1 : (14 - gl) >> 1; P(gx, gy, '7'); for (let i = 1; i <= r; i++) { P(gx - i, gy, '7'); P(gx + i, gy, '7'); P(gx, gy - i, '7'); P(gx, gy + i, '7'); } }
+  const gl = T % 120; if (gl < 14) { const gx = bx + 42, gy = by + 51, r = gl < 7 ? gl >> 1 : (14 - gl) >> 1; P(gx, gy, '7'); for (let i = 1; i <= r; i++) { P(gx - i, gy, '7'); P(gx + i, gy, '7'); P(gx, gy - i, '7'); P(gx, gy + i, '7'); } }
   // the desk: mahogany with a gold edge and a name plate
   const dy = y + 134;
   R(x, dy, w, h - (dy - y), 'e'); R(x, dy, w, 2, 'c'); R(x, dy + 2, w, 1, 'd'); R(x, dy + 3, w, 1, 'f');
