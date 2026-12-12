@@ -16,13 +16,13 @@ box_h:    .res 1
 hi_d:     .res 6        ; the high score shown (this mode's best)
 
 .segment "FIXED"
-; stage_bg: draw the stage's background (rendering off). A = background index (0-4 stages, 5 bonus)
+; stage_bg: draw the stage's background (rendering off). A = level id (0-4 stages, 5 bonus, 6-15 the tutorial's
+; lessons): its data is in bank lvl_bank[A], found through the directory at the start of that bank (tools/bgart.py bg_dir)
 stage_bg_banks:           ; palette and CHR banks only (A = background)
   sta t9
   lda bank8
   pha
-  lda #3
-  jsr set_bank8
+  jsr lvl_map
   jsr sbg_pal
   jsr sbg_banks
   pla
@@ -74,8 +74,7 @@ stage_bg:
   sta t9
   lda bank8
   pha
-  lda #3
-  jsr set_bank8
+  jsr lvl_map
   jsr sbg_pal
   ldx t9
   ; palettes (done above)
@@ -158,6 +157,10 @@ stage_bg:
   sta scroll_x
   sta box_on
   pla
+  jmp set_bank8
+lvl_map:                  ; t9 = level id → its background's bank in
+  ldx t9
+  lda lvl_bank,x
   jmp set_bank8
 
 .segment "WRAM"
@@ -323,6 +326,10 @@ bg_eat:
 
 ; ---------------- the HUD ----------------
 hud_labels:               ; NT row 2: 1UP ... HI-SCORE ... BONUS (once per stage; rendering off)
+  lda g_tut               ; (a lesson of the tutorial: its own HUD and caption band, tut.s)
+  beq :+
+  jmp tut_hud
+:
   lda #$20
   sta PPUADDR
   lda #$41

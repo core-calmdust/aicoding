@@ -13,6 +13,7 @@ M_ENTRY    = 10
 M_PAUSE    = 11
 M_BONUS    = 12
 M_FIN      = 13
+; M_TUT = 14: the tutorial (tut.s)
 
 .segment "WRAM"
 g_cont:    .res 1       ; continues left
@@ -191,10 +192,10 @@ stage_enter:
   sta irq_on
   lda #29                 ; the GAME2 tables at $C000
   jsr set_bankC
-  lda g_stage
+  jsr lvl_id               ; (the stage, or the tutorial's lesson)
   jsr load_stage_data
   jsr floor_reach
-  lda g_stage
+  jsr lvl_id
   jsr stage_bg
   lda #$80                ; the bands (bands.s)
   sta irq_on

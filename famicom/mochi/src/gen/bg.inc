@@ -396,23 +396,24 @@ TID_PANEL = 250
 TID_RULE = 255
 pn_up: .byte 228,230,232,234,236,238,239,241,243,245,196,224,220,198,194,250,212,204,219,250,250,222,214,226,216,208,250,192,210,219,206,217,250,250,200,250,202,252,250,250,253,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250
 pn_lo: .byte 229,231,233,235,237,235,240,242,244,246,197,225,221,199,195,250,213,205,251,250,250,223,215,227,207,209,250,193,211,201,207,218,250,250,201,250,203,203,250,250,254,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250,250
-.segment "SCRDATA"
-bg_pal_lo: .byte <bg0_pal, <bg1_pal, <bg2_pal, <bg3_pal, <bg4_pal, <bg5_pal
-bg_pal_hi: .byte >bg0_pal, >bg1_pal, >bg2_pal, >bg3_pal, >bg4_pal, >bg5_pal
-bg_banks_lo: .byte <bg0_banks, <bg1_banks, <bg2_banks, <bg3_banks, <bg4_banks, <bg5_banks
-bg_banks_hi: .byte >bg0_banks, >bg1_banks, >bg2_banks, >bg3_banks, >bg4_banks, >bg5_banks
-bg_nt_lo: .byte <bg0_nt, <bg1_nt, <bg2_nt, <bg3_nt, <bg4_nt, <bg5_nt
-bg_nt_hi: .byte >bg0_nt, >bg1_nt, >bg2_nt, >bg3_nt, >bg4_nt, >bg5_nt
-bg_nt2_lo: .byte <bg0_nt2, <bg1_nt2, <bg2_nt2, <bg3_nt2, <bg4_nt2, <bg5_nt2
-bg_nt2_hi: .byte >bg0_nt2, >bg1_nt2, >bg2_nt2, >bg3_nt2, >bg4_nt2, >bg5_nt2
-bg_rows_lo: .byte <bg0_rows, <bg1_rows, <bg2_rows, <bg3_rows, <bg4_rows, <bg5_rows
-bg_rows_hi: .byte >bg0_rows, >bg1_rows, >bg2_rows, >bg3_rows, >bg4_rows, >bg5_rows
-bg_sp_lo: .byte <bg0_sp, <bg1_sp, <bg2_sp, <bg3_sp, <bg4_sp, <bg5_sp
-bg_sp_hi: .byte >bg0_sp, >bg1_sp, >bg2_sp, >bg3_sp, >bg4_sp, >bg5_sp
-bg_eat_lo: .byte <bg0_eat, <bg1_eat, <bg2_eat, <bg3_eat, <bg4_eat, <bg5_eat
-bg_eat_hi: .byte >bg0_eat, >bg1_eat, >bg2_eat, >bg3_eat, >bg4_eat, >bg5_eat
-bg_alt_lo: .byte <bg0_alt, <bg1_alt, <bg2_alt, <bg3_alt, <bg4_alt, <bg5_alt
-bg_alt_hi: .byte >bg0_alt, >bg1_alt, >bg2_alt, >bg3_alt, >bg4_alt, >bg5_alt
+.segment "SCRDIR"
+.assert * = $8000, error, "SCRDIR: the directory must open its bank"
+bg_pal_lo: .byte <bg0_pal, <bg1_pal, <bg2_pal, <bg3_pal, <bg4_pal, <bg5_pal, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_pal_hi: .byte >bg0_pal, >bg1_pal, >bg2_pal, >bg3_pal, >bg4_pal, >bg5_pal, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_banks_lo: .byte <bg0_banks, <bg1_banks, <bg2_banks, <bg3_banks, <bg4_banks, <bg5_banks, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_banks_hi: .byte >bg0_banks, >bg1_banks, >bg2_banks, >bg3_banks, >bg4_banks, >bg5_banks, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_nt_lo: .byte <bg0_nt, <bg1_nt, <bg2_nt, <bg3_nt, <bg4_nt, <bg5_nt, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_nt_hi: .byte >bg0_nt, >bg1_nt, >bg2_nt, >bg3_nt, >bg4_nt, >bg5_nt, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_nt2_lo: .byte <bg0_nt2, <bg1_nt2, <bg2_nt2, <bg3_nt2, <bg4_nt2, <bg5_nt2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_nt2_hi: .byte >bg0_nt2, >bg1_nt2, >bg2_nt2, >bg3_nt2, >bg4_nt2, >bg5_nt2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_rows_lo: .byte <bg0_rows, <bg1_rows, <bg2_rows, <bg3_rows, <bg4_rows, <bg5_rows, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_rows_hi: .byte >bg0_rows, >bg1_rows, >bg2_rows, >bg3_rows, >bg4_rows, >bg5_rows, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_sp_lo: .byte <bg0_sp, <bg1_sp, <bg2_sp, <bg3_sp, <bg4_sp, <bg5_sp, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_sp_hi: .byte >bg0_sp, >bg1_sp, >bg2_sp, >bg3_sp, >bg4_sp, >bg5_sp, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_eat_lo: .byte <bg0_eat, <bg1_eat, <bg2_eat, <bg3_eat, <bg4_eat, <bg5_eat, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_eat_hi: .byte >bg0_eat, >bg1_eat, >bg2_eat, >bg3_eat, >bg4_eat, >bg5_eat, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_alt_lo: .byte <bg0_alt, <bg1_alt, <bg2_alt, <bg3_alt, <bg4_alt, <bg5_alt, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+bg_alt_hi: .byte >bg0_alt, >bg1_alt, >bg2_alt, >bg3_alt, >bg4_alt, >bg5_alt, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 .segment "BONUS"
 hc_n0: .byte 238, 239, 240, 238, 241, 241, 0, 242, 243, 241, 244, 245
 hc_n1: .byte 238, 239, 240, 241, 242, 243, 0, 238, 244, 243, 245, 238
@@ -420,9 +421,9 @@ hc_n2: .byte 238, 239, 240, 241, 242, 0, 243, 239, 244, 245, 246, 241, 239, 227
 hc_n3: .byte 238, 239, 240, 241, 242, 243, 0, 244, 245, 245, 246, 240
 hc_n4: .byte 238, 239, 239, 240, 0, 241, 242, 243, 242, 244, 245
 .segment "BONUS"
-bon_pbank0: .byte 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130   ; d = -4..8
-bon_pbank:  .byte 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143
-bon_bowl:   .byte 144, 145, 146, 147
+bon_pbank0: .byte 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137   ; d = -4..8
+bon_pbank:  .byte 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150
+bon_bowl:   .byte 151, 152, 153, 154
 BON_ND = 35
 bon_dx: .byte 20, 36, 116, 132, 212, 228, 20, 36, 68, 84, 108, 132, 148, 172, 196, 212, 244, 28, 52, 84, 100, 132, 148, 180, 204, 228, 44, 68, 100, 132, 156, 180, 212, 116, 148
 bon_dy: .byte 152, 152, 152, 152, 152, 152, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 72, 72, 72, 72, 72, 72, 72, 72, 72, 56, 56, 56, 56, 56, 56, 56, 40, 40

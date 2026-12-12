@@ -25,7 +25,7 @@ TGF_THROW = 2
 TGF_ANGRY = 3
 TGF_FLY0 = 4
 TGF_FLY1 = 5
-.segment "SCRDATA"
+.segment "FIXED"
 spr_pal: .byte $0F, $0F, $30, $25, $0F, $0F, $30, $16, $0F, $0F, $12, $38, $0F, $0F, $17, $28   ; colour 0 is taken from the sky
 .segment "GAME"
 ms_fan_ico: .byte 8
@@ -426,8 +426,8 @@ TID_LPAR = 242
 TID_RPAR = 243
 TID_UP = 244
 TID_DOWN = 245
-CHR_SCRFONT = 148
-CHR_BLANK = 149
+CHR_SCRFONT = 155
+CHR_BLANK = 156
 PIC_ST_BITE_JA = 0
 PIC_ST_KING_JA = 1
 PIC_ST_DEAL_JA = 2

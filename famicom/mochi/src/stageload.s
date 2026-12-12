@@ -38,7 +38,16 @@ stg_theme: .res 1
 :
 .endmacro
 
-; load_stage_data: A = stage 0-4
+; lvl_id: A = the level on now: the stage (0-4), or 5 + the lesson (6-15) in the tutorial
+lvl_id:
+  lda g_tut
+  beq :+
+  clc
+  adc #5
+  rts
+: lda g_stage
+  rts
+; load_stage_data: A = level id (0-4 the stages, 6-15 the tutorial's lessons)
 load_stage_data:
   sta t0
   lda bank8

@@ -272,7 +272,15 @@ title_hi:
   ldx #6
   jsr num_at
   TXT 28, 8, w_copy, 15
+  ; the language switch, named in the other language (the picture's lower half is the same in both: shared CHR)
+  lda g_lang
+  bne :+
+  TXT 26, 8, w_sel_en, 16
   rts
+: TXT 26, 7, w_sel_ja, 17
+  rts
+w_sel_en: TX "SELECT > ENGLISH"
+w_sel_ja: TX "SELECT > JAPANESE"
 w_normal: TX "NORMAL "
 w_arcade: TX "ARCADE "
 w_copy:   .byte TID_COPY, 0
@@ -607,10 +615,11 @@ scores_show:              ; the table at_board, row at_hl blinking
 sc_rowpal: .byte 0, 0, 0, 0, 1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2   ; block rows: rank 1 in row 7 = block 3
 board_pal: .byte 0, 2, 3      ; EASY gold, NORMAL green, ARCADE pink
 w_best: TX "BEST 10"
-mode_w_lo: .byte <w_easy, <w_normal, <w_arcade
-mode_w_hi: .byte >w_easy, >w_normal, >w_arcade
-mode_w_n:  .byte 4, 6, 6
+mode_w_lo: .byte <w_easy, <w_normal, <w_arcade, <w_tut
+mode_w_hi: .byte >w_easy, >w_normal, >w_arcade, >w_tut
+mode_w_n:  .byte 4, 6, 6, 8
 w_easy: TX "EASY"
+w_tut: TX "TUTORIAL"
 ; scores_row: row t9 of the table at_board: " 1. NAM  0030000"
 scores_row:
   lda t9
@@ -724,11 +733,26 @@ select_enter:
   jsr scr_off
   lda #0
   jsr font_screen
-  lda sv_gm
+  ; the row: on the way back from the tutorial its own (tu_ret); someone who has never played nor done the tutorial
+  ; starts on TUTORIAL; else the last mode played
+  lda tu_ret
+  beq :+
+  ldx #0
+  stx tu_ret
+  sec
+  sbc #1
+  bcs @sel
+: lda sv_plays
+  ora sv_tut
+  bne :+
+  lda #3
+  bne @sel
+: lda sv_gm
   cmp #3
-  bcc :+
+  bcc @sel
   lda #1
-: sta sel
+@sel:
+  sta sel
   lda #0
   sta g_t
   sta g_t+1
@@ -738,8 +762,8 @@ select_enter:
   jmp scr_on
 w_selmode: TX "SELECT MODE"
 w_go: TX "A / START = GO"
-sel_rows: .byte 7, 14, 21      ; tile rows of the three modes
-sel_draw:                      ; the three modes, the chosen one bright, with Pyon
+sel_rows: .byte 8, 12, 16, 20  ; tile rows of the four modes (each its own attribute row)
+sel_draw:                      ; the four modes, the chosen one bright, with Pyon
   ldx #0
 @m:
   stx t9
@@ -764,7 +788,7 @@ sel_draw:                      ; the three modes, the chosen one bright, with Py
   ldy #7
   lda t8
   clc
-  adc #2
+  adc #1
   jsr txt_at
   ldx t9
   lda sel_l2_lo,x
@@ -776,19 +800,19 @@ sel_draw:                      ; the three modes, the chosen one bright, with Py
   ldy #7
   lda t8
   clc
-  adc #3
+  adc #2
   jsr txt_at
   ldx t9
   inx
-  cpx #3
+  cpx #4
   bne @m
   jmp sel_attr
-sel_l1_lo: .byte <s_e1, <s_n1, <s_a1
-sel_l1_hi: .byte >s_e1, >s_n1, >s_a1
-sel_l1_n:  .byte 23, 12, 11
-sel_l2_lo: .byte <s_e2, <s_n2, <s_a2
-sel_l2_hi: .byte >s_e2, >s_n2, >s_a2
-sel_l2_n:  .byte 22, 7, 12
+sel_l1_lo: .byte <s_e1, <s_n1, <s_a1, <s_t1
+sel_l1_hi: .byte >s_e1, >s_n1, >s_a1, >s_t1
+sel_l1_n:  .byte 23, 12, 11, 16
+sel_l2_lo: .byte <s_e2, <s_n2, <s_a2, <s_t2
+sel_l2_hi: .byte >s_e2, >s_n2, >s_a2, >s_t2
+sel_l2_n:  .byte 22, 7, 12, 16
 s_e1: TX "5 LIVES - FREE CONTINUE"
 s_e2: TX "GENTLE YOKAI - 1 ROUND"
 s_n1: TX "CONTINUE X 2"
@@ -796,6 +820,8 @@ s_n2: TX "UP TO 2"
 s_a1: TX "NO CONTINUE"
 s_a2: .byte TID_PLUS
       TX " KASA-OBAKE"
+s_t1: TX "LEARN BY PLAYING"
+s_t2: TX "10 SHORT LESSONS"
 ; the blocks of each mode: yellow when chosen, grey otherwise
 sel_attr:
   ldx #0
@@ -816,7 +842,7 @@ sel_attr:
   asl
   ora t1
   sta t1
-  ; rows sel_rows .. +3: attribute rows (row / 4)
+  ; rows sel_rows .. +3: its attribute row (row / 4)
   lda sel_rows,x
   lsr
   lsr
@@ -828,18 +854,18 @@ sel_attr:
   sta ptr
   lda #$23
   sta ptr+1
-  lda #16
+  lda #8
   ldy #0
   jsr vb_open
   lda t1
-  ldy #16
+  ldy #8
 : sta vbuf,x
   inx
   dey
   bne :-
   ldx t9
   inx
-  cpx #3
+  cpx #4
   bne @m
   rts
 select_step:
@@ -852,14 +878,14 @@ select_step:
   ldx sel
   dex
   bpl @set
-  ldx #2
+  ldx #3
   bne @set
 : lda pad_new
   and #BTN_D|BTN_R|BTN_SEL
   beq @nomove
   ldx sel
   inx
-  cpx #3
+  cpx #4
   bcc @set
   ldx #0
 @set:
@@ -919,7 +945,15 @@ select_step:
   lda #SFX_SELECT
   jsr sfx
   lda sel
-  sta sv_gm
+  cmp #3
+  bne :+
+  lda #<tut_start         ; TUTORIAL (tut.s)
+  sta far_ptr
+  lda #>tut_start
+  sta far_ptr+1
+  lda #5
+  jmp far_call
+: sta sv_gm
   inc sv_plays
   bne :+
   dec sv_plays

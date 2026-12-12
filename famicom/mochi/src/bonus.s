@@ -1566,7 +1566,10 @@ hc_t:     .res 1
 hc_side:  .res 1
 .segment "BONUS"
 hud_center:
-  inc hc_t
+  lda g_tut               ; (the tutorial's HUD is its own: tut.s)
+  beq :+
+  rts
+: inc hc_t
   lda hc_t
   cmp #180
   bcc :+

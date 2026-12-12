@@ -16,7 +16,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - `build.sh`：`tools/build-stages.js`（面→`src/gen/stages.inc`）、`build-tables.js`、`build-music.js`（曲・効果音・DPCM）、`build-chr.py`（CHR・絵・メタスプライト）、ca65/ld65（apt cc65）。
 - 画面：256×240、面は32列に組み直し（`tools/stages.js`）。HUD は行1-2（NTSC で上8pxが隠れるため）、ネームテーブルは1行下げて scroll y = 8。
 - 物理は 8.8 固定小数点の参照モデル `tools/phys.js`（ROMと同じ式）。`node tools/reach.js [面] [--map]` で全団子・うちわ・止まり木に届くか検査。
-- PRG：bank 0 GAME（ほぼ満杯）、1 GAMEDATA、2 SCREENS、3 SCRDATA、4 BONUS（ボーナス面＋HUD中央）、6-9 絵、10-13 音楽。$C000 は常に piece 29（DPCM と表）、$E000 固定。
+- PRG：bank 0 GAME（ほぼ満杯）、1 GAMEDATA、2 SCREENS、3 SCRDATA、4 BONUS（ボーナス面＋HUD中央）、5 チュートリアル（コードと説明文、レッスン1-5 の背景）、6-8 絵、9 レッスン6-10 の背景、10-13 音楽。$C000 は常に piece 29（DPCM と表）、$E000 固定。背景の置き場はレベル番号ごとに `lvl_bank`（FIXED）、各バンクの先頭 $8000 に同じ形の目次（`bg_dir`）。
 - 確認：FCEUX（apt fceux）を Xvfb で `tools/run-fceux.sh <plan>`（各行「フレーム数 ボタン [png]」、`W addr val`、`L file`＝音レジスタのログ）。ボーナス面だけの試験ビルドは `ca65 -D BONUS_TEST`、任意の面から始める試験ビルドは `ca65 -D STAGE_TEST=面(0-4) -D ROUND_TEST=周`。
 - ラスター分割のタイミングは FCEUX では確かめられない（行単位の PPU）。サイトのプレイヤー `arcade/retro/nes/nes.js`（ドット単位）を Node で動かし、$2006 の2回目の書き込みの (line, dot) を記録して確かめる（全て dot 257〜320 に入ること）。
 
@@ -180,3 +180,18 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 ## 21. ゲームのあとの戻り先（こあ 2026-12-12「ゲームオーバーで…スタートを押すとこの画面になりますが、タイトル画面に戻るようにしてほしい」）
 
 - 名前を登録したあとの BEST 10（登録した行が点滅中）で START / A を押すと、モード選択ではなくタイトルへ戻る。タイトルから流れてくる BEST 10 では今までどおり START でモード選択。
+
+## 22. チュートリアル（こあ 2026-12-12「ファミコン版：チュートリアルステージはつけれないですか」）
+
+- アーケードの TUT（bitbox/games/mochi/stages.js）の10レッスンを 32 列に直して `tools/stages.js` の TUT に。全団子と月の餅に届くかは `node tools/reach.js --tut`。レベル番号は 0-4 面・5 ボーナス・6-15 レッスン（`lvl_id`：g_tut ? 5 + g_tut : g_stage）。
+- モード選択に 4 行目 TUTORIAL（LEARN BY PLAYING / 10 SHORT LESSONS）。1度も遊んでおらずチュートリアルも済んでいない人は TUTORIAL から（`sv_tut` はセーブの合計の外：古いセーブの表は消えない）。モードは4行それぞれ属性1行（8・12・16・20 行目）。
+- 進め方（`src/tut.s`、モード M_TUT=14、bank 5）：EASY の敵の速さで、レッスンの最初は READY! なしで 40 フレーム待つ。目標（団子全部／たぬきを跳び越す＝e_over／蹴り飛ばす＝ES_KICK／月の餅）で GREAT! の札と 1UP 音、75 フレーム後に次へ（その間は無敵）。ミスは残機も曲も減らず、130 フレーム後にやり直し。果物なし、天狗はレッスン10だけで投げない、鬼はプレイ開始1秒後に出る。曲は ST1 を流しっぱなし。ポーズ中の SELECT でやめてモード選択（TUTORIAL の行）へ。
+- 10 の後は TUTORIAL CLEAR! の札（11-14 行目）、90 フレームで帯の文を「モードを選んで遊ぼう！／NOW PICK A MODE AND PLAY!」に書き換え、250 フレームでモード選択（NORMAL の行）。
+- ゲーム本体のルーチン（GAME）を `gcall` で呼んで遊ばせ、フレームの終わり（`tut_end`）だけ g_mode をその状態のもの（READY/PLAY/DYING/PAUSE/CLEAR）にして frame_end を呼ぶ（描画はゲームと同じ）。HUD は自前（TUTORIAL・進み具合の棒・LESSON n/10）：hud_dirty を毎フレーム消し、hud_center は g_tut 中は何もしない。
+- 背景（`bgart.build_lesson`）：各レッスンをそのテーマの絵描きで描き、マスごとにそのテーマの面の静止タイル（＋同じ場所・同じ絵なら動くタイル）からいちばん近いものを選ぶ。面の CHR バンクをそのまま借りるので CHR は増えない。浮いて見える提灯は描かない。
+- 説明文の帯：HUD の下の 3 行目から（`tools/tutcap.py`、行数は日英の多い方で決まり、帯の最後の行 = `capr_tab`）。日本語は物語と同じ 16 ドットの字（`screens.jnarrow`、足りない字は DotGothic16 から `screens.py` の JP に足した）、英語は 7 ドットのフォント、どちらも白。最後の行は R3 の線（TID_BOX+1）。
+  - 帯の下で最初の分割（いつもは 3 行目の HUD の分割）を `capr_tab` の行に下げる。帯の上は R0-R2 が説明文の字のバンク（NMI の最後で `cap_bk`、処理落ちのフレームでも）、分割の IRQ が最初に R0-R2 を面のものに戻す（そのぶん SPLIT_WAIT を 17→12）。帯の最後の行は R3 のタイルだけなので、IRQ の R0-R2 の書き込みがその行の描画中でも崩れない。HUD の行はタイル 0 だけ（どのバンクでも空白）。
+  - 字のタイルは 7 バンク（430 種）。R0 はいつもバンク 0（空白と共通の字）、R1・R2 は説明文ごとの 2 つ。詰め方は整数計画で一度解いて `tools/tutcap-banks.json` に（タイルは「ja:字＋4分の1の番号」「en:文字」で名前づけ）。文を変えたら `python3 tools/tutcap.py --solve`（`pip install pulp==2.9.0`、数分）。
+- CHR を空けるため、タイトルの SELECT > ENGLISH / JAPANESE を絵からフォントの文字（26 行目、ROM が書く）に変え、下半分の絵を日英で共通に（2 バンク減）。CHR は 255/256。
+- スプライトのパレット `spr_pal` は FIXED に（`sbg_pal` はレベルのバンクを入れた状態で読むので、レッスンでは SCRDATA が見えない）。
+

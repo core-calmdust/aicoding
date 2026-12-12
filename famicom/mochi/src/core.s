@@ -232,6 +232,17 @@ nmi:
 @late:
   lda chr_bank+3          ; (a late frame too: the HUD's R3 back from the play field's)
   sta VRC_R3
+  bit irq_on              ; a lesson of the tutorial: its caption's glyph banks above the first split (the IRQ puts
+  bpl @nocap              ; the play field's back; the HUD's rows only show tile 0, blank in both)
+  lda g_tut
+  beq @nocap
+  lda cap_bk
+  sta VRC_R0
+  lda cap_bk+1
+  sta VRC_R1
+  lda cap_bk+2
+  sta VRC_R2
+@nocap:
   cli                     ; the band splits may come while the sound runs
   inc frame
   ; music and sound effects run every frame, late frames too
@@ -254,6 +265,12 @@ irq:
   ; a band: v to the band's first NT row; the last write lands in the hblank above the band (bands.s)
   txa
   pha
+  lda chr_bank+0          ; the play field's R0-R2 (a lesson's caption band above the first split has its own; the
+  sta VRC_R0              ; caption's last row is R3 tiles only, so this may land while that row's last line is drawn)
+  lda chr_bank+1
+  sta VRC_R1
+  lda chr_bank+2
+  sta VRC_R2
   ldx bd_i
   lda bd_hi,x
   sta PPUADDR
