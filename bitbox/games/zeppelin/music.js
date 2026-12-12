@@ -624,45 +624,47 @@ const DROP = { ctr: { motion: 0.85 }, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F
 const CLIMAX = { ctr: true, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F---F-F-F---F-F-'], padI: 'pw', padV: 7, chop: ['5.4.3.4.5...3.2.', '3.4.5.4.3...4.5.', '5.5.4.3.4.4.3.2.', '1.2.3.4.5.4.3.2.'], chopV: 6, bass: ['1---1---1-8-1-a-', '1-8-1---1---1-a-'], tri: ['1-------1-------'] };
 const S_ = (base, more) => Object.assign({}, base, more);
 // (こあ 2026-12-12「ジャンルを統一すると同じような曲に聞こえる。雰囲気は統一しつつ曲ごとの個性を」) — one family, five
-// rooms: 1面 future bass with a story (起承転結), 2面 breakbeat in the storm, 3面 industrial big beat, 4面 liquid funk, 5面 future bass that saves its
+// rooms: 1面 nu-disco in the evening light, 2面 breakbeat in the storm, 3面 industrial big beat, 4面 liquid funk, 5面 future bass that saves its
 // biggest lift for last, the boss at 180 bpm, the final in the 1面 manner
 
-/* STAGE 1 — "Albatross Rising" (E-flat major / C minor), 150 bpm future bass, told in four parts (こあ「イントロをもっと
-   ガッと」「中終盤に向かって起承転結を」):
-   in  — no build-up: the full band hits on bar one with the drop's hook, a stop-time bar, a snare roll
-   起 A — the half-time verse            承 B + C — the drop and its climax
-   転 BR — the floor drops away: held chords in C minor, a long-breathed tune, the kick comes back, the build
-   結 D — the drop again a whole step higher (F major for seven bars), home in the last bar through C minor.
-   Turns: A bar 7 B major → D-flat; B bars 5–6 the hook a minor third up; C bar 7 A major → B, home on D-sharp = E-flat. */
-T16 = 6;
-const s1B = '*o6 g8 g16 a-16 b-8 o7 c8 r16 o6 b-16 g8 e-8 f8 | o6 f8 f16 g16 a-8 b-8 r16 a-16 f8 d8 e-8 | o6 d8 f8 b-8 o7 d8 `f4 e-8 d8 | o7 c4. o6 b-8 g4 r4 |' +
-  '*o6 a+8 a+16 b16 o7 c+8 d+8 r16 c+16 o6 a+8 f+8 g+8 | o6 g+8 g+16 a+16 b8 o7 c+8 r16 o6 b16 g+8 f8 f+8 | o6 g8 a-8 o7 c8 e-8 d8 c8 o6 b-8 o7 d8 | o7 e-4. d8 c8 o6 b-8 o7 `c4 |';
+/* STAGE 1 — "Sunset Cloudsea" (A-flat major), 129 bpm nu-disco (こあ 2026-12-12「1面の曲は雰囲気に合うように作り直して」):
+   the first sky — evening light over a sea of cloud, the ALBATROSS setting out. Warm and open, not dark: four on the floor
+   with the open hat on the off-beats, an octave disco bass, the pumping chords of a golden hour, a glittering arpeggio
+   of sunlight on the cloud tops, a tune that soars and a counter-melody singing under it.
+   in — the light comes up: the arpeggio, the pad swelling, the kick, a roll and a soaring pick-up
+   A — the verse over the glitter     B — the hook (the chords pump)     C — over the clouds: held chords, long notes, a build
+   B' — the hook a whole step up for seven bars (B-flat major), home on E-flat in the last bar. The song ends where the boss
+   comes in (stages.js bars 36).
+   Turns in mid-phrase: A bar 7 E major → F-sharp; B bar 7 B major → C-sharp; C bar 7 D major → E, sliding down to E-flat. */
+T16 = 7;
+const SUN = ['0123454321012345', '5432101234543210', '0123432101234543', '5432123454321012'];   // sunlight on the cloud tops
+const DISCO = { bass: ['1.8.1.8.1.8.1.8.', '1.8.1.8.1.8.18a.'], bassI: 'sawb', bassV: 12, tri: ['1...1...1...1...'] };
+const s1B = '*o7 c8 c16 d-16 c8 o6 a-8 r16 f16 a-8 o7 c8 e-8 | o7 e-8 d8 e-8 g8 r16 f16 e-8 d8 o6 b-8 | o7 c4. o6 b-8 g8 b-8 o7 c8 e-8 | o7 f2 e-8 c8 o6 a-8 o7 c8 |' +
+  '*o7 f8 f16 e-16 f8 a-8 r16 f16 e-8 c8 o6 a-8 | o6 b-8 o7 e-8 g8 b-8 r16 a-16 g8 e-8 f+8 | o7 /f+4 d+8 o6 b8 o7 /f4 g+8 f8 | o7 e-4 a-8 g8 e-4 r4 |';
 const st1 = fbSong({
   secs: [
-    { chart: 'Abmaj7 Bb', pad: ['F-F-F-F-F-F-F---', 'F-F-F-F-F-F-F-F-'], padI: 'pw', padV: 8, chop: ['5.5.5...3.4.5...', '4.4.3...2.3.5.4.'],
-      bass: ['1---1---1---1-a-', '1---1---1-8-1---'], tri: ['1-------1-------', '1-------1-------'], drums: DR.drop(0) + DR.drop(1) },
-    // the stop-time hits climb (こあ「タッタッタと切れるところを音程あげるなどして盛り上げて」「タッタッタ！の3発で」):
-    // G minor, B-flat, and C minor held and accented, then a two-octave run up into the verse over the snare roll, the counter a third below
-    { chart: 'Gm7 Cm7', raw: { P2: ' @fs_m7 v11 =55 16 r8 @fs_M v12 =58 16 r8 @fs_m7 v14 =60 8 r2 @pw_m7 v6 =60 1',
-      S: ' @sawb v15 =43 16 r8 =46 16 r8 =48 8 r2 r1', T: ' =31 16 r8 =34 16 r8 =36 8 r2 r1',
-      V2: ' r1' + fbLead('@ctrS v8 o5 e-16 f16 g16 a-16 v9 b-16 o6 c16 d16 e-16 v10 f16 g16 a-16 b-16 v11 o7 c16 d16 e-16 f16 |') },
-      drums: dgrid({ k: 'x..x..x.........', S: 'x..x..x.........', c: 'x.....x.........' }) + DR.roll16() },
-    S_(VERSE, { chart: 'Abmaj7 Bb Gm7 Cm7 Abmaj7 Bb Bmaj7|Db Ebadd9|Bbsus4', drums: drums8('half') }),
-    S_(DROP, { chart: 'Abmaj7 Bb Gm7 Cm7 Bmaj7 Db Abmaj7|Bb Cm7|Bbsus4', drums: drums8('drop') }),
-    S_(CLIMAX, { chart: 'Fm7 Gm7 Abmaj7 Bb Fm7 Gm7 Amaj7|B Bbsus4|Bb', drums: drums8('climax') }),
-    { chart: 'Cm7 Abmaj7 Fm7 Gsus4|G Cm7 Abmaj7 Dbmaj7|Ebadd9 Fsus4|F', pad: ['F---------------'], padI: 'pm', padV: 5, chopI: 'chopL', chop: ['......3.........', '..........4.....', '......3.....2...', REST], chopV: 5,
-      bass: [REST, REST, REST, REST, '1-------1-------', '1-------1-------', '1---1---1---1---', '1-1-1-1-1-1-1-1-'], bassI: 'sawH', bassV: 9, tri: ['1---------------', '1---------------', '1---------------', '1-------1-------', '1-------1-------'],
-      drums: DR.none() + dgrid({ h: '..x...x...x...x.' }, { hv: -4 }) + dgrid({ h: '..x...x...x...x.' }, { hv: -4 }) + dgrid({ Z: '........x.......' }) + DR.kick4() + DR.kick4() + DR.roll8() + DR.roll16() },
-    S_(CLIMAX, { chart: 'Abmaj7 Bb Gm7 Cm7 Bmaj7 Db Abmaj7|Bb Cm7|Bbsus4', drums: drums8('climax') }),
+    { chart: 'Dbmaj7 Eb Fm7 Eb', arp: SUN, arpV: 5, arpBase: 56, bass: [REST, REST, '1.8.1.8.1.8.1.8.', '1.8.1.8.1.8.18a.'], bassI: 'sawb', bassV: 11, tri: [REST, REST, '1...1...1...1...', '1...1...1...1-1-'],
+      drums: dgrid({ c: 'x...............', Z: '........x.......' }) + dgrid({ h: 'xgxgxgxgxgxgxgxg' }, { hv: -3 }) + DR.houseLite(0) +
+        dgrid({ k: 'x...x...x...x...', x: '....x...x.x.xxxx', h: 'xgxgxgxg........', R: '............x...' }, { ramp: 1 }) },
+    S_(DISCO, { chart: 'Abmaj7 Cm7 Dbmaj7 Eb Fm7 Cm7 Emaj7|F# Dbmaj7|Eb', ctr: { motion: 0.8 }, ctrV: 11, arp: SUN, arpV: 6, arpBase: 56, drums: drums8('houseLite') }),
+    S_(DISCO, { chart: 'Dbmaj7 Eb Cm7 Fm7 Dbmaj7 Eb Bmaj7|C# Ebsus4|Eb', ctr: true, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 7,
+      bass: ['1.8.1.8.1.8.1.8.', '1.8.1.81.8.1.8a.'], bassV: 13, drums: drums8('house') }),
+    { chart: 'Bbm7 Cm7 Dbmaj7 Eb Bbm7 Cm7 Dmaj7|E Ebsus4|Eb', ctr: { motion: 0.6 }, ctrV: 11, pad: ['F---------------'], padI: 'pm', padV: 6, arp: null,
+      bass: [REST, REST, REST, REST, '1.......1.......', '1...1...1...1...', '1.8.1.8.1.8.1.8.', '1.8.1.8.1.8.18a.'], bassI: 'sawb', bassV: 11, tri: ['1---------------', '1---------------', '1---------------', '1---------------', '1...1...1...1...'],
+      drums: dgrid({ c: 'x...............', h: '..x...x...x...x.' }, { hv: -3 }) + dgrid({ h: '..x...x...x...x.' }, { hv: -3 }) + dgrid({ h: 'xgxgxgxgxgxgxgxg' }, { hv: -3 }) + dgrid({ h: 'xgxgxgxgxgxgxgxg', Z: '........x.......' }, { hv: -2 }) +
+        DR.houseLite(0) + DR.houseLite(1) + DR.roll8() + DR.roll16() },
+    S_(DISCO, { chart: 'Dbmaj7 Eb Cm7 Fm7 Dbmaj7 Eb Bmaj7|C# Ebsus4|Eb', ctr: true, ctrV: 12, pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padI: 'pw', padV: 8,
+      bass: ['1.8.1.8.1.8.1.8.', '1.8.1.81.8.1.8a.'], bassV: 13, drums: drums8('house', [DR.climax(0)]) }),
   ],
-  keys: [[36, 43, 2]],
-  lead: s1B.replace(/^\*o6/, 'v14 *o6').split('|').slice(0, 2).join('|') + '| v14 o6 b-16 r8 o7 d16 r8 *e-8 r2 | v11 o5 g16 a-16 b-16 o6 c16 v12 d16 e-16 f16 g16 v13 a-16 b-16 o7 c16 d16 v14 e-16 f16 g16 a-16 | L ' +
-    'v13 r8 o5 e-8 a-8 b-8 o6 `c4 e-8 c8 | o5 b-4. a-8 b-8 o6 d8 f8 d8 | o6 d4 `f4 e-8 d8 o5 b-8 g8 | o5 b-2 r8 g8 b-8 o6 c8 |' +
-    'o6 e-4. d8 e-8 g8 b-8 g8 | o6 f4. e-8 d8 e-8 f8 a-8 | o6 /a+4 f+8 d+8 a-8 o7 d-8 o6 b-8 a-8 | o6 g4 f8 e-8 f4 `b-4 |' +
+  keys: [[28, 35, 2]],
+  lead: 'r1 | r1 | v12 r2 o6 c8 e-8 f8 a-8 | o6 b-2. r4 | L ' +
+    // A: the verse
+    'v13 r8 o6 e-8 g8 a-8 o7 `c4 o6 b-8 a-8 | o6 g4. e-8 c8 e-8 g8 b-8 | o7 c4 o6 a-8 f8 `a-4 o7 c8 d-8 | o6 b-2 r8 g8 a-8 b-8 |' +
+    'o7 c4. o6 a-8 f8 a-8 o7 c8 e-8 | o7 d4 c8 o6 b-8 g4 r8 g+8 | o6 b4 g+8 e8 /a+4 o7 c+8 o6 a+8 | o6 a-4 f8 a-8 g4 b-8 o7 c8 |' +
+    // B: the hook
     'v14 ' + s1B +
-    'v14 o6 c8 e-8 f8 a-8 r8 g8 f8 e-8 | o6 d8 f8 g8 b-8 r8 a-8 g8 f8 | o6 g4 o7 c8 e-8 `g4 f8 e-8 | o7 d2 c8 o6 b-8 a-8 f8 |' +
-    'o6 c8 e-8 f8 a-8 r8 o7 c8 o6 b-8 a-8 | o6 b-8 o7 d8 f8 d8 r8 c8 o6 b-8 g8 | o6 /g+4 e8 c+8 d+8 f+8 b8 o7 d+8 | o7 e-4. d8 o6 b-8 f8 r4 |' +
-    'v12 o6 g2 f4 e-4 | o6 e-2 g4 b-4 | o7 `c2. o6 a-4 | o6 g2 b4 o7 d4 | v13 o7 e-4. d8 c4 o6 g4 | o6 a-4 b-8 o7 c8 e-4 g4 | o7 f4 e-8 d-8 e-4 f4 | o7 b-4 g8 b-8 /a2 |' +
+    // C: over the clouds
+    'v12 o6 f2 a-4 b-4 | o7 c2. o6 g4 | o6 a-2 o7 c4 d-4 | o7 e-2. o6 b-4 | v13 o7 d-2 f4 a-4 | o7 g2 e-4 f+8 a8 | v14 o7 a4 f+8 d8 /g+4 b8 g+8 | o7 a-4 g8 f8 g4 r4 |' +
     'v15 ' + s1B.replace(/\|\s*$/, ''),
 });
 
