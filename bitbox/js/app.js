@@ -132,7 +132,12 @@ function relayout() { applyRot(); if (has3d) Cab.resize(); placeScreen(); hint()
 applyRot();
 
 /* ---------------- screens ---------------- */
-const low = document.createElement('canvas'); low.width = game.w; low.height = game.h; let lg = low.getContext('2d');
+// the game's own low-res screens (this one and each neighbour's still) are uploaded to the 3D tube every frame the hall
+// draws: kept in plain memory (willReadFrequently), so the upload is a plain copy. A GPU canvas made Safari (WebKit) wait
+// for its drawing and read it back for every upload (measured in WebKitGTK: ~30 ms each for 320×240, ~135 ms a frame —
+// こあ 2026-12-12「Mac の Safari だとフレームレートが低い」); Chrome copied them on the GPU either way
+const SCR2D = { willReadFrequently: true };
+const low = document.createElement('canvas'); low.width = game.w; low.height = game.h; let lg = low.getContext('2d', SCR2D);
 const disp = $('disp'), dg = disp.getContext('2d');
 const isTouch = () => matchMedia('(pointer:coarse)').matches || IN.last === 'touch';
 const HDR = 46;
@@ -236,7 +241,7 @@ const wanted = new Set(), broken = new Set();   // the games whose scripts were 
 function artFor(e) {
   if (ARTS[e.id]) return ARTS[e.id];
   const tate = e.ori === 'tate', still = document.createElement('canvas'); still.width = tate ? 240 : 320; still.height = tate ? 320 : 240;
-  const sg = still.getContext('2d'); sg.fillStyle = '#000'; sg.fillRect(0, 0, still.width, still.height);
+  const sg = still.getContext('2d', SCR2D); sg.fillStyle = '#000'; sg.fillRect(0, 0, still.width, still.height);
   // its printed parts: the game's own (game.cab), else ones registered for it (BB_CABS[id], a game whose cab is partly drawn)
   const CAo = () => { const g = gameOf(e.id); return (g && g.cab) || (window.BB_CABS || {})[e.id] || null; };
   // the title screen's logo, drawn where the game draws it (game.logoAt, else the middle of the top) and cut to what it
@@ -567,7 +572,7 @@ function bind(g) {
   if (ARTS[was.id]) ARTS[was.id].S = ATTRACT.includes(was.S && was.S.mode) && !was.playing() ? was.S : null;
   was.S = was.attractState();
   setGame(g); adopt(g); drawStill(was);
-  low.width = g.w; low.height = g.h; lg = low.getContext('2d');
+  low.width = g.w; low.height = g.h; lg = low.getContext('2d', SCR2D);
   Chip.useMusic(g.music);
   hookTut(g); hookRun(g); runSid = null;
   g.boot(); try { g.draw(lg); } catch (e) {}   // its tube is never shown blank for a frame
