@@ -6,6 +6,9 @@
    blurb), the cartridge, the details, ▶ play and the ROM download.
    The package designs are this site's own (no console maker's marks): every console gets a BITBOX "series" trade dress
    (8-BIT / 16-BIT / 24-BIT bands, the BITBOX cube) and its own cartridge shell (fc / md / aes, drawn in SVG here).
+   The shells follow the real cartridges' outlines and the packages the period's formats (こあ 2026-12-12「FC,GENとも
+   ファミコン、メガドラのカセットと形状は同じに」「外箱も当時の感じを」): FC / NES a printed card box (paper grain, a
+   little faded, worn edges), MD / GEN a plastic case with the printed sleeve under clear film.
    Search + sort are built in and show by themselves once the catalogue is big enough (TOOLS_MIN; ?tools=1 forces them).
    app.js calls RetroPortal.init(api) on the lobby and RetroPortal.render() when the language changes.            */
 (function () {
@@ -56,9 +59,9 @@ function boxHTML(g, k, cls = '') {
   const S = SYSBY[g.sys], b = S.box, w = b.w * k, h = b.h * k, d = b.d * k, u = w / 100;
   const t = esc(titleOf(g)), logo = logoOf(g), plat = esc(S.tab);
   const front = `<img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async">
-    <div class="td-top"><span class="bitn">${S.bits}<small>-BIT</small></span><span class="sr">${CUBE}<b>BITBOX</b><i>CONSOLE SERIES</i></span></div>
+    <div class="td-top"><span class="bitn">${S.bits}<small>-BIT</small></span><i class="st"></i><span class="sr">${CUBE}<b>BITBOX</b><i>CONSOLE SERIES</i></span></div>
     <img class="lg" src="${logo}" alt="${t}" draggable="false" decoding="async">
-    <div class="td-bot"><span class="pl">${g.players}P</span><span class="cd">${esc(g.code)}</span><span class="pf">${plat}</span></div><i class="gl"></i>`;
+    <div class="td-bot"><span class="pl">${g.players}P</span><span class="cd">${esc(g.code)}</span><span class="rc">ROM CARTRIDGE</span><span class="pf">${plat}</span></div><i class="tx"></i><i class="hg"></i><i class="gl"></i>`;
   const shot = (g.shots && g.shots[0]) || g.box.key;
   const back = `<div class="bk-in"><div class="bk-h"><span class="bitn">${S.bits}<small>-BIT</small></span><b>${t}</b></div>
     <div class="bk-shot"><img src="${shot}" alt="" draggable="false" loading="lazy"></div>
@@ -83,34 +86,49 @@ function cartSVG(g) {
   const shade = `<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
     <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".62"/><stop offset=".42" stop-color="#000" stop-opacity="0"/></linearGradient>`;
   if (S.cart === 'fc') {
-    const body = 'M14 26H40V13Q40 8 45 8H155Q160 8 160 13V26H186Q192 26 192 32V157Q192 163 186 163H14Q8 163 8 157V32Q8 26 14 26Z';
-    return `<svg class="cart k-fc" viewBox="0 0 200 170" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="31" y="37" width="138" height="88" rx="3"/></clipPath></defs>
+    // the 8-bit shell, front view, to the real proportions (≈ 108 × 71 mm): a wide body with chamfered top corners, the
+    // narrower edge-connector tab below it, a raised frame and the label sticker over most of the face. No maker marks.
+    const body = 'M8 0H192L200 8V112Q200 114.5 197.5 114.5H186.5V128Q186.5 131 183.5 131H16.5Q13.5 131 13.5 128V114.5H2.5Q0 114.5 0 112V8Z';
+    const L = { x: 13.8, y: 12.4, w: 172.4, h: 86.4 };
+    return `<svg class="cart k-fc" viewBox="0 0 200 131" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.6"/></clipPath></defs>
       <path d="${body}" fill="${col}"/><path d="${body}" fill="url(#${id}s)"/>
-      <path d="M44 12H156" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>
-      <text x="100" y="22" text-anchor="middle" class="emb" fill="#000" fill-opacity=".16">BITBOX</text>
-      <rect x="26" y="32" width="148" height="98" rx="6" fill="#000" fill-opacity=".16"/><rect x="27" y="33" width="146" height="96" rx="5" fill="#fff" fill-opacity=".06"/>
-      <g clip-path="url(#${id}l)"><rect x="31" y="37" width="138" height="88" fill="#fff"/>${art(g, 31, 37, 138, 88)}<rect x="31" y="37" width="138" height="88" fill="url(#${id}t)"/>
-        <image href="${logo}" x="40" y="38" width="120" height="46"/>
-        <rect x="31" y="115" width="138" height="10" fill="#111"/><rect x="31" y="115" width="26" height="10" fill="${ink}"/>
-        <text x="44" y="122.6" text-anchor="middle" class="lb" fill="#fff">${S.bits}-BIT</text><text x="164" y="122.6" text-anchor="end" class="lb" fill="#ddd">${esc(g.code)}</text></g>
-      <rect x="31" y="37" width="138" height="88" rx="3" fill="none" stroke="#000" stroke-opacity=".25"/>
-      ${ridges(40, 160, 138, 5, 4.6, 'rgba(0,0,0,.22)', 'rgba(255,255,255,.35)')}
-      <path d="M95 158 100 153 105 158Z" fill="#000" fill-opacity=".2"/></svg>`;
+      <path d="M8.6 1.2H191.4L198.8 8.6V112" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>
+      <path d="M1.2 8.6V112.6" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1"/>
+      <path d="M13.5 114.5H186.5" stroke="#000" stroke-opacity=".18" stroke-width="1"/><path d="M14.6 115.6H185.4" stroke="#fff" stroke-opacity=".3" stroke-width=".7"/>
+      <path d="M13.5 114.5V128Q13.5 131 16.5 131H183.5Q186.5 131 186.5 128V114.5" fill="#000" fill-opacity=".07"/>
+      <rect x="8.3" y="7.7" width="183.4" height="94.6" rx="3.4" fill="#000" fill-opacity=".13"/><rect x="8.9" y="8.3" width="182.2" height="93.4" rx="3" fill="${col}"/>
+      <rect x="8.9" y="8.3" width="182.2" height="93.4" rx="3" fill="url(#${id}s)" opacity=".7"/>
+      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff"/>${art(g, L.x, L.y, L.w, L.h)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="url(#${id}t)"/>
+        <image href="${logo}" x="44" y="13.5" width="112" height="43"/>
+        <rect x="${L.x}" y="89" width="${L.w}" height="9.8" fill="#f4ecd9"/><path d="M${L.x} 89H40L36 98.8H${L.x}Z" fill="${ink}"/>
+        <path d="M44 91.2H${(L.x + L.w - 40).toFixed(1)}M46 93.9H${(L.x + L.w - 42).toFixed(1)}M48 96.6H${(L.x + L.w - 44).toFixed(1)}" stroke="${ink}" stroke-opacity=".55" stroke-width=".9"/>
+        <text x="25.5" y="96.2" text-anchor="middle" class="lb b" fill="#fff">${S.bits}-BIT</text><text x="${(L.x + L.w - 3).toFixed(1)}" y="96.2" text-anchor="end" class="lb" fill="#3a3024">${esc(g.code)}</text>
+        <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff8e6" fill-opacity=".06"/></g>
+      <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.6" fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".8"/>
+      <text x="100" y="109.6" text-anchor="middle" class="emb s" fill="#000" fill-opacity=".14">BITBOX</text></svg>`;
   }
   if (S.cart === 'md') {
-    const body = 'M8 44Q8 10 42 8H158Q192 10 192 44V148Q192 154 186 154H14Q8 154 8 148Z';
-    return `<svg class="cart k-md" viewBox="0 0 200 160" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="22" y="20" width="156" height="94" rx="5"/></clipPath>
-      <linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fd0ff"/><stop offset=".5" stop-color="${S.color}"/><stop offset="1" stop-color="#173c8a"/></linearGradient></defs>
+    // the 16-bit shell, front view, to the real outline: straight sides rising into wide rounded shoulders, a moulded
+    // panel at the top, the label below it, grip ribs on both sides, the lock notch in the left edge and the lip at the foot.
+    const body = 'M4 150V138H8.5V129H4V72C4 30 28 6 66 6H134C172 6 196 30 196 72V150Q196 152 194 152H190.5L188.5 156H11.5L9.5 152H6Q4 152 4 150Z';
+    const L = { x: 30, y: 58, w: 140, h: 88 };
+    const grip = (x) => [0, 1, 2, 3].map((i) => `<rect x="${x}" y="${96 + i * 8}" width="15" height="3.6" rx="1.8" fill="#000" fill-opacity=".55"/><path d="M${x + 1.5} ${100.3 + i * 8}H${x + 13.5}" stroke="#fff" stroke-opacity=".13" stroke-width=".8"/>`).join('');
+    return `<svg class="cart k-md" viewBox="0 0 200 156" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="2.4"/></clipPath>
+      <linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fd0ff"/><stop offset=".5" stop-color="${S.color}"/><stop offset="1" stop-color="#173c8a"/></linearGradient>
+      <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#d6e6ff"/><stop offset=".52" stop-color="#4a8cff"/><stop offset="1" stop-color="#d9ecff"/></linearGradient></defs>
       <path d="${body}" fill="${col}"/><path d="${body}" fill="url(#${id}s)"/>
-      <path d="M30 12Q42 10 60 10H140Q158 10 170 12" stroke="#fff" stroke-opacity=".22" stroke-width="1.4" fill="none"/>
-      <rect x="18" y="16" width="164" height="102" rx="8" fill="#000" fill-opacity=".35"/>
-      <g clip-path="url(#${id}l)"><rect x="22" y="20" width="156" height="94" fill="#000"/>${art(g, 22, 34, 156, 80)}<rect x="22" y="34" width="156" height="80" fill="url(#${id}t)"/>
-        <rect x="22" y="20" width="156" height="14" fill="#0b0b10"/><rect x="22" y="31" width="156" height="3" fill="url(#${id}c)"/>
-        <text x="30" y="30" class="lb b" fill="#fff">${S.bits}-BIT</text><text x="170" y="30" text-anchor="end" class="lb" fill="#9aa">${esc(g.code)}</text>
-        <image href="${logo}" x="36" y="35" width="128" height="49"/></g>
-      <text x="100" y="128" text-anchor="middle" class="emb" fill="#fff" fill-opacity=".14">BITBOX</text>
-      ${ridges(30, 170, 134, 4, 4.4, 'rgba(0,0,0,.5)', 'rgba(255,255,255,.1)')}
-      <rect x="8" y="120" width="5" height="24" rx="1.5" fill="#000" fill-opacity=".4"/><rect x="187" y="120" width="5" height="24" rx="1.5" fill="#000" fill-opacity=".4"/></svg>`;
+      <path d="M5.4 70C5.4 31 29 7.4 66 7.4H134C171 7.4 194.6 31 194.6 70" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.2"/>
+      <path d="M52 14H148Q156 14 158 22L163.4 45Q164.4 50 159.4 50H40.6Q35.6 50 36.6 45L42 22Q44 14 52 14Z" fill="#000" fill-opacity=".38"/>
+      <path d="M38 49.2H162" stroke="#fff" stroke-opacity=".14" stroke-width="1"/>
+      <text x="100" y="34" text-anchor="middle" class="emb" fill="#fff" fill-opacity=".16">BITBOX</text>
+      <text x="100" y="44.5" text-anchor="middle" class="emb s" fill="#fff" fill-opacity=".12">16-BIT</text>
+      <rect x="${L.x - 2.5}" y="${L.y - 2.5}" width="${L.w + 5}" height="${L.h + 5}" rx="4" fill="#000" fill-opacity=".45"/>
+      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, L.y + 13, L.w, L.h - 13)}<rect x="${L.x}" y="${L.y + 13}" width="${L.w}" height="${L.h - 13}" fill="url(#${id}t)"/>
+        <rect x="${L.x}" y="${L.y}" width="${L.w}" height="13" fill="#0b0b10"/><rect x="${L.x}" y="${L.y + 10.4}" width="${L.w}" height="2.6" fill="url(#${id}c)"/>
+        <text x="${L.x + 6}" y="${L.y + 8.8}" class="lb b" fill="url(#${id}m)">${S.bits}-BIT</text><text x="${L.x + L.w - 5}" y="${L.y + 8}" text-anchor="end" class="lb" fill="#9aa">${esc(g.code)}</text>
+        <image href="${logo}" x="${L.x + 14}" y="${L.y + 14}" width="${L.w - 28}" height="${((L.w - 28) * 420 / 1100).toFixed(1)}"/></g>
+      ${grip(9)}${grip(176)}
+      <path d="M11.5 152H188.5" stroke="#000" stroke-opacity=".5" stroke-width="1"/></svg>`;
   }
   // aes: the big long shell
   const body = 'M10 8H250Q256 8 256 14V146Q256 152 250 152H10Q4 152 4 146V14Q4 8 10 8Z';
@@ -125,13 +143,15 @@ function cartSVG(g) {
 function scale(inner) {   // px per box unit: the boxes keep their true relative sizes; phones get two to a shelf
   const W = window.innerWidth, maxW = Math.max(...SYS.map((s) => s.box.w)) + 26;
   if (W < 640) return Math.min(1, (inner / 2 - GAP() - 2) / maxW);
-  return W < 1100 ? 1.12 : 1.3;
+  return W < 1100 ? 1.25 : 1.5;
 }
 function slotHTML(g, k) {
+  // the package is the button that opens the showcase; ▶ PLAY sits under the name (こあ 2026-12-12「あそぶボタンはこの画面にも直接」)
   const S = SYSBY[g.sys], ok = api.avail[g.rom];
-  return `<button class="slot s-${g.sys}" data-id="${g.id}" style="--sc:${S.color};--sw:${((S.box.w + 26) * k).toFixed(0)}px" aria-label="${esc(titleOf(g))} — ${esc(S.tab)}">
-    <span class="pkg"><span class="turn">${boxHTML(g, k)}</span><span class="ct">${cartSVG(g)}</span><span class="pool"></span></span>
-    <span class="cap"><span class="chip">${esc(S.tab)}</span><span class="nm">${esc(titleOf(g))}</span>${ok === false ? `<span class="soon">${esc(T('notReady'))}</span>` : ''}</span></button>`;
+  const play = S.emu ? `<a class="rbtn go sp" href="?g=${g.id}" data-play="${g.id}" aria-disabled="${ok === false}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>${esc(T('play'))}</a>` : '';
+  return `<div class="slot s-${g.sys}" data-id="${g.id}" style="--sc:${S.color};--sw:${((S.box.w + 26) * k).toFixed(0)}px">
+    <button class="pk" aria-label="${esc(titleOf(g))} — ${esc(S.tab)}"><span class="pkg"><span class="turn">${boxHTML(g, k)}</span><span class="ct">${cartSVG(g)}</span><span class="pool"></span></span></button>
+    <span class="cap"><span class="chip">${esc(S.tab)}</span><span class="nm">${esc(titleOf(g))}</span>${ok === false ? `<span class="soon">${esc(T('notReady'))}</span>` : ''}${play}</span></div>`;
 }
 function renderTabs() {
   const n = (id) => GAMES.filter((g) => id === 'all' || g.sys === id).length;
@@ -159,13 +179,13 @@ function renderRack() {
     rows = []; return;
   }
   // rows of the rack: as many slots as fit the width, a plank under each row
-  const inner = Math.min(R.clientWidth || window.innerWidth, 1180) - 8, k = scale(inner);
+  const inner = Math.min(R.clientWidth || window.innerWidth, 1260) - 8, k = scale(inner);
   const wOf = (g) => (SYSBY[g.sys].box.w + 26) * k + GAP();
   rows = []; let cur = [], used = 0;
   for (const g of L) { const w = wOf(g); if (cur.length && used + w > inner) { rows.push(cur); cur = []; used = 0; } cur.push(g); used += w; }
   if (cur.length) rows.push(cur);
   R.innerHTML = rows.map((r) => `<div class="shelf"><div class="row">${r.map((g) => slotHTML(g, k)).join('')}</div><div class="plank"></div></div>`).join('');
-  if (lastId) { const b = R.querySelector(`.slot[data-id="${lastId}"]`); if (b) { b.classList.add('was'); requestAnimationFrame(() => { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); }); } }
+  if (lastId) { const b = R.querySelector(`.slot[data-id="${lastId}"]`); if (b) { b.classList.add('was'); requestAnimationFrame(() => { b.scrollIntoView({ block: 'center' }); b.querySelector('.pk').focus({ preventScroll: true }); }); } }
 }
 function render() {
   document.querySelectorAll('#lobby [data-t]').forEach((e) => { e.textContent = T(e.dataset.t); });
@@ -176,7 +196,7 @@ function render() {
 /* ---------------- the showcase (detail) ---------------- */
 let cur = null, ang = 24, drag = null, histOpen = false;
 function detailHTML(g) {
-  const S = SYSBY[g.sys], ok = api.avail[g.rom], k = window.innerWidth <= 860 ? Math.min((window.innerWidth - 130) / S.box.w, (window.innerHeight * 0.44 - 60) / S.box.h) : Math.min(1.9, (window.innerHeight - 260) / S.box.h);
+  const S = SYSBY[g.sys], ok = api.avail[g.rom], k = window.innerWidth <= 860 ? Math.min((window.innerWidth - 130) / S.box.w, (window.innerHeight * 0.44 - 60) / S.box.h) : Math.min(2.1, (window.innerHeight - 240) / S.box.h);
   const others = GAMES.filter((o) => o.series === g.series && o.id !== g.id);
   const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>';
   const row = (l, v) => `<div><dt>${esc(l)}</dt><dd>${v}</dd></div>`;
@@ -226,7 +246,7 @@ function hideDetail() {
   const D = $('rdet'); if (!cur) return; const id = cur; cur = null;
   D.classList.remove('on'); document.documentElement.classList.remove('rd-on');
   setTimeout(() => { if (!cur) { D.hidden = true; D.innerHTML = ''; } }, 220);
-  const b = document.querySelector(`.slot[data-id="${id}"]`); if (b) b.focus({ preventScroll: true });
+  const b = document.querySelector(`.slot[data-id="${id}"] .pk`); if (b) b.focus({ preventScroll: true });
 }
 function closeDetail() {
   if (!cur) return;
@@ -249,15 +269,18 @@ function bind() {
     const L = [...$('rtabs').querySelectorAll('[data-tab]')], i = L.indexOf(document.activeElement); if (i < 0) return;
     const n = L[(i + (e.key === 'ArrowRight' ? 1 : -1) + L.length) % L.length]; n.focus(); n.click(); e.preventDefault();
   });
-  $('rack').addEventListener('click', (e) => { const b = e.target.closest('.slot'); if (b) openDetail(b.dataset.id); });
+  $('rack').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-play]'); if (a) { try { sessionStorage.setItem('retro-last', a.dataset.play); } catch (er) {} return; }
+    const b = e.target.closest('.pk'); if (b) openDetail(b.closest('.slot').dataset.id);
+  });
   $('rack').addEventListener('keydown', (e) => {   // arrow keys walk the rack
-    const b = e.target.closest('.slot'); if (!b) return;
+    const p = e.target.closest('.pk'); if (!p) return; const b = p.closest('.slot');
     const pos = rows.map((r) => r.map((g) => g.id)); let ri = pos.findIndex((r) => r.includes(b.dataset.id)), ci = pos[ri].indexOf(b.dataset.id);
     if (e.key === 'ArrowRight') ci++; else if (e.key === 'ArrowLeft') ci--; else if (e.key === 'ArrowDown') ri++; else if (e.key === 'ArrowUp') ri--; else return;
     e.preventDefault(); if (ri < 0 || ri >= pos.length) return;
     if (ci < 0 && ri > 0 && e.key === 'ArrowLeft') { ri--; ci = pos[ri].length - 1; } else if (ci >= pos[ri].length && e.key === 'ArrowRight' && ri < pos.length - 1) { ri++; ci = 0; }
     ci = Math.max(0, Math.min(pos[ri].length - 1, ci));
-    const n = $('rack').querySelector(`.slot[data-id="${pos[ri][ci]}"]`); if (n) n.focus();
+    const n = $('rack').querySelector(`.slot[data-id="${pos[ri][ci]}"] .pk`); if (n) n.focus();
   });
   window.addEventListener('keydown', (e) => {
     if (!cur) return;

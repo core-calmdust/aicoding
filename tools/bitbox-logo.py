@@ -33,6 +33,34 @@ def X(x):
     a = f"M{x} 0H{x+t}L{x+w} {H}H{x+w-t}Z"; b = f"M{x+w-t} 0H{x+w}L{x+t} {H}H{x}Z"
     return [a, b], w
 GAP = 9
+# CONSOLE: the same construction (cap height H, stroke S, round outer corners R, small corners c)
+def C(x):
+    w = 48; R = 16
+    return [rr(x, 0, w, H, (R, c, c, R)) + rev(x + S, S, w - S, H - 2 * S, (4, 0, 0, 4))], w
+def N(x):
+    w = 48; t = S * 1.18
+    return [rr(x, 0, S, H, (c, c, c, c)), rr(x + w - S, 0, S, H, (c, c, c, c)), f"M{x} 0H{x+t}L{x+w} {H}H{x+w-t}Z"], w
+def Sg(x):
+    w = 46; R = 15; m = H / 2
+    up = rr(x, 0, w, m + S / 2, (R, c, 0, 0)) + rev(x + S, S, w - S, m - S / 2 - S, (4, 0, 0, 4))
+    lo = rr(x, m - S / 2, w, H - m + S / 2, (0, 0, R, c)) + rev(x, m + S / 2, w - S, H - m - S / 2 - S, (0, 4, 4, 0))
+    return [up, lo], w
+def L(x):
+    w = 40; return [rr(x, 0, S, H, (c, c, 0, c)) + rr(x, H - S, w, S, (0, c, c, c))], w
+def E(x):
+    w = 42; return [rr(x, 0, S, H, (c, 0, 0, c)), rr(x, 0, w, S, (c, c, c, 0)), rr(x, (H - S) / 2, w - 6, S, (0, c, c, 0)), rr(x, H - S, w, S, (0, c, c, c))], w
+def console_svg():
+    """arcade/retro/images/console-word.svg — CONSOLE in the logo's letters: ice chrome over a cyan-to-violet extrusion"""
+    G = 13; x = 0; paths = []
+    for f in [C, O, N, Sg, O, L, E]:
+        p, w = f(x); paths += p; x += w + G
+    W = x - G; d = "".join(paths)
+    defs = ('<defs>'
+      f'<linearGradient id="kf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{H}"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e4f3ff"/><stop offset=".5" stop-color="#6fd0ff"/><stop offset="1" stop-color="#3a7dff"/></linearGradient>'
+      f'<linearGradient id="ks" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{W}" y2="0"><stop offset="0" stop-color="#22b8e8"/><stop offset="1" stop-color="#7a3cff"/></linearGradient>'
+      '</defs>')
+    body = f'<g transform="translate(1 1)"><path d="{d}" fill="url(#ks)" transform="translate(0 5)"/><path d="{d}" fill="url(#kf)"/></g>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W + 2:.0f} {H + 7}" width="{W + 2:.0f}" height="{H + 7}">{defs}{body}</svg>', W + 2, H + 7
 def word(x0):
     paths = []; x = x0; boxO = None
     for i, f in enumerate([B, I, T, B, O, X]):
@@ -118,4 +146,5 @@ if __name__ == '__main__':
     write('bitbox/logo.svg', s)
     write('images/icons/bitbox.svg', icon_arcade())
     write('images/icons/retro.svg', icon_console())
+    cs, cw, ch = console_svg(); write('arcade/retro/images/console-word.svg', cs); print('console', round(cw), ch)
     print(round(W), Ht)
