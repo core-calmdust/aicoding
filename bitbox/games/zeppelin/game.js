@@ -94,6 +94,17 @@ const JA = {
     ['飛行士が脱出した！', '船で触れて救助しよう。乗組員が増える'],
     ['補給気球を撃って', 'Ｐの箱を取ろう。砲が強くなる'],
   ],
+  // the opening and ending captions (こあ 2026-12-12「OP,EDの字幕は日本語と切り替えられるようにしたい」): same pages as OPENING / ENDING
+  op: [
+    ['嵐の中から黒い艦隊', 'ブラックスコールが現れ、', '空の航路をのみ込んだ。'],
+    ['ドックに残った船は、ただ一隻。', '鋼鉄の飛行船', 'アルバトロス号。'],
+    ['艦長ヴェラ・ヘイル、出航！', '', '全砲門、撃ち方はじめ！'],
+  ],
+  ed: [
+    ['ストームクラウンは炎に包まれ', '雲の海へ沈んでいった。', '空の航路は取り戻された。'],
+    ['夜明けの空を', 'アルバトロス号が帰っていく。', '甲板には乗組員たちの姿。'],
+    ['だが、はるか水平線の向こうで', 'また新たな嵐が', '生まれようとしていた……'],
+  ],
 };
 /* /JA */
 
@@ -1319,7 +1330,10 @@ const G = {
     this.storyPic(pg.sc, t);
     D.rect(0, 160, SW, 80, '0'); D.rect(0, 160, SW, 1, 'n');
     let shown = Math.floor(t * 0.8);
-    pg.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, shown)); shown -= l.length; D.text(s, 160, 176 + i * 14, i === 2 && pg.sc === 'launch' ? 'm' : '7', { a: 'c' }); });
+    if (this.ja()) {   // Japanese captions in the 16×16 dot glyphs, typed out a little slower (a glyph is a whole word's worth)
+      const jl = (S.mode === 'opening' ? JA.op : JA.ed)[Math.min(S.sp, pages.length - 1)]; shown = Math.floor(t * 0.4);
+      jl.forEach((l, i) => { const s = Array.from(l).slice(0, Math.max(0, shown)).join(''); shown -= Array.from(l).length; this.jtext(s, 160 - this.jw(l) / 2, 168 + i * 18, i === 2 && pg.sc === 'launch' ? 'm' : '7'); });
+    } else pg.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, shown)); shown -= l.length; D.text(s, 160, 176 + i * 14, i === 2 && pg.sc === 'launch' ? 'm' : '7', { a: 'c' }); });
     if ((t >> 4) & 1) D.text('A NEXT  START SKIP', 312, 228, '9', { a: 'r', sh: false });
   },
   storyPic(sc, t) {
