@@ -948,6 +948,8 @@ const G = {
     const W = 212, H = 50, sx = 160 - W / 2 + sway, sy = Math.round(54 - (1 - drop) * 120 - up * 140 + (t >= 16 && t < 22 ? 2 : 0));
     if (sy + H + 40 < OY) return;
     const g = D.g; g.save(); g.beginPath(); g.rect(0, OY, SW, SH - OY); g.clip();
+    // Kurobane the bailiff swoops across the treetops after her, behind the sign
+    if (t > 56 && t < 130) { const k = (t - 56) / 74, x = Math.round(330 - k * 380), y = Math.round(sy - 34 + Math.sin(k * Math.PI) * 14); D.spr('tg_fly' + ((t >> 2) & 1), x, y, { s: 2, flip: true }); if (k > 0.15 && k < 0.5) D.text('KAAA!', x + 24, y - 6, 'p', { a: 'c', sh: '1' }); }
     // the vines, with leaves
     for (const vx of [sx + 26, sx + W - 27]) {
       const x0 = vx - sway; for (let y = OY; y < sy + 2; y++) { const x = Math.round(x0 + (vx - x0) * (y - OY) / Math.max(1, sy - OY)); D.rect(x, y, 2, 1, (y >> 2) & 1 ? 'i' : 'h'); if (y % 11 === 0) { D.rect(x + 2, y - 1, 4, 2, 'g'); D.px(x + 5, y - 2, 'h'); } if (y % 11 === 6) { D.rect(x - 4, y, 4, 2, 'h'); D.px(x - 5, y + 1, 'g'); } }
@@ -1038,10 +1040,19 @@ const G = {
       if (S.clearT) { this.namePlank(160 + sway, ny + 13, ny + 28, 'SCORE ' + D.num(S.score, 7), 'D', Math.round(K.swing(t - S.clearT, 28, 20) * 6)); this.sealRound(160 + sway + 80, ny + 24, 15, ['PAID'], K.k(t, S.clearT, S.clearT + 6), 0.2); }
     }
     if (t > 46) this.leaves(t, 10, 3);
+    // Kurobane, beaten again: stamps his feet by the board, then gives up and flaps off, shedding feathers
+    if (t > 70) {
+      const fly = Math.max(0, t - 160), bx = 258 + fly * 2, by = 164 - (fly ? fly * 2 + fly * fly * 0.04 : Math.abs(Math.sin(t / 5)) * 4 | 0);
+      if (by > -50) D.spr(fly ? 'tg_fly' + ((t >> 2) & 1) : 'tg_angry', Math.round(bx), Math.round(by), { s: 2, flip: !fly });
+      if (!fly && (t >> 4) & 1) D.text('GRRR!', 282, 150, 'p', { a: 'c', sh: '1' });
+      if (fly) for (let i = 0; i < 4; i++) { const ft = fly - i * 7; if (ft > 0) D.rect(Math.round(270 + i * 9 + Math.sin(ft / 6 + i) * 6), Math.round(150 + ft * 0.6), 4, 2, i & 1 ? '3' : '4'); }
+    }
     g.restore();
   },
-  // CONTINUE?: the board asks with the seconds in big letters; a bamboo water spout below fills up and clacks over once a
-  // second (the countdown's tick), YES / NO hang from a branch, and Tsukimi hangs from a vine and waits
+  // CONTINUE? (こあ 2026-12-12「幕間は物語に沿った動きのある演出に」): Tsukimi dangles on one vine over the Mochi King's mortar.
+  // Kurobane the bailiff, perched on the branch it is tied to, pecks a strand through every second (the countdown's tick);
+  // the king waits by the mortar with his kine and lifts it high once three seconds are left. The board asks, YES / NO
+  // hang from a branch
   drawContinue() {
     const S = this.S, t = S.t, K = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0, g = D.g;
     K.dim(SW, SH, '1', Math.min(13, t / 1.5), OY, SH);
@@ -1053,21 +1064,14 @@ const G = {
     K.big('CONTINUE?', 160 + sway, sy + 9, { s: 2, fill: ['7', 'D', 'D', 'a', 'a', 'G', 'b'], ol: 'f', sh: 'e', sd: 1, a: 'c' });
     const late = n <= 3, pop = f < 0.1 ? 1 - f / 0.1 : 0;
     K.big(String(n), 160 + sway, sy + 30 - Math.round(pop * 4), { s: 5, fill: late ? ['p', 'p', 'q', 'q', 'q', 'r', 'r'] : ['g', 'g', 'h', 'h', 'h', 'i', 'i'], hi: late ? 't' : 'l', ol: 'k', ol2: late ? 'D' : 'D', sh: '0', sd: 2, a: 'c' });
-    // the bamboo spout (shishi-odoshi): water runs in, the tube tips over at the end of every second
-    g.save(); g.translate(250, 204); g.scale(1.6, 1.6); g.translate(-250, -204);
-    const bx = 250, by = 186, tilt = f < 0.86 ? -0.32 + f * 0.25 : 0.55 - (f - 0.86) * 2;
-    D.rect(bx - 2, by - 2, 4, 26, 'i'); D.rect(bx - 2, by - 2, 1, 26, 'g'); D.rect(bx - 12, by + 22, 30, 4, '9'); D.rect(bx - 12, by + 22, 30, 1, '8');
-    D.rect(bx - 30, by - 20, 16, 3, 'h'); D.rect(bx - 30, by - 20, 16, 1, 'g'); D.rect(bx - 15, by - 20, 2, 3, 'j'); D.rect(bx - 32, by - 24, 3, 10, 'i'); D.rect(bx - 32, by - 24, 1, 10, 'g');   // the spout that feeds it
-    if (f < 0.86) for (let y = by - 17; y < by - 6; y += 2) D.px(bx - 14 + ((y + t) & 1), y, 'x');
-    g.save(); g.translate(bx, by); g.rotate(tilt);
-    D.rect(-22, -4, 34, 7, 'h'); D.rect(-22, -4, 34, 1, 'g'); D.rect(-22, 2, 34, 1, 'i'); D.rect(-12, -4, 1, 7, 'j'); D.rect(-24, -4, 3, 7, 'g'); D.rect(-23, -3, 1, 5, 'j');
-    g.restore();
-    if (f > 0.86 && f < 0.97) for (let i = 0; i < 6; i++) D.px(bx + 18 + i * 2, by + 14 + ((i * 5 + t) % 7), 'x');
-    g.restore();
-    if (f < 0.08 && t > 60) D.text('CLACK!', 262, 150 - Math.round(f * 60), 'D', { a: 'c', sh: 'f' });
-    // Tsukimi hanging from a vine on the left
-    const hx = 46, hsw = Math.sin(t / 22) * 6; this.vine(hx, Math.round(hx + hsw), 150);
-    D.spr((t >> 4) & 1 ? 'py_hang0' : 'py_hang1', Math.round(hx + hsw - 14), 146, { s: 2 });
+    // the story: Kurobane pecks one strand of Tsukimi's vine through every second, the Mochi King waits under her with his kine
+    const peck = f < 0.16 ? f / 0.16 : 0;
+    this.perch(t, n, peck, -1);
+    this.kingMortar(t, late ? 0.62 + Math.sin(t / 5) * 0.06 : 0.3, null, 0);
+    const hx = 44 + Math.sin(t / 22) * 5, quake = late && (t >> 2) & 1 ? 1 : 0;
+    this.dangle(48, 70, Math.round(hx - 20 + quake), 126, (t >> 4) & 1 ? 'py_hang0' : 'py_hang1');
+    if (late) for (let i = 0; i < 2; i++) { const k = ((t + i * 20) % 40) / 40; D.rect(Math.round(hx - 20 - i * 22 + i * 40 + k * (i ? 6 : -6)), Math.round(124 + k * 14), 2, 3, 'x'); }
+    if (n <= 3 && t % 60 < 40) D.text(n <= 1 ? 'EEK!' : '!', Math.round(hx + 14), 112, 'p', { a: 'c', sh: '1' });
     // the branch with YES / NO
     const ry = 128; D.rect(84, ry, 152, 3, 'e'); D.rect(84, ry, 152, 1, 'd'); D.rect(232, ry - 4, 6, 3, 'h'); D.rect(80, ry + 1, 6, 3, 'h');
     [['YES', 128], ['NO', 192]].forEach(([w, x], i) => {
@@ -1075,31 +1079,98 @@ const G = {
       this.namePlank(x, ry + 3, ry + 12 + (on ? 2 : 0), w, on ? 'l' : '8', sw);
       if (on && (t >> 3) & 1) D.text('>', x - 26 + sw, ry + 17, 'l', { sh: 'f' });
     });
-    D.text('CREDIT ' + S.cont, 160, 214, 'g', { a: 'c', sh: 'k' });
+    D.text('CREDIT ' + S.cont, 278, 222, 'g', { a: 'c', sh: 'k' });
     g.restore();
   },
-  // GAME OVER: the board drops in on its vines — then the right vine snaps and the board swings down hanging by one corner;
-  // leaves come down and Tsukimi tumbles away
+  // ---- the story pieces of CONTINUE? / GAME OVER ----
+  // the branch at the top left, the vine's knot on it, and Kurobane perched beside it. strands: what is left of the vine
+  // under his beak (9 → 0); peck 0..1 is one peck; snap >= 0: frames since the vine gave way (a stub swings from the knot)
+  perch(t, strands, peck, snap, away) {
+    const kx = 48, ky = 64;
+    D.rect(-2, ky - 4, 64, 5, '1'); D.rect(-2, ky - 4, 62, 4, 'e'); D.rect(-2, ky - 4, 62, 1, 'd'); D.rect(56, ky - 7, 2, 4, 'e'); D.rect(58, ky - 9, 4, 2, 'h'); D.rect(10, ky, 5, 2, 'h'); D.px(14, ky + 2, 'g');
+    D.rect(kx - 3, ky - 4, 7, 5, 'i'); D.rect(kx - 2, ky - 3, 5, 3, 'h'); D.px(kx - 1, ky - 3, 'g');   // the knot
+    if (snap >= 0) {   // the stub left on the knot, swinging, its frayed end shedding fibres
+      const a = Math.sin(snap / 5) * 0.5 * Math.max(0.2, 1 - snap / 60);
+      for (let i = 0; i < 10; i++) D.rect(Math.round(kx + Math.sin(a) * i), ky + 1 + Math.round(Math.cos(a) * i), 2, 1, (i >> 1) & 1 ? 'i' : 'h');
+      for (let i = 0; i < 3; i++) D.px(Math.round(kx + Math.sin(a) * 10) + i - 1, ky + 11 + (i & 1), 'g');
+    }
+    // the frayed bit under the knot: two strands → one → a few threads
+    else if (strands < 9) for (let y = ky + 1; y < ky + 7; y++) { const thin = strands <= 3 ? (y + (t >> 2)) & 1 : 0; D.rect(kx + (strands <= 6 ? 1 : 0) - thin, y, strands <= 6 ? 1 : 2, 1, strands <= 3 ? 'g' : 'h'); if (strands <= 6 && y % 2) { D.px(kx - 1, y, 'g'); D.px(kx + 3, y + 1, 'g'); } }
+    // Kurobane: leans in and jabs at the knot with his long nose
+    const jab = peck > 0 ? Math.sin(peck * Math.PI) : 0, bx = Math.round(-6 + jab * 8), by = Math.round(ky - 49 + jab * 6);
+    if (!away) D.spr(jab > 0.3 ? 'tg_throw' : snap >= 0 && snap < 50 ? 'tg_angry' : 'tg_idle' + ((t >> 4) & 1), bx, by, { s: 2 });
+    if (peck > 0 && peck < 0.8) { for (let i = 0; i < 4; i++) { const k = peck * 1.2; D.px(kx + 2 + i * 2 + k * (4 + i * 3), ky + 3 - k * (6 - i * 3) + k * k * 10, i & 1 ? 'h' : 'g'); } D.text(strands > 0 ? 'PECK!' : 'SNAP!', kx - 22, ky + 8 - Math.round(peck * 6), strands > 0 ? 'D' : 'p', { a: 'c', sh: '1' }); }
+  },
+  // Tsukimi hanging (at 2x) from a vine that runs down from (x0, y0) to her paws
+  dangle(x0, y0, px, py, spr) {
+    const hx = px + 16;
+    for (let y = y0; y < py + 6; y++) { const x = Math.round(x0 + (hx - x0) * (y - y0) / Math.max(1, py + 6 - y0)); D.rect(x, y, 2, 1, (y >> 2) & 1 ? 'i' : 'h'); if (y % 13 === 0) { D.rect(x + 2, y - 1, 4, 2, 'g'); D.px(x + 5, y - 2, 'h'); } }
+    D.spr(spr, px, py, { s: 2 });
+  },
+  // the Mochi King by his mortar at the bottom left, the kine in his paws at angle ang (0 = upright, -1.62 = on the mortar);
+  // mochi: what is in the mortar (null = a lump of mochi, else a function that draws it); laugh: he shakes with it
+  kingMortar(t, ang, mochi, laugh) {
+    const ux = 18, uy = 204, kx = 70, ky = 168 + (laugh ? Math.round(Math.abs(Math.sin(t / 3)) * -3) : (t >> 4) & 1);
+    D.spr('king' + (laugh ? (t >> 2) & 1 : (t >> 4) & 1), kx, ky, { s: 2, flip: true });
+    if (mochi) mochi(); else D.spr('usu_mochi', ux + 6, uy - 8, { s: 2 });
+    D.spr('usu', ux, uy, { s: 2 });
+    const g = D.g, px = 81, py = 188, L = 30;
+    g.save(); g.translate(px, py); g.rotate(ang);
+    D.rect(-1, -L, 3, L + 6, '1'); D.rect(0, -L, 1, L + 6, 'c'); D.spr('kine', -10, -L - 9);
+    g.restore();
+    D.spr('paw', px - 5, py - 3); D.spr('paw', px - 3, py + 3);
+  },
+  // GAME OVER (the punch line of CONTINUE?): Kurobane's last peck snaps the vine, Tsukimi drops straight into the mortar, and the
+  // king pounds her — PETTAN! TATAN! PETTAN! — into a rabbit-eared mochi. Kurobane slaps the contract down with an UNPAID seal,
+  // the GAME OVER board drops in on its vines
   drawOver() {
     const S = this.S, t = S.t, K = BBCard, g = D.g;
-    K.dim(SW, SH, '1', Math.min(12, t / 2.5), OY, SH);
-    g.save(); g.beginPath(); g.rect(0, OY, SW, SH - OY); g.clip();
-    const W = 200, H = 46, sx = 160 - W / 2, drop = K.out(K.k(t, 4, 20)), sy = Math.round(60 - (1 - drop) * 120), snap = 64;
-    const ax = sx + 26, ay = sy + 2;   // the left vine's knot: the board hangs from it once the right vine has gone
-    this.vine(ax, ax, ay);
-    let ang = 0;
-    if (t >= snap) { const k = K.k(t, snap, snap + 22); ang = K.bounce(k) * 0.42 + (k >= 1 ? K.swing(t - snap - 22, 46, 70) * 0.05 : 0); }
-    else { const bx2 = sx + W - 27; this.vine(bx2, bx2 + (t > snap - 10 ? ((t & 1) ? 1 : -1) : 0), ay); }
-    if (t >= snap && t < snap + 30) { const k = (t - snap) / 30, bx2 = sx + W - 27; for (let yy = OY; yy < ay - 30 * k - 10; yy++) D.rect(bx2, yy, 2, 1, (yy >> 2) & 1 ? 'i' : 'h'); for (let i = 0; i < 6; i++) D.px(bx2 + (i - 3) * k * 8, ay - 14 + k * k * 30 + i, 'g'); }
-    g.save(); g.translate(ax + 1, ay); g.rotate(ang); g.translate(-ax - 1, -ay);
-    this.plankBoard(sx, sy, W, H, 1);
-    K.big('GAME OVER', 160, sy + 15, { s: 2, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', sh: 'e', sd: 2, a: 'c' });
-    g.restore();
-    if (t > snap) this.leaves(t - snap, Math.min(14, (t - snap) >> 2), 5);
-    // Tsukimi, who was sitting on the board, tumbles off
-    if (t > 20) { if (t < snap + 4) D.spr('py_stand', sx + W - 50, sy - 15); else { const k = t - snap - 4, x = sx + W - 50 + k * 0.6, y = sy - 15 - 10 * Math.sin(Math.min(k, 20) / 20 * Math.PI) + Math.max(0, k - 20) ** 2 * 0.08; if (y < SH) D.spr('py_ouch', x, y, { rot: k * 0.15 }); } }
-    if (t > 110) D.text('THE JUNGLE WINS THIS TIME...', 160, 196, (t >> 5) & 1 ? 'E' : '8', { a: 'c', sh: '1' });
-    if (S.score > 0 && t > 110) D.text('SCORE ' + D.num(S.score), 160, 212, '7', { a: 'c', sh: '1' });
+    K.dim(SW, SH, '1', Math.min(13, 6 + t / 2), OY, SH);
+    // the pounding: wind up, then three blows 24 frames apart
+    const HIT = [42, 66, 90], down = -1.62;
+    let ang = 0.3 + K.k(t, 24, 38) * 0.5, hits = 0, shake = 0;
+    for (const h of HIT) {
+      if (t >= h - 6 && t < h + 18) { const p = t - (h - 6); ang = p < 6 ? 0.8 + (down - 0.8) * K.inn(p / 6) : p < 9 ? down : down + (0.8 - down) * K.out(K.k(p, 9, 18)); }
+      if (t >= h) hits++;
+      if (t >= h && t < h + 5) shake = (t & 1) ? 2 : -2;
+    }
+    if (t >= HIT[2] + 18) ang = 0.8 - K.out(K.k(t, HIT[2] + 18, HIT[2] + 34)) * 0.5;
+    g.save(); g.beginPath(); g.rect(0, OY, SW, SH - OY); g.clip(); g.translate(0, shake);
+    const snap = 6, peck = t < 10 ? t / 10 : 0;
+    this.perch(t, 0, peck, t >= snap ? t - snap : -1, t >= 100);
+    // Tsukimi drops into the mortar, the cut vine falling with her
+    const x0 = 24, fall = Math.max(0, t - snap), py = Math.min(184, 126 + 0.35 * fall * fall), land = 126 + 0.35 * fall * fall >= 184;
+    const flat = () => {
+      if (!hits) { D.spr('py_ouch', x0 + 2, py + (land ? Math.round(Math.sin(t) * 1) : 0), { s: 2, rot: land ? 0 : fall * 0.12 }); if (land) D.spr('stars', x0 + 12, 172 - ((t >> 3) & 1)); return; }
+      // pounded flat: a mochi with two rabbit ears poking out, flopping lower after each blow, stars circling
+      const ux = 22, uy = 198, ear = [16, 12, 8][Math.min(2, hits - 1)], fl = Math.round(Math.sin(t / 4) * 1);
+      for (const [ex, lean] of [[ux + 12, -1], [ux + 28, 1]]) for (let i = 0; i < ear; i++) { const xx = ex + Math.round(lean * i * (hits > 1 ? 0.7 : 0.3)) + (i > ear - 4 ? fl * lean : 0), top = i === ear - 1; D.rect(xx - 1, uy - i, 6, 1, '1'); if (!top) { D.rect(xx, uy - i, 4, 1, '7'); if (i > 1 && i < ear - 2) D.rect(xx + 1, uy - i, 2, 1, 's'); } }
+      // the slab: a rabbit pounded flat, dizzy eyes and a pink nose
+      D.rect(ux + 1, uy - 1, 42, 8, '1'); D.rect(ux, uy + 1, 44, 5, '1'); D.rect(ux + 2, uy, 40, 6, '7'); D.rect(ux + 1, uy + 2, 42, 3, '7'); D.rect(ux + 3, uy, 36, 1, 'D');
+      for (const ex of [ux + 14, ux + 26]) { D.px(ex, uy + 1, '1'); D.px(ex + 2, uy + 1, '1'); D.px(ex + 1, uy + 2, '1'); D.px(ex, uy + 3, '1'); D.px(ex + 2, uy + 3, '1'); }
+      D.rect(ux + 20, uy + 3, 3, 1, 's'); D.rect(ux + 9, uy + 3, 2, 1, 's'); D.rect(ux + 32, uy + 3, 2, 1, 's');
+      const a = t / 6; for (let i = 0; i < 3; i++) D.spr('stars', ux + 18 + Math.round(Math.cos(a + i * 2.1) * 18), uy - 22 + Math.round(Math.sin(a + i * 2.1) * 4));
+    };
+    if (!land) { const hx = x0 + 18; for (let y = Math.max(OY, Math.round(py - 30)); y < py + 6; y++) D.rect(hx + Math.round(Math.sin(y / 6) * 2), y, 2, 1, (y >> 2) & 1 ? 'i' : 'h'); D.spr('py_ouch', x0, py, { s: 2, rot: fall * 0.12 }); }
+    this.kingMortar(t, ang, land ? flat : null, t >= HIT[2] + 20);
+    if (land && t < HIT[0]) D.text('PLOP!', 42, 160 - Math.round(K.out(K.k(t, 26, 40)) * 6), 'D', { a: 'c', sh: '1' });
+    HIT.forEach((h, i) => { if (t >= h && t < h + 30) { const k = (t - h) / 30; D.text(['PETTAN!', 'TATAN!', 'PETTAN!'][i], 64 + i * 6, Math.round(150 - k * 16), i === 1 ? 'm' : 'D', { a: 'c', s: k < 0.15 ? 2 : 1, sh: '1' }); for (let j = 0; j < 6; j++) { const a = j * 1.05 + i, r = 8 + k * 26; if (k < 0.6) D.px(42 + Math.cos(a) * r, 196 + Math.sin(a) * r * 0.5, j & 1 ? '7' : 'E'); } } });
+    if (t >= HIT[2] + 24 && t < HIT[2] + 90) D.text((t >> 3) & 1 ? 'MOCHI-MOCHI!' : 'HO HO HO!', 186, 190, 'p', { a: 'c', sh: '1' });
+    // Kurobane glides down with the contract and slaps it on the ground; the king's seal comes down on it
+    if (t >= 100) {
+      const k = K.inn(K.k(t, 100, 128)), cx = Math.round(-6 + k * 250), cy = Math.round(16 + k * 162 - Math.sin(k * Math.PI) * 40);
+      if (t < 128) { D.spr('contract', cx + 6, cy + 30); D.spr('tg_fly' + ((t >> 2) & 1), cx + 6, cy - 14, { s: 2 }); }
+      else {
+        const up = t - 128; D.spr('contract', 250, 186);
+        if (up < 40) D.spr('tg_fly' + ((t >> 2) & 1), 256 + up * 2, 170 - up * 4 - 30, { s: 2 });
+        if (t > 134) this.sealRound(282, 206, 16, ['DEBT'], K.k(t, 134, 140), -0.25);
+      }
+    }
+    // the board drops in on its vines
+    const W = 200, H = 46, sway = t >= 76 ? Math.round(K.swing(t - 76, 34, 26) * 5) : 0, sx = 160 - W / 2 + sway + 20, sy = Math.round(58 - (1 - K.out(K.k(t, 60, 76))) * 130);
+    if (t > 56) { for (const vx of [sx + 26, sx + W - 27]) this.vine(vx - sway, vx, sy + 2); this.plankBoard(sx, sy, W, H, 1); K.big('GAME OVER', sx + W / 2, sy + 15, { s: 2, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', sh: 'e', sd: 2, a: 'c' }); }
+    if (t > 150) D.text('POUNDED INTO MOCHI...', 180, 116, (t >> 5) & 1 ? 'E' : '8', { a: 'c', sh: '1' });
+    if (S.score > 0 && t > 150) D.text('SCORE ' + D.num(S.score), 180, 130, '7', { a: 'c', sh: '1' });
     g.restore();
   },
   // THE END: a night jungle under the full moon, fireflies; THE END on the board, Tsukimi swinging across on a vine
@@ -1116,6 +1187,12 @@ const G = {
     const a = Math.sin(t / 34) * 0.7, px = 70 + Math.sin(a) * 100, py = -10 + Math.cos(a) * 100;
     for (let i = 0; i < 40; i++) { const u = i / 40; D.rect(70 + (px - 70) * u, -10 + (py + 10) * u, 2, 3, i & 1 ? 'h' : 'i'); }
     D.spr((t >> 4) & 1 ? 'py_hang0' : 'py_hang1', px - 7, py - 2);
+    // on the moon, in silhouette (the moon rabbit's place, taken over): Kurobane pounds the king, a lump of mochi in the mortar
+    { const ph = t % 48, ang = ph < 8 ? 0.7 - K.inn(ph / 8) * 2.3 : ph < 12 ? -1.6 : -1.6 + K.out(K.k(ph, 12, 48)) * 2.3, ux = 212, uy = 76;
+      g.save(); g.translate(ux + 12, uy + 2); g.scale(1, ph >= 8 && ph < 14 ? 0.7 : 1); D.spr('king' + ((t >> 4) & 1), -12, -14, { s: 0.75, tint: '3' }); g.restore();
+      D.spr('usu', ux, uy, { tint: '3' }); D.spr('tg_idle0', 238, 54, { flip: true, tint: '3' });
+      g.save(); g.translate(244, 68); g.rotate(ang); D.rect(-1, -18, 2, 20, '3'); D.rect(-7, -24, 14, 7, '3'); g.restore();
+      if (ph >= 8 && ph < 26) D.text(((t / 48) | 0) & 1 ? 'TATAN!' : 'PETTAN!', 196, 30 - ((ph - 8) >> 2), 'E', { a: 'c', sh: '2' }); }
     // the board
     const drop = K.out(K.k(t, 10, 26)), sway = t >= 26 ? Math.round(K.swing(t - 26, 34, 26) * 5) : 0, W = 176, H = 46, sx = 160 - W / 2 + sway, sy = Math.round(118 - (1 - drop) * 140);
     for (const vx of [sx + 24, sx + W - 25]) { const x0 = vx - sway; for (let yy = 0; yy < sy + 2; yy++) { const xx = Math.round(x0 + (vx - x0) * yy / Math.max(1, sy)); D.rect(xx, yy, 2, 1, (yy >> 2) & 1 ? 'i' : 'h'); if (yy % 11 === 0) D.rect(xx + 2, yy - 1, 4, 2, 'g'); if (yy % 11 === 6) D.rect(xx - 4, yy, 4, 2, 'h'); } }
