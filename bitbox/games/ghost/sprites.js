@@ -145,6 +145,9 @@ put('lumi_cheer', `
 .......1qqq11qqq1...
 .......1DDD11DDD1...
 ........111..111....`);
+// the same blink in the air and standing: rows 7-9 of the face with the eyes shut
+{ const shut = ['1dGGGGGGGGGd1', '1dGGGGGGGGGd1', '1dG11GGG11Gd1'];
+  for (const n of ['lumi_jump', 'lumi_full']) S[n + '_blink'] = S[n].map((r, y) => y >= 7 && y <= 9 ? r.slice(0, 7) + shut[y - 7] : r); }
 put('life', `
 .111111.
 1nn7mnn1
