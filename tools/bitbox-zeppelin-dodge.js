@@ -1,0 +1,100 @@
+// IRON ZEPPELIN: can the bosses be beaten by dodging? (claude/bitbox-zeppelin-spec.md §9)
+// Runs the real game in a headless Chromium (Playwright) with two autopilots and prints, for each boss, the time to kill
+// it and the damage the ship took during the fight (the hull is kept topped up so the run goes on):
+//   dodge — aims the turrets at the open weak point (like the second stick), steers by simulating 9×9 two-step inputs
+//           36 frames ahead against every enemy bullet, small plane, the boss's hull and the lightning, commits to its
+//           choice for 6 frames, and fires the broadside at a weak point in reach (or when nowhere is safe)
+//   aim   — the same aim, but it only lines up with the weak point and takes what comes
+// The dodge autopilot should take little damage and kill each boss in about 30–60 s; the aim one should take several
+// hulls' worth (dodging is the game).  --road measures the stage before the boss instead (from its start to the boss).
+//   node tools/bitbox-zeppelin-dodge.js [stage 1-5 ...] [--road] [--aim-only|--dodge-only]
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..');
+const args = process.argv.slice(2), road = args.includes('--road');
+const stages = args.filter(a => /^\d$/.test(a)).map(a => +a - 1);
+const modes = args.includes('--aim-only') ? ['aim'] : args.includes('--dodge-only') ? ['dodge'] : ['dodge', 'aim'];
+
+const BOT = function (mode) {
+  const G = ZepGame, H = G._h, SW = H.SW, PH = H.PH;
+  const ACC = 0.15, VMAX = 1.75, DRAG = 0.86, T = 36, T1 = 6;   // as stepPlayer
+  const DIRS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const st = { lastCam: null, lastF: 0, dir: [0, 0], K: {} };
+  const sim = (P, d1, d2, slow) => { let { x, y, vx, vy } = P; const out = [];
+    for (let t = 0; t < T; t++) { const [ix, iy] = t < T1 ? d1 : d2, mx = VMAX * (slow ? 0.55 : 1) * (ix && iy ? 0.7071 : 1);
+      vx = ix ? Math.max(-mx, Math.min(mx, vx + ix * ACC)) : vx * DRAG; vy = iy ? Math.max(-mx, Math.min(mx, vy + iy * ACC)) : vy * DRAG;
+      x = Math.max(36, Math.min(SW - 32, x + vx)); y = Math.max(15, Math.min(PH - 20, y + vy)); out.push([x, y]); }
+    return out; };
+  const target = () => { const S = G.S, P = S.P, B = S.boss, px = S.cam + P.x;
+    if (B && B.st === 'fight') return B.parts.filter(q => G.vuln(q)).sort((a, b) => Math.hypot(a.x - px, a.y - P.y) - Math.hypot(b.x - px, b.y - P.y))[0] || null;
+    let best = null, bd = 1e9; for (const e of S.en) { if (e.dead || e.x < S.cam || e.x > S.cam + SW) continue; const d = Math.hypot(e.x - px, e.y - P.y); if (d < bd) { bd = d; best = e; } }
+    return best; };
+  const aim = tg => { const S = G.S, P = S.P; if (tg) P.aimT = Math.atan2(tg.y - P.y, tg.x - (S.cam + P.x)); };
+  function think() {
+    const S = G.S, P = S.P, B = S.boss, tg = target(); aim(tg);
+    const dc = st.lastCam == null ? 0.5 : (S.cam - st.lastCam) / Math.max(1, S.frame - st.lastF); st.lastCam = S.cam; st.lastF = S.frame;
+    const k = {};
+    if (mode === 'aim') { if (tg && Math.abs(tg.y - P.y) > 30) k[tg.y > P.y ? 'd' : 'u'] = 1; return k; }
+    const bul = S.eb.filter(b => Math.abs(b.x - S.cam - P.x) < 160 && Math.abs(b.y - P.y) < 120);
+    const ens = S.en.filter(e => !e.dead && e.k !== 'corv' && e.k !== 'carr' && e.k !== 'flak' && Math.abs(e.x - S.cam - P.x) < 140);
+    const body = B && B.st === 'fight' ? [...(B.body || []), ...B.parts.filter(p => !p.dead)] : [];
+    const sx = P.x, sy = P.y, sc = S.cam, ty = tg ? Math.max(30, Math.min(PH - 35, tg.y)) : PH / 2;
+    let best = null, bc = 1e18;
+    for (const d1 of DIRS) for (const d2 of DIRS) {
+      const path = sim({ x: sx, y: sy, vx: P.vx, vy: P.vy }, d1, d2, S.st.eng.broken); let cost = 0;
+      for (let t = 0; t < T; t++) {
+        const [x, y] = path[t], cam = sc + dc * (t + 1), w = (T - t) * (T - t); P.x = x; P.y = y; S.cam = cam;
+        for (const b of bul) {
+          const bx = b.x + b.vx * (t + 1), by = b.y + b.vy * (t + 1) + (b.g ? b.g * (t + 1) * (t + 2) / 2 : 0);
+          if (b.k === 'flak' && b.fuse != null && b.t + t + 1 >= b.fuse) continue;
+          const dx = bx - cam - x, dy = by - y; if (dx < -34 || dx > 34 || dy < -16 || dy > 26) continue;
+          if ([[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([ox, oy]) => G.hitsShip(bx + ox, by + oy))) { cost += 60 * w * (b.k === 'big' || b.k === 'bomb' ? 3 : 1); break; }
+        }
+        for (const bo of S.bolts || []) { const tt = bo.t + t + 1; if (tt >= 68 && tt < 86 && Math.abs(x - bo.sx) < 30) cost += 60 * w; }
+        for (const e of ens) if (Math.abs(e.x + (e.vx || 0) * (t + 1) - cam - x) < 34 && Math.abs(e.y + (e.vy || 0) * (t + 1) - y) < 18) cost += 40 * w;
+        for (const q of body) { const d = Math.hypot(q.x - cam - x, q.y - y) - (q.r || 10); if (d < 30) cost += 20 * w * (30 - d) / 30; }
+      }
+      const [fx, fy] = path[T - 1];
+      cost += Math.abs(fx - 90) * 0.6 + Math.abs(fy - ty) * 0.25 + (fy < 26 || fy > PH - 30 ? 40 : 0) - (d1[0] === st.dir[0] && d1[1] === st.dir[1] ? 3 : 0);
+      if (cost < bc) { bc = cost; best = d1; }
+    }
+    P.x = sx; P.y = sy; S.cam = sc; st.dir = best;
+    if (best[0]) k[best[0] > 0 ? 'r' : 'l'] = 1; if (best[1]) k[best[1] > 0 ? 'd' : 'u'] = 1;
+    if (S.bs >= 1 && !S.bside && ((tg && B && B.st === 'fight' && Math.hypot(tg.x - S.cam - P.x, tg.y - P.y) < 140) || bc > 60 * T * T * 3)) k.a = 1;
+    return k;
+  }
+  return f => { if (f % T1 === 0 || mode === 'aim') st.K = think(); else { aim(target()); st.K = Object.assign({}, st.K, { a: 0 }); } return st.K; };
+};
+
+const RUN = ([stage, mode, road, botSrc]) => {
+  const G = ZepGame, IN = BB.IN; window.__stop = true;
+  G.newGame('normal'); G.S.stage = stage; G.loadStage(true); G.S.mode = 'play';
+  if (!road) { G.S.cam = G.def().len - 340; G.S.si = G.def().spawn.length; }
+  const bot = eval('(' + botSrc + ')')(mode);
+  let dmg = 0, hits = 0, f0 = 0, f = 0, res = 'timeout';
+  const od = G.damage.bind(G);
+  G.damage = function (n, x, y) { const S = G.S, live = road ? !S.boss : S.boss && S.boss.st === 'fight'; if (live && S.P.inv <= 0 && S.mode === 'play') { dmg += S.P.hitT > 0 ? Math.ceil(n / 2) : n; hits++; } od(n, x, y); };
+  for (; f < (road ? 14000 : 7200); f++) {
+    const K = bot(f); for (const k of ['u', 'd', 'l', 'r', 'a']) { if (K[k]) { if (!IN.held[k]) IN.press[k] = true; IN.held[k] = 8; } else IN.held[k] = 0; }
+    const S = G.S; S.hull = Math.max(S.hull, 60); S.lives = Math.max(S.lives, 3);
+    G.step(); IN.endStep();
+    const B = G.S.boss; if (road && B) { res = 'boss'; break; }
+    if (B && B.st === 'fight' && !f0) f0 = f; if (B && B.st === 'die') { res = 'kill'; break; }
+  }
+  return { res, sec: +((f - f0) / 60).toFixed(1), dmg, hits };
+};
+
+(async () => {
+  const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!p.startsWith(ROOT)) { r.writeHead(403); return r.end(); }
+    fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' }[path.extname(p)] || 'application/octet-stream' }); r.end(d); }); });
+  await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/bitbox/index.html?g=zeppelin`;
+  const browser = await chromium.launch(); const jobs = [];
+  for (const s of stages.length ? stages : [0, 1, 2, 3, 4]) for (const m of modes) jobs.push((async () => {
+    const p = await browser.newPage(); p.on('pageerror', e => console.log('page error', e.message));
+    await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.ZepGame && ZepGame.startBoss && ZepGame.cab, null, { timeout: 20000 });
+    const r = await p.evaluate(RUN, [s, m, road, BOT.toString()]); await p.close();
+    return `${road ? 'stage' : 'boss'} ${s + 1}  ${m.padEnd(5)}  ${r.res.padEnd(7)} ${String(r.sec).padStart(6)} s   damage ${String(r.dmg).padStart(5)} (${r.hits} hits)`;
+  })());
+  for (const line of await Promise.all(jobs)) console.log(line);
+  await browser.close(); srv.close();
+})();

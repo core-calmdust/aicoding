@@ -13,7 +13,7 @@ const RECKEY = 'zeppelin';
 
 /* ---------------- tuning ---------------- */
 const SCROLL = 0.5;
-const ACC = 0.1, VMAX = 1.25, DRAG = 0.9, ANCHOR = 0.8;       // the ship: heavy, but it answers
+const ACC = 0.15, VMAX = 1.75, DRAG = 0.86, ANCHOR = 0.8;     // the ship: heavy, but quick enough to slip between shots (was 0.1 / 1.25 / 0.9)
 const TURN = 0.09;                                             // turret turn, radians a frame (half a turn ≈ 0.6 s)
 const GUN_T = 10, SHELL_V = 5.5;                               // each turret fires every 10 frames (the two alternate)
 const HULL_MAX = 100, CREW_MAX = 6, CREW_START = 4;
@@ -21,6 +21,8 @@ const BS_T = 8 * 60;                                           // broadside gaug
 const FIX_T = 210;                                             // a repair: 3.5 s (a little less with crew to spare)
 // こあ 2026-12-12「5機以上残して初見で全クリできた、耐久性が高すぎるのもあるかも」: an arcade first run should not see the end —
 // hits cost about 40% more, the crew patches the hull at a third of the old speed, pickups mend less, extends come later
+// the wait between enemy shots on the way, by stage (bigger = slower). こあ 2026-12-12「道中はそこまで難しくないので、もう少しハードル上げても」: was 1.45 1.2 1.05 1 0.95
+const STAGE_FIRE = [1.05, 0.95, 0.85, 0.8, 0.75];
 const DMG = { ebul: 6, ebulB: 7, shard: 4, bomb: 14, flak: 8, ram: 7, bolt: 16, big: 12 };
 
 /* ---------------- pixel helpers (palette fills only) ---------------- */
@@ -33,18 +35,20 @@ const hsh = SC.hsh;
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
 /* ---------------- the ALBATROSS: geometry (relative to its centre) ---------------- */
-const ENV_RX = 40, ENV_RY = 13;
-const STN = { up: { x: 3, y: -14, r: 11 }, lo: { x: 1, y: 23, r: 10 }, eng: { x: -33, y: 11, r: 11 } };
-const GUN = { up: { x: 3, y: -15 }, lo: { x: 1, y: 24 } };
-const HATCH = { x: -4, y: 15 };
+// こあ 2026-12-12「今の弾幕密度で今の自機サイズだと弾の回避がほぼ無理」: the ship was drawn about 0.7 times smaller (66×36 with
+// fins and turrets, was 92×50), and the part that takes hits is its core — the gasbag inside its outline and the gondola,
+// not the fins, the rigging or the gun barrels — so a bullet that grazes the edge goes by, as in a dodging shooter
+const ENV_RX = 28, ENV_RY = 9;
+const STN = { up: { x: 2, y: -10, r: 8 }, lo: { x: 1, y: 16, r: 7 }, eng: { x: -22, y: 8, r: 8 } };
+const GUN = { up: { x: 2, y: -10 }, lo: { x: 1, y: 17 } };
+const HATCH = { x: -3, y: 11 };
 // the routes a crewman takes from the gondola hatch to each station
-const ROUTE = { up: [[-4, 15], [-8, 8], [-6, -2], [-2, -10], [2, -15]], lo: [[-4, 15], [-2, 20], [1, 21]], eng: [[-4, 15], [-14, 14], [-24, 12], [-31, 11]] };
+const ROUTE = { up: [[-3, 11], [-6, 6], [-4, -1], [-1, -7], [1, -10]], lo: [[-3, 11], [-1, 14], [1, 15]], eng: [[-3, 11], [-10, 10], [-16, 9], [-21, 8]] };
 const envHalfW = dy => ENV_RX * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(dy) / (ENV_RY + 0.5), 2.4)), 1 / 2.4);
 function inShip(dx, dy) {
-  if (Math.abs(dy) <= ENV_RY && Math.abs(dx) <= envHalfW(dy)) return true;               // the envelope
-  if (dx > -19 && dx < 17 && dy > 11 && dy < 22) return true;                             // the gondola
-  if (dx > -46 && dx < -36 && Math.abs(dy) < 15) return true;                              // the fins
-  return Math.hypot(dx - STN.lo.x, dy - STN.lo.y) < 5 || Math.hypot(dx + 31, dy - 12) < 5;   // lower turret, engine pod
+  if (Math.abs(dy) <= ENV_RY - 2 && Math.abs(dx) <= envHalfW(dy) - 3) return true;       // the gasbag, inside its outline
+  if (dx > -11 && dx < 10 && dy > 8 && dy < 14) return true;                              // the gondola
+  return Math.hypot(dx - STN.lo.x, dy - STN.lo.y) < 3 || Math.hypot(dx + 22, dy - 8) < 3;   // lower turret, engine pod
 }
 
 /* ---------------- texts ---------------- */
@@ -135,7 +139,7 @@ function readTwin(P) {
 const G = {
   id: RECKEY, name: 'IRON ZEPPELIN', screen: 'yoko', w: SW, h: SH, color: '#f29b1d',
   S: null, music: window.ZepMusic, shipC: null,
-  _h: { ell, disc, ring, line, clamp, hsh, angDiff, SW, PH, SCROLL },
+  _h: { ell, disc, ring, line, clamp, hsh, angDiff, SW, PH, SCROLL, STAGE_FIRE },
 
   /* ---------------- app.js contract ---------------- */
   boot() { this.S = this.attractState(); },
@@ -185,7 +189,7 @@ const G = {
     if (!S.tut) { Chip.stop(); Chip.play('start'); }
   },
   bulletV() { const S = this.S; return (S.gm === 'easy' ? 0.75 : 1) * (1 + 0.15 * (S.round - 1)) * (S.gm === 'arcade' ? 1.1 : 1); },
-  fireMul() { const S = this.S; return (S.gm === 'easy' ? 1.6 : (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * (S.round - 1))) * [1.45, 1.2, 1.05, 1, 0.95][S.stage] * (S.spot > 0 ? 0.5 : 1); },   // a longer wait between shots early on
+  fireMul() { const S = this.S; return (S.gm === 'easy' ? 1.6 : (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * (S.round - 1))) * STAGE_FIRE[S.stage] * (S.spot > 0 ? 0.5 : 1); },   // a longer wait between shots early on
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
     if (S.score >= S.nextLife) { S.lives++; S.nextLife += 100000; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
@@ -255,8 +259,8 @@ const G = {
     }
     if (P.aimT != null) { const d = angDiff(P.aim, P.aimT); P.aim += clamp(d, -turn, turn); if (Math.abs(d) < 0.001) P.aim = P.aimT; }
     if (Math.abs(P.vx) < 0.02) P.vx = 0; if (Math.abs(P.vy) < 0.02) P.vy = 0;
-    P.x = clamp(P.x + P.vx, 48, SW - 44); P.y = clamp(P.y + P.vy, 18, PH - 28);
-    if (P.x === 48 || P.x === SW - 44) P.vx = 0; if (P.y === 18 || P.y === PH - 28) P.vy = 0;
+    P.x = clamp(P.x + P.vx, 36, SW - 32); P.y = clamp(P.y + P.vy, 15, PH - 20);
+    if (P.x === 36 || P.x === SW - 32) P.vx = 0; if (P.y === 15 || P.y === PH - 20) P.vy = 0;
     P.prop = (P.prop + (st.eng.broken ? 0 : 1 + Math.abs(P.vx) * 0.5)) % 8;
     // the broadside
     const click = TWIN.click; TWIN.click = 0;
@@ -274,7 +278,7 @@ const G = {
   },
   fire(which) {
     const S = this.S, P = S.P; if (S.st[which].broken) return;
-    const g = GUN[which], a = P.aim, ox = S.cam + P.x + g.x + Math.cos(a) * 10, oy = P.y + g.y + Math.sin(a) * 10;
+    const g = GUN[which], a = P.aim, ox = S.cam + P.x + g.x + Math.cos(a) * 8, oy = P.y + g.y + Math.sin(a) * 8;
     const put = (da, off) => { const aa = a + da; S.shots.push({ x: ox - Math.sin(a) * off, y: oy + Math.cos(a) * off, vx: Math.cos(aa) * SHELL_V + SCROLL, vy: Math.sin(aa) * SHELL_V, t: 0 }); };
     if (S.power >= 3) { put(0, 0); put(-0.13, 0); put(0.13, 0); }
     else if (S.power === 2) { put(0, -2); put(0, 2); }
@@ -316,7 +320,7 @@ const G = {
     const S = this.S, P = S.P, a = P.aim;
     S.bs = 0; S.bside = { t: 0, n: 0 }; S.shake = 8; S.flash = 2;
     // the gun ports along the gondola and the envelope, fired in a ripple
-    const ports = [[-14, 16], [-8, 16], [-2, 16], [4, 16], [10, 16], [-26, 4], [-16, 6], [-6, 7], [6, 7], [16, 6], [26, 4], [-20, -6], [0, -9], [20, -6]];
+    const ports = [[-10, 12], [-5, 12], [0, 12], [4, 12], [8, 12], [-18, 3], [-11, 4], [-4, 5], [4, 5], [11, 4], [18, 3], [-14, -4], [0, -6], [14, -4]];
     ports.forEach(([ox, oy], i) => {
       const k = i / (ports.length - 1), aa = a + (k - 0.5) * 1.7 + Math.sin(i * 2.3) * 0.05, v = 5.2 + (i % 3) * 0.4;
       S.hv.push({ ox, oy, a: aa, x: 0, y: 0, vx: Math.cos(aa) * v + SCROLL, vy: Math.sin(aa) * v, t: 0, life: 22 + (i % 4) * 3, wait: 1 + i * 2 });
@@ -346,6 +350,8 @@ const G = {
   /* ---- what hits the ship ---- */
   touches(e) { const S = this.S, P = S.P, ty = E[e.k], dx = e.x - (S.cam + P.x), dy = e.y - P.y; return inShip(dx, dy) || inShip(dx - ty.hw * 0.6, dy) || inShip(dx + ty.hw * 0.6, dy) || inShip(dx, dy - ty.hh * 0.6) || inShip(dx, dy + ty.hh * 0.6); },
   hitsShip(x, y) { const S = this.S, P = S.P; return inShip(x - (S.cam + P.x), y - P.y); },
+  // crates and airmen are caught by the whole drawn ship and a little more: only the bullets need the small core
+  nearShip(x, y) { const S = this.S, P = S.P, dx = x - (S.cam + P.x), dy = y - P.y; return (Math.abs(dy) <= ENV_RY + 4 && Math.abs(dx) <= envHalfW(Math.min(Math.abs(dy), ENV_RY)) + 5) || (dx > -16 && dx < 15 && dy > 4 && dy < 22); },
   // damage at a point of the ship: the hull, and the station the point is on
   damage(n, wx, wy) {
     const S = this.S, P = S.P; if (P.inv > 0 || S.mode !== 'play') return;
@@ -550,7 +556,7 @@ const G = {
     const S = this.S, P = S.P;
     for (const it of S.items) {
       it.t++; it.y += 0.35; it.x += SCROLL + Math.sin(it.t / 20) * 0.3;
-      if (play && (this.hitsShip(it.x, it.y) || this.hitsShip(it.x, it.y - 8))) {
+      if (play && (this.nearShip(it.x, it.y) || this.nearShip(it.x, it.y - 8))) {
         it.dead = 1;
         if (it.k === 'R') { S.hull = Math.min(HULL_MAX, S.hull + 20); Chip.sfx('repair'); S.pops.push({ x: it.x, y: it.y - 12, t: 60, n: 'REPAIR +20', c: 'C' }); }
         else if (S.power < 3) { S.power++; Chip.sfx('power'); S.pops.push({ x: it.x, y: it.y - 12, t: 60, n: 'POWER UP!', c: 'p' }); }
@@ -564,7 +570,7 @@ const G = {
       m.t++;
       if (m.fall) { m.vy += 0.08; m.vx *= 0.98; if (m.t > 26) { m.fall = 0; m.vy = 0.34; m.vx = 0; } }
       m.x += m.vx + SCROLL + Math.sin(m.t / 24) * 0.25; m.y += m.vy; if (m.nocatch > 0) m.nocatch--;
-      if (play && !m.nocatch && !m.fall && (this.hitsShip(m.x, m.y + 6) || this.hitsShip(m.x, m.y - 4))) {
+      if (play && !m.nocatch && !m.fall && (this.nearShip(m.x, m.y + 6) || this.nearShip(m.x, m.y - 4))) {
         m.dead = 1;
         if (S.crew < CREW_MAX) { S.crew++; S.pops.push({ x: m.x, y: m.y - 14, t: 60, n: 'CREW +1', c: 'x' }); } else { S.hull = Math.min(HULL_MAX, S.hull + 10); S.pops.push({ x: m.x, y: m.y - 14, t: 60, n: 'HULL +10', c: 'C' }); }
         this.addScore(500, m.x, m.y - 4, 'x'); Chip.sfx('rescue');
@@ -585,7 +591,7 @@ const G = {
     for (const b of S.bolts) {
       b.t++;
       if (b.t === 70) { S.storm = 8; S.shake = 6; Chip.sfx('thunder'); b.path = []; let x = b.sx; for (let y = 0; y < PH; y += 6) { b.path.push([x, y]); x += (Math.random() - 0.5) * 10; } }
-      if (b.t >= 70 && b.t < 84 && play && Math.abs(P.x - b.sx) < ENV_RX + 4) {
+      if (b.t >= 70 && b.t < 84 && play && Math.abs(P.x - b.sx) < ENV_RX - 4) {
         if (!b.hit) { b.hit = 1; this.damage(DMG.bolt, S.cam + b.sx, P.y); }
       }
       if (b.t > 90) b.done = 1;
@@ -637,7 +643,7 @@ const G = {
     const P = S.P;
     if (P && S.mode !== 'clear') {
       for (const k in STN) if (S.st[k].broken && S.frame % 6 === 0) S.fx.push({ k: 'smoke', x: S.cam + P.x + STN[k].x, y: P.y + STN[k].y - 2, vx: -0.6, vy: -0.4, t: 34, c: k === 'eng' ? '1' : '9' });
-      if (S.hull < 35 && S.frame % 9 === 0 && S.mode === 'play') S.fx.push({ k: 'fire', x: S.cam + P.x - 10 + Math.random() * 30, y: P.y - 6 + Math.random() * 10, vx: -0.5, vy: -0.5, t: 16 });
+      if (S.hull < 35 && S.frame % 9 === 0 && S.mode === 'play') S.fx.push({ k: 'fire', x: S.cam + P.x - 16 + Math.random() * 30, y: P.y - 5 + Math.random() * 8, vx: -0.5, vy: -0.5, t: 16 });
     }
   },
   /* ---- losing the ship ---- */
@@ -830,7 +836,7 @@ const G = {
     SC.front(def, cam, f);
     // the turrets' sight while anchored
     const P = S.P;
-    if (P.anchor && S.mode === 'play') { for (let r = 22; r < 120; r += 6) { const x = P.x + Math.cos(P.aim) * r, y = P.y + Math.sin(P.aim) * r; if (((r / 6) + (f >> 2)) & 1) D.px(x, y, 'l'); } const tx = P.x + Math.cos(P.aim) * 124, ty = P.y + Math.sin(P.aim) * 124; ring(tx, ty, 4, 'l', 2); D.px(tx, ty, 'm'); }
+    if (P.anchor && S.mode === 'play') { for (let r = 16; r < 120; r += 6) { const x = P.x + Math.cos(P.aim) * r, y = P.y + Math.sin(P.aim) * r; if (((r / 6) + (f >> 2)) & 1) D.px(x, y, 'l'); } const tx = P.x + Math.cos(P.aim) * 124, ty = P.y + Math.sin(P.aim) * 124; ring(tx, ty, 4, 'l', 2); D.px(tx, ty, 'm'); }
     // warnings: planes coming from behind
     for (const w of S.warn) if ((w.t >> 2) & 1) { D.rect(2, w.y - 6, 16, 12, '0'); D.frame(2, w.y - 6, 16, 12, 'p'); D.text('→', 6, w.y - 3, 'l', { sh: false }); }
     for (const p of S.pops) D.text(p.n, p.x - cam, p.y - 8, p.c, { a: 'c' });
@@ -855,47 +861,47 @@ const G = {
     const f = o.f || 0, st = o.st || { up: {}, lo: {}, eng: {} }, hurt = o.hurt;
     const C = c => hurt ? (c === '1' || c === '0' ? c : '7') : c;
     // rigging and struts under the envelope
-    line(cx - 14, cy + 8, cx - 18, cy + 12, C('1')); line(cx + 12, cy + 8, cx + 16, cy + 12, C('1'));
-    line(cx - 22, cy + 7, cx - 30, cy + 10, C('9'));
+    line(cx - 10, cy + 6, cx - 12, cy + 8, C('1')); line(cx + 8, cy + 6, cx + 10, cy + 8, C('1'));
+    line(cx - 15, cy + 5, cx - 20, cy + 7, C('9'));
     // the engine pod (aft, below) and its propeller
-    ell(cx - 31, cy + 11, 7, 3, C('1')); ell(cx - 31, cy + 11, 6, 2, C('9')); D.rect(cx - 36, cy + 10, 10, 1, C('8')); D.rect(cx - 25, cy + 10, 2, 3, C('m'));
-    if (st.eng.broken) { line(cx - 39, cy + 6, cx - 38, cy + 16, C('9')); }
-    else { const pf = (o.prop | 0) >> 1; if (pf & 1) { line(cx - 39, cy + 4, cx - 39, cy + 18, C('8')); D.px(cx - 39, cy + 4, C('6')); D.px(cx - 39, cy + 18, C('6')); } else { for (let k = -6; k <= 6; k += 2) D.px(cx - 39, cy + 11 + k, C('6')); D.px(cx - 40, cy + 11, C('9')); } }
+    ell(cx - 22, cy + 8, 5, 2, C('1')); ell(cx - 22, cy + 8, 4, 1, C('9')); D.rect(cx - 25, cy + 7, 7, 1, C('8')); D.rect(cx - 17, cy + 7, 1, 2, C('m'));
+    if (st.eng.broken) { line(cx - 28, cy + 4, cx - 27, cy + 12, C('9')); }
+    else { const pf = (o.prop | 0) >> 1; if (pf & 1) { line(cx - 28, cy + 3, cx - 28, cy + 13, C('8')); D.px(cx - 28, cy + 3, C('6')); D.px(cx - 28, cy + 13, C('6')); } else { for (let k = -4; k <= 4; k += 2) D.px(cx - 28, cy + 8 + k, C('6')); D.px(cx - 29, cy + 8, C('9')); } }
     // tail fins: upper, lower, the stabiliser — red with a white stripe
-    for (let k = 0; k < 11; k++) { D.rect(cx - 45 + k * 0.4, cy - 7 - k, 10 - k * 0.5, 1, C(k === 5 ? '7' : 'q')); D.rect(cx - 45 + k * 0.4, cy + 7 + k, 10 - k * 0.5, 1, C(k === 5 ? '7' : 'q')); }
-    D.rect(cx - 46, cy - 18, 3, 37, C('1')); D.rect(cx - 45, cy - 17, 1, 35, C('r'));
-    D.rect(cx - 47, cy - 1, 12, 3, C('1')); D.rect(cx - 46, cy, 10, 1, C('8'));
+    for (let k = 0; k < 8; k++) { D.rect(cx - 32 + k * 0.4, cy - 5 - k, 7 - k * 0.5, 1, C(k === 4 ? '7' : 'q')); D.rect(cx - 32 + k * 0.4, cy + 5 + k, 7 - k * 0.5, 1, C(k === 4 ? '7' : 'q')); }
+    D.rect(cx - 33, cy - 13, 2, 27, C('1')); D.rect(cx - 32, cy - 12, 1, 25, C('r'));
+    D.rect(cx - 34, cy - 1, 9, 3, C('1')); D.rect(cx - 33, cy, 7, 1, C('8'));
     // the envelope: outline, banded shading lit from above, iron nose and tail caps, ribs, a riveted seam
     for (let dy = -ENV_RY - 1; dy <= ENV_RY + 1; dy++) { const w = Math.round(envHalfW(dy * ENV_RY / (ENV_RY + 1)) + 1); D.rect(cx - w, cy + dy, w * 2 + 1, 1, C('1')); }
     for (let dy = -ENV_RY; dy <= ENV_RY; dy++) {
       const w = Math.round(envHalfW(dy)); if (w <= 0) continue;
-      const c = dy < -10 ? '7' : dy < -7 ? '6' : dy < -2 ? '8' : dy < 4 ? '8' : dy < 8 ? '9' : dy < 11 ? '2' : '1';
+      const c = dy < -7 ? '7' : dy < -5 ? '6' : dy < 3 ? '8' : dy < 6 ? '9' : dy < 8 ? '2' : '1';
       D.rect(cx - w, cy + dy, w * 2 + 1, 1, C(c));
-      if (dy >= -7 && dy < -2) for (let x = -w; x <= w; x++) if (SC.dith(cx + x, cy + dy, 0.35)) D.px(cx + x, cy + dy, C('6'));
-      if (dy >= 4 && dy < 8) for (let x = -w; x <= w; x++) if (SC.dith(cx + x, cy + dy, 0.4)) D.px(cx + x, cy + dy, C('8'));
+      if (dy >= -5 && dy < -1) for (let x = -w; x <= w; x++) if (SC.dith(cx + x, cy + dy, 0.35)) D.px(cx + x, cy + dy, C('6'));
+      if (dy >= 3 && dy < 6) for (let x = -w; x <= w; x++) if (SC.dith(cx + x, cy + dy, 0.4)) D.px(cx + x, cy + dy, C('8'));
       // the iron caps
-      const nose = Math.max(0, w - 31), tail = Math.max(0, w - 33);
-      if (nose > 0) { D.rect(cx + w - nose, cy + dy, nose, 1, C(dy < -6 ? '6' : dy < 4 ? '9' : '2')); D.rect(cx - w, cy + dy, tail + 2, 1, C(dy < -6 ? '8' : dy < 4 ? '9' : '2')); }
+      const nose = Math.max(0, w - 22), tail = Math.max(0, w - 23);
+      if (nose > 0) { D.rect(cx + w - nose, cy + dy, nose, 1, C(dy < -4 ? '6' : dy < 3 ? '9' : '2')); D.rect(cx - w, cy + dy, tail + 2, 1, C(dy < -4 ? '8' : dy < 3 ? '9' : '2')); }
     }
-    for (let x = -30; x <= 30; x += 8) { const hw = ENV_RY * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(x) / ENV_RX, 2.4))); for (let dy = -hw + 1; dy < hw - 1; dy++) D.px(cx + x, cy + dy, C(dy < -7 ? '8' : dy < 4 ? '9' : '2')); }
-    for (let x = -34; x <= 34; x += 3) D.px(cx + x, cy - 4 + Math.round(Math.abs(x) * Math.abs(x) / 900), C('6'));
-    D.rect(cx + 31, cy - 9, 1, 18, C('m')); D.rect(cx - 33, cy - 8, 1, 16, C('m'));
+    for (let x = -21; x <= 21; x += 7) { const hw = ENV_RY * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(x) / ENV_RX, 2.4))); for (let dy = -hw + 1; dy < hw - 1; dy++) D.px(cx + x, cy + dy, C(dy < -5 ? '8' : dy < 3 ? '9' : '2')); }
+    for (let x = -24; x <= 24; x += 3) D.px(cx + x, cy - 3 + Math.round(x * x / 600), C('6'));
+    D.rect(cx + 22, cy - 6, 1, 12, C('m')); D.rect(cx - 23, cy - 6, 1, 12, C('m'));
     // the roundel: red ring, white, a gold wing through it
-    disc(cx + 16, cy - 1, 4, C('1')); disc(cx + 16, cy - 1, 3, C('q')); disc(cx + 16, cy - 1, 2, C('7')); D.px(cx + 16, cy - 1, C('q')); D.rect(cx + 9, cy - 2, 4, 1, C('m')); D.rect(cx + 20, cy - 2, 4, 1, C('m'));
+    disc(cx + 11, cy - 1, 3, C('1')); disc(cx + 11, cy - 1, 2, C('q')); D.rect(cx + 10, cy - 2, 3, 3, C('7')); D.px(cx + 11, cy - 1, C('q')); D.rect(cx + 5, cy - 2, 3, 1, C('m')); D.rect(cx + 15, cy - 2, 3, 1, C('m'));
     // the gondola: dark iron with lit brass windows, a glazed bridge at the front, the hatch
-    D.rect(cx - 19, cy + 11, 36, 11, C('1')); D.rect(cx - 18, cy + 12, 34, 9, C('e')); D.rect(cx - 18, cy + 12, 34, 2, C('d')); D.rect(cx - 18, cy + 19, 34, 2, C('f'));
-    for (let k = 0; k < 6; k++) { D.rect(cx - 15 + k * 5, cy + 15, 3, 3, C('1')); D.px(cx - 14 + k * 5, cy + 16, C(((f >> 5) + k) % 7 ? 'm' : 'l')); D.px(cx - 15 + k * 5, cy + 15, C('n')); }
-    D.rect(cx + 14, cy + 12, 5, 9, C('1')); D.rect(cx + 15, cy + 13, 3, 6, C('x')); D.px(cx + 15, cy + 13, C('7')); D.rect(cx + 17, cy + 14, 1, 4, C('y'));
-    D.rect(cx - 6, cy + 13, 4, 6, C('f')); D.px(cx - 4, cy + 16, C('m'));
-    for (let k = -18; k < 16; k += 3) D.px(cx + k, cy + 21, C('9'));
+    D.rect(cx - 13, cy + 8, 25, 8, C('1')); D.rect(cx - 12, cy + 9, 23, 6, C('e')); D.rect(cx - 12, cy + 9, 23, 1, C('d')); D.rect(cx - 12, cy + 13, 23, 2, C('f'));
+    for (let k = 0; k < 4; k++) { D.rect(cx - 10 + k * 5, cy + 10, 2, 2, C('1')); D.px(cx - 9 + k * 5, cy + 11, C(((f >> 5) + k) % 5 ? 'm' : 'l')); D.px(cx - 10 + k * 5, cy + 10, C('n')); }
+    D.rect(cx + 9, cy + 9, 3, 6, C('1')); D.rect(cx + 10, cy + 10, 2, 4, C('x')); D.px(cx + 10, cy + 10, C('7'));
+    D.rect(cx - 3, cy + 10, 2, 4, C('f')); D.px(cx - 2, cy + 12, C('m'));
+    for (let k = -12; k < 11; k += 3) D.px(cx + k, cy + 15, C('9'));
     // the turrets: an armoured dome each, the barrels pointing where they aim
     const tur = (gx, gy, up, broken, firing) => {
       const a = broken ? (up ? -2.4 : 2.4) : o.aim, bx = cx + gx, by = cy + gy;
-      const L = broken ? 7 : 10 - (firing ? 2 : 0), ex = bx + Math.cos(a) * L, ey = by + Math.sin(a) * L;
+      const L = broken ? 5 : 8 - (firing ? 2 : 0), ex = bx + Math.cos(a) * L, ey = by + Math.sin(a) * L;
       line(bx, by, ex, ey, C('1'), 3); line(bx, by, ex, ey, C(broken ? '9' : '8'));
-      if (up) { ell(bx, by + 2, 6, 4, C('1')); ell(bx, by + 2, 5, 3, C(broken ? '2' : '9')); ell(bx - 1, by + 1, 3, 1, C(broken ? '9' : '6')); D.rect(bx - 6, by + 4, 13, 2, C('1')); }
-      else { ell(bx, by - 2, 5, 4, C('1')); ell(bx, by - 2, 4, 3, C(broken ? '2' : '9')); ell(bx - 1, by - 3, 2, 1, C(broken ? '9' : '8')); }
-      if (broken && (f >> 3) & 1) D.px(bx, by + (up ? 1 : -2), 'p');
+      if (up) { ell(bx, by + 1, 4, 3, C('1')); ell(bx, by + 1, 3, 2, C(broken ? '2' : '9')); D.rect(bx - 2, by, 3, 1, C(broken ? '9' : '6')); D.rect(bx - 4, by + 3, 9, 1, C('1')); }
+      else { ell(bx, by - 1, 4, 3, C('1')); ell(bx, by - 1, 3, 2, C(broken ? '2' : '9')); D.px(bx - 1, by - 2, C(broken ? '9' : '8')); }
+      if (broken && (f >> 3) & 1) D.px(bx, by + (up ? 1 : -1), 'p');
     };
     tur(GUN.lo.x, GUN.lo.y, false, st.lo.broken, (o.fire | 0) >= 5 && (o.fire | 0) < 7);
     tur(GUN.up.x, GUN.up.y, true, st.up.broken, (o.fire | 0) < 2);
