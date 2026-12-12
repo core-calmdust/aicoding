@@ -1121,17 +1121,7 @@ const G = {
       if (!dawn) { const k = (t % 90) / 90; BBCardSafe('disc', cx + 50, y + h - 40, 10 + k * 20, k < 0.5 ? 'l' : 'n'); D.text('BOOM!', cx + 50, y + 30, 'p', { a: 'c' }); }
       return;
     }
-    if (sc === 'krush' || sc === 'boom') {
-      D.rect(x, y, w, h, sc === 'boom' ? 'v' : 'H');
-      // Mr. Krush: a fat man in a gold suit with a cigar and a detonator
-      const by = y + 40;
-      D.rect(cx - 30, by + 50, 60, 80, 'm'); D.rect(cx - 30, by + 50, 60, 6, 'n'); D.rect(cx - 4, by + 56, 8, 30, 'q');
-      D.rect(cx - 20, by, 40, 48, 'b'); D.rect(cx - 22, by - 6, 44, 10, '1'); D.rect(cx - 12, by + 14, 8, 4, '0'); D.rect(cx + 6, by + 14, 8, 4, '0'); D.rect(cx - 14, by + 10, 10, 2, '1'); D.rect(cx + 4, by + 10, 10, 2, '1');
-      D.rect(cx - 10, by + 32, 22, 4, 'q'); D.rect(cx + 12, by + 30, 18, 4, 'e'); D.px(cx + 30, by + 31, (t >> 3) % 2 ? 'n' : 'l');
-      if (sc === 'boom') { for (let i = 0; i < 8; i++) BBCardSafe('disc', x + (i * 37) % w, y + 10 + (i * 23) % 40, 12, i % 2 ? 'l' : 'n'); }
-      else { D.rect(cx + 34, by + 70, 20, 16, 'q'); D.rect(cx + 42, by + 56, 4, 14, '8'); D.rect(cx + 36, by + 54, 16, 4, 'e'); }
-      return;
-    }
+    if (window.WreckScenery.story(sc, x, y, w, h, t)) return;
     // Hanna with Big Betty on a rooftop at night
     D.rect(x, y, w, h, 'I'); for (let i = 0; i < 30; i++) D.px(x + (i * 67) % w, y + (i * 31) % 80, '7');
     D.rect(x, y + h - 30, w, 30, '9'); D.rect(x, y + h - 30, w, 2, '8');

@@ -624,8 +624,10 @@ const ROOMS_ART = {
   penthouse(G, F, lk, r, fi, meta, X) { windowH(G, fi, X(20, 200), 6, 200, 34, lk, 'krush'); for (let x = 70; x < 220; x += 50) R(X(x, 1), 6, 1, 34, lk.trim[0]); R(X(104, 12), 16, 12, 26, 'm'); R(X(104, 12) + 1, 16, 2, 26, 'l'); mini('K', X(104, 12) + 5, 24, 'e'); },
   boardroom(G, F, lk, r, fi, meta, X) {
     // Mr. Krush's portrait, and a chart that only goes up
-    const px = X(90, 40); R(px - 3, 4, 46, 40, lk.trim[0]); R(px - 2, 5, 44, 38, lk.trim[1]); R(px, 7, 40, 34, 'r'); vramp(px, 7, 40, 34, 'q', 6, 0);
-    R(px + 10, 26, 20, 15, '1'); R(px + 13, 26, 14, 5, '7'); R(px + 19, 27, 2, 12, 'q'); R(px + 13, 12, 14, 14, 'b'); R(px + 12, 10, 16, 4, '1'); R(px + 15, 17, 3, 1, '1'); R(px + 22, 17, 3, 1, '1'); R(px + 16, 21, 8, 1, 'e'); R(px + 15, 23, 10, 1, 'd');
+    const px = X(64, 36); R(px - 3, 3, 42, 34, lk.trim[0]); R(px - 2, 4, 40, 32, lk.trim[1]); R(px, 6, 36, 28, 'r'); vramp(px, 6, 36, 28, 'q', 6, 0);
+    R(px, 6, 36, 1, 'f'); ell(px + 18, 18, 12, 10, 'q', 6);
+    D.spr('kr_mini', px + 9, 12);
+    R(px + 10, 35, 16, 3, lk.trim[0]); R(px + 11, 36, 14, 1, 'l');
     const cx = X(160, 50); R(cx, 10, 50, 30, '7'); R(cx, 10, 50, 1, '8'); for (let k = 0; k < 5; k++) R(cx + 4 + k * 9, 36 - k * 5 - 2, 6, k * 5 + 2, k < 4 ? 'i' : 'q'); line(cx + 4, 34, cx + 46, 13, 'q'); mini('$$$', cx + 4, 12, 'i');
     windowH(G, fi, X(26, 30), 10, 30, 26, lk, 'krush');
   },
@@ -878,19 +880,16 @@ function krusher(G, B) {
   // the torn floor round its foot
   for (let k = -22; k <= 22; k += 4) { const hh = 2 + ((k * 7 + 40) % 4); R(x + k - 1, fy - hh, 4, hh, '9'); P(x + k - 1, fy - hh, '8'); }
   if (B.st === 'open' || B.st === 'hurt' || B.st === 'sink') {
-    // a gold collar, a glass dome; MR. KRUSH inside: bald, dark glasses, cigar, gold chain, shaking his fist
-    R(x - 16, top + 8, 32, 6, '1'); R(x - 15, top + 9, 30, 4, 'm'); R(x - 15, top + 9, 30, 1, 'l'); R(x - 15, top + 12, 30, 1, 'o'); for (let k = -13; k < 15; k += 5) P(x + k, top + 10, 'o');
-    ell(x, top + 8, 13, 11, '1'); ell(x, top + 8, 12, 10, flash ? '7' : 'A'); R(x - 13, top + 8, 27, 12, 'A');
-    R(x - 15, top + 9, 30, 4, 'm'); R(x - 15, top + 9, 30, 1, 'l');
-    const k2 = (T >> 3) % 2;
-    // him
-    ell(x, top + 1, 5, 6, 'b'); R(x - 5, top + 1, 1, 3, 'c'); P(x - 2, top - 3, 'a'); P(x - 1, top - 4, 'a');
-    R(x - 4, top, 9, 2, '1'); P(x - 3, top, 'x'); P(x + 2, top, 'x');
-    R(x - 2, top + 4, 5, 1, '7'); R(x - 2, top + 5, 5, 1, 'q'); R(x + 3, top + 4, 4, 1, 'D'); P(x + 7, top + 4, k2 ? 'n' : 'l');
-    R(x - 6, top + 7, 13, 2, '1'); R(x - 1, top + 7, 2, 2, 'q'); for (let k = -5; k < 6; k += 2) P(x + k, top + 7, 'm');
-    R(x + 7 + k2, top - 2 - k2, 3, 3, 'b'); R(x + 7 + k2, top + 1 - k2, 2, 4, '1');
+    // a glass dome on a gold collar; MR. KRUSH inside in his top hat, shaking his fist (wide-eyed and shouting when hit)
+    const hurt = B.st === 'hurt' || B.st === 'sink' || flash, k2 = (T >> 3) % 2, cy0 = top + 1;
+    ell(x, cy0, 15, 16, '1'); ell(x, cy0, 14, 15, flash ? '7' : 'A');
+    const bob = hurt ? ((T >> 1) % 2) : 0;
+    D.spr(hurt ? 'kr_mini_hurt' : 'kr_mini', x - 9 + bob, top - 13);
+    if (!hurt) { R(x + 8 + k2, top - 3 - k2, 4, 4, '1'); R(x + 9 + k2, top - 2 - k2, 2, 2, 'b'); P(x + 9 + k2, top - 2 - k2, 'a'); R(x + 8 + k2, top + 1 - k2, 3, 6, '1'); R(x + 9 + k2, top + 1 - k2, 1, 6, '3'); }
+    else { for (let k = 0; k < 2; k++) P(x - 12 + k * 22, top - 6 + ((T >> 2) + k) % 3, '7'); }
+    R(x - 17, top + 8, 34, 7, '1'); R(x - 16, top + 9, 32, 5, 'm'); R(x - 16, top + 9, 32, 1, 'l'); R(x - 16, top + 13, 32, 1, 'o'); for (let k = -14; k < 16; k += 5) P(x + k, top + 11, 'o');
     // the dome's glint
-    line(x - 9, top + 3, x - 5, top - 2, '7'); P(x - 9, top + 4, 'x'); dith(x - 12, top - 2, 24, 10, 'x', 2);
+    line(x - 10, top + 1, x - 7, top - 8, '7'); P(x - 11, top + 3, 'x'); P(x - 6, top - 10, 'x'); dith(x - 13, top - 9, 4, 12, 'x', 6); dith(x + 10, top - 10, 3, 6, 'x', 4);
   } else {
     // the drill head: fluted, turning, a hot tip
     for (let k = 0; k < 16; k++) {
@@ -903,8 +902,130 @@ function krusher(G, B) {
   }
 }
 
+/* ---------------- the story pictures with MR. KRUSH (200×160 panels) ---------------- */
+// a night skyline: towers with lit windows; `charge` puts a blinking red charge on each roof
+function skyline(x, y, w, base, T, charge, c0, c1) {
+  for (let i = 0; i < 12; i++) {
+    const bw = 14 + (i * 7) % 12, bx = x - 6 + i * 18 + ((i * 5) % 7), bh = 26 + (i * 37) % 44, top = base - bh;
+    R(bx, top, bw, bh, i % 2 ? c0 : c1); R(bx, top, 1, bh, c1 === '2' ? '3' : '2');
+    if (i % 3 === 1) { R(bx + (bw >> 1) - 1, top - 6, 2, 6, c0); }
+    for (let yy = top + 4; yy < base - 2; yy += 5) for (let xx = bx + 2; xx < bx + bw - 2; xx += 4) if (hash(xx * 3 + i, yy) < 0.4) P(xx, yy, hash(xx, yy + 5) < 0.66 ? 'n' : 'm');
+    if (charge && i % 2 === 0 && ((T + i * 9) >> 4) % 3 === 0) { P(bx + 2, top + 1, 'p'); P(bx + 2, top, 'q'); }
+  }
+}
+function storyKrush(x, y, w, h, T) {
+  const cx = x + w / 2;
+  // his penthouse office at night: the city through a big window, velvet drapes, a desk with the detonator and the clock
+  R(x, y, w, h, 'H'); vramp(x, y, w, h, 'I', 4, 12);
+  const wx = x + 14, wy = y + 6, ww = w - 28, wh = 112;
+  R(wx - 3, wy - 3, ww + 6, wh + 6, '1'); R(wx - 2, wy - 2, ww + 4, wh + 4, 'F'); R(wx, wy, ww, wh, 'I');
+  vramp(wx, wy + 40, ww, wh - 40, 'v', 0, 10); vramp(wx, wy + 80, ww, wh - 80, 'u', 0, 6);
+  for (let i = 0; i < 26; i++) P(wx + (i * 53) % ww, wy + 2 + (i * 29) % 40, i % 4 ? '9' : '7');
+  ell(wx + ww - 30, wy + 18, 9, 9, 'D'); ell(wx + ww - 27, wy + 16, 8, 8, 'I');           // a thin moon
+  D.g.save(); D.g.beginPath(); D.g.rect(wx, wy, ww, wh); D.g.clip();
+  skyline(wx, wy, ww, wy + wh, T, false, '2', '3');
+  skyline(wx - 9, wy + 14, ww, wy + wh, T, true, '1', '2');
+  // a far tower goes up every few seconds
+  // a far tower goes up every few seconds: a flash, a fireball of puffs, then smoke climbing
+  const k = (T % 200) / 200, ex = wx + ww - 62, by0 = wy + 80;
+  if (k < 0.6) {
+    const f = Math.min(1, k / 0.18), sm = Math.max(0, (k - 0.15) / 0.45);
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rr = 3 + f * 9; disc(ex + Math.round(Math.cos(a) * rr * 0.8), by0 - Math.round(sm * 26 + Math.abs(Math.sin(a)) * rr * 0.6) - i % 3 * 2, Math.round(3 + f * 4 + sm * 3), sm > 0.2 ? (i % 2 ? '9' : '3') : '1'); }
+    if (sm < 0.7) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rr = 2 + f * 8; const c = k < 0.04 ? '7' : sm < 0.15 ? (i % 2 ? 'l' : 'm') : sm < 0.4 ? (i % 2 ? 'n' : 'o') : 'q'; disc(ex + Math.round(Math.cos(a) * rr * 0.7), by0 - Math.round(sm * 22 + Math.abs(Math.sin(a)) * rr * 0.5), Math.max(1, Math.round(2 + f * 3 - sm * 3)), c); }
+    if (k < 0.06) disc(ex, by0, 6, '7');
+  }
+  D.g.restore();
+  for (const mx of [wx + ww / 3 | 0, wx + ww * 2 / 3 | 0]) { R(mx - 1, wy, 3, wh, '1'); R(mx, wy, 1, wh, 'F'); }
+  R(wx, wy + 44, ww, 2, '1'); R(wx, wy + 44, ww, 1, 'F');
+  // drapes
+  for (const [dx, sg] of [[x, 1], [x + w - 22, -1]]) {
+    R(dx, y, 22, h, 'r');
+    for (let f = 0; f < 22; f += 5) { R(dx + f, y, 2, h, 'q'); R(dx + f + 2, y, 1, h, 'p'); }
+    R(sg > 0 ? dx + 21 : dx, y, 1, h, '1'); R(dx, y, 22, 4, 'm'); R(dx, y + 3, 22, 1, 'o');
+    R(sg > 0 ? dx + 6 : dx + 8, y + 62, 8, 3, 'm');   // the tie-back
+  }
+  // him, smug; a glint off the gold tooth
+  const bx = cx - 62, by = y + 42;
+  D.spr('kr_bust', bx, by);
+  const gl = T % 120; if (gl < 14) { const gx = bx + 40, gy = by + 52, r = gl < 7 ? gl >> 1 : (14 - gl) >> 1; P(gx, gy, '7'); for (let i = 1; i <= r; i++) { P(gx - i, gy, '7'); P(gx + i, gy, '7'); P(gx, gy - i, '7'); P(gx, gy + i, '7'); } }
+  // the desk: mahogany with a gold edge and a name plate
+  const dy = y + 134;
+  R(x, dy, w, h - (dy - y), 'e'); R(x, dy, w, 2, 'c'); R(x, dy + 2, w, 1, 'd'); R(x, dy + 3, w, 1, 'f');
+  for (let i = 0; i < w; i += 40) R(x + i + 20, dy + 6, 1, h, 'f');
+  R(cx - 62, dy + 8, 76, 12, '1'); R(cx - 61, dy + 9, 74, 10, 'n'); R(cx - 61, dy + 9, 74, 1, 'l'); R(cx - 61, dy + 18, 74, 1, 'o');
+  txt('MR.KRUSH', cx - 24, dy + 11, 'e', { a: 'c' });
+  // the detonator: a red box, a T-handle, a lamp that blinks
+  const tx = x + 128, ty = dy - 16;
+  R(tx, ty, 26, 17, '1'); R(tx + 1, ty + 1, 24, 15, 'q'); R(tx + 1, ty + 1, 24, 2, 'p'); R(tx + 1, ty + 14, 24, 2, 'r');
+  for (let i = 0; i < 4; i++) { R(tx + 3 + i * 6, ty + 7, 4, 1, 'm'); R(tx + 4 + i * 6, ty + 8, 4, 1, '1'); }
+  R(tx + 11, ty - 16, 4, 16, '1'); R(tx + 12, ty - 16, 2, 16, '8'); R(tx + 12, ty - 16, 1, 16, 'E');
+  R(tx + 2, ty - 20, 22, 5, '1'); R(tx + 3, ty - 19, 20, 3, '9'); R(tx + 3, ty - 19, 20, 1, '8');
+  P(tx + 4, ty + 4, (T >> 3) % 2 ? 'l' : 'o'); line(tx + 26, ty + 12, tx + 38, dy + 2, '1');
+  // the clock: 11:59, the colon blinking
+  const kx = x + 158, ky = dy - 15;
+  R(kx, ky, 34, 15, '1'); R(kx + 1, ky + 1, 32, 13, 'f'); R(kx + 2, ky + 2, 30, 11, '1');
+  const blink = (T >> 4) % 2;
+  seg7(kx + 3, ky + 4, '11', 'p'); if (blink) { P(kx + 16, ky + 6, 'p'); P(kx + 16, ky + 10, 'p'); } seg7(kx + 18, ky + 4, '59', 'p');
+}
+// tiny seven-segment digits, 5×7 cells of 4×7
+const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+function seg7(x, y, s, c) {
+  for (let i = 0; i < s.length; i++) {
+    const on = SEG[s[i]] || '', X0 = x + i * 6;
+    if (on.includes('a')) R(X0 + 1, y, 3, 1, c); if (on.includes('g')) R(X0 + 1, y + 3, 3, 1, c); if (on.includes('d')) R(X0 + 1, y + 6, 3, 1, c);
+    if (on.includes('f')) R(X0, y + 1, 1, 2, c); if (on.includes('b')) R(X0 + 4, y + 1, 1, 2, c); if (on.includes('e')) R(X0, y + 4, 1, 2, c); if (on.includes('c')) R(X0 + 4, y + 4, 1, 2, c);
+  }
+}
+function storyMixer(x, y, w, h, T) {
+  // the end: before dawn, MR. KRUSH stuck in the drum of a cement mixer, police lights on the street
+  R(x, y, w, h, 'v'); vramp(x, y, w, 70, 'H', 14, 2); vramp(x, y + 60, w, 50, 'u', 0, 12); vramp(x, y + 90, w, 30, 't', 0, 8);
+  for (let i = 0; i < 14; i++) P(x + (i * 61) % w, y + 2 + (i * 23) % 36, i % 3 ? '9' : '7');
+  skyline(x, y + 30, w, y + 132, T, false, '1', '2');
+  const gy = y + 142;
+  R(x, gy, w, h - (gy - y), '2'); R(x, gy, w, 1, '9'); R(x, gy + 1, w, 1, '3');
+  for (let i = 0; i < w; i += 24) R(x + ((i - T) % w + w) % w, gy + 10, 12, 2, 'E');
+  // police lights wash the street from the left
+  const blue = (T >> 3) % 2;
+  // the truck: chassis, cab to the right, wheels
+  const tb = gy - 8;
+  R(x + 22, tb - 6, 162, 8, '1'); R(x + 23, tb - 5, 160, 3, '9'); R(x + 23, tb - 5, 160, 1, '8');
+  const cxb = x + 150; R(cxb, tb - 40, 40, 36, '1'); R(cxb + 1, tb - 39, 38, 34, 'm'); R(cxb + 1, tb - 39, 38, 2, 'l'); R(cxb + 36, tb - 39, 3, 34, 'n');
+  R(cxb + 14, tb - 35, 22, 13, '1'); R(cxb + 15, tb - 34, 20, 11, 'y'); vramp(cxb + 15, tb - 34, 20, 11, 'x', 10, 0); line(cxb + 18, tb - 33, cxb + 24, tb - 25, '7');
+  R(cxb + 1, tb - 19, 38, 2, 'o'); mini('KRUSH', cxb + 10, tb - 15, 'r'); R(cxb + 38, tb - 10, 4, 6, '8'); P(cxb + 39, tb - 30, (T >> 3) % 2 ? 'l' : 'n');
+  for (const wx of [x + 48, x + 76, x + 168]) { disc(wx, tb + 1, 8, '1'); disc(wx, tb + 1, 6, '9'); disc(wx, tb + 1, 2, '8'); const a = T / 5 + wx; P(wx + Math.round(Math.cos(a) * 4), tb + 1 + Math.round(Math.sin(a) * 4), 'E'); }
+  // the drum, tilted up at the back and turning: an orange egg with spiral fins
+  const dx = x + 98, dy2 = tb - 30, rx = 46, ry = 22, tilt = 0.24;
+  const half = (xx, r) => { const u = xx / rx; return u < -0.55 ? r * (0.42 + (u + 1) * 0.95) : r * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, u - 0.1) / 0.9, 2) * (u > 0 ? 1 : 0)) ) * (u < 0 ? Math.min(1, 0.85 + (u + 0.55) * 0.3 + 0.15) : 1); };
+  for (let xx = -rx - 1; xx <= rx + 1; xx++) { const hh = Math.round(half(Math.max(-rx, Math.min(rx, xx)), ry + 1)), cy = Math.round(dy2 + xx * tilt); R(dx + xx, cy - hh, 1, hh * 2 + 1, '1'); }
+  for (let xx = -rx; xx <= rx; xx++) {
+    const hh = Math.round(half(xx, ry)), cy = Math.round(dy2 + xx * tilt);
+    for (let yy = -hh; yy <= hh; yy++) {
+      const f = ((xx + yy * 1.6 + T * 0.6) % 16 + 16) % 16;
+      let c = f < 3 ? 'o' : f < 4 ? 'm' : 'n';
+      if (yy < -hh * 0.5) c = f < 3 ? 'n' : 'm'; if (yy > hh * 0.55) c = f < 3 ? 'd' : 'o';
+      P(dx + xx, cy + yy, c);
+    }
+  }
+  R(dx + 34, tb - 22, 6, 16, '1'); R(dx - 34, tb - 20, 6, 14, '1');
+  // him, half out of the drum's mouth at the raised back end, bobbing; the cement lip in front of his chest
+  const mx = dx - rx + 6, my = Math.round(dy2 + (-rx + 6) * tilt - ry * 0.62), bob = Math.round(Math.sin(T / 9) * 1.5);
+  ell(mx, my + 2, 24, 5, '1'); ell(mx, my + 2, 23, 4, 'e');
+  D.g.save(); D.g.beginPath(); D.g.rect(x, y, w, my + 4 - y); D.g.clip();
+  D.spr('kr_mad', mx - 38, my - 74 + bob);
+  D.g.restore();
+  ell(mx, my + 5, 25, 4, '1'); ell(mx, my + 5, 24, 3, '9'); ell(mx, my + 4, 22, 2, '8'); R(mx - 19, my + 3, 38, 1, 'E');
+  for (let i = 0; i < 5; i++) { const ox = mx - 18 + i * 9, dl = 2 + ((T / 4 + i * 7) % 9 | 0); R(ox, my + 8, 2, dl, 'E'); P(ox, my + 8 + dl, '8'); }
+  // a speech balloon
+  const sx = mx + 38, sy = my - 66, wd = 80;
+  R(sx, sy, wd, 15, '1'); R(sx + 1, sy + 1, wd - 2, 13, '7'); for (let i = 0; i < 5; i++) R(sx + 2 + i, sy + 15 + i, 5 - i, 1, '1');
+  txt('MY MALL!!', sx + wd / 2 + 1, sy + 4, 'q', { a: 'c' });
+  // police lights from off the left edge, sweeping the road
+  R(x, gy + 2, 30, 2, blue ? 'z' : 'r'); R(x, gy + 4, 18, 1, blue ? 'z' : 'r');
+}
+
 window.WreckScenery = {
   LOOK, dith, vramp, mini, miniW, rng, hash,
+  story(sc, x, y, w, h, t) { if (sc === 'krush') storyKrush(x, y, w, h, t); else if (sc === 'boom') storyMixer(x, y, w, h, t); else return false; return true; },
   install(G) {
     G.floorBake = function (fi) {
       let c = this.bakes[fi]; if (c) return c;
