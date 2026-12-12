@@ -21,6 +21,7 @@ if [ -n "$SOLO" ]; then CFLAGS="$CFLAGS -DSOLO=$SOLO"; fi
 if [ -n "$BUSTEST" ]; then CFLAGS="$CFLAGS -DBUSTEST"; fi
 if [ -n "$SNDPROF" ]; then CFLAGS="$CFLAGS -DSNDPROF"; fi
 if [ -n "$STORYTEST" ]; then CFLAGS="$CFLAGS -DSTORYTEST"; fi
+if [ -n "$JATEST" ]; then CFLAGS="$CFLAGS -DJATEST=$JATEST"; fi   # 1 = Japanese, 0 = English, whatever the save says
 if [ -n "$SONGTEST" ]; then CFLAGS="$CFLAGS -DSONGTEST=$SONGTEST"; fi
 if [ -n "$TEST" ]; then node tools/testplan.js "$TEST" > build/testplan.h; CFLAGS="$CFLAGS -DTESTPLAN=\"testplan.h\" -Ibuild"; fi
 OBJS=""

@@ -233,7 +233,10 @@ static void draw_hud(void) {
       mid_render(0, hi); mid_save(0); h_midc = 1; h_mid = 0; h_hi = hi;
     }
     if (mid != h_mid) { h_mid = mid; mid_load(mid, 0); h_mid2 = 1; }
-    else if (h_mid2) { h_mid2 = 0; mid_load(mid, 1); if (mid == 1) { hs_set(hs_h, hs_hc); h_hi = 0xFFFFFFFF; } }
+    else if (h_mid2) {   /* the kept HI-SCORE side holds the hi of when it was kept: put in the digits that changed since, in the same frame */
+      h_mid2 = 0; mid_load(mid, 1);
+      if (mid == 1) { hs_set(hs_h, hs_hc); h_hi = hi; game_num(hi, b, 6); hud_num(b, hs_h, 160, 8, PC('7'), 1, 104, 112); }
+    }
     else if (mid == 1 && hi != h_hi) { h_hi = hi; game_num(hi, b, 6); hud_num(b, hs_h, 160, 8, PC('7'), 1, 104, 112); }
   }
   { u8 col = S.bonus <= 1000 && ((S.frame >> 4) & 1); if (S.bonus != h_bonus || col != h_bonusc) { if (col != h_bonusc) hs_b[0] = 0; h_bonus = S.bonus; h_bonusc = col; game_num(S.bonus < 0 ? 0 : S.bonus, b, 4); hud_num(b, hs_b, 312, 8, col ? PC('p') : PC('7'), 2, 272, 48); } }
@@ -302,13 +305,13 @@ static void draw_intro(void) {
     if (S.t >= 36 && S.t < 44) { s16 k = (S.t - 36) * 3; card_cells((u8)MAX(1, 17 - k), (u8)MIN(38, 22 + k), 6, 7, m); }   /* the ribbon from the middle */
     if (S.t >= 52 && !(card_part & 4)) {
       card_part |= 4;
-      if (S.round > 1) { char t[12]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); cv_text(&ov, t, 279, CARD_Y + 51, CARD_PC_DARK, 1, 1, 0); }
+      if (S.round > 1) { char t[12]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); cv_text(&ov, t, 279, CARD_Y + 45, CARD_PC_DARK, 1, 1, 0); }
       if (S.ja) {
-        if (S.round > 1 && S.stage == 0) { u16 q[24]; u8 n = 0, k2 = 0; char d[4]; game_num(S.round, d, 1); while (d[k2]) q[n++] = TX_digits_ja[d[k2++] - '0']; k2 = 0; while (TX_round_ja[k2]) q[n++] = TX_round_ja[k2++]; q[n] = 0; cv_wtext(&ov, q, 160, CARD_Y + 63, PC_BLACK, 1, -1); }
-        else cv_wtext(&ov, ja_quote(S.stage), 160, CARD_Y + 63, PC_BLACK, 1, -1);
+        if (S.round > 1 && S.stage == 0) { u16 q[24]; u8 n = 0, k2 = 0; char d[4]; game_num(S.round, d, 1); while (d[k2]) q[n++] = TX_digits_ja[d[k2++] - '0']; k2 = 0; while (TX_round_ja[k2]) q[n++] = TX_round_ja[k2++]; q[n] = 0; cv_wtext(&ov, q, 160, CARD_Y + 62, PC_BLACK, 1, -1); }
+        else cv_wtext(&ov, ja_quote(S.stage), 160, CARD_Y + 62, PC_BLACK, 1, -1);   /* ink 63-78, shadow to 79: clear of the red line at 81 (tools/card.js) */
       } else {
         if (S.round > 1 && S.stage == 0) { char t[40]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); while (t[n]) n++; s = ": THE INTEREST HAS GROWN."; while (*s) t[n++] = *s++; t[n] = 0; cv_text(&ov, t, 160, CARD_Y + 67, PC_BLACK, 1, 1, 0); }
-        else cv_wtext(&ov, en_quote(S.stage), 160, CARD_Y + 67 - 4, PC_BLACK, 1, -1);
+        else cv_wtext(&ov, en_quote(S.stage), 160, CARD_Y + 67 - 4, PC_BLACK, 1, -1);   /* ink 67-73, in the middle of 61-79 */
       }
     }
   }
