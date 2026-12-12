@@ -12,16 +12,16 @@ const ST = [];
 const add = (o) => ST.push(o);
 
 /* 1 — SUNSET CLOUDSEA: learn the guns. Planes from ahead, the first pair from behind, the first carrier and corvette. */
-add({ n: 1, name: 'SUNSET CLOUDSEA', theme: 'sunset', music: 'st1', boss: 'thunder', len: 2412, bars: 36,
+add({ n: 1, name: 'SUNSET CLOUDSEA', theme: 'sunset', music: 'st1', boss: 'thunder', len: 2508, bars: 44,
   spawn: [
-    [54, 'gnW', 70], [120, 'gnW', 70], [174, 'gnW', 140], [229, 'gnL', 150], [271, 'kite', 60], [314, 'kite', 150],
-    [380, 'gnL', 90], [434, 'gnW', 160], [476, 'man', 0], [519, 'hor', 0, 2], [563, 'gnS', 0], [606, 'gnW', 60],
-    [640, 'gnW', 160], [673, 'gnL', 130], [683, 'gnL', 80], [726, 'carr', 110, 'P'], [769, 'gnW', 110], [812, 'gnB', 60],
-    [866, 'kite', 100], [931, 'gyro', 70, 230], [974, 'gnW', 70], [1018, 'gnS', 0], [1057, 'gnL', 150], [1095, 'hor', 0, 3],
-    [1147, 'gnS', 0], [1148, 'man', 0], [1195, 'gnW', 80], [1213, 'corv', 80], [1279, 'carr', 120, 'P'], [1333, 'gnW', 170],
-    [1386, 'gnB', 150], [1451, 'kite', 60], [1473, 'kite', 170], [1512, 'gnW', 70], [1550, 'gyro', 150, 250], [1587, 'gnL', 130],
-    [1625, 'gnL', 70], [1663, 'kite', 80], [1701, 'carr', 140, 'R'], [1744, 'gnL', 150], [1788, 'hor', 0, 3], [1825, 'gnW', 160],
-    [1863, 'gnW', 100], [1918, 'gnS', 0], [1955, 'gnS', 0], [1993, 'man', 0], [2037, 'gnW', 60], [2069, 'gnW', 160],
+    [56, 'gnW', 70], [126, 'gnW', 70], [182, 'gnW', 140], [240, 'gnL', 150], [283, 'kite', 60], [328, 'kite', 150],
+    [397, 'gnL', 90], [454, 'gnW', 160], [498, 'man', 0], [543, 'hor', 0, 2], [589, 'gnS', 0], [634, 'gnW', 60],
+    [669, 'gnW', 160], [704, 'gnL', 130], [714, 'gnL', 80], [759, 'carr', 110, 'P'], [804, 'gnW', 110], [849, 'gnB', 60],
+    [906, 'kite', 100], [974, 'gyro', 70, 230], [1019, 'gnW', 70], [1065, 'gnS', 0], [1106, 'gnL', 150], [1145, 'hor', 0, 3],
+    [1200, 'gnS', 0], [1201, 'man', 0], [1250, 'gnW', 80], [1269, 'corv', 80], [1338, 'carr', 120, 'P'], [1394, 'gnW', 170],
+    [1450, 'gnB', 150], [1518, 'kite', 60], [1541, 'kite', 170], [1581, 'gnW', 70], [1621, 'gyro', 150, 250], [1660, 'gnL', 130],
+    [1700, 'gnL', 70], [1739, 'kite', 80], [1779, 'carr', 140, 'R'], [1824, 'gnL', 150], [1870, 'hor', 0, 3], [1909, 'gnW', 160],
+    [1949, 'gnW', 100], [2006, 'gnS', 0], [2045, 'gnS', 0], [2084, 'man', 0], [2130, 'gnW', 60], [2164, 'gnW', 160],
   ] });
 
 /* 2 — STORM FRONT: night, rain, the lightning (always shown as a column of warning first). Autogyros hold the clouds. */
