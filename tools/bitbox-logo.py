@@ -98,11 +98,58 @@ def icon_arcade():
     return icon('bba-', '#5c2ab8', '#250d52', icon_mark('bba-', 20, 28, 51))
 
 def icon_console():
-    """images/icons/retro.svg — BITBOX CONSOLE: the mark on the console's teal over a cartridge's gold edge connector
-    (no cartridge shell: at icon size a frame only shrank the mark, こあ 2026-12-12「小さいので外枠不要」)"""
-    pins = '<rect x="29" y="77" width="38" height="7.5" rx="1.6" fill="#06342f"/>' + "".join(f'<rect x="{31.4 + i * 4:.1f}" y="78.6" width="2.2" height="5.4" rx=".4" fill="#e2b847"/>' for i in range(9))
-    return icon('bbc-', '#12b0a4', '#06574f', icon_mark('bbc-', 18, 27, 48) + pins)
-
+    """images/icons/retro.svg — BITBOX CONSOLE's icon as pixel art on a 32 × 32 grid (こあ 2026-12-12「小さいので外枠不要」
+    「ドット絵で」): the cube rasterised from the logo's own faces, BITBOX in a 3 × 5 pixel face on the mark's cream pill, and a
+    cartridge's gold edge connector underneath. The word sits clear of the top page's phone badge (bottom right)."""
+    G, P = 32, 3                       # grid, px per dot (96 / 32)
+    def inside(poly, x, y):
+        c = False
+        for k in range(len(poly)):
+            (x1, y1), (x2, y2) = poly[k], poly[k - 1]
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: c = not c
+        return c
+    # a 2:1 pixel cube, 14 dots wide, kept small so the word above row 26 stays clear of the phone badge
+    faces = [([(16, 2), (23, 5.5), (16, 9), (9, 5.5)], ('#fff1a8', '#ffd23f', '#f0a81c')),
+             ([(9, 5.5), (16, 9), (16, 17), (9, 13.5)], ('#ff7a9c', '#ff3d6e', '#c81f50')),
+             ([(23, 5.5), (16, 9), (16, 17), (23, 13.5)], ('#7fe0ff', '#22b8e8', '#1180b8'))]
+    px = {}
+    for y in range(G):
+        for x in range(G):
+            for poly, (lit, mid, dark) in faces:
+                if inside(poly, x + .5, y + .5): px[(x, y)] = mid; break
+    # the edges where the faces meet catch the light; the foot of each side falls into shade
+    for (x, y), c in list(px.items()):
+        for poly, (lit, mid, dark) in faces:
+            if c != mid: continue
+            below = px.get((x, y + 1))
+            if mid == '#ffd23f' and below is not None and below != mid: px[(x, y)] = lit
+            elif mid != '#ffd23f' and (x, y + 2) not in px: px[(x, y)] = dark
+    for x, y in [(16, 4), (15, 5), (17, 5), (16, 6)]: px[(x, y)] = '#fffbe6'   # the small light in the top face
+    out = {}
+    for (x, y) in px:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + dx, y + dy) not in px: out[(x + dx, y + dy)] = '#0b1f2a'
+    font = {'B': ['110', '101', '110', '101', '110'], 'I': ['111', '010', '010', '010', '111'], 'T': ['111', '010', '010', '010', '010'],
+            'O': ['111', '101', '101', '101', '111'], 'X': ['101', '101', '010', '101', '101']}
+    # BITBOX in the mark's dress (こあ 2026-12-12「こっちの方がしっくりくる」): dark capitals on a cream pill with a dark rim
+    word = {}
+    x0, y0 = 4, 19
+    for n, ch in enumerate('BITBOX'):
+        for r, row in enumerate(font[ch]):
+            for c, b in enumerate(row):
+                if b == '1': word[(x0 + n * 4 + c, y0 + r)] = INK
+    pill = set(); indent = [1, 0, 0, 0, 0, 0, 0, 0, 1]                    # rows of the pill, ends rounded off
+    for r, k in enumerate(indent):
+        for x in range(x0 - 2 + k, x0 + 25 - k): pill.add((x, y0 - 2 + r))
+    pill = {q: (CREAM if all((q[0] + dx, q[1] + dy) in pill for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) else INK) for q in pill}
+    pins = {(x, y): '#06342f' for x in range(10, 22) for y in (27, 28)}
+    for x in range(11, 21, 2): pins[(x, 27)] = pins[(x, 28)] = '#e2b847'
+    dots = {**pins, **out, **px, **pill, **word}
+    rects = "".join(f'<rect x="{x * P}" y="{y * P}" width="{P}" height="{P}" fill="{c}"/>' for (x, y), c in sorted(dots.items(), key=lambda t: (t[0][1], t[0][0])) if 0 <= x < G and 0 <= y < G)
+    p = 'bbc-'
+    glow = (f'<defs><radialGradient id="{p}gl"><stop offset="0" stop-color="#7dffe9" stop-opacity=".4"/><stop offset="1" stop-color="#7dffe9" stop-opacity="0"/></radialGradient></defs>'
+            f'<circle cx="48" cy="34" r="34" fill="url(#{p}gl)"/>')
+    return icon(p, '#12b0a4', '#06574f', glow + f'<g shape-rendering="crispEdges">{rects}</g>')
 def write(rel, text):
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', rel), 'w').write(text)
 if __name__ == '__main__':
