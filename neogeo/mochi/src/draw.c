@@ -14,11 +14,30 @@ void game_num(u32 v, char *o, u8 pad);
 /* ---- the backdrop's variables: 0 the blinking floors, 1 the conveyors, 2.. the dango (shown, bobbed, gone) ---- */
 static const NgLevel *LV;
 static u8 vst[2 + MAX_DANGO];
+/* the scenery swaying in the wind (bamboo, the sakura bough, lanterns, the streamer, susuki: bitbox scenery.js) is baked
+   as LV->swk keys, one every SW_STEP frames of a 900-frame loop: sw[t] is the picture tile t shows (the slowest of its
+   variables), and LV->swc lists for each key the tiles that change from the key before (tools/ngart.js) */
+static u8 sw[280], sw_k;
 static u16 lv_ent(u16 t) {
   u16 i = LV->toff[t], e = LV->toff[t + 1], k = LV->tb[t];
   for (; i < e; i++) k += (u16)vst[LV->tvars[i * 2]] * LV->tvars[i * 2 + 1];
+  if (sw[t]) k += (u16)sw[t] * LV->sws[t];
   return k;
 }
+#if SW_STEP != 4
+#error "sw_key assumes SW_STEP 4"
+#endif
+static u8 sw_key(void) { return (u8)umod32_16(S.frame >> 2, LV->swk); }
+/* one key: the tiles with dango / floors / conveyors through lv_ent; the plain ones straight from ROM, copied by the
+   V-blank (bg_direct) when this is the key the frame shows, else queued like any cell */
+static void sw_step(u8 k, u8 last) {
+  const u16 *c = LV->swc + LV->swo[k] * 2, *e = LV->swc + LV->swo[k + 1] * 2, *d = LV->swd + LV->swdo[k] * 3; u16 n = LV->swdo[k + 1] - LV->swdo[k];
+  for (; c < e; c += 2) { u16 t = c[0], q; u8 r; sw[t] = (u8)c[1]; q = lv_ent(t); r = (u8)udiv16(t, 20); bg_cell((u8)(t - r * 20), r, LV->ent[q * 2], LV->ent[q * 2 + 1]); }
+  if (last) bg_direct(d, n);
+  else for (; n; n--, d += 3) bg_cell((u8)((d[0] >> 6) - 1), (u8)((d[0] & 63) >> 1), d[1], d[2]);
+}
+static void sw_to(u8 k) { while (sw_k != k) { if (++sw_k >= LV->swk) sw_k = 0; sw_step(sw_k, sw_k == k); } }
+static void update_sway(void) { if (LV->swk && !S.paused) sw_to(sw_key()); }
 static void set_var(u8 v, u8 s) {
   u16 i, e; if (vst[v] == s) return;
   vst[v] = s;
@@ -146,11 +165,23 @@ void play_screen(u8 lv) {
   u16 t; static u16 buf[560]; u8 i;
   screen_kind = SK_PLAY; cur_lv = lv; LV = &NG_LEVEL[lv];
   memset(vst, 0, sizeof vst);
+  memset(sw, 0, sizeof sw); sw_k = 0;
+  amb_init();
   if (LV->nvar >= 2) {
     vst[0] = blink_state(); vst[1] = (u8)((S.frame >> 2) & 7);
     for (i = 0; i < L.ndango && 2 + i < LV->nvar; i++) vst[2 + i] = S.got[i] ? 2 : dango_bob_at(i);
   }
   for (t = 0; t < 280; t++) { u16 k = lv_ent(t); buf[t * 2] = LV->ent[k * 2]; buf[t * 2 + 1] = LV->ent[k * 2 + 1]; }
+  if (LV->swk) {   /* the sway from key 0 to the frame's key: the plain tiles' words into buf, the others' pictures into sw */
+    u8 k = sw_key();
+    while (sw_k != k) {
+      const u16 *c, *e, *d; u16 n;
+      if (++sw_k >= LV->swk) sw_k = 0;
+      for (c = LV->swc + LV->swo[sw_k] * 2, e = LV->swc + LV->swo[sw_k + 1] * 2; c < e; c += 2) sw[c[0]] = (u8)c[1];
+      for (d = LV->swd + LV->swdo[sw_k] * 3, n = LV->swdo[sw_k + 1] - LV->swdo[sw_k]; n; n--, d += 3) { u16 q = ((d[0] & 63) >> 1) * 20 + (d[0] >> 6) - 1; buf[q * 2] = d[1]; buf[q * 2 + 1] = d[2]; }
+    }
+    for (t = 0; t < 280; t++) if (sw[t]) { u16 k2 = lv_ent(t); buf[t * 2] = LV->ent[k2 * 2]; buf[t * 2 + 1] = LV->ent[k2 * 2 + 1]; }
+  }
   spr_begin(); spr_end(); wait_vblank();   /* the last screen's sprites go */
   bg_show(buf, 1);
   hl_id = 0xFF;
@@ -313,7 +344,8 @@ void draw_play(void) {
   set_scroll();
   spr_begin();
   TM(14, under = ov_draw_front());   /* banners and boxes in front of everything (1: the tutorial's box goes behind instead) */
-  if (S.bon) { draw_bonus_sprites(); draw_hud(); spr_dx = spr_dy = 0; spr_end(); return; }
+  TM(12, update_sway());
+  if (S.bon) { draw_bonus_sprites(); TM(8, draw_ambient(TH_NIGHT)); draw_hud(); spr_dx = spr_dy = 0; spr_end(); return; }
   TM(2, update_dyn());
   TM(3, draw_pops(); draw_fx());
   if (S.onibi_on && !(S.ob_stun > 0 && (S.frame & 1))) spr_frame(F_ONIBI0 + ((S.frame >> 3) & 1), PX(S.ob_x) - 8, PX(S.ob_y) - 8, 0);
@@ -330,6 +362,7 @@ void draw_play(void) {
   TMX(6, for (i = 0; i < L.nspring; i++) { Spring *s = &L.spring[i]; spr_frame(s->hit ? F_SPRING1 : F_SPRING0, s->x, s->y, 0); if (s->hit) s->hit--; });
   }
   TM(13, if (under) ov_draw_back());
+  TM(8, draw_ambient(DEF->theme));   /* last: behind everything but the backdrop */
   TM(9, draw_hud());
   spr_dx = spr_dy = 0;
   TM(15, spr_end());
