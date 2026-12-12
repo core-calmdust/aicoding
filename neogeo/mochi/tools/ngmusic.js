@@ -79,6 +79,9 @@ arr('u16', 'SND_SSGP', Array.from({ length: 192 }, (_, i) => Math.round(125000 /
 // for 64 samples a cycle, halved per octave down; a sample with 128 / 256 samples a cycle doubles it
 const SAWL = [256, 128, 64];
 arr('u16', 'SND_DN', Array.from({ length: 192 }, (_, i) => Math.round(mtof(60 + i / 16) * 64 * 65536 / FMR)));
+// the driver's octave split of a pitch (z80/snd.c oct_of): semitone n (from 8 octaves under C4) -> octave, step × 16
+arr('u8', 'OCT12', Array.from({ length: 256 }, (_, n) => Math.floor(n / 12)));
+arr('u8', 'SEM16', Array.from({ length: 256 }, (_, n) => (n % 12) * 16));
 // NES noise periods (CPU cycles) -> SSG noise period (5 bits): shift rate 125000 / NP against 1789773 / period
 const NOISE_P = [4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068];
 arr('u8', 'SND_SNZ', NOISE_P.map(p => Math.max(1, Math.min(31, Math.round(p * 125000 / 1789773)))));

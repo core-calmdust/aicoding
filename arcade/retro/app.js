@@ -367,7 +367,7 @@ function draw() {
 }
 
 /* ---------------- main loop ---------------- */
-let last = 0, acc = 0, rafHz = [], syncMode = false, raRun = false;
+let last = 0, acc = 0, syncAcc = 0, rafHz = [], syncMode = false, raRun = false;
 function frameStep(show) {
   inputs();
   const ra = SET.ra && raRun;
@@ -392,6 +392,11 @@ function loop(now) {
   const period = 1000 / M.fps;
   if (syncMode) {
     let n = dt > period * 1.6 ? 2 : 1;   // a missed refresh: catch up one frame
+    // a machine whose frame rate is not ~60 (NEOGEO AES 59.6 Hz): emulate fps/60 frames a refresh (now and then a
+    // refresh shows the same frame again). The rate control's ±0.6 % cannot absorb 0.7 %: the sound ran fast and
+    // high and the queue overflowed and was dropped (こあ「音程が高くなったり、テンポがぐちゃぐちゃ」)
+    const ratio = M.fps / 60;
+    if (Math.abs(ratio - 1) > 0.003) { syncAcc += n * ratio; n = Math.floor(syncAcc); syncAcc -= n; if (!n && dirty) draw(); }
     while (n-- > 0) frameStep(n === 0);
     acc = 0;
   } else {

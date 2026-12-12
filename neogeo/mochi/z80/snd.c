@@ -21,8 +21,10 @@ __sfr __at 0x0C REPLY;
 volatile __at(0xF800) u8 cmdq[256];
 volatile __at(0xF900) u8 cmd_w;
 
-static void ya(u8 r, u8 v) { while (YM_A0 & 0x80) { } YM_A0 = r; YM_D0 = v; }
-static void yb(u8 r, u8 v) { while (YM_A0 & 0x80) { } YM_A1 = r; YM_D1 = v; }
+/* the address each write chose, for the timer IRQ (crt0.s) to put back: it is set before the address goes out */
+volatile u8 y_port = 0x04, y_addr, tick_pend;
+static void ya(u8 r, u8 v) { while (YM_A0 & 0x80) { } y_port = 0x04; y_addr = r; YM_A0 = r; YM_D0 = v; }
+static void yb(u8 r, u8 v) { while (YM_A0 & 0x80) { } y_port = 0x06; y_addr = r; YM_A1 = r; YM_D1 = v; }
 
 enum { K_P, K_V, K_S, K_T, K_N, K_D };
 typedef struct {
@@ -84,22 +86,21 @@ static void aa_play(u8 ch, u8 s, u8 lv) {
 }
 static void aa_stop(u8 ch) { yb(0x00, 0x80 | (1 << ch)); }
 
-/* pitch (1/16 semitones) -> octave from note 60 (floored) and the step 0..191 inside it */
-static s8 oct_of(s16 p, u8 *sub) {
-  s8 o = 0;
-  p -= 960;
-  while (p < 0) { p += 192; o--; }
-  while (p >= 192) { p -= 192; o++; }
-  *sub = (u8)p; return o;
+/* pitch (1/16 semitones) -> octave from note 60 (floored) and the step 0..191 inside it: by tables of the semitone
+   (a division loop here was a large part of the tick) */
+static u8 oct_sub;
+static s8 oct_of(s16 p) {
+  u16 q; u8 n;
+  p += 1536 - 960;                       /* 8 octaves up: never negative for the pitches the songs use */
+  if (p < 0) p = 0; else if (p > 4095) p = 4095;
+  q = (u16)p; n = (u8)(q >> 4);
+  oct_sub = (u8)(SEM16[n] | (q & 15));
+  return (s8)(OCT12[n] - 8);
 }
 static const u8 out_tab[16][16] = { {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}, {0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}, {0,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2}, {0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3}, {0,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4}, {0,1,1,1,2,2,2,3,3,3,4,4,4,5,5,5}, {0,1,1,2,2,2,3,3,4,4,4,5,5,6,6,6}, {0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,7}, {0,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8}, {0,1,2,2,3,3,4,5,5,6,6,7,8,8,9,9}, {0,1,2,2,3,4,4,5,6,6,7,8,8,9,10,10}, {0,1,2,3,3,4,5,6,6,7,8,9,9,10,11,11}, {0,1,2,3,4,4,5,6,7,8,8,9,10,11,12,12}, {0,1,2,3,4,5,6,7,7,8,9,10,11,12,13,13}, {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,14}, {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15} };
 
 /* ---- the worklet's voice logic (as the Mega Drive's) ---- */
 static u8 drum_go, drum_n, drum_ch, nz_go, nz_s, nz_lv, nz_ch, nz_live;
-static void seq_step(u16 id, u8 *i, u8 released, u8 *val) {
-  const u8 *r = SND_SEQ + id; u8 n = r[0], k = *i < n ? *i : n - 1;
-  *val = r[1 + k]; *i = r[1 + n + (released ? n : 0) + k];
-}
 static void voff(Voice *v) { v->on = 0; v->out = 0; }
 static void release(Voice *v) { if (v->in && v->in->rel != 255) { v->rel = 1; v->iv = v->in->rel; } else voff(v); }
 static void trigger(Voice *v, u8 note) {
@@ -109,43 +110,331 @@ static void trigger(Voice *v, u8 note) {
   if (v->kind == K_N && v == &mus[3]) { u8 s = SND_NZS[v->sinst]; if (s != 255) { nz_s = s; nz_lv = SND_ALV[v->vol & 15]; nz_go = 1; } }
   v->pitch = note; v->kon = 1;
 }
-static void frame(Voice *v) {
-  const SndInst *in = v->in; u8 iv = 15, val;
-  if (v->kind == K_D) return;
-  if (!v->on) { v->out = 0; return; }
-  if (v->gate) { v->gate--; if (!v->gate) { release(v); if (!v->on) return; } }
-  if (in->vol != 0xFFFF) { u8 old = v->iv; seq_step(in->vol, &v->iv, v->rel, &val); iv = val; if (v->rel && v->iv == old && val == 0) { voff(v); return; } }
-  v->out = out_tab[iv & 15][v->vol & 15];
-  v->arp = 0;
-  if (in->arp != 0xFFFF) { seq_step(in->arp, &v->ia, 0, &val); v->arp = (s8)val; }
-  if (in->pit != 0xFFFF) { const u8 *r = SND_SEQ + in->pit; u8 n = r[0]; if (v->ip < n) { v->pacc += (s8)r[1 + v->ip]; v->ip = r[1 + n + v->ip]; } }
-  if (v->vibd) v->vibp += v->vibs * 4;
+/* frame and stream (below) run for every voice every tick: by hand, with IX on the voice (SDCC's code for them took
+   most of the tick and the driver fell behind the 60 Hz timer: the tempo slowed and wobbled, こあ 2026-12-12). The
+   offsets are Voice's (checked by VOICE_OFS below); they call back into C through sv / snote. */
+Voice *sv; u8 snote;
+void rel_g(void) { release(sv); }
+void trig_g(void) { trigger(sv, snote); }
+static void frame(Voice *v) __naked {
+  (void)v;
+  __asm
+    push ix
+    push iy
+    push hl
+    pop ix
+    ld a, 2 (ix)
+    cp a, #5
+    jp z, fr_ret
+    ld a, 3 (ix)
+    or a, a
+    jr nz, fr_on
+    ld 13 (ix), a
+    jp fr_ret
+fr_on:
+    ld a, 5 (ix)
+    or a, a
+    jr z, fr_ng
+    dec a
+    ld 5 (ix), a
+    jr nz, fr_ng
+    ld (_sv), ix
+    call _rel_g
+    ld a, 3 (ix)
+    or a, a
+    jp z, fr_ret
+fr_ng:
+    ld l, 0 (ix)
+    ld h, 1 (ix)
+    push hl
+    pop iy
+    ld c, #15
+    ld l, 0 (iy)
+    ld h, 1 (iy)
+    ld a, l
+    and a, h
+    inc a
+    jr z, fr_nov
+    ld de, #_SND_SEQ
+    add hl, de
+    ld b, (hl)
+    inc hl
+    ld a, 7 (ix)
+    cp a, b
+    jr c, fr_k1
+    ld a, b
+    dec a
+fr_k1:
+    ld e, a
+    ld d, #0
+    add hl, de
+    ld c, (hl)
+    ld e, b
+    add hl, de
+    ld a, 4 (ix)
+    or a, a
+    jr z, fr_nr
+    add hl, de
+fr_nr:
+    ld a, (hl)
+    ld e, 7 (ix)
+    ld 7 (ix), a
+    ld d, a
+    ld a, 4 (ix)
+    or a, a
+    jr z, fr_nov
+    ld a, d
+    cp a, e
+    jr nz, fr_nov
+    ld a, c
+    or a, a
+    jr nz, fr_nov
+    xor a, a
+    ld 3 (ix), a
+    ld 13 (ix), a
+    jp fr_ret
+fr_nov:
+    ld a, c
+    and a, #15
+    rlca
+    rlca
+    rlca
+    rlca
+    ld e, a
+    ld a, 6 (ix)
+    and a, #15
+    or a, e
+    ld e, a
+    ld d, #0
+    ld hl, #_out_tab
+    add hl, de
+    ld a, (hl)
+    ld 13 (ix), a
+    ld l, 2 (iy)
+    ld h, 3 (iy)
+    ld a, l
+    and a, h
+    inc a
+    jr nz, fr_arp
+    ld 14 (ix), #0
+    jr fr_pit
+fr_arp:
+    ld de, #_SND_SEQ
+    add hl, de
+    ld b, (hl)
+    inc hl
+    ld a, 8 (ix)
+    cp a, b
+    jr c, fr_k2
+    ld a, b
+    dec a
+fr_k2:
+    ld e, a
+    ld d, #0
+    add hl, de
+    ld a, (hl)
+    ld 14 (ix), a
+    ld e, b
+    add hl, de
+    ld a, (hl)
+    ld 8 (ix), a
+fr_pit:
+    ld l, 4 (iy)
+    ld h, 5 (iy)
+    ld a, l
+    and a, h
+    inc a
+    jr z, fr_vib
+    ld de, #_SND_SEQ
+    add hl, de
+    ld b, (hl)
+    inc hl
+    ld a, 9 (ix)
+    cp a, b
+    jr nc, fr_vib
+    ld e, a
+    ld d, #0
+    add hl, de
+    ld a, (hl)
+    ld e, a
+    rla
+    sbc a, a
+    ld d, a
+    push hl
+    ld l, 17 (ix)
+    ld h, 18 (ix)
+    add hl, de
+    ld 17 (ix), l
+    ld 18 (ix), h
+    pop hl
+    ld e, b
+    ld d, #0
+    add hl, de
+    ld a, (hl)
+    ld 9 (ix), a
+fr_vib:
+    ld a, 10 (ix)
+    or a, a
+    jr z, fr_ret
+    ld a, 11 (ix)
+    add a, a
+    add a, a
+    add a, 12 (ix)
+    ld 12 (ix), a
+fr_ret:
+    pop iy
+    pop ix
+    ret
+  __endasm;
 }
 static s16 p16(Voice *v) {
   s16 p = (v->pitch + v->arp) * 16 + v->pacc;
   if (v->vibd) p += SND_VIB[v->vibd > 3 ? 2 : v->vibd - 1][v->vibp];
   return p;
 }
-static u8 stream(Voice *v) {
-  const u8 *d = v->base;
-  if (!d || !v->live) return 0;
-  if (v->wait) { v->wait--; if (v->wait) return 1; }
-  for (;;) {
-    u8 b = d[v->pos++];
-    if (b < 0x80) { trigger(v, b); v->wait = v->delay; return 1; }
-    switch (b) {
-      case 0x80: v->sinst = d[v->pos++]; break;
-      case 0x81: v->svol = d[v->pos++]; break;
-      case 0x82: v->svd = d[v->pos]; v->svs = d[v->pos + 1]; v->pos += 2; break;
-      case 0x83: v->sgate = d[v->pos++]; break;
-      case 0x84: v->delay = d[v->pos] | (d[v->pos + 1] << 8); v->pos += 2; break;
-      case 0x85: v->wait = d[v->pos] | (d[v->pos + 1] << 8); v->pos += 2; if (v->wait) return 1; break;
-      case 0x86: v->live = 0; return 0;
-      case 0x88: v->svo = d[v->pos++]; break;
-      default: v->pos = d[v->pos] | (d[v->pos + 1] << 8); break;
-    }
-  }
+static u8 stream(Voice *v) __naked {
+  (void)v;
+  __asm
+    push ix
+    push iy
+    push hl
+    pop ix
+    ld c, 19 (ix)
+    ld b, 20 (ix)
+    ld a, c
+    or a, b
+    jp z, st_r0
+    ld a, 32 (ix)
+    or a, a
+    jp z, st_r0
+    ld l, 23 (ix)
+    ld h, 24 (ix)
+    ld a, l
+    or a, h
+    jp z, st_go
+    dec hl
+    ld 23 (ix), l
+    ld 24 (ix), h
+    ld a, l
+    or a, h
+    jp z, st_go
+st_r1:
+    ld a, #1
+    pop iy
+    pop ix
+    ret
+st_r0:
+    xor a, a
+    pop iy
+    pop ix
+    ret
+st_go:
+    ld l, 21 (ix)
+    ld h, 22 (ix)
+    add hl, bc
+st_lp:
+    ld a, (hl)
+    inc hl
+    cp a, #0x80
+    jp nc, st_cmd
+    ld (_snote), a
+    call st_save
+    ld (_sv), ix
+    call _trig_g
+    ld a, 25 (ix)
+    ld 23 (ix), a
+    ld a, 26 (ix)
+    ld 24 (ix), a
+    jp st_r1
+st_cmd:
+    sub a, #0x80
+    jp nz, st_c1
+    ld a, (hl)
+    inc hl
+    ld 27 (ix), a
+    jp st_lp
+st_c1:
+    dec a
+    jp nz, st_c2
+    ld a, (hl)
+    inc hl
+    ld 28 (ix), a
+    jp st_lp
+st_c2:
+    dec a
+    jp nz, st_c3
+    ld a, (hl)
+    inc hl
+    ld 30 (ix), a
+    ld a, (hl)
+    inc hl
+    ld 31 (ix), a
+    jp st_lp
+st_c3:
+    dec a
+    jp nz, st_c4
+    ld a, (hl)
+    inc hl
+    ld 29 (ix), a
+    jp st_lp
+st_c4:
+    dec a
+    jp nz, st_c5
+    ld a, (hl)
+    inc hl
+    ld 25 (ix), a
+    ld a, (hl)
+    inc hl
+    ld 26 (ix), a
+    jp st_lp
+st_c5:
+    dec a
+    jp nz, st_c6
+    ld a, (hl)
+    inc hl
+    ld 23 (ix), a
+    ld e, a
+    ld a, (hl)
+    inc hl
+    ld 24 (ix), a
+    or a, e
+    jp z, st_lp
+    call st_save
+    jp st_r1
+st_c6:
+    dec a
+    jp nz, st_c8
+    ld 32 (ix), #0
+    call st_save
+    jp st_r0
+st_c8:
+    sub a, #2
+    jp nz, st_jmp
+    ld a, (hl)
+    inc hl
+    ld 33 (ix), a
+    jp st_lp
+st_jmp:
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    ld l, c
+    ld h, b
+    add hl, de
+    jp st_lp
+st_save:
+    or a, a
+    sbc hl, bc
+    ld 21 (ix), l
+    ld 22 (ix), h
+    ret
+  __endasm;
 }
+/* the offsets frame and stream use */
+typedef char VOICE_OFS[(__builtin_offsetof(Voice, out) == 13 && __builtin_offsetof(Voice, pacc) == 17 && __builtin_offsetof(Voice, base) == 19
+  && __builtin_offsetof(Voice, pos) == 21 && __builtin_offsetof(Voice, wait) == 23 && __builtin_offsetof(Voice, delay) == 25
+  && __builtin_offsetof(Voice, sinst) == 27 && __builtin_offsetof(Voice, live) == 32 && __builtin_offsetof(Voice, svo) == 33
+  && __builtin_offsetof(Voice, svd) == 30 && __builtin_offsetof(Voice, sgate) == 29 && __builtin_offsetof(Voice, vibp) == 12) ? 1 : -1];
 static void au_set(u8 cmd, u8 val) {
   Auto *a; u8 ch = cmd >> 4;
   if (ch == 7) { lfo_reg = val; return; }
@@ -243,7 +532,7 @@ static void fm_calc(u8 ch, Voice *v, u8 duck) {
   if (v->kon && au[ch].vd) { Auto *a = &au[ch]; a->vc = a->vd; a->dirty = 1; }
   pi = v->vo != 255 ? v->vo : (u8)SND_IPATCH[v->sinst][0];
   p = p16(v);
-  if (p != fm_lp[ch]) { u8 sub; s8 o = oct_of(p, &sub); s8 bl = 4 + o; u16 fn = SND_FNUM[sub];
+  if (p != fm_lp[ch]) { s8 o = oct_of(p); s8 bl = 4 + o; u16 fn = SND_FNUM[oct_sub];
     fm_lp[ch] = p; while (bl < 0) { fn >>= 1; bl++; } if (bl > 7) bl = 7; fm_fr[ch] = ((u16)bl << 11) | (fn & 0x7FF); }
   t = SND_TLV[v->vol] + (v->vo != 255 ? SND_VLV[pi] : SND_IPATCH[v->sinst][1]) + duck + SND_TRIM[ch];
   fm_pi[ch] = pi; fm_tlv[ch] = t < 0 ? 0 : t > 127 ? 127 : (u8)t;
@@ -279,7 +568,7 @@ static u16 dn_at(u16 d, s8 sh) {   /* d × 2^sh, 65535 if it does not fit */
 static void saw_out(Voice *v, u8 duck) {
   u8 lv, sub; s8 o; u16 dn;
   if (!v->on || !v->out || paused) { if (sb_on) { ya(0x1B, 0); ya(0x10, 0x01); sb_on = 0; sb_lv = 0; } v->kon = 0; return; }
-  o = oct_of(p16(v), &sub);
+  o = oct_of(p16(v)); sub = oct_sub;
   if (v->kon || !sb_on) {   /* the loop for this note: the longest cycle that still plays below 47.5 kHz */
     for (sb_lp = 0; sb_lp < 2; sb_lp++) if (dn_at(SND_DN[sub], o + 2 - sb_lp) < 56000u) break;
   }
@@ -295,7 +584,7 @@ static s16 ssg_pp[3];
 static void ssg_voice(u8 ch, Voice *v, u8 att) {
   if (!v->out || paused) { ssg_vol(ch, 0); return; }
   { s16 p = p16(v);
-    if (p != ssg_pp[ch]) { u8 sub; s8 o = oct_of(p, &sub); u16 tp = SND_SSGP[sub]; s8 sh = 4 + o;
+    if (p != ssg_pp[ch]) { s8 o = oct_of(p); u16 tp = SND_SSGP[oct_sub]; s8 sh = 4 + o;
       ssg_pp[ch] = p; if (sh >= 0) tp >>= sh; else { while (sh++ < 0) tp = tp >= 2048 ? 4095 : tp << 1; } ssg_tone(ch, tp); } }
   ssg_vol(ch, SND_SSGV[att][v->out]);
 }
@@ -341,6 +630,9 @@ static void command(u8 b) {
   else if (b == 0x24) hurry = h_on = 0;
   else if (b >= 0x40 && b < 0x40 + N_SFXS) sfx_go(b - 0x40);
 }
+#ifdef SNDPROF
+volatile unsigned prof_ticks, prof_idle;   /* (tests: build.sh SNDPROF=1) ticks, and idle passes of the main loop */
+#endif
 void main(void) {
   u8 c;
   /* the chip: all quiet, timer A at 60 Hz (926 FM samples of 8 MHz / 144: 16.668 ms) */
@@ -355,11 +647,25 @@ void main(void) {
   for (c = 0; c < 3; c++) ssg_pp[c] = -32768;
   hw_lfo = 0; lfo_reg = 0x09; au_reset();
   ya(0x24, (1024 - 926) >> 2); ya(0x25, (1024 - 926) & 3); ya(0x27, 0x15);
+  tick_pend = 0;
   cmd_r = cmd_w;
   __asm__("out (0x08), a");   /* the NMI on */
+  __asm__("ei");               /* the timer IRQ on */
   REPLY = 0x80;
   for (;;) {
     while (cmd_r != cmd_w) command(cmdq[cmd_r++]);
-    if (YM_A0 & 1) { ya(0x27, 0x15); tick_all(); }
+    if (tick_pend) {   /* a tick (or more, after a long one: none is lost) */
+      __asm__("di"); tick_pend--; __asm__("ei");
+#ifdef SNDPROF
+      ya(0x0E, 30);
+#endif
+      tick_all();
+#ifdef SNDPROF
+      prof_ticks++; ya(0x0E, 9);   /* (the start and end of the tick, for the test core's write log) */
+#endif
+    }
+#ifdef SNDPROF
+    else prof_idle++;
+#endif
   }
 }

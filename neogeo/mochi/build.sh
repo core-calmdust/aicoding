@@ -7,13 +7,13 @@ NGDK=$(sh tools/ngdk.sh)
 CC=m68k-linux-gnu-gcc
 B=build; mkdir -p $B
 CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -Wno-misleading-indentation -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata -I$B/md -I$NGDK/include"
-for v in STAGETEST NODIE TESTPLAN_ON HELLO SONGTEST SFXTEST PERF; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
+for v in STAGETEST NODIE TESTPLAN_ON HELLO SONGTEST SFXTEST PERF SONGHURRY; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
 # the sound: the songs, effects and samples (tools/ngmusic.js), the Z80 driver (sdcc) -> M1: the driver and its fixed
 # data in 0x0000-0x7FFF, the songs in 16 KB banks from 0x8000
 node tools/ngmusic.js
 sdasz80 -o $B/crt0.rel z80/crt0.s
-ZF=; [ -n "$SOLO" ] && ZF="-DSOLO=$SOLO"
-sdcc -mz80 -c --opt-code-speed $ZF -I$B z80/snd.c -o $B/zsnd.rel
+ZF=; [ -n "$SOLO" ] && ZF="-DSOLO=$SOLO"; [ -n "$SNDPROF" ] && ZF="$ZF -DSNDPROF=1"
+sdcc -mz80 -c --opt-code-speed --max-allocs-per-node ${ZALLOC:-3000} $ZOPT $ZF -I$B z80/snd.c -o $B/zsnd.rel
 sdcc -mz80 -c -I$B $B/zdata.c -o $B/zdata.rel
 sdcc -mz80 --no-std-crt0 --code-loc 0x0200 --data-loc 0xF910 $B/crt0.rel $B/zsnd.rel $B/zdata.rel -o $B/drv.ihx
 python3 - "$B" <<'PY'
