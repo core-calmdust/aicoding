@@ -559,10 +559,10 @@ function panel(g, w, h, L) {
   const lab = (xy, s, col) => { const x = X(xy[0]), y = Y(xy[1]); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x, y, 64, 0, 7); g.fill(); g.strokeStyle = col; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 64, 0, 7); g.stroke(); text(g, s, x, y + 108, 30, { color: col, max: 240 }); };
   lab(L.a, 'A  ' + T('tp'), GOLD); lab(L.b, 'B  ' + T('snS'), '#7ef3ff');
   { const bx = X(L.b[0]), by = Y(L.b[1]); g.strokeStyle = 'rgba(126,243,255,.5)'; g.lineWidth = 3; for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(bx, by, 64 + i * 18, -1.1, -0.2); g.stroke(); } }
-  torpedo(g, X(L.a[0]) + 120, Y(L.a[1]) - 40, 70, -0.15);
+  torpedo(g, X(L.a[0]) - 130, Y(L.a[1]) - 30, 70, -0.15);   // left of A: B now stands close on its right
   const sx = X(L.start[0]), sy = Y(L.start[1]); text(g, '1P START', sx, sy + 62, 24, { font: FDL, weight: 400, color: GOLD });
   logo(g, w * 0.5, h * 0.7, w * 0.2, 64);
-  sub(g, w * 0.35, h * 0.72, 120, -0.1); dart(g, w * 0.655, h * 0.7, 60, Math.PI); dart(g, w * 0.69, h * 0.76, 48, Math.PI);
+  sub(g, w * 0.35, h * 0.72, 120, -0.1); { const bx = X(L.b[0]), by = Y(L.b[1]); dart(g, bx + 150, by + 18, 60, Math.PI); dart(g, bx + 190, by + 60, 48, Math.PI); }   // right of B, clear of both labels
 }
 
 window.SONAR_CAB = Object.assign(CAB, {

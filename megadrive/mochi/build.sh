@@ -8,6 +8,7 @@ CC=m68k-linux-gnu-gcc
 mkdir -p build
 CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata"
 if [ -n "$STAGETEST" ]; then CFLAGS="$CFLAGS -DSTAGETEST=$STAGETEST"; fi
+if [ -n "$PARTEST" ]; then CFLAGS="$CFLAGS -DPARTEST"; fi
 if [ -n "$PROF" ]; then CFLAGS="$CFLAGS -DPROF -g"; fi
 if [ -n "$PROFTOP" ]; then CFLAGS="$CFLAGS -DPROFTOP"; fi
 ASFLAGS=""

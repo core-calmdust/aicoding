@@ -4,14 +4,15 @@
    RETRO_SYSTEMS — one per console, in tab order.
      id: the key games use in `sys` · tab: the label on the rack's tab (こあ 2026-12-12「ファミコン＝FC / NES、メガドラ＝
      MD / GEN、ネオジオ＝AES / MVS 表記」) · bits: printed on the box · color: the console's accent (tab, spine, chips)
-     box: the package's size in mm-ish units (w × h × depth), cart: which cartridge shell portal.js draws (fc / md / aes)
+     box: the package's size in mm-ish units (w × h × depth; form 'card' = the landscape card box of the 8-bit era), cart: which cartridge shell portal.js draws (fc / md / aes)
      emu: false while the site has no emulator for it (then the rack shows, the play button does not)
    RETRO_GAMES — one per ROM.
      id · sys · series: the same game across consoles shares it (the detail card links the other versions)
      title: { ja, en, … } (missing languages fall back to en) · sortKey: { ja: reading } for sorting by title
      genre: a key of RETRO_I18N (g_<genre>) · players · released: the day the ROM went up (sort: new first)
      code: the product number on the box and the cartridge · mbit: ROM size printed on the box
-     box: { key: front art, logo: { ja, en } (en is used for every non-ja language), y: how far down the art the label
+     box: { key: front art (portrait 960×1280; also the cartridge label), wide: the landscape painting of a 'card' box
+       (1600×870), color: that box's frame colour, logo: { ja, en } (en is used for every non-ja language), y: how far down the art the label
        crops (0..1) } · cart: { color, ink } the shell's plastic · shots: pictures for the back of the box
      arcade: the original in BITBOX ARCADE · tags: words a search also matches
      dev: true keeps a title off the shelves while it is being made (?dev=1 shows it; ?g=<id> always plays it)
@@ -21,7 +22,7 @@
        3 top/Y · 5 RB · 7 RT, Xbox names), when the game wants the arcade original's layout instead of the console's.
    The ROM file is the same one the download button gives (it lives in the game's own folder).        */
 window.RETRO_SYSTEMS = [
-  { id: 'nes', tab: 'FC / NES', bits: 8, color: '#ff4f5e', box: { w: 150, h: 200, d: 34 }, cart: 'fc', emu: true },
+  { id: 'nes', tab: 'FC / NES', bits: 8, color: '#ff4f5e', box: { w: 175, h: 120, d: 25, form: 'card' }, cart: 'fc', emu: true },
   { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true },
   { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 150, h: 214, d: 40 }, cart: 'aes', emu: true },
 ];
@@ -30,7 +31,7 @@ window.RETRO_GAMES = [
     id: 'pettantan-fc', sys: 'nes', series: 'pettantan', rom: '../../famicom/mochi/pettantan.nes', file: 'pettantan.nes',
     title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, sortKey: { ja: 'ぺったんたん' },
     genre: 'action', players: 1, released: '2026-12-11', code: 'BBC-F001', mbit: 4,
-    box: { key: 'images/box/pettantan-fc.webp?v=1', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.42 },
+    box: { key: 'images/box/pettantan-fc.webp?v=1', wide: 'images/box/pettantan-fc-wide.webp?v=1', color: '#e8443a', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.42 },
     cart: { color: '#f3eadb', ink: '#c23a52' }, shots: ['images/pettantan-fc.webp?v=2'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
     spec: 'iNES · Mapper 26 (Konami VRC6) · PRG 256KB · CHR 256KB · Battery RAM',
