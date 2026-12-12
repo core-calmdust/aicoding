@@ -142,7 +142,7 @@ static void draw_hud(void) {
   {
     u8 mid = umod32_16(S.frame - S.stageF, 360) >= 180;
     u32 hi = sav_scores(S.gm)[0].s; if (S.score > hi) hi = S.score;
-    if (mid != h_mid) {
+    if (mid != h_mid && !(S.mode == M_CLEAR && h_mid != 0xFF)) {   /* (STAGE CLEAR holds it: the swap costs 60 lines, the souls want them) */
       h_mid = mid;
       if (mid) { hud_set(HE_PLAY_MID0, 0); hud_set(HE_PLAY_MID1, 0); h_hi = 0xFFFFFFFF; }
       else {
@@ -362,7 +362,9 @@ void draw_play(void) {
   TMX(6, for (i = 0; i < L.nspring; i++) { Spring *s = &L.spring[i]; spr_frame(s->hit ? F_SPRING1 : F_SPRING0, s->x, s->y, 0); if (s->hit) s->hit--; });
   }
   TM(13, if (under) ov_draw_back());
-  TM(8, draw_ambient(DEF->theme));   /* last: behind everything but the backdrop */
+  /* last: behind everything but the backdrop. Not while STAGE CLEAR's scroll stands open over the stage: its souls and
+     soroban want the time, and the little lights would only show dimmed at the edges */
+  if (!(S.mode == M_CLEAR && S.t > 44)) TM(8, draw_ambient(DEF->theme));
   TM(9, draw_hud());
   spr_dx = spr_dy = 0;
   TM(15, spr_end());

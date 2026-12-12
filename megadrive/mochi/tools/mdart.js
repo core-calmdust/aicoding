@@ -78,6 +78,20 @@ class FCtx {
   strokeRect() {}
 }
 
+// canvas patterns (stagecard.js K.pat / dith / dim fill with a cached 4×4 pattern since #6152): the fake canvas keeps a
+// pattern as a name (its state is copied by JSON on save()) and fillRect tiles the pattern's letters from the origin
+{ const X = FCtx.prototype, PATS = [], fr = X.fillRect;
+  X.createPattern = cv => '\u0001pat' + (PATS.push(cv) - 1);
+  X.fillRect = function (x, y, w, h) {
+    const v = this.st.fs; if (typeof v !== 'string' || v.charCodeAt(0) !== 1) return fr.call(this, x, y, w, h);
+    const P = PATS[+v.slice(4)], m = this.st.m, a = this.st.a;
+    if (m[1] || m[2]) throw new Error('a pattern on a turned canvas');
+    const x0 = Math.round(m[0] * x + m[4]), y0 = Math.round(m[3] * y + m[5]), x1 = Math.round(m[0] * (x + w) + m[4]), y1 = Math.round(m[3] * (y + h) + m[5]);
+    for (let yy = Math.min(y0, y1); yy < Math.max(y0, y1); yy++) for (let xx = Math.min(x0, x1); xx < Math.max(x0, x1); xx++) {
+      const l = P.get((((xx - m[4]) % P.width) + P.width) % P.width, (((yy - m[5]) % P.height) + P.height) % P.height); if (l != null && a >= 0.5) this.plot(xx, yy, l); }
+  };
+}
+
 function load(opts) {
   opts = opts || {};
   const doc = { createElement: () => new FCanvas(1, 1) };
@@ -89,19 +103,22 @@ function load(opts) {
   sb.window = sb;
   sb.Chip = { play: noop, stop: noop, sfx: noop, tempo: noop, fade: noop };
   vm.createContext(sb);
-  for (const f of ['bitbox/js/core.js', 'bitbox/games/mochi/sprites.js', 'bitbox/games/mochi/physics.js', 'bitbox/games/mochi/stages.js', 'bitbox/games/mochi/jpfont.js', 'bitbox/games/mochi/game.js']) {
+  for (const f of ['bitbox/js/core.js', 'bitbox/games/mochi/sprites.js', 'bitbox/games/mochi/physics.js', 'bitbox/games/mochi/stages.js', 'bitbox/games/mochi/jpfont.js', 'bitbox/games/mochi/screens.js', 'bitbox/games/mochi/game.js']) {
     let code = fs.readFileSync(path.join(ROOT, f), 'utf8');
     // game.js keeps its texts and drawing helpers inside its closure: hand them out
+    // screens.js keeps its bills, the pile and the bubble inside its closure: hand them out
+    if (f.endsWith('screens.js')) code = code.replace(/window\.MochiScreens = SCR;/, 'window.MochiScreens = SCR; window.__MOCHI_SCR = { art, pileOf, flutter, lying, shadowAt, bubble, PRE, NB, NA, TX, GY, CX, KX, KY, CR };');
     if (f.endsWith('game.js')) code = code.replace(/BB\.add\(G\);\s*\}\)\(\);\s*$/, 'BB.add(G); window.__MOCHI = { JA, OPENING, ENDING, ENDS, QUOTES, THEMES, ITEMS, ITEM_PTS, drawBackdrop, drawAmbient, drawTile, drawLadder, drawPole, drawSticky }; })();');
     vm.runInContext(code, sb, { filename: f });
   }
   HEX2L = {}; for (const k in sb.BB.PAL) HEX2L[sb.BB.PAL[k].toLowerCase()] = k;
   const G = sb.BB.GAMES.find(g => g.id === 'mochi');
   const consts = sb.__MOCHI;
+  if (!sb.__MOCHI_SCR) throw new Error('screens.js export hook did not match');
   if (!consts) throw new Error('game.js export hook did not match');
   // the English tutorial lines (bitbox/js/i18n.js)
   const isb = { window: {}, console }; isb.window = isb; vm.createContext(isb); vm.runInContext(fs.readFileSync(path.join(ROOT, 'bitbox/js/i18n.js'), 'utf8'), isb);
   const I = isb.BB_I18N; const tutEn = {}, tutJa = {}; for (let i = 1; i <= 10; i++) { tutEn['tut' + i] = I.en['tut' + i]; tutJa['tut' + i] = I.ja['tut' + i]; }
-  return { sb, BB: sb.BB, G, tutJa, Ph: sb.MochiPhys, STAGES: sb.MochiStages, TUT: sb.MochiTutorial, BONUS: sb.MochiBonus, SPR: sb.MochiSprites, JP: sb.MochiJP, consts, tutEn, PAL: sb.BB.PAL };
+  return { sb, BB: sb.BB, G, tutJa, Ph: sb.MochiPhys, STAGES: sb.MochiStages, TUT: sb.MochiTutorial, BONUS: sb.MochiBonus, SPR: sb.MochiSprites, JP: sb.MochiJP, consts, scr: sb.__MOCHI_SCR, tutEn, PAL: sb.BB.PAL };
 }
 module.exports = { FCanvas, FCtx, load };

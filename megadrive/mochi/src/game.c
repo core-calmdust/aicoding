@@ -459,7 +459,7 @@ static void step_dying(void) {
   if (S.tut && S.t > 130) { load_stage(1); return; }
   if (S.t > 200) {
     S.lives--;
-    if (S.lives == 0) { if (S.cont > 0) { S.mode = M_CONTINUE; S.t = 0; S.cs = 0; snd_stop(); } else { S.mode = M_GAMEOVER; S.t = 0; snd_play(MU_OVER); } return; }
+    if (S.lives == 0) { S.cyes = S.crush = 0xFF; S.cend = 0xFFFF; S.crushed = 0; S.thrown = 0; if (S.cont > 0) { S.mode = M_CONTINUE; S.t = 0; S.cs = 0; snd_stop(); } else { S.mode = M_GAMEOVER; S.t = 0; snd_play(MU_OVER); } return; }
     reset_actors(); S.mode = M_READY; S.t = 0;
   }
   step_fx();
@@ -477,12 +477,29 @@ static void step_clear(void) {
 }
 static void step_continue(void) {
   s16 n = 9 - S.t / 60;
+  /* YES: Tsukimi pays a coin into the censer, the bills burn, then play goes on (the arcade's stepContinue) */
+  if (S.cyes != 0xFF) {
+    S.cyes++;
+    if (S.cyes == 16) snd_sfx(SFX_ITEM);
+    if (S.cyes > 56) { S.cyes = 0xFF; S.cend = 0xFFFF; reset_actors(); S.mode = M_READY; S.t = 0; snd_play(STAGE_DEFS[S.stage].music); }
+    return;
+  }
+  /* the count ran out or NO: Kurobane cries PAY UP! and the bills come down on her, then GAME OVER */
+  if (S.crush != 0xFF) {
+    S.crush++;
+    if (S.crush == 24) snd_sfx(SFX_WARN);
+    if (S.crush > 30 && S.crush < 100 && S.crush % 7 == 0) snd_sfx(SFX_LAND);
+    if (S.crush == 110) { snd_sfx(SFX_BONK); snd_play(MU_OVER); }
+    if (S.crush >= 170) { S.thrown = (u8)MIN(9, S.cend / 60); S.crush = 0xFF; S.cend = 0xFFFF; S.crushed = 1; S.mode = M_GAMEOVER; S.t = 0; }
+    return;
+  }
   if (S.t > 20 && (pad_p & (B_LF | B_RT | B_UP | B_DN))) { S.cs ^= 1; snd_sfx(SFX_MOVE); }
   if (S.t > 30 && (pad_p & (B_B | B_C | B_ST))) {
-    if (S.cs == 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; snd_sfx(SFX_COIN); reset_actors(); S.mode = M_READY; S.t = 0; snd_play(STAGE_DEFS[S.stage].music); return; }
-    S.cont = 0; S.mode = M_GAMEOVER; S.t = 0; snd_sfx(SFX_SELECT); snd_stop(); snd_play(MU_OVER); return;
+    if (S.cs == 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; S.cyes = 0; S.cend = S.t; snd_sfx(SFX_COIN); return; }
+    snd_sfx(SFX_SELECT); S.cont = 0; S.crush = 0; S.cend = S.t; snd_stop(); snd_sfx(SFX_THROW); return;
   }
-  if (n < 0) { S.cont = 0; S.mode = M_GAMEOVER; S.t = 0; snd_stop(); snd_play(MU_OVER); return; }
+  /* countdown over: the incense is out (こあ2 2026-12-13「線香が落ち切ったら上から大量の請求書が降ってきて潰される」) */
+  if (n < 0) { S.cont = 0; S.crush = 0; S.cend = S.t; snd_stop(); snd_sfx(SFX_THROW); return; }
   if (S.t % 60 == 0 && S.t > 0) snd_sfx(SFX_TICK);
 }
 static void step_play(void) {
@@ -659,7 +676,9 @@ static void step(void) {
     case M_ENTRY: scr_entry_step(); return;
     case M_SELECT: scr_select_step(); return;
     case M_CONTINUE: step_continue(); return;
-    case M_GAMEOVER: if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (pad_p & (B_B | B_C | B_ST)))) after_game(); return;
+    case M_GAMEOVER:   /* without a continue the bills come down first (the arcade's screens.js) */
+      if (!S.fin && !S.crushed && S.t > 30 && S.t <= 110) { if (S.t == 110) snd_sfx(SFX_BONK); else if (S.t % 7 == 0 && S.t < 100) snd_sfx(SFX_LAND); }
+      if (S.t > (S.fin ? 900 : S.crushed ? 300 : 470) || (S.t > (S.fin ? 150 : 60) && (pad_p & (B_B | B_C | B_ST)))) after_game(); return;
     case M_OPENING: case M_ENDING: case M_ESERVE: case M_ETEAR: scr_story_step(); return;
   }
   if (S.bon) { step_bonus(); return; }
