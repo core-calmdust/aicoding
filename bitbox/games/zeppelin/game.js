@@ -214,7 +214,7 @@ const G = {
   loadStage(fresh) {
     const S = this.S;
     S.cam = 0; S.si = 0; S.en = []; S.shots = []; S.hv = []; S.eb = []; S.items = []; S.men = []; S.fx = []; S.pops = []; S.warn = []; S.bolts = []; S.workers = [];
-    S.boss = null; S.bossDone = 0; S.storm = 0; S.spot = 0; S.bside = null; S.flash = 0; S.shake = 0; S.kills = 0; S.hits = 0;
+    S.boss = null; S.bossDone = 0; S.storm = 0; S.spot = 0; S.bside = null; S.flash = 0; S.shake = 0; S.kills = 0; S.hits = 0; S.miss = 0;
     S.st = { up: { hp: 2, broken: 0 }, lo: { hp: 2, broken: 0 }, eng: { hp: 2, broken: 0 } };
     S.P = { x: 96, y: 96, vx: 0, vy: 0, aim: 0, inv: 120, gun: 0, prop: 0, anchor: 0, hitT: 0 };
     S.bs = S.bs == null ? 0.5 : Math.max(S.bs, 0.5); S.hull = S.hull == null ? HULL_MAX : S.hull; if (fresh) S.hull = HULL_MAX;
@@ -726,7 +726,7 @@ const G = {
     if (S.t === 40) Chip.play('miss');
     if (S.t === 170) {
       if (S.tut) { this.respawn(); S.mode = 'ready'; S.t = 30; return; }
-      S.lives--;
+      S.lives--; S.miss = (S.miss || 0) + 1;
       if (S.lives <= 0) {
         if (S.cont > 0 && S.round === 1) { S.mode = 'continue'; S.t = 0; Chip.play('cont'); return; }   // no continues from the second loop on (こあ 12-12)
         S.mode = 'gameover'; S.t = 0; Chip.play('over'); return;
@@ -761,7 +761,7 @@ const G = {
     P.prop = (P.prop + 2) % 8;
     if (S.t === 20) Chip.play('clear');
     // the tally: hull, then crew
-    if (S.t === 160) { S.hb = S.hull * 100; S.cb = S.crew * 1000; S.nb = S.hits === 0 ? 10000 : 0; this.addScore(S.hb + S.cb + S.nb); Chip.sfx('tally'); }
+    if (S.t === 160) { S.hb = S.hull * 100; S.cb = S.crew * 1000; S.nb = !S.miss ? 10000 : 0; /* NO MISS: no ship lost on the stage (こあ 12-12「NO DAMAGEじゃなくてNO MISS」) */ this.addScore(S.hb + S.cb + S.nb); Chip.sfx('tally'); }
     if (S.t === 188 || (S.t === 216 && !S.nb) || (S.t === 228 && S.nb)) Chip.sfx('tally');
     if (S.t > 400 || (S.t > 200 && IN.p('a'))) {
       S.hb = S.cb = S.nb = 0;
@@ -1194,7 +1194,7 @@ const G = {
   // the stage-clear screen (こあ 2026-12-12「STAGE CLEARをグラフィカルな描写にしてほしい」): the corps' winged brass medal opens its
   // wings over a slowly turning sunburst, a crimson ribbon unfurls under it and STAGE CLEAR is stamped onto it letter by letter
   // in brass, sparks twinkle round the medal; then the captain's log card slides up from below and the bonuses count up line by
-  // line — the hull gauge, the crew in little figures, and a red PERFECT rubber stamp slammed on a no-damage run
+  // line — the hull gauge, the crew in little figures, and a red PERFECT rubber stamp slammed on a stage with no ship lost
   drawTally() { const g = D.g; g.save(); g.beginPath(); g.rect(0, OY, SW, PH); g.clip(); this.drawClearArt(); g.restore(); },
   drawClearArt() {
     const S = this.S, t = S.t, C = BBCard, g = D.g, cx = 160, my = 58;
@@ -1262,7 +1262,7 @@ const G = {
     };
     row(0, 160, 'HULL ' + String(S.hull).padStart(3, ' ') + ' x 100', S.hb, (x, y) => { D.rect(x, y + 2, 13, 6, 'f'); D.rect(x + 1, y + 3, Math.ceil(11 * S.hull / HULL_MAX), 4, 'h'); });
     row(1, 188, 'CREW ' + String(S.crew).padStart(3, ' ') + ' x1000', S.cb, (x, y) => { for (let k = 0; k < 2; k++) { D.rect(x + 2 + k * 7, y + 1, 3, 2, 'b'); D.rect(x + 1 + k * 7, y + 3, 5, 3, 'A'); D.rect(x + 2 + k * 7, y + 6, 3, 2, 'F'); } });
-    row(2, 216, 'NO DAMAGE', S.nb, (x, y) => { D.rect(x + 1, y + 1, 11, 7, S.nb ? 'm' : 'E'); D.px(x + 6, y + 4, S.nb ? 'l' : 'F'); });
+    row(2, 216, 'NO MISS', S.nb, (x, y) => { D.rect(x + 1, y + 1, 11, 7, S.nb ? 'm' : 'E'); D.px(x + 6, y + 4, S.nb ? 'l' : 'F'); });
     // PERFECT: a rubber stamp slammed on askew
     if (S.nb && t >= 228) {
       const k = C.k(t, 228, 234), sc = 1 + (1 - k) * 1.2;
