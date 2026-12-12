@@ -887,7 +887,7 @@ const G = {
           if (px + 18 < gx || px - 18 > gx + 48) continue;
           g.save(); g.beginPath(); g.rect(gx, gy, 48, 112); g.clip(); g.globalAlpha = 0.3;
           g.translate(px, gy + 92); g.scale(-1, 1.5 + 0.25 * Math.sin(f / 20 + k));
-          D.spr('lumi', -11, -26); D.spr('cart0', -16, -14, { tint: { q: '5', p: '6', r: '4', m: '7' } });
+          D.spr('lumi', -15, -26); D.spr('cart0', -16, -14, { tint: { q: '5', p: '6', r: '4', m: '7' } });
           g.restore(); g.globalAlpha = 1;
         }
       }
@@ -970,7 +970,7 @@ const G = {
     // Stella, then her arm and the flashlight, then the cart in front
     const air = C.rail < 0, blink = (S.frame % 180) < 6;
     const spr = S.mode === 'dying' ? 'lumi_ouch' : air ? 'lumi_jump' : blink ? 'lumi_blink' : 'lumi';
-    D.spr(spr, -11, -19 - (air ? 1 : 0) + (S.frame >> 3 & 1 && C.rail >= 0 && C.vx > 2 ? 1 : 0));
+    D.spr(spr, -15, -19 - (air ? 1 : 0) + (S.frame >> 3 & 1 && C.rail >= 0 && C.vx > 2 ? 1 : 0));
     if (S.mode !== 'dying') {
       const a = S.aim - ang, sx = 2, sy = -8, ex = sx + Math.cos(a) * 9, ey = sy + Math.sin(a) * 9;
       line(g, sx, sy, ex, ey, 'm', 2); line(g, sx, sy + 1, ex, ey + 1, 'n');
@@ -1290,7 +1290,7 @@ const G = {
     rows.forEach((r, i) => {
       const y = 44 + i * 41, on = S.sel === i;
       D.rect(48, y, 224, 38, on ? '2' : '0'); D.frame(48, y, 224, 38, on ? (i === 3 ? 'C' : 'x') : '9');
-      D.spr(on ? ((t >> 4) & 1 ? 'lumi_jump' : 'lumi') : 'lumi_blink', 58, y + 11, { a: on ? 1 : 0.5 });
+      D.spr(on ? ((t >> 4) & 1 ? 'lumi_jump' : 'lumi') : 'lumi_blink', 54, y + 11, { a: on ? 1 : 0.5 });
       D.text(r[0], 84, y + 4, on ? 'm' : '8', { s: 2 }); D.text(r[1], 84, y + 20, on ? 'x' : '9'); D.text(r[2], 84, y + 29, on ? '7' : '9');
     });
     D.text('A / START = GO', 160, 212, '8', { a: 'c' });
@@ -1342,7 +1342,7 @@ const G = {
       // a little loop of track with Stella riding it
       for (let x = 0; x < SW; x++) { const y = 206 + Math.round(Math.sin((x + t * 1.6) / 40) * 4); R(g, x, y - 1, 1, 1, '7'); R(g, x, y, 1, 1, '8'); R(g, x, y + 1, 1, 1, '9'); if ((x + (t * 1.6 | 0)) % 8 < 2) R(g, x, y + 2, 1, 2, 'e'); }
       const kx = (t * 1.2) % 420 - 50, ky = 206 + Math.round(Math.sin((kx + t * 1.6) / 40) * 4);
-      g.save(); g.translate(kx, ky - 7); D.spr('lumi', -11, -19); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
+      g.save(); g.translate(kx, ky - 7); D.spr('lumi', -15, -19); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
       for (let i = 0; i < 3; i++) { const gx = (kx + 60 + i * 26) % 420 - 50, gy = 170 + Math.sin(t / 15 + i) * 8; D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', gx, gy - i * 10); }
       if (!this.dotLogo()) R(g, 40, 14, 240, 84, '0');
       this.logo(160, 22);
@@ -1354,7 +1354,7 @@ const G = {
       this.nightBack(t);
       D.text('- CAST -', 160, 10, 'x', { a: 'c', s: 2 });
       const rows = [['lumi', 'STELLA', 'GHOST CATCHER - B = LIGHT', 'm', 0], ['sheet0', 'FUWARIN', 'DRIFTS IN WAVES', '7', 200], ['pop0', 'POPCORN', 'FLIES IN A FLOCK - ALL 1000', 'l', 100], ['imp0', 'BOLTON', 'HOPS ON RAILS - LIGHT OR JUMP', 'C', 300], ['peek0', 'PEEKABOO', 'SEEN ONLY IN THE LIGHT', 'x', 500], ['bal0', 'BALLOON', 'DROPS IN FROM ABOVE', 'w', 300]];
-      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 34 + i * 28, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 5, 4, 'u'); R(g, 46, y - 7, 1, 1, 's'); line(g, 48, y - 1, 48, y + 2, '8'); } D.spr(r[0], 40 + w, y + w); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, r[3]); else D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 11, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
+      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 34 + i * 28, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 5, 4, 'u'); R(g, 46, y - 7, 1, 1, 's'); line(g, 48, y - 1, 48, y + 2, '8'); } D.spr(r[0], 40 + w - (r[0] === 'lumi' ? 4 : 0), y + w); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, r[3]); else D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 11, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
       if (t > 220) { D.text('CATCH IN ONE BEAM = x2 x4 x8 x16', 160, 212, 'm', { a: 'c' }); D.text('MIND THE BATTERY!', 160, 224, 'l', { a: 'c' }); }
     } else {
       this.nightBack(t);
@@ -1372,7 +1372,7 @@ const G = {
       g.drawImage(B.sky, 0, -40); S.stage = sc === 'park' ? 0 : 5; this.drawFerris(g, 160, 100);
       g.drawImage(B.mid, -60, 10);
       if (sc !== 'park') { for (let i = 0; i < 30; i++) { const x = (i * 41) % 320, y = 40 + (i * 23) % 100; if ((i + (t >> 3)) % 4) R(g, x, y, 2, 2, 'lmpxC'[i % 5]); } }
-      if (sc === 'party') { for (let i = 0; i < 5; i++) D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', 40 + i * 56, 120 + Math.sin(t / 15 + i) * 6); D.spr('lumi_cheer', 152, 126); }
+      if (sc === 'party') { for (let i = 0; i < 5; i++) D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', 40 + i * 56, 120 + Math.sin(t / 15 + i) * 6); D.spr('lumi_cheer', 148, 126); }
     } else if (sc === 'train') {
       g.drawImage(B.sky, 0, -40);
       for (let x = 0; x < SW; x++) { R(g, x, 151, 1, 1, '7'); R(g, x, 152, 1, 2, '8'); if (x % 8 < 2) R(g, x, 154, 1, 2, 'e'); }
@@ -1381,7 +1381,7 @@ const G = {
       for (let i = 0; i < 4; i++) D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', 190 + i * 30 + Math.sin(t / 12 + i) * 6, 60 + i * 14 - Math.min(40, t / 3));
     } else if (sc === 'lumi') {
       g.drawImage(B.sky, 0, -40);
-      D.spr('lumi_full', 136, 74, { s: 3 });
+      D.spr('lumi_full', 124, 74, { s: 3 });
       const a = -0.3; g.globalAlpha = 0.25; fill(g, 'l'); g.beginPath(); g.moveTo(186, 118); g.lineTo(330, 60); g.lineTo(330, 150); g.fill(); g.globalAlpha = 1;
     }
     D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, 'x');
@@ -1394,7 +1394,7 @@ const G = {
     const S = this.S, g = D.g, t = S.t; D.clear('0');
     const B = this.bg('midway'); g.drawImage(B.sky, 0, -40); this.drawFerris(g, 160, 96);
     for (let i = 0; i < 30; i++) { const x = (i * 41) % 320, y = 40 + (i * 23) % 100; if ((i + (t >> 3)) % 4) R(g, x, y, 2, 2, 'lmpxC'[i % 5]); }
-    D.spr((t >> 4) & 1 ? 'lumi_cheer' : 'lumi_full', 152, 150);
+    D.spr((t >> 4) & 1 ? 'lumi_cheer' : 'lumi_full', 148, 150);
     this.banner('THE END', 'm', 0); D.text('THANK YOU FOR PLAYING!', 160, 196, 'x', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 210, '7', { a: 'c' });
   },
   drawEntry() {
@@ -1404,7 +1404,7 @@ const G = {
     D.text('SCORE ' + D.num(S.score), 160, 84, 'm', { a: 'c' });
     for (let i = 0; i < 3; i++) { const x = 136 + i * 20, on = i === S.ni; D.text(S.name[i], x, 116, on && (t >> 3) & 1 ? 'm' : '7', { s: 2 }); D.rect(x, 134, 14, 2, on ? 'm' : '9'); }
     D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, '8', { a: 'c' }); D.text('START = DONE', 160, 176, '8', { a: 'c' });
-    D.spr('lumi_cheer', 152, 192);
+    D.spr('lumi_cheer', 148, 192);
   },
   // ---- save support ----
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
