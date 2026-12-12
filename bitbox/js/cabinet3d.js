@@ -84,19 +84,28 @@ function themeOf(id) {
 // the memory), 2 the far ends of the row (only seen while walking: every sheet at half). opt.lod gives a sheet's scale
 // at each level. A sheet below full size is painted at full size on a shared scratch canvas (the games' art draws in
 // its own pixel units) and shrunk onto the texture's canvas. Cab.row changes the levels; the sheets are painted again a
-// few at a time between frames (lodQ).
+// few at a time between frames (paintQ).
+// Opening the hall (こあ 2026-12-12「BITBOXを開いた直後ゲーム機を作っているからだいぶ重くなる」): a cabinet's sheets are not
+// painted while it is built. They wait in paintQ and are painted one by one between frames (pump), each once, when that
+// cabinet's art is complete (art.ready(): the game's scripts, print fonts and pictures are in) — before, every sheet was
+// painted three or four times in the first seconds (plain stand-ins before the game's scripts came, again for the
+// language, again when the logo loaded, again when the fonts came) in a few long stalls. A cabinet stands in the row
+// only once all its sheets are painted (own.ready), so nothing is seen half printed; the hall fades in once the cabinet
+// in front and its neighbours are ready (gate), and is not drawn at all while it waits in the dark.
 const LOD_SMALL = [1, 0.5, 0.5], LOD_BIG = [1, 1, 0.5];
 let curOwn = null;                  // the cabinet being built (its sheets take its level)
-const lodQ = [];
-let lodHold = 0;                    // sheets waiting to be painted at their cabinet's new level
+const paintQ = [];                  // sheets waiting to be painted: new ones, a new level, or new art (Cab.redraw(id))
+let lodHold = 0;                    // no painting until then (a moment after arriving: a quick next step goes first)
+const ART_WAIT = 2500;              // a cabinet whose art is still not complete after this long is painted as it is
+let gate = null;                    // the hall in the dark until its cabinets are ready: { t0, max, at, fade }
 let scratch = null;
 function canvasTex(w, h, draw, opt = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  const own = opt.once ? null : curOwn;
+  const c = document.createElement('canvas'); c.width = own ? 1 : w; c.height = own ? 1 : h; const g = c.getContext('2d');
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = opt.aniso || 8;
   if (opt.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(opt.repeat, opt.repeat); }
   if (!opt.once) t.onUpdate = () => { if (c.width > 1) { c.width = 1; c.height = 1; } };
-  const own = curOwn;
-  const a = { tex: t, own, scale: () => (opt.lod && own ? opt.lod[own.lod] : 1), at: 1, draw: () => {
+  const a = { tex: t, own, done: false, scale: () => (opt.lod && own ? opt.lod[own.lod] : 1), at: 1, draw: () => {
     const sc = a.scale(); a.at = sc;
     let dg = g;
     if (sc < 1) { if (!scratch) scratch = document.createElement('canvas'); scratch.width = w; scratch.height = h; dg = scratch.getContext('2d'); }
@@ -109,9 +118,40 @@ function canvasTex(w, h, draw, opt = {}) {
     }
     t.needsUpdate = true;
     if (!opt.once && R) R.initTexture(t);
+    if (!a.done) { a.done = true; if (own && --own.left === 0) cabReady(own); }
   } };
-  a.draw(); if (!opt.once) arts.push(a);
+  if (own) { arts.push(a); own.left++; paintQ.push(a); } else a.draw();
   return t;
+}
+// may this sheet be painted now? (its cabinet's art is complete, or has been waited for long enough)
+function canPaint(a, now) { const ow = a.own, ar = ow && ow.art; return !ar || !ar.ready || now > ow.deadline || ar.ready(); }
+// paint waiting sheets, the cabinet in front first, until the time budget (ms) is spent (always at least one)
+function pump(now, budget) {
+  const t0 = performance.now(); let did = false;
+  for (let i = 0; i < paintQ.length;) {
+    const a = paintQ[i]; if (!canPaint(a, now)) { i++; continue; }
+    paintQ.splice(i, 1); a.draw(); did = true;
+    if (performance.now() - t0 > budget) break;
+  }
+  if (did) dirty = true;
+}
+function sortQ() { paintQ.sort((p, q) => p.own.pri - q.own.pri); }   // stable: a cabinet's sheets stay in their order
+// a cabinet is standing (and seen) only once all its sheets are painted
+const up = c => { const b = built[c.userData.id], ow = b && b.userData.own; return !ow || ow.ready; };
+function cabReady(own) {
+  own.ready = true; dirty = true;
+  for (const c of placed) if (c.userData.id === own.id) c.visible = Math.abs(c.userData.k) <= 2 || !!slide || orb.f > 0.02;
+}
+// the hall comes up once the cabinet in front is ready and the two beside it (the slow sway brings their edges into view)
+// and any further one the camera sees (a wide window) — or a little after the one in front, if a neighbour's scripts are
+// slow to come — and in any case after gate.max
+function gateOpen(now) {
+  const m = built[liveId], mo = m && m.userData.own;
+  if (mo && mo.ready) {
+    if (!gate.at) { gate.at = now; pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frus.setFromProjectionMatrix(pv); }
+    if (now > gate.at + 1200 || placed.every(c => Math.abs(c.userData.k) > 2 || up(c) || Math.abs(c.userData.k) === 2 && !frus.intersectsSphere(new THREE.Sphere(new THREE.Vector3(c.position.x, -2.6, -0.2), 7.8)))) return true;
+  }
+  return now > gate.t0 + gate.max;
 }
 // The BITBOX logo (logo.svg) on every cabinet: one sharp texture drawn large once, shared by small planes laid on the
 // bezel and the speaker panel (こあ 2026-12-12「BITBOXのロゴが他と比べてボケて見える」: painted into those sheets it was
@@ -139,7 +179,18 @@ function stillTex(c) { const t = new THREE.CanvasTexture(c); t.magFilter = THREE
 // the slim build has no Lambert: standard materials, rough unless said otherwise
 const mat = (p) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.72, metalness: 0 }, p));
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-function noise(g, w, h, n, a) { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1); } }
+// a fine speckle (n specks over w×h, each up to alpha a): one 256 px tile of the same density, made once and laid as a
+// pattern (painting thousands of specks one by one, on every sheet, every time, was a good part of a cabinet's cost)
+const noiseTiles = {};
+function noise(g, w, h, n, a) {
+  const d = n / (w * h), key = d.toFixed(6) + '/' + a;
+  let t = noiseTiles[key];
+  if (!t) {
+    t = noiseTiles[key] = document.createElement('canvas'); t.width = t.height = 256; const tg = t.getContext('2d');
+    for (let i = 0, m = Math.round(d * 65536); i < m; i++) { tg.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${Math.random() * a})`; tg.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1); }
+  }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(t, 'repeat'); g.fillRect(0, 0, w, h); g.restore();
+}
 // brushed metal
 function brushed(g, w, h, base) {
   g.fillStyle = base; g.fillRect(0, 0, w, h);
@@ -158,7 +209,9 @@ function envMap() {
 
 function build(main, lod = 0) {
   const art0 = arts.length;
-  curOwn = { lod };
+  // deadline: the cabinet in front waits for its art at most ART_WAIT; the others wait for their game's scripts as long as
+  // they take, then ART_WAIT for its fonts and pictures (Cab.redraw(id), when the scripts are in)
+  curOwn = { lod, id: o.id, art: o, left: 0, ready: false, pri: main ? 0 : 9, deadline: main ? performance.now() + ART_WAIT : Infinity };
   const art = o;   // this cabinet's printed parts (the draw functions below are kept and called again by Cab.redraw)
   const small = Math.min(screen.width, screen.height) < 700, Q = small ? 0.62 : 1;   // phones: lighter sheets for what is seen small
   const yoko = art.aspect !== 'tate';
@@ -476,12 +529,25 @@ const Cab = {
     cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
     build(true); built[o.id] = cab; liveId = o.id; this.ok = true; this.resize();
     this.arrive();
-    LOGO.onload = () => { logoReady(); this.redraw(); }; LOGO.src = (o.logo || 'logo.svg') + '?v=2';
+    // the logo is a decal of its own: no sheet needs painting again when it arrives
+    LOGO.onload = () => { logoReady(); dirty = true; }; LOGO.src = (o.logo || 'logo.svg') + '?v=2';
     return true;
   },
   // art changed (language, a font or an image arrived): paint every printed part again
   // id: only that game's cabinet (its scripts, fonts or pictures arrived)
-  redraw(id) { if (!this.ok) return; if (id) { const b = built[id]; if (b) for (const a of b.userData.arts || []) a.draw(); } else for (const a of arts) a.draw(); dirty = true; },
+  // Painted again a few at a time between frames (paintQ), once that game's art is complete; the old print stays until
+  // then. With no id (the language changed, the GPU context came back) the cabinet in front is painted at once and the
+  // others after it.
+  redraw(id) {
+    if (!this.ok) return;
+    const now = performance.now(), again = b => { const ow = b.userData.own; if (ow) ow.deadline = now + ART_WAIT; for (const a of b.userData.arts || []) if (!paintQ.includes(a)) paintQ.push(a); };
+    if (id) { if (built[id]) again(built[id]); }
+    else {
+      for (const k in built) if (k !== liveId) again(built[k]);
+      const b = built[liveId]; if (b) for (const a of b.userData.arts || []) { const i = paintQ.indexOf(a); if (i >= 0) paintQ.splice(i, 1); a.draw(); }
+    }
+    sortQ(); dirty = true;
+  },
   resize() {
     if (!this.ok) return; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
     // keep the drawing buffer within what the browser will give: past it (a big Mac screen at 2x is ~4500 px wide) the
@@ -552,29 +618,32 @@ const Cab = {
     // each cabinet's level of detail by its place: the one in front 0, the neighbours 1, the far ends 2
     const lv = {}; for (const { k, id } of list) lv[id] = Math.min(lv[id] == null ? 9 : lv[id], k === 0 ? 0 : Math.abs(k) <= 2 ? 1 : 2);
     if (lv[liveId] == null) lv[liveId] = 0;
+    const pri = {}; for (const { k, id } of list) pri[id] = Math.min(pri[id] == null ? 9 : pri[id], Math.abs(k));
+    pri[liveId] = 0;
     for (const id in built) {
-      const own = built[id].userData.own; if (!own || own.lod === lv[id]) continue;
+      const own = built[id].userData.own; if (!own) continue;
+      own.pri = pri[id] != null ? pri[id] : 9;
+      if (own.lod === lv[id]) continue;
       own.lod = lv[id];
-      for (const a of built[id].userData.arts) if (a.scale() !== a.at && !lodQ.includes(a)) lodQ.push(a);
+      for (const a of built[id].userData.arts) if (a.done && a.scale() !== a.at && !paintQ.includes(a)) paintQ.push(a);
     }
-    lodQ.sort((p, q) => p.own.lod - q.own.lod);   // the cabinet in front first
     for (const { k, id, art } of list) {
       if (!built[id]) {
         const keep = [o, cab, scrMesh, scrTex, dims];
-        o = art; build(false, lv[id]); built[id] = cab;
+        o = art; build(false, lv[id]); built[id] = cab; cab.userData.own.pri = pri[id];
         [o, cab, scrMesh, scrTex, dims] = keep;
       }
       const c = built[id].parent ? built[id].clone() : built[id];
-      c.position.x = k * SP; c.userData.k = k; c.userData.id = id; c.visible = Math.abs(k) <= 2; scene.add(c); placed.push(c);
+      c.position.x = k * SP; c.userData.k = k; c.userData.id = id; c.visible = Math.abs(k) <= 2 && up(c); scene.add(c); placed.push(c);
     }
-    dirty = true;
+    sortQ(); dirty = true;
   },
   // free a built cabinet (GPU buffers and textures; its sheets leave Cab.redraw's list); built again if it comes back
   drop(id) {
     const c = built[id]; if (!c) return;
     const own = new Set(c.userData.arts || []);
     for (let i = arts.length - 1; i >= 0; i--) if (own.has(arts[i])) arts.splice(i, 1);
-    for (let i = lodQ.length - 1; i >= 0; i--) if (own.has(lodQ[i])) lodQ.splice(i, 1);
+    for (let i = paintQ.length - 1; i >= 0; i--) if (own.has(paintQ[i])) paintQ.splice(i, 1);
     const seen = new Set();
     c.traverse(m => {
       if (m.geometry && !seen.has(m.geometry)) { seen.add(m.geometry); m.geometry.dispose(); }
@@ -615,26 +684,25 @@ const Cab = {
   slideOut(dir, done) {
     if (!this.ok || mode !== 'show') { done(); return; }
     orb.yaw = orb.pitch = orb.f = 0; orb.on = false;
-    for (const c of placed) { c.visible = true; c.position.x = c.userData.k * SP; }
+    for (const c of placed) { c.visible = up(c); c.position.x = c.userData.k * SP; }
     slide = { t0: performance.now(), dir, done };
   },
   // after the row was laid out around the cabinet walked to: the camera is back at 0 in front of it — the same view
   // the row is laid out again round the cabinet walked to and the camera put back at 0: the carpet is moved the same
   // step, so the floor under the camera stays where it was (it seemed to be redrawn on every step, こあ 2026-12-12)
-  settle() { if (!this.ok) return; if (slide && carpetTex) carpetTex.offset.x = ((carpetTex.offset.x + slide.dir * SP / CARPET_TILE) % 1 + 1) % 1; slide = null; lodHold = performance.now() + 300; camX = 0; orb.yaw = orb.pitch = orb.f = 0; rig.position.x = 0; for (const c of placed) c.visible = Math.abs(c.userData.k) <= 2; dirty = true; },
-  // the page opens: the hall comes up out of the dark once the first frames (shaders, textures) are drawn
-  arrive() { fadeIn = 3; cv.style.transition = 'none'; cv.style.opacity = '0'; },
+  settle() { if (!this.ok) return; if (slide && carpetTex) carpetTex.offset.x = ((carpetTex.offset.x + slide.dir * SP / CARPET_TILE) % 1 + 1) % 1; slide = null; lodHold = performance.now() + 300; camX = 0; orb.yaw = orb.pitch = orb.f = 0; rig.position.x = 0; for (const c of placed) c.visible = Math.abs(c.userData.k) <= 2 && up(c); dirty = true; },
+  // the page opens: the hall comes up out of the dark once its cabinets are painted (gate) and the first frames (shaders,
+  // textures) are drawn
+  arrive() { gate = { t0: performance.now(), max: 4000, at: 0, fade: 3 }; fadeIn = 0; cv.style.transition = 'none'; cv.style.opacity = '0'; },
   // a quick dip to the dark and back (switching to a game that is not next to this one)
-  dip(mid) { cv.style.transition = 'opacity 140ms ease-in'; cv.style.opacity = '0'; setTimeout(() => Promise.resolve(mid()).then(() => { fadeIn = 2; }), 150); },
+  dip(mid) { cv.style.transition = 'opacity 140ms ease-in'; cv.style.opacity = '0'; setTimeout(() => Promise.resolve(mid()).then(() => { gate = { t0: performance.now(), max: 2500, at: 0, fade: 2 }; }), 150); },
   // called every animation frame; returns true when it drew
   frame(now) {
     if (!this.ok) return false;
-    // sheets to paint at a cabinet's new level: a few at a time, never while the camera moves
-    if (lodQ.length && !slide && !anim && !fadeIn && now > lodHold) {   // (a moment after arriving: a quick next step goes first)
-      const t0 = performance.now();
-      do lodQ.shift().draw(); while (lodQ.length && performance.now() - t0 < 6);
-      if (!lodQ.length) dirty = true;
-    }
+    // sheets to paint (new cabinets, a new level, new art): a few at a time, never while the camera moves nor while a game
+    // is played in front of the screen; in the dark before the hall comes up, more at a time (nothing is drawn then)
+    if (paintQ.length && !slide && !anim && !fadeIn && now > lodHold && (gate || mode !== 'play')) pump(now, gate ? 40 : 6);
+    if (gate) { if (!gateOpen(now)) return false; fadeIn = gate.fade; gate = null; }
     if (fadeIn && --fadeIn === 0) { cv.style.transition = `opacity ${ARRIVE_MS}ms ease-out`; cv.style.opacity = '1'; }   // after the first frames (shaders, textures)
     if ((slide && slide.t0 != null) || anim) { if (now - lastA < MOVE_MS) return false; lastA = now; this.density(PR_MOVE); }
     if (slide && slide.t0 != null) {
@@ -671,7 +739,7 @@ const Cab = {
       for (const c of placed) {
         const kq = c.userData.k; c.position.x = kq * SP;
         const far = Math.abs(kq) <= 2 || orb.f > 0.02, dx = cam.position.x - c.position.x, dz = cam.position.z + 0.2;
-        c.visible = far && dx * dx + dz * dz > 30;
+        c.visible = far && dx * dx + dz * dz > 30 && up(c);
       } scrTex.needsUpdate = true; this.render(); return true;
     }
     // the frozen frame lies under #scr: draw its tube black, so an edge of it peeking past #scr never shows an old picture
