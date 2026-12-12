@@ -10,8 +10,15 @@ static Save sv;
 static const char *const DEF_N[10] = { "PYN", "KRB", "MOC", "DNG", "USA", "TSK", "KAG", "NYA", "BIT", "BOX" };
 static const u32 DEF_S[10] = { 30000, 25000, 20000, 15000, 10000, 8000, 6000, 4000, 2000, 1000 };
 
-static u8 sum(void) { const u8 *p = (const u8 *)&sv; u16 i; u8 s = 0x5A; for (i = 0; i < sizeof sv - 1; i++) s = (u8)((s << 1 | s >> 7) ^ p[i]); return s; }
-static void write_all(void) { const u8 *p = (const u8 *)&sv; u16 i; sv.sum = sum(); for (i = 0; i < sizeof sv; i++) CARD[(CARD_AT + i) * 2] = p[i]; }
+static u8 sum(void) { const u8 *p = (const u8 *)&sv; u16 i; u8 s = 0x5A; for (i = 0; i < __builtin_offsetof(Save, sum); i++) s = (u8)((s << 1 | s >> 7) ^ p[i]); return s; }
+#define REG8(a) (*(volatile u8 *)(a))
+/* the card takes writes only while both of its locks are open (REG_CRDUNLOCK1/2), and they are closed again after */
+static void write_all(void) {
+  const u8 *p = (const u8 *)&sv; u16 i; sv.sum = sum();
+  REG8(0x3A0005) = 0; REG8(0x3A0017) = 0;
+  for (i = 0; i < sizeof sv; i++) CARD[(CARD_AT + i) * 2] = p[i];
+  REG8(0x3A0015) = 0; REG8(0x3A0007) = 0;
+}
 static void defaults(void) {
   u8 t, i;
   memset(&sv, 0, sizeof sv); sv.magic[0] = 'P'; sv.magic[1] = 'T'; sv.magic[2] = 'N'; sv.magic[3] = 'G';
