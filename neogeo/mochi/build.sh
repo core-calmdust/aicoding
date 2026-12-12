@@ -7,7 +7,7 @@ NGDK=$(sh tools/ngdk.sh)
 CC=m68k-linux-gnu-gcc
 B=build; mkdir -p $B
 CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -Wno-misleading-indentation -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata -I$B/md -I$NGDK/include"
-for v in STAGETEST NODIE TESTPLAN_ON HELLO SONGTEST SFXTEST PERF SPRBENCH; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
+for v in STAGETEST NODIE TESTPLAN_ON HELLO SONGTEST SFXTEST PERF; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
 # the sound: the songs, effects and samples (tools/ngmusic.js), the Z80 driver (sdcc) -> M1: the driver and its fixed
 # data in 0x0000-0x7FFF, the songs in 16 KB banks from 0x8000
 node tools/ngmusic.js
@@ -28,7 +28,8 @@ m += open(B + '/songs.bin', 'rb').read()
 m += b'\xff' * (0x20000 - len(m))
 open(B + '/m1.bin', 'wb').write(m)
 PY
-OBJS="$B/lib68k.o"
+OBJS="$B/lib68k.o $B/spra.o"
+$CC -m68000 -c src/spra.s -o $B/spra.o
 $CC -m68000 -c src/lib68k.s -o $B/lib68k.o
 # the game itself is the Mega Drive version's (megadrive/mochi): copied beside each other so that its "..." includes
 # find this version's headers (md.h, spr.h, gfx.h ...) rather than the Mega Drive's

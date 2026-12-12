@@ -38,8 +38,11 @@ static void update_dyn(void) {
   if (LV->nvar < 2) return;
   TM(10, set_var(0, blink_state()));
   TM(11, set_var(1, (u8)((S.frame >> 2) & 7)));
-  { u16 ph = (u16)S.frame * 745, kv = 0;   /* each dango's phase: (frame + 9 i) * 745 */
-    for (i = 0; i < L.ndango && 2 + i < LV->nvar; i++, kv += 6705) set_var(2 + i, S.got[i] ? 2 : ISIN((u8)((u16)(ph + kv) >> 8)) > 9830); }
+  { /* each dango's phase: (frame + 9 i) * 745; set_var only when its state changes (most frames: none of them) */
+    static u8 bob_t[256]; static u8 bob_ok; u16 ph = (u16)S.frame * 745; u8 n = L.ndango, *vs = vst + 2; const u8 *got = S.got;
+    if (!bob_ok) { u16 a; for (a = 0; a < 256; a++) bob_t[a] = ISIN(a) > 9830; bob_ok = 1; }
+    if (n > LV->nvar - 2) n = LV->nvar - 2;
+    for (i = 0; i < n; i++, ph += 6705) { u8 st = got[i] ? 2 : bob_t[(u8)(ph >> 8)]; if (vs[i] != st) set_var(2 + i, st); } }
 }
 
 /* ---- the HUD on the fix layer (data/gfx.c HUD_LAYOUT: composited words for every state of the elements a cell shows) ---- */

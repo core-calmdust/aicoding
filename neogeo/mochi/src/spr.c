@@ -11,7 +11,7 @@ static SprCol *up_cols = cols_b;
 static volatile u8 up_ready;
 
 void spr_init(void) { spr_ncol = 0; up_ready = 0; }
-static s16 cu_x0, cu_y0, cu_x1, cu_y1; static u8 cu_on;
+static s16 cu_x0, cu_y0, cu_x1, cu_y1; u8 cu_on;   /* (cu_on: spra.s reads it) */
 void spr_begin(void) { spr_ncol = 0; cu_on = 0; }
 void spr_cull(s16 x0, s16 y0, s16 x1, s16 y1) { cu_x0 = x0; cu_y0 = y0; cu_x1 = x1; cu_y1 = y1; cu_on = 1; }
 u16 spr_count(void) { return spr_ncol; }
@@ -23,22 +23,11 @@ void spr_end(void) {
   up_n = spr_ncol; spr_ncol = 0; up_ready = 1;
 }
 static inline SprCol *col_new(void) { return spr_ncol < MAX_COLS ? &spr_cols[spr_ncol++] : 0; }
-/* a frame's columns into the list (the hot path of every screen: the plain case, unmirrored and with no cut-out, is a
-   tight loop) */
-void spr_frame_pal(u16 f, s16 x, s16 y, u8 fl, u8 pal) {
+/* a frame's columns into the list: spra.s does the plain case (unmirrored, no cut-out) and comes here for the rest */
+void spr_frame_slow(u16 f, s16 x, s16 y, u8 fl, u8 pal) {
   const NgFrame *F = &NG_FRAME[f]; const NgCol *c = &NG_COL[F->c0]; u8 k = F->nc;
   SprCol *o = spr_cols + spr_ncol, *const oe = spr_cols + MAX_COLS;
   x += F->ox + spr_dx; y += F->oy + spr_dy;
-  if (!fl && !cu_on) {
-    for (; k; k--, c++) {
-      s16 sx = x + c->dx, sy = y + c->dy;
-      if ((u16)(sx + 15) >= 335 || sy >= 224 || sy + (s16)(c->n << 4) <= 0) continue;
-      if (o == oe) break;
-      o->e = c->e; o->x = sx; o->y = sy; o->n = (u8)c->n; o->fl = 0; o->pal = pal; o++;
-    }
-    spr_ncol = (u16)(o - spr_cols);
-    return;
-  }
   for (; k; k--, c++) {
     s16 sx = (fl & SF_H) ? x + (s16)F->w - 16 - c->dx : x + c->dx;
     s16 sy = (fl & SF_V) ? y + (s16)F->h - c->dy - (s16)(c->n << 4) : y + c->dy;
@@ -49,7 +38,7 @@ void spr_frame_pal(u16 f, s16 x, s16 y, u8 fl, u8 pal) {
   }
   spr_ncol = (u16)(o - spr_cols);
 }
-void spr_frame(u16 f, s16 x, s16 y, u8 fl) { spr_frame_pal(f, x, y, fl, 0); }
+
 /* only the columns that lie wholly inside x0..x1 (the stage card's content as the scroll rolls) / the first n columns */
 static void frame_some(u16 f, s16 x, s16 y, s16 x0, s16 x1, u16 nmax) {
   const NgFrame *F = &NG_FRAME[f]; const NgCol *c = &NG_COL[F->c0]; u8 k;
@@ -69,11 +58,7 @@ void spr_reveal(u16 rv, u16 k, s16 x, s16 y) {
   if (k >= R->n) { spr_frame(R->full, x, y, 0); return; }
   { const u16 *st = R->st + (k - 1) * 2; if (st[1] != 0xFFFF) spr_frame(st[1], x, y, 0); spr_frame_cols(R->full, x, y, st[0]); }
 }
-void spr_tile(u16 tile, s16 x, s16 y, u8 pal) {
-  SprCol *o; x += spr_dx; y += spr_dy;
-  if (x <= -16 || x >= 320 || y <= -16 || y >= 224 || !(o = col_new())) return;
-  o->e = 0; o->t0 = tile; o->x = x; o->y = y; o->n = 1; o->fl = 0; o->pal = pal;
-}
+/* spr_tile: spra.s */
 /* rot: 16 steps of 22.5 degrees; frames base (0°) and base@1..7; half a turn = both mirrors (as the Mega Drive's) */
 void spr_rot(u16 base, s16 x, s16 y, s32 rot, u8 flip) {
   s32 n = rot * 16 + 804; s16 k = n > -52690000 && n < 52690000 ? sdiv16(n, 1608) : (s16)(n / 1608);
@@ -100,33 +85,13 @@ s16 spr_text3(char ch, s16 x, s16 y, u8 pal) {   /* GL_G3S: four tiles a digit (
    while the columns before it do not change), and a sprite's tiles are written only when its column differs from what
    it held the frame before: most of the screen (the HUD, the stage's actors standing still or walking the same frame)
    costs only its position. */
-static const u16 *ce[MAX_COLS]; static u16 ck[MAX_COLS];
+const u16 *spr_ce[MAX_COLS]; u32 spr_ck[MAX_COLS];   /* what each sprite holds (spra.s) */
+void spr_put(const SprCol *cols, u16 n, u16 m);
 void spr_upload(void) {
-  u16 i, n, m;
+  u16 n;
   if (!up_ready) return;
   n = up_n;
-  REG_VRAMMOD = 1;
-  for (i = 0; i < n; i++) {
-    const SprCol *c = &up_cols[i]; u8 k = c->n, fl = c->fl, pal = c->pal;
-    const u16 *E = c->e ? c->e : (const u16 *)(0x80000000u | c->t0); u16 K = k | (fl << 6) | ((u16)pal << 8);
-    if (ce[i] == E && ck[i] == K) continue;
-    ce[i] = E; ck[i] = K;
-    REG_VRAMADDR = (u16)((SPR_TOP - i) << 6);
-    if (!c->e) { REG_VRAMRW = c->t0; REG_VRAMRW = (u16)pal << 8; continue; }
-    if (!fl && !pal) { const u16 *e = c->e; while (k--) { REG_VRAMRW = e[0]; REG_VRAMRW = e[1]; e += 2; } }
-    else {
-      const u16 *e = c->e; s16 step = 2; u16 orm = fl, andm = pal ? 0x00FF : 0xFFFF, palw = (u16)pal << 8;
-      if (fl & SF_V) { e += (k - 1) * 2; step = -2; }
-      while (k--) { REG_VRAMRW = e[0]; REG_VRAMRW = ((e[1] & andm) | palw) ^ orm; e += step; }
-    }
-  }
-  /* y and size, then x: sprites SPR_TOP-n+1 .. SPR_TOP hold columns n-1 .. 0; size 0 hides the ones the last list had below */
-  m = up_last > n ? up_last : n;
-  REG_VRAMADDR = SCB3 + SPR_TOP + 1 - m;
-  for (i = n; i < m; i++) REG_VRAMRW = 0;
-  for (i = n; i--;) { const SprCol *c = &up_cols[i]; REG_VRAMRW = (u16)(((496 - c->y) & 511) << 7) | c->n; }
-  REG_VRAMADDR = SCB4 + SPR_TOP + 1 - n;
-  for (i = n; i--;) REG_VRAMRW = (u16)((up_cols[i].x & 511) << 7);
+  spr_put(up_cols, n, up_last > n ? up_last : n);
   up_last = n; up_ready = 0;
 }
 

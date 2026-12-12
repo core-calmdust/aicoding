@@ -5,16 +5,9 @@
 #ifdef PERF
 u16 ml_lines;
 #endif
-#ifdef SPRBENCH
-u16 bench_r[4];
-#endif
 int main(void) {
   ng_init();
   snd_init();
-#ifdef SPRBENCH
-  { extern u16 bench_r[4]; u16 i, l0, l1; const u16 F[4] = { 179, 53, 54, 0 };
-    u8 j; for (j = 0; j < 4; j++) { __asm__ volatile("move.w #0x2700,%sr"); spr_begin(); l0 = REG_LINE; for (i = 0; i < 100; i++) { spr_begin(); spr_frame(F[j], 100, 100, 0); } l1 = REG_LINE; bench_r[j] = l1 >= l0 ? l1 - l0 : l1 + 264 - l0; __asm__ volatile("move.w #0x2000,%sr"); } }
-#endif
 #ifdef SFXTEST
   { u8 i, k; for (i = 0; i < N_SFX; i++) { snd_sfx(i); for (k = 0; k < 40; k++) wait_vblank(); } for (;;) wait_vblank(); }
 #endif

@@ -11,7 +11,7 @@
 #define SPR_DYN0 21
 #define SPR_TOP  380
 #define MAX_COLS (SPR_TOP - SPR_DYN0 + 1)
-typedef struct { const u16 *e; u16 t0; s16 x, y; u8 n, fl, pal, pad; } SprCol;   /* e NULL: one tile t0 */
+typedef struct { const u16 *e; u16 t0; s16 x, y; u8 n, fl, pal, pad; u16 pad2; } SprCol;   /* e NULL: one tile t0 */
 extern SprCol *spr_cols; extern u16 spr_ncol;
 extern s16 spr_dx, spr_dy;        /* added to every sprite (screen shake) */
 void spr_init(void);
@@ -20,6 +20,7 @@ void spr_cull(s16 x0, s16 y0, s16 x1, s16 y1);   /* from now until spr_begin, sp
 void spr_end(void);
 void spr_frame(u16 f, s16 x, s16 y, u8 flags);
 void spr_frame_pal(u16 f, s16 x, s16 y, u8 flags, u8 pal);   /* a text frame (raw indices) in a palette */
+void spr_frame_slow(u16 f, s16 x, s16 y, u8 flags, u8 pal);  /* (spra.s: mirrored or cut out) */
 void spr_frame_clip(u16 f, s16 x, s16 y, s16 x0, s16 x1);   /* only the columns wholly inside x0..x1 */
 void spr_frame_cols(u16 f, s16 x, s16 y, u16 n);            /* only the first n columns */
 void spr_reveal(u16 rv, u16 k, s16 x, s16 y);              /* NG_RV[rv] with its first k characters */
