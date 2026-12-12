@@ -741,6 +741,7 @@ const s2S6 = '*o7 g8. f16 g8 b-8 r16 g16 f8 e-8 g8 | o7 a8. g16 a8 o8 c8 r16 o7 
 const ST2_BM = { chart: 'Cm7 Dm7 Ebmaj7 F Cm7 Dm7 Ebmaj7 D', ctr: { motion: 0.9 }, ctrV: 12, arp: ['5432543254325432', '0123454321012345', '5342534253425342', '0123450123454321'], arpV: 7, arpBase: 55,
   bass: ['1-.1..8.1-.1.5a.', '1-.1..8.1-.1.8-a', '1-.1..8.1-.1.5-a', '1-.1-.8.1-.1-8-a'], bassI: 'sawG', bassV: 13, tri: ['1-.1....1-.1....'], drums: drums8('breaksLite', [null, null, null, null, DR.breaks(0), DR.breaks(1), DR.breaks(2)]) };
 const st2 = fbSong({
+  bassBase: 36,   // (こあ 12-12「ノコギリのベースがオクターブ高すぎて低域の迫力がない、どっしり」) roots C2–G2, not C3–F3
   secs: [
     { chart: 'Gm7 Gm7 Ebmaj7 F', arp: RAIN, arpV: 6, arpBase: 55, tri: [REST, REST, '1-.1....1-.1....', '1-.1....1-.1-1-.'],
       bass: [REST, REST, '1-.1..8.1-.1.5a.', '1-.1..8.1-.1.8-a'], bassI: 'sawG', bassV: 12,
