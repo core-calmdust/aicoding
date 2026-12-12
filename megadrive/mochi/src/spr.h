@@ -33,6 +33,7 @@ static inline void spr_put8(u16 attr_tile, s16 x, s16 y) {
 void spr_flush_cache(void);
 void spr_preload(u16 f);
 void spr_reserve(u16 n);
+void spr_reserve_end(u16 n);
 #define SPR_STREAM_N 64   /* cells at the end of the sprite pool for spr_stream */
 void spr_stream_begin(void);      /* each frame, before the first spr_stream */
 u8 spr_stream(u16 f);             /* put frame f in the stream for this frame (0 = no room: don't draw it) */

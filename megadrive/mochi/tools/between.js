@@ -308,19 +308,56 @@ function overStone(t) {
 const CHIPS = (() => { const r = K.rnd(41); for (let i = 0; i < 26 * 2; i++) r(); const o = []; for (let i = 0; i < 9; i++) { const a = r() * 6.3, d = 108 * 0.6 + r() * 14; o.push([Math.floor(160 + Math.cos(a) * d), Math.floor(112 + Math.sin(a) * d) - 16, 1 + (r() * 2 | 0), 1 + (r() * 2 | 0)]); } return o; })();
 const GO_POOL = 416;   // VRAM: VT_TEXT + 0..415, the text's canvas 416..495
 const PL_STONE = plan('stone', { cx: GO.cx, cy: GO.cy, cw: GO.cw, ch: GO.ch, times: range(0, 34), draw: overStone, pool: [0, GO_POOL], B: 24, tUp: 0 });
-// the clouds: bank b's picture with its left end at plane x 24 (MD rows: 16..63, 64..111, 144..199)
-const BANKS = [[58, '3', '8'], [84 + 18, '2', '3'], [186, '2', '3']];   // (the arcade's '4' highlight: '8', the nearest the sprite palettes have)
+// the clouds: bank b's picture with its left end at plane x 24 (MD rows: 16..63, 64..111, 144..199), moonlit cumulus
+// (tools/clouds.js; banks 0 and 2 come from the left so their right ends taper, bank 1 from the right). Their tiles go
+// at the end of the sprites' VRAM (the stream's 64 and the cache's top, draw.c GO_VT; the HUD's frames need the 36 left
+// below): the same tile flipped is kept once, and then the closest tiles are merged (the one used least into its
+// nearest, by brightness) until they fit CLOUD_MAX.
+const CLOUD_MAX = 300;
 const CROWS = [[2, 6], [8, 6], [18, 7]];   // each bank's cell rows (first, count)
+const CSEED = [11, 23, 37], CDIR = [1, -1, 1];
 const cloudTiles = [], ckey = new Map(), cloudMap = [];
-BANKS.forEach(([y, c, c2], b) => {
-  const cv = pic(() => { const x = 24; for (let i = 0; i < 6; i++) { const cx = x + i * 34, r = 14 + (i * 7) % 9; K.disc(cx, y, r, c); K.disc(cx - 3, y - 3, r - 4, c2); } D.rect(x, y, 210, 14, c); });
-  const [r0, n] = CROWS[b];
-  for (let ry = r0; ry < r0 + n; ry++) for (let cx = 0; cx < 32; cx++) {
-    const cl = cellOf(cv, cx * 8, ry * 8 + 16); if (!cl) { cloudMap.push(0); continue; }
-    const k = cl.w.join(','); let i = ckey.get(k); if (i == null) { i = cloudTiles.length; cloudTiles.push(cl.w); ckey.set(k, i); }
-    cloudMap.push(0x8000 | ((2 + cl.pal) << 13) | i);   // (+ VT_SPR at run time)
+{ const CL = require('./clouds.js'), cells = [];
+  CROWS.forEach(([r0, n], b) => {
+    const W = 256 - 24, H = n * 8, px = CL.bank(W, H, CSEED[b], CDIR[b]);
+    const cv = pic(() => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[y][x]) D.px(24 + x, r0 * 8 + 16 + y, px[y][x]); });
+    for (let ry = r0; ry < r0 + n; ry++) for (let cx = 0; cx < 32; cx++) cells.push(cellOf(cv, cx * 8, ry * 8 + 16));
+  });
+  // the cells' pixels as words, with their flips
+  const hf = w => w.map(v => { let o = 0; for (let i = 0; i < 8; i++) o = (o << 4) | ((v >>> (i * 4)) & 15); return o >>> 0; });
+  const vf = w => w.slice().reverse();
+  const U = [], uk = new Map(), ref = cells.map(c => {
+    if (!c) return null;
+    const vs = [[c.w, 0], [hf(c.w), 0x800], [vf(c.w), 0x1000], [vf(hf(c.w)), 0x1800]];
+    for (const [w, f] of vs) { const i = uk.get(c.pal + ':' + w.join(',')); if (i != null) { U[i].n++; return [i, f]; } }
+    uk.set(c.pal + ':' + c.w.join(','), U.length); U.push({ w: c.w, pal: c.pal, n: 1 }); return [U.length - 1, 0];
+  });
+  // brightness of each pixel (null: clear) and the distance between two tiles
+  const lum = l => { const h = A.PAL[l]; const v = parseInt(h.slice(1), 16); return 0.3 * (v >> 16) + 0.59 * ((v >> 8) & 255) + 0.11 * (v & 255); };
+  const px = U.map(u => { const o = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const i = (u.w[y] >>> (28 - x * 4)) & 15; o.push(i ? lum(PALS[u.pal][i]) : -1); } return o; });
+  const dist = (a, b) => { let d = 0; const A2 = px[a], B2 = px[b]; for (let i = 0; i < 64; i++) { const p = A2[i], q = B2[i]; d += (p < 0) !== (q < 0) ? 400 : Math.abs(p - q); } return d; };
+  const alive = U.map(() => true), into = U.map((_, i) => i), nn = U.map(() => [-1, 1e18]);
+  const findNN = i => { let b = -1, bd = 1e18; for (let j = 0; j < U.length; j++) if (j !== i && alive[j] && U[j].pal === U[i].pal) { const d = dist(i, j); if (d < bd) { bd = d; b = j; } } nn[i] = [b, bd]; };
+  U.forEach((_, i) => findNN(i));
+  let live = U.length;
+  while (live > CLOUD_MAX) {
+    let bi = -1, bc = 1e18; for (let i = 0; i < U.length; i++) if (alive[i] && nn[i][0] >= 0) { const c = nn[i][1] * U[i].n; if (c < bc) { bc = c; bi = i; } }
+    const j = nn[bi][0]; alive[bi] = false; into[bi] = j; U[j].n += U[bi].n; live--;
+    for (let i = 0; i < U.length; i++) if (alive[i] && nn[i][0] === bi) findNN(i);
   }
-});
+  const root = i => { while (into[i] !== i) i = into[i]; return i; };
+  const idx = U.map(() => -1);
+  U.forEach((u, i) => { if (alive[i]) { idx[i] = cloudTiles.length; cloudTiles.push(u.w); } });
+  ref.forEach(r => { if (!r) { cloudMap.push(0); return; } const i = root(r[0]); cloudMap.push(0x8000 | ((2 + U[i].pal) << 13) | r[1] | idx[i]); });   // (+ GO_VT at run time)
+  console.log('clouds   cells', cells.filter(c => c).length, 'unique (with flips)', U.length);
+  // preview: the three banks as cut
+  { const pv = new FCanvas(320, 224); let oy = 0, k = 0;
+    CROWS.forEach(([, n]) => { for (let ry = 0; ry < n; ry++) for (let cx = 0; cx < 32; cx++) { const m = cloudMap[k++]; if (!m) continue;
+        const t = cloudTiles[m & 0x7ff], pal = (m >> 13) & 3, fh = m & 0x800, fv = m & 0x1000;
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const sy = fv ? 7 - y : y, sx = fh ? 7 - x : x, i = (t[sy] >>> (28 - sx * 4)) & 15; if (i) pv.set(cx * 8 + x, oy + ry * 8 + y, PALS[pal - 2][i]); } }
+      oy += n * 8 + 8; });
+    save(pv, PREV + '/bt_clouds.png'); }
+}
 console.log('clouds   tiles', cloudTiles.length, 'map', cloudMap.length * 2, 'bytes');
 YOFF = 0;
 
