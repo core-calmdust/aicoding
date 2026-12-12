@@ -250,6 +250,8 @@ module.exports = function (X) {
   scr('m_end', FDY, () => { const w = D.tw('THE END', 2) + 24, y = 104 + 54; D.rect(160 - w / 2, y, w, 26, '0'); D.frame(160 - w / 2, y, w, 26, 'm'); D.text('THE END', 160, y + 6, 'm', { a: 'c', s: 2 });
     D.text('THANK YOU FOR PLAYING!', 160, 196, 'x', { a: 'c' }); });
 
+  /* ---------------- the screens between stages (tools/ngart4.js) ---------------- */
+  require('./ngart4.js')({ N, D, A, K, img, spr, scale, draw, frame, def, game, pics, picOf, C });
   /* ---------------- out ---------------- */
     C.c = `const u16 NG_PIC[${pics.length}][560] = {${pics.map(p => '{' + p.flatMap(ent).join(',') + '}').join(',\n')}};\n` + C.c;
   C.h = `extern const u16 NG_PIC[][560];\n` + C.h;

@@ -61,19 +61,6 @@ static u8 tut_under(void) {
   return P->y > FX(r[1] - 4) && P->y - FX(18) < FX(r[1] + r[3]) && P->x > FX(r[0] - 8) && P->x < FX(r[0] + r[2] + 8);
 }
 static void tut_box(void) { spr_frame(TUT_BOX[S.ja][S.tut_i][S.tut_ok], 0, 0, 0); }
-static void cont_box(void) {
-  s16 n = 9 - S.t / 60; char b[12]; u8 i;
-  static const char *const W[2] = { "YES", "NO" }; static const s16 X[2] = { 124, 196 };
-  if (n < 0) n = 0;
-  b[0] = '0' + n; b[1] = 0;
-  spr_text3(b[0], 150, 90, (S.t % 60) < 40 ? TP_C7 : TP_p_);
-  { char t[12] = "CREDIT "; game_num(S.cont, t + 7, 1); spr_text(t, 160, 116, TP_x_, 1, 1, 1); }
-  for (i = 0; i < 2; i++) {
-    u8 on = (S.cs & 1) == i; s16 w = spr_text(W[i], X[i], 130, on ? TP_m_ : TP_C8, 1, 1, 1);
-    if (on && ((S.t >> 3) & 1)) spr_text(">", X[i] - w / 2 - 10, 130, TP_m_, 0, 1, 1);
-  }
-  spr_frame(F_BOX_CONT, 0, 0, 0);
-}
 u8 ov_draw_front(void) {
   char t[40];
   if (S.paused) spr_frame(F_BN_PAUSE, 0, 0, 0);
@@ -82,12 +69,10 @@ u8 ov_draw_front(void) {
     case M_INTRO: draw_card(); break;
     case M_READY: if (!S.tut && ((S.t >> 3) % 4) != 3) spr_frame(F_BN_READY, 0, 0, 0); break;
     case M_CLEAR:
-      if (S.t <= 30) break;
-      if (S.tut) { if (S.t > 90) spr_frame(F_TX_PICK, 0, 0, 0); spr_frame(F_BN_TCLEAR, 0, 0, 0); return 0; }
-      if (S.t > 150) { memcpy(t, "BONUS ", 6); game_num(S.bonus < 0 ? 0 : S.bonus, t + 6, 4); spr_text(t, 160, 120, TP_C7, 1, 1, 1); }
-      spr_frame(F_BN_CLEAR, 0, 0, 0); break;
-    case M_GAMEOVER: spr_frame(F_BN_GAMEOVER, 0, 0, 0); break;
-    case M_CONTINUE: cont_box(); break;
+      if (S.tut) { if (S.t <= 30) break; if (S.t > 90) spr_frame(F_TX_PICK, 0, 0, 0); spr_frame(F_BN_TCLEAR, 0, 0, 0); return 0; }
+      bt_clear(); break;
+    case M_GAMEOVER: bt_gameover(); break;
+    case M_CONTINUE: bt_continue(); break;
     case M_BINTRO:
       if (S.t > 60) spr_frame(F_BINTRO_T2, 0, 0, 0);
       if (S.t > 20) spr_frame(F_BINTRO_T1, 0, 0, 0);

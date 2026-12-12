@@ -138,15 +138,4 @@ void scr_entry_draw(void) {
   spr_end();
 }
 
-/* ---- THE END (EASY, after one round) ---- */
-void scr_gameover_draw(void) {
-  char b[16] = "SCORE ";
-  if (screen_kind != SK_FULL) full_screen();
-  spr_begin();
-  game_num(S.score, b + 6, 6); spr_text(b, 160, 210 + FDY, TP_C7, 1, 1, 1);
-  spr_frame(F_M_END, 0, 0, 0);
-  spr_frame((S.t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, 144, 116 + FDY, 0);
-  spr_frame(F_MOON_X4, 128, 40 + FDY, 0);
-  stars(FDY, S.t);
-  spr_end();
-}
+/* THE END: between.c */
