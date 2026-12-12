@@ -368,5 +368,70 @@ put('dangler1', `
 ..1.ww.1..
 .1..11..1.`);
 
+// GULPER, the cave eel: patrols its pool, lunges at a swimmer (faces right)
+put('eel0', `
+....11111.....
+..11zyyyz11...
+.1zyyxyyyyz11.
+1zy7yyyyyyyzz1
+1y1yyyyyyyyyz1
+.1zzzAAzzzz11.
+..1111..111...`);
+put('eel1', `
+..............
+...11111111...
+.11zyyyyyyz111
+1zy7yyxyyyyyz1
+1y1yyyyyyyyz1.
+.1zzAAzzzzz1..
+..11111111....`);
+// GLASSBACK, the crystal crab: its back is crystal spikes, until a light makes it pull in (then stomp it)
+put('crab0', `
+...x...x...x...
+..1x1.1x1.1x1..
+.1xyx1xyx1xyx1.
+1dcccccccccccd1
+1cc71cccc17ccd1
+.1ccccccccccd1.
+.1d1.1d..d1.d1.
+1d1..1d1.1d1.1.`);
+put('crab1', `
+...x...x...x...
+..1x1.1x1.1x1..
+.1xyx1xyx1xyx1.
+1dcccccccccccd1
+1cc71cccc17ccd1
+.1ccccccccccd1.
+.1d1..1d1d1.d1.
+..1d1.1d.1d1.1.`);
+put('crab_in', `
+...............
+...............
+...............
+..111111111111.
+.1dcccccccccd1.
+1cc71cccc17ccd1
+1dccccccccccd1.
+.111111111111..`);
+// CINDERWORM: leaps out of the lava and falls back (can't be burned or stomped: jump over it)
+put('ember0', `
+...1l1..
+..1l7l1.
+.1lmmml1
+1lmnnnm1
+1mnooon1
+1nooqon1
+.1oqqo1.
+..1111..`);
+put('ember1', `
+..1l1...
+.1l7l1..
+1lmmml1.
+1mnnnml1
+1nooonm1
+1noqoon1
+.1oqqo1.
+..1111..`);
+
 window.FlareSprites = S;
 })();

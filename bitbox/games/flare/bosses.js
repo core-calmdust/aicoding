@@ -83,7 +83,7 @@ Object.assign(G, {
     if (S.mode === 'play' && !(pb.x1 <= body.x0 || pb.x0 >= body.x1 || pb.y1 <= body.y0 || pb.y0 >= body.y1)) {
       const fromAbove = P.vy > 0.2 && P.y - P.vy <= body.y0 + 5;
       if (fromAbove && (B.st === 'bite' || B.st === 'rise' || B.st === 'drop')) { P.vy = -K_BOUNCE; P.gnd = false; this.bossHit('stomp'); if (S.flares < S.maxF) S.flares++; }
-      else if (!P.inv) { this.hurt(1); P.vy = -2.5; P.gnd = false; P.x += P.x < B.x ? -6 : 6; }
+      else if (!P.inv) { this.hurt(1); P.vy = -2.5; P.gnd = false; this.shove(P.x < B.x ? -6 : 6); }
     }
     // flares that hit it
     for (const f of S.fl) {
