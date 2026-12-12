@@ -100,6 +100,7 @@ font_screen:
 ; the font screens' attributes: a shadow, set per block row, uploaded with rendering off
 .segment "WRAM"
 attr_sh:   .res 64
+cd_gy:     .res 1          ; the stage card: the big letters' top row (OAM)
 .segment "SCREENS"
 attr_clear:
   lda #0
@@ -1186,23 +1187,26 @@ intro_enter:
   lda #0
   sta g_t
   sta g_t+1
-  ; ROUND n (rounds 2+), small, over STAGE n
-  lda g_round
-  cmp #2
-  bcc @noround              ; (round 1: nothing; an anonymous label here used to land on num_at → "0000")
-  TXT 8, 12, w_round, 6
-  lda g_round
-  jsr round_digits
-  ldx #1
-  lda sc_dig+4
-  beq :+
-  inx
-: lda #8
-  ldy #18
-  jsr num_at
-@noround:
+  ; the card's sprites: the rollers, the letters dropping in (tools/card.py)
+  lda #CHR_CARD0
+  sta chr_bank+4
+  lda #CHR_CARD1
+  sta chr_bank+5
+  lda #CARD_GY
+  jsr card_round2
+  bcc :+
+  lda #CARD_GY + 16
+: sta cd_gy
+  jsr card_sprites
   jmp scr_on
-w_round: TX "ROUND "
+card_round2:              ; C = stage 1 of a round 2+ (keeps A)
+  ldx g_stage
+  bne :+
+  ldx g_round
+  cpx #2
+  rts
+: clc
+  rts
 round_digits:             ; A (1-99) → sc_dig[4..5], [0..3] = 0
   ldx #0
 : cmp #10
@@ -1218,37 +1222,244 @@ intro_step:
   bne :+
   inc g_t+1
 : jsr pic_tick
-  ; the round number in the quote (stage 1, rounds 2+), once the quote is out
-  lda g_t
-  cmp #52
-  bne @nd
-  lda g_stage
-  bne @nd
-  lda g_round
-  cmp #2
+  ; rounds 2+: the number in ROUND n once the paper is open, and in his word when the typing gets there
+  jsr card_round2
   bcc @nd
-  jsr round_digits
-  lda sc_dig+4
-  beq :+
-  ldx g_lang
-  lda dig_left,x
-  tax
-  lda sc_dig+4
-  jsr pic_digit
-: lda g_round
-  jsr round_digits
-  lda sc_dig+5
-  ldx #0
-  jsr pic_digit
-@nd:
   lda g_t
-  cmp #150
+  cmp #24
+  bne :+
+  jsr card_hdr
+: ldx g_lang
+  lda g_t
+  cmp card_digt,x
+  bne @nd
+  jsr card_qnum
+@nd:
+  jsr card_sprites
+  lda g_t
+  cmp #CARD_T_END
   bcc @r
   ; to the stage (the GAME bank)
   GAMECALL stage_enter
 @r:
   rts
-dig_left: .byte 2, 1
+
+; ---- the card's sprites: the rollers at the paper's edges, the big letters while they drop and bounce
+card_sprites:
+  ldx #0
+  ldy g_t
+  lda card_hw,y
+  cmp #2
+  bcc @letters
+  sta t0
+  lda #124
+  sec
+  sbc t0
+  sta t1                  ; left roller
+  lda #124
+  clc
+  adc t0
+  sta t2                  ; right roller
+  lda #CARD_Y0 - 1
+  sta t3
+  ldy #0
+@roll:
+  lda #CARD_ROLL_BODY
+  sta t4
+  lda #0
+  sta t5
+  cpy #0
+  bne :+
+  lda #CARD_ROLL_TOP
+  sta t4
+: cpy #9
+  bne :+
+  lda #CARD_ROLL_TOP
+  sta t4
+  lda #$80                ; the bottom: the top flipped
+  sta t5
+: lda t3
+  sta oam,x
+  sta oam+4,x
+  lda t4
+  sta oam+1,x
+  sta oam+5,x
+  lda t5
+  sta oam+2,x
+  sta oam+6,x
+  lda t1
+  sta oam+3,x
+  lda t2
+  sta oam+7,x
+  txa
+  clc
+  adc #8
+  tax
+  lda t3
+  clc
+  adc #16
+  sta t3
+  iny
+  cpy #10
+  bne @roll
+@letters:
+  ldy #0
+@l:
+  sty t6
+  lda g_t
+  sec
+  sbc card_ls,y
+  bcc @ln
+  beq @ln
+  cmp #CARD_DROP
+  bcs @ln
+  tay
+  lda cd_gy
+  clc
+  adc card_dy-1,y
+  sec
+  sbc #1
+  sta t3                  ; the top row's OAM y
+  ldy t6
+  lda card_lx,y
+  sta t1
+  ; its six tiles: card_lt + 6 i (the digit: card_ld + 6 stage)
+  cpy #5
+  bcc :+
+  lda g_stage
+  clc
+  adc #5
+  tay
+: tya
+  asl
+  sta t7
+  asl
+  adc t7
+  sta t7
+  ldy #0
+@c:
+  lda t3
+  sta oam,x
+  tya
+  and #1
+  beq :+
+  lda t3
+  clc
+  adc #16
+  sta oam,x
+: sty t8
+  tya
+  clc
+  adc t7
+  tay
+  lda card_lt,y
+  sta oam+1,x
+  lda #1
+  sta oam+2,x
+  ldy t8
+  tya
+  lsr
+  asl
+  asl
+  asl                     ; column * 8
+  clc
+  adc t1
+  sta oam+3,x
+  inx
+  inx
+  inx
+  inx
+  iny
+  cpy #6
+  bne @c
+@ln:
+  ldy t6
+  iny
+  cpy #6
+  bne @l
+  stx oam_i
+  jmp oam_clear_rest
+
+; ---- the round number (rounds 2+): in the card's own digit tiles
+card_put:                 ; A = tile at ptr
+  pha
+  lda #1
+  ldy #0
+  jsr vb_open
+  pla
+  sta vbuf,x
+  rts
+card_hdr:                 ; ROUND n: tens first
+  lda g_round
+  jsr round_digits
+  lda #<CARD_HDIG
+  sta ptr
+  lda #>CARD_HDIG
+  sta ptr+1
+  ldx g_lang
+  lda card_l10,x
+  sta t8
+  lda sc_dig+4
+  beq :+
+  clc
+  adc t8
+  tax
+  lda card_dh,x
+  jsr card_put
+  inc ptr
+: lda sc_dig+5
+  clc
+  adc t8
+  tax
+  lda card_dh,x
+  jmp card_put
+card_qnum:                ; his word: the units in the # cell, the tens to its left (Japanese: full-width 2 x 2)
+  lda g_round
+  jsr round_digits
+  ldx g_lang
+  lda card_qlo,x
+  sta ptr
+  lda card_qhi,x
+  sta ptr+1
+  lda sc_dig+5
+  jsr @dig
+  lda sc_dig+4
+  beq @r
+  ldx g_lang
+  bne :+
+  dec ptr                 ; (Japanese: two cells)
+: dec ptr
+@dig:                     ; A = the digit at ptr
+  ldx g_lang
+  bne @en
+  asl
+  asl
+  sta t9
+  jsr @col                ; the left column, then the right
+  inc ptr
+  inc t9
+  jsr @col
+  dec ptr
+  rts
+@col:
+  lda #2
+  ldy #$80
+  jsr vb_open
+  ldy t9
+  lda card_dg,y
+  sta vbuf,x
+  lda card_dg+2,y
+  sta vbuf+1,x
+  rts
+@en:
+  tay
+  lda card_dq,y
+  jmp card_put
+@r:
+  rts
+card_l10: .byte 0, 10
+.include "gen/card.inc"
+.segment "SCREENS"
 
 ; ---------------- after a game: the name entry if it made the table ----------------
 after_game:
