@@ -693,6 +693,17 @@ scores_step:
   jmp @nb
 : jsr scores_row
 @nb:
+  ; just after a game (the name entry's row blinks): START / A goes back to the title, not on to the mode select
+  ; (こあ 2026-12-12「ゲームオーバーで…スタートを押すと…タイトル画面に戻るようにしてほしい」)
+  lda at_hl
+  bmi @att
+  lda pad_new
+  and #BTN_ST|BTN_A
+  beq :+
+  lda #SFX_SELECT
+  jsr sfx
+  jmp title_enter
+@att:
   jsr start_pressed
   bcc :+
   rts
