@@ -1400,6 +1400,16 @@ const G = {
   fat(s, c) { return c === 'red' ? { s, fill: ['s', 'p', 'p', 'p', 'q', 'q', 'r'], hi: 'D', ol: '0', ow: 2, sh: '0', sd: s, a: 'c' } : c === 'grey' ? { s, fill: ['7', '6', '8', '8', '9', '9', '2'], ol: '0', ow: 2, sh: '0', sd: s, a: 'c' } : { s, fill: ['l', 'l', 'm', 'm', 'm', 'n', 'n'], hi: 'D', ol: '0', ow: 2, sh: '0', sd: s, a: 'c' }; },
   // STAGE CLEAR: a splash panel drops in — the red burst, STAGE CLEAR! in fat yellow letters, a KA-POW! — and under it three
   // small panels add up the bonuses: the life left, the fizz in the can, and how much of the town got fizzed
+  // ---- the little story in the panels (bitbox-spec §2「幕間は物語を演じる」): a Flatbot fizzed up into a balloon (they swell
+  // when sprayed and pop) — a grey dome with worried eyes and its little legs dangling; pk 0..1 is the pop (a ring of drops)
+  bloatBot(x, y, r, t, pk) {
+    const C = BBCard; x = Math.round(x); y = Math.round(y);
+    if (pk > 0) { for (let i = 0; i < 10; i++) { const a = i * 0.628, d = r * 0.6 + pk * 22; D.rect(x + Math.cos(a) * d, y + Math.sin(a) * d + pk * pk * 8, 2, 2, i & 1 ? 'C' : 'x'); } if (pk < 0.7) C.big('POP!', x, y - 6 - pk * 6, { s: 1, ital: 2, fill: ['7', 'x', 'y'], ol: '0', a: 'c' }); return; }
+    D.rect(x - 1, y + r, 2, 5, '0'); D.rect(x - 5, y + r + 4, 10, 4, '0'); D.rect(x - 4, y + r + 5, 8, 2, '8'); D.rect(x - 4, y + r + 8, 2, 3, '0'); D.rect(x + 2, y + r + 8 + ((t >> 3) & 1), 2, 3, '0');
+    C.disc(x, y, r + 1, '0'); C.disc(x, y, r, '8'); C.disc(x - 2, y - 2, r - 3, '6'); C.disc(x - r * 0.4, y - r * 0.45, Math.max(1, r * 0.2), '7');
+    for (const dx of [-4, 3]) { D.rect(x + dx, y - 1, 3, 3, '0'); D.px(x + dx + 1, y, 'l'); }
+    D.rect(x - 2, y + 4, 5, 1, '0'); if ((t >> 4) & 1) D.rect(x + r - 2, y - r + 2, 2, 3, 'C');
+  },
   drawClear() {
     const S = this.S, t = S.t, C = BBCard, g = D.g;
     C.dim(SW, SH, '0', Math.min(9, t / 2), OY, OY + FH);
@@ -1413,6 +1423,10 @@ const G = {
     if (t > 50) { const k = C.back(C.k(t, 50, 60)); C.big('KA-POW!', X1 - 10, Y0 + 8 - (1 - k) * 6, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'r', fx: i => ({ dy: Math.round(Math.sin(t / 5 + i) * 1.5) }) }); }
     if (t > 40) { const k = C.out(C.k(t, 40, 50)); this.caption(X0 - 6, Y0 - 8 + Math.round((k - 1) * 20), this.def().name); }
     if (t > 56) { g.save(); g.beginPath(); g.rect(X0 + 3, Y0 + 3, X1 - X0 - 6, Y1 - Y0 - 6); g.clip(); D.spr((t >> 3) & 1 ? 'pip_cheer' : 'pip_stand', X0 + 12, Y1 - 36 + Math.round((1 - C.back(C.k(t, 56, 66))) * 30), { s: 2 }); g.restore(); }
+    // the stage's last Flatbots, fizzed up into balloons, float up past the corner of the panel and pop one by one
+    if (t > 40) { g.save(); g.beginPath(); g.rect(X0 + 3, Y0 + 3, X1 - X0 - 6, Y1 - Y0 - 6); g.clip();
+      for (let i = 0; i < 3; i++) { const t0 = 40 + i * 26, pt = t0 + 44, x = X1 - 22 - i * 22 + Math.sin(t / 11 + i) * 3, y = Y1 + 20 - (Math.min(t, pt) - t0) * 1.6; this.bloatBot(x, y, 9 - i, t, t >= pt ? C.k(t, pt, pt + 18) : 0); }
+      g.restore(); }
     g.restore();
     // the three bonus panels
     const pw = 92, py = 128, ph = 72;
@@ -1455,9 +1469,27 @@ const G = {
     g.save(); g.beginPath(); g.rect(X0 + 3, Y0 + 3, X1 - X0 - 6, Y1 - Y0 - 6); g.clip();
     D.spr('pip_hurt', X0 + 16, Y1 - 50, { s: 2 });
     for (let i = 0; i < 3; i++) { const a = t / 10 + i * 2.1, x = X0 + 32 + Math.cos(a) * 14, y = Y1 - 54 + Math.sin(a) * 4; C.spark(x, y, 2, 'l', 'm'); }
+    // his can lies beside him — and the Flatbots have come for its fizz: a tank rolls in and sticks its hose in the can,
+    // the bubbles run up the hose (SLURRRP), walkers line up behind it one after another, and the can goes flat and crumples
+    const kx = X0 + 58, ky = Y1 - 22, flat = n <= 2;
+    if (flat) D.spr('can_d', kx - 4, ky + 8, { s: 2 }); else D.spr('can', kx, ky - 2, { s: 2 });
+    const tk = C.out(C.k(t, 50, 90)), tx = Math.round(X1 - 64 + (1 - tk) * 90), ty = Y1 - 44;
+    const walkers = () => { for (let i = 0; i < 3; i++) { const at = 150 + i * 120; if (t < at) continue; const k = C.out(C.k(t, at, at + 40)), [wx, wy] = [[tx + 22, ty - 12], [tx - 18, Y1 - 22], [X1 - 22, Y1 - 22]][i]; D.spr((t >> 3) + i & 1 ? 'walker1' : 'walker0', Math.round(wx + (1 - k) * 90), wy - (k < 1 ? Math.abs(Math.sin(t / 4)) * 6 : 0), { flip: true }); } };
+    if (t > 50) {
+      D.spr((t >> 2) & 1 ? 'tank1' : 'tank0', tx, ty, { s: 2, flip: true });
+      if (tk >= 1) {
+        const hx0 = tx + 4, hy0 = ty + 14, hx1 = kx + 5, hy1 = ky + (flat ? 10 : 0), N = 30, pts = [];
+        for (let i = 0; i <= N; i++) { const u = i / N; pts.push([hx0 + (hx1 - hx0) * u, hy0 + (hy1 - hy0) * u - Math.sin(u * Math.PI) * 26 + Math.sin(u * 9 + t / 4) * 1.5]); }
+        for (const [x, y] of pts) { D.rect(x - 1, y - 1, 3, 3, '0'); }
+        for (const [x, y] of pts) D.px(x, y, '9');
+        if (!flat) for (let j = 0; j < 4; j++) { const u = 1 - (((t * 0.02) + j / 4) % 1), q = pts[Math.round(u * N)]; D.rect(q[0] - 1, q[1] - 1, 2, 2, 'C'); }
+        walkers();
+        if ((t >> 4) & 1 && n > 0) C.big(flat ? 'SHLURP!' : 'SLURRRP', (hx0 + hx1) / 2, hy0 - 40, { s: 1, ital: 2, fill: ['7', '8', '9'], ol: '0', a: 'c' });
+      }
+    }
     g.restore();
     this.caption(X0 - 8, Y0 - 9, 'TO BE CONTINUED...?');
-    this.caption(X1 - 70, Y1 - 10, 'CREDIT ' + S.cont, '0', 'D');
+    this.caption(X1 - 66, Y0 - 9, 'CREDIT ' + S.cont, '0', 'D');
     // the balloons
     [['YES!', X0 + 64, 'l'], ['NO...', X0 + 140, 'l']].forEach(([w, x, tl], i) => {
       const on = cs === i, y = Y1 - 56 - (on ? 2 + Math.round(Math.sin(t / 5)) : 0);
@@ -1475,16 +1507,41 @@ const G = {
     g.save(); g.translate(0, dy);
     this.pagePanel(X0, Y0, X1 - X0, Y1 - Y0, 160 - X0, 90 - Y0, ['E', '8', '8']);
     g.save(); g.beginPath(); g.rect(X0 + 3, Y0 + 3, X1 - X0 - 6, Y1 - Y0 - 6); g.clip();
-    // the can, rolling to a stop on its side, the last bubbles leaking into a puddle
-    const rk = C.out(C.k(t, 20, 60)), cx = X0 + 40 + rk * 60, cy = Y1 - 26;
-    const pw = Math.round(C.k(t, 40, 160) * 60); if (pw > 0) { D.rect(cx + 8, cy + 8, pw, 3, 'y'); D.rect(cx + 10, cy + 8, pw - 4, 1, 'x'); }
-    g.save(); g.translate(cx + 8, cy); g.rotate(Math.PI / 2 + (1 - rk) * 3); g.scale(2, 2); D.spr('can', -2.5, -4); g.restore();
-    for (let i = 0; i < 4; i++) { const ph = (t + i * 13) % 50; if (t > 40 && ph < 30) D.px(cx + 18 + i * 3, cy + 4 - ph * 0.4, ph < 15 ? 'x' : '9'); }
-    D.spr('pip_hurt', X1 - 64, Y1 - 50, { s: 2, tint: '9' });
+    // the Flatbots' answer to everything: a FLAT press. It drops on Pip — KA-RUNCH! — rises again, and Pip is flat as a sheet
+    // of paper, eyes spinning; his crumpled can rolls away leaking the last of its fizz; at last he springs back up — BOING —
+    // and wobbles there, dazed
+    const px = X0 + 52, fy = Y1 - 4, slam = 26, up = C.inn(C.k(t, 50, 74)), dn = C.inn(C.k(t, 8, slam));
+    const pressY = Math.round(Y0 - 60 + (fy - (Y0 - 60)) * dn - up * (fy - Y0 + 40)), shake = t >= slam && t < slam + 8 ? ((t & 2) ? 2 : -2) : 0;
+    const flat = t >= slam, boing = C.k(t, 150, 160), sy = flat ? (boing > 0 ? 1 + Math.sin(boing * Math.PI * 3) * 0.3 * (1 - boing) : 0.14) : 1;
+    if (flat && boing <= 0) {
+      // Pip as a pancake lying on the floor: cap, face with spiral eyes, shirt, jeans, shoes, all 6 px thick
+      const x0 = px - 6 + shake, y0 = fy - 7, band = (x, w, c) => D.rect(x0 + x, y0 + 1, w, 5, c);
+      D.rect(x0 - 1, y0, 50, 7, '1'); band(0, 9, 'q'); D.rect(x0 + 1, y0 + 1, 3, 1, '7'); band(9, 10, 'b'); band(19, 13, 'm'); band(32, 11, 'z'); band(43, 5, '7');
+      for (let i = 0; i < 2; i++) { const ex = x0 + 11 + i * 5, a = (t >> 2) + i * 2; D.px(ex + 1, y0 + 2, '1'); D.px(ex + ((a & 1) ? 2 : 0), y0 + 3 + ((a >> 1) & 1) - 1, '1'); D.px(ex + 1, y0 + 4, '1'); }
+      D.rect(x0 + 14, y0 + 5, 3, 1, '1');
+    } else { g.save(); g.translate(px + 16 + shake, fy); g.scale(2, 2 * (boing > 0 ? Math.min(1.2, boing * 1.6 + 0.14) * sy : sy)); D.spr('pip_hurt', -8, -24); g.restore(); }
+    if (boing > 0 && boing < 1) C.big('BOING', px + 16, fy - 66, { s: 1, ital: 2, fill: ['7', '6', '8'], ol: '0', a: 'c' });
+    if (boing >= 1) for (let i = 0; i < 3; i++) { const a = t / 10 + i * 2.1; C.spark(px + 16 + Math.cos(a) * 12, fy - 52 + Math.sin(a) * 3, 2, '7', '8'); }
+    // the press itself: a steel block with hazard stripes, FLAT stamped on its face, on a shaft from the top of the panel
+    if (pressY > Y0 - 58) {
+      const bx = px - 14 + shake, bw = 60, bh = 34, by = pressY - bh;
+      D.rect(bx + bw / 2 - 5, Y0, 10, Math.max(0, by - Y0), '9'); D.rect(bx + bw / 2 - 5, Y0, 2, Math.max(0, by - Y0), '8');
+      D.rect(bx, by, bw, bh, '0'); D.rect(bx + 2, by + 2, bw - 4, bh - 4, '8'); D.rect(bx + 2, by + 2, bw - 4, 3, '6');
+      for (let x = 0; x < bw - 4; x += 8) { D.rect(bx + 2 + x, by + bh - 9, 4, 6, 'm'); D.rect(bx + 6 + x, by + bh - 9, 4, 6, '0'); }
+      D.text('FLAT', bx + bw / 2, by + 10, 'q', { a: 'c', sh: '0' });
+    }
+    if (t >= slam && t < slam + 30) { const k = C.k(t, slam, slam + 8); C.big('KA-RUNCH!', px + 60, fy - 40 - Math.round(C.back(k) * 6), { s: 2, ital: 4, fill: ['7', '6', '8', '9'], ol: '0', sh: '0', sd: 2, a: 'c' }); for (let i = 0; i < 8; i++) { const a = Math.PI + i * 0.45, d = 18 + (t - slam) * 2; D.rect(px + 16 + Math.cos(a) * d * 1.6, fy - 2 + Math.sin(a) * d * 0.3, 3, 2, '7'); } }
+    // the can, crumpled, rolling away and leaking into a puddle
+    if (t > slam) {
+      const rk = C.out(C.k(t, slam, slam + 50)), cx = px + 50 + rk * 70, cy = Y1 - 14;
+      const pw = Math.round(C.k(t, slam + 30, slam + 150) * 50); if (pw > 0) { D.rect(cx - pw + 4, cy + 6, pw, 3, 'y'); D.rect(cx - pw + 6, cy + 6, pw - 4, 1, 'x'); }
+      g.save(); g.translate(cx, cy); g.rotate((1 - rk) * 7); D.spr('can_d', -9, -5, { s: 2 }); g.restore();
+      for (let i = 0; i < 4; i++) { const ph = (t + i * 13) % 50; if (ph < 30) D.px(cx + 4 + i * 3, cy - 4 - ph * 0.4, ph < 15 ? 'x' : '9'); }
+    }
     g.restore();
-    if (t > 16) C.big('GAME OVER', 160, Y0 + 26, Object.assign(this.fat(3, 'grey'), { fx: i => { const k = C.k(t, 16 + i * 3, 26 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(C.back(k) - 1) * 10 - (1 - k) * 8 }; } }));
-    if (t > 50) this.caption(X0 - 8, Y0 - 9, 'FIZZLED OUT...');
-    if (t > 70) { const k = C.back(C.k(t, 70, 80)); C.big('PSSSH...', X0 + 96, Y1 - 46 - (1 - k) * 6, { s: 1, ital: 2, fill: ['7', '6', '8'], ol: '0' }); }
+    if (t > 70) C.big('GAME OVER', 160, Y0 + 20, Object.assign(this.fat(3, 'grey'), { fx: i => { const k = C.k(t, 70 + i * 3, 80 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(C.back(k) - 1) * 10 - (1 - k) * 8 }; } }));
+    if (t > 50) this.caption(X0 - 8, Y0 - 9, t > 110 ? 'FIZZLED OUT...' : 'FLATTENED!');
+    if (t > 90) { const k = C.back(C.k(t, 90, 100)); C.big('PSSSH...', X1 - 66, Y1 - 38 - (1 - k) * 6, { s: 1, ital: 2, fill: ['7', '6', '8'], ol: '0' }); }
     g.restore();
     if (S.score > 0 && t > 60) D.text('SCORE ' + D.num(S.score), 160, 196, '7', { a: 'c', sh: '0' });
   },
@@ -1498,6 +1555,8 @@ const G = {
     D.rect(0, 0, 320, 5, '0'); D.rect(0, 235, 320, 5, '0'); D.rect(0, 0, 5, 240, '0'); D.rect(315, 0, 5, 240, '0');
     const bk = C.back(C.k(t, 6, 20)); if (bk > 0.02) g.drawImage(this.cardBurst(Math.round(Math.min(1, bk) * 20) / 20), 0, 0, 260, 110, 30, 18, 260, 110);
     C.big('THE END', 160, 58, Object.assign(this.fat(4), { fx: i => { const k = C.k(t, 18 + i * 3, 28 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(C.back(k) - 1) * 10 - (1 - k) * 8 }; } }));
+    // the last Flatbots, fizzed up, drift up off the page and pop
+    for (let i = 0; i < 4; i++) { const per = 150 + i * 23, ph = (t + i * 47) % per, x = [40, 280, 70, 250][i] + Math.sin(t / 13 + i) * 5, y = 250 - ph * 1.3; this.bloatBot(x, y, 8 + (i & 1) * 2, t, y < 110 + i * 10 ? Math.min(1, (110 + i * 10 - y) / 26) : 0); }
     const hop = Math.abs(Math.sin(t / 10)) * 6;
     D.spr('pip_cheer', 132, 136 - hop, { s: 3 }); D.spr('can_hot', 176, 128 - hop, { s: 3 });
     for (let i = 0; i < 8; i++) { const ph = (t * 1.5 + i * 11) % 60; D.rect(184 + Math.sin(ph / 6 + i) * 6, 126 - hop - ph, 2, 2, ph < 30 ? 'D' : 'x'); }
