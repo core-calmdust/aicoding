@@ -26,7 +26,7 @@ Object.assign(G, {
     if (S.tut) this.drawTutCap();
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
-    if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(G.BOSSNAME[this.def().boss] + ' AWAKES', 120, 166, 'p', { a: 'c' }); }
+    if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(G.BOSSNAME[this.def().boss] + (this.def().lv > 1 ? ' RETURNS' : ' AWAKES'), 120, 166, 'p', { a: 'c' }); }
     if (S.mode === 'dying' && S.t > 30) this.banner(S.why === 'struct' ? 'COLLAPSE!' : S.why === 'strike' ? 'TOO MANY LOST' : 'TOO HOT!', 'p');
     if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
@@ -51,7 +51,9 @@ Object.assign(G, {
     for (const w of vis) this.drawWindow(w, f);
     for (const o of S.obs) this.drawObs(o, f);
     for (const p of S.pipes) this.drawPipe(p, f);
+    if (this.drawGimmicks) this.drawGimmicks(f);
     for (const w of vis) if (w.fire > 0.55) { const x = WX(w.c), yb = Math.round(this.sy(this.winBase(w) + WY0 + WH)); SC.flame(x - 3, yb + 2, WW + 6, w.fire > 0.7 ? 22 : 10, f, w.f * 5 + w.c, (w.fire - 0.5) * 2); }
+    if (this.drawSmoke) this.drawSmoke(f);
     this.drawRoof(f);
     if (this.onScreen(STREET, 60)) this.drawStreet(f);
     if (this.drawBoss) this.drawBoss();
@@ -81,6 +83,7 @@ Object.assign(G, {
       for (let i = 0; i < 4; i++) D.rect(x - i, up ? ay + i : ay + 8 - i, 1 + i * 2, 1, 'l');
       D.text('HELP', x, up ? ay + 6 : ay - 10, 'l', { a: 'c' });
     }
+    if (this.drawGondHelp) this.drawGondHelp(f);
     // what is coming down from above: a red arrow at the top edge first
     for (const d of S.deb) if (d.warn > 0 && (d.warn >> 2) & 1) { const x = Math.round(d.x); D.rect(x - 1, PT + 2, 3, 7, 'p'); for (let i = 0; i < 5; i++) D.rect(x - i, PT + 9 + i, 1 + i * 2, 1, 'p'); }
     // the wind: streaks across
@@ -124,6 +127,7 @@ Object.assign(G, {
       }
       if (w.wet > 500) for (let i = 0; i < 3; i++) { const dy = ((f + i * 9) % 20); D.px(x + 4 + i * 7, y + h + dy * 0.5, 'x'); }
     }
+    if (this.drawWinExtra && (w.cat || w.bars)) this.drawWinExtra(w, f);
     if (w.fire > 0.05 && w.fire <= 0.3) for (let i = 0; i < 2; i++) SC.puff(x + 6 + i * 10, y - ((f / 2 + i * 9) % 16), 3 + i, '9', ((f / 2 + i * 9) % 16) / 16);
     if (w.fire > 0.3) for (let i = 0; i < 2; i++) { const k = ((f / 2 + i * 11 + w.c * 5) % 24) / 24; SC.puff(x + 6 + i * 10 + k * 6, y - 14 - k * 24, 3 + k * 5, k < 0.4 ? '2' : '1', k); }
     if (w.gas && w.gas.st !== 'gone') {
@@ -145,7 +149,7 @@ Object.assign(G, {
       // a neon sign hung out from the wall: a dark box, its letters lit in turn (flickering when the fire is near)
       const cols = [['p', 't'], ['x', 'y'], ['l', 'm']][o.hue], txt = ['HOTEL', 'SALE', 'OPEN', 'BAR'][o.hue % 4];
       D.rect(x0, y0, w, y1 - y0, '1'); D.frame(x0, y0, w, y1 - y0, '9'); D.rect(x0 - 3, y0 + 3, 3, 2, '9'); D.rect(x0 - 3, y1 - 5, 3, 2, '9');
-      for (let i = 0; i < txt.length; i++) { const lit = ((f >> 4) + i) % (txt.length + 2) < txt.length; if (lit || (f % 37 < 2)) D.text(txt[i], x0 + w / 2, y0 + 4 + i * 10, lit ? cols[0] : cols[1], { a: 'c', sh: false }); }
+      for (let i = 0; i < txt.length; i++) { const lit = this.S.power !== 0 && ((f >> 4) + i) % (txt.length + 2) < txt.length; if (lit || (this.S.power !== 0 && f % 37 < 2)) D.text(txt[i], x0 + w / 2, y0 + 4 + i * 10, lit ? cols[0] : cols[1], { a: 'c', sh: false }); }
     }
   },
   drawPipe(p, f) {
@@ -221,6 +225,7 @@ Object.assign(G, {
     if (P.inv > 0 && (P.inv >> 2) & 1 && S.mode === 'play') return;
     // someone climbing aboard: over the rail
     if (S.board) { const k = S.board.t / 26, x = Math.round(S.board.x + (bx - S.board.x) * k - 6), y = Math.round(this.sy(S.board.y + 14 * (1 - k)) - 6); D.spr('vicA', x, y, { tint: TINTS[S.board.tint] }); }
+    if (this.drawCatRide) this.drawCatRide(bx, by, f);
     D.spr(P.spray ? 'rubyS' : 'ruby', bx - 7, by - 29, { flip: P.spray ? P.aim[0] < 0 : P.u < -0.2 });
     // the bucket: a red box with a white band and the company number, the rail on top, the nozzle on the rail
     const hot = P.heat > 60 && (f >> 2) & 1;
@@ -321,7 +326,7 @@ Object.assign(G, {
   },
   // a burning tower in the night behind the title: the skyline, the tower, flames in its windows, the ladder rising
   titleScene(f) {
-    const def = G.STAGES[4];
+    const def = { skin: 'spire' };
     SC.sky(def, 0, f, 0, SH);
     const tile = SC.floorTile('brick'), g = D.g;
     for (let i = 0; i < 11; i++) g.drawImage(tile, FAC, 260 - (i + 1) * 32);
@@ -339,7 +344,7 @@ Object.assign(G, {
     for (let i = 0; i < 26; i++) { const k = ((i * 4 + f * 2) % 100) / 100, x = bx + 8 + k * 60, y = by - 16 - k * 70 + k * k * 50; D.rect(x, y, 2, 2, i & 1 ? 'x' : '7'); }
   },
   menuBg(f) {
-    SC.sky(G.STAGES[0], 0, f, 0, SH);
+    SC.sky({ skin: 'brick' }, 0, f, 0, SH);
     BBCard.dim(SW, SH, '0', 6);
   },
   drawHowPlay(t, f) {
@@ -422,7 +427,7 @@ Object.assign(G, {
     const g = D.g;
     g.save(); g.beginPath(); g.rect(0, 0, SW, 216); g.clip();
     if (sc === 'city' || sc === 'dawn') {
-      SC.sky(sc === 'dawn' ? G.STAGES[4] : G.STAGES[0], 0, f, 0, 216);
+      SC.sky({ skin: sc === 'dawn' ? 'spire' : 'brick' }, 0, f, 0, 216);
       if (sc === 'dawn') { g.drawImage(SC.vgrad(SW, 216, ['1', 'H', 'u', 't', 'n', 'm'], [0, 0.3, 0.55, 0.75, 0.9, 1]), 0, 0); disc(120, 216, 30, 'l'); }
       // a tower on the right; a window lights, then the first flame
       D.rect(150, 40, 70, 176, sc === 'dawn' ? 'A' : '1'); for (let y = 48; y < 216; y += 16) for (let x = 156; x < 214; x += 12) D.rect(x, y, 7, 9, sc === 'dawn' ? 'z' : (hsh(x, y) < 0.15 ? 'm' : '2'));

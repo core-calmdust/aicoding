@@ -27,6 +27,7 @@ const DRY_OK = 20;                                       // a tank run dry spray
 const DOUSE = 0.028;                                   // fire one droplet takes off a window
 const HEAT_ROAR = 0.75, HEAT_BURN = 0.28, COOL = 0.35;
 const BOARD_T = 26, SLIDE_T = 96;
+const BARS_HP = 50, GOND_H = 16, WIRE_T = 260;           // frames of hooking to pry the bars, the gondola's height, the wires' cycle
 
 /* ---------------- pixel helpers ---------------- */
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -61,8 +62,46 @@ const TUT = [
   { key: 'hTut6', goal: 'bug', n: 2 },      // knock the firebugs off their ropes
 ];
 
+/* the stage card's NEW! plate: what the stage brings (stages.js nw) */
+const NW = {
+  bal: ['BALCONIES', 'LEDGES AND AIR CONDITIONERS', 'STICK OUT. GO AROUND THEM.'],
+  cat: ['CATS', 'STOP AT THE WINDOW TO TAKE', 'ONE ALONG: A BIG BONUS.'],
+  neon: ['NEON SIGNS', 'TWO FLOORS TALL.', 'SWING AROUND THEM.'],
+  bug: ['FIREBUG', 'HE SETS FIRES FROM A ROPE.', 'HOSE HIM OFF IT!'],
+  deb: ['FALLING DEBRIS', 'A RED ARROW WARNS FIRST.', 'SWING OUT OF THE WAY.'],
+  wind: ['HIGH WIND', 'THE LADDER SWAYS MORE.', 'HOOK ON TO HOLD STILL.'],
+  bd: ['BACKDRAFT', 'GLOWING ROOMS BLOW OUT.', 'COOL THEM WITH WATER.'],
+  bars: ['IRON BARS', 'STOP AT THE WINDOW AND', 'HOOK ON TO PRY THEM OFF.'],
+  gond: ['GONDOLA', 'A WINDOW WASHER IS STUCK.', 'STOP BESIDE IT TO SAVE HIM.'],
+  bomb: ['FIREBOMBS', 'THE FIREBUGS THROW THEM', 'AT THE BUCKET NOW.'],
+  sprk: ['SPRINKLERS', 'HOOK ON BESIDE THE VALVE:', 'THE FLOORS AROUND GET SOAKED.'],
+  wire: ['LIVE WIRES', 'THEY SPARK ON AND OFF.', 'HOOK THE BREAKER TO CUT THEM.'],
+  gas: ['GAS CYLINDERS', 'FIRE NEARBY SETS THEM OFF.', 'COOL THEM WITH WATER.'],
+  dark: ['THICK SMOKE', 'ONLY THE FIRE AND YOUR LAMP', 'LIGHT THE WAY.'],
+  smoke: ['BLACK SMOKE', 'TOO HOT TO PASS THROUGH.', 'PUT OUT THE FIRE BELOW IT.'],
+  lift: ['GLASS ELEVATOR', 'IT RIDES UP AND DOWN OUTSIDE.', 'SLIP PAST WHEN IT IS AWAY.'],
+};
+
 /* JA */
 const JA = {
+  nw: {
+    bal: ['ベランダや室外機は', 'よけて進もう'],
+    cat: ['窓の前で止まると乗る', '連れ帰ればボーナス'],
+    neon: ['2階分の高さがある', '回りこんでよけよう'],
+    bug: ['ロープで火をつけに来る', '水を当てて落とせ！'],
+    deb: ['赤い矢印のあとに', '落ちてくる よけよう'],
+    wind: ['はしごが大きくゆれる', 'フックで止められる'],
+    bd: ['光る窓は爆発する', '水で冷やそう'],
+    bars: ['窓の前でフックを掛け', 'こじ開けよう'],
+    gond: ['窓ふきの人を助けよう', '横に止まれば乗り移る'],
+    bomb: ['放火魔が火炎びんを', '投げてくる よけよう'],
+    sprk: ['バルブの横でフック', 'まわりの階に水がふる'],
+    wire: ['ときどき火花が走る', 'ブレーカーにフック！'],
+    gas: ['近くの火で爆発する', '水で冷やそう'],
+    dark: ['炎とライトのまわり', 'しか見えない'],
+    smoke: ['熱くて通れない', '下の火を消そう'],
+    lift: ['外壁を上り下りする', 'すきを見て通りぬけよう'],
+  },
   tut: [
     ['↑で はしごを伸ばして', '光る階まで 上ろう'],
     ['{J}を押したまま レバーで狙い', '放水！ 窓の火を3つ消そう'],
@@ -87,7 +126,7 @@ const JA = {
 const G = {
   id: RECKEY, name: 'HOOK & LADDER', screen: 'tate', w: SW, h: SH, color: '#ff4d6d',
   S: null, music: window.HookMusic,
-  _h: { ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY },
+  _h: { BARS_HP, GOND_H, WIRE_T, ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY },
 
   /* ---------------- app.js contract ---------------- */
   boot() { this.S = this.attractState(); },
@@ -130,7 +169,7 @@ const G = {
   // build the stage from its rows (stages.js)
   loadStage() {
     const S = this.S, def = this.def(), rows = def.rows, N = rows.length + 1;
-    S.win = []; S.obs = []; S.pipes = []; S.trig = []; S.wind = []; S.drops = []; S.riders = []; S.fall = []; S.bugs = []; S.deb = []; S.bombs = []; S.fx = []; S.pops = []; S.steam = [];
+    S.win = []; S.obs = []; S.pipes = []; S.gonds = []; S.sprk = []; S.wires = []; S.brk = []; S.smoke = []; S.cats = 0; S.catRide = 0; S.junk = []; S.power = 1; S.trig = []; S.wind = []; S.drops = []; S.riders = []; S.fall = []; S.bugs = []; S.deb = []; S.bombs = []; S.fx = []; S.pops = []; S.steam = [];
     S.boss = null; S.bossDone = 0; S.strikes = 0; S.flash = 0; S.shake = 0; S.board = null; S.miss = 0; S.out = 0; S.saved = 0; S.lost = 0; S.debT = 0; S.windNow = 0;
     let vi = 0, windFrom = null, windDir = 0;
     for (let i = rows.length - 1; i >= 0; i--) {
@@ -139,7 +178,8 @@ const G = {
         const ch = cells[c], w = { f, c, fire: 0, wet: 0, k: '.', vic: null, bd: null, gas: null };
         if (ch === 'x') w.k = 'x'; else if (ch === 'o') w.k = 'o';
         else if (ch === 'f') w.fire = 0.45; else if (ch === 'F') w.fire = 0.9; else if (ch === '~') w.fire = 0.15;
-        else if (ch === 'h') { w.vic = { p: 0, t: 0, tint: (vi * 5 + S.stage * 3) % TINTS.length, st: 'wait' }; vi++; }
+        else if (ch === 'h' || ch === 'l') { w.vic = { p: 0, t: 0, tint: (vi * 5 + S.stage * 3) % TINTS.length, st: 'wait' }; vi++; if (ch === 'l') w.bars = { hp: BARS_HP }; }
+        else if (ch === 'c') w.cat = { st: 'wait', t: Math.floor(hsh(f, c) * 99) };
         else if (ch === 'b') w.bd = { st: 'armed', t: 0, cool: 0, at: 300 + Math.floor(hsh(f, c) * 600) };
         else if (ch === 'g') w.gas = { st: 'ok', t: 0, cool: 0 };
         S.win.push(w);
@@ -151,6 +191,12 @@ const G = {
         else if (k === 'N') { const c = +a, x = WX(c) + WW + 3; S.obs.push({ k: 'neon', x0: x, x1: x + 9, y0: base + 2, y1: base + FH * 2 - 4, hue: (f + c) % 3 }); }
         else if (k === 'P') { const c = +a; S.pipes.push({ x: WX(c) + WW + 7, y: base + 12, f }); }
         else if (k === 'G') S.trig.push({ k: 'bug', f, done: 0 });
+        else if (k === 'C') { const c = +a; S.gonds.push({ c, x0: WX(c) - 5, x1: WX(c) + WW + 5, lo: base + 4, hi: base + 2 * FH + 4, y: base + 4 + Math.floor(hsh(f, c + 7) * FH), v: 0.25, dir: hsh(c, f) < 0.5 ? 1 : -1, wait: 0, vic: { st: 'wait', t: 0, tint: (vi++ * 5 + S.stage * 3) % TINTS.length } }); }
+        else if (k === 'L') { const [c, n] = a.split('-').map(Number); S.gonds.push({ lift: 1, c, x0: WX(c) - 4, x1: WX(c) + WW + 4, lo: base + 4, hi: base + n * FH + 4, y: base + 4 + Math.floor(hsh(f, c + 5) * n * FH), v: 0.7, dir: 1, wait: 0, vic: null }); }
+        else if (k === 'S') { const c = +a; S.sprk.push({ x: WX(c) + WW + 7, y: base + 12, f, used: 0, t: 0 }); }
+        else if (k === 'K') { const c = +a; S.brk.push({ x: WX(c) + WW + 7, y: base + 12, f }); }
+        else if (k === 'E') { const [c0, c1] = a.split('-').map(Number); S.wires.push({ x0: WX(c0) - 4, x1: WX(c1) + WW + 4, y: base + WY0 + WH + 3, ph: Math.floor(hsh(f, c0 + 3) * WIRE_T) }); }
+        else if (k === 'M') { const c = +a; S.smoke.push({ f, c, k: 1 }); }
         else if (k === 'D') S.trig.push({ k: 'deb', f, done: 0 });
         else if (k === 'W') { if (windFrom != null) S.wind.push({ y0: STREET + windFrom * FH, y1: base, dir: windDir }); windFrom = f; windDir = a === '<' ? -1 : 1; }
         else if (k === 'w') { if (windFrom != null) S.wind.push({ y0: STREET + windFrom * FH, y1: base, dir: windDir }); windFrom = null; }
@@ -164,6 +210,7 @@ const G = {
     S.frame = S.frame || 0; S.mode = 'intro'; S.t = 0;
     if (!S.tut) { Chip.stop(); Chip.play('start'); }
   },
+  introLen() { return this.def().nw && !this.S.tut ? 250 : 170; },
   winAt(f, c) { return f >= 1 && f < this.floors() && c >= 0 && c < 5 ? this.S.win[(f - 1) * 5 + c] : null; },
   winBase(w) { return STREET + w.f * FH; },
   tune() { const S = this.S, B = S.boss; return !B || S.bossDone ? this.def().music : B.k === 'inferno' ? 'final' : 'boss'; },
@@ -183,7 +230,7 @@ const G = {
     if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     if (S.mode === 'opening' || S.mode === 'ending') { S.frame++; return this.stepStory(); }
     S.frame++;
-    if (S.mode === 'intro') { if (S.t > 170) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
+    if (S.mode === 'intro') { if (S.t > this.introLen()) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
     if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.tune()); if (S.t > 50) { S.mode = 'play'; S.t = 0; } this.stepWorld(false); return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
@@ -196,7 +243,7 @@ const G = {
     this.stepFire(live);
     this.stepPeople(live);
     this.stepDrops();
-    if (live) { this.stepTriggers(); this.stepBugs(); this.stepDebris(); this.stepHazards(); }
+    if (live) { this.stepTriggers(); this.stepBugs(); this.stepDebris(); this.stepHazards(); if (this.stepGimmicks) this.stepGimmicks(); }
     if (S.boss && this.stepBoss) this.stepBoss(live);
     this.stepFx();
     if (S.tut) { if (live) this.stepTut(); return; }
@@ -215,7 +262,7 @@ const G = {
     }
   },
   burningNear(f) { let n = 0; for (const w of this.S.win) if (w.fire > 0.3 && Math.abs(w.f - f) <= 1) n++; return n; },
-  waiting() { let n = 0; for (const w of this.S.win) if (w.vic && w.vic.st === 'wait') n++; return n; },
+  waiting() { let n = 0; for (const w of this.S.win) if (w.vic && w.vic.st === 'wait') n++; for (const g of this.S.gonds || []) if (g.vic && g.vic.st === 'wait') n++; return n; },
   burnFrac() { const S = this.S; let n = 0; for (const w of S.win) if (w.fire > 0.3) n++; return n / Math.max(1, S.wins); },
 
   /* ---------------- the ladder and the bucket ---------------- */
@@ -223,7 +270,12 @@ const G = {
   // how much the ladder answers late: 0 near the truck, near 1 at the top of a tall tower
   limp() { const h = this.height(); return h / (h + 260); },
   bucketBox(x, y) { const P = this.S.P; x = x == null ? P.x + P.sx : x; y = y == null ? P.y : y; return { x0: x - 12, x1: x + 12, y0: y - 2, y1: y + 22 }; },
-  hitObs(b) { for (const o of this.S.obs) if (b.x1 > o.x0 && b.x0 < o.x1 && b.y1 > o.y0 && b.y0 < o.y1) return o; return null; },
+  hitObs(b) {
+    const S = this.S;
+    for (const o of S.obs) if (b.x1 > o.x0 && b.x0 < o.x1 && b.y1 > o.y0 && b.y0 < o.y1) return o;
+    if (S.gonds) for (const g of S.gonds) if (b.x1 > g.x0 && b.x0 < g.x1 && b.y1 > g.y && b.y0 < g.y + GOND_H) return g;
+    return null;
+  },
   topY() { const S = this.S; return S.boss ? S.boss.ceil : this.roofY() + 10; },
   stepPlayer() {
     const S = this.S, P = S.P;
@@ -395,7 +447,7 @@ const G = {
       v.t++;
       const base = this.winBase(w), cx = WX(w.c) + 11;
       // into the bucket: the bucket stopped at the sill
-      if (live && !S.board && !v.jumper && Math.abs(bx - cx) < 13 && Math.abs(P.y - (base + WY0 - 4)) < 10 && Math.abs(P.vx) < 1.6) {
+      if (live && !S.board && !v.jumper && !(w.bars && w.bars.hp > 0) && Math.abs(bx - cx) < 13 && Math.abs(P.y - (base + WY0 - 4)) < 10 && Math.abs(P.vx) < 1.6) {
         v.st = 'gone'; S.board = { t: 0, tint: v.tint, x: cx, y: base + WY0 };
         S.saved++; this.addScore(500, cx, base + 34, 'm'); this.pop('SAVED!', cx, base + 44, 'C', 50); Chip.sfx('board');
         if (S.tut && S.tut.i === 2) S.tut.cnt++;
@@ -405,7 +457,7 @@ const G = {
       if (!live || !this.onScreen(base + 20, -8)) continue;
       let heat = 0; for (const [df, dc] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { const n = this.winAt(w.f + df, w.c + dc); if (n) heat += n.fire * (df === -1 ? 1.3 : 1); }
       const pace = S.tut ? (S.tut.i === 3 ? 0.006 : 0) : (0.00012 + 0.0011 * heat) * this.rate();
-      v.p = Math.min(1, v.p + pace);
+      v.p = Math.min(w.bars && w.bars.hp > 0 ? 0.95 : 1, v.p + pace);
       if (v.p >= 1) { v.st = 'jump'; S.fall.push({ x: cx - 6, y: base + WY0 + 2, vx: (rng(S) - 0.5) * 0.6, vy: 1.6, t: 0, tint: v.tint, w }); Chip.sfx('scream'); }
     }
     // the jumpers
@@ -458,7 +510,7 @@ const G = {
         const f = Math.floor((g.y - STREET) / FH), w = this.winAt(f, Math.round((g.x - 77) / 36));
         if (w && w.k !== 'x' && !w.vic && !w.bd && w.fire === 0 && w.wet <= 0 && g.t % 30 === 0 && rng(S) < 0.6) { w.fire = 0.35; Chip.sfx('ignite'); }
         // later stages: a firebomb at the bucket
-        if (S.stage >= 3 && !S.tut && --g.bomb <= 0) { g.bomb = 180; const dx = P.x + P.sx - g.x, dy = P.y + 12 - g.y; S.bombs.push({ x: g.x, y: g.y + 6, vx: clamp(dx / 60, -2, 2), vy: dy / 60 + 1.8, t: 0 }); Chip.sfx('throw'); }
+        if (this.def().bombs && !S.tut && --g.bomb <= 0) { g.bomb = 180; const dx = P.x + P.sx - g.x, dy = P.y + 12 - g.y; S.bombs.push({ x: g.x, y: g.y + 6, vx: clamp(dx / 60, -2, 2), vy: dy / 60 + 1.8, t: 0 }); Chip.sfx('throw'); }
         if (g.y < STREET + FH + 4) { g.st = 'away'; }
       } else if (g.st === 'away') { g.x += g.x > 120 ? 1.2 : -1.2; if (g.x < -12 || g.x > SW + 12) S.bugs.splice(i, 1); }
       else { g.vy -= 0.12; g.y += g.vy; g.x += g.vx; if (g.y < S.cam - 30) S.bugs.splice(i, 1); }
@@ -702,7 +754,7 @@ const G = {
     }
   },
 };
-G.TINTS = TINTS; G.OPENING = OPENING; G.ENDING = ENDING; G.JA = JA; G.TUT = TUT; G.BOSSNAME = BOSSNAME; G.STAGES = STAGES; G.TRAIN = TRAIN;
+G.TINTS = TINTS; G.OPENING = OPENING; G.ENDING = ENDING; G.JA = JA; G.TUT = TUT; G.BOSSNAME = BOSSNAME; G.NW = NW; G.STAGES = STAGES; G.TRAIN = TRAIN;
 BB.add(G);
 window.HookGame = G;
 })();
