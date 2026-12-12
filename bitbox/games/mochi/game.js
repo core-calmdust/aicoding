@@ -319,6 +319,62 @@ function drawTile(g, x, y, rows, th, c, r) {
 // sticky mochi floor: sakura-pink, glossy, lumpy on top, bubbling and dripping, so it reads as goo at a glance on every
 // stage and never as just another floor (こあ 2026-12-11「5面の遅くなる床の色が普通の床とあまり変わらない」: the old
 // cream slab was all but the moon palace's white jade). Drawn per frame; Lg tells where a run of goo starts and ends.
+// a lacquer bowl of zenzai between two cushions (the bonus stage), seen a little from above as the Famicom's is: the far
+// rim and the red inside of the bowl, the soup with its azuki beans, shiratama bobbing and a bubble now and then, the near
+// rim, the black lacquer body narrowing to its foot (こあ2 2026-12-13「ファミコン版みたくぜんざいの中身が見えるように」).
+// x0..x1 the bowl's width, i which bowl, f the frame. Everything moves on a 180-frame loop (ZZ.loop): the Mega Drive
+// and NEOGEO bake their frames of it (one every 6 frames / with the 900-frame sway).
+const ZZ = { cy: 200, b: 6, loop: 180,   // the opening: centre row and half height (an ellipse as wide as the bowl)
+  // the shiratama on each bowl: [x from the centre, y from the centre row, big, phase] — not in a row, so no face looks back
+  tama: [[[-17, -1, 1, 0], [-4, 1, 0, 40], [5, -2, 1, 75], [15, 1, 0, 20]], [[-15, 0, 0, 30], [-8, -2, 1, 60], [6, 1, 1, 10], [16, -2, 0, 50]]] };
+function drawZenzai(x0, x1, i, f) {
+  const w = x1 - x0, cx = (x0 + x1) / 2, a = w / 2, cy = ZZ.cy, b = ZZ.b, ia = a - 3, ib = b - 1.6, icy = cy + 0.6;
+  const inO = (x, y) => { const u = (x + 0.5 - cx) / a, v = (y + 0.5 - cy) / (b + 0.5); return u * u + v * v <= 1; };
+  const inI = (x, y) => { const u = (x + 0.5 - cx) / ia, v = (y + 0.5 - icy) / ib; return u * u + v * v <= 1; };
+  // the body: black lacquer from the widest row down to the foot, a red band round it and a soft shine on the left
+  for (let y = cy; y < 222; y++) {
+    const k = (y - cy) / (222 - cy), ins = Math.round(k * k * 10), l = x0 + ins, r = x1 - ins;
+    D.rect(l, y, r - l, 1, '1'); if (y < 219) D.rect(l + 1, y, r - l - 2, 1, y > 216 ? '1' : 'I');
+    if (y === 211 || y === 212) D.rect(l + 2, y, r - l - 4, 1, y === 211 ? 'q' : 'r');
+    if (y >= 207 && y <= 215 && y !== 211 && y !== 212) D.rect(l + 4, y, 2, 1, 'H');
+  }
+  D.rect(x0 + 13, 221, w - 26, 3, '1'); D.rect(x0 + 14, 222, w - 28, 1, 'r');
+  // the opening: the rim's black edge, the far side's lip and the red lacquer inside, the soup in the middle
+  for (let y = cy - b - 1; y <= cy + b + 1; y++) for (let x = x0; x < x1; x++) {
+    if (!inO(x, y)) continue;
+    const edge = !inO(x, y - 1) || !inO(x, y + 1) || !inO(x - 1, y) || !inO(x + 1, y);
+    let c;
+    if (edge) c = '1';
+    else if (inI(x, y)) c = 'e';
+    else if (y + 0.5 < icy) c = !inO(x, y - 2) ? 'p' : 'r';          // the far lip, then the inside wall
+    else c = inO(x, y + 2) ? (inI(x, y - 1) ? 'q' : 'q') : 'r';      // the near lip
+    D.px(x, y, c);
+  }
+  // the near lip's highlight just under the soup, and the soup's own shading: darker at the back, a shine in front
+  for (let x = x0; x < x1; x++) for (let y = cy; y <= cy + b; y++) if (inO(x, y) && !inI(x, y) && inI(x, y - 1)) { D.px(x, y, 'p'); break; }
+  for (let x = x0; x < x1; x++) { let top = -1; for (let y = cy - b; y <= cy + b; y++) if (inI(x, y)) { top = y; break; } if (top >= 0) D.px(x, top, 'f'); }
+  const A = Math.PI * 2 / ZZ.loop, sh = Math.round(Math.sin(f * A + i) * 3);
+  D.rect(cx - 15 + sh, cy + 2, 8, 1, 'd'); D.rect(cx + 6 - sh, cy + 3, 5, 1, 'd');
+  // azuki beans: little red-brown ovals with a glint, a few in clusters
+  for (let k = 0; k < 14; k++) {
+    const bx = Math.round(cx - ia + 2 + ((k * 29 + i * 13) % Math.round(ia * 2 - 5))), by = cy - 3 + ((k * 3 + (k >> 2) + i * 2) % 7);
+    if (!inI(bx, by) || !inI(bx + 1, by) || !inI(bx, by + 1)) continue;
+    D.rect(bx, by, 2, 1, 'r'); D.rect(bx, by + 1, 2, 1, 'f'); D.px(bx + (k & 1), by, 'q'); if (k % 4 === 0) D.px(bx + 1 - (k & 1), by - 1, 'r');
+  }
+  // a bubble now and then: a ring that swells and pops
+  { const n = (((f + i * 37) / 90) | 0) & 1, ph = (f + i * 37) % 90, bx = Math.round(cx - 10 + (n * 13 + i * 7) % 20), by = cy + 2;
+    if (ph < 6) { D.px(bx, by, 'd'); D.px(bx + 1, by, 'd'); } else if (ph < 12) { D.px(bx - 1, by, 'd'); D.px(bx + 2, by, 'd'); D.px(bx, by - 1, 'c'); D.px(bx + 1, by - 1, 'd'); } else if (ph < 18) { D.px(bx - 1, by - 1, 'c'); D.px(bx + 2, by - 1, 'c'); } }
+  // shiratama: soft white dumplings of two sizes, bobbing and drifting a little on the soup, each with its shadow
+  for (const [ox, oy, big, ph] of ZZ.tama[i & 1]) {
+    const mx = Math.round(cx + ox + Math.sin((f + ph) * A) * 1.5), my = cy + oy + (((f + ph) / 18 | 0) & 1);   // bob: 36 frames
+    if (big) {
+      D.rect(mx, my + 3, 7, 1, 'f'); D.rect(mx + 1, my - 1, 5, 1, 'D'); D.rect(mx, my, 7, 2, 'D'); D.rect(mx + 1, my + 2, 5, 1, 'E');
+      D.rect(mx + 1, my, 2, 1, '7'); D.px(mx + 2, my - 1, '7'); D.px(mx + 6, my + 1, 'E');
+    } else {
+      D.rect(mx, my + 2, 5, 1, 'f'); D.rect(mx + 1, my - 1, 3, 1, 'D'); D.rect(mx, my, 5, 1, 'D'); D.rect(mx + 1, my + 1, 3, 1, 'E'); D.px(mx + 1, my, '7');
+    }
+  }
+}
 function drawSticky(g, x, y, c, r, f, Lg) {
   const P = (k, px, py, w, h) => { g.fillStyle = BB.PAL[k]; g.fillRect(x + px, y + py, w || 1, h || 1); };
   const at = cc => Lg[r * Ph.W + ((cc + Ph.W) % Ph.W)] === T.STICKY;
@@ -938,19 +994,11 @@ const G = {
     D.clear('0');
     ctx.save(); ctx.translate(0, OY);
     ctx.drawImage(this.bg, 0, 0); drawAmbient(ctx, BONUS.theme, S.frame); ctx.drawImage(this.fg, 0, 0);
-    // pots of zenzai in the gaps: lacquer bowls of red-bean soup, shiratama bobbing, steam rising
+    // bowls of zenzai in the gaps (drawZenzai), steam rising
     for (let i = 0; i + 1 < B.pads.length; i++) {
       const x0 = B.pads[i].x1 - 2, x1 = B.pads[i + 1].x0 + 2, w = x1 - x0, cx = (x0 + x1) / 2;
       for (let s = 0; s < 3; s++) { const sy = 190 - ((S.frame / 2 + s * 14 + i * 7) % 40), sx = cx - 8 + s * 8 + Math.round(Math.sin((S.frame + s * 30) / 12) * 2); ctx.globalAlpha = 0.5 * (1 - (190 - sy) / 40); D.rect(sx, sy, 1, 3, '8'); ctx.globalAlpha = 1; }
-      // the bowl: black lacquer outside, a red rim, narrowing to its foot
-      for (let y = 205; y < 222; y++) { const k = (y - 205) / 17, ins = Math.round(k * k * 7); D.rect(x0 + ins, y, w - ins * 2, 1, '1'); if (y < 218) D.rect(x0 + ins + 1, y, w - ins * 2 - 2, 1, y === 205 ? 'q' : 'I'); }
-      D.rect(x0 + 9, 207, 3, 8, 'r'); D.rect(x0 + 8, 222, w - 16, 2, '1'); D.rect(x0 + 9, 222, w - 18, 1, 'I');
-      D.rect(x0 - 1, 201, w + 2, 4, '1'); D.rect(x0, 202, w, 2, 'q'); D.rect(x0, 202, w, 1, 'p');
-      // the zenzai: dark red-bean soup with a shine, beans and shiratama bobbing, a bubble now and then
-      D.rect(x0 + 1, 203, w - 2, 2, 'e'); D.rect(x0 + 4, 203, w - 12, 1, 'd');
-      for (let b = 0; b < 5; b++) D.px(x0 + 3 + ((b * 7 + i * 3) % (w - 6)), 204, 'f');
-      for (let b = 0; b < 3; b++) { const bx = x0 + 6 + ((b * 13 + i * 5) % (w - 12)), ph = (S.frame + b * 23) % 50; if (ph < 8) { D.px(bx, 202 - (ph >> 2), 'd'); D.px(bx + 1, 202 - (ph >> 2), 'c'); } }
-      for (let m = 0; m < 2; m++) { const mx = x0 + 7 + m * (w - 18) + Math.round(Math.sin((S.frame + m * 40) / 20) * 2), my = 201 + ((S.frame >> 4) + m) % 2; D.rect(mx, my, 5, 3, '1'); D.rect(mx + 1, my, 3, 2, 'D'); D.px(mx + 1, my, '7'); }
+      drawZenzai(x0, x1, i, S.frame);
     }
     // the cushions: three huge soft mochi on red-and-white sanbo stands
     for (const p of B.pads) {
@@ -976,7 +1024,7 @@ const G = {
       if (S.mode === 'bend' && B.res === 'perfect') name = (S.t >> 4) & 1 ? 'py_cheer' : 'py_stand';
       if (S.mode === 'bend' && B.res === 'miss') name = 'py_ouch';
       ctx.save();
-      if (S.mode === 'bend' && B.res === 'miss') { ctx.beginPath(); ctx.rect(0, 0, 320, 203); ctx.clip(); }
+      if (S.mode === 'bend' && B.res === 'miss') { ctx.beginPath(); ctx.rect(0, 0, 320, ZZ.cy + 3); ctx.clip(); }
       D.spr(name, P.x - 8, P.y - 16, { flip: P.face < 0 });
       ctx.restore();
     }
