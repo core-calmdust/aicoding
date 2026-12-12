@@ -35,6 +35,7 @@ void spr_upload(void);            /* in the V-blank */
 /* the backdrop layer */
 void bg_show(const u16 *ents280, u8 on);   /* 20 columns × 14 tiles, (tile, attr) pairs, row by row: now */
 void bg_cell(u8 col, u8 row, u16 tile, u16 attr);   /* one tile, at the next V-blank */
+void bg_direct(const u16 *p, u16 n);   /* (address, tile, attr) × n from ROM, at the next V-blank (draw.c: the sway) */
 void bg_shake(s16 dx, s16 dy);
 void bg_hide(void);
 #endif

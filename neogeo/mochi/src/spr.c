@@ -103,8 +103,10 @@ void spr_upload(void) {
 
 /* ---- the backdrop layer ---- */
 static s16 bg_x, bg_y; static u8 bg_on;
-#define BGQ_N 160
+#define BGQ_N 256
 static struct { u16 addr, t, a; } bgq[BGQ_N]; static volatile u16 bgq_n;
+static const u16 *bg_dir; static volatile u16 bg_dirn;   /* (address, tile, attr) × n straight from ROM: the next V-blank copies them */
+void bg_direct(const u16 *p, u16 n) { bg_dir = p; bg_dirn = n; }
 void bg_show(const u16 *e, u8 on) {
   u8 c, r;
   REG_VRAMMOD = 1;
@@ -113,7 +115,7 @@ void bg_show(const u16 *e, u8 on) {
     for (r = 0; r < 14; r++) { const u16 *p = e + (r * 20 + c) * 2; REG_VRAMRW = p[0]; REG_VRAMRW = p[1]; }
   }
   REG_VRAMADDR = SCB2 + SPR_BG0; for (c = 0; c < 20; c++) REG_VRAMRW = 0x0FFF;
-  bg_x = bg_y = 0; bg_on = on; bgq_n = 0;
+  bg_x = bg_y = 0; bg_on = on; bgq_n = 0; bg_dirn = 0;
   REG_VRAMADDR = SCB3 + SPR_BG0; for (c = 0; c < 20; c++) REG_VRAMRW = on ? (496 << 7) | 14 : 0;
   REG_VRAMADDR = SCB4 + SPR_BG0; for (c = 0; c < 20; c++) REG_VRAMRW = (u16)((c * 16) << 7);
 }
@@ -130,6 +132,7 @@ void bg_upload(void) {
   REG_VRAMMOD = 1;
   for (i = 0; i < n; i++) { REG_VRAMADDR = bgq[i].addr; REG_VRAMRW = bgq[i].t; REG_VRAMRW = bgq[i].a; }
   bgq_n = 0;
+  if (bg_dirn) { const u16 *p = bg_dir; for (n = bg_dirn; n; n--, p += 3) { REG_VRAMADDR = p[0]; REG_VRAMRW = p[1]; REG_VRAMRW = p[2]; } bg_dirn = 0; }
   if (bgs_dirty && bg_on) { u8 c; bgs_dirty = 0;
     REG_VRAMADDR = SCB3 + SPR_BG0; for (c = 0; c < 20; c++) REG_VRAMRW = (u16)(((496 - bgs_y) & 511) << 7) | 14;
     REG_VRAMADDR = SCB4 + SPR_BG0; for (c = 0; c < 20; c++) REG_VRAMRW = (u16)(((c * 16 + bgs_x) & 511) << 7); }

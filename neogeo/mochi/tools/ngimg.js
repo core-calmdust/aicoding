@@ -70,9 +70,9 @@ function ctileIdx(idx) {   // raw indices 0..15 (text, boxes): the palette is ch
   if (ckeys.has(key)) return { t: ckeys.get(key), pal: 0 };
   const t = ctiles.length; ctiles.push({ idx }); ckeys.set(key, t); return { t, pal: 0 };
 }
-function encodeC() {   // -> Buffer, C1/C2 interleaved (as the .neo stores it), padded to a power of two
+function encodeC() {   // -> Buffer, C1/C2 interleaved (as the .neo stores it), padded to whole MB (the emulator masks tile numbers to a power of two and wraps by the size)
   for (let i = 0; i < 256; i++) if (pals[i] && !pals[i].fixed) finishPal(i);
-  let n = ctiles.length * 128, size = 1 << 20; while (size < n) size <<= 1;
+  let n = ctiles.length * 128, size = 1 << 20; while (size < n) size += 1 << 20;
   const out = Buffer.alloc(size);
   ctiles.forEach((T, ti) => {
     if (T.blank) return;

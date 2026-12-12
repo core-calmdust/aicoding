@@ -31,6 +31,20 @@ N.setPal(A.PAL);
 const OUT = path.join(__dirname, '../data'), BUILD = path.join(__dirname, '../build'), PREV = '/tmp/ngt';
 for (const d of [OUT, BUILD, PREV]) fs.mkdirSync(d, { recursive: true });
 const { img, blit, fromCanvas, scale } = N;
+/* the scenery that sways in the wind (bitbox/games/mochi/scenery.js, the browser's drawAmbient): baked here as SW_K
+   pictures of the backdrop, one every SW_STEP frames over the 900-frame gust cycle. The wind's slow waves are nudged to
+   periods that divide 900 (710 → 900, 270 → 300 frames, …) so the cycle loops without a seam. */
+const SW_STEP = 4, SW_K = 225;
+const SC = (() => {
+  let code = fs.readFileSync(path.join(__dirname, '../../../bitbox/games/mochi/scenery.js'), 'utf8');
+  for (const [a, b] of [['f / 113', 'f * (Math.PI / 450)'], ['f / 43', 'f * (Math.PI / 150)'], ['f / 23', 'f * (Math.PI / 75)'],
+    ['f / (88 + i * 9)', 'f * (Math.PI / (i & 1 ? 225 : 450))'], ['f / 37', 'f * (Math.PI / 112.5)'], ['f / 7', 'f * (Math.PI / 22.5)']]) {
+    if (!code.includes(a)) throw new Error('scenery.js changed: ' + a); code = code.split(a).join(b); }
+  require('vm').runInContext(code, A.sb, { filename: 'scenery.js' });
+  return A.sb.MochiScenery;
+})();
+const SWAY = { bamboo: (g, f) => { SC.bamboo(g, f, 0); SC.bamboo(g, f, 1); SC.bamboo(g, f, 2); }, shrine: (g, f) => SC.sakura(g, f),
+  workshop: (g, f) => SC.lanterns(g, f), castle: (g, f) => SC.streamer(g, f), night: (g, f) => SC.susuki(g, f) };
 const spr = name => { const s = A.SPR[name]; const rows = Array.isArray(s) ? s : s.trim().split(/\s+/); return { w: rows[0].length, h: rows.length, px: rows.map(r => [...r].map(c => c === '.' ? null : c)) }; };
 const canvasDraw = (w, h, fn) => { const cv = new FCanvas(w, h), prev = D.use(cv.ctx); try { fn(cv.ctx); } finally { D.use(prev); } return fromCanvas(cv, 0, 0, w, h); };
 function rotate(s, ang, size) {
@@ -120,8 +134,11 @@ const T = Ph.T, dangoIm = spr('dango_p');
 const levelOut = [];
 for (const lv of LV) {
   const def = lv.def, L = Ph.makeLevel(def); G.L = L;
-  const bg = new FCanvas(320, 224), fg = new FCanvas(320, 224);
-  A.consts.drawBackdrop(bg.ctx, L, def.theme, lv.n, fg.ctx);
+  // the tutorial's rooms keep the still backdrop (the C ROM's room); the stages and the bonus sway
+  const swayFn = lv.n < 20 ? SWAY[def.theme] : null;
+  const bg0 = new FCanvas(320, 224), fg = new FCanvas(320, 224);
+  A.consts.drawBackdrop(bg0.ctx, L, def.theme, lv.n, fg.ctx, !!swayFn);
+  const extras = bg => {
   { const prev = D.use(bg.ctx); for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) if (L.g[r * Ph.W + c] === T.STICKY) A.consts.drawSticky(bg.ctx, c * 8, r * 8, c, r, 60, L.g); D.use(prev); }
   if (lv.id === 'B') {
     const prev = D.use(bg.ctx), pads = A.BONUS.pads.map(([x0, x1]) => ({ x0, x1 }));
@@ -142,8 +159,16 @@ for (const lv of LV) {
     }
     D.use(prev);
   }
-  const base = fromCanvas(bg, 0, 0, 320, 224);
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 320; x++) base.px[y][x] = '0';   // under the HUD
+  };
+  const compose = f => {   // the sky, the scenery at frame f, the tiles over it
+    const bg = bg0.clone();
+    if (swayFn) { const prev = D.use(bg.ctx); swayFn(bg.ctx, f); D.use(prev); for (let i = 0; i < bg.buf.length; i++) if (fg.buf[i] != null) bg.buf[i] = fg.buf[i]; }
+    extras(bg);
+    const b = fromCanvas(bg, 0, 0, 320, 224);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 320; x++) b.px[y][x] = '0';   // under the HUD
+    return b;
+  };
+  const bases = swayFn ? Array.from({ length: SW_K }, (_, k) => compose(k * SW_STEP)) : [compose(0)];
   // the moving cells (the Mega Drive's plane A): tile pictures, 8×8
   const th = THEMES[def.theme];
   const draw8 = fn => canvasDraw(8, 12, g => fn(g)).px.slice(0, 8);
@@ -161,7 +186,16 @@ for (const lv of LV) {
   const cellPut = (im, cx, cy, t8) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = t8[y][x]; if (l != null) im.px[cy * 8 + y][cx * 8 + x] = l; } };
   const g = (c, r) => c < 0 || r < 0 || c >= 40 || r >= 28 ? -1 : L.g[r * 40 + c];
   // spikes never change: into the base
-  for (let r = 0; r < 28; r++) for (let c = 0; c < 40; c++) if (g(c, r) === T.SPIKE) cellPut(base, c, r, DYN.spike);
+  for (const base of bases) for (let r = 0; r < 28; r++) for (let c = 0; c < 40; c++) if (g(c, r) === T.SPIKE) cellPut(base, c, r, DYN.spike);
+  // each tile's own pictures of the swaying scenery: swRep[t] the first key of each different picture (key 0's first),
+  // swIdx[t][k] which of them key k shows
+  const swRep = [], swIdx = [];
+  for (let t = 0; t < 280; t++) {
+    const tx = t % 20, ty = (t / 20) | 0, seen = new Map(), rep = [], idx = [];
+    bases.forEach((b, k) => { let sig = ''; for (let y = 0; y < 16; y++) sig += b.px[ty * 16 + y].slice(tx * 16, tx * 16 + 16).map(v => v == null ? '.' : v).join('');
+      if (!seen.has(sig)) { seen.set(sig, rep.length); rep.push(k); } idx.push(seen.get(sig)); });
+    swRep.push(rep); swIdx.push(idx);
+  }
   // the variables: 0 blink (7 states: off, hidden, on with the sparkle at phase 0..4), 1 conveyors (8 phases), 2.. dango (shown, bobbed, gone)
   const isDyn = (c, r) => { const v = g(c, r); return v === T.BLINK || v === T.CONVL || v === T.CONVR || v === T.SPIKE; };
   const vars = [{ n: 7, cells: [] }, { n: 8, cells: [] }];
@@ -174,7 +208,7 @@ for (const lv of LV) {
   vars.forEach((v, vi) => { for (const [c, r] of v.cells) { if (c < 0 || r < 0 || c >= 40 || r >= 28) continue; const t = (r >> 1) * 20 + (c >> 1); if (!tv[t].includes(vi)) tv[t].push(vi); } });
   // a tile's picture for a set of states
   const render = (t, st) => {
-    const tx = t % 20, ty = (t / 20) | 0, im = img(16, 16);
+    const tx = t % 20, ty = (t / 20) | 0, im = img(16, 16), base = bases[swRep[t][st.sw]];
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) im.px[y][x] = base.px[ty * 16 + y][tx * 16 + x];
     const put = (c, r, t8, ox, oy) => { if ((c >> 1) !== tx || (r >> 1) !== ty) return; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = t8[y][x]; if (l != null) im.px[(r & 1) * 8 + y][(c & 1) * 8 + x] = l; } };
     tv[t].forEach(vi => {
@@ -193,9 +227,9 @@ for (const lv of LV) {
   const ents = [], tb = new Array(280);
   for (let t = 0; t < 280; t++) {
     const vl = tv[t]; tb[t] = ents.length;
-    const counts = vl.map(vi => vars[vi].n), total = counts.reduce((a, b) => a * b, 1);
-    for (let k = 0; k < total; k++) {
-      const st = {}; let q = k; vl.forEach((vi, j) => { st[vi] = q % counts[j]; q = Math.floor(q / counts[j]); });
+    const counts = vl.map(vi => vars[vi].n), total = counts.reduce((a, b) => a * b, 1), nsw = swRep[t].length;
+    for (let k = 0; k < total * nsw; k++) {
+      const st = {}; let q = k; vl.forEach((vi, j) => { st[vi] = q % counts[j]; q = Math.floor(q / counts[j]); }); st.sw = q;   // the sway slowest
       const im = render(t, st), px = []; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px.push(im.px[y][x]);
       ents.push(N.ctile(px));
     }
@@ -204,8 +238,21 @@ for (const lv of LV) {
   const tvars = [], toff = [];
   for (let t = 0; t < 280; t++) { toff.push(tvars.length / 2); let s = 1; for (const vi of tv[t]) { tvars.push(vi, s); s *= vars[vi].n; } }
   const vtiles = vars.map((v, vi) => { const o = []; for (let t = 0; t < 280; t++) if (tv[t].includes(vi)) o.push(t); return o; });
-  levelOut.push({ lv, ents, tb, tvars, toff, tv, vtiles, nvar: vars.length, dvars });
-  console.log(`${lv.id.padEnd(3)} ${def.name.padEnd(15)} tiles ${ents.length} vars ${vars.length}`);
+  // the sway: each tile's stride for its picture index, and for each key the tiles that change from the key before
+  //   a tile with no other variables: its new (tile, attr) straight, with its VRAM address (the V-blank copies them: swd);
+  //   a tile with dango / blinking floors / conveyors: (tile, picture) for the run time to combine (swc)
+  const sws = [], swc = [], swo = [], swd = [], swdo = [];
+  for (let t = 0; t < 280; t++) sws.push(swRep[t].length > 1 ? tv[t].reduce((a, vi) => a * vars[vi].n, 1) : 0);
+  if (swayFn) for (let k = 0; k < SW_K; k++) {
+    swo.push(swc.length / 2); swdo.push(swd.length); const k0 = (k + SW_K - 1) % SW_K;
+    for (let t = 0; t < 280; t++) if (swIdx[t][k] !== swIdx[t][k0]) {
+      if (tv[t].length) swc.push(t, swIdx[t][k]);
+      else swd.push([((1 + t % 20) << 6) + ((t / 20) | 0) * 2, tb[t] + swIdx[t][k]]);   // (SPR_BG0 1: SCB1 of its column, its row)
+    }
+  }
+  if (swayFn) { swo.push(swc.length / 2); swdo.push(swd.length); }
+  levelOut.push({ lv, ents, tb, tvars, toff, tv, vtiles, nvar: vars.length, dvars, sws, swc, swo, swd, swdo, swk: swayFn ? SW_K : 0 });
+  console.log(`${lv.id.padEnd(3)} ${def.name.padEnd(15)} tiles ${ents.length} vars ${vars.length}` + (swayFn ? ` sway: changes ${swc.length / 2} + ${swd.length} direct (max ${Math.max(...swdo.slice(1).map((v, k) => v - swdo[k]))} + ${Math.max(...swo.slice(1).map((v, k) => v - swo[k]))}/key)` : ''));
 }
 
 /* ================= the HUD on the fix layer ================= */
