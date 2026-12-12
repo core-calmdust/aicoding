@@ -882,6 +882,7 @@ const G = {
   drawSub() {
     const S = this.S, P = S.P, f = S.frame;
     if (P.inv && (f >> 2) & 1 && S.mode !== 'clear') return;
+    if (S.mode === 'continue' || S.mode === 'gameover') return;   // she is in the story (drawContinue / drawOver)
     const x = Math.round(P.x - 12), y = Math.round(P.y - 7), fr = P.prop < 4 ? 0 : 1;
     D.spr('sub' + fr, x, y);
     if (P.prop < 2 || (P.prop >= 4 && P.prop < 6)) D.spr('prop0', x - 1, y + 7); else D.spr('prop1', x - 1, y + 7);
@@ -1210,6 +1211,7 @@ const G = {
       if (t > 104) D.text(def.d0 + '-' + def.d1 + 'M', tr - 2, gy + 9, 'i', { a: 'r', sh: false });
     }
     g.restore();
+    if (t > 30 && t < 134) { const k = K.out(K.k(t, 30, 44)) * (1 - K.inn(K.k(t, 124, 134))); g.save(); g.beginPath(); g.rect(0, Y1 + 4, SW, 46); g.clip(); this.comm(12, Y1 + 6 + Math.round((1 - k) * 44), 200, 'PEARL, DIVE! DIVE!', t - 40, { talk: 1 }); g.restore(); }
   },
   drawTutCap() {
     const S = this.S, tu = S.tut, lines = this.tutLines(); if (!lines) return;
@@ -1276,19 +1278,49 @@ const G = {
       D.text(K.type(msg, t - S.clearT, 1.2), tx + 4, Y1 - 15, (t >> 3) & 1 || t - S.clearT < 30 ? 'm' : 'n', { sh: false });
     }
     D.g.restore();
+    if (t > 60) { const k = K.out(K.k(t, 60, 76)); this.comm(12 - Math.round((1 - k) * 230), Y1 + 6, 240, 'ALL CLEAR! HEADING ON.', t - 70, { wink: 1, talk: 1, c: 'm' }); }
   },
-  // CONTINUE?: the console in alarm — the rim strobes red, a ring of ten oxygen cells round the big count drains one a second,
-  // and YES / NO are two lit console keys
+  // ---- the little story under the console (bitbox-spec §2「幕間は物語を演じる」): CONTINUE? — the PEARL, holed, sinks nose down
+  // with air streaming from the crack and her warning lamp turning, and out of the black behind her a gulper eel comes,
+  // a little nearer every second, its jaw opening from 3. GAME OVER is the same moment played out: GULP! — the eel swallows
+  // the sub whole and swims off with her lamp still blinking in its belly (a BURP of bubbles), then the console loses the echo.
+  // the PEARL, big (s 2), centre x, y; tilt in radians, crack: leaking; lamp: the warning lamp turning
+  deepSub(x, y, tilt, t, o) {
+    o = o || {}; const g = D.g;
+    g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(Math.round(tilt / 0.08) * 0.08);
+    D.spr('sub' + ((t >> 3) & 1), -36, -21, { s: 3 });
+    if (o.lamp) { const on = (t >> 3) & 1; D.rect(-2, -23, 5, 4, on ? 'p' : 'r'); if (on) { D.rect(-7, -22, 3, 1, 's'); D.rect(5, -22, 3, 1, 's'); } }
+    if (o.crack) { for (const [a, b] of [[14, -6], [15, -5], [16, -5], [17, -4], [18, -4], [17, -3], [19, -3], [16, -6]]) D.px(a, b, '1'); if ((t >> 2) % 5 === 0) { D.px(17, -6, 'm'); D.px(18, -7, 'D'); } }
+    g.restore();
+    if (o.crack) for (let i = 0; i < 6; i++) { const ph = (t * 1.2 + i * 11) % 66, bx = x + 16 + Math.sin(ph / 6 + i) * 3, by = y - 8 - ph * 1.4; if (by > OY + 4) D.spr(ph < 30 ? 'bub' : 'bubS', bx, by); }
+  },
+  // the gulper eel: its head (gulp, s 3, facing right), its body in a wave behind it; open: the jaw; belly: a bulge just
+  // behind the head with a lamp blinking inside it
+  eel(x, y, t, open, belly) {
+    const g = D.g, s = 3;
+    for (let i = 7; i >= 1; i--) { const bx = x - 16 - i * 18, by = y + Math.sin(t / 10 - i * 0.8) * 6 * Math.min(1, i / 2); if (bx < -30) continue; D.spr('gulpB', bx - 12, by - 6, { s, flip: true }); }
+    if (belly) { const bx = x - 30, by = y + 2 + Math.sin(t / 10 - 0.8) * 3; ell(bx, by, 17, 14, '1'); ell(bx, by, 16, 13, 'C'); ell(bx - 2, by + 4, 12, 7, 'h'); BBCard.dith(bx - 14, by - 10, 28, 20, '1', 6); if ((t >> 3) & 1) { disc(bx + 2, by - 2, 4, 'p'); D.px(bx + 2, by - 2, 's'); } else disc(bx + 2, by - 2, 2, 'r'); }
+    D.spr(open ? 'gulp1' : 'gulp0', x - 27, y - 18, { s, flip: true });
+    if (open) { BBCard.dith(x + 12, y - 2, 14, 8, '0', 10); }
+  },
+  // CONTINUE?: the console in alarm (at the right) — the rim strobes red, a ring of ten oxygen cells round the big count drains
+  // one a second, and YES / NO are two lit console keys; the sinking sub and the eel at the left
   drawContinue() {
-    const S = this.S, t = S.t, K = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0;
+    const S = this.S, t = S.t, K = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0, g = D.g;
     K.dim(SW, SH, '0', Math.min(10, t / 2), OY, OY + PH);
-    const X0 = 40, X1 = 280, Y0 = 46, Y1 = 196;
-    if (!this.consoleOpen(t, 0, X0, Y0, X1, Y1)) return;
+    // the story at the left: sinking, and the eel closing in from the dark
+    const k = 1 - (n - (1 - f)) / 9, sy = 110 + K.clamp(k, 0, 1) * 70, tilt = 0.12 + k * 0.25;
+    const ex = -40 + K.clamp(k, 0, 1) * 66 + Math.sin(t / 30) * 4, ey = sy - 10 + Math.sin(t / 22) * 8;
+    if (t > 30) this.eel(ex, ey, t, n <= 3 && ((t >> 4) & 1), false);
+    this.deepSub(92, sy, tilt, t, { crack: 1, lamp: 1 });
+    if (n <= 5 && n > 0 && (t >> 4) & 1) D.text('!', ex + 18, ey - 26, 'p', { a: 'c', sh: '1' });
+    g.save(); g.translate(64, 0);
+    const X0 = 84, X1 = 252, Y0 = 46, Y1 = 196;
+    if (!this.consoleOpen(t, 0, X0, Y0, X1, Y1)) { g.restore(); return; }
     this.consoleFrame(X0, Y0, X1, Y1, { alarm: 1, t });
-    if ((t >> 4) & 1) D.text('! HULL BREACH !', 160, Y0 + 9, 'p', { a: 'c', sh: false }); else D.text('! HULL BREACH !', 160, Y0 + 9, 'q', { a: 'c', sh: false });
-    K.big('CONTINUE?', 160, Y0 + 20, { s: 2, fill: ['D', 'B', 'x', 'x', 'y', 'y', 'z'], ol: 'A', sh: '1', sd: 1, a: 'c' });
-    // the oxygen ring
-    const cx = 160, cyy = Y0 + 74, late = n <= 3;
+    D.text('! HULL BREACH !', 168, Y0 + 9, (t >> 4) & 1 ? 'p' : 'q', { a: 'c', sh: false });
+    K.big('CONTINUE?', 168, Y0 + 20, { s: 2, fill: ['D', 'B', 'x', 'x', 'y', 'y', 'z'], ol: 'A', sh: '1', sd: 1, a: 'c' });
+    const cx = 168, cyy = Y0 + 72, late = n <= 3;
     for (let i = 0; i < 10; i++) {
       const a0 = -Math.PI / 2 + i * Math.PI / 5 + 0.06, a1 = a0 + Math.PI / 5 - 0.12, on = i < n || (i === n && ((t >> 2) & 1) && f < 0.8);
       const c = on ? (late ? 'p' : 'C') : '2';
@@ -1297,37 +1329,62 @@ const G = {
     K.ring(cx, cyy, 25, 'j'); K.ring(cx, cyy, 35, 'j');
     const pop = f < 0.1 ? 1 - f / 0.1 : 0;
     K.big(String(n), cx, cyy - 14 - Math.round(pop * 3), { s: 4, fill: late ? ['D', 's', 'p', 'p', 'q', 'q', 'r'] : ['D', 'B', 'B', 'C', 'C', 'i', 'i'], ol: late ? 'r' : 'k', sh: '1', sd: 1, a: 'c' });
-    D.text('O2', cx - 62, cyy - 3, late ? 'p' : 'C', { a: 'c', sh: false });
-    D.text('CREDIT ' + S.cont, cx + 80, cyy - 3, 'x', { a: 'c', sh: false });
-    // the keys
-    [['YES', 120], ['NO', 200]].forEach(([w, x], i) => {
+    D.text('O2', cx - 54, cyy - 3, late ? 'p' : 'C', { a: 'c', sh: false });
+    D.text('CR', cx + 54, cyy - 8, 'x', { a: 'c', sh: false }); D.text(String(S.cont), cx + 54, cyy + 2, 'x', { a: 'c', sh: false });
+    [['YES', cx - 36], ['NO', cx + 36]].forEach(([w, x], i) => {
       const on = cs === i, ky = Y1 - 30 + (on ? 1 : 0), kw = 50;
       D.rect(x - kw / 2, Y1 - 30 + 3, kw, 18, '1');
       D.rect(x - kw / 2, ky, kw, 18, on ? 'C' : '9'); D.rect(x - kw / 2, ky, kw, 1, on ? 'B' : '8'); D.rect(x - kw / 2 + 2, ky + 2, kw - 4, 14, on ? (((t >> 3) & 1) ? 'B' : 'C') : '2');
       D.text(w, x, ky + 6, on ? 'k' : '8', { a: 'c', sh: false });
     });
+    g.restore(); g.restore();
   },
-  // GAME OVER: the console screen fills with static, the sub's echo is lost — SIGNAL LOST over a flat line — then GAME OVER
+  // GAME OVER: GULP! The eel that crept up in CONTINUE? lunges and swallows the PEARL whole, swims off up and away with her
+  // lamp blinking in its belly and a BURP of bubbles; then the console below fills with static and the echo runs flat
   drawOver() {
-    const S = this.S, t = S.t, K = BBCard;
+    const S = this.S, t = S.t, K = BBCard, g = D.g;
     K.dim(SW, SH, '0', Math.min(10, t / 3), OY, OY + PH);
-    const X0 = 24, X1 = 296, Y0 = 60, Y1 = 176, cy = (Y0 + Y1) >> 1;
-    if (!this.consoleOpen(t, 6, X0, Y0, X1, Y1)) return;
+    const sy = 186, eat = 22;
+    // the eel: from where CONTINUE? left it, a lunge to the sub, then off up to the right with its meal
+    const lk = K.inn(K.k(t, 4, eat)), ex0 = 26, ey0 = sy - 10;
+    let ex, ey;
+    if (t < eat) { ex = ex0 + (92 - 6 - ex0) * lk; ey = ey0 + (sy - 2 - ey0) * lk; }
+    else { const k2 = K.k(t, eat + 16, eat + 150); ex = 100 + k2 * 300 + Math.sin(t / 9) * 3; ey = sy - 2 - k2 * 120 - Math.sin(k2 * 3) * 10; }
+    const shake = t >= eat && t < eat + 10 ? ((t & 2) ? 2 : -2) : 0;
+    if (t < eat) this.deepSub(92, sy, 0.37 + Math.sin(t / 3) * 0.04 * (t > 10), t, { crack: 1, lamp: 1 });
+    if (t < eat + 160) this.eel(ex + shake, ey, t, t > 8 && t < eat + 2, t >= eat);
+    if (t >= eat && t < eat + 34) { const k3 = K.k(t, eat, eat + 8); K.big('GULP!', 92, 150 - Math.round(K.back(k3) * 10), { s: 3, fill: ['D', 'B', 'x', 'y'], ol: '1', sh: '0', a: 'c' }); for (let i = 0; i < 10; i++) { const a = i * 0.63, r = 8 + (t - eat) * 1.5; D.spr('bubS', 92 + Math.cos(a) * r, sy - 4 + Math.sin(a) * r * 0.6 - (t - eat)); } }
+    if (t > eat + 40 && t < eat + 90) { const bx = ex + 30, by = ey - 16; for (let i = 0; i < 4; i++) D.spr('bub', bx + Math.sin(t / 5 + i) * 3, by - i * 7 - (t - eat - 40) * 0.6); if (t > eat + 46) D.text('BURP', bx + 6, by - 34 - (t - eat - 46) * 0.3, 'C', { a: 'c', sh: '1' }); }
+    // the console below
+    const X0 = 24, X1 = 296, Y0 = 112, Y1 = 214, cy = (Y0 + Y1) >> 1;
+    if (t < 70) return;
+    g.save(); g.translate(0, 0);
+    if (!this.consoleOpen(t, 70, X0, Y0, X1, Y1)) { g.restore(); return; }
     this.consoleFrame(X0, Y0, X1, Y1);
-    const r = K.rnd(t * 7 + 1), noise = 1 - K.k(t, 24, 70);
-    if (noise > 0) for (let i = 0; i < 900 * noise; i++) { const x = X0 + 9 + r() * (X1 - X0 - 18), y = Y0 + 5 + r() * (Y1 - Y0 - 10); D.px(x, y, r() < 0.5 ? '9' : r() < 0.5 ? '8' : 'C'); }
+    const tt = t - 64, r = K.rnd(t * 7 + 1), noise = 1 - K.k(tt, 24, 60);
+    if (noise > 0) for (let i = 0; i < 700 * noise; i++) { const x = X0 + 9 + r() * (X1 - X0 - 18), y = Y0 + 5 + r() * (Y1 - Y0 - 10); D.px(x, y, r() < 0.5 ? '9' : r() < 0.5 ? '8' : 'C'); }
     if (noise > 0.3) for (let i = 0; i < 3; i++) D.rect(X0 + 9, Y0 + 5 + ((t * 5 + i * 31) % (Y1 - Y0 - 12)), X1 - X0 - 18, 2, '8');
-    if (t < 50) return D.g.restore();
-    // the echo trace, running flat
-    const lx = X0 + 16, lw = X1 - X0 - 32, ly = Y1 - 26, head = Math.min(lw, (t - 50) * 3);
-    for (let x = 0; x < head; x++) { const live = x < 40, y = ly + (live ? Math.round(Math.sin(x * 0.9) * (40 - x) / 4) : 0); D.px(lx + x, y, x > head - 6 ? 'B' : 'i'); }
-    if ((t >> 4) & 1 || t > 130) D.text('SIGNAL LOST', 160, Y0 + 12, 'p', { a: 'c', sh: false });
-    if (t > 70) {
-      const n = Math.floor(K.clamp((t - 70) / 4, 0, 9));
-      K.big('GAME OVER', 160, Y0 + 28, { s: 3, sp: -1, fill: ['D', 's', 'p', 'p', 'q', 'q', 'r'], ol: 'f', sh: '1', sd: 1, a: 'c', fx: i => i >= n ? { hide: 1 } : null });
+    const lx = X0 + 16, lw = X1 - X0 - 32, ly = Y1 - 20, head = Math.min(lw, Math.max(0, tt - 30) * 3);
+    for (let x = 0; x < head; x++) { const live = x < 40, y = ly + (live ? Math.round(Math.sin(x * 0.9) * (40 - x) / 5) : 0); D.px(lx + x, y, x > head - 6 ? 'B' : 'i'); }
+    if ((t >> 4) & 1 || tt > 90) D.text('SIGNAL LOST', 160, Y0 + 10, 'p', { a: 'c', sh: false });
+    if (tt > 40) {
+      const n = Math.floor(K.clamp((tt - 40) / 4, 0, 9));
+      K.big('GAME OVER', 160, Y0 + 24, { s: 3, sp: -1, fill: ['D', 's', 'p', 'p', 'q', 'q', 'r'], ol: 'f', sh: '1', sd: 1, a: 'c', fx: i => i >= n ? { hide: 1 } : null });
     }
-    if (t > 120 && S.score > 0) D.text('SCORE ' + D.num(S.score), 160, Y0 + 60, 'x', { a: 'c', sh: false });
-    D.g.restore();
+    if (tt > 80 && S.score > 0) D.text('SCORE ' + D.num(S.score), 160, Y0 + 52, 'x', { a: 'c', sh: false });
+    g.restore(); g.restore();
+  },
+  // a comm window: Maru's face in a frame and a line typed out beside it (stage start: DIVE!, stage clear: ALL CLEAR)
+  comm(x, y, w, line, t, o) {
+    o = o || {}; const K = BBCard;
+    D.rect(x + 2, y + 2, w, 40, '0'); D.rect(x, y, w, 40, '9'); D.rect(x, y, w, 1, '8'); D.rect(x + 3, y + 3, w - 6, 34, '0'); D.frame(x + 3, y + 3, 38, 34, '2');
+    for (let yy = y + 4; yy < y + 36; yy += 2) D.rect(x + 4, yy, 36, 1, 'k');
+    D.spr('pilot', x + 6, y + 4, { s: 2 });
+    if (o.wink && (t >> 4) % 4 === 1) { D.rect(x + 16, y + 14, 4, 4, 'b'); D.rect(x + 16, y + 16, 4, 1, '1'); }
+    if (o.talk && (t >> 2) & 1 && K.type(line, t, 1).length < line.length) D.rect(x + 20, y + 18, 6, 2, '1');
+    D.text('MARU', x + 46, y + 7, 'y', { sh: false });
+    D.text(K.type(line, t, 1), x + 46, y + 20, o.c || 'B', { sh: false });
+    if ((t >> 3) & 1) D.rect(x + w - 10, y + 7, 4, 4, 'C');
   },
   // THE END: up from the deep at dawn — the sub breaks the surface in a burst of spray under a rising sun and gulls
   drawTheEnd() {
@@ -1346,6 +1403,14 @@ const G = {
     D.rect(120, hz, 80, 3, 'x'); D.rect(124, hz + 3, 72, 2, 'y');
     if (t > 40) for (let i = 0; i < 14; i++) { const ph = (t - 40 + i * 7) % 50, x = 160 + (i - 7) * 6 + (i - 7) * ph * 0.3, y = hz - ph * 1.2 + ph * ph * 0.03; if (y < hz) D.rect(x, y, 2, 2, ph < 20 ? 'D' : 'x'); }
     for (let i = 0; i < 4; i++) { const x = (i * 83 + t * (0.6 + i * 0.1)) % 360 - 20, y = 30 + i * 11 + Math.sin(t / 12 + i) * 3, w = (t >> 3) + i & 1; D.px(x, y, '1'); D.px(x - 1, y - w, '1'); D.px(x - 2, y - w, '1'); D.px(x + 1, y - w, '1'); D.px(x + 2, y - w, '1'); }
+    // Maru up out of the hatch, waving; the crew of ABYSSAL-1 bob up around her in their escape pods, one after another
+    if (t > 70) { const k2 = K.out(K.k(t, 70, 90)), px = 157, py = by - 24 + Math.round((1 - k2) * 12); g.save(); g.beginPath(); g.rect(0, 0, SW, by - 6); g.clip(); D.spr('pilot', px - 8, py); if (k2 >= 1) { const w = (t >> 3) & 1; D.rect(px + 8, py + 8 - w * 3, 2, 5, 'm'); D.rect(px + 8, py + 6 - w * 3, 3, 3, 'b'); } g.restore(); }
+    for (let i = 0; i < 4; i++) {
+      const t0 = 100 + i * 22; if (t < t0) continue;
+      const k2 = K.k(t, t0, t0 + 16), px = [70, 250, 104, 216][i], py = hz + 4 - Math.round(K.back(k2) * 10) + Math.round(Math.sin(t / 14 + i) * 2);
+      D.spr(i & 1 ? 'capA' : 'capP', px - 6, py - 6); if (k2 < 1) for (let j = 0; j < 5; j++) D.px(px - 6 + j * 3, hz + 2 - Math.round(k2 * 8 * Math.sin(j)), 'D');
+      if (((t >> 4) + i) % 3 === 0 && k2 >= 1) D.text('♥', px + 8, py - 14, 's', { sh: false });
+    }
     K.big('THE END', 160, 150, { s: 3, sp: -1, fill: ['D', 'B', 'x', 'x', 'y', 'y', 'z'], ol: 'A', ol2: 'D', sh: '1', sd: 2, a: 'c', fx: i => { const kk = K.k(t, 50 + i * 4, 62 + i * 4); return kk <= 0 ? { hide: 1 } : { dy: (1 - K.out(kk)) * 12 }; } });
     if (t > 90) { D.text('THANK YOU FOR PLAYING!', 160, 188, 'D', { a: 'c', sh: 'A' }); D.text('SCORE ' + D.num(S.score), 160, 202, 'l', { a: 'c', sh: 'A' }); }
   },

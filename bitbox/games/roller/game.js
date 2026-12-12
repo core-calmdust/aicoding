@@ -815,6 +815,12 @@ const G = {
       const k = C.k(t, 88, 102), go = { s: 5, ital: 8, fill: ['7', 'l', 'm', 'm', 'n', 'o', 'q'], hi: '7', ol: '0', ol2: 'x', ow2: 1, sh: 'I', sd: 3, a: 'c' };
       const dy = (1 - C.bounce(k)) * 40; if ((t >> 2) & 1 || k < 1) C.big('GO!', 162, Y1 - 46 + dy, go);
     }
+    // Rikka rolls in along the grid and pops a jump as GO! lands
+    if (t > 40) {
+      const k = C.out(C.k(t, 40, 76)), rx = Math.round(-24 + k * 64), jk = C.k(t, 92, 116), jy = Math.sin(jk * Math.PI) * 16;
+      for (let j = 0; j < 3; j++) D.rect(rx - 18 - j * 7, Y1 - 22 + j * 5 - jy, 14 - j * 2, 1, j & 1 ? 'x' : 't');
+      D.spr(jk > 0 && jk < 1 ? 'rk_jump' : t > 116 ? 'rk_cheer' : ((t >> 3) % 3 === 0 ? 'rk_skate1' : 'rk_skate0'), rx, Y1 - 28 - Math.round(jy));
+    }
     g.restore();
     // the strip's neon edges
     for (const [x, c] of [[xl, 'x'], [xr, 't']]) if (x > -sl && x < SW + sl) for (let y = Y0; y < Y1; y++) { const xx = x + sl * (Y1 - y) / (Y1 - Y0); D.rect(xx - 1, y, 3, 1, c); }
@@ -892,6 +898,14 @@ const G = {
       D.text('SCORE', lx, y + 47, 'H', { sh: false }); D.text(D.num(S.score, 7), rx, y + 47, 'u', { a: 'r', sh: false });
     }
     if (S.wordT && t - S.wordT < 50 && (t >> 2) & 1) C.big('B-L-A-Z-E!', 160, HZ - 30, Object.assign(this.neon('s', 'u'), { s: 2, a: 'c' }));
+    // Rikka skates in at the left and throws a spin now and then, arms up between; a Dust Devil runs off at the right
+    if (t > 40) {
+      const k = C.out(C.k(t, 40, 64)), rx = Math.round(-20 + k * 40), ph = (t - 64) % 90, spin = k >= 1 && ph < 22;
+      for (let j = 0; j < 3 && k < 1; j++) D.rect(rx - 20 - j * 6, Y1 - 30 + j * 5, 14, 1, j & 1 ? 'x' : 't');
+      if (spin) { const g = D.g; g.save(); g.translate(rx + 8, Y1 - 36 - Math.sin(ph / 22 * Math.PI) * 14); g.rotate(ph / 22 * Math.PI * 2); D.spr('rk_tuck', -8, -8); g.restore(); C.spark(rx + 8, Y1 - 52, 2, 'l', 'x'); }
+      else D.spr(k >= 1 && (t >> 4) & 1 ? 'rk_cheer' : 'rk_skate0', rx, Y1 - 28);
+    }
+    if (t > 90 && t < 220) { const x = Math.round(262 + (t - 90) * 0.9); D.spr((t >> 2) & 1 ? 'punk1' : 'punk0', x, Y1 - 28); if ((t >> 3) & 1) D.text('!!', x + 8, Y1 - 40, 'p', { a: 'c', sh: '1' }); }
     this.stripEdges();
   },
   // CONTINUE?: a cassette in a neon-lit deck — the tape runs from one reel to the other over the ten seconds, the count is
@@ -908,12 +922,36 @@ const G = {
     const late = n <= 3, pop = f < 0.1 ? 1 - f / 0.1 : 0;
     C.big(String(n), 160, y + 16 - Math.round(pop * 3), Object.assign(late ? { s: 4, ital: 6, fill: ['D', 's', 'p', 'p', 'q', 'q', 'r'], hi: '7', ol: '1', ol2: 'D', sh: 'I', sd: 2 } : this.chrome(4, 6), { a: 'c' }));
     D.text('REWIND?', x + 14, y + 16, '2', { sh: false }); D.text('CR ' + S.cont, x + w - 14, y + 16, '2', { a: 'r', sh: false });
-    [['YES', 124], ['NO', 196]].forEach(([wd, bx], i) => {
-      const on = cs === i, yy = Y1 - 34;
+    // the story on the road under the deck: Rikka, worn out on the curb; the Dust Devils roll up one a second and rev, Baron's
+    // trike last of all (bitbox-spec §2「幕間は物語を演じる」)
+    this.gangStreet(t, n, Y1);
+    [['YES', 34], ['NO', 286]].forEach(([wd, bx], i) => {
+      const on = cs === i, yy = y + 30;
       D.rect(bx - 26, yy, 52, 20, '1'); D.frame(bx - 26, yy, 52, 20, on ? ((t >> 3) & 1 ? 'x' : 'y') : '3'); if (on) D.frame(bx - 25, yy + 1, 50, 18, 'z');
       if (on) C.big(wd, bx, yy + 6, Object.assign(this.neon('x', 'y'), { a: 'c' })); else D.text(wd, bx, yy + 6, '4', { a: 'c', sh: false });
     });
     this.stripEdges();
+  },
+  // the road at the bottom of CONTINUE?: Rikka sits panting on the curb at the left; from the right the gang rolls up, one
+  // rider a second, stops in a line and revs (exhaust puffs, the bikes rocking); from 3 the Baron's trike noses in behind
+  gangRider(i) { return { k: i % 3 === 1 ? 'punk' : 'biker', at: 30 + i * 70, x: 104 + i * 34 }; },
+  gangStreet(t, n, Y1) {
+    const C = BBCard, ry = Y1 - 8;
+    D.rect(0, ry - 14, SW, 22, '2'); D.rect(0, ry - 14, SW, 1, '3'); D.rect(0, ry + 8, SW, 1, '1'); for (let x = 0; x < SW; x += 32) D.rect(x, ry - 2, 14, 1, '4');
+    D.rect(0, ry - 18, SW, 4, '3'); D.rect(0, ry - 18, SW, 1, '4');
+    // Rikka on the curb, getting her breath back
+    const pant = (t >> 4) & 1;
+    D.spr(n <= 3 ? 'rk_hurt' : 'rk_crouch', 60, ry - 23 + pant);
+    if ((t >> 5) & 1) D.text(n <= 3 ? '!' : 'HUFF', 68, ry - 34, n <= 3 ? 'p' : '8', { a: 'c', sh: '1' });
+    for (let i = 0; i < 6; i++) {
+      const R = this.gangRider(i); if (t < R.at) continue;
+      const k = C.out(C.k(t, R.at, R.at + 30)), x = Math.round(R.x + (1 - k) * 260), rev = k >= 1 && ((t + i * 7) >> 2) & 1;
+      if (R.k === 'biker') { D.spr((t >> 2) & 1 ? 'biker1' : 'biker0', x, ry - 22 - (rev ? 1 : 0), { flip: true }); if (k >= 1) for (let j = 0; j < 2; j++) { const ph = (t * 2 + i * 13 + j * 9) % 24; C.disc(x + 32 + ph * 0.6, ry - 6 - ph * 0.3, 1 + (ph >> 3), ph < 12 ? '8' : '9'); } }
+      else D.spr((t >> 3) & 1 ? 'punk1' : 'punk0', x + 8, ry - 23, { flip: true });
+      if (k > 0 && k < 1) for (let j = 0; j < 3; j++) D.rect(x + 34 + j * 6, ry - 18 + j * 5, 10 + (1 - k) * 30, 1, j & 1 ? 'x' : '7');
+      if (k >= 1 && ((t >> 3) + i) % 7 === 0) D.text('VROOM', x + 16, ry - 32, 'u', { a: 'c', sh: '1' });
+    }
+    if (n <= 3) { const k = C.out(C.k(t, 400, 440)), bx = Math.round(270 + (1 - k) * 80); D.spr((t >> 2) & 1 ? 'baron1' : 'baron0', bx, ry - 31, { flip: true }); if ((t >> 3) & 1) C.dith(bx - 30, ry - 18, 30, 10, 'l', 6); }
   },
   // GAME OVER: the tape stops — tracking lines tear across the frozen street, STOP in the corner, the sun sinks on a strip and
   // GAME OVER drops in chrome, its rows jittering like a worn tape
@@ -936,6 +974,38 @@ const G = {
     }
     if (t > 90 && S.score > 0) C.big('SCORE ' + D.num(S.score), 160, Y1 - 20, Object.assign(this.neon('x', 'y'), { a: 'c' }));
     this.stripEdges();
+    this.dustStreet(t);
+  },
+  // under the GAME OVER strip, the street: the gang that lined up in CONTINUE? tears off left past Rikka, buries her in a cloud
+  // of dust (they are the DUST DEVILS), and when it clears she is grey from head to skates, coughing — and the wall behind her
+  // has been tagged DUST DEVILS in dripping pink spray
+  dustStreet(t) {
+    const C = BBCard, g = D.g, ry = 214, wy = 180;
+    D.rect(0, wy, SW, ry - 14 - wy, 'I'); for (let x = 0; x < SW; x += 16) for (let y = wy + 2; y < ry - 16; y += 8) D.rect(x + ((y >> 3) & 1) * 8, y, 15, 7, 'H');
+    D.rect(0, ry - 14, SW, 22, '2'); D.rect(0, ry - 14, SW, 1, '3'); for (let x = 0; x < SW; x += 32) D.rect(x, ry - 2, 14, 1, '4');
+    // the tag, sprayed while the dust hides everything (it is there when the dust clears)
+    if (t > 34) {
+      const n = Math.min(11, Math.floor((t - 34) / 3)), tag = 'DUST DEVILS';
+      C.big(tag, 196, wy + 4, { s: 2, ital: 4, fill: ['s', 'u', 'u', 'v'], ol: '1', a: 'c', sp: 0, fx: i => i >= n ? { hide: 1 } : null });
+      for (let i = 0; i < n; i++) if (tag[i] !== ' ') { const dx = 196 - 87 + i * 16 + (i * 5) % 9, dl = Math.min(6, (t - 34 - i * 3) >> 3) + (i * 3) % 4; D.rect(dx, wy + 18, 1, dl, 'u'); }
+    }
+    const dusty = t > 26, cough = t > 70 && ((t >> 4) & 1);
+    D.spr(t < 26 ? 'rk_crouch' : 'rk_hurt', 60, ry - 23 + (cough ? 1 : 0), dusty ? { tint: { x: '8', y: '8', z: '9', l: '8', m: '8', n: '9', o: '9', p: '9', q: '9', s: '8', t: '9', u: '8', v: '9', D: '7', 6: '8', 4: '9', H: '9', I: '2' } } : null);
+    if (t > 70) { if (cough) { D.text('COUGH!', 76, ry - 40, '8', { a: 'c', sh: '1' }); C.disc(78, ry - 18, 2, '8'); C.disc(82, ry - 22, 1, '8'); } for (let i = 0; i < 4; i++) { const ph = (t + i * 17) % 60; D.px(58 + i * 5, ry - 26 - ph * 0.4, ph < 30 ? '8' : '9'); } }
+    // the gang tears past, right to left
+    for (let i = 0; i < 6; i++) {
+      const R = this.gangRider(i), x = Math.round(R.x - Math.max(0, t - 4 - i * 2) ** 2 * 0.09 - Math.max(0, t - 4 - i * 2) * 1.2);
+      if (x < -40) continue;
+      if (R.k === 'biker') D.spr((t >> 1) & 1 ? 'biker1' : 'biker0', x, ry - 22, { flip: true }); else D.spr((t >> 2) & 1 ? 'punk1' : 'punk0', x + 8, ry - 23, { flip: true });
+      for (let j = 0; j < 3; j++) D.rect(x + 34 + j * 4, ry - 18 + j * 5, 16, 1, j & 1 ? 'x' : '7');
+    }
+    // the dust: a cloud boiling up over the street, then settling
+    if (t > 10 && t < 110) {
+      const k = C.k(t, 10, 30), fade = 1 - C.k(t, 60, 110);
+      for (let i = 0; i < 16; i++) { const cx = 20 + i * 19 + Math.sin(t / 9 + i) * 4, cy = ry - 10 - (i * 7) % 18 - k * 10, r = (8 + (i * 5) % 9) * k; C.disc(cx, cy, r, '9'); C.disc(cx - 2, cy - 2, r * 0.7, '8'); }
+      if (fade < 1) C.dith(0, wy - 6, SW, ry + 10 - wy, '2', Math.round((1 - fade) * 16));
+      if (t < 60 && (t >> 2) & 1) D.text('VROOOM!', 40 + (60 - t) * 2, ry - 44, 'u', { a: 'c', sh: '1' });
+    }
   },
   // the end of the last street: the neon city at night under the striped sun, Rikka skating along the boulevard
   drawEnding() {
@@ -949,6 +1019,8 @@ const G = {
     const kx = 40 + ((t * 0.8) % 300);
     for (let j = 0; j < 4; j++) D.rect(kx - 18 - j * 8, 178 + j * 5, 14 - j * 2, 1, j & 1 ? 'x' : 't');
     D.spr((t >> 4) & 1 ? 'rk_cheer' : 'rk_tuck', kx, 168);
+    // the Dust Devils, done for tonight: two punks push the Baron's smoking trike off down the road the other way
+    { const bx = Math.round(330 - ((t * 0.45) % 460)); D.spr('baron0', bx, 176, { flip: true, tint: { q: 'r', p: 'q', m: '8', l: '9' } }); for (let i = 0; i < 2; i++) D.spr((t >> 3) & 1 ? 'punk1' : 'punk0', bx + 46 + i * 14, 184 + i, { flip: true }); for (let i = 0; i < 3; i++) { const ph = (t + i * 20) % 60; C.disc(bx + 20 + Math.sin(ph / 9) * 3, 176 - ph * 0.5, 2 + ph / 20, ph < 30 ? '9' : '2'); } if (((t >> 5) & 3) === 1) D.text('SIGH...', bx + 60, 168, '8', { a: 'c', sh: '1' }); }
     C.big('THE CITY', 160, 20, Object.assign(this.chrome(3, 6), { a: 'c', fx: i => { const k = C.out(C.k(t, 6 + i * 3, 22 + i * 3)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 260 }; } }));
     C.big('IS YOURS!', 160, 48, Object.assign(this.chrome(3, 6), { a: 'c', fx: i => { const k = C.out(C.k(t, 30 + i * 3, 46 + i * 3)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 260 }; } }));
     if (t > 70) C.big('THE DUST DEVILS ARE DONE FOR TONIGHT', 160, 84, Object.assign(this.neon('l', 'm'), { a: 'c', sp: 0 }));
