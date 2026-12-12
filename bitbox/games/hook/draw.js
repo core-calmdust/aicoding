@@ -429,7 +429,7 @@ Object.assign(G, {
   drawStory() {
     const S = this.S, pages = S.mode === 'opening' ? G.OPENING : G.ENDING, pi = Math.min(S.sp, pages.length - 1), pg = pages[pi], t = S.t;
     D.clear('0');
-    this.storyPic(pg.sc, t, S.frame);
+    if (S.mode === 'opening') this.openArt(pg.sc, t, S.frame); else this.storyPic(pg.sc, t, S.frame);
     D.rect(0, 216, SW, 104, '0'); D.rect(0, 216, SW, 1, 'p');
     let shown = Math.floor(t * 0.8);
     if (this.ja()) {
@@ -437,6 +437,87 @@ Object.assign(G, {
       jl.forEach((l, i) => { const s = Array.from(l).slice(0, Math.max(0, shown)).join(''); shown -= Array.from(l).length; this.jtext(s, 120 - Math.min(116, this.jw(l) / 2), 226 + i * 22, '7'); });
     } else pg.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, shown)); shown -= l.length; D.text(s, 120, 232 + i * 16, '7', { a: 'c' }); });
     if ((t >> 4) & 1) D.text('A NEXT  START SKIP', 236, 310, '9', { a: 'r', sh: false });
+  },
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2):
+     city: the camera sinks from the moon down the Spire to the street; the windows go dark one by one; in the alley a tall
+       thin shadow in a red top hat creeps up and looks up at the tower (HEH HEH...). match: in the dark his gloved hand
+       strikes a match on the box (SKRITCH!), the flame flares up, grows eyes and a grin, and the firebugs pour out of it and
+       buzz off up out of frame (BZZZ) while he laughs, lit from below. station: the alarm bell (CLANG CLANG) and the beacon,
+       the doors roll up on LADDER 9, Ruby slides down the pole, grabs the bucket, the chief points — GO! GO! — and the truck
+       rolls out with Ruby on the back. */
+  matchstick(mx, my, f, lit) {
+    // the villain's silhouette: long black coat, red top hat, a pale face with a grin
+    D.rect(mx - 4, my - 30, 9, 22, '1'); D.rect(mx - 5, my - 10, 4, 10, '1'); D.rect(mx + 2, my - 10, 4, 10, '1'); D.rect(mx - 7, my - 28, 3, 14, '1'); D.rect(mx + 5, my - 28, 3, 14, '1');
+    D.rect(mx - 3, my - 38, 7, 8, lit ? 'b' : '2'); D.px(mx - 1, my - 35, '0'); D.px(mx + 2, my - 35, '0'); D.rect(mx - 1, my - 32, 4, 1, (f >> 3) & 1 ? '0' : 'q');
+    D.rect(mx - 4, my - 46, 9, 8, 'q'); D.rect(mx - 6, my - 39, 13, 2, 'q'); D.rect(mx - 4, my - 41, 9, 1, '1');
+  },
+  openArt(sc, t, f) {
+    const g = D.g, C = window.BBCard;
+    g.save(); g.beginPath(); g.rect(0, 0, SW, 216); g.clip();
+    if (sc === 'city') {
+      const H = 400, cam = C.inn(C.k(t, 0, 160)) * (H - 216);
+      g.save(); g.translate(0, -Math.round(cam));
+      SC.sky({ skin: 'brick' }, 0, f, 0, H);
+      disc(60, 40, 16, 'D'); disc(55, 37, 14, 'E'); disc(66, 46, 3, 'E');
+      // the Spire: a tall tower on the right, its windows going dark one by one
+      D.rect(150, 70, 70, H - 70, '1'); D.rect(170, 40, 30, 30, '1'); D.rect(183, 14, 4, 26, '1'); if ((f >> 4) & 1) D.rect(182, 12, 6, 3, 'p');
+      let n = 0; for (let y = 80; y < H - 40; y += 16) for (let x = 156; x < 214; x += 12) { n++; const on = hsh(x, y) < 0.45 && t < 60 + (n * 7) % 180; D.rect(x, y, 7, 9, on ? ((x + y) % 3 ? 'm' : 'l') : '2'); }
+      // the low roofs and the street at the bottom
+      for (let i = 0; i < 6; i++) { const x = i * 26 - 6, h = 60 + (i * 23) % 40; D.rect(x, H - h, 24, h, '2'); D.rect(x, H - h, 24, 2, '3'); }
+      D.rect(0, H - 20, SW, 20, '1'); D.rect(0, H - 20, SW, 1, '3');
+      // a lamp post's pool of light, and Matchstick creeping along under it
+      D.rect(110, H - 70, 2, 50, '9'); D.rect(104, H - 72, 14, 3, '9'); g.save(); g.globalAlpha = 0.18; g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(111, H - 69); g.lineTo(84, H - 20); g.lineTo(138, H - 20); g.closePath(); g.fill(); g.restore();
+      if (t > 150) { const k = C.k(t, 150, 260), mx = Math.round(-10 + k * 120), stop = k >= 1; this.matchstick(mx, H - 20 + (stop ? 0 : ((t >> 3) & 1)), f, mx > 90 && mx < 132); if (!stop && (t >> 4) & 1) D.text('TIP TOE', mx, H - 76, '8', { a: 'c', sh: '0' }); if (stop && t < 400) { D.rect(mx - 1, H - 58, 3, 2, 'q'); D.text('HEH HEH...', mx + 4, H - 82, 'q', { a: 'c', sh: '0' }); } }
+      g.restore();
+    } else if (sc === 'match') {
+      D.rect(0, 0, SW, 216, '0');
+      // the matchbox and the gloved hand dragging the match along it (20–40), then the flame
+      const strike = C.inn(C.k(t, 20, 40)), lit = t >= 40, k = lit ? Math.min(1, (t - 40) / 60) : 0, mx = Math.round(70 + strike * 50), my = 150;
+      if (lit) { g.save(); g.globalAlpha = 0.12 + 0.1 * k; disc(mx + 34, my - 10, 40 + k * 40, 'n'); g.restore(); }
+      D.rect(40, 160, 90, 26, 'q'); D.rect(40, 160, 90, 3, 'p'); D.rect(44, 168, 82, 4, 'F'); D.text('FIRE', 85, 176, 'l', { a: 'c', sh: false });
+      D.rect(mx, my - 4, 34, 4, 'F'); D.rect(mx, my - 4, 34, 1, 'E'); disc(mx + 34, my - 2, 4, 'q');
+      D.rect(mx - 22, my - 10, 24, 14, '2'); D.rect(mx - 24, my - 12, 10, 18, '2'); D.rect(mx - 4, my - 6, 6, 4, '3');
+      if (t >= 36 && t < 52) { C.spark(mx + 34, my - 2, 6, 'l', 'n'); D.text('SKRITCH!', mx + 30, my - 40, 'l', { a: 'c', s: 2, sh: '0' }); }
+      if (lit) {
+        SC.flame(mx + 22, my - 2, 26, 30 + k * 50, f, 5, 1);
+        if (t > 90) { const fy = my - 30 - k * 14; D.rect(mx + 28, fy, 4, 4, '0'); D.rect(mx + 38, fy, 4, 4, '0'); D.px(mx + 29, fy + 1, 'l'); D.px(mx + 39, fy + 1, 'l'); D.rect(mx + 29, fy + 9, 12, 2, '0'); D.px(mx + 28, fy + 8, '0'); D.px(mx + 41, fy + 8, '0'); }
+      }
+      // the firebugs pour out of the flame and buzz off upwards
+      for (let i = 0; i < 10; i++) { const t0 = 120 + i * 9; if (t < t0) continue; const a = t - t0, x = mx + 34 + Math.sin(a / 7 + i) * (10 + a * 0.4) + (i - 5) * a * 0.15, y = my - 40 - a * 1.1; if (y > -20) D.spr('bug', x - 6, y, { flip: Math.cos(a / 7 + i) > 0 }); }
+      if (t > 130 && t < 260 && (t >> 3) & 1) D.text('BZZZZ', 190, 60, 'n', { a: 'c', sh: '0' });
+      // Matchstick, lit from below, laughing
+      if (t > 150) { const k2 = C.out(C.k(t, 150, 180)); g.save(); g.globalAlpha = k2; this.matchstick(196, 150, f, true); g.restore(); if (t > 180 && ((t - 180) % 60) < 40) D.text('HA HA HA!', 196, 86, 'q', { a: 'c', sh: '0' }); }
+    } else {
+      // station: the bell and the beacon, the doors rolling up, Ruby down the pole, the bucket, GO! GO!, the truck out
+      D.rect(0, 0, SW, 216, '1'); D.rect(10, 20, 220, 196, 'e'); for (let y = 24; y < 216; y += 6) D.rect(10, y, 220, 1, 'f');
+      D.text('LADDER 9', 120, 34, 'm', { a: 'c', s: 2 });
+      const ring = t < 150, out = Math.max(0, t - 260), tx = 50 + out * out * 0.012 + out * 0.4;
+      // inside the bay
+      D.rect(30, 60, 180, 156, '0');
+      // the pole on the left and Ruby sliding down it (40–80), running to the truck (80–110), on the back step
+      D.rect(44, 60, 3, 156, 'E');
+      const rk = C.inn(C.k(t, 56, 90));
+      // the truck
+      if (tx < 300) {
+        const ty = 200, x = Math.round(tx);
+        D.rect(x, ty - 30, 140, 26, 'q'); D.rect(x, ty - 30, 140, 2, 'p'); D.rect(x, ty - 16, 140, 3, '7'); D.rect(x + 100, ty - 48, 40, 20, 'q'); D.rect(x + 106, ty - 44, 26, 10, 'x');
+        D.rect(x + 10, ty - 36, 84, 3, '8'); for (let k = 0; k < 84; k += 8) D.rect(x + 10 + k, ty - 38, 2, 5, '8');
+        disc(x + 30, ty, 9, '0'); disc(x + 120, ty, 9, '0'); disc(x + 30, ty, 4, '9'); disc(x + 120, ty, 4, '9');
+        if (t > 60) { g.save(); g.globalAlpha = 0.3; g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(x + 140, ty - 20); g.lineTo(x + 240, ty - 40); g.lineTo(x + 240, ty + 6); g.closePath(); g.fill(); g.restore(); }
+        this.beacon(x + 120, ty - 52, t, 0);
+        if (t >= 110) D.spr('ruby', x + 2, ty - 46 + ((t >> 3) & 1 && out ? 1 : 0));
+        if (out && (t >> 4) & 1) D.text('WEE-OO', x + 120, ty - 72, 'p', { a: 'c', sh: '0' });
+      }
+      if (t < 90) { if (t > 50) D.spr('slide', 38, 60 + rk * 116); if (t > 56 && t < 80) D.text('WHEEE', 70, 90 + rk * 60, '7', { a: 'c', sh: '0' }); } else if (t < 110) D.spr('ruby', Math.round(38 + (t - 90) * 0.9), 176);
+      if (t > 92 && t < 140) { D.rect(56, 166, 10, 10, '8'); D.rect(57, 167, 8, 2, '6'); if (t < 110) D.text('BUCKET!', 60, 150, 'l', { a: 'c', sh: '0' }); }
+      // the chief points: GO! GO!
+      if (t > 140) { D.spr('chief', 54, 176); if (t < 300 && (t >> 3) & 1) D.text('GO! GO!', 62, 160, 'l', { a: 'c', sh: '0' }); }
+      // the door rolling up over the bay (it is up by 60)
+      const up = Math.min(156, t * 2.6); for (let y = 60; y < 216 - up; y += 6) { D.rect(30, y, 180, 5, '8'); D.rect(30, y + 5, 180, 1, '9'); }
+      this.bell(120, 12, 8, t, ring);
+      if (ring && (t >> 3) & 1) { D.text('CLANG', 70, 10, 'l', { a: 'c', sh: '0' }); D.text('CLANG', 170, 10, 'l', { a: 'c', sh: '0' }); }
+    }
+    g.restore();
   },
   storyPic(sc, t, f) {
     const g = D.g;
