@@ -131,9 +131,11 @@ function drawBackdrop(g, L, theme, stageNo, gf, live) {
     // a huge setting sun cut by bands of cloud, low on the horizon
     // (toned down: こあ 2026-12-11「4面がちょっとギラギラしてて見づらい」 — a dim, deep-red sun, no bright core)
     disc(214, 160, 54, 'r'); disc(214, 160, 48, 'q'); disc(214, 160, 36, 'o');
-    for (const [y, h] of [[122, 2], [134, 3], [148, 3]]) D.rect(156, y, 118, h, 'r');
+    // (live: the streaks and the smoke waver, MochiScenery.castleSky, and everything below goes on its own canvas in front)
+    if (!live) for (const [y, h] of [[122, 2], [134, 3], [148, 3]]) D.rect(156, y, 118, h, 'r');
     // smoke drifting across the sky
-    for (let i = 0; i < 5; i++) { const cy = 30 + i * 22, x0 = (i * 97) % W; for (let k = 0; k < 7; k++) disc((x0 + k * 11) % W, cy + (k % 3) - 1, 5 + (k % 2) * 2, i % 2 ? 'v' : 'r'); }
+    if (live) { const mid = document.createElement('canvas'); mid.width = W; mid.height = H; D.use(mid.getContext('2d')); window.MochiScenery.setCastleMid(mid); }
+    else for (let i = 0; i < 5; i++) { const cy = 30 + i * 22, x0 = (i * 97) % W; for (let k = 0; k < 7; k++) disc((x0 + k * 11) % W, cy + (k % 3) - 1, 5 + (k % 2) * 2, i % 2 ? 'v' : 'r'); }
     // far mountains, then the town's roofs, all in silhouette against the glow
     // (both repeat every 320 px, so the scenery has no seam where it wraps: the Mega Drive version scrolls it around)
     for (let x = 0; x < W; x++) { const h = 40 + Math.sin(x * Math.PI / 128) * 12 + Math.sin(x * Math.PI / 8 / 4.25) * 5; D.rect(x, H - h - 30, 1, h + 30, 'I'); }
@@ -153,14 +155,16 @@ function drawBackdrop(g, L, theme, stageNo, gf, live) {
     // more stars, a few of them bright crosses
     for (let i = 0; i < 90; i++) D.px(R() * W | 0, R() * 190 | 0, R() < 0.3 ? '7' : R() < 0.6 ? '6' : '4');
     for (let i = 0; i < 8; i++) { const x = 10 + R() * 300 | 0, y = 8 + R() * 120 | 0; D.px(x, y, '7'); D.px(x - 1, y, '6'); D.px(x + 1, y, '6'); D.px(x, y - 1, '6'); D.px(x, y + 1, '6'); }
-    // the Earth, far away and half in shadow
+    // the Earth, far away and half in shadow (live: it turns, MochiScenery.earth)
     const ex = 58, ey = 44, er = 22;
-    disc(ex, ey, er + 2, 'A'); disc(ex, ey, er, 'z');
-    for (const [x, y, r] of [[-8, -6, 7], [-2, 2, 6], [6, -10, 5], [9, 6, 6], [-12, 8, 4]]) disc(ex + x, ey + y, r, 'i');
-    for (const [x, y, r] of [[-6, -4, 3], [8, 4, 3]]) disc(ex + x, ey + y, r, 'h');
-    for (const [x, y, w] of [[-14, -14, 12], [-2, -2, 10], [-16, 12, 14], [4, 14, 8]]) D.rect(ex + x, ey + y, w, 2, 'D');
-    // night side: everything under a disc shifted to the right goes dark, with a dim rim of blue
-    for (let y = -er; y <= er; y++) for (let x = -er - 2; x <= er + 2; x++) { if (x * x + y * y > (er + 2) * (er + 2)) continue; const d = (x - 14) * (x - 14) + y * y; if (d < 18 * 18) D.px(ex + x, ey + y, x * x + y * y > er * er ? 'A' : d < 15 * 15 ? '2' : 'A'); }
+    if (!live) {
+      disc(ex, ey, er + 2, 'A'); disc(ex, ey, er, 'z');
+      for (const [x, y, r] of [[-8, -6, 7], [-2, 2, 6], [6, -10, 5], [9, 6, 6], [-12, 8, 4]]) disc(ex + x, ey + y, r, 'i');
+      for (const [x, y, r] of [[-6, -4, 3], [8, 4, 3]]) disc(ex + x, ey + y, r, 'h');
+      for (const [x, y, w] of [[-14, -14, 12], [-2, -2, 10], [-16, 12, 14], [4, 14, 8]]) D.rect(ex + x, ey + y, w, 2, 'D');
+      // night side: everything under a disc shifted to the right goes dark, with a dim rim of blue
+      for (let y = -er; y <= er; y++) for (let x = -er - 2; x <= er + 2; x++) { if (x * x + y * y > (er + 2) * (er + 2)) continue; const d = (x - 14) * (x - 14) + y * y; if (d < 18 * 18) D.px(ex + x, ey + y, x * x + y * y > er * er ? 'A' : d < 15 * 15 ? '2' : 'A'); }
+    }
     // the Mochi King's palace: white jade walls, gold roofs, red pillars, far behind
     const px0 = 176;
     const groof = (x, y, w) => { for (let k = 0; k < 4; k++) D.rect(x - k, y + k, w + k * 2, 1, k ? 'H' : 'F'); D.rect(x - 6, y + 2, 3, 1, 'F'); D.rect(x + w + 3, y + 2, 3, 1, 'F'); };
@@ -251,6 +255,7 @@ function drawAmbient(g, theme, f) {
     SC.sakura(g, f);
     motes(7, 11, ['s', 't'], 0.25, 12, 0.65, -4, 224);
   } else if (theme === 'workshop') {
+    SC.mill(g, f);
     SC.lanterns(g, f);
     for (let i = 0; i < 5; i++) { const [x, y] = SC.lanternAt(i, f), k = flick(i); glow(x, y, 12, 'm', 0.06 * k); glow(x, y, 7, 'l', 0.07 * k); }
     motes(12, 12, ['E', 'D'], -0.08, 18, 0.35, 10, 220);   // dust in the lantern light
@@ -259,6 +264,7 @@ function drawAmbient(g, theme, f) {
       A(a); D.rect(x - 2, y, 5, 3, 'D'); D.rect(x - 1, y - 1, 3, 1, 'D');
     }
   } else if (theme === 'castle') {
+    SC.castleSky(g, f);
     drift(44, 5, 0.06, 'v', 0.22, 13); drift(92, 6, 0.13, 'r', 0.2, 14);
     SC.streamer(g, f);
     AMB_WINDOWS.forEach(([x, y], i) => { const k = flick(i); A(0.35 * k); D.rect(x + 1, y + 1, 2, 4, 'o'); });
@@ -269,6 +275,7 @@ function drawAmbient(g, theme, f) {
     }
   } else if (theme === 'moon') {
     twinkle(16, 180, 17);
+    SC.earth(g, f); SC.hoppers(g, f);
     const sp = wrap(f, 720); if (sp < 26) {   // a shooting star every 12 seconds, faint and short
       const n = (f / 720 | 0), x0 = 120 + (hsh(n, 18) * 160 | 0), y0 = 10 + (hsh(n, 19) * 40 | 0), k = sp / 26;
       for (let j = 0; j < 8; j++) { A(0.7 * (1 - j / 8) * (1 - k * 0.6)); D.px(Math.round(x0 - sp * 3 + j * 2), Math.round(y0 + sp * 1.5 - j), j ? '6' : '7'); }
