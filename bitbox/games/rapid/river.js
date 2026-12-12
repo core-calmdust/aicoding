@@ -17,6 +17,7 @@ const THR_UP = 0.03, THR_DN = 0.032;   // ↑ paddle on, ↓ hold back
 const VX_MAX = 2.4, VY_MIN = 0, VY_MAX = 4.2;
 const HOP_V = 2.6, GRAV = 0.17, HOP_LOCK = 8;   // B: about 30 frames in the air, 20 px up
 const BIG_V = 3.5, BIG_VY = 2.7;                 // over a waterfall's lip while in the air
+const LIP_LATE = 8;                              // a hop pressed this many frames after going over the lip still counts
 const FALL_H = 30;                               // a waterfall's drop, in y
 const LOG_W = 5, RAFT_HH = 11;                    // one log is 5 px wide; the raft is 22 px long
 const halfW = logs => logs * LOG_W / 2 + 1;
@@ -147,6 +148,9 @@ function stepRaft(L, R, inp, t, ev) {
     if (inp.l) ax -= THR_X * air; if (inp.r) ax += THR_X * air;
     if (inp.u) ay += THR_UP * air; if (inp.d) ay -= THR_DN * air;
   }
+  if (R.fall > 18 - LIP_LATE && inp.hop && R.lip) {   // a hop just after the lip: still a big air (forgiving timing)
+    R.fall = 0; R.z = 1; R.vz = BIG_V; R.vy = Math.max(R.vy, BIG_VY); R.air = 2; ev.push(['bigair', R.lip]);
+  }
   if (R.fall > 0) {                  // going down a waterfall
     R.fall--; R.vy = 2.4; R.vx *= 0.9; R.z = -Math.sin((1 - R.fall / 18) * Math.PI) * 6;
     if (R.fall === 0) { R.z = 0; R.spin = 30; ev.push(['splash']); }
@@ -167,7 +171,7 @@ function stepRaft(L, R, inp, t, ev) {
   // waterfalls
   for (const f of L.falls) if (y0 < f.y && R.y >= f.y && R.fall <= 0) {
     if (R.z > 0.5) { R.vz = BIG_V; R.vy = Math.max(R.vy, BIG_VY); R.air = 2; ev.push(['bigair', f]); }
-    else { R.fall = 18; R.vz = 0; ev.push(['drop', f]); }
+    else { R.fall = 18; R.vz = 0; R.lip = f; ev.push(['drop', f]); }
   }
   // the banks and the island: pushed back in, never hurt
   const fly = R.air === 2 && R.z > 0;

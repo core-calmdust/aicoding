@@ -635,15 +635,15 @@ const G = {
     const S = this.S, Tt = S.tut, goal = this.def().goal, R = S.R;
     let ok = false;
     if (goal === 'finish') ok = !!Tt.fin;
-    if (goal === 'eddy') ok = Tt.n >= 5 && !!Tt.fin;
+    if (goal === 'eddy') ok = Tt.n >= 4 && !!Tt.fin;   // 5 coins in the lesson: one missed is all right
     if (goal === 'bonk') ok = Tt.n >= 4;
     if (goal === 'hop') ok = !!Tt.fin;
     if (goal === 'regrab') ok = R.logs >= 5;
     if (goal === 'bigair') ok = Tt.n >= 1;
-    if (Tt.fin && !ok) { Tt.fin = 0; this.loadStage(); S.mode = 'play'; return; }   // ran the course without doing it: once more
+    if (Tt.fin && !ok) { Tt.fin = 0; Tt.miss = (Tt.miss || 0) + 1; this.loadStage(); S.mode = 'ready'; S.t = 0; Chip.sfx('bump'); return; }   // ran the course without doing it: say so, then once more
     if (!Tt.ok && ok) { Tt.ok = 1; Tt.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: R.x, y: R.y + 30, t: 70, n: 'OK!', c: 'm' }); this.sparkFx(R.x, R.y + 10, 'l', 10); if (this.onTut) this.onTut(); }
     if (Tt.ok) R.inv = Math.max(R.inv, 2);
-    if (Tt.ok && ++Tt.okT > 80) { Tt.i++; if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'clear'; S.t = 0; S.tally = { time: 0, logs: 0, done: 1 }; Chip.play('clear'); this.endTutT = 1; return; } this.loadStage(); S.mode = 'play'; }
+    if (Tt.ok && ++Tt.okT > 80) { Tt.i++; Tt.miss = 0; if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'clear'; S.t = 0; S.tally = { time: 0, logs: 0, done: 1 }; Chip.play('clear'); this.endTutT = 1; return; } this.loadStage(); S.mode = 'play'; }
   },
   endTutorial(done) {
     if (done) { const r = BB.load(); r.tut = r.tut || {}; r.tut[RECKEY] = 1; BB.save(r); }
@@ -685,6 +685,8 @@ const G = {
     if (S.tut) this.drawTutCap();
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
+    if (S.mode === 'ready' && S.tut && S.tut.miss && (S.t >> 3) % 4 !== 3) this.banner('TRY AGAIN!', 'p');
+    if (S.mode === 'play' && S.tut && this.def().goal === 'bigair' && !S.tut.ok) this.drawLipCue();
     if (S.mode === 'clear' && S.tut) { if (S.t > 30) this.banner('TRAINING CLEAR!', 'm', -16); if (S.t > 90) D.text('NOW PICK A MODE!', 120, 168, '7', { a: 'c' }); if (S.t > 260) this.endTutorial(true); }
     else if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'continue') this.drawContinue();
@@ -906,6 +908,17 @@ const G = {
     if (S.surf > 20) D.text('SURF', 120, OY + 4, (S.frame >> 2) & 1 ? 'x' : '7', { a: 'c' });
   },
   banner(txt, c, dy) { const y = 150 + (dy || 0); D.rect(0, y - 6, SW, 20, '0'); D.rect(0, y - 6, SW, 1, c); D.rect(0, y + 13, SW, 1, c); D.text(txt, 120, y, c, { a: 'c' }); },
+  // training 6: a blinking HOP! over the raft as it nears a waterfall's lip (from about 22 px before it: a hop from there on carries over), and a
+  // marker on the lip itself, so the moment to hop is plain to see
+  drawLipCue() {
+    const S = this.S, R = S.R; if (R.z > 0 || R.fall > 0) return;
+    for (const f of this.L.falls) {
+      const d = f.y - R.y; if (d < -4 || d > 80) continue;
+      const ly = this.sy(f.y), c = d < 22 ? ((S.frame >> 2) & 1 ? 'x' : 'm') : '8';
+      D.rect(R.x - 14, ly, 4, 1, c); D.rect(R.x + 10, ly, 4, 1, c);
+      if (d < 22) D.text('HOP!', R.x, this.sy(R.y) - 30, c, { a: 'c' });
+    }
+  },
   drawTutCap() {
     const S = this.S, TL = this.tutLines(); if (!TL || S.mode === 'clear') return;
     const lh = 10, h = TL.l.length * lh + 8, w = Math.min(232, Math.max(...TL.l.map(s => D.tw(s))) + 14), x = 120 - (w >> 1), y = OY + 4;

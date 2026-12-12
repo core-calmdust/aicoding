@@ -198,8 +198,8 @@ const tut = [];
   t.shape(0, 40, 200).shape(1000, 40, 200); t.low(80, 300, 9).low(110, 300, 9).low(140, 300, 9).low(170, 300, 9).jam(40, 200, 520).coins(120, 560, 120, 600, 2).rock(120, 720, 12); tut.push(t.end()); }
 { const t = writer({ key: 'tt5', theme: 'jungle', music: 'st1', len: 900, start: [120, 40], finish: 800, goal: 'regrab', logs: 3 });
   t.shape(0, 40, 200).shape(900, 40, 200); t.log(110, 220).log(140, 380).rock(120, 520, 12); tut.push(t.end()); }
-{ const t = writer({ key: 'tt6', theme: 'jungle', music: 'st1', len: 900, start: [120, 40], finish: 800, goal: 'bigair' });
-  t.shape(0, 40, 200).shape(900, 40, 200); t.speed(0, 1.1); t.rock(80, 300, 9).rock(160, 300, 9).falls(420).rock(70, 520, 10).rock(170, 520, 10).gem2(120, 540); tut.push(t.end()); }
+{ const t = writer({ key: 'tt6', theme: 'jungle', music: 'st1', len: 1100, start: [120, 40], finish: 1000, goal: 'bigair' });   // two lips: a miss at the first still has a second go
+  t.shape(0, 40, 200).shape(1100, 40, 200); t.speed(0, 1.1); t.rock(80, 300, 9).rock(160, 300, 9).falls(420).rock(70, 520, 10).rock(170, 520, 10).gem2(120, 540).falls(720).rock(70, 820, 10).rock(170, 820, 10).gem2(120, 840); tut.push(t.end()); }
 
 window.RapidStages = [STAGE1, STAGE2, STAGE3, STAGE4, STAGE5];
 window.RapidTutorial = tut;
