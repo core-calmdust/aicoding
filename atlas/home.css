@@ -1572,6 +1572,8 @@ button.nct[data-go]:hover{transform:translateY(-1px);box-shadow:0 3px 0 var(--li
 .seg button[aria-pressed=true]{background:var(--sky);color:#fff}
 .foot{margin-top:30px;text-align:center;font-size:12px;font-weight:700;color:var(--ink2)}
 .foot a{color:inherit}
+/* (2026-12-12) the privacy policy link (privacy.html): phones — on its own line under 「トップへ · CALMDUST COLLECTION」, as the Praline mark */
+@media (max-width:519px){.foot .fsep{display:none}.foot #footPriv{display:block;width:max-content;margin:8px auto 0}}
 
 /* ---- character-guided rules (atlas/rules/*.js): the guide sits at the bottom, speaking in a bubble; one nav row ---- */
 
