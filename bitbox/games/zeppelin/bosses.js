@@ -23,6 +23,29 @@ const BOSS_HP = { thunder: 0.9, maelstrom: 1.1, goliath: 1.7, hive: 1.75, crown:
 const phz = (per, k) => Math.min(k, per - 1);
 const BOSS_FM = [1.3, 1.1, 0.95, 0.74, 0.72];   // HIVE quicker again (こあ 2026-12-12「4ボスが弱くなりすぎた」)
 
+// drawing helpers for the bosses (こあ 2026-12-12「ボス全体が書き込み増やしてカッコよく」)
+// plate frames with rivet lines across an ellipse of iron (centre cx, cy, half-axes rx, ry), every step px from x0 to x1
+function plates(C, cx, cy, rx, ry, step, x0, x1, hi, lo) {
+  for (let k = x0; k < x1; k += step) { const hw = ry * Math.sqrt(Math.max(0, 1 - Math.pow((k - cx) / rx, 2))); if (hw < 4) continue;
+    for (let dy = -hw + 2; dy < hw - 1; dy++) D.px(k, cy + dy, C(dy < -ry * 0.4 ? (hi || '2') : (lo || '1')));
+    for (let dy = -hw + 4; dy < hw - 2; dy += 4) D.px(k + 2, cy + dy, C(dy < -ry * 0.4 ? '5' : dy < ry * 0.2 ? '4' : '3')); }
+}
+// a seam along an ellipse of iron at height dy, broken every 8 px
+function seam(C, cx, cy, rx, ry, dy, c, x0, x1) { for (let k = x0; k < x1; k++) { const hw = ry * Math.sqrt(Math.max(0, 1 - Math.pow((k - cx) / rx, 2))); if (Math.abs(dy) < hw - 2 && (k & 7) !== 5) D.px(k, cy + dy, C(c)); } }
+// a row of lit portholes that wink on and off
+function ports(C, x0, n, step, y, f, seed) { for (let k = 0; k < n; k++) { const px = x0 + k * step; D.rect(px, y, 3, 2, C('0')); D.px(px + 1, y, C(((f >> 5) + k * 3 + (seed || 0)) % 7 ? 'l' : 'n')); } }
+// a lattice girder: two rails and a zigzag brace
+function girder(C, x0, y0, x1, y1, w) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * (w || 3), ny = dx / L * (w || 3);
+  line(x0 + nx, y0 + ny, x1 + nx, y1 + ny, '0', 2); line(x0 - nx, y0 - ny, x1 - nx, y1 - ny, '0', 2);
+  line(x0 + nx, y0 + ny, x1 + nx, y1 + ny, C('8')); line(x0 - nx, y0 - ny, x1 - nx, y1 - ny, C('9'));
+  const n = Math.max(2, Math.round(L / 6)); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, s = i & 1 ? 1 : -1;
+    line(x0 + dx * a + nx * s, y0 + dy * a + ny * s, x0 + dx * b - nx * s, y0 + dy * b - ny * s, C('9')); }
+}
+// smoke and sparks where a boss is badly hurt
+function hurtSmoke(C, pts, f, hurt) { if (hurt < 0.45) return; pts.forEach(([px, py], i) => { const t = ((f + i * 23) % 40) / 40; disc(px + t * 18, py - t * 16, 1 + t * 3, C(t < 0.3 ? 'o' : '9')); if ((f + i * 7) % 11 === 0) D.px(px + 2, py + 2, C('l')); }); }
+const hurtOf = B => B.max ? 1 - B.hp / B.max : 0;
+
 Object.assign(G, {
   startBoss() {
     const S = this.S, def = this.def(), k = def.boss;
@@ -209,29 +232,57 @@ Object.assign(G, {
     ['r1', 'r2', 'r3', 'r4'].forEach((id, i) => { const p = this.part(id); p.x = x + arm[i][0]; p.y = y + arm[i][1]; });
     const c = this.part('core'); c.x = x; c.y = y + 4;
   },
+  // the rotor fortress (こあ「ボス全体が書き込み増やしてカッコよく」): a storm wall of whirling cloud behind it; an armoured drum
+  // in riveted segments with a gold-and-red girdle, a glazed cupola, a ring of lit gun ports, a lightning mast with insulators
+  // and an anemometer, a vent skirt glowing beneath; four lattice outriggers to armoured rotor nacelles, and the reactor eye
   d_maelstrom(B, sx, sy, f) {
-    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy);
+    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy), sp = B.spin || 0, hurt = hurtOf(B);
     const arm = [[-46, -26], [46, -26], [-40, 28], [40, 28]];
-    // outriggers to the rotor pods
-    arm.forEach(([dx, dy]) => { line(x, y, x + dx, y + dy, '0', 4); line(x, y, x + dx, y + dy, C('9'), 2); });
-    // the fortress drum: plated, ringed with gun ports, lightning rod on top
-    disc(x, y, 28, '0'); disc(x, y, 27, C('2')); ell(x - 3, y - 5, 22, 18, C('3')); ell(x - 6, y - 10, 12, 8, C('4'));
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + (B.spin || 0) * 0.05; D.rect(x + Math.cos(a) * 22 - 1, y + Math.sin(a) * 22 - 1, 3, 3, '0'); D.px(x + Math.cos(a) * 22, y + Math.sin(a) * 22, C(((f >> 3) + i) % 4 ? 'n' : 'l')); }
-    D.rect(x - 2, y - 46, 4, 20, '0'); D.rect(x - 1, y - 45, 2, 19, C('8')); for (let k = 0; k < 3; k++) D.rect(x - 4 + k, y - 40 + k * 5, 8 - k * 2, 1, C('m'));
-    if ((f >> 2) & 1) { D.px(x, y - 48, 'x'); D.px(x - 1, y - 47, '7'); }
-    D.rect(x - 30, y - 2, 60, 3, C('q'));
-    // the core: a grilled reactor eye, glowing when it is open
+    // the storm it stirs: broken arcs of cloud and rain turning round it
+    for (let k = 0; k < 3; k++) { const R = 38 + k * 9, n = 26 + k * 6; for (let i = 0; i < n; i++) { if ((i + k) % 5 > 2) continue; const a = i / n * Math.PI * 2 + sp * (0.05 - k * 0.012) * (k & 1 ? -1 : 1);
+      D.px(x + Math.cos(a) * R, y + Math.sin(a) * R * 0.8, C(k === 0 ? '5' : k === 1 ? '4' : '3')); D.px(x + Math.cos(a + 0.03) * R, y + Math.sin(a + 0.03) * R * 0.8, C(k === 0 ? '4' : '3')); } }
+    // the outriggers: lattice girders, a pipe along each
+    arm.forEach(([dx, dy]) => { girder(C, x + dx * 0.45, y + dy * 0.45, x + dx * 0.88, y + dy * 0.88, 3); line(x + dx * 0.45, y + dy * 0.45 + 1, x + dx * 0.88, y + dy * 0.88 + 1, C('q')); });
+    // the drum: dark iron shaded in rings, the light from above-left
+    disc(x, y, 29, '0'); disc(x, y, 28, C('1')); disc(x - 1, y - 1, 26, C('2')); ell(x - 3, y - 5, 22, 18, C('3')); ell(x - 6, y - 10, 14, 9, C('4')); ell(x - 8, y - 13, 7, 4, C('5')); D.px(x - 10, y - 15, C('6'));
+    // the vent skirt under the drum: louvres glowing with the reactor's heat
+    D.rect(x - 14, y + 24, 28, 10, '0'); D.rect(x - 13, y + 25, 26, 8, C('2')); D.rect(x - 13, y + 25, 26, 1, C('4')); for (let k = 0; k < 6; k++) { D.rect(x - 11 + k * 4, y + 27, 2, 5, C('1')); D.px(x - 11 + k * 4, y + 31, C(((f >> 2) + k) % 3 ? 'o' : 'n')); }
+    for (let k = 0; k < 3; k++) { const t = ((f + k * 13) % 39) / 39; D.px(x - 8 + k * 8, y + 35 + t * 8, C(t < 0.5 ? 'n' : 'o')); }
+    // the segment seams and rivets, turning with it
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + sp * 0.02; for (let r = 12; r < 27; r++) if (r % 3) D.px(x + Math.cos(a) * r, y + Math.sin(a) * r, C(Math.sin(a) < -0.3 ? '2' : '1')); D.px(x + Math.cos(a + 0.12) * 25, y + Math.sin(a + 0.12) * 25, C(Math.sin(a) < 0 ? '5' : '4')); }
+    // the girdle: gold rules round a red band, the gun ports lit along it
+    D.rect(x - 28, y - 3, 56, 1, C('m')); D.rect(x - 28, y - 2, 56, 4, C('q')); D.rect(x - 28, y - 1, 56, 1, C('p')); D.rect(x - 28, y + 2, 56, 1, C('n'));
+    for (let i = 0; i < 9; i++) { const px = x - 24 + i * 6; if (Math.abs(px - x) < 12) continue; D.rect(px, y - 1, 3, 2, C('0')); D.px(px + 1, y - 1, C(((f >> 3) + i) % 4 ? 'n' : 'l')); }
+    for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + (i - 5.5) / 12 * Math.PI * 1.1; if (i % 2) continue; D.rect(x + Math.cos(a) * 21 - 1, y + Math.sin(a) * 21 - 1, 3, 3, '0'); D.px(x + Math.cos(a) * 21, y + Math.sin(a) * 21, C(((f >> 3) + i) % 4 ? 'n' : 'l')); }
+    // the cupola on top: glazed, with a brass frame
+    ell(x, y - 26, 10, 6, '0'); ell(x, y - 26, 9, 5, C('9')); ell(x, y - 27, 7, 3, C('A')); for (let k = -6; k <= 6; k += 3) line(x + k, y - 30, x + k * 1.2, y - 24, C('F')); ell(x - 2, y - 28, 2, 1, C('x')); D.rect(x - 10, y - 22, 20, 1, C('m'));
+    // the lightning mast: insulator rings, an anemometer turning at the top, a crackle to the spar
+    D.rect(x - 2, y - 52, 4, 22, '0'); D.rect(x - 1, y - 51, 2, 21, C('8')); for (let k = 0; k < 4; k++) { D.rect(x - 4 + (k & 1), y - 46 + k * 5, 8 - (k & 1) * 2, 2, '0'); D.rect(x - 3 + (k & 1), y - 46 + k * 5, 6 - (k & 1) * 2, 1, C(k & 1 ? 'n' : 'm')); }
+    { const a = f * 0.25; for (let i = 0; i < 3; i++) { const aa = a + i * 2.09, ex = x + Math.cos(aa) * 6, ey = y - 55 + Math.sin(aa) * 2; line(x, y - 55, ex, ey, C('9')); disc(ex, ey, 1, C('6')); } D.px(x, y - 56, C('7')); }
+    line(x + 2, y - 40, x + 14, y - 44, C('9')); D.px(x + 14, y - 44, C('6'));
+    if ((f >> 2) & 1) { let px = x + 2, py = y - 48; for (let k = 1; k <= 4; k++) { const nx = x + 2 + k * 3, ny = y - 48 + k + Math.round(Math.sin(f * 1.9 + k * 2.1) * 2); line(px, py, nx, ny, C(k & 1 ? 'x' : '7')); px = nx; py = ny; } }
+    // the core: a grilled reactor eye in a brass bezel, glowing when it is open
     const core = this.part('core');
-    if (!core.dead) { disc(x, y + 4, 11, '0'); disc(x, y + 4, 10, this.pc(core, this.vuln(core) ? 'o' : '9')); disc(x, y + 4, 6, this.pc(core, this.vuln(core) ? ((f >> 2) & 1 ? 'l' : 'm') : '2')); if (!this.vuln(core)) { D.rect(x - 9, y + 3, 19, 2, '0'); D.rect(x - 1, y - 5, 2, 19, '0'); } }
-    // the rotor pods with their spinning blades
+    if (!core.dead) { disc(x, y + 4, 13, '0'); disc(x, y + 4, 12, C('F')); disc(x, y + 4, 11, C('m')); disc(x, y + 4, 10, this.pc(core, this.vuln(core) ? 'o' : '9')); disc(x, y + 4, 6, this.pc(core, this.vuln(core) ? ((f >> 2) & 1 ? 'l' : 'm') : '2'));
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; D.px(x + Math.cos(a) * 11.5, y + 4 + Math.sin(a) * 11.5, C('0')); }
+      if (!this.vuln(core)) { for (let k = -8; k <= 8; k += 4) D.rect(x - 9, y + 3 + k * 0.5, 19, 1, '0'); D.rect(x - 9, y + 3, 19, 2, '0'); D.rect(x - 1, y - 5, 2, 18, '0'); }
+      else { disc(x - 3, y + 1, 2, this.pc(core, '7')); } }
+    else { disc(x, y + 4, 9, '1'); if ((f >> 2) & 1) D.px(x, y + 2, 'o'); }
+    // the rotor nacelles: armoured pods with a brass rim, an intake grille, exhaust glow, and the blades a blur over them
     ['r1', 'r2', 'r3', 'r4'].forEach((id, i) => {
-      const p = this.part(id), px = x + arm[i][0], py = y + arm[i][1];
-      if (p.dead) { disc(px, py, 5, '1'); if ((f >> 2) & 1) D.px(px, py - 3, 'o'); return; }
-      ell(px, py, 9, 6, '0'); ell(px, py, 8, 5, this.pc(p, '9')); ell(px - 2, py - 2, 4, 2, this.pc(p, '8')); D.px(px + 2, py, this.pc(p, 'p'));
-      const a = (B.spin || 0) * (i % 2 ? 1 : -1), r = 20, by = py + (i < 2 ? -8 : 8);
-      for (let k = -r; k <= r; k++) { const w = Math.cos(a + k * 0.02); D.px(px + k * Math.abs(Math.cos(a)), by + k * 0.06 * Math.sin(a), k % 4 ? '8' : '6'); }
-      D.rect(px - 1, by - 1, 3, 3, '0');
+      const p = this.part(id), px = x + arm[i][0], py = y + arm[i][1], up = i < 2;
+      if (p.dead) { disc(px, py, 6, '1'); disc(px, py, 4, '0'); if ((f >> 2) & 1) D.px(px, py - 3, 'o'); const t = (f % 30) / 30; disc(px + t * 6, py - 4 - t * 12, 1 + t * 2, C('9')); return; }
+      const by = py + (up ? -9 : 9);
+      line(px, py, px, by, '0', 3); line(px, py, px, by, C('8'));
+      ell(px, py, 10, 7, '0'); ell(px, py, 9, 6, this.pc(p, '9')); ell(px - 1, py - 2, 7, 3, this.pc(p, '8')); ell(px - 3, py - 3, 3, 1, this.pc(p, '6'));
+      D.rect(px - 9, py, 18, 1, this.pc(p, 'm')); for (let k = -6; k <= 6; k += 2) D.px(px + k, py + 2, this.pc(p, '2')); D.px(px + 3, py - 1, this.pc(p, 'p'));
+      D.rect(px + (arm[i][0] > 0 ? 8 : -10), py - 1, 2, 3, C(((f >> 1) & 1) ? 'n' : 'o'));
+      const a = sp * (i % 2 ? 1 : -1), r = 21;
+      for (let k = -r; k <= r; k++) { const ax = px + k * Math.abs(Math.cos(a)), ay = by + k * 0.06 * Math.sin(a); D.px(ax, ay, k % 4 ? '8' : '6'); if (Math.abs(k) > r - 3) D.px(ax, ay, C('q')); }
+      for (let k = -r; k <= r; k += 2) { const yy = Math.round(Math.sqrt(Math.max(0, 1 - (k / r) ** 2)) * 3); D.px(px + k, by - yy, (k + (f >> 1)) % 4 ? '9' : '6'); D.px(px + k, by + yy, (k + (f >> 1)) % 4 ? '9' : '8'); }
+      disc(px, by, 2, '0'); D.px(px, by, C('m'));
     });
+    hurtSmoke(C, [[x - 18, y - 12], [x + 14, y - 6], [x - 4, y + 14]], f, hurt);
     // the wind streaks it throws
     for (let i = 0; i < 8; i++) { const yy = (i * 29 + f * 2) % PH, xx = ((x - 40 - f * 4 - i * 47) % 320 + 320) % 320; if (i % 2) D.rect(xx, yy, 12, 1, '4'); }
   },
@@ -264,30 +315,55 @@ Object.assign(G, {
     const set = (id, dx, dy) => { const p = this.part(id); p.x = x + dx; p.y = y + dy; };
     set('flakA', -52, -14); set('flakB', 56, -14); set('gun', 4, -16);
   },
+  // the railway gun (こあ「ボス全体が書き込み増やしてカッコよく」): four armoured cars on sprung bogies with turning spoked wheels and
+  // couplings; riveted plates, a red-and-gold band, hazard chevrons; flak cars with ring shields and shell crates; the gun cars
+  // on a toothed turntable with recoil cylinders under a banded barrel and a muzzle brake; the engine's stack and headlamp
   d_goliath(B, sx, sy, f) {
-    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy), wheel = (f >> 2) & 1;
-    // four cars on the rails: the flak cars at either end, the gun car in the middle, armoured, riveted, with a red band
-    const car = (cx, w) => { D.rect(cx - w / 2, y - 8, w, 16, '0'); D.rect(cx - w / 2 + 1, y - 7, w - 2, 14, C('9')); D.rect(cx - w / 2 + 1, y - 7, w - 2, 2, C('8')); D.rect(cx - w / 2 + 1, y + 1, w - 2, 2, C('q')); for (let k = 3; k < w - 2; k += 5) D.px(cx - w / 2 + k, y - 3, C('6')); for (let k = 0; k < w; k += 9) { disc(cx - w / 2 + 5 + k, y + 10, 3, '0'); disc(cx - w / 2 + 5 + k, y + 10, 2, C(wheel ? '8' : '9')); } };
+    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy), hurt = hurtOf(B), roll = (B.sx || 0) / 4;
+    // the underframe, couplings and bogies with spoked wheels that turn as it runs
+    D.rect(x - 70, y + 4, 144, 3, '0'); D.rect(x - 70, y + 5, 144, 1, C('9'));
+    for (const cx of [x - 37, x + 2, x + 39]) { D.rect(cx - 3, y + 2, 6, 3, '0'); D.rect(cx - 2, y + 3, 4, 1, C('8')); }
+    for (const [cx, w] of [[x - 52, 30], [x + 56, 30], [x - 18, 36], [x + 22, 36]]) for (const bx of [cx - w / 2 + 7, cx + w / 2 - 7]) {
+      D.rect(bx - 6, y + 6, 12, 3, '0'); D.rect(bx - 5, y + 6, 10, 1, C('9'));
+      for (const wx of [bx - 3, bx + 3]) { disc(wx, y + 10, 3, '0'); disc(wx, y + 10, 2, C('9')); for (let i = 0; i < 2; i++) { const aa = roll + i * Math.PI / 2; D.px(wx + Math.round(Math.cos(aa) * 2), y + 10 + Math.round(Math.sin(aa) * 2), C('6')); } D.px(wx, y + 10, C('m')); }
+    }
+    // the cars: sloped armour, plates and rivets, the band, chevrons at the ends
+    const car = (cx, w) => { const l = cx - w / 2;
+      D.rect(l, y - 9, w, 15, '0'); D.rect(l + 1, y - 8, w - 2, 13, C('9')); D.rect(l + 1, y - 8, w - 2, 2, C('8')); D.rect(l + 2, y - 8, w - 4, 1, C('6')); D.rect(l + 1, y + 3, w - 2, 2, C('2'));
+      for (let k = 6; k < w - 3; k += 6) { D.rect(l + k, y - 6, 1, 7, C('2')); for (let r = -5; r < 2; r += 3) D.px(l + k + 2, y + r, C('8')); }
+      D.rect(l + 1, y - 1, w - 2, 1, C('m')); D.rect(l + 1, y, w - 2, 2, C('q')); D.rect(l + 1, y + 2, w - 2, 1, C('r'));
+      for (const ex of [l + 1, l + w - 4]) for (let k = 0; k < 3; k++) D.px(ex + k, y - 5 + k, C(k & 1 ? '0' : 'm')); };
     car(x - 52, 30); car(x + 56, 30); car(x - 18, 36); car(x + 22, 36);
-    D.rect(x - 70, y + 3, 140, 2, '0');
-    // the flak turrets
+    // the engine at the right: a cab with lit windows, the stack, a headlamp
+    D.rect(x + 60, y - 18, 12, 10, '0'); D.rect(x + 61, y - 17, 10, 9, C('2')); D.rect(x + 62, y - 15, 3, 3, C('l')); D.rect(x + 67, y - 15, 3, 3, C(((f >> 4) & 3) ? 'l' : 'n'));
+    D.rect(x + 66, y - 26, 5, 9, '0'); D.rect(x + 67, y - 25, 3, 8, C('1')); D.rect(x + 65, y - 27, 7, 2, '0'); D.rect(x + 66, y - 26, 5, 1, C('q'));
+    disc(x + 72, y - 4, 2, '0'); D.px(x + 72, y - 4, C('l')); if ((f >> 3) & 1) D.px(x + 74, y - 4, C('D'));
+    // the flak cars: a ring shield round the gun, shell crates on the deck
     for (const [id, dx] of [['flakA', -52], ['flakB', 56]]) {
       const p = this.part(id), tx = x + dx, ty = y - 12;
-      if (p.dead) { D.rect(tx - 6, ty, 12, 4, '1'); if ((f >> 2) & 1) D.px(tx, ty - 2, 'o'); continue; }
+      D.rect(tx + (dx < 0 ? -13 : 8), y - 13, 6, 4, '0'); D.rect(tx + (dx < 0 ? -12 : 9), y - 12, 4, 2, C('F')); D.px(tx + (dx < 0 ? -11 : 10), y - 12, C('m'));
+      ell(tx, ty + 3, 10, 4, '0'); ell(tx, ty + 3, 9, 3, C('2')); D.rect(tx - 9, ty + 3, 18, 1, C('m'));
+      if (p.dead) { D.rect(tx - 6, ty, 12, 4, '1'); if ((f >> 2) & 1) D.px(tx, ty - 2, 'o'); const t = (f % 34) / 34; disc(tx + t * 6, ty - 4 - t * 14, 1 + t * 3, C('9')); continue; }
       const a = Math.atan2(this.S.P.y - ty, this.S.P.x - tx), rc = p.recoil > 0 ? p.recoil-- : 0;
-      line(tx, ty, tx + Math.cos(a) * (12 - rc * 0.5), ty + Math.sin(a) * (12 - rc * 0.5), '0', 3); line(tx, ty, tx + Math.cos(a) * (11 - rc * 0.5), ty + Math.sin(a) * (11 - rc * 0.5), C('8'));
-      ell(tx, ty + 1, 8, 5, '0'); ell(tx, ty + 1, 7, 4, this.pc(p, '2')); ell(tx - 2, ty - 1, 3, 1, this.pc(p, '9')); D.px(tx + 2, ty + 1, this.pc(p, 'p'));
+      for (const o of [-1.5, 1.5]) { const ox = -Math.sin(a) * o, oy = Math.cos(a) * o; line(tx + ox, ty + oy, tx + ox + Math.cos(a) * (12 - rc * 0.5), ty + oy + Math.sin(a) * (12 - rc * 0.5), '0', 2); line(tx + ox, ty + oy, tx + ox + Math.cos(a) * (11 - rc * 0.5), ty + oy + Math.sin(a) * (11 - rc * 0.5), C('8')); }
+      ell(tx, ty + 1, 8, 5, '0'); ell(tx, ty + 1, 7, 4, this.pc(p, '2')); ell(tx - 2, ty - 1, 4, 1, this.pc(p, '9')); D.px(tx + 2, ty + 1, this.pc(p, 'p')); D.rect(tx - 6, ty + 3, 12, 1, this.pc(p, '1'));
     }
-    // the great gun on its turntable: the barrel glows while it charges; a sight line shows where it will fire
-    const gun = this.part('gun'), a = B.gunA == null ? -2.2 : B.gunA, gx = x + 4, gyy = y - 16;
-    if (B.charge && (f >> 1) & 1) for (let r = 30; r < 200; r += 5) D.px(gx + Math.cos(a) * r, gyy + Math.sin(a) * r, 'p');
+    // the great gun on its toothed turntable: recoil cylinders, a banded barrel and a muzzle brake; it glows while it charges
+    const gun = this.part('gun'), a = B.gunA == null ? -2.2 : B.gunA, gx = x + 4, gyy = y - 16, ca = Math.cos(a), sa = Math.sin(a);
+    ell(gx, y - 9, 20, 5, '0'); ell(gx, y - 9, 19, 4, C('9')); ell(gx, y - 10, 17, 2, C('8')); for (let i = 0; i < 18; i++) { const t = i / 18 * Math.PI * 2 + roll * 0.2; if (Math.sin(t) > 0) D.px(gx + Math.cos(t) * 19, y - 9 + Math.sin(t) * 4, C(i & 1 ? '0' : '6')); }
+    if (B.charge && (f >> 1) & 1) for (let r = 30; r < 200; r += 5) D.px(gx + ca * r, gyy + sa * r, 'p');
     if (!gun.dead) {
-      line(gx, gyy, gx + Math.cos(a) * 28, gyy + Math.sin(a) * 28, '0', 7); line(gx, gyy, gx + Math.cos(a) * 27, gyy + Math.sin(a) * 27, this.pc(gun, B.charge ? ((f >> 1) & 1 ? 'n' : 'o') : '9'), 5); line(gx, gyy, gx + Math.cos(a) * 27, gyy + Math.sin(a) * 27, this.pc(gun, B.charge ? 'l' : '8'), 1);
-      ell(gx, gyy + 2, 14, 7, '0'); ell(gx, gyy + 2, 13, 6, this.pc(gun, this.vuln(gun) ? 'd' : '2')); ell(gx - 3, gyy, 7, 2, this.pc(gun, this.vuln(gun) ? 'c' : '9'));
+      for (const o of [-4, 4]) line(gx - sa * o, gyy + ca * o, gx - sa * o + ca * 12, gyy + ca * o + sa * 12, '0', 2);
+      line(gx, gyy, gx + ca * 28, gyy + sa * 28, '0', 7); line(gx, gyy, gx + ca * 27, gyy + sa * 27, this.pc(gun, B.charge ? ((f >> 1) & 1 ? 'n' : 'o') : '9'), 5); line(gx - sa, gyy + ca, gx + ca * 27 - sa, gyy + sa * 27 + ca, this.pc(gun, B.charge ? 'l' : '8'), 1);
+      for (const r of [9, 15, 21]) line(gx + ca * r - sa * 3, gyy + sa * r + ca * 3, gx + ca * r + sa * 3, gyy + sa * r - ca * 3, '0', 2);
+      { const mx = gx + ca * 29, my = gyy + sa * 29; line(mx - sa * 5, my + ca * 5, mx + sa * 5, my - ca * 5, '0', 4); line(mx - sa * 4, my + ca * 4, mx + sa * 4, my - ca * 4, C('8'), 2); }
+      ell(gx, gyy + 2, 14, 7, '0'); ell(gx, gyy + 2, 13, 6, this.pc(gun, this.vuln(gun) ? 'd' : '2')); ell(gx - 3, gyy, 8, 3, this.pc(gun, this.vuln(gun) ? 'c' : '9')); ell(gx - 4, gyy - 1, 4, 1, this.pc(gun, this.vuln(gun) ? 'G' : '8'));
+      for (let k = -10; k <= 10; k += 4) D.px(gx + k, gyy + 6, this.pc(gun, '1'));
       disc(gx, gyy + 2, 4, '0'); disc(gx, gyy + 2, 3, this.pc(gun, this.vuln(gun) ? ((f >> 2) & 1 ? 'l' : 'n') : '3'));
-    }
-    // the smoke from the locomotive end
-    if (f % 6 === 0) this.S.fx.push({ k: 'smoke', x: this.S.cam + x + 66, y: y - 12, vx: -B.dir * 0.3, vy: -0.6, t: 34, c: '9' });
+    } else { ell(gx, gyy + 2, 12, 6, '1'); if ((f >> 2) & 1) D.px(gx, gyy, 'o'); }
+    hurtSmoke(C, [[x - 30, y - 10], [x + 36, y - 10]], f, hurt);
+    // the smoke from the engine's stack
+    if (f % 6 === 0) this.S.fx.push({ k: 'smoke', x: this.S.cam + x + 68, y: y - 28, vx: -B.dir * 0.3, vy: -0.6, t: 34, c: '9' });
   },
 
   /* ======================= 4 HIVE MOTHER: the carrier ======================= */
@@ -323,32 +399,59 @@ Object.assign(G, {
     const set = (id, dx, dy) => { const p = this.part(id); p.x = x + dx; p.y = y + dy; };
     set('doorA', -40, 25); set('doorB', 24, 25); set('bridge', -78, 9);
   },
+  // the carrier (こあ「ボス全体が書き込み増やしてカッコよく」): a vast iron hull in riveted plates, a red-and-gold stripe with lit
+  // ports, the hive crest glowing on its flank; a flight deck with runway marks, edge lights, parked GNATs, an island with a
+  // turning radar dish and masts; the armoured bridge tower and its searchlight; chevroned hangar bays beneath on a keel
+  // girder; engine nacelles and the great props astern
   d_hive(B, sx, sy, f) {
-    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy);
+    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy), hurt = hurtOf(B);
     // the searchlight beam
     const bx = x - 70, by = y + 18; for (let r = 10; r < 230; r += 2) { const hw = r * 0.1; for (let k = -hw; k <= hw; k += 2) { const px = bx + Math.cos(B.beam || 0) * r - Math.sin(B.beam || 0) * k, py = by + Math.sin(B.beam || 0) * r + Math.cos(B.beam || 0) * k; if (((px + py) | 0) % 3 === 0) D.px(px, py, '5'); } }
-    // the hull: a vast flat-bellied carrier, flight deck on top with deck lights
-    ell(x + 10, y, 100, 24, '0'); ell(x + 10, y, 98, 22, C('1')); ell(x + 12, y - 5, 92, 14, C('2')); ell(x + 14, y - 12, 70, 5, C('3'));
-    D.rect(x - 80, y - 26, 170, 4, '0'); D.rect(x - 78, y - 25, 166, 2, C('9')); for (let k = 0; k < 20; k++) D.px(x - 76 + k * 8, y - 25, C(((f >> 3) + k) % 4 ? '2' : 'l'));
-    for (let k = -80; k < 108; k += 12) for (let dy = -18; dy < 18; dy += 3) if (Math.abs(dy) < 20 * Math.sqrt(Math.max(0, 1 - Math.pow((k - 10) / 98, 2)))) D.px(x + k, y + dy, C('0'));
-    D.rect(x - 86, y + 4, 196, 2, C('q'));
-    // the bridge tower at the bow with its windows and searchlight
-    D.rect(x - 92, y - 2, 24, 26, '0'); D.rect(x - 91, y - 1, 22, 24, C('2')); for (let k = 0; k < 3; k++) D.rect(x - 88 + k * 7, y + 4, 4, 3, C('l'));
-    const br = this.part('bridge'); if (!br.dead) { disc(x - 78, y + 9, 7, '0'); disc(x - 78, y + 9, 6, this.pc(br, this.vuln(br) ? 'n' : '9')); disc(x - 78, y + 9, 3, this.pc(br, this.vuln(br) ? ((f >> 2) & 1 ? 'l' : 'm') : '2')); }
-    ell(bx, by, 4, 3, '0'); ell(bx, by, 3, 2, '7');
-    // the hangar doors in the belly: shutters that roll open on a red-lit bay
+    // the stern: fins, nacelles and props (behind the hull)
+    for (let k = 0; k < 16; k++) { D.rect(x + 96 + k * 0.5, y - 20 - k, 14 - k * 0.7, 1, C(k === 8 ? 'm' : k > 12 ? 'r' : 'q')); D.rect(x + 96 + k * 0.5, y + 20 + k, 14 - k * 0.7, 1, C(k === 8 ? 'm' : k > 12 ? 'r' : 'q')); }
+    for (const dy of [-14, 14]) { ell(x + 104, y + dy, 9, 4, '0'); ell(x + 104, y + dy, 8, 3, C('9')); ell(x + 102, y + dy - 1, 5, 1, C('8')); D.px(x + 97, y + dy, C(((f >> 1) & 1) ? 'n' : 'o'));
+      const pp = (f >> 1) % 3; line(x + 114, y + dy - 9 + pp * 2, x + 114, y + dy + 9 - pp * 2, C('8')); line(x + 115, y + dy - 7 + pp, x + 115, y + dy + 7 - pp, C('6')); D.rect(x + 112, y + dy - 1, 2, 2, C('m')); }
+    // the hull: banded shading, plates and seams, a darker belly
+    ell(x + 10, y, 101, 25, '0'); ell(x + 10, y, 99, 23, C('1')); ell(x + 11, y - 2, 96, 20, C('2')); ell(x + 12, y - 6, 90, 14, C('3')); ell(x + 14, y - 12, 72, 6, C('4')); ell(x + 16, y - 16, 46, 2, C('5'));
+    plates(C, x + 10, y, 99, 23, 12, x - 82, x + 106);
+    seam(C, x + 10, y, 99, 23, -9, '2', x - 88, x + 108); seam(C, x + 10, y, 99, 23, 14, '1', x - 88, x + 108);
+    for (let k = -80; k < 100; k++) { const hw = 23 * Math.sqrt(Math.max(0, 1 - Math.pow((k - 10) / 99, 2))); if (hw > 16) D.px(x + k, y + 18, C(k & 1 ? '1' : '0')); }
+    // the stripe with lit ports, broken by the crest
+    D.rect(x - 86, y + 3, 196, 1, C('m')); D.rect(x - 86, y + 4, 196, 3, C('q')); D.rect(x - 86, y + 5, 196, 1, C('p')); D.rect(x - 86, y + 7, 196, 1, C('n'));
+    for (let k = 0; k < 18; k++) { const px = x - 62 + k * 9; if (px > x + 44 && px < x + 78) continue; D.rect(px, y - 2, 3, 2, C('0')); D.px(px + 1, y - 2, C(((f >> 5) + k * 3) % 7 ? 'l' : 'n')); }
+    // the hive crest: three hexagons in gold, the middle one glowing like a cell full of light
+    { const hx = (cx, cy, c, fill) => { const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI * 2 + Math.PI / 6; pts.push([cx + Math.cos(t) * 5, cy + Math.sin(t) * 5]); } for (let i = 0; i < 6; i++) line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], C(c)); disc(cx, cy, 3, C(fill)); };
+      const cx = x + 61, cy = y - 4, glow = (f >> 3) % 4; disc(cx, cy, 11, '0'); hx(cx - 5, cy - 3, 'n', 'r'); hx(cx + 5, cy - 3, 'n', 'r'); hx(cx, cy + 5, 'n', 'r'); hx(cx, cy - 1, 'm', glow ? 'n' : 'l'); D.px(cx, cy - 1, C('l')); }
+    // the flight deck: a long slab with runway dashes and edge lights, two GNATs parked, the island with masts and a radar dish
+    D.rect(x - 80, y - 27, 172, 5, '0'); D.rect(x - 79, y - 26, 170, 3, C('9')); D.rect(x - 79, y - 26, 170, 1, C('8')); D.rect(x - 79, y - 23, 170, 1, C('2'));
+    for (let k = 0; k < 14; k++) D.rect(x - 72 + k * 12, y - 25, 6, 1, C('E'));
+    for (let k = 0; k < 22; k++) D.px(x - 78 + k * 8, y - 27, C(((f >> 3) + k) % 4 ? '2' : 'l'));
+    for (const gx of [x - 54, x - 34]) { D.rect(gx - 4, y - 30, 9, 3, '0'); D.rect(gx - 3, y - 29, 7, 1, C('q')); D.px(gx + 3, y - 30, C('8')); line(gx - 4, y - 31, gx - 1, y - 29, '0'); }
+    { const ix = x + 40, iy = y - 27; D.rect(ix - 4, iy - 12, 26, 12, '0'); D.rect(ix - 3, iy - 11, 24, 11, C('3')); D.rect(ix - 3, iy - 11, 24, 2, C('5')); D.rect(ix - 3, iy - 3, 24, 1, C('2'));
+      for (let k = 0; k < 4; k++) D.rect(ix - 1 + k * 6, iy - 7, 3, 2, C(((f >> 4) + k) % 5 ? 'l' : 'n')); D.rect(ix - 3, iy - 5, 24, 1, C('m'));
+      line(ix + 18, iy - 12, ix + 18, iy - 26, '0', 2); line(ix + 18, iy - 12, ix + 18, iy - 26, C('8')); line(ix + 14, iy - 22, ix + 22, iy - 22, C('8')); D.px(ix + 18, iy - 27, C((f >> 3) & 1 ? 'p' : 'q'));
+      line(ix + 18, iy - 26, x + 104, y - 22, C('9'));
+      const w = Math.round(Math.abs(Math.cos(f / 22)) * 6) + 1; line(ix + 4, iy - 12, ix + 4, iy - 16, C('8')); ell(ix + 4, iy - 18, w, 2, '0'); ell(ix + 4, iy - 18, Math.max(1, w - 1), 1, C('6')); D.px(ix + 4, iy - 18, C('x')); }
+    // the bridge tower at the bow: armour, two rows of lit windows, a beacon, the searchlight housing
+    D.rect(x - 93, y - 6, 26, 32, '0'); D.rect(x - 92, y - 5, 24, 30, C('2')); D.rect(x - 92, y - 5, 24, 3, C('4')); D.rect(x - 92, y + 22, 24, 3, C('1')); D.rect(x - 92, y - 1, 24, 1, C('m'));
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) D.rect(x - 90 + k * 6, y + 1 + r * 6, 4, 3, C(((f >> 4) + k + r * 2) % 6 ? 'l' : 'n'));
+    line(x - 80, y - 6, x - 80, y - 14, '0', 2); D.px(x - 80, y - 15, C((f >> 2) & 1 ? 'p' : 'r'));
+    const br = this.part('bridge'); if (!br.dead) { disc(x - 78, y + 9, 8, '0'); disc(x - 78, y + 9, 7, C('m')); disc(x - 78, y + 9, 6, this.pc(br, this.vuln(br) ? 'n' : '9')); disc(x - 78, y + 9, 3, this.pc(br, this.vuln(br) ? ((f >> 2) & 1 ? 'l' : 'm') : '2')); }
+    else { disc(x - 78, y + 9, 5, '1'); if ((f >> 2) & 1) D.px(x - 78, y + 7, 'o'); }
+    ell(bx, by, 5, 4, '0'); ell(bx, by, 4, 3, C('9')); ell(bx, by, 3, 2, '7');
+    // the keel girder and the hangar bays: chevrons round each door, shutters that roll open on a red-lit bay
+    girder(C, x - 60, y + 23, x + 50, y + 23, 2);
     for (const [id, dx] of [['doorA', -40], ['doorB', 24]]) {
       const p = this.part(id), dx0 = x + dx, dy0 = y + 19;
-      D.rect(dx0 - 14, dy0, 28, 12, '0');
-      if (p.dead) { D.rect(dx0 - 13, dy0 + 1, 26, 10, '1'); if ((f >> 2) & 1) D.px(dx0, dy0 + 5, 'o'); continue; }
+      D.rect(dx0 - 16, dy0 - 1, 32, 15, '0'); for (let k = 0; k < 8; k++) { D.rect(dx0 - 15 + k * 4, dy0 + 12, 2, 1, C(k & 1 ? '0' : 'm')); }
+      if (p.dead) { D.rect(dx0 - 13, dy0 + 1, 26, 10, '1'); if ((f >> 2) & 1) D.px(dx0, dy0 + 5, 'o'); const t = (f % 30) / 30; disc(dx0 + t * 8, dy0 - t * 10, 1 + t * 3, C('9')); continue; }
       const op = p.op || 0; D.rect(dx0 - 13, dy0 + 1, 26, 10, this.pc(p, op > 0 ? ((f >> 3) & 1 ? 'r' : 'q') : '2'));
+      if (op > 0) for (let k = 0; k < 3; k++) D.px(dx0 - 8 + k * 8, dy0 + 2, this.pc(p, (f >> 2) & 1 ? 'l' : 'n'));
       const sh = Math.round(13 * (1 - op)); D.rect(dx0 - 13, dy0 + 1, sh, 10, C('9')); D.rect(dx0 + 13 - sh, dy0 + 1, sh, 10, C('9'));
       for (let k = 0; k < sh; k += 3) { D.rect(dx0 - 13 + k, dy0 + 1, 1, 10, C('2')); D.rect(dx0 + 12 - k, dy0 + 1, 1, 10, C('2')); }
       if (op > 0.5) D.px(dx0 - 1, dy0 + 5, 'l');
     }
-    // the stern: fins and the great props
-    for (let k = 0; k < 16; k++) { D.rect(x + 96 + k * 0.5, y - 20 - k, 14 - k * 0.7, 1, C(k === 8 ? 'p' : 'r')); D.rect(x + 96 + k * 0.5, y + 20 + k, 14 - k * 0.7, 1, C(k === 8 ? 'p' : 'r')); }
-    const p = (f >> 1) & 1; line(x + 114, y - 10 + p * 3, x + 114, y + 10 - p * 3, '8'); line(x + 116, y - 9 + p * 3, x + 116, y + 9 - p * 3, '6');
+    hurtSmoke(C, [[x - 20, y - 14], [x + 20, y - 12], [x + 76, y - 10]], f, hurt);
   },
 
   /* ======================= 5 STORMCROWN: the flagship ======================= */
@@ -399,16 +502,42 @@ Object.assign(G, {
     set('p1', 20, 26); set('p2', 60, 28); set('p3', 100, 28); set('p4', 140, 26);
     set('ram', -98, 4); set('core', 230, 8 + 24 * (B.drop || 0));   // the reactor stays up in the hull until the ram falls, then is lowered
   },
+  // the flagship (こあ「ボス全体が書き込み増やしてカッコよく」): 440 px of black iron in riveted plates, a double gold-and-red
+  // belt, two rows of lit ports, an armour belt along the keel, the royal crest at the bow; on the spine deckhouses, three
+  // funnels banded in red with their smoke, masts strung with wire and pennants, and the jewelled crown bridge
   d_crown(B, sx, sy, f) {
-    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy);
-    // the hull: 440 px of black iron, gold trim, rows of lit ports, armour belts, the crown-shaped bridge
-    ell(x + 120, y, 236, 30, '0'); ell(x + 120, y, 234, 28, C('1')); ell(x + 122, y - 6, 226, 18, C('2')); ell(x + 124, y - 15, 200, 7, C('3')); ell(x + 128, y - 21, 150, 2, C('4'));
-    for (let k = -100; k < 350; k += 14) { const hw = 28 * Math.sqrt(Math.max(0, 1 - Math.pow((k - 120) / 234, 2))); for (let dy = -hw + 3; dy < hw - 2; dy += 2) D.px(x + k, y + dy, C('0')); }
-    D.rect(x - 96, y + 8, 430, 2, C('m')); D.rect(x - 96, y + 10, 430, 1, C('n'));
-    for (let k = 0; k < 40; k++) D.px(x - 80 + k * 10, y - 4, C(((f >> 4) + k) % 6 ? 'n' : 'l'));
-    // the crown bridge on the spine
-    for (let k = 0; k < 5; k++) { D.rect(x + 200 + k * 12, y - 40 + (k % 2) * 5, 6, 14 - (k % 2) * 5, '0'); D.rect(x + 201 + k * 12, y - 39 + (k % 2) * 5, 4, 13 - (k % 2) * 5, C('m')); }
-    D.rect(x + 196, y - 28, 64, 6, '0'); D.rect(x + 197, y - 27, 62, 4, C('9'));
+    const C = this.bc(B), x = Math.round(sx), y = Math.round(sy), hurt = hurtOf(B);
+    // funnel smoke trailing astern (behind everything)
+    for (const fx of [x + 52, x + 84, x + 116]) for (let i = 0; i < 5; i++) { const t = ((f * 0.6 + i * 19 + fx) % 95) / 95, px = fx + 4 + t * 60, py = y - 52 - t * 12 + Math.sin(f / 15 + i) * 2, r = 2 + t * 5;
+      disc(px, py, r, C(t > 0.6 ? '9' : hurt > 0.5 ? '1' : '8')); if (r > 3) disc(px - 1, py - 1, r - 2, C(t > 0.6 ? '8' : '6')); }
+    // the hull: shaded bands, plates and seams
+    ell(x + 120, y, 236, 30, '0'); ell(x + 120, y, 234, 28, C('1')); ell(x + 122, y - 4, 228, 22, C('2')); ell(x + 122, y - 8, 222, 16, C('3')); ell(x + 124, y - 15, 196, 8, C('4')); ell(x + 128, y - 21, 150, 3, C('5')); D.rect(x + 40, y - 25, 160, 1, C('6'));
+    plates(C, x + 120, y, 234, 28, 14, x - 104, x + 352);
+    seam(C, x + 120, y, 234, 28, -12, '2', x - 110, x + 354); seam(C, x + 120, y, 234, 28, 18, '1', x - 110, x + 354);
+    // the armour belt along the keel, then the double belt of gold and red, two rows of lit ports
+    for (let k = -96; k < 340; k++) { const hw = 28 * Math.sqrt(Math.max(0, 1 - Math.pow((k - 120) / 234, 2))); if (hw > 20) { D.px(x + k, y + 21, C('0')); D.px(x + k, y + 22, C(k & 1 ? '1' : '2')); } }
+    D.rect(x - 96, y + 7, 430, 1, C('m')); D.rect(x - 96, y + 8, 430, 2, C('q')); D.rect(x - 96, y + 10, 430, 1, C('m')); D.rect(x - 96, y + 11, 430, 2, C('r')); D.rect(x - 96, y + 13, 430, 1, C('n'));
+    D.rect(x - 90, y - 12, 420, 1, C('F'));
+    ports(C, x - 70, 38, 10, y - 5, f, 0); ports(C, x - 64, 36, 10, y + 1, f, 4);
+    // the royal crest at the bow: a gold crown with red stones in a ring
+    { const cx = x - 46, cy = y - 4; disc(cx, cy, 10, '0'); disc(cx, cy, 9, C('n')); disc(cx, cy, 8, C('r')); disc(cx, cy, 7, C('1'));
+      D.rect(cx - 5, cy + 1, 11, 3, C('m')); for (let i = 0; i < 3; i++) { line(cx - 5 + i * 5, cy + 1, cx - 5 + i * 5, cy - 4 + (i === 1 ? -1 : 0), C('m')); D.px(cx - 5 + i * 5, cy - 5 + (i === 1 ? -1 : 0), C(((f >> 3) + i) % 3 ? 'q' : 'p')); }
+      D.px(cx, cy + 2, C('q')); }
+    // the spine: deckhouses with lit windows, small guns, masts with wire and pennants, three funnels
+    for (const [hx, w, h] of [[x - 20, 40, 7], [x + 40, 96, 9], [x + 150, 40, 7], [x + 280, 34, 6]]) {
+      const hw = 28 * Math.sqrt(Math.max(0, 1 - Math.pow((hx + w / 2 - x - 120) / 234, 2))), top = y - Math.round(hw) - h + 3;
+      D.rect(hx - 1, top - 1, w + 2, h + 1, '0'); D.rect(hx, top, w, h, C('3')); D.rect(hx, top, w, 2, C('5')); D.rect(hx, top + h - 2, w, 1, C('2'));
+      for (let k = 3; k < w - 3; k += 6) D.rect(hx + k, top + 3, 2, 2, C(((f >> 4) + k) % 7 ? 'l' : 'n'));
+      ell(hx + 6, top - 1, 4, 2, '0'); ell(hx + 6, top - 1, 3, 1, C('9')); line(hx + 6, top - 2, hx, top - 5, '0', 2); }
+    for (const fx of [x + 52, x + 84, x + 116]) { D.rect(fx - 1, y - 52, 10, 20, '0'); D.rect(fx, y - 51, 8, 19, C('9')); D.rect(fx, y - 51, 3, 19, C('8')); D.rect(fx, y - 46, 8, 3, C('q')); D.rect(fx, y - 45, 8, 1, C('m')); D.rect(fx, y - 51, 8, 1, C('1')); }
+    for (const [mx, mh] of [[x + 20, 30], [x + 176, 34]]) { line(mx, y - 26, mx, y - 26 - mh, '0', 2); line(mx, y - 26, mx, y - 26 - mh, C('8')); line(mx - 5, y - 20 - mh, mx + 5, y - 20 - mh, C('8'));
+      const fl = (f >> 2) & 3; for (let k = 0; k < 8; k++) D.rect(mx + 1 + k, y - 26 - mh + Math.round(Math.sin(k / 2 + fl)), 1, Math.max(1, 4 - (k >> 1)), C(k < 3 ? 'm' : 'q')); D.px(mx, y - 27 - mh, C((f >> 3) & 1 ? 'p' : 'q')); }
+    line(x + 20, y - 56, x + 176, y - 60, C('9')); line(x + 176, y - 60, x + 340, y - 24, C('9'));
+    // the crown bridge: a base with lit windows, five gold spires tipped with jewels that flash in turn
+    D.rect(x + 194, y - 32, 68, 10, '0'); D.rect(x + 195, y - 31, 66, 8, C('9')); D.rect(x + 195, y - 31, 66, 2, C('8')); D.rect(x + 195, y - 24, 66, 1, C('m'));
+    for (let k = 0; k < 9; k++) D.rect(x + 198 + k * 7, y - 28, 4, 2, C(((f >> 4) + k) % 5 ? 'l' : 'n'));
+    for (let k = 0; k < 5; k++) { const hx = x + 200 + k * 12, hh = 14 - Math.abs(k - 2) * 3 + (k === 2 ? 4 : 0); D.rect(hx - 1, y - 32 - hh, 8, hh + 1, '0'); D.rect(hx, y - 31 - hh, 6, hh, C('m')); D.rect(hx, y - 31 - hh, 2, hh, C('l')); D.rect(hx + 5, y - 31 - hh, 1, hh, C('n'));
+      disc(hx + 3, y - 34 - hh, 2, '0'); D.px(hx + 3, y - 34 - hh, C(((f >> 3) + k) % 5 ? 'q' : 'p')); D.px(hx + 2, y - 35 - hh, C('s')); }
     // the stern props and fins (right end)
     for (const [id, dy] of [['propA', -26], ['propB', 36]]) {
       const p = this.part(id), px = x + 330, py = y + dy;
@@ -422,7 +551,8 @@ Object.assign(G, {
     ['p1', 'p2', 'p3', 'p4'].forEach((id) => { const p = this.part(id), px = p.x - this.S.cam, py = p.y; if (p.dead) { disc(px, py, 4, '1'); return; } ell(px, py, 7, 5, '0'); ell(px, py, 6, 4, this.pc(p, '9')); line(px, py + 2, px - 4, py + 9, '0', 3); line(px, py + 2, px - 4, py + 8, this.pc(p, '8')); D.px(px + 2, py - 1, this.pc(p, 'p')); });
     // the bow ram-cannon (left end): a long iron prow with a muzzle that glows when it aims
     const ram = this.part('ram');
-    for (let k = 0; k < 30; k++) D.rect(x - 110 - k, y - 10 + k * 0.3, 4, 20 - k * 0.6, C(k < 4 ? '9' : '8'));
+    for (let k = 0; k < 30; k++) D.rect(x - 110 - k, y - 10 + k * 0.3, 4, 20 - k * 0.6, C(k < 4 ? '9' : k % 8 === 6 ? 'm' : k % 8 === 7 ? 'F' : k & 1 ? '8' : '6'));
+    line(x - 140, y + 0, x - 112, y - 9, C('7')); for (let k = 0; k < 6; k++) D.px(x - 108 + k * 5, y - 7, C('6'));
     if (!ram.dead) { disc(x - 98, y + 4, 12, '0'); disc(x - 98, y + 4, 11, this.pc(ram, this.vuln(ram) ? 'd' : '2')); disc(x - 98, y + 4, 6, this.pc(ram, this.vuln(ram) ? (B.ramT > 0 ? ((f >> 1) & 1 ? 'l' : 'p') : 'o') : '9')); }
     if (B.ramT > 0 && (f >> 1) & 1) for (let r = 16; r < 260; r += 5) D.px(x - 98 + Math.cos(B.ramA) * r, y + 4 + Math.sin(B.ramA) * r, 'p');
     // the core: the reactor gondola hung under the crown, shuttered until the ram is gone
@@ -433,6 +563,7 @@ Object.assign(G, {
       if (this.vuln(core)) { disc(cx, cy, 11, this.pc(core, 'o')); disc(cx, cy, 8, this.pc(core, 'n')); disc(cx, cy, 4, this.pc(core, (f >> 2) & 1 ? 'l' : '7')); }
       else { disc(cx, cy, 11, C('1')); for (let k = -9; k <= 9; k += 3) D.rect(cx - 10, cy + k, 21, 1, C('9')); }
     } else { ell(cx, cy, 12, 8, '1'); if ((f >> 2) & 1) D.px(cx, cy - 2, 'o'); }
+    hurtSmoke(C, [[x + 10, y - 18], [x + 140, y - 20], [x + 260, y - 14]], f, hurt);
   },
 
   /* ---- shared ---- */
