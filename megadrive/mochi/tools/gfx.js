@@ -55,7 +55,7 @@ const addF = (name, im, ox, oy, w) => FR.push({ name, im, ox: ox || 0, oy: oy ||
 const STORY_ONLY = new Set(['king0', 'king1', 'contract', 'scroll', 'paw', 'fullmoon']);
 for (const k in A.SPR) if (!STORY_ONLY.has(k)) addF(k, spr(k), 0, 0, /^py_/.test(k) ? 6 : /^(tg_|oni|wisp|tanuki|daruma|dango)/.test(k) ? 3 : 1);
 const scale = (s, k) => { const o = img(s.w * k, s.h * k); for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) o.px[y][x] = s.px[(y / k) | 0][(x / k) | 0]; return o; };
-for (const [k, n] of [['py_cheer', 2], ['py_stand', 2], ['tg_idle0', 2], ['tg_idle1', 2], ['moon', 4]]) addF(k + '_x' + n, scale(spr(k), n), 0, 0, 0.5);
+for (const [k, n] of [['py_cheer', 2], ['py_stand', 2], ['py_blink', 2], ['tg_idle0', 2], ['tg_idle1', 2], ['moon', 4]]) addF(k + '_x' + n, scale(spr(k), n), 0, 0, 0.5);
 const ROT = ['py_ouch', 'tanuki_ball', 'wisp0', 'tanuki_s0', 'crow0', 'kasa0', 'daruma0', 'daruma_side', 'daruma_back'];
 for (const k of ROT) for (let r = 1; r < 8; r++) addF(k + '@' + r, rotate(spr(k), r * Math.PI / 8, 24), -4, -4, 1);
 // clouds (each theme's colours), springs, the mallet's kine on its handle

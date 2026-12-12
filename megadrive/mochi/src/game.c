@@ -678,7 +678,13 @@ void game_frame(void) {
   /* pause (START during play) */
   if ((S.mode == M_PLAY || S.mode == M_BPLAY) && (pad_p & B_ST)) { S.paused ^= 1; snd_pause(S.paused); snd_sfx(SFX_PAUSE); }
   if (S.paused) { draw_play(); return; }
+#ifdef BTPROF
+  { extern void bp_mark(u8 k); bp_mark(0); }
+#endif
   TM(0, step());
+#ifdef BTPROF
+  { extern void bp_mark(u8 k); bp_mark(1); }
+#endif
   m = S.mode;
   if (m == M_TITLE || m == M_CAST || m == M_SCORES) scr_attract_draw();
   else if (m == M_SELECT) scr_select_draw();
@@ -686,6 +692,9 @@ void game_frame(void) {
   else if (m == M_OPENING || m == M_ENDING || m == M_ESERVE || m == M_ETEAR) scr_story_draw();
   else if (m == M_GAMEOVER && S.fin) scr_gameover_draw();
   else TM(1, draw_play());
+#ifdef BTPROF
+  { extern void bp_mark(u8 k); bp_mark(7); }
+#endif
 }
 void game_init(void) {
   memset(&S, 0, sizeof S);

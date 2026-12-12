@@ -42,6 +42,12 @@ static struct { u8 kind; u16 dst; const void *src; u16 words; } dq[DQ_N];
 static u8 dq_n;
 static void dq_add(u8 kind, u16 dst, const void *src, u16 words) {
   if (!words) return;
+#ifdef BTPROF
+  {  bp_dw += words; bp_dn++; }
+#endif
+#ifdef BTPROF
+  if (dq_n >= DQ_N) BPV[11]++;
+#endif
   if (dq_n >= DQ_N) { vdp_flush(); }
   dq[dq_n].kind = kind; dq[dq_n].dst = dst; dq[dq_n].src = src; dq[dq_n].words = words; dq_n++;
 }
@@ -50,7 +56,13 @@ void vdp_dma_cram(u16 dst, const void *src, u16 words) { dq_add(1, dst, src, wor
 void vdp_dma_vsram(u16 dst, const void *src, u16 words) { dq_add(2, dst, src, words); }
 void vdp_flush(void) {
   u8 i;
+#ifdef BTPROF
+  {  bp_e1 = bp_e2 = 0;
+  for (i = 0; i < dq_n; i++) { u16 a = VDP_HV >> 8, b, d; dma_any(dq[i].kind, dq[i].dst, dq[i].src, dq[i].words); b = VDP_HV >> 8; d = b >= a ? b - a : b + 262 - a; if (d > (bp_e1 & 0xFF)) { bp_e1 = d | ((u16)i << 8); bp_e2 = dq[i].words | ((u16)dq[i].kind << 14); } }
+  }
+#else
   for (i = 0; i < dq_n; i++) dma_any(dq[i].kind, dq[i].dst, dq[i].src, dq[i].words);
+#endif
   dq_n = 0;
 }
 
@@ -117,6 +129,11 @@ void map_queue(u16 addr, const u16 *src, u8 n) {
   mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = n; mq_n++;
   memcpy(mq_data + mq_used, src, n * 2); mq_used += n;
 }
+u16 *map_queue_n(u16 addr, u8 n) {   /* n words to fill in place (no copy) */
+  if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) wait_vblank();
+  mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = n; mq_n++; mq_used += n;
+  return mq_data + mq_used - n;
+}
 void map_queue1(u16 addr, u16 v) {   /* one cell, without map_queue's memcpy call */
   if (mq_n >= MQ_N || mq_used + 1 > MQ_WORDS) { map_queue(addr, &v, 1); return; }
   mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = 1; mq_n++; mq_data[mq_used++] = v;
@@ -144,8 +161,17 @@ void vint(void) {
   vframe++;
   if (vflag) {   /* the main loop finished its frame: push its DMA queue and palettes */
     if (pal_dirty) { dma_any(1, 0, pal_buf, 64); pal_dirty = 0; }
+#ifdef BTPROF
+    {  u16 a = VDP_HV >> 8, b; BPV[10] = VDP_HV;
+#endif
     TM(2, vdp_flush());
+#ifdef BTPROF
+    {  bp_mid = VDP_HV >> 8; bp_mq = mq_used | ((u16)mq_n << 11); }
+#endif
     TM(3, mq_run());
+#ifdef BTPROF
+    b = VDP_HV >> 8; bp_vi = (b >= a ? b - a : b + 262 - a); {  bp_dw2 = bp_dw | (bp_dn << 12); bp_dw = bp_dn = 0; } }
+#endif
     game_vblank();
     vflag = 0;
 #ifdef VBTEST

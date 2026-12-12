@@ -87,3 +87,14 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - 餅大王（3倍・2倍）・契約書・肉球・破れる契約書の半分（10段階の回転を2枚のバッファに交互に送る）は スプライト（PAL2＝契約書と肉球、PAL3＝大王とツキミ）。大王の手前に立つツキミ（仕える・破る）もスプライト。
 - 文章は plane A のキャンバス（PAL0 に文字の色を固定）。BAD END の帯は大王の上に別のキャンバス。揺れは plane B とスプライトだけ（文章は揺らさない）。
 - 場面が変わるときは画面を消し、タイル・マップ・スプライト表をまとめて送ってから V ブランクで表示を戻す（途中の絵が見えないように）。
+
+## 5. 面と面のあいだの画面（CLEAR・CONTINUE・GAME OVER・THE END）
+
+- こあ 2026-12-12「ゲームオーバーなどシステムメッセージの画面をビジュアルリッチに（アーケードのデザインを踏襲）」：bitbox/games/mochi の drawClear（借用証の巻物＋点数の帳簿＋PAID 判）・drawContinue（線香が燃え尽きる数字＋絵馬の YES/NO）・drawOver（雲が流れ込む赤い GAME OVER 札）・drawTheEnd（月夜の餅つき＋巻物の THE END・THANK YOU FOR PLAYING!・END 判・SCORE、花びら・雲）を移した。画面内の文字は英語（アーケード版と同じ）。チュートリアルのクリアは従来の帯のまま。
+- 絵は `node megadrive/mochi/tools/between.js` が game.js の描画を mdart.js で動かして `data/between.c/.h` にする（プレビューは /tmp/mdt/bt_*.png）。アーケード版の K.dim（パターン塗り）は FCanvas に無いので 4×4 のベイヤー表で代える。タイルの参照は `番号 | (PBASE + パレット) << 13`（ハードのパレット番号そのもの）。
+- しくみ：
+  - プレイ中の画面に重ねる3つ（CLEAR・CONTINUE・GAME OVER）は「プラン」：時刻ごとに、どのタイルを VT_TEXT + 枠へ送り、どのセルにどの語（`0x8000|pal<<13|枠`、0＝planeA_shadow に戻す）を書くかを between.js が前もって並べ（`pl_run`）、変わる部分（数字・札・線香・帳簿の文字など）は領域ごとのキャンバスに事前に段階を付けて描いておく（`bt_play`）。背景のプレイ画面は `bg_dim`（パレットを表で暗く、深いところはシャドウ/ハイライト、その間はプレイのスプライトを出さない）。
+  - THE END（S.fin のゲームオーバー）は全面：最初のフレーム（表示オフ）で 224 タイルの夜空と plane B のマップを送り、星のまたたき・餅つきの杵は「前の状態との差分の連なり」（`BT_EN_STARS/POUND`、map_queue_n）だけ書く。巻物はプラン（`BT_THEEND_PL`）、SCORE はキャンバス。雲4つ・花びら18枚・ぴょんはスプライト。4本のパレットをすべて使う（P0/P1 はメニュー用、P2/P3 はスプライト用）。
+- 予算（ここを超えると処理落ちする）：1フレームで使えるのは約190ライン（V割り込みの DMA とマップ転送・音・game_vblank の分を引く）。Vブランクの DMA は約2.5KB／フレームまで（超えると表示期間に CPU が止まる）。マップのキュー（MQ_N 96 件・MQ_WORDS 1200 語）が満ちると map_queue が途中で wait_vblank して遅れる。cv_text は1文字約13ライン：文字は静かなフレームに数文字ずつ隠れたキャンバスへ先に描き、`cv_upload(予算)` でタイルを先送りし、見せるフレームはマップだけにする。`cv_flushb` は行単位で予算まで送る（行の途中で止めると、マップと色が合わないセルが出た）。スプライトの新しいコマは `spr_preload` で前もって VRAM へ（空き探しで約60ライン）。`spr_reserve(n)` はプールの先頭 n セルを取っておく（THE END の雲）。
+- RAM：あいだの画面の状態は BSS でなく big_ram+8600 の `BtVars`（play_screen が 0 にする）。画面の関数は noinline（インライン化で draw_overlays のフレームが 280 バイトになりスタックが BSS に届いた）。
+- 確認（2026-12-12）：CLEAR（ボーナス3000）・CONTINUE・GAME OVER・THE END とも遅れなし（開く1フレームと、CLEAR の曲の開始 snd_play の1フレームは main と同じ）。プレイ中は main と同じ（状態ハッシュ・飾りを止めた VBTEST の sprite hash が一致）。計測ビルド `BTPROF=1`（各フレームの区間ごとのラインを big_ram に記録、src の `#ifdef BTPROF`）。

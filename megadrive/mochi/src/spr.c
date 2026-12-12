@@ -38,6 +38,8 @@ void spr_slot_frame(u8 s, u16 f, s16 x, s16 y, u8 fl) {
   fc_v[f] = v; spr_frame(f, x, y, fl); fc_v[f] = 0;
 }
 void spr_flush_cache(void) { memset(fc_v, 0, sizeof fc_v); memset(owner, 0, sizeof owner); st_n = 0; }
+/* the first n cells of the pool kept out of it (GAME OVER's clouds), until the next spr_init */
+void spr_reserve(u16 n) { spr_flush_cache(); while (n--) owner[n] = 0xFFFF; }
 void spr_begin(void) { nspr = 0; now++; }
 u8 spr_count(void) { return nspr; }
 void spr_end(void) {
@@ -84,6 +86,8 @@ u16 spr_load(u16 f) {
   vdp_dma_vram(v * 32, SPR_TILES + SPR_PARTS[F->p0].t * 8, F->tiles * 16);
   return v;
 }
+/* a frame into VRAM ahead, on a quiet frame (spr_load's hunt for room can cost ~60 lines) */
+void spr_preload(u16 f) { if (!fc_v[f] && spr_load(f)) fc_t[f] = now; }
 /* rot: 16 steps of 22.5 degrees; frames base (0°) and base@1..7 (22.5°..157.5°, 24×24 at -4,-4); half a turn = both mirrors.
    The browser mirrors first and then turns, so a mirrored sprite turns the other way. */
 extern const u16 ROT_BASE[];

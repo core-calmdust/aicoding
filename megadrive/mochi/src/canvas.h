@@ -22,6 +22,8 @@ extern u8 PCL[64];                   /* letter -> pc for the current screen (cv_
 void cv_setup(u8 palmask);           /* build PCL from pal_buf, preferring exact colours in the palettes of palmask */
 void cv_init(Canvas *c, u16 plane, u8 cx, u8 cy, u8 cw, u8 ch, u16 vbase, u32 *ram, u8 pri);
 void cv_clear(Canvas *c);
+void cv_flushb(Canvas *c, u16 *bud);
+void cv_upload(Canvas *c, u16 max);   /* DMA up to max dirty tiles, map untouched */
 void cv_rect(Canvas *c, s16 x, s16 y, s16 w, s16 h, u8 pc);
 void cv_frame(Canvas *c, s16 x, s16 y, s16 w, s16 h, u8 pc);
 void cv_px(Canvas *c, s16 x, s16 y, u8 pc);
