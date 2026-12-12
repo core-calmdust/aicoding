@@ -553,7 +553,7 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
 - 試験：`?mock=1` で localStorage のDBを2つのタブで共有し、3Dのロビーと2Dのページを対戦させる。
 
 ## プライバシーポリシー（2026-12-12 制定、`atlas/privacy.html`）
-- 画面下のクレジット（`p.foot`）の「トップへ · CALMDUST COLLECTION」の後ろにリンク（`#footPriv`、文字は i18n の `privacy`）。幅520px未満は次の行の中央（Praline のロゴと同じ扱い）。
+- 画面下のクレジット（`p.foot`）の二列目（次の行の中央）にリンク（`#footPriv`、文字は i18n の `privacy`。2026-12-12 ユーザー「二列目に」）。PC は「トップへ · CALMDUST COLLECTION · Powered by Praline」の下、スマホはクレジットの行の下で Praline のロゴはその下。
 - 本文は `atlas/privacy.js` に14言語。日本語が原文で、ほかの言語には「翻訳です。日本語版が優先」の注記。言語は `?lang=` → `localStorage 'aicoding-lang'` → ブラウザ。
 - 書いてある内容：端末内の保存（localStorage・IndexedDB・Service Worker のキャッシュ）、Google アカウント連携（Firebase）、オンライン対戦（Firebase・App Check の reCAPTCHA）、結果のシェア（Cloudflare Workers に30日・Turnstile）、Google Fonts、GitHub Pages。アクセス解析・広告はなし。問い合わせは X（@core_tan）。
 - **外部サービスや保存するデータを増やしたら（アクセス解析・広告・新しいオンライン機能など）、privacy.js の全言語と制定日／改定日を直す。**
