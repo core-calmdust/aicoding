@@ -96,8 +96,19 @@ BITBOX で最初の縦画面（TATE 240×320）のゲーム。80〜90年代前�
 - 筐体の色は cabinet3d.js の THEMES.convoy（夕焼けオレンジ×クローム、玉は金）。
 - 筐体画面のデモは `games/convoy/demo.js`（`node tools/bitbox-demo-rec.js convoy` で録る。物理・面・敵を変えたら `--check`）。文字の意匠は demolook.js の convoy（鉄骨の門に掛かった緑の案内標識、PUSH START は黄黒の警告板）。
 
-## 11. 残り
+## 11. TRAINING（チュートリアル）
 
-- TRAINING（チュートリアル）・日本語の物語。
+- モード選択の4つ目 TRAINING（一度も遊んでいない人は最初からここが選ばれている）。TRAINING YARD のまっすぐな道で8レッスン（game.js の TUT、文は i18n の cvTut1〜8、14言語）。
+  1 星を左右4つ取る（←→）・2 全開にしてから落とす（↑↓）・3 A＋急ハンドルで荷台を大きく3回振る（荷台の角度 0.9 を超えて 0.35 まで戻るごとに1回）・4 荷台でバイクを3台倒す・5 BIG SWING（pw 3）で1台・6 ジャックナイフの警告（S.jk>14）から戻す×2・7 B の水でバイクを2台スリップ（WASHOUT）・8 道ばたの HITCH で荷台をつなぐ。
+- レッスン中は無敵（tut.safe）、燃料は減らない、B はすぐたまる。荷台を失っても約1秒で積み直す（8以外）。達成で OK! と80コマ後に次へ。終わると TRAINING CLEAR! → モード選択（NORMAL）、BB セーブの tut.convoy=1。
+- 一言は HUD の下の黒い枠（達成で黄色）。英語など G7 で書ける言語はゲーム画面に、書けない言語は app.js の HTML の枠。日本語は jpfont（下記）で JA.tut に手で書いた行。キーの {J}/{F} は日本語では全角。
+- 検査：/tmp の使い捨てボット（_cv.html でレッスンごとの操作を入れる）で全レッスン通過・約1分。
+
+## 12. 日本語
+
+- 日本語を選んでいるとき、オープニング・エンディング・TRAINING の一言を 16×16 のドット文字で描く（game.js の /* JA */ の中、jpfont.js＝window.ConvoyJP）。1行は全角14字まで、数字は全角。JA の文を変えたら `python3 tools/bitbox-jpfont.py <@fontsource/dotgothic16 の files> convoy` で作り直す。画面の他の文字（STAGE・スコア等）はアーケードの英語のまま。
+
+## 13. 残り
+
 - 手ざわりと難度の調整（試遊の感想を受けて）。
 - 正式公開時：dev 外し・NEW 掲載・トップの説明。
