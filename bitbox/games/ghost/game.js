@@ -963,6 +963,7 @@ const G = {
   drawCart(g) {
     const S = this.S, C = S.C, cx = S.cam.x, cy = S.cam.y, x = C.x - cx, y = C.y - cy;
     if (S.mode === 'dying' && S.why === 'fall' && y > PH + 30) return;
+    if (S.mode === 'continue' || S.mode === 'gameover') return;   // she is in the story under the sign (drawContinue / drawOver)
     if (C.inv > 0 && S.mode === 'play' && (C.inv >> 2) & 1) return;
     const rail = C.rail >= 0 ? this.L.rails[C.rail] : null;
     let ang = rail ? Math.atan(Ph.at(rail, C.x).s) : Math.max(-0.5, Math.min(0.5, Math.atan2(C.vy, C.vx) * 0.6));
@@ -972,8 +973,11 @@ const G = {
     // Stella, then her arm and the flashlight, then the cart in front
     const air = C.rail < 0, blink = blinkAt(S.frame);
     const spr = S.mode === 'dying' ? 'lumi_ouch' : air ? (blink ? 'lumi_jump_blink' : 'lumi_jump') : blink ? 'lumi_blink' : 'lumi';
-    D.spr(spr, -15, -21 - (air ? 1 : 0) + (S.frame >> 3 & 1 && C.rail >= 0 && C.vx > 2 ? 1 : 0));
-    if (S.mode !== 'dying') {
+    // through the station gate she stands up in the cart and cheers (arms up on the beat), the light put away
+    const cheer = S.mode === 'clear' && !S.tut && S.t > 16;
+    if (cheer) D.spr((S.t >> 4) & 1 ? 'lumi_cheer' : 'lumi_full', -15, -29 - ((S.t >> 4) & 1 ? 2 : 0));
+    else D.spr(spr, -15, -21 - (air ? 1 : 0) + (S.frame >> 3 & 1 && C.rail >= 0 && C.vx > 2 ? 1 : 0));
+    if (S.mode !== 'dying' && !cheer) {
       const a = S.aim - ang, sx = 2, sy = -8, ex = sx + Math.cos(a) * 9, ey = sy + Math.sin(a) * 9;
       line(g, sx, sy, ex, ey, 'm', 2); line(g, sx, sy + 1, ex, ey + 1, 'n');
       g.save(); g.translate(ex, ey); g.rotate(a); R(g, -1, -2, 6, 4, '1'); R(g, 0, -1, 4, 2, '8'); R(g, 4, -2, 2, 4, S.lit ? 'l' : '9'); g.restore();
@@ -1254,7 +1258,14 @@ const G = {
       D.text(def.name, sx + (tx + tw2 - sx) / 2, ty + 9, 'r', { a: 'c', sh: false });
       D.rect(sx + 10, ty + 20, tx + tw2 - sx - 20, 1, 'E');
       D.text('MOONLIGHT LAND', sx + (tx + tw2 - sx) / 2, ty + 25, 'F', { a: 'c', sh: false });
-      if (S.bonusRun || again) { const hx = tx + tw2 - 14, hy = ty + 8; K.disc(hx, hy, 3, '1'); }   // punched: already ridden
+      // the conductor (Fuwarin in a peaked cap) swoops in and punches it: the ride is on
+      const hx = tx + tw2 - 14, hy = ty + 8, fresh = !(S.bonusRun || again), pt = 64;
+      if (!fresh || t >= pt) K.disc(hx, hy, 3, '1');
+      if (fresh && t > 46) {
+        const k = K.out(K.k(t, 46, 60)), lv = K.inn(K.k(t, 76, 94)), gx = hx + 14 + (1 - k) * 90 + lv * 80, gy = hy - 12 - (1 - k) * 30 - lv * 40 + (t >= pt && t < pt + 4 ? 4 : 0);
+        this.conductor(gx, gy, t, t >= pt - 2 && t < pt + 4);
+        if (t >= pt && t < pt + 18) { D.text('CLICK!', hx + 40, hy - 8 - ((t - pt) >> 2), 'x', { a: 'c', sh: '1' }); D.rect(hx - 1, hy + 4 + (t - pt) * 1.5, 2, 2, 'D'); }
+      }
     }
     // the line under it
     if (t > 46 && t < 96) {
@@ -1340,12 +1351,91 @@ const G = {
       g.restore();
     }
     if (T.i >= rows.length && t > tEnd + 20 && (t >> 4) & 1) D.text('A  NEXT RIDE', lx, ty + th - 12, 'F', { sh: false });
+    // the conductor floats down the ticket from line to line and punches each one as it is added
+    if (t > 80) {
+      const punch = T.i > 0 && t > 114 && t % 24 < 4 && t - (t % 24) <= 90 + 24 * rows.length, row = punch ? T.i - 1 : Math.min(T.i, rows.length - 1);
+      const tyR = y + row * 12 + 3, k = K.out(K.k(t, 80, 92)), gx = lx - 20 - (1 - k) * 60, gy = tyR - (1 - k) * 40;
+      this.conductor(gx, gy + (punch ? 2 : 0), t, punch, true);
+    }
   },
-  // CONTINUE?: the ticket booth of the park. Its bulb sign asks, the seconds are a ring of ten bulbs round the big number in the
-  // window (one goes dark every second, the next one flickers), and YES / NO are two tickets on the counter; Fuwarin waits
+  // ---- the little story told under the signs (こあ2 2026-12-12「演出をよりリッチに…全てのゲームでそう言う指針に」, bitbox-spec §2):
+  // CONTINUE? — Stella's cart has stalled on the track at the left; every second the booth's ring loses a bulb, one more ghost
+  // drifts out of the dark and the ring of them closes in, her flashlight beam shrinks and stutters, and from 5 the grin of
+  // Mr. Midnight shows in the black above her. GAME OVER picks up the same moment: the ghosts pounce, tip Stella out onto
+  // the gravel and ride off in her cart squealing WHEEE!, the dropped flashlight dies, the dark closes in round her and the
+  // grin laughs; the sign comes down and the chain with CLOSED swings across the track.
+  storyRail(ry, x0, x1) {
+    const g = D.g; R(g, x0, ry, x1 - x0, 1, '7'); R(g, x0, ry + 1, x1 - x0, 1, '8'); for (let x = x0 - (x0 % 8); x < x1; x += 8) R(g, x, ry + 2, 2, 3, 'e'); R(g, x0, ry + 5, x1 - x0, 1, '2');
+  },
+  // Fuwarin as the ride's conductor: a peaked red cap with a gold band, a ticket punch in hand (shut on `punch`)
+  conductor(x, y, t, punch, right) {
+    const g = D.g; x = Math.round(x); y = Math.round(y); const m = right ? -1 : 1, X = (dx, w) => right ? x - dx - w : x + dx;
+    this.ghostAt(x, y, t, 3, { flip: !right });
+    const by = y - 8 + Math.round(Math.sin(t / 9 + 5.1) * 2);
+    R(g, x - 5, by - 4, 10, 4, '1'); R(g, x - 4, by - 3, 8, 3, 'q'); R(g, x - 4, by - 1, 8, 1, 'm'); R(g, X(-7, 8), by, 8, 2, '1'); D.px(x - m, by - 2, 'D');
+    R(g, X(-13, 6), y + 1, 6, 3, '1'); R(g, X(-12, 4), y + 2, 4, 1, '9'); R(g, X(-15, 4), y + (punch ? 3 : 0), 4, 2, '1'); R(g, X(-14, 2), y + (punch ? 3 : 0), 2, 1, 'E');
+  },
+  // a beam of light from (ox, oy) at angle a, length len, half-angle h, in dither (palette only)
+  storyBeam(ox, oy, a, len, h, lv) {
+    const g = D.g, K = BBCard; g.save(); g.beginPath(); g.moveTo(ox, oy);
+    for (let k = -6; k <= 6; k++) { const q = a + h * k / 6; g.lineTo(ox + Math.cos(q) * len, oy + Math.sin(q) * len); }
+    g.closePath(); g.clip(); K.dith(ox - len, oy - len, len * 2, len * 2, 'l', lv); K.dith(ox - len, oy - len, len * 2, len * 2, '7', lv >> 2, 1); g.restore();
+  },
+  // Stella in her stalled cart at (x, rail ry); aim, beam length (0 = off)
+  storyCart(x, ry, t, o) {
+    const g = D.g; x = Math.round(x);
+    if (o.beam > 0) this.storyBeam(x + 9, ry - 21, o.aim, o.beam, 0.32, o.lv || 7);
+    D.spr(o.spr || 'lumi', x - 15, ry - 28);
+    if (o.light !== false) {
+      const a = o.aim, sx = x + 2, sy = ry - 15, ex = sx + Math.cos(a) * 9, ey = sy + Math.sin(a) * 9;
+      line(g, sx, sy, ex, ey, 'm', 2); line(g, sx, sy + 1, ex, ey + 1, 'n');
+      g.save(); g.translate(ex, ey); g.rotate(a); R(g, -1, -2, 6, 4, '1'); R(g, 0, -1, 4, 2, '8'); R(g, 4, -2, 2, 4, o.beam > 0 ? 'l' : '9'); g.restore();
+    }
+    D.spr(o.roll ? ((t >> 2) & 1 ? 'cart1' : 'cart0') : 'cart0', x - 16, ry - 14);
+  },
+  // where the nine ghosts of the crowd float round a cart at (x, ry): spread over the dark above it, tighter as k → 1
+  crowdAt(i, x, ry, k) {
+    const a = -Math.PI + 0.25 + i * (Math.PI - 0.5) / 8, r = (36 + (i % 2) * 12) * (1 - 0.35 * k);
+    return [x + Math.cos(a) * r * 1.25, ry - 22 + Math.sin(a) * r * 0.95];
+  },
+  ghostAt(x, y, t, i, o) {
+    o = o || {}; const fr = ((t + i * 5) >> 4) & 1;
+    D.spr(o.lit ? 'sheet_lit' : fr ? 'sheet1' : 'sheet0', Math.round(x) - 8, Math.round(y) - 8 + Math.round(Math.sin(t / 9 + i * 1.7) * 2), { flip: !!o.flip });
+  },
+  // the grin of Mr. Midnight in the dark: the brim of his hat, two eyes, a fanged smile; lv 0..16 how far out of the dark
+  midnightGrin(x, y, lv, t) {
+    if (lv <= 0) return; const g = D.g, K = BBCard;
+    // first only the eyes open in the black; then the hat and the grin come out of it
+    const gl = lv < 8 ? 'n' : (t >> 3) & 1 ? 'l' : 'm';
+    if (lv < 8) { if ((t >> 2) % 9 === 0) return; poly(g, [[x - 12, y - 3], [x - 3, y], [x - 4, y + 3], [x - 11, y]], gl); poly(g, [[x + 12, y - 3], [x + 3, y], [x + 4, y + 3], [x + 11, y]], gl); return; }
+    R(g, x - 10, y - 21, 21, 13, '1'); R(g, x - 9, y - 20, 19, 12, '2'); R(g, x - 9, y - 12, 19, 3, 'v'); R(g, x - 18, y - 10, 37, 4, '1'); R(g, x - 17, y - 9, 35, 2, '2'); R(g, x - 8, y - 19, 2, 9, '3');
+    poly(g, [[x - 12, y - 3], [x - 3, y], [x - 4, y + 3], [x - 11, y]], gl); poly(g, [[x + 12, y - 3], [x + 3, y], [x + 4, y + 3], [x + 11, y]], gl);
+    R(g, x - 7, y, 2, 1, '1'); R(g, x + 6, y, 2, 1, '1');
+    for (let dx = -11; dx <= 11; dx++) { const k = 1 - (dx / 12) ** 2, tp = y + 7 + Math.round(1.5 * k), b = y + 7 + Math.round(6 * k); R(g, x + dx, tp, 1, Math.max(1, b - tp + 1), '1'); if (b - tp >= 2 && (dx + 12) % 3 !== 0) R(g, x + dx, tp, 1, (dx + 12) % 3 === 1 ? 2 : 1, '7'); }
+  },
+  // CONTINUE?: the ticket booth of the park (moved right of centre: Stella's stalled cart and the closing ring of ghosts are at
+  // the left). Its bulb sign asks, the seconds are a ring of ten bulbs round the big number in the window (one goes dark every
+  // second, the next one flickers), and YES / NO are two tickets on the counter
   drawContinue() {
     const S = this.S, t = S.t, K = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0, g = D.g;
     K.dim(SW, SH, '1', Math.min(12, t), PY, PY + PH);
+    // the story at the left
+    const ry = 206, cx0 = 58, k = 1 - n / 9;
+    this.storyRail(ry, 0, SW);
+    this.midnightGrin(46, 74, n <= 5 ? Math.min(16, (t - (4 - Math.min(4, n)) * 60 - 240) / 3 + 4 * (5 - n)) : 0, t);
+    if (n <= 5 && (t >> 5) & 1 && n > 0) D.text('HEH HEH', 46, 46, 'v', { a: 'c', sh: '1' });
+    // the beam sweeps nervously from ghost to ghost, shorter and shakier as the bulbs go out
+    const aim = -0.7 + Math.sin(t / 23) * 0.45 + Math.sin(t / 7) * (0.05 + k * 0.12), flick = n <= 3 && ((t * 7) % 13 < 3 + (3 - n) * 2);
+    const beam = n === 0 || flick ? 0 : 22 + n * 5;
+    this.storyCart(cx0, ry, t, { aim, beam, lv: 4 + Math.round(n / 2), spr: n <= 3 ? 'lumi_ouch' : blinkAt(t) ? 'lumi_blink' : 'lumi' });
+    if (n <= 5 && (t >> 4) & 1) { R(g, cx0 - 12, ry - 33 + ((t >> 2) & 3), 2, 3, 'C'); D.px(cx0 - 12, ry - 34 + ((t >> 2) & 3), '7'); }
+    for (let i = 0; i < 9; i++) {
+      const at = 24 + i * 60, a = K.out(K.k(t, at, at + 50)); if (a <= 0) continue;
+      const [hx, hy] = this.crowdAt(i, cx0, ry, k), sx = i & 1 ? 150 : -24, sy = 40 + (i * 37) % 80;
+      const x = sx + (hx - sx) * a, y = sy + (hy - sy) * a, lit = beam > 0 && Math.abs(Math.atan2(y - (ry - 21), x - cx0 - 9) - aim) < 0.3 && Math.hypot(x - cx0, y - ry) < beam + 12;
+      this.ghostAt(x, y, t, i, { flip: x > cx0, lit });
+    }
+    g.save(); g.translate(48, 0);
     const up = K.out(K.k(t, 0, 16)), by = Math.round(58 + (1 - up) * 170), bx = 92, bw = 136;
     // the booth: a striped awning, a wooden body, the window
     D.rect(bx + 6, by + 4, bw - 12, 108, 'e'); D.rect(bx + 6, by + 4, 2, 108, 'd'); D.rect(bx + bw - 8, by + 4, 2, 108, 'f');
@@ -1372,35 +1462,78 @@ const G = {
       D.px(tx + 7, ty + 7, on ? 'q' : '9'); D.px(tx + 7, ty + 11, on ? 'q' : '9'); D.px(tx + 7, ty + 15, on ? 'q' : '9');
       if (on && (t >> 3) & 1) D.text('>', tx - 10, ty + 8, 'm');
     });
-    // the sign on top
     this.bulbSign('CONTINUE?', by - 46, t, { s: 2, padX: 28, chains: true });
-    // Fuwarin, peeking round the booth
-    D.spr((t >> 4) & 1 ? 'sheet1' : 'sheet0', bx + bw - 2 + Math.round(Math.sin(t / 20) * 2), by + 40 + Math.round(Math.sin(t / 9) * 3), { flip: true });
+    g.restore();
   },
-  // GAME OVER: the sign comes down with its bulbs still flickering and dies letter by letter; a chain with a CLOSED plate
-  // swings across the track and Fuwarin floats past, laughing
+  // GAME OVER: the ghosts that closed in during CONTINUE? pounce. Stella is tipped out of her cart and lands on the gravel, her
+  // flashlight skids off and stutters, and the ghosts pile into the cart and ride away squealing — they only ever wanted a
+  // ride. The sign comes down and dies letter by letter, the dark closes round Stella, Mr. Midnight's grin laughs over her,
+  // and a chain with a CLOSED plate swings across the track
   drawOver() {
-    const S = this.S, t = S.t, K = BBCard;
+    const S = this.S, t = S.t, K = BBCard, g = D.g, ry = 204, cx0 = 58;
     K.dim(SW, SH, '1', Math.min(11, t / 2), PY, PY + PH);
-    const drop = K.bounce(K.k(t, 6, 34)), sy = Math.round(70 - (1 - drop) * 120);
-    const r = K.rnd(17), deadAt = [...'GAME OVER'].map(() => 70 + (r() * 90 | 0));
-    this.bulbSign('GAME OVER', sy, t, { s: 3, padX: 34, lit: { s: 3, bulb: 2.8, fill: ['p'], hi: 's', ol: 'r' }, hot: { s: 3, bulb: 2.8, fill: ['D'], ol: 'p' },
-      dead: i => t > deadAt[i] + 30 ? (i % 4 === 1) : t > deadAt[i] ? ((t >> 1) + i) % 5 < 2 : false, bulbOff: k => t > 60 && (k * 7) % 11 < Math.min(8, (t - 60) / 20) });
+    this.storyRail(ry, 0, SW);
+    // the cart: stands while the ghosts pile in, then rolls off to the right, faster and faster
+    const go = Math.max(0, t - 46), cartX = cx0 + go * go * 0.028 + go * 0.3;
+    // the flashlight: knocked out of her hand at 24, skids along the gravel, lies there with its beam stuttering, then dies
+    const fk = K.k(t, 24, 44), fx = cx0 + 4 - 34 * K.out(fk), fy = ry - 18 + 15 * fk * fk - Math.sin(fk * Math.PI) * 10;
+    // the dark closes round Stella (a hole in a dither, shrinking)
+    const tossed = t >= 24, sk = K.k(t, 24, 46), sx = cx0 - 2 - 40 * sk, sy = ry - 26 - Math.sin(sk * Math.PI) * 30 + (sk >= 1 ? 0 : 0);
+    if (tossed && fk >= 1) { const on = t < 190 && !((t * 5) % 11 < (t > 140 ? 6 : 2)); if (on) this.storyBeam(fx + 3, fy + 1, 0.06, 26 + Math.max(0, 140 - t) * 0.2, 0.22, 6); }
+    // Stella: in the cart until 24, then tumbling through the air, then sat on the gravel, then up and peering after the cart
+    if (!tossed) this.storyCart(cx0, ry, t, { aim: -0.5 - K.k(t, 0, 20) * 0.3, beam: t < 14 && (t & 2) ? 20 : 0, spr: 'lumi_ouch' });
+    else {
+      D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', Math.round(cartX) - 16, ry - 14);
+      if (sk < 1) { g.save(); g.translate(Math.round(sx), Math.round(sy)); g.rotate(-sk * 5.6); D.spr('lumi_ouch', -10, -13); g.restore(); }
+      else {
+        const sit = t < 110, sprN = sit ? 'lumi_ouch' : blinkAt(t) ? 'lumi_blink' : 'lumi';
+        D.spr(sprN, Math.round(sx) - 10, ry - 18 + (sit ? 0 : -2), { flip: false });
+        if (!sit) { R(g, Math.round(sx) - 6, ry - 2, 4, 2, 'q'); R(g, Math.round(sx) + 3, ry - 2, 4, 2, 'q'); }
+        if (t > 46 && t < 70) for (let i = 0; i < 3; i++) { const a = t / 6 + i * 2.1; D.text('★', Math.round(sx) + Math.cos(a) * 10, ry - 30 + Math.sin(a) * 3, 'm', { sh: false }); }
+        if (t > 120) { const k2 = ((t - 120) >> 4) & 1; R(g, Math.round(sx) + 8, ry - 22 + k2, 2, 3, 'C'); }
+      }
+      if (fk < 1) { g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(fk * 9); R(g, -3, -2, 7, 4, '1'); R(g, -2, -1, 5, 2, '8'); R(g, 3, -2, 1, 4, 'l'); g.restore(); }
+      else { R(g, fx - 3, fy - 1, 7, 4, '1'); R(g, fx - 2, fy, 5, 2, '8'); R(g, fx + 3, fy - 1, 1, 4, t < 190 ? 'l' : '9'); }
+    }
+    // the ghosts: in from their ring, a pounce onto the cart, then three ride in it and the rest hang on behind, waving
+    for (let i = 0; i < 9; i++) {
+      const [hx, hy] = this.crowdAt(i, cx0, ry, 1), pk = K.inn(K.k(t, 4 + (i % 3) * 3, 22 + (i % 3) * 3));
+      const seat = i < 3, px = seat ? -9 + i * 9 : -18 - (i - 3) * 13, py = seat ? -20 : -14 - ((i * 5) % 3) * 6 - Math.round(Math.sin(t / 5 + i) * 2);
+      let x, y;
+      if (t < 30) { x = hx + (cx0 + px * 0.6 - hx) * pk; y = hy + (ry - 22 - hy) * pk; }
+      else { const k2 = K.out(K.k(t, 30, 46)); x = cx0 + px * 0.6 + (cartX + px - cx0 - px * 0.6) * k2; y = ry - 22 + (ry + py - ry + 22) * k2; }
+      if (x < -20 || x > SW + 20) continue;
+      this.ghostAt(x, y, t, i, { flip: false });
+    }
+    if (tossed && cartX < SW + 10) { const ty = ry - 44 - ((t >> 2) & 1); if (t < 60) D.text('BOO!', cx0, ry - 50, 'x', { a: 'c', sh: '1' }); else D.text('WHEEE!', Math.min(SW - 30, cartX), ty, 'x', { a: 'c', sh: '1' }); }
+    // the dark, closing round Stella once the cart has gone
+    if (t > 120) {
+      const r = Math.max(30, 200 - (t - 120) * 1.6), lv = Math.min(12, (t - 120) / 6), cxh = Math.round(sx + 6), cyh = ry - 14;
+      g.save(); g.beginPath(); g.rect(0, PY, SW, PH); g.arc(cxh, cyh, r, 0, Math.PI * 2, true); g.clip('evenodd'); K.dith(0, PY, SW, PH, '0', lv); g.restore();
+      this.midnightGrin(cxh + 30, cyh - 56, Math.min(16, (t - 170) / 2), t);
+      if (t > 190 && (t >> 4) & 1) D.text('HA HA HA!', cxh + 30, cyh - 88, 'v', { a: 'c', sh: '1' });
+    }
+    // the sign
+    const drop = K.bounce(K.k(t, 50, 78)), sgy = Math.round(56 - (1 - drop) * 120);
+    const rr = K.rnd(17), deadAt = [...'GAME OVER'].map(() => 120 + (rr() * 90 | 0));
+    if (t > 50) this.bulbSign('GAME OVER', sgy, t, { s: 3, padX: 34, lit: { s: 3, bulb: 2.8, fill: ['p'], hi: 's', ol: 'r' }, hot: { s: 3, bulb: 2.8, fill: ['D'], ol: 'p' },
+      dead: i => t > deadAt[i] + 30 ? (i % 4 === 1) : t > deadAt[i] ? ((t >> 1) + i) % 5 < 2 : false, bulbOff: k => t > 110 && (k * 7) % 11 < Math.min(8, (t - 110) / 20) });
     // the chain across the track
-    if (t > 30) {
-      const k = K.out(K.k(t, 30, 50)), sw = K.swing(t - 30, 50, 50) * 5, y0 = 160, x0 = -10, x1 = Math.round(-10 + 340 * k);
+    if (t > 150) {
+      const k = K.out(K.k(t, 150, 170)), sw = K.swing(t - 150, 50, 50) * 5, y0 = 152, x0 = -10, x1 = Math.round(-10 + 340 * k);
       for (let x = x0; x < x1; x += 4) { const u = (x - x0) / 340, y = y0 + Math.round(Math.sin(u * Math.PI) * (16 + sw)); D.rect(x, y - 1, 3, 3, '8'); D.px(x + 1, y, '1'); }
       if (k >= 1) {
-        const py = y0 + 16 + Math.round(sw), a = K.swing(t - 50, 46, 60) * 0.25, g = D.g;
-        g.save(); g.translate(160, py); g.rotate(a);
+        const py = y0 + 16 + Math.round(sw), a = K.swing(t - 170, 46, 60) * 0.25;
+        g.save(); g.translate(180, py); g.rotate(a);
         D.rect(-1, 0, 3, 6, '8'); D.rect(-34, 6, 68, 18, '1'); D.rect(-33, 5, 68, 18, 'q'); D.frame(-31, 7, 64, 14, 'D'); D.text('CLOSED', 1, 10, 'D', { a: 'c', sh: false });
         g.restore();
       }
     }
-    if (t > 80) { const x = 340 - ((t - 80) * 1.3) % 400; const gy = 138 + Math.round(Math.sin(t / 10) * 6); D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', x, gy); if ((t >> 4) & 1) D.text('HEE HEE', x + 8, gy - 12, 'x', { a: 'c', sh: '1' }); }
-    if (S.score > 0 && t > 50) D.text('SCORE ' + D.num(S.score), 160, 206, '7', { a: 'c', sh: '1' });
+    if (S.score > 0 && t > 70) D.text('SCORE ' + D.num(S.score), 200, 214, '7', { a: 'c', sh: '1' });
   },
-  // THE END: fireworks over the wheel, the sign in full chase, Stella cheering in her cart, and the score on a ticket
+  // THE END: the lights of Moonlight Land come back on, lamp by lamp along the track; fireworks over the wheel; the sign in
+  // full chase; Stella cheering in the front cart, and behind her the ghosts riding a train of carts of their own — all they
+  // ever wanted was a ride; the score on a ticket
   drawTheEnd() {
     const S = this.S, g = D.g, t = S.t, K = BBCard; D.clear('0');
     const B = this.bg('midway'); g.drawImage(B.sky, 0, -40); this.drawFerris(g, 160, 100);
@@ -1411,11 +1544,24 @@ const G = {
       for (let a = 0; a < 20; a++) { const an = a * Math.PI / 10, d = rad; D.rect(x + Math.cos(an) * d, y + Math.sin(an) * d + k * k * 10, 2, 2, k < 0.5 ? c : (a & 1 ? c : '9')); D.px(x + Math.cos(an) * d * 0.78, y + Math.sin(an) * d * 0.78 + k * k * 8, k < 0.4 ? 'D' : c); if (k < 0.5) D.px(x + Math.cos(an) * d * 0.5, y + Math.sin(an) * d * 0.5 + k * 4, 'D'); }
       if (k < 0.15) K.disc(x, y, 3 - k * 18, 'D');
     }
+    // the lamps along the track, switching on one after another (a pop of light as each comes on)
+    for (let i = 0; i < 6; i++) {
+      const lx = 26 + i * 54, on = t > 24 + i * 14, k = K.k(t, 24 + i * 14, 34 + i * 14);
+      R(g, lx, 140, 2, 40, '8'); R(g, lx - 3, 138, 8, 3, '9'); R(g, lx + 2, 140, 1, 40, '1');
+      if (on) { g.save(); g.beginPath(); g.ellipse(lx + 1, 150, 15, 30, 0, 0, Math.PI * 2); g.clip(); K.dith(lx - 14, 120, 30, 60, 'l', k < 1 ? 8 - k * 4 : 3 + ((t >> 3) + i) % 2); g.restore(); K.disc(lx + 1, 134, 4, 'n'); K.disc(lx + 1, 134, 3, 'l'); D.px(lx, 133, 'D'); if (k < 1) K.ring(lx + 1, 134, 6 + k * 8, 'm'); }
+      else { K.disc(lx + 1, 134, 3, '9'); }
+    }
     this.bulbSign('THE END', 26, t, { s: 4, on0: 10, padX: 36, chains: false });
     for (let x = 0; x < SW; x++) { const y = 180; R(g, x, y - 1, 1, 1, '7'); R(g, x, y, 1, 1, '8'); if (x % 8 < 2) R(g, x, y + 1, 1, 3, 'e'); }
-    const kx = Math.min(146, -40 + t * 1.6);
-    g.save(); g.translate(kx + 16, 173); D.spr((t >> 4) & 1 ? 'lumi_cheer' : 'lumi', -15, -21); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
-    for (let i = 0; i < 4; i++) D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', 30 + i * 78 + Math.sin(t / 14 + i) * 6, 130 + Math.sin(t / 11 + i * 2) * 5, { flip: i & 1 });
+    // the train: Stella's cart in front, three ghost carts coupled behind, each with a passenger waving
+    const kx = Math.min(196, -40 + t * 1.6);
+    for (let c = 3; c >= 1; c--) {
+      const x = kx - c * 40; if (x < -40) continue;
+      R(g, x + 16, 170, 8, 2, '9');
+      for (let p = 0; p < 2; p++) this.ghostAt(x - 6 + p * 12, 160 - ((t + c * 7 + p * 9) >> 4 & 1) * 2, t, c * 2 + p, { flip: false });
+      D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', Math.round(x) - 16, 166, { tint: { q: '5', p: '6', r: '4', m: '7' } });
+    }
+    g.save(); g.translate(kx + 16, 173); D.spr((t >> 4) & 1 ? 'lumi_cheer' : 'lumi_full', -15, -29); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
     if (t > 60) {
       const k = K.back(K.k(t, 60, 76)), tx = Math.round(62 + (1 - k) * 260), ty = 194;
       this.ticketCard(tx, ty, 196, 30, 48, { bg: '0' });
