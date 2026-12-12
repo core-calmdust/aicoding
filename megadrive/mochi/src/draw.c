@@ -177,7 +177,7 @@ static void par_step(void) {
 #ifdef PARTEST
   par_acc += d * 4;   /* test builds: a fast strip to see the columns come in */
 #else
-  par_acc += d >> 3;
+  par_acc += d >> 5;   /* 1/32 of the run: just a touch (こあ 2026-12-12: 1/8 felt off) */
 #endif
   o = par_acc >> 8; oc = (s16)(o >> 3);
   while (par_wlo > oc) { par_wlo--; par_col(par_wlo); if (par_whi - par_wlo > 63) par_whi--; }
@@ -186,9 +186,9 @@ static void par_step(void) {
   { s16 dd = (s16)o - par_olast; par_olast = (s16)o;
     par_bw += dd; while (par_bw >= 320) par_bw -= 320; while (par_bw < 0) par_bw += 320;
     par_mw += dd * 2; while (par_mw >= 320) par_mw -= 320; while (par_mw < 0) par_mw += 320; }
-  /* up and down: ±6 px over the screen's height, eased a pixel every other frame (in 1/8 px) */
-  ty = (s16)(((s16)(S.P.y >> 8) - 112) * 7 >> 4);   /* -49..49 eighths */
-  if (par_oy8 < ty - 3) par_oy8 += 4; else if (par_oy8 > ty + 3) par_oy8 -= 4;
+  /* up and down: ±2 px over the screen's height, eased a pixel every eighth frame (in 1/8 px) */
+  ty = (s16)(((s16)(S.P.y >> 8) - 112) * 9 >> 6);   /* -15..15 eighths */
+  if (par_oy8 < ty - 1) par_oy8++; else if (par_oy8 > ty + 1) par_oy8--;
 }
 static void hud_reset(void);
 static u16 mkey = 0xFFFF;   /* what the meter tiles in VRAM show (draw_player) */
