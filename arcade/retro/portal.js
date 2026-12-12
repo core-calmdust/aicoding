@@ -82,6 +82,7 @@ function boxHTML(g, k, cls = '') {
 // The marks are ours (the BITBOX oval), never a maker's.
 function cardBoxHTML(g, S, w, h, d, u, cls) {
   const t = esc(titleOf(g)), logo = logoOf(g), bc = g.box.color || S.color;
+  const lum = ((n) => (0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255)(parseInt(bc.slice(1), 16)), lt = lum > 0.6 ? ' lt' : '';   // a white board (こあ 2026-12-12「白箱でもいいかも」) takes dark ink
   const mark = `<span class="cb-mk">${CUBE}<b>BITBOX</b></span>`;
   const front = `<div class="cb-art"><img src="${g.box.wide}" alt="" draggable="false" decoding="async"></div>
     <div class="cb-band"><img class="cb-ttl" src="${logo}" alt="${t}" draggable="false" decoding="async">${mark}</div><i class="tx"></i><i class="gl"></i>`;
@@ -90,10 +91,11 @@ function cardBoxHTML(g, S, w, h, d, u, cls) {
     <div class="cb-sh"><img src="${shot}" alt="" draggable="false" loading="lazy"></div>
     <p class="cb-d">${esc(T('d_' + g.series))}</p>
     <div class="cb-nt"><span>${g.players}P</span><span>${g.mbit} Mbit</span><span>${esc(T('g_' + g.genre))}</span><span>${S.bits}-BIT</span></div>
+    <div class="cb-cn"><b>${esc(T('cnT'))}</b><p>${esc(T('cn1'))}</p><p>${esc(T('cn2'))}</p></div>
     <div class="cb-bar"><i></i><span>${esc(g.code)}</span></div><span class="cb-co">${CUBE}BITBOX · © 2026 CALMDUST</span><i class="tx"></i></div>`;
   const side = `<span class="cb-sc">${esc(g.code)}</span><img src="${logo}" alt="" draggable="false" decoding="async"><span class="cb-sb">${S.bits}-BIT</span><i class="tx"></i>`;
   const end = `<span class="cb-ec">${CUBE}</span><i class="tx"></i>`;
-  return `<div class="bx cbx s-${g.sys} ${cls}" style="--w:${w.toFixed(1)}px;--h:${h.toFixed(1)}px;--d:${d.toFixed(1)}px;--u:${u.toFixed(2)}px;--sc:${S.color};--bc:${bc}">
+  return `<div class="bx cbx${lt} s-${g.sys} ${cls}" style="--w:${w.toFixed(1)}px;--h:${h.toFixed(1)}px;--d:${d.toFixed(1)}px;--u:${u.toFixed(2)}px;--sc:${S.color};--bc:${bc}">
     <div class="fc fr">${front}</div><div class="fc bk">${back}</div><div class="fc lf">${end}</div>
     <div class="fc rt">${end}</div><div class="fc tp">${side}</div><div class="fc bt">${side}</div></div>`;
 }
