@@ -323,7 +323,7 @@ function marquee(g, w, h) {
   const v = g.createLinearGradient(0, 0, w, 0); v.addColorStop(0, 'rgba(0,0,0,.35)'); v.addColorStop(0.12, 'rgba(0,0,0,0)'); v.addColorStop(0.88, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
 }
 // the side of the cabinet (canvas has the cabinet's front on the right)
-function side(g, w, h) {
+function side(g, w, h, s, safe) {
   // a pop-art comic page (こあ 2026-12-11「アート性の高い側面」): a red sunburst, a giant can blowing its top, Pip riding
   // the geyser, POP! and FIZZ! bursts, then a comic-panel cut down to the grey town getting its colour back, the
   // Flatbots fizzed into balloons, and a sea of soda at the foot
@@ -357,7 +357,7 @@ function side(g, w, h) {
   K.vgrad(g, 0, cut - h * 0.05, w, h - cut + h * 0.05, [[0, '#1d1258'], [0.6, '#2a1768'], [1, '#08283c']]);
   { const r = K.rnd(19); let x = -10; const base = h * 0.72; while (x < w) { const bw = w * (0.08 + r() * 0.1), bh = h * (0.03 + r() * 0.07), col = x < w * 0.45 ? '#5a5870' : ['#ff6a5a', '#ffc93a', '#45d6a0', '#7ee8ff'][Math.floor(r() * 4)];
       g.fillStyle = col; g.fillRect(x, base - bh, bw, bh); g.fillStyle = x < w * 0.45 ? '#7a7890' : 'rgba(255,255,255,.75)'; for (let yy = base - bh + 6; yy < base - 6; yy += 10) for (let xx = x + 4; xx < x + bw - 5; xx += 8) if (r() < 0.4) g.fillRect(xx, yy, 3, 4); x += bw + 1; } }
-  const sz = logo(g, w * 0.5, h * 0.64, w * 0.9, w * 0.2); void sz;
+  { const F = K.fit(safe, w, h * 0.64 - w * 0.2, h * 0.64 + w * 0.14); logo(g, F.cx, h * 0.64, Math.min(w * 0.9, F.w), w * 0.2); }   // inside what the cabinet shows (BBArt.fit)
   // the Flatbots, fizzed up into balloons, drifting away on their strings
   const flo = (k, x, y, s, rot) => { g.save(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + s * 0.45); g.quadraticCurveTo(x + s * 0.2, y + s * 0.8, x - s * 0.05, y + s * 1.1); g.stroke(); g.restore(); pic(g, k, x, y, s, { rot }); };
   flo('balloon', w * 0.22, h * 0.79, w * 0.26, -0.15); flo('balloon', w * 0.8, h * 0.77, w * 0.2, 0.2);
