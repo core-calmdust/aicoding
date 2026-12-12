@@ -1,0 +1,109 @@
+<!doctype html><meta charset="utf-8"><title>BITBOX CONSOLE box art</title>
+<!-- BITBOX CONSOLE — the package art of the console editions (arcade/retro/images/box/). Painted from the arcade
+     cabinet's own illustrations (bitbox/games/<id>/cab/art.js) into a box-front poster, one per console, with room at the
+     top for the logo, which is drawn on its own (one per script: ja / latin) so the page can lay it over any language.
+     Run: node tools/retro-boxart.js  (writes the webp files). Preview: open this page (?only=pettantan-fc). -->
+<body style="margin:0;background:#222;color:#fff;font:12px sans-serif">
+<script src="../bitbox/games/mochi/cab/art.js"></script>
+<script src="../bitbox/js/sideart.js"></script>
+<script src="../bitbox/games/mochi/cab/cabinet.js"></script>
+<script>
+'use strict';
+const K = window.BBArt;
+const OUT = {};   // name → canvas
+function mk(name, w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.title = name; c.style.cssText = 'margin:4px;vertical-align:top;width:' + Math.round(w / 3) + 'px;background:repeating-conic-gradient(#444 0 25%,#333 0 50%) 0 0/16px 16px'; f(c.getContext('2d'), w, h); document.body.appendChild(c); OUT[name] = c; }
+
+/* ---------------- ぺったんたん！ ---------------- */
+const M = window.MOCHI_CAB, I = M.img;
+function pic(g, k, cx, cy, h, o = {}) {
+  const i = I[k]; if (!i) return 0; const w = h * i.width / i.height;
+  g.save(); g.translate(cx, cy); if (o.rot) g.rotate(o.rot); if (o.flip) g.scale(-1, 1); if (o.alpha != null) g.globalAlpha = o.alpha;
+  if (o.shadow) { g.shadowColor = o.shadow; g.shadowBlur = h * 0.08; g.shadowOffsetY = h * 0.03; }
+  g.drawImage(i, -w / 2, -h / 2, w, h); g.restore(); return w;
+}
+function moon(g, cx, cy, r, warm) {
+  K.glow(g, cx, cy, r * 2.2, warm ? 'rgba(255,190,120,.55)' : 'rgba(255,228,160,.5)', 0.9);
+  const gr = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+  gr.addColorStop(0, '#fffbe8'); gr.addColorStop(1, warm ? '#f6c98a' : '#f3dca0'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  g.fillStyle = warm ? 'rgba(220,160,100,.4)' : 'rgba(214,186,120,.45)';
+  for (const [a, b, c] of [[-0.3, -0.2, 0.18], [0.25, 0.1, 0.12], [-0.05, 0.38, 0.1], [0.35, -0.35, 0.07]]) { g.beginPath(); g.arc(cx + a * r, cy + b * r, c * r, 0, 7); g.fill(); }
+}
+function fibres(g, w, h, seed) { const r = K.rnd(seed); g.save(); g.strokeStyle = 'rgba(255,240,210,.035)'; for (let i = 0; i < 220; i++) { const x = r() * w, y = r() * h, l = 20 + r() * 60; g.lineWidth = 0.6 + r(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.5, y + (r() - 0.5) * 12, x + l, y + (r() - 0.5) * 8); g.stroke(); } g.restore(); }
+function dangoRain(g, w, h, y0, y1, seed, n) {
+  const r = K.rnd(seed), ks = ['dango', 'dango', 'kaki', 'momo', 'sakura', 'dango', 'taiyaki', 'dango', 'dango'];
+  for (let i = 0; i < n; i++) { const k = ks[i % ks.length], x = w * (0.06 + r() * 0.88), y = y0 + (y1 - y0) * r(), s = w * (0.05 + r() * 0.045);
+    g.save(); g.strokeStyle = 'rgba(255,240,200,.32)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - s * 0.9, y - s * 1.8); g.lineTo(x, y); g.stroke(); g.restore();
+    pic(g, k, x, y, s, { rot: (r() - 0.5) * 1.2 }); }
+}
+// Famicom-side box: a bold poster — sunburst behind the moon, Tsukimi leaping out at you, the tengu, yokai at the foot.
+function mochiFC(g, w, h) {
+  K.vgrad(g, 0, 0, w, h, [[0, '#120a3c'], [0.35, '#2a1474'], [0.62, '#5a1f86'], [0.8, '#a23a7a'], [1, '#e2625a']]);
+  fibres(g, w, h, 3);
+  K.rays(g, w * 0.5, h * 0.52, 28, h * 1.2, '#ffe3a0', 0.07, 0.05);
+  K.stars(g, 0, 0, w, h * 0.5, 120, 9, '#fff6d8');
+  moon(g, w * 0.5, h * 0.5, w * 0.36);
+  K.tint(g, I.king, w * 0.53, h * 0.53, w * 0.5, 'rgba(120,70,110,.38)');
+  const gold = ['#fff0b8', '#e6b34e', '#c88a2a'], ink = '#6e3f10';
+  K.cloud(g, -w * 0.12, h * 0.64, w * 0.62, h * 0.05, gold, ink, 4); K.cloud(g, w * 0.55, h * 0.6, w * 0.6, h * 0.04, gold, ink, 6);
+  dangoRain(g, w, h, h * 0.3, h * 0.62, 21, 9);
+  // far bamboo silhouettes
+  { const r = K.rnd(41); g.save(); g.fillStyle = 'rgba(30,8,60,.7)'; for (let i = 0; i < 7; i++) { const left = i < 4, x = left ? w * (0.0 + i * 0.05) : w * (0.72 + (i - 4) * 0.09), bw = w * (0.022 + r() * 0.01), top = h * (0.5 + r() * 0.1); g.fillRect(x, top, bw, h); for (let y = top + h * 0.03; y < h; y += h * 0.04) g.fillRect(x - bw * 0.2, y, bw * 1.4, bw * 0.25); } g.restore(); }
+  // the tengu up top right, riding a cloud
+  K.cloud(g, w * 0.58, h * 0.5, w * 0.46, h * 0.045, gold, ink, 8);
+  pic(g, 'tengu', w * 0.82, h * 0.455, w * 0.32, { rot: 0.08, shadow: 'rgba(20,0,40,.5)' });
+  // ground: the yokai rising in the lower band
+  K.glow(g, w * 0.5, h * 0.95, w * 0.7, 'rgba(255,120,120,.35)', 0.7);
+  pic(g, 'oni', w * 0.2, h * 0.85, w * 0.42, { shadow: 'rgba(30,0,30,.6)' });
+  pic(g, 'kasa', w * 0.86, h * 0.8, w * 0.2, { rot: 0.18, shadow: 'rgba(30,0,30,.5)' });
+  pic(g, 'tanuki', w * 0.72, h * 0.93, w * 0.2, { rot: -0.08 });
+  K.glow(g, w * 0.42, h * 0.95, w * 0.14, 'rgba(120,220,255,.6)'); pic(g, 'wisp', w * 0.42, h * 0.95, w * 0.12);
+  // the hero, big, leaping across the moon
+  K.speed(g, w * 0.52, h * 0.6, 60, w * 0.3, w * 0.9, '#fff3d0', 0.25, 5);
+  pic(g, 'pyonJ', w * 0.5, h * 0.62, w * 0.66, { rot: 0.1, shadow: 'rgba(20,0,40,.55)' });
+  pic(g, 'dango', w * 0.2, h * 0.56, w * 0.12, { rot: -0.4, shadow: 'rgba(20,0,40,.4)' });
+  K.vignette(g, w, h, 0.4); K.grain(g, w, h, 6000, 0.06, 7);
+}
+// Mega Drive-side box: a moodier night print — the Mochi King's shadow in a great moon, gold clouds, the blue-sea waves.
+function mochiMD(g, w, h) {
+  K.vgrad(g, 0, 0, w, h, [[0, '#04061c'], [0.35, '#0d1650'], [0.6, '#1d1a6a'], [0.78, '#13245e'], [1, '#050c26']]);
+  fibres(g, w, h, 11);
+  K.stars(g, 0, 0, w, h * 0.6, 170, 5, '#e8f0ff');
+  const mx = w * 0.62, my = h * 0.42, mr = w * 0.42;
+  g.save(); g.strokeStyle = 'rgba(232,196,103,.5)'; for (const [k, lw] of [[1.14, 3], [1.27, 1.5], [1.44, 1]]) { g.lineWidth = lw; g.beginPath(); g.arc(mx, my, mr * k, 0, 7); g.stroke(); } g.restore();
+  moon(g, mx, my, mr);
+  K.tint(g, I.king, mx + mr * 0.06, my + mr * 0.1, mr * 1.3, 'rgba(60,34,90,.82)');
+  const gold = ['#fff0b8', '#e6b34e', '#c88a2a'], ink = '#6e3f10';
+  K.cloud(g, w * 0.25, h * 0.56, w * 0.85, h * 0.04, gold, ink, 3); K.cloud(g, -w * 0.15, h * 0.6, w * 0.6, h * 0.032, gold, ink, 5);
+  // the sea
+  const sy = h * 0.74;
+  g.save(); g.beginPath(); g.moveTo(0, sy + h * 0.02); g.bezierCurveTo(w * 0.3, sy - h * 0.03, w * 0.62, sy + h * 0.04, w, sy - h * 0.01); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.clip();
+  K.seigaiha(g, 0, sy - h * 0.04, w, h * 0.34, w * 0.1, ['#173a8a', '#1f4fa8', '#2b66c4', '#173a8a', '#0f2a6a'], 'rgba(230,179,78,.6)');
+  K.vgrad(g, 0, sy, w, h * 0.3, [[0, 'rgba(8,10,40,0)'], [1, 'rgba(4,6,24,.6)']]); g.restore();
+  g.save(); g.strokeStyle = '#e6b34e'; g.lineWidth = w * 0.01; g.beginPath(); g.moveTo(0, sy + h * 0.02); g.bezierCurveTo(w * 0.3, sy - h * 0.03, w * 0.62, sy + h * 0.04, w, sy - h * 0.01); g.stroke(); g.restore();
+  dangoRain(g, w, h, h * 0.36, h * 0.66, 29, 7);
+  // the tengu, small against the moon, and the hero sprinting in from the left, low and fast
+  pic(g, 'tengu', w * 0.8, h * 0.5, w * 0.3, { shadow: 'rgba(0,0,30,.6)' });
+  K.glow(g, w * 0.34, h * 0.86, w * 0.4, 'rgba(120,160,255,.35)', 0.8);
+  pic(g, 'oni', w * 0.78, h * 0.86, w * 0.36, { shadow: 'rgba(0,0,30,.6)', flip: true });
+  K.glow(g, w * 0.58, h * 0.93, w * 0.12, 'rgba(120,200,255,.6)'); pic(g, 'wisp', w * 0.58, h * 0.93, w * 0.1);
+  pic(g, 'daruma', w * 0.95, h * 0.95, w * 0.14, { rot: 0.1 });
+  K.speed(g, w * 0.34, h * 0.62, 40, w * 0.25, w * 0.75, '#cfe0ff', 0.22, 9);
+  pic(g, 'pyonJ', w * 0.32, h * 0.64, w * 0.62, { rot: -0.08, shadow: 'rgba(0,0,40,.6)' });
+  pic(g, 'fan', w * 0.6, h * 0.66, w * 0.16, { rot: 0.5, shadow: 'rgba(0,0,40,.4)' });
+  K.vignette(g, w, h, 0.45); K.grain(g, w, h, 6000, 0.06, 9);
+}
+function mochiLogo(lang) {
+  return (g, w, h) => { M.lang = lang; M.logo(g, w * (lang === 'ja' ? 0.47 : 0.45), h * 0.46, w * (lang === 'ja' ? 0.8 : 0.74), h * 0.62);
+    const t = 'DANGO COLLECTOR'; g.font = `400 ${h * 0.15}px 'BB Dela', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.save(); g.translate(w / 2, h * 0.88); g.letterSpacing = (h * 0.02) + 'px'; g.strokeStyle = '#2a1838'; g.lineWidth = h * 0.05; g.strokeText(t, 0, 0); g.fillStyle = '#ffd23f'; g.fillText(t, 0, 0); g.restore(); };
+}
+const ONLY = new URLSearchParams(location.search).get('only');
+M.onReady = () => {
+  const want = (n) => !ONLY || n.startsWith(ONLY);
+  if (want('pettantan-fc')) mk('pettantan-fc', 960, 1280, mochiFC);
+  if (want('pettantan-md')) mk('pettantan-md', 960, 1280, mochiMD);
+  if (want('pettantan-logo')) { mk('pettantan-logo-ja', 1100, 420, mochiLogo('ja')); mk('pettantan-logo-en', 1100, 420, mochiLogo('en')); }
+  window.DONE = Object.keys(OUT);
+};
+if (M.ready) M.onReady();
+</script>

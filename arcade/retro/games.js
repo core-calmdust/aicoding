@@ -1,23 +1,49 @@
-/* RETRO CONSOLE — the console versions (ROMs) that the player can run.
-   sys: 'nes' (Famicom / NES, retro/nes/nes.js) or 'md' (Mega Drive / Genesis, retro/md/mdcore.wasm).
-   pad: what the touch buttons are and what they do in the game (labels are i18n keys of RETRO_I18N).
-   padFace: which standard-gamepad buttons press the console's face buttons (0 bottom/A · 1 right/B · 2 left/X ·
-     3 top/Y · 5 RB · 7 RT, Xbox names), when the game wants the arcade original's layout instead of the console's.
+/* BITBOX CONSOLE — the catalogue: the consoles (racks) and the software on them. The portal (portal.js) is drawn
+   entirely from these two lists, so a new console or a new ROM is one entry here (+ its art in images/box/).
+
+   RETRO_SYSTEMS — one per console, in tab order.
+     id: the key games use in `sys` · tab: the label on the rack's tab (こあ 2026-12-12「ファミコン＝FC / NES、メガドラ＝
+     MD / GEN、ネオジオ＝AES / MVS 表記」) · bits: printed on the box · color: the console's accent (tab, spine, chips)
+     box: the package's size in mm-ish units (w × h × depth), cart: which cartridge shell portal.js draws (fc / md / aes)
+     emu: false while the site has no emulator for it (then the rack shows, the play button does not)
+   RETRO_GAMES — one per ROM.
+     id · sys · series: the same game across consoles shares it (the detail card links the other versions)
+     title: { ja, en, … } (missing languages fall back to en) · sortKey: { ja: reading } for sorting by title
+     genre: a key of RETRO_I18N (g_<genre>) · players · released: the day the ROM went up (sort: new first)
+     code: the product number on the box and the cartridge · mbit: ROM size printed on the box
+     box: { key: front art, logo: { ja, en } (en is used for every non-ja language), y: how far down the art the label
+       crops (0..1) } · cart: { color, ink } the shell's plastic · shots: pictures for the back of the box
+     arcade: the original in BITBOX ARCADE · tags: words a search also matches
+   The player (app.js) also reads: rom, file (download name), spec, pad, small, padFace.
+     pad: what the touch buttons are and what they do in the game (labels are i18n keys of RETRO_I18N).
+     padFace: which standard-gamepad buttons press the console's face buttons (0 bottom/A · 1 right/B · 2 left/X ·
+       3 top/Y · 5 RB · 7 RT, Xbox names), when the game wants the arcade original's layout instead of the console's.
    The ROM file is the same one the download button gives (it lives in the game's own folder).        */
+window.RETRO_SYSTEMS = [
+  { id: 'nes', tab: 'FC / NES', bits: 8, color: '#ff4f5e', box: { w: 150, h: 200, d: 34 }, cart: 'fc', emu: true },
+  { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 24 }, cart: 'md', emu: true },
+  { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 150, h: 214, d: 40 }, cart: 'aes', emu: false },
+];
 window.RETRO_GAMES = [
   {
-    id: 'pettantan-fc', sys: 'nes', rom: '../../famicom/mochi/pettantan.nes', file: 'pettantan.nes',
-    title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, from: '../../bitbox/',
-    art: 'images/pettantan-fc.webp?v=2',
+    id: 'pettantan-fc', sys: 'nes', series: 'pettantan', rom: '../../famicom/mochi/pettantan.nes', file: 'pettantan.nes',
+    title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, sortKey: { ja: 'ぺったんたん' },
+    genre: 'action', players: 1, released: '2026-12-11', code: 'BBC-F001', mbit: 4,
+    box: { key: 'images/box/pettantan-fc.webp?v=1', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.42 },
+    cart: { color: '#f3eadb', ink: '#c23a52' }, shots: ['images/pettantan-fc.webp?v=2'],
+    arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
     spec: 'iNES · Mapper 26 (Konami VRC6) · PRG 256KB · CHR 256KB · Battery RAM',
     pad: [['b', 'fan'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     // like BITBOX ARCADE (こあ 2026-12-11): pad A・B jump, X・Y (and RB/RT) fan
     padFace: { a: [0, 1], b: [2, 3, 5, 7], show: [['a', 'A B'], ['b', 'X Y']] },
   },
   {
-    id: 'pettantan-md', sys: 'md', rom: '../../megadrive/mochi/pettantan.bin', file: 'pettantan.bin',
-    title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, from: '../../bitbox/',
-    art: 'images/pettantan-md.webp?v=1',
+    id: 'pettantan-md', sys: 'md', series: 'pettantan', rom: '../../megadrive/mochi/pettantan.bin', file: 'pettantan.bin',
+    title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, sortKey: { ja: 'ぺったんたん' },
+    genre: 'action', players: 1, released: '2026-12-11', code: 'BBC-M001', mbit: 8,
+    box: { key: 'images/box/pettantan-md.webp?v=1', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.46 },
+    cart: { color: '#2a2a31', ink: '#3b8cff' }, shots: ['images/pettantan-md.webp?v=1'],
+    arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
     spec: 'SEGA MEGA DRIVE · 3-button pad · SRAM',
     pad: [['a', 'fan'], ['b', 'jump']], small: [['st', 'start']],
   },

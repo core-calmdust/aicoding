@@ -26,28 +26,8 @@ html[dir=rtl] .pop{right:auto;left:10px}
 kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;border:1px solid rgba(207,198,255,.55);border-bottom-width:2px;font:inherit;font-size:.85em;line-height:1.35;text-align:center;color:#efeaff;background:rgba(255,255,255,.06)}
 .pop .row kbd{margin-left:6px;opacity:.8}
 
-/* ---------- lobby ---------- */
-#lobby{max-width:980px;margin:0 auto;padding:calc(var(--hdr) + 28px) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left))}
-.intro h1{margin:0 0 10px;font-weight:400;font-size:30px;letter-spacing:.1em;color:var(--yel)}
-.intro p{margin:0 0 26px;line-height:1.8;color:#ddd6ff;font-size:15.5px;max-width:760px}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:18px}
-.gc{position:relative;display:flex;flex-direction:column;border-radius:16px;background:#120d2a;border:2px solid #3d3a7a;box-shadow:0 0 0 4px #07050f;overflow:hidden}
-.gc .art{position:relative;aspect-ratio:4/3;background:#000 center/cover no-repeat;image-rendering:auto}
-.gc .sys{position:absolute;left:12px;top:12px;padding:4px 10px;border-radius:7px;font-size:13px;letter-spacing:.06em;color:#05070d}
-.gc .sys.nes{background:#ff5a4f}.gc .sys.md{background:#3f8cff;color:#fff}
-.gc .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
-.gc h2{margin:0;font-weight:400;font-size:22px;color:#fff}
-.gc .sub{font-size:13px;color:var(--muted)}
-.gc .spec{font-size:12px;color:#7f77b0;letter-spacing:.02em}
-.gc .acts{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:11px;border:2px solid #3d3a7a;background:#1b1640;color:var(--text);font:inherit;font-size:16px;text-decoration:none;cursor:pointer}
-.btn:hover{background:#2b2350}
-.btn.go{background:linear-gradient(180deg,#ffe27a,#ffc21f);border-color:#ffd23f;color:#1a1200}
-.btn.go:hover{filter:brightness(1.06)}
-.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
-.gc .soon{font-size:13px;color:var(--pink);margin-top:4px}
-.foot{margin:26px 0 0;font-size:12.5px;color:#7f77b0;line-height:1.7}
+/* ---------- lobby: the portal (portal.css) ---------- */
+.foot{margin:34px 0 0;font-size:12.5px;color:#7f77b0;line-height:1.7}
 
 /* ---------- player ---------- */
 #play{position:fixed;inset:0}
@@ -102,4 +82,4 @@ body.fs.showtop #top{transform:none}
 .card .keys kbd{font-size:12.5px;white-space:nowrap}
 .card .err{color:var(--pink);text-align:center;margin:10px 0 0}
 @media (hover:hover) and (pointer:fine) and (min-width:760px){.card{width:min(540px,calc(100vw - 40px));padding:26px 26px}.card h2{font-size:28px}.card .mi{font-size:19px;padding:14px}.card .keys{font-size:15px}}
-html[dir=rtl] .card,html[dir=rtl] .gc{direction:rtl}
+html[dir=rtl] .card{direction:rtl}
