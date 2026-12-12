@@ -228,7 +228,8 @@ const G = {
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.nextLife += 200000; if (S.lives >= LIVES_MAX) return; S.lives++   /* こあ 12-12「残機増える量が多すぎる。倍のスコアで」 */; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
+    // at 100000, 300000 and 500000 only: three a game, the continues included (こあ 12-12「1UPは3回まで」)
+    if (S.score >= S.nextLife && (S.exts || 0) < 3) { S.exts = (S.exts || 0) + 1; S.nextLife = S.exts < 3 ? S.nextLife + 200000 : Infinity; if (S.lives >= LIVES_MAX) return; S.lives++   /* こあ 12-12「残機増える量が多すぎる。倍のスコアで」 */; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
   },
 
   /* ================= step ================= */
@@ -716,7 +717,7 @@ const G = {
       if (S.tut) { this.respawn(); S.mode = 'ready'; S.t = 30; return; }
       S.lives--;
       if (S.lives <= 0) {
-        if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.play('cont'); return; }
+        if (S.cont > 0 && S.round === 1) { S.mode = 'continue'; S.t = 0; Chip.play('cont'); return; }   // no continues from the second loop on (こあ 12-12)
         S.mode = 'gameover'; S.t = 0; Chip.play('over'); return;
       }
       this.respawn(); S.mode = 'ready'; S.t = 0;
@@ -736,7 +737,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 100000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.crew = CREW_START; S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = (S.exts || 0) < 3 ? 100000 + 200000 * (S.exts || 0) : Infinity; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.crew = CREW_START; S.mode = 'ready'; S.t = 0; return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
