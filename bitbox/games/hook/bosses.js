@@ -14,12 +14,14 @@ const { ell, disc, line, clamp, hsh, SW, PT, PB, PH, STREET, FH, FAC, WX, WW, WY
 
 Object.assign(G, {
   startBoss() {
-    const S = this.S, k = this.def().boss, R = this.roofY();
+    const S = this.S, k = this.def().boss, lv = this.def().lv || 1, R = this.roofY();
     S.warnT = 160; Chip.stop(); Chip.sfx('warn');
-    const B = S.boss = { k, st: 'enter', t: 0, cam: R - 130, ceil: R + 136, home: R - 40, flash: 0, shots: [], atk: 150, cool: 0 };
+    const B = S.boss = { k, lv, st: 'enter', t: 0, cam: R - 130, ceil: R + 136, home: R - 40, flash: 0, shots: [], atk: 150, cool: 0 };
     if (k === 'beast') {
       B.x = 172; B.y = R + 58; B.r = 26;
-      B.parts = [{ id: 'hl', hp: 26, max: 26, x: 0, y: 0, r: 9 }, { id: 'hr', hp: 26, max: 26, x: 0, y: 0, r: 9 }, { id: 'body', hp: 70, max: 70, x: 0, y: 0, r: 20 }];
+      // the rematch on THE ROYALE (stage 20): tougher hands and body, quicker, one more fireball, and a second sweep at the new height
+      const hh = lv > 1 ? 34 : 26, hb = lv > 1 ? 92 : 70;
+      B.parts = [{ id: 'hl', hp: hh, max: hh, x: 0, y: 0, r: 9 }, { id: 'hr', hp: hh, max: hh, x: 0, y: 0, r: 9 }, { id: 'body', hp: hb, max: hb, x: 0, y: 0, r: 20 }];
     } else {
       B.x = 160; B.y = R + 90; B.path = 0;
       B.parts = [];
@@ -85,7 +87,7 @@ Object.assign(G, {
     if (B.sweep) {
       const sw = B.sweep; sw.t++;
       if (sw.st === 'warn' && sw.t > 56) { sw.st = 'go'; sw.t = 0; sw.x = SW + 20; Chip.sfx('whistle'); }
-      if (sw.st === 'go') { sw.x -= 4.2; const b = this.bucketBox(); if (P.inv <= 0 && !sw.hit && Math.abs(sw.x - (P.x + P.sx)) < 18 && sw.y > b.y0 - 8 && sw.y < b.y1 + 8) { sw.hit = 1; P.heat += 30; P.vx -= 2; S.flash = 8; Chip.sfx('clang'); } if (sw.x < -30) B.sweep = null; }
+      if (sw.st === 'go') { sw.x -= 4.2; const b = this.bucketBox(); if (P.inv <= 0 && !sw.hit && Math.abs(sw.x - (P.x + P.sx)) < 18 && sw.y > b.y0 - 8 && sw.y < b.y1 + 8) { sw.hit = 1; P.heat += 30; P.vx -= 2; S.flash = 8; Chip.sfx('clang'); } if (sw.x < -30) { if (B.lv > 1 && !sw.back) { B.sweep = { st: 'warn', t: 20, y: P.y + 10, back: 1 }; Chip.sfx('rumble'); } else B.sweep = null; } }
     }
     // the breath (INFERNO): a stream of fire from the head toward where the bucket was when it drew breath
     if (B.breath) {
@@ -102,11 +104,11 @@ Object.assign(G, {
     // choose the next attack
     if (--B.atk <= 0 && !B.sweep && !B.breath) {
       const hurt = 1 - this.bossHp() / this.bossMax(), pace = (S.gm === 'easy' ? 1.3 : S.gm === 'arcade' ? 0.8 : 1) * (1 - hurt * 0.3);
-      B.atk = Math.round((B.k === 'beast' ? 150 : 170) * pace);
+      B.atk = Math.round((B.k === 'beast' ? 150 : 170) * pace * (B.lv > 1 ? 0.78 : 1));
       const r = rng(S);
       if (B.k === 'beast') {
         const live2 = B.parts.filter(p => p.hp > 0 && p.id !== 'body');
-        if (r < 0.45 || !live2.length && r < 0.7) this.lob(3 + (hurt > 0.5 ? 1 : 0));
+        if (r < 0.45 || !live2.length && r < 0.7) this.lob(3 + (hurt > 0.5 ? 1 : 0) + (B.lv > 1 ? 1 : 0));
         else if (r < 0.8 && B.parts[0].hp > 0) { B.sweep = { st: 'warn', t: 0, y: P.y + 10 }; Chip.sfx('rumble'); }
         else this.spit();
       } else {
