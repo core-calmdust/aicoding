@@ -1185,7 +1185,23 @@ const SOFTWARE = [
   { id:'praline', href:'https://github.com/core-calmdust/praline', ext:true, thumb:'praline/card.svg?v=5', icon:'praline/icon.svg?v=3', kind:'THINKING ENGINE', key:'pl', soft:true, tags:[], facts:{} },
 ];
 // published-title count: every game linked from this page (galleries + lab) and released software — updates automatically when games are added
-(function () { const el = document.getElementById('stat-titles'); if (el) el.textContent = GAMES.length + ARCADE.length + TITLES.length + LAB.length + SOFTWARE.filter(g => !g.soon).length; })();   // + released software (soon = not yet public)   // chip order; label keys: gx.all, sub.ai, sub.classic, sub.old
+// BITBOX ARCADE counts as the games in its hall, not as one card: the entries of bitbox/js/games.js (BB_LIST) without
+// dev: true (still being made, not listed), read from that file so a game counts as soon as it is published there
+// (こあ2 2026-12-12「bitboxを1じゃなくて5本公開中なら5とカウント」). CONSOLE stays one: its ROMs are the same games ported.
+(function () {
+  const el = document.getElementById('stat-titles'); if (!el) return;
+  const base = GAMES.length + ARCADE.length + TITLES.length + LAB.length + SOFTWARE.filter(g => !g.soon).length;   // + released software (soon = not yet public)
+  const show = bb => { el.textContent = base - 1 + bb; };
+  let bb = 5;   // published BITBOX games when this line was written — shown until games.js is read
+  try { bb = +localStorage.getItem('top-bitbox-count') || bb; } catch (e) {}
+  show(bb);
+  fetch('./bitbox/js/games.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+    const list = (t.split('window.BB_LIST')[1] || '').split('\n];')[0];
+    const n = list.split('\n').filter(l => /^\s*\{\s*id:\s*'/.test(l) && !/\bdev:\s*true\b/.test(l)).length;
+    if (!n) return;
+    show(n); try { localStorage.setItem('top-bitbox-count', n); } catch (e) {}
+  }).catch(() => {});
+})();   // chip order; label keys: gx.all, sub.ai, sub.classic, sub.old
 
 // the 定番 (classic) tag icon — same drawing as Atlas.TAGS.classic in shared/atlas.js
 const ORIGINAL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.4L21 9.5l-5.2 4.3L17.4 21 12 17.3 6.6 21l1.6-7.2L3 9.5l6.8-1.1z"/></svg>';
