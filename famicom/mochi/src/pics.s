@@ -5,7 +5,7 @@
 pic_ptr:   .res 2
 
 .segment "WRAM"
-pic_flags: .res 1          ; 1 split, 2 font, 4 alternates, 8 a digit cell
+pic_flags: .res 1          ; 1 split, 2 font, 4 alternates, 8 a digit cell, 16 sprites
 pic_nfr:   .res 1
 pic_ksh:   .res 1
 pic_kmask: .res 1
@@ -28,6 +28,7 @@ PF_SPLIT = 1
 PF_FONT  = 2
 PF_ALTS  = 4
 PF_DIGIT = 8
+PF_SPR   = 16             ; still sprites over the picture (the title logo's drop and "!")
 
 .segment "FIXED"
 .include "gen/pics.inc"
@@ -162,6 +163,23 @@ pi_load:
   sta pic_full
   jsr pic_rd
   sta pic_full+1
+  ; still sprites: their bank (R4, 8x16 from $1000), then n OAM entries copied as they are (OAM was cleared by scr_off)
+  lda pic_flags
+  and #PF_SPR
+  beq @nospr
+  jsr pic_rd
+  sta chr_bank+4
+  jsr pic_rd
+  asl
+  asl
+  sta t0
+  ldx #0
+: jsr pic_rd
+  sta oam,x
+  inx
+  cpx t0
+  bne :-
+@nospr:
   ; the nametable + attributes (RLE)
   lda #$20
   sta PPUADDR
