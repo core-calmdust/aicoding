@@ -12,6 +12,7 @@
      your hammer is locked until the other side hits, or has had a mole of its own up for REL seconds (the lock waits for the
      other side's real chance: a raw timer let a quick player wipe the other out in the opening, two hits in a row). A side with
      no move at all does not hold the other's hammer.
+   · A side with no square of its own to play passes: its hammer does nothing (not even whack the other side's moles).
    · A mole whose square changes (it is no longer legal for its helmet, or becomes legal for the other colour) ducks at once.
    · Neither colour can play → the game ends; more discs wins.
    Times are in seconds of game time; the page calls step(G, dt) every frame (performance.now based: it freezes with the page).
@@ -100,7 +101,11 @@
     pick.forEach(s => popMole(G, s, ev));
     if (pick.length) ev.push({ e: 'wave', n: pick.length });
   }
-  const ready = (G, c) => !G.over && G.t >= G.stun[c] && G.t >= G.swing[c] && !locked(G, c);
+  // no square of its own to play: a pass. Its hammer does nothing then, not even whack the other side's moles away
+  // (2026-12-12 ユーザー「自分が取れない場合も妨害は出来ますが、無意味な行為なので行動不能に」: the other side is put down
+  // at the wave's end anyway, so the whack only moved its disc — and a side with no move could stall the board with it)
+  const noMove = (G, c) => { if (!G.kinds || G.over) return false; for (let s = 0; s < 64; s++) if (G.kinds[s] & c) return false; return true; };
+  const ready = (G, c) => !G.over && G.t >= G.stun[c] && G.t >= G.swing[c] && !locked(G, c) && !noMove(G, c);
   const moleAt = (G, sq) => G.moles.find(m => m.sq === sq && !m.gone) || null;
   // a mole can be whacked from RISE after it shows until it starts going down
   const hittable = (G, m) => !m.gone && G.t >= m.t0 + G.R.RISE * .5 && G.t <= m.t0 + G.R.LIFE;
@@ -171,10 +176,11 @@
     }
     return { flips: fl, ducks, morph };
   }
-  // a whack by colour c at square sq. Returns { r: 'put'|'stun'|'locked'|'busy'|'miss', flips, m, ducks: [moles] }
+  // a whack by colour c at square sq. Returns { r: 'put'|'stun'|'locked'|'pass'|'busy'|'miss', flips, m, ducks: [moles] }
   function hit(G, c, sq) {
     if (G.over) return { r: 'over' };
     if (G.t < G.stun[c] || G.t < G.swing[c]) return { r: 'busy' };
+    if (noMove(G, c)) return { r: 'pass', m: moleAt(G, sq) };   // (no move of its own: it passes, and cannot whack the other side's moles)
     const m = moleAt(G, sq);
     if (!m || !hittable(G, m)) { G.swing[c] = G.t + G.R.SWING * .6; return { r: 'miss' }; }
     if (locked(G, c)) return { r: 'locked', m };
@@ -502,7 +508,7 @@
   function snap(G) { return { board: Array.from(G.board), hits: G.hits.slice(1), t: G.t, lockAcc: G.lockAcc, last: G.last, rs: G.rnd.state(), wave: G.wave }; }
   function restore(o, rule) { const G = create({ board: o.board, hits: o.hits, t: o.t, seed: 1, rule }); if (o.rs) G.rnd.set(o.rs); G.lockAcc = +o.lockAcc || 0; G.last = o.last == null ? -1 : +o.last; G.wave = +o.wave || 0; G.nextSpawn = G.t + .8; return G; }
 
-  const API = { RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, moleAt, hittable, refresh, evalB, values, evalK, valuesK, handValues, denyValue, nodes: () => NODES, ai, selfplay, snap, restore, rng, PW };
+  const API = { RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, noMove, moleAt, hittable, refresh, evalB, values, evalK, valuesK, handValues, denyValue, nodes: () => NODES, ai, selfplay, snap, restore, rng, PW };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.MoleEngine = API;
 })(typeof self !== 'undefined' ? self : this);
