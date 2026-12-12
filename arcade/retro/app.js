@@ -286,6 +286,24 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { if (!game) return; const k = KEYS[game.sys][e.code]; if (k) { held.delete(k); e.preventDefault(); } }, true);
 window.addEventListener('blur', () => { held.clear(); });
 
+/* ---------------- turned sideways ---------------- */
+// a phone locked upright can still play sideways (こあ2 2026-12-12「コンソールは縦固定でも横向きに出来るボタンを」), as in
+// BITBOX ARCADE (bitbox/js/app.js): the whole page is turned a quarter clockwise (the phone's top edge on the left, its
+// home side on the right) and laid out as if the window were landscape. Layout works in those turned coordinates
+// (VW × VH); finger positions from the browser are turned back with toL() (hit-testing, elementFromPoint, needs none)
+let rotOn = (() => { try { return localStorage.getItem('retro-rot') === '1'; } catch (e) { return false; } })();
+const isRot = () => !!game && isTouch && rotOn && innerHeight > innerWidth;
+const VW = () => isRot() ? innerHeight : innerWidth, VH = () => isRot() ? innerWidth : innerHeight;
+const toL = (x, y) => isRot() ? [y, innerWidth - x] : [x, y];
+function applyRot() {
+  const b = document.body, r = isRot();
+  b.classList.toggle('rot', r);
+  b.style.width = r ? innerHeight + 'px' : ''; b.style.height = r ? innerWidth + 'px' : '';
+  $('btnRot').setAttribute('aria-pressed', rotOn);
+  $('btnRot').hidden = !game || !isTouch || innerWidth > innerHeight;   // only a phone held upright needs it
+}
+$('btnRot').addEventListener('click', (e) => { e.stopPropagation(); rotOn = !rotOn; try { localStorage.setItem('retro-rot', rotOn ? '1' : '0'); } catch (err) {} $('optPop').hidden = true; layout(); });
+
 /* touch pad */
 const stick = { id: null, ox: 0, oy: 0 };   // the relative stick's finger and centre (see stickDirs)
 function buildPad() {
@@ -300,7 +318,8 @@ const touches = new Map();   // pointerId → button names
 // is followed until it lifts). The centre trails the finger once it is more than a reach away, so turning back
 // answers at once instead of first sliding all the way home
 function stickDirs(x, y) {
-  const w = $('dpad').getBoundingClientRect().width || 150, reach = w * 0.26, dead = w * 0.085;
+  [x, y] = toL(x, y);
+  const w = $('dpad').offsetWidth || 150, reach = w * 0.26, dead = w * 0.085;
   let dx = x - stick.ox, dy = y - stick.oy, d = Math.hypot(dx, dy);
   if (d > reach) { stick.ox = x - dx / d * reach; stick.oy = y - dy / d * reach; dx = x - stick.ox; dy = y - stick.oy; d = reach; }
   const s = new Set();
@@ -329,7 +348,7 @@ const pad = $('pad');
 pad.addEventListener('pointerdown', (e) => {
   if (e.target === pad) return; e.preventDefault();
   if (e.target.closest('#dpad') && stick.id === null) {
-    stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; $('dpad').classList.add('act');
+    stick.id = e.pointerId; [stick.ox, stick.oy] = toL(e.clientX, e.clientY); $('dpad').classList.add('act');
     try { $('dpad').setPointerCapture(e.pointerId); } catch (x) {}
     touches.set(e.pointerId, stickDirs(e.clientX, e.clientY));
   } else {
@@ -354,7 +373,8 @@ pad.addEventListener('contextmenu', (e) => e.preventDefault());
 let boxW = 0, boxH = 0, dpr = 1;
 function layout() {
   if (!game) return;
-  const W = innerWidth, H = innerHeight, hdr = fsEl() ? 0 : 46;
+  applyRot();
+  const W = VW(), H = VH(), hdr = fsEl() ? 0 : 46;
   const touch = isTouch, portrait = H > W;
   $('pad').hidden = !touch || !running;
   let aw = W - 16, ah = H - hdr - 16, top = hdr + 8;

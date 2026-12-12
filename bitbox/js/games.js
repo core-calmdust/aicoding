@@ -20,7 +20,7 @@ window.BB_LIST = [
   { id: 'rapid', dev: true, ori: 'tate', title: 'RAPID RAFTERS', files: ['games/rapid/i18n.js?v=1', 'games/rapid/sprites.js?v=1', 'games/rapid/river.js?v=1', 'games/rapid/stages.js?v=1', 'games/rapid/music.js?v=1', 'games/rapid/view.js?v=1', 'games/rapid/game.js?v=1', 'games/rapid/bosses.js?v=1', 'games/rapid/screens.js?v=1', 'games/mochi/cab/art.js?v=2', 'games/rapid/cab/art.js?v=1', 'games/rapid/cab/cabinet.js?v=1'] },
   { id: 'convoy', dev: true, ori: 'tate', title: 'CONVOY KING', files: ['games/convoy/sprites.js?v=1', 'games/convoy/stages.js?v=1', 'games/convoy/scenery.js?v=1', 'games/convoy/music.js?v=1', 'games/convoy/game.js?v=2', 'games/convoy/bosses.js?v=1', 'games/convoy/screens.js?v=2', 'games/convoy/i18n.js?v=2', 'games/convoy/jpfont.js?v=1', 'games/convoy/demo.js?v=1', 'games/convoy/cab/art.js?v=1', 'games/convoy/cab/cabinet.js?v=1'] },
 ];
-window.BB_APP = 'js/app.js?v=42';
+window.BB_APP = 'js/app.js?v=43';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);

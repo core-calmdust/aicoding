@@ -32,6 +32,8 @@ body.nocrt #disp{filter:none}
 #pad{position:absolute;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));pointer-events:none}
 #pad>*{pointer-events:auto}
 .dpad{position:relative;width:var(--dp,150px);height:var(--dp,150px);border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(60,50,110,.85),rgba(20,15,45,.9));box-shadow:0 6px 0 #05030b,inset 0 0 0 2px rgba(190,170,255,.25);touch-action:none}
+.dpad::before{content:'';position:absolute;inset:-22px;border-radius:50%}   /* a wider grab: the stick is relative, so the exact spot does not matter */
+.dpad.act{box-shadow:0 6px 0 #05030b,inset 0 0 0 2px rgba(190,170,255,.5)}
 .dpad i{position:absolute;width:0;height:0;border:9px solid transparent;opacity:.55}
 .dpad i.u{left:50%;top:12px;transform:translateX(-50%);border-bottom:13px solid #fff;border-top:0}
 .dpad i.d{left:50%;bottom:12px;transform:translateX(-50%);border-top:13px solid #fff;border-bottom:0}
