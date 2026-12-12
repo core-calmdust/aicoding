@@ -332,7 +332,7 @@ const G = {
         const ty = E[e.k]; if (e.dead || Math.abs(e.x - s.x) > ty.hw + 2 || Math.abs(e.y - s.y) > ty.hh + 2) { if (!(e.k === 'kite' && Math.abs(e.x - s.x) < 6 && Math.abs(e.y + 22 - s.y) < 6)) continue; }
         s.dead = 1; this.hurt(e, 1); break;
       }
-      if (!s.dead && S.boss && this.bossShot(s.x, s.y, 1)) s.dead = 1;
+      if (!s.dead && S.boss && this.bossShot(s.x, s.y, this.pBite())) s.dead = 1;
       // flak shells and bombs can be shot: a shell bursts early (away from the ship), a bomb breaks up
       if (!s.dead) for (const b of S.eb) {
         if ((b.k !== 'flak' && b.k !== 'bomb') || b.dead || Math.abs(b.x - s.x) > 5 || Math.abs(b.y - s.y) > 5) continue;
@@ -599,8 +599,9 @@ const G = {
   /* ---- crates and airmen ---- */
   stepItems(play) {
     const S = this.S, P = S.P;
+    if (S.supply > 0 && --S.supply === 0 && S.boss && !S.bossDone) { S.items.push({ k: 'P', x: S.cam + 84, y: -10, t: 0, sup: 1 }); S.pops.push({ x: S.cam + 84, y: 22, t: 70, n: 'SUPPLY!', c: 'p' }); Chip.sfx('drop'); }
     for (const it of S.items) {
-      it.t++; it.y += 0.35; it.x += SCROLL + Math.sin(it.t / 20) * 0.3;
+      it.t++; it.y += it.sup ? 0.3 : 0.35; it.x += (it.sup ? 0 : SCROLL) + Math.sin(it.t / 20) * 0.3;
       if (play && (this.nearShip(it.x, it.y) || this.nearShip(it.x, it.y - 8))) {
         it.dead = 1;
         if (it.k === 'R') { S.hull = Math.min(HULL_MAX, S.hull + 20); Chip.sfx('repair'); S.pops.push({ x: it.x, y: it.y - 12, t: 60, n: 'REPAIR +20', c: 'C' }); }
@@ -726,6 +727,8 @@ const G = {
     S.hull = HULL_MAX; S.crew = Math.max(S.crew, CREW_START); S.workers = []; S.eb = [];
     S.st = { up: { hp: 2, broken: 0 }, lo: { hp: 2, broken: 0 }, eng: { hp: 2, broken: 0 } };
     S.power = Math.max(1, S.power - 1); S.bs = 1;
+    // a ship lost at the boss: the crew's supply chute follows the new ship in with a power-up (one for every ship lost there)
+    if (S.boss && !S.bossDone && S.boss.st === 'fight' && !S.tut && S.power < 3) S.supply = 150;
   },
   stepContinue() {
     const S = this.S, n = 9 - Math.floor(S.t / 60);
