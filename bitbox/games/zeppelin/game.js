@@ -1495,7 +1495,7 @@ const G = {
   drawStory() {
     const S = this.S, pages = S.mode === 'opening' ? OPENING : ENDING, pg = pages[Math.min(S.sp, pages.length - 1)], t = S.t;
     D.clear('0');
-    this.storyPic(pg.sc, t);
+    if (S.mode === 'opening') this.openArt(pg.sc, t); else this.storyPic(pg.sc, t);
     D.rect(0, 160, SW, 80, '0'); D.rect(0, 160, SW, 1, 'n');
     let shown = Math.floor(t * 0.8);
     if (this.ja()) {   // Japanese captions in the 16×16 dot glyphs, typed out a little slower (a glyph is a whole word's worth)
@@ -1503,6 +1503,101 @@ const G = {
       jl.forEach((l, i) => { const s = Array.from(l).slice(0, Math.max(0, shown)).join(''); shown -= Array.from(l).length; this.jtext(s, 160 - this.jw(l) / 2, 168 + i * 18, i === 2 && pg.sc === 'launch' ? 'm' : '7'); });
     } else pg.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, shown)); shown -= l.length; D.text(s, 160, 176 + i * 14, i === 2 && pg.sc === 'launch' ? 'm' : '7', { a: 'c' }); });
     if ((t >> 4) & 1) D.text('A NEXT  START SKIP', 312, 228, '9', { a: 'r', sh: false });
+  },
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2):
+     fleet: a merchant airship plods along the sky route; lightning, and the Black Squall's armada noses out of the storm wall —
+       its biplanes swarm the merchant, it burns and sinks (KRAKOOM). dock: the hangar at night, sirens wheeling, the crew runs to
+       stations, a crane swings the last crate aboard, the ALBATROSS's lamps come on one by one and her propeller starts.
+     launch: the hangar doors roll apart on the sunset, the moorings drop (CAST OFF!), she slides out and climbs; a squadron
+       ahead — every turret turns and fires — FIRE AT WILL! — and she sails on. */
+  // a row of cumulus baked once (the clouds are shaded pixel by pixel: too slow to draw every frame)
+  cloudRow(key, draw) {
+    this._cr = this._cr || {}; let c = this._cr[key];
+    if (!c) { c = document.createElement('canvas'); c.width = SW; c.height = 160; const prev = D.use(c.getContext('2d')); draw(); D.use(prev); this._cr[key] = c; }
+    D.g.drawImage(c, 0, 0);
+  },
+  openArt(sc, t) {
+    const g = D.g, C = BBCard;
+    g.save(); g.beginPath(); g.rect(0, 0, SW, 160); g.clip();
+    if (sc === 'fleet') {
+      const flash = (t % 110) < 4 || (t > 150 && t < 156);
+      g.drawImage(SC.vgrad(SW, 160, ['0', '1', '2', '3'], [0, 0.4, 0.8, 1]), 0, 0);
+      if (flash) { g.save(); g.globalAlpha = 0.5; D.rect(0, 0, SW, 160, '6'); g.restore(); }
+      // the storm wall on the right, boiling
+      for (let i = 0; i < 9; i++) { const x = 250 + (i % 3) * 24 + Math.sin(t / 30 + i) * 4, y = 10 + i * 17; disc(x, y, 26 + (i % 2) * 6, i & 1 ? '1' : '0'); }
+      if (flash) { line(278, 0, 262, 50, '7', 2); line(262, 50, 284, 96, '7', 2); line(284, 96, 270, 140, '7', 1); }
+      this.cloudRow('fleet', () => { for (let i = 0; i < 6; i++) SC.cumulus(30 + i * 60, 160, 30 + (i % 3) * 8, ['4', '3', '2', '1'], -1, i + 3); });
+      // the merchant: a fat cargo airship going right, until the swarm gets it; then it burns and sinks
+      const hit = t > 170, mk = C.k(t, 170, 330), mx = Math.round(-40 + Math.min(t, 170) * 0.9 + (hit ? (t - 170) * 0.3 : 0)), my = Math.round(70 + mk * mk * 110);
+      g.save(); g.translate(mx, my); g.rotate(hit ? Math.min(0.4, (t - 170) / 200) : 0);
+      ell(0, 0, 30, 10, '1'); ell(0, -1, 28, 8, hit ? '2' : '6'); ell(0, -3, 24, 4, hit ? '9' : '7'); D.rect(-10, 9, 20, 6, '1'); D.rect(-9, 10, 18, 4, '9'); D.rect(-30, -8, 4, 16, '1');
+      D.text('CARGO', 0, -4, hit ? '8' : '9', { a: 'c', sh: false });
+      g.restore();
+      if (hit) for (let i = 0; i < 9; i++) { const age = (t + i * 11) % 80, px = mx - 10 + (i * 7) % 20 - age * 0.3, py = my - 8 - age * 0.7; disc(px, py, 2 + age / 14, age < 18 ? ((t >> 1) + i & 1 ? 'n' : 'o') : age < 50 ? '9' : '2'); }
+      if (t > 168 && t < 200) { C.spark(mx, my, 6, 'l', 'n'); if ((t >> 2) & 1) D.text('KRAKOOM!', mx + 10, my - 30, 'n', { a: 'c', s: 2, sh: '0' }); }
+      // the armada: black silhouettes nosing out of the wall
+      for (let k = 0; k < 3; k++) { const ek = C.out(C.k(t, 30 + k * 30, 140 + k * 30)), x = 330 - ek * (70 + k * 30), y = 36 + k * 30, L = 80 - k * 16; if (ek <= 0) continue; ell(x, y, L / 2, L * 0.12, '0'); D.rect(x - L * 0.15, y + L * 0.12 - 1, L * 0.3, 5, '0'); D.rect(x + L / 2 - 3, y - L * 0.16, 4, L * 0.32, '0'); for (let j = 0; j < 5; j++) D.px(x - L * 0.12 + j * 5, y + L * 0.12 + 1, (t >> 3) + j & 1 ? 'p' : 'q'); D.px(x - L / 2 + 6, y - 1, 'p'); D.px(x - L / 2 + 10, y - 1, 'p'); }
+      // the biplanes pour out and swarm the merchant
+      for (let i = 0; i < 8; i++) {
+        const t0 = 90 + i * 8; if (t < t0) continue;
+        const q = C.inn(Math.min(1, (t - t0) / 70)), a = t / 18 + i * 0.8, tx = mx + Math.cos(a) * (30 + (i % 3) * 8), ty = my + Math.sin(a) * 18 - 6;
+        const x = 290 + (tx - 290) * q, y = 50 + i * 8 + (ty - 50 - i * 8) * q;
+        D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', x - 9, y - 5, { flip: q < 1 ? true : Math.sin(a) > 0 });
+        if (q >= 1 && t < 175 && ((t + i * 3) % 12) < 2) line(x, y, mx, my, 'l', 1);
+      }
+      if (t > 100 && t < 170 && (t >> 3) & 1) D.text('RAT-TAT-TAT', mx, my - 26, 'l', { a: 'c', sh: '0' });
+    } else if (sc === 'dock') {
+      g.drawImage(SC.vgrad(SW, 160, ['1', 'I', 'v', 'u'], [0, 0.4, 0.8, 1]), 0, 0);
+      for (let x = 10; x < SW; x += 40) { D.rect(x, 10, 4, 150, '1'); for (let y = 20; y < 150; y += 20) line(x, y, x + 40, y + 20, '1'); }
+      D.rect(0, 8, SW, 6, '1'); D.rect(0, 140, SW, 20, '1'); D.rect(0, 140, SW, 1, '9');
+      // the sirens: two red lamps with sweeping beams
+      for (const sx of [24, 296]) { const a = t / 10 + (sx > 100 ? Math.PI : 0); g.save(); g.globalAlpha = 0.22; g.fillStyle = BB.PAL.p; g.beginPath(); g.moveTo(sx, 18); g.lineTo(sx + Math.cos(a) * 160 - 18, 18 + Math.abs(Math.sin(a)) * 120); g.lineTo(sx + Math.cos(a) * 160 + 18, 18 + Math.abs(Math.sin(a)) * 120); g.closePath(); g.fill(); g.restore(); D.rect(sx - 3, 14, 6, 5, (t >> 3) & 1 ? 'p' : 'q'); }
+      if (t < 120 && (t >> 4) & 1) D.text('WEE-OOO', 160, 22, 'p', { a: 'c', sh: '0' });
+      // the crane swings the last crate aboard (in at 30, down on the deck at 100, the hook back up)
+      const ck = C.k(t, 30, 100), cx = Math.round(300 - ck * 130), cy = Math.round(30 + (t < 100 ? C.inn(C.k(t, 60, 100)) * 70 : 70 - C.k(t, 110, 150) * 70));
+      D.rect(0, 26, SW, 3, '1'); D.rect(cx - 6, 24, 12, 6, '9'); line(cx, 30, cx, cy, '8'); D.rect(cx - 2, cy, 4, 3, '8');
+      if (t < 104) { D.rect(cx - 7, cy + 3, 14, 10, '1'); D.rect(cx - 6, cy + 4, 12, 8, 'e'); D.rect(cx - 6, cy + 7, 12, 1, 'F'); } else D.rect(163, 100, 14, 6, 'e');
+      if (t >= 100 && t < 120) D.text('CLANG!', 170, 82, '7', { a: 'c', sh: '0' });
+      // the ship, her lamps coming on one by one, the propeller starting at 170
+      const on = Math.max(0, Math.floor((t - 120) / 10));
+      this.paintShip(160, 86, { aim: -0.3, prop: t > 170 ? t % 8 : 0, f: t });
+      for (let i = 0; i < 6; i++) D.rect(134 + i * 9, 92, 3, 2, i < on ? ((t >> 4) + i) % 5 ? 'l' : 'm' : '2');
+      if (on >= 1) { g.save(); g.globalAlpha = 0.18; disc(206, 86, 18, 'l'); g.restore(); D.rect(200, 85, 3, 3, 'l'); }
+      if (t > 170 && t < 230 && (t >> 3) & 1) D.text('VRRRMMM', 120, 112, 'n', { a: 'c', sh: '0' });
+      // the crew running to their stations along the floor
+      for (let i = 0; i < 5; i++) { const t0 = i * 18, x = Math.round(-10 + (t - t0) * 1.2); if (t > t0 && x < 140 + i * 8) D.spr('crew', x, 128 + ((t >> 2) + i & 1)); else if (t > t0) D.spr('crew', 140 + i * 8, 128); }
+      if (t > 230) { const k = C.out(C.k(t, 230, 250)); D.rect(110, 44 - (1 - k) * 30, 100, 14, '1'); D.frame(110, 44 - (1 - k) * 30, 100, 14, 'n'); D.text('ALBATROSS', 160, 47 - (1 - k) * 30, 'n', { a: 'c', sh: false }); }
+    } else {
+      // launch: the hangar on the left in cross-section; its door rolls up, the moorings drop, she slides out right and
+      // climbs; a squadron ahead — every turret turns and fires — and she sails on
+      g.drawImage(SC.vgrad(SW, 160, ['v', 'u', 't', 'o', 'n', 'm'], [0, 0.2, 0.45, 0.65, 0.85, 1]), 0, 0);
+      disc(250, 140, 28, 'l');
+      this.cloudRow('launch', () => { for (let i = 0; i < 5; i++) SC.cumulus(20 + i * 75, 160, 26, ['s', 't', 'u', 'v'], 1, i + 20); });
+      const out = C.inn(C.k(t, 70, 230)), cam = out * 120, x = Math.round(80 + out * 220 - cam + Math.max(0, t - 300) * 1.4), y = Math.round(84 - out * 22 + Math.sin(t / 40) * 2);
+      const hx = Math.round(-cam), dk = C.out(C.k(t, 14, 64));
+      // the hangar: a dark hall with girders and work lamps
+      D.rect(hx, 18, 150, 132, '1'); for (let gx = hx + 8; gx < hx + 146; gx += 24) { D.rect(gx, 24, 2, 124, '2'); line(gx, 30, gx + 24, 50, '2'); }
+      for (let i = 0; i < 5; i++) { D.rect(hx + 16 + i * 28, 26, 6, 2, '8'); g.save(); g.globalAlpha = 0.12; D.rect(hx + 12 + i * 28, 28, 14, 120, 'l'); g.restore(); }
+      // the squadron ahead (from 150), shot down by the salvo at 206–240
+      for (let i = 0; i < 4; i++) {
+        const gx = 340 - Math.max(0, t - 150) * 1.1 + i * 14, gy = 34 + i * 10, kill = 206 + i * 6;
+        if (t < kill) { if (t > 150) D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', gx - 9, gy - 5, { flip: true }); }
+        else if (t < kill + 60) { const a = t - kill; if (a < 10) disc(gx, gy, 3 + a, a < 5 ? 'l' : 'n'); for (let j = 0; j < 3; j++) disc(gx - a * 0.4 + j * 3, gy + a * 0.6 + a * a * 0.01 - j * 4, 1.5 + j * 0.5, j ? '9' : 'o'); }
+      }
+      const firing = t > 196 && t < 240;
+      this.paintShip(x, y, { aim: t > 150 ? -0.5 : -0.2, prop: t > 30 ? t % 8 : 0, f: t, fire: firing ? t % 10 : undefined });
+      if (firing) for (let i = 0; i < 4; i++) { const ph = (t * 7 + i * 13) % 40; D.rect(x + 20 + ph * 3, y - 6 - ph * 1.5 + i * 3, 3, 2, 'l'); }
+      // the hall's shell over her: roof, floor, back wall, and the door frame with its shutter rolling up
+      D.rect(hx - 10, 8, 172, 12, '2'); D.rect(hx - 10, 8, 172, 2, '9'); for (let k = 0; k < 172; k += 12) D.px(hx - 6 + k, 14, '9');
+      D.rect(hx - 10, 148, 172, 12, '2'); D.rect(hx - 10, 18, 12, 132, '2');
+      D.rect(hx + 146, 18, 14, 10, '2'); D.rect(hx + 146, 18, 14, 2, '9'); D.rect(hx + 146, 140, 14, 8, '2');
+      const sh = Math.round(128 * (1 - dk)); D.rect(hx + 146, 20, 6, 10 + sh, '9'); for (let yy = 22; yy < 28 + sh; yy += 6) D.rect(hx + 146, yy, 6, 1, '2');
+      if (t > 14 && t < 64 && (t >> 3) & 1) D.text('RUMBLE RUMBLE', hx + 210, 60, '6', { a: 'c', sh: '0' });
+      // the moorings drop at 60
+      if (t > 54 && t < 130) { const a = t - 54; for (let i = 0; i < 2; i++) line(x - 14 + i * 26, y + 10, x - 18 + i * 26 - a * 0.3, y + 10 + Math.min(80, a * a * 0.06), '9', 1); if (a < 44) D.text('CAST OFF!', x, y - 30, 'm', { a: 'c', sh: '0' }); }
+      if (t > 196 && t < 250) C.big('FIRE AT WILL!', 160, 132, { s: 2, ital: 3, fill: ['7', 'l', 'l', 'm', 'm', 'n', 'n'], ol: '0', sh: '0', sd: 1, a: 'c', fx: i => t < 196 + i * 2 ? { hide: 1 } : null });
+    }
+    g.restore();
   },
   storyPic(sc, t) {
     const g = D.g;
