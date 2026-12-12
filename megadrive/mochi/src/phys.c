@@ -54,8 +54,19 @@ u8 tile_at_far(const Level *L, s16 c, s16 r) {
 s32 wrapX_far(s32 x) { if (x >= WRAPW && x < 2 * WRAPW) return x - WRAPW; if (x < 0 && x >= -WRAPW) return x + WRAPW; x %= WRAPW; if (x < 0) x += WRAPW; return x; }
 static s16 col(s32 xfx) { return (s16)(xfx >> 11); }   /* floor(x / 8) for FX x */
 
-u8 support(const Level *L, s32 x, s32 y, s8 *cl) {
+/* a row's offset in the grid (r * 40 is a muls.w, ~70 cycles), and which tiles carry feet: 1 always, 2 while blinking on */
+const u16 ROW40[LH] = { 0, 40, 80, 120, 160, 200, 240, 280, 320, 360, 400, 440, 480, 520, 560, 600, 640, 680, 720, 760, 800, 840, 880, 920, 960, 1000, 1040, 1080 };
+const u8 TOPV[16] = { [T_SOLID] = 1, [T_PLAT] = 1, [T_LTOP] = 1, [T_CONVL] = 1, [T_CONVR] = 1, [T_STICKY] = 1, [T_BLINK] = 2 };
+static u8 cloud_under(const Level *L, s32 x, s32 y, s8 *cl) {
   u8 i;
+  for (i = 0; i < L->ncloud; i++) {
+    const Cloud *c = &L->cloud[i];
+    if (y == c->y && x + FX(K_FOOT) > c->x && x - FX(K_FOOT) < c->x + FX(c->w)) { if (cl) *cl = i; return T_PLAT; }
+  }
+  return 0;
+}
+/* the slow half of support_in (phys.h): a row outside the grid, feet across the wrap, or no tile under them */
+u8 support_far(const Level *L, s32 x, s32 y, s8 *cl) {
   if (cl) *cl = -1;
   if ((y & (T8 - 1)) == 0) {
     s16 r = (s16)(y >> 11); u8 v;
@@ -63,11 +74,27 @@ u8 support(const Level *L, s32 x, s32 y, s8 *cl) {
     v = tile_at(L, col(x - FX(K_FOOT)), r); if (is_top(v, L)) return v;
     v = tile_at(L, col(x + FX(K_FOOT)), r); if (is_top(v, L)) return v;
   }
-  for (i = 0; i < L->ncloud; i++) {
-    const Cloud *c = &L->cloud[i];
-    if (y == c->y && x + FX(K_FOOT) > c->x && x - FX(K_FOOT) < c->x + FX(c->w)) { if (cl) *cl = i; return T_PLAT; }
+  return cloud_under(L, x, y, cl);
+}
+u8 support(const Level *L, s32 x, s32 y, s8 *cl) { return support_in(L, x, y, cl); }
+/* how far the floor under (x, y) goes toward dir: the first 4 px step k (FX, from 4 up to 300) with nothing underfoot
+   at wrapX(x + dir * k), the same steps as support() one by one, with the row found once */
+s32 floor_reach(const Level *L, s32 x, s32 y, s8 dir) {
+  s32 k;
+  if ((y & (T8 - 1)) == 0 && (u16)(y >> 11) < LH) {
+    const u8 *g = L->g + ROW40[(u16)(y >> 11)]; u8 m = L->blinkOn ? 3 : 1;
+#define TOPC(c) (TOPV[g[(c) < 0 ? LW - 1 : (c) >= LW ? 0 : (c)]] & m)   /* columns -1 and 40 wrap (feet over the edge) */
+    for (k = FX(4); k < FX(300); k += FX(4)) {
+      s32 xx = wrapX(x + (dir < 0 ? -k : k)); s16 c = col(xx), cm = col(xx - FX(K_FOOT)), cp = col(xx + FX(K_FOOT));
+      if (TOPC(c) || TOPC(cm) || TOPC(cp)) continue;
+      if (L->ncloud && cloud_under(L, xx, y, 0)) continue;
+      break;
+    }
+#undef TOPC
+    return k;
   }
-  return 0;
+  for (k = FX(4); k < FX(300); k += FX(4)) if (!support(L, wrapX(x + (dir < 0 ? -k : k)), y, 0)) break;
+  return k;
 }
 s8 ladder_at(const Level *L, s32 x, s32 y) {
   s16 c = col(wrapX(x)); s32 cx = FX(c * 8 + 4); u8 v;
@@ -134,13 +161,13 @@ u8 player_step(Player *P, const Input *in, Level *L) {
     P->x = cx; P->vx = 0; P->vy = 0;
     P->y += dy * K_CLIMB; if (P->y < ptop) P->y = ptop; if (P->y > pbot) P->y = pbot;
     if (dy && P->y > ptop && P->y < pbot) ev |= EV_CLIMB;
-    sup = support(L, P->x, P->y, &cl);
+    sup = support_in(L, P->x, P->y, &cl);
     if (P->buf > 0 || (dx && !in->u && !in->d)) {
       P->buf = 0; P->st = ST_AIR; P->hop = 1; P->vy = dx ? -K_POLE_HOP : 154; P->vx = dx * K_WALK; P->grabCool = 14; if (dx) ev |= EV_JUMP;
     } else if (dy > 0 && P->y >= pbot && sup) { P->st = ST_GROUND; /* y is already the support's y */ }
     return ev;
   }
-  s0 = P->st == ST_GROUND ? support(L, P->x, P->y, &cl) : 0;
+  s0 = P->st == ST_GROUND ? support_in(L, P->x, P->y, &cl) : 0;
   sticky = s0 == T_STICKY;
   /* enter a ladder */
   if (P->st == ST_GROUND && (in->u || in->d)) {
@@ -198,7 +225,7 @@ u8 player_step(Player *P, const Input *in, Level *L) {
   if (P->st == ST_GROUND) {
     u8 s;
     P->y += carryY;
-    s = support(L, P->x, P->y, &cl);
+    s = support_in(L, P->x, P->y, &cl);
     if (!s) { P->st = ST_AIR; P->hop = 1; P->vy = carryY > 0 ? carryY : 0; P->airT = 0; }
     return ev;
   }

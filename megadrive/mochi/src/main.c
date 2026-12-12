@@ -42,14 +42,19 @@ int main(void) {
 #endif
       if (it >= 30 && it < 630 && (S.mode == M_PLAY || S.mode == M_BPLAY)) { n++; if (d) late++;
 #ifdef VBTEST
-        { extern u32 vb_sum, tm_acc[5]; extern u16 tm_n; u16 v = VDP_HV >> 8; tm_n++; v = v >= 0xE0 ? v - 0xE0 : v + 38; vb_sum += v + (u32)d * 262; }   /* lines from the blank to the end of the frame's work */
+        { extern u32 vb_sum, tm_acc[16]; extern u16 tm_n; u16 v = VDP_HV >> 8; tm_n++; v = v >= 0xE0 ? v - 0xE0 : v + 38; vb_sum += v + (u32)d * 262; }   /* lines from the blank to the end of the frame's work */
 #endif
       }
       SRAM_CTRL = 1; SRAM[90 * 2] = late >> 8; SRAM[91 * 2] = late; SRAM[92 * 2] = n >> 8; SRAM[93 * 2] = n; SRAM[94 * 2] = minsp >> 8; SRAM[95 * 2] = minsp;
 #ifdef VBTEST
       { extern u16 vb_max, vb_over; SRAM[96 * 2] = vb_max >> 8; SRAM[97 * 2] = vb_max; SRAM[98 * 2] = vb_over >> 8; SRAM[99 * 2] = vb_over; { extern u32 vb_sum; u16 a = n ? vb_sum / n : 0; SRAM[100 * 2] = a >> 8; SRAM[101 * 2] = a; }
-        { extern u32 tm_acc[5]; extern u16 tm_n; u8 j; for (j = 0; j < 5; j++) { u16 a = tm_n ? (u16)(tm_acc[j] * 10 / tm_n) : 0; SRAM[(102 + j * 2) * 2] = a >> 8; SRAM[(103 + j * 2) * 2] = a; } } }
+        { extern u32 tm_acc[16]; extern u16 tm_n; u8 j; for (j = 0; j < 16; j++) { u16 a = tm_n ? (u16)(tm_acc[j] * 10 / tm_n) : 0; SRAM[(102 + j * 2) * 2] = a >> 8; SRAM[(103 + j * 2) * 2] = a; } } }
 #endif
+#ifdef VBTEST
+      SRAM[173 * 2] = 0x5A; if (it == 629) { extern u32 sat_hash; u8 q; for (q = 0; q < 4; q++) SRAM[(174 + q) * 2] = (u8)(sat_hash >> (q * 8)); }   /* every sprite table of the run */
+#endif
+      /* SRAM 166..169: the game's state at the end, to check that a change to the speed changed nothing that happens */
+      if (it == 629) { u32 h = S.score ^ ((u32)S.seed << 3) ^ (u32)S.P.x ^ ((u32)S.P.y << 7); u8 q; for (q = 0; q < 4; q++) SRAM[(166 + q) * 2] = (u8)(h >> (q * 8)); }
       SRAM_CTRL = 0;
 #ifdef PROF
       if (it == 60) { extern u32 big_ram[]; memset(big_ram + 9048, 0, 2048); vdp_reg(10, 3); }
