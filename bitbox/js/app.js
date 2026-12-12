@@ -532,8 +532,19 @@ function layRow() {
   if (LIST.length > 1) for (let k = -3; k <= 3; k++) if (k) { const e = at(gi + k); list.push({ k, id: e.id, art: artFor(e) }); }
   Cab.row(list);
 }
-// (-2 before +2: the slow sway looks from the right, so a wide window sees the second cabinet on the left)
-function loadNear() { if (LIST.length > 1) for (const k of [1, -1, -2, 2]) { const id = at(gi + k).id; wanted.add(id); BB_LOAD(id).then(g => { if (g) adopt(g); else broken.add(id); }); } }
+// The two beside the one played first: ±2 are asked for only once those are in and printed (or after 2 s), so on a slow
+// connection the cabinets the hall shows first do not share it with the ones it does not (こあ 2026-12-12「新規にロード
+// した際の読み込みが遅い」). (-2 before +2: the slow sway looks from the right, so a wide window sees the one on the left)
+function loadNear() {
+  if (LIST.length < 2) return;
+  const ks = [1, -1, -2, 2].filter(k => at(gi + k).id !== game.id);
+  for (const k of ks) wanted.add(at(gi + k).id);
+  const go = k => { const id = at(gi + k).id; return BB_LOAD(id).then(g => { if (g) adopt(g); else broken.add(id); return g; }); };
+  const printed = g => { const cb = cabOf(g); return !g || !cb || cb.ready; };
+  const near = ks.filter(k => Math.abs(k) === 1).map(go);
+  Promise.all(near).then(gs => new Promise(res => { const t0 = performance.now(); (function chk() { if (gs.every(printed) || performance.now() - t0 > 2000) res(); else setTimeout(chk, 80); })(); }))
+    .then(() => { for (const k of ks) if (Math.abs(k) === 2) go(k); });
+}
 let switching = false;
 // switch to game id in this page. dir ±1: stepped along the row in the hall — the camera walks to the next cabinet first
 function goGame(id, dir) {
