@@ -9,4 +9,8 @@ void ng_init(void);
 void ov_reset(void);
 u8 ov_draw_front(void);                 /* 1: the tutorial's box is to go behind the actors (ov_draw_back) */
 void ov_draw_back(void);
+/* between.c: the screens between stages */
+void bt_clear(void);
+void bt_continue(void);
+void bt_gameover(void);
 #endif

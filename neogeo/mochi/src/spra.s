@@ -139,23 +139,24 @@ spr_tile:
 2:  move.l  (%sp)+, %d2
 1:  rts
 
-| void spr_put(const SprCol *cols, u16 n, u16 m): the V-blank's half of spr_upload (spr.c): the list's tiles into SCB1
-| where a sprite's column differs from the frame before (spr_ce/spr_ck: its entries and its n/fl/pal/pad long), then y
-| and size into SCB3 (and size 0 for sprites n..m-1 that the last list had), then x into SCB4. Column i is sprite
-| SPR_TOP - i.
+| void spr_put(const SprCol *cols, u16 n, u16 m): the V-blank's half of spr_upload (spr.c). One pass over the list
+| from the front: a column's tiles into SCB1 where they differ from the frame before (spr_ce/spr_ck: its entries and its
+| n/fl/pal/pad long), then its y and size (SCB3) and x (SCB4); then size 0 for sprites n..m-1 that the last list had.
+| Column i is sprite SPR_TOP - i. (The front goes first: when a screen holds so many sprites that the work runs past the
+| V-blank, what is still being written is the still layers at the back, not the things that move — between.c.)
     .equ    SPRTOP, 380
     .globl  spr_put
 spr_put:
     movem.l %d2-%d7/%a2-%a5, -(%sp) | (the arguments are now 40 further)
     move.l  44(%sp), %a0            | cols
-    move.w  50(%sp), %d7            | n
+    move.w  50(%sp), %d6            | n
     lea     0x3C0000, %a4           | REG_VRAMADDR
     lea     2(%a4), %a3             | REG_VRAMRW
     move.w  #1, 4(%a4)              | REG_VRAMMOD
     lea     spr_ce, %a1
     lea     spr_ck, %a2
-    move.w  #SPRTOP*64, %d2
-    move.w  %d7, %d6
+    move.w  #SPRTOP*64, %d2         | SCB1 of the column's sprite
+    move.w  #0x8200+SPRTOP, %d7     | its SCB3 (SCB4: + 0x200)
     subq.w  #1, %d6
     bmi     20f
 1:  move.l  (%a0), %d0              | e, or 0x80000000 | t0 for one tile
@@ -221,46 +222,35 @@ spr_put:
     eor.w   %d4, %d0
     move.w  %d0, (%a3)
     dbra    %d3, 8b
-9:  addq.l  #4, %a1
-    addq.l  #4, %a2
-    lea     16(%a0), %a0
-    sub.w   #64, %d2
-    dbra    %d6, 1b
-20: move.w  54(%sp), %d6            | m
-    move.w  #0x8200+SPRTOP+1, %d0   | SCB3 + SPR_TOP + 1 - m
-    sub.w   %d6, %d0
-    move.w  %d0, (%a4)
-    sub.w   %d7, %d6                | m - n sprites to hide
-    bra     22f
-21: clr.w   (%a3)
-22: dbra    %d6, 21b
-    move.l  44(%sp), %a0
-    move.w  %d7, %d0
-    lsl.w   #4, %d0
-    add.w   %d0, %a0                | the end of the list: columns go up last first
-    move.l  %a0, %a1
-    move.w  #496, %d4
-    move.w  #511, %d5
-    move.w  %d7, %d6
-    bra     24f
-23: lea     -16(%a0), %a0
-    move.w  %d4, %d0
+9:  move.w  %d7, (%a4)              | y, size
+    move.w  #496, %d0
     sub.w   8(%a0), %d0
-    and.w   %d5, %d0
+    and.w   #511, %d0
     lsl.w   #7, %d0
     or.b    10(%a0), %d0
     move.w  %d0, (%a3)
-24: dbra    %d6, 23b
-    move.w  #0x8400+SPRTOP+1, %d0
-    sub.w   %d7, %d0
+    move.w  %d7, %d0                | x
+    add.w   #0x200, %d0
     move.w  %d0, (%a4)
-    move.w  %d7, %d6
-    bra     26f
-25: lea     -16(%a1), %a1
-    move.w  6(%a1), %d0
-    and.w   %d5, %d0
+    move.w  6(%a0), %d0
+    and.w   #511, %d0
     lsl.w   #7, %d0
     move.w  %d0, (%a3)
-26: dbra    %d6, 25b
-    movem.l (%sp)+, %d2-%d7/%a2-%a5
+    addq.l  #4, %a1
+    addq.l  #4, %a2
+    lea     16(%a0), %a0
+    sub.w   #64, %d2
+    subq.w  #1, %d7
+    dbra    %d6, 1b
+20: move.w  54(%sp), %d6            | m
+    move.w  50(%sp), %d0            | n
+    sub.w   %d0, %d6                | m - n sprites to hide: SPRTOP + 1 - m .. SPRTOP - n
+    ble     22f
+    move.w  #0x8200+SPRTOP+1, %d0
+    sub.w   54(%sp), %d0
+    move.w  %d0, (%a4)
+    subq.w  #1, %d6
+21: clr.w   (%a3)
+    dbra    %d6, 21b
+22: movem.l (%sp)+, %d2-%d7/%a2-%a5
     rts

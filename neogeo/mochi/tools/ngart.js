@@ -15,6 +15,19 @@ const N = require('./ngimg.js');
 const png = require('../../../megadrive/mochi/tools/png.js');
 const A = load(), G = A.G, Ph = A.Ph, D = A.BB.D;
 N.setPal(A.PAL);
+// canvas patterns (stagecard.js K.pat / dith / dim fill with a cached 4×4 pattern since #6152): the fake canvas keeps a
+// pattern as a name (its state is copied by JSON on save()) and fillRect tiles the pattern's letters from the origin
+{ const X = new FCanvas(1, 1).ctx.constructor.prototype, PATS = [], fr = X.fillRect;
+  X.createPattern = cv => '\u0001pat' + (PATS.push(cv) - 1);
+  X.fillRect = function (x, y, w, h) {
+    const v = this.st.fs; if (typeof v !== 'string' || v.charCodeAt(0) !== 1) return fr.call(this, x, y, w, h);
+    const P = PATS[+v.slice(4)], m = this.st.m, a = this.st.a;
+    if (m[1] || m[2]) throw new Error('a pattern on a turned canvas');
+    const x0 = Math.round(m[0] * x + m[4]), y0 = Math.round(m[3] * y + m[5]), x1 = Math.round(m[0] * (x + w) + m[4]), y1 = Math.round(m[3] * (y + h) + m[5]);
+    for (let yy = Math.min(y0, y1); yy < Math.max(y0, y1); yy++) for (let xx = Math.min(x0, x1); xx < Math.max(x0, x1); xx++) {
+      const l = P.get((((xx - m[4]) % P.width) + P.width) % P.width, (((yy - m[5]) % P.height) + P.height) % P.height); if (l != null && a >= 0.5) this.plot(xx, yy, l); }
+  };
+}
 const OUT = path.join(__dirname, '../data'), BUILD = path.join(__dirname, '../build'), PREV = '/tmp/ngt';
 for (const d of [OUT, BUILD, PREV]) fs.mkdirSync(d, { recursive: true });
 const { img, blit, fromCanvas, scale } = N;

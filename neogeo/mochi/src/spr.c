@@ -15,6 +15,12 @@ static s16 cu_x0, cu_y0, cu_x1, cu_y1; u8 cu_on;   /* (cu_on: spra.s reads it) *
 void spr_begin(void) { spr_ncol = 0; cu_on = 0; }
 void spr_cull(s16 x0, s16 y0, s16 x1, s16 y1) { cu_x0 = x0; cu_y0 = y0; cu_x1 = x1; cu_y1 = y1; cu_on = 1; }
 u16 spr_count(void) { return spr_ncol; }
+/* blank columns (below the screen) up to n: the layers after keep their sprite numbers while what is in front of them
+   comes and goes, so the V-blank rewrites only the columns that changed (between.c: its big layers behind) */
+void spr_pad(u16 n) {
+  if (n > MAX_COLS) n = MAX_COLS;
+  while (spr_ncol < n) { SprCol *o = &spr_cols[spr_ncol++]; o->e = 0; o->t0 = 0; o->x = 0; o->y = 240; o->n = 1; o->fl = 0; o->pal = 0; }
+}
 /* the frame is done: hand its list to the V-blank and build the next one in the other */
 void spr_end(void) {
   SprCol *t;

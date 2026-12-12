@@ -18,10 +18,13 @@ module.exports = function write(X) {
   c += `const u16 NG_PAL[4096] = {${palWords.join(',')}};\n`;
   h += 'extern const u16 NG_PAL[4096];\n';
   // frames
-  const ents = [], cols = [], fr = [];
+  const ents = [], cols = [], fr = [], entAt = new Map();
   for (const f of N.frames) {
     const c0 = cols.length;
-    for (const col of f.cols) { const e0 = ents.length; for (const e of col.ents) ents.push(...ent(e)); cols.push([col.dx, col.dy, col.ents.length, e0]); }
+    for (const col of f.cols) {   // (columns with the same tiles share their entries: the screens' full-screen layers repeat most of theirs)
+      const k = col.ents.map(e => ent(e).join(':')).join(','); let e0 = entAt.get(k);
+      if (e0 == null) { e0 = ents.length; for (const e of col.ents) ents.push(...ent(e)); entAt.set(k, e0); }
+      cols.push([col.dx, col.dy, col.ents.length, e0]); }
     fr.push([c0, f.cols.length, f.mode === 'idx' ? 1 : 0, f.ox, f.oy, f.w, f.h]);
   }
   c += `const u16 NG_ENT[${ents.length}] = {${ents.join(',')}};\n`;
