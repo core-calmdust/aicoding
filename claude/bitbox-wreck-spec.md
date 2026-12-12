@@ -92,6 +92,11 @@ BITBOX ARCADE の1本。縦画面（240×320）。共通の決まり（画面・
 - ロゴ（logo）：黄色の DEMOLITION、ひびの入った赤い DROP、下向きの矢印。筐体の前面にも使われる。
 - 字：DD Dela／DD Round（`python3 tools/bitbox-cabfont.py <Dela Gothic One> <M PLUS Rounded 1c ExtraBold> wreck`、文を変えたら作り直す）。確認ページ cab/_cab.html?l=ja（&v=other でマーキー・側面・パネル）。
 
+### デモプレー
+
+- 筐体の画面のデモ（js/demo.js）：games/wreck/demo.js の録画（`node tools/bitbox-demo-rec.js wreck`、CFG.wreck は POUND で深く降りるほど良い）。1面を約8秒で屋上から出口まで降りきる。面・物理・敵を変えたら `--check`、ずれたら録り直す。
+- 文字（js/demolook.js looks.wreck）：画面の下に立つ黄黒の工事用バリケード板に DEMONSTRATION（カメラがハンナを上寄りに映すので、下に置いて遊びの邪魔をしない）、柱の警告灯が交互に点滅、PUSH START は起爆装置の赤い板。
+
 ## 9. 曲（music.js、すべて新曲）
 
 - title／start／st1〜st5／boss／final／story／clear／miss／over／entry／allclear。80 年代後半のアーケードの、前のめりで明るいアクション曲。`node tools/bitbox-music-check.js wreck` で長さがそろうこと。
