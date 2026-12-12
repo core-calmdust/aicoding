@@ -35,6 +35,7 @@ const { img, blit, fromCanvas, scale } = N;
    pictures of the backdrop, one every SW_STEP frames over the 900-frame gust cycle. The wind's slow waves are nudged to
    periods that divide 900 (710 → 900, 270 → 300 frames, …) so the cycle loops without a seam. */
 const SW_STEP = 4, SW_K = 225;
+if ((SW_STEP * SW_K) % A.consts.ZZ.loop) throw new Error('the bonus bowls\' loop must divide the sway cycle');
 const SC = (() => {
   let code = fs.readFileSync(path.join(__dirname, '../../../bitbox/games/mochi/scenery.js'), 'utf8');
   for (const [a, b] of [['f / 113', 'f * (Math.PI / 450)'], ['f / 43', 'f * (Math.PI / 150)'], ['f / 23', 'f * (Math.PI / 75)'],
@@ -140,17 +141,13 @@ for (const lv of LV) {
   const swayFn = lv.n < 20 ? SWAY[def.theme] : null;
   const bg0 = new FCanvas(320, 224), fg = new FCanvas(320, 224);
   A.consts.drawBackdrop(bg0.ctx, L, def.theme, lv.n, fg.ctx, !!swayFn);
-  const extras = bg => {
+  const extras = (bg, f) => {
   { const prev = D.use(bg.ctx); for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) if (L.g[r * Ph.W + c] === T.STICKY) A.consts.drawSticky(bg.ctx, c * 8, r * 8, c, r, 60, L.g); D.use(prev); }
   if (lv.id === 'B') {
     const prev = D.use(bg.ctx), pads = A.BONUS.pads.map(([x0, x1]) => ({ x0, x1 }));
     for (let i = 0; i + 1 < pads.length; i++) {
-      const x0 = pads[i].x1 - 2, x1 = pads[i + 1].x0 + 2, w = x1 - x0;
-      for (let y = 205; y < 222; y++) { const k = (y - 205) / 17, ins = Math.round(k * k * 7); D.rect(x0 + ins, y, w - ins * 2, 1, '1'); if (y < 218) D.rect(x0 + ins + 1, y, w - ins * 2 - 2, 1, y === 205 ? 'q' : 'I'); }
-      D.rect(x0 + 9, 207, 3, 8, 'r'); D.rect(x0 + 8, 222, w - 16, 2, '1'); D.rect(x0 + 9, 222, w - 18, 1, 'I');
-      D.rect(x0 - 1, 201, w + 2, 4, '1'); D.rect(x0, 202, w, 2, 'q'); D.rect(x0, 202, w, 1, 'p');
-      D.rect(x0 + 1, 203, w - 2, 2, 'e'); D.rect(x0 + 4, 203, w - 12, 1, 'd');
-      for (let b = 0; b < 5; b++) D.px(x0 + 3 + ((b * 7 + i * 3) % (w - 6)), 204, 'f');
+      // the browser's bowl of zenzai, moving with the sway's keys (its 180-frame loop divides the 900-frame cycle)
+      A.consts.drawZenzai(pads[i].x1 - 2, pads[i + 1].x0 + 2, i, f);
     }
     for (const p of pads) {
       const w = p.x1 - p.x0, cx = (p.x0 + p.x1) / 2;
@@ -165,7 +162,7 @@ for (const lv of LV) {
   const compose = f => {   // the sky, the scenery at frame f, the tiles over it
     const bg = bg0.clone();
     if (swayFn) { const prev = D.use(bg.ctx); swayFn(bg.ctx, f); D.use(prev); for (let i = 0; i < bg.buf.length; i++) if (fg.buf[i] != null) bg.buf[i] = fg.buf[i]; }
-    extras(bg);
+    extras(bg, f);
     const b = fromCanvas(bg, 0, 0, 320, 224);
     for (let y = 0; y < 16; y++) for (let x = 0; x < 320; x++) b.px[y][x] = '0';   // under the HUD
     return b;
