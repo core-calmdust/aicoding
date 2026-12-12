@@ -396,6 +396,65 @@ const boss1 = {
   echo: [['V1', 'P1', 8, 7, 0, 'vecho']],
 };
 
+
+/* STAGE 4 — "Crystal Lake" (B minor, 120 bpm). Glassy arpeggios over still water, drips in the drums.  A 8 · B 8 */
+const B_MIN = [11, 1, 2, 4, 6, 7, 9, 10], E_MIN_H = [4, 6, 7, 9, 11, 0, 2, 3];
+const S4_A = 'Bm Bm G A Bm Em F# Bm';
+const S4_B = 'G A F#m Bm Em A D F#';
+const s4A = 'o5 f+8 b8 o6 c+8 d8 c+8 o5 b8 a8 f+8 | o5 b4. a8 b4 r4 | o5 g8 b8 o6 d8 g8 f+8 d8 o5 b8 g8 | o5 a4 e4 c+4 r4 |' +
+  'o5 f+8 b8 o6 d8 f+8 e8 d8 c+8 o5 b8 | o5 e8 g8 b8 o6 e8 d8 o5 b8 g8 e8 | o5 f+8 a+8 o6 c+8 f+8 e8 c+8 o5 a+8 f+8 | o5 b2 r4 f+8 a8 |';
+const s4B = 'o5 g4. a8 b4 o6 d4 | o5 a4. g8 f+4 e4 | o5 f+8 a8 o6 c+8 f+8 e8 c+8 o5 a8 f+8 | o5 b2 f+4 d4 |' +
+  'o5 e8 g8 b8 o6 e8 d8 o5 b8 g8 b8 | o5 a8 o6 c+8 e8 a8 g8 e8 c+8 o5 a8 | o6 d4. c+8 o5 b4 a4 | o5 a+2 c+4 f+4 |';
+const st4P1 = express('L @lead12 v12 ~4,3 ' + s4A + ' @lead v13 ' + s4B);
+const st4 = {
+  t16: 7,
+  P1: st4P1,
+  P2: accomp(S4_A + ' ' + S4_B, sec([[16, ['0123454321012345', '0213243502132435']]]), { base: 54, vol: 6, mask: leadMask(st4P1, 7, 256), scale: B_MIN }),
+  T: '@tbass q7 ' + bassline(S4_A + ' ' + S4_B, ['1---5---8---5---', '1---5---1-5-8-5-'], 35),
+  V2: '@vpad ' + guide(S4_A, '1---------------', 59, 8) + ' @vlead v9 ' + down(s4B),
+  S: '@sstab v8 ' + gen(S4_A + ' ' + S4_B, '....5.......5.5.', 54),
+  drums: 'L [k8 h16 t16 h8 h8 s8 h16 t16 h8 h8]7 k8 h8 s8 t16 t16 u8 u8 t8 S8 | [k8 h16 h16 s8 h8 k16 k16 h8 s8 h8]7 k8 s16 s16 s8 s16 s16 Z4 S8 c8',
+  echo: [['V1', 'P1', 16, 7, 0, 'vecho']],
+};
+
+/* STAGE 5 — "The Maw" (D minor, 150 bpm). Heat and a pounding heart: a tritone in the bass, the lead in short cries.  A 8 · B 8 */
+const S5_A = 'Dm Dm Bb A Dm Dm Gm A';
+const S5_B = 'Bb C Dm Dm Bb C A A';
+const s5A = 'o5 d8 d8 f8 d8 a8 g8 f8 e8 | o5 d4 a4 g+4 a4 | o5 b-8 a8 g8 f8 g8 f8 e8 d8 | o5 c+4 e4 a4 r4 |' +
+  'o5 d8 f8 a8 o6 d8 c+8 o5 a8 f8 a8 | o6 d4. e8 f4 d4 | o6 g8 f8 e8 d8 c8 o5 b-8 a8 g8 | o5 a2 c+4 e4 |';
+const s5B = 'o6 d4. c8 o5 b-4 f4 | o6 c4. o5 b-8 a4 e4 | o5 f8 a8 o6 d8 f8 e8 d8 c+8 d8 | o6 a2 f4 d4 |' +
+  'o6 d8 c8 o5 b-8 a8 b-8 o6 c8 d8 f8 | o6 e8 d8 c8 o5 b-8 a8 g8 e8 c8 | o5 c+8 e8 a8 o6 c+8 e8 c+8 o5 a8 e8 | o5 a2 g+4 e4 |';
+const st5P1 = express('L @lead v13 ~2,5 ' + s5A + ' @leadS v13 ' + s5B);
+const st5 = {
+  t16: 6,
+  P1: st5P1,
+  P2: accomp(S5_A + ' ' + S5_B, sec([[8, ['F-F-F---F-F-F---', 'F---F-F-F---F-F-']], [8, ['0213243502132435', '0123454321012345']]]), { base: 50, vol: 7, mask: leadMask(st5P1, 6, 256), scale: D_MIN }),
+  T: '@tbass q6 ' + bassline(S5_A + ' ' + S5_B, ['1-1-8-1-1-1-8-1-', '1-8-1-5-1-8-5-a-'], 38),
+  V2: '@vpad ' + guide(S5_A + ' ' + S5_B, '1-------1-------', 62, 9),
+  S: '@sbass v9 ' + gen(S5_A + ' ' + S5_B, '1..1..1.1..1..1.', 38),
+  drums: 'L [K8 h8 s8 h8 K16 K16 h8 s8 o8]7 K8 s16 s16 s8 s16 s16 R4 S8 c8 | [K8 o8 s8 K8 K8 K16 h16 s8 h8]7 K8 B16 B16 B8 B16 B16 Z4 B8 c8',
+  echo: [['V1', 'P1', 10, 7, 0, 'vecho']],
+};
+
+/* LAST BOSS — "The Gloom" (E minor, harmonic, 180 bpm). Slow-moving chords that swallow the beat, then the full fury.  A 8 · B 8 */
+const B2_A = 'Em Em C B Em Em Am B';
+const B2_B = 'C D Bm Em C Am F# B';
+const b2A = 'o5 e4 b4 o6 c4 o5 b4 | o5 a8 g8 f+8 g8 e2 | o5 e8 g8 b8 o6 e8 d+8 o5 b8 a8 g8 | o5 f+2 d+4 b4 |' +
+  'o5 e8 e8 g8 b8 o6 e8 d8 c8 o5 b8 | o6 c4 o5 b4 g4 e4 | o5 a8 o6 c8 e8 a8 g8 e8 c8 o5 a8 | o5 b2. r4 |';
+const b2B = 'o6 e8 d8 c8 o5 b8 a8 g8 e8 g8 | o5 f+8 a8 o6 d8 f+8 e8 d8 o5 a8 f+8 | o5 b8 o6 d8 f+8 b8 a8 f+8 d8 o5 b8 | o5 e2 g4 b4 |' +
+  'o6 c8 e8 g8 o7 c8 o6 b8 g8 e8 c8 | o6 a8 g8 f+8 e8 c8 o5 a8 o6 c8 e8 | o6 f+8 e8 d+8 c+8 d+8 f+8 a+8 o7 c+8 | o6 b2 d+4 f+4 |';
+const b2P1 = express('L @lead v14 ~2,6 ' + b2A + ' @leadS v14 ' + b2B);
+const boss2 = {
+  t16: 5,
+  P1: b2P1,
+  P2: accomp(B2_A + ' ' + B2_B, sec([[8, ['F-------F---F---', 'F---F---F-F-F---']], [8, ['F-F-F-F-F-F-F-F-', 'F---F-F-F-F-F---']]]), { base: 52, vol: 7, mask: leadMask(b2P1, 5, 256), scale: E_MIN_H }),
+  T: '@tbass q6 ' + bassline(B2_A, ['1-------5-------', '1---8---5---1---'], 40) + bassline(B2_B, ['1-1-1-8-1-1-8-1-', '1-1-8-1-5-5-1-a-'], 40),
+  V2: '@vpad ' + guide(B2_A + ' ' + B2_B, '1-------1-------', 64, 9),
+  S: '@sbass v10 ' + gen(B2_A, '1.......1.......', 40) + ' ' + gen(B2_B, '1.1.1.1.1.1.1.1.', 40),
+  drums: 'L [K4 h8 B8 K8 h8 B8 h8]7 K8 B16 B16 B8 B16 B16 R4 B8 c8 | [K8 h8 B8 K8 K8 K16 h16 B8 h8]7 K8 B16 B16 B8 B16 B16 Z4 B8 c8',
+  echo: [['V1', 'P1', 8, 7, 0, 'vecho']],
+};
+
 /* jingles */
 // BEACON LIT — a climbing run into D major, the fire catching
 const clear = {
@@ -503,5 +562,5 @@ const SFX = {
   boom: { N: '@scrash #10 30', B: '@stan =31 16', pri: 4 },
   roar: { N: '@drev #14 30', A: '@sdie v10 =48 30', pri: 3 },
 };
-window.FlareMusic = { insts: I, songs: { title, story, start, st1, st2, st3, boss1, clear, miss, cont, over, entry, allclear }, sfx: SFX };
+window.FlareMusic = { insts: I, songs: { title, story, start, st1, st2, st3, st4, st5, boss1, boss2, clear, miss, cont, over, entry, allclear }, sfx: SFX };
 })();

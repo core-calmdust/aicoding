@@ -16,7 +16,7 @@ const K = {
   JUMP: 3.9, G_UP: 0.2, G_CUT: 0.5, G_DOWN: 0.24, MAXFALL: 3.4,
   DIVE_G: 0.4, DIVE_MAX: 5.0,               // holding ↓ in the air
   STALL: 0.9, STALL_CAP: -0.9,              // a flare thrown in the air: the fall stops and he lifts a little
-  WATER_G: 0.06, WATER_MAX: 1.1, SWIM: 1.9, WATER_WALK: 0.95,
+  WATER_G: 0.06, WATER_MAX: 1.1, SWIM: 1.9, WATER_WALK: 0.95, BREACH: 3.2,
   HALFW: 4, BODY: 14,
   COYOTE: 5, BUFFER: 6, DROP: 10,
   BOUNCE: 3.3,                              // off an enemy's back
@@ -72,6 +72,8 @@ function step(P, inp, L) {
   const ev = [];
   const wet = inWater(L, P.x, P.y);
   if (wet && !P.wet) ev.push('splash');
+  // breaking the surface on a stroke up: a hop out of the water (onto the bank)
+  if (!wet && P.wet && P.vy < 0) { P.vy = Math.min(P.vy, -K.BREACH); P.jumping = 1; ev.push('breach'); }
   P.wet = wet ? 1 : 0;
   const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
   if (dir) P.face = dir;

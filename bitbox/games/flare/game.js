@@ -35,6 +35,8 @@ const THEMES = {
   well: { back: ['1', '2'], rock: ['8', '9', '2', '1'], ledge: ['c', 'd', 'e'], crumb: ['8', '9', '2'], memo: '2', fog: 'I' },
   mine: { back: ['1', 'f'], rock: ['c', 'd', 'e', 'f'], ledge: ['n', 'c', 'd'], crumb: ['c', 'd', 'e'], memo: 'f', fog: 'f', timber: true },
   web: { back: ['1', 'I'], rock: ['5', '4', '3', '2'], ledge: ['6', '5', '4'], crumb: ['5', '4', '3'], memo: '2', fog: 'I', silk: true },
+  lake: { back: ['1', 'A'], rock: ['y', 'z', 'A', '1'], ledge: ['x', 'y', 'z'], crumb: ['z', 'A', '1'], memo: 'A', fog: 'A', wet: true },
+  maw: { back: ['0', 'f'], rock: ['9', '2', '1', '0'], ledge: ['d', 'e', 'f'], crumb: ['e', 'f', '1'], memo: 'f', fog: 'f', basalt: true },
 };
 // the story: Lantern Hollow lives on the rim of the Abyss, warmed by the Heartlight at its bottom
 const OPENING = [
@@ -70,6 +72,8 @@ function paintBack(g, th, c, r) {
   const x = c * TS, y = r * TS, P = (k, px, py, w, h) => { g.fillStyle = BB.PAL[k]; g.fillRect(x + px, y + py, w || 1, h || 1); };
   P(th.back[0], 0, 0, 8, 8);
   if (th.timber) { if (c % 6 === 2) P('f', 2, 0, 4, 8); if (r % 10 === 3) P('f', 0, 2, 8, 3); if (c % 6 === 2 && r % 10 === 3) P('e', 3, 2, 2, 3); return; }
+  if (th.wet) { if ((c * 5 + r * 11) % 13 === 0) P('z', 3, 2, 1, 4); if ((c * 3 + r * 7) % 17 === 0) { P('z', 1, 6, 6, 1); P('A', 2, 7, 4, 1); } return; }
+  if (th.basalt) { if ((c + (r >> 1)) % 4 === 0) P('1', 0, 0, 1, 8); if (r % 3 === 0) P('1', 0, 7, 8, 1); if ((c * 7 + r * 5) % 23 === 0) { P('e', 2, 3, 3, 1); P('o', 3, 3, 1, 1); } return; }
   if (th.silk) { if ((c * 7 + r * 3) % 11 === 0) { P('2', 0, 7, 8, 1); P('2', 3, 0, 1, 7); } return; }
   // stone courses (the well), fading to rough rock lower down
   const off = (r & 1) * 4; P(th.back[1], 0, 7, 8, 1); P(th.back[1], (off + 3) & 7, 0, 1, 7);
@@ -110,7 +114,11 @@ function paintTile(g, L, th, c, r) {
   } else if (v === T.SPIKE) {
     for (let i = 0; i < 8; i += 4) { P('9', i + 1, 4, 2, 4); P('8', i + 1, 2, 2, 2); P('7', i + 1, 1, 1, 1); P('6', i + 2, 3, 1, 2); }
   } else if (v === T.WATER) {
-    P('A', 0, 0, 8, 8); if (!(Ph.tile(L, c, r - 1) === T.WATER)) { P('y', 0, 0, 8, 1); P('z', 0, 1, 8, 1); }
+    P('A', 0, 0, 8, 8); if ((c * 3 + r) % 5 === 0) P('z', (c * 7) & 7, 3, 2, 1);
+    if (!(Ph.tile(L, c, r - 1) === T.WATER)) { P('x', 0, 0, 8, 1); P('y', 0, 1, 8, 1); P('z', 0, 2, 8, 1); }
+  } else if (v === T.LAVA) {
+    P('o', 0, 0, 8, 8); P('q', 0, 5, 8, 3); if ((c + r) & 1) P('n', 2, 3, 3, 1); else P('n', 5, 4, 2, 1);
+    if (!(Ph.tile(L, c, r - 1) === T.LAVA)) { P('l', 0, 0, 8, 1); P('m', 0, 1, 8, 1); P('n', 0, 2, 8, 1); P('l', (c * 5) & 7, 1, 2, 1); }
   }
 }
 // the remembered outline: a lit tile's open edges, kept faint on the black after the light has gone
@@ -168,10 +176,16 @@ const G = {
       S.en = this.L.spawns.map((s, i) => this.mkFoe(s, i));
     }
     for (const i of S.gone) this.L.g[i] = T.E;
+    this.lavaLights();
     this.resetPlayer();
     this.bake();
     S.mode = 'intro'; S.t = 0;
     Chip.stop(); Chip.play('start');
+  },
+  // the lava's own glow: a light every few tiles along each pool's surface
+  lavaLights() {
+    const L = this.L; L.lava = [];
+    for (let r = 0; r < L.H; r++) for (let c = 0; c < L.W; c++) if (Ph.tile(L, c, r) === T.LAVA && Ph.tile(L, c, r - 1) !== T.LAVA && c % 3 === 1) L.lava.push({ x: c * TS + 4, y: r * TS + 2 });
   },
   resetPlayer(at) {
     const S = this.S, L = this.L;
@@ -186,6 +200,11 @@ const G = {
     if (s.type === 'bat') e.st = 'hang';
     if (s.type === 'shade') e.hp = 40;
     if (s.type === 'dangler') { e.ph = (s.c * 13 + s.r * 7) % 100 / 100; e.len = 40 + (s.c * 5) % 24; }
+    if (s.type === 'eel') {   // its pool: the water to either side on its row
+      const L = this.L; let a = s.c, b = s.c; while (Ph.tile(L, a - 1, s.r) === T.WATER) a--; while (Ph.tile(L, b + 1, s.r) === T.WATER) b++;
+      e.xa = a * TS + 7; e.xb = (b + 1) * TS - 7; e.y = s.y - 2; e.y0 = e.y; e.st = 'swim';
+    }
+    if (s.type === 'ember') { e.st = 'sink'; e.t = (s.c * 37) % 90; e.y = s.y + 6; e.y0 = e.y; }
     return e;
   },
 
@@ -222,6 +241,8 @@ const G = {
       else if (t.k === 'fungus') out.push({ x: t.x, y: t.y - 3, r: FUNGUS_R, k: 'fungus' });
       else if (t.k === 'crystal' && S.glow && S.glow[i] > 0) out.push({ x: t.x, y: t.y - 4, r: Math.round(CRYSTAL_R * Math.min(1, S.glow[i] / 120)), k: 'crystal' });
     });
+    if (L.lava) for (const l of L.lava) if (l.y > S.cam - 30 && l.y < S.cam + FH + 30) out.push({ x: l.x, y: l.y, r: 22 + ((f + l.x) >> 4) % 2, k: 'lava' });
+    for (const e of S.en) if (e.type === 'ember' && e.st === 'leap' && e.y > S.cam - 20 && e.y < S.cam + FH + 20) out.push({ x: e.x, y: e.y - 4, r: 20, k: 'fire' });
     for (const b of S.burn) out.push({ x: (b % L.W) * TS + 4, y: Math.floor(b / L.W) * TS + 4, r: 14, k: 'fire' });
     if (S.beaconT) out.push({ x: L.beacon.x, y: L.beacon.y - 16, r: Math.min(BEACON_R, 20 + S.beaconT * 2), k: 'beacon' });
     if (this.bossLights) this.bossLights(out);
@@ -364,6 +385,11 @@ const G = {
     Chip.sfx('hurt'); this.sparkle(P.x, P.y - 8, 8);
     if (S.hearts <= 0) { S.hearts = 0; this.die(); }
   },
+  // push Flint sideways (knocked back) without pushing him into rock
+  shove(dx) {
+    const P = this.S.P, L = this.L, s = Math.sign(dx);
+    for (let i = 0; i < Math.abs(dx); i++) { const nx = P.x + s; if ([1, 7, 13].some(h => Ph.solid(Ph.at(L, nx + s * K.HALFW, P.y - h)))) break; P.x = nx; }
+  },
   die() { const S = this.S; S.mode = 'dying'; S.t = 0; Chip.stop(); Chip.sfx('die'); S.P.vy = -3; S.shake = 12; },
   stepDying() {
     const S = this.S, P = S.P;
@@ -429,7 +455,7 @@ const G = {
 
   /* ---- the creatures of the dark ---- */
   box(e) {
-    const B = { bat: [6, 7], slug: [5, 7], spine: [5, 8], moth: [6, 7], dangler: [4, 6], shade: [6, 10] }[e.type] || [5, 8];
+    const B = { bat: [6, 7], slug: [5, 7], spine: [5, 8], moth: [6, 7], dangler: [4, 6], shade: [6, 10], eel: [6, 5], crab: [6, 6], ember: [3, 6] }[e.type] || [5, 8];
     const yb = e.type === 'bat' && e.st === 'hang' ? e.y : e.type === 'dangler' ? e.y + 2 : e.type === 'shade' || e.type === 'moth' || e.type === 'bat' ? e.y + 2 : e.y;
     return { x0: e.x - B[0], x1: e.x + B[0], y0: yb - B[1], y1: yb };
   },
@@ -474,6 +500,33 @@ const G = {
       } else if (e.type === 'dangler') {
         const k = ((S.frame / 150 + e.ph) % 1 + 1) % 1, s = Math.max(0, Math.min(1, 0.5 - 0.65 * Math.cos(k * Math.PI * 2)));
         e.y = Math.round(e.y0 - e.len + e.len * s);
+      } else if (e.type === 'crab') {
+        // a light close by makes it pull its crystal back in for a while: then it can be stomped
+        if (e.hide > 0) e.hide--;
+        if (this.litBy(e.x, e.y - 4, lights.filter(l => l.k === 'flare' && Math.hypot(l.x - e.x, l.y - e.y) < 30), false)) { if (!e.hide) Chip.sfx('clank'); e.hide = 150; }
+        if (!e.hide) {
+          const sp = 0.5 * spd * (Math.abs(P.y - e.y) < 20 ? 1.6 : 1), nx = e.x + e.dir * sp;   // it scuttles at Flint on its own floor
+          if (Math.abs(P.y - e.y) < 20 && Math.abs(P.x - e.x) < 80 && (P.x - e.x) * e.dir < 0 && e.t % 40 === 0) e.dir = -e.dir;
+          const ahead = Ph.top(Ph.at(L, nx + e.dir * 6, e.y + 1)), wall = Ph.solid(Ph.at(L, nx + e.dir * 7, e.y - 4));
+          if (!ahead || wall) e.dir = -e.dir; else e.x = nx;
+        }
+      } else if (e.type === 'eel') {
+        // patrols its pool; a swimmer in reach gets lunged at
+        const inPool = Ph.inWater(L, P.x, P.y) && Math.abs(P.y - e.y) < 40 && P.x > e.xa - 20 && P.x < e.xb + 20;
+        if (e.st === 'swim') {
+          e.x += e.dir * 0.45 * spd; if (e.x < e.xa) { e.x = e.xa; e.dir = 1; } if (e.x > e.xb) { e.x = e.xb; e.dir = -1; }
+          e.y = e.y0 + Math.sin(e.t / 12) * 2;
+          if (inPool && e.t > 40 && Math.abs(P.x - e.x) < 64) { e.st = 'lunge'; e.t = 0; e.dir = P.x > e.x ? 1 : -1; Chip.sfx('splash'); }
+        } else {
+          if (e.t < 14) e.x -= e.dir * 0.3;   // coils back
+          else { e.x += e.dir * 2.2 * spd; e.y += Math.sign(P.y - 6 - e.y) * 0.5; }
+          e.x = Math.max(e.xa, Math.min(e.xb, e.x)); e.y = Math.max(e.y0 - 10, Math.min(e.y0 + 12, e.y));
+          if (e.t > 50) { e.st = 'swim'; e.t = 0; }
+        }
+      } else if (e.type === 'ember') {
+        // under the lava, then a leap up and a fall back in
+        if (e.st === 'sink') { e.y = e.y0; if (e.t > 110 && Math.abs(P.x - e.x) < 140) { e.st = 'leap'; e.t = 0; e.vy = -(4.6 + (e.id % 3) * 0.35); Chip.sfx('fizz'); } }
+        else { e.vy += 0.12; e.y += e.vy; if (e.t % 3 === 0) S.fx.push({ k: 'ember', x: e.x + ((e.t * 7) % 5) - 2, y: e.y - 2, vx: 0, vy: 0.2, t: 14 }); if (e.vy > 0 && e.y >= e.y0) { e.y = e.y0; e.st = 'sink'; e.t = 0; this.splash(e.x, e.y - 6); } }
       } else if (e.type === 'shade') {
         const lit = this.litBy(e.x, e.y - 6, lights, true);
         if (e.st === 'seep') { e.y += 0.5; if (e.t > 40) e.st = 'idle'; }
@@ -495,6 +548,8 @@ const G = {
         if (f.x > b.x0 - 2 && f.x < b.x1 + 2 && f.y > b.y0 && f.y - 6 < b.y1) {
           f.hit.push(e.id); f.t = Math.min(f.life - 1, f.t + FL.HIT_COST);
           if (e.type === 'moth' && f.st === 'stick') continue;   // a moth on a lying flare smothers it instead
+          if (e.type === 'crab') { e.hide = 150; f.vx = -f.vx; Chip.sfx('clank'); continue; }   // its crystal turns a flare
+          if (e.type === 'ember' || (e.type === 'eel' && e.st === 'swim' && f.st === 'stick')) continue;
           this.kill(e, 'flare', lights);
         }
       }
@@ -505,11 +560,12 @@ const G = {
     for (const e of S.en) {
       if (e.st === 'dead' || e.st === 'burnt' || e.st === 'squash') continue;
       if (e.y > S.cam + FH + 40) continue;
+      if (e.type === 'ember' && e.st === 'sink') continue;
       const b = this.box(e);
       if (pb.x1 <= b.x0 || pb.x0 >= b.x1 || pb.y1 <= b.y0 || pb.y0 >= b.y1) continue;
       const fromAbove = P.vy > 0.2 && P.y - P.vy <= b.y0 + 4;
       if (fromAbove && e.type !== 'shade') {
-        if (e.type === 'spine') { P.vy = -K.BOUNCE * 0.8; P.gnd = false; this.hurt(1); continue; }
+        if (e.type === 'spine' || e.type === 'ember' || (e.type === 'crab' && !e.hide)) { P.vy = -K.BOUNCE * 0.8; P.gnd = false; this.hurt(e.type === 'ember' ? 2 : 1); continue; }
         P.vy = -K.BOUNCE; P.gnd = false; P.jumping = 0;
         this.kill(e, 'stomp', lights);
         if (S.flares < S.maxF) S.flares++;
@@ -672,6 +728,8 @@ const G = {
     L.things.forEach((t, i) => {
       if (t.y < cam - 16 || t.y > cam + FH + 16) return;
       if (t.k === 'lantern') D.spr(S.lit[i] ? 'lantern_on' : 'lantern_off', t.x - 4, t.y - 14);
+      else if (t.k === 'crystal') { const on = S.glow && S.glow[i] > 0, x = t.x - 4, y = t.y - 8, c1 = on ? '7' : 'x', c2 = on ? 'x' : 'y', c3 = on ? 'y' : 'z';
+        D.rect(x, y, 8, 8, '1'); D.rect(x + 1, y + 2, 6, 6, c3); D.rect(x + 2, y + 1, 4, 6, c2); D.rect(x + 3, y, 2, 4, c1); D.px(x + 1, y + 3, c1); D.px(x + 6, y + 4, c2); if (on && ((f + i * 11) >> 3) & 1) D.px(x + 4, y + 1, 'l'); }
       else if (t.k === 'fungus') { D.rect(t.x - 3, t.y - 3, 6, 3, 'C'); D.rect(t.x - 2, t.y - 4, 4, 1, 'B'); D.px(t.x - 1, t.y - 2, '7'); D.rect(t.x - 1, t.y, 2, 1, 'i'); }
       else if (!S.got[i] && (t.k === 'gem' || t.k === 'biggem' || t.k === 'heart' || t.k === 'pouch')) { const b = Math.sin((f + i * 9) / 14) > 0.5 ? 1 : 0, sp = t.k, w = sp === 'biggem' ? 9 : sp === 'pouch' ? 8 : 7; D.spr(sp, t.x - (w >> 1), t.y - w - 1 + b); }
     });
@@ -711,6 +769,7 @@ const G = {
       if ((t.k === 'gem' || t.k === 'biggem') && ((f + i * 37) % 90) < 8 && !this.litBy(t.x, t.y - 4, lights, true)) { const y = t.y - 5; D.px(t.x, y, '7'); if (((f + i * 37) % 90) > 2 && ((f + i * 37) % 90) < 6) { D.px(t.x - 1, y, 'x'); D.px(t.x + 1, y, 'x'); D.px(t.x, y - 1, 'x'); D.px(t.x, y + 1, 'x'); } }
       if (t.k === 'lantern' && S.lit[i]) { D.px(t.x - 1, t.y - 8, (f >> 2) & 1 ? '7' : 'l'); }
       if (t.k === 'fungus' && ((f + i * 13) >> 4) & 1) D.px(t.x, t.y - 4, 'B');
+      if (t.k === 'crystal' && !(S.glow && S.glow[i] > 0) && ((f + i * 29) % 120) < 6) D.px(t.x, t.y - 7, 'x');
     });
     // eyes in the dark
     for (const e of S.en) { if (e.st === 'dead' || e.st === 'burnt' || e.st === 'squash' || e.y < cam - 10 || e.y > cam + FH + 10) continue; if (!this.litBy(e.x, e.y - 4, lights, true)) this.drawEyes(e, f); }
@@ -744,14 +803,17 @@ const G = {
   },
   drawFoe(e, f) {
     const fl = e.dir < 0, k = (f >> 3) & 1;
-    if (e.st === 'burnt') { D.spr(e.type === 'bat' ? 'bat1' : e.type === 'moth' ? 'moth1' : e.type === 'slug' ? 'slug0' : e.type === 'spine' ? 'spine0' : 'dangler', e.x - 6, e.y - 8, { tint: e.t & 4 ? 'o' : '1' }); return; }
-    if (e.st === 'squash') { D.rect(e.x - 6, e.y - 2, 12, 2, e.type === 'slug' ? 'h' : e.type === 'bat' ? 'v' : '8'); return; }
+    if (e.st === 'burnt') { D.spr(e.type === 'bat' ? 'bat1' : e.type === 'moth' ? 'moth1' : e.type === 'slug' ? 'slug0' : e.type === 'spine' ? 'spine0' : e.type === 'eel' ? 'eel1' : 'dangler', e.x - 6, e.y - 8, { tint: e.t & 4 ? 'o' : '1' }); return; }
+    if (e.st === 'squash') { D.rect(e.x - 6, e.y - 2, 12, 2, e.type === 'slug' ? 'h' : e.type === 'bat' ? 'v' : e.type === 'crab' ? 'c' : e.type === 'eel' ? 'y' : '8'); return; }
     if (e.type === 'slug') D.spr(k ? 'slug0' : 'slug1', e.x - 6, e.y - 8, { flip: fl });
     else if (e.type === 'spine') D.spr(k ? 'spine0' : 'spine1', e.x - 6, e.y - 8, { flip: fl });
     else if (e.type === 'bat') { if (e.st === 'hang') D.spr('bat_hang', e.x - 5, e.y - 8); else D.spr((f >> 2) & 1 ? 'bat0' : 'bat1', e.x - 6, e.y - 6, { flip: fl }); }
     else if (e.type === 'moth') D.spr((f >> 1) & 1 ? 'moth0' : 'moth1', e.x - 6, e.y - 6);
     else if (e.type === 'dangler') { for (let y = e.y0 - e.len - 80; y < e.y - 5; y += 2) D.px(e.x, y, '8'); D.spr(k ? 'dangler' : 'dangler1', e.x - 5, e.y - 5); }
     else if (e.type === 'shade') this.drawShade(e, f);
+    else if (e.type === 'eel') D.spr(e.st === 'lunge' && e.t >= 14 ? 'eel1' : ((f >> 3) & 1 ? 'eel0' : 'eel1'), e.x - 7, e.y - 6, { flip: fl });
+    else if (e.type === 'crab') D.spr(e.hide ? 'crab_in' : k ? 'crab0' : 'crab1', e.x - 7, e.y - 8, { flip: fl });
+    else if (e.type === 'ember') { if (e.st === 'leap') D.spr((f >> 2) & 1 ? 'ember0' : 'ember1', e.x - 4, e.y - 8, { flip: e.vy > 0 }); }
   },
   drawShade(e, f) {
     const g = D.g, a = e.fade ? 0.55 + 0.4 * Math.sin(f) : 1;
@@ -763,7 +825,9 @@ const G = {
   drawEyes(e, f) {
     if (e.type === 'bat' && e.st === 'hang') { if (((f + e.id * 31) % 200) < 6) { D.px(e.x - 2, e.y - 3, 'r'); D.px(e.x + 1, e.y - 3, 'r'); } return; }
     const blink = ((f + e.id * 53) % 170) < 5; if (blink) return;
-    const c = e.type === 'shade' ? '7' : e.type === 'moth' ? 'l' : e.type === 'spine' ? 'm' : e.type === 'slug' ? 'g' : 'p';
+    if (e.type === 'ember') return;   // it glows: always seen when out
+    const c = e.type === 'shade' ? '7' : e.type === 'moth' ? 'l' : e.type === 'spine' ? 'm' : e.type === 'slug' ? 'g' : e.type === 'eel' ? 'B' : e.type === 'crab' ? 'x' : 'p';
+    if (e.type === 'crab' && !e.hide && ((f + e.id * 17) % 60) < 20) { for (let i = 0; i < 3; i++) D.px(e.x - 4 + i * 4, e.y - 8, 'x'); }
     const ey = e.type === 'slug' ? e.y - 6 : e.type === 'spine' ? e.y - 5 : e.type === 'dangler' ? e.y - 2 : e.type === 'shade' ? e.y - 8 : e.y - 3;
     const s = e.dir < 0 ? -1 : 1;
     if (e.type === 'shade') { D.rect(e.x - 3, ey, 2, 1, c); D.rect(e.x + 1, ey, 2, 1, c); return; }
@@ -856,9 +920,9 @@ const G = {
       D.text('© 2026 CALMDUST', 120, 300, '8', { a: 'c' });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 120, 14, 'n', { a: 'c', s: 2 });
-      const rows = [['fl_stand', 'FLINT', 'THE DIVER - DROPS FLARES', 'n'], ['glim0', 'GLIM', 'HIS FIREFLY - HIS LIGHT', 'l'], ['bat0', 'BLINKER', 'BAT - CHASES THE LIGHT', 'v'], ['slug0', 'GLOOP', 'SLUG - STOMP IT', 'h'], ['spine0', 'SPINE', 'DON\'T STOMP - BURN IT', 'n'], ['moth0', 'WICK MOTH', 'SMOTHERS YOUR FLARES', 'E'], ['dangler', 'DANGLER', 'SPIDER ON A THREAD', 'w']];
-      rows.forEach((r, i) => { if (t < 20 + i * 24) return; const y = 44 + i * 34; D.spr(r[0], 20, y - 4); D.text(r[1], 50, y, r[3]); D.text(r[2], 50, y + 10, '8'); });
-      if (t > 220) D.text('LIGHT THE WAY DOWN!', 120, 290, 'l', { a: 'c' });
+      const rows = [['fl_stand', 'FLINT', 'THE DIVER - DROPS FLARES', 'n'], ['glim0', 'GLIM', 'HIS FIREFLY - HIS LIGHT', 'l'], ['bat0', 'BLINKER', 'BAT - CHASES THE LIGHT', 'v'], ['slug0', 'GLOOP', 'SLUG - STOMP IT', 'h'], ['spine0', 'SPINE', 'DON\'T STOMP - BURN IT', 'n'], ['moth0', 'WICK MOTH', 'SMOTHERS YOUR FLARES', 'E'], ['dangler', 'DANGLER', 'SPIDER ON A THREAD', 'w'], ['eel0', 'GULPER', 'EEL - MIND THE POOLS', 'x'], ['crab0', 'GLASSBACK', 'LIGHT IT, THEN STOMP IT', 'c'], ['ember0', 'CINDERWORM', 'LEAPS FROM THE LAVA', 'o']];
+      rows.forEach((r, i) => { if (t < 20 + i * 18) return; const y = 40 + i * 24; D.spr(r[0], 18, y - 4); D.text(r[1], 50, y, r[3]); D.text(r[2], 50, y + 10, '8'); });
+      if (t > 220) D.text('LIGHT THE WAY DOWN!', 120, 292, 'l', { a: 'c' });
     } else {
       const bd = S.board || 'normal';
       D.text('BEST 10', 120, 16, 'n', { a: 'c', s: 2 }); D.text(bd.toUpperCase(), 120, 38, bd === 'arcade' ? 'p' : bd === 'easy' ? 'C' : 'x', { a: 'c' });
@@ -885,7 +949,7 @@ const G = {
   },
   // ---- save support ----
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
-  restore(S) { this.S = S; this.L = Ph.makeLevel(this.def(), CHUNKS); for (const i of S.gone) this.L.g[i] = T.E; this.bake(); S.mode = 'ready'; S.t = 0; },
+  restore(S) { this.S = S; this.L = Ph.makeLevel(this.def(), CHUNKS); for (const i of S.gone) this.L.g[i] = T.E; this.lavaLights(); this.bake(); S.mode = 'ready'; S.t = 0; },
   canSave() { const m = this.S && this.S.mode; return m === 'play' || m === 'ready'; },
   playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores'].includes(m); },
 };
