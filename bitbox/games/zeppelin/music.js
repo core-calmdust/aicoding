@@ -628,13 +628,13 @@ const S_ = (base, more) => Object.assign({}, base, more);
 // biggest lift for last, the boss at 180 bpm, the final in the 1面 manner
 
 /* STAGE 1 — "Sunset Sortie" (C minor), 150 bpm (こあ 2026-12-12「1面の曲：ちょっと呑気すぎる感じなのでもっと激しく戦いへ向かう
-   ような曲に」): the ALBATROSS going out to war at sundown. A galloping saw bass (an eighth and two sixteenths to every beat)
-   under power-chord stabs, the heavy kick and snare driving double time, a heroic minor tune that keeps breaking into
-   bright keys for a moment, and a last charge that runs straight into the boss (stages.js bars 44: the song's end).
-   in — stop-time stabs, a roll, a pick-up      A — the gallop and the call to arms      B — the hook over pumping chords
-   C — the climb: arpeggios and a tune rising in eighths      B' — the hook a minor third up for seven bars
-   E — the charge: the call again, then hammered stop-time hits into the roll.
-   Turns in mid-phrase: A bar 7 E major → F-sharp; B bar 7 D-flat → E-flat (A-flat major); C bar 7 A major → B; home on G. */
+   ような曲に」→「転調しようとしすぎててうんざりなのと、4536進行を無しにして。イントロはいい感じ」): the ALBATROSS going out
+   to war at sundown. A galloping saw bass (an eighth and two sixteenths to every beat) under power-chord stabs, the heavy kick
+   and snare driving double time, a heroic minor tune, and a last charge that runs straight into the boss (stages.js bars 44).
+   The whole song stays in C minor: no turns into other keys, no IV–V–iii–vi (A♭–B♭–Gm–Cm here).
+   in — stop-time stabs, a roll, a pick-up (kept as it was)      A — the gallop and the call to arms over the falling i–♭VII–♭VI–V
+   B — the hook over iv–v–i–♭III      C — the climb: arpeggios and a tune rising in eighths over ♭VI–♭VII–i twice
+   B' — the hook again, harder      E — the charge: the call again, then hammered stop-time hits into the roll. */
 T16 = 6;
 DR.charge = i => {        // double time, hard: the heavy kick on the off-sixteenths, the heavy snare on two and four, crashes every four bars
   if (i % 8 === 7) return dgrid({ K: 'x.x...x.x.......', B: '....x...x.x.rrrr', x: '....x...........', h: 'x.x.x.x.........', t: '........x.x.....', u: '............x.x.', R: '............x...' }, { hv: 2 });
@@ -647,35 +647,34 @@ DR.chargeLite = i => {   // the verse: the same drive with the plain snare and e
 };
 const GALLOP = { bass: ['1-111-111-111-11', '1-111-111-111-5a'], bassI: 'sawG', bassV: 13, tri: ['1...1...1...1...'] };
 const STAB = { pad: ['F..F..F.F..F..F.', 'F..F..F.F..F.FFF'], padI: 'fs', faQ: '5', padV: 7 };
-const s1A4 = '*o6 g8 g16 g16 o7 c8 o6 g8 b-8 a-8 g8 e-8 | o6 f8 g8 e-8 c8 `d4 e-8 f8 | *o6 a-8 a-16 a-16 o7 c8 o6 a-8 o7 e-8 d8 c8 o6 b-8 | o7 d4. c8 o6 b-4 f4 |';
-const s1B = '*o7 e-4. c8 o6 a-8 o7 c8 e-8 f8 | o7 f4. d8 o6 b-8 o7 d8 f8 g8 | o7 g4 f8 d8 `f4 d8 o6 b-8 | o7 c2 r8 o6 g8 b-8 o7 c8 |' +
-  '*o7 e-4. f8 e-8 c8 e-8 a-8 | o7 g4. f8 d8 f8 g8 a-8 | o7 /a-4 f8 d-8 /b-4 g8 e-8 | o7 c4 o6 b8 g8 b4 o7 d8 f8 |';
+const s1A4 = '*o6 g8 g16 g16 o7 c8 d8 e-4 d8 c8 | o7 g4. f8 e-8 d8 c8 d8 | *o7 d8 d16 d16 f8 d8 b-4 a-8 f8 | o7 f2 d8 e-8 f8 g8 |';
+const s1B = '*o7 c4. o6 a-8 f8 a-8 o7 c8 o6 b-8 | o6 b-4. g8 d8 g8 b-8 o7 c8 | o7 c4 o6 g4 e-8 f8 g8 b-8 | o6 b-2 g8 f8 e-8 g8 |' +
+  '*o6 a-4. f8 c8 f8 a-8 o7 c8 | o7 d4. c8 o6 b-8 g8 b-8 o7 d8 | o7 e-4 c8 o6 a-8 o7 c4 o6 b-8 a-8 | o7 /c4 o6 b8 o7 c8 d4 f8 d8 |';
 const st1 = fbSong({
   secs: [
     { chart: 'Cm Cm Ab Bb', pad: ['F.....F.F.......', 'F.....F.F.......', 'F..F..F.F..F..F.', 'F..F..F.F..F.FFF'], padI: 'fs', faQ: '5', padV: 8,
       bass: ['1.....1.1.......', '1.....1.1.......', '1-111-111-111-11', '1-111-111-111-5a'], bassI: 'sawG', bassV: 13, tri: ['1.....1.1.......', '1.....1.1.......', '1...1...1...1...', '1...1...1...1-1-'],
       drums: dgrid({ K: 'x.....x.x.......', B: 'x.....x.x.......', c: 'x.....x.x.......' }) + dgrid({ K: 'x.....x.x.......', B: 'x.....x.x.......', c: 'x.......x.......', R: '............x...' }) + DR.chargeLite(1) + DR.roll16() },
-    S_(GALLOP, S_(STAB, { chart: 'Cm Cm Ab Bb Cm Cm Emaj7|F# Gsus4|G', ctr: { motion: 0.8 }, ctrV: 11, drums: drums8('chargeLite') })),
-    S_(GALLOP, { chart: 'Ab Bb Gm7 Cm Ab Bb Dbmaj7|Eb Gsus4|G', ctr: true, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 8, bassV: 14, drums: drums8('charge') }),
-    S_(GALLOP, { chart: 'Fm7 Gm7 Abmaj7 Bb Fm7 Gm7 Amaj7|B Gsus4|G', ctr: { motion: 0.7 }, ctrV: 11, arp: ['0123454321012345', '5432101234543210', '0123432101234543', '5432123454321012'], arpV: 7, arpBase: 50,
+    S_(GALLOP, S_(STAB, { chart: 'Cm Cm Bb Bb Ab Ab Gsus4 G', ctr: { motion: 0.8 }, ctrV: 11, drums: drums8('chargeLite') })),
+    S_(GALLOP, { chart: 'Fm Gm Cm Eb Fm Gm Ab Gsus4|G', ctr: true, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 8, bassV: 14, drums: drums8('charge') }),
+    S_(GALLOP, { chart: 'Ab Bb Cm Cm Ab Bb Cm G', ctr: { motion: 0.7 }, ctrV: 11, arp: ['0123454321012345', '5432101234543210', '0123432101234543', '5432123454321012'], arpV: 7, arpBase: 50,
       bass: ['1111111111111111', '1111111111111a1a'], drums: drums8('chargeLite', [null, null, null, null, DR.charge(0), DR.charge(1), DR.charge(2)]) }),
-    S_(GALLOP, { chart: 'Ab Bb Gm7 Cm Ab Bb Dbmaj7|Eb Gsus4|G', ctr: true, ctrV: 12, pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padI: 'pw', padV: 9, bassV: 14, drums: drums8('charge', [DR.climax(0)]) }),
-    S_(GALLOP, S_(STAB, { chart: 'Cm Cm Ab Bb Cm Cm Ab|Bb G', ctr: true, ctrV: 12, bassV: 14,
+    S_(GALLOP, { chart: 'Fm Gm Cm Eb Fm Gm Ab Gsus4|G', ctr: true, ctrV: 12, pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padI: 'pw', padV: 9, bassV: 14, drums: drums8('charge', [DR.climax(0)]) }),
+    S_(GALLOP, S_(STAB, { chart: 'Cm Cm Bb Bb Ab Bb Gsus4 G', ctr: true, ctrV: 12, bassV: 14,
       drums: DR.charge(0) + DR.charge(1) + DR.charge(2) + DR.charge(3) + dgrid({ K: 'x.....x.x.....x.', B: 'x.....x.x.....x.', c: 'x...............' }) + dgrid({ K: 'x.....x.x.....x.', B: 'x.....x.x.....x.' }) + DR.roll8() + DR.roll16() })),
   ],
-  keys: [[28, 35, 3]],
   lead: 'r1 | r1 | r1 | v12 r2 o6 g8 b-8 o7 c8 d8 | L ' +
     // A: the call to arms
-    'v13 ' + s1A4 + '*o7 c8 c16 c16 e-8 c8 g8 f8 e-8 d8 | o7 e-4. d8 c4 r8 o6 b8 | o7 e8 g+8 b8 g+8 /a+4 f+8 c+8 | o7 c4 d8 c8 o6 b4 o7 d8 f8 |' +
+    'v13 ' + s1A4 + '*o7 a-8 a-16 a-16 g8 f8 e-4 c8 e-8 | o7 f4. e-8 c4 o6 a-4 | o6 g8 o7 c8 d8 c8 `d4 c4 | o6 b4. o7 d8 g4 o6 b8 o7 d8 |' +
     // B: the hook
     'v14 ' + s1B +
     // C: the climb
-    'v13 o6 f8 a-8 o7 c8 e-8 f8 e-8 c8 o6 a-8 | o6 g8 b-8 o7 d8 f8 g8 f8 d8 o6 b-8 | o6 a-8 o7 c8 e-8 g8 a-8 g8 e-8 c8 | o7 d8 f8 b-8 a8 f4 d4 |' +
-    'v14 o7 c4 f4 a-4 o8 c4 | o7 b-4 o8 d4 o7 b-4 g8 g+8 | o7 a4 e8 c+8 /d+4 f+8 a8 | o7 g2 b4 o8 d4 |' +
-    // B': the hook a minor third up
-    'v15 ' + s1B +
+    'v13 o6 a-8 o7 c8 e-8 a-8 e-8 c8 o6 a-8 o7 c8 | o6 b-8 o7 d8 f8 b-8 f8 d8 o6 b-8 o7 d8 | o7 c8 e-8 g8 o8 c8 o7 b-8 g8 e-8 g8 | o7 g4 f8 e-8 d4 e-8 f8 |' +
+    'v14 o7 a-4 o8 c4 o7 a-4 e-4 | o7 b-4 o8 d4 o7 b-4 f8 g8 | o7 g4 o8 c4 e-4 d8 c8 | o7 b4. o8 d8 o7 b4 g8 b8 |' +
+    // B': the hook, harder
+    'v15 ' + s1B.replace(/o6/g, 'oX').replace(/o7/g, 'o8').replace(/oX/g, 'o7') +
     // E: the charge
-    'v15 ' + s1A4 + '*o7 c4 r8 c8 r8 c8 e-8 g8 | *o7 g4 r8 g8 r8 f8 e-8 d8 | o7 e-4 c8 e-8 f4 d8 f8 | o7 g2 r2',
+    'v15 ' + s1A4 + '*o7 c4 r8 c8 r8 c8 e-8 a-8 | *o7 b-4 r8 b-8 r8 a-8 f8 d8 | o7 c4 o6 g8 o7 c8 d4 c8 d8 | o7 g2 r2',
 });
 
 // shared by the boss songs: a sequencer line: bars of 16 steps (semitones over the root, null = rest), each bar moved by tr[i]; accents on the beat
