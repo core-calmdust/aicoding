@@ -270,24 +270,359 @@ function bassline(chart, pats, base) {
 }
 
 
-/* ===== SONGS (placeholder until the score pass) ===== */
+/* =====================================================================================================
+   The songs of HOOK & LADDER — all new, written for this game: 80s arcade brass-band heroics with the urgency of a
+   night call-out. The series' arranging (wide written-out arpeggios that answer the tune, guide-tone pads, the saw
+   doubling, the DPCM kit) carries tunes, keys and grooves of its own. The SKYLINE SPIRE bridge quotes the title theme.
+   ===================================================================================================== */
+const D_MAJ = [2, 4, 6, 7, 9, 11, 1], F_MAJ = [5, 7, 9, 10, 0, 2, 4], G_MAJ = [7, 9, 11, 0, 2, 4, 6], BB_MAJ = [10, 0, 2, 3, 5, 7, 9];
+const E_MIN = [4, 6, 7, 9, 11, 0, 2, 3], G_MIN = [7, 9, 10, 0, 2, 3, 5, 6], FS_HMIN = [6, 8, 9, 11, 1, 2, 5];
+const B_MIN = [11, 1, 2, 4, 6, 7, 9, 10], C_MIN = [0, 2, 3, 5, 7, 8, 10, 11], D_MIN = [2, 4, 5, 7, 9, 10, 0, 1];
+// the octave-down copy of a tune for the VRC6 / saw doubling
 const down = s => s.replace(/o(\d)/g, (m, d) => 'o' + (+d - 1));
-const simple = (chart, mel, t16) => {
-  const P1 = express('L @lead v13 ' + mel);
-  return { t16, P1, P2: accomp(chart, ['0213243502132435'], { base: 50, vol: 7, mask: leadMask(P1, t16, bars(chart).length * 16), scale: [0, 2, 3, 5, 7, 8, 10] }),
-    T: '@tbass q8 ' + bassline(chart, ['1-8-1-8-5-8-1-8-'], 33), V1: '', V2: '', S: '', drums: '[k8 h8 s8 h8 k8 k8 s8 h8]' + bars(chart).length, echo: [['V1', 'P1', 10, 7, 0, 'vecho']] };
+// a drum section: n bars of one groove, the last bar a fill
+const dsec = (n, bar, fill) => `[${bar}]${n - 1} ${fill} |`;
+const DRIVE = 'k8 h8 s8 h8 k8 k8 s8 h8', DB1 = 'k8 h16 h16 s8 h8 k8 k16 h16 s8 o8', DB2 = 'k8 g16 g16 s8 h8 k16 k16 h8 s8 h8';
+const D16 = 'k16 h16 h16 h16 s16 h16 h16 k16 k16 h16 h16 h16 s16 h16 h16 h16', HALF = 'k4 h8 h8 s4 h8 k8';
+const FUNK = 'k8 g16 h16 s8 g16 k16 g16 k16 h8 s8 h16 g16';
+const BOSSB = 'K8 h8 B8 h8 K8 K8 B8 h8', BOSSO = 'K8 h8 B8 h8 K8 K8 B8 o8', TOMS = 'T8 s8 T8 s8 T8 s8 T8 s8';
+const F1 = 'k8 h8 s8 h8 k8 s16 s16 S8 c8', F2 = 'k8 s16 s16 S8 s16 s16 S16 S16 S8 S8 c8', FT = 'k4 s8 s8 t8 t8 u8 u8';
+const FB = 'K8 B16 B16 B8 B16 B16 S16 S16 S16 S16 S8 c8', RISE = 'k8 h8 s8 s16 s16 R4 S8 S8';
+
+/* TITLE — "Ladder Company" (D major, 128 bpm). A brass call that climbs a fourth and plants its feet: the crew
+   lining up in front of the truck. A 8 · B 8 */
+const TT_A = 'D A Bm G D A G|A D';
+const TT_B = 'G A F#m Bm G A Em7|A A';
+const ttA = 'o4 a8 o5 d8 r16 d16 d8 f+4 e8 d8 | o5 e4. c+8 o4 a4 r4 | o4 b8 o5 d8 f+8 b8 a8 f+8 d8 f+8 | o5 g4. f+8 e4 r8 o4 a8 |' +
+  'o5 d8 f+8 a4 b8 a8 f+8 d8 | o5 e8 f+8 g8 e8 c+4 o4 a4 | o5 b8. a16 g8 b8 a8. g16 f+8 e8 | o5 d2 r4 o4 a8 o5 d8 |';
+const ttB = 'o5 g4. a8 b4 g4 | o5 a4. g8 f+8 e8 c+4 | o5 f+8 a8 o6 c+8 o5 a8 f+4 e8 f+8 | o5 d2 r4 d8 e8 |' +
+  'o5 g4. f+8 g8 b8 o6 d4 | o6 c+4. o5 b8 a8 g8 e4 | o5 g8 f+8 e8 g8 f+8 e8 d8 c+8 | o5 e2. r4 |';
+const ttP1 = express('L @lead v13 ~3,5 ' + ttA + ' @lead v14 ' + ttB);
+const title = {
+  t16: 7,
+  P1: ttP1,
+  P2: accomp(TT_A + ' ' + TT_B, sec([[8, ['0213243502132435', '0123454321012345']], [8, ['F---F-F-F---F--.', 'F---F--.F-F-F---']]]), { base: 50, vol: 7, mask: leadMask(ttP1, 7, 256), scale: D_MAJ }),
+  T: '@tbass q8 ' + bassline(TT_A, ['1-1-8-1-5-1-8-1-', '1-8-5-1-3-5-1-a-'], 38) + bassline(TT_B, ['1---8-1-5---8-1-', '8-5-3-1-5-3-1-a-'], 38),
+  V1: '',
+  V2: '@vpad ' + guide(TT_A, '1-------1---1---', 62, 9) + ' @vlead v9 ' + down(ttB),
+  S: '@sstab v9 ' + gen(TT_A, '..5..5..5...5.5.', 48) + ' @sbass v9 ' + gen(TT_B, '1...1.1.1...1.1.', 43),
+  drums: dsec(8, DB1, F1) + dsec(8, 'k8 o8 s8 h16 h16 k8 k8 s8 o8', 'k8 s16 s16 s8 s16 s16 Z4 S8 c8'),
+  echo: [['V1', 'P1', 10, 7, 0, 'vecho']],
 };
-const CH1 = 'Am F G Em Am F G E';
-const MEL1 = 'o5 e8 a8 b8 o6 c8 o5 b4 a8 g8 | o5 f4. e8 d4 c4 | o5 d8 g8 a8 b8 a4 g8 f8 | o5 e2 r2 | o5 e8 a8 b8 o6 c8 d4 c8 o5 b8 | o5 a4. g8 f4 e4 | o5 d8 e8 f8 g8 a4 b4 | o5 g+2 r2 |';
-const title = simple(CH1, MEL1, 7);
-const st1 = simple(CH1, MEL1, 6), st2 = st1, st3 = st1, st4 = st1, st5 = st1, boss = simple(CH1, MEL1, 5), final = boss, train = st1, story = simple(CH1, MEL1, 9), entry = story;
-const jingle = mel => ({ t16: 6, loop: false, P1: '@lead v14 ' + mel, P2: '', T: '', V1: '', V2: '', S: '', drums: '' });
-const start = jingle('o5 e16 a16 o6 c8 e8 c8 o5 a4 | o6 e2 r2');
-const clear = jingle('o5 c8 e8 g8 o6 c8 o5 b8 g8 r4 | o6 c2. r4');
-const miss = jingle('o5 e8 d+8 d8 c+8 c2');
-const cont = { t16: 8, P1: '@lead v10 o5 a4 e4 a4 e4', P2: '', T: '', V1: '', V2: '', S: '', drums: '' };
-const over = jingle('o5 a4 g8 f8 e4 d4 | o5 c1');
-const allclear = jingle('o5 c8 e8 g8 o6 c8 e8 g8 r4 | o7 c1'), ending = story;
+
+/* STAGE START — the dispatch: a two-tone siren, then the fanfare */
+const start = {
+  t16: 6, loop: false,
+  P1: '@lead v14 o5 a8 o6 d8 o5 a8 o6 d8 e16 f+16 g16 a16 b8 a8 | o6 d4. o5 a8 o6 d4 r4',
+  P2: '@fw_M v10 =62 4 =55 4 =57 2 | @fw_M =62 4 r2 r4',
+  T: '@tbass o3 d8 r8 d8 r8 g8 r8 a8 r8 | o3 d4 o2 a8 r8 o3 d4 r4',
+  V1: '@vlead v11 o5 f+8 a8 f+8 a8 c+16 d16 e16 f+16 g8 f+8 | o5 f+4. d8 f+4 r4',
+  S: '@sstab v10 o3 a8 r8 a8 r8 b8 r8 c+8 r8 | o3 d4 a8 r8 d4 r4',
+  drums: 'k8 s8 k8 s8 k16 k16 s16 s16 S8 S8 | c4 k8 s8 c4 r4',
+};
+
+/* STAGE 1 — "First Alarm" (E minor, 150 bpm). Maple Court: eighth-note urgency, a call that keeps knocking on the
+   same door. intro 2 · A 8 · A' 8 · B 8 (lifting) · C 8 (call and answer) → A */
+const E1_I = 'Em B';
+const E1_A = 'Em C D B Em C Am|B Em';
+const E1_A2 = 'Em C D B Em G Am|B Em';
+const E1_B = 'C D G Em C D B B';
+const E1_C = 'Am Bm C D Am Bm C|D B';
+const e1A4 = 'o5 e8 r16 e16 g8 b8 a8 g8 e8 d8 | o5 e4 g4 e8 d8 c4 | o5 d8 r16 d16 f+8 a8 g8 f+8 d8 o4 a8 | o4 b4. o5 d+8 f+4 r4 |';
+const e1melA = e1A4 + 'o5 e8 r16 e16 g8 b8 o6 e4 d8 o5 b8 | o6 c8 o5 b8 a8 g8 e4 r8 g8 | o5 a8. g16 f+8 a8 b8. a16 g8 f+8 | o5 e4 r8 o4 b16 o5 d16 e8 f+8 g8 a8 |';
+const e1melA2 = e1A4 + 'o5 e8 r16 e16 g8 b8 o6 e4 f+8 g8 | o6 g8 f+8 e8 d8 o5 b4 r8 g8 | o5 a8. b16 o6 c8 o5 a8 b8. o6 c16 d+8 f+8 | o6 e2 r4 r8 o5 b8 |';
+const e1melB = 'o5 g4. e8 g8 o6 c8 e4 | o6 d4. c8 o5 b8 a8 f+4 | o5 g8 b8 o6 d8 g8 f+8 d8 o5 b8 g8 | o5 b2 a8 g8 e8 g8 |' +
+  'o5 a4. g8 a8 o6 c8 e4 | o6 f+4. e8 d8 c8 o5 a4 | o5 b8 a8 b8 o6 d+8 f+8 d+8 o5 b8 a8 | o5 b2 r8 f+16 g16 a16 b16 o6 c16 d+16 |';
+const e1melC = 'o5 a8 r8 a8 o6 c8 e8 r8 c8 o5 a8 | o5 b8 r8 b8 o6 d8 f+8 r8 d8 o5 b8 | o6 c8 e8 g8 e8 c8 o5 g8 e8 g8 | o5 a4 o6 d4 f+4 d4 |' +
+  'o6 e4. d8 c8 o5 a8 e8 a8 | o6 f+4. e8 d8 o5 b8 f+8 b8 | o6 c8 o5 b8 a8 g8 f+8 g8 a8 f+8 | o5 b2 d+4 f+4 |';
+const E1_ALL = E1_A + ' ' + E1_A2 + ' ' + E1_B + ' ' + E1_C;
+const st1P1 = express(rest(2) + ' L @lead v13 ~2,6 ' + e1melA + e1melA2 + ' @lead12 v9 k12 ' + e1melB + ' k0 @leadS v13 ' + e1melC);
+const st1 = {
+  t16: 6,
+  P1: st1P1,
+  P2: accomp(E1_I + ' ' + E1_ALL, sec([[2, ['0123454321012345']], [16, ['0213243502132435', '0123454321012345', '0213243502134543', '0123450123432101']], [8, ['F---F--.F-F-F---', 'F-F-F--.F---F-F-']], [8, ['0-2-4-5-3-2-1-3-', '0-2-4-5-4-3-2-1-']]]),
+    { base: 52, vol: 7, mask: leadMask(st1P1, 6, 34 * 16), scale: E_MIN, from: 32 }),
+  T: '@tbass q8 ' + bassline(E1_I, ['1-1-8-8-5-5-8-a-'], 40) + bassline(E1_A + ' ' + E1_A2, ['1-8-1-8-1-8-1-8-', '1-8-5-8-3-1-5-a-'], 40) +
+     bassline(E1_B, ['1-1-8-1-5-1-8-1-', '8-5-3-1-8-5-1-a-'], 40) + bassline(E1_C, ['1-.1-.1-8-.8-.8-', '1-5-8-5-3---a---'], 40),
+  V1: rest(2) + ' ' + rest(16) + ' @vlead v9 ' + down(e1melB) + ' @vpad ' + guide(E1_C, '1-------1-------', 62, 10),
+  V2: rest(2) + ' @vpad ' + guide(E1_A + ' ' + E1_A2, '1-------1---1---', 62, 8) + ' @vpad ' + guide(E1_B, '1---1---1---1---', 59, 7) + ' ' + rest(8),
+  S: '@sstab v8 ' + gen(E1_I + ' ' + E1_A + ' ' + E1_A2, '..5...5...5..5..', 50) + ' @slead v10 ~3,6 ' + down(e1melB) + ' @sbass v9 ' + gen(E1_C, '1.1.1.1.1.1.1.1.', 45),
+  drums: DRIVE + ' | ' + RISE + ' | L' + dsec(8, DB1, F1) + dsec(8, DB2, F2) + dsec(8, 'k8 h8 s8 h16 h16 k8 k8 s8 o8', 'k8 h16 h16 s8 h8 S16 S16 s16 s16 S8 c8') +
+    dsec(6, DRIVE, 'k8 h8 s8 h8 k8 k8 s8 h8') + FT + ' | k8 t16 t16 u8 u16 u16 S16 S16 s16 s16 S8 c8',
+  echo: [['V1', 'P1', 9, 7, 0, 'vecho']],
+};
+
+/* STAGE 2 — "Bargain Blaze" (F major, 150 bpm). The Grand Bazaar: a funky, syncopated shopping-arcade tune with the
+   sprinklers popping in the off-beats. intro 2 · A 8 · B 8 (legato) · A 8 · C 8 (runs) → A */
+const F2_I = 'F C7';
+const F2_A = 'F Dm Bb C F Dm Gm7|C F';
+const F2_B = 'Bb C Am Dm Bb C Gm7 C';
+const F2_C = 'Dm Am Bb F Gm Am Bb|C C';
+const f2melA = 'o5 c8 f8 r16 a8. g8 f8 c8 f8 | o5 a8 g8 f16 d8. r4 d8 f8 | o5 b-8 a8 g8 f8 d8 f8 b-8 o6 d8 | o6 c4. o5 b-8 a8 g8 e8 c8 |' +
+  'o5 f8 a8 r16 o6 c8. o5 b-8 a8 g8 a8 | o5 f8 d8 a16 f8. r4 a8 o6 c8 | o6 d8. c16 o5 b-8 a8 g8. a16 b-8 o6 c8 | o5 a4 f4 r4 c8 f8 |';
+const f2melB = 'o5 d4. f8 b-4 a8 g8 | o5 g4. e8 c4 e8 g8 | o5 a4. o6 c8 e4 d8 c8 | o5 a2 r4 f8 a8 |' +
+  'o5 b-4. o6 d8 f4 e-8 d8 | o6 c4. o5 b-8 a8 g8 e8 g8 | o5 f8 g8 a8 b-8 o6 c8 d8 e-8 f8 | o6 e2 r4 o5 c8 f8 |';
+const f2melC = 'o5 d16 f16 a16 o6 d16 r8 o5 a8 f8 a8 o6 d8 f8 | o5 c16 e16 a16 o6 c16 r8 o5 a8 e8 a8 o6 c8 e8 | o6 d4 c8 o5 b-8 a4 g8 f8 | o5 a4. g8 f4 r4 |' +
+  'o5 g16 b-16 o6 d16 g16 r8 d8 o5 b-8 o6 d8 g8 b-8 | o6 a4 g8 e8 c4 o5 a8 o6 c8 | o5 b-8 o6 c8 d8 f8 e8 d8 c8 o5 b-8 | o6 c2 o5 b-4 g4 |';
+const F2_ALL = F2_A + ' ' + F2_B + ' ' + F2_A + ' ' + F2_C;
+const st2P1 = express(rest(2) + ' L @leadS v13 ' + f2melA + ' @lead12 v9 k12 ' + f2melB + ' k0 @leadS v13 ' + f2melA + ' @lead v13 ~2,6 ' + f2melC);
+const st2 = {
+  t16: 6,
+  P1: st2P1,
+  P2: accomp(F2_I + ' ' + F2_ALL, sec([[2, ['0.2.4.2.0.2.4.5.']], [8, ['0.2.4.2.3.1.5.3.', '0.24.3.10.24.53.']], [8, ['F---F-F-F---F--.', 'F--.F-F-F--.F-F-']], [8, ['0.2.4.2.3.1.5.3.', '0.24.3.10.24.53.']], [8, ['0123454321012345', '0213243502132435']]]),
+    { base: 53, vol: 7, mask: leadMask(st2P1, 6, 34 * 16), scale: F_MAJ, from: 32 }),
+  T: '@tbass q7 ' + bassline(F2_I + ' ' + F2_ALL, ['1.18.1.5.8.15.3a', '1..18.1.5..58.a.'], 41),
+  V1: rest(2) + ' ' + rest(8) + ' @vlead v9 ' + down(f2melB) + ' ' + rest(8) + ' @vpad ' + guide(F2_C, '1-------1---1---', 62, 9),
+  V2: rest(2) + ' @vpluck v8 ' + gen(F2_A, '..3...5...3..5..', 60) + ' @vpad ' + guide(F2_B, '1-------1-------', 60, 8) + ' @vpluck v8 ' + gen(F2_A, '..3...5...3..5..', 60) + ' ' + rest(8),
+  S: '@sstab v8 ' + gen(F2_I + ' ' + F2_A, '..5..5....5..5..', 50) + ' @slead v10 ~3,6 ' + down(f2melB) + ' @sstab v8 ' + gen(F2_A, '..5..5....5..5..', 50) + ' @sbass v9 ' + gen(F2_C, '1.1.1.1.1.1.1.1.', 46),
+  drums: FUNK + ' | ' + RISE + ' | L' + dsec(8, FUNK, F1) + dsec(8, DB1, F2) + dsec(8, FUNK, 'k8 g16 h16 s8 h8 S16 S16 s16 s16 S8 c8') + dsec(8, D16, FT),
+  echo: [['V1', 'P1', 9, 7, 0, 'vecho']],
+};
+
+/* STAGE 3 — "Grand Ballroom" (G minor, 150 bpm). Hotel Regalia: jazz chords and a dark-velvet tune, chandeliers
+   swinging over the flames. intro 2 · A 8 · B 8 · A 8 · C 8 (held, dramatic) → A */
+const G3_I = 'Gm D7';
+const G3_A = 'Gm7 Cm7 F Bbmaj7 Ebmaj7 Cm7 Am7|D7 Gm';
+const G3_B = 'Ebmaj7 F Dm7 Gm7 Cm7 F Bbmaj7 D7';
+const G3_C = 'Cm7 D7 Gm Gm Ebmaj7 F D7 D7';
+const g3melA = 'o5 d4. b-8 a8 g8 f8 g8 | o5 e-4. g8 o6 c4 o5 b-8 a8 | o5 a8 o6 c8 f8 e-8 c8 o5 a8 f8 a8 | o5 b-2 a4 r4 |' +
+  'o5 g4. b-8 o6 d4 e-8 d8 | o6 c4. o5 b-8 g8 e-8 c8 e-8 | o5 e8. g16 o6 c8 o5 a8 f+8. a16 o6 c8 o5 a8 | o5 g2 r4 r8 d8 |';
+const g3melB = 'o5 g8 b-8 o6 d8 g8 f8 d8 o5 b-8 g8 | o5 a4. o6 c8 f4 e-8 c8 | o5 d8 f8 a8 o6 c8 d8 c8 o5 a8 f8 | o5 g2. r4 |' +
+  'o5 e-8 g8 b-8 o6 e-8 d8 c8 o5 b-8 g8 | o6 c4. o5 a8 f4 a4 | o5 b-8 o6 d8 f8 a8 g8 f8 d8 o5 b-8 | o5 a2 f+4 d4 |';
+const g3melC = 'o6 c2 e-4 d8 c8 | o5 b-2 a4 f+4 | o5 g8 b-8 o6 d8 g8 f+8 g8 a8 b-8 | o6 a8 g8 f+8 d8 g4 r4 |' +
+  'o6 g2 f4 e-8 d8 | o6 c2 o5 a4 f4 | o5 f+8 a8 o6 c8 d8 f+8 d8 c8 o5 a8 | o5 f+2 a4 r4 |';
+const G3_ALL = G3_A + ' ' + G3_B + ' ' + G3_A + ' ' + G3_C;
+const st3P1 = express(rest(2) + ' L @lead v13 ~3,5 ' + g3melA + ' @lead12 v9 k12 ' + g3melB + ' k0 @lead v13 ' + g3melA + ' @lead v14 ~3,6 ' + g3melC);
+const st3 = {
+  t16: 6,
+  P1: st3P1,
+  P2: accomp(G3_I + ' ' + G3_ALL, sec([[2, ['0-2-4-5-4-2-0-2-']], [8, ['0-2-4-5-3-2-1-3-', '0-24-5-3-21-3-4-']], [8, ['0123454321012345', '0213243502132435']], [8, ['0-2-4-5-3-2-1-3-', '0-24-5-3-21-3-4-']], [8, ['F-------F---F---', 'F---F---F-F-F---']]]),
+    { base: 50, vol: 7, mask: leadMask(st3P1, 6, 34 * 16), scale: G_MIN, from: 32 }),
+  T: '@tbass q8 ' + bassline(G3_I + ' ' + G3_A, ['1---5---8---5---', '1---3---5---a---'], 38) + bassline(G3_B, ['1-5-8-5-1-5-8-a-'], 38) +
+     bassline(G3_A, ['1---5---8---5---', '1---3---5---a---'], 38) + bassline(G3_C, ['1-1-1-1-1-1-1-1-', '1-8-1-8-5-8-a-8-'], 38),
+  V1: rest(2) + ' ' + rest(8) + ' @vlead v9 ' + down(g3melB) + ' ' + rest(8) + ' @vlead v10 ' + down(g3melC),
+  V2: rest(2) + ' @vpad ' + guide(G3_A + ' ' + G3_B + ' ' + G3_A, '1-------1-------', 62, 8) + ' @vpad ' + guide(G3_C, '1---1---1---1---', 60, 9),
+  S: '@sstab v8 ' + gen(G3_I + ' ' + G3_A, '....5.......5.5.', 50) + ' @sstab v8 ' + gen(G3_B, '..5...5...5...5.', 50) + ' @sstab v8 ' + gen(G3_A, '....5.......5.5.', 50) + ' @sbass v10 ' + gen(G3_C, '1...1...1.1.1...', 43),
+  drums: 'k8 x8 s8 x8 k8 k8 s8 x8 | ' + RISE + ' | L' + dsec(8, 'k8 x16 h16 s8 x8 k8 k16 x16 s8 h8', F1) + dsec(8, DB1, F2) + dsec(8, 'k8 x16 h16 s8 x8 k8 k16 x16 s8 h8', F1) +
+    dsec(8, 'k8 h8 s8 h8 k8 k8 s8 c8', 'k8 s16 s16 S8 S8 S16 S16 S16 S16 S8 c8'),
+  echo: [['V1', 'P1', 9, 7, 0, 'vecho']],
+};
+
+/* STAGE 4 — "Toxic Ascent" (F# minor, harmonic, 150 bpm). Chemworks Tower: a creeping 16th ostinato, the Neapolitan
+   G chord stinging under the flasks. intro 2 · A 8 · B 8 · A 8 · C 8 (rising sequence) → A */
+const H4_I = 'F#m C#';
+const H4_A = 'F#m D Bm C# F#m D G|C# F#m';
+const H4_B = 'Bm C#m D E Bm C#m D C#';
+const H4_C = 'D E C#m F#m Bm C#m D|E C#';
+const h4melA = 'o5 f+16 g+16 a16 f+16 c+8 r8 f+8 a8 g+8 f+8 | o5 a8 f+8 d8 f+8 a4 b8 a8 | o5 b16 a16 g+16 f+16 d8 r8 f+8 b8 a8 g+8 | o5 e+4. g+8 c+4 r4 |' +
+  'o5 f+16 g+16 a16 f+16 c+8 r8 o6 c+8 d8 c+8 o5 a8 | o5 b8 a8 f+8 d8 f+4 a8 b8 | o6 d8. c+16 o5 b8 g8 e+8. f+16 g+8 b8 | o5 a4 f+4 r4 c+8 e8 |';
+const h4melB = 'o5 f+4. b8 o6 d4 c+8 o5 b8 | o5 g+4. e8 c+4 e8 g+8 | o5 a4. o6 c+8 d8 e8 f+8 a8 | o6 g+2 e4 r4 |' +
+  'o6 f+4. d8 o5 b4 o6 d8 f+8 | o6 e4. c+8 o5 g+4 b8 o6 c+8 | o6 d8 c+8 o5 b8 a8 f+8 a8 b8 o6 d8 | o6 c+2 o5 g+4 e+4 |';
+const h4melC = 'o5 d8 f+8 a8 o6 d8 r8 o5 a8 o6 d8 f+8 | o5 e8 g+8 b8 o6 e8 r8 o5 b8 o6 e8 g+8 | o6 g+4 e8 c+8 o5 g+4 o6 c+8 e8 | o6 f+2 r4 o5 a8 o6 c+8 |' +
+  'o6 d8 f+8 b8 f+8 d8 o5 b8 o6 d8 f+8 | o6 e8 g+8 o7 c+8 o6 g+8 e8 c+8 e8 g+8 | o6 a8 f+8 d8 f+8 g+8 e8 o5 b8 o6 e8 | o6 e+2 c+4 o5 g+4 |';
+const H4_ALL = H4_A + ' ' + H4_B + ' ' + H4_A + ' ' + H4_C;
+const st4P1 = express(rest(2) + ' L @leadS v13 ' + h4melA + ' @lead v13 ~3,6 ' + h4melB + ' @leadS v13 ' + h4melA + ' @lead12 v10 k12 ' + h4melC + ' k0');
+const st4 = {
+  t16: 6,
+  P1: st4P1,
+  P2: accomp(H4_I + ' ' + H4_ALL, sec([[2, ['0101230101230123']], [8, ['0101230101232101', '0123012301232101']], [8, ['0213243502132435', '0123454321012345']], [8, ['0101230101232101', '0123012301232101']], [8, ['F---F-F-F---F-F-', 'F-F-F-F-F-F-F---']]]),
+    { base: 54, vol: 7, mask: leadMask(st4P1, 6, 34 * 16), scale: FS_HMIN, from: 32 }),
+  T: '@tbass q6 ' + bassline(H4_I + ' ' + H4_A, ['1111888811118888', '11115555888833aa'], 42) + bassline(H4_B, ['1-8-1-8-1-8-1-8-', '1-8-5-8-3-1-5-a-'], 42) +
+     bassline(H4_A, ['1111888811118888', '11115555888833aa'], 42) + bassline(H4_C, ['1-1-8-1-5-1-8-1-', '8-5-3-1-8-5-1-a-'], 42),
+  V1: rest(2) + ' ' + rest(8) + ' @vlead v9 ' + down(h4melB) + ' ' + rest(8) + ' @vpad ' + guide(H4_C, '1-------1-------', 62, 10),
+  V2: rest(2) + ' @vpad ' + guide(H4_A, '1---------------', 61, 8) + ' @vpad ' + guide(H4_B, '1-------1---1---', 61, 8) + ' @vpad ' + guide(H4_A, '1---------------', 61, 8) + ' ' + rest(8),
+  S: '@sbass v9 ' + gen(H4_I + ' ' + H4_A, '1.1.1.1.1.1.1.1.', 42) + ' @slead v10 ~3,6 ' + down(h4melB) + ' @sbass v9 ' + gen(H4_A, '1.1.1.1.1.1.1.1.', 42) + ' @slead v10 ' + down(h4melC),
+  drums: 'k16 h16 h16 h16 k16 h16 h16 h16 k16 h16 h16 h16 k16 h16 s16 s16 | ' + RISE + ' | L' + dsec(8, D16, F1) + dsec(8, DB1, F2) + dsec(8, D16, F1) +
+    dsec(6, 'k8 h8 s8 h8 k8 k8 s8 o8', 'k8 h8 s8 h8 k8 k8 s8 o8') + FT + ' | k8 t16 t16 u8 u16 u16 S16 S16 s16 s16 S8 c8',
+  echo: [['V1', 'P1', 9, 7, 0, 'vecho']],
+};
+
+/* STAGE 5 — "Skyline" (B minor, 150 bpm). Skyline Spire: the longest climb, soaring long notes over a rolling bass;
+   the bridge breaks into D major with the title's brass call. intro 2 · A 8 · A' 8 · B 8 · C 8 · D 8 (title) → A */
+const B5_I = 'Bm F#';
+const B5_A = 'Bm G A F#m Bm G Em|F# Bm';
+const B5_A2 = 'Bm G A F#m G A Em|F# Bm';
+const B5_B = 'G A D Bm G A F# F#';
+const B5_C = 'Em F#m G A Em F#m G|A F#';
+const b5A4 = 'o5 f+8 b8 o6 c+8 d8 c+8 o5 b8 f+8 d8 | o5 g4. b8 o6 d4 c+8 o5 b8 | o5 a8 o6 c+8 e8 c+8 o5 a8 e8 c+8 e8 | o5 f+2 r4 e8 f+8 |';
+const b5melA = b5A4 + 'o5 b4. o6 d8 f+4 e8 d8 | o6 d4. c+8 o5 b8 g8 b8 o6 d8 | o6 e8. d16 c+8 o5 b8 a+8. b16 o6 c+8 e8 | o6 d4 o5 b4 r2 |';
+const b5melA2 = b5A4 + 'o5 b4. o6 d8 g4 f+8 e8 | o6 e4. d8 c+8 o5 a8 o6 c+8 e8 | o6 g8 f+8 e8 d8 c+8 o5 b8 a+8 o6 c+8 | o6 b2 r4 r8 o5 b8 |';
+const b5melB = 'o6 d4. o5 b8 g4 b8 o6 d8 | o6 e4. c+8 o5 a4 o6 c+8 e8 | o6 f+8 e8 d8 o5 a8 f+8 a8 o6 d8 f+8 | o6 f+2 d4 o5 b4 |' +
+  'o6 g4. f+8 e8 d8 o5 b8 o6 d8 | o6 e4. d8 c+8 o5 a8 e8 c+8 | o5 f+8 a+8 o6 c+8 f+8 e8 c+8 o5 a+8 f+8 | o5 f+2 r4 r8 b8 |';
+const b5melC = 'o5 b8 r8 b8 o6 e8 g8 r8 e8 o5 b8 | o6 c+8 r8 c+8 f+8 a8 r8 f+8 c+8 | o6 d8 g8 b8 g8 d8 o5 b8 o6 d8 g8 | o6 e4 a4 o7 c+4 o6 a4 |' +
+  'o6 g4. f+8 e8 d8 o5 b8 o6 e8 | o6 a4. g8 f+8 e8 c+8 f+8 | o6 g8 a8 b8 a8 g8 f+8 e8 c+8 | o6 c+2 o5 a+4 f+4 |';
+const B5_ALL = B5_A + ' ' + B5_A2 + ' ' + B5_B + ' ' + B5_C + ' ' + TT_A;
+const st5P1 = express(rest(2) + ' L @lead v13 ~3,6 ' + b5melA + b5melA2 + ' @lead v14 ' + b5melB + ' @leadS v13 ' + b5melC + ' @lead v14 ~3,5 ' + ttA);
+const st5 = {
+  t16: 6,
+  P1: st5P1,
+  P2: accomp(B5_I + ' ' + B5_ALL, sec([[2, ['0123454321012345']], [16, ['0213243502132435', '0123454321012345']], [8, ['F---F--.F-F-F---', 'F-F-F--.F---F-F-']], [8, ['0-2-4-5-3-2-1-3-', '0-2-4-5-4-3-2-1-']], [8, ['F---F-F-F---F--.', 'F---F--.F-F-F---']]]),
+    { base: 50, vol: 7, mask: leadMask(st5P1, 6, 42 * 16), scale: B_MIN, from: 32 }),
+  T: '@tbass q8 ' + bassline(B5_I, ['1-1-8-8-5-5-8-a-'], 35) + bassline(B5_A + ' ' + B5_A2, ['1-8-1-8-1-8-1-8-', '1-8-5-8-3-1-5-a-'], 35) +
+     bassline(B5_B, ['1---8---1---8---', '1-5-8-5-3---a---'], 35) + bassline(B5_C, ['1.18.1.5.8.15.3a'], 35) + bassline(TT_A, ['1-1-8-1-5-1-8-1-', '1-8-5-1-3-5-1-a-'], 38),
+  V1: rest(2) + ' ' + rest(16) + ' @vlead v9 ' + down(b5melB) + ' @vpad ' + guide(B5_C, '1-------1-------', 62, 10) + ' @vlead v9 ' + down(ttA),
+  V2: rest(2) + ' @vpad ' + guide(B5_A + ' ' + B5_A2, '1-------1---1---', 62, 8) + ' @vpad ' + guide(B5_B, '1---1---1---1---', 59, 7) + ' ' + rest(8) + ' @vpad ' + guide(TT_A, '1-------1---1---', 62, 9),
+  S: '@sstab v8 ' + gen(B5_I + ' ' + B5_A + ' ' + B5_A2, '..5...5...5..5..', 50) + ' @slead v10 ~3,6 ' + down(b5melB) + ' @sbass v9 ' + gen(B5_C, '1.1.1.1.1.1.1.1.', 43) + ' @sstab v9 ' + gen(TT_A, '..5..5..5...5.5.', 48),
+  drums: DRIVE + ' | ' + RISE + ' | L' + dsec(8, DB1, F1) + dsec(8, DB2, F2) + dsec(8, HALF, 'k4 s8 s8 S8 S8 S16 S16 c8') + dsec(8, D16, F2) +
+    dsec(8, 'k8 o8 s8 h16 h16 k8 k8 s8 o8', 'k8 s16 s16 s8 s16 s16 Z4 S8 c8'),
+  echo: [['V1', 'P1', 9, 7, 0, 'vecho']],
+};
+
+/* BOSS — "Blaze Beast" (C minor, 180 bpm). A stomping riff with the heavy kit; the B half drags its claws. */
+const K1_I = 'Cm G';
+const K1_A = 'Cm Ab Bb G Cm Ab Fm|G Cm';
+const K1_B = 'Fm G Cm Cm Ab Bb G G';
+const k1melA = 'o5 c8 r16 c16 e-8 g8 f+8 g8 o6 c8 o5 b8 | o6 c4 o5 a-8 e-8 c4 r4 | o5 d8 r16 d16 f8 b-8 a8 b-8 o6 d8 c8 | o5 b4. g8 d4 r4 |' +
+  'o5 c8 r16 c16 e-8 g8 o6 c8 e-8 d8 c8 | o5 a-8 g8 a-8 o6 c8 e-4 d8 c8 | o5 f8. g16 a-8 o6 c8 o5 b8. a-16 g8 f8 | o5 g4 c4 r2 |';
+const k1melB = 'o5 a-2 g4 f4 | o5 g2 d4 o4 b4 | o5 c8 e-8 g8 o6 c8 e-8 d8 c8 o5 g8 | o6 c2. r4 |' +
+  'o6 c4. e-8 a-4 g8 f8 | o6 f4. d8 o5 b-4 o6 d8 f8 | o6 g8 f8 e-8 d8 c8 o5 b8 a-8 g8 | o5 b2 o6 d4 f4 |';
+const K1_ALL = K1_A + ' ' + K1_B + ' ' + K1_A;
+const k1P1 = express(rest(2) + ' L @lead v14 ~3,5 ' + k1melA + ' @lead v14 ' + k1melB + ' @lead v13 ' + k1melA);
+const boss = {
+  t16: 5,
+  P1: k1P1,
+  P2: accomp(K1_I + ' ' + K1_ALL, sec([[2, ['0123454321012345']], [8, ['0123454321012345', '0213243502132435']], [8, ['F---F--.F-F-F---', 'F-F-F--.F---F-F-']], [8, ['0123454321012345', '0213243502132435']]]),
+    { base: 48, vol: 6, mask: leadMask(k1P1, 5, 26 * 16), scale: C_MIN, from: 32 }),
+  T: '@tbass q8 ' + bassline(K1_I + ' ' + K1_ALL, ['1.11.11.8.88.88.', '8.55.33.1.11.5a.'], 36),
+  V1: '',
+  V2: rest(2) + ' @vpad ' + guide(K1_A, '1-------1-------', 60, 8) + ' @vlead v10 ' + down(k1melB) + ' @vpad ' + guide(K1_A, '1---1---1---1---', 60, 8),
+  S: '@sbass v12 ' + bassline(K1_I + ' ' + K1_ALL, ['1.11.11.8.88.88.', '8.55.33.1.11.5a.'], 48),
+  drums: TOMS + ' | R2 S8 S8 S8 c8 | L' + '[' + BOSSB + ']3 K8 h8 B8 h8 K8 K16 K16 B8 S8 | [' + BOSSO + ']3 ' + FB + ' |' +
+    '[T8 h8 B8 K8 T8 h8 B8 o8]3 T8 h8 B8 K8 T8 s16 s16 S8 S8 | [T8 h8 B8 K8 T8 h8 B8 o8]3 ' + FB + ' |' +
+    '[' + BOSSB + ']3 K8 h8 B8 h8 K8 K16 K16 B8 S8 | [' + BOSSO + ']3 ' + FB,
+  echo: [['V1', 'P1', 8, 7, 0, 'vecho']],
+};
+
+/* FINAL BOSS — "Inferno" (D minor, 180 bpm). Running scales up the tower, the saw roaring under the tune. */
+const N5_I = 'Dm A';
+const N5_A = 'Dm Bb Gm A Dm Bb Gm|A Dm';
+const N5_B = 'Bb C F Dm Gm A Dm A';
+const N5_C = 'Gm A Bb C Gm A Bb|A A';
+const n5melA = 'o5 d16 e16 f16 g16 a8 d8 o6 d8 c8 o5 a8 f8 | o5 b-4. a8 g8 f8 d4 | o5 g16 a16 b-16 o6 c16 d8 o5 g8 o6 d8 o5 b-8 g8 b-8 | o5 c+4. e8 a4 r4 |' +
+  'o5 d16 e16 f16 g16 a8 d8 o6 f8 e8 d8 o5 a8 | o6 d4. c8 o5 b-8 a8 f8 d8 | o5 g8. a16 b-8 o6 d8 c+8. d16 e8 c+8 | o6 d2 r4 o5 a4 |';
+const n5melB = 'o6 d4. f8 b-4 a8 g8 | o6 g4. e8 c4 e8 g8 | o6 a4. g8 f8 e8 d8 c8 | o6 d2 r4 o5 a8 o6 c8 |' +
+  'o6 d4. g8 b-4 a8 g8 | o6 a4. g8 e8 c+8 o5 a8 o6 c+8 | o6 d8 f8 a8 f8 d8 o5 a8 f8 a8 | o5 c+2 e4 a4 |';
+const n5melC = 'o5 b-8 r8 b-8 o6 d8 g8 r8 d8 o5 b-8 | o5 c+8 r8 c+8 e8 a8 r8 e8 c+8 | o6 d8 f8 b-8 f8 d8 o5 b-8 o6 d8 f8 | o6 e4 g4 o7 c4 o6 g4 |' +
+  'o6 b-4. a8 g8 f8 d8 g8 | o6 a4. g8 e8 c+8 o5 a8 o6 e8 | o6 f8 g8 a8 f8 e8 c+8 o5 a8 o6 c+8 | o6 e2 c+4 o5 a4 |';
+const N5_ALL = N5_A + ' ' + N5_B + ' ' + N5_C;
+const n5P1 = express(rest(2) + ' L @lead v14 ~3,5 ' + n5melA + ' @lead v14 ' + n5melB + ' @leadS v14 ' + n5melC);
+const final = {
+  t16: 5,
+  P1: n5P1,
+  P2: accomp(N5_I + ' ' + N5_ALL, sec([[2, ['0123454321012345']], [8, ['0123454321012345', '0213243502132435']], [8, ['0213243502132435', '0123454321012345']], [8, ['F---F-F-F---F-F-', 'F-F-F-F-F-F-F---']]]),
+    { base: 50, vol: 6, mask: leadMask(n5P1, 5, 26 * 16), scale: D_MIN, from: 32 }),
+  T: '@tbass q7 ' + bassline(N5_I + ' ' + N5_A, ['1111888811118888', '1111555588883aaa'], 38) + bassline(N5_B, ['1.11.11.8.88.88.', '8.55.33.1.11.5a.'], 38) + bassline(N5_C, ['1-1-8-1-5-1-8-1-', '8-5-3-1-8-5-1-a-'], 38),
+  V1: '',
+  V2: rest(2) + ' @vpad ' + guide(N5_A, '1-------1-------', 62, 8) + ' @vlead v10 ' + down(n5melB) + ' @vpad ' + guide(N5_C, '1---1---1---1---', 62, 9),
+  S: '@sbass v12 ' + bassline(N5_I + ' ' + N5_A, ['1111888811118888', '1111555588883aaa'], 50) + ' @slead v10 ~3,6 ' + down(n5melB) + ' @sbass v12 ' + gen(N5_C, '1.1.1.1.1.1.1.1.', 43),
+  drums: TOMS + ' | R2 S8 S8 S8 c8 | L' + '[' + BOSSB + ']7 ' + FB + ' | [K8 h16 h16 B8 h8 K8 K16 h16 B8 o8]7 ' + FB + ' | [' + BOSSO + ']5 ' + BOSSB + ' | ' + FT + ' | ' + FB,
+  echo: [['V1', 'P1', 8, 7, 0, 'vecho']],
+};
+
+/* TRAINING — "Drill Yard" (F major, 128 bpm). A light, steady practice march at the fire station. A 8 · B 8 */
+const TR_A = 'F C Dm Bb F C Bb|C F';
+const TR_B = 'Bb C Am Dm Bb C Gm7 C';
+const trA = 'o5 c8 f8 a8 f8 c4 r8 c8 | o5 e8 g8 o6 c8 o5 g8 e4 r8 e8 | o5 f8 a8 o6 d8 c8 o5 a8 f8 d8 f8 | o5 d4. f8 b-4 r4 |' +
+  'o5 c8 f8 a8 o6 c8 o5 a4 r8 a8 | o5 g8 e8 g8 o6 c8 o5 b-4 r8 g8 | o5 f8. g16 a8 b-8 g8. a16 b-8 o6 c8 | o5 a2 r2 |';
+const trB = 'o5 b-4 a8 g8 f4 d4 | o5 e4 g8 o6 c8 o5 g4 e4 | o5 e4 a8 o6 c8 e4 c4 | o5 a2. r4 |' +
+  'o5 b-4 o6 d8 c8 o5 b-4 f4 | o5 g4 b-8 a8 g4 e4 | o5 f8 g8 b-8 o6 d8 f8 d8 c8 o5 b-8 | o5 g2 e4 r4 |';
+const trP1 = express('L @leadS v12 ' + trA + ' @lead v12 ' + trB);
+const train = {
+  t16: 7,
+  P1: trP1,
+  P2: accomp(TR_A + ' ' + TR_B, sec([[8, ['0.2.4.2.0.2.4.2.', '0.2.4.5.3.2.1.2.']], [8, ['0123454321012345', '0213243502132435']]]), { base: 53, vol: 6, mask: leadMask(trP1, 7, 256), scale: F_MAJ }),
+  T: '@tbass q6 ' + bassline(TR_A + ' ' + TR_B, ['1...5...1...5...', '1...5...3...a...'], 41),
+  V1: '',
+  V2: '@vpad ' + guide(TR_A + ' ' + TR_B, '1-------1-------', 62, 7),
+  S: '',
+  drums: dsec(8, 'k8 h8 x8 h8 k8 h8 x8 h8', 'k8 h8 x8 h8 k8 x8 x8 c8') + dsec(8, 'k8 h8 s8 h8 k8 k8 s8 h8', F1),
+  echo: [['V1', 'P1', 10, 6, 0, 'vecho']],
+};
+
+/* STORY — "Night Watch" (Bb major, 100 bpm). Warm and hopeful: the city asleep, the station light on. A 8 · B 8 */
+const SY_A = 'Bb Dm Eb Cm7 Bb Gm Eb|F Bb';
+const SY_B = 'Eb F Dm Gm Cm F Eb F';
+const syA = 'o5 f4. d8 f4 b-4 | o5 a4. f8 d2 | o5 g4. b-8 o6 e-4 d8 c8 | o6 c2 o5 b-4 r4 | o5 f4. b-8 o6 d4 c8 o5 b-8 | o5 b-4 a8 g8 d2 | o5 e-4 g8 b-8 a4 o6 c8 e-8 | o6 d2. r4 |';
+const syB = 'o5 b-4. g8 e-4 g8 b-8 | o6 c4. o5 a8 f2 | o5 a4. o6 d8 f4 e-8 d8 | o6 d2 o5 b-4 r4 | o5 g4. b-8 o6 e-4 d8 c8 | o6 c4. o5 a8 f4 a4 | o5 b-4 o6 c8 d8 e-4 g4 | o6 f2. r4 |';
+const syP1 = 'L @lead12 v10 ~3,4 ' + syA + ' @lead v11 ~3,4 ' + syB;
+const story = {
+  t16: 9,
+  P1: syP1,
+  P2: accomp(SY_A + ' ' + SY_B, '0-2-4-5-3-2-1-2-', { base: 46, vol: 5, scale: BB_MAJ }),
+  T: '@tbass q8 ' + bassline(SY_A + ' ' + SY_B, ['1-------5-------', '1-------5---a---'], 34),
+  V1: '',
+  V2: '@vpad ' + guide(SY_A + ' ' + SY_B, '1---------------', 62, 7),
+  S: '',
+  drums: dsec(8, 'k4 h4 x4 h4', 'k4 h4 x4 x8 h8') + dsec(8, 'k4 h8 h8 x4 h8 h8', 'k4 h8 h8 x8 x8 c4'),
+  echo: [['V1', 'P1', 14, 6, 0, 'vecho']],
+};
+
+/* ENDING — the title theme again, broad and slow, the brass call answered by the whole crew. */
+const enP1 = express('L @lead v12 ~3,5 ' + ttA + ' @lead v13 ~3,5 ' + ttB);
+const ending = {
+  t16: 8,
+  P1: enP1,
+  P2: accomp(TT_A + ' ' + TT_B, sec([[8, ['0-2-4-5-3-2-1-2-']], [8, ['0123454321012345']]]), { base: 50, vol: 6, mask: leadMask(enP1, 8, 256), scale: D_MAJ }),
+  T: '@tbass q8 ' + bassline(TT_A + ' ' + TT_B, ['1-------5-------', '1---5---8---a---'], 38),
+  V1: '',
+  V2: '@vpad ' + guide(TT_A, '1-------1-------', 62, 9) + ' @vlead v9 ' + down(ttB),
+  S: '@sstab v7 ' + gen(TT_A + ' ' + TT_B, '....5.......5...', 48),
+  drums: dsec(8, 'k4 h8 h8 s4 h8 h8', 'k4 h8 h8 s8 s8 c4') + dsec(8, 'k8 h8 s8 h8 k8 k8 s8 h8', 'k8 s16 s16 s8 s16 s16 Z4 S8 c8'),
+  echo: [['V1', 'P1', 12, 7, 0, 'vecho']],
+};
+
+/* NAME ENTRY — "Roll Call" (G major, 112 bpm) */
+const EN_A = 'G Bm C Am G Em C|D G';
+const enA = 'o5 d8 g8 b8 g8 d4 o4 b4 | o5 d8 f+8 b8 a8 f+2 | o5 e8 g8 o6 c8 o5 b8 a4 g4 | o5 e2 r4 d8 e8 | o5 g4. a8 b4 o6 d4 | o5 b4. a8 g4 e4 | o5 e8 g8 o6 c8 e8 d8 c8 o5 b8 a8 | o5 g2. r4 |';
+const entryP1 = express('L @lead v12 ' + enA);
+const entry = {
+  t16: 8,
+  P1: entryP1,
+  P2: accomp(EN_A, '0213243502132435', { base: 50, vol: 6, mask: leadMask(entryP1, 8, 128), scale: G_MAJ }),
+  T: '@tbass q7 ' + bassline(EN_A, ['1---5---8---5---', '1---5---3---a---'], 43),
+  V1: '', V2: '@vpad ' + guide(EN_A, '1-------1-------', 62, 7), S: '',
+  drums: dsec(8, 'k8 h8 s8 h8 k8 h8 s8 h8', F1),
+  echo: [['V1', 'P1', 10, 6, 0, 'vecho']],
+};
+
+/* JINGLES */
+// FLOOR CLEAR — the siren-call fanfare resolved up to the octave
+const clear = {
+  t16: 6, loop: false,
+  P1: '@lead v14 r4 o5 a8 o6 d8 f+8 a8 g8 e8 | o6 c+16 d16 e16 f+16 g8 e8 o7 d4 r4 | o6 d1',
+  P2: 'r4 @fw_M v10 =62 4 =57 2 | @fw_7 =57 4 @fw_M =62 2 r4 | @fw_add9 =62 2 r2',
+  T: '@tbass r4 o3 d8 r8 d8 r8 o2 a8 r8 | o2 a8 r8 a8 r8 o3 d4 r4 | o3 d2 r2',
+  V1: '@vlead v10 r4 o5 f+8 a8 o6 d8 f+8 e8 c+8 | o5 a16 b16 o6 c+16 d16 e8 c+8 f+4 r4 | o6 a1',
+  S: '@sstab v9 r4 o3 a8 r8 a8 r8 a8 r8 | o3 a8 r8 a8 r8 a4 r4 | o3 d2 r2',
+  drums: 'r4 k8 s8 k8 s8 k8 s8 | k16 k16 s16 s16 S8 S8 c4 r4 | c2 r2',
+};
+// MISS — the siren winding down
+const miss = { t16: 6, loop: false, P1: '@leadF v13 o5 a8 g+8 g8 f+8 f2', P2: '', T: '@tbass o3 d4 c+4 c2', V1: '@vecho v8 o5 f8 e8 e-8 d8 c+2', V2: '', S: '', drums: 'k8 r8 k8 r8 c2' };
+// CONTINUE — a tense count, the clock in the rim
+const cont = {
+  t16: 8,
+  P1: 'L @lead v10 o5 d4 f4 a4 f4 | o5 c+4 e4 a4 e4',
+  P2: '', T: '@tbass o3 d2 a2 | o2 a2 o3 c+2', V1: '', V2: '@vpad v6 o4 f1 | o4 e1', S: '',
+  drums: 'L x4 x4 x4 x4 | x4 x4 x4 x8 x8',
+};
+// GAME OVER — a slow plagal fall
+const over = {
+  t16: 8, loop: false,
+  P1: '@lead v12 ~3,5 o5 a4. g8 f4 e4 | o5 d4 c+4 d2 | r1',
+  P2: '', T: '@tbass o3 d2 o2 b-2 | o2 a2 o3 d2 | r1',
+  V1: '@vecho v8 o5 f4. e8 d4 c+4 | o4 b-4 a4 a2 | r1', V2: '@vpad v7 o4 d1 | o4 d1 | r1', S: '',
+  drums: 'k4 r4 r2 | k4 r4 c2 | r1',
+};
+// ALL CLEAR — dawn over the city: the title's call in full brass
+const allclear = {
+  t16: 6, loop: false,
+  P1: '@lead v14 o4 a8 o5 d8 r16 d16 d8 f+4 e8 d8 | o5 g4. f+8 e8 g8 b8 o6 c+8 | o6 d4 o5 a8 f+8 o6 d4 f+4 | o6 a1',
+  P2: '@fw_M v10 =62 2 =55 2 | @fw_M =55 2 @fw_7 =57 2 | @fw_M =62 1 | @fw_add9 =62 2 r2',
+  T: '@tbass o3 d8 r8 d8 r8 d8 r8 a8 r8 | o3 g8 r8 g8 r8 a8 r8 a8 r8 | o3 d4 o2 a4 o3 d4 f+4 | o3 d2 r2',
+  V1: '@vlead v10 o4 f+8 a8 r16 a16 a8 o5 d4 c+8 o4 a8 | o5 d4. d8 c+8 e8 g8 a8 | o5 f+4 d8 o4 a8 o5 f+4 a4 | o6 d1',
+  S: '@sstab v9 o3 a8 r8 a8 r8 a8 r8 a8 r8 | o3 b8 r8 b8 r8 c+8 r8 c+8 r8 | o3 d4 a4 d4 a4 | o3 d2 r2',
+  drums: 'k8 s8 k8 s8 k8 s8 k16 k16 s8 | k8 s8 k8 s8 k16 k16 s16 s16 S8 S8 | k8 s8 k8 s8 S16 S16 S16 S16 S8 c8 | c2 r2',
+};
 
 /* ---------------- sound effects (lengths in frames) ---------------- */
 const SFX = {
