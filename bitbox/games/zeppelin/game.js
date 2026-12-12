@@ -957,6 +957,7 @@ const G = {
   drawShip() {
     const S = this.S, P = S.P, f = S.frame;
     if (P.inv > 0 && (f >> 2) & 1 && S.mode === 'play') return;
+    if (S.mode === 'continue' || S.mode === 'gameover') return;   // she is in the story under the dial / the plate
     if (!this.shipC) { this.shipC = document.createElement('canvas'); this.shipC.width = 112; this.shipC.height = 64; this.shipG = this.shipC.getContext('2d'); }
     const g = this.shipG, prev = D.use(g); g.clearRect(0, 0, 112, 64);
     this.paintShip(56, 26, { aim: P.aim, prop: P.prop, st: S.st, hurt: P.hitT > 4, f, workers: S.workers, anchor: P.anchor, fire: P.gun, ws: w => this.workerPos(w) });
@@ -1349,7 +1350,16 @@ const G = {
     const S = this.S, t = S.t, C = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0, g = D.g;
     g.save(); g.beginPath(); g.rect(0, OY, SW, PH); g.clip();
     C.dim(SW, SH, '0', Math.min(11, t / 2), OY, OY + PH);
-    const up = C.out(C.k(t, 0, 16)), dy = Math.round((1 - up) * 160), cx = 160, cy = 88 + dy, R = 54;
+    // the story under the dial (bitbox-spec §2「幕間は物語を演じる」): the ALBATROSS, holed and smoking, sinks toward the cloud
+    // sea at the lower left; the Black Squall's biplanes gather round her one a second like gulls, circling tighter, and
+    // from 3 a dive bomber noses down at her
+    const kk = C.clamp(1 - (n - (1 - f)) / 9, 0, 1), shx = 48, shy = 168 + kk * 26;
+    this.zepWreck(shx, shy, t, 0.12 + kk * 0.18);
+    for (let i = 0; i < 9; i++) { const at = 20 + i * 60; if (t < at) continue; const a = C.out(C.k(t, at, at + 50)), q = this.gnatRing(i, t, shx, shy, kk); D.spr((t >> 2) + i & 1 ? 'gnat1' : 'gnat0', q[0] + (1 - a) * 300 - 9, q[1] - (1 - a) * 60 - 5, { flip: q[2] }); }
+    if (n <= 3) { const k3 = C.k(t, 400, 470), hx = 160 + (1 - k3) * 200 - 120 * k3, hy = 30 + k3 * 60; D.spr('hornet', hx - 11, hy - 6, { rot: 0.5 }); }
+    for (let i = 0; i < 6; i++) D.rect(0, 216 + (i & 1) * 2, SW, 1, '3');
+    for (let i = 0; i < 6; i++) { const x = ((i * 70 - t * 0.3) % 400 + 400) % 400 - 40; C.disc(x, 216 + (i & 1) * 6, 22, '3'); C.disc(x + 18, 220, 16, '4'); }
+    const up = C.out(C.k(t, 0, 16)), dy = Math.round((1 - up) * 160), cx = 172, cy = 82 + dy, R = 54;
     // the dial: a brass rim, a cream face cut into ten sectors, the lit sector for each second left
     C.disc(cx + 3, cy + 3, R + 4, '0'); C.disc(cx, cy, R + 4, 'd'); C.disc(cx, cy, R + 3, 'n'); C.ring(cx, cy, R + 3, 'l'); C.disc(cx, cy, R, 'D'); C.ring(cx, cy, R, 'e');
     for (let i = 0; i < 10; i++) {
@@ -1369,7 +1379,7 @@ const G = {
     D.text('CREDIT ' + S.cont, cx, cy + R + 32, 'm', { a: 'c', sh: 'k' });
     // the two handles
     [['YES', -1], ['NO', 1]].forEach(([w, sd], i) => {
-      const on = cs === i, bx = cx + sd * 98, by = cy + 6, ang = (on ? -0.5 : 0.25) * sd;
+      const on = cs === i, bx = cx + sd * (sd < 0 ? 86 : 98), by = cy + 6, ang = (on ? -0.5 : 0.25) * sd;
       D.rect(bx - 12, by + 22, 24, 6, 'd'); D.rect(bx - 12, by + 22, 24, 1, 'n');
       g.save(); g.translate(bx, by + 24); g.rotate(ang);
       D.rect(-2, -34, 4, 34, '8'); D.rect(-2, -34, 1, 34, '6'); D.rect(-7, -40, 14, 7, on ? 'q' : '9'); D.rect(-7, -40, 14, 1, on ? 'p' : '8');
@@ -1379,6 +1389,18 @@ const G = {
     });
     g.restore();
   },
+  // the stricken ALBATROSS at (x, y): tilted nose down, flashing where she is hit, smoke and sparks pouring from the engine
+  zepWreck(x, y, t, tilt) {
+    const C = BBCard, g = D.g;
+    for (let i = 0; i < 10; i++) { const age = (t + i * 11) % 110, px = x - 30 - age * 0.5, py = y - 10 - age * 0.6; const r = 2 + age / 16; C.disc(px, py, r, age < 30 ? '9' : age < 70 ? '2' : '1'); if (age < 8) D.rect(px - 1, py - 1, 2, 2, (t >> 1) & 1 ? 'n' : 'o'); }
+    g.save(); g.translate(x, y); g.rotate(Math.round((tilt + Math.sin(t / 9) * 0.04) / 0.05) * 0.05); this.paintShip(0, 0, { aim: 0, prop: (t >> 3) % 8, f: t, hurt: (t >> 2) % 9 === 0 }); g.restore();
+    if ((t >> 2) % 3 === 0) C.spark(x - 34, y - 4, 2, 'n', 'o');
+  },
+  // biplane i of the ring round the ship: [x, y, flip], the ring tighter as k → 1
+  gnatRing(i, t, x, y, k) {
+    const a = t / 40 * (i & 1 ? 1 : -1) + i * 0.7, r = (70 - k * 30) * (1 + (i % 3) * 0.15);
+    return [x + 30 + Math.cos(a) * r * 1.3, y - 30 + Math.sin(a) * r * 0.5, (i & 1 ? Math.sin(a) > 0 : Math.sin(a) < 0)];
+  },
   // GAME OVER: the airship goes down trailing smoke into the cloud sea; a brass plate on two chains swings down with GAME OVER
   // and the teleprinter rattles out the last message
   drawOver() {
@@ -1386,20 +1408,31 @@ const G = {
     g.save(); g.beginPath(); g.rect(0, OY, SW, PH); g.clip();
     C.dim(SW, SH, '0', Math.min(10, t / 2), OY, OY + PH);
     // the ship, nose down, sinking and drifting, a trail of smoke puffs behind it
-    const k = C.k(t, 0, 200), sx = 70 + k * 120, sy = 64 + k * k * 160;
+    const k = C.k(t, 0, 240), sx = 60 + k * 150, sy = 120 + k * k * 110;
     for (let i = 0; i < 12; i++) { const age = (t + i * 9) % 108, px = sx - age * 0.55, py = sy - age * 0.75 - 6; if (age < t) { const r = 2 + age / 18; C.disc(px, py, r, age < 30 ? '9' : age < 70 ? '2' : '1'); if (age < 10) D.rect(px - 1, py - 1, 2, 2, (t >> 1) & 1 ? 'n' : 'o'); } }
     g.save(); g.translate(sx, sy); g.rotate(0.35 + Math.sin(t / 9) * 0.05); this.paintShip(0, 0, { aim: 0, prop: (t >> 2) % 8, f: t, hurt: (t >> 2) & 1 && t < 60 }); g.restore();
     for (let i = 0; i < 6; i++) { const x = ((i * 70 - t * 0.3) % 400 + 400) % 400 - 40; C.disc(x, 210 + (i & 1) * 6, 22, '3'); C.disc(x + 18, 214, 16, '4'); }
     D.rect(0, 218, SW, 12, '4');
+    // ABANDON SHIP! — the crew bail out one by one, tumble, and float down under their parachutes; the captain goes last,
+    // her red pennant on the chute; the biplanes buzz round them and then peel off in a victory roll
+    if (t > 16 && t < 70) D.text('ABANDON SHIP!', sx + 10, sy - 40, (t >> 3) & 1 ? 'l' : 'm', { a: 'c', sh: '0' });
+    for (let i = 0; i < 5; i++) {
+      const ti = 24 + i * 16; if (t < ti) continue;
+      const kk = C.k(ti, 0, 240), x0 = 60 + kk * 150, y0 = 120 + kk * kk * 110 - 6, a = t - ti;
+      if (a < 14) { D.spr('crew', x0 - 6 - a * 0.8, y0 + a * a * 0.05, { rot: a * 0.5 }); continue; }
+      const x = x0 - 18 - (a - 14) * 0.18 + Math.sin(a / 22 + i) * 8, y = Math.min(198, y0 + 6 + (a - 14) * 0.25);
+      D.spr('chute', x - 7, y - 12); if (i === 4) { D.rect(x - 1, y - 20, 1, 6, '1'); D.rect(x, y - 20, 5, 3, (t >> 3) & 1 ? 'q' : 'p'); }
+    }
+    for (let i = 0; i < 5; i++) { const a = t / 30 + i * 1.25, gx = t < 120 ? 170 + Math.cos(a) * 100 : 170 + Math.cos(a) * 100 + (t - 120) * 3, gy = 160 + Math.sin(a) * 30 - Math.max(0, t - 120) * 1.2; D.spr((t >> 2) + i & 1 ? 'gnat1' : 'gnat0', gx - 9, gy - 5, { flip: Math.sin(a) > 0 }); }
     // the plate on its chains
-    const drop = C.bounce(C.k(t, 14, 40)), pw = 232, ph = 56, px = 160 - pw / 2, py = Math.round(56 - (1 - drop) * 110), sw = t > 40 ? C.swing(t - 40, 60, 80) * 0.03 : 0;
+    const drop = C.bounce(C.k(t, 14, 40)), pw = 232, ph = 56, px = 160 - pw / 2, py = Math.round(28 - (1 - drop) * 80), sw = t > 40 ? C.swing(t - 40, 60, 80) * 0.03 : 0;
     for (const cx of [px + 24, px + pw - 25]) for (let y = py - 2; y > OY - 8; y -= 4) { D.rect(cx - 1, y - 3, 3, 3, '9'); D.px(cx, y - 2, '1'); }
     g.save(); g.translate(160, py); g.rotate(sw); g.translate(-160, -py);
     this.brassPlate(px, py, pw, ph);
     C.big('GAME OVER', 160, py + 18, { s: 3, sp: -3, fill: ['s', 'p', 'p', 'q', 'q', 'r', 'r'], hi: 'D', lo: 'f', ol: 'f', ol2: 'k', sh: '0', sd: 1, a: 'c', fx: i => t < 40 + i * 3 ? { hide: 1 } : t < 42 + i * 3 ? { dy: -3 } : null });
     g.restore();
-    if (t > 80) this.teletype('MESSAGE: AIRSHIP DOWN - CREW SAFE', 132, t, 80);
-    if (t > 150 && S.score > 0) D.text('SCORE ' + D.num(S.score), 160, 156, 'l', { a: 'c', sh: '0' });
+    if (t > 80) this.teletype('MESSAGE: AIRSHIP DOWN - CREW SAFE', 92, t, 80);
+    if (t > 150 && S.score > 0) D.text('SCORE ' + D.num(S.score), 160, 112, 'l', { a: 'c', sh: '0' });
     g.restore();
   },
   // THE END: dawn over the cloud sea — the corps' winged medal over a turning sunburst, a crimson ribbon with THE END in brass,
