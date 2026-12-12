@@ -56,15 +56,15 @@ Object.assign(G, {
     C.disc(cx, cy, 6, 'r'); C.disc(cx, cy, 5, face > 0.3 ? 'p' : 'q'); D.rect(cx - 2, cy - 3, 2, 2, face > 0.3 ? '7' : 's');
     if (face > 0.7) { C.ring(cx, cy, 8, 'p'); C.spark(cx, cy, 3, '7', 's'); }
   },
-  personsReported() { return this.S.win.filter(w => w.vic).length + (this.S.roofN || 0); },
+  personsReported() { return this.S.win.filter(w => w.vic).length + (this.S.gonds || []).filter(g => g.vic).length + (this.S.roofN || 0); },
 
   /* ---------- the stage card: DISPATCH ---------- */
   drawIntro() {
-    const S = this.S, def = this.def(), t = S.t, C = K(), g = D.g;
-    C.dim(SW, SH, '1', 10 * C.k(t, 0, 12) * (1 - C.k(t, 152, 168)), PT, PB);
+    const S = this.S, def = this.def(), t = S.t, C = K(), g = D.g, e = this.introLen() - 170;   // e: the card stays longer when it brings something NEW
+    C.dim(SW, SH, '1', 10 * C.k(t, 0, 12) * (1 - C.k(t, 152 + e, 168 + e)), PT, PB);
     g.save(); g.beginPath(); g.rect(0, PT, SW, PB - PT); g.clip();
     // the teleprinter ticker along the top
-    if (t > 4 && t < 166) {
+    if (t > 4 && t < 166 + e) {
       const ty = PT + 6 + Math.round((1 - C.out(C.k(t, 4, 14))) * -16);
       D.rect(0, ty, SW, 12, '0'); D.rect(0, ty, SW, 1, 'r'); D.rect(0, ty + 11, SW, 1, 'r');
       const msg = ' ALARM ★ ' + def.sub + ' ★ ' + (def.rows.length + 1) + ' FLOORS ★ LADDER 9 RESPOND ★', w = D.tw(msg) + 8;
@@ -72,7 +72,7 @@ Object.assign(G, {
       if ((t >> 3) & 1) D.rect(4, ty + 3, 3, 6, 'p');
     }
     // the sign drops in on its chains, bounces, and the bell rings
-    const W = 204, H = 74, sx = (SW - W) / 2, sy = Math.round(92 - (1 - C.bounce(C.k(t, 6, 30))) * 170 - C.inn(C.k(t, 146, 166)) * 230);
+    const W = 204, H = 74, sx = (SW - W) / 2, sy = Math.round(92 - (1 - C.bounce(C.k(t, 6, 30))) * 170 - C.inn(C.k(t, 146 + e, 166 + e)) * 230);
     if (sy + H + 60 > PT) {
       this.chain(sx + 30, PT, sy); this.chain(sx + W - 30, PT, sy);
       this.enamel(sx, sy, W, H);
@@ -92,10 +92,28 @@ Object.assign(G, {
         const py = sy + H + 40, n = this.personsReported();
         D.text('PERSONS REPORTED', 120, py, 'E', { a: 'c', sh: '0' });
         C.big(String(n), 120, py + 12, Object.assign({ s: 2, a: 'c', fx: () => (C.k(t, 60, 70) < 1 ? { alpha: C.k(t, 60, 70) } : null) }, GOLD));
-        for (let i = 0; i < Math.min(n, 12); i++) { if (t > 70 + i * 4) D.spr((t >> 3) + i & 1 ? 'vicA' : 'vicB', 120 - Math.min(n, 12) * 7 + i * 14, py + 34, { tint: TINTS[(i * 3 + 1) % TINTS.length] }); }
+        if (def.nw && !S.tut) this.newPlate(def.nw, py + 30, t);
+        else for (let i = 0; i < Math.min(n, 12); i++) { if (t > 70 + i * 4) D.spr((t >> 3) + i & 1 ? 'vicA' : 'vicB', 120 - Math.min(n, 12) * 7 + i * 14, py + 34, { tint: TINTS[(i * 3 + 1) % TINTS.length] }); }
       }
     }
     g.restore();
+  },
+
+  // what this stage brings that the earlier ones did not: a hazard-striped plate, NEW! blinking on its corner
+  newPlate(k, y, t) {
+    const C = K(), en = G.NW[k], ja = this.ja() && G.JA.nw[k]; if (!en) return;
+    if (t < 84) return;
+    const h = ja ? 56 : 42, x = 18, w = SW - 36, sl = Math.round((1 - C.out(C.k(t, 84, 100))) * 260), x0 = x + sl;
+    D.rect(x0 + 2, y + 2, w, h, '0');
+    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (i < 3 || j < 3 || i >= w - 3 || j >= h - 3) D.px(x0 + i, y + j, ((i + j) >> 2) & 1 ? 'm' : '1');
+    D.rect(x0 + 3, y + 3, w - 6, h - 6, '1'); D.rect(x0 + 3, y + 3, w - 6, 1, '2');
+    D.text(en[0], x0 + w / 2, y + 7, 'm', { a: 'c', sh: '0' });
+    if (ja) ja.forEach((l, i) => this.jtext(l, x0 + w / 2, y + 18 + i * 18, '7', { a: 'c' }));
+    else for (let i = 1; i < 3; i++) D.text(en[i], x0 + w / 2, y + 9 + i * 10, '7', { a: 'c', sh: '0' });
+    // the NEW! tag
+    const on = (t >> 3) & 1, tx = x0 - 4, ty = y - 6;
+    D.rect(tx, ty, 30, 11, on ? 'p' : 'q'); D.rect(tx, ty, 30, 1, on ? 't' : 'p'); D.rect(tx + 1, ty + 11, 30, 1, '0');
+    D.text('NEW!', tx + 15, ty + 2, '7', { a: 'c', sh: false });
   },
 
   /* ---------- STAGE CLEAR: FIRE OUT!, then the incident report ---------- */

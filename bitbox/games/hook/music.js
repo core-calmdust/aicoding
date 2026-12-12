@@ -680,6 +680,13 @@ const SFX = {
   tally: { A: '@sbeep v9 =88 2', pri: 1 },
   ok: { A: '@scoin =79 3 =84 3 =88 3 =91 10', pri: 3 },
   bosshit: { N: '@dhat v9 #3 4', pri: 1 },
+  meow: { A: '@stone v10 =83 3 =88 5 =86 4 =81 10', pri: 3 },
+  creak: { A: '@sbeep v6 =47 3 r1 =50 4', N: '@sthud v7 #12 4', pri: 1 },
+  barsoff: { N: '@scrash #7 14', A: '@stone =60 3 =55 4 =48 10', pri: 3 },
+  valve: { N: '@sgust v11 #2 50', A: '@stone =60 3 =67 3 =72 8', pri: 3 },
+  power: { A: '@sdie v11 =79 34', N: '@sthud #3 6', pri: 3 },
+  zap: { N: '@dhat v12 #1 3 #4 3 #1 3 #3 6', A: '@szap v11 =96 3 =84 3 =96 3 =79 6', pri: 4 },
+  arc: { N: '@dhat v6 #1 2 #3 2 #1 4', pri: 0 },
 };
 window.HookMusic = { insts: I, songs: { title, start, st1, st2, st3, st4, st5, boss, final, train, story, ending, clear, miss, cont, over, entry, allclear }, sfx: SFX };
 })();
