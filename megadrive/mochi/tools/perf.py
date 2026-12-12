@@ -6,6 +6,8 @@ d = open(glob.glob('/tmp/mdt/.mednafen/sav/pf*.sav')[0], 'rb').read(); g = lambd
 print('vblank work ends at line %d (224 = its start), past the blank %d times' % (g(96) << 8 | g(97), g(98) << 8 | g(99)))
 print('average lines of work per frame (VBTEST, from the blank):', g(100) << 8 | g(101))
 print('lines per frame (VBTEST):', ' '.join('%s %.1f' % (n, (g(102 + j * 2) << 8 | g(103 + j * 2)) / 10) for j, n in enumerate(['step', 'draw', 'vblank dma', 'vblank map', 'sound'])))
+if mode == 'late' and g(330) != 255: print('sound, lines x10 per frame (SNDPROF):', ' '.join('%s %d' % (n, g(330 + j * 2) << 8 | g(331 + j * 2)) for j, n in enumerate(['music', 'sfx', 'fm_calc', 'fm_out', 'flush', 'psg'])))
+if mode == 'late' and g(300) != 255: print('YM writes (BUSTEST): most in a frame %d, average %d; Z80 held at most %d lines; waits for room %d' % (g(300) << 8 | g(301), g(305), g(302), g(303) << 8 | g(304)))
 print('late', g(90) << 8 | g(91), 'of', g(92) << 8 | g(93), 'lowest stack %x' % (0xFF0000 | g(94) << 8 | g(95)))
 if mode in ('prof', 'late-prof'):
     syms = []

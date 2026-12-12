@@ -60,12 +60,70 @@ static const u8 out_tab[16][16] = { {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}, {0,1,1,1,
 
 /* ---- hardware ---- */
 static void z80_take(void) { Z80_BUSREQ = 0x100; while (Z80_BUSREQ & 0x100) { } }
-static void z80_give(void) { YM_A0 = 0x2A; Z80_BUSREQ = 0; }   /* the DAC register back in the latch (see tools/zdriver.js) */
-static void ym(u8 port, u8 reg, u8 val) {
+static void z80_give(void) { Z80_BUSREQ = 0; }
+/* At the start only (the Z80 still held): straight to the chip */
+static void ym_now(u8 port, u8 reg, u8 val) {
   while (YM_A0 & 0x80) { }
   if (port) { YM_A1 = reg; YM_D1 = val; } else { YM_A0 = reg; YM_D0 = val; }
 }
-static void ymc(u8 ch, u8 reg, u8 val) { ym(ch >= 3, reg + (ch >= 3 ? ch - 3 : ch), val); }   /* a channel register, ch 0..5 */
+/* Every other YM2612 write goes through the Z80 (tools/zdriver.js): the frame's writes gather here, then yq_flush copies
+   them into the Z80's queue with the Z80 held only for the copy, and the Z80 makes one a sample between its DAC bytes.
+   (こあ「タイトルでスネアがバツっと」: writing the chip from here meant holding the Z80 — and the drums — up to 76 lines.) */
+#define ZV_GO 0
+#define ZV_QR 8
+#define ZV_QW 10
+static u8 yq[96], *yq_p = yq;   /* port (0 / 2), register, value */
+static const u8 DIV3[256] = {
+#define D3(n) (n) / 3, (n + 1) / 3, (n + 2) / 3, (n + 3) / 3, (n + 4) / 3, (n + 5) / 3, (n + 6) / 3, (n + 7) / 3
+#define D3x(n) D3(n), D3(n + 8), D3(n + 16), D3(n + 24)
+  D3x(0), D3x(32), D3x(64), D3x(96), D3x(128), D3x(160), D3x(192), D3x(224)
+#undef D3x
+#undef D3
+};
+#ifdef BUSTEST
+u16 bt_n, bt_max, bt_lines, bt_wait;
+#endif
+static void yq_flush(u8 fin) {
+  u8 *s = yq; u16 left = DIV3[(u8)(yq_p - yq)]; volatile u8 *zv = Z80_RAM + Z80_VARS, *zq = Z80_RAM + Z80_QPAGE * 256;
+  if (!left && !(fin && (drum_go || paused))) return;   /* most frames: nothing new for the chip */
+  for (;;) {
+    u16 w, k;
+#ifdef BUSTEST
+    u16 v0 = *(volatile u16 *)0xC00008;
+#endif
+    z80_take();
+    w = zv[ZV_QW]; k = DIV3[(u8)(zv[ZV_QR] - w - 1)];   /* room: one byte stays free, so QR = QW only when empty */
+    if (k > left) k = left;
+    left -= k;
+    if (k) __asm__ volatile("subq.w #1,%2\n1:\tmove.b (%0)+,(%3,%1.w)\n\taddq.b #1,%1\n\tmove.b (%0)+,(%3,%1.w)\n\taddq.b #1,%1\n\tmove.b (%0)+,(%3,%1.w)\n\taddq.b #1,%1\n\tdbra %2,1b"
+      : "+a"(s), "+d"(w), "+d"(k) : "a"(zq) : "memory");
+    zv[ZV_QW] = w;
+    if (!left && fin && (drum_go || paused)) {
+      u16 n = paused ? 0 : drum_len, a = 0x8000 + drum_ptr;
+      zv[4] = n & 255; zv[5] = n >> 8; zv[6] = a & 255; zv[7] = a >> 8; zv[ZV_GO] = 1; drum_go = 0; if (paused) drum_len = 0;
+    }
+    z80_give();
+#ifdef BUSTEST
+    { u16 v1 = *(volatile u16 *)0xC00008, a0 = v0 >> 8, a1 = v1 >> 8; a0 = a0 >= 0xE0 ? a0 - 0xE0 : a0 + 38; a1 = a1 >= 0xE0 ? a1 - 0xE0 : a1 + 38;
+      if (a1 >= a0) { u8 ln = a1 - a0; if (ln > bt_lines) bt_lines = ln; } }
+#endif
+    if (!left) break;
+    { u8 i; for (i = 0; i < 120; i++) __asm__ volatile("nop"); }   /* full (a patch change or two): let it play a few */
+#ifdef BUSTEST
+    bt_wait++;
+#endif
+  }
+  yq_p = yq;
+}
+static __attribute__((noinline)) void ym(u8 port, u8 reg, u8 val) {   /* port: 0 or 2 */
+  u8 *q = yq_p;
+  if (q == yq + sizeof yq) { yq_flush(0); q = yq; }
+  q[0] = port; q[1] = reg; q[2] = val; yq_p = q + 3;
+#ifdef BUSTEST
+  bt_n++;
+#endif
+}
+static void ymc(u8 ch, u8 reg, u8 val) { if (ch >= 3) ym(2, reg + ch - 3, val); else ym(0, reg + ch, val); }   /* a channel register, ch 0..5 */
 static const u8 OPOFS[4] = { 0, 8, 4, 12 };   /* op1..op4 -> register offset (S1 S3 S2 S4 order in the map) */
 /* the stereo field: lead, bass, saw (brass) and drums in the middle, the accompaniment left, the VRC6 voice right */
 static const u8 PAN[6] = { 0xC0, 0x80, 0xC0, 0x40, 0xC0, 0xC0 };
@@ -88,23 +146,30 @@ static void fm_tl(u8 ch, u8 pi, u8 add) {   /* the carriers: their own level + v
 static void fm_key(u8 ch, u8 on) { ym(0, 0x28, (on ? 0xF0 : 0) | (ch >= 3 ? ch + 1 : ch)); }
 /* the PSG keeps what it was told: write only changes (each write is a trip through the VDP's bus) */
 static u8 psg_lv[4] = { 0xFF, 0xFF, 0xFF, 0xFF }; static u16 psg_lp[3] = { 0xFFFF, 0xFFFF, 0xFFFF };
-static void psg_vol(u8 c, u8 att) { att &= 15; if (psg_lv[c] == att) return; psg_lv[c] = att; PSG = 0x90 | (c << 5) | att; }
+static void psg_vol(u8 c, u8 att) {
+  att &= 15; if (psg_lv[c] == att) return; psg_lv[c] = att; PSG = 0x90 | (c << 5) | att; }
 static void psg_tone(u8 c, u16 per) { if (per > 1023) per = 1023; if (!per) per = 1; if (psg_lp[c] == per) return; psg_lp[c] = per; PSG = 0x80 | (c << 5) | (per & 15); PSG = per >> 4; }
 
+#ifdef SNDPROF
+static u32 sp_acc[6]; static u16 sp_n; static u16 sp_t;
+static u16 sp_line(void) { u16 v = *(volatile u16 *)0xC00008 >> 8; return v >= 0xE0 ? v - 0xE0 : v + 38; }
+#define SP(k) { u16 t_ = sp_line(); sp_acc[k] += t_ - sp_t; sp_t = t_; }
+#else
+#define SP(k)
+#endif
 void snd_init(void) {
   u16 i; u8 c, o;
   /* the Z80's reset line also resets the YM2612: pulse it first, then set the YM up */
   Z80_BUSREQ = 0x100; Z80_RESET = 0; for (i = 0; i < 64; i++) __asm__ volatile("nop");
   Z80_RESET = 0x100; while (Z80_BUSREQ & 0x100) { }
   for (i = 0; i < sizeof SND_Z80; i++) Z80_RAM[i] = SND_Z80[i];
-  for (i = 0; i < 256; i++) Z80_RAM[Z80_TRIPAGE * 256 + i] = SND_TRI[i];
   for (i = 0; i < 16; i++) Z80_RAM[Z80_VARS + i] = 0;
   { u32 a = (u32)SND_DRUMS >> 15; for (i = 0; i < 9; i++) { BANKR = (u8)(a & 1); a >>= 1; } }
-  ym(0, 0x22, 0x09); ym(0, 0x27, 0); ym(0, 0x2B, 0x80);   /* LFO on, 5.56 Hz */
+  ym_now(0, 0x22, 0x09); ym_now(0, 0x27, 0); ym_now(0, 0x2B, 0x80);   /* LFO on, 5.56 Hz */
   for (c = 0; c < 6; c++) {
-    fm_key(c, 0);
-    for (o = 0; o < 4; o++) { ymc(c, 0x40 + OPOFS[o], 127); ymc(c, 0x50 + OPOFS[o], 31); ymc(c, 0x60 + OPOFS[o], 0); ymc(c, 0x70 + OPOFS[o], 0); ymc(c, 0x80 + OPOFS[o], 0x0F); ymc(c, 0x90 + OPOFS[o], 0); }
-    ymc(c, 0xB4, 0xC0);
+    ym_now(0, 0x28, c >= 3 ? c + 1 : c);
+    for (o = 0; o < 4; o++) { u8 pt = c >= 3, r = (c >= 3 ? c - 3 : c) + OPOFS[o]; ym_now(pt, 0x40 + r, 127); ym_now(pt, 0x50 + r, 31); ym_now(pt, 0x60 + r, 0); ym_now(pt, 0x70 + r, 0); ym_now(pt, 0x80 + r, 0x0F); ym_now(pt, 0x90 + r, 0); }
+    ym_now(c >= 3, 0xB4 + (c >= 3 ? c - 3 : c), 0xC0);
   }
   for (c = 0; c < 4; c++) psg_vol(c, 15);
   z80_give();   /* the Z80 starts at 0 (it has been held since the reset) */
@@ -318,6 +383,9 @@ static inline __attribute__((always_inline)) void psg_voice(u8 ch, Voice *v, u8 
 void snd_vblank(void) {
   u8 busy, duck; Voice *nz;
   if (!song && !sfx_live[0] && !sfx_live[1] && !sfx_live[2]) return;
+#ifdef SNDPROF
+  sp_t = sp_line();
+#endif
   if (playing && !paused) {
     if (!h_on) { step_music(); if (hurry && song->t16 > 1 && tick % song->t16 == 0) { h_on = 1; h_f = 0; h_n = 0; } }
     else {   /* frame h_f of the t16 - 1 that play one 16th: the ticks up to floor(h_f × t16 / (t16 - 1)) */
@@ -326,19 +394,25 @@ void snd_vblank(void) {
       if (h_f == t - 1) h_f = h_n = 0;
     }
   }
+  SP(0)
   busy = step_sfx();
   duck = busy ? 2 : 0;
+  SP(1)
   if (playing && !paused) { u8 c; for (c = 0; c < 5; c++) { Auto *a = &au[c];
     if (a->base != a->tg && ++a->rc >= a->rt) { a->rc = 0; a->base += a->base < a->tg ? 1 : -1; a->dirty = 1; }
     if (a->vc && !--a->vc) a->dirty = 1; } }
   fm_calc(0, &mus[0], duck); fm_calc(1, &mus[1], duck); fm_calc(2, &mus[2], duck); fm_calc(3, &mus[6], duck); fm_calc(4, &mus[7], duck);
-  z80_take();
+  SP(2)
   if (lfo_reg != hw_lfo) { ym(0, 0x22, lfo_reg); hw_lfo = lfo_reg; }
   fm_out(0, &mus[0]); fm_out(1, &mus[1]); fm_out(2, &mus[2]); fm_out(3, &mus[6]); fm_out(4, &mus[7]);
-  { volatile u8 *z = Z80_RAM + Z80_VARS;
-    z[2] = 0; z[3] = 0;
-    if (drum_go || paused) { u16 n = paused ? 0 : drum_len, a = 0x8000 + drum_ptr; z[4] = n & 255; z[5] = n >> 8; z[6] = a & 255; z[7] = a >> 8; drum_go = 0; if (paused) drum_len = 0; } }
-  z80_give();
+  SP(3)
+  yq_flush(1);
+  SP(4)
+#ifdef BUSTEST
+  if (bt_n > bt_max) bt_max = bt_n;
+  { static u32 sum; static u16 fr; sum += bt_n; fr++; if (!(fr & 255)) { SRAM_CTRL = 1; SRAM[305 * 2] = (u8)(sum / fr); SRAM_CTRL = 0; } }
+  bt_n = 0; SRAM_CTRL = 1; SRAM[300 * 2] = bt_max >> 8; SRAM[301 * 2] = bt_max; SRAM[302 * 2] = bt_lines; SRAM[303 * 2] = bt_wait >> 8; SRAM[304 * 2] = bt_wait; SRAM_CTRL = 0;
+#endif
 #ifdef SNDTEST
   { static u16 n; if (n < 50) { SRAM_CTRL = 1; SRAM[(400 + n) * 2] = (u8)mus[0].pos | (mus[0].live << 7); SRAM[(450 + n) * 2] = mus[0].on | (mus[0].out << 1) | (mus[0].gate << 5); SRAM_CTRL = 0; } n++; }
 #endif
@@ -358,4 +432,8 @@ void snd_vblank(void) {
     if (sf) { psg_vol(2, 15); psg_vol(3, SND_PSGV[nz->out]); }
     else { u8 a = SND_PSGT[nz->out] + NZ_ATT; psg_vol(3, a > 15 ? 15 : a); }
   } else psg_vol(3, 15);
+  SP(5)
+#ifdef SNDPROF
+  if (++sp_n == 1024) { u8 j; SRAM_CTRL = 1; for (j = 0; j < 6; j++) { u16 a = (u16)(sp_acc[j] * 10 / 1024); SRAM[(330 + j * 2) * 2] = a >> 8; SRAM[(331 + j * 2) * 2] = a; } SRAM_CTRL = 0; }
+#endif
 }
