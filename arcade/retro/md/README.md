@@ -20,6 +20,8 @@ what the patch does about each (2026-12-12):
 - **DAC sample playback**: the level is integrated over each output sample at the exact write times (no 53 kHz
   timing jitter), then reconstructed by a 6th-order Butterworth just under half the measured write rate (0.43×, so
   6.3 kHz for a 14.67 kHz driver), removing the metallic images above it.
+- **PSG level**: +4.7 dB (`PSG_GAIN` 1.71) to the balance of mednafen, which the music was mixed on (single-part
+  builds: a PSG tone part 11.7 dB and the PSG noise part 16.5 dB under an FM part there, 16.4 / 21.1 dB here).
 - `md_set_sound_mask` (tooling: mute FM channels / PSG channels) is exported.
 
 The page does not turn on `md_set_audio_filter` (the model 1 style one-pole low-pass, ~4 kHz): it only made the sound

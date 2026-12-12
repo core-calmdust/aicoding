@@ -131,7 +131,7 @@ function nesMachine(rom) {
   };
 }
 async function mdMachine(rom) {
-  const m = await RetroMD.create('md/mdcore.wasm?v=2', rom, { six: !!game.six });
+  const m = await RetroMD.create('md/mdcore.wasm?v=3', rom, { six: !!game.six });
   let rs = null, rsOut = 0;
   Object.defineProperty(m, 'view', { get() { return { x: 0, y: 0, w: m.w, h: m.h }; } });
   return Object.assign(m, {
