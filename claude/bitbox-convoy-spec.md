@@ -88,8 +88,16 @@ BITBOX で最初の縦画面（TATE 240×320）のゲーム。80〜90年代前�
 カントリー／サザンロック寄りのチップチューン：パームミュートのパワーコード（5-6 のシャッフル）、ブギーのベース、ハーモニカ風の VRC6 パルス、エアホーン。
 曲：title・start・st1〜st5・warning・boss・final・clear・miss・cont・over・entry・story・ending・allclear・train。`node tools/bitbox-music-check.js convoy` で全パートの長さがそろっていることを確かめる。
 
-## 10. 残り
+## 10. 筐体
 
-- 筐体の印刷物（cab/）・筐体画面のデモ・TRAINING（チュートリアル）・日本語の物語。
+- 印刷物は `cab/art.js`（SVG のイラスト：リグ・荷台3種・バック・ハイエナズ・キングジャッカル・積荷バッジ）と `cab/cabinet.js`（window.CONVOY_CAB、14言語）。見た目は砂漠の夕焼けのハイウェイ、クロームと消防車の赤、金の王冠。ロゴは CONVOY（クローム）＋KING（金）、王冠は C に斜めにのせる。
+- 左カード：ロゴと夕日のハイウェイ・あそびかた（黄色のひし形標識の番号）・積荷3種・そうさ・HITCH の注意・ナンバープレートの料金。右カード：運転手バック・ハイエナズ6種と点数・首領・ルート（緑の道路標識で5面とボス名）。確認は `cab/_cab.html?l=ja`（v=cards / big&s=L / other）。
+- フォントは `python3 tools/bitbox-cabfont.py DelaGothicOne-Regular.ttf MPLUSRounded1c-ExtraBold.ttf convoy`（カードの文を変えたら作り直す）。
+- 筐体の色は cabinet3d.js の THEMES.convoy（夕焼けオレンジ×クローム、玉は金）。
+- 筐体画面のデモは `games/convoy/demo.js`（`node tools/bitbox-demo-rec.js convoy` で録る。物理・面・敵を変えたら `--check`）。文字の意匠は demolook.js の convoy（鉄骨の門に掛かった緑の案内標識、PUSH START は黄黒の警告板）。
+
+## 11. 残り
+
+- TRAINING（チュートリアル）・日本語の物語。
 - 手ざわりと難度の調整（試遊の感想を受けて）。
 - 正式公開時：dev 外し・NEW 掲載・トップの説明。
