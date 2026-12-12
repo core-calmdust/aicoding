@@ -172,6 +172,27 @@ const looks = {
       K.big(PUSH, w / 2, py, Object.assign({ a: 'c' }, ps));
     }
   },
+  // CONVOY KING (TATE) — a green highway guide sign on a steel gantry over the road, white reflective letters and border;
+  // PUSH START on a yellow-and-black hazard board
+  convoy(w, h, t) {
+    const st = { s: 2, fill: ['D'], sh: '0', sd: 1 }, tw = K.w(WORD, st), bw = Math.min(w - 6, tw + 14), bh = 26, x = (w - bw) >> 1, y = 34;
+    put(bake('convoy-sign', w, bh + 14, (W) => {
+      R(0, 0, W, 6, '9'); for (let xx = 0; xx < W; xx += 12) { R(xx, 0, 1, 6, '8'); R(xx + 6, 2, 1, 3, '2'); } R(0, 0, W, 1, '8');
+      R(x + 26, 6, 3, 8, '8'); R(x + bw - 29, 6, 3, 8, '8');
+      R(x + 2, 16, bw, bh, '0'); R(x, 14, bw, bh, 'j'); R(x + 2, 16, bw - 4, 1, 'D'); R(x + 2, 14 + bh - 3, bw - 4, 1, 'D'); R(x + 2, 16, 1, bh - 4, 'D'); R(x + bw - 3, 16, 1, bh - 4, 'D');
+    }), 0, y - 14);
+    // the headlights sweep over the sign: a sheen runs across the letters
+    const gl = Math.floor((t % 150) / 5);
+    K.big(WORD, w / 2, y + 6, Object.assign({ a: 'c' }, st, { fx: k => (k === gl ? { c: { s: 2, fill: ['l'], sh: '0', sd: 1 } } : null) }));
+    if (blink(t)) {
+      const ps = { s: 1, fill: ['0'] }, pw = K.w(PUSH, ps), bx = (w - pw) / 2 - 8, py = h - 28;
+      put(bake('convoy-hazard', pw + 16, 13, (W, H) => {
+        R(0, 0, W, H, '0'); R(1, 1, W - 2, H - 2, 'm');
+        for (let xx = -H; xx < W; xx += 8) for (let k = 0; k < 3; k++) for (let yy = 1; yy < H - 1; yy++) { const px = xx + k + yy; if (px > 0 && px < 6 || px > W - 7 && px < W - 1) D.px(px, yy, '0'); }
+      }), bx, py - 3);
+      K.big(PUSH, w / 2, py, Object.assign({ a: 'c' }, ps));
+    }
+  },
 };
 BB.demo.looks = looks;
 })();

@@ -40,6 +40,10 @@ const CFG = {
     fx: 'return -Math.abs(S.P.y - 110) * 6 + (S.air || 0) * 2;' },   // in the open water, not hiding at the edge
   zeppelin: { seg: 12, moves: [[[0, 12]], [[U, 12]], [[D, 12]], [[L, 12]], [[R, 12]], [[U | R, 12]], [[D | R, 12]], [[U | L, 12]], [[D | L, 12]], [[A, 2], [0, 10]], [[B, 12]]], fit: 'score', press: 10,
     fx: 'return (S.hull || 0) * 400 - Math.abs(S.P.y - 100) * 2;' },   // keep the hull whole
+  // CONVOY KING (TATE): the rig rolls on by itself — swing the trailers into the HYENAS (A: the hard-over drift), keep the
+  // trailers whole and the coupling out of a jackknife
+  convoy: { seg: 12, moves: [[[0, 12]], [[L, 12]], [[R, 12]], [[L | A, 12]], [[R | A, 12]], [[L | A, 8], [R | A, 4]], [[R | A, 8], [L | A, 4]], [[U, 12]], [[U | L, 12]], [[U | R, 12]], [[B, 2], [0, 10]]], fit: 'score', press: 20,
+    fx: 'let h = 0; for (const t of S.tr || []) h += t.hp; return h * 1500 - (S.jkA || 0) * 800;' },
 };
 
 function serve() {
