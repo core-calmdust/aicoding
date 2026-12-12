@@ -5125,7 +5125,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (this.p) return this.p;
       const tx = window.AtlasBgTexts ? AtlasBgTexts() : Promise.resolve({});
       const bg = window.AtlasBgExplain ? AtlasBgExplain() : Promise.resolve();   // (the rules and the commentary engine: atlas/puzzles.js loads them — the same files and cache keys as the table)
-      return (this.p = Promise.all([getJ('../board/backgammon/lessons.json?v=30261204a3g'), getJ('../board/backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../board/backgammon/ramps.json?v=3').catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/backgammon/lessons.json?v=30261204a3g-r63'), getJ('../board/backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../board/backgammon/ramps.json?v=4').catch(() => null)])
         .then(([ls, op, I, _, rp]) => { this.I = I || {}; this.data = { ls, op, rp }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -5607,7 +5607,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-hex-lessons', OKEY: 'aicoding-hex-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/hex/lessons.json?v=30261123b'), getJ('../board/hex/openings.json?v=20261212ea'), fetch('../board/hex/i18n.js?v=20261124-p61-c45').then(r => r.text()), hxEng().catch(() => null), getJ('../board/hex/ramps3d.json?v=3').catch(() => ({})), fetch('../board/hex/voice-pen-ja.js?v=5c').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/hex/lessons.json?v=30261123b'), getJ('../board/hex/openings.json?v=20261212er'), fetch('../board/hex/i18n.js?v=20261124-p61-c45').then(r => r.text()), hxEng().catch(() => null), getJ('../board/hex/ramps3d.json?v=3').catch(() => ({})), fetch('../board/hex/voice-pen-ja.js?v=5c').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, tx, , rt, vp]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] hex texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; this.RT = rt || {};
           try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
           return this; })
