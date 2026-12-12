@@ -8,7 +8,7 @@ print('average lines of work per frame (VBTEST, from the blank):', g(100) << 8 |
 print('lines per frame (VBTEST):', ' '.join('%s %.1f' % (n, (g(102 + j * 2) << 8 | g(103 + j * 2)) / 10) for j, n in enumerate(['step', 'draw', 'vblank dma', 'vblank map', 'sound'])))
 if mode == 'late' and g(330) != 255: print('sound, lines x10 per frame (SNDPROF):', ' '.join('%s %d' % (n, g(330 + j * 2) << 8 | g(331 + j * 2)) for j, n in enumerate(['music', 'sfx', 'fm_calc', 'fm_out', 'flush', 'psg'])))
 if mode == 'late' and g(300) != 255: print('YM writes (BUSTEST): most in a frame %d, average %d; Z80 held at most %d lines; waits for room %d' % (g(300) << 8 | g(301), g(305), g(302), g(303) << 8 | g(304)))
-if g(173) == 0x5A and mode == 'late': print('parts (VBTEST):', ' '.join('%s %.1f' % (n, (g(102 + j * 2) << 8 | g(103 + j * 2)) / 10) for j, n in enumerate(['step', 'draw', 'dma', 'map', 'sound', 'clouds', 'player', 'enemies', 'fx', 'dango', 'cloud-spr', 'moon/tengu/fans/item', 'actors/mallets/springs', 'pops', 'draw_fx'])))
+if g(173) == 0x5A and mode == 'late': print('parts (VBTEST):', ' '.join('%s %.1f' % (n, (g(102 + j * 2) << 8 | g(103 + j * 2)) / 10) for j, n in enumerate(['step', 'draw', 'dma', 'map', 'sound', 'clouds', 'player', 'enemies', 'fx', 'dango', 'cloud-spr', 'moon/tengu/fans/item', 'actors/mallets/springs', 'pops', 'draw_fx', 'ambient'])))
 print('state hash %02x%02x%02x%02x' % (g(169), g(168), g(167), g(166)) + ('  sprite hash (VBTEST) %02x%02x%02x%02x' % (g(177), g(176), g(175), g(174)) if g(173) == 0x5A else ''))
 print('late', g(90) << 8 | g(91), 'of', g(92) << 8 | g(93), 'lowest stack %x' % (0xFF0000 | g(94) << 8 | g(95)))
 if mode in ('prof', 'late-prof'):
