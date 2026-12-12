@@ -419,7 +419,7 @@ function mastArt() {
   });
 }
 function mastMark(cam, f) {
-  const sx = at(1548, 0.8, 110, cam); if (sx == null) return;
+  const sx = at(1644, 0.8, 110, cam); if (sx == null) return;
   const sy = PH - 132;
   D.g.drawImage(mastArt(), sx, sy);
   if ((f >> 4) & 1) { D.px(sx + 40, sy + 3, 'p'); D.px(sx + 39, sy + 3, 'q'); D.px(sx + 41, sy + 3, 'q'); }
@@ -481,7 +481,7 @@ function burnMark(cam, f) {
   for (let i = 0; i < 8; i++) { const a = (f * 0.8 + i * 17) % 80; D.px(sx + 84 + Math.sin(i * 2 + a / 9) * 10, sy + 50 + a, a < 40 ? 'n' : 'o'); }
 }
 function eyeMark(cam, f) {
-  const sx = at(1388, 0.3, 200, cam); if (sx == null) return;
+  const sx = at(1484, 0.3, 200, cam); if (sx == null) return;
   const cx = sx + 100, base = PH - 40, H = base + 6;
   // the waterspout: narrow where it touches the cloud floor, opening into the wall cloud; bands wind round it
   for (let y = 0; y < base; y++) {
@@ -565,7 +565,7 @@ function damArt() {
   });
 }
 function damMark(cam, f) {
-  const sx = at(1640, 0.4, 340, cam); if (sx == null) return;
+  const sx = at(1752, 0.4, 340, cam); if (sx == null) return;
   const sy = GROUND - 90;
   D.g.drawImage(damArt(), sx, sy);
   // three spillways pour, the water striped down the face catching the sunset, spray at the foot
@@ -635,7 +635,7 @@ function yardArt() {
   });
 }
 function yardMark(cam, f) {
-  const sx = at(1886, 0.42, 300, cam); if (sx == null) return;
+  const sx = at(1966, 0.42, 300, cam); if (sx == null) return;
   const sy = PH - 154;
   D.g.drawImage(yardArt(), sx, sy);
   // the work lamps along the frame, and welders' sparks
@@ -693,7 +693,7 @@ function citadelArt() {
   });
 }
 function citadelMark(cam, f) {
-  const sx = at(2304, 0.34, 300, cam); if (sx == null) return;
+  const sx = at(2400, 0.34, 300, cam); if (sx == null) return;
   const sy = 30 + Math.round(Math.sin(f / 120) * 2);
   D.g.drawImage(citadelArt(), sx, sy);
   // the jewels on the spires pulse; the windows of the bowl run like a marquee
