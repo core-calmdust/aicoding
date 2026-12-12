@@ -8,43 +8,45 @@ const put = (name, rows) => { S[name] = rows.trim().split(/\s+/); };
 /* ---------------- Stella (20×18, waist up, rides in the cart), after her painted picture on the cabinet (cab/stella.webp):
    a big fluffy brown ponytail in a pink scrunchie, an orange cap with a cream band and a star badge, big blue eyes, a
    yellow raincoat with a cream collar, orange toggles and a ghost pin; standing: cream cuffs, red boots with cream soles.
-   The head sits in columns 7-18 and takes 13 of the 18 rows; the ponytail fills the four columns on the left.
-   Her face looks out at the player, a little to the right: two eyes two dots wide and three tall (lash, glint over
-   dark blue, light blue), set wide and low, blush under them, an open smile (red over pink) between them, hair on
-   both sides. Blinking and cheering close the eyes; a miss makes them > <. The standing sprites are 20×26. ---------------- */
+   Seen in profile, facing the way she rides (こあ 2026-12-12「やはり横顔の方が自然」): the cap's brim juts out over her
+   face (columns 14-19), bangs fall in points over the forehead, one big eye two dots wide and three tall (a lash line
+   above, a glint over dark blue, light blue), a little nose at the front edge, blush under the eye, a small smile at the
+   front of the chin; the back of the head is hair with a lighter streak and a side lock, the ponytail fills the six
+   columns on the left, tied with the scrunchie where it meets the head. Blinking shuts the eye to a line, cheering
+   closes it to a smile, a miss makes it a >. The standing sprites are 20×26. ---------------- */
 put('lumi', `
-.........1111111....
-.111...11nnnnnnn11..
-1dcd1.1nnnnn7mnnnn1.
-1dddd11nnnnn77nnnoo1
-1ddddts1DDDDDDDDDnn1
-1edddst1dcdddddd1oo1
-1eedddt1dddGdGGdGd1.
-.1eeddd1dG11GGG11Gd1
-1e1eeddddG7AGGG7AGd1
-.1.1ee1ddGAyGGGAyGd1
-....11.1dssGqqqGsd1.
-........1dbGGptGb1..
-.........11bGGGb1...
+..........111111....
+........11nnnnn711..
+.111...1nnnnnnn77n1.
+1dcd1.1nnnnnmnnnnnn1
+1dccd11DDDDDDDDDDDD1
+1dddtt1ddcddd1oooooo
+1eddtttdcdddcdcdGG11
+.1eedd1ddcddG1111G1.
+1eeedd1edcdcGGA7GG1.
+.1eed11edcdcGGyAGGG1
+..111..1edcGGGssGG1.
+........1ecGGGGGq1..
+.........11bGGGG11..
 .......1mmDDDDmm1...
 ......1mm7mmmoonm1..
 ......1mm7mmmmmnm1..
 ......1mmmmmmoonm1..
 ......1nmmmmmmnnm1..`);
 put('lumi_blink', `
-.........1111111....
-.111...11nnnnnnn11..
-1dcd1.1nnnnn7mnnnn1.
-1dddd11nnnnn77nnnoo1
-1ddddts1DDDDDDDDDnn1
-1edddst1dcdddddd1oo1
-1eedddt1dddGdGGdGd1.
-.1eeddd1dGGGGGGGGGd1
-1e1eeddddGGGGGGGGGd1
-.1.1ee1ddG11GGG11Gd1
-....11.1dssGqqqGsd1.
-........1dbGGptGb1..
-.........11bGGGb1...
+..........111111....
+........11nnnnn711..
+.111...1nnnnnnn77n1.
+1dcd1.1nnnnnmnnnnnn1
+1dccd11DDDDDDDDDDDD1
+1dddtt1ddcddd1oooooo
+1eddtttdcdddcdcdGG11
+.1eedd1ddcddGGGGGG1.
+1eeedd1edcdcGGGGGG1.
+.1eed11edcdcG111GGG1
+..111..1edcGGGssGG1.
+........1ecGGGGGq1..
+.........11bGGGG11..
 .......1mmDDDDmm1...
 ......1mm7mmmoonm1..
 ......1mm7mmmmmnm1..
@@ -52,19 +54,19 @@ put('lumi_blink', `
 ......1nmmmmmmnnm1..`);
 // mid-air: the ponytail flies up, mouth open with glee
 put('lumi_jump', `
-.11......1111111....
-1dd1...11nnnnnnn11..
-1dcd1.1nnnnn7mnnnn1.
-1eddd11nnnnn77nnnoo1
-.1eddts1DDDDDDDDDnn1
-..1eest1dcdddddd1oo1
-...111.1dddGdGGdGd1.
-.......1dG11GGG11Gd1
-.......1dG7AGGG7AGd1
-.......1dGAyGGGAyGd1
-.......1dssGqqqGsd1.
-........1dbGqptGb1..
-.........11bGGGb1...
+.11.......111111....
+1dd1....11nnnnn711..
+1dcd1..1nnnnnnn77n1.
+1dccd11nnnnnmnnnnnn1
+.1ddtt1DDDDDDDDDDDD1
+..1ett1ddcddd1oooooo
+...111tdcdddcdcdGG11
+......1ddcddG1111G1.
+......1edcdcGGA7GG1.
+......1edcdcGGyAGGG1
+.......1edcGGGssGq1.
+........1ecGGGGpq1..
+.........11bGGGG11..
 .......1mmDDDDmm1...
 ......1mm7mmmoonm1..
 ......1mm7mmmmmnm1..
@@ -73,18 +75,18 @@ put('lumi_jump', `
 // a ghost got her: eyes shut tight, cap knocked up
 put('lumi_ouch', `
 ..........111111....
-.........1nn7mnn1...
-........1nnn77nnn1..
-.......1DDDDDDDDDD1.
-.111....1111111111..
-1ddd1ts1dddddddddd1.
-1dcdddd1ddcGdGGdGd1.
-1eeddddddG1GGGGG1Gd1
-.1eed11ddGG1GGG1GGd1
-..111..1dG1GGGGG1Gd1
-.......1dssGqqqGsd1.
-........1dbGqtqGb1..
-.........11bGGGb1...
+........11nnnnn711..
+.111...1nnnnnnn77n1.
+1dcd1.1nnnnnmnnnnnn1
+1dccd11DDDDDDDDDDDD1
+1dddtt1ddcddd1oooooo
+1eddtttdcdddcdcdGG11
+.1eedd1ddcddG1GGGG1.
+1eeedd1edcdcGG1GGG1.
+.1eed11edcdcG1GGGGG1
+..111..1edcGGGssGG1.
+........1ecGGGGqp1..
+.........11bGGGG11..
 .......1mmDDDDmm1...
 ......1mm7mmmoonm1..
 ......1mm7mmmmmnm1..
@@ -92,19 +94,19 @@ put('lumi_ouch', `
 ......1nmmmmmmnnm1..`);
 // standing, for the title / cast / ending (20×24)
 put('lumi_full', `
-.........1111111....
-.111...11nnnnnnn11..
-1dcd1.1nnnnn7mnnnn1.
-1dddd11nnnnn77nnnoo1
-1ddddts1DDDDDDDDDnn1
-1edddst1dcdddddd1oo1
-1eedddt1dddGdGGdGd1.
-.1eeddd1dG11GGG11Gd1
-1e1eeddddG7AGGG7AGd1
-.1.1ee1ddGAyGGGAyGd1
-....11.1dssGqqqGsd1.
-........1dbGGptGb1..
-.........11bGGGb1...
+..........111111....
+........11nnnnn711..
+.111...1nnnnnnn77n1.
+1dcd1.1nnnnnmnnnnnn1
+1dccd11DDDDDDDDDDDD1
+1dddtt1ddcddd1oooooo
+1eddtttdcdddcdcdGG11
+.1eedd1ddcddG1111G1.
+1eeedd1edcdcGGA7GG1.
+.1eed11edcdcGGyAGGG1
+..111..1edcGGGssGG1.
+........1ecGGGGGq1..
+.........11bGGGG11..
 .......1mmDDDDmm1...
 ......1mm7mmmoonm1..
 ....1GDmm7mmmmmnmDG1
@@ -119,19 +121,19 @@ put('lumi_full', `
 .......1DDD11DDD1...
 ........111..111....`);
 put('lumi_cheer', `
-....1G1..1111111.1G1
-.1111D1.1nnnnnnn11D1
-1dcd1m1nnnnn7mnnnn11
-1dddd1mnnnnn77nnnoo1
-1ddddts1DDDDDDDDDnn1
-1edddst1dcdddddd1oo1
-1eedddt1dddGdGGdGd1.
-.1eeddd1dGGGGGGGGGd1
-1e1eeddddG11GGG11Gd1
-.1.1ee1dd1GG1G1GG1d1
-....11.1dssGqqqGsd1.
-........1dbGGptGb1..
-.........11bGGGb1...
+.11.......111111....
+1dd1....11nnnnn711..
+1dcd1..1nnnnnnn77n1.
+1dccd11nnnnnmnnnnnn1
+.1ddtt1DDDDDDDDDDDD1
+..1ett1ddcddd1oooooo
+...111tdcdddcdcdGG11
+......1ddcddGGGGGG1.
+......1edcdcGG11GG1.
+......1edcdcG1GG1GG1
+.......1edcGGGssGq1.
+........1ecGGGGpq1..
+.........11bGGGG11..
 .......1mmDDDDmm1...
 ......1mm7mmmoonm1..
 ......1mm7mmmmmnm1..
@@ -145,9 +147,9 @@ put('lumi_cheer', `
 .......1qqq11qqq1...
 .......1DDD11DDD1...
 ........111..111....`);
-// the same blink in the air and standing: rows 7-9 of the face with the eyes shut
-{ const shut = ['1dGGGGGGGGGd1', '1dGGGGGGGGGd1', '1dG11GGG11Gd1'];
-  for (const n of ['lumi_jump', 'lumi_full']) S[n + '_blink'] = S[n].map((r, y) => y >= 7 && y <= 9 ? r.slice(0, 7) + shut[y - 7] : r); }
+// the same blink in the air and standing: rows 7-9 of the head with the eye shut
+{ const shut = ['1ddcddGGGGGG1.', '1edcdcGGGGGG1.', '1edcdcG111GGG1'];
+  for (const n of ['lumi_jump', 'lumi_full']) S[n + '_blink'] = S[n].map((r, y) => y >= 7 && y <= 9 ? r.slice(0, 6) + shut[y - 7] : r); }
 put('life', `
 .111111.
 1nn7mnn1
