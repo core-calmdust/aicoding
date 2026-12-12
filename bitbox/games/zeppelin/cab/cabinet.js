@@ -399,7 +399,7 @@ function marquee(g, w, h) {
 // the side of the cabinet (the front edge on the right; the upper right is cut away for the screen): a war poster —
 // a storm sky torn open by the sunset, the STORMCROWN looming dark in the clouds with its crown lit red, searchlights
 // and flak, the ALBATROSS climbing across it guns blazing, Vera Hale's portrait below, the squadron diving in
-function side(g, w, h) {
+function side(g, w, h, s, safe) {
   const B = K();
   sky(g, 0, 0, w, h, { stops: [[0, '#0a0818'], [0.2, '#24164a'], [0.36, '#6a2058'], [0.46, '#d0505a'], [0.53, '#ff9a50'], [0.6, '#5a1c48'], [0.75, '#2a1238'], [1, '#0e0a1a']] });
   B.stars(g, 0, 0, w, h * 0.3, 140, 5, '#fff6d8');
@@ -424,8 +424,10 @@ function side(g, w, h) {
   // the ALBATROSS climbing across, guns blazing
   pic(g, 'ship', w * 0.48, h * 0.335, w * 0.44, { rot: -0.12, shadow: 'rgba(20,0,30,.55)' });
   // the title
-  const sz = logo(g, w * 0.5, h * 0.585, w * 0.88, w * 0.13);
-  text(g, 'ARMOURED AIRSHIP SHOOTER', w * 0.5, h * 0.585 + sz * 1.2, w * 0.036, { font: FDL, weight: 400, color: '#ffe9a8', stroke: INK, sw: w * 0.012, ls: 3 });
+  // (kept inside what the cabinet shows of the side: BBArt.fit)
+  const ly = h * 0.585, F = B.fit ? B.fit(safe, w, ly - w * 0.14, ly + w * 0.2) : { cx: w / 2, w };
+  const sz = logo(g, F.cx, ly, Math.min(w * 0.88, F.w), w * 0.13);
+  text(g, 'ARMOURED AIRSHIP SHOOTER', F.cx, ly + sz * 1.2, w * 0.036, { font: FDL, weight: 400, color: '#ffe9a8', stroke: INK, sw: w * 0.012, ls: 3, max: F.w * 0.9 });
   // Vera Hale below, framed by the dark clouds, a rescued crewman drifting by
   B.glow(g, w * 0.28, h * 0.84, w * 0.42, 'rgba(255,150,80,.35)');
   pic(g, 'vera', w * 0.26, h * 0.852, h * 0.28, { shadow: 'rgba(0,0,0,.5)' });

@@ -367,7 +367,7 @@ function marquee(g, w, h) {
   const v = g.createLinearGradient(0, 0, w, 0); v.addColorStop(0, 'rgba(0,0,0,.35)'); v.addColorStop(0.12, 'rgba(0,0,0,0)'); v.addColorStop(0.88, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
 }
 // the side of the cabinet (canvas has the cabinet's front on the right)
-function side(g, w, h) {
+function side(g, w, h, s, safe) {
   // a midnight funfair poster (こあ 2026-12-11「アート性の高い側面」): the moon over a giant lit Ferris wheel, the coaster
   // track swooping down through a loop, Stella's cart throwing its torch beam into the ghosts, Mr. Midnight in a spotlight,
   // bunting, halftone, and the tents at the foot
@@ -421,8 +421,10 @@ function side(g, w, h) {
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = t * w, y = y0 + Math.sin(t * Math.PI) * h * 0.018; g.fillStyle = cols[i % 4]; g.beginPath(); g.moveTo(x - w * 0.04, y); g.lineTo(x + w * 0.04, y); g.lineTo(x, y + w * 0.08); g.closePath(); g.fill(); }
     g.restore(); }
   // the title
-  const sz = logo(g, w * 0.5, h * 0.7, w * 0.86, w * 0.17, true);
-  text(g, 'MIDNIGHT COASTER', w * 0.5, h * 0.7 + sz * 1.55, w * 0.05, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.012, ls: 3 });
+  // (kept inside what the cabinet shows of the side: BBArt.fit)
+  const ly = h * 0.7, F = K.fit(safe, w, ly - w * 0.26, ly + w * 0.32);
+  const sz = logo(g, F.cx, ly, Math.min(w * 0.86, F.w), w * 0.17, true);
+  text(g, 'MIDNIGHT COASTER', F.cx, ly + sz * 1.55, w * 0.05, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.012, ls: 3, max: F.w * 0.88 });
   // Mr. Midnight in a spotlight, the tents behind him
   { g.save(); const sx = w * 0.32; const gr = g.createLinearGradient(0, h * 0.6, 0, h); gr.addColorStop(0, 'rgba(255,240,190,0)'); gr.addColorStop(1, 'rgba(255,240,190,.28)'); g.fillStyle = gr; g.globalCompositeOperation = 'lighter';
     g.beginPath(); g.moveTo(sx - w * 0.04, h * 0.6); g.lineTo(sx + w * 0.04, h * 0.6); g.lineTo(sx + w * 0.3, h * 0.98); g.lineTo(sx - w * 0.3, h * 0.98); g.closePath(); g.fill(); g.restore(); }

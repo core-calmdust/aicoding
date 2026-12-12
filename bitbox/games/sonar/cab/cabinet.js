@@ -158,7 +158,7 @@ function logo(g, cx, cy, maxW, size) {
 
 /* ---------------- the side: a depth chart from the surface to the abyss ---------------- */
 const STAGES = [['WRECK SHELF', 0], ['MINE FOREST', 300], ['PIPELINE TRENCH', 900], ['IRON TIDE BASE', 2000], ['THE ABYSS', 4000]];
-function side(g, w, h) {
+function side(g, w, h, s, safe) {
   const K = window.BBArt; if (!K) return;
   K.vgrad(g, 0, 0, w, h, [[0, '#2ab6d8'], [0.08, '#137aa8'], [0.3, '#0b3f78'], [0.55, '#07224a'], [0.78, '#040f26'], [1, '#010409']]);
   // the surface: a bright rippling band, light shafts slanting down
@@ -192,7 +192,7 @@ function side(g, w, h) {
   // a shoal of darts
   { g.save(); g.fillStyle = '#9fb0c0'; g.strokeStyle = INK; g.lineWidth = 1.5; const r = K.rnd(4); for (let i = 0; i < 6; i++) { const x = w * (0.55 + r() * 0.35), y = h * (0.13 + r() * 0.06); g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.06, y - h * 0.003); g.lineTo(x + w * 0.065, y + h * 0.003); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ff3048'; g.fillRect(x + w * 0.05, y - 1, 3, 2); g.fillStyle = '#9fb0c0'; } g.restore(); }
   // the title on the sea floor of the trench
-  logo(g, w * 0.53, h * 0.615, w * 0.82, w * 0.2);
+  { const F = K.fit(safe, w, h * 0.615 - w * 0.2, h * 0.615 + w * 0.2); logo(g, F.cx, h * 0.615, Math.min(w * 0.82, F.w), w * 0.2); }   // inside what the cabinet shows (BBArt.fit)
   // pipelines and the IRON TIDE base wall, warning stripes and red windows
   { const y0 = h * 0.7; g.save(); g.fillStyle = '#0a1a2c'; g.fillRect(0, y0, w, h * 0.12);
     g.save(); g.beginPath(); g.rect(0, y0, w, h * 0.012); g.clip(); for (let x = -40; x < w + 40; x += 22) { g.fillStyle = '#ffc22e'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 11, y0); g.lineTo(x + 11 + 14, y0 + h * 0.012); g.lineTo(x + 14, y0 + h * 0.012); g.closePath(); g.fill(); } g.restore();
