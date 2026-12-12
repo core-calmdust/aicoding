@@ -74,3 +74,11 @@ BITBOX ARCADE の1本で、初めての縦画面（TATE 240×320）作品。共�
 - GAME OVER＝看板の片方の鎖が切れて傾き、煙と火の粉の中に焦げたヘルメット。
 - THE END＝夜明けの街、はしごを上げた LADDER 9 のてっぺんでルビーが手を振り、救った人たちと隊長、ヘリが横切る。
 - ロゴの「&」は core.js のフォント（BB.FONT）に足した字形を使う（金の罫線にはさむ）。
+
+## 11. 筐体（cab/）
+- 本体は消防車の赤（THEMES.hook：赤 #d61f1f・金文字 #f2c14e・白いヘルメットの玉）。
+- 印刷物は games/hook/cab/（art.js＝HOOK_ART の SVG：ルビー・隊長・住人・ヒバナ・BLAZE BEAST・INFERNO・マッチ棒・はしご車・バッジ・消火栓、cabinet.js＝HOOK_CAB）。フォントは HL Dela／HL Round（tools/bitbox-cabfont.py <dela> <round> hook）。
+- マーキー＝夜のビル火災、左にはしご車とルビー、右に BLAZE BEAST、中央にロゴ（& は金のバッジ、下にはしごの罫線、副題 AERIAL RESCUE）。
+- 左カード＝あそびかた（4ステップ・操作 A=放水／B=フック・コツ）、右カード＝キャラクター（ルビーと隊長・敵・点数表）。14言語、はみ出しなし（確認は cab/_cab.html?l=<lang>&v=cards）。
+- 側面＝燃える塔と斜めに架かるはしご、ルビー、はしごを畳んだはしご車（truck(false)）、隊長とバッジ。ロゴは K.fit で見える範囲に置く。
+- コンパネ＝縞鋼板に赤と金の帯・危険表示のシェブロン、ノズルと消火栓の絵。

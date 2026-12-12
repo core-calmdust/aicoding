@@ -61,6 +61,7 @@ const THEMES = {
   tatan: { body: '#1e6b45', trim: '#ffcf3a', ink: '#0b2016', ball: '#ffcf3a' },    // bamboo green, moon gold
   zeppelin: { body: '#6a1a26', trim: '#e8b448', ink: '#1a0a10', ball: '#e8b448' },  // oxblood hull, brass fittings
   rapid: { body: '#127a6a', trim: '#ff8a2a', ink: '#06241e', ball: '#ff8a2a' },     // jungle-river teal, sunset orange
+  hook: { body: '#d61f1f', trim: '#f2c14e', ink: '#1a0a0a', ball: '#f4f2ea' },       // fire-engine red, gold-leaf lettering, white helmet
 };
 const PRESETS = [
   { body: '#e8b21e', trim: '#d8321e', ink: '#2a1a08', ball: '#d8321e' },
