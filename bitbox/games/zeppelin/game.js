@@ -37,6 +37,13 @@ const DMG = { ebul: 6, ebulB: 7, shard: 4, bomb: 14, flak: 8, ram: 7, bolt: 16, 
 /* ---------------- pixel helpers (palette fills only) ---------------- */
 function ell(cx, cy, rx, ry, c) { cx = Math.round(cx); cy = Math.round(cy); for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.01)))); D.rect(cx - w, cy + dy, w * 2 + 1, 1, c); } }
 const disc = (x, y, r, c) => ell(x, y, r, r, c);
+// a disc in a 50% checker of one colour: the soft edge of fire glow and smoke
+const PAT = {};
+function ddisc(cx, cy, r, c) {
+  const g = D.g; if (!PAT[c]) { const cv = document.createElement('canvas'); cv.width = cv.height = 2; const x = cv.getContext('2d'); x.fillStyle = BB.PAL[c]; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1); PAT[c] = g.createPattern(cv, 'repeat'); }
+  g.fillStyle = PAT[c]; cx = Math.round(cx); cy = Math.round(cy); const R = Math.round(r);
+  for (let dy = -R; dy <= R; dy++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy))); g.fillRect(cx - w, cy + dy, w * 2 + 1, 1); }
+}
 function ring(cx, cy, r, c, step) { const n = Math.max(12, Math.round(r * 6.3 / (step || 1))); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; D.px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, c); } }
 function line(x0, y0, x1, y1, c, w) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / (n || 1), y = y0 + (y1 - y0) * i / (n || 1); if (w > 1) D.rect(x - (w >> 1), y - (w >> 1), w, w, c); else D.px(x, y, c); } }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -678,11 +685,25 @@ const G = {
     if (S.spot > 0) { S.spot--; if (S.spot % 45 === 44) Chip.sfx('alert'); }
   },
   /* ---- effects ---- */
+  // an explosion in stages (こあ 2026-12-12「爆発エフェクトをもっとリアルな感じにしたい」): a white flash; a cluster of fireballs
+  // that bloom one after another (white-hot core, yellow, orange, red), each lit from above with a darker rim, and cool into
+  // billowing smoke that rises and drifts; embers flung out on arcs, falling and fading through orange to red with a short
+  // trail; dark debris tumbling down; on the big ones a pressure ring, and the smoke lingers longer
   boom(x, y, big) {
-    const S = this.S, n = big === 2 ? 20 : big ? 12 : 6;
-    S.fx.push({ k: 'flash', x, y, t: big ? 14 : 9, r: big === 2 ? 28 : big ? 16 : 10 });
-    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.random(), v = 0.6 + Math.random() * (big ? 2 : 1.1); S.fx.push({ k: 'chunk', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.3, t: 16 + (i % 6) * 3, c: 'lmno9'[i % 5] }); }
-    for (let i = 0; i < (big ? 5 : 2); i++) S.fx.push({ k: 'smoke', x: x + (i - 2) * 4, y, vx: (Math.random() - 0.5) * 0.4, vy: -0.3 - Math.random() * 0.3, t: 30 + i * 6, c: '9' });
+    const S = this.S, R = big === 2 ? 1.9 : big ? 1.35 : 1, rnd = Math.random;
+    S.fx.push({ k: 'flash', x, y, t: big ? 8 : 6, r: big === 2 ? 30 : big ? 18 : 11 });
+    if (big) S.fx.push({ k: 'shock', x, y, t: big === 2 ? 16 : 11, L: big === 2 ? 16 : 11, r: big === 2 ? 46 : 26 });
+    // fireballs are the costly part to draw: past ~28 at once (a boss going down) each new blast gets fewer (BITBOX heat)
+    let live = 0; for (const f of S.fx) if (f.k === 'fb') live++;
+    const np = Math.max(1, Math.min(big === 2 ? 7 : big ? 5 : 3, 28 - live));
+    for (let i = 0; i < np; i++) {
+      const a = rnd() * Math.PI * 2, d = i ? (3 + rnd() * 7) * R : 0, L = Math.round((30 + rnd() * 16) * (big ? 1.25 : 1));
+      S.fx.push({ k: 'fb', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.8, vx: Math.cos(a) * 0.22 * R, vy: Math.sin(a) * 0.18 * R - 0.12, t: L + i * 3, L, dl: i * 3,
+        r: (i ? 4.5 + rnd() * 3 : 6.5) * R, s: rnd() * 6.3 });
+    }
+    const ne = big === 2 ? 16 : big ? 10 : 6;
+    for (let i = 0; i < ne; i++) { const a = rnd() * Math.PI * 2, v = (0.9 + rnd() * 1.6) * (big ? 1.3 : 1); S.fx.push({ k: 'ember', x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.8, t: 24 + (rnd() * 16 | 0), L: 40 }); }
+    for (let i = 0; i < (big === 2 ? 5 : big ? 3 : 1); i++) { const a = rnd() * Math.PI * 2, v = 0.8 + rnd() * 1.2; S.fx.push({ k: 'deb', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, t: 40, sz: 1 + (rnd() * 2 | 0), sp: rnd() }); }
     Chip.sfx(big === 2 ? 'boomL' : 'boom'); if (big === 2) S.shake = 10;
   },
   stepFx() {
@@ -691,6 +712,9 @@ const G = {
       f.t--; if (f.vx != null) { f.x += f.vx; f.y += f.vy; }
       if (f.k === 'chunk') { f.vx *= 0.93; f.vy = f.vy * 0.93 + 0.05; }
       if (f.k === 'smoke') { f.vx *= 0.97; f.x += SCROLL * 0.6; }
+      if (f.k === 'fb') { const age = f.L - f.t; f.vx *= 0.94; f.vy = f.vy * 0.94 - (age > f.L * 0.45 ? 0.012 : 0); f.x += SCROLL * 0.5; }
+      if (f.k === 'ember') { f.px = f.x - f.vx; f.py = f.y - f.vy; f.vx *= 0.96; f.vy = f.vy * 0.96 + 0.07; }
+      if (f.k === 'deb') { f.vx *= 0.985; f.vy += 0.09; f.tx = f.x - f.vx * 2; f.ty = f.y - f.vy * 2; }
       if (f.k === 'fall') { f.vy += 0.07; if (f.t % 4 === 0) S.fx.push({ k: 'smoke', x: f.x, y: f.y, vx: 0, vy: -0.2, t: 20, c: '9' }); }
       if (f.k === 'wreck') { f.vy += 0.015; if (f.t % 5 === 0) { S.fx.push({ k: 'smoke', x: f.x + (Math.random() - 0.5) * 40, y: f.y - 6, vx: 0, vy: -0.3, t: 30, c: '9' }); } if (f.t % 18 === 0) this.boom(f.x + (Math.random() - 0.5) * 40, f.y, 0); }
     }
@@ -1083,6 +1107,25 @@ const G = {
     const x = fx.x - cam, y = fx.y;
     switch (fx.k) {
       case 'chunk': D.px(x, y, fx.t > 6 ? fx.c : '9'); break;
+      case 'fb': {   // a fireball that cools into smoke
+        const age = fx.L - fx.t; if (age < 0) break;
+        const k = age / fx.L, r = Math.max(1, Math.round(fx.r * (0.45 + 0.75 * (1 - Math.pow(1 - Math.min(1, k * 1.6), 3)) + 0.25 * Math.max(0, k - 0.5))));
+        const FIRE = [['l', '7', 'm'], ['m', 'l', 'n'], ['n', 'm', 'o'], ['o', 'n', 'r'], ['r', 'o', 'f']], SMK = [['9', '8', '2'], ['9', '8', '2'], ['2', '9', '1']];
+        const [c, hi, lo] = k < 0.08 ? ['7', '7', 'l'] : k < 0.5 ? FIRE[Math.min(4, (k - 0.08) / 0.42 * 5 | 0)] : SMK[Math.min(2, (k - 0.5) / 0.5 * 3 | 0)];
+        const rr = k > 0.7 ? Math.max(1, Math.round(r * (1 - (k - 0.7) * 2.6))) : r;
+        // a lumpy outline: the body and two lobes turning with the puff's own seed
+        const l1x = Math.cos(fx.s) * rr * 0.45, l1y = Math.sin(fx.s) * rr * 0.35, l2x = Math.cos(fx.s + 2.4) * rr * 0.5, l2y = Math.sin(fx.s + 2.4) * rr * 0.3, lr = Math.max(1, Math.round(rr * 0.62));
+        if (k < 0.3) ddisc(x, y, rr + 3, k < 0.15 ? 'l' : 'n');   // the glow round the young fire
+        else if (k >= 0.5) { ddisc(x, y, rr + 2, lo); if (k > 0.82) { ddisc(x, y, rr, c); break; } }   // smoke: a soft edge, and at the end only a thinning haze
+        disc(x, y + 1, rr + 1, lo); disc(x + l1x, y + l1y + 1, lr + 1, lo); disc(x + l2x, y + l2y + 1, lr + 1, lo);
+        disc(x, y, rr, c); disc(x + l1x, y + l1y, lr, c); disc(x + l2x, y + l2y, lr, c);
+        if (rr > 2) disc(x - rr * 0.3, y - rr * 0.35, Math.max(1, Math.round(rr * 0.45)), hi);
+        if (k < 0.3 && rr > 3) disc(x - rr * 0.15, y - rr * 0.1, Math.max(1, Math.round(rr * 0.22)), '7');
+        break;
+      }
+      case 'ember': { const k = 1 - fx.t / fx.L, c = k < 0.25 ? 'l' : k < 0.5 ? 'm' : k < 0.75 ? 'n' : 'o'; D.px(fx.px - cam, fx.py, k < 0.5 ? 'n' : 'r'); D.px(x, y, c); if (k < 0.5) { D.px(x + 1, y, c); D.px(x, y + 1, c); D.px(x + 1, y + 1, k < 0.25 ? '7' : c); } break; }
+      case 'deb': { const sp = (this.S.frame * 0.3 + fx.sp * 6) | 0; if (fx.tx != null) D.px(fx.tx - cam, fx.ty, '9'); if (fx.sz > 1) { D.rect(x - 1, y - 1, (sp & 1) ? 3 : 2, (sp & 1) ? 2 : 3, '1'); D.px(x, y - 1, '9'); } else { D.px(x, y, '1'); D.px(x + ((sp & 1) ? 1 : 0), y + ((sp & 1) ? 0 : 1), '9'); } break; }
+      case 'shock': { const k = 1 - fx.t / fx.L, r = fx.r * (1 - (1 - k) * (1 - k)); ring(x, y, r, k < 0.4 ? '7' : k < 0.7 ? '6' : '8', k < 0.5 ? 1 : 2); break; }
       case 'smoke': { const r = fx.t > 20 ? 1 : fx.t > 10 ? 2 : 3; ell(x, y, r, r, fx.t > 10 ? fx.c : (fx.c === '1' ? '2' : '8')); break; }
       case 'fire': D.px(x, y, fx.t > 10 ? 'l' : fx.t > 5 ? 'n' : 'o'); D.px(x, y - 1, fx.t > 8 ? 'm' : 'o'); break;
       case 'flash': { const r = fx.r * (1 - fx.t / 18); disc(x, y, Math.max(1, Math.round(r * 0.6)), fx.t > 8 ? '7' : 'l'); ring(x, y, r, fx.t > 6 ? 'm' : 'o', 1); break; }
