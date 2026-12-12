@@ -143,30 +143,52 @@ function nesMachine(rom) {
   };
 }
 async function mdMachine(rom) {
-  const m = await RetroMD.create('md/mdcore.wasm?v=1', rom, { six: !!game.six });
-  let pos = 0, last = [0, 0];
+  const m = await RetroMD.create('md/mdcore.wasm?v=2', rom, { six: !!game.six });
+  let rs = null, rsOut = 0;
   Object.defineProperty(m, 'view', { get() { return { x: 0, y: 0, w: m.w, h: m.h }; } });
   return Object.assign(m, {
     rateAdj: 1, setRate(a) { this.rateAdj = a; },
-    // resample the core's ~53 kHz stereo to the device rate (linear), honouring the rate control
-    audio() { const { n, data, rate } = m.raw(); return resample(n, data, rate); },
-    dropAudio() { m.raw(); },   // a frame's sound that is not played (run-ahead): the resampler's place and last sample stay as they were
+    // resample the core's ~53 kHz stereo to the device rate, band-limited, honouring the rate control
+    audio() {
+      const { n, data, rate } = m.raw(), out = ac ? ac.sampleRate : 48000;
+      if (!rs || rsOut !== out) { rs = sincResampler(rate, out); rsOut = out; }
+      return rs(n, data, rate / out * (m.rateAdj || 1));
+    },
+    dropAudio() { m.raw(); },   // a frame's sound that is not played (run-ahead): the resampler's place and history stay as they were
   });
-  function resample(n, data, rate) {
-    const out = ac ? ac.sampleRate : 48000, ratio = rate / out * (m.rateAdj || 1);
-    const cnt = n ? Math.max(0, Math.ceil((n - 1 - pos) / ratio)) : 0;
-    const l = new Float32Array(cnt), r = new Float32Array(cnt);
+}
+// Band-limited resampler: Kaiser-windowed sinc, 32 taps, 1024 phases, cut-off 0.46 of the lower rate. Straight-line
+// interpolation let everything above ~20 kHz and the images of the treble fold back into the audible band as a hiss
+// over the cymbals and sound effects (こあ「効果音とかはちっちゃくなっただけでノイジーな感じは消えてない」).
+function sincResampler(rateIn, rateOut) {
+  const T = 32, H = T / 2, P = 1024, fc = Math.min(1, rateOut / rateIn) * 0.46, beta = 8.6;
+  const i0 = x => { let s = 1, t = 1; for (let k = 1; k < 40; k++) { t *= (x / 2 / k) * (x / 2 / k); s += t; } return s; };
+  const tab = new Float32Array((P + 1) * T), ib = i0(beta);
+  for (let p = 0; p <= P; p++) {
+    let sum = 0;
+    for (let j = 0; j < T; j++) {
+      const t = j - (H - 1) - p / P, u = t / H;
+      const w = Math.abs(u) >= 1 ? 0 : i0(beta * Math.sqrt(1 - u * u)) / ib;
+      sum += (tab[p * T + j] = (t === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * t) / (Math.PI * t)) * w);
+    }
+    for (let j = 0; j < T; j++) tab[p * T + j] /= sum;
+  }
+  let hl = new Float32Array(T), hr = new Float32Array(T), pos = H - 1;
+  return function (n, data, ratio) {   // data: interleaved stereo Int16; ratio: input samples per output sample
+    const bl = new Float32Array(T + n), br = new Float32Array(T + n);
+    bl.set(hl); br.set(hr);
+    for (let i = 0; i < n; i++) { bl[T + i] = data[2 * i] / 32768; br[T + i] = data[2 * i + 1] / 32768; }
+    const cnt = Math.max(0, Math.ceil((T + n - H - pos) / ratio)), l = new Float32Array(cnt), r = new Float32Array(cnt);
     let p = pos;
     for (let i = 0; i < cnt; i++, p += ratio) {
-      const k = Math.floor(p), f = p - k;
-      const l0 = k >= 0 ? data[2 * k] : last[0], r0 = k >= 0 ? data[2 * k + 1] : last[1];
-      const l1 = data[2 * k + 2], r1 = data[2 * k + 3];
-      l[i] = (l0 + (l1 - l0) * f) / 32768; r[i] = (r0 + (r1 - r0) * f) / 32768;
+      const k = Math.floor(p), o = ((p - k) * P + 0.5 | 0) * T, b = k - (H - 1);
+      let sl = 0, sr = 0;
+      for (let j = 0; j < T; j++) { const c = tab[o + j]; sl += bl[b + j] * c; sr += br[b + j] * c; }
+      l[i] = sl; r[i] = sr;
     }
-    pos = p - n;
-    if (n) { last = [data[2 * n - 2], data[2 * n - 1]]; }
+    pos = p - n; hl = bl.slice(n, n + T); hr = br.slice(n, n + T);
     return { l, r };
-  }
+  };
 }
 
 /* ---------------- input ---------------- */
