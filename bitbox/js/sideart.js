@@ -81,6 +81,13 @@ const A = {
     const cg = c.getContext('2d'); cg.drawImage(img, 0, 0, c.width, c.height); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = col; cg.fillRect(0, 0, c.width, c.height);
     g.save(); g.translate(cx, cy); if (o.rot) g.rotate(o.rot); if (o.flip) g.scale(-1, 1); if (o.alpha != null) g.globalAlpha = o.alpha; g.drawImage(c, -w / 2, -h / 2, w, h); g.restore();
   },
+  // where a title can stand on the side: the span the cabinet leaves showing on every row from y0 to y1 (safe: side()'s
+  // 5th argument, see cabinet3d.js sideSafe), less pad of the art's width each side. Without safe (a preview) the whole
+  // width. → { cx, w }: centre the title on cx and keep it within w (こあ 2026-12-12「ロゴが全部見えるように」)
+  fit(safe, w, y0, y1, pad = 0.015) {
+    const b = safe ? safe.box(y0, y1) : { x0: 0, x1: w }, p = w * pad;
+    return { cx: (b.x0 + b.x1) / 2, w: Math.max(0, b.x1 - b.x0 - 2 * p), x0: b.x0 + p, x1: b.x1 - p };
+  },
   // a soft dark edge round the sheet
   vignette(g, w, h, a) { const gr = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) * 0.55); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = gr; g.fillRect(0, 0, w, h); },
   // the side's collector's plate: a small enamelled badge with the cabinet's number in the series

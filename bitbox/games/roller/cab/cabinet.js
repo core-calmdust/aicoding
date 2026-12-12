@@ -373,7 +373,7 @@ function marquee(g, w, h) {
   return sz;
 }
 // the side of the cabinet (the canvas has the cabinet's front on the right)
-function side(g, w, h) {
+function side(g, w, h, s, safe) {
   // an airbrushed synthwave poster (こあ 2026-12-11「アート性の高い側面」): the striped sun on a neon horizon with wireframe
   // hills, the highway running down out of it, Riko flying at you on a ribbon of light, the chrome title, the gang behind
   const K = window.BBArt; if (!K) return;
@@ -406,7 +406,7 @@ function side(g, w, h) {
   K.vgrad(g, 0, h * 0.62, w, h * 0.38, [[0, '#1a0630'], [1, '#07020e']]);
   K.halftone(g, 0, h * 0.62, w, h * 0.38, w * 0.032, 'rgba(255,77,196,.22)', (x, y) => 1 - (y - h * 0.62) / (h * 0.38));
   { g.save(); g.fillStyle = '#ff4dc4'; g.shadowColor = '#ff4dc4'; g.shadowBlur = 10; g.fillRect(0, h * 0.62, w, 3); g.restore(); }
-  logo(g, w * 0.52, h * 0.7, w * 0.92, w * 0.2);
+  { const F = K.fit(safe, w, h * 0.7 - w * 0.22, h * 0.7 + w * 0.2); logo(g, F.cx, h * 0.7, Math.min(w * 0.92, F.w), w * 0.2); }   // inside what the cabinet shows (BBArt.fit)
   // chrome horizon lines under the title
   for (let i = 0; i < 4; i++) { const y = h * 0.775 + i * h * 0.008; g.fillStyle = ['#bdf4ff', '#5ac8ff', '#ff9ad6', '#ff4dc4'][i]; g.fillRect(w * (0.12 + i * 0.04), y, w * (0.76 - i * 0.08), h * 0.003); }
   K.speed(g, w * 1.2, h * 0.88, 40, w * 0.1, w * 1.4, '#36e2ff', 0.25, 23);

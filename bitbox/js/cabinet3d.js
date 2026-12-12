@@ -263,15 +263,53 @@ function build(main, lod = 0) {
   // turned over, so its text still reads the right way (the band follows the outline on both).
   const outline = prof.getPoints(24);
   const sideArt = document.createElement('canvas');
+  // what of the side art shows (こあ 2026-12-12「ロゴが中途半端に切れてる」): the art is painted as a box from the back to the
+  // marquee's front, but the sheet is cut to the side's outline and then loses a band of body colour round it, so the back
+  // (leaning in toward the floor), the top corner and the screen's notch eat into the box. Worked out once per size by
+  // filling the outline on a small canvas and rubbing out the band: span(y) is the art's visible [x0, x1] on row y (px of
+  // the art), box(y0, y1) the span showing on every row between (where a title can go). The game's side() gets it as its
+  // 5th argument and puts its title (and anything else that must read whole) inside it (BBArt.fit).
+  const safeMemo = {};
+  const sideSafe = (aw, sw, h, path, inset, side = 'L') => {
+    const key = aw + 'x' + h + side; if (safeMemo[key]) return safeMemo[key];
+    if (side === 'R') {
+      const l = sideSafe(aw, sw, h, path, inset, 'L');
+      return (safeMemo[key] = { w: aw, h, span: y => { const [a, b] = l.span(y); return [aw - b, aw - a]; },
+        box(y0, y1) { const b = l.box(y0, y1); return { x0: aw - b.x1, x1: aw - b.x0, cx: aw - b.cx, w: b.w }; } });
+    }
+    const s = 0.25, cw = Math.ceil(sw * s), ch = Math.ceil(h * s), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const x = c.getContext('2d'); x.scale(s, s); path(x); x.fillStyle = '#fff'; x.fill();
+    x.globalCompositeOperation = 'destination-out'; x.lineJoin = 'round'; x.lineWidth = 2 * inset; x.stroke();
+    const d = x.getImageData(0, 0, cw, ch).data, L = new Float32Array(ch), R = new Float32Array(ch);
+    for (let y = 0; y < ch; y++) {
+      let best = -1, bl = 0, run = -1;   // the longest run of the row inside
+      for (let i = 0; i <= cw; i++) {
+        const on = i < cw && d[(y * cw + i) * 4 + 3] > 200;
+        if (on && run < 0) run = i; else if (!on && run >= 0) { if (i - run > bl) { bl = i - run; best = run; } run = -1; }
+      }
+      // past aw the art goes on turned over (below the panel's front edge): a title running up to aw would show again
+      // there, mirrored, so on those rows it keeps a margin clear of the fold
+      const r = (best + bl - 1) / s;
+      if (best < 0) { L[y] = aw / 2; R[y] = aw / 2; } else { L[y] = (best + 1) / s; R[y] = r > aw ? aw * 0.9 : r; }
+    }
+    c.width = c.height = 1;
+    const row = y => Math.max(0, Math.min(ch - 1, Math.round(y * s)));
+    return (safeMemo[key] = {
+      w: aw, h,
+      span: y => [L[row(y)], R[row(y)]],
+      box(y0, y1) { let a = 0, b = aw; for (let i = row(Math.min(y0, y1)); i <= row(Math.max(y0, y1)); i++) { a = Math.max(a, L[i]); b = Math.min(b, R[i]); } return { x0: a, x1: b, cx: (a + b) / 2, w: Math.max(0, b - a) }; },
+    });
+  };
   // a game without printed side art: the body colour deepening to the floor, three stripes sweeping up to the front
   // (the trim, white, and the body's own light) and the game's name across them
-  const plainSide = (g, w, h) => {
+  const plainSide = (g, w, h, safe) => {
     const dk = new THREE.Color(TM.body).multiplyScalar(0.45).getStyle(), gr = g.createLinearGradient(0, 0, 0, h);
     gr.addColorStop(0, dk); gr.addColorStop(1, TM.ink); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     const lt = new THREE.Color(TM.body).lerp(new THREE.Color(0xffffff), 0.35).getStyle();
     [TM.trim, '#f4f0ff', lt].forEach((c, i) => { const y0 = h * 0.66 + i * w * 0.075, y1 = h * 0.4 + i * w * 0.075, t = w * 0.05;
       g.fillStyle = c; g.beginPath(); g.moveTo(0, y0); g.bezierCurveTo(w * 0.4, y0 - h * 0.02, w * 0.6, y1 + h * 0.06, w, y1); g.lineTo(w, y1 + t); g.bezierCurveTo(w * 0.6, y1 + h * 0.06 + t, w * 0.4, y0 - h * 0.02 + t, 0, y0 + t); g.fill(); });
-    if (art.front) { g.save(); g.translate(w * 0.5, h * 0.3); g.rotate(-0.12); art.front(g, 0, 0, w * 0.82, w * 0.5); g.restore(); }
+    if (art.front) { const b = safe ? safe.box(h * 0.3 - w * 0.3, h * 0.3 + w * 0.3) : { x0: 0, x1: w }, fw = Math.min(w * 0.82, (b.x1 - b.x0) * 0.9);
+      g.save(); g.translate((b.x0 + b.x1) / 2, h * 0.3); g.rotate(-0.12); art.front(g, 0, 0, fw, fw * 0.61); g.restore(); }
   };
   const sideSheet = s => canvasTex(Math.round(sideW * Q), Math.round(sideH * Q), (g, w, h) => {
     const k = w / sideW * ppx, X = z => (z - C.bk) * k, Y = y => (C.roof - y) * k;
@@ -283,14 +321,18 @@ function build(main, lod = 0) {
     const ag = sideArt.getContext('2d'); ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aw, h);
     ag.imageSmoothingEnabled = true; ag.imageSmoothingQuality = 'high';
     ag.fillStyle = '#121019'; ag.fillRect(0, 0, aw, h);
-    if (!art.side || art.side(ag, aw, h, 'L') === false) plainSide(ag, aw, h);
-    const path = () => { g.beginPath(); outline.forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); g.closePath(); };
+    const path = (c = g) => { c.beginPath(); outline.forEach((p, i) => i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y))); c.closePath(); };
+    const band = (TM.band != null ? TM.band : 0.2) * k, pin = 0.045 * k;
+    // the right sheet turns the art over (its back is the art's right edge), so its visible part is the left's turned
+    // over too, and the side is painted again for it with that: each side's title sits whole in what that side shows
+    const safe = sideSafe(aw, w, h, path, band + pin + 0.08 * k, s);
+    Cab.sideSafe = safe;   // the last one worked out, for the printed parts' previews (games/<id>/cab/_cab.html)
+    if (!art.side || art.side(ag, aw, h, s, safe) === false) plainSide(ag, aw, h, safe);
     g.save(); path(); g.clip();
     if (s === 'L') { g.drawImage(sideArt, 0, 0); g.save(); g.translate(2 * aw, 0); g.scale(-1, 1); g.drawImage(sideArt, 0, 0); g.restore(); }
     else { g.save(); g.translate(aw, 0); g.scale(-1, 1); g.drawImage(sideArt, 0, 0); g.restore(); g.drawImage(sideArt, aw, 0); }
     sideArt.width = sideArt.height = 1;   // only needed while the side is painted (memory, see canvasTex)
     g.lineJoin = 'round';
-    const band = (TM.band != null ? TM.band : 0.2) * k, pin = 0.045 * k;
     path(); g.strokeStyle = TM.trim; g.lineWidth = 2 * (band + pin); g.stroke();
     path(); g.strokeStyle = TM.body; g.lineWidth = 2 * band; g.stroke();
     g.restore();
