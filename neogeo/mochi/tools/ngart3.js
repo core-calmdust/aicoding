@@ -252,6 +252,8 @@ module.exports = function (X) {
 
   /* ---------------- the screens between stages (tools/ngart4.js) ---------------- */
   require('./ngart4.js')({ N, D, A, K, img, spr, scale, draw, frame, def, game, pics, picOf, C });
+  /* ---------------- the background's small life (tools/ngart5.js) ---------------- */
+  require('./ngart5.js')({ N, D, img, C });
   /* ---------------- out ---------------- */
     C.c = `const u16 NG_PIC[${pics.length}][560] = {${pics.map(p => '{' + p.flatMap(ent).join(',') + '}').join(',\n')}};\n` + C.c;
   C.h = `extern const u16 NG_PIC[][560];\n` + C.h;

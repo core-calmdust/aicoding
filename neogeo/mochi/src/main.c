@@ -5,6 +5,7 @@
 #ifdef PERF
 u16 ml_lines;
 #endif
+u16 frame_vf;   /* vframe when this frame's work began (amb.c late) */
 int main(void) {
   ng_init();
   snd_init();
@@ -20,6 +21,7 @@ int main(void) {
 #endif
   game_init();
   for (;;) {
+    frame_vf = vframe;
 #ifdef PERF
     extern u16 ml_lines; u16 l0 = REG_LINE, l1;
 #endif

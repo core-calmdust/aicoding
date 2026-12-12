@@ -40,6 +40,8 @@ void spr_slot_frame(u8 s, u16 f, s16 x, s16 y, u8 fl) {
 void spr_flush_cache(void) { memset(fc_v, 0, sizeof fc_v); memset(owner, 0, sizeof owner); st_n = 0; }
 /* the first n cells of the pool kept out of it (GAME OVER's clouds), until the next spr_init */
 void spr_reserve(u16 n) { spr_flush_cache(); while (n--) owner[n] = 0xFFFF; }
+/* the last n cells of the cache kept out of it (GAME OVER's clouds, with the stream after them) */
+void spr_reserve_end(u16 n) { u16 i = pooln; spr_flush_cache(); while (n--) owner[--i] = 0xFFFF; }
 void spr_begin(void) { nspr = 0; now++; }
 u8 spr_count(void) { return nspr; }
 void spr_end(void) {

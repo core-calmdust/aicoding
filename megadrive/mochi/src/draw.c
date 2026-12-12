@@ -662,8 +662,10 @@ static __attribute__((noinline)) void draw_continue(void) {
 /* GAME OVER: three banks of clouds roll in over the night as it goes dark, and the Mochi King's square seal slams GAME
    OVER down, chipping red flakes off. The seal is a plan (it slams in as a dithered ghost), the line under it canvas
    ov2, the flakes sprites. The clouds are plane B (high priority: over the shadow, under the seal): their tiles go into
-   the sprites' VRAM when the shadow comes on (two frames: a DMA of all 236 would run past the blank), their pictures
+   the sprites' VRAM when the shadow comes on (four frames: a DMA of all 300 would run past the blank), their pictures
    over their rows of the scenery, one bank a frame, and each bank's lines scroll on their own (line scroll, game_vblank). */
+#define GO_VT (VT_SPR + VT_SPRN - BT_CLOUD_N)   /* the clouds' tiles: the end of the sprites' VRAM (the stream, unused here, and the cache's top), the HUD's frames keep the rest */
+#define GO_TCH 4   /* the frames the clouds' tiles take; then a bank's rows a frame (go_cl GO_TCH .. GO_TCH + 2) */
 static void go_bank_x(u16 t) {   /* where each bank's picture (its left end at plane x 24) is: the arcade's out(k) over 90 frames */
   s16 v = t < 13 ? 90 : 90 - (s16)(t - 13); u32 c; s16 x1, x2;
   if (v < 0) v = 0;
@@ -679,7 +681,7 @@ static void go_rows_put(u8 b) {
   u16 *row = (u16 *)(big_ram + 8100); const u16 *m = BT_CLOUD_MAP; u8 r, c;
   for (r = 0; r < b; r++) m += RN[r] * 32;
   for (r = 0; r < RN[b]; r++, m += 32) {
-    for (c = 0; c < 64; c++) { u16 v = c < 32 && (b == 1 || c >= 3) ? m[c] : 0; row[c] = v ? v + VT_SPR : 0; }   /* (the banks from the left: nothing left of their end, never on screen) */
+    for (c = 0; c < 64; c++) { u16 v = c < 32 && (b == 1 || c >= 3) ? m[c] : 0; row[c] = v ? v + GO_VT : 0; }   /* (the banks from the left: nothing left of their end, never on screen) */
     map_queue(VR_PLANEB + (u16)(R0[b] + r) * PLANE_W * 2, row, 64);
   }
   go_rows |= 1 << b;
@@ -697,9 +699,12 @@ static __attribute__((noinline)) void draw_gameover(void) {
     ov_key = 0xFFFF;
   }
   if (t >= BT_GO_T0) {
-    if (go_cl == 0) { spr_reserve(BT_CLOUD_N); vdp_dma_vram(VT_SPR * 32, BT_CLOUD_TILES, (BT_CLOUD_N / 2) * 16); go_cl = 1; }
-    else if (go_cl == 1) { vdp_dma_vram((VT_SPR + BT_CLOUD_N / 2) * 32, BT_CLOUD_TILES + (BT_CLOUD_N / 2) * 8, (BT_CLOUD_N - BT_CLOUD_N / 2) * 16); go_cl = 2; }
-    else if (go_cl < 5) { go_rows_put(go_cl - 2); go_cl++; }
+    if (go_cl < GO_TCH) {   /* the tiles, a quarter a frame (all at once would run the DMA far past the blank) */
+      u16 a = udiv16(mulu16(go_cl, BT_CLOUD_N), GO_TCH), b = udiv16(mulu16(go_cl + 1, BT_CLOUD_N), GO_TCH);
+      if (!go_cl) spr_reserve_end(BT_CLOUD_N - SPR_STREAM_N);
+      vdp_dma_vram((GO_VT + a) * 32, BT_CLOUD_TILES + a * 8, (b - a) * 16); go_cl++;
+    }
+    else if (go_cl < GO_TCH + 3) { go_rows_put(go_cl - GO_TCH); go_cl++; }
     go_bank_x(t);
   }
   pl_run(&pl_p, (s16)t);
@@ -971,10 +976,10 @@ void game_vblank(void) {
     else if (screen_kind != SK_PLAY) ax = ay = bx = by = 0;
     if (screen_kind == SK_PLAY) { u8 i; ay += go_shy; by += go_shy; bx += par_bx; by -= par_oy8 >> 3; for (i = 0; i < par_nq; i++) par_write(par_q[i][0], par_q[i][1]); par_nq = 0; vdp_reg(15, 2); }
     vdp_reg(12, screen_kind == SK_PLAY && sh_want ? 0x89 : 0x81);   /* H40, shadow/highlight (bg_dim) */
-    if (screen_kind == SK_PLAY && go_cl >= 2) {   /* GAME OVER's clouds: line scroll, each bank's lines (as plane B's vertical scroll puts them) their own */
+    if (screen_kind == SK_PLAY && go_cl >= GO_TCH) {   /* GAME OVER's clouds: line scroll, each bank's lines (as plane B's vertical scroll puts them) their own */
       static const u8 L0[3] = {16, 64, 144}, L1[3] = {64, 112, 200}; s16 vs = -by, y0, y1; u8 b;
       vdp_reg(11, 3); vdp_reg(15, 4);
-      if (go_cl == 2) { u16 y; vdp_vram_addr(VR_HSCROLL); for (y = 0; y < 224; y++) VDP_DATA = ax; vdp_vram_addr(VR_HSCROLL + 2); for (y = 0; y < 224; y++) VDP_DATA = bx; }
+      if (go_cl == GO_TCH) { u16 y; vdp_vram_addr(VR_HSCROLL); for (y = 0; y < 224; y++) VDP_DATA = ax; vdp_vram_addr(VR_HSCROLL + 2); for (y = 0; y < 224; y++) VDP_DATA = bx; }
       for (b = 0; b < 3; b++) if ((go_rows >> b) & 1) {   /* (only the banks' lines: the rest keep bx) */
         s16 v = go_hs[b]; y0 = L0[b] - vs; y1 = L1[b] - vs; if (y0 < 0) y0 = 0; if (y1 > 224) y1 = 224;
         vdp_vram_addr(VR_HSCROLL + 2 + (y0 << 2)); for (; y0 < y1; y0++) VDP_DATA = v;

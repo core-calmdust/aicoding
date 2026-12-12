@@ -49,13 +49,20 @@ module.exports = function write(X) {
     c += `static const u8 lv${i}_tvars[${Math.max(1, o.tvars.length)}] = {${o.tvars.length ? o.tvars.map((v, k) => k & 1 ? v : v).join(',') : 0}};\n`;
     const vt = [], vo = []; for (const l of o.vtiles) { vo.push(vt.length); vt.push(...l); } vo.push(vt.length);
     c += `static const u16 lv${i}_vt[${Math.max(1, vt.length)}] = {${vt.length ? vt.join(',') : 0}};\nstatic const u16 lv${i}_vo[${vo.length}] = {${vo.join(',')}};\n`;
+    if (o.swk) {
+      if (o.swc.some((v, k) => (k & 1) && v > 255)) throw new Error('a tile with more than 256 pictures of the sway');
+      const sd = []; for (const [a, k] of o.swd) sd.push(a, ...ent(o.ents[k]));
+      c += `static const u16 lv${i}_sws[280] = {${o.sws.join(',')}};\nstatic const u16 lv${i}_swc[${Math.max(1, o.swc.length)}] = {${o.swc.length ? o.swc.join(',') : 0}};\nstatic const u16 lv${i}_swo[${o.swo.length}] = {${o.swo.join(',')}};\n`;
+      c += `static const u16 lv${i}_swd[${Math.max(1, sd.length)}] = {${sd.length ? sd.join(',') : 0}};\nstatic const u16 lv${i}_swdo[${o.swdo.length}] = {${o.swdo.join(',')}};\n`;
+    }
   });
   if (levelOut.some(o => o.tvars.some((v, k) => (k & 1) && v > 255))) { /* strides above 255 */
     levelOut.forEach((o, i) => { c = c.replace(`static const u8 lv${i}_tvars`, `static const u16 lv${i}_tvars`); }); h += '#define TVARS_WIDE 1\n';
   }
   const tw = levelOut.some(o => o.tvars.some((v, k) => (k & 1) && v > 255)) ? 'u16' : 'u8';
-  h += `typedef struct { const u16 *ent, *tb, *toff; const ${tw} *tvars; const u16 *vt, *vo; u8 nvar; } NgLevel;\n`;
-  c += `const NgLevel NG_LEVEL[${levelOut.length}] = {${levelOut.map((o, i) => `{lv${i}_ent,lv${i}_tb,lv${i}_toff,lv${i}_tvars,lv${i}_vt,lv${i}_vo,${o.nvar}}`).join(',')}};\n`;
+  h += `typedef struct { const u16 *ent, *tb, *toff; const ${tw} *tvars; const u16 *vt, *vo; u8 nvar; const u16 *sws, *swc, *swo, *swd, *swdo; u16 swk; } NgLevel;\n`;
+  h += '#define SW_STEP 4   /* the sway\'s keys: one every SW_STEP frames (tools/ngart.js) */\n';
+  c += `const NgLevel NG_LEVEL[${levelOut.length}] = {${levelOut.map((o, i) => `{lv${i}_ent,lv${i}_tb,lv${i}_toff,lv${i}_tvars,lv${i}_vt,lv${i}_vo,${o.nvar},${o.swk ? `lv${i}_sws,lv${i}_swc,lv${i}_swo,lv${i}_swd,lv${i}_swdo,${o.swk}` : '0,0,0,0,0,0'}}`).join(',')}};\n`;
   h += `extern const NgLevel NG_LEVEL[];\n#define N_NGLEVEL ${levelOut.length}\n`;
   // HUD
   c += `const u16 HUD_FONT[2][64] = {${HUD_FONT.map(r => '{' + r.join(',') + '}').join(',')}};\n`;

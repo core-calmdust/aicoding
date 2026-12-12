@@ -2332,7 +2332,60 @@ extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_
 #define F_BT_EN_SEAL4 2324
 #define F_BT_EN_SEAL5 2325
 #define F_BT_EN_SEAL6 2326
-#define N_FRAMES 2327
+#define F_AMB_DOT55 2327
+#define F_AMB_H55 2328
+#define F_AMB_V55 2329
+#define F_AMB_DOT54 2330
+#define F_AMB_H54 2331
+#define F_AMB_V54 2332
+#define F_AMB_DOT105 2333
+#define F_AMB_H105 2334
+#define F_AMB_V105 2335
+#define F_AMB_DOT104 2336
+#define F_AMB_H104 2337
+#define F_AMB_V104 2338
+#define F_AMB_DOT115 2339
+#define F_AMB_H115 2340
+#define F_AMB_V115 2341
+#define F_AMB_DOT116 2342
+#define F_AMB_H116 2343
+#define F_AMB_V116 2344
+#define F_AMB_DOT69 2345
+#define F_AMB_H69 2346
+#define F_AMB_V69 2347
+#define F_AMB_DOT68 2348
+#define F_AMB_H68 2349
+#define F_AMB_V68 2350
+#define F_AMB_DOT111 2351
+#define F_AMB_H111 2352
+#define F_AMB_V111 2353
+#define F_AMB_DOT113 2354
+#define F_AMB_H113 2355
+#define F_AMB_V113 2356
+#define F_AMB_DOT110 2357
+#define F_AMB_H110 2358
+#define F_AMB_V110 2359
+#define F_AMB_DOT108 2360
+#define F_AMB_H108 2361
+#define F_AMB_V108 2362
+#define F_AMB_DOT52 2363
+#define F_AMB_H52 2364
+#define F_AMB_V52 2365
+#define F_AMB_CROSS 2366
+#define F_AMB_GLINT 2367
+#define F_AMB_GL105_0 2368
+#define F_AMB_GL105_1 2369
+#define F_AMB_GL105_2 2370
+#define F_AMB_GL105_3 2371
+#define F_AMB_GL104_0 2372
+#define F_AMB_GL104_1 2373
+#define F_AMB_GL104_2 2374
+#define F_AMB_GL104_3 2375
+#define F_AMB_CROW0 2376
+#define F_AMB_CROW1 2377
+#define F_AMB_SS0 2378
+#define F_AMB_SS1 2379
+#define N_FRAMES 2380
 #define WIND_X0 -20
 #define WIND_Y0 -34
 #define WIND_W 96
@@ -2359,7 +2412,8 @@ extern const u16 GL_G1S[], GL_G1[], GL_G2S[], GL_G3S[];
 #define TP_c_ 44
 #define TP_e_ 47
 #define TP_D 48
-typedef struct { const u16 *ent, *tb, *toff; const u8 *tvars; const u16 *vt, *vo; u8 nvar; } NgLevel;
+typedef struct { const u16 *ent, *tb, *toff; const u8 *tvars; const u16 *vt, *vo; u8 nvar; const u16 *sws, *swc, *swo, *swd, *swdo; u16 swk; } NgLevel;
+#define SW_STEP 4   /* the sway's keys: one every SW_STEP frames (tools/ngart.js) */
 extern const NgLevel NG_LEVEL[];
 #define N_NGLEVEL 16
 extern const u16 HUD_FONT[2][64];
@@ -2432,10 +2486,10 @@ extern const u16 TUT_BOX[2][10][2];
 extern const s16 TUT_RECT[2][10][4];
 #define PIC_TITLE_EN 7
 #define PIC_TITLE_JA 8
-#define BT_TP_F 109
-#define BT_TP_f 110
-#define BT_TP_MF 111
-#define BT_TP_71 112
+#define BT_TP_F 117
+#define BT_TP_f 118
+#define BT_TP_MF 119
+#define BT_TP_71 120
 extern const s16 BT_SIN[1024];
 extern const u16 BT_CL_PD[100];
 extern const u8 BT_CL_HW[45];
@@ -2478,4 +2532,20 @@ extern const u8 BT_EN_HW[35];
 #define BT_EN_LY 152
 extern const s8 BT_EN_DROP[13];
 #define BT_EN_SCOREY 185
+extern const s16 AMB_TW[200];
+extern const u8 AMB_TW_I[7];
+extern const u16 AMB_MO[186];
+extern const u8 AMB_MO_I[7];
+extern const s16 AMB_MY[1536];
+extern const s8 AMB_MSW[1536];
+extern const u8 AMB_MT[6];
+#define AMB_F0 2327
+#define AMB_F1 2380
+extern const s16 AMB_FF[40];
+#define AMB_FF_ON 9830
+#define AMB_FF_DIM 4915
+extern const s16 AMB_GL[21];
+extern const s16 AMB_SS[32];
+extern const s16 AMB_GB[144];
+extern const s16 AMB_GO[2178];
 #endif
