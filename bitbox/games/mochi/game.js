@@ -1097,18 +1097,10 @@ const G = {
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.mode === 'clear' && S.tut) { if (S.t > 30) this.banner('TUTORIAL CLEAR!', 'm', -16); if (S.t > 90) D.text('NOW PICK A MODE AND PLAY!', 160, 136, '7', { a: 'c' }); }
-    else if (S.mode === 'clear') { if (S.t > 30) this.banner('STAGE CLEAR!', 'm', -16); if (S.t > 150) { D.text('BONUS ' + D.num(S.bonus, 4), 160, 136, '7', { a: 'c' }); } }
-    if (S.mode === 'gameover' && S.fin) { D.rect(0, 0, 320, 240, '0'); for (let i = 0; i < 60; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 240; if (((S.t >> 4) + i) % 7) D.px(x, y, i % 3 ? '3' : '5'); } D.spr('moon', 128, 40, { s: 4 }); D.spr((S.t >> 4) & 1 ? 'py_cheer' : 'py_stand', 144, 116, { s: 2 }); this.banner('THE END', 'm', 54); D.text('THANK YOU FOR PLAYING!', 160, 196, 'x', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 210, '7', { a: 'c' }); }
-    else if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
-    if (S.mode === 'continue') {
-      const n = Math.max(0, 9 - Math.floor(S.t / 60));
-      D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'm');
-      D.text('CONTINUE?', 160, 84, 'm', { a: 'c', s: 2 });
-      D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-      D.text('CREDIT ' + S.cont, 160, 132, 'x', { a: 'c' });
-      const cs = S.cs || 0;
-      [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
-    }
+    else if (S.mode === 'clear') this.drawClear();
+    if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
+    else if (S.mode === 'gameover') this.drawOver();
+    if (S.mode === 'continue') this.drawContinue();
   },
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
@@ -1298,6 +1290,176 @@ const G = {
       D.rect(rx, y0, 8, y1 - y0, 'e'); D.rect(rx + 1, y0, 2, y1 - y0, 'd'); D.rect(rx + 6, y0, 1, y1 - y0, 'f');
       D.rect(rx - 1, y0 - 4, 10, 5, 'm'); D.rect(rx - 1, y0 - 4, 10, 1, 'l'); D.rect(rx - 1, y0, 10, 1, 'n');
       D.rect(rx - 1, y1 - 1, 10, 5, 'm'); D.rect(rx - 1, y1 - 1, 10, 1, 'l'); D.rect(rx - 1, y1 + 3, 10, 1, 'n');
+    }
+  },
+  // ---- the screens between stages (こあ 2026-12-12「コンティニューやゲームオーバーやクリアの画面をいい感じにデザインされた画面に」):
+  // drawn in the stage card's picture-scroll style — washi, the seigaiha border, the Mochi King's vermilion seal
+  // the scroll's paper and borders (call, draw on it, then g.restore() and scrollRollers): clipped to the unrolled part
+  scrollPaper(x0, x1, y0, y1, seed) {
+    const g = D.g, w = x1 - x0;
+    D.rect(x0 + 3, y0 + 7, w, y1 - y0 - 8, '0');
+    D.rect(x0, y0 + 4, w, y1 - y0 - 8, 'D');
+    g.save(); g.beginPath(); g.rect(x0, y0, w, y1 - y0); g.clip();
+    D.rect(x0, y0 + 4, w, 1, 'E'); D.rect(x0, y1 - 5, w, 1, 'E');
+    g.drawImage(this.cardStrip(), 0, 0, 320, 10, 0, y0 + 2, 320, 10); g.drawImage(this.cardStrip(), 0, 0, 320, 10, 0, y1 - 12, 320, 10);
+    D.rect(0, y0 + 13, SW, 1, 'q'); D.rect(0, y0 + 15, SW, 1, 'q'); D.rect(0, y1 - 14, SW, 1, 'q'); D.rect(0, y1 - 16, SW, 1, 'q');
+    for (let x = (seed * 37) % 23; x < SW; x += 23) { D.px(x, y0 + 24 + (x * 7) % Math.max(1, y1 - y0 - 44), 'E'); D.px(x + 9, y0 + 22 + (x * 13) % Math.max(1, y1 - y0 - 40), 'E'); }
+  },
+  scrollRollers(x0, x1, y0, y1) {
+    for (const rx of [x0 - 4, x1 - 4]) {
+      D.rect(rx, y0, 8, y1 - y0, 'e'); D.rect(rx + 1, y0, 2, y1 - y0, 'd'); D.rect(rx + 6, y0, 1, y1 - y0, 'f');
+      D.rect(rx - 1, y0 - 4, 10, 5, 'm'); D.rect(rx - 1, y0 - 4, 10, 1, 'l'); D.rect(rx - 1, y0, 10, 1, 'n');
+      D.rect(rx - 1, y1 - 1, 10, 5, 'm'); D.rect(rx - 1, y1 - 1, 10, 1, 'l'); D.rect(rx - 1, y1 + 3, 10, 1, 'n');
+    }
+  },
+  // the Mochi King's round vermilion seal, slammed down (k: 0 → 1 over the slam), a word or two inside the ring
+  sealRound(cx, cy, r, words, k, rot) {
+    const K = BBCard, g = D.g, sc = 1 + (1 - k) * 1.3;
+    g.save(); g.translate(cx, cy); g.rotate(rot || -0.18); g.scale(sc, sc); if (k < 1) g.globalAlpha = 0.55;
+    K.ring(0, 0, r, 'q'); K.ring(0, 0, r - 1, 'q'); K.ring(0, 0, r - 4, 'q');
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.2; D.px(Math.cos(a) * (r - 2.5), Math.sin(a) * (r - 2.5), 'q'); }
+    words.forEach((w, i) => D.text(w, 0, -words.length * 5 + i * 10 + 1, 'q', { a: 'c', sh: false }));
+    g.restore();
+    if (k >= 1) { const r2 = K.rnd(cx * 7 + cy); for (let i = 0; i < 7; i++) { const a = r2() * 6.3, d = r + 3 + r2() * 6; D.px(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 'q'); } }
+  },
+  // a skewer of three dango (pink, white, green), each popping on as k passes its third
+  skewer(x, y, k, s) {
+    s = s || 1; const r = 4 * s;
+    D.rect(x - 2, y + r, (r * 2 + 1) * 3 + 10, s, 'F'); D.rect(x - 2, y + r + s, (r * 2 + 1) * 3 + 10, 1, 'e');
+    [['s', 't', 'D'], ['D', 'E', '7'], ['g', 'h', 'l']].forEach(([c, c2, hi], i) => {
+      const kk = BBCard.k(k, i / 3, (i + 1) / 3); if (kk <= 0) return; const rr = Math.max(1, Math.round(r * BBCard.back(kk))), cx = x + r + i * (r * 2 + 1);
+      BBCard.disc(cx + 1, y + r + 1, rr, '1'); BBCard.disc(cx, y + r, rr, c2); BBCard.disc(cx - Math.max(0, s - 1), y + r - Math.max(0, s - 1), rr - s, c); D.rect(cx - (rr >> 1), y + r - (rr >> 1), s, s, hi);
+    });
+  },
+  // STAGE CLEAR: the IOU scroll unrolls; STAGE CLEAR bounces on in red, Pyon cheers with the skewer of the stage's dango, the
+  // bonus is entered in ink and counted into the score, and the king's seal is slammed on it: PAID
+  drawClear() {
+    const S = this.S, t = S.t, K = BBCard, def = STAGES[S.stage];
+    K.dim(SW, SH, '1', 9 * K.k(t, 10, 30), OY, SH);
+    const open = K.out(K.k(t, 24, 44)), hw = Math.round(140 * open), y0 = 50, y1 = 178;
+    if (hw < 2) return;
+    const x0 = 160 - hw, x1 = 160 + hw;
+    this.scrollPaper(x0, x1, y0, y1, S.stage + 3);
+    D.text(S.round > 1 ? 'ROUND ' + S.round + '  STAGE ' + (S.stage + 1) : 'STAGE ' + (S.stage + 1), 160, y0 + 19, 'e', { a: 'c', sh: false });
+    const sty = { s: 3, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2, a: 'c' };
+    K.big('CLEAR!', 160, y0 + 30, Object.assign(sty, { fx: i => { const k = K.k(t, 36 + i * 3, 50 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 18 }; } }));
+    // Pyon at the left with the stage's skewer, the king nodding at the right
+    if (t > 40) {
+      D.spr((t >> 4) & 1 ? 'py_cheer' : 'py_stand', x0 + 12, y0 + 58, { s: 2 });
+      this.skewer(x0 + 48, y0 + 78, K.k(t, 56, 80), 2);
+      D.spr(t > 60 && t < 140 && (t >> 3) & 1 ? 'king1' : 'king0', x1 - 46, y0 + 20);
+    }
+    // the ledger line
+    if (t > 90) {
+      const ly = y0 + 70, lx = 138;
+      D.text(def.name, lx, ly, 'F', { sh: false });
+      for (let x = lx; x < 246; x += 3) D.px(x, ly + 19, 'E');
+      D.text('BONUS', lx, ly + 11, 'f', { sh: false }); D.text(D.num(Math.max(0, S.bonus), 5), 246, ly + 11, S.bonus > 0 ? 'q' : 'E', { a: 'r', sh: false });
+      if (S.clearT) D.text('SCORE ' + D.num(S.score, 7), 246, ly + 23, 'f', { a: 'r', sh: false });
+    }
+    if (S.clearT) this.sealRound(x1 - 30, y0 + 92, 16, ['PAID'], K.k(t, S.clearT, S.clearT + 6));
+    D.g.restore();
+    this.scrollRollers(x0, x1, y0, y1);
+  },
+  // CONTINUE?: a stick of incense burns down in the brass censer — when it is gone the chance is gone; the seconds are told on
+  // a wooden plaque, YES / NO are two votive tablets on a rope, and Pyon kneels and waits
+  drawContinue() {
+    const S = this.S, t = S.t, K = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), cs = S.cs || 0, g = D.g;
+    K.dim(SW, SH, '1', Math.min(12, t / 1.5), OY, SH);
+    const k = K.out(K.k(t, 0, 18)), yo = Math.round((1 - k) * 30);
+    // the plaque: CONTINUE? and the number
+    const px = 76, py = 34 - yo, pw = 168, ph = 74;
+    for (const rx of [px + 30, px + pw - 31]) { D.rect(rx, OY, 1, py - OY, 'F'); }
+    D.rect(px + 3, py + 3, pw, ph, '0'); D.rect(px, py, pw, ph, 'e'); D.rect(px + 2, py + 2, pw - 4, ph - 4, 'd'); D.rect(px + 4, py + 4, pw - 8, ph - 8, 'c');
+    for (let i = 0; i < 7; i++) D.rect(px + 8 + ((i * 41) % (pw - 40)), py + 10 + i * 8, 14 + (i * 5) % 12, 1, 'd');   // grain
+    D.rect(px, py, pw, 1, 'b'); D.rect(px, py + ph - 1, pw, 1, 'f');
+    for (const [nx, ny] of [[px + 6, py + 6], [px + pw - 7, py + 6], [px + 6, py + ph - 7], [px + pw - 7, py + ph - 7]]) { D.rect(nx - 1, ny - 1, 3, 3, 'n'); D.px(nx - 1, ny - 1, 'l'); }
+    K.big('CONTINUE?', 160, py + 9, { s: 2, fill: ['D', 'D', 'a', 'a', 'G', 'b', 'b'], ol: 'f', sh: 'e', sd: 1, a: 'c' });
+    const f = (t % 60) / 60, pop = f < 0.1 ? (1 - f / 0.1) : 0, late = n <= 3;
+    K.big(String(n), 160, py + 30 - Math.round(pop * 4), { s: 5, fill: late ? ['p', 'p', 'q', 'q', 'q', 'r', 'r'] : ['l', 'l', 'm', 'm', 'n', 'n', 'o'], hi: late ? 't' : 'D', ol: 'f', ol2: late ? 'D' : 'e', sh: '0', sd: 2, a: 'c' });
+    // the censer and the incense stick
+    const cx = 252, cy = 178 - yo, len = Math.round(52 * Math.max(0, 1 - t / 600));
+    D.rect(cx - 13, cy - 2, 27, 3, 'n'); D.rect(cx - 12, cy + 1, 25, 8, 'm'); D.rect(cx - 10, cy + 9, 21, 3, 'n'); D.rect(cx - 12, cy + 1, 25, 1, 'l'); D.rect(cx - 9, cy + 12, 3, 3, 'o'); D.rect(cx + 7, cy + 12, 3, 3, 'o');
+    for (let x = cx - 8; x < cx + 9; x += 4) D.px(x, cy + 5, 'o');
+    D.rect(cx - 9, cy - 3, 19, 1, 'E');   // ash
+    if (len > 0) {
+      D.rect(cx, cy - 3 - len, 1, len, 'i'); D.rect(cx + 1, cy - 3 - len, 1, len, 'j');
+      const tip = cy - 4 - len; D.rect(cx, tip, 2, 2, (t >> 2) & 1 ? 'p' : 'o'); D.px(cx, tip - 1, 'l');
+      for (let i = 0; i < 14; i++) { const ph = (t * 0.6 + i * 5) % 70, sy = tip - 2 - ph, sx = cx + Math.sin((ph + t * 0.2) / 9) * (2 + ph / 9); if (sy > OY) D.rect(sx, sy, ph < 24 ? 2 : 1, 1, ph < 24 ? '6' : ph < 48 ? '8' : '9'); }
+    }
+    for (let i = 0; i < 4; i++) D.px(cx - 6 + i * 4, cy - 4, 'E');
+    // Pyon, waiting and watching the smoke
+    D.spr((t >> 5) % 3 === 2 ? 'py_blink' : 'py_stand', 206, 150 - yo, { s: 2 });
+    // the votive tablets on a rope
+    const ry = 126 - yo; for (let x = 70; x < 212; x += 2) D.px(x, ry + Math.round(Math.sin((x - 70) / 142 * Math.PI) * 4), (x >> 1) & 1 ? 'm' : 'n');
+    [['YES', 108], ['NO', 172]].forEach(([w, x], i) => {
+      const on = cs === i, sw = on ? Math.sin(t / 7) * 1.5 : 0, ty = ry + 6 + (on ? 2 : 0);
+      g.save(); g.translate(x, ry + 4); g.rotate(sw * 0.05);
+      D.rect(-1, 0, 1, 4, 'F');
+      const w2 = 40, h2 = 26, x2 = -w2 / 2, y2 = 4;
+      D.rect(x2 + 2, y2 + 2, w2, h2, '0');
+      D.rect(x2 + 4, y2, w2 - 8, 1, on ? 'b' : 'd'); D.rect(x2 + 2, y2 + 1, w2 - 4, 1, on ? 'b' : 'd'); D.rect(x2, y2 + 2, w2, h2 - 2, on ? 'b' : 'd');
+      D.rect(x2 + 2, y2 + 4, w2 - 4, h2 - 6, on ? 'a' : 'c'); D.rect(x2, y2 + h2 - 1, w2, 1, 'f');
+      D.text(w, 0, y2 + 11, on ? 'q' : 'e', { a: 'c', sh: false });
+      if (on) { D.rect(x2 + 4, y2 + 6, 3, 3, 'q'); }
+      g.restore();
+      if (on && (t >> 3) & 1) D.text('>', x - 32, ty + 10, 'm', { sh: 'f' });
+    });
+    D.text('CREDIT ' + S.cont, 160, 214, 'm', { a: 'c', sh: 'f' });
+  },
+  // GAME OVER: clouds roll in over the moon and the night goes dark; the king's square seal slams GAME OVER onto the screen
+  drawOver() {
+    const S = this.S, t = S.t, K = BBCard, g = D.g;
+    K.dim(SW, SH, '1', Math.min(13, t / 3), OY, SH);
+    // the clouds: two banks of rolling clouds drifting in from both sides
+    for (const [sd, y, c, c2] of [[-1, 58, '3', '4'], [1, 84, '2', '3'], [-1, 186, '2', '3']]) {
+      const k = K.out(K.k(t, 0, 90)), x = sd < 0 ? -200 + k * 200 : 320 - k * 210;
+      for (let i = 0; i < 6; i++) { const cx = x + i * 34 + Math.sin(t / 30 + i) * 2, r = 14 + (i * 7) % 9; K.disc(cx, y, r, c); K.disc(cx - 3, y - 3, r - 4, c2); }
+      D.rect(x, y, 210, 14, c);
+    }
+    if (t < 20) return;
+    const k = K.k(t, 20, 27), sz = Math.round(108 * (1 + (1 - k) * 0.5)), sx = 160 - (sz >> 1), sy = 112 - (sz >> 1) + (k >= 1 && t < 34 ? ((t & 1) ? 1 : -1) : 0);
+    if (k < 1) { g.globalAlpha = 0.5; }
+    D.rect(sx + 3, sy + 3, sz, sz, '1'); D.rect(sx, sy, sz, sz, 'q'); D.frame(sx + 4, sy + 4, sz - 8, sz - 8, 'D'); D.frame(sx + 5, sy + 5, sz - 10, sz - 10, 'D');
+    g.globalAlpha = 1;
+    if (k < 1) return;
+    // the worn edges of the stone and its two words, carved white
+    const r = K.rnd(41); for (let i = 0; i < 26; i++) { const e = r() * 4 | 0, p = r() * sz; D.px(e === 0 ? sx + p : e === 1 ? sx + p : e === 2 ? sx : sx + sz - 1, e === 0 ? sy : e === 1 ? sy + sz - 1 : sy + p, '1'); }
+    const sty = { s: 3, fill: ['D'], ol: 'r', a: 'c' };
+    K.big('GAME', 160, sy + 22, sty); K.big('OVER', 160, sy + 54, sty);
+    D.rect(sx + 14, sy + 48, sz - 28, 1, 's');
+    for (let i = 0; i < 9; i++) { const a = r() * 6.3, d = sz * 0.6 + r() * 14; D.rect(160 + Math.cos(a) * d, 112 + Math.sin(a) * d, 1 + (r() * 2 | 0), 1 + (r() * 2 | 0), 'q'); }
+    if (t > 60) D.text('THE DEBT REMAINS...', 160, 178, (t >> 5) & 1 ? 'E' : '8', { a: 'c', sh: '1' });
+    if (S.score > 0 && t > 60) D.text('SCORE ' + D.num(S.score), 160, 196, '7', { a: 'c', sh: '1' });
+  },
+  // THE END: the full moon, golden clouds and falling petals; Pyon pounds mochi on the moon, the scroll says THE END
+  drawTheEnd() {
+    const S = this.S, t = S.t, K = BBCard, g = D.g;
+    D.rect(0, 0, 320, 240, '1'); K.dim(320, 240, '2', 8, 0, 120);
+    for (let i = 0; i < 60; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 240; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '3' : '5'); }
+    // the moon and its halo
+    K.disc(160, 92, 66, '2'); K.disc(160, 92, 60, '3'); K.disc(160, 92, 54, 'E'); K.disc(158, 90, 52, 'D'); K.disc(150, 80, 10, 'E'); K.disc(184, 106, 7, 'E'); K.disc(176, 70, 5, 'E');
+    // Pyon pounding mochi on the moon
+    const hit = (t >> 4) & 1;
+    D.spr('usu', 142, 106, { s: 2 }); D.spr(hit ? 'usu_mochi_flat' : 'usu_mochi', 148, 96, { s: 2 });
+    const hx = 150, hy = hit ? 84 : 52;   // the mallet's head, and its handle down to Pyon's paws
+    for (let i = 0; i <= 12; i++) { const u = i / 12; D.rect(Math.round(134 + (hx + 6 - 134) * u), Math.round(108 + (hy + 8 - 108) * u), 2, 2, i & 1 ? 'c' : 'd'); }
+    D.spr('kine', hx - 8, hy, { s: 2 });
+    D.spr(hit ? 'py_cheer' : 'py_stand', 104, 84, { s: 2 });
+    if (hit && (t & 15) < 5) { BBCard.spark(170, 98, 3, 'D', 'l'); BBCard.spark(184, 92, 2, 'D', 'l'); }
+    // golden clouds drifting across the moon's foot
+    for (let i = 0; i < 4; i++) { const x = ((i * 97 + t * 0.25) % 400) - 40, y = 130 + (i & 1) * 12; for (let k = 0; k < 4; k++) { K.disc(x + k * 12, y - (k === 1 || k === 2 ? 4 : 0), 7, 'n'); K.disc(x + k * 12 - 1, y - 2 - (k === 1 || k === 2 ? 4 : 0), 5, 'm'); } D.rect(x - 6, y + 3, 48, 3, 'n'); }
+    // petals
+    for (let i = 0; i < 18; i++) { const x = (i * 53 + t * 0.4 + Math.sin(t / 20 + i) * 10) % 330 - 5, y = (i * 37 + t * (0.5 + (i % 3) * 0.2)) % 250 - 5; D.rect(x, y, 2, 1, 's'); D.px(x + (i & 1), y + 1, 't'); }
+    // the scroll
+    const open = K.out(K.k(t, 10, 34)), hw = Math.round(112 * open), y0 = 148, y1 = 230;
+    if (hw > 2) {
+      const x0 = 160 - hw, x1 = 160 + hw;
+      this.scrollPaper(x0, x1, y0, y1, 7);
+      if (t > 30) K.big('THE END', 160, y0 + 20, { s: 2, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 1, a: 'c', fx: i => { const k = K.k(t, 30 + i * 3, 42 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 12 }; } });
+      if (t > 60) { D.text('THANK YOU FOR PLAYING!', 160, y0 + 41, 'f', { a: 'c', sh: 'E' }); D.text('SCORE ' + D.num(S.score), 160, y0 + 53, 'F', { a: 'c', sh: false }); }
+      if (t > 80) this.sealRound(x1 - 22, y0 + 23, 12, ['END'], K.k(t, 80, 86), -0.2);
+      g.restore(); this.scrollRollers(x0, x1, y0, y1);
     }
   },
   // the scroll's seigaiha border (indigo waves with a gold rim), drawn once
