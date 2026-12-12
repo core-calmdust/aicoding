@@ -24,6 +24,21 @@ what the patch does about each (2026-12-12):
   builds: a PSG tone part 11.7 dB and the PSG noise part 16.5 dB under an FM part there, 16.4 / 21.1 dB here).
 - `md_set_sound_mask` (tooling: mute FM channels / PSG channels) is exported.
 
+## Speed (`mdcore-aicoding.patch`, same output)
+
+The page's run-ahead emulates two frames a refresh, and phones got warm (2026-12-12). None of these change a bit of
+the picture shown or the sound played (checked by hashing both over 12000 frames against the previous build):
+
+- `md_set_skip(m)`: bit 0 skips drawing the planes for a frame whose picture is not shown (the sprite pass still runs,
+  for the overflow / collision status bits and the dot overflow carried to the next line); bit 1 skips the sound
+  synthesis for a frame whose sound is thrown away (the YM2612 timers still run: their status flags are all the CPUs
+  can read back). The page uses 1 on the real frame and 2 on the look-ahead frame, which it rolls back.
+- An FM channel whose four operators are keyed off and fully released outputs exactly 0 and is skipped.
+- The vibrato phase step of each operator is kept until the LFO moves or a register is written.
+- The operator's zero cut-off is at the exact floor (0xD00 instead of 0x1A00).
+
+About a third less work a frame with run-ahead (Node: 2.0 → 1.4 ms).
+
 The page does not turn on `md_set_audio_filter` (the model 1 style one-pole low-pass, ~4 kHz): it only made the sound
 smaller and duller. The page resamples to the device rate with a windowed-sinc resampler (`../app.js`).
 

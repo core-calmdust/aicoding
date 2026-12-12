@@ -30,6 +30,7 @@ void spr_tile(u16 tile, s16 x, s16 y, u8 pal);               /* one 16×16 tile 
 s16 spr_text(const char *s, s16 x, s16 y, u8 pal, u8 align, u8 sc, u8 shadow);
 s16 spr_text3(char ch, s16 x, s16 y, u8 pal);                 /* one digit at 3× with its shadow */
 u16 spr_count(void);
+void spr_pad(u16 n);              /* blank columns up to n (keeps the sprite numbers of what is drawn next) */
 void spr_upload(void);            /* in the V-blank */
 /* the backdrop layer */
 void bg_show(const u16 *ents280, u8 on);   /* 20 columns × 14 tiles, (tile, attr) pairs, row by row: now */

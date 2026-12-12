@@ -1,5 +1,5 @@
 diff --git a/build.sh b/build.sh
-index 6a4c1a8..728b9f0 100755
+index 6a4c1a8..547e015 100755
 --- a/build.sh
 +++ b/build.sh
 @@ -11,7 +11,7 @@ SRC="src/md.c src/m68k.c src/z80.c src/vdp.c src/sound.c src/libc.c"
@@ -7,12 +7,12 @@ index 6a4c1a8..728b9f0 100755
   md_framebuffer md_width md_height md_is_pal md_fps_x1000 md_audio md_audio_frames
   md_audio_rate_x1000 md_ram md_sram md_sram_size md_sram_dirty md_state_size
 - md_state_save md_state_load md_state_buffer md_set_audio_filter"
-+ md_state_save md_state_load md_state_buffer md_set_audio_filter md_set_sound_mask"
++ md_state_save md_state_load md_state_buffer md_set_audio_filter md_set_sound_mask md_set_skip"
  EXP=""
  for e in $EXPORTS; do EXP="$EXP -Wl,--export=$e"; done
  mkdir -p web
 diff --git a/src/md.c b/src/md.c
-index da30e89..1475a5e 100644
+index da30e89..22e8983 100644
 --- a/src/md.c
 +++ b/src/md.c
 @@ -310,6 +310,7 @@ static void zbus_write(u32 a, u8 v, s32 t)
@@ -23,14 +23,24 @@ index da30e89..1475a5e 100644
          ym_write((int)(a & 3), v);
          if (a & 1) /* counted on the chip's own clock, one tick per 42 master clocks */
              md.ym_busy_until = (t + 41) / 42 * 42 + YM_BUSY_MCLK;
-@@ -817,3 +818,5 @@ int md_state_load(const uint8_t *in, uint32_t size)
+@@ -809,6 +810,7 @@ int md_state_load(const uint8_t *in, uint32_t size)
+     memcpy(&vdp, p, sizeof vdp); p += sizeof vdp;
+     memcpy(&ym, p, sizeof ym); p += sizeof ym;
+     memcpy(&psg, p, sizeof psg); p += sizeof psg;
++    sound_cache_clear();
+     memcpy(&md, p, sizeof md);
+     md.six[0] = six0;
+     md.six[1] = six1;
+@@ -817,3 +819,7 @@ int md_state_load(const uint8_t *in, uint32_t size)
      vdp_refresh_colors();
      return 1;
  }
 +
++/* aicoding: bit 0 skips the planes (picture not shown), bit 1 the sound synthesis (sound not played) */
++void md_set_skip(int m) { extern int vdp_skip_planes, sound_skip; vdp_skip_planes = m & 1; sound_skip = (m >> 1) & 1; }
 +void md_set_sound_mask(int m) { extern u32 sound_mask; sound_mask = (u32)m; }
 diff --git a/src/sound.c b/src/sound.c
-index 79bfcaf..d625399 100644
+index 79bfcaf..1aa454e 100644
 --- a/src/sound.c
 +++ b/src/sound.c
 @@ -18,7 +18,6 @@ int sound_lowpass;
@@ -41,7 +51,73 @@ index 79bfcaf..d625399 100644
  
  static const u8 dt_tab[4][32] = {
      { 0 },
-@@ -317,23 +316,22 @@ static s32 chan_calc(int c, int eg_tick, u32 am)
+@@ -89,6 +88,20 @@ static u32 pm_inc(int c, int i)
+     return phase_inc(op, (step & 16) ? (fnum << 1) - delta : (fnum << 1) + delta, block);
+ }
+ 
++/* aicoding: the vibrato step of each operator only changes when the LFO
++ * counter moves (every 5 to 108 samples) or a register is written, so it is
++ * kept instead of being worked out for every sample.  Not part of the save
++ * state: any write, reset or state load clears it (sound_cache_clear). */
++static u32 pm_cache[6][4];
++static s16 pm_cache_step[6] = { -1, -1, -1, -1, -1, -1 };
++
++void sound_cache_clear(void)
++{
++    int c;
++    for (c = 0; c < 6; c++)
++        pm_cache_step[c] = -1;
++}
++
+ static u32 eg_rate(const ym_op_t *op, u32 r)
+ {
+     u32 rate;
+@@ -217,7 +230,7 @@ static inline s32 op_calc(u32 phase, u32 env)
+     if (phase & 0x100)
+         idx ^= 0xFF;
+     a = ym_logsin[idx] + (env << 2);
+-    if (a >= 0x1A00)
++    if (a >= 0xD00)   /* 13-bit mantissa shifted right by 13 or more: exactly 0 (was 0x1A00, same output) */
+         return 0;
+     v = (s32)(((ym_exp[(a & 0xFF) ^ 0xFF] | 0x400u) << 2) >> (a >> 8));
+     return (phase & 0x200) ? -v : v;
+@@ -230,6 +243,26 @@ static s32 chan_calc(int c, int eg_tick, u32 am)
+     s32 o1, o2, o3, o4, old2, out, m;
+     int i, pm = ym.lfo_en && ch->fms;
+ 
++    /* aicoding: a channel whose four operators are all keyed off and fully
++     * released outputs exactly 0 (env 0x3FF puts every operator under the
++     * 13-bit floor), and its envelopes cannot move; its phases only matter
++     * again after a key-on, which zeroes them.  Skip the work, keeping the
++     * same feedback and output history as the full path would. */
++    if (!ch->op[0].keyon && !ch->op[1].keyon && !ch->op[2].keyon && !ch->op[3].keyon &&
++        ch->op[0].state == EG_REL && ch->op[1].state == EG_REL && ch->op[2].state == EG_REL && ch->op[3].state == EG_REL &&
++        ch->op[0].att == 0x3FF && ch->op[1].att == 0x3FF && ch->op[2].att == 0x3FF && ch->op[3].att == 0x3FF) {
++        ch->fb2 = ch->fb1;
++        ch->fb1 = 0;
++        ch->op[1].out = 0;
++        ch->op[2].out = 0;
++        return 0;
++    }
++    if (pm && pm_cache_step[c] != (ym.lfo_cnt >> 2)) {
++        pm_cache_step[c] = (s16)(ym.lfo_cnt >> 2);
++        for (i = 0; i < 4; i++)
++            pm_cache[c][i] = pm_inc(c, i);
++    }
++
+     for (i = 0; i < 4; i++) {
+         ym_op_t *op = &ch->op[i];
+         u32 a;
+@@ -245,7 +278,7 @@ static s32 chan_calc(int c, int eg_tick, u32 am)
+             a += am >> am_shift[ch->ams];
+         env[i] = a > 0x3FF ? 0x3FF : a;
+         ph[i] = op->phase >> 10;
+-        op->phase = (op->phase + (pm ? pm_inc(c, i) : op->inc)) & 0xFFFFF;
++        op->phase = (op->phase + (pm ? pm_cache[c][i] : op->inc)) & 0xFFFFF;
+     }
+ 
+     m = ch->fb ? (ch->fb1 + ch->fb2) >> (10 - ch->fb) : 0;
+@@ -317,27 +350,27 @@ static s32 chan_calc(int c, int eg_tick, u32 am)
          out = 8191;
      else if (out < -8192)
          out = -8192;
@@ -75,7 +151,20 @@ index 79bfcaf..d625399 100644
  void ym_reset(void)
  {
      int c, i;
-@@ -407,7 +405,13 @@ void ym_write(int port, u8 v)
+     memset(&ym, 0, sizeof ym);
++    sound_cache_clear();
+     for (c = 0; c < 6; c++) {
+         ym.ch[c].left = ym.ch[c].right = 1;
+         for (i = 0; i < 4; i++) {
+@@ -354,6 +387,7 @@ void ym_write(int port, u8 v)
+     u8 a;
+     int c, i;
+ 
++    sound_cache_clear();
+     if (!(port & 1)) {
+         ym.addr = v;
+         ym.part = (port >> 1) & 1;
+@@ -407,7 +441,13 @@ void ym_write(int port, u8 v)
                  key_set(&ym.ch[c].op[i], v & (0x10 << i));
              break;
          case 0x2A:
@@ -89,7 +178,7 @@ index 79bfcaf..d625399 100644
              break;
          case 0x2B:
              ym.dac_en = v >> 7;
-@@ -539,6 +543,64 @@ static u32 psg_tick(void)
+@@ -539,6 +579,64 @@ static u32 psg_tick(void)
      return level;
  }
  
@@ -154,16 +243,51 @@ index 79bfcaf..d625399 100644
  /* ---- mixer ---- */
  
  void sound_reset(void)
-@@ -549,8 +611,6 @@ void sound_reset(void)
+@@ -549,16 +647,49 @@ void sound_reset(void)
      for (i = 0; i < 4; i++)
          psg.vol[i] = 15;
      psg.lfsr = 0x8000;
 -    mix_dc[0] = mix_dc[1] = 0;
 -    mix_lp[0] = mix_lp[1] = 0;
++}
++
++/* aicoding: set while a frame's sound will be thrown away (the run-ahead's
++ * look-ahead frame, rolled back afterwards): only the timers run, since their
++ * status flags are all the CPUs can read back from the sound chips. */
++int sound_skip;
++
++static void timers_only(s16 *out, int count)
++{
++    int i;
++    for (i = 0; i < count; i++) {
++        if (ym.timer_ctrl & 1) {
++            if (++ym.timer_a_cnt >= 1024) {
++                ym.timer_a_cnt = ym.timer_a;
++                if (ym.timer_ctrl & 4)
++                    ym.status |= 1;
++            }
++        }
++        if (ym.timer_ctrl & 2) {
++            if (++ym.timer_b_div >= 16) {
++                ym.timer_b_div = 0;
++                if (++ym.timer_b_cnt >= 256) {
++                    ym.timer_b_cnt = ym.timer_b;
++                    if (ym.timer_ctrl & 8)
++                        ym.status |= 2;
++                }
++            }
++        }
++        out[2 * i] = out[2 * i + 1] = 0;
++    }
  }
  
  void sound_render(s16 *out, int count)
-@@ -559,6 +619,7 @@ void sound_render(s16 *out, int count)
+ {
++    if (sound_skip) {
++        timers_only(out, count);
++        return;
++    }
+     while (count-- > 0) {
          s32 l = 0, r = 0, p, v;
          u32 am = 0, n, i;
          int c, eg_tick = 0;
@@ -171,7 +295,7 @@ index 79bfcaf..d625399 100644
  
          if (ym.lfo_en) {
              if (++ym.lfo_div >= lfo_period[ym.lfo_freq]) {
-@@ -591,41 +652,57 @@ void sound_render(s16 *out, int count)
+@@ -591,41 +722,57 @@ void sound_render(s16 *out, int count)
              }
          }
  
@@ -250,7 +374,7 @@ index 79bfcaf..d625399 100644
  
          if (l > 32767) l = 32767; else if (l < -32768) l = -32768;
 diff --git a/src/sound.h b/src/sound.h
-index cdbabe7..878acb8 100644
+index cdbabe7..a540766 100644
 --- a/src/sound.h
 +++ b/src/sound.h
 @@ -56,6 +56,17 @@ typedef struct {
@@ -271,7 +395,11 @@ index cdbabe7..878acb8 100644
  } psg_t;
  
  extern ym2612_t ym;
-@@ -68,6 +79,7 @@ void ym_reset(void);
+@@ -65,9 +76,11 @@ extern u32 sound_mask;   /* tooling: bit n mutes FM channel n (0-5), bit 6+n PSG
+ 
+ void sound_reset(void);
+ void ym_reset(void);
++void sound_cache_clear(void); /* after a state load */
  void ym_write(int port, u8 val);    /* port 0..3 */
  u8 ym_read(void);
  void psg_write(u8 val);
@@ -279,3 +407,30 @@ index cdbabe7..878acb8 100644
  
  /* Renders count stereo frames (interleaved signed 16-bit) at the native rate,
   * one frame per 144 YM2612 clocks. */
+diff --git a/src/vdp.c b/src/vdp.c
+index a4ea705..c5e7148 100644
+--- a/src/vdp.c
++++ b/src/vdp.c
+@@ -514,6 +514,11 @@ static void draw_sprites(u8 *buf, int w, int line)
+     vdp.dot_overflow = (u8)dot_overflow;
+ }
+ 
++/* aicoding: set while a frame's picture will not be shown (the run-ahead's real
++ * frame): only the sprite pass runs, for the overflow / collision flags the
++ * game can read and the dot-overflow carried to the next line. */
++int vdp_skip_planes;
++
+ void vdp_render_line(int line)
+ {
+     int w = vdp_width(), x;
+@@ -528,6 +533,10 @@ void vdp_render_line(int line)
+             dst[x] = c;
+         return;
+     }
++    if (vdp_skip_planes) {
++        draw_sprites(s, w, line);
++        return;
++    }
+ 
+     draw_plane(b, w, 1, line);
+     draw_plane(a, w, 0, line);
