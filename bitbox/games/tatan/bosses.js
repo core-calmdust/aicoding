@@ -1,11 +1,12 @@
 /* PETTATATAN! — the two boss fights (loaded after game.js; adds the boss hooks to TatanGame).
    Stage 3, KUROBANE (def.boss 'kuro'): the tengu bailiff circles the cedar grove throwing daruma, swoops at Tsukimi,
    and lands on one of the three perches (def.perches) to rest. A persimmon dropped on him (they hang from the monkey
-   bars over the perches, and grow back) takes one of his feathers. 5 hits (+1 a round, up to 8).
+   bars over the perches, and grow back) takes one of his feathers. 3 hits (+1 a round, up to 7); he swoops only once he has been hit, and rests
+   long on the perch (eased 2026-12-12: こあ「3ボスもきつい」).
    Stage 6, the MOCHI KING (def.boss 'king'): he stomps along the floor (the landing of a stomp makes her dizzy if she
    stands on the floor), spits mochi at her, and charges once he is hurt. The great kine hang over the hall (def.kine x);
    each one's rope is tied off with a knot at the top of a vine (the knot fruits, kind 2): touch a knot and its kine
-   comes down — if the King is under it, it pounds him. 6 hits (+1 a round, up to 9).
+   comes down — if the King is under it, it pounds him. 4 hits (+1 a round, up to 8).
    Both are seeded from S.seed (rng), so a fight replays the same from the same moment. */
 (function () {
 'use strict';
@@ -19,10 +20,10 @@ Object.assign(G, {
     const S = this.S, def = this.def(), r = S.round || 1;
     const keep = S.boss && S.boss.k === def.boss ? S.boss.hp : null;   // a miss does not heal him
     if (def.boss === 'kuro') {
-      const max = Math.min(8, 4 + r);
+      const max = Math.min(7, 2 + r);
       S.boss = { k: 'kuro', hp: keep != null ? keep : max, max, st: 'enter', t: 0, x: 340, y: 20, dir: -1, ph: 0, swoops: 0, perch: -1, thrown: 0, flash: 0 };
     } else if (def.boss === 'king') {
-      const max = Math.min(9, 5 + r);
+      const max = Math.min(8, 3 + r);
       S.boss = { k: 'king', hp: keep != null ? keep : max, max, st: 'enter', t: 0, x: 160, y: -10, vy: 0, dir: -1, act: 0, flash: 0 };
       S.kine = (def.kine || []).map(x => ({ x, y: KY, st: 'up', t: 0, vy: 0 }));
       S.blobs = [];
@@ -35,14 +36,22 @@ Object.assign(G, {
     if (S.mode !== 'play') return;
     // her touch: deadly unless he is reeling or going down
     const P = S.P, hb = this.bossBox(B);
-    if (hb && !P.inv && Math.abs(Ph.wdx(P.x, hb.x)) < hb.w && P.y > hb.y0 && P.y - K_BODY < hb.y1) this.die();
+    if (hb && !P.inv && Math.abs(Ph.wdx(P.x, hb.x)) < hb.w && P.y > hb.y0 && P.y - K_BODY < hb.y1) {
+      // the Mochi King only bumps her away while he plods or spits; his charge and his hop are the deadly moves
+      if (B.k === 'king' && (B.st === 'walk' || B.st === 'spit' || B.st === 'hopPrep' || B.st === 'crouch')) this.bump(P, B);
+      else this.die();
+    }
+  },
+  bump(P, B) {
+    const d = Ph.wdx(P.x, B.x) < 0 ? -1 : 1;
+    P.st = 'air'; P.airT = 0; P.vine = -1; P.vine2 = -1; P.bar = -1; P.sw = -1; P.vy = -3; P.vx = d * 2.2; P.inv = 50; P.hop = true; this.S.shake = 6; Chip.sfx('bonk'); this.dust(P.x, P.y, 3);
   },
   bossBox(B) {
     if (B.st === 'hit' || B.st === 'down' || B.st === 'enter' || B.st === 'dizzy' || B.st === 'gone') return null;
     if (B.k === 'kuro') return { x: B.x, w: 13, y0: B.y - 40, y1: B.y - 4 };
     return { x: B.x, w: KING_W / 2 - 6, y0: B.y - KING_H + 8, y1: B.y };
   },
-  bossSpd() { const S = this.S, B = S.boss; return (S.gm === 'easy' ? 0.8 : 1) * (1 + (S.round - 1) * 0.12) * (B.hp <= Math.ceil(B.max / 2) ? 1.25 : 1); },
+  bossSpd() { const S = this.S, B = S.boss; return (S.gm === 'easy' ? 0.8 : 1) * (1 + (S.round - 1) * 0.12) * (B.hp <= Math.ceil(B.max / 2) ? 1.12 : 1); },
 
   /* ---------------- KUROBANE ---------------- */
   kuroStep(B) {
@@ -55,13 +64,13 @@ Object.assign(G, {
       // a wide figure of eight over the grove; a daruma now and then
       B.ph += 0.011 * sp; const nx = 160 + Math.sin(B.ph) * 118, ny = 36 + Math.sin(B.ph * 2) * 12;
       B.dir = nx < B.x ? -1 : 1; B.x = nx; B.y = ny;
-      if (B.t % Math.round(96 / sp) === 60) this.kuroThrow(B);
-      if (B.t > 220 + (B.swoops ? 0 : 40)) { if (B.swoops < (B.hp <= 2 ? 2 : 1)) { B.st = 'aim'; B.t = 0; } else { B.st = 'toPerch'; B.t = 0; B.perch = this.kuroPerch(); B.fx = B.x; B.fy = B.y; } }
+      if (B.t % Math.round(130 / sp) === 80) this.kuroThrow(B);
+      if (B.t > 160 + (B.swoops ? 0 : 30)) { if (B.swoops < (B.hp < B.max ? 1 : 0)) { B.st = 'aim'; B.t = 0; } else { B.st = 'toPerch'; B.t = 0; B.perch = this.kuroPerch(); B.fx = B.x; B.fy = B.y; } }
       return;
     }
     if (B.st === 'aim') {   // he stops and glares, then dives at where she was
       if (B.t === 1) Chip.sfx('warn');
-      if (B.t > 34) { B.st = 'swoop'; B.t = 0; const tx = P.x, ty = P.y - 8, d = Math.hypot(tx - B.x, ty - B.y) || 1; B.vx = (tx - B.x) / d * 3.1 * sp; B.vy = (ty - B.y) / d * 3.1 * sp; B.dir = B.vx < 0 ? -1 : 1; Chip.sfx('fan'); }
+      if (B.t > 50) { B.st = 'swoop'; B.t = 0; const tx = P.x, ty = P.y - 8, d = Math.hypot(tx - B.x, ty - B.y) || 1; B.vx = (tx - B.x) / d * 2.5 * sp; B.vy = (ty - B.y) / d * 2.5 * sp; B.dir = B.vx < 0 ? -1 : 1; Chip.sfx('fan'); }
       return;
     }
     if (B.st === 'swoop') {
@@ -78,8 +87,7 @@ Object.assign(G, {
     }
     if (B.st === 'rest') {   // catching his breath on the perch: this is the moment for the persimmon over him
       B.dir = P.x < B.x ? -1 : 1;
-      if (!B.thrown && B.t === 90) { B.thrown = 1; this.kuroThrow(B); }
-      if (B.t > Math.round(200 / sp)) { B.st = 'fly'; B.t = 0; B.swoops = 0; B.ph = Math.asin(Math.max(-1, Math.min(1, (B.x - 160) / 118))); B.y -= 2; }
+      if (B.t > Math.round(300 / sp)) { B.st = 'fly'; B.t = 0; B.swoops = 0; B.ph = Math.asin(Math.max(-1, Math.min(1, (B.x - 160) / 118))); B.y -= 2; }
     }
   },
   kuroPerch() {   // a perch away from Tsukimi (never the one she stands on), seeded
@@ -90,7 +98,7 @@ Object.assign(G, {
   },
   kuroThrow(B) {
     const S = this.S, P = S.P; Chip.sfx('throw');
-    S.dar.push({ x: B.x, y: B.y - 16, vx: P.x < B.x ? -1 : 1, vy: -1.2, spd: 1.0 * Math.min(1.4, this.bossSpd()), st: 'air', rot: 0, t: 0, wt: 0, boss: 1 });
+    S.dar.push({ x: B.x, y: B.y - 16, vx: P.x < B.x ? -1 : 1, vy: -1.2, spd: 0.8 * Math.min(1.3, this.bossSpd()), st: 'air', rot: 0, t: 0, wt: 0, boss: 1 });
   },
 
   /* ---------------- the MOCHI KING ---------------- */
@@ -102,8 +110,8 @@ Object.assign(G, {
     if (B.st === 'hit') { if (B.t > 70) { B.st = 'walk'; B.t = 0; } return; }
     if (B.st === 'dizzy') { if (B.t > 120) { B.st = 'walk'; B.t = 0; } return; }
     if (B.st === 'walk') {
-      B.x += B.dir * 0.55 * sp; if (B.x < 44) { B.x = 44; B.dir = 1; } if (B.x > 276) { B.x = 276; B.dir = -1; }
-      if (B.t > Math.round(150 / sp)) {
+      B.x += B.dir * 0.5 * sp; if (B.x < 44) { B.x = 44; B.dir = 1; } if (B.x > 276) { B.x = 276; B.dir = -1; }
+      if (B.t > Math.round(190 / sp)) {
         B.t = 0; B.act++;
         const low = P.y > 150, hurt = B.hp <= Math.ceil(B.max / 2);
         B.st = hurt && B.act % 3 === 0 ? 'crouch' : low && B.act % 2 === 0 ? 'hopPrep' : 'spit';
@@ -126,16 +134,16 @@ Object.assign(G, {
       if (B.y >= 200 && B.vy > 0) { B.y = 200; this.quake(); B.st = 'walk'; B.t = 0; }
       return;
     }
-    if (B.st === 'crouch') { if (B.t === 1) Chip.sfx('warn'); if (B.t > 30) { B.st = 'charge'; B.t = 0; } return; }
+    if (B.st === 'crouch') { if (B.t === 1) Chip.sfx('warn'); if (B.t > 48) { B.st = 'charge'; B.t = 0; } return; }
     if (B.st === 'charge') {
-      B.x += B.dir * 2.6 * sp; if (B.t % 6 === 0) this.dust(B.x - B.dir * 26, B.y, 3);
+      B.x += B.dir * 2.1 * sp; if (B.t % 6 === 0) this.dust(B.x - B.dir * 26, B.y, 3);
       if (B.x < 44 || B.x > 276) { B.x = Math.max(44, Math.min(276, B.x)); this.quake(); B.st = 'dizzy'; B.t = 40; B.dir = -B.dir; }
     }
   },
   quake() {
     const S = this.S, P = S.P; S.shake = 16; Chip.sfx('bonk');
     for (let i = 0; i < 6; i++) this.dust(S.boss.x + (i - 2.5) * 10, 200, 2);
-    if (P.st === 'ground' && !P.inv) { P.dizzy = 50; P.vx = 0; }
+    if (P.st === 'ground' && !P.inv) { P.dizzy = 30; P.vx = 0; }
   },
   bossKnot(i) {   // a knot untied: its kine comes down
     const S = this.S, k = S.kine && S.kine[i]; if (!k || k.st !== 'up') return;
@@ -151,7 +159,7 @@ Object.assign(G, {
         if (!k.hit && B.st !== 'down' && B.st !== 'hit' && B.st !== 'enter' && Math.abs(k.x - B.x) < KING_W / 2 - 2 && k.y + 20 >= B.y - KING_H + 10) { k.hit = 1; this.kingHit(B, k); }
         if (k.y + 20 >= 200) { k.y = 180; k.st = 'down'; k.t = 0; S.shake = Math.max(S.shake || 0, 8); Chip.sfx('bonk'); this.dust(k.x, 200, 5); }
       } else if (k.st === 'down') { if (k.t > 50) { k.st = 'haul'; k.t = 0; } }
-      else if (k.st === 'haul') { k.y -= 1.4; if (k.y <= KY) { k.y = KY; k.st = 'up'; } }
+      else if (k.st === 'haul') { k.y -= 2; if (k.y <= KY) { k.y = KY; k.st = 'up'; } }
     }
   },
   kingHit(B, k) {
@@ -179,7 +187,7 @@ Object.assign(G, {
   bossFruit(f, y0) {
     const S = this.S, B = S.boss; if (!B || B.k !== 'kuro') return;
     if (B.st === 'hit' || B.st === 'down' || B.st === 'enter') return;
-    if (Math.abs(f.x - B.x) < 18 && f.y > B.y - 44 && y0 - 8 < B.y) {
+    if (Math.abs(f.x - B.x) < 22 && f.y > B.y - 44 && y0 - 8 < B.y) {
       f.st = 'gone'; f.t = 0; this.splat(f.x, f.y, f.kind); this.fruitScore(f);
       B.hp--; B.flash = 40; S.shake = 10; Chip.sfx('kick'); this.leafs(B.x, B.y - 24, 8);
       if (B.hp <= 0) { B.st = 'down'; B.t = 0; B.vy = -2; Chip.stop(); Chip.sfx('die'); } else { B.st = 'hit'; B.t = 0; }
