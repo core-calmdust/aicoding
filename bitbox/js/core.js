@@ -95,6 +95,9 @@ const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp:
 const IN = {
   held: { l: 0, r: 0, u: 0, d: 0, a: 0, b: 0, st: 0, sel: 0 },   // bit sources: 1 keyboard, 2 pad, 4 touch
   press: {}, rel: {}, last: 'key',
+  // for twin-stick games (HOOK & LADDER, こあ2 2026-12-12「アケ版はツインスティックでも」): the keys held by their code (so a
+  // game can tell WASD from the arrows), and a pad's right stick (stick2: [x, y] past the dead zone, else null)
+  codes: {}, stick2: null,
   down(act, src) { if (!(this.held[act] & src)) { if (!this.held[act]) this.press[act] = true; this.held[act] |= src; } },
   up(act, src) { if (this.held[act] & src) { this.held[act] &= ~src; if (!this.held[act]) this.rel[act] = true; } },
   h(act) { return !!this.held[act]; },
@@ -106,15 +109,16 @@ const IN = {
 addEventListener('keydown', e => {
   const a = KEYMAP[e.code]; if (!a) return;
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  e.preventDefault(); if (e.repeat) return; IN.last = 'key'; IN.down(a, 1);
+  e.preventDefault(); if (e.repeat) return; IN.last = 'key'; IN.codes[e.code] = 1; IN.down(a, 1);
 });
-addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) { e.preventDefault(); IN.up(a, 1); } });
-addEventListener('blur', () => IN.clear());
+addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) { e.preventDefault(); delete IN.codes[e.code]; IN.up(a, 1); } });
+addEventListener('blur', () => { IN.clear(); IN.codes = {}; IN.stick2 = null; });
 let padPrev = {};
 function pollPad(padR) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; let p = null;
   for (const q of ps) if (q && q.connected) { p = q; break; }
-  if (!p) return;
+  if (!p) { IN.stick2 = null; return; }
+  const rx = p.axes[2] || 0, ry = p.axes[3] || 0; IN.stick2 = Math.hypot(rx, ry) > 0.4 ? [rx, ry] : null;
   // A・B (bottom/right) = A (jump), X・Y (left/top) and RB/RT = B (fan) — the console versions use the same (こあ 2026-12-11)
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = i => !!(p.buttons[i] && p.buttons[i].pressed);
   // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12)
