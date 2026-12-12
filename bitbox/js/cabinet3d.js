@@ -1,7 +1,7 @@
 /* BITBOX cabinet in 3D (three.js r187, window.THREE). Two bodies: YOKO (4:3 screen) and TATE (3:4 screen).
    Built like a real upright, slim and tall: curved side panels with T-molding and side art set in a painted band, a lit
    marquee framed in the trim colour, the top and back as one sweep, a painted front with the game's name, a speaker grille, the monitor bezel with two instruction cards behind glass, a slanted control panel (printed overlay,
-   ball-top lever, buttons, lit 1P START), the coin door with two lit coin entries, kick plate and levelling feet.
+   ball-top lever, buttons, a red lit 1P START), the coin door with two lit coin entries, kick plate and levelling feet.
    Views: 'show' — a slow three-quarter look at the whole cabinet (attract mode; the game is shown on the screen as a
    texture, the scene re-rendered at 30 fps); 'play' — straight in front, so the screen is an exact rectangle that the
    page covers with the crisp game canvas (claude/bitbox-spec.md §3). In 'play' nothing moves, so the scene is drawn once
@@ -439,7 +439,7 @@ function build(main, lod = 0) {
 
   /* ---- control panel ---- */
   const cpLen = Math.hypot(C.cpz - C.cpBack, bot - C.cpTop), cpAng = Math.atan2(bot - C.cpTop, C.cpz - C.cpBack);
-  const L = art.layoutPanel || { stick: [-2.05, 0.05], a: [1.15, 0.12], b: [2.05, -0.02], start: [-0.1, -0.42] };
+  const L = art.layoutPanel || { stick: [-2.05, 0.05], a: [1.2, 0.14], b: [1.85, -0.1], start: [-0.1, -0.42] };
   const cpTex = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * cpLen / bw), (g, w, h) => { if (art.panel) art.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); }, { lod: LOD_SMALL });
   const cp = new THREE.Group(); cp.rotation.x = cpAng; cp.position.set(0, (bot + C.cpTop) / 2, (C.cpz + C.cpBack) / 2); cab.add(cp);
   const cpSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, cpLen), [ink, ink, mat({ map: cpTex, roughness: 0.38, envMapIntensity: 0.7 }), ink, ink, ink]);
@@ -469,12 +469,38 @@ function build(main, lod = 0) {
     gq.add(new THREE.Mesh(lathe(BEZEL), m), new THREE.Mesh(lathe(PLUNGER), m)); return gq;
   };
   onPanel(L.a[0], L.a[1], btn(0xffc81e)); onPanel(L.b[0], L.b[1], btn(0x22b8e8));
-  // 1P START: a small lit rectangular push button, as low as the others (a 36×26 mm bezel, the cap 4 mm proud of it)
+  // 1P START: a lit push button in the manner of a coin door's reject button (こあ 2026-12-12「スタートボタンもデザイン性
+  // 高く、赤黒白系」): a square housing of matte black plastic, chamfered, and set down inside its window a red lit face with
+  // white lettering between double rules
   const st = new THREE.Group();
-  const stRing = new THREE.Mesh(new THREE.BoxGeometry(36 * MM, 3 * MM, 26 * MM), blackPl); stRing.position.y = 1.5 * MM;
-  const stTex = canvasTex(128, 96, (g, w, h) => { g.fillStyle = '#fff2c2'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8321e'; g.font = '800 30px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1P', w / 2, h * 0.36); g.font = '800 22px system-ui,sans-serif'; g.fillText('START', w / 2, h * 0.72); }, { once: true });
-  const stCap = new THREE.Mesh(new THREE.BoxGeometry(29 * MM, 5 * MM, 19 * MM), [glow(0xfff2c2), glow(0xfff2c2), new THREE.MeshBasicMaterial({ map: stTex, toneMapped: false }), glow(0xfff2c2), glow(0xfff2c2), glow(0xfff2c2)]);
-  stCap.position.y = 4.5 * MM; st.add(stRing, stCap); onPanel(L.start[0], L.start[1], st);
+  {
+    const rrs = (sh, w, h, r, hole) => { const x = -w / 2, y = -h / 2; sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h); sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh; };
+    const SW = 22, SH = 19;                                   // the lit face (mm)
+    const outer = rrs(new THREE.Shape(), 33 * MM, 31 * MM, 2.6 * MM);
+    outer.holes.push(rrs(new THREE.Path(), (SW + 1.6) * MM, (SH + 1.6) * MM, 1 * MM));
+    const hg = new THREE.ExtrudeGeometry(outer, { depth: 2.6 * MM, bevelEnabled: true, bevelThickness: 1.1 * MM, bevelSize: 1.1 * MM, bevelSegments: 2, curveSegments: 4 });
+    hg.rotateX(-Math.PI / 2);                                  // the shape lies on the deck, extruded upwards
+    const housing = new THREE.Mesh(hg, mat({ color: 0x151318, roughness: 0.78, envMapIntensity: 0.5 })); housing.position.y = 1.1 * MM;
+    const stTex = canvasTex(256, Math.round(256 * SH / SW), (g, w, h) => {
+      const k = w / SW;                                        // px per mm
+      const gr = g.createRadialGradient(w / 2, h * 0.45, 2, w / 2, h * 0.45, w * 0.62);
+      gr.addColorStop(0, '#ff3a3a'); gr.addColorStop(0.55, '#e0141e'); gr.addColorStop(1, '#8a0612'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);   // the moulded diffuser's fine ribs
+      g.fillStyle = '#fff6f0'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      const rule = (y) => { g.fillRect(2.2 * k, y, w - 4.4 * k, 0.5 * k); g.fillRect(2.2 * k, y + 0.95 * k, w - 4.4 * k, 0.5 * k); };
+      rule(2.1 * k);
+      g.save(); g.translate(w / 2, 11.6 * k); g.scale(0.86, 1); g.font = `900 ${Math.round(8.6 * k)}px "Arial Black","Helvetica Neue",system-ui,sans-serif`; g.fillText('1P', 0, 0); g.restore();
+      rule(12.7 * k);
+      g.font = `800 ${Math.round(2.5 * k)}px "Helvetica Neue",Arial,system-ui,sans-serif`; g.fillText('S T A R T', w / 2, 17.4 * k);
+      // a soft bloom round the lettering, as light through a diffuser
+      const v = g.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(60,0,8,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+    }, { once: true });
+    const edge = glow(0x9a0a14);
+    const face = new THREE.Mesh(new THREE.BoxGeometry(SW * MM, 3 * MM, SH * MM), [edge, edge, new THREE.MeshBasicMaterial({ map: stTex, toneMapped: false }), edge, edge, edge]);
+    face.position.y = 2.6 * MM;                                // its top 1 mm down inside the housing's window
+    st.add(housing, face);
+  }
+  onPanel(L.start[0], L.start[1], st);
 
   /* ---- the front below the panel: a painted sheet following the sweep, the coin entry, the game's name; the plinth ---- */
   const FN = 40, fpts = []; for (let i = 0; i <= FN; i++) fpts.push([bz3(FR, i / FN, 0), bz3(FR, i / FN, 1)]);
