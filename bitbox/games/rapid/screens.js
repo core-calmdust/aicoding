@@ -217,10 +217,13 @@ Object.assign(G, {
     K.disc(120 + 3, ry + 3, R, '0'); K.disc(120, ry, R, 'p'); for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.PI / 4; for (let k = -3; k <= 3; k++) { const aa = a + k * 0.07; K.disc(120 + Math.cos(aa) * (R - 7), ry + Math.sin(aa) * (R - 7), 6, '7'); } }
     K.disc(120, ry, R - 14, '1'); K.ring(120, ry, R, 'r'); K.ring(120, ry, R - 14, 'r');
     K.big(String(n), 120, ry - 10, sty(n <= 3 ? RED : GOLD, { s: 3, a: 'c' }));
-    // Rio on one log, Kiki on her helmet
+    // the story: a piranha more circles Rio's log every second, closing in; from three seconds left a snapper glides in
     const ly = 208 + Math.sin(t / 12) * 2;
+    this.piranhas(120, ly + 4, t, Math.min(9, Math.floor(t / 60) + 1), f, 1 - t / 900);
+    if (n <= 3) { const ck = K.out(K.k(t, 360, 420)), cx = Math.round(260 - ck * 84); blitRot(crocCanvas(false), cx, ly + 6 + Math.sin(t / 15) * 2, -Math.PI / 2); if ((t >> 2) & 1) { D.px(cx - 14, ly + 4, 'l'); D.px(cx - 14, ly + 9, 'l'); } }
     blitRot(logCanvas(true), 120, ly + 8, Math.PI / 2 + Math.sin(t / 20) * 0.08);
-    D.spr('rio_side', 112, ly - 14); D.spr('kiki_side', 118, ly - 26 + Math.round(Math.sin(t / 9)));
+    D.spr('rio_side', 112 + (n <= 3 && (t >> 1) & 1 ? 1 : 0), ly - 14); D.spr('kiki_side', 118, ly - 26 + Math.round(Math.sin(t / 9)));
+    if (n <= 3 && t % 60 < 30) D.text(n <= 1 ? 'YIKES!' : '!', 136, ly - 32, 'p', { a: 'c' });
     for (let i = 0; i < 3; i++) { const x = 100 + i * 20, y = ly + 14; D.rect(x + Math.sin(t / 6 + i) * 3, y, 4, 1, 'x'); }
     // YES / NO
     const sel = S.cs == null ? 0 : S.cs;
@@ -228,8 +231,19 @@ Object.assign(G, {
     D.text('CREDIT ' + S.cont, 120, 292, '8', { a: 'c' });
   },
 
+  // piranha fins circling (x, y): n of them, the newest racing in (k 0..1 of its second); r: how wide the ring is (0..1)
+  piranhas(x, y, t, n, k, r) {
+    for (let i = 0; i < n; i++) {
+      const a = t * 0.05 * (i & 1 ? 1 : -1) + i * 0.7, rr = (26 + (i % 3) * 9) * Math.max(0.45, r);
+      let px = x + Math.cos(a) * rr * 1.4, py = y + Math.sin(a) * rr * 0.55;
+      if (i === n - 1 && k < 0.5) { const q = 1 - k * 2; px += (i & 1 ? 1 : -1) * 140 * q; }
+      D.rect(px - 3, py + 2, 7, 1, 'x'); D.rect(px - 1, py - 2, 2, 4, '1'); D.rect(px, py - 3, 2, 5, 'q'); D.px(px + 1, py - 3, 'p');
+      D.rect(px - 5 + ((t >> 2) + i & 1), py + 3, 3, 1, 'z');
+    }
+  },
   /* ---------------- GAME OVER ----------------
-     The words float on the river like loose logs, sink one by one; Rio's helmet is left turning in the current. */
+     The snapper bites the last log in two, Kiki can't hold Rio up — SPLASH; the words float on the river like loose logs
+     and sink one by one, Rio's helmet is left turning in the current with Kiki on it. */
   drawOver() {
     const S = this.S, t = S.t, g = D.g;
     K.dim(SW, SH, '0', 4 + 10 * K.k(t, 0, 40), OY, SH);
@@ -249,10 +263,27 @@ Object.assign(G, {
       if (y + 24 > wl) { g.save(); g.beginPath(); g.rect(0, wl + 2, SW, 40); g.clip(); g.globalAlpha = 0.35; K.big(word[i], x0 + i * 24, y, o); g.globalAlpha = 1; g.restore(); D.rect(x0 + i * 24 - 2, wl + 1, 28, 1, 'x'); }
       if (sink > 0.2 && sink < 1) for (let b = 0; b < 3; b++) { const by = wl - ((t * 0.8 + b * 9 + i * 5) % 26); K.ring(x0 + i * 24 + 10 + Math.sin(t / 5 + b) * 3, by, 1 + (b & 1), '6'); }
     }
-    // Rio's helmet turning on the water
-    if (t > 60) { const hx = 120 + Math.sin(t / 60) * 70, hy = wl + 22 + Math.sin(t / 13) * 2; D.rect(hx - 6, hy + 2, 13, 3, 'E'); D.rect(hx - 4, hy - 2, 9, 5, 'D'); D.rect(hx - 4, hy + 1, 9, 1, 'q'); D.rect(hx - 3, hy - 2, 4, 1, '7'); D.rect(hx - 8, hy + 5, 17, 1, 'z'); }
+    // the story, the punch line of CONTINUE?: the snapper lunges and bites Rio's last log in two — CHOMP! — Kiki grabs her
+    // by the helmet and flaps like mad, but Rio is too heavy: SPLASH. Only the helmet floats on, Kiki riding it
+    { const CH = 16, SPL = 64, ly = 250, gz = D.g; gz.save(); gz.translate(120, ly); gz.scale(2, 2); gz.translate(-120, -ly);   // at double size
+      if (t < CH) { const cx = Math.round(200 - K.inn(t / CH) * 52); blitRot(crocCanvas(t > 4), cx, ly + 2, -Math.PI / 2); }
+      else { const sink = t > 110 ? Math.min(1, (t - 110) / 30) : 0, cx = 148 + Math.sin(t / 20) * 3; if (sink < 1) { blitRot(crocCanvas(false), cx, ly + 2, -Math.PI / 2, { a: 1 - sink }); if (t < 110) { D.g.save(); D.g.beginPath(); D.g.rect(cx - 24, ly - 6, 12, 14); D.g.clip(); blitRot(logCanvas(true), cx - 18, ly + 2, Math.PI / 2 + 0.3); D.g.restore(); if ((t >> 3) & 1) D.text('CRUNCH', cx + 4, ly - 16, 'h', { a: 'c' }); } } }
+      // the log: whole, then two halves drifting apart
+      const sp = t < CH ? 0 : Math.min(30, (t - CH) * 0.6), g2 = D.g;
+      for (const [s0, dx] of [[0, -1], [1, 1]]) { g2.save(); g2.beginPath(); g2.rect(s0 ? 120 : 0, 0, s0 ? SW : 120, SH); g2.clip(); blitRot(logCanvas(true), 120 + dx * sp, ly + 8 + (t >= CH ? dx * Math.sin(t / 9) * 2 : 0), Math.PI / 2 + (t >= CH ? dx * 0.25 : 0)); g2.restore(); if (t >= CH && t < CH + 14) D.text('CHOMP!', 120, ly - 30, '7', { a: 'c' }); }
+      if (t < SPL) {
+        const lift = t < CH ? 0 : Math.min(20, (t - CH) * 1.4) - Math.max(0, t - CH - 24) * 0.5, ry = ly - 14 - lift, flap = (t >> 1) & 1;
+        D.spr('rio_side', 112 + ((t >> 2) & 1), Math.round(ry));
+        if (t >= CH) { D.spr('kiki' + flap, 114, Math.round(ry - 14 - flap * 2)); if ((t >> 3) & 1) D.text('FLAP!', 140, Math.round(ry - 20), 'm', { a: 'c' }); }
+        else D.spr('kiki_side', 118, ly - 26);
+      } else if (t < SPL + 26) { const q = (t - SPL) / 26; K.ring(120, ly + 2, 4 + q * 16, q < 0.5 ? '7' : 'z'); for (let i = 0; i < 6; i++) D.px(120 + Math.cos(i) * q * 18, ly - 8 - Math.sin(q * Math.PI) * 14 + i, '7'); D.text('SPLASH!', 120, ly - 30 - q * 6, 'x', { a: 'c' }); }
+      if (t > SPL + 20 && t < SPL + 120) for (let b = 0; b < 3; b++) { const by = ly - ((t * 0.7 + b * 9) % 18); K.ring(120 + Math.sin(t / 5 + b) * 3, by + 6, 1 + (b & 1), '6'); }
+      gz.restore();
+    }
+    // Rio's helmet turning on the water, Kiki perched on it
+    if (t > 60) { const hx = 120 + Math.sin(t / 60) * 70, hy = wl + 22 + Math.sin(t / 13) * 2; if (t > 90) D.spr('kiki_side', Math.round(hx - 4), Math.round(hy - 12)); D.rect(hx - 6, hy + 2, 13, 3, 'E'); D.rect(hx - 4, hy - 2, 9, 5, 'D'); D.rect(hx - 4, hy + 1, 9, 1, 'q'); D.rect(hx - 3, hy - 2, 4, 1, '7'); D.rect(hx - 8, hy + 5, 17, 1, 'z'); }
     g.restore();
-    if (t > 120) D.text('SCORE ' + D.num(S.score, 7), 120, 270, '7', { a: 'c' });
+    if (t > 120) D.text('SCORE ' + D.num(S.score, 7), 120, 300, '7', { a: 'c' });
   },
 
   /* ---------------- THE END ----------------
