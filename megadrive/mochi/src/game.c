@@ -210,7 +210,7 @@ static void route(Actor *e) {
     const Ladder *l = &L.ladder[i];
     if (up ? FX(l->bot) != e->y : FX(l->top) != e->y) continue;
     for (dir = -1; dir <= 1; dir += 2) {
-      s32 d = wdx(FX(l->cx), e->x) * dir, k, cost, *rc = &reach[dir > 0]; u8 ok;
+      s32 d = dir < 0 ? -wdx(FX(l->cx), e->x) : wdx(FX(l->cx), e->x), k, cost, *rc = &reach[dir > 0]; u8 ok;
       if (d < 0) d += FX(320); if (d > FX(300)) continue;
       if (*rc < 0) { for (k = FX(4); k < FX(300); k += FX(4)) if (!sup(wrapX(e->x + dir * k), e->y)) break; *rc = k; }
       ok = *rc >= d;
@@ -282,7 +282,7 @@ static void step_enemy(Actor *e, s32 sp0) {
       if (e->y > FX(230)) { e->y = FX(216); e->st = ES_WALK; e->t = 0; }
       return;
     }
-    if (e->t >= (KASA_REST * 256 + MIN(410, sp0) / 2) / MIN(410, sp0)) {
+    if (e->t >= udiv16((u32)(KASA_REST * 256 + MIN(410, sp0) / 2), (u16)MIN(410, sp0))) {
       u8 big; s32 dx = wdx(P->x, e->x);
       e->hops++; big = e->hops % 3 == 0;
       if (rnd16() < 49152) e->dir = dx < 0 ? -1 : 1;

@@ -4,6 +4,10 @@
             drums → FM 6 as DAC (the Z80 plays the samples) · V1 → PSG tone 3 · noise (hats, cymbals) → PSG noise
      FM voices use the YM2612's own envelopes: key on at each note, key off when the note's gate runs out.
      SFX    pulse, pulse → PSG tone 1, 2 · noise → PSG noise (it takes the noise from the music while it sounds)
+     the arrangement moves over time (tools/fmvoices.js AUTO, こあ「Falcomの曲のように時間軸によってサウンドに変化が」):
+            each song carries a list of timed changes per FM channel — the modulators' level ramping over a section (the
+            tone opening up), the modulators' attack and decay (a brass swell on each note, a bright pick), feedback, the stereo place, the
+            LFO depths and a vibrato that comes in late, SSG-EG on the modulators, the LFO's rate
    Song data, instruments, patches and tables: data/music.c (tools/music.js). */
 #include "md.h"
 #include "snd.h"
@@ -31,6 +35,13 @@ static Voice mus[N_MUS], sfx[3];
 static const u8 MKIND[N_MUS] = { K_P, K_P, K_T, K_N, K_D, K_V, K_V, K_S, K_V, K_V };
 static const SndSong *song; static u16 tick; static u8 hurry, h_on, h_f, h_n; static u8 playing, paused, sfx_pri[3], sfx_live[3];
 static u8 drum_go; static u16 drum_ptr, drum_len;
+/* the arrangement's motion, per FM channel (lead, accompaniment, bass, V2, saw): see au_set for the ops */
+typedef struct {
+  s8 base, tg, fbd, ard, drd;   /* modulator level offset now / ramping to, feedback +-, modulator attack / decay rate +- */
+  u8 rt, rc, pan, sens, ssg, vd, vc, dirty;   /* ramp frames per step, place, LFO depths, SSG-EG, vibrato delay, to write */
+  s8 hw_md, hw_ard, hw_drd; u8 hw_fb, hw_b4, hw_ssg;   /* what the chip holds */
+} Auto;
+static Auto au[5]; static u16 au_pos; static u8 lfo_reg = 0x09, hw_lfo = 0x09;
 
 /* The 68000's own divides: gcc sends every int division to a ~600-cycle library call, and the driver runs in the V-blank */
 static inline u32 divu_w(u32 n, u16 d) { __asm__("divu.w %1,%0" : "+d"(n) : "dmi"(d)); return n; }   /* quotient low, remainder high */
@@ -67,6 +78,8 @@ static void fm_patch(u8 ch, u8 pi) {
   }
   ymc(ch, 0xB0, p->algfb);
   ymc(ch, 0xB4, (p->lfo & 0xC0) ? p->lfo : PAN[ch] | p->lfo);   /* a voice may set its own place */
+  for (o = 0; o < 4; o++) ymc(ch, 0x90 + OPOFS[o], 0);
+  { Auto *a = &au[ch]; a->hw_md = a->hw_ard = a->hw_drd = 0; a->dirty = 1; a->hw_fb = p->algfb; a->hw_b4 = (p->lfo & 0xC0) ? p->lfo : PAN[ch] | p->lfo; a->hw_ssg = 0; }
 }
 static void fm_tl(u8 ch, u8 pi, u8 add) {   /* the carriers: their own level + volume */
   const FmPatch *p = &SND_PATCH[pi]; u8 o;
@@ -155,14 +168,43 @@ static inline __attribute__((always_inline)) u8 stream(Voice *v) {
     }
   }
 }
+/* one timed change: cmd = FM channel << 4 | op (channel 7: the whole chip) */
+static void au_set(u8 cmd, u8 val) {
+  Auto *a; u8 ch = cmd >> 4;
+  if (ch == 7) { lfo_reg = val; return; }   /* the LFO: 0x08 | rate */
+  a = &au[ch]; a->dirty = 1;
+  switch (cmd & 15) {
+    case 0: a->base = a->tg = (s8)val; break;   /* modulator level offset (0.75 dB steps; + darker, - brighter) */
+    case 1: a->rt = val ? val : 1; a->rc = 0; break;   /* frames per step of the ramp */
+    case 2: a->tg = (s8)val; a->rc = 0; break;   /* ramp to */
+    case 3: a->fbd = (s8)val; break;   /* feedback against the voice's own */
+    case 4: a->pan = val; break;   /* 0x80 left, 0x40 right, 0xC0 middle, 0: the voice's / channel's own */
+    case 5: a->sens = val; break;   /* ams << 4 | pms, 255: the voice's own */
+    case 6: a->ssg = val; break;   /* SSG-EG on the modulators (0 off) */
+    case 7: a->vd = val; break;   /* frames from a key-on before the LFO vibrato comes in */
+    case 8: a->ard = (s8)val; break;   /* the modulators' attack rate +- (slower: each note swells brighter, a brass "bwah") */
+    case 9: a->drd = (s8)val; break;   /* their first decay rate +- (faster: a bright pick that mellows) */
+  }
+}
+static void au_reset(void) {
+  u8 c; for (c = 0; c < 5; c++) { Auto *a = &au[c]; a->base = a->tg = a->fbd = a->ard = a->drd = 0; a->rt = 1; a->rc = 0; a->dirty = 1; a->pan = 0; a->sens = 255; a->ssg = 0; a->vd = a->vc = 0; }
+  lfo_reg = 0x09; au_pos = 0;
+}
+static inline __attribute__((always_inline)) void au_tick(void) {
+  const u8 *a = song->au;
+  if (!a) return;
+  a += au_pos << 2;
+  while (((a[0] << 8) | a[1]) == tick) { au_set(a[2], a[3]); a += 4; au_pos++; }
+}
 static void reset_voice(Voice *v) { u8 k = v->kind, p = v->hw_patch, ky = v->keyed; u16 f = v->hw_freq; u8 tl = v->hw_tl;
   memset(v, 0, sizeof *v); v->kind = k; v->hw_patch = p; v->keyed = ky; v->hw_freq = f; v->hw_tl = tl; }
 static inline __attribute__((always_inline)) void step_music(void) {
   u8 c;
   if (tick >= song->len) {
     if (song->loop < 0) { playing = 0; for (c = 0; c < N_MUS; c++) voff(&mus[c]); drum_len = 0; drum_go = 1; return; }
-    tick = song->loop;
+    tick = song->loop; au_pos = song->au_lp;
   }
+  au_tick();
   for (c = 0; c < N_MUS; c++) stream(&mus[c]);
 #ifdef SNDTEST
   if (tick < 8) { SRAM_CTRL = 1; SRAM[(300 + tick * 4) * 2] = mus[0].on; SRAM_CTRL = 0; }
@@ -196,6 +238,7 @@ void snd_play(u8 n) {
     if (c != SOLO) v->live = 0;
 #endif
   }
+  au_reset();
   drum_len = 0; drum_go = 1;
   CS_END
 }
@@ -230,6 +273,7 @@ static inline __attribute__((always_inline)) void fm_calc(u8 ch, Voice *v, u8 du
   u8 pi, tl; s16 p;
   if (!v->on || v->rel || paused || !v->in) { fm_on[ch] = 0; return; }
   fm_on[ch] = 1;
+  if (v->kon && au[ch].vd) { Auto *a = &au[ch]; a->vc = a->vd; a->dirty = 1; }
   pi = v->vo != 255 ? v->vo : SND_IPATCH[v->sinst][0];
   p = p16(v);
   if (p != fm_lp[ch]) { u16 sub; s16 o = oct_of(p, &sub); s16 bl = 4 + o; u16 fn = SND_FNUM[sub];   /* held notes skip this */
@@ -248,12 +292,27 @@ static inline __attribute__((always_inline)) void fm_out(u8 ch, Voice *v) {
   if (pi != v->hw_patch) { if (v->keyed) { fm_key(ch, 0); v->keyed = 0; } fm_patch(ch, pi); v->hw_patch = pi; v->hw_tl = 0xFF; }
   if (fr != v->hw_freq) { ymc(ch, 0xA4, fr >> 8); ymc(ch, 0xA0, fr & 0xFF); v->hw_freq = fr; }
   if (tl != v->hw_tl) { fm_tl(ch, pi, tl); v->hw_tl = tl; }
+  if (au[ch].dirty) { Auto *a = &au[ch]; const FmPatch *p = &SND_PATCH[pi]; s8 md = a->base; u8 o, x;   /* only after a change */
+    a->dirty = 0;
+    if (md != a->hw_md) { a->hw_md = md;
+      for (o = 0; o < 4; o++) if (!((p->car >> o) & 1)) { s16 t = p->op[o][1] + md; ymc(ch, 0x40 + OPOFS[o], t < 0 ? 0 : t > 127 ? 127 : t); } }
+    if (a->ard != a->hw_ard || a->drd != a->hw_drd) { a->hw_ard = a->ard; a->hw_drd = a->drd;
+      for (o = 0; o < 4; o++) if (!((p->car >> o) & 1)) { const u8 *r = p->op[o]; s8 ar = (r[2] & 31) + a->ard, dr = (r[3] & 31) + a->drd;
+        ymc(ch, 0x50 + OPOFS[o], (r[2] & 0xC0) | (ar < 1 ? 1 : ar > 31 ? 31 : ar)); ymc(ch, 0x60 + OPOFS[o], (r[3] & 0x80) | (dr < 0 ? 0 : dr > 31 ? 31 : dr)); } }
+    { s8 f = (s8)(p->algfb >> 3) + a->fbd; x = (p->algfb & 7) | ((f < 0 ? 0 : f > 7 ? 7 : f) << 3); }
+    if (x != a->hw_fb) { ymc(ch, 0xB0, x); a->hw_fb = x; }
+    { u8 s = a->sens != 255 ? a->sens : p->lfo & 0x37; if (a->vc) s &= 0x30;
+      x = (a->pan ? a->pan : (p->lfo & 0xC0) ? p->lfo & 0xC0 : PAN[ch]) | s; }
+    if (x != a->hw_b4) { ymc(ch, 0xB4, x); a->hw_b4 = x; }
+    if (a->ssg != a->hw_ssg) { a->hw_ssg = a->ssg; for (o = 0; o < 4; o++) if (!((p->car >> o) & 1)) ymc(ch, 0x90 + OPOFS[o], a->ssg); } }
   if (v->kon || !v->keyed) { if (v->keyed) fm_key(ch, 0); fm_key(ch, 1); v->keyed = 1; v->kon = 0; }
 }
+static s16 psg_pp[3] = { -32768, -32768, -32768 };   /* the pitch each tone was last set for */
 static inline __attribute__((always_inline)) void psg_voice(u8 ch, Voice *v, u8 on, s8 att) {   /* SFX pulses on PSG tone 0, 1 · V1 on tone 2 */
   if (!on || !v->out || paused) { psg_vol(ch, 15); return; }
-  { u16 sub; s16 p = p16(v), o = oct_of(p, &sub); u16 per = SND_PSGP[sub];
-    s16 sh = 4 + o; psg_tone(ch, sh >= 0 ? per >> sh : (u16)MIN(1023, (u32)per << -sh)); }
+  { s16 p = p16(v);
+    if (p != psg_pp[ch]) { u16 sub; s16 o = oct_of(p, &sub); u16 per = SND_PSGP[sub]; s16 sh = 4 + o;   /* held notes skip this */
+      psg_pp[ch] = p; psg_tone(ch, sh >= 0 ? per >> sh : (u16)MIN(1023, (u32)per << -sh)); } }
   { s8 a = (att < 0 ? SND_PSGV[v->out] : SND_PSGT[v->out] + att); psg_vol(ch, a > 15 ? 15 : a); }
 }
 void snd_vblank(void) {
@@ -269,8 +328,12 @@ void snd_vblank(void) {
   }
   busy = step_sfx();
   duck = busy ? 2 : 0;
+  if (playing && !paused) { u8 c; for (c = 0; c < 5; c++) { Auto *a = &au[c];
+    if (a->base != a->tg && ++a->rc >= a->rt) { a->rc = 0; a->base += a->base < a->tg ? 1 : -1; a->dirty = 1; }
+    if (a->vc && !--a->vc) a->dirty = 1; } }
   fm_calc(0, &mus[0], duck); fm_calc(1, &mus[1], duck); fm_calc(2, &mus[2], duck); fm_calc(3, &mus[6], duck); fm_calc(4, &mus[7], duck);
   z80_take();
+  if (lfo_reg != hw_lfo) { ym(0, 0x22, lfo_reg); hw_lfo = lfo_reg; }
   fm_out(0, &mus[0]); fm_out(1, &mus[1]); fm_out(2, &mus[2]); fm_out(3, &mus[6]); fm_out(4, &mus[7]);
   { volatile u8 *z = Z80_RAM + Z80_VARS;
     z[2] = 0; z[3] = 0;
@@ -291,7 +354,7 @@ void snd_vblank(void) {
     /* music: the three fixed rates (hats high, cymbals and swells lower) */
     u8 ctl = 0xE0 | (nz->in && nz->in->mode ? 0 : 4) | (sf ? 3 : idx < 2 ? 0 : idx < 6 ? 1 : 2);
     if (ctl != nctl) { PSG = ctl; nctl = ctl; }   /* writing it restarts the noise generator */
-    if (sf && idx != nper) { psg_tone(2, SND_NOISE[idx]); nper = idx; } else if (!sf) nper = 0xFF;
+    if (sf && idx != nper) { psg_tone(2, SND_NOISE[idx]); nper = idx; psg_pp[2] = -32768; } else if (!sf) nper = 0xFF;
     if (sf) { psg_vol(2, 15); psg_vol(3, SND_PSGV[nz->out]); }
     else { u8 a = SND_PSGT[nz->out] + NZ_ATT; psg_vol(3, a > 15 ? 15 : a); }
   } else psg_vol(3, 15);
