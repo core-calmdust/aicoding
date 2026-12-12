@@ -692,6 +692,9 @@ void game_init(void) {
   S.seed = 0x12345678UL ^ vframe;
   sav_init();
   S.ja = sav_lang();
+#ifdef JATEST
+  S.ja = JATEST;
+#endif
 #ifdef BENCH
   { extern void bench(void); bench(); }
 #endif
