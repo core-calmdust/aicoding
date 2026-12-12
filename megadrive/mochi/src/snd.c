@@ -298,7 +298,7 @@ static inline __attribute__((always_inline)) u8 step_sfx(void) {
 void snd_play(u8 n) {
   u8 c; const SndSong *s = &SND_SONG[n]; CS_BEGIN
   song = s; tick = 0; hurry = h_on = 0; paused = 0; playing = 1;
-  for (c = 0; c < N_MUS; c++) { Voice *v = &mus[c]; reset_voice(v); v->base = s->ch[c] == 0xFFFF ? 0 : s->data + s->ch[c]; v->live = v->base != 0;
+  for (c = 0; c < N_MUS; c++) { Voice *v = &mus[c]; reset_voice(v); v->base = s->ch[c] == 0xFFFF ? 0 : s->data; v->pos = s->ch[c]; v->live = v->base != 0;   /* pos counts from the song's start: the loop's jumps (music.js encode) name places in the whole song. With base at the channel's own start every channel but the first jumped into another's bytes at the loop (こあ「BGMが2周目でバグる」) */
 #ifdef SOLO
     if (c != SOLO) v->live = 0;
 #endif
