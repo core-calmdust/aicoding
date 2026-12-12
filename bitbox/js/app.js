@@ -460,18 +460,25 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && gam
 
 /* ---------------- touch input ---------------- */
 const dpad = $('dpad');
-let dpId = null, dpRect = null;   // the pad's box is measured once per touch: reading it on every move forced a layout
+// the stick is relative (こあ2 2026-12-12、CONSOLE と揃えて「アーケードも」): where the finger lands is the centre, and the way
+// it slides from there picks the direction — wherever it goes, off the ring too (the finger is captured until it lifts).
+// The centre trails the finger once it is more than a reach away, so turning back answers at once instead of first
+// sliding all the way home. All in turned coordinates (toL), so it works the same with the page turned sideways
+let dpId = null, dpW = 150, dpO = [0, 0];   // the pad's size is measured once per touch: reading it on every move forced a layout
 function dpSet(x, y) {
-  const r = dpRect || (dpRect = dpad.getBoundingClientRect()), [cx, cy] = toL(r.left + r.width / 2, r.top + r.height / 2); [x, y] = toL(x, y);
-  const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+  [x, y] = toL(x, y);
+  const reach = dpW * 0.26, dead = dpW * 0.085;
+  let dx = x - dpO[0], dy = y - dpO[1], d = Math.hypot(dx, dy);
+  if (d > reach) { dpO = [x - dx / d * reach, y - dy / d * reach]; dx = x - dpO[0]; dy = y - dpO[1]; d = reach; }
   const want = { l: 0, r: 0, u: 0, d: 0 };
-  if (d > r.width * 0.12) { const a = Math.atan2(dy, dx), s8 = Math.round(a / (Math.PI / 4)); const m = ((s8 % 8) + 8) % 8;
+  if (d >= dead) { const a = Math.atan2(dy, dx), s8 = Math.round(a / (Math.PI / 4)); const m = ((s8 % 8) + 8) % 8;
     if (m === 0 || m === 1 || m === 7) want.r = 1; if (m === 3 || m === 4 || m === 5) want.l = 1; if (m === 1 || m === 2 || m === 3) want.d = 1; if (m === 5 || m === 6 || m === 7) want.u = 1; }
   for (const k in want) { if (want[k]) IN.down(k, 4); else IN.up(k, 4); dpad.querySelector('i.' + k).classList.toggle('on', !!want[k]); }
-  const b = dpad.querySelector('b'); b.style.transform = `translate(calc(-50% + ${Math.max(-1, Math.min(1, dx / (r.width / 2))) * 14}px), calc(-50% + ${Math.max(-1, Math.min(1, dy / (r.height / 2))) * 14}px))`;
+  const k = Math.min(1, d / reach) * dpW * 0.2;   // the knob leans the way the finger slides
+  dpad.querySelector('b').style.transform = d ? `translate(calc(-50% + ${(dx / d * k).toFixed(1)}px), calc(-50% + ${(dy / d * k).toFixed(1)}px))` : '';
 }
-function dpClear() { for (const k of ['l', 'r', 'u', 'd']) { IN.up(k, 4); dpad.querySelector('i.' + k).classList.remove('on'); } dpad.querySelector('b').style.transform = ''; }
-dpad.addEventListener('pointerdown', e => { e.preventDefault(); IN.last = 'touch'; dpId = e.pointerId; dpRect = dpad.getBoundingClientRect(); dpad.setPointerCapture(e.pointerId); dpSet(e.clientX, e.clientY); });
+function dpClear() { for (const k of ['l', 'r', 'u', 'd']) { IN.up(k, 4); dpad.querySelector('i.' + k).classList.remove('on'); } dpad.querySelector('b').style.transform = ''; dpad.classList.remove('act'); }
+dpad.addEventListener('pointerdown', e => { e.preventDefault(); if (dpId !== null) return; IN.last = 'touch'; dpId = e.pointerId; dpW = dpad.offsetWidth || 150; dpO = toL(e.clientX, e.clientY); dpad.classList.add('act'); dpad.setPointerCapture(e.pointerId); dpSet(e.clientX, e.clientY); });
 dpad.addEventListener('pointermove', e => { if (e.pointerId === dpId) dpSet(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) dpad.addEventListener(ev, e => { if (e.pointerId === dpId) { dpId = null; dpClear(); } });
 document.querySelectorAll('.pb').forEach(b => {

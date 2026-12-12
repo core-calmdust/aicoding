@@ -87,3 +87,8 @@ body.fs.showtop #top{transform:none}
 .card .err{color:var(--pink);text-align:center;margin:10px 0 0}
 @media (hover:hover) and (pointer:fine) and (min-width:760px){.card{width:min(540px,calc(100vw - 40px));padding:26px 26px}.card h2{font-size:28px}.card .mi{font-size:19px;padding:14px}.card .keys{font-size:15px}}
 html[dir=rtl] .card{direction:rtl}
+/* turned sideways (app.js applyRot): the phone's top edge is on the left */
+body.rot{position:fixed;top:0;left:0;overflow:hidden;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+body.rot #top{padding-left:max(10px,env(safe-area-inset-top));padding-right:max(10px,env(safe-area-inset-bottom))}
+body.rot #pad{padding-left:max(16px,env(safe-area-inset-top));padding-right:max(16px,env(safe-area-inset-bottom))}
+#top #btnRot[aria-pressed="true"]{border-color:var(--yel);color:var(--yel)}
