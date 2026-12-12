@@ -360,8 +360,8 @@ function wreckArt() {
   });
 }
 function wreckMark(cam, f) {
-  const sx = at(80, 0.45, 250, cam); if (sx == null) return;
-  const sy = 50 + (cam - 80) * 0.014 + Math.sin(f / 80) * 1.5, c = wreckArt();
+  const sx = at(93, 0.45, 250, cam); if (sx == null) return;
+  const sy = 50 + (cam - 93) * 0.014 + Math.sin(f / 80) * 1.5, c = wreckArt();
   D.g.drawImage(c, sx, Math.round(sy));
   // smoke still curling up from the break
   for (let j = 0; j < 9; j++) { const a = (f * 0.25 + j * 11) % 99; puff(sx + 112 - a * 0.35 + Math.sin(a / 8 + j) * 2, sy + WRECK.cyAt(112) - WRECK.hhAt(112) - a * 0.55, 2 + a / 16, 'v', 'u', a < 40 ? 0 : (a - 40) / 59); }
@@ -389,7 +389,7 @@ function isleArt() {
   });
 }
 function isleMark(cam, f) {
-  const sx = at(760, 0.55, 150, cam); if (sx == null) return;
+  const sx = at(884, 0.55, 150, cam); if (sx == null) return;
   const sy = 44 + Math.round(Math.sin(f / 110) * 2), top = sy + 34;
   // the waterfall off the left rim, down into the cloud sea (behind the island)
   for (let y = top + 2; y < PH - 36; y++) {
@@ -419,7 +419,7 @@ function mastArt() {
   });
 }
 function mastMark(cam, f) {
-  const sx = at(1240, 0.8, 110, cam); if (sx == null) return;
+  const sx = at(1548, 0.8, 110, cam); if (sx == null) return;
   const sy = PH - 132;
   D.g.drawImage(mastArt(), sx, sy);
   if ((f >> 4) & 1) { D.px(sx + 40, sy + 3, 'p'); D.px(sx + 39, sy + 3, 'q'); D.px(sx + 41, sy + 3, 'q'); }
@@ -449,7 +449,7 @@ function rockArt(lit) {
   });
 }
 function rockMark(cam, f, S) {
-  const sx = at(140, 0.45, 120, cam); if (sx == null) return;
+  const sx = at(144, 0.45, 120, cam); if (sx == null) return;
   const lit = S && S.storm > 0 ? 1 : 0, sy = PH - 188;
   // the beam goes round: a long blade that sweeps out, thins as it turns away, and comes back from the other side
   const ph = f / 52, s = Math.cos(ph), L = Math.round(170 * Math.abs(s)), lx = sx + 56, ly = sy + 24;
@@ -469,7 +469,7 @@ function burnArt() {
   });
 }
 function burnMark(cam, f) {
-  const X = 720, sx = at(X, 0.4, 200, cam); if (sx == null) return;
+  const X = 739, sx = at(X, 0.4, 200, cam); if (sx == null) return;
   const sy = Math.round(18 + (cam - X) * 0.085), c = burnArt();
   // the smoke goes up behind it in a column, bent back by the wind
   for (let j = 0; j < 16; j++) { const a = (f * 0.5 + j * 8) % 128; puff(sx + 86 + a * 0.4 + Math.sin(a / 10 + j) * 3, sy + 34 - a * 0.7, 3 + a / 10, '1', '2', a < 60 ? 0 : (a - 60) / 68); }
@@ -481,7 +481,7 @@ function burnMark(cam, f) {
   for (let i = 0; i < 8; i++) { const a = (f * 0.8 + i * 17) % 80; D.px(sx + 84 + Math.sin(i * 2 + a / 9) * 10, sy + 50 + a, a < 40 ? 'n' : 'o'); }
 }
 function eyeMark(cam, f) {
-  const sx = at(1330, 0.3, 200, cam); if (sx == null) return;
+  const sx = at(1388, 0.3, 200, cam); if (sx == null) return;
   const cx = sx + 100, base = PH - 40, H = base + 6;
   // the waterspout: narrow where it touches the cloud floor, opening into the wall cloud; bands wind round it
   for (let y = 0; y < base; y++) {
@@ -519,7 +519,7 @@ function archArt() {
   });
 }
 function archMark(cam, f) {
-  const sx = at(140, 0.42, 300, cam); if (sx == null) return;
+  const sx = at(149, 0.42, 300, cam); if (sx == null) return;
   const sy = 64; D.g.drawImage(archArt(), sx, sy);
   // the ore train runs over it, out of one tunnel and into the other
   const g = D.g; g.save(); g.beginPath(); g.rect(sx + 40, 0, 220, PH); g.clip();
@@ -539,7 +539,7 @@ function fieldArt() {
   });
 }
 function fieldMark(cam, f) {
-  const sx = at(920, 0.6, 220, cam); if (sx == null) return;
+  const sx = at(982, 0.6, 220, cam); if (sx == null) return;
   const sy = GROUND - 108;
   // the flare's smoke behind it
   for (let j = 0; j < 8; j++) { const a = (f * 0.45 + j * 10) % 80; puff(sx + 180 - a * 0.6, sy + 20 - a * 0.7, 2 + a / 12, '1', '9', a < 30 ? 0 : (a - 30) / 50); }
@@ -565,7 +565,7 @@ function damArt() {
   });
 }
 function damMark(cam, f) {
-  const sx = at(1480, 0.4, 340, cam); if (sx == null) return;
+  const sx = at(1640, 0.4, 340, cam); if (sx == null) return;
   const sy = GROUND - 90;
   D.g.drawImage(damArt(), sx, sy);
   // three spillways pour, the water striped down the face catching the sunset, spray at the foot
@@ -591,7 +591,7 @@ function cityArt() {
   });
 }
 function cityMark(cam, f) {
-  const sx = at(120, 0.36, 260, cam); if (sx == null) return;
+  const sx = at(128, 0.36, 260, cam); if (sx == null) return;
   const sy = 26 + Math.round(Math.sin(f / 140) * 2);
   D.g.drawImage(cityArt(), sx, sy);
   // the windows go out and on, the masts blink red
@@ -611,7 +611,7 @@ function sunkArt() {
   });
 }
 function sunkMark(cam, f) {
-  const sx = at(940, 0.5, 230, cam); if (sx == null) return;
+  const sx = at(999, 0.5, 230, cam); if (sx == null) return;
   const sy = PH - 150 + 8 + Math.round(Math.sin(f / 90) * 1.5);
   D.g.drawImage(sunkArt(), sx, sy);
   // a lamp left burning on the bridge, swinging on its cable; ports flicker
@@ -635,7 +635,7 @@ function yardArt() {
   });
 }
 function yardMark(cam, f) {
-  const sx = at(1720, 0.42, 300, cam); if (sx == null) return;
+  const sx = at(1886, 0.42, 300, cam); if (sx == null) return;
   const sy = PH - 154;
   D.g.drawImage(yardArt(), sx, sy);
   // the work lamps along the frame, and welders' sparks
@@ -652,7 +652,7 @@ function spireArt() {
   });
 }
 function spireMark(cam, f) {
-  const sx = at(160, 0.24, 70, cam); if (sx == null) return;
+  const sx = at(180, 0.24, 70, cam); if (sx == null) return;
   D.g.drawImage(spireArt(), sx, PH - 230);
   // the lift climbs the needle; the tip blinks
   const y = PH - 230 + 230 - ((f * 0.6) % 230); D.rect(sx + 33, y, 5, 3, 'm'); D.px(sx + 35, y + 1, 'l');
@@ -670,7 +670,7 @@ function obsArt() {
   });
 }
 function obsMark(cam, f) {
-  const X = 1060, sx = at(X, 0.5, 120, cam); if (sx == null) return;
+  const X = 1194, sx = at(X, 0.5, 120, cam); if (sx == null) return;
   const sy = Math.round(46 - (cam - X) * 0.03 + Math.sin(f / 70) * 2);
   D.g.drawImage(obsArt(), sx, sy);
   if ((f >> 5) & 1) D.px(sx + 60, sy + 124, 'p');
@@ -693,7 +693,7 @@ function citadelArt() {
   });
 }
 function citadelMark(cam, f) {
-  const sx = at(1940, 0.34, 300, cam); if (sx == null) return;
+  const sx = at(2304, 0.34, 300, cam); if (sx == null) return;
   const sy = 30 + Math.round(Math.sin(f / 120) * 2);
   D.g.drawImage(citadelArt(), sx, sy);
   // the jewels on the spires pulse; the windows of the bowl run like a marquee
