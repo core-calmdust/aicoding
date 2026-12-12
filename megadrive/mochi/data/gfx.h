@@ -357,7 +357,7 @@ typedef struct { const u32 *tiles; u16 ntiles; const u16 *map; const u16 *pal; c
 #define WIND_X0 -20
 #define WIND_Y0 -34
 #define WIND_W 96
-#define N_FONT 62
+#define N_FONT 63
 #define DANGO_PAL 2
 #define DK_BLINK0 0
 #define DK_BLINK1 1
@@ -383,6 +383,11 @@ typedef struct { const u32 *tiles; u16 ntiles; const u16 *map; const u16 *pal; c
 #define DK_CONVR7 21
 #define N_DK 22
 #define N_LEVELGFX 16
+#define BONUS_ANIM_VT 330
+#define BONUS_ANIM_N 19
+#define BONUS_ANIM_K 30
+#define BONUS_ANIM_STEP 6
+extern const u32 BONUS_ANIM[];
 extern const u16 LETTER_MD[];
 extern const u8 LIDX[128];
 extern const u16 PAL_SPR[32];
