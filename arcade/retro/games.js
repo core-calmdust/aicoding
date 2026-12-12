@@ -21,7 +21,7 @@
    The ROM file is the same one the download button gives (it lives in the game's own folder).        */
 window.RETRO_SYSTEMS = [
   { id: 'nes', tab: 'FC / NES', bits: 8, color: '#ff4f5e', box: { w: 150, h: 200, d: 34 }, cart: 'fc', emu: true },
-  { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 24 }, cart: 'md', emu: true },
+  { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true },
   { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 150, h: 214, d: 40 }, cart: 'aes', emu: false },
 ];
 window.RETRO_GAMES = [
