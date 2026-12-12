@@ -935,7 +935,7 @@ const G = {
     if (S.boss) this.drawBoss();
     for (const e of S.en) this.drawEnemy(e);
     for (const m of S.men) this.drawMan(m);
-    for (const it of S.items) D.spr(it.k === 'R' ? 'itemR' : 'itemP', it.x - cam - 6, it.y - 12);
+    for (const it of S.items) D.spr(it.k === 'R' ? 'itemR' : 'itemP', it.x - cam - 8, it.y - 14);
     if (S.mode !== 'dying' || S.t < 150) this.drawShip();
     for (const s of S.shots) D.spr('shell', s.x - cam - 2, s.y - 1);
     for (const h of S.hv) if (!h.wait) { D.rect(h.x - cam - 2, h.y - 2, 5, 5, '1'); D.rect(h.x - cam - 1, h.y - 1, 3, 3, (f >> 1) & 1 ? 'l' : 'm'); D.px(h.x - cam - h.vx * 0.6, h.y - h.vy * 0.6, 'n'); }
@@ -1080,8 +1080,8 @@ const G = {
     for (let k = -16; k <= 16; k += 8) for (let dy = -8; dy < 8; dy++) if (Math.abs(dy) < 9 * Math.sqrt(1 - k * k / 600)) D.px(x + k, y + dy, C('9'));
     D.rect(x + 20, y - 9, 5, 18, '1'); D.rect(x + 21, y - 8, 3, 16, C('9'));
     line(x - 10, y + 8, x - 6, y + 14, '1'); line(x + 10, y + 8, x + 6, y + 14, '1');
-    D.rect(x - 8, y + 14, 16, 10, '1'); D.rect(x - 7, y + 15, 14, 8, C(e.item === 'R' ? 'i' : 'd')); for (let k = 0; k < 3; k++) D.rect(x - 7, y + 16 + k * 3, 14, 1, C('f'));
-    D.text(e.item === 'R' ? 'R' : 'P', x - 3, y + 15, tint || '7', { sh: false });
+    D.rect(x - 8, y + 14, 16, 10, '1'); D.rect(x - 7, y + 15, 14, 8, C(e.item === 'R' ? 'j' : 'r')); for (let k = 0; k < 3; k++) D.rect(x - 7, y + 16 + k * 3, 14, 1, C('f'));
+    D.text(e.item === 'R' ? 'R' : 'P', x - 3, y + 15, tint || (e.item === 'R' ? '7' : 'm'), { sh: false });
     if ((f >> 4) & 1) D.px(x - 22, y, 'p');
   },
   drawMan(m) {

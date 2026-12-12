@@ -260,11 +260,11 @@ function carrier(item = 'P') {
   return svg(W, H, b.join(''), defs.join(''));
 }
 function crate(x, y, s, item) {
-  const h = s * 0.8, l = x - s / 2, t = y - h / 2, col = item === 'R' ? '#3ac06a' : '#ffb12a', dk = item === 'R' ? '#1a7a3a' : '#b86a10';
+  const h = s * 0.8, l = x - s / 2, t = y - h / 2, col = item === 'R' ? '#2f9a4a' : '#c8283a', dk = item === 'R' ? '#145a2a' : '#7a1222';   // the game's crates: crimson P, green R (こあ 12-12「PとEアイテムのデザインを改善」)
   return `<rect x="${l}" y="${t}" width="${s}" height="${h}" rx="4" fill="${col}" ${sw(4)}/><path d="M${l} ${t + h * 0.62}L${l + s} ${t + h * 0.62}L${l + s} ${t + h}L${l} ${t + h}Z" fill="${dk}" opacity=".6"/>
     <path d="M${l + 4} ${t + 4}L${l + s - 4} ${t + h - 4}M${l + s - 4} ${t + 4}L${l + 4} ${t + h - 4}" stroke="${dk}" stroke-width="3" opacity=".5"/>
     <circle cx="${x}" cy="${y}" r="${s * 0.3}" fill="#fff8e8" ${sw(3)}/>
-    ${item === 'R' ? `<path d="M${x - s * 0.06} ${y - s * 0.2}h${s * 0.12}v${s * 0.14}h${s * 0.14}v${s * 0.12}h${-s * 0.14}v${s * 0.14}h${-s * 0.12}v${-s * 0.14}h${-s * 0.14}v${-s * 0.12}h${s * 0.14}Z" fill="#1a7a3a"/>` : `<path d="M${x - s * 0.12} ${y + s * 0.2}L${x - s * 0.12} ${y - s * 0.2}L${x + s * 0.04} ${y - s * 0.2}C${x + s * 0.2} ${y - s * 0.2} ${x + s * 0.2} ${y + s * 0.02} ${x + s * 0.04} ${y + s * 0.02}L${x - s * 0.04} ${y + s * 0.02}L${x - s * 0.04} ${y + s * 0.2}Z" fill="#c85a10"/>`}`;
+    ${item === 'R' ? `<path d="M${x - s * 0.12} ${y + s * 0.2}L${x - s * 0.12} ${y - s * 0.2}L${x + s * 0.04} ${y - s * 0.2}C${x + s * 0.2} ${y - s * 0.2} ${x + s * 0.2} ${y + s * 0.02} ${x + s * 0.04} ${y + s * 0.02}L${x + s * 0.16} ${y + s * 0.2}L${x + s * 0.06} ${y + s * 0.2}L${x - s * 0.04} ${y + s * 0.04}L${x - s * 0.04} ${y + s * 0.2}Z" fill="#145a2a"/>` : `<path d="M${x - s * 0.12} ${y + s * 0.2}L${x - s * 0.12} ${y - s * 0.2}L${x + s * 0.04} ${y - s * 0.2}C${x + s * 0.2} ${y - s * 0.2} ${x + s * 0.2} ${y + s * 0.02} ${x + s * 0.04} ${y + s * 0.02}L${x - s * 0.04} ${y + s * 0.02}L${x - s * 0.04} ${y + s * 0.2}Z" fill="#a8781a"/>`}`;
 }
 
 /* ---------------- FLAK GUN: a deck anti-aircraft gun on its turntable, barrel raised ---------------- */
