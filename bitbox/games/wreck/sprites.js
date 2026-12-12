@@ -15,12 +15,12 @@ const HEAD = `
 ......111111....
 .....1mmmmll1...
 ....1mmmmmmml1..
-....1mmmmmmmm1..
+....1mmmmmoom1..
 ...1nmmmmmmmmn1.
 ..1nnnnnnnnnnnn1
-..oo1dddbbbb0b1.
-.ooo1ddbbbbbbb1.
-.oo.1dbbbbbcbb1.
+..oo1dddbbbb1b1.
+.ooo1ddbbbbb1b1.
+.oo.1dbbbbsbcb1.
 .o...1bbbbbb11..`;
 const HEAD_NOHAT = `
 ................
@@ -29,9 +29,9 @@ const HEAD_NOHAT = `
 ....1ooooooo1...
 ...1oooooooooo1.
 ..1oooooooooo1..
-..oo1oddbbbb0b1.
-.ooo1ddbbbbbbb1.
-.oo.1dbbbbbcbb1.
+..oo1oddbbbb1b1.
+.ooo1ddbbbbb1b1.
+.oo.1dbbbbsbcb1.
 .o...1bbbbbb11..`;
 const HEAD_HURT = `
 ......111111....
@@ -486,6 +486,32 @@ put('chunk', `
 1989891
 .19891
 ..111.`.replace('1989891', '198981'));
+
+/* ---------------- shading: light from above and from the front ----------------
+   Every sprite is outlined in '1'. A pixel whose upper neighbour is the outline (or clear) takes the lighter step of
+   its colour, one whose lower or back neighbour is takes the darker step: the drawn flats get a rim light and a shade
+   side, as a pixel artist would put in by hand. A few hand-placed pixels (eyes, glints) are left alone by RAMP. */
+const RAMP = {   // colour: [lighter, darker]
+  m: ['l', 'n'], l: ['7', 'm'], n: ['m', 'o'], o: ['n', 'd'], 4: ['5', '3'], 3: ['4', '2'], 5: ['6', '4'], b: ['a', 'c'], c: ['b', 'd'],
+  p: ['s', 'q'], q: ['p', 'r'], s: ['7', 't'], t: ['s', 'u'], e: ['d', 'f'], d: ['c', 'e'], v: ['w', 'H'], u: ['t', 'v'], w: ['6', 'v'],
+  9: ['8', '2'], 8: ['E', '9'], E: ['D', '8'], F: ['E', 'e'], y: ['x', 'z'], z: ['y', 'A'], x: ['7', 'y'], A: ['z', 'I'], C: ['B', 'i'],
+  h: ['g', 'i'], i: ['h', 'j'], r: ['q', 'f'], G: ['a', 'c'], D: ['7', 'E'], 7: ['7', 'E'],
+};
+const NOSHADE = { spark: 1, star: 1, ham_up: 1, ham_side: 1, ham_down: 1 };
+function shade(rows) {
+  const h = rows.length, w = rows[0].length, at = (x, y) => (y < 0 || y >= h || x < 0 || x >= w) ? '.' : rows[y][x];
+  const edge = c => c === '.' || c === '1' || c === '0';
+  return rows.map((row, y) => row.split('').map((c, x) => {
+    const R2 = RAMP[c]; if (!R2) return c;
+    const up = edge(at(x, y - 1)), dn = edge(at(x, y + 1)), lf = edge(at(x - 1, y)), rt = edge(at(x + 1, y));
+    if (dn && !up) return R2[1];
+    if (up && !dn) return R2[0];
+    if (lf && !rt && !dn) return R2[0];
+    if (rt && !lf) return R2[1];
+    return c;
+  }).join(''));
+}
+for (const k in S) if (!NOSHADE[k]) S[k] = shade(S[k]);
 
 window.WreckSprites = S;
 })();

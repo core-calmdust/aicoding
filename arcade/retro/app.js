@@ -1,6 +1,6 @@
 /* BITBOX CONSOLE — the ROM player page (lobby + player).
    Display: the picture always fills a 4:3 frame (こあ 2026-12-11「ドットバイドットじゃなくて4:3」), drawn sharp-bilinear
-   (integer nearest-neighbour upscale, then a smooth fit) with optional scanlines.
+   (integer nearest-neighbour upscale, then a smooth fit) with optional scanlines, in one WebGL pass (2D canvas fallback).
    Latency (こあ 2026-12-11「ビシっと遅れないように」): inputs are read right before each emulated frame, frames are locked
    to the display's refresh when it is ~60 Hz (no accumulator jitter), the canvas is low-latency (desynchronized), the
    audio buffer is kept short with rate control, and run-ahead (emulate one frame ahead, show it, roll back) removes
@@ -120,10 +120,71 @@ function pushAudio(l, r) {
 /* ---------------- machine ---------------- */
 let M = null, running = false, paused = false, romBytes = null, dirty = false;
 const disp = $('disp');
-let dctx = disp.getContext('2d', { alpha: false, desynchronized: true });
-const src = document.createElement('canvas'), sctx = src.getContext('2d', { alpha: false });
-const big = document.createElement('canvas'), bctx = big.getContext('2d', { alpha: false });
+// The picture goes through WebGL when it can: one texture upload and one pass that does the sharp-bilinear fit and
+// the scanlines together. The 2D canvas path below needed an upload, a full-size nearest upscale, a smooth downscale
+// and 224 scanline strips every frame, about as much work as the emulation itself (こあ2 2026-12-12「スマホだと
+// そこそこ熱くなる」); it stays as the fallback and looks the same.
+const glv = glView(disp);
+let dctx = glv ? null : disp.getContext('2d', { alpha: false, desynchronized: true });
+const src = document.createElement('canvas'), sctx = glv ? null : src.getContext('2d', { alpha: false });
+const big = document.createElement('canvas'), bctx = glv ? null : big.getContext('2d', { alpha: false });
 let srcImg = null;
+
+function glView(cv) {
+  let gl = null;
+  try { gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, desynchronized: true, preserveDrawingBuffer: false, powerPreference: 'low-power' }); } catch (e) {}
+  if (!gl) return null;
+  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+  if (!hp || hp.precision < 16) return null;   // the fit needs pixel coordinates in the thousands
+  const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  // big = the integer nearest-neighbour upscale (k per axis) of the view; each output pixel is a bilinear sample of
+  // it, as drawImage(big → box) did. Two neighbouring big pixels are either the same source pixel or two adjacent
+  // ones, so that is one hardware-bilinear fetch of the source at its texel centre, moved by f only across an edge. Scanlines: the bottom bh rows of each source line's span, darkened by a
+  // (the strip ends are Math.round of multiples of 1/224 or 1/240: +.001 keeps a float32 x.5 rounding up as in JS).
+  const FS = `precision highp float;
+uniform sampler2D t;uniform vec2 ts;uniform vec4 v;uniform vec2 k;uniform vec2 box;uniform vec3 sc;
+void main(){
+ vec2 o=vec2(gl_FragCoord.x,box.y-gl_FragCoord.y),bw=v.zw*k;
+ vec2 u=o*bw/box-.5,i=floor(u),f=u-i;
+ vec2 a=floor((clamp(i,vec2(0.),bw-1.)+.5)/k),b=floor((clamp(i+1.,vec2(0.),bw-1.)+.5)/k);
+ vec2 s=v.xy+a+.5+step(a+.5,b)*f;
+ vec3 c=texture2D(t,s/ts).rgb;
+ if(sc.x>0.){float r=floor(o.y),y0=floor(r/sc.y);
+  for(int j=-1;j<=1;j++){float e=floor((y0+float(j)+1.)*sc.y+.501);if(r>=e-sc.z&&r<e)c*=1.-sc.x;}}
+ gl_FragColor=vec4(c,1.);}`;
+  let prog, tex, U, tw = 0, th = 0;
+  function init() {
+    const sh = (type, code) => { const o = gl.createShader(type); gl.shaderSource(o, code); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    U = {}; for (const n of ['t', 'ts', 'v', 'k', 'box', 'sc']) U[n] = gl.getUniformLocation(prog, n);
+    gl.uniform1i(U.t, 0); tw = th = 0;
+  }
+  try { init(); } catch (e) { return null; }
+  let lost = false;
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+  cv.addEventListener('webglcontextrestored', () => { try { init(); lost = false; dirty = true; } catch (e) {} });
+  return {
+    // fr: RGBA bytes, rows of `stride` pixels; v: the visible part; scan: [darkness, box rows per line, strip rows] or null
+    draw(fr, stride, rows, v, k, bw, bh, scan) {
+      if (lost) return;
+      const bytes = new Uint8Array(fr.buffer, fr.byteOffset, stride * rows * 4);
+      if (tw !== stride || th !== rows) { tw = stride; th = rows; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, tw, th, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes); }
+      else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, tw, th, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+      gl.viewport(0, 0, bw, bh);
+      gl.uniform2f(U.ts, tw, th); gl.uniform4f(U.v, v.x, v.y, v.w, v.h); gl.uniform2f(U.k, k[0], k[1]); gl.uniform2f(U.box, bw, bh);
+      gl.uniform3f(U.sc, scan ? scan[0] : 0, scan ? scan[1] : 1, scan ? scan[2] : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+    clear() { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); },
+  };
+}
 
 function nesMachine(rom) {
   const n = new RetroNES(rom, { sampleRate: ac ? ac.sampleRate : 48000, noSpriteLimit: SET.spr });
@@ -162,7 +223,7 @@ async function ngMachine(rom) {
   });
 }
 async function mdMachine(rom) {
-  const m = await RetroMD.create('md/mdcore.wasm?v=3', rom, { six: !!game.six });
+  const m = await RetroMD.create('md/mdcore.wasm?v=4', rom, { six: !!game.six });
   let rs = null, rsOut = 0;
   Object.defineProperty(m, 'view', { get() { return { x: 0, y: 0, w: m.w, h: m.h }; } });
   return Object.assign(m, {
@@ -412,6 +473,12 @@ window.addEventListener('resize', layout);
 function draw() {
   if (!M) return;
   const v = M.view, fr = M.frame();
+  if (glv) {
+    const kx = Math.max(1, Math.ceil(boxW / v.w)), ky = Math.max(1, Math.ceil(boxH / v.h)), rh = boxH / v.h;
+    const scan = SET.scan && rh >= 2 ? [rh >= 3 ? 0.34 : 0.24, rh, Math.max(1, Math.round(rh * 0.4))] : null;
+    glv.draw(fr, M.stride, v.y + v.h, v, [kx, ky], boxW, boxH, scan);
+    dirty = false; return;
+  }
   if (src.width !== M.stride || src.height !== (v.y + v.h)) { src.width = M.stride; src.height = v.y + v.h; srcImg = null; }
   if (!srcImg) srcImg = sctx.createImageData(M.stride, v.y + v.h);
   srcImg.data.set(fr.subarray(0, srcImg.data.length));
@@ -443,8 +510,11 @@ function frameStep(show) {
   if (ra) {
     // run-ahead: emulate this frame for real (keep its sound), then one more with the same input and show that,
     // and roll back. What you press appears one frame sooner than the game itself would show it.
-    M.runFrame(); const a = M.audio(); pushAudio(a.l, a.r);
-    if (show) { const sn = M.snap(); M.runFrame(); M.dropAudio(); draw(); M.unsnap(sn); }   // the look-ahead frame's sound is thrown away without touching the resampler (it kept its last sample and phase: a click every frame, こあ「BGMがチリチリ」)
+    // Mega Drive: the real frame skips drawing the planes (its picture is never shown) and the look-ahead frame skips
+    // the sound synthesis (its sound is thrown away): about a third less work a frame, same picture and sound
+    // (こあ2 2026-12-12「スマホだとそこそこ熱くなる」). Other machines ignore the argument.
+    M.runFrame(1); const a = M.audio(); pushAudio(a.l, a.r);
+    if (show) { const sn = M.snap(); M.runFrame(2); M.dropAudio(); draw(); M.unsnap(sn); }   // the look-ahead frame's sound is thrown away without touching the resampler (it kept its last sample and phase: a click every frame, こあ「BGMがチリチリ」)
   } else {
     M.runFrame(); const a = M.audio(); pushAudio(a.l, a.r);
     if (show) draw();
@@ -596,7 +666,7 @@ function stopGame() {
   running = false; paused = false; held.clear(); touches.clear(); padUpdate();
   if (ac) ac.suspend().catch(() => {});
   document.body.classList.remove('playing'); $('btnPause').hidden = true; $('btnSave').hidden = true;
-  M = null; dctx.fillStyle = '#000'; dctx.fillRect(0, 0, disp.width, disp.height);
+  M = null; if (glv) glv.clear(); else { dctx.fillStyle = '#000'; dctx.fillRect(0, 0, disp.width, disp.height); }
   location.href = './';
 }
 $('btnPause').onclick = () => togglePause();
