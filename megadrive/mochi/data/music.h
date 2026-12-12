@@ -12,7 +12,7 @@ extern const SndInst SND_INST[];
 extern const SndSong SND_SONG[];
 #define N_SFXS 33
 extern const SndSfx SND_SFX[];
-extern const u16 SND_FNUM[192], SND_PSGP[192], SND_TRINC[192];
+extern const u16 SND_FNUM[192], SND_PSGP[192];
 extern const u16 SND_NOISE[16];
 extern const u8 SND_TLV[16], SND_PSGV[16], SND_PSGT[16];
 extern const s8 SND_SIN[256];
@@ -21,9 +21,8 @@ extern const FmPatch SND_PATCH[16];
 extern const s8 SND_IPATCH[][2];
 extern const s8 SND_VLV[];
 #define Z80_VARS 0x1f00
-#define Z80_TRIPAGE 0x1b
-extern const u8 SND_Z80[69];
-extern const u8 SND_TRI[256];
+#define Z80_QPAGE 0x1c
+extern const u8 SND_Z80[112];
 extern const u8 SND_DRUMS[];
 extern const u16 SND_DRUM_OFF[][2];
 #endif

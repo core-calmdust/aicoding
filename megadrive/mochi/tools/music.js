@@ -242,11 +242,9 @@ const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const FNUM = []; for (let i = 0; i < 192; i++) { const f = mtof(60 + i / 16); FNUM.push(Math.round(f / fmF(1, 4))); }
 // PSG: period = 3579545 / (32 f) at C4..B4 × 16 (u16, the driver shifts right per octave up / left down)
 const PSGP = []; for (let i = 0; i < 192; i++) { const f = mtof(60 + i / 16); PSGP.push(Math.round(3579545 / (32 * f) * 16)); }
-// triangle: the Z80's 16-bit phase over 32 steps → inc = f × 65536 / rate (C4 octave × 16; the driver shifts)
-const TRINC = []; for (let i = 0; i < 192; i++) { const f = mtof(60 + i / 16); TRINC.push(Math.round(f * 65536 / ZD.RATE * 16)); }
-for (const t of [FNUM, PSGP, TRINC]) if (Math.max(...t) > 65535) throw new Error('table overflow');
-c += `const u16 SND_FNUM[192] = {${FNUM.join(',')}};\nconst u16 SND_PSGP[192] = {${PSGP.join(',')}};\nconst u16 SND_TRINC[192] = {${TRINC.join(',')}};\n`;
-h += 'extern const u16 SND_FNUM[192], SND_PSGP[192], SND_TRINC[192];\n';
+for (const t of [FNUM, PSGP]) if (Math.max(...t) > 65535) throw new Error('table overflow');
+c += `const u16 SND_FNUM[192] = {${FNUM.join(',')}};\nconst u16 SND_PSGP[192] = {${PSGP.join(',')}};\n`;
+h += 'extern const u16 SND_FNUM[192], SND_PSGP[192];\n';
 // NES noise periods (CPU cycles) → PSG noise from tone 3: shift rate 3579545 / (32 N) vs 1789773 / period
 const NOISE_P = [4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068];
 c += `const u16 SND_NOISE[16] = {${NOISE_P.map(p => Math.max(1, Math.min(1023, Math.round(p * 3579545 / (32 * 1789773))))).join(',')}};\n`;
@@ -275,13 +273,11 @@ h += `extern const FmPatch SND_PATCH[${VN.length}];\nextern const s8 SND_IPATCH[
 
 // ---- the Z80 program, its triangle table and the drum samples ----
 c += `const u8 SND_Z80[${ZD.bytes.length}] = {${[...ZD.bytes].join(',')}};\n`;
-h += `#define Z80_VARS 0x${ZD.VARS.toString(16)}\n#define Z80_TRIPAGE 0x${ZD.TRIPAGE.toString(16)}\nextern const u8 SND_Z80[${ZD.bytes.length}];\n`;
+h += `#define Z80_VARS 0x${ZD.VARS.toString(16)}\n#define Z80_QPAGE 0x${ZD.QPAGE.toString(16)}\nextern const u8 SND_Z80[${ZD.bytes.length}];\n`;
 // the 2A03 mixer: triangle step t adds t/8227, a DPCM level d adds d/22638 (same nonlinear stage): in DAC units the
 // triangle step is worth 22638/8227 ≈ 2.75 DPCM levels. The DAC: 1 DPCM level = KD units around 0x80.
 const KD = 0.9, KT = KD * 22638 / 8227, DK = 96;   /* headroom (こあ「全体の音量が少し大きいのか音割れ」) */   /* the drums' peak on the DAC (of ±127) */
-const TRI = new Array(256).fill(0);   /* the bass is on FM now: the Z80's triangle path adds nothing */ void KT;
-c += `const u8 SND_TRI[256] = {${TRI.join(',')}};\n`;
-h += 'extern const u8 SND_TRI[256];\n';
+void KT;   /* the bass is on FM now: the Z80 has no triangle path */
 // the drum kit as 8-bit PCM at the Z80's rate: the browser kit's pieces (bitbox/js/chip.js SAMPLES: kick, snare, low tom,
 // high tom, taiko, clap), rebuilt punchier for the Mega Drive arrangement (driven a little less since こあ「ちょっと重すぎる」) — driven through a soft clip, a click on the
 // kick, a ringing body and a gated-room tail on the snare and clap — and played near the DAC's full scale
