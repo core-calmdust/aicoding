@@ -1003,26 +1003,82 @@ const G = {
     const hy = by - 60 + Math.round(push * 56);
     D.rect(bx - 3, hy, 6, by - hy, '8'); D.rect(bx - 2, hy, 1, by - hy, '7');
     D.rect(bx - 34, hy - 8, 68, 10, '1'); D.rect(bx - 33, hy - 7, 66, 8, 'e'); D.rect(bx - 33, hy - 7, 66, 2, 'd');
-    // the wire to the tower and the number
-    for (let x = bx + 40; x < 230; x += 2) D.px(x, by + 40 + Math.round(Math.sin(x / 9) * 2), 'n');
+    // the story: Mr. Krush himself leans on the plunger, a little further every second, the wire runs to the tower on the
+    // right where Hanna is stuck at the top window; the tower starts to shake once three seconds are left
+    this.krushPush(bx, hy, t, n);
+    this.doomTower(t, n <= 3 ? 1 : 0, -1);
+    for (let x = bx + 40; x < 198; x += 2) D.px(x, by + 40 + Math.round(Math.sin(x / 9) * 2), 'n');
     Cd.big(String(n), 120, 90, { s: 6, fill: ['l', 'm', 'n'], ol: '1', ow: 2, sh: 'q', a: 'c' });
     const yes = S.cs !== 1;
     D.text('YES', 80, 270, yes ? 'l' : '9', { a: 'c', s: 2 }); D.text('NO', 160, 270, !yes ? 'l' : '9', { a: 'c', s: 2 });
     D.text('▶', (yes ? 80 : 160) - 34, 274, 'p');
     D.text('CREDIT ' + S.cont, 120, 300, '7', { a: 'c' });
   },
+  /* ---- the story of CONTINUE? / GAME OVER (こあ 2026-12-12「幕間は物語に沿った動きのある演出に」) ---- */
+  // Mr. Krush behind the detonator, both hands on the T-handle at hy; he chuckles on every push
+  krushPush(bx, hy, t, n) {
+    const sec = t % 60, x = bx - 70, y = hy - 12;
+    D.spr('kr_mini', x, y, { s: 2 });
+    if (sec < 14 && t > 0) D.text(n <= 3 ? 'BYE-BYE!' : 'HEH HEH', x + 20, y + 52, 'q', { a: 'c' });
+  },
+  // the tower on the right with dynamite at its foot and Hanna at the top window. shake 0/1; fall >= 0: frames since the
+  // blast (the tower sinks into its own dust, and Hanna is gone from it)
+  doomTower(t, shake, fall) {
+    const Cd = window.BBCard, g = D.g, tx = 198, tw = 40, top = 74, base = 244, sk = shake && (t & 2) ? 1 : 0, sink = fall >= 0 ? Math.min(base - top, fall * fall * 0.09) : 0;
+    g.save(); g.beginPath(); g.rect(0, 0, SW, base); g.clip();
+    const y0 = top + sink;
+    D.rect(tx + sk, y0, tw, base - top, '2'); D.rect(tx + 2 + sk, y0 + 2, tw - 4, base - top, '3'); D.rect(tx - 2 + sk, y0 - 6, tw + 4, 6, '1'); D.text('KRUSH', tx + 20 + sk, y0 - 6, 'q', { a: 'c', sh: false, s: 1 });
+    for (let yy = y0 + 22; yy < base; yy += 16) for (let xx = tx + 6; xx < tx + tw - 6; xx += 12) D.rect(xx + sk, yy, 7, 9, ((xx + yy) >> 3) % 3 ? '1' : 'm');
+    D.rect(tx + 10 + sk, y0 + 4, 20, 14, '0'); D.frame(tx + 9 + sk, y0 + 3, 22, 16, '8');
+    if (fall < 0) { D.spr('h_hurt', tx + 14 + sk + ((t >> 3) & 1), y0 + 3); if ((t >> 3) & 1 || shake) D.text('HELP!', tx + 20, y0 - 18, shake ? 'p' : 'l', { a: 'c' }); }
+    if (shake) for (let i = 0; i < 4; i++) { const cy = y0 + 30 + i * 40; D.px(tx + 12 + (i * 7) % 16, cy + ((t >> 2) & 3), '1'); D.px(tx + 13 + (i * 7) % 16, cy + 1 + ((t >> 2) & 3), '1'); }
+    g.restore();
+    if (fall < 0) for (let i = 0; i < 3; i++) D.spr('bomb', tx + 2 + i * 12, base - 12);
+    D.rect(tx - 6, base, tw + 12, 3, '9');
+  },
+  // GAME OVER, the punch line: the plunger goes all the way down — KA-BOOM! — the tower drops into a cloud of dust and Hanna
+  // is blown out of the top window; she comes down head first into the rubble, boots kicking, and her hardhat lands on a
+  // boot. Mr. Krush dances in a shower of banknotes. Then GAME OVER as the dust settles
   drawOver() {
-    const S = this.S, t = S.t, Cd = window.BBCard;
+    const S = this.S, t = S.t, Cd = window.BBCard, BOOM = 8, LAND = 70;
     D.rect(0, 0, SW, SH, '0');
-    // dust settling over a heap of rubble, the hardhat rolling to a stop on top
-    const settle = Cd.out(Cd.k(t, 0, 120));
-    for (let i = 0; i < 40; i++) { const x = (i * 53) % 240, y = 210 + ((i * 17) % 40); D.rect(x, y, 10 + i % 7, 6 + i % 5, i % 3 ? '9' : '8'); }
-    D.rect(0, 250, SW, 70, '9'); for (let x = 0; x < SW; x += 6) D.rect(x, 250 - ((x * 7) % 11), 6, 12, x % 12 ? '8' : '9');
-    const hx = 40 + Math.round(80 * settle), hy = 236 - Math.abs(Math.sin(t / 8)) * 10 * (1 - settle);
-    D.spr('hat', hx - 5, Math.round(hy), {});
-    { D.g.globalAlpha = 0.5 * (1 - settle); for (let i = 0; i < 12; i++) BBCardSafe('disc', (i * 41) % 240, 200 + (i % 4) * 12 - t * 0.2, 14, '8'); D.g.globalAlpha = 1; }
-    if (t > 40) Cd.big('GAME OVER', 120, 110, { s: 3, fill: ['8', '9'], ol: '1', sh: '0', a: 'c' });
-    if (t > 90) D.text('THE DUST SETTLES...', 120, 150, '8', { a: 'c' });
+    for (let y = 0; y < SH; y += 6) for (let x = (y * 3) % 10; x < SW; x += 10) D.px(x, y, '1');
+    const shake = t >= BOOM && t < BOOM + 20 ? ((t & 1) ? 3 : -3) * (1 - (t - BOOM) / 20) : 0, g = D.g;
+    g.save(); g.translate(Math.round(shake), 0);
+    if (t >= BOOM && t < BOOM + 2) { g.globalAlpha = 0.55; D.rect(0, 0, SW, SH, 'l'); g.globalAlpha = 1; }
+    // the detonator, handle down; Krush jumping for joy in a rain of cash
+    const bx = 70, by = 216, hy = by - 4 - Math.round(Cd.out(Cd.k(t, 0, BOOM)) * 0) - (t < BOOM ? Math.round((1 - t / BOOM) * 6) : 0);
+    D.rect(bx - 30, by, 60, 36, '1'); D.rect(bx - 28, by + 2, 56, 32, 'q'); D.rect(bx - 28, by + 2, 56, 3, 'p'); D.text('TNT', bx, by + 14, 'l', { a: 'c', sh: false });
+    D.rect(bx - 3, hy, 6, by - hy, '8'); D.rect(bx - 26, hy - 8, 52, 10, '1'); D.rect(bx - 25, hy - 7, 50, 8, 'e'); D.rect(bx - 25, hy - 7, 50, 2, 'd');
+    const jump = t > BOOM + 10 ? Math.abs(Math.sin((t - BOOM) / 7)) * 12 : 0;
+    D.spr('kr_mini', 6, Math.round(by - 20 - jump), { s: 2 });
+    if (t > BOOM + 10) { for (let i = 0; i < 10; i++) { const q = (t - BOOM - 10 + i * 17) % 90, x = 4 + (i * 23) % 70 + Math.sin((t + i * 30) / 9) * 6, y = 120 + q * 1.2; D.spr('cash', Math.round(x), Math.round(y), { flip: ((t >> 3) + i) & 1 }); } if (t > BOOM + 44 && (t >> 4) & 1) D.text('KA-CHING!', 40, 176, 'm', { a: 'c' }); }
+    for (let x = bx + 30; x < 198; x += 2) D.px(x, by + 30 + Math.round(Math.sin(x / 9) * 2), t >= BOOM ? '9' : 'n');
+    // the tower drops; dust billows out from its foot
+    this.doomTower(t, 0, t >= BOOM ? t - BOOM : -1);
+    if (t >= BOOM) {
+      const k = Math.min(1, (t - BOOM) / 60), fade = Math.max(0, 1 - (t - BOOM - 60) / 120);
+      if (fade > 0) for (let i = 0; i < 14; i++) { const a = i * 0.45 - 0.2, r = 10 + k * (30 + (i % 4) * 10); BBCardSafe('disc', 218 + Math.cos(a + Math.PI) * r * 0.9, 236 - Math.abs(Math.sin(a)) * r * 1.3, 8 + k * 10 * fade, i % 3 ? '8' : '9'); }
+      if (t < BOOM + 40) Cd.big('KA-BOOM!', 120, 160 - Math.round(Cd.out(Cd.k(t, BOOM, BOOM + 10)) * 10), { s: t < BOOM + 6 ? 3 : 2, fill: ['l', 'm', 'n'], ol: '1', sh: 'q', a: 'c' });
+    }
+    // the rubble heap at the foot of where the tower stood
+    if (t >= BOOM + 30) { const hk = Cd.out(Cd.k(t, BOOM + 30, BOOM + 60)); for (let i = 0; i < 9; i++) { const x = 186 + i * 7, h = Math.round((18 - Math.abs(i - 4) * 4) * hk); D.rect(x, 244 - h, 8, h, i % 2 ? '8' : '9'); D.px(x + 2, 244 - h + 2, '7'); } }
+    // Hanna: blown out of the window, up, over, and head first into the heap — only her boots stick out, kicking
+    if (t >= BOOM) {
+      const k = Math.min(1, (t - BOOM) / (LAND - BOOM)), x = 212 - 10 * k, y = 78 + 150 * k - Math.sin(k * Math.PI) * 110;
+      if (k < 1) D.spr('h_hurt', Math.round(x), Math.round(y), { rot: (t - BOOM) * 0.35 });
+      else {
+        const kick = (t >> 3) & 1, lx = 210;
+        D.rect(lx, 222 - kick * 2, 4, 10, 'r'); D.rect(lx + 6, 220 + kick * 2, 4, 12, 'r'); D.rect(lx - 1, 220 - kick * 2, 6, 4, '9'); D.rect(lx + 5, 218 + kick * 2, 6, 4, '9');
+        const hk = Cd.k(t, LAND + 20, LAND + 60), hx = lx - 20 + hk * 18, hy2 = 120 + hk * 92 + Math.sin(hk * 12) * 3;
+        if (t > LAND + 20) D.spr('hat', Math.round(hx), Math.round(Math.min(hy2, 212 - kick * 2)), { rot: hk < 1 ? Math.sin(t / 5) * 0.6 : 0 });
+        if (t > LAND + 60 && t < LAND + 80) D.text('CLONK!', lx + 4, 196, '7', { a: 'c' });
+        if (t < LAND + 16) D.text('THUD!', lx + 6, 200, '7', { a: 'c' });
+      }
+    }
+    g.restore();
+    if (t > 140) Cd.big('GAME OVER', 120, 60, { s: 3, fill: ['8', '9'], ol: '1', sh: '0', a: 'c' });
+    if (t > 170) D.text('THE DUST SETTLES...', 120, 96, '8', { a: 'c' });
   },
   drawTheEnd() {
     const S = this.S, t = S.t, Cd = window.BBCard;
