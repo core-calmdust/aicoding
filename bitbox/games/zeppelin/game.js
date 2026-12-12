@@ -13,6 +13,7 @@ const RECKEY = 'zeppelin';
 
 /* ---------------- tuning ---------------- */
 const SCROLL = 0.5;
+const LIVES_MAX = 5;   // extends stop at five ships (こあ 2026-12-12「5機になったらそれ以上増えない」)
 // the stage and its tune keep one clock (こあ 2026-12-12「曲の切れ目でちょうど良いタイミングでボスが出るように」): the stage tune
 // starts when the camera stands at MUS_CAM, one tick of it to every frame (half a pixel of scroll), so a stage of
 // def.bars bars of its tune brings the boss in on that bar line — and a new ship after a miss picks the tune up where the
@@ -194,7 +195,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 50000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 100000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0 };
     this.loadStage(true); this.S.mode = 'opening'; this.S.t = 0;
     Chip.stop(); Chip.play('story');
   },
@@ -227,7 +228,7 @@ const G = {
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += 100000; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife) { S.nextLife += 200000; if (S.lives >= LIVES_MAX) return; S.lives++   /* こあ 12-12「残機増える量が多すぎる。倍のスコアで」 */; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
   },
 
   /* ================= step ================= */
@@ -735,7 +736,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 50000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.crew = CREW_START; S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 100000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.crew = CREW_START; S.mode = 'ready'; S.t = 0; return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
