@@ -2,7 +2,9 @@
 """BITBOX — writes bitbox/logo.svg (original design). An isometric cube in the three BITBOX colours (faces apart by a
 hairline, a light "bit" on the top) and the wordmark BITBOX in geometric letters drawn here as paths (no font): chrome
 gold with a magenta-to-violet extrusion, a pink square "bit" inside the O. こあ 2026-12-11「BitBoxの表示をもっとロゴっぽく」,
-2026-12-12「ロゴ自体ももっと洗練したデザインに」. Usage: python3 tools/bitbox-logo.py"""
+2026-12-12「ロゴ自体ももっと洗練したデザインに」. Usage: python3 tools/bitbox-logo.py
+Also writes the top-page icons from the same drawing (こあ 2026-12-12「BITBOXのアイコンをロゴに（CONSOLE版も）」):
+images/icons/bitbox.svg (the cube over the wordmark) and images/icons/retro.svg (a ROM cartridge with the logo as its label)."""
 import os
 H, S = 60, 13          # cap height, stroke
 def rr(x, y, w, h, r):  # r: (tl, tr, br, bl)
@@ -71,6 +73,49 @@ def svg():
     bx = ox + ow / 2; byc = 2 + H / 2
     body += f'<rect x="{bx - 6}" y="{byc - 6}" width="12" height="12" rx="1.5" fill="#ff3d6e"/>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {Ht}" width="{W:.0f}" height="{Ht}">{defs}{body}</svg>', W, Ht
-s, W, Ht = svg()
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'bitbox', 'logo.svg'), 'w').write(s)
-print(round(W), Ht)
+GRADS = ('<linearGradient id="{p}ct" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#ffc21f"/></linearGradient>'
+         '<linearGradient id="{p}cl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5c86"/><stop offset="1" stop-color="#e0245a"/></linearGradient>'
+         '<linearGradient id="{p}cr" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd2ff"/><stop offset="1" stop-color="#1596d6"/></linearGradient>'
+         '<linearGradient id="{p}wf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff4cf"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9a1f"/></linearGradient>'
+         '<linearGradient id="{p}ws" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff3d6e"/><stop offset="1" stop-color="#7a3cff"/></linearGradient>')
+def mark(p, cx, cy, r):
+    """the logo's cube, with gradient ids prefixed by p"""
+    return cube(cx, cy, r).replace('url(#c', f'url(#{p}c')
+def wordmark(p, x, y, w):
+    """the logo's BITBOX wordmark (extrusion + chrome face + the pink bit in the O), w wide, top-left at x, y"""
+    paths, wend, (ox, ow) = word(0); d = "".join(paths); k = w / wend
+    return (f'<g transform="translate({x:.2f} {y:.2f}) scale({k:.4f})"><path d="{d}" fill="url(#{p}ws)" transform="translate(0 5)"/>'
+            f'<path d="{d}" fill="url(#{p}wf)"/><rect x="{ox + ow / 2 - 6}" y="{H / 2 - 6}" width="12" height="12" rx="1.5" fill="#ff3d6e"/></g>'), H * k
+def icon(p, bg0, bg1, inner):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96"><defs>{GRADS.format(p=p)}'
+            f'<radialGradient id="{p}bg" cx=".5" cy=".36" r=".78"><stop offset="0" stop-color="{bg0}"/><stop offset="1" stop-color="{bg1}"/></radialGradient></defs>'
+            f'<rect width="96" height="96" rx="20" fill="url(#{p}bg)"/>{inner}'
+            '<rect x=".75" y=".75" width="94.5" height="94.5" rx="19.25" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5"/></svg>')
+def icon_arcade():
+    """images/icons/bitbox.svg — the logo stacked: the cube big over the BITBOX wordmark (BITBOX ARCADE)"""
+    # kept clear of the top page's corner badges (BETA / gamepad top, phone bottom right): the wordmark sits above them
+    p = 'bba-'; wm, wh = wordmark(p, 13, 63, 70)
+    glow = (f'<radialGradient id="{p}gl"><stop offset="0" stop-color="#ff5cb8" stop-opacity=".45"/><stop offset="1" stop-color="#ff5cb8" stop-opacity="0"/></radialGradient>'
+            f'<circle cx="48" cy="34" r="33" fill="url(#{p}gl)"/>')
+    return icon(p, '#5c2ab8', '#250d52', glow + mark(p, 48, 34, 25) + wm)
+def icon_console():
+    """images/icons/retro.svg — a ROM cartridge whose label is the BITBOX logo (BITBOX CONSOLE)"""
+    p = 'bbc-'
+    # the shell: chamfered top corners, grip ribs down both sides, the edge connector at the bottom
+    shell = '<path d="M24 9h48l9 9v62a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5V18z" fill="#34405e"/>'
+    shade = '<path d="M24 9h48l9 9v4H15v-4z" fill="#46557a"/><path d="M15 76h66v4a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5z" fill="#28314a"/>'
+    ribs = "".join(f'<rect x="{x}" y="{y}" width="3" height="1.6" rx=".8" fill="#222a40"/>' for y in range(30, 70, 5) for x in (16.5, 76.5))
+    pins = '<path d="M30 85h36v4a2 2 0 0 1-2 2H32a2 2 0 0 1-2-2z" fill="#1d2438"/>' + "".join(f'<rect x="{x}" y="86" width="2" height="4" fill="#c9a43a"/>' for x in range(33, 63, 4))
+    label = ('<rect x="21" y="25" width="54" height="49" rx="4" fill="#0f0a22"/>'
+             '<rect x="21" y="25" width="54" height="49" rx="4" fill="none" stroke="#ffd23f" stroke-width="1.6"/>')
+    body = pins + shell + shade + ribs + label
+    wm, wh = wordmark(p, 25.5, 60, 45)
+    return icon(p, '#12b0a4', '#06574f', body + mark(p, 48, 41, 14.5) + wm)
+def write(rel, text):
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', rel), 'w').write(text)
+if __name__ == '__main__':
+    s, W, Ht = svg()
+    write('bitbox/logo.svg', s)
+    write('images/icons/bitbox.svg', icon_arcade())
+    write('images/icons/retro.svg', icon_console())
+    print(round(W), Ht)
