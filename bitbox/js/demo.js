@@ -47,21 +47,11 @@ function wrap(gm) {
     if (!W.inner) { const o = BB.D.use(ctx); BB.D.clear('0'); BB.D.use(o); return; }
     this.S = W.inner;
     try { draw.call(this, ctx); } finally { this.S = W; }
-    const cw = ctx.canvas.width, ch = ctx.canvas.height, y = W.rec.y != null ? W.rec.y : 40;
-    if ((W.t >> 5) & 1) { const c = label('DEMO PLAY', '0', 2, 'G'); ctx.drawImage(c, Math.round(cw / 2 - c.width / 2), y); }
-    const c = label('PUSH START', (W.t >> 4) & 1 ? 'm' : '7', 1); ctx.drawImage(c, Math.round(cw / 2 - c.width / 2), ch - 26);
+    // DEMONSTRATION / PUSH START over it, in the game's own look (js/demolook.js)
+    const looks = BB.demo.looks || {}, o = BB.D.use(ctx);
+    try { (looks[this.id] || looks._ || nop)(ctx.canvas.width, ctx.canvas.height, W.t); } finally { BB.D.use(o); }
   };
   gm.playing = function () { return this.S && this.S.mode === 'bbdemo' ? false : playing.call(this); };
-}
-
-// the two lines over the demo (as SHADOWPLAY's own demo has them), set in the arcade font once and kept: drawn a dot at
-// a time they cost 0.4 ms a picture, more than the rest of the demo's extra over the title
-const labels = new Map();
-function label(str, c, s, sh) {
-  const k = str + c + s; let cv = labels.get(k); if (cv) return cv;
-  cv = document.createElement('canvas'); cv.width = BB.D.tw(str, s) + s; cv.height = 8 * s;
-  const o = BB.D.use(cv.getContext('2d')); BB.D.text(str, 0, 0, c, { s, sh: sh || '0' }); BB.D.use(o);
-  labels.set(k, cv); return cv;
 }
 
 /* ---------------- the sealed run ---------------- */
