@@ -107,11 +107,13 @@ const('CHR_BLANK', alloc(bytes(1024)))
 import card
 CARDS = {(cd.stage, cd.ja, cd.rnd): cd for cd in card.build_all()}
 CARD_SPR = [alloc(b) for b in card.sprite_banks()]
+TSPR_DATA, TSPR = title.sprite_bank(); TSPR_BANK = alloc(TSPR_DATA)      # the title logo's sprites (both languages)
 PICS = []          # (name, Screen or card)
 for ja in (1, 0):
     for sc in story.STORY:
         PICS.append(('ST_%s_%s' % (sc.upper(), 'JA' if ja else 'EN'), story.story_screen(sc, ja, opening=sc in ('bite', 'king', 'deal', 'sign'))))
-    PICS.append(('TITLE_%s' % ('JA' if ja else 'EN'), title.title_screen(ja)))
+    ts = title.title_screen(ja); ts.sprites = TSPR[ja]; ts.spr_bank = TSPR_BANK
+    PICS.append(('TITLE_%s' % ('JA' if ja else 'EN'), ts))
     for st in range(5): PICS.append(('INTRO%d_%s' % (st, 'JA' if ja else 'EN'), CARDS[(st, ja, False)]))
     PICS.append(('INTROR_%s' % ('JA' if ja else 'EN'), CARDS[(0, ja, True)]))
 PICS.append(('THEEND', title.end_screen()))

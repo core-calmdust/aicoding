@@ -360,8 +360,8 @@ function wreckArt() {
   });
 }
 function wreckMark(cam, f) {
-  const sx = at(89, 0.45, 250, cam); if (sx == null) return;
-  const sy = 50 + (cam - 89) * 0.014 + Math.sin(f / 80) * 1.5, c = wreckArt();
+  const sx = at(93, 0.45, 250, cam); if (sx == null) return;
+  const sy = 50 + (cam - 93) * 0.014 + Math.sin(f / 80) * 1.5, c = wreckArt();
   D.g.drawImage(c, sx, Math.round(sy));
   // smoke still curling up from the break
   for (let j = 0; j < 9; j++) { const a = (f * 0.25 + j * 11) % 99; puff(sx + 112 - a * 0.35 + Math.sin(a / 8 + j) * 2, sy + WRECK.cyAt(112) - WRECK.hhAt(112) - a * 0.55, 2 + a / 16, 'v', 'u', a < 40 ? 0 : (a - 40) / 59); }
@@ -389,7 +389,7 @@ function isleArt() {
   });
 }
 function isleMark(cam, f) {
-  const sx = at(845, 0.55, 150, cam); if (sx == null) return;
+  const sx = at(884, 0.55, 150, cam); if (sx == null) return;
   const sy = 44 + Math.round(Math.sin(f / 110) * 2), top = sy + 34;
   // the waterfall off the left rim, down into the cloud sea (behind the island)
   for (let y = top + 2; y < PH - 36; y++) {
@@ -419,7 +419,7 @@ function mastArt() {
   });
 }
 function mastMark(cam, f) {
-  const sx = at(1452, 0.8, 110, cam); if (sx == null) return;
+  const sx = at(1548, 0.8, 110, cam); if (sx == null) return;
   const sy = PH - 132;
   D.g.drawImage(mastArt(), sx, sy);
   if ((f >> 4) & 1) { D.px(sx + 40, sy + 3, 'p'); D.px(sx + 39, sy + 3, 'q'); D.px(sx + 41, sy + 3, 'q'); }
