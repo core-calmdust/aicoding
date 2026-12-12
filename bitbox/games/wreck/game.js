@@ -39,7 +39,7 @@ const STORY_END = [
 const G = {
   id: 'wreck', name: 'DEMOLITION DROP', screen: 'tate', w: SW, h: SH, color: '#ffd23f',
   music: window.WreckMusic,
-  get cab() { return window.DEMO_CAB || null; },
+  get cab() { return window.WRECK_CAB || null; },
   resumeSong(S) { return S.boss ? (this.def().boss === 'krusher' ? 'final' : 'boss') : this.def().music; },
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + ' ' + this.flLabel(Ph.floorOf(S.P ? S.P.y - 1 : 0)) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   padLabels: { a: 'ddJump', b: 'ddHammer' },

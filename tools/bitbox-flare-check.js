@@ -52,6 +52,8 @@ function explore(L, seeds) {
   const plans = [];
   for (const d of [-1, 0, 1]) for (const hold of [0, 6, 14, 40]) plans.push((f, P) => ({ l: d < 0, r: d > 0, d: false, jp: f === 0, jh: f < hold }));
   for (const d of [-1, 1]) for (const hold of [14, 40]) plans.push((f, P) => { const dd = P.vy < 0 ? d : -d; return { l: dd < 0, r: dd > 0, d: false, jp: f === 0, jh: f < hold }; });
+  // in water: stroke up every few frames, steering (out over a bank, or along the pool)
+  if (L.g.includes(T.WATER)) for (const d of [-1, 0, 1]) for (const k of [8, 14]) plans.push((f, P) => ({ l: d < 0, r: d > 0, d: false, jp: (P.wet || f === 0) && f % k === 0, jh: true }));
   // walk off an edge: walk one way, then steer
   const walkOff = [];
   for (const d of [-1, 1]) for (const air of [-1, 0, 1, 2]) walkOff.push((f, P) => { const g = P.gnd; const dd = g ? d : air === 2 ? 0 : air; return { l: dd < 0, r: dd > 0, d: !g && air === 2, jp: false, jh: false }; });
@@ -87,7 +89,7 @@ function finish(def, L, A, B, where) {
   const can = new Set(goals), q = goals.slice();
   while (q.length) { const k = q.pop(); for (const p of back.get(k) || []) if (!can.has(p)) { can.add(p); q.push(p); } }
   const traps = [...nodes.keys()].filter(k => !can.has(k));
-  if (traps.length) { bad++; const ys = [...new Set(traps.map(k => Math.round(nodes.get(k).y / TS)))].sort((a, b) => a - b); console.log(`${def.name}: ${traps.length} places can't get to the beacon, rows ${ys.join(' ')} e.g. ${traps.slice(0, 4).join(' ')}`); }
+  if (traps.length) { bad++; const ys = [...new Set(traps.map(k => Math.round(nodes.get(k).y / TS)))].sort((a, b) => a - b); console.log(`${def.name}: ${traps.length} places can't get to the beacon, rows ${ys.map(r => r + "(" + where(r) + ")").join(" ")} e.g. ${traps.slice(0, 4).join(" ")}`); }
   // 3. pick-ups: some place on a good path passes close to each (sampled along the jumps from good places)
   const picks = L.things.filter(t => ['gem', 'biggem', 'heart', 'pouch'].includes(t.k));
   const got = new Set();

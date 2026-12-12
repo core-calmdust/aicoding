@@ -191,6 +191,31 @@ const looks = {
         for (let xx = -H; xx < W; xx += 8) for (let k = 0; k < 3; k++) for (let yy = 1; yy < H - 1; yy++) { const px = xx + k + yy; if (px > 0 && px < 6 || px > W - 7 && px < W - 1) D.px(px, yy, '0'); }
       }), bx, py - 3);
       K.big(PUSH, w / 2, py, Object.assign({ a: 'c' }, ps));
+      }
+    },
+
+  // DEMOLITION DROP — a yellow-and-black hazard barrier board standing at the foot of the screen (the camera keeps Hanna
+  // near the top, so the play stays clear), ink letters, a warning lamp blinking on each post; PUSH START on the red
+  // plate of a TNT plunger box under it
+  wreck(w, h, t) {
+    const st = { s: 2, fill: ['1'] }, tw = K.w(WORD, st), bw = tw + 20, bh = 28, x = (w - bw) >> 1, y = h - 76;
+    put(bake('wreck-sign', bw, bh + 8, (W) => {
+      R(0, 0, W, bh, '1'); R(1, 1, W - 2, bh - 2, 'm');
+      for (const yy of [1, bh - 5]) for (let xx = -4; xx < W; xx += 8) for (let k = 0; k < 4; k++) R(Math.max(1, xx + k), yy + k, 4, 1, '1');
+      R(1, 5, W - 2, 1, '1'); R(1, bh - 6, W - 2, 1, '1');
+      for (const px of [10, W - 13]) { R(px, bh, 3, 8, '1'); R(px + 1, bh, 1, 8, '8'); }
+    }), x, y);
+    const on = (t >> 3) & 1;
+    for (const [lx, lit] of [[x + 10, on], [x + bw - 13, !on]]) { R(lx - 1, y - 6, 5, 6, '1'); R(lx, y - 5, 3, 4, lit ? 'l' : 'e'); if (lit) D.px(lx + 1, y - 5, 'D'); }
+    K.big(WORD, x + bw / 2, y + 9, Object.assign({ a: 'c' }, st));
+    if (blink(t)) {
+      const ps = { s: 1, fill: ['D'] }, pw = K.w(PUSH, ps), px = (w - pw) / 2, py = h - 26;
+      put(bake('wreck-plunger', pw + 34, 16, (W, H) => {
+        R(0, 3, W, H - 3, '1'); R(1, 4, W - 2, H - 5, 'p'); R(1, 4, W - 2, 1, 'q');
+        // the plunger: a T handle on a box at the left end
+        R(4, 0, 12, 3, '1'); R(5, 1, 10, 1, '8'); R(9, 3, 2, 3, '8'); R(3, 6, 14, 8, '1'); R(4, 7, 12, 6, 'E');
+      }), px - 24, py - 5);
+      K.big(PUSH, w / 2 + 6, py, Object.assign({ a: 'c' }, ps));
     }
   },
 };

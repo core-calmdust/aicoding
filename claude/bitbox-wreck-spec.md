@@ -82,6 +82,21 @@ BITBOX ARCADE の1本。縦画面（240×320）。共通の決まり（画面・
 - ステージカード：青焼きの図面が広がり、ビルの断面に赤い×、クレーンの鎖で下りてくる黄黒の警告板に STAGE と名前、エレベーターの階数表示が数え下がる。
 - クリア：図面に赤い「ESCAPED」の判子、集計。CONTINUE：起爆装置（T 字のプランジャー）が少しずつ押し込まれるカウントダウン。GAME OVER：瓦礫に転がるヘルメットと土煙。THE END：夜明けの街並みと、助けた住人たち。
 
+### 筐体（cab/）
+
+- 縦画面の筐体（画面 3:4 縦・左右のカードは他作と同じ 1:4）。本体色は打ちっぱなしコンクリートのグレー、トリムとボールはハザードの黄（cabinet3d.js THEMES.wreck）。
+- 印刷物：cab/art.js（WRECK_ART、SVG のイラスト。ハンナの POUND と立ち姿、ミスター・クラッシュ、手下5種、住人とネコ、THE BULL、THE KRUSHER、木箱・お金・ヘルメット・爆弾・ジャッキ・MEGA 缶・瓦礫）、cab/cabinet.js（WRECK_CAB）。レバーとボタンの絵はぺったんたん！の art.js（MOCHI_ART）を使う。
+- マーキー：夜の街、左に上から崩れるビルと床を踏み抜くハンナ、中央にロゴ、右にクラッシュと住人。上下にハザードの縞。
+- 左カード（あそびかた）：POUND・連続・住人と崩落の3手順、操作、床の種類、アイテム。右カード（キャラクター）：クラッシュ、クラッシュ組、住人、得点表、ボス2体。言語で文が長いときは段落の字を少しずつ小さくして収める（fitted）。
+- 側面：縦長（実寸 440×1600 前後）。夜空に立つ1本のビルの断面、上が土煙で吹き飛び、上の方でハンナが床を踏み抜き、下の瓦礫からドリル車。題名は BBArt.fit で見える範囲に。
+- ロゴ（logo）：黄色の DEMOLITION、ひびの入った赤い DROP、下向きの矢印。筐体の前面にも使われる。
+- 字：DD Dela／DD Round（`python3 tools/bitbox-cabfont.py <Dela Gothic One> <M PLUS Rounded 1c ExtraBold> wreck`、文を変えたら作り直す）。確認ページ cab/_cab.html?l=ja（&v=other でマーキー・側面・パネル）。
+
+### デモプレー
+
+- 筐体の画面のデモ（js/demo.js）：games/wreck/demo.js の録画（`node tools/bitbox-demo-rec.js wreck`、CFG.wreck は POUND で深く降りるほど良い）。1面を約8秒で屋上から出口まで降りきる。面・物理・敵を変えたら `--check`、ずれたら録り直す。
+- 文字（js/demolook.js looks.wreck）：画面の下に立つ黄黒の工事用バリケード板に DEMONSTRATION（カメラがハンナを上寄りに映すので、下に置いて遊びの邪魔をしない）、柱の警告灯が交互に点滅、PUSH START は起爆装置の赤い板。
+
 ## 9. 曲（music.js、すべて新曲）
 
 - title／start／st1〜st5／boss／final／story／clear／miss／over／entry／allclear。80 年代後半のアーケードの、前のめりで明るいアクション曲。`node tools/bitbox-music-check.js wreck` で長さがそろうこと。
