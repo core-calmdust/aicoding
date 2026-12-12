@@ -1,6 +1,6 @@
 /* HOOK & LADDER — music and sound effects (BITBOX chip: 2A03 + VRC6).
-   Scored like a film (2026-12-12 rewrite, see the note above the songs): P1 horn / trumpet tune · P2 string ostinato ·
-   T bass · N/D orchestral percussion · V1 second horn (harmC) · V2 sustained high strings · S low brass.
+   Scored like a film, driven by rhythm (see the note above the songs): P1 horn / trumpet motifs · P2 string ostinato ·
+   T bass · N/D orchestral percussion · V1 second horn in open fifths (harmO) · V2 sustained high strings · S low brass.
    Every song's channels must add up to the same length (tools/bitbox-music-check.js hook checks it). */
 (function () {
 'use strict';
@@ -62,6 +62,7 @@ ins('vpluck', { vol: [11, 9, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0], duty: [3] });
 // string spiccato / pizzicato / legato, VRC6 horn and sustained strings, a short VRC6 spiccato, saw low brass
 ins('horn', Object.assign(sus([5, 8, 10, 11, 12, 12, 12, 11, 11, 11, 11, 10, 10, 10, 10, 10, 9], [6, 4, 3, 2, 1, 0]), { duty: [2] }));
 ins('tpt', Object.assign(sus([10, 13, 14, 13, 12, 12, 12, 11, 11, 11, 11, 10, 10, 10, 10, 10, 9], [6, 4, 2, 1, 0]), { duty: [1, 1, 2, 2, 1], dutyLoop: 4 }));
+ins('tptS', { vol: [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], duty: [1, 1, 2] });   // marcato trumpet (staccato quarters)
 ins('mute', Object.assign(sus([11, 12, 11, 10, 9, 9, 8, 8, 8, 7], [4, 2, 1, 0]), { duty: [0, 1, 0], dutyLoop: 2 }));
 ins('str', { vol: [10, 8, 7, 6, 5, 4, 3, 2, 1, 0], duty: [1] });
 ins('pizz', { vol: [12, 9, 6, 4, 3, 2, 1, 0], duty: [2, 1] });
@@ -283,35 +284,31 @@ function bassline(chart, pats, base) {
 
 
 /* =====================================================================================================
-   The score of HOOK & LADDER (2026-12-12 rewrite, こあ2「映画のテーマ曲みたいに、方向性をガラッと変えて」「ジングルも
-   ゲームっぽくなく映画っぽく」). Written like a film score, not a game loop:
-   - the tune is a horn / trumpet line in long notes with wide, heroic leaps (the main theme climbs D–A–D–A),
-   - a second horn sings close harmony under it (harmC: the nearest chord tone a third or more below),
-   - strings drive the scene with repeated-note ostinatos (no fast chord arpeggios, no hi-hat backbeat),
-   - low brass (the saw) and the bass hold long notes, the high strings (VRC6) hold a sustained pad,
-   - percussion is orchestral: timpani / taiko, a heavy bass drum, snare rolls, cymbal swells and crashes,
-   - the harmony leans on film cadences: bVI–bVII–I, the Phrygian bII, chromatic-mediant turns.
-   The main theme ("Ladder 9") returns in the stage-start sting, STAGE 5's bridge, the final stage in minor,
-   the floor-clear and all-clear fanfares and the ending.
+   The score of HOOK & LADDER. A film score driven by rhythm, not by tunes (こあ2 2026-12-12:「映画のテーマ曲みたいに」
+   「メロディアスだけどメロメロしてない曲調」「メロディというよりリズムの映画的な曲」「どの曲もバリエーションを意識して」):
+   - every cue is built on its own rhythmic cell, and no two cues share one: the title's dotted taiko march, STAGE 1's
+     3-3-3-3-4 accents, STAGE 2's shuffle, STAGE 3's 12/8 lilt, STAGE 4's 3-3-2-3-3-2 pulse, STAGE 5's tom drive and
+     8th-note low brass, the boss's 3-3-2 hammer over taiko 16ths, the final's gallop, the parade snare of TRAINING,
+     the clock of the story, the brushed two-beat of the name entry;
+   - the brass plays short motifs locked to that rhythm, not long singing lines, with no vibrato;
+   - the second horn doubles in open fifths and octaves (harmO), never in sweet parallel thirds;
+   - strings, low brass and bass play the rhythm; the high strings hold a bare fifth;
+   - percussion is orchestral (taiko / timpani, heavy bass drum, snare rolls, toms, cymbal swells).
+   The main theme ("Ladder 9", a dotted call D–A) returns in the dispatch sting, STAGE 5, the final (in minor), the
+   floor-clear and all-clear cues and the ending.
    ===================================================================================================== */
-const D_MAJ = [2, 4, 6, 7, 9, 11, 1], G_MAJ = [7, 9, 11, 0, 2, 4, 6], BB_MAJ = [10, 0, 2, 3, 5, 7, 9];
-const E_MIN = [4, 6, 7, 9, 11, 0, 2], D_MIN = [2, 4, 5, 7, 9, 10, 0], G_MIN = [7, 9, 10, 0, 2, 3, 5];
-const FS_MIN = [6, 8, 9, 11, 1, 2, 4], B_MIN = [11, 1, 2, 4, 6, 7, 9], C_MIN = [0, 2, 3, 5, 7, 8, 10];
 const NOTE_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
-// harmC(): a second voice under a written tune — for each note, the nearest tone of the chord sounding there that lies
-// at least a minor third below (passing notes that are not in the chord take the scale tone a third below instead)
-function harmC(src, chart, scale, minGap) {
-  const TL = timeline(chart), gap = minGap || 3; let o = 4, s = 0, out = '';
-  const inScale = p => scale.includes(((p % 12) + 12) % 12);
+// harmO(): a second brass voice in open intervals — for each note of a written tune, the fifth, fourth or octave below
+// that belongs to the chord sounding there (the octave when neither does)
+function harmO(src, chart) {
+  const TL = timeline(chart); let o = 4, s = 0, out = '';
   for (const tok of src.trim().split(/\s+/)) {
     let m;
     if ((m = /^o(\d)$/.exec(tok))) { o = +m[1]; continue; }
     if ((m = /^([a-g])([+\-]?)(\d+)(\.*)$/.exec(tok))) {
       const p = 12 * (o + 1) + NOTE_PC[m[1]] + (m[2] === '+' ? 1 : m[2] === '-' ? -1 : 0), steps = 16 / +m[3] * (m[4] ? 1.5 : 1);
-      const ch = TL[Math.min(TL.length - 1, Math.round(s))], tones = ch.iv.map(i => (ch.pc + i) % 12);
-      let q = p - gap;
-      if (tones.includes(((p % 12) + 12) % 12)) { while (!tones.includes(((q % 12) + 12) % 12)) q--; }
-      else { q = p; let k = 0; while (k < 2) { q--; if (inScale(q)) k++; } }
+      const ch = TL[Math.min(TL.length - 1, Math.floor(s + 1e-6))], tones = ch.iv.map(i => (ch.pc + i) % 12);
+      const q = [p - 7, p - 5, p - 12].find(x => tones.includes(((x % 12) + 12) % 12)) || p - 12;
       out += ` =${q} ${m[3]}${m[4]}`; s += steps; continue;
     }
     if ((m = /^[r^](\d+)(\.*)$/.exec(tok))) { s += 16 / +m[1] * (m[2] ? 1.5 : 1); out += ' ' + tok; continue; }
@@ -319,292 +316,331 @@ function harmC(src, chart, scale, minGap) {
   }
   return out;
 }
+// gen12(): like gen(), in 12/8 — 12 triplet-8th steps a bar (the song's t16 must be a multiple of 3)
+const LEN12 = { 1: '12', 2: '6', 3: '4', 4: '3', 6: '2', 12: '1' };
+function len12(n) { const out = []; let first = true; while (n > 0) { let k = 12; while (!LEN12[k] || k > n) k--; out.push((first ? '' : '^') + LEN12[k]); first = false; n -= k; } return out.join(' '); }
+function gen12(chart, pats, base) {
+  const B = bars(chart); let out = '';
+  B.forEach((cs, bi) => {
+    const pat = (Array.isArray(pats) ? pats[bi % pats.length] : pats).replace(/\s/g, '');
+    if (pat.length !== 12) throw new Error('12/8 pattern needs 12 steps: ' + pat);
+    let i = 0;
+    while (i < 12) {
+      const c = pat[i]; let n = 1; while (i + n < 12 && pat[i + n] === '-') n++;
+      if (c === '.' || c === '-') { let m = 1; while (i + m < 12 && pat[i + m] === '.') m++; out += ` r${len12(m)}`; i += m; continue; }
+      const ch = cs[Math.min(cs.length - 1, Math.floor(i * cs.length / 12))];
+      const root = base + ((ch.pc - base % 12 + 24) % 12);
+      out += ` =${root + { 1: 0, 3: ch.iv[1], 5: ch.iv[2], 8: 12 }[c]} ${len12(n)}`; i += n;
+    }
+  });
+  return out;
+}
 const dsec = (n, bar, fill) => `[${bar}]${n - 1} ${fill} |`;
 const ROLL = 'S16 S16 S16 S16 S16 S16 S16 S16', ROLL4 = 'S16 S16 S16 S16';
 
-/* MAIN TITLE — "Ladder 9" (D major, 112 bpm). Timpani and a string ostinato on a D pedal, the horns' call — D, the
-   A below, D, the A above — then the film cadence Bb–C–D that lands on the bright F#. The B strain climbs over
-   Bm–G–D–A to the top F#. intro 4 · A 8 · B 8 → A */
+/* MAIN TITLE — "Ladder 9" (D major, 112 bpm). Cell: the dotted taiko march (DUM-da DUM DUM DUM-da DUMM). The horns'
+   call answers it in the same rhythm — D, the A above, the A below — over the film cadence Bb–C–D.
+   intro 4 · A 8 · B 8 → A */
 const TT_I = 'D D Bb|C D';
-const TT_A = 'D Bb C D G Bm Em7|A A';
-const TT_B = 'Bm G D A Bm G Bb|C D';
-const ttA = 'o5 d4. o4 a8 o5 d4 a4 | o5 b-2. a8 g8 | o5 g2 e4. d8 | o5 f+1 | o5 g4. d8 g4 b4 | o5 b4. a8 f+2 | o5 g4 e4 a4. o6 c+8 | o5 e2. r8 f+8 |';
-const ttB = 'o5 b2. f+4 | o5 g4. a8 b2 | o6 d4. c+8 o5 a2 | o5 a4. b8 o6 c+4 e4 | o6 f+2. e8 d8 | o6 d4. e8 d4 o5 b4 | o6 d2 e2 | o6 f+1 |';
+const TT_A = 'D Bb C D D Bb C|A A';
+const TT_B = 'G A Bm G G A Bb|C D';
+const ttA = 'o5 d8. d16 a4 r8 o4 a8 o5 d8 e8 | o5 f4 d8. d16 b-4 r4 | o5 g8. g16 e8 g8 o6 c4 r4 | o5 a2 r8 f+8 a8 o6 d8 |' +
+  'o6 d8. d16 o5 a4 r8 a8 g8 f+8 | o5 f4 b-8. b-16 o6 d4 r4 | o6 c8. c16 o5 g8 e8 a4 o6 c+4 | o5 e4 r8 e8 a4 r4 |';
+const ttB = 'o5 b8 r8 b8 r8 o6 d8. d16 o5 b4 | o5 a8 r8 a8 r8 o6 c+8. c+16 e4 | o6 d8. d16 o5 b8 f+8 b4 r4 | o5 g8. a16 b8 o6 d8 g4 r4 |' +
+  'o6 d8 r8 d8 r8 d8. e16 d8 o5 b8 | o6 c+8 r8 c+8 r8 c+8. d16 e4 | o6 d4 r8 d8 e4 r8 e8 | o6 f+4 r8 d8 o5 a4 r4 |';
+const TAIKO = 'T8. T16 T8 T8 T8. T16 T4';
 const title = {
   t16: 8,
-  P1: '@horn v13 ~2,5 r1 r1 r1 r2. o4 a4 | L ' + ttA + ' @tpt v14 ~2,5 ' + ttB,
-  P2: '@str v8 ' + gen(TT_I + ' ' + TT_A, '1.11.11.1.11.11.', 50) + ' v9 ' + gen(TT_B, '8.11.11.8.11.1.1', 50),
-  T: '@tbass ' + bassline(TT_I, '1---------------', 38) + bassline(TT_A, ['1-------1-------', '1-------5-------'], 38) + bassline(TT_B, '1-------5---1---', 38),
-  V1: '@vhorn ' + guide(TT_I + ' ' + TT_A, '1---------------', 62, 8) + ' v10 ' + harmC(ttB, TT_B, D_MAJ),
-  V2: '@vstr v7 ' + gen(TT_I, '5---------------', 50) + ' v8 ' + gen(TT_A, '9---------------', 50) + ' v9 ' + gen(TT_B, '9-------8-------', 50),
-  S: '@sbrass v9 ' + gen(TT_I, ['1-----5-1-------', '1---------------', '1-------1-------', '5---------------'], 38) + ' v10 ' + gen(TT_A, '5-------3-------', 43) + ' v11 ' + gen(TT_B, '1-------5-------', 43),
-  drums: 'T4 r4 T4 r8 T8 | T4 r4 T4 T8 T8 | T4 r4 T4 r8 T8 | T8 T8 T8 T8 ' + ROLL4 + ' Z4 |' +
-    'c+T4 r4 T4 r8 T8 | ' + dsec(7, 'T4 r4 T4 r8 T8', 'T8 T8 T8 T8 ' + ROLL4 + ' S8 S8') +
-    'c+T8 T8 r4 T8 T8 r4 | ' + dsec(7, 'K8 T8 r4 K8 T8 T8 T8', ROLL + ' S8 S8 Z4'),
+  P1: '@horn v13 r1 r1 r1 r1 L ' + ttA + ' @tpt v14 ' + ttB,
+  P2: '@str v8 ' + gen(TT_I + ' ' + TT_A, '1.11.11.1.11.11.', 50) + ' v9 ' + gen(TT_B, '8.11.11.8.11.11.', 50),
+  T: '@tbass ' + bassline(TT_I + ' ' + TT_A + ' ' + TT_B, '1--1----1--1----', 38),
+  V1: '@vhorn v8 ' + gen(TT_I, '5---------------', 50) + ' v10 ' + harmO(ttA + ttB, TT_A + ' ' + TT_B),
+  V2: '@vstr v7 ' + gen(TT_I + ' ' + TT_A + ' ' + TT_B, '5-------8-------', 50),
+  S: '@sbrassS v11 ' + gen(TT_I + ' ' + TT_A + ' ' + TT_B, '1--1----1--1----', 38),
+  drums: `[${TAIKO}]3 T8 T8 T8 T8 ${ROLL4} Z4 |` + 'c+K8. T16 T8 T8 K8. T16 T4 | ' + dsec(7, 'K8. T16 T8 T8 K8. T16 T4', 'T8 T8 T8 T8 ' + ROLL4 + ' S8 S8') +
+    'c+K8. T16 B8 T8 K8. T16 B4 | ' + dsec(7, 'K8. T16 B8 T8 K8. T16 B4', ROLL + ' S8 S8 Z4'),
 };
 
-/* STAGE START — the dispatch: a snare roll swells into the horns' call (D up to A, up to the D above) on a tutti chord */
+/* STAGE START — the dispatch: a snare roll, then the main call in hits (D–A, A–D) and the tutti chord stab */
 const start = {
   t16: 6, loop: false,
-  P1: '@tpt v14 ~2,5 r2. o4 a8 o5 d8 | o5 a2 o6 d4. c+8 | o6 d1',
-  P2: '@str v8 ' + gen('A D D', ['1111111111111111', '8.8.8.8.1.1.1.1.', '1---------------'], 57),
-  T: '@tbass o2 a1 | o3 d2 o2 a4 o3 d4 | o3 d1',
-  V1: '@vhorn v11 r2. o4 f+8 a8 | o5 f+2 a4. a8 | o5 a1',
-  V2: '@vstr v8 o4 c+1 | o4 d1 | o4 d1',
-  S: '@sbrass v11 o3 e1 | o3 f+2 e4 f+4 | o3 f+1',
-  drums: ROLL + ' S16 S16 S16 S16 Z4 | c+T4 r4 T8 T8 T4 | c+T2 r2',
+  P1: '@tpt v14 r2. o4 a8. o5 d16 | o5 a8 r8 a8 r8 o6 d8. c+16 d4 | o6 d8 r8 d8 r8 d4 r4',
+  P2: '@str v8 ' + gen('A D D', ['1111111111111111', '1.1.1.1.8.8.8.8.', '8.8.8.8.1.......'], 57),
+  T: '@tbass o2 a1 | o3 d8 r8 d8 r8 d8. d16 d4 | o3 d8 r8 d8 r8 d4 r4',
+  V1: '@vhorn v11 r2. o4 d8. a16 | o5 d8 r8 d8 r8 a8. f+16 a4 | o5 a8 r8 a8 r8 a4 r4',
+  V2: '@vstr v8 o4 e1 | o4 a1 | o4 a4 r2.',
+  S: '@sbrassS v12 o3 a8 r8 a8 r8 a8 r8 a8 a8 | o3 d8 r8 d8 r8 d8. d16 d4 | o3 d8 r8 d8 r8 d4 r4',
+  drums: ROLL + ' S16 S16 S16 S16 Z4 | c+K8 r8 K8 r8 K8. T16 T4 | c+K8 r8 K8 r8 c+T4 r4',
 };
 
-/* STAGE 1 — "First Alarm" (E minor, 128 bpm). Maple Court: a 3-3-2 string ostinato locked with a second one a 16th
-   behind it, heavy drum and taiko, the horns in long lines; the B strain turns up to C–D and hangs on the B chord.
-   intro 2 · A 8 · B 8 → A */
+/* STAGE 1 — "First Alarm" (E minor, 128 bpm). Cell: straight 16ths accented 3-3-3-3-4 — strings run the 16ths, the
+   low brass, bass and heavy drum hit the accents together, the horns stab the same accents; the B strain lengthens
+   them to dotted 8ths. intro 2 · A 8 · B 8 → A */
 const E1_I = 'Em Em';
 const E1_A = 'Em C D Em Em C D B';
 const E1_B = 'C D Bm Em C D B B';
-const e1A = 'o4 b2. o5 e4 | o5 e2 g2 | o5 f+2. a4 | o5 g4. f+8 e2 | o5 b2. a8 g8 | o5 g2 e4 g4 | o5 a2. f+8 a8 | o5 b2. f+4 |';
-const e1B = 'o5 e4. g8 o6 c2 | o5 a4. b8 o6 d2 | o6 d2 o5 b4 f+4 | o5 g2. b4 | o6 c2. e4 | o6 d4. c8 o5 a2 | o5 b4. o6 c8 d+2 | o5 f+2. r4 |';
+const e1A = 'o5 e16 r8 e16 r8 g16 r8 e16 r8 b4 | o5 e16 r8 e16 r8 g16 r8 e16 r8 o6 c4 | o5 f+16 r8 f+16 r8 a16 r8 f+16 r8 o6 d4 | o5 b8. g8. e8. r8. r4 |' +
+  'o5 b16 r8 b16 r8 a16 r8 g16 r8 e4 | o5 g16 r8 g16 r8 e16 r8 g16 r8 o6 c4 | o5 a16 r8 a16 r8 f+16 r8 a16 r8 o6 d4 | o5 b8. f+8. d+8. f+8. b4 |';
+const e1B = 'o6 c8. c8. o5 g8. e8. g4 | o6 d8. d8. o5 a8. f+8. a4 | o6 d8. d8. o5 b8. f+8. b4 | o5 e8. g8. b8. o6 e8. r4 |' +
+  'o6 e8. e8. c8. o5 g8. o6 c4 | o6 f+8. f+8. d8. o5 a8. o6 d4 | o6 d+8. d+8. o5 b8. f+8. b4 | o5 b16 r8 b16 r8 b16 r8 b16 r8 r4 |';
+const ACC = 'K16 r16 r16 K16 r16 r16 K16 r16 r16 K16 r16 r16 B4', ACC_T = 'K16 T16 T16 K16 T16 T16 K16 T16 T16 K16 T16 T16 B4';
 const st1 = {
   t16: 7,
-  P1: '@horn v13 ~2,5 r1 r1 L ' + e1A + ' @tpt v14 ~2,5 ' + e1B,
-  P2: '@str v9 ' + gen(E1_I + ' ' + E1_A + ' ' + E1_B, '8..1..1.8..1..1.', 52),
-  T: '@tbass q6 ' + bassline(E1_I + ' ' + E1_A + ' ' + E1_B, '1-1-1-1-1-1-1-1-', 40),
-  V1: '@vstac v7 ' + gen(E1_I, '.55.55.5.55.55.5', 52) + ' @vhorn v9 ' + guide(E1_A, '1-------1-------', 59, 9) + ' v10 ' + harmC(e1B, E1_B, E_MIN),
-  V2: '@vstr v7 ' + gen(E1_I + ' ' + E1_A, '5---------------', 52) + ' v8 ' + gen(E1_B, '9-------8-------', 52),
-  S: '@sbrass v9 ' + gen(E1_I, '1---------------', 40) + ' v10 ' + gen(E1_A, '1-------5---1---', 40) + ' v11 ' + gen(E1_B, '1---1---5---1---', 40),
-  drums: 'T8 r8 T8 r8 T8 r8 T8 T8 | T8 r8 T8 r8 ' + ROLL4 + ' Z4 |' +
-    'c+K8 r8 T8 r8 K8 K8 T8 r8 | ' + dsec(7, 'K8 r8 T8 r8 K8 K8 T8 r8', 'K8 T8 T8 T8 ' + ROLL4 + ' S8 S8') +
-    'c+K8 T16 T16 B8 r8 K8 K8 B8 T8 | ' + dsec(7, 'K8 T16 T16 B8 r8 K8 K8 B8 T8', ROLL + ' S8 S8 Z4'),
+  P1: '@tpt v13 r1 r1 L ' + e1A + ' v14 ' + e1B,
+  P2: '@str v8 ' + gen(E1_I + ' ' + E1_A + ' ' + E1_B, '8111111111111111', 52),
+  T: '@tbass q6 ' + bassline(E1_I + ' ' + E1_A + ' ' + E1_B, '1..1..1..1..1---', 40),
+  V1: '@vhorn v8 ' + gen(E1_I, '5..5..5..5..5---', 52) + ' v10 ' + harmO(e1A + e1B, E1_A + ' ' + E1_B),
+  V2: '@vstr v7 ' + gen(E1_I + ' ' + E1_A + ' ' + E1_B, '5---------------', 52),
+  S: '@sbrassS v12 ' + gen(E1_I + ' ' + E1_A + ' ' + E1_B, '1..1..1..1..1---', 40),
+  drums: ACC + ' | K16 r16 r16 K16 r16 r16 K16 r16 r16 K16 r16 r16 Z4 |' +
+    'c+' + ACC + ' | ' + dsec(7, ACC, 'K16 K16 K16 B16 B16 B16 K16 K16 K16 B16 B16 B16 ' + ROLL4) +
+    'c+' + ACC_T + ' | ' + dsec(7, ACC_T, ROLL + ' S8 S8 Z4'),
 };
 
-/* STAGE 2 — "After Hours" (D minor, 128 bpm). The department store after closing: a caper. Pizzicato strings in
-   3-3-2, a muted trumpet with its own echo, rim and taiko; the B strain opens out to Bb–C.
-   intro 2 · A 8 · B 8 → A */
+/* STAGE 2 — "After Hours" (D minor, 112 bpm). The department store after closing, a caper. Cell: the shuffle
+   (dotted 8th + 16th): pizzicato strings and a muted trumpet both lilt in it, brushes of rim over taiko, and the
+   trumpet's own echo down the empty aisles. intro 2 · A 8 · B 8 → A */
 const F2_I = 'Dm Dm';
 const F2_A = 'Dm Dm Bb A Dm Dm Gm A';
 const F2_B = 'Bb C Dm Dm Bb C A A';
-const f2A = 'o5 d4 r8 d8 f4 a4 | o5 a2 r8 g8 f8 e8 | o5 d4 r8 d8 f4 b-4 | o5 a2 e4 c+4 | o5 d4 r8 d8 f4 a4 | o6 d2 c8 o5 b-8 a8 g8 | o5 b-2 g4 d4 | o5 e2. r4 |';
-const f2B = 'o5 f2 b-4 o6 d4 | o6 e2. c4 | o6 d4. c8 o5 a2 | o5 f2. r4 | o5 f4 b-4 o6 d4 f4 | o6 g2. e4 | o6 e2 c+2 | o5 a2. r4 |';
+const f2A = 'o5 d8. f16 a8. f16 d4 r4 | o5 a8. g+16 a8. o6 c16 d4 r4 | o5 d8. f16 b-8. f16 d4 r4 | o5 c+8. e16 a8. e16 c+4 r4 |' +
+  'o5 f8. a16 o6 d8. o5 a16 f4 r4 | o6 d8. c16 o5 a8. g16 f4 r4 | o5 g8. b-16 o6 d8. o5 b-16 g4 r4 | o5 e8. c+16 o4 a8. o5 c+16 e4 r4 |';
+const f2B = 'o5 f4 r8. f16 b-4 r4 | o5 g4 r8. g16 o6 c4 r4 | o5 a4 r8. a16 o6 d4 r4 | o6 d8. c16 o5 a8. f16 d4 r4 |' +
+  'o6 d4 r8. d16 f4 r4 | o6 e4 r8. e16 g4 r4 | o6 c+8. o5 a16 e8. a16 o6 c+4 e4 | o5 a8. e16 c+8. e16 a4 r4 |';
+const SHUF = 'T8. x16 x8. x16 T8. x16 x8. x16';
 const st2 = {
-  t16: 7,
-  P1: '@mute v12 r1 r1 L ' + f2A + ' @tpt v13 ~2,5 ' + f2B,
-  P2: '@pizz v10 ' + gen(F2_I + ' ' + F2_A + ' ' + F2_B, '1..5..8.1..5..3.', 50),
-  T: '@tbass ' + bassline(F2_I + ' ' + F2_A, '1.......5.......', 38) + bassline(F2_B, '1.......5...a...', 38),
+  t16: 8,
+  P1: '@mute v12 r1 r1 L ' + f2A + ' @tpt v12 ' + f2B,
+  P2: '@pizz v10 ' + gen(F2_I + ' ' + F2_A + ' ' + F2_B, '1--51--58--51--3', 50),
+  T: '@tbass q5 ' + bassline(F2_I + ' ' + F2_A + ' ' + F2_B, '1--.5--.8--.5--.', 38),
   V1: '',
-  V2: '@vstr v6 ' + gen(F2_I + ' ' + F2_A, '3---------------', 50) + ' v8 ' + gen(F2_B, '9-------8-------', 50),
-  S: '@sbrass v8 ' + gen(F2_I + ' ' + F2_A, '1-------........', 38) + ' v10 ' + gen(F2_B, '1-------5-------', 38),
-  drums: dsec(2, 'T8 r8 x8 r8 T8 x8 r8 x8', 'T8 x8 x8 T8 ' + ROLL4 + ' Z4') +
-    dsec(8, 'T8 r8 x8 r8 T8 x8 r8 x8', 'T8 x8 x8 T8 ' + ROLL4 + ' S8 S8') + dsec(8, 'T8 x8 x8 T8 r8 T8 x8 x8', ROLL + ' S8 S8 Z4'),
-  echo: [['V1', 'P1', 14, 6, 0, 'vecho']],
+  V2: '@vstr v6 ' + gen(F2_I + ' ' + F2_A + ' ' + F2_B, '5---------------', 50),
+  S: '@sbrassS v9 ' + gen(F2_I + ' ' + F2_A, '1...............', 38) + ' v11 ' + gen(F2_B, '1.......1.......', 38),
+  drums: dsec(2, SHUF, 'T8. x16 x8. x16 ' + ROLL4 + ' Z4') + dsec(8, SHUF, 'T8. x16 x8. x16 ' + ROLL4 + ' S8 S8') +
+    dsec(8, 'K8. x16 B8. x16 K8. x16 B8. x16', ROLL + ' S8 S8 Z4'),
+  echo: [['V1', 'P1', 16, 6, 0, 'vecho']],
 };
 
-/* STAGE 3 — "Grand Ballroom" (G minor, 112 bpm). The burning hotel's ballroom as a tragic grand theme: strings in
-   slow broken chords, a sustained high string line, the horns' long phrase falling and rising over Gm–Eb–Bb–F.
+/* STAGE 3 — "Grand Ballroom" (G minor, 12/8, 150 bpm). The burning ballroom as a dark dance: everything in triplets
+   — the strings' long-short lilt, the horns' calls, the taiko — a waltz that has caught fire.
    intro 2 · A 8 · B 8 → A */
 const G3_I = 'Gm Gm';
 const G3_A = 'Gm Eb Bb F Gm Eb Cm D';
 const G3_B = 'Eb Bb Cm Gm Eb Bb Cm|D D';
-const g3A = 'o5 d2. g4 | o5 g2 b-4. a8 | o5 f2 d4 f4 | o5 a1 | o5 b-2. a8 g8 | o5 g4. f8 e-2 | o5 g2 e-4 c4 | o5 f+1 |';
-const g3B = 'o5 g4. b-8 o6 e-2 | o6 d2. o5 b-4 | o6 c4. d8 e-2 | o6 d1 | o6 e-2. d8 c8 | o5 b-2 f4 d4 | o5 e-2 f+2 | o5 a2. r4 |';
+const g3A = 'o5 g6 g12 b-6 a12 g4 d4 | o5 g6 g12 b-6 g12 e-4 r4 | o5 f6 f12 b-6 f12 d4 r4 | o5 a6 a12 o6 c6 o5 a12 f4 r4 |' +
+  'o5 d6 d12 g6 a12 b-4 g6 d12 | o5 g6 g12 b-6 o6 c12 e-4 r4 | o6 c6 c12 o5 g6 e-12 c4 r4 | o5 d6 f+12 a6 f+12 d4 r4 |';
+const g3B = 'o5 b-4 b-6 b-12 o6 e-4 r4 | o6 d4 d6 d12 o5 b-4 r4 | o6 c4 c6 e-12 c4 r4 | o5 g12 a12 b-12 o6 d4 o5 b-12 a12 g12 d4 |' +
+  'o5 b-4 b-6 b-12 o6 e-4 r4 | o6 f4 f6 d12 o5 b-4 r4 | o6 e-6 e-12 c4 d6 d12 f+4 | o6 d12 d12 d12 d4 r2 |';
+const LILT = 'T6 T12 x6 x12 T6 T12 x6 x12', LILT_K = 'K6 T12 B6 T12 K6 T12 B6 T12', ROLL12 = 'S12 S12 S12 S12 S12 S12';
 const st3 = {
-  t16: 8,
-  P1: '@horn v12 ~2,5 r1 r1 L ' + g3A + ' v13 ' + g3B,
-  P2: '@legato v7 ' + gen(G3_I + ' ' + G3_A, '1.5.8.5.1.5.8.5.', 43) + ' v8 ' + gen(G3_B, '1.5.8.9.8.5.8.5.', 43),
-  T: '@tbass ' + bassline(G3_I + ' ' + G3_A + ' ' + G3_B, '1-------5-------', 43),
-  V1: '@vhorn v8 ' + guide(G3_I + ' ' + G3_A, '1---------------', 62, 8) + ' v10 ' + harmC(g3B, G3_B, G_MIN),
-  V2: '@vstr v7 ' + gen(G3_I + ' ' + G3_A, '9---------------', 55) + ' v8 ' + gen(G3_B, '9-------8-------', 55),
-  S: '@sbrass v8 ' + gen(G3_I + ' ' + G3_A, '1---------------', 43) + ' v10 ' + gen(G3_B, '1-------5-------', 43),
-  drums: 'T4 r2. | T4 r4 r4 Z4 |' + dsec(8, 'T4 r2.', 'T4 r4 r4 Z4') + 'c+T4 r4 T4 r4 | ' + dsec(7, 'T4 r4 T4 r4', 'T8 T8 T8 T8 ' + ROLL4 + ' Z4'),
+  t16: 6,
+  P1: '@horn v13 r1 r1 L ' + g3A + ' @tpt v13 ' + g3B,
+  P2: '@str v8 ' + gen12(G3_I + ' ' + G3_A + ' ' + G3_B, '1-11-55-88-5', 43),
+  T: '@tbass ' + gen12(G3_I + ' ' + G3_A + ' ' + G3_B, '1--1--5--1--', 43),
+  V1: '@vhorn v8 ' + gen(G3_I, '5---------------', 55) + ' v10 ' + harmO(g3A + g3B, G3_A + ' ' + G3_B),
+  V2: '@vstr v7 ' + gen(G3_I + ' ' + G3_A + ' ' + G3_B, '5-------8-------', 55),
+  S: '@sbrassS v10 ' + gen12(G3_I + ' ' + G3_A + ' ' + G3_B, '1-----1--1--', 43),
+  drums: dsec(2, LILT, 'T6 T12 x6 x12 ' + ROLL12) + dsec(8, LILT, 'T6 T12 T6 T12 ' + ROLL12) + dsec(8, LILT_K, ROLL12 + ' ' + ROLL12),
 };
 
-/* STAGE 4 — "Toxic Ascent" (F# minor, 128 bpm). The chemical plant as a thriller: a relentless 16th pulse, the
-   Phrygian G against F#, a clock in the rim, the horns low and slow; C#7 keeps the threat unresolved.
-   intro 2 · A 8 · B 8 → A */
+/* STAGE 4 — "Toxic Ascent" (F# minor, 128 bpm). The chemical plant as a thriller. Cell: 3-3-2-3-3-2 — the horns
+   repeat one note in it, a ticking string pulse runs 16ths under, the Phrygian G leans on F#; the B strain stretches
+   the cell into slow dotted quarters over the drone. intro 2 · A 8 · B 8 → A */
 const H4_I = 'F#m G';
 const H4_A = 'F#m G F#m G Bm C#7 F#m C#7';
 const H4_B = 'D C#7 Bm C#7 D C#7 F#m|G C#7';
-const h4A = 'o5 c+2. f+4 | o5 d2 o4 b4 g4 | o4 a2. o5 c+4 | o5 d1 | o5 f+2. d4 | o5 e+2 g+4 b4 | o5 a2 f+4 c+4 | o5 g+1 |';
-const h4B = 'o5 a2. f+4 | o5 g+2 e+4 c+4 | o5 b2. f+4 | o5 g+1 | o6 d2. c+8 o5 a8 | o5 b2. g+4 | o5 a2 b2 | o5 g+1 |';
+const h4A = 'o5 c+8. c+8. c+8 c+8. c+8. c+8 | o5 d8. d8. d8 d8. d8. d8 | o5 c+8. c+8. c+8 f+8. f+8. f+8 | o5 g8. g8. g8 d8. d8. o4 b8 |' +
+  'o5 f+8. f+8. f+8 d8. d8. d8 | o5 g+8. g+8. g+8 e+8. e+8. c+8 | o5 a8. a8. a8 f+8. f+8. c+8 | o5 g+2 r2 |';
+const h4B = 'o5 a4. f+4. d4 | o5 g+4. e+4. c+4 | o5 f+4. d4. o4 b4 | o4 b4. o5 c+4. e+4 | o6 d4. o5 a4. f+4 | o5 g+4. b4. g+4 | o5 a2 b4 d4 | o5 g+1 |';
+const TICK = 'T16 r16 r16 T16 r16 r16 x8 T16 r16 r16 T16 r16 r16 x8', TICK_K = 'K16 r16 r16 T16 r16 r16 B8 K16 r16 r16 T16 r16 r16 B8';
 const st4 = {
   t16: 7,
-  P1: '@horn v12 ~3,4 r1 r1 L ' + h4A + ' v13 ' + h4B,
-  P2: '@str v7 ' + gen(H4_I + ' ' + H4_A, '1111111111111111', 54) + ' v8 ' + gen(H4_B, '8111811181118111', 54),
+  P1: '@horn v12 r1 r1 L ' + h4A + ' v13 ' + h4B,
+  P2: '@str v6 ' + gen(H4_I + ' ' + H4_A + ' ' + H4_B, '1111111111111111', 54),
   T: '@tbass ' + bassline(H4_I + ' ' + H4_A + ' ' + H4_B, '1---------------', 42),
-  V1: '@vstr v6 ' + gen(H4_I + ' ' + H4_A, '8---------------', 61) + ' @vhorn v9 ' + harmC(h4B, H4_B, FS_MIN),
-  V2: '@vstr v6 ' + gen(H4_I + ' ' + H4_A + ' ' + H4_B, '5-------........', 54),
-  S: '@sbrass v8 ' + gen(H4_I + ' ' + H4_A, '1-------1-------', 42) + ' v10 ' + gen(H4_B, '1---1---1---1---', 42),
-  drums: dsec(2, 'T8 T8 r4 x8 r8 x8 r8', 'T8 T8 r4 ' + ROLL4 + ' R4') + dsec(8, 'T8 T8 r4 x8 r8 x8 r8', 'T8 T8 r4 ' + ROLL4 + ' R4') +
-    dsec(8, 'K8 T8 x8 T8 K8 x8 T8 x8', ROLL + ' S8 S8 Z4'),
+  V1: '@vstac v7 ' + gen(H4_I + ' ' + H4_A, '8..8..8.8..8..8.', 54) + ' @vhorn v10 ' + harmO(h4B, H4_B),
+  V2: '@vstr v6 ' + gen(H4_I + ' ' + H4_A + ' ' + H4_B, '5---------------', 54),
+  S: '@sbrass v8 ' + gen(H4_I + ' ' + H4_A + ' ' + H4_B, '1---------------', 42),
+  drums: dsec(2, TICK, 'T16 r16 r16 T16 r16 r16 x8 ' + ROLL4 + ' R4') + dsec(8, TICK, 'T16 r16 r16 T16 r16 r16 x8 ' + ROLL4 + ' R4') + dsec(8, TICK_K, ROLL + ' S8 S8 Z4'),
 };
 
-/* STAGE 5 — "Skyline" (B minor → D major, 128 bpm). The tower's last floors: driving strings, the horns climbing
-   Bm–G–D–A to an F# major chord that swings by a chromatic mediant into the main theme in D, in full brass.
-   intro 2 · A 8 · the main theme 8 → A */
+/* STAGE 5 — "Skyline" (B minor → D major, 150 bpm). The tower's last floors. Cell: a tom drive with the low brass
+   pounding 8ths; the horns climb in 8th-note runs to an F# major chord that turns by a chromatic mediant into the main
+   theme in D. intro 2 · A 8 · the main theme 8 → A */
 const B5_I = 'Bm Bm';
 const B5_A = 'Bm G D A Bm G Em F#';
-const b5A = 'o5 f+2. b4 | o6 d2 o5 b4 g4 | o5 a2. f+4 | o5 e2 c+2 | o5 d4. e8 f+2 | o5 g4. a8 b2 | o5 b4. a8 g2 | o5 a+1 |';
+const b5A = 'o5 b8 r8 b8 o6 d8 f+4 r4 | o5 g8 r8 g8 b8 o6 d4 r4 | o5 a8 r8 a8 o6 d8 f+4 r4 | o5 e8 r8 a8 o6 c+8 e4 r4 |' +
+  'o5 f+8 b8 o6 d8 f+8 e8 d8 c+8 o5 b8 | o5 g8 b8 o6 d8 g8 f+8 e8 d8 o5 b8 | o5 e8 g8 b8 o6 e8 d8 o5 b8 g8 e8 | o5 f+8 a+8 o6 c+8 f+8 r2 |';
+const TOMS = 'K8 t8 u8 t8 B8 t8 u8 t8';
 const st5 = {
-  t16: 7,
-  P1: '@horn v13 ~2,5 r1 r1 L ' + b5A + ' @tpt v14 ~2,5 ' + ttA,
-  P2: '@str v8 ' + gen(B5_I + ' ' + B5_A, '1111111111111111', 47) + ' v9 ' + gen(TT_A, '8111811181118111', 50),
-  T: '@tbass ' + bassline(B5_I + ' ' + B5_A, '1-------1-------', 35) + bassline(TT_A, '1-------5---1---', 38),
-  V1: '@vhorn v8 ' + guide(B5_I, '1---------------', 62, 8) + ' v9 ' + harmC(b5A, B5_A, B_MIN) + ' v11 ' + harmC(ttA, TT_A, D_MAJ),
-  V2: '@vstr v7 ' + gen(B5_I + ' ' + B5_A, '5---------------', 50) + ' v9 ' + gen(TT_A, '9-------8-------', 50),
-  S: '@sbrass v9 ' + gen(B5_I + ' ' + B5_A, '3-------5-------', 47) + ' v11 ' + gen(TT_A, '1-------5-------', 43),
-  drums: 'T8 T8 r4 T8 T8 r4 | T8 T8 r4 ' + ROLL4 + ' Z4 |' +
-    'c+K8 r8 B8 r8 K8 K8 B8 r8 | ' + dsec(7, 'K8 r8 B8 r8 K8 K8 B8 r8', 'K8 B8 B8 B8 ' + ROLL4 + ' S8 Z8') +
-    'c+K4 T8 T8 B4 T8 T8 | ' + dsec(7, 'K4 T8 T8 B4 T8 T8', ROLL + ' S8 S8 Z4'),
+  t16: 6,
+  P1: '@tpt v13 r1 r1 L ' + b5A + ' v14 ' + ttA,
+  P2: '@str v8 ' + gen(B5_I + ' ' + B5_A, '1.1.1.1.8.8.8.8.', 47) + ' v9 ' + gen(TT_A, '1.11.11.1.11.11.', 50),
+  T: '@tbass q6 ' + bassline(B5_I + ' ' + B5_A, '1-1-1-1-1-1-1-1-', 35) + bassline(TT_A, '1--1----1--1----', 38),
+  V1: '@vhorn v8 ' + gen(B5_I, '5---------------', 50) + ' v10 ' + harmO(b5A + ttA, B5_A + ' ' + TT_A),
+  V2: '@vstr v7 ' + gen(B5_I + ' ' + B5_A + ' ' + TT_A, '5-------8-------', 50),
+  S: '@sbrassS v11 ' + gen(B5_I + ' ' + B5_A, '1.1.1.1.1.1.1.1.', 35) + ' v12 ' + gen(TT_A, '1--1----1--1----', 38),
+  drums: 'T8 t8 u8 t8 T8 t8 u8 t8 | T8 t8 u8 t8 ' + ROLL4 + ' Z4 |' + 'c+' + TOMS + ' | ' + dsec(7, TOMS, 'K8 t8 t8 u8 u8 T8 ' + ROLL4) +
+    'c+K8. T16 B8 T8 K8. T16 B4 | ' + dsec(7, 'K8. T16 B8 T8 K8. T16 B4', ROLL + ' S8 S8 Z4'),
 };
 
-/* BOSS — "Blaze Beast" (C minor, 150 bpm). Low brass in 3-3-2 hammering against the drums, a choir of high strings,
-   the trumpets' threat over Cm–Ab and the rise Ab–Bb–C.  intro 2 · A 8 · B 8 → A */
+/* BOSS — "Blaze Beast" (C minor, 150 bpm). Cell: a 3-3-2 hammer — low brass and bass stab it, the heavy drum and snare
+   hit it, taiko 16ths fill every gap; the trumpets bark short calls with a 16th pickup. intro 2 · A 8 · B 8 → A */
 const K1_I = 'Cm Cm';
 const K1_A = 'Cm Ab Cm Ab Fm G Cm G';
 const K1_B = 'Ab Bb Cm Cm Ab Bb G G';
-const k1A = 'o4 g2 o5 c2 | o5 c2. e-4 | o5 g2 e-4 c4 | o5 a-1 | o5 f2. a-4 | o5 g2 b4 o6 d4 | o6 c2. o5 g4 | o5 b1 |';
-const k1B = 'o6 c2. e-4 | o6 d2. f4 | o6 e-1 | o6 c2 o5 g2 | o6 e-2 c4 o5 a-4 | o5 b-2 f4 d4 | o5 d2 g4 b4 | o6 d1 |';
+const k1A = 'o5 c8 r16 c16 e-8 c8 g4 r4 | o5 c8 r16 c16 e-8 c8 a-4 r4 | o5 g8 r16 g16 e-8 g8 o6 c4 r4 | o6 c8 r8 o5 a-8 r8 e-4 r4 |' +
+  'o5 f8 r16 f16 a-8 f8 o6 c4 r4 | o5 g8 r16 g16 b8 g8 o6 d4 r4 | o6 c8 r8 c8 r8 o5 g8 r8 e-8 r8 | o5 b8 r8 b8 r8 b4 r4 |';
+const k1B = 'o6 c4 r8 c8 e-4 r4 | o6 d4 r8 d8 f4 r4 | o6 e-8 r8 e-8 r8 e-8 d8 c4 | o6 c8 r8 o5 g8 r8 e-8 r8 c8 r8 |' +
+  'o6 c4 r8 c8 e-4 r4 | o6 d4 r8 d8 f4 r4 | o5 g8 r8 b8 r8 o6 d8 r8 g8 r8 | o6 d8 r8 d8 r8 d4 r4 |';
+const HAMMER = 'K16 T16 T16 K16 T16 T16 B16 T16 K16 T16 T16 K16 T16 T16 B16 T16';
 const boss = {
   t16: 6,
-  P1: '@tpt v13 ~2,6 r1 r1 L ' + k1A + ' v14 ' + k1B,
-  P2: '@str v8 ' + gen(K1_I + ' ' + K1_A + ' ' + K1_B, '1111111111111111', 48),
+  P1: '@tpt v14 r1 r1 L ' + k1A + ' ' + k1B,
+  P2: '@str v8 ' + gen(K1_I + ' ' + K1_A + ' ' + K1_B, '8111811181118111', 48),
   T: '@tbass q6 ' + bassline(K1_I + ' ' + K1_A + ' ' + K1_B, '1..1..1.1..1..1.', 36),
-  V1: '@vhorn v8 ' + guide(K1_I + ' ' + K1_A, '1-------1-------', 60, 8) + ' v10 ' + harmC(k1B, K1_B, C_MIN),
+  V1: '@vhorn v8 ' + gen(K1_I, '5..5..5.5..5..5.', 48) + ' v10 ' + harmO(k1A + k1B, K1_A + ' ' + K1_B),
   V2: '@vstr v8 ' + gen(K1_I + ' ' + K1_A + ' ' + K1_B, '5-------8-------', 55),
-  S: '@sbrassS v12 ' + gen(K1_I + ' ' + K1_A + ' ' + K1_B, '1..1..1.1..1..1.', 36),
-  drums: 'K8 r8 K8 r8 K8 r8 K8 K8 | K8 r8 K8 r8 ' + ROLL4 + ' Z4 |' +
-    'c+K8 r8 B8 K8 r8 K8 B8 r8 | ' + dsec(7, 'K8 r8 B8 K8 r8 K8 B8 r8', 'K8 B8 K8 B8 ' + ROLL4 + ' S8 c8') +
-    'c+K16 K16 B8 K8 B8 K16 K16 B8 T8 B8 | ' + dsec(7, 'K16 K16 B8 K8 B8 K16 K16 B8 T8 B8', ROLL + ' S8 S8 Z4'),
+  S: '@sbrassS v10 ' + gen(K1_I + ' ' + K1_A + ' ' + K1_B, '1..1..1.1..1..1.', 36),
+  drums: 'K8. K8. K8 K8. K8. K8 | K8. K8. K8 ' + ROLL4 + ' Z4 |' + 'c+' + HAMMER + ' | ' + dsec(7, HAMMER, 'K8 B8 K8 B8 ' + ROLL4 + ' S8 c8') +
+    'c+' + HAMMER + ' | ' + dsec(7, HAMMER, ROLL + ' S8 S8 Z4'),
 };
 
-/* FINAL — "Inferno" (D minor, 150 bpm). The main theme turned to minor at the top of the burning spire — the same
-   horn call, D–F instead of D–F# — then a climb Bb–C–Dm to the high D and the A chord.  intro 2 · A 8 · B 8 → A */
+/* FINAL — "Inferno" (D minor, 180 bpm). Cell: the gallop (8th + two 16ths) in strings, bass and drums at full
+   tilt; over it the main theme's call in minor — D–F instead of D–F#. intro 2 · A 8 · B 8 → A */
 const N5_I = 'Dm Dm';
-const N5_A = 'Dm Bb C Dm Gm Bb Gm|A A';
+const N5_A = 'Dm Bb C Dm Dm Bb C|A A';
 const N5_B = 'Bb C Dm Dm Bb C A A';
-const n5A = 'o5 d4. o4 a8 o5 d4 a4 | o5 b-2. a8 g8 | o5 g2 e4. d8 | o5 f1 | o5 g4. d8 g4 b-4 | o5 b-4. a8 f2 | o5 g4 d4 e4. c+8 | o5 e2. r8 f8 |';
-const n5B = 'o5 b-4. o6 c8 d2 | o6 e2 c2 | o6 d4. e8 f2 | o6 d1 | o6 f2. d4 | o6 e2. c4 | o5 a2 o6 c+2 | o6 e1 |';
+const n5A = 'o5 d8. d16 a4 r8 o4 a8 o5 d8 e8 | o5 f4 d8. d16 b-4 r4 | o5 g8. g16 e8 g8 o6 c4 r4 | o5 a4 r8 f8 a8 r8 o6 d8 r8 |' +
+  'o6 d8. d16 o5 a4 r8 a8 g8 f8 | o5 f4 b-8. b-16 o6 d4 r4 | o6 c8. c16 o5 g8 e8 a4 o6 c+4 | o5 e4 r8 e8 a4 r4 |';
+const n5B = 'o5 b-8 r8 b-8 r8 o6 d8. d16 f4 | o6 c8 r8 c8 r8 e8. e16 g4 | o6 d8. d16 o5 a8 f8 o6 d4 r4 | o6 f8 r8 f8 r8 f8. e16 d4 |' +
+  'o6 d4 r8 d8 f4 r4 | o6 e4 r8 e8 g4 r4 | o6 c+8 r8 c+8 r8 e8. d16 c+4 | o6 e8 r8 e8 r8 e4 r4 |';
+const GALLOP = 'K8 T16 T16 B8 T16 T16 K8 T16 T16 B8 T16 T16';
 const final = {
-  t16: 6,
-  P1: '@tpt v13 ~2,6 r1 r1 L ' + n5A + ' v14 ' + n5B,
-  P2: '@str v8 ' + gen(N5_I + ' ' + N5_A, '1.11.11.1.11.11.', 50) + ' v9 ' + gen(N5_B, '1111111111111111', 50),
-  T: '@tbass q6 ' + bassline(N5_I + ' ' + N5_A + ' ' + N5_B, '1-1-1-1-1-1-1-1-', 38),
-  V1: '@vhorn v8 ' + guide(N5_I + ' ' + N5_A, '1-------1-------', 60, 8) + ' v10 ' + harmC(n5B, N5_B, D_MIN),
+  t16: 5,
+  P1: '@tpt v14 r1 r1 L ' + n5A + ' ' + n5B,
+  P2: '@str v7 ' + gen(N5_I + ' ' + N5_A + ' ' + N5_B, '1.111.111.111.11', 50),
+  T: '@tbass q6 ' + bassline(N5_I + ' ' + N5_A + ' ' + N5_B, '1.111.111.111.11', 38),
+  V1: '@vhorn v8 ' + gen(N5_I, '5.555.555.555.55', 50) + ' v10 ' + harmO(n5A + n5B, N5_A + ' ' + N5_B),
   V2: '@vstr v8 ' + gen(N5_I + ' ' + N5_A + ' ' + N5_B, '5-------8-------', 50),
-  S: '@sbrassS v11 ' + gen(N5_I + ' ' + N5_A, '1..1..1.1..1..1.', 38) + ' v12 ' + gen(N5_B, '1..1..1.1..1..1.', 38),
-  drums: 'K8 r8 K8 r8 K8 r8 K8 K8 | K8 r8 K8 r8 ' + ROLL4 + ' Z4 |' +
-    'c+K8 T8 B8 T8 K8 K8 B8 T8 | ' + dsec(7, 'K8 T8 B8 T8 K8 K8 B8 T8', 'K8 B8 K8 B8 ' + ROLL4 + ' S8 c8') +
-    'c+K16 K16 B8 K8 B8 K16 K16 B8 T8 B8 | ' + dsec(7, 'K16 K16 B8 K8 B8 K16 K16 B8 T8 B8', ROLL + ' S8 S8 Z4'),
+  S: '@sbrassS v10 ' + gen(N5_I + ' ' + N5_A + ' ' + N5_B, '1...1...1...1...', 38),
+  drums: dsec(2, GALLOP, 'K8 T16 T16 B8 T16 T16 ' + ROLL4 + ' Z4') + 'c+' + GALLOP + ' | ' + dsec(7, GALLOP, 'K8 B8 K8 B8 ' + ROLL4 + ' S8 c8') +
+    'c+' + GALLOP + ' | ' + dsec(7, GALLOP, ROLL + ' S8 S8 Z4'),
 };
 
-/* TRAINING — "Drill Yard" (G major, 112 bpm). A training montage: a parade snare, the trumpet's march tune, horns
-   in thirds under it.  A 8 · B 8 */
+/* TRAINING — "Drill Yard" (G major, 112 bpm). Cell: the parade snare (two 16ths and three 8ths, twice); the trumpet
+   marches in short quarters, staccato. A 8 · B 8 */
 const TR_A = 'G C G D G C D G';
 const TR_B = 'Em C G D Em C D D';
 const trA = 'o5 d4. d8 g4 b4 | o5 g2 e4 c4 | o5 d4. g8 b4 o6 d4 | o5 a2 f+4 d4 | o5 b4. a8 g4 b4 | o6 c4. d8 e4 c4 | o5 a4. b8 a4 f+4 | o5 g2. r4 |';
 const trB = 'o5 e4. f+8 g4 b4 | o6 c2 o5 g4 e4 | o5 d4. e8 g4 b4 | o5 a2. r4 | o5 b4. a8 g4 e4 | o5 e4. g8 o6 c4 e4 | o6 d2 o5 a4 f+4 | o5 f+2 a4 r4 |';
+const PARADE = 'T+s16 s16 s8 s8 s8 T+s16 s16 s8 s8 s8';
 const train = {
   t16: 8,
-  P1: 'L @tpt v13 ~2,5 ' + trA + ' ' + trB,
-  P2: '@str v8 ' + gen(TR_A + ' ' + TR_B, '1.1.5.1.1.1.5.1.', 43),
-  T: '@tbass ' + bassline(TR_A + ' ' + TR_B, '1---5---1---5---', 43),
-  V1: '@vhorn v9 ' + harmC(trA + ' ' + trB, TR_A + ' ' + TR_B, G_MAJ),
+  P1: 'L @tptS v14 ' + trA + ' ' + trB,
+  P2: '@pizz v9 ' + gen(TR_A + ' ' + TR_B, '1...5...1...5...', 43),
+  T: '@tbass q4 ' + bassline(TR_A + ' ' + TR_B, '1---5---1---5---', 43),
+  V1: '@vhorn v9 ' + harmO(trA + trB, TR_A + ' ' + TR_B),
   V2: '@vstr v6 ' + gen(TR_A + ' ' + TR_B, '5---------------', 55),
-  S: '@sbrass v8 ' + gen(TR_A + ' ' + TR_B, '1-------5-------', 43),
-  drums: dsec(8, 'T+s16 s16 s8 s8 s8 T+s16 s16 s8 s8 s8', ROLL + ' S8 S8 Z4') + dsec(8, 'T+s16 s16 s8 s8 s8 T+s16 s16 s8 s8 s8', ROLL + ' S8 S8 Z4'),
+  S: '@sbrassS v9 ' + gen(TR_A + ' ' + TR_B, '1-------5-------', 43),
+  drums: dsec(8, PARADE, ROLL + ' S8 S8 Z4') + dsec(8, PARADE, ROLL + ' S8 S8 Z4'),
 };
 
-/* STORY — "Night Watch" (Bb major, 100 bpm). The opening narration: a solo horn over slow strings, the second horn
-   joining in the B strain; cymbal swells only at the phrase ends.  A 8 · B 8 */
+/* STORY — "Night Watch" (Bb major, 100 bpm). Cell: a clock — pizzicato 8ths, a high tick on the off-beats, the rim
+   on every beat; a lone horn calls in short phrases with long rests between. A 8 · B 8 */
 const SY_A = 'Bb Gm Eb F Bb Gm Cm F';
 const SY_B = 'Gm Eb Bb F Gm Eb Cm|F Bb';
-const syA = 'o5 d2. f4 | o5 g2. d4 | o5 e-4. f8 g2 | o5 f1 | o5 d4. e-8 f4 b-4 | o5 b-2 a8 g8 d4 | o5 g2 e-4 c4 | o5 a1 |';
-const syB = 'o5 b-2. a8 g8 | o5 g2 b-2 | o6 d2. c8 o5 b-8 | o6 c2. o5 a4 | o5 g4. a8 b-2 | o6 e-2 d8 c8 o5 b-4 | o5 g2 a2 | o5 b-1 |';
+const syA = 'o5 d4 r8 f8 b-4 r4 | o5 d4 r8 g8 b-4 r4 | o5 e-4 r8 g8 b-4 r4 | o5 c4 r8 f8 a4 r4 | o5 d4 r8 f8 b-4 r8 o6 c8 | o6 d4 r8 o5 b-8 g4 r4 | o5 g4 r8 e-8 c4 r4 | o5 c4 r8 f8 a4 r4 |';
+const syB = 'o5 g8 r8 g8 r8 b-4 r4 | o5 b-8 r8 b-8 r8 g4 r4 | o6 d8 r8 d8 r8 o5 b-4 r4 | o6 c8 r8 c8 r8 o5 a4 r4 | o5 d8. e-16 g8 b-8 o6 d4 r4 | o5 e-8. f16 g8 b-8 o6 e-4 r4 | o5 g4 e-4 f4 a4 | o5 b-4 r8 f8 d4 r4 |';
 const story = {
   t16: 9,
-  P1: 'L @horn v12 ~2,4 ' + syA + ' v13 ' + syB,
-  P2: '@legato v6 ' + gen(SY_A + ' ' + SY_B, '1...5...8...5...', 46),
+  P1: 'L @horn v12 ' + syA + ' v13 ' + syB,
+  P2: '@pizz v7 ' + gen(SY_A + ' ' + SY_B, '1.1.1.1.1.1.1.1.', 46),
   T: '@tbass ' + bassline(SY_A + ' ' + SY_B, '1---------------', 46),
-  V1: '@vstr v6 ' + gen(SY_A, '9---------------', 50) + ' @vhorn v9 ' + harmC(syB, SY_B, BB_MAJ),
+  V1: '@vstac v5 ' + gen(SY_A, '..8...8...8...8.', 58) + ' @vhorn v9 ' + harmO(syB, SY_B),
   V2: '@vstr v6 ' + gen(SY_A + ' ' + SY_B, '5---------------', 50),
   S: '',
-  drums: dsec(8, 'r1', 'r2. Z4') + dsec(8, 'r1', 'r2. Z4'),
+  drums: dsec(8, 'v7 x4 x4 x4 x4', 'x4 x4 x4 Z4') + dsec(8, 'v9 T+x4 x4 x4 x4', 'T+x4 x4 x4 Z4'),
 };
 
-/* ENDING — "Dawn" (D major, 100 bpm). The main theme broad and slow, then once more a whole step up in E. */
+/* ENDING — "Dawn" (D major, 100 bpm). The main theme broad, in half time with the taiko, then once more a whole step
+   up in E. */
 const ending = {
   t16: 9,
-  P1: 'L @horn v13 ~2,5 ' + ttA + ' @tpt v14 ~2,5 ' + ttB + ' ' + ttA,
-  P2: '@legato v7 ' + gen(TT_A + ' ' + TT_B + ' ' + TT_A, '1.5.8.5.1.5.8.5.', 50),
+  P1: 'L @horn v13 ' + ttA + ' @tpt v14 ' + ttB + ' ' + ttA,
+  P2: '@str v7 ' + gen(TT_A + ' ' + TT_B + ' ' + TT_A, '1.1.1.1.1.1.1.1.', 50),
   T: '@tbass ' + bassline(TT_A + ' ' + TT_B + ' ' + TT_A, '1-------5-------', 38),
-  V1: '@vhorn v9 ' + harmC(ttA, TT_A, D_MAJ) + ' v10 ' + harmC(ttB, TT_B, D_MAJ) + ' v11 ' + harmC(ttA, TT_A, D_MAJ),
-  V2: '@vstr v7 ' + gen(TT_A + ' ' + TT_B + ' ' + TT_A, '9-------8-------', 50),
+  V1: '@vhorn v9 ' + harmO(ttA + ttB + ttA, TT_A + ' ' + TT_B + ' ' + TT_A),
+  V2: '@vstr v7 ' + gen(TT_A + ' ' + TT_B + ' ' + TT_A, '5-------8-------', 50),
   S: '@sbrass v9 ' + gen(TT_A + ' ' + TT_B + ' ' + TT_A, '1-------5-------', 43),
-  drums: 'c+T4 r2. | ' + dsec(7, 'T4 r2.', 'T4 r4 r4 Z4') + 'c+T4 r4 T4 r4 | ' + dsec(7, 'T4 r4 T4 r4', 'T8 T8 T8 T8 ' + ROLL4 + ' Z4') +
-    'c+T4 r4 T4 r8 T8 | ' + dsec(7, 'T4 r4 T4 r8 T8', ROLL + ' S8 S8 Z4'),
+  drums: 'c+T4 r4 B4 r4 | ' + dsec(7, 'T4 r4 B4 r4', 'T4 r4 B4 Z4') + 'c+T4 T8 T8 B4 r4 | ' + dsec(7, 'T4 T8 T8 B4 r4', 'T8 T8 T8 T8 ' + ROLL4 + ' Z4') +
+    'c+' + TAIKO + ' | ' + dsec(7, TAIKO, ROLL + ' S8 S8 Z4'),
   keys: [[16, 24, 2]],
 };
 
-/* NAME ENTRY — "Roll Call" (G major, 100 bpm): the end credits, a hymn for the crew. */
+/* NAME ENTRY — "Roll Call" (G major, 112 bpm). Cell: a brushed two-beat — bass on 1 and 3, pizzicato on the
+   off-beats, rim and taiko; the horns call the crew's names in short dotted figures. */
 const EN_A = 'G D Em C G D C|D G';
-const enA = 'o5 b2. a8 g8 | o5 a2 f+4 d4 | o5 e4. f+8 g2 | o5 g2 e2 | o5 d4. e8 g4 b4 | o5 a4. b8 a4 f+4 | o5 g4 e4 f+4 a4 | o5 g2. r4 |';
+const enA = 'o5 g8. g16 b8 g8 o6 d4 r4 | o5 a8. a16 f+8 a8 o6 d4 r4 | o5 b8. b16 g8 b8 o6 e4 r4 | o6 e8 r8 c8 r8 o5 g4 r4 | o5 d8 r8 g8 r8 b8. a16 g4 | o5 f+8 r8 a8 r8 o6 d8. c+16 d4 | o6 c8 o5 g8 e8 g8 a8 f+8 d8 f+8 | o5 g4 r8 d8 g4 r4 |';
 const entry = {
-  t16: 9,
-  P1: 'L @horn v12 ~2,4 ' + enA,
-  P2: '@legato v6 ' + gen(EN_A, '1...5...8...5...', 43),
-  T: '@tbass ' + bassline(EN_A, '1-------5-------', 43),
-  V1: '@vhorn v8 ' + harmC(enA, EN_A, G_MAJ),
+  t16: 8,
+  P1: 'L @horn v12 ' + enA,
+  P2: '@pizz v8 ' + gen(EN_A, '..5...5...5...5.', 50),
+  T: '@tbass q5 ' + bassline(EN_A, '1-------5-------', 43),
+  V1: '@vhorn v8 ' + harmO(enA, EN_A),
   V2: '@vstr v6 ' + gen(EN_A, '5---------------', 55),
   S: '',
-  drums: dsec(8, 'T4 r2.', 'T4 r4 r4 Z4'),
+  drums: dsec(8, 'T8 x8 x8 x8 T8 x8 x8 x8', 'T8 x8 x8 x8 ' + ROLL4 + ' Z4'),
 };
 
-/* JINGLES — film cues, not game jingles: sustained brass chords, timpani and cymbal swells, no arpeggios. */
-// FLOOR CLEAR — the triumphant film cadence Bb–C–D, the horns rising to the bright F#
+/* JINGLES — film stingers built on hits, not little tunes: tutti stabs, timpani and cymbal swells. */
+// FLOOR CLEAR — the Bb–C–D cadence as three bars of brass hits, the last held under the crash
 const clear = {
   t16: 6, loop: false,
-  P1: '@tpt v14 ~2,5 o5 d4. f8 f2 | o5 e4. g8 g2 | o5 f+1',
-  P2: '@str v8 ' + gen('Bb C D', '1111111111111111', 55),
-  T: '@tbass o2 b-1 | o3 c1 | o3 d1',
-  V1: '@vhorn v11 o4 b-2 o5 d2 | o5 c2 e2 | o5 a1',
-  V2: '@vstr v8 o4 f1 | o4 g1 | o4 f+1',
-  S: '@sbrass v11 o3 f1 | o3 g1 | o3 a1',
-  drums: 'T4 r4 T8 T8 T4 | T4 r4 ' + ROLL4 + ' Z4 | c+T2 r2',
+  P1: '@tpt v14 o5 d8. d16 f4 r8 d8 f4 | o5 e8. e16 g4 r8 e8 g4 | o5 f+4 r8 a8 o6 d2',
+  P2: '@str v8 ' + gen('Bb C D', ['1.1.1.1.1.1.1.1.', '1.1.1.1.1.1.1.1.', '1.1.8...........'], 55),
+  T: '@tbass o2 b-8. b-16 b-4 r8 b-8 b-4 | o3 c8. c16 c4 r8 c8 c4 | o3 d4 r8 d8 d2',
+  V1: '@vhorn v11 o4 b-8. b-16 o5 d4 r8 o4 b-8 o5 d4 | o5 c8. c16 e4 r8 c8 e4 | o5 d4 r8 d8 a2',
+  V2: '@vstr v8 o4 f1 | o4 g1 | o4 a1',
+  S: '@sbrassS v12 o3 f8. f16 f4 r8 f8 f4 | o3 g8. g16 g4 r8 g8 g4 | o3 a4 r8 a8 a2',
+  drums: 'K8. T16 T4 r8 T8 T4 | K8. T16 T4 ' + ROLL4 + ' Z4 | c+K4 r8 T8 c+T2',
 };
-// MISS — a brass sigh falling over Bb–A to D minor
+// MISS — a falling brass hit over Bb–A, then a low D
 const miss = {
   t16: 6, loop: false,
-  P1: '@horn v12 ~3,4 o5 f4. e8 d2',
+  P1: '@horn v12 o5 f8 r8 e8 r8 d2',
   P2: '',
-  T: '@tbass o2 b-4. a8 d2',
-  V1: '@vhorn v9 o5 d4. c+8 o4 a2',
-  V2: '@vstr v7 o4 f4. e8 f2',
-  S: '@sbrass v10 o3 b-4. a8 d2',
-  drums: 'c+T4 r8 T8 T2',
+  T: '@tbass o2 b-8 r8 a8 r8 d2',
+  V1: '@vhorn v9 o5 d8 r8 c+8 r8 o4 a2',
+  V2: '@vstr v7 o4 b-8 r8 a8 r8 f2',
+  S: '@sbrassS v11 o3 b-8 r8 a8 r8 d2',
+  drums: 'K8 r8 K8 r8 c+T4 r4',
 };
-// CONTINUE — a clock in the rim under held strings, a horn waiting
+// CONTINUE — a clock in the rim, a pulse in the low strings, a horn hit on each bar
 const cont = {
   t16: 8,
-  P1: 'L @horn v10 ~2,4 o5 a2. g4 | o5 a2 r2',
-  P2: '@str v6 ' + gen('Dm A', '1.1.1.1.1.1.1.1.', 50), T: '@tbass o3 d1 | o2 a1', V1: '', V2: '@vstr v6 o4 f1 | o4 e1', S: '@sbrass v7 o3 a1 | o3 c+1',
-  drums: 'L x4 x4 x4 x4 | x4 x4 x4 x8 x8',
+  P1: 'L @horn v10 o5 a8 r8 r2. | o5 a8 r8 r2.',
+  P2: '@str v6 ' + gen('Dm A', '1.1.1.1.1.1.1.1.', 50), T: '@tbass o3 d1 | o2 a1', V1: '', V2: '@vstr v6 o4 a1 | o4 e1', S: '@sbrassS v8 o3 d8 r8 r2. | o3 c+8 r8 r2.',
+  drums: 'L T+x4 x4 x4 x4 | T+x4 x4 x4 x8 x8',
 };
-// GAME OVER — a slow lament: the horn falls over Gm, C–A, and comes to rest on D minor
+// GAME OVER — three bars of fading hits: Gm, C then A, and the low D minor left to ring
 const over = {
   t16: 9, loop: false,
-  P1: '@horn v12 ~3,4 o5 b-2. a4 | o5 g4. f8 e2 | o5 d1',
-  P2: '', T: '@tbass o2 g1 | o3 c2 o2 a2 | o2 d1',
-  V1: '@vhorn v9 o5 d1 | o5 e2 c+2 | o4 a1', V2: '@vstr v7 o4 b-1 | o4 g2 a2 | o4 f1', S: '@sbrass v10 o3 d1 | o3 g2 e2 | o3 d1',
-  drums: 'T4 r2. | r2. Z4 | T2 r2',
+  P1: '@horn v12 o5 d8 r8 d8 r8 b-4 r4 | o5 c8 r8 c8 r8 c+4 e4 | o5 d2 r2',
+  P2: '', T: '@tbass o2 g8 r8 g8 r8 g4 r4 | o3 c8 r8 c8 r8 o2 a2 | o2 d2 r2',
+  V1: '@vhorn v9 o4 g8 r8 g8 r8 g4 r4 | o4 g8 r8 g8 r8 a4 a4 | o4 a2 r2', V2: '@vstr v7 o4 d1 | o4 e1 | o4 d1', S: '@sbrassS v10 o3 d8 r8 d8 r8 d4 r4 | o3 e8 r8 e8 r8 e4 c+4 | o3 d2 r2',
+  drums: 'T8 r8 T8 r8 T4 r4 | T8 r8 T8 r8 r4 Z4 | T2 r2',
 };
-// ALL CLEAR — dawn over the city: the main theme's call in full brass and the Bb–C–D cadence held under a crash
+// ALL CLEAR — dawn over the city: the main call in hits, the Bb–C turn, and the D chord struck under a crash
 const allclear = {
   t16: 7, loop: false,
-  P1: '@tpt v14 ~2,5 o5 d4. o4 a8 o5 d4 a4 | o5 b-2 o6 c2 | o6 d1 | o6 d1',
-  P2: '@str v8 ' + gen('D Bb|C D D', ['1111111111111111', '1111111111111111', '1111111111111111', '1---------------'], 50),
-  T: '@tbass o3 d4 o2 a4 o3 d4 o2 a4 | o2 b-2 o3 c2 | o3 d1 | o3 d1',
-  V1: '@vhorn v11 o4 a4. f+8 a4 o5 f+4 | o5 f2 g2 | o5 f+1 | o5 a1',
-  V2: '@vstr v8 o4 f+1 | o4 d2 e2 | o4 a1 | o4 a1',
-  S: '@sbrass v11 o3 d1 | o3 d2 e2 | o3 f+1 | o3 f+1',
-  drums: 'c+T4 r4 T4 T4 | T4 r4 ' + ROLL4 + ' Z4 | c+T2 r2 | r1',
+  P1: '@tpt v14 o5 d8. d16 a4 r8 o4 a8 o5 d8 e8 | o5 f4 d8. d16 o6 c4 r4 | o6 d8 r8 d8 r8 d4 r4 | o6 d2 r2',
+  P2: '@str v8 ' + gen('D Bb|C D D', ['1.11.11.1.11.11.', '1.11.11.1.11.11.', '1.1.1.1.8.......', '1---------------'], 50),
+  T: '@tbass o3 d8. d16 d4 r8 d8 d4 | o2 b-4 b-8. b-16 o3 c4 r4 | o3 d8 r8 d8 r8 d4 r4 | o3 d2 r2',
+  V1: '@vhorn v11 o4 a8. a16 o5 d4 r8 d8 a8 a8 | o5 d4 o4 b-8. b-16 o5 g4 r4 | o5 a8 r8 a8 r8 a4 r4 | o5 a2 r2',
+  V2: '@vstr v8 o4 a1 | o4 f2 g2 | o4 a1 | o4 a2 r2',
+  S: '@sbrassS v12 o3 d8. d16 d4 r8 d8 d4 | o3 f4 f8. f16 g4 r4 | o3 a8 r8 a8 r8 a4 r4 | o3 d2 r2',
+  drums: 'c+K8. T16 T4 r8 T8 T4 | K8. T16 T4 ' + ROLL4 + ' Z4 | c+K8 r8 K8 r8 c+T4 r4 | r1',
 };
 
 /* ---------------- sound effects (lengths in frames) ---------------- */
