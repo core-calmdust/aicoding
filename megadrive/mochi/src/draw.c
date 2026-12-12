@@ -41,26 +41,22 @@ static u8 dango_bob[MAX_DANGO];
 static u8 dk_full; static u32 dk_last;   /* dango_bobs: look at every dango on the next frame (a new level) */
 static void dango_cells(u8 i, u8 show, u8 bob);
 void dango_hide(u8 i) { if (dango_bob[i] != 2) { dango_bob[i] = 2; dango_cells(i, 0, 0); } }
-static u16 dango_attr(u8 k) { return TILE_ATTR(DANGO_PAL, 0, 0, 0, VT_DANGO + k); }
 /* a dango's three cells (its two and the one under it for the bob), as pa_set would write them but with the row's
    offset found once: a bob change was ~4000 cycles of the 68000 through three pa_set calls */
+static const u16 *dcell_lv;   /* LEVEL_GFX[cur_lv].dcell: 9 cell values a dango (tools/gfx.js) */
 static void dango_cells(u8 i, u8 show, u8 bob) {
-  u8 c = (u8)((L.dango[i].x - 4) >> 3), r = (u8)((L.dango[i].y - 16) >> 3), j, n;
-  u16 v[3], k, a;
+  /* the floors and ladders share plane A with the dango (plane B is the scenery, which scrolls): a cell with both holds
+     a tile of both, and a cell given back shows the floor again. 0xFFFF: a moving tile is there (update_dyn's) */
+  u8 c = (u8)((L.dango[i].x - 4) >> 3), r = (u8)((L.dango[i].y - 16) >> 3), j;
+  const u16 *v = dcell_lv + ((u16)i << 3) + i + (show ? (bob ? 6 : 3) : 0);
+  u16 k, a;
   if (c >= 40 || r >= 26) {   /* (no stage puts one there) the general way */
-    u8 r2 = r + 2; u16 below = r2 < 28 ? planeA_shadow[r2 * 40 + c] : 1; u8 bel_ok = below == 0 || (below & 0x7FF) == VT_DANGO + 4;
-    if (!show) { pa_set(c, r, 0); pa_set(c, r + 1, 0); if (bel_ok) pa_set(c, r2, 0); return; }
-    if (!bob) { pa_set(c, r, dango_attr(0)); pa_set(c, r + 1, dango_attr(1)); if (bel_ok) pa_set(c, r2, 0); }
-    else { pa_set(c, r, dango_attr(2)); pa_set(c, r + 1, dango_attr(3)); if (bel_ok) pa_set(c, r2, dango_attr(4)); }
+    for (j = 0; j < 3; j++) if (v[j] != 0xFFFF) pa_set(c, r + j, v[j]);
     return;
   }
   k = ROW40[r] + c; a = VR_PLANEA + (((u16)r << 6) + c) * 2;
-  { u16 below = planeA_shadow[k + 80]; n = below == 0 || (below & 0x7FF) == VT_DANGO + 4 ? 3 : 2; }
-  if (!show) v[0] = v[1] = v[2] = 0;
-  else if (!bob) { v[0] = dango_attr(0); v[1] = dango_attr(1); v[2] = 0; }
-  else { v[0] = dango_attr(2); v[1] = dango_attr(3); v[2] = dango_attr(4); }
-  for (j = 0; j < n; j++, k += 40, a += PLANE_W * 2) {
-    if (planeA_shadow[k] == v[j]) continue;
+  for (j = 0; j < 3; j++, k += 40, a += PLANE_W * 2) {
+    if (planeA_shadow[k] == v[j] || v[j] == 0xFFFF) continue;
     planeA_shadow[k] = v[j];
     if ((ov.shown && covered(&ov, c, r + j)) || (ov2.shown && covered(&ov2, c, r + j))) continue;
     map_queue1(a, v[j]);
@@ -112,6 +108,48 @@ static void update_dyn(void) {
     }
   }
 }
+/* ---- the scenery (plane B) drifts against the rabbit (こあ 2026-12-12「左右移動で微妙に奥の方を多重スクロール」) ----
+   The floors stay put on plane A; the scenery moves an eighth of the rabbit's steps the other way, and a little up and
+   down with its height. The playfield wraps, so the scenery runs as an endless strip: plane B (64 columns) holds the
+   world columns par_wlo..par_whi, each scenery column (W mod 40) at plane column W mod 64, and a column is written as it
+   comes into view (one now and then: the V-blank writes it). Rows 28 (the bottom row again) and 29-31 (the top row) are
+   there for the up-and-down. */
+static const u16 *par_map; static s32 par_acc, par_px, par_wlo, par_whi; static s16 par_bx, par_oy8;
+static u8 par_q[8][2], par_nq;
+static void par_col(s32 w) {
+  if (par_nq < 8) { par_q[par_nq][0] = (u8)(w & 63); par_q[par_nq][1] = (u8)(((w % 40) + 40) % 40); par_nq++; }
+}
+static void par_write(u8 p, u8 sc) {   /* plane B column p <- scenery column sc (V-blank or display off) */
+  const u16 *m = par_map + sc; u8 r;
+  vdp_reg(15, PLANE_W * 2); vdp_vram_addr(VR_PLANEB + p * 2);
+  for (r = 0; r < 28; r++, m += 40) VDP_DATA = *m;
+  VDP_DATA = m[-40]; m = par_map + sc; VDP_DATA = *m; VDP_DATA = *m; VDP_DATA = *m;
+  vdp_reg(15, 2);
+}
+static void par_setup(const u16 *map) {
+  s32 w;
+  par_map = map; par_acc = 0; par_px = S.P.x; par_bx = 0; par_oy8 = 0; par_nq = 0;
+  par_wlo = -12; par_whi = 51;
+  for (w = par_wlo; w <= par_whi; w++) par_write((u8)(w & 63), (u8)(((w % 40) + 40) % 40));
+}
+static void par_step(void) {
+  s32 d = S.P.x - par_px, o; s16 oc, ty;
+  if (d > WRAPW / 2) d -= WRAPW; else if (d < -WRAPW / 2) d += WRAPW;
+  par_px = S.P.x;
+  if (d > FX(4) || d < -FX(4)) d = 0;   /* a jump to the start (a life lost): the scenery stays */
+#ifdef PARTEST
+  par_acc += d * 4;   /* test builds: a fast strip to see the columns come in */
+#else
+  par_acc += d >> 3;
+#endif
+  o = par_acc >> 8; oc = (s16)(o >> 3);
+  while (par_wlo > oc) { par_wlo--; par_col(par_wlo); if (par_whi - par_wlo > 63) par_whi--; }
+  while (par_whi < oc + 40) { par_whi++; par_col(par_whi); if (par_whi - par_wlo > 63) par_wlo++; }
+  par_bx = (s16)-o;
+  /* up and down: ±6 px over the screen's height, eased a pixel every other frame (in 1/8 px) */
+  ty = (s16)(((s16)(S.P.y >> 8) - 112) * 7 >> 4);   /* -49..49 eighths */
+  if (par_oy8 < ty - 3) par_oy8 += 4; else if (par_oy8 > ty + 3) par_oy8 -= 4;
+}
 static void hud_reset(void);
 static u16 mkey = 0xFFFF;   /* what the meter tiles in VRAM show (draw_player) */
 void play_screen(u8 lv) {
@@ -131,9 +169,10 @@ void play_screen(u8 lv) {
   vdp_dma_now(VT_DANGO * 32, DANGO_TILES, 5 * 16);
   vdp_dma_now(VT_MISC * 32, MISC_TILES, 45 * 16);
   vdp_dma_now(VT_FONT * 32, FONT_TILES, 128 * 16);
-  for (y = 0; y < 28; y++) put_map_row(VR_PLANEB, 0, y, G->map + y * 40, 40);
-  vdp_fill(VR_PLANEB + 28 * 128, 4 * 128, 0);
-  vdp_fill(VR_PLANEA, 0x1000, 0); memset(planeA_shadow, 0, sizeof planeA_shadow);
+  par_setup(G->map);
+  vdp_fill(VR_PLANEA, 0x1000, 0); memcpy(planeA_shadow, G->tmap, sizeof planeA_shadow);
+  for (y = 0; y < 28; y++) put_map_row(VR_PLANEA, 0, y, G->tmap + y * 40, 40);
+  dcell_lv = G->dcell;
   vdp_fill(VR_WINDOW, 0x100, 0);
   ov.shown = ov2.shown = 0; ov_id = ov2_id = 0; ov_vis = 0;
   conv_phase = 0xFF; blink_key = 0xFFFF;
@@ -557,6 +596,7 @@ void game_vblank(void) {
     s16 ax = shx, ay = shy, bx = shx, by = shy;
     if (screen_kind == SK_STORY) { ax = ay = 0; bx = st_shx; by = st_shy; }   /* the story shakes its scene, not its text */
     else if (screen_kind != SK_PLAY) ax = ay = bx = by = 0;
+    if (screen_kind == SK_PLAY) { u8 i; bx += par_bx; by -= par_oy8 >> 3; for (i = 0; i < par_nq; i++) par_write(par_q[i][0], par_q[i][1]); par_nq = 0; vdp_reg(15, 2); }
     vdp_vram_addr(VR_HSCROLL); VDP_DATA = ax; VDP_DATA = bx;
     vdp_vsram_addr(0); VDP_DATA = -ay; VDP_DATA = -by;
     { extern u8 st_disp_on; if (st_disp_on) { st_disp_on = 0; vdp_display(1); } }
@@ -612,6 +652,7 @@ void draw_play(void) {
   u8 i;
   if (screen_kind != SK_PLAY) return;
   set_scroll();
+  if (!S.paused) par_step();
   if (S.paused) shx = shy = spr_dx = spr_dy = 0;
   spr_begin();
   hud_sprites(); 

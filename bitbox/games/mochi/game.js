@@ -132,8 +132,9 @@ function drawBackdrop(g, L, theme, stageNo, gf) {
     // smoke drifting across the sky
     for (let i = 0; i < 5; i++) { const cy = 30 + i * 22, x0 = (i * 97) % W; for (let k = 0; k < 7; k++) disc((x0 + k * 11) % W, cy + (k % 3) - 1, 5 + (k % 2) * 2, i % 2 ? 'v' : 'r'); }
     // far mountains, then the town's roofs, all in silhouette against the glow
-    for (let x = 0; x < W; x++) { const h = 40 + Math.sin(x / 41) * 12 + Math.sin(x / 15) * 5; D.rect(x, H - h - 30, 1, h + 30, 'I'); }
-    for (let i = 0; i < 16; i++) { const x = i * 22 - 6 + (i % 3) * 3, y = 176 + (i * 7) % 12, w = 24 + (i % 2) * 6; for (let k = 0; k < 6; k++) D.rect(x - k, y + k, w + k * 2, 1, '1'); D.rect(x - 4, y + 6, w + 8, H - y, '1'); if (i % 3 === 1) D.rect(x + 8, y + 10, 3, 3, 'n'); }
+    // (both repeat every 320 px, so the scenery has no seam where it wraps: the Mega Drive version scrolls it around)
+    for (let x = 0; x < W; x++) { const h = 40 + Math.sin(x * Math.PI / 128) * 12 + Math.sin(x * Math.PI / 8 / 4.25) * 5; D.rect(x, H - h - 30, 1, h + 30, 'I'); }
+    for (let i = 0; i < 15; i++) for (const dx of [0, -W]) { const x = Math.round(i * 320 / 15) - 6 + (i % 3) * 3 + dx, y = 176 + (i * 7) % 12, w = 24 + (i % 2) * 6; for (let k = 0; k < 6; k++) D.rect(x - k, y + k, w + k * 2, 1, '1'); D.rect(x - 4, y + 6, w + 8, H - y, '1'); if (i % 3 === 1) D.rect(x + 8, y + 10, 3, 3, 'n'); }
     // the oni keep: black, gold shachihoko, every window burning
     const kx = 30;
     const roof = (x, y, w) => { for (let k = 0; k < 5; k++) D.rect(x - k, y + k, w + k * 2, 1, '1'); D.rect(x - 6, y + 5, 2, 1, 'm'); D.rect(x + w + 4, y + 5, 2, 1, 'm'); };
@@ -168,8 +169,8 @@ function drawBackdrop(g, L, theme, stageNo, gf) {
     D.rect(px0 + 55, 36, 2, 12, 'n'); disc(px0 + 56, 34, 3, 'm');
     for (const x of [px0 + 18, px0 + 94]) { D.rect(x, 130, 1, 6, '1'); disc(x, 140, 4, 'q'); D.rect(x - 2, 137, 5, 1, 'p'); }
     // the lunar surface: grey regolith hills with craters, the Earth's blue light on their rims
-    for (let x = 0; x < W; x++) { const h = 22 + Math.sin(x / 29) * 6 + Math.sin(x / 11 + 1) * 3; D.rect(x, H - h, 1, h, '9'); D.px(x, H - h, '8'); }
-    for (let i = 0; i < 14; i++) { const cx = R() * W | 0, cy = 206 + R() * 14 | 0, r = 2 + R() * 4 | 0; disc(cx, cy, r, '2'); D.rect(cx - r + 1, cy - r, r * 2 - 1, 1, '8'); }
+    for (let x = 0; x < W; x++) { const h = 22 + Math.sin(x * Math.PI / 80) * 6 + Math.sin(x * Math.PI / 32 + 1) * 3; D.rect(x, H - h, 1, h, '9'); D.px(x, H - h, '8'); }   // (repeats every 320 px: no seam where the scenery wraps)
+    for (let i = 0; i < 14; i++) { const cx = R() * W | 0, cy = 206 + R() * 14 | 0, r = 2 + R() * 4 | 0; for (const dx of [0, -W, W]) { disc(cx + dx, cy, r, '2'); D.rect(cx + dx - r + 1, cy - r, r * 2 - 1, 1, '8'); } }
   } else if (theme === 'night') {
     disc(160, 120, 92, '2'); disc(160, 120, 88, 'H'); disc(160, 120, 84, '3');
     for (let i = 0; i < 12; i++) disc(100 + R() * 120 | 0, 60 + R() * 120 | 0, 4 + R() * 9 | 0, '2');
