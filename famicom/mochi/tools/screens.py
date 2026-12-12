@@ -408,7 +408,8 @@ def emit_pic(r, label, alloc, font_bank):
     """bytes of one picture for the ROM (see src/screens.s pic_load for the layout); alloc(bank bytes) -> CHR bank"""
     sc = r['sc']; nfr = len(sc.base)
     split = sc.split_row is not None
-    flags = (1 if split else 0) | (2 if sc.font else 0) | (4 if r['alts'] else 0) | (8 if sc.digit else 0)
+    spr = getattr(sc, 'sprites', None)
+    flags = (1 if split else 0) | (2 if sc.font else 0) | (4 if r['alts'] else 0) | (8 if sc.digit else 0) | (16 if spr else 0)
     b = bytearray([flags, nfr, sc.kshift, sc.nk - 1, len(sc.phases)])
     for t in sc.phases[1:]: b += bytes([t & 255, t >> 8])
     for pal in sc.pals: b += bytes(pal)
@@ -428,6 +429,9 @@ def emit_pic(r, label, alloc, font_bank):
             b += bytes(ks)
     full = getattr(sc, 'full', 0)
     b += bytes([full & 255, full >> 8])
+    if spr:      # still sprites over the picture (the title logo's): their R4 bank, then OAM entries (y, tile, attr, x)
+        b += bytes([sc.spr_bank, len(spr)])
+        for e in spr: b += bytes(e)
     flat = [v for row in r['nt'] for v in row] + list(r['at'])
     b += rle(bytes(flat))
     b.append(len(r['entries']))
