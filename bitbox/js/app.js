@@ -47,17 +47,18 @@ const ls = $('langSel'); BB_LANGS.forEach(([v, n]) => { const o = document.creat
 ls.addEventListener('change', () => { lang = ls.value; try { localStorage.setItem('aicoding-lang', lang); } catch (e) {} applyLang(); });
 
 /* ---------------- settings ---------------- */
-const rec = BB.load(); const SET = Object.assign({ snd: true, crt: true }, rec.set || {});
+const rec = BB.load(); const SET = Object.assign({ snd: true, crt: true, glow: true }, rec.set || {});
 function saveSet() { const r = BB.load(); r.set = SET; BB.save(r); }
 function applySet() {
   dirtyScr = true;
-  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optFull').hidden = !canFull(); $('optCrt').setAttribute('aria-pressed', SET.crt);
+  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optFull').hidden = !canFull(); $('optCrt').setAttribute('aria-pressed', SET.crt); $('optGlow').setAttribute('aria-pressed', SET.glow);
   document.body.classList.toggle('nocrt', !SET.crt); Chip.setVol(SET.snd ? 0.9 : 0, SET.snd ? 0.9 : 0);
 }
 $('btnOpt').onclick = e => { e.stopPropagation(); $('optPop').hidden = !$('optPop').hidden; };
 document.addEventListener('pointerdown', e => { if (!$('optPop').hidden && !e.target.closest('#optPop,#btnOpt,.lsel-pop')) $('optPop').hidden = true; });
 $('optSnd').onclick = () => { SET.snd = !SET.snd; saveSet(); applySet(); unlock(); };
 $('optCrt').onclick = () => { SET.crt = !SET.crt; saveSet(); applySet(); };
+$('optGlow').onclick = () => { SET.glow = !SET.glow; saveSet(); applySet(); };
 $('optFull').onclick = () => toggleFull();
 
 /* ---------------- sound ---------------- */
@@ -231,13 +232,25 @@ const drawErr = new Set();
 // The picture changes only when the game has stepped (60 a second), so it is drawn only then: on a 120 Hz phone that
 // is every other display frame, and nothing at all while paused or under a menu. dirtyScr asks for one more drawing
 // (the screen resized, the language or the CRT setting changed, another game switched in; declared at the top)
+const GLOWS = {}; let glowTick = 0, dirtyGlow = true;
+const glowOf = (w, h) => GLOWS[w + 'x' + h] || (GLOWS[w + 'x' + h] = BBGlow.make(w, h));
 function present() {
+  if (dirtyScr) dirtyGlow = true;
   dirtyScr = false;
   try { game.draw(lg); }
   catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
   if (view !== 'play') return;
   dg.imageSmoothingEnabled = false;
   dg.drawImage(low, 0, 0, disp.width, disp.height);
+  // the light glow (js/glow.js, こあ2 2026-12-12「光に対してグローがかかったりみたいなリッチなエフェクト」): lamps, flames,
+  // neon and sparks get a soft halo over the sharp dots, under the scanlines. Only here in front of the screen, only on
+  // the frames drawn; game.glow scales it per game (0 = none). On a touch screen (BITBOX heat, §3) the halo is worked out
+  // every other frame and laid again in between: the dots move at 60, their soft halo at 30 (a step behind at most, not seen)
+  if (SET.glow && window.BBGlow && game.glow !== 0) {
+    const G = glowOf(game.w, game.h);
+    if (isTouch() && (glowTick ^= 1) && !dirtyGlow) G.again(dg, disp.width, disp.height);
+    else { dirtyGlow = false; G.run(lg, dg, disp.width, disp.height, game.glow || 1); }
+  }
   if (SET.crt) dg.drawImage(scan, 0, 0);
 }
 
