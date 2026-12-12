@@ -61,7 +61,7 @@ $('optCrt').onclick = () => { SET.crt = !SET.crt; saveSet(); applySet(); };
 $('optFull').onclick = () => toggleFull();
 
 /* ---------------- sound ---------------- */
-Chip.defineBank(game.music.insts); Chip.addSongs(game.music.songs); Chip.addSfx(game.music.sfx);
+Chip.defineBank(game.music.insts, game.music.hw); Chip.addSongs(game.music.songs); Chip.addSfx(game.music.sfx);
 // The chip is made as the page opens. The cabinet stands silent in the hall; choosing it zooms in to the screen, the title
 // comes up there and the title song (the OP) starts once the camera has arrived (こあ 2026-12-11「筐体を選択したら画面が拡大して、
 // タイトル画面が出て、音楽がなる」). Without the 3D hall the screen is in front from the start and the OP plays as before.

@@ -52,11 +52,24 @@ class Chip extends AudioWorkletProcessor {
     this.hpX = 0; this.hpY = 0; this.lp = 0;
     this.hpA = 1 / (1 + 2 * Math.PI * 37 / this.sr);
     this.lpA = 1 - Math.exp(-2 * Math.PI * 14000 / this.sr);
+    this.hs = 0; this.setHw(false);
     this.port.onmessage = e => this.msg(e.data);
     this.reportT = 0;
   }
+  // hw: mix like the cartridge does as an NSF player (Game_Music_Emu) plays it (こあ 2026-12-12「NSFプレイヤーを実装してゲームの
+  // BGMをこのサウンドにしてほしい」, IRON ZEPPELIN). Measured against an NSF of the same register writes: the VRC6 voices share one
+  // volume unit, so the saw's 0..31 stands twice as tall as a pulse's 0..15 (not halved), a VRC6 pulse sits a touch above a 2A03
+  // pulse, the top is a little brighter than the polyBLEP edges leave it (a high shelf, +2 dB from ~6 kHz). Whole-song bands within
+  // 0.5 dB of the NSF (tools/bitbox-nsf.js renders it; compare with bitbox-music-check.js).
+  setHw(on) {
+    this.hw = on;
+    this.vk = on ? 0.0086 : 0.00752; this.sk = on ? 0.0086 : 0.00376;
+    this.hpA = 1 / (1 + 2 * Math.PI * (on ? 30 : 37) / this.sr);
+    this.hsA = 1 - Math.exp(-2 * Math.PI * 6000 / this.sr); this.hsG = on ? 0.25 : 0;
+    this.mG = 1;   // (kept at 1: st3 peaks near full scale at the top music volume)
+  }
   msg(d) {
-    if (d.type === 'insts') { this.insts = d.insts; this.samples = d.samples || this.samples; }
+    if (d.type === 'insts') { this.insts = d.insts; this.samples = d.samples || this.samples; if (!!d.hw !== this.hw) this.setHw(!!d.hw); }
     else if (d.type === 'play') {
       this.cut = true; this.song = d.song; this.tick = 0; this.ptr = this.song.ch.map(() => 0); this.playing = true; this.paused = false; this.acc = 0;
       this.tempo = d.tempo || 1; this.fade = 1; this.fadeTo = 1;
@@ -221,7 +234,7 @@ class Chip extends AudioWorkletProcessor {
     const tn = t / 8227 + n / 12241 + d / 22638;
     const to = tn > 0 ? 159.79 / (1 / tn + 100) : 0;
     // VRC6 output sits roughly at the level of one 2A03 pulse per voice
-    const vo = (v1 + v2) * 0.00752 + sw * 0.00752 * 0.5;
+    const vo = (v1 + v2) * this.vk + sw * this.sk;
     return po + to + vo;
   }
   process(_, outputs) {
@@ -251,7 +264,7 @@ class Chip extends AudioWorkletProcessor {
       // pause: the sequencer stops and the held notes fade out in ~10 ms (they must not ring on under the pause menu)
       this.pg = (this.pg == null ? 1 : this.pg) + ((this.paused ? 0 : 1) - (this.pg == null ? 1 : this.pg)) * 0.004;
       this.gS += (this.mVol * this.fade * this.duckT - this.gS) * 0.002;
-      if ((this.playing || this.musOn) && this.pg > 0.0005) m = this.mix(mv) * this.gS * this.pg;
+      if ((this.playing || this.musOn) && this.pg > 0.0005) m = this.mix(mv) * this.gS * this.pg * this.mG;
       if (this.cut) { this.dcm = this.lastM - m; this.cut = false; }
       m += this.dcm; this.dcm *= 0.9975; this.lastM = m;
       // SFX voices: a small private mixer
@@ -262,7 +275,9 @@ class Chip extends AudioWorkletProcessor {
       // Famicom-like output stage
       const hy = this.hpA * (this.hpY + x - this.hpX); this.hpX = x; this.hpY = hy;
       this.lp += this.lpA * (hy - this.lp);
-      const y = this.lp * 1.5;
+      let y = this.lp;
+      if (this.hsG) { this.hs += this.hsA * (y - this.hs); y += this.hsG * (y - this.hs); }
+      y *= 1.5;
       L[i] = y; if (R) R[i] = y;
     }
     return true;

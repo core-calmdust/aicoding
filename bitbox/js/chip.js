@@ -201,14 +201,16 @@ function compileSong(def, bank) {
 /* ---------------- player ---------------- */
 const Chip = {
   ctx: null, node: null, ready: null, bank: null, songs: {}, sfxs: {}, cur: null, musVol: 0.9, sfxVol: 0.9, onEnd: null,
-  defineBank(insts) {
+  defineBank(insts, hw) {
+    // hw: the game's songs are mixed like the cartridge on real hardware, as an NSF player plays them (IRON ZEPPELIN)
+    this.hw = !!hw;
     const names = insts.map(i => i.name);
     this.bank = { list: insts, idx: n => { const k = names.indexOf(n); if (k < 0) throw new Error('no instrument ' + n); return k; } };
   },
   // another game takes the cabinet (the hall switches games without reloading): its instruments, songs and effects
   useMusic(m) {
-    this.stop(); this.defineBank(m.insts); this.songs = {}; this.sfxs = {}; this.addSongs(m.songs); this.addSfx(m.sfx);
-    this.post({ type: 'insts', insts: this.bank.list, samples: SAMPLES });
+    this.stop(); this.defineBank(m.insts, m.hw); this.songs = {}; this.sfxs = {}; this.addSongs(m.songs); this.addSfx(m.sfx);
+    this.post({ type: 'insts', insts: this.bank.list, samples: SAMPLES, hw: this.hw });
   },
   addSongs(defs) { for (const k in defs) this.songs[k] = compileSong(defs[k], this.bank); },
   addSfx(defs) {
@@ -231,7 +233,7 @@ const Chip = {
       this.node = new AudioWorkletNode(this.ctx, 'bitbox-chip', { outputChannelCount: [2] });
       this.node.connect(this.ctx.destination);
       this.node.port.onmessage = e => { if (e.data.type === 'end' && this.onEnd) this.onEnd(this.cur); };
-      this.node.port.postMessage({ type: 'insts', insts: this.bank.list, samples: SAMPLES });
+      this.node.port.postMessage({ type: 'insts', insts: this.bank.list, samples: SAMPLES, hw: this.hw });
       this.node.port.postMessage({ type: 'vol', m: this.musVol, s: this.sfxVol });
       // a song asked for while the worklet was still loading (e.g. the very first key pressed START) was dropped
       // before: start it now, unless it was a short jingle that has long finished (こあ 2026-12-11「BGMがならないことがある」)

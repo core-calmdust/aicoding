@@ -31,7 +31,7 @@ if (process.argv[3]) {
   const wsb = { console, Math, sampleRate: 44100, AudioWorkletProcessor: class { constructor() { this.port = { onmessage: null, postMessage() {} }; } }, registerProcessor: (n, c) => { wsb.C = c; } };
   vm.createContext(wsb); vm.runInContext(fs.readFileSync(path.join(__dirname, '../bitbox/js/chip-worklet.js'), 'utf8'), wsb);
   const p = new wsb.C();
-  p.port.onmessage({ data: { type: 'insts', insts: JSON.parse(JSON.stringify(M.insts)), samples: Chip.SAMPLES } });
+  p.port.onmessage({ data: { type: 'insts', insts: JSON.parse(JSON.stringify(M.insts)), samples: Chip.SAMPLES, hw: !!M.hw } });
   const song = process.argv[3], secs = +(process.argv[4] || 20);
   if (M.songs[song]) p.port.onmessage({ data: { type: 'play', song: Chip.songs[song] || Chip.compileSong(M.songs[song], Chip.bank) } });
   else { Chip.addSfx(M.sfx); p.port.onmessage({ data: { type: 'sfx', sfx: Chip.sfxs[song], pri: 1 } }); }
