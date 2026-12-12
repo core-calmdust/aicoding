@@ -12,8 +12,8 @@ const put = (name, rows) => { S[name] = rows.trim().split(/\s+/); };
    face (columns 14-19), bangs fall in points over the forehead, one big eye two dots wide and three tall (a lash line
    above, a glint over dark blue, light blue), a little nose at the front edge, blush under the eye, a small smile at the
    front of the chin; the back of the head is hair with a lighter streak and a side lock, the ponytail fills the six
-   columns on the left, tied with the scrunchie where it meets the head. Blinking shuts the eye to a line, cheering
-   closes it to a smile, a miss makes it a >. The standing sprites are 20×26. ---------------- */
+   columns on the left, tied with the scrunchie where it meets the head. Blinking shuts the eye to a line (at the middle of
+   the eye), cheering closes it to a smile (at the top of the eye), a miss makes it a > (a dot forward). The standing sprites are 20×26. ---------------- */
 put('lumi', `
 ..........111111....
 ........11nnnnn711..
@@ -42,8 +42,8 @@ put('lumi_blink', `
 1dddtt1ddcddd1oooooo
 1eddtttdcdddcdcdGG11
 .1eedd1ddcddGGGGGG1.
-1eeedd1edcdcGGGGGG1.
-.1eed11edcdcG111GGG1
+1eeedd1edcdcG111GG1.
+.1eed11edcdcGGGGGGG1
 ..111..1edcGGGssGG1.
 ........1ecGGGGGq1..
 .........11bGGGG11..
@@ -81,9 +81,9 @@ put('lumi_ouch', `
 1dccd11DDDDDDDDDDDD1
 1dddtt1ddcddd1oooooo
 1eddtttdcdddcdcdGG11
-.1eedd1ddcddG1GGGG1.
-1eeedd1edcdcGG1GGG1.
-.1eed11edcdcG1GGGGG1
+.1eedd1ddcddGG1GGG1.
+1eeedd1edcdcGGG1GG1.
+.1eed11edcdcGG1GGGG1
 ..111..1edcGGGssGG1.
 ........1ecGGGGqp1..
 .........11bGGGG11..
@@ -128,9 +128,9 @@ put('lumi_cheer', `
 .1ddtt1DDDDDDDDDDDD1
 ..1ett1ddcddd1oooooo
 ...111tdcdddcdcdGG11
-......1ddcddGGGGGG1.
-......1edcdcGG11GG1.
-......1edcdcG1GG1GG1
+......1ddcddGG11GG1.
+......1edcdcG1GG1G1.
+......1edcdcGGGGGGG1
 .......1edcGGGssGq1.
 ........1ecGGGGpq1..
 .........11bGGGG11..
@@ -148,7 +148,7 @@ put('lumi_cheer', `
 .......1DDD11DDD1...
 ........111..111....`);
 // the same blink in the air and standing: rows 7-9 of the head with the eye shut
-{ const shut = ['1ddcddGGGGGG1.', '1edcdcGGGGGG1.', '1edcdcG111GGG1'];
+{ const shut = ['1ddcddGGGGGG1.', '1edcdcG111GG1.', '1edcdcGGGGGGG1'];
   for (const n of ['lumi_jump', 'lumi_full']) S[n + '_blink'] = S[n].map((r, y) => y >= 7 && y <= 9 ? r.slice(0, 6) + shut[y - 7] : r); }
 put('life', `
 .111111.
