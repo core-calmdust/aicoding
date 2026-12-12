@@ -231,7 +231,7 @@ static void step_enemy(Actor *e, s32 sp0) {
   if (e->st == ES_WAIT) {
     if (e->wait) e->wait--;
     if (!e->wait) {
-      if (e->type == EN_CROW) { e->st = ES_FLY; e->dir = CH(rnd16()) ? 1 : -1; e->x = e->dir > 0 ? FX(-12) : FX(332); e->y = FX(40) + (RNDF() * 70); e->t = 0; }
+      if (e->type == EN_CROW) { e->st = ES_FLY; e->dir = CH(rnd16()) ? 1 : -1; e->x = e->dir > 0 ? FX(-12) : FX(332); e->y = FX(40) + ((RNDF() * 70) >> 8); e->t = 0; }   /* 40 + rnd * 70 px (RNDF is 0..1 in 16 bits, FX is px * 256): without the shift the crow came in thousands of px below the screen and was never seen */
       else if (e->type == EN_ONI) { e->st = ES_SPAWN; e->t = 0; e->x = FX(e->hx); e->y = FX(e->hy); snd_sfx(SFX_DOOR); }
       else { e->st = ES_SPAWN; e->t = 0; e->x = FX(L.perch.x + 12); e->y = FX(L.perch.y); e->dir = CH(rnd16()) ? -1 : 1; }
     }

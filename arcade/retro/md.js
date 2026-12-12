@@ -17,6 +17,9 @@
     new Uint8Array(x.memory.buffer).set(rom, x.md_rom_buffer());
     if (!x.md_load(rom.length, 0)) throw new Error('not a Mega Drive ROM');
     x.md_set_six_button(0, opts && opts.six ? 1 : 0); x.md_set_six_button(1, 0);
+    // the console's own output low-pass (off in the core by default): without it the YM2612's aliasing and the PSG's
+    // edges come through as a fizz on top of the music (こあ「BGMがチリチリ鳴ってたりとノイジー」)
+    if (x.md_set_audio_filter) x.md_set_audio_filter(1);
     const mem = () => x.memory.buffer;
     const M = {
       sys: 'md', BTN,

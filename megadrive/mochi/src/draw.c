@@ -163,6 +163,7 @@ void play_screen(u8 lv) {
 /* ---- the HUD (window plane, rows 0-1) ---- */
 static u32 h_score = 0xFFFFFFFF, h_hi; static u8 h_mid = 0xFF, h_bonusc = 0xFF, h_fan = 0xFF, h_tut = 0xFF, h_bl = 0xFF; static s16 h_bonus = -1, h_bt = -1, h_bn = -1;
 static char hs_s[8], hs_b[8], hs_h[8];   /* the strings on the HUD now: only the characters that change are redrawn */
+static void hs_clear(char *d) { memset(d, 0, 8); }   /* the cells no longer hold this string: the next hud_num redraws every cell */
 static void hs_set(char *d, const char *s) { u8 i = 0; while (i < 7 && s[i]) { d[i] = s[i]; i++; } d[i] = 0; }
 /* a number on a cell-aligned HUD row; old: what is there now (0 = the cells hold something else) */
 static void hud_num(const char *b, char *old, s16 x, s16 y, u8 pc, u8 align, s16 rx, s16 rw) {
@@ -184,7 +185,7 @@ static void mid_render(u8 mid, u32 hi) {
     if (!cv_celltext(&hud, DEF->name, 0, 160, 8, PC('7'), 1, PC_BLACK)) cv_text(&hud, DEF->name, 160, 8, PC('7'), 1, 1, 0);
   } else {
     if (!cv_celltext(&hud, "HI-SCORE", 0, 160, 0, PC('x'), 1, PC_BLACK)) cv_text(&hud, "HI-SCORE", 160, 0, PC('x'), 1, 1, 0);
-    hs_h[0] = 0; game_num(hi, b, 6); hud_num(b, hs_h, 160, 8, PC('7'), 1, 104, 112);
+    hs_clear(hs_h); game_num(hi, b, 6); hud_num(b, hs_h, 160, 8, PC('7'), 1, 104, 112);
   }
 }
 static void mid_save(u8 v) {
@@ -197,7 +198,7 @@ static void mid_load(u8 v, u8 r) {   /* one row of a kept side (a row a frame: t
   for (k = 0; k < MID_W; k++) { u8 p = mid_tp[v][r * MID_W + k]; if (hud.tpal[t + k] != p) { hud.tpal[t + k] = p; hud.maprows |= 1UL << r; } hud.dirty[t + k] = 1; }
   hud.anyd = 1;
 }
-static void hud_reset(void) { cv_rect(&hud, 0, 0, 320, 16, PC_BLACK); hs_s[0] = hs_b[0] = hs_h[0] = 0; h_midc = 0; h_mid2 = 0; h_score = 0xFFFFFFFF; h_mid = 0xFF; h_bonus = -1; h_bonusc = 0xFF; h_fan = 0xFF; h_tut = 0xFF; h_bl = 0xFF; h_bt = -1; h_bn = -1; }
+static void hud_reset(void) { cv_rect(&hud, 0, 0, 320, 16, PC_BLACK); hs_clear(hs_s); hs_clear(hs_b); hs_clear(hs_h); h_midc = 0; h_mid2 = 0; h_score = 0xFFFFFFFF; h_mid = 0xFF; h_bonus = -1; h_bonusc = 0xFF; h_fan = 0xFF; h_tut = 0xFF; h_bl = 0xFF; h_bt = -1; h_bn = -1; }
 static void draw_hud(void) {
   char b[12];
   if (S.tut) {
@@ -239,7 +240,7 @@ static void draw_hud(void) {
     }
     else if (mid == 1 && hi != h_hi) { h_hi = hi; game_num(hi, b, 6); hud_num(b, hs_h, 160, 8, PC('7'), 1, 104, 112); }
   }
-  { u8 col = S.bonus <= 1000 && ((S.frame >> 4) & 1); if (S.bonus != h_bonus || col != h_bonusc) { if (col != h_bonusc) hs_b[0] = 0; h_bonus = S.bonus; h_bonusc = col; game_num(S.bonus < 0 ? 0 : S.bonus, b, 4); hud_num(b, hs_b, 312, 8, col ? PC('p') : PC('7'), 2, 272, 48); } }
+  { u8 col = S.bonus <= 1000 && ((S.frame >> 4) & 1); if (S.bonus != h_bonus || col != h_bonusc) { if (col != h_bonusc) hs_clear(hs_b); h_bonus = S.bonus; h_bonusc = col; game_num(S.bonus < 0 ? 0 : S.bonus, b, 4); hud_num(b, hs_b, 312, 8, col ? PC('p') : PC('7'), 2, 272, 48); } }
   { u16 k = S.pow > 0 ? udiv16((u32)S.pow << 8, powT()) : 0; u8 on = S.pow > 120 || ((S.frame >> 2) & 1); u8 key = k ? ((u8)(k >> 3) + 1) | (on ? 0x80 : 0) : 0;
     if (key != h_fan) { h_fan = key; cv_hbar(&hud, 74, 10, 28, 4, k ? (s16)((28 * k + 255) >> 8) : 0, k > 128 ? PC('x') : k > 51 ? PC('m') : PC('p'), PC_BLACK); } }
   cv_flush(&hud);

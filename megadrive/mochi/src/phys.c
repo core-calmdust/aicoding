@@ -110,7 +110,7 @@ s8 ladder_below(const Level *L, s32 x, s32 y) {
   return tile_at(L, c, (s16)(y >> 11)) == T_LTOP ? c : -1;
 }
 void ladder_span(const Level *L, u8 c, s32 y, s32 *top, s32 *bot) {
-  s16 r = (s16)((y - 1) >> 11), rb;
+  s16 r = (s16)((y - FX(1)) >> 11), rb;   /* the row 1 px above y, as the browser's floor((y - 1) / 8): with y - 1 (1/256 px) an enemy going down a ladder whose y fell in the last pixel above the floor read the row below as its ladder and never got off (こあ「敵がハシゴのない所を落ちていく」) */
   if (!is_ladder(tile_at(L, c, r)) && is_ladder(tile_at(L, c, r + 1))) r++;
   while (r > 0 && tile_at(L, c, r) == T_LAD) r--;
   *top = (s32)r * T8; rb = r + 1; while (rb < LH && tile_at(L, c, rb) == T_LAD) rb++;

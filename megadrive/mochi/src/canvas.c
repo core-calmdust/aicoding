@@ -315,6 +315,7 @@ u8 cv_celltext(Canvas *c, const char *s, const char *old, s16 x, s16 y, u8 pc, u
   sh = lx & 7; tx = lx >> 3; ncell = sh > 1 ? n + 1 : n;
   if (tx + ncell > c->cw) return 0;
   t = (u16)(ly >> 3) * c->cw + tx;
+  if (old) { u8 m = 0; while (m <= n && old[m]) m++; if (m != n) old = 0; }   /* old counts only if it is a string of the same length: its characters past its end are leftovers, not what the cells hold (こあ「スコア表示に桁抜け」) */
   if (sh <= 1) {   /* one cell per glyph */
     if (!digr_ok) { u8 d, o; for (o = 0; o < 2; o++) for (d = 0; d < 10; d++) for (r = 0; r < 7; r++) DIGR[o][d][r] = (u8)(FONT_BITS[FONT_IDX['0' + d] * 7 + r] << 1) >> o; digr_ok = 1; }
     for (k = 0; k < n; k++, t++) {

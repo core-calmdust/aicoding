@@ -133,6 +133,7 @@ function nesMachine(rom) {
     view: { x: 0, y: 8, w: 256, h: 224 },
     frame() { return new Uint8ClampedArray(n.image.buffer); }, stride: 256,
     audio() { const s = n.takeSamples(); return { l: s }; },
+    dropAudio() { n.takeSamples(); },
     setRate(a) { n.speedAdj = a; },
     reset() { n.reset(false); },
     hasBattery() { return n.hasBattery(); }, getSram() { return n.getSram().slice(); }, setSram(b) { n.setSram(b); },
@@ -149,6 +150,7 @@ async function mdMachine(rom) {
     rateAdj: 1, setRate(a) { this.rateAdj = a; },
     // resample the core's ~53 kHz stereo to the device rate (linear), honouring the rate control
     audio() { const { n, data, rate } = m.raw(); return resample(n, data, rate); },
+    dropAudio() { m.raw(); },   // a frame's sound that is not played (run-ahead): the resampler's place and last sample stay as they were
   });
   function resample(n, data, rate) {
     const out = ac ? ac.sampleRate : 48000, ratio = rate / out * (m.rateAdj || 1);
@@ -344,7 +346,7 @@ function frameStep(show) {
     // run-ahead: emulate this frame for real (keep its sound), then one more with the same input and show that,
     // and roll back. What you press appears one frame sooner than the game itself would show it.
     M.runFrame(); const a = M.audio(); pushAudio(a.l, a.r);
-    if (show) { const sn = M.snap(); M.runFrame(); M.audio(); draw(); M.unsnap(sn); }
+    if (show) { const sn = M.snap(); M.runFrame(); M.dropAudio(); draw(); M.unsnap(sn); }   // the look-ahead frame's sound is thrown away without touching the resampler (it kept its last sample and phase: a click every frame, こあ「BGMがチリチリ」)
   } else {
     M.runFrame(); const a = M.audio(); pushAudio(a.l, a.r);
     if (show) draw();
@@ -377,7 +379,7 @@ requestAnimationFrame(loop);
 function benchRunAhead() {
   const t0 = performance.now(); let n = 0;
   const sn = M.snap();
-  while (performance.now() - t0 < 60) { M.runFrame(); M.audio(); n++; }
+  while (performance.now() - t0 < 60) { M.runFrame(); M.dropAudio(); n++; }
   M.unsnap(sn);
   const per = (performance.now() - t0) / n;
   raRun = per < 5.5;   // two frames + a snapshot well inside a 16.7 ms refresh
