@@ -5,9 +5,10 @@ BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドラ�
 ## 1. 構成
 - `arcade/retro/index.html`：`?g=<id>` なしは一覧（ロビー）、ありはプレイヤー。
 - 「あそぶ」で一発でゲームが始まる（こあ 2026-12-11、タイトルカードなし）。ROMを読み終えたら即起動、中断データ（`retro-auto-<id>`）があればその続きから。手動セーブからの再開はポーズメニュー。「やめる」はロビーへ戻る。
-- `arcade/retro/games.js`（`RETRO_GAMES`）：id・sys（`nes`/`md`）・ROMのURL（各ゲームのフォルダのROM。例 `../famicom/mochi/pettantan.nes`、`../megadrive/mochi/pettantan.bin`）・タッチボタン（`pad`/`small`）。ROMが無い（HEADが404）間は「ROMは準備中です」。
+- `arcade/retro/games.js`（`RETRO_GAMES`）：id・sys（`nes`/`md`/`neogeo`）・ROMのURL（各ゲームのフォルダのROM。例 `../famicom/mochi/pettantan.nes`、`../megadrive/mochi/pettantan.bin`）・タッチボタン（`pad`/`small`）。ROMが無い（HEADが404）間は「ROMは準備中です」。
 - `arcade/retro/nes/nes.js`（`RetroNES`）：このサイトで書いたファミコンのエミュレータ（他のエミュレータのコードなし、nesdev の資料から）。CPU はバスアクセスごとに PPU 3ドット・APU 1サイクル進める。PPU はドット単位の背景パイプライン、APU は5ch＋DMC DMA、マッパー 0/1/2/3/4/7 と VRC6（24/26、拡張音源2パルス＋ノコギリ、スキャンライン/サイクルIRQ）。パレットは NTSC 信号（YIQ）から合成。VRC6 の音量バランスは bitbox の chip-worklet.js と同じ。
 - `arcade/retro/md/mdcore.wasm`：mdcore（MIT、GPL・非商用条項のないメガドライブコア）を upstream の build.sh でそのままビルド（`arcade/retro/md/README.md` に commit）。`arcade/retro/md.js` が wasm の md_* を直接呼ぶ。
+- `arcade/retro/ng/ngcore.wasm`＋`ng/nullbios-aes.zip`：NEOGEO（AES）。Geolith（BSD-3）を `tools/ngcore/build.sh` でカートリッジだけの wasm にしたものと、ngdevkit の nullbios（LGPL-3.0、SNK の BIOS は使わない）。`arcade/retro/ng.js`（`RetroNG`）が呼ぶ。出典は `ng/README.md`、ライセンス文は `ng/licenses/`。メモリーカード（2KB）をバッテリーRAMと同じに保存する。音は約55.9kHz を同じ sinc リサンプラで。ROM は `neogeo/mochi/pettantan.neo`（仕様 `claude/neogeo-mochi-spec.md`）。
 - `arcade/retro/audio-worklet.js`：リングバッファ。残量を返し、ページ側でサンプル数を ±0.6% 以内で調整して遅延を一定に保つ。
 - `arcade/retro/i18n.js`：14言語。
 
@@ -25,6 +26,7 @@ BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドラ�
 
 ## 4. 操作
 - ファミコン：十字＝矢印/WASD、A＝Z・Space・K、B＝X・C・J、START＝Enter、SELECT＝Shift・Backspace。
+- NEOGEO：A＝Z・A・Space、B＝X・S、C＝C・D、D＝V・F、START＝Enter、SELECT＝Shift。パッドは games.js の `padFace`。
 - メガドラ：A＝Z・A、B＝X・S・Space、C＝C・D、X/Y/Z＝Q/W/E、START＝Enter、MODE＝Shift。6ボタンパッドは games.js で `six: true` のゲームだけ（既定は3ボタン。TH を1.5ms以内に3回以上切り替えて読むゲームは6ボタンだと十字キーが効かなくなる。ぺったんたん！がそうだった、こあ 2026-12-11）。
 - ゲームパッド（標準配置）：ファミコンは下/左＝B・右/上＝A、メガドラは左＝A・下＝B・右＝C。Home ボタンでメニュー。
   - ゲームごとに games.js の `padFace` で原作アーケードの配置にできる。ぺったんたん！ファミコン版は BITBOX ARCADE と同じく A・B（下・右）＝ジャンプ（ファミコンのA）、X・Y（左・上）と RB/RT＝うちわ（ファミコンのB）（こあ 2026-12-11）。操作の一覧に「パッド」の行で出す。

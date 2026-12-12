@@ -14,7 +14,7 @@ BITBOX ARCADE のゲームを家庭用ゲーム機の本物の ROM にした「�
 
 ## データ（`games.js`。一覧はすべてここから描く）
 - `RETRO_SYSTEMS`：機種（タブの順）。`tab`・`bits`（箱の 8-BIT 等）・`color`・`box`（箱の寸法、機種どうしの大きさの比はこのまま）・`cart`（カセットの形 fc / md / aes）・`emu`（サイトにエミュレータがあるか。false の機種は▶を出さない）。
-- `RETRO_GAMES`：ROM ごと。`series`（機種違いの同じゲームで共通）・`title`・`sortKey`・`genre`（i18n の `g_<genre>`）・`players`・`released`・`code`（型番 BBC-F001 等）・`mbit`・`box`（表の絵・ロゴ ja/en・ラベルの切り出し位置 y）・`cart`（樹脂の色）・`shots`（箱の裏）・`arcade`・`tags`。プレーヤー用の `rom`・`file`・`spec`・`pad`・`small`・`padFace`。
+- `RETRO_GAMES`：ROM ごと。`series`（機種違いの同じゲームで共通）・`title`・`sortKey`・`genre`（i18n の `g_<genre>`）・`players`・`released`・`code`（型番 BBC-F001 等）・`mbit`・`box`（表の絵・ロゴ ja/en・ラベルの切り出し位置 y）・`cart`（樹脂の色）・`shots`（箱の裏）・`arcade`・`tags`。`dev: true` のソフトは開発中：棚・タブの数に出さない（`?dev=1` で出す。`?g=<id>` は直接開ける）。プレーヤー用の `rom`・`file`・`spec`・`pad`・`small`・`padFace`。
 - 新しい機種：`RETRO_SYSTEMS` に1行＋`portal.css` の `.s-<id>`（箱の帯）、i18n に `<id>Sys`、カセットの形が新しければ `portal.js` の `cartSVG`。新しいソフト：`RETRO_GAMES` に1行＋箱の絵。
 
 ## パッケージのデザイン
