@@ -222,7 +222,7 @@ const G = {
   // the round (こあ 2026-12-12「周回してもボスや敵の弾幕パターンはあまり変わらない？それを入れた方がはっきり難易度上昇を感じる」):
   // from the second round the patterns themselves change — enemies return fire as they fall, more guns join — not only the pace
   loopN() { const S = this.S; return S.tut ? 1 : (S.round || 1); },
-  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (S.spot > 0 ? 0.5 : 1); },   // a longer wait between shots early on
+  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (S.spot > 0 ? 0.5 : 1) * [1, 1.05, 1.12][this.pRank()]; },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
   // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
   addScore(n, x, y, c) {
@@ -330,7 +330,7 @@ const G = {
       if (s.x > S.cam + SW + 8 || s.x < S.cam - 8 || s.y < -6 || s.y > PH + 6) { s.dead = 1; continue; }
       for (const e of S.en) {
         const ty = E[e.k]; if (e.dead || Math.abs(e.x - s.x) > ty.hw + 2 || Math.abs(e.y - s.y) > ty.hh + 2) { if (!(e.k === 'kite' && Math.abs(e.x - s.x) < 6 && Math.abs(e.y + 22 - s.y) < 6)) continue; }
-        s.dead = 1; this.hurt(e, 1); break;
+        s.dead = 1; this.hurt(e, this.pBite(true)); break;
       }
       if (!s.dead && S.boss && this.bossShot(s.x, s.y, this.pBite())) s.dead = 1;
       // flak shells and bombs can be shot: a shell bursts early (away from the ship), a bomb breaks up
@@ -743,7 +743,7 @@ const G = {
   },
   stepClear() {
     const S = this.S, P = S.P; S.frame++;
-    this.stepFx(); this.stepBullets(false); this.stepCrew(false);
+    this.stepFx(); this.stepShots(); this.stepBullets(false); this.stepCrew(false);   // the shells in flight keep going and leave the screen
     if (S.t > 60) { P.x += 0.4 + (S.t - 60) * 0.03; P.y += (96 - P.y) * 0.02; P.aim += angDiff(P.aim, 0) * 0.05; }
     P.prop = (P.prop + 2) % 8;
     if (S.t === 20) Chip.play('clear');

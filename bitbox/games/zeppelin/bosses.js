@@ -91,7 +91,8 @@ Object.assign(G, {
   // guns the shells bite deeper and the boss fires a little less often, so two ships lost at a boss never leave it out of reach,
   // yet full power still wins faster: guns × bite on a boss ≈ 1.7 at P1, 2.3 at P2, 2.5–3 at P3 (the spread)
   pRank() { const p = this.S.power; return this.S.tut || p >= 3 ? 0 : p === 2 ? 1 : 2; },
-  pBite() { return [1, 1.15, 1.7][this.pRank()]; },
+  // (こあ「ランク調整は道中もした方が良い」) on the way the planes take the same deeper bite, a little less of it
+  pBite(road) { return (road ? [1, 1.1, 1.45] : [1, 1.15, 1.7])[this.pRank()]; },
   fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * [1, 1.05, 1.12][this.pRank()]; },
   shootAt(x, y, k, spd) { this.aimed(x, y, k, spd); },
 
