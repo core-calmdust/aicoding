@@ -24,7 +24,13 @@ def load_jp():
     return g
 JP = load_jp()
 # glyphs the browser version's lines don't use, made the same way (tools/bitbox-jpfont.py, DotGothic16 SIL OFL 1.1)
-JP.update({'ほ': '00000000100017fe20102010201027fe20102010201023f02410241c23e20000'})
+JP.update({'ほ': '00000000100017fe20102010201027fe20102010201023f02410241c23e20000',
+           # the tutorial's closing line (tools/tutcap.py: モードを選んで遊ぼう！)
+           'モ': '0000000000003ffc02000200020002007ffe0200020002000200020001fc0000',
+           'ー': '000000000000000000000000000000003ffc0000000000000000000000000000',
+           'ド': '0000101010481024101010001c00138010601018100010001000100010001000',
+           '選': '000003de204213de0a10025203de00487bfe08480bff08480b860c0013ff6000',
+           '遊': '00000110411027df1210022003de02427244127f1244144415981c0023ff4000'})
 
 # The Famicom's pixels are 8:7 (a 4:3 picture stretches 256 dots ~14% wide), so a 16x16 glyph looks wide:
 # take two columns out (14 wide, centred in the 16 cell) — empty edge columns first, then a column equal to its

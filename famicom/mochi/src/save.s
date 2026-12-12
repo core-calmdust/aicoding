@@ -8,6 +8,7 @@ sv_gm:     .res 1
 sv_lang:   .res 1
 sv_sum:    .res 1
 SV_LEN = sv_sum - sv_best
+sv_tut:    .res 1          ; the tutorial done once (after the sum: an older save keeps its tables)
 
 .segment "FIXED"
 ; sv_entry: A = mode, X = rank → ptr2 = the entry
@@ -86,6 +87,7 @@ save_init:
   sta sv_plays
   sta sv_lang
   sta g_lang
+  sta sv_tut
   lda #1
   sta sv_gm
   ldx #3

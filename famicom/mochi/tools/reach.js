@@ -1,8 +1,9 @@
 // PETTANTAN! (Famicom): prove every dango, item spot, fan and the perch of every stage can be reached with the ROM's own
 // fixed-point physics (phys.js). Breadth-first search like tools/bitbox-reach.js for the arcade.
-//   node famicom/mochi/tools/reach.js [stageNumber] [--map]
+//   node famicom/mochi/tools/reach.js [stageNumber] [--map] [--tut]
 'use strict';
-const Ph = require('./phys.js'), { STAGES } = require('./stages.js'), K = Ph.K, PX = Ph.PX;
+const Ph = require('./phys.js'), { STAGES: ST, TUT } = require('./stages.js'), K = Ph.K, PX = Ph.PX;
+const STAGES = process.argv.includes('--tut') ? TUT : ST;   // --tut: the tutorial's lessons (no fruit; the perch only in the Moon lesson)
 const only = +process.argv[2] || 0, showMap = process.argv.includes('--map');
 let bad = 0;
 function map(L) {
@@ -76,9 +77,10 @@ STAGES.forEach((def, si) => {
     }
   }
   const fmt = d => `(${(d.x - 4) / 8},${d.y / 8})`;
-  const miss = base.dango.filter((d, i) => !got.has(i)).map(fmt), missI = base.items.filter((d, i) => !items.has(i)).map(fmt), missF = base.fans.filter((d, i) => !fans.has(i)).map(fmt);
+  const tut = !!def.key; if (tut && def.goal !== 'moon') perch = true;
+  const miss = base.dango.filter((d, i) => !got.has(i)).map(fmt), missI = tut ? [] : base.items.filter((d, i) => !items.has(i)).map(fmt), missF = base.fans.filter((d, i) => !fans.has(i)).map(fmt);
   const ok = !miss.length && !missI.length && !missF.length && perch;
   if (!ok) bad++;
-  console.log(`stage ${si + 1} ${def.name.padEnd(15)} ${ok ? 'OK ' : 'NG '} states ${seen.size}  dango ${got.size}/${base.dango.length}${miss.length ? '  missing ' + miss.join(' ') : ''}${missI.length ? '  items missing ' + missI.join(' ') : ''}${missF.length ? '  fans missing ' + missF.join(' ') : ''}${perch ? '' : '  PERCH UNREACHABLE'}`);
+  console.log(`${tut ? def.key.padEnd(6) : 'stage ' + (si + 1)} ${def.name.padEnd(15)} ${ok ? 'OK ' : 'NG '} states ${seen.size}  dango ${got.size}/${base.dango.length}${miss.length ? '  missing ' + miss.join(' ') : ''}${missI.length ? '  items missing ' + missI.join(' ') : ''}${missF.length ? '  fans missing ' + missF.join(' ') : ''}${perch ? '' : '  PERCH UNREACHABLE'}`);
 });
 process.exit(bad ? 1 : 0);

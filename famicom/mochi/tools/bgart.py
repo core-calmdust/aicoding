@@ -115,7 +115,9 @@ def draw_grid(cv, L, th, P):
         for c in range(32):
             v = grid_at(L, c, r); x = c * 8; y = r * 8
             if v in (T_PLAT, T_LTOP, T_SOLID, T_CONVL, T_CONVR, T_BLINK):
-                if v == T_SOLID: ground_tile(cv, x, y, c, r, th, P)
+                # a solid block above the ground (the tutorial's steps): the bamboo's earth is black, so planks there
+                if v == T_SOLID and r < 27 and th == 'bamboo': plat_tile(cv, x, y, c, th, P)
+                elif v == T_SOLID: ground_tile(cv, x, y, c, r, th, P)
                 elif v in (T_CONVL, T_CONVR): conv_tile(cv, x, y, v, 0, P[CONV_PAL.get(th, 1)], True)
                 elif v == T_BLINK: blink_tile(cv, x, y, True, P, True)
                 else: plat_tile(cv, x, y, c, th, P)
@@ -377,6 +379,7 @@ LANTERNS = []
 def accent_lanterns(cv, L, n):
     # paper lanterns in the HUD's palette ($27 body, $38 glow, $30 shine), each alone in its block: in plain sky,
     # or in front of a far stalk that the lantern's body hides
+    if 'key' in L: LANTERNS[:] = []; return       # (a lesson: no floor to hang them under, they only float)
     got = []
     cand = []
     for sr in range(32 // 8, 200 // 8):
@@ -896,7 +899,7 @@ def nt_row(screen_row):
     if CUR_RM is None: return (screen_row + 1) % 30
     return screen_row + CUR_RM[screen_row]
 
-def row_offsets(L, dango):
+def row_offsets(L, dango, cap=0):
     """per screen row the NT offset (1 at the top, +1 at each band start), chosen so that the most dango pairs
     sit on (even, odd) NT rows"""
     need = {}
@@ -912,7 +915,7 @@ def row_offsets(L, dango):
         for o, (cst, path) in best.items():
             for o2 in (o, o + 1):
                 if o2 > OMAX: continue
-                if sr <= 2 and o2 != 1: continue
+                if sr <= max(2, cap) and o2 != 1: continue     # (cap: the tutorial's caption band ends at row cap)
                 cc = cst + (0.01 if o2 != o else 0)
                 for (a, w) in need.get(sr, []):
                     # the pair (a, sr): both rows in one band and (a + o) even
@@ -922,14 +925,17 @@ def row_offsets(L, dango):
     cst, path = min(best.values(), key=lambda v: v[0])
     return path, cst
 
-def build_stage(si):
+def build_stage(si, lib=None, cap=0):
+    """lib (a tutorial lesson): the theme stage's tiles to build it from (chr, anim, anim_cells) — each cell takes the
+    library tile nearest the painting, so the lesson shows in that stage's CHR banks. cap: the caption band (screen rows
+    3 .. cap - 1, palette 3, written by the ROM) and the first split at row cap"""
     global CUR_RM
     L = LV[si]; th = L['theme']; P = PALS[th]
     CUR_RM = None
     cv = Cv(P[0][0]); cv.allowed = set(P[0])
     is_bonus = th == 'night'
     # protected areas: the HUD band and every dango cell (+ the rest of its attribute block: dango colours only)
-    cv.keep[0:24, :] = 2
+    cv.keep[0:max(24, cap * 8), :] = 2
     dango = []
     if is_bonus:
         B = L['bonus']
@@ -940,7 +946,7 @@ def build_stage(si):
         dango = [(d['c'], d['r']) for d in L['dango']]
     rm = None
     if not is_bonus:
-        rm, rcost = row_offsets(L, dango)
+        rm, rcost = row_offsets(L, dango, cap)
         CUR_RM = rm
         print('  %s: bands %s (misfit %.2f)' % (L['name'], [(k, rm[k]) for k in range(30) if k == 0 or rm[k] != rm[k - 1]], rcost), file=sys.stderr)
     inv = {nt_row(sr): sr for sr in range(30)}
@@ -959,6 +965,8 @@ def build_stage(si):
                     blk = cv.keep[ys:ys + 8, xx * 8:xx * 8 + 8]
                     blk[blk == 0] = 1
     for bx in range(16): forced[(bx, 1)] = 3        # HUD band (NT rows 2-3)
+    for by in range(2, (cap + 1) // 2):              # the caption band (screen rows 3 .. cap - 1 = NT rows 4 .. cap)
+        for bx in range(16): forced[(bx, by)] = 3
     if is_bonus:
         cv.keep[184:240, :] = 2                      # below the split: the cushions and bowls (bonus_banks)
         for bx in range(16):
@@ -969,7 +977,7 @@ def build_stage(si):
         extras = stage_extras(cv, L, th, P)
     else:
         extras = {'tiles': []}
-    aobjs = anim_objects(cv, th, P) if not is_bonus else []
+    aobjs = anim_objects(cv, th, P) if not is_bonus and lib is None else []
     # conveyor / glass cells: forced to the floor palette, their tiles live in R3
     dyn = {}
     if not is_bonus:
@@ -1068,6 +1076,8 @@ def build_stage(si):
             t = tuple(int(v) for v in idx[sr * 8:sr * 8 + 8, c * 8:c * 8 + 8].flatten())
             cells[key] = ('st', tid_of(t))
     for (name, t) in extras['tiles']: extras.setdefault('ids', {})[name] = tid_of(t)
+    if lib is not None:
+        return lesson_finish(L, th, P, cv, attr, idx, cells, order, dango, special, lib, cap)
     alts = []
     def cell_idx(pix, c, sr):
         nr = nt_row(sr); pi = attr[(c // 2, nr // 2)]; out = []
@@ -1148,7 +1158,58 @@ def build_stage(si):
     if th == 'moon': SHARED_ANIM.update(anim)
     if is_bonus: anim = dict(SHARED_ANIM)    # (its R2 banks are the moon's: the same tiles keep them one set of 8)
     print('  %s: %d background cells move (%d objects)' % (L['name'], len(acells), len(ok)), file=sys.stderr)
-    return dict(miss=miss, rows=rows, alts=alt_out, eaten=eaten, special=spec, name=L['name'], theme=th, P=P, nt=nt, at=at, chr=chr_static, n_static=n_static, ids=ids, dango=dango, attr=attr, cv=cv, extras=extras, anim=anim)
+    return dict(miss=miss, rows=rows, alts=alt_out, eaten=eaten, special=spec, name=L['name'], theme=th, P=P, nt=nt, at=at, chr=chr_static, n_static=n_static, ids=ids, dango=dango, attr=attr, cv=cv, extras=extras, anim=anim, anim_cells=dict(anim_tid))
+
+# ---------------- the tutorial's lessons ----------------
+# Each lesson is painted by its theme's painter like a stage, then every cell takes the tile of the theme stage (static
+# tiles, and a background-life tile where that stage animates the same cell with the same picture) nearest the
+# painting: the lesson borrows the stage's CHR banks whole and costs no CHR (こあ 2026-12-12 チュートリアル).
+TUT_BASE = {'bamboo': 0, 'shrine': 1, 'workshop': 2, 'castle': 3, 'moon': 4}
+def lesson_finish(L, th, P, cv, attr, idx, cells, order, dango, special, lib, cap):
+    assert not special, '%s: a dango over scenery (no special tiles in a lesson)' % L.get('key')
+    pal_rgb = [np.array([rgb(c) for c in p], float) for p in P]
+    tids = sorted(lib['chr']); A = np.array([lib['chr'][t] for t in tids], np.int16)
+    img = cv.p
+    def best(pix, c, sr):
+        nr = nt_row(sr); pi = attr[(c // 2, nr // 2)]
+        crgb = np.array([rgb(v) for v in pix], float)
+        d = ((crgb[:, None, :] - pal_rgb[pi][None, :, :]) ** 2).sum(axis=2)       # 64 x 4: each pixel in each colour
+        an = lib['anim_cells'].get((c, sr))
+        if an is not None and tuple(int(v) for v in idx[sr * 8:sr * 8 + 8, c * 8:c * 8 + 8].flatten()) == tuple(lib['anim'][an][0]):
+            return an                                                            # the stage's own life, in place
+        cost = d[np.arange(64)[None, :], A].sum(axis=1)
+        return tids[int(cost.argmin())]
+    nt = [[0] * 32 for _ in range(60)]
+    for sr in range(30):
+        for c in range(32):
+            k, v = cells[(c, sr)]
+            if k == 'fixed': nt[nt_row(sr)][c] = v; continue
+            if sr < cap or sr < 3: nt[nt_row(sr)][c] = 0; continue                   # HUD, caption: the ROM writes them
+            nt[nt_row(sr)][c] = best(img[sr * 8:sr * 8 + 8, c * 8:c * 8 + 8].flatten(), c, sr)
+    alt_out = []
+    for sp in L['springs']:
+        cv2 = Cv(cv.bg); cv2.p = cv.p.copy(); draw_spring(cv2, sp['x'], sp['y'], 2, P)
+        c0 = sp['x'] // 8; sr = sp['y'] // 8 - 1
+        cl = [(c0 + i, sr) for i in range(2)]
+        alt_out.append(('spring', cl, [nt[nt_row(r)][c] for (c, r) in cl], [best(cv2.p[r * 8:r * 8 + 8, c * 8:c * 8 + 8].flatten(), c, r) for (c, r) in cl]))
+    assert not L['mallets']
+    at = bytearray(128)
+    for by in range(30):
+        for bx in range(16):
+            v = attr[(bx, by)]; b2 = by % 15
+            ai = (by // 15) * 64 + (b2 // 2) * 8 + bx // 2; sh = ((b2 & 1) * 2 + (bx & 1)) * 2
+            at[ai] |= v << sh
+    rows = [nt_row(sr) for sr in range(30)]
+    return dict(rows=rows, alts=alt_out, eaten=[(0, 0)] * len(dango), special=[], name=L['name'], key=L['key'], theme=th, P=P, nt=nt, at=at, dango=dango, attr=attr, cv=cv)
+
+def build_lesson(i, base, cap):
+    """lesson i (0-9) from base = the built theme stage (build_stage's dict, with its 'banks')"""
+    lib = {'chr': dict(base['chr']), 'anim': base['anim'], 'anim_cells': base['anim_cells']}
+    st = build_stage(6 + i, lib=lib, cap=cap)
+    global CUR_RM
+    CUR_RM = None
+    st['banks'] = base['banks']
+    return st
 
 def cell_tiles(cv, x, y, w, h):
     return [(x + i * 8, y + j * 8) for j in range(h) for i in range(w)]
@@ -1483,36 +1544,62 @@ def emit(stages):
         nm = {'!': 'EXCL', '?': 'QUES', '-': 'DASH', '.': 'DOT', '>': 'GT', ':': 'COLON', '/': 'SLASH', "'": 'APOS'}.get(ch, ch)
         L.append('TID_%s = %d' % (nm if not ch.isdigit() else 'D' + ch, t))
     for n in ('LIFE', 'METER', 'ONE', 'FANICO', 'CONVL', 'CONVR', 'BLINK', 'BOX'): L.append('TID_%s = %d' % (n, globals()['TID_' + n]))
-    for si, st in enumerate(stages):
-        L.append('bg%d_pal:' % si)
-        L.append('  .byte ' + ', '.join('$%02X' % c for p in st['P'] for c in p))
-        L.append('bg%d_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD' % si)
-        L.append('  .byte ' + ', '.join(map(str, st['banks'])))
-        L.append('bg%d_nt:' % si)
-        flat = [v for row in st['nt'][:30] for v in row] + list(st['at'][:64])
-        for i in range(0, 1024, 32): L.append('  .byte ' + ','.join(str(v) for v in flat[i:i + 32]))
-        L.append('bg%d_nt2:   ; the second nametable ($2800): rows 0-7, then its first 16 attribute bytes' % si)
-        flat = [v for row in st['nt'][30:38] for v in row] + list(st['at'][64:80])
-        for i in range(0, len(flat), 32): L.append('  .byte ' + ','.join(str(v) for v in flat[i:i + 32]))
-        rows = st['rows']
-        sp = [k for k in range(1, 30) if rows[k] != rows[k - 1] + 1] if st['theme'] != 'night' else []
-        L.append('bg%d_rows:   ; per screen row its NT row (30+ = the second nametable)' % si)
-        L.append('  .byte ' + ', '.join(map(str, rows)))
-        L.append('bg%d_sp:   ; band starts: n, then per band its screen row' % si)
-        L.append('  .byte %d%s' % (len(sp), ''.join(', %d' % k for k in sp)))
-        L.append('bg%d_eat:   ; per dango: tile left when eaten (top, bottom)' % si)
-        L.append('  .byte ' + (', '.join('%d,%d' % e for e in st['eaten']) if st['eaten'] else '0'))
-        L.append('bg%d_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo, normal tiles, other tiles' % si)
-        L.append('  .byte %d' % len(st['alts']))
-        for (kind, cl, norm, other) in st['alts']:
-            c, sr = cl[0]; nr = st['rows'][sr]; a = (0x2000 + nr * 32 if nr < 30 else 0x2800 + (nr - 30) * 32) + c
-            L.append('  .byte %d, %d, $%02X, $%02X, %s, %s' % (0 if kind == 'spring' else 1, len(cl), a >> 8, a & 255, ', '.join(map(str, norm)), ', '.join(map(str, other))))
+    for si, st in enumerate(stages): emit_one(L, 'bg%d' % si, st)
     L += panel_tables()
-    L.append('.segment "SCRDATA"')
-    for t in ('pal', 'banks', 'nt', 'nt2', 'rows', 'sp', 'eat', 'alt'):
-        L.append('bg_%s_lo: .byte %s' % (t, ', '.join('<bg%d_%s' % (i, t) for i in range(len(stages)))))
-        L.append('bg_%s_hi: .byte %s' % (t, ', '.join('>bg%d_%s' % (i, t) for i in range(len(stages)))))
+    L += bg_dir('SCRDIR', ['bg%d' % i for i in range(len(stages))], True)
     return L
+
+BG_KINDS = ('pal', 'banks', 'nt', 'nt2', 'rows', 'sp', 'eat', 'alt')
+NLV = 16           # level ids: 0-4 stages, 5 the bonus, 6-15 the tutorial's lessons
+def bg_dir(seg, names, label):
+    """a bank's directory at $8000: per kind of data 16 lo then 16 hi bytes, one per level id (0: not in this bank).
+    stage_bg (hud.s) maps the level's bank (lvl_bank) and reads the directory there: the same address in each bank"""
+    L = ['.segment "%s"' % seg, '.assert * = $8000, error, "%s: the directory must open its bank"' % seg]
+    names = list(names) + [''] * (NLV - len(names))
+    for t in BG_KINDS:
+        for half in ('<', '>'):
+            vals = [('%s%s_%s' % (half, names[i], t)) if names[i] else '0' for i in range(NLV)]
+            L.append('%s.byte %s' % (('bg_%s_%s: ' % (t, 'lo' if half == '<' else 'hi')) if label else '', ', '.join(vals)))
+    return L
+
+def emit_lessons(lessons, segs):
+    """the tutorial's lessons (level ids 6-15): segs = per lesson (its data segment, its bank's directory segment)"""
+    L = ['; the tutorial (tools/bgart.py build_lesson)']
+    dirs = {}
+    for i, st in enumerate(lessons):
+        seg, dseg = segs[i]
+        L.append('.segment "%s"' % seg)
+        emit_one(L, 'tbg%d' % (i + 1), st)
+        dirs.setdefault(dseg, {})[6 + i] = 'tbg%d' % (i + 1)
+    for dseg, m in dirs.items():
+        L += bg_dir(dseg, [m.get(i, '') for i in range(NLV)], False)
+    return L
+
+def emit_one(L, nm, st):
+    L.append('%s_pal:' % nm)
+    L.append('  .byte ' + ', '.join('$%02X' % c for p in st['P'] for c in p))
+    L.append('%s_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD' % nm)
+    L.append('  .byte ' + ', '.join(map(str, st['banks'])))
+    L.append('%s_nt:' % nm)
+    flat = [v for row in st['nt'][:30] for v in row] + list(st['at'][:64])
+    for i in range(0, 1024, 32): L.append('  .byte ' + ','.join(str(v) for v in flat[i:i + 32]))
+    L.append('%s_nt2:   ; the second nametable ($2800): rows 0-7, then its first 16 attribute bytes' % nm)
+    flat = [v for row in st['nt'][30:38] for v in row] + list(st['at'][64:80])
+    for i in range(0, len(flat), 32): L.append('  .byte ' + ','.join(str(v) for v in flat[i:i + 32]))
+    rows = st['rows']
+    sp = [k for k in range(1, 30) if rows[k] != rows[k - 1] + 1] if st['theme'] != 'night' else []
+    L.append('%s_rows:   ; per screen row its NT row (30+ = the second nametable)' % nm)
+    L.append('  .byte ' + ', '.join(map(str, rows)))
+    L.append('%s_sp:   ; band starts: n, then per band its screen row' % nm)
+    L.append('  .byte %d%s' % (len(sp), ''.join(', %d' % k for k in sp)))
+    L.append('%s_eat:   ; per dango: tile left when eaten (top, bottom)' % nm)
+    L.append('  .byte ' + (', '.join('%d,%d' % e for e in st['eaten']) if st['eaten'] else '0'))
+    L.append('%s_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo, normal tiles, other tiles' % nm)
+    L.append('  .byte %d' % len(st['alts']))
+    for (kind, cl, norm, other) in st['alts']:
+        c, sr = cl[0]; nr = st['rows'][sr]; a = (0x2000 + nr * 32 if nr < 30 else 0x2800 + (nr - 30) * 32) + c
+        L.append('  .byte %d, %d, $%02X, $%02X, %s, %s' % (0 if kind == 'spring' else 1, len(cl), a >> 8, a & 255, ', '.join(map(str, norm)), ', '.join(map(str, other))))
+
 
 if __name__ == '__main__':
     which = [int(a) for a in sys.argv[1:]] or range(len(LV))

@@ -5,7 +5,7 @@
 ; down than the band above. The VRC6 scanline IRQ moves the PPU's v in the hblank above each band's first line.
 ; NT rows 30+ are in the second nametable ($2800): the play screen uses horizontal mirroring.
 SPLIT_LEAD = 20           ; scanlines from the NMI's arming to line 0 (tools: the split timing check)
-SPLIT_WAIT = 17           ; the IRQ handler's wait (x 5 cycles) before the last write
+SPLIT_WAIT = 12           ; the IRQ handler's wait (x 5 cycles) before the last write (17 before the R0-R2 writes, 24 cycles)
 MAXSP      = 6
 
 .segment "WRAM"
@@ -160,6 +160,7 @@ bands_load:
   lda (ptr),y
   clc
   adc #1                  ; and first the HUD's split at row 3 (no move: v as it runs), for the play field's R3
+                          ; (a lesson: under its caption band, capr_tab; the IRQ puts the play field's R0-R2 back there)
   sta bd_n
   lda #0
   ldx #MAXSP + 1
@@ -172,7 +173,10 @@ bands_load:
 @s:
   cpx bd_n
   beq @done
-  lda #3
+  stx t3
+  ldx g_tut
+  lda capr_tab,x
+  ldx t3
   cpx #0
   beq :+
   iny

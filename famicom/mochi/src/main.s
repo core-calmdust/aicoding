@@ -66,12 +66,12 @@ far_call:
   jmp (far_ptr)
 
 ; per mode: its bank, its frame and its end of frame
-;            TITLE   SELECT  STORY   INTRO   READY   PLAY    DYING   CLEAR   CONT    OVER    ENTRY   PAUSE   BONUS   FIN
-mode_bank: .byte 2,      2,      2,      2,      0,      0,      0,      0,      0,      0,      2,      0,      4,      2
-mode_lo:   .byte <title_step, <select_step, <story_step, <intro_step, <ready_step, <play_frame, <dying_step, <clear_step, <cont_step, <over_step, <entry_step, <pause_step, <bonus_step, <fin_step
-mode_hi:   .byte >title_step, >select_step, >story_step, >intro_step, >ready_step, >play_frame, >dying_step, >clear_step, >cont_step, >over_step, >entry_step, >pause_step, >bonus_step, >fin_step
-end_lo:    .byte <scr_end, <scr_end, <scr_end, <scr_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <scr_end, <frame_end, <bonus_end, <scr_end
-end_hi:    .byte >scr_end, >scr_end, >scr_end, >scr_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >scr_end, >frame_end, >bonus_end, >scr_end
+;            TITLE   SELECT  STORY   INTRO   READY   PLAY    DYING   CLEAR   CONT    OVER    ENTRY   PAUSE   BONUS   FIN     TUT
+mode_bank: .byte 2,      2,      2,      2,      0,      0,      0,      0,      0,      0,      2,      0,      4,      2,      5
+mode_lo:   .byte <title_step, <select_step, <story_step, <intro_step, <ready_step, <play_frame, <dying_step, <clear_step, <cont_step, <over_step, <entry_step, <pause_step, <bonus_step, <fin_step, <tut_step
+mode_hi:   .byte >title_step, >select_step, >story_step, >intro_step, >ready_step, >play_frame, >dying_step, >clear_step, >cont_step, >over_step, >entry_step, >pause_step, >bonus_step, >fin_step, >tut_step
+end_lo:    .byte <scr_end, <scr_end, <scr_end, <scr_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <scr_end, <frame_end, <bonus_end, <scr_end, <tut_end
+end_hi:    .byte >scr_end, >scr_end, >scr_end, >scr_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >scr_end, >frame_end, >bonus_end, >scr_end, >tut_end
 
 .segment "GAME"
 nothing:

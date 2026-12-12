@@ -144,4 +144,21 @@ const BONUS = {
     [40, 116, 148],
   ],
 };
-module.exports = { STAGES, BONUS };
+// TUTORIAL (arcade: stages.js TUT; こあ 2026-12-12「ファミコン版：チュートリアルステージはつけれないですか」): the ten lessons,
+// rebuilt for 32 columns. goal: dango (take them all), hop (jump over the tanuki), kick (kick the stunned wisp away),
+// moon (the tengu drops the Moon Mochi when the dango are gone). No fruit (item spot off screen), no tengu but in lesson 10.
+const B = (c0, r0, c1, r1) => ['block', c0, r0, c1, r1];
+const TUT = [
+  { key: 'tut1', goal: 'dango', theme: 'bamboo', start: [5, 27], perch: [116, 7], build: [F(27, 0, 31, 'solid'), Dg(27, [13, 19, 26])] },
+  { key: 'tut2', goal: 'dango', theme: 'bamboo', start: [3, 27], perch: [116, 7], build: [F(27, 0, 31, 'solid'), B(12, 25, 13, 26), B(22, 24, 23, 26), Dg(24, [8]), Dg(24, [23]), Dg(27, [18, 28])] },
+  { key: 'tut3', goal: 'dango', theme: 'bamboo', start: [4, 27], perch: [116, 7], build: [F(27, 0, 31, 'solid'), F(22, 7, 24), Ld(9, 22, 27), Dg(22, [13, 17, 22])] },
+  { key: 'tut4', goal: 'dango', theme: 'shrine', start: [3, 27], perch: [116, 7], build: [F(27, 0, 31, 'solid'), F(22, 8, 24), ['spring', 10, 27], Dg(22, [15, 19, 23])] },
+  { key: 'tut5', goal: 'dango', theme: 'shrine', start: [16, 22], perch: [116, 7], build: [F(27, 0, 31, 'solid'), F(22, 0, 31), Dg(27, [9, 23])] },
+  { key: 'tut6', goal: 'dango', theme: 'shrine', start: [22, 27], perch: [116, 7], build: [F(27, 0, 31, 'solid'), B(14, 20, 15, 26), Dg(27, [3, 9])] },
+  { key: 'tut7', goal: 'hop', theme: 'workshop', start: [4, 27], perch: [116, 7], build: [F(27, 0, 31, 'solid'), En('tanuki', 24, 27, -1)] },
+  { key: 'tut8', goal: 'kick', theme: 'workshop', start: [4, 27], perch: [116, 7], build: [F(27, 0, 31, 'solid'), ['fan', 9, 27], En('wisp', 26, 27, -1)] },
+  { key: 'tut9', goal: 'dango', theme: 'castle', start: [3, 27], perch: [116, 7], oniWait: 60, build: [F(27, 0, 31, 'solid'), F(22, 5, 26), Ld(6, 22, 27), Ld(25, 22, 27), Dg(22, [11, 16, 21]), En('oni', 19, 27, -1)] },
+  { key: 'tut10', goal: 'moon', theme: 'moon', start: [3, 27], perch: [116, 17], build: [F(27, 0, 31, 'solid'), F(22, 3, 28), F(17, 10, 21), Ld(6, 22, 27), Ld(25, 22, 27), Ld(11, 17, 22), Ld(20, 17, 22), Dg(27, [16, 29]), Dg(22, [8, 23]), Dg(17, [12, 20])] },
+];
+TUT.forEach(t => { t.name = 'TUTORIAL'; t.music = 'st1'; t.bonus = 0; t.throwEvery = 0; t.build.push(['item', 16, 2]); });
+module.exports = { STAGES, BONUS, TUT };

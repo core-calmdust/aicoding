@@ -11,7 +11,7 @@ TITLE_SPLIT = 13          # tile row where the IRQ switches to the lower half's 
 # colour 2), P2 Kurobane, P3 dango
 TITLE_PALS = [[0x0F, 0x15, 0x35, 0x30], [0x0F, 0x37, 0x30, 0x27], [0x0F, 0x02, 0x16, 0x12], [0x0F, 0x26, 0x30, 0x2A]]
 TITLE_ROWS = {'push': 22, 'hi': 24, 'copy': 28}
-TITLE_SEL = 25            # rows 25-26: SELECT > the other language (in the picture)
+TITLE_SEL = 26            # row 26: SELECT > the other language (ROM text, screens.s title_hi)
 
 # the logo: the arcade cabinet's printed logo as dot art (tools/logo-render.js -> tools/logo.json), in the arcade's
 # colours where the Famicom has them: the ink rim is the backdrop (black, like the night sky it sits on), a white rim,
@@ -100,9 +100,8 @@ def title_screen(ja):
         for (x, y, r) in ((108, 93, 4), (146, 92, 4), (134, 99, 2), (121, 98, 2)): p.disc(x, y, r, rgb(0x37))
         lattr, _ = logo(p, ja)
         p.text('DANGO COLLECTOR', 129, 85, rgb(0x0F), 1, 'c'); p.text('DANGO COLLECTOR', 128, 84, rgb(0x27), 1, 'c')
-        # the language switch, named in the other language's own script (こあ 2026-12-11「英語verのみ？」)
-        if ja: p.text('SELECT > ENGLISH', 128, TITLE_SEL * 8 + 4, 'm', 1, 'c')
-        else: p.text('SELECT > JAPANESE', 128, TITLE_SEL * 8 + 4, 'm', 1, 'c')   # (こあ 2026-12-11「にほんごの文字が大きいのでJAPANESEでOK」)
+        # the language switch (SELECT > ENGLISH / JAPANESE, こあ 2026-12-11) is written by the ROM in the font (screens.s
+        # title_hi): the lower halves of both languages are then the same picture and share their CHR banks
         p.spr('py_cheer', 72, 120, 2)
         p.spr('tg_idle%d' % kf, 160, 104, 2, flip=True)
         for i in range(5): p.spr('dango_p', 106 + i * 11, 148 + ((i + bob) % 2))
@@ -110,7 +109,7 @@ def title_screen(ja):
     # the font rows: PUSH START, the best scores, the copyright (written by the ROM): palette 1
     for r in list(TITLE_ROWS.values()) + [TITLE_SEL + 1]:
         for bx in range(16): S.attr_force[(bx, r // 2)] = 1
-    S.blank = [(r, 0, 32, 1) for r in TITLE_ROWS.values()]
+    S.blank = [(r, 0, 32, 1) for r in list(TITLE_ROWS.values()) + [TITLE_SEL]]
     # the logo's blocks: 0 where the letters are, 1 where the "!" is; the sprites (build-chr.py fills sprites in)
     S.attr_force.update(lattr)
     S.spr_pal = TITLE_SPAL

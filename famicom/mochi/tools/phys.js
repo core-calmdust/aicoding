@@ -22,6 +22,7 @@ function makeLevel(def) {
     if (k === 'floor') { const [, r, c0, c1, kind] = op; for (let c = c0; c <= c1; c++) set(c, r, kind === 'solid' ? T.SOLID : kind === 'convL' ? T.CONVL : kind === 'convR' ? T.CONVR : kind === 'sticky' ? T.STICKY : kind === 'blink' ? T.BLINK : T.PLAT); }
     else if (k === 'ladder') { const [, c, rTop, rBot] = op; set(c, rTop, T.LTOP); for (let r = rTop + 1; r < rBot; r++) set(c, r, T.LAD); }
     else if (k === 'pole') { const [, c, r0, r1] = op; for (let r = r0; r <= r1; r++) if (!g[r * W + c]) set(c, r, T.POLE); }
+    else if (k === 'block') { const [, c0, r0, c1, r1] = op; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) set(c, r, T.SOLID); }
     else if (k === 'spike') { const [, r, c0, c1] = op; for (let c = c0; c <= c1; c++) set(c, r, T.SPIKE); }
     else if (k === 'spring') { const [, c, r] = op; L.springs.push({ x: c * 8, y: r * 8, w: 16 }); }
     else if (k === 'cloud') { const [, x0, y0, x1, y1, w, period] = op; L.clouds.push({ x0, y0, x1, y1, w, period, x: x0 * PX, y: y0, dx: 0, dy: 0 }); }
