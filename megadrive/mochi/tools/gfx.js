@@ -144,8 +144,13 @@ const dango = spr('dango_p');
 const levelOut = [];
 for (const lv of LV) {
   const def = lv.def, L = Ph.makeLevel(def); G.L = L;
-  const bg = new FCanvas(320, 224), fg = new FCanvas(320, 224);
+  // two layers (こあ 2026-12-12「左右移動で微妙に奥の方を多重スクロール」): drawBackdrop paints the scenery, then clears the
+  // tile canvas and paints the tiles (floors, ladders, poles) over it. At that clear the scenery is taken away whole for
+  // plane B (it scrolls behind), and the same canvas, emptied, collects the tiles for plane A (fixed, with the dango).
+  const bg = new FCanvas(320, 224), fg = new FCanvas(320, 224); let scen = null;
+  { const clr = fg.ctx.clearRect.bind(fg.ctx); fg.ctx.clearRect = (...a) => { if (!scen) { scen = bg.clone(); bg.buf.fill(null); } clr(...a); }; }
   A.consts.drawBackdrop(bg.ctx, L, def.theme, lv.n, fg.ctx);
+  if (!scen) throw new Error(lv.id + ': drawBackdrop did not clear its tile canvas');
   // sticky mochi: the browser draws it every frame (drawDynTiles: bubbles, drips); here one still frame goes into the backdrop
   { const D = A.BB.D, prev = D.use(bg.ctx); for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) if (L.g[r * Ph.W + c] === T.STICKY) A.consts.drawSticky(bg.ctx, c * 8, r * 8, c, r, 60, L.g); D.use(prev); }
   if (lv.id === 'B') {   // MOCHI BOUNCE: the lacquer bowls of zenzai and the sanbo stands are part of the backdrop (drawBonus)
@@ -167,7 +172,22 @@ for (const lv of LV) {
     }
     D.use(prev);
   }
-  const bgi = fromCanvas(bg, 0, 0, 320, 224);
+  const sci = fromCanvas(scen, 0, 0, 320, 224), tei = fromCanvas(bg, 0, 0, 320, 224);
+  const tcell = (cx, cy) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (tei.px[cy * 8 + y][cx * 8 + x] != null) return true; return false; };
+  // a dango's cells (top, bottom; bobbed a pixel lower: top, middle, bottom) over the tiles there: a cell that has tile
+  // art too gets a tile of both (plane A holds one tile per cell)
+  const dimg = [0, 1].map(dy => { const a = img(8, 24); blit(a, dango, 0, dy); return a; });
+  const DV = [[0, 0, 0], [0, 1, 8], [1, 0, 0], [1, 1, 8], [1, 2, 16]];   // [bobbed, cell row, image row] for DANGO_TILES 0..4
+  const comps = [];   // { d, j (state*3+cell), im }
+  if (lv.id !== 'B') L.dango.forEach((d, di) => {
+    const c = (d.x - 4) >> 3, r = (d.y - 16) >> 3;
+    DV.forEach(([bob, cr, iy], k) => {
+      if (r + cr >= 28 || c >= 40 || !tcell(c, r + cr)) return;
+      const im = img(8, 8);
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const t = dimg[bob].px[iy + y][x]; im.px[y][x] = t != null ? t : tei.px[(r + cr) * 8 + y][c * 8 + x]; }
+      comps.push({ di, k, im });
+    });
+  });
   // dynamic tiles: blink floors (on: even/odd column art, the sparkle; off: the outline), conveyors (8 phases × 2), spikes
   const th = THEMES[def.theme];
   const dyn = [];   // { key, im(8x8) }
@@ -189,7 +209,10 @@ for (const lv of LV) {
   const P1 = { slots: new Array(16).fill(null), free: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] };
   const pals = [P0, P1, { slots: SPAL[0].slice(), free: [] }, { slots: SPAL[1].slice(), free: [] }];
   const cells = [];
-  for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) cells.push({ hist: hist(bgi, tx * 8, ty * 8, 8, 8), w: 1, allow: [0, 1, 2, 3], x: tx, y: ty });
+  for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) cells.push({ hist: hist(sci, tx * 8, ty * 8, 8, 8), w: 1, allow: [0, 1, 2, 3], x: tx, y: ty });
+  const tcells = [];
+  for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) if (tcell(tx, ty)) { const t = { hist: hist(tei, tx * 8, ty * 8, 8, 8), w: 2, allow: [0, 1, 2, 3], x: tx, y: ty }; cells.push(t); tcells.push(t); }
+  for (const q of comps) cells.push(q.it = { hist: hist(q.im, 0, 0, 8, 8), w: 2, allow: [0, 1, 2, 3] });
   for (const d of dyn) cells.push(d.it = { hist: hist(d.im, 0, 0, 8, 8), w: 4, allow: [0, 1, 2, 3] });
   const err = PO.optimise(pals, cells);
   // tiles with flip dedupe
@@ -198,18 +221,27 @@ for (const lv of LV) {
     for (const [k, f] of [[keyW(w), 0], [keyW(fl(w)), 1], [keyW(fv(w)), 2], [keyW(fv(fl(w))), 3]]) { const i = tmap.get(k); if (i != null) return { i, f }; }
     const i = tiles.length / 8; tiles.push(...w); tmap.set(keyW(w), i); return { i, f: 0 };
   };
-  for (const c of cells.slice(0, 1120)) {
-    const w = tileWords(bgi, c.x * 8, c.y * 8, pals[c.pal].slots);
-    if (w.every(v => v === 0)) { map.push(0); continue; }
-    const { i, f } = addTile(w);
-    map.push(((c.pal) << 13) | ((f & 2) << 11) | ((f & 1) << 11) | (VT.BG + i));
-  }
+  const attr = (w, pal) => { if (w.every(v => v === 0)) return 0; const { i, f } = addTile(w); return (pal << 13) | ((f & 2) << 11) | ((f & 1) << 11) | (VT.BG + i); };
+  for (const c of cells.slice(0, 1120)) map.push(attr(tileWords(sci, c.x * 8, c.y * 8, pals[c.pal].slots), c.pal));
+  const tmapA = new Array(1120).fill(0);
+  for (const t of tcells) tmapA[t.y * 40 + t.x] = attr(tileWords(tei, t.x * 8, t.y * 8, pals[t.pal].slots), t.pal);
+  // per dango, 9 cell values: [hidden, standing, bobbed] × [top, bottom, the cell under it]
+  const dcell = [];
+  if (lv.id !== 'B') L.dango.forEach((d, di) => {
+    const c = (d.x - 4) >> 3, r = (d.y - 16) >> 3, base = j => (r + j < 28 && c < 40 ? tmapA[(r + j) * 40 + c] : 0);
+    const plain = k => -1 - k;   // DANGO_TILES k, resolved below (the dango's palette is known after the loop)
+    const st = [[base(0), base(1), base(2)], [plain(0), plain(1), base(2)], [plain(2), plain(3), plain(4)]];
+    for (const q of comps) if (q.di === di) { const [bob, cr] = DV[q.k]; st[bob ? 2 : 1][cr] = attr(tileWords(q.im, 0, 0, pals[q.it.pal].slots), q.it.pal); }
+    // a moving tile (blink floor, conveyor, spike) in a cell is update_dyn's: the dango leaves it alone (0xFFFF)
+    for (let j = 0; j < 3; j++) if (r + j < 28 && [T.BLINK, T.CONVL, T.CONVR, T.SPIKE].includes(L.g[(r + j) * 40 + c])) for (const row of st) row[j] = 0xFFFF;
+    dcell.push(...st.flat());
+  });
   const nbg = tiles.length / 8;
   if (nbg > VT.BGMAX) throw new Error(lv.id + ': too many backdrop tiles ' + nbg);
   const dynOut = dyn.map(d => ({ key: d.key, pal: d.it.pal, w: tileWords(d.im, 0, 0, pals[d.it.pal].slots) }));
   const palWords = [0, 1].map(p => pals[p].slots.map((l, i) => i === 0 || l == null ? 0 : PO.mdWord(l)));
-  console.log(`${lv.id.padEnd(3)} ${def.name.padEnd(15)} bg tiles ${String(nbg).padStart(3)}  dyn ${dyn.length}  error ${Math.round(err)}  P0 ${pals[0].slots.map(l => l || '.').join('')} P1 ${pals[1].slots.map(l => l || '.').join('')}`);
-  levelOut.push({ lv, tiles, map, nbg, dynOut, palWords, pals: pals.map(p => p.slots) });
+  console.log(`${lv.id.padEnd(3)} ${def.name.padEnd(15)} bg tiles ${String(nbg).padStart(3)} (tiles ${tcells.length} cells, dango over tiles ${comps.length})  dyn ${dyn.length}  error ${Math.round(err)}  P0 ${pals[0].slots.map(l => l || '.').join('')} P1 ${pals[1].slots.map(l => l || '.').join('')}`);
+  levelOut.push({ lv, tiles, map, tmap: tmapA, dcell, nbg, dynOut, palWords, pals: pals.map(p => p.slots) });
 }
 // dango on plane A: top / bottom, and the bobbed copy (one pixel lower: top / middle / bottom)
 const dpal = (() => { const h = hist(dango, 0, 0, 8, 16); return PO.itemErr(h, SPAL[0]) <= PO.itemErr(h, SPAL[1]) ? 0 : 1; })();
@@ -224,7 +256,7 @@ let c = '/* generated by megadrive/mochi/tools/gfx.js from the browser version\'
 let h = '/* generated by megadrive/mochi/tools/gfx.js — do not edit */\n#ifndef GFX_H\n#define GFX_H\n';
 h += Object.entries(VT).map(([k, v]) => `#define VT_${k} ${v}`).join('\n') + '\n';
 h += 'typedef struct { u16 t; u8 w, h, pal; s8 dx, dy; u8 sz; } SprPart;\ntypedef struct { u16 p0; u8 n; s8 ox, oy; u8 w, h; u8 tiles; } SprFrame;\n';
-h += 'typedef struct { const u32 *tiles; u16 ntiles; const u16 *map; const u16 *pal; const u32 *dyn; u8 ndyn; const u8 *dynkey; const u8 *dynpal; } LevelGfx;\n';
+h += 'typedef struct { const u32 *tiles; u16 ntiles; const u16 *map; const u16 *pal; const u32 *dyn; u8 ndyn; const u8 *dynkey; const u8 *dynpal; const u16 *tmap; const u16 *dcell; } LevelGfx;\n';
 const LET = Object.keys(A.PAL);
 c += `const u16 LETTER_MD[${LET.length}] = {${LET.map(l => PO.mdWord(l)).join(',')}};\n`;
 c += `const u8 LIDX[128] = {${Array.from({ length: 128 }, (_, i) => { const k = LET.indexOf(String.fromCharCode(i)); return k < 0 ? 255 : k; }).join(',')}};\n`;
@@ -247,12 +279,14 @@ h += DYNKEYS.map((k, i) => `#define DK_${k.toUpperCase()} ${i}`).join('\n') + `\
 levelOut.forEach((o, i) => {
   c += `static const u32 lv${i}_tiles[${o.tiles.length}] = {${hexw(o.tiles)}};\n`;
   c += `static const u16 lv${i}_map[1120] = {${o.map.join(',')}};\n`;
+  c += `static const u16 lv${i}_tmap[1120] = {${o.tmap.join(',')}};\n`;
+  c += `static const u16 lv${i}_dcell[${Math.max(1, o.dcell.length)}] = {${o.dcell.length ? o.dcell.map(v => v < 0 && v > -6 ? ((2 + dpal) << 13) | (VT.DANGO + (-1 - v)) : v).join(',') : '0'}};\n`;
   c += `static const u16 lv${i}_pal[32] = {${o.palWords.flat().join(',')}};\n`;
   c += `static const u32 lv${i}_dyn[${Math.max(1, o.dynOut.length * 8)}] = {${o.dynOut.length ? hexw(o.dynOut.flatMap(d => d.w)) : '0'}};\n`;
   c += `static const u8 lv${i}_dynkey[${Math.max(1, o.dynOut.length)}] = {${o.dynOut.length ? o.dynOut.map(d => DYNKEYS.indexOf(d.key)).join(',') : '0'}};\n`;
   c += `static const u8 lv${i}_dynpal[${Math.max(1, o.dynOut.length)}] = {${o.dynOut.length ? o.dynOut.map(d => d.pal).join(',') : '0'}};\n`;
 });
-c += `const LevelGfx LEVEL_GFX[${levelOut.length}] = {${levelOut.map((o, i) => `{lv${i}_tiles,${o.nbg},lv${i}_map,lv${i}_pal,lv${i}_dyn,${o.dynOut.length},lv${i}_dynkey,lv${i}_dynpal}`).join(',')}};\n`;
+c += `const LevelGfx LEVEL_GFX[${levelOut.length}] = {${levelOut.map((o, i) => `{lv${i}_tiles,${o.nbg},lv${i}_map,lv${i}_pal,lv${i}_dyn,${o.dynOut.length},lv${i}_dynkey,lv${i}_dynpal,lv${i}_tmap,lv${i}_dcell}`).join(',')}};\n`;
 h += `#define N_LEVELGFX ${levelOut.length}\n`;
 h += 'extern const u16 LETTER_MD[];\nextern const u8 LIDX[128];\nextern const u16 PAL_SPR[32];\nextern const u32 SPR_TILES[];\nextern const SprPart SPR_PARTS[];\nextern const SprFrame SPR_FRAMES[];\nextern const u32 FONT_TILES[];\nextern const char FONT_CHARS[];\nextern const u32 DANGO_TILES[];\nextern const u32 MISC_TILES[];\nextern const u16 ROT_BASE[];\nextern const LevelGfx LEVEL_GFX[];\n#endif\n';
 fs.writeFileSync(path.join(OUT, 'gfx.c'), c); fs.writeFileSync(path.join(OUT, 'gfx.h'), h);
@@ -263,10 +297,11 @@ const mdRGB = l => PO.rgb8(l);
 function previewLevel(o, file) {
   const W = 320, H = 224, rgb = new Uint8Array(W * H * 3);
   for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) {
-    const a = o.map[ty * 40 + tx], ti = (a & 0x7FF) - VT.BG, pal = (a >> 13) & 3, hf = (a >> 11) & 1, vf = (a >> 12) & 1;
+    const a = o.tmap[ty * 40 + tx] || o.map[ty * 40 + tx], a0 = o.map[ty * 40 + tx], ti = (a & 0x7FF) - VT.BG, pal = (a >> 13) & 3, hf = (a >> 11) & 1, vf = (a >> 12) & 1;
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      let idx = 0; if (a) { const sy = vf ? 7 - y : y, sx = hf ? 7 - x : x; idx = (o.tiles[ti * 8 + sy] >>> ((7 - sx) * 4)) & 15; }
-      const l = idx ? o.pals[pal][idx] : '0', c3 = mdRGB(l), p = ((ty * 8 + y) * W + tx * 8 + x) * 3; rgb[p] = c3[0]; rgb[p + 1] = c3[1]; rgb[p + 2] = c3[2];
+      const px = at => { if (!at) return null; const t = (at & 0x7FF) - VT.BG, pl = (at >> 13) & 3, sy = (at >> 12) & 1 ? 7 - y : y, sx = (at >> 11) & 1 ? 7 - x : x, i = (o.tiles[t * 8 + sy] >>> ((7 - sx) * 4)) & 15; return i ? o.pals[pl][i] : null; };
+      void ti; void pal; void hf; void vf; let idx = 0;
+      const l = px(o.tmap[ty * 40 + tx]) || px(a0) || '0', c3 = mdRGB(l), p = ((ty * 8 + y) * W + tx * 8 + x) * 3; rgb[p] = c3[0]; rgb[p + 1] = c3[1]; rgb[p + 2] = c3[2];
     }
   }
   png.write(file, W, H, rgb);
