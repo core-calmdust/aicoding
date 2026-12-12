@@ -279,20 +279,78 @@ Object.assign(G, {
     // YES / NO toggles
     for (let i = 0; i < 2; i++) { const bx = x + 30 + i * 90, on = S.cs === i; D.rect(bx, y + 96, 60, 18, on ? (i ? 'q' : 'h') : '2'); D.frame(bx, y + 96, 60, 18, on ? '7' : '9'); D.text(i ? 'NO' : 'YES', bx + 30, y + 101, on ? '7' : '8', { a: 'c' }); }
     D.text('CREDIT ' + S.cont, x + w / 2, y + h + 10, '8', { a: 'c' });
+    // the story, under the radio: the THUNDER MULE stalled on the road, a Hyena bike pulling up around it every second,
+    // the gang's van blocking the road in front from three seconds left; their chatter crackles over the CB on top
+    this.roadStrip(212, PB, f);
+    this.stalled(120, 262, f);
+    this.gang(t, Math.min(9, Math.floor(t / 60) + 1), (t % 60) / 60, n <= 3 ? C_.out(C_.k(t, 360, 400)) : 0, f);
+    const said = n >= 7 ? "HYENA: KING'S STALLED!" : n >= 4 ? 'HYENA: BOX HIM IN, BOYS!' : n >= 1 ? "BOSS: THAT WATER'S MINE!" : 'BOSS: HEH HEH HEH...';
+    D.rect(8, 30, SW - 16, 22, '0'); D.frame(8, 30, SW - 16, 22, '2'); D.text('CB', 14, 37, 'r', { sh: false });
+    D.text(C_.type(said, t % 180, 0.8), 34, 37, n <= 3 ? 'p' : 'n', { sh: false });
+  },
+  /* ---- the story of CONTINUE? / GAME OVER (こあ 2026-12-12「幕間は物語に沿った動きのある演出に」) ---- */
+  // a stretch of desert two-lane between y0 and y1, the centre line rolling slowly when moving
+  roadStrip(y0, y1, f, roll) {
+    D.rect(0, y0, SW, y1 - y0, 'f'); for (let y = y0; y < y1; y += 3) if ((y * 7) % 11 < 2) D.rect((y * 37) % SW, y, 2, 1, 'e');
+    D.rect(40, y0, 160, y1 - y0, '2'); D.rect(40, y0, 2, y1 - y0, 'D'); D.rect(198, y0, 2, y1 - y0, 'D');
+    for (let y = y0 - 20 + ((roll || 0) % 20); y < y1; y += 20) D.rect(119, Math.max(y0, y), 2, Math.min(10, y1 - Math.max(y0, y)), 'm');
+  },
+  // the rig with the water tanker behind it, stopped, steam out of the radiator
+  stalled(x, y, f, noTrailer) {
+    if (!noTrailer) { drawRot('tr_water', x + 2, y + 34, 0, '1'); drawRot('tr_water', x, y + 32, 0); }
+    drawRot('rig', x + 2, y + 2, 0, '1'); drawRot('rig', x, y, 0);
+    for (let i = 0; i < 4; i++) { const q = (f * 0.7 + i * 9) % 36; C().disc(x - 4 + i * 3 + Math.sin((f + i * 20) / 9) * 3, y - 14 - q, 1 + q / 10, q < 20 ? '8' : '9'); }
+  },
+  // the Hyenas: n bikes in a ring round the rig (the newest riding in, k 0..1 of its second), the van rolling in to block
+  gang(t, n, k, van, f) {
+    const P = [[70, 230], [170, 230], [64, 264], [176, 264], [74, 296], [166, 296], [92, 222], [150, 222], [146, 300]];
+    for (let i = 0; i < n; i++) {
+      let [bx, by] = P[i]; const nm = i % 3 === 2 ? 'buggy' : 'sidecar';
+      if (i === n - 1 && k < 0.6) { const q = 1 - C().out(k / 0.6); by += 120 * q; bx += (bx < 120 ? -1 : 1) * 30 * q; }
+      const wob = Math.sin((t + i * 13) / 4) * 0.08, a = Math.atan2(120 - bx, by - 250) * 0.3 + wob;
+      drawRot(nm, bx + 1, by + 1, a, '1'); drawRot(nm, bx, by + ((t >> 2) + i & 1), a);
+      if ((t + i * 11) % 90 < 20) D.text(i & 1 ? 'VROOM' : 'HEH', bx, by - 18, 'n', { a: 'c', sh: '0' });
+    }
+    if (van > 0) { const vy = Math.round(232 - 50 * (1 - van)), g = D.g; g.save(); g.beginPath(); g.rect(0, 212, SW, PB - 212); g.clip(); drawRot('van', 122, vy + 2, Math.PI, '1'); drawRot('van', 120, vy, Math.PI); g.restore(); if (van >= 1 && (t >> 4) & 1) D.text('SCREECH!', 120, 214, 'p', { a: 'c', sh: '0' }); }
   },
 
-  /* ---------------- GAME OVER: road closed ---------------- */
-  // night falls on the road, the wreck smoulders, a ROAD CLOSED barricade with flashing lamps slides in
+  /* ---------------- GAME OVER: the punch line. The Hyenas chain up the water tanker, unhook it and tow it off up the road,
+     YEE-HAW!, water spilling behind; Buck's cab is left alone on the asphalt, steaming, a tumbleweed rolls past; then night
+     falls and the ROAD CLOSED barricade slides in ---------------- */
   drawOver() {
-    const S = this.S, t = S.t, C_ = C(), f = S.frame;
-    C_.dim(SW, SH, '0', Math.min(13, t / 6), OY, PB);
-    const k = C_.out(C_.k(t, 20, 50)), y = 120, x0 = Math.round(-200 + 220 * k);
-    // the barricade: striped boards on two legs, two amber lamps
-    D.rect(x0, y, 200, 40, '0');
-    for (let i = 0; i < 2; i++) { const by = y + 4 + i * 18; D.rect(x0 + 4, by, 192, 14, 'D'); for (let s = 0; s < 192; s += 16) for (let r = 0; r < 14; r++) { const xx = s + r; if (xx < 192) D.rect(x0 + 4 + xx, by + r, 8, 1, 'o'); } }
-    D.rect(x0 + 20, y + 40, 4, 30, '8'); D.rect(x0 + 176, y + 40, 4, 30, '8');
-    for (const lx of [x0 + 22, x0 + 178]) { D.rect(lx - 4, y - 10, 8, 10, '1'); C_.disc(lx, y - 6, 3, ((f >> 4) & 1) ? 'l' : 'n'); if ((f >> 4) & 1) C_.ring(lx, y - 6, 6, 'n'); }
-    if (t > 50) { D.rect(40, y + 80, 160, 40, '0'); D.frame(40, y + 80, 160, 40, 'q'); D.text('ROAD CLOSED', 120, y + 86, 'q', { a: 'c' }); C_.big('GAME OVER', 120, y + 100, { s: 2, fill: ['7', '6', '8'], ol: '0', a: 'c', fx: i => t < 56 + i * 4 ? { hide: 1 } : null }); }
+    const S = this.S, t = S.t, C_ = C(), f = S.frame || t;
+    C_.dim(SW, SH, '0', 13, OY, PB);
+    const HOOK = 18, PULL = 40;
+    this.roadStrip(OY, PB, f);
+    const rx = 120, ry = 252;
+    // the trailer: hooked by the buggy's chain, swung out to the left lane, then towed away up the road
+    const sw = C_.out(C_.k(t, HOOK, PULL)), go = Math.max(0, t - PULL), up = go * go * 0.06 + go * 0.4;
+    const tx = rx - sw * 40, ty = ry + 32 - sw * 10 - up, ta = sw * 0.35 * Math.max(0, 1 - go / 20);
+    const bx = tx - 4, by = ty - 46 - (t < HOOK ? (HOOK - t) * 4 : 0);
+    // water spilling out of the tanker as it goes
+    for (let i = 0; i < 30; i++) { const q = go - i * 2; if (q <= 0) break; const qy = ry + 32 - sw * 10 - (q * q * 0.06 + q * 0.4) + 22; if (qy > OY && qy < PB) D.rect(tx - 1 + ((i * 5) % 3), qy, 2, 2, i % 3 ? 'x' : 'y'); }
+    this.stalled(rx, ry, f, true);
+    if (ty > OY - 40) { drawRot('tr_water', tx + 2, ty + 2, ta, '1'); drawRot('tr_water', tx, ty, ta); }
+    if (t < PULL + 4) for (let i = 0; i < 4; i++) D.rect(rx - 1 + (tx - rx) * i / 4, ry + 12 + (ty - 18 - ry - 12) * i / 4, 2, 2, '8');   // the coupling, pulled apart
+    // the chain from the buggy to the tanker
+    if (by > OY - 30) { for (let i = 0; i <= 8; i++) { const cx = bx + (tx - bx) * i / 8, cy = by + 10 + (ty - 18 - by - 10) * i / 8 + Math.sin(i / 8 * Math.PI) * (go ? 0 : 3); D.rect(cx - 1, cy, 3, 2, i & 1 ? '9' : '8'); } drawRot('buggy', bx + 1, by + 1, ta * 0.5, '1'); drawRot('buggy', bx, by, ta * 0.5); }
+    // the bikes riding escort, then off ahead of it
+    for (let i = 0; i < 6; i++) { const ex = [70, 170, 60, 180, 90, 150][i], ey = [210, 214, 250, 254, 290, 292][i] - Math.max(0, go - i * 3) ** 2 * 0.07 - Math.max(0, go - i * 3) * 0.5; if (ey > OY - 20) { drawRot(i % 3 === 2 ? 'buggy' : 'sidecar', ex + 1, ey + 1, 0, '1'); drawRot(i % 3 === 2 ? 'buggy' : 'sidecar', ex, ey + ((t >> 2) + i & 1), 0); } }
+    if (t >= HOOK && t < HOOK + 18) D.text('CLANK!', tx - 30, ty - 4, '7', { a: 'c', sh: '0' });
+    if (go > 4 && go < 70) D.text('YEE-HAW!', 120, 70 + ((t >> 2) & 1), 'n', { a: 'c', s: go < 10 ? 2 : 1, sh: '0' });
+    // the tumbleweed bounces across in front of the abandoned cab
+    if (t > 96 && t < 220) { const q = t - 96, x = -10 + q * 1.4, y = ry - 36 - Math.abs(Math.sin(q / 9)) * 10; drawRot('tumble', x, y, q * 0.2); }
+    if (t > 120 && t < 170) D.text('...', rx + 18, ry - 30, '7', { sh: '0' });
+    // night: the barricade slides in, ROAD CLOSED, GAME OVER
+    if (t > 140) {
+      const k = C_.out(C_.k(t, 140, 170)), y = 110, x0 = Math.round(-200 + 220 * k);
+      D.rect(x0, y, 200, 40, '0');
+      for (let i = 0; i < 2; i++) { const yy = y + 4 + i * 18; D.rect(x0 + 4, yy, 192, 14, 'D'); for (let s2 = 0; s2 < 192; s2 += 16) for (let r = 0; r < 14; r++) { const xx = s2 + r; if (xx < 192) D.rect(x0 + 4 + xx, yy + r, 8, 1, 'o'); } }
+      D.rect(x0 + 20, y + 40, 4, 30, '8'); D.rect(x0 + 176, y + 40, 4, 30, '8');
+      for (const lx of [x0 + 22, x0 + 178]) { D.rect(lx - 4, y - 10, 8, 10, '1'); C_.disc(lx, y - 6, 3, ((f >> 4) & 1) ? 'l' : 'n'); if ((f >> 4) & 1) C_.ring(lx, y - 6, 6, 'n'); }
+    }
+    if (t > 170) { D.rect(40, 30, 160, 40, '0'); D.frame(40, 30, 160, 40, 'q'); D.text('ROAD CLOSED', 120, 36, 'q', { a: 'c' }); C_.big('GAME OVER', 120, 50, { s: 2, fill: ['7', '6', '8'], ol: '0', a: 'c', fx: i => t < 176 + i * 4 ? { hide: 1 } : null }); }
+    if (t > 200 && S.score > 0) D.text('SCORE ' + D.num(S.score), 120, 196, '7', { a: 'c', sh: '0' });
   },
 
   /* ---------------- THE END: dawn at Hope Springs ---------------- */
