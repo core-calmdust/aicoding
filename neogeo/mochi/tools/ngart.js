@@ -39,13 +39,15 @@ if ((SW_STEP * SW_K) % A.consts.ZZ.loop) throw new Error('the bonus bowls\' loop
 const SC = (() => {
   let code = fs.readFileSync(path.join(__dirname, '../../../bitbox/games/mochi/scenery.js'), 'utf8');
   for (const [a, b] of [['f / 113', 'f * (Math.PI / 450)'], ['f / 43', 'f * (Math.PI / 150)'], ['f / 23', 'f * (Math.PI / 75)'],
-    ['f / (88 + i * 9)', 'f * (Math.PI / (i & 1 ? 225 : 450))'], ['f / 37', 'f * (Math.PI / 112.5)'], ['f / 7', 'f * (Math.PI / 22.5)']]) {
+    ['f / (88 + i * 9)', 'f * (Math.PI / (i & 1 ? 225 : 450))'], ['f / 37', 'f * (Math.PI / 112.5)'], ['f / 7', 'f * (Math.PI / 22.5)'],
+    ['(f >> 3)', 'Math.floor(f / 9)'], ['T.TW * 1.35', 'T.TW * 1']]) {
     if (!code.includes(a)) throw new Error('scenery.js changed: ' + a); code = code.split(a).join(b); }
   require('vm').runInContext(code, A.sb, { filename: 'scenery.js' });
   return A.sb.MochiScenery;
 })();
 const SWAY = { bamboo: (g, f) => { SC.bamboo(g, f, 0); SC.bamboo(g, f, 1); SC.bamboo(g, f, 2); }, shrine: (g, f) => SC.sakura(g, f),
-  workshop: (g, f) => SC.lanterns(g, f), castle: (g, f) => SC.streamer(g, f), night: (g, f) => SC.susuki(g, f) };
+  workshop: (g, f) => { SC.mill(g, f); SC.lanterns(g, f); }, castle: (g, f) => { SC.castleSky(g, f); SC.streamer(g, f); },
+  moon: (g, f) => { SC.earth(g, f); SC.hoppers(g, f); }, night: (g, f) => SC.susuki(g, f) };
 const spr = name => { const s = A.SPR[name]; const rows = Array.isArray(s) ? s : s.trim().split(/\s+/); return { w: rows[0].length, h: rows.length, px: rows.map(r => [...r].map(c => c === '.' ? null : c)) }; };
 const canvasDraw = (w, h, fn) => { const cv = new FCanvas(w, h), prev = D.use(cv.ctx); try { fn(cv.ctx); } finally { D.use(prev); } return fromCanvas(cv, 0, 0, w, h); };
 function rotate(s, ang, size) {
