@@ -19,6 +19,10 @@ GLOBAL = {'mochi': 'MochiJP', 'ghost': 'GhostJP', 'tatan': 'TatanJP', 'zeppelin'
 src = open(os.path.join(ROOT, 'bitbox/games', GAME, 'game.js'), encoding='utf-8').read()
 ja = re.search(r'/\* JA \*/(.*?)/\* /JA \*/', src, re.S).group(1)
 chars = sorted(set(c for c in ja if ord(c) > 127))
+# half-width digits and key letters drawn at the kana's height (koa2 2026-12-12: 7px digits looked tiny beside 16px kana).
+# A game whose jtext draws these 8 dots wide lists them here; they sit in the left half of the 16x16 cell.
+ASCII = {'hook': '0123456789ABXYZ'}.get(GAME, '')
+chars += sorted(set(ASCII))
 cmap = {}
 for f in glob.glob(os.path.join(sys.argv[1], 'dotgothic16-*-400-normal.woff')):
     for cp in TTFont(f).getBestCmap(): cmap.setdefault(cp, f)

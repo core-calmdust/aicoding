@@ -23,6 +23,7 @@ const EXT_UP = 0.75, EXT_DN = 1.5;                     // the ladder runs out / 
 const SWING_ACC = 0.11, SWING_MAX = 1.35;              // the bucket's left / right command
 const SPRAY_N = 2, SPRAY_V = 4.1, GRAV = 0.1;          // droplets a frame, their speed, gravity
 const WATER_USE = 0.42, PUMP = 0.1, PIPE = 1.25;       // the tank: per frame of spraying, the truck's pump, a standpipe
+const DRY_OK = 20;                                       // a tank run dry sprays again from this much water
 const DOUSE = 0.028;                                   // fire one droplet takes off a window
 const HEAT_ROAR = 0.75, HEAT_BURN = 0.28, COOL = 0.35;
 const BOARD_T = 26, SLIDE_T = 96;
@@ -257,8 +258,11 @@ const G = {
     P.lastDu = du;
     // spraying
     P.spray = 0;
+    // a dry tank stays dry until the pump or a standpipe has put back a usable head of water (koa2 2026-12-12: the pump's
+    // trickle used to let a frame of spray out every other frame while EMPTY! was showing)
+    if (P.water <= 0) P.dry = 1; else if (P.water >= DRY_OK) P.dry = 0;
     if (sprayHeld) {
-      if (P.water > 0) {
+      if (P.water > 0 && !P.dry) {
         P.spray = 1; P.water = Math.max(0, P.water - WATER_USE * (S.tut ? 0.5 : 1));
         const nx = P.x + P.sx + P.aim[0] * 9, ny = P.y + 15 - P.aim[1] * 7;
         for (let i = 0; i < SPRAY_N; i++) {
@@ -688,12 +692,13 @@ const G = {
   jtext(str, x, y, c, o) {
     o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : x);
     for (const ch of str) {
-      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
-      const hx = window.HookJP.g[ch]; if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
+      const hx = window.HookJP.g[ch], half = ch.charCodeAt(0) < 128;   // digits and key letters: half-width glyphs at the kana's height
+      if (half && !hx) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
+      if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
         g.fillStyle = BB.PAL[col];
         for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + dx, y + r + dy, 1, 1); }
       }
-      x0 += 16;
+      x0 += half ? 8 : 16;
     }
   },
 };
