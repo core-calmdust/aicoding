@@ -364,7 +364,7 @@ function marquee(g, w, h) {
 // the moon vine — one great twisting vine rising out of a night creek through the bamboo to a full moon with the Mochi
 // King's shadow in it; Tsukimi climbing it, the dango and fruit hanging off it like lanterns, Kurobane gliding past,
 // Burarin on its thread, the yokai at its foot in the water
-function side(g, w, h) {
+function side(g, w, h, s, safe) {
   const K = window.BBArt; if (!K) return;
   const I = CAB.img;
   K.vgrad(g, 0, 0, w, h, [[0, '#050a24'], [0.3, '#0f1f5a'], [0.55, '#123e5e'], [0.72, '#0f3a40'], [1, '#04161a']]);
@@ -398,8 +398,11 @@ function side(g, w, h) {
   pic(g, 'spider', w * 0.84, h * 0.47, w * 0.13);
   pic(g, 'crow', w * 0.8, h * 0.22, w * 0.14);
   // the title
-  const sz = logo(g, w * 0.5, h * 0.555, w * 0.9, w * 0.16);
-  text(g, 'VINE CLIMBER', w * 0.5, h * 0.555 + sz * 0.9, w * 0.045, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.012, ls: 4 });
+  // (kept inside what the cabinet shows of the side: BBArt.fit)
+  const ly = h * 0.555, F = K.fit(safe, w, ly - w * 0.15, ly + w * 0.2);
+  // the letter row is fitted, the "!"'s pop lines reach past it on the right: keep the row narrower and a little left
+  const sz = logo(g, F.cx - F.w * 0.07, ly, Math.min(w * 0.9, F.w * 0.84), w * 0.16);
+  text(g, 'VINE CLIMBER', F.cx, ly + sz * 0.9, w * 0.045, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.012, ls: 4, max: F.w * 0.88 });
   // the creek: deep-teal blue-sea waves, gold-lined, the vine's roots in it
   const sy = h * 0.72;
   g.save(); g.beginPath(); g.moveTo(0, sy + h * 0.025); g.bezierCurveTo(w * 0.3, sy - h * 0.02, w * 0.6, sy + h * 0.04, w, sy); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.clip();

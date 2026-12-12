@@ -278,7 +278,7 @@ function artFor(e) {
     },
     card(g, w, h, side) { const CA = CAo(); if (CA && CA.card) return CA.card(g, w, h, side); g.fillStyle = '#120d2a'; g.fillRect(0, 0, w, h); },
     panel(g, w, h, L) { const CA = CAo(); if (CA && CA.panel) return CA.panel(g, w, h, L); g.fillStyle = '#1b1640'; g.fillRect(0, 0, w, h); },
-    side(g, w, h, s) { const CA = CAo(); if (!CA || !CA.side) return false; CA.side(g, w, h, s); return true; },   // false: the cabinet paints a plain one
+    side(g, w, h, s, safe) { const CA = CAo(); if (!CA || !CA.side) return false; CA.side(g, w, h, s, safe); return true; },   // false: the cabinet paints a plain one; safe: what of it shows (cabinet3d.js sideSafe)
   });
 }
 // the tube of a game standing beside the one played: its own attract loop (title, cast, scores …), kept in the art (a.S)

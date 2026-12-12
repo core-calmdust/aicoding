@@ -293,7 +293,7 @@ function marquee(g, w, h) {
 // the side of the cabinet (canvas has the cabinet's front on the right; the upper right is cut away for the screen):
 // a tall night print — the moon with the Mochi King's shadow in it, Tsukimi leaping across, gold cloud bands, the tengu,
 // the dango scattered like stars, and the yokai coming up out of the blue-sea waves (こあ 2026-12-11「アート性の高い側面」)
-function side(g, w, h) {
+function side(g, w, h, s, safe) {
   const K = window.BBArt; if (!K) return;
   const I = CAB.img;
   K.vgrad(g, 0, 0, w, h, [[0, '#070726'], [0.3, '#15125a'], [0.55, '#2b1a6a'], [0.72, '#1a2a6e'], [1, '#081a3a']]);
@@ -329,8 +329,11 @@ function side(g, w, h) {
   { const r = K.rnd(29); const ks = ['dango', 'dango', 'kaki', 'momo', 'sakura', 'dango', 'taiyaki', 'dango'];
     ks.forEach((k, i) => { const x = w * (0.12 + r() * 0.74), y = h * (0.47 + i * 0.012 + r() * 0.05); g.save(); g.strokeStyle = 'rgba(255,240,200,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - w * 0.08, y - w * 0.16); g.lineTo(x, y); g.stroke(); g.restore(); pic(g, k, x, y, w * (k === 'dango' ? 0.13 : 0.09), { rot: r() - 0.5 }); }); }
   // the title
-  const sz = logo(g, w * 0.5, h * 0.575, w * 0.9, w * 0.17);
-  text(g, 'DANGO COLLECTOR', w * 0.5, h * 0.575 + sz * 0.8, w * 0.045, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.012, ls: 4 });
+  // (kept inside what the cabinet shows of the side: BBArt.fit)
+  const ly = h * 0.575, F = K.fit(safe, w, ly - w * 0.16, ly + w * 0.2);
+  // the letter row is fitted, the "!"'s pop lines reach past it on the right: keep the row narrower and a little left
+  const sz = logo(g, F.cx - F.w * 0.06, ly, Math.min(w * 0.9, F.w * 0.88), w * 0.17);
+  text(g, 'DANGO COLLECTOR', F.cx, ly + sz * 0.8, w * 0.045, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: w * 0.012, ls: 4, max: F.w * 0.88 });
   // the sea: blue-sea waves rising to the foot, gold-lined
   const sy = h * 0.68;
   g.save(); g.beginPath(); g.moveTo(0, sy + h * 0.03); g.bezierCurveTo(w * 0.3, sy - h * 0.02, w * 0.6, sy + h * 0.05, w, sy); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.clip();
