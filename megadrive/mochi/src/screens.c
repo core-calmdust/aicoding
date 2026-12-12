@@ -13,8 +13,8 @@ static u16 fs_key;
 void game_num(u32 v, char *o, u8 pad);
 
 /* menu palettes: P0 and P1 hold the colours the menus draw with; P2, P3 stay the sprite palettes */
-static const char MENU_P0[] = "0123567 89DEmxpC";
-static const char MENU_P1[] = "0qr4sFefihloyzAn";
+static const char MENU_P0[] = "0123567q89DEmxpC";
+static const char MENU_P1[] = "01r4sFefihloyzAn";   /* slot 1 is the outline/shadow colour in every palette (cv_text shadows use it) */
 static void set_menu_pal(void) {
   u8 i;
   for (i = 0; i < 16; i++) { char a = MENU_P0[i], b = MENU_P1[i]; pal_buf[i] = a == ' ' ? LETTER_MD[LIDX['I']] : LETTER_MD[LIDX[(u8)a]]; pal_buf[16 + i] = LETTER_MD[LIDX[(u8)b]]; }

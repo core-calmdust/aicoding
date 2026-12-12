@@ -4,7 +4,7 @@
 #include "md.h"
 #define CARD_CW 40
 #define CARD_CH 12
-#define CARD_NT 301
+#define CARD_NT 303
 #define CARD_PAL 2
 #define CARD_PC_RED 0x2b
 #define CARD_PC_DARK 0x28
