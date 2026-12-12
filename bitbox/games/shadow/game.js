@@ -783,6 +783,7 @@ const G = {
     if (!S.lampUsed && S.stage === 0 && (f >> 4) & 1 && S.mode === 'play') { R(g, x + 12, y - 16, 17, 11, '0'); R(g, x + 13, y - 15, 15, 9, 'm'); D.text('B', x + 17, y - 14, '0', { sh: false }); }
   },
   drawKage(g, cx, f) {
+    if (this.S.mode === 'continue' || this.S.mode === 'gameover') return;   // she is in the story by the candle (inkCreep / drawOver)
     const S = this.S, P = this.Wd.P, x = Math.round(P.x - cx), y = Math.round(P.y);
     if (P.inv && !P.dead && (f >> 1) & 1 && S.mode === 'play') return;
     let spr = 'kage';
@@ -1045,6 +1046,11 @@ const G = {
     this.lampPool(cx, cy, Math.round(110 * lamp), Math.round(42 * lamp));
     if (t > 20) this.puppetWord('ROOM LIT!', cx, cy - 18, t, 20, 3, cy + 38);
     if (t > 36) D.spr((t >> 4) & 1 ? 'kage_cheer' : 'kage', 40, cy - 4 + Math.round(Math.sin(t / 5)));
+    // the ink creatures caught in the light shrivel to puddles, steaming (FSSS)
+    if (t > 24 && t < 150) for (let i = 0; i < 3; i++) { const x = 250 + i * 18, y = cy + 6 + (i & 1) * 6, k = C.k(t, 30 + i * 10, 80 + i * 10);
+      if (k < 1) D.spr((t >> 2) + i & 1 ? 'blob1' : 'blob0', x - 8, y - 12 + k * 8, { s: 2 }); else D.rect(x - 7, y - 1, 14 + i * 2, 2, '0');
+      if (k > 0) for (let j = 0; j < 3; j++) { const ph = (t * 1.5 + j * 9 + i * 5) % 24; D.px(x - 3 + j * 3 + Math.sin(ph / 4) * 2, y - 8 - ph, ph < 12 ? '7' : '9'); }
+      if (k > 0 && k < 1 && i === 1 && (t >> 3) & 1) D.text('FSSS', x, y - 30, '7', { a: 'c', sh: '0' }); }
     this.curtains(Math.round(22 * lamp), Math.round(10 * lamp));
     if (t < 60) return;
     // the programme card
@@ -1095,21 +1101,53 @@ const G = {
       if (on && (t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 16, y + 3, 'm', { sh: '0' });
     });
     D.text('CREDIT ' + S.cont, cx, 210, 'm', { a: 'c', sh: '0' });
+    this.inkCreep(t, life, n);
     this.curtains(Math.round(56 + 20 * (1 - life)), 12);
+  },
+  // ---- the little story (bitbox-spec §2「幕間は物語を演じる」): Kage huddles by the candle; the Night's ink creatures creep in
+  // from the dark at both sides and wait at the edge of its light — the smaller the flame, the nearer they come (spiders
+  // let themselves down on threads, blobs and an ink eel crawl along the stage); from 3, two great eyes open in the dark
+  inkCreep(t, life, n) {
+    const C = BBCard, cx = 160, fy = 196, reach = 22 + 70 * life;   // how far from the candle the light still holds them off
+    const scared = n <= 3, kx = cx - 26 + (scared ? Math.round(Math.sin(t * 1.7)) : 0);
+    D.spr(scared ? 'kage_hurt' : (t >> 5) % 5 === 0 ? 'kage_blink' : 'kage', kx - 12, fy - 36, { s: 2 });
+    for (let i = 0; i < 8; i++) {
+      const side = i & 1 ? 1 : -1, at = 20 + i * 50; if (t < at) continue;
+      const k = C.out(C.k(t, at, at + 60)), stop = reach + 10 + (i >> 1) * 13, x = cx + side * (stop + (1 - k) * 140), kind = i % 4;
+      let ex, ey;   // where its eyes glow (ink in the dark: the eyes are what you see)
+      if (kind === 1) { const sy = PY + 24 + (i * 13) % 40 + k * 40, wob = Math.sin(t / 11 + i) * 2; D.rect(x + wob + 6, PY, 1, sy - PY, '9'); D.spr((t >> 3) + i & 1 ? 'spider1' : 'spider0', x + wob, sy, { s: 2 }); ex = x + wob + 12; ey = sy + 8; }
+      else if (kind === 3) { D.spr((t >> 3) + i & 1 ? 'eel1' : 'eel0', x - 18, fy - 14, { s: 2, flip: side < 0 }); ex = x - side * 12; ey = fy - 10; }
+      else { const hy = fy - 12 - (k < 1 ? Math.abs(Math.sin(t / 4 + i)) * 4 : 0); D.spr((t >> 3) + i & 1 ? 'blob1' : 'blob0', x - 8, hy, { s: 2, flip: side < 0 }); ex = x; ey = hy + 4; }
+      if (((t >> 2) + i * 5) % 31) { const lk = -side; D.rect(ex - 4, ey, 3, 2, 'l'); D.rect(ex + 2, ey, 3, 2, 'l'); D.px(ex - 3 + lk, ey + 1, '0'); D.px(ex + 3 + lk, ey + 1, '0'); }
+    }
+    if (scared) { const k = C.k(t, 420, 470), lv = Math.round(k * 16); if (lv > 0 && (t >> 2) % 23) for (const ex of [cx - 30, cx + 30]) { D.rect(ex - 7, 56, 14, 5, '1'); if (lv > 8) { D.rect(ex - 6, 57, 12, 3, 'q'); D.rect(ex - 1, 57, 3, 3, '0'); } } }
   },
   // GAME OVER: the lamp gutters and goes out (a wisp of smoke), the curtains swing shut, the valance drops, and a paper
   // notice is pinned to them: GAME OVER
   drawOver() {
     const S = this.S, t = S.t, C = BBCard;
     C.dim(SW, SH, '0', Math.min(12, t / 2), PY, WH);
-    const lamp = 1 - C.inn(C.k(t, 4, 40)), flick = t < 40 && (t * 13) % 7 < 2 ? 0.7 : 1;
+    const lamp = 1 - C.inn(C.k(t, 4, 36)), flick = t < 36 && (t * 13) % 7 < 2 ? 0.7 : 1;
     this.lampPool(160, 100, Math.round(96 * lamp * flick), Math.round(50 * lamp * flick));
     if (t > 36 && t < 120) for (let i = 0; i < 10; i++) { const ph = (t - 36 + i * 6) % 60; D.px(160 + Math.sin((ph + i) / 7) * (3 + ph / 8), 100 - ph, ph < 30 ? '9' : '2'); }
-    const shut = C.out(C.k(t, 40, 76)), dw = Math.round(162 * shut);
-    this.curtains(dw, Math.round(14 + 10 * C.out(C.k(t, 70, 84))));
-    if (t < 84) return;
+    // the candle is out, and the ink comes in: in the dark only eyes are left — Kage's in the middle, looking this way and
+    // that as more and more pairs open round her — until EEP! hers shoot off into the dark and the curtains close
+    const ink = C.k(t, 0, 36);
+    if (t < 44) { for (let i = 0; i < 8; i++) { const side = i & 1 ? 1 : -1, x = 160 + side * (30 + (i >> 1) * 12 + (1 - ink) * 60); D.spr((t >> 2) + i & 1 ? 'blob1' : 'blob0', x - 8, 184 - (i % 3) * 6, { s: 2, flip: side < 0 }); } D.spr(t < 20 ? 'kage' : 'kage_hurt', 122, 160, { s: 2, a: 1 - C.k(t, 30, 44) }); }
+    else if (t < 140) {
+      C.dim(SW, SH, '0', Math.min(14, 12 + (t - 44) / 10), PY, WH);
+      const r = C.rnd(5); for (let i = 0; i < 18; i++) { const x = Math.round(30 + r() * 260), y = Math.round(60 + r() * 130), at = 44 + i * 4; if (t < at || Math.abs(x - 134) < 26 && Math.abs(y - 176) < 22) continue; if (((t + i * 9) >> 2) % 17 === 0) continue; const lk = x < 134 ? 1 : -1; D.rect(x, y, 3, 2, 'l'); D.rect(x + 6, y, 3, 2, 'l'); D.px(x + 1 + lk, y + 1, '0'); D.px(x + 7 + lk, y + 1, '0'); }
+      const zip = C.inn(C.k(t, 100, 112)), look = t < 100 ? Math.round(Math.sin(t / 6) * 2) : 0, ex = 132 + look - zip * 160, ey = 176 - zip * 10;
+      if (!((t >> 3) % 9 === 0 && t < 100)) { D.rect(ex, ey, 4, 5, 'D'); D.rect(ex + 8, ey, 4, 5, 'D'); D.rect(ex + 1 + (look > 0 ? 2 : look < 0 ? 0 : 1), ey + 2, 2, 2, '0'); D.rect(ex + 9 + (look > 0 ? 2 : look < 0 ? 0 : 1), ey + 2, 2, 2, '0'); }
+      if (t > 86 && t < 104) D.text('...!', 138, 160, 'D', { a: 'c', sh: false });
+      if (t >= 100 && t < 126) D.text('EEP!', 80, 160 - (t - 100) * 0.3, 'D', { a: 'c', sh: '0' });
+      if (zip > 0 && zip < 1) for (let j = 0; j < 4; j++) D.rect(ex + 10 + j * 6, ey + 1, 5, 1, '9');
+    }
+    const shut = C.out(C.k(t, 114, 146)), dw = Math.round(162 * shut);
+    this.curtains(dw, Math.round(14 + 10 * C.out(C.k(t, 140, 152))));
+    if (t < 152) return;
     // the notice, pinned on, swinging a little
-    const k = C.back(C.k(t, 84, 100)), w = 196, h = 64, x = 160 - w / 2, y = Math.round(70 - (1 - k) * 90), g = D.g, a = C.swing(t - 84, 50, 60) * 0.05;
+    const k = C.back(C.k(t, 152, 168)), w = 196, h = 64, x = 160 - w / 2, y = Math.round(70 - (1 - k) * 90), g = D.g, a = C.swing(t - 152, 50, 60) * 0.05;
     g.save(); g.translate(160, y); g.rotate(a); g.translate(-160, -y);
     D.rect(x + 3, y + 3, w, h, '1'); D.rect(x, y, w, h, 'D'); D.frame(x, y, w, h, 'F'); D.frame(x + 3, y + 3, w - 6, h - 6, 'E');
     for (const px of [x + 8, x + w - 9]) { C.disc(px, y + 5, 2, 'm'); D.px(px - 1, y + 4, 'l'); }
