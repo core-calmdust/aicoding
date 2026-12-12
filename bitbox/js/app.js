@@ -171,7 +171,7 @@ function placeScreen() {
 }
 function padSize(w, h) { const dp = Math.max(104, Math.min(156, h * 0.42)); return { dp, pbs: Math.min(78, dp * 0.52) }; }
 // the header's icons in two columns at the sides while playing sideways on a touch screen (lsp); otherwise the bar
-const HB_L = ['home', 'btnRot', 'btnHow'], HB_R = ['btnGames', 'btnPause', 'btnOpt'];
+const HB_L = ['btnRot', 'btnHow'], HB_R = ['btnGames', 'btnPause', 'btnOpt', 'home'];   // home at the right end (こあ 2026-12-12)
 function placeTop() {
   const on = view === 'play' && lsp(), b = document.body;
   b.classList.toggle('lsp', on);
