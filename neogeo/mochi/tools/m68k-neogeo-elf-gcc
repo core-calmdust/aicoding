@@ -1,0 +1,6 @@
+#!/bin/sh
+# ngdevkit wants a bare-metal m68k-neogeo-elf-gcc: use m68k-linux-gnu-gcc for the 68000 with no libc
+# m68k-linux-gnu-gcc used as a bare-metal 68000 compiler
+link=1
+for a in "$@"; do case "$a" in -c|-S|-E|-dumpspecs|-dumpversion|--print-libgcc-file-name|-print-libgcc-file-name) link=0;; esac; done
+if [ $link = 1 ]; then exec m68k-linux-gnu-gcc -m68000 -ffreestanding -fno-pic -static -nostdlib -Wl,--build-id=none -Wl,-z,noexecstack "$@" -lgcc; else exec m68k-linux-gnu-gcc -m68000 -ffreestanding -fno-pic "$@"; fi

@@ -86,7 +86,7 @@ function audioInit() {
 }
 function audioUnlock() { if (ac && ac.state !== 'running' && running && !paused) ac.resume().catch(() => {}); }
 ['pointerdown', 'keydown', 'touchend', 'click'].forEach((ev) => window.addEventListener(ev, audioUnlock, true));
-function applyVol() { if (gainNode) gainNode.gain.value = SET.snd ? (game && game.sys === 'md' ? 0.9 : 1.25) : 0; }
+function applyVol() { if (gainNode) gainNode.gain.value = SET.snd ? (game && game.sys === 'md' ? 0.9 : game && game.sys === 'neogeo' ? 1 : 1.25) : 0; }
 // keep ~2 video frames of sound queued: enough to ride out a late frame, short enough not to lag
 function rateControl() {
   if (!ac) return 1;
@@ -129,6 +129,21 @@ function nesMachine(rom) {
     snap() { return n.snap(); }, unsnap(s) { n.unsnap(s); },
     saveState() { return n.saveState(); }, loadState(s) { n.loadState(s); n.setSpriteLimit(!SET.spr); return true; },
   };
+}
+// NEOGEO (AES): Geolith with nullbios (ng.js); the same band-limited resampler for its ~55.9 kHz stereo
+async function ngMachine(rom) {
+  const m = await RetroNG.create('ng/ngcore.wasm?v=1', 'ng/nullbios-aes.zip?v=1', rom);
+  let rs = null, rsOut = 0;
+  return Object.assign(m, {
+    view: { x: 0, y: 0, w: 320, h: 224 },
+    rateAdj: 1, setRate(a) { this.rateAdj = a; },
+    audio() {
+      const { n, data, rate } = m.raw(), out = ac ? ac.sampleRate : 48000;
+      if (!rs || rsOut !== out) { rs = sincResampler(rate, out); rsOut = out; }
+      return rs(n, data, rate / out * (m.rateAdj || 1));
+    },
+    dropAudio() { m.raw(); },
+  });
 }
 async function mdMachine(rom) {
   const m = await RetroMD.create('md/mdcore.wasm?v=3', rom, { six: !!game.six });
@@ -181,23 +196,27 @@ function sincResampler(rateIn, rateOut) {
 
 /* ---------------- input ---------------- */
 // keyboard: arrows / WASD to move. Famicom: Z, Space, K = A · X, C, J = B · Enter = START · Shift, Backspace = SELECT.
-// Mega Drive: A/Z = A · S/X/Space = B · D/C = C · Q W E = X Y Z · Enter = START · Shift = MODE.   Esc / P: menu.  F: full screen.
+// Mega Drive: A/Z = A · S/X/Space = B · D/C = C · Q W E = X Y Z · Enter = START · Shift = MODE.
+// NEOGEO: Z/A/Space = A · X/S = B · C/D = C · V/F = D · Enter = START · Shift = SELECT.   Esc / P: menu.  F: full screen.
 const KEYS = {
   nes: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', KeyZ: 'a', Space: 'a', KeyK: 'a', KeyX: 'b', KeyC: 'b', KeyJ: 'b', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel', Backspace: 'sel' },
   md: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', KeyX: 'b', KeyS: 'b', Space: 'b', KeyC: 'c', KeyD: 'c', KeyQ: 'x', KeyW: 'y', KeyE: 'z', Enter: 'st', ShiftLeft: 'mode', ShiftRight: 'mode' },
+  neogeo: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', Space: 'a', KeyX: 'b', KeyS: 'b', KeyC: 'c', KeyD: 'c', KeyV: 'x', KeyF: 'x', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel' },
 };
 const held = new Set(), tapped = new Set(); let touchHeld = new Set();   // tapped: pressed since the last frame (a quick tap still counts once)
 // standard gamepad → console buttons, laid out like the original pads (Famicom: B left of A; Mega Drive: A B C in a row)
 const PADMAP = {
   nes: [[0, 'b'], [2, 'b'], [1, 'a'], [3, 'a'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
   md: [[2, 'a'], [0, 'b'], [1, 'c'], [4, 'x'], [3, 'y'], [5, 'z'], [8, 'mode'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
+  // NEOGEO: A B C D round the face (the NEOGEO CD pad's diamond: A left... here A bottom, B right, C left, D top)
+  neogeo: [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'x'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
 };
 // a game can lay the face buttons out like its arcade original (games.js padFace)
 function padMap() {
   const base = PADMAP[game.sys], f = game.padFace;
   if (!f) return base;
   const out = base.filter(([, n]) => !(n in f));
-  for (const n of ['a', 'b', 'c']) if (f[n]) for (const i of f[n]) out.push([i, n]);
+  for (const n of ['a', 'b', 'c', 'x']) if (f[n]) for (const i of f[n]) out.push([i, n]);
   return out;
 }
 let padPrev = {};
@@ -434,7 +453,7 @@ function ovRefresh() { if (ovKind === 'title') titleCard(); else if (ovKind === 
 const mi = (it, i, extra) => it.href ? `<a class="mi dl" data-k="${it.k}" data-i="${i}" href="${it.href}" download="${it.file}">${DL}${esc(it.label)}</a>` : `<button class="mi" data-k="${it.k}" data-i="${i}">${esc(it.label)}${extra || ''}</button>`;
 function keyRows() {
   const k = (s) => s.split(' ').map((x) => `<kbd>${x}</kbd>`).join('');
-  const lbl = (b) => { const p = game.pad.find((q) => q[0] === b); return p ? T(p[1]) : ''; };
+  const lbl = (b) => { const p = game.pad.find((q) => q[0] === b); return p ? T(p[1]) : game.lbl && game.lbl[b] ? T(game.lbl[b]) : ''; };
   let rows;
   if (isTouch) {
     const pb = (b) => `<kbd>${b.toUpperCase()}</kbd>`;
@@ -443,6 +462,7 @@ function keyRows() {
     return `<div class="keys"><b>${esc(T('keys'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div><p class="note">${esc(T('gamepad'))}</p>`;
   }
   if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), k('Z Space')], ['B ' + lbl('b'), k('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
+  else if (game.sys === 'neogeo') rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A Space')], ['B ' + lbl('b'), k('X S')], ['C ' + lbl('c'), k('C D')], ['D ' + lbl('x'), k('V F')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')]].concat(game.six ? [['X Y Z', k('Q W E')], ['MODE', k('Shift')]] : []);
   if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
   rows.push([T('menu'), k('Esc P')]);
@@ -520,7 +540,7 @@ async function boot(save) {
   audioInit(); if (ac) ac.resume().catch(() => {});
   ovClose();
   try {
-    M = game.sys === 'nes' ? nesMachine(romBytes) : await mdMachine(romBytes);
+    M = game.sys === 'nes' ? nesMachine(romBytes) : game.sys === 'neogeo' ? await ngMachine(romBytes) : await mdMachine(romBytes);
   } catch (e) { M = null; titleCard(T('err') + ' (' + e.message + ')'); return; }
   loadSram();
   runSid = GameSave.sid();
