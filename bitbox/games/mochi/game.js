@@ -429,7 +429,7 @@ const G = {
   powT() { return this.S.gm === 'easy' ? POW_T * 1.5 : POW_T; },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 30000 : 50000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife) { S.lives++; S.nextLife += 10000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
   },
 
   /* ================= step ================= */
@@ -1455,6 +1455,77 @@ const G = {
     }
   },
   toFirstStage() { const S = this.S; S.mode = 'intro'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('start'); },
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに」): Tsukimi tiptoes through the moon
+     palace to the king's own mochi and bites it; the hall goes red and the king crashes down on her; his debtors' souls float
+     up as dango over the village below; the contract unrolls, Kurobane holds the ink, and her paw comes down on it ---- */
+  palace(t, red) {
+    const C = BBCard;
+    D.rect(0, 0, 320, 150, red ? 'r' : '1'); C.dith(0, 0, 320, 150, red ? 'q' : '2', 4, 0);
+    for (let i = 0; i < 5; i++) { const x = 8 + i * 72; D.rect(x, 10, 14, 140, red ? 'q' : '3'); D.rect(x + 2, 10, 3, 140, red ? 'p' : '4'); D.rect(x - 3, 10, 20, 6, 'e'); D.rect(x - 3, 140, 20, 10, 'e'); }
+    D.rect(0, 0, 320, 10, 'f'); D.rect(0, 8, 320, 2, 'e');
+    for (let i = 0; i < 4; i++) { const x = 44 + i * 72, sw = Math.round(Math.sin(t / 30 + i) * 2); D.rect(x + sw, 10, 1, 14, '9'); C.disc(x + sw, 30, 8, red ? 'p' : 'q'); C.disc(x + sw - 2, 28, 3, red ? 't' : 'p'); D.rect(x + sw - 4, 22, 9, 2, '1'); D.rect(x + sw - 4, 37, 9, 2, '1'); }
+    D.rect(0, 150, 320, 18, 'f'); for (let x = 0; x < 320; x += 24) D.rect(x, 150, 1, 18, 'e');
+  },
+  openArt(sc, t) {
+    const C = BBCard, g = D.g, kf = (t >> 4) & 1;
+    if (sc === 'bite') {
+      // the palace hall by moonlight; Tsukimi tiptoes in to the giant mochi on its stand, looks about, and CHOMP
+      this.palace(t, false);
+      C.disc(160, -10, 60, '4'); C.dith(0, 0, 320, 150, '0', 3, 0);
+      D.rect(190, 136, 60, 14, 'e'); D.rect(186, 132, 68, 5, 'd'); D.rect(196, 140, 6, 10, 'f'); D.rect(238, 140, 6, 10, 'f');
+      D.spr('fullmoon', 196, 84, { s: 3 });
+      const sneak = Math.min(1, t / 70), x = Math.round(20 + sneak * 140), bite = t >= 90;
+      if (t < 70) D.spr('py_run' + ((t >> 3) & 3), x, 104 - ((t >> 2) & 1), { s: 3 });
+      else if (t < 90) D.spr((t >> 3) & 1 ? 'py_blink' : 'py_stand', 160, 104, { s: 3, flip: (t >> 4) & 1 });
+      else D.spr(t < 104 ? 'py_jump' : 'py_cheer', 160, 104 - (t < 104 ? 6 : 0), { s: 3 });
+      if (t < 70) D.text('TIPTOE...', x + 24, 92, '6', { a: 'c', sh: '1' });
+      if (t >= 76 && t < 90) D.text('?', 168 + ((t >> 3) & 1) * 16, 92, '7', { sh: '1' });
+      if (bite) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[200, 100, 7], [205, 92, 5], [200, 110, 5]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } }
+      if (bite && t < 130) { D.text('CHOMP!', 200, 70 - Math.min(8, (t - 90) >> 1), 'm', { a: 'c', s: t < 96 ? 2 : 1, sh: '1' }); for (let i = 0; i < 6; i++) D.rect(196 + Math.cos(i) * (t - 90), 100 + Math.sin(i * 2) * (t - 90) * 0.6, 2, 2, '7'); }
+      if (t > 130 && (t >> 3) & 1) D.text('NOM NOM', 176, 86, '7', { a: 'c', sh: '1' });
+      return;
+    }
+    if (sc === 'king') {
+      // the hall flashes red; the king drops out of the ceiling — THOOM — and leans in over her, getting bigger
+      const red = t > 6; this.palace(t, red);
+      if (t < 10 && (t & 2)) D.rect(0, 0, 320, 150, 't');
+      const drop = C.bounce(C.k(t, 6, 30)), zoom = 2 + C.out(C.k(t, 60, 130)) * 1.4, kx = 160 - 16 * zoom, ky = Math.round(-100 + drop * 120 + (zoom - 2) * 6);
+      g.save(); g.translate(kx, ky); g.scale(zoom, zoom); D.spr('king' + kf, 0, 0); g.restore();
+      if (t >= 28 && t < 46) { D.text('THOOM!', 160, 130, 'D', { a: 'c', s: 2, sh: '1' }); for (let i = 0; i < 10; i++) D.rect(100 + i * 12, 146 - ((t - 28) * (1 + (i & 1))), 4, 3, 'e'); }
+      D.spr('py_ouch', 30 + ((t >> 1) & 1), 112, { s: 2 }); if (t > 30) { D.rect(62, 118, 3, 3, 'D'); D.rect(66, 122, 2, 2, 'D'); }
+      if (t > 50 && (t >> 4) & 1) D.text('GULP', 46, 98, '7', { a: 'c', sh: '1' });
+      return;
+    }
+    if (sc === 'deal') {
+      // the king's grin fills the sky; below, the village of yokai — and their souls rise up as dango and drift into his palm
+      D.rect(0, 0, 320, 150, '1'); for (let i = 0; i < 40; i++) D.px((i * 97 + 13) % 320, (i * 61 + 7) % 90, ((t >> 4) + i) % 6 ? '2' : '3');
+      C.disc(250, 40, 30, 'r'); C.disc(250, 40, 26, 'q');
+      D.spr('king' + kf, 186, 2, { s: 2 });
+      for (let i = 0; i < 6; i++) { const x = i * 56 - 4, h = 16 + (i * 7) % 8; D.rect(x, 150 - h, 44, h, '2'); for (let k = 0; k < 54; k++) D.rect(x - 5 + k, 150 - h - Math.round(Math.min(k, 54 - k) * 0.3), 1, Math.round(Math.min(k, 54 - k) * 0.3) + 1, '2'); D.rect(x + 16, 150 - h + 5, 5, 5, 'm'); }
+      const yk = ['tanuki0', 'wisp0', 'kasa0', 'oni0', 'daruma0'];
+      yk.forEach((n, i) => { const x = 20 + i * 52, bob = (t + i * 9) % 40 < 20 ? 1 : 0; D.spr(n, x, (n === 'oni0' ? 118 : 134) - bob); });
+      for (let i = 0; i < 5; i++) { const q = ((t + i * 30) % 150) / 150, sx = 28 + i * 52, ex = 214, ey = 52, x = sx + (ex - sx) * q, y = 128 - q * 76 - Math.sin(q * Math.PI) * 30; if (t > i * 20) { D.spr('glow', x - 6, y - 6, { a: 0.4 }); D.spr('dango_p', x - 4, y - 8); } }
+      if (t > 60 && (t >> 4) & 1) D.text('HEH HEH HEH', 218, 74, 'p', { a: 'c', sh: '1' });
+      D.rect(0, 150, 320, 18, '1');
+      return;
+    }
+    if (sc === 'sign') {
+      // the contract unrolls down from the king's hand; Kurobane offers the ink pad; Tsukimi gulps and — STAMP — her paw goes down
+      this.palace(t, true); C.dith(0, 0, 320, 150, '0', 6, 0);
+      const un = C.out(C.k(t, 0, 30)), ch = Math.round(36 * 2 * un);
+      g.save(); g.beginPath(); g.rect(124, 70, 96, ch); g.clip(); D.spr('contract', 124, 70, { s: 2 }); g.restore();
+      D.rect(120, 64, 104, 8, 'c'); D.rect(120, 64, 104, 2, 'G'); D.rect(120, 70 + ch - 2, 104, 6, 'c');
+      D.spr('tg_idle' + kf, 250, 96, { s: 2, flip: true }); D.rect(236, 128, 14, 6, '1'); D.rect(237, 129, 12, 4, 'q');
+      if (t > 40 && t < 110 && (t >> 4) & 1) D.text('PRESS HERE!', 274, 84, '7', { a: 'c', sh: '1' });
+      const reach = C.k(t, 60, 116), px = 60 + reach * 40;
+      D.spr(t < 116 ? 'py_stand' : 'py_cheer', Math.round(px), 112, { s: 2 });
+      if (t > 70 && t < 112) D.text('GULP...', px + 16, 98, '7', { a: 'c', sh: '1' });
+      if (t >= 112 && t < 120) D.spr('paw', 186, 118 - (120 - t) * 4, { s: 2 });
+      if (t >= 120) { D.spr('paw', 188, 118, { s: 2 }); if (t < 150) { D.text('STAMP!', 196, 104 - ((t - 120) >> 2), 'p', { a: 'c', s: t < 126 ? 2 : 1, sh: '1' }); C.ring(198, 128, 6 + (t - 120), 'p'); } }
+      if (t > 150) { for (let i = 0; i < 6; i++) { const a = t / 10 + i; D.px(172 + Math.cos(a) * 54, 106 + Math.sin(a) * 40, 'p'); } if ((t >> 4) & 1) D.text('KA-KAAA!', 274, 84, 'p', { a: 'c', sh: '1' }); }
+      return;
+    }
+  },
   drawStory() {
     const S = this.S, pn = this.storyPanel(), t = S.t, sc = pn.sc, g = D.g;
     const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
@@ -1463,18 +1534,13 @@ const G = {
     // a dark stage: deep night, a blood-red moon for the king's scenes
     for (let i = 0; i < 50; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 150; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '2' : '3'); }
     const red = sc !== 'bite', mx = 160, my = 70;
-    g.fillStyle = BB.PAL[red ? 'r' : '4']; g.beginPath(); g.arc(mx, my, 52, 0, 7); g.fill();
-    g.fillStyle = BB.PAL[red ? 'q' : '6']; g.beginPath(); g.arc(mx, my, 48, 0, 7); g.fill();
-    D.rect(0, 150, 320, 18, '1');
+    const opening = sc === 'bite' || sc === 'king' || sc === 'deal' || sc === 'sign';
+    if (!opening) {
+      g.fillStyle = BB.PAL[red ? 'r' : '4']; g.beginPath(); g.arc(mx, my, 52, 0, 7); g.fill();
+      g.fillStyle = BB.PAL[red ? 'q' : '6']; g.beginPath(); g.arc(mx, my, 48, 0, 7); g.fill();
+      D.rect(0, 150, 320, 18, '1');
+    } else this.openArt(sc, t);
     const kf = (t >> 4) & 1;
-    if (sc === 'bite') { D.spr('fullmoon', 152, 96, { s: 3, }); D.spr(t > 60 ? 'py_cheer' : 'py_stand', 92, 104, { s: 3 }); if (t > 60) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[198, 108, 6], [191, 101, 4]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } } }
-    if (sc === 'king') { D.spr('king' + kf, 112, 38 + (t < 30 ? 30 - t : 0), { s: 3 }); D.spr('py_ouch', 30, 120, { s: 2 }); }
-    if (sc === 'deal') { D.spr('king' + kf, 20, 62, { s: 2 }); D.spr('contract', 124, 70, { s: 2 }); }
-    if (sc === 'sign') {
-      D.spr('contract', 124, 70, { s: 2 }); D.spr('py_stand', 60, 112, { s: 2 });
-      if (t >= 120) D.spr('paw', 188, 118, { s: 2 });
-      D.spr('tg_idle' + kf, 250, 100, { s: 2, flip: true });
-    }
     if (sc === 'throne') { D.spr('king' + kf, 112, 30, { s: 3 }); D.spr('py_stand', 40, 118, { s: 2 }); D.spr('tg_idle' + kf, 260, 104, { s: 2, flip: true }); }
     if (sc === 'serve') { D.spr('king' + kf, 112, 34, { s: 3 }); D.spr('py_stand', 136, 104, { s: 3, tint: 'r' }); }
     if (sc === 'tear') {
@@ -1594,7 +1660,7 @@ const G = {
       D.text('COLLECT ALL', w / 2, y0 + 10, 'm', { a: 'c' }); D.text('DANGO!', w / 2, y0 + 22, 'm', { a: 'c' });
       D.spr('dango_p', bx + 12, y0 + 40); D.text('50 x CHAIN', bx + 30, y0 + 46, '7');
       D.spr('fan', bx + 10, y0 + 62); D.text('FAN 12 SEC', bx + 34, y0 + 66, '7');
-      D.spr('life', bx + 12, y0 + 86, { s: 2 }); D.text('20000 UP', bx + 34, y0 + 88, '7');
+      D.spr('life', bx + 12, y0 + 86, { s: 2 }); D.text('20000 UP', bx + 34, y0 + 84, '7'); D.text('+10000 EACH', bx + 34, y0 + 94, '7');
       D.spr('moon', w / 2 - 32, Math.round(h * 0.72), { s: 4 });
     } else {
       D.spr('tg_idle0', w / 2 - 48, Math.round(h * 0.05), { s: 4, flip: true });
