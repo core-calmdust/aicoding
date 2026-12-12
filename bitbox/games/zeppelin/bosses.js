@@ -18,7 +18,7 @@ const PARTS = {
 };
 
 // toughness and fire rate by boss, rising through the game (fm: the wait between shots, smaller = more often)
-const BOSS_HP = { thunder: 0.9, maelstrom: 1.1, goliath: 0.85, hive: 1.4, crown: 1.25 };
+const BOSS_HP = { thunder: 0.9, maelstrom: 1.1, goliath: 1.7, hive: 1.4, crown: 1.25 };
 // a phase inside a period that a faster fire rate may have shortened below it
 const phz = (per, k) => Math.min(k, per - 1);
 const BOSS_FM = [1.3, 1.1, 0.95, 0.82, 0.72];
@@ -85,7 +85,7 @@ Object.assign(G, {
     this.layout();
   },
   layout() { const B = this.S.boss; B.body = []; this['l_' + B.k](B, this.S.cam); B.x = this.S.cam + B.sx; B.y = B.sy; },
-  fm() { const S = this.S; return this.fireMul() / [1.45, 1.2, 1.05, 1, 0.95][S.stage] * BOSS_FM[S.stage] * (S.boss.hp < S.boss.max * 0.4 ? 0.8 : 1); },   // the stage's own easing does not apply: the boss sets its own pace, and fires faster when hurt
+  fm() { const S = this.S; return this.fireMul() / H.STAGE_FIRE[S.stage] * BOSS_FM[S.stage] * (S.boss.hp < S.boss.max * 0.4 ? 0.8 : 1); },   // the stage's own easing does not apply: the boss sets its own pace, and fires faster when hurt
   shootAt(x, y, k, spd) { this.aimed(x, y, k, spd); },
 
   /* ======================= 1 THUNDERHEAD: the armoured cruiser ======================= */
@@ -256,7 +256,7 @@ Object.assign(G, {
     if (B.t % Math.round(120 * fm) === phz(Math.round(120 * fm), 60)) { this.spread(br.x - 8, br.y + 4, 3, 0.25, 'ebul', 1); Chip.sfx('pop'); }
     // the gun galleries along the hull: a sweeping line of shots, port to stern
     if ((B.t + 60) % Math.round(360 * fm) === 0) for (let i = 0; i < 3; i++) setTimeout0(this, 8 * i, () => this.aimed(S.cam + B.sx - 40 + i * 30, B.sy + 18, 'ebulB', 0.95));
-    if (this.part('doorA').dead && this.part('doorB').dead && B.t % Math.round(80 * fm) === phz(Math.round(80 * fm), 30)) { this.radial(br.x, br.y, 8, 'ebulB', 0.9, B.t * 0.07); }
+    if (this.part('doorA').dead && this.part('doorB').dead && B.t % Math.round(96 * fm) === phz(Math.round(96 * fm), 30)) { this.radial(br.x, br.y, 8, 'ebulB', 0.9, B.t * 0.07); }
     // its searchlight finds the ship: everything fires sooner
     B.beam = Math.PI * 0.72 + Math.sin(B.t / 100) * 0.5;
     const bx = B.sx - 70, by = B.sy + 18, a = Math.atan2(P.y - by, P.x - bx); if (Math.abs(H.angDiff(B.beam, a)) < 0.12 && S.mode === 'play') { if (S.spot <= 0) S.pops.push({ x: S.cam + P.x, y: P.y - 26, t: 50, n: 'SPOTTED!', c: 'p' }); S.spot = 120; }
@@ -327,9 +327,9 @@ Object.assign(G, {
     } else {
       // the core: lowered out of the hull on its struts, open, desperate
       const c = this.part('core'); if ((B.drop || 0) < 1) { if (!B.drop) Chip.sfx('charge'); B.drop = Math.min(1, (B.drop || 0) + 1 / 70); }
-      if (B.t % Math.round(70 * fm) === 0) { this.radial(c.x, c.y, 14, 'ebulB', 0.85, B.t * 0.09); Chip.sfx('pop'); }
-      if (B.t % Math.round(160 * fm) === phz(Math.round(160 * fm), 80)) { S.bolts.push({ sx: clamp(P.x, 30, 290), t: 0 }); Chip.sfx('charge'); }
-      if (B.t % Math.round(110 * fm) === phz(Math.round(110 * fm), 30)) this.spread(c.x, c.y, 3, 0.2, 'ebul', 1.1);
+      if (B.t % Math.round(96 * fm) === 0) { this.radial(c.x, c.y, 10, 'ebulB', 0.85, B.t * 0.09); Chip.sfx('pop'); }
+      if (B.t % Math.round(200 * fm) === phz(Math.round(200 * fm), 80)) { S.bolts.push({ sx: clamp(P.x, 30, 290), t: 0 }); Chip.sfx('charge'); }
+      if (B.t % Math.round(140 * fm) === phz(Math.round(140 * fm), 30)) this.spread(c.x, c.y, 3, 0.24, 'ebul', 1);
     }
     this.tick();
   },
