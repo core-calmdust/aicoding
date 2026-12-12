@@ -892,7 +892,7 @@ const G = {
     this.drawObjects(false);
     if (S.boss && this.drawBossUnder) this.drawBossUnder();
     this.drawEnemies(true);
-    this.drawRig(S);
+    if (S.mode !== 'continue' && S.mode !== 'gameover') this.drawRig(S);   // the screens' story shows the rig there
     this.drawEnemies(false);
     if (S.boss) this.drawBoss();
     this.drawObjects(true);
