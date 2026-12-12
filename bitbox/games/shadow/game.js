@@ -682,7 +682,7 @@ const G = {
     if (S.boss || (S.lock != null && !S.bossDone)) { this.drawKingBar(S.boss); if (S.bossT < 100 && (S.bossT >> 3) & 1) this.ja() ? this.jtext(JA.king + '！', 160, 100, 'q', { a: 'c', s: 2 }) : D.text('SOOT KING!', 160, 104, 'q', { a: 'c', s: 2, sh: '0' }); }
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'clear') this.drawClear();
-    if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    if (S.mode === 'gameover') this.drawOver();
     if (S.mode === 'continue') this.drawContinue();
   },
   // the wall: every pixel lit by its room's lamp (rings, the wallpaper print) or in a shadow (with a soft fringe)
@@ -921,23 +921,8 @@ const G = {
     const vh = Math.round(14 * shut * (1 - part));
     if (vh > 0) { D.rect(0, PY, SW, vh, 'q'); for (let x = 0; x < SW; x += 16) { C.disc(x + 8, PY + vh, 8, 'q'); D.rect(x + 7, PY + vh + 4, 2, 2, 'm'); } D.rect(0, PY + 2, SW, 1, 'm'); }
   },
-  drawClear() {
-    const S = this.S, T = S.tally;
-    if (S.t < 30) return;
-    const y0 = 100, h = (y0 - 56) + T.rows.length * 14 + 8;
-    D.rect(40, 56, 240, h, '0'); D.frame(40, 56, 240, h, 'G');
-    D.text('ROOM LIT!', 160, 64, 'm', { a: 'c', s: 2 });
-    D.text('TIME LEFT ' + Math.floor(Math.max(0, S.time) / 60), 160, 84, '7', { a: 'c' });
-    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = y0 + i * 14; D.text(r[0], 52, y, r[0] === 'TIME BONUS' ? 'l' : 'G'); D.text(r[0] === 'NO MISS' || r[0] === 'ALL STARS' ? '' : r[1] + ' x ' + r[2], 212, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 268, y, 'm', { a: 'r' }); });
-  },
-  drawContinue() {
-    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
-    D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'G');
-    D.text('CONTINUE?', 160, 84, 'G', { a: 'c', s: 2 });
-    D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-    D.text('CREDIT ' + S.cont, 160, 132, 'm', { a: 'c' });
-    [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = S.cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
-  },
+
+
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
   ja() { return this.lang === 'ja' && window.ShadowJP; },
   jw(str, sc) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w * (sc || 1); },
@@ -1011,6 +996,143 @@ const G = {
       this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'q' : '0') : i < 3 ? ['q', 'e', 'f'][i] : 'f'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c, { sh: false }); D.text(r.n, 116, y, c, { sh: false }); D.text(D.num(r.s, 7), 244, y, c, { a: 'r', sh: false }); });
     }
   },
+  // ---- the screens between rooms (こあ 2026-12-12「コンティニューやゲームオーバーやクリアの画面をいい感じにデザインされた画面に」):
+  // a shadow-play theatre like the stage card — the lamp's warm circle, puppets on sticks, paper tags, the red curtains
+  // the lamp's circle on the screen: dithered warm rings (rx, ry: its size)
+  lampPool(cx, cy, rx, ry) {
+    if (rx < 4) return; const C = BBCard;
+    for (const [c, f, lv] of [['c', 1, 8], ['b', 0.86, 12], ['G', 0.72, 16], ['a', 0.52, 16], ['D', 0.3, 16]]) {
+      const ax = rx * f, ay = ry * f;
+      for (let y = -Math.floor(ay); y <= ay; y++) { const hw = Math.round(ax * Math.sqrt(Math.max(0, 1 - (y * y) / (ay * ay)))); if (lv >= 16) D.rect(cx - hw, cy + y, hw * 2 + 1, 1, c); else C.dith(cx - hw, cy + y, hw * 2 + 1, 1, c, lv); }
+    }
+  },
+  // puppet letters on sticks rising into the light (t0: when the first one starts up; stickTo: where the sticks end)
+  puppetWord(word, cx, by, t, t0, s, stickTo) {
+    const C = BBCard, sty = { s, sp: word.length > 7 ? -2 : 0, fill: ['0'], ol2: 'd', ow2: 1, sh: 'c', sd: 2, a: 'c' };
+    const w = C.w(word, sty), x0 = cx - (w >> 1);
+    C.big(word, cx, by, Object.assign(sty, { fx: (i, n, ch) => {
+      const k = C.out(C.k(t, t0 + i * 2, t0 + 14 + i * 2)); if (k <= 0 || ch === ' ') return { hide: 1 };
+      const dy = Math.round((1 - k) * 50 + Math.sin(t / 6 + i * 1.3) * 1.5), sx = x0 + i * (8 * s + sty.sp) + (4 * s - 2);
+      for (let y = by + 7 * s + 1 + dy; y < stickTo; y++) D.px(sx, y, (y & 3) ? '0' : 'e');
+      return { dy };
+    } }));
+  },
+  // the red curtains: drapes from both sides covering `dw` px each (they can meet), and the scalloped valance `vh` deep
+  curtains(dw, vh) {
+    const C = BBCard;
+    if (dw > 0) for (const side of [0, 1]) {
+      const x0 = side ? SW - dw : 0;
+      D.rect(x0, PY, dw, WH - PY, 'q');
+      for (let x = x0; x < x0 + dw; x++) { const f = ((x - (side ? SW : 0)) % 12 + 12) % 12; if (f < 2) D.rect(x, PY, 1, WH - PY, 'r'); else if (f === 5 || f === 6) D.rect(x, PY, 1, WH - PY, 'p'); }
+      const ex = side ? x0 : x0 + dw - 1; D.rect(ex, PY, 1, WH - PY, 'r');
+      const tx = side ? x0 + 3 : x0 + dw - 9; if (dw > 12 && dw < 140) { D.rect(tx, 132, 6, 4, 'm'); D.rect(tx + 1, 136, 4, 8, 'n'); D.rect(tx + 2, 144, 2, 3, 'm'); }
+    }
+    if (vh > 0) { D.rect(0, PY, SW, vh, 'q'); for (let x = 0; x < SW; x += 16) { C.disc(x + 8, PY + vh, 8, 'q'); D.rect(x + 7, PY + vh + 4, 2, 2, 'm'); } D.rect(0, PY + 2, SW, 1, 'm'); }
+  },
+  // a paper tag on a thread (the stage card's room tag)
+  paperTag(cx, y, txt, c, thread) {
+    const w = D.tw(txt) + 16, x = Math.round(cx - w / 2);
+    if (thread) D.rect(cx, y - thread, 1, thread, 'e');
+    D.rect(x + 2, y + 2, w, 13, 'd'); D.rect(x, y, w, 13, 'D'); D.frame(x, y, w, 13, 'F'); D.px(x + 3, y + 3, 'F');
+    D.text(txt, cx, y + 3, c || 'e', { a: 'c', sh: false });
+  },
+  // ROOM LIT!: the room goes dark round the lamp's circle, ROOM LIT! rises on sticks, and the evening's programme — a paper
+  // card on threads — lists the tally line by line; ALL STARS gets a row of gold stars and NO MISS a red stamp
+  drawClear() {
+    const S = this.S, T = S.tally, t = S.t, C = BBCard;
+    C.dim(SW, SH, '0', Math.min(11, t / 2), PY, WH);
+    const lamp = C.out(C.k(t, 10, 30)), cx = 160, cy = 58;
+    this.lampPool(cx, cy, Math.round(110 * lamp), Math.round(42 * lamp));
+    if (t > 20) this.puppetWord('ROOM LIT!', cx, cy - 18, t, 20, 3, cy + 38);
+    if (t > 36) D.spr((t >> 4) & 1 ? 'kage_cheer' : 'kage', 40, cy - 4 + Math.round(Math.sin(t / 5)));
+    this.curtains(Math.round(22 * lamp), Math.round(10 * lamp));
+    if (t < 60) return;
+    // the programme card
+    const rows = T.rows, k = C.out(C.k(t, 60, 76)), cw = 244, ch = 46 + rows.length * 12, x0 = 160 - cw / 2, y0 = Math.round(108 - (1 - k) * 140);
+    for (const tx of [x0 + 20, x0 + cw - 21]) D.rect(tx, PY, 1, y0 - PY, 'e');
+    D.rect(x0 + 3, y0 + 3, cw, ch, '0'); D.rect(x0, y0, cw, ch, 'D'); D.frame(x0, y0, cw, ch, 'F'); D.frame(x0 + 3, y0 + 3, cw - 6, ch - 6, 'E');
+    for (let x = x0 + 6; x < x0 + cw - 6; x += 7) { D.px(x, y0 + 1, 'E'); D.px(x + 3, y0 + ch - 2, 'E'); }
+    D.text('TONIGHT: ' + this.def().name, 160, y0 + 8, 'q', { a: 'c', sh: false });
+    D.text('TIME LEFT ' + Math.floor(Math.max(0, S.time) / 60), 160, y0 + 18, 'F', { a: 'c', sh: false });
+    const lx = x0 + 14, rx = x0 + cw - 14;
+    rows.forEach((r, i) => {
+      if (i >= T.i) return; const y = y0 + 30 + i * 12, flag = r[0] === 'NO MISS' || r[0] === 'ALL STARS';
+      D.text(r[0], lx, y, r[0] === 'TIME BONUS' ? 'd' : 'e', { sh: false });
+      if (r[0] === 'ALL STARS') for (let s = 0; s < 5; s++) D.spr((t >> 3) + s & 1 ? 'star' : 'star1', lx + 80 + s * 9, y - 1);
+      else if (!flag) D.text(r[1] + ' x ' + r[2], rx - 44, y, 'F', { a: 'r', sh: false });
+      D.text(String(r[1] * r[2]), rx, y, 'q', { a: 'r', sh: false });
+    });
+    const tEnd = 90 + 24 * rows.length + 10;
+    if (rows.some(r => r[0] === 'NO MISS') && T.i >= rows.length && t > tEnd) {
+      const kk = C.k(t, tEnd, tEnd + 6), sc = 1 + (1 - kk) * 1.4, g = D.g;
+      g.save(); g.translate(rx - 34, y0 + ch - 11); g.rotate(-0.1); g.scale(sc, sc); g.globalAlpha = kk < 1 ? 0.6 : 0.9;
+      D.frame(-30, -8, 60, 16, 'q'); D.frame(-28, -6, 56, 12, 'q'); D.text('BRAVO!', 0, -3, 'q', { a: 'c', sh: false });
+      g.restore();
+    }
+  },
+  // CONTINUE?: the curtains are half drawn; one candle burns on the stage and its flame (and its circle of light) shrinks as
+  // the seconds go; the count stands on sticks in its light like a puppet; YES / NO are two paper tags
+  drawContinue() {
+    const S = this.S, t = S.t, C = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0;
+    C.dim(SW, SH, '0', Math.min(13, t / 1.5), PY, WH);
+    const life = Math.max(0, 1 - t / 600), cx = 160, cy = 104, fl = 0.85 + 0.15 * Math.sin(t / 3) * Math.sin(t / 7);
+    this.lampPool(cx, cy + 8, Math.round((40 + 70 * life) * fl), Math.round((24 + 40 * life) * fl));
+    // the count, a puppet on two sticks
+    const late = n <= 3, pop = f < 0.1 ? 1 - f / 0.1 : 0, s = 5, by = cy - 30 - Math.round(pop * 4) + Math.round(Math.sin(t / 8) * 1.5);
+    C.big(String(n), cx, by, { s, fill: [late ? 'r' : '0'], ol2: late ? 'q' : 'd', ow2: 1, sh: 'c', sd: 2, a: 'c' });
+    for (const sx of [cx - 6, cx + 6]) for (let y = by + 36; y < cy + 46; y++) D.px(sx, y, (y & 3) ? '0' : 'e');
+    // the candle on the stage's lip
+    const ky = 196, h = Math.round(4 + 14 * life);
+    D.rect(cx - 10, ky, 21, 3, 'n'); D.rect(cx - 8, ky + 3, 17, 2, 'o'); D.rect(cx - 3, ky - h, 7, h, 'D'); D.rect(cx - 3, ky - h, 1, h, '7'); D.rect(cx + 3, ky - h, 1, h, 'E');
+    D.px(cx - 2, ky - h + 2, 'E'); D.px(cx + 2, ky - h + 4, 'E');
+    if (life > 0) { D.rect(cx, ky - h - 2, 1, 2, '1'); D.spr(((t >> 2) & 1) ? 'flame1' : 'flame0', cx - 1, ky - h - 7 + (life < 0.2 ? 2 : 0)); }
+    else for (let i = 0; i < 8; i++) D.px(cx + Math.sin((t + i * 7) / 6) * 2, ky - h - 4 - i * 3, '9');
+    // the heading on its tag, YES / NO, the credits
+    this.paperTag(cx, 40, 'CONTINUE?', 'q', 22);
+    [['YES', 96], ['NO', 224]].forEach(([w, x], i) => {
+      const on = cs === i, y = 150 + (on ? Math.round(Math.sin(t / 7) * 2) : 0);
+      this.paperTag(x, y, w, on ? 'q' : '9', y - PY);
+      if (on && (t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 16, y + 3, 'm', { sh: '0' });
+    });
+    D.text('CREDIT ' + S.cont, cx, 210, 'm', { a: 'c', sh: '0' });
+    this.curtains(Math.round(56 + 20 * (1 - life)), 12);
+  },
+  // GAME OVER: the lamp gutters and goes out (a wisp of smoke), the curtains swing shut, the valance drops, and a paper
+  // notice is pinned to them: GAME OVER
+  drawOver() {
+    const S = this.S, t = S.t, C = BBCard;
+    C.dim(SW, SH, '0', Math.min(12, t / 2), PY, WH);
+    const lamp = 1 - C.inn(C.k(t, 4, 40)), flick = t < 40 && (t * 13) % 7 < 2 ? 0.7 : 1;
+    this.lampPool(160, 100, Math.round(96 * lamp * flick), Math.round(50 * lamp * flick));
+    if (t > 36 && t < 120) for (let i = 0; i < 10; i++) { const ph = (t - 36 + i * 6) % 60; D.px(160 + Math.sin((ph + i) / 7) * (3 + ph / 8), 100 - ph, ph < 30 ? '9' : '2'); }
+    const shut = C.out(C.k(t, 40, 76)), dw = Math.round(162 * shut);
+    this.curtains(dw, Math.round(14 + 10 * C.out(C.k(t, 70, 84))));
+    if (t < 84) return;
+    // the notice, pinned on, swinging a little
+    const k = C.back(C.k(t, 84, 100)), w = 196, h = 64, x = 160 - w / 2, y = Math.round(70 - (1 - k) * 90), g = D.g, a = C.swing(t - 84, 50, 60) * 0.05;
+    g.save(); g.translate(160, y); g.rotate(a); g.translate(-160, -y);
+    D.rect(x + 3, y + 3, w, h, '1'); D.rect(x, y, w, h, 'D'); D.frame(x, y, w, h, 'F'); D.frame(x + 3, y + 3, w - 6, h - 6, 'E');
+    for (const px of [x + 8, x + w - 9]) { C.disc(px, y + 5, 2, 'm'); D.px(px - 1, y + 4, 'l'); }
+    C.big('GAME', 160, y + 12, { s: 2, fill: ['0'], sh: 'E', sd: 1, a: 'c' }); C.big('OVER', 160, y + 30, { s: 2, fill: ['q', 'q', 'r'], sh: 'E', sd: 1, a: 'c' });
+    D.text('NO MORE SHOWS TONIGHT', 160, y + 50, 'F', { a: 'c', sh: false });
+    g.restore();
+    if (S.score > 0) D.text('SCORE ' + D.num(S.score), 160, 172, 'm', { a: 'c', sh: '0' });
+  },
+  // THE END: the curtain call — the drapes part, Kage takes a bow in the light, flowers come flying, THE END rises on sticks
+  drawTheEnd() {
+    const S = this.S, t = S.t, C = BBCard; D.clear('0');
+    this.stageBack(t, 160, 70);
+    C.dim(SW, SH, '0', 6, PY, WH); D.rect(0, 0, SW, PY, '0');
+    this.lampPool(160, 116, 120, 60);
+    this.puppetWord('THE END', 160, 52, t, 30, 4, 108);
+    const bow = (t >> 5) & 1; D.spr(bow ? 'kage_cheer' : 'kage', 148, 152 + (bow ? 2 : 0), { s: 2 });
+    for (let i = 0; i < 12; i++) { const ph = (t * 1.3 + i * 37) % 200, x = 40 + ((i * 97) % 240) + Math.sin(ph / 20 + i) * 6, y = PY + ph * 0.9; if (y < 196) { D.rect(x, y, 3, 3, i % 3 ? 'q' : 'p'); D.px(x + 1, y + 1, i % 3 ? 'p' : 's'); D.rect(x + 1, y + 3, 1, 3, 'i'); } else D.rect(x, 196 + (i % 4), 3, 2, 'q'); }
+    if (t > 60 && (t >> 4) % 3) D.text('BRAVO!', 64 + Math.round(Math.sin(t / 9) * 3), 100, 'm', { a: 'c', sh: '0' });
+    if (t > 76 && ((t >> 4) + 1) % 3) D.text('BRAVO!', 256 + Math.round(Math.sin(t / 11) * 3), 120, 'm', { a: 'c', sh: '0' });
+    this.curtains(Math.round(44 - 20 * C.out(C.k(t, 0, 40))), 16);
+    D.rect(0, 196, SW, 28, 'e'); D.rect(0, 196, SW, 1, 'c'); D.rect(0, 197, SW, 1, 'd');
+    D.text('THANK YOU FOR PLAYING!', 160, 202, 'D', { a: 'c', sh: 'f' }); D.text('SCORE ' + D.num(S.score), 160, 213, 'm', { a: 'c', sh: 'f' });
+  },
   drawSelect() {
     const S = this.S, t = S.t;
     this.stageBack(t, 160 + Math.sin(t / 60) * 40, 14);
@@ -1037,12 +1159,7 @@ const G = {
     else pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 18, 178 + i * 14, i === 0 ? 'G' : '7'); });
     if (S.mode === 'opening') D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
   },
-  drawTheEnd() {
-    const S = this.S, t = S.t; D.clear('0');
-    this.stageBack(t, 160, 40);
-    D.spr((t >> 4) & 1 ? 'kage_cheer' : 'kage', 154, 150);
-    this.banner('THE END', 'm', 0); D.text('THANK YOU FOR PLAYING!', 160, 196, '0', { a: 'c', sh: false }); D.text('SCORE ' + D.num(S.score), 160, 210, 'f', { a: 'c', sh: false });
-  },
+
   drawEntry() {
     const S = this.S, t = S.t; this.stageBack(t, 160, 30);
     D.text('CONGRATULATIONS!', 160, 30, 'f', { a: 'c', s: 2, sh: false });

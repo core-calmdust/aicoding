@@ -923,7 +923,7 @@ const G = {
     if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(BOSSNAME[this.def().boss] + ' APPROACHING', 160, 126, 'p', { a: 'c' }); }
     if (S.mode === 'clear') this.drawTally();
     if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
-    else if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    else if (S.mode === 'gameover') this.drawOver();
     if (S.mode === 'continue') this.drawContinue();
   },
   drawScene() {
@@ -1324,19 +1324,111 @@ const G = {
     if (tu.ok) D.text('OK!', 160, y + h + 6, 'm', { a: 'c', s: 2 });
     else if (TUT[tu.i].n > 1) D.text(tu.cnt + ' / ' + TUT[tu.i].n, 160, y + h + 4, '8', { a: 'c' });
   },
-  drawContinue() {
-    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
-    D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'n');
-    D.text('CONTINUE?', 160, 84, 'n', { a: 'c', s: 2 });
-    D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-    D.text('CREDIT ' + S.cont, 160, 132, 'm', { a: 'c' });
-    const cs = S.cs || 0;
-    [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
+
+
+  // ---- CONTINUE? / GAME OVER / THE END (こあ 2026-12-12「コンティニューやゲームオーバーやクリアの画面をいい感じにデザインされた画面に」):
+  // the corps' brass and steel like the stage card and the stage-clear medal
+  // a riveted brass plate (x, y, w, h) with a dark green enamel field
+  brassPlate(px, py, pw, ph) {
+    const C = BBCard;
+    D.rect(px + 3, py + 3, pw, ph, '0'); D.rect(px, py, pw, ph, 'n'); D.rect(px + 1, py + 1, pw - 2, 1, 'l'); D.rect(px + 1, py + ph - 2, pw - 2, 1, 'd'); D.rect(px + 2, py + 2, pw - 4, ph - 4, 'm');
+    D.rect(px + 5, py + 5, pw - 10, ph - 10, 'j'); D.frame(px + 4, py + 4, pw - 8, ph - 8, 'd'); for (let y = py + 7; y < py + ph - 6; y += 3) D.rect(px + 6, y, pw - 12, 1, 'k');
+    for (const [bx, by] of [[px + 9, py + 9], [px + pw - 10, py + 9], [px + 9, py + ph - 10], [px + pw - 10, py + ph - 10]]) { C.disc(bx, by, 2, 'd'); D.px(bx - 1, by - 1, 'l'); D.rect(bx - 1, by, 3, 1, 'e'); }
   },
+  // the teleprinter strip of the stage card, typing q from frame t0
+  teletype(q, y, t, t0) {
+    const C = BBCard, w = D.tw(q) + 20;
+    D.rect(160 - (w >> 1), y, w, 15, 'D'); D.rect(160 - (w >> 1), y + 15, w, 1, 'E');
+    for (let x = 160 - (w >> 1) + 3; x < 160 + (w >> 1) - 2; x += 6) { D.px(x, y + 1, 'E'); D.px(x, y + 13, 'E'); }
+    const tx = C.type(q, t - t0, 0.9); D.text(tx, 160 - (w >> 1) + 10, y + 4, '1', { sh: false });
+    if (tx.length < q.length || (t >> 3) & 1) D.rect(160 - (w >> 1) + 10 + tx.length * 8, y + 4, 6, 7, 'q');
+  },
+  // CONTINUE?: the engine-room telegraph — a big brass dial whose pointer steps round from 9 to 0, the count on the enamel
+  // plate below it; YES / NO are the two handles of the telegraph, the chosen one thrown forward
+  drawContinue() {
+    const S = this.S, t = S.t, C = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0, g = D.g;
+    g.save(); g.beginPath(); g.rect(0, OY, SW, PH); g.clip();
+    C.dim(SW, SH, '0', Math.min(11, t / 2), OY, OY + PH);
+    const up = C.out(C.k(t, 0, 16)), dy = Math.round((1 - up) * 160), cx = 160, cy = 88 + dy, R = 54;
+    // the dial: a brass rim, a cream face cut into ten sectors, the lit sector for each second left
+    C.disc(cx + 3, cy + 3, R + 4, '0'); C.disc(cx, cy, R + 4, 'd'); C.disc(cx, cy, R + 3, 'n'); C.ring(cx, cy, R + 3, 'l'); C.disc(cx, cy, R, 'D'); C.ring(cx, cy, R, 'e');
+    for (let i = 0; i < 10; i++) {
+      const a0 = Math.PI * 0.75 + i * Math.PI * 1.5 / 10, a1 = a0 + Math.PI * 1.5 / 10, on = 9 - i <= n;
+      for (let a = a0 + 0.02; a < a1 - 0.02; a += 0.025) for (let r = R - 12; r < R - 3; r++) D.px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, on ? (9 - i <= 2 ? 'q' : 'i') : 'E');
+      const am = (a0 + a1) / 2; D.text(String(9 - i), cx + Math.cos(am) * (R - 22) - 3, cy + Math.sin(am) * (R - 22) - 3, 9 - i === n ? 'q' : '1', { sh: false });
+      D.px(cx + Math.cos(a0) * (R - 1), cy + Math.sin(a0) * (R - 1), '1');
+    }
+    D.text('ORDER', cx, cy + 20, 'e', { a: 'c', sh: false });
+    // the pointer: steps to the next second with a little overshoot
+    const v = (9 - n) + C.back(C.k(f, 0, 0.12)) - 1, a = Math.PI * 0.75 + (Math.max(0, v) + 0.5) * Math.PI * 1.5 / 10;
+    for (let r = -6; r < R - 6; r++) { D.px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 'q'); D.px(cx + Math.cos(a) * r + 1, cy + Math.sin(a) * r, 'r'); }
+    C.disc(cx, cy, 5, 'n'); C.disc(cx, cy, 3, 'm'); D.px(cx - 1, cy - 1, 'l');
+    // the plate with CONTINUE? and the count
+    this.brassPlate(cx - 82, cy + R + 8, 164, 40);
+    C.big('CONTINUE?', cx, cy + R + 14, { s: 2, fill: ['l', 'm', 'm', 'n', 'n', 'o', 'd'], hi: 'D', ol: 'e', sh: '0', sd: 1, a: 'c' });
+    D.text('CREDIT ' + S.cont, cx, cy + R + 32, 'm', { a: 'c', sh: 'k' });
+    // the two handles
+    [['YES', -1], ['NO', 1]].forEach(([w, sd], i) => {
+      const on = cs === i, bx = cx + sd * 98, by = cy + 6, ang = (on ? -0.5 : 0.25) * sd;
+      D.rect(bx - 12, by + 22, 24, 6, 'd'); D.rect(bx - 12, by + 22, 24, 1, 'n');
+      g.save(); g.translate(bx, by + 24); g.rotate(ang);
+      D.rect(-2, -34, 4, 34, '8'); D.rect(-2, -34, 1, 34, '6'); D.rect(-7, -40, 14, 7, on ? 'q' : '9'); D.rect(-7, -40, 14, 1, on ? 'p' : '8');
+      g.restore();
+      D.rect(bx - 18, by + 30, 36, 13, on ? 'n' : '2'); D.rect(bx - 18, by + 30, 36, 1, on ? 'l' : '9'); D.text(w, bx, by + 33, on ? 'e' : '8', { a: 'c', sh: false });
+      if (on && (t >> 3) & 1) D.text('>', bx - 30, by + 33, 'm');
+    });
+    g.restore();
+  },
+  // GAME OVER: the airship goes down trailing smoke into the cloud sea; a brass plate on two chains swings down with GAME OVER
+  // and the teleprinter rattles out the last message
+  drawOver() {
+    const S = this.S, t = S.t, C = BBCard, g = D.g;
+    g.save(); g.beginPath(); g.rect(0, OY, SW, PH); g.clip();
+    C.dim(SW, SH, '0', Math.min(10, t / 2), OY, OY + PH);
+    // the ship, nose down, sinking and drifting, a trail of smoke puffs behind it
+    const k = C.k(t, 0, 200), sx = 70 + k * 120, sy = 64 + k * k * 160;
+    for (let i = 0; i < 12; i++) { const age = (t + i * 9) % 108, px = sx - age * 0.55, py = sy - age * 0.75 - 6; if (age < t) { const r = 2 + age / 18; C.disc(px, py, r, age < 30 ? '9' : age < 70 ? '2' : '1'); if (age < 10) D.rect(px - 1, py - 1, 2, 2, (t >> 1) & 1 ? 'n' : 'o'); } }
+    g.save(); g.translate(sx, sy); g.rotate(0.35 + Math.sin(t / 9) * 0.05); this.paintShip(0, 0, { aim: 0, prop: (t >> 2) % 8, f: t, hurt: (t >> 2) & 1 && t < 60 }); g.restore();
+    for (let i = 0; i < 6; i++) { const x = ((i * 70 - t * 0.3) % 400 + 400) % 400 - 40; C.disc(x, 210 + (i & 1) * 6, 22, '3'); C.disc(x + 18, 214, 16, '4'); }
+    D.rect(0, 218, SW, 12, '4');
+    // the plate on its chains
+    const drop = C.bounce(C.k(t, 14, 40)), pw = 232, ph = 56, px = 160 - pw / 2, py = Math.round(56 - (1 - drop) * 110), sw = t > 40 ? C.swing(t - 40, 60, 80) * 0.03 : 0;
+    for (const cx of [px + 24, px + pw - 25]) for (let y = py - 2; y > OY - 8; y -= 4) { D.rect(cx - 1, y - 3, 3, 3, '9'); D.px(cx, y - 2, '1'); }
+    g.save(); g.translate(160, py); g.rotate(sw); g.translate(-160, -py);
+    this.brassPlate(px, py, pw, ph);
+    C.big('GAME OVER', 160, py + 18, { s: 3, sp: -3, fill: ['s', 'p', 'p', 'q', 'q', 'r', 'r'], hi: 'D', lo: 'f', ol: 'f', ol2: 'k', sh: '0', sd: 1, a: 'c', fx: i => t < 40 + i * 3 ? { hide: 1 } : t < 42 + i * 3 ? { dy: -3 } : null });
+    g.restore();
+    if (t > 80) this.teletype('MESSAGE: AIRSHIP DOWN - CREW SAFE', 132, t, 80);
+    if (t > 150 && S.score > 0) D.text('SCORE ' + D.num(S.score), 160, 156, 'l', { a: 'c', sh: '0' });
+    g.restore();
+  },
+  // THE END: dawn over the cloud sea — the corps' winged medal over a turning sunburst, a crimson ribbon with THE END in brass,
+  // the airship sailing past and the last order on the teleprinter
   drawTheEnd() {
-    const S = this.S; D.clear('0'); this.skyBg(S.t, 'dawn');
-    this.paintShip(160, 80, { aim: 0, prop: S.t % 8, f: S.t });
-    this.banner('THE END', 'm', 20); D.text('THANK YOU FOR PLAYING!', 160, 166, 'n', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 182, '7', { a: 'c' });
+    const S = this.S, t = S.t, C = BBCard, g = D.g, cx = 160, my = 64; D.clear('0'); this.skyBg(t, 'dawn');
+    const R = 110, rot = t * 0.004; g.fillStyle = BB.PAL.n; g.globalAlpha = 0.35; g.beginPath();
+    for (let i = 0; i < 16; i++) { const a0 = rot + i * Math.PI / 8, a1 = a0 + 0.1; g.moveTo(cx, my); g.lineTo(cx + Math.cos(a0) * R, my + Math.sin(a0) * R); g.lineTo(cx + Math.cos(a1) * R, my + Math.sin(a1) * R); g.closePath(); }
+    g.fill(); g.globalAlpha = 1;
+    // the ship sails across
+    const sx = ((t * 0.5) % 420) - 50; this.paintShip(sx, 150 + Math.round(Math.sin(t / 30) * 3), { aim: 0, prop: t % 8, f: t });
+    // the medal and its wings
+    const kw = C.back(C.k(t, 6, 24));
+    for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) {
+      const len = (52 - i * 8) * kw, fy = my - 9 + i * 5, x0 = cx + sd * 15, x1 = x0 + sd * len, lift = (4 - i) * 1.5 * kw; if (len < 2) continue;
+      g.fillStyle = BB.PAL[['l', 'm', 'm', 'n', 'n'][i]]; g.beginPath(); g.moveTo(x0, fy); g.lineTo(x1, fy - lift - 3); g.lineTo(x1 - sd * 6, fy - lift + 4); g.lineTo(x0, fy + 5); g.closePath(); g.fill();
+    }
+    const mr = Math.round(18 * C.back(C.k(t, 2, 14)));
+    if (mr > 1) { C.disc(cx + 1, my + 2, mr, '0'); C.disc(cx, my, mr, 'd'); C.disc(cx, my, mr - 1, 'm'); C.ring(cx, my, mr - 1, 'l'); if (mr > 6) { C.disc(cx, my, mr - 4, 'e'); C.disc(cx, my, mr - 5, 'r'); C.ring(cx, my, mr - 5, 'q'); C.big('*', cx + 1, my - 6, { s: 2, fill: ['l', 'm', 'n'], ol: 'e', a: 'c' }); } }
+    // the ribbon
+    const rw = Math.round(104 * C.out(C.k(t, 14, 28))), ry = my + 24;
+    if (rw > 2) {
+      for (const sd of [-1, 1]) { const tx = cx + sd * (rw - 6); g.fillStyle = BB.PAL.r; g.beginPath(); g.moveTo(tx, ry + 4); g.lineTo(tx + sd * 22, ry + 4); g.lineTo(tx + sd * 15, ry + 13); g.lineTo(tx + sd * 22, ry + 22); g.lineTo(tx, ry + 22); g.closePath(); g.fill(); }
+      D.rect(cx - rw + 1, ry + 1, rw * 2, 20, '0'); D.rect(cx - rw, ry, rw * 2, 19, 'q'); D.rect(cx - rw, ry + 1, rw * 2, 1, 'p'); D.rect(cx - rw, ry + 17, rw * 2, 2, 'r'); D.rect(cx - rw, ry + 3, rw * 2, 1, 'm'); D.rect(cx - rw, ry + 15, rw * 2, 1, 'm');
+    }
+    if (t >= 26) C.big('THE END', cx, ry + 2, { s: 2, fill: ['l', 'm', 'm', 'n', 'n', 'o', 'd'], hi: 'D', lo: 'e', ol: 'e', ol2: 'f', sh: '0', sd: 1, a: 'c', fx: i => t < 26 + i * 3 ? { hide: 1 } : t < 28 + i * 3 ? { dy: -3 } : null });
+    if (t >= 30) { const r = C.rnd(9); for (let i = 0; i < 7; i++) { const a = r() * Math.PI * 2, d = 26 + r() * 46, ph = (t + i * 13) % 40; if (ph < 12) C.spark(cx + Math.cos(a) * d * 1.4, my + Math.sin(a) * d * 0.6, ph < 6 ? 2 : 1, 'l', 'm'); } }
+    if (t > 50) this.teletype('ORDERS: THE SKY IS FREE. THANK YOU!', 186, t, 50);
+    if (t > 110) D.text('SCORE ' + D.num(S.score), cx, 210, 'l', { a: 'c', sh: '0' });
   },
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0'); this.skyBg(t);

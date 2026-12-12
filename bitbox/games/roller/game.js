@@ -564,7 +564,7 @@ const G = {
     this.drawBossBar();
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'clear') this.drawClear();
-    if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    if (S.mode === 'gameover') this.drawOver();
     if (S.mode === 'continue') this.drawContinue();
   },
   drawWorld(ctx) {
@@ -819,19 +819,141 @@ const G = {
     // the strip's neon edges
     for (const [x, c] of [[xl, 'x'], [xr, 't']]) if (x > -sl && x < SW + sl) for (let y = Y0; y < Y1; y++) { const xx = x + sl * (Y1 - y) / (Y1 - Y0); D.rect(xx - 1, y, 3, 1, c); }
   },
-  drawClear() {
-    const S = this.S;
-    if (S.t > 20) this.banner('STAGE CLEAR!', 'm', -30);
-    if (S.t > 90) { D.text('TIME BONUS  ' + D.num(S.tally.time, 5), 160, 104, '7', { a: 'c' }); D.text('BLAZE BONUS ' + (S.letters.length === 5 ? '10000' : '    0'), 160, 118, S.letters.length === 5 ? 'm' : '8', { a: 'c' }); D.text('TAPES ' + S.tapes, 160, 132, 'x', { a: 'c' }); }
+
+
+  // ---- the screens between streets (こあ 2026-12-12「コンティニューやゲームオーバーやクリアの画面をいい感じにデザインされた画面に」):
+  // all synthwave like the stage card — a banded dusk sky, the striped sun, the neon grid, chrome italic letters, neon tubes
+  // the dusk between Y0 and Y1 with the horizon at HZ: sky bands, stars, the sun (its centre sunk by `sink` px), the grid
+  synth(Y0, Y1, HZ, t, sink, seed) {
+    const C = BBCard, sky = ['I', 'H', 'v', 'u', 't', 'p', 'n'], bh = (HZ - Y0) / sky.length;
+    for (let i = 0; i < sky.length; i++) { const y = Math.round(Y0 + i * bh); D.rect(0, y, SW, Math.ceil(bh), sky[i]); if (i + 1 < sky.length) C.dith(0, y + Math.ceil(bh) - 3, SW, 3, sky[i + 1], 6); }
+    for (let i = 0; i < 18; i++) { const x = (i * 71 + (seed || 0) * 23) % SW, y = Y0 + 3 + (i * 37) % Math.max(1, (HZ - Y0) >> 1); D.px(x, y, (t + i * 5) % 40 < 4 ? '7' : '5'); }
+    const sx = 160, sy = HZ - 2 + (sink || 0), R = Math.min(38, (HZ - Y0) - 6);
+    for (let y = -R; y <= 0; y++) {
+      const hw = Math.round(Math.sqrt(R * R - y * y)), yy = sy + y, gap = y > -16 && ((y + 16) % 6) < 1 + ((y + 16) / 6 | 0);
+      if (gap || yy >= HZ || yy < Y0) continue; D.rect(sx - hw, yy, hw * 2 + 1, 1, y < -26 ? 'l' : y < -14 ? 'm' : y < -6 ? 'n' : 'o');
+    }
+    D.rect(0, HZ, SW, Y1 - HZ, '1'); D.rect(0, HZ, SW, 1, 't');
+    for (let i = 0; i < 6; i++) { const z = ((i + (t % 12) / 12) / 6), y = Math.round(HZ + (Y1 - HZ) * z * z); D.rect(0, y, SW, 1, z > 0.3 ? 'u' : 'v'); }
+    for (let i = -7; i <= 7; i++) { const x0 = 160 + i * 10, x1 = 160 + i * 64; for (let y = HZ; y < Y1; y++) { const k = (y - HZ) / (Y1 - HZ); D.px(x0 + (x1 - x0) * k, y, 'u'); } }
   },
+  // the slanted strip of the stage card: clip to it (k: 0 → 1 wipes it in from the left); returns false when nothing shows
+  strip(Y0, Y1, inK, outK) {
+    const sl = 40, xl = Math.round(-sl + (SW + sl * 2) * outK), xr = Math.round(-sl + (SW + sl * 2) * inK), g = D.g;
+    if (xr <= xl - sl) return false;
+    g.save(); g.beginPath(); g.moveTo(xl + sl, Y0); g.lineTo(xr + sl, Y0); g.lineTo(xr, Y1); g.lineTo(xl, Y1); g.closePath(); g.clip();
+    this._strip = [xl, xr, sl, Y0, Y1]; return true;
+  },
+  stripEdges() {
+    const [xl, xr, sl, Y0, Y1] = this._strip; D.g.restore();
+    for (const [x, c] of [[xl, 'x'], [xr, 't']]) if (x > -sl && x < SW + sl) for (let y = Y0; y < Y1; y++) { const xx = x + sl * (Y1 - y) / (Y1 - Y0); D.rect(xx - 1, y, 3, 1, c); }
+  },
+  chrome(s, ital) { return { s, ital: ital == null ? s * 2 : ital, fill: ['D', '6', 'x', '4', 'H', 'u', 't'], hi: '7', ol: '1', ol2: 'x', sh: 'I', sd: Math.max(1, s - 1) }; },
+  neon(c1, c2) { return { s: 1, fill: ['7', c1, c1, c1, c1, c2, c2], ol: c2 === 'm' ? 'q' : 'u', ol2: 'I', sp: 1 }; },
+  // a cassette: shell, label, window and two reels (f: how much tape has run from the left reel to the right)
+  cassette(x, y, w, h, t, f, spin, label) {
+    D.rect(x + 3, y + 3, w, h, '0');
+    D.rect(x, y, w, h, '2'); D.rect(x, y, w, 1, '4'); D.rect(x, y + h - 1, w, 1, '1'); D.rect(x + 1, y + 1, 1, h - 2, '3');
+    for (const [sx, sy] of [[x + 4, y + 4], [x + w - 5, y + 4], [x + 4, y + h - 5], [x + w - 5, y + h - 5]]) { D.px(sx, sy, '9'); }
+    D.rect(x + 10, y + 6, w - 20, h - 30, label || 'D'); D.rect(x + 10, y + 6, w - 20, 6, 't'); D.rect(x + 10, y + 12, w - 20, 2, 'm');
+    for (let ly = y + h - 38; ly > y + 30; ly -= 9) D.rect(x + 14, ly, w - 28, 1, 'E');   // the label's ruled lines
+    const wy = y + h - 22, wx = x + (w >> 1) - 46, ww = 92;
+    D.rect(wx, wy, ww, 16, '1'); D.frame(wx - 1, wy - 1, ww + 2, 18, '9');
+    D.rect(x + (w >> 1) - 30, y + h - 6, 60, 6, '3'); D.rect(x + (w >> 1) - 30, y + h - 6, 60, 1, '4');
+    const r0 = 3 + Math.round(10 * (1 - f)), r1 = 3 + Math.round(10 * f);
+    for (const [cx, r] of [[wx + 22, r0], [wx + ww - 22, r1]]) {
+      BBCard.disc(cx, wy + 8, Math.min(r, 8), 'e'); BBCard.disc(cx, wy + 8, 3, 'D');
+      for (let k = 0; k < 3; k++) { const a = spin + k * 2.094; D.px(cx + Math.cos(a) * 2, wy + 8 + Math.sin(a) * 2, '2'); }
+    }
+  },
+  // STAGE CLEAR: the strip wipes in, STAGE CLEAR skates in in chrome, then a mixtape slides up: the time left is counted off it
+  // as its reels turn, the B-L-A-Z-E letters light up in neon, and the tapes picked up are listed
+  drawClear() {
+    const S = this.S, t = S.t, C = BBCard, Y0 = 34, Y1 = 206, HZ = 104;
+    if (!this.strip(Y0, Y1, C.out(C.k(t, 16, 30)), 0)) return;
+    this.synth(Y0, Y1, HZ, t, 0, S.stage);
+    D.rect(0, Y0, SW, 2, 'x'); D.rect(0, Y1 - 2, SW, 2, 't');
+    const by = Y0 + 12, sty = this.chrome(2, 5);
+    C.big('STAGE CLEAR', 160, by, Object.assign(sty, { a: 'c', fx: i => {
+      const k = C.out(C.k(t, 24 + i * 2, 36 + i * 2)); if (k <= 0) return { hide: 1 };
+      const dx = (1 - k) * 260; if (dx > 2) for (let j = 0; j < 3; j++) D.rect(160 - 87 + i * 16 + dx + 14, by + 3 + j * 5, 14 + dx * 0.3, 1, j & 1 ? 'x' : '7');
+      return { dx };
+    } }));
+    if (t > 40) { const k = C.k(t, 40, 50); if (!(k < 1 && (t & 2))) C.big(this.def().name, 160, by + 22, Object.assign(this.neon('l', 'm'), { a: 'c' })); }
+    if (t > 70) {
+      const k = C.out(C.k(t, 70, 90)), w = 220, h = 92, x = 160 - w / 2, y = Math.round(HZ - 8 + (1 - k) * 140), T = S.tally;
+      this.cassette(x, y, w, h, t, S.t > 150 ? Math.min(1, (S.t - 150) / 60) : 0, S.t > 150 && T.time > 0 ? t * 0.5 : t * 0.05);
+      const lx = x + 16, rx = x + w - 16;
+      D.text('SIDE A', lx, y + 6, 'D', { sh: false }); D.text('MIXTAPE', rx, y + 6, 'D', { a: 'r', sh: false });
+      D.text('TIME', lx, y + 17, 'H', { sh: false }); D.text(D.num(T.time, 5), rx, y + 17, T.time > 0 ? 'q' : '9', { a: 'r', sh: false });
+      const L = 'BLAZE'; for (let i = 0; i < 5; i++) { const got = S.letters.includes(L[i]), xx = lx + i * 12; D.rect(xx, y + 27, 10, 11, got ? 'u' : 'E'); D.text(L[i], xx + 1, y + 29, got ? ((t >> 3) + i & 1 ? 'D' : 's') : '8', { sh: false }); }
+      D.text(S.letters.length === 5 ? '10000' : '    0', rx, y + 29, S.letters.length === 5 ? 'u' : '9', { a: 'r', sh: false });
+      D.spr('tape', lx + 64, y + 26); D.text('x' + S.tapes, lx + 80, y + 29, 'H', { sh: false });
+      D.text('SCORE', lx, y + 47, 'H', { sh: false }); D.text(D.num(S.score, 7), rx, y + 47, 'u', { a: 'r', sh: false });
+    }
+    if (S.wordT && t - S.wordT < 50 && (t >> 2) & 1) C.big('B-L-A-Z-E!', 160, HZ - 30, Object.assign(this.neon('s', 'u'), { s: 2, a: 'c' }));
+    this.stripEdges();
+  },
+  // CONTINUE?: a cassette in a neon-lit deck — the tape runs from one reel to the other over the ten seconds, the count is
+  // printed big on its label, CONTINUE? buzzes in pink neon above and YES / NO are two neon buttons
   drawContinue() {
-    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
-    D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'm');
-    D.text('CONTINUE?', 160, 84, 'm', { a: 'c', s: 2 });
-    D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-    D.text('CREDIT ' + S.cont, 160, 132, 'x', { a: 'c' });
-    const cs = S.cs || 0;
-    [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
+    const S = this.S, t = S.t, C = BBCard, n = Math.max(0, 9 - Math.floor(t / 60)), f = (t % 60) / 60, cs = S.cs || 0, Y0 = 30, Y1 = 212, HZ = 92;
+    if (!this.strip(Y0, Y1, C.out(C.k(t, 0, 14)), 0)) return;
+    this.synth(Y0, Y1, HZ, t, Math.round(t / 600 * 40), 1);
+    D.rect(0, Y0, SW, 2, 'x'); D.rect(0, Y1 - 2, SW, 2, 't');
+    const fl = t < 30 && ((t * 7) % 5 < 2);
+    if (!fl) C.big('CONTINUE?', 160, Y0 + 12, Object.assign(this.neon('s', 'u'), { s: 2, a: 'c' }));
+    const w = 176, h = 96, x = 160 - w / 2, y = Y0 + 42;
+    this.cassette(x, y, w, h, t, Math.min(1, t / 600), t * 0.3);
+    const late = n <= 3, pop = f < 0.1 ? 1 - f / 0.1 : 0;
+    C.big(String(n), 160, y + 16 - Math.round(pop * 3), Object.assign(late ? { s: 4, ital: 6, fill: ['D', 's', 'p', 'p', 'q', 'q', 'r'], hi: '7', ol: '1', ol2: 'D', sh: 'I', sd: 2 } : this.chrome(4, 6), { a: 'c' }));
+    D.text('REWIND?', x + 14, y + 16, '2', { sh: false }); D.text('CR ' + S.cont, x + w - 14, y + 16, '2', { a: 'r', sh: false });
+    [['YES', 124], ['NO', 196]].forEach(([wd, bx], i) => {
+      const on = cs === i, yy = Y1 - 34;
+      D.rect(bx - 26, yy, 52, 20, '1'); D.frame(bx - 26, yy, 52, 20, on ? ((t >> 3) & 1 ? 'x' : 'y') : '3'); if (on) D.frame(bx - 25, yy + 1, 50, 18, 'z');
+      if (on) C.big(wd, bx, yy + 6, Object.assign(this.neon('x', 'y'), { a: 'c' })); else D.text(wd, bx, yy + 6, '4', { a: 'c', sh: false });
+    });
+    this.stripEdges();
+  },
+  // GAME OVER: the tape stops — tracking lines tear across the frozen street, STOP in the corner, the sun sinks on a strip and
+  // GAME OVER drops in chrome, its rows jittering like a worn tape
+  drawOver() {
+    const S = this.S, t = S.t, C = BBCard, g = D.g;
+    C.dim(SW, SH, '1', Math.min(10, t / 3), TOPH, BOTY);
+    for (let i = 0; i < 3; i++) { const y = TOPH + ((t * (2 + i) + i * 70) % (BOTY - TOPH)); C.dith(0, y, SW, 3 + i, i & 1 ? '7' : '8', 6); }
+    if (t < 40 || (t >> 5) & 1) { D.rect(17, 25, 12, 12, '0'); D.rect(16, 24, 12, 12, '7'); D.text('STOP', 34, 24, '7', { s: 2, sh: '0' }); D.text('SP  0:00:' + String(Math.floor(t / 60) % 60).padStart(2, '0'), 304, 26, '7', { a: 'r', sh: '0' }); }
+    const Y0 = 66, Y1 = 176, HZ = 140;
+    if (!this.strip(Y0, Y1, C.out(C.k(t, 8, 22)), 0)) return;
+    this.synth(Y0, Y1, HZ, t, Math.round(C.k(t, 20, 200) * 40), 4);
+    D.rect(0, Y0, SW, 2, 'x'); D.rect(0, Y1 - 2, SW, 2, 't');
+    if (t > 24) {
+      const k = C.k(t, 24, 40), dy = (1 - C.bounce(k)) * -50;
+      const st = this.chrome(4, 8); st.fill = ['D', 's', 'p', 'p', 'q', 'u', 'v']; st.ol2 = 's';
+      const W = this.overWord || (this.overWord = (() => { const c = document.createElement('canvas'); c.width = 320; c.height = 48; const o = D.use(c.getContext('2d')); C.big('GAME OVER', 160, 8, Object.assign(st, { a: 'c' })); D.use(o); return c; })());
+      // rows of the word shifted sideways now and then (a tape glitch)
+      const y0 = Math.round(Y0 + 22 + dy), gl = t > 40 && ((t >> 3) % 7 === 0);
+      for (let r = 0; r < 48; r += 4) { const sh = gl ? Math.round(Math.sin(r * 1.7 + t) * 6) : 0; g.drawImage(W, 0, r, 320, 4, sh, y0 + r, 320, 4); }
+    }
+    if (t > 90 && S.score > 0) C.big('SCORE ' + D.num(S.score), 160, Y1 - 20, Object.assign(this.neon('x', 'y'), { a: 'c' }));
+    this.stripEdges();
+  },
+  // the end of the last street: the neon city at night under the striped sun, Rikka skating along the boulevard
+  drawEnding() {
+    const S = this.S, t = S.t, C = BBCard, HZ = 132;
+    this.synth(0, SH, HZ, t, Math.round(Math.sin(t / 80) * 2), 2);
+    // the skyline: dark towers with lit windows, neon trims
+    for (let i = 0; i < 14; i++) { const w = 18 + (i * 7) % 14, x = i * 24 - 8 + (i * 13) % 9, h = 24 + (i * 29) % 46, y = HZ - h; D.rect(x, y, w, h, '1'); D.rect(x, y, w, 1, i & 1 ? 't' : 'x'); for (let yy = y + 4; yy < HZ - 3; yy += 5) for (let xx = x + 3; xx < x + w - 2; xx += 4) if (((xx * 3 + yy * 7 + i) % 5) < 2 && ((t >> 5) + xx + yy) % 23) D.rect(xx, yy, 2, 2, (xx + yy) % 3 ? 'l' : 'x'); }
+    D.rect(0, HZ, SW, 1, 't');
+    // the road
+    D.rect(0, 200, SW, 40, '2'); D.rect(0, 200, SW, 2, 't'); for (let x = -((t * 4) % 40); x < SW; x += 40) D.rect(x, 216, 20, 2, 'l');
+    const kx = 40 + ((t * 0.8) % 300);
+    for (let j = 0; j < 4; j++) D.rect(kx - 18 - j * 8, 178 + j * 5, 14 - j * 2, 1, j & 1 ? 'x' : 't');
+    D.spr((t >> 4) & 1 ? 'rk_cheer' : 'rk_tuck', kx, 168);
+    C.big('THE CITY', 160, 20, Object.assign(this.chrome(3, 6), { a: 'c', fx: i => { const k = C.out(C.k(t, 6 + i * 3, 22 + i * 3)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 260 }; } }));
+    C.big('IS YOURS!', 160, 48, Object.assign(this.chrome(3, 6), { a: 'c', fx: i => { const k = C.out(C.k(t, 30 + i * 3, 46 + i * 3)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 260 }; } }));
+    if (t > 70) C.big('THE DUST DEVILS ARE DONE FOR TONIGHT', 160, 84, Object.assign(this.neon('l', 'm'), { a: 'c', sp: 0 }));
+    if (t > 100) D.text('SCORE ' + D.num(S.score), 160, 146, 'D', { a: 'c', sh: 'I' });
+    if (t > 120 && (t >> 4) & 1) C.big('NEXT ROUND - FASTER!', 160, 226, Object.assign(this.neon('s', 'u'), { a: 'c', sp: 0 }));
   },
   drawSelect() {
     const S = this.S; this.drawBackdrop(S.t);
@@ -889,14 +1011,7 @@ const G = {
     D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, '8', { a: 'c' }); D.text('START = DONE', 160, 176, '8', { a: 'c' });
     D.spr('rk_cheer', 152, 188);
   },
-  drawEnding() {
-    const S = this.S, t = S.t; this.drawBackdrop(t);
-    D.text('THE CITY IS YOURS!', 160, 60, 'm', { a: 'c', s: 2 });
-    D.text('THE DUST DEVILS ARE DONE FOR TONIGHT', 160, 92, '7', { a: 'c' });
-    D.text('BUT THE NIGHT IS STILL YOUNG...', 160, 108, '7', { a: 'c' });
-    D.spr('rk_cheer', 152, 150);
-    if (t > 120 && (t >> 4) & 1) D.text('NEXT ROUND - FASTER!', 160, 196, 'p', { a: 'c' });
-  },
+
   // ---- save support ----
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
   restore(S) {
