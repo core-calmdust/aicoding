@@ -192,6 +192,7 @@ static void par_step(void) {
 }
 static void hud_reset(void);
 static u16 mkey = 0xFFFF;   /* what the meter tiles in VRAM show (draw_player) */
+static u8 za_t, za_k;   /* bonus_anim's clock and picture */
 void play_screen(u8 lv) {
   mkey = 0xFFFF;
   const LevelGfx *G = &LEVEL_GFX[lv]; u8 i, y; static u16 row[40];
@@ -203,6 +204,7 @@ void play_screen(u8 lv) {
   pal_buf[0] = 0; pal_dirty = 1;
   vdp_reg(12, 0x81); vdp_reg(18, 0x02); vdp_reg(17, 0);
   vdp_dma_now(VT_BG * 32, G->tiles, G->ntiles * 16);
+  za_t = za_k = 0;
   memset(dyn_slot, 0xFF, sizeof dyn_slot);
   for (i = 0; i < G->ndyn; i++) { dyn_slot[G->dynkey[i]] = i; dyn_pal[G->dynkey[i]] = G->dynpal[i]; }
   if (G->ndyn) vdp_dma_now(VT_DYN * 32, G->dyn, G->ndyn * 16);
@@ -963,6 +965,13 @@ static void draw_bonus_sprites(void) {
     spr_slot_frame(i, f, (BONUS_PADS[i][0] + BONUS_PADS[i][1]) / 2, BONUS_TOP, 0);
   }
 }
+/* the bonus bowls' soup (shiratama bobbing, a bubble, the sheen): BONUS_ANIM_K pictures of the moving cells, one every
+   BONUS_ANIM_STEP frames, written over their own tiles (tools/gfx.js; the first picture is in the backdrop's tiles) */
+static void bonus_anim(void) {
+  if (S.paused || ++za_t < BONUS_ANIM_STEP) return;
+  za_t = 0; if (++za_k >= BONUS_ANIM_K) za_k = 0;
+  vdp_dma_vram(BONUS_ANIM_VT * 32, BONUS_ANIM + (u16)za_k * (BONUS_ANIM_N * 8), BONUS_ANIM_N * 16);
+}
 static void set_scroll(void) {
   if (S.shake) { shx = (s16)(rnd16() % 5) - 2; shy = (s16)(rnd16() % 5) - 2; } else shx = shy = 0;
   spr_dx = shx; spr_dy = shy;
@@ -1135,7 +1144,7 @@ void draw_play(void) {
     bg_dim((u8)lv, sh, to); }
   hud_sprites(); BPM(2);
   if (sh_want) { draw_hud(); BPM(3); draw_overlays(); spr_end(); return; }   /* (under the shadow: the play's sprites are dimmed away) */
-  if (S.bon) { draw_bonus_sprites(); draw_hud(); draw_overlays(); TM(15, draw_ambient(TH_NIGHT)); spr_end(); return; }
+  if (S.bon) { bonus_anim(); draw_bonus_sprites(); draw_hud(); draw_overlays(); TM(15, draw_ambient(TH_NIGHT)); spr_end(); return; }
   update_dyn(); 
   /* dango on plane A */
   TM(9, dango_bobs());
