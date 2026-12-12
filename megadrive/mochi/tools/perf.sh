@@ -6,6 +6,8 @@
 #   sh tools/perf.sh late-prof <STAGETEST>          -> per function, counting only the frames that ran late
 #   PLAN=tools/fanplan.txt FANTEST=1 sh tools/perf.sh late 0   -> the same while fanning (A every 24 frames, the fan never runs out)
 #   SNDPROF=1 ... late -> the sound driver's time by part · BUSTEST=1 ... late -> YM writes a frame, how long the Z80 (the drums) is held
+#   every run prints a state hash (score, position, seed at the end): a change made only for speed must leave it as it was;
+#   VBTEST=1 also prints a sprite hash (every sprite table of the run) and the lines of the pieces in TM(i, ...)
 # Builds use NODIE (the player cannot die) and tools/perfplan.txt as the input. Needs mednafen (tools/run-emu.sh).
 cd "$(dirname "$0")/.."
 MODE=$1; ST=$2; PLAN=${PLAN:-tools/perfplan.txt}; OUT=/tmp/mdt/pf.bin; SAV=/tmp/mdt/.mednafen/sav

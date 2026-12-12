@@ -126,12 +126,18 @@ void map_queue1(u16 addr, u16 v) {   /* one cell, without map_queue's memcpy cal
 extern void game_vblank(void);   /* scroll and the like: everything that must land in the blank */
 u16 lag;
 #ifdef VBTEST
-u16 vb_max, vb_over; u32 vb_sum; u32 tm_acc[5]; u16 tm_n; u8 tm_on;
+u16 vb_max, vb_over; u32 vb_sum; u32 tm_acc[16]; u16 tm_n; u8 tm_on;
 #endif
 #ifdef TESTPLAN
 u16 minsp = 0xFFFF;   /* the deepest stack seen at a V-int (the stack has ~1.2 KB above the bss) */
 #endif
+#ifdef VBTEST
+u16 tm_vi;
+#endif
 void vint(void) {
+#ifdef VBTEST
+  u16 vi0_ = tm_line();
+#endif
 #ifdef TESTPLAN
   { u32 sp; __asm__ volatile("move.l %%sp,%0" : "=r"(sp)); if ((u16)sp < minsp) minsp = (u16)sp; }
 #endif
@@ -149,6 +155,9 @@ void vint(void) {
   extern void snd_vblank(void);
 #ifndef PROF   /* PROF builds run the driver from the main loop, where the H-int profiler can see it */
   TM(4, snd_vblank());
+#endif
+#ifdef VBTEST
+  { u16 t = tm_line(); tm_vi += t >= vi0_ ? t - vi0_ : t + 262 - vi0_; }
 #endif
 }
 void wait_vblank(void) {
