@@ -73,6 +73,20 @@ const TUT = [
   { key: 'zTut5', goal: 'man', n: 2 },      // catch the airmen
   { key: 'zTut6', goal: 'item', n: 1 },     // the carrier's P crate
 ];
+/* JA */
+// the lessons in Japanese (game.lang === 'ja'), drawn on the screen in the 16x16 glyphs of jpfont.js
+// (こあ 2026-12-12「トレーニングの言葉はもっとゲームのフォントっぽく」; tools/bitbox-jpfont.py … zeppelin keeps only these characters)
+const JA = {
+  tut: [
+    ['砲塔は自動で撃つ。', '船を動かして５機落とそう'],
+    ['後ろから敵機！', '{F}を押したままレバーを向けると', '砲塔が回る。３機落とそう'],
+    ['メーターが満タン。', '{J}でブロードサイド！', '一度に３機巻き込もう'],
+    ['上の砲塔が被弾！乗組員が直しに走る', '直るまでそこに弾を当てさせないで'],
+    ['飛行士が脱出した！', '船で触れて救助しよう。乗組員が増える'],
+    ['補給気球を撃って', 'Ｐの箱を取ろう。砲が強くなる'],
+  ],
+};
+/* /JA */
 
 /* =====================================================================================================
    enemies. e: x (world), y, vx, vy, hp, t, face, flash, k. E[k]: hp, pts, hit half-size
@@ -188,8 +202,16 @@ const G = {
     if (S.crew == null) S.crew = CREW_START;
     if (!S.tut) { Chip.stop(); Chip.play('start'); }
   },
-  bulletV() { const S = this.S; return (S.gm === 'easy' ? 0.75 : 1) * (1 + 0.15 * (S.round - 1)) * (S.gm === 'arcade' ? 1.1 : 1); },
-  fireMul() { const S = this.S; return (S.gm === 'easy' ? 1.6 : (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * (S.round - 1))) * STAGE_FIRE[S.stage] * (S.spot > 0 ? 0.5 : 1); },   // a longer wait between shots early on
+  // the music for the moment: the stage's, or the boss's once it has come in (a new ship after a miss goes on with it)
+  tune() { const S = this.S, B = S.boss; return !B || S.bossDone ? this.def().music : S.warnT > 0 ? 'warning' : B.k === 'crown' ? 'final' : 'boss'; },
+  // the pressure level (こあ 2026-12-12「今の2週目がEASYの難易度くらいで良い」「3週目〜の難易度がNORMALとARCADEにいい」):
+  // EASY plays as the old second round, NORMAL and ARCADE as the old third, and each later round adds half a step
+  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 1 : 2) + 0.5 * ((S.round || 1) - 1); },
+  // a boss's patterns are built to be dodged: the level speeds its shells up only a little (the rest goes into its armour)
+  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1); },
+  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (S.spot > 0 ? 0.5 : 1); },   // a longer wait between shots early on
+  // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
+  dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
     if (S.score >= S.nextLife) { S.lives++; S.nextLife += 100000; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
@@ -206,7 +228,7 @@ const G = {
     if (S.mode === 'opening' || S.mode === 'ending') { S.frame++; return this.stepStory(); }
     S.frame++;
     if (S.mode === 'intro') { if (S.t > 150) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
-    if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.def().music); if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepWorld(true); return; }
+    if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.tune()); if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepWorld(true); return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
     this.stepWorld(true);
@@ -218,7 +240,9 @@ const G = {
     else if (!S.boss && !S.bossDone && def.boss && !S.tut) this.startBoss();
     this.spawn();
     const play = live && S.mode === 'play';
-    if (play) this.stepPlayer(); else this.drift();
+    // the ship answers the lever under the stage card too (こあ 2026-12-12「STAGE看板が出ている最中でも飛行船は動けるように」),
+    // but not while a new ship is still flying in from the left edge
+    if (play || ((S.mode === 'intro' || S.mode === 'ready') && S.P.x >= 36 && !S.tut)) this.stepPlayer(); else this.drift();
     this.stepGuns(play || (live && S.mode === 'ready'));
     this.stepShots();
     for (const e of S.en) this.stepEnemy(e);
@@ -264,14 +288,14 @@ const G = {
     P.prop = (P.prop + (st.eng.broken ? 0 : 1 + Math.abs(P.vx) * 0.5)) % 8;
     // the broadside
     const click = TWIN.click; TWIN.click = 0;
-    if (IN.p('a') || click) { if (S.bs >= 1 && !S.bside) this.broadside(); else Chip.sfx('nope'); }
+    if ((IN.p('a') || click) && S.mode === 'play') { if (S.bs >= 1 && !S.bside) this.broadside(); else Chip.sfx('nope'); }
   },
   // not under control (the stage intro, a new ship coming in): ease to a stop
   drift() { const P = this.S.P; P.vx *= 0.9; P.vy *= 0.9; P.x += P.vx; P.y += P.vy; P.prop = (P.prop + 1) % 8; },
   // the turrets: always firing, the two alternating; a broken turret is silent
   stepGuns(on) {
     const S = this.S, P = S.P;
-    if (S.bs < 1 && !S.bside) { S.bs = Math.min(1, S.bs + 1 / (S.gm === 'easy' || S.tut ? BS_T * 0.65 : BS_T)); if (S.bs >= 1) Chip.sfx('ready'); }
+    if (S.bs < 1 && !S.bside) { S.bs = Math.min(1, S.bs + 1 / (S.tut ? BS_T * 0.65 : BS_T)); if (S.bs >= 1) Chip.sfx('ready'); }
     if (!on) return;
     P.gun = (P.gun + 1) % GUN_T;
     if (P.gun === 0) this.fire('up'); if (P.gun === GUN_T >> 1) this.fire('lo');
@@ -355,8 +379,9 @@ const G = {
   // damage at a point of the ship: the hull, and the station the point is on
   damage(n, wx, wy) {
     const S = this.S, P = S.P; if (P.inv > 0 || S.mode !== 'play') return;
+    if (S.bossDone || (S.boss && S.boss.st === 'die')) return;   // the boss is down: nothing touches the ship until the next stage
     if (P.hitT > 0) n = Math.ceil(n / 2);            // a burst of shards landing together does not shred the ship
-    S.hull = Math.max(0, S.hull - (S.gm === 'easy' ? Math.ceil(n * 0.7) : n)); P.hitT = 8; S.hits++; S.patch = -180;
+    S.hull = Math.max(0, S.hull - Math.round(n * this.dmgMul())); P.hitT = 8; S.hits++; S.patch = -180;
     S.fx.push({ k: 'hitF', x: wx, y: wy, t: 8 }); S.shake = Math.max(S.shake, 4); Chip.sfx('hurt');
     const dx = wx - (S.cam + P.x), dy = wy - P.y;
     for (const k in STN) {
@@ -395,7 +420,7 @@ const G = {
         const a = R[w.i], b = R[w.i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
         w.p += 0.55 / d; if (w.p >= 1) { w.p = 0; w.i++; if (w.i >= R.length - 1) { w.state = 'fix'; w.t = 0; } }
       } else if (w.state === 'fix') {
-        const st = S.st[w.k], need = Math.max(120, FIX_T - Math.max(0, spare) * 18) * (S.gm === 'easy' ? 0.75 : 1);
+        const st = S.st[w.k], need = Math.max(120, FIX_T - Math.max(0, spare) * 18)
         st.fix = (st.fix || 0) + 1 / need;
         if (w.t % 14 === 0) { Chip.sfx('wrench'); const pos = this.workerPos(w); S.fx.push({ k: 'spark', x: S.cam + P.x + pos[0] + 3, y: P.y + pos[1] - 2, t: 6 }); }
         if (st.fix >= 1) { st.broken = 0; st.hp = 2; st.fix = 0; w.state = 'back'; w.i = R.length - 1; w.p = 0; Chip.sfx('fixed'); S.pops.push({ x: S.cam + P.x + STN[w.k].x, y: P.y + STN[w.k].y - 12, t: 50, n: 'FIXED!', c: 'C' }); if (S.tut && TUT[S.tut.i].goal === 'fix') S.tut.cnt = 1; }
@@ -406,7 +431,7 @@ const G = {
     }
     S.workers = S.workers.filter(w => !w.done);
     // patching the hull when nothing is broken
-    if (live && S.crew > 0 && !S.workers.length && S.hull < HULL_MAX) { S.patch++; if (S.patch >= (S.gm === 'easy' ? 0.5 : 1) * (240 - 20 * S.crew)) { S.patch = 0; S.hull++; } } else if (S.patch > 0) S.patch = 0;   // spare hands patch faster; a hit stops them a while
+    if (live && S.crew > 0 && !S.workers.length && S.hull < HULL_MAX) { S.patch++; if (S.patch >= 240 - 20 * S.crew) { S.patch = 0; S.hull++; } } else if (S.patch > 0) S.patch = 0;   // spare hands patch faster; a hit stops them a while
   },
   workerPos(w) {
     const R = ROUTE[w.k];
@@ -420,14 +445,13 @@ const G = {
     const S = this.S, def = this.def(), sp = def.spawn;
     while (S.si < sp.length && sp[S.si][0] <= S.cam) {
       const [x, kind, y, opt] = sp[S.si++];
-      if (S.gm === 'easy' && (kind === 'kite' || kind === 'gnW') && S.si % 3 === 0) continue;
       this.put(kind, y, opt);
       if (S.gm === 'arcade' && S.si % 5 === 0 && (kind === 'gnW' || kind === 'gyro')) this.put(kind, clamp(y + 40, 40, 170), opt);
     }
   },
   put(kind, y, opt) {
     const S = this.S, wx = S.cam + SW + 16;
-    const mk = (k, x, yy, o) => { const e = Object.assign({ id: (S.eid = (S.eid || 0) + 1), k, x, y: yy, vx: 0, vy: 0, hp: Math.round(E[k].hp * (k === 'corv' || k === 'carr' ? 1 + 0.25 * (S.round - 1) : 1)), t: 0, face: -1, y0: yy, flash: 0 }, o || {}); S.en.push(e); return e; };
+    const mk = (k, x, yy, o) => { const e = Object.assign({ id: (S.eid = (S.eid || 0) + 1), k, x, y: yy, vx: 0, vy: 0, hp: Math.round(E[k].hp * (k === 'corv' || k === 'carr' ? 1 + 0.25 * this.lv() : 1)), t: 0, face: -1, y0: yy, flash: 0 }, o || {}); S.en.push(e); return e; };
     switch (kind) {
       case 'gnW': for (let i = 0; i < 5; i++) mk('gnat', wx + i * 18, y, { path: 'wave', ph: i * 0.8, shoot: i === 2 }); return;
       case 'gnL': for (let i = 0; i < 5; i++) mk('gnat', wx + i * 20, y, { path: 'loop', loopX: 170 + (y > 110 ? 10 : 0), shoot: i === 0 || i === 4 }); return;
@@ -590,8 +614,8 @@ const G = {
     S.warn = S.warn.filter(w => !w.done);
     for (const b of S.bolts) {
       b.t++;
-      if (b.t === 70) { S.storm = 8; S.shake = 6; Chip.sfx('thunder'); b.path = []; let x = b.sx; for (let y = 0; y < PH; y += 6) { b.path.push([x, y]); x += (Math.random() - 0.5) * 10; } }
-      if (b.t >= 70 && b.t < 84 && play && Math.abs(P.x - b.sx) < ENV_RX - 4) {
+      if (b.t === 70) { S.storm = 8; S.shake = 6; Chip.sfx('thunder'); b.path = []; let x = b.sx; for (let y = 0; y < PH; y += 6) { b.path.push([x, y]); x = clamp(x + (Math.random() - 0.5) * 10, b.sx - 7, b.sx + 7); } }   // it forks about, but stays in the warned column
+      if (b.t >= 70 && b.t < 84 && play && Math.abs(P.x - (b.path && b.path[clamp(Math.round(P.y / 6), 0, b.path.length - 1)] || [b.sx])[0]) < ENV_RX - 4) {
         if (!b.hit) { b.hit = 1; this.damage(DMG.bolt, S.cam + b.sx, P.y); }
       }
       if (b.t > 90) b.done = 1;
@@ -783,11 +807,26 @@ const G = {
   tutLines() {
     const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
     const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' };
+    if (this.ja()) return { ja: 1, l: JA.tut[S.tut.i].map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) };
     const s = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F).toUpperCase();
     for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return null;
     const out = []; let cur = '';
     for (const w of s.split(' ')) { if ((cur + ' ' + w).trim().length > 37) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
     if (cur) out.push(cur); return out;
+  },
+  ja() { return this.lang === 'ja' && window.ZepJP; },
+  // a line of mixed text: kanji/kana as 16×16 glyphs, ASCII in the 8×8 arcade font (centred in the 16px row)
+  jw(str) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w; },
+  jtext(str, x, y, c, o) {
+    o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : x);
+    for (const ch of str) {
+      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
+      const hx = ZepJP.g[ch]; if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
+        g.fillStyle = BB.PAL[col];
+        for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + dx, y + r + dy, 1, 1); }
+      }
+      x0 += 16;
+    }
   },
 
   /* ================= draw ================= */
@@ -1117,10 +1156,11 @@ const G = {
     }
   },
   drawTutCap() {
-    const S = this.S, tu = S.tut, lines = this.tutLines(); if (!lines) return;
-    const h = lines.length * 10 + 8, w = Math.max(...lines.map(l => D.tw(l))) + 16, x = 160 - w / 2, y = 20;
+    const S = this.S, tu = S.tut, T = this.tutLines(); if (!T) return;
+    const lines = T.ja ? T.l : T, lh = T.ja ? 18 : 10;
+    const h = lines.length * lh + (T.ja ? 6 : 8), w = Math.min(316, Math.max(...lines.map(l => T.ja ? this.jw(l) : D.tw(l))) + 16), x = Math.round(160 - w / 2), y = 20;
     D.rect(x, y, w, h, '0'); D.frame(x, y, w, h, tu.ok ? 'm' : 'n');
-    lines.forEach((l, i) => D.text(l, 160, y + 5 + i * 10, tu.ok ? 'm' : '7', { a: 'c' }));
+    lines.forEach((l, i) => T.ja ? this.jtext(l, 160, y + 3 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }) : D.text(l, 160, y + 5 + i * 10, tu.ok ? 'm' : '7', { a: 'c' }));
     if (tu.ok) D.text('OK!', 160, y + h + 6, 'm', { a: 'c', s: 2 });
     else if (TUT[tu.i].n > 1) D.text(tu.cnt + ' / ' + TUT[tu.i].n, 160, y + h + 4, '8', { a: 'c' });
   },
