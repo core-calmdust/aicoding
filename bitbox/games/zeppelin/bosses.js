@@ -27,7 +27,7 @@ Object.assign(G, {
   startBoss() {
     const S = this.S, def = this.def(), k = def.boss;
     // each boss tougher than the one before (こあ 2026-12-12「2ボスが1ボスより弱い」「3ボスも弱い」「ボス全体的に弱い」)
-    const mul = (S.gm === 'easy' ? 0.7 : 1) * (1 + 0.2 * (S.round - 1)) * (BOSS_HP[k] || 1);
+    const mul = (1 + 0.12 * this.lv()) * (BOSS_HP[k] || 1);
     const parts = PARTS[k].map(([id, r, hp, need, core]) => ({ id, r, hp: Math.round(hp * mul), max: Math.round(hp * mul), need, core: !!core, x: 0, y: 0, dead: 0, flash: 0 }));
     S.boss = { k, boss: 1, sx: 420, sy: 90, t: 0, st: 'enter', parts, body: [], flash: 0, hp: 1, max: 1, x: 0, y: 0 };
     this.bossSum();
@@ -85,7 +85,9 @@ Object.assign(G, {
     this.layout();
   },
   layout() { const B = this.S.boss; B.body = []; this['l_' + B.k](B, this.S.cam); B.x = this.S.cam + B.sx; B.y = B.sy; },
-  fm() { const S = this.S; return this.fireMul() / H.STAGE_FIRE[S.stage] * BOSS_FM[S.stage] * (S.boss.hp < S.boss.max * 0.4 ? 0.8 : 1); },   // the stage's own easing does not apply: the boss sets its own pace, and fires faster when hurt
+  // the wait between a boss's shots: its own pace (BOSS_FM), a little shorter each level and on ARCADE, shorter when hurt.
+  // The stage's easing and the SPOTTED rush do not apply. (こあ 2026-12-12「3-4ボス以降ははっきり回避が難しく理不尽」)
+  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1); },
   shootAt(x, y, k, spd) { this.aimed(x, y, k, spd); },
 
   /* ======================= 1 THUNDERHEAD: the armoured cruiser ======================= */
@@ -200,10 +202,11 @@ Object.assign(G, {
     const want = Math.atan2(P.y - gun.y, S.cam + P.x - gun.x);
     if (!B.charge) { B.gunA += clamp(H.angDiff(B.gunA, want), -0.03, 0.03); B.cd = (B.cd == null ? 120 : B.cd) - 1; if (B.cd <= 0) { B.charge = 60; Chip.sfx('charge'); } }
     else { B.charge--; if (B.charge === 0) { B.cd = Math.round(210 * fm); const v = 2.2 * this.bulletV(), d = Math.hypot(S.cam + P.x - gun.x, P.y - gun.y); S.eb.push({ x: gun.x + Math.cos(B.gunA) * 26, y: gun.y + Math.sin(B.gunA) * 26, vx: Math.cos(B.gunA) * v, vy: Math.sin(B.gunA) * v, k: 'big', t: 0, fuse: 999 }); S.eb[S.eb.length - 1].burstAt = Math.max(30, Math.round((d - 40) / v)); this.boom(gun.x + Math.cos(B.gunA) * 26, gun.y + Math.sin(B.gunA) * 26, 0); S.shake = 6; } }
-    // the hull guns: a three-round burst along the line, and once both flak towers are down, a fan from the deck
-    if (B.t % Math.round(190 * fm) === phz(Math.round(190 * fm), 50)) for (let i = 0; i < 3; i++) setTimeout0(this, 6 * i, () => this.aimed(gun.x - 14, gun.y - 6, 'ebul', 1.05));
-    if (this.part('flakA').dead && this.part('flakB').dead && B.t % Math.round(95 * fm) === phz(Math.round(95 * fm), 20)) { this.spread(gun.x, gun.y - 10, 5, 0.26, 'ebulB', 0.95); Chip.sfx('pop'); }
-    for (const b of S.eb) if (b.k === 'big' && b.burstAt && b.t >= b.burstAt) { b.dead = 1; this.radial(b.x, b.y, 10, 'shard', 0.95, 0.1); S.fx.push({ k: 'flash', x: b.x, y: b.y, t: 12, r: 18 }); Chip.sfx('burst'); }
+    // the hull guns: a three-round burst along the line; once both flak towers are down, a fan from the deck instead
+    // (not both at once: こあ 2026-12-12「3-3ボス：もう少し回避できる要素があると良い」)
+    if (!(this.part('flakA').dead && this.part('flakB').dead) && B.t % Math.round(190 * fm) === phz(Math.round(190 * fm), 50)) for (let i = 0; i < 3; i++) setTimeout0(this, 6 * i, () => this.aimed(gun.x - 14, gun.y - 6, 'ebul', 1.05));
+    if (this.part('flakA').dead && this.part('flakB').dead && B.t % Math.round(110 * fm) === phz(Math.round(110 * fm), 20)) { this.spread(gun.x, gun.y - 10, 4, 0.34, 'ebulB', 0.95); Chip.sfx('pop'); }
+    for (const b of S.eb) if (b.k === 'big' && b.burstAt && b.t >= b.burstAt) { b.dead = 1; this.radial(b.x, b.y, 8, 'shard', 0.95, 0.1); S.fx.push({ k: 'flash', x: b.x, y: b.y, t: 12, r: 18 }); Chip.sfx('burst'); }
     this.tick();
   },
   l_goliath(B, cam) {
@@ -253,10 +256,12 @@ Object.assign(G, {
     // the bomb bay over the ship
     const br = this.part('bridge');
     if (Math.abs(S.cam + P.x - (S.cam + B.sx)) < 70 && P.y > B.sy + 30 && B.t % Math.round(60 * fm) === 0) { S.eb.push({ x: S.cam + B.sx + (Math.random() - 0.5) * 40, y: B.sy + 26, vx: -0.2, vy: 0.4, k: 'bomb', g: 0.05 * this.bulletV(), t: 0 }); Chip.sfx('drop'); }
-    if (B.t % Math.round(120 * fm) === phz(Math.round(120 * fm), 60)) { this.spread(br.x - 8, br.y + 4, 3, 0.25, 'ebul', 1); Chip.sfx('pop'); }
+    const open2 = this.part('doorA').dead && this.part('doorB').dead;   // the doors down: the ring from the bridge takes the fan's place
+    if (!open2 && B.t % Math.round(120 * fm) === phz(Math.round(120 * fm), 60)) { this.spread(br.x - 8, br.y + 4, 3, 0.3, 'ebul', 1); Chip.sfx('pop'); }
     // the gun galleries along the hull: a sweeping line of shots, port to stern
     if ((B.t + 60) % Math.round(360 * fm) === 0) for (let i = 0; i < 3; i++) setTimeout0(this, 8 * i, () => this.aimed(S.cam + B.sx - 40 + i * 30, B.sy + 18, 'ebulB', 0.95));
-    if (this.part('doorA').dead && this.part('doorB').dead && B.t % Math.round(96 * fm) === phz(Math.round(96 * fm), 30)) { this.radial(br.x, br.y, 8, 'ebulB', 0.9, B.t * 0.07); }
+    if (open2 && B.t % Math.round(96 * fm) === phz(Math.round(96 * fm), 30)) { this.radial(br.x, br.y, 8, 'ebulB', 0.9, B.t * 0.07); }
+    if (open2 && B.t % Math.round(96 * fm) === phz(Math.round(96 * fm), 78)) { this.aimed(br.x - 8, br.y + 4, 'ebul', 1); }
     // its searchlight finds the ship: everything fires sooner
     B.beam = Math.PI * 0.72 + Math.sin(B.t / 100) * 0.5;
     const bx = B.sx - 70, by = B.sy + 18, a = Math.atan2(P.y - by, P.x - bx); if (Math.abs(H.angDiff(B.beam, a)) < 0.12 && S.mode === 'play') { if (S.spot <= 0) S.pops.push({ x: S.cam + P.x, y: P.y - 26, t: 50, n: 'SPOTTED!', c: 'p' }); S.spot = 120; }
@@ -327,9 +332,12 @@ Object.assign(G, {
     } else {
       // the core: lowered out of the hull on its struts, open, desperate
       const c = this.part('core'); if ((B.drop || 0) < 1) { if (!B.drop) Chip.sfx('charge'); B.drop = Math.min(1, (B.drop || 0) + 1 / 70); }
-      if (B.t % Math.round(96 * fm) === 0) { this.radial(c.x, c.y, 10, 'ebulB', 0.85, B.t * 0.09); Chip.sfx('pop'); }
-      if (B.t % Math.round(200 * fm) === phz(Math.round(200 * fm), 80)) { S.bolts.push({ sx: clamp(P.x, 30, 290), t: 0 }); Chip.sfx('charge'); }
-      if (B.t % Math.round(140 * fm) === phz(Math.round(140 * fm), 30)) this.spread(c.x, c.y, 3, 0.24, 'ebul', 1);
+      // one thing at a time, in turn: two rings (the second turned half a gap), a lightning column, an aimed fan. Under the
+      // keel there is little room, so the patterns never overlap (こあ 2026-12-12「3-4ボス以降ははっきり回避が難しく理不尽」)
+      const per = Math.round(250 * fm), q = B.t % per;
+      if (q === 0 || q === Math.round(per * 0.2)) { this.radial(c.x, c.y, 10, 'ebulB', 0.85, (B.t / per | 0) * 0.7 + (q ? Math.PI / 10 : 0)); Chip.sfx('pop'); }
+      if (q === Math.round(per * 0.42)) { S.bolts.push({ sx: clamp(P.x, 30, 290), t: 0 }); Chip.sfx('charge'); }
+      if (q === Math.round(per * 0.75)) this.spread(c.x, c.y, 3, 0.3, 'ebul', 1);
     }
     this.tick();
   },
