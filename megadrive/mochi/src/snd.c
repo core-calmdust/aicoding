@@ -29,7 +29,7 @@ typedef struct {
 static Voice mus[N_MUS], sfx[3];
 /* V1 (index 5) plays on PSG tone 3; 8 and 9 are the Mega Drive's own parts on PSG tones 1 and 2 (an effect cuts in) */
 static const u8 MKIND[N_MUS] = { K_P, K_P, K_T, K_N, K_D, K_V, K_V, K_S, K_V, K_V };
-static const SndSong *song; static u16 tick, macc, tempo = 256; static u8 playing, paused, sfx_pri[3], sfx_live[3];
+static const SndSong *song; static u16 tick; static u8 hurry, h_on, h_f, h_n; static u8 playing, paused, sfx_pri[3], sfx_live[3];
 static u8 drum_go; static u16 drum_ptr, drum_len;
 
 /* The 68000's own divides: gcc sends every int division to a ~600-cycle library call, and the driver runs in the V-blank */
@@ -190,7 +190,7 @@ static inline __attribute__((always_inline)) u8 step_sfx(void) {
 #define CS_END __asm__ volatile("move.w %0,%%sr" : : "d"(sr_));
 void snd_play(u8 n) {
   u8 c; const SndSong *s = &SND_SONG[n]; CS_BEGIN
-  song = s; tick = 0; macc = 0; tempo = 256; paused = 0; playing = 1;
+  song = s; tick = 0; hurry = h_on = 0; paused = 0; playing = 1;
   for (c = 0; c < N_MUS; c++) { Voice *v = &mus[c]; reset_voice(v); v->base = s->ch[c] == 0xFFFF ? 0 : s->data + s->ch[c]; v->live = v->base != 0;
 #ifdef SOLO
     if (c != SOLO) v->live = 0;
@@ -210,7 +210,11 @@ void snd_sfx(u8 id) {
   }
   CS_END
 }
-void snd_tempo(u16 t) { tempo = t; }
+/* HURRY! (the browser: tempo × 1.15). Ticks are frames, so × 1.15 put the 16ths 5 and 6 frames apart in turn — the
+   beat stumbled (こあ「音楽のリズムが不安定」). Instead each 16th takes one frame less (t16 - 1 frames for t16 ticks:
+   × 1.14 to × 1.25 by song), so the grid stays even and only the notes between 16ths round to a frame. It starts on
+   the next 16th so the grid lines up. */
+void snd_tempo(u16 t) { hurry = t != 256; if (!hurry) h_on = 0; }
 void snd_pause(u8 on) { paused = on; }
 u8 snd_playing(void) { return playing; }
 
@@ -255,7 +259,14 @@ static inline __attribute__((always_inline)) void psg_voice(u8 ch, Voice *v, u8 
 void snd_vblank(void) {
   u8 busy, duck; Voice *nz;
   if (!song && !sfx_live[0] && !sfx_live[1] && !sfx_live[2]) return;
-  if (playing && !paused) { macc += tempo; while (macc >= 256) { macc -= 256; step_music(); if (!playing) break; } }
+  if (playing && !paused) {
+    if (!h_on) { step_music(); if (hurry && song->t16 > 1 && tick % song->t16 == 0) { h_on = 1; h_f = 0; h_n = 0; } }
+    else {   /* frame h_f of the t16 - 1 that play one 16th: the ticks up to floor(h_f × t16 / (t16 - 1)) */
+      u8 t = song->t16, want = (u8)divu_w((u16)(++h_f) * t, t - 1);
+      while (h_n < want && playing) { step_music(); h_n++; }
+      if (h_f == t - 1) h_f = h_n = 0;
+    }
+  }
   busy = step_sfx();
   duck = busy ? 2 : 0;
   fm_calc(0, &mus[0], duck); fm_calc(1, &mus[1], duck); fm_calc(2, &mus[2], duck); fm_calc(3, &mus[6], duck); fm_calc(4, &mus[7], duck);
