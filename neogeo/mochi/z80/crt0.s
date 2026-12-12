@@ -3,6 +3,7 @@
 ;;; ring (0xF800) and answers on the reply latch with a counter (0x80 | n mod 128), so the 68000 knows it was taken.
         .module crt0
         .globl  _main
+        .globl  _y_port, _y_addr, _tick_pend
         .globl  l__INITIALIZER, s__INITIALIZER, s__INITIALIZED
 
         .area   _HEADER (ABS)
@@ -10,7 +11,34 @@
         di
         jp      init
 
-        .org    0x0038                  ; (interrupt mode 1; the driver polls the YM2610's timer instead)
+        ;; IRQ (mode 1): the YM2610's timer A, 60 times a second. Only counts the tick (_tick_pend) for the main loop,
+        ;; so a tick that runs long is caught up rather than lost. Writing the flag reset moves the chip's address
+        ;; latch: put back the one the main loop last chose (_y_port, _y_addr), and leave the chip not busy, in case
+        ;; the main loop was between an address and its data.
+        .org    0x0038
+        push    af
+        push    bc
+2$:     in      a, (0x04)
+        rlca
+        jr      c, 2$
+        ld      a, #0x27
+        out     (0x04), a
+        ld      a, #0x15
+        out     (0x05), a
+        ld      a, (_y_port)
+        ld      c, a
+        ld      a, (_y_addr)
+        out     (c), a
+3$:     in      a, (0x04)
+        rlca
+        jr      c, 3$
+        push    hl
+        ld      hl, #_tick_pend
+        inc     (hl)
+        pop     hl
+        pop     bc
+        pop     af
+        ei
         reti
 
         .org    0x0066                  ; NMI: a command from the 68000

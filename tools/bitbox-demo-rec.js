@@ -38,8 +38,19 @@ const CFG = {
   // shooters (the screen scrolls by itself): stay alive and shoot
   sonar: { seg: 12, moves: [[[A, 12]], [[A | U, 12]], [[A | D, 12]], [[A | L, 12]], [[A | R, 12]], [[A | U | R, 12]], [[A | D | R, 12]], [[A | U | L, 12]], [[A | D | L, 12]], [[B, 2], [A, 10]], [[B, 2], [A | R, 10]]], fit: 'score', press: 10,
     fx: 'return -Math.abs(S.P.y - 110) * 6 + (S.air || 0) * 2;' },   // in the open water, not hiding at the edge
+  // falling through a tower: POUND down (A, then A again in the air), hammer the crew, save who is in reach
+  wreck: { seg: 16, moves: [[[R, 16]], [[L, 16]], [[0, 16]], [[A, 8], [0, 3], [A, 5]], [[R | A, 8], [R, 3], [R | A, 5]], [[L | A, 8], [L, 3], [L | A, 5]], [[R | A, 12], [R, 4]], [[L | A, 12], [L, 4]], [[B, 4], [0, 12]], [[R | B, 4], [R, 12]], [[L | B, 4], [L, 12]]], fit: 'score', press: 20,
+    fx: 'return S.P ? S.P.y * 25 : 0;' },   // the deeper the better
   zeppelin: { seg: 12, moves: [[[0, 12]], [[U, 12]], [[D, 12]], [[L, 12]], [[R, 12]], [[U | R, 12]], [[D | R, 12]], [[U | L, 12]], [[D | L, 12]], [[A, 2], [0, 10]], [[B, 12]]], fit: 'score', press: 10,
     fx: 'return (S.hull || 0) * 400 - Math.abs(S.P.y - 100) * 2;' },   // keep the hull whole
+  // CONVOY KING (TATE): the rig rolls on by itself — swing the trailers into the HYENAS (A: the hard-over drift), keep the
+  // trailers whole and the coupling out of a jackknife
+  convoy: { seg: 12, moves: [[[0, 12]], [[L, 12]], [[R, 12]], [[L | A, 12]], [[R | A, 12]], [[L | A, 8], [R | A, 4]], [[R | A, 8], [L | A, 4]], [[U, 12]], [[U | L, 12]], [[U | R, 12]], [[B, 2], [0, 10]]], fit: 'score', press: 20,
+    fx: 'let h = 0; for (const t of S.tr || []) h += t.hp; return h * 1500 - (S.jkA || 0) * 800;' },
+  // FLARE DIVE (TATE): down the dark shaft — drop flares ahead (B in the air), throw them at what is in the way (B on the
+  // ground), stomp what can be stomped, dive (↓) through the open drops
+  flare: { seg: 16, moves: [[[R, 16]], [[L, 16]], [[0, 16]], [[R | A, 12], [R, 4]], [[L | A, 12], [L, 4]], [[A, 12], [0, 4]], [[R | A, 5], [R, 11]], [[L | A, 5], [L, 11]], [[B, 3], [0, 13]], [[R | B, 3], [R, 13]], [[L | B, 3], [L, 13]], [[D, 16]], [[R | D, 16]], [[L | D, 16]], [[D | A, 4], [0, 12]]], fit: 'score', press: 20,
+    fx: 'return S.P ? S.P.y * 25 + (S.hearts || 0) * 2000 : 0;' },   // the deeper the better, and unhurt
 };
 
 function serve() {

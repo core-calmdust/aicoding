@@ -60,6 +60,11 @@ const THEMES = {
   fizz: { body: '#19a9d6', trim: '#ff4b3a', ink: '#082a3c', ball: '#ff4b3a' },     // soda blue, can red
   tatan: { body: '#1e6b45', trim: '#ffcf3a', ink: '#0b2016', ball: '#ffcf3a' },    // bamboo green, moon gold
   zeppelin: { body: '#6a1a26', trim: '#e8b448', ink: '#1a0a10', ball: '#e8b448' },  // oxblood hull, brass fittings
+  rapid: { body: '#127a6a', trim: '#ff8a2a', ink: '#06241e', ball: '#ff8a2a' },     // jungle-river teal, sunset orange
+  hook: { body: '#d61f1f', trim: '#f2c14e', ink: '#1a0a0a', ball: '#f4f2ea' },       // fire-engine red, gold-leaf lettering, white helmet
+  wreck: { body: '#4a4e5c', trim: '#ffc21a', ink: '#15141c', ball: '#ffc21a' },   // poured-concrete grey, hazard yellow
+  flare: { body: '#2a1e48', trim: '#ff7a1a', ink: '#0b0614', ball: '#ffd23f' },    // basalt violet of the shaft, flare orange, a yellow spark
+  convoy: { body: '#e0642a', trim: '#d8dce8', ink: '#2a0e0a', ball: '#ffc83a' },    // desert-sunset orange, chrome trim, gold crown
 };
 const PRESETS = [
   { body: '#e8b21e', trim: '#d8321e', ink: '#2a1a08', ball: '#d8321e' },
@@ -160,7 +165,7 @@ let logoMat = null;
 function logoDecal(on, h, y, a) {
   if (!logoMat) logoMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.62, visible: false, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), logoMat);
-  m.userData.logoH = h; m.position.set(0, y, 0.004); m.scale.set(h * 386 / 74, h, 1); on.add(m);
+  m.userData.logoH = h; m.position.set(0, y, 0.004); m.scale.set(h * 449 / 118, h, 1); on.add(m);
   if (a < 1) { m.material = logoMat.clone(); m.material.opacity = a; m.userData.ownMat = true; }
   (logoDecal.all || (logoDecal.all = [])).push(m);
 }
@@ -430,7 +435,7 @@ function build(main, lod = 0) {
   }, { lod: LOD_SMALL });
   const bezel = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat({ map: bezelTex, roughness: 0.4 }));
   // the BITBOX logo under the tube: its own sharp decal, not painted into the bezel sheet (it came out soft there)
-  logoDecal(bezel, 0.11, -(sh / 2 + 0.05 + 0.055), 0.85);
+  logoDecal(bezel, 0.15, -(sh / 2 + 0.05 + 0.075), 0.92);
   cab.add(bezel);
   // the frame the bezel sits in (inside of the cabinet between the side panels)
   const sill = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.06, C.cpBack + 0.1), lam); sill.position.set(0, bot - 0.03, (C.cpBack + 0.1) / 2 - 0.05); cab.add(sill);
@@ -470,7 +475,7 @@ function build(main, lod = 0) {
   }, { lod: LOD_SMALL });
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(bw, spLen), mat({ map: grille, roughness: 0.6 }));
   sp.rotation.x = -(Math.PI / 2 - spAng); sp.position.set(0, top + 0.27, (C.mqz + 0.08) / 2 - 0.04); cab.add(sp);
-  logoDecal(sp, 62 / 128 * spLen, (13 / 128) * spLen, 1);   // the logo between the speakers (the sheet keeps the words under it)
+  logoDecal(sp, 74 / 128 * spLen, (14 / 128) * spLen, 1);   // the logo between the speakers (the sheet keeps the words under it)
   const mqH = C.roof - 0.26 - (top + 0.56), mqY = top + 0.56 + mqH / 2;
   const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); }, { lod: LOD_BIG });
   const lit = new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false });
@@ -646,7 +651,7 @@ const Cab = {
     build(true); built[o.id] = cab; liveId = o.id; this.ok = true; this.resize();
     this.arrive();
     // the logo is a decal of its own: no sheet needs painting again when it arrives
-    LOGO.onload = () => { logoReady(); dirty = true; }; LOGO.src = (o.logo || 'logo.svg') + '?v=2';
+    LOGO.onload = () => { logoReady(); dirty = true; }; LOGO.src = (o.logo || 'logo.svg') + '?v=3';
     return true;
   },
   // art changed (language, a font or an image arrived): paint every printed part again

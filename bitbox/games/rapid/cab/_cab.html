@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><script src="../../mochi/cab/art.js"></script><script src="art.js"></script><script src="../../../js/sideart.js"></script><script src="cabinet.js"></script><script>
+const C=window.RAPID_CAB; C.lang=new URLSearchParams(location.search).get('l')||'ja';
+function mk(w,h,f,s){const c=document.createElement('canvas');c.width=w;c.height=h;c.style.cssText='margin:4px;vertical-align:top;width:'+(w*s)+'px';document.body.appendChild(c);f(c.getContext('2d'),w,h);}
+C.onReady=()=>{const v=new URLSearchParams(location.search).get('v')||'cards';
+ if(v==='cards'){mk(512,2048,(g,w,h)=>C.card(g,w,h,'L'),0.45);mk(512,2048,(g,w,h)=>C.card(g,w,h,'R'),0.45);}
+ else {mk(1536,330,(g,w,h)=>C.marquee(g,w,h),0.8);document.body.appendChild(document.createElement('br'));mk(600,1536,(g,w,h)=>C.side(g,w,h,"L"),0.4);mk(2048,760,(g,w,h)=>C.panel(g,w,h,{bw:6.8,len:2.5,stick:[-2.05,0.05],a:[1.2,0.14],b:[1.85,-0.1],start:[-0.1,-0.42]}),0.4);}
+ document.title='ok';};
+</script>

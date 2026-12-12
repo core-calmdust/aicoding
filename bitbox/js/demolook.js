@@ -172,6 +172,79 @@ const looks = {
       K.big(PUSH, w / 2, py, Object.assign({ a: 'c' }, ps));
     }
   },
+  // CONVOY KING (TATE) — a green highway guide sign on a steel gantry over the road, white reflective letters and border;
+  // PUSH START on a yellow-and-black hazard board
+  convoy(w, h, t) {
+    const st = { s: 2, fill: ['D'], sh: '0', sd: 1 }, tw = K.w(WORD, st), bw = Math.min(w - 6, tw + 14), bh = 26, x = (w - bw) >> 1, y = 34;
+    put(bake('convoy-sign', w, bh + 14, (W) => {
+      R(0, 0, W, 6, '9'); for (let xx = 0; xx < W; xx += 12) { R(xx, 0, 1, 6, '8'); R(xx + 6, 2, 1, 3, '2'); } R(0, 0, W, 1, '8');
+      R(x + 26, 6, 3, 8, '8'); R(x + bw - 29, 6, 3, 8, '8');
+      R(x + 2, 16, bw, bh, '0'); R(x, 14, bw, bh, 'j'); R(x + 2, 16, bw - 4, 1, 'D'); R(x + 2, 14 + bh - 3, bw - 4, 1, 'D'); R(x + 2, 16, 1, bh - 4, 'D'); R(x + bw - 3, 16, 1, bh - 4, 'D');
+    }), 0, y - 14);
+    // the headlights sweep over the sign: a sheen runs across the letters
+    const gl = Math.floor((t % 150) / 5);
+    K.big(WORD, w / 2, y + 6, Object.assign({ a: 'c' }, st, { fx: k => (k === gl ? { c: { s: 2, fill: ['l'], sh: '0', sd: 1 } } : null) }));
+    if (blink(t)) {
+      const ps = { s: 1, fill: ['0'] }, pw = K.w(PUSH, ps), bx = (w - pw) / 2 - 8, py = h - 28;
+      put(bake('convoy-hazard', pw + 16, 13, (W, H) => {
+        R(0, 0, W, H, '0'); R(1, 1, W - 2, H - 2, 'm');
+        for (let xx = -H; xx < W; xx += 8) for (let k = 0; k < 3; k++) for (let yy = 1; yy < H - 1; yy++) { const px = xx + k + yy; if (px > 0 && px < 6 || px > W - 7 && px < W - 1) D.px(px, yy, '0'); }
+      }), bx, py - 3);
+      K.big(PUSH, w / 2, py, Object.assign({ a: 'c' }, ps));
+      }
+    },
+
+  // DEMOLITION DROP — a yellow-and-black hazard barrier board standing at the foot of the screen (the camera keeps Hanna
+  // near the top, so the play stays clear), ink letters, a warning lamp blinking on each post; PUSH START on the red
+  // plate of a TNT plunger box under it
+  wreck(w, h, t) {
+    const st = { s: 2, fill: ['1'] }, tw = K.w(WORD, st), bw = tw + 20, bh = 28, x = (w - bw) >> 1, y = h - 76;
+    put(bake('wreck-sign', bw, bh + 8, (W) => {
+      R(0, 0, W, bh, '1'); R(1, 1, W - 2, bh - 2, 'm');
+      for (const yy of [1, bh - 5]) for (let xx = -4; xx < W; xx += 8) for (let k = 0; k < 4; k++) R(Math.max(1, xx + k), yy + k, 4, 1, '1');
+      R(1, 5, W - 2, 1, '1'); R(1, bh - 6, W - 2, 1, '1');
+      for (const px of [10, W - 13]) { R(px, bh, 3, 8, '1'); R(px + 1, bh, 1, 8, '8'); }
+    }), x, y);
+    const on = (t >> 3) & 1;
+    for (const [lx, lit] of [[x + 10, on], [x + bw - 13, !on]]) { R(lx - 1, y - 6, 5, 6, '1'); R(lx, y - 5, 3, 4, lit ? 'l' : 'e'); if (lit) D.px(lx + 1, y - 5, 'D'); }
+    K.big(WORD, x + bw / 2, y + 9, Object.assign({ a: 'c' }, st));
+    if (blink(t)) {
+      const ps = { s: 1, fill: ['D'] }, pw = K.w(PUSH, ps), px = (w - pw) / 2, py = h - 26;
+      put(bake('wreck-plunger', pw + 34, 16, (W, H) => {
+        R(0, 3, W, H - 3, '1'); R(1, 4, W - 2, H - 5, 'p'); R(1, 4, W - 2, 1, 'q');
+        // the plunger: a T handle on a box at the left end
+        R(4, 0, 12, 3, '1'); R(5, 1, 10, 1, '8'); R(9, 3, 2, 3, '8'); R(3, 6, 14, 8, '1'); R(4, 7, 12, 6, 'E');
+      }), px - 24, py - 5);
+      K.big(PUSH, w / 2 + 6, py, Object.assign({ a: 'c' }, ps));
+    }
+  },
+  // FLARE DIVE — a slab of the shaft's rock hung on two ropes from the top (Flint is kept a third of the way down, so
+  // it hangs over the dark he came down), flame letters cut into it and a lit flare wedged at each end; PUSH START in
+  // small flame letters on a short slab at the foot
+  flare(w, h, t) {
+    const st = { s: 2, fill: ['l', 'm', 'n', 'o'], ol: '0', ol2: 'r', sh: '0', sd: 1, hi: '7' }, tw = K.w(WORD, st), bw = tw + 26, bh = 26, x = (w - bw) >> 1, y = 26;
+    const stone = (W, H) => {
+      R(2, 0, W - 4, H, '0'); R(0, 2, W, H - 4, '0'); R(1, 1, W - 2, H - 2, '0');
+      R(2, 2, W - 4, H - 4, '2'); R(2, 2, W - 4, 1, '3'); R(2, 2, 1, H - 4, '3'); R(2, H - 3, W - 4, 1, '1'); R(W - 3, 2, 1, H - 4, '1');
+      for (let i = 0; i < W * H / 90; i++) { const a = (i * 97) % (W - 8), b = (i * 37) % (H - 8); D.px(4 + a, 4 + b, i & 1 ? '1' : '3'); }
+    };
+    put(bake('flare-slab', bw, bh, stone), x, y);
+    // the ropes, a little sway
+    const sw = Math.round(Math.sin(t / 40));
+    for (const rx of [x + 12, x + bw - 13]) for (let yy = 16; yy < y; yy++) { D.px(rx + (yy > y - 5 ? sw : 0), yy, (yy >> 1) & 1 ? 'F' : 'd'); D.px(rx + 1 + (yy > y - 5 ? sw : 0), yy, (yy >> 1) & 1 ? 'd' : 'f'); }
+    // a flare at each end: red stick, flickering flame, a spark now and then
+    for (const fx of [x - 3, x + bw + 1]) {
+      R(fx, y + 10, 3, 9, 'p'); R(fx, y + 13, 3, 1, '7');
+      const f = (t >> 2) & 1; R(fx, y + 6 - f, 3, 4 + f, 'n'); R(fx + 1, y + 7 - f, 1, 3, 'l'); D.px(fx + 1, y + 5 - f, 'm');
+      if ((t + fx) % 23 < 3) D.px(fx + ((t >> 1) % 5) - 1, y + 2 - ((t + fx) % 23), 'l');
+    }
+    K.big(WORD, x + bw / 2, y + 7, Object.assign({ a: 'c' }, st));
+    if (blink(t)) {
+      const ps = { s: 1, fill: ['l', 'n'], sh: '0', sd: 1 }, pw = K.w(PUSH, ps), py = h - 26;
+      put(bake('flare-push', pw + 16, 14, stone), (w - pw - 16) >> 1, py - 4);
+      K.big(PUSH, w / 2, py, Object.assign({ a: 'c' }, ps));
+    }
+  },
 };
 BB.demo.looks = looks;
 })();
