@@ -258,7 +258,7 @@ function nesMachine(rom) {
     sys: 'nes', n, fps: 1789773 / 29780.5,
     BTN: { a: B.A, b: B.B, sel: B.SELECT, st: B.START, u: B.UP, d: B.DOWN, l: B.LEFT, r: B.RIGHT },
     setButtons(p, m) { n.setButtons(p, m); },
-    runFrame() { n.runFrame(); },
+    runFrame(skip) { n.runFrame(skip); },   // (run-ahead: 1 = not shown, 2 = look-ahead, see nes.js runFrame)
     // the TV shows 224 of the 240 lines (top and bottom 8 hidden): the ROM keeps its HUD inside that
     view: { x: 0, y: 8, w: 256, h: 224 },
     frame() { return new Uint8ClampedArray(n.image.buffer); }, stride: 256,
@@ -274,7 +274,7 @@ function nesMachine(rom) {
 }
 // NEOGEO (AES): Geolith with nullbios (ng.js); the same band-limited resampler for its ~55.9 kHz stereo
 async function ngMachine(rom) {
-  const m = await RetroNG.create('ng/ngcore.wasm?v=1', 'ng/nullbios-aes.zip?v=1', rom);
+  const m = await RetroNG.create('ng/ngcore.wasm?v=2', 'ng/nullbios-aes.zip?v=1', rom);
   let rs = null, rsOut = 0;
   return Object.assign(m, {
     view: { x: 0, y: 0, w: 320, h: 224 },

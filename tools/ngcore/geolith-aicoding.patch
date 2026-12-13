@@ -1,0 +1,73 @@
+diff --git a/src/geo_lspc.c b/src/geo_lspc.c
+index 6fc647a..455f919 100644
+--- a/src/geo_lspc.c
++++ b/src/geo_lspc.c
+@@ -30,6 +30,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ 
+ #include <stddef.h>
+ #include <stdint.h>
++#include <string.h>
+ 
+ #include "geo.h"
+ #include "geo_cd.h"
+@@ -336,6 +337,16 @@ void geo_lspc_set_skip_render(unsigned s) {
+     skip_render = s;
+ }
+ 
++/* ngcore (aicoding): a frame whose picture is never shown (run-ahead's real frame). Nothing is drawn, but the sprite
++   line buffers are left exactly as drawing would leave them wherever a later frame can see them: each line's buffer
++   is still cleared, and the sprites are still worked out on the lines whose buffer is drawn after the frame ends --
++   lines 6-7 and 246-247 (their buffers carry over the frame's edge) and the last lines before the frame boundary
++   (nolast: the scanline the previous frame ended on). Other lines only flip the active buffer, as sprcalc does. */
++static unsigned ng_novid = 0, ng_lastline = 0;
++void geo_lspc_set_novid(unsigned s) { ng_novid = s; }
++unsigned geo_lspc_line_now(void) { return lspc.scanline; }
++void geo_lspc_set_lastline(unsigned l) { ng_lastline = l; }
++
+ // Handle behaviour related to the Neo Geo CD REG_DISBLSPR register
+ void geo_lspc_disblspr_wr(unsigned e) {
+     reg_disblspr = e; // Writing non-zero disables sprite layer rendering
+@@ -974,10 +985,29 @@ static inline void geo_lspc_aa(void) {
+     }
+ }
+ 
++static inline unsigned ng_keepline(unsigned l) {
++    unsigned d = (ng_lastline + LSPC_SCANLINES - l) % LSPC_SCANLINES;   // lines from l to the frame's last line
++    return l == LSPC_LINE_BUFSTART || l == LSPC_LINE_BUFSTART + 1 ||
++        l == LSPC_LINE_BORDER_BOTTOM - 2 || l == LSPC_LINE_BORDER_BOTTOM - 1 || d <= 3;
++}
++
++static void geo_lspc_scanline_novid(void) {
++    unsigned l = lspc.scanline;
++    if (l >= LSPC_LINE_BORDER_TOP && l < LSPC_LINE_BORDER_BOTTOM) {
++        memset(linebuf[lbactive], 0, sizeof(linebuf[0]));   // (what bdsprline leaves)
++        if (!reg_disblspr) { if (ng_keepline(l)) geo_lspc_sprcalc(); else lbactive ^= 1; }
++    }
++    else if (l == LSPC_LINE_BUFSTART || l == LSPC_LINE_BUFSTART + 1) {
++        if (!reg_disblspr) geo_lspc_sprcalc();
++    }
++}
++
+ static void geo_lspc_scanline(void) {
+     if (ngsys.cdmode && (!reg_envideo || skip_render))
+         return;
+ 
++    if (ng_novid) { geo_lspc_scanline_novid(); return; }
++
+     if (lspc.scanline >= LSPC_LINE_BORDER_TOP &&
+         lspc.scanline < LSPC_LINE_BORDER_BOTTOM) {
+         geo_lspc_bdsprline();
+diff --git a/src/geo_lspc.h b/src/geo_lspc.h
+index c7a24da..0ac37e3 100644
+--- a/src/geo_lspc.h
++++ b/src/geo_lspc.h
+@@ -94,6 +94,9 @@ void geo_lspc_set_sprlimit(unsigned);
+ void geo_lspc_set_palette(unsigned);
+ 
+ void geo_lspc_set_skip_render(unsigned);
++void geo_lspc_set_novid(unsigned);
++unsigned geo_lspc_line_now(void);
++void geo_lspc_set_lastline(unsigned);
+ 
+ void geo_lspc_disblspr_wr(unsigned);
+ void geo_lspc_disblfix_wr(unsigned);
