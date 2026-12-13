@@ -3,7 +3,7 @@ from shapes). Facing right. Each variant is rows of characters; KEY gives the co
 The neck joint is at (NX, NY) of the drawing: the rig puts that point on the top of the torso."""
 
 KEY = {
-    'o': '#2a1426',  # outline
+    'o': '#160a12',  # outline (near-black, claude/bitbox-rungun-style.md)
     'Y': '#ffe08a', 'y': '#e8b03c', 'u': '#b27422', 'U': '#7a4416',     # newsboy cap: light, base, dark, deep
     'H': '#d0606a', 'h': '#a23a48', 'd': '#6e2236', 'D': '#46142a',     # hair (a dark rose red)
     'S': '#ffe6cc', 's': '#f6c4a0', 'k': '#dc9478', 'K': '#b06a5a',     # skin
@@ -11,6 +11,7 @@ KEY = {
     'q': '#6a4a2a', 'l': '#58c8d8',                                     # flying goggles pushed up on the cap: frame, lens
     'm': '#8a2436', 'M': '#e86a7a', 'p': '#ff9a9a',                     # mouth, tongue, blush
     'g': '#3d2a1a',  # brow
+    'L': '#fffaf0',  # the white glint on the cheekbone
 }
 NX, NY = 10, 17   # where the neck meets the head (in drawing coordinates)
 
@@ -26,7 +27,7 @@ BASE = [
     "odhhHHhhhhhhhhhKo..",
     "odhhhhhhhhshhKKso..",
     "oddhhhhhssskgggso..",
-    "oDdhhhhskkssseSSo..",
+    "oDdhhhhskkssseLSo..",
     "oDdhhhhKksssesssSo.",
     ".oDdhhhkkskwwssKo..",
     ".oDdhhkkkssssssko..",

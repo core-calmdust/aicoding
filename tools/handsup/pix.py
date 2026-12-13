@@ -205,6 +205,8 @@ class Layer:
         lit = out & (~shift(op, -lx, 0) | ~shift(op, 0, -ly)) & shift(op, lx, 0) & shift(op, 0, ly)
         m = out & ~self.noline & (self.pid > 0)   # put()-only pixels (cables, mesh) keep their colour
         self.a[m] = self.ln[m]
+        if self.MS:   # the silhouette goes near-black (inner lines keep the material's line colour)
+            self.a[m, :3] = (self.ln[m, :3].astype(np.uint16) * 9 // 20).astype(np.uint8)
         if sel:
             l2 = lit & ~self.noline
             self.a[l2] = self.dp[l2]
