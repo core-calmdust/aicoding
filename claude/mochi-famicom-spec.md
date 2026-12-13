@@ -202,3 +202,11 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 ## 23. タイムオーバーで1機失う（こあ2 2026-12-13「タイムオーバーで一機失う」）
 - 規則はアーケード版（bitbox-spec の BONUS）と同じ：残り1000で HURRY!（鬼火）、0で「TIME OVER」の札（GAME OVER と同じ位置・同じ札、文字は PANEL_CHARS にある字だけ）を出してミス、次の機は TIME 2000、HUD の BONUS を TIME に書き換え（vbuf 1件9）、TIME の残りはクリア時に0。
 - GAME バンクが満杯なので bonus_tick・die_box・life_lost・clear_tm は flow.s 末尾の FIXED に置く（プレイ中は GAME バンクが出ているので、そこから GAME の処理を呼べる）。変数は g_tmode・g_tover（WRAM）。
+
+## 24. 幕間の効果音（こあ2 2026-12-13「全機種：PAIDのスタンプを押すときなどに効果音が欲しい」）
+
+- 効果音はアーケード版 music.js から build-music.js の SFX 一覧の最後に stamp・bead・scroll を足した（SFX_STAMP 33・SFX_BEAD 34・SFX_SCROLL 35）。
+- 巻物カード（screens.s intro_step）：紙が開く t=2・巻き上がる t=132 に scroll、王の判子が押される t=47（card.py で 32→24 に縮む時）に stamp。
+- STAGE CLEAR：ボーナスを数える音を bead に。数え終わったら札のボーナスの行を「PAID!」に書き換え、stamp を鳴らす（flow.s clear_paid、GAME バンクに空きがないので FIXED）。アーケードの借用証に押す PAID の判に当たる。
+- オープニングの肉球の判も stamp。
+- 効果音の表は曲のバンクごとに共通部分として入るので、3つ目の曲バンクがあふれた → build-music.js の詰め込みの目安 BUDGET を 9000→7800（曲の配置が 4 バンクに均され、3つ目は残り約160バイト）。

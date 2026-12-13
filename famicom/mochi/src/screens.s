@@ -1035,7 +1035,7 @@ story_step:
   lda g_t
   cmp #120
   bne :+
-  lda #SFX_BONK
+  lda #SFX_STAMP
   jsr sfx
   lda #8
   sta st_shake
@@ -1281,6 +1281,22 @@ intro_step:
   jsr card_qnum
 @nd:
   jsr card_sprites
+  ; the sounds (as the arcade's introSfx): the paper unrolling, the King's seal slammed down (card.py: 32 x 32 → 24 x 24 at 47), rolling up
+  lda g_t+1
+  bne @ns
+  lda g_t
+  ldx #SFX_STAMP
+  cmp #47
+  beq @s
+  ldx #SFX_SCROLL
+  cmp #2
+  beq @s
+  cmp #132
+  bne @ns
+@s:
+  txa
+  jsr sfx
+@ns:
   lda g_t
   cmp #CARD_T_END
   bcc @r
