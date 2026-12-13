@@ -21,7 +21,7 @@ GLASS = M('#c4ecf6', gloss=1.0, top=6)
 SOLE = M('#1e1a22', top=4)
 HAIR = M('#dca83e', top=6)
 CY = ['#e8ffff', '#6ef0ff', '#22b4dc', '#146a94']
-THIGH, SHIN = 5.2, 6.8
+THIGH, SHIN = 7.0, 8.0
 
 
 def rad(d):
@@ -52,14 +52,18 @@ def leg(S, hip, thigh, bend, foot, near):
     am, sm = (ARM, SUIT) if near else (ARMD, SUITD)
     S.part(S.limb([hip, knee], 7.8, 7.0), sm, bulge=0.9, group=g)
     # ribbed joint behind the knee
-    S.crease([(knee[0] - 2.4, knee[1] - 1.4), (knee[0] + 1.0, knee[1] - 0.4)], light=False)
+    if near:
+        mx, my = hip[0] * 0.5 + knee[0] * 0.5, hip[1] * 0.5 + knee[1] * 0.5
+        tx, ty = knee[0] - hip[0], knee[1] - hip[1]; tl = math.hypot(tx, ty) or 1; tx, ty = tx / tl, ty / tl
+        S.part(S.poly([(mx - tx * 2.6 + ty * 3.4, my - ty * 2.6 - tx * 3.4), (mx + tx * 2.0 + ty * 3.6, my + ty * 2.0 - tx * 3.6),
+                       (mx + tx * 2.0 - ty * 0.6, my + ty * 2.0 + tx * 0.6), (mx - tx * 2.6 - ty * 0.2, my - ty * 2.6 + tx * 0.2)]), ARM, bulge=1.2, group=g, lift=0.4)
     # the greave: a big bell-shaped shell that widens to the boot
     ux, uy = ank[0] - knee[0], ank[1] - knee[1]; ul = math.hypot(ux, uy) or 1; ux, uy = ux / ul, uy / ul
     px_, py_ = -uy, ux
     def G(u, v):
         return (knee[0] + ux * u + px_ * v, knee[1] + uy * u + py_ * v)
     shell = S.poly([G(-2.0, -4.2), G(-2.0, 4.4), G(SHIN + 1, 6.2), G(SHIN + 1, -6.0)])
-    S.part(shell, am, bulge=1.4, group=g + 1, lift=0.12 if near else 0)
+    S.part(shell, am, bulge=1.8, group=g + 1, lift=0.34 if near else 0.1)
     S.tones(S.line1([G(1.0, -3.6), G(SHIN - 0.5, -4.8)]), -1)
     S.tones(S.line1([G(SHIN - 1.0, -5.0), G(SHIN - 1.0, 5.2)]), -1)
     for v in (-2.0, 0.0, 2.0):
@@ -73,7 +77,7 @@ def leg(S, hip, thigh, bend, foot, near):
     def Q(u, v):
         return (ax + d[0] * u + n[0] * v, ay + 1.5 + d[1] * u + n[1] * v)
     boot = S.poly([Q(-5.6, -2.6), Q(5.6, -2.8), Q(8.0, -1.6), Q(9.6, 1.0), Q(9.2, 3.4), Q(-5.6, 3.4)])
-    S.part(boot, am, bulge=1.1, group=g + 2)
+    S.part(boot, am, bulge=1.3, group=g + 2, lift=0.15 if near else 0)
     S.part(S.poly([Q(5.6, -2.6), Q(8.0, -1.6), Q(9.6, 1.0), Q(9.2, 2.4), Q(6.0, 2.4)]), ORA if near else ORAD, bulge=0.6, group=g + 2)   # toe cap
     S.part(S.poly([Q(-5.8, 2.4), Q(9.6, 2.4), Q(9.2, 4.6), Q(-5.8, 4.6)]), SOLE, bulge=0.3, group=g + 2)
     for u in (-3, 0, 3, 6):
@@ -81,10 +85,13 @@ def leg(S, hip, thigh, bend, foot, near):
         S.px(x, y, CY[1] if near else CY[3])
     # ankle clamp
     S.part(S.poly([Q(-5.0, -3.4), Q(5.0, -3.6), Q(5.0, -2.2), Q(-5.0, -2.0)]), IRON, bulge=0.3, group=g + 3)
-    # knee cap
-    S.part(S.ell(knee[0] + 1.0, knee[1] - 0.2, 3.2, 3.2), ORA if near else ORAD, bulge=0.9, group=g + 4)
+    # the knee: an angular cap that juts forward and up over the joint, a dark hinge behind it
+    S.part(S.ell(knee[0] - 1.6, knee[1] + 0.4, 2.4, 2.4), IRON, bulge=0.8, group=g + 4)
+    kc = S.poly([G(-4.6, -3.0), G(-3.4, -6.4), G(1.4, -7.0), G(3.6, -5.0), G(3.0, -1.6), G(-1.0, -1.0)])
+    S.part(kc, ORA if near else ORAD, bulge=1.6, group=g + 5, lift=0.4 if near else 0.15)
+    S.tones(S.line1([G(-1.0, -6.4), G(0.4, -1.6)]), -1)
     if near:
-        S.px(knee[0] + 0.4, knee[1] - 1.2, (ORA, 6))
+        S.px(*G(-2.4, -4.6), (ORA, 6)); S.px(*G(1.8, -4.4), (ORA, 2))
     return knee, ank
 
 
@@ -93,13 +100,13 @@ def figure(pose=None):
     shoulder, aim (deg, + up), punch (0..1 pushes the fist out), flame (thruster 0..2), lift"""
     p = pose or {}
     S = Sprite(W, H)
-    near, far = p.get('near', (20, 12, 0)), p.get('far', (-18, 2, 0))
+    near, far = p.get('near', (32, 36, 0)), p.get('far', (-24, 6, 0))
     gy = max(ground_y(*far), ground_y(*near))
     hip = (OX + p.get('hipdx', 0), OY - gy - p.get('lift', 0))
     lean = p.get('lean', 6); br = p.get('breathe', 0)
     a = rad(lean)
     up = (math.sin(a), -math.cos(a)); pp = (math.cos(a), math.sin(a))
-    T = 9.2
+    T = 8.4
     def P(u, v):
         return (hip[0] + up[0] * u * T + pp[0] * v, hip[1] + up[1] * u * T + pp[1] * v + br * u)
     # ---------------- thruster pack (behind)
@@ -124,7 +131,7 @@ def figure(pose=None):
         S.px(nz[0], nz[1] + 0.4, CY[2])
     # ---------------- far arm: a plain armoured arm, the hand steadies the gauntlet
     sh_f = P(0.86, 3.5)
-    arm_o = p.get('arm', (14.0, 3.5)); aim = p.get('aim', 0); pu = p.get('punch', 0) * 5
+    arm_o = p.get('arm', (14.0, 1.0)); aim = p.get('aim', 0); pu = p.get('punch', 0) * 5
     sh_n = P(0.80, -3.0)
     aa = rad(-aim)
     fc = (sh_n[0] + arm_o[0] + math.cos(aa) * pu, sh_n[1] + arm_o[1] + math.sin(aa) * pu)
@@ -165,7 +172,7 @@ def figure(pose=None):
     # air hose from the pack up to the collar
     S.part(S.limb([P(0.90, -10.5), P(1.12, -9.0), P(1.14, -6.0)], 2.2), IRON, bulge=0.3, group=57)
     # ---------------- collar ring, head, bubble
-    neck = P(1.16, 1.5)
+    neck = P(0.92, 1.5)
     hd = p.get('hd', (0, 0))
     S.part(S.poly([P(1.02, -6.5), P(1.04, 8.5), P(1.28, 8.0), P(1.28, -6.0)]), ORA, bulge=0.7, group=890)
     S.tones(S.line1([P(1.10, -6.0), P(1.10, 8.2)]), -1)

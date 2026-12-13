@@ -71,19 +71,19 @@ def rows(base, var_map, var='base'):
 # the brow, a lit targeting monocle on the eye (the accessory carries the character), an ear piece, a scar, a smirk
 ACE = [
     # 01234567890123456789
-    ".....O....OO...O....",   # 0
-    "....O4O..O45O.O5O...",   # 1
-    "...O345OO4554O45O...",   # 2
-    "..O33445545554454O..",   # 3
-    ".O3344554455444433O.",   # 4
-    "O43334444333kkk221O.",   # 5  forelock
-    ".OO2233kkkcddddkk1O.",   # 6  forehead
-    "..O223kkcddHHHHHk...",   # 7  monocle frame
-    ".O3322kbcdHiIIiHk...",   # 8  lens
-    "..OO2GkbccHjiiHddk..",   # 9  ear piece, nose
-    "...OGGkabccHHHdddk..",   # 10
-    "....O.kabbccadddkk..",   # 11 scar
-    "......kabbccabbmk...",   # 12 smirk
+    "..............OO....",   # 0  the forelock stands up
+    ".....OOOO...OO54O...",   # 1
+    "..OOO4455OOO4554O...",   # 2
+    "OOl344555445554O....",   # 3  three long spikes swept back, tips dyed orange
+    "Ol3344554455544OO...",   # 4
+    ".OOO3344554444433O..",   # 5
+    "OOl33344443333kk2O..",   # 6
+    "Ol33223kkkcddppppk..",   # 7  a hard lash line
+    ".OOO22kbcddddWIipk..",   # 8  the eye: white, lit cyan iris
+    "...O2GkbccdddWjipdk.",   # 9  ear piece, nose
+    "...OGGkabccrrdddddk.",   # 10 a red stripe under the eye
+    "....O.kabbccadddk...",   # 11
+    "......kabbccabmmk...",   # 12
     "......kaabbcccck....",   # 13
     ".......kkaaaakk.....",   # 14
     ".........kkkk.......",   # 15
@@ -91,9 +91,9 @@ ACE = [
 ACE_N = (10, 15)
 ACE_VAR = {
     'base': {},
-    'blink': {8: ".O3322kbcdHjjjjHk..."},
+    'blink': {8: ".OOO22kbcdddddddpk..", 9: "...O2Gkbccdddpppddk."},
     'grit': {12: "......kabbcmtttmk..."},
-    'hurt': {8: ".O3322kbcdHIIIIHk...", 12: "......kabbcmtttmk...", 13: "......kaabbmmmck...."},
+    'hurt': {8: ".OOO22kbcdddpdddpk..", 9: "...O2Gkbccddddpppdk.", 12: "......kabbcmtttmk...", 13: "......kaabbmmmck...."},
 }
 for _r in ACE:
     assert len(_r) == 20, _r
