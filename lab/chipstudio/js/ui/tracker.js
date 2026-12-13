@@ -8,8 +8,10 @@
 'use strict';
 const NOTE = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
 const hx = (v, n) => Math.max(0, v | 0).toString(16).toUpperCase().padStart(n, '0').slice(-n);
-const FX_ORDER = ['G', '0', '3', '4', 'V', 'S'];
-const FX_KEY = { Digit0: '0', Digit3: '3', Digit4: '4', KeyV: 'V', KeyG: 'G', KeyS: 'S', Numpad0: '0', Numpad3: '3', Numpad4: '4' };
+const FX_KEY = { Digit0: '0', Digit3: '3', Digit4: '4', KeyV: 'V', KeyG: 'G', KeyS: 'S', Numpad0: '0', Numpad3: '3', Numpad4: '4',
+  KeyA: 'A', KeyP: 'P', KeyQ: 'Q', KeyR: 'R', KeyH: 'H', KeyI: 'I', KeyY: 'Y', KeyZ: 'Z', KeyX: 'X' };
+// the tracker letter -> the note's effect it sets (CS.fxFits says which channels can play it)
+const FX_FIELD = { A: 'vsl', P: 'fine', Q: 'ns', R: 'ns', H: 'sw', I: 'sw', Y: 'doff', Z: 'dz', X: 'rtg' };
 const GUT = 46, HDR = 22, RH = 15, PAD = 7;
 // the piano on the PC keys (as trackers have it): Z row the octave, Q row the octave above
 const PIANO = {};
@@ -37,24 +39,37 @@ class Tracker {
     this.app.roll.dirty = true;
   }
   /* ---------- the model, as rows ---------- */
-  G() { const s = this.app.song(); return this.S.snap === 'bar' ? Math.max(1, s.t16) : this.app.grid(); }
-  nRows() { const s = this.app.song(); return Math.max(1, Math.ceil(s.len / this.G())); }
+  // rows: one a grid step (a 16th when the grid is a bar), placed by the song's tempo map; with the frame grid a row a frame
+  rgs() { return this.S.snap === 'bar' ? 1 : this.app.gs(); }
+  tm() { return this.app.tm(); }
+  rt(r) { const g = this.rgs(); return g ? this.tm().at(r * g) : r; }
+  tr(t) { const g = this.rgs(); return g ? Math.floor(this.tm().step(t) / g + 1e-9) : Math.floor(t); }
+  rlen(r) { return Math.max(1, this.rt(r + 1) - this.rt(r)); }
+  shiftT(t, rows) { const g = this.rgs(); return g ? this.tm().at(this.tm().step(t) + rows * g) : t + rows; }
+  G() { return this.rlen(this.row); }
+  nRows() { const s = this.app.song(); return Math.max(1, this.tr(Math.max(0, s.len - 1)) + 1); }
+  // where a row falls: its bar (from 1), its place in the bar, and whether it starts the bar / a beat
+  rowInfo(r) {
+    const s = this.app.song(), tm = this.tm(), t = this.rt(r), st = tm.step(t) + 1e-9, b = Math.floor(st / s.bar);
+    const r0 = this.tr(tm.at(b * s.bar)), q = Math.floor(st - b * s.bar), rb = this.tr(tm.at(b * s.bar + Math.floor(q / 4) * 4));
+    return { bar: b + 1, idx: r - r0, first: r === r0, beat: r === rb };
+  }
   chans() { return this.app.channels(); }
   // every channel's groups (a chord is one group) with what each row shows
   build() {
-    const s = this.app.song(), G = this.G(), P = this.app.proj();
+    const s = this.app.song(), P = this.app.proj();
     return this.chans().map(ch => {
       const tr = s.tracks[ch.id], echo = !!(tr && tr.echo && tr.echo.src), mono = ch.kind === 'dpcm';
       const gs = CS.chordGroups(CS.trackNotes(s, ch.id), mono), starts = new Map(), ends = new Map();
       let maxFx = 0;
       gs.forEach((g, k) => {
         const n = g[0], d = g.reduce((a, b) => Math.max(a, b.d), 0), next = k + 1 < gs.length ? gs[k + 1][0].t : Infinity;
-        const r = Math.floor(n.t / G), e = { g, k, d, r, fx: this.fxOf(g, ch, G) };
+        const r = this.tr(n.t), e = { g, k, d, r, fx: this.fxOf(g, ch, r) };
         if (!starts.has(r)) starts.set(r, e); else starts.get(r).crowd = true;
         // a gap after the note: where it stops
         const end = n.t + d;
         if (end < next && end < s.len) {
-          const er = Math.floor(end / G), eo = end - er * G, I = P.insts[n.i], rel = !!(I && I.layers.some(L => L.vol && L.vol.rel >= 0));
+          const er = this.tr(end), eo = end - this.rt(er), I = P.insts[n.i], rel = !!(I && I.layers.some(L => L.vol && L.vol.rel >= 0));
           if (er === r) e.fx.push(['S', d]);
           else if (eo) ends.set(er, { e, fx: ['S', eo] });
           else ends.set(er, { e, cut: rel ? '===' : '---' });
@@ -62,17 +77,24 @@ class Tracker {
         maxFx = Math.max(maxFx, e.fx.length);
       });
       for (const [r, v] of ends) if (v.fx && starts.has(r)) maxFx = Math.max(maxFx, starts.get(r).fx.length + 1);
-      const nfx = Math.max(2, Math.min(4, maxFx + 1));
+      const nfx = Math.max(2, Math.min(6, maxFx + 1));
       return { ch, echo, gs, starts, ends, nfx, w: (9 + 4 * nfx) * this.cw + PAD * 2 };
     });
   }
-  fxOf(g, ch, G) {
-    const n = g[0], fx = n.fx || {}, out = [], off = n.t % G;
+  fxOf(g, ch, r) {
+    const n = g[0], fx = n.fx || {}, out = [], off = n.t - this.rt(r);
     if (off) out.push(['G', off]);
     if (g.length > 1) { const o = g.slice(1).map(m => m.p - n.p).filter(x => x > 0); out.push(['0', (Math.min(15, o[0] || 0) << 4) | Math.min(15, o[1] || 0), o.length > 2 || o.some(x => x > 15)]); }
     if (fx.slur) out.push(['3', 255]); else if (fx.port) out.push(['3', Math.min(254, fx.port)]);
     if (fx.vd) out.push(['4', (Math.min(15, fx.vs || 0) << 4) | Math.min(15, fx.vd)]);
     if (fx.duty != null && fx.duty >= 0) out.push(['V', fx.duty]);
+    if (fx.vsl) out.push(['A', fx.vsl > 0 ? Math.min(15, fx.vsl) << 4 : Math.min(15, -fx.vsl)]);
+    if (fx.fine) out.push(['P', Math.max(0, Math.min(255, 0x80 + fx.fine))]);
+    if (fx.ns) out.push([fx.ns > 0 ? 'Q' : 'R', (Math.max(0, Math.min(15, Math.round(((fx.nss || 16) - 1) / 2))) << 4) | Math.min(15, Math.abs(fx.ns))]);
+    if (fx.sw) out.push([fx.sw & 8 ? 'H' : 'I', fx.sw & 0x77]);
+    if (fx.doff) out.push(['Y', fx.doff]);
+    if (fx.dz != null) out.push(['Z', fx.dz]);
+    if (fx.rtg) out.push(['X', fx.rtg]);
     return out;
   }
   // the group sounding at a frame (the one started last at or before it, while it lasts)
@@ -94,17 +116,18 @@ class Tracker {
     if (c.x < GUT) this.left -= GUT - c.x; else if (c.x + c.w > W) this.left += c.x + c.w - W;
     this.left = Math.max(0, this.left);
   }
-  scrollToT(t) { const v = this.visRows(); this.top = Math.max(0, Math.floor(t / this.G()) - Math.floor(v / 2)); this.app.roll.dirty = true; }
+  scrollToT(t) { const v = this.visRows(); this.top = Math.max(0, this.tr(t) - Math.floor(v / 2)); this.app.roll.dirty = true; }
   syncCh() { const B = this.chans(); const k = B.findIndex(c => c.id === this.S.ch); if (k >= 0 && k !== this.ci) { this.ci = k; this.col = Math.min(this.col, 4); this.pend = null; return true; } if (k < 0) this.ci = Math.min(this.ci, B.length - 1); return false; }
   /* ---------- drawing ---------- */
   draw() {
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     const moved = this.syncCh();
-    const A = this.app, s = A.song(), P = A.proj(), G = this.G(); let B = this.B = this.build(), L = this.layout(B); const cw = this.cw;
+    const A = this.app, s = A.song(), P = A.proj(); let B = this.B = this.build(), L = this.layout(B); const cw = this.cw;
     if (moved) { this.scrollTo(); L = this.layout(B); }
     this.row = Math.min(this.row, this.nRows() - 1);
-    const n = this.nRows(), vis = this.visRows() + 1, beat = Math.max(1, Math.round(4 * s.t16 / G)), bar = Math.max(1, Math.round(s.bar * s.t16 / G));
-    const pos = A.playPos(), prow = Math.floor(pos / G);
+    const n = this.nRows(), vis = this.visRows() + 1, RI = [];
+    for (let i = 0; i <= vis; i++) RI.push(this.rowInfo(this.top + i));
+    const pos = A.playPos(), prow = this.tr(pos);
     if (A.playing && this.S.follow) { this.top = Math.max(0, prow - Math.floor(vis / 2)); }
     g.fillStyle = '#0d1117'; g.fillRect(0, 0, W, H);
     g.font = this.font; g.textBaseline = 'middle';
@@ -113,8 +136,8 @@ class Tracker {
     for (let i = 0; i < vis; i++) {
       const r = this.top + i, y = ry(r); if (y > H) break;
       if (r >= n) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(GUT, y, W - GUT, RH); continue; }
-      if (r % bar === 0) { g.fillStyle = 'rgba(255,255,255,.075)'; g.fillRect(GUT, y, W - GUT, RH); }
-      else if (r % beat === 0) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(GUT, y, W - GUT, RH); }
+      if (RI[i].first) { g.fillStyle = 'rgba(255,255,255,.075)'; g.fillRect(GUT, y, W - GUT, RH); }
+      else if (RI[i].beat) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(GUT, y, W - GUT, RH); }
     }
     if (prow >= this.top && prow < this.top + vis) { g.fillStyle = A.playing ? 'rgba(94,224,192,.2)' : 'rgba(94,224,192,.07)'; g.fillRect(GUT, ry(prow), W - GUT, RH); }
     g.fillStyle = 'rgba(120,170,255,.09)'; g.fillRect(GUT, ry(this.row), W - GUT, RH);
@@ -130,7 +153,7 @@ class Tracker {
         const st = C.starts.get(r), en = C.ends.get(r), x0 = X + PAD;
         const txt = (s2, ch, color) => { g.fillStyle = color; g.fillText(s2, x0 + ch * cw, y); };
         // a note ringing through the row: a thin bar in its instrument's colour
-        const sg = st ? st.g : this.playingRow(C, r, G);
+        const sg = st ? st.g : this.playingRow(C, r);
         if (sg) { const I = P.insts[sg[0].i]; g.fillStyle = CSColor.rgba(I ? I.color : '#999', st ? .9 : .35); g.fillRect(X + 2, ry(r) + (st ? 2 : 0), 2, RH - (st ? 2 : 0)); }
         if (st) {
           const nn = st.g[0], I = P.insts[nn.i];
@@ -174,17 +197,17 @@ class Tracker {
     });
     // the row numbers: the bar at its first row, else the row inside the bar (hex, as trackers count)
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, GUT, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(GUT - 1, 0, 1, H);
-    g.font = this.font; const lr = s.loop >= 0 ? Math.floor(s.loop / G) : -1;
+    g.font = this.font; const lr = s.loop >= 0 ? this.tr(s.loop) : -1;
     for (let i = 0; i < vis; i++) {
       const r = this.top + i, y = ry(r) + RH / 2 + .5; if (r >= n + 8 || y > H + RH) break;
-      const first = r % bar === 0;
-      g.fillStyle = r >= n ? '#2a313b' : r === this.row ? '#5ee0c0' : first ? '#e8edf3' : r % beat === 0 ? '#a7b1bf' : '#5d6878';
-      g.fillText(first ? String(Math.floor(r / bar) + 1).padStart(3, ' ') : '  ' + hx(r % bar, 2).slice(-2), 4, y);
+      const ri = RI[i] || this.rowInfo(r), first = ri.first;
+      g.fillStyle = r >= n ? '#2a313b' : r === this.row ? '#5ee0c0' : first ? '#e8edf3' : ri.beat ? '#a7b1bf' : '#5d6878';
+      g.fillText(first ? String(ri.bar).padStart(3, ' ') : '  ' + hx(ri.idx, 2).slice(-2), 4, y);
       if (r === lr) { g.fillStyle = '#5ee0c0'; g.fillRect(GUT - 4, ry(r) + 2, 2, RH - 4); }
     }
-    g.fillStyle = '#6f7b8c'; g.font = '600 9px Outfit, system-ui'; g.fillText(G + 'f', 6, HDR / 2);
+    g.fillStyle = '#6f7b8c'; g.font = '600 9px Outfit, system-ui'; g.fillText(this.rlen(this.top) + 'f', 6, HDR / 2);
   }
-  playingRow(C, r, G) { const g = this.playing(C, r * G); return g; }
+  playingRow(C, r) { return this.playing(C, this.rt(r)); }
   noteText(ch, p) { if (ch.kind === 'noise') return hx(15 - (p & 15), 1) + '-#'; if (ch.kind === 'dpcm') return 'S' + hx(p, 2); return NOTE[((p % 12) + 12) % 12] + Math.max(0, Math.floor(p / 12) - 1); }
   block() { const b = this.blk; if (!b) return null; return { r0: Math.min(b.r0, b.r1), r1: Math.max(b.r0, b.r1), c0: Math.min(b.c0, b.c1), c1: Math.max(b.c0, b.c1) }; }
   /* ---------- editing ---------- */
@@ -210,7 +233,7 @@ class Tracker {
   // a note at the cursor: on a row with a note its pitch changes; else a new note that rings until the next one (or the
   // cut of the note it interrupts)
   putNote(p, vel, chord, quiet) {
-    if (this.locked()) return; const A = this.app, G = this.G(), r = this.row, t0 = r * G, C = this.C(), s = A.song();
+    if (this.locked()) return; const A = this.app, r = this.row, t0 = this.rt(r), C = this.C(), s = A.song();
     const st = C.starts.get(r);
     this.edit(() => {
       const tr = A.track();
@@ -220,7 +243,7 @@ class Tracker {
       }
       if (st && chord) { const n = st.g[0]; if (st.g.some(m => m.p === p)) return; tr.notes.push(Object.assign(CS.clone(n), { p: this.clampP(C.ch, p) })); return; }
       const prev = this.playing(C, t0), next = C.gs.find(g => g[0].t > t0);
-      let end = next ? next[0].t : Math.max(t0 + G, s.len);
+      let end = next ? next[0].t : Math.max(t0 + this.rlen(r), s.len);
       if (prev) { const pe = prev[0].t + prev.reduce((a, b) => Math.max(a, b.d), 0); if (pe < end) end = pe; }
       tr.notes.push({ t: t0, d: Math.max(1, end - t0), p: this.clampP(C.ch, p), v: vel != null ? vel : A.S.vel, i: A.S.inst });
     });
@@ -235,7 +258,7 @@ class Tracker {
   }
   // a cut (---) at the cursor: the note sounding there stops at this row
   cut() {
-    if (this.locked()) return; const G = this.G(), r = this.row, t0 = r * G, C = this.C();
+    if (this.locked()) return; const r = this.row, t0 = this.rt(r), C = this.C();
     const st = C.starts.get(r), pl = this.playing(C, t0 - 1);
     this.edit(() => {
       const tr = this.app.track(); if (st) { const del = new Set(st.g); tr.notes = tr.notes.filter(m => !del.has(m)); }
@@ -244,7 +267,7 @@ class Tracker {
   }
   // Delete: the note on the row goes (the one before rings on, as in a tracker); on a cut, the cut goes
   clearCell() {
-    if (this.locked()) return; const G = this.G(), r = this.row, C = this.C(), s = this.app.song(), col = this.col;
+    if (this.locked()) return; const r = this.row, C = this.C(), s = this.app.song(), col = this.col;
     const st = C.starts.get(r), en = C.ends.get(r);
     if (col >= 5) { this.clearFx(); return; }
     if (col !== 0) return;
@@ -265,7 +288,7 @@ class Tracker {
   clearFx() { const { f } = this.slot(); if (!f) return; this.setFx(f[0], null); }
   // sets (or, with v null, clears) an effect on the row's note
   setFx(type, v) {
-    if (this.locked()) return false; const A = this.app, G = this.G(), r = this.row, t0 = r * G, C = this.C(), s = A.song(), st = C.starts.get(r);
+    if (this.locked()) return false; const A = this.app, r = this.row, t0 = this.rt(r), G = this.rlen(r), C = this.C(), s = A.song(), st = C.starts.get(r);
     if (type === 'S') {
       const en = C.ends.get(r);
       const pl = st && v != null ? st.g : this.playing(C, t0) || (en && en.fx ? en.e.g : null) || (st ? st.g : null);
@@ -279,6 +302,7 @@ class Tracker {
       return true;
     }
     if (!st) { A.toast(T('trkNoNote'), 2000); return false; }
+    if (FX_FIELD[type] && !CS.fxFits(FX_FIELD[type], C.ch.kind)) { A.toast(T('trkFxNo', { e: type }), 2200); return false; }
     const g = st.g, n = g[0];
     this.edit(() => {
       const tr = A.track(), fx = n.fx || (n.fx = {});
@@ -290,6 +314,13 @@ class Tracker {
       } else if (type === '3') { delete fx.port; delete fx.slur; if (v === 255) fx.slur = true; else if (v) fx.port = v; }
       else if (type === '4') { delete fx.vd; delete fx.vs; if (v && (v & 15)) { fx.vd = v & 15; fx.vs = v >> 4; } }
       else if (type === 'V') { delete fx.duty; if (v != null) fx.duty = Math.min(7, v); }
+      else if (type === 'A') { delete fx.vsl; if (v) { const d = (v >> 4) - (v & 15); if (d) fx.vsl = d; } }
+      else if (type === 'P') { delete fx.fine; if (v != null && v !== 0x80) fx.fine = v - 0x80; }
+      else if (type === 'Q' || type === 'R') { delete fx.ns; delete fx.nss; if (v && (v & 15)) { fx.ns = (type === 'Q' ? 1 : -1) * (v & 15); fx.nss = (v >> 4) * 2 + 1; } }
+      else if (type === 'H' || type === 'I') { delete fx.sw; if (v != null) fx.sw = (type === 'H' ? 0x88 : 0x80) | (v & 0x77); }
+      else if (type === 'Y') { delete fx.doff; if (v) fx.doff = v & 0x3F; }
+      else if (type === 'Z') { delete fx.dz; if (v != null) fx.dz = v & 0x7F; }
+      else if (type === 'X') { delete fx.rtg; if (v) fx.rtg = v; }
       if (!Object.keys(fx).length) delete n.fx;
       if (type !== '0' && type !== 'G') for (const m of g.slice(1)) { if (n.fx) m.fx = CS.clone(n.fx); else delete m.fx; }
     });
@@ -320,26 +351,29 @@ class Tracker {
   fxType(type) {
     const { f, k, st } = this.slot();
     if (type !== 'S' && !st) { this.app.toast(T('trkNoNote'), 2000); return; }
+    if (FX_FIELD[type] && !CS.fxFits(FX_FIELD[type], this.C().ch.kind)) { this.app.toast(T('trkFxNo', { e: type }), 2200); return; }
     if (f && f[0] !== type) this.setFx(f[0], null);
     this.pend = { ci: this.ci, row: this.row, k, type, hi: null }; this.col = 5 + 3 * k + 1; this.app.roll.dirty = true;
   }
   // Insert pushes the channel's notes from the row down one row; Backspace pulls them up (the row above goes)
   shiftRows(dir) {
-    if (this.locked()) return; const G = this.G(), t0 = this.row * G;
+    if (this.locked()) return; const t0 = this.rt(this.row);
+    // the notes move by a row in 16ths, so with a tempo change or groove they keep their place in the beat
+    const mv = (m, k) => { const t = this.shiftT(m.t, k), e = this.shiftT(m.t + m.d, k); m.t = t; m.d = Math.max(1, e - t); };
     this.edit(() => {
       const tr = this.app.track();
-      if (dir > 0) { for (const m of tr.notes) if (m.t >= t0) m.t += G; else if (m.t + m.d > t0) m.d += G; }
-      else { if (this.row < 1) return; const a = t0 - G; tr.notes = tr.notes.filter(m => !(m.t >= a && m.t < t0)); for (const m of tr.notes) if (m.t >= t0) m.t -= G; else if (m.t + m.d > a) m.d = Math.max(1, m.d - G); }
+      if (dir > 0) { const add = this.shiftT(t0, 1) - t0; for (const m of tr.notes) if (m.t >= t0) mv(m, 1); else if (m.t + m.d > t0) m.d += add; }
+      else { if (this.row < 1) return; const a = this.rt(this.row - 1); tr.notes = tr.notes.filter(m => !(m.t >= a && m.t < t0)); for (const m of tr.notes) if (m.t >= t0) mv(m, -1); else if (m.t + m.d > a) m.d = Math.max(1, m.d - (t0 - a)); }
     });
     if (dir < 0 && this.row > 0) this.row--;
   }
   /* ---------- block copy and paste ---------- */
   blockNotes(bk, del) {
-    const A = this.app, s = A.song(), G = this.G(), B = this.B || this.build(), out = [];
+    const A = this.app, s = A.song(), B = this.B || this.build(), out = [], g0 = this.rgs(), tm = this.tm();
     for (let c = bk.c0; c <= bk.c1; c++) {
-      const C = B[c]; if (!C) continue; const tA = bk.r0 * G, tB = (bk.r1 + 1) * G;
+      const C = B[c]; if (!C) continue; const tA = this.rt(bk.r0), tB = this.rt(bk.r1 + 1);
       const tr = s.tracks[C.ch.id]; const N = C.echo || !tr ? [] : tr.notes.filter(m => m.t >= tA && m.t < tB);
-      out.push(N.map(m => Object.assign(CS.clone(m), { t: m.t - tA })));
+      out.push(N.map(m => Object.assign(CS.clone(m), { t: g0 ? tm.step(m.t) - bk.r0 * g0 : m.t - tA })));   // t: 16ths into the block (frames with the frame grid)
       if (del && N.length && !C.echo) { const D = new Set(N); tr.notes = tr.notes.filter(m => !D.has(m)); }
     }
     return out;
@@ -351,12 +385,12 @@ class Tracker {
     this.app.toast(T('trkCopied', { r: this.clip.rows, c: this.clip.chans.length }), 1400);
   }
   paste() {
-    if (!this.clip) return; const A = this.app, s = A.song(), G = this.G(), B = this.B || this.build(), t0 = this.row * G, tB = t0 + this.clip.rows * G;
+    if (!this.clip) return; const A = this.app, s = A.song(), B = this.B || this.build(), t0 = this.rt(this.row), tB = this.rt(this.row + this.clip.rows), g0 = this.rgs(), tm = this.tm();
     this.edit(() => {
       this.clip.chans.forEach((N, k) => {
         const C = B[this.ci + k]; if (!C || C.echo) return; const tr = s.tracks[C.ch.id] || (s.tracks[C.ch.id] = { notes: [] });
         tr.notes = tr.notes.filter(m => !(m.t >= t0 && m.t < tB));
-        for (const m of N) tr.notes.push(Object.assign(CS.clone(m), { t: m.t + t0, p: this.clampP(C.ch, m.p) }));
+        for (const m of N) tr.notes.push(Object.assign(CS.clone(m), { t: g0 ? tm.at(this.row * g0 + m.t) : m.t + t0, p: this.clampP(C.ch, m.p) }));
       });
     });
   }
@@ -433,7 +467,7 @@ class Tracker {
       if (h.row !== this.drag.r0 || h.ci !== this.drag.c0) { this.blk = { r0: this.drag.r0, c0: this.drag.c0, r1: h.row, c1: h.ci }; this.app.roll.dirty = true; }
     });
     const up = () => { this.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    cv.addEventListener('dblclick', e => { const h = this.hit(e); if (h && !h.hdr) { this.app.seek(h.row * this.G()); } });
+    cv.addEventListener('dblclick', e => { const h = this.hit(e); if (h && !h.hdr) { this.app.seek(this.rt(h.row)); } });
     cv.addEventListener('wheel', e => {
       e.preventDefault();
       if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) this.left = Math.max(0, this.left + (e.deltaX || e.deltaY));

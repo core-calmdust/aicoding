@@ -36,6 +36,30 @@ if (!only || only === 'all') {
   p.insts.forEach(I => I.layers.forEach(L => { if (L.patch != null || L.custom) { L.vol = L.arp = L.pit = L.duty = null; L.sus = false; } L.env = 0; }));
   check('all', CS.normalize(p));
 }
+// the phase-5 effects: volume slide, fine pitch, note slide, sweep, sample start / delta, retrigger
+if (!only || only === 'fx') {
+  const p = CS.newProject(); p.chips = { VRC6: true };
+  p.samples = [{ name: 'long', data: Array.from({ length: 513 }, (_, i) => (i * 37) & 255), rate: 15 }];
+  const s = p.songs[0]; s.len = 6 * 16 * 4; s.loop = 0; s.tracks = {};
+  const N = (id, arr) => { s.tracks[id] = { notes: arr.map(([t, d, q, i, fx]) => Object.assign({ t, d, p: q, v: 110, i }, fx ? { fx } : {})) }; };
+  N('P1', [[0, 22, 60, 0, { vsl: -3 }], [24, 22, 62, 0, { fine: 5 }], [48, 22, 64, 0, { ns: 5, nss: 7 }], [72, 40, 72, 0, { sw: 0xB3 }], [120, 22, 67, 0, { ns: -12, nss: 31 }], [144, 22, 60, 0], [192, 60, 72, 0, { sw: 0x82, fine: -9 }], [288, 40, 60, 0, { vsl: 4 }]]);
+  N('V1', [[0, 46, 72, 6, { vsl: -2, fine: 3 }], [48, 46, 74, 6], [96, 46, 76, 6, { ns: 3, nss: 1 }]]);
+  N('NOI', [[0, 22, 4, 5, { rtg: 3 }], [24, 22, 6, 5, { rtg: 3, vsl: -5 }], [48, 22, 4, 5], [72, 22, 9, 5, { ns: 4, nss: 3 }]]);
+  N('DPCM', [[0, 22, 0, 0, { doff: 3, dz: 20 }], [24, 22, 0, 0, { rtg: 4 }], [48, 22, 0, 0, { dz: 0 }], [96, 22, 0, 0]]);
+  check('fx', CS.normalize(p));
+}
+// tempo maps: a groove from the start, speed changes, a groove change, the loop after a change
+if (!only || only === 'tempo') {
+  for (const [nm, set] of [['tempo', { t16: 6, tempo: [{ at: 32, t16: 4 }, { at: 64, groove: [7, 5] }, { at: 96, t16: 6 }] }], ['groove', { t16: 7, groove: [7, 5], tempo: [{ at: 48, t16: 3 }] }]]) {
+    const p = CS.newProject(), s = Object.assign(p.songs[0], set); s.tracks = {};
+    const tm = CS.TM(s); s.len = tm.at(128); s.loop = tm.at(40);
+    const N = (id, i, every, ps) => { s.tracks[id] = { notes: [] }; for (let k = 0; k * every < 128; k++) { const t = tm.at(k * every), e = tm.at(k * every + every - 1); s.tracks[id].notes.push({ t, d: Math.max(1, e - t), p: ps[k % ps.length], v: 100, i }); } };
+    N('P1', 0, 2, [60, 64, 67, 72, 71, 67]); N('TRI', 2, 4, [36, 43]); N('NOI', 5, 1, [3, 8, 3, 12]);
+    check(nm, CS.normalize(p));
+    const back = CS.normalize(CS.ft.importText(CS.ft.exportText(p).text).proj).songs[0];
+    console.log('   map in:', JSON.stringify({ t16: s.t16, groove: s.groove, tempo: s.tempo }), '\n   map back:', JSON.stringify({ t16: back.t16, groove: back.groove, tempo: back.tempo }));
+  }
+}
 // a hand-written module read the tracker's way
 if (!only || only === 'sample') {
   const r = CS.ft.importText(require('fs').readFileSync(require('path').join(__dirname, 'ft-sample.txt'), 'utf8')), P = r.proj, s = P.songs[0], T = s.tracks;

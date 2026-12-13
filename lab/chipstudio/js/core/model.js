@@ -9,9 +9,11 @@
                nw ([n × 0-15] N163 waves), ay (5B mixer bits: 1 tone, 2 noise, 4 envelope), np (noise 0-31),
                env (5B envelope shape 8-15, 0 none), envX (envelope speed in octaves above the note) }
      chips.N163 is the number of N163 channels (1-8).
-     song  = { name, t16 (frames per 16th), bar (16ths a bar), len, loop (frame, -1 = none), tracks: { P1: { notes } … } }
+     song  = { name, t16 (frames per 16th), bar (16ths a bar), len, loop (frame, -1 = none), tracks: { P1: { notes } … },
+               groove ([frames per 16th, …] cycling, instead of t16), tempo ([{ at: 16th, t16 | groove }] changes) }
      note  = { t, d (frames), p (MIDI note · noise period 0-15 · DPCM sample), v (velocity 0-127), i (instrument),
-               fx: { vd, vs (vibrato), port (slide), duty (override), slur } }   */
+               fx: { vd, vs (vibrato), port (slide), duty (override), slur, vsl, fine, ns, nss, sw, doff, dz, rtg } }
+   Notes sit on frames; the tempo map (CS.TM) only says where the 16ths, beats and bars fall, for the grid. */
 (function (G) {
 'use strict';
 const CS = G.CS || (G.CS = {});
@@ -66,6 +68,42 @@ function normalize(p) {
   return p;
 }
 CS.normalize = normalize;
+
+/* The tempo map: where each 16th starts. A song plays at t16 frames a 16th, or a groove (a list of frames per 16th,
+   repeating); song.tempo changes either from a 16th on. Everything that snaps or counts bars goes through this, so a
+   song with no changes is the plain t16 grid it always was. */
+function segs(s) {
+  const base = { at: 0, t16: Math.max(1, s.t16 || 6), groove: s.groove && s.groove.length ? s.groove : null };
+  const ch = (s.tempo || []).filter(c => c && c.at > 0).map(c => ({ at: Math.round(c.at), t16: Math.max(1, Math.round(c.t16 || base.t16)), groove: c.groove && c.groove.length ? c.groove : null })).sort((a, b) => a.at - b.at);
+  return [base].concat(ch);
+}
+function TM(s) {
+  const key = (s.t16 || 6) + '|' + JSON.stringify(s.groove || null) + '|' + JSON.stringify(s.tempo || null) + '|' + s.len + '|' + s.bar;
+  if (s.__tm && s.__tm.key === key) return s.__tm;
+  const S = segs(s), simple = S.length === 1 && !S[0].groove, t16 = S[0].t16;
+  let tm;
+  if (simple) tm = { simple, t16, at: x => Math.round(x * t16), step: t => t / t16, len: () => t16 };
+  else {
+    const F = [0], until = Math.max(s.len || 0, 1) + (s.bar || 16) * 64;
+    let k = 0, i = 0;
+    while (F[i] < until || i < 64) {
+      while (k + 1 < S.length && S[k + 1].at <= i) k++;
+      const g = S[k], L = g.groove ? Math.max(1, g.groove[(i - g.at) % g.groove.length] | 0) : g.t16;
+      F.push(F[i] + L); i++;
+    }
+    const lenOf = i2 => (i2 < F.length - 1 ? F[i2 + 1] - F[i2] : F[F.length - 1] - F[F.length - 2]);
+    const at = x => { if (x <= 0) return Math.round(x * lenOf(0)); const i2 = Math.floor(x); if (i2 >= F.length - 1) { const L = lenOf(F.length - 2); return Math.round(F[F.length - 1] + (x - (F.length - 1)) * L); } return F[i2] + Math.round((x - i2) * lenOf(i2)); };
+    const step = t => { if (t <= 0) return t / lenOf(0); let lo = 0, hi = F.length - 1; if (t >= F[hi]) return hi + (t - F[hi]) / lenOf(hi - 1); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m] <= t) lo = m; else hi = m; } return lo + (t - F[lo]) / lenOf(lo); };
+    tm = { simple, t16, F, at, step, len: t => lenOf(Math.max(0, Math.floor(step(t)))) };
+  }
+  // snap a frame to a grid of gs 16ths (0 = frames): floor, or round to the nearest
+  tm.snap = (t, gs, round) => { if (!gs) return Math.round(t); const q = tm.step(t) / gs; const k = round ? Math.round(q) : Math.floor(q + 1e-9); return tm.at(k * gs); };
+  // the grid's length in frames at a frame (for a new note's length, a nudge)
+  tm.glen = (t, gs) => { if (!gs) return 1; const a = tm.snap(t, gs); return Math.max(1, tm.at(tm.step(a) + gs) - a); };
+  tm.key = key; Object.defineProperty(s, '__tm', { value: tm, enumerable: false, configurable: true, writable: true });
+  return tm;
+}
+CS.TM = TM; CS.tempoSegs = segs;
 CS.clone = o => JSON.parse(JSON.stringify(o));
 CS.NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 CS.noteName = p => CS.NOTE_NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);

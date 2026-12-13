@@ -48,7 +48,7 @@ class Roll {
   clampScroll() {
     const R = this.rows(), vis = (this.cv._h - RULER) / this.drumZy();
     this.sy = Math.max(0, Math.min(Math.max(0, R.n - vis), this.sy));
-    const song = this.app.song(); const maxT = Math.max(song.len, 1) + 16 * song.t16 * 4;
+    const song = this.app.song(); const maxT = Math.max(song.len, 1) + 64 * CS.TM(song).len(song.len);
     this.sx = Math.max(0, Math.min(Math.max(0, maxT - (this.cv._w - KEYW) / this.zx), this.sx));
   }
   centerOn(notes) {
@@ -57,7 +57,7 @@ class Roll {
     let lo = 127, hi = 0; for (const n of notes) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
     const vis = (this.cv._h - RULER) / this.zy; this.sy = R.row(Math.round((lo + hi) / 2)) - vis / 2; this.clampScroll();
   }
-  snap(t, round) { const g = this.app.grid(); return (round ? Math.round(t / g) : Math.floor(t / g)) * g; }
+  snap(t, round) { return this.app.snapT(t, round); }
   /* ---------- hit testing ---------- */
   // an echo channel's own notes are put aside: nothing to pick or edit, and what it plays is drawn instead (shown())
   echo() { const tr = this.app.song().tracks[this.app.S.ch]; return tr && tr.echo && tr.echo.src ? tr.echo : null; }
@@ -85,12 +85,20 @@ class Roll {
     // beyond the song's end
     const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(Math.max(KEYW, xe), RULER, W - xe, H); }
     // grid: frames → 16ths → beats → bars
-    const t16 = song.t16, bar = song.bar * t16, beat = 4 * t16, gr = this.app.grid();
+    // grid lines from the tempo map: a 16th's place moves with tempo changes and grooves
+    const tm = this.app.tm(), gsn = this.app.gs(), t16 = tm.len(Math.max(0, this.xt(KEYW))), bar = song.bar * t16;
     const tA = this.xt(KEYW), tB = this.xt(W);
-    const lineAt = (step, col) => { if (step * this.zx < 4) return; for (let t = Math.ceil(tA / step) * step; t <= tB; t += step) { const x = Math.round(this.tx(t)) + 0.5; g.strokeStyle = col; g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke(); } };
+    const lineAt = (unit, col) => {   // unit: 16ths (0: every frame)
+      g.strokeStyle = col; g.beginPath();
+      if (!unit) { if (this.zx < 4) return; for (let t = Math.ceil(tA); t <= tB; t++) { const x = Math.round(this.tx(t)) + 0.5; g.moveTo(x, RULER); g.lineTo(x, H); } }
+      else { if (unit * t16 * this.zx < 4) return; for (let k = Math.max(0, Math.ceil(tm.step(Math.max(0, tA)) / unit - 1e-9)); ; k++) { const t = tm.at(k * unit); if (t > tB) break; const x = Math.round(this.tx(t)) + 0.5; g.moveTo(x, RULER); g.lineTo(x, H); } }
+      g.stroke();
+    };
     g.lineWidth = 1;
-    if (this.zx >= 6) lineAt(1, 'rgba(255,255,255,.025)');
-    lineAt(gr, 'rgba(255,255,255,.05)'); lineAt(beat, 'rgba(255,255,255,.09)'); lineAt(bar, 'rgba(160,190,255,.22)');
+    if (this.zx >= 6) lineAt(0, 'rgba(255,255,255,.025)');
+    if (gsn) lineAt(gsn, 'rgba(255,255,255,.05)'); lineAt(4, 'rgba(255,255,255,.09)'); lineAt(song.bar, 'rgba(160,190,255,.22)');
+    // tempo changes: a mark on the ruler's line
+    const tch = (song.tempo || []).filter(c => c && c.at > 0);
     // loop region marker
     if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= KEYW && xl <= W) { g.fillStyle = 'rgba(94,224,192,.5)'; g.fillRect(Math.round(xl), RULER, 1.5, H); } }
     // ghost notes of the other channels
@@ -141,7 +149,7 @@ class Roll {
     const D = this.drag;
     if (D && D.type === 'rubber') { const x0 = Math.min(D.x0, D.x1), y0 = Math.min(D.y0, D.y1); g.fillStyle = 'rgba(94,224,192,.12)'; g.strokeStyle = 'rgba(94,224,192,.8)'; g.fillRect(x0, y0, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.strokeRect(x0 + .5, y0 + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); }
     // hover cursor (pen)
-    if (this.hover && !D && S.tool === 'draw') { const h = this.hover; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.tx(h.t), this.ry(h.r), this.app.grid() * this.zx, zy); }
+    if (this.hover && !D && S.tool === 'draw') { const h = this.hover; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.tx(h.t), this.ry(h.r), this.app.grid(h.t) * this.zx, zy); }
     // playhead
     const pos = this.app.playPos();
     if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW && x <= W) { g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; } }
@@ -166,11 +174,12 @@ class Roll {
     g.fillStyle = '#10151d'; g.fillRect(0, 0, W, RULER); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, RULER - 1, W, 1);
     g.font = '600 10.5px Outfit, system-ui'; g.fillStyle = '#8b97a8';
     const bstep = bar * this.zx < 34 ? (bar * this.zx < 12 ? 8 : 4) : 1;
-    for (let b = Math.max(0, Math.floor(tA / bar)); b * bar <= tB; b++) {
-      const x = this.tx(b * bar); if (x < KEYW - 2) continue;
+    for (let b = Math.max(0, Math.floor(tm.step(Math.max(0, tA)) / song.bar)); tm.at(b * song.bar) <= tB; b++) {
+      const x = this.tx(tm.at(b * song.bar)); if (x < KEYW - 2) continue;
       g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(Math.round(x), b % bstep ? 16 : 8, 1, RULER - (b % bstep ? 16 : 8));
       if (b % bstep === 0) { g.fillStyle = '#9aa6b8'; g.fillText(String(b + 1), x + 4, 10); }
     }
+    for (const c of tch) { const x = this.tx(tm.at(c.at)); if (x < KEYW || x > W) continue; g.fillStyle = '#ffb84d'; g.fillRect(Math.round(x), 2, 1.5, 10); g.font = '600 9px Outfit, system-ui'; g.fillText(c.groove ? c.groove.join(' ') : c.t16 + 'f', x + 4, 6); g.font = '600 10.5px Outfit, system-ui'; }
     if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= KEYW - 8) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl + 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl, 12, 1.5, 12); } }
     { const xl = this.tx(song.len); if (xl >= KEYW - 8 && xl < W + 8) { g.fillStyle = '#ff7a6b'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl - 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl - 1.5, 12, 1.5, 12); } }
     if (pos != null) { const x = this.tx(pos); if (x >= KEYW) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(x - 5, 13); g.lineTo(x + 5, 13); g.lineTo(x, 22); g.fill(); } }
@@ -280,7 +289,7 @@ class Roll {
       for (const n of tn) g.fillRect(KEYW + n.t * sc, y + rh * 0.2, Math.max(1, n.d * sc), Math.max(1, rh * 0.6));
     });
     // the view
-    const TK = this.app.S.view === 'tracker' && this.app.trk, x0 = KEYW + (TK ? TK.top * TK.G() : this.sx) * sc, x1 = TK ? x0 + TK.visRows() * TK.G() * sc : KEYW + this.xt(this.cv._w) * sc;
+    const TK = this.app.S.view === 'tracker' && this.app.trk, x0 = KEYW + (TK ? TK.rt(TK.top) : this.sx) * sc, x1 = TK ? KEYW + TK.rt(TK.top + TK.visRows()) * sc : KEYW + this.xt(this.cv._w) * sc;
     g.strokeStyle = 'rgba(255,255,255,.55)'; g.strokeRect(Math.round(x0) + .5, .5, Math.max(3, x1 - x0), H - 1);
     g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x0, 0, Math.max(3, x1 - x0), H);
     const pos = this.app.playPos(); if (pos != null) { g.fillStyle = '#5ee0c0'; g.fillRect(KEYW + pos * sc, 0, 1.5, H); }
@@ -357,12 +366,12 @@ class Roll {
     const t = this.xt(x);
     if (D.type === 'seek') { A.seek(Math.max(0, this.snap(t, true))); }
     else if (D.type === 'loop') { A.setLoop(Math.max(0, Math.min(A.song().len - 1, this.snap(t, true)))); }
-    else if (D.type === 'end') { A.setEnd(Math.max(A.song().t16 * 4, this.snap(t, true))); }
+    else if (D.type === 'end') { A.setEnd(Math.max(A.tm().at(4), this.snap(t, true))); }
     else if (D.type === 'key') { const p = R.pitch(this.yr(y)); if (p !== D.p && p != null && this.yr(y) >= 0 && this.yr(y) < R.n) { D.p = p; A.preview(p, true); } }
-    else if (D.type === 'create') { const end = Math.max(D.t0 + 1, this.snap(t, true)); D.n.d = Math.max(1, end - D.t0); if (end <= D.t0) D.n.d = this.app.grid(); A.touched(); }
+    else if (D.type === 'create') { const end = Math.max(D.t0 + 1, this.snap(t, true)); D.n.d = Math.max(1, end - D.t0); if (end <= D.t0) D.n.d = this.app.grid(D.t0); A.touched(); }
     else if (D.type === 'resize') { const dd = this.snap(t, true) - this.snap(D.t0, true); for (const [m, d0] of D.base) m.d = Math.max(1, d0 + dd); A.touched(); }
     else if (D.type === 'move') {
-      const g = A.grid(); let dt = Math.round((t - D.t0) / g) * g; const dr = this.yr(y) - D.r0;
+      const lt = D.base.find(b => b[0] === D.lead) || D.base[0]; let dt = this.snap(lt[1] + (t - D.t0), true) - lt[1]; const dr = this.yr(y) - D.r0;
       let minT = Infinity; for (const [, t0] of D.base) minT = Math.min(minT, t0); if (minT + dt < 0) dt = -minT;
       for (const [m, t0, p0] of D.base) { m.t = t0 + dt; const r = Math.max(0, Math.min(R.n - 1, R.row(p0) - dr)); m.p = R.pitch(r); }
       if (D.lead.p !== D.lp) { D.lp = D.lead.p; A.preview(D.lead.p, true, D.lead.v); }

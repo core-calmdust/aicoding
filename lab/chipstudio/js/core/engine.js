@@ -95,7 +95,10 @@ function dmcLayout(samples) {
 CS.dmcLayout = dmcLayout;
 
 /* ---------------- compiling a song ---------------- */
-// events per channel: [tick, pitch, gate, layer-instrument index, vol, vibD, vibS, slide, duty, slur, chord offsets | null]
+// events per channel: [tick, pitch, gate, layer-instrument index, vol, vibD, vibS, slide, duty, slur, chord offsets | null,
+// more effects | null]. The more effects (CS.fxMore): vsl volume slide (1/8 a step a frame, ±), fine pitch (1/16
+// semitone, ±), ns / nss a slide from the note by ns semitones at nss/16 a frame, sw the 2A03 pulse's hardware sweep
+// ($4001), doff / dz the DPCM sample's start (64-byte steps) and its delta counter, rtg a retrigger every rtg frames.
 function compile(proj, song) {
   const flat = [], key = new Map();
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
@@ -109,7 +112,7 @@ function compile(proj, song) {
       const inst = proj.insts[n.i] || null, li = inst ? layerOf(inst, top.v) : 0, L = inst ? inst.layers[li] : null;
       const vol = CS.noteVol(c.kind === 'dpcm', L, top);
       const fx = n.fx || {};
-      ev.push([n.t, n.p, Math.max(1, d), inst ? fi(n.i, li) : fi(0, 0), vol, fx.vd || 0, fx.vs || 0, fx.port || 0, fx.duty != null ? fx.duty : -1, fx.slur ? 1 : 0, g.length > 1 ? g.map(m => m.p - n.p) : null]);
+      ev.push([n.t, n.p, Math.max(1, d), inst ? fi(n.i, li) : fi(0, 0), vol, fx.vd || 0, fx.vs || 0, fx.port || 0, fx.duty != null ? fx.duty : -1, fx.slur ? 1 : 0, g.length > 1 ? g.map(m => m.p - n.p) : null, CS.fxMore(fx, c.kind)]);
     }
     ev.sort((a, b) => a[0] - b[0]);
     ch[c.id] = ev;
@@ -117,6 +120,22 @@ function compile(proj, song) {
   return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat };
 }
 CS.compile = compile;
+CS.FX_MORE = ['vsl', 'fine', 'ns', 'nss', 'sw', 'doff', 'dz', 'rtg'];
+// the effects a channel kind can play: the sweep is the 2A03 pulses' own, the sample start and delta the DPCM's
+CS.fxFits = function (k, kind) {
+  if (k === 'sw') return kind === 'pulse';
+  if (k === 'doff' || k === 'dz') return kind === 'dpcm';
+  if (kind === 'dpcm') return k === 'rtg';
+  if (kind === 'noise' && k === 'fine') return false;
+  return true;
+};
+CS.fxMore = function (fx, kind) {
+  let o = null;
+  for (const k of CS.FX_MORE) if (fx[k] != null && (fx[k] !== 0 || k === 'dz') && CS.fxFits(k, kind)) (o || (o = {}))[k] = fx[k];   // Z00 is a delta of 0
+  if (o && o.ns && !o.nss) o.nss = 16;
+  if (o && o.nss && !o.ns) delete o.nss;
+  return o;
+};
 // a note's volume 0-15: the velocity through the layer's curve, then an echo's fade (n.ea)
 CS.noteVol = function (dpcm, L, n) {
   if (dpcm) return 15;
@@ -196,16 +215,20 @@ class Voice {
     this.key = false; this.retrig = false; this.blk = -1; this.fnum = 0; this.patch = 1; this.custPend = false;
     this.wave = null; this.wLoaded = null; this.modLoaded = null; this.modReset = false; this.age = 0; this.envPend = false; this.dirty = true;
     this.cseq = null; this.cAge = 0;
+    this.x = null; this.vacc = 0; this.rtgAt = 0; this.sw = 0; this.swPend = false; this.perForce = false; this.retrigDmc = false;
   }
   trigger(n, insts) {
     const inst = insts[n[3]] || insts[0] || {};
     const wasOn = this.on && this.outVol > 0;
     this.inst = inst; this.gate = n[2]; this.vol = n[4]; this.vibD = n[5]; this.vibS = n[6]; this.dutyO = n[8]; this.note = n[1];
     this.cseq = n[10] && n[10].length > 1 ? CS.chordSeq(n[10], inst.cdir || 0) : null; this.cAge = 0;
+    const x = this.x = n[11] || null; this.vacc = 0; this.rtgAt = 0;
+    if (this.kind === 'pulse') { const sw = x && x.sw ? x.sw | 0x80 : 0; if (sw || this.sw) { this.perForce = true; this.swPend = true; } this.sw = sw; }
     if (this.kind === 'dpcm') { this.dmc = n[1]; this.on = true; return; }
     if (n[9] && wasOn) { this.rel = false; this.pitch = this.target = n[1]; this.slide = 0; if (this.kind === 'fm') this.key = true; return; }
     this.rel = false; this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.on = true; this.age = 0;
     if (n[7] > 0 && wasOn) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; }
+    if (x && x.ns) { this.target = this.target + x.ns; this.slide = x.nss || 16; }
     if (this.kind === 'noise') this.mode = inst.mode ? 1 : 0;
     if (this.kind === 'fm') { this.key = true; this.retrig = !(n[7] > 0 && wasOn); if (inst.patch === 0 && inst.custom) this.custPend = true; if (!this.slide) this.blk = -1; }
     if (this.kind === 'fds') this.modReset = true;
@@ -218,6 +241,15 @@ class Voice {
     else { this.on = false; this.outVol = 0; }
   }
   frame() {
+    const x = this.x;
+    if (x && x.rtg && this.on) {   // the retrigger: the note starts over every rtg frames while its gate lasts
+      if (this.rtgAt >= x.rtg) {
+        this.rtgAt = 0;
+        if (this.kind === 'dpcm') this.retrigDmc = true;
+        else if (!this.rel) { this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.cAge = 0; this.vacc = 0; this.age = 0; if (this.kind === 'fm') { this.key = true; this.retrig = true; } if (this.kind === 'fds') this.modReset = true; if (this.kind === 'ay' && this.inst && this.inst.env) this.envPend = true; }
+      }
+      this.rtgAt++;
+    }
     if (this.kind === 'dpcm') return;
     if (!this.on) { this.outVol = 0; return; }
     const inst = this.inst || {}, k = this.kind;
@@ -229,7 +261,9 @@ class Voice {
       if (this.rel && nx === this.iv && val === 0 && k !== 'fm') { this.on = false; this.outVol = 0; return; }
       this.iv = nx;
     }
-    const out = iv > 0 && this.vol > 0 ? Math.max(1, Math.ceil(iv * this.vol / 15)) : 0;
+    let vol = this.vol;
+    if (x && x.vsl) { vol = Math.max(0, Math.min(15, this.vol + Math.trunc(this.vacc / 8))); this.vacc = Math.max(-128, Math.min(128, this.vacc + x.vsl)); }
+    const out = iv > 0 && vol > 0 ? Math.max(1, Math.ceil(iv * vol / 15)) : 0;
     let arp = 0;
     if (inst.arp) { const [val, nx] = seq(inst.arp, this.ia, this.rel); arp = val; this.ia = nx; }
     if (this.cseq) { arp += this.cseq[Math.floor(this.cAge / (inst.cspd || 1)) % this.cseq.length]; this.cAge++; }
@@ -250,7 +284,7 @@ class Voice {
     let vib = 0;
     if (this.vibD > 0) { this.vibP += this.vibS / 64; vib = Math.sin(this.vibP * 2 * Math.PI) * this.vibD / 16; }
     if (k === 'noise') { this.nidx = Math.max(0, Math.min(15, Math.round(this.pitch) + arp)); this.outVol = out; return; }
-    const f = mtof(this.pitch + arp + this.pacc / 16 + vib);
+    const f = mtof(this.pitch + arp + this.pacc / 16 + vib + (x && x.fine ? x.fine / 16 : 0));
     if (k === 'tri') this.per = Math.max(2, Math.min(2047, Math.round(CPU / (32 * f) - 1)));
     else if (k === 'saw') this.per = Math.max(1, Math.min(4095, Math.round(CPU / (14 * f) - 1)));
     else if (k === 'fm') {
@@ -278,8 +312,14 @@ class Voice {
   regs(w, wf) {
     const c = this.c, v = this.outVol, p = this.per, inst = this.inst || {}, full = this.dirty; this.dirty = false;
     switch (this.kind) {
-      case 'pulse': w(c.base, ((this.duty & 3) << 6) | 0x30 | (v > 0 && p ? v : 0)); w(c.base + 1, 0x08);
-        if (p) { w(c.base + 2, p & 255); w(c.base + 3, (p >> 8) | 0xF8); } break;
+      case 'pulse': {
+        w(c.base, ((this.duty & 3) << 6) | 0x30 | (v > 0 && p ? v : 0));
+        // the hardware sweep moves the period by itself: its note's period is written once, at the start
+        if (this.swPend) { wf(c.base + 1, this.sw || 0x08); this.swPend = false; } else w(c.base + 1, this.sw || 0x08);
+        if (p && this.perForce) { wf(c.base + 2, p & 255); wf(c.base + 3, (p >> 8) | 0xF8); this.perForce = false; }
+        else if (p && !this.sw) { w(c.base + 2, p & 255); w(c.base + 3, (p >> 8) | 0xF8); }
+        break;
+      }
       case 'tri': w(0x4008, v > 0 && p ? 0xFF : 0x80); if (p) { w(0x400A, p & 255); w(0x400B, (p >> 8) | 0xF8); } break;
       case 'noise': w(0x400C, 0x30 | (v > 0 ? v : 0)); w(0x400E, (this.mode ? 0x80 : 0) | this.nidx); w(0x400F, 0xF8); break;
       case 'vpulse': w(c.base, ((this.duty & 7) << 4) | (v > 0 && p ? v : 0)); if (p) { w(c.base + 1, p & 255); w(c.base + 2, 0x80 | (p >> 8)); } break;
@@ -374,19 +414,19 @@ class Sequencer {
       if (this.playing) for (const id in s.ch) {
         const ev = s.ch[id]; let p = this.ptr[id] || 0; const v = this.voices[id];
         while (p < ev.length && ev[p][0] <= this.tick) {
-          if (!this.live[id] || this.live[id] === 'off') { if (ev[p][1] < 0) v.release(); else { v.trigger(ev[p], s.insts); if (v.kind === 'dpcm') trig.push(v.dmc); } }
+          if (!this.live[id] || this.live[id] === 'off') { if (ev[p][1] < 0) v.release(); else { v.trigger(ev[p], s.insts); if (v.kind === 'dpcm') trig.push(v); } }
           p++;
         }
         this.ptr[id] = p;
       }
     }
-    if (this.livePend) { for (const id of this.livePend) trig.push(this.voices[id].dmc); this.livePend = null; }
-    for (const id in this.voices) { this.voices[id].frame(); if (this.live[id] === 'off' && !this.voices[id].on) delete this.live[id]; }
+    if (this.livePend) { for (const id of this.livePend) trig.push(this.voices[id]); this.livePend = null; }
+    for (const id in this.voices) { const v = this.voices[id]; v.frame(); if (v.retrigDmc) { v.retrigDmc = false; if (!trig.includes(v)) trig.push(v); } if (this.live[id] === 'off' && !v.on) delete this.live[id]; }
     // DPCM: a trigger restarts the sample
-    for (const k of trig) {
-      const m = this.dmap[k]; if (!m) continue;
-      out.push(0x4015, 0x0F, 0x4010, (m.loop ? 0x40 : 0) | m.rate, 0x4012, m.a, 0x4013, m.l);
-      if (m.dac != null) out.push(0x4011, m.dac);
+    for (const v of trig) {
+      const m = this.dmap[v.dmc]; if (!m) continue; const x = v.x || {}, off = Math.max(0, Math.min(m.l >> 2, x.doff | 0));
+      out.push(0x4015, 0x0F, 0x4010, (m.loop ? 0x40 : 0) | m.rate, 0x4012, (m.a + off) & 255, 0x4013, Math.max(0, m.l - off * 4));
+      if (x.dz != null) out.push(0x4011, x.dz & 127); else if (m.dac != null) out.push(0x4011, m.dac);
       out.push(0x4015, 0x1F);
     }
     if (this.init) { this.init = false; out.unshift(0x4017, 0x40, 0x4015, 0x0F); }

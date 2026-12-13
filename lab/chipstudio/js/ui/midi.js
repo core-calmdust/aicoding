@@ -39,11 +39,11 @@ class Midi {
     const A = this.app; A.ensureAudio();
     const h = { vel, p: this.pitch(k), rec: null };
     if (A.recording && A.playing) {
-      const g = A.S.recQ ? A.grid() : 1; let t = A.livePos();
+      let t = A.livePos(); const g = A.S.recQ ? A.grid(t) : 1;
       // a key pressed with others still held, within 2 frames (or the grid) of their start, joins their chord
       const mates = [...this.held.values()].filter(x => x.rec);
       const near = mates.find(x => Math.abs(x.rec.t - t) <= Math.max(2, A.S.recQ ? g / 2 : 2));
-      t = near ? near.rec.t : A.S.recQ ? Math.round(t / g) * g : Math.round(t);
+      t = near ? near.rec.t : A.S.recQ ? A.snapT(t, true) : Math.round(t);
       h.rec = A.recNote({ t, d: 1, p: h.p, v: vel, i: A.S.inst });
     }
     else if (A.S.view === 'tracker' && A.trk) {   // step entry: the key writes at the tracker's cursor, keys held with it a chord
@@ -55,7 +55,7 @@ class Midi {
   noteOff(k) {
     const h = this.held.get(k); if (!h) return; this.held.delete(k);
     const A = this.app;
-    if (h.rec) { const g = A.S.recQ ? A.grid() : 1; let e = A.livePos(); if (e < h.rec.t) e += A.song().len - (A.song().loop >= 0 ? A.song().loop : 0); h.rec.d = Math.max(g, Math.round((e - h.rec.t) / g) * g); A.recTouched(); }
+    if (h.rec) { const g = A.S.recQ ? A.grid(h.rec.t) : 1; let e = A.livePos(); if (e < h.rec.t) e += A.song().len - (A.song().loop >= 0 ? A.song().loop : 0); h.rec.d = Math.max(g, (A.S.recQ ? A.snapT(e, true) : Math.round(e)) - h.rec.t); A.recTouched(); }
     this.sound();
   }
   // what is held, sounded on the channel: one key a note, more keys a chord
