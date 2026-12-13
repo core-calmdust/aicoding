@@ -256,8 +256,11 @@ function bassline(chart, pats, base, scale) {
       if (c === '.') { let r = 1; while (i + r < 16 && pat[i + r] === '.') r++; out += ` r${lenTok(r)}`; i += r; continue; }
       const s = bar * 16 + i, ch = TL[s]; let j = s; while (j < TL.length && TL[j] === ch) j++; const nx = TL[Math.min(TL.length - 1, j)] || ch;
       const r = rootIn(ch, base), nr = rootIn(nx, base), f = ch.iv[2], t = ch.iv[1];
-      // 'a' with a scale: the scale tone under the next root (a half or a whole step, whichever the key has), not always a half step
-      let ap = nr - 1; if (scale && !ch.iv.some(x => (ch.pc + x - ap) % 12 === 0)) while (!scale.includes(((ap % 12) + 12) % 12)) ap--;   // (the half step stays where the chord itself has it: the B of G major into C minor)
+      // 'a' is the half step under the next root (the chromatic approach is meant: こあ 12-13「ジャズっぽさを入れて、明らかにおかしい
+      // 部分は修正」). Only where that note sits a half step above a tone of the chord still sounding (B natural under B♭ major,
+      // E natural under E♭) — a minor ninth against the chord — it takes the scale tone under the root instead.
+      const rubs = q => !ch.iv.some(x => (ch.pc + x - q) % 12 === 0) && ch.iv.some(x => (ch.pc + x + 1 - q) % 12 === 0);
+      let ap = nr - 1; if (scale && rubs(ap)) while (!scale.includes(((ap % 12) + 12) % 12)) ap--;
       const p = { 1: r, 3: r + t, 5: r + f, 8: r + 12, o: r + 12, f: r + f - 12, a: ap, b: nr + 2, 7: r + (ch.iv[3] != null ? ch.iv[3] : 10) }[c];
       if (p == null) throw new Error('bass char ' + c);
       out += ` =${p} ${lenTok(m)}`; i += m;
@@ -564,10 +567,12 @@ const X2 = chart => chart.trim().split(/\s+/).map(b => { const c = b.split('|');
    seventh, the nearest to where the line is); otherwise a figure of eighths that walks the chord toward the next chord's
    guide tone and leans into it from a half step below. Strong beats are always chord tones. o.lo / o.hi: the range;
    o.v: the volume; o.motion 0..1: how often a quiet half bar gets a figure rather than a held note.
-   2026-12-13 (こあ「人間的な感じだと自然じゃないメロとかコード感がある」): two habits of this line were the wrong notes —
-   - the lean was always a half step from its goal, so it played notes from outside the key (E natural and C sharp in
-     C minor, G, F and C natural in A major). With o.scale it leans from the scale tone next to the goal.
-   - a note that came out the same as the one before was struck again (C C C C C); now a short note is held on instead (half-bar notes still breathe again). --- */
+   2026-12-13 (こあ「ジャズっぽさを入れて明らかにおかしい部分は修正。元は並木学的な雰囲気にしたいけどやりすぎるので抑えたのが
+   現在の結果」): the half-step lean is the point and stays. Two things are put right —
+   - a lean that sits a half step above a tone of the chord it sounds over (a minor ninth against the chord, e.g. B natural
+     over B♭ major on the way to C) leans from the scale tone (o.scale) on that side instead;
+   - a short note that came out the same as the one before was struck again (C C C C C); it is held on now (half-bar
+     notes still breathe again). --- */
 function counter(chart, mask, off, o) {
   const TL = timeline(chart), n = TL.length, lo = o.lo || 55, hi = o.hi || 72, v = o.v || 11, LP = o.leadP || [];
   const tonesOf = (ch, which) => { const r = ch.pc, out = []; for (const iv of which.map(w => ch.iv[w]).filter(x => x != null)) for (let p = lo; p <= hi; p++) if (((p - r - iv) % 12 + 12) % 12 === 0) out.push(p); return out; };
@@ -581,7 +586,8 @@ function counter(chart, mask, off, o) {
     if (ins !== inst) { out += ' @' + ins; inst = ins; } out += ` v${Math.max(1, Math.min(15, vv))} =${p} ${lenTok(len)}`; prev = p; lastP = p; run = len; };
   const rest = len => { out += ' r' + lenTok(len).replace(/ \^/g, ' r').replace(/\^/g, ''); lastP = null; };
   const SC = o.scale, inSc = p => !SC || SC.includes(((p % 12) + 12) % 12);
-  const leanTo = (goal, dir) => { let p = goal - dir; while (!inSc(p)) p -= dir; return p; };   // the scale tone on the near side of the goal
+  const rubs = (ch, q) => !ch.iv.some(x => (ch.pc + x - q) % 12 === 0) && ch.iv.some(x => (ch.pc + x + 1 - q) % 12 === 0);
+  const leanTo = (ch, goal, dir) => { let p = goal - dir; if (rubs(ch, p)) while (!inSc(p)) p -= dir; return p; };   // the half step, or the scale tone where the half step rubs
   for (let s0 = 0; s0 < n; s0 += 8) {
     const ch = TL[s0], nx = TL[Math.min(n - 1, s0 + 8)], bar = Math.floor(s0 / 16), half = (s0 % 16) / 8;
     let busy = 0; for (let k = 0; k < 8; k++) if (mask[off + s0 + k] === 2) busy++;
@@ -596,7 +602,7 @@ function counter(chart, mask, off, o) {
     const path = [g]; for (let k = 0; k < 2; k++) { const last = path[path.length - 1], nxp = dir > 0 ? ct.find(p => p > last) : [...ct].reverse().find(p => p < last); path.push(nxp == null ? last : nxp); }
     const shape = (bar + half) % 3;   // three rhythms so the figures do not tick like a clock
     const lens = shape === 0 ? [2, 2, 2, 2] : shape === 1 ? [3, 1, 2, 2] : [4, 2, 2], notes = shape === 2 ? [path[0], path[2]] : [path[0], path[1], path[2]];
-    const leanSt = s0 + 6, lean0 = nx === ch ? path[2] : leanTo(goal, dir > 0 ? 1 : -1);
+    const leanSt = s0 + 6, lean0 = nx === ch ? path[2] : leanTo(ch, goal, dir > 0 ? 1 : -1);
     const lean = clear(lean0, leanSt, 2) ? lean0 : pick(byNear(ct, lean0), leanSt, 2);
     let st = 0;
     notes.forEach((p, i) => { const L = lens[i], q = clear(p, s0 + st, L) ? p : pick(byNear(ct, p), s0 + st, L); if (q == null) rest(L); else put(i === 0 || L >= 2 && i !== 1 ? 'ctr' : 'ctrS', q, L, vb + (i === 0 ? 1 : 0)); st += L; });
@@ -676,7 +682,7 @@ const ST1_A = 'Cm Bb Ab Gsus4|G Cm Bb Ab|G Cm', ST1_B = 'Ab Ab Fm Fm Bb Bb Gsus4
 const ST1_BM = { chart: ST1_B, ctr: { motion: 0.7 }, ctrV: 11, arp: ['0123454321012345', '5432101234543210', '0123432101234543', '5432123454321012'], arpV: 7, arpBase: 50,
   bass: ['1111111111111111', '1111111111111a1a'], drums: drums8('chargeLite', [null, null, null, null, DR.charge(0), DR.charge(1), DR.charge(2)]) };
 const st1 = fbSong({
-  scale: SCALE(0, MIN),   // the key: the counter-melody's leans and the bass's approach notes stay inside it (2026-12-13)
+  scale: SCALE(0, MIN),   // the key, for the leans and approach notes that would rub against their chord (2026-12-13)
   secs: [
     { chart: 'Cm Cm Ab Bb', pad: ['F.....F.F.......', 'F.....F.F.......', 'F..F..F.F..F..F.', 'F..F..F.F..F.FFF'], padI: 'fs', faQ: '5', padV: 8,
       bass: ['1.....1.1.......', '1.....1.1.......', '1-111-111-111-11', '1-111-111-111-5a'], bassI: 'sawG', bassV: 13, tri: ['1.....1.1.......', '1.....1.1.......', '1...1...1...1...', '1...1...1...1-1-'],
@@ -753,7 +759,7 @@ const s2S6 = '*o7 g8. f16 g8 b-8 r16 g16 f8 e-8 g8 | o7 a8. g16 a8 o8 c8 r16 o7 
 const ST2_BM = { chart: 'Cm7 Dm7 Ebmaj7 F Cm7 Dm7 Ebmaj7 D', ctr: { motion: 0.9 }, ctrV: 12, arp: ['5432543254325432', '0123454321012345', '5342534253425342', '0123450123454321'], arpV: 7, arpBase: 55,
   bass: ['1-.1..8.1-.1.5a.', '1-.1..8.1-.1.8-a', '1-.1..8.1-.1.5-a', '1-.1-.8.1-.1-8-a'], bassI: 'sawG', bassV: 13, tri: ['1-.1....1-.1....'], drums: drums8('breaksLite', [null, null, null, null, DR.breaks(0), DR.breaks(1), DR.breaks(2)]) };
 const st2 = fbSong({
-  scale: SCALE(7, MIN),   // the key: the counter-melody's leans and the bass's approach notes stay inside it (2026-12-13)
+  scale: SCALE(7, MIN),   // the key, for the leans and approach notes that would rub against their chord (2026-12-13)
   bassBase: 36,   // (こあ 12-12「ノコギリのベースがオクターブ高すぎて低域の迫力がない、どっしり」) roots C2–G2, not C3–F3
   secs: [
     { chart: 'Gm7 Gm7 Ebmaj7 F', arp: RAIN, arpV: 6, arpBase: 55, tri: [REST, REST, '1-.1....1-.1....', '1-.1....1-.1-1-.'],
@@ -819,7 +825,7 @@ const s3Bm = 'o6 e2 a4 o7 c4 | o7 e2. c4 | o7 d2 c4 o6 b4 | o6 g2. e4 | o6 a2 o7
 const s3S6 = '*o7 e8 e16 d16 e8 g8 r16 e16 d8 c8 o6 a8 | o6 b8 f+8 a8 b8 r16 f+16 a8 b8 o7 d+8 | o7 e4. f+8 g4 e4 | o7 d4 o6 b8 g8 e4 r4 |' +
   '*o7 e8 e16 d16 e8 a8 r16 g16 e8 c8 o6 a8 | o6 b8 o7 e8 f+8 a8 r16 f+16 d+8 o6 b8 o7 d+8 |';
 const st3 = fbSong({
-  scale: SCALE(4, MIN),   // the key: the counter-melody's leans and the bass's approach notes stay inside it (2026-12-13)
+  scale: SCALE(4, MIN),   // the key, for the leans and approach notes that would rub against their chord (2026-12-13)
   secs: [
     { chart: 'Em Em Em Em', pad: [REST, REST, 'F-..F-..F-..F-.F', 'F-..F-..F-.F.FFF'], padI: 'fs', padV: 6, tri: [REST, REST, '1.....1...1.....', '1.....1...1.....'],
       raw: { S: ' r1' + riffLine('Em Em Em', RIFF, 40, 'sawG', 12) },
@@ -868,7 +874,7 @@ const s4Bm = 'o6 f+4 a8 f+8 o7 c+4 o6 a4 | o6 a4. f+8 d4 r4 | o6 f+4 a8 f+8 b4 a
 const s4S6 = '*o7 c+8 e8 r16 f+16 e8 c+4 o6 a8 o7 c+8 | o7 d4. c+8 o6 a4 f+4 | *o7 c+8 e8 r16 a16 g+8 e4 c+8 e8 | o7 e2 o6 b4 r4 |' +
   '*o7 c+8 e8 r16 f+16 e8 c+4 e8 f+8 | o7 a4. f+8 d4 c+4 |';
 const st4 = fbSong({
-  scale: SCALE(9, MAJ),   // the key: the counter-melody's leans and the bass's approach notes stay inside it (2026-12-13)
+  scale: SCALE(9, MAJ),   // the key, for the leans and approach notes that would rub against their chord (2026-12-13)
   x2: true,
   secs: [
     { chart: X2('Dmaj7 E'), arp: ['0123454321012345', '5432101234543210'], arpV: 5, arpBase: 50, tri: [REST, REST, REST, '1-------1-1-1-1-'],
@@ -909,7 +915,7 @@ const s5Body = 'v13 r16 o6 d16 f+8 a8 b8 r8 a8 f+8 d8 | o6 e4. c+8 e8 a8 g8 e8 |
     'o7 g4 e8 d8 o6 b8 o7 d8 e8 g8 | o7 a4. f+8 e8 c+8 o6 a8 o7 c+8 | o7 /e-4 c8 o6 a-8 b-8 o7 d8 f8 d8 | o7 d4 o6 b8 o7 d8 e4 c+4 |' +
     'v15 ' + s5B.replace(/\|\s*$/, '');
 const st5 = fbSong({
-  scale: SCALE(2, MAJ),   // the key: the counter-melody's leans and the bass's approach notes stay inside it (2026-12-13)
+  scale: SCALE(2, MAJ),   // the key, for the leans and approach notes that would rub against their chord (2026-12-13)
   secs: [
     { chart: 'Gmaj7 A', pad: ['F---F---F-F-F-F-', 'F-F-F-F-FFFFFFFF'], padI: 'pw', padV: 6, tri: ['1---------------', '1-------........'],
       drums: dgrid({ R: 'x...x...x...x...', h: '........x.x.xxxx' }) + dgrid({ S: 'x.x.x.x.xxxxxxxx', R: 'x...x...x...x...' }, { ramp: 1 }) },
