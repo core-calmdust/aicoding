@@ -57,6 +57,24 @@ function optimise(pals, items, iters) {
     }
     if (!improved) break;
   }
+  // a palette left with empty slots while some items still miss colours (a local optimum: one colour at a time does not
+  // pay until a whole item's set is there): move the worst item's missing colours in at once, keep it if the total drops
+  for (let round = 0; round < 40; round++) {
+    let done = false;
+    const worst = items.filter(it => it.err > 0).sort((a, b) => b.err * b.w - a.err * a.w);
+    for (const it of worst.slice(0, 12)) {
+      for (const pi of freeP) {
+        if (!it.allow.includes(pi)) continue;
+        const P = pals[pi], empty = P.free.filter(s => P.slots[s] == null), miss = Object.keys(it.hist).filter(l => !P.slots.includes(l));
+        if (!miss.length || miss.length > empty.length) continue;
+        miss.forEach((l, k) => { P.slots[empty[k]] = l; });
+        const t = assign(); if (t < tot - 1e-6) { tot = t; done = true; break; }
+        miss.forEach((l, k) => { P.slots[empty[k]] = null; }); assign();
+      }
+      if (done) break;
+    }
+    if (!done) break;
+  }
   return tot;
 }
 module.exports = { setPal, md, mdWord, dist, itemErr, nearest, optimise, rgb8 };

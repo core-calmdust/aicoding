@@ -118,6 +118,55 @@ function sub(im, x0, y0) { const o = img(16, 16); for (let y = 0; y < 16; y++) f
 const STEXT = ['7', 'm', 'p', 'x', '8', '9', 'q', '4', '5', '2', 'C', 'E', 'n', '6', 'y', 'c', '3', '1', 'e', 'D'];
 const STP = {}; for (const c of STEXT) STP[c] = N.textPal(c, '0');   // the browser's text shadow is '0'
 
+/* ================= the lights' glow (こあ2 2026-12-12「グロー実装も」) =================
+   BITBOX lays a soft additive halo over every lit colour (bitbox/js/glow.js, PR #6210); the NEOGEO has no blending, so
+   each light of the scenery gets its halo baked into the backdrop's pictures, as the Mega Drive's (tools/gfx.js GLOW),
+   but in the NEOGEO's colours: within R pixels of the light's shape every colour has the light's colour added, up to
+   I × col, falling off as (1 - d/R)², in GLOW_Q steps ordered-dithered into one another (4×4 Bayer) so the gradient is
+   smooth. The light's own pixels stay as drawn, and only the few colours that cover most of the halo take it. The halo's tiles stop being repeats (a few dozen a light in the C ROM)
+   and its colours fill the tiles' palettes (at most 15 a 16×16 tile: ngimg reduce). */
+const GLOW = {
+  bamboo: [{ disc: [262, 40, 26], R: 34, I: 0.36, col: [235, 235, 205] }],
+  shrine: [{ disc: [60, 36, 20], R: 30, I: 0.34, col: [235, 235, 205] }, ...[30, 286].map(x => ({ rect: [x + 3, 180, 6, 4], R: 14, I: 0.4, col: [255, 200, 90] }))],
+  workshop: [[44, 28], [154, 38], [226, 32], [100, 128], [234, 126]].map(([x, y]) => ({ disc: [x, y, 7], R: 24, I: 0.42, col: [255, 165, 60] })),
+  castle: [[44, 68], [56, 68], [68, 68], [38, 102], [50, 102], [62, 102], [74, 102], [54, 44]].map(([x, y]) => ({ rect: [x, y, 4, 6], R: 9, I: 0.4, col: [255, 120, 40] })),
+  moon: [{ disc: [58, 44, 24], R: 22, I: 0.34, col: [80, 160, 255] }, { rect: [228, 60, 8, 10], R: 12, I: 0.4, col: [255, 190, 80] }, ...[194, 270].map(x => ({ disc: [x, 140, 4], R: 11, I: 0.36, col: [255, 80, 80] }))],
+};
+const GLOW_Q = 3, GLOW_BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const glowLetter = (() => {   // the letter of colour l with q / GLOW_Q of the light's added: one letter a colour (on a
+  // grid of 16 levels a channel, so neighbouring halos share their colours and the tiles' palettes stay few)
+  const cache = new Map(), byRGB = new Map(); let next = 0x100;
+  return (l, q, G) => {
+    const key = l + '|' + q + '|' + G.col.join() + '|' + G.I; if (cache.has(key)) return cache.get(key);
+    const h = A.PAL[l], c = [1, 3, 5].map((i, j) => Math.min(255, Math.round((parseInt(h.slice(i, i + 2), 16) + G.col[j] * G.I * q / GLOW_Q) / 17) * 17));
+    const hex = '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+    let n = byRGB.get(hex) || Object.keys(A.PAL).find(k => A.PAL[k] === hex);
+    if (!n) { n = String.fromCharCode(next++); A.PAL[n] = hex; N.setPal(A.PAL); }
+    byRGB.set(hex, n); cache.set(key, n); return n;
+  };
+})();
+function bakeGlow(theme, ims) {
+  for (const G of GLOW[theme] || []) {
+    const inside = G.disc ? (x, y) => (x - G.disc[0]) ** 2 + (y - G.disc[1]) ** 2 <= G.disc[2] ** 2 + G.disc[2] : (x, y) => x >= G.rect[0] && y >= G.rect[1] && x < G.rect[0] + G.rect[2] && y < G.rect[1] + G.rect[3];
+    const dist = G.disc ? (x, y) => Math.max(0, Math.hypot(x - G.disc[0], y - G.disc[1]) - G.disc[2]) : (x, y) => Math.hypot(Math.max(G.rect[0] - x, 0, x - (G.rect[0] + G.rect[2] - 1)), Math.max(G.rect[1] - y, 0, y - (G.rect[1] + G.rect[3] - 1)));
+    const pts = [];
+    for (let y = 16; y < 224; y++) for (let x = 0; x < 320; x++) {
+      if (inside(x, y)) continue; const d = dist(x, y); if (d <= 0 || d >= G.R) continue;
+      const q = Math.min(GLOW_Q, Math.floor(GLOW_Q * (1 - d / G.R) ** 2 + (GLOW_BAYER[y & 3][x & 3] + 0.5) / 16)); if (q > 0) pts.push([x, y, q]);
+    }
+    // only the colours that cover most of the halo (the sky behind the moon, the workshop's wall): the bamboo and the
+    // platforms in front of a light stay as they are, and the halo adds few colours (the tiles' palettes are few: 239)
+    const cnt = {}; for (const [x, y] of pts) { const l = ims[0].px[y][x]; if (l != null && l.charCodeAt(0) < 0x100) cnt[l] = (cnt[l] || 0) + 1; }
+    const lift = new Set(Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, G.top || 3));
+    // colours close to each other (the night sky's two-colour dither) take one series: the halo washes the dither out,
+    // and its colours are Q, not 2Q
+    const rgb = N.RGB(), base = {};
+    for (const l of lift) { const near = [...lift].filter(k => N.dist(k, l) < 6000); base[l] = near.sort().join(''); }
+    const avg = key => { const ks = [...key], w = ks.map(k => cnt[k]), W = w.reduce((a, b) => a + b, 0); return '#' + [0, 1, 2].map(j => Math.round(ks.reduce((a, k, i) => a + rgb[k][j] * w[i], 0) / W).toString(16).padStart(2, '0')).join(''); };
+    const from = {}; for (const l of lift) { const key = base[l]; if (key.length === 1) from[l] = l; else { const hx = avg(key); let n = Object.keys(A.PAL).find(k => A.PAL[k] === hx); if (!n) { n = 'avg' + key; A.PAL[n] = hx; N.setPal(A.PAL); } from[l] = n; } }
+    for (const im of ims) for (const [x, y, q] of pts) { const l = im.px[y][x]; if (lift.has(l)) im.px[y][x] = glowLetter(from[l], q, G); }
+  }
+}
 /* ================= levels: the backdrop as one sprite layer (20 columns × 14 tiles) ================= */
 const LV = A.STAGES.map((d, i) => ({ def: d, n: i + 1, id: 'S' + (i + 1) }))
   .concat([{ def: A.BONUS, n: 6, id: 'B' }])
@@ -157,6 +206,8 @@ for (const lv of LV) {
     return b;
   };
   const bases = swayFn ? Array.from({ length: SW_K }, (_, k) => compose(k * SW_STEP)) : [compose(0)];
+  if (!process.env.NOGLOW) bakeGlow(def.theme, bases);
+  if (process.env.GLOWPREV) { const rgb = Buffer.alloc(320 * 224 * 3), R = N.RGB(); for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) { const c = R[bases[0].px[y][x]] || [0, 0, 0]; rgb.set(c, (y * 320 + x) * 3); } png.write(`${PREV}/lv_${lv.id}.png`, 320, 224, rgb); }
   // the moving cells (the Mega Drive's plane A): tile pictures, 8×8
   const th = THEMES[def.theme];
   const draw8 = fn => canvasDraw(8, 12, g => fn(g)).px.slice(0, 8);
@@ -240,7 +291,7 @@ for (const lv of LV) {
   }
   if (swayFn) { swo.push(swc.length / 2); swdo.push(swd.length); }
   levelOut.push({ lv, ents, tb, tvars, toff, tv, vtiles, nvar: vars.length, dvars, sws, swc, swo, swd, swdo, swk: swayFn ? SW_K : 0 });
-  console.log(`${lv.id.padEnd(3)} ${def.name.padEnd(15)} tiles ${ents.length} vars ${vars.length}` + (swayFn ? ` sway: changes ${swc.length / 2} + ${swd.length} direct (max ${Math.max(...swdo.slice(1).map((v, k) => v - swdo[k]))} + ${Math.max(...swo.slice(1).map((v, k) => v - swo[k]))}/key)` : ''));
+  console.log(`${lv.id.padEnd(3)} ${def.name.padEnd(15)} tiles ${ents.length} pals ${N.pals.filter(Boolean).length} vars ${vars.length}` + (swayFn ? ` sway: changes ${swc.length / 2} + ${swd.length} direct (max ${Math.max(...swdo.slice(1).map((v, k) => v - swdo[k]))} + ${Math.max(...swo.slice(1).map((v, k) => v - swo[k]))}/key)` : ''));
 }
 
 /* ================= the HUD on the fix layer ================= */
