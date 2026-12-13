@@ -1472,7 +1472,8 @@ void game_vblank(void) {
     else if (screen_kind != SK_PLAY) ax = ay = bx = by = 0;
     if (screen_kind == SK_PLAY) { u8 i; ay += go_shy; by += go_shy; if (!BV.go_ls) { bx += par_bx; by -= par_oy8 >> 3; } for (i = 0; i < par_nq; i++) par_write(par_q[i][0], par_q[i][1]); par_nq = 0; vdp_reg(15, 2); sway_vblank(); }
     vdp_reg(12, screen_kind == SK_PLAY && sh_want ? 0x89 : 0x81);   /* H40, shadow/highlight (bg_dim) */
-    if (screen_kind == SK_PLAY && BV.go_ls) {   /* GAME OVER's front bank of clouds: line scroll, its lines (where plane B's vertical scroll puts them) each their own */
+    if (screen_kind == SK_SEL) { extern void ms_vblank(void); vdp_reg(11, 3); vdp_vsram_addr(0); VDP_DATA = 0; VDP_DATA = 0; ms_vblank(); }   /* the mode select: line scroll (its table is select.c's) */
+    else if (screen_kind == SK_PLAY && BV.go_ls) {   /* GAME OVER's front bank of clouds: line scroll, its lines (where plane B's vertical scroll puts them) each their own */
       const s16 *hs = (const s16 *)(big_ram + 8100); s16 s0 = BT_GO_FY + by, k0 = 0, k1 = 62, y;
       vdp_reg(11, 3);
       /* (the table's other lines were zeroed ahead, draw_continue u 160..166) */
@@ -1480,8 +1481,8 @@ void game_vblank(void) {
       vdp_reg(15, 4); vdp_vram_addr(VR_HSCROLL + 2 + ((s0 + k0) << 2)); for (y = k0; y < k1; y++) VDP_DATA = hs[y];
       vdp_reg(15, 2);
     } else vdp_reg(11, 0);
-    vdp_vram_addr(VR_HSCROLL); VDP_DATA = ax; VDP_DATA = bx;
-    vdp_vsram_addr(0); VDP_DATA = -ay; VDP_DATA = -by;
+    if (screen_kind != SK_SEL) { vdp_vram_addr(VR_HSCROLL); VDP_DATA = ax; VDP_DATA = bx;
+      vdp_vsram_addr(0); VDP_DATA = -ay; VDP_DATA = -by; }
     { extern u8 st_disp_on; if (st_disp_on) { st_disp_on = 0; vdp_display(1); } }
   }
 }

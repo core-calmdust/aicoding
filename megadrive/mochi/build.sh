@@ -33,8 +33,9 @@ if [ -n "$JATEST" ]; then CFLAGS="$CFLAGS -DJATEST=$JATEST"; fi   # 1 = Japanese
 if [ -n "$SONGTEST" ]; then CFLAGS="$CFLAGS -DSONGTEST=$SONGTEST"; fi
 if [ -n "$TEST" ]; then node tools/testplan.js "$TEST" > build/testplan.h; CFLAGS="$CFLAGS -DTESTPLAN=\"testplan.h\" -Ibuild"; fi
 OBJS=""
-for s in src/crt0.s src/lib68k.s src/spr68k.s; do o=build/$(basename $s .s).o; $CC -m68000 $ASFLAGS -c $s -o $o; OBJS="$OBJS $o"; done
+for s in src/crt0.s src/lib68k.s src/spr68k.s src/sel68k.s; do o=build/$(basename $s .s).o; $CC -m68000 $ASFLAGS -c $s -o $o; OBJS="$OBJS $o"; done
 for c in src/*.c data/*.c; do [ -f "$c" ] || continue; o=build/$(basename $c .c).o; $CC $CFLAGS -c $c -o $o; OBJS="$OBJS $o"; done
 $CC -m68000 -nostdlib -T src/link.ld -o build/rom.elf $OBJS -Wl,-Map=build/rom.map -Wl,--build-id=none -Wl,-z,noexecstack
 m68k-linux-gnu-objcopy -O binary build/rom.elf ${OUT:-pettantan.bin}
 node tools/fixrom.js ${OUT:-pettantan.bin}
+node -e "const m=require('fs').readFileSync('build/rom.map','utf8').match(/^\.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)/m); console.log('free in front of the drum bank (0x1F8000): ' + ((0x1F8000 - parseInt(m[1], 16) - parseInt(m[2], 16)) / 1024).toFixed(1) + ' KB')"
