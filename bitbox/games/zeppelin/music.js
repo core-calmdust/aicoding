@@ -85,9 +85,10 @@ ins('sgust', { vol: [4, 7, 10, 12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], ar
 /* ---------------- chord-chart helpers ---------------- */
 const PC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 function chord(s) {
-  const m = /^([A-G](?:#|b)?)(.*)$/.exec(s); if (!m) throw new Error('chord ' + s);
+  // "Eb/G": the chord over another bass note (bpc); the pads and arpeggios still build on the root
+  const m = /^([A-G](?:#|b)?)([^\/]*)(?:\/([A-G](?:#|b)?))?$/.exec(s); if (!m) throw new Error('chord ' + s);
   const q = m[2] === '' ? 'M' : m[2]; const iv = ARPS[q]; if (!iv) throw new Error('chord quality ' + s);
-  return { pc: PC[m[1]], q, iv };
+  return { pc: PC[m[1]], q, iv, bpc: m[3] ? PC[m[3]] : PC[m[1]], slash: !!m[3] };
 }
 // "D Bm Em7|A" -> per bar a list of chords (a bar may hold 1, 2 or 4)
 const bars = s => s.trim().split(/\s+/).map(b => b.split('|').map(chord));
@@ -255,7 +256,8 @@ function bassline(chart, pats, base) {
       const c = pat[i]; let m = 1; while (i + m < 16 && pat[i + m] === '-') m++;
       if (c === '.') { let r = 1; while (i + r < 16 && pat[i + r] === '.') r++; out += ` r${lenTok(r)}`; i += r; continue; }
       const s = bar * 16 + i, ch = TL[s]; let j = s; while (j < TL.length && TL[j] === ch) j++; const nx = TL[Math.min(TL.length - 1, j)] || ch;
-      const r = rootIn(ch, base), nr = rootIn(nx, base), f = ch.iv[2], t = ch.iv[1];
+      const bIn = c2 => base + ((c2.bpc - base % 12 + 24) % 12);
+      const r = bIn(ch), nr = bIn(nx), f = ch.slash ? (ch.pc - ch.bpc + 12) % 12 : ch.iv[2], t = ch.iv[1];   // over a slash bass, '5' is the chord's root above it
       const p = { 1: r, 3: r + t, 5: r + f, 8: r + 12, o: r + 12, f: r + f - 12, a: nr - 1, b: nr + 2, 7: r + (ch.iv[3] != null ? ch.iv[3] : 10) }[c];
       if (p == null) throw new Error('bass char ' + c);
       out += ` =${p} ${lenTok(m)}`; i += m;
@@ -409,6 +411,8 @@ function tickTok(n) {  // a run of n ticks as tied lengths: whole notes, halves 
 /* --- the lead, note by note --- mini language: o5, v13, @inst, r8, notes a-g [+ -] len [.]; marks before a note:
    ` = a short grace a semitone below (`` a whole step), / = portamento from the note before, * = accent.
    '|' marks bars and is checked: every bar must add up to a whole note. The whole tune sounds an octave below what is written.
+   ^len ties the note before on (also over a bar line: the anticipations and held notes that make a tune breathe).
+   o.up: sound as written (the counter-melody); o.short / o.long: the voices for sixteenths and for longer notes.
    o.x2: every length doubled (a tune written for 150 bpm breathing at half speed over 180 bpm drums) */
 const NPC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 function fbLead(src, o) {
@@ -424,6 +428,7 @@ function fbLead(src, o) {
       let m;
       if ((m = /^([*`\/]+)(o\d)$/.exec(t))) { carry = m[1]; t = m[2]; }
       if (t === 'L') { out += ' L'; continue; }
+      if ((m = /^\^(\d+)(\.*)$/.exec(t))) { let n = 32 / +m[1], a = n; for (let k = 0; k < m[2].length; k++) { a /= 2; n += a; } out += tickTok(tk(n)).map(L => ' ^' + L).join(''); pos += n; continue; }
       if ((m = /^o(\d)$/.exec(t))) { oct = +m[1]; continue; }
       if ((m = /^v(\d+)$/.exec(t))) { base = +m[1]; continue; }
       if ((m = /^@(\w+)$/.exec(t))) { force = m[1] === 'auto' ? '' : m[1]; continue; }
@@ -431,9 +436,9 @@ function fbLead(src, o) {
       m = /^([*`\/]*)([a-g])([+\-]?)(\d+)(\.*)$/.exec(t); if (!m) throw new Error('fbLead: ' + t);
       let n = 32 / +m[4], a = n; for (let k = 0; k < m[5].length; k++) { a /= 2; n += a; }
       if (n !== Math.floor(n)) throw new Error('fbLead length ' + t);
-      const p = (oct + 1) * 12 + NPC[m[2]] + (m[3] === '+' ? 1 : m[3] === '-' ? -1 : 0) - 12;
+      const p = (oct + 1) * 12 + NPC[m[2]] + (m[3] === '+' ? 1 : m[3] === '-' ? -1 : 0) - (o.up ? 0 : 12);
       const marks = carry + m[1], at = pos % 32; carry = '';
-      const inst = force || (n * k2 <= 2 ? 'fbS' : 'fbL');
+      const inst = force || (n * k2 <= 2 ? o.short || 'fbS' : o.long || 'fbL');
       if (inst !== cur) { out += ' @' + inst; cur = inst; }
       let v = base + (at % 8 === 0 ? 1 : 0) - (at % 4 === 2 && n <= 2 ? 2 : at % 2 ? 2 : 0) + (marks.includes('*') ? 1 : 0);
       v = Math.max(1, Math.min(15, v));
@@ -557,71 +562,34 @@ const DR = {
 const drums8 = (kind, over, n) => Array.from({ length: n || 8 }, (_, i) => (over && over[i]) || DR[kind](i % 8)).join('');
 const X2 = chart => chart.trim().split(/\s+/).map(b => { const c = b.split('|'); return c.length === 2 ? c.join(' ') : b + ' ' + b; }).join(' ');
 
-/* --- the counter-melody: a second tune in the middle (G3–C5), under the lead, that moves where the lead rests or holds and
-   holds where the lead is busy. Every half bar: if the lead starts three or more notes there, a long guide tone (third or
-   seventh, the nearest to where the line is); otherwise a figure of eighths that walks the chord toward the next chord's
-   guide tone and leans into it from a half step below. Strong beats are always chord tones. o.lo / o.hi: the range;
-   o.v: the volume; o.motion 0..1: how often a quiet half bar gets a figure rather than a held note. --- */
-function counter(chart, mask, off, o) {
-  const TL = timeline(chart), n = TL.length, lo = o.lo || 55, hi = o.hi || 72, v = o.v || 11, LP = o.leadP || [];
-  const tonesOf = (ch, which) => { const r = ch.pc, out = []; for (const iv of which.map(w => ch.iv[w]).filter(x => x != null)) for (let p = lo; p <= hi; p++) if (((p - r - iv) % 12 + 12) % 12 === 0) out.push(p); return out; };
-  const byNear = (arr, x) => [...arr].sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
-  // never a half step (or major seventh) against the lead while both sound
-  const clear = (p, st, len) => { for (let k = 0; k < len; k++) { const q = LP[off + st + k]; if (q != null) { const iv = ((q - p) % 12 + 12) % 12; if (iv === 1 || iv === 11) return false; } } return true; };
-  const pick = (cands, st, len) => cands.find(p => clear(p, st, len));
-  let prev = Math.round((lo + hi) / 2), out = '', inst = '';
-  const put = (ins, p, len, vv) => { if (ins !== inst) { out += ' @' + ins; inst = ins; } out += ` v${Math.max(1, Math.min(15, vv))} =${p} ${lenTok(len)}`; prev = p; };
-  const rest = len => { out += ' r' + lenTok(len).replace(/ \^/g, ' r').replace(/\^/g, ''); };
-  for (let s0 = 0; s0 < n; s0 += 8) {
-    const ch = TL[s0], nx = TL[Math.min(n - 1, s0 + 8)], bar = Math.floor(s0 / 16), half = (s0 % 16) / 8;
-    let busy = 0; for (let k = 0; k < 8; k++) if (mask[off + s0 + k] === 2) busy++;
-    const guides = tonesOf(ch, [1, 3]).length ? tonesOf(ch, [1, 3]) : tonesOf(ch, [1, 2]), all = tonesOf(ch, [0, 1, 2, 3]);
-    const vb = v + arc8[bar % 8] - 1;
-    const move = busy < 3 && (o.motion == null || ((bar * 2 + half) * 0.618) % 1 < o.motion);
-    if (!move) { const g = pick(byNear(guides, prev).concat(byNear(all, prev)), s0, 8); if (g == null) rest(8); else put('ctr', g, 8, vb); continue; }
-    // the figure: a chord tone, two more stepping toward the goal, then the lean into it
-    const g = pick(byNear(guides, prev).concat(byNear(all, prev)), s0, 2) ?? byNear(all, prev)[0];
-    const goals = tonesOf(nx, [1, 3]).length ? tonesOf(nx, [1, 3]) : tonesOf(nx, [0, 1]);
-    const goal = byNear(goals, g + (g > (lo + hi) / 2 ? -3 : 3))[0], dir = goal >= g ? 1 : -1, ct = all.sort((a, b) => a - b);
-    const path = [g]; for (let k = 0; k < 2; k++) { const last = path[path.length - 1], nxp = dir > 0 ? ct.find(p => p > last) : [...ct].reverse().find(p => p < last); path.push(nxp == null ? last : nxp); }
-    const shape = (bar + half) % 3;   // three rhythms so the figures do not tick like a clock
-    const lens = shape === 0 ? [2, 2, 2, 2] : shape === 1 ? [3, 1, 2, 2] : [4, 2, 2], notes = shape === 2 ? [path[0], path[2]] : [path[0], path[1], path[2]];
-    const leanSt = s0 + 6, lean0 = nx === ch ? path[2] : goal + (dir > 0 ? -1 : 1);
-    const lean = clear(lean0, leanSt, 2) ? lean0 : pick(byNear(ct, lean0), leanSt, 2);
-    let st = 0;
-    notes.forEach((p, i) => { const L = lens[i], q = clear(p, s0 + st, L) ? p : pick(byNear(ct, p), s0 + st, L); if (q == null) rest(L); else put(i === 0 || L >= 2 && i !== 1 ? 'ctr' : 'ctrS', q, L, vb + (i === 0 ? 1 : 0)); st += L; });
-    if (lean == null) rest(2); else put('ctr', lean, 2, vb);
-  }
-  return out;
-}
-
 /* --- one song: o.secs = [{ chart, pad, padI, padV, chop, chopV, chopI, bass, bassI, bassV, tri, drums }] in order;
-   o.keys = [[fromBar, toBar, semitones]]: a stretch played in another key (compileSong shifts every pitched part) --- */
+   o.keys = [[fromBar, toBar, semitones]]: a stretch played in another key (compileSong shifts every pitched part);
+   o.counter: the counter-melody of the whole song on the VRC6's second pulse, written by hand in the lead's language and
+   sounding as written (G3–E5, under the lead). (2026-12-13: the counter-melody used to be worked out by rule — guide
+   tones on the strong beats, a lean from a half step below into every chord; こあ「人間的な感じだと自然じゃないメロとか
+   コード感がある」「ガチガチにルールに縛られずに」— so it is composed now, like the tune.) --- */
 function fbSong(o) {
   const t16 = T16;
   const out = { t16, P1: fbLead(o.lead, { x2: o.x2 }), P2: '', V2: '', S: '', T: '@tbass q8', V1: '', drums: '' };
-  const total = o.secs.reduce((a, s) => a + s.chart.trim().split(/\s+/).length, 0) * 16;
-  const mask = leadMask(out.P1.replace(/\bL\b/g, ''), t16, total); let off = 0;
-  const leadP = []; for (const e of Chip_.compileLine(out.P1.replace(/\bL\b/g, ''), { t16, macros: {}, instIdx: () => 0 }).ev) for (let k = Math.round(e.t / t16); k < Math.round((e.t + e.d) / t16) && k < total; k++) leadP[k] = e.p;
   for (const s of o.secs) {
     const n = s.chart.trim().split(/\s+/).length, raw = s.raw || {};
     out.P2 += raw.P2 || (s.arp ? accomp(s.chart, s.arp, { base: s.arpBase || 50, vol: s.arpV || 8, inst: s.arpI || 'acc' }) : accomp(s.chart, s.pad || [REST], { base: 52, vol: s.padV || 6, faBase: s.faBase || 55, faPre: s.padI || 'pm', faQ: s.faQ }));
-    out.V2 += raw.V2 || (s.ctr ? counter(s.chart, mask, off, Object.assign({ v: s.ctrV || 11, leadP }, s.ctr === true ? {} : s.ctr)) : accomp(s.chart, s.chop || [REST], { base: s.chopBase || 62, vol: s.chopV || 6, inst: s.chopI || 'chop' }));
+    out.V2 += raw.V2 || accomp(s.chart, s.chop || [REST], { base: s.chopBase || 62, vol: s.chopV || 6, inst: s.chopI || 'chop' });
     out.S += raw.S || (' @' + (s.bassI || 'sawP') + ' v' + (s.bassV || 15) + ' ' + bassline(s.chart, s.bass || [REST], s.bassBase || o.bassBase || 43));
     out.T += raw.T || (' ' + bassline(s.chart, s.tri || [REST], o.triBase || 31));
-    off += n * 16;
     if (s.drums.split('|').filter(x => x.trim()).length !== n) throw new Error('fbSong: drums are not ' + n + ' bars');
     out.drums += s.drums;
   }
   out.drums = out.drums.replace(/\|\s*$/, '');
+  if (o.counter) out.V2 = fbLead(o.counter, { x2: o.x2, up: 1, short: 'ctrS', long: 'ctr' });
   if (o.keys) out.keys = o.keys;
   out.echo = [['V1', 'P1', 3 * t16 * (o.x2 ? 2 : 1), o.echoDrop || 5, 0, 'vecho']];
   return out;
 }
 // the section shapes most songs share (each song changes what it needs)
-const VERSE = { ctr: { motion: 0.75 }, ctrV: 10, pad: ['F---F---F---F---'], padI: 'pw', padV: 4, chop: ['....3.......5...', '......4.....3...', '....3.......5.4.', '..........2.3...'], chopV: 4, bass: ['1-------1---5---', '1-------1-----a-'], bassI: 'sawH', bassV: 10, tri: ['1-------1-------'] };
-const DROP = { ctr: { motion: 0.85 }, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 7, chop: ['5.5.5...3.4.5...', '4.4.3...2.3.5.4.', '5.5.4...3.2.3...', '4.3.2.3.4.5.4.3.'], chopV: 6, bass: ['1---1---1---1-a-', '1---1---1-8-1---'], tri: ['1-------1-------'] };
-const CLIMAX = { ctr: true, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F---F-F-F---F-F-'], padI: 'pw', padV: 7, chop: ['5.4.3.4.5...3.2.', '3.4.5.4.3...4.5.', '5.5.4.3.4.4.3.2.', '1.2.3.4.5.4.3.2.'], chopV: 6, bass: ['1---1---1-8-1-a-', '1-8-1---1---1-a-'], tri: ['1-------1-------'] };
+const VERSE = { pad: ['F---F---F---F---'], padI: 'pw', padV: 4, chop: ['....3.......5...', '......4.....3...', '....3.......5.4.', '..........2.3...'], chopV: 4, bass: ['1-------1---5---', '1-------1-----a-'], bassI: 'sawH', bassV: 10, tri: ['1-------1-------'] };
+const DROP = { pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 7, chop: ['5.5.5...3.4.5...', '4.4.3...2.3.5.4.', '5.5.4...3.2.3...', '4.3.2.3.4.5.4.3.'], chopV: 6, bass: ['1---1---1---1-a-', '1---1---1-8-1---'], tri: ['1-------1-------'] };
+const CLIMAX = { pad: ['F-F-F-F-F-F-F-F-', 'F---F-F-F---F-F-'], padI: 'pw', padV: 7, chop: ['5.4.3.4.5...3.2.', '3.4.5.4.3...4.5.', '5.5.4.3.4.4.3.2.', '1.2.3.4.5.4.3.2.'], chopV: 6, bass: ['1---1---1-8-1-a-', '1-8-1---1---1-a-'], tri: ['1-------1-------'] };
 const S_ = (base, more) => Object.assign({}, base, more);
 // (こあ 2026-12-12「曲を終止形っぽい感じでちゃんと終わった感が出てからボスを出して欲しい」) — every stage tune ends on its
 // dominant and then lands here: two bars on the tonic, the chord and bass struck with the kick, heavy snare and crash on
@@ -631,6 +599,19 @@ const CODA = (chord, o) => S_({ chart: chord + ' ' + chord, pad: ['F------------
 // (こあ 2026-12-12「ジャンルを統一すると同じような曲に聞こえる。雰囲気は統一しつつ曲ごとの個性を」) — one family, five
 // rooms: 1面 a galloping sortie at sundown, 2面 breakbeat in the storm, 3面 industrial big beat, 4面 liquid funk, 5面 future bass that saves its
 // biggest lift for last, the boss at 180 bpm, the final in the 1面 manner
+/* 2026-12-13 — the five stage tunes rewritten by ear rather than by rule (こあ「まだ人間的な感じだと自然じゃないメロとかコード感が
+   ある」「コード感をガチガチにルールに縛られずにより良い曲になるよう」). The tunes before this are kept in music-old.js
+   (bitbox/?g=zeppelin&mus=old plays them; games.js picks the file). The forms, tempos, drums and bars are the same, so
+   stages.js's bars still hold. What changed, in every stage:
+   - the tune: one short motif a song that comes back and grows, room to breathe (rests, held notes), notes that arrive an
+     eighth early and hang over the bar line, colour notes (sevenths, ninths) held where they sound good instead of a
+     chord tone on every strong beat; Aメロ low → Bメロ lifts → サビ the hook, each landing where it should
+   - the harmony: no harmonic-minor dominant with its leading tone at every phrase end (the 演歌 colour) — the minor songs
+     close through ♭VI–♭VII–i or a suspended fifth, with a real dominant only where a section must lift; bass notes that
+     walk (E♭/G, C/E); one borrowed colour inside the hook of each song in place of the mid-phrase key changes
+     (2面 the Dorian C/E, 3面 the Dorian A major, 4面 ♭VI–♭VII into the last A, 5面 ♭III–IV and ♭VI–♭VII)
+   - the counter-melody: composed (fbSong o.counter), answering in the tune's gaps and moving against it
+   - the bass no longer leans a chromatic half step into every chord in the minor songs */
 
 /* STAGE 1 — "Sunset Sortie" (C minor), 150 bpm (こあ 2026-12-12「1面の曲：ちょっと呑気すぎる感じなのでもっと激しく戦いへ向かう
    ような曲に」→「転調しようとしすぎててうんざりなのと、4536進行を無しにして。イントロはいい感じ」): the ALBATROSS going out
@@ -650,39 +631,46 @@ DR.chargeLite = i => {   // the verse: the same drive with the plain snare and e
   if (i % 8 === 7) return dgrid({ K: 'x.x...x.x.......', S: '....x...x.x.xxxx', x: '....x...........', h: 'x.x.x.x.........', R: '............x...' }, { ramp: 1 });
   return dgrid({ K: ['x.....x.x.x.....', 'x.x...x...x...x.', 'x.....x.x.x.....', 'x.x...x.x.x..x..'][i % 4], S: '....x.......x...', x: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', c: i % 8 === 0 ? 'x...............' : '' }, { hv: 1 });
 };
-const GALLOP = { bass: ['1-111-111-111-11', '1-111-111-111-5a'], bassI: 'sawG', bassV: 13, tri: ['1...1...1...1...'] };
+const GALLOP = { bass: ['1-111-111-111-11', '1-111-111-111-58'], bassI: 'sawG', bassV: 13, tri: ['1...1...1...1...'] };
 const STAB = { pad: ['F..F..F.F..F..F.', 'F..F..F.F..F.FFF'], padI: 'fs', faQ: '5', padV: 7 };
 // (こあ 2026-12-12「ひたすら高音域に持っていって、終止できずに次のフェイズに戻るメロディが多い」「Aメロ、Bメロ、サビを意識」)
-// the song as a song: Aメロ low and spoken, landing on the tonic; Bメロ in the middle, holding its last note on the dominant;
-// the サビ the high hook, every four bars a long note, landing on the tonic; then Bメロ and サビ again and the coda.
-const s1A = '*o6 g8 g16 g16 o7 c8 d8 e-4 d8 c8 | o7 d4. c8 o6 b-8 a-8 b-8 o7 d8 | o7 c4. o6 b-8 a-8 g8 a-8 o7 c8 | o7 c4 d8 o6 b8 g4 r4 |' +
-  '*o6 g8 g16 g16 o7 c8 d8 e-4 f8 g8 | o7 f4. e-8 d8 c8 d8 f8 | o7 e-4 c8 o6 a-8 b4 o7 d8 o6 b8 | o7 c2. r4 |';
-const s1Bm = 'o6 a-4 a-8 b-8 o7 c4 o6 b-8 a-8 | o7 c4. e-8 c4 o6 a-4 | o6 a-4 a-8 b-8 o7 c4 d8 c8 | o7 c4. o6 a-8 f2 |' +
-  'o6 b-4 b-8 o7 c8 d4 e-8 d8 | o7 f4. d8 o6 b-4 o7 d4 | o7 c4 c8 d8 c4 o6 g4 | o6 b2 o7 d4 r4 |';
-const s1S6 = '*o7 g4. f8 e-8 d8 e-8 g8 | o7 a-4. g8 e-4 c4 | o7 b-4. a-8 g8 f8 g8 b-8 | o7 f2 d4 r4 |' +
-  '*o7 e-4. f8 e-8 c8 e-8 a-8 | o7 a-4. g8 f4 c4 |';
-const ST1_A = 'Cm Bb Ab Gsus4|G Cm Bb Ab|G Cm', ST1_B = 'Ab Ab Fm Fm Bb Bb Gsus4 G', ST1_S = 'Cm Ab Eb Bb Ab Fm Gsus4|G Cm';
-const ST1_BM = { chart: ST1_B, ctr: { motion: 0.7 }, ctrV: 11, arp: ['0123454321012345', '5432101234543210', '0123432101234543', '5432123454321012'], arpV: 7, arpBase: 50,
-  bass: ['1111111111111111', '1111111111111a1a'], drums: drums8('chargeLite', [null, null, null, null, DR.charge(0), DR.charge(1), DR.charge(2)]) };
+// the song as a song. Its cell is the rising G–C–D–E♭ of the call to arms.
+// Aメロ (i · i · ♭VI · ♭VII): low; the call and a short answer, the same a step up, then down from the fifth to the tonic.
+// Bメロ (♭VI · III/G · iv · V): long notes over a bass that walks down, each phrase reaching a step higher (G, B♭, C), held on
+//   the dominant; the call again as the pick-up.
+// サビ (♭VI · ♭VII · i · III/G, then ♭VI · ♭VII · i): the hook — each goal note arrives an eighth early and hangs over the bar
+//   (E♭…F…G), the last time down from the flat sixth to the tonic. The last サビ closes V → i into the coda.
+const s1A = 'r8 o5 g8 o6 c8 d8 e-4 d8 c8 | ^4 r8 o5 g8 b-8 o6 c8 ^4 | r8 o5 a-8 o6 c8 e-8 f4 e-8 d8 | ^4 r8 o5 b-8 o6 d8 f8 ^4 |' +
+  'o6 g4. e-4 d8 c8 d8 | e-4. c8 ^4 r4 | o6 f8 e-8 d8 c8 ^8 d8 e-8 d8 | o6 c2. r4 |';
+const s1Bm = 'o6 g2 ^8 f8 e-8 d8 | e-4. c8 ^2 | g2 ^8 f8 e-8 f8 | g4. b-8 ^2 | o7 c2 ^8 o6 b-8 a-8 g8 | a-4. f8 ^4 g8 a-8 | g1 | ^4 r4 r8 g8 o7 c8 d8 |';
+const s1S6 = '*o7 e-4. c8 ^4 e-8 f8 | ^4. d8 ^4 f8 g8 | ^2 ^8 f8 e-8 d8 | e-4. o6 b-8 ^4 r4 | *o7 e-4. c8 ^4 e-8 f8 | ^4. d8 ^4 f8 g8 |';
+const c1A = 'o4 c2 e-4 g4 | d2 e-4 f4 | e-2 a-2 | f2 b-4 a-4 | g2. f4 | e-2 g4 b-4 | a-2 f2 | g2 e-4 r4 |';
+const c1B = 'o4 c2 e-4 f4 | g2 a-4 e-4 | e-2 g4 b-4 | o5 c4 o4 b-4 g4 e-4 | f2 a-4 o5 c4 | c2 o4 a-4 f4 | d4 g4 o5 c4 d4 | o4 b2 r2 |';
+const c1S6 = 'o4 a-2 o5 c4 e-4 | d2 o4 b-4 o5 d4 | e-2 d4 c4 | o4 b-2 o5 e-4 d4 | c2 e-2 | d2 o4 b-2 |';
+const ST1_A = 'Cm Cm Ab Bb Cm Cm Ab|Bb Cm', ST1_B = 'Abmaj7 Abmaj7 Eb/G Eb/G Fm7 Fm7 Gsus4 G', ST1_S = 'Ab Bb Cm Eb/G Ab Bb Cm Cm';
+const ST1_BM = { chart: ST1_B, arp: ['0123454321012345', '5432101234543210', '0123432101234543', '5432123454321012'], arpV: 7, arpBase: 50,
+  bass: ['1111111111111111', '1111111111118181'], drums: drums8('chargeLite', [null, null, null, null, DR.charge(0), DR.charge(1), DR.charge(2)]) };
 const st1 = fbSong({
   secs: [
     { chart: 'Cm Cm Ab Bb', pad: ['F.....F.F.......', 'F.....F.F.......', 'F..F..F.F..F..F.', 'F..F..F.F..F.FFF'], padI: 'fs', faQ: '5', padV: 8,
-      bass: ['1.....1.1.......', '1.....1.1.......', '1-111-111-111-11', '1-111-111-111-5a'], bassI: 'sawG', bassV: 13, tri: ['1.....1.1.......', '1.....1.1.......', '1...1...1...1...', '1...1...1...1-1-'],
+      bass: ['1.....1.1.......', '1.....1.1.......', '1-111-111-111-11', '1-111-111-111-58'], bassI: 'sawG', bassV: 13, tri: ['1.....1.1.......', '1.....1.1.......', '1...1...1...1...', '1...1...1...1-1-'],
       drums: dgrid({ K: 'x.....x.x.......', B: 'x.....x.x.......', c: 'x.....x.x.......' }) + dgrid({ K: 'x.....x.x.......', B: 'x.....x.x.......', c: 'x.......x.......', R: '............x...' }) + DR.chargeLite(1) + DR.roll16() },
-    S_(GALLOP, S_(STAB, { chart: ST1_A, ctr: { motion: 0.8 }, ctrV: 11, drums: drums8('chargeLite') })),
+    S_(GALLOP, S_(STAB, { chart: ST1_A, drums: drums8('chargeLite') })),
     S_(GALLOP, ST1_BM),
-    S_(GALLOP, { chart: ST1_S, ctr: true, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 8, bassV: 14, drums: drums8('charge') }),
+    S_(GALLOP, { chart: ST1_S, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 8, bassV: 14, drums: drums8('charge') }),
     S_(GALLOP, ST1_BM),
-    S_(GALLOP, { chart: 'Cm Ab Eb Bb Ab Fm Gsus4 G', ctr: true, ctrV: 12, pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padI: 'pw', padV: 9, bassV: 14,
+    S_(GALLOP, { chart: 'Ab Bb Cm Eb/G Ab Bb Gsus4 G', pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padI: 'pw', padV: 9, bassV: 14,
       drums: DR.charge(0) + DR.charge(1) + DR.charge(2) + DR.charge(3) + dgrid({ K: 'x.....x.x.....x.', B: 'x.....x.x.....x.', c: 'x...............' }) + dgrid({ K: 'x.....x.x.....x.', B: 'x.....x.x.....x.' }) + DR.roll8() + DR.roll16() }),
     CODA('Cm', { bassV: 14 }),
   ],
-  lead: 'r1 | r1 | r1 | v12 r2 o6 g8 b-8 o7 c8 d8 | L ' +
+  lead: 'r1 | r1 | r1 | v12 r2 o6 d8 f8 g4 | L ' +
     'v13 ' + s1A +                                                         // Aメロ
     'v13 ' + s1Bm +                                                        // Bメロ
-    'v14 ' + s1S6 + 'o7 c4 d8 e-8 d4 o6 b4 | o7 c2. r4 |' +                // サビ
+    'v14 ' + s1S6 + 'o7 a-4 g4 ^8 f8 e-8 d8 | o7 c2. r4 |' +               // サビ
     'v13 ' + s1Bm +                                                        // Bメロ
-    'v15 ' + s1S6 + 'o7 c4 d8 e-8 d4 c4 | o7 d4. f8 d4 o6 b4 | o7 c1. r2',  // サビ, into the coda
+    'v15 ' + s1S6 + '^2 ^8 f8 e-8 f8 | o7 d2. o6 g8 b8 | o7 c1. r2',        // サビ, V → i into the coda
+  counter: 'r1 | r1 | r1 | r1 | v11 ' + c1A + c1B + 'v12 ' + c1S6 + 'o5 e-2 o4 b-2 | o5 c4 o4 g4 o5 e-4 r4 |' +
+    'v11 ' + c1B + 'v12 ' + c1S6 + 'o5 d2 c2 | o4 b2 o5 d2 | e-1 | ^2 r2',
 });
 
 // shared by the boss songs: a sequencer line: bars of 16 steps (semitones over the root, null = rest), each bar moved by tr[i]; accents on the beat
@@ -728,39 +716,47 @@ DR.breaks = i => {
 };
 // the rain: a written-out arpeggio falling from high, never the same way twice in a row
 const RAIN = ['5432543254325431', '5342534253425310', '5432543254315432', '5342534254321012'];
-const STORM_B = { ctr: true, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 7, bass: ['1-.1..8.1-.1.5a.', '1-.1..8.1-.1.8-a'], bassI: 'sawG', bassV: 13, tri: ['1-.1....1-.1....'] };
-// (こあ「Aメロ、Bメロ、サビを意識」「終止できずに次のフェイズに戻るメロディを直して」) — no turns into other keys any more:
-// Aメロ over the rain, landing on G; Bメロ climbing a step a bar under the same short figure and holding on D; the サビ on
-// ♭VI–♭VII–i, a long note every two bars, landing on G; Bメロ and サビ again, the last one into the coda
-const s2A = 'r8 o6 d8 f8 g8 b-4 a8 g8 | o6 g4. f8 e-8 f8 g8 b-8 | o6 g4 e-8 g8 b-4 a8 g8 | o6 g4 a8 f+8 d4 r4 |' +
-  'r8 o6 d8 f8 g8 b-4 o7 c8 d8 | o7 e-4. d8 c8 o6 b-8 g8 b-8 | o7 c4 o6 b-8 g8 a4 f+8 a8 | o6 g2. r4 |';
-const s2Bm = 'r8 o6 g16 g16 b-8 g8 r8 o7 c8 o6 b-8 g8 | r8 o6 a16 a16 o7 c8 o6 a8 r8 o7 d8 c8 o6 a8 | r8 o6 b-16 b-16 o7 d8 o6 b-8 r8 o7 e-8 d8 o6 b-8 | o7 c4. o6 a8 f4 r4 |' +
-  'r8 o6 g16 g16 b-8 g8 r8 o7 c8 o6 b-8 g8 | r8 o6 a16 a16 o7 c8 o6 a8 r8 o7 d8 f8 d8 | o7 e-4 d8 c8 o6 b-4 g4 | o6 a2 f+4 r4 |';
-const s2S6 = '*o7 g8. f16 g8 b-8 r16 g16 f8 e-8 g8 | o7 a8. g16 a8 o8 c8 r16 o7 a16 g8 f8 a8 | o7 b-4. a8 g4 d4 | o7 f4 d8 o6 b-8 g4 r4 |' +
-  '*o7 g8. f16 g8 b-8 r16 g16 f8 e-8 d8 | o7 c4. d8 c8 o6 a8 f8 a8 |';
-const ST2_BM = { chart: 'Cm7 Dm7 Ebmaj7 F Cm7 Dm7 Ebmaj7 D', ctr: { motion: 0.9 }, ctrV: 12, arp: ['5432543254325432', '0123454321012345', '5342534253425342', '0123450123454321'], arpV: 7, arpBase: 55,
-  bass: ['1-.1..8.1-.1.5a.', '1-.1..8.1-.1.8-a', '1-.1..8.1-.1.5-a', '1-.1-.8.1-.1-8-a'], bassI: 'sawG', bassV: 13, tri: ['1-.1....1-.1....'], drums: drums8('breaksLite', [null, null, null, null, DR.breaks(0), DR.breaks(1), DR.breaks(2)]) };
+const STORM_B = { pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 7, bass: ['1-.1..8.1-.1.58.', '1-.1..8.1-.1.8-5'], bassI: 'sawG', bassV: 13, tri: ['1-.1....1-.1....'] };
+// (こあ「Aメロ、Bメロ、サビを意識」「終止できずに次のフェイズに戻るメロディを直して」)
+// Aメロ (i · III · ♭VI · v, no leading tone): the tune leans 3+3+2 across the break — B♭ A G falling like the rain — and a
+//   plain rising answer (F G A) that hangs on the seventh of B♭; the second time from the high D, landing on G.
+// Bメロ (iv · v · ♭VI · ♭VII, a step a bar): a short stuttered figure that the counter-melody answers, climbing with the
+//   bass, held on D over the dominant.
+// サビ (♭VI · ♭VII · i · IV/E · ♭VI · ♭VII · i): long notes at last. In its fourth bar the bass slips G → E → E♭ and the tune
+//   holds an E natural over C major (the Dorian sixth: a break in the clouds) before the E♭ comes back; lands on G.
+const s2A = 'o6 b-8. a8. g8 ^4 d4 | r8 f8 g8 a8 ^2 | b-8. a8. g8 ^4 f4 | r8 f8 g8 a8 ^4 o7 c4 |' +
+  'o7 d8. c8. o6 b-8 ^4 g4 | r8 a8 b-8 o7 c8 ^4 o6 a4 | b-8. a8. g8 ^4 a4 | g2. r4 |';
+const s2B3 = 'o6 g16 g16 b-8 o7 c8 o6 b-8 ^4 r4 | a16 a16 o7 c8 d8 c8 ^4 r4 | o6 b-16 b-16 o7 d8 e-8 ';
+const s2Bm = s2B3 + 'd8 ^4 r4 | o7 f4. e-8 ^8 c8 o6 a4 |' + s2B3 + 'g8 ^4 f8 e-8 | d2. r4 |';
+const s2S6 = '*o7 d2 ^8 c8 o6 b-8 o7 c8 | o6 a4. f8 ^2 | o7 d2 ^8 c8 o6 b-8 o7 d8 | *e2 ^8 d8 c8 e8 | g2 ^8 f8 e-8 d8 | c4. o6 a8 ^4 b-8 o7 c8 |';
+const c2A = 'o4 d2 f4 g4 | a2 o5 d4 c4 | o4 g2 b-4 g4 | o5 c2 o4 a4 f4 | b-2 o5 d4 o4 b-4 | o5 d2 o4 a4 f4 | g2 a4 o5 c4 | o4 b-2. r4 |';
+const c2B = 'o4 g2 r8 e-8 g8 b-8 | a2 r8 f8 a8 o5 c8 | o4 b-2 r8 g8 b-8 o5 d8 | c2 o4 a4 f4 | o5 c2 r8 o4 b-8 g8 e-8 | o5 d2 r8 c8 o4 a8 f8 | g2 b-2 | g4 a4 f+2 |';
+const c2S6 = 'o4 b-2 g4 b-4 | o5 c2 o4 a4 o5 c4 | o4 b-2 o5 d4 o4 b-4 | g2 o5 c4 e4 | e-2 d4 o4 b-4 | o5 c2 o4 f2 |';
+const ST2_BM = { chart: 'Cm7 Dm7 Ebmaj7 F Cm7 Dm7 Ebmaj7 Dsus4|D', arp: ['5432543254325432', '0123454321012345', '5342534253425342', '0123450123454321'], arpV: 7, arpBase: 55,
+  bass: ['1-.1..8.1-.1.58.', '1-.1..8.1-.1.8-5', '1-.1..8.1-.1.5-8', '1-.1-.8.1-.1-8-5'], bassI: 'sawG', bassV: 13, tri: ['1-.1....1-.1....'], drums: drums8('breaksLite', [null, null, null, null, DR.breaks(0), DR.breaks(1), DR.breaks(2)]) };
 const st2 = fbSong({
   bassBase: 36,   // (こあ 12-12「ノコギリのベースがオクターブ高すぎて低域の迫力がない、どっしり」) roots C2–G2, not C3–F3
   secs: [
     { chart: 'Gm7 Gm7 Ebmaj7 F', arp: RAIN, arpV: 6, arpBase: 55, tri: [REST, REST, '1-.1....1-.1....', '1-.1....1-.1-1-.'],
-      bass: [REST, REST, '1-.1..8.1-.1.5a.', '1-.1..8.1-.1.8-a'], bassI: 'sawG', bassV: 12,
+      bass: [REST, REST, '1-.1..8.1-.1.58.', '1-.1..8.1-.1.8-5'], bassI: 'sawG', bassV: 12,
       drums: dgrid({ c: 'x...............', T: 'x...............', u: '..x.............' }) + dgrid({ h: 'x.x.x.x.x.x.x.x.' }, { hv: -3 }) +
         dgrid({ k: 'x.x.......xx....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' }) + dgrid({ k: 'x.x.......x.....', S: '....x...x.x.xxxx', h: 'x.x.x.x.........', R: '............x...' }, { ramp: 1 }) },
-    { chart: 'Gm7 Ebmaj7 Cm7 Dsus4|D Gm7 Ebmaj7 Cm7|D Gm7', ctr: { motion: 0.8 }, ctrV: 11, arp: RAIN, arpV: 6, arpBase: 55,
-      bass: ['1-------..1-8---', '1-------..1-8-a-'], bassI: 'sawH', bassV: 11, tri: ['1-------1-------'], drums: drums8('breaksLite') },
+    { chart: 'Gm7 Bbmaj7 Ebmaj7 Dm7 Gm7 Bbmaj7 Ebmaj7|F Gm7', arp: RAIN, arpV: 6, arpBase: 55,
+      bass: ['1-------..1-8---', '1-------..1-8-5-'], bassI: 'sawH', bassV: 11, tri: ['1-------1-------'], drums: drums8('breaksLite') },
     ST2_BM,
-    S_(STORM_B, { chart: 'Ebmaj7 F Gm7 Gm7 Ebmaj7 F Dsus4|D Gm7', drums: drums8('breaks', [DR.climax(0)]) }),
+    S_(STORM_B, { chart: 'Ebmaj7 F Gm7 C/E Ebmaj7 F Gm7 Gm7', drums: drums8('breaks', [DR.climax(0)]) }),
     ST2_BM,
-    S_(STORM_B, { chart: 'Ebmaj7 F Gm7 Gm7 Ebmaj7 F Dsus4 D', pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padV: 8, drums: drums8('breaks', [DR.climax(0), null, null, null, DR.climax(4)]) }),
+    S_(STORM_B, { chart: 'Ebmaj7 F Gm7 C/E Ebmaj7 F Dsus4 D', pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padV: 8, drums: drums8('breaks', [DR.climax(0), null, null, null, DR.climax(4)]) }),
     CODA('Gm'),
   ],
   lead: 'r1 | r1 | r1 | v12 o5 d16 f16 g16 a16 b-16 o6 c16 d16 f16 g4 r4 | L ' +
     'v13 ' + s2A +                                                          // Aメロ
     'v13 ' + s2Bm +                                                         // Bメロ
-    'v14 ' + s2S6 + 'o6 g4 a8 b-8 a4 f+4 | o6 g2. r4 |' +                    // サビ
+    'v14 ' + s2S6 + 'o7 d4. o6 b-8 ^8 a8 g8 a8 | g2. r4 |' +                 // サビ
     'v13 ' + s2Bm +                                                         // Bメロ
-    'v15 ' + s2S6 + 'o6 g4 a8 b-8 a4 g4 | o6 a4. o7 c8 o6 a4 f+4 | o6 g1. r2',  // サビ, into the coda
+    'v15 ' + s2S6 + 'o7 d2 ^8 c8 o6 a8 g8 | a1 | g1. r2',                    // サビ, into the coda
+  counter: 'r1 | r1 | r1 | r1 | v11 ' + c2A + 'v12 ' + c2B + c2S6 + 'o4 b-2 o5 d4 c4 | o4 b-2. r4 |' +
+    c2B + c2S6 + 'o4 g1 | f+1 | b-1 | ^2 r2',
 });
 
 /* STAGE 3 — "Red Canyon" (E minor), 129 bpm industrial big beat (こあ 2026-12-12「2、3面の曲がイメージと合わないので、一から
@@ -795,40 +791,48 @@ DR.foundry = i => {
 const RIFF = [[0, _, 0, 12, _, 0, 7, _, 0, _, 0, 12, _, 10, 7, 5], [0, _, 0, 12, _, 0, 7, _, 0, 12, 0, 7, _, 5, 7, 10]];
 const RIFFH = [[0, 0, 12, 0, _, 0, 7, 0, 0, 0, 12, 0, 10, 0, 7, 0], [0, 0, 12, 0, _, 0, 7, 0, 0, 12, 0, 12, 10, 7, 5, 7]];   // the drop: every sixteenth
 const ANVIL = { pad: ['F-..F-..F-..F-.F', 'F-..F-..F-.F..F-'], padI: 'fs', padV: 6 };
-// (こあ「Aメロ、Bメロ、サビを意識」「終止できずに次のフェイズに戻るメロディを直して」) — all in E minor now: the riff verse
-// (Aメロ) landing on E; the floor drops for the Bメロ, long notes in the middle held on B; the サビ on iv–V–i in the hammered
-// rhythm, landing on E; the Bメロ again over the riff, the サビ again into the coda
-const ST3_A = 'Em D Cmaj7 Bsus4|B Em D Cmaj7|B7 Em', ST3_B = 'Am7 Am7 Cmaj7 Cmaj7 Am7 D Bsus4 B', ST3_S = 'Am7 B7 Em7 Em7 Am7 B7 Cmaj7|B7 Em';
-const s3A = 'o6 e8. g16 r8 b8 a8 g8 e8 d8 | o6 f+4 r16 f+16 a8 o7 d8 c8 o6 a4 | o6 g8 e8 g8 b8 r8 g8 e8 g8 | o6 e4 f+8 d+8 b4 r4 |' +
-  'o6 e8. g16 r8 b8 a8 g8 b8 o7 d8 | o7 d4 r16 d16 c8 o6 a8 f+8 a8 o7 c8 | o6 b4 g8 e8 f+4 d+8 f+8 | o6 e2. r4 |';
-const s3Bm = 'o6 e2 a4 o7 c4 | o7 e2. c4 | o7 d2 c4 o6 b4 | o6 g2. e4 | o6 a2 o7 c4 e4 | o7 d2. o6 a4 | o6 b4 o7 e4 f+4 e4 | o7 d+2 o6 b4 r4 |';
-const s3S6 = '*o7 e8 e16 d16 e8 g8 r16 e16 d8 c8 o6 a8 | o6 b8 d+8 f+8 a8 r16 f+16 a8 b8 o7 d+8 | o7 e4. f+8 g4 e4 | o7 d4 o6 b8 g8 e4 r4 |' +
-  '*o7 e8 e16 d16 e8 a8 r16 g16 e8 c8 o6 a8 | o7 d+8 e8 f+8 a8 r16 f+16 d+8 o6 b8 o7 d+8 |';
+// (こあ「Aメロ、Bメロ、サビを意識」「終止できずに次のフェイズに戻るメロディを直して」)
+// E minor with the Dorian A major in it (i · III · ♭VII · IV) and no B7: hot rock colours rather than a Spanish cadence.
+// Aメロ (i · i · III · IV): a blues-scale riff tune with holes in it for the saw riff and the counter-melody, landing on E.
+// Bメロ (♭VI · iv · ♭VI · ♭VII · Vsus): the floor drops; long notes over the held chords (the seventh of C, the ninth of A
+//   minor), the kit and the riff building back under a held B.
+// サビ (i · III · ♭VII · IV, then i · III · ♭VI–♭VII · i): the hook is hammered like the anvil — two blows, a breath, a neighbour
+//   note and the blow again — and each bar strikes a new top note (E, D, F♯, E, G); lands on E.
+const ST3_A = 'Em Em G A Em Em G|A Em', ST3_B = 'Cmaj7 Cmaj7 Am7 Am7 Cmaj7 D Bsus4 Bsus4', ST3_S = 'Em G D A Em G C|D Em', ST3_SZ = 'Em G D A Em G C D';
+const s3A = 'o6 b8 b16 a16 g8 e8 ^4 r8 d8 | e8 g8 a8 b8 ^4 r4 | o7 d8 d16 o6 b16 a8 g8 ^4 r8 g8 | a8 b8 o7 c+8 e8 ^4 r4 |' +
+  'o6 b8 b16 a16 g8 e8 ^4 r8 d8 | e8 g8 a8 b8 o7 d4 o6 b4 | o7 d8 d16 o6 b16 a8 g8 a8 b8 a8 f+8 | e2. r4 |';
+const s3Bm = 'o6 b2. g4 | e2. g4 | a2. o7 c4 | o6 b2. r4 | o7 e2. d4 | ^2 ^8 c8 o6 b8 a8 | b1 | ^2 r2 |';
+const s3S6 = '*o7 e8 e8 r8 d8 e4 r8 o6 b8 | o7 d8 d8 r8 o6 b8 o7 d4 r4 | *f+8 f+8 r8 e8 f+4 r8 d8 | e8 e8 r8 c+8 e4 r4 | *g8 g8 r8 f+8 g4 r8 e8 | d8 d8 r8 e8 d4 o6 b4 |';
+const c3A = 'o4 e2 g8 a8 b4 | b2 a8 g8 e4 | d2 g8 a8 b4 | o5 c+2 o4 b8 a8 e4 | b2 g8 a8 b4 | g2 f+4 g4 | b2 o5 c+2 | o4 b2. r4 |';
+const c3B = 'o4 e4 g4 b4 o5 d4 | c4 o4 b4 g4 e4 | c4 e4 a4 o5 c4 | e4 d4 o4 b4 g4 | g2 o5 c2 | o4 a2 f+2 | e4 f+4 a4 f+4 | b2 r2 |';
+const c3S6 = 'o4 g2. e4 | b2. g4 | a2. f+4 | o5 c+2. o4 a4 | b2. g4 | b2 o5 d2 |';
 const st3 = fbSong({
   secs: [
     { chart: 'Em Em Em Em', pad: [REST, REST, 'F-..F-..F-..F-.F', 'F-..F-..F-.F.FFF'], padI: 'fs', padV: 6, tri: [REST, REST, '1.....1...1.....', '1.....1...1.....'],
       raw: { S: ' r1' + riffLine('Em Em Em', RIFF, 40, 'sawG', 12) },
       drums: dgrid({ x: 'x..x..x...x..x..', T: 'x.......x.......' }) + dgrid({ x: 'x..x..x...x..x..', T: 'x.......x.......', h: 'x.x.x.x.x.x.x.x.' }, { hv: -2 }) +
         dgrid({ K: 'x.....x...x.....', S: '....x.......x...', x: '..x...x...x...x.', h: 'x.x.x.x.x.x.x.x.' }) + dgrid({ K: 'x.....x...x.....', B: '....x...x.x.xxxx', R: '............x...' }, { ramp: 1 }) },
-    S_(ANVIL, { chart: ST3_A, ctr: { motion: 0.7 }, ctrV: 11, tri: ['1.....1...1.....'], raw: { S: riffLine(ST3_A, RIFF, 40, 'sawG', 13) }, drums: drums8('foundryLite') }),
-    { chart: ST3_B, ctr: { motion: 0.6 }, ctrV: 11, pad: ['F---------------'], padI: 'pm', padV: 6, tri: ['1---------------', '1---------------', '1---------------', '1---------------', '1.....1...1.....'],
-      raw: { S: ' r1 r1 r1 r1' + riffLine('Am7 D Bsus4 B', RIFF, 40, 'sawG', 12) },
+    S_(ANVIL, { chart: ST3_A, tri: ['1.....1...1.....'], raw: { S: riffLine(ST3_A, RIFF, 40, 'sawG', 13) }, drums: drums8('foundryLite') }),
+    { chart: ST3_B, pad: ['F---------------'], padI: 'pm', padV: 6, tri: ['1---------------', '1---------------', '1---------------', '1---------------', '1.....1...1.....'],
+      raw: { S: ' r1 r1 r1 r1' + riffLine('Cmaj7 D Bsus4 Bsus4', RIFF, 40, 'sawG', 12) },
       drums: dgrid({ x: 'x..x..x...x..x..', T: 'x.......x.......', c: 'x...............' }) + dgrid({ x: 'x..x..x...x..x..', h: 'x.x.x.x.x.x.x.x.' }, { hv: -3 }) + dgrid({ x: 'x..x..x...x..x..', T: 'x.......x.......', h: 'x.x.x.x.x.x.x.x.' }, { hv: -3 }) + dgrid({ x: 'x..x..x...x..x..', h: 'xgxgxgxgxgxgxgxg', Z: '........x.......' }) +
         dgrid({ K: 'x...x...x...x...', h: '..x...x...x...x.' }) + dgrid({ K: 'x...x...x...x...', h: '..x...x...x...x.', x: '....x.......x...' }) + DR.roll8() + DR.roll16() },
-    { chart: ST3_S, ctr: true, ctrV: 12, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 7, tri: ['1.....1...1.....'],
+    { chart: ST3_S, pad: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'], padI: 'pw', padV: 7, tri: ['1.....1...1.....'],
       raw: { S: riffLine(ST3_S, RIFFH, 40, 'sawG', 14) }, drums: drums8('foundry') },
-    S_(ANVIL, { chart: ST3_B, ctr: { motion: 0.7 }, ctrV: 11, tri: ['1.....1...1.....'], raw: { S: riffLine(ST3_B, RIFF, 40, 'sawG', 13) },
+    S_(ANVIL, { chart: ST3_B, tri: ['1.....1...1.....'], raw: { S: riffLine(ST3_B, RIFF, 40, 'sawG', 13) },
       drums: drums8('foundryLite', [null, null, null, null, DR.foundry(0), DR.foundry(1), DR.foundry(2)]) }),
-    { chart: 'Am7 B7 Em7 Em7 Am7 B7 Cmaj7 B7', ctr: true, ctrV: 12, pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padI: 'pw', padV: 8, tri: ['1.....1...1.....'],
-      raw: { S: riffLine('Am7 B7 Em7 Em7 Am7 B7 Cmaj7 B7', RIFFH, 40, 'sawG', 15) }, drums: drums8('foundry', [DR.climax(0), null, null, null, DR.climax(4)]) },
+    { chart: ST3_SZ, pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padI: 'pw', padV: 8, tri: ['1.....1...1.....'],
+      raw: { S: riffLine(ST3_SZ, RIFFH, 40, 'sawG', 15) }, drums: drums8('foundry', [DR.climax(0), null, null, null, DR.climax(4)]) },
     CODA('Em'),
   ],
   lead: 'r1 | r1 | r1 | r1 | L ' +
     'v13 ' + s3A +                                                           // Aメロ
     'v12 ' + s3Bm +                                                          // Bメロ
-    'v14 ' + s3S6 + 'o7 e4 g8 e8 d+4 f+8 d+8 | o7 e2. r4 |' +                  // サビ
+    'v14 ' + s3S6 + 'o7 e4 g4 f+4 d4 | e2. r4 |' +                            // サビ
     'v13 ' + s3Bm +                                                          // Bメロ
-    'v15 ' + s3S6 + 'o7 e4 g8 e8 c4 o6 b4 | o7 f+4. a8 f+4 d+4 | o7 e1. r2',   // サビ, into the coda
+    'v15 ' + s3S6 + 'o7 e8 e8 r8 g8 e4 r8 c8 | d8 d8 r8 f+8 d4 f+4 | e1. r2',  // サビ, ♭VI–♭VII–i into the coda
+  counter: 'r1 | r1 | r1 | r1 | v11 ' + c3A + 'v12 ' + c3B + c3S6 + 'o5 c2 o4 a2 | g2. r4 |' +
+    c3B + c3S6 + 'o5 c2. o4 g4 | a2 o5 d2 | o4 b1 | ^2 r2',
 });
 
 /* STAGE 4 — "Moonlit Armada" (A major / F-sharp minor), liquid funk (こあ「リキッドファンク」): a two-step break at 180 bpm
@@ -840,34 +844,40 @@ T16 = 5;
 // 波で（悪魔城伝説的な）」「中域に副旋律がしっかり」) — a written-out arpeggio in sixteenths that climbs and falls across two
 // octaves and turns a different way every bar, an eighth-note saw bass bouncing on octaves with a chromatic step into each
 // chord, and the counter-melody in the middle
-const LIQ = { ctr: true, ctrV: 12, arp: ['0123454321012345', '5432101234543210', '0123432101234543', '5432123454321012'], arpV: 7, arpBase: 50,
+const LIQ = { arp: ['0123454321012345', '5432101234543210', '0123432101234543', '5432123454321012'], arpV: 7, arpBase: 50,
   bass: ['1-8-1-8-5-8-1-8-', '1-8-1-8-5-1-8-a-'], bassI: 'sawG', bassV: 12, bassBase: 40, tri: ['1-------1-------', '1-------1-----a-'] };
-// (こあ「4536進行を無しに」「Aメロ、Bメロ、サビを意識」「終止できずに次のフェイズに戻るメロディを直して」) — A major
-// throughout, no D–E–C♯m–F♯m: Aメロ on I–vi–ii–V landing on A, Bメロ on IV and the minors, held on E, the サビ on vi–IV–I–V
-// landing on A, then the サビ again into the coda. (Lengths are written at half: each written bar is one chord, two bars.)
-const ST4_A = 'Amaj7 F#m7 Bm7 Esus4|E Amaj7 F#m7 Bm7|E Amaj7', ST4_B = 'Dmaj7 Dmaj7 Bm7 Bm7 C#m7 C#m7 Dmaj7 Esus4|E', ST4_S = 'F#m7 Dmaj7 Amaj7 E F#m7 Dmaj7 Bm7|E';
-const s4A = 'r8 o6 c+8 e8 f+8 `a4 f+8 e8 | o6 a4. f+8 e8 f+8 a8 o7 c+8 | o7 d4. c+8 o6 b8 a8 f+8 a8 | o6 a4 b8 a8 g+4 r4 |' +
-  'r8 o6 c+8 e8 a8 `o7 c+4 o6 b8 a8 | o6 a4. f+8 c+8 e8 f+8 a8 | o6 b4 a8 f+8 g+4 b8 g+8 | o6 a2. r4 |';
-const s4Bm = 'o6 f+4 a8 f+8 o7 c+4 o6 a4 | o6 a4. f+8 d4 r4 | o6 f+4 a8 f+8 b4 a4 | o6 b4. a8 f+4 r4 |' +
-  'o6 g+4 b8 g+8 o7 e4 c+4 | o7 c+4. o6 b8 g+4 e4 | o6 f+4 a8 o7 c+8 d4 c+4 | o6 b4 a8 b8 g+2 |';
-const s4S6 = '*o7 c+8 e8 r16 f+16 e8 c+4 o6 a8 o7 c+8 | o7 d4. c+8 o6 a4 f+4 | *o7 c+8 e8 r16 a16 g+8 e4 c+8 e8 | o7 e2 o6 b4 r4 |' +
-  '*o7 c+8 e8 r16 f+16 e8 c+4 e8 f+8 | o7 a4. f+8 d4 c+4 |';
+// (こあ「4536進行を無しに」「Aメロ、Bメロ、サビを意識」「終止できずに次のフェイズに戻るメロディを直して」) — A major, no D–E–C♯m–F♯m.
+// (Lengths are written at half: each written bar is one chord, two bars of the break.)
+// Aメロ (I · iii · IV · V): a soft pentatonic rise (E F♯ A) whose last note hangs over into the next chord — the seventh of A
+//   becoming the fifth of C♯ minor — and an easy fall back; the second time a third higher, landing on A.
+// Bメロ (vi · IV · ii–iii–IV · V): the same three-note step climbing from F♯, each time a little further, held on E.
+// サビ (vi · IV · I · V): the hook, a stuttered C♯–C♯–E that falls back through the pentatonic, answered by a held
+//   seventh; the last サビ goes home through ♭VI–♭VII (F and G major under E–C–A, D–B–G) to the final A.
+const ST4_A = 'Amaj7 C#m7 Dmaj7 E Amaj7 C#m7 Dmaj7|E Amaj7', ST4_B = 'F#m7 F#m7 Dmaj7 Dmaj7 Bm7 C#m7 Dmaj7 Esus4|E', ST4_S = 'F#m7 Dmaj7 Amaj7 E F#m7 Dmaj7';
+const s4A = 'r4 o6 e8 f+8 a4. g+8 | ^2 r8 e8 g+8 b8 | o7 c+4. o6 b8 ^8 a8 f+4 | g+2. r4 | r4 o6 e8 f+8 a4. o7 c+8 | ^2 r8 o6 b8 g+8 b8 | o7 c+4 o6 a4 b4. g+8 | a2. r4 |';
+const s4Bm = 'o6 f+4. a8 ^4 o7 c+4 | o6 b4. a8 ^2 | f+4. a8 ^4 o7 d4 | c+4. o6 a8 ^2 | b4. o7 d8 ^4 f+4 | e2 ^8 c+8 o6 b8 g+8 | a4 o7 c+4 f+4. e8 | ^2. r4 |';
+const s4S6 = '*o7 c+8 c+16 e16 ^8 c+8 o6 b8 a8 ^4 | f+8 a8 o7 c+4 ^4 r4 | *c+8 c+16 e16 ^8 c+8 o6 b8 o7 c+8 e4 | o6 b4. g+8 ^2 | *o7 e8 e16 f+16 ^8 e8 c+8 o6 b8 ^4 | a8 o7 c+8 f+4 ^4 e4 |';
+const c4A = 'o4 c+2 e2 | b2 g+4 e4 | f+2 a2 | e4 g+4 b4 o5 d4 | c+2 o4 b4 a4 | g+2 e4 g+4 | f+2 g+2 | e4 a4 o5 c+2 |';
+const c4B = 'o4 a2 o5 c+2 | r4 o4 e4 f+4 a4 | f+2 a2 | r4 f+4 a4 o5 c+4 | o4 d2 f+2 | e2 g+2 | f+4 a4 o5 c+2 | o4 a2 g+2 |';
+const c4S6 = 'o4 a2 o5 c+2 | o4 a2 b8 o5 c+8 d4 | o4 e2 a2 | e4 g+4 b2 | a2 o5 c+2 | o4 f+2 a2 |';
 const st4 = fbSong({
   x2: true,
   secs: [
     { chart: X2('Dmaj7 E'), arp: ['0123454321012345', '5432101234543210'], arpV: 5, arpBase: 50, tri: [REST, REST, REST, '1-------1-1-1-1-'],
       bass: [REST, REST, '1-8-1-8-1-8-1-8-', '1-8-1-8-1-8-a-8-'], bassI: 'sawG', bassV: 11, bassBase: 40,
       drums: drums8('none', null, 2) + dgrid({ h: 'x.x.x.x.x.x.x.x.' }, { hv: -2 }) + dgrid({ k: 'x.........x.....', S: '....x...x.x.xxxx', h: 'xgxgxgxg........', R: '............x...' }, { ramp: 1 }) },
-    S_(LIQ, { chart: X2(ST4_A), ctrV: 11, arpV: 6, drums: drums8('liquidHard', null, 16) }),
-    S_(LIQ, { chart: X2(ST4_B), ctrV: 11, arpV: 6, bass: ['1-8-1-8-5-8-1-8-', '1-8-1-8-5-1-8-a-', '1-1-8-1-5-8-1-8-', '1-8-5-8-1-8-1-a-'], bassV: 12, drums: drums8('liquidHard', null, 16) }),
-    S_(LIQ, { chart: X2(ST4_S + ' Amaj7'), arpV: 8, bass: ['1-8-1-8-5-8-1-8-', '1-8-1-8-5-1-8-a-', '1-1-8-1-5-8-1-8-', '1-8-5-8-1-8-1-a-'], bassV: 12, drums: drums8('liquidHard', null, 16) }),
-    S_(LIQ, { chart: X2(ST4_S.replace('Bm7|E', 'Bm7 Esus4|E')), arpV: 8, bass: ['1-8-1-8-5-8-1-8-', '1-8-1-8-5-1-8-a-', '1-1-8-1-5-8-1-8-', '1-8-5-8-1-8-1-a-'], bassV: 12, drums: drums8('liquidHard', [DR.climax(0)], 16) }),
+    S_(LIQ, { chart: X2(ST4_A), arpV: 6, drums: drums8('liquidHard', null, 16) }),
+    S_(LIQ, { chart: X2(ST4_B), arpV: 6, bass: ['1-8-1-8-5-8-1-8-', '1-8-1-8-5-1-8-a-', '1-1-8-1-5-8-1-8-', '1-8-5-8-1-8-1-a-'], bassV: 12, drums: drums8('liquidHard', null, 16) }),
+    S_(LIQ, { chart: X2(ST4_S + ' Bm7|E Amaj7'), arpV: 8, bass: ['1-8-1-8-5-8-1-8-', '1-8-1-8-5-1-8-a-', '1-1-8-1-5-8-1-8-', '1-8-5-8-1-8-1-a-'], bassV: 12, drums: drums8('liquidHard', null, 16) }),
+    S_(LIQ, { chart: X2(ST4_S + ' Fmaj7 G'), arpV: 8, bass: ['1-8-1-8-5-8-1-8-', '1-8-1-8-5-1-8-a-', '1-1-8-1-5-8-1-8-', '1-8-5-8-1-8-1-a-'], bassV: 12, drums: drums8('liquidHard', [DR.climax(0)], 16) }),
     CODA('A', { bassBase: 40 }),
   ],
   lead: 'v9 @fbL o6 f+4 a4 o7 c+4. e8 | o7 e2 o6 b4 r4 | @auto L v13 ' + s4A +   // Aメロ
     '@fbO v13 ' + s4Bm +                                                     // Bメロ
-    '@fbH v14 ' + s4S6 + 'o7 d4 c+8 o6 b8 o7 e4 o6 b4 | o6 a2. r4 |' +          // サビ
-    'v15 ' + s4S6 + 'o7 d4 c+8 o6 b8 a4 f+4 | o6 a4 b8 a8 g+4 b4 | o6 a2. r4',   // サビ, into the coda
+    '@fbH v14 ' + s4S6 + 'o7 d4 c+8 o6 b8 ^4 g+4 | a2. r4 |' +                 // サビ
+    'v15 ' + s4S6 + 'o7 e4. c8 ^4 o6 a4 | o7 d4. o6 b8 ^4 g4 | a2. r4',        // サビ, ♭VI–♭VII–I into the coda
+  counter: 'r1 | r1 | v11 ' + c4A + c4B + 'v12 ' + c4S6 + 'o4 f+2 g+2 | e4 a4 o5 c+2 |' +
+    c4S6 + 'o4 a2 o5 c2 | o4 b2 o5 d2 | c+2. r4',
 });
 
 /* STAGE 5 — "Stratosphere" (D major / B minor), 150 bpm future bass that saves its biggest lift for last
@@ -884,32 +894,45 @@ const st4 = fbSong({
    the lifted last drop that was a C two octaves up); the lifted drop's turn bar falls back to the 6th, a half step above the E it
    comes home to, instead of a diminished fourth (A♭ → E). */
 T16 = 6;
-const s5B = '*o7 d16 d16 c+16 o6 b16 a8 b8 r16 f+16 a8 b8 o7 d8 | o7 c+8 e8 c+8 o6 a8 r16 e16 a8 o7 c+8 e8 | o7 d16 d16 c+16 o6 b16 a8 f+8 r16 a16 b8 o7 d8 f+8 | o7 e4. f+8 d4 r4 |' +
-  '*o7 d16 d16 c+16 o6 b16 a8 b8 r16 o7 d16 f+8 e8 d8 | o7 c+8 e8 f+8 e8 r16 c+16 o6 b8 o7 c+8 e8 | o7 /f8 e8 c8 o6 a8 b8 o7 d8 e8 d8 | o7 e4. d8 c+2 |';
-const s5Body = 'v13 r16 o6 d16 f+8 a8 b8 r8 a8 f+8 d8 | o6 e4. c+8 e8 a8 g8 e8 | o6 f+4 a8 o7 c+8 `e4 c+8 o6 a8 | o6 b2 r8 a8 b8 o7 d8 |' +
-    'r16 o7 d16 c+8 o6 b8 a8 r8 b8 o7 d8 f+8 | o7 e4. c+8 o6 a8 b8 o7 c+8 d8 | o7 /d4 o6 b-8 f8 g8 o7 c8 d8 e8 | o7 f+4 e8 d8 c+2 |' +
-    'v14 ' + s5B +
-    'o6 b8 o7 d8 e8 g8 r8 f+8 e8 d8 | o7 c+4 e8 c+8 o6 `a4 b8 o7 c+8 | o7 d4. f+8 e8 d8 o6 b8 o7 d8 | o7 e2 c+8 d8 e8 f+8 |' +
-    'o7 g4 e8 d8 o6 b8 o7 d8 e8 g8 | o7 a4. f+8 e8 c+8 o6 a8 o7 c+8 | o7 /e-4 c8 o6 a-8 b-8 o7 d8 f8 d8 | o7 d4 o6 b8 o7 d8 e4 c+4 |' +
-    'v15 ' + s5B.replace(/\|\s*$/, '');
+// 2026-12-13: the tune rewritten (see the note above the stage tunes); the form, the IV–V–iii–vi of its verse and the lift
+// a minor third up for the last drop are as they were. The turns are borrowed chords now rather than key changes:
+// ♭III–IV–V closes the drop, ♭VI–♭VII–V the climax.
+// verse: a falling three-note cell (B A F♯ · E C♯ E · A F♯ E · D B D) with room after each for the counter-melody
+// drop: the hook — a stuttered D, a step up to a held F♯ (the seventh of G) that falls to E an eighth before the next
+//   chord; the same cell lands on D in its fourth bar; it closes E–D–C♯ over the suspended fifth
+// climax: long notes climbing with the bass (B, C♯, D, E), over the top to G, and out through B♭ and C to the held E — a
+//   half step under the F that the lifted drop starts on
+const s5V = 'o6 b4 a8 f+8 ^4 r8 d8 | e4 c+8 e8 ^4 r4 | a4 f+8 e8 ^4 r8 c+8 | d4 o5 b8 o6 d8 ^4 r8 f+8 |' +
+  'o6 b4 a8 f+8 ^4 r8 a8 | o7 c+4 o6 a8 o7 c+8 ^4 r8 o6 b8 | o7 d4 o6 b8 g8 ^8 f+8 e8 g8 | a2. r4 |';
+const s5B = '*o7 d8 d16 d16 ^8 e8 f+4. e8 | ^4 c+8 e8 ^4 o6 a4 | *o7 d8 d16 d16 ^8 f+8 e4. d8 | ^4 o6 b8 a8 ^4 r4 |' +
+  '*o7 d8 d16 d16 ^8 e8 f+4. e8 | ^4 c+8 e8 ^4 c+8 o6 a8 | o7 f4 e8 c8 d4. o6 b8 | o7 e4 d4 c+2 |';
+const s5C = 'o6 b2 ^8 a8 g8 b8 | o7 c+2 ^8 o6 b8 a8 o7 c+8 | d2 ^8 c+8 o6 b8 o7 d8 | e2 ^8 d8 c+8 o6 a8 |' +
+  '*o7 g4. f+8 ^4 e8 d8 | e4. c+8 ^4 o6 a8 o7 c+8 | f4. d8 e4. c8 | o6 a4 o7 d4 e2 |';
+const s5Body = 'v13 ' + s5V + 'v14 ' + s5B + s5C + 'v15 ' + s5B.replace(/\|\s*$/, '');
+const c5V = 'o4 b2 a8 b8 a4 | a2 g8 a8 o5 c+4 | o4 a2 f+8 a8 b4 | f+2 a8 b8 o5 d4 | o4 b2 a8 b8 o5 d4 | o4 e2 a8 o5 c+8 e4 | o4 g2 b2 | o5 d2 c+2 |';
+const c5D = 'o4 b2 o5 d2 | c+2 o4 a4 e4 | f+2 b2 | a4 f+4 a4 o5 d4 | o4 b2 o5 d2 | c+2 e2 | c2 o4 b2 | b2 a2 |';
+const c5C = 'o4 g4 b4 o5 d2 | o4 a4 o5 c+4 e2 | o4 b4 o5 d4 o4 b2 | o5 e4 c+4 o4 a2 | b2 o5 e2 | c+2 o4 a2 | b-2 o5 c2 | d2 c+2 |';
+const c5Body = 'v11 ' + c5V + 'v12 ' + c5D + c5C + c5D;
+const ST5_V = 'Gmaj7 A F#m7 Bm7 Gmaj7 A Em7 Asus4|A', ST5_D = 'Gmaj7 A Bm7 D Gmaj7 A Fmaj7|G Asus4|A', ST5_C = 'Em7 F#m7 Gmaj7 A Em7 F#m7 Bbmaj7|C Asus4|A';
 const st5 = fbSong({
   secs: [
     { chart: 'Gmaj7 A', pad: ['F---F---F-F-F-F-', 'F-F-F-F-FFFFFFFF'], padI: 'pw', padV: 6, tri: ['1---------------', '1-------........'],
       drums: dgrid({ R: 'x...x...x...x...', h: '........x.x.xxxx' }) + dgrid({ S: 'x.x.x.x.xxxxxxxx', R: 'x...x...x...x...' }, { ramp: 1 }) },
-    S_(VERSE, { chart: 'Gmaj7 A F#m7 Bm7 Gmaj7 A Bbmaj7|C Em7|A', drums: drums8('half') }),
-    S_(DROP, { chart: 'Gmaj7 A Bm7 D Gmaj7 A Fmaj7|G Asus4|A', drums: drums8('drop') }),
-    S_(CLIMAX, { chart: 'Em7 F#m7 Gmaj7 A Em7 F#m7 Abmaj7|Bb Gmaj7|A', drums: drums8('climax') }),
-    S_(CLIMAX, { chart: 'Gmaj7 A Bm7 D Gmaj7 A Fmaj7|G Asus4|A', pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padV: 8, chop: ['5.4.5.3.5.4.5.3.', '4.5.4.3.2.3.4.5.'], chopV: 7, bass: ['1-8-1-8-1-8-1-a-', '1-8-1---1-8-8-a-'],
+    S_(VERSE, { chart: ST5_V, drums: drums8('half') }),
+    S_(DROP, { chart: ST5_D, drums: drums8('drop') }),
+    S_(CLIMAX, { chart: ST5_C, drums: drums8('climax') }),
+    S_(CLIMAX, { chart: ST5_D, pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padV: 8, bass: ['1-8-1-8-1-8-1-a-', '1-8-1---1-8-8-a-'],
       drums: drums8('climax', [dgrid({ k: 'x......x..x...x.', x: '........x.......', S: '........x.....x.', h: 'xrxxxrxxxxtxxrxx', o: '...x.......x....', c: 'x.......x.......' }, { hv: 1 })]) }),
-    S_(VERSE, { chart: 'Gmaj7 A F#m7 Bm7 Gmaj7 A Bbmaj7|C Em7|A', drums: drums8('half') }),
-    S_(DROP, { chart: 'Gmaj7 A Bm7 D Gmaj7 A Fmaj7|G Asus4|A', drums: drums8('drop') }),
-    S_(CLIMAX, { chart: 'Em7 F#m7 Gmaj7 A Em7 F#m7 Abmaj7|Bb Gmaj7|A', drums: drums8('climax') }),
-    S_(CLIMAX, { chart: 'Gmaj7 A Bm7 D Gmaj7 A Fmaj7|G Asus4|A', pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padV: 8, chop: ['5.4.5.3.5.4.5.3.', '4.5.4.3.2.3.4.5.'], chopV: 7, bass: ['1-8-1-8-1-8-1-a-', '1-8-1---1-8-8-a-'],
+    S_(VERSE, { chart: ST5_V, drums: drums8('half') }),
+    S_(DROP, { chart: ST5_D, drums: drums8('drop') }),
+    S_(CLIMAX, { chart: ST5_C, drums: drums8('climax') }),
+    S_(CLIMAX, { chart: ST5_D, pad: ['FFF-F-FFF-F-F-FF', 'F-FFF-F-FFFFFFFF'], padV: 8, bass: ['1-8-1-8-1-8-1-a-', '1-8-1---1-8-8-a-'],
       drums: drums8('climax', [dgrid({ k: 'x......x..x...x.', x: '........x.......', S: '........x.....x.', h: 'xrxxxrxxxxtxxrxx', o: '...x.......x....', c: 'x.......x.......' }, { hv: 1 })]) }),
     CODA('D'),
   ],
   keys: [[26, 33, 3], [58, 65, 3]],
   lead: 'r1 | r1 | L ' + s5Body + ' | ' + s5Body + ' o7 d1. r2',
+  counter: 'r1 | r1 | ' + c5Body + c5Body + 'o4 a1 | ^2 r2',
 });
 
 /* BOSS — "Broadside" (F minor), 180 bpm (こあ「ボスは早めのテンポで」), hard on one chord (こあ 2026-12-12「通常ボスも
@@ -1062,7 +1085,8 @@ const SFX = {
   boomL: { N: '@sboomL #2 30', A: '@sfall =55 26', B: '@sfall v10 =43 28', pri: 4 },
   bsFire: { N: '@sbig #1 30', A: '@sfall =52 20', pri: 4 },
   bside: { N: '@sgun #3 6', pri: 1 },
-  ready: { B: '@sbeep v8 =79 3 r2 =84 3 r2 =91 6', pri: 1 },
+  // the broadside ready: the breech clacks shut, then a rising call and a double ring above the guns (2026-12-13)
+  ready: { N: '@sgun #5 4', A: '@scoin r4 =74 2 =79 2 =86 3 r1 =91 4 r1 =91 12', B: '@sbeep v9 r4 =62 2 =67 2 =74 3 r1 =79 4 r1 =79 12', pri: 3 },
   nope: { B: '@sbeep v6 =52 4', pri: 0 },
   hurt: { N: '@shurt #5 8', B: '@stone v9 =48 3 =45 4', pri: 2 },
   break: { N: '@scrash #4 16', A: '@sbeep =76 4 r2 =76 4 r2 =76 4', pri: 4 },

@@ -455,6 +455,8 @@ function shaftArt(H) {
   }
   CV.set(key, cv); return cv;
 }
+// for the mode select (select.js): the same glow, slabs, ropes and lettering
+G._art = { drawGlow, slab, FLAME, CARVE, STONE, EMBER, COLD, embers, shaftArt };
 let LIT = null;
 const litCanvas = () => { if (!LIT) { LIT = document.createElement('canvas'); LIT.width = SW; LIT.height = SH; } return LIT; };
 })();
