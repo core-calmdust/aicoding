@@ -153,7 +153,7 @@ Object.assign(G, {
     const S = this.S, B = S.B, M = BM();
     const x = Math.round(B.x - cam), y = Math.round(B.y);
     if (x - 120 > SW) return;
-    const spr = G._spr, wh = B.hit > 1 && (S.t & 2) ? { w: 1, a: 0.45 } : null;
+    const spr = G._spr, wh = B.hit > 1 && (S.t & 3) === 0 ? { w: 1, a: 0.28 } : null;
     // the legs: a rod from each sleeve to the floor or the ceiling, a clamp foot on the end (lifted while it walks)
     const moving = B.st === 'enter' || (B.st === 'ram' && B.t > 44);
     if (!B.fall && !B.landed) {
