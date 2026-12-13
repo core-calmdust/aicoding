@@ -2952,12 +2952,12 @@ extern const u16 TUT_BOX[2][10][2];
 extern const s16 TUT_RECT[2][10][4];
 #define PIC_TITLE_EN 7
 #define PIC_TITLE_JA 8
-#define BT_TP_F 216
-#define BT_TP_f 217
-#define BT_TP_MF 218
-#define BT_TP_71 219
-#define BT_TP_QE 220
-#define BT_TP_EE 221
+#define BT_TP_F 205
+#define BT_TP_f 206
+#define BT_TP_MF 207
+#define BT_TP_71 208
+#define BT_TP_QE 209
+#define BT_TP_EE 210
 extern const s16 BT_SIN[1024];
 #define BT_BUB_X_PAYUP 245
 #define BT_BUB_X_HAW 269

@@ -152,7 +152,8 @@ static void draw_hud(void) {
         hud_set(HE_PLAY_MID0, 1 + (k < 100 ? k : S.stage)); hud_set(HE_PLAY_MID1, 1 + (S.tut ? STAGE_TUT + S.tut_i : S.stage));
       }
     }
-    if (mid && hi != h_hi) { h_hi = hi; game_num(hi, b, 6); hud_num_c(2, b, FP_T7); }
+    if (h_mid == 1 && hi != h_hi) { h_hi = hi;   /* (h_mid: while STAGE CLEAR holds the stage's name, the number stays off it) */
+      game_num(hi, b, 6); hud_num_c(2, b, FP_T7); }
   }
   { u8 col = S.bonus <= 1000 && ((S.frame >> 4) & 1);
     if (S.bonus != h_bonus || col != h_bcol) { h_bonus = S.bonus; h_bcol = col; game_num(S.bonus < 0 ? 0 : S.bonus, b, 4); hud_num_r(1, b, col ? FP_Tp : FP_T7); } }
