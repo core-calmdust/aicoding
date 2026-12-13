@@ -102,6 +102,15 @@ window.addEventListener('touchend', (e) => {
   tapT = t;
 }, { passive: false });
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+// no magnifier (loupe) on a phone (こあ2 2026-12-13「スマホ→まだプレイ中に拡大鏡が出る（Chrome」), same as BITBOX ARCADE: on
+// iOS (Safari, and Chrome, which is WebKit there) holding a finger on the stick or a button, or tapping fast (a double tap
+// held), brings up the text loupe even with user-select:none, and the double-tap guard above only acts once the finger
+// lifts. Refusing touchstart stops it on every browser; the pad works on pointer events, which still arrive. The bare
+// play area round the screen is covered too; the overlays, menus and the shelf keep their native taps and scrolling
+const noLoupe = (el) => el && el.closest && (el.closest('#pad, #stage') || el.id === 'play');
+window.addEventListener('touchstart', (e) => { if (noLoupe(e.target)) e.preventDefault(); }, { passive: false, capture: true });
+document.addEventListener('selectstart', (e) => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!(el && el.closest && el.closest('input,textarea,select,[contenteditable]'))) e.preventDefault(); });
+document.addEventListener('contextmenu', (e) => { if (noLoupe(e.target)) e.preventDefault(); });
 function applyVol() { if (gainNode) gainNode.gain.value = SET.snd ? (game && game.sys === 'md' ? 0.9 : game && game.sys === 'neogeo' ? 1 : 1.25) : 0; }
 // keep ~2 video frames of sound queued: enough to ride out a late frame, short enough not to lag
 function rateControl() {
