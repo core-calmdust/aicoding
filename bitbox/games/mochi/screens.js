@@ -365,11 +365,13 @@ const SCR = {
     if (v > 70) D.text('THE DEBT REMAINS...', 160, 212, (v >> 5) & 1 ? 'E' : '8', { a: 'c', sh: '1' });
     if (S.score > 0 && v > 70) D.text('SCORE ' + D.num(S.score), 160, 224, '7', { a: 'c', sh: '1' });
   },
-  // a bank of rolling night clouds, sliding in from one side
+  // a bank of rolling night clouds, sliding in from one side: heaped tops caught by the moonlight, dark scalloped
+  // undersides (the same banks as stage 4's sunset, MochiScenery.nightCloud), each row wavering a pixel
   cloudBank(x, y, sd, c, c2, t) {
-    const K = BBCard;
-    for (let i = 0; i < 6; i++) { const cx = x + i * 30 + Math.sin(t / 30 + i) * 2, r = 13 + (i * 7) % 9; K.disc(cx, y, r, c); K.disc(cx - 3 * sd, y - 3, r - 4, c2); }
-    D.rect(x - 8, y, 186, 12, c); BBCard.dith(x - 8, y + 12, 186, 3, c, 8);
+    const SC = window.MochiScenery, H = 62;
+    // pal: underside, body, lit slopes, moonlit rim; c/c2 are the body and lit slope colours
+    const cv = SC.nightCloud(204, H, sd > 0 ? 11 : 23, ['1', c, c2, '4'], -sd);
+    SC.cloudRows(D.g, cv, x - 12, y + 14 - H, t, sd > 0 ? 0 : 2.3);
   },
 
   /* ================= THE END ================= */
