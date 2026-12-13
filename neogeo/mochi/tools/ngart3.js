@@ -270,13 +270,6 @@ module.exports = function (X) {
   // best 10
   scr('m_best', FDY, () => D.text('BEST 10', 160, 8, 'm', { a: 'c', s: 2 }));
   for (const [k, c] of [['normal', 'x'], ['arcade', 'p'], ['easy', 'C']]) scr('m_board_' + k, FDY, () => D.text(k.toUpperCase(), 160, 28, c, { a: 'c' }));
-  // mode select: each box as it looks unselected and selected
-  scr('m_sel', FDY, () => { D.text('SELECT MODE', 160, 22, 'm', { a: 'c', s: 2 }); D.text('A / START = GO', 160, 212, '8', { a: 'c' }); });
-  const SEL = n => [['EASY', 'CONTINUE x 2', 'GENTLE YOKAI - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + n, 'UP TO 2'], ['ARCADE', 'NO CONTINUE', '+ KASA-OBAKE'], ['TUTORIAL', 'LEARN BY PLAYING', TUTN + ' SHORT LESSONS']];
-  for (let i = 0; i < 4; i++) for (const on of [0, 1]) for (const n of i === 1 ? [1, 2] : [0]) scr(`m_sel${i}_${on}${i === 1 ? '_' + n : ''}`, FDY, () => {
-    const r = SEL(n)[i], y = 42 + i * 42;
-    D.rect(48, y, 224, 38, on ? '2' : '0'); D.frame(48, y, 224, 38, on ? 'm' : '9');
-    D.text(r[0], 84, y + 5, on ? 'm' : '8', { s: 2 }); D.text(r[1], 84, y + 21, on ? 'x' : '9'); D.text(r[2], 84, y + 29, on ? '7' : '9'); });
   // name entry, THE END
   scr('m_entry', FDY, () => { D.text('CONGRATULATIONS!', 160, 30, 'm', { a: 'c', s: 2 }); D.text('ENTER YOUR NAME', 160, 66, '7', { a: 'c' });
     D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, '8', { a: 'c' }); D.text('START = DONE', 160, 176, '8', { a: 'c' }); });
@@ -288,6 +281,8 @@ module.exports = function (X) {
   require('./ngart4.js')({ N, D, A, K, img, spr, scale, draw, frame, def, game, pics, picOf, C });
   /* ---------------- the background's small life (tools/ngart5.js) ---------------- */
   require('./ngart5.js')({ N, D, img, C });
+  /* ---------------- the mode select (tools/ngart6.js) ---------------- */
+  require('./ngart6.js')({ N, D, A, K, img, spr, scale, draw, frame, def, game, pics, picOf, C });
   /* ---------------- out ---------------- */
     C.c = `const u16 NG_PIC[${pics.length}][560] = {${pics.map(p => '{' + p.flatMap(ent).join(',') + '}').join(',\n')}};\n` + C.c;
   C.h = `extern const u16 NG_PIC[][560];\n` + C.h;

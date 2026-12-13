@@ -72,30 +72,7 @@ void scr_attract_draw(void) {
   spr_end();
 }
 
-/* ---- mode select ---- */
-void scr_select_enter(void) {
-  u8 g = sav_lastgm(), fresh = !sav_plays() && !sav_tut();
-  if (screen_kind != SK_FULL) full_screen();
-  bg_hide(); title_ja = 0xFF;
-  S.mode = M_SELECT; S.t = 0; S.sel = fresh ? 3 : g == GM_EASY ? 0 : g == GM_ARCADE ? 2 : 1;
-}
-void scr_select_step(void) {
-  if (pad_p & (B_UP | B_LF)) { S.sel = (S.sel + 3) % 4; snd_sfx(SFX_MOVE); }
-  if (pad_p & (B_DN | B_RT)) { S.sel = (S.sel + 1) % 4; snd_sfx(SFX_MOVE); }
-  if ((pad_p & (B_B | B_C | B_ST)) && S.t > 6) {
-    snd_sfx(SFX_SELECT);
-    if (S.sel == 3) { start_tutorial(); return; }
-    new_game(S.sel == 0 ? GM_EASY : S.sel == 2 ? GM_ARCADE : GM_NORMAL);
-  }
-}
-void scr_select_draw(void) {
-  u8 i, cs = (u8)MIN(2, 1 + sav_plays() / 3);
-  spr_begin();
-  spr_frame((S.t >> 4) & 1 ? F_PY_CHEER : F_PY_STAND, 58, 42 + S.sel * 42 + 11 + FDY, 0);
-  spr_frame(F_M_SEL, 0, 0, 0);
-  for (i = 0; i < 4; i++) { u8 on = S.sel == i; u16 f = i == 0 ? F_M_SEL0_0 + on : i == 1 ? (on ? F_M_SEL1_1_1 : F_M_SEL1_0_1) + (cs - 1) : i == 2 ? F_M_SEL2_0 + on : F_M_SEL3_0 + on; spr_frame(f, 0, 0, 0); }
-  spr_end();
-}
+/* ---- mode select: select.c ---- */
 
 /* ---- name entry ---- */
 static const char AL[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.-\001\002";
