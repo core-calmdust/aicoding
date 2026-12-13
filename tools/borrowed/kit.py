@@ -24,6 +24,9 @@ from PIL import Image, ImageDraw
 
 
 OUTLINE_BLACK = (16, 10, 20, 255)   # #100a14
+# shading strength (こあ2 2026-12-13 "陰影感が足りない"): normals tilt harder (NZ) and the key light swings wider, so every
+# form turns from a lit top-left through two clear shadow steps to a dark bottom-right
+NZ, S_AMB, S_KEY = 0.58, 0.22, 0.86
 
 
 def hx(h):
@@ -208,11 +211,11 @@ class Sprite:
             gx = (shift(h, -1, 0) - shift(h, 1, 0)) * 0.5
             gy = (shift(h, 0, -1) - shift(h, 0, 1)) * 0.5
             # where the neighbour is outside, use the one-sided slope so edges turn away
-            nx, ny, nz = -gx, -gy, np.ones(mask.shape) * 0.9
+            nx, ny, nz = -gx, -gy, np.ones(mask.shape) * NZ
             ln = np.sqrt(nx * nx + ny * ny + nz * nz)
             nx, ny, nz = nx / ln, ny / ln, nz / ln
             lam = nx * K[0] + ny * K[1] + nz * K[2]
-            s = 0.34 + 0.70 * np.clip(lam, 0, 1) + lift + mat.amb
+            s = S_AMB + S_KEY * np.clip(lam, 0, 1) + lift + mat.amb
             if mat.gloss:
                 # a tight highlight: half vector with the viewer
                 hv = K + np.array([0, 0, 1.0]); hv /= np.linalg.norm(hv)
