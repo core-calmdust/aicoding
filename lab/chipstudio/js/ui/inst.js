@@ -67,7 +67,7 @@ class Panel {
   knob(o) {
     const w = h('div', 'knob'), S = 34, R = 13, a0 = -135, a1 = 135;
     w.innerHTML = `<svg viewBox="0 0 ${S} ${S}"><circle class="kb" cx="17" cy="17" r="${R}"/><path class="kt"/><path class="ka"/><line class="kp" x1="17" y1="17" x2="17" y2="6"/></svg>`;
-    const val = h('span', 'kv'), lab = h('span', 'kl', o.label); w.append(val, lab); w.title = o.title || o.label;
+    const val = h('span', 'kv'), lab = h('span', 'kl', o.label), tx = h('span', 'ktx'); tx.append(val, lab); w.append(tx); w.title = o.title || o.label;
     let v = o.val;
     const arc = (from, to) => { const p = a => [17 + R * Math.sin(a * Math.PI / 180), 17 - R * Math.cos(a * Math.PI / 180)], [x0, y0] = p(from), [x1, y1] = p(to); return `M${x0.toFixed(2)},${y0.toFixed(2)} A${R},${R} 0 ${to - from > 180 ? 1 : 0} 1 ${x1.toFixed(2)},${y1.toFixed(2)}`; };
     const show = () => {
@@ -96,7 +96,14 @@ class Panel {
     w.append(g); return w;
   }
   led(label, on, set, title) { const b = h('button', 'led' + (on ? ' on' : ''), '<i></i><span>' + label + '</span>'); if (title) b.title = title; b.onclick = () => this.app.editProj(() => set(!on)); return b; }
-  mod(B, title, extra) { const m = h('section', 'mod'); const hd = h('div', 'mhd'); hd.append(h('b', '', title)); if (extra) hd.append(extra); m.append(hd); B.append(m); return m; }
+  // a module: a header strip (title, its own controls on the right, a "?" whose tooltip is the only explanation)
+  mod(B, title, extra, help) {
+    const m = h('section', 'mod'); const hd = h('div', 'mhd'); hd.append(h('b', '', title));
+    if (extra) { const ex = h('span', 'mx'); ex.append(...[].concat(extra)); hd.append(ex); }
+    if (help) { const q = h('i', 'hq', '?'); q.title = help; hd.append(q); }
+    m.append(hd); B.append(m); return m;
+  }
+  ib(svg, title, on) { const b = h('button', 'ib s', '<svg viewBox="0 0 24 24">' + svg + '</svg>'); b.title = title; b.onclick = on; return b; }
   renderEditor() {
     const B = this.edBox; B.innerHTML = ''; const I = this.inst(); if (!I) return;
     const ch = this.app.chan(), kind = ch.kind, L = this.layer(), acc = this.app.chipColor(ch.chip);
@@ -109,52 +116,51 @@ class Panel {
     const badge = h('span', 'kind', CS.KIND[kind].label);
     const pv = h('button', 'ib play', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'); pv.title = T('play'); pv.onclick = () => this.app.auditionLayer(this.S.inst, this.S.layer);
     top.append(sw, nm, badge, pv); B.append(top);
-    // velocity zones (articulation)
-    const zm = this.mod(B, T('layers'));
+    // velocity zones (articulation): the zone strip, then one row of name, split / remove, velocity → volume and its curve
+    const zm = this.mod(B, T('layers'), null, T('zonesHelp'));
     const zc = h('canvas', 'zones'); zm.append(zc); this.zones = zc; this.drawZones(); this.bindZones(zc);
     const zrow = h('div', 'zrow');
-    const ln = h('input', 'lnIn'); ln.value = L.name || ''; ln.placeholder = T('layerName'); ln.onchange = () => this.app.editProj(() => { L.name = ln.value.slice(0, 16); });
-    const split = h('button', 'tb', T('addLayer')); split.onclick = () => this.splitLayer();
-    const rm = h('button', 'tb', T('delLayer')); rm.disabled = I.layers.length <= 1; rm.onclick = () => this.removeLayer();
-    zrow.append(ln, split, rm); zm.append(zrow);
-    const zk = h('div', 'krow');
-    zk.append(this.led(T('velVol'), L.velVol !== false, v => { L.velVol = v; }));
-    if (L.velVol !== false) zk.append(this.knob({ label: T('curve'), min: 40, max: 250, step: 5, val: Math.round((L.curve || 1) * 100), def: 100, fmt: v => (v / 100).toFixed(2), set: v => { L.curve = v / 100; this.drawZones(); } }));
-    zm.append(zk);
-    if (kind === 'dpcm') { zm.append(h('p', 'hint', 'DPCM: ' + T('none'))); return; }
-    // the voice: what this channel kind has
-    this.voiceModule(B, kind, L);
-    // the chord arpeggio
+    const ln = h('input', 'lnIn'); ln.value = L.name || ''; ln.placeholder = T('layerName'); ln.title = T('layerName'); ln.onchange = () => this.app.editProj(() => { L.name = ln.value.slice(0, 16); });
+    const split = this.ib('<path d="M12 4v16M5 9l-3 3 3 3M19 9l3 3-3 3"/>', T('addLayer'), () => this.splitLayer());
+    const rm = this.ib('<path d="M5 12h14"/>', T('delLayer'), () => this.removeLayer()); rm.disabled = I.layers.length <= 1;
+    const vv = this.led('VEL', L.velVol !== false, v => { L.velVol = v; }, T('velVol'));
+    zrow.append(ln, split, rm, vv);
+    if (L.velVol !== false) zrow.append(this.knob({ cls: 'h', label: T('curve'), min: 40, max: 250, step: 5, val: Math.round((L.curve || 1) * 100), def: 100, fmt: v => (v / 100).toFixed(2), set: v => { L.curve = v / 100; this.drawZones(); } }));
+    zm.append(zrow);
+    if (kind === 'dpcm') return;
+    // the voice: what this channel kind has; the chord arpeggio shares its module as a second row
+    const vm = this.voiceModule(B, kind, L);
     if (kind !== 'noise') {
-      const cm = this.mod(B, T('chordArp')), r = h('div', 'krow');
-      r.append(this.knob({ label: T('chordSpd'), min: 1, max: 8, val: L.cspd || 1, def: 1, fmt: v => v + 'f', set: v => { L.cspd = v; } }));
+      const r = h('div', 'krow arp'); r.append(h('span', 'rl', T('chordArp')));
+      r.append(this.knob({ cls: 'h', label: T('chordSpd'), title: T('chordSpd') + ' (' + T('frames') + ')', min: 1, max: 8, val: L.cspd || 1, def: 1, fmt: v => v + 'f', set: v => { L.cspd = v; } }));
       const dirs = [[0, 'M5 18L9 13L13 9L17 5', 'up'], [1, 'M5 5L9 9L13 13L17 18', 'down'], [2, 'M3 18L8 11L12 5L16 11L21 18', 'updown'], [3, 'M3 5L8 12L12 18L16 12L21 5', 'downup']];
-      r.append(this.seg({ cls: 'icons', label: T('chordDir'), val: L.cdir || 0, set: v => { L.cdir = v; }, items: dirs.map(([v, d, k]) => ({ v, title: T('cd_' + k), html: `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>` })) }));
-      cm.append(r, h('p', 'hint', T('chordHelp')));
+      r.append(this.seg({ cls: 'icons', val: L.cdir || 0, set: v => { L.cdir = v; }, items: dirs.map(([v, d, k]) => ({ v, title: T('chordDir') + ': ' + T('cd_' + k), html: `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>` })) }));
+      const q = h('i', 'hq', '?'); q.title = T('chordHelp'); r.append(q);
+      (vm || this.mod(B, T('chordArp'))).append(r);
     }
-    // macros: one large envelope display with tabs (each tab shows its macro in miniature)
+    // macros: tabs (each with its macro in miniature) and one display; length and clear sit in the header
     const keys = MACROS.filter(([key]) => !(key === 'duty' && (kind === 'tri' || kind === 'saw')));
     if (!keys.find(k => k[0] === this.S.mac)) this.S.mac = 'vol';
-    const tabs = h('div', 'mtabs');
-    for (const [key, lab] of keys) {
-      const title = key !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
-      const b = h('button', 'mtab' + (key === this.S.mac ? ' on' : '') + (L[key] ? ' has' : '')); const sp = h('canvas', 'spark'); b.append(h('span', '', title), sp); b.title = title;
-      b.onclick = () => { this.S.mac = key; this.renderEditor(); };
-      tabs.append(b); requestAnimationFrame(() => this.drawSpark(sp, L[key], key, kind));
-    }
-    const mm = this.mod(B, T('macros')); mm.append(tabs);
     const key = this.S.mac, m = L[key];
-    const box = h('div', 'mac'); const head = h('div', 'mh');
-    const len = h('span', 'len'); len.textContent = m ? m.v.length : '—';
-    const minus = h('button', 'ib s', '−'), plus = h('button', 'ib s', '+'), clr = h('button', 'tb s', T('clear'));
+    const len = h('span', 'len'); len.textContent = m ? m.v.length : '—'; len.title = T('steps');
+    const minus = h('button', 'ib s', '−'), plus = h('button', 'ib s', '+');
+    const clr = this.ib('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', T('clear'), () => this.app.editProj(() => { L[key] = null; })); clr.disabled = !m;
     minus.onclick = () => this.app.editProj(() => { const mm2 = L[key]; if (!mm2) return; mm2.v.pop(); if (!mm2.v.length) L[key] = null; else { if (mm2.loop >= mm2.v.length) mm2.loop = -1; if (mm2.rel >= mm2.v.length) mm2.rel = -1; } });
     plus.onclick = () => this.app.editProj(() => { const mm2 = L[key]; if (!mm2) L[key] = CS.mac([key === 'vol' ? 15 : key === 'duty' ? this.dutyDefault(kind, L) : 0]); else mm2.v.push(mm2.v[mm2.v.length - 1]); });
-    clr.onclick = () => this.app.editProj(() => { L[key] = null; }); clr.disabled = !m;
-    head.append(h('span', 'lg', '<i class="lo"></i>' + T('loopPt') + '<i class="re"></i>' + T('relPt')), h('span', 'sp'), clr, minus, len, plus); box.append(head);
-    const cv = h('canvas', 'graph'); cv.style.height = '128px'; box.append(cv);
-    const tx = h('input', 'mtx'); tx.value = toText(m); tx.placeholder = T('none'); tx.spellcheck = false;
+    const mm = this.mod(B, T('macros'), [clr, minus, len, plus], T('macroHelp'));
+    const tabs = h('div', 'mtabs');
+    for (const [k2, lab] of keys) {
+      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
+      const b = h('button', 'mtab' + (k2 === key ? ' on' : '') + (L[k2] ? ' has' : '')); const sp = h('canvas', 'spark'); b.append(h('span', '', title), sp); b.title = title;
+      b.onclick = () => { this.S.mac = k2; this.renderEditor(); };
+      tabs.append(b); requestAnimationFrame(() => this.drawSpark(sp, L[k2], k2, kind));
+    }
+    mm.append(tabs);
+    const box = h('div', 'mac');
+    const cv = h('canvas', 'graph'); cv.style.height = '92px'; box.append(cv);
+    const tx = h('input', 'mtx'); tx.value = toText(m); tx.placeholder = T('none'); tx.spellcheck = false; tx.title = T('macroHelp');
     tx.onchange = () => this.app.editProj(() => { L[key] = fromText(tx.value); });
-    box.append(tx); mm.append(box, h('p', 'hint', T('macroHelp')));
+    box.append(tx); mm.append(box);
     const G = { key, cv, kind, tx, len }; this.graphs = [G]; this.bindGraph(G);
     requestAnimationFrame(() => { this.drawZones(); this.drawGraph(G); });
   }
@@ -241,46 +247,45 @@ class Panel {
   dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fds' || kind === 'n163' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
   /* ---------- the voice module: each channel kind's own settings ---------- */
   voiceModule(B, kind, L) {
-    const ed = f => this.app.editProj(f);
     const pulseGlyph = f => { const x = 3 + 18 * f; return `<svg viewBox="0 0 24 24"><path d="M2 17H3V7H${x.toFixed(1)}V17H22"/></svg>`; };
     if (kind === 'pulse' || kind === 'mpulse' || kind === 'vpulse') {
       const m = this.mod(B, T('voice')), vp = kind === 'vpulse', mx = vp ? 7 : 3;
-      const items = []; for (let i = 0; i <= mx; i++) items.push({ v: i, html: pulseGlyph(vp ? (i + 1) / 16 : [0.125, 0.25, 0.5, 0.75][i]) + '<small>' + (vp ? (i + 1) + '/16' : ['12.5', '25', '50', '75'][i] + '%') + '</small>' });
-      m.append(this.seg({ cls: 'icons wide', label: T('defDuty'), val: Math.min(mx, L.d != null ? L.d : 2), set: v => { L.d = v; }, items }));
+      const items = []; for (let i = 0; i <= mx; i++) { const lab = vp ? (i + 1) + '/16' : ['12.5', '25', '50', '75'][i] + '%'; items.push({ v: i, title: T('defDuty') + ' ' + lab, html: pulseGlyph(vp ? (i + 1) / 16 : [0.125, 0.25, 0.5, 0.75][i]) + (vp ? '' : '<small>' + lab + '</small>') }); }
+      const r = h('div', 'krow'); r.append(h('span', 'rl', T('defDuty')), this.seg({ cls: 'icons grow', val: Math.min(mx, L.d != null ? L.d : 2), set: v => { L.d = v; }, items })); m.append(r);
+      return m;
     }
     if (kind === 'noise') {
-      const m = this.mod(B, T('voice'));
-      m.append(this.seg({ cls: 'icons wide', label: T('m_mode'), val: L.mode ? 1 : 0, set: v => { L.mode = v; }, items: [
-        { v: 0, html: '<svg viewBox="0 0 24 24"><path d="M2 12L4 6L5 16L7 9L8 18L10 5L11 14L13 8L14 17L16 7L17 15L19 6L20 13L22 10"/></svg><small>' + T('noiseLong') + '</small>' },
-        { v: 1, html: '<svg viewBox="0 0 24 24"><path d="M2 12L5 6L8 18L11 6L14 18L17 6L20 18L22 12"/></svg><small>' + T('noiseShort') + '</small>' }] }));
+      const m = this.mod(B, T('voice')), r = h('div', 'krow');
+      r.append(h('span', 'rl', T('m_mode')), this.seg({ cls: 'icons grow', val: L.mode ? 1 : 0, set: v => { L.mode = v; }, items: [
+        { v: 0, title: T('noiseLong'), html: '<svg viewBox="0 0 24 24"><path d="M2 12L4 6L5 16L7 9L8 18L10 5L11 14L13 8L14 17L16 7L17 15L19 6L20 13L22 10"/></svg><small>' + T('noiseLong') + '</small>' },
+        { v: 1, title: T('noiseShort'), html: '<svg viewBox="0 0 24 24"><path d="M2 12L5 6L8 18L11 6L14 18L17 6L20 18L22 12"/></svg><small>' + T('noiseShort') + '</small>' }] }));
+      m.append(r); return m;
     }
-    if (kind === 'fm') this.fmModule(B, L);
-    if (kind === 'fds' || kind === 'n163') this.waveModule(B, kind, L);
+    if (kind === 'fm') return this.fmModule(B, L);
+    if (kind === 'fds' || kind === 'n163') return this.waveModule(B, kind, L);
     if (kind === 'ay') {
-      const m = this.mod(B, '5B'), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
+      const m = this.mod(B, '5B', null, T('ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
       const bit = (b, v) => { L.ay = ((L.ay != null ? L.ay : 1) & ~b) | (v ? b : 0); if (b === 4 && v && !L.env) L.env = 8; };
-      r.append(this.led(T('ayTone'), mode & 1, v => bit(1, v)), this.led(T('ayNoise'), mode & 2, v => bit(2, v)), this.led(T('ayEnv'), mode & 4, v => bit(4, v)));
+      r.append(this.led('TONE', mode & 1, v => bit(1, v), T('ayTone')), this.led('NOISE', mode & 2, v => bit(2, v), T('ayNoise')), this.led('ENV', mode & 4, v => bit(4, v), T('ayEnv')));
+      r.append(this.knob({ cls: 'h', label: 'N', title: T('ayNp'), min: 0, max: 31, val: L.np != null ? L.np : 8, def: 8, set: v => { L.np = v; } }));
+      r.append(this.knob({ cls: 'h', label: 'E', title: T('ayEnvX'), min: -2, max: 4, val: L.envX || 0, def: 0, fmt: v => (v > 0 ? '+' : '') + v, set: v => { L.envX = v; } }));
       m.append(r);
-      const r2 = h('div', 'krow');
-      r2.append(this.knob({ label: T('ayNp'), min: 0, max: 31, val: L.np != null ? L.np : 8, def: 8, set: v => { L.np = v; } }));
-      r2.append(this.knob({ label: T('ayEnvX'), min: -2, max: 4, val: L.envX || 0, def: 0, fmt: v => (v > 0 ? '+' : '') + v, set: v => { L.envX = v; } }));
-      m.append(r2);
       const shp = { 8: 'M2 6L7 18L7 6L12 18L12 6L17 18L17 6L22 18', 9: 'M2 6L7 18L22 18', 10: 'M2 6L7 18L12 6L17 18L22 6', 11: 'M2 6L7 18L7 6L22 6', 12: 'M2 18L7 6L7 18L12 6L12 18L17 6L17 18L22 6', 13: 'M2 18L7 6L22 6', 14: 'M2 18L7 6L12 18L17 6L22 18', 15: 'M2 18L7 6L7 18L22 18' };
-      const items = [{ v: 0, html: '<svg viewBox="0 0 24 24"><path d="M2 18H22"/></svg><small>' + T('none') + '</small>' }];
-      for (const k of [8, 10, 12, 14, 9, 11, 13, 15]) items.push({ v: k, html: `<svg viewBox="0 0 24 24"><path d="${shp[k]}"/></svg>` });
-      m.append(this.seg({ cls: 'icons', label: T('ayShape'), val: L.env || 0, set: v => { L.env = v; }, items }), h('p', 'hint', T('ayHelp')));
+      const items = [{ v: 0, title: T('ayShape') + ': ' + T('none'), html: '<svg viewBox="0 0 24 24"><path d="M2 18H22"/></svg>' }];
+      for (const k of [8, 10, 12, 14, 9, 11, 13, 15]) items.push({ v: k, title: T('ayShape'), html: `<svg viewBox="0 0 24 24"><path d="${shp[k]}"/></svg>` });
+      m.append(this.seg({ cls: 'icons', val: L.env || 0, set: v => { L.env = v; }, items }));
+      return m;
     }
+    return null;
   }
   // VRC7: the built-in instrument as a preset strip, or the custom one as two operators with knobs and their envelopes
   fmModule(B, L) {
-    const m = this.mod(B, T('vrc7Patch')), pt = L.patch != null ? L.patch : 1;
+    const sus = this.led('SUS', L.sus, v => { L.sus = v; }, T('fmSus'));
+    const m = this.mod(B, T('vrc7Patch'), [sus], T('fmShared')), pt = L.patch != null ? L.patch : 1;
     const grid = h('div', 'pgrid');
-    T('vrc7').forEach((nm, i) => { const b = h('button', i === pt ? 'on' : '', '<em>' + i + '</em>' + nm); b.onclick = () => this.app.editProj(() => { L.patch = i; if (i === 0 && !L.custom) L.custom = CS.VRC7_ROM[Math.max(0, pt - 1)].slice(); }); grid.append(b); });
+    T('vrc7').forEach((nm, i) => { const b = h('button', i === pt ? 'on' : '', '<em>' + i + '</em>' + nm); b.title = i + ' ' + nm; b.onclick = () => this.app.editProj(() => { L.patch = i; if (i === 0 && !L.custom) L.custom = CS.VRC7_ROM[Math.max(0, pt - 1)].slice(); }); grid.append(b); });
     m.append(grid);
-    const r = h('div', 'krow'); r.append(this.led(T('fmSus'), L.sus, v => { L.sus = v; }));
-    if (pt !== 0) { const cp = h('button', 'tb', T('fmCopy')); cp.onclick = () => this.app.editProj(() => { L.custom = CS.VRC7_ROM[pt - 1].slice(); L.patch = 0; }); r.append(cp); }
-    m.append(r);
-    if (pt !== 0) return;
+    if (pt !== 0) { const cp = h('button', 'tb s cp', T('fmCopy')); cp.onclick = () => this.app.editProj(() => { L.custom = CS.VRC7_ROM[pt - 1].slice(); L.patch = 0; }); m.append(cp); return m; }
     const d = L.custom = (L.custom && L.custom.length === 8 ? L.custom : CS.VRC7_ROM[0].slice());
     const F = (byte, sh, bits) => ({ get: () => (d[byte] >> sh) & ((1 << bits) - 1), put: v => { const mx = (1 << bits) - 1; d[byte] = (d[byte] & ~(mx << sh)) | ((v & mx) << sh); }, mx: (1 << bits) - 1 });
     const ops = [
@@ -292,16 +297,16 @@ class Panel {
       const o = h('div', 'op'); o.append(h('b', 'opn', op.name));
       const env = h('canvas', 'adsr'); o.append(env);
       const redraw = () => this.drawAdsr(env, op);
-      const kn = (lab, f, title) => this.knob({ label: lab, title, min: 0, max: f.mx, val: f.get(), set: v => { f.put(v); redraw(); } });
+      const kn = (lab, f, title) => this.knob({ cls: 'xs', label: lab, title, min: 0, max: f.mx, val: f.get(), set: v => { f.put(v); redraw(); } });
       const r1 = h('div', 'krow tight'); r1.append(kn('AR', op.ar, T('fm_AR')), kn('DR', op.dr, T('fm_DR')), kn('SL', op.sl, T('fm_SL')), kn('RR', op.rr, T('fm_RR')));
       const r2 = h('div', 'krow tight'); r2.append(kn('MUL', op.ml, T('fm_ML')), kn('KSL', op.ksl, T('fm_KSL')));
       if (op.tl) r2.append(kn('TL', op.tl, T('fm_TL')), kn('FB', op.fb, T('fm_FB')));
-      const r3 = h('div', 'krow tight leds');
+      const r3 = h('div', 'krow tight leds xs');
       for (const [k, lab, code] of [['wv', 'fm_WAVE', 'HALF'], ['am', 'fm_AM', 'AM'], ['vib', 'fm_VIB', 'VIB'], ['eg', 'fm_EG', 'EG'], ['ksr', 'fm_KSR', 'KSR']]) r3.append(this.led(code, op[k].get(), v => { op[k].put(v ? 1 : 0); }, T(lab)));
       o.append(r1, r2, r3); wrap.append(o);
       requestAnimationFrame(redraw);
     }
-    m.append(wrap, h('p', 'hint', T('fmShared')));
+    m.append(wrap); return m;
   }
   // an operator's envelope as a picture: attack up, decay to the sustain level, a held stretch (if sustained), release
   drawAdsr(cv, op) {
@@ -332,7 +337,7 @@ class Panel {
     const add = h('button', 'wt', '+'); add.title = T('addWave'); add.onclick = () => ed(() => { W.push(W[wi].slice()); this.S.wave = W.length - 1; });
     const rm = h('button', 'wt', '−'); rm.title = T('delWave'); rm.disabled = W.length <= 1; rm.onclick = () => ed(() => { W.splice(wi, 1); this.S.wave = Math.max(0, wi - 1); });
     tabs.append(add, rm);
-    const m = this.mod(B, T('waves'), tabs);
+    const m = this.mod(B, T('waves'), [tabs]);
     const cv = h('canvas', 'wave'); m.append(cv); const G = { cv, arr: () => L[key][this.S.wave], top }; this.waveG = G; this.bindWave(G);
     const pr = h('div', 'wpre');
     const shapes = [['sine', i => Math.sin(2 * Math.PI * i), 'M2 12C5 2 8 2 12 12S19 22 22 12'], ['tri', i => 1 - 4 * Math.abs(Math.round(i - 0.25) - (i - 0.25)), 'M2 12L7 4L17 20L22 12'], ['saw', i => 2 * i - 1, 'M2 20L22 4V20'], ['square', i => i < 0.5 ? 1 : -1, 'M2 5H12V19H22'], ['pulse', i => i < 0.25 ? 1 : -1, 'M2 5H7V19H22']];
@@ -349,24 +354,24 @@ class Panel {
       const lens = []; for (let k = 4; k <= 64; k += 4) lens.push(k);
       const s = h('select'); lens.forEach(k => { const o = h('option', '', k + (k > room ? ' ' + T('tooLong') : '')); o.value = k; s.append(o); }); s.value = n;
       s.onchange = () => ed(() => { const v = +s.value; for (const a of W) { const o = a.slice(); a.length = v; for (let i = 0; i < v; i++) a[i] = o[Math.floor(i * o.length / v)]; } });
-      const lw = h('label', 'sel'); lw.append(h('span', '', T('waveLen')), s); pr.append(h('span', 'sp'), lw);
+      s.title = T('waveLen'); s.className = 'wlen'; pr.append(h('span', 'sp'), s);
     }
     m.append(pr);
     requestAnimationFrame(() => this.drawWave(G));
-    if (!fds) return;
+    if (!fds) return m;
     const mo = L.fmod || { tab: CS.FDS_MOD.slice(), depth: 0, rate: 16, rel: true, delay: 0 };
     const set = f => { if (!L.fmod) L.fmod = mo; f(); };
-    const mm = this.mod(B, T('fdsMod')), r = h('div', 'krow');
-    r.append(this.knob({ label: T('modDepth'), min: 0, max: 63, val: mo.depth | 0, def: 0, set: v => set(() => { mo.depth = v; }) }));
-    r.append(mo.rel ? this.knob({ label: T('modRatio'), min: 1, max: 64, val: mo.rate || 16, def: 16, fmt: v => '×' + +(v / 16).toFixed(3), set: v => set(() => { mo.rate = v; }) })
-      : this.knob({ label: T('modRate'), min: 0, max: 4095, val: mo.rate | 0, def: 200, set: v => set(() => { mo.rate = v; }) }));
-    r.append(this.knob({ label: T('modDelay'), min: 0, max: 60, val: mo.delay | 0, def: 0, fmt: v => v + 'f', set: v => set(() => { mo.delay = v; }) }));
-    r.append(this.led(T('modRel'), mo.rel, v => set(() => { mo.rel = v; mo.rate = v ? 16 : 200; })));
+    const mm = this.mod(B, T('fdsMod'), null, T('modHelp')), r = h('div', 'krow');
+    r.append(this.knob({ cls: 'h', label: T('modDepth'), min: 0, max: 63, val: mo.depth | 0, def: 0, set: v => set(() => { mo.depth = v; }) }));
+    r.append(mo.rel ? this.knob({ cls: 'h', label: T('modRate'), title: T('modRatio'), min: 1, max: 64, val: mo.rate || 16, def: 16, fmt: v => '×' + +(v / 16).toFixed(3), set: v => set(() => { mo.rate = v; }) })
+      : this.knob({ cls: 'h', label: T('modRate'), min: 0, max: 4095, val: mo.rate | 0, def: 200, set: v => set(() => { mo.rate = v; }) }));
+    r.append(this.knob({ cls: 'h', label: T('modDelay'), min: 0, max: 60, val: mo.delay | 0, def: 0, fmt: v => v + 'f', set: v => set(() => { mo.delay = v; }) }));
+    r.append(this.led('REL', mo.rel, v => set(() => { mo.rel = v; mo.rate = v ? 16 : 200; }), T('modRel')));
     mm.append(r);
     const mc = h('canvas', 'wave mod'); mm.append(mc);
     const MG = { cv: mc, arr: () => mo.tab, top: 7, mod: true, set }; this.modG = MG; this.bindWave(MG);
     requestAnimationFrame(() => this.drawWave(MG));
-    mm.append(h('p', 'hint', T('modHelp')));
+    return m;
   }
   drawWave(G) {
     const g = this.fit(G.cv), W = G.cv._w, H = G.cv._h, a = G.arr(), n = a.length, I = this.inst();
@@ -511,7 +516,8 @@ class Panel {
     const tr = song.tracks[ch.id], E = tr && tr.echo, on = !!(E && E.src);
     const srcs = A.channels().filter(c => c.id !== ch.id && CS.echoOK(c.kind, ch.kind));
     const top = h('div', 'devhd');
-    top.append(h('b', 'fxn', '<svg viewBox="0 0 24 24"><path d="M3 12h3M9 8v8M13 6v12M17 9v6M21 11v2"/></svg>' + T('echo')), h('span', 'kind', ch.short), h('span', 'sp'));
+    const q = h('i', 'hq', '?'); q.title = T('echoHelp') + '\n' + T('echoNote');
+    top.append(h('b', 'fxn', '<svg viewBox="0 0 24 24"><path d="M3 12h3M9 8v8M13 6v12M17 9v6M21 11v2"/></svg>' + T('echo')), h('span', 'kind', ch.short), h('span', 'sp'), q);
     const pw = this.led(on ? 'ON' : 'OFF', on, v => {
       const t = A.track();
       if (v) { const s0 = srcs.find(c => (song.tracks[c.id] || { notes: [] }).notes.length) || srcs[0]; if (!s0) return; t.echo = Object.assign({ delay: song.t16 * 3, taps: 1, fade: 45, tr: 0, inst: -1 }, t.echo || {}, { src: s0.id }); }
@@ -519,7 +525,7 @@ class Panel {
       this.S.sel.clear();
     }, T('echoHelp'));
     pw.classList.add('pwr'); pw.disabled = !srcs.length; top.append(pw); B.append(top);
-    if (!on) { const m = h('section', 'mod'); m.append(h('p', 'hint', T('echoHelp'))); B.append(m); return; }
+    if (!on) return;
     const ed = f => A.editProj(f), t16 = song.t16 || 6;
     const m = h('section', 'mod'), r0 = h('div', 'krow'), cv = h('canvas', 'taps'), redraw = () => this.drawTaps(cv, E, t16);
     const ss = h('select'); for (const c of srcs) { const n = (song.tracks[c.id] || { notes: [] }).notes.length; const o = h('option', '', c.short + (n ? '' : ' · ' + T('empty'))); o.value = c.id; ss.append(o); }
@@ -530,10 +536,10 @@ class Panel {
     const li = h('label', 'nf'); li.append(h('span', '', T('inst')), is);
     const g2 = h('div', 'ngrid'); g2.append(ls, li); m.append(g2);
     const fmtD = v => { const q = v / t16; return Math.abs(q - Math.round(q)) < 1e-9 ? Math.round(q) + '/16' : v + 'f'; };
-    r0.append(this.knob({ scope: 'song', label: T('echoDelay'), title: T('echoDelay') + ' (' + T('frames') + ')', min: 1, max: t16 * 16, val: E.delay || t16 * 3, def: t16 * 3, fmt: fmtD, set: v => { E.delay = v; redraw(); }, after: () => this.app.refreshTracks() }));
-    r0.append(this.knob({ scope: 'song', label: T('echoTaps'), min: 1, max: 4, val: E.taps || 1, def: 1, fmt: v => '×' + v, set: v => { E.taps = v; redraw(); } }));
-    r0.append(this.knob({ scope: 'song', label: T('echoFade'), min: 5, max: 100, step: 5, val: E.fade != null ? E.fade : 45, def: 45, fmt: v => v + '%', set: v => { E.fade = v; redraw(); } }));
-    if (ch.kind !== 'noise' && ch.kind !== 'dpcm') r0.append(this.knob({ scope: 'song', label: T('echoTr'), min: -24, max: 24, val: E.tr || 0, def: 0, fmt: v => (v > 0 ? '+' : '') + v, set: v => { E.tr = v; } }));
+    r0.append(this.knob({ scope: 'song', cls: 'xs', label: T('echoDelay'), title: T('echoDelay') + ' (' + T('frames') + ')', min: 1, max: t16 * 16, val: E.delay || t16 * 3, def: t16 * 3, fmt: fmtD, set: v => { E.delay = v; redraw(); }, after: () => this.app.refreshTracks() }));
+    r0.append(this.knob({ scope: 'song', cls: 'xs', label: T('echoTaps'), min: 1, max: 4, val: E.taps || 1, def: 1, fmt: v => '×' + v, set: v => { E.taps = v; redraw(); } }));
+    r0.append(this.knob({ scope: 'song', cls: 'xs', label: T('echoFade'), min: 5, max: 100, step: 5, val: E.fade != null ? E.fade : 45, def: 45, fmt: v => v + '%', set: v => { E.fade = v; redraw(); } }));
+    if (ch.kind !== 'noise' && ch.kind !== 'dpcm') r0.append(this.knob({ scope: 'song', cls: 'xs', label: T('echoTr'), min: -24, max: 24, val: E.tr || 0, def: 0, fmt: v => (v > 0 ? '+' : '') + v, set: v => { E.tr = v; } }));
     m.append(r0);
     // presets: one repeat a dotted eighth later; two repeats; a short, many-repeat tail that blurs like a room
     const pre = [['echoP_delay', { delay: t16 * 3, taps: 1, fade: 45 }], ['echoP_double', { delay: t16 * 2, taps: 2, fade: 50 }], ['echoP_reverb', { delay: Math.max(2, Math.round(t16 / 2)), taps: 4, fade: 70 }]];
@@ -542,7 +548,6 @@ class Panel {
     m.append(pr);
     // the repeats as a picture: each tap's time and level
     m.append(cv); requestAnimationFrame(redraw);
-    m.append(h('p', 'hint', T('echoNote')));
     B.append(m);
   }
   drawTaps(cv, E, t16) {
