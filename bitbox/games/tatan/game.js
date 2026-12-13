@@ -1292,34 +1292,36 @@ const G = {
       // Tsukimi tears up the contract — RIIIP! — the king blows his top, leaps, grabs the moon and hauls it away; the sky goes dark
       const grab = C.k(t, 90, 120), gone = C.inn(C.k(t, 120, 170));
       if (t < 170) moon(230 - gone * 40, 44 - gone * 120 + (grab > 0 && grab < 1 ? Math.sin(t) * 2 : 0), 24, false);
-      if (t > 120) C.dith(0, 0, 320, 150, '0', Math.min(8, (t - 120) >> 3), 0);
+      if (t > 120) C.alpha(C.k(t, 120, 184) * 0.55, () => D.rect(0, 0, 320, 150, '0'));   // the sky darkening, smoothly
       this.village(150, t, t > 140);
       // the king: furious, steam out of his ears, then a leap up to the moon and off with it
       const jump = C.out(C.k(t, 76, 96)), kx = 196 + jump * 18, ky = 70 - jump * 40 - gone * 120 + (t < 76 && t > 40 ? Math.round(Math.sin(t * 1.3) * 2) : 0);
-      if (ky > -100) { D.spr('king' + kf, kx, ky, { s: 2 }); if (t > 40 && t < 90) for (let i = 0; i < 2; i++) { const q = (t * 2 + i * 14) % 28; C.disc(kx + 8 + i * 48 + (i ? q / 3 : -q / 3), ky + 6 - q, 2 + q / 7, q < 18 ? '7' : '6'); } if (t > 44 && t < 90) D.text('GRRRR!', kx + 32, ky - 14, 'p', { a: 'c', sh: '1' }); if (t > 120 && t < 160) D.text('MINE NOW!', kx + 32, ky - 14, 'q', { a: 'c', sh: '1' }); }
+      if (ky > -100) { D.spr('king' + kf, kx, ky, { s: 2 }); if (t > 40 && t < 90) for (let i = 0; i < 2; i++) { const q = (t * 2 + i * 14) % 28; C.disc(kx + 8 + i * 48 + (i ? q / 3 : -q / 3), ky + 6 - q, 2 + q / 7, q < 18 ? '7' : '6'); } if (t > 44 && t < 90) C.pop('GRRRR!', kx + 32, ky - 10, 'p', t - 44, 46, { sh: '1', squash: 1 }); if (t > 120 && t < 164) C.pop('MINE NOW!', kx + 32, ky - 10, 'q', t - 120, 44, { sh: '1' }); }
       if (t >= 120) { for (let i = 0; i < 6; i++) D.rect(kx + 10 + i * 8, ky + 66 + (t + i * 5) % 24, 1, 8, '6'); }   // the wind of the leap
       // Tsukimi and the contract: she holds it up, rips it, the halves flutter down
       const rip = t >= 24, px = 70, py = 118;
       D.spr(t > 120 ? 'py_ouch' : rip ? 'py_cheer' : 'py_stand', px, py, { s: 2 });
-      if (!rip) { const k = C.out(C.k(t, 0, 12)); g.save(); g.translate(px + 44, py - 8 - k * 10); g.scale(0.7, 0.7); D.spr('contract', -24, -18); g.restore(); }
-      else for (const s of [-1, 1]) { const q = t - 24, x = px + 44 + s * (6 + q * 0.9), y = py - 18 + q * 0.5 + Math.sin(q / 6 + s) * 4; if (y < 150) { g.save(); g.translate(x, y); g.rotate(s * q * 0.06); g.scale(0.35, 0.7); D.spr('contract', s < 0 ? -48 : 0, -18); g.restore(); } }
-      if (rip && t < 60) { for (let i = 0; i < 8; i++) { const q = t - 24; D.rect(px + 44 + Math.cos(i) * q * 1.4, py - 18 + Math.sin(i * 1.7) * q - q * 0.3 + q * q * 0.02, 2, 2, i & 1 ? 'D' : '7'); } D.text('RIIIP!', px + 46, py - 46, '7', { a: 'c', s: t < 30 ? 2 : 1, sh: '1' }); }
-      if (t > 124 && t < 170 && (t >> 3) & 1) D.text('MY MOON!', px + 16, py - 16, '7', { a: 'c', sh: '1' });
+      const sm0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;   // (the scaled paper drawn smoothly: no crawling dots as it moves)
+      if (!rip) { const k = C.out(C.k(t, 0, 12)); g.save(); g.translate(px + 44, py - 8 - k * 10 + C.bob(t, 10, 1)); g.scale(0.7, 0.7); D.spr('contract', -24, -18); g.restore(); }
+      else for (const s of [-1, 1]) { const q = t - 24, x = px + 44 + s * (6 + q * 0.9), y = py - 18 + q * 0.5 + Math.sin(q / 6 + s) * 4; if (y < 150) { g.save(); g.translate(x, y); g.rotate(s * q * 0.06); g.scale(0.35, 0.7); g.drawImage(BB.sprCanvas('contract'), s < 0 ? -48 : 0, -18); g.restore(); } }
+      g.imageSmoothingEnabled = sm0;
+      if (rip && t < 60) { for (let i = 0; i < 8; i++) { const q = t - 24; D.rect(px + 44 + Math.cos(i) * q * 1.4, py - 18 + Math.sin(i * 1.7) * q - q * 0.3 + q * q * 0.02, 2, 2, i & 1 ? 'D' : '7'); } } if (rip && t < 64) C.pop('RIIIP!', px + 46, py - 42, '7', t - 24, 40, { s: 2, sh: '1', rise: 8 });
+      if (t > 124 && t < 176) C.pop('MY MOON!', px + 16, py - 12 + C.bob(t, 12, 2), '7', t - 124, 52, { sh: '1' });
       return;
     }
     if (sc === 'king') {
       // the camera tilts up from Tsukimi on the ground, past the clouds, to the king squatting on the moon with an abacus
       const H = 340, pan = C.inn(C.k(t, 10, 90)) * (H - 150);
       g.save(); g.translate(0, pan - (H - 150));
-      for (let i = 0; i < 60; i++) D.px((i * 97 + 13) % 320, (i * 61 + 7) % H, ((t >> 4) + i) % 6 ? '3' : '5');
+      for (let i = 0; i < 60; i++) C.alpha(C.pulse(t + i * 31, 90 + (i % 5) * 19, 0.25), () => D.px((i * 97 + 13) % 320, (i * 61 + 7) % H, i % 6 ? '3' : '5'));
       moon(160, 60, 34, true);
       D.spr('king' + kf, 128, 6 + Math.round(Math.sin(t / 10) * 2), { s: 2 });
       // he flicks the beads of an abacus as he talks: the interest
-      D.rect(196, 52, 34, 20, 'e'); D.frame(196, 52, 34, 20, '1'); for (let r = 0; r < 3; r++) { D.rect(197, 56 + r * 5, 32, 1, 'f'); for (let b = 0; b < 4; b++) { const sl = ((t >> 3) + b + r) % 7 < 2 ? 6 : 0; D.rect(199 + b * 7 + sl, 54 + r * 5, 4, 4, 'p'); } }
-      if (t > 100 && (t >> 3) & 1) D.text('CLACK CLACK', 214, 40, 'D', { a: 'c', sh: '1' });
+      D.rect(196, 52, 34, 20, 'e'); D.frame(196, 52, 34, 20, '1'); for (let r = 0; r < 3; r++) { D.rect(197, 56 + r * 5, 32, 1, 'f'); for (let b = 0; b < 4; b++) { const p = (t / 8 + b + r) % 7, sl = p < 2 ? 6 * Math.sin(Math.min(1, p) * Math.PI / 2) * (p < 1.5 ? 1 : 1 - (p - 1.5) * 2) : 0; D.rect(199 + b * 7 + sl, 54 + r * 5, 4, 4, 'p'); } }
+      if (t > 100) C.alpha(C.pulse(t, 16, 0.5), () => C.pop('CLACK CLACK', 250, 36 + C.bob(t, 16, 1), 'D', t - 100, 0, { sh: '1' }));
       for (let i = 0; i < 5; i++) { const cy = 120 + i * 40, cx = ((i * 83 + t * (0.3 + i * 0.1)) % 400) - 40; C.disc(cx, cy, 14, '3'); C.disc(cx + 14, cy + 2, 10, '3'); C.disc(cx - 12, cy + 3, 9, '3'); }
       this.village(H, t, true);
-      D.spr('py_stand', 60, H - 32, { s: 2 }); if (t > 30) D.text('?!', 92, H - 44, '7', { sh: '1' });
+      D.spr('py_stand', 60, H - 32, { s: 2 }); if (t > 30) C.pop('?!', 100, H - 40, '7', t - 30, 0, { sh: '1' });
       g.restore();
       // a dango rains past now and then: the interest he wants
       if (t > 110) for (let i = 0; i < 4; i++) { const q = (t - 110 + i * 30) % 120; D.spr('dango_p', 30 + i * 80, -10 + q * 1.5); }
@@ -1332,10 +1334,14 @@ const G = {
       this.village(150, t, true);
       const h = C.out(C.k(t, 16, 100)) * 150;
       for (let y = 150 - h; y < 150; y++) { const w = Math.round(Math.sin(y / 9 + t / 30) * 3); D.rect(155 + w, y, 6, 1, '1'); D.rect(156 + w, y, 4, 1, 'h'); D.px(157 + w, y, 'g'); if (y % 12 === 0) { D.rect(161 + w, y - 1, 6, 3, 'g'); D.px(166 + w, y - 2, 'i'); } if (y % 12 === 6) { D.rect(149 + w, y, 6, 3, 'h'); D.px(149 + w, y + 1, 'g'); } }
-      if (t > 12 && t < 40) { for (let i = 0; i < 8; i++) D.rect(158 + Math.cos(i) * (t - 12) * 1.5, 150 - Math.abs(Math.sin(i * 2)) * (t - 12) * 1.2 + (t - 12) * (t - 12) * 0.05, 2, 2, 'e'); D.text('BOOM!', 158, 120, 'm', { a: 'c', s: 2, sh: '1' }); }
+      if (t > 12 && t < 40) { for (let i = 0; i < 8; i++) D.rect(158 + Math.cos(i) * (t - 12) * 1.5, 150 - Math.abs(Math.sin(i * 2)) * (t - 12) * 1.2 + (t - 12) * (t - 12) * 0.05, 2, 2, 'e'); } if (t > 12 && t < 50) C.pop('BOOM!', 158, 124, 'm', t - 12, 38, { s: 2, sh: '1', rise: 10 });
       if (t > 16 && t < 100) for (let i = 0; i < 3; i++) D.rect(150 + i * 6, 150 - h - 10 - ((t * 2 + i * 7) % 16), 1, 6, '7');
-      if (t < 120) { const look = t > 40; D.spr(look ? 'py_jump' : 'py_stand', 110, 118, { s: 2 }); if (t > 100) D.text('PTUI!', 120, 104, 'D', { sh: '1' }); }
-      else { const k = t - 120, cy = 118 - Math.min(90, k * 0.7); D.spr('py_climb' + ((t >> 3) & 1), 142, cy, { s: 2 }); if ((t >> 4) & 1) D.text((t >> 5) & 1 ? 'TATAN!' : 'PETTAN!', 200, cy + 8, 'm', { sh: '1' }); }
+      if (t < 120) { const look = t > 40 && t < 58; D.spr(look ? 'py_jump' : 'py_stand', 110, 118 - (look ? Math.sin(C.k(t, 40, 58) * Math.PI) * 12 : 0), { s: 2 }); if (t > 100) C.pop('PTUI!', 140, 108, 'D', t - 100, 20, { sh: '1' }); }
+      else {   // she climbs in pulls: each pull of the arms lifts her smoothly, in time with the swap of the climbing frames
+        const k = t - 120, n = Math.floor(k / 16), f = (k % 16) / 16, cy = 118 - Math.min(90, (n + f * f * (3 - 2 * f)) * 11.2);
+        D.spr('py_climb' + (n & 1), 142, cy, { s: 2 });
+        const w = Math.floor(k / 32); C.pop(w & 1 ? 'TATAN!' : 'PETTAN!', 226, cy + 12, 'm', k - w * 32, 32, { sh: '1' });
+      }
       return;
     }
     if (sc === 'kuro') {
@@ -1343,11 +1349,11 @@ const G = {
       for (let i = 0; i < 26; i++) { const a = i * 0.24 + 0.1, r0 = 40 + ((t * 6 + i * 37) % 160); g.save(); g.translate(200, 70); g.rotate(a); D.rect(r0, 0, 30, 1, i % 3 ? '2' : '3'); g.restore(); }
       moon(250, 30, 18, false);
       D.rect(150, 104, 170, 6, '1'); D.rect(150, 104, 170, 4, 'e'); D.rect(150, 104, 170, 1, 'd'); for (let x = 160; x < 320; x += 26) { D.rect(x, 98, 6, 6, 'h'); D.px(x + 5, 97, 'g'); }
-      const k = C.inn(C.k(t, 0, 30)), land = t >= 30, bx = Math.round(330 - k * 130), by = Math.round(-40 + k * 96) + (land && t < 36 ? 3 : 0);
+      const k = C.inn(C.k(t, 0, 30)), land = t >= 30, bx = Math.round(330 - k * 130), by = Math.round(-40 + k * 96 + (land ? Math.max(0, C.swing(t - 30, 14, 10)) * 5 : 0));
       D.spr(land ? (t > 50 && t < 120 ? 'tg_angry' : 'tg_idle' + kf) : 'tg_fly' + ((t >> 2) & 1), bx, by, { s: 3, flip: true });
       if (land && t < 70) for (let i = 0; i < 8; i++) { const q = t - 30, x = bx + 36 + Math.cos(i * 0.8) * q * 1.6, y = by + 50 + Math.sin(i * 0.8) * q * 0.6 + q * q * 0.04; D.rect(x, y, 4, 2, i & 1 ? '3' : '4'); }
-      if (t > 34 && t < 80) D.text('KAAAA!', bx + 36, by - 12, 'p', { a: 'c', s: 2, sh: '1' });
-      D.spr(t > 60 ? 'py_jump' : 'py_stand', 50, 118, { s: 2 }); if (t > 90) D.text('HMPH!', 66, 104, '7', { a: 'c', sh: '1' });
+      if (t > 34 && t < 84) C.pop('KAAAA!', bx + 36, by - 8, 'p', t - 34, 50, { s: 2, sh: '1', squash: 1 });
+      D.spr(t > 60 && t < 78 ? 'py_jump' : 'py_stand', 50, 118 - (t > 60 && t < 78 ? Math.sin(C.k(t, 60, 78) * Math.PI) * 12 : 0), { s: 2 });   // startled: a hop if (t > 90) C.pop('HMPH!', 66, 108 + C.bob(t, 40, 1), '7', t - 90, 0, { sh: '1' });
       D.rect(0, 150, 320, 18, '1');
       return;
     }

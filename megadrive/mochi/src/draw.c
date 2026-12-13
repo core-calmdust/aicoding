@@ -192,7 +192,46 @@ static void par_step(void) {
 }
 static void hud_reset(void);
 static u16 mkey = 0xFFFF;   /* what the meter tiles in VRAM show (draw_player) */
-static u8 za_t, za_k;   /* bonus_anim's clock and picture */
+/* the scenery that sways (tools/gfx.js SWAY_GFX: the stages and the bonus; こあ2 2026-12-13「これらの演出も移植3作に」):
+   the swaying cells have VRAM tiles of their own, rewritten in V-blank from a stream of (tile, picture) pairs, one step
+   of it every SwayGfx.step frames, SwayGfx.pace tiles a V-blank (a little over the average), SW_CAP when a step behind.
+   Its state is in big_ram (the bss has no room), clear of BtVars and the PROF builds' buffers (8800..). */
+typedef struct { const SwayGfx *g; u16 p, end, k, due; u8 tick; u8 room; u16 cmd; } SwVars;
+#define SW (*(SwVars *)(big_ram + 8700))
+#ifndef SWOFF
+#define SWOFF 0
+#endif
+static void sway_init(u8 lv) {   /* (the display is off) the swaying cells' first picture */
+  memset(&SW, 0, sizeof SW);
+  if (lv < N_SWAY && SWAY_GFX[lv].k) {
+    const SwayGfx *g = &SWAY_GFX[lv]; const u16 *q = g->init; u16 n;
+    for (n = g->ninit; n; n--, q += 2) vdp_dma_now(q[0] << 5, g->tiles + ((u32)q[1] << 3), 16);
+    SW.g = g; SW.p = g->start[0]; SW.end = g->start[1];
+  }
+}
+static void sway_tick(u8 on) {   /* draw_play: a step falls due every g->step frames while the stage is in play */
+  if (!SW.g) return;
+  if (!on) { SW.due = 0; return; }
+  if (++SW.tick >= SW.g->step) { SW.tick = 0; if (SW.due < 8) SW.due++; }
+}
+extern void sway_send(const u16 *q, u16 n, u32 base, u16 *cmd);   /* lib68k.s */
+/* main.c, as a frame's work ends: whether it left room (the V-interrupt's time comes out of the next frame's: a busy
+   stretch, fanning on stage 5, skips the swaying and lets its steps wait, as draw_ambient's amb_room does) */
+#define SW_LAST 150
+void sway_mark(void) { extern u16 frame_vf; u8 v = VDP_HV >> 8; SW.room = vframe == frame_vf && (v >= 0xE0 || v < SW_LAST); }
+static void sway_vblank(void) {   /* game_vblank: the due steps' tiles, up to cap */
+  const SwayGfx *g = SW.g; u16 p = SW.p, e = SW.end, k = SW.k, cap = SW.due > 1 ? g->pace * 2 : g->pace;   /* (spread over the step's frames; twice that when behind) */
+  u32 base;
+  if (!SW.due || !SW.room || SWOFF) return;
+  base = (u32)g->tiles >> 1;
+  for (;;) {
+    if (p == e) { if (++k == g->k) k = 0; p = g->start[k]; e = g->start[k + 1]; if (!--SW.due) break; continue; }
+    if (!cap) break;
+    { u8 v = VDP_HV >> 8; u16 n = e - p; if (v < 0xE0 || v >= 0xFB) break;   /* only while the blank lasts (a DMA in the display holds the 68000 ~2 lines a tile): the rest next frame */
+      if (n > cap) n = cap; if (n > 4) n = 4; sway_send(g->ops + (p << 1), n, base, &SW.cmd); p += n; cap -= n; }
+  }
+  SW.p = p; SW.end = e; SW.k = k;
+}
 void play_screen(u8 lv) {
   mkey = 0xFFFF;
   const LevelGfx *G = &LEVEL_GFX[lv]; u8 i, y; static u16 row[40];
@@ -204,7 +243,6 @@ void play_screen(u8 lv) {
   pal_buf[0] = 0; pal_dirty = 1;
   vdp_reg(12, 0x81); vdp_reg(18, 0x02); vdp_reg(17, 0);
   vdp_dma_now(VT_BG * 32, G->tiles, G->ntiles * 16);
-  za_t = za_k = 0;
   memset(dyn_slot, 0xFF, sizeof dyn_slot);
   for (i = 0; i < G->ndyn; i++) { dyn_slot[G->dynkey[i]] = i; dyn_pal[G->dynkey[i]] = G->dynpal[i]; }
   if (G->ndyn) vdp_dma_now(VT_DYN * 32, G->dyn, G->ndyn * 16);
@@ -213,6 +251,7 @@ void play_screen(u8 lv) {
   vdp_dma_now(VT_FONT * 32, FONT_TILES, 128 * 16);
   par_setup(G->map);
   vdp_fill(VR_PLANEA, 0x1000, 0); memcpy(planeA_shadow, G->tmap, sizeof planeA_shadow);
+  sway_init(lv);   /* (after the clear: some of its tiles are plane A's unseen rows 29-31) */
   for (y = 0; y < 28; y++) put_map_row(VR_PLANEA, 0, y, G->tmap + y * 40, 40);
   dcell_lv = G->dcell; flk_lv = G->flk; nflk_lv = G->nflk;
   vdp_fill(VR_WINDOW, 0x100, 0);
@@ -1164,13 +1203,6 @@ static void draw_bonus_sprites(void) {
     spr_slot_frame(i, f, (BONUS_PADS[i][0] + BONUS_PADS[i][1]) / 2, BONUS_TOP, 0);
   }
 }
-/* the bonus bowls' soup (shiratama bobbing, a bubble, the sheen): BONUS_ANIM_K pictures of the moving cells, one every
-   BONUS_ANIM_STEP frames, written over their own tiles (tools/gfx.js; the first picture is in the backdrop's tiles) */
-static void bonus_anim(void) {
-  if (S.paused || ++za_t < BONUS_ANIM_STEP) return;
-  za_t = 0; if (++za_k >= BONUS_ANIM_K) za_k = 0;
-  vdp_dma_vram(BONUS_ANIM_VT * 32, BONUS_ANIM + (u16)za_k * (BONUS_ANIM_N * 8), BONUS_ANIM_N * 16);
-}
 static void set_scroll(void) {
   if (S.shake) { shx = (s16)(rnd16() % 5) - 2; shy = (s16)(rnd16() % 5) - 2; } else shx = shy = 0;
   spr_dx = shx; spr_dy = shy;
@@ -1182,7 +1214,7 @@ void game_vblank(void) {
     s16 ax = shx, ay = shy, bx = shx, by = shy;
     if (screen_kind == SK_STORY) { ax = ay = 0; bx = st_shx; by = st_shy; }   /* the story shakes its scene, not its text */
     else if (screen_kind != SK_PLAY) ax = ay = bx = by = 0;
-    if (screen_kind == SK_PLAY) { u8 i; ay += go_shy; by += go_shy; bx += par_bx; by -= par_oy8 >> 3; for (i = 0; i < par_nq; i++) par_write(par_q[i][0], par_q[i][1]); par_nq = 0; vdp_reg(15, 2); }
+    if (screen_kind == SK_PLAY) { u8 i; ay += go_shy; by += go_shy; bx += par_bx; by -= par_oy8 >> 3; for (i = 0; i < par_nq; i++) par_write(par_q[i][0], par_q[i][1]); par_nq = 0; vdp_reg(15, 2); sway_vblank(); }
     vdp_reg(12, screen_kind == SK_PLAY && sh_want ? 0x89 : 0x81);   /* H40, shadow/highlight (bg_dim) */
     if (screen_kind == SK_PLAY && go_cl >= GO_TCH) {   /* GAME OVER's clouds: line scroll, each bank's lines (as plane B's vertical scroll puts them) their own */
       static const u8 L0[3] = {16, 64, 144}, L1[3] = {64, 112, 200}; s16 vs = -by, y0, y1; u8 b;
@@ -1342,8 +1374,9 @@ void draw_play(void) {
     else if (S.mode == M_GAMEOVER && !S.fin) { to = 0x202; if (t < 13) lv = t * 8 / 13; else { sh = 1; to = 0x422; lv = t >= 39 ? 10 : (t - 13) * 10 / 26; } }   /* 13/16, toward the night's '1' (#1a1028; about twice it under the shadow) */
     bg_dim((u8)lv, sh, to); }
   hud_sprites();
+  sway_tick(!S.paused && !sh_want && (S.bon || S.mode == M_READY || S.mode == M_PLAY || S.mode == M_DYING));
   if (sh_want) { draw_hud(); BPM(3); draw_overlays(); spr_end(); return; }   /* (under the shadow: the play's sprites are dimmed away) */
-  if (S.bon) { bonus_anim(); draw_bonus_sprites(); draw_hud(); draw_overlays(); TM(15, draw_ambient(TH_NIGHT)); spr_end(); return; }
+  if (S.bon) { draw_bonus_sprites(); draw_hud(); draw_overlays(); TM(15, draw_ambient(TH_NIGHT)); spr_end(); return; }
   update_dyn(); 
   /* dango on plane A */
   TM(9, dango_bobs());

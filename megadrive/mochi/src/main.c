@@ -1,8 +1,20 @@
 /* PETTANTAN! – Dango Collector (ぺったんたん！) for the Mega Drive / Genesis. © 2026 CALMDUST */
 #include "game.h"
+#if defined SNDHASH || defined SNDBENCH
+#include "music.h"
+#endif
+#ifdef SNDBENCH
+u16 bench_done, bench_sg;
+#endif
+#ifndef BENCH0
+#define BENCH0 0
+#endif
 s16 isin(u16 a) { return (s16)(ISIN((u8)(a >> 2)) >> 6); }
 u16 hbuf_n = 999;
 u16 frame_vf;   /* vframe when this frame's work began (draw.c amb_room) */
+#ifdef DROPTEST
+u16 drop_c[3];   /* blanks lost, play frames, late frames */
+#endif
 int main(void) {
   vdp_init();
   __asm__ volatile("move.w #0x2000, %sr");
@@ -10,6 +22,43 @@ int main(void) {
   PAD1_CTRL = 0x40; PAD1_DATA = 0x40;
 #ifdef SONGTEST
   snd_play(SONGTEST); for (;;) wait_vblank();
+#endif
+#if defined SNDHASH || defined SNDBENCH   /* every song with effects over it, HURRY! and a pause; then stage 5's song in HURRY!
+     with the fan blowing (the heaviest the driver gets in play); then effects alone. tools/sndhash.js reads the hash after
+     each call. SNDBENCH: the same with the driver called back to back, interrupts off, to time it */
+  { u16 sg, f, k = 0;
+#ifdef SNDBENCH
+#ifdef PROF   /* with the H-int sampler (the V-int does not run the driver in PROF builds) */
+    { extern u32 big_ram[]; memset(big_ram + 9048, 0, 2048); vdp_reg(10, 3); }
+#else
+    __asm__ volatile("move.w #0x2700, %sr");
+#endif
+#endif
+    for (sg = BENCH0; sg <= N_SONGS + 1; sg++) {
+#ifdef SNDBENCH
+      { extern u16 bench_sg; bench_sg = sg + 1; }
+#endif
+      if (sg < N_SONGS) snd_play(sg); else if (sg == N_SONGS) { snd_play(MU_PALACE); snd_tempo(294); } else snd_stop();
+      for (f = 0; f < 1800; f++) {
+        if (sg == N_SONGS) { if (f % 24 == 7) snd_sfx(SFX_FAN); }
+        else if (f % 41 == 7) snd_sfx(k++ % N_SFXS);
+        if (sg < N_SONGS) {
+          if (f == 900) snd_tempo(300);
+          if (f == 1500) snd_tempo(256);
+          if (f == 1200) snd_pause(1);
+          if (f == 1260) snd_pause(0);
+        }
+#ifdef SNDBENCH
+        { extern void snd_vblank(void); snd_vblank(); }
+#else
+        { extern void snd_vblank(void); wait_vblank(); snd_vblank(); }
+#endif
+      }
+    }
+#ifdef SNDBENCH
+    { extern u16 bench_done; bench_done = 1; for (;;) { } }
+#endif
+    for (;;) { extern void snd_vblank(void); wait_vblank(); snd_vblank(); } }
 #endif
   game_init();
 #ifdef STORYTEST
@@ -31,6 +80,10 @@ int main(void) {
     { extern u16 hbuf_n; hbuf_n = 0; }
 #endif
     frame_vf = vframe;
+#ifdef DROPTEST   /* tools/drops.js: blanks lost (frames shown twice) over the play frames, counted from the first */
+    { extern u16 drop_c[3]; static u16 lv; static u8 ini; u16 v = vframe;
+      if (S.mode == M_PLAY) { if (!ini) { drop_c[0] = drop_c[1] = drop_c[2] = 0; ini = 1; } else if (lv) { drop_c[0] += v - lv - 1; drop_c[1]++; if (v - lv > 1) drop_c[2]++; } lv = v; } else lv = 0; }
+#endif
     game_frame();
 #ifdef PROFLATE
     { extern u16 hbuf_n; extern u32 big_ram[]; u16 k, n = hbuf_n; hbuf_n = 999; if (vframe != v0) for (k = 0; k < n; k++) { u32 a = (big_ram[8800 + k] - PROFLATE_BASE) >> PROFLATE_SH; if (a < 1024) ((u16 *)(big_ram + 9048))[a]++; } }
@@ -76,6 +129,7 @@ int main(void) {
     }
 #endif
     }
+    { extern void sway_mark(void); sway_mark(); }
     wait_vblank();
   }
   return 0;

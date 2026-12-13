@@ -82,15 +82,22 @@ u8 support(const Level *L, s32 x, s32 y, s8 *cl) { return support_in(L, x, y, cl
 s32 floor_reach(const Level *L, s32 x, s32 y, s8 dir) {
   s32 k;
   if ((y & (T8 - 1)) == 0 && (u16)(y >> 11) < LH) {
-    const u8 *g = L->g + ROW40[(u16)(y >> 11)]; u8 m = L->blinkOn ? 3 : 1;
-#define TOPC(c) (TOPV[g[(c) < 0 ? LW - 1 : (c) >= LW ? 0 : (c)]] & m)   /* columns -1 and 40 wrap (feet over the edge) */
+    /* on a tile row: the columns under the feet at x+-k are those of its whole pixel px (floor((px-3)/8), px/8,
+       floor((px+3)/8): the 1/256 part never moves a column), so the walk is px += 4 with the row's top tiles in a table.
+       It walked up to 75 steps of 3 wrapped column lookups and 32-bit shifts each, twice per re-plan: chasers re-planning
+       together made the busiest frames (こあ「NEOGEOで遊ぶとメガドラのフレーム落ちが気になる」). */
+    const u8 *g = L->g + ROW40[(u16)(y >> 11)]; u8 m = L->blinkOn ? 3 : 1, top[LW + 2]; s16 c, px, step = dir < 0 ? -4 : 4; s32 xx = wrapX(x + (dir < 0 ? -FX(4) : FX(4)));
+    u8 sub = (u8)xx;
+    for (c = 0; c < LW; c++) top[c + 1] = TOPV[g[c]] & m;
+    top[0] = top[LW]; top[LW + 1] = top[1];   /* columns -1 and 40 wrap (feet over the edge) */
+    px = (s16)(xx >> 8);
     for (k = FX(4); k < FX(300); k += FX(4)) {
-      s32 xx = wrapX(x + (dir < 0 ? -k : k)); s16 c = col(xx), cm = col(xx - FX(K_FOOT)), cp = col(xx + FX(K_FOOT));
-      if (TOPC(c) || TOPC(cm) || TOPC(cp)) continue;
-      if (L->ncloud && cloud_under(L, xx, y, 0)) continue;
+      if (top[((px - 3) >> 3) + 1] || top[(px >> 3) + 1] || top[((px + 3) >> 3) + 1]) goto next;
+      if (L->ncloud && cloud_under(L, ((s32)px << 8) | sub, y, 0)) goto next;
       break;
+    next:
+      px += step; if (px < 0) px += 320; else if (px >= 320) px -= 320;
     }
-#undef TOPC
     return k;
   }
   for (k = FX(4); k < FX(300); k += FX(4)) if (!support(L, wrapX(x + (dir < 0 ? -k : k)), y, 0)) break;

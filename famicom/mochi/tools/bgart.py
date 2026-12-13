@@ -43,6 +43,16 @@ def name_tids(name):
 STATIC_IDS = list(range(0, 128)) + list(range(136, 192))         # 184 tiles
 
 # ---------------- canvas ----------------
+REC_META = [None]
+# the swaying pieces of the scenery (こあ2 2026-12-13「これらの演出も移植3作に可能な限り」, after the arcade's
+# scenery.js): each painter records the pixels of a piece as it paints it; anim_objects turns them into 8 steps of the
+# background's life (R2), the piece shifted sideways by shift(x, y, meta, a) for each of the 8 amplitudes a
+SWAYS = []
+def rec_piece(cv, paint, shift, amps):
+    cv.rec = []
+    try: paint()
+    finally: recs, cv.rec = cv.rec, None
+    if recs: SWAYS.append((recs, shift, amps))
 class Cv:
     def __init__(self, bg):
         self.bg = bg
@@ -56,7 +66,9 @@ class Cv:
             k = self.keep[y, x]
             if k == 2: return
             if k == 1 and c not in self.allowed: return
+        if self.rec is not None: self.rec.append((x, y, int(self.p[y, x]), c, REC_META[0]))
         self.p[y, x] = c
+    rec = None    # a list while a swaying piece is painted (rec_piece): (x, y, the pixel before, the colour, REC_META)
     def rect(self, x, y, w, h, c, force=False):
         for yy in range(int(y), int(y) + int(h)):
             for xx in range(int(x), int(x) + int(w)): self.px(xx, yy, c, force)
@@ -397,15 +409,18 @@ def accent_lanterns(cv, L, n):
         got.append((x, y))
         if len(got) == n: break
     LANTERNS[:] = got
-    for (x, y) in got:
+    for i, (x, y) in enumerate(got):
         cv.rect(x, y, 16, 16, cv.bg)
-        cv.rect(x + 7, y, 1, 3, 0x27)
-        cv.rect(x + 5, y + 3, 5, 1, 0x27)
-        cv.rect(x + 3, y + 4, 9, 9, 0x27); cv.rect(x + 4, y + 4, 7, 1, 0x16); cv.rect(x + 4, y + 12, 7, 1, 0x16)
-        cv.rect(x + 2, y + 6, 11, 5, 0x27)
-        cv.rect(x + 6, y + 5, 3, 7, 0x30); cv.px(x + 7, y + 7, 0x30); cv.px(x + 7, y + 8, 0x30)
-        for yy in (y + 6, y + 9): cv.rect(x + 3, yy, 3, 1, cv.bg); cv.rect(x + 9, yy, 3, 1, cv.bg)
-        cv.rect(x + 5, y + 13, 5, 1, 0x27); cv.rect(x + 7, y + 14, 1, 2, 0x16)
+        def body(x=x, y=y):
+            cv.rect(x + 7, y, 1, 3, 0x27)
+            cv.rect(x + 5, y + 3, 5, 1, 0x27)
+            cv.rect(x + 3, y + 4, 9, 9, 0x27); cv.rect(x + 4, y + 4, 7, 1, 0x16); cv.rect(x + 4, y + 12, 7, 1, 0x16)
+            cv.rect(x + 2, y + 6, 11, 5, 0x27)
+            cv.rect(x + 6, y + 5, 3, 7, 0x30); cv.px(x + 7, y + 7, 0x30); cv.px(x + 7, y + 8, 0x30)
+            for yy in (y + 6, y + 9): cv.rect(x + 3, yy, 3, 1, cv.bg); cv.rect(x + 9, yy, 3, 1, cv.bg)
+            cv.rect(x + 5, y + 13, 5, 1, 0x27); cv.rect(x + 7, y + 14, 1, 2, 0x16)
+        # it swings a pixel each way on its short cord (the cord's top stays)
+        rec_piece(cv, body, lambda x_, y_, m, a, y0=y: a if y_ >= y0 + 3 else 0, [(0, 0, 1, 1, 0, 0, -1, -1)[(s_ + i * 3) % 8] for s_ in range(8)])
 
 def accent_sakura(cv, L, n, R, y0=32, y1=200):
     # cherry blossoms in the dango's palette ($25 pink, $30 white), a cluster of two or three five-petal flowers
@@ -476,15 +491,28 @@ def paint_bamboo(cv, L, P):
             xx = x0 + d * j; yy = y0 + j // 2 + (j * j) // 24
             put(xx, yy, c); put(xx, yy + 1, c)
             if hi and j % 2 == 0 and j < ln - 1: put(xx, yy, hi)
+    def leaf_rec(x0, y0, d, ln, c, hi):   # (each pixel knows how far along its leaf it is: the tips sway the most)
+        for j in range(ln):
+            REC_META[0] = (j + 1) / ln
+            xx = x0 + d * j; yy = y0 + j // 2 + (j * j) // 24
+            put(xx, yy, c); put(xx, yy + 1, c)
+            if hi and j % 2 == 0 and j < ln - 1: put(xx, yy, hi)
+        REC_META[0] = None
+    SWAYS[:] = []
     for (x, far) in picks:
         top = 24 + (x * 7) % 9
         c, hi = (0x0B, None) if far else (0x0A, 0x1A)
-        for k in range(4 if far else 6):
-            d = 1 if k % 2 else -1
-            sx = x + (5 if d > 0 else 0) if not far else x + (3 if d > 0 else 0)
-            sy = top + k * 4 + (k % 3)
-            if abs(sx - cx) < 34 and sy < cy + 28: continue
-            leaf(sx, sy, d, 7 + (k % 3) * 2, c, hi)
+        def spray(x=x, far=far, top=top, c=c, hi=hi):
+            for k in range(4 if far else 6):
+                d = 1 if k % 2 else -1
+                sx = x + (5 if d > 0 else 0) if not far else x + (3 if d > 0 else 0)
+                sy = top + k * 4 + (k % 3)
+                if abs(sx - cx) < 34 and sy < cy + 28: continue
+                (leaf if far else leaf_rec)(sx, sy, d, 7 + (k % 3) * 2, c, hi)
+        if far: spray()
+        else:   # the near stalks' leaves sway in the wind, the tips 2 px, each stalk a little after the one to its left
+            ph = x / 48.0
+            rec_piece(cv, spray, lambda x_, y_, m, a: int(round(a * m)) if m else 0, [2 * math.sin(2 * math.pi * (s_ - ph) / 8) for s_ in range(8)])
     # stars (the HUD's palette) only in blocks of plain sky: a star in a stalk's block would turn the stalk grey
     for i in range(70):
         x = int(R.random() * W); y = 24 + int(R.random() * 150)
@@ -565,12 +593,16 @@ def paint_workshop(cv, L, P):
                 else: k = 0x17 if i % 4 == 2 else cv.bg
                 if k != cv.bg: cv.px(x, y + j, k)
     # two paper lanterns on cords in the top corners (the floors' palette: brown paper, a cream glow, black caps)
-    for (x, y) in ((10, 34), (232, 38)):
-        cv.rect(x + 4, 24, 1, y - 24, 0x0F)
-        cv.rect(x + 1, y, 7, 2, 0x0F)                                     # cap
-        cv.disc(x + 4, y + 9, 7, 0x17); cv.rect(x + 1, y + 4, 7, 10, 0x38); cv.rect(x + 3, y + 3, 3, 12, 0x38)
-        for k in (5, 9, 13): cv.rect(x - 2, y + k, 13, 1, 0x17)            # ribs
-        cv.rect(x + 1, y + 16, 7, 2, 0x0F); cv.px(x + 4, y + 18, 0x17)    # bottom cap and tassel
+    # (they swing on the long cords in the warm air: the cord leans, the lantern moves a pixel each way)
+    SWAYS[:] = []
+    for i, (x, y) in enumerate(((10, 34), (232, 38))):
+        def lantern(x=x, y=y):
+            cv.rect(x + 4, 24, 1, y - 24, 0x0F)
+            cv.rect(x + 1, y, 7, 2, 0x0F)                                     # cap
+            cv.disc(x + 4, y + 9, 7, 0x17); cv.rect(x + 1, y + 4, 7, 10, 0x38); cv.rect(x + 3, y + 3, 3, 12, 0x38)
+            for k in (5, 9, 13): cv.rect(x - 2, y + k, 13, 1, 0x17)            # ribs
+            cv.rect(x + 1, y + 16, 7, 2, 0x0F); cv.px(x + 4, y + 18, 0x17)    # bottom cap and tassel
+        rec_piece(cv, lantern, lambda x_, y_, m, a, y0=y: int(round(a * (y_ - 24) / (y0 - 24))) if y_ < y0 else a, [(0, 1, 1, 1, 0, -1, -1, -1)[(s_ + i * 4) % 8] for s_ in range(8)])
 
 def workshop_seams(cv, P):
     # board seams over the wall, last (after the floors and props): only in blocks whose colours a palette with
@@ -808,6 +840,7 @@ def anim_flicker(pix, seed, dim):
         if s in (2, 3, 6): steps.append([(x, y, d) for (x, y, d) in pix if R.random() < dim])
         else: steps.append([])
     return [steps]
+SWAY_SPARE = {}   # R2 slots a theme keeps back from its swaying pieces (for its static tiles)
 def anim_objects(cv, th, P):
     objs = []
     if th == 'bamboo':
@@ -829,7 +862,26 @@ def anim_objects(cv, th, P):
             objs += anim_flicker([(xx, yy, 0x08) for xx in (wx + 1, wx + 2) for yy in range(wy + 1, wy + 5) if cv.p[yy, xx] == 0x16], 40 + i, 0.5)
     elif th == 'moon':
         objs += anim_twinkle(cv, 10, 88, 0x00, 7)
+    for (recs, shift, amps) in SWAYS:
+        o = anim_sway(cv, recs, shift, amps); OPTIONAL.add(id(o)); objs.append(o)
+    SWAYS[:] = []
     return objs
+OPTIONAL = set()   # the swaying pieces: taken while R2 has room (build_stage)
+def anim_sway(cv, recs, shift, amps):
+    """a recorded piece moved sideways: for each step, the pixels that differ from the finished picture"""
+    P = cv.p; under = {}
+    for (x, y, prev, new, meta) in reversed(recs): under[(x, y)] = prev     # the picture before the piece
+    steps = []
+    for a in amps:
+        img = dict(under)
+        for (x, y, prev, new, meta) in recs:
+            x2 = x + shift(x, y, meta, a)
+            if not (0 <= x2 < W): continue
+            k = cv.keep[y, x2]
+            if k == 2 or (k == 1 and new not in cv.allowed): continue
+            img[(x2, y)] = new
+        steps.append([(x, y, c) for (x, y), c in img.items() if c != P[y, x]])
+    return steps
 
 def paint_night(cv, L, P):
     # MOCHI BOUNCE: a clear night, a big full moon rising behind low hills (palette 3), stars
@@ -929,6 +981,7 @@ def build_stage(si, lib=None, cap=0):
     """lib (a tutorial lesson): the theme stage's tiles to build it from (chr, anim, anim_cells) — each cell takes the
     library tile nearest the painting, so the lesson shows in that stage's CHR banks. cap: the caption band (screen rows
     3 .. cap - 1, palette 3, written by the ROM) and the first split at row cap"""
+    SWAYS[:] = []
     global CUR_RM
     L = LV[si]; th = L['theme']; P = PALS[th]
     CUR_RM = None
@@ -1052,8 +1105,15 @@ def build_stage(si, lib=None, cap=0):
                 if (col != cv.bg and pix_idx(x, y, col) == 0) or cl in dset or cl in dyn or y < 24: good = False
                 if col in EXACT and col not in P[attr[(x // 16, nt_row(y // 8) // 2)]]: good = False
         if good: ok.append(o)
-    acells = sorted({(x // 8, y // 8) for o in ok for st_ in o for (x, y, _) in st_})
     afree = [t for t in range(191, 135, -1) if not (136 <= t < 136 + 2 * len(special))]
+    # the swaying pieces only while R2 has room (each cell of theirs is also a static tile fewer)
+    used, ok2 = set(), []
+    for o in ok:
+        cs = {(x // 8, y // 8) for st_ in o for (x, y, _) in st_}
+        if id(o) in OPTIONAL and len(used | cs) > len(afree) - SWAY_SPARE.get(th, 0): continue
+        used |= cs; ok2.append(o)
+    ok = ok2
+    acells = sorted({(x // 8, y // 8) for o in ok for st_ in o for (x, y, _) in st_})
     anim_tid = {cl: afree[i] for i, cl in enumerate(acells)}
     for step in range(8):
         img2 = cv.p.copy()

@@ -1,6 +1,6 @@
 /* BITBOX — the mode select (EASY / NORMAL / ARCADE / TRAINING …), shared parts. claude/bitbox-spec.md §2.
    window.BBSel. Each game draws its own select screen in its own world (games/<id>/select.js), loaded after its game.js:
-     BBSel.install(game, { rec, rows(game) → [{ key, name, l1, l2, lv }], pick(game, i), draw(game, st), goLen })
+     BBSel.install(game, { rec, rows(game) → [{ key, name, l1, l2, lv, board }], pick(game, i), draw(game, st), goLen, sfx, back(game) })
    install() replaces game.stepSelect / game.drawSelect. This file keeps the bookkeeping the same in every game:
    up/down (and left/right) move with a short slide of the cursor, A/START starts a confirm animation of goLen frames
    (A again skips it) and only then pick() starts the game, so every select screen can play a little "off we go" scene.
@@ -48,7 +48,8 @@ const SEL = {
       if (IN.p('u') || IN.p('l')) S.sel = (S.sel + n - 1) % n;
       if (IN.p('d') || IN.p('r')) S.sel = (S.sel + 1) % n;
       if (old !== S.sel) { S.selFrom = SEL.cur(S); S.selOld = old; S.selT = S.t; Chip.sfx('move'); }
-      if ((IN.p('a') || IN.p('st')) && S.t > 6) { S.go = 1; Chip.sfx('select'); }
+      if ((IN.p('a') || IN.p('st')) && S.t > 6) { S.go = 1; Chip.sfx(o.sfx || 'select'); }
+      else if (o.back && IN.p('b')) o.back(this);
     };
     G.drawSelect = function () {
       const S = this.S, rows = o.rows(this), gm = this;

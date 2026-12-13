@@ -383,11 +383,10 @@ typedef struct { const u32 *tiles; u16 ntiles; const u16 *map; const u16 *pal; c
 #define DK_CONVR7 21
 #define N_DK 22
 #define N_LEVELGFX 16
-#define BONUS_ANIM_VT 330
-#define BONUS_ANIM_N 19
-#define BONUS_ANIM_K 30
-#define BONUS_ANIM_STEP 6
-extern const u32 BONUS_ANIM[];
+typedef struct { const u32 *tiles; const u16 *ops; const u16 *start; const u16 *init; u16 ninit, k; u8 step, pace; } SwayGfx;
+extern const SwayGfx SWAY_GFX[];
+#define N_SWAY 6
+#define SW_CAP 24
 extern const u16 LETTER_MD[];
 extern const u8 LIDX[128];
 extern const u16 PAL_SPR[32];

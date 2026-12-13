@@ -57,7 +57,7 @@ module.exports = function (X) {
   const ev = (sc, t) => (sc === 0 && t > 60) || (sc === 3 && t >= 120) ? 1 : 0;   // story.c st_look
   const pics = [];   // full-screen pictures (bg layer): ents
   const picOf = im => { const ents = []; for (let r = 0; r < 14; r++) for (let c = 0; c < 20; c++) { const px = []; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px.push(im.px[r * 16 + y][c * 16 + x]); ents.push(N.ctile(px)); } return ents; };
-  const ent = e => [e.t & 0xFFFF, ((e.pal & 255) << 8) | (((e.t >> 16) & 15) << 4)];
+  const ent = e => [e.t & 0xFFFF, ((e.pal & 255) << 8) | (((e.t >> 16) & 15) << 4) | (e.fl || 0)];
   const scenes = [];
   SCENES.forEach(([mode, sp], sc) => {
     const back = t => draw(SDY, () => { const g = game('en', { mode, sp, t, shake: 0, ec: 0, frame: 0 }), s0 = D.spr;
@@ -68,7 +68,7 @@ module.exports = function (X) {
     const keys = [...looks.keys()].sort((a, b) => a - b);
     const lookEnts = keys.map(k => { const im = back(looks.get(k)); for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) { if (y - SDY >= CUT || im.px[y][x] === '0') im.px[y][x] = null; } return picOf(im); });
     const base = lookEnts[0], idx = new Array(28).fill(0xFFFF), diffs = [];
-    keys.forEach((k, i) => { const d = []; lookEnts[i].forEach((e, t) => { if (e.t !== base[t].t || e.pal !== base[t].pal) d.push(t, ...ent(e)); }); idx[k] = diffs.length; diffs.push(d.length / 3, ...d); });
+    keys.forEach((k, i) => { const d = []; lookEnts[i].forEach((e, t) => { if (e.t !== base[t].t || e.pal !== base[t].pal || (e.fl || 0) !== (base[t].fl || 0)) d.push(t, ...ent(e)); }); idx[k] = diffs.length; diffs.push(d.length / 3, ...d); });
     pics.push(base); scenes.push({ pic: pics.length - 1, idx, diffs });
   });
   // the sprites of the scenes
