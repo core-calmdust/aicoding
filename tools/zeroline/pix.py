@@ -243,13 +243,31 @@ def trim(im):
     return im.crop((x0, y0, x1, y1)), int(x0), int(y0)
 
 
+INK = (26, 18, 22, 255)   # the near-black of the outline (claude/bitbox-rungun-style.md §2: 外側は黒に近い線で全周)
+
+
+def ink(im):
+    """close the silhouette with a 1-px near-black line, the anime way: every opaque pixel with a see-through
+    neighbour (left, right, up, down) becomes INK, so the line runs all round, the lit side too"""
+    a = np.array(im.convert('RGBA'))
+    op = a[..., 3] > 0
+    p = np.pad(op, 1)
+    edge = op & ~(p[1:-1, :-2] & p[1:-1, 2:] & p[:-2, 1:-1] & p[2:, 1:-1])
+    a[edge] = INK
+    return Image.fromarray(a, 'RGBA')
+
+
 class Atlas:
-    """packs trimmed frames into sheets; each frame keeps its anchor"""
-    def __init__(self, name, width=512):
+    """packs trimmed frames into sheets; each frame keeps its anchor. Keys starting with one of ink_prefixes get the
+    near-black outline (ink) as they are added."""
+    def __init__(self, name, width=512, ink_prefixes=()):
         self.name, self.width = name, width
         self.items = []   # (key, image, ax, ay)
+        self.inkp = tuple(ink_prefixes)
 
     def add(self, key, im, ax, ay):
+        if self.inkp and key.startswith(self.inkp):
+            im = ink(im)
         t, x0, y0 = trim(im)
         self.items.append((key, t, ax - x0, ay - y0))
 

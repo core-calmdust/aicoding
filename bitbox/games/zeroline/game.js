@@ -22,7 +22,7 @@ const MID = (CEIL + FLOOR) / 2;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/zeroline/art/', AV = '?v=2';
+const base = 'games/zeroline/art/', AV = '?v=4';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -121,7 +121,7 @@ const G = {
     // never drop her in over a hole in the deck she is falling towards
     if (!fresh && this.L) { const side = g > 0 ? 'f' : 'c'; let n = 0; while (this.gap(x, side) || this.gap(x - 8, side) || this.gap(x + 8, side)) { x += 8; if (++n > 30) break; } }
     S.P = { x, y: fresh ? FLOOR : (g > 0 ? CEIL + 6 : FLOOR - 6), vx: 0, vy: 0, dir: 1, on: fresh ? 1 : 0, wpn: 'pistol', ammo: -1, cd: 0, fire: 0, held: 0, run: 0,
-      inv: fresh ? 0 : 150, hp: S.gm === 'easy' ? 3 : 1, crouch: 0, aim: 'f', land: 0, blink: 0, flip: 0, air: 0, knife: 0, throwT: 0, aT: -99, bT: -99, idle: 0, drop: fresh ? 0 : 1 };
+      inv: fresh ? 0 : 150, hp: S.gm === 'easy' ? 3 : 1, crouch: 0, aim: 'f', land: 0, blink: 0, flip: 0, air: 0, knife: 0, throwT: 0, aT: -99, bT: -99, idle: 0, turn: 0, drop: fresh ? 0 : 1 };
     S.bombs = 10; S.time = 60; S.timeT = 0;
     S.sh = []; S.es = []; S.fx = []; S.pops = []; S.shake = 0; S.beam = null;
   },
@@ -230,7 +230,7 @@ const G = {
       want: 70 + Math.floor(this.R() * 90), mag: k === 'bruiser' ? 1 : 0 };
     if (s && s.from === 'l') e.dir = 1;
     if (s && s.face) e.dir = s.face;
-    if (k === 'goon' && s && s.act === 'idle') { e.st = 'idle'; e.dir = s.face || -1; }
+    if (k === 'goon' && s && s.act === 'idle') { e.st = 'idle'; e.dir = s.face || -1; e.act = s.lounge || ['yawn', 'chat', 'sleep', 'clean', 'chat'][Math.floor(this.R() * 5)]; e.ph = Math.floor(this.R() * 120); }
     if (k === 'drone') { e.y = s && s.y || 110; e.hy = e.y; e.ph = this.R() * 6; e.g = 0; e.st = 'fly'; e.hx = x - S.cam; }
     if (k === 'crew') { e.st = 'tied'; e.item = (s && s.item) || 'B'; e.dir = -1; }
     if (k === 'bruiser') e.hp = S.gm === 'easy' ? 12 : S.gm === 'arcade' ? 20 : 16;
@@ -245,7 +245,7 @@ const G = {
     // everything loose lets go: goons without magnetic boots (screaming), loose crates, items on the deck
     for (const e of S.en) {
       if (e.k !== 'goon' || e.mag) continue;
-      if (e.st === 'fly' || e.st === 'flat' || e.gone) continue;
+      if (e.dead || e.gone) continue;
       e.g = S.g; e.st = 'fall'; e.t = 0; e.vy = 0; e.from = e.y; e.vx = (this.R() - 0.5) * 0.4;
     }
     for (const id in S.lp) { const l = S.lp[id]; if (S.broke[id]) continue; l.side = S.g; l.vy = S.g * 0.4; l.from = l.y; }
@@ -263,7 +263,7 @@ const G = {
       // crush what it falls on (goons; Naira too, if she stands under it)
       const lead = l.side > 0 ? l.y + p.h : l.y;
       for (const e of S.en) {
-        if (e.st === 'fly' || e.gone || e.k === 'drone' || e.k === 'crew') continue;
+        if (e.dead || e.gone || e.k === 'drone' || e.k === 'crew') continue;
         if (e.x > p.x - 4 && e.x < p.x + p.w + 4 && Math.abs(lead - e.y) < 6 + Math.abs(l.vy) && Math.abs(l.vy) > 2) this.hitEnemy(e, 8, cx, 'crush');
       }
       // land on the floor / the ceiling (unless a gap: then it tumbles away into space)
@@ -296,7 +296,9 @@ const G = {
     P.crouch = P.on && hd ? 1 : 0;
     const spd = P.crouch ? 0.65 : 1.5;
     let mv = 0;
+    const d0 = P.dir;
     if (l && !r) { mv = -1; P.dir = -1; } else if (r && !l) { mv = 1; P.dir = 1; }
+    if (P.dir !== d0 && P.on) P.turn = 6; else if (P.turn > 0) P.turn--;
     if (P.knife > 0 && P.on) mv = 0;
     P.vx = mv * spd;
     P.aim = hu ? 'u' : (!P.on && hd) ? 'd' : 'f';
@@ -361,6 +363,12 @@ const G = {
     const P = this.S.P, w = P.wpn;
     if (P.knife > 0) return 'n.up.knife.' + (P.knife < 4 ? 0 : P.knife < 9 ? 1 : 2);
     if (P.throwT > 0) return 'n.up.throw.' + (P.throwT < 5 ? 0 : 1);
+    if (P.turn > 0 && !P.fire && !P.crouch) return 'n.up.turn.' + (P.turn > 3 ? 0 : 1);
+    // bored: after ~4 s standing still she looks around, taps her dome, grins (loops every 6 s)
+    if (P.idle > 240 && !P.crouch && P.on && !P.fire) {
+      const t = (P.idle - 240) % 360;
+      if (t < 300) return 'n.up.bored.' + (t < 40 ? 0 : t < 110 ? 1 : t < 170 ? 2 : t < 200 ? 3 : t < 230 ? 4 : t < 250 ? 3 : 5);
+    }
     const aim = P.crouch ? 'f' : P.aim;
     const fire = P.fire >= 3 ? 1 : P.fire > 0 ? 2 : 0;
     if (aim === 'f' && !fire && P.blink) return 'n.up.' + w + '.f.0.b';
@@ -399,7 +407,7 @@ const G = {
   blastCone(mx, my, ang) {
     const S = this.S, ca = Math.cos(ang), sa = Math.sin(ang);
     const inCone = (x, y) => { const dx = x - mx, dy = y - my, u = dx * ca + dy * sa, v = -dx * sa + dy * ca; return u > -4 && u < 74 && Math.abs(v) < 8 + u * 0.32; };
-    for (const e of S.en) { if (e.st === 'fly' || e.gone || e.k === 'crew') continue; const cy = this.bodyMid(e); if (inCone(e.x, cy)) this.hitEnemy(e, 4, mx); }
+    for (const e of S.en) { if (e.dead || e.gone || e.k === 'crew') continue; const cy = this.bodyMid(e); if (inCone(e.x, cy)) this.hitEnemy(e, 4, mx); }
     for (const p of this.L.props) { if (!p.hp || S.broke[p.id]) continue; const [y0, y1] = this.propY(p); if (inCone(p.x + p.w / 2, (y0 + y1) / 2)) this.damageProp(p, 4); }
     if (S.B) this.bossConeHit(inCone, 4);
   },
@@ -415,7 +423,7 @@ const G = {
     S.beam = { x: mx, y: my, a: ang, len, t: S.t };
     if (S.t % 2 === 0) {
       for (const e of S.en) {
-        if (e.st === 'fly' || e.gone || e.k === 'crew') continue;
+        if (e.dead || e.gone || e.k === 'crew') continue;
         const cy = this.bodyMid(e), dx = e.x - mx, dy = cy - my, u = dx * ca + dy * sa, v = Math.abs(-dx * sa + dy * ca);
         if (u > 0 && u < len && v < KIND[e.k].w + 4) this.hitEnemy(e, 0.5, mx);
       }
@@ -428,7 +436,7 @@ const G = {
   knifeTarget() {
     const S = this.S, P = S.P;
     for (const e of S.en) {
-      if (e.st === 'fly' || e.gone || e.k === 'drone' || e.k === 'crew' || e.st === 'fall') continue;
+      if (e.dead || e.gone || e.k === 'drone' || e.k === 'crew' || e.st === 'fall') continue;
       if (e.g !== S.g) continue;
       const dx = (e.x - P.x) * P.dir;
       if (dx > -4 && dx < 24 && Math.abs(e.y - P.y) < 20) return e;
@@ -508,7 +516,15 @@ const G = {
       if (e.k === 'drone') { this.stepDrone(e); continue; }
       if (e.k === 'crew') { this.stepCrew(e); continue; }
       if (e.st === 'fly') { e.x += e.vx; e.vy += 0.16 * e.g; e.y += e.vy; if (e.t > 60) e.gone = 1; continue; }
-      if (e.st === 'flat') { if (e.t > 70) e.gone = 1; continue; }
+      if (e.st === 'flat') { if (e.t > 80) e.gone = 1; continue; }
+      if (e.st === 'burn') { if (e.t % 9 === 0 && e.t < 50) this.fxAdd('smoke' + ((e.t / 9) & 3), e.x + (this.R() - .5) * 8, e.y - e.g * (20 + this.R() * 14), 0, -0.5 * e.g, 30); if (e.t > 100) e.gone = 1; continue; }
+      if (e.st === 'kdie') { if (e.t > 96) e.gone = 1; continue; }
+      if (e.st === 'flee') {   // a comrade went down next to him: he runs off screaming, then thinks better of it
+        const nx = e.x + e.dir * 1.7;
+        if (!this.blockAt(nx, e.y, e.g, 30) && this.standing(nx, e.y, e.g)) e.x = nx; else e.dir = -e.dir;
+        if (e.t > 56) { e.st = 'walk'; e.t = 0; e.cd = 30; }
+        continue;
+      }
       if (e.st === 'fall') {
         e.vy = clamp(e.vy + e.g * 0.24, -5.5, 5.5); const y0 = e.y; e.y += e.vy; e.x += e.vx;
         const land = this.landAt(e.x, y0, e.y, e.g);
@@ -516,7 +532,7 @@ const G = {
           e.y = land; const dist = Math.abs(land - e.from);
           if (dist > 96) { this.hitEnemy(e, 9, e.x, 'slam'); }
           else { e.st = 'stun'; e.t = 0; e.vy = 0; this.dust(e.x, e.y, 2); }
-        } else if (e.y > SH + 40 || e.y < -40) { e.gone = 1; S.kills++; this.addScore(300); }
+        } else if (e.y > SH + 40 || e.y < -40) { e.gone = 1; e.dead = 1; S.kills++; this.addScore(300); }
         continue;
       }
       if (e.st === 'stun') { if (e.t > 34) { e.st = 'walk'; e.t = 0; } continue; }
@@ -525,7 +541,7 @@ const G = {
       if (e.x < S.cam - 90 || e.x > S.cam + SW + 140) { if (e.t > 150) e.gone = 1; continue; }
       const dx = Math.abs(P.x - e.x);
       if (e.st === 'idle') {   // lounging: until he sees her (or she is shooting near him)
-        if (dx < 150 || e.hit) { e.st = 'alert'; e.t = 0; e.dir = P.x < e.x ? -1 : 1; Chip.sfx('huh'); }
+        if (dx < (e.act === 'sleep' ? 64 : 150) || e.hit) { e.st = 'alert'; e.t = 0; e.dir = P.x < e.x ? -1 : 1; Chip.sfx('huh'); }
         continue;
       }
       if (e.st === 'alert') { if (e.t > 34) { e.st = 'walk'; e.t = 0; e.cd = 20 + Math.floor(this.R() * 40); } continue; }
@@ -595,11 +611,13 @@ const G = {
   },
   hitEnemy(e, dmg, sx, how) {
     const S = this.S;
-    if (e.st === 'fly' || e.st === 'flat' || e.gone || e.k === 'crew') return false;
+    if (e.dead || e.gone || e.k === 'crew') return false;
     if (e.st === 'idle') { e.st = 'alert'; e.t = 0; }
     e.hp -= dmg; e.hit = 4;
     if (e.hp > 0) { Chip.sfx('tink'); return true; }
-    S.kills++;
+    S.kills++; e.dead = 1;
+    // the others near him may lose their nerve and run
+    if (e.k === 'goon') for (const o of S.en) if (o !== e && o.k === 'goon' && !o.dead && o.g === e.g && (o.st === 'walk' || o.st === 'aim') && Math.abs(o.x - e.x) < 64 && this.R() < 0.35) { o.st = 'flee'; o.t = 0; o.dir = o.x < S.P.x ? -1 : 1; }
     if (e.k === 'drone') { e.st = 'fly2'; e.t = 0; e.vx = Math.sign(e.x - sx) * 1.2; e.vy = -1.4; this.boom(e.x, e.y, 1); this.addScore(KIND.drone.pts, e.x, e.y - 14); return true; }
     if (e.k === 'bruiser') {
       e.st = 'fly'; e.t = 0; e.vx = Math.sign(e.x - sx) * 1.0; e.vy = -e.g * 2.4;
@@ -613,9 +631,12 @@ const G = {
       Chip.sfx('splat'); this.dust(e.x, e.y, 4); S.shake = Math.max(S.shake, 3);
       return true;
     }
+    // goons die three ways: knifed (doubles up and falls on his face), blown up (charred to soot), shot (screams and flies)
+    if (how === 'knife') { e.st = 'kdie'; e.t = 0; this.addScore(200, e.x, e.y - e.g * 36); Chip.sfx('slash'); return true; }
+    if (how === 'boom') { e.st = 'burn'; e.t = 0; this.addScore(KIND.goon.pts, e.x, e.y - e.g * 36); Chip.sfx('scream'); return true; }
     e.st = 'fly'; e.t = 0; e.vx = Math.sign(e.x - sx || 1) * (1.2 + this.R()); e.vy = -e.g * (2.4 + this.R());
-    this.addScore(how === 'knife' ? 200 : KIND.goon.pts, e.x, e.y - e.g * 36);
-    Chip.sfx(how === 'knife' ? 'slash' : 'scream');
+    this.addScore(KIND.goon.pts, e.x, e.y - e.g * 36);
+    Chip.sfx('scream');
     return true;
   },
 
@@ -627,7 +648,7 @@ const G = {
       if (s.nade) {
         s.vy += S.g * 0.17; s.x += s.vx; s.y += s.vy;
         let hit = false;
-        for (const e of S.en) { if (e.st === 'fly' || e.gone || e.k === 'crew') continue; if (Math.abs(e.x - s.x) < KIND[e.k].w + 3 && Math.abs(this.bodyMid(e) - s.y) < KIND[e.k].h / 2 + 3) { hit = true; break; } }
+        for (const e of S.en) { if (e.dead || e.gone || e.k === 'crew') continue; if (Math.abs(e.x - s.x) < KIND[e.k].w + 3 && Math.abs(this.bodyMid(e) - s.y) < KIND[e.k].h / 2 + 3) { hit = true; break; } }
         if (!hit && S.B && this.bossPointIn(s.x, s.y)) hit = true;
         const land = this.landAt(s.x, s.y - s.vy, s.y, S.g);
         if (hit || land != null || s.t > s.life) { s.gone = 1; this.bigBoom(s.x, land != null ? land - S.g * 8 : s.y, 7, 34); }
@@ -640,7 +661,7 @@ const G = {
       // the decks: a shot that hits the floor or the ceiling sparks
       if ((s.y >= FLOOR && s.vy > 0 && !this.gap(s.x, 'f')) || (s.y <= CEIL && s.vy < 0 && !this.gap(s.x, 'c'))) { s.gone = 1; this.fxAdd('spark2', s.x, clamp(s.y, CEIL + 1, FLOOR - 1), 0, 0, 6); continue; }
       for (const e of S.en) {
-        if (e.st === 'fly' || e.st === 'flat' || e.gone) continue;
+        if (e.dead || e.gone) continue;
         const K = KIND[e.k], my = this.bodyMid(e);
         if (Math.abs(s.x - e.x) < K.w + 2 && Math.abs(s.y - my) < K.h / 2 + 1) {
           if (e.k === 'crew') { if (e.st === 'tied') { this.freeCrew(e); s.gone = 1; break; } continue; }
@@ -726,7 +747,7 @@ const G = {
     const S = this.S, P = S.P;
     this.boom(x, y, r < 30 ? 1 : 0);
     if (enemyOwned) { if (S.mode === 'play' && Math.abs(P.x - x) < r * 0.7 && Math.abs((P.y - S.g * 16) - y) < r * 0.8) this.hurt(); return; }
-    for (const e of S.en) { if (e.k === 'crew' || e.st === 'fly' || e.gone) continue; if (Math.abs(e.x - x) < r && Math.abs(this.bodyMid(e) - y) < r) this.hitEnemy(e, dmg, x, 'boom'); }
+    for (const e of S.en) { if (e.k === 'crew' || e.dead || e.gone) continue; if (Math.abs(e.x - x) < r && Math.abs(this.bodyMid(e) - y) < r) this.hitEnemy(e, dmg, x, 'boom'); }
     for (const p of this.L.props) { if (!p.hp || S.broke[p.id]) continue; const [y0, y1] = this.propY(p); if (Math.abs(p.x + p.w / 2 - x) < r && Math.abs((y0 + y1) / 2 - y) < r) this.damageProp(p, dmg); }
     if (S.B) this.bossBlast(x, y, r, dmg);
   },
@@ -808,15 +829,61 @@ const G = {
   _spr: spr, _up: up, _layers: LAYERS, _fr: FR,
   secAt(x) { for (const s of this.L.def.sec) if (x >= s[0] && x < s[1]) return s[2]; return 'in'; },
   drawBack(cam) {
-    const g = D.g, L = this.L, sp = LAYERS[L.def.layers[0]], far = LAYERS[L.def.layers[1]];
+    const g = D.g, L = this.L, S = this.S, t = S.t, sp = LAYERS[L.def.layers[0]], far = LAYERS[L.def.layers[1]];
     g.drawImage(sp, -Math.round(Math.min(cam * 0.035, sp.width - SW)), 0);
+    // far off in space: a shuttle crosses now and then, a meteor streaks (seen through the windows too)
+    { const k = t % 1400; if (k < 700) spr('shuttle', -30 + k * 0.55, 74 + Math.sin(k / 60) * 3); if (k < 700 && (k & 8)) D.rect(Math.round(-42 + k * 0.55), 74, 2, 1, '#ffb070'); }
+    { const k = t % 530; if (k < 26) { const mx = 250 - k * 7, my = 30 + k * 3; g.globalAlpha = 1 - k / 26; for (let i = 0; i < 8; i++) D.rect(mx + i * 3, my - i, 2, 1, i ? '#a8c8ff' : '#ffffff'); g.globalAlpha = 1; } }
     g.drawImage(far, -Math.round(Math.min(cam * 0.24, far.width - SW)), 0);
     // the back wall of the corridor and the bay, tile by tile (window glass lets the space show through)
-    const WALLS = { in: ['w.win', 'w.panel', 'w.win', 'w.pipe', 'w.win', 'w.vent', 'w.win', 'w.door'], bay: ['w.bay', 'w.bay', 'w.pipe', 'w.bay', 'w.panel', 'w.bay'] };
+    const WALLS = { in: ['w.win', 'w.locker', 'w.panel', 'w.win', 'w.pipe', 'w.door', 'w.win', 'w.vent', 'w.locker', 'w.win', 'w.panel', 'w.pipe'], bay: ['w.bay', 'w.bay', 'w.pipe', 'w.bay', 'w.panel', 'w.bay'] };
     for (let wx = Math.floor(cam / 64) * 64; wx < cam + SW; wx += 64) {
       const k = this.secAt(wx + 32); if (k === 'out') continue;
-      const set = WALLS[k], i = ((wx / 64) | 0);
-      spr(set[(i * 5 + (i >> 2)) % set.length], wx - cam, CEIL);
+      const set = WALLS[k], i = ((wx / 64) | 0), key = set[(i * 7 + (i >> 2)) % set.length], x = wx - cam;
+      spr(key, x, CEIL);
+      this.wallLife(key, x, i);
+    }
+    this.outside(cam);
+  },
+  // the moving bits of a wall tile, all from S.t (draw only reads the state: run-ahead safe)
+  wallLife(key, x, i) {
+    const t = this.S.t, g = D.g, y = CEIL;
+    const h = n => { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
+    if (key === 'w.vent') { spr('w.fan' + ((t >> 1) & 3), x + 20, y + 60); spr('w.fan' + (3 - ((t >> 2) & 3)), x + 44, y + 60); }
+    else if (key === 'w.panel') {
+      // the monitor: a scrolling readout, a sweeping trace and a blinking cursor
+      const mx = x + 17, my = y + 43;
+      for (let j = 0; j < 5; j++) { const w = 4 + Math.floor(h(i * 31 + j + (t >> 4)) * 22); D.rect(mx + 2, my + 2 + j * 3, w, 1, j === 4 && (t & 16) ? '#a8ffd0' : '#3affa0'); }
+      const sx = (t >> 1) % 30; D.rect(mx + sx, my + 1, 1, 16, 'rgba(58,255,160,0.35)');
+      if ((t >> 4) & 1) D.rect(mx + 26, my + 14, 2, 2, '#3affa0');
+    } else if (key === 'w.locker') {
+      const mx = x + 37, my = y + 47;
+      for (let j = 0; j < 3; j++) D.rect(mx + 1, my + 1 + j * 3, 3 + Math.floor(h(i * 7 + j + (t >> 5)) * 12), 1, '#a8c8e8');
+    } else if (key === 'w.door') {
+      D.rect(x + 25, y + 93, 14, 3, (t >> 5) % 4 === 0 ? '#3aff6a' : '#1a6a2a');
+      if ((t >> 3) & 1) D.px(x + 55, y + 128, '#3affa0');
+    } else if (key === 'w.pipe') {
+      // a leaking joint: puffs of steam every so often; the gauge needle trembles
+      const ph = (t + i * 47) % 150;
+      if (ph < 48) for (let k = 0; k < 3; k++) { const q = ph - k * 10; if (q < 0 || q > 30) continue; spr('x.smoke' + ((q >> 3) & 3), x + 32 + q * 0.5 + k * 2, y + 110 - q * 0.9, false, { a: 0.55 * (1 - q / 30) }); }
+      const a = Math.sin(t / 7 + i) * 0.3 - 0.6; g.strokeStyle = '#c8281e'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 18.5, y + 116.5); g.lineTo(x + 18.5 + Math.cos(a) * 4, y + 116.5 + Math.sin(a) * 4); g.stroke();
+    }
+    // lamps: now and then one flickers
+    if ((key === 'w.panel' || key === 'w.pipe' || key === 'w.locker') && h(i * 13 + (t >> 6)) < 0.12 && (t & 4)) { g.globalAlpha = 0.7; D.rect(x + 28, y + 9, 8, 7, '#262c3e'); g.globalAlpha = 1; }
+  },
+  // outside the truss: debris drifting and tumbling past; in the bay, cargo pods swinging from the crane
+  outside(cam) {
+    const S = this.S, t = S.t, g = D.g;
+    const out = this.secAt(cam + 160) === 'out', bay = this.secAt(cam + 160) === 'bay';
+    if (out) for (let i = 0; i < 7; i++) {
+      const v = 0.18 + (i % 3) * 0.12, x = ((i * 137 - cam * 0.4 - t * v) % (SW + 60) + SW + 60) % (SW + 60) - 30, y = 60 + ((i * 53) % 120);
+      g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(t * 0.01 * (i % 2 ? 1 : -1) + i); spr('x.d.metal' + (i & 3), 0, 0, false, { a: 0.8 }); g.restore();
+    }
+    if (bay) for (let px = Math.floor(cam / 200) * 200 + 60; px < cam + SW + 40; px += 200) {
+      if (this.secAt(px) !== 'bay') continue;
+      const a = Math.sin(t / 55 + px) * 0.12;
+      g.save(); g.translate(Math.round(px - cam), CEIL + 8); g.rotate(a); spr('cargo', 0, 0); g.restore();
+      D.rect(Math.round(px - cam) - 16, CEIL + 4, 32, 4, '#3a4458');
     }
   },
   drawDecks(cam) {
@@ -826,15 +893,37 @@ const G = {
       if (!this.gap(x + 16, 'f')) spr('fl.' + k + (i % n), x - cam, FLOOR);
       if (!this.gap(x + 16, 'c')) spr('ce.' + k + (i % n), x - cam, CEIL);
     }
-    for (const [a, b] of this.L.def.gaps.f) { if (b > cam && a < cam + SW) { spr('edge.fl', a - cam - 12, FLOOR); spr('edge.fl', b - cam + 12, FLOOR, true); } }
-    for (const [a, b] of this.L.def.gaps.c) { if (b > cam && a < cam + SW) { spr('edge.ce', a - cam - 12, CEIL); spr('edge.ce', b - cam + 12, CEIL, true); } }
+    const t = S.t, sparkAt = (x, y, n) => { const k = (t + n * 37) % 70; if (k < 8) spr('x.spark' + (k >> 2), x, y + (k >> 1)); else if (k < 20) D.px(x + (k & 1), y + (k - 6) * 1.5 * (y > 120 ? 1 : -1), '#ffd040'); };
+    for (const [a, b] of this.L.def.gaps.f) { if (b > cam && a < cam + SW) { spr('edge.fl', a - cam - 12, FLOOR); spr('edge.fl', b - cam + 12, FLOOR, true); sparkAt(a - cam + 2, FLOOR + 28, a); sparkAt(b - cam - 2, FLOOR + 28, b); } }
+    for (const [a, b] of this.L.def.gaps.c) { if (b > cam && a < cam + SW) { spr('edge.ce', a - cam - 12, CEIL); spr('edge.ce', b - cam + 12, CEIL, true); sparkAt(a - cam + 2, CEIL - 28, a); sparkAt(b - cam - 2, CEIL - 28, b); } }
   },
   drawProp(p, cam) {
     const S = this.S, [y0] = this.propY(p);
     const fl = S.pd[p.id] && S.t - (p.hitT || 0) < 3;
     const f = FR[p.k]; if (!f) return;
+    // shot up in stages: dented, then split open (the art is drawn for each)
+    const r = p.hp ? (S.pd[p.id] || 0) / p.hp : 0;
+    let k = p.k;
+    if (r >= 0.6 && FR[p.k + '.d2']) k = p.k + '.d2'; else if (r >= 0.25 && FR[p.k + '.d1']) k = p.k + '.d1';
+    // a hit knocks it a pixel aside
+    const kx = S.t - (p.hitT || 0) < 2 ? ((S.t & 1) ? 1 : -1) : 0;
     // props are anchored at the bottom left (their art); place by the top
-    spr(p.k, p.x - cam, y0 + p.h, false, fl ? { w: 1 } : null);
+    spr(k, p.x - cam + kx, y0 + p.h, false, fl ? { w: 1 } : null);
+    const cx = p.x - cam + p.w / 2, t = S.t + p.id * 31, side = p.s === 'c' ? -1 : 1, top = side > 0 ? y0 : y0 + p.h;
+    if (p.boom && r > 0) {   // a holed canister hisses out white gas
+      const q = t % 24; D.px(cx + 3 + q * 0.5, top + 8 - q * 0.3 * side, 'rgba(240,244,255,' + (1 - q / 24).toFixed(2) + ')');
+      D.px(cx + 4 + q * 0.7, top + 9 - q * 0.1 * side, 'rgba(240,244,255,' + (0.7 - q / 36).toFixed(2) + ')');
+    } else if (r >= 0.6) {   // split open: a thread of smoke, and now and then a spark from inside
+      for (let j = 0; j < 3; j++) { const q = (t + j * 22) % 66; D.rect(cx - 2 + Math.sin((t + j * 22) / 9) * 2 + q * 0.12, top - q * 0.5 * side, 2, 2, 'rgba(90,90,104,' + (0.6 - q / 110).toFixed(2) + ')'); }
+      if (p.k === 'console' && t % 50 < 6) spr('x.spark' + ((t % 50) >> 1) % 3, cx + 6, top + 8 * side);
+    }
+  },
+  drawWreck(p, cam) {   // what is left of a broken box stays on the deck
+    const w = p.k + '.w'; if (!FR[w] || p.loose || p.boom) return;
+    const x = p.x - cam, g = D.g, t = this.S.t + p.id * 17;
+    if (p.s === 'c') { g.save(); g.translate(0, p.y0 * 2); g.scale(1, -1); spr(w, x, p.y0); g.restore(); }
+    else spr(w, x, p.y1);
+    const q = t % 80; if (q < 40) D.rect(x + p.w / 2 + Math.sin(t / 11) * 2, (p.s === 'c' ? p.y0 + 4 + q * 0.4 : p.y1 - 4 - q * 0.4), 2, 2, 'rgba(80,80,92,' + (0.5 - q / 80).toFixed(2) + ')');
   },
   drawWorld() {
     const S = this.S, L = this.L, g = D.g, cam = Math.round(S.cam);
@@ -842,10 +931,14 @@ const G = {
     g.save(); g.translate(sx, sy);
     this.drawBack(cam);
     for (const p of L.props) if (p.z === 0 && !S.broke[p.id] && p.x + p.w > cam - 4 && p.x < cam + SW + 4) {
-      if (p.k.startsWith('cable')) spr(p.k, p.x - cam, CEIL); else this.drawProp(p, cam);
+      if (p.k.startsWith('cable')) {   // loose cables sway and spit sparks from their cut ends
+        const a = Math.sin(S.t / 38 + p.id) * 0.07; g.save(); g.translate(Math.round(p.x - cam + 6), CEIL); g.rotate(a); spr(p.k, -6, 0); g.restore();
+        const k = (S.t + p.id * 29) % 90, ex = p.x - cam + 6 - Math.sin(a) * p.h, ey = CEIL + p.h;
+        if (k < 6) spr('x.spark' + (k >> 1) % 3, ex, ey); else if (k < 24) D.px(ex + (k & 3) - 1, ey + (k - 6) * 1.4, '#ffd040');
+      } else this.drawProp(p, cam);
     }
     this.drawDecks(cam);
-    for (const p of L.props) if (p.z === 1 && !S.broke[p.id] && p.x + p.w > cam - 4 && p.x < cam + SW + 4) this.drawProp(p, cam);
+    for (const p of L.props) if (p.z === 1 && p.x + p.w > cam - 4 && p.x < cam + SW + 4) { if (S.broke[p.id]) this.drawWreck(p, cam); else this.drawProp(p, cam); }
     if (S.B) this.drawBoss(cam);
     for (const it of S.it) { const bob = it.on ? 0 : 0; spr('x.item' + it.k, it.x - cam, it.side > 0 ? it.y + bob : it.y + 16 + bob); }
     for (const e of S.en) this.drawEnemy(e, cam);
@@ -921,20 +1014,34 @@ const G = {
       return;
     }
     switch (e.st) {
-      case 'idle': key = 'g.idle' + ((e.t >> 5) & 1); break;
+      case 'idle': {
+        // lounging: each goon has his own bit of business
+        const t = e.t + (e.ph || 0), a = e.act;
+        if (a === 'yawn') key = (t % 160) > 120 ? 'g.yawn' + ((t % 160) > 140 ? 1 : 0) : 'g.idle' + ((t >> 5) & 1);
+        else if (a === 'chat') key = 'g.chat' + ((t >> 4) % 3 === 0 ? 1 : 0);
+        else if (a === 'sleep') key = 'g.sleep' + ((t >> 5) & 1);
+        else if (a === 'clean') key = 'g.clean' + ((t >> 3) & 1);
+        else key = 'g.idle' + ((t >> 5) & 1);
+        break;
+      }
+      case 'flee': key = 'g.flee' + ((e.t >> 2) & 7); break;
+      case 'kdie': key = 'g.kdie' + Math.min(5, e.t < 60 ? Math.floor(e.t / 8) : 4 + ((e.t >> 3) & 1)); break;
+      case 'burn': key = 'g.burn' + (e.t < 30 ? (e.t >> 2) % 3 : Math.min(5, 3 + Math.floor((e.t - 30) / 8))); break;
       case 'alert': key = 'g.alert' + (e.t < 12 ? 0 : 1); break;
       case 'fall': key = 'g.panic' + ((e.t >> 2) & 1); break;
       case 'stun': key = 'g.hit0'; break;
-      case 'flat': key = 'g.flat0'; break;
-      case 'fly': key = 'g.fly' + ((e.t >> 2) & 3); break;
+      case 'flat': key = 'g.flat' + (e.t < 40 && (e.t >> 2) & 1 ? 1 : 0); break;
+      case 'fly': key = 'g.fly' + ((e.t >> 2) & 7); break;
       case 'aim': key = 'g.aim0'; break;
       case 'fire': key = e.t < 6 ? 'g.fire0' : 'g.aim0'; break;
       case 'throw': key = 'g.throw' + (e.t < 10 ? 0 : 1); break;
       default: key = e.walking ? 'g.walk' + ((e.t >> 3) & 7) : 'g.aim0';
     }
-    if (e.st === 'flat' && e.t > 40 && (e.t & 2)) return;
+    if ((e.st === 'flat' || e.st === 'kdie' || e.st === 'burn') && e.t > (e.st === 'flat' ? 60 : 80) && (e.t & 2)) return;
     spr(up(key, e.g), x, e.y + (e.st === 'flat' ? e.g * 2 : 0), flip, e.hit ? { w: 1 } : null);
     if (e.st === 'alert' && e.t < 30) D.text('!?', x + 4 * e.dir, e.y - e.g * 50, '#ffffff', { a: 'c' });
+    if (e.st === 'idle' && e.act === 'sleep') { const z = ((e.t + (e.ph || 0)) % 90) / 90; D.text('Z', x + 8 + z * 8, e.y - e.g * (44 + z * 14), 'rgba(255,255,255,' + (1 - z).toFixed(2) + ')', { a: 'c' }); }
+    if (e.st === 'flee' && (e.t >> 3) & 1) D.text('WAAH!', x, e.y - e.g * 48, '#ffd0a0', { a: 'c' });
     if (e.st === 'fall' && (e.t >> 3) & 1) D.text('AAH!', x, e.y - e.g * 46, '#ffd0a0', { a: 'c' });
     if (e.st === 'aim' && (e.t >> 2) & 1) { const m = META[up('g.fire0', e.g)].mz; spr('x.spark1', x + m[0] * e.dir, e.y + m[1]); }
   },
