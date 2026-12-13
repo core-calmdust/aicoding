@@ -24,6 +24,7 @@
 u32 snd_h, snd_lines, snd_hd[64]; u16 snd_nc;   /* the hash, the driver's lines summed over the run, the hash as each call ended (by snd_nc & 63) */
 static u16 sh_line(void) { u16 v = *(volatile u16 *)0xC00008 >> 8; return v >= 0xE0 ? v - 0xE0 : v + 38; }
 void sh_add(u8 b) { snd_h = (snd_h << 5) + snd_h + b; }
+__attribute__((used)) void sh_add3(u32 p, u32 r, u32 v) { sh_add(p); sh_add(r); sh_add(v); }   /* (snd68k's own writes) */
 #define PSG_W(b) do { u8 b_ = (b); PSG_P = b_; sh_add(0xA5); sh_add(b_); } while (0)
 #else
 #define sh_add(b)
@@ -747,10 +748,6 @@ __asm__(
 ".Lmheld:\n"                            /* anything for the chip? */
 "   cmp.b   44(%a0), %d3\n"
 "   bne     .Lmout\n"
-"   lea     fm_fr, %a2\n"
-"   move.w  0(%a2,%d6.w), %d2\n"
-"   cmp.w   46(%a0), %d2\n"
-"   bne     .Lmout\n"
 "   cmp.b   45(%a0), %d5\n"
 "   bne     .Lmout\n"
 "   tst.b   12(%a1)\n"
@@ -759,6 +756,49 @@ __asm__(
 "   bne     .Lmout\n"
 "   tst.b   43(%a0)\n"
 "   beq     .Lmout\n"
+"   lea     fm_fr, %a2\n"
+"   move.w  0(%a2,%d6.w), %d2\n"
+"   cmp.w   46(%a0), %d2\n"
+"   bne     .Lmfreq\n"
+"   rts\n"
+".Lmfreq:\n"                            /* only the frequency moved (vibrato, slides): fm_out_c's two writes, here */
+"   move.w  %d2, 46(%a0)\n"
+"   moveq   #0, %d7\n"                 /* d7 port, d4 register, d5 value */
+"   move.b  %d0, %d4\n"
+"   cmp.b   #3, %d4\n"
+"   bcs     1f\n"
+"   subq.b  #3, %d4\n"
+"   moveq   #2, %d7\n"
+"1: add.b   #0xA4, %d4\n"
+"   move.w  %d2, %d5\n"
+"   lsr.w   #8, %d5\n"
+"   bsr     .Lyq3\n"
+"   subq.b  #4, %d4\n"
+"   move.b  %d2, %d5\n"
+".Lyq3:\n"                              /* YQ(d7, d4, d5) */
+"   move.l  yq_p, %a2\n"
+"   cmp.l   #yq+96, %a2\n"
+"   bne     2f\n"
+"   movem.l %d0-%d1/%a0-%a1, -(%sp)\n"
+"   jsr     yq_full\n"
+"   movem.l (%sp)+, %d0-%d1/%a0-%a1\n"
+"   lea     yq, %a2\n"
+"2: move.b  %d7, (%a2)+\n"
+"   move.b  %d4, (%a2)+\n"
+"   move.b  %d5, (%a2)+\n"
+"   move.l  %a2, yq_p\n"
+#ifdef BUSTEST
+"   addq.w  #1, bt_n\n"
+#endif
+#ifdef SNDHASH
+"   movem.l %d0-%d1/%a0-%a1, -(%sp)\n"
+"   move.l  %d5, -(%sp)\n"
+"   move.l  %d4, -(%sp)\n"
+"   move.l  %d7, -(%sp)\n"
+"   jsr     sh_add3\n"
+"   lea     12(%sp), %sp\n"
+"   movem.l (%sp)+, %d0-%d1/%a0-%a1\n"
+#endif
 "   rts\n"
 ".Lmout:\n"                             /* fm_out_c(ch, v, pi, tl) */
 "   move.l  %d5, -(%sp)\n"
