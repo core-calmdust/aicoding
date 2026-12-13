@@ -431,7 +431,12 @@
     this.spN = 0; this.spX = new Int32Array(8); this.spLo = new Uint8Array(8); this.spHi = new Uint8Array(8); this.spAt = new Uint8Array(8); this.spZero = false;
     this.lineSprites = new Uint8Array(256 * 2); // per-x: colour index (0=transparent) | flags
     this.fb = new Uint8Array(256 * 240); this.fbE = new Uint8Array(256 * 240);
-    this.frameDone = false; this.suppress = false; this.nextZero = false; this.curZero = false; this.nN = 0;
+    this.frameDone = false; this.suppress = false; this.nextZero = false; this.curZero = false; this.nN = 0; this.noDots = false;
+    // catch-up (こあ2 2026-12-13「スマホはまだ熱くなる」): the CPU clocks the PPU 3 dots a cycle, but the dots are only run
+    // when something can see them — a PPU register, OAM DMA, a mapper write, a snapshot, the end of the frame, or one of
+    // the two dots that move the NMI line (vblank set on 241/1, cleared on 261/1, run exactly). pend: dots owed;
+    // evDist: dots from where the PPU stands to the nearer of those two (at most that, never more)
+    this.pend = 0; this.evDist = 0;
   }
   PPU.prototype.ntAddr = function (a) {
     const m = this.nes.mapper.mir; a &= 0xFFF;
@@ -452,7 +457,66 @@
     else this.pal[palIdx(a)] = v & 0x3F;
   };
   PPU.prototype.rendering = function () { return (this.mask & 0x18) !== 0; };
+  const EV1 = 241 * 341 + 1, EV2 = 261 * 341 + 1, FRAME = 262 * 341;
+  PPU.prototype.evd = function () {
+    // (going round the end of the frame, one less for the dot an odd frame may skip: the distance errs short, and a
+    // short one only means running exactly a little early)
+    const pos = this.line * 341 + this.dot;
+    const a = pos <= EV1 ? EV1 - pos : FRAME - pos + EV1 - 1, b = pos <= EV2 ? EV2 - pos : FRAME - pos + EV2 - 1;
+    this.evDist = a < b ? a : b;
+  };
+  PPU.prototype.flush = function () { const n = this.pend; this.pend = 0; if (n) this.run(n); this.evd(); };
+  // run n dots: the same as n step()s. The stretches where the dots do the same thing every time go in a tight loop
+  // (the visible dots of a line with rendering on: seg) or are jumped over (vblank, the idle dots 258–320)
+  PPU.prototype.run = function (n) {
+    while (n > 0) {
+      const line = this.line, dot = this.dot;
+      if (line < 240) {
+        if (dot >= 1 && dot < 256 && (this.mask & 0x18)) { const k = n < 256 - dot ? n : 256 - dot; this.seg(k); n -= k; continue; }
+        if (dot >= 258 && dot <= 320) { const k = n < 321 - dot ? n : 321 - dot; this.dot = dot + k; n -= k; continue; }
+      } else if (line > 241 && line < 261 || (line === 241 && dot > 1)) {
+        const left = (261 - line) * 341 - dot, k = n < left ? n : left, d = dot + k;
+        this.line = line + Math.floor(d / 341); this.dot = d % 341; n -= k; continue;
+      }
+      this.step(); n--;
+    }
+  };
+  // k dots of a visible line, each one of 1–255, rendering on: pixel(), the shift, the fetch, as step() does them
+  PPU.prototype.seg = function (k) {
+    const m = this.mask, fx = 15 - this.x, ls = this.lineSprites, pal = this.pal, fb = this.fb, fe = this.fbE;
+    const showBg = (m & 8) !== 0, showSp = (m & 0x10) !== 0, bgL = (m & 2) !== 0, spL = (m & 4) !== 0;
+    const gm = (m & 1) ? 0x30 : 0x3F, em = m >> 5, dots = !this.noDots;
+    let bgLo = this.bgLo, bgHi = this.bgHi, atLo = this.atLo, atHi = this.atHi, dot = this.dot;
+    const row = this.line * 256 - 1;
+    for (const end = dot + k; dot < end; dot++) {
+      const x = dot - 1;
+      let bg = 0;
+      if (showBg && (x >= 8 || bgL)) {
+        bg = ((bgLo >> fx) & 1) | (((bgHi >> fx) & 1) << 1);
+        if (bg) bg |= (((atLo >> fx) & 1) | (((atHi >> fx) & 1) << 1)) << 2;
+      }
+      let c = bg;
+      if (showSp && (x >= 8 || spL)) {
+        const sp = ls[x];
+        if (sp) {
+          const fl = ls[256 + x];
+          if ((fl & 2) && bg && x !== 255) this.status |= 0x40;
+          if (!bg || !(fl & 1)) c = sp;
+        }
+      }
+      if (dots) { fb[row + dot] = pal[(c & 3) ? c : 0] & gm; fe[row + dot] = em; }
+      bgLo = (bgLo << 1) & 0xFFFF; bgHi = (bgHi << 1) & 0xFFFF; atLo = (atLo << 1) & 0xFFFF; atHi = (atHi << 1) & 0xFFFF;
+      const ph = dot & 7;
+      if (ph === 0) {
+        this.incX();
+        bgLo = (bgLo & 0xFF00) | this.pLo; bgHi = (bgHi & 0xFF00) | this.pHi;
+        atLo = (atLo & 0xFF00) | ((this.at & 1) ? 0xFF : 0); atHi = (atHi & 0xFF00) | ((this.at & 2) ? 0xFF : 0);
+      } else if (ph & 1) this.fetchBg(ph);
+    }
+    this.bgLo = bgLo; this.bgHi = bgHi; this.atLo = atLo; this.atHi = atHi; this.dot = dot;
+  };
   PPU.prototype.readReg = function (r) {
+    if (this.pend) this.flush();
     switch (r & 7) {
       case 2: {
         let v = (this.status & 0xE0) | (this.bus & 0x1F);
@@ -478,6 +542,7 @@
   };
   PPU.prototype.updNmi = function () { this.nmiOut = !!((this.status & 0x80) && (this.ctrl & 0x80)); };
   PPU.prototype.writeReg = function (r, v) {
+    if (this.pend) this.flush();
     this.bus = v;
     switch (r & 7) {
       case 0: this.ctrl = v; this.t = (this.t & 0x73FF) | ((v & 3) << 10); this.updNmi(); break;
@@ -564,7 +629,16 @@
   };
   PPU.prototype.step = function () {
     const line = this.line, dot = this.dot;
-    const rend = this.rendering();
+    if (line > 240 && line < 261) {   // vblank (241–260): nothing but the flag on line 241, dot 1
+      if (line === 241 && dot === 1) {
+        if (!this.suppress) this.status |= 0x80;
+        this.suppress = false;
+        this.updNmi(); this.frameDone = true;
+      }
+      if (++this.dot > 340) { this.dot = 0; ++this.line; }
+      return;
+    }
+    const rend = (this.mask & 0x18) !== 0;
     if (line < 240 || line === 261) {
       if (rend) {
         if (line < 240 && dot >= 1 && dot <= 256) this.pixel(dot - 1, line);
@@ -573,8 +647,7 @@
           this.bgLo = (this.bgLo << 1) & 0xFFFF; this.bgHi = (this.bgHi << 1) & 0xFFFF;
           this.atLo = (this.atLo << 1) & 0xFFFF; this.atHi = (this.atHi << 1) & 0xFFFF;
           const ph = dot & 7;
-          if (ph === 0) { this.incX(); } else this.fetchBg(ph);
-          if (ph === 0) this.reload();
+          if (ph === 0) { this.incX(); this.reload(); } else if (ph & 1) this.fetchBg(ph);   // (fetches on the odd dots only)
         }
         if (dot === 256) this.incY();
         else if (dot === 257) {
@@ -587,7 +660,7 @@
       } else if (line < 240 && dot >= 1 && dot <= 256) {
         // rendering off: backdrop (or the palette entry v points at)
         const c = (this.v & 0x3F00) === 0x3F00 ? this.pal[palIdx(this.v)] : this.pal[0];
-        const i = line * 256 + dot - 1; this.fb[i] = c & ((this.mask & 1) ? 0x30 : 0x3F); this.fbE[i] = this.mask >> 5;
+        if (!this.noDots) { const i = line * 256 + dot - 1; this.fb[i] = c & ((this.mask & 1) ? 0x30 : 0x3F); this.fbE[i] = this.mask >> 5; }
       }
       if (line === 261 && dot === 1) { this.status &= 0x1F; this.updNmi(); }
       if (dot === 340) { this.curZero = this.nextZero; if (rend) this.prepLine(); else { this.nN = 0; this.lineSprites.fill(0); } }
@@ -618,6 +691,7 @@
         if (!bg || !(fl & 1)) c = sp;
       }
     }
+    if (this.noDots) return;
     const i = y * 256 + x;
     this.fb[i] = this.pal[(c & 3) ? c : 0] & ((m & 1) ? 0x30 : 0x3F);
     this.fbE[i] = m >> 5;
@@ -636,6 +710,7 @@
     this.ppu.noLimit = !!opts.noSpriteLimit;
     this.apu = new APU(this);
     this.mapper = makeMapper(this, this.cart);
+    this.lazy = !this.mapper.ppuLine;   // a mapper that counts the PPU's lines needs every dot on time
     this.pads = [0, 0]; this.padSh = [0, 0]; this.strobe = 0;
     this.openBus = 0;
     this.nmiPrev = false; this.nmiPendNow = false; this.nmiEdge = false; this.irqPoll = false; this.irqPollPrev = false; this.nmiLinePrev = false;
@@ -649,7 +724,7 @@
     this.sBuf = new Float32Array(4096); this.sLen = 0;
     this.hp1 = 0; this.hp1x = 0; this.lp = 0;
     this.hpA = Math.exp(-2 * Math.PI * 37 / this.rate); this.lpA = 1 - Math.exp(-2 * Math.PI * 14000 / this.rate);
-    this.speedAdj = 1;
+    this.speedAdj = 1; this.skip = 0;
     this.step = buildStep(this);
     this.reset(true);
   }
@@ -669,24 +744,40 @@
   };
   NES.prototype.tick = function () {
     const p = this.ppu;
-    p.step();
-    // NMI edge: what the CPU acts on at an instruction's end includes the first dot of its last cycle
+    if (this.lazy && p.pend + 3 < p.evDist) p.pend += 3;   // (the NMI line cannot move in these dots: run them later)
+    else {
+      if (p.pend) p.flush();
+      p.step();
+      // NMI edge: what the CPU acts on at an instruction's end includes the first dot of its last cycle
+      const nl = p.nmiOut;
+      if (nl && !this.nmiLinePrev) this.nmiEdge = true;
+      this.nmiLinePrev = nl;
+      this.nmiPrev = this.nmiPendNow; this.nmiPendNow = this.nmiEdge;
+      p.step(); p.step();
+      p.evd();
+      this.tock(); return;
+    }
     const nl = p.nmiOut;
     if (nl && !this.nmiLinePrev) this.nmiEdge = true;
     this.nmiLinePrev = nl;
     this.nmiPrev = this.nmiPendNow; this.nmiPendNow = this.nmiEdge;
-    p.step(); p.step();
+    this.tock();
+  };
+  NES.prototype.tock = function () {
     this.apu.clock();
     if (this.mapper.cpuClock) this.mapper.cpuClock();
     this.cpu.cycles++;
-    // audio: box-filter the mixer output into host samples
-    if (this.cpu.cycles & 1) {
-      let s = this.apu.sample();
-      if (this.mapper.audio) s += this.mapper.audio.out();
-      this.sSum += s; this.sCnt++;
+    // audio: box-filter the mixer output into host samples (not on a run-ahead look-ahead frame, skip 2: its sound is
+    // thrown away and the filter state rolled back with the snapshot; the channels themselves still run above)
+    if (this.skip !== 2) {
+      if (this.cpu.cycles & 1) {
+        let s = this.apu.sample();
+        if (this.mapper.audio) s += this.mapper.audio.out();
+        this.sSum += s; this.sCnt++;
+      }
+      this.sPos += 1;
+      if (this.sPos >= this.ratio * this.speedAdj) { this.sPos -= this.ratio * this.speedAdj; this.emit(this.sCnt ? this.sSum / this.sCnt : 0); this.sSum = 0; this.sCnt = 0; }
     }
-    this.sPos += 1;
-    if (this.sPos >= this.ratio * this.speedAdj) { this.sPos -= this.ratio * this.speedAdj; this.emit(this.sCnt ? this.sSum / this.sCnt : 0); this.sSum = 0; this.sCnt = 0; }
     // interrupt lines are sampled every cycle; the CPU acts on what it saw before the last cycle of an instruction
     this.irqPollPrev = this.irqPoll;
     this.irqPoll = (this.apu.irq() || this.mapper.irq) && !(this.cpu.p & I);
@@ -733,12 +824,12 @@
       else this.apu.write(a, v);
     } else if (a < 0x6000) { /* expansion */ }
     else if (a < 0x8000) { if (this.mapper.ramOn) { this.mapper.ram[a & 0x1FFF] = v; this.sramDirty = true; } }
-    else this.mapper.write(a, v);
+    else { if (this.ppu.pend) this.ppu.flush(); this.mapper.write(a, v); }   // (banks, mirroring: the owed dots first)
   };
   NES.prototype.oamDma = function (page) {
     this.tick(); if (this.cpu.cycles & 1) this.tick();
     const base = page << 8, p = this.ppu;
-    for (let i = 0; i < 256; i++) { const v = this.rd(base + i); this.tick(); p.oam[p.oamAddr] = v; p.oamAddr = (p.oamAddr + 1) & 0xFF; }
+    for (let i = 0; i < 256; i++) { const v = this.rd(base + i); this.tick(); if (p.pend) p.flush(); p.oam[p.oamAddr] = v; p.oamAddr = (p.oamAddr + 1) & 0xFF; }
   };
   NES.prototype.push = function (v) { this.wr(0x100 | this.cpu.s, v); this.cpu.s = (this.cpu.s - 1) & 0xFF; };
   NES.prototype.pop = function () { this.cpu.s = (this.cpu.s + 1) & 0xFF; return this.rd(0x100 | this.cpu.s); };
@@ -960,13 +1051,23 @@
   };
   }
 
-  NES.prototype.runFrame = function () {
+  // skip (run-ahead, as the Mega Drive core's md_set_skip; こあ2 2026-12-13「スマホはまだ熱くなる」): 1 = a frame whose
+  // picture is never shown (the real frame before the look-ahead one): the PPU works as ever (sprite 0, the scroll, the
+  // fetches) but writes no dots and nothing is converted; 2 = the look-ahead frame: no sound mixed. The frame shown and
+  // the sound kept are the same, bit for bit (every visible dot is written again by the next shown frame)
+  NES.prototype.runFrame = function (skip) {
     const p = this.ppu; p.frameDone = false;
+    this.skip = skip | 0; p.noDots = this.skip === 1;
     let guard = 40000;
     while (!p.frameDone && guard-- > 0) this.step();
-    // convert to RGBA (crop is the front end's job)
-    const img = this.image, fb = p.fb, fe = p.fbE, pal = this.palette;
-    for (let i = 0; i < 61440; i++) img[i] = pal[(fe[i] << 6) | fb[i]];
+    if (p.pend) p.flush();
+    p.noDots = false;
+    if (this.skip !== 1) {
+      // convert to RGBA (crop is the front end's job)
+      const img = this.image, fb = p.fb, fe = p.fbE, pal = this.palette;
+      for (let i = 0; i < 61440; i++) img[i] = pal[(fe[i] << 6) | fb[i]];
+    }
+    this.skip = 0;
   };
   NES.prototype.setButtons = function (pad, mask) { this.pads[pad] = mask & 0xFF; };
   // buttons: A=1 B=2 Select=4 Start=8 Up=16 Down=32 Left=64 Right=128
@@ -978,6 +1079,7 @@
   // ---- save states ----
   NES.prototype.saveState = function () {
     const p = this.ppu, a = this.apu;
+    if (p.pend) p.flush();
     const st = {
       v: 1, cpu: Object.assign({}, this.cpu), ram: Array.from(this.ram), sram: Array.from(this.mapper.ram),
       chr: this.cart.chrRam ? Array.from(this.cart.chr) : null,
@@ -1002,7 +1104,7 @@
     this.mapper.loadState(st.map.s); this.mapper.prgMap.set(st.map.prg); this.mapper.chrMap.set(st.map.chr);
     this.mapper.mir = st.map.mir; this.mapper.ramOn = st.map.ramOn; this.mapper.irq = st.map.irq;
     [this.strobe, this.pads[0], this.pads[1], this.padSh[0], this.padSh[1]] = st.io;
-    p.updNmi(); this.nmiLinePrev = p.nmiOut;
+    p.updNmi(); this.nmiLinePrev = p.nmiOut; p.pend = 0; p.evd();
   };
 
   // ---- fast in-memory snapshots (run-ahead: emulate a frame ahead, show it, roll back) ----
@@ -1037,6 +1139,7 @@
   function putArr(cur, v) { if (!Array.isArray(cur)) return v.map(capV); v.forEach((e, i) => { if (e !== null && typeof e === 'object' && !ArrayBuffer.isView(e)) put(cur[i], e); else cur[i] = ArrayBuffer.isView(e) ? e.slice() : e; }); return cur; }
   NES.prototype.setSpriteLimit = function (on) { this.ppu.noLimit = !on; };
   NES.prototype.snap = function () {
+    if (this.ppu.pend) this.ppu.flush();
     return { m: cap(this), ms: this.mapper.saveState(), chr: this.cart.chrRam ? this.cart.chr.slice() : null };
   };
   NES.prototype.unsnap = function (sn) {
