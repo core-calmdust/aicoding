@@ -400,6 +400,7 @@ def litter():
                       lambda a: [(_put(a, x, 1, '#3a3a44')) for x in (3, 6, 9, 12)] + [(_put(a, x, 2, '#7a4a2e')) for x in (4, 5)])
     L['leaves'] = _small(9, 3, [(lambda S: S.ell(4.5, 1.6, 4.5, 1.5), M('#4a3a22', tex=0.2, top=4), 0.5, 0)],
                          lambda a: (_put(a, 2, 1, '#7a5a2a'), _put(a, 6, 1, '#6a4a22'), _put(a, 4, 0, '#8a6a32')))
+    L.update(cans()); L.update(papers()); L.update(bricks())
     return L
 
 
@@ -430,3 +431,107 @@ def heap(seed, w=22, h=9, kind='rubble'):
     if kind != 'rubble':
         _put(a, int(w * .25), 2, '#9a9aa8'); _put(a, int(w * .58), 1, '#9a9aa8')
     return Image.fromarray(a)
+
+
+# ---------------------------------------------------------------- litter you can name at a glance (こあ2 2026-12-13
+# "見た目でもっとゴミだとわかる方が良い。空き缶とか、積み重なってる書類、レンガ"): drawn by hand pixel by pixel,
+# a touch larger than life the way the style exaggerates props, edged in their own dark tones (no black ink).
+def _grid(rows, pal):
+    h, w = len(rows), max(len(r) for r in rows)
+    a = np.zeros((h, w, 4), np.uint8)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in pal:
+                a[y, x] = hx(pal[ch])
+    return Image.fromarray(a)
+
+
+CAN_LABEL = {'red': ('#a8302c', '#e06a54', '#6a1c1c'), 'grn': ('#2e6a40', '#5aa86a', '#1a3a26'),
+             'blu': ('#2e4a8a', '#5a7ac8', '#1a2a50'), 'yel': ('#b08a2a', '#e8c860', '#6a5018')}
+
+
+def cans():
+    """empty cans: standing (the lit rim of the top and its ring-pull), lying on their side, stamped flat"""
+    out = {}
+    for name, (r, R, k) in CAN_LABEL.items():
+        pal = {'d': '#4a4a56', 'm': '#8a8c98', 'l': '#d8dce8', 't': '#b8bcc8', 'r': r, 'R': R, 'k': k}
+        out['can_up_' + name] = _grid([
+            '.dmd.',
+            'dtltd',
+            'mdddm',
+            'lRrrk',
+            'lRlrk',
+            'lRrrk',
+            'mmmmd',
+            '.ddd.'], pal)
+        out['can_side_' + name] = _grid([
+            '.mmmmmmd.',
+            'lRRRRRrdt',
+            'lRlRrrrdl',
+            'mrrrrrkdm',
+            '.dddddd..'], pal)
+        out['can_crush_' + name] = _grid([
+            '..lmd..',
+            '.lRrdm.',
+            'lRrkrrd',
+            'mrd.dkd',
+            '.dd..d.'], pal)
+    return out
+
+
+def papers():
+    """a stack of office files tied with string, a bundle of newspapers, a fanned spill of sheets"""
+    out = {}
+    pal = {'w': '#e0d8c4', 'W': '#f0ead8', 'g': '#8a8478', 'c': '#a89e88', 'y': '#c8b88a', 'Y': '#b0a070',
+           's': '#7a5a3a', 'd': '#5a5248', 'b': '#7a8aa8', 'm': '#c85a4a'}
+    out['files'] = _grid([
+        '...WWWWWWWWW....',
+        '..Wwggwgggwwc...',
+        '..WwwwwswwwwwW..',
+        '.cyyyyysyyyyyY..',
+        '..bbbbbsbbbbbbd.',
+        '.WwwwwwswwwwwwW.',
+        'ccccccc.ccccccc.',
+        '.Wwwmwwswwwwwwc.',
+        '.dddddddddddddd.'], pal)
+    out['bundle'] = _grid([
+        '..wWWWWWWWWWw.',
+        '.wggwgggwggwwc',
+        '.wwwwwswwwwwwc',
+        'cwgggwsggwgwc.',
+        'cwwwwwswwwwwc.',
+        '.cccccsccccccc',
+        '.ddddddddddddd'], pal)
+    out['spill'] = _grid([
+        '......WWWW.......',
+        '..WWWwggwwW..ww..',
+        '.Wwgwwwwwc..wggwc',
+        'cyyyyYwwwWWwwwwc.',
+        '.dddcwgwgwwwcdd..',
+        '.....ddddddd.....'], pal)
+    return out
+
+
+def bricks():
+    """a toppled heap of loose bricks, and a couple of single and broken ones"""
+    out = {}
+    L, B, D, Mo = '#b0604a', '#8a4232', '#5e2a22', '#6a5a58'
+    def pile(spots, w, h, seed):
+        a = np.zeros((h, w, 4), np.uint8)
+        rng = np.random.default_rng(seed)
+        for (x, y, bw) in spots:                      # each brick: a lit top, the face, a dark underside and end
+            for i in range(bw):
+                for j, col in enumerate((L, B, B, D)):
+                    X, Y = x + i, y + j
+                    if 0 <= X < w and 0 <= Y < h:
+                        a[Y, X] = hx(col if i < bw - 1 else (D if j else B))
+            if 0 <= y + 1 < h and x + bw // 2 < w:
+                a[y + 1, x + bw // 2] = hx(L) if rng.random() < .5 else hx(D)     # a chip in the face
+        for _ in range(int(w * .4)):                  # crumbs of mortar and brick round the foot
+            X = int(rng.integers(0, w)); a[h - 1, X] = hx(Mo if rng.random() < .5 else D)
+        return Image.fromarray(a)
+    out['brickpile'] = pile([(1, 7, 6), (7, 7, 6), (13, 7, 5), (4, 4, 6), (10, 4, 6), (7, 1, 6), (15, 4, 3)], 19, 12, 3)
+    out['brickpile2'] = pile([(0, 5, 6), (6, 5, 6), (3, 2, 6), (10, 3, 5)], 16, 10, 5)
+    out['brickhalf'] = pile([(0, 0, 4)], 5, 5, 7)
+    out['brick1'] = pile([(0, 0, 6)], 7, 5, 9)
+    return out

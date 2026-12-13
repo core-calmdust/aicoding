@@ -92,15 +92,17 @@ def scatter(near):
         q = np.array(im).astype(np.float32)
         q[..., :3] = q[..., :3] * (1 - k) + np.array(hx('#2a1e28')[:3], np.float32) * k
         return Image.fromarray(q.astype(np.uint8), 'RGBA')
-    L = {n: sink(im, .3) for n, im in L.items()}
+    named = ('can_', 'files', 'bundle', 'spill', 'brick')      # the things you can name keep more of their colour
+    L = {n: sink(im, .14 if n.startswith(named) else .3) for n, im in L.items()}
     def drop(name, x, ybot):
         im = L[name]
         if rng.random() < .5:
             im = im.transpose(Image.FLIP_LEFT_RIGHT)
         near.alpha_composite(im, (int(x), int(ybot - im.height + 1)))
-    pave = ['paper', 'paper', 'news', 'cup', 'can', 'brick2', 'chip', 'chip', 'bottle', 'bottle2', 'chunk']
-    gutter = ['paper', 'news', 'can', 'bottle', 'sack', 'cup', 'chip', 'paper']
-    road = ['chip', 'chip', 'brick2', 'news', 'paper', 'can']
+    cans = ['can_up_red', 'can_side_grn', 'can_crush_blu', 'can_side_red', 'can_up_yel', 'can_crush_red', 'can_side_blu', 'can_up_grn']
+    pave = cans + ['spill', 'paper', 'news', 'cup', 'brickhalf', 'brick1', 'chip', 'bottle', 'bottle2']
+    gutter = cans[:3] + ['paper', 'news', 'bottle', 'sack', 'cup', 'spill', 'leaves']
+    road = ['brickhalf', 'brick1', 'news', 'paper', 'can_side_red', 'can_crush_grn', 'spill']
     # heaps against the walls of the back alley and the boarded blocks, and rubbish by the shop piers
     for (x, kind, w, fl, seed) in BLOCKS:
         if kind in ('back', 'boarded'):
@@ -119,18 +121,19 @@ def scatter(near):
     for hx_ in range(1470, ARENA - 40, 46):
         hp = props.heap(hx_, int(rng.integers(18, 28)), int(rng.integers(6, 9)), 'rubble')
         near.alpha_composite(sink(hp, .2), (hx_ + int(rng.integers(0, 16)), G + 3 - hp.height))
-    big = ['plank', 'board', 'box', 'sheet', 'tin', 'news', 'bag', 'tyre', 'sack']
+    big = ['files', 'bundle', 'brickpile', 'brickpile2', 'files', 'brickpile', 'bag', 'box', 'plank', 'tyre', 'tin', 'sack']
     x = 10
     while x < LEN - 30:                                     # clumps on the pavement: one big piece and its strays
         sq = x >= ARENA - 32
-        yb = G + int(rng.integers(5, 12))
-        drop(big[int(rng.integers(0, len(big) - (3 if sq else 0)))], x, yb)
+        nm = big[int(rng.integers(0, len(big) - (3 if sq else 0)))]
+        yb = G + max(int(rng.integers(5, 12)), L[nm].height + 1)
+        drop(nm, x, yb)
         for _ in range(int(rng.integers(3, 7))):
             drop(pave[int(rng.integers(0, len(pave)))], x + int(rng.integers(-10, 18)), min(G + 12, max(G + 4, yb + int(rng.integers(-3, 3)))))
         x += int(rng.integers(30, 64)) * (2 if sq else 1)
     for x in range(4, LEN - 8, 1):
         sq = x >= ARENA - 32
-        if not sq and rng.random() < 0.07:                  # the gutter, choked
+        if not sq and rng.random() < 0.05:                  # the gutter, choked
             drop((gutter + ['leaves', 'leaves'])[int(rng.integers(0, len(gutter) + 2))], x, G + 19)
         if rng.random() < (0.008 if sq else 0.014):        # blown onto the road
             drop(road[int(rng.integers(0, len(road)))], x, G + int(rng.integers(23, 38)))
