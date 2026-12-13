@@ -1,17 +1,23 @@
 /* BITBOX ARCADE — the game list (こあ2 2026-12-13「ゲームの一覧をリッチな感じのデザインで作って、上のメニューバーから選択する形式
    ではなく、画面中にアイコンを配置して筐体表示と一覧表示の切り替えをできるようにしたい」). claude/bitbox-spec.md §1.
-   The hall has two views, switched by the pill at its top left (#viewSw), the L key or a pad's SELECT: the row of 3D
-   cabinets, and this list — one card a game, printed with that game's own cabinet art: its side panel as a poster, its
-   marquee, its tube running its attract loop, its number on the collector's plate, its screen (YOKO / TATE), its genre
-   and a line on it (js/lib-i18n.js), and the ALPHA sash for an alpha. A card's art is painted from the same draw functions
-   the cabinet's sheets use (app.js artFor: marquee, side, front), once, when the card first comes into view and the game's
-   art is complete; the tubes of the cards in view run at 30 pictures a second (the hall's 3D is not drawn meanwhile).
-   app.js hands its pieces over with BBLib.init(hooks) and asks BBLib.open / close / step. */
+   The hall has two views, switched by the two icons at its top left (#viewSw), the L key or a pad's SELECT: the row of 3D
+   cabinets, and this list.
+   v2 (こあ2 2026-12-13「文字はドットじゃなくて良い・切り替えボタンはアイコンでBITBOXのデザインに合うように・とにかくリッチに・
+   大百科のゲーム一覧と今の中間くらいの情報量で（本数もめちゃ増やす予定なので）」): a grid of small tiles — each a little cabinet
+   front: its marquee, its tube, its title, screen (YOKO / TATE), genre and number, the ALPHA sash — and beside it (PC) or
+   rising from the bottom (phone) the chosen game's showcase: its marquee, its side panel as a poster, its tube running
+   large, its line (js/lib-i18n.js) and the buttons. Many games fit: the tiles are small, the words of a game are only in
+   the showcase, and a search box and the screen chips narrow the grid.
+   Art: a tile's marquee and the showcase's poster are painted from the same draw functions the cabinet's sheets use (app.js
+   artFor: marquee, side, front), once, when the tile first comes into view and the game's art is complete. Tubes: a tile
+   shows one picture of its game's attract loop (taken when painted); only the chosen game (and the tile under the mouse)
+   runs, at 30 pictures a second — so the list costs the same with 12 games or 100. The hall's 3D is not drawn meanwhile.
+   app.js hands its pieces over with BBLib.init(hooks) and asks BBLib.open / close / step / tick / esc. */
 (function () {
 'use strict';
 let H = null;                       // app.js: { list, art(id), game(id), current(), ready(id), run(gm, n), live, T, theme(id), pick(id, play), shown(on) }
-let on = false, filt = 'all', sel = 0, built = false;
-const cards = {};                   // id → { el, scr (canvas), poster, mq, painted, vis }
+let on = false, filt = 'all', q = '', sel = 0, selId = null, built = false, hov = null, sheet = false;   // selId: the game chosen (kept through the filters)
+const tiles = {};                   // id → { el, mq (canvas), scr (canvas), painted, shot }
 const inView = new Set();
 const POSTER = [360, 926], MQ = [720, 180];
 const $ = id => document.getElementById(id);
@@ -19,45 +25,58 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const lang = () => document.documentElement.lang || 'en';
 const blurb = id => { const b = (window.BB_LIB && BB_LIB.BLURB[id]) || null; return b ? (b[lang()] || b.en || '') : ''; };
 const genre = id => (window.BB_LIB && BB_LIB.GENRE[id]) || '';
-const shownList = () => H.list.filter(e => filt === 'all' || e.ori === filt);
+const noOf = id => String((window.BB_LIST || []).findIndex(x => x.id === id) + 1).padStart(2, '0');
+const fold = s => String(s).toLowerCase().normalize('NFKC');
+const match = e => !q || fold(e.title + ' ' + genre(e.id) + ' ' + blurb(e.id)).includes(q);
+const shownList = () => H.list.filter(e => (filt === 'all' || e.ori === filt) && match(e));
+const phone = () => matchMedia('(max-width:860px)').matches;
 const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
 const ICON_CAB = '<svg viewBox="0 0 24 24"><path d="M7 21V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V21M7 8h10M9 10.5h6v4H9zM6 16.5h12M10 19h4"/></svg>';
+const ICON_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const ORI = o => o === 'tate' ? '<i class="ot"></i>TATE' : '<i class="oy"></i>YOKO';
 
 function build() {
   built = true;
   const g = $('libGrid');
-  g.innerHTML = H.list.map((e, i) => {
-    const th = H.theme(e.id), no = String((window.BB_LIST || []).findIndex(x => x.id === e.id) + 1).padStart(2, '0');
-    return `<article class="lc${e.alpha ? ' al' : ''}" data-id="${e.id}" data-ori="${e.ori}" style="--tb:${th.body};--tt:${th.trim};--ti:${th.ink}" tabindex="-1">
-  <div class="lcPo"><canvas width="${POSTER[0]}" height="${POSTER[1]}"></canvas><span class="lcNo">No.${no}</span><span class="lcHere" data-t="nowAt"></span></div>
-  <div class="lcMain">
-    <div class="lcMq"><canvas width="${MQ[0]}" height="${MQ[1]}"></canvas><i></i></div>
-    <div class="lcTube"><div class="lcScr"><canvas class="${e.ori}" width="${e.ori === 'tate' ? 240 : 320}" height="${e.ori === 'tate' ? 320 : 240}"></canvas><i class="sl"></i><i class="gl"></i></div></div>
-    <div class="lcTags" dir="ltr"><span class="ori">${e.ori === 'tate' ? 'TATE' : 'YOKO'}</span><span class="gen">${esc(genre(e.id))}</span></div>
-  </div>
-  <div class="lcFoot">
-    <h3 dir="ltr">${esc(e.title)}</h3>
-    <p class="lcTx"></p>
-    <div class="lcAct"><button class="lcPlay">${ICON_PLAY}<span data-t="play"></span></button><button class="lcSee">${ICON_CAB}<span data-t="seeCab"></span></button></div>
-  </div>
-  ${e.alpha ? '<b class="lcAlpha" aria-label="alpha">α ALPHA</b>' : ''}
+  g.innerHTML = H.list.map(e => {
+    const th = H.theme(e.id), tate = e.ori === 'tate';
+    return `<article class="lt${e.alpha ? ' al' : ''}" data-id="${e.id}" role="option" style="--tb:${th.body};--tt:${th.trim};--ti:${th.ink}" tabindex="-1">
+  <div class="ltMq"><canvas width="${MQ[0]}" height="${MQ[1]}"></canvas><i></i></div>
+  <div class="ltScr ${e.ori}"><canvas width="${tate ? 240 : 320}" height="${tate ? 320 : 240}"></canvas><i class="sl"></i><i class="gl"></i></div>
+  <div class="ltFt"><h3 dir="ltr">${esc(e.title)}</h3><div class="ltMeta" dir="ltr"><span class="ori">${ORI(e.ori)}</span><span class="gen">${esc(genre(e.id))}</span><b>${noOf(e.id)}</b></div></div>
+  ${e.alpha ? '<b class="ltAlpha" aria-label="alpha">ALPHA</b>' : ''}<span class="ltHere"></span>
 </article>`;
   }).join('');
-  g.querySelectorAll('.lc').forEach(el => {
-    const id = el.dataset.id;
-    const [po, mq, scr] = el.querySelectorAll('canvas');
-    cards[id] = { el, poster: po, mq, scr, painted: false };
-    el.querySelector('.lcPlay').onclick = ev => { ev.stopPropagation(); H.pick(id, true); };
-    el.querySelector('.lcSee').onclick = ev => { ev.stopPropagation(); H.pick(id, false); };
-    el.onclick = () => H.pick(id, false);
-    el.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse') focusId(id, false); });
+  g.querySelectorAll('.lt').forEach(el => {
+    const id = el.dataset.id, [mq, scr] = el.querySelectorAll('canvas');
+    tiles[id] = { el, mq, scr, painted: false, shot: false };
+    el.onclick = () => choose(id, true);
+    el.ondblclick = () => { if (!phone()) H.pick(id, true); };
+    el.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse') hov = id; });
+    el.addEventListener('pointerleave', () => { if (hov === id) { hov = null; shoot(id); } });
   });
-  // the chips: all / landscape / portrait
+  // the showcase: one for the game chosen, filled by show()
+  $('libDet').innerHTML = `<div class="ldBg"><canvas width="${POSTER[0]}" height="${POSTER[1]}"></canvas></div>
+  <button class="ldX" aria-label="close">${ICON_X}</button>
+  <div class="ldMq"><canvas width="${MQ[0]}" height="${MQ[1]}"></canvas><i></i></div>
+  <div class="ldStage"><div class="ldPo"><canvas width="${POSTER[0]}" height="${POSTER[1]}"></canvas><span class="ldNo"></span></div>
+    <div class="ldTube"><div class="ldScr"><canvas></canvas><i class="sl"></i><i class="gl"></i></div></div></div>
+  <div class="ldInfo"><div class="ldTags" dir="ltr"></div><h3 dir="ltr"></h3><p class="ldTx"></p>
+    <div class="ldAct"><button class="ldPlay">${ICON_PLAY}<span data-t="play"></span></button><button class="ldSee">${ICON_CAB}<span data-t="seeCab"></span></button></div></div>`;
+  const d = $('libDet');
+  d.querySelector('.ldPlay').onclick = () => { const L = shownList(); if (L[sel]) H.pick(L[sel].id, true); };
+  d.querySelector('.ldSee').onclick = () => { const L = shownList(); if (L[sel]) H.pick(L[sel].id, false); };
+  d.querySelector('.ldX').onclick = () => openSheet(false);
+  $('libVeil').onclick = () => openSheet(false);
+  // the chips (all / landscape / portrait) and the search box
   $('libChips').querySelectorAll('button').forEach(b => b.onclick = () => setFilt(b.dataset.f));
-  // only the cards in view are painted and run
+  const qi = $('libQ');
+  qi.oninput = () => { q = fold(qi.value.trim()); refilter(); };
+  qi.onkeydown = e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); qi.blur(); } };
+  // only the tiles in view are painted
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => { for (const en of es) { const id = en.target.dataset.id; if (en.isIntersecting) inView.add(id); else inView.delete(id); } }, { root: $('lib'), rootMargin: '120px 0px' });
-    g.querySelectorAll('.lc').forEach(el => io.observe(el));
+    const io = new IntersectionObserver(es => { for (const en of es) { const id = en.target.dataset.id; if (en.isIntersecting) inView.add(id); else inView.delete(id); } }, { root: $('libGrid'), rootMargin: '160px 0px' });
+    g.querySelectorAll('.lt').forEach(el => io.observe(el));
   } else H.list.forEach(e => inView.add(e.id));
   words();
 }
@@ -65,32 +84,50 @@ function build() {
 function words() {
   if (!built) return;
   $('lib').querySelectorAll('[data-t]').forEach(e => { e.textContent = H.T(e.dataset.t); });
-  for (const e of H.list) { const c = cards[e.id]; if (c) c.el.querySelector('.lcTx').textContent = blurb(e.id); }
-  count();
+  $('libQ').placeholder = H.T('find'); $('libQ').setAttribute('aria-label', H.T('find'));
+  $('libDet').querySelector('.ldX').setAttribute('aria-label', H.T('close'));
+  count(); show(true);
 }
 function count() { $('libCnt').textContent = H.T('titles').replace('{n}', shownList().length); }
 function setFilt(f) {
   filt = f;
   $('libChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
-  for (const e of H.list) cards[e.id].el.hidden = !(f === 'all' || e.ori === f);
-  const L = shownList(); if (!L.some(e => e.id === (L[sel] || {}).id)) sel = 0;
-  count(); mark();
+  refilter();
 }
-// a card's printed art: the poster (the side panel, else a plain one), the marquee
+function refilter() {
+  const keep = selId || (H.current() || {}).id;
+  for (const e of H.list) tiles[e.id].el.hidden = !((filt === 'all' || e.ori === filt) && match(e));
+  const L = shownList(); sel = Math.max(0, L.findIndex(e => e.id === keep)); if (L.some(e => e.id === keep)) selId = keep;
+  $('libNone').hidden = L.length > 0; $('libDet').hidden = !L.length;
+  count(); mark(false); show();
+}
+// a tile's printed art: its marquee; its tube shows one picture of the game's attract loop
 function paint(e) {
-  const c = cards[e.id], a = H.art(e.id); if (!c || !a) return;
-  const th = H.theme(e.id);
-  const [pw, ph] = POSTER, pg = c.poster.getContext('2d');
+  const t = tiles[e.id], a = H.art(e.id); if (!t || !a) return;
+  const mg = t.mq.getContext('2d'); mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, MQ[0], MQ[1]);
+  try { mg.save(); a.marquee(mg, MQ[0], MQ[1]); mg.restore(); } catch (err) {}
+  t.painted = true; t.el.classList.add('ready');
+  shoot(e.id);
+}
+function shoot(id) {
+  const t = tiles[id], gm = H.game(id); if (!t || !gm) return;
+  if (H.current() !== gm) H.run(gm, 0);
+  copy(t.scr, H.current() === gm ? H.live : H.art(id).screenCanvas);
+  t.shot = true;
+}
+function copy(dst, src) {
+  if (!src || src.width !== dst.width || src.height !== dst.height) return;
+  const g = dst.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0);
+}
+// the side panel as a poster (a game without printed side art — SHADOWPLAY for now — gets a plain one)
+function poster(cv, e) {
+  const a = H.art(e.id), th = H.theme(e.id), [pw, ph] = POSTER, pg = cv.getContext('2d');
   pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, pw, ph);
   const safe = { w: pw, h: ph, span: () => [0, pw], box: () => ({ x0: 0, x1: pw, cx: pw / 2, w: pw }) };
   let ok = false;
   try { pg.save(); ok = a.side(pg, pw, ph, 'L', safe) !== false; pg.restore(); } catch (err) { ok = false; }
   if (!ok) plainPoster(pg, pw, ph, a, th);
-  const mg = c.mq.getContext('2d'); mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, MQ[0], MQ[1]);
-  try { mg.save(); a.marquee(mg, MQ[0], MQ[1]); mg.restore(); } catch (err) {}
-  c.painted = true; c.el.classList.add('ready');
 }
-// a game without printed side art (SHADOWPLAY for now): its colours, a halftone, its title screen in a frame and its logo
 function plainPoster(g, w, h, a, th) {
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, th.body); gr.addColorStop(1, th.ink); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.save(); g.globalAlpha = 0.18; g.fillStyle = th.trim;
@@ -101,7 +138,36 @@ function plainPoster(g, w, h, a, th) {
   g.imageSmoothingEnabled = false; g.drawImage(s, sx, sy, sw, sh);
   if (a.front) { g.save(); a.front(g, w / 2, h * 0.74, w * 0.9, h * 0.18); g.restore(); }
 }
-// the tube: the game's attract loop (its own still, run by app.js runStill); the game in front of the hall shows its live screen
+// the showcase of the chosen game
+let shownId = null, shownArt = false;
+function show(force) {
+  if (!built) return;
+  const e = shownList()[sel]; if (!e) return;
+  const d = $('libDet'), th = H.theme(e.id), ready = H.ready(e.id);
+  if (e.id === shownId && (shownArt || !ready) && !force) return;
+  const fresh = e.id !== shownId; shownId = e.id;
+  const here = !!H.current() && H.current().id === e.id;
+  d.style.cssText = `--tb:${th.body};--tt:${th.trim};--ti:${th.ink}`;
+  d.classList.toggle('al', !!e.alpha); d.classList.toggle('here', here);
+  d.dataset.ori = e.ori;
+  if (fresh) { d.classList.remove('in'); void d.offsetWidth; d.classList.add('in'); }
+  d.querySelector('h3').textContent = e.title;
+  d.querySelector('.ldTx').textContent = blurb(e.id);
+  d.querySelector('.ldNo').textContent = 'No.' + noOf(e.id);
+  d.querySelector('.ldTags').innerHTML = `<span class="ori">${ORI(e.ori)}</span>${genre(e.id) ? `<span class="gen">${esc(genre(e.id))}</span>` : ''}${e.alpha ? '<span class="al">ALPHA</span>' : ''}${here ? `<span class="hr">${esc(H.T('nowAt'))}</span>` : ''}`;
+  const sc = d.querySelector('.ldScr canvas'), tate = e.ori === 'tate';
+  if (sc.width !== (tate ? 240 : 320)) { sc.width = tate ? 240 : 320; sc.height = tate ? 320 : 240; }
+  sc.className = e.ori;
+  const t = tiles[e.id]; if (t && t.shot) copy(sc, t.scr);
+  shownArt = false;
+  if (ready) {
+    const bg = d.querySelector('.ldBg canvas'), po = d.querySelector('.ldPo canvas');
+    poster(po, e); const bgc = bg.getContext('2d'); bgc.clearRect(0, 0, POSTER[0], POSTER[1]); bgc.drawImage(po, 0, 0);
+    const mq = d.querySelector('.ldMq canvas'), mg = mq.getContext('2d'); mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, MQ[0], MQ[1]);
+    const a = H.art(e.id); try { mg.save(); a.marquee(mg, MQ[0], MQ[1]); mg.restore(); } catch (err) {}
+    shownArt = true; d.classList.add('ready');
+  } else d.classList.remove('ready');
+}
 let acc = 0;
 function tick(dt) {
   if (!on) return;
@@ -109,57 +175,89 @@ function tick(dt) {
   const n = Math.min(8, Math.round(acc / (1000 / 60))); acc = 0;
   let painted = 0;
   for (const e of H.list) {
-    const c = cards[e.id]; if (!c || c.el.hidden || !inView.has(e.id)) continue;
-    if (!c.painted && painted < 1 && H.ready(e.id)) { paint(e); painted++; }   // one card's art a picture at most
-    const gm = H.game(e.id); if (!gm) continue;
-    const cur = H.current() === gm, src = cur ? H.live : H.art(e.id).screenCanvas;
-    if (!cur) H.run(gm, n);
-    const g = c.scr.getContext('2d'); g.imageSmoothingEnabled = false;
-    if (src.width === c.scr.width && src.height === c.scr.height) g.drawImage(src, 0, 0);
+    const t = tiles[e.id]; if (!t || t.el.hidden || !inView.has(e.id)) continue;
+    if (!t.painted && painted < 1 && H.ready(e.id)) { paint(e); painted++; }   // one tile's art a picture at most
+    else if (t.painted && !t.shot && H.game(e.id)) shoot(e.id);
+  }
+  if (!shownArt) show();
+  // the tubes that run: the chosen game's (in the showcase and on its tile) and the one under the mouse
+  const L = shownList(), cur = H.current(), run = new Set();
+  if (L[sel]) run.add(L[sel].id);
+  if (hov) run.add(hov);
+  for (const id of run) {
+    const gm = H.game(id); if (!gm) continue;
+    const src = cur === gm ? H.live : H.art(id).screenCanvas;
+    if (cur !== gm) H.run(gm, n);
+    const t = tiles[id]; if (t && !t.el.hidden) copy(t.scr, src);
+    if (L[sel] && id === L[sel].id) copy($('libDet').querySelector('.ldScr canvas'), src);
   }
 }
-// keyboard / pad: ← → ↑ ↓ along the grid, A / START plays, B / SELECT back to the cabinets
+// keyboard / pad: ← → ↑ ↓ along the grid, A / START plays, B / SELECT back (closes the showcase first on a phone)
 function cols() {
-  const L = shownList(), els = L.map(e => cards[e.id].el); if (els.length < 2) return 1;
+  const L = shownList(), els = L.map(e => tiles[e.id].el); if (els.length < 2) return 1;
   const t0 = els[0].offsetTop; let n = 0; for (const el of els) { if (el.offsetTop !== t0) break; n++; } return Math.max(1, n);
 }
-function focusId(id, scroll = true) { const i = shownList().findIndex(e => e.id === id); if (i >= 0) { sel = i; mark(scroll); } }
+function choose(id, byTap) {
+  const i = shownList().findIndex(e => e.id === id); if (i < 0) return;
+  const was = sel; sel = i; selId = id; mark(!byTap); show();
+  if (byTap && phone()) openSheet(true);
+  if (was !== i && window.Chip) Chip.sfx('move');
+}
 function mark(scroll) {
-  const L = shownList();
-  for (const e of H.list) cards[e.id].el.classList.toggle('sel', L[sel] && L[sel].id === e.id);
-  if (scroll && L[sel]) cards[L[sel].id].el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  const cur = H.current();
-  for (const e of H.list) cards[e.id].el.classList.toggle('here', cur && cur.id === e.id);
+  if (!built) return;
+  const L = shownList(), cur = H.current();
+  for (const e of H.list) {
+    const el = tiles[e.id].el, s = !!L[sel] && L[sel].id === e.id;
+    el.classList.toggle('sel', s); el.classList.toggle('here', !!cur && cur.id === e.id); el.setAttribute('aria-selected', s);
+  }
+  if (scroll && L[sel]) tiles[L[sel].id].el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function openSheet(o) {
+  sheet = !!o && phone();
+  $('libDet').classList.toggle('open', sheet); $('libVeil').hidden = !sheet;
 }
 function step(IN) {
   if (!on) return false;
-  const L = shownList(), n = L.length; if (!n) return true;
+  const L = shownList(), n = L.length; if (!n) { if (IN.p('b') || IN.p('sel')) close(true); return true; }
   const c = cols(); let d = 0;
   if (IN.p('l')) d = -1; else if (IN.p('r')) d = 1; else if (IN.p('u')) d = -c; else if (IN.p('d')) d = c;
-  if (d) { const to = sel + d; if (to >= 0 && to < n) { sel = to; mark(true); if (window.Chip) Chip.sfx('move'); } }
-  else if (IN.p('a') || IN.p('st')) H.pick(L[sel].id, true);
-  else if (IN.p('b') || IN.p('sel')) close(true);
+  if (d && !sheet) { const to = sel + d; if (to >= 0 && to < n) { sel = to; selId = L[to].id; mark(true); show(); if (window.Chip) Chip.sfx('move'); } }
+  else if (IN.p('a') || IN.p('st')) { if (phone() && !sheet) openSheet(true); else H.pick(L[sel].id, true); }
+  else if (IN.p('b') || IN.p('sel')) { if (sheet) openSheet(false); else close(true); }
   return true;
+}
+// Esc: closes the showcase on a phone, clears the search; else (false) app.js closes the list
+function escKey() {
+  if (sheet) { openSheet(false); return true; }
+  if (document.activeElement === $('libQ') && $('libQ').value) { $('libQ').value = ''; q = ''; refilter(); return true; }
+  return false;
 }
 function open() {
   if (on) return;
   if (!built) build(); else words();
   on = true;
-  const cur = H.current(); filt = 'all'; setFilt('all'); focusId(cur && cur.id, false);
+  const cur = H.current(); $('libQ').value = ''; q = ''; filt = 'all'; selId = cur && cur.id;
+  $('libChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === 'all'));
+  refilter();
   $('lib').hidden = false; document.body.classList.add('lib');
-  $('lib').scrollTop = 0;
-  requestAnimationFrame(() => { const L = shownList(); if (L[sel]) cards[L[sel].id].el.scrollIntoView({ block: 'center' }); });
+  openSheet(false); mark(false); show(true);
+  requestAnimationFrame(() => { const L = shownList(); if (L[sel]) tiles[L[sel].id].el.scrollIntoView({ block: 'center' }); });
   sw(); H.shown(true);
 }
 function close(back) {
   if (!on) return;
-  on = false; $('lib').hidden = true; document.body.classList.remove('lib'); sw(); H.shown(false);
+  on = false; openSheet(false); $('lib').hidden = true; document.body.classList.remove('lib'); sw(); H.shown(false);
+  if (document.activeElement === $('libQ')) $('libQ').blur();
   if (back && window.Chip) Chip.sfx('select');
 }
 function sw() { $('viewSw').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'list') === on)); }
+// the switch's names (it has only icons): its tooltip and what a screen reader says
+function swWords() { $('viewSw').querySelectorAll('button').forEach(b => { const t = H.T(b.dataset.tt); b.title = t; b.setAttribute('aria-label', t); }); }
 function init(h) {
   H = h;
   $('viewSw').querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); if (b.dataset.v === 'list') open(); else close(true); });
+  addEventListener('resize', () => { if (sheet && !phone()) openSheet(false); });
+  swWords();
 }
-window.BBLib = { init, open, close, step, tick, words, get on() { return on; }, mark: () => { if (on) mark(false); } };
+window.BBLib = { init, open, close, step, tick, esc: escKey, words: () => { swWords(); words(); }, get on() { return on; }, mark: () => { if (on) { mark(false); show(true); } } };
 })();

@@ -702,7 +702,7 @@ BBLib.init({
 });
 addEventListener('keydown', e => {
   if (e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input,select,textarea')) { e.preventDefault(); toggleLib(); return; }
-  if (BBLib.on && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); BBLib.close(true); }
+  if (BBLib.on && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!BBLib.esc()) BBLib.close(true); }
 }, { capture: true });
 function placeSw() { $('viewSw').hidden = LIST.length < 2 || !(BBLib.on || (!game.playing() && !ovKind && (view === 'show' || !has3d))); }
 if (LIST.length > 1) {
