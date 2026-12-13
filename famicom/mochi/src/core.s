@@ -1,5 +1,7 @@
 ; PETTANTAN! (Famicom) — the fixed bank: reset, NMI, bank switching, VRAM queue, pads, random numbers
 .segment "FIXED"
+IRQ_LIST = $40          ; irq_on: 0 none, 1 one split (irq_latch, irq_bank), $80 the play screen's bands, IRQ_LIST
+                        ; a list of splits (bd_lat, bd_hi, bd_y, bd_x, bd_lo, bd_r2, bd_r3: the mode select coming in)
 
 reset:
   sei
@@ -134,6 +136,8 @@ nmi:
   lda irq_on
   beq @irq0
   bmi @bands
+  cmp #IRQ_LIST
+  beq @list
   lda irq_latch           ; (pictures, bonus) one split: the lower part's CHR banks
   sta VRC_IRQL
   lda #%00000010          ; scanline mode, enabled
@@ -148,6 +152,19 @@ nmi:
   lda #%00000011          ; scanline mode, enabled, stays enabled when acknowledged
   sta VRC_IRQC
   lda bd_lat+1            ; the reload at the first IRQ
+  sta VRC_IRQL
+  lda #0
+  sta bd_i
+  beq @irq1
+@list:                    ; (the mode select coming in) a list of splits, each its own scroll and R2-R3 (sl_* below)
+  lda ppu_mask            ; (the IRQ's last write lands where the bands' does: armed 4 cycles later, 4 fewer there)
+  and #$18
+  beq @irq0
+  lda bd_lat
+  sta VRC_IRQL
+  lda #%00000011
+  sta VRC_IRQC
+  lda bd_lat+1
   sta VRC_IRQL
   lda #0
   sta bd_i
@@ -303,6 +320,7 @@ irq:
   pla
   rti
 @banks:                   ; the split: the lower part's CHR banks
+  bvs @list
   lda irq_bank+0
   sta VRC_R0
   lda irq_bank+1
@@ -314,6 +332,42 @@ irq:
   sta VRC_IRQA            ; acknowledge
   lda #0
   sta VRC_IRQC
+  pla
+  rti
+@list:                    ; a split of the list (IRQ_LIST): R2-R3, then v to the split's place (x, y, nametable); the
+  txa                     ; last write in the hblank above its first line, as the bands'
+  pha
+  ldx bd_i
+  lda bd_r2,x
+  sta VRC_R2
+  lda bd_r3,x
+  sta VRC_R3
+  lda bd_hi,x
+  sta PPUADDR
+  lda bd_y,x
+  sta PPUSCROLL
+  lda bd_x,x
+  sta PPUSCROLL
+  lda bd_lat+2,x
+  sta VRC_IRQL
+  inc bd_i
+  lda bd_lo,x
+  ldx #SPLIT_WAIT + 1
+: dex
+  bne :-
+  sta PPUADDR
+  sta VRC_IRQA            ; acknowledge (stays enabled)
+  ldx bd_i                ; the last split (x 0, as the frame's top): t back to the top of the screen for a lag frame
+  lda bd_lat,x
+  bne :+
+  lda ppu_ctrl
+  sta PPUCTRL
+  lda scroll_x
+  sta PPUSCROLL
+  lda scroll_y
+  sta PPUSCROLL
+: pla
+  tax
   pla
   rti
 

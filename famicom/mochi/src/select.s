@@ -28,10 +28,27 @@ ms_wf2:   .res 1
 ms_ys:    .res 1           ; ms_draw's saved y index
 ms_digl:  .res 10          ; the best score: row, column, 6, digit tiles, $FF
 ms_pal0:  .res 32          ; the palettes as loaded (GO fades from them)
+ms_xo:    .res 1           ; ms_draw: dots to the left (a plaque sliding in), 0 none
+; coming in: the splits of the next frame (copied to the IRQ's bd_* once this frame's have run: ms_splits)
+sl_lat:   .res 8
+sl_hi:    .res 6
+sl_y:     .res 6
+sl_x:     .res 6
+sl_lo:    .res 6
+sl_r2:    .res 6
+sl_r3:    .res 6
+sl_n:     .res 1           ; the splits this frame (the IRQ's bd_i reaches it after the last)
+sl_livn:  .res 1           ; the same of the list the IRQ runs now
+sl_prev:  .res 1
+ms_ox:    .res 4           ; each plaque's offset to the left (0 in place; 255: not yet on the screen)
+ms_rev:   .res 215         ; the window, the ribbon, the line under it and the grass, kept back until the plaques are in
 
 .segment "SCREENS"
 .include "gen/modesel.inc"
 MS_GOLEN = 50
+MS_IN = 37                 ; frames of coming in (no choosing before: the plaques slide, the window comes up)
+MS_REV0 = 30               ; the window's rows from its foot up, 2 a frame, from here (the plaques over it are in)
+MS_KB_IN = 36              ; Kurobane lands on the window
 MS_QA = 0
 MS_QB = MS_QS
 
@@ -100,6 +117,16 @@ select_enter:
   jsr ms_push_sho
   jsr ms_pump
   jsr vb_flush
+  ; coming in: keep back what is under the plaques' slides (the window, the ribbon, the grass), the second nametable
+  ; the night, the splits of frame 0
+  jsr ms_hide
+  lda #0
+  sta ms_xo
+  sta sl_livn
+  jsr ms_build
+  jsr ms_copy
+  lda #IRQ_LIST
+  sta irq_on
   jmp scr_on
 
 ; ---- the run lists: [row, column, n, tiles] ... $FF; rows 30-31 are the attributes. Codes in place of a row:
@@ -382,14 +409,20 @@ select_step:
   GAMECALL game_new_a
   jmp opening_enter
 @input:
-  ; the shoji open a moment after the screen comes on
+  ; coming in: the window's rows come back from its foot up; no choosing yet
   lda g_t+1
-  bne :+
+  bne @live
   lda g_t
-  cmp #20
-  bne :+
+  cmp #MS_IN
+  bcs :+
+  jsr ms_reveal
+  jmp @draw
+  ; the shoji open a moment after the window is up
+: cmp #MS_IN + 3
+  bne @live
   jsr ms_open_seq
-: lda pad_new
+@live:
+  lda pad_new
   and #BTN_U|BTN_L
   beq :+
   ldx sel
@@ -432,12 +465,7 @@ select_step:
   jsr ms_push
   jsr ms_open_seq
 @nomove:
-  lda g_t+1
-  bne :+
-  lda g_t
-  cmp #7
-  bcc @draw
-: lda pad_new
+  lda pad_new
   and #BTN_A|BTN_ST
   beq @draw
   lda #SFX_SELECT
@@ -445,8 +473,331 @@ select_step:
   lda #1
   sta ms_go
 @draw:
+  jsr ms_nudge
   jsr ms_pump
-  jmp ms_sprites
+  jsr ms_sprites
+  jmp ms_splits
+ms_nudge:                  ; the hint's arrows a dot out and back, every 16 frames (modesel.js hint)
+  lda ms_go
+  bne :+
+  lda g_t
+  and #15
+  bne :+
+  lda g_t
+  lsr
+  lsr
+  lsr
+  lsr
+  and #1
+  tax
+  lda ms_nud_lo,x
+  ldy ms_nud_hi,x
+  ldx #MS_QA
+  jmp ms_push
+: rts
+;---- coming in (select.js: the title drops, the plaques slide in one by one; the moon window comes up). The
+; plaques slide as bands of the screen scrolled each its own way (IRQ_LIST, core.s): a split at each plaque's top
+; outline (lines 31 + 48 i), x = its offset (the second nametable, all night, past the screen's right); the title's
+; rows scrolled up by its drop, the night of the second nametable under them. Nothing else may share a band's lines
+; while it slides, so the window, the ribbon and the grass are kept back (ms_hide) and come back once the plaques
+; over them are in, the window from its foot up (ms_reveal).
+MS_HIDE_ROWS: .byte 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 18, 19, 21, 26, 27
+MS_HIDE_LAST: .byte 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1   ; a frame's step ends after it
+MS_HIDE_OFS:  .byte 0, 27, 54, 81, 108, 135, 175 ; each step's list in ms_rev (13 bytes a row, $FF after a step)
+MS_HIDE_COL = 22                                 ; columns 22-31 (21 is the plaques' right edge)
+MS_NIGHT = $13                                   ; the night's tile (in the banks shared by both halves)
+ms_hide:                   ; rendering off: the kept-back rows into ms_rev as run lists, the night in their place
+  lda ppu_ctrl
+  and #%11111011
+  sta PPUCTRL
+  ldx #0                   ; X: the row's index, Y: ms_rev
+  ldy #0
+@row:
+  stx t2
+  lda MS_HIDE_ROWS,x
+  sta ms_rev,y
+  sta t0
+  iny
+  lda #MS_HIDE_COL
+  sta ms_rev,y
+  iny
+  lda #10
+  sta ms_rev,y
+  iny
+  lda t0                   ; t1, t0: its PPU address
+  lsr
+  lsr
+  lsr
+  ora #$20
+  sta t1
+  lda t0
+  asl
+  asl
+  asl
+  asl
+  asl
+  ora #MS_HIDE_COL
+  sta t0
+  bit PPUSTATUS
+  lda t1
+  sta PPUADDR
+  lda t0
+  sta PPUADDR
+  lda PPUDATA              ; (the read buffer)
+  ldx #10
+: lda PPUDATA
+  sta ms_rev,y
+  iny
+  dex
+  bne :-
+  lda t1
+  sta PPUADDR
+  lda t0
+  sta PPUADDR
+  lda #MS_NIGHT
+  ldx #10
+: sta PPUDATA
+  dex
+  bne :-
+  ldx t2
+  lda MS_HIDE_LAST,x
+  beq :+
+  lda #$FF
+  sta ms_rev,y
+  iny
+: inx
+  cpx #16
+  bne @row
+  ; the second nametable: the night everywhere
+  bit PPUSTATUS
+  lda #$24
+  sta PPUADDR
+  lda #0
+  sta PPUADDR
+  lda #MS_NIGHT
+  ldx #0
+  ldy #4
+: sta PPUDATA
+  inx
+  bne :-
+  dey
+  bne :-
+  rts
+ms_reveal:                 ; frames MS_REV0.. : the next step of the kept-back rows into queue A
+  lda g_t
+  sec
+  sbc #MS_REV0
+  bcc :+
+  cmp #7
+  bcs :+
+  tax
+  lda MS_HIDE_OFS,x
+  clc
+  adc #<ms_rev
+  pha
+  lda #>ms_rev
+  adc #0
+  tay
+  pla
+  ldx #MS_QA
+  jmp ms_push
+: rts
+
+; ms_build: the splits for frame g_t into sl_* (and each plaque's offset, ms_ox; scroll_y = the title's drop)
+ms_build:
+  lda g_t
+  cmp #16
+  bcc :+
+  lda #16
+: tax
+  lda ms_tdrop,x
+  sta scroll_y
+  lda #0
+  sta sl_n
+  lda #(256 - SPLIT_LEAD) & 255
+  sta sl_prev
+  ; the title's rows scrolled up by the drop: under them the night (the second nametable) down to the first plaque
+  lda scroll_y
+  cmp #2
+  bcc @plaques
+  lda #MS_Y0 - 1
+  sec
+  sbc scroll_y
+  sta t0                   ; the line
+  lda #1
+  sta t1                   ; the nametable
+  lda #0
+  sta t2                   ; x
+  sta t3                   ; R2-R3: 0 above the split, 1 below
+  jsr ms_split
+@plaques:
+  ldx #0
+@p:
+  stx t5
+  ; the plaque's offset: ms_slide[t - 4 - 5i] (before it: not on the screen, 16 on: in place)
+  txa
+  asl
+  asl
+  adc t5
+  adc #4
+  sta t0
+  lda g_t
+  sec
+  sbc t0
+  bcs :+
+  lda #255
+  sta ms_ox,x
+  lda #1                   ; (not yet: the second nametable)
+  sta t1
+  lda #0
+  sta t2
+  beq @put
+: cmp #16
+  bcc :+
+  lda #16
+: tay
+  lda ms_slide,y
+  sta ms_ox,x
+  sta t2
+  lda #0
+  sta t1
+@put:
+  lda ms_ply,x
+  sec
+  sbc #1                   ; (its outline is a line above it)
+  sta t0
+  txa
+  lsr                      ; plaques 2-3 under the CHR split
+  sta t3
+  jsr ms_split
+  ldx t5
+  inx
+  cpx #4
+  bne @p
+  ; the rest as it is (x 0, the frame's own top: the IRQ puts t back there after this one)
+  lda #MS_Y0 + MS_PITCH * 3 + MS_CH + 1
+  sta t0
+  lda #0
+  sta t1
+  sta t2
+  lda #1
+  sta t3
+  jsr ms_split
+  ldx sl_n
+  lda #0
+  sta sl_lat,x
+  sta sl_lat+1,x
+  rts
+ms_split:                  ; a split at line t0 (its first line): nametable t1, x t2, y = t0; t3 the CHR half
+  ldx sl_n
+  lda t0
+  sec
+  sbc #1                   ; the IRQ's line: the one above
+  sta t4
+  lda sl_prev              ; latch = 256 - (line - previous)
+  sec
+  sbc t4
+  sta sl_lat,x
+  lda t4
+  sta sl_prev
+  lda t1                   ; $2006 high: nametable, coarse y's top bits (y >> 6)
+  asl
+  asl
+  sta t4
+  lda t0
+  asl
+  rol
+  rol
+  and #3
+  ora t4
+  sta sl_hi,x
+  lda t0
+  sta sl_y,x
+  lda t2
+  sta sl_x,x
+  lda t0                   ; $2006 low: coarse y's low bits, coarse x
+  and #$38
+  asl
+  asl
+  sta t4
+  lda t2
+  lsr
+  lsr
+  lsr
+  ora t4
+  sta sl_lo,x
+  ldy t3
+  lda chr_bank+2
+  sta sl_r2,x
+  lda chr_bank+3
+  sta sl_r3,x
+  cpy #0
+  beq :+
+  lda irq_bank+2
+  sta sl_r2,x
+  lda irq_bank+3
+  sta sl_r3,x
+: inc sl_n
+  rts
+ms_copy:                   ; sl_* to the IRQ's list
+  ldx #7
+: lda sl_lat,x
+  sta bd_lat,x
+  dex
+  bpl :-
+  ldx #5
+: lda sl_hi,x
+  sta bd_hi,x
+  lda sl_y,x
+  sta bd_y,x
+  lda sl_x,x
+  sta bd_x,x
+  lda sl_lo,x
+  sta bd_lo,x
+  lda sl_r2,x
+  sta bd_r2,x
+  lda sl_r3,x
+  sta bd_r3,x
+  dex
+  bpl :-
+  lda sl_n
+  sta sl_livn
+  rts
+ms_splits:                 ; (each frame, last) the next frame's splits, put in once this frame's have all run
+  lda g_t+1
+  bne @off
+  lda g_t
+  cmp #MS_IN
+  bcs @off
+  jsr ms_build
+  jsr ms_sync
+  jmp ms_copy
+@off:                      ; in: the picture's one split again, the screen's top as it is
+  lda irq_on
+  cmp #IRQ_LIST
+  bne :++
+  jsr ms_sync
+  lda #1
+  sta irq_on
+  lda #0
+  sta scroll_y
+  ldx #3
+: sta ms_ox,x
+  dex
+  bpl :-
+: rts
+ms_sync:                   ; wait until this frame's splits have run (rendering on, the list's IRQs)
+  lda irq_on
+  cmp #IRQ_LIST
+  bne :++
+  lda ppu_mask
+  and #$18
+  beq :++
+: lda bd_i
+  cmp sl_livn
+  bcc :-
+: rts
+
 ms_open_seq:
   lda #2
   cmp ms_shp
@@ -542,6 +893,9 @@ ms_draw:
 : clc
   adc ms_x
   bcs @skip3
+  sec
+  sbc ms_xo
+  bcc @skip3
   sta t3
   iny
   lda (ptr),y              ; dy
@@ -663,8 +1017,8 @@ ms_sprites:
   and #1
   beq :+
   jsr ms_scene_d
-: jsr ms_cursor
-  jsr ms_seal
+: jsr ms_cursor_in
+  jsr ms_seal_in
   jsr ms_kurobane
   jsr ms_twinkle
   lda g_t
@@ -672,6 +1026,24 @@ ms_sprites:
   bne :+
   jsr ms_scene_d
 : jmp oam_clear_rest
+ms_cursor_in:              ; (Tsukimi comes once the first plaque is half in: select.js enter(0) > 0.5)
+  lda g_t+1
+  bne :+
+  lda g_t
+  cmp #8
+  bcs :+
+  rts
+: jmp ms_cursor
+ms_seal_in:                ; (the seal and the sheen slide in with their plaque)
+  ldx sel
+  lda ms_ox,x
+  cmp #255
+  beq :+
+  sta ms_xo
+  jsr ms_seal
+  lda #0
+  sta ms_xo
+: rts
 ms_scene_d:                ; (the scene drawn first or last by turns: a crowded line flickers instead of losing one)
   jsr ms_scene
   lda #0
@@ -864,11 +1236,11 @@ ms_kurobane:
   lda g_t+1
   bne @perch
   lda g_t
-  cmp #24
+  cmp #MS_KB_IN
   bcs @perch
   eor #$FF
   sec
-  adc #24                  ; k = 24 - t
+  adc #MS_KB_IN            ; k = MS_KB_IN - t
   sta t0
   asl
   clc
