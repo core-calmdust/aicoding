@@ -234,7 +234,7 @@ function cartSVG(g) {
     <g clip-path="url(#${id}l)">${aesBand(g, S, id, L.x, L.y, mb, L.h, cube)}
       ${art(g, ax, L.y, aw, L.h)}<rect x="${ax}" y="${L.y}" width="${aw}" height="${L.h}" fill="url(#${id}t)" opacity=".5"/>
       <rect x="${ax}" y="${L.y + L.h * .55}" width="${aw}" height="${L.h * .45}" fill="url(#${id}f)"/>
-      <image href="${logo}" x="${ax + 3}" y="${L.y + 27}" width="${aw - 6}" height="${(aw - 6) / 2.62}"/></g>
+      <image href="${logo}" x="${ax + 5}" y="${L.y + L.h - (aw - 10) / 2.62 - 1}" width="${aw - 10}" height="${(aw - 10) / 2.62}"/></g>
     <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.4" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".5"/></svg>`.replace('</defs>', `<linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient></defs>`);
 }
 
