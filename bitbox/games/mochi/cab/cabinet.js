@@ -245,32 +245,42 @@ function cardCast(g, w, h) {
   y += 70;
   pic(g, 'oni', m + 126, y + 104, 214);
   text(g, T('nO'), m + 126, y + 232, 28, { color: '#3a2a6a', max: 200 });
-  const nh = Math.max(110, para(g, T('noOver'), 0, 0, iw - 290, 31, { measure: true }) + 64);
+  // the warning keeps to two lines (es, pt ran to three, which pushed the Mochi King off the foot of the card)
+  let ns = 31; while (ns > 24 && para(g, T('noOver'), 0, 0, iw - 290, ns, { measure: true }) > ns * 1.28 * 2 + 1) ns--;
+  const nh = Math.max(110, para(g, T('noOver'), 0, 0, iw - 290, ns, { measure: true }) + 64);
   g.fillStyle = '#ffe6eb'; rr(g, m + 232, y + 16, iw - 250, nh, 18); g.fill();
   text(g, '×', m + 232 + (iw - 250) / 2, y + 42, 36, { color: '#d81b52', font: FDL, weight: 400 });
-  para(g, T('noOver'), m + 232 + (iw - 250) / 2, y + 64, iw - 290, 31, { color: '#d81b52' });
+  para(g, T('noOver'), m + 232 + (iw - 250) / 2, y + 64, iw - 290, ns, { color: '#d81b52' });
   pic(g, 'kasa', m + 232 + (iw - 250) / 2, y + nh + 64, 76);
   text(g, T('nK'), m + 232 + (iw - 250) / 2, y + nh + 120, 24, { color: '#3a2a6a', max: iw - 260 });
   text(g, T('arc'), m + 232 + (iw - 250) / 2, y + nh + 148, 21, { color: '#7a3fd0', max: iw - 260 });
   return y + Math.max(258, nh + 176); });
   // score table
   y += 20; const sy0 = y; y = section(g, m, sy0, iw, g => {
-  y += 20; heading(g, T('sc'), m + 18, y, iw - 36, '#e0700a'); y += 88;
+  // the rows hang from the bottom of the heading band: each picture's top sits 12px under it, so the tall dango skewer
+  // (taller since the 1UP box gained its second line, #6227) no longer pokes up into the band
+  y += 20; y += heading(g, T('sc'), m + 18, y, iw - 36, '#e0700a') + 12 + 36;
   const row = (k, ih, label, pts, sub) => { pic(g, k, m + 66, y, ih); text(g, label, m + 116, sub ? y - 12 : y, 30, { align: 'left', max: iw - 280 }); if (sub) text(g, sub, m + 116, y + 22, 23, { align: 'left', color: '#7a6a8a', max: iw - 280 }); text(g, pts, w - m - 30, y, 32, { font: FDL, weight: 400, align: 'right', color: '#d81b52' }); y += ih * 0.5 + 46; };
-  row('dango', 80, T('dango'), '50〜500', T('chain')); row('wisp', 54, T('kick'), '200〜');
-  text(g, T('item'), w / 2, y, 26, { color: '#7a6a8a', max: iw - 40 }); y += 50;
+  row('dango', 72, T('dango'), '50〜500', T('chain')); y -= 4; row('wisp', 54, T('kick'), '200〜'); y -= 8;
+  text(g, T('item'), w / 2, y, 26, { color: '#7a6a8a', max: iw - 40 }); y += 48;
   [['kaki', 500], ['momo', 800], ['taiyaki', 1000], ['sakura', 2000], ['carrot', 5000]].forEach(([k, p], i) => { const cx = m + 52 + i * (iw - 104) / 4; pic(g, k, cx, y, k === 'carrot' ? 66 : k === 'taiyaki' ? 46 : 54); text(g, String(p), cx, y + 50, 21, { font: FDL, weight: 400, color: '#d81b52' }); });
-  y += 80;
+  y += 76;
   g.fillStyle = '#fff0c4'; rr(g, m + 18, y, iw - 36, 78, 30); g.fill();
   text(g, T('ext'), w / 2, y + 27, 30, { color: '#a85200', max: iw - 64 });
   text(g, T('ext2'), w / 2, y + 57, 23, { color: '#c0701a', max: iw - 64 });
   return y + 96; });
   // the Mochi King looms at the bottom
-  y = Math.max(y + 10, h - 270);
-  const kg = g.createRadialGradient(w / 2 - 80, y + 130, 10, w / 2 - 80, y + 130, 220); kg.addColorStop(0, 'rgba(232,52,78,.6)'); kg.addColorStop(1, 'rgba(232,52,78,0)'); g.fillStyle = kg; g.fillRect(14, y - 30, w - 28, 290);
+  // his line has to end above the gold frame at the foot of the card: a three-line one (fr, id) lifts him a little into
+  // the gap under the score table, and only past that does the line shrink
+  const kq = (/^(ja|zh|zh-TW)$/.test(CAB.lang) ? '「' : '“') + T('kingQ') + (/^(ja|zh|zh-TW)$/.test(CAB.lang) ? '」' : '”');
+  const qh = s => para(g, kq, 0, 0, 210, s, { measure: true, lh: 1.18 });
+  const end = y; y = Math.max(y + 10, h - 270);
+  { const top = y - 18; y = Math.max(top, Math.min(y, h - 34 - 108 - qh(28))); }
+  let qs = 28; while (qs > 22 && y + 108 + qh(qs) > h - 34) qs--;
+  const kg = g.createRadialGradient(w / 2 - 80, y + 130, 10, w / 2 - 80, y + 130, 220); kg.addColorStop(0, 'rgba(232,52,78,.6)'); kg.addColorStop(1, 'rgba(232,52,78,0)'); g.fillStyle = kg; { const t = Math.max(y - 30, end); g.fillRect(14, t, w - 28, y + 260 - t); }
   pic(g, 'king', w / 2 - 96, y + 128, 220, { shadow: 'rgba(0,0,0,.5)' });
   text(g, T('king'), w / 2 + 112, y + 72, 36, { color: '#ffd23f', max: 210, stroke: INK, sw: 8 });
-  para(g, (/^(ja|zh|zh-TW)$/.test(CAB.lang) ? '「' : '“') + T('kingQ') + (/^(ja|zh|zh-TW)$/.test(CAB.lang) ? '」' : '”'), w / 2 + 112, y + 108, 210, 28, { color: '#ffd5dc' });
+  para(g, kq, w / 2 + 112, y + 108, 210, qs, { color: '#ffd5dc', lh: 1.18 });
 }
 
 /* ---------------- marquee, side art, control panel ---------------- */
