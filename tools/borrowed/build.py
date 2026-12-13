@@ -7,7 +7,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from PIL import Image
 from kit import Atlas, flipx
-import rook, enemies, fx, boss, bg, stage1, ui, amb
+import rook, enemies, fx, boss, bg, stage1, ui, amb, props
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'bitbox', 'games', 'borrowed', 'art')
@@ -126,15 +126,15 @@ def build_stage():
     meta['st1'] = rig
     A = Atlas('st1', 1024)
     for st in range(3):
-        A.add('p.car.%d' % st, bg.car(st), 48, 37)
+        A.add('p.car.%d' % st, props.car(st), props.CAR_W // 2, props.CAR_H - 1)
     for d in range(2):
-        A.add('p.can.%d' % d, bg.trashcan(d), 9, 21)
-    A.add('p.hydrant', bg.hydrant(), 7, 17)
-    A.add('p.barrel', bg.barrel(True), 9, 23)
-    A.add('p.crate', bg.crate(), 12, 19)
-    A.add('p.dumpster', bg.dumpster(), 28, 33)
-    A.add('p.news', bg.newsstand(), 17, 31)
-    A.add('p.booth', bg.phonebooth(), 13, 55)
+        A.add('p.can.%d' % d, props.trashcan(d), 9, 21)
+    A.add('p.hydrant', props.hydrant(), 7, 17)
+    A.add('p.barrel', props.barrel(True), 9, 23)
+    A.add('p.crate', props.crate(), 12, 19)
+    A.add('p.dumpster', props.dumpster(), 28, 33)
+    A.add('p.news', props.newsstand(), 17, 31)
+    A.add('p.booth', props.phonebooth(), 13, 55)
     for kind in bg.NEON:
         for on in (0, 1):
             A.add('p.neon.%s.%d' % (kind, on), bg.neon(kind, on), 0, 0)
