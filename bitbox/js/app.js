@@ -75,12 +75,12 @@ function sndLive() { return !!(Chip.ctx && Chip.ctx.state === 'running'); }
 Chip.init().then(ok => {
   if (!ok) return; applySet();
   if (view === 'play' && !game.playing() && !Chip.cur) Chip.play('title');
-  Chip.ctx.addEventListener('statechange', hint);
-  if (document.hidden || !document.hasFocus()) { away = true; Chip.ctx.suspend(); }
+  Chip.onState = hint;   // (chip.js may hand the sound to a new context after the page was away: its state changes come here too)
+  if (document.hidden || !document.hasFocus()) { away = true; Chip.setAway(true); }
   hint();
 });
 function unlock() {
-  away = false; Chip.resume();
+  away = false; Chip.setAway(false);
   if (audioOn) return; audioOn = true;
   if (Chip.ready && view === 'play' && !wantOP && !game.playing() && !Chip.cur) Chip.play('title');
   setTimeout(hint, 50);
@@ -119,10 +119,10 @@ function checkAway() {
   const out = document.hidden || (document.hasFocus && !document.hasFocus());
   if (out === away) return; away = out;
   if (!Chip.ctx) return;
-  if (out) Chip.ctx.suspend(); else Chip.ctx.resume();
+  Chip.setAway(out);
 }
 addEventListener('blur', () => setTimeout(checkAway, 0)); addEventListener('focus', checkAway);
-document.addEventListener('visibilitychange', checkAway); addEventListener('pagehide', () => { if (Chip.ctx) Chip.ctx.suspend(); }); addEventListener('pageshow', checkAway);
+document.addEventListener('visibilitychange', checkAway); addEventListener('pagehide', () => { if (Chip.ctx) { away = true; Chip.setAway(true); } }); addEventListener('pageshow', checkAway);
 setInterval(checkAway, 500);
 
 /* ---------------- turned sideways ---------------- */
