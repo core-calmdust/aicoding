@@ -1154,7 +1154,7 @@ const G = {
   tutNote: 'cvTutNote',
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, exts: 3, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, fuel: 100, cg: 1, kit: TUT[0].kit.slice(), tut: { i: 0, cnt: 0, ok: 0, okT: 0, safe: 1, kills: 0, big: 0, wash: 0, ram: 0, whips: 0 } };
-    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.stop();
+    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.hold('train', () => this.S.tut);
     if (this.onTut) this.onTut();
   },
   // a lesson starts where the rig is, the road cleared, the trailers it needs behind it
@@ -1175,7 +1175,7 @@ const G = {
     if (L.goal !== 'hitch' && S.tr.length < L.kit.length) { if (++tu.lost > 70) { tu.lost = 0; S.trk = L.kit.map(k => ({ k, hp: TR_HP })); const v = P.v, x = P.x; this.placeRig(x, P.d); S.P.v = v; S.P.inv = 0; S.fx.push({ k: 'ring', x, d: P.d - 30, t: 20 }); Chip.sfx('hitch'); } }
     else tu.lost = 0;
     for (const t of S.tr) t.hp = TR_HP;
-    if (tu.ok) { tu.okT++; if (tu.okT > 80) { if (tu.i + 1 >= TUT.length) { S.mode = 'clear'; S.t = 0; Chip.play('clear'); return; } this.lesson(tu.i + 1); } return; }
+    if (tu.ok) { tu.okT++; if (tu.okT > 80) { if (tu.i + 1 >= TUT.length) { S.mode = 'clear'; S.t = 0; Chip.release(); Chip.play('clear'); return; } this.lesson(tu.i + 1); } return; }
     switch (L.goal) {
       case 'star': {   // the next pair of stars, one each side, while the ones before have gone by
         if (P.d > tu.next - 260 && !S.obj.some(o => o.k === 'star' && o.d > P.d - 20)) { const n = tu.cnt + S.obj.filter(o => o.k === 'star').length; for (let k = 0; k < 2; k++) S.obj.push({ k: 'star', x: road.cx + ((n + k) % 2 ? 1 : -1) * 40, d: tu.next + k * 120 }); tu.next += 240; }
