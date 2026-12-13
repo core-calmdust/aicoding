@@ -45,6 +45,9 @@ class Roll {
   }
   drumZy() { const k = this.kind(); if (k !== 'noise' && k !== 'dpcm') return this.zy; return Math.max(this.zy, Math.min(34, (this.cv._h - RULER) / this.rows().n)); }
   tx(t) { return KEYW + (t - this.sx) * this.zx; }
+  // the tempo map before the top: the first beat's length carried back
+  stepX(tm, t) { return t >= 0 ? tm.step(t) : t * 4 / (tm.at(4) - tm.at(0)); }
+  atX(tm, x) { return x >= 0 ? tm.at(x) : Math.round(x * (tm.at(4) - tm.at(0)) / 4); }
   xt(x) { return (x - KEYW) / this.zx + this.sx; }
   ry(r) { return RULER + (r - this.sy) * this.drumZy(); }
   yr(y) { return Math.floor((y - RULER) / this.drumZy() + this.sy); }
@@ -52,8 +55,10 @@ class Roll {
     const R = this.rows(), vis = (this.cv._h - RULER) / this.drumZy();
     this.sy = Math.max(0, Math.min(Math.max(0, R.n - vis), this.sy));
     const song = this.app.song(); const maxT = Math.max(song.len, 1) + 64 * CS.TM(song).len(song.len);
-    this.sx = Math.max(0, Math.min(Math.max(0, maxT - (this.cv._w - KEYW) / this.zx), this.sx));
+    this.sx = Math.max(-this.preT(), Math.min(Math.max(0, maxT - (this.cv._w - KEYW) / this.zx), this.sx));
   }
+  // bar 0: one bar before the song's top, the run-up a recording counts in over (nothing is written there)
+  preT() { const s = this.app.song(), tm = CS.TM(s); return Math.round(s.bar * (tm.at(4) - tm.at(0)) / 4); }
   centerOn(notes) {
     const R = this.rows(); if (R.n <= 16 || this.kind() === 'dpcm') { this.sy = 0; return; }
     if (!notes.length) { this.sy = R.row(76); return; }
@@ -85,6 +90,8 @@ class Roll {
       if (R.n === 128 && (127 - r) % 12 === 0) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(KEYW, y + zy - 1, W - KEYW, 1); }
       else { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(KEYW, y + zy - 1, W - KEYW, 1); }
     }
+    // bar 0, before the top: shaded (the recording's run-up)
+    { const x0 = this.tx(0); if (x0 > KEYW) { g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(KEYW, RULER, x0 - KEYW, H); g.fillStyle = 'rgba(255,93,93,.5)'; g.fillRect(Math.round(x0) - 1, RULER, 1.5, H); } }
     // beyond the song's end
     const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(Math.max(KEYW, xe), RULER, W - xe, H); }
     // grid: frames → 16ths → beats → bars
@@ -94,7 +101,7 @@ class Roll {
     const lineAt = (unit, col) => {   // unit: 16ths (0: every frame)
       g.strokeStyle = col; g.beginPath();
       if (!unit) { if (this.zx < 4) return; for (let t = Math.ceil(tA); t <= tB; t++) { const x = Math.round(this.tx(t)) + 0.5; g.moveTo(x, RULER); g.lineTo(x, H); } }
-      else { if (unit * t16 * this.zx < 4) return; for (let k = Math.max(0, Math.ceil(tm.step(Math.max(0, tA)) / unit - 1e-9)); ; k++) { const t = tm.at(k * unit); if (t > tB) break; const x = Math.round(this.tx(t)) + 0.5; g.moveTo(x, RULER); g.lineTo(x, H); } }
+      else { if (unit * t16 * this.zx < 4) return; for (let k = Math.ceil(this.stepX(tm, tA) / unit - 1e-9); ; k++) { const t = tm.at(k * unit); if (t > tB) break; const x = Math.round(this.tx(t)) + 0.5; g.moveTo(x, RULER); g.lineTo(x, H); } }
       g.stroke();
     };
     g.lineWidth = 1;
@@ -123,7 +130,7 @@ class Roll {
     }
     // notes
     const P = this.app.proj(), sel = S.sel;
-    g.font = '600 10px Outfit, system-ui, sans-serif'; g.textBaseline = 'middle';
+    g.font = '600 11.5px Outfit, system-ui, sans-serif'; g.textBaseline = 'middle';
     const echo = this.echo();
     for (const n of this.visible(this.shown(), tA, tB)) {
       const r = R.row(n.p); if (r < r0 - 1 || r > r1 + 1) continue;
@@ -150,7 +157,7 @@ class Roll {
     if (R.n === 128 && ch.kind !== 'dpcm') this.drawArps(g, P, R, r0, r1, zy, tA, tB, cl);
     // the places' tags (drag: move the place · Ctrl/Alt-drag: a linked copy · click: select its notes)
     this.tags = [];
-    g.font = '700 10px Outfit, system-ui'; g.textBaseline = 'middle';
+    g.font = '700 11.5px Outfit, system-ui'; g.textBaseline = 'middle';
     for (const L of links) L.at.forEach((a, k) => {
       const col = LINKC[L.id % LINKC.length], D = this.drag, live = D && D.type === 'place' && D.L === L && D.k === k && D.b != null && D.b !== a;
       const lab = CS.links.name(L) + ' ' + (k + 1) + '/' + L.at.length, tw = g.measureText(lab).width + 14;
@@ -168,7 +175,7 @@ class Roll {
     });
     if (echo) {   // which part this channel repeats
       const tx = T('echoFrom', { s: (CS.CH.find(c => c.id === echo.src) || {}).short || echo.src });
-      g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; const tw = g.measureText(tx).width + 18;
+      g.font = '700 12.5px Outfit, "Zen Kaku Gothic New", system-ui'; const tw = g.measureText(tx).width + 18;
       g.fillStyle = 'rgba(11,15,21,.85)'; roundRect(g, KEYW + 8, RULER + 8, tw, 22, 6); g.fill();
       g.strokeStyle = this.app.chipColor(ch.chip); roundRect(g, KEYW + 8.5, RULER + 8.5, tw - 1, 21, 6); g.stroke();
       g.fillStyle = '#e6ebf2'; g.textBaseline = 'middle'; g.fillText(tx, KEYW + 17, RULER + 19.5);
@@ -191,28 +198,28 @@ class Roll {
         const b = isBlack(p), on = lit === p;
         if (!b) { g.fillStyle = on ? '#5ee0c0' : '#d9dee6'; g.fillRect(0, y, KEYW - 1, zy); if (((p % 12) === 0 || (p % 12) === 5)) { g.fillStyle = '#9aa2ad'; g.fillRect(0, y + zy - 1, KEYW - 1, 1); } }
         else { g.fillStyle = on ? '#5ee0c0' : '#1a1f28'; g.fillRect(0, y, KEYW * 0.6, zy); g.fillStyle = '#b9c0ca'; g.fillRect(KEYW * 0.6, y + zy / 2, KEYW * 0.4 - 1, 1); }
-        if (!b) { g.fillStyle = on ? '#123' : '#59606b'; g.font = '600 9px Outfit, system-ui'; if (p % 12 === 0 || zy >= 15) { g.fillText(CS.noteName(p), KEYW - 26, y + zy / 2); } }
+        if (!b) { g.fillStyle = on ? '#123' : '#59606b'; g.font = '600 10.5px Outfit, system-ui'; if (p % 12 === 0 || zy >= 15) { g.fillText(CS.noteName(p), KEYW - 26, y + zy / 2); } }
       } else {
         g.fillStyle = lit === p ? '#5ee0c0' : r % 2 ? '#141922' : '#1a202a'; g.fillRect(0, y, KEYW, zy - 1);
-        g.fillStyle = lit === p ? '#012' : '#aab4c3'; g.font = '600 10px Outfit, system-ui'; g.fillText(fitText(g, R.label(r), KEYW - 10), 6, y + zy / 2);
+        g.fillStyle = lit === p ? '#012' : '#aab4c3'; g.font = '600 11.5px Outfit, system-ui'; g.fillText(fitText(g, R.label(r), KEYW - 10), 6, y + zy / 2);
       }
     }
     g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, RULER, 1, H);
     // ruler
     g.fillStyle = '#10151d'; g.fillRect(0, 0, W, RULER); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, RULER - 1, W, 1);
-    g.font = '600 10.5px Outfit, system-ui'; g.fillStyle = '#8b97a8';
+    g.font = '600 12px Outfit, system-ui'; g.fillStyle = '#8b97a8';
     const bstep = bar * this.zx < 34 ? (bar * this.zx < 12 ? 8 : 4) : 1;
-    for (let b = Math.max(0, Math.floor(tm.step(Math.max(0, tA)) / song.bar)); tm.at(b * song.bar) <= tB; b++) {
-      const x = this.tx(tm.at(b * song.bar)); if (x < KEYW - 2) continue;
+    for (let b = Math.max(-1, Math.floor(this.stepX(tm, tA) / song.bar)); this.atX(tm, b * song.bar) <= tB; b++) {
+      const x = this.tx(this.atX(tm, b * song.bar)); if (x < KEYW - 2) continue;
       g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(Math.round(x), b % bstep ? 16 : 8, 1, RULER - (b % bstep ? 16 : 8));
       if (b % bstep === 0) { g.fillStyle = '#9aa6b8'; g.fillText(String(b + 1), x + 4, 10); }
     }
-    for (const c of tch) { const x = this.tx(tm.at(c.at)); if (x < KEYW || x > W) continue; g.fillStyle = '#ffb84d'; g.fillRect(Math.round(x), 2, 1.5, 10); g.font = '600 9px Outfit, system-ui'; g.fillText(c.groove ? c.groove.join(' ') : c.t16 + 'f', x + 4, 6); g.font = '600 10.5px Outfit, system-ui'; }
+    for (const c of tch) { const x = this.tx(tm.at(c.at)); if (x < KEYW || x > W) continue; g.fillStyle = '#ffb84d'; g.fillRect(Math.round(x), 2, 1.5, 10); g.font = '600 10.5px Outfit, system-ui'; g.fillText(c.groove ? c.groove.join(' ') : c.t16 + 'f', x + 4, 6); g.font = '600 12px Outfit, system-ui'; }
     if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= KEYW - 8) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl + 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl, 12, 1.5, 12); } }
     { const xl = this.tx(song.len); if (xl >= KEYW - 8 && xl < W + 8) { g.fillStyle = '#ff7a6b'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl - 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl - 1.5, 12, 1.5, 12); } }
     if (pos != null) { const x = this.tx(pos); if (x >= KEYW) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(x - 5, 13); g.lineTo(x + 5, 13); g.lineTo(x, 22); g.fill(); } }
     g.fillStyle = '#10151d'; g.fillRect(0, 0, KEYW, RULER);
-    g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 11px Outfit, system-ui'; g.fillText(ch.short, 8, RULER / 2);
+    g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 12.5px Outfit, system-ui'; g.fillText(ch.short, 8, RULER / 2);
   }
   // the arp offsets a note group plays, frame by frame over its length (macro release is not followed: the editor's look)
   arpFrames(L, chord, d) {
@@ -295,7 +302,7 @@ class Roll {
     }
     // the layer names, at the keyboard's place
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, KEYW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, 0, 1, H);
-    g.font = '600 9.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
+    g.font = '600 11px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
     if (I) I.layers.forEach((L, k) => {
       const a = L.from, b = k + 1 < I.layers.length ? I.layers[k + 1].from - 1 : 127;
       const nl = I.layers.length, sh = nl > 1 ? -0.35 + 0.7 * k / (nl - 1) : 0;
@@ -322,7 +329,7 @@ class Roll {
     g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x0, 0, Math.max(3, x1 - x0), H);
     const pos = this.app.playPos(); if (pos != null) { g.fillStyle = '#5ee0c0'; g.fillRect(KEYW + pos * sc, 0, 1.5, H); }
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, KEYW, H);
-    g.fillStyle = '#6f7b8c'; g.font = '600 9px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(this.app.fmtTime(song.len), 6, H / 2);
+    g.fillStyle = '#6f7b8c'; g.font = '600 10.5px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(this.app.fmtTime(song.len), 6, H / 2);
   }
   /* ---------- input ---------- */
   bind() {

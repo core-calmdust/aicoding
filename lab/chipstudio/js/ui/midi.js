@@ -46,7 +46,7 @@ class Midi {
     // a MIDI key is not a gesture: before the first click or key on the page the browser keeps the sound off
     const ctx = A.audio.ctx; if (ctx && ctx.state !== 'running' && !this.warned) { this.warned = true; setTimeout(() => { if (ctx.state !== 'running') A.toast(T('midiTap'), 4000); else this.warned = false; }, 300); }
     const h = { vel, p: this.pitch(k), rec: null };
-    if (A.recording && A.playing) {
+    if (A.recording && A.playing && A.recFrom == null) {
       let t = A.livePos(); const g = A.S.recQ ? A.grid(t) : 1;
       // a key pressed with others still held, within 2 frames (or the grid) of their start, joins their chord
       const mates = [...this.held.values()].filter(x => x.rec);
