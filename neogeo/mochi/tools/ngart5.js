@@ -10,7 +10,7 @@ module.exports = function (X) {
   const arr = (type, name, a) => { C.c += `const ${type} ${name}[${a.length}] = {${a.join(',')}};\n`; C.h += `extern const ${type} ${name}[${a.length}];\n`; };
   const def = (k, v) => { C.h += `#define ${k} ${v}\n`; };
   const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
-  const px = (name, w, h, pts, ox, oy) => { const im = img(w, h); for (const [x, y, c] of pts) im.px[y][x] = c; return N.addFrame(name, im, -(ox || 0), -(oy || 0)); };
+  const px = (name, w, h, pts, ox, oy) => { const im = img(w, h); for (const [x, y, c] of pts) im.px[y][x] = c; return N.addFrame(name, im, -(ox || 0), -(oy || 0), null, { noFlip: true }); };   // (amb.c draws them through the one-tile path, which keeps no mirror bits)
   const cc = c => c.charCodeAt(0);
   // frames: a dot, a pair across (a leaf or petal flat), a pair down (turning over)
   const DOT = {}, H2 = {}, V2 = {};
