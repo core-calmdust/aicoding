@@ -1,0 +1,23 @@
+// CHIP STUDIO in node: the core, the importers and a BITBOX game's music (for the tests and the command-line export)
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ROOT = path.join(__dirname, '../../..'), HERE = path.join(__dirname, '..');
+const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/engine.js', 'js/core/render.js', 'js/core/model.js', 'js/io/bitbox.js', 'js/io/asm6502.js', 'js/io/nsf.js', 'js/io/wav.js'];
+function load() {
+  for (const f of CORE) { const p = path.join(HERE, f); if (fs.existsSync(p)) vm.runInThisContext(fs.readFileSync(p, 'utf8'), { filename: f }); }
+  return globalThis.CS;
+}
+function game(id) {
+  const sb = { console, Math, Error, Array, Object, Uint8Array, Float32Array, Promise, document: {}, location: { search: '' } };
+  sb.window = sb; vm.createContext(sb);
+  for (const f of ['bitbox/js/chip.js', `bitbox/games/${id}/music.js`]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sb, { filename: f });
+  const CS = globalThis.CS, g = CS.BB_GAMES.find(x => x[0] === id);
+  return { M: sb[g[1]], Chip: sb.Chip, g, sb };
+}
+function wav(file, f32, sr) {
+  const n = f32.length, b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(f32[i] * 32767))), 44 + i * 2);
+  fs.writeFileSync(file, b);
+}
+module.exports = { load, game, wav, ROOT, HERE };
