@@ -50,7 +50,12 @@ class Panel {
     dup.onclick = () => { const I = this.inst(); if (!I) return; this.app.editProj(() => { const c = CS.clone(I); c.name = I.name + ' 2'; P.insts.splice(this.S.inst + 1, 0, c); this.app.shiftInst(this.S.inst + 1, 1); this.S.inst++; }); };
     const del = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'); del.title = T('delInst');
     del.onclick = () => { if (P.insts.length <= 1 || !CS.instFits(this.inst(), kind)) return; const k = this.S.inst; if (this.app.instUsed(k) && !confirm(T('confirmDel'))) return; this.app.editProj(() => { P.insts.splice(k, 1); this.app.shiftInst(k, -1); this.S.inst = Math.max(0, k - 1); this.S.layer = 0; }); };
-    const sp = h('span', 'sp'); hd.append(sp, add, dup, del); B.append(hd);
+    // FamiTracker instrument files (.fti): read one in as an instrument of this channel's family, write the zone being edited
+    const fin = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg>'); fin.title = T('ftiIn');
+    fin.onclick = () => { if (!fam) return; const f = document.createElement('input'); f.type = 'file'; f.accept = '.fti'; f.onchange = () => { const file = f.files[0]; if (file) file.arrayBuffer().then(b => this.ftiIn(new Uint8Array(b), file.name)); }; f.click(); };
+    const fout = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 15v4h14v-4"/></svg>'); fout.title = T('ftiOut');
+    fout.onclick = () => this.ftiOut();
+    const sp = h('span', 'sp'); hd.append(sp, add, dup, del, fin, fout); B.append(hd);
     const ul = h('div', 'ilist');
     let shown = 0;
     P.insts.forEach((I, k) => {
@@ -68,6 +73,26 @@ class Panel {
     B.append(ul);
     const grip = h('div', 'split h'); Object.assign(grip.dataset, { var: '--ilist', dir: '1', min: '60', max: '720', def: '190' }); B.append(grip); if (window.StudioSplit) window.StudioSplit.hook(grip);
     const cur = ul.querySelector('.on'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  }
+  ftiIn(bytes, fname) {
+    const kind = this.app.chan().kind, P = this.proj(); let r;
+    try { r = CS.fti.read(bytes, kind); } catch (e) { this.app.toast(T('ftiBad') + (/^FTI:/.test(e.message) ? '' : ' ' + e.message), 4000); return; }
+    // a file of another chip (an N163 .fti on a pulse part) goes to that chip's instruments: it is not offered here
+    const here = CS.instFits(r.inst, kind);
+    this.app.editProj(() => {
+      if (!r.inst.name || r.inst.name === 'FTI') r.inst.name = fname.replace(/\.fti$/i, '');
+      r.inst.color = CS.COLORS[P.insts.length % CS.COLORS.length]; P.insts.push(r.inst); if (here) { this.S.inst = P.insts.length - 1; this.S.layer = 0; }
+      if (r.samples.length) { P.samples = P.samples || []; P.samples.push(...r.samples); }
+    });
+    const w = r.warn.map(k => T('ftw_' + k)); if (r.samples.length) w.push(T('ftiDpcm', { n: r.samples.length }));
+    this.app.toast(T(here ? 'ftiLoaded' : 'ftiElse', { s: r.inst.name, f: T('fam')[r.inst.kind] || r.inst.kind }) + (w.length ? '　' + w.join(' / ') : ''), w.length ? 5000 : 2200);
+  }
+  ftiOut() {
+    const I = this.inst(), ch = this.app.chan(); if (!I || !CS.instFits(I, ch.kind)) return;
+    const li = Math.min(this.S.layer, I.layers.length - 1), r = CS.fti.write(I, li, ch);
+    this.app.download(this.app.safeName(I.name + (I.layers.length > 1 ? ' ' + (I.layers[li].name || li + 1) : '')) + '.fti', r.file);
+    const w = r.warn.map(k => k === 'ftiZone' ? T('ftiZone') : T('ftw_' + k));
+    this.app.toast(T('exported') + (w.length ? '　' + w.join(' / ') : ''), w.length ? 5000 : 2200);
   }
   /* ---------- the editor: a device panel ---------- */
   // controls shared by every module: a knob (drag up / down, wheel, double-click for the default), a segmented

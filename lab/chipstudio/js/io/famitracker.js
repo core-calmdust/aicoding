@@ -117,6 +117,61 @@ function macroIn(m, kind, type, warn) {
 function addMacro(a, b) { if (!a) return b; if (!b) return a; const n = Math.max(a.v.length, b.v.length); const v = []; for (let i = 0; i < n; i++) v.push((a.v[Math.min(i, a.v.length - 1)] || 0) + (b.v[Math.min(i, b.v.length - 1)] || 0)); return { v, loop: a.loop, rel: a.rel }; }
 
 function importText(text) { return importD(parse(text)); }
+/* one layer of our instrument as a tracker instrument for a channel; seqId(macro class, type, macro) → its index */
+function instOut(I, li, ch, seqId, warn) {
+  const type = INST_OF[ch.chip], kind = ch.kind, noise = kind === 'noise', L = I.layers[li], mc = MAC_OF[type], R = { type, name: (I.name + (I.layers.length > 1 ? ' ' + (L.name || li + 1) : '')).slice(0, 60), seq: [-1, -1, -1, -1, -1] };
+  const put = (t, m, set) => { if (m && m.v.length) R.seq[t] = seqId(mc, t, Object.assign({ set: set || 0 }, m)); };
+  if (mc) {
+    put(0, L.vol);
+    put(1, L.arp && noise ? { v: L.arp.v.map(x => -x), loop: L.arp.loop, rel: L.arp.rel } : L.arp);
+    put(2, L.pit && { v: L.pit.v.map(x => -x), loop: L.pit.loop, rel: -1 });
+    if (L.duty && kind !== 'tri' && kind !== 'saw') {
+      if (type === 'INSTS5B') { const np = ((L.np != null ? L.np : 8) & 31) ^ 31; put(4, { v: L.duty.v.map(x => ((x & 1) ? 0x40 : 0) | ((x & 2) ? 0x80 : 0) | ((x & 4) ? 0x20 : 0) | np), loop: L.duty.loop, rel: L.duty.rel }); }
+      else put(4, L.duty);
+    } else if (type === 'INSTS5B' && L.ay != null && L.ay !== 1) { const np = ((L.np != null ? L.np : 8) & 31) ^ 31, x = L.ay; put(4, { v: [((x & 1) ? 0x40 : 0) | ((x & 2) ? 0x80 : 0) | ((x & 4) ? 0x20 : 0) | np], loop: -1, rel: -1 }); }
+    else if (L.d != null && L.d !== 0 && (kind === 'pulse' || kind === 'mpulse' || kind === 'vpulse')) put(4, { v: [L.d], loop: -1, rel: -1 });
+    else if (noise && L.mode) put(4, { v: [1], loop: -1, rel: -1 });
+    if (type === 'INSTN163') { R.waves = (L.nw && L.nw.length ? L.nw : [CS.N163_WAVE]).map(w => w.slice()); }
+    if (type === 'INSTS5B' && L.env) warn.add('ayEnv');
+  }
+  if (type === 'INSTVRC7') {   // the tracker's VRC7 instrument has no macros and no sustain switch
+    R.patch = L.patch != null ? L.patch : 1; R.custom = (L.custom || CS.VRC7_ROM[0]).slice();
+    if (L.vol || L.arp || L.pit || L.duty) warn.add('fmMacros'); if (L.sus) warn.add('fmSus');
+  }
+  if (type === 'INSTFDS') {
+    R.wave = ((L.fdsw && L.fdsw[0]) || CS.FDS_WAVE).slice(); const mo = L.fmod || { tab: CS.FDS_MOD, depth: 0, rate: 0, delay: 0 };
+    R.mod = L.fmod ? mo : Object.assign({}, mo, { depth: 0 }); if (mo.rel && L.fmod && mo.depth) warn.add('fdsRel'); if (L.fdsw && L.fdsw.length > 1) warn.add('fdsWaves');
+    R.fm = []; if (L.vol) R.fm.push([0, { v: L.vol.v.map(x => Math.round(x * 32 / 15)), loop: L.vol.loop, rel: L.vol.rel }]); if (L.arp) R.fm.push([1, L.arp]); if (L.pit) R.fm.push([2, { v: L.pit.v.map(x => -x), loop: L.pit.loop, rel: -1 }]);
+  }
+  if (L.cspd > 1 || L.cdir) warn.add('chordStyle');
+  return R;
+}
+/* one tracker instrument (D.insts[k], its macros in D.macros) as ours, for a channel kind */
+function instIn(D, S, kind, warn, fi) {
+  const L = CS.layer({ name: 'Normal', cspd: 1, cdir: 0 }), I = { name: S.name || 'Inst ' + fi, layers: [L] };
+  if (S.seq) {
+    const M = (t) => S.seq[t] >= 0 ? D.macros[MAC_OF[S.type] + ':' + t + ':' + S.seq[t]] : null;
+    L.vol = macroIn(M(0), kind, 0, warn); L.arp = macroIn(M(1), kind, 1, warn);
+    L.pit = addMacro(macroIn(M(2), kind, 2, warn), macroIn(M(3), kind, 3, warn));
+    const du = M(4);
+    if (du && du.v.length) {
+      if (S.type === 'INSTS5B') {   // mode flags in the top bits, the noise period below
+        const conv = x => ((x & 0x40) ? 1 : 0) | ((x & 0x80) ? 2 : 0) | ((x & 0x20) ? 4 : 0);
+        L.duty = { v: du.v.map(conv), loop: du.loop, rel: du.rel }; L.ay = conv(du.v[0]); if (du.v[0] & 0x80) L.np = (du.v[0] & 31) ^ 31;
+      } else L.duty = { v: du.v.slice(), loop: du.loop >= 0 && du.loop < du.v.length ? du.loop : -1, rel: du.rel >= 0 && du.rel < du.v.length ? du.rel : -1 };
+    }
+    if (S.type === 'INSTN163') L.nw = S.waves.filter(Boolean).map(w => w.slice());
+  }
+  if (S.type === 'INSTVRC7') { L.patch = S.patch; if (S.patch === 0) L.custom = S.custom.slice(); }
+  if (S.type === 'INSTFDS') {
+    if (S.wave) L.fdsw = [S.wave.slice()];
+    if (S.mod.on) L.fmod = { tab: (S.modtab || CS.FDS_MOD).slice(), depth: S.mod.depth, rate: S.mod.speed, rel: false, delay: S.mod.delay };
+    const fm = S.fm || {};
+    if (fm[0]) { const m = macroIn(fm[0], kind, 0, warn); m.v = m.v.map(x => Math.round(Math.min(32, x) * 15 / 32)); L.vol = m; }
+    L.arp = macroIn(fm[1], kind, 1, warn); L.pit = macroIn(fm[2], kind, 2, warn);
+  }
+  return I;
+}
 // D: what parse() gives (the .ftm reader builds the same, js/io/ftm.js)
 function importD(D) {
   const warn = new Set(D.warn || []), notes = { cut: 0, volMid: 0, fx: new Map() };
@@ -130,28 +185,7 @@ function importD(D) {
     const key = fi + (kind === 'noise' ? 'n' : '');
     if (made.has(key)) return made.get(key);
     const S = D.insts[fi]; if (!S) { made.set(key, 0); return 0; }
-    const L = CS.layer({ name: 'Normal', cspd: 1, cdir: 0 }), I = { name: S.name || 'Inst ' + fi, color: CS.COLORS[insts.length % CS.COLORS.length], layers: [L] };
-    if (S.seq) {
-      const M = (t) => S.seq[t] >= 0 ? D.macros[MAC_OF[S.type] + ':' + t + ':' + S.seq[t]] : null;
-      L.vol = macroIn(M(0), kind, 0, warn); L.arp = macroIn(M(1), kind, 1, warn);
-      L.pit = addMacro(macroIn(M(2), kind, 2, warn), macroIn(M(3), kind, 3, warn));
-      const du = M(4);
-      if (du && du.v.length) {
-        if (S.type === 'INSTS5B') {   // mode flags in the top bits, the noise period below
-          const conv = x => ((x & 0x40) ? 1 : 0) | ((x & 0x80) ? 2 : 0) | ((x & 0x20) ? 4 : 0);
-          L.duty = { v: du.v.map(conv), loop: du.loop, rel: du.rel }; L.ay = conv(du.v[0]); if (du.v[0] & 0x80) L.np = (du.v[0] & 31) ^ 31;
-        } else L.duty = { v: du.v.slice(), loop: du.loop >= 0 && du.loop < du.v.length ? du.loop : -1, rel: du.rel >= 0 && du.rel < du.v.length ? du.rel : -1 };
-      }
-      if (S.type === 'INSTN163') L.nw = S.waves.filter(Boolean).map(w => w.slice());
-    }
-    if (S.type === 'INSTVRC7') { L.patch = S.patch; if (S.patch === 0) L.custom = S.custom.slice(); }
-    if (S.type === 'INSTFDS') {
-      if (S.wave) L.fdsw = [S.wave.slice()];
-      if (S.mod.on) L.fmod = { tab: (S.modtab || CS.FDS_MOD).slice(), depth: S.mod.depth, rate: S.mod.speed, rel: false, delay: S.mod.delay };
-      const fm = S.fm || {};
-      if (fm[0]) { const m = macroIn(fm[0], kind, 0, warn); m.v = m.v.map(x => Math.round(Math.min(32, x) * 15 / 32)); L.vol = m; }
-      L.arp = macroIn(fm[1], kind, 1, warn); L.pit = macroIn(fm[2], kind, 2, warn);
-    }
+    const I = instIn(D, S, kind, warn, fi); I.color = CS.COLORS[insts.length % CS.COLORS.length];
     insts.push(I); made.set(key, insts.length - 1); return insts.length - 1;
   };
   // DPCM: each (sample, pitch, loop, delta) a tracker key plays becomes one of our samples
@@ -309,31 +343,7 @@ function exportText(proj) {
   const instId = (ii, li, ch) => {
     const type = INST_OF[ch.chip], kind = ch.kind, noise = kind === 'noise', k = ii + ':' + li + ':' + type + (noise ? 'n' : '') + ':' + (kind === 'saw' ? 's' : '');
     if (fkey.has(k)) return fkey.get(k);
-    const I = proj.insts[ii], L = I.layers[li], mc = MAC_OF[type], R = { type, name: (I.name + (I.layers.length > 1 ? ' ' + (L.name || li + 1) : '')).slice(0, 60), seq: [-1, -1, -1, -1, -1] };
-    const put = (t, m, set) => { if (m && m.v.length) R.seq[t] = seqId(mc, t, Object.assign({ set: set || 0 }, m)); };
-    if (mc) {
-      put(0, L.vol);
-      put(1, L.arp && noise ? { v: L.arp.v.map(x => -x), loop: L.arp.loop, rel: L.arp.rel } : L.arp);
-      put(2, L.pit && { v: L.pit.v.map(x => -x), loop: L.pit.loop, rel: -1 });
-      if (L.duty && kind !== 'tri' && kind !== 'saw') {
-        if (type === 'INSTS5B') { const np = ((L.np != null ? L.np : 8) & 31) ^ 31; put(4, { v: L.duty.v.map(x => ((x & 1) ? 0x40 : 0) | ((x & 2) ? 0x80 : 0) | ((x & 4) ? 0x20 : 0) | np), loop: L.duty.loop, rel: L.duty.rel }); }
-        else put(4, L.duty);
-      } else if (type === 'INSTS5B' && L.ay != null && L.ay !== 1) { const np = ((L.np != null ? L.np : 8) & 31) ^ 31, x = L.ay; put(4, { v: [((x & 1) ? 0x40 : 0) | ((x & 2) ? 0x80 : 0) | ((x & 4) ? 0x20 : 0) | np], loop: -1, rel: -1 }); }
-      else if (L.d != null && L.d !== 0 && (kind === 'pulse' || kind === 'mpulse' || kind === 'vpulse')) put(4, { v: [L.d], loop: -1, rel: -1 });
-      else if (noise && L.mode) put(4, { v: [1], loop: -1, rel: -1 });
-      if (type === 'INSTN163') { R.waves = (L.nw && L.nw.length ? L.nw : [CS.N163_WAVE]).map(w => w.slice()); }
-      if (type === 'INSTS5B' && L.env) warn.add('ayEnv');
-    }
-    if (type === 'INSTVRC7') {   // the tracker's VRC7 instrument has no macros and no sustain switch
-      R.patch = L.patch != null ? L.patch : 1; R.custom = (L.custom || CS.VRC7_ROM[0]).slice();
-      if (L.vol || L.arp || L.pit || L.duty) warn.add('fmMacros'); if (L.sus) warn.add('fmSus');
-    }
-    if (type === 'INSTFDS') {
-      R.wave = ((L.fdsw && L.fdsw[0]) || CS.FDS_WAVE).slice(); const mo = L.fmod || { tab: CS.FDS_MOD, depth: 0, rate: 0, delay: 0 };
-      R.mod = L.fmod ? mo : Object.assign({}, mo, { depth: 0 }); if (mo.rel && L.fmod && mo.depth) warn.add('fdsRel'); if (L.fdsw && L.fdsw.length > 1) warn.add('fdsWaves');
-      R.fm = []; if (L.vol) R.fm.push([0, { v: L.vol.v.map(x => Math.round(x * 32 / 15)), loop: L.vol.loop, rel: L.vol.rel }]); if (L.arp) R.fm.push([1, L.arp]); if (L.pit) R.fm.push([2, { v: L.pit.v.map(x => -x), loop: L.pit.loop, rel: -1 }]);
-    }
-    if (L.cspd > 1 || L.cdir) warn.add('chordStyle');
+    const R = instOut(proj.insts[ii], li, ch, seqId, warn);
     finsts.push(R); fkey.set(k, finsts.length - 1); return finsts.length - 1;
   };
   // DPCM: one instrument maps sample k to the k-th note
@@ -507,5 +517,5 @@ function exportText(proj) {
   return { text: out.join('\n'), warn: [...warn] };
 }
 
-CS.ft = { parse, importText, importD, exportText, channels: ftChannels };
+CS.ft = { parse, importText, importD, exportText, channels: ftChannels, instIn, instOut, INST_OF, MAC_OF };
 })(typeof window !== 'undefined' ? window : globalThis);
