@@ -211,7 +211,7 @@ function sakura() {
   return (SAKURA = c);
 }
 // WORKSHOP: the paper lanterns hang on long cords and swing a little in the warm air
-const LANTERNS = [[40, 20], [150, 30], [270, 22], [96, 120], [230, 118]];
+const LANTERNS = [[40, 20], [150, 30], [222, 24], [96, 120], [230, 118]];   // (the third moved left of the karakuri mill)
 let CHOCHIN = null;
 function chochin() {
   if (CHOCHIN) return CHOCHIN;
@@ -277,8 +277,191 @@ function susuki() {
   return SUSUKI;
 }
 
+
+/* ---------- STAGE 3: the karakuri mochi mill (こあ2 2026-12-12「カラクリの歯車みたいなのがもちつきを動かしてる」) ----------
+   High on the workshop's right wall: a big wooden drive gear, fed by a belt from above, turns a small gear on the axle of a
+   snail-shaped cam. The cam lifts the follower arm of a vertical kine in its guide frame (rest, rise, hold) and lets it fall
+   into the usu: ぺったん, a puff of rice flour. While the kine is up, a karakuri doll beside the usu reaches in and turns
+   the mochi. One strike every 75 frames (12 per 900-frame cycle, so the NEOGEO bake loops). */
+const MILL = { cx: 276, cy: 34, g1x: 297, g1y: 23, T1: 16, R1: 15, T2: 8, R2: 7, P: 75, rod: 252, usuX: 240, usuW: 26, usuY: 70 };
+// the kine's lift over one strike: rest after the blow, rise, hold high while the doll turns the mochi, then drop
+function liftAt(p) { return p < 0.1 ? 0 : p < 0.48 ? 10 * (1 - Math.cos((p - 0.1) / 0.38 * Math.PI)) / 2 : 10; }
+// a wooden wheel seen face on, rotated by a (radians): pixel by pixel from its outline function, lit from the upper left
+function wheel(R, outline, a, holes, pal) {   // pal: [lit, body, shade] (holes are recessed, in the shade's dark)
+  pal = pal || ['c', 'd', 'e'];
+  const S = Math.ceil(R + 4) * 2 + 1, c = canvas(S, S), o = (S - 1) / 2, pxl = plotter(c), inside = [], hole = [];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = x - o, dy = y - o, rho = Math.hypot(dx, dy), phi = Math.atan2(dy, dx), u = wrap(phi - a, TAU);
+    inside.push(rho <= outline(u)); hole.push(!!(holes && holes(rho, u)));
+  }
+  const at = (x, y) => x >= 0 && y >= 0 && x < S && y < S && inside[y * S + x];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    if (!at(x, y)) continue;
+    const dx = x - o, dy = y - o, rho = Math.hypot(dx, dy), edge = !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1);
+    const lit = -(dx + dy) / Math.max(1, rho) / 1.414;   // +1 toward the upper left
+    let k = edge ? '1' : rho <= 2 ? (rho < 1 ? '1' : 'F') : lit > 0.45 ? pal[0] : lit < -0.45 ? pal[2] : pal[1];
+    if (!edge && !at(x - 1, y - 1) && k !== '1') k = pal[0];   // a rim of light on the edges facing the lantern
+    if (!edge && hole[y * S + x]) { const hu = !hole[(y - 1) * S + x], hl = !hole[y * S + x - 1]; k = hu || hl ? '1' : 'f'; }   // the recess, its shadowed top and left lip
+    pxl(x, y, k);
+  }
+  return c;
+}
+const GEARC = new Map();
+function gear(R, T, a, spokes) {   // cached per quantized angle within one tooth
+  const step = TAU / T / 12, q = Math.round(wrap(a, TAU / T) / step) % 12, key = R + ':' + T + ':' + q;
+  let c = GEARC.get(key);
+  if (!c) {
+    c = wheel(R, u => R + (wrap(u * T / TAU, 1) > 0.5 ? 2 : 0), q * step,
+      spokes ? (rho, u) => rho > 4.5 && rho < R - 3.5 && Math.abs(wrap(u * spokes / TAU + 0.5, 1) - 0.5) * TAU / spokes * rho > 1.6 : null);
+    GEARC.set(key, c);
+  }
+  return c;
+}
+const CAMC = [];
+function cam(i) {   // the snail cam, one picture per frame of the strike (its top edge is the kine's lift)
+  if (!CAMC[i]) {
+    const a = -i / MILL.P * TAU;   // turns counter-clockwise: the radius under the follower grows, then drops away
+    CAMC[i] = wheel(15, u => 4 + liftAt(wrap(0.75 - u / TAU, 1)), a - Math.PI / 2, null, ['9', '2', '1']);   // an iron cam
+  }
+  return CAMC[i];
+}
+function millState(f) { const t = wrap(f, MILL.P), p = t / MILL.P; return { t, p, lift: Math.round(liftAt(p)) }; }
+function mill(g, f) {
+  g.globalAlpha = 1;
+  const M = MILL, { t, p, lift } = millState(f), a2 = -t / M.P * TAU, a1 = -a2 * M.T2 / M.T1 + TAU / M.T1 / 2;
+  const P = (x, y, w, h, k) => { g.fillStyle = PAL[k]; g.fillRect(x, y, w, h); };
+  // the guide frame: two posts and crossbars on the wall, the usu's stand at the foot
+  P(M.rod - 9, 4, 3, 92, '1'); P(M.rod - 8, 4, 1, 92, 'e'); P(M.rod + 9, 4, 3, 92, '1'); P(M.rod + 10, 4, 1, 92, 'e');
+  for (const y of [6, 42]) { P(M.rod - 9, y, 21, 3, '1'); P(M.rod - 8, y + 1, 19, 1, 'd'); }
+  // the drive belt from the line shaft above, its stitches running
+  for (const bx of [M.g1x - 4, M.g1x + 3]) { P(bx, 0, 2, M.g1y, '1'); for (let y = wrap((bx < M.g1x ? 1 : -1) * f * 0.6, 6); y < M.g1y; y += 6) P(bx, Math.round(y), 2, 2, 'F'); }
+  // gears: the big drive gear meshing the cam's small gear; the cam turns behind the small gear
+  const G1 = gear(M.R1, M.T1, a1, 5); g.drawImage(G1, M.g1x - (G1.width - 1) / 2, M.g1y - (G1.height - 1) / 2);
+  const C = cam(t); g.drawImage(C, M.cx - (C.width - 1) / 2, M.cy - (C.height - 1) / 2);
+  const G2 = gear(M.R2, M.T2, a2, 0); g.drawImage(G2, M.cx - (G2.width - 1) / 2, M.cy - (G2.height - 1) / 2);
+  // the kine: follower arm riding the cam, the rod through the guides, the barrel head
+  const ay = M.cy - 4 - lift - 1, hy = ay + 29;   // arm y, head top (at rest the head sits on the mochi)
+  P(M.rod - 1, ay - 12, 4, 42, '1'); P(M.rod, ay - 12, 2, 42, 'd'); P(M.rod, ay - 12, 1, 42, 'c');
+  P(M.rod, ay - 1, M.cx - M.rod + 3, 3, '1'); P(M.rod + 1, ay, M.cx - M.rod + 1, 1, 'd'); P(M.cx + 1, ay - 2, 3, 5, '1'); P(M.cx + 2, ay - 1, 1, 3, 'F');   // arm and roller
+  P(M.rod - 6, hy, 14, 9, '1'); P(M.rod - 5, hy + 1, 12, 7, 'd'); P(M.rod - 5, hy + 1, 12, 2, 'c'); P(M.rod - 5, hy + 6, 12, 1, 'e'); P(M.rod - 6, hy + 3, 14, 1, '1');   // head with an iron band
+  // the usu: a squat wooden mortar on its stand, the mochi inside squashed by the blow
+  const ux = M.usuX, uw = M.usuW, uy = M.usuY;
+  for (let y = 0; y < 22; y++) { const ins = y < 3 ? 0 : Math.round(Math.sin((y - 3) / 19 * Math.PI) * -2 + (y > 15 ? (y - 15) * 0.6 : 0)); P(ux + ins, uy + y, uw - ins * 2, 1, y === 0 ? '1' : y < 3 ? 'c' : 'd'); P(ux + ins, uy + y, 1, 1, '1'); P(ux + uw - ins - 1, uy + y, 1, 1, '1'); if (y > 2) { P(ux + ins + 1, uy + y, 2, 1, 'c'); P(ux + uw - ins - 4, uy + y, 3, 1, 'e'); } }
+  P(ux + 3, uy + 9, uw - 6, 1, 'e'); P(ux + 3, uy + 15, uw - 6, 1, 'e');   // the hoops
+  const sq = t < 6 ? 2 - Math.floor(t / 3) : 0, mw = 14 + sq * 2, mh = 4 - sq;   // the mochi, flattened by the blow
+  P(ux + (uw - mw) / 2, uy - mh + 1, mw, mh, 'D'); P(ux + (uw - mw) / 2 + 1, uy - mh + 1, mw - 4, 1, '7'); P(ux + (uw - mw) / 2, uy, mw, 1, 'E');
+  if (p > 0.6 && p < 0.86) { const b = Math.round(Math.sin((p - 0.6) / 0.26 * Math.PI)); P(ux + 6, uy - 4 - b, 8, 1, 'D'); }   // turned over by the doll
+  // a puff of rice flour after the blow
+  if (t < 18) { g.globalAlpha = 0.7 * (1 - t / 18); for (let i = 0; i < 8; i++) { const an = Math.PI + i / 7 * Math.PI, d = 3 + t * 0.7; P(Math.round(ux + uw / 2 + Math.cos(an) * d * 1.4), Math.round(uy - 2 + Math.sin(an) * d * 0.6), 1 + (i & 1), 1, 'D'); } g.globalAlpha = 1; }
+  // the karakuri doll: kneels left of the usu, reaches in while the kine is held high
+  const dx = ux - 15, dy = 74, reach = p > 0.56 && p < 0.9, bow = reach ? 1 : 0;
+  P(dx + 1, dy + 14, 13, 8, '1'); P(dx + 2, dy + 14, 11, 7, 'r');                     // kneeling skirt
+  P(dx + 2, dy + 6 + bow, 10, 9, '1'); P(dx + 3, dy + 7 + bow, 8, 7, 'q'); P(dx + 3, dy + 7 + bow, 2, 7, 'r'); P(dx + 3, dy + 11 + bow, 8, 2, 'm');   // kimono, obi
+  P(dx + 3, dy + bow, 8, 7, '1'); P(dx + 4, dy + 2 + bow, 6, 4, 'a'); P(dx + 4, dy - 2 + bow, 6, 3, '1'); P(dx + 6, dy - 4 + bow, 3, 2, '1');   // head, hair, bun
+  P(dx + 5, dy + 3 + bow, 1, 1, '1'); P(dx + 8, dy + 3 + bow, 1, 1, '1'); P(dx + 4, dy + 4 + bow, 1, 1, 's'); P(dx + 9, dy + 4 + bow, 1, 1, 's'); P(dx + 4, dy + bow, 1, 1, 'q');
+  if (reach) { const k = Math.round(Math.sin((p - 0.56) / 0.34 * Math.PI * 3)); for (let i = 0; i < 6; i++) P(dx + 11 + i, dy + 8 - Math.round(i * 0.9) + bow, 2, 2, i === 5 ? 'a' : 'q'); P(dx + 17, dy + 2 + k, 2, 2, 'a'); }
+  else { P(dx + 11, dy + 8 + bow, 2, 6, 'q'); P(dx + 11, dy + 13 + bow, 2, 2, 'a'); }
+}
+
+/* ---------- STAGE 4: the sunset's clouds waver (こあ2 2026-12-12「夕陽：雲がゆらめく感じ」) ----------
+   The streaks of cloud across the sun and the banks of smoke in the sky are drawn live, behind the mountains, the town
+   and the keep (game.js puts those on their own canvas, castleMid): the streaks ripple in thickness and height along
+   their length, the smoke puffs bob, sway and swell. Periods divide 900. */
+let CASTLE_MID = null;
+const DISCC = new Map();
+function discCv(r, k) { const key = r + k; let c = DISCC.get(key); if (!c) { c = canvas(r * 2 + 1, r * 2 + 1); const pp = plotter(c); for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); for (let x = -w; x <= w; x++) pp(r + x, r + y, k); } DISCC.set(key, c); } return c; }
+function castleSky(g, f) {
+  g.globalAlpha = 1;
+  // smoke banks: rows of puffs, each puff swaying and breathing on its own beat
+  for (let i = 0; i < 5; i++) {
+    const cy = 30 + i * 22, x0 = (i * 97) % W, row = Math.sin(f * TAU / 900 + i * 1.3) * 4;
+    for (let k = 0; k < 7; k++) {
+      const r = 5 + (k % 2) * 2 + (Math.sin(f * TAU / 180 + k * 1.7 + i) > 0.55 ? 1 : 0) - (Math.sin(f * TAU / 225 + k * 2.3 + i * 0.7) < -0.7 ? 1 : 0);
+      const x = Math.round(wrap(x0 + k * 11 + row + Math.sin(f * TAU / 300 + k + i * 2) * 1.6, W)), y = Math.round(cy + (k % 3) - 1 + Math.sin(f * TAU / 450 + k * 0.9 + i) * 1.2);
+      const c = discCv(r, i % 2 ? 'v' : 'r'); g.drawImage(c, x - r, y - r); if (x + r >= W) g.drawImage(c, x - r - W, y - r);
+    }
+  }
+  // the streaks across the sun: each column's height and thickness ripple, and the ends fray
+  [[122, 2], [134, 3], [148, 3]].forEach(([y0, h0], i) => {
+    g.fillStyle = PAL.r;
+    for (let x = 150; x < 282; x++) {
+      const e = Math.min(x - 150, 281 - x), yc = y0 + Math.sin(x / 17 + f * TAU / 300 + i * 1.7) * 1.4 + Math.sin(x / 7 - f * TAU / 150 + i) * 0.5;
+      let h = h0 + Math.round(Math.sin(x / 11 + f * TAU / 225 + i * 2.1) * 0.9); if (e < 10) h = Math.min(h, Math.floor(e / 4) + (((x + (f >> 3)) & 3) ? 1 : 0));
+      if (h > 0) g.fillRect(x, Math.round(yc), 1, h);
+    }
+  });
+  if (CASTLE_MID) g.drawImage(CASTLE_MID, 0, 0);
+}
+
+/* ---------- STAGE 5: the Earth turns, and far away the moon rabbits hop (こあ2 2026-12-12「5面も何かアニメーション」) ----------
+   No wind on the moon. The Earth overhead spins once every 900 frames: its land and its clouds (a little faster) slide
+   across the day side and round the limb, and on the night side the cities glow. Now and then a moon rabbit bounds
+   slowly across the grey hills in long, low-gravity hops, kicking up dust that hangs and settles. */
+const EARTH = { x: 58, y: 44, r: 22 };
+let EARTH_TEX = null, EARTH_CV = null, EARTH_Q = -1;
+function earthTex() {
+  if (EARTH_TEX) return EARTH_TEX;
+  const TW = 144, TH = 48, land = [], cloud = [];
+  const n2 = (x, y, s, k) => {   // smooth value noise, wrapping in x
+    const gx = TW / s, x0 = Math.floor(x / s), y0 = Math.floor(y / s), fx = x / s - x0, fy = y / s - y0, sm = t => t * t * (3 - 2 * t);
+    const v = (i, j) => hsh(((i % gx) + gx) % gx + j * 97, k);
+    const a = v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * sm(fx), b = v(x0, y0 + 1) + (v(x0 + 1, y0 + 1) - v(x0, y0 + 1)) * sm(fx);
+    return a + (b - a) * sm(fy);
+  };
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+    land.push(n2(x, y, 24, 1) * 0.65 + n2(x, y, 8, 2) * 0.35);
+    cloud.push(n2(x, y * 2.2, 18, 3) * 0.6 + n2(x, y * 2.2, 6, 4) * 0.4);
+  }
+  return (EARTH_TEX = { TW, TH, land, cloud });
+}
+function earth(g, f) {
+  const q = Math.floor(wrap(f, 900) / 3);   // a new picture every 3 frames
+  if (q !== EARTH_Q || !EARTH_CV) {
+    EARTH_Q = q;
+    const E = EARTH, T = earthTex(), R = E.r + 2, S = R * 2 + 1, c = EARTH_CV || (EARTH_CV = canvas(S, S)), cx = c.getContext('2d');
+    cx.clearRect(0, 0, S, S);
+    const rot = q * 3 / 900 * T.TW, crot = q * 3 / 900 * T.TW * 1.35, px = plotter(c);
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const d2 = x * x + y * y; if (d2 > R * R) continue;
+      if (d2 > E.r * E.r) { px(R + x, R + y, 'A'); continue; }   // the thin blue air at the limb
+      const z = Math.sqrt(E.r * E.r - d2), lon = Math.atan2(x, z), lat = Math.asin(y / E.r);
+      const u = Math.floor(wrap(lon / TAU * T.TW + rot, T.TW)), v = Math.max(0, Math.min(T.TH - 1, Math.floor((lat / Math.PI + 0.5) * T.TH)));
+      const uc = Math.floor(wrap(lon / TAU * T.TW + crot, T.TW)), L = T.land[v * T.TW + u], C = T.cloud[v * T.TW + uc];
+      const night = (x - 14) * (x - 14) + y * y < 18 * 18, deep = (x - 14) * (x - 14) + y * y < 15 * 15, ice = Math.abs(lat) > 1.15;
+      let k = ice ? 'D' : L > 0.58 ? (L > 0.68 ? 'h' : 'i') : 'z';
+      if (!ice && C > 0.62) k = C > 0.7 ? 'D' : 'E';
+      if (night) k = deep ? (L > 0.62 && C < 0.6 && hsh(u * 7 + v, 11) < 0.1 ? 'F' : '2') : (k === 'D' || k === 'E' ? '9' : 'A');   // city lights in the dark
+      px(R + x, R + y, k);
+    }
+  }
+  g.globalAlpha = 1; g.drawImage(EARTH_CV, EARTH.x - EARTH.r - 2, EARTH.y - EARTH.r - 2);
+}
+function hoppers(g, f) {
+  const t = wrap(f, 900); if (t > 540) return;   // one crossing every 15 s, about 9 s long
+  const n = Math.floor(f / 900), dir = n % 2 ? -1 : 1, hop = 90, k = t % hop, i = Math.floor(t / hop);
+  const x = Math.round(dir > 0 ? -10 + t * 0.62 : 330 - t * 0.62), hill = Math.round(22 + Math.sin(x * Math.PI / 80) * 6 + Math.sin(x * Math.PI / 32 + 1) * 3);
+  const base = H - hill - 1, y = Math.round(base - Math.sin(k / hop * Math.PI) * 16), air = k > 4 && k < hop - 4;
+  const P = (xx, yy, w, h, c) => { g.fillStyle = PAL[c]; g.fillRect(xx, yy, w, h); };
+  g.globalAlpha = 0.9;
+  // a little white rabbit seen side on: ears back while it floats, tucked when it lands
+  const fx = v => x + v * dir;
+  P(Math.min(fx(0), fx(4)), y - 4, 5, 3, 'D'); P(Math.min(fx(3), fx(5)), y - 6, 3, 3, 'D'); P(fx(4), y - 5, 1, 1, '1');
+  if (air) { P(Math.min(fx(1), fx(3)), y - 8, 3, 1, 'D'); P(Math.min(fx(-1), fx(1)), y - 1, 2, 1, 'E'); P(Math.min(fx(4), fx(6)), y - 1, 2, 1, 'E'); }
+  else { P(fx(3), y - 9, 1, 3, 'D'); P(fx(4), y - 9, 1, 3, 'E'); P(Math.min(fx(0), fx(4)), y - 1, 5, 1, 'E'); }
+  P(fx(-1), y - 4, 1, 1, '7');   // the tail
+  // dust from each landing hangs a long time in the low gravity
+  for (let j = Math.max(0, i - 1); j <= i; j++) {
+    const lt = t - j * hop; if (lt < 0 || lt > 70) continue;
+    const lx = Math.round(dir > 0 ? -10 + j * hop * 0.62 : 330 - j * hop * 0.62), lh = Math.round(22 + Math.sin(lx * Math.PI / 80) * 6 + Math.sin(lx * Math.PI / 32 + 1) * 3);
+    g.globalAlpha = 0.5 * (1 - lt / 70);
+    for (let s = -3; s <= 3; s++) if (s) P(lx + Math.round(s * (1 + lt * 0.12)), H - lh - 1 - Math.round(Math.sin(Math.min(1, lt / 60) * Math.PI) * (4 - Math.abs(s)) * 1.2), 1, 1, '8');
+  }
+  g.globalAlpha = 1;
+}
+
 window.MochiScenery = {
-  wind, bamboo, gustLeaves, lanterns, lanternAt, streamer,
+  wind, bamboo, gustLeaves, lanterns, lanternAt, streamer, mill, castleSky, earth, hoppers,
+  setCastleMid(c) { CASTLE_MID = c; },
   sakura(g, f) { g.globalAlpha = 1; const k = 1.2 * wind(f, 280, 0.4) + 0.6 * Math.sin(f / 23); bendX(g, sakura(), W - 84, 0, k); },
   susuki(g, f) { g.globalAlpha = 1; for (const s of susuki()) bendY(g, s.cv, s.x, H - 14 - s.h, 3.5 * wind(f, s.x + 12, 0.5)); },
 };

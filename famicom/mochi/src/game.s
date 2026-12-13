@@ -159,7 +159,7 @@ score_pop:
   ldx sc_sx
   rts
 
-; score_add: score += sc_add (binary, < 65536); extra lives at 20000, 50000, then every 50000
+; score_add: score += sc_add (binary, < 65536); extra lives at 20000, then every 10000
 score_add:
   lda sc_add
   ora sc_add+1
@@ -233,25 +233,15 @@ score_add:
   lda hud_dirty
   ora #HUD_LIVES
   sta hud_dirty
-  ; next: 20000 → 50000 (+30000), else +50000
-  lda nl_d+1
-  cmp #2
-  bne @p5
-  lda nl_d
-  bne @p5
-  lda #5
-  sta nl_d+1
-  jmp @sfx
-@p5:
+  ; next: +10000 (20000, 30000, 40000 ...)
   lda nl_d+1
   clc
-  adc #5
+  adc #1
   cmp #10
   bcc :+
-  sbc #10
+  lda #0
   inc nl_d
 : sta nl_d+1
-@sfx:
   lda #SFX_ONEUP
   jsr sfx
   lda #POP_1UP

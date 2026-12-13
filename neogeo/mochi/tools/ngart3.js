@@ -130,13 +130,14 @@ module.exports = function (X) {
   for (const lang of ['en', 'ja']) {
     const y0 = CD_Y0, y1 = CD_Y1[lang];
     for (const hw of new Set(HW)) for (let st = 0; st < 5; st++) { if (hw < 2) continue;
+      if (st > 0) { (paperF[lang][st] = paperF[lang][st] || {})[hw] = paperF[lang][0][hw]; continue; }   // (the fibres alike on every stage: C ROM)
       (paperF[lang][st] = paperF[lang][st] || {})[hw] = scr(`cd_paper_${lang}${st}_${hw}`, CY, g => {
         const x0 = 160 - hw; D.rect(x0, y0 + 4, hw * 2, y1 - y0 - 8, 'D');
         g.save(); g.beginPath(); g.rect(x0, y0, hw * 2, y1 - y0); g.clip();
         D.rect(x0, y0 + 4, hw * 2, 1, 'E'); D.rect(x0, y1 - 5, hw * 2, 1, 'E');
         g.drawImage(strip, 0, y0 + 2, 320, 10); g.drawImage(strip, 0, y1 - 12, 320, 10);
         D.rect(0, y0 + 13, 320, 1, 'q'); D.rect(0, y0 + 15, 320, 1, 'q'); D.rect(0, y1 - 14, 320, 1, 'q'); D.rect(0, y1 - 16, 320, 1, 'q');
-        for (let x = (st * 37) % 23; x < 320; x += 23) { D.px(x, y0 + 30 + (x * 7) % 80, 'E'); D.px(x + 9, y0 + 24 + (x * 13) % 90, 'E'); }   // fibres in the washi
+        for (let x = 0; x < 320; x += 23) { D.px(x, y0 + 30 + (x * 7) % 80, 'E'); D.px(x + 9, y0 + 24 + (x * 13) % 90, 'E'); }   // fibres in the washi
         g.restore(); }); }
     // a roller with its caps, drawn at x 1 (the C code puts it at x0 - 5)
     scr('cd_roller_' + lang, CY, () => { const rx = 1; D.rect(rx, y0, 8, y1 - y0, 'e'); D.rect(rx + 1, y0, 2, y1 - y0, 'd'); D.rect(rx + 6, y0, 1, y1 - y0, 'f');

@@ -151,9 +151,10 @@ module.exports = function (X) {
     g.censer(CX, GY - 15 + yo, 0, false, 0, t);
     if (rope) { const ry = 120 - yo; for (let x = 70; x < 212; x += 2) D.px(x, ry + round(Math.sin((x - 70) / 142 * Math.PI) * 4), (x >> 1) & 1 ? 'm' : 'n'); }
   };
-  arr('u16', 'BT_CO_BG', range(0, 18).map(t => full('bt_co_bg' + t, coBack(t, 1))));
+  // (the drop moves on even frames: the same picture twice, half the C ROM)
+  { const bg = range(0, 18).map(t => (t & 1) && t < 18 ? null : full('bt_co_bg' + t, coBack(t, 1))); arr('u16', 'BT_CO_BG', bg.map((f, t) => f == null ? bg[t - 1] : f)); }
   full('bt_co_bgn', coBack(18, 0));
-  arr('u8', 'BT_CO_YO', range(0, 18).map(coYo));
+  arr('u8', 'BT_CO_YO', range(0, 18).map(t => coYo(t < 18 ? t & ~1 : t)));
   // Kurobane coming down as the plaque does (t 0..17: how far above his place)
   arr('u8', 'BT_CO_KDROP', range(0, 17).map(t => round((1 - K.out(K.k(t, 0, 18))) * 60)));
   def('BT_KX', KX); def('BT_KY', KY + CY);
@@ -162,8 +163,9 @@ module.exports = function (X) {
   arr('u16', 'BT_CO_COIN', range(0, 17).map(y => full('bt_coin' + y, () => { const kk = y / 16, x = TX - 10 + (CX - TX + 10) * kk, yy = GY - 24 - Math.sin(kk * Math.PI) * 30 + kk * 6, w = Math.max(1, round(Math.abs(Math.cos(y * 0.6)) * 3)); D.rect(x - w, yy - 3, w * 2 + 1, 7, 'n'); D.rect(x - w, yy - 3, w * 2 + 1, 1, 'l'); if (w > 1) D.px(x, yy, 'o'); })));
   arr('u16', 'BT_CO_YSP', range(16, 29).map(y => full('bt_ysp' + y, () => { K.spark(CX, GY - 22, 3 - ((y - 16) >> 2), 'D', 'l'); K.spark(CX - 8, GY - 30, 2, 'l', 'm'); })));
   // the bills burning when she pays (each of the nine where it lies, 30 frames)
-  const burnF = PRE.map((p, i) => range(0, 29).map(f => full(`bt_burn${i}_${f}`, () => gm().burning(TX + p, GY - 3, f))));
-  arr('u16', 'BT_CO_BURN', burnF.flat());
+  // (one bill's burning, every other frame, put at each bill's place by the C code: BT_CO_BURNX)
+  { const e = range(0, 14).map(h => full(`bt_burn${h * 2}`, () => gm().burning(TX + PRE[0], GY - 3, h * 2)));
+    arr('u16', 'BT_CO_BURN', range(0, 29).map(f => e[f >> 1])); arr('s16', 'BT_CO_BURNX', PRE.map(p => p - PRE[0])); }
   // her sweat when the count is low (24 steps)
   arr('u16', 'BT_CO_SWEAT', range(0, 23).map(s => full('bt_sweat' + s, () => { const d = s / 24; D.rect(TX - 15, GY - 30 + d * 8, 2, 3, 'x'); D.px(TX - 15, GY - 31 + d * 8, '6'); })));
   def('BT_TX', TX); def('BT_GY', GY + CY);
@@ -196,11 +198,11 @@ module.exports = function (X) {
     if (on) D.rect(x2 + 4, y2 + 6, 3, 3, 'q');
     g.restore();
   });
-  const tabF = [];
+  const tabF = [];   // (the swing in steps of 2: half the C ROM)
   for (let i = 0; i < 2; i++) {
     const seen = new Map(), key = im => im.px.map(r => r.map(l => l || '.').join('')).join('');
     const off = tabPic(i, 0, 0); tabF.push(frame(`bt_co_tab${i}_off`, off));
-    for (let q = -16; q <= 16; q++) { const im = tabPic(i, 1, q), k = key(im); if (!seen.has(k)) seen.set(k, frame(`bt_co_tab${i}_${q + 16}`, im)); tabF.push(seen.get(k)); }
+    for (let q = -16; q <= 16; q++) { const im = tabPic(i, 1, q & ~1), k = key(im); if (!seen.has(k)) seen.set(k, frame(`bt_co_tab${i}_${q + 16}`, im)); tabF.push(seen.get(k)); }
   }
   arr('u16', 'BT_CO_TAB', tabF);   // [i * 34 + 0 off, 1 + q + 16 on]
   def('BT_CO_ARROWY', 120 + 16 + CY);
@@ -260,9 +262,11 @@ module.exports = function (X) {
   const clHw = t => round(140 * K.out(K.k(t, 24, 44))), clDim = t => round(9 * K.k(t, 10, 30));
   // the dim and the paper, t 25..44 (before: the dim alone, the stage card's cd_dim frames; after: as at 44)
   const clPD = [];
-  for (let st = 0; st < 5; st++) for (let t = 25; t <= 44; t++) {
+  for (let st = 0; st < 5; st++) for (let t = 25; t <= 44; t++) {   // (the washi's fibres alike on every stage: one set of frames)
     const hw = clHw(t);
-    clPD.push(hw < 2 ? 0xFFFF : full(`bt_clpd${st}_${t}`, () => { K.dim(320, 240, '1', clDim(t), 16, 240); const g = gm(); g.scrollPaper(160 - hw, 160 + hw, CL.y0, CL.y1, st + 3); D.g.restore(); }));
+    if (st > 0) { clPD.push(clPD[t - 25]); continue; }
+    if (t & 1) { clPD.push(t === 25 ? 0xFFFF : clPD[t - 26]); continue; }   // (the paper opens on even frames)
+    clPD.push(hw < 2 ? 0xFFFF : full(`bt_clpd${st}_${t}`, () => { K.dim(320, 240, '1', clDim(t), 16, 240); const g = gm(); g.scrollPaper(160 - hw, 160 + hw, CL.y0, CL.y1, 3); D.g.restore(); }));
   }
   arr('u16', 'BT_CL_PD', clPD);   // [stage * 20 + t - 25]
   arr('u8', 'BT_CL_HW', range(0, 44).map(clHw)); arr('u8', 'BT_CL_DIM', range(0, 30).map(clDim));
@@ -356,7 +360,8 @@ module.exports = function (X) {
   arr('u8', 'BT_FW_PAL', fwPal);
   const FWR = [30, 36];   // (two sizes: 28 + r() × 10 rounded to the nearer)
   const IDX = { m: 1, l: 2, n: 3, D: 4 };   // (drawn in the first palette's letters, then turned into indices)
-  for (const [ri, R0] of FWR.entries()) for (let f = 16; f < 80; f++) {
+  // (C ROM: each burst's left half only, the C code draws it again mirrored for the right half; and every other frame)
+  for (const [ri, R0] of FWR.entries()) for (let f = 16; f < 80; f += 2) {
     const k = (f - 16) / 64, W = 100, O = 50, cv = new FCanvas(W, W + 20), prev = D.use(cv.ctx);
     try {
       const cols = FWC[0], x = O, y = O;
@@ -370,8 +375,9 @@ module.exports = function (X) {
         if (i % 3 === 0 && k < 0.8) D.px(x + Math.cos(a + 0.13) * R * 0.5, y + Math.sin(a + 0.13) * R * 0.5 + droop * 0.5, cols[1]);
       }
     } finally { D.use(prev); }
-    const im = img(W, W + 20); for (let yy = 0; yy < W + 20; yy++) for (let xx = 0; xx < W; xx++) { const l = cv.get(xx, yy); im.px[yy][xx] = l == null ? null : IDX[l]; }
-    N.addFrame(`bt_fw${ri}_${f}`, im, -O, -O, 'idx');
+    // the left half and the middle column: 64 wide, the burst's middle at its x 63 (draw at x - 63; mirrored at x + 63... see between.c)
+    const im = img(64, W + 20); for (let yy = 0; yy < W + 20; yy++) for (let xx = 0; xx < 64; xx++) { const sx = O - 63 + xx, l = sx >= 0 ? cv.get(sx, yy) : null; im.px[yy][xx] = l == null ? null : IDX[l]; }
+    N.addFrame(`bt_fw${ri}_${f}`, im, -63, -O, 'idx');
   }
   def('BT_FW0', N.fid('bt_fw0_16')); def('BT_FW1', N.fid('bt_fw1_16'));
   // each firework's place, size and colours (j 0..63, then they come round): x, y, size, palette

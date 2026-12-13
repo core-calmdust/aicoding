@@ -24,7 +24,7 @@
 window.RETRO_SYSTEMS = [
   { id: 'nes', tab: 'FC / NES', bits: 8, color: '#ff4f5e', box: { w: 175, h: 120, d: 25, form: 'card' }, cart: 'fc', emu: true },
   { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true },
-  { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 150, h: 214, d: 40 }, cart: 'aes', emu: true },
+  { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 182, h: 222, d: 46, form: 'case' }, cart: 'aes', emu: true },
 ];
 window.RETRO_GAMES = [
   {
@@ -52,8 +52,8 @@ window.RETRO_GAMES = [
   {
     id: 'pettantan-ng', sys: 'neogeo', series: 'pettantan', rom: '../../neogeo/mochi/pettantan.neo', file: 'pettantan.neo', dev: true,
     title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, sortKey: { ja: 'ぺったんたん' },
-    genre: 'action', players: 1, released: '2026-12-12', code: 'BBC-N001', mbit: 35,
-    box: { key: 'images/box/pettantan-ng.webp?v=1', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.4 },
+    genre: 'action', players: 1, released: '2026-12-12', code: 'BBC-N001', mbit: 43,
+    box: { key: 'images/box/pettantan-ng.webp?v=1', sleeve: 'images/box/pettantan-ng-case.webp?v=1', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.4 },
     cart: { color: '#17151a', ink: '#e8b84a' }, shots: ['images/box/pettantan-ng.webp?v=1'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪', 'neo geo', 'ネオジオ'],
     spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · nullbios (LGPL-3.0)',

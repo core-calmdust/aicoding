@@ -45,7 +45,7 @@ static void pop(s32 x, s32 y, const char *s, u8 col, s16 t) {
 static void add_score(u32 n, s32 x, s32 y, u8 col) {
   S.score += n;
   if (x != -1) { char b[8]; utoa(n, b, 1); pop(x, y, b, col, 50); }
-  if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife == 20000 ? 30000 : 50000; snd_sfx(SFX_ONEUP); pop(FX(160), FX(120), "1UP!", 1, 80); }
+  if (S.score >= S.nextLife) { S.lives++; S.nextLife += 10000; snd_sfx(SFX_ONEUP); pop(FX(160), FX(120), "1UP!", 1, 80); }
 }
 static u8 fx_hint;   /* where the last free slot was: bursts (sparkles, puffs) take the slots after it without rescanning */
 u8 fx_hi;   /* the slots past this are all free: step_fx and draw_fx stop there */

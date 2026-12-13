@@ -152,7 +152,7 @@ void bt_continue(void) {
   for (i = 9; i--; ) {
     u16 t0 = (i + 1) * 60, s;
     if (t0 > te) continue;
-    if (pay && yes > 18 + i * 2) { u8 f = yes - 18 - i * 2; if (f < 30) spr_frame(BT_CO_BURN[i * 30 + f], 0, 0, 0); continue; }
+    if (pay && yes > 18 + i * 2) { u8 f = yes - 18 - i * 2; if (f < 30) spr_frame(BT_CO_BURN[f], BT_CO_BURNX[i], 0, 0); continue; }
     s = t - t0;
     if (s < 34) { const s16 *q = BT_PRE_FLY + (i * 34 + s) * 2; flutter(q[0], q[1], (u16)(t * 3651 + i * 10430), i & 3); }
     else place(BT_PRE_LY + i * 3, 1);
@@ -242,7 +242,10 @@ static void firework(u8 j, u16 f) {
   if (f < 16) {   /* the spark going up: from 150 to its height, easing out */
     u16 k = 16 - f; s32 o = 4096 - (s32)k * k * k;   /* out(f / 16) × 4096 */
     spr_frame(F_BT_FW_RISE, e[0], (150 - 16) - (s16)(((s32)(150 - 16 - e[1]) * o) >> 12), 0);
-  } else if (f < 80) spr_frame_pal((e[2] ? BT_FW1 : BT_FW0) + f - 16, e[0], e[1], 0, BT_FW_PAL[e[3]]);
+  } else if (f < 80) {   /* the burst: its left half, then the same mirrored for the right (every other frame) */
+    u16 fr = (e[2] ? BT_FW1 : BT_FW0) + ((f - 16) >> 1); u8 pal = BT_FW_PAL[e[3]];
+    spr_frame_pal(fr, e[0], e[1], 0, pal); spr_frame_pal(fr, e[0] + 63, e[1], SF_H, pal);
+  }
 }
 void scr_gameover_draw(void) {
   static u8 shown = 0xFF; static u16 last_t;

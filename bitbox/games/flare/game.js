@@ -937,7 +937,8 @@ const G = {
     D.clear('0');
     // the panel's picture
     const g = D.g;
-    if (pn.sc === 'town' || pn.sc === 'dawn') {
+    if (S.mode === 'opening' && this.openArt) this.openArt(pn.sc, t);
+    else if (pn.sc === 'town' || pn.sc === 'dawn') {
       for (let i = 0; i < 40; i++) D.px((i * 97) % 240, (i * 61) % 90, i % 3 ? '3' : '5');
       for (let x = 0; x < 240; x++) { const h = 40 + Math.sin(x / 17) * 6; D.rect(x, 170 - h, 1, h, '1'); }
       for (let i = 0; i < 9; i++) { const x = 14 + i * 25, h = 20 + (i * 13) % 24; D.rect(x, 130 - h, 16, h, '2'); D.rect(x + 4, 136 - h, 4, 4, pn.sc === 'dawn' || (i % 3) ? 'm' : '1'); }
@@ -954,7 +955,9 @@ const G = {
     }
     D.rect(4, 200, 232, 72, '0'); D.frame(4, 200, 232, 72, pn.sc === 'gloom' ? 'w' : 'n');
     let n = Math.floor(t / 2);
-    pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 12, 210 + i * 14, '7'); });
+    // the lines re-wrapped to fit the box (27 characters: a 32-character line ran off the 240-wide screen)
+    const wr = pn._wr || (pn._wr = pn.l.join(' ').split(' ').reduce((a, w) => { const L = a[a.length - 1]; if (L !== undefined && (L + ' ' + w).length <= 27) a[a.length - 1] = L ? L + ' ' + w : w; else a.push(w); return a; }, ['']).filter(Boolean));
+    wr.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 12, 208 + i * 13, '7'); });
     D.text('START = SKIP', 236, 290, '9', { a: 'r', sh: false });
   },
   drawAttract() {
