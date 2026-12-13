@@ -66,11 +66,11 @@ extern const u8 BT_INRIB_IX[];
 #define BT_CL_Y0 24
 #define BT_CL_Y1 180
 extern const u32 BT_CL_SPR[];
-#define BT_CL_NSPR 43
+#define BT_CL_NSPR 45
 #define BT_CLS_SOUL0 0
-#define BT_CLP_SOUL0 3
+#define BT_CLP_SOUL0 2
 #define BT_CLS_SOUL1 4
-#define BT_CLP_SOUL1 3
+#define BT_CLP_SOUL1 2
 #define BT_CLS_SOUL2 8
 #define BT_CLP_SOUL2 2
 #define BT_CLS_DOT1 12
@@ -100,6 +100,9 @@ extern const s8 BT_CL_SPK[];
 extern const u8 BT_CL_HOP[512];
 extern const u8 BT_CL_STRW[45];
 extern const u8 BT_CL_TAIL[45];
+extern const u8 BT_CL_NTOP[5];
+extern const u8 BT_TXMAP[16];
+extern const u8 BT_CL_NBOT[5];
 extern const u8 BT_CL_RODT[5];
 #define BT_SEAL_N 60
 extern const u8 BT_SMOKE[1400];

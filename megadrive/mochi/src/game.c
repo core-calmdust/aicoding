@@ -35,6 +35,8 @@ static void utoa(u32 v, char *o, u8 pad) {
 }
 void game_num(u32 v, char *o, u8 pad) { utoa(v, o, pad); }
 
+#define HURRY_AT 1000      /* the stage timer: HURRY! at 1000 left, TIME OVER at 0 */
+#define TIME_REFILL 2000   /* the life after a TIME OVER */
 static void pop(s32 x, s32 y, const char *s, u8 col, s16 t) {
   u8 i; Pop *p = 0;
   for (i = 0; i < MAX_POPS; i++) if (S.pops[i].t <= 0) { p = &S.pops[i]; break; }
@@ -45,7 +47,7 @@ static void pop(s32 x, s32 y, const char *s, u8 col, s16 t) {
 static void add_score(u32 n, s32 x, s32 y, u8 col) {
   S.score += n;
   if (x != -1) { char b[8]; utoa(n, b, 1); pop(x, y, b, col, 50); }
-  if (S.score >= S.nextLife) { S.lives++; S.nextLife += 10000; snd_sfx(SFX_ONEUP); pop(FX(160), FX(120), "1UP!", 1, 80); }
+  if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife == 20000 ? 30000 : S.nextLife == 50000 ? 40000 : 50000; snd_sfx(SFX_ONEUP); pop(FX(160), FX(120), "1UP!", 1, 80); }
 }
 static u8 fx_hint;   /* where the last free slot was: bursts (sparkles, puffs) take the slots after it without rescanning */
 u8 fx_hi;   /* the slots past this are all free: step_fx and draw_fx stop there */
@@ -121,7 +123,7 @@ void load_stage(u8 fresh) {
   DEF = &STAGE_DEFS[def];
   lv_make(&L, DEF->ops);
   if (fresh) {
-    memset(S.got, 0, sizeof S.got); S.bonus = DEF->bonus + (S.round - 1) * 1000; S.itemsShown = 0; S.moon_on = 0; S.hurry = 0;
+    memset(S.got, 0, sizeof S.got); S.bonus = DEF->bonus + (S.round - 1) * 1000; S.itemsShown = 0; S.moon_on = 0; S.hurry = 0; S.tmode = 0;
     for (i = 0; i < MAX_FANS; i++) S.fanGot[i] = 0;
   }
   S.mode = M_INTRO; S.t = 0; S.stageF = S.frame;
@@ -463,6 +465,7 @@ static void step_dying(void) {
   if (S.t == 50 && !S.tut) snd_play(MU_MISS);
   if (S.tut && S.t > 130) { load_stage(1); return; }
   if (S.t > 200) {
+    if (S.bonus <= 0) { S.tmode = 1; S.bonus = TIME_REFILL; S.hurry = 0; }   /* a TIME OVER (only the timer leaves it at 0): a little TIME for the next life */
     S.lives--;
     if (S.lives == 0) {
       S.cyes = S.crush = 0xFF; S.cend = 0xFFFF; S.crushed = 0; S.thrown = 0;
@@ -566,12 +569,15 @@ static void step_play(void) {
   if (S.moon_on) {
     S.moon_t++;
     if (S.moon_t > 30 && P->x + FX(4) > FX(S.moon_x) && P->x - FX(4) < FX(S.moon_x + 16) && P->y - FX(13) < FX(S.moon_y + 16) && P->y > FX(S.moon_y)) {
-      S.mode = M_CLEAR; S.t = 0; snd_stop(); snd_sfx(SFX_MOON); add_score(1000, FX(S.moon_x + 8), FX(S.moon_y - 8), 1); return;
+      S.mode = M_CLEAR; S.t = 0; if (S.tmode) S.bonus = 0; snd_stop(); snd_sfx(SFX_MOON); add_score(1000, FX(S.moon_x + 8), FX(S.moon_y - 8), 1); return;
     }
   }
   if (umod32_16(S.frame, 100) == 0 && S.bonus > 0 && !S.tut) {
     S.bonus -= 100;
-    if (S.bonus <= 0) { S.bonus = 0; S.hurry = 1; snd_tempo(294); snd_sfx(SFX_WARN); pop(FX(160), FX(100), "HURRY!", 2, 120); S.onibi_on = 1; S.ob_x = FX(160); S.ob_y = FX(-10); S.ob_stun = 0; S.ob_t = 0; }
+    /* (こあ2 2026-12-13「タイムオーバーで一機失う」): HURRY! comes as the warning at HURRY_AT left; at 0 it is TIME OVER, a
+       miss (draw: the TIME OVER banner while dying with no time), and the next life gets TIME_REFILL of TIME (step_dying) */
+    if (S.bonus <= HURRY_AT && !S.hurry) { S.hurry = 1; snd_tempo(294); snd_sfx(SFX_WARN); pop(FX(160), FX(100), "HURRY!", 2, 120); S.onibi_on = 1; S.ob_x = FX(160); S.ob_y = FX(-10); S.ob_stun = 0; S.ob_t = 0; }
+    if (S.bonus <= 0) { S.bonus = 0; die(); return; }
   }
   TM(7, step_enemies(ox));
   if (S.mode != M_PLAY) return;

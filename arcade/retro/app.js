@@ -297,21 +297,38 @@ function padMap() {
   return out;
 }
 let padPrev = {};
+// a card closed by a pad button (つづける with A): what is held then is kept from the game until it is let go, or the
+// press that chose would reach the game as a jump on the next frame
+let padQuiet = false; const quiet = {};
 function readPads() {
   const out = [new Set(), new Set()];
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  const takeQuiet = padQuiet; padQuiet = false;   // (a card the pad closes below sets it again, for the next read)
   let port = 0;
   for (const p of gps) {
     if (!p || port > 1) continue;
     const s = out[port], map = padMap();
-    for (const [i, n] of map) if (p.buttons[i] && p.buttons[i].pressed) s.add(n);
     const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
-    if (ax < -0.45) s.add('l'); if (ax > 0.45) s.add('r'); if (ay < -0.45) s.add('u'); if (ay > 0.45) s.add('d');
-    // the pad's own buttons for the page: Start/A on the title card, Home (16) opens the menu
+    const q = quiet[p.index] || (quiet[p.index] = new Set());
+    if (takeQuiet) { q.clear(); p.buttons.forEach((b, i) => { if (b && b.pressed) q.add(i); }); if (Math.hypot(ax, ay) > 0.45) q.add('stick'); }
+    for (const i of q) if (i === 'stick' ? Math.hypot(ax, ay) <= 0.45 : !(p.buttons[i] && p.buttons[i].pressed)) q.delete(i);
+    for (const [i, n] of map) if (p.buttons[i] && p.buttons[i].pressed && !q.has(i)) s.add(n);
+    if (!q.has('stick')) { if (ax < -0.45) s.add('l'); if (ax > 0.45) s.add('r'); if (ay < -0.45) s.add('u'); if (ay > 0.45) s.add('d'); }
+    // the pad's own buttons for the page. The menu (ポーズ): Home (16), or SELECT + START together (the console's own START
+    // alone stays the game's; most browsers never hand the Home button to a page). On a card (title / pause / help): the
+    // d-pad or the stick moves, A・B (bottom/right) or START choose, X・Y (left/top) or SELECT step back — as in BITBOX ARCADE.
+    // The cards are worked while the machine is stopped too (loop calls readPads then)
     const now = {}; for (let i = 0; i < p.buttons.length; i++) now[i] = p.buttons[i] && p.buttons[i].pressed;
-    const pr = padPrev[p.index] || {};
-    if (now[16] && !pr[16] && running) togglePause();
-    if (ovKind) { if ((now[0] && !pr[0]) || (now[9] && !pr[9]) || (now[1] && !pr[1])) ovGo(); if ((now[12] && !pr[12]) || (ay < -0.6 && !pr.ay)) ovMove(-1); if ((now[13] && !pr[13]) || (ay > 0.6 && !pr.ay)) ovMove(1); now.ay = Math.abs(ay) > 0.6; }
+    const pr = padPrev[p.index] || {}, edge = (i) => now[i] && !pr[i];
+    now.ay = ay < -0.6 ? -1 : ay > 0.6 ? 1 : 0;
+    if (!ovKind && running && (edge(16) || (now[8] && now[9] && (edge(8) || edge(9))))) { s.clear(); pause(); }
+    else if (ovKind) {
+      if (edge(16) && running) togglePause();
+      else if (edge(0) || edge(1) || (edge(9) && !now[8])) ovGo();
+      else if (edge(2) || edge(3) || (edge(8) && !now[9])) ovBack();
+      else if (edge(12) || (now.ay < 0 && pr.ay !== now.ay)) ovMove(-1);
+      else if (edge(13) || (now.ay > 0 && pr.ay !== now.ay)) ovMove(1);
+    }
     padPrev[p.index] = now;
     port++;
   }
@@ -523,7 +540,7 @@ function frameStep(show) {
 }
 function loop(now) {
   requestAnimationFrame(loop);
-  if (!running || paused || !M) { if (dirty && M) draw(); last = now; return; }
+  if (!running || paused || !M) { readPads(); if (dirty && M) draw(); last = now; return; }   // the cards still answer the pad
   const dt = Math.min(now - last, 100); last = now;
   // measure the display refresh. At ~60 Hz, or a whole multiple of it (120 Hz phones, 240 Hz), lock one emulated frame to
   // every syncK refreshes: each frame stays on screen for the same time. A machine whose own rate is not 60 (NEOGEO AES
@@ -604,8 +621,10 @@ function ov(kind, html, items) {
 }
 function ovPaint() { document.querySelectorAll('#ov [data-k]').forEach((b) => b.classList.toggle('sel', +b.dataset.i === ovSel)); }
 function ovMove(d) { if (!ovItems.length) return; ovSel = (ovSel + d + ovItems.length) % ovItems.length; ovPaint(); }
+// a pad's X・Y / SELECT on a card: the pause menu goes back to the game, the controls card closes; the title card stays
+function ovBack() { if (ovKind === 'pause') resume(); else if (ovKind === 'help') ovGo(); }
 function ovGo() { const it = ovItems[ovSel]; if (!it) return; if (it.href) { const a = document.querySelector(`#ov [data-i="${ovSel}"]`); if (a) a.click(); return; } it.go(); }
-function ovClose() { ovKind = null; ovItems = []; $('ov').hidden = true; $('ov').innerHTML = ''; showHint(); }
+function ovClose() { padQuiet = true; ovKind = null; ovItems = []; $('ov').hidden = true; $('ov').innerHTML = ''; showHint(); }
 function ovRefresh() { if (ovKind === 'title') titleCard(); else if (ovKind === 'pause') pauseCard(); else if (ovKind === 'help') helpCard(true); }
 const mi = (it, i, extra) => it.href ? `<a class="mi dl" data-k="${it.k}" data-i="${i}" href="${it.href}" download="${it.file}">${DL}${esc(it.label)}</a>` : `<button class="mi" data-k="${it.k}" data-i="${i}">${esc(it.label)}${extra || ''}</button>`;
 function keyRows() {
@@ -622,7 +641,7 @@ function keyRows() {
   else if (game.sys === 'neogeo') rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A Space')], ['B ' + lbl('b'), k('X S')], ['C ' + lbl('c'), k('C D')], ['D ' + lbl('x'), k('V F')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')]].concat(game.six ? [['X Y Z', k('Q W E')], ['MODE', k('Shift')]] : []);
   if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
-  rows.push([T('menu'), k('Esc P')]);
+  rows.push([T('menu'), k('Esc P') + ' · ' + T('padBtn') + ' <kbd>SELECT</kbd>+<kbd>START</kbd>']);
   rows.push([T('howto'), k('H')]);
   if (canFull) rows.push([T('fsKey'), k('F')]);
   return `<div class="keys"><b>${esc(T('keys'))} · ${esc(T('gamepad'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div>`;

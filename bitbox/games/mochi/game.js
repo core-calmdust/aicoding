@@ -70,6 +70,7 @@ const JA = {
   digits: '０１２３４５６７８９', round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
 };
 /* /JA */
+const HURRY_AT = 1000, TIME_REFILL = 2000;   // the stage timer: HURRY! at 1000 left, TIME OVER at 0; the life after a TIME OVER gets 2000 of TIME
 const BONUS_DANGO = 100, BONUS_PERFECT = 10000;   // bonus stage: points per dango and for taking them all
 const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
@@ -463,7 +464,7 @@ const G = {
   loadStage(fresh) {
     const S = this.S, def = this.def();
     this.L = Ph.makeLevel(def);
-    if (fresh) { S.got = this.L.dango.map(() => 0); S.bonus = def.bonus + (S.round - 1) * 1000; S.itemsShown = 0; S.moon = null; S.hurry = 0; S.fanGot = this.L.fans.map(() => 0); }
+    if (fresh) { S.got = this.L.dango.map(() => 0); S.bonus = def.bonus + (S.round - 1) * 1000; S.itemsShown = 0; S.moon = null; S.hurry = 0; S.tmode = 0; S.tover = 0; S.fanGot = this.L.fans.map(() => 0); }
     this.L.dango.forEach((d, i) => { d.got = !!S.got[i]; });
     S.mode = 'intro'; S.t = 0; S.stageF = S.frame || 0;
     this.resetActors();
@@ -492,7 +493,7 @@ const G = {
   powT() { return this.S.gm === 'easy' ? POW_T * 1.5 : POW_T; },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += 10000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 30000 : S.nextLife === 50000 ? 40000 : 50000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
   },
 
   /* ================= step ================= */
@@ -568,10 +569,16 @@ const G = {
     // moon mochi
     if (S.moon) {
       S.moon.t++;
-      if (S.moon.t > 30 && P.x + 4 > S.moon.x && P.x - 4 < S.moon.x + 16 && P.y - 13 < S.moon.y + 16 && P.y > S.moon.y) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.sfx('moon'); this.addScore(1000, S.moon.x + 8, S.moon.y - 8, 'm'); return; }
+      if (S.moon.t > 30 && P.x + 4 > S.moon.x && P.x - 4 < S.moon.x + 16 && P.y - 13 < S.moon.y + 16 && P.y > S.moon.y) { S.mode = 'clear'; S.t = 0; if (S.tmode) S.bonus = 0; Chip.stop(); Chip.sfx('moon'); this.addScore(1000, S.moon.x + 8, S.moon.y - 8, 'm'); return; }
     }
     // bonus timer
-    if (S.frame % 100 === 0 && S.bonus > 0 && !S.tut) { S.bonus -= 100; if (S.bonus <= 0) { S.bonus = 0; S.hurry = 1; Chip.tempo(1.15); Chip.sfx('warn'); S.pops.push({ x: 160, y: 100, t: 120, n: 'HURRY!', c: 'p' }); S.onibi = { x: 160, y: -10, st: 'chase', t: 0 }; } }
+    // (こあ2 2026-12-13「タイムオーバーで一機失う」): HURRY! (faster song and yokai, the onibi) comes as the warning at HURRY_AT
+    // left; at 0 it is TIME OVER, a miss, and the next life gets TIME_REFILL as plain TIME (no bonus paid for it at the clear)
+    if (S.frame % 100 === 0 && S.bonus > 0 && !S.tut) {
+      S.bonus -= 100;
+      if (S.bonus <= HURRY_AT && !S.hurry) { S.hurry = 1; Chip.tempo(1.15); Chip.sfx('warn'); S.pops.push({ x: 160, y: 100, t: 120, n: 'HURRY!', c: 'p' }); S.onibi = { x: 160, y: -10, st: 'chase', t: 0 }; }
+      if (S.bonus <= 0) { S.bonus = 0; S.tover = 1; S.pops.push({ x: 160, y: 100, t: 190, n: 'TIME OVER', c: 'p', s: 2 }); return this.die(); }
+    }
     // enemies
     this.stepEnemies(ox);
     this.stepFx();
@@ -810,6 +817,7 @@ const G = {
     if (S.t === 50 && !S.tut) Chip.play('miss');
     if (S.tut && S.t > 130) { this.loadStage(true); return; }   // a lesson just starts again
     if (S.t > 200) {
+      if (S.tover) { S.tover = 0; S.tmode = 1; S.bonus = TIME_REFILL; S.hurry = 0; }   // a little TIME for the next life (or after a continue)
       S.lives--;
       if (S.lives <= 0) { if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.stop(); } else { S.mode = 'gameover'; S.t = 0; Chip.play('over'); } return; }   // the continue countdown is just its ticks; the game-over jingle comes when it ends
       this.resetActors(); S.mode = 'ready'; S.t = 0;
@@ -1124,7 +1132,7 @@ const G = {
     for (const f of S.fx) if (f.k === 'leaf') { f.vx *= 0.95; f.vy = f.vy * 0.9 + 0.03 + Math.sin(f.t / 2.5 + f.ph) * 0.18; f.x = (f.x + 320) % 320; }
     S.fx = S.fx.filter(f => f.t > 0);
     if (S.winds) { for (const w of S.winds) w.t++; S.winds = S.winds.filter(w => w.t < WIND_T); }
-    for (const p of S.pops) { p.t--; p.y -= p.t > 30 ? 0.4 : 0; }
+    for (const p of S.pops) { p.t--; p.y -= p.t > 30 && !p.s ? 0.4 : 0; }
     S.pops = S.pops.filter(p => p.t > 0);
     if (S.shake > 0) S.shake--;
   },
@@ -1173,7 +1181,7 @@ const G = {
       else if (f.k === 'goo') { const big = f.t > 7; D.rect(f.x, f.y, big ? 2 : 1, big ? 2 : 1, big ? 's' : 't'); }
       else D.px(f.x, f.y, f.k === 'dust' ? (f.t > 8 ? 'E' : '8') : (f.t & 2 ? 'l' : '7'));
     }
-    for (const p of S.pops) D.text(p.n, p.x, p.y - 8, p.c, { a: 'c' });
+    for (const p of S.pops) D.text(p.n, p.x, p.y - 8, p.c, { a: 'c', s: p.s });
     if (S.chainT > 0 && S.chain >= 2) D.text('x' + S.chain, S.P.x, S.P.y - 30, S.chain >= 5 ? 'm' : '6', { a: 'c' });
     ctx.restore();
     this.drawHud();
@@ -1324,7 +1332,7 @@ const G = {
     // from round 2) with the stage's name, then HI-SCORE, about 3 seconds each; a new stage opens on its STAGE side
     if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(this.def().name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
-    D.text('BONUS', 312, 0, 'p', { a: 'r' }); D.text(D.num(S.bonus, 4), 312, 8, S.bonus <= 1000 && (S.frame >> 4) & 1 ? 'p' : '7', { a: 'r' });
+    D.text(S.tmode ? 'TIME' : 'BONUS', 312, 0, 'p', { a: 'r' }); D.text(D.num(S.bonus, 4), 312, 8, S.bonus <= 1000 && (S.frame >> 4) & 1 ? 'p' : '7', { a: 'r' });
     if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 28, 4, '1'); const pk = S.pow / this.powT(); D.rect(74, 10, Math.ceil(28 * pk), 4, pk > 0.5 ? 'x' : pk > 0.2 ? 'm' : 'p'); }
   },
   // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): a hand scroll unrolls
@@ -1664,7 +1672,10 @@ const G = {
       const g = D.g; g.fillStyle = BB.PAL['6']; g.beginPath(); g.arc(160, 74, 46, 0, 7); g.fill(); g.fillStyle = BB.PAL.D; g.beginPath(); g.arc(160, 74, 43, 0, 7); g.fill();
       g.fillStyle = BB.PAL.E; for (const [x, y, r] of [[146, 60, 7], [176, 82, 5], [170, 56, 3], [150, 92, 4]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
       this.logo(160, 52);
-      D.spr('py_cheer', 92, 112, { s: 2 }); D.spr('tg_idle' + ((t >> 4) & 1), 196, 96, { s: 2, flip: true });
+      // Tsukimi throws her arms up each time Kurobane blinks (こあ 2026-12-13): the same beat, (t >> 4) & 1
+      const kf = (t >> 4) & 1;
+      if (kf) D.spr('py_cheer1', 88, 112, { s: 2 }); else D.spr('py_cheer', 92, 112, { s: 2 });
+      D.spr('tg_idle' + kf, 196, 96, { s: 2, flip: true });
       for (let i = 0; i < 5; i++) D.spr('dango_p', 128 + i * 14, 140 + ((i + (t >> 3)) % 2));
       if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 178, 'm', { a: 'c' });
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 196, 'x', { a: 'c' });
@@ -1742,7 +1753,7 @@ const G = {
       D.text('COLLECT ALL', w / 2, y0 + 10, 'm', { a: 'c' }); D.text('DANGO!', w / 2, y0 + 22, 'm', { a: 'c' });
       D.spr('dango_p', bx + 12, y0 + 40); D.text('50 x CHAIN', bx + 30, y0 + 46, '7');
       D.spr('fan', bx + 10, y0 + 62); D.text('FAN 12 SEC', bx + 34, y0 + 66, '7');
-      D.spr('life', bx + 12, y0 + 86, { s: 2 }); D.text('20000 UP', bx + 34, y0 + 84, '7'); D.text('+10000 EACH', bx + 34, y0 + 94, '7');
+      D.spr('life', bx + 12, y0 + 86, { s: 2 }); D.text('20000 50000', bx + 34, y0 + 84, '7'); D.text('90000 +50000', bx + 34, y0 + 94, '7');
       D.spr('moon', w / 2 - 32, Math.round(h * 0.72), { s: 4 });
     } else {
       D.spr('tg_idle0', w / 2 - 48, Math.round(h * 0.05), { s: 4, flip: true });

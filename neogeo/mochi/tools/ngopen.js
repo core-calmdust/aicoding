@@ -147,7 +147,7 @@ module.exports = function (X) {
       // the backdrop, as tiles
       paint(() => { D.clear('0'); for (const fn of bgFns) fn(); });
       const bim = img(320, 224); for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) { const yy = y - SDY; bim.px[y][x] = yy >= CUT ? null : cv.get(x, yy); if (bim.px[y][x] === '0') bim.px[y][x] = null; }
-      const ents = picOf(bim);
+      const tb0 = N.ctiles.length; const ents = picOf(bim); (out.tb = out.tb || [0,0,0,0])[sc] += N.ctiles.length - tb0;
       if (!shown) { pics.push(ents); out.pic.push(pics.length - 1); shown = ents.slice(); dts.push([]); }
       else { const d = []; for (let i = 0; i < 280 && d.length < MAXD * 3; i++) { const e = ents[i], s = shown[i]; if (e.t !== s.t || e.pal !== s.pal || (e.fl || 0) !== (s.fl || 0)) { if (!dcSet.has(i)) dcSet.set(i, dcSet.size); d.push(i, ...X.ent(e)); shown[i] = e; } }
         for (let i = 0; i < 280; i++) { const e = ents[i], s = shown[i]; if (e.t !== s.t || e.pal !== s.pal || (e.fl || 0) !== (s.fl || 0)) { bad.push(`sc${sc} t${t}: backdrop late`); break; } }
@@ -181,6 +181,7 @@ module.exports = function (X) {
     out.dt.push(dts.map(d => { const o = []; for (let i = 0; i < d.length; i += 3) o.push(dcSet.get(d[i]), d[i + 1], d[i + 2]); return o; }));
     out.st.push(sts);
   }
+  if (process.env.OPSTAT) console.log('opening: backdrop tiles by scene', out.tb.join('/'));
   if (mism.length) console.log('opening: ' + mism.length + ' frames differ from the arcade, e.g. ' + mism.slice(0, 8).join('; '));
   if (bad.length) console.log('opening: ' + bad.length + ' late backdrop frames, e.g. ' + bad.slice(0, 4).join('; '));
 

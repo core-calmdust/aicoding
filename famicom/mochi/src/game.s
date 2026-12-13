@@ -159,7 +159,7 @@ score_pop:
   ldx sc_sx
   rts
 
-; score_add: score += sc_add (binary, < 65536); extra lives at 20000, then every 10000
+; score_add: score += sc_add (binary, < 65536); extra lives at 20000, 50000, 90000, then every 50000
 score_add:
   lda sc_add
   ora sc_add+1
@@ -233,15 +233,28 @@ score_add:
   lda hud_dirty
   ora #HUD_LIVES
   sta hud_dirty
-  ; next: +10000 (20000, 30000, 40000 ...)
+  ; next: 20000 -> 50000 -> 90000, then +50000 (140000, 190000 ...)
+  lda nl_d
+  bne @p5
+  lda nl_d+1
+  cmp #2
+  bne :+
+  lda #5
+  bne @set
+: cmp #5
+  bne @p5
+  lda #9
+  bne @set
+@p5:
   lda nl_d+1
   clc
-  adc #1
+  adc #5
   cmp #10
-  bcc :+
-  lda #0
+  bcc @set
+  sbc #10
   inc nl_d
-: sta nl_d+1
+@set:
+  sta nl_d+1
   lda #SFX_ONEUP
   jsr sfx
   lda #POP_1UP
@@ -402,6 +415,8 @@ stage_fresh:
   sta items_sh
   sta item_on
   sta g_hurry
+  sta g_tmode
+  sta g_tover
   sta moon_on
   sta fan_got
   sta fan_got+1
@@ -601,6 +616,10 @@ play_step:
   lda #2
   rts
 : jsr bonus_tick
+  bcc @intime
+  lda #1                  ; TIME OVER: a miss
+  rts
+@intime:
   jsr act_step
   jsr fx_step
   ; hazards
@@ -1225,35 +1244,4 @@ moon_step:
   clc
   rts
 
-; the stage bonus counts down 100 every 100 frames; at 0, HURRY!: faster yokai, the onibi comes
-bonus_tick:
-  lda g_m100              ; g_frame mod 100
-  bne @r
-  lda g_bonus
-  ora g_bonus+1
-  beq @r
-  sec
-  lda g_bonus
-  sbc #100
-  sta g_bonus
-  lda g_bonus+1
-  sbc #0
-  sta g_bonus+1
-  lda hud_dirty
-  ora #HUD_BONUS
-  sta hud_dirty
-  lda g_bonus
-  ora g_bonus+1
-  bne @r
-  lda #1
-  sta g_hurry
-  jsr act_speeds
-  jsr onibi_start
-  lda #SFX_WARN
-  jsr sfx
-  lda #MUS_TEMPO_UP
-  jsr mus_tempo
-  lda #BAN_HURRY
-  jsr banner_show
-@r:
-  rts
+; (bonus_tick: flow.s, in FIXED)

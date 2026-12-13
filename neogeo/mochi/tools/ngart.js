@@ -59,8 +59,10 @@ TCOL.forEach((c, i) => { FP['T' + c] = N.fixedPal('t' + c, 2 + i, (() => { const
 
 /* ================= actor frames (the same list and names as the Mega Drive's tools/gfx.js) ================= */
 const STORY_ONLY = new Set(['king0', 'king1', 'contract', 'scroll', 'paw', 'fullmoon']);
-for (const k in A.SPR) if (!STORY_ONLY.has(k)) N.addFrame(k, spr(k), 0, 0);
+const X2_ONLY = new Set(['py_cheer1']);   // the title's banzai: only at double size (below)
+for (const k in A.SPR) if (!STORY_ONLY.has(k) && !X2_ONLY.has(k)) N.addFrame(k, spr(k), 0, 0);
 for (const [k, n] of [['py_cheer', 2], ['py_stand', 2], ['tg_idle0', 2], ['tg_idle1', 2], ['moon', 4]]) N.addFrame(k + '_x' + n, scale(spr(k), n), 0, 0);
+N.addFrame('py_cheer1_x2', scale(spr('py_cheer1'), 2), -4, 0);   // 20 wide: its top-left 4 px left of py_cheer's
 const ROT = ['py_ouch', 'tanuki_ball', 'wisp0', 'tanuki_s0', 'crow0', 'kasa0', 'daruma0', 'daruma_side', 'daruma_back'];
 for (const k of ROT) for (let r = 1; r < 8; r++) N.addFrame(k + '@' + r, rotate(spr(k), r * Math.PI / 8, 24), -4, -4);
 const THEMES = A.consts.THEMES;
@@ -308,7 +310,7 @@ const lifeIm = spr('life');
 layout('play', [
   { name: 'oneup', n: 1, draw: () => hudText('1UP', 8, 0, 'p') },
   { name: 'lives', n: 7, draw: k => { for (let i = 0; i < k; i++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = lifeIm.px[y][x]; if (l) D.px(36 + i * 9 + x, y, l); } } },
-  { name: 'bonusw', n: 1, draw: () => hudText('BONUS', 312, 0, 'p', 'r') },
+  { name: 'bonusw', n: 2, draw: k => hudText(k ? 'TIME' : 'BONUS', 312, 0, 'p', 'r') },   // TIME after a TIME OVER
   { name: 'mid0', n: 1 + stageLabels.length, draw: k => k === 0 ? hudText('HI-SCORE', 160, 0, 'x', 'c') : hudText(stageLabels[k - 1], 160, 0, 'm', 'c') },
   { name: 'mid1', n: 1 + NDEF, draw: k => { if (k) hudText(defName(k - 1), 160, 8, '7', 'c'); } },
   { name: 'fanico', n: 2, draw: k => { if (k) { const s = spr('fan_ico'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (s.px[y][x]) D.px(64 + x, 8 + y, s.px[y][x]); } } },

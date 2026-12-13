@@ -102,7 +102,9 @@ def title_screen(ja):
         p.text('DANGO COLLECTOR', 129, 85, rgb(0x0F), 1, 'c'); p.text('DANGO COLLECTOR', 128, 84, rgb(0x27), 1, 'c')
         # the language switch (SELECT > ENGLISH / JAPANESE, こあ 2026-12-11) is written by the ROM in the font (screens.s
         # title_hi): the lower halves of both languages are then the same picture and share their CHR banks
-        p.spr('py_cheer', 72, 120, 2)
+        # Pyon throws her arms up each time Kurobane blinks (kf, the arcade's (t >> 4) & 1; py_cheer1 is 2 dots wider each side)
+        if kf: p.spr('py_cheer1', 68, 120, 2)
+        else: p.spr('py_cheer', 72, 120, 2)
         p.spr('tg_idle%d' % kf, 160, 104, 2, flip=True)
         for i in range(5): p.spr('dango_p', 106 + i * 11, 148 + ((i + bob) % 2))
         S.base.append(p.c)

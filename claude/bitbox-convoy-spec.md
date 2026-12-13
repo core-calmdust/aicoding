@@ -1,5 +1,7 @@
 # CONVOY KING（bitbox/games/convoy/、TATE）仕様
 
+> **ボツ（2026-12-13、こあ2「CONVOY KINGはボツにします」）。** games.js では `dev: true, shelved: true` のまま残し、ホール・棚・NEW・トップには出さない。コードと仕様は参考のため残す（`?g=convoy` で開ける）。公開や作業の再開はユーザーの指示があるときだけ。
+
 BITBOX ARCADE の1本。共通仕様（画面・色・フォント・音源・筐体・セーブ・操作）は `claude/bitbox-spec.md` に従う。ここにはこのゲームだけの決まりを書く。
 BITBOX で最初の縦画面（TATE 240×320）のゲーム。80〜90年代前半のアーケード風・1人プレイ・縦スクロール。キャラ・曲・見た目はオリジナル。
 

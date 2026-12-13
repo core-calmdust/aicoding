@@ -259,7 +259,12 @@ function build(main, lod = 0) {
   const small = Math.min(screen.width, screen.height) < 700, Q = small ? 0.62 : 1;   // phones: lighter sheets for what is seen small
   const yoko = art.aspect !== 'tate';
   const sw = yoko ? 4 : 3, sh = yoko ? 3 : 4;                       // screen
-  const bw = sw + (yoko ? 2.3 : 2.1), bh = sh + 1.1;                // bezel: an instruction card each side of the screen
+  // bezel: an instruction card each side of the screen. An upright (tate) game's cards stand the whole height of the
+  // window in front of the screen (こあ2 2026-12-13「縦：画面の高さいっぱいにインストを貼ってちょうど収まるように」):
+  // 1:4 cards CH_TATE tall, a little taller than the tube (their foot level with the BITBOX logo under it), and the bezel
+  // (so the cabinet) as wide as they need
+  const GAPC = 0.24, CH_TATE = 4.3, CY_TATE = -0.035;                               // a little air between the tube and the cards (こあ 2026-12-11)
+  const bw = yoko ? sw + 2.3 : sw + 2 * (GAPC + CH_TATE / 4 + 0.08), bh = sh + 1.1;
   const hw = bw / 2, top = bh / 2, bot = -bh / 2, FL = FLOOR;     // FL: the floor
   dims = { sw, sh, bw, bh };
   cab = new THREE.Group(); if (main) scene.add(cab);
@@ -444,12 +449,19 @@ function build(main, lod = 0) {
   scrMesh.position.z = 0.01; cab.add(scrMesh);
   cab.userData = { dims, scr: scrMesh, art, live: art.live ? scrTex : null, still: art.live ? null : scrTex };
   // instruction cards (portrait, 1:4) left and right of the tube
-  const GAPC = 0.24, chh = Math.min(bh - 0.6, ((bw - sw) / 2 - GAPC - 0.07) * 4), cw = chh / 4;   // a little air between the tube and the cards (こあ 2026-12-11)   // fits a laptop window under the header
+  const chh = yoko ? Math.min(bh - 0.6, ((bw - sw) / 2 - GAPC - 0.07) * 4) : CH_TATE, cw = chh / 4;   // yoko: fits a laptop window under the header
+  const cy = yoko ? 0 : CY_TATE;
+  // what app.js layout keeps in the window in front of the screen: the cards' outer edges (span) and, a tate game's, the
+  // top of the frame round the tube to the foot of the logo under it (above and below the screen's centre)
+  dims.span = sw + 2 * (GAPC + cw); dims.top = Math.max(sh / 2 + 0.13, cy + chh / 2); dims.bot = Math.min(-(sh / 2 + 0.21), cy - chh / 2);
   for (const s of ['L', 'R']) {
-    const tex = canvasTex(512, Math.round(512 * chh / cw), (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); if (art.card) art.card(g, w, h, s); }, { lod: LOD_SMALL });
+    // the cards are drawn on a 512-wide sheet; a tate game's, seen almost the window's height in front of the screen, at
+    // 1.5× that (the same drawing, scaled) so they stay sharp on a big monitor
+    const CK = yoko || small ? 1 : 1.5, cpw = 512, cph = Math.round(512 * chh / cw);
+    const tex = canvasTex(cpw * CK, cph * CK, (g, w, h) => { g.scale(w / cpw, h / cph); g.fillStyle = '#f4efe2'; g.fillRect(0, 0, cpw, cph); if (art.card) art.card(g, cpw, cph, s); }, { lod: LOD_SMALL });
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     const card = new THREE.Mesh(new THREE.PlaneGeometry(cw, chh), mat({ map: tex, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }));
-    card.position.set((s === 'L' ? -1 : 1) * (sw / 2 + GAPC + cw / 2), 0, 0.006); cab.add(card);
+    card.position.set((s === 'L' ? -1 : 1) * (sw / 2 + GAPC + cw / 2), cy, 0.006); cab.add(card);
   }
   // glass over the whole bezel: a faint diagonal sheen
   const glassTex = canvasTex(512, 256, (g, w, h) => {

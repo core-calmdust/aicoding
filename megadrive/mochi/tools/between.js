@@ -210,6 +210,9 @@ function soroban(x, y, v, k, beads) {
   if (k < 1) g.restore();
 }
 const CL_ROD = [19, 21, 24, 26, 28], CL_RODY = 13;   // each rod's beads: cells x .. x + 1, y 13..16 (the arcade's 120..151)
+// the debts' ink: the arcade's 'F' (brown) is in neither sprite palette (P2 took it as green, P3 as rust, so a box's cells
+// came out mixed, the pink soul orange); 'E' (the boxes' paper), the souls' colours and 'r' (the BONUS's dark red) are P2's
+const CL_INK = 'r';
 function clearPic(t, seal, o) {   // o: { st: the stage (1..5) for the previews (STAGE n, the name, the debts paid), nod: the King nodding, sor: the soroban's value (beads) }
   o = o || {};
   return pic(g => {
@@ -225,10 +228,10 @@ function clearPic(t, seal, o) {   // o: { st: the stage (1..5) for the previews 
     if (t > 70) {
       for (let i = 0; i < 5; i++) {
         const bx = CL.debX + i * 18, by = CL.debY; if (t <= 70 + i * 4) continue;
-        D.rect(bx, by, 14, 14, 'E'); D.frame(bx, by, 14, 14, 'F'); D.text(String(i + 1), bx + 7, by + 4, 'F', { a: 'c', sh: false });
+        D.rect(bx, by, 14, 14, 'E'); D.frame(bx, by, 14, 14, CL_INK); D.text(String(i + 1), bx + 7, by + 4, CL_INK, { a: 'c', sh: false });
         if (o.st && i < o.st - 1) clearBox(bx, by, i);
       }
-      if (t > 92) D.text('DEBTS', CL.debX, CL.debLY, 'F', { sh: false });
+      if (t > 92) D.text('DEBTS', CL.debX, CL.debLY, CL_INK, { sh: false });
     }
     if (seal != null) g.sealRound(CL.sealX, CL.sealY, CL.sealR, ['PAID'], seal);
     D.g.restore();
@@ -263,7 +266,7 @@ const CL_SPR = (() => {
   const bestPal = cv => { let best = 0, be = 1e18; for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const l = cv.get(x, y); if (l != null) e += near(l, PALS[p])[1]; } if (e < be) { be = e; best = p; } } return best; };
   const add = (name, cw, ch, draw) => { const cv = pic(draw), p = bestPal(cv); at[name] = { at: tiles.length, pal: PBASE + p };
     for (let x = 0; x < cw; x++) for (let y = 0; y < ch; y++) { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(x * 8 + c, y * 8 + r); v = (v << 4) | (l == null ? 0 : near(l, PALS[p])[0]); } w.push(v >>> 0); } tiles.push(w); } };
-  ['s', 'D', 'g'].forEach((c, j) => add('soul' + j, 2, 2, () => { K.disc(5, 5, 4, 'F'); K.disc(5, 5, 3, c); D.px(4, 3, '7'); D.px(4, 5, '1'); D.px(6, 5, '1'); }));
+  ['s', 'D', 'g'].forEach((c, j) => add('soul' + j, 2, 2, () => { K.disc(5, 5, 4, CL_INK); K.disc(5, 5, 3, c); D.px(4, 3, '7'); D.px(4, 5, '1'); D.px(6, 5, '1'); }));
   add('dot1', 1, 1, () => K.disc(2, 2, 1, '6')); add('dot2', 1, 1, () => K.disc(2, 2, 2, '5'));
   add('sparkm', 1, 1, () => D.rect(0, 0, 2, 2, 'm')); add('sparkl', 1, 1, () => D.rect(0, 0, 2, 2, 'l'));
   for (let i = 0; i < 5; i++) add('box' + i, 2, 2, () => clearBox(-1, -1, i));
@@ -288,9 +291,17 @@ const CL_STRW = [], CL_TAIL = [];
 for (let s = 0; s < 5; s++) { const tw = D.tw(A.STAGES[s].name);
   for (let d = 0; d <= 8; d++) { const k = K.out(d / 8), w = Math.round((tw + 6) * k), lx = CL.ledX, ly = CL.ledY; CL_STRW.push(w);
     if (lx - 3 + w <= 248) { CL_TAIL.push(0xFF); continue; }
-    const cv = pic(() => { D.rect(lx - 3, ly + 3, w, 2, 'q'); D.rect(lx - 2, ly + 5, Math.max(0, w - 4), 1, 'r'); if (k >= 1) D.px(lx + w - 3, ly + 2, 'q'); });
+    const cv = pic(() => { D.text(A.STAGES[s].name, lx, ly, '8', { sh: false }); D.rect(lx - 3, ly + 3, w, 2, 'q'); D.rect(lx - 2, ly + 5, Math.max(0, w - 4), 1, 'r'); if (k >= 1) D.px(lx + w - 3, ly + 2, 'q'); });
     const sub = pic(() => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = cv.get(248 + x, 104 + y); if (l != null) D.px(x, y, l); } });
     CL_TAIL.push(CL_SPR.add1(sub)); } }
+// the stage's name past the ledger's right edge (MOCHI WORKSHOP's P: 142 + 14 × 8 > 248; こあ2「数字のところも変」, it read
+// WORKSHOI): two sprites at x 248, the rows above the stroke's (CL_NTOP) and the stroke's row with no stroke yet (CL_NBOT);
+// the stroke's tails (CL_TAIL) carry the name's pixels under the stroke too
+const CL_NTOP = [], CL_NBOT = [];
+for (let s = 0; s < 5; s++) {
+  const nm = A.STAGES[s].name, cv = pic(() => D.text(nm, CL.ledX, CL.ledY, '8', { sh: false }));   // ('8': the ledger canvas's BT_PC_NAME)
+  const part = y0 => { let any = false; const sub = pic(() => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = cv.get(248 + x, y0 + y); if (l != null) { D.px(x, y, l); any = true; } } }); return any ? CL_SPR.add1(sub) : 0xFF; };
+  CL_NTOP.push(part(96)); CL_NBOT.push(part(104)); }
 save(clearPic(141, 1, { st: 3, sor: 3000 }), PREV + '/bt_clear.png'); save(clearPic(44, null, { st: 1 }), PREV + '/bt_clear44.png');
 YOFF = 0;
 
@@ -566,8 +577,8 @@ c += `const u32 BT_CL_SPR[${CL_SPR.tiles.length * 8}] = {${CL_SPR.tiles.flat().m
 for (const [n, v] of Object.entries(CL_SPR.at)) h += `#define BT_CLS_${n.toUpperCase()} ${v.at}\n#define BT_CLP_${n.toUpperCase()} ${v.pal}\n`;
 c += `const s16 BT_CL_SOUL[${CL_SOUL.length}] = {${CL_SOUL.join(',')}};\n`; h += 'extern const s16 BT_CL_SOUL[];\n';
 c += `const s8 BT_CL_SPK[${CL_SPK.length}] = {${CL_SPK.join(',')}};\n`; h += 'extern const s8 BT_CL_SPK[];\n';
-c += `const u8 BT_CL_HOP[512] = {${CL_HOP.join(',')}};\nconst u8 BT_CL_STRW[45] = {${CL_STRW.join(',')}};\nconst u8 BT_CL_TAIL[45] = {${CL_TAIL.join(',')}};\nconst u8 BT_CL_RODT[5] = {${CL_RODT.join(',')}};\n`;
-h += 'extern const u8 BT_CL_HOP[512];\nextern const u8 BT_CL_STRW[45];\nextern const u8 BT_CL_TAIL[45];\nextern const u8 BT_CL_RODT[5];\n';
+c += `const u8 BT_CL_HOP[512] = {${CL_HOP.join(',')}};\nconst u8 BT_CL_STRW[45] = {${CL_STRW.join(',')}};\nconst u8 BT_CL_TAIL[45] = {${CL_TAIL.join(',')}};\nconst u8 BT_CL_NTOP[5] = {${CL_NTOP.join(',')}};\nconst u8 BT_TXMAP[16] = {${SL[0].map(l => l == null ? 0 : near(l, SL[1])[0]).join(',')}};   /* a P2 colour index -> the nearest in P3 (draw.c cl_cell: STAGE n's pixels in a cell of CLEAR!'s letters) */\nconst u8 BT_CL_NBOT[5] = {${CL_NBOT.join(',')}};\nconst u8 BT_CL_RODT[5] = {${CL_RODT.join(',')}};\n`;
+h += 'extern const u8 BT_CL_HOP[512];\nextern const u8 BT_CL_STRW[45];\nextern const u8 BT_CL_TAIL[45];\nextern const u8 BT_CL_NTOP[5];\nextern const u8 BT_TXMAP[16];\nextern const u8 BT_CL_NBOT[5];\nextern const u8 BT_CL_RODT[5];\n';
 h += `#define BT_SEAL_N ${SEAL_N}\n`;
 // CONTINUE's smoke (draw.c): for each tenth of a pixel up the column (0..699), its rise in pixels and the reach of its sway (eighths of a pixel)
 c += `const u8 BT_SMOKE[1400] = {${range(0, 699).map(ph => [Math.floor(ph / 10), Math.round((20 + Math.floor(ph / 9)) * 0.8)].join(',')).join(',')}};\n`; h += 'extern const u8 BT_SMOKE[1400];\n';
