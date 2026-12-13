@@ -62,7 +62,7 @@ const C = {
       }
       if (best <= ow) cl[y * W + x] = 2; else if (best <= pad) cl[y * W + x] = 3;
     }
-    cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    cv = BB.cv(W, H);
     const g = cv.getContext('2d'), img = g.createImageData(W, H), d = img.data;
     const put = (i, c) => { const v = RGB[c]; if (!v) return; d[i * 4] = v[0]; d[i * 4 + 1] = v[1]; d[i * 4 + 2] = v[2]; d[i * 4 + 3] = 255; };
     if (sd) for (let y = H - 1; y >= sd; y--) for (let x = W - 1; x >= sd; x--) { if (cl[(y - sd) * W + x - sd]) put(y * W + x, o.sh); }
@@ -106,7 +106,7 @@ const C = {
   // pattern (one fill per call, not one per pixel: the screens between stages hold a dim for seconds — bitbox-spec §3)
   pat(c, lv, ph) {
     const key = c + lv + '|' + (ph & 3); let p = PATS.get(key); if (p) return p;
-    const cv = document.createElement('canvas'); cv.width = cv.height = 4; const x = cv.getContext('2d'); x.fillStyle = PAL[c] || c;
+    const cv = BB.cv(4, 4); const x = cv.getContext('2d'); x.fillStyle = PAL[c] || c;
     for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) if (BAYER[yy * 4 + ((xx + ph) & 3)] < lv) x.fillRect(xx, yy, 1, 1);
     p = D.g.createPattern(cv, 'repeat'); PATS.set(key, p); return p;
   },
@@ -156,7 +156,7 @@ const C = {
   zspr(name, x, y, s, o) {
     o = o || {}; s = s || 1; const m = s > 3 ? 8 : 4, key = name + '|' + (o.flip ? 1 : 0) + '|' + (o.tint || '') + '|' + m;
     const b = BB.sprCanvas(name, o.flip, o.tint); let e = ZC.get(key);   // (rebuilt when the sprite table changed: another game's sprite of that name)
-    if (!e || e.b !== b) { const c = document.createElement('canvas'); c.width = b.width * m; c.height = b.height * m; const x2 = c.getContext('2d'); x2.imageSmoothingEnabled = false; x2.drawImage(b, 0, 0, c.width, c.height); if (ZC.size > 300) ZC.clear(); ZC.set(key, e = { b, c }); }
+    if (!e || e.b !== b) { const c = BB.cv(b.width * m, b.height * m); const x2 = c.getContext('2d'); x2.imageSmoothingEnabled = false; x2.drawImage(b, 0, 0, c.width, c.height); if (ZC.size > 300) ZC.clear(); ZC.set(key, e = { b, c }); }
     const c = e.c;
     const g = D.g, w = c.width / m * s, h = c.height / m * s, ax = (o.ax || 0) * w, ay = (o.ay || 0) * h, sm = g.imageSmoothingEnabled, ga = g.globalAlpha;
     g.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
@@ -172,7 +172,7 @@ const C = {
     o = o || {}; if (t < 0 || (life && t >= life)) return; const s = o.s || 1, sh = o.sh == null ? '0' : o.sh, str2 = String(str).toUpperCase();
     const key = str2 + '|' + c + '|' + sh; let cv = TC.get(key); const M = 4;
     if (!cv) {
-      const w = D.tw(str2, 1) + 1; cv = document.createElement('canvas'); cv.width = w * M; cv.height = 8 * M; const prev = D.use(cv.getContext('2d'));
+      const w = D.tw(str2, 1) + 1; cv = BB.cv(w * M, 8 * M); const prev = D.use(cv.getContext('2d'));
       if (sh !== false) D._t(str2, M, M, sh, M); D._t(str2, 0, 0, c, M); D.use(prev); if (TC.size > 200) TC.clear(); TC.set(key, cv);
     }
     const k = C.clamp(t / 10, 0, 1), sc = s * (k < 1 ? C.back(k) : 1) * (o.squash && k >= 1 ? 1 + 0.06 * Math.sin(t / 7) : 1);

@@ -571,6 +571,21 @@ Object.assign(G, {
   /* ---- shared ---- */
   tick() { const S = this.S; for (const q of (S.bossQ || [])) q.t--; const due = (S.bossQ || []).filter(q => q.t <= 0); S.bossQ = (S.bossQ || []).filter(q => q.t > 0); for (const q of due) q.fn(); },
   bc(B) { return c => B.flash ? (c === '0' || c === '1' ? c : '7') : c; },
+  // the STORMCROWN as the ending shows her going down: every part shot away, drawn once into a canvas 490×100 with her own
+  // origin at (124, 66) (the ending's 'fall' scene tilts and sinks it)
+  crownWreck() {
+    if (this._cw) return this._cw;
+    const S = this.S, keep = S.boss;
+    S.boss = { k: 'crown', boss: 1, sx: 0, sy: 0, t: 0, st: 'fight', parts: PARTS.crown.map(([id, r, hp, need, core]) => ({ id, r, hp: 0, max: 1, need, core: !!core, x: 0, y: 0, dead: 1, flash: 0 })), body: [], flash: 0, hp: 0, max: 1, x: 0, y: 0 };
+    const cv = BB.cv(490, 100), prev = D.use(cv.getContext('2d'));
+    try { this.d_crown(S.boss, 124, 66, 0); } finally { D.use(prev); S.boss = keep; }
+    // burnt and in shadow: each colour a step or two darker, toward the soot (the fire is what lights her now)
+    { const g = cv.getContext('2d'), im = g.getImageData(0, 0, 490, 100), d = im.data, R = BB.RGB, key = {}, DARK = { '7': '8', '6': '9', '5': '3', '4': '2', '3': '2', '2': '1', '8': '9', '9': '2', 'l': 'n', 'm': 'o', 'n': 'o', 'p': 'q', 'q': 'r', 'x': 'z', 'y': 'A' };
+      for (const k in R) key[R[k].join()] = k;
+      for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const k = key[d[i] + ',' + d[i + 1] + ',' + d[i + 2]], to = k && DARK[k]; if (to) { const c = R[to]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; } }
+      g.putImageData(im, 0, 0); }
+    return (this._cw = cv);
+  },
   pc(p, c) { return p.flash ? '7' : c; },
   drawBoss() { const S = this.S, B = S.boss; if (B.st === 'die' && (B.t >> 2) & 1 && B.t > 120) return; this['d_' + B.k](B, B.sx, B.sy, S.frame); },
 });

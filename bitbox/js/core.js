@@ -68,6 +68,11 @@ const FONT = G7;
 // A sprite is rows of palette characters, '.' transparent. Canvases are cached per (sprite, flip, tint).
 // The hall holds several games in one page (switched without reloading, app.js): each game's sprites are kept under its
 // id (BB.loading names the game whose scripts are running) and put back with BB.useSprites(id) when it is played or drawn
+// an offscreen canvas kept in memory (a CPU canvas, like the game's own low screen, app.js SCR2D). A plain canvas lives on
+// the GPU in a desktop browser, and drawing it into the CPU screen reads its pixels back — every frame for one redrawn
+// every frame (IRON ZEPPELIN's aurora, the ship, the rain), a stall that made a stage stutter (2026-12-13). Every little
+// canvas a game stamps into its screen comes from here.
+function cv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }); return c; }
 const SPR = {}, SCACHE = new Map(), SPRSETS = {};
 function defSprites(map) {
   const set = BB.loading ? (SPRSETS[BB.loading] = SPRSETS[BB.loading] || {}) : null;
@@ -80,7 +85,7 @@ function sprCanvas(name, flip, tint) {
   const key = name + '|' + (flip ? 1 : 0) + '|' + (tint || '');
   let c = SCACHE.get(key); if (c) return c;
   const s = SPR[name]; if (!s) throw new Error('no sprite ' + name);
-  c = document.createElement('canvas'); c.width = s.w; c.height = s.h;
+  c = cv(s.w, s.h);
   const g = c.getContext('2d'), im = g.createImageData(s.w, s.h);
   for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
     let ch = s.rows[y][flip ? s.w - 1 - x : x]; if (ch === '.' || ch == null) continue;
@@ -98,7 +103,7 @@ function glyph(ch, f, col, s) {
   let b = a.get(col); if (!b) a.set(col, b = []);
   let c = b[s]; if (c) return c;
   const n = f.length / 7;   // 7 rows, or 10 for a letter with a mark (rows -2 … 7): drawn 2·s higher
-  c = b[s] = document.createElement('canvas'); c.width = 7 * s; c.height = n * s; const gg = c.getContext('2d'); gg.fillStyle = col;
+  c = b[s] = cv(7 * s, n * s); const gg = c.getContext('2d'); gg.fillStyle = col;
   for (let r = 0; r < n; r++) for (let q = 0; q < 7; q++) if (f[r * 7 + q] === '#') gg.fillRect(q * s, r * s, s, s);
   return c;
 }
@@ -192,5 +197,5 @@ const STORE = 'bitbox-v2';
 function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
 function save(o) { try { localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
 
-window.BB = { PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, GAMES: [], add(g) { this.GAMES.push(g); } };
+window.BB = { cv, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, GAMES: [], add(g) { this.GAMES.push(g); } };
 })();
