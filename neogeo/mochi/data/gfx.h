@@ -2486,10 +2486,10 @@ extern const u16 TUT_BOX[2][10][2];
 extern const s16 TUT_RECT[2][10][4];
 #define PIC_TITLE_EN 7
 #define PIC_TITLE_JA 8
-#define BT_TP_F 132
-#define BT_TP_f 133
-#define BT_TP_MF 134
-#define BT_TP_71 135
+#define BT_TP_F 133
+#define BT_TP_f 134
+#define BT_TP_MF 135
+#define BT_TP_71 136
 extern const s16 BT_SIN[1024];
 extern const u16 BT_CL_PD[100];
 extern const u8 BT_CL_HW[45];
