@@ -335,6 +335,7 @@ canvas.taps{height:24px;margin-top:6px}
 .fr{display:grid;grid-template-columns:170px 1fr;align-items:center;gap:10px;font-size:15px;color:var(--mu)}
 .fr input,.fr select{width:100%;max-width:none}
 .form .note{font-style:normal;font-size:14px;color:var(--ac);margin-left:180px}
+.vbar{height:6px;border-radius:3px;background:var(--p3);overflow:hidden;margin:10px 0 0}.vbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac2),var(--ac));transition:width .2s}
 .romrow{display:flex;align-items:center;gap:8px;margin:8px 0 0;min-height:1.4em}.romst{font-size:14px;color:var(--ac);flex:1}.romst.bad{color:var(--warn)}
 .songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px;max-height:220px;overflow-y:auto;border-top:1px solid var(--line);padding-top:6px}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}

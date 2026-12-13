@@ -1,0 +1,329 @@
+/* CHIP STUDIO — video export: the song as a music video. A scrolling piano roll of every melodic part, the drum parts
+   as lanes under it, and an oscilloscope per channel drawn from that channel's own sound (each channel rendered alone),
+   over the song's audio rendered by the same renderer as the WAV export.
+   Encoded in the browser (WebCodecs) frame by frame, faster than real time, into MP4 (H.264 + AAC, or Opus where the
+   browser has no AAC encoder) or WebM (VP9 + Opus) by js/io/mux.js. A browser without WebCodecs records the canvas
+   while the song plays (MediaRecorder), which takes the song's length. */
+(function (G) {
+'use strict';
+const CS = G.CS || (G.CS = {});
+const SR = 48000, SR_S = 16000, WIN = 0.026;   // the mix's rate; the scopes' rate and window (seconds)
+const DRUM = { noise: 1, dpcm: 1 };
+const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const hex = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const mixc = (c, w, k) => { const a = parseInt(c.slice(1), 16), b = parseInt(w.slice(1), 16), f = (x, y) => Math.round(x + (y - x) * k); return '#' + ((1 << 24) | (f(a >> 16, b >> 16) << 16) | (f((a >> 8) & 255, (b >> 8) & 255) << 8) | f(a & 255, b & 255)).toString(16).slice(1); };
+function rr(g, x, y, w, h, r) { if (w <= 0 || h <= 0) return; r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// a palette for the channels in order, so neighbouring parts never share a colour
+const PAL = ['#ff6b8b', '#ffb347', '#5aa9ff', '#7be07b', '#ffe066', '#9d8cff', '#4fd1c5', '#e07bff', '#ffa94d', '#66e0ff', '#c2e66b', '#ff8fa3'];
+
+/* ---------- the sound: the mix and every channel alone ---------- */
+// a renderer through a song in slices, giving the page time to breathe (progress, cancel)
+async function renderAsync(proj, C, secs, sr, stage, mute, onp, stop) {
+  const r = new CS.Renderer(sr, 1024); r.setProject(proj); r.setStage(stage); if (mute) r.setMute(mute);
+  r.seq.load(C); r.seq.start(0);
+  const N = Math.round(secs * sr), out = new Float32Array(N); let t0 = performance.now();
+  for (let i = 0; i < N; i += 1024) {
+    r.render(out, Math.min(1024, N - i), i);
+    if (performance.now() - t0 > 40) { onp(i / N); await sleep(0); if (stop()) throw new Error('cancel'); t0 = performance.now(); }
+  }
+  return out;
+}
+async function sound(proj, song, stage, onp, stop) {
+  const C = CS.compile(proj, song), frames = CS.wav.span(C), secs = frames / CS.FPS, S = song;
+  const chans = CS.channels(proj).filter(c => (S.tracks[c.id] && (S.tracks[c.id].notes.length || S.tracks[c.id].echo)));
+  const steps = 1 + chans.length * 0.4;   // a channel alone at the scopes' rate costs about 0.4 of the mix
+  const mix = await renderAsync(proj, C, secs, SR, stage, null, p => onp(p / steps), stop);
+  const g = CS.wav.finish(mix, SR, C); if (g !== 1) for (let i = 0; i < mix.length; i++) mix[i] *= g;
+  const all = CS.channels(proj).map(c => c.id), solo = {};
+  for (let k = 0; k < chans.length; k++) {
+    const id = chans[k].id, out = await renderAsync(proj, C, secs, SR_S, stage, new Set(all.filter(x => x !== id)), p => onp((1 + (k + p) * 0.4) / steps), stop);
+    let pk = 0; for (let i = 0; i < out.length; i++) { const a = Math.abs(out[i]); if (a > pk) pk = a; }
+    const q = new Int16Array(out.length), sc = pk > 1e-4 ? 32000 / pk : 0; for (let i = 0; i < out.length; i++) q[i] = out[i] * sc;
+    solo[id] = { pcm: q, live: pk > 1e-4 };
+  }
+  return { C, frames, secs, mix, chans, solo };
+}
+
+/* ---------- the picture ---------- */
+class Scene {
+  constructor(proj, song, snd, W, H, opt) {
+    this.P = proj; this.S = song; this.snd = snd; this.W = W; this.H = H; this.k = H / 1080; this.opt = opt;
+    this.tm = CS.TM(song); this.C = snd.C;
+    const ids = snd.chans.map(c => c.id);
+    this.col = {}; ids.forEach((id, i) => { this.col[id] = PAL[i % PAL.length]; });
+    // the parts drawn on the roll (melodic, not an echo) and as drum lanes
+    const tr = id => song.tracks[id];
+    this.mel = snd.chans.filter(c => !DRUM[c.kind] && tr(c.id).notes.length && !tr(c.id).echo).map(c => this.prep(c));
+    this.drum = snd.chans.filter(c => DRUM[c.kind] && tr(c.id).notes.length && !tr(c.id).echo).map(c => this.prep(c));
+    let lo = 127, hi = 0; for (const m of this.mel) for (const n of m.notes) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
+    if (lo > hi) { lo = 48; hi = 72; }
+    const span = Math.max(24, hi - lo + 5); this.lo = Math.floor((lo + hi) / 2 - span / 2); this.hi = this.lo + span;
+    // how much of the song the roll shows: two bars, kept between 3 and 7 seconds
+    const barF = this.tm.at(song.bar) - this.tm.at(0);
+    this.view = Math.max(3 * CS.FPS, Math.min(7 * CS.FPS, barF * 2));
+    this.chips = ['2A03'].concat(['VRC6', 'VRC7', 'FDS', 'MMC5', 'N163', '5B'].filter(k => proj.chips && proj.chips[k] && snd.chans.some(c => c.chip === k)));
+    this.layout();
+  }
+  prep(c) { const notes = this.S.tracks[c.id].notes.slice().sort((a, b) => a.t - b.t); let md = 0; for (const n of notes) md = Math.max(md, n.d); return { c, notes, md, col: this.col[c.id] }; }
+  layout() {
+    const k = this.k, W = this.W, H = this.H, n = this.snd.chans.length;
+    this.hdr = 118 * k;
+    this.rows = n > 8 ? 2 : 1; this.cols = Math.max(1, Math.ceil(n / this.rows));
+    this.scH = (this.rows === 1 ? 210 : 330) * k;
+    this.rx = 40 * k; this.rw = W - 80 * k; this.ry = this.hdr + 26 * k;
+    this.dl = this.drum.length ? 30 * k : 0;            // a drum lane's height
+    this.rh = H - this.scH - 34 * k - this.ry - this.dl * this.drum.length - (this.drum.length ? 8 * k : 0);
+    this.kw = 58 * k; this.px = this.rx + this.kw + (this.rw - this.kw) * 0.3;   // where "now" is
+  }
+  // the song's frame at a video time: once through, then round the loop
+  at(sec) { const f = sec * CS.FPS, C = this.C; if (f < C.len || C.loop < 0) return f; return C.loop + (f - C.len) % Math.max(1, C.len - C.loop); }
+  fmtT(s) { s = Math.max(0, s); const m = Math.floor(s / 60), x = Math.floor(s % 60); return m + ':' + String(x).padStart(2, '0'); }
+  fmtPos(t) { const tm = this.tm, st = tm.step(t) + 1e-9, i = Math.floor(st), b = Math.floor(i / this.S.bar), q = i - b * this.S.bar; return (b + 1) + '.' + (Math.floor(q / 4) + 1); }
+  draw(g, sec) {
+    const k = this.k, W = this.W, H = this.H, f = this.at(sec), UI = this.opt.ui, MO = this.opt.mono;
+    // the background: the studio's dark blue-black with a soft light from the top
+    g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#121a26'); bg.addColorStop(0.45, '#0b0f15'); bg.addColorStop(1, '#090c11'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    this.header(g, sec, f, UI, MO);
+    this.roll(g, f, UI, MO);
+    this.scopes(g, sec, f, UI, MO);
+    // the end: a short fade to black
+    const left = this.snd.secs - sec; if (left < 0.6) { g.fillStyle = `rgba(0,0,0,${Math.min(1, (0.6 - left) / 0.6)})`; g.fillRect(0, 0, W, H); }
+    if (sec < 0.35) { g.fillStyle = `rgba(0,0,0,${1 - sec / 0.35})`; g.fillRect(0, 0, W, H); }
+  }
+  header(g, sec, f, UI, MO) {
+    const k = this.k, W = this.W, P = this.P;
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = '#e6ebf2'; g.font = `700 ${46 * k}px ${UI}`; g.fillText(this.S.name || '', 48 * k, 66 * k, W * 0.55);
+    const sub = [P.title && P.title !== 'Untitled' ? P.title : '', P.author || ''].filter(Boolean).join('  ·  ');
+    if (sub) { g.fillStyle = '#8b97a8'; g.font = `500 ${23 * k}px ${UI}`; g.fillText(sub, 50 * k, 100 * k, W * 0.55); }
+    // the time and the bar, right
+    g.textAlign = 'right'; g.font = `700 ${40 * k}px ${MO}`; g.fillStyle = '#e6ebf2';
+    const tt = this.fmtT(sec), tot = ' / ' + this.fmtT(this.snd.secs);
+    g.fillText(tt, W - 48 * k - g.measureText(tot).width * 0.6, 64 * k);
+    g.font = `500 ${24 * k}px ${MO}`; g.fillStyle = '#8b97a8'; g.fillText(tot, W - 48 * k, 64 * k);
+    // the chips in use, as pills
+    let x = W - 48 * k; g.font = `700 ${17 * k}px ${MO}`;
+    for (let i = this.chips.length - 1; i >= 0; i--) {
+      const c = this.chips[i], col = this.opt.chipColor(c), tw = g.measureText(c).width + 22 * k; x -= tw;
+      rr(g, x, 80 * k, tw, 28 * k, 7 * k); g.fillStyle = hex(col, 0.14); g.fill(); g.strokeStyle = hex(col, 0.6); g.lineWidth = 1.2 * k; g.stroke();
+      g.fillStyle = col; g.textAlign = 'center'; g.fillText(c, x + tw / 2, 100 * k); x -= 8 * k;
+    }
+    g.textAlign = 'right'; g.fillStyle = '#5ee0c0'; g.font = `700 ${20 * k}px ${MO}`; g.fillText('BAR ' + this.fmtPos(Math.floor(f)), x - 14 * k, 101 * k);
+    // the song's progress along the top of the roll
+    const y = this.hdr + 6 * k, x0 = 48 * k, x1 = W - 48 * k, C = this.C, p = Math.min(1, sec / this.snd.secs);
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x0, y, x1 - x0, 4 * k);
+    const pg = g.createLinearGradient(x0, 0, x1, 0); pg.addColorStop(0, '#3fb79b'); pg.addColorStop(1, '#5ee0c0'); g.fillStyle = pg; g.fillRect(x0, y, (x1 - x0) * p, 4 * k);
+    if (C.loop >= 0) { const lx = x0 + (x1 - x0) * (C.loop / this.snd.frames), ex = x0 + (x1 - x0) * (C.len / this.snd.frames); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(lx - k, y - 4 * k, 2 * k, 12 * k); g.fillRect(ex - k, y - 4 * k, 2 * k, 12 * k); }
+  }
+  roll(g, f, UI, MO) {
+    const k = this.k, X0 = this.rx, Y0 = this.ry, RW = this.rw, RH = this.rh, KW = this.kw, lo = this.lo, hi = this.hi;
+    const ppf = (RW - KW) / this.view, xf = t => this.px + (t - f) * ppf, rowH = RH / (hi - lo), yp = p => Y0 + (hi - p - 1) * rowH;
+    const f0 = f - (this.px - X0 - KW) / ppf, f1 = f + (X0 + RW - this.px) / ppf;
+    const totalH = RH + (this.drum.length ? 8 * k + this.dl * this.drum.length : 0);
+    g.save(); rr(g, X0, Y0, RW, totalH, 12 * k); g.fillStyle = '#0d121a'; g.fill(); g.clip();
+    // rows: the black keys a shade darker, a line under every C
+    for (let p = lo; p < hi; p++) { const y = yp(p); if ([1, 3, 6, 8, 10].includes(p % 12)) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(X0 + KW, y, RW - KW, rowH); } if (p % 12 === 0) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(X0 + KW, y + rowH - k, RW - KW, k); } }
+    // beats and bars
+    const tm = this.tm, s0 = Math.floor(tm.step(Math.max(0, f0)) / 4) * 4;
+    g.font = `600 ${15 * k}px ${MO}`; g.textAlign = 'left'; g.textBaseline = 'top';
+    for (let st = s0; ; st += 4) {
+      const t = tm.at(st); if (t > f1) break; if (t < f0) continue; const x = Math.round(xf(t)), bar = st % this.S.bar === 0;
+      g.fillStyle = bar ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.045)'; g.fillRect(x, Y0, Math.max(1, k * (bar ? 1.4 : 1)), totalH);
+      if (bar) { g.fillStyle = 'rgba(255,255,255,.3)'; g.fillText(String(st / this.S.bar + 1), x + 6 * k, Y0 + 6 * k); }
+    }
+    // the notes: those sounding lit, the rest a little dim (past more than future)
+    const lit = new Map();
+    const drawNotes = (m, y, h, pitchY) => {
+      const N = m.notes; let a = 0, b = N.length; const from = f0 - m.md; while (a < b) { const c = (a + b) >> 1; if (N[c].t < from) a = c + 1; else b = c; }
+      for (let i = a; i < N.length; i++) {
+        const n = N[i]; if (n.t > f1) break; if (n.t + n.d < f0) continue;
+        const x0 = xf(n.t), x1 = xf(n.t + n.d), yy = pitchY ? yp(n.p) : y, hh = pitchY ? rowH : h, on = n.t <= f && f < n.t + n.d, vel = 0.5 + 0.5 * (n.v == null ? 100 : n.v) / 127;
+        const pad = Math.min(2 * k, hh * 0.12), wv = Math.max(2 * k, x1 - x0 - 1.5 * k);
+        if (on) {
+          lit.set(pitchY ? n.p : -1, m.col); if (pitchY) lit.set('n' + n.p, m.col);
+          g.fillStyle = hex(m.col, 0.22); rr(g, x0 - 3 * k, yy + pad - 3 * k, wv + 6 * k, hh - 2 * pad + 6 * k, 6 * k); g.fill();
+          g.fillStyle = mixc(m.col, '#ffffff', 0.35); rr(g, x0, yy + pad, wv, hh - 2 * pad, 4 * k); g.fill();
+          g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.4 * k; g.stroke();
+        } else {
+          g.fillStyle = hex(m.col, (n.t + n.d <= f ? 0.38 : 0.82) * vel); rr(g, x0, yy + pad, wv, hh - 2 * pad, 4 * k); g.fill();
+          if (n.t > f) { g.fillStyle = hex('#ffffff', 0.14); g.fillRect(x0 + 2 * k, yy + pad + k, Math.max(0, wv - 4 * k), Math.max(k, (hh - 2 * pad) * 0.22)); }
+        }
+      }
+    };
+    g.save(); g.beginPath(); g.rect(X0 + KW, Y0, RW - KW, totalH); g.clip();
+    for (const m of this.mel) drawNotes(m, 0, 0, true);
+    // the drum lanes under the roll
+    this.drum.forEach((m, i) => {
+      const y = Y0 + RH + 8 * k + i * this.dl; g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(X0 + KW, y, RW - KW, this.dl - 2 * k);
+      drawNotes(m, y + 3 * k, this.dl - 8 * k, false);
+    });
+    g.restore();
+    this.drum.forEach((m, i) => {
+      const y = Y0 + RH + 8 * k + i * this.dl;
+      g.fillStyle = '#0d121a'; g.fillRect(X0, y, KW - k, this.dl - 2 * k);
+      g.fillStyle = m.col; g.font = `700 ${14 * k}px ${MO}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.c.short, X0 + KW / 2, y + this.dl / 2 - k);
+    });
+    // the keyboard on the left, keys lit in the colour of the part playing them
+    for (let p = lo; p < hi; p++) {
+      const y = yp(p), blk = [1, 3, 6, 8, 10].includes(p % 12), c = lit.get('n' + p);
+      g.fillStyle = c ? mixc(c, '#ffffff', 0.25) : blk ? '#1b2330' : '#d8dee8'; g.fillRect(X0, y + 0.5 * k, KW - (blk ? 16 * k : 2 * k), rowH - k);
+      if (p % 12 === 0 && rowH > 9 * k) { g.fillStyle = c ? '#0b0f15' : '#56606e'; g.font = `600 ${Math.min(13 * k, rowH * 0.8)}px ${MO}`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText('C' + (p / 12 - 1), X0 + KW - 6 * k, y + rowH / 2); }
+    }
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(X0 + KW - k, Y0, k, totalH);
+    // now
+    const px = Math.round(this.px);
+    g.fillStyle = 'rgba(94,224,192,.16)'; g.fillRect(px - 4 * k, Y0, 8 * k, totalH);
+    g.fillStyle = '#5ee0c0'; g.fillRect(px - k, Y0, 2 * k, totalH);
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = k; rr(g, X0 + 0.5, Y0 + 0.5, RW - 1, totalH - 1, 12 * k); g.stroke();
+  }
+  // the instrument and note a channel is playing now (for its scope's label)
+  playing(id, f) { const tr = this.S.tracks[id]; if (!tr) return null; let best = null; for (const n of tr.notes) { if (n.t > f) break; if (f < n.t + n.d) best = n; } return best; }
+  scopes(g, sec, f, UI, MO) {
+    const k = this.k, W = this.W, H = this.H, ch = this.snd.chans, cols = this.cols, rows = this.rows, gap = 14 * k;
+    const x0 = 40 * k, y0 = H - this.scH - 22 * k, tw = (W - 80 * k - gap * (cols - 1)) / cols, th = (this.scH - gap * (rows - 1)) / rows;
+    ch.forEach((c, i) => {
+      const r = Math.floor(i / cols), q = i % cols, x = x0 + q * (tw + gap), y = y0 + r * (th + gap), col = this.col[c.id], S = this.snd.solo[c.id];
+      // the trace: a rising-edge trigger near the window's start keeps a steady tone still
+      // the window follows the note: about five of its periods, so a high note and a bass both read as waves
+      const nt = this.playing(c.id, f), hz = nt && !DRUM[c.kind] ? 440 * Math.pow(2, (nt.p - 69) / 12) : 0;
+      const win = hz ? Math.max(0.008, Math.min(0.045, 5 / hz)) : WIN, per = hz ? Math.round(SR_S / hz) : 0;
+      const pcm = S.pcm, n = Math.round(win * SR_S), c0 = Math.round(sec * SR_S) - (n >> 1);
+      let lv = 0; const a0 = Math.max(1, c0 - n), a1 = Math.min(pcm.length - n - 1, c0 + n);
+      let mn = 32767, mx = -32768; for (let j = Math.max(0, c0 - n); j < Math.min(pcm.length, c0 + 2 * n); j++) { const v = pcm[j]; if (v < mn) mn = v; if (v > mx) mx = v; }
+      const mid = (mn + mx) / 2; lv = Math.max(0, (mx - mn) / 64000);
+      let st = Math.max(0, Math.min(pcm.length - n - 1, c0)), best = -1, bs = 0;
+      const reach = per ? Math.max(4, per) : n >> 1;
+      if (!DRUM[c.kind] && lv > 0.02) for (let j = Math.max(a0, c0 - reach); j < Math.min(a1, c0 + reach); j++) {
+        if (pcm[j - 1] < mid && pcm[j] >= mid) { const sl = pcm[j] - pcm[j - 1], d = Math.abs(j - c0); if (sl > bs * 1.15 || (sl >= bs * 0.85 && best >= 0 && d < Math.abs(best - c0))) { if (sl > bs) bs = sl; best = j; } }
+      }
+      if (best >= 0) st = best;
+      const live = lv > 0.02;
+      rr(g, x, y, tw, th, 10 * k); g.fillStyle = live ? hex(col, 0.06) : 'rgba(255,255,255,.025)'; g.fill();
+      g.strokeStyle = live ? hex(col, 0.45) : 'rgba(255,255,255,.08)'; g.lineWidth = 1.2 * k; g.stroke();
+      // the centre line, the trace with a soft glow under it
+      const cy = y + th * 0.56, amp = th * 0.36;
+      g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x + 10 * k, Math.round(cy), tw - 20 * k, k);
+      g.save(); rr(g, x, y, tw, th, 10 * k); g.clip();
+      g.beginPath(); const steps = Math.max(32, Math.round(tw / (1.5 * k)));
+      for (let s2 = 0; s2 <= steps; s2++) { const j = st + Math.round(s2 / steps * n), v = j >= 0 && j < pcm.length ? pcm[j] / 32768 : 0, xx = x + 8 * k + s2 / steps * (tw - 16 * k), yy = cy - v * amp; if (s2) g.lineTo(xx, yy); else g.moveTo(xx, yy); }
+      g.lineJoin = 'round'; g.strokeStyle = hex(col, live ? 0.22 : 0.08); g.lineWidth = 7 * k; g.stroke();
+      g.strokeStyle = live ? mixc(col, '#ffffff', 0.2) : hex(col, 0.35); g.lineWidth = 2.2 * k; g.stroke();
+      g.restore();
+      // the label: the channel, and what it plays now
+      g.textBaseline = 'top'; g.textAlign = 'left'; g.font = `700 ${17 * k}px ${MO}`; g.fillStyle = col; g.fillText(c.short, x + 12 * k, y + 10 * k);
+      const cw = g.measureText(c.short).width;
+      g.fillStyle = this.opt.chipColor(c.chip); g.fillRect(x + 12 * k, y + 31 * k, cw, 2 * k);
+      if (nt && live) {
+        const I = this.P.insts[nt.i], nm = DRUM[c.kind] ? (c.kind === 'dpcm' ? ((this.P.samples || [])[nt.p] || {}).name || '' : '') : NOTE[nt.p % 12] + (Math.floor(nt.p / 12) - 1);
+        g.font = `600 ${14 * k}px ${MO}`; g.fillStyle = '#e6ebf2'; g.textAlign = 'right'; g.fillText(nm, x + tw - 12 * k, y + 11 * k);
+        const iw = g.measureText(nm).width;
+        if (I && c.kind !== 'dpcm') { g.font = `500 ${14 * k}px ${UI}`; g.fillStyle = '#8b97a8'; g.fillText(I.name, x + tw - 18 * k - iw, y + 11 * k, Math.max(0, tw - cw - iw - 44 * k)); }
+      }
+    });
+  }
+}
+
+/* ---------- encoding ---------- */
+const VCODEC = { mp4: [['avc1.640033', 'avc1.64002A', 'avc1.640028', 'avc1.4D402A', 'avc1.42E02A'], 'H.264'], webm: [['vp09.00.41.08', 'vp09.00.40.08', 'vp8'], 'VP9'] };
+async function pickVideo(fmt, W, H, fps, br) {
+  if (!G.VideoEncoder) return null;
+  for (const codec of VCODEC[fmt][0]) {
+    const cfg = { codec, width: W, height: H, bitrate: br, framerate: fps, latencyMode: 'quality' }; if (fmt === 'mp4') cfg.avc = { format: 'avc' };
+    try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg; } catch (e) { /* the next */ }
+  }
+  return null;
+}
+async function pickAudio(fmt) {
+  if (!G.AudioEncoder) return null;
+  for (const codec of fmt === 'mp4' ? ['mp4a.40.2', 'opus'] : ['opus']) {
+    const cfg = { codec, sampleRate: SR, numberOfChannels: 2, bitrate: 192000 };
+    try { if ((await AudioEncoder.isConfigSupported(cfg)).supported) return cfg; } catch (e) { /* the next */ }
+  }
+  return null;
+}
+// what this browser can make: { mp4: bool, webm: bool, mp4Audio: 'aac' | 'opus', realtime: mime | null }
+async function support() {
+  const o = { mp4: false, webm: false, mp4Audio: null, realtime: null };
+  for (const f of ['mp4', 'webm']) { const v = await pickVideo(f, 1280, 720, 30, 4e6), a = await pickAudio(f); o[f] = !!(v && a); if (f === 'mp4' && a) o.mp4Audio = a.codec === 'opus' ? 'opus' : 'aac'; }
+  if (G.MediaRecorder && G.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream) for (const m of ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']) if (MediaRecorder.isTypeSupported(m)) { o.realtime = m; break; }
+  return o;
+}
+
+/* proj, song → { parts, mime, ext }. opts: { fmt 'mp4' | 'webm', h 720 | 1080, fps 30 | 60, stage, chipColor, ui, mono,
+   onp(phase, p), stop() } */
+async function make(proj, song, o) {
+  const H = o.h, W = Math.round(H * 16 / 9 / 2) * 2, fps = o.fps, stop = o.stop || (() => false);
+  const br = Math.round((H >= 1080 ? 7e6 : 4e6) * (fps >= 50 ? 1 : 0.65));
+  const vcfg = await pickVideo(o.fmt, W, H, fps, br), acfg = await pickAudio(o.fmt);
+  if (!vcfg || !acfg) throw new Error('VIDEO:codec');
+  const snd = await sound(proj, song, o.stage, p => o.onp('sound', p), stop);
+  const cv = G.OffscreenCanvas ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const g = cv.getContext('2d', { alpha: false }), scene = new Scene(proj, song, snd, W, H, o);
+  // the video
+  const vch = []; let vdesc = null, err = null;
+  const ve = new VideoEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); vch.push({ data: d, ts: c.timestamp, key: c.type === 'key' }); if (m && m.decoderConfig && m.decoderConfig.description && !vdesc) vdesc = new Uint8Array(m.decoderConfig.description instanceof ArrayBuffer ? m.decoderConfig.description : m.decoderConfig.description.buffer.slice(m.decoderConfig.description.byteOffset, m.decoderConfig.description.byteOffset + m.decoderConfig.description.byteLength)); }, error: e => { err = e; } });
+  ve.configure(vcfg);
+  const N = Math.ceil(snd.secs * fps), gop = fps * 2; let t0 = performance.now();
+  try {
+    for (let i = 0; i < N; i++) {
+      if (err) throw err;
+      scene.draw(g, i / fps);
+      const fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      ve.encode(fr, { keyFrame: i % gop === 0 }); fr.close();
+      while (ve.encodeQueueSize > 4) await sleep(1);
+      if (performance.now() - t0 > 60) { o.onp('video', i / N); await sleep(0); if (stop()) throw new Error('cancel'); t0 = performance.now(); }
+    }
+    await ve.flush(); if (err) throw err;
+  } finally { if (ve.state !== 'closed') ve.close(); }
+  // the audio, in tenths of a second
+  o.onp('mux', 0);
+  const ach = []; let adesc = null, aerr = null;
+  const ae = new AudioEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); ach.push({ data: d, ts: c.timestamp, dur: c.duration || 0 }); if (m && m.decoderConfig && m.decoderConfig.description && !adesc) { const x = m.decoderConfig.description; adesc = new Uint8Array(x instanceof ArrayBuffer ? x : x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength)); } }, error: e => { aerr = e; } });
+  ae.configure(acfg);
+  const mix = snd.mix, B = 4800;
+  try {
+    for (let i = 0; i < mix.length; i += B) {
+      const n = Math.min(B, mix.length - i), buf = new Float32Array(n * 2); buf.set(mix.subarray(i, i + n), 0); buf.set(mix.subarray(i, i + n), n);
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data: buf });
+      ae.encode(ad); ad.close(); if (aerr) throw aerr;
+      if (ae.encodeQueueSize > 16) await sleep(1);
+    }
+    await ae.flush(); if (aerr) throw aerr;
+  } finally { if (ae.state !== 'closed') ae.close(); }
+  const opus = acfg.codec === 'opus';
+  for (const c of ach) if (!c.dur) c.dur = opus ? 20000 : 1024 / SR * 1e6;
+  const spec = { w: W, h: H, fps, dur: N * 1e6 / fps, video: { codec: vcfg.codec, desc: vdesc, chunks: vch, wcodec: /^vp8/.test(vcfg.codec) ? 'V_VP8' : 'V_VP9' }, audio: { codec: opus ? 'opus' : 'aac', sr: SR, ch: 2, desc: adesc, chunks: ach } };
+  const parts = o.fmt === 'mp4' ? CS.mux.mp4(spec) : CS.mux.webm(spec);
+  o.onp('mux', 1);
+  return { parts, mime: o.fmt === 'mp4' ? 'video/mp4' : 'video/webm', ext: o.fmt, frames: N, w: W, h: H, codec: vcfg.codec, audio: acfg.codec };
+}
+
+/* no WebCodecs: the canvas recorded while the song plays (as long as the song) */
+async function record(proj, song, o) {
+  const H = o.h, W = Math.round(H * 16 / 9 / 2) * 2, fps = o.fps, stop = o.stop || (() => false), mime = o.mime;
+  const snd = await sound(proj, song, o.stage, p => o.onp('sound', p), stop);
+  const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { alpha: false });
+  const scene = new Scene(proj, song, snd, W, H, o);
+  const ac = new (G.AudioContext || G.webkitAudioContext)({ sampleRate: SR }), buf = ac.createBuffer(1, snd.mix.length, SR); buf.getChannelData(0).set(snd.mix);
+  const src = ac.createBufferSource(); src.buffer = buf; const dst = ac.createMediaStreamDestination(); src.connect(dst);
+  const st = cv.captureStream(fps); for (const t of dst.stream.getAudioTracks()) st.addTrack(t);
+  const rec = new MediaRecorder(st, { mimeType: mime, videoBitsPerSecond: H >= 1080 ? 7e6 : 4e6, audioBitsPerSecond: 192000 }), parts = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  scene.draw(g, 0); await ac.resume();
+  const done = new Promise(r => { rec.onstop = r; });
+  rec.start(1000); const t0 = ac.currentTime + 0.05; src.start(t0);
+  await new Promise(res => {
+    const tick = () => {
+      const t = ac.currentTime - t0; scene.draw(g, Math.max(0, t)); o.onp('video', Math.min(1, t / snd.secs));
+      if (t >= snd.secs + 0.1 || stop()) { res(); return; } requestAnimationFrame(tick);
+    }; requestAnimationFrame(tick);
+  });
+  rec.stop(); await done; try { src.stop(); } catch (e) { /* ended */ } ac.close();
+  if (stop()) throw new Error('cancel');
+  return { parts, mime: mime.split(';')[0], ext: /mp4/.test(mime) ? 'mp4' : 'webm', frames: Math.round(snd.secs * fps), w: W, h: H };
+}
+CS.video = { make, record, support, Scene, sound };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
