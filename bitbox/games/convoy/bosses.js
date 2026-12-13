@@ -26,7 +26,8 @@ Object.assign(G, {
   makeBoss(k) {
     const S = this.S, P = S.P, m = this.bossMul(), hp = n => Math.round(n * m);
     const B = { k, st: 'enter', t: 0, x: P.x, d: S.cam - 70, vx: 0, v: P.v + 1.2, side: P.x < 120 ? 1 : -1, parts: [], dt: 0, cyc: 0, stun: 0 };
-    const part = (id, ox, od, r, hpN, thr) => B.parts.push({ id, ox, od, r, hp: hp(hpN), max: hp(hpN), thr, hit: 0, cd: 0 });
+    // thr ×1.35: only a whip (A wound up and let go) cracks armour, a plain swing just bumps it
+    const part = (id, ox, od, r, hpN, thr) => B.parts.push({ id, ox, od, r, hp: hp(hpN), max: hp(hpN), thr: thr * 1.35, hit: 0, cd: 0 });
     if (k === 'crusher') { part('tireL', -19, -16, 9, HP.crusher.tire, 0.8); part('tireR', 19, -16, 9, HP.crusher.tire, 0.8); part('engine', 0, 14, 11, HP.crusher.engine, 0.9); B.x = P.x + B.side * 50; }
     if (k === 'scorpion') { part('clawL', -20, 30, 8, HP.scorpion.claw, 0.75); part('clawR', 20, 30, 8, HP.scorpion.claw, 0.75); part('cab', 0, 16, 12, HP.scorpion.cab, 0.9); B.ball = { a: 0, x: P.x, d: 0 }; }
     if (k === 'vipers') {
