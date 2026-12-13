@@ -6,7 +6,7 @@
 //   node tools/bitbox-music-clash.js [game=zeppelin] [song,song,...] [--all: also list every long non-chord tone]
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), ALL = process.argv.includes('--all');
-const game = args[0] || 'zeppelin', file = process.argv.includes('--old') ? 'music-old.js' : 'music.js';
+const game = args[0] || 'zeppelin', file = process.argv.includes('--old') ? 'music-old.js' : process.argv.includes('--new') ? 'music-new.js' : 'music.js';
 const sb = { console, Math, Error, Array, Object, Uint8Array, Float32Array, Promise, document: {} };
 sb.window = sb; vm.createContext(sb);
 for (const f of ['bitbox/js/chip.js', `bitbox/games/${game}/${file}`]) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), sb, { filename: f });

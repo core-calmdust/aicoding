@@ -89,8 +89,8 @@ Object.assign(G, {
     g.save(); g.beginPath(); g.rect(0, 0, SW, 196); g.clip();
     if (sc === 'town') {
       const H = 520, cam = C.inn(C.k(t, 20, 220)) * (H - 196);
-      g.save(); g.translate(0, -Math.round(cam));
-      D.rect(0, 0, SW, H, '0'); for (let i = 0; i < 50; i++) D.px((i * 97) % 240, (i * 61) % 120, ((t >> 4) + i) % 9 ? (i % 3 ? '3' : '5') : '7');
+      g.save(); g.translate(0, -cam);   // (not rounded: the slow start of the pan glides instead of stepping a dot at a time)
+      D.rect(0, 0, SW, H, '0'); for (let i = 0; i < 50; i++) C.alpha(C.pulse(t + i * 37, 80 + (i % 6) * 15, 0.3), () => D.px((i * 97) % 240, (i * 61) % 120, i % 9 ? (i % 3 ? '3' : '5') : '7'));
       C.disc(190, 40, 10, 'E'); C.disc(186, 37, 9, '6');
       this.hollow(150, t, 1, 2);
       // the abyss below the rim: the walls closing in, roots and drips, and the Heartlight at the bottom
@@ -99,7 +99,7 @@ Object.assign(G, {
       const pulse = 1 + Math.sin(t / 14) * 0.08; drawGlow(120, H - 10, Math.round(44 * pulse), ['7', 'l', 'm', 'n', 'o', 'e']);
       for (let i = 0; i < 12; i++) { const ph = (t + i * 23) % 120, x = 120 + Math.sin(i * 2 + ph / 15) * (20 + i * 3); D.px(x, H - 20 - ph * 1.6, ph < 60 ? 'l' : 'n'); }
       g.restore();
-      if (cam > 200 && (t >> 4) & 1) D.text('THE HEARTLIGHT', 120, 30, 'n', { a: 'c' });
+      if (cam > 200) C.alpha(C.clamp((cam - 200) / 60, 0, 1) * C.pulse(t, 48, 0.55), () => D.text('THE HEARTLIGHT', 120, 30, 'n', { a: 'c' }));
     } else if (sc === 'gloom') {
       // the Gloom boils up from the rim's edge and the lights die one by one
       const lit = 1 - C.k(t, 60, 220);
@@ -108,8 +108,8 @@ Object.assign(G, {
       const rise = C.out(C.k(t, 10, 200));
       for (let i = 0; i < 26; i++) { const a = i * 2.3, ph = (t * 0.6 + i * 17) % 90, x = 120 + Math.sin(a + t / 40) * (40 + (i * 13) % 90), y = 196 - rise * 150 + (i * 23) % 90 - ph * 0.3; C.disc(x, y, 10 + (i % 4) * 4, i % 3 ? '1' : 'I'); C.disc(x - 2, y - 3, 6 + (i % 3) * 2, i % 2 ? '0' : '1'); }
       for (let i = 0; i < 10; i++) { const at = 80 + i * 14; if (t < at || ((t + i * 37) % 120) < 6) continue; const x = 30 + (i * 53) % 180, y = 196 - rise * 120 + (i * 29) % 60; D.rect(x - 4, y, 3, 2, 'p'); D.rect(x + 2, y, 3, 2, 'p'); }
-      if (t > 70 && t < 230) { const i = Math.floor((t - 60) / 18); if (((t - 60) % 18) < 10) D.text('FFT', 20 + ((i * 47) % 200), 70 + (i % 3) * 10, '8', { a: 'c', sh: '0' }); }
-      if (t > 240) { C.dim(SW, 196, '0', Math.min(14, (t - 240) / 3)); for (const dx of [-26, 26]) { C.disc(120 + dx, 96, 10, 'r'); C.disc(120 + dx, 96, 8, 'q'); C.disc(120 + dx, 97, 3, 'p'); } }
+      if (t > 70 && t < 230) { const i = Math.floor((t - 60) / 18); C.pop('FFT', 20 + ((i * 47) % 200), 74 + (i % 3) * 10, '8', (t - 60) % 18, 16, { rise: 5 }); }
+      if (t > 240) { C.dim(SW, 196, '0', Math.min(14, (t - 240) / 3)); const ek = C.back(C.k(t, 244, 262)), eh = Math.max(0, ek); for (const dx of [-26, 26]) { C.disc(120 + dx, 96, 10 * eh, 'r'); C.disc(120 + dx, 96, 8 * eh, 'q'); C.disc(120 + dx, 97, 3 * eh, 'p'); } }   // (the eyes open, not appear)
     } else {
       // flint: the match, the flare, packing, GLIM, the dive
       D.rect(0, 0, SW, 196, '0');
@@ -123,15 +123,15 @@ Object.assign(G, {
       if (dive === 0) {
         D.rect(0, ry, 200, 60, '2'); D.rect(0, ry, 200, 2, '3'); for (let x = 196; x < 204; x += 2) D.rect(x, ry + (x - 196), 2, 60, '1');
         D.spr(t > 130 && t < 220 ? 'fl_throw' : t > 232 ? 'fl_run' + ((t >> 2) & 1) : t > 220 ? 'fl_cheer' : 'fl_stand', fx + walk, ry - 36, { s: 2 });
-        if (t >= 20 && t < 40) D.text('SCRITCH', fx + 30, ry - 56, 'l', { a: 'c', sh: '0' });
+        if (t >= 20 && t < 46) C.pop('SCRITCH', fx + 30, ry - 52, 'l', t - 20, 26, { rise: 6 });
         if (t > 30) D.spr((t >> 2) & 1 ? 'flare0' : 'flare1', fx + 22 + walk, ry - 26);
         // the flares packed into the pouch one by one (70–190)
         const nf = Math.max(0, Math.min(6, Math.floor((t - 70) / 20)));
         if (t < 232) { D.spr('pouch', fx - 20, ry - 14); for (let i = 0; i < nf; i++) D.spr('flare_dead', fx - 24 + i * 5, ry - 24 - (i & 1) * 2); }
         if (t > 70 && t < 200) D.text('x' + nf, fx - 14, ry - 36, 'n', { a: 'c', sh: '0' });
         // GLIM zips in at 150
-        if (t > 150) { const k = C.out(C.k(t, 150, 190)), gx = Math.round(-20 + k * 156 + Math.sin(t / 8) * 4), gy = Math.round(60 + k * 30 + Math.cos(t / 6) * 3); drawGlow(gx + 3, gy + 3, 14, ['l', 'C', 'i']); D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', gx, gy); if (t > 160 && t < 200 && (t >> 2) & 1) D.text('BZZT!', gx + 4, gy - 12, 'C', { a: 'c', sh: '0' }); }
-        if (t > 230) D.text('ALL THE WAY DOWN!', 120, 40, 'l', { a: 'c' });
+        if (t > 150) { const k = C.out(C.k(t, 150, 190)), gx = Math.round(-20 + k * 156 + Math.sin(t / 8) * 4), gy = Math.round(60 + k * 30 + Math.cos(t / 6) * 3); drawGlow(gx + 3, gy + 3, 14, ['l', 'C', 'i']); D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', gx, gy); if (t > 160 && t < 200) C.pop('BZZT!', gx + 4, gy - 8, 'C', t - 160, 40, { squash: 1 }); }
+        if (t > 230) C.alpha(C.k(t, 230, 242), () => D.text('ALL THE WAY DOWN!', 120, 40 + (1 - C.out(C.k(t, 230, 244))) * 6, 'l', { a: 'c' }));
       } else {
         // the dive: Flint head-first down the shaft, the flare's light streaking, GLIM after him; the walls racing up
         for (let i = 0; i < 16; i++) { const y = ((i * 37) - dive * 6) % 196; D.rect(i & 1 ? 4 : 220, (y + 196) % 196, 16, 10, '2'); D.rect(i & 1 ? 20 : 212, (y + 220) % 196, 8, 1, '3'); }
@@ -139,7 +139,7 @@ Object.assign(G, {
         drawGlow(dx + 8, dy + 20, 30, ['l', 'm', 'n', 'o', 'e']); D.spr('fl_dive', dx - 8, dy - 4, { s: 2 });
         for (let j = 0; j < 4; j++) D.rect(dx - 2 + j * 4, dy - 20 - j * 6, 2, 10, 'm');
         drawGlow(dx + 30, dy - 20, 10, ['l', 'C', 'i']); D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', dx + 27, dy - 23);
-        if (dive < 90 && (t >> 3) & 1) D.text('HERE WE GOOO!', 120, 30, 'n', { a: 'c' });
+        if (dive < 96) C.alpha(C.fa(dive, 0, 96, 8) * C.pulse(dive, 16, 0.6), () => D.text('HERE WE GOOO!', 120, 30 + C.bob(dive, 16, 1), 'n', { a: 'c' }));
       }
     }
     g.restore();
