@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=1';
+const base = 'games/borrowed/art/', AV = '?v=2';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -50,8 +50,10 @@ const KIND = {
   brute: { hp: 7, pts: 400, sec: 3, w: 11, h: 38, sp: 0.45 },
   jack: { hp: 2, pts: 200, sec: 2, w: 7, h: 34, sp: 2.3 },
   thrower: { hp: 2, pts: 300, sec: 2, w: 7, h: 36, sp: 0 },
-  snipe: { hp: 1, pts: 300, sec: 3, w: 7, h: 18, sp: 0 },
+  snipe: { hp: 1, pts: 300, sec: 3, w: 8, h: 22, sp: 0 },
 };
+const DYING = { die: 1, burn: 1, crum: 1, fly: 1 };   // the death states (A flung back, B charred, C crumple, D blown up)
+const ACTS = { warm: [6, 8], laugh: [6, 5], dice: [8, 7], talk: [6, 9] };   // idle business: frames, frame length
 const FAR_DIRS = [0, -45, -90, -135, 180, 135, 90, 45];   // the left arm's 8 frames (degrees, facing right)
 const MAXSEC = 99, START_SEC = 60;
 
@@ -108,7 +110,7 @@ const G = {
     const S = this.S;
     const x = fresh ? 48 : S.cam + 70;
     S.P = { x, y: fresh ? GROUND : 30, vx: 0, vy: 0, dir: 1, on: fresh ? 1 : 0, cd: 0, held: 0, run: 0, inv: fresh ? 0 : 150,
-      crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0 };
+      crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0, runT: 0 };
     S.sec = S.tut ? 99 : START_SEC; S.secF = 0; S.lb = 0; S.slow = 0;
     S.sh = []; S.es = []; S.fx = []; S.pops = []; S.shake = 0; S.flash = 0;
   },
@@ -203,7 +205,7 @@ const G = {
       const s = L.spawns[S.si++];
       if (S.gm === 'easy' && (s.k === 'grunt' || s.k === 'jack') && S.si % 3 === 0 && !s.idle) continue;
       if (S.H && !S.H.dead && s.at > STAGE.mid) { S.si--; break; }
-      if (s.k === 'snipe') { const w = RIG.win[s.win]; if (w) this.addEnemy('snipe', w[0] + 6, w[1] + 20, s); continue; }
+      if (s.k === 'snipe') { const w = RIG.win[s.win]; if (w) this.addEnemy('snipe', w[0] + 9, w[1] + 28, s); continue; }
       if (s.k === 'thrower') { const p = RIG.plat[s.plat]; if (p) this.addEnemy('thrower', p[0] + 12 + (s.plat % 2) * 16, p[1], s); continue; }
       this.addEnemy(s.k, s.x != null ? s.x : (s.from === 'l' ? S.cam - 24 : S.cam + SW + 24), GROUND, s);
     }
@@ -217,7 +219,7 @@ const G = {
     if (k === 'snipe') { e.st = 'hide'; e.cd = 30 + Math.floor(this.R() * 40); }
     if (k === 'thrower') { e.st = 'perch'; e.cd = 30; }
     if (k === 'jack') { e.st = 'run'; }
-    if (s && s.idle) e.dir = s.face || -1;
+    if (s && s.idle) { e.dir = s.face || -1; if (s.act) e.act = s.act; }
     S.en.push(e); return e;
   },
 
@@ -276,7 +278,7 @@ const G = {
       if (P.vy > 0) { const land = this.solidAt(P.x, y0, P.y); if (land != null) { P.y = land; P.vy = 0; P.on = 1; P.land = 6; this.dust(P.x, P.y, 3); Chip.sfx('land'); } }
     }
     if (P.land > 0) P.land--;
-    if (mv && P.on) P.run++; else if (P.on) P.run = 0;
+    if (mv && P.on) { P.run++; P.runT = 14; } else if (P.on) { P.run = 0; if (P.runT > 0) P.runT--; }   // runT: the coat and scarf settle after a run
     this.fireArms(true);
     P.blink = (S.t % 220) < 6 ? 1 : 0;
   },
@@ -306,8 +308,9 @@ const G = {
     const [mx, my] = this.muzzle();
     const a = P.aim === 'u' ? -Math.PI / 2 : P.aim === 'd' ? Math.PI / 2 : P.aim === 'fu' ? (P.dir > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4) : (P.dir > 0 ? 0 : Math.PI);
     this.shot(mx, my, a);
-    Chip.sfx('shot');
+    Chip.sfx('shot'); this.makeNoise(mx, 0);
     this.fxAdd('f.flash.' + (S.t % 3), mx, my, 0, 0, 3, { rot: a });
+    this.fxAdd('a.steam.0', mx + Math.cos(a) * 2, my - 1, Math.cos(a) * 0.2, -0.35, 18, { a: 0.5 });   // a wisp of smoke stays at the muzzle
     this.fxAdd('f.casing.0', P.x - P.dir * 2, my + 2, -P.dir * (0.6 + this.R()), -1.6 - this.R(), 34, { g: 0.2, spin: 'f.casing.', n: 4, bounce: 1 });
     if (S.tut) S.tut.shots = (S.tut.shots || 0) + 1;
   },
@@ -398,15 +401,22 @@ const G = {
   },
 
   /* ---------------- the MURDER (the gang) ---------------- */
-  alive(e) { return e.st !== 'die' && e.st !== 'burn' && e.st !== 'dead'; },
+  alive(e) { return !DYING[e.st] && e.st !== 'dead'; },
   stepEnemies() {
     const S = this.S, P = S.P;
     for (const e of S.en) {
       e.t++; if (e.hit > 0) e.hit--;
       const K = KIND[e.k];
-      if (e.st === 'die' || e.st === 'burn') {
-        e.x += e.vx; e.vx *= 0.96;
-        if (e.y < GROUND || e.vy < 0) { e.vy = Math.min(e.vy + 0.22, 5); e.y += e.vy; if (e.y >= GROUND) { e.y = GROUND; if (e.vy > 2.2) { e.vy = -e.vy * 0.3; this.dust(e.x, e.y, 2); } else e.vy = 0; } }
+      if (DYING[e.st]) {
+        e.x += e.vx; e.vx *= e.st === 'fly' ? 0.99 : 0.96;
+        if (e.y < GROUND || e.vy < 0) {
+          e.vy = Math.min(e.vy + 0.22, 5); e.y += e.vy;
+          if (e.y >= GROUND) {
+            e.y = GROUND;
+            if (e.st === 'fly') { e.st = 'die'; e.t = 36; e.vy = -1.2; e.vx *= 0.5; this.dust(e.x, e.y, 3); Chip.sfx('thunk'); }   // lands, bounces, lies there
+            else if (e.vy > 2.2) { e.vy = -e.vy * 0.3; this.dust(e.x, e.y, 2); } else e.vy = 0;
+          }
+        }
         if (e.t > (e.st === 'burn' ? 80 : 110)) e.gone = 1;
         continue;
       }
@@ -468,9 +478,9 @@ const G = {
       const lock = this.diff(70, 56, 44);
       if (e.t < lock - 14) { e.lx += (P.x - e.lx) * 0.12; e.ly += (P.y - 20 - e.ly) * 0.12; }
       if (e.t === lock) {
-        const a = Math.atan2(e.ly - (e.y - 12), e.lx - e.x), sp = this.diff(4, 5, 6);
-        S.es.push({ k: 'heavy', x: e.x, y: e.y - 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0 }); Chip.sfx('snipe');
-        this.fxAdd('f.flash.1', e.x, e.y - 12, 0, 0, 3, { rot: a });
+        const a = Math.atan2(e.ly - (e.y - 16), e.lx - e.x), sp = this.diff(4, 5, 6);
+        S.es.push({ k: 'heavy', x: e.x, y: e.y - 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0 }); Chip.sfx('snipe');
+        this.fxAdd('f.flash.1', e.x, e.y - 16, 0, 0, 3, { rot: a }); this.makeNoise(e.x, 0);
       }
       if (e.t > lock + 20) { e.st = 'hide'; e.t = 0; e.cd = Math.floor(this.diff(170, 130, 100) + this.R() * 40); }
     }
@@ -484,7 +494,7 @@ const G = {
       Chip.sfx('shotgun'); S.shake = Math.max(S.shake, 2);
     } else {
       const sp = this.diff(1.8, 2.3, 2.7);
-      S.es.push({ k: 'enemy', x: mx, y: my, vx: e.dir * sp, vy: 0, t: 0 }); Chip.sfx('eshot');
+      S.es.push({ k: 'enemy', x: mx, y: my, vx: e.dir * sp, vy: 0, t: 0 }); Chip.sfx('eshot'); this.makeNoise(mx, 0);
     }
     this.fxAdd('f.flash.' + (S.t % 3), mx, my, 0, 0, 3, { rot: e.dir > 0 ? 0 : Math.PI });
   },
@@ -501,7 +511,13 @@ const G = {
   },
   killEnemy(e, sx, burn) {
     const S = this.S, K = KIND[e.k];
-    e.st = burn ? 'burn' : 'die'; e.t = 0; e.vx = Math.sign(e.x - sx || 1) * (burn ? 1.2 : 1.6 + this.R()); e.vy = e.y < GROUND ? -1.5 : -2.6;
+    // which death: flung back (A), charred (B), a gut-shot crumple (C) or cartwheeling through the air from a blast (D)
+    let st = burn ? 'burn' : 'die';
+    if (e.k !== 'snipe') { if (burn && this.R() < 0.5) st = 'fly'; else if (!burn && e.y >= GROUND && this.R() < 0.4) st = 'crum'; }
+    const away = Math.sign(e.x - sx || 1);
+    e.st = st; e.t = 0; e.vx = away * (burn ? 1.2 : 1.6 + this.R()); e.vy = e.y < GROUND ? -1.5 : -2.6;
+    if (st === 'crum') { e.vx = away * 0.25; e.vy = 0; }
+    if (st === 'fly') { e.vx = away * (1.8 + this.R()); e.vy = -5 - this.R() * 1.5; }
     S.kills++;
     if (S.tut) S.tut.kills = (S.tut.kills || 0) + 1;
     this.addScore(K.pts, e.x, e.y - 44);
@@ -509,7 +525,7 @@ const G = {
     this.addSec(this.diff(K.sec + 1, K.sec, Math.max(1, K.sec - 1)));
     Chip.sfx(burn ? 'scream2' : 'scream');
     // the mask flies off
-    if (!burn && e.k !== 'snipe') this.fxAdd('f.deb.paper.0', e.x, e.y - 34, e.vx * 0.6, -2.4, 50, { g: 0.15, spin: 'f.deb.paper.', n: 4 });
+    if (st !== 'burn' && e.k !== 'snipe') this.fxAdd('f.deb.paper.0', e.x, e.y - 34, e.vx * 0.6, -2.4, 50, { g: 0.15, spin: 'f.deb.paper.', n: 4 });
     // a brute always drops a pocket watch; others now and then
     S.dropK++;
     if (e.k === 'brute' || (S.gm === 'easy' && S.dropK % 5 === 0)) this.dropWatch(e.x, e.y - 20);
@@ -565,6 +581,7 @@ const G = {
         if (q.k === 'rocket') this.boom(q.x, q.y, 1); else { this.fxAdd('f.deb.glass.0', q.x, q.y, 0, -1, 30, { g: 0.2, spin: 'f.deb.glass.', n: 4 }); this.burst(q.x, q.y, 'glass', 4); Chip.sfx('glass'); }
       }
       if (s.gone) continue;
+      if (this.lifeShot(s)) { s.gone = 1; continue; }
       for (const p of L.props) {
         if (!p.hp || this.gone(p)) continue;
         const top = GROUND - (p.top ? p.top[1] : p.h);
@@ -643,7 +660,7 @@ const G = {
     const k = small === 1 ? 'xs' : small === 2 ? 'xm' : 'xb', n = small === 1 ? 10 : small === 2 ? 14 : 20;
     this.fxAdd('x.' + k + '.0', x, y + (k === 'xb' ? 18 : 8), 0, 0, n * 3, { anim: 'x.' + k + '.', n, rate: 3 });
     if (!small) { S.shake = Math.max(S.shake, 9); this.burst(x, y, 'metal', 6); for (let i = 0; i < 5; i++) this.fxAdd('f.spark.0', x, y, (this.R() - .5) * 5, -1 - this.R() * 3, 24, { g: 0.12, spin: 'f.spark.', n: 4 }); }
-    Chip.sfx(small === 1 ? 'boom1' : 'boom2');
+    Chip.sfx(small === 1 ? 'boom1' : 'boom2'); this.makeNoise(x, 1);
     const r = small === 1 ? 20 : 34;
     for (const e of S.en) if (this.alive(e) && e.k !== 'snipe' && Math.abs(e.x - x) < r && Math.abs(e.y - 18 - y) < 32) this.hitEnemy(e, small === 1 ? 2 : 6, x, true);
     for (const p of this.L.props) if (p.hp && !this.gone(p) && Math.abs(p.x - x) < r && !(p.stages && (S.pd[p.id] || {}).wreck)) this.hitProp(p, small === 1 ? 1 : 4, p.x, GROUND - 8);
@@ -740,6 +757,7 @@ const G = {
   drawBack(cam, t) {
     const g = D.g;
     g.drawImage(LAYERS.st1sky, 0, 0);
+    this.drawLightning(t);    // only the sky flashes: the skyline and the tenements stand dark against it
     const far = LAYERS.st1far, mid = LAYERS.st1mid;
     const fx = -Math.round(cam * 0.15) % far.width; g.drawImage(far, fx, GROUND - 140); g.drawImage(far, fx + far.width, GROUND - 140);
     const open = clamp((cam - 1640) / 296, 0, 1), sink = Math.round(open * open * (3 - 2 * open) * 64);
@@ -755,6 +773,7 @@ const G = {
     this.drawNear(cam);
     this.drawNeon(cam, t);
     this.drawLampGlow(cam);
+    this.drawLifeBack(cam, t);
     // snipers in their windows
     for (const e of S.en) if (e.k === 'snipe') this.drawSniper(e, cam);
     // props
@@ -766,6 +785,8 @@ const G = {
       spr(key, p.x - cam, GROUND, false, d && t - d.hitT < 3 ? { w: 1 } : null);
       if (d && d.wreck) for (let i = 0; i < 3; i++) spr('f.flame.' + ((t >> 2) + i * 2) % 6, p.x - cam - 20 + i * 18, GROUND - 22 + (i & 1) * 4);
     }
+    this.drawFires(cam, t);
+    this.drawLifeFront(cam, t);
     for (const f of S.flames) if (f.t >= 0) spr('f.flame.' + ((t >> 2) + (f.x | 0)) % 6, f.x - cam, GROUND + 1, false, f.t > 90 ? { a: (110 - f.t) / 20 } : null);
     for (const it of S.items) if (it.t < 480 || (t & 4)) spr('f.watch.' + ((t >> 3) % 6), it.x - cam, it.y + Math.round(Math.sin(t / 8)) * (it.vy ? 0 : 1));
     if (S.H) this.drawMid(cam);
@@ -784,7 +805,8 @@ const G = {
       if (f.spin === 1) sprRot(key, f.x - cam, f.y, f.t * 0.25 * Math.sign(f.vx || 1));
       else if (f.spin) { key = f.spin + ((f.t >> 2) % f.n); spr(key, f.x - cam, f.y); }
       else if (f.rot != null) sprRot(key, f.x - cam, f.y, f.rot);
-      else spr(key, f.x - cam, f.y);
+      else spr(key, f.x - cam, f.y, false, f.a != null ? { a: f.a * (1 - f.t / f.life) } : null);
+      if (key.startsWith('f.flash')) this.glowAt(f.x - cam, f.y, 0.5);    // a gunshot lights up the wet night around it
     }
     this.drawRain(t);
     g.restore();
@@ -795,9 +817,9 @@ const G = {
   drawTrain(cam, t) {
     // an El train crosses the span every so often (only dressing)
     const [x0, x1, ey] = RIG.el, per = 900, k = t % per;
-    if (k > 260) return;
+    if (k > 300) return;
     const tx = x1 + 60 - k * 4.2;          // runs right to left over the whole span
-    for (let i = 0; i < 3; i++) { const cx = tx + i * 116 - cam; if (cx > -120 && cx < SW + 4) spr('p.train.' + (i & 1), cx, ey + 3 + ((t >> 1) & 1)); }
+    for (let i = 0; i < 3; i++) { const cx = tx + i * 202 - cam; if (cx > -204 && cx < SW + 4) spr('p.train.' + (i & 1), cx, ey + 3 + ((t >> 1) & 1)); }
     if (k === 1 && Math.abs(x0 + 200 - cam) < 500) Chip.sfx('train');
   },
   drawNeon(cam, t) {
@@ -809,10 +831,27 @@ const G = {
     }
   },
   drawLampGlow(cam) {
-    const g = D.g; if (!this._glow) { const c = BB.cv(64, 64), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,220,140,0.55)'); gr.addColorStop(0.4, 'rgba(255,170,90,0.18)'); gr.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); this._glow = c; }
+    const g = D.g; this.glowImg();
     g.globalCompositeOperation = 'lighter';
     for (const [x, y] of RIG.lamp) if (x > cam - 40 && x < cam + SW + 40) g.drawImage(this._glow, x - cam - 32, y - 28);
     g.globalCompositeOperation = 'source-over';
+  },
+  glowImg() { if (!this._glow) { const c = BB.cv(64, 64), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,220,140,0.55)'); gr.addColorStop(0.4, 'rgba(255,170,90,0.18)'); gr.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); this._glow = c; } return this._glow; },
+  // a soft warm light (lamp heads, muzzle flashes, drum fires): a radial made once, added on top
+  glowAt(x, y, a) {
+    const g = D.g; this.glowImg();
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(this._glow, Math.round(x) - 32, Math.round(y) - 32); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  },
+  // the drums the gang warm their hands at: flames over the rim, a flickering glow on the wall and the men
+  drawFires(cam, t) {
+    const S = this.S;
+    for (const p of this.L.props) {
+      if (!p.fire || p.x - cam < -30 || p.x - cam > SW + 30) continue;
+      const d = S.pd[p.id]; if (d && d.gone) continue;
+      const x = p.x - cam, y = GROUND - 22;
+      spr('f.flame.' + ((t >> 2) % 6), x - 3, y + 1); spr('f.flame.' + (((t >> 2) + 3) % 6), x + 3, y);
+      this.glowAt(x, y - 4, 0.55 + ((t >> 2) % 3) * 0.12);
+    }
   },
   drawSpout(x, t) {
     const g = D.g;
@@ -858,7 +897,7 @@ const G = {
     const lk = this.lowerKey(), hip = META['r.lo.' + lk].hip, uk = this.upperKey(), um = META[uk] || {};
     const hx = x + hip[0] * P.dir, hy = y + hip[1];
     // the scarf streams from the knot (behind everything)
-    const kn = um.kn || [3, -11], mode = P.slide || (P.vx && P.on) ? 'r' : !P.on ? 'a' : 'i';
+    const kn = um.kn || [3, -11], mode = P.slide || (P.vx && P.on) ? 'r' : (!P.on || P.runT > 0) ? 'a' : 'i';   // after a run it settles through 'a'
     spr('r.sc.' + mode + ((S.t >> (mode === 'i' ? 3 : 2)) % 6), hx + kn[0] * P.dir, hy + kn[1], flip);
     // the far arm (left gun) points at its last target for a while after a shot, else hangs forward
     const sh = um.sh || [0, -11];
@@ -874,16 +913,19 @@ const G = {
     if (x < -50 || x > SW + 50) return;
     let pose;
     if (e.st === 'die') pose = 'die' + Math.min(9, e.t < 50 ? Math.floor(e.t / 6) : 8 + ((e.t >> 3) & 1) * (e.t < 80 ? 1 : 0));
+    else if (e.st === 'crum') pose = 'crum' + (e.t < 36 ? Math.floor(e.t / 6) : e.t < 60 ? 6 : e.t < 80 ? 6 + ((e.t >> 2) & 1) : 6);
+    else if (e.st === 'fly') pose = 'fly' + ((e.t >> 2) % 4);
     else if (e.st === 'burn') pose = 'burn' + Math.min(5, Math.floor(e.t / 8));
     else if (e.k === 'jack') pose = e.st === 'leap' ? 'leap' + (e.vy < 0 ? 0 : 1) : e.st === 'skid' ? 'idle0' : 'run' + ((e.t >> 2) % 6);
     else if (e.k === 'thrower') pose = e.st === 'aim' ? (e.t < 20 ? 'aim0' : e.t < 30 ? 'fire0' : 'fire1') : 'idle' + (((e.t + e.ph) >> 3) % 6);
+    else if (e.st === 'idle' && e.act) { const [n, r] = ACTS[e.act]; pose = e.act + (Math.floor((e.t + e.ph) / r) % n); }
     else if (e.st === 'idle') pose = e.k === 'grunt' ? 'fidget' + (((e.t + e.ph) >> 4) % 6) : 'idle' + (((e.t + e.ph) >> 3) % 6);
     else if (e.st === 'shock') pose = 'shock' + ((e.t >> 3) & 1);
     else if (e.st === 'panic') pose = 'panic' + ((e.t >> 2) % 6);
     else if (e.st === 'aim') pose = (e.low ? 'cfire0' : 'aim' + ((e.t >> 3) & 1));
     else if (e.st === 'fire') pose = (e.low ? 'cfire' : 'fire') + Math.min(2, e.t >> 1 < 3 ? e.t >> 1 : 0);
     else pose = Math.abs(S.P.x - e.x) <= e.want + 10 ? 'idle' + (((e.t + e.ph) >> 3) % 6) : 'walk' + ((e.t >> 3) % 8);
-    if (e.st === 'die' && e.t > 90 && (e.t & 2)) return;
+    if ((e.st === 'die' || e.st === 'crum') && e.t > 90 && (e.t & 2)) return;
     if (e.st === 'burn' && e.t > 64 && (e.t & 2)) return;
     if (e.st === 'panic') flip = !flip;
     spr('e.' + e.k + '.' + pose, x, e.y, flip, e.hit && (S.t & 2) ? { w: 1 } : null);
@@ -894,15 +936,15 @@ const G = {
   drawSniper(e, cam) {
     const S = this.S, x = e.x - cam, g = D.g;
     if (x < -20 || x > SW + 20) return;
-    if (e.st === 'die' || e.st === 'burn') { if (e.t < 30) { g.save(); g.beginPath(); g.rect(x - 6, e.y - 20, 12, 20); g.clip(); spr('e.grunt.shock1', x, e.y + 26 + e.t, e.dir < 0); g.restore(); } return; }
+    if (!this.alive(e)) { if (e.t < 30) { g.save(); g.beginPath(); g.rect(x - 9, e.y - 28, 18, 28); g.clip(); spr('e.grunt.shock1', x, e.y + 18 + e.t, e.dir < 0); g.restore(); } return; }
     if (e.st === 'hide') return;
     const up = e.st === 'show' ? Math.min(1, e.t / 12) : 1;
-    g.save(); g.beginPath(); g.rect(x - 6, e.y - 20, 12, 20); g.clip();
-    spr('e.grunt.aim0', x + 2 * e.dir, e.y + 30 - up * 6, S.P.x < e.x, e.hit && (S.t & 2) ? { w: 1 } : null);
+    g.save(); g.beginPath(); g.rect(x - 9, e.y - 28, 18, 28); g.clip();
+    spr('e.grunt.aim0', x + 2 * e.dir, e.y + 24 - up * 7, S.P.x < e.x, e.hit && (S.t & 2) ? { w: 1 } : null);
     g.restore();
     if (e.st === 'laser') {
       const lock = this.diff(70, 56, 44), on = e.t < lock - 14 || ((e.t >> 1) & 1);
-      if (on) { g.strokeStyle = e.t > lock - 14 ? 'rgba(255,60,60,0.95)' : 'rgba(255,40,40,0.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 0.5, e.y - 11.5); g.lineTo(e.lx - cam + 0.5, e.ly + 0.5); g.stroke(); spr('f.laser.' + ((S.t >> 2) & 1), e.lx - cam, e.ly); }
+      if (on) { g.strokeStyle = e.t > lock - 14 ? 'rgba(255,60,60,0.95)' : 'rgba(255,40,40,0.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 0.5, e.y - 15.5); g.lineTo(e.lx - cam + 0.5, e.ly + 0.5); g.stroke(); spr('f.laser.' + ((S.t >> 2) & 1), e.lx - cam, e.ly); }
     }
   },
   // the HUD: score, the heart-clock (Rook's life), lives

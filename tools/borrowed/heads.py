@@ -15,39 +15,37 @@ PAL = {
 }
 
 BASE = [
+    # 16 rows (v2, 2026-12-13): the head is 39% of a 41px man, as the style doc §1 asks
     # 0         1
     # 0123456789012345678
     "..........OOOO.....",   # 0
     ".......OOO4445OO...",   # 1
     "....OOO445535443O..",   # 2
     "OO3344455354443332O",   # 3
-    ".O2344453443333321O",   # 4
-    "..O234444333322211O",   # 5
-    "OO212333323222111O.",   # 6
-    ".O11122232kddd21O..",   # 7  forehead under the bangs
-    "..OO1112kcdddd21O..",   # 8
-    "OO21111kcdddcc1Ok..",   # 9
-    ".OOO11kbkHHHGgGGk..",   # 10 ear, the shades: arm to the ear, lens, glint
-    "....O1kakcdcGGGGk..",   # 11 lens
-    ".....Okkbcccccccbdk",   # 12 nose
-    "......kbcbccscbbbk.",   # 13 scar
-    "......kabbbccsbmmk.",   # 14 mouth
-    "......kaabbbabbbk..",   # 15 stubble
-    ".......kaababbbak..",   # 16 square chin
-    "........kkaaaaakk..",   # 17
-    "..........kkkkk....",   # 18
+    "..O234444333322211O",   # 4
+    "OO212333323222111O.",   # 5
+    ".O11122232kddd21O..",   # 6  forehead under the bangs
+    "OO21111kcdddcc1Ok..",   # 7
+    ".OOO11kbkHHHGgGGk..",   # 8  ear, the shades: arm to the ear, lens, glint
+    "....O1kakcdcGGGGk..",   # 9  lens
+    ".....Okkbcccccccbdk",   # 10 nose
+    "......kbcbccscbbbk.",   # 11 scar
+    "......kabbbccsbmmk.",   # 12 mouth
+    ".......kaababbbak..",   # 13 stubble, square chin
+    "........kkaaaaakk..",   # 14
+    "..........kkkkk....",   # 15
 ]
-NX, NY = 10, 18
+NX, NY = 10, 15
 
 VAR = {
     'base': {},
     'blink': {},
-    'grit': {14: "......kabbbcsttmk.."},
-    'hurt': {10: ".OOO11kbkcdccOO2k..", 11: "....O1kakcGGGGgGk..", 14: "......kabbbcmttmk..", 15: "......kaabbbmmmbk.."},
+    'grit': {12: "......kabbbcsttmk.."},
+    'hurt': {8: ".OOO11kbkcdccOO2k..", 9: "....O1kakcGGGGgGk..", 12: "......kabbbcmttmk..", 13: ".......kaabbmmmak.."},
     'up': {},
-    'smirk': {14: "......kabbbccsbbmk."},
-    'dead': {10: ".OOO11kbkcdccOO2k..", 11: "....O1kakcdccpakk..", 14: "......kabbbccsbmbk."},
-    'bare': {10: ".OOO11kbkcdccOO2k..", 11: "....O1kakcdccpbk..."},
+    'smirk': {12: "......kabbbccsbbmk."},
+    'dead': {8: ".OOO11kbkcdccOO2k..", 9: "....O1kakcdccpakk..", 12: "......kabbbccsbmbk."},
+    'bare': {8: ".OOO11kbkcdccOO2k..", 9: "....O1kakcdccpbk..."},
 }
 
 

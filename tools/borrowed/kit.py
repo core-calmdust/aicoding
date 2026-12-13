@@ -2,7 +2,7 @@
 
 The look we are after is the hand-shaded arcade sprite of the mid-90s NEOGEO run-and-guns: chunky super-deformed
 bodies (big head, big hands and boots), volume in every part (cloth folds, round limbs, metal that shines), clean
-clusters with very little dithering, a dark coloured outline that softens on the lit side, and a strong silhouette.
+clusters with very little dithering, a silhouette closed all round in near-black (anime-style), and a strong shape.
 
 A sprite is built part by part at 1x. A part is a mask (capsule chains, polygons, ellipses or a hand-drawn pixel map)
 and a material. Instead of flat cel bands, each part gets a height field from the distance to its edge (a rounded
@@ -13,14 +13,17 @@ volume), the normal of that field is lit by
 and the light is quantised into the material's 7-tone ramp (outline, deep, dark, mid, base, light, shine). Ramps are
 hue-shifted: shadows lean to violet-blue (night), lights to warm. A front part casts a short shadow (ambient
 occlusion) on what was drawn before it. finish() then cleans lonely pixels and puts the lines in the way a pixel
-artist does: the silhouette in each part's outline tone (lighter on the lit side), inner lines only where a part
-lies over another one of a different group.
+artist does: the silhouette in near-black all round (OUTLINE_BLACK), inner lines in each part's darkest tone only where
+a part lies over another one of a different group.
 Tone indices are kept per pixel until finish(), so later passes (creases, occlusion, rim) work on tones, not RGB.
 """
 import colorsys
 import math
 import numpy as np
 from PIL import Image, ImageDraw
+
+
+OUTLINE_BLACK = (16, 10, 20, 255)   # #100a14
 
 
 def hx(h):
@@ -413,6 +416,10 @@ class Sprite:
                 fixmask[y, x] = True
             for (y, x), c in self.fixed.items():
                 img[y, x] = c
+        if outline:
+            # the silhouette is closed all round in near-black, like an anime cel (こあ2 2026-12-13: "外側は黒い線で縁取る").
+            # Done last so hand-stamped parts (faces, hair) at the edge get it too; inner lines keep the part's dark tone.
+            img[out & ~self.noline] = OUTLINE_BLACK
         img[~op] = 0
         self.out = img
         return self
