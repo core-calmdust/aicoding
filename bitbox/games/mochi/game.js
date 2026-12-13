@@ -1664,7 +1664,10 @@ const G = {
       const g = D.g; g.fillStyle = BB.PAL['6']; g.beginPath(); g.arc(160, 74, 46, 0, 7); g.fill(); g.fillStyle = BB.PAL.D; g.beginPath(); g.arc(160, 74, 43, 0, 7); g.fill();
       g.fillStyle = BB.PAL.E; for (const [x, y, r] of [[146, 60, 7], [176, 82, 5], [170, 56, 3], [150, 92, 4]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
       this.logo(160, 52);
-      D.spr('py_cheer', 92, 112, { s: 2 }); D.spr('tg_idle' + ((t >> 4) & 1), 196, 96, { s: 2, flip: true });
+      // Tsukimi throws her arms up each time Kurobane blinks (こあ 2026-12-13): the same beat, (t >> 4) & 1
+      const kf = (t >> 4) & 1;
+      if (kf) D.spr('py_cheer1', 88, 112, { s: 2 }); else D.spr('py_cheer', 92, 112, { s: 2 });
+      D.spr('tg_idle' + kf, 196, 96, { s: 2, flip: true });
       for (let i = 0; i < 5; i++) D.spr('dango_p', 128 + i * 14, 140 + ((i + (t >> 3)) % 2));
       if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 178, 'm', { a: 'c' });
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 196, 'x', { a: 'c' });
