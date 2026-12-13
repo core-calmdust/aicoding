@@ -45,7 +45,9 @@ function importGame(M, Chip, game) {
         if (Object.keys(fx).length) n.fx = fx;
         return n;
       });
-      song.tracks[BB_CH[k]] = { notes };
+      // the game sounds the last of notes that start on one tick (here notes on one tick would be a chord)
+      const last = new Map(); for (const n of notes) last.set(n.t, n);
+      song.tracks[BB_CH[k]] = { notes: [...last.values()] };
     });
     if (Object.values(def).length && M.insts.some(i => i.arpX > 1)) {
       const fast = new Set(M.insts.map((i, k) => i.arpX > 1 ? k : -1).filter(k => k >= 0));
@@ -72,6 +74,17 @@ function flatInst(name, L) {
   if (!o.vol) o.vol = [15];
   return o;
 }
+function chordArp(L, chord) {
+  const sq = CS.chordSeq(chord, L.cdir || 0), spd = Math.max(1, L.cspd || 1), C = sq.length * spd;
+  const m = L.arp && L.arp.v.length ? L.arp : null;
+  const Lm = m ? m.v.length : 1, lp = m && m.loop != null && m.loop >= 0 ? m.loop : -1;
+  const prefix = m ? (lp >= 0 ? lp : Lm - 1) : 0, per = m && lp >= 0 ? Lm - lp : 1;
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a), P = per * C / gcd(per, C);
+  let n = prefix + P, cut = false; if (n > 255) { n = 255; cut = true; }
+  const mv = f => (m ? (f < Lm ? m.v[f] : lp >= 0 ? m.v[lp + (f - lp) % per] : m.v[Lm - 1]) : 0);
+  const v = []; for (let f = 0; f < n; f++) v.push(mv(f) + sq[Math.floor(f / spd) % sq.length]);
+  return { v, loop: prefix, cut };
+}
 function exportGame(proj, opts) {
   opts = opts || {};
   const bb = proj.bitbox || {};
@@ -80,12 +93,16 @@ function exportGame(proj, opts) {
   const insts = (bb.insts || []).map(i => JSON.parse(JSON.stringify(i)));
   const names = new Set(insts.map(i => i.name)), key = new Map();
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const instName = (ii, li) => {
-    const k = ii + ':' + li; if (key.has(k)) return key.get(k);
+  // chord: a BITBOX channel plays one note, so a chord becomes its lowest note with the arpeggio baked into the
+  // instrument's arp macro (the macro's own arp added frame by frame, looping where both repeat)
+  const instName = (ii, li, chord) => {
+    const ck = chord ? chord.join('.') : '';
+    const k = ii + ':' + li + ':' + ck; if (key.has(k)) return key.get(k);
     const I = proj.insts[ii], L = I.layers[li];
     const base = (I.name || 'inst' + ii).replace(/[^A-Za-z0-9_]/g, '_') || 'inst' + ii;
-    let nm = li ? base + '_' + li : base;
+    let nm = (li ? base + '_' + li : base) + (chord ? '_ch' + chord.join('_') : '');
     const f = flatInst(nm, L);
+    if (chord) { const a = chordArp(L, chord); f.arp = a.v; if (a.loop >= 0) f.arpLoop = a.loop; else delete f.arpLoop; if (a.cut) warn.push(nm + ' arp'); }
     const prev = insts.find(x => x.name === nm);
     if (prev && !same(flatInst(nm, instIn(prev).layers[0]), f)) { let k2 = 2; while (names.has(nm + '_s' + k2)) k2++; nm = nm + '_s' + k2; f.name = nm; }
     if (!names.has(nm)) { insts.push(f); names.add(nm); }
@@ -98,10 +115,13 @@ function exportGame(proj, opts) {
     if (s.loop < 0) def.loop = false;
     const lines = {}, hasL = {};
     for (const id of ORDER) {
-      const tr = s.tracks[id]; if (!tr || !tr.notes || !tr.notes.length) continue;
-      // one note a tick (the channel is monophonic: of notes that start together, the last one is what sounds)
-      const by = new Map(); for (const n of tr.notes) by.set(n.t, n);
-      const ns = [...by.values()].filter(n => n.t < s.len).sort((a, b) => a.t - b.t);
+      const tn = CS.trackNotes(s, id); if (!tn.length) continue;
+      // one note a tick: notes that start together are a chord (its lowest note, the arpeggio in the instrument)
+      const ns = CS.chordGroups(tn, id === 'DPCM').filter(g => g[0].t < s.len).map(g => {
+        if (g.length === 1) return g[0];
+        const top = g.reduce((a, b) => (b.v > a.v ? b : a), g[0]);
+        return Object.assign({}, g[0], { v: top.v, i: g[0].i, d: g.reduce((a, b) => Math.max(a, b.d), 0), chord: g.map(m => m.p - g[0].p) });
+      });
       let mml = '', t = 0; const cur = { i: null, v: null, vd: 0, vs: 0, port: 0, duty: -1 };
       const rest = d => { while (d > 0) { const k = Math.min(d, 9999); mml += ' r' + k; d -= k; } };
       const putLoop = at => { if (!hasL[id] && s.loop >= 0 && s.loop >= t && s.loop <= at) { rest(s.loop - t); t = s.loop; mml += ' L'; hasL[id] = true; } };
@@ -111,8 +131,8 @@ function exportGame(proj, opts) {
         if (n.t > t) rest(n.t - t);
         const I = proj.insts[n.i]; const li = I ? CS.layerOf(I, n.v) : 0; const L = I ? I.layers[li] : {};
         const fx = n.fx || {};
-        if (I) { const nm = instName(n.i, li); if (cur.i !== nm) { mml += ' @' + nm; cur.i = nm; } }
-        const vol = id === 'DPCM' ? 15 : (L && L.velVol === false ? 15 : CS.velVol(n.v, (L && L.curve) || 1));
+        if (I) { const nm = instName(n.i, li, n.chord && id !== 'DPCM' ? n.chord : null); if (cur.i !== nm) { mml += ' @' + nm; cur.i = nm; } }
+        const vol = CS.noteVol(id === 'DPCM', L, n);
         if (cur.v !== vol) { mml += ' v' + vol; cur.v = vol; }
         if ((fx.vd || 0) !== cur.vd || (fx.vs || 0) !== cur.vs) { mml += ' ~' + (fx.vd || 0) + ',' + (fx.vs || 0); cur.vd = fx.vd || 0; cur.vs = fx.vs || 0; }
         if ((fx.port || 0) !== cur.port) { mml += ' p' + (fx.port || 0); cur.port = fx.port || 0; }

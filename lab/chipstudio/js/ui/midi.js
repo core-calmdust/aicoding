@@ -1,0 +1,66 @@
+/* CHIP STUDIO — MIDI keyboards (Web MIDI): play the current channel with the current instrument, chords included (they
+   sound as the fast arpeggio the channel will play), velocity choosing the instrument's zone. With recording on, what is
+   played lands in the song at the play position: snapped to the grid if asked, and keys pressed within a couple of
+   frames of each other start together, so a chord played by hand is written as a chord. */
+(function () {
+'use strict';
+class Midi {
+  constructor(app) {
+    this.app = app; this.access = null; this.on = false; this.held = new Map();   // MIDI note → { vel, rec: the note being written }
+    this.inputs = [];
+  }
+  get supported() { return !!navigator.requestMIDIAccess; }
+  toggle() {
+    if (this.on) { this.stop(); return Promise.resolve(false); }
+    if (!this.supported) { this.app.toast(T('midiNo'), 3500); return Promise.resolve(false); }
+    return navigator.requestMIDIAccess({ sysex: false }).then(acc => {
+      this.access = acc; this.on = true; this.bind(); acc.onstatechange = () => this.bind();
+      this.app.toast(this.inputs.length ? T('midiOn', { n: this.inputs.map(i => i.name).join(', ') }) : T('midiNone'), 3000);
+      this.app.ui(); return true;
+    }).catch(() => { this.app.toast(T('midiDenied'), 3500); return false; });
+  }
+  bind() {
+    for (const i of this.inputs) i.onmidimessage = null;
+    this.inputs = this.access ? [...this.access.inputs.values()] : [];
+    for (const i of this.inputs) i.onmidimessage = e => this.msg(e.data);
+    this.app.ui();
+  }
+  stop() { for (const i of this.inputs) i.onmidimessage = null; this.inputs = []; this.on = false; this.allOff(); this.app.ui(); }
+  allOff() { for (const k of [...this.held.keys()]) this.noteOff(k); }
+  msg(d) {
+    const st = d[0] & 0xF0;
+    if (st === 0x90 && d[2] > 0) this.noteOn(d[1], d[2]);
+    else if (st === 0x80 || (st === 0x90 && d[2] === 0)) this.noteOff(d[1]);
+    else if (st === 0xB0 && (d[1] === 123 || d[1] === 120)) this.allOff();
+  }
+  // the pitch a key plays on this channel: noise rows are 0-15, DPCM rows the samples
+  pitch(k) { const kind = this.app.chan().kind; if (kind === 'noise') return Math.max(0, Math.min(15, k - 48)); if (kind === 'dpcm') return Math.max(0, Math.min(this.app.P.samples.length - 1, k - 36)); return k; }
+  noteOn(k, vel) {
+    const A = this.app; A.ensureAudio();
+    const h = { vel, p: this.pitch(k), rec: null };
+    if (A.recording && A.playing) {
+      const g = A.S.recQ ? A.grid() : 1; let t = A.livePos();
+      // a key pressed with others still held, within 2 frames (or the grid) of their start, joins their chord
+      const mates = [...this.held.values()].filter(x => x.rec);
+      const near = mates.find(x => Math.abs(x.rec.t - t) <= Math.max(2, A.S.recQ ? g / 2 : 2));
+      t = near ? near.rec.t : A.S.recQ ? Math.round(t / g) * g : Math.round(t);
+      h.rec = A.recNote({ t, d: 1, p: h.p, v: vel, i: A.S.inst });
+    }
+    this.held.set(k, h); this.sound();
+  }
+  noteOff(k) {
+    const h = this.held.get(k); if (!h) return; this.held.delete(k);
+    const A = this.app;
+    if (h.rec) { const g = A.S.recQ ? A.grid() : 1; let e = A.livePos(); if (e < h.rec.t) e += A.song().len - (A.song().loop >= 0 ? A.song().loop : 0); h.rec.d = Math.max(g, Math.round((e - h.rec.t) / g) * g); A.recTouched(); }
+    this.sound();
+  }
+  // what is held, sounded on the channel: one key a note, more keys a chord
+  sound() {
+    const ps = [...this.held.values()].map(h => h.p).sort((a, b) => a - b);
+    if (!ps.length) { this.app.preview(null); return; }
+    const vel = Math.max(...[...this.held.values()].map(h => h.vel));
+    this.app.preview(ps[0], true, vel, ps.length > 1 ? [...new Set(ps)].map(p => p - ps[0]) : null);
+  }
+}
+window.StudioMidi = Midi;
+})();

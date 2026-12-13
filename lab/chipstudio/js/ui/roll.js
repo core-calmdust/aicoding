@@ -59,7 +59,10 @@ class Roll {
   }
   snap(t, round) { const g = this.app.grid(); return (round ? Math.round(t / g) : Math.floor(t / g)) * g; }
   /* ---------- hit testing ---------- */
-  notes() { return this.app.track().notes; }
+  // an echo channel's own notes are put aside: nothing to pick or edit, and what it plays is drawn instead (shown())
+  echo() { const tr = this.app.song().tracks[this.app.S.ch]; return tr && tr.echo && tr.echo.src ? tr.echo : null; }
+  notes() { return this.echo() ? [] : this.app.track().notes; }
+  shown() { return this.echo() ? CS.trackNotes(this.app.song(), this.app.S.ch) : this.app.track().notes; }
   noteAt(x, y) {
     const t = this.xt(x), r = this.yr(y), R = this.rows(); const p = R.pitch(r); const N = this.notes();
     for (let i = N.length - 1; i >= 0; i--) { const n = N[i]; if (n.p === p && t >= n.t && t < n.t + Math.max(n.d, 1 / this.zx * 4)) return n; }
@@ -95,15 +98,16 @@ class Roll {
     if (S.ghost && R.n === 128) {
       for (const c2 of this.app.channels()) {
         if (c2.id === ch.id || c2.kind === 'noise' || c2.kind === 'dpcm') continue;
-        const tr = song.tracks[c2.id]; if (!tr) continue;
+        const tn = CS.trackNotes(song, c2.id); if (!tn.length) continue;
         g.fillStyle = rgba(this.app.chipColor(c2.chip), .16);
-        for (const n of this.visible(tr.notes, tA, tB)) { const r = R.row(n.p); if (r < r0 || r > r1) continue; const x = this.tx(n.t), w = Math.max(2, n.d * this.zx); g.fillRect(cl(x), this.ry(r) + 2, Math.max(0, x + w - cl(x)), zy - 4); }
+        for (const n of this.visible(tn, tA, tB)) { const r = R.row(n.p); if (r < r0 || r > r1) continue; const x = this.tx(n.t), w = Math.max(2, n.d * this.zx); g.fillRect(cl(x), this.ry(r) + 2, Math.max(0, x + w - cl(x)), zy - 4); }
       }
     }
     // notes
     const P = this.app.proj(), sel = S.sel;
     g.font = '600 10px Outfit, system-ui, sans-serif'; g.textBaseline = 'middle';
-    for (const n of this.visible(this.notes(), tA, tB)) {
+    const echo = this.echo();
+    for (const n of this.visible(this.shown(), tA, tB)) {
       const r = R.row(n.p); if (r < r0 - 1 || r > r1 + 1) continue;
       const I = P.insts[n.i], col = I ? I.color : '#999', li = I ? CS.layerOf(I, n.v) : 0, nl = I ? I.layers.length : 1;
       const x = this.tx(n.t), w = Math.max(3, n.d * this.zx), y = this.ry(r);
@@ -111,11 +115,27 @@ class Roll {
       const on = sel.has(n);
       g.fillStyle = on ? '#ffffff' : shade(col, k * 0.6 - 0.05 + (n.v / 127 - 0.6) * 0.25);
       const xs = cl(x), ws = x + w - xs; if (ws <= 0) continue;
+      if (echo) {   // a repeat: as faint as it is quiet, outlined, not to be picked
+        g.globalAlpha = 0.25 + 0.6 * (n.ea != null ? n.ea : 1); roundRect(g, xs, y + 1, ws, zy - 2, Math.min(4, zy / 3)); g.fill(); g.globalAlpha = 1;
+        g.strokeStyle = rgba(col, 0.9); g.setLineDash([4, 3]); roundRect(g, xs + 0.5, y + 1.5, ws - 1, zy - 3, Math.min(4, zy / 3)); g.stroke(); g.setLineDash([]);
+        continue;
+      }
       roundRect(g, xs, y + 1, ws, zy - 2, Math.min(4, zy / 3)); g.fill();
       g.fillStyle = on ? shade(col, -0.2) : 'rgba(0,0,0,.28)'; g.fillRect(xs, y + zy - 3, ws, 2);
       if (on) { g.strokeStyle = shade(col, 0.1); g.lineWidth = 1.5; roundRect(g, xs + 0.75, y + 1.75, ws - 1.5, zy - 3.5, 3); g.stroke(); g.lineWidth = 1; }
       if (n.fx && (n.fx.slur || n.fx.port)) { g.fillStyle = on ? '#000' : 'rgba(255,255,255,.8)'; g.fillRect(xs, y + 2, 2, zy - 4); }
       if (w > 34 && zy >= 11) { g.fillStyle = on ? 'rgba(0,0,0,.75)' : 'rgba(0,0,0,.62)'; const lab = R.n === 128 ? CS.noteName(n.p) : R.label(n.p); g.fillText(lab, xs + 4, y + zy / 2); }
+    }
+    // fast arpeggios made visible: a chord's notes are joined, and the pitch that sounds each frame (the chord's order
+    // plus the instrument's own arp macro) is drawn as a stepping line; an instrument whose arp macro loops shows its
+    // chord tones as faint outlines
+    if (R.n === 128 && ch.kind !== 'dpcm') this.drawArps(g, P, R, r0, r1, zy, tA, tB, cl);
+    if (echo) {   // which part this channel repeats
+      const tx = T('echoFrom', { s: (CS.CH.find(c => c.id === echo.src) || {}).short || echo.src });
+      g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; const tw = g.measureText(tx).width + 18;
+      g.fillStyle = 'rgba(11,15,21,.85)'; roundRect(g, KEYW + 8, RULER + 8, tw, 22, 6); g.fill();
+      g.strokeStyle = this.app.chipColor(ch.chip); roundRect(g, KEYW + 8.5, RULER + 8.5, tw - 1, 21, 6); g.stroke();
+      g.fillStyle = '#e6ebf2'; g.textBaseline = 'middle'; g.fillText(tx, KEYW + 17, RULER + 19.5);
     }
     // the drawing in progress
     const D = this.drag;
@@ -156,6 +176,54 @@ class Roll {
     if (pos != null) { const x = this.tx(pos); if (x >= KEYW) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(x - 5, 13); g.lineTo(x + 5, 13); g.lineTo(x, 22); g.fill(); } }
     g.fillStyle = '#10151d'; g.fillRect(0, 0, KEYW, RULER);
     g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 11px Outfit, system-ui'; g.fillText(ch.short, 8, RULER / 2);
+  }
+  // the arp offsets a note group plays, frame by frame over its length (macro release is not followed: the editor's look)
+  arpFrames(L, chord, d) {
+    const sq = chord && chord.length > 1 ? CS.chordSeq(chord, L.cdir || 0) : null, spd = Math.max(1, L.cspd || 1), m = L.arp && L.arp.v.length ? L.arp : null;
+    if (!sq && !m) return null;
+    const lp = m && m.loop != null && m.loop >= 0 && (m.rel == null || m.rel < 0 || m.loop < m.rel) ? m.loop : -1, out = new Array(d);
+    for (let f = 0; f < d; f++) {
+      let a = 0;
+      if (m) { const Lm = m.v.length; a = f < Lm ? m.v[f] : lp >= 0 ? m.v[lp + (f - lp) % (Lm - lp)] : m.v[Lm - 1]; }
+      if (sq) a += sq[Math.floor(f / spd) % sq.length];
+      out[f] = a;
+    }
+    return { off: out, loops: !!sq || lp >= 0 };
+  }
+  drawArps(g, P, R, r0, r1, zy, tA, tB, cl) {
+    const notes = this.visible(this.shown(), tA, tB); if (!notes.length) return;
+    const groups = []; for (const n of notes) { const gr = groups[groups.length - 1]; if (gr && gr[0].t === n.t) gr.push(n); else groups.push([n]); }
+    for (const gr of groups) {
+      gr.sort((a, b) => a.p - b.p);
+      const n = gr[0], I = P.insts[n.i]; if (!I) continue;
+      const top = gr.reduce((a, b) => (b.v > a.v ? b : a), n), L = I.layers[CS.layerOf(I, top.v)];
+      const d = gr.reduce((a, b) => Math.max(a, b.d), 0), x0 = this.tx(n.t), col = I.color;
+      if (gr.length > 1) {   // the chord's bracket
+        const ya = this.ry(R.row(gr[gr.length - 1].p)) + 2, yb = this.ry(R.row(n.p)) + zy - 2;
+        if (x0 - 4 >= KEYW) { g.fillStyle = shade(col, 0.35); g.fillRect(Math.round(x0) - 4, ya, 2, yb - ya); g.fillRect(Math.round(x0) - 4, ya, 4, 2); g.fillRect(Math.round(x0) - 4, yb - 2, 4, 2); }
+      }
+      const A = this.arpFrames(L, gr.length > 1 ? gr.map(m => m.p - n.p) : null, d); if (!A) continue;
+      // chord tones the instrument's looping arp adds: faint outlines on their rows
+      if (gr.length === 1 && A.loops) {
+        const seen = new Set(A.off); seen.delete(0);
+        g.strokeStyle = rgba(col, 0.55); g.setLineDash([3, 3]);
+        for (const o of seen) { const r = R.row(n.p + o); if (r < r0 - 1 || r > r1 + 1) continue; const xs = cl(x0), w = x0 + Math.max(3, d * this.zx) - xs; if (w > 0) { roundRect(g, xs + 0.5, this.ry(r) + 1.5, w - 1, zy - 3, 3); g.stroke(); } }
+        g.setLineDash([]);
+      }
+      // the stepping line: one step a frame, readable once a frame is a couple of pixels wide
+      // (a one-shot attack arp on a single note is left out: it would only scribble over the melody)
+      if (this.zx >= 1.5 && (gr.length > 1 || A.loops)) {
+        const step = this.zx * (gr.length > 1 ? Math.max(1, L.cspd || 1) : 1);
+        g.strokeStyle = step < 4 ? 'rgba(255,255,255,.42)' : 'rgba(255,255,255,.75)'; g.lineWidth = 1.25; g.beginPath(); let started = false;
+        for (let f = 0; f < d; f++) {
+          const xa = this.tx(n.t + f), xb = this.tx(n.t + f + 1); if (xb < KEYW) continue; if (xa > this.cv._w) break;
+          const y = this.ry(R.row(n.p + A.off[f])) + zy / 2;
+          if (!started) { g.moveTo(Math.max(KEYW, xa), y); started = true; } else g.lineTo(xa, y);
+          g.lineTo(xb, y);
+        }
+        g.stroke(); g.lineWidth = 1;
+      }
+    }
   }
   visible(N, tA, tB) {
     // the notes are kept sorted by start: a binary search finds the first that may be seen
@@ -206,10 +274,10 @@ class Roll {
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, H);
     const song = this.app.song(), len = Math.max(1, song.len), chs = this.app.channels(), rh = (H - 4) / chs.length, sc = (W - KEYW - 6) / len;
     chs.forEach((ch, k) => {
-      const tr = song.tracks[ch.id]; const y = 2 + k * rh;
+      const tn = CS.trackNotes(song, ch.id), echo = tn !== (song.tracks[ch.id] || {}).notes; const y = 2 + k * rh;
       if (ch.id === this.app.chan().id) { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(KEYW, y, W - KEYW, rh); }
-      g.fillStyle = rgba(this.app.chipColor(ch.chip), .85);
-      if (tr) for (const n of tr.notes) g.fillRect(KEYW + n.t * sc, y + rh * 0.2, Math.max(1, n.d * sc), Math.max(1, rh * 0.6));
+      g.fillStyle = rgba(this.app.chipColor(ch.chip), echo ? .4 : .85);
+      for (const n of tn) g.fillRect(KEYW + n.t * sc, y + rh * 0.2, Math.max(1, n.d * sc), Math.max(1, rh * 0.6));
     });
     // the view
     const x0 = KEYW + this.sx * sc, x1 = KEYW + this.xt(this.cv._w) * sc;
@@ -252,6 +320,7 @@ class Roll {
       return;
     }
     if (x < KEYW) { const p = this.rows().pitch(this.yr(y)); this.drag = { type: 'key', p }; A.preview(p, true); return; }
+    if (this.echo()) { A.toast(T('echoLocked'), 2600); return; }
     const t = this.xt(x), r = this.yr(y), R = this.rows(); if (r < 0 || r >= R.n) return;
     const n = this.noteAt(x, y);
     const erase = e.button === 2 || (S.tool === 'draw' && e.button === 0 && e.altKey && false);
@@ -320,7 +389,7 @@ class Roll {
   }
   laneY(y) { const H = this.lane._h, top = 8, bot = H - 6; return Math.max(0, Math.min(127, Math.round((bot - y) / (bot - top) * 127))); }
   laneDown(e) {
-    const x = e.offsetX, y = e.offsetY; if (x < KEYW) return;
+    const x = e.offsetX, y = e.offsetY; if (x < KEYW || this.echo()) return;
     this.lane.setPointerCapture(e.pointerId); this.app.begin();
     this.drag = { type: 'vel', x0: x, y0: y, x1: x, y1: y, line: e.shiftKey };
     this.laneMove(e);
