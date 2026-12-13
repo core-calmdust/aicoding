@@ -341,9 +341,9 @@ Object.assign(G, {
   },
   drawTutCap() {
     const S = this.S, tu = S.tut, lines = this.tutLines(); if (!lines) return;
-    const ja = lines.ja, l = ja ? lines.l : lines, lh = ja ? 18 : 10, h = l.length * lh + 8, y = PT + 4;
+    const ja = lines.ja, u = lines.u, l = lines.l || lines, lh = ja || u ? 18 : 10, h = l.length * lh + 8, y = PT + 4;
     BBCard.dith(4, y, SW - 8, h, '0', 12); D.frame(4, y, SW - 8, h, tu.ok ? 'm' : '4');
-    l.forEach((s, i) => ja ? this.jtext(s, 120, y + 4 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }) : D.text(s, 120, y + 5 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }));
+    l.forEach((s, i) => u ? BB.TF.text(s, 120, y + 4 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }) : ja ? this.jtext(s, 120, y + 4 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }) : D.text(s, 120, y + 5 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }));
     D.text((tu.i + 1) + '/' + G.TUT.length, SW - 8, y + h + 2, '8', { a: 'r' });
     // the target floor in the first lesson
     if (tu.i === 0 && !tu.ok) { const yy = Math.round(this.sy(STREET + tu.mark * FH + 6)); if ((S.frame >> 3) & 1) { D.rect(FAC, yy, SW - FAC, 1, 'l'); D.text('UP HERE', 150, yy - 10, 'l', { a: 'c' }); } }
