@@ -646,7 +646,7 @@ const G = {
   /* ---- the tutorial: short shafts, one thing each (stages.js TUT); the line comes from the hall's words ---- */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, score: 0, hearts: HEARTS0, maxF: FL.MAX0, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, depth0: 0, tut: { i: 0, ok: 0 } };
-    this.loadStage(true);
+    this.loadStage(true); Chip.hold(this.def().music, () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
   tutLines() {   // the line set in the arcade font, when every letter is in it (else the hall shows it under the screen)
@@ -676,7 +676,7 @@ const G = {
     if (Tt.retry && ++Tt.retry > 100) { this.loadStage(true); return; }
     if (Tt.ok && ++Tt.okT > 90) {
       Tt.i++; Tt.ok = 0; Tt.beacon = Tt.burn = Tt.stomp = Tt.lantern = 0;
-      if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'tutdone'; S.t = 0; Chip.stop(); if (this.onTut) this.onTut(); return; }
+      if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'tutdone'; S.t = 0; Chip.release(); Chip.stop(); if (this.onTut) this.onTut(); return; }
       this.loadStage(true);
     }
   },

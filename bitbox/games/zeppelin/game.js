@@ -841,7 +841,7 @@ const G = {
   /* ================= TRAINING ================= */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, seed: 7, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0, tut: { i: 0, cnt: 0, ok: 0, okT: 0 } };
-    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.stop(); Chip.play('train');
+    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.hold('train', () => this.S.tut);
     if (this.onTut) this.onTut();
   },
   lesson(i) {

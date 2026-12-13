@@ -619,7 +619,7 @@ const G = {
   /* ---- the tutorial ---- */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, idols: [0, 0, 0, 0, 0], tut: { i: 0, ok: 0, n: 0 } };
-    this.loadStage(); Chip.stop(); Chip.play(this.def().music);
+    this.loadStage(); Chip.hold(this.def().music, () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
   tutLines() {
@@ -645,7 +645,7 @@ const G = {
     if (Tt.fin && !ok) { Tt.fin = 0; Tt.miss = (Tt.miss || 0) + 1; this.loadStage(); S.mode = 'ready'; S.t = 0; Chip.sfx('bump'); return; }   // ran the course without doing it: say so, then once more
     if (!Tt.ok && ok) { Tt.ok = 1; Tt.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: R.x, y: R.y + 30, t: 70, n: 'OK!', c: 'm' }); this.sparkFx(R.x, R.y + 10, 'l', 10); if (this.onTut) this.onTut(); }
     if (Tt.ok) R.inv = Math.max(R.inv, 2);
-    if (Tt.ok && ++Tt.okT > 80) { Tt.i++; Tt.miss = 0; if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'clear'; S.t = 0; S.tally = { time: 0, logs: 0, done: 1 }; Chip.play('clear'); this.endTutT = 1; return; } this.loadStage(); S.mode = 'play'; }
+    if (Tt.ok && ++Tt.okT > 80) { Tt.i++; Tt.miss = 0; if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'clear'; S.t = 0; S.tally = { time: 0, logs: 0, done: 1 }; Chip.release(); Chip.play('clear'); return; } this.loadStage(); S.mode = 'play'; }
   },
   endTutorial(done) {
     if (done) { const r = BB.load(); r.tut = r.tut || {}; r.tut[RECKEY] = 1; BB.save(r); }
