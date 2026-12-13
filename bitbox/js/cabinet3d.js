@@ -99,7 +99,9 @@ function themeOf(id) {
 // language, again when the logo loaded, again when the fonts came) in a few long stalls. A cabinet stands in the row
 // only once all its sheets are painted (own.ready), so nothing is seen half printed; the hall fades in once the cabinet
 // in front and its neighbours are ready (gate), and is not drawn at all while it waits in the dark.
-const LOD_SMALL = [1, 0.5, 0.5], LOD_BIG = [1, 1, 0.5];
+// 3: the rest of the list further along the row (app.js layRow, past ±3): printed ahead so a quick walk finds them
+// standing, at a quarter of the size until they come near
+const LOD_SMALL = [1, 0.5, 0.5, 0.25], LOD_BIG = [1, 1, 0.5, 0.25];
 let curOwn = null;                  // the cabinet being built (its sheets take its level)
 const paintQ = [];                  // sheets waiting to be painted: new ones, a new level, or new art (Cab.redraw(id))
 let lodHold = 0;                    // no painting until then (a moment after arriving: a quick next step goes first)
@@ -111,8 +113,12 @@ function canvasTex(w, h, draw, opt = {}) {
   const c = document.createElement('canvas'); c.width = own ? 1 : w; c.height = own ? 1 : h; const g = c.getContext('2d');
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = opt.aniso || 8;
   if (opt.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(opt.repeat, opt.repeat); }
-  if (!opt.once) t.onUpdate = () => { if (c.width > 1) { c.width = 1; c.height = 1; } };
-  const a = { tex: t, own, done: false, scale: () => (opt.lod && own ? opt.lod[own.lod] : 1), at: 1, draw: () => {
+  // up: the size last sent to the GPU. three.js gives a texture its storage once, at the first upload, and later uploads
+  // only write into it — a sheet painted at another size (its level of detail changed, or after a lost GPU context, when
+  // three.js sent the shrunk 1×1 canvas again) overflowed it and the GPU kept nothing: black cabinets (こあ2 2026-12-13
+  // 「こういう画面になることもある」). A sheet whose size changed lets go of the old storage first (draw below).
+  t.onUpdate = () => { a.up = c.width + 'x' + c.height; if (!opt.once && c.width > 1) { c.width = 1; c.height = 1; } };
+  const a = { tex: t, own, done: false, up: null, scale: () => (opt.lod && own ? opt.lod[own.lod] : 1), at: 1, draw: () => {
     const sc = a.scale(); a.at = sc;
     let dg = g;
     if (sc < 1) { if (!scratch) scratch = document.createElement('canvas'); scratch.width = w; scratch.height = h; dg = scratch.getContext('2d'); }
@@ -123,6 +129,7 @@ function canvasTex(w, h, draw, opt = {}) {
       c.width = pw; c.height = ph; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       g.drawImage(scratch, 0, 0, pw, ph); scratch.width = scratch.height = 1;
     }
+    if (a.up && a.up !== c.width + 'x' + c.height) t.dispose();
     t.needsUpdate = true;
     if (!opt.once && R) R.initTexture(t);
     if (!a.done) { a.done = true; if (own && --own.left === 0) cabReady(own); }
@@ -663,6 +670,7 @@ function build(main, lod = 0) {
 }
 const Cab = {
   ok: false,
+  theme: id => themeOf(id),   // a game's cabinet colours (the game list's cards, js/library.js)
   init(canvas, opts) {
     THREE = window.THREE; if (!THREE) return false;
     cv = canvas; o = opts;
@@ -762,8 +770,8 @@ const Cab = {
     const keep = new Set(list.map(e => e.id)); keep.add(liveId);
     for (const id in built) if (!keep.has(id)) this.drop(id);
     placed = [];
-    // each cabinet's level of detail by its place: the one in front 0, the neighbours 1, the far ends 2
-    const lv = {}; for (const { k, id } of list) lv[id] = Math.min(lv[id] == null ? 9 : lv[id], k === 0 ? 0 : Math.abs(k) <= 2 ? 1 : 2);
+    // each cabinet's level of detail by its place: the one in front 0, the neighbours 1, ±3 2, further along 3
+    const lv = {}; for (const { k, id } of list) lv[id] = Math.min(lv[id] == null ? 9 : lv[id], k === 0 ? 0 : Math.abs(k) <= 2 ? 1 : Math.abs(k) === 3 ? 2 : 3);
     if (lv[liveId] == null) lv[liveId] = 0;
     const pri = {}; for (const { k, id } of list) pri[id] = Math.min(pri[id] == null ? 9 : pri[id], Math.abs(k));
     pri[liveId] = 0;
@@ -848,7 +856,8 @@ const Cab = {
     if (!this.ok) return false;
     // sheets to paint (new cabinets, a new level, new art): a few at a time, never while the camera moves nor while a game
     // is played in front of the screen; in the dark before the hall comes up, more at a time (nothing is drawn then)
-    if (paintQ.length && !slide && !anim && !fadeIn && now > lodHold && (gate || mode !== 'play')) pump(now, gate ? 40 : 6);
+    // (the moment after arriving is skipped while a cabinet beside the one in front is still unprinted: it is a gap in the row)
+    if (paintQ.length && !slide && !anim && !fadeIn && (now > lodHold || placed.some(c => Math.abs(c.userData.k) <= 1 && !up(c))) && (gate || mode !== 'play')) pump(now, gate ? 40 : 6);
     if (gate) { if (!gateOpen(now)) return false; fadeIn = gate.fade; gate = null; }
     if (fadeIn && --fadeIn === 0) { cv.style.transition = `opacity ${ARRIVE_MS}ms ease-out`; cv.style.opacity = '1'; }   // after the first frames (shaders, textures)
     if ((slide && slide.t0 != null) || anim) { if (now - lastA < MOVE_MS) return false; lastA = now; this.density(PR_MOVE); }

@@ -41,6 +41,7 @@ function applyLang(cab = true) {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   $('btnHow').setAttribute('aria-label', T('howto')); $('btnPause').setAttribute('aria-label', T('pause'));
+  if (window.BBLib) BBLib.words();
   hint();
 }
 const ls = $('langSel'); BB_LANGS.forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; ls.appendChild(o); }); ls.value = lang;
@@ -205,7 +206,7 @@ function placeScreen() {
 }
 function padSize(w, h) { const dp = Math.max(104, Math.min(156, h * 0.42)); return { dp, pbs: Math.min(78, dp * 0.52) }; }
 // the header's icons in two columns at the sides while playing sideways on a touch screen (lsp); otherwise the bar
-const HB_L = ['btnRot', 'btnHow'], HB_R = ['btnGames', 'btnPause', 'btnOpt', 'home'];   // home at the right end (こあ 2026-12-12)
+const HB_L = ['btnRot', 'btnHow'], HB_R = ['btnPause', 'btnOpt', 'home'];   // home at the right end (こあ 2026-12-12)
 function placeTop() {
   const on = view === 'play' && lsp(), b = document.body;
   b.classList.toggle('lsp', on);
@@ -380,6 +381,7 @@ const art0 = Object.assign({}, artFor(ENTRY(game.id)), { live: low });
 const has3d = !!window.THREE && Cab.init($('gl'), art0);
 ARTS[game.id] = art0;
 adopt(game);
+if (!has3d) document.body.classList.add('no3d');
 if (!has3d) { $('gl').style.background = 'radial-gradient(circle at 50% 40%,#2b2350,#07050f 70%)'; }
 function setView(v, instant) {
   dirtyScr = true;
@@ -393,7 +395,8 @@ function setView(v, instant) {
 }
 function hint() {
   const el = $('startHint');
-  const show = !game.playing() && !ovKind;
+  if (window.BBLib) placeSw();
+  const show = !game.playing() && !ovKind && !libOn;
   el.hidden = !show; if (!show) { $('cabDots').style.bottom = '24px'; return; }
   el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
@@ -401,6 +404,7 @@ function hint() {
   // in front of the screen at the title: X (the fan button: X / Y on a pad) or Esc steps back to the hall (こあ 2026-12-11)
   if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'SELECT / X' : 'Esc'; m.append(k, ' ' + T('back')); el.appendChild(m); }
   if (view === 'show' && has3d && !isTouch() && IN.last !== 'pad') { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = '⟲'; m.append(k, ' ' + T('orbit')); el.appendChild(m); }
+  if ((view === 'show' || !has3d) && LIST.length > 1 && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : 'L'; m.append(k, ' ' + T('libKey')); el.appendChild(m); }   // the game list
   if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
   const hb = isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : view === 'play' && lsp() ? 8 : 24;
   el.style.bottom = hb + 'px';
@@ -598,10 +602,16 @@ const LIST = (window.BB_LIST || []).filter(g => !g.dev || g.id === game.id);
 let gi = LIST.findIndex(g => g.id === game.id);
 const at = i => LIST[((i % LIST.length) + LIST.length) % LIST.length];
 // the row around the game played: ±3 (beyond ±2 out of sight until walked to), and the games either side loaded
+// Past ±3 the rest of the list stands further along (up to ±6, each game once): built and printed in the hall's idle
+// moments (the far ones at half size, Cab LOD 2), so walking quickly along the row never reaches a cabinet that has yet
+// to be printed — with 12 games each lap used to throw away and print anew the ones past ±3, and a quick walk outran the
+// printing, leaving gaps in the row (こあ2 2026-12-13「早くスクロールすると筐体が出ない」)
+const rowSpan = () => { const n = LIST.length, r = Math.max(3, Math.min(6, n >> 1)); return [-Math.max(3, Math.min(6, n - 1 - r)), r]; };
 function layRow() {
   if (!has3d) return;
   const list = [{ k: 0, id: game.id, art: ARTS[game.id] }];
-  if (LIST.length > 1) for (let k = -3; k <= 3; k++) if (k) { const e = at(gi + k); list.push({ k, id: e.id, art: artFor(e) }); }
+  const [k0, k1] = rowSpan();
+  if (LIST.length > 1) for (let k = k0; k <= k1; k++) if (k) { const e = at(gi + k); list.push({ k, id: e.id, art: artFor(e) }); }
   Cab.row(list);
 }
 // The two beside the one played first: ±2 are asked for only once those are in and printed (or after 2 s), so on a slow
@@ -609,13 +619,15 @@ function layRow() {
 // した際の読み込みが遅い」). (-2 before +2: the slow sway looks from the right, so a wide window sees the one on the left)
 function loadNear() {
   if (LIST.length < 2) return;
-  const ks = [1, -1, -2, 2].filter(k => at(gi + k).id !== game.id);
+  const [k0, k1] = rowSpan(), far = [];
+  for (let k = 3; k <= Math.max(-k0, k1); k++) { if (k <= k1) far.push(k); if (-k >= k0) far.push(-k); }
+  const ks = [1, -1, -2, 2, ...far].filter(k => at(gi + k).id !== game.id);
   for (const k of ks) wanted.add(at(gi + k).id);
   const go = k => { const id = at(gi + k).id; return BB_LOAD(id).then(g => { if (g) adopt(g); else broken.add(id); return g; }); };
   const printed = g => { const cb = cabOf(g); return !g || !cb || cb.ready; };
   const near = ks.filter(k => Math.abs(k) === 1).map(go);
   Promise.all(near).then(gs => new Promise(res => { const t0 = performance.now(); (function chk() { if (gs.every(printed) || performance.now() - t0 > 2000) res(); else setTimeout(chk, 80); })(); }))
-    .then(() => { for (const k of ks) if (Math.abs(k) === 2) go(k); });
+    .then(() => { for (const k of ks) if (Math.abs(k) === 2) go(k); for (const k of ks) if (Math.abs(k) > 2) go(k); });   // (BB_LOAD runs them one after another)
 }
 let switching = false;
 // switch to game id in this page. dir ±1: stepped along the row in the hall — the camera walks to the next cabinet first
@@ -632,7 +644,7 @@ function goGame(id, dir) {
 // the game at the middle of the row becomes the one played
 function bind(g) {
   dirtyScr = true;
-  resume(); Chip.stop(); wantOP = false; closeGamesPop();
+  resume(); Chip.stop(); wantOP = false;
   // the demo on each tube carries on where it was (こあ 2026-12-11「左右スクロールでタイトル画面に戻さない」): the game left
   // keeps running its attract loop as a neighbour, the one arrived at picks its neighbour's loop up
   const was = game;
@@ -651,22 +663,47 @@ function bind(g) {
   markRow(); loadNear();
   applyLang(false); placeScreen(); hint(); tutCap();
   if (view === 'play') { if (has3d) Cab.view('play', layout, true); placeScreen(); if (!game.playing()) Chip.play('title'); }
+  else if (playAfter === g.id) setTimeout(() => { if (view === 'show' && game === g && !game.playing()) approach(); }, has3d ? 260 : 0);   // あそぶ in the list: once it has come up
+  playAfter = null;
 }
 // a press while walking is kept and taken as soon as the walk arrives (so quick presses walk on without a pause)
 let nextStep = 0;
 function step(d) { if (LIST.length < 2) return; if (has3d && (Cab.busy() || switching)) { nextStep = d; return; } goGame(at(gi + d).id, d); }
-function closeGamesPop() { $('gamesPop').hidden = true; }
 function markRow() {
-  $('gamesPop').querySelectorAll('.gm').forEach(b => b.setAttribute('aria-current', b.dataset.id === game.id));
   $('cabDots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === gi));
+  if (window.BBLib) BBLib.mark();
 }
+/* the game list (js/library.js): the other view of the hall, switched by the pill at its top left (#viewSw), L or a pad's
+   SELECT. Picking a game there walks to it (the next one along) or dips to it (a far one); あそぶ then steps up to its screen */
+let libOn = false, playAfter = null;
+function libPick(id, play) {
+  BBLib.close(false);
+  if (id === game.id) { if (play && view === 'show' && !(has3d && Cab.busy())) approach(); else Chip.sfx('select'); return; }
+  playAfter = play ? id : null;
+  const i = LIST.findIndex(e => e.id === id), d = i - gi;
+  goGame(id, Math.abs(d) === 1 ? d : Math.abs(d) === LIST.length - 1 ? -Math.sign(d) : 0);
+}
+function canLib() { return LIST.length > 1 && !game.playing() && !ovKind && (view === 'show' || !has3d) && !(has3d && Cab.busy()) && !switching; }
+function toggleLib() { if (BBLib.on) { BBLib.close(true); return; } if (!canLib()) return; Chip.sfx('select'); BBLib.open(); }
+BBLib.init({
+  list: LIST, art: id => ARTS[id] || artFor(ENTRY(id)), game: gameOf, current: () => game, live: low, T: k => T(k), theme: id => Cab.theme(id),
+  ready: id => { const a = ARTS[id] || artFor(ENTRY(id)); return a.ready() || broken.has(id); },
+  run: (gm, n) => runStill(gm, n),
+  pick: libPick,
+  shown(o) {
+    libOn = o; dirtyScr = true;
+    if (o) for (const e of LIST) if (!wanted.has(e.id) && e.id !== game.id) { wanted.add(e.id); BB_LOAD(e.id).then(g => { if (g) adopt(g); else broken.add(e.id); }); }   // every card's art
+    $('gl').style.visibility = o ? 'hidden' : '';
+    if (!o && has3d) Cab.invalidate();
+    hint();
+  },
+});
+addEventListener('keydown', e => {
+  if (e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input,select,textarea')) { e.preventDefault(); toggleLib(); return; }
+  if (BBLib.on && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); BBLib.close(true); }
+}, { capture: true });
+function placeSw() { $('viewSw').hidden = LIST.length < 2 || !(BBLib.on || (!game.playing() && !ovKind && (view === 'show' || !has3d))); }
 if (LIST.length > 1) {
-  const gp = $('gamesPop');
-  gp.innerHTML = LIST.map(g => `<button class="row gm" data-id="${g.id}"><b>${g.title}</b>${g.alpha ? '<em class="alpha">α ALPHA</em>' : ''}<small>${g.ori === 'tate' ? 'TATE' : 'YOKO'}</small></button>`).join('');
-  gp.querySelectorAll('.gm').forEach(b => b.onclick = () => { gp.hidden = true; const i = LIST.findIndex(e => e.id === b.dataset.id), d = i - gi; goGame(b.dataset.id, Math.abs(d) === 1 ? d : Math.abs(d) === LIST.length - 1 ? -Math.sign(d) : 0); });
-  $('btnGames').hidden = false;
-  $('btnGames').onclick = e => { e.stopPropagation(); $('optPop').hidden = true; gp.hidden = !gp.hidden; };
-  document.addEventListener('pointerdown', e => { if (!gp.hidden && !e.target.closest('#gamesPop,#btnGames')) gp.hidden = true; });
   $('cabPrev').onclick = () => step(-1); $('cabNext').onclick = () => step(1);
   $('cabPrev').hidden = $('cabNext').hidden = false;
   // where along the row this cabinet stands: one dot a game, this one lit (its name is on the marquee)
@@ -697,6 +734,7 @@ function loop(now) {
   }
   let n = 0;
   if (ovKind) { stepOv(); IN.endStep(); }
+  else if (libOn) { BBLib.step(IN); IN.endStep(); if (!game.playing()) { acc += dt; while (acc >= th && n < 4) { acc -= STEP; n++; game.step(); } if (n === 4) acc = 0; } }   // (the attract loop runs on: the card of the game in front shows it)
   else if (!paused) {
     acc += dt;
     while (acc >= th && n < 4) {
@@ -704,6 +742,7 @@ function loop(now) {
       if (!game.playing()) {
         const busy = has3d && Cab.busy();
         if ((IN.p('b') || IN.p('sel')) && view === 'play' && has3d) { if (!busy) toAttract(); }
+        else if (IN.p('sel') && (view === 'show' || !has3d)) { if (!busy) toggleLib(); }
         else if (IN.p('st') || IN.p('a')) { if (!busy) (view === 'show' ? approach : startFromAttract)(); }
         else if (view === 'show' && (IN.p('l') || IN.p('r'))) step(IN.p('r') ? 1 : -1);   // ← → / A D / the pad's left and right: along the row (kept while walking: step)
       }
@@ -715,10 +754,11 @@ function loop(now) {
   } else IN.endStep();
   // in front of the screen: drawn when the game stepped. In the hall the game is seen only as the cabinet's tube, so it
   // is drawn only for the frames the 3D view draws (30 a second; 60 while the camera moves)
-  const due = has3d && view !== 'play' || (has3d && Cab.busy()) ? Cab.due(now) : n > 0 || dirtyScr;
+  const due = libOn ? n > 0 : has3d && view !== 'play' || (has3d && Cab.busy()) ? Cab.due(now) : n > 0 || dirtyScr;
   if (due) present();
-  if (has3d && view === 'show' && LIST.length > 1 && !document.hidden) animStills(dt);
-  if (has3d) {
+  if (libOn) { if (!document.hidden) BBLib.tick(dt); }
+  else if (has3d && view === 'show' && LIST.length > 1 && !document.hidden) animStills(dt);
+  if (has3d && !libOn) {
     Cab.frame(now);
     const busy = Cab.busy();
     if (wasBusy && !busy && view === 'play') { placeScreen(); present(); $('scr').hidden = false; if (wantOP) { wantOP = false; if (!game.playing() && !Chip.cur) Chip.play('title'); } }
