@@ -1593,7 +1593,7 @@ const G = {
       for (let x = 10; x < SW; x += 40) { D.rect(x, 10, 4, 150, '1'); for (let y = 20; y < 150; y += 20) line(x, y, x + 40, y + 20, '1'); }
       D.rect(0, 8, SW, 6, '1'); D.rect(0, 140, SW, 20, '1'); D.rect(0, 140, SW, 1, '9');
       // the sirens: two red lamps with sweeping beams
-      for (const sx of [24, 296]) { const a = t / 10 + (sx > 100 ? Math.PI : 0); g.save(); g.globalAlpha = 0.22; g.fillStyle = BB.PAL.p; g.beginPath(); g.moveTo(sx, 18); g.lineTo(sx + Math.cos(a) * 160 - 18, 18 + Math.abs(Math.sin(a)) * 120); g.lineTo(sx + Math.cos(a) * 160 + 18, 18 + Math.abs(Math.sin(a)) * 120); g.closePath(); g.fill(); g.restore(); D.rect(sx - 3, 14, 6, 5, 'q'); C.alpha(C.pulse(t, 20, 0), () => D.rect(sx - 3, 14, 6, 5, 'p')); }
+      for (const sx of [24, 296]) { const a = t / 18 + (sx > 100 ? Math.PI : 0);   /* こあ2 2026-12-13「赤いライトの動きをややゆったり」: was t / 10 */ g.save(); g.globalAlpha = 0.22; g.fillStyle = BB.PAL.p; g.beginPath(); g.moveTo(sx, 18); g.lineTo(sx + Math.cos(a) * 160 - 18, 18 + Math.abs(Math.sin(a)) * 120); g.lineTo(sx + Math.cos(a) * 160 + 18, 18 + Math.abs(Math.sin(a)) * 120); g.closePath(); g.fill(); g.restore(); D.rect(sx - 3, 14, 6, 5, 'q'); C.alpha(C.pulse(t, 32, 0), () => D.rect(sx - 3, 14, 6, 5, 'p')); }
       if (t < 124) C.alpha(C.fa(t, 0, 124, 10) * C.pulse(t, 32, 0.3), () => D.text('WEE-OOO', 160, 22 + C.bob(t, 32, 1), 'p', { a: 'c', sh: '0' }));
       // the crane swings the last crate aboard (in at 30, down on the deck at 100, the hook back up)
       const ck = C.k(t, 30, 100), cx = Math.round(300 - ck * 130), cy = Math.round(30 + (t < 100 ? C.inn(C.k(t, 60, 100)) * 70 : 70 - C.k(t, 110, 150) * 70));
