@@ -608,7 +608,7 @@ const G = {
   /* ================= TRAINING ================= */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, seed: 7, sid: Date.now(), gm: 'easy', cont: 0, conts: 0, power: 1, frame: 0, tut: { i: 0, cnt: 0, ok: 0, okT: 0 } };
-    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.stop(); Chip.play('train');
+    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.hold('train', () => this.S.tut);
     if (this.onTut) this.onTut();
   },
   lesson(i) {
@@ -1451,7 +1451,73 @@ const G = {
     pg.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, shown)); shown -= l.length; D.text(s, 160, 176 + i * 14, i === 2 && pg.sc === 'dive' ? 'm' : '7', { a: 'c' }); });
     if ((t >> 4) & 1) D.text('A NEXT  START SKIP', 312, 228, '9', { a: 'r', sh: false });
   },
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに」): the camera sinking from the waves
+     to the base on the floor while its lights go out one by one; the sonar scope filling with the Iron Tide's blips and then one
+     huge echo; the launch bay — clamps off, hatch open, the PEARL drops and dives, Maru on the comm ---- */
+  openArt(sc, t) {
+    const K = BBCard, g = D.g;
+    if (sc === 'base') {
+      const H = 520, cam = K.inn(K.k(t, 0, 110)) * (H - 160);
+      g.save(); g.translate(0, -cam);
+      for (let y = 0; y < H; y += 4) D.rect(0, y, SW, 4, y < 30 ? 'x' : y < 120 ? 'A' : y < 300 ? '1' : '0');
+      for (let x = 0; x < SW; x += 2) D.rect(x, 26 + Math.round(Math.sin(x / 12 + t / 10) * 2), 2, 2, '7');
+      for (let i = 0; i < 8; i++) { const x = 20 + i * 40 + Math.sin(t / 20 + i) * 10; g.save(); g.globalAlpha = 0.25; D.rect(x, 30, 6, 120, '7'); g.restore(); }
+      for (let i = 0; i < 40; i++) D.px((i * 97 + 13) % 320, 120 + (i * 61 + t) % (H - 120), '3');
+      // a fish school and a jelly on the way down
+      for (let i = 0; i < 9; i++) D.rect(60 + i * 9 + Math.sin(t / 8 + i) * 3, 170 + (i % 3) * 5, 5, 2, 'y');
+      D.spr('jel' + ((t >> 4) & 1), 240, 260 + Math.sin(t / 15) * 4);
+      // the base on the floor
+      const fy = H - 30; ell(160, fy + 14, 160, 24, '2'); D.rect(110, fy - 14, 100, 30, '9'); D.rect(110, fy - 14, 100, 3, '8'); ell(160, fy - 14, 30, 18, '8'); ell(160, fy - 14, 26, 14, '9');
+      for (let i = 0; i < 6; i++) { const off = t > 120 + i * 10; D.rect(118 + i * 15, fy - 4, 8, 6, off ? '2' : (t + i * 7) % 20 < 3 ? 'm' : 'l'); }
+      D.rect(196, fy - 40, 3, 26, '8'); D.px(197, fy - 42, 'q'); if (t <= 190) K.alpha(K.pulse(t, 16, 0), () => D.px(197, fy - 42, 'p'));
+      D.text('ABYSSAL-1', 160, fy + 18, '9', { a: 'c', sh: false });
+      g.restore();
+      // the depth meter
+      const dep = Math.round(cam / (H - 160) * 6500); D.rect(SW - 76, 6, 70, 12, '0'); D.frame(SW - 76, 6, 70, 12, '2'); D.text(dep + ' M', SW - 10, 8, 'y', { a: 'r', sh: false });
+      if (t > 130 && t < 200) K.alpha(K.fa(t, 130, 200, 12) * K.pulse(t - 130, 32, 0.25), () => D.text('...BLIP... BLIP...', 160, 40, '8', { a: 'c' }));
+      return;
+    }
+    if (sc === 'ping') {
+      // the sonar scope: the sweep goes round, the Iron Tide's blips multiply, and then one echo bigger than all of them
+      D.rect(0, 0, SW, 160, '0');
+      const cx = 160, cy = 80, R = 70, a = t * 0.06, sh = t > 128 && t < 170 ? Math.sin(t * 1.6) * 3 * (1 - K.k(t, 128, 170)) : 0;
+      g.save(); g.translate(sh, 0);
+      disc(cx, cy, R + 4, '9'); disc(cx, cy, R + 2, '1'); disc(cx, cy, R, 'k');
+      for (const r of [R / 3, R * 2 / 3, R]) ring(cx, cy, r, 'j', 1);
+      D.rect(cx - R, cy, R * 2, 1, 'j'); D.rect(cx, cy - R, 1, R * 2, 'j');
+      for (let k = 0; k < 14; k++) { const q = a - k * 0.04; g.globalAlpha = 1 - k / 14; D.rect(cx + Math.cos(q) * R * 0.98 - 1, cy + Math.sin(q) * R * 0.98 - 1, 2, 2, 'h'); g.globalAlpha = 1; for (let r = 4; r < R; r += 3) if (k === 0) D.px(cx + Math.cos(q) * r, cy + Math.sin(q) * r, 'h'); }
+      const nb = Math.min(24, Math.floor(t / 5));
+      for (let i = 0; i < nb; i++) { const ba = i * 2.4 + 0.3, br = 20 + (i * 17) % 44, bx = cx + Math.cos(ba) * br, by = cy + Math.sin(ba) * br, age = ((a - ba) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); if (age < 2.5) D.rect(bx - 1, by - 1, 3, 3, age < 0.6 ? 'p' : 'q'); }
+      if (t > 120) { const k = K.out(K.k(t, 120, 150)); g.globalAlpha = 0.7; ell(cx + 30, cy + 26, 34 * k, 20 * k, 'p'); g.globalAlpha = 1; ell(cx + 30, cy + 26, 24 * k, 12 * k, 't'); }
+      g.restore();
+      K.pop('PING', 50, 34, 'h', t % 60, 34, { rise: 6, sh: false });
+      if (t > 30 && t < 120) D.text('CONTACTS: ' + nb, 50, 130, 'q', { a: 'c' });
+      if (t > 124) { K.pop('!!!', 270, 46, 'p', t - 124, 0, { s: 2, sh: false, squash: 1 }); K.alpha(K.k(t, 130, 142) * K.pulse(t, 20, 0.4), () => D.text('BWOOOM...', 270 + Math.sin(t / 5) * 1.5, 130, 't', { a: 'c' })); }
+      return;
+    }
+    if (sc === 'dive') {
+      // the launch bay: the PEARL in its clamps; CLANK, the clamps open, the hatch below slides apart and it drops into the dark
+      const drop = Math.max(0, t - 60), fall = 60 + drop * drop * 0.025 + drop * 0.3, rush = drop > 40, sy = Math.min(fall, 96) + (fall > 96 ? Math.sin(t / 9) * 2 : 0);
+      D.rect(0, 0, SW, 160, '0');
+      if (rush) for (let i = 0; i < 18; i++) { const x = (i * 53) % 320, y = ((i * 37) - t * 6) % 160; D.rect(x, (y + 160) % 160, 1, 14, i % 3 ? 'A' : 'z'); }
+      // the bay walls, scrolling up as the sub falls out of it
+      const off = Math.min(200, Math.max(0, drop - 20) * 3);
+      g.save(); g.translate(0, -off);
+      D.rect(0, 0, 70, 160, '9'); D.rect(250, 0, 70, 160, '9'); for (let y = 6; y < 160; y += 20) { D.rect(0, y, 70, 2, '8'); D.rect(250, y, 70, 2, '8'); D.rect(60, y + 6, 6, 6, 'm'); D.rect(254, y + 6, 6, 6, 'm'); }
+      const open = K.out(K.k(t, 40, 60)) * 90; D.rect(70, 140, 90 - open, 12, '8'); D.rect(160 + open, 140, 90 - open, 12, '8'); for (let x = 70; x < 160 - open; x += 10) D.rect(x, 140, 5, 12, 'm'); for (let x = 160 + open; x < 250; x += 10) D.rect(x + 5, 140, 5, 12, 'm');
+      const cl = K.out(K.k(t, 24, 36)) * 18; D.rect(90 - cl, 46, 28, 8, '8'); D.rect(202 + cl, 46, 28, 8, '8');
+      if (t > 46 && t < 70) for (let i = 0; i < 5; i++) { D.rect(80 + i * 40, 152, 6, 2, 'q'); K.alpha(K.pulse(t, 10, 0), () => D.rect(80 + i * 40, 152, 6, 2, 'p')); }
+      g.restore();
+      this.deepSub(160 + (rush ? Math.sin(t / 23) * 6 : 0), sy, rush ? 0.2 : 0, t, { lamp: true });
+      for (let i = 0; i < 8; i++) { const q = (t * 1.5 + i * 13) % 50; if (drop > 0) D.spr(q < 25 ? 'bub' : 'bubS', 150 + Math.sin(i * 2 + q / 6) * 14, sy - 30 - q); }
+      if (t >= 24 && t < 44) K.pop('CLANK!', 160, 34, '7', t - 24, 20, { s: 2 });
+      if (t >= 44 && t < 70) K.ftext('HATCH OPEN', 160, 30, 'm', t, 44, 70, { a: 'c' });
+      if (t > 70) this.comm(8, 6, 220, t > 110 ? 'DIVE! DIVE!' : 'PEARL, LAUNCHING.', t - 70, { talk: true, c: t > 110 ? 'm' : 'B' });
+      return;
+    }
+  },
   storyPic(sc, t) {
+    if (sc === 'base' || sc === 'ping' || sc === 'dive') return this.openArt(sc, t);
     // small scenes drawn with the palette: the base on the sea floor, the ping, the dive, the end
     for (let y = 0; y < 160; y++) D.rect(0, y, SW, 1, y < 40 ? 'A' : y < 100 ? '1' : '0');
     for (let i = 0; i < 30; i++) { const x = (i * 97 + 13) % 320, y = ((i * 61 + 7) + t * 0.2) % 160; D.px(x, y, '3'); }

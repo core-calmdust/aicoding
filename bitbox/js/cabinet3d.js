@@ -165,7 +165,7 @@ let logoMat = null;
 function logoDecal(on, h, y, a) {
   if (!logoMat) logoMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.62, visible: false, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), logoMat);
-  m.userData.logoH = h; m.position.set(0, y, 0.004); m.scale.set(h * 436 / 118, h, 1); on.add(m);
+  m.userData.logoH = h; m.position.set(0, y, 0.004); m.scale.set(h * 407 / 118, h, 1); on.add(m);
   if (a < 1) { m.material = logoMat.clone(); m.material.opacity = a; m.userData.ownMat = true; }
   (logoDecal.all || (logoDecal.all = [])).push(m);
 }
@@ -651,7 +651,7 @@ const Cab = {
     build(true); built[o.id] = cab; liveId = o.id; this.ok = true; this.resize();
     this.arrive();
     // the logo is a decal of its own: no sheet needs painting again when it arrives
-    LOGO.onload = () => { logoReady(); dirty = true; }; LOGO.src = (o.logo || 'logo.svg') + '?v=4';
+    LOGO.onload = () => { logoReady(); dirty = true; }; LOGO.src = (o.logo || 'logo.svg') + '?v=5';
     return true;
   },
   // art changed (language, a font or an image arrived): paint every printed part again

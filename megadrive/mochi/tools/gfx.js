@@ -15,6 +15,8 @@ const OUT = path.join(__dirname, '../data');
 const PREV = '/tmp/mdt'; fs.mkdirSync(PREV, { recursive: true });
 
 /* ---------------- VRAM layout (gameplay) — keep in step with src/game.h ---------------- */
+const ZA_STEP = 6, ZA_K = 30;   // the bonus bowls' loop (drawZenzai's ZZ.loop = 180 frames): a picture every ZA_STEP frames
+let zaOut = null;
 const VT = { BG: 1, BGMAX: 399, DYN: 400, DANGO: 440, METER: 446, MISC: 448, FONT: 496, HUD: 624, TEXT: 704, TEXTN: 496, SPR: 1200, SPRN: 336 };
 
 /* ---------------- helpers ---------------- */
@@ -176,24 +178,23 @@ for (const lv of LV) {
   if (!scen) throw new Error(lv.id + ': drawBackdrop did not clear its tile canvas');
   // sticky mochi: the browser draws it every frame (drawDynTiles: bubbles, drips); here one still frame goes into the backdrop
   { const D = A.BB.D, prev = D.use(bg.ctx); for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) if (L.g[r * Ph.W + c] === T.STICKY) A.consts.drawSticky(bg.ctx, c * 8, r * 8, c, r, 60, L.g); D.use(prev); }
-  if (lv.id === 'B') {   // MOCHI BOUNCE: the lacquer bowls of zenzai and the sanbo stands are part of the backdrop (drawBonus)
-    const D = A.BB.D, prev = D.use(bg.ctx), pads = A.BONUS.pads.map(([x0, x1]) => ({ x0, x1 }));
-    for (let i = 0; i + 1 < pads.length; i++) {
-      const x0 = pads[i].x1 - 2, x1 = pads[i + 1].x0 + 2, w = x1 - x0;
-      for (let y = 205; y < 222; y++) { const k = (y - 205) / 17, ins = Math.round(k * k * 7); D.rect(x0 + ins, y, w - ins * 2, 1, '1'); if (y < 218) D.rect(x0 + ins + 1, y, w - ins * 2 - 2, 1, y === 205 ? 'q' : 'I'); }
-      D.rect(x0 + 9, 207, 3, 8, 'r'); D.rect(x0 + 8, 222, w - 16, 2, '1'); D.rect(x0 + 9, 222, w - 18, 1, 'I');
-      D.rect(x0 - 1, 201, w + 2, 4, '1'); D.rect(x0, 202, w, 2, 'q'); D.rect(x0, 202, w, 1, 'p');
-      D.rect(x0 + 1, 203, w - 2, 2, 'e'); D.rect(x0 + 4, 203, w - 12, 1, 'd');
-      for (let b = 0; b < 5; b++) D.px(x0 + 3 + ((b * 7 + i * 3) % (w - 6)), 204, 'f');
-    }
-    for (const p of pads) {
-      const w = p.x1 - p.x0, cx = (p.x0 + p.x1) / 2;
-      D.rect(p.x0 + 6, 214, w - 12, 10, '1'); D.rect(p.x0 + 7, 214, w - 14, 10, 'F'); D.rect(p.x0 + 7, 214, w - 14, 1, 'e');
-      for (let k = -1; k <= 1; k += 2) { D.rect(cx + k * 16 - 5, 216, 10, 8, '1'); D.rect(cx + k * 16 - 4, 217, 8, 7, 'f'); D.rect(cx + k * 16 - 3, 216, 6, 1, '1'); }
-      D.rect(p.x0 - 1, 209, w + 2, 6, '1'); D.rect(p.x0, 210, w, 4, 'E'); D.rect(p.x0, 210, w, 1, 'D');
-      for (let x = p.x0 + 1; x < p.x1 - 1; x += 4) D.rect(x, 212, 2, 1, (x >> 2) & 1 ? 'q' : '7');
-    }
-    D.use(prev);
+  // MOCHI BOUNCE: the lacquer bowls of zenzai (the browser's drawZenzai, the same picture) and the sanbo stands are part of
+  // the backdrop; the soup's shiratama, beans' sheen and bubbles move: ZA_K pictures of its loop, one every ZA_STEP frames,
+  // and the cells that change get tiles of their own that draw.c rewrites (bonus_anim)
+  let bowlsAt = null;
+  if (lv.id === 'B') {
+    const pads = A.BONUS.pads.map(([x0, x1]) => ({ x0, x1 })), pre = bg.clone();
+    bowlsAt = f => { const cv = pre.clone(), D = A.BB.D, prev = D.use(cv.ctx);
+      for (let i = 0; i + 1 < pads.length; i++) A.consts.drawZenzai(pads[i].x1 - 2, pads[i + 1].x0 + 2, i, f);
+      for (const p of pads) {
+        const w = p.x1 - p.x0, cx = (p.x0 + p.x1) / 2;
+        D.rect(p.x0 + 6, 214, w - 12, 10, '1'); D.rect(p.x0 + 7, 214, w - 14, 10, 'F'); D.rect(p.x0 + 7, 214, w - 14, 1, 'e');
+        for (let k = -1; k <= 1; k += 2) { D.rect(cx + k * 16 - 5, 216, 10, 8, '1'); D.rect(cx + k * 16 - 4, 217, 8, 7, 'f'); D.rect(cx + k * 16 - 3, 216, 6, 1, '1'); }
+        D.rect(p.x0 - 1, 209, w + 2, 6, '1'); D.rect(p.x0, 210, w, 4, 'E'); D.rect(p.x0, 210, w, 1, 'D');
+        for (let x = p.x0 + 1; x < p.x1 - 1; x += 4) D.rect(x, 212, 2, 1, (x >> 2) & 1 ? 'q' : '7');
+      }
+      D.use(prev); return cv; };
+    bg.buf = bowlsAt(0).buf;
   }
   const sci = fromCanvas(scen, 0, 0, 320, 224), tei = fromCanvas(bg, 0, 0, 320, 224);
   for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) if (tei.px[y][x] == null) tei.px[y][x] = nearC.get(x, y);   /* the tiles over the near things */
@@ -209,6 +210,17 @@ for (const lv of LV) {
     if (th === 'moon') rec(any([[194, 140], [270, 140]].map(([x, y]) => disc(x, y, 4))), 'q', '{');
   }
   const tcell = (cx, cy) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (tei.px[cy * 8 + y][cx * 8 + x] != null) return true; return false; };
+  // the bowls' moving cells (MOCHI BOUNCE): every picture of the loop, as tei would hold it; the cells where any differs
+  let zaPics = null; const zaCells = [];
+  if (bowlsAt) {
+    zaPics = Array.from({ length: ZA_K }, (_, k) => { const im = fromCanvas(bowlsAt(k * ZA_STEP), 0, 0, 320, 224); for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) if (im.px[y][x] == null) im.px[y][x] = nearC.get(x, y); return im; });
+    for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) {
+      let diff = false;
+      for (let k = 1; k < ZA_K && !diff; k++) for (let y = 0; y < 8 && !diff; y++) for (let x = 0; x < 8; x++) if (zaPics[k].px[ty * 8 + y][tx * 8 + x] !== tei.px[ty * 8 + y][tx * 8 + x]) { diff = true; break; }
+      if (diff) zaCells.push({ x: tx, y: ty });
+    }
+  }
+  const isZa = (x, y) => zaCells.some(q => q.x === x && q.y === y);
   // a dango's cells (top, bottom; bobbed a pixel lower: top, middle, bottom) over the tiles there: a cell that has tile
   // art too gets a tile of both (plane A holds one tile per cell)
   const dimg = [0, 1].map(dy => { const a = img(8, 24); blit(a, dango, 0, dy); return a; });
@@ -247,7 +259,11 @@ for (const lv of LV) {
   const cells = [];
   for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) { const h = hist(sci, tx * 8, ty * 8, 8, 8); cells.push({ hist: h, w: 1, allow: FLK.some(f => h[f]) ? [1] : [0, 1, 2, 3], x: tx, y: ty }); }
   const tcells = [];
-  for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) if (tcell(tx, ty)) { const h = hist(tei, tx * 8, ty * 8, 8, 8), t = { hist: h, w: 2, allow: FLK.some(f => h[f]) ? [1] : [0, 1, 2, 3], x: tx, y: ty }; cells.push(t); tcells.push(t); }
+  for (let ty = 0; ty < 28; ty++) for (let tx = 0; tx < 40; tx++) if (tcell(tx, ty) || isZa(tx, ty)) {
+    // a moving bowl cell: one palette for all its pictures
+    const h = isZa(tx, ty) ? zaPics.reduce((H, im) => { const q = hist(im, tx * 8, ty * 8, 8, 8); for (const k in q) H[k] = (H[k] || 0) + q[k]; return H; }, {}) : hist(tei, tx * 8, ty * 8, 8, 8);
+    const t = { hist: h, w: 2, allow: FLK.some(f => h[f]) ? [1] : [0, 1, 2, 3], x: tx, y: ty }; cells.push(t); tcells.push(t);
+  }
   for (const q of comps) { const h = hist(q.im, 0, 0, 8, 8); cells.push(q.it = { hist: h, w: 2, allow: FLK.some(f => h[f]) ? [1] : [0, 1, 2, 3] }); }
   for (const d of dyn) cells.push(d.it = { hist: hist(d.im, 0, 0, 8, 8), w: 4, allow: [0, 1, 2, 3] });
   const err = PO.optimise(pals, cells);
@@ -260,7 +276,7 @@ for (const lv of LV) {
   const attr = (w, pal) => { if (w.every(v => v === 0)) return 0; const { i, f } = addTile(w); return (pal << 13) | ((f & 2) << 11) | ((f & 1) << 11) | (VT.BG + i); };
   for (const c of cells.slice(0, 1120)) map.push(attr(tileWords(sci, c.x * 8, c.y * 8, pals[c.pal].slots), c.pal));
   const tmapA = new Array(1120).fill(0);
-  for (const t of tcells) tmapA[t.y * 40 + t.x] = attr(tileWords(tei, t.x * 8, t.y * 8, pals[t.pal].slots), t.pal);
+  for (const t of tcells) if (!isZa(t.x, t.y)) tmapA[t.y * 40 + t.x] = attr(tileWords(tei, t.x * 8, t.y * 8, pals[t.pal].slots), t.pal);
   // per dango, 9 cell values: [hidden, standing, bobbed] × [top, bottom, the cell under it]
   const dcell = [];
   if (lv.id !== 'B') L.dango.forEach((d, di) => {
@@ -272,14 +288,23 @@ for (const lv of LV) {
     for (let j = 0; j < 3; j++) if (r + j < 28 && [T.BLINK, T.CONVL, T.CONVR, T.SPIKE].includes(L.g[(r + j) * 40 + c])) for (const row of st) row[j] = 0xFFFF;
     dcell.push(...st.flat());
   });
+  // the moving bowl cells: tiles of their own after the rest (not shared, draw.c rewrites them), the first picture's here
+  let za = null;
+  if (zaCells.length) {
+    const base = tiles.length / 8, ts = zaCells.map(q => tcells.find(t => t.x === q.x && t.y === q.y));
+    ts.forEach((t, j) => { tiles.push(...tileWords(tei, t.x * 8, t.y * 8, pals[t.pal].slots)); tmapA[t.y * 40 + t.x] = (t.pal << 13) | (VT.BG + base + j); });
+    za = { vt: VT.BG + base, n: ts.length, w: zaPics.flatMap(im => ts.flatMap(t => tileWords(im, t.x * 8, t.y * 8, pals[t.pal].slots))) };
+  }
   const nbg = tiles.length / 8;
   if (nbg > VT.BGMAX) throw new Error(lv.id + ': too many backdrop tiles ' + nbg);
   const dynOut = dyn.map(d => ({ key: d.key, pal: d.it.pal, w: tileWords(d.im, 0, 0, pals[d.it.pal].slots) }));
   const realOf = l => { const f = flk.find(q => q[0] === l); return f ? f[1] : l; };
   const palWords = [0, 1].map(p => pals[p].slots.map((l, i) => i === 0 || l == null ? 0 : PO.mdWord(realOf(l))));
+  if (za) console.log(`${lv.id}: ${za.n} moving bowl cells × ${ZA_K} pictures (${za.w.length * 4} bytes)`);
   console.log(`${lv.id.padEnd(3)} ${def.name.padEnd(15)} bg tiles ${String(nbg).padStart(3)} (tiles ${tcells.length} cells, dango over tiles ${comps.length})  dyn ${dyn.length}  error ${Math.round(err)}  P0 ${pals[0].slots.map(l => l || '.').join('')} P1 ${pals[1].slots.map(l => l || '.').join('')}`);
   // flicker: for each stand-in, its slot and four levels of the real colour (dim .. full)
   const flkOut = flk.map(([f, real]) => { const [r, g, b] = PO.md[real]; return { slot: 16 + 14 + FLK.indexOf(f), lv: [0.55, 0.72, 0.87, 1].map(k => (Math.round(b * k) << 9) | (Math.round(g * k) << 5) | (Math.round(r * k) << 1)), real }; });
+  if (za) zaOut = za;
   levelOut.push({ lv, flk: flkOut, realOf, tiles, map, tmap: tmapA, dcell, nbg, dynOut, palWords, pals: pals.map(p => p.slots) });
 }
 // dango on plane A: top / bottom, and the bobbed copy (one pixel lower: top / middle / bottom)
@@ -328,6 +353,9 @@ levelOut.forEach((o, i) => {
 });
 c += `const LevelGfx LEVEL_GFX[${levelOut.length}] = {${levelOut.map((o, i) => `{lv${i}_tiles,${o.nbg},lv${i}_map,lv${i}_pal,lv${i}_dyn,${o.dynOut.length},lv${i}_dynkey,lv${i}_dynpal,lv${i}_tmap,lv${i}_dcell,lv${i}_flk,${o.flk.length}}`).join(',')}};\n`;
 h += `#define N_LEVELGFX ${levelOut.length}\n`;
+if (!zaOut || ZA_K * ZA_STEP !== A.consts.ZZ.loop) throw new Error('the bonus bowls: no moving cells, or the loop changed');
+c += `const u32 BONUS_ANIM[${zaOut.w.length}] = {${hexw(zaOut.w)}};\n`;
+h += `#define BONUS_ANIM_VT ${zaOut.vt}\n#define BONUS_ANIM_N ${zaOut.n}\n#define BONUS_ANIM_K ${ZA_K}\n#define BONUS_ANIM_STEP ${ZA_STEP}\nextern const u32 BONUS_ANIM[];\n`;
 h += 'extern const u16 LETTER_MD[];\nextern const u8 LIDX[128];\nextern const u16 PAL_SPR[32];\nextern const u32 SPR_TILES[];\nextern const SprPart SPR_PARTS[];\nextern const SprFrame SPR_FRAMES[];\nextern const u32 FONT_TILES[];\nextern const char FONT_CHARS[];\nextern const u32 DANGO_TILES[];\nextern const u32 MISC_TILES[];\nextern const u16 ROT_BASE[];\nextern const LevelGfx LEVEL_GFX[];\n#endif\n';
 /* ---------------- the background's life: per-theme tables for draw.c draw_ambient (the browser's drawAmbient) ---------------- */
 {

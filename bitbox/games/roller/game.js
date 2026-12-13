@@ -7,7 +7,7 @@
 const { D, IN, rng } = BB;
 const Ph = window.RollerPhys, K = Ph.K, STAGES = window.RollerStages, GY = window.RollerGY;
 BB.defSprites(window.RollerSprites);
-const SW = 320, SH = 240, TOPH = 16, BOTY = 224;
+const SW = 320, SH = 240, TOPH = 16, BOTY = 224, OP_END = 720;
 const RECKEY = 'roller';
 const SPIN = 22;                 // frames for one turn of a trick
 const TRICK_PTS = [0, 500, 1200, 2500, 4000, 6000];
@@ -121,7 +121,7 @@ const G = {
       : [['← →', 'rbMove'], ['Z / Space', 'rbJump'], ['X / Shift', 'rbB'], ['↓', 'rbDuck']];
   },
   i18n: window.RollerI18n,
-  noPause: ['entry', 'select', 'continue'],
+  noPause: ['entry', 'select', 'continue', 'opening'],
   noPauseMenu: ['gameover', 'entry', 'clear'],
   S: null, L: null, bg: null, bgName: '',
   boot() { this.S = this.attractState(); },
@@ -136,7 +136,7 @@ const G = {
     gm = gm === 'arcade' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
     this.S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : this.contStock(), conts: 0, tapes: 0, frame: 0 };
-    this.loadStage(true);
+    this.loadStage(true); this.S.mode = 'opening'; this.S.t = 0; Chip.stop(); Chip.play('title');
   },
   // fresh: a new stage (the letters and the time start again); otherwise back to the last checkpoint after a miss
   loadStage(fresh) {
@@ -173,6 +173,7 @@ const G = {
     if (S.mode === 'continue') return this.stepContinue();
     if (S.mode === 'gameover') { if (S.t > 300 || (S.t > 60 && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     if (S.mode === 'ending') return this.stepEnding();
+    if (S.mode === 'opening') return this.stepOpening();
     S.frame++;
     if (S.mode === 'intro') { if (S.t === 1) Chip.play('start'); if (S.t > 130) { S.mode = 'play'; S.t = 0; Chip.play(this.def().music); } this.camStep(); return; }
     if (S.mode === 'miss') return this.stepMiss();
@@ -298,6 +299,14 @@ const G = {
       S.stage++; this.loadStage(true);
     }
     this.stepFx();
+  },
+  // the opening (bitbox-spec §2): three short scenes, OP_END frames in all; A / START skips to the stage card
+  stepOpening() {
+    const S = this.S, t = S.t;
+    if (t === 92 || t === 116) Chip.sfx('spin'); if (t === 128) Chip.sfx('land');
+    if (t === 250) Chip.sfx('warn'); if (t === 300) Chip.sfx('horn'); if (t === 372) Chip.sfx('smack'); if (t === 430) Chip.sfx('wipe');
+    if (t === 610) Chip.sfx('lvup'); if (t === 660) Chip.sfx('ramp');
+    if (t > OP_END || (t > 20 && (IN.p('a') || IN.p('st')))) { Chip.stop(); S.mode = 'intro'; S.t = 0; }
   },
   stepEnding() {
     const S = this.S;
@@ -559,6 +568,7 @@ const G = {
     if (S.mode === 'entry') return this.drawEntry();
     if (S.mode === 'select') return this.drawSelect();
     if (S.mode === 'ending') return this.drawEnding();
+    if (S.mode === 'opening') return this.drawOpening();
     this.drawWorld(ctx);
     this.drawHud();
     this.drawBossBar();
@@ -1026,6 +1036,123 @@ const G = {
     if (t > 70) C.big('THE DUST DEVILS ARE DONE FOR TONIGHT', 160, 84, Object.assign(this.neon('l', 'm'), { a: 'c', sp: 0 }));
     if (t > 100) D.text('SCORE ' + D.num(S.score), 160, 146, 'D', { a: 'c', sh: 'I' });
     if (t > 120 && (t >> 4) & 1) C.big('NEXT ROUND - FASTER!', 160, 226, Object.assign(this.neon('s', 'u'), { a: 'c', sp: 0 }));
+  },
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2):
+     1 (0–230) SUNSET CITY: the strip at dusk, Riko skates in past her boombox, throws a spin and lands it — the streets are the
+       skaters'. 2 (230–500) the ground shakes, the Dust Devils tear in from the right in a cloud, circle her, a punk boots the
+       boombox to bits, the Baron's trike noses in (HONK), they tag the wall DUST DEVILS and roar off left, burying her in dust.
+     3 (500–720) close up: grey with dust, she gets up, shakes it off, the colour comes back; TAKE BACK THE CITY! — she crouches
+       and blasts off right on a trail of fire into the stage card. */
+  opSkyline(HZ, t, wall) {
+    for (let i = 0; i < 14; i++) { const w = 18 + (i * 7) % 14, x = i * 24 - 8 + (i * 13) % 9, mid = Math.abs(x + w / 2 - 160) < 50, h = mid ? 8 + (i * 5) % 8 : 24 + (i * 29) % 46, y = HZ - h; D.rect(x, y, w, h, '1'); D.rect(x, y, w, 1, i & 1 ? 't' : 'x'); for (let yy = y + 4; yy < HZ - 3; yy += 5) for (let xx = x + 3; xx < x + w - 2; xx += 4) if (((xx * 3 + yy * 7 + i) % 5) < 2 && ((t >> 5) + xx + yy) % 23) D.rect(xx, yy, 2, 2, (xx + yy) % 3 ? 'l' : 'x'); }
+    D.rect(0, HZ, SW, 1, 't');
+  },
+  opStreet(t, scroll) {
+    const ry = 200;
+    // the brick wall along the strip (where the tag goes), the curb, the road with its dashes
+    D.rect(0, 150, SW, ry - 150, 'I'); for (let y = 152; y < ry - 4; y += 8) for (let x = -((scroll | 0) % 16) - 16; x < SW; x += 16) D.rect(x + ((y >> 3) & 1) * 8, y, 15, 7, 'H');
+    D.rect(0, 150, SW, 2, '1');
+    D.rect(0, ry - 4, SW, 4, '3'); D.rect(0, ry - 4, SW, 1, '4');
+    D.rect(0, ry, SW, 40, '2'); D.rect(0, ry, SW, 1, 't'); for (let x = -((scroll | 0) % 40); x < SW; x += 40) D.rect(x, 216, 20, 2, 'l');
+  },
+  boombox(x, y, t, broke) {
+    if (broke) { D.rect(x, y + 6, 8, 4, '9'); D.rect(x + 12, y + 8, 10, 2, '8'); D.px(x + 26, y + 9, 'p'); return; }
+    D.rect(x, y, 28, 14, '1'); D.rect(x + 1, y + 1, 26, 12, '9'); D.rect(x + 8, y - 4, 12, 2, '8'); D.rect(x + 7, y - 3, 1, 4, '8'); D.rect(x + 20, y - 3, 1, 4, '8');
+    const b = (t >> 3) & 1; BBCard.disc(x + 7, y + 7, 4 + b * 0.5, '2'); BBCard.disc(x + 21, y + 7, 4 + b * 0.5, '2'); BBCard.disc(x + 7, y + 7, 1.5, 'u'); BBCard.disc(x + 21, y + 7, 1.5, 'u'); D.rect(x + 12, y + 3, 4, 2, 'l');
+    // the notes it gives off
+    for (let i = 0; i < 3; i++) { const ph = (t + i * 22) % 66, nx = x + 14 + Math.sin(ph / 8 + i) * 8 + i * 3, ny = y - 6 - ph * 0.5; if (ph < 50) { D.rect(nx, ny, 2, 2, i & 1 ? 'x' : 't'); D.rect(nx + 1, ny - 5, 1, 5, i & 1 ? 'x' : 't'); D.px(nx + 2, ny - 5, i & 1 ? 'x' : 't'); } }
+  },
+  drawOpening() {
+    const S = this.S, t = S.t, C = BBCard, g = D.g, HZ = 108, ry = 200;
+    const sc = t < 230 ? 0 : t < 500 ? 1 : 2, lt = sc === 0 ? t : sc === 1 ? t - 230 : t - 500;
+    const caption = (a, b, t0) => {
+      C.big(a, 160, 12, Object.assign(this.chrome(2, 5), { a: 'c', fx: i => { const k = C.out(C.k(lt, t0 + i * 2, t0 + 14 + i * 2)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 220 }; } }));
+      if (b && lt > t0 + 30) { const k = C.k(lt, t0 + 30, t0 + 44); C.alpha(k, () => C.big(b, 160, 36 + (1 - C.out(k)) * 6, Object.assign(this.neon('l', 'm'), { a: 'c', sp: 0 }))); }   // (fades up: no flicker)
+    };
+    if (sc < 2) {
+      const shake = sc === 1 && lt > 18 && lt < 200 ? Math.sin(t * 1.7) * 1.2 : 0;
+      g.save(); g.translate(0, shake);
+      this.synth(0, 150, HZ, t, 0, 3); this.opSkyline(HZ, t);
+      this.opStreet(t, sc === 0 ? t * 1.5 : 0);
+      // the tag, sprayed while the gang circles (scene 2, from 150)
+      if (sc === 1 && lt > 150) {
+        const n = Math.min(11, Math.floor((lt - 150) / 4)), tag = 'DUST DEVILS';
+        C.big(tag, 200, 155, { s: 2, ital: 4, fill: ['s', 'u', 'u', 'v'], ol: '1', a: 'c', sp: 0, fx: i => i >= n ? { hide: 1 } : null });
+        for (let i = 0; i < n; i++) if (tag[i] !== ' ') { const dx = 200 - 87 + i * 16 + (i * 5) % 9, dl = Math.min(6, (lt - 150 - i * 4) / 8) + (i * 3) % 4; D.rect(dx, 169, 1, dl, 'u'); }
+        if (n < 11) { const sx = 200 - 87 + n * 16; D.spr((t >> 2) & 1 ? 'punk1' : 'punk0', sx + 6, ry - 24, { flip: true }); for (let j = 0; j < 5; j++) D.px(sx + 2 - j * 2 + ((t + j) % 3), 166 + ((t * 3 + j * 5) % 9), 'u'); C.alpha(C.pulse(t, 14, 0.4), () => D.text('PSSHH', sx + 10, 140 + C.bob(t, 14, 1), 'u', { a: 'c', sh: '1' })); }
+      }
+    }
+    if (sc === 0) {
+      // the boombox on the curb, Riko skating in, the spin at 90, the landing and the pose
+      this.boombox(236, ry - 18, t, false);
+      const k = C.out(C.k(t, 10, 70)), rx = Math.round(-30 + k * 150), ph = t - 90, air = ph >= 0 && ph < 38;
+      for (let j = 0; j < 3 && k < 1; j++) D.rect(rx - 20 - j * 6, ry - 20 + j * 5, 14, 1, j & 1 ? 'x' : 't');
+      if (air) { const h = Math.sin(ph / 38 * Math.PI) * 34; g.save(); g.translate(rx + 8, ry - 14 - h); g.rotate(ph / 38 * Math.PI * 4); D.spr('rk_tuck', -8, -8); g.restore(); for (let j = 0; j < 4; j++) C.spark(rx + 8 + Math.cos(ph / 4 + j * 1.6) * 16, ry - 14 - h + Math.sin(ph / 4 + j * 1.6) * 16, 1, j & 1 ? 'l' : 'x', '7'); }
+      else { const land = ph >= 38 ? Math.max(0, C.swing(ph - 38, 16, 10)) * 3 : 0; D.spr(ph >= 38 ? 'rk_cheer' : ['rk_skate0', 'rk_skate1', 'rk_skate0', 'rk_skate2'][(t >> 3) % 4], rx, ry - 24 + land - (k < 1 ? 0 : ph >= 38 ? Math.abs(Math.sin((ph - 38) / 12 * Math.PI)) * 2 * C.k(ph, 50, 60) : C.bob(t, 40, 1))); }
+      if (ph >= 38 && ph < 90) { C.spark(rx + 8, ry - 34, 2 + Math.round(0.5 + 0.5 * Math.sin(t / 3)), 'l', 'x'); C.pop('YEAH!', rx + 8, ry - 44, 'l', ph - 38, 52, { s: 2, sh: '1', squash: 1 }); }
+      caption('SUNSET CITY', 'THE STREETS BELONGED TO THE SKATERS', 4);
+    } else if (sc === 1) {
+      // Riko stops, turns: the dust on the right, the riders tear in and circle, the boombox gets booted, the Baron, the tag,
+      // and they roar off left, burying her in dust
+      const dusted = lt > 236;
+      D.spr(lt < 20 ? 'rk_skate0' : lt < 236 ? 'rk_crouch' : 'rk_hurt', 120, ry - 23, dusted ? { tint: { x: '8', y: '8', z: '9', l: '8', m: '8', n: '9', o: '9', p: '9', q: '9', s: '8', t: '9', u: '8', v: '9', D: '7', 6: '8', 4: '9', H: '9', I: '2' } } : null);
+      if (lt > 16 && lt < 60) C.pop('!', 128, ry - 32, 'p', lt - 16, 44, { s: 2, sh: '1' });
+      this.boombox(236, ry - 18, t, lt > 142);
+      if (lt > 142 && lt < 200) { const q = lt - 142; for (let i = 0; i < 5; i++) D.rect(250 + i * 9 * q / 20 - 10, ry - 18 - Math.sin(q / 12 + i) * 30 + q * q * 0.02, 3, 3, i & 1 ? '9' : 'u'); if (q < 34) C.pop('CRUNCH!', 250, ry - 46, 'p', q, 34, { s: 2, sh: '1', rise: 8 }); }
+      // the dust on the horizon, then the riders: in from the right to a ring around her
+      if (lt < 40) { const k = C.k(lt, 4, 40); for (let i = 0; i < 6; i++) C.disc(300 + i * 6 - k * 30, ry - 8 - (i % 3) * 5, 4 + k * 6, '9'); }
+      const RD = [{ k: 'biker', at: 20, x: 196 }, { k: 'biker', at: 30, x: 40 }, { k: 'punk', at: 44, x: 168 }, { k: 'biker', at: 52, x: 260 }];
+      const leave = Math.max(0, lt - 210);
+      RD.forEach((R, i) => {
+        if (lt < R.at) return;
+        const k = C.out(C.k(lt, R.at, R.at + 36)), circ = k >= 1 ? Math.sin((lt + i * 20) / 14) * 6 : 0;
+        let x = Math.round(R.x + (1 - k) * 300 + circ - leave * leave * 0.1 - leave * 1.4);
+        if (x < -50) return;
+        if (R.k === 'biker') D.spr((t >> 2) & 1 ? 'biker1' : 'biker0', x, ry - 22, { flip: true });
+        else D.spr((t >> 3) & 1 ? 'punk1' : 'punk0', x, ry - 24, { flip: true });
+        if (k < 1 || leave) for (let j = 0; j < 3; j++) D.rect(x + 34 + j * 6, ry - 18 + j * 5, 12 + (1 - k) * 30 + leave * 0.5, 1, j & 1 ? 'x' : '7');
+        if (k >= 1 && !leave && (lt < 136 || lt > 180)) { const q = (lt + i * 16) % 64; if (q < 20) C.pop('VROOM', x + 16, ry - 28, 'u', q, 20, { sh: '1', rise: 4 }); }
+      });
+      // the punk who boots the boombox: runs at it from the left of it at 120, the kick at 142
+      if (lt > 110 && lt < 210) { const x = Math.round(lt < 142 ? 300 - (lt - 110) * 1.2 : 262); D.spr(lt >= 142 && lt < 156 ? 'punk1' : (t >> 3) & 1 ? 'punk1' : 'punk0', x, ry - 24, { flip: true, rot: lt >= 142 && lt < 156 ? -0.3 : 0 }); }
+      // the Baron: in at 66, HONK at 70, laughs
+      if (lt > 60) {
+        const k = C.out(C.k(lt, 60, 100)), bx = Math.round(200 + (1 - k) * 160 - leave * leave * 0.12 - leave * 1.2);
+        if (bx > -60) { D.spr((t >> 2) & 1 ? 'baron1' : 'baron0', bx, ry - 31, { flip: true }); if (k < 1) C.dith(bx + 40, ry - 18, 40, 10, 'l', 6); }
+        if (lt > 70 && lt < 102) C.pop('HONK! HONK!', bx + 20, ry - 56, 'n', lt - 70, 32, { sh: '1', squash: 1 });
+        if (lt > 104 && lt < 205) { const q = (lt - 104) % 50; C.pop('HAR HAR HAR!', bx + 20, ry - 56 + C.bob(lt, 12, 1), 'p', q, Math.min(46, 205 - lt + q), { sh: '1' }); }
+      }
+      // the dust they leave her in
+      if (lt > 214) {
+        const k = C.k(lt, 214, 234), fade = 1 - C.k(lt, 240, 270);
+        for (let i = 0; i < 14; i++) { const cx = 10 + i * 22 + Math.sin(t / 9 + i) * 4, cy = ry - 10 - (i * 7) % 18 - k * 10, r = (8 + (i * 5) % 9) * k * (0.4 + fade * 0.6); C.disc(cx, cy, r, '9'); C.disc(cx - 2, cy - 2, r * 0.7, '8'); }
+        if (lt < 256) C.pop('VROOOOM!', 70, ry - 56, 'u', lt - 214, 42, { s: 2, sh: '1', squash: 1 });
+      }
+      g.restore();
+      caption('THEN CAME', 'THE DUST DEVILS', 20);
+    } else {
+      // close up on a speed-line field: grey Riko at 3x, shaking off the dust; the colour comes back; she crouches and is gone
+      D.rect(0, 0, SW, SH, '1');
+      const go = Math.max(0, lt - 160), spd = 2 + go * 0.6;
+      for (let i = 0; i < 40; i++) { const y = (i * 37) % SH, len = 20 + (i * 13) % 50 + go * 2, x = SW - ((i * 71 + t * spd * (1 + (i % 3))) % (SW + len)); D.rect(x, y, len, 1, i % 4 === 0 ? 't' : i % 4 === 1 ? 'u' : '3'); }
+      if (lt > 90) { const k = C.out(C.k(lt, 90, 110)); g.save(); g.globalAlpha = 0.35 * k; C.disc(160, 132, 70 * k, 'u'); g.restore(); }
+      const grey = lt < 70, shakeOff = lt >= 30 && lt < 70, cs = shakeOff ? Math.sin(t * 1.4) * 3 : 0;
+      const tint = grey ? { tint: { x: '8', y: '8', z: '9', l: '8', m: '8', n: '9', o: '9', p: '9', q: '9', s: '8', t: '9', u: '8', v: '9', D: '7', 6: '8', 4: '9', H: '9', I: '2' } } : {};
+      const rx = Math.round(160 - 24 + cs + go * go * 0.35), spr = lt < 30 ? 'rk_hurt' : lt < 70 ? 'rk_crouch' : lt < 140 ? 'rk_cheer' : 'rk_crouch';
+      if (rx < SW + 10) {
+        if (go) for (let j = 0; j < 6; j++) { const fx = rx - 10 - j * 14 - ((t * 3) % 10), fy = 150 + (j & 1) * 6; C.disc(fx, fy, 6 - j * 0.7, j < 2 ? 'l' : j < 4 ? 'm' : 'o'); }
+        D.spr(spr, rx, 96 + (lt >= 140 && !go ? 4 * C.out(C.k(lt, 140, 148)) : 0) - (lt >= 70 && lt < 140 ? Math.abs(Math.sin((lt - 70) / 14 * Math.PI)) * 4 : 0), Object.assign({ s: 3 }, tint));
+      }
+      if (shakeOff) for (let i = 0; i < 8; i++) { const a = i * 0.8 + t * 0.2, r = 30 + ((t * 2 + i * 9) % 30); C.disc(160 + Math.cos(a) * r, 130 + Math.sin(a) * r * 0.7, 3, '8'); }
+      if (lt >= 30 && lt < 74) C.pop('SHAKE SHAKE', 160 + cs, 84, '8', lt - 30, 44, { sh: '1', squash: 1 });
+      if (lt >= 70 && lt < 90) for (let i = 0; i < 8; i++) C.spark(160 + Math.cos(i * 0.8) * 44, 132 + Math.sin(i * 0.8) * 40, 2, 'l', 'x');
+      if (lt > 96) C.big('TAKE BACK', 160, 14, Object.assign(this.chrome(3, 6), { a: 'c', fx: i => { const k = C.out(C.k(lt, 96 + i * 3, 110 + i * 3)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 260 }; } }));
+      if (lt > 112) C.big('THE CITY!', 160, 42, Object.assign(this.chrome(3, 6), { a: 'c', fx: i => { const k = C.out(C.k(lt, 112 + i * 3, 126 + i * 3)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 260 }; } }));
+      if (lt > 160 && lt < 216) C.alpha(C.fa(lt, 160, 216, 6) * C.pulse(lt, 12, 0.6), () => C.big("LET'S ROLL!", 160, 200 - C.out(C.k(lt, 160, 172)) * 4, Object.assign(this.neon('s', 'u'), { s: 2, a: 'c' })));
+    }
+    if (t < 8 || t > OP_END - 8) { g.save(); g.globalAlpha = t < 8 ? 1 - t / 8 : (t - OP_END + 8) / 8; D.rect(0, 0, SW, SH, '0'); g.restore(); }
+    if (sc === 0 && lt > 222 || sc === 1 && lt > 262) { const k = sc === 0 ? (lt - 222) / 8 : (lt - 262) / 8; C.dim(SW, SH, '0', Math.round(Math.min(1, k) * 16)); }
+    D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
   },
   drawSelect() {
     const S = this.S; this.drawBackdrop(S.t);

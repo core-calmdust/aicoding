@@ -18,7 +18,8 @@
               C<c>      a window washer's gondola in column c, working up and down two floors (stop beside it to take him off)
               L<c>-<n>  a glass elevator in column c riding n floors up from here
               M<c>      black smoke pouring up from window c (this row's) over the three floors above, while it burns
-              G         a FIREBUG lets himself down from here once the bucket comes near      D  falling debris from here on
+              G         a FIREBUG lets himself down from here once the bucket comes near
+              D         (old) falling debris from here on: things now fall from the third floor on in every stage
               W< W> w   wind from the right / from the left begins on this floor, w: calm again
    Every trapped window can be reached: nothing overhangs the sill in front of it (the reach check in dev). */
 (function () {
@@ -26,8 +27,8 @@
 const ST = [];
 const add = o => ST.push(o);
 
-/* 1 — MAPLE COURT: Fires and people only; a standpipe halfway. */
-add({ n: 1, name: 'MAPLE COURT', sub: 'APARTMENTS', skin: 'brick', music: 'st1', struct: 125, rate: 0.8,
+/* 1 — MAPLE COURT: Fires and people, a standpipe halfway, and what falls from above (a hit costs a life). NEW: deb */
+add({ n: 1, name: 'MAPLE COURT', sub: 'APARTMENTS', skin: 'brick', music: 'st1', struct: 125, rate: 0.8, nw: 'deb',
   roof: 3, rows: [
     'o.h.F',
     '.F..o',
@@ -138,8 +139,8 @@ add({ n: 6, name: 'RIVERSIDE LOFTS', sub: 'WAREHOUSE FLATS', skin: 'brick', musi
     '.F...',
   ] });
 
-/* 7 — GOLDEN MILE: The top floors are coming apart: debris falls. NEW: deb */
-add({ n: 7, name: 'GOLDEN MILE', sub: 'DEPARTMENT STORE', skin: 'store', music: 'st2', struct: 134, rate: 0.86, nw: 'deb',
+/* 7 — GOLDEN MILE: The heavy things come down too (air conditioners). NEW: heavy */
+add({ n: 7, name: 'GOLDEN MILE', sub: 'DEPARTMENT STORE', skin: 'store', music: 'st2', struct: 134, rate: 0.86, nw: 'heavy',
   roof: 3, rows: [
     '.~.Fo',
     '..ho.',

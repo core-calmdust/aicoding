@@ -51,6 +51,15 @@ function sprCanvas(name, flip, tint) {
 }
 
 /* ---------------- drawing (into whichever 2D context is current) ---------------- */
+const GLYPHS = new Map();   // glyph pattern → colour → scale → canvas (no keys built per call: no garbage a frame)
+function glyph(ch, f, col, s) {
+  let a = GLYPHS.get(f); if (!a) GLYPHS.set(f, a = new Map());
+  let b = a.get(col); if (!b) a.set(col, b = []);
+  let c = b[s]; if (c) return c;
+  c = b[s] = document.createElement('canvas'); c.width = c.height = 7 * s; const gg = c.getContext('2d'); gg.fillStyle = col;
+  for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (f[r * 7 + q] === '#') gg.fillRect(q * s, r * s, s, s);
+  return c;
+}
 let g = null;
 const D = {
   get g() { return g; },
@@ -75,11 +84,16 @@ const D = {
     D._t(str, x0, Math.round(y), c || '7', s);
     return w;
   },
+  // each glyph is stamped from a little canvas made once per character, colour and scale (the same dots as filling them
+  // one by one, which cost a fillRect a dot: some 2,500 a frame for a HUD — IRON ZEPPELIN frame rate, 2026-12-13)
   _t(str, x, y, c, s) {
-    g.fillStyle = PAL[c] || c;
+    const col = PAL[c] || c;
+    g.fillStyle = col;
+    const m = g.getTransform();   // stamped only where the dots land on whole pixels unscaled, as they would be filled
+    if (typeof col !== 'string' || s !== (s | 0) || x !== (x | 0) || y !== (y | 0) || m.a !== 1 || m.d !== 1 || m.b || m.c || m.e !== (m.e | 0) || m.f !== (m.f | 0)) { for (const ch of str) { const f = FONT[ch]; if (f) for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (f[r * 7 + q] === '#') g.fillRect(x + q * s, y + r * s, s, s); x += 8 * s; } return; }
     for (const ch of str) {
       const f = FONT[ch];
-      if (f) for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (f[r * 7 + q] === '#') g.fillRect(x + q * s, y + r * s, s, s);
+      if (f) g.drawImage(glyph(ch, f, col, s), x, y);
       x += 8 * s;
     }
   },
@@ -95,6 +109,9 @@ const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp:
 const IN = {
   held: { l: 0, r: 0, u: 0, d: 0, a: 0, b: 0, st: 0, sel: 0 },   // bit sources: 1 keyboard, 2 pad, 4 touch
   press: {}, rel: {}, last: 'key',
+  // for twin-stick games (HOOK & LADDER, こあ2 2026-12-12「アケ版はツインスティックでも」): the keys held by their code (so a
+  // game can tell WASD from the arrows), and a pad's right stick (stick2: [x, y] past the dead zone, else null)
+  codes: {}, stick2: null,
   down(act, src) { if (!(this.held[act] & src)) { if (!this.held[act]) this.press[act] = true; this.held[act] |= src; } },
   up(act, src) { if (this.held[act] & src) { this.held[act] &= ~src; if (!this.held[act]) this.rel[act] = true; } },
   h(act) { return !!this.held[act]; },
@@ -106,15 +123,16 @@ const IN = {
 addEventListener('keydown', e => {
   const a = KEYMAP[e.code]; if (!a) return;
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  e.preventDefault(); if (e.repeat) return; IN.last = 'key'; IN.down(a, 1);
+  e.preventDefault(); if (e.repeat) return; IN.last = 'key'; IN.codes[e.code] = 1; IN.down(a, 1);
 });
-addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) { e.preventDefault(); IN.up(a, 1); } });
-addEventListener('blur', () => IN.clear());
+addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) { e.preventDefault(); delete IN.codes[e.code]; IN.up(a, 1); } });
+addEventListener('blur', () => { IN.clear(); IN.codes = {}; IN.stick2 = null; });
 let padPrev = {};
 function pollPad(padR) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; let p = null;
   for (const q of ps) if (q && q.connected) { p = q; break; }
-  if (!p) return;
+  if (!p) { IN.stick2 = null; return; }
+  const rx = p.axes[2] || 0, ry = p.axes[3] || 0; IN.stick2 = Math.hypot(rx, ry) > 0.4 ? [rx, ry] : null;
   // A・B (bottom/right) = A (jump), X・Y (left/top) and RB/RT = B (fan) — the console versions use the same (こあ 2026-12-11)
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = i => !!(p.buttons[i] && p.buttons[i].pressed);
   // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12)

@@ -1390,6 +1390,8 @@ const G = {
   },
   caption(x, y, txt, c, bg) { const w = D.tw(txt) + 14; D.rect(x + 2, y + 2, w, 15, '0'); D.rect(x, y, w, 15, bg || 'l'); D.frame(x, y, w, 15, '0'); D.text(txt, x + 7, y + 4, c || '0', { sh: false }); return w; },
   // a speech balloon with its tail pointing down-left (tail: 'l') or down-right ('r')
+  // a balloon that floats in and fades out (q frames since it appeared, life its length) — no blinking (こあ2 2026-12-13)
+  balloonIn(q, life, x, y, txt, tail, hot) { const C = BBCard; if (q < 0 || q >= life) return; C.alpha(Math.min(1, q / 8, (life - q) / 8), () => this.balloon(x, y + (1 - C.out(C.k(q, 0, 10))) * 6, txt, tail, hot)); },
   balloon(x, y, txt, tail, hot) {
     const bw = D.tw(txt) + 16, h = 19;
     D.rect(x - 1, y - 1, bw + 2, h + 2, '0'); D.rect(x, y, bw, h, hot ? 'l' : 'D'); D.rect(x + 1, y - 1, bw - 2, 1, '0');
@@ -1582,14 +1584,128 @@ const G = {
     D.clear('0'); this.bubblesBg(t + S.sp * 100);
     // a picture per page
     const k = S.mode === 'opening' ? S.sp : 3 + S.sp;
-    D.rect(40, 24, 240, 120, '1'); D.frame(40, 24, 240, 120, 'C');
-    D.g.save(); D.g.beginPath(); D.g.rect(41, 25, 238, 118); D.g.clip();
-    this.storyPic(k, t);
-    D.g.restore();
+    if (S.mode === 'opening') this.openArt(k, t);
+    else {
+      D.rect(40, 24, 240, 120, '1'); D.frame(40, 24, 240, 120, 'C');
+      D.g.save(); D.g.beginPath(); D.g.rect(41, 25, 238, 118); D.g.clip();
+      this.storyPic(k, t);
+      D.g.restore();
+    }
     const n = Math.min(99, Math.floor(t / 2));
     let used = 0;
     pg.forEach((line, i) => { const s = line.slice(0, Math.max(0, n - used)); used += line.length; D.text(s, 160, 160 + i * 14, i === 1 && S.mode === 'opening' && S.sp === 2 ? 'm' : '7', { a: 'c' }); });
     if (t > 40 && (t >> 4) & 1) D.text(S.mode === 'opening' ? 'A NEXT   START SKIP' : 'A NEXT', 160, 214, '8', { a: 'c' });
+  },
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2):
+     a wide comic panel per page. 0 BUBBLE TOWN: the camera pans along the bright street to the fountain in the square; bubbles
+     everywhere, POP!, Pip runs by and hops with a can. 1 the sky goes dark, the Baron's machine looms in at the top, his hose
+     drops — SLURRRRP! — the bubbles spiral up into it, the town drains to grey and the Flatbots march in. 2 the flat grey
+     town: Flatbots close in on Pip from both sides; ?!, then SHAKE! SHAKE! — the can goes hot — KA-POW! the burst knocks them
+     flying and Pip shoots up on a jet of fizz. */
+  opTown(cam, grey, t) {
+    // a row of shop fronts along a 520-wide street, coloured or drained (grey 0..1: buildings go grey from the left)
+    const R = D.rect, cols = ['5', '4', 'w', 's', 'C', 'm'], gcol = ['8', '9', '6', '9', '8', '6'];
+    for (let i = 0; i < 20; i++) {
+      const w = 22 + (i * 7) % 12, x = i * 28 - cam, h = 40 + (i * 37) % 44;
+      if (x > SW || x + w < 0) continue;
+      const gr = grey > (i / 20), c = gr ? gcol[i % 6] : cols[i % 6], y = 130 - h;
+      R(x - 1, y - 1, w + 2, h + 1, '0'); R(x, y, w, h, c); R(x, y, w, 3, gr ? '7' : 'D');
+      for (let yy = y + 7; yy < 124; yy += 9) for (let xx = x + 4; xx < x + w - 5; xx += 8) R(xx, yy, 4, 4, gr ? '2' : ((xx + yy + i) % 5 ? 'l' : 'D'));
+      if (!gr && i % 3 === 0) { R(x + 2, y + h - 18, w - 4, 4, 'p'); for (let k = 0; k < w - 4; k += 4) R(x + 2 + k, y + h - 18, 2, 4, 'D'); }   // the awnings
+      if (gr && i % 4 === 1) { R(x + 2, y - 4, w - 4, 2, '9'); }   // squashed flat
+    }
+    R(0, 130, SW, 20, grey >= 1 ? '9' : '2'); R(0, 130, SW, 2, grey >= 1 ? '6' : 'E');
+  },
+  storyBaron(x, y, t, sneer) {
+    // the Baron's machine: a grey hull, him behind the glass in his flat hat, red lights along the bottom
+    const R = D.rect; x = Math.round(x); y = Math.round(y);
+    R(x - 31, y - 1, 62, 46, '0'); R(x - 30, y, 60, 44, '9'); R(x - 30, y, 60, 3, '8');
+    R(x - 18, y + 6, 36, 22, '0'); R(x - 17, y + 7, 34, 20, 'A');
+    R(x - 9, y + 4, 18, 4, '0'); R(x - 13, y + 8, 26, 2, '0');
+    R(x - 7, y + 12, 14, 12, 'b'); R(x - 5, y + 15, 3, 2, '0'); R(x + 2, y + 15, 3, 2, '0'); R(x - 6, y + 20, 12, 2, 'e');
+    if (sneer) { R(x - 6, y + 13, 4, 1, '0'); R(x + 2, y + 13, 4, 1, '0'); R(x - 3, y + 23, 6, 1, '0'); }
+    R(x - 30, y + 32, 60, 10, '2'); for (let i = 0; i < 7; i++) R(x - 26 + i * 8, y + 34, 5, 6, ((t >> 3) + i) % 3 ? 'q' : 'p');
+    for (let i = 0; i < 3; i++) R(x - 20 + i * 18, y - 6, 4, 6, '8');
+  },
+  openArt(k, t) {
+    const C = BBCard, g = D.g, R = D.rect, X0 = 16, Y0 = 14, W = 288, H = 136;
+    R(X0 + 4, Y0 + 4, W, H, '0'); R(X0, Y0, W, H, '0');
+    g.save(); g.beginPath(); g.rect(X0 + 3, Y0 + 3, W - 6, H - 6); g.clip();
+    if (k === 0) {
+      const cam = Math.round(C.inn(C.k(t, 0, 200)) * 200);
+      R(0, 0, SW, 150, 'B'); for (let y = 17; y < 70; y += 4) for (let x = (y % 8 ? 0 : 2); x < SW; x += 4) D.px(x, y, 'C');
+      C.disc(260 - cam * 0.2, 40, 14, 'l'); C.disc(260 - cam * 0.2, 40, 10, 'm');
+      this.opTown(cam, 0, t);
+      // the fountain in the square, spouting
+      const fx = 470 - cam;
+      if (fx > -50 && fx < 370) {
+        R(fx - 30, 116, 60, 14, '0'); R(fx - 29, 117, 58, 12, 'E'); R(fx - 29, 117, 58, 3, 'D'); R(fx - 26, 120, 52, 4, 'B');
+        R(fx - 5, 88, 10, 30, '0'); R(fx - 4, 89, 8, 29, 'E'); R(fx - 14, 86, 28, 6, '0'); R(fx - 13, 87, 26, 4, 'E'); R(fx - 13, 87, 26, 1, 'D');
+        for (let i = 0; i < 16; i++) { const ph = (t * 1.2 + i * 5) % 30, side = i & 1 ? 1 : -1, d = ph * (0.8 + (i % 4) * 0.25); D.rect(fx + side * d, 84 - ph * 1.6 + ph * ph * 0.07, 2, 2, i % 3 ? 'C' : 'D'); }
+        for (let i = 0; i < 5; i++) { const ph = (t + i * 13) % 60; C.ring(fx + Math.sin(ph / 7 + i) * 6, 80 - ph, 2, 'D'); }
+      }
+      // bubbles rising all over, some popping
+      for (let i = 0; i < 36; i++) { const bx = (i * 53 + 7) % 300 + 10, by = 140 - ((t * (0.5 + (i % 3) * 0.3) + i * 31) % 130), r = 1 + (i % 3); if ((i + (t >> 5)) % 9 === 0 && by < 60) { C.pop('POP', bx, by + 3, 'p', t % 32, 28, { rise: 6 }); continue; } C.ring(bx, by, r, i & 1 ? 'D' : 'C'); D.px(bx - (r > 1 ? 1 : 0), by - (r > 1 ? 1 : 0), 'D'); }
+      // Pip runs along the street with a can, hops at 150
+      const px = Math.round(-20 + t * 1.1), hop = t > 150 && t < 180 ? Math.sin((t - 150) / 30 * Math.PI) * 20 : 0;
+      if (px < 330) D.spr(hop ? 'pip_jump' : ['pip_run0', 'pip_run1', 'pip_run2', 'pip_run1'][(t >> 2) % 4], px, 114 - hop);
+      if (t > 150) this.balloonIn(t - 150, 56, px - 4, 76 - hop, 'FIZZ!', 'l', true);
+      g.restore();
+      this.caption(X0 - 6, Y0 - 6, 'MEANWHILE, IN BUBBLE TOWN...');
+    } else if (k === 1) {
+      const dark = C.k(t, 0, 40), grey = C.k(t, 110, 230);
+      R(0, 0, SW, 150, 'B'); C.dim(SW, 150, 'I', dark * 14);
+      this.opTown(60, grey, t);
+      // the machine looms in at the top, the hose drops
+      const by = Math.round(-60 + C.out(C.k(t, 20, 60)) * 76), bx = 200, sneer = t > 80;
+      const hk = C.out(C.k(t, 60, 90)), hx = 160, hy = Math.round(by + 40 + hk * 50);
+      for (let i = 0; i <= 10; i++) { const q = i / 10, px = bx - 30 + (hx - bx + 30) * q + Math.sin(q * Math.PI) * -12, py = by + 34 + (hy - by - 34) * q + Math.sin(t / 4 + i) * (t > 90 ? 1 : 0); R(Math.round(px) - 4, Math.round(py) - 4, 8, 8, '0'); R(Math.round(px) - 3, Math.round(py) - 3, 6, 6, i % 2 ? 'e' : 'F'); }
+      if (hk > 0) { R(hx - 9, hy, 18, 10, '0'); R(hx - 8, hy + 1, 16, 8, '9'); R(hx - 6, hy + 6, 12, 3, '0'); }
+      this.storyBaron(bx, by, t, sneer);
+      // the bubbles swirl up into the hose mouth
+      const nb = Math.max(0, 40 - Math.floor(Math.max(0, t - 90) / 4));
+      for (let i = 0; i < nb; i++) {
+        const bx0 = (i * 53 + 7) % 300 + 10, by0 = 140 - ((i * 31) % 100);
+        const q = t > 90 ? C.inn(Math.min(1, ((t - 90) / 120) * (1 + (i % 5) * 0.4))) : 0, a = q * 6 + i;
+        const x = bx0 + (hx - bx0) * q + Math.cos(a) * 12 * q * (1 - q) * 4, y = by0 + (hy + 12 - by0) * q + Math.sin(a) * 6 * q * (1 - q) * 4;
+        if (q < 0.98) C.ring(x, y, 1 + (i % 3), i & 1 ? 'D' : 'C');
+      }
+      if (t > 90 && t < 240) { const sh = Math.sin(t * 1.2); C.big('SLURRRRP!', 92 + sh, 30, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'c', fx: i => ({ dy: Math.round(Math.sin(t / 4 + i) * 2) }) }); }
+      if (sneer && t < 300) this.balloonIn((t - 80) % 80, 56, bx - 130, by + 14, 'HEH HEH HEH', 'r');
+      // the Flatbots march in along the street
+      if (t > 160) for (let i = 0; i < 5; i++) { const wx = Math.round(330 - (t - 160 - i * 14) * 0.9); if (wx < 330 && wx > -20) D.spr(i === 2 ? 'tank' + ((t >> 3) & 1) : 'walker' + ((t >> 3) & 1), wx + i * 4, i === 2 ? 112 : 118, { flip: true }); }
+      g.restore();
+      this.caption(X0 - 6, Y0 - 6, 'BARON FLAT STRIKES!', 'D', 'p');
+    } else {
+      // the drained town; Pip in the middle at 2x; Flatbots close in from both sides
+      R(0, 0, SW, 150, '2'); for (let y = 17; y < 130; y += 4) for (let x = (y % 8 ? 0 : 2); x < SW; x += 4) D.px(x, y, '1');
+      this.opTown(60, 1, t);
+      const boom = t >= 200, bk = boom ? C.k(t, 200, 210) : 0;
+      if (boom) g.drawImage(this.cardBurst(Math.round(Math.min(1, C.back(bk) * 0.9) * 20) / 20), 0, 0, 260, 110, 30, 30, 260, 110);
+      const close = C.out(C.k(t, 0, 120)) * 50;
+      for (let i = 0; i < 4; i++) {
+        const side = i & 1 ? 1 : -1, row = i >> 1, base = 160 + side * (130 - close - row * 18);
+        if (boom) { const q = (t - 200) * 3; g.save(); g.translate(base + side * q, 116 - row * 4 - q * 0.8 + q * q * 0.004); g.rotate(side * q * 0.05); D.spr('walker' + ((t >> 3) & 1), -8, -12, { flip: side > 0 }); g.restore(); continue; }
+        D.spr(row ? 'hopper' + ((t >> 3) & 1) : 'walker' + ((t >> 3) & 1), Math.round(base) - 8, 116 - row * 4, { flip: side > 0 });
+      }
+      const shaking = t >= 90 && t < 200, ph = shaking ? Math.sin((t - 90) * 0.75) : 0, sh = ph > 0;   // (a smooth fast shake, not a two-place flicker)
+      if (!boom) {
+        const jx = ph * 1.5;
+        D.spr(shaking ? 'pip_shake' : 'pip_stand', 144 + jx, 92, { s: 2 });
+        D.spr(shaking && (t > 140 || sh) ? 'can_hot' : 'can', 160 + jx + (shaking ? ph * 3 - 1 : -4), 96 + (shaking ? -4 - ph * 8 : 4), { s: 2 });
+        if (shaking) { for (let i = 0; i < 8; i++) D.px(170 + i * 3 + (t % 3), 88 - (i % 3) * 3 - (t % 5), 'x'); for (let j = 0; j < 3; j++) { R(130 - j * 4, 100 + j * 8, 8, 1, '7'); R(190 + j * 4, 100 + j * 8, 8, 1, '7'); } }
+        if (t > 40 && t < 90) { const q = t - 40; C.alpha(Math.min(1, q / 6, (50 - q) / 8), () => C.big('?!', 160, 64 - (1 - C.out(C.k(q, 0, 12))) * 10 + C.bob(t, 20, 1), Object.assign(this.fat(2, 'red'), {}))); }
+        if (shaking) C.big('SHAKE! SHAKE!', 160, 30, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'c', fx: i => ({ dx: Math.round(Math.sin(t * 0.75 + i * 1.3) * 1.5), dy: Math.round(Math.cos(t * 0.6 + i) * 1) }) });
+      } else {
+        // the jet: Pip shoots up on a column of fizz
+        const q = t - 200, py = Math.round(92 - C.out(Math.min(1, q / 40)) * 30 + Math.sin(t / 6) * 2);
+        for (let i = 0; i < 18; i++) { const yy = py + 34 + i * 6, xx = 160 + Math.sin(i + t / 2) * (2 + i * 0.4); C.disc(xx, yy, 3 + i * 0.3, i & 1 ? 'C' : 'D'); }
+        D.spr('pip_rush', 144, py, { s: 2 });
+        C.big('KA-POW!', 160, 30, { s: 3, ital: 5, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 2, sh: '0', sd: 2, a: 'c', fx: i => { const kk = C.back(C.k(t, 200 + i * 2, 210 + i * 2)); return kk <= 0 ? { hide: 1 } : { dy: (1 - kk) * -12 }; } });
+      }
+      g.restore();
+      this.caption(X0 - 6, Y0 - 6, 'THE LAST CAN IN TOWN...', '0', 'l');
+    }
   },
   storyPic(k, t) {
     const R = D.rect, cx = 160;

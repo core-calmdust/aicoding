@@ -38,6 +38,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
     - 敵（`step_enemies`）：配列の添字（70バイトの構造体で毎回掛け算）でなくポインタで回し、歩いた後の「飛び越し点・rel・接触」を1周にまとめる（3つとも wdx(P->x, e->x) を使う）。
     - スプライト：`spr_frame_r` は、コマ全体が画面内・上下反転なし・表に入りきる時は速い道（部品1つ約14命令、一般の道は約25）。表の中身が同じことを VBTEST の sprite hash で確かめた。効果（土ぼこり・火花・汁・葉）は `spr68k.s` の `draw_fx_s`、色は面ごとに `fx_at` に作る（葉は Fx.c に葉の番号）。
     - 細かいところ：火花の角度は割り算をやめて足し算で、うちわの揺れ（ph34）は1フレームずつ進める、メーターのスプライトはインライン、`draw_actors` は端の近くのキャラを最初の1周で覚える。
+  - ボーナス面のぜんざいの椀（2026-12-13）：ブラウザ版の drawZenzai を tools/gfx.js が背景（plane A）に焼き込む。動く汁（白玉の揺れ・泡・照り）は180フレームの輪を6フレームごとの30コマにして、コマの間で変わるセル（19枚）だけ専用タイルにし、draw.c bonus_anim が6フレームに1回 BONUS_ANIM のコマを DMA（608バイト）。遅れ数は main と同じ（10/600、状態ハッシュ一致）。
   - 計測でボーナス面：`STAGETEST=r9`（周 r のボーナス面から）、NODIE では落ちても跳ね戻る、遅れの数え方に M_BPLAY も含める。
   - 計測：`sh tools/perf.sh late 面`（600フレーム中の遅れたフレーム数）、`prof`・`late-prof`・`fine`（H割り込みで関数ごとの時間）。ビルドの `STAGETEST=周*10+面番号（0始まり）`、`NODIE=1`（死なない）、`PROF`・`PROFTOP`・`PROFLATE`。いまは 1〜5面で遅れ 0〜1%。`PLAN=tools/fanplan.txt FANTEST=1` であおぎ続けた時、`VBTEST=1` で1フレームの部分ごとのライン数（step・draw・Vブランクの DMA・マップ・音、`TM(i, …)` で囲んだ部分：雲・自機・敵・効果・団子・…、V割り込みの分は引く）も出る。速さだけを変えた時は、`state hash`（終わりの点数・位置・乱数）が変わらないこと、VBTEST の `sprite hash`（全フレームのスプライト表）が変わらないことで同じ動きを確かめる。68000 は思ったより遅い（C の関数呼び出し1回で数百サイクル、1ラインは約488サイクル）ので、見積もりより測る。
   - サイトのコアでの処理落ち（こあ 2026-12-13「NEOGEOで遊ぶとメガドラのフレーム落ちが気になる」）：測るのはサイトのコア（arcade/retro/md/mdcore.wasm、mednafen の約2倍遅れる）。`EMU=md sh tools/perf.sh …`、本当の見え方は `DROPTEST=1` ビルド＋`node tools/drops.js rom elf [プレイフレーム数]`（プレイの最初から、2回表示になったフレームを4区間ごとに数える。perf.sh の「600中の遅れ」は数ラインで大きく揺れるので比較に使わない）。
@@ -94,6 +95,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 
 ## 5. 面と面のあいだの画面（CLEAR・CONTINUE・GAME OVER・THE END）
 
+- 2026-12-13：アーケード版 #6214 の物語の寸劇（請求書の雪崩・PAID!・餅の王・そろばん・花火）は NEOGEO 版に先に入った。進行は共有の `game.c` の `#if BT_STORY`（NEOGEO だけ定義）で、メガドラ版はこの節の従来の画面のまま。移植するときは build.sh にも `-DBT_STORY=1` を足し、両方で定義したら `#if` を外す（NEOGEO 仕様 §2.1）。
 - こあ 2026-12-12「ゲームオーバーなどシステムメッセージの画面をビジュアルリッチに（アーケードのデザインを踏襲）」：bitbox/games/mochi の drawClear（借用証の巻物＋点数の帳簿＋PAID 判）・drawContinue（線香が燃え尽きる数字＋絵馬の YES/NO）・drawOver（雲が流れ込む赤い GAME OVER 札）・drawTheEnd（月夜の餅つき＋巻物の THE END・THANK YOU FOR PLAYING!・END 判・SCORE、花びら・雲）を移した。画面内の文字は英語（アーケード版と同じ）。チュートリアルのクリアは従来の帯のまま。
 - 絵は `node megadrive/mochi/tools/between.js` が game.js の描画を mdart.js で動かして `data/between.c/.h` にする（プレビューは /tmp/mdt/bt_*.png）。アーケード版の K.dim（パターン塗り）は FCanvas に無いので 4×4 のベイヤー表で代える。タイルの参照は `番号 | (PBASE + パレット) << 13`（ハードのパレット番号そのもの）。
 - しくみ：

@@ -55,15 +55,16 @@ function query() {
 
 /* ---------------- package: the box (6 faces, CSS 3D) ---------------- */
 const logoOf = (g) => (api.lang() === 'ja' ? g.box.logo.ja : g.box.logo.en);
-// BITBOX in the logo's own capitals (tools/bitbox-logo.py → images/bitbox-word.svg), painted in the current colour through a mask,
-// so the packages' marks carry the same lettering as the logo, not the system's Arial Black
-const WORD = '<i class="bw" role="img" aria-label="BITBOX"></i>';
+// BiTBOX in the logo's own letters with the pink dot (tools/bitbox-logo.py → images/bitbox-word[-ink].svg), so the packages'
+// marks carry the same lettering as the logo: ink on the FC box's cream oval, cream on the MD box's dark band
+const WORD = '<img class="bw" src="images/bitbox-word.svg?v=2" alt="BITBOX" draggable="false">';
+const WORD_INK = '<img class="bw" src="images/bitbox-word-ink.svg?v=1" alt="BITBOX" draggable="false">';
 const CUBE = '<svg class="cube" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1 22.4 7 12 13 1.6 7z" fill="#ffd23f"/><path d="M1.6 7 12 13v12L1.6 19z" fill="#ff3d6e"/><path d="M22.4 7 12 13v12l10.4-6z" fill="#22b8e8"/><path d="M12 4.6 14 5.8 12 7 10 5.8z" fill="#fff8dc"/></svg>';
 function boxHTML(g, k, cls = '') {
   const S = SYSBY[g.sys], b = S.box, w = b.w * k, h = b.h * k, d = b.d * k, u = w / 100;
   if (b.form === 'card') return cardBoxHTML(g, S, w, h, d, u, cls);
   const t = esc(titleOf(g)), logo = logoOf(g), plat = esc(S.tab);
-  const front = `<img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async">
+  const front = b.form === 'case' ? caseFront(g, S, t, logo) : `<img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async">
     <div class="td-top"><span class="bitn">${S.bits}<small>-BIT</small></span><i class="st"></i><span class="sr">${CUBE}${WORD}<i>CONSOLE SERIES</i></span></div>
     <img class="lg" src="${logo}" alt="${t}" draggable="false" decoding="async">
     <div class="td-bot"><span class="pl">${g.players}P</span><span class="cd">${esc(g.code)}</span><span class="rc">ROM CARTRIDGE</span><span class="pf">${plat}</span></div><i class="tx"></i><i class="hg"></i><i class="gl"></i>`;
@@ -79,6 +80,25 @@ function boxHTML(g, k, cls = '') {
     <div class="fc rt"><span>${esc(g.code)}</span></div><div class="fc tp"></div><div class="fc bt"></div></div>`;
 }
 
+// the 24-bit hard case (こあ 2026-12-12 の参考写真): a tall black clamshell, the sleeve under its clear front — the painting
+// (box.sleeve) to the edges, an info strip down the left (the MEGA count, a screen shot, the series line), the maker's mark
+// top right and the round console badge at the foot of the strip, the title across the bottom. The marks are ours.
+function caseFront(g, S, t, logo) {
+  const shot = (g.shots && g.shots[0]) || g.box.key, id = 'cs' + (++uid);
+  const en = (window.RETRO_I18N.en || {})['d_' + g.series] || '';
+  // the strip printed as finely as the cart label's band (こあ 2026-12-13「横の帯：これはボックスも」): the blue print with
+  // its line screen and a gold brocade, a double gold rule down the edge, the MEGA count and the player count, the tilted
+  // screen shot, the English blurb in small type, the title set vertically, and the round console badge at the foot
+  return `<div class="cs-sl"><img class="ka" src="${g.box.sleeve || g.box.key}" alt="" draggable="false" decoding="async">
+    <div class="cs-st"><div class="cs-hd"><span class="cs-mg"><b>${g.mbit}</b><i>MEGA</i></span><span class="cs-pl"><b>${g.players}</b><i>PLAYER</i></span></div>
+      <span class="cs-sh"><img src="${shot}" alt="" draggable="false" loading="lazy"></span>
+      <p class="cs-en">${esc(en)}</p>
+      <span class="cs-vt">${t}</span>
+      <svg class="cs-bd" viewBox="-11.6 -11.6 23.2 23.6" aria-hidden="true">${aesBadge(id, S.color, CUBE_IN)}</svg></div>
+    <span class="cs-mk">${CUBE}<b>BITBOX</b></span>
+    <img class="cs-lg" src="${logo}" alt="${t}" draggable="false" decoding="async"></div><i class="gl"></i>`;
+}
+
 // the 8-bit era's card box (こあ 2026-12-12「ファミコンカセットの典型的なテンプレ」: a landscape box; the front is a solid colour
 // frame round the painting with the title in the band underneath and the maker's oval mark at the right; the back has the
 // pitch, screen shots, the notice box and the barcode sticker; the long sides carry the title and the product number).
@@ -86,7 +106,7 @@ function boxHTML(g, k, cls = '') {
 function cardBoxHTML(g, S, w, h, d, u, cls) {
   const t = esc(titleOf(g)), logo = logoOf(g), bc = g.box.color || S.color;
   const lum = ((n) => (0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255)(parseInt(bc.slice(1), 16)), lt = lum > 0.6 ? ' lt' : '';   // a white board (こあ 2026-12-12「白箱でもいいかも」) takes dark ink
-  const mark = `<span class="cb-mk">${CUBE}${WORD}</span>`;
+  const mark = `<span class="cb-mk">${CUBE}${WORD_INK}</span>`;
   const front = `<div class="cb-art"><img src="${g.box.wide}" alt="" draggable="false" decoding="async"></div>
     <div class="cb-band"><img class="cb-ttl" src="${logo}" alt="${t}" draggable="false" decoding="async">${mark}</div><i class="tx"></i><i class="gl"></i>`;
   const shot = (g.shots && g.shots[0]) || g.box.wide;
@@ -179,19 +199,75 @@ function cartSVG(g) {
         <image href="${logo}" x="${L.x + 15}" y="4" width="${L.w - 30}" height="${((L.w - 30) * 420 / 1100).toFixed(1)}"/>
         <rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="15" fill="#0b0b10"/><rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="2.4" fill="url(#${id}c)"/>
         <text x="${L.x + 6}" y="${L.h - 4.2}" class="lb b" fill="url(#${id}m)">${S.bits}-BIT</text>
-        <g transform="translate(${L.x + L.w / 2 - 15} ${L.h - 10.6}) scale(.27)">${CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '')}</g><image href="images/bitbox-word.svg?v=1" x="${L.x + L.w / 2 - 7.6}" y="${L.h - 9.32}" width="27.6" height="4.83"/>
+        <g transform="translate(${L.x + L.w / 2 - 15} ${L.h - 10.6}) scale(.27)">${CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '')}</g><image href="images/bitbox-word.svg?v=2" x="${L.x + L.w / 2 - 7.6}" y="${L.h - 10.04}" width="24.3" height="6.28"/>
         <text x="${L.x + L.w - 5}" y="${L.h - 4.6}" text-anchor="end" class="lb" fill="#9aa">${esc(g.code)}</text></g>
       <path d="M${L.x} ${L.h - 4}Q${L.x} ${L.h} ${L.x + 4} ${L.h}H${L.x + L.w - 4}Q${L.x + L.w} ${L.h} ${L.x + L.w} ${L.h - 4}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/>
       <path d="M14 1H186" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/></svg>`;
   }
-  // aes: the big long shell
-  const body = 'M10 8H250Q256 8 256 14V146Q256 152 250 152H10Q4 152 4 146V14Q4 8 10 8Z';
-  return `<svg class="cart k-aes" viewBox="0 0 260 160" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="22" y="18" width="216" height="98" rx="4"/></clipPath></defs>
-    <path d="${body}" fill="${col}"/><path d="${body}" fill="url(#${id}s)"/>
-    <g clip-path="url(#${id}l)"><rect x="22" y="18" width="216" height="98" fill="#000"/>${art(g, 22, 18, 216, 98)}<rect x="22" y="18" width="216" height="98" fill="url(#${id}t)"/>
-      <rect x="22" y="18" width="216" height="4" fill="${S.color}"/><image href="${logo}" x="64" y="24" width="132" height="50"/></g>
-    ${ridges(20, 240, 128, 4, 5, 'rgba(0,0,0,.5)', 'rgba(255,255,255,.1)')}</svg>`;
+  // aes: the 24-bit shell traced from こあ's straight-on photos (2026-12-12「ネオジオのカセットと箱はこんな感じ」; the camera's
+  // keystone taken out): a broad black body 200 × 138, its top edge stepping up 4 at sloped shoulders to the raised plate
+  // the label sits on (50–150), the label (51–149 × 1.5–53) split into a maker band on the left third and the painting,
+  // and the ribbed grip across the foot (108–142) in three panels between raised bars. The maker band is ours: BITBOX,
+  // the cube in a gold ring, 24-BIT (never a real maker's logo).
+  const B = 'M3 4H36L50 0H150L164 4H197Q200 4 200 7V139Q200 142 197 142H3Q0 142 0 139V7Q0 4 3 4Z';
+  const L = { x: 51, y: 1.5, w: 98, h: 51.5 }, mb = 32, ax = L.x + mb, aw = L.w - mb;
+  const grooves = Array.from({ length: 9 }, (_, n) => { const y = 110.6 + n * 3.5; return `<path d="M0 ${y}H200" stroke="#000" stroke-opacity=".75" stroke-width="1.4"/><path d="M0 ${y + 1.25}H200" stroke="#fff" stroke-opacity=".15" stroke-width=".7"/>`; }).join('');
+  const bars = [26, 100, 175].map((x) => `<rect x="${x - 1.4}" y="108" width="2.8" height="34" fill="${col}"/><rect x="${x - 1.4}" y="108" width=".7" height="34" fill="#fff" fill-opacity=".18"/><rect x="${x + .7}" y="108" width=".7" height="34" fill="#000" fill-opacity=".6"/>`).join('');
+  const cube = CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '');
+  return `<svg class="cart k-aes" viewBox="0 0 200 142" role="img" aria-label="${t}"><defs>${shade}
+      <clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.4"/></clipPath><clipPath id="${id}b"><path d="${B}"/></clipPath>
+      <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+      <radialGradient id="${id}r"><stop offset=".72" stop-color="#0c0a10"/><stop offset=".78" stop-color="#ffe9a8"/><stop offset=".88" stop-color="#e8b84a"/><stop offset="1" stop-color="#8a5e14"/></radialGradient></defs>
+    <path d="${B}" fill="${col}"/><path d="${B}" fill="url(#${id}g)"/>
+    <g clip-path="url(#${id}b)"><path d="M0 108H200" stroke="#000" stroke-opacity=".6" stroke-width="1.2"/><path d="M0 106.8H200" stroke="#fff" stroke-opacity=".08" stroke-width=".8"/>${grooves}${bars}
+      <path d="M36 4L50 0H150L164 4" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".8"/><path d="M3 4.4H36M164 4.4H197" stroke="#fff" stroke-opacity=".12" stroke-width=".7"/></g>
+    <path d="${B}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width=".8"/><path d="M1 139V7Q1 5 3 5" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width=".8"/>
+    <g clip-path="url(#${id}l)">${aesBand(g, S, id, L.x, L.y, mb, L.h, cube)}
+      ${art(g, ax, L.y, aw, L.h)}<rect x="${ax}" y="${L.y}" width="${aw}" height="${L.h}" fill="url(#${id}t)" opacity=".5"/>
+      <rect x="${ax}" y="${L.y + L.h * .55}" width="${aw}" height="${L.h * .45}" fill="url(#${id}f)"/>
+      <image href="${logo}" x="${ax + 3}" y="${L.y + 27}" width="${aw - 6}" height="${(aw - 6) / 2.62}"/></g>
+    <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.4" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".5"/></svg>`.replace('</defs>', `<linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient></defs>`);
 }
+
+// the maker band on the left of the 24-bit label, printed as finely as the period's (こあ 2026-12-12「横の帯部分はもっと
+// 作り込んで」): a deep blue print with a fine line screen and a gold rule down its edge; the BITBOX mark in chrome at the
+// head; the round console badge (black enamel in a double gold ring, the cube, CONSOLE · 24-BIT set round the ring); a
+// cream plate with the series line; the product number and the MEGA count at the foot. All ours, never a real maker's.
+function aesBand(g, S, id, x, y, w, h, cube) {
+  const cx = x + w / 2, cy = y + 24.4, gold = S.color;
+  const screen = Array.from({ length: 40 }, (_, n) => `<path d="M${x - 50 + n * 2.2} ${y + h}L${x + n * 2.2} ${y}" stroke="#fff" stroke-opacity=".035" stroke-width=".5"/>`).join('');
+  const T = (tx, ty, size, fill, txt, extra = '') => `<text x="${tx}" y="${ty}" text-anchor="middle" class="lb" fill="${fill}" style="font:900 ${size}px 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.25px${extra}">${txt}</text>`;
+  return `<defs><linearGradient id="${id}bb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f3fb0"/><stop offset=".55" stop-color="#14287c"/><stop offset="1" stop-color="#0b1648"/></linearGradient>
+      <linearGradient id="${id}ch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#e9eef8"/><stop offset=".52" stop-color="#9fb2d6"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+      <linearGradient id="${id}gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="${gold}"/><stop offset="1" stop-color="#8a5e14"/></linearGradient></defs>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}bb)"/>${screen}
+    <rect x="${x + w - 1.1}" y="${y}" width="1.1" height="${h}" fill="url(#${id}gd)"/><rect x="${x + w - 1.6}" y="${y}" width=".3" height="${h}" fill="#000" fill-opacity=".35"/>
+    <g transform="translate(${x + 2.6} ${y + 2.2}) scale(.24)">${cube}</g>${T(x + 18.2, y + 7.6, 5.4, `url(#${id}ch)`, 'BITBOX', ';paint-order:stroke;stroke:#0a1440;stroke-width:.8px')}
+    <path d="M${x + 2.4} ${y + 10.2}H${x + w - 3.4}" stroke="url(#${id}gd)" stroke-width=".55"/>
+    <g transform="translate(${cx} ${cy})">${aesBadge(id, gold, cube)}</g>
+    <rect x="${x + 2.4}" y="${y + 37.6}" width="${w - 5.8}" height="5.4" rx=".5" fill="#fff8e6"/><rect x="${x + 2.4}" y="${y + 37.6}" width="${w - 5.8}" height="5.4" rx=".5" fill="none" stroke="#0a1440" stroke-width=".3"/>
+    ${T(x + w / 2 - .5, y + 41.3, 2.5, '#0a1440', '24-BIT MEGA ROM', ';letter-spacing:.05px;font-size:2.25px')}
+    <path d="M${x + 2.4} ${y + 45.4}H${x + w - 3.4}" stroke="#fff" stroke-opacity=".25" stroke-width=".3"/>
+    <text x="${x + 2.6}" y="${y + 49.2}" class="lb" fill="#dfe6ff" style="font:700 2.3px 'Helvetica Neue',Arial,sans-serif;letter-spacing:.3px">${esc(g.code)}</text>
+    <rect x="${x + w - 11.4}" y="${y + 46.3}" width="7.6" height="3.8" rx=".6" fill="url(#${id}gd)"/>${T(x + w - 7.6, y + 49.15, 2.3, '#1a1206', g.mbit + 'M', ';letter-spacing:.1px')}`;
+}
+
+// the round console badge of the 24-bit series, centred on 0 0 (radius 11.2 with its shadow): black enamel in a double
+// gold ring, the cube, CONSOLE / 24-BIT · ROM set round the ring. Shared by the cart label's band and the case's strip.
+function aesBadge(id, gold, cube) {
+  const r = 10.6, arc = (rr, a0, a1, sweep) => { const p = (a) => `${(rr * Math.cos(a)).toFixed(2)} ${(rr * Math.sin(a)).toFixed(2)}`; return `M${p(a0)}A${rr} ${rr} 0 0 ${sweep} ${p(a1)}`; };
+  const ring = (txt, path) => `<text class="lb" fill="${gold}" style="font:900 2.05px 'Arial Black',Arial,sans-serif;letter-spacing:.35px"><textPath href="#${id}${path}" startOffset="50%" text-anchor="middle">${txt}</textPath></text>`;
+  return `<defs><linearGradient id="${id}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="${gold}"/><stop offset="1" stop-color="#8a5e14"/></linearGradient>
+      <radialGradient id="${id}en" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#2a2733"/><stop offset="1" stop-color="#050408"/></radialGradient>
+      <path id="${id}ab" d="${arc(r - 2.6, Math.PI * 0.92, Math.PI * 0.08, 0)}"/><path id="${id}at" d="${arc(r - 2.6, Math.PI * 1.1, Math.PI * 1.9, 1)}"/></defs>
+    <circle cy=".5" r="${r + .6}" fill="#000" fill-opacity=".45"/>
+    <circle r="${r}" fill="url(#${id}bg)"/><circle r="${r - .9}" fill="#0b0a10"/><circle r="${r - 1.3}" fill="none" stroke="url(#${id}bg)" stroke-width=".35"/>
+    <circle r="${r - 4.6}" fill="url(#${id}en)" stroke="url(#${id}bg)" stroke-width=".45"/>${ring('CONSOLE', 'at')}${ring('24-BIT · ROM', 'ab')}
+    <circle cx="${-r + 2.6}" r=".35" fill="${gold}"/><circle cx="${r - 2.6}" r=".35" fill="${gold}"/>
+    <g transform="translate(-4.3 -4.9) scale(.36)">${cube}</g>
+    <path d="M-5.2 -6.4Q-3 -8.2 .6 -8.1" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".5" stroke-linecap="round"/>`;
+}
+const CUBE_IN = CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '');
 
 /* ---------------- the rack ---------------- */
 function scale(inner) {   // px per box unit: the boxes keep their true relative sizes; phones get two to a shelf

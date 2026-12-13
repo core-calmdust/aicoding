@@ -9,8 +9,8 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - まず動く版、品質はメガドラ版以上。BITBOX CONSOLE（arcade/retro/）の AES / MVS 枠に載せる（`?g=pettantan-ng`）。
 - SNK の BIOS など配布できないものは一切使わない・置かない。BIOS は ngdevkit の nullbios（LGPL-3.0）、エミュは Geolith
   （BSD-3）。出典・ライセンスは `arcade/retro/ng/README.md` と `arcade/retro/ng/licenses/`。
-- 開発中は `games.js` の `dev: true` で棚に出さない（`?dev=1` で出る、`?g=pettantan-ng` は直接開ける）。公開するときに
-  `dev` を外して NEW に載せる。
+- 2026-12-13 公開（こあ2「演出の実装が終わったらネオジオも公開で」）。`games.js` の `dev: true` を外し NEW に1行。
+  新しい機種の作品も開発中は `dev: true`（`?dev=1` で出る、`?g=<id>` は直接開ける）。
 - メガドラ版のファイルは共有の部分（game.c・phys.c・stages.c・leaves.c・tools/music.js）以外は触らない。共有部分を
   直したらメガドラ版も作り直す。
 
@@ -26,7 +26,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
   描画を偽の canvas で動かす）でブラウザ版の絵を取り出し、C ROM（スプライト）・S ROM（fix）・`data/gfx.c` を書く。
   絵を変えたときだけ流す（gfx.c はコミット物）。
 - .neo は `tools/neo.py`（P はバイトスワップ、C は C1/C2 を1バイトずつ交互）。P 1MB・S 128KB・M1 128KB・V 64KB・
-  C 3MB（背景アニメで 2→3MB）、計 34.5Mbit（箱の表記 35MBIT）。
+  C 5MB（背景アニメで 2→5MB）、計 50.5Mbit（箱の表記 51MBIT）。
 - 試験ビルド：`STAGETEST=周*10+面`（19＝ボーナス面）、`NODIE=1`、`SONGTEST=n`（曲だけ）、`SFXTEST=1`（効果音を順に）、
   `SOLO=c`（音の1パートだけ）、`PERF=1`（処理の時間を `tm_acc`・`vb_lines`・`ml_lines` に）、`OUT=path`。
 - `tools/run.js`：サイトのコア（arcade/retro/ng/ngcore.wasm＋nullbios）を node で回す（画像・WAV）。
@@ -49,17 +49,30 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - `spr_pad(n)`：空の列でスプライト数を n まで埋める。画面ごとに手前の部品の数が変わっても、奥の大きな絵の
   スプライト番号が動かない（動くとタイルを全部書き直すことになり V ブランクがあふれる）。
 
-## 2.1 幕間の画面（2026-12-12、メガドラ版 #6188 → アーケード版 #6152 のデザイン）
+## 2.1 幕間の画面（2026-12-13、アーケード版 #6214 の物語の寸劇）
 
-- CLEAR（巻物＋CLEAR!＋串団子＋王の判）、CONTINUE（看板＋数字＋線香＋絵馬 YES/NO）、GAME OVER（三段の雲＋
-  赤い札＋THE DEBT REMAINS…）、THE END（月夜の餅つき＋巻物＋判）。メガドラ版と同じ時刻・同じ位置。処理は `src/between.c`。
-- 絵は `tools/ngart4.js`（ngart3 から呼ぶ）がブラウザの描画（bitbox/js/stagecard.js・game.js）を時刻ごとに描いて切り出す。
-  - 暗くなる背景＋巻物の紙（CLEAR）・看板（CONTINUE）・暗さ＋雲の帯（GAME OVER）は時刻ごとの1枚の合成（20列）。
-  - GAME OVER の雲の玉は帯の行を消したコマ。真ん中の段はメガドラ版と同じく 18px 下（1ラインの枚数のため）。
-  - THE END の夜空は背景層（スプライト 1〜20）の7枚を 16 フレームごとに切り替える（星のまたたき）。
-- 1ライン最大（背景20込み）：CLEAR 77、CONTINUE 58、GAME OVER 72、THE END 67。V ブランク 33〜49 ライン
-  （GAME OVER の札が落ちる t 20〜34 は 78 まで。手前から転送するので見た目は崩れない）。
-- `ngart.js` は canvas の createPattern を FCtx に足す（stagecard.js の K.dim が使う）。
+- アーケード版（bitbox/games/mochi/screens.js）と同じ筋・同じ時刻。処理は `src/between.c`、面開始のカードは `src/ov.c`。
+  - CONTINUE：クロバネが1秒ごとに請求書を投げる。NO・線香切れで PAY UP! → 84枚の雪崩でつきみが埋まり PAST DUE の札、
+    耳と白旗だけ出る。YES は賽銭箱に小判 → PAID! → 請求書が燃え TCH! で飛び去る。
+  - GAME OVER：雲の奥から餅の王が笑って昇り、四角い GAME OVER の判が落ち、クロバネがとまる。コンティニューなしで
+    尽きた時は先に雪崩（`S.crushed`）。
+  - CLEAR：そろばんがボーナスを数え、魂が飛び込み、借金の箱5つに PAID の判、面の名前に筆の線。
+  - THE END：月の後ろの花火、餅を食べる王、提灯を持った妖怪の行列、飛ぶクロバネ。
+  - 面開始のカード：クロバネが飛び込んでくる＋団子の数＋その面の妖怪の手配写真（`debtors()`、L.spawn の種類順）。
+    HUD（上16ライン）に隠れないようアーケード版より 14px 下（CD_Y0=58）。
+- 進行（YES/NO・雪崩・終わる時刻）は共有の `game.c` の `#if BT_STORY`。NEOGEO の build.sh だけが `-DBT_STORY=1`。
+  メガドラ版は移植するまで従来の進行（ROM は main と同じバイト列）。移植したら両方で定義して `#if` を外す。
+- 絵は `tools/ngart4.js`（幕間）・`ngart3.js`（カード）がブラウザの描画（`mdart.js` が screens.js を読み込み
+  `__MOCHI_SCR` で取り出す）を時刻ごとに描いて切り出す。C ROM を節約する工夫（4MB 時代に詰めたもの）：
+  - 花火は左半分だけ焼き、右は SF_H の鏡像。動く絵（CONTINUE の背景・燃える請求書・CLEAR の紙）は偶数フレームだけのコマ。
+  - 紙の繊維は面に関係なく同じ（面0のコマを共用）。GAME OVER の雲の土手は左右の合成コマ（揺れ48通り）。
+  - CLEAR の魂は位置の表（`BT_SOUL_XY`）、借金の箱は5つまとめたコマ（`bt_cl_dall*`）。
+  - 数値は `def/arr` で丸めて検査（小数の define は soft-float を呼ぶので禁止）。
+- 速さ：68000 の 32bit 割り算（__divsi3）は1回で数ライン。`between.c` は 16bit（`sdiv16`・`umod32_16`、定数の
+  2のべきはシフト）で計算する（THE END は 32bit のままだと 317 フレーム遅れた）。ml_lines が約190を超えると遅れる。
+- 1ライン最大（背景20込み、96まで）：CONTINUE 93（雪崩）/62（YES）、GAME OVER 93、CLEAR 82、THE END 70、カード 90。
+  いずれも画面の中で遅れなし（CLEAR の後の面の読み込みだけ数フレーム）。
+- C ROM：この移植で main より +595 タイル。4面の雲（#6253）と合わせて 34809／40960（5MB、`mbit` 51）。6MB になったら games.js の `mbit` を 59 に。
 
 ## 2.2 背景のアニメ（2026-12-12、こあ2「余裕があるなら竹が揺れるみたいな背景アニメーション」）
 
@@ -70,7 +83,15 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
   - 実行時（draw.c `sw_*`）：S.frame/4 のコマが変わったら、前のコマから変わったセルだけを書く。団子などの変数のないセルは
     ROM の（アドレス, タイル, 属性）の表を V ブランクがそのまま書く（`bg_direct`）。団子・点滅床・コンベアと重なるセルは
     `sw[t]` を変数の一番遅い桁として `lv_ent` で組む。面の開始ではコマ0から今のコマまでを先に当てて背景を作る。
-  - 1コマで書き換えるセル：1面 最大 87（直接）＋19、ボーナス 26、3面 11＋3。C ROM は 3MB（17934 タイル、1MB 単位で詰める）。
+  - ボーナスのぜんざいの椀はブラウザ版 drawZenzai を揺れのコマ（compose の f）ごとに描く（椀の動きの180フレームの輪は900の約数）。
+  - 1コマで書き換えるセル（直接＋変数つき）：1面 最大 87＋19、3面 21＋3、4面 61＋18、5面 11＋5、ボーナス 30（椀の動きを入れる前 26）。
+    C ROM は 5MB（34214 タイル、うち4面 12992：#6250 の細かい雲で 4MB を超えた。幕間 #6214 移植後 34809。1MB 単位で詰める。40960 を超えると 6MB）。
+  - BITBOX版 #6235 の景色も同じ表（ngart.js `SWAY`）で焼く：3面 からくり臼（`SC.mill`、75 フレームで1打）＋提灯、
+    4面 夕焼けの雲の筋と煙（`SC.castleSky`。live では山・町・天守が drawBackdrop の別キャンバス castleMid に描かれ、
+    castleSky が雲の後に重ねる）＋吹流し、5面 回る地球（`SC.earth`）＋月のうさぎ（`SC.hoppers`）。
+    900 で割り切れない所は ngart.js で置き換える：雲の筋の端のほつれ `(f >> 3)`（周期32）→ `Math.floor(f / 9)`（36）、
+    地球の雲の速さ `T.TW * 1.35` → `T.TW * 1`（雲も陸と同じ1周/900）。うさぎの向きは 1800 周期なので NEOGEO では毎回左→右。
+    半透明（臼の粉・うさぎの砂ぼこり）は偽 canvas で透明度 0.5 以上の所だけ出る。
   - BITBOX版の竹の作り直し（#6225：幹だけ曲げ、笹の房は4つの向き、竹林はほぼ一緒に傾く）は ngart.js を回し直すだけで入る。
     scenery.js の周期は 900 の約数のこと（ngart.js が置き換える式 `f / 113` などが無くなると止まる）。
 - 小さな動き（ブラウザ版 drawAmbient）は `src/amb.c`・`tools/ngart5.js`：星のまたたき（周期は 256/512 に丸める）、落ち葉・

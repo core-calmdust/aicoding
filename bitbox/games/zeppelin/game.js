@@ -35,7 +35,24 @@ const STAGE_FIRE = [1.05, 0.86, 0.76, 0.6, 0.54], STAGE_BV = [1, 1.03, 1.06, 1.1
 const DMG = { ebul: 6, ebulB: 7, shard: 4, bomb: 14, flak: 8, ram: 7, bolt: 16, big: 12 };
 
 /* ---------------- pixel helpers (palette fills only) ---------------- */
-function ell(cx, cy, rx, ry, c) { cx = Math.round(cx); cy = Math.round(cy); for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.01)))); D.rect(cx - w, cy + dy, w * 2 + 1, 1, c); } }
+// an ellipse in rows. Each size and colour is filled once into a little canvas and stamped after that (the bullets alone
+// took some 700 fills a frame; frame rate, 2026-12-13): the rows land on the same pixels, as long as nothing is turned.
+// TURNED is raised wherever the canvas is rotated or scaled round a drawing made of ellipses (the story's ship, the cargo, the brass plate, the cast's corvette)
+const ELLS = new Map(); let ELLN = 0, TURNED = 0;
+function ellRows(cx, cy, rx, ry, c) { for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.01)))); D.rect(cx - w, cy + dy, w * 2 + 1, 1, c); } }
+function ell(cx, cy, rx, ry, c) {
+  cx = Math.round(cx); cy = Math.round(cy);
+  let m = ELLS.get(c); if (!m) ELLS.set(c, m = new Map());
+  let m2 = m.get(rx); if (!m2) m.set(rx, m2 = new Map());
+  let e = m2.get(ry);
+  if (!e) {
+    if (++ELLN > 800 || rx > 60 || ry > 60) return ellRows(cx, cy, rx, ry, c);
+    const ox = Math.ceil(rx) + 1, oy = Math.ceil(ry) + 1, cv = document.createElement('canvas'); cv.width = ox * 2 + 1; cv.height = oy * 2 + 1;
+    const prev = D.use(cv.getContext('2d')); ellRows(ox, oy, rx, ry, c); D.use(prev); m2.set(ry, e = { cv, ox, oy });
+  }
+  if (TURNED) return ellRows(cx, cy, rx, ry, c);
+  D.g.drawImage(e.cv, cx - e.ox, cy - e.oy);
+}
 const disc = (x, y, r, c) => ell(x, y, r, r, c);
 // a disc in a 50% checker of one colour: the soft edge of fire glow and smoke
 const PAT = {};
@@ -260,7 +277,7 @@ const G = {
     if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     if (S.mode === 'opening' || S.mode === 'ending') { S.frame++; return this.stepStory(); }
     S.frame++;
-    if (S.mode === 'intro') { if (S.t > 150) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
+    if (S.mode === 'intro') { this.warm(); if (S.t > 150) { S.mode = 'ready'; S.t = 0; } this.stepWorld(false); return; }
     if (S.mode === 'ready') { if (S.t === 1) { const k = this.tune(); Chip.play(k, k === this.def().music && !S.tut ? { at: Math.max(0, Math.round((S.cam - MUS_CAM) * 2)) } : null); } if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepWorld(true); return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
@@ -278,6 +295,12 @@ const G = {
     if (play || ((S.mode === 'intro' || S.mode === 'ready') && S.P.x >= 36 && !S.tut)) this.stepPlayer(); else this.drift();
     this.stepGuns(play || (live && S.mode === 'ready'));
     this.stepShots();
+    // the broadside comes ready — however the gauge filled (time, a kill, a new ship): a loading clack and a bright double
+    // ring that cuts through the guns, BROADSIDE READY! over the ship and the gauge flashing (こあ2 2026-12-13
+    // 「READYになったときにわかりやすいような効果音」)
+    const rd = S.bs >= 1 && !S.bside;
+    if (rd && S.bsRd === false && play) { Chip.sfx('ready'); S.rdT = 40; S.pops.push({ x: S.cam + S.P.x, y: S.P.y - 20, t: 50, n: 'BROADSIDE READY!', c: 'l' }); }
+    S.bsRd = rd; if (S.rdT > 0) S.rdT--;
     for (const e of S.en) this.stepEnemy(e);
     S.en = S.en.filter(e => !e.gone);
     if (S.boss) this.stepBoss();
@@ -328,7 +351,7 @@ const G = {
   // the turrets: always firing, the two alternating; a broken turret is silent
   stepGuns(on) {
     const S = this.S, P = S.P;
-    if (S.bs < 1 && !S.bside) { S.bs = Math.min(1, S.bs + 1 / (S.tut ? BS_T * 0.65 : BS_T)); if (S.bs >= 1) Chip.sfx('ready'); }
+    if (S.bs < 1 && !S.bside) { S.bs = Math.min(1, S.bs + 1 / (S.tut ? BS_T * 0.65 : BS_T)); }
     if (!on) return;
     P.gun = (P.gun + 1) % GUN_T;
     if (P.gun === 0) this.fire('up'); if (P.gun === GUN_T >> 1) this.fire('lo');
@@ -841,7 +864,7 @@ const G = {
   /* ================= TRAINING ================= */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, seed: 7, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0, tut: { i: 0, cnt: 0, ok: 0, okT: 0 } };
-    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.stop(); Chip.play('train');
+    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.hold('train', () => this.S.tut);
     if (this.onTut) this.onTut();
   },
   lesson(i) {
@@ -910,7 +933,11 @@ const G = {
     D.clear('0');
     ctx.save(); ctx.translate(sh[0], OY + sh[1]);
     ctx.beginPath(); ctx.rect(0, 0, SW, PH); ctx.clip();
-    this.drawScene();
+    // the world is drawn from a camera at whole dots: the camera runs half a dot a frame, and rounding each thing's own
+    // x − cam split the difference differently from the scrolled ground, so a flak gun shivered a dot against the canyon
+    // floor every other frame (frame rate, 2026-12-13). The near clouds still read the camera as it is (camR)
+    const camR = S.cam; this.camR = camR; S.cam = Math.floor(camR);
+    try { this.drawScene(); } finally { S.cam = camR; }
     // spotted: the screen edge pulses red while the armada has the ship in its sights
     if (S.spot > 0 && ((S.frame >> 2) & 1 || S.spot > 160)) { const c = S.spot > 60 ? 'p' : 'q'; D.rect(0, 0, SW, 2, c); D.rect(0, PH - 2, SW, 2, c); D.rect(0, 0, 2, PH, c); D.rect(SW - 2, 0, 2, PH, c); }
     // the mouse sight (twin-stick on a PC)
@@ -925,6 +952,18 @@ const G = {
     if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
     else if (S.mode === 'gameover') this.drawOver();
     if (S.mode === 'continue') this.drawContinue();
+  },
+  // while the stage card is up, the whole voyage's sky is drawn once off screen, a few camera positions a frame: the
+  // landmarks, the sky's steps and the puffs are made then, not the first time each comes into view (that cost 10–25 ms in
+  // the middle of play — a visible hitch on a phone; frame rate, 2026-12-13)
+  warm() {
+    const S = this.S, def = this.def();
+    if (this.warmK !== def) { this.warmK = def; this.warmQ = []; for (let c = 0; c <= def.len + 40; c += 24) this.warmQ.push(c); }
+    if (!this.warmQ.length) return;
+    if (!this.warmC) { this.warmC = document.createElement('canvas'); this.warmC.width = SW; this.warmC.height = PH; }
+    const prev = D.use(this.warmC.getContext('2d'));
+    for (let n = 0; n < 2 && this.warmQ.length; n++) { const c = this.warmQ.shift(), fk = { storm: (c / 24) & 1 ? 6 : 0 }; SC.back(def, c, c * 2, fk); SC.front(def, c, c * 2); }
+    D.use(prev);
   },
   drawScene() {
     const S = this.S, def = this.def(), cam = S.cam, f = S.frame;
@@ -942,7 +981,7 @@ const G = {
     for (const fx of S.fx) if (fx.k !== 'wreck' && fx.k !== 'fall') this.drawFx(fx, cam);
     for (const b of S.eb) this.drawBullet(b, cam);
     for (const b of S.bolts) if (b.t >= 70 && b.t < 84 && b.path) { for (let i = 1; i < b.path.length; i++) { line(b.path[i - 1][0], b.path[i - 1][1], b.path[i][0], b.path[i][1], '7', 3); line(b.path[i - 1][0], b.path[i - 1][1], b.path[i][0], b.path[i][1], b.t & 2 ? 'x' : '6'); } }
-    SC.front(def, cam, f);
+    SC.front(def, cam, f, this.camR);
     // the turrets' sight while anchored
     const P = S.P;
     if (P.anchor && S.mode === 'play') { for (let r = 16; r < 120; r += 6) { const x = P.x + Math.cos(P.aim) * r, y = P.y + Math.sin(P.aim) * r; if (((r / 6) + (f >> 2)) & 1) D.px(x, y, 'l'); } const tx = P.x + Math.cos(P.aim) * 124, ty = P.y + Math.sin(P.aim) * 124; ring(tx, ty, 4, 'l', 2); D.px(tx, ty, 'm'); }
@@ -1177,6 +1216,7 @@ const G = {
     for (let i = 0; i < 3; i++) { D.rect(212, y + 3 + i * 3, 9, 2, ready ? 'm' : '8'); D.px(221, y + 3 + i * 3, ready && (f >> 2) & 1 ? 'l' : '9'); }
     D.rect(224, y + 2, 56, 9, '1'); D.rect(225, y + 3, Math.ceil(54 * S.bs), 7, ready ? ((f >> 3) & 1 ? 'l' : 'm') : 'o');
     if (ready) D.text('READY', 252, y + 3, '0', { a: 'c', sh: false });
+    if (S.rdT > 0 && (S.rdT >> 2) & 1) D.frame(222, y, 60, 13, '7');
     // POWER
     D.text('P', 286, y + 3, 'p'); for (let i = 0; i < 3; i++) D.rect(295 + i * 8, y + 4, 6, 5, i < S.power ? 'p' : '2');
   },
@@ -1264,9 +1304,10 @@ const G = {
       if (mr > 6) {
         C.disc(cx, my, mr - 4, 'e'); C.disc(cx, my, mr - 5, 'r'); C.ring(cx, my, mr - 5, 'q');
         if (mr >= 16) {   // the airship: envelope, gondola, fins
-          D.rect(cx - 8, my - 4, 15, 6, 'm'); D.rect(cx - 9, my - 3, 17, 4, 'm'); D.rect(cx - 6, my - 4, 11, 1, 'l');
-          D.rect(cx - 7, my + 1, 13, 1, 'd'); D.rect(cx - 3, my + 3, 6, 2, 'n'); D.px(cx - 2, my + 2, 'd'); D.px(cx + 2, my + 2, 'd');
-          D.rect(cx - 11, my - 5, 2, 3, 'n'); D.rect(cx - 11, my + 1, 2, 3, 'n');
+          // (centred on the medal: the envelope cx − 8 … cx + 8, the ship my − 3 … my + 5; こあ2 2026-12-13「ロゴが円の中心にいない」)
+          D.rect(cx - 7, my - 3, 15, 6, 'm'); D.rect(cx - 8, my - 2, 17, 4, 'm'); D.rect(cx - 5, my - 3, 11, 1, 'l');
+          D.rect(cx - 6, my + 2, 13, 1, 'd'); D.rect(cx - 3, my + 4, 7, 2, 'n'); D.px(cx - 2, my + 3, 'd'); D.px(cx + 2, my + 3, 'd');
+          D.rect(cx - 10, my - 4, 2, 3, 'n'); D.rect(cx - 10, my + 2, 2, 3, 'n');
           for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.39; D.px(cx + Math.cos(a) * (mr - 2.5), my + Math.sin(a) * (mr - 2.5), 'd'); }
         }
       }
@@ -1393,7 +1434,7 @@ const G = {
   zepWreck(x, y, t, tilt) {
     const C = BBCard, g = D.g;
     for (let i = 0; i < 10; i++) { const age = (t + i * 11) % 110, px = x - 30 - age * 0.5, py = y - 10 - age * 0.6; const r = 2 + age / 16; C.disc(px, py, r, age < 30 ? '9' : age < 70 ? '2' : '1'); if (age < 8) D.rect(px - 1, py - 1, 2, 2, (t >> 1) & 1 ? 'n' : 'o'); }
-    g.save(); g.translate(x, y); g.rotate(Math.round((tilt + Math.sin(t / 9) * 0.04) / 0.05) * 0.05); this.paintShip(0, 0, { aim: 0, prop: (t >> 3) % 8, f: t, hurt: (t >> 2) % 9 === 0 }); g.restore();
+    g.save(); g.translate(x, y); g.rotate(Math.round((tilt + Math.sin(t / 9) * 0.04) / 0.05) * 0.05); TURNED++; this.paintShip(0, 0, { aim: 0, prop: (t >> 3) % 8, f: t, hurt: (t >> 2) % 9 === 0 }); TURNED--; g.restore();
     if ((t >> 2) % 3 === 0) C.spark(x - 34, y - 4, 2, 'n', 'o');
   },
   // biplane i of the ring round the ship: [x, y, flip], the ring tighter as k → 1
@@ -1410,7 +1451,7 @@ const G = {
     // the ship, nose down, sinking and drifting, a trail of smoke puffs behind it
     const k = C.k(t, 0, 240), sx = 60 + k * 150, sy = 120 + k * k * 110;
     for (let i = 0; i < 12; i++) { const age = (t + i * 9) % 108, px = sx - age * 0.55, py = sy - age * 0.75 - 6; if (age < t) { const r = 2 + age / 18; C.disc(px, py, r, age < 30 ? '9' : age < 70 ? '2' : '1'); if (age < 10) D.rect(px - 1, py - 1, 2, 2, (t >> 1) & 1 ? 'n' : 'o'); } }
-    g.save(); g.translate(sx, sy); g.rotate(0.35 + Math.sin(t / 9) * 0.05); this.paintShip(0, 0, { aim: 0, prop: (t >> 2) % 8, f: t, hurt: (t >> 2) & 1 && t < 60 }); g.restore();
+    g.save(); g.translate(sx, sy); g.rotate(0.35 + Math.sin(t / 9) * 0.05); TURNED++; this.paintShip(0, 0, { aim: 0, prop: (t >> 2) % 8, f: t, hurt: (t >> 2) & 1 && t < 60 }); TURNED--; g.restore();
     for (let i = 0; i < 6; i++) { const x = ((i * 70 - t * 0.3) % 400 + 400) % 400 - 40; C.disc(x, 210 + (i & 1) * 6, 22, '3'); C.disc(x + 18, 214, 16, '4'); }
     D.rect(0, 218, SW, 12, '4');
     // ABANDON SHIP! — the crew bail out one by one, tumble, and float down under their parachutes; the captain goes last,
@@ -1427,10 +1468,10 @@ const G = {
     // the plate on its chains
     const drop = C.bounce(C.k(t, 14, 40)), pw = 232, ph = 56, px = 160 - pw / 2, py = Math.round(28 - (1 - drop) * 80), sw = t > 40 ? C.swing(t - 40, 60, 80) * 0.03 : 0;
     for (const cx of [px + 24, px + pw - 25]) for (let y = py - 2; y > OY - 8; y -= 4) { D.rect(cx - 1, y - 3, 3, 3, '9'); D.px(cx, y - 2, '1'); }
-    g.save(); g.translate(160, py); g.rotate(sw); g.translate(-160, -py);
+    g.save(); g.translate(160, py); g.rotate(sw); g.translate(-160, -py); TURNED++;
     this.brassPlate(px, py, pw, ph);
     C.big('GAME OVER', 160, py + 18, { s: 3, sp: -3, fill: ['s', 'p', 'p', 'q', 'q', 'r', 'r'], hi: 'D', lo: 'f', ol: 'f', ol2: 'k', sh: '0', sd: 1, a: 'c', fx: i => t < 40 + i * 3 ? { hide: 1 } : t < 42 + i * 3 ? { dy: -3 } : null });
-    g.restore();
+    TURNED--; g.restore();
     if (t > 80) this.teletype('MESSAGE: AIRSHIP DOWN - CREW SAFE', 92, t, 80);
     if (t > 150 && S.score > 0) D.text('SCORE ' + D.num(S.score), 160, 112, 'l', { a: 'c', sh: '0' });
     g.restore();
@@ -1495,7 +1536,7 @@ const G = {
   drawStory() {
     const S = this.S, pages = S.mode === 'opening' ? OPENING : ENDING, pg = pages[Math.min(S.sp, pages.length - 1)], t = S.t;
     D.clear('0');
-    this.storyPic(pg.sc, t);
+    if (S.mode === 'opening') this.openArt(pg.sc, t); else this.storyPic(pg.sc, t);
     D.rect(0, 160, SW, 80, '0'); D.rect(0, 160, SW, 1, 'n');
     let shown = Math.floor(t * 0.8);
     if (this.ja()) {   // Japanese captions in the 16×16 dot glyphs, typed out a little slower (a glyph is a whole word's worth)
@@ -1503,6 +1544,101 @@ const G = {
       jl.forEach((l, i) => { const s = Array.from(l).slice(0, Math.max(0, shown)).join(''); shown -= Array.from(l).length; this.jtext(s, 160 - this.jw(l) / 2, 168 + i * 18, i === 2 && pg.sc === 'launch' ? 'm' : '7'); });
     } else pg.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, shown)); shown -= l.length; D.text(s, 160, 176 + i * 14, i === 2 && pg.sc === 'launch' ? 'm' : '7', { a: 'c' }); });
     if ((t >> 4) & 1) D.text('A NEXT  START SKIP', 312, 228, '9', { a: 'r', sh: false });
+  },
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2):
+     fleet: a merchant airship plods along the sky route; lightning, and the Black Squall's armada noses out of the storm wall —
+       its biplanes swarm the merchant, it burns and sinks (KRAKOOM). dock: the hangar at night, sirens wheeling, the crew runs to
+       stations, a crane swings the last crate aboard, the ALBATROSS's lamps come on one by one and her propeller starts.
+     launch: the hangar doors roll apart on the sunset, the moorings drop (CAST OFF!), she slides out and climbs; a squadron
+       ahead — every turret turns and fires — FIRE AT WILL! — and she sails on. */
+  // a row of cumulus baked once (the clouds are shaded pixel by pixel: too slow to draw every frame)
+  cloudRow(key, draw) {
+    this._cr = this._cr || {}; let c = this._cr[key];
+    if (!c) { c = document.createElement('canvas'); c.width = SW; c.height = 160; const prev = D.use(c.getContext('2d')); draw(); D.use(prev); this._cr[key] = c; }
+    D.g.drawImage(c, 0, 0);
+  },
+  openArt(sc, t) {
+    const g = D.g, C = BBCard;
+    g.save(); g.beginPath(); g.rect(0, 0, SW, 160); g.clip();
+    if (sc === 'fleet') {
+      const flash = (t % 110) < 4 || (t > 150 && t < 156);
+      g.drawImage(SC.vgrad(SW, 160, ['0', '1', '2', '3'], [0, 0.4, 0.8, 1]), 0, 0);
+      if (flash) { g.save(); g.globalAlpha = 0.5; D.rect(0, 0, SW, 160, '6'); g.restore(); }
+      // the storm wall on the right, boiling
+      for (let i = 0; i < 9; i++) { const x = 250 + (i % 3) * 24 + Math.sin(t / 30 + i) * 4, y = 10 + i * 17; disc(x, y, 26 + (i % 2) * 6, i & 1 ? '1' : '0'); }
+      if (flash) { line(278, 0, 262, 50, '7', 2); line(262, 50, 284, 96, '7', 2); line(284, 96, 270, 140, '7', 1); }
+      this.cloudRow('fleet', () => { for (let i = 0; i < 6; i++) SC.cumulus(30 + i * 60, 160, 30 + (i % 3) * 8, ['4', '3', '2', '1'], -1, i + 3); });
+      // the merchant: a fat cargo airship going right, until the swarm gets it; then it burns and sinks
+      const hit = t > 170, mk = C.k(t, 170, 330), mx = Math.round(-40 + Math.min(t, 170) * 0.9 + (hit ? (t - 170) * 0.3 : 0)), my = Math.round(70 + mk * mk * 110);
+      g.save(); g.translate(mx, my); g.rotate(hit ? Math.min(0.4, (t - 170) / 200) : 0); TURNED++;
+      ell(0, 0, 30, 10, '1'); ell(0, -1, 28, 8, hit ? '2' : '6'); ell(0, -3, 24, 4, hit ? '9' : '7'); D.rect(-10, 9, 20, 6, '1'); D.rect(-9, 10, 18, 4, '9'); D.rect(-30, -8, 4, 16, '1');
+      D.text('CARGO', 0, -4, hit ? '8' : '9', { a: 'c', sh: false });
+      TURNED--; g.restore();
+      if (hit) for (let i = 0; i < 9; i++) { const age = (t + i * 11) % 80, px = mx - 10 + (i * 7) % 20 - age * 0.3, py = my - 8 - age * 0.7; disc(px, py, 2 + age / 14, age < 18 ? ((t >> 1) + i & 1 ? 'n' : 'o') : age < 50 ? '9' : '2'); }
+      if (t > 168 && t < 200) { C.spark(mx, my, 6, 'l', 'n'); C.pop('KRAKOOM!', mx + 10, my - 26, 'n', t - 168, 32, { s: 2, rise: 8, squash: 1 }); }
+      // the armada: black silhouettes nosing out of the wall
+      for (let k = 0; k < 3; k++) { const ek = C.out(C.k(t, 30 + k * 30, 140 + k * 30)), x = 330 - ek * (70 + k * 30), y = 36 + k * 30, L = 80 - k * 16; if (ek <= 0) continue; ell(x, y, L / 2, L * 0.12, '0'); D.rect(x - L * 0.15, y + L * 0.12 - 1, L * 0.3, 5, '0'); D.rect(x + L / 2 - 3, y - L * 0.16, 4, L * 0.32, '0'); for (let j = 0; j < 5; j++) D.px(x - L * 0.12 + j * 5, y + L * 0.12 + 1, (t >> 3) + j & 1 ? 'p' : 'q'); D.px(x - L / 2 + 6, y - 1, 'p'); D.px(x - L / 2 + 10, y - 1, 'p'); }
+      // the biplanes pour out and swarm the merchant
+      for (let i = 0; i < 8; i++) {
+        const t0 = 90 + i * 8; if (t < t0) continue;
+        const q = C.inn(Math.min(1, (t - t0) / 70)), a = t / 18 + i * 0.8, tx = mx + Math.cos(a) * (30 + (i % 3) * 8), ty = my + Math.sin(a) * 18 - 6;
+        const x = 290 + (tx - 290) * q, y = 50 + i * 8 + (ty - 50 - i * 8) * q;
+        D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', x - 9, y - 5, { flip: q < 1 ? true : Math.sin(a) > 0 });
+        if (q >= 1 && t < 175 && ((t + i * 3) % 12) < 2) line(x, y, mx, my, 'l', 1);
+      }
+      if (t > 100 && t < 170) C.alpha(C.fa(t, 100, 170, 10) * C.pulse(t, 10, 0.55), () => D.text('RAT-TAT-TAT', mx + Math.sin(t * 1.1), my - 26, 'l', { a: 'c', sh: '0' }));
+    } else if (sc === 'dock') {
+      g.drawImage(SC.vgrad(SW, 160, ['1', 'I', 'v', 'u'], [0, 0.4, 0.8, 1]), 0, 0);
+      for (let x = 10; x < SW; x += 40) { D.rect(x, 10, 4, 150, '1'); for (let y = 20; y < 150; y += 20) line(x, y, x + 40, y + 20, '1'); }
+      D.rect(0, 8, SW, 6, '1'); D.rect(0, 140, SW, 20, '1'); D.rect(0, 140, SW, 1, '9');
+      // the sirens: two red lamps with sweeping beams
+      for (const sx of [24, 296]) { const a = t / 10 + (sx > 100 ? Math.PI : 0); g.save(); g.globalAlpha = 0.22; g.fillStyle = BB.PAL.p; g.beginPath(); g.moveTo(sx, 18); g.lineTo(sx + Math.cos(a) * 160 - 18, 18 + Math.abs(Math.sin(a)) * 120); g.lineTo(sx + Math.cos(a) * 160 + 18, 18 + Math.abs(Math.sin(a)) * 120); g.closePath(); g.fill(); g.restore(); D.rect(sx - 3, 14, 6, 5, 'q'); C.alpha(C.pulse(t, 20, 0), () => D.rect(sx - 3, 14, 6, 5, 'p')); }
+      if (t < 124) C.alpha(C.fa(t, 0, 124, 10) * C.pulse(t, 32, 0.3), () => D.text('WEE-OOO', 160, 22 + C.bob(t, 32, 1), 'p', { a: 'c', sh: '0' }));
+      // the crane swings the last crate aboard (in at 30, down on the deck at 100, the hook back up)
+      const ck = C.k(t, 30, 100), cx = Math.round(300 - ck * 130), cy = Math.round(30 + (t < 100 ? C.inn(C.k(t, 60, 100)) * 70 : 70 - C.k(t, 110, 150) * 70));
+      D.rect(0, 26, SW, 3, '1'); D.rect(cx - 6, 24, 12, 6, '9'); line(cx, 30, cx, cy, '8'); D.rect(cx - 2, cy, 4, 3, '8');
+      if (t < 104) { D.rect(cx - 7, cy + 3, 14, 10, '1'); D.rect(cx - 6, cy + 4, 12, 8, 'e'); D.rect(cx - 6, cy + 7, 12, 1, 'F'); } else D.rect(163, 100, 14, 6, 'e');
+      if (t >= 100 && t < 128) C.pop('CLANG!', 170, 86, '7', t - 100, 28, { rise: 6 });
+      // the ship, her lamps coming on one by one, the propeller starting at 170
+      const on = Math.max(0, Math.floor((t - 120) / 10));
+      this.paintShip(160, 86, { aim: -0.3, prop: t > 170 ? t % 8 : 0, f: t });
+      for (let i = 0; i < 6; i++) D.rect(134 + i * 9, 92, 3, 2, i < on ? ((t >> 4) + i) % 5 ? 'l' : 'm' : '2');
+      if (on >= 1) { g.save(); g.globalAlpha = 0.18; disc(206, 86, 18, 'l'); g.restore(); D.rect(200, 85, 3, 3, 'l'); }
+      if (t > 170 && t < 230) C.alpha(C.fa(t, 170, 230, 10), () => D.text('VRRRMMM', 120 + Math.sin(t * 1.3), 112, 'n', { a: 'c', sh: '0' }));
+      // the crew running to their stations along the floor
+      for (let i = 0; i < 5; i++) { const t0 = i * 18, x = Math.round(-10 + (t - t0) * 1.2); if (t > t0 && x < 140 + i * 8) D.spr('crew', x, 128 - Math.abs(Math.sin((t + i * 3) / 8 * Math.PI)) * 2); else if (t > t0) D.spr('crew', 140 + i * 8, 128); }
+      if (t > 230) { const k = C.out(C.k(t, 230, 250)); D.rect(110, 44 - (1 - k) * 30, 100, 14, '1'); D.frame(110, 44 - (1 - k) * 30, 100, 14, 'n'); D.text('ALBATROSS', 160, 47 - (1 - k) * 30, 'n', { a: 'c', sh: false }); }
+    } else {
+      // launch: the hangar on the left in cross-section; its door rolls up, the moorings drop, she slides out right and
+      // climbs; a squadron ahead — every turret turns and fires — and she sails on
+      g.drawImage(SC.vgrad(SW, 160, ['v', 'u', 't', 'o', 'n', 'm'], [0, 0.2, 0.45, 0.65, 0.85, 1]), 0, 0);
+      disc(250, 140, 28, 'l');
+      this.cloudRow('launch', () => { for (let i = 0; i < 5; i++) SC.cumulus(20 + i * 75, 160, 26, ['s', 't', 'u', 'v'], 1, i + 20); });
+      const out = C.inn(C.k(t, 70, 230)), cam = out * 120, x = Math.round(80 + out * 220 - cam + Math.max(0, t - 300) * 1.4), y = Math.round(84 - out * 22 + Math.sin(t / 40) * 2);
+      const hx = Math.round(-cam), dk = C.out(C.k(t, 14, 64));
+      // the hangar: a dark hall with girders and work lamps
+      D.rect(hx, 18, 150, 132, '1'); for (let gx = hx + 8; gx < hx + 146; gx += 24) { D.rect(gx, 24, 2, 124, '2'); line(gx, 30, gx + 24, 50, '2'); }
+      for (let i = 0; i < 5; i++) { D.rect(hx + 16 + i * 28, 26, 6, 2, '8'); g.save(); g.globalAlpha = 0.12; D.rect(hx + 12 + i * 28, 28, 14, 120, 'l'); g.restore(); }
+      // the squadron ahead (from 150), shot down by the salvo at 206–240
+      for (let i = 0; i < 4; i++) {
+        const gx = 340 - Math.max(0, t - 150) * 1.1 + i * 14, gy = 34 + i * 10, kill = 206 + i * 6;
+        if (t < kill) { if (t > 150) D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', gx - 9, gy - 5, { flip: true }); }
+        else if (t < kill + 60) { const a = t - kill; if (a < 10) disc(gx, gy, 3 + a, a < 5 ? 'l' : 'n'); for (let j = 0; j < 3; j++) disc(gx - a * 0.4 + j * 3, gy + a * 0.6 + a * a * 0.01 - j * 4, 1.5 + j * 0.5, j ? '9' : 'o'); }
+      }
+      const firing = t > 196 && t < 240;
+      this.paintShip(x, y, { aim: t > 150 ? -0.5 : -0.2, prop: t > 30 ? t % 8 : 0, f: t, fire: firing ? t % 10 : undefined });
+      if (firing) for (let i = 0; i < 4; i++) { const ph = (t * 7 + i * 13) % 40; D.rect(x + 20 + ph * 3, y - 6 - ph * 1.5 + i * 3, 3, 2, 'l'); }
+      // the hall's shell over her: roof, floor, back wall, and the door frame with its shutter rolling up
+      D.rect(hx - 10, 8, 172, 12, '2'); D.rect(hx - 10, 8, 172, 2, '9'); for (let k = 0; k < 172; k += 12) D.px(hx - 6 + k, 14, '9');
+      D.rect(hx - 10, 148, 172, 12, '2'); D.rect(hx - 10, 18, 12, 132, '2');
+      D.rect(hx + 146, 18, 14, 10, '2'); D.rect(hx + 146, 18, 14, 2, '9'); D.rect(hx + 146, 140, 14, 8, '2');
+      const sh = Math.round(128 * (1 - dk)); D.rect(hx + 146, 20, 6, 10 + sh, '9'); for (let yy = 22; yy < 28 + sh; yy += 6) D.rect(hx + 146, yy, 6, 1, '2');
+      if (t > 14 && t < 64) C.alpha(C.fa(t, 14, 64, 8), () => D.text('RUMBLE RUMBLE', hx + 210 + Math.sin(t * 1.4), 60, '6', { a: 'c', sh: '0' }));
+      // the moorings drop at 60
+      if (t > 54 && t < 130) { const a = t - 54; for (let i = 0; i < 2; i++) line(x - 14 + i * 26, y + 10, x - 18 + i * 26 - a * 0.3, y + 10 + Math.min(80, a * a * 0.06), '9', 1); if (a < 48) C.pop('CAST OFF!', x, y - 26, 'm', a, 48, { rise: 6 }); }
+      if (t > 196 && t < 250) C.big('FIRE AT WILL!', 160, 132, { s: 2, ital: 3, fill: ['7', 'l', 'l', 'm', 'm', 'n', 'n'], ol: '0', sh: '0', sd: 1, a: 'c', fx: i => { const kk = C.k(t, 196 + i * 2, 206 + i * 2); return kk <= 0 ? { hide: 1 } : { dy: Math.round((1 - C.back(kk)) * -10) }; } });
+    }
+    g.restore();
   },
   storyPic(sc, t) {
     const g = D.g;
@@ -1576,7 +1712,7 @@ const G = {
       const rows = [['gnat0', 'GNAT', 'BIPLANE SQUADRONS', 100], ['hornet', 'HORNET', 'DIVE BOMBER', 200], ['gyro', 'WHIRLIGIG', 'AUTOGYRO GUNSHIP', 300], ['kite', 'KITE MINE', 'BARRAGE BALLOON', 150], ['rocket', 'ROCKETEER', 'JET TROOPER', 250], ['corv', 'CORVETTE', 'ARMOURED AIRSHIP', 1500], ['chute', 'AIRMAN', 'CATCH HIM: CREW +1', 500]];
       rows.forEach((r, i) => {
         if (t < 16 + i * 24) return; const y = 32 + i * 26;
-        if (r[0] === 'corv') { D.g.save(); D.g.translate(52, y + 6); D.g.scale(0.6, 0.6); this.paintCorvette(0, 0, f, null, {}); D.g.restore(); }
+        if (r[0] === 'corv') { D.g.save(); D.g.translate(52, y + 6); D.g.scale(0.6, 0.6); TURNED++; this.paintCorvette(0, 0, f, null, {}); TURNED--; D.g.restore(); }
         else { const sp = BB.SPR[r[0]]; D.spr(r[0], 52 - (sp.w >> 1), y + 6 - (sp.h >> 1)); }
         D.text(r[1], 84, y, r[0] === 'chute' ? 'x' : 'n'); D.text(r[2], 84, y + 9, '8'); D.text(String(r[3]), 300, y + 4, '7', { a: 'r' });
       });

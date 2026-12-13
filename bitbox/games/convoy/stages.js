@@ -24,7 +24,10 @@ const STAGES = [
       pack(4700, 'spike', 5, 'LR', 45), [[5100, 'block', { gap: 150 }]], [[5400, 'gas', { side: 'L' }]],
       pack(5700, 'gun', 1, 'R'), pack(5900, 'spike', 3, 'L', 50), [[6200, 'oil', { x: 96 }], [6300, 'oil', { x: 140 }]],
       pack(6500, 'torch', 3, 'LR', 70), [[6900, 'rod', { side: 'R' }], [7100, 'rod', { side: 'L' }]], line(7300, 6, 100),
-      pack(7600, 'spike', 6, 'LR', 40), [[8000, 'wrench', { x: 120 }]], pack(8200, 'gun', 2, 'LR', 160), [[8600, 'star', { x: 120 }]]) },
+      pack(7600, 'spike', 6, 'LR', 40), [[8000, 'wrench', { x: 120 }]], pack(8200, 'gun', 2, 'LR', 160), [[8600, 'star', { x: 120 }]],
+      // the oncoming traffic: a car in the other lane every so often (swing the trailers into it and they crash)
+      [[620, 'civ'], [1150, 'civ'], [1500, 'civ'], [2050, 'civ'], [2150, 'civ', { horn: 0 }], [2900, 'civ'], [3400, 'civ'], [4150, 'civ'], [4900, 'civ'],
+       [5250, 'civ', { horn: 0 }], [5800, 'civ'], [6400, 'civ'], [7000, 'civ'], [7450, 'civ'], [7900, 'civ'], [8400, 'civ'], [8450, 'civ', { horn: 0 }]]) },
   { name: 'RED CANYON', music: 'st2', theme: 'canyon', boss: 'scorpion', len: 9600,
     road: [[0, 120, 54, 'hw'], [900, 120, 48, 'hw'], [1700, 96, 44, 'hw'], [2600, 144, 44, 'hw'], [3400, 110, 44, 'hw'], [4300, 120, 46, 'hw'], [5000, 120, 34, 'bridge'], [7200, 120, 46, 'hw'], [8000, 140, 46, 'hw'], [8800, 120, 58, 'dirt'], [9600, 120, 62, 'dirt']],
     ev: cat(

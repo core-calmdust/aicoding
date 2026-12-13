@@ -646,7 +646,7 @@ const G = {
   /* ---- the tutorial: short shafts, one thing each (stages.js TUT); the line comes from the hall's words ---- */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, score: 0, hearts: HEARTS0, maxF: FL.MAX0, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, depth0: 0, tut: { i: 0, ok: 0 } };
-    this.loadStage(true);
+    this.loadStage(true); Chip.hold(this.def().music, () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
   tutLines() {   // the line set in the arcade font, when every letter is in it (else the hall shows it under the screen)
@@ -676,7 +676,7 @@ const G = {
     if (Tt.retry && ++Tt.retry > 100) { this.loadStage(true); return; }
     if (Tt.ok && ++Tt.okT > 90) {
       Tt.i++; Tt.ok = 0; Tt.beacon = Tt.burn = Tt.stomp = Tt.lantern = 0;
-      if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'tutdone'; S.t = 0; Chip.stop(); if (this.onTut) this.onTut(); return; }
+      if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'tutdone'; S.t = 0; Chip.release(); Chip.stop(); if (this.onTut) this.onTut(); return; }
       this.loadStage(true);
     }
   },
@@ -937,7 +937,8 @@ const G = {
     D.clear('0');
     // the panel's picture
     const g = D.g;
-    if (pn.sc === 'town' || pn.sc === 'dawn') {
+    if (S.mode === 'opening' && this.openArt) this.openArt(pn.sc, t);
+    else if (pn.sc === 'town' || pn.sc === 'dawn') {
       for (let i = 0; i < 40; i++) D.px((i * 97) % 240, (i * 61) % 90, i % 3 ? '3' : '5');
       for (let x = 0; x < 240; x++) { const h = 40 + Math.sin(x / 17) * 6; D.rect(x, 170 - h, 1, h, '1'); }
       for (let i = 0; i < 9; i++) { const x = 14 + i * 25, h = 20 + (i * 13) % 24; D.rect(x, 130 - h, 16, h, '2'); D.rect(x + 4, 136 - h, 4, 4, pn.sc === 'dawn' || (i % 3) ? 'm' : '1'); }
@@ -954,7 +955,9 @@ const G = {
     }
     D.rect(4, 200, 232, 72, '0'); D.frame(4, 200, 232, 72, pn.sc === 'gloom' ? 'w' : 'n');
     let n = Math.floor(t / 2);
-    pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 12, 210 + i * 14, '7'); });
+    // the lines re-wrapped to fit the box (27 characters: a 32-character line ran off the 240-wide screen)
+    const wr = pn._wr || (pn._wr = pn.l.join(' ').split(' ').reduce((a, w) => { const L = a[a.length - 1]; if (L !== undefined && (L + ' ' + w).length <= 27) a[a.length - 1] = L ? L + ' ' + w : w; else a.push(w); return a; }, ['']).filter(Boolean));
+    wr.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 12, 208 + i * 13, '7'); });
     D.text('START = SKIP', 236, 290, '9', { a: 'r', sh: false });
   },
   drawAttract() {
