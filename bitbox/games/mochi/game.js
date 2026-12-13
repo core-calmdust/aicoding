@@ -819,7 +819,7 @@ const G = {
   /* ---- the tutorial: ten short lessons on the real game (stages.js TUT) ---- */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, tut: { i: 0, ok: 0, hop: 0, kick: 0 } };
-    this.loadStage(true); Chip.stop(); Chip.play(this.def().music);
+    this.loadStage(true); Chip.hold(this.def().music, () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
   // the lesson's line, drawn on the screen itself (こあ 2026-12-11「ゲーム画面側で文字を出すようにしてほしい」): Japanese in the 16px glyphs,
@@ -864,7 +864,7 @@ const G = {
   },
   stepClear() {
     const S = this.S;
-    if (S.tut) { if (S.t === 30) Chip.play('clear'); if (S.t > 260) { this.endTutorial(true); return; } this.stepFx(); return; }
+    if (S.tut) { if (Chip.holding()) { Chip.release(); Chip.stop(); } if (S.t === 30) Chip.play('clear'); if (S.t > 260) { this.endTutorial(true); return; } this.stepFx(); return; }
     if (S.t === 30) Chip.play('clear');
     if (S.t > 230 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
     if (S.t > 230 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;

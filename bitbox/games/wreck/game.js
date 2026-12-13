@@ -608,7 +608,7 @@ const G = {
   },
   stepClear() {
     const S = this.S, T0 = S.tally;
-    if (S.tut) { if (S.t === 30) Chip.play('clear'); if (S.t > 240) this.endTutorial(true); this.stepFx(); return; }
+    if (S.tut) { if (Chip.holding()) { Chip.release(); Chip.stop(); } if (S.t === 30) Chip.play('clear'); if (S.t > 240) this.endTutorial(true); this.stepFx(); return; }
     if (S.t === 20) Chip.play('clear');
     if (S.t === 120) this.addScore(T0.time);
     if (S.t === 170 && T0.perfect) { this.addScore(T0.perfect); Chip.sfx('oneup'); }
@@ -622,7 +622,7 @@ const G = {
   /* ---------------- the tutorial ---------------- */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, tut: { i: 0, ok: 0 } };
-    this.loadStage(true); Chip.stop(); Chip.play('st1');
+    this.loadStage(true); Chip.hold('st1', () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
   tutLines() {
@@ -648,7 +648,7 @@ const G = {
     if (!Tt.ok && ((goal === 'rescue' && Tt.saved) || (goal === 'chain' && Tt.chain) || (goal === 'crate' && Tt.crate) || (goal === 'exit' && Tt.exit))) {
       Tt.ok = 1; Tt.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, y: S.P.y - 30, t: 70, n: 'OK!', c: 'C' }); if (this.onTut) this.onTut();
     }
-    if (Tt.ok && ++Tt.okT > 80) { Tt.i++; Tt.ok = 0; Tt.saved = Tt.chain = Tt.crate = Tt.exit = 0; if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'clear'; S.t = 0; return; } this.loadStage(true); Chip.play('st1'); }
+    if (Tt.ok && ++Tt.okT > 80) { Tt.i++; Tt.ok = 0; Tt.saved = Tt.chain = Tt.crate = Tt.exit = 0; if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'clear'; S.t = 0; return; } this.loadStage(true); }
   },
   endTutorial(done) {
     if (done) { const r = BB.load(); r.tut = r.tut || {}; r.tut[RECKEY] = 1; BB.save(r); }
