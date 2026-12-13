@@ -43,16 +43,21 @@ cmap = jp.load_cmap(dg_dir)
 uni = {}
 for l in open(hexf, encoding='ascii'):
     cp, h = l.strip().split(':'); uni[int(cp, 16)] = h.lower()
+ARROWS = '←→↑↓'
 def uglyph(c):
+    if c in ARROWS: return jp.glyph_hex(c, cmap)   # the arrows from DotGothic16 in every language: full width, as big as a letter
     h = uni.get(ord(c))
     if not h: return None
     if len(h) == 32: h = ''.join(h[i:i + 2] + '00' for i in range(0, 32, 2))   # 8x16: left half of a 16-wide cell, width 8
     return h if len(uni[ord(c)]) == 64 else h + '|8'
+# drawn at the letters' height, not as the 7x7 arcade font (こあ2 2026-12-13, a common rule: in a Japanese line the arrows and
+# the key letters are as big as the kana; the same for every language here). Arrows full width in DotGothic16, ASCII half.
+KEYS = set('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!?.,:;/-+%&()\'"') | set('←→↑↓')
 def glyphs(lang, src):
-    chars = sorted(set(c for s in of(lang) for c in s if ord(c) > 127 and c not in G7))
+    chars = sorted(set(c for s in of(lang) for c in s if ord(c) > 127 and c not in G7) | KEYS)
     g, miss = {}, []
     for c in chars:
-        if src == 'dg' and ord(c) in cmap: g[c] = jp.glyph_hex(c, cmap)
+        if src == 'dg' and ord(c) in cmap: g[c] = jp.glyph_hex(c, cmap) + ('|8' if c.isascii() else '')
         else:
             u = uglyph(c)
             if u: g[c] = u
@@ -102,6 +107,7 @@ def wbody(lang, font, size):
         hx = ''.join(('%0' + str(n) + 'x') % int(''.join(str(B[y][x]) for x in range(x0, x0 + n * 4)), 2) for y in range(y0, y1 + 1))
         ent.append("'%s':'%d:%s'" % (w.replace("'", "\\'"), W, hx))
     print(lang, len(ent), 'words, %d rows, top %d' % (h, top))
-    return '{ rtl: %d, top: %d, h: %d, sp: %d, w: {\n' % (rtl, top, h, 4 if rtl else 5) + ',\n'.join(ent) + '\n} }'
+    keys = ',\n'.join("'%s':'%s'" % (c.replace('\\', '\\\\').replace("'", "\\'"), uglyph(c)) for c in sorted(KEYS) if uglyph(c))
+    return '{ rtl: %d, top: %d, h: %d, sp: %d, g: {\n' % (rtl, top, h, 4 if rtl else 5) + keys + '\n}, w: {\n' + ',\n'.join(ent) + '\n} }'
 write('hi', wbody('hi', deva, 13), 'Words in Noto Sans Devanagari (SIL OFL 1.1, (c) Google LLC).')
 write('ar', wbody('ar', arab, 13), 'Words in Noto Kufi Arabic (SIL OFL 1.1, (c) Google LLC).')

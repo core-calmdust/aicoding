@@ -20,7 +20,7 @@ const PIXC = {}, PIXB = {};
 const pcol = c => PIXC[c] || (PIXC[c] = (() => { const r = BB.RGB[c]; return ((255 << 24) | (r[2] << 16) | (r[1] << 8) | r[0]) >>> 0; })());
 function pix(key, w, h) {
   let b = PIXB[key]; if (b && b.w === w && b.h === h) return b;
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h);
+  const c = BB.cv(w, h); const g = c.getContext('2d'), im = g.createImageData(w, h);
   b = PIXB[key] = { w, h, c, g, im, u: new Uint32Array(im.data.buffer), x0: w, y0: h, x1: -1, y1: -1,
     px(x, y, col) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return; this.u[y * w + x] = pcol(col); if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; },
     rect(x, y, rw, rh, col) {
@@ -45,7 +45,7 @@ const dith = (x, y, k) => k * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5;   // k 0.
 const CACHE = {};
 function strip(key, w, h, fn) {
   if (CACHE[key]) return CACHE[key];
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), prev = D.use(g);
+  const c = BB.cv(w, h); const g = c.getContext('2d'), prev = D.use(g);
   fn(g, w, h); D.use(prev); return (CACHE[key] = c);
 }
 // a vertical gradient through palette colours (ordered dither between neighbours)
@@ -71,7 +71,7 @@ function puff(cx, cy, r, body, lit, fade) {
   const ri = Math.max(2, Math.round(r)), fq = Math.round(fade * 6) / 6, key = ri + body + lit + fq;
   let c = PUFFS[key];
   if (!c) {
-    const n = ri * 2 + 3; c = PUFFS[key] = document.createElement('canvas'); c.width = c.height = n;
+    const n = ri * 2 + 3; c = PUFFS[key] = BB.cv(n, n);
     const g = c.getContext('2d'), prev = D.use(g), ry = ri * 0.85, o = ri + 1;
     for (let dy = -Math.ceil(ry); dy <= ry; dy++) {
       const w = Math.round(ri * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.01))));

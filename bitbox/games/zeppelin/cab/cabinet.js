@@ -349,7 +349,7 @@ function cardCast(g, w, h) {
     return y + 66; });
   // score: the bonus rows
   y += 18; y = section(g, m, y, iw, g => {
-    y += 20; heading(g, T('sc'), m + 22, y, iw - 44, ['#e07a1a', '#9a4a10']); y += 74;
+    y += 20; heading(g, T('sc'), m + 22, y, iw - 44, ['#e07a1a', '#9a4a10']); y += 74 + 26;   // rows are centred on y: the first one clear of the heading
     const row = (k, ih, label, pts) => {
       if (k) pic(g, k, m + 60, y, ih);
       g.font = `400 26px ${FDL}`; const pw = g.measureText(pts).width, lw = w - m - 30 - pw - 14 - (m + 102);
@@ -367,14 +367,15 @@ function cardCast(g, w, h) {
     text(g, T('ext'), w / 2, y + 27, 23, { color: '#a85200', max: iw - 64 });
     return y + 68; });
   // the flagship STORMCROWN at the bottom, red light under it
-  y = Math.max(y + 10, h - 300);
-  { const kg = g.createRadialGradient(w / 2, y + 190, 10, w / 2, y + 190, 260); kg.addColorStop(0, 'rgba(232,52,58,.55)'); kg.addColorStop(1, 'rgba(232,52,58,0)'); g.fillStyle = kg; g.fillRect(14, y - 20, w - 28, h - y); }
-  flakPuff(g, w * 0.18, y + 70, 22, 11); flakPuff(g, w * 0.84, y + 52, 18, 12);
-  text(g, T('flag'), w / 2, y + 28, 24, { color: '#ffb0a0', max: iw - 40 });
-  text(g, 'STORMCROWN', w / 2, y + 64, 42, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: 10, max: iw - 20 });
-  para(g, T('flagQ'), w / 2, y + 94, iw - 60, 21, { color: '#ffd5d0' });
-  pic(g, 'crown', w / 2 - 4, y + 214, 150, { shadow: 'rgba(0,0,0,.6)' });
-  return y + 300 - h;
+  // (the whole flagship, its beacon too, well inside the card: こあ2 2026-12-13「右側のインストがハミ出てます」)
+  y = Math.max(y + 10, h - 282);
+  { const kg = g.createRadialGradient(w / 2, y + 186, 10, w / 2, y + 186, 240); kg.addColorStop(0, 'rgba(232,52,58,.55)'); kg.addColorStop(1, 'rgba(232,52,58,0)'); g.fillStyle = kg; g.fillRect(14, y - 20, w - 28, h - y); }
+  flakPuff(g, w * 0.18, y + 64, 22, 11); flakPuff(g, w * 0.84, y + 46, 18, 12);
+  text(g, T('flag'), w / 2, y + 22, 24, { color: '#ffb0a0', max: iw - 40 });
+  text(g, 'STORMCROWN', w / 2, y + 56, 42, { font: FDL, weight: 400, color: '#ffd23f', stroke: INK, sw: 10, max: iw - 20 });
+  para(g, T('flagQ'), w / 2, y + 84, iw - 60, 21, { color: '#ffd5d0' });
+  pic(g, 'crown', w / 2 - 4, y + 190, 140, { shadow: 'rgba(0,0,0,.6)' });
+  return y + 282 - h;
 }
 const K = () => window.BBArt || { stars() {}, glow() {}, rays() {}, vignette() {}, grain() {}, tint() {}, vgrad() {} };
 

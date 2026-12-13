@@ -4,8 +4,8 @@
      core.js: es fr pt de tr ru) are wrapped in it: BB.TF.lines gives { l } and the game draws them with D.text.
    - The others (ja in a game with no jpfont of its own, zh, zh-TW, ko, hi, ar) give { u: 1, l }: lines of 16-dot
      letters (js/tutfont/<lang>.js, made by tools/bitbox-tutfont.py), 18 dots apart, drawn with BB.TF.text / measured
-     with BB.TF.w. ASCII inside them (key letters, numbers) is drawn in the arcade font at the letters' middle, as the
-     games' own jtext does. hi and ar come as whole shaped words; ar is laid out right to left.
+     with BB.TF.w. ASCII inside them (key letters, numbers) and the arrows come from the file too, as tall as the letters
+     (こあ2 2026-12-13, a common rule: never the small 7×7 font beside kana). hi and ar come as whole shaped words; ar is laid out right to left.
    - A letter or word that is not in the file (a line changed and the tool was not run again) is rendered with the
      device's font and thresholded to dots, so nothing is ever missing.
    Each finished line is kept as a little canvas per colour (drop shadow in '0' at +1, +1, like D.text): a frame costs
@@ -72,14 +72,15 @@ function toks(line) {
     if (p === ' ') { grp.push([{ w: sp }]); continue; }
     if (d && d.w && d.w[p]) { grp.push([word(d, p)]); continue; }
     if (d && d.w) {   // a word not baked: in the arcade font if it spells it, else the device font
-      const up = TF.g7(p);
-      if (!up) { grp.push([dev(p)]); continue; }
-      if (!d.rtl) { grp.push([...up].map(asc)); continue; }
+      // key letters, numbers, arrows: the file's letters at the script's height (not the 7×7 font: the same size as the words)
+      const one = ch => d.g && d.g[ch] ? glyph(d.g[ch]) : BB.FONT[ch.toUpperCase()] ? asc(ch.toUpperCase()) : null;
+      if (![...p].every(one)) { grp.push([dev(p)]); continue; }
+      if (!d.rtl) { grp.push([...p].map(one)); continue; }
       // right to left: the marks round a Latin word go with the sentence's direction (the period of "Z." to the left)
-      const m = up.match(/^([^A-Z0-9]*)(.*?)([^A-Z0-9]*)$/);
-      for (const ch of m[1]) grp.push([asc(ch)]);
-      if (m[2]) grp.push([...m[2]].map(asc));
-      for (const ch of m[3]) grp.push([asc(ch)]);
+      const m = p.match(/^([^A-Za-z0-9]*)(.*?)([^A-Za-z0-9]*)$/);
+      for (const ch of m[1]) grp.push([one(ch)]);
+      if (m[2]) grp.push([...m[2]].map(one));
+      for (const ch of m[3]) grp.push([one(ch)]);
       continue;
     }
     const g = d && d.g && d.g[p];

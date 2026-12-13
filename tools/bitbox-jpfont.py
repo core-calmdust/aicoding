@@ -119,10 +119,11 @@ def main():
     src = open(os.path.join(ROOT, 'bitbox/games', GAME, 'game.js'), encoding='utf-8').read()
     ja = re.search(r'/\* JA \*/(.*?)/\* /JA \*/', src, re.S).group(1)
     chars = sorted(set(c for c in ja if ord(c) > 127))
-    # half-width digits and key letters drawn at the kana's height (koa2 2026-12-12: 7px digits looked tiny beside 16px kana).
-    # A game whose jtext draws these 8 dots wide lists them here; they sit in the left half of the 16x16 cell.
-    ASCII = {'hook': '0123456789ABXYZ'}.get(GAME, '')
-    chars += sorted(set(ASCII))
+    # half-width digits, key letters and the ASCII of the lines, drawn at the kana's height (koa2 2026-12-12: 7px digits
+    # looked tiny beside 16px kana; 2026-12-13: a common rule, arrows and Z the same size as the kana). Every game's jtext
+    # draws these 8 dots wide; they sit in the left half of the 16x16 cell.
+    ASCII = set('0123456789ABXYZ') | set(c for c in ja if c.isascii() and (c.isalnum() or c in '!?.,:/-+%&'))
+    chars += sorted(ASCII)
     cmap = load_cmap(sys.argv[1])
     miss = [c for c in chars if ord(c) not in cmap]
     if miss: sys.exit('not in DotGothic16: ' + ''.join(miss))

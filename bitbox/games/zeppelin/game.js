@@ -47,7 +47,7 @@ function ell(cx, cy, rx, ry, c) {
   let e = m2.get(ry);
   if (!e) {
     if (++ELLN > 800 || rx > 60 || ry > 60) return ellRows(cx, cy, rx, ry, c);
-    const ox = Math.ceil(rx) + 1, oy = Math.ceil(ry) + 1, cv = document.createElement('canvas'); cv.width = ox * 2 + 1; cv.height = oy * 2 + 1;
+    const ox = Math.ceil(rx) + 1, oy = Math.ceil(ry) + 1, cv = BB.cv(ox * 2 + 1, oy * 2 + 1);
     const prev = D.use(cv.getContext('2d')); ellRows(ox, oy, rx, ry, c); D.use(prev); m2.set(ry, e = { cv, ox, oy });
   }
   if (TURNED) return ellRows(cx, cy, rx, ry, c);
@@ -57,7 +57,7 @@ const disc = (x, y, r, c) => ell(x, y, r, r, c);
 // a disc in a 50% checker of one colour: the soft edge of fire glow and smoke
 const PAT = {};
 function ddisc(cx, cy, r, c) {
-  const g = D.g; if (!PAT[c]) { const cv = document.createElement('canvas'); cv.width = cv.height = 2; const x = cv.getContext('2d'); x.fillStyle = BB.PAL[c]; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1); PAT[c] = g.createPattern(cv, 'repeat'); }
+  const g = D.g; if (!PAT[c]) { const cv = BB.cv(2, 2); const x = cv.getContext('2d'); x.fillStyle = BB.PAL[c]; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1); PAT[c] = g.createPattern(cv, 'repeat'); }
   g.fillStyle = PAT[c]; cx = Math.round(cx); cy = Math.round(cy); const R = Math.round(r);
   for (let dy = -R; dy <= R; dy++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy))); g.fillRect(cx - w, cy + dy, w * 2 + 1, 1); }
 }
@@ -65,6 +65,45 @@ function ring(cx, cy, r, c, step) { const n = Math.max(12, Math.round(r * 6.3 / 
 function line(x0, y0, x1, y1, c, w) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / (n || 1), y = y0 + (y1 - y0) * i / (n || 1); if (w > 1) D.rect(x - (w >> 1), y - (w >> 1), w, w, c); else D.px(x, y, c); } }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const hsh = SC.hsh;
+// a fireball, dot by dot (こあ2 2026-12-13「爆発演出もリアルに」): a boiling ball of fire — white-hot in the heart, yellow,
+// orange, red at the rim, its edge torn by two octaves of noise that roll upward as it burns — which cools from the outside in
+// and turns to smoke, dark below and lit above, that thins away in an ordered dither. Each radius × phase (FB_N steps) ×
+// seed is worked out once into a little canvas and stamped after that: one drawImage a fireball, cheaper than the discs.
+let FB_WARM = 0;
+const FB_N = 20, FB_SEEDS = 4, FBC = new Map(), BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const vnoise = (x, y, sd) => {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const h = (a, b) => hsh(a * 131 + b * 977 + sd * 7919, 3);
+  const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+};
+function fireball(R, ph, sd) {
+  const key = R * 1000 + ph * 10 + sd; let e = FBC.get(key); if (e) return e;
+  const k = ph / (FB_N - 1), o = Math.ceil(R * 1.75) + 2, n = o * 2 + 1, cv = BB.cv(n, n), g = cv.getContext('2d'), im = g.createImageData(n, n), u = new Uint32Array(im.data.buffer);
+  const col = c => { const r = BB.RGB[c]; return ((255 << 24) | (r[2] << 16) | (r[1] << 8) | r[0]) >>> 0; };
+  const FIRE = ['r', 'o', 'n', 'm', 'l', '7'].map(col), SMK = ['1', '2', '9', '8'].map(col);
+  // the ball swells fast, then slowly as it cools; the heat falls away; smoke takes over from the rim inward and finally thins
+  const rr = R * (0.42 + 0.7 * (1 - Math.pow(1 - Math.min(1, k * 2.2), 3)) + 0.3 * Math.max(0, k - 0.45));
+  const heat = Math.max(0, 1.35 - k * 2.1), fade = Math.max(0, (k - 0.72) / 0.28), sc = 3.2 / Math.max(3, rr), rise = k * 2.2;
+  for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+    const dx = px - o, dy = py - o, d = Math.hypot(dx, dy * 1.08) / rr;
+    if (d > 1.6) continue;
+    const nz = vnoise(dx * sc + sd * 5.3, dy * sc + rise + sd * 2.1, sd) * 0.65 + vnoise(dx * sc * 2.3 + 9, dy * sc * 2.3 + rise * 1.7, sd + 11) * 0.35;
+    const edge = 0.78 + 0.5 * nz - d;   // > 0 inside the torn outline
+    if (edge <= 0) continue;
+    const b = BAY[(py & 3) * 4 + (px & 3)] / 16;
+    if (fade > 0 && b < fade * 1.05) continue;   // the smoke thinning away
+    const T = heat * (1 - d * 0.85) + (nz - 0.5) * 0.55 * heat + (edge < 0.12 ? -0.15 : 0);
+    let c;
+    if (T > 0.08) { const f = Math.min(5.99, T * 6.2) + (b - 0.5) * 0.9; c = FIRE[Math.max(0, Math.min(5, f | 0))]; }
+    else {   // smoke: lit from above, sooty below and at the rim
+      const lit = 0.55 - dy / (rr * 2.2) + (nz - 0.5) * 0.8 - (edge < 0.1 ? 0.35 : 0) + (b - 0.5) * 0.5;
+      c = SMK[lit > 0.75 ? 3 : lit > 0.45 ? 2 : lit > 0.15 ? 1 : 0];
+    }
+    u[py * n + px] = c;
+  }
+  g.putImageData(im, 0, 0); e = { cv, o }; FBC.set(key, e); return e;
+}
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
 /* ---------------- the ALBATROSS: geometry (relative to its centre) ---------------- */
@@ -722,7 +761,7 @@ const G = {
     for (let i = 0; i < np; i++) {
       const a = rnd() * Math.PI * 2, d = i ? (3 + rnd() * 7) * R : 0, L = Math.round((30 + rnd() * 16) * (big ? 1.25 : 1));
       S.fx.push({ k: 'fb', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.8, vx: Math.cos(a) * 0.22 * R, vy: Math.sin(a) * 0.18 * R - 0.12, t: L + i * 3, L, dl: i * 3,
-        r: (i ? 4.5 + rnd() * 3 : 6.5) * R, s: rnd() * 6.3 });
+        r: (i ? 4.5 + rnd() * 3 : 6.5) * R, s: rnd() * 6.3, sd: rnd() * FB_SEEDS | 0 });
     }
     const ne = big === 2 ? 16 : big ? 10 : 6;
     for (let i = 0; i < ne; i++) { const a = rnd() * Math.PI * 2, v = (0.9 + rnd() * 1.6) * (big ? 1.3 : 1); S.fx.push({ k: 'ember', x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.8, t: 24 + (rnd() * 16 | 0), L: 40 }); }
@@ -914,12 +953,13 @@ const G = {
   jtext(str, x, y, c, o) {
     o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : x);
     for (const ch of str) {
-      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
-      const hx = ZepJP.g[ch]; if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
+      const half = ch.charCodeAt(0) < 128, hx = ZepJP.g[ch];   // ASCII (digits, key letters): half-width glyphs at the kana's height (こあ2 2026-12-13「矢印・Zなどの大きさを揃える」)
+      if (half && !hx) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
+      if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
         g.fillStyle = BB.PAL[col];
         for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + dx, y + r + dy, 1, 1); }
       }
-      x0 += 16;
+      x0 += (half ? 8 : 16);
     }
   },
 
@@ -960,8 +1000,10 @@ const G = {
   warm() {
     const S = this.S, def = this.def();
     if (this.warmK !== def) { this.warmK = def; this.warmQ = []; for (let c = 0; c <= def.len + 40; c += 24) this.warmQ.push(c); }
+    // the fireball frames too, a few a frame, once for the whole run (they would otherwise be made in the middle of a battle)
+    if (FB_WARM < 16 * FB_N * FB_SEEDS) for (let n = 0; n < 9 && FB_WARM < 16 * FB_N * FB_SEEDS; n++, FB_WARM++) fireball(3 + (FB_WARM / (FB_N * FB_SEEDS) | 0), (FB_WARM / FB_SEEDS | 0) % FB_N, FB_WARM % FB_SEEDS);
     if (!this.warmQ.length) return;
-    if (!this.warmC) { this.warmC = document.createElement('canvas'); this.warmC.width = SW; this.warmC.height = PH; }
+    if (!this.warmC) { this.warmC = BB.cv(SW, PH); }
     const prev = D.use(this.warmC.getContext('2d'));
     for (let n = 0; n < 2 && this.warmQ.length; n++) { const c = this.warmQ.shift(), fk = { storm: (c / 24) & 1 ? 6 : 0 }; SC.back(def, c, c * 2, fk); SC.front(def, c, c * 2); }
     D.use(prev);
@@ -998,7 +1040,7 @@ const G = {
     const S = this.S, P = S.P, f = S.frame;
     if (P.inv > 0 && (f >> 2) & 1 && S.mode === 'play') return;
     if (S.mode === 'continue' || S.mode === 'gameover') return;   // she is in the story under the dial / the plate
-    if (!this.shipC) { this.shipC = document.createElement('canvas'); this.shipC.width = 112; this.shipC.height = 64; this.shipG = this.shipC.getContext('2d'); }
+    if (!this.shipC) { this.shipC = BB.cv(112, 64); this.shipG = this.shipC.getContext('2d'); }
     const g = this.shipG, prev = D.use(g); g.clearRect(0, 0, 112, 64);
     this.paintShip(56, 26, { aim: P.aim, prop: P.prop, st: S.st, hurt: P.hitT > 4, f, workers: S.workers, anchor: P.anchor, fire: P.gun, ws: w => this.workerPos(w) });
     D.use(prev);
@@ -1148,20 +1190,10 @@ const G = {
     const x = fx.x - cam, y = fx.y;
     switch (fx.k) {
       case 'chunk': D.px(x, y, fx.t > 6 ? fx.c : '9'); break;
-      case 'fb': {   // a fireball that cools into smoke
+      case 'fb': {   // a fireball that cools into smoke (fireball(): stamped from the frames worked out once)
         const age = fx.L - fx.t; if (age < 0) break;
-        const k = age / fx.L, r = Math.max(1, Math.round(fx.r * (0.45 + 0.75 * (1 - Math.pow(1 - Math.min(1, k * 1.6), 3)) + 0.25 * Math.max(0, k - 0.5))));
-        const FIRE = [['l', '7', 'm'], ['m', 'l', 'n'], ['n', 'm', 'o'], ['o', 'n', 'r'], ['r', 'o', 'f']], SMK = [['9', '8', '2'], ['9', '8', '2'], ['2', '9', '1']];
-        const [c, hi, lo] = k < 0.08 ? ['7', '7', 'l'] : k < 0.5 ? FIRE[Math.min(4, (k - 0.08) / 0.42 * 5 | 0)] : SMK[Math.min(2, (k - 0.5) / 0.5 * 3 | 0)];
-        const rr = k > 0.7 ? Math.max(1, Math.round(r * (1 - (k - 0.7) * 2.6))) : r;
-        // a lumpy outline: the body and two lobes turning with the puff's own seed
-        const l1x = Math.cos(fx.s) * rr * 0.45, l1y = Math.sin(fx.s) * rr * 0.35, l2x = Math.cos(fx.s + 2.4) * rr * 0.5, l2y = Math.sin(fx.s + 2.4) * rr * 0.3, lr = Math.max(1, Math.round(rr * 0.62));
-        if (k < 0.3) ddisc(x, y, rr + 3, k < 0.15 ? 'l' : 'n');   // the glow round the young fire
-        else if (k >= 0.5) { ddisc(x, y, rr + 2, lo); if (k > 0.82) { ddisc(x, y, rr, c); break; } }   // smoke: a soft edge, and at the end only a thinning haze
-        disc(x, y + 1, rr + 1, lo); disc(x + l1x, y + l1y + 1, lr + 1, lo); disc(x + l2x, y + l2y + 1, lr + 1, lo);
-        disc(x, y, rr, c); disc(x + l1x, y + l1y, lr, c); disc(x + l2x, y + l2y, lr, c);
-        if (rr > 2) disc(x - rr * 0.3, y - rr * 0.35, Math.max(1, Math.round(rr * 0.45)), hi);
-        if (k < 0.3 && rr > 3) disc(x - rr * 0.15, y - rr * 0.1, Math.max(1, Math.round(rr * 0.22)), '7');
+        const ph = Math.min(FB_N - 1, Math.floor(age / fx.L * FB_N)), e = fireball(Math.max(3, Math.min(18, Math.round(fx.r))), ph, fx.sd);
+        D.g.drawImage(e.cv, Math.round(x) - e.o, Math.round(y) - e.o);
         break;
       }
       case 'ember': { const k = 1 - fx.t / fx.L, c = k < 0.25 ? 'l' : k < 0.5 ? 'm' : k < 0.75 ? 'n' : 'o'; D.px(fx.px - cam, fx.py, k < 0.5 ? 'n' : 'r'); D.px(x, y, c); if (k < 0.5) { D.px(x + 1, y, c); D.px(x, y + 1, c); D.px(x + 1, y + 1, k < 0.25 ? '7' : c); } break; }
@@ -1286,7 +1318,7 @@ const G = {
     if (t < 24) return;
     const ko = C.out(C.k(t, 24, 44)), kw = C.back(C.k(t, 28, 46));
     // sunburst behind the medal: 14 rays in a 50% dither, turning slowly
-    if (!this._dz) { const c = document.createElement('canvas'); c.width = c.height = 2; const x = c.getContext('2d'); x.fillStyle = BB.PAL.n; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1); this._dz = g.createPattern(c, 'repeat'); }
+    if (!this._dz) { const c = BB.cv(2, 2); const x = c.getContext('2d'); x.fillStyle = BB.PAL.n; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1); this._dz = g.createPattern(c, 'repeat'); }
     const R = 92 * ko, rot = t * 0.006;
     g.save(); g.fillStyle = this._dz; g.beginPath();
     for (let i = 0; i < 14; i++) { const a0 = rot + i * Math.PI / 7, a1 = a0 + 0.11; g.moveTo(cx, my); g.lineTo(cx + Math.cos(a0) * R, my + Math.sin(a0) * R); g.lineTo(cx + Math.cos(a1) * R, my + Math.sin(a1) * R); g.closePath(); }
@@ -1555,7 +1587,7 @@ const G = {
   // a row of cumulus baked once (the clouds are shaded pixel by pixel: too slow to draw every frame)
   cloudRow(key, draw) {
     this._cr = this._cr || {}; let c = this._cr[key];
-    if (!c) { c = document.createElement('canvas'); c.width = SW; c.height = 160; const prev = D.use(c.getContext('2d')); draw(); D.use(prev); this._cr[key] = c; }
+    if (!c) { c = BB.cv(SW, 160); const prev = D.use(c.getContext('2d')); draw(); D.use(prev); this._cr[key] = c; }
     D.g.drawImage(c, 0, 0);
   },
   openArt(sc, t) {
@@ -1664,10 +1696,44 @@ const G = {
       const x = sc === 'home' ? 140 + Math.sin(t / 60) * 6 : Math.min(150, -60 + t * 1.1);
       this.paintShip(x, 70 + Math.sin(t / 40) * 2, { aim: sc === 'home' ? 0 : -0.4, prop: t % 8, f: t });
     } else if (sc === 'fall') {
+      // the STORMCROWN goes down (こあ2 2026-12-13「燃えて爆発してる感じをリアルに」): her wreck, every part shot away, tilting
+      // nose-down as she sinks into the cloud sea; blasts walk along the hull one after another, fire licks along the deck, a
+      // column of smoke climbs from her vents and is left behind above her, plates and spars tumble away, and the clouds close
+      // over her. All of it worked out from t (no state): the blasts and puffs are the fireball frames stamped by age
       g.drawImage(SC.vgrad(SW, 160, ['0', 'I', 'H', 'v', 'u'], [0, 0.4, 0.6, 0.8, 1]), 0, 0);
-      const y = 40 + t * 0.25, x = 190;
-      ell(x, y, 90, 18, '1'); ell(x, y, 88, 16, '2'); D.rect(x - 30, y + 16, 60, 8, '1');
-      for (let i = 0; i < 10; i++) { const fx = x - 80 + (i * 37 + t) % 160, fy = y - 10 + (i * 13) % 26; disc(fx, fy, 3 + ((t >> 2) + i) % 3, (t >> 2) + i & 1 ? 'n' : 'o'); }
+      for (let i = 0; i < 4; i++) SC.cumulus(30 + i * 90, 132, 20, ['v', 'H', 'I', '1'], 1, i + 60);   // far clouds, dusk-lit
+      const W0 = this.crownWreck(), sink = t => [200 + t * 0.08, 48 + t * 0.15, -0.04 - t * 0.0007];
+      const P = (lx, ly, tt) => { const [cx, cy, a] = sink(tt), dx = lx - 121, dy = ly + 16, ca = Math.cos(a), sa = Math.sin(a); return [cx + dx * ca - dy * sa, cy + dx * sa + dy * ca]; };
+      const hp = i => [-96 + hsh(i, 51) * 420, -22 + hsh(i, 52) * 30];   // a point on the hull, ship coordinates
+      // the smoke column: puffs from four vents, born every 5 frames where the vent was, rising and drifting astern
+      for (let b = Math.max(0, Math.floor((t - 70) / 5)); b <= Math.floor(t / 5); b++) {
+        const a = t - b * 5; if (a < 0 || a >= 70) continue;
+        const [vx0, vy0] = [[40, -40], [150, -34], [260, -30], [330, -20]][b % 4], [sx, sy] = P(vx0, vy0, b * 5), e = fireball(9 + (b % 3) * 2, Math.min(FB_N - 1, 11 + Math.floor(a / 70 * 9)), b % FB_SEEDS);
+        D.g.drawImage(e.cv, Math.round(sx + a * 0.35) - e.o, Math.round(sy - a * 0.55) - e.o);
+      }
+      // the hull, tilting
+      { const [cx, cy, a] = sink(t); g.save(); g.translate(Math.round(cx), Math.round(cy)); g.rotate(a); g.drawImage(W0, -245, -50); g.restore(); }
+      // the breaches: fire roaring out of the holes in her side, flickering (the young fireball frames, cycled)
+      for (let i = 0; i < 7; i++) { const [lx, ly] = [[-70, -6], [-10, 2], [60, -10], [118, 4], [190, -4], [250, -14], [310, 0]][i], [bx, by] = P(lx, ly, t), e = fireball(5 + (i % 3), 3 + ((t >> 2) + i * 3) % 5, i % FB_SEEDS); D.g.drawImage(e.cv, Math.round(bx) - e.o, Math.round(by) - e.o); }
+      // fire along the deck: flickering tongues
+      for (let i = 0; i < 26; i++) { const lx = -90 + i * 16 + hsh(i, 61) * 8, [fx, fy] = P(lx, -24 + Math.abs(lx - 120) * 0.02, t), h = 3 + ((hsh(i, 62) * 7 + t * 0.4 + Math.sin(t / 3 + i) * 2) % 7); for (let k = 0; k < h; k++) D.px(fx + Math.sin(t / 4 + i + k) * 0.8, fy - k, k < 2 ? 'l' : k < h * 0.6 ? 'n' : 'o'); }
+      // the blasts: one every 5 frames somewhere along her, now and then a big one that whitens the sky
+      for (let b = Math.max(0, Math.floor((t - 44) / 5)); b <= Math.floor(t / 5); b++) {
+        const a = t - b * 5; if (a < 0 || a >= 44) continue;
+        const big = hsh(b, 53) > 0.8, [lx, ly] = hp(b), [bx, by] = P(lx, ly, b * 5), e = fireball(big ? 15 : 8 + (hsh(b, 54) * 5 | 0), Math.min(FB_N - 1, Math.floor(a / 44 * FB_N)), b % FB_SEEDS);
+        D.g.drawImage(e.cv, Math.round(bx + a * 0.25) - e.o, Math.round(by - a * 0.3) - e.o);
+        if (big && a < 2) for (let y = 0; y < 160; y += 3) D.rect(0, y, SW, 1, a < 1 ? '6' : '5');
+        if (a < 3) { if (big) disc(bx, by, 8 - a * 2, '7'); ring(bx, by, (big ? 14 : 7) + a * 4, a < 2 ? 'l' : 'n', 1); }
+      }
+      // plates and spars tumbling away, trailing a little smoke
+      for (let b = Math.max(0, Math.floor((t - 60) / 6)); b <= Math.floor(t / 6); b++) {
+        const a = t - b * 6; if (a < 0 || a >= 60) continue;
+        const [lx, ly] = hp(b + 300), [x0, y0] = P(lx, ly, b * 6), vx = (hsh(b, 55) - 0.5) * 1.6, vy = -0.8 - hsh(b, 56) * 1.2, x = x0 + vx * a, y = y0 + vy * a + 0.05 * a * a, sp = (a >> 2) & 1;
+        D.px(x - vx * 2, y - (vy + 0.1 * a) * 2, '9'); D.rect(x - 1, y - 1, sp ? 3 : 2, sp ? 2 : 3, '1'); D.px(x, y - 1, '9');
+      }
+      // embers rising
+      for (let i = 0; i < 24; i++) { const a = (t * 0.7 + i * 23) % 90, [ex, ey] = P(-80 + hsh(i, 57) * 400, -20, t - a); D.px(ex + Math.sin(a / 8 + i) * 4, ey - a * 0.8, a < 30 ? 'l' : a < 60 ? 'n' : 'o'); }
+      // the cloud sea closing over her
       for (let i = 0; i < 6; i++) SC.cumulus(20 + i * 60, 160, 24, ['s', 't', 'u', 'v'], 1, i + 40);
     }
     g.restore();
@@ -1728,7 +1794,7 @@ const G = {
   dotLogo() {
     if (this._dl) return this._dl;
     const CA = window.ZEP_CAB; if (!CA || !CA.logo || !CA.ready) return null;
-    const W = 300, H = 96, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const W = 300, H = 96, c = BB.cv(W, H); const g = c.getContext('2d');
     CA.logo(g, W / 2, 50, 268, 50);
     const im = g.getImageData(0, 0, W, H), d = im.data, pal = [...'1279867DEFlmnopqr'].map(k => BB.RGB[k]);
     for (let i = 0; i < d.length; i += 4) {
