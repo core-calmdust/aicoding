@@ -64,7 +64,7 @@ for k, fr in N.LOWER.items():
     both(A, 'n.lo.' + k, mk, N.OX, N.OY)
 
 for w in ('pistol', 'H', 'S', 'L'):
-    for aim in ('f', 'u', 'd'):
+    for aim in ('f', 'u', 'd', 'fu', 'fd'):
         for f in range(3 if w == 'pistol' else 3):
             for var in (('base', 'blink') if (aim == 'f' and f == 0) else ('base',)):
                 key = 'n.up.%s.%s.%d%s' % (w, aim, f, '' if var == 'base' else '.b')
