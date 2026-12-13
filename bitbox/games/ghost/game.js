@@ -998,15 +998,81 @@ const G = {
     // a headlamp glow at the front of the cart
     if (C.rail >= 0 && S.mode === 'play' && (S.frame & 1)) R(g, x + 16, y - 9, 1, 1, '7');
   },
+  // the flashlight as a real light: one smooth falloff (bright hotspot down the middle and near the lens, soft rim, dim far end),
+  // drawn per pixel into palette levels with a 4x4 ordered dither, plus a faint living flicker. Computed once a frame;
+  // drawDark uses the same field to open a soft hole in the dark (stage 4).
+  beamField() {
+    const S = this.S, L = this.L, dark = !!L.dark;
+    const o = this.lamp(), cx = S.cam.x, cy = S.cam.y, len = this.beamLen(), h = this.beamHalf();
+    const key = S.frame + ',' + dark + ',' + (o.x - cx) + ',' + (o.y - cy) + ',' + o.a + ',' + len;
+    if (this._bfK === key) return this._bf;
+    this._bfK = key;
+    // flicker: a slow breathing of a few percent, a short dip now and then; weaker cells wobble more
+    const f = S.frame, low = S.bat < 30 ? (30 - S.bat) / 30 : 0;
+    let m = 0.96 + 0.03 * Math.sin(f * 0.23) * Math.sin(f * 0.071 + 1) + 0.015 * Math.sin(f * 1.7);
+    if (hsh(f >> 2, 77) < 0.03 + low * 0.12) m -= 0.1 + low * 0.15;
+    return (this._bf = this.beamPix(o.x - cx, o.y - cy, o.a, len, h, m, S.bat < 25, dark, PH));
+  },
+  // the light itself, into this._bc (and the hole in the dark into this._hc): lamp at (ox, oy), angle a, length len,
+  // half-angle h, brightness m, warm = a weak cell, rows 0..maxY. Returns the box that was drawn.
+  beamPix(ox, oy, a, len, h, m, warm, dark, maxY) {
+    if (!this._bc) { this._bc = canvas(SW, SH); this._bi = this._bc[1].createImageData(SW, SH); this._hc = canvas(SW, SH); this._hi = this._hc[1].createImageData(SW, SH); }
+    const ca = Math.cos(a), sa = Math.sin(a), tH = Math.tan(h), R2 = len * 1.1;
+    // bounding box of the cone with its soft rim (apex + far arc)
+    let x0 = ox, x1 = ox, y0 = oy, y1 = oy;
+    for (let k = -4; k <= 4; k++) { const t = a + h * 1.4 * k / 4, px = ox + Math.cos(t) * R2, py = oy + Math.sin(t) * R2; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+    x0 = Math.max(0, Math.floor(x0) - 1); y0 = Math.max(0, Math.floor(y0) - 1); x1 = Math.min(SW, Math.ceil(x1) + 1); y1 = Math.min(maxY, Math.ceil(y1) + 1);
+    const bf = { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+    if (!bf.w || !bf.h) return bf;
+    // 0 = nothing … 8 = brightest; translucent palette colours over the scene. A weak cell burns warmer (no white core).
+    const B = this._bi.data, H = dark ? this._hi.data : null, mk = s => s.map(e => e && [BB.RGB[e[0]][0], BB.RGB[e[0]][1], BB.RGB[e[0]][2], Math.round(e[1] * 255)]);
+    if (!this._blv) this._blv = [mk([null, ['l', 0.09], ['l', 0.16], ['l', 0.23], ['l', 0.3], ['D', 0.36], ['D', 0.44], ['7', 0.52], ['7', 0.62]]),
+      mk([null, ['m', 0.08], ['m', 0.15], ['l', 0.21], ['l', 0.27], ['l', 0.33], ['l', 0.4], ['D', 0.46], ['D', 0.54]])];
+    const LV = this._blv[warm ? 1 : 0];
+    // lookup tables: across the beam (u = offset / half-width) and along it (r² = (distance / length)²)
+    if (!this._blu) {
+      const U = this._blu = new Float32Array(72), Q = this._blr = new Float32Array(130);
+      for (let i = 0; i < 72; i++) { const u = i / 50, e = u < 0.55 ? 1 : u > 1.4 ? 0 : (1.4 - u) / 0.85; U[i] = 0.5 * e * e * (3 - 2 * e) + 0.62 * Math.exp(-u * u * 7); }   // soft body + narrow hotspot
+      for (let i = 0; i < 130; i++) { const r = Math.sqrt(i / 100), z = r > 0.84 ? Math.max(0, (1.1 - r) / 0.26) : 1; Q[i] = z * z * (3 - 2 * z) / (1 + r * r * 1.9); }   // inverse-square-like falloff, soft far end
+    }
+    const U = this._blu, Q = this._blr, BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], iL2 = 100 / (len * len), iT = 50 / tH, k8 = 8.6 * m, kH = 13.6 * m;
+    const T = 1.4 * tH, a1 = sa + T * ca, c1 = ca - T * sa, a2 = sa - T * ca, c2 = ca + T * sa, R2s = R2 * R2;
+    for (let y = y0; y < y1; y++) {
+      const dy = y + 0.5 - oy, by = (y & 3) << 2;
+      B.fill(0, (y * SW + x0) * 4, (y * SW + x1) * 4); if (H) H.fill(0, (y * SW + x0) * 4, (y * SW + x1) * 4);
+      // this row's span inside the wedge (two edge half-planes) and the far circle
+      const q = R2s - dy * dy; if (q <= 0) continue;
+      let lo = -Math.sqrt(q), hi = -lo;
+      const b1 = dy * c1; if (a1 > 1e-6) lo = Math.max(lo, b1 / a1); else if (a1 < -1e-6) hi = Math.min(hi, b1 / a1); else if (b1 >= 0) continue;
+      const b2 = dy * c2; if (a2 > 1e-6) hi = Math.min(hi, b2 / a2); else if (a2 < -1e-6) lo = Math.max(lo, b2 / a2); else if (b2 <= 0) continue;
+      const xs = Math.max(x0, Math.floor(ox + lo - 0.5)), xe = Math.min(x1, Math.ceil(ox + hi + 0.5));
+      let p = (y * SW + xs) * 4;
+      for (let x = xs; x < xe; x++, p += 4) {
+        const dx = x + 0.5 - ox, al = dx * ca + dy * sa;
+        if (al <= 0.5) continue;
+        const ui = Math.abs(dy * ca - dx * sa) / al * iT;
+        if (ui >= 70) continue;
+        const ri = (dx * dx + dy * dy) * iL2;
+        if (ri >= 121) continue;
+        const I = U[ui | 0] * Q[ri | 0], th = (BY[by | (x & 3)] + 0.5) / 16;
+        let v = I * k8, fv = v | 0; v = fv + (v - fv > th ? 1 : 0); if (v > 8) v = 8;
+        if (v > 0) { const c = LV[v]; B[p] = c[0]; B[p + 1] = c[1]; B[p + 2] = c[2]; B[p + 3] = c[3]; }
+        if (H) { let w = I * kH; if (w > 4) w = 4; const fw = w | 0; w = fw + (w - fw > th ? 1 : 0); if (w > 0) H[p + 3] = w * 63.75; }
+      }
+    }
+    this._bc[1].putImageData(this._bi, 0, 0, x0, y0, bf.w, bf.h);
+    if (H) this._hc[1].putImageData(this._hi, 0, 0, x0, y0, bf.w, bf.h);
+    return bf;
+  },
+  beamOn() { const S = this.S; return S.lit && !(S.bat < 15 && S.frame % 7 < 2); },
   drawBeam(g) {
-    const S = this.S, o = this.lamp(), cx = S.cam.x, cy = S.cam.y, len = this.beamLen(), h = this.beamHalf();
-    const flick = S.bat < 15 && (S.frame % 7 < 2);
-    if (flick) return;
-    const ox = o.x - cx, oy = o.y - cy;
-    const cone = (l, hh, a, c) => { g.globalAlpha = a; fill(g, c); g.beginPath(); g.moveTo(ox, oy); for (let k = -8; k <= 8; k++) { const t = o.a + hh * k / 8; g.lineTo(ox + Math.cos(t) * l, oy + Math.sin(t) * l); } g.closePath(); g.fill(); g.globalAlpha = 1; };
-    cone(len, h, 0.22, 'l'); cone(len * 0.82, h * 0.55, 0.2, 'l'); cone(len * 0.5, h * 0.3, 0.25, '7');
-    // dust motes drifting in the light
-    for (let i = 0; i < 7; i++) { const d = ((i * 37 + S.frame * (0.6 + i * 0.1)) % len), t = o.a + h * (((i * 53) % 17) / 8.5 - 1) * 0.8; R(g, ox + Math.cos(t) * d, oy + Math.sin(t) * d, 1, 1, '7'); }
+    const S = this.S;
+    if (!this.beamOn()) return;
+    const bf = this.beamField();
+    if (bf.w && bf.h) g.drawImage(this._bc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h);
+    // dust motes drifting in the light, brightest down the middle
+    const o = this.lamp(), len = this.beamLen(), h = this.beamHalf(), ox = o.x - S.cam.x, oy = o.y - S.cam.y;
+    for (let i = 0; i < 7; i++) { const d = ((i * 37 + S.frame * (0.6 + i * 0.1)) % len), q = ((i * 53) % 17) / 8.5 - 1, t = o.a + h * q * 0.8; if (d > len * 0.9 || ((S.frame + i * 5) % 40 < 3)) continue; R(g, ox + Math.cos(t) * d, oy + Math.sin(t) * d, 1, 1, Math.abs(q) < 0.5 ? '7' : 'D'); }
   },
   drawDark(g) {
     // darkness with holes: the cart's headlamp, the flashlight's cone, the warning lamps and a faint glow round ghosts
@@ -1019,7 +1085,7 @@ const G = {
     const C = S.C;
     hole(C.x - cx, C.y - cy - 14, 20, 0.85);
     { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[96, 0.2, 0.35], [70, 0.14, 0.5]]) { d.globalAlpha = a; d.beginPath(); d.moveTo(hx, hy); d.lineTo(hx + l, hy - l * w); d.lineTo(hx + l, hy + l * w * 1.6); d.closePath(); d.fill(); } }
-    if (S.lit && !(S.bat < 15 && S.frame % 7 < 2)) { const o = this.lamp(), len = this.beamLen(), h = this.beamHalf(); d.globalAlpha = 1; d.beginPath(); d.moveTo(o.x - cx, o.y - cy); for (let k = -8; k <= 8; k++) { const t = o.a + h * 1.1 * k / 8; d.lineTo(o.x - cx + Math.cos(t) * len, o.y - cy + Math.sin(t) * len); } d.closePath(); d.fill(); }
+    if (this.beamOn()) { const bf = this.beamField(); d.globalAlpha = 1; if (bf.w && bf.h) d.drawImage(this._hc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h); }
     for (const gp of L.gaps) { const x = gp.x - 6 - cx; if (x < -40 || x > SW + 40) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (rb && (S.frame >> 3) & 1) hole(x + 1, rb.y - cy - 24, 16, 0.7); }
     L.cps.forEach(x0 => { const x = x0 - cx; if (x < -40 || x > SW + 40) return; const rb = Ph.railBelow(L, x0, -999); if (rb) { hole(x + 1, rb.y - cy - 34, 24, 0.75); hole(x + 1, rb.y - cy - 34, 14, 0.9); } });
     for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45); else if (gh.t % 24 < 4) hole(gh.x - cx, gh.y - cy, 9, 0.7); else if ((gh.t >> 2) & 1) hole(gh.x - cx, gh.y - cy - 1, 4, 0.8);
@@ -1393,9 +1459,10 @@ const G = {
   },
   // a beam of light from (ox, oy) at angle a, length len, half-angle h, in dither (palette only)
   storyBeam(ox, oy, a, len, h, lv) {
-    const g = D.g, K = BBCard; g.save(); g.beginPath(); g.moveTo(ox, oy);
-    for (let k = -6; k <= 6; k++) { const q = a + h * k / 6; g.lineTo(ox + Math.cos(q) * len, oy + Math.sin(q) * len); }
-    g.closePath(); g.clip(); K.dith(ox - len, oy - len, len * 2, len * 2, 'l', lv); K.dith(ox - len, oy - len, len * 2, len * 2, '7', lv >> 2, 1); g.restore();
+    // the same light as in play (beamPix), at the scene's brightness lv (7 = full), breathing a little
+    this._bfK = null;
+    const f = this.S ? this.S.frame : 0, bf = this.beamPix(ox, oy, a, len, h * 0.8, (lv / 7) * (0.97 + 0.03 * Math.sin(f * 0.23)), false, false, SH);
+    if (bf.w && bf.h) D.g.drawImage(this._bc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h);
   },
   // Stella in her stalled cart at (x, rail ry); aim, beam length (0 = off)
   storyCart(x, ry, t, o) {
