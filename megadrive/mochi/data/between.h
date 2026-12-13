@@ -68,9 +68,9 @@ extern const u8 BT_INRIB_IX[];
 extern const u32 BT_CL_SPR[];
 #define BT_CL_NSPR 45
 #define BT_CLS_SOUL0 0
-#define BT_CLP_SOUL0 3
+#define BT_CLP_SOUL0 2
 #define BT_CLS_SOUL1 4
-#define BT_CLP_SOUL1 3
+#define BT_CLP_SOUL1 2
 #define BT_CLS_SOUL2 8
 #define BT_CLP_SOUL2 2
 #define BT_CLS_DOT1 12
