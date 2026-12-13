@@ -93,6 +93,17 @@ def hero_x(o):
         S.part(ring & (S.yy < 43), M('#bfe8f4', gloss=1.0, top=6), bulge=0.4, group=915, lift=0.3)
         glowpx(S, [(41, 29, 0), (42, 28, 0), (40, 31, 0), (43, 27, 0), (53, 41, 0)], ['#ffffff'])
         S.part(S.poly([(38, 46), (57, 46), (56, 43), (39, 43)]), ACC, bulge=0.6, group=916)
+    elif head == 'half':
+        n = faces.NAIRA_N
+        hx0, hy0 = 49 - n[0], 43 - n[1]
+        S.stamp(hx0, hy0, faces.NAIRA, dict(faces.PAL), group=910, line=True)
+        # armoured back shell with a fin, a glass canopy over the face
+        S.part(S.poly([(36, 44), (35, 34), (39, 27.5), (46, 25.5), (47, 29), (42, 32), (41, 39), (43, 44)]), A, bulge=1.4, group=912, lift=0.2)
+        S.part(S.poly([(39, 28), (30, 23), (37, 33)]), ACC, bulge=0.5, group=911)
+        can = S.ell(49, 35, 10.5, 10.0) & ~S.ell(49, 35, 9.4, 8.9) & (S.xx > 45) & (S.yy < 43)
+        S.part(can, M('#bfe8f4', gloss=1.0, top=6), bulge=0.4, group=915, lift=0.3)
+        glowpx(S, [(55, 28, 0), (56, 29, 0), (57, 31, 0)], ['#ffffff'])
+        S.part(S.poly([(37, 46.4), (58, 46.4), (57.4, 43), (38, 43)]), ACC, bulge=0.6, group=916)
     else:
         if head == 'horn':
             S.part(S.poly([(48, 32), (52, 17), (53.5, 32)]), ACC, bulge=0.6, group=899)
@@ -136,16 +147,28 @@ def hero_x(o):
         S.part(bl, M('#d6e2f4', gloss=1.0, top=6), bulge=0.5, group=63, lift=0.2)
         glowpx(S, [(gx + 10, gy - 2, 1), (gx + 15, gy - 4, 1), (gx + 20, gy - 5, 0)], G)
     elif wp == 'fist':
-        hand = (59, 55)
-        S.part(S.poly([(51, 50), (62, 49), (66, 53), (66, 59), (61, 62), (51, 61)]), A, bulge=1.6, group=61, lift=0.15)
-        S.part(S.poly([(62, 49), (66, 53), (66, 59), (61, 62), (60, 55)]), ACC, bulge=0.8, group=62)
-        glowpx(S, [(55, 54, 0), (56, 54, 1), (55, 55, 1), (56, 55, 2)], G)
+        hand = (51, 55)
+    elif wp == 'cannon':
+        gx, gy = 58, 57
+        hand = (55, 58)
+        S.part(S.poly([(gx - 9, gy - 4.4), (gx + 8, gy - 5), (gx + 8, gy + 3), (gx - 9, gy + 2.4)]), A, bulge=1.3, group=61, lift=0.1)
+        S.part(S.poly([(gx + 8, gy - 5.8), (gx + 15, gy - 5.8), (gx + 15, gy + 3.6), (gx + 8, gy + 3.6)]), GUNK, bulge=1.0, group=62)
+        S.part(S.poly([(gx + 14, gy - 6.6), (gx + 17, gy - 6.6), (gx + 17, gy + 4.4), (gx + 14, gy + 4.4)]), STEEL, bulge=0.6, group=63)
+        S.part(S.poly([(gx - 5, gy - 6.2), (gx + 5, gy - 6.6), (gx + 5, gy - 4.4), (gx - 5, gy - 4.2)]), ACC, bulge=0.4, group=64)
+        glowpx(S, [(gx + 16, gy - 2, 1), (gx + 16, gy - 1, 0), (gx + 16, gy, 1), (gx - 2, gy - 1, 1), (gx, gy - 1, 0), (gx + 2, gy - 1, 1)], G)
     elif wp == 'pistols':
         for (gx, gy, g) in ((62, 52, 60), (57, 56, 66)):
             S.part(S.poly([(gx - 1, gy - 3.4), (gx + 9, gy - 3.4), (gx + 9, gy - 0.2), (gx + 1.4, gy), (gx + 1.8, gy + 3.6), (gx - 1.4, gy + 3.8)]), STEEL if g == 66 else GUNK, bulge=0.6, group=g)
             S.px(gx + 8, gy - 2, G[1])
     arm_m, fore_m = SU, A
     S.part(S.limb([(43, 48), (46, 55), hand], 5.6, 5.0), arm_m, bulge=0.9, group=80)
+    if wp == 'fist':
+        S.part(S.poly([(50, 49.5), (62, 48.5), (67, 52.5), (67, 59.5), (62, 63), (50, 62)]), A, bulge=2.0, group=86, lift=0.2)
+        S.part(S.poly([(61.4, 48.6), (67, 52.5), (67, 59.5), (62, 63), (60.4, 56)]), ACC, bulge=0.9, group=87)
+        for y in (53, 56, 59):
+            S.tones(S.line1([(62, y), (66.4, y)]), -1)
+        S.part(S.poly([(50, 49.5), (53, 49.2), (53, 62.2), (50, 62)]), GUNK, bulge=0.4, group=88)
+        glowpx(S, [(56, 54, 0), (57, 54, 1), (56, 55, 1), (57, 55, 2), (56, 57, 2), (57, 57, 3)], G)
     if wp != 'fist':
         S.part(S.limb([(50, 55.4), (56, 56)], 6.4, 6.0), fore_m, bulge=0.9, group=81, lift=0.1)
         fist(S, hand, GUNK, 82)
@@ -185,7 +208,37 @@ SPECS = [
     ('J  GHOST', dict(pal('#5a4a9a', '#7a6ad0', '#1e1a30', MAG), back='bits', head='hood', sh='none', legs='skirt', wp='pistols')),
 ]
 
+HEAVY = [
+    ('1  TITAN', dict(pal('#e4e2d8', '#f06a1a', '#262c3c', C.CY), back='thrust', head='dome', sh='bulk', legs='heavy', wp='fist')),
+    ('2  FORGE', dict(pal('#f0b82a', '#34343e', '#3a2c26', AMB), back='tanks', head='half', sh='bulk', legs='heavy', wp='cannon')),
+    ('3  VANGUARD', dict(pal('#2e4a8a', '#e8b030', '#1c2030', C.CY), back='thrust', head='open', sh='bulk', legs='heavy', wp='fist')),
+    ('4  RAMPART', dict(pal('#c8342c', '#f0eee4', '#24242e', C.CY), back='none', head='half', sh='bulk', legs='heavy', wp='rifle')),
+]
+
+
+def sheet_of(items, path, cols, Z=5, CW=92, CH=72):
+    cellw = CW * Z; cellh = CH * Z * 2 + 40
+    rows = (len(items) + cols - 1) // cols
+    sheet = Image.new('RGBA', (cols * cellw, rows * cellh), (40, 48, 58, 255))
+    d = ImageDraw.Draw(sheet)
+    f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 24)
+    for i, (name, S) in enumerate(items):
+        im = C.render(S)
+        cx, cy = (i % cols) * cellw, (i // cols) * cellh
+        d.rectangle([cx, cy + 40, cx + cellw - 3, cy + cellh - 3], fill=(74, 88, 102, 255))
+        d.text((cx + 12, cy + 6), name, fill=(240, 236, 220), font=f)
+        cr = (2, 12, 2 + CW, 12 + CH)
+        sheet.alpha_composite(C.sil(im).crop(cr).resize((CW * Z, CH * Z), Image.NEAREST), (cx, cy + 40))
+        sheet.alpha_composite(im.crop(cr).resize((CW * Z, CH * Z), Image.NEAREST), (cx, cy + 40 + CH * Z - 12))
+    sheet.convert('RGB').save(path)
+
+
 if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == 'heavy':
+        sheet_of([(n, hero_x(o)) for n, o in HEAVY], '/mnt/project-files/bitbox/rungun/zeroline/v7-hero-heavy.png', 4)
+        raise SystemExit
+
     items = [('A  HALO', C.hero_a()), ('B  ANCHOR', C.hero_b()), ('C  MANTLE', C.hero_c())] + [(n, hero_x(o)) for n, o in SPECS]
     Z, CW, CH = 4, 92, 72
     cols = 5
