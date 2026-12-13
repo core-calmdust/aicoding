@@ -541,6 +541,8 @@ const G = {
     const S = this.S, R = S.R, T = S.tally; S.frame++;
     // the raft glides into the dock
     R.vy *= 0.97; R.vx *= 0.9; R.y += R.vy; R.x += R.vx; if (S.cam < R.y - CAM_AT && S.cam < this.L.len - PH) S.cam += 0.6;
+    // the training's end: back to the mode select (never on to nextStage, which would load the last lesson again)
+    if (S.tut) { if (S.t > 260 || (S.t > 90 && (IN.p('a') || IN.p('st')))) this.endTutorial(true); else { this.stepFx(); this.stepKiki(); } return; }
     if (S.t > 120 && S.t % 2 === 0) {
       const step = k => { const n = Math.min(T[k], 200); T[k] -= n; this.addScore(n); if (S.t % 6 === 0) Chip.sfx('tick'); return n; };
       if (T.time > 0) step('time'); else if (T.logs > 0) step('logs');
@@ -687,7 +689,7 @@ const G = {
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.mode === 'ready' && S.tut && S.tut.miss && (S.t >> 3) % 4 !== 3) this.banner('TRY AGAIN!', 'p');
     if (S.mode === 'play' && S.tut && this.def().goal === 'bigair' && !S.tut.ok) this.drawLipCue();
-    if (S.mode === 'clear' && S.tut) { if (S.t > 30) this.banner('TRAINING CLEAR!', 'm', -16); if (S.t > 90) D.text('NOW PICK A MODE!', 120, 168, '7', { a: 'c' }); if (S.t > 260) this.endTutorial(true); }
+    if (S.mode === 'clear' && S.tut) { if (S.t > 30) this.banner('TRAINING CLEAR!', 'm', -16); if (S.t > 90) D.text('NOW PICK A MODE!', 120, 168, '7', { a: 'c' }); }
     else if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'continue') this.drawContinue();
     if (S.mode === 'gameover' && S.fin) this.drawTheEnd();

@@ -92,7 +92,7 @@ function load(opts) {
   for (const f of ['bitbox/js/core.js', 'bitbox/games/mochi/sprites.js', 'bitbox/games/mochi/physics.js', 'bitbox/games/mochi/stages.js', 'bitbox/games/mochi/jpfont.js', 'bitbox/games/mochi/game.js']) {
     let code = fs.readFileSync(path.join(ROOT, f), 'utf8');
     // game.js keeps its texts and drawing helpers inside its closure: hand them out
-    if (f.endsWith('game.js')) code = code.replace(/BB\.add\(G\);\s*\}\)\(\);\s*$/, 'BB.add(G); window.__MOCHI = { JA, OPENING, ENDING, ENDS, QUOTES, THEMES, ITEMS, ITEM_PTS, drawBackdrop, drawAmbient, drawTile, drawLadder, drawPole, drawSticky }; })();');
+    if (f.endsWith('game.js')) code = code.replace(/BB\.add\(G\);\s*\}\)\(\);\s*$/, 'BB.add(G); window.__MOCHI = { JA, OPENING, ENDING, ENDS, QUOTES, THEMES, ITEMS, ITEM_PTS, drawBackdrop, drawAmbient, drawTile, drawLadder, drawPole, drawSticky, drawZenzai, ZZ }; })();');
     vm.runInContext(code, sb, { filename: f });
   }
   HEX2L = {}; for (const k in sb.BB.PAL) HEX2L[sb.BB.PAL[k].toLowerCase()] = k;

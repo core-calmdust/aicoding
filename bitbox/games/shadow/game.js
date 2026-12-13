@@ -10,7 +10,7 @@
 const { D, IN, rng } = BB;
 const Ph = window.ShadowPhys, ST = window.ShadowStages;
 BB.defSprites(window.ShadowSprites);
-const SW = 320, SH = 240, PY = 16, WH = 224;
+const SW = 320, SH = 240, PY = 16, WH = 224, FY = 160;   // FY: the floor line of the opening's scenes (above the text box)
 const PAL = BB.PAL, RGB = BB.RGB;
 const RECKEY = 'shadow';
 const P32 = {}; for (const k in RGB) { const [r, g, b] = RGB[k]; P32[k] = (255 << 24) | (b << 16) | (g << 8) | r; }
@@ -945,6 +945,10 @@ const G = {
     const g = D.g;
     const [c] = this._sb || (this._sb = canvas(SW, SH)); const sg = c.getContext('2d'), img = this._sbi || (this._sbi = sg.createImageData(SW, SH)), o32 = new Uint32Array(img.data.buffer);
     const rings = THEMES.nursery.rings.map(r => [P32[r[0]], P32[r[1]]]), R0 = 70, R1 = 120, R2 = 180, R3 = 250;
+    lampX = Math.round(lampX); lampY = Math.round(lampY);
+    const key = wordShapes ? null : lampX + ',' + lampY;
+    if (key && this._sbk === key) { g.drawImage(c, 0, 0); this.stageLamp(lampX, lampY); return; }
+    this._sbk = key;
     const M = this._sm || (this._sm = { w: SW, h: SH, x0: 0, d: new Uint8Array(SW * 224) }); M.d.fill(0);
     if (wordShapes) for (const ps of wordShapes) Ph.fillConvex(M, ps, 1, 0, SW);
     for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
@@ -954,6 +958,10 @@ const G = {
       o32[o] = paper('stars', x, y) ? rings[ri][1] : rings[ri][0];
     }
     sg.putImageData(img, 0, 0); g.drawImage(c, 0, 0);
+    this.stageLamp(lampX, lampY);
+  },
+  stageLamp(lampX, lampY) {
+    const g = D.g;
     line(g, lampX, 0, lampX, lampY - 9, '1');
     for (let k = 0; k < 8; k++) R(g, lampX - 5 - k * 0.75, lampY - 9 + k, 10 + k * 1.5, 1, k < 2 ? 'o' : 'n');
     R(g, lampX - 11, lampY - 1, 22, 1, 'o'); disc(g, lampX, lampY + 2, 3, 'l'); R(g, lampX - 1, lampY + 1, 2, 2, '7');
@@ -1188,7 +1196,8 @@ const G = {
     const S = this.S, pn = this.storyPanel(), t = S.t, sc = pn.sc, g = D.g;
     D.clear('0');
     const lx = 90 + Math.sin(t / 80) * 20;
-    if (sc === 'night') { this.stageBack(t, lx, 30); for (let i = 0; i < 6; i++) { const x = 40 + i * 50, h = Math.min(60, t / 2 + i * 6); R(g, x, 0, 6, h, '0'); disc(g, x + 3, h, 4, '0'); } }
+    if (S.mode === 'opening') this.openArt(sc, t);
+    else if (sc === 'night') { this.stageBack(t, lx, 30); for (let i = 0; i < 6; i++) { const x = 40 + i * 50, h = Math.min(60, t / 2 + i * 6); R(g, x, 0, 6, h, '0'); disc(g, x + 3, h, 4, '0'); } }
     else if (sc === 'kage') { this.stageBack(t, 200, 40); D.spr('kage_cast', 140, 120, { s: 3 }); }
     else { this.stageBack(t, lx, 30); D.spr(sc === 'mio' ? 'kage_cheer' : 'kage', 150, 130, { s: 2 }); }
     D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, 'G');
@@ -1198,6 +1207,93 @@ const G = {
     if (S.mode === 'opening') D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
   },
 
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2), all
+     in shadows on the lamplit paper:
+     room: the nursery — the window and moon, the toys, Mio asleep under her blanket (Zzz); then her shadow on the wall sits up
+       by itself, rubs its eyes, hops down off the bed and blinks at us. night: ink seeps from the cracks — drips down the wall,
+       pools spread over the floor, the toys' shadows sink into it; glowing eyes open, blobs and spiders crawl in; the lamp
+       gutters and the light shrinks. kage: Kage reaches up, takes the lamp's light in both hands (it glows), NOT TONIGHT! —
+       the light flares, the ink creatures fizzle away (FSSS), and he runs off along the wall. */
+  nursery(t, sink) {
+    // the room's things in shadow on the paper: the window with the moon, a rocking horse, a block tower, the bed with Mio
+    const g = D.g, C = BBCard, s = sink || 0, fy = FY;
+    D.rect(0, fy, SW, 170 - fy, '0');
+    D.rect(220, 30, 56, 46, '0'); D.rect(224, 34, 22, 18, 'a'); D.rect(250, 34, 22, 18, 'a'); D.rect(224, 54, 22, 18, 'a'); D.rect(250, 54, 22, 18, 'a'); C.disc(258, 43, 6, 'D'); C.disc(255, 41, 5, 'a');
+    // rocking horse (sinks into the ink by s px)
+    g.save(); g.beginPath(); g.rect(0, 0, SW, fy - 2 + 2); g.clip();
+    const hy = fy + s, rock = Math.sin(t / 30) * 0.08;
+    g.save(); g.translate(250, hy); g.rotate(rock); g.fillStyle = PAL['0'];
+    g.beginPath(); g.ellipse(0, -2, 26, 6, 0, Math.PI, 0); g.fill(); D.rect(-16, -20, 4, 16, '0'); D.rect(12, -20, 4, 16, '0'); D.rect(-18, -30, 34, 10, '0'); D.rect(12, -42, 8, 14, '0'); D.rect(16, -46, 12, 8, '0'); D.rect(-22, -30, 6, 4, '0');
+    g.restore();
+    // blocks
+    for (let i = 0; i < 3; i++) D.rect(196 + (i & 1) * 3, fy - 10 - i * 10 + s, 12, 10, '0');
+    g.restore();
+    // the bed and Mio, asleep (her blanket rises and falls)
+    const br = Math.sin(t / 25) * 1.2;
+    D.rect(20, fy - 30, 6, 30, '0'); D.rect(126, fy - 20, 6, 20, '0'); D.rect(20, fy - 18, 112, 8, '0');
+    g.fillStyle = PAL['0']; g.beginPath(); g.ellipse(84, fy - 18, 40, 8 + br, 0, Math.PI, 0); g.fill();
+    D.rect(30, fy - 26, 22, 8, '0'); C.disc(42, fy - 29, 7, '0'); D.rect(36, fy - 37, 12, 4, '0');
+  },
+  openArt(sc, t) {
+    const C = BBCard, g = D.g;
+    g.save(); g.beginPath(); g.rect(0, PY, SW, 170 - PY); g.clip();
+    if (sc === 'room') {
+      this.stageBack(t, 160, 34);
+      this.nursery(t, 0);
+      if (t < 150) for (let i = 0; i < 3; i++) { const ph = (t + i * 30) % 90; D.text('Z', 54 + ph * 0.4 + Math.sin(ph / 8) * 3, FY - 40 - ph * 0.5, '0', { s: 1 + (ph > 45 ? 1 : 0), sh: false }); }
+      // her shadow: lying with her, sitting up at 110, rubbing its eyes, hopping off at 190, blinking at us
+      if (t < 110) { }
+      else if (t < 190) { const k = C.out(C.k(t, 110, 130)); D.spr(t > 140 && t < 170 && (t >> 3) & 1 ? 'kage_blink' : 'kage', 34, FY - 36 - k * 12, { s: 2 }); if (t > 134 && t < 160) D.text('?', 70, FY - 66, '0', { s: 2, sh: false }); }
+      else { const q = Math.min(1, (t - 190) / 26), x = 34 + q * 110, y = FY - 48 - Math.sin(q * Math.PI) * 30 + q * 12; D.spr(q < 1 ? 'kage_jump' : (t >> 5) % 4 === 0 ? 'kage_blink' : 'kage', x, y, { s: 2 }); if (q >= 1 && t > 230 && t < 280) D.text('!', x + 12, y - 12, '0', { s: 2, sh: false }); }
+    } else if (sc === 'night') {
+      const fl = t > 120 ? ((t * 13) % 9 < 2 ? 2 : 0) : 0;
+      this.stageBack(t, 160, 34); if (fl) C.dim(SW, SH, '0', 5, PY, 170);
+      const pool = C.out(C.k(t, 40, 200));
+      this.nursery(t, Math.round(pool * 40));
+      // the dark closing in from the edges as the lamp gutters
+      const dk = C.k(t, 80, 260); C.dith(0, PY, Math.round(40 + dk * 70), 170, '0', 10); C.dith(SW - Math.round(40 + dk * 70), PY, Math.round(40 + dk * 70), 170, '0', 10);
+      // the drips down the wall from the cracks at the top
+      for (let i = 0; i < 7; i++) { const x = 18 + i * 46 + (i * 13) % 11, h = Math.min(110, Math.max(0, t - i * 9) * 0.7); D.rect(x, PY, 5, h, '0'); C.disc(x + 2, PY + h, 4, '0'); if (h > 20) D.rect(x - 4, PY, 13, 4, '0'); }
+      // the pools spreading over the floor from both corners
+      const pw = Math.round(pool * 170); D.rect(0, FY - 8, pw, 10, '0'); D.rect(SW - pw, FY - 8, pw, 10, '0'); for (let x = 0; x < pw; x += 9) { C.disc(x + 4, FY - 8, 3 + ((x + (t >> 3)) % 3), '0'); C.disc(SW - x - 4, FY - 8, 3 + ((x + (t >> 3)) % 3), '0'); }
+      if (t > 50 && t < 140 && (t >> 4) & 1) D.text('DRIP... DRIP...', 160, 60, 'f', { a: 'c', sh: false });
+      // the creatures come out, eyes glowing
+      for (let i = 0; i < 6; i++) {
+        const at = 110 + i * 22; if (t < at) continue;
+        const side = i & 1 ? 1 : -1, k = C.out(C.k(t, at, at + 50)), x = 160 + side * (150 - k * (60 + (i >> 1) * 14)), kind = i % 3;
+        let ex, ey;
+        if (kind === 1) { const sy = PY + 20 + k * 60 + (i * 9) % 20; D.rect(x + 6, PY, 1, sy - PY, '0'); D.spr((t >> 3) + i & 1 ? 'spider1' : 'spider0', x, sy, { s: 2 }); ex = x + 12; ey = sy + 8; }
+        else if (kind === 2) { D.spr((t >> 3) + i & 1 ? 'eel1' : 'eel0', x - 18, FY - 20, { s: 2, flip: side < 0 }); ex = x - side * 12; ey = FY - 16; }
+        else { D.spr((t >> 3) + i & 1 ? 'blob1' : 'blob0', x - 8, FY - 18, { s: 2, flip: side < 0 }); ex = x; ey = FY - 14; }
+        if (((t >> 2) + i * 5) % 29) { D.rect(ex - 4, ey, 3, 2, 'l'); D.rect(ex + 2, ey, 3, 2, 'l'); }
+      }
+      if (t > 160) { const lk = Math.round(Math.sin(t / 5) * 1); D.spr('kage_hurt', 146 + lk, FY - 36, { s: 2 }); }
+    } else {
+      // kage: the lamp's light into his hands, the flare, the ink burning off, and away along the wall
+      this.stageBack(t, 160, 34);
+      const flare = t >= 120, fk = flare ? C.k(t, 120, 150) : 0;
+      D.rect(0, FY, SW, 170 - FY, '0');
+      if (!flare) C.dim(SW, SH, '0', 9, PY, 170);
+      // the light: a ball of it drawn down from the lamp into his raised hands (40–110)
+      const lk = C.inn(C.k(t, 40, 110)), bx = 160, by = 40 + lk * 82, kx = 148;
+      if (t > 40 && !flare) { g.save(); g.globalAlpha = 0.35; C.disc(bx, by, 10 + Math.sin(t / 4) * 2, 'l'); g.restore(); C.disc(bx, by, 5, 'D'); C.disc(bx, by, 3, '7'); for (let i = 0; i < 6; i++) { const a = t / 6 + i; D.px(bx + Math.cos(a) * 9, by + Math.sin(a) * 9, 'l'); } }
+      if (flare && t < 160) { const r = 20 + fk * 140; g.save(); g.globalAlpha = 0.5 * (1 - fk) + 0.15; C.disc(bx, 124, r, 'D'); g.restore(); C.ring(bx, 124, r, 'l'); C.ring(bx, 124, r * 0.7, 'D'); }
+      // the ink creatures round the edge, burnt away by the flare
+      for (let i = 0; i < 6; i++) {
+        const side = i & 1 ? 1 : -1, x = 160 + side * (66 + (i >> 1) * 22), burn = flare ? C.k(t, 124 + (i >> 1) * 6, 150 + (i >> 1) * 6) : 0;
+        if (burn >= 1) continue;
+        g.save(); g.translate(x, FY - 6); g.scale(1 - burn * 0.6, 1 - burn); D.spr((t >> 3) + i & 1 ? 'blob1' : 'blob0', -8, -12, { s: 2, flip: side < 0 }); g.restore();
+        if (!burn && ((t >> 2) + i * 5) % 29) { D.rect(x - 4, FY - 14, 3, 2, 'l'); D.rect(x + 2, FY - 14, 3, 2, 'l'); }
+        if (burn > 0) for (let j = 0; j < 3; j++) D.px(x - 4 + j * 4, FY - 16 - burn * 20 - j * 3, '9');
+      }
+      if (t > 128 && t < 170 && (t >> 2) & 1) D.text('FSSSS!', 250, 110, 'q', { a: 'c', sh: '0' });
+      // Kage: standing, arms up (cast) to catch the light, then running off right along the wall from 190
+      const run = Math.max(0, t - 190), x = kx + run * 1.6;
+      if (x < SW + 20) D.spr(run ? 'kage_w' + ((t >> 3) & 3) : t > 40 ? ((t >> 4) & 1 ? 'kage_cast' : 'kage_cast1') : 'kage', x, FY - 36, { s: 2 });
+      if (t > 104 && t < 150) this.paperTag(160, 56, 'NOT TONIGHT!', 'q', 56 - PY);
+    }
+    g.restore();
+  },
   drawEntry() {
     const S = this.S, t = S.t; this.stageBack(t, 160, 30);
     D.text('CONGRATULATIONS!', 160, 30, 'f', { a: 'c', s: 2, sh: false });
