@@ -6,6 +6,7 @@
 (function () {
 'use strict';
 const KEYW = 66, RULER = 24;
+const LINKC = ['#ffd166', '#7ad7ff', '#ff9ad5', '#9be37a', '#c3a6ff', '#ffab76'];
 // a lane name cut to the key column's width, with an ellipsis
 function fitText(g, t, w) { t = String(t || ''); if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
 const isBlack = p => [1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12);
@@ -103,6 +104,13 @@ class Roll {
     const tch = (song.tempo || []).filter(c => c && c.at > 0);
     // loop region marker
     if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= KEYW && xl <= W) { g.fillStyle = 'rgba(94,224,192,.5)'; g.fillRect(Math.round(xl), RULER, 1.5, H); } }
+    // linked patterns of this channel: a faint band over each place
+    const links = this.echo() ? [] : (song.links || []).filter(L => L.ch === ch.id);
+    for (const L of links) for (const a of L.at) {
+      const x0 = Math.max(KEYW, this.tx(a)), x1 = Math.min(W, this.tx(a + L.len)); if (x1 <= x0) continue;
+      const col = LINKC[L.id % LINKC.length]; g.fillStyle = rgba(col, .05); g.fillRect(x0, RULER, x1 - x0, H - RULER);
+      g.fillStyle = rgba(col, .45); if (this.tx(a) >= KEYW) g.fillRect(Math.round(this.tx(a)), RULER, 1, H - RULER); if (this.tx(a + L.len) <= W) g.fillRect(Math.round(this.tx(a + L.len)) - 1, RULER, 1, H - RULER);
+    }
     // ghost notes of the other channels
     const cl = (x) => Math.max(KEYW, x);
     if (S.ghost && R.n === 128) {
@@ -140,6 +148,24 @@ class Roll {
     // plus the instrument's own arp macro) is drawn as a stepping line; an instrument whose arp macro loops shows its
     // chord tones as faint outlines
     if (R.n === 128 && ch.kind !== 'dpcm') this.drawArps(g, P, R, r0, r1, zy, tA, tB, cl);
+    // the places' tags (drag: move the place · Ctrl/Alt-drag: a linked copy · click: select its notes)
+    this.tags = [];
+    g.font = '700 10px Outfit, system-ui'; g.textBaseline = 'middle';
+    for (const L of links) L.at.forEach((a, k) => {
+      const col = LINKC[L.id % LINKC.length], D = this.drag, live = D && D.type === 'place' && D.L === L && D.k === k && D.b != null && D.b !== a;
+      const lab = CS.links.name(L) + ' ' + (k + 1) + '/' + L.at.length, tw = g.measureText(lab).width + 14;
+      const x = this.tx(a), y = RULER + 3; if (x + tw < KEYW || x > W) return;
+      g.globalAlpha = live && !D.copy ? 0.35 : 1;
+      g.fillStyle = rgba(col, .9); roundRect(g, Math.max(KEYW + 1, x + 2), y, tw, 15, 4); g.fill();
+      g.fillStyle = '#0b0f15'; g.fillText(lab, Math.max(KEYW + 1, x + 2) + 7, y + 8); g.globalAlpha = 1;
+      this.tags.push({ x: Math.max(KEYW + 1, x + 2), y, w: tw, h: 15, L, k });
+      if (live) {   // where it goes
+        const bx0 = this.tx(D.b), bx1 = this.tx(D.b + L.len);
+        g.fillStyle = rgba(col, D.ok ? .14 : .06); g.fillRect(Math.max(KEYW, bx0), RULER, Math.max(0, bx1 - Math.max(KEYW, bx0)), H - RULER);
+        g.strokeStyle = D.ok ? col : '#ff7a6b'; g.setLineDash([5, 4]); g.strokeRect(Math.max(KEYW, bx0) + .5, RULER + .5, Math.max(0, bx1 - Math.max(KEYW, bx0)) - 1, H - RULER - 1); g.setLineDash([]);
+        g.fillStyle = rgba(col, .9); roundRect(g, Math.max(KEYW + 1, bx0 + 2), y, tw, 15, 4); g.fill(); g.fillStyle = '#0b0f15'; g.fillText((D.copy ? '+ ' : '') + CS.links.name(L), Math.max(KEYW + 1, bx0 + 2) + 7, y + 8);
+      }
+    });
     if (echo) {   // which part this channel repeats
       const tx = T('echoFrom', { s: (CS.CH.find(c => c.id === echo.src) || {}).short || echo.src });
       g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; const tw = g.measureText(tx).width + 18;
@@ -330,6 +356,11 @@ class Roll {
       else { this.drag = { type: 'seek' }; A.seek(Math.max(0, this.snap(this.xt(x), true))); }
       return;
     }
+    const tg = (this.tags || []).find(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+    if (tg && e.button === 0) {
+      const s = A.song(), a = tg.L.at[tg.k]; S.sel = new Set(CS.links.inReg(s.tracks[tg.L.ch], a, tg.L.len)); A.onSel();
+      this.drag = { type: 'place', L: tg.L, k: tg.k, a, t0: this.xt(x), copy: e.ctrlKey || e.metaKey || e.altKey, b: null, ok: true }; this.dirty = true; return;
+    }
     if (x < KEYW) { const p = this.rows().pitch(this.yr(y)); this.drag = { type: 'key', p }; A.preview(p, true); return; }
     if (this.echo()) { A.toast(T('echoLocked'), 2600); return; }
     const t = this.xt(x), r = this.yr(y), R = this.rows(); if (r < 0 || r >= R.n) return;
@@ -364,6 +395,7 @@ class Roll {
   }
   move(e) {
     const { x, y } = this.pt(e), D = this.drag, A = this.app, R = this.rows();
+    if (!D && (this.tags || []).some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) { this.cv.style.cursor = 'grab'; if (this.hover) { this.hover = null; this.dirty = true; } return; }
     if (!D) { if (x > KEYW && y > RULER) { const r = this.yr(y); this.hover = { t: Math.max(0, this.snap(this.xt(x))), r }; const n = this.noteAt(x, y); this.cv.style.cursor = n ? (x > this.tx(n.t + n.d) - 6 && n.d * this.zx > 10 ? 'ew-resize' : 'grab') : this.S.tool === 'draw' ? 'crosshair' : 'default'; } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
     const t = this.xt(x);
     if (D.type === 'seek') { A.seek(Math.max(0, this.snap(t, true))); }
@@ -386,6 +418,10 @@ class Roll {
       A.onSel();
     }
     else if (D.type === 'erase') { const n = this.noteAt(x, y); if (n) A.removeNotes([n]); }
+    else if (D.type === 'place') {
+      D.b = Math.max(0, this.snap(D.a + (t - D.t0), true)); D.copy = e.ctrlKey || e.metaKey || e.altKey;
+      D.ok = CS.links.free(A.song(), D.L.ch, D.b, D.L.len, D.copy ? null : { L: D.L, k: D.k });
+    }
     this.dirty = true;
   }
   up(e) {
@@ -396,6 +432,7 @@ class Roll {
     else if (D.type === 'move' || D.type === 'resize') { A.preview(null); A.commit(); }
     else if (D.type === 'erase') A.commit();
     else if (D.type === 'loop' || D.type === 'end') A.commitSong();
+    else if (D.type === 'place' && D.b != null && D.b !== D.a) A.movePlace(D.L, D.k, D.b, D.copy);
     this.dirty = true;
   }
   laneY(y) { const H = this.lane._h, top = 8, bot = H - 6; return Math.max(0, Math.min(127, Math.round((bot - y) / (bot - top) * 127))); }
@@ -423,5 +460,5 @@ class Roll {
   laneUp() { if (this.drag && this.drag.type === 'vel') { this.drag = null; this.app.commit(); this.dirty = true; } }
 }
 function roundRect(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-window.StudioRoll = Roll; window.ROLL_KEYW = KEYW;
+window.StudioRoll = Roll; window.ROLL_KEYW = KEYW; window.ROLL_LINKC = LINKC;
 })();

@@ -177,6 +177,16 @@ class Tracker {
       g.globalAlpha = 1;
       g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(X + C.w - 1, HDR, 1, H - HDR);
     });
+    // linked patterns: a bar down the column's right edge over each place, its name on the first row
+    for (const Lk of s.links || []) {
+      const k = B.findIndex(C2 => C2.ch.id === Lk.ch && !C2.echo); if (k < 0) continue;
+      const X = L[k].x + B[k].w - 4, col = (window.ROLL_LINKC || ['#ffd166'])[Lk.id % (window.ROLL_LINKC || [0]).length];
+      Lk.at.forEach((a, j) => {
+        const r0 = this.tr(a), r1 = this.tr(a + Lk.len) - 1, y0 = Math.max(HDR, ry(r0)), y1 = Math.min(H, ry(r1) + RH); if (y1 <= y0) return;
+        g.fillStyle = CSColor.rgba(col, .75); g.fillRect(X, y0 + 1, 2.5, y1 - y0 - 2);
+        if (r0 >= this.top) { g.font = '700 9px Outfit, system-ui'; g.fillStyle = col; g.textAlign = 'right'; g.fillText(CS.links.name(Lk) + (j + 1), X - 2, ry(r0) + RH / 2 + 0.5); g.textAlign = 'left'; g.font = this.font; }
+      });
+    }
     // the cursor
     const C = B[this.ci];
     if (C && this.row >= this.top && this.row < this.top + vis) {

@@ -91,6 +91,7 @@ class App {
   commit() {
     const pd = this.pend; this.pend = null; if (!pd) return;
     if (pd.scope === 'song') this.normalizeTrack();
+    if (pd.scope !== 'insts' && this.syncLinks()) this.normalizeTrack();
     const after = this.snap(pd.scope); if (after === pd.before) { this.changed(); return; }
     this.undoS.push({ scope: pd.scope, song: pd.song, before: pd.before, after }); if (this.undoS.length > 200) this.undoS.shift(); this.redoS = [];
     this.changed(); this.ui();
@@ -103,7 +104,49 @@ class App {
   beginInst() { this.begin('insts'); }
   commitInst() { this.commit(); }
   instTouched() { this.sendSong(); this.roll.dirty = true; }
-  touched() { this.sendSong(); this.roll.dirty = true; }
+  touched() { this.syncLinks(); this.sendSong(); this.roll.dirty = true; }
+  /* ---------- linked patterns (CS.links): one phrase in several places of a channel ---------- */
+  syncLinks() { const s = this.song(); return !!(s.links && CS.links.sync(s, this.S.sel)); }
+  // the place that holds the selection (all of it), or the one at the play position
+  linkOfSel() {
+    const s = this.song(), ch = this.S.ch, sel = [...this.S.sel];
+    if (!sel.length) return CS.links.find(s, ch, this.playing ? this.playAt : this.S.pos);
+    const f = CS.links.find(s, ch, Math.min(...sel.map(n => n.t)));
+    return f && sel.every(n => n.t >= f.a && n.t < f.a + f.L.len) ? f : null;
+  }
+  // a linked copy right after the place (the selection's bars become a place first); the copy is selected, so again and
+  // again lays the phrase out bar after bar
+  linkDup() {
+    if (this.roll.echo()) return;
+    const s = this.song(), ch = this.S.ch, tm = this.tm(), sel = [...this.S.sel];
+    let f = this.linkOfSel();
+    if (!f && !sel.length) { this.toast(T('linkPick')); return; }
+    if (!f) {
+      const t0 = Math.min(...sel.map(n => n.t)), t1 = Math.max(...sel.map(n => n.t + 1));
+      const a = tm.at(Math.floor(tm.step(t0) / s.bar + 1e-9) * s.bar), e = tm.at(Math.ceil(tm.step(t1) / s.bar - 1e-9) * s.bar);
+      if (!CS.links.free(s, ch, a, e - a)) { this.toast(T('linkOverlap'), 2600); return; }
+      f = { L: null, a, len: e - a };
+    }
+    const len = f.L ? f.L.len : f.len;
+    let b = f.a + len, guard = 0; while (!CS.links.free(s, ch, b, len) && guard++ < 512) b += len;
+    this.begin();
+    const L = f.L || CS.links.make(s, ch, f.a, len);
+    const add = CS.links.place(s, L, L.at.indexOf(f.a), b);
+    this.S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); this.roll.dirty = true;
+    this.toast(T('linkMade', { n: CS.links.name(L), k: L.at.length }));
+  }
+  unlink() {
+    const f = this.linkOfSel(); if (!f) { this.toast(T('linkPick')); return; }
+    this.begin(); CS.links.unlink(this.song(), f.L, f.k); this.commit(); this.onSel(); this.roll.dirty = true;
+  }
+  // the roll's tag: move a place, or copy it (linked) with Ctrl / Alt
+  movePlace(L, k, b, copy) {
+    const s = this.song();
+    if (b === L.at[k]) return;
+    if (!CS.links.free(s, L.ch, b, L.len, copy ? null : { L, k })) { this.toast(T('linkOverlap'), 2600); return; }
+    this.begin(); const ns = copy ? CS.links.place(s, L, k, b) : CS.links.move(s, L, k, b);
+    this.S.sel = new Set(ns); this.commit(); this.syncLen(); this.onSel();
+  }
   /* ---------- notes ---------- */
   sortTrack(tr) { tr.notes.sort((a, b) => a.t - b.t || a.p - b.p); }
   addNote(n) { const tr = this.track(); tr.notes.push(n); this.sortTrack(tr); this.touched(); return n; }
@@ -614,6 +657,7 @@ class App {
       if (e.code === 'Space') { e.preventDefault(); this.toggle(); return; }
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); return; }
+      if (mod && e.key.toLowerCase() === 'l') { e.preventDefault(); e.shiftKey ? this.unlink() : this.linkDup(); return; }
       if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); S.sel = new Set(this.roll.notes()); this.onSel(); this.roll.dirty = true; return; }
       if (mod && (e.key.toLowerCase() === 'c' || e.key.toLowerCase() === 'x')) {
         if (!sel.length) return; e.preventDefault(); const t0 = Math.min(...sel.map(n => n.t)); this.clip = sel.map(n => Object.assign(CS.clone(n), { t: n.t - t0 }));

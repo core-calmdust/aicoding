@@ -532,7 +532,11 @@ class Panel {
     const qb = h('button', 'tb', T('quantize')); qb.onclick = () => this.app.quantize();
     const up = h('button', 'tb', '+12'), dn = h('button', 'tb', '−12');
     up.onclick = () => this.app.transpose(12); dn.onclick = () => this.app.transpose(-12);
-    acts.append(qb, dn, up); B.append(acts);
+    // linked patterns: a linked copy after it (Ctrl+L), or this place made its own again (Ctrl+Shift+L)
+    const lf = this.app.linkOfSel(), lb = h('button', 'tb', T('linkDup')); lb.title = T('linkDupH'); lb.onclick = () => this.app.linkDup();
+    acts.append(qb, dn, up, lb);
+    if (lf) { const ub = h('button', 'tb', T('unlink', { n: CS.links.name(lf.L) })); ub.title = T('unlinkH'); ub.onclick = () => this.app.unlink(); acts.append(ub); }
+    B.append(acts);
   }
   // the DPCM channel plays samples, not instruments: its panel is the sample list
   dpcmView() { const on = this.app.chan().kind === 'dpcm'; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
