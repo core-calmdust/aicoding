@@ -47,12 +47,38 @@ extern const s8 BT_CO_YO[19];
 #define BT_PC_STAGE 0x28   /* 'e' -> 'r' */
 extern const u16 BT_EN_STARS_IX[];
 extern const u16 BT_EN_POUND_IX[];
+extern const u16 BT_EN_KING_IX[];
+extern const u32 BT_EN_FW[];
+extern const u16 BT_EN_PX[18];
+extern const u16 BT_EN_PY[18];
+extern const u8 BT_EN_PC[18];
+extern const s16 BT_EN_PSIN[256];
+extern const s16 BT_FW_J[];
+extern const s8 BT_FW_OFS[];
+extern const u8 BT_FW_RISEK[16];
+extern const u8 BT_FW_MOON[67];
+extern const u8 BT_FW_EPAL[5];
+#define BT_EN_FWN 349
+#define BT_FW_NJ 20
+#define BT_FW_N 16
+#define BT_FW_RISE 0
+#define BT_FW_PRISE 3
+#define BT_FW_CRUMB 1
+#define BT_FW_PCRUMB 2
+#define BT_FW_CRUMB3 2
+#define BT_FW_PCRUMB3 2
+#define BT_FW_BALLOON 3
+#define BT_FW_PBALLOON 3
+#define BT_FW_FLASH 5
+#define BT_FW_PFLASH 2
+#define BT_FW_EMB 29
 extern const u32 BT_EN_TILES[];
 extern const u16 BT_EN_MAP[];
 extern const u16 BT_EN_STARS[];
 extern const u16 BT_EN_POUND[];
+extern const u16 BT_EN_KING[];
 extern const u32 BT_EN_SPR[];
-#define BT_EN_NT 224
+#define BT_EN_NT 255
 #define BT_EN_NSPR 23
 #define BT_EN_CPAL 1
 #define BT_EN_PPAL0 2

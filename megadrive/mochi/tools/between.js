@@ -237,7 +237,7 @@ const SAVE_PALS = PALS;
 PALS = [MP[0], MP[1], SL[0], SL[1]]; PBASE = 0; YOFF = 16;
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];   // (stagecard.js BAYER)
 const EN = { y0: 148, y1: 230, cx: 5, cy: 16, cw: 30, ch: 11, pyX: 104, pyY: 84 - 16 };
-function endBase(ph, st) {   // ph: the stars' step (0..6); st: 0 the mallet up, 1 down with sparks, 2 down
+function endBase(ph, st, ks) {   // ph: the stars' step (0..6); st: 0 the mallet up, 1 down with sparks, 2 down; ks: the King chewing (0..3: frame ks & 1, bob ks >> 1)
   return pic(g => {
     D.rect(0, 0, 320, 240, '1'); for (let y = 0; y < 120; y++) for (let x = 0; x < 320; x++) if (BAYER4[(y & 3) * 4 + (x & 3)] < 8) D.px(x, y, '2');   // (K.dim: a canvas pattern, which FCanvas lacks)
     for (let i = 0; i < 60; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 240; if ((ph + i) % 7) D.px(x, y, i % 3 ? '3' : '5'); }
@@ -248,6 +248,7 @@ function endBase(ph, st) {   // ph: the stars' step (0..6); st: 0 the mallet up,
     for (let i = 0; i <= 12; i++) { const u = i / 12; D.rect(Math.round(134 + (hx + 6 - 134) * u), Math.round(108 + (hy + 8 - 108) * u), 2, 2, i & 1 ? 'c' : 'd'); }
     D.spr('kine', hx - 8, hy, { s: 2 });
     if (st === 1) { K.spark(170, 98, 3, 'D', 'l'); K.spark(184, 92, 2, 'D', 'l'); }
+    D.spr((ks || 0) & 1 ? 'king1' : 'king0', 194, 80 + ((ks || 0) >> 1));   // the King chewing the first of the mochi
   });
 }
 const E_BASE = (() => {
@@ -256,16 +257,18 @@ const E_BASE = (() => {
   const tl = [], tk = new Map(), word = c => { if (!c) return 0; const k = c.w.join(','); let i = tk.get(k); if (i == null) { i = tl.length; tl.push(c.w); tk.set(k, i); } return (c.pal << 13) | (1 + i); };
   const map = ref.map(word), key = c => c ? c.w.join(',') + '/' + c.pal : '';
   const varying = sets => { const v = new Set(); sets.forEach(cs => cs.forEach((c, i) => { if (key(c) !== key(sets[0][i])) v.add(i); })); return [...v].sort((a, b) => a - b); };
-  const vs = varying(phs), vp = varying(sts);
+  const kss = range(0, 3).map(k => cells(endBase(0, 0, k)));
+  const vs = varying(phs), vp = varying(sts), vk = varying(kss);
   if (vs.some(i => vp.includes(i))) throw new Error('THE END: a star twinkles in a cell the pounding changes');
+  if (vk.some(i => vp.includes(i) || vs.includes(i))) throw new Error('THE END: the King in a cell the stars or the pounding change');
   // each state as the changes from the one before it (the states come round in order): runs along a row (cell, n, words)
   const ev = (sets, cellsOf) => sets.map((cs, si) => { const pv = sets[(si + sets.length - 1) % sets.length], o = [], ch = cellsOf.filter(i => key(cs[i]) !== key(pv[i]));
     let nr = 0; for (let j = 0; j < ch.length; ) { let k = j; while (k + 1 < ch.length && ch[k + 1] === ch[k] + 1 && (ch[k + 1] % 40) !== 0) k++; o.push(ch[j], k - j + 1); for (let q = j; q <= k; q++) o.push(word(cs[ch[q]])); nr++; j = k + 1; }
     return [nr].concat(o); });
-  const eph = ev(phs, vs), est = ev(sts, vp);
+  const eph = ev(phs, vs), est = ev(sts, vp), eks = ev(kss, vk);
   if (tl.length > 703) throw new Error('THE END: ' + tl.length + ' tiles for the night (VRAM 1..703)');
-  console.log('theend   night tiles', tl.length, 'stars cells', vs.length, 'pounding cells', vp.length);
-  return { tl, map, eph, est };
+  console.log('theend   night tiles', tl.length, 'stars cells', vs.length, 'pounding cells', vp.length, 'king cells', vk.length);
+  return { tl, map, eph, est, eks };
 })();
 function endHw(t) { const hw = Math.round(112 * K.out(K.k(t, 10, 34))); if (hw < 4) return 0; return Math.min(116, 4 + 8 * Math.round((hw - 4) / 8)); }   // (the roller on a cell)
 function endScroll(t) {
@@ -300,6 +303,47 @@ const E_SPR = (() => {
   // (the cloud's columns 0..3 are sprite A's 12 tiles, 4..6 sprite B's 9: column-major already)
   return { tiles: ca.t.concat(p0.t, p1.t), cpal: ca.pal, ppal: [p0.pal, p1.pal] };
 })();
+// the fireworks, the King's crumbs and the cast's balloons (draw.c draw_theend): sprite tiles in the night's free VRAM
+// (after its BT_EN_NT tiles). A firework (the arcade's firework(j, f)) is a rising spark, a flash, then twelve embers
+// flying out on a ring that droops: each ember an 8 × 8 sprite, its 2 × 2 head with two dots of its trail inward while
+// the ring is growing (the arcade's 24 embers and their inner dots, in the sprites the screen can take). Embers inside the
+// moon's halo are not drawn (the arcade draws the moon over them).
+const FW_SETS = [['m', 'l', 'n'], ['p', 's', 'q'], ['x', '6', 'y'], ['g', 'B', 'h'], ['w', 's', 'u']], FW_N = 16, FW_NJ = 20;
+const E_FW = (() => {
+  const tiles = [], pals = {};
+  const bestPal = ls => { let best = 2, be = 1e18; for (const p of [2, 3]) { const e = ls.reduce((a, l) => a + near(l, PALS[p])[1], 0); if (e < be) { be = e; best = p; } } return best; };
+  const cut = (cv, cw, ch, p) => { for (let x = 0; x < cw; x++) for (let y = 0; y < ch; y++) { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(x * 8 + c, y * 8 + r); v = (v << 4) | (l == null ? 0 : near(l, PALS[p])[0]); } w.push(v >>> 0); } tiles.push(w); } };
+  const add = (name, ls, cw, ch, draw) => { const p = bestPal(ls); pals[name] = { at: tiles.length, pal: p }; cut(pic(draw), cw, ch, p); };
+  add('rise', ['l', 'n'], 1, 1, () => { D.rect(3, 0, 1, 3, 'l'); D.px(3, 4, 'n'); });
+  add('crumb', ['D', '7'], 1, 1, () => { K.disc(4, 4, 2, 'D'); D.px(3, 3, '7'); });
+  add('crumb3', ['D', '7'], 1, 1, () => { K.disc(4, 4, 3, 'D'); D.px(3, 3, '7'); });
+  add('balloon', ['F', 'p', 'l'], 1, 2, () => { D.rect(4, 5, 1, 10, 'F'); K.disc(4, 3, 3, 'p'); D.px(3, 2, 'l'); });
+  const FL = range(0, 5).map(e => 6 - e / 64 * 50);
+  pals.flash = { at: tiles.length, pal: bestPal(['D']) };
+  for (const r of FL) cut(pic(() => K.disc(8, 8, r, 'D')), 2, 2, pals.flash.pal);
+  // the embers: [set][kind][angle]; kinds: 0 head cols[1] + trail, 1 head cols[0] + trail, 2 head cols[0], 3 head cols[2]
+  const ang = i => i / FW_N * Math.PI * 2, HP = range(0, FW_N - 1).map(i => [Math.round(2.5 + 2.5 * Math.cos(ang(i))), Math.round(2.5 + 2.5 * Math.sin(ang(i)))]);
+  pals.emb = { at: tiles.length, pal: [] };
+  for (const cols of FW_SETS) {
+    const p = bestPal(cols); pals.emb.pal.push(p);
+    for (let kind = 0; kind < 4; kind++) for (let i = 0; i < FW_N; i++) cut(pic(() => {
+      const [hx, hy] = HP[i], c = kind === 0 ? cols[1] : kind === 3 ? cols[2] : cols[0];
+      if (kind < 2) { D.px(Math.round(hx + 0.5 - 3 * Math.cos(ang(i))), Math.round(hy + 0.5 - 3 * Math.sin(ang(i))), cols[0]); D.px(Math.round(hx + 0.5 - 6 * Math.cos(ang(i))), Math.round(hy + 0.5 - 6 * Math.sin(ang(i))), cols[2]); }
+      D.rect(hx, hy, 2, 2, c);
+    }), 1, 1, p);
+  }
+  // each firework of the round of FW_NJ: its centre (the screen's y), its ring's radius - 28, its colours
+  const J = [];
+  for (let j = 0; j < FW_NJ; j++) { const r = K.rnd(j * 31 + 5), side = j & 1, x = side ? 236 + r() * 70 : 14 + r() * 70, y = 26 + r() * 60; J.push(Math.round(x), Math.round(y) - 16, Math.round(r() * 10), (j * 3) % 5); }
+  // each ember's sprite corner from the centre, for each radius and frame of the burst (the droop in it)
+  const OFS = [];
+  for (let ri = 0; ri <= 10; ri++) for (let e = 0; e < 64; e++) { const k = e / 64, R = (28 + ri) * K.out(Math.min(1, k * 1.8)), droop = k * k * 18;
+    for (let i = 0; i < FW_N; i++) OFS.push(Math.floor(Math.cos(ang(i)) * R) - HP[i][0], Math.floor(Math.sin(ang(i)) * R + droop) - HP[i][1]); }
+  const RISE = range(0, 15).map(f => Math.round(K.out(f / 16) * 256));
+  const MOON = range(0, 66).map(dy => Math.floor(Math.sqrt(66 * 66 - dy * dy)));
+  console.log('theend   fireworks tiles', tiles.length);
+  return { tiles, pals, J, OFS, RISE, MOON };
+})();
 save(endScroll(86), PREV + '/bt_end_scroll.png'); save(endBase(0, 1), PREV + '/bt_end_night.png');
 PALS = SAVE_PALS; PBASE = 2; YOFF = 0;
 
@@ -332,10 +376,22 @@ for (const [n, l] of [['INK', 'f'], ['NAME', '8'], ['RED', 'q'], ['PALE', 'E'], 
 const hx32 = a => a.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',');
 c += `const u32 BT_EN_TILES[${E_BASE.tl.length * 8}] = {${hx32(E_BASE.tl)}};\n`;
 c += `const u16 BT_EN_MAP[1120] = {${E_BASE.map.join(',')}};\n`;
-for (const [n, sets] of [['STARS', E_BASE.eph], ['POUND', E_BASE.est]]) { const ix = []; let o = 0; for (const e of sets) { ix.push(o); o += e.length; }
+for (const [n, sets] of [['STARS', E_BASE.eph], ['POUND', E_BASE.est], ['KING', E_BASE.eks]]) { const ix = []; let o = 0; for (const e of sets) { ix.push(o); o += e.length; }
   c += `const u16 BT_EN_${n}[${o}] = {${sets.flat().join(',')}};\nconst u16 BT_EN_${n}_IX[${ix.length}] = {${ix.join(',')}};\n`; h += `extern const u16 BT_EN_${n}_IX[];\n`; }
 c += `const u32 BT_EN_SPR[${E_SPR.tiles.length * 8}] = {${hx32(E_SPR.tiles)}};\n`;
-h += `extern const u32 BT_EN_TILES[];\nextern const u16 BT_EN_MAP[];\nextern const u16 BT_EN_STARS[];\nextern const u16 BT_EN_POUND[];\nextern const u32 BT_EN_SPR[];\n`;
+c += `const u32 BT_EN_FW[${E_FW.tiles.length * 8}] = {${hx32(E_FW.tiles)}};\n`; h += 'extern const u32 BT_EN_FW[];\n';
+c += `const u16 BT_EN_PX[18] = {${range(0, 17).map(i => (i * 6784) % 42240).join(',')}};\nconst u16 BT_EN_PY[18] = {${range(0, 17).map(i => (i * 2368) % 16000).join(',')}};\nconst u8 BT_EN_PC[18] = {${range(0, 17).map(i => i % 3).join(',')}};\n`;
+c += `const s16 BT_EN_PSIN[256] = {${range(0, 255).map(a => Math.floor(Math.round(16384 * Math.sin(a * 2 * Math.PI / 256)) * 10 / 128)).join(',')}};\n`;
+h += 'extern const u16 BT_EN_PX[18];\nextern const u16 BT_EN_PY[18];\nextern const u8 BT_EN_PC[18];\nextern const s16 BT_EN_PSIN[256];\n';
+c += `const s16 BT_FW_J[${E_FW.J.length}] = {${E_FW.J.join(',')}};\n`; h += 'extern const s16 BT_FW_J[];\n';
+c += `const s8 BT_FW_OFS[${E_FW.OFS.length}] = {${E_FW.OFS.join(',')}};\n`; h += 'extern const s8 BT_FW_OFS[];\n';
+c += `const u8 BT_FW_RISEK[16] = {${E_FW.RISE.join(',')}};\nconst u8 BT_FW_MOON[67] = {${E_FW.MOON.join(',')}};\nconst u8 BT_FW_EPAL[5] = {${E_FW.pals.emb.pal.join(',')}};\n`;
+h += 'extern const u8 BT_FW_RISEK[16];\nextern const u8 BT_FW_MOON[67];\nextern const u8 BT_FW_EPAL[5];\n';
+h += `#define BT_EN_FWN ${E_FW.tiles.length}\n#define BT_FW_NJ ${FW_NJ}\n#define BT_FW_N ${FW_N}\n`;
+for (const k of ['rise', 'crumb', 'crumb3', 'balloon', 'flash']) h += `#define BT_FW_${k.toUpperCase()} ${E_FW.pals[k].at}\n#define BT_FW_P${k.toUpperCase()} ${E_FW.pals[k].pal}\n`;
+h += `#define BT_FW_EMB ${E_FW.pals.emb.at}\n`;
+if (E_BASE.tl.length + E_FW.tiles.length > 703) throw new Error('THE END: the night and the fireworks need ' + (E_BASE.tl.length + E_FW.tiles.length) + ' tiles (VRAM 1..703)');
+h += `extern const u32 BT_EN_TILES[];\nextern const u16 BT_EN_MAP[];\nextern const u16 BT_EN_STARS[];\nextern const u16 BT_EN_POUND[];\nextern const u16 BT_EN_KING[];\nextern const u32 BT_EN_SPR[];\n`;
 h += `#define BT_EN_NT ${E_BASE.tl.length}\n#define BT_EN_NSPR ${E_SPR.tiles.length}\n`;
 h += `#define BT_EN_CPAL ${E_SPR.cpal}\n#define BT_EN_PPAL0 ${E_SPR.ppal[0]}\n#define BT_EN_PPAL1 ${E_SPR.ppal[1]}\n#define BT_EN_POOL ${EN_POOL}\n#define BT_EN_SCORE_PC 0x${EN_SCORE_PC.toString(16)}\n`;
 for (const r of EN_REG) h += `#define BT_R_${r.name.toUpperCase()} ${r.x}, ${r.y}, ${r.w}, ${r.h}\n`;

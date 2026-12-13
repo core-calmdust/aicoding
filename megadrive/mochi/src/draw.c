@@ -48,7 +48,7 @@ typedef struct {
   u8 go_col[64];                        /* plane B column -> scenery column (go_depart) */
   u8 cl_txt, co_dig, co_tab[2], co_inc; /* CLEAR's text, CONTINUE's digit, tablets and incense as drawn */
   char led_d[5]; u8 led_c;              /* CLEAR's ledger: the bonus's digits as drawn, and their colour */
-  u8 en_ph, en_st;                      /* THE END: the stars' step and the pounding's state on screen */
+  u8 en_ph, en_st, en_ks;               /* THE END: the stars' step, the pounding's state and the King's on screen */
   struct { u8 x, y, w, h, on; } cov;    /* a planned screen's rectangle (draw_clear ...) */
 } BtVars;
 #define BV (*(BtVars *)(big_ram + 8600))
@@ -1051,38 +1051,82 @@ static void en_cells(const u16 *e) {   /* a state's runs of cells onto plane B: 
   u16 nr = *e++;
   for (; nr; nr--) { u16 c = e[0], y = udiv16(c, 40); u8 n = (u8)e[1], k; u16 *q = map_queue_n(VR_PLANEB + ((y << 6) + c - (u16)mulu16(y, 40)) * 2, n); e += 2; for (k = 0; k < n; k++) q[k] = *e++; }
 }
+/* one firework (the arcade's firework(j, f): j which, f frames since it went up): the rising spark, the flash, the ring of
+   embers (tools/between.js E_FW) that droop, change colour and blink out; behind the moon's halo none is drawn */
+static void en_firework(u16 j, u8 f) {
+  const s16 *P = BT_FW_J + umod32_16(j, BT_FW_NJ) * 4; s16 x = P[0], y = P[1]; u8 i, e, kind, set = (u8)P[3];
+  if (f < 16) { spr_put8((BT_FW_PRISE << 13) | (1 + BT_EN_NT + BT_FW_RISE), x - 3, 134 - (s16)((u16)mulu16(134 - y, BT_FW_RISEK[f]) >> 8)); return; }
+  e = f - 16;
+  if (e < 6) spr_tile(1 + BT_EN_NT + BT_FW_FLASH + e * 4, x - 8, y - 8, 2, 2, BT_FW_PFLASH << 13);
+  kind = e <= 22 ? 0 : e <= 35 ? 1 : e <= 41 ? 2 : 3;
+  { const s8 *o = BT_FW_OFS + (u16)mulu16((u16)P[2] * 64 + e, BT_FW_N * 2); u16 a = ((u16)BT_FW_EPAL[set] << 13) | (1 + BT_EN_NT + BT_FW_EMB + (set * 4 + kind) * BT_FW_N);
+    for (i = 0; i < BT_FW_N; i++, o += 2) {
+      s16 sx = x + o[0], sy = y + o[1], dx = sx + 4 - 160, dy = sy + 4 - 76;
+      if (e >= 40 && ((i + f) & 1)) continue;   /* (the last of it blinking out) */
+      if (!(i & 3)) { u8 v = VDP_HV >> 8; if (v >= 0xD4 && v < 0xE0) return; }   /* (a frame too busy: the rest of this burst waits a frame rather than the whole frame waiting) */
+      if (dx > -67 && dx < 67) { if (dx < 0) dx = -dx; if (dy < 0) dy = -dy; if (dy <= 66 && dx < BT_FW_MOON[dy]) continue; }   /* (behind the moon) */
+      spr_put8(a + i, sx, sy);
+    } }
+}
+/* the cast walks by on the golden clouds (the yokai who paid, the ones between with a balloon), Kurobane flying over them */
+static void en_cast(u16 t) {
+  static const u16 CA[6][2] = { { F_TANUKI0, F_TANUKI1 }, { F_WISP0, F_WISP1 }, { F_DARUMA0, F_DARUMA_SIDE }, { F_KASA0, F_KASA1 }, { F_CROW0, F_CROW1 }, { F_ONI0, F_ONI1 } };
+  s16 base = (s16)umod32_16(t >> 1, 560) - 210, x; u8 i;
+  x = base + 6 * 30 + 10;
+  if (x > -30 && x < 330) spr_frame((t >> 3) & 1 ? F_TG_FLY0 : F_TG_FLY1, x, 30 - 16 + (s16)((ISIN((u8)(mulu16(t, 869) >> 8)) * 3 + 8192) >> 14), 0);
+  for (i = 0; i < 6; i++) {
+    u8 big = i == 5, step = ((t >> 3) + i) & 1; s16 h = big ? 32 : 16, y;
+    x = base + (5 - i) * 30; if (x < -30 || x > 330) continue;
+    y = 146 - 16 - h;
+    if (!big && (i & 1)) spr_tile(1 + BT_EN_NT + BT_FW_BALLOON, x + 3, y - 15, 1, 2, BT_FW_PBALLOON << 13);
+    spr_frame(CA[i][step], x, y - (step && !big ? 1 : 0), 0);
+  }
+}
 void draw_theend(u8 first) {
   u16 t = S.t; u8 i;
+  BPM(2); BPM(6);
   if (first) {   /* (the display is off) */
     u16 y; const u16 *m = BT_EN_MAP;
     vdp_dma_now(32, BT_EN_TILES, BT_EN_NT * 16);
     for (y = 0; y < 28; y++) { u8 x; vdp_vram_addr(VR_PLANEB + y * PLANE_W * 2); for (x = 0; x < 40; x++) VDP_DATA = *m++; }
     spr_reserve(BT_EN_NSPR); vdp_dma_now(VT_SPR * 32, BT_EN_SPR, BT_EN_NSPR * 16);
+    vdp_dma_now((1 + BT_EN_NT) * 32, BT_EN_FW, BT_EN_FWN * 16);   /* the fireworks', the crumbs' and the balloons' tiles after the night's */
     pl_p = BT_THEEND_PL; ov_open(&ov3, RC(BT_R_ESCORE), VT_TEXT + BT_EN_POOL, ov3_ram, 1); bt_p3 = BT_ESCORE_EV;
-    BV.en_ph = BV.en_st = 0;   /* (the map as loaded: step 0, the mallet up) */
+    BV.en_ph = BV.en_st = BV.en_ks = 0;   /* (the map as loaded: step 0, the mallet up, the King's first look) */
   }
   { u8 ph = (u8)umod32_16(t >> 4, 7), st = !((t >> 4) & 1) ? 0 : (t & 15) < 5 ? 1 : 2;
     if (ph != BV.en_ph) { BV.en_ph = ph; en_cells(BT_EN_STARS + BT_EN_STARS_IX[ph]); }
-    if (st != BV.en_st) { BV.en_st = st; en_cells(BT_EN_POUND + BT_EN_POUND_IX[st]); } }
-  pl_run(&pl_p, (s16)t);
+    if (st != BV.en_st) { BV.en_st = st; en_cells(BT_EN_POUND + BT_EN_POUND_IX[st]); }
+    { u8 ks = (t >> 3) & 3; if (ks != BV.en_ks) { BV.en_ks = ks; en_cells(BT_EN_KING + BT_EN_KING_IX[ks]); } } }
+  BPM(3); pl_run(&pl_p, (s16)t); BPM(4);
   /* SCORE n: on its paper (from 41) three letters a frame while hidden, its tiles sent ahead, shown at 61 */
   bt_play(&ov3, &bt_p3, t);
   if (t >= 42 && t < 47) { char u[16] = "SCORE "; s16 n = 6; game_num(S.score, u + 6, 1); while (u[n]) n++;
     { u8 k = (u8)(t - 42) * 3, j; char b[4]; for (j = 0; j < 3 && u[k + j]; j++) b[j] = u[k + j]; b[j] = 0;
       if (j) cv_text(&ov3, b, 160 - (n * 8 - 1) / 2 + 8 * k, 185, BT_EN_SCORE_PC, 0, 1, 0); } }
   if (t > 60) cv_flush(&ov3); else cv_upload(&ov3, 16);
-  /* the petals (behind the scroll), Pyon, the golden clouds */
-  for (i = 0; i < 18; i++) {
-    u8 a = (u8)(((u16)mulu16(t, 521) >> 8) + (u16)mulu16(i, 41));   /* sin(t / 20 + i), 256 a turn */
-    s32 X = (s32)mulu16(i, 53 * 128) + (s32)mulu16(t, 51) + (muls16(ISIN(a), 10) >> 7) + 42240;
-    u32 Y = mulu16(i, 37 * 64) + mulu16(t, i % 3 == 0 ? 32 : i % 3 == 1 ? 45 : 58);
-    spr_put8(((i & 1 ? BT_EN_PPAL1 : BT_EN_PPAL0) << 13) | (VT_SPR + 21 + (i & 1)), (s16)(umod32_16((u32)X, 42240) >> 7) - 5, (s16)(umod32_16(Y, 16000) >> 6) - 5 - 16);
-  }
-  spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, BT_EN_PYX, BT_EN_PYY, 0);
+  /* the sprites, front first: the petals (behind the scroll), Kurobane and the cast, the golden clouds, the King's crumb, Pyon, the fireworks */
+  { /* x = (53 i + 0.4 t + 10 sin(t / 20 + i)) mod 330, y = (37 i + (0.5, 0.7, 0.9) t) mod 250, in 128ths and 64ths: the
+       parts that grow with t taken mod once a frame, each petal's start from a table (a divide a petal cost ~3 lines) */
+    u16 xt = (u16)umod32_16(mulu16(t, 51), 42240), yt[3]; u8 a0 = (u8)((u16)mulu16(t, 521) >> 8);
+    yt[0] = (u16)umod32_16(mulu16(t, 32), 16000); yt[1] = (u16)umod32_16(mulu16(t, 45), 16000); yt[2] = (u16)umod32_16(mulu16(t, 58), 16000);
+    for (i = 0; i < 18; i++) {
+      u32 v = (u32)xt + BT_EN_PX[i]; s32 w; u16 Y = yt[BT_EN_PC[i]] + BT_EN_PY[i];
+      if (v >= 42240) v -= 42240;
+      w = (s32)v + BT_EN_PSIN[(u8)(a0 + i * 41)]; if (w < 0) w += 42240; else if (w >= 42240) w -= 42240;
+      if (Y >= 16000) Y -= 16000;
+      spr_put8(((i & 1 ? BT_EN_PPAL1 : BT_EN_PPAL0) << 13) | (VT_SPR + 21 + (i & 1)), (s16)((u16)w >> 7) - 5, (s16)(Y >> 6) - 5 - 16);
+    } }
+  { static const u16 PRE[14] = { F_TG_FLY0, F_TG_FLY1, F_TANUKI0, F_TANUKI1, F_WISP0, F_WISP1, F_DARUMA0, F_DARUMA_SIDE, F_KASA0, F_KASA1, F_CROW0, F_CROW1, F_ONI0, F_ONI1 };
+    if (t >= 1 && t <= 14) spr_preload(PRE[t - 1]); }   /* (the cast's frames into the cache ahead, a frame each: a hunt for room in a busy frame cost ~60 lines) */
+  en_cast(t); BPM(5);
   for (i = 0; i < 4; i++) {
     s16 x = (s16)(umod32_16(mulu16(i, 97 * 4) + t, 1600) >> 2) - 40 - 7, y = 130 + (i & 1) * 12 - 16 - 12;
     spr_tile(VT_SPR, x, y, 4, 3, BT_EN_CPAL << 13); spr_tile(VT_SPR + 12, x + 32, y, 3, 3, BT_EN_CPAL << 13);
   }
+  { u8 f = (u8)umod32_16(t, 96); if (f < 40) spr_put8((BT_FW_PCRUMB << 13) | (1 + BT_EN_NT + (f > 20 ? BT_FW_CRUMB3 : BT_FW_CRUMB)), 222, 78 - 16 - 4 - (s16)((f * 2 + 2) / 5)); }   /* a crumb of mochi off the King's chewing */
+  spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, BT_EN_PYX, BT_EN_PYY, 0); BPM(6);
+  if (t > 24) { u16 tt = t - 24, j1 = udiv16(tt, 22), j; for (j = j1 >= 3 ? j1 - 3 : 0; j <= j1; j++) { u16 f = tt - (u16)mulu16(j, 22); if (f < 80) en_firework(j, (u8)f); } }
 }
 static void draw_overlays(void) {
   u8 want = OV_NONE;
