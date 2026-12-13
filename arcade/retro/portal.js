@@ -68,13 +68,25 @@ function boxHTML(g, k, cls = '') {
     <div class="td-top"><span class="bitn">${S.bits}<small>-BIT</small></span><i class="st"></i><span class="sr">${CUBE}${WORD}<i>CONSOLE SERIES</i></span></div>
     <img class="lg" src="${logo}" alt="${t}" draggable="false" decoding="async">
     <div class="td-bot"><span class="pl">${g.players}P</span><span class="cd">${esc(g.code)}</span><span class="rc">ROM CARTRIDGE</span><span class="pf">${plat}</span></div><i class="tx"></i><i class="hg"></i><i class="gl"></i>`;
-  const shot = (g.shots && g.shots[0]) || g.box.key;
-  const back = `<div class="bk-in"><div class="bk-h"><span class="bitn">${S.bits}<small>-BIT</small></span><b>${t}</b></div>
-    <div class="bk-shot"><img src="${shot}" alt="" draggable="false" loading="lazy"></div>
-    <p class="bk-d">${esc(T('d_' + g.series))}</p>
-    <div class="bk-f"><span>${g.players}P</span><span>${g.mbit} Mbit</span><span>${esc(T('g_' + g.genre))}</span></div>
-    <div class="bk-bar"><i></i><span>${esc(g.code)}<br>© 2026 CALMDUST · BITBOX</span></div></div>`;
-  const spine = `<span class="sp-c">${CUBE}</span><span class="sp-l"><img src="${logo}" alt="" draggable="false" decoding="async"></span><span class="sp-b">${S.bits}</span>`;
+  // the back, as the period's 16- and 24-bit packages printed it (こあ 2026-12-13「メガドラやネオジオの裏箱も凝って欲しい」):
+  // the series band, the logo and the pitch with the cast cut out beside them, a big screen shot with two more stacked
+  // beside it, the numbered selling points, and the spec badges, barcode and small print at the foot
+  const sh = (g.shots && g.shots.length ? g.shots : [g.box.key]), pick = (i) => sh[Math.min(i, sh.length - 1)];
+  const pts = [1, 2, 3, 4].map((i) => { const k = 'p' + i + '_' + g.series, c = T(k); return c && c !== k ? `<li><b>${i}</b><span>${esc(c)}</span></li>` : ''; }).join('');
+  const im = (src, c) => `<span class="${c}"><img src="${src}" alt="" draggable="false" loading="lazy"></span>`;
+  const back = `<div class="bk-in"><div class="bk-top">${CUBE}${WORD}<i>CONSOLE SERIES</i><span class="bk-tab">${plat}</span></div>
+    <div class="bk-hd"><img class="bk-lg" src="${logo}" alt="" draggable="false" loading="lazy"><p class="bk-d" style="--fs:${pitchSize(T('d_' + g.series), 150)}">${esc(T('d_' + g.series))}</p></div>
+    ${g.box.cast ? `<img class="bk-cast" src="${g.box.cast}" alt="" draggable="false" loading="lazy">` : ''}
+    <div class="bk-sh">${im(pick(3), 'bk-big')}${im(pick(1), 'bk-sm a')}${im(pick(4), 'bk-sm b')}</div>
+    <ol class="bk-pts">${pts}</ol>
+    <div class="bk-ft"><div class="bk-ic"><span><b>${g.players}</b><i>PLAYER</i></span><span><b>${g.mbit}</b><i>MEGA</i></span><span class="g">${esc(T('g_' + g.genre))}</span></div>
+      <div class="bk-bar"><i></i><span>${esc(g.code)}</span></div></div>
+    <span class="bk-co">${CUBE}BITBOX · © 2026 CALMDUST</span></div>`;
+  // the spine (こあ 2026-12-13「16.24の帯のところはもっと工夫したデザインに」「ネオジオは側面のビットボックスアイコンのサイズがデカすぎる」):
+  // a printed cap with a small cube and the series word, fine rules, the logo running down, the product number, and the
+  // bit count as a badge (chrome on the 16-bit, gold on black on the 24-bit)
+  const spine = `<span class="sp-c">${CUBE}<i>BITBOX</i></span><i class="sp-r"></i><span class="sp-l"><img src="${logo}" alt="" draggable="false" decoding="async"></span>
+    <span class="sp-cd">${esc(g.code)}</span><span class="sp-b"><b>${S.bits}</b><small>BIT</small></span>`;
   return `<div class="bx s-${g.sys} ${cls}" style="--w:${w.toFixed(1)}px;--h:${h.toFixed(1)}px;--d:${d.toFixed(1)}px;--u:${u.toFixed(2)}px;--sc:${S.color}">
     <div class="fc fr">${front}</div><div class="fc bk">${back}</div><div class="fc lf">${spine}</div>
     <div class="fc rt"><span>${esc(g.code)}</span></div><div class="fc tp"></div><div class="fc bt"></div></div>`;
@@ -106,7 +118,7 @@ function caseFront(g, S, t, logo) {
 // the pitch on the 8-bit back shares its column with the cast: a long one (German, Russian…) is set smaller so the
 // header never runs into the screen shots. Width is weighed with wide (CJK) letters counting double.
 const wlen = (t) => { let n = 0; for (const c of t) n += c.charCodeAt(0) > 0x2e80 ? 2 : 1; return n; };
-function pitchSize(t) { return Math.max(1.35, 1.95 * Math.min(1, Math.sqrt(190 / wlen(t)))).toFixed(2); }
+function pitchSize(t, ref = 190) { return Math.max(0.7, Math.min(1, Math.sqrt(ref / wlen(t)))).toFixed(3); }
 // the notice box grows upwards from its foot, so a long translation is set smaller to keep clear of the captions
 function noticeSize(t) { return Math.max(1.3, 1.62 * Math.min(1, Math.sqrt(190 / wlen(t)))).toFixed(2); }
 function cardBoxHTML(g, S, w, h, d, u, cls) {
@@ -120,7 +132,7 @@ function cardBoxHTML(g, S, w, h, d, u, cls) {
   const shots = (g.shots && g.shots.length ? g.shots : [g.box.wide]).slice(0, 4);
   const pts = shots.map((src, i) => { const c = T('p' + (i + 1) + '_' + g.series); return `<figure class="cb-pt"><div class="cb-sh"><img src="${src}" alt="" draggable="false" loading="lazy"><b>${i + 1}</b></div>${c && c !== 'p' + (i + 1) + '_' + g.series ? `<figcaption>${esc(c)}</figcaption>` : ''}</figure>`; }).join('');
   const back = `<div class="cb-bk"><div class="cb-hd"><img class="cb-bl" src="${logo}" alt="" draggable="false" loading="lazy">
-    <p class="cb-d" style="--fs:${pitchSize(T('d_' + g.series))}">${esc(T('d_' + g.series))}</p>
+    <p class="cb-d" style="--fs:${(1.95 * pitchSize(T('d_' + g.series))).toFixed(2)}">${esc(T('d_' + g.series))}</p>
     <div class="cb-nt"><span>${g.players}P</span><span>${g.mbit} Mbit</span><span>${esc(T('g_' + g.genre))}</span></div></div>
     ${g.box.cast ? `<img class="cb-cast" src="${g.box.cast}" alt="" draggable="false" loading="lazy">` : ''}
     <div class="cb-pts">${pts}</div>

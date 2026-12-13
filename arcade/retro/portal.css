@@ -246,28 +246,84 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .s-neogeo .rt{background:linear-gradient(90deg,#141318,#08080a 46%,#26252c 50%,#08080a 54%,#141318)}
 .s-neogeo .tp,.s-neogeo .bt{background:linear-gradient(180deg,#18171c,#08080a 46%,#26252c 50%,#08080a 54%,#18171c)}
 
-/* spine: the console colour at the top, the cube, the logo running down, the bit count at the foot */
-.bx .lf>span{position:absolute;left:0;right:0;display:grid;place-items:center}
-.bx .sp-c{top:0;height:calc(var(--d) * 1.15);background:var(--sc)}
-.bx .sp-c .cube{width:62%;height:auto;filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
-.bx .sp-l{top:50%;height:0}
+/* spine (こあ 2026-12-13「16.24の帯のところはもっと工夫したデザインに」): a printed cap (a small cube over the series word),
+   fine rules under it, the logo running down, the product number, and the bit count as a badge at the foot */
+.bx .lf>span,.bx .lf>i{position:absolute;left:0;right:0;display:grid;place-items:center}
+.bx .sp-c{top:0;height:calc(var(--d) * 1.25);align-content:center;gap:calc(var(--d) * .06);background:var(--sc)}
+.bx .sp-c .cube{width:40%;height:auto;filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
+.bx .sp-c i{font:900 normal calc(var(--d) * .13)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.06em;color:#fff}
+.bx .sp-r{top:calc(var(--d) * 1.25);height:calc(var(--d) * .3)}
+.bx .sp-l{top:47%;height:0}
 /* the title logo turned sideways, as large as the spine allows: its long side along the spine, its height across it */
-.bx .sp-l img{position:absolute;left:50%;top:50%;width:calc(var(--h) * .6);height:calc(var(--d) * .86);object-fit:contain;transform:translate(-50%,-50%) rotate(90deg);display:block}
-.bx .sp-b{bottom:0;height:calc(var(--d) * .95);font-style:italic;font-size:calc(var(--d) * .48);color:var(--sc);border-top:1px solid rgba(255,255,255,.12)}
+.bx .sp-l img{position:absolute;left:50%;top:50%;width:calc(var(--h) * .5);height:calc(var(--d) * .84);object-fit:contain;transform:translate(-50%,-50%) rotate(90deg);display:block}
+.bx .sp-cd{bottom:calc(var(--d) * 1.28);height:calc(var(--d) * .2);font:700 calc(var(--d) * .12)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.06em;color:rgba(255,255,255,.55);white-space:nowrap}
+.bx .sp-b{bottom:0;height:calc(var(--d) * 1.15);align-content:center;justify-items:center;gap:0;line-height:.9}
+.bx .sp-b b{font:italic 900 calc(var(--d) * .5)/.9 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:-.04em}
+.bx .sp-b small{font:900 calc(var(--d) * .15)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.2em;margin-top:calc(var(--d) * .04)}
+/* 16-bit: a chrome-blue cap with a slanted sheen, three speed lines under it, a chrome number on a blue chevron */
+.s-md .sp-c{background:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.35) 42%,rgba(255,255,255,0) 54%),linear-gradient(180deg,#bfe2ff,#3b8cff 55%,#173c8a)}
+.s-md .sp-r{background:linear-gradient(180deg,transparent 12%,#9fd0ff 12% 22%,transparent 22% 42%,#3b8cff 42% 56%,transparent 56% 74%,#1f5bd0 74% 92%,transparent 92%)}
+.s-md .sp-b{background:linear-gradient(160deg,#1f5bd0,#0b2a72);clip-path:polygon(0 18%,50% 0,100% 18%,100% 100%,0 100%);border-top:0}
+.s-md .sp-b b{background:linear-gradient(180deg,#fff 0,#d6e6ff 46%,#4a8cff 52%,#e4f1ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+.s-md .sp-b small{color:#bfe2ff}
+/* 24-bit: black lacquer with a gold double rule round a small cube (it was too big), gold rules, a gold number on black */
+.s-neogeo .sp-c{background:linear-gradient(180deg,#151318,#050406);box-shadow:inset 0 0 0 calc(var(--d) * .05) #050406,inset 0 0 0 calc(var(--d) * .07) #e8b84a,inset 0 0 0 calc(var(--d) * .1) #050406,inset 0 0 0 calc(var(--d) * .115) #8a5e14}
+.s-neogeo .sp-c .cube{width:30%}
+.s-neogeo .sp-c i{color:#f2d68a;font-size:calc(var(--d) * .11)}
+.s-neogeo .sp-r{background:linear-gradient(180deg,transparent 25%,#e8b84a 25% 35%,transparent 35% 60%,#8a5e14 60% 68%,transparent 68%)}
+.s-neogeo .sp-b{background:linear-gradient(180deg,#151318,#050406);box-shadow:inset 0 0 0 calc(var(--d) * .05) #050406,inset 0 0 0 calc(var(--d) * .07) #e8b84a,inset 0 0 0 calc(var(--d) * .1) #050406}
+.s-neogeo .sp-b b{background:linear-gradient(180deg,#fff2c4,#e8b84a 50%,#8a5e14 54%,#f2d68a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.s-neogeo .sp-b small{color:#e8b84a}
+.s-neogeo .sp-cd{color:rgba(242,214,138,.6)}
 
-/* back */
-.bk-in{position:absolute;inset:0;display:flex;flex-direction:column;gap:calc(var(--u) * 3);padding:calc(var(--u) * 5);background:linear-gradient(180deg,#14112a,#0a0816)}
-.bk-h{display:flex;align-items:center;gap:calc(var(--u) * 2.5);padding-bottom:calc(var(--u) * 2.5);border-bottom:calc(var(--u) * .5) solid var(--sc)}
-.bk-h .bitn{font-size:calc(var(--u) * 6);color:var(--sc)}
-.bk-h b{font-family:'DotGothic16',system-ui,sans-serif;font-weight:400;font-size:calc(var(--u) * 4.6);line-height:1.15}
-.bk-shot{border-radius:calc(var(--u) * 1);overflow:hidden;box-shadow:0 0 0 calc(var(--u) * .6) rgba(255,255,255,.18),0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0,0,0,.5)}
-.bk-shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;image-rendering:pixelated}
-.bk-d{margin:0;font-family:system-ui,sans-serif;font-weight:500;font-size:calc(var(--u) * 3.3);line-height:1.55;color:#ddd6ff}
-.bk-f{display:flex;gap:calc(var(--u) * 1.5);flex-wrap:wrap}
-.bk-f span{padding:calc(var(--u) * .9) calc(var(--u) * 2);border-radius:calc(var(--u) * .8);border:calc(var(--u) * .35) solid rgba(255,255,255,.3);font-size:calc(var(--u) * 2.5);letter-spacing:.08em;font-family:'Helvetica Neue',Arial,sans-serif;font-weight:700}
-.bk-bar{margin-top:auto;display:flex;align-items:flex-end;gap:calc(var(--u) * 3)}
-.bk-bar i{width:calc(var(--u) * 26);height:calc(var(--u) * 10);background:#fff repeating-linear-gradient(90deg,#000 0 1px,#fff 1px 3px,#000 3px 5px,#fff 5px 6px,#000 6px 7px,#fff 7px 10px);border:calc(var(--u) * 1) solid #fff}
-.bk-bar span{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:700;font-size:calc(var(--u) * 2.2);line-height:1.5;letter-spacing:.1em;color:#8f86c8}
+/* back (16- and 24-bit): the series band, the logo and pitch beside the cast, the shots, the points, the foot */
+.bk-in{position:absolute;inset:0;overflow:hidden;font-family:system-ui,sans-serif;color:#efeaff;background:linear-gradient(180deg,#14112a,#0a0816)}
+.bk-in>*{position:absolute}
+.bk-top{left:0;right:0;top:0;height:5.2%;display:flex;align-items:center;gap:calc(var(--u) * 1.2);padding:0 calc(var(--u) * 4);box-sizing:border-box;color:#fff;font-size:calc(var(--u) * 2.4)}
+.bk-top .cube{width:calc(var(--u) * 3.2);height:auto}.bk-top .bw{height:calc(var(--u) * 2.5)}
+.bk-top>i{font:800 normal calc(var(--u) * 1.7)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.2em;opacity:.85}
+.bk-tab{margin-left:auto;font:900 calc(var(--u) * 2)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.1em}
+.bk-hd{left:5%;top:7.5%;width:52%;display:flex;flex-direction:column;gap:calc(var(--u) * 1.6)}
+.bk-lg{width:88%;height:auto;filter:drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * .8) rgba(0,0,0,.6))}
+.bk-d{margin:0;font-weight:600;font-size:calc(var(--u) * 2.55 * var(--fs,1));line-height:1.5;color:#ddd6ff}
+.bk-cast{right:-1%;top:6.5%;width:44%;height:auto;filter:drop-shadow(0 calc(var(--u) * 1) calc(var(--u) * 1.5) rgba(0,0,0,.5))}
+.bk-sh{left:5%;right:5%;top:38%;height:28%}
+.bk-sh>span{position:absolute;overflow:hidden;background:#000;box-shadow:0 calc(var(--u) * 1) calc(var(--u) * 2) rgba(0,0,0,.6)}
+.bk-sh img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.bk-big{left:0;top:0;height:100%;max-width:64%;aspect-ratio:10/7}
+.bk-sm{right:0;height:46%;max-width:34%;aspect-ratio:10/7}.bk-sm.a{top:2%;transform:rotate(3deg)}.bk-sm.b{bottom:2%;transform:rotate(-2.5deg)}
+.bk-pts{left:5%;right:5%;top:68%;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u) * 1.6) calc(var(--u) * 3)}
+.bk-pts li{display:flex;align-items:flex-start;gap:calc(var(--u) * 1.4);font-weight:700;font-size:calc(var(--u) * 2.3);line-height:1.35}
+.bk-pts b{flex:none;width:calc(var(--u) * 4);height:calc(var(--u) * 4);border-radius:50%;display:grid;place-items:center;font:900 calc(var(--u) * 2.4)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;color:#fff}
+.bk-ft{left:5%;right:5%;bottom:7%;display:flex;align-items:flex-end;justify-content:space-between;gap:calc(var(--u) * 3)}
+.bk-ic{display:flex;gap:calc(var(--u) * 1.6);align-items:flex-end}
+.bk-ic span{display:flex;flex-direction:column;align-items:center;justify-content:center;width:calc(var(--u) * 9);height:calc(var(--u) * 9);border-radius:calc(var(--u) * 1.2);line-height:.9}
+.bk-ic b{font:900 calc(var(--u) * 3.6)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:-.04em}
+.bk-ic i{font:800 normal calc(var(--u) * 1.3)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.1em;margin-top:calc(var(--u) * .5)}
+.bk-ic span.g{width:auto;padding:0 calc(var(--u) * 2);font-weight:800;font-size:calc(var(--u) * 2.2)}
+.bk-bar{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * .5);padding:calc(var(--u) * 1) calc(var(--u) * 1.5);background:#fff;border-radius:calc(var(--u) * .5)}
+.bk-bar i{width:calc(var(--u) * 22);height:calc(var(--u) * 7.5);background:#fff repeating-linear-gradient(90deg,#000 0 1px,#fff 1px 3px,#000 3px 5px,#fff 5px 6px,#000 6px 7px,#fff 7px 10px)}
+.bk-bar span{font:700 calc(var(--u) * 1.7)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.16em;color:#222}
+.bk-co{left:5%;bottom:2.4%;display:flex;align-items:center;gap:calc(var(--u) * .8);font:800 calc(var(--u) * 1.7)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.1em;color:rgba(255,255,255,.6)}
+.bk-co .cube{width:calc(var(--u) * 2.4);height:auto}
+/* 16-bit skin: deep navy with a fine blue grid, a chrome-blue band, the shots in silver frames, blue number discs */
+.s-md .bk-in{background:linear-gradient(0deg,rgba(59,140,255,.06) 1px,transparent 1px) 0 0/calc(var(--u) * 4) calc(var(--u) * 4),linear-gradient(90deg,rgba(59,140,255,.06) 1px,transparent 1px) 0 0/calc(var(--u) * 4) calc(var(--u) * 4),radial-gradient(120% 60% at 70% 20%,#1d2a6e,transparent 70%),linear-gradient(180deg,#0d1450,#050a26)}
+.s-md .bk-top{background:linear-gradient(180deg,#2b2b33,#0b0b10);border-bottom:calc(var(--u) * .5) solid var(--sc)}
+.s-md .bk-sh>span{box-shadow:0 0 0 calc(var(--u) * .6) #d9e4f2,0 0 0 calc(var(--u) * .9) #3a4660,0 calc(var(--u) * 1.2) calc(var(--u) * 2) rgba(0,0,0,.6)}
+.s-md .bk-pts b{background:linear-gradient(160deg,#6fb4ff,#1f5bd0);box-shadow:0 0 0 calc(var(--u) * .35) #d6e6ff}
+.s-md .bk-ic span{background:linear-gradient(160deg,#3b8cff,#173c8a);box-shadow:inset 0 0 0 calc(var(--u) * .35) rgba(255,255,255,.6)}
+/* 24-bit skin: black lacquer, gold rules, a red sun behind the cast, the shots in gold frames, gold number discs */
+.s-neogeo .bk{background:linear-gradient(225deg,#1d1c22,#060608 45%,#121116);border-radius:calc(var(--u) * 1.4)}
+.s-neogeo .bk-in{inset:calc(var(--u) * 2.2) calc(var(--u) * 4.6) calc(var(--u) * 2.2) calc(var(--u) * 2.2);border-radius:calc(var(--u) * .4);
+  background:radial-gradient(50% 32% at 78% 20%,rgba(224,57,63,.45),transparent 70%),repeating-linear-gradient(135deg,rgba(232,184,74,.035) 0 calc(var(--u) * .4),transparent calc(var(--u) * .4) calc(var(--u) * 1.6)),linear-gradient(180deg,#120709,#040203)}
+.s-neogeo .bk-top{background:linear-gradient(180deg,#1a0a0e,#070304);border-bottom:calc(var(--u) * .3) solid #e8b84a;box-shadow:0 calc(var(--u) * .6) 0 calc(var(--u) * -.3) #8a5e14}
+.s-neogeo .bk-tab{color:#f2d68a}
+.s-neogeo .bk-sh>span{box-shadow:0 0 0 calc(var(--u) * .5) #e8b84a,0 0 0 calc(var(--u) * .8) #3a2408,0 calc(var(--u) * 1.2) calc(var(--u) * 2) rgba(0,0,0,.7)}
+.s-neogeo .bk-pts b{background:radial-gradient(circle at 40% 35%,#fff2c4,#e8b84a 55%,#8a5e14);color:#1a1206}
+.s-neogeo .bk-ic span{background:linear-gradient(160deg,#2a2730,#050406);box-shadow:inset 0 0 0 calc(var(--u) * .3) #e8b84a;color:#f2d68a}
+.s-neogeo .bk-d{color:#f0e2c4;font-size:calc(var(--u) * 2.3 * var(--fs,1))}
+.s-neogeo .bk-lg{width:80%}
+.s-neogeo .bk-sh{top:39%;height:27%}
 
 /* cartridge text (inside the SVG) */
 .cart .emb{font:900 9px 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:2px}
@@ -347,7 +403,7 @@ html[dir=rtl] .rd-info{padding:46px 20px 34px 40px}
 @media (max-width:860px){.rd-hint{display:none}.rd-acts .rbtn{flex:1 1 auto}}
 /* the plastic case's back: the sleeve sits inside the moulding too */
 .s-md .bk{background:linear-gradient(225deg,#202027,#09090c 40%,#141419);border-radius:calc(var(--u) * 1.6)}
-.s-md .bk-in{inset:calc(var(--u) * 3) calc(var(--u) * 6.4) calc(var(--u) * 3) calc(var(--u) * 3);box-shadow:0 0 0 calc(var(--u) * .35) rgba(255,255,255,.12)}
+.s-md .bk-in{inset:calc(var(--u) * 3) calc(var(--u) * 6.4) calc(var(--u) * 3) calc(var(--u) * 3);box-shadow:0 0 0 calc(var(--u) * .35) rgba(255,255,255,.12),inset 0 0 0 9999px rgba(0,0,0,0)}
 /* the box and the cart sit as one group centred between the hint and the 表/裏 switch (こあ 2026-12-13「画像がちょっと下寄り
    なので中央寄せに」): the grid alone centred the box and left the cart hanging over the switch */
 @media (min-width:861px){
