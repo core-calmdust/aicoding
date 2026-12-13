@@ -605,7 +605,7 @@ const G = {
         }
         continue;
       }
-      d.vy -= d.k === 'ac' ? 0.17 : d.k === 'pot' ? 0.1 : 0.14; if (d.k === 'pot') d.vy = Math.max(d.vy, -3.6); d.y += d.vy;   // a pot drops a little slower, so it can be dodged d.r += d.k === 'rail' ? 0.06 : 0.2;
+      d.vy -= d.k === 'ac' ? 0.17 : d.k === 'pot' ? 0.1 : 0.14; if (d.k === 'pot') d.vy = Math.max(d.vy, -3.6); d.y += d.vy; d.r += d.k === 'rail' ? 0.06 : 0.2;   // a pot drops a little slower, so it can be dodged
       const box = { x0: d.x - d.hw, x1: d.x + d.hw, y0: d.y - 5, y1: d.y + 5 };
       const hit = d.y < d.y0 - 14 && this.hitObs(box);
       if (hit && hit !== (L && L.o)) { this.burst(d.x, d.y, 0); Chip.sfx('bump'); S.deb.splice(i, 1); continue; }
@@ -805,8 +805,9 @@ const G = {
     const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
     const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' };
     if (this.ja()) return { ja: 1, l: JA.tut[S.tut.i].map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) };
-    const s = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F).toUpperCase();
-    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const raw = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F), s = raw.toUpperCase();
+    // letters the arcade font lacks (hangul, hanzi, devanagari, arabic): the hall's dot letters (js/tutfont.js, { u: 1, l })
+    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(raw, 216);
     const out = []; let cur = '';
     for (const w of s.split(' ')) { if ((cur + ' ' + w).trim().length > 27) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
     if (cur) out.push(cur); return out;

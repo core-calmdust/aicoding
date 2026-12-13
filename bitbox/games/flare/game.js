@@ -649,23 +649,24 @@ const G = {
     this.loadStage(true); Chip.hold(this.def().music, () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
-  tutLines() {   // the line set in the arcade font, when every letter is in it (else the hall shows it under the screen)
+  tutLines() {   // the line set in the arcade font, when every letter is in it (else in the hall's dot letters, { u: 1 })
     const S = this.S; if (!S || !S.tut) return null;
     const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
     const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[‘’]/g, "'").toUpperCase();
-    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    // letters the arcade font lacks (kana, kanji, hangul, devanagari, arabic) or too long: the hall's dot letters (js/tutfont.js)
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(sub(t), 216);
     const l = []; let cur = '';
     for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 27 && cur) { l.push(cur); cur = w; } else cur = n; }
     if (cur) l.push(cur);
-    return l.length > 4 ? null : { l };
+    return l.length > 4 ? BB.TF.lines(sub(t), 216) : { l };
   },
   drawTutCap() {
     const S = this.S, TL = this.tutLines(); if (!TL || S.mode === 'tutdone') return;
-    const g = D.g, h = TL.l.length * 10 + 8, w = Math.min(232, Math.max(...TL.l.map(s => D.tw(s))) + 16), x = 120 - (w >> 1), y = FY + 4;
+    const g = D.g, lh = TL.u ? 18 : 10, h = TL.l.length * lh + (TL.u ? 6 : 8), w = Math.min(236, Math.max(...TL.l.map(s => TL.u ? BB.TF.w(s) : D.tw(s))) + 16), x = 120 - (w >> 1), y = FY + 4;
     g.globalAlpha = 0.85; D.rect(x, y, w, h, '0'); g.globalAlpha = 1;
     D.frame(x, y, w, h, S.tut.ok ? 'C' : 'n');
-    TL.l.forEach((s, i) => D.text(s, 120, y + 5 + i * 10, S.tut.ok ? 'C' : '7', { a: 'c' }));
+    TL.l.forEach((s, i) => TL.u ? BB.TF.text(s, 120, y + 3 + i * lh, S.tut.ok ? 'C' : '7', { a: 'c' }) : D.text(s, 120, y + 5 + i * 10, S.tut.ok ? 'C' : '7', { a: 'c' }));
   },
   stepTut() {
     const S = this.S, Tt = S.tut, goal = this.def().goal;

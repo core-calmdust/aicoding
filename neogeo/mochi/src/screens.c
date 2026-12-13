@@ -49,7 +49,7 @@ void scr_attract_draw(void) {
     if ((t >> 5) % 2 == 0) spr_frame(F_M_PUSH, 0, 0, 0);
     s = "NORMAL "; while (*s) b[n++] = *s++; game_num(sav_scores(GM_NORMAL)[0].s, b + n, 6); while (b[n]) n++; s = "  ARCADE "; while (*s) b[n++] = *s++; game_num(sav_scores(GM_ARCADE)[0].s, b + n, 6);
     spr_text(b, 160, 196 + FDY, TP_x_, 1, 1, 1);
-    /* Tsukimi throws her arms up each time Kurobane blinks (the same beat, (t >> 4) & 1; こあ2 2026-12-13) */
+    /* Tsukimi's hands go up and down with Kurobane's blink (the same beat, (t >> 4) & 1; こあ2 2026-12-13) */
     spr_frame((t >> 4) & 1 ? F_PY_CHEER1_X2 : F_PY_CHEER_X2, 92, 112 + FDY, 0);
     spr_frame(F_TG_IDLE0_X2 + ((t >> 4) & 1), 196, 96 + FDY, SF_H);
     for (i = 0; i < 5; i++) spr_frame(F_DANGO_P, 128 + i * 14, 140 + ((i + (t >> 3)) % 2) + FDY, 0);

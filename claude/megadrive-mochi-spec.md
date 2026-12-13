@@ -123,7 +123,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - RAM：あいだの画面の状態は BSS でなく big_ram+8600 の `BtVars`（play_screen が 0 にする）。画面の関数は noinline（インライン化で draw_overlays のフレームが 280 バイトになりスタックが BSS に届いた）。
 - 確認（2026-12-12）：CLEAR（ボーナス3000）・CONTINUE・GAME OVER・THE END とも遅れなし（開く1フレームと、CLEAR の曲の開始 snd_play の1フレームは main と同じ）。プレイ中は main と同じ（状態ハッシュ・飾りを止めた VBTEST の sprite hash が一致）。計測ビルド `BTPROF=1`（各フレームの区間ごとのラインを big_ram に記録、src の `#ifdef BTPROF`）。
 - 確認（2026-12-13 物語版）：面の開始（英語・日本語、1〜5面、2周目以降）・CLEAR（1・3・5面）・CONTINUE（NO・YES）・GAME OVER・THE END とも遅れなし。残るのは面の読み込み（カードの始まりの静かな約25フレーム、以前から）、THE END を開く1フレーム、CONTINUE の YES から READY! へ戻る1フレーム（スプライトのキャッシュを空にした直後に全部を読み直す、以前は2フレーム）。プレイ中（3面 2400 フレーム）は main 185 回 → 176 回。GIF：/mnt/project-files/megadrive-between/story/。検査ドライバ（コミットなし）は mdcore を Node で回し S.mode・S.t を書き換える（intro は mode 9 になった所から、stage・round・ja を指定）。
-- タイトル画面のツキミ（こあ2 2026-12-13）：クロバネのまばたき（(t >> 4) & 1）と同じ拍で F_PY_CHEER1_X2（バンザイ、40×32、ox −4）と F_PY_CHEER_X2 を切り替え。gfx.js は py_cheer1 の1倍フレームを作らない（X2_ONLY）。ROM +640B、スプライトパレットは不変。NEOGEO 版も同じ（ngart.js、C ROM +6タイル）。
+- タイトル画面のツキミ（こあ2 2026-12-13、手は同じ長さで上下だけ）：クロバネのまばたき（(t >> 4) & 1）と同じ拍で F_PY_CHEER1_X2（両手を2ドット上げた絵、32×32）と F_PY_CHEER_X2 を切り替え。gfx.js は py_cheer1 の1倍フレームを作らない（X2_ONLY）。スプライトパレットは不変。NEOGEO 版も同じ（ngart.js）。
 
 ## 6. タイムオーバーで1機失う（こあ2 2026-12-13「タイムオーバーで一機失う」）
 - 規則はアーケード版（bitbox-spec の BONUS）と同じ：残り1000で HURRY!（鬼火）、0で「TIME OVER」を出してミス、次の機は TIME 2000、HUD の BONUS は TIME、TIME の残りはクリア時に0。game.c（NEOGEO版と共有）の S.tmode。step_dying では「BONUS が0のまま＝タイムオーバー」（タイマー以外で0にならない）とみなすので、フラグは tmode だけ。TIME OVER の字は draw_pops が M_DYING かつ BONUS 0 の間に出す（Pop の字は7字まで）。HUD の見出しは h_tm が変わったときだけ書き直す。

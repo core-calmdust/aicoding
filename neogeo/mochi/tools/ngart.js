@@ -59,10 +59,10 @@ TCOL.forEach((c, i) => { FP['T' + c] = N.fixedPal('t' + c, 2 + i, (() => { const
 
 /* ================= actor frames (the same list and names as the Mega Drive's tools/gfx.js) ================= */
 const STORY_ONLY = new Set(['king0', 'king1', 'contract', 'scroll', 'paw', 'fullmoon']);
-const X2_ONLY = new Set(['py_cheer1']);   // the title's banzai: only at double size (below)
+const X2_ONLY = new Set(['py_cheer1']);   // the title's hands-up pose: only at double size (below)
 for (const k in A.SPR) if (!STORY_ONLY.has(k) && !X2_ONLY.has(k)) N.addFrame(k, spr(k), 0, 0);
 for (const [k, n] of [['py_cheer', 2], ['py_stand', 2], ['tg_idle0', 2], ['tg_idle1', 2], ['moon', 4]]) N.addFrame(k + '_x' + n, scale(spr(k), n), 0, 0);
-N.addFrame('py_cheer1_x2', scale(spr('py_cheer1'), 2), -4, 0);   // 20 wide: its top-left 4 px left of py_cheer's
+N.addFrame('py_cheer1_x2', scale(spr('py_cheer1'), 2), 0, 0);   // the title: hands up with Kurobane's blink
 const ROT = ['py_ouch', 'tanuki_ball', 'wisp0', 'tanuki_s0', 'crow0', 'kasa0', 'daruma0', 'daruma_side', 'daruma_back'];
 for (const k of ROT) for (let r = 1; r < 8; r++) N.addFrame(k + '@' + r, rotate(spr(k), r * Math.PI / 8, 24), -4, -4);
 const THEMES = A.consts.THEMES;

@@ -838,16 +838,17 @@ const G = {
     if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
     const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[\u2018\u2019]/g, "'").toUpperCase();
-    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    // letters the arcade font lacks (hangul, hanzi, devanagari, arabic) or too long for 3 lines: the hall's dot letters (js/tutfont.js)
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(sub(t), 296);
     const l = []; let cur = '';
     for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 37 && cur) { l.push(cur); cur = w; } else cur = n; }
     if (cur) l.push(cur);
-    return l.length > 3 ? null : { ja: 0, l };
+    return l.length > 3 ? BB.TF.lines(sub(t), 296) : { ja: 0, l };
   },
   drawTutCap() {
     const S = this.S, T = this.tutLines(); if (!T || S.mode === 'clear') return;
-    const g = D.g, lh = T.ja ? 18 : 10, h = T.l.length * lh + (T.ja ? 6 : 8);
-    const w = Math.min(312, Math.max(...T.l.map(s => T.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
+    const g = D.g, big = T.ja || T.u, lh = big ? 18 : 10, h = T.l.length * lh + (big ? 6 : 8);
+    const w = Math.min(312, Math.max(...T.l.map(s => T.u ? BB.TF.w(s) : T.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
     // see-through while Pyon is behind it
     const P = S.P, under = P && P.y > y - 4 && P.y - 18 < y + h && P.x > x - 8 && P.x < x + w + 8;
     g.globalAlpha = under ? 0.3 : 0.82; D.rect(x + 1, y, w - 2, h, '0'); D.rect(x, y + 1, w, h - 2, '0');
@@ -855,7 +856,7 @@ const G = {
     const bc = S.tut.ok ? 'm' : '4'; D.rect(x + 2, y, w - 4, 1, bc); D.rect(x + 2, y + h - 1, w - 4, 1, bc); D.rect(x, y + 2, 1, h - 4, bc); D.rect(x + w - 1, y + 2, 1, h - 4, bc);
     D.px(x + 1, y + 1, bc); D.px(x + w - 2, y + 1, bc); D.px(x + 1, y + h - 2, bc); D.px(x + w - 2, y + h - 2, bc);
     const c = S.tut.ok ? 'm' : '7';
-    T.l.forEach((s, i) => { if (T.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
+    T.l.forEach((s, i) => { if (T.u) BB.TF.text(s, 160, y + 3 + i * lh, c, { a: 'c' }); else if (T.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
     g.globalAlpha = 1;
   },
   stepTut(left) {
@@ -1705,9 +1706,9 @@ const G = {
       const g = D.g; g.fillStyle = BB.PAL['6']; g.beginPath(); g.arc(160, 74, 46, 0, 7); g.fill(); g.fillStyle = BB.PAL.D; g.beginPath(); g.arc(160, 74, 43, 0, 7); g.fill();
       g.fillStyle = BB.PAL.E; for (const [x, y, r] of [[146, 60, 7], [176, 82, 5], [170, 56, 3], [150, 92, 4]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
       this.logo(160, 52);
-      // Tsukimi throws her arms up each time Kurobane blinks (こあ 2026-12-13): the same beat, (t >> 4) & 1
+      // Tsukimi's hands go up and down with Kurobane's blink (こあ2 2026-12-13): the same beat, (t >> 4) & 1
       const kf = (t >> 4) & 1;
-      if (kf) D.spr('py_cheer1', 88, 112, { s: 2 }); else D.spr('py_cheer', 92, 112, { s: 2 });
+      D.spr(kf ? 'py_cheer1' : 'py_cheer', 92, 112, { s: 2 });
       D.spr('tg_idle' + kf, 196, 96, { s: 2, flip: true });
       for (let i = 0; i < 5; i++) D.spr('dango_p', 128 + i * 14, 140 + ((i + (t >> 3)) % 2));
       if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 178, 'm', { a: 'c' });
