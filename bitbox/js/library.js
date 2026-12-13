@@ -12,6 +12,8 @@
    artFor: marquee, side, front), once, when the tile first comes into view and the game's art is complete. Tubes: a tile
    shows one picture of its game's attract loop (taken when painted); only the chosen game (and the tile under the mouse)
    runs, at 30 pictures a second — so the list costs the same with 12 games or 100. The hall's 3D is not drawn meanwhile.
+   Colours (こあ2 2026-12-13「ネオンっぽいので、もっとロゴのカラーテーマを活かした家庭用機っぽいデザインで」): the logo's cream,
+   ink rims with hard ink shadows and the cube's pink / cyan / yellow (app.css #lib).
    app.js hands its pieces over with BBLib.init(hooks) and asks BBLib.open / close / step / tick / esc. */
 (function () {
 'use strict';
@@ -41,8 +43,8 @@ function build() {
   g.innerHTML = H.list.map(e => {
     const th = H.theme(e.id), tate = e.ori === 'tate';
     return `<article class="lt${e.alpha ? ' al' : ''}" data-id="${e.id}" role="option" style="--tb:${th.body};--tt:${th.trim};--ti:${th.ink}" tabindex="-1">
-  <div class="ltMq"><canvas width="${MQ[0]}" height="${MQ[1]}"></canvas><i></i></div>
-  <div class="ltScr ${e.ori}"><canvas width="${tate ? 240 : 320}" height="${tate ? 320 : 240}"></canvas><i class="sl"></i><i class="gl"></i></div>
+  <div class="ltBz"><div class="ltMq"><canvas width="${MQ[0]}" height="${MQ[1]}"></canvas><i></i></div>
+  <div class="ltScr ${e.ori}"><canvas width="${tate ? 240 : 320}" height="${tate ? 320 : 240}"></canvas><i class="sl"></i><i class="gl"></i></div></div>
   <div class="ltFt"><h3 dir="ltr">${esc(e.title)}</h3><div class="ltMeta" dir="ltr"><span class="ori">${ORI(e.ori)}</span><span class="gen">${esc(genre(e.id))}</span><b>${noOf(e.id)}</b></div></div>
   ${e.alpha ? '<b class="ltAlpha" aria-label="alpha">ALPHA</b>' : ''}<span class="ltHere"></span>
 </article>`;
