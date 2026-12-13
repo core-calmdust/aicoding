@@ -51,3 +51,20 @@ window.RETRO_I18N = {
   hi: { cnT: "कार्ट्रिज के बारे में निवेदन", cn1: "यह एक सूक्ष्म उपकरण है। इसे बहुत गर्म या ठंडी जगह पर न चलाएँ, न रखें, और ज़ोर के झटके से बचाएँ। इसे कभी न खोलें।", cn2: "टर्मिनल को हाथ न लगाएँ, न भिगोएँ, न गंदा करें। इससे ख़राबी हो सकती है।" },
   ar: { cnT: "تعليمات العناية بالخرطوشة", cn1: "هذا جهاز دقيق. لا تستعمله ولا تحفظه في درجات حرارة شديدة، وتجنب الصدمات القوية. لا تفككه أبدًا.", cn2: "لا تلمس أطراف التوصيل ولا تعرضها للبلل أو الاتساخ، فقد يؤدي ذلك إلى عطل." },
 });
+/* the selling points under the screen shots on the back of the 8-bit box (こあ 2026-12-13「裏箱を豪華に」) */
+(function (A) { for (const l in A) Object.assign(window.RETRO_I18N[l], A[l]); })({
+  ja: { p1_pettantan: "はしごを登って、竹林の団子をぜんぶ取り立てよう", p2_pettantan: "うちわの風で、妖怪をしびれさせろ", p3_pettantan: "しびれた妖怪は蹴り飛ばして高得点", p4_pettantan: "竹林から月の宮殿まで、全5面" },
+  en: { p1_pettantan: "Climb the ladders and collect every dango", p2_pettantan: "Stun the yokai with a gust of your fan", p3_pettantan: "Kick the stunned yokai away for big points", p4_pettantan: "Five stages, all the way to the Moon Palace" },
+  zh: { p1_pettantan: "爬上梯子，把竹林里的团子统统收回来", p2_pettantan: "用团扇的风把妖怪吹麻", p3_pettantan: "把吹麻的妖怪踢飞，拿高分", p4_pettantan: "从竹林到月之宫殿，共5关" },
+  "zh-TW": { p1_pettantan: "爬上梯子，把竹林裡的糰子統統收回來", p2_pettantan: "用團扇的風把妖怪吹麻", p3_pettantan: "把吹麻的妖怪踢飛，拿高分", p4_pettantan: "從竹林到月之宮殿，共5關" },
+  ko: { p1_pettantan: "사다리를 올라 대숲의 경단을 모조리 받아 내자", p2_pettantan: "부채 바람으로 요괴를 마비시켜라", p3_pettantan: "마비된 요괴를 걷어차서 고득점", p4_pettantan: "대숲에서 달의 궁전까지 전 5스테이지" },
+  es: { p1_pettantan: "Sube las escaleras y recoge todos los dango", p2_pettantan: "Paraliza a los yokai con el viento del abanico", p3_pettantan: "Patea a los yokai paralizados: ¡puntos!", p4_pettantan: "Cinco fases, del bambú al Palacio de la Luna" },
+  fr: { p1_pettantan: "Grimpe aux échelles et récupère tous les dango", p2_pettantan: "Paralyse les yokai d’un coup d’éventail", p3_pettantan: "Renvoie d’un coup de pied les yokai paralysés", p4_pettantan: "Cinq niveaux jusqu’au Palais de la Lune" },
+  pt: { p1_pettantan: "Suba as escadas e recolha todos os dango", p2_pettantan: "Paralise os yokai com o vento do leque", p3_pettantan: "Chute os yokai paralisados e ganhe pontos", p4_pettantan: "Cinco fases, do bambuzal ao Palácio da Lua" },
+  de: { p1_pettantan: "Klettere die Leitern hoch und sammle jedes Dango", p2_pettantan: "Lähme die Yokai mit einem Fächerstoß", p3_pettantan: "Kick gelähmte Yokai weg – das gibt viele Punkte", p4_pettantan: "Fünf Level bis hinauf zum Mondpalast" },
+  ru: { p1_pettantan: "Взбирайся по лестницам и собери все данго", p2_pettantan: "Обездвижь ёкаев порывом веера", p3_pettantan: "Пинай обездвиженных ёкаев — это много очков", p4_pettantan: "Пять уровней до самого Лунного дворца" },
+  tr: { p1_pettantan: "Merdivenlere tırman, bütün dangoları topla", p2_pettantan: "Yelpazenin rüzgârıyla yokaileri sersemlet", p3_pettantan: "Sersemleyen yokaileri tekmele, puanları topla", p4_pettantan: "Bambu korusundan Ay Sarayı’na beş bölüm" },
+  id: { p1_pettantan: "Panjat tangga dan kumpulkan semua dango", p2_pettantan: "Lumpuhkan yokai dengan angin kipas", p3_pettantan: "Tendang yokai yang lumpuh untuk skor besar", p4_pettantan: "Lima tahap, dari hutan bambu sampai Istana Bulan" },
+  hi: { p1_pettantan: "सीढ़ियाँ चढ़ो और सारे डांगो वसूल लो", p2_pettantan: "पंखे की हवा से योकाई को सुन्न कर दो", p3_pettantan: "सुन्न योकाई को लात मारकर ज़्यादा अंक पाओ", p4_pettantan: "बाँस के जंगल से चाँद के महल तक, पाँच स्टेज" },
+  ar: { p1_pettantan: "تسلّق السلالم واجمع كل الدانغو", p2_pettantan: "شُلّ اليوكاي بهبّة من مروحتك", p3_pettantan: "اركل اليوكاي المشلولين لتحصد نقاطًا كبيرة", p4_pettantan: "خمس مراحل، من غابة الخيزران إلى قصر القمر" },
+});
