@@ -140,7 +140,7 @@ Object.assign(G, {
   drawStory() {
     const S = this.S, pages = S.mode === 'opening' ? OPEN : END, pg = pages[Math.min(S.sp, pages.length - 1)], t = S.t;
     D.clear('0');
-    D.g.save(); D.g.beginPath(); D.g.rect(0, 0, SW, 210); D.g.clip(); this.storyPic(pg.sc, t); D.g.restore();
+    D.g.save(); D.g.beginPath(); D.g.rect(0, 0, SW, 210); D.g.clip(); if (S.mode === 'opening') this.openArt(pg.sc, t); else this.storyPic(pg.sc, t); D.g.restore();
     D.rect(0, 210, SW, 110, '0'); D.rect(0, 210, SW, 1, 'n'); D.rect(0, 212, SW, 1, 'o');
     let shown = Math.floor(t * 0.8);
     if (this.ja && this.ja() && this.jaStory) this.jaStory(S, pages, t);
@@ -189,6 +189,94 @@ Object.assign(G, {
       C_.disc(120, 120, 30, 'l'); C_.disc(120, 120, 26, 'm'); D.rect(0, 120, SW, 90, 'c');
       for (let y = 120; y < 210; y += 2) { const w = 4 + (y - 120) * 0.9; D.rect(120 - w, y, w * 2, 2, '9'); if (((y + f) >> 2) & 1) D.rect(119, y, 2, 2, 'm'); }
       drawRot('rig', 120, 196 - Math.min(40, t * 0.2), 0);
+    }
+  },
+
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2):
+     town: Hope Springs baking in the heat (the air shimmers), the water tower's gauge on EMPTY, one last drop out of the tap
+       into a bucket (PLINK); a tumbleweed rolls through; then dust on the road — the Hyenas tear past the town sign, YIP YIP
+       YAHOO!, and knock it flat. buck: a truck stop at night, the neon EAT sign buzzing; the THUNDER MULE parked; the cab
+       light comes on, the headlights flare, the stacks blast smoke (VRRROOOM), the air horn (HONK HONK!) and away it rolls.
+     load: the three loads drop on to the yard one by one, stamped (WATER, MAGNET, TNT); then from above the rig on the road,
+       its trailer swinging out — SWING! — knocking the Hyenas' spikes and bikes off the road (WHAM!). */
+  hyenaBike(x, y, t, i, flip) {
+    // side view: a dirt bike with a hunched rider in a hyena mask
+    const s = flip ? -1 : 1, C_ = C(); x = Math.round(x); y = Math.round(y);
+    C_.disc(x - 8 * s, y, 4, '0'); C_.disc(x + 8 * s, y, 4, '0'); C_.disc(x - 8 * s, y, 1.5, '8'); C_.disc(x + 8 * s, y, 1.5, '8');
+    D.rect(x - 8, y - 5, 16, 3, '9'); D.rect(x - 2, y - 8, 6, 4, 'q'); D.rect(x + 6 * s - (s < 0 ? 2 : 0), y - 10, 2, 6, '8');
+    D.rect(x - 4, y - 16, 6, 9, 'e'); D.rect(x - 3 + 3 * s, y - 21, 6, 6, 'd'); D.px(x + 3 * s + (s > 0 ? 2 : -1), y - 19, 'p'); D.rect(x - 2 + 3 * s, y - 23, 2, 2, 'd'); D.rect(x + 1 + 3 * s, y - 23, 2, 2, 'd');
+    if ((t + i * 5) & 2) D.rect(x - 14 * s - (s < 0 ? 0 : 4), y - 2, 4, 2, '9');
+  },
+  openArt(sc, t) {
+    const C_ = C(), f = this.S.frame, g = D.g;
+    const sky = (top, bot) => { for (let y = 0; y < 210; y += 6) D.rect(0, y, SW, 6, y < 70 ? top[0] : y < 120 ? top[1] : bot); };
+    if (sc === 'town') {
+      sky(['o', 'n'], 'm');
+      C_.disc(180, 60, 22, 'l'); C_.disc(180, 60, 18, 'D');
+      // the heat shimmer over the ground
+      D.rect(0, 150, SW, 60, 'c'); for (let x = 0; x < SW; x += 7) D.px(x, 152 + (x * 13) % 40, 'd');
+      for (let y = 136; y < 150; y += 3) for (let x = (y * 5) % 12; x < SW; x += 24) D.rect(x + Math.sin((t + y) / 6) * 3, y, 8, 1, 'l');
+      // the water tower with its gauge, the tap and the bucket
+      D.rect(60, 70, 4, 80, '1'); D.rect(96, 70, 4, 80, '1'); D.rect(72, 100, 2, 50, '1'); D.rect(49, 46, 62, 28, '1'); D.rect(51, 48, 58, 24, 'F'); D.rect(51, 48, 58, 3, 'E');
+      D.text('HOPE', 80, 52, '1', { a: 'c', sh: false }); D.text('SPRINGS', 80, 60, '1', { a: 'c', sh: false });
+      D.rect(103, 50, 5, 20, '1'); D.rect(104, 68 - 1, 3, 1, 'q'); if ((t >> 4) & 1) D.text('EMPTY', 106, 36, 'q', { a: 'c', sh: '0' });
+      D.rect(73, 146, 8, 3, '8'); const dp = (t % 90); if (dp < 30) D.rect(77, 150 + dp * 0.6, 1, 2, 'x'); if (dp >= 30 && dp < 46) D.text('PLINK', 92, 150, 'x', { a: 'c', sh: '0' });
+      D.rect(72, 166, 10, 10, '9'); D.rect(72, 166, 10, 2, '8');
+      for (let i = 0; i < 5; i++) { const x = 120 + i * 24; D.rect(x, 128, 20, 22, '1'); D.rect(x + 1, 129, 18, 21, 'e'); D.rect(x + 6, 138, 5, 6, '1'); }
+      // the town sign at the roadside (knocked flat when the Hyenas pass)
+      const flat = t > 236, fk = flat ? Math.min(1, (t - 236) / 10) : 0;
+      g.save(); g.translate(206, 186); g.rotate(fk * 1.4); D.rect(-1, -26, 3, 26, '1'); D.rect(-16, -36, 32, 14, 'j'); D.frame(-15, -35, 30, 12, 'D'); D.text('HOPE', 0, -32, 'D', { a: 'c', sh: false }); g.restore();
+      // the tumbleweed
+      if (t > 40 && t < 200) { const x = -16 + (t - 40) * 1.8, y = 182 - Math.abs(Math.sin(t / 8)) * 10; drawRot('tumble', x, y, t * 0.2); }
+      // the Hyenas: dust on the horizon at 160, then tearing through from the right at 200
+      if (t > 160 && t < 220) for (let i = 0; i < 6; i++) C_.disc(250 - (t - 160) * 0.8 + i * 6, 146 - (i % 3) * 3, 3 + (t - 160) / 20, 'd');
+      if (t > 200) {
+        for (let i = 0; i < 5; i++) { const x = 270 - (t - 200 - i * 8) * 3.2; if (x < -30 || x > 280) continue; this.hyenaBike(x, 192 - (i % 2) * 6, t, i, true); for (let j = 0; j < 3; j++) C_.disc(x + 18 + j * 8, 190 - j * 2, 3 + j, 'd'); }
+        if (t < 300 && (t >> 3) & 1) D.text('YIP YIP YAHOO!', 120, 100, 'p', { a: 'c', sh: '0' });
+      }
+    } else if (sc === 'buck') {
+      sky(['I', 'v'], 'u');
+      for (let i = 0; i < 30; i++) D.px((i * 71) % SW, (i * 37) % 90, (f + i * 7) % 40 < 3 ? '7' : '6');
+      D.rect(0, 150, SW, 60, 'f');
+      // the truck stop: a diner box and its buzzing neon EAT sign
+      D.rect(150, 96, 90, 54, '1'); D.rect(152, 98, 86, 50, '2'); for (let i = 0; i < 4; i++) D.rect(158 + i * 20, 112, 14, 12, (f >> 5) + i & 3 ? 'm' : 'n');
+      const buzz = (f % 97) < 5 || (f % 131) < 3; D.rect(180, 66, 44, 22, '1'); D.frame(181, 67, 42, 20, buzz ? '2' : 'p'); if (!buzz) { D.text('EAT', 202, 73, 'p', { a: 'c', sh: false }); g.save(); g.globalAlpha = 0.15; C_.disc(202, 77, 26, 'p'); g.restore(); }
+      // the THUNDER MULE, side on, facing right: cab light at 30, headlights at 60, the stacks at 90, horn at 150, away at 200
+      const go = Math.max(0, t - 200), x = Math.round(-30 + go * go * 0.02), y = 100;
+      if (t > 60) { g.save(); g.globalAlpha = 0.28; g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(x + 158, y + 34); g.lineTo(x + 260, y + 20); g.lineTo(x + 260, y + 60); g.closePath(); g.fill(); g.restore(); }
+      D.rect(x, y + 20, 160, 30, '1'); D.rect(x + 2, y + 22, 100, 26, 'E'); D.text('HOPE', x + 52, y + 28, 'z', { a: 'c', sh: false }); D.text('SPRINGS H2O', x + 52, y + 37, 'z', { a: 'c', sh: false });
+      D.rect(x + 104, y, 54, 50, '1'); D.rect(x + 106, y + 2, 50, 46, 'q'); D.rect(x + 106, y + 2, 50, 4, 'p'); D.rect(x + 112, y + 8, 22, 16, t > 30 ? 'l' : 'z'); D.rect(x + 113, y + 9, 20, 4, t > 30 ? 'D' : 'x');
+      D.rect(x + 118, y + 12, 10, 10, 'b'); D.rect(x + 116, y + 10, 14, 4, 'd'); D.rect(x + 120, y + 16, 2, 2, '1'); D.rect(x + 124, y + 16, 2, 2, '1'); D.rect(x + 119, y + 20, 8, 1, 'e');
+      D.rect(x + 100, y - 16, 4, 40, '8'); D.rect(x + 100, y - 18, 4, 2, '7'); if (((f >> 2) % 9) === 0) D.rect(x + 101, y - 14, 1, 30, '7');
+      if (t > 90) for (let i = 0; i < 8; i++) { const r = ((f * (t < 130 ? 2 : 1) + i * 8) % 60); D.rect(x + 100 - r / 3 - go * 0.3, y - 22 - r, 4 + r / 8, 4, r < 30 ? '9' : '2'); }
+      for (const wx of [x + 20, x + 60, x + 90, x + 140]) { C_.disc(wx, y + 52, 9, '0'); C_.disc(wx, y + 52, 4, '8'); const a = go * 0.3; D.px(wx + Math.cos(a) * 3, y + 52 + Math.sin(a) * 3, '7'); }
+      D.rect(x + 152, y + 30, 8, 14, '8'); D.rect(x + 154, y + 32, 4, 4, t > 60 ? 'l' : '2');
+      if (t > 90 && t < 140 && (t >> 3) & 1) D.text('VRRROOOM', x + 90, y - 50, 'n', { a: 'c', sh: '0' });
+      if (t > 150 && t < 196) { D.text('HONK! HONK!', 120, 30, 'l', { a: 'c', s: 2, sh: '0' }); for (let i = 0; i < 3; i++) D.rect(x + 108 + i * 4, y - 8 - ((t >> 2) & 1) * 2 - i * 3, 6, 1, 'l'); }
+    } else {
+      // load: the three loads stamped on to the yard, then the rig on the road from above, swinging its trailer
+      if (t < 160) {
+        sky(['G', 'b'], 'c'); D.rect(0, 120, SW, 90, 'E'); for (let x = 0; x < SW; x += 20) D.rect(x, 120, 1, 90, 'F');
+        const items = [['tr_water', 'y', 'WATER'], ['tr_magnet', 'm', 'MAGNET'], ['tr_tnt', 'q', 'TNT']];
+        items.forEach((it, i) => { const t0 = 10 + i * 30; if (t < t0) return; const k = C_.bounce(C_.k(t, t0, t0 + 20)), x = 50 + i * 70, y = Math.round(130 - (1 - k) * 140); drawRot(it[0], x + 2, y + 2, 0, '1'); drawRot(it[0], x, y, 0); if (k >= 1) { D.text(it[2], x, y + 30, it[1], { a: 'c' }); if (t < t0 + 34) D.text('CLUNK!', x, y - 34, '7', { a: 'c', sh: '0' }); } });
+        if (t > 110) C_.big('LOADED!', 120, 40, { s: 2, ital: 3, fill: ['7', 'l', 'l', 'm', 'm', 'n', 'n'], ol: '0', sh: '0', sd: 1, a: 'c', fx: i => t < 110 + i * 2 ? { hide: 1 } : null });
+      } else {
+        const q = t - 160, roll = q * 3;
+        this.roadStrip(0, 210, f, roll);
+        const sw = Math.sin(q / 14) * 0.9, rx = 120, ry = 150;
+        // the Hyenas' things in the road, knocked flying when the trailer's swing reaches them
+        const things = [['spike0', 80, 20, -1], ['sidecar', 168, 60, 1], ['spike0', 70, 100, -1], ['buggy', 172, 150, 1]];
+        things.forEach(([nm, tx, at, side], i) => {
+          const ty = -20 + (q - at) * 3; if (q < at || ty > 230) return;
+          const hitQ = at + 50, hit = q > hitQ;
+          if (!hit) drawRot(nm, tx, ty, Math.PI);
+          else { const a = q - hitQ; drawRot(nm, tx + side * a * 4, ty - a * 2, a * 0.4); if (a < 20) { C_.spark(tx, ty + 4, 4, 'l', 'n'); D.text('WHAM!', tx, ty - 20, 'l', { a: 'c', sh: '0' }); } }
+        });
+        const tx = rx + Math.sin(sw) * 34, ty = ry + Math.cos(sw) * 34;
+        drawRot('tr_water', tx + 2, ty + 2, -sw, '1'); drawRot('tr_water', tx, ty, -sw);
+        drawRot('rig', rx + 2, ry + 2, 0, '1'); drawRot('rig', rx, ry, 0);
+        if (Math.abs(Math.cos(q / 14)) > 0.85 && (q >> 3) & 1) D.text('SWING!', 120, 40, 'm', { a: 'c', s: 2, sh: '0' });
+      }
     }
   },
 
