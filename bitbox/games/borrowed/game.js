@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=2';
+const base = 'games/borrowed/art/', AV = '?v=3';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -262,7 +262,8 @@ const G = {
     let mv = 0;
     if (l && !r) { mv = -1; P.dir = -1; } else if (r && !l) { mv = 1; P.dir = 1; }
     P.vx = mv * spd;
-    P.aim = u ? (mv ? 'fu' : 'u') : (!P.on && d) ? 'd' : 'f';
+    // 8 ways (こあ2 2026-12-13「8方向入力に対応」): ↑+←→ up on the slant, and in the air ↓+←→ down on the slant
+    P.aim = u ? (mv ? 'fu' : 'u') : (!P.on && d) ? (mv ? 'fd' : 'd') : 'f';
     if (IN.p('a') && P.on) {
       if (d) {
         if (P.y < GROUND && !l && !r) { P.y += 2; P.on = 0; P.vy = 0.5; }   // drop off a car roof / a crate
@@ -302,11 +303,19 @@ const G = {
     const P = this.S.P, k = this.upperKey(), m = META[k] && META[k].mz || [20, -6], hip = this.hip();
     return [P.x + (hip[0] + m[0]) * P.dir, P.y + hip[1] + m[1]];
   },
+  // the way the right gun points: front, up, down, or 45° up / down on the way he faces
+  aimAngle() {
+    const P = this.S.P, a = P.aim;
+    if (a === 'u') return -Math.PI / 2;
+    if (a === 'd') return Math.PI / 2;
+    if (a === 'fu' || a === 'fd') return Math.atan2(a === 'fu' ? -1 : 1, P.dir);
+    return P.dir > 0 ? 0 : Math.PI;
+  },
   fireRight() {
     const S = this.S, P = S.P;
     P.fire = 6;
     const [mx, my] = this.muzzle();
-    const a = P.aim === 'u' ? -Math.PI / 2 : P.aim === 'd' ? Math.PI / 2 : P.aim === 'fu' ? (P.dir > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4) : (P.dir > 0 ? 0 : Math.PI);
+    const a = this.aimAngle();
     this.shot(mx, my, a);
     Chip.sfx('shot'); this.makeNoise(mx, 0);
     this.fxAdd('f.flash.' + (S.t % 3), mx, my, 0, 0, 3, { rot: a });
@@ -317,7 +326,7 @@ const G = {
   // the left hand's target: the nearest enemy on screen that the right gun is not already pointing at
   leftTarget() {
     const S = this.S, P = S.P, cx = P.x, cy = P.y - 24;
-    const ra = P.aim === 'u' ? -Math.PI / 2 : P.aim === 'd' ? Math.PI / 2 : P.aim === 'fu' ? (P.dir > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4) : (P.dir > 0 ? 0 : Math.PI);
+    const ra = this.aimAngle();
     let best = null, bd = 1e9;
     const consider = (x, y, id) => {
       if (x < S.cam - 4 || x > S.cam + SW + 4 || y < 0) return;
@@ -901,7 +910,7 @@ const G = {
     spr('r.sc.' + mode + ((S.t >> (mode === 'i' ? 3 : 2)) % 6), hx + kn[0] * P.dir, hy + kn[1], flip);
     // the far arm (left gun) points at its last target for a while after a shot, else hangs forward
     const sh = um.sh || [0, -11];
-    if (!P.slide && P.hurtT <= 6) spr('r.fa.' + (P.ffire > 0 || P.lq > 0 ? P.fdi : (P.aim === 'u' ? 2 : P.aim === 'fu' ? 1 : P.aim === 'd' ? 6 : 0)) + '.' + (P.ffire > 3 ? 1 : 0), hx + sh[0] * P.dir, hy + sh[1], flip);
+    if (!P.slide && P.hurtT <= 6) spr('r.fa.' + (P.ffire > 0 || P.lq > 0 ? P.fdi : (P.aim === 'u' ? 2 : P.aim === 'fu' ? 1 : P.aim === 'd' ? 6 : P.aim === 'fd' ? 7 : 0)) + '.' + (P.ffire > 3 ? 1 : 0), hx + sh[0] * P.dir, hy + sh[1], flip);
     spr('r.lo.' + lk, x, y, flip);
     spr(uk, hx, hy, flip);
     // the heart glows through the coat (stronger as time runs out)

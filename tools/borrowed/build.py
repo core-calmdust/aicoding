@@ -42,9 +42,9 @@ def build_rook():
         A.add(key, S.img(), round(hip[0]), round(hip[1]))
         meta[key] = {'mz': rel(mz, hip), 'sh': rel(shf, hip), 'kn': rel(knot, hip)}
 
-    for aim in ('f', 'u', 'd', 'fu'):
-        base = {'f': 16, 'u': 2, 'd': 18, 'fu': 8}[aim]
-        for pose, dl in (('s', 0), ('r', 8)):
+    for aim in ('f', 'u', 'd', 'fu', 'fd'):
+        base = {'f': 16, 'u': 2, 'd': 18, 'fu': 8, 'fd': 18}[aim]
+        for pose, dl in (('s', 0), ('r', 8)) if aim != 'fd' else (('s', 0),):   # fd only in the air (pose s)
             for f in range(3):
                 up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + (2 if f == 1 else 0), t=f)
     for f in range(3):

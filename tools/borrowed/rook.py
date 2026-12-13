@@ -422,7 +422,7 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
         lean += 12
     sh_n, sh_f, neck, hc, P = torso(S, hip, lean, breathe, t, glow, L=TORSO_CROUCH if crouch else TORSO)
     # head
-    look = {'u': 1, 'd': -1, 'fu': 1}.get(aim, 0)
+    look = {'u': 1, 'd': -1, 'fu': 1, 'fd': -1}.get(aim, 0)
     heads.stamp(S, neck[0] + 0.5, neck[1] + 1.0, var=('up' if aim in ('u', 'fu') and var == 'base' else var))
     collar_scarf(S, neck)
     # the near arm and the gun
@@ -436,6 +436,8 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
         hand_p = (sh_n[0] + 6.0, sh_n[1] + reach - 2)
     elif aim == 'fu':
         hand_p = (sh_n[0] + 11.0, sh_n[1] - 1.5)
+    elif aim == 'fd':         # down on the slant (in the air, 8 ways: こあ2 2026-12-13)
+        hand_p = (sh_n[0] + 9.0, sh_n[1] + reach * 0.55 + 3.0)
     elif aim == 'heart':      # clutching the clock: gun hanging from the fingers
         hand_p = (hc[0] + 1.5, hc[1] + 0.5)
     elif aim == 'wind':       # turning the key in the clock
