@@ -16,23 +16,24 @@ HPAL = {
     'O': '#1c1a28', '1': '#33344a', '2': '#4c4e68', '3': '#686c8a',   # fedora
     'q': '#3e2c26', 'x': '#9c8c7a', 'y': '#cbbca6', 'z': '#e8dcc6', 'Z': '#fffaf0',   # bone mask
     'r': '#a01a22', 'R': '#ff3a3a', 'g': '#ffd0c0',   # goggle
+    'h': '#5a1a22', 'H': '#8a2a30', 'B': '#c8a040', 'j': '#7a6a5a',   # hat band, brass rim, stitching
     'k': '#3e1a16', 'a': '#9a5240', 'b': '#c47658', 'c': '#e6a47e', 'd': '#f8c8a2',   # skin (no mask)
     'm': '#4a1418', 'w': '#f6f2ee', 't': '#c8e8ff', 'S': '#8ad0ff',    # mouth, white, tear/sweat
 }
 MASK = [
     # 0123456789012345
     ".....OOOOO......",   # 0
-    "....O23321O.....",   # 1
-    "...O2333221O....",   # 2
+    "....O2O321O.....",   # 1 the pinched crown
+    "...OhHHhhhhO....",   # 2 the hat band
     ".OOO1222221OOOO.",   # 3 brim
     "OO1111111111111O",   # 4
     ".OOqqqqqqqqqqOO.",   # 5
-    "..qyzzZZZzzq....",   # 6
-    ".qyzzZqqqZzzq...",   # 7
+    "..qyjzZZZzjq....",   # 6 stitches where the mask is laced
+    ".qyzzBqqqBzzq...",   # 7 the brass goggle rim
     ".qxyzqrRgqzzZq..",   # 8 goggle
     ".qxyzqrrrqzZZzq.",   # 9 beak starts
-    ".qxyyzqqqzzZZZzq",   # 10
-    ".qxxyyzzzzyyyyqq",   # 11
+    ".qxyyzqBqzqZqZzq",   # 10 breathing holes in the beak
+    ".qxjyyzzzzyjyyqq",   # 11
     "..qxxyyyyyqqqq..",   # 12
     "...qqxxyyq......",   # 13
     ".....qqqq.......",   # 14
@@ -93,10 +94,10 @@ def head_fn(scale_hat=0):
     return f
 
 
-GRUNT = Kit('#5a6884', '#46526c', '#363a4c', '#4a3226', '#2a262c', head=head_fn(), lining='#6a1a24')
-BRUTE = Kit('#6a5a78', '#544662', '#3a364c', '#3e2a22', '#2a262c', head=head_fn(), wide=1.45, torso=10.2, thigh=6.2)
-JACK = Kit('#7a3a40', '#5e2a32', '#2e3044', '#3a2a22', '#2a262c', head=head_fn(), skirt=3.0)
-THROWER = Kit('#5c6a5a', '#4a5648', '#363a4c', '#4a3226', '#2a262c', head=head_fn())
+GRUNT = Kit('#5a6884', '#46526c', '#363a4c', '#4a3226', '#2a262c', head=head_fn(), lining='#6a1a24', gear=('pouches',))
+BRUTE = Kit('#6a5a78', '#544662', '#3a364c', '#3e2a22', '#2a262c', head=head_fn(), wide=1.45, torso=10.2, thigh=6.2, gear=('bandolier',))
+JACK = Kit('#7a3a40', '#5e2a32', '#2e3044', '#3a2a22', '#2a262c', head=head_fn(), skirt=3.0, gear=('scarf',))
+THROWER = Kit('#5c6a5a', '#4a5648', '#363a4c', '#4a3226', '#2a262c', head=head_fn(), gear=('satchel',))
 
 KITS = {'grunt': GRUNT, 'brute': BRUTE, 'jack': JACK, 'thrower': THROWER}
 GUN = {'grunt': 'tommy', 'brute': 'shotgun', 'jack': 'knife', 'thrower': 'bottle'}
