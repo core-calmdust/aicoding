@@ -36,6 +36,7 @@ function applyLang(cab = true) {
   dirtyScr = true;
   // the story is drawn in Japanese for 'ja'; the printed cards and the stills of every game in the row follow the language
   for (const g of BB.GAMES) { g.lang = lang; const c = cabOf(g); if (c) c.lang = lang; }
+  BB.TF.setLang(lang, 1);   // the tutorial lines' dot letters (js/tutfont/<lang>.js; keep the number in step with the files)
   if (cab && window.Cab && Cab.ok) { stills(); Cab.redraw(); }
   $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b;
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -178,6 +179,8 @@ function layout(w, h, dims) {
   return { cx: w / 2, cy: HDR + avail / 2, h: sh };
 }
 let rect = null;
+const SCR_MAX = 1.3e6;   // the most dots the screen canvas is given (320×240 at 4×: 1280×960)
+let nFull = 1;           // the n the screen would have had without SCR_MAX (the scanlines keep its look)
 function placeScreen() {
   const w = VW(), h = VH();
   if (Cab.ok) rect = Cab.screenRect();
@@ -188,8 +191,15 @@ function placeScreen() {
   // was also resampled into a second full-resolution canvas — one big pass less per frame, and a smaller canvas to keep).
   // n is the whole multiple at or just under the device pixels; when that leaves more than a third to stretch (small
   // screens at 1×), one more, so the browser shrinks a little instead of blurring a big stretch
+  // On a big screen n is capped (こあ2 2026-12-13「フルスクにしたときにフレームレートが落ちることがある？」): full screen on a
+  // 2560 monitor made the canvas 1600×1200, on one at 2× 3200×2400, and every frame goes over all of it (the stretch,
+  // the glow, the scanlines). Past SCR_MAX dots it stays at the largest n within it and the browser stretches the rest:
+  // smoothly up to 1.34× as for any screen, beyond that (a 2× screen) dot for dot (image-rendering: pixelated), as the
+  // dots are already big there, so they stay sharp
   const dpr = Math.min(3, devicePixelRatio || 1), r = Math.min(rect.w * dpr / game.w, rect.h * dpr / game.h);
   let n = Math.max(1, Math.floor(r)); if (r / n > 1.34) n++;
+  nFull = n; const nMax = Math.max(1, Math.floor(Math.sqrt(SCR_MAX / (game.w * game.h)))); if (n > nMax) n = nMax;
+  disp.style.imageRendering = r / n > 1.34 ? 'pixelated' : '';
   if (disp.width !== game.w * n || disp.height !== game.h * n) { disp.width = game.w * n; disp.height = game.h * n; }
   buildScan(); dirtyScr = true;
   placePad();
@@ -230,10 +240,17 @@ function placePad() {
 // scanlines are painted into the screen canvas (a CSS repeating gradient over it misrendered on some GPUs)
 const scan = document.createElement('canvas');
 function buildScan() {
-  scan.width = disp.width; scan.height = disp.height; const g = scan.getContext('2d'), k = disp.height / game.h;
-  if (k < 2) return;                         // too small to show lines: leave it clear
-  g.fillStyle = 'rgba(0,0,0,.26)';
-  for (let y = 0; y < game.h; y++) { const a = Math.round((y + 0.62) * k), b = Math.round((y + 1) * k); if (b > a) g.fillRect(0, a, scan.width, b - a); }
+  scan.width = disp.width; scan.height = disp.height; const g = scan.getContext('2d'), k = disp.height / game.h, u = nFull;
+  if (u < 2) return;                         // too small to show lines: leave it clear
+  // each line where it lay at the whole-device-pixel size u (a canvas capped smaller than that, SCR_MAX, draws the
+  // same band, a row it covers in part a little lighter), so the lines look the same as before the cap
+  for (let y = 0; y < game.h; y++) {
+    const a = Math.round((y + 0.62) * u) / u * k, b = Math.round((y + 1) * u) / u * k;
+    for (let r = Math.floor(a); r < b; r++) {
+      const c = Math.min(b, r + 1) - Math.max(a, r); if (c <= 0.01) continue;
+      g.fillStyle = 'rgba(0,0,0,' + (0.26 * Math.min(1, c)).toFixed(3) + ')'; g.fillRect(0, r, scan.width, 1);
+    }
+  }
 }
 // a game whose draw throws would leave the screen black (GHOST TRAIN stage 3, a missing sprite): the error is reported
 // once and the frame keeps what was drawn up to it, so the game goes on
@@ -242,6 +259,12 @@ const drawErr = new Set();
 // is every other display frame, and nothing at all while paused or under a menu. dirtyScr asks for one more drawing
 // (the screen resized, the language or the CRT setting changed, another game switched in; declared at the top)
 const GLOWS = {}; let glowTick = 0, dirtyGlow = true;
+// the colour grading of the CRT setting (saturate a little, contrast a little): put on the game's own small picture on its
+// way to the stretch (a canvas filter over 320×240), where the browser has it; it used to be a CSS filter the browser ran
+// over the whole big canvas every frame (こあ2 2026-12-13, full screen slowing down). Else the CSS filter (body.cssgrade)
+const GRADE = 'saturate(1.08) contrast(1.03)', GRADE_OK = 'filter' in CanvasRenderingContext2D.prototype;
+const grade = document.createElement('canvas'), gg = grade.getContext('2d');   // (on the GPU: it only feeds the stretch)
+document.body.classList.toggle('cssgrade', !GRADE_OK);
 const glowOf = (w, h) => GLOWS[w + 'x' + h] || (GLOWS[w + 'x' + h] = BBGlow.make(w, h));
 function present() {
   if (dirtyScr) dirtyGlow = true;
@@ -250,7 +273,12 @@ function present() {
   catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
   if (view !== 'play') return;
   dg.imageSmoothingEnabled = false;
-  dg.drawImage(low, 0, 0, disp.width, disp.height);
+  const graded = SET.crt && GRADE_OK;
+  if (graded) {
+    if (grade.width !== low.width || grade.height !== low.height) { grade.width = low.width; grade.height = low.height; }
+    gg.filter = GRADE; gg.clearRect(0, 0, grade.width, grade.height); gg.drawImage(low, 0, 0);
+  }
+  dg.drawImage(graded ? grade : low, 0, 0, disp.width, disp.height);
   // the light glow (js/glow.js, こあ2 2026-12-12「光に対してグローがかかったりみたいなリッチなエフェクト」): lamps, flames,
   // neon and sparks get a soft halo over the sharp dots, under the scanlines. Only here in front of the screen, only on
   // the frames drawn; game.glow scales it per game (0 = none). On a touch screen (BITBOX heat, §3) the halo is worked out
@@ -258,7 +286,7 @@ function present() {
   if (SET.glow && window.BBGlow && game.glow !== 0) {
     const G = glowOf(game.w, game.h);
     if (isTouch() && (glowTick ^= 1) && !dirtyGlow) G.again(dg, disp.width, disp.height);
-    else { dirtyGlow = false; G.run(lg, dg, disp.width, disp.height, game.glow || 1); }
+    else { dirtyGlow = false; G.run(lg, dg, disp.width, disp.height, game.glow || 1, graded); }
   }
   if (SET.crt) dg.drawImage(scan, 0, 0);
 }
@@ -292,6 +320,7 @@ function artFor(e) {
   };
   return (ARTS[e.id] = {
     id: e.id, aspect: tate ? 'tate' : 'yoko', screenCanvas: still,
+    alpha: !!e.alpha,   // an alpha (games.js): the ALPHA mark on its cabinet (js/alpha.js)
     no: Math.max(1, (window.BB_LIST || []).findIndex(x => x.id === e.id) + 1), title: e.title,   // the collector's plate on the side
     // is the art complete? (Cab paints a cabinet's sheets once, when this says so: all the game's scripts are in (adopt)
     // and its print fonts and pictures have arrived. A game not being loaded is printed with the stand-ins at once)
@@ -378,19 +407,11 @@ function hint() {
   el.style.bottom = hb + 'px';
   $('cabDots').style.bottom = (hb + el.offsetHeight + 14) + 'px';
 }
-// the tutorial's line: the game draws it on the screen (Japanese, and the languages the arcade font can spell); for the others
-// (accents, other scripts) the same box is laid over the top of the screen, just under the HUD
+// the tutorial's line: the game draws it on the screen in dot letters, in every language (js/tutfont.js; こあ2 2026-12-13
+// 「もっとインゲームっぽいフォントに」: no HTML caption over the screen any more)
 function hookTut(g) { g.tutStr = k => T(k); g.tutKeys = tutKeys; g.onTut = tutCap; }
 const tutKeys = () => isTouch() ? { J: 'A', F: 'B' } : IN.last === 'pad' ? { J: 'A', F: 'X' } : { J: 'Z', F: 'X' };   // pad: fan is X/Y (core.js)
-function tutCap() {
-  const el = $('tutCap'), ti = game.tutInfo && game.tutInfo();
-  el.hidden = !ti || !!ovKind || !!game.tutLines(); if (el.hidden) return;
-  el.textContent = T(ti.key).replace(/\{J\}/g, tutKeys().J).replace(/\{F\}/g, tutKeys().F);
-  el.classList.toggle('ok', ti.ok);
-  const q = rect || { x: 0, y: 0, w: VW(), h: VH() }, k = q.w / game.w;   // the screen in layout coordinates
-  el.style.maxWidth = Math.round(q.w * 0.96) + 'px'; el.style.left = (q.x + q.w / 2) + 'px'; el.style.top = Math.round(q.y + 20 * k) + 'px';
-  el.style.fontSize = Math.max(11, Math.min(20, Math.round(q.w / 30))) + 'px';
-}
+function tutCap() { dirtyScr = true; }
 hookTut(game);
 addEventListener('resize', relayout);
 
@@ -634,7 +655,7 @@ function markRow() {
 }
 if (LIST.length > 1) {
   const gp = $('gamesPop');
-  gp.innerHTML = LIST.map(g => `<button class="row gm" data-id="${g.id}"><b>${g.title}</b><small>${g.ori === 'tate' ? 'TATE' : 'YOKO'}</small></button>`).join('');
+  gp.innerHTML = LIST.map(g => `<button class="row gm" data-id="${g.id}"><b>${g.title}</b>${g.alpha ? '<em class="alpha">α ALPHA</em>' : ''}<small>${g.ori === 'tate' ? 'TATE' : 'YOKO'}</small></button>`).join('');
   gp.querySelectorAll('.gm').forEach(b => b.onclick = () => { gp.hidden = true; const i = LIST.findIndex(e => e.id === b.dataset.id), d = i - gi; goGame(b.dataset.id, Math.abs(d) === 1 ? d : Math.abs(d) === LIST.length - 1 ? -Math.sign(d) : 0); });
   $('btnGames').hidden = false;
   $('btnGames').onclick = e => { e.stopPropagation(); $('optPop').hidden = true; gp.hidden = !gp.hidden; };

@@ -3,6 +3,7 @@
 #include "md.h"
 #include "spr.h"
 #include "gfx.h"
+#include "game.h"
 
 volatile u16 vframe;
 u16 lag;
@@ -29,7 +30,10 @@ void rom_callback_VBlank(void) {
   u16 l0 = REG_LINE;
   vframe++;
   if (vflag) {   /* the main loop finished its frame: its sprites, cells and HUD go up now */
-    spr_upload(); bg_upload(); fix_upload();
+    /* (the story: its backdrop's changed cells lie high up — the lanterns — and the sprites written last are its text
+       box low down, so the cells go first; elsewhere the actors do) */
+    if (screen_kind == SK_STORY) { bg_upload(); spr_upload(); } else { spr_upload(); bg_upload(); }
+    fix_upload();
     vflag = 0;
     { u16 l1 = REG_LINE; vb_lines = l1 >= l0 ? l1 - l0 : l1 + 264 - l0; if (vb_lines > vb_max) vb_max = vb_lines; }
   } else lag++;

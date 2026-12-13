@@ -503,7 +503,7 @@ const G = {
     if (S.mode === 'entry') return this.stepEntry();
     if (S.mode === 'select') return this.stepSelect();
     if (S.mode === 'continue') return this.stepContinue();
-    if (S.mode === 'gameover' && !S.fin && !S.crushed && S.t > 30 && S.t <= 110) { if (S.t === 110) Chip.sfx('bonk'); else if (S.t % 7 === 0 && S.t < 100) Chip.sfx('land'); }
+    if (S.mode === 'gameover') this.overSfx();
     if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : S.crushed ? 300 : 470) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }   // without a continue the bills come down first (screens.js)
     if (S.mode === 'opening' || S.mode === 'ending' || S.mode === 'eserve' || S.mode === 'etear') return this.stepStory();
     if (S.bon) return this.stepBonus();
@@ -511,7 +511,7 @@ const G = {
     S.frame++;
     Ph.stepClouds(L, S.frame);
     const bp = S.frame % 240; L.blinkOn = bp < 190; L.blinkWarn = bp >= 150 && bp < 190;
-    if (S.mode === 'intro') { if (S.t > 150) { S.mode = 'ready'; S.t = 0; } return; }
+    if (S.mode === 'intro') { this.introSfx(S.t); if (S.t > 150) { S.mode = 'ready'; S.t = 0; } return; }
     if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.def().music, { tempo: S.hurry ? 1.15 : 1 }); if (S.t > 70) { S.mode = 'play'; S.t = 0; } this.stepFx(); return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
@@ -838,16 +838,17 @@ const G = {
     if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
     const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[\u2018\u2019]/g, "'").toUpperCase();
-    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    // letters the arcade font lacks (hangul, hanzi, devanagari, arabic) or too long for 3 lines: the hall's dot letters (js/tutfont.js)
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(sub(t), 296);
     const l = []; let cur = '';
     for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 37 && cur) { l.push(cur); cur = w; } else cur = n; }
     if (cur) l.push(cur);
-    return l.length > 3 ? null : { ja: 0, l };
+    return l.length > 3 ? BB.TF.lines(sub(t), 296) : { ja: 0, l };
   },
   drawTutCap() {
     const S = this.S, T = this.tutLines(); if (!T || S.mode === 'clear') return;
-    const g = D.g, lh = T.ja ? 18 : 10, h = T.l.length * lh + (T.ja ? 6 : 8);
-    const w = Math.min(312, Math.max(...T.l.map(s => T.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
+    const g = D.g, big = T.ja || T.u, lh = big ? 18 : 10, h = T.l.length * lh + (big ? 6 : 8);
+    const w = Math.min(312, Math.max(...T.l.map(s => T.u ? BB.TF.w(s) : T.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
     // see-through while Pyon is behind it
     const P = S.P, under = P && P.y > y - 4 && P.y - 18 < y + h && P.x > x - 8 && P.x < x + w + 8;
     g.globalAlpha = under ? 0.3 : 0.82; D.rect(x + 1, y, w - 2, h, '0'); D.rect(x, y + 1, w, h - 2, '0');
@@ -855,7 +856,7 @@ const G = {
     const bc = S.tut.ok ? 'm' : '4'; D.rect(x + 2, y, w - 4, 1, bc); D.rect(x + 2, y + h - 1, w - 4, 1, bc); D.rect(x, y + 2, 1, h - 4, bc); D.rect(x + w - 1, y + 2, 1, h - 4, bc);
     D.px(x + 1, y + 1, bc); D.px(x + w - 2, y + 1, bc); D.px(x + 1, y + h - 2, bc); D.px(x + w - 2, y + h - 2, bc);
     const c = S.tut.ok ? 'm' : '7';
-    T.l.forEach((s, i) => { if (T.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
+    T.l.forEach((s, i) => { if (T.u) BB.TF.text(s, 160, y + 3 + i * lh, c, { a: 'c' }); else if (T.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
     g.globalAlpha = 1;
   },
   stepTut(left) {
@@ -874,8 +875,11 @@ const G = {
     const S = this.S;
     if (S.tut) { if (Chip.holding()) { Chip.release(); Chip.stop(); } if (S.t === 30) Chip.play('clear'); if (S.t > 260) { this.endTutorial(true); return; } this.stepFx(); return; }
     if (S.t === 30) Chip.play('clear');
-    if (S.t > 230 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
+    if (S.t === 26) Chip.sfx('scroll');   // the IOU unrolling (from 24; the Mega Drive's busy first frame wants the sound a little later)
+    if (S.t > 230 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('bead'); }
     if (S.t > 230 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
+    if (S.clearT && S.t === S.clearT + 6) Chip.sfx('stamp');   // the PAID seal comes down (screens.js drawClear: it shrinks onto the debt over 6 frames)
+    if (S.clearT && S.t === S.clearT + 10) Chip.sfx('brush');  // the stroke through the stage's name
     if (S.clearT && S.t > S.clearT + 90) {
       if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.ec = 1; Chip.play('palace'); return; }
       S.stage++; this.loadStage(true);
@@ -896,16 +900,16 @@ const G = {
     // YES: Tsukimi pays a coin into the censer, the bills burn, then play goes on (screens.js drawContinue)
     if (S.cyes != null) {
       S.cyes++;
-      if (S.cyes === 16) Chip.sfx('item');
+      if (S.cyes === 12) Chip.sfx('paid');   // PAID! lands (its first letter), the coin rings in the censer
+      if (S.cyes === 22) Chip.sfx('burn');   // the bills catch fire
       if (S.cyes > 56) { S.cyes = null; S.cend = null; S.cs = null; this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); }
       return;
     }
     // the count ran out or NO: Kurobane cries PAY UP! and the bills come down on her, then GAME OVER
     if (S.crush != null) {
       S.crush++;
-      if (S.crush === 24) Chip.sfx('warn');
-      if (S.crush > 30 && S.crush < 100 && S.crush % 7 === 0) Chip.sfx('land');
-      if (S.crush === 110) { Chip.sfx('bonk'); Chip.play('over'); }
+      this.crushSfx(S.crush);
+      if (S.crush === 110) Chip.play('over');
       if (S.crush >= 170) { S.thrown = Math.min(9, Math.floor(S.cend / 60)); S.crush = null; S.cend = null; S.crushed = 1; S.mode = 'gameover'; S.t = 0; }
       return;
     }
@@ -917,7 +921,37 @@ const G = {
     }
     // countdown over: the incense is out (こあ2 2026-12-13「線香が落ち切ったら上から大量の請求書が降ってきて潰される」)
     if (n < 0) { lose(); return; }
-    if (S.t % 60 === 0 && S.t > 0) Chip.sfx('tick');
+    if (S.t % 60 === 0 && S.t > 0) Chip.sfx('flick');   // Kurobane flicks a bill at her (screens.js bailiff)
+  },
+  /* ---- the sounds of the scenes between stages (こあ2 2026-12-13「PAIDのスタンプを押すときなどに効果音が欲しい」), on the frames
+     screens.js / drawIntro animate them; the Mega Drive and NEOGEO (megadrive/mochi/src/game.c bt_sfx) play the same */
+  // the stage card: Kurobane swoops in and pulls the notice open, the King's seal slams down (T 44..50), it rolls up, he flies off
+  introSfx(t) {
+    if (this.S.tut) return;
+    if (t === 2 || t === 140) Chip.sfx('whoosh');
+    else if (t === 20 || t === 132) Chip.sfx('scroll');
+    else if (t === 66) Chip.sfx('stamp');
+  },
+  // the avalanche (u: frames since PAY UP!): the alarm, the bills pouring down, the PAST DUE notice landing on top
+  crushSfx(u) {
+    if (u === 24) Chip.sfx('warn');
+    else if (u > 30 && u < 100 && u % 7 === 0) Chip.sfx('flutter');
+    else if (u === 110) Chip.sfx('bonk');
+  },
+  // GAME OVER: (without a continue the avalanche first,) the King laughing HA HA HA, his seal slamming GAME OVER (v 40..46);
+  // THE END: the fireworks going up and bursting (screens.js firework: every 22 frames from 24, bursting 16 frames up), the END seal
+  overSfx() {
+    const S = this.S, t = S.t;
+    if (S.fin) {
+      if (t >= 24 && (t - 24) % 22 === 0) Chip.sfx('launch');
+      else if (t >= 40 && (t - 40) % 22 === 0) Chip.sfx('boom');
+      if (t === 86) Chip.sfx('stamp');
+      return;
+    }
+    const v = S.crushed ? t : t - 170;
+    if (!S.crushed) this.crushSfx(t);
+    if (v >= 30 && v <= 140 && (v - 30) % 22 === 0) Chip.sfx('laugh');
+    if (v === 46) Chip.sfx('slam');
   },
   /* ---- the bonus stage between rounds: MOCHI BOUNCE (see stages.js) ---- */
   startBonus() {
@@ -1495,7 +1529,7 @@ const G = {
       if (IN.p('st') && S.t > 10) { this.toFirstStage(); return; }
       if ((a && S.t > full) || S.t > full + 200) { S.sp++; S.t = 0; if (S.sp === 3) Chip.sfx('door'); if (S.sp >= OPENING.length) this.toFirstStage(); return; }
       if (a && S.t < full) S.t = full;
-      if (S.sp === 3 && S.t === 120) { Chip.sfx('bonk'); S.shake = 8; }   // the paw stamp
+      if (S.sp === 3 && S.t === 120) { Chip.sfx('stamp'); S.shake = 8; }   // the paw stamp
       if (S.shake > 0) S.shake--;
       return;
     }
@@ -1672,9 +1706,9 @@ const G = {
       const g = D.g; g.fillStyle = BB.PAL['6']; g.beginPath(); g.arc(160, 74, 46, 0, 7); g.fill(); g.fillStyle = BB.PAL.D; g.beginPath(); g.arc(160, 74, 43, 0, 7); g.fill();
       g.fillStyle = BB.PAL.E; for (const [x, y, r] of [[146, 60, 7], [176, 82, 5], [170, 56, 3], [150, 92, 4]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
       this.logo(160, 52);
-      // Tsukimi throws her arms up each time Kurobane blinks (こあ 2026-12-13): the same beat, (t >> 4) & 1
+      // Tsukimi's hands go up and down with Kurobane's blink (こあ2 2026-12-13): the same beat, (t >> 4) & 1
       const kf = (t >> 4) & 1;
-      if (kf) D.spr('py_cheer1', 88, 112, { s: 2 }); else D.spr('py_cheer', 92, 112, { s: 2 });
+      D.spr(kf ? 'py_cheer1' : 'py_cheer', 92, 112, { s: 2 });
       D.spr('tg_idle' + kf, 196, 96, { s: 2, flip: true });
       for (let i = 0; i < 5; i++) D.spr('dango_p', 128 + i * 14, 140 + ((i + (t >> 3)) % 2));
       if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 178, 'm', { a: 'c' });

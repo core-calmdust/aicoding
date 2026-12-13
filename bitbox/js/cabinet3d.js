@@ -52,6 +52,8 @@ const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 // cabinet (the band round the side art, the front below the panel, the marquee box, the top and back), trim — the T-molding,
 // the marquee frame and the pinstripes, ink — the dark parts (kick plate, the coin door's surround), ball — the lever's top.
 // A game not listed gets one of PRESETS, picked by its id (always the same one).
+// where an alpha's sticker sits on the sides: its height, how far forward of the back and how high above the plinth (units)
+const ALPHA_SIDE = { h: 0.72, z: 2.55, y: 1.3 };
 const THEMES = {
   mochi: { body: '#f3ead6', trim: '#e23a55', ink: '#2a1a3a', ball: '#e23a55' },    // rice-cake cream, crimson lacquer
   ghost: { body: '#16131d', trim: '#7cf0a8', ink: '#0b0a10', ball: '#7cf0a8' },    // midnight black, ghost-light green
@@ -396,6 +398,13 @@ function build(main, lod = 0) {
       g.save(); if (s === 'R') { g.translate(px * 2, 0); g.scale(-1, 1); }
       window.BBArt.plate(g, px, py, ps, art.no, art.title || '', TM.trim, TM.ink); g.restore();
     }
+    // an alpha's sticker (js/alpha.js), low on the side toward the front, over the art and inside the band (turned over
+    // on the right sheet like the plate, so it reads the right way)
+    if (art.alpha && window.BBAlpha) {
+      const ah = ALPHA_SIDE.h * k, ax = X(C.bk + ALPHA_SIDE.z), ay = Y(y0 + ALPHA_SIDE.y);
+      g.save(); path(); g.clip(); if (s === 'R') { g.translate(ax * 2, 0); g.scale(-1, 1); }
+      window.BBAlpha.badge(g, ax, ay, ah, -0.1); g.restore();
+    }
     noise(g, w, h, 2600, 0.04);
   }, { lod: LOD_BIG });
   for (const s of ['L', 'R']) {
@@ -489,7 +498,7 @@ function build(main, lod = 0) {
   sp.rotation.x = -(Math.PI / 2 - spAng); sp.position.set(0, top + 0.27, (C.mqz + 0.08) / 2 - 0.04); cab.add(sp);
   logoDecal(sp, 74 / 128 * spLen, (14 / 128) * spLen, 1);   // the logo between the speakers (the sheet keeps the words under it)
   const mqH = C.roof - 0.26 - (top + 0.56), mqY = top + 0.56 + mqH / 2;
-  const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); }, { lod: LOD_BIG });
+  const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); if (art.alpha && window.BBAlpha) window.BBAlpha.sash(g, w, h, h * 0.34); }, { lod: LOD_BIG });
   const lit = new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false });
   const mq = new THREE.Mesh(new THREE.BoxGeometry(bw, mqH, 0.5), [lamIn, lamIn, lamIn, lamIn, lit, lamIn]);
   mq.position.set(0, mqY, C.mqz - 0.3); cab.add(mq);
@@ -577,6 +586,11 @@ function build(main, lod = 0) {
     // the game's name, below the coin entry
     const ny = (COIN * flen + CH / 2 + 0.3) * k, nh = Math.min(1.7 * k, h - ny - 0.4 * k);
     if (art.front) { g.save(); art.front(g, w / 2, ny + nh / 2, w - 1.2 * k, nh); g.restore(); }
+    // an alpha's sticker beside the coin entry (js/alpha.js), as large as the room between it and the pinstripe allows
+    if (art.alpha && window.BBAlpha) {
+      const room = bw / 2 - CW / 2 - 0.16 - 0.28, ah = Math.min(0.62, room / 3.45);
+      window.BBAlpha.badge(g, w / 2 + (CW / 2 + 0.1 + room / 2) * k, (COIN * flen + CH * 0.42) * k, ah * k, -0.1);
+    }
     noise(g, w, h, 1800, 0.04);
   }, { lod: LOD_BIG });
   sheet(fpts, mat({ map: frontTex, roughness: 0.34, envMapIntensity: 0.7 }));
