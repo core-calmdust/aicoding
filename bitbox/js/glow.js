@@ -67,6 +67,8 @@ function blur(a, tmp, w, h, C, r) {
 // Every dot is read (a one-dot spark still glows), into blocks of 4×4 (the tight halo, 80×60 for YOKO) and 8×8 (the
 // wide one, 40×30); the browser's smooth stretch of the small result does the last of the softening
 const B = 4;   // (the shifts by 2 below are this)
+// CSS saturate(1.08) as a matrix, times contrast(1.03)'s slope (the halo is added light: only the slope counts)
+const GRADE_M = (() => { const s = 1.08, c = 1.03; return [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s].map(v => v * c); })();
 function make(w, h) {
   if (!LUT) buildLUT();
   const tw = Math.ceil(w / B), th = Math.ceil(h / B), ww = Math.ceil(tw / 2), wh = Math.ceil(th / 2), TN = tw * th, WN = ww * wh;
@@ -79,7 +81,10 @@ function make(w, h) {
   for (let i = 3; i < O.length; i += 4) O[i] = 255;
   const N = B * B;   // dots in a block
   let had = false;
-  function run(src, dst, dw, dh, k) {
+  // grade: the screen's colour grading (CRT setting: saturate(1.08) contrast(1.03), app.js GRADE, now put on the small
+  // game picture before the stretch) is put on the halo too, as when a CSS filter lay over the whole finished screen
+  function run(src, dst, dw, dh, k, grade) {
+    const M = grade ? GRADE_M : null;
     const D = src.getImageData(0, 0, w, h).data;
     T.fill(0); L.fill(0); let lit = 0;
     // gather: the light (each colour × its light) and the plain brightness, summed per block
@@ -120,9 +125,11 @@ function make(w, h) {
         const bg = (W[i00 + 3] * w00 + W[i00 + 7] * w01 + W[i10 + 3] * w10 + W[i10 + 7] * w11) * kb;
         let damp = 1.25 - bg * 1.9; if (damp > 1) damp = 1; else if (damp < 0.12) damp = 0.12;
         damp *= 1 - 0.7 * S[i];
-        O[o] = (T[t] * kt + (W[i00] * w00 + W[i00 + 4] * w01 + W[i10] * w10 + W[i10 + 4] * w11) * kw) * damp;
-        O[o + 1] = (T[t + 1] * kt + (W[i00 + 1] * w00 + W[i00 + 5] * w01 + W[i10 + 1] * w10 + W[i10 + 5] * w11) * kw) * damp;
-        O[o + 2] = (T[t + 2] * kt + (W[i00 + 2] * w00 + W[i00 + 6] * w01 + W[i10 + 2] * w10 + W[i10 + 6] * w11) * kw) * damp;
+        const r = (T[t] * kt + (W[i00] * w00 + W[i00 + 4] * w01 + W[i10] * w10 + W[i10 + 4] * w11) * kw) * damp;
+        const g = (T[t + 1] * kt + (W[i00 + 1] * w00 + W[i00 + 5] * w01 + W[i10 + 1] * w10 + W[i10 + 5] * w11) * kw) * damp;
+        const b = (T[t + 2] * kt + (W[i00 + 2] * w00 + W[i00 + 6] * w01 + W[i10 + 2] * w10 + W[i10 + 6] * w11) * kw) * damp;
+        if (M) { O[o] = M[0] * r + M[1] * g + M[2] * b; O[o + 1] = M[3] * r + M[4] * g + M[5] * b; O[o + 2] = M[6] * r + M[7] * g + M[8] * b; }
+        else { O[o] = r; O[o + 1] = g; O[o + 2] = b; }
       }
     }
     cg.putImageData(out, 0, 0);

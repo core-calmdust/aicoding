@@ -178,6 +178,8 @@ function layout(w, h, dims) {
   return { cx: w / 2, cy: HDR + avail / 2, h: sh };
 }
 let rect = null;
+const SCR_MAX = 1.3e6;   // the most dots the screen canvas is given (320×240 at 4×: 1280×960)
+let nFull = 1;           // the n the screen would have had without SCR_MAX (the scanlines keep its look)
 function placeScreen() {
   const w = VW(), h = VH();
   if (Cab.ok) rect = Cab.screenRect();
@@ -188,8 +190,15 @@ function placeScreen() {
   // was also resampled into a second full-resolution canvas — one big pass less per frame, and a smaller canvas to keep).
   // n is the whole multiple at or just under the device pixels; when that leaves more than a third to stretch (small
   // screens at 1×), one more, so the browser shrinks a little instead of blurring a big stretch
+  // On a big screen n is capped (こあ2 2026-12-13「フルスクにしたときにフレームレートが落ちることがある？」): full screen on a
+  // 2560 monitor made the canvas 1600×1200, on one at 2× 3200×2400, and every frame goes over all of it (the stretch,
+  // the glow, the scanlines). Past SCR_MAX dots it stays at the largest n within it and the browser stretches the rest:
+  // smoothly up to 1.34× as for any screen, beyond that (a 2× screen) dot for dot (image-rendering: pixelated), as the
+  // dots are already big there, so they stay sharp
   const dpr = Math.min(3, devicePixelRatio || 1), r = Math.min(rect.w * dpr / game.w, rect.h * dpr / game.h);
   let n = Math.max(1, Math.floor(r)); if (r / n > 1.34) n++;
+  nFull = n; const nMax = Math.max(1, Math.floor(Math.sqrt(SCR_MAX / (game.w * game.h)))); if (n > nMax) n = nMax;
+  disp.style.imageRendering = r / n > 1.34 ? 'pixelated' : '';
   if (disp.width !== game.w * n || disp.height !== game.h * n) { disp.width = game.w * n; disp.height = game.h * n; }
   buildScan(); dirtyScr = true;
   placePad();
@@ -230,10 +239,17 @@ function placePad() {
 // scanlines are painted into the screen canvas (a CSS repeating gradient over it misrendered on some GPUs)
 const scan = document.createElement('canvas');
 function buildScan() {
-  scan.width = disp.width; scan.height = disp.height; const g = scan.getContext('2d'), k = disp.height / game.h;
-  if (k < 2) return;                         // too small to show lines: leave it clear
-  g.fillStyle = 'rgba(0,0,0,.26)';
-  for (let y = 0; y < game.h; y++) { const a = Math.round((y + 0.62) * k), b = Math.round((y + 1) * k); if (b > a) g.fillRect(0, a, scan.width, b - a); }
+  scan.width = disp.width; scan.height = disp.height; const g = scan.getContext('2d'), k = disp.height / game.h, u = nFull;
+  if (u < 2) return;                         // too small to show lines: leave it clear
+  // each line where it lay at the whole-device-pixel size u (a canvas capped smaller than that, SCR_MAX, draws the
+  // same band, a row it covers in part a little lighter), so the lines look the same as before the cap
+  for (let y = 0; y < game.h; y++) {
+    const a = Math.round((y + 0.62) * u) / u * k, b = Math.round((y + 1) * u) / u * k;
+    for (let r = Math.floor(a); r < b; r++) {
+      const c = Math.min(b, r + 1) - Math.max(a, r); if (c <= 0.01) continue;
+      g.fillStyle = 'rgba(0,0,0,' + (0.26 * Math.min(1, c)).toFixed(3) + ')'; g.fillRect(0, r, scan.width, 1);
+    }
+  }
 }
 // a game whose draw throws would leave the screen black (GHOST TRAIN stage 3, a missing sprite): the error is reported
 // once and the frame keeps what was drawn up to it, so the game goes on
@@ -242,6 +258,12 @@ const drawErr = new Set();
 // is every other display frame, and nothing at all while paused or under a menu. dirtyScr asks for one more drawing
 // (the screen resized, the language or the CRT setting changed, another game switched in; declared at the top)
 const GLOWS = {}; let glowTick = 0, dirtyGlow = true;
+// the colour grading of the CRT setting (saturate a little, contrast a little): put on the game's own small picture on its
+// way to the stretch (a canvas filter over 320×240), where the browser has it; it used to be a CSS filter the browser ran
+// over the whole big canvas every frame (こあ2 2026-12-13, full screen slowing down). Else the CSS filter (body.cssgrade)
+const GRADE = 'saturate(1.08) contrast(1.03)', GRADE_OK = 'filter' in CanvasRenderingContext2D.prototype;
+const grade = document.createElement('canvas'), gg = grade.getContext('2d');   // (on the GPU: it only feeds the stretch)
+document.body.classList.toggle('cssgrade', !GRADE_OK);
 const glowOf = (w, h) => GLOWS[w + 'x' + h] || (GLOWS[w + 'x' + h] = BBGlow.make(w, h));
 function present() {
   if (dirtyScr) dirtyGlow = true;
@@ -250,7 +272,12 @@ function present() {
   catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
   if (view !== 'play') return;
   dg.imageSmoothingEnabled = false;
-  dg.drawImage(low, 0, 0, disp.width, disp.height);
+  const graded = SET.crt && GRADE_OK;
+  if (graded) {
+    if (grade.width !== low.width || grade.height !== low.height) { grade.width = low.width; grade.height = low.height; }
+    gg.filter = GRADE; gg.clearRect(0, 0, grade.width, grade.height); gg.drawImage(low, 0, 0);
+  }
+  dg.drawImage(graded ? grade : low, 0, 0, disp.width, disp.height);
   // the light glow (js/glow.js, こあ2 2026-12-12「光に対してグローがかかったりみたいなリッチなエフェクト」): lamps, flames,
   // neon and sparks get a soft halo over the sharp dots, under the scanlines. Only here in front of the screen, only on
   // the frames drawn; game.glow scales it per game (0 = none). On a touch screen (BITBOX heat, §3) the halo is worked out
@@ -258,7 +285,7 @@ function present() {
   if (SET.glow && window.BBGlow && game.glow !== 0) {
     const G = glowOf(game.w, game.h);
     if (isTouch() && (glowTick ^= 1) && !dirtyGlow) G.again(dg, disp.width, disp.height);
-    else { dirtyGlow = false; G.run(lg, dg, disp.width, disp.height, game.glow || 1); }
+    else { dirtyGlow = false; G.run(lg, dg, disp.width, disp.height, game.glow || 1, graded); }
   }
   if (SET.crt) dg.drawImage(scan, 0, 0);
 }
