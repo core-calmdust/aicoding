@@ -574,6 +574,100 @@ def _slab(S, rng, x, base, w, h, lean, mat, grp):
     return (int(top[-1][0] + th), int(top[-1][1]))              # where the rebar sticks out
 
 
+def _rubble_detail(a, op, pid, rng):
+    """the hand on the concrete (こあ2 2026-12-13 "陰影というか書き込み。ディテール感を増やす方向"): aggregate grain,
+    pits with a lit lip, hairline cracks, chips knocked off the edges, soot and water streaks running down from the
+    top, the layered section on the snapped edges, grit and dust round the foot. Every mark is a step of the pixel's
+    own colour, lighter or darker, so the pile gains information without gaining ink."""
+    H, W = op.shape
+    rgb = a[..., :3].astype(np.int16)
+    def tint(y, x, k):              # k>0 lighter, k<0 darker, in steps of the pixel's own colour
+        c = rgb[y, x]
+        c2 = c + (np.array([255, 240, 225]) - c) * k if k > 0 else c * (1 + k)
+        a[y, x, :3] = np.clip(c2, 0, 255).astype(np.uint8)
+    inside = op.copy()
+    inside[1:] &= op[:-1]; inside[:-1] &= op[1:]; inside[:, 1:] &= op[:, :-1]; inside[:, :-1] &= op[:, 1:]
+    ys, xs = np.nonzero(inside)
+    if len(ys) == 0:
+        return
+    lum = rgb.sum(2)
+    # aggregate stones set in the concrete: 2x2 or 2x1 clusters, lit top-left, shadowed bottom-right
+    for i in rng.choice(len(ys), max(2, len(ys) // 22), replace=False):
+        y, x = ys[i], xs[i]
+        if y + 1 < H and x + 1 < W and inside[y + 1, x + 1] and inside[y, x + 1] and inside[y + 1, x]:
+            tint(y, x, .28); tint(y, x + 1, .12)
+            if rng.random() < .6:
+                tint(y + 1, x, -.1); tint(y + 1, x + 1, -.32)
+    # a sparse grain between them
+    for i in rng.choice(len(ys), int(len(ys) * .05), replace=False):
+        tint(ys[i], xs[i], .16 if rng.random() < .4 else -.22)
+    # pits: a dark hole with a lit lower-right lip
+    for i in rng.choice(len(ys), max(1, len(ys) // 70), replace=False):
+        y, x = ys[i], xs[i]
+        if y + 1 < H and x + 1 < W and inside[y + 1, x + 1]:
+            tint(y, x, -.5); tint(y + 1, x + 1, .3)
+    # cracks: long, wandering, branching, a dark line with a lit edge beside it
+    def crack(y, x, n, depth=0):
+        for k in range(n):
+            if not (0 <= y < H - 1 and 0 <= x < W - 1) or not inside[y, x]:
+                return
+            tint(y, x, -.5)
+            if inside[y, x + 1]:
+                tint(y, x + 1, .2)
+            if depth == 0 and k == n // 2 and rng.random() < .7:
+                crack(y + 1, x + int(rng.choice([-2, 2])), n // 2, 1)
+            y += 1; x += int(rng.choice([-1, 0, 0, 1]))
+    for _ in range(max(3, len(ys) // 90)):
+        i = rng.integers(0, len(ys))
+        crack(ys[i], xs[i], int(rng.integers(5, 11)))
+    # broken bricks: in a brick piece, the perpends between bricks, and a missing one here and there
+    red = inside & (rgb[..., 0] > rgb[..., 2] * 1.25)
+    if red.any():
+        for y in range(H):
+            off = 0 if (y // 3) % 2 else 3
+            for x in range(off, W, 6):
+                if red[y, x] and y % 3 != 0:
+                    tint(y, x, -.35)
+        rys, rxs = np.nonzero(red)
+        for i in rng.choice(len(rys), max(1, len(rys) // 120), replace=False):
+            y0, x0 = rys[i] - rys[i] % 3 + 1, rxs[i]
+            for yy in (y0, y0 + 1):
+                for xx in range(x0, x0 + 4):
+                    if 0 <= yy < H and 0 <= xx < W and red[yy, xx]:
+                        tint(yy, xx, -.55 if yy == y0 else -.4)
+    # soot and rain streaks down from the upper edges of each piece
+    top_edge = op & ~np.roll(op, 1, 0)
+    ty, tx = np.nonzero(top_edge)
+    for i in rng.choice(len(ty), max(1, len(ty) // 6), replace=False):
+        y, x = ty[i] + 1, tx[i]
+        L = int(rng.integers(2, 7))
+        for k in range(L):
+            if y + k < H and inside[y + k, x] and pid[y + k, x] == pid[ty[i], x]:
+                tint(y + k, x, -.16 - .04 * (k == 0))
+    # the snapped section along the lit top band: a layered line of grit
+    bright = inside & (lum > np.percentile(lum[inside], 82))
+    by, bx = np.nonzero(bright)
+    for i in rng.choice(len(by), max(1, len(by) // 4), replace=False):
+        y, x = by[i], bx[i]
+        tint(y, x, -.22 if (x + y) % 3 == 0 else .12)
+    # chips knocked out of the silhouette: a notch, and the fresh face inside it lit
+    edge = op & ~inside
+    ey, ex = np.nonzero(edge)
+    for i in rng.choice(len(ey), max(1, len(ey) // 30), replace=False):
+        y, x = ey[i], ex[i]
+        for dy in range(2):
+            for dx in range(int(rng.integers(1, 3))):
+                if 0 <= y + dy < H and 0 <= x + dx < W:
+                    a[y + dy, x + dx, 3] = 0 if dy == 0 else a[y + dy, x + dx, 3]
+        if y + 1 < H and x + 1 < W and op[y + 1, x + 1]:
+            tint(y + 1, x + 1, .3)
+    # grit and dust at the foot of the pile
+    for _ in range(W // 2):
+        x = int(rng.integers(0, W)); y = H - 1 - int(rng.integers(0, 2))
+        if a[y, x, 3] == 0 or rng.random() < .5:
+            a[y, x] = (110, 96, 96, 255) if rng.random() < .5 else (62, 50, 56, 255)
+
+
 def rubble(seed, w=40, h=20):
     """a pile of big broken slabs, h tall (about half a man), w wide"""
     rng = np.random.default_rng(seed)
@@ -606,6 +700,7 @@ def rubble(seed, w=40, h=20):
     op = a[..., 3] > 0
     wall = ~op & (shift(op, 3, 1) | shift(op, 2, 0) | shift(op, 4, 2))
     a[wall] = (18, 10, 26, 120)
+    _rubble_detail(a, op & (S.pid > 0), S.pid, rng)
     rebar = hx('#3a2a26'); rust = hx('#7a4a30')
     for (ex, ey) in ends[:2]:                                    # rebar bent out of the snapped edges
         x, y = ex - 4, ey + 2
