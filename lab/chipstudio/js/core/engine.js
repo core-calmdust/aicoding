@@ -69,6 +69,8 @@ function resolve(inst) {
     fdsw: L.fdsw && L.fdsw.length ? L.fdsw : [CS.FDS_WAVE], fmod: L.fmod || null, fmv: L.fmv || 0,
     nw: L.nw && L.nw.length ? L.nw : [CS.N163_WAVE],
     ay: L.ay != null ? L.ay : 1, np: L.np != null ? L.np : 8, env: L.env || 0, envX: L.envX || 0,
+    // a chord on one channel plays as a fast arpeggio: frames a step, and the order (0 up, 1 down, 2 up-down, 3 as written low first then …)
+    cspd: Math.max(1, L.cspd || 1), cdir: L.cdir || 0,
   }));
 }
 // the layer a velocity picks: the last one that starts at or below it
@@ -93,19 +95,21 @@ function dmcLayout(samples) {
 CS.dmcLayout = dmcLayout;
 
 /* ---------------- compiling a song ---------------- */
-// events per channel: [tick, pitch, gate, layer-instrument index, vol, vibD, vibS, slide, duty, slur]
+// events per channel: [tick, pitch, gate, layer-instrument index, vol, vibD, vibS, slide, duty, slur, chord offsets | null]
 function compile(proj, song) {
   const flat = [], key = new Map();
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
   const ch = {};
   for (const c of CH) {
-    const tr = song.tracks && song.tracks[c.id]; if (!tr || !tr.notes) { ch[c.id] = []; continue; }
+    const notes = CS.trackNotes(song, c.id); if (!notes.length) { ch[c.id] = []; continue; }
     const ev = [];
-    for (const n of tr.notes) {
-      const inst = proj.insts[n.i] || null, li = inst ? layerOf(inst, n.v) : 0, L = inst ? inst.layers[li] : null;
-      const vol = c.kind === 'dpcm' ? 15 : (L && L.velVol === false ? 15 : velVol(n.v, (L && L.curve) || 1));
+    // notes that start on the same tick form a chord: one event on the lowest note, the others as offsets (CS.chordOf)
+    for (const g of CS.chordGroups(notes, c.kind === 'dpcm')) {
+      const n = g[0], top = g.reduce((a, b) => (b.v > a.v ? b : a), n), d = g.reduce((a, b) => Math.max(a, b.d), 0);
+      const inst = proj.insts[n.i] || null, li = inst ? layerOf(inst, top.v) : 0, L = inst ? inst.layers[li] : null;
+      const vol = CS.noteVol(c.kind === 'dpcm', L, top);
       const fx = n.fx || {};
-      ev.push([n.t, n.p, Math.max(1, n.d), inst ? fi(n.i, li) : fi(0, 0), vol, fx.vd || 0, fx.vs || 0, fx.port || 0, fx.duty != null ? fx.duty : -1, fx.slur ? 1 : 0]);
+      ev.push([n.t, n.p, Math.max(1, d), inst ? fi(n.i, li) : fi(0, 0), vol, fx.vd || 0, fx.vs || 0, fx.port || 0, fx.duty != null ? fx.duty : -1, fx.slur ? 1 : 0, g.length > 1 ? g.map(m => m.p - n.p) : null]);
     }
     ev.sort((a, b) => a[0] - b[0]);
     ch[c.id] = ev;
@@ -113,6 +117,56 @@ function compile(proj, song) {
   return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat };
 }
 CS.compile = compile;
+// a note's volume 0-15: the velocity through the layer's curve, then an echo's fade (n.ea)
+CS.noteVol = function (dpcm, L, n) {
+  if (dpcm) return 15;
+  const v = L && L.velVol === false ? 15 : velVol(n.v, (L && L.curve) || 1);
+  return n.ea != null ? Math.max(1, Math.round(v * n.ea)) : v;
+};
+/* An echo channel: a free channel that plays another channel's notes later and softer, the chiptune way to a delay
+   (one repeat) or a reverb-like tail (several repeats close together, each fading). track.echo = { src: channel id,
+   delay: ticks, taps: 1-4 repeats, fade: % of the volume kept each repeat, tr: semitones, inst: -1 or the instrument
+   to play them with }. The channel's own notes are kept but not played while it echoes. The channel is one voice, so a
+   repeat cuts the one before it; repeats that land on the same tick keep the earlier (louder) one, and nothing spills
+   past the song's end. */
+CS.echoOK = function (kindA, kindB) { const m = k => (k === 'noise' || k === 'dpcm' ? k : 'tone'); return m(kindA) === m(kindB); };
+CS.trackNotes = function (song, id, seen) {
+  const tr = song.tracks && song.tracks[id]; if (!tr) return [];
+  const E = tr.echo; if (!E || !E.src || E.src === id) return tr.notes || [];
+  seen = seen || new Set([id]); if (seen.has(E.src)) return []; seen.add(E.src);
+  const cA = CH.find(c => c.id === id), cB = CH.find(c => c.id === E.src); if (!cA || !cB || !CS.echoOK(cA.kind, cB.kind)) return [];
+  const src = CS.trackNotes(song, E.src, seen); if (!src.length) return [];
+  const taps = Math.max(1, Math.min(4, E.taps || 1)), delay = Math.max(1, E.delay || 1), fade = Math.max(0.05, Math.min(1, (E.fade != null ? E.fade : 50) / 100));
+  const tone = cA.kind !== 'noise' && cA.kind !== 'dpcm', tr2 = tone ? (E.tr || 0) : 0, len = song.len, byT = new Map();
+  for (let k = 1; k <= taps; k++) for (const n of src) {
+    const t = n.t + delay * k; if (t >= len) continue;
+    const p = Math.max(0, Math.min(127, n.p + tr2));
+    const m = Object.assign({}, n, { t, p, ea: (n.ea != null ? n.ea : 1) * Math.pow(fade, k), tap: k });
+    if (E.inst != null && E.inst >= 0) m.i = E.inst;
+    const g = byT.get(t); if (!g || g[0].tap > k) byT.set(t, [m]); else if (g[0].tap === k) g.push(m);
+  }
+  const ts = [...byT.keys()].sort((a, b) => a - b), out = [];
+  ts.forEach((t, j) => { const end = j + 1 < ts.length ? ts[j + 1] : len; for (const m of byT.get(t)) { m.d = Math.max(1, Math.min(m.d, end - t)); delete m.tap; out.push(m); } });
+  return out;
+};
+// a channel's notes grouped by start tick (sorted by pitch inside a group; the same pitch twice counts once)
+CS.chordGroups = function (notes, mono) {
+  const N = notes.slice().sort(mono ? (a, b) => a.t - b.t : (a, b) => a.t - b.t || a.p - b.p), out = [];   // mono: the last written wins
+  for (const n of N) {
+    const g = out.length ? out[out.length - 1] : null;
+    if (g && g[0].t === n.t) { if (!mono && !g.some(m => m.p === n.p)) g.push(n); else if (mono) g[0] = n; }
+    else out.push([n]);
+  }
+  return out;
+};
+// the order a chord's notes are played in: offsets from the lowest, by the layer's direction
+CS.chordSeq = function (off, dir) {
+  const up = off.slice().sort((a, b) => a - b);
+  if (dir === 1) return up.reverse();
+  if (dir === 2) return up.length > 2 ? up.concat(up.slice(1, -1).reverse()) : up;
+  if (dir === 3) return up.slice().reverse().concat(up.slice(1, -1));
+  return up;
+};
 
 /* ---------------- the voice ---------------- */
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -141,11 +195,13 @@ class Voice {
     // expansion chips
     this.key = false; this.retrig = false; this.blk = -1; this.fnum = 0; this.patch = 1; this.custPend = false;
     this.wave = null; this.wLoaded = null; this.modLoaded = null; this.modReset = false; this.age = 0; this.envPend = false; this.dirty = true;
+    this.cseq = null; this.cAge = 0;
   }
   trigger(n, insts) {
     const inst = insts[n[3]] || insts[0] || {};
     const wasOn = this.on && this.outVol > 0;
     this.inst = inst; this.gate = n[2]; this.vol = n[4]; this.vibD = n[5]; this.vibS = n[6]; this.dutyO = n[8]; this.note = n[1];
+    this.cseq = n[10] && n[10].length > 1 ? CS.chordSeq(n[10], inst.cdir || 0) : null; this.cAge = 0;
     if (this.kind === 'dpcm') { this.dmc = n[1]; this.on = true; return; }
     if (n[9] && wasOn) { this.rel = false; this.pitch = this.target = n[1]; this.slide = 0; if (this.kind === 'fm') this.key = true; return; }
     this.rel = false; this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.on = true; this.age = 0;
@@ -176,6 +232,7 @@ class Voice {
     const out = iv > 0 && this.vol > 0 ? Math.max(1, Math.ceil(iv * this.vol / 15)) : 0;
     let arp = 0;
     if (inst.arp) { const [val, nx] = seq(inst.arp, this.ia, this.rel); arp = val; this.ia = nx; }
+    if (this.cseq) { arp += this.cseq[Math.floor(this.cAge / (inst.cspd || 1)) % this.cseq.length]; this.cAge++; }
     if (inst.pit) {
       const p = inst.pit, L = p.v.length;
       if (this.ip < L) { this.pacc += p.v[this.ip]; this.ip++; if (this.ip >= L && p.loop != null && p.loop >= 0) this.ip = p.loop; }

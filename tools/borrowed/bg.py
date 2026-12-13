@@ -179,27 +179,47 @@ def bricks(c, x, y, w, h, cols, seed=0):
 
 
 def window(c, x, y, w, h, kind, rng, frame='#1a0e16', sill='#6a4a4e'):
+    """a sash window at person scale (18 x 28): two panes split by the meeting rail, and a room behind it"""
     c.rect(x - 1, y - 1, w + 2, h + 2, frame)
+    mr = y + h * 11 // 24                      # the meeting rail of the sash
     if kind == 'dark':
         c.rect(x, y, w, h, '#120a14'); c.rect(x, y, w, 1, '#24162a')
-        c.rect(x + w // 2, y, 1, h, frame)
+        c.rect(x + 1, y + 1, 3, h - 2, '#1a1020')                                   # a faint gleam down one side
+        c.rect(x + w - 5, y + 2, 1, 6, '#2e2236'); c.rect(x + w - 6, y + 3, 1, 3, '#2e2236')
     elif kind == 'lit':
-        c.rect(x, y, w, h, WIN_LIT[0]); c.rect(x, y + h - 2, w, 2, WIN_LIT[1])
-        c.rect(x + w // 2, y, 1, h, frame)
+        c.rect(x, y, w, h, WIN_LIT[0]); c.rect(x, y + h - 3, w, 3, WIN_LIT[1])
+        c.rect(x, y, w, 2, WIN_LIT[1])                                                 # the ceiling falls off into shade
         r = rng.random()
-        if r < 0.35:   # curtains
-            c.rect(x, y, 2, h, '#a8484a'); c.rect(x + w - 2, y, 2, h, '#a8484a')
-        elif r < 0.6:  # a figure
-            fx = x + int(rng.integers(1, max(2, w - 3)))
-            c.rect(fx, y + h - 5, 3, 5, '#3a2224'); c.rect(fx + 1, y + h - 7, 2, 2, '#3a2224')
-        elif r < 0.75:  # a plant on the sill
-            c.rect(x + 1, y + h - 3, 3, 3, '#3a5a3a'); c.px(x + 2, y + h - 4, '#5a8a4a')
+        if r < 0.3:   # curtains tied back, a hanging lamp
+            c.rect(x, y, 4, h, '#a8484a'); c.rect(x + w - 4, y, 4, h, '#a8484a')
+            c.rect(x + 3, y, 1, h, '#c86a62'); c.rect(x + w - 4, y, 1, h, '#7a2e34')
+            c.rect(x + 1, mr + 2, 3, 2, '#d8a050'); c.rect(x + w - 4, mr + 2, 3, 2, '#d8a050')   # the tie-backs
+            c.rect(x + w // 2, y, 1, 4, '#3a2224'); c.rect(x + w // 2 - 2, y + 4, 5, 2, '#5a3a2a'); c.px(x + w // 2, y + 6, '#fff4c8')
+        elif r < 0.55:  # someone at the table: head and shoulders, a bottle
+            fx = x + int(rng.integers(3, max(4, w - 8)))
+            c.rect(fx, y + h - 9, 7, 9, '#3a2224'); c.rect(fx + 2, y + h - 14, 4, 5, '#3a2224'); c.rect(fx + 1, y + h - 15, 6, 2, '#2a1618')
+            c.rect(x + 2, y + h - 6, 2, 6, '#3a5a3a'); c.px(x + 2, y + h - 7, '#2a2a2a')
+            c.rect(x, y + h - 3, w, 3, '#6a4030')                                       # the table edge
+        elif r < 0.75:  # plants on the sill, a picture on the wall
+            for k in range(3):
+                c.rect(x + 1 + k * 6, y + h - 5, 4, 5, '#7a4a2a'); c.rect(x + 1 + k * 6, y + h - 9, 4, 4, '#3a6a3a')
+                c.px(x + 2 + k * 6, y + h - 10, '#5a8a4a')
+            c.rect(x + 5, y + 5, 7, 5, '#5a3a2a'); c.rect(x + 6, y + 6, 5, 3, '#c8a878')
+        else:           # a bare bulb and a coat on a hook
+            c.rect(x + w // 2, y, 1, 5, '#3a2224'); c.rect(x + w // 2 - 1, y + 5, 3, 3, '#fff8d8')
+            c.rect(x + 2, y + 8, 4, 12, '#5a4a3a'); c.rect(x + 3, y + 6, 2, 2, '#3a2a24')
     elif kind == 'tv':
-        c.rect(x, y, w, h, '#4a6a8a'); c.rect(x + 1, y + 1, w - 2, h - 2, '#6a9ab8'); c.rect(x + w // 2, y, 1, h, frame)
+        c.rect(x, y, w, h, '#3a4a6a'); c.rect(x, y + h - 10, w, 10, '#2a3450')
+        c.rect(x + 3, y + h - 12, 10, 8, '#1a1a24'); c.rect(x + 4, y + h - 11, 8, 6, '#8ac0e0')      # the set, its glow
+        c.rect(x + 12, y + 4, 4, 12, '#2a2a3a')                                                      # a man in a chair, back to us
     elif kind == 'blind':
         c.rect(x, y, w, h, WIN_LIT[1])
-        for k in range(y, y + h, 2):
+        down = y + h * (12 + int(rng.integers(0, 10))) // 24                          # the blind pulled most of the way
+        for k in range(y, down, 2):
             c.rect(x, k, w, 1, WIN_LIT[2])
+        c.rect(x, down, w, 1, '#5a3a2a'); c.rect(x + w // 2, down + 1, 1, 2, '#c8a060')
+    # the sash: frame bars and the meeting rail, glazing bars in the top sash
+    c.rect(x, mr, w, 2, frame); c.rect(x + w // 2, y, 1, mr - y, frame)
     c.rect(x - 1, y + h + 1, w + 2, 1, sill)
 
 
@@ -310,6 +330,9 @@ def mid():
 
 
 # ================================================================ the street (ground tile 64 wide, from GROUND)
+PUDDLES = [(40, 30, 13, 2.4), (14, 34, 9, 1.8), (50, 27, 8, 1.6)]   # (x, y, rx, ry) in each street tile
+
+
 def ground_tile(k=0):
     """sidewalk 13 px (slabs, cracks, gum, a grate), curb, gutter, then wet asphalt with neon smeared in it.
     k picks a variant so the street does not repeat every 64 px (0 plain, 1 manhole, 2 storm drain)"""
@@ -348,7 +371,7 @@ def ground_tile(k=0):
         for x in range(21, 41, 3):
             c.rect(x, 15, 1, 4, '#4a3a46')
     # puddle: the moon and a neon in it
-    pk = [(40, 30, 13, 2.4), (14, 34, 9, 1.8), (50, 27, 8, 1.6)][k]
+    pk = PUDDLES[k]
     m = c.ell(*pk)
     c.mask(m, '#160e18')
     c.mask(m & (c.yy % 2 == 0), '#1e1424')
@@ -371,7 +394,13 @@ FAC = {   # kind: brick ramp, awning stripe, shop glow, sign band colour
     'boarded': (['#261c24', '#342630', '#42303c', '#523c48'], None, None, '#1a1218'),
     'back':   (['#221a20', '#30242c', '#3c2e38', '#4c3a46'], None, '#e8b060', '#1a1218'),
 }
-FAC_H = 176
+FAC_H = 184
+# the street wall at the scale of a 41px man (style doc §1.5, こあ2 2026-12-13 "スケール感を堅持"): two floors of flats
+# 52px high with 18x28 windows, a 14px sign band, and a 58px shop level whose doors are 54px (a man and a third)
+FLOOR_Y = (9, 61)
+WIN_W, WIN_H = 18, 28
+SIGN_Y = 112
+SHOP_Y = 126
 FACADE_RIG = {}   # (kind, w, seed, floors) → {'plat': [(x, y, w)], 'win': [(x, y)]} filled by facade()
 
 
@@ -410,48 +439,64 @@ def facade(kind, w=144, seed=0, floors=2):
         c.rect(px, 9, 8, FAC_H - 9, '#3e3238'); c.rect(px, 9, 2, FAC_H - 9, '#5a4a52'); c.rect(px + 6, 9, 2, FAC_H - 9, '#2a2026')
         for y in range(16, FAC_H, 10):
             c.rect(px, y, 8, 1, '#2a2026')
-        c.rect(px - 1, 92, 10, 4, '#5a4a52'); c.rect(px - 1, 92, 10, 1, '#7a6a72'); c.rect(px - 1, 95, 10, 1, '#221a20')
-    # two floors of flats
-    cols = list(range(16, w - 22, 28))
-    rig = FACADE_RIG.setdefault((kind, w, seed, floors), {'plat': [], 'win': []})
-    rig['plat'].clear(); rig['win'].clear()
-    for fl, fy in enumerate((16, 52)):
+        c.rect(px - 1, SHOP_Y - 4, 10, 4, '#5a4a52'); c.rect(px - 1, SHOP_Y - 4, 10, 1, '#7a6a72'); c.rect(px - 1, SHOP_Y - 1, 10, 1, '#221a20')
+    # a string course (stone band) between the floors
+    c.rect(8, FLOOR_Y[1] - 3, w - 16, 3, '#4a3c44'); c.rect(8, FLOOR_Y[1] - 3, w - 16, 1, '#6a5a64'); c.rect(8, FLOOR_Y[1] - 1, w - 16, 1, '#1e141a')
+    # two floors of flats: windows at the scale of a person (18 x 28, a man's head reaches the sill of the one above)
+    cols = list(range(16, w - 30, 34))
+    rig = FACADE_RIG.setdefault((kind, w, seed, floors), {'plat': [], 'win': [], 'lit': [], 'awn': []})
+    for v in rig.values():
+        v.clear()
+    for fl, fy0 in enumerate(FLOOR_Y):
+        fy = fy0 + 10
         for i, wx in enumerate(cols):
             r = rng.random()
             kd = 'lit' if r < 0.38 else 'tv' if r < 0.44 else 'blind' if r < 0.56 else 'dark'
             if kind == 'boarded':
                 kd = 'dark' if r < .7 else 'blind'
-            # a stone lintel and a deep sill
-            c.rect(wx - 3, fy - 4, 18, 3, '#4e4048'); c.rect(wx - 3, fy - 4, 18, 1, '#6e5e68'); c.rect(wx + 5, fy - 4, 2, 3, '#5e5058')
-            window(c, wx, fy, 12, 20, kd, rng)
-            if kd == 'dark' and (floors == 2 or fy > 40):
+            # a stone lintel with a keystone, and a deep sill on brackets
+            c.rect(wx - 3, fy - 5, WIN_W + 6, 4, '#4e4048'); c.rect(wx - 3, fy - 5, WIN_W + 6, 1, '#6e5e68')
+            c.rect(wx + WIN_W // 2 - 2, fy - 6, 4, 5, '#5e5058'); c.rect(wx + WIN_W // 2 - 2, fy - 6, 4, 1, '#7e6e78')
+            window(c, wx, fy, WIN_W, WIN_H, kd, rng)
+            if kd == 'dark' and (floors == 2 or fl == 1):
                 rig['win'].append((wx, fy))
-            c.rect(wx - 2, fy + 21, 16, 2, '#5a4a54'); c.rect(wx - 2, fy + 23, 16, 1, '#1a1016')
-            # a sash bar, and what is in the room
-            c.rect(wx, fy + 9, 12, 1, '#1a0e16')
+            if kd in ('lit', 'tv', 'blind') and (floors == 2 or fl == 1):
+                rig['lit'].append((wx, fy, kd))      # the game puts life behind these: people passing, a TV, a blind
+            c.rect(wx - 3, fy + WIN_H + 1, WIN_W + 6, 3, '#5a4a54'); c.rect(wx - 3, fy + WIN_H + 1, WIN_W + 6, 1, '#7a6a74')
+            c.rect(wx - 3, fy + WIN_H + 4, WIN_W + 6, 1, '#1a1016')
+            for bx_ in (wx - 1, wx + WIN_W - 1):
+                c.rect(bx_, fy + WIN_H + 5, 2, 2, '#3a2c34')
             if kd == 'lit' and rng.random() < 0.5:
-                c.rect(wx + 1, fy + 2, 4, 1, '#f8d890')   # a hot glint on the glass
-            if rng.random() < 0.14 and fl == 0:
-                c.rect(wx + 1, fy + 25, 10, 5, '#4a404a'); c.rect(wx + 1, fy + 25, 10, 1, '#6a5a66')
-                c.rect(wx + 2, fy + 27, 8, 1, '#2a2028'); c.rect(wx + 9, fy + 30, 1, 6, '#2a3a48')   # AC drip
-            if rng.random() < 0.12:   # flower box
-                c.rect(wx - 1, fy + 18, 14, 3, '#5a3a2a')
-                for k in range(0, 12, 3):
-                    c.px(wx + k, fy + 17, '#4a7a3a'); c.px(wx + k + 1, fy + 16, '#c84a5a' if k % 2 else '#e8c050')
-    # fire escape in front of the upper windows (sometimes)
+                c.rect(wx + 2, fy + 2, 5, 1, '#f8d890')   # a hot glint on the glass
+            if rng.random() < 0.16 and fl == 0:      # an air conditioner hung under the sill, dripping
+                c.rect(wx + 2, fy + WIN_H + 6, 14, 8, '#4a404a'); c.rect(wx + 2, fy + WIN_H + 6, 14, 1, '#6a5a66')
+                for k in range(3):
+                    c.rect(wx + 4, fy + WIN_H + 8 + k * 2, 10, 1, '#2a2028')
+                c.rect(wx + 13, fy + WIN_H + 14, 1, 8, '#2a3a48')
+            elif rng.random() < 0.14:   # flower box
+                c.rect(wx - 1, fy + WIN_H - 1, WIN_W + 2, 4, '#5a3a2a'); c.rect(wx - 1, fy + WIN_H - 1, WIN_W + 2, 1, '#7a5a3a')
+                for k in range(0, WIN_W, 3):
+                    c.px(wx + k, fy + WIN_H - 2, '#4a7a3a'); c.px(wx + k + 1, fy + WIN_H - 3, '#c84a5a' if k % 2 else '#e8c050')
+                    c.px(wx + k + 1, fy + WIN_H - 2, '#3a6a2a')
+    # fire escape in front of the upper windows (sometimes): the platforms are where bottle throwers stand
     if floors == 2 and rng.random() < 0.55 and w >= 120 and kind != 'boarded':
-        fx = cols[0] - 6
-        for fy in (40, 76):
-            rig['plat'].append((fx, fy, 42))
-            c.rect(fx, fy, 42, 1, '#5a4652'); c.rect(fx, fy + 1, 42, 2, '#140a10')
-            for k in range(fx, fx + 42, 3):
-                c.rect(k, fy - 7, 1, 7, '#140a10')
-            c.rect(fx, fy - 8, 42, 1, '#140a10'); c.rect(fx, fy - 8, 42, 1, '#3a2a34')
-        for ky in range(43, 76, 3):                       # the ladder
-            c.rect(fx + 32, ky, 6, 1, '#140a10')
-        c.rect(fx + 32, 43, 1, 33, '#140a10'); c.rect(fx + 38, 43, 1, 33, '#140a10')
-        for ky in range(79, 90, 3):                       # the drop ladder, pulled up
-            c.rect(fx + 32, ky, 6, 1, '#140a10')
+        fx = cols[0] - 7
+        pw = 56
+        pys = [FLOOR_Y[0] + 10 + WIN_H + 5, FLOOR_Y[1] + 10 + WIN_H + 5]
+        for fy in pys:
+            rig['plat'].append((fx, fy, pw))
+            c.rect(fx, fy, pw, 1, '#5a4652'); c.rect(fx, fy + 1, pw, 2, '#140a10')
+            for k in range(fx, fx + pw, 3):
+                c.rect(k, fy - 9, 1, 9, '#140a10')
+            c.rect(fx, fy - 10, pw, 1, '#3a2a34'); c.rect(fx, fy - 9, pw, 1, '#140a10')
+            for k in range(fx + 2, fx + pw, 8):                    # brackets under the grating
+                c.line([(k, fy + 3), (k + 4, fy + 7)], '#140a10')
+        lx = fx + pw - 12
+        for ky in range(pys[0] + 3, pys[1], 3):                    # the ladder
+            c.rect(lx, ky, 8, 1, '#140a10')
+        c.rect(lx, pys[0] + 3, 1, pys[1] - pys[0] - 3, '#140a10'); c.rect(lx + 8, pys[0] + 3, 1, pys[1] - pys[0] - 3, '#140a10')
+        for ky in range(pys[1] + 3, pys[1] + 14, 3):               # the drop ladder, pulled up
+            c.rect(lx, ky, 8, 1, '#140a10')
     # drainpipe with brackets and a rust streak
     dx = w - 14
     c.rect(dx, 9, 3, FAC_H - 9, '#2a2230'); c.rect(dx, 9, 1, FAC_H - 9, '#5a5064'); c.rect(dx + 2, 9, 1, FAC_H - 9, '#18121e')
@@ -460,140 +505,144 @@ def facade(kind, w=144, seed=0, floors=2):
     c.rect(dx + 3, 30, 1, 50, '#5a2c1e'); c.rect(dx + 3, 60, 1, 20, '#6a3a24')
     # grime: water streaks from every sill and the cornice
     for _ in range(14):
-        sx = int(rng.integers(8, w - 8)); sy = int(rng.integers(9, 80)); sl = int(rng.integers(5, 22))
+        sx = int(rng.integers(8, w - 8)); sy = int(rng.integers(9, 106)); sl = int(rng.integers(5, 26))
         c.rect(sx, sy, 1, sl, bcol[0])
     # ---- street level (y 96..176): sign band, awning, window, door
-    c.rect(8, 96, w - 16, 18, '#120a10'); c.rect(9, 97, w - 18, 16, band)
-    c.rect(9, 97, w - 18, 1, mix(band, '#ffffff', .12))
+    c.rect(8, SIGN_Y, w - 16, 14, '#120a10'); c.rect(9, SIGN_Y + 1, w - 18, 12, band)
+    c.rect(9, SIGN_Y + 1, w - 18, 1, mix(band, '#ffffff', .12))
     for x in range(12, w - 12, 9):                      # neon mounting rail
-        c.px(x, 112, '#3a3038')
+        c.px(x, SIGN_Y + 12, '#3a3038')
     if kind == 'back':
         # the alley side: no shop, a steel back door under a caged bulb, bins, a vent fan, pipes, graffiti
-        c.a[96:114] = 0
-        bricks(c, 8, 96, w - 16, 80, bcol, seed + 5)
+        c.a[SIGN_Y:SIGN_Y + 14] = 0
+        bricks(c, 8, SIGN_Y, w - 16, FAC_H - SIGN_Y, bcol, seed + 5)
         for px in (0, w - 8):
-            c.rect(px, 96, 8, 80, '#3e3238'); c.rect(px, 96, 2, 80, '#5a4a52'); c.rect(px + 6, 96, 2, 80, '#2a2026')
+            c.rect(px, SIGN_Y, 8, FAC_H - SIGN_Y, '#3e3238'); c.rect(px, SIGN_Y, 2, FAC_H - SIGN_Y, '#5a4a52'); c.rect(px + 6, SIGN_Y, 2, FAC_H - SIGN_Y, '#2a2026')
         dx0 = 22 + (seed % 3) * 20
-        c.rect(dx0, 130, 24, 46, '#120a10'); c.rect(dx0 + 2, 132, 20, 44, '#3a3a44'); c.rect(dx0 + 2, 132, 20, 1, '#5a5a66')
-        for y in (140, 156):
+        # the steel door: 54 tall, a man and a third (style doc §1.5)
+        c.rect(dx0, 130, 26, 54, '#120a10'); c.rect(dx0 + 2, 132, 22, 52, '#3a3a44'); c.rect(dx0 + 2, 132, 22, 1, '#5a5a66')
+        for y in (142, 160):
             c.rect(dx0 + 4, y, 16, 1, '#2a2a34')
-        c.rect(dx0 + 17, 152, 3, 2, '#9a9aa8')
-        c.rect(dx0 + 8, 122, 8, 4, '#1a1418'); c.rect(dx0 + 10, 126, 4, 3, '#fff0b0'); c.rect(dx0 + 9, 126, 6, 1, '#1a1418')
-        c.rect(dx0 - 2, 173, 28, 3, '#5a4a52'); c.rect(dx0 - 2, 173, 28, 1, '#8a7a82')
-        fx = dx0 + 44
-        c.mask(c.ell(fx + 9, 120, 9, 9), '#1a1418'); c.mask(c.ell(fx + 9, 120, 7, 7), '#2a2a30')
+        c.rect(dx0 + 17, 160, 3, 2, '#9a9aa8')
+        c.rect(dx0 + 9, 120, 8, 4, '#1a1418'); c.rect(dx0 + 11, 124, 4, 3, '#fff0b0'); c.rect(dx0 + 10, 124, 6, 1, '#1a1418')
+        c.rect(dx0 - 2, 181, 30, 3, '#5a4a52'); c.rect(dx0 - 2, 181, 30, 1, '#8a7a82')
+        fx = dx0 + 46
+        c.mask(c.ell(fx + 9, 128, 9, 9), '#1a1418'); c.mask(c.ell(fx + 9, 128, 7, 7), '#2a2a30')
         for k in range(4):
-            c.line([(fx + 9, 120), (fx + 9 + [6, 0, -6, 0][k], 120 + [0, 6, 0, -6][k])], '#4a4a52')
-        c.rect(8, 104, w - 16, 3, '#2a2230'); c.rect(8, 104, w - 16, 1, '#5a5064')    # a long pipe
-        c.rect(fx + 24, 104, 3, 72, '#2a2230'); c.rect(fx + 24, 104, 1, 72, '#5a5064')
+            c.line([(fx + 9, 128), (fx + 9 + [6, 0, -6, 0][k], 128 + [0, 6, 0, -6][k])], '#4a4a52')
+        c.rect(8, 112, w - 16, 3, '#2a2230'); c.rect(8, 112, w - 16, 1, '#5a5064')    # a long pipe
+        c.rect(fx + 24, 112, 3, 72, '#2a2230'); c.rect(fx + 24, 112, 1, 72, '#5a5064')
         tags = ['TIME', 'CROW', 'TICK', 'R.I.P']
-        c.text(tags[seed % 4], fx + 4, 146, 10, ['#5a8a9a', '#9a3a4a', '#8a8a3a', '#7a5a9a'][seed % 4])
-        c.mask(c.poly([(fx - 4, 168), (fx + 30, 160), (fx + 32, 163), (fx - 2, 171)]), '#6a3a5a')
+        c.text(tags[seed % 4], fx + 4, 154, 10, ['#5a8a9a', '#9a3a4a', '#8a8a3a', '#7a5a9a'][seed % 4])
+        c.mask(c.poly([(fx - 4, 176), (fx + 30, 168), (fx + 32, 171), (fx - 2, 179)]), '#6a3a5a')
     elif kind == 'boarded':
         # plywood over everything, sprayed, with a notice
-        c.rect(10, 116, w - 20, 60, '#6a5034')
+        c.rect(10, 124, w - 20, 60, '#6a5034')
         for x in range(10, w - 10, 16):
-            c.rect(x, 116, 1, 60, '#4a3622'); c.rect(x + 1, 116, 1, 60, '#7a6040')
+            c.rect(x, 124, 1, 60, '#4a3622'); c.rect(x + 1, 124, 1, 60, '#7a6040')
         for _ in range(40):
-            c.px(int(rng.integers(10, w - 10)), int(rng.integers(116, 176)), '#5a4228')
-        c.text('KEEP OUT', w // 2, 126, 8, '#c8c0b0', anchor='ma')
-        c.mask(c.poly([(20, 160), (60, 150), (64, 154), (24, 166)]), '#9a2a3a')   # a slash of spray paint
-        c.text('CROW', 92, 150, 8, '#4a7a9a', anchor='ma')
-        c.rect(30, 132, 22, 16, '#d8ccb0'); c.rect(32, 134, 18, 2, '#3a3028')
+            c.px(int(rng.integers(10, w - 10)), int(rng.integers(124, 184)), '#5a4228')
+        c.text('KEEP OUT', w // 2, 134, 8, '#c8c0b0', anchor='ma')
+        c.mask(c.poly([(20, 168), (60, 158), (64, 162), (24, 174)]), '#9a2a3a')   # a slash of spray paint
+        c.text('CROW', 92, 158, 8, '#4a7a9a', anchor='ma')
+        c.rect(30, 140, 22, 16, '#d8ccb0'); c.rect(32, 142, 18, 2, '#3a3028')
         for k in range(4):
-            c.rect(32, 138 + k * 2, 14 + (k % 2) * 3, 1, '#7a7060')
+            c.rect(32, 146 + k * 2, 14 + (k % 2) * 3, 1, '#7a7060')
     else:
         # the window: a dark frame, the lit interior, goods, a reflection streak
         x0, x1 = 12, w - 50
-        c.rect(x0, 126, x1 - x0, 40, '#120a10')
+        c.rect(x0, 134, x1 - x0, 40, '#120a10')
         inner = mix(glow, '#2a1c2a', 0.52)
-        c.rect(x0 + 2, 128, x1 - x0 - 4, 36, inner)
-        c.rect(x0 + 2, 156, x1 - x0 - 4, 8, mix(glow, '#2a1c2a', 0.72))      # the display shelf
-        c.rect(x0 + 2, 155, x1 - x0 - 4, 1, mix(glow, '#ffffff', 0.2))
+        c.rect(x0 + 2, 136, x1 - x0 - 4, 36, inner)
+        c.rect(x0 + 2, 164, x1 - x0 - 4, 8, mix(glow, '#2a1c2a', 0.72))      # the display shelf
+        c.rect(x0 + 2, 163, x1 - x0 - 4, 1, mix(glow, '#ffffff', 0.2))
         mid_ = (x0 + x1) // 2
-        c.rect(mid_, 126, 2, 40, '#120a10')
+        c.rect(mid_, 134, 2, 40, '#120a10')
         if kind == 'pawn':
             for k in range(x0 + 6, x1 - 8, 12):
-                c.rect(k, 146, 8, 2, '#1a1418'); c.rect(k + 1, 140, 6, 6, ['#c8a040', '#9aa0b0', '#a04040', '#6a8a6a'][(k // 12) % 4])
-                c.px(k + 2, 141, '#fff0c0')
-            c.rect(x0 + 8, 132, 20, 5, '#3a2a1a'); c.rect(x0 + 9, 133, 16, 1, '#c8a050')          # a saxophone case...
-            c.mask(c.poly([(x1 - 26, 150), (x1 - 12, 136), (x1 - 9, 138), (x1 - 22, 152)]), '#c8a040')   # ...and the sax
+                c.rect(k, 154, 8, 2, '#1a1418'); c.rect(k + 1, 148, 6, 6, ['#c8a040', '#9aa0b0', '#a04040', '#6a8a6a'][(k // 12) % 4])
+                c.px(k + 2, 149, '#fff0c0')
+            c.rect(x0 + 8, 140, 20, 5, '#3a2a1a'); c.rect(x0 + 9, 141, 16, 1, '#c8a050')          # a saxophone case...
+            c.mask(c.poly([(x1 - 26, 158), (x1 - 12, 144), (x1 - 9, 146), (x1 - 22, 160)]), '#c8a040')   # ...and the sax
             for k in range(x0 + 6, x1 - 6, 10):
-                c.rect(k, 158, 6, 4, '#2a2018'); c.rect(k + 1, 158, 4, 1, '#9a8a6a')
+                c.rect(k, 166, 6, 4, '#2a2018'); c.rect(k + 1, 166, 4, 1, '#9a8a6a')
         elif kind == 'noodle':
             for k in range(x0 + 5, x1 - 10, 11):
-                c.rect(k, 131, 8, 7, '#c84a3a'); c.rect(k, 131, 8, 2, '#e8c070'); c.px(k + 4, 138, '#e8c070')   # lanterns
-            c.rect(x0 + 6, 148, x1 - x0 - 12, 2, '#5a3a2a')
+                c.rect(k, 139, 8, 7, '#c84a3a'); c.rect(k, 139, 8, 2, '#e8c070'); c.px(k + 4, 146, '#e8c070')   # lanterns
+            c.rect(x0 + 6, 156, x1 - x0 - 12, 2, '#5a3a2a')
             for k in range(x0 + 8, x1 - 8, 14):
-                c.rect(k, 143, 8, 5, '#f0e8d8'); c.rect(k + 1, 142, 6, 1, '#d8d0c0')
-                c.px(k + 3, 140, '#c8c0b8'); c.px(k + 4, 139, '#a8a0a0')                                     # steam
+                c.rect(k, 151, 8, 5, '#f0e8d8'); c.rect(k + 1, 150, 6, 1, '#d8d0c0')
+                c.px(k + 3, 148, '#c8c0b8'); c.px(k + 4, 147, '#a8a0a0')                                     # steam
             # the cook, a silhouette at the back
-            c.rect(x1 - 24, 140, 8, 8, '#3a2a24'); c.rect(x1 - 22, 135, 5, 5, '#3a2a24'); c.rect(x1 - 23, 134, 7, 2, '#e8e0d0')
+            c.rect(x1 - 24, 148, 8, 8, '#3a2a24'); c.rect(x1 - 22, 143, 5, 5, '#3a2a24'); c.rect(x1 - 23, 142, 7, 2, '#e8e0d0')
         elif kind == 'bar':
             for k in range(x0 + 4, x1 - 4, 6):
-                c.rect(k, 138, 3, 10, ['#5a8a5a', '#8a5a2a', '#c8a050', '#5a5a8a'][(k // 6) % 4]); c.rect(k + 1, 136, 1, 2, '#2a2a2a')
-                c.px(k, 139, '#ffffff')
-            c.rect(x0 + 4, 148, x1 - x0 - 8, 2, '#3a2422')
+                c.rect(k, 146, 3, 10, ['#5a8a5a', '#8a5a2a', '#c8a050', '#5a5a8a'][(k // 6) % 4]); c.rect(k + 1, 144, 1, 2, '#2a2a2a')
+                c.px(k, 147, '#ffffff')
+            c.rect(x0 + 4, 156, x1 - x0 - 8, 2, '#3a2422')
             for k in range(3):   # drinkers at the counter, hats on
                 hx_ = x0 + 10 + k * 18
-                c.rect(hx_, 150, 8, 6, '#24161a'); c.rect(hx_ + 2, 145, 5, 5, '#24161a'); c.rect(hx_, 144, 9, 2, '#1a0e12')
+                c.rect(hx_, 158, 8, 6, '#24161a'); c.rect(hx_ + 2, 153, 5, 5, '#24161a'); c.rect(hx_, 152, 9, 2, '#1a0e12')
         elif kind == 'clock':
             for k in range(x0 + 10, x1 - 6, 18):
-                c.mask(c.ell(k, 141, 7, 7), '#c8a040'); c.mask(c.ell(k, 141, 5, 5), '#f0f0e0'); c.mask(c.ell(k - 1, 140, 3, 3), '#ffffff')
-                c.px(k, 138, '#1a1a1a'); c.px(k, 139, '#1a1a1a'); c.px(k + 1, 141, '#1a1a1a'); c.px(k + 2, 141, '#1a1a1a')
-                c.rect(k, 148, 1, 6, '#c8a040')
+                c.mask(c.ell(k, 149, 7, 7), '#c8a040'); c.mask(c.ell(k, 149, 5, 5), '#f0f0e0'); c.mask(c.ell(k - 1, 148, 3, 3), '#ffffff')
+                c.px(k, 146, '#1a1a1a'); c.px(k, 147, '#1a1a1a'); c.px(k + 1, 149, '#1a1a1a'); c.px(k + 2, 149, '#1a1a1a')
+                c.rect(k, 156, 1, 6, '#c8a040')
             for k in range(x0 + 6, x1 - 6, 8):
-                c.rect(k, 158, 5, 4, '#c8a040'); c.rect(k + 1, 159, 3, 2, '#f0f0e0')
+                c.rect(k, 166, 5, 4, '#c8a040'); c.rect(k + 1, 167, 3, 2, '#f0f0e0')
         elif kind == 'hotel':
-            c.rect(x0 + 6, 140, 14, 16, '#5a2a24'); c.rect(x0 + 8, 136, 10, 4, '#5a2a24')   # a wing chair
-            c.rect(x1 - 26, 138, 16, 3, '#3a2a1a'); c.rect(x1 - 20, 132, 4, 6, '#e8d070')   # the desk and its lamp
-            c.text('ROOMS', mid_ + 1, 130, 8, '#3a2a1a', anchor='ma')
+            c.rect(x0 + 6, 148, 14, 16, '#5a2a24'); c.rect(x0 + 8, 144, 10, 4, '#5a2a24')   # a wing chair
+            c.rect(x1 - 26, 146, 16, 3, '#3a2a1a'); c.rect(x1 - 20, 140, 4, 6, '#e8d070')   # the desk and its lamp
+            c.text('ROOMS', mid_ + 1, 138, 8, '#3a2a1a', anchor='ma')
         # a diagonal reflection on the glass
-        c.mask(c.poly([(x0 + 12, 128), (x0 + 18, 128), (x0 + 4, 164), (x0 + 2, 164), (x0 + 2, 158)]) & (c.yy > 127), mix(glow, '#2a1c2a', .2))
-        c.mask(c.poly([(mid_ + 16, 128), (mid_ + 19, 128), (mid_ + 5, 164), (mid_ + 2, 164)]), mix(glow, '#2a1c2a', .3))
+        c.mask(c.poly([(x0 + 12, 136), (x0 + 18, 136), (x0 + 4, 172), (x0 + 2, 172), (x0 + 2, 166)]) & (c.yy > 135), mix(glow, '#2a1c2a', .2))
+        c.mask(c.poly([(mid_ + 16, 136), (mid_ + 19, 136), (mid_ + 5, 172), (mid_ + 2, 172)]), mix(glow, '#2a1c2a', .3))
         # the bulkhead under the window: wood panels
-        c.rect(x0, 166, x1 - x0, 10, '#3a2420'); c.rect(x0, 166, x1 - x0, 1, '#6a4a3a')
+        c.rect(x0, 174, x1 - x0, 10, '#3a2420'); c.rect(x0, 174, x1 - x0, 1, '#6a4a3a')
         for k in range(x0 + 2, x1 - 4, 14):
-            c.rect(k, 168, 11, 6, '#2a1814'); c.rect(k, 168, 11, 1, '#4a3028')
+            c.rect(k, 176, 11, 6, '#2a1814'); c.rect(k, 176, 11, 1, '#4a3028')
         # the door, recessed: frame, glass, handle, number, a step
         dx0 = w - 44
-        c.rect(dx0, 118, 30, 58, '#120a10'); c.rect(dx0 + 3, 121, 24, 55, '#24141a')
-        c.rect(dx0 + 5, 124, 20, 49, '#4a2a22'); c.rect(dx0 + 5, 124, 20, 1, '#6a4032')
-        c.rect(dx0 + 8, 127, 14, 22, mix(glow, '#2a1c2a', 0.45)); c.rect(dx0 + 8, 127, 14, 1, '#120a10')
-        c.rect(dx0 + 9, 128, 3, 8, mix(glow, '#ffffff', .3))
-        c.rect(dx0 + 8, 154, 14, 15, '#3a2018'); c.rect(dx0 + 9, 155, 12, 13, '#4a2a22')
-        c.rect(dx0 + 21, 158, 2, 3, '#d8b050'); c.px(dx0 + 21, 158, '#fff0b0')
-        c.rect(dx0 + 10, 119, 10, 1, '#c8a040')
-        c.text(str(10 + seed * 4 + len(kind)), dx0 + 15, 114, 8, '#c8a040', anchor='mb')
-        c.rect(dx0 - 2, 173, 34, 3, '#5a4a52'); c.rect(dx0 - 2, 173, 34, 1, '#8a7a82')
+        c.rect(dx0, 127, 30, 57, '#120a10'); c.rect(dx0 + 3, 129, 24, 55, '#24141a')
+        c.rect(dx0 + 5, 130, 20, 51, '#4a2a22'); c.rect(dx0 + 5, 130, 20, 1, '#6a4032')     # 54 with the step: a man and a third
+        c.rect(dx0 + 8, 135, 14, 22, mix(glow, '#2a1c2a', 0.45)); c.rect(dx0 + 8, 135, 14, 1, '#120a10')
+        c.rect(dx0 + 9, 136, 3, 8, mix(glow, '#ffffff', .3))
+        c.rect(dx0 + 8, 162, 14, 15, '#3a2018'); c.rect(dx0 + 9, 163, 12, 13, '#4a2a22')
+        c.rect(dx0 + 21, 166, 2, 3, '#d8b050'); c.px(dx0 + 21, 166, '#fff0b0')
+        c.rect(dx0 + 10, 127, 10, 1, '#c8a040')
+        c.text(str(10 + seed * 4 + len(kind)), dx0 + 15, 122, 8, '#c8a040', anchor='mb')
+        c.rect(dx0 - 2, 181, 34, 3, '#5a4a52'); c.rect(dx0 - 2, 181, 34, 1, '#8a7a82')
         # the awning: a sloped striped canvas with folds, scalloped hem, iron arms
-        aw = c.poly([(6, 114), (x1 + 4, 114), (x1 + 8, 126), (2, 126)])
-        st = ((c.xx - (c.yy - 114) // 3) // 7) % 2 == 0
+        aw = c.poly([(6, 126), (x1 + 4, 126), (x1 + 8, 138), (2, 138)])
+        st = ((c.xx - (c.yy - 126) // 3) // 7) % 2 == 0
         c.mask(aw & st, stripe); c.mask(aw & ~st, '#c8b8a0')
-        c.mask(aw & st & (c.yy < 117), mix(stripe, '#ffffff', .25)); c.mask(aw & ~st & (c.yy < 117), '#e8dcc8')
-        c.mask(aw & st & (c.yy > 122), mix(stripe, '#000000', .35)); c.mask(aw & ~st & (c.yy > 122), '#988a78')
+        c.mask(aw & st & (c.yy < 129), mix(stripe, '#ffffff', .25)); c.mask(aw & ~st & (c.yy < 129), '#e8dcc8')
+        c.mask(aw & st & (c.yy > 134), mix(stripe, '#000000', .35)); c.mask(aw & ~st & (c.yy > 134), '#988a78')
         for x in range(2, x1 + 8, 7):                      # scallops
-            sm = c.ell(x + 3.5, 126, 3.5, 2.5) & (c.yy >= 126)
+            sm = c.ell(x + 3.5, 138, 3.5, 2.5) & (c.yy >= 138)
             c.mask(sm, stripe if ((x - 4) // 7) % 2 == 0 else '#a89a86')
-            c.mask(sm & (c.yy == 128), '#140a10')
-        c.rect(2, 126, x1 + 6, 1, '#1a0e14')
-        c.line([(4, 128), (14, 140)], '#140a10'); c.line([(x1 + 2, 128), (x1 - 8, 140)], '#140a10')
+            c.mask(sm & (c.yy == 140), '#140a10')
+        c.rect(2, 138, x1 + 6, 1, '#1a0e14')
+        rig['awn'].append((4, x1 + 6, 141))          # rain drips off the hem
+        c.line([(4, 140), (14, 152)], '#140a10'); c.line([(x1 + 2, 140), (x1 - 8, 152)], '#140a10')
     # posters on the piers, and graffiti low on the wall
     for i, px in enumerate((0, w - 8)):
         if rng.random() < 0.7:
-            poster(c, px - 2 if i else px - 3, 130 + int(rng.integers(0, 14)), int(rng.integers(0, 3)), rng)
+            poster(c, px - 2 if i else px - 3, 140 + int(rng.integers(0, 16)), int(rng.integers(0, 3)), rng)
     if floors == 1:   # a lower building: lose the top floor and put the cornice back on
-        c.a[:36] = 0
-        c.rect(0, 36, w, 9, '#1c1218'); c.rect(0, 37, w, 3, '#4a3a44'); c.rect(0, 37, w, 1, '#7a6270')
+        R = FLOOR_Y[1] - 9
+        c.a[:R] = 0
+        c.rect(0, R, w, 9, '#1c1218'); c.rect(0, R + 1, w, 3, '#4a3a44'); c.rect(0, R + 1, w, 1, '#7a6270')
         for x in range(1, w, 4):
-            c.rect(x, 41, 2, 2, '#3a2c36'); c.px(x, 41, '#5a4652')
-        # roof junk: a water tank or a chimney
+            c.rect(x, R + 5, 2, 2, '#3a2c36'); c.px(x, R + 5, '#5a4652')
+        # roof junk: a water tank on legs, or a chimney
         if seed % 2:
-            c.rect(20, 18, 16, 18, '#24141e'); c.rect(19, 15, 18, 3, '#1a0e16')
-            for k in range(21, 36, 3):
-                c.rect(k, 19, 1, 16, '#34222c')
+            c.rect(20, R - 26, 22, 20, '#24141e'); c.rect(19, R - 29, 24, 3, '#1a0e16')
+            for k in range(21, 42, 3):
+                c.rect(k, R - 25, 1, 18, '#34222c')
+            c.rect(22, R - 6, 2, 6, '#1a0e16'); c.rect(38, R - 6, 2, 6, '#1a0e16')
         else:
-            c.rect(w - 40, 24, 10, 12, '#3a2430'); c.rect(w - 41, 22, 12, 2, '#1a0e16')
+            c.rect(w - 42, R - 16, 12, 16, '#3a2430'); c.rect(w - 43, R - 18, 14, 2, '#1a0e16')
     # the value band (§6): pull the facade a step toward the night so actors stay on top
     a = c.a.astype(np.int32)
     a[..., :3] = (a[..., :3] * 0.88 + np.array([10, 4, 18]) * 0.12).astype(np.int32)
@@ -899,22 +948,38 @@ def cobbles():
 
 
 def el_car(k=0):
-    """one El carriage crossing overhead, 112 × 30: maroon steel, lit windows with standing passengers, wheels"""
-    S = Sprite(114, 32)
+    """one El carriage crossing overhead at the scale of the street (a 41px man stands at the windows): 200 x 64,
+    maroon steel, lit windows with people at person size, bogies. The roof runs off the top of the screen."""
+    S = Sprite(200, 64)
     steel = M('#6a2a2e', gloss=0.6, top=6)
-    S.part(S.rect(2, 4, 110, 22), steel, bulge=1.2)
-    S.part(S.rect(4, 1, 106, 4), M('#4a2024', top=5), bulge=0.4)
-    S.part(S.rect(2, 26, 110, 3), M('#2a1a1e', top=4), bulge=0.3)
-    for wx in (14, 92):
-        S.part(S.ell(wx - 5, 29, 3.5, 3.5), M('#1a1418', top=4), bulge=0.5)
-        S.part(S.ell(wx + 5, 29, 3.5, 3.5), M('#1a1418', top=4), bulge=0.5)
+    S.part(S.rect(2, 2, 196, 50), steel, bulge=1.3)
+    S.part(S.rect(2, 50, 196, 5), M('#2a1a1e', top=4), bulge=0.3)
+    for (bx, n) in ((30, 2), (170, 2)):                 # bogies: a frame and two wheels each
+        S.part(S.rect(bx - 18, 53, 36, 5), M('#1e181e', top=4), bulge=0.4)
+        for d in (-10, 10):
+            S.part(S.ell(bx + d, 58, 5.2, 5.2), M('#1a1418', gloss=0.4, top=4), bulge=0.8)
+    for dx_ in (60, 128):                               # sliding doors
+        S.part(S.rect(dx_, 10, 14, 40), M('#5a2226', top=5), bulge=0.5)
     S.finish()
     a = np.array(S.img())
     rng = np.random.default_rng(40 + k)
-    for i, x in enumerate(range(8, 106, 14)):
-        a[8:18, x:x + 10] = hx('#e8c070'); a[16:18, x:x + 10] = hx('#c89a50'); a[8, x:x + 10] = hx('#fff0c0')
-        if rng.random() < 0.6:   # a passenger, strap-hanging
-            px = x + int(rng.integers(1, 6))
-            a[12:18, px:px + 3] = hx('#3a2a2a'); a[10:12, px + 1:px + 3] = hx('#3a2a2a'); a[8:10, px + 2] = hx('#5a4a3a')
-    a[19, 2:112] = hx('#c8a050')       # a brass stripe
+    for x in list(range(8, 56, 17)) + list(range(78, 124, 17)) + list(range(146, 194, 17)):
+        if x + 14 > 196:
+            continue
+        a[18:40, x:x + 14] = hx('#e8c070'); a[36:40, x:x + 14] = hx('#c89a50'); a[18, x:x + 14] = hx('#fff0c0')
+        a[17, x - 1:x + 15] = hx('#2a1418'); a[40, x - 1:x + 15] = hx('#2a1418')
+        r = rng.random()
+        if r < 0.7:   # a passenger strap-hanging: hat or hair, head, shoulders (person scale: a 9px head)
+            px = x + int(rng.integers(0, 6))
+            col = ['#3a2a2a', '#2a2a3a', '#3a3024'][int(rng.integers(0, 3))]
+            a[30:40, px:px + 9] = hx(col); a[22:30, px + 2:px + 8] = hx(col)
+            if rng.random() < 0.5:
+                a[21:23, px + 1:px + 9] = hx('#1a1418')            # a hat brim
+            a[19:22, px + 8] = hx('#5a4a3a')                        # the strap
+        elif r < 0.85:  # a newspaper held up
+            a[24:34, x + 2:x + 12] = hx('#d8d0c0'); a[26, x + 3:x + 11] = hx('#6a6050'); a[29, x + 3:x + 9] = hx('#8a8070')
+    a[44, 2:198] = hx('#c8a050')       # a brass stripe
+    a[45, 2:198] = hx('#8a6a30')
+    for x in range(10, 196, 26):       # the car number and rivets
+        a[47, x] = hx('#9a5a5a')
     return Image.fromarray(a)

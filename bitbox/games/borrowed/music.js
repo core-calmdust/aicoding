@@ -443,6 +443,7 @@ const SFX = {
   rotor: { N: '@snoise v9 #12 40', pri: 2 },
   rope: { N: '@swhoosh v7 #3 20', pri: 1 },
   train: { N: '@snoise v6 #10 70', pri: 0 },
+  thunder: { N: '@snoise v5 #14 90', pri: 0 },
   raven: { A: '@scaw v10 =79 10 r4 @scaw v9 =76 12', pri: 2 },
   count: { A: '@scoin v9 =88 3', pri: 1 },
   oneup: { A: '@scoin =72 4 =76 4 =79 4 =84 4 =79 4 =84 14', pri: 4 },

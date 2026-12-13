@@ -20,11 +20,13 @@ const DB = {
 class App {
   constructor() {
     this.P = CS.newProject();
-    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), tool: 'draw', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc' };
+    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), tool: 'draw', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {} };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; this.ui(); };
     this.roll = new window.StudioRoll(this, $('#roll'), $('#lane'), $('#ov'));
+    this.midi = new window.StudioMidi(this); this.recording = false; this.posStamp = 0;
+    try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
     this.header(); this.keys(); this.applyLang();
     DB.get('current').then(p => { if (p && p.songs) { try { this.load(CS.normalize(p), true); } catch (e) { console.warn(e); this.load(CS.newProject(), true); } } else this.load(this.demo(), true); });
@@ -100,18 +102,23 @@ class App {
   addNote(n) { const tr = this.track(); tr.notes.push(n); this.sortTrack(tr); this.touched(); return n; }
   removeNotes(arr) { const tr = this.track(), del = new Set(arr); tr.notes = tr.notes.filter(n => !del.has(n)); for (const n of arr) this.S.sel.delete(n); this.touched(); }
   duplicateNotes(arr) { const tr = this.track(); const c = arr.map(n => CS.clone(n)); tr.notes.push(...c); this.sortTrack(tr); return c; }
-  // one voice a channel: a note that runs into the next one is cut where the next starts (of two on one tick the
-  // one just drawn / moved stays)
+  // one voice a channel: notes that start on one tick are a chord (they share one length: the length of the one being
+  // edited), and a chord or note that runs into the next is cut where the next starts. Of two notes on the same tick and
+  // pitch the one just drawn / moved stays. DPCM plays one sample at a time.
   normalizeTrack() {
     const s = this.song();
     for (const id in s.tracks) {
-      const tr = s.tracks[id]; this.sortTrack(tr); const N = tr.notes, out = [];
+      const tr = s.tracks[id]; this.sortTrack(tr); const N = tr.notes, out = [], mono = id === 'DPCM';
       for (let i = 0; i < N.length; i++) {
         const n = N[i]; n.t = Math.max(0, Math.round(n.t)); n.d = Math.max(1, Math.round(n.d)); n.v = Math.max(0, Math.min(127, Math.round(n.v)));
-        if (out.length && out[out.length - 1].t === n.t) { const prev = out[out.length - 1]; if (this.S.sel.has(prev) && !this.S.sel.has(n)) continue; out.pop(); }
+        const k = out.findIndex(m => m.t === n.t && (mono || m.p === n.p));
+        if (k >= 0) { if (this.S.sel.has(out[k]) && !this.S.sel.has(n)) continue; out.splice(k, 1); }
         out.push(n);
       }
-      for (let i = 0; i + 1 < out.length; i++) if (out[i].t + out[i].d > out[i + 1].t && !(out[i].fx && out[i].fx.hold)) out[i].d = out[i + 1].t - out[i].t;
+      out.sort((a, b) => a.t - b.t || a.p - b.p);
+      const groups = []; for (const n of out) { const g = groups[groups.length - 1]; if (g && g[0].t === n.t) g.push(n); else groups.push([n]); }
+      for (const g of groups) if (g.length > 1) { const se = g.filter(m => this.S.sel.has(m)), d = Math.max(...(se.length && se.length < g.length ? se : g).map(m => m.d)); for (const m of g) m.d = d; }
+      for (let i = 0; i + 1 < groups.length; i++) { const nt = groups[i + 1][0].t; for (const m of groups[i]) if (m.t + m.d > nt && !(m.fx && m.fx.hold)) m.d = nt - m.t; }
       tr.notes = out;
       for (const n of [...this.S.sel]) if (!out.includes(n) && id === this.S.ch) this.S.sel.delete(n);
     }
@@ -134,14 +141,26 @@ class App {
     this.audio.post({ type: 'play', song: CS.compile(this.P, this.song()), at });
     this.playing = true; this.playAt = at; this.ui();
   }
-  stop() { this.audio.post({ type: 'stop' }); this.playing = false; this.ui(); this.roll.dirty = true; }
+  stop() { if (this.recording) this.recStop(); this.audio.post({ type: 'stop' }); this.playing = false; this.ui(); this.roll.dirty = true; }
+  /* ---------- recording (MIDI) ---------- */
+  // the frame being heard now: the last position the worklet sent, moved on by the time since
+  livePos() {
+    if (!this.playing) return this.S.pos;
+    const s = this.song(); let t = this.playAt + Math.max(0, Math.min(0.1, (performance.now() - this.posStamp) / 1000)) * CS.FPS;
+    if (t >= s.len && s.loop >= 0 && s.len > s.loop) t = s.loop + (t - s.loop) % (s.len - s.loop);
+    return Math.max(0, t);
+  }
+  recToggle() { if (this.recording) { this.recStop(); return; } if (this.roll.echo()) { this.toast(T('echoLocked'), 2600); return; } if (!this.midi.on) this.midi.toggle(); this.recording = true; this.begin('song'); if (!this.playing) this.play(); this.ui(); }
+  recStop() { if (!this.recording) return; this.recording = false; this.midi.allOff(); if (this.pend && this.pend.scope === 'song') this.commit(); else { this.normalizeTrack(); this.changed(); } this.syncLen(); this.ui(); this.roll.dirty = true; this.panel.refresh(['note']); }
+  recNote(n) { const tr = this.track(); tr.notes.push(n); this.sortTrack(tr); this.recTouched(); return n; }
+  recTouched() { this.sendSong(); this.roll.dirty = true; }
   toggle() { if (this.playing) this.stop(); else this.play(); }
   seek(t) { this.S.pos = t; if (this.playing) this.play(t); this.ui(); this.roll.dirty = true; }
   onPos(d) {
     if (!this.playing) return;
     if (!d.playing) { this.playing = false; this.ui(); return; }
     const lat = this.audio.ctx ? (this.audio.ctx.outputLatency || this.audio.ctx.baseLatency || 0) : 0;
-    this.playAt = Math.max(0, d.tick - 1 - lat * CS.FPS);
+    this.playAt = Math.max(0, d.tick - 1 - lat * CS.FPS); this.posStamp = performance.now();
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
     this.meters(d.st); this.drawScope(d.scope); this.posUI();
     if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 66) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(0, this.playAt - vis * 0.08); R.clampScroll(); } }
@@ -149,12 +168,12 @@ class App {
   }
   sendMute() { const S = this.S, ids = CS.CH.map(c => c.id).filter(id => S.solo.size ? !S.solo.has(id) : S.mute.has(id)); this.audio.post({ type: 'mute', ids }); }
   // a note by hand: the current channel, the current instrument at the velocity given
-  preview(p, on, vel) {
+  preview(p, on, vel, chord) {
     if (p == null || !on) { this.audio.post({ type: 'live', ch: this.S.ch, ev: null }); this.lit = null; this.roll.dirty = true; return; }
     this.ensureAudio(); vel = vel != null ? vel : this.S.vel;
     const I = this.P.insts[this.S.inst] || this.P.insts[0]; const li = CS.layerOf(I, vel), L = I.layers[li];
     const vol = this.chan().kind === 'dpcm' ? 15 : (L.velVol === false ? 15 : CS.velVol(vel, L.curve || 1));
-    this.audio.post({ type: 'live', ch: this.S.ch, ev: [0, p, 0, 0, vol, 0, 0, 0, -1, 0], insts: [CS.resolve(I)[li]] });
+    this.audio.post({ type: 'live', ch: this.S.ch, ev: [0, p, 0, 0, vol, 0, 0, 0, -1, 0, chord || null], insts: [CS.resolve(I)[li]] });
     this.lit = p; this.roll.dirty = true;
   }
   auditionLayer(ii, li) {
@@ -169,6 +188,8 @@ class App {
     $('#btnPlay').onclick = () => this.toggle();
     $('#btnHome').onclick = () => { this.S.pos = 0; if (this.playing) this.play(0); this.roll.sx = 0; this.roll.dirty = true; this.ui(); };
     $('#btnFollow').onclick = () => { S.follow = !S.follow; this.ui(); };
+    $('#btnRec').onclick = () => this.recToggle();
+    $('#btnMidi').onclick = () => this.midi.toggle();
     $('#toolDraw').onclick = () => { S.tool = 'draw'; this.ui(); };
     $('#toolSel').onclick = () => { S.tool = 'select'; this.ui(); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
@@ -189,7 +210,8 @@ class App {
   ui() {
     const S = this.S;
     $('#btnPlay').classList.toggle('on', this.playing);
-    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#toolDraw').setAttribute('aria-pressed', S.tool === 'draw'); $('#toolSel').setAttribute('aria-pressed', S.tool === 'select');
+    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recording); $('#btnRec').classList.toggle('live', this.recording);
+    $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#toolDraw').setAttribute('aria-pressed', S.tool === 'draw'); $('#toolSel').setAttribute('aria-pressed', S.tool === 'select');
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
   }
@@ -220,8 +242,14 @@ class App {
     for (const c of CS.CH) {
       if (c.chip !== chip) {
         chip = c.chip; const on = CS.chipOn(this.P, chip), cp = chip;   // cp: this header's chip (the handlers below must not see the loop's later value)
-        const hd = h('div', 'chip' + (on ? '' : ' off')); hd.style.setProperty('--c', CHIP_COL[chip]);
-        const b = h('b', '', T('chipName')[chip] || chip); hd.append(b);
+        const fold = on && !!S.fold[cp];
+        const hd = h('div', 'chip' + (on ? '' : ' off') + (fold ? ' fold' : '')); hd.style.setProperty('--c', CHIP_COL[chip]);
+        // a click on the chip's name folds its channels away (the one being edited stays in sight)
+        const fb = h('button', 'fold', '<svg viewBox="0 0 24 24"><path d="M8 10l4 4 4-4"/></svg>'); fb.title = T('fold'); fb.disabled = !on;
+        const b = h('b', '', T('chipName')[chip] || chip);
+        const tg2 = () => { if (!on) return; S.fold[cp] = !S.fold[cp]; try { localStorage.setItem('chipstudio-fold', JSON.stringify(S.fold)); } catch (e) {} this.refreshTracks(); };
+        fb.onclick = tg2; b.onclick = tg2; hd.append(fb, b);
+        if (fold) { const used = CS.CH.filter(x => x.chip === cp && (song.tracks[x.id] || { notes: [] }).notes.length).length; if (used) hd.append(h('em', 'fc', String(used))); }
         if (chip === 'N163' && on) {   // how many N163 channels: more channels share the chip's time, each gets quieter and its wave shorter
           const ns = h('select', 'nch'); ns.title = T('n163ch'); for (let i = 1; i <= 8; i++) { const o = h('option', '', i + 'ch'); o.value = i; ns.append(o); }
           ns.value = CS.n163Count(this.P.chips); ns.onclick = e => e.stopPropagation();
@@ -234,10 +262,12 @@ class App {
       }
       if (!CS.chipOn(this.P, c.chip)) continue;
       if (c.chip === 'N163' && c.idx >= CS.n163Count(this.P.chips)) continue;
+      if (S.fold[c.chip] && c.id !== S.ch) continue;
       const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0;
       const row = h('div', 'trk' + (c.id === S.ch ? ' on' : '')); row.style.setProperty('--c', CHIP_COL[c.chip]);
-      const nm = h('span', 'tn'); nm.innerHTML = `<b>${c.short}</b><small>${CS.KIND[c.kind].label}</small>`;
-      const cnt = h('em', 'tc', n ? String(n) : '');
+      const ec = tr && tr.echo && tr.echo.src ? (CS.CH.find(x => x.id === tr.echo.src) || {}).short : null;
+      const nm = h('span', 'tn'); nm.innerHTML = `<b>${c.short}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : CS.KIND[c.kind].label}</small>`;
+      const cnt = h('em', 'tc', n && !ec ? String(n) : '');
       const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
       const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo');
       m.onclick = e => { e.stopPropagation(); S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); this.sendMute(); this.refreshTracks(); };
@@ -248,9 +278,10 @@ class App {
       B.append(row);
     }
     const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost'))); gi.onchange = () => { S.ghost = gi.checked; this.roll.dirty = true; };
+    const rq = h('label', 'ck ghost'); const rqi = h('input'); rqi.type = 'checkbox'; rqi.checked = S.recQ; rq.append(rqi, h('span', '', T('recQ'))); rqi.onchange = () => { S.recQ = rqi.checked; };
     const stg = h('label', 'sel stg'); const ss = h('select'); for (const k of ['fc', 'nes', 'flat']) { const o = h('option', '', T('st_' + k)); o.value = k; ss.append(o); } ss.value = S.stage; ss.onchange = () => { S.stage = ss.value; this.audio.post({ type: 'stage', k: ss.value }); };
     stg.append(h('span', '', T('stage')), ss);
-    B.append(gh, stg);
+    B.append(gh, rq, stg);
   }
   meters(st) {
     if (!st) return;
@@ -378,20 +409,24 @@ class App {
   wavExport() { this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30); }
   /* ---------- keys ---------- */
   keys() {
+    document.addEventListener('keyup', e => { if (PCKEYS[e.code] != null) this.midi.noteOff(PCKEYS[e.code]); });
+    window.addEventListener('blur', () => { if (this.midi) this.midi.allOff(); });
     document.addEventListener('keydown', e => {
       const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
       const S = this.S, mod = e.ctrlKey || e.metaKey, sel = [...S.sel];
+      // while recording, the PC keyboard is a piano: Z row from C4, Q row from C5 (black keys on the row above each)
+      if (this.recording && !mod && !e.altKey && PCKEYS[e.code] != null) { e.preventDefault(); if (!e.repeat) this.midi.noteOn(PCKEYS[e.code], 100); return; }
       if (e.code === 'Space') { e.preventDefault(); this.toggle(); return; }
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); return; }
-      if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); S.sel = new Set(this.track().notes); this.onSel(); this.roll.dirty = true; return; }
+      if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); S.sel = new Set(this.roll.notes()); this.onSel(); this.roll.dirty = true; return; }
       if (mod && (e.key.toLowerCase() === 'c' || e.key.toLowerCase() === 'x')) {
         if (!sel.length) return; e.preventDefault(); const t0 = Math.min(...sel.map(n => n.t)); this.clip = sel.map(n => Object.assign(CS.clone(n), { t: n.t - t0 }));
         if (e.key.toLowerCase() === 'x') { this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); }
         return;
       }
       if (mod && e.key.toLowerCase() === 'v') {
-        if (!this.clip) return; e.preventDefault(); const at = this.roll.snap(this.playing ? this.playAt : Math.max(this.S.pos, this.roll.sx));
+        if (!this.clip || this.roll.echo()) return; e.preventDefault(); const at = this.roll.snap(this.playing ? this.playAt : Math.max(this.S.pos, this.roll.sx));
         this.begin(); const add = this.clip.map(n => Object.assign(CS.clone(n), { t: n.t + at })); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;
       }
       if (e.key === 'Delete' || e.key === 'Backspace') { if (!sel.length) return; e.preventDefault(); this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return; }
@@ -405,5 +440,8 @@ class App {
     });
   }
 }
+const PCKEYS = {};
+['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma'].forEach((c, k) => { PCKEYS[c] = 60 + k; });
+['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI'].forEach((c, k) => { PCKEYS[c] = 72 + k; });
 window.addEventListener('DOMContentLoaded', () => { window.studio = new App(); });
 })();

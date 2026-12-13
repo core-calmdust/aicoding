@@ -23,7 +23,7 @@ def rad(d):
 class Kit:
     """the look of one kind of gang member"""
     def __init__(self, coat, coatd, pants, boot, glove, sole='#221818', belt='#3a2a22', head=None, wide=1.0,
-                 thigh=6.0, shin=5.4, torso=11.0, skirt=8.0, lining=None):
+                 thigh=6.0, shin=5.4, torso=9.6, skirt=8.0, lining=None):
         self.coat, self.coatd, self.pants = M(coat, tex=0.03), M(coatd, tex=0.03), M(pants, tex=0.03)
         self.pantsd = M(pants, tex=0.03, top=4)
         self.boot, self.bootd = M(boot, gloss=0.5, top=6), M(boot, gloss=0.3, top=5)
