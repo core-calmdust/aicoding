@@ -13,7 +13,7 @@ const { D } = BB;
 const SW = 320, GROUND = 200;
 const spr = (...a) => G._spr(...a);
 const RIG = window.BorrowedArt.meta.st1;
-const WIN_W = 18, WIN_H = 28;
+const WIN_W = 20, WIN_H = 28;
 const hash = n => { n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); return (n ^ (n >>> 15)) >>> 0; };
 
 const step0 = G.step, load0 = G.loadStage;

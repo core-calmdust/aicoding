@@ -23,7 +23,7 @@ def rad(d):
 class Kit:
     """the look of one kind of gang member"""
     def __init__(self, coat, coatd, pants, boot, glove, sole='#221818', belt='#3a2a22', head=None, wide=1.0,
-                 thigh=6.0, shin=5.4, torso=9.6, skirt=8.0, lining=None):
+                 thigh=6.0, shin=5.4, torso=9.6, skirt=8.0, lining=None, chest=1.8):
         self.coat, self.coatd, self.pants = M(coat, tex=0.03), M(coatd, tex=0.03), M(pants, tex=0.03)
         self.pantsd = M(pants, tex=0.03, top=4)
         self.boot, self.bootd = M(boot, gloss=0.5, top=6), M(boot, gloss=0.3, top=5)
@@ -32,6 +32,7 @@ class Kit:
         self.lining = M(lining) if lining else None
         self.head = head
         self.wide, self.thigh, self.shin, self.torso, self.skirt = wide, thigh, shin, torso, skirt
+        self.chest = chest * wide   # across the chest (style doc §1.1: 24px or more — a chunky block, not a thin man)
 
 
 def leg(S, k, hip, thigh, bend, foot, near, rot):
@@ -79,11 +80,11 @@ def torso(S, k, hip, ang):
     """ang: torso direction (deg from up, + forward). Returns P(u, v)"""
     a = rad(ang)
     up = (math.sin(a), -math.cos(a)); pp = (math.cos(a), math.sin(a))
-    T, w = k.torso, k.wide
+    T, w = k.torso, k.chest
     def P(u, v):
         return (hip[0] + up[0] * u * T + pp[0] * v * w, hip[1] + up[1] * u * T + pp[1] * v * w)
     body = S.poly([P(0, -5.4), P(0.55, -6.4), P(0.9, -6.4), P(1.04, -4.6), P(1.06, 1.6), P(0.95, 4.8), P(0.6, 5.8),
-                   P(0.2, 5.2), P(-0.12, 5.4), P(-0.12, -5.6)]) | S.ell(*P(0.88, -2.0), 5.6 * w, 3.4)
+                   P(0.2, 5.2), P(-0.12, 5.4), P(-0.12, -5.6)]) | S.ell(*P(0.88, -1.2), 5.6 * w * 0.78, 3.4)
     S.part(body, k.coat, bulge=1.8, group=50)
     # belt
     S.part(S.poly([P(0.04, -5.8), P(0.04, 5.6), P(-0.12, 5.6), P(-0.12, -5.8)]), k.belt, bulge=0.4, group=51)
@@ -102,9 +103,9 @@ def skirt(S, k, hip, ang, wind, phase):
     bx, by = hip
     def B(u, v):     # u down the skirt, v across (+ front)
         return (bx + d[0] * u + math.cos(a) * v, by + d[1] * u + math.sin(a) * v)
-    pts = [B(-1.5, -5.0 * k.wide), B(-1.5, 5.0 * k.wide), B(L * (1 - w * 0.3), 4.2 * k.wide - w * 3),
-           B(L * (1 - w * 0.35) + rip[0], -1 - w * 7 + rip[1]), B(L * (1 - w * 0.5) - 1 + rip[1], -6.5 * k.wide - w * 10 + rip[2]),
-           B(2, -6.0 * k.wide - w * 5)]
+    pts = [B(-1.5, -5.0 * k.chest * 0.75), B(-1.5, 5.0 * k.chest * 0.75), B(L * (1 - w * 0.3), 4.2 * k.chest * 0.75 - w * 3),
+           B(L * (1 - w * 0.35) + rip[0], -1 - w * 7 + rip[1]), B(L * (1 - w * 0.5) - 1 + rip[1], -6.5 * k.chest * 0.75 - w * 10 + rip[2]),
+           B(2, -6.0 * k.chest * 0.75 - w * 5)]
     S.part(S.poly(pts), k.coatd, bulge=0.9, group=30)
     S.crease([B(0.5, -1.5), B(L * 0.8, -2.5 - w * 4)])
 
@@ -120,7 +121,7 @@ def body(k, pose, W=96, H=88, OX=44, OY=82):
     P0 = None
     a = rad(lean); up = (math.sin(a), -math.cos(a)); pp = (math.cos(a), math.sin(a))
     def BP(u, v):
-        return (hip[0] + up[0] * u * k.torso + pp[0] * v * k.wide, hip[1] + up[1] * u * k.torso + pp[1] * v * k.wide)
+        return (hip[0] + up[0] * u * k.torso + pp[0] * v * k.chest, hip[1] + up[1] * u * k.torso + pp[1] * v * k.chest)
     shf = BP(0.92, -3.0); shn = BP(0.88, 0.0)
     def rot_off(off):
         ox, oy = off
@@ -134,9 +135,9 @@ def body(k, pose, W=96, H=88, OX=44, OY=82):
             kind, ang = pose['fw']
             WEAPONS[kind](S, fhp, ang + rot, False)
         arm(S, k, shf, fhp, pose.get('fb', -1), False, 40)
-    leg(S, k, (hip[0] - 1.8, hip[1]), *far, near=False, rot=rot)
-    S.part(S.ell(hip[0], hip[1] + 1, 5.4 * k.wide, 3.8), k.pants, bulge=0.8, group=10)
-    leg(S, k, (hip[0] + 1.6, hip[1] + 0.5), *near, near=True, rot=rot)
+    leg(S, k, (hip[0] - 3.0, hip[1]), *far, near=False, rot=rot)
+    S.part(S.ell(hip[0], hip[1] + 1, 7.4 * k.wide, 3.8), k.pants, bulge=0.8, group=10)
+    leg(S, k, (hip[0] + 2.6, hip[1] + 0.5), *near, near=True, rot=rot)
     P = torso(S, k, hip, lean)
     # head
     hd = pose.get('hd', (0, 0))

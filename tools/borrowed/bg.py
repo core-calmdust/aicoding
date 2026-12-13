@@ -398,7 +398,7 @@ FAC_H = 184
 # the street wall at the scale of a 41px man (style doc §1.5, こあ2 2026-12-13 "スケール感を堅持"): two floors of flats
 # 52px high with 18x28 windows, a 14px sign band, and a 58px shop level whose doors are 54px (a man and a third)
 FLOOR_Y = (9, 61)
-WIN_W, WIN_H = 18, 28
+WIN_W, WIN_H = 20, 28
 SIGN_Y = 112
 SHOP_Y = 126
 FACADE_RIG = {}   # (kind, w, seed, floors) → {'plat': [(x, y, w)], 'win': [(x, y)]} filled by facade()
@@ -443,7 +443,7 @@ def facade(kind, w=144, seed=0, floors=2):
     # a string course (stone band) between the floors
     c.rect(8, FLOOR_Y[1] - 3, w - 16, 3, '#4a3c44'); c.rect(8, FLOOR_Y[1] - 3, w - 16, 1, '#6a5a64'); c.rect(8, FLOOR_Y[1] - 1, w - 16, 1, '#1e141a')
     # two floors of flats: windows at the scale of a person (18 x 28, a man's head reaches the sill of the one above)
-    cols = list(range(16, w - 30, 34))
+    cols = list(range(15, w - 32, 36))
     rig = FACADE_RIG.setdefault((kind, w, seed, floors), {'plat': [], 'win': [], 'lit': [], 'awn': []})
     for v in rig.values():
         v.clear()
@@ -652,10 +652,11 @@ def facade(kind, w=144, seed=0, floors=2):
 
 # ================================================================ street props (Sprite-lit, outlined)
 def lamp():
-    S = Sprite(28, 120)
+    S = Sprite(28, 78)          # 78px: a street lamp about 3.2m against a 41px (1.7m) man (style doc §1.1)
     iron = M('#3a3448', gloss=0.6, top=6)
-    S.part(S.rect(12, 20, 4, 100), iron, bulge=0.5)
-    S.part(S.rect(9, 108, 10, 12), iron, bulge=0.6)
+    S.part(S.rect(12, 20, 4, 58), iron, bulge=0.5)
+    S.part(S.rect(9, 66, 10, 12), iron, bulge=0.6)
+    S.part(S.rect(10, 40, 8, 3), iron, bulge=0.3)      # a collar half-way up
     S.part(S.limb([(14, 22), (14, 12), (22, 8)], 3), iron, bulge=0.4)
     S.part(S.poly([(17, 9), (27, 9), (25, 15), (19, 15)]), iron, bulge=0.4)
     S.finish()
