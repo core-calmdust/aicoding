@@ -122,7 +122,7 @@ def pawn_balls(ang):
         S.part(S.limb([R(u, 9), R(u, v - 4)], 1.0), IRON, bulge=0.1, group=3)
         cx, cy = R(u, v)
         S.part(S.ell(cx, cy, 4.4, 4.4), BRASS, bulge=1.6, group=10 + k)
-    S.finish()
+    S.finish(soft=True)
     return S.img()
 
 
@@ -133,7 +133,7 @@ def pawn_bracket():
     S.part(S.limb([(3, 4), (31, 4)], 2.0), IRON, bulge=0.3)
     S.part(S.limb([(3, 9), (14, 5)], 1.4), IRON, bulge=0.2)
     S.part(S.ell(30, 6, 1.6, 2.4), IRON, bulge=0.2)
-    S.finish()
+    S.finish(soft=True)
     return S.img()
 
 

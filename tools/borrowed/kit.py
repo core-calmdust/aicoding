@@ -365,7 +365,10 @@ class Sprite:
             ch = lonely & (votes.max(-1) >= 3) & ~fixmask
             t[ch] = maj[ch]
 
-    def finish(self, outline=True, inner=True, sel=False, clean=True):
+    def finish(self, outline=True, inner=True, sel=False, clean=True, soft=False):
+        """soft: for the scenery and the litter (こあ2 2026-12-13 "ゴミ、背景は必ずしも縁取りしなくて良い…目立ちすぎる"):
+        the silhouette and the overlap lines take each part's own deep tone instead of the near-black ink, so the
+        piece sinks into the background; the black ink stays for the actors and what they fight over"""
         if clean:
             self.clean()
         op = self.tone >= 0
@@ -415,7 +418,7 @@ class Sprite:
             edge &= ~out & ~self.noline
             # where a front part cuts across one behind (an arm over the chest, leg over leg, a gun over the body) the
             # line is the same near-black as the silhouette, so the shapes read apart (style doc §2)
-            img[edge] = OUTLINE_BLACK
+            img[edge] = rgb[self.mat[edge], 1] if soft else OUTLINE_BLACK
             fixmask = np.zeros(op.shape, bool)
             for (y, x) in self.fixed:
                 fixmask[y, x] = True
@@ -424,7 +427,8 @@ class Sprite:
         if outline:
             # the silhouette is closed all round in near-black, like an anime cel (こあ2 2026-12-13: "外側は黒い線で縁取る").
             # Done last so hand-stamped parts (faces, hair) at the edge get it too; inner lines keep the part's dark tone.
-            img[out & ~self.noline] = OUTLINE_BLACK
+            m = out & ~self.noline
+            img[m] = rgb[self.mat[m], 1] if soft else OUTLINE_BLACK
         img[~op] = 0
         self.out = img
         return self

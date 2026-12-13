@@ -36,7 +36,7 @@ def el_span(w):
     S.part(S.rect(0, 24, w, 4), M('#2a2236', top=4), bulge=0.4)
     for x in range(0, w, 16):
         S.crease([(x, 4), (x + 8, 22)]); S.crease([(x + 16, 4), (x + 8, 22)])
-    S.finish()
+    S.finish(soft=True)
     a = np.array(S.img())
     for x in range(4, w, 8):
         a[5, x] = hx('#8a7a9a'); a[20, x + 4 if x + 4 < w else x] = hx('#8a7a9a')
@@ -53,7 +53,7 @@ def el_pillar(h):
         S.part(S.rect(1, y, 20, 3), iron, bulge=0.3, lift=0.1)
         S.crease([(4, y + 4), (18, y + 16)]); S.crease([(18, y + 4), (4, y + 16)])
     S.part(S.rect(0, h - 6, 22, 6), M('#4a4050', top=5), bulge=0.4)
-    S.finish(); return S.img()
+    S.finish(soft=True); return S.img()
 
 
 EL_Y = 34                      # deck top (world y); the deck is 30 tall
@@ -87,6 +87,12 @@ def scatter(near):
     rng = np.random.default_rng(1313)
     L = props.litter()
     a = np.array(near)
+    def sink(im, k):
+        """pull a piece toward the street's own dark so it lies in the ground, not on top of it"""
+        q = np.array(im).astype(np.float32)
+        q[..., :3] = q[..., :3] * (1 - k) + np.array(hx('#2a1e28')[:3], np.float32) * k
+        return Image.fromarray(q.astype(np.uint8), 'RGBA')
+    L = {n: sink(im, .3) for n, im in L.items()}
     def drop(name, x, ybot):
         im = L[name]
         if rng.random() < .5:
@@ -104,15 +110,15 @@ def scatter(near):
                 if door[0] - 22 < hx_ < door[1]:
                     continue
                 hp = props.heap(seed * 31 + hx_, int(rng.integers(16, 26)), int(rng.integers(6, 10)), 'rubble' if rng.random() < .6 else 'rubbish')
-                near.alpha_composite(hp, (x + hx_, G + 3 - hp.height))
+                near.alpha_composite(sink(hp, .2), (x + hx_, G + 3 - hp.height))
         elif kind not in ('lot',):
             if rng.random() < .7:
                 hp = props.heap(seed * 17, 14, 7, 'rubbish')
-                near.alpha_composite(hp, (x + w - 16, G + 3 - hp.height))
+                near.alpha_composite(sink(hp, .2), (x + w - 16, G + 3 - hp.height))
     # the El: concrete fallen off the deck lies under it
     for hx_ in range(1470, ARENA - 40, 46):
         hp = props.heap(hx_, int(rng.integers(18, 28)), int(rng.integers(6, 9)), 'rubble')
-        near.alpha_composite(hp, (hx_ + int(rng.integers(0, 16)), G + 3 - hp.height))
+        near.alpha_composite(sink(hp, .2), (hx_ + int(rng.integers(0, 16)), G + 3 - hp.height))
     big = ['plank', 'board', 'box', 'sheet', 'tin', 'news', 'bag', 'tyre', 'sack']
     x = 10
     while x < LEN - 30:                                     # clumps on the pavement: one big piece and its strays
