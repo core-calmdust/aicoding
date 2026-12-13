@@ -151,7 +151,92 @@ applyRot();
 // こあ 2026-12-12「Mac の Safari だとフレームレートが低い」); Chrome copied them on the GPU either way
 const SCR2D = { willReadFrequently: true };
 const low = document.createElement('canvas'); low.width = game.w; low.height = game.h; let lg = low.getContext('2d', SCR2D);
-const disp = $('disp'), dg = disp.getContext('2d');
+const disp = $('disp');
+// The screen in front goes through WebGL when it can (BITBOX heat, こあ2 2026-12-13「スマホはまだ熱くなるゲームがある」): one
+// upload of the small game picture and one pass that does the sharp n× stretch, the CRT colour grading, the light glow
+// and the scanlines together. The 2D canvas went over the whole big screen three times a frame (the stretch, the glow
+// laid with 'lighter', the scanlines) and the page compositor blended it a fourth (a 2D canvas has alpha); this one is
+// written once and is opaque. The 2D path below stays as the fallback (no WebGL, a lost context, ?gl=0) and looks the
+// same (compared frame by frame: within 1/255 of it)
+// (a software renderer — no GPU: SwiftShader, llvmpipe — keeps the 2D path: there the page is composited without the
+// GPU too, and the WebGL picture would be read back every frame. ?gl=1 forces WebGL, ?gl=0 the 2D path, for checking)
+const glv = (() => { try { const q = new URLSearchParams(location.search).get('gl'); return q === '0' ? null : glScreen(disp, q === '1'); } catch (e) { return null; } })();
+const dg = glv ? null : disp.getContext('2d');
+function glScreen(cv, force) {
+  // tried on a spare canvas first: a canvas keeps the first kind of context it is asked for, and #disp may need 2D
+  const probe = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
+  if (!probe && !force) return null;
+  if (probe && !force) {
+    const ext = probe.getExtension('WEBGL_debug_renderer_info');
+    const r = String(ext ? probe.getParameter(ext.UNMASKED_RENDERER_WEBGL) : probe.getParameter(probe.RENDERER));
+    const lose = probe.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) return null;
+  }
+  const gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'low-power' });
+  if (!gl) return null;
+  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+  if (!hp || hp.precision < 16) return null;   // pixel coordinates in the thousands
+  const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  // o: this pixel of the screen canvas from its top-left (centres at .5). The game dot under it (each dot an n×n block,
+  // as drawImage with smoothing off); the grading as the canvas filter saturate(1.08) contrast(1.03) does it (each step
+  // clamped); the glow as the small picture stretched smoothly over the screen and added ('lighter'); then the scanline
+  // darkness of this row (the same table the 2D path painted: one value a row)
+  const FS = `precision highp float;
+uniform sampler2D lo,gw,sl;uniform vec2 gs,ds,ge;uniform vec3 on;uniform mat3 sat;
+void main(){
+ vec2 o=vec2(gl_FragCoord.x,ds.y-gl_FragCoord.y);
+ vec3 c=texture2D(lo,(floor(o*gs/ds)+.5)/gs).rgb;
+ if(on.x>0.){c=clamp(sat*c,0.,1.);c=clamp((c-.5)*1.03+.5,0.,1.);c=floor(c*255.+.002)/255.;}
+ if(on.y>0.)c=min(floor((c+texture2D(gw,o/(ds*ge)).rgb)*255.+.5)/255.,1.);
+ if(on.z>0.)c=floor(c*(1.-texture2D(sl,vec2((floor(o.y)+.5)/ds.y,.5)).a)*255.+.002)/255.;
+ gl_FragColor=vec4(c,1.);}`;
+  let U = null, T = null, lost = false;
+  const sz = {};   // the size each texture was last given (texImage2D), else texSubImage2D into it
+  function init() {
+    const sh = (type, code) => { const o = gl.createShader(type); gl.shaderSource(o, code); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    U = {}; for (const n of ['lo', 'gw', 'sl', 'gs', 'ds', 'ge', 'on', 'sat']) U[n] = gl.getUniformLocation(prog, n);
+    T = ['lo', 'gw', 'sl'].map((n, i) => {
+      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+      const f = n === 'gw' ? gl.LINEAR : gl.NEAREST;
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, f], [gl.TEXTURE_MAG_FILTER, f], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.uniform1i(U[n], i); return t;
+    });
+    // CSS saturate(1.08) (column-major for GLSL)
+    const s = 1.08, m = [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s];
+    gl.uniformMatrix3fv(U.sat, false, new Float32Array([m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]));
+    sz.lo = sz.gw = sz.sl = '';
+  }
+  function up(i, key, src, w, h) {
+    gl.activeTexture(gl.TEXTURE0 + i);
+    if (sz[key] !== w + 'x' + h) { sz[key] = w + 'x' + h; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
+    else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  }
+  try { init(); } catch (e) { return null; }
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+  cv.addEventListener('webglcontextrestored', () => { try { init(); lost = false; dirtyScr = true; dirtyGlow = true; } catch (e) {} });
+  let glowOn = false;
+  return {
+    // the scanline table (a row of alpha values, one a screen row): built with the scanlines (buildScan)
+    scan(c) { if (!lost) up(2, 'sl', c, c.width, c.height); },
+    // the glow picture (BBGlow canvas), or null: nothing lit
+    glow(G) { glowOn = !!G; if (G && !lost) up(1, 'gw', G.canvas, G.canvas.width, G.canvas.height); },
+    keepGlow(on) { glowOn = on; },
+    draw(src, gw, gh, grade, glowK, scanOn) {
+      if (lost) return;
+      up(0, 'lo', src, src.width, src.height);
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.uniform2f(U.gs, gw, gh); gl.uniform2f(U.ds, cv.width, cv.height);
+      gl.uniform2f(U.ge, glowK ? glowK[0] : 1, glowK ? glowK[1] : 1);
+      gl.uniform3f(U.on, grade ? 1 : 0, glowOn && glowK ? 1 : 0, scanOn ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+  };
+}
 const isTouch = () => matchMedia('(pointer:coarse)').matches || IN.last === 'touch';
 const HDR = 46;
 // a touch screen held sideways (こあ 2026-12-11「スマホ横持ち：UIよりゲームのメイン画面をしっかり大きく」): in front of the screen
@@ -253,17 +338,22 @@ function placePad() {
 // scanlines are painted into the screen canvas (a CSS repeating gradient over it misrendered on some GPUs)
 const scan = document.createElement('canvas');
 function buildScan() {
-  scan.width = disp.width; scan.height = disp.height; const g = scan.getContext('2d'), k = disp.height / game.h, u = nFull;
-  if (u < 2) return;                         // too small to show lines: leave it clear
-  // each line where it lay at the whole-device-pixel size u (a canvas capped smaller than that, SCR_MAX, draws the
-  // same band, a row it covers in part a little lighter), so the lines look the same as before the cap
-  for (let y = 0; y < game.h; y++) {
-    const a = Math.round((y + 0.62) * u) / u * k, b = Math.round((y + 1) * u) / u * k;
-    for (let r = Math.floor(a); r < b; r++) {
-      const c = Math.min(b, r + 1) - Math.max(a, r); if (c <= 0.01) continue;
-      g.fillStyle = 'rgba(0,0,0,' + (0.26 * Math.min(1, c)).toFixed(3) + ')'; g.fillRect(0, r, scan.width, 1);
+  // (WebGL: the same rows as a table one dot wide a row, laid on its side: H×1)
+  const W = glv ? disp.height : disp.width, H = glv ? 1 : disp.height;
+  scan.width = W; scan.height = H; const g = scan.getContext('2d'), k = disp.height / game.h, u = nFull;
+  if (u >= 2) {                              // too small to show lines: leave it clear
+    // each line where it lay at the whole-device-pixel size u (a canvas capped smaller than that, SCR_MAX, draws the
+    // same band, a row it covers in part a little lighter), so the lines look the same as before the cap
+    for (let y = 0; y < game.h; y++) {
+      const a = Math.round((y + 0.62) * u) / u * k, b = Math.round((y + 1) * u) / u * k;
+      for (let r = Math.floor(a); r < b; r++) {
+        const c = Math.min(b, r + 1) - Math.max(a, r); if (c <= 0.01) continue;
+        g.fillStyle = 'rgba(0,0,0,' + (0.26 * Math.min(1, c)).toFixed(3) + ')';
+        if (glv) g.fillRect(r, 0, 1, 1); else g.fillRect(0, r, scan.width, 1);
+      }
     }
   }
+  if (glv) glv.scan(scan);
 }
 // a game whose draw throws would leave the screen black (GHOST TRAIN stage 3, a missing sprite): the error is reported
 // once and the frame keeps what was drawn up to it, so the game goes on
@@ -277,7 +367,7 @@ const GLOWS = {}; let glowTick = 0, dirtyGlow = true;
 // over the whole big canvas every frame (こあ2 2026-12-13, full screen slowing down). Else the CSS filter (body.cssgrade)
 const GRADE = 'saturate(1.08) contrast(1.03)', GRADE_OK = 'filter' in CanvasRenderingContext2D.prototype;
 const grade = document.createElement('canvas'), gg = grade.getContext('2d');   // (on the GPU: it only feeds the stretch)
-document.body.classList.toggle('cssgrade', !GRADE_OK);
+document.body.classList.toggle('cssgrade', !GRADE_OK && !glv);   // (WebGL grades in its pass)
 const glowOf = (w, h) => GLOWS[w + 'x' + h] || (GLOWS[w + 'x' + h] = BBGlow.make(w, h));
 function present() {
   if (dirtyScr) dirtyGlow = true;
@@ -285,6 +375,15 @@ function present() {
   try { if (boot) boot.draw(lg); else game.draw(lg); }
   catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
   if (view !== 'play') return;
+  if (glv) {   // one pass (glScreen): the stretch, the grading, the glow and the scanlines
+    if (SET.glow && window.BBGlow && game.glow !== 0) {
+      const G = glowOf(game.w, game.h);
+      if (isTouch() && (glowTick ^= 1) && !dirtyGlow) glv.keepGlow(G.had);   // (the phone's halo at 30, as below)
+      else { dirtyGlow = false; glv.glow(G.calc(lg, game.glow || 1, SET.crt) ? G : null); }
+      glv.draw(low, game.w, game.h, SET.crt, [G.tw * 4 / game.w, G.th * 4 / game.h], SET.crt);
+    } else { glv.keepGlow(false); glv.draw(low, game.w, game.h, SET.crt, null, SET.crt); }
+    return;
+  }
   dg.imageSmoothingEnabled = false;
   const graded = SET.crt && GRADE_OK;
   if (graded) {

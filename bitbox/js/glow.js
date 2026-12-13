@@ -83,7 +83,10 @@ function make(w, h) {
   let had = false;
   // grade: the screen's colour grading (CRT setting: saturate(1.08) contrast(1.03), app.js GRADE, now put on the small
   // game picture before the stretch) is put on the halo too, as when a CSS filter lay over the whole finished screen
-  function run(src, dst, dw, dh, k, grade) {
+  function run(src, dst, dw, dh, k, grade) { return calc(src, k, grade) && lay(dst, dw, dh); }
+  // calc: work the glow out into the small canvas (cv) without laying it anywhere — the WebGL screen (app.js glScreen)
+  // takes cv as a texture and adds it in its one pass. Returns false when nothing on screen is lit
+  function calc(src, k, grade) {
     const M = grade ? GRADE_M : null;
     const D = src.getImageData(0, 0, w, h).data;
     T.fill(0); L.fill(0); let lit = 0;
@@ -133,7 +136,8 @@ function make(w, h) {
       }
     }
     cg.putImageData(out, 0, 0);
-    return lay(dst, dw, dh);
+    had = true;
+    return true;
   }
   // lay the glow made last over dst (again, for the frames in between on a phone: app.js present)
   function lay(dst, dw, dh) {
@@ -146,7 +150,7 @@ function make(w, h) {
     dst.globalCompositeOperation = op; dst.imageSmoothingEnabled = sm;
     return true;
   }
-  return { w, h, run, again: (dst, dw, dh) => had && lay(dst, dw, dh), canvas: cv };
+  return { w, h, run, calc, again: (dst, dw, dh) => had && lay(dst, dw, dh), get had() { return had; }, canvas: cv, tw, th };
 }
 window.BBGlow = { EMIT, make };
 })();
