@@ -207,8 +207,24 @@ function mochiFCCast(g, w, h) {
   K.speed(g, w * 0.54, h * 0.74, 40, h * 0.3, w * 0.5, '#fff3d0', 0.3, 5);
   pic(g, 'pyonJ', w * 0.54, h * 0.74, h * 0.52, { rot: 0.1, shadow: 'rgba(40,0,40,.5)' });
 }
+// The lettering sits on its visual centre, not on the centre of its box: the "!" (the mochi with the eyes and the rays)
+// hangs off the right end, so centring the box left the word looking pushed left (こあ 2026-12-13「！を考慮してレイアウト
+// してるから文字がよって見えるのかも」). Drawn once to measure where the word's fill sits, then again shifted (and, if
+// the shift would run off the canvas, a little smaller) so that the word itself, the "!" left out, is in the middle.
 function mochiLogo(lang) {
-  return (g, w, h) => { M.lang = lang; M.logo(g, w * (lang === 'ja' ? 0.47 : 0.45), h * 0.46, w * (lang === 'ja' ? 0.8 : 0.74), h * 0.62);
+  return (g, w, h) => {
+    M.lang = lang;
+    const mw = w * (lang === 'ja' ? 0.8 : 0.74), sz = h * 0.62, cy = h * 0.46;
+    const probe = (cx, k) => { const c = document.createElement('canvas'); c.width = w; c.height = h; M.logo(c.getContext('2d'), cx, cy, mw * k, sz * k); return c; };
+    // the word's centre: the weighted centre of its candy-pink fill only (the "!" is filled orange and left out), with the
+    // full ink box kept to check the shifted logo still fits
+    const ink = (c) => { const d = c.getContext('2d').getImageData(0, 0, w, h * 0.8).data; let sx = 0, sa = 0, l = w, r = 0;
+      for (let y = 0; y < h * 0.8; y += 2) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, al = d[o + 3]; if (al < 24) continue; if (x < l) l = x; if (x > r) r = x;
+        if (d[o] > 200 && d[o + 1] < 170 && d[o + 2] > 70 && d[o] - d[o + 1] > 90) { sx += x; sa++; } }
+      return { c: sx / sa, l, r }; };
+    const m = ink(probe(w / 2, 1)), dx = w / 2 - m.c, pad = w * 0.015;
+    const kk = Math.min(1, (w / 2 - pad) / Math.max(1, m.r + dx - w / 2), (w / 2 - pad) / Math.max(1, w / 2 - m.l - dx));
+    M.logo(g, w / 2 + dx * kk, cy, mw * kk, sz * kk);
     const t = 'DANGO COLLECTOR'; g.font = `400 ${h * 0.15}px 'BB Dela', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.save(); g.translate(w / 2, h * 0.88); g.letterSpacing = (h * 0.02) + 'px'; g.strokeStyle = '#2a1838'; g.lineWidth = h * 0.05; g.strokeText(t, 0, 0); g.fillStyle = '#ffd23f'; g.fillText(t, 0, 0); g.restore(); };
 }
