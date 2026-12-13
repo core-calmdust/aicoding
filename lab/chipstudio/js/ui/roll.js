@@ -69,7 +69,7 @@ class Roll {
     return null;
   }
   /* ---------- drawing ---------- */
-  draw() { this.drawRoll(); this.drawLane(); this.drawOverview(); }
+  draw() { if (this.app.S.view === 'tracker' && this.app.trk) { this.app.trk.draw(); this.drawOverview(); return; } this.drawRoll(); this.drawLane(); this.drawOverview(); }
   drawRoll() {
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     const S = this.S, song = this.app.song(), R = this.rows(), zy = this.drumZy(), ch = this.app.chan();
@@ -280,7 +280,7 @@ class Roll {
       for (const n of tn) g.fillRect(KEYW + n.t * sc, y + rh * 0.2, Math.max(1, n.d * sc), Math.max(1, rh * 0.6));
     });
     // the view
-    const x0 = KEYW + this.sx * sc, x1 = KEYW + this.xt(this.cv._w) * sc;
+    const TK = this.app.S.view === 'tracker' && this.app.trk, x0 = KEYW + (TK ? TK.top * TK.G() : this.sx) * sc, x1 = TK ? x0 + TK.visRows() * TK.G() * sc : KEYW + this.xt(this.cv._w) * sc;
     g.strokeStyle = 'rgba(255,255,255,.55)'; g.strokeRect(Math.round(x0) + .5, .5, Math.max(3, x1 - x0), H - 1);
     g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x0, 0, Math.max(3, x1 - x0), H);
     const pos = this.app.playPos(); if (pos != null) { g.fillStyle = '#5ee0c0'; g.fillRect(KEYW + pos * sc, 0, 1.5, H); }
@@ -307,7 +307,7 @@ class Roll {
     };
     cv.addEventListener('wheel', wheel, { passive: false }); lane.addEventListener('wheel', e => { if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) wheel(e); else e.preventDefault(); }, { passive: false });
   }
-  ovTo(e) { const song = this.app.song(), sc = (this.ov._w - KEYW - 6) / Math.max(1, song.len); const t = (e.offsetX - KEYW) / sc; const vis = (this.cv._w - KEYW) / this.zx; this.sx = t - vis / 2; this.clampScroll(); this.dirty = true; }
+  ovTo(e) { const song = this.app.song(), sc = (this.ov._w - KEYW - 6) / Math.max(1, song.len); const t = (e.offsetX - KEYW) / sc; if (this.app.S.view === 'tracker' && this.app.trk) { this.app.trk.scrollToT(Math.max(0, t)); return; } const vis = (this.cv._w - KEYW) / this.zx; this.sx = t - vis / 2; this.clampScroll(); this.dirty = true; }
   pt(e) { return { x: e.offsetX, y: e.offsetY }; }
   down(e) {
     const { x, y } = this.pt(e), S = this.S, A = this.app;

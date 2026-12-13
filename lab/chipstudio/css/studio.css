@@ -53,7 +53,12 @@ select{height:32px;border-radius:9px;border:1px solid var(--line2);background:va
 .ovw{height:42px;flex:none;border-bottom:1px solid var(--line)}
 .rollw{flex:1;min-height:0;position:relative}
 .lanew{height:118px;flex:none;border-top:1px solid var(--line2)}
-.ovw canvas,.rollw canvas,.lanew canvas{display:block;touch-action:none}
+.ovw canvas,.rollw canvas,.lanew canvas,.trkw canvas{display:block;touch-action:none}
+.trkw{flex:1;min-height:0;position:relative}.trkw canvas{outline:none;cursor:text}
+.rollw[hidden],.lanew[hidden],.trkw[hidden]{display:none}
+.rollonly,.trkonly{display:contents}.rollonly[hidden],.trkonly[hidden]{display:none}
+.trkonly .hq{width:18px;height:18px}.trkonly select{letter-spacing:0}
+.ftw{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6}.ftw li{color:var(--tx)}
 #side{width:var(--side);flex:none;background:var(--p1);border-left:1px solid var(--line);overflow-y:auto;padding:8px 10px 18px;display:flex;flex-direction:column;gap:10px}
 /* channel list */
 .chip{display:flex;align-items:center;gap:6px;margin:10px 2px 5px;font-size:11px;letter-spacing:.1em;color:var(--c)}
