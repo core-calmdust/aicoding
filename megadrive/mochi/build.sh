@@ -17,6 +17,7 @@ if [ -n "$NODIE" ]; then CFLAGS="$CFLAGS -DNODIE"; fi
 if [ -n "$FANTEST" ]; then CFLAGS="$CFLAGS -DFANTEST"; fi
 if [ -n "$VBTEST" ]; then CFLAGS="$CFLAGS -DVBTEST"; fi
 if [ -n "$BTPROF" ]; then CFLAGS="$CFLAGS -DBTPROF"; fi
+if [ -n "$SWOFF" ]; then CFLAGS="$CFLAGS -DSWOFF=1"; fi
 if [ -n "$BENCH" ]; then CFLAGS="$CFLAGS -DBENCH"; fi
 if [ -n "$SNDTEST" ]; then CFLAGS="$CFLAGS -DSNDTEST"; fi
 if [ -n "$SOLO" ]; then CFLAGS="$CFLAGS -DSOLO=$SOLO"; fi

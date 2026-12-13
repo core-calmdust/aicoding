@@ -76,6 +76,7 @@ int main(void) {
     }
 #endif
     }
+    { extern void sway_mark(void); sway_mark(); }
     wait_vblank();
   }
   return 0;

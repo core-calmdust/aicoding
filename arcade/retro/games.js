@@ -42,7 +42,7 @@ window.RETRO_GAMES = [
   {
     id: 'pettantan-md', sys: 'md', series: 'pettantan', rom: '../../megadrive/mochi/pettantan.bin', file: 'pettantan.bin',
     title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, sortKey: { ja: 'ぺったんたん' },
-    genre: 'action', players: 1, released: '2026-12-11', code: 'BBC-M001', mbit: 8,
+    genre: 'action', players: 1, released: '2026-12-11', code: 'BBC-M001', mbit: 16,
     box: { key: 'images/box/pettantan-md.webp?v=1', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.46 },
     cart: { color: '#2a2a31', ink: '#3b8cff' }, shots: ['images/pettantan-md.webp?v=1'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
