@@ -502,6 +502,7 @@ class App {
     item('importMidi', () => this.midiImport());
     m.append(h('hr'));
     item('exportNsf', () => this.nsfDialog());
+    item('exportRom', () => this.romDialog());
     item('exportBB', () => this.bbDialog());
     item('exportFT', () => this.ftExport());
     item('exportMidi', () => this.midiExport());
@@ -714,6 +715,37 @@ class App {
       const songs = cks.map((c, k) => c.checked ? k : -1).filter(k => k >= 0); if (!songs.length) return false;
       const e = fmt.value === 'nsfe'; this.P.nsfFormat = fmt.value;
       try { const r = CS.nsf[e ? 'buildNsfe' : 'build'](this.P, { songs }); this.download(this.safeName(this.P.title) + (e ? '.nsfe' : '.nsf'), r.file); this.toast(T('exported') + ' (' + Math.round(r.size / 1024) + ' KB)'); } catch (e) { alert(String(e)); }
+    }, true]]);
+  }
+  /* .nes ROM: a cartridge with a player screen (CS.nesrom). One expansion chip (its board), no FDS. The size and what
+     stands in the way are worked out as songs are ticked. */
+  romDialog() {
+    const body = h('div', 'form');
+    const row = (lab, v) => { const r = h('label', 'fr'); const i = h('input'); i.value = v || ''; i.maxLength = 28; r.append(h('span', '', lab), i); body.append(r); return i; };
+    const ti = row(T('nsfTitle'), this.P.title), au = row(T('author'), this.P.author), co = row(T('copyright'), this.P.copyright);
+    const list = h('div', 'songs'); const cks = this.P.songs.map((s, k) => { const l = h('label', 'ck'); const c = h('input'); c.type = 'checkbox'; c.checked = true; l.append(c, h('span', '', (k + 1) + '. ' + s.name)); list.append(l); return c; });
+    body.append(list);
+    const st = h('span', 'romst'), q = h('i', 'hq', '?'); q.title = T('romHelp'); const sr = h('p', 'romrow'); sr.append(st, q); body.append(sr);
+    const songs = () => cks.map((c, k) => c.checked ? k : -1).filter(k => k >= 0);
+    const opts = () => ({ songs: songs(), title: ti.value, author: au.value, copyright: co.value });
+    const why = e => {
+      const m = String(e && e.message || e), q = m.split(':');
+      if (q[1] === 'FDS') return T('romFDS'); if (q[1] === 'MULTI') return T('romMulti', { c: q[2] }); if (q[1] === 'DPCM') return T('romDPCM');
+      if (q[1] === 'LONG') return T('romLong', { n: Math.ceil(+q[2] / 1024), m: Math.floor(+q[3] / 1024) }); if (q[1] === 'SONGS') return T('romSongs');
+      if (m === 'ROM: no songs') return T('romNone'); return m;
+    };
+    let tm = 0, okNow = false;
+    const check = () => { clearTimeout(tm); st.textContent = T('loading'); st.className = 'romst'; tm = setTimeout(() => {
+      try { if (!songs().length) throw new Error('ROM: no songs'); const r = CS.nesrom.build(this.P, opts()); okNow = true;
+        st.textContent = T('romInfo', { b: T('romBoard')[r.chip] || r.chip, m: r.mapper, k: Math.round(r.size / 1024), n: songs().length, p: Math.round(r.bytes / Math.max(1, r.plain) * 100) }); }
+      catch (e) { okNow = false; st.textContent = why(e); st.className = 'romst bad'; }
+    }, 60); };
+    for (const c of cks) c.onchange = check; check();
+    this.dialog(T('exportRom'), body, [[T('cancel')], [T('exportRom'), () => {
+      this.P.title = ti.value; this.P.author = au.value; this.P.copyright = co.value; this.save();
+      if (!songs().length) return false;
+      try { const r = CS.nesrom.build(this.P, opts()); this.download(this.safeName(this.P.title) + '.nes', r.file); this.toast(T('exported') + ' (' + Math.round(r.size / 1024) + ' KB)'); }
+      catch (e) { st.textContent = why(e); st.className = 'romst bad'; return false; }
     }, true]]);
   }
   wavExport() { this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30); }
