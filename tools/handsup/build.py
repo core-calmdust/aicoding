@@ -6,6 +6,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from PIL import Image
 import nico, enemies, fx, bg, boss, ui, heads
+import bg_more as bgm
 import numpy as np
 from pix import Atlas, flipx
 
@@ -22,8 +23,8 @@ for k, fr in nico.LOWER.items():
     meta['n.lo.' + k] = {'hip': [round(hip[0] - nico.OX), round(hip[1] - nico.OY)]}
 for w in nico.GUNS:
     for aim in ('f', 'u', 'd'):
-        for f in range(2 if w != 'gatling' else 3):
-            fire = 1 if (f == 1 and w != 'gatling') else 0
+        for f in range(3):
+            fire = f if w != 'gatling' else 0
             for var in ('base', 'blink') if (aim == 'f' and f == 0) else ('base',):
                 L, hip, mz, ang = nico.upper(w, aim, fire=fire, var=var, spin=f)
                 key = 'n.up.%s.%s.%d%s' % (w, aim, f, '' if var == 'base' else '.b')
@@ -54,10 +55,10 @@ for kind in enemies.KINDS:
         if mz:
             meta[key] = {'mz': [round(mz[0] - nico.OX), round(mz[1] - nico.OY)]}
 
-for i, im in enumerate(fx.explosion(48, 10, 2)):
-    A.add('x.boom%d' % i, im, 24, 30)
-for i, im in enumerate(fx.explosion(26, 7, 5)):
-    A.add('x.pop%d' % i, im, 13, 16)
+for i, im in enumerate(fx.explosion(56, 18, 2)):
+    A.add('x.boom%d' % i, im, 28, 36)
+for i, im in enumerate(fx.explosion(30, 11, 5)):
+    A.add('x.pop%d' % i, im, 15, 19)
 for k in (0, 1):
     for s in (6, 10):
         A.add('x.flash%d.%d' % (s, k), fx.flash(s, k), 0, s // 2)
@@ -79,7 +80,9 @@ allf = {k: ['chr'] + v for k, v in frames.items()}
 
 # ---------------- stage 1 props ----------------
 B = Atlas('st1', 1024)
-B.add('ground', bg.ground_tile(), 0, 0)
+_g = bgm.ground_tile()
+B.add('ground0', _g.crop((0, 0, 64, 32)), 0, 0)
+B.add('ground1', _g.crop((64, 0, 128, 32)), 0, 0)
 B.add('track', bg.track_tile(), 0, 0)
 for v in range(3):
     im = bg.stall(v); B.add('stall%d' % v, im, 0, im.height)
@@ -89,6 +92,23 @@ for k, (w, h, kind) in enumerate(((24, 20, 0), (32, 24, 1), (20, 16, 2), (40, 28
 for name, fn in (('icebox', bg.icebox), ('barrel', bg.barrel), ('lamp', bg.lamp), ('bollard', bg.bollard),
                  ('poster', bg.poster), ('crane', bg.crane), ('signal', bg.signal_post), ('roof', bg.platform_roof)):
     im = fn(); B.add(name, im, 0, im.height)
+for k in range(2):
+    im = bgm.basket(k); B.add('basket%d' % k, im, 0, im.height)
+    im = bgm.sign(k); B.add('sign%d' % k, im, 0, 0)
+    im = bgm.lanterns(k); B.add('lant%d' % k, im, 0, 0)
+for v in range(3):
+    im = bgm.shopfront(v); B.add('shop%d' % v, im, 0, im.height)
+for k in range(2):
+    im = bgm.wagon(k); B.add('wagon%d' % k, im, 0, im.height)
+for name, fn in (('coal', bgm.coal), ('tower', bgm.tower), ('sleepers', bgm.sleepers), ('boat', bgm.boat), ('rope', bgm.rope), ('pallet', bgm.pallet), ('bucket', bgm.bucket), ('net', bgm.net_rack)):
+    im = fn(); B.add(name, im, 0, im.height)
+for k in range(4):
+    im = bgm.hook(k); B.add('hook%d' % k, im, 15, 0)
+    im = bgm.steam(k); B.add('steam%d' % k, im, 0, im.height)
+for k in range(4):
+    im = bgm.gull_fly(k); B.add('x.gfly%d' % k, im, 10, 7)
+for k in range(5):
+    im = bgm.gull(k); B.add('gull%d' % k, im, 8, im.height)
 sheet, frames = B.build()
 sheet.save(os.path.join(OUT, 'st1.png'))
 sheets['st1'] = 'st1.png'
