@@ -240,8 +240,19 @@ title_enter:
   lda #$FF
   sta at_hl
   jsr title_show
-  lda #MUS_TITLE
+  ; the title tune keeps going round the attract loop (title → cast → BEST 10 → title) and back from the BEST 10
+  ; after a name entry: start it only if it is not already the song playing (こあ2 2026-12-13「タイトルを放置して
+  ; ると曲がループせずに途中で再生し直しになる」). snd_song is zeroed at power-on, so the first title still starts it.
+  lda snd_song
+  cmp #MUS_TITLE
+  bne :+
+  lda snd_rsong
+  cmp #MUS_TITLE
+  beq @keep
+: lda #MUS_TITLE
   jmp mus_play
+@keep:
+  rts
 title_show:
   jsr scr_off
   ldx #PIC_TITLE_JA
