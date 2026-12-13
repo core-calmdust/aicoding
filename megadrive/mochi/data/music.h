@@ -10,7 +10,7 @@ extern const u8 SND_SEQ[];
 extern const SndInst SND_INST[];
 #define N_SONGS 13
 extern const SndSong SND_SONG[];
-#define N_SFXS 33
+#define N_SFXS 46
 extern const SndSfx SND_SFX[];
 extern const u16 SND_FNUM[192], SND_PSGP[192];
 extern const u16 SND_NOISE[16];

@@ -901,8 +901,9 @@ const G = {
     const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
     const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' };
     if (this.ja()) return { ja: 1, l: JA.tut[S.tut.i].map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) };
-    const s = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F).toUpperCase();
-    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const raw = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F), s = raw.toUpperCase();
+    // letters the arcade font lacks (hangul, hanzi, devanagari, arabic): the hall's dot letters (js/tutfont.js, { u: 1, l })
+    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(raw, 296);
     const out = []; let cur = '';
     for (const w of s.split(' ')) { if ((cur + ' ' + w).trim().length > 37) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
     if (cur) out.push(cur); return out;
@@ -1304,10 +1305,10 @@ const G = {
       if (mr > 6) {
         C.disc(cx, my, mr - 4, 'e'); C.disc(cx, my, mr - 5, 'r'); C.ring(cx, my, mr - 5, 'q');
         if (mr >= 16) {   // the airship: envelope, gondola, fins
-          // (centred on the medal: the envelope cx − 8 … cx + 8, the ship my − 3 … my + 5; こあ2 2026-12-13「ロゴが円の中心にいない」)
-          D.rect(cx - 7, my - 3, 15, 6, 'm'); D.rect(cx - 8, my - 2, 17, 4, 'm'); D.rect(cx - 5, my - 3, 11, 1, 'l');
-          D.rect(cx - 6, my + 2, 13, 1, 'd'); D.rect(cx - 3, my + 4, 7, 2, 'n'); D.px(cx - 2, my + 3, 'd'); D.px(cx + 2, my + 3, 'd');
-          D.rect(cx - 10, my - 4, 2, 3, 'n'); D.rect(cx - 10, my + 2, 2, 3, 'n');
+          // (centred on the medal with the tail fins: the ship cx − 9 … cx + 9, my − 4 … my + 5; こあ2 2026-12-13「ロゴが円の中心にいない」「後ろの黄色い羽部分も含めて中央に」)
+          D.rect(cx - 6, my - 3, 15, 6, 'm'); D.rect(cx - 7, my - 2, 17, 4, 'm'); D.rect(cx - 4, my - 3, 11, 1, 'l');
+          D.rect(cx - 5, my + 2, 13, 1, 'd'); D.rect(cx - 2, my + 4, 7, 2, 'n'); D.px(cx - 1, my + 3, 'd'); D.px(cx + 3, my + 3, 'd');
+          D.rect(cx - 9, my - 4, 2, 3, 'n'); D.rect(cx - 9, my + 2, 2, 3, 'n');
           for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.39; D.px(cx + Math.cos(a) * (mr - 2.5), my + Math.sin(a) * (mr - 2.5), 'd'); }
         }
       }
@@ -1359,10 +1360,10 @@ const G = {
   },
   drawTutCap() {
     const S = this.S, tu = S.tut, T = this.tutLines(); if (!T) return;
-    const lines = T.ja ? T.l : T, lh = T.ja ? 18 : 10;
-    const h = lines.length * lh + (T.ja ? 6 : 8), w = Math.min(316, Math.max(...lines.map(l => T.ja ? this.jw(l) : D.tw(l))) + 16), x = Math.round(160 - w / 2), y = 20;
+    const big = T.ja || T.u, lines = T.l || T, lh = big ? 18 : 10;
+    const h = lines.length * lh + (big ? 6 : 8), w = Math.min(316, Math.max(...lines.map(l => T.u ? BB.TF.w(l) : T.ja ? this.jw(l) : D.tw(l))) + 16), x = Math.round(160 - w / 2), y = 20;
     D.rect(x, y, w, h, '0'); D.frame(x, y, w, h, tu.ok ? 'm' : 'n');
-    lines.forEach((l, i) => T.ja ? this.jtext(l, 160, y + 3 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }) : D.text(l, 160, y + 5 + i * 10, tu.ok ? 'm' : '7', { a: 'c' }));
+    lines.forEach((l, i) => T.u ? BB.TF.text(l, 160, y + 3 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }) : T.ja ? this.jtext(l, 160, y + 3 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }) : D.text(l, 160, y + 5 + i * 10, tu.ok ? 'm' : '7', { a: 'c' }));
     if (tu.ok) D.text('OK!', 160, y + h + 6, 'm', { a: 'c', s: 2 });
     else if (TUT[tu.i].n > 1) D.text(tu.cnt + ' / ' + TUT[tu.i].n, 160, y + h + 4, '8', { a: 'c' });
   },
@@ -1592,7 +1593,7 @@ const G = {
       for (let x = 10; x < SW; x += 40) { D.rect(x, 10, 4, 150, '1'); for (let y = 20; y < 150; y += 20) line(x, y, x + 40, y + 20, '1'); }
       D.rect(0, 8, SW, 6, '1'); D.rect(0, 140, SW, 20, '1'); D.rect(0, 140, SW, 1, '9');
       // the sirens: two red lamps with sweeping beams
-      for (const sx of [24, 296]) { const a = t / 10 + (sx > 100 ? Math.PI : 0); g.save(); g.globalAlpha = 0.22; g.fillStyle = BB.PAL.p; g.beginPath(); g.moveTo(sx, 18); g.lineTo(sx + Math.cos(a) * 160 - 18, 18 + Math.abs(Math.sin(a)) * 120); g.lineTo(sx + Math.cos(a) * 160 + 18, 18 + Math.abs(Math.sin(a)) * 120); g.closePath(); g.fill(); g.restore(); D.rect(sx - 3, 14, 6, 5, 'q'); C.alpha(C.pulse(t, 20, 0), () => D.rect(sx - 3, 14, 6, 5, 'p')); }
+      for (const sx of [24, 296]) { const a = t / 18 + (sx > 100 ? Math.PI : 0);   /* こあ2 2026-12-13「赤いライトの動きをややゆったり」: was t / 10 */ g.save(); g.globalAlpha = 0.22; g.fillStyle = BB.PAL.p; g.beginPath(); g.moveTo(sx, 18); g.lineTo(sx + Math.cos(a) * 160 - 18, 18 + Math.abs(Math.sin(a)) * 120); g.lineTo(sx + Math.cos(a) * 160 + 18, 18 + Math.abs(Math.sin(a)) * 120); g.closePath(); g.fill(); g.restore(); D.rect(sx - 3, 14, 6, 5, 'q'); C.alpha(C.pulse(t, 32, 0), () => D.rect(sx - 3, 14, 6, 5, 'p')); }
       if (t < 124) C.alpha(C.fa(t, 0, 124, 10) * C.pulse(t, 32, 0.3), () => D.text('WEE-OOO', 160, 22 + C.bob(t, 32, 1), 'p', { a: 'c', sh: '0' }));
       // the crane swings the last crate aboard (in at 30, down on the deck at 100, the hook back up)
       const ck = C.k(t, 30, 100), cx = Math.round(300 - ck * 130), cy = Math.round(30 + (t < 100 ? C.inn(C.k(t, 60, 100)) * 70 : 70 - C.k(t, 110, 150) * 70));

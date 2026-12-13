@@ -623,22 +623,23 @@ const G = {
     if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
     const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[‘’]/g, "'").toUpperCase();
-    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    // letters the arcade font lacks (hangul, hanzi, devanagari, arabic) or too long for 3 lines: the hall's dot letters (js/tutfont.js)
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(sub(t), 296);
     const l = []; let cur = '';
     for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 37 && cur) { l.push(cur); cur = w; } else cur = n; }
     if (cur) l.push(cur);
-    return l.length > 3 ? null : { ja: 0, l };
+    return l.length > 3 ? BB.TF.lines(sub(t), 296) : { ja: 0, l };
   },
   drawTutCap() {
     const S = this.S, TL = this.tutLines(); if (!TL || S.mode === 'clear') return;
-    const g = D.g, lh = TL.ja ? 18 : 10, h = TL.l.length * lh + (TL.ja ? 6 : 8);
-    const w = Math.min(312, Math.max(...TL.l.map(s => TL.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
+    const g = D.g, big = TL.ja || TL.u, lh = big ? 18 : 10, h = TL.l.length * lh + (big ? 6 : 8);
+    const w = Math.min(312, Math.max(...TL.l.map(s => TL.u ? BB.TF.w(s) : TL.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
     const P = S.P, under = P && P.y + OY > y - 4 && P.y + OY - 18 < y + h && P.x > x - 8 && P.x < x + w + 8;
     g.globalAlpha = under ? 0.3 : 0.82; D.rect(x + 1, y, w - 2, h, '0'); D.rect(x, y + 1, w, h - 2, '0');
     g.globalAlpha = under ? 0.4 : 1;
     const bc = S.tut.ok ? 'm' : '4'; D.rect(x + 2, y, w - 4, 1, bc); D.rect(x + 2, y + h - 1, w - 4, 1, bc); D.rect(x, y + 2, 1, h - 4, bc); D.rect(x + w - 1, y + 2, 1, h - 4, bc);
     const c = S.tut.ok ? 'm' : '7';
-    TL.l.forEach((s, i) => { if (TL.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
+    TL.l.forEach((s, i) => { if (TL.u) BB.TF.text(s, 160, y + 3 + i * lh, c, { a: 'c' }); else if (TL.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
     g.globalAlpha = 1;
   },
   stepTut(left) {

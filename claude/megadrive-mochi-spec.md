@@ -109,7 +109,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - 2026-12-13（こあ2「メガドラ、ネオジオ共にアケ版の強化演出も取り入れましょう」）：アーケード版 #6214 の物語の寸劇をメガドラ版にも移した。進行は共有の `game.c`（以前の `#if BT_STORY` は外した。NEOGEO 版と同じコード）。絵は `tools/between.js`（CLEAR・面の開始・THE END）と `tools/btstory.js`（CONTINUE・GAME OVER）。
   - CONTINUE?：線香の燃える香炉と数字の札、YES/NO の絵馬、毎秒請求書をはじくクロバネ。NO か線香が尽きると PAY UP! → 請求書の雪崩 → PAST DUE の札、耳と白旗（そのまま GAME OVER）。YES は硬貨を香炉へ → 請求書が燃えて PAID!、クロバネは TCH! と去る。床の絵は重ね描きキャンバス（lc：層ごとの絵の差分表、雪崩はハードスプライトを前計算）。重い切替（lc_mark_run・合成・初期投入）は V カウンタで打ち切って次のフレームへ。
   - GAME OVER：月夜の雲（bitbox scenery.js の nightCloud、手前の土手は plane B＋ラインスクロール、奥の土手と餅大王は低優先スプライト）、餅大王の印（plan goseal）、PAST DUE・THE DEBT REMAINS。
-  - CLEAR：縦長の借用証の巻物、CLEAR! が跳ねる、ぴょんが串を掲げる、BONUS をそろばん（桁ごとの絵 bt_pic）で数えて SCORE へ、DEBTS の赤い枠、魂がのぼる、PAID の判（火花）と名前に引く筆の線（はみ出しはスプライト）。帳面のキャンバスは x 248 まで：それを越える面の名前（MOCHI WORKSHOP の P）も x 248 のスプライト2枚（BT_CL_NTOP/NBOT、筆の線の端の絵は名前ごと）。STAGE n の行（cl_cell）は CLEAR! の絵が紙と違う所を重ねるが、文字の点は常に上（着地後の文字の上端が G と 3 を欠かしていた）。セルが CLEAR! のパレット（P3）になるときは文字の色を P3 の近い色に置き換える（BT_TXMAP）。
+  - CLEAR：縦長の借用証の巻物、CLEAR! が跳ねる、ぴょんが串を掲げる、BONUS をそろばん（桁ごとの絵 bt_pic）で数えて SCORE へ、DEBTS の赤い枠、魂がのぼる、PAID の判（火花）と名前に引く筆の線（はみ出しはスプライト）。帳面のキャンバスは x 248 まで：それを越える面の名前（MOCHI WORKSHOP の P）も x 248 のスプライト2枚（BT_CL_NTOP/NBOT、筆の線の端の絵は名前ごと）。STAGE n の行（cl_cell）は CLEAR! の絵が紙と違う所を重ねるが、文字の点は常に上（着地後の文字の上端が G と 3 を欠かしていた）。セルが CLEAR! のパレット（P3）になるときは文字の色を P3 の近い色に置き換える（BT_TXMAP）。 DEBTS の札・文字と魂のふちはアケ版の F（茶）がどちらのスプライトパレットにもない（P2 では緑、P3 では赤茶になり、札のセルが混ざって緑がのぞいた）ので、P2 にある r（BONUS の濃い赤）で描き、札は紙 E ごと P2 に揃える。
   - 面の開始：プランが言語ごとに2つ（日本語の口上は高い）。面で変わる絵（題字の数字と判子 IN_B、リボン）は pics（面×時刻、最後に「面の絵なし」を入れて最初の差分を小さく）。口上（cv_wtexts で1字ずつ）と ROUND r はキャンバス IN_A に書く。キャンバスは巻物が開ききった 44 からで（それまではプランが同じセルを書く。絵は 30〜43 に隠れて24セルずつ入れる）、巻き上げの 132 からはまたプランに返す（キャンバスのセルはそのまま残り、プランは端の変わるセルだけ書く）。クロバネ・団子・× n・手配写真はスプライト（キャッシュの終わり）。
   - READY!：看板は between.js が前もってタイルにした絵（BT_READY_T、以前は cv_text で約400ライン）を DMA で送るだけ。幕間から渡ったフレームは閉じるだけにして、看板は次のフレーム。CONTINUE から戻るときは覆いを7行ずつ4フレームで返す（bt_uncover_step、一度に約1000語だった）。
 - こあ 2026-12-12「ゲームオーバーなどシステムメッセージの画面をビジュアルリッチに（アーケードのデザインを踏襲）」：bitbox/games/mochi の drawClear（借用証の巻物＋点数の帳簿＋PAID 判）・drawContinue（線香が燃え尽きる数字＋絵馬の YES/NO）・drawOver（雲が流れ込む赤い GAME OVER 札）・drawTheEnd（月夜の餅つき＋巻物の THE END・THANK YOU FOR PLAYING!・END 判・SCORE、花びら・雲）を移した。画面内の文字は英語（アーケード版と同じ）。チュートリアルのクリアは従来の帯のまま。
@@ -123,7 +123,13 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - RAM：あいだの画面の状態は BSS でなく big_ram+8600 の `BtVars`（play_screen が 0 にする）。画面の関数は noinline（インライン化で draw_overlays のフレームが 280 バイトになりスタックが BSS に届いた）。
 - 確認（2026-12-12）：CLEAR（ボーナス3000）・CONTINUE・GAME OVER・THE END とも遅れなし（開く1フレームと、CLEAR の曲の開始 snd_play の1フレームは main と同じ）。プレイ中は main と同じ（状態ハッシュ・飾りを止めた VBTEST の sprite hash が一致）。計測ビルド `BTPROF=1`（各フレームの区間ごとのラインを big_ram に記録、src の `#ifdef BTPROF`）。
 - 確認（2026-12-13 物語版）：面の開始（英語・日本語、1〜5面、2周目以降）・CLEAR（1・3・5面）・CONTINUE（NO・YES）・GAME OVER・THE END とも遅れなし。残るのは面の読み込み（カードの始まりの静かな約25フレーム、以前から）、THE END を開く1フレーム、CONTINUE の YES から READY! へ戻る1フレーム（スプライトのキャッシュを空にした直後に全部を読み直す、以前は2フレーム）。プレイ中（3面 2400 フレーム）は main 185 回 → 176 回。GIF：/mnt/project-files/megadrive-between/story/。検査ドライバ（コミットなし）は mdcore を Node で回し S.mode・S.t を書き換える（intro は mode 9 になった所から、stage・round・ja を指定）。
-- タイトル画面のツキミ（こあ2 2026-12-13）：クロバネのまばたき（(t >> 4) & 1）と同じ拍で F_PY_CHEER1_X2（バンザイ、40×32、ox −4）と F_PY_CHEER_X2 を切り替え。gfx.js は py_cheer1 の1倍フレームを作らない（X2_ONLY）。ROM +640B、スプライトパレットは不変。NEOGEO 版も同じ（ngart.js、C ROM +6タイル）。
+- タイトル画面のツキミ（こあ2 2026-12-13、手は同じ長さで上下だけ）：クロバネのまばたき（(t >> 4) & 1）と同じ拍で F_PY_CHEER1_X2（両手を2ドット上げた絵、32×32）と F_PY_CHEER_X2 を切り替え。gfx.js は py_cheer1 の1倍フレームを作らない（X2_ONLY）。スプライトパレットは不変。NEOGEO 版も同じ（ngart.js）。
 
 ## 6. タイムオーバーで1機失う（こあ2 2026-12-13「タイムオーバーで一機失う」）
 - 規則はアーケード版（bitbox-spec の BONUS）と同じ：残り1000で HURRY!（鬼火）、0で「TIME OVER」を出してミス、次の機は TIME 2000、HUD の BONUS は TIME、TIME の残りはクリア時に0。game.c（NEOGEO版と共有）の S.tmode。step_dying では「BONUS が0のまま＝タイムオーバー」（タイマー以外で0にならない）とみなすので、フラグは tmode だけ。TIME OVER の字は draw_pops が M_DYING かつ BONUS 0 の間に出す（Pop の字は7字まで）。HUD の見出しは h_tm が変わったときだけ書き直す。
+
+## 7. 幕間の効果音（こあ2 2026-12-13「全機種：PAIDのスタンプを押すときなどに効果音が欲しい」）
+
+- 効果音はアーケード版 music.js の SFX（判子 stamp・GAME OVER の判 slam・YES の PAID! paid・そろばん bead・筆 brush・巻物 scroll・請求書をはじく flick・雪崩 flutter・燃える burn・王の HA laugh・クロバネの羽音 whoosh・花火 launch/boom）を tools/music.js がそのまま取り込む。団子の後ろに足したので SFX_* の番号は前のまま（snd.h、NEOGEO の snd.h も同じ並び）。
+- 鳴らす所は game.c の intro_sfx・crush_sfx・over_sfx と step_clear／step_continue（アーケードの game.js と同じフレーム）。オープニングの肉球の判も stamp。NEOGEO は同じ game.c。
+- 重さ：効果音の鳴り始めが幕間の重いフレームに重なると1コマ落ちる。CLEAR の巻物は開き始め（t=24）でなく t=26、王の HA は1声（B。GAME OVER の判 slam が A とノイズだけなので重ならない）、HA の拍は割り算でなく比較で決める。サイトのコアで幕間ごとの落ちたコマ数（S.t が進まなかったフレーム）を main と比べ、CLEAR・CONTINUE（NO/YES）・THE END は同じ、直行の GAME OVER だけ 470 フレーム中 2→3。

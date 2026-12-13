@@ -147,14 +147,15 @@ spr_tile:
     .equ    SPRTOP, 380
     .globl  spr_put
 spr_put:
-    movem.l %d2-%d7/%a2-%a5, -(%sp) | (the arguments are now 40 further)
-    move.l  44(%sp), %a0            | cols
-    move.w  50(%sp), %d6            | n
+    movem.l %d2-%d7/%a2-%a6, -(%sp) | (the arguments are now 44 further)
+    move.l  48(%sp), %a0            | cols
+    move.w  54(%sp), %d6            | n
     lea     0x3C0000, %a4           | REG_VRAMADDR
     lea     2(%a4), %a3             | REG_VRAMRW
     move.w  #1, 4(%a4)              | REG_VRAMMOD
     lea     spr_ce, %a1
     lea     spr_ck, %a2
+    lea     spr_cp, %a6
     move.w  #SPRTOP*64, %d2         | SCB1 of the column's sprite
     move.w  #0x8200+SPRTOP, %d7     | its SCB3 (SCB4: + 0x200)
     subq.w  #1, %d6
@@ -167,9 +168,19 @@ spr_put:
     cmp.l   (%a1), %d0
     bne     3f
     cmp.l   (%a2), %d1
-    beq     9f
-3:  move.l  %d0, (%a1)
+    bne     3f
+    move.l  6(%a0), %d0             | the same column: where it is, if it moved
+    cmp.l   (%a6), %d0
+    beq     19f
+    bra     9f
+3:  btst    #7, 11(%a0)             | a zoomed column (spr_frame_zoom: fl bit 7, its shrink in pal and pad)?
+    bne     30f
+    move.l  %d0, (%a1)
     move.l  %d1, (%a2)
+    move.w  %d7, %d0                | SCB2: full size (the sprite may have held a zoomed column)
+    sub.w   #0x200, %d0
+    move.w  %d0, (%a4)
+    move.w  #0x0FFF, (%a3)
     move.w  %d2, (%a4)
     tst.l   (%a0)
     bne     4f
@@ -222,7 +233,34 @@ spr_put:
     eor.w   %d4, %d0
     move.w  %d0, (%a3)
     dbra    %d3, 8b
-9:  move.w  %d7, (%a4)              | y, size
+    bra     9f
+30: move.l  %d1, (%a2)
+    move.w  %d7, %d1                | SCB2 = h << 8 | v
+    sub.w   #0x200, %d1
+    move.w  %d1, (%a4)
+    move.w  12(%a0), %d1            | (pal, pad) = (v, h)
+    ror.w   #8, %d1
+    move.w  %d1, (%a3)
+    cmp.l   (%a1), %d0
+    beq     9f                      | the same column at another size: its tiles are there
+    move.l  %d0, (%a1)
+    move.w  %d2, (%a4)              | its tiles, and the slots past them blanked up to 16 (the chip reads them as it shrinks)
+    move.l  (%a0), %a5
+    moveq   #0, %d3
+    move.b  10(%a0), %d3
+    moveq   #16, %d4
+    sub.w   %d3, %d4                | 16 - n
+    subq.w  #1, %d3
+31: move.w  (%a5)+, (%a3)
+    move.w  (%a5)+, (%a3)
+    dbra    %d3, 31b
+    subq.w  #1, %d4
+    bmi     9f
+32: clr.w   (%a3)
+    clr.w   (%a3)
+    dbra    %d4, 32b
+9:  move.l  6(%a0), (%a6)          | (x, y: spr_cp)
+    move.w  %d7, (%a4)              | y, size
     move.w  #496, %d0
     sub.w   8(%a0), %d0
     and.w   #511, %d0
@@ -236,21 +274,25 @@ spr_put:
     and.w   #511, %d0
     lsl.w   #7, %d0
     move.w  %d0, (%a3)
-    addq.l  #4, %a1
+19: addq.l  #4, %a1
     addq.l  #4, %a2
+    addq.l  #4, %a6
     lea     16(%a0), %a0
     sub.w   #64, %d2
     subq.w  #1, %d7
     dbra    %d6, 1b
-20: move.w  54(%sp), %d6            | m
-    move.w  50(%sp), %d0            | n
+20: move.w  58(%sp), %d6            | m
+    move.w  54(%sp), %d0            | n
     sub.w   %d0, %d6                | m - n sprites to hide: SPRTOP + 1 - m .. SPRTOP - n
     ble     22f
     move.w  #0x8200+SPRTOP+1, %d0
-    sub.w   54(%sp), %d0
+    sub.w   58(%sp), %d0
     move.w  %d0, (%a4)
     subq.w  #1, %d6
+    move.w  %d6, %d0
 21: clr.w   (%a3)
     dbra    %d6, 21b
-22: movem.l (%sp)+, %d2-%d7/%a2-%a5
+23: move.l  #-1, (%a2)+             | (their columns n..m-1 forgotten: shown again, they are written whole)
+    dbra    %d0, 23b
+22: movem.l (%sp)+, %d2-%d7/%a2-%a6
     rts

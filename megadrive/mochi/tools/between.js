@@ -210,6 +210,9 @@ function soroban(x, y, v, k, beads) {
   if (k < 1) g.restore();
 }
 const CL_ROD = [19, 21, 24, 26, 28], CL_RODY = 13;   // each rod's beads: cells x .. x + 1, y 13..16 (the arcade's 120..151)
+// the debts' ink: the arcade's 'F' (brown) is in neither sprite palette (P2 took it as green, P3 as rust, so a box's cells
+// came out mixed, the pink soul orange); 'E' (the boxes' paper), the souls' colours and 'r' (the BONUS's dark red) are P2's
+const CL_INK = 'r';
 function clearPic(t, seal, o) {   // o: { st: the stage (1..5) for the previews (STAGE n, the name, the debts paid), nod: the King nodding, sor: the soroban's value (beads) }
   o = o || {};
   return pic(g => {
@@ -225,10 +228,10 @@ function clearPic(t, seal, o) {   // o: { st: the stage (1..5) for the previews 
     if (t > 70) {
       for (let i = 0; i < 5; i++) {
         const bx = CL.debX + i * 18, by = CL.debY; if (t <= 70 + i * 4) continue;
-        D.rect(bx, by, 14, 14, 'E'); D.frame(bx, by, 14, 14, 'F'); D.text(String(i + 1), bx + 7, by + 4, 'F', { a: 'c', sh: false });
+        D.rect(bx, by, 14, 14, 'E'); D.frame(bx, by, 14, 14, CL_INK); D.text(String(i + 1), bx + 7, by + 4, CL_INK, { a: 'c', sh: false });
         if (o.st && i < o.st - 1) clearBox(bx, by, i);
       }
-      if (t > 92) D.text('DEBTS', CL.debX, CL.debLY, 'F', { sh: false });
+      if (t > 92) D.text('DEBTS', CL.debX, CL.debLY, CL_INK, { sh: false });
     }
     if (seal != null) g.sealRound(CL.sealX, CL.sealY, CL.sealR, ['PAID'], seal);
     D.g.restore();
@@ -263,7 +266,7 @@ const CL_SPR = (() => {
   const bestPal = cv => { let best = 0, be = 1e18; for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const l = cv.get(x, y); if (l != null) e += near(l, PALS[p])[1]; } if (e < be) { be = e; best = p; } } return best; };
   const add = (name, cw, ch, draw) => { const cv = pic(draw), p = bestPal(cv); at[name] = { at: tiles.length, pal: PBASE + p };
     for (let x = 0; x < cw; x++) for (let y = 0; y < ch; y++) { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(x * 8 + c, y * 8 + r); v = (v << 4) | (l == null ? 0 : near(l, PALS[p])[0]); } w.push(v >>> 0); } tiles.push(w); } };
-  ['s', 'D', 'g'].forEach((c, j) => add('soul' + j, 2, 2, () => { K.disc(5, 5, 4, 'F'); K.disc(5, 5, 3, c); D.px(4, 3, '7'); D.px(4, 5, '1'); D.px(6, 5, '1'); }));
+  ['s', 'D', 'g'].forEach((c, j) => add('soul' + j, 2, 2, () => { K.disc(5, 5, 4, CL_INK); K.disc(5, 5, 3, c); D.px(4, 3, '7'); D.px(4, 5, '1'); D.px(6, 5, '1'); }));
   add('dot1', 1, 1, () => K.disc(2, 2, 1, '6')); add('dot2', 1, 1, () => K.disc(2, 2, 2, '5'));
   add('sparkm', 1, 1, () => D.rect(0, 0, 2, 2, 'm')); add('sparkl', 1, 1, () => D.rect(0, 0, 2, 2, 'l'));
   for (let i = 0; i < 5; i++) add('box' + i, 2, 2, () => clearBox(-1, -1, i));
