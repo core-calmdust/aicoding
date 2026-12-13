@@ -7,7 +7,8 @@
 #   PLAN=tools/fanplan.txt FANTEST=1 sh tools/perf.sh late 0   -> the same while fanning (A every 24 frames, the fan never runs out)
 #   SNDPROF=1 ... late -> the sound driver's time by part · BUSTEST=1 ... late -> YM writes a frame, how long the Z80 (the drums) is held
 #   every run prints a state hash (score, position, seed at the end): a change made only for speed must leave it as it was;
-#   VBTEST=1 also prints a sprite hash (every sprite table of the run) and the lines of the pieces in TM(i, ...)
+#   VBTEST=1 also prints a sprite hash (every sprite table of the run) and the lines of the pieces in TM(i, ...);
+#   SATHASH=1 the sprite hash alone (VBTEST takes the stack below the bss: compare speed-only changes with SATHASH)
 #   EMU=md ... -> the same in the site's emulator core (tools/mdrun.js): what players feel, about twice mednafen's late frames
 # Builds use NODIE (the player cannot die) and tools/perfplan.txt as the input. Needs mednafen (tools/run-emu.sh).
 cd "$(dirname "$0")/.."
