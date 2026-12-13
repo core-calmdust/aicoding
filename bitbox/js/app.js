@@ -319,6 +319,7 @@ function artFor(e) {
   };
   return (ARTS[e.id] = {
     id: e.id, aspect: tate ? 'tate' : 'yoko', screenCanvas: still,
+    alpha: !!e.alpha,   // an alpha (games.js): the ALPHA mark on its cabinet (js/alpha.js)
     no: Math.max(1, (window.BB_LIST || []).findIndex(x => x.id === e.id) + 1), title: e.title,   // the collector's plate on the side
     // is the art complete? (Cab paints a cabinet's sheets once, when this says so: all the game's scripts are in (adopt)
     // and its print fonts and pictures have arrived. A game not being loaded is printed with the stand-ins at once)
@@ -661,7 +662,7 @@ function markRow() {
 }
 if (LIST.length > 1) {
   const gp = $('gamesPop');
-  gp.innerHTML = LIST.map(g => `<button class="row gm" data-id="${g.id}"><b>${g.title}</b><small>${g.ori === 'tate' ? 'TATE' : 'YOKO'}</small></button>`).join('');
+  gp.innerHTML = LIST.map(g => `<button class="row gm" data-id="${g.id}"><b>${g.title}</b>${g.alpha ? '<em class="alpha">α ALPHA</em>' : ''}<small>${g.ori === 'tate' ? 'TATE' : 'YOKO'}</small></button>`).join('');
   gp.querySelectorAll('.gm').forEach(b => b.onclick = () => { gp.hidden = true; const i = LIST.findIndex(e => e.id === b.dataset.id), d = i - gi; goGame(b.dataset.id, Math.abs(d) === 1 ? d : Math.abs(d) === LIST.length - 1 ? -Math.sign(d) : 0); });
   $('btnGames').hidden = false;
   $('btnGames').onclick = e => { e.stopPropagation(); $('optPop').hidden = true; gp.hidden = !gp.hidden; };
