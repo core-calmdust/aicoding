@@ -102,6 +102,15 @@ addEventListener('touchend', e => {
   tapT = t;
 }, { passive: false });
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+// no magnifier (loupe) on a phone (こあ2 2026-12-13「スマホ→まだプレイ中に拡大鏡が出る（Chrome」): on iOS (Safari, and
+// Chrome, which is WebKit there) holding a finger on the stick or A/B, or tapping them fast (a double tap held), brings up
+// the text loupe / callout even with user-select:none, and the double-tap guard above only acts once the finger lifts.
+// Refusing touchstart is what stops it on every browser; the stick, A/B, the screen and the 3D hall all work on pointer
+// events, which still arrive, and need no click. Menus, the list and the overlays keep their native taps and scrolling
+const noLoupe = el => el && el.closest && el.closest('#pad, #scr, #gl');
+addEventListener('touchstart', e => { if (noLoupe(e.target)) e.preventDefault(); }, { passive: false, capture: true });
+document.addEventListener('selectstart', e => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!(el && el.closest && el.closest('input,textarea,select,[contenteditable]'))) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (noLoupe(e.target)) e.preventDefault(); });
 // no sound while the window is not in front (another window, another tab, the phone's home screen): the game loop is
 // already frozen by shared/focusgate.js, and the chip runs on the audio thread, so it is silenced here
 let away = false;
