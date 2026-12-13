@@ -410,7 +410,9 @@ class Sprite:
                 nb_p = shift(pid, dx, dy); nb_g = shift(grp, dx, dy)
                 edge |= op & (nb_p > 0) & (nb_p < pid) & (nb_g != grp)
             edge &= ~out & ~self.noline
-            img[edge] = rgb[self.mat[edge], 0]
+            # where a front part cuts across one behind (an arm over the chest, leg over leg, a gun over the body) the
+            # line is the same near-black as the silhouette, so the shapes read apart (style doc §2)
+            img[edge] = OUTLINE_BLACK
             fixmask = np.zeros(op.shape, bool)
             for (y, x) in self.fixed:
                 fixmask[y, x] = True

@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=2';
+const base = 'games/borrowed/art/', AV = '?v=3';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -205,7 +205,7 @@ const G = {
       const s = L.spawns[S.si++];
       if (S.gm === 'easy' && (s.k === 'grunt' || s.k === 'jack') && S.si % 3 === 0 && !s.idle) continue;
       if (S.H && !S.H.dead && s.at > STAGE.mid) { S.si--; break; }
-      if (s.k === 'snipe') { const w = RIG.win[s.win]; if (w) this.addEnemy('snipe', w[0] + 9, w[1] + 28, s); continue; }
+      if (s.k === 'snipe') { const w = RIG.win[s.win]; if (w) this.addEnemy('snipe', w[0] + 10, w[1] + 28, s); continue; }
       if (s.k === 'thrower') { const p = RIG.plat[s.plat]; if (p) this.addEnemy('thrower', p[0] + 12 + (s.plat % 2) * 16, p[1], s); continue; }
       this.addEnemy(s.k, s.x != null ? s.x : (s.from === 'l' ? S.cam - 24 : S.cam + SW + 24), GROUND, s);
     }
@@ -936,10 +936,10 @@ const G = {
   drawSniper(e, cam) {
     const S = this.S, x = e.x - cam, g = D.g;
     if (x < -20 || x > SW + 20) return;
-    if (!this.alive(e)) { if (e.t < 30) { g.save(); g.beginPath(); g.rect(x - 9, e.y - 28, 18, 28); g.clip(); spr('e.grunt.shock1', x, e.y + 18 + e.t, e.dir < 0); g.restore(); } return; }
+    if (!this.alive(e)) { if (e.t < 30) { g.save(); g.beginPath(); g.rect(x - 10, e.y - 28, 20, 28); g.clip(); spr('e.grunt.shock1', x, e.y + 18 + e.t, e.dir < 0); g.restore(); } return; }
     if (e.st === 'hide') return;
     const up = e.st === 'show' ? Math.min(1, e.t / 12) : 1;
-    g.save(); g.beginPath(); g.rect(x - 9, e.y - 28, 18, 28); g.clip();
+    g.save(); g.beginPath(); g.rect(x - 10, e.y - 28, 20, 28); g.clip();
     spr('e.grunt.aim0', x + 2 * e.dir, e.y + 24 - up * 7, S.P.x < e.x, e.hit && (S.t & 2) ? { w: 1 } : null);
     g.restore();
     if (e.st === 'laser') {

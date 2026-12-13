@@ -30,7 +30,7 @@ Object.assign(G, {
     S.en = []; S.es = []; S.items = []; S.flames = []; S.lb = 0; P.inv = 0;
     const L = TUT[i], c = S.cam;
     if (L.goal === 'kills' && i === 0) { this.addEnemy('grunt', c + 250, GROUND, { idle: 1 }); this.addEnemy('grunt', c + 290, GROUND, { idle: 1 }); }
-    if (L.goal === 'snipe') { const w = RIG.win.slice().sort((a, b) => Math.abs(a[0] - (c + 220)) - Math.abs(b[0] - (c + 220)))[0]; const e = this.addEnemy('snipe', w[0] + 9, w[1] + 28, {}); e.cd = 20; }
+    if (L.goal === 'snipe') { const w = RIG.win.slice().sort((a, b) => Math.abs(a[0] - (c + 220)) - Math.abs(b[0] - (c + 220)))[0]; const e = this.addEnemy('snipe', w[0] + 10, w[1] + 28, {}); e.cd = 20; }
     if (i === 2) { this.addEnemy('grunt', c + 270, GROUND, {}); this.addEnemy('grunt', c + 300, GROUND, {}); const e = this.addEnemy('grunt', c - 20, GROUND, { from: 'l' }); e.want = 60; }
     if (L.goal === 'dodge') { tu.fire = 1; const e = this.addEnemy('grunt', c + 290, GROUND, {}); e.hp = 99; e.want = 150; e.cd = 30; }
     if (L.goal === 'revive') { tu.clock = 1; S.sec = 3; S.secF = 0; }
