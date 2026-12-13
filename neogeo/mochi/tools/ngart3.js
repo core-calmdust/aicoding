@@ -114,25 +114,30 @@ module.exports = function (X) {
   C.c += `const u16 ST_RV[42] = {${storyRv.join(',')}};   /* scene*6 + ja*3 + line */\n`; C.h += 'extern const u16 ST_RV[42];\n';
 
   /* ---------------- the stage card ---------------- */
+  // the notice's paper: y0..y1 (game.js drawIntro, 12-13: taller, for the debtors' row)
+  const range18 = f => Array.from({ length: 18 }, (_, t) => f(t)).flat();
+  // (on the NEOGEO 14 lower than the arcade's 44: the HUD lies over the play's top 16 lines, and Kurobane sits above y0)
+  const CD_Y0 = 58, CD_Y1 = { en: 196, ja: 212 };
   const CY = -16;   // the card is drawn in screen space (game.js drawIntro); the playfield starts 16 lines down
   // the dither over the screen, a 16 px column at a time (all columns are alike): whole, or with the band the paper
   // covers left out (columns inside the unrolled paper), so the lines of the card hold fewer sprites
   for (let lv = 1; lv <= 9; lv++) { frame('cd_dim' + lv, draw(CY, () => K.dim(16, 240, '1', lv, 16, 240), 16, 240));
-    for (const lang of ['en', 'ja']) { const y0 = 58, y1 = lang === 'ja' ? 182 : 172; frame(`cd_dimcut${lv}_${lang}`, draw(CY, () => { K.dim(16, 240, '1', lv, 16, y0 + 4); K.dim(16, 240, '1', lv, y1 - 4, 240); }, 16, 240)); } }
+    for (const lang of ['en', 'ja']) { const y0 = CD_Y0, y1 = CD_Y1[lang]; frame(`cd_dimcut${lv}_${lang}`, draw(CY, () => { K.dim(16, 240, '1', lv, 16, y0 + 4); K.dim(16, 240, '1', lv, y1 - 4, 240); }, 16, 240)); } }
   const HW = [], hwSeen = new Map();
-  for (let t = 0; t <= 150; t++) { const open = K.out(K.k(t, 2, 22)) * (1 - K.inn(K.k(t, 132, 150))); HW.push(Math.round(148 * open)); }
+  for (let t = 0; t <= 150; t++) { const open = K.out(K.k(t, 18, 38)) * (1 - K.inn(K.k(t, 132, 150))); HW.push(Math.round(148 * open)); }
   const strip = game('en').cardStrip();
   const paperF = { en: {}, ja: {} };
   for (const lang of ['en', 'ja']) {
-    const y0 = 58, y1 = lang === 'ja' ? 182 : 172;
+    const y0 = CD_Y0, y1 = CD_Y1[lang];
     for (const hw of new Set(HW)) for (let st = 0; st < 5; st++) { if (hw < 2) continue;
+      if (st > 0) { (paperF[lang][st] = paperF[lang][st] || {})[hw] = paperF[lang][0][hw]; continue; }   // (the fibres alike on every stage: C ROM)
       (paperF[lang][st] = paperF[lang][st] || {})[hw] = scr(`cd_paper_${lang}${st}_${hw}`, CY, g => {
         const x0 = 160 - hw; D.rect(x0, y0 + 4, hw * 2, y1 - y0 - 8, 'D');
         g.save(); g.beginPath(); g.rect(x0, y0, hw * 2, y1 - y0); g.clip();
         D.rect(x0, y0 + 4, hw * 2, 1, 'E'); D.rect(x0, y1 - 5, hw * 2, 1, 'E');
         g.drawImage(strip, 0, y0 + 2, 320, 10); g.drawImage(strip, 0, y1 - 12, 320, 10);
         D.rect(0, y0 + 13, 320, 1, 'q'); D.rect(0, y0 + 15, 320, 1, 'q'); D.rect(0, y1 - 14, 320, 1, 'q'); D.rect(0, y1 - 16, 320, 1, 'q');
-        for (let x = (st * 37) % 23; x < 320; x += 23) { D.px(x, y0 + 30 + (x * 7) % 50, 'E'); D.px(x + 9, y0 + 24 + (x * 13) % 60, 'E'); }   // fibres in the washi
+        for (let x = 0; x < 320; x += 23) { D.px(x, y0 + 30 + (x * 7) % 80, 'E'); D.px(x + 9, y0 + 24 + (x * 13) % 90, 'E'); }   // fibres in the washi
         g.restore(); }); }
     // a roller with its caps, drawn at x 1 (the C code puts it at x0 - 5)
     scr('cd_roller_' + lang, CY, () => { const rx = 1; D.rect(rx, y0, 8, y1 - y0, 'e'); D.rect(rx + 1, y0, 2, y1 - y0, 'd'); D.rect(rx + 6, y0, 1, y1 - y0, 'f');
@@ -143,7 +148,7 @@ module.exports = function (X) {
   const hws = [...new Set(HW)].filter(h => h >= 2).sort((a, b) => a - b);
   C.c += `const u16 CD_PAPER[2][5][149] = {${['en', 'ja'].map(l => '{' + [0, 1, 2, 3, 4].map(st => '{' + Array.from({ length: 149 }, (_, h) => paperF[l][st][h] != null ? paperF[l][st][h] : 0xFFFF).join(',') + '}').join(',') + '}').join(',')}};\n`;
   C.h += 'extern const u16 CD_PAPER[2][5][149];   /* [ja][stage][hw]: the paper (with its fibres) unrolled to half-width hw */\n';
-  def('CD_BAND_TOP', 58 + 4 - 16); def('CD_BAND_BOT_EN', 172 - 4 - 16); def('CD_BAND_BOT_JA', 182 - 4 - 16);
+  def('CD_BAND_TOP', CD_Y0 + 4 - 16); def('CD_BAND_BOT_EN', CD_Y1.en - 4 - 16); def('CD_BAND_BOT_JA', CD_Y1.ja - 4 - 16); def('CD_Y0', CD_Y0);
   // the lettering: each letter drops in on its own (K.big with fx)
   const sty = { s: 3, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2 }, pad = K.pad(sty);
   for (const ch of 'STAGE12345') { const cv = K.glyph(ch, sty); const im = img(cv.width, cv.height); for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) im.px[y][x] = cv.get(x, y); frame('cd_g_' + ch, im, -pad, -pad); }
@@ -177,6 +182,17 @@ module.exports = function (X) {
   for (let d = 0; d < 10; d++) { scr('cd_den' + d, CB, () => qen(String(d))()); scr('cd_dja' + d, CB, () => qja(JA.digits[d])()); }
   scr('cd_sig_ja', CB, () => game('ja').jtext(JA.sig, 300, BY + 48 + 18, 'q', { a: 'r', layers: [['q', 0, 0]] }));
   scr('cd_sig_en', CB, () => D.text('- MOCHI KING', 300, BY + 48 + 13, 'q', { a: 'r', sh: false }));
+  // Kurobane on the card: he swoops in (t < 18: x, y), rides the right roller's cap, and flies off (t 140..150)
+  C.c += `const s16 CD_TG_IN[36] = {${range18(t => { const k = K.out(t / 18); return [Math.round(330 - (330 - 152) * k), Math.round(-24 + (CD_Y0 - 24 + 24) * k - Math.sin(k * Math.PI) * 10) - 16]; }).join(',')}};\n`; C.h += 'extern const s16 CD_TG_IN[36];\n';
+  C.c += `const s16 CD_TG_OUT[22] = {${Array.from({ length: 11 }, (_, i) => { const k = K.inn(K.k(140 + i, 140, 150)); return [Math.round(-20 - k * 120), Math.round(CD_Y0 - 26 - k * 70) - 16]; }).flat().join(',')}};\n`; C.h += 'extern const s16 CD_TG_OUT[22];   /* (x from the roller: + 160 + hw) */\n';
+  // what is owed here: the dango to bring back, and a mugshot of each kind of debtor pinned to the notice (box, face, pin;
+  // the frame's top left is the box's), dropping in with a bounce over 8 frames
+  for (const sp of ['tanuki0', 'wisp0', 'crow0', 'kasa0', 'oni0', 'daruma0']) scr('cd_mug_' + sp, -98, g => { const mx = 100, my = 99;   // (the box's top left at 100, 1 of the frame: the C code adds mx - 100, my - 1)
+    D.rect(mx + 1, my + 1, 18, 18, 'E'); D.rect(mx, my, 18, 18, 'F'); D.rect(mx + 1, my + 1, 16, 16, '9');
+    const big = spr(sp).w > 16;
+    g.save(); g.beginPath(); g.rect(mx + 1, my + 1, 16, 16); g.clip(); D.spr(sp, mx + 1 - (big ? 4 : 0), my + 1 + (big ? 0 : 1) - (big ? 1 : 0)); g.restore();
+    D.px(mx + 8, my - 1, 'F'); });
+  C.c += `const s8 CD_MUG_DROP[9] = {${Array.from({ length: 9 }, (_, j) => -Math.round((1 - K.bounce(j / 8)) * 10)).join(',')}};\n`; C.h += 'extern const s8 CD_MUG_DROP[9];\n';
   def('CD_ROUND_W', D.tw('ROUND ')); def('CD_ROUND_W2', D.tw(': THE INTEREST HAS GROWN.')); def('CD_ROUNDJA_W', game('ja').jw(JA.round));
   // the play screen's TEXT palette for "ROUND n" over the lettering ('e', no shadow): the text palettes (ngart.js STP)
 

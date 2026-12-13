@@ -63,7 +63,7 @@ Object.assign(G, {
       // the demonstration: the rig swings its trailers through two bikers
       D.rect(8, 28, 224, 150, '0'); D.frame(8, 28, 224, 150, '2');
       this.howDemo(k, f);
-      D.text(k < 120 ? '← → STEER' : k < 240 ? 'HOLD A: HARD OVER - SWING!' : 'B: DUMP THE LAST CARGO', 120, 182, k < 120 ? '7' : k < 240 ? 'l' : 'x', { a: 'c' });
+      D.text(k < 120 ? '← → STEER  X THROTTLE' : k < 240 ? 'HOLD A INTO A TURN - LET GO!' : '↑: DUMP THE LAST CARGO', 120, 182, k < 120 ? '7' : k < 240 ? 'l' : 'x', { a: 'c' });
       const rows = [['tr_water', 'y', 'WATER', 'WASHES THEM OUT'], ['tr_magnet', 'm', 'MAGNET', 'PULLS THEM IN'], ['tr_tnt', 'q', 'TNT', 'BLOWS THEM UP']];
       rows.forEach((r, i) => { const y = 200 + i * 22; D.g.save(); D.g.translate(16, y - 4); D.g.scale(0.5, 0.5); D.spr(r[0], 0, 0); D.g.restore(); D.text(r[2], 34, y, r[1]); D.text(r[3], 96, y, '7'); });
       D.text('TRAILERS ARE YOUR ARMOUR.', 120, 270, '8', { a: 'c' }); D.text('SWING TOO FAR -', 120, 284, '7', { a: 'c' }); D.text('JACKKNIFE!', 120, 296, (f >> 3) & 1 ? 'p' : 'q', { a: 'c' });
@@ -329,22 +329,23 @@ Object.assign(G, {
     const rows = [];
     if (t > 170) rows.push(['TRAILERS', S.tr.length + ' x', S.tb]);
     if (t > 196) rows.push(['FUEL', Math.round(S.fuel) + ' GAL', S.fb]);
-    if (t > 222) rows.push(['NO MISS', S.nb ? 'YES' : '-', S.nb]);
+    if (t > 222) rows.push(['WATER', Math.round(S.water || 0) + ' %', S.wb]);
+    if (t > 248) rows.push(['NO MISS', S.nb ? 'YES' : '-', S.nb]);
     rows.forEach((r, i) => { const yy = y + 66 + i * 18; D.text(r[0], x + 10, yy, '1', { sh: false }); D.text(r[1], x + 122, yy, '9', { a: 'r', sh: false }); D.text(String(r[2] || 0), x + w - 10, yy, 'r', { a: 'r', sh: false }); D.rect(x + 8, yy + 11, w - 16, 1, 'E'); });
     // the trailers that made it, drawn small on the slip
-    S.tr.forEach((tr, i) => { D.g.save(); D.g.translate(x + 24 + i * 26, y + 128); D.g.scale(0.5, 0.5); D.spr('tr_' + tr.k, 0, 0); D.g.restore(); for (let h2 = 0; h2 < 3; h2++) D.rect(x + 24 + i * 26 + h2 * 3, y + 150, 2, 3, h2 < tr.hp ? 'h' : 'E'); });
-    D.text('SCORE ' + D.num(S.score), x + w / 2, y + 162, '1', { a: 'c', sh: false });
-    D.text('SIGNED', x + 10, y + 186, '9', { sh: false }); D.rect(x + 60, y + 194, 70, 1, '9');
-    for (let i = 0; i < 12; i++) D.px(x + 64 + i * 5, y + 191 - Math.abs(Math.sin(i)) * 4, '1');   // Buck's scrawl
+    S.tr.forEach((tr, i) => { D.g.save(); D.g.translate(x + 24 + i * 26, y + 140); D.g.scale(0.5, 0.5); D.spr('tr_' + tr.k, 0, 0); D.g.restore(); for (let h2 = 0; h2 < 3; h2++) D.rect(x + 24 + i * 26 + h2 * 3, y + 162, 2, 3, h2 < tr.hp ? 'h' : 'E'); });
+    D.text('SCORE ' + D.num(S.score), x + w / 2, y + 172, '1', { a: 'c', sh: false });
+    D.text('SIGNED', x + 10, y + 192, '9', { sh: false }); D.rect(x + 60, y + 200, 70, 1, '9');
+    for (let i = 0; i < 12; i++) D.px(x + 64 + i * 5, y + 197 - Math.abs(Math.sin(i)) * 4, '1');   // Buck's scrawl
     // DELIVERED: the rubber stamp slams down at an angle
-    if (t > 250) {
-      const sk = C_.out(C_.k(t, 250, 262)), sc = 1 + (1 - sk) * 0.8, g = D.g;
-      g.save(); g.translate(x + w - 56, y + 118); g.rotate(-0.25); g.scale(sc, sc);
+    if (t > 276) {
+      const sk = C_.out(C_.k(t, 276, 288)), sc = 1 + (1 - sk) * 0.8, g = D.g;
+      g.save(); g.translate(x + w - 56, y + 130); g.rotate(-0.25); g.scale(sc, sc);
       D.frame(-46, -12, 92, 24, 'q'); D.frame(-44, -10, 88, 20, 'q'); D.text('DELIVERED', 0, -4, 'q', { a: 'c', sh: false });
       g.restore();
-      if (t === 251) { S.shake = 6; Chip.sfx('stamp'); }
+      if (t === 277) { S.shake = 6; Chip.sfx('stamp'); }
     }
-    if (t > 280 && (t >> 4) & 1) D.text('A NEXT', 120, 300, '7', { a: 'c' });
+    if (t > 300 && (t >> 4) & 1) D.text('A NEXT', 120, 300, '7', { a: 'c' });
   },
 
   /* ---------------- CONTINUE: the CB radio ---------------- */
