@@ -120,6 +120,11 @@ BETA（2026-12-12 こあ「BITBOXはBETAにしてNeoRetro Arcadesの一番先頭
 - ループしない曲の終わりで、ワークレットは全声の音量・DPCM を落とす（前は最後の音が鳴り続けた：コンティニューのカウントダウン後のドローン）。
 - 旧：最初の操作（タップ・キー）で AudioContext を作り、その操作の中で resume する。ワークレットの読み込み中に頼まれた曲は覚えておき、読み込み後に鳴らす（ループ曲は必ず、ジングルは1.5秒以内なら）。最初のキーが START だとステージの曲が捨てられて無音になっていた（こあ「ページを開いてもBGMがならないことがある」）。
 
+- チュートリアルの曲は途切れさせない（こあ2 2026-12-13「チュートリアルステージは音楽が鳴り続ける（フェイズごとに切り替わらない）ように」、全作品の指針）：最初のレッスンからクリアまで1曲が鳴り続ける。レッスンの切り替え・ミス・やり直し・ステージカードで止めたり、頭から鳴らし直したり、別の曲に替えたりしない。
+  - 仕組みは chip.js の `Chip.hold(曲, () => this.S.tut)`：startTutorial で呼ぶ。keep() が真の間、ゲームの `Chip.play / stop / tempo / fade` は素通り（各ゲームの ready・miss・lesson のコードはそのままでよい）。S.tut の無い状態（endTutorial・アトラクト・別ゲームへ切替の useMusic）になると自動で離す。チュートリアルを S.tut のまま終える画面（TRAINING CLEAR）は、クリアのジングルの前に `Chip.release()`（無音を挟むなら続けて `Chip.stop()`）。
+  - 曲：`train` 曲があるゲーム（CONVOY KING・HOOK & LADDER・DEEP SONAR・IRON ZEPPELIN）はそれ、無いゲームは最初のレッスンの曲（`this.def().music`、GHOST TRAIN・DEMOLITION DROP は st1）。新作のチュートリアルも同じにする。
+  - 確認：ブラウザで `BBX.game.startTutorial()` のあと Chip.node を差し替えて play/stop を記録し、S.tut.ok を立ててレッスンを進める（途中で die も呼ぶ）。play が最初の1回とクリアのジングルだけならよい。
+
 ## 5. 操作と検査
 
 - ウィンドウが前面でない（別ウィンドウ・別タブ・ホーム画面）間は音を止める（AudioContext を suspend）。ゲームは shared/focusgate.js で止まる。

@@ -576,7 +576,7 @@ const G = {
   /* ---------------- the tutorial: ten short lessons on real track (stages.js TUT) ---------------- */
   startTutorial() {
     this.S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, tut: { i: 0 } };
-    this.loadStage(true); Chip.stop(); Chip.play('st1');
+    this.loadStage(true); Chip.hold('st1', () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut && S.mode !== 'clear' ? { key: ST.TUT[S.tut.i].key, n: S.tut.i + 1, of: ST.TUT.length, ok: !!S.tut.ok } : null; },
   // the lesson's line, drawn on the screen itself: Japanese in the 16px glyphs, other languages in the arcade font when every
@@ -620,7 +620,7 @@ const G = {
     if (!T.ok && met) {
       T.ok = 1; T.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: C.x, y: C.y - 44, t: 70, n: 'OK!', c: 'm' }); this.sparks(C.x, C.y - 20, 12, 'm'); if (this.onTut) this.onTut();
     }
-    if (T.ok) { C.inv = Math.max(C.inv || 0, 2); if (++T.okT > 75) { if (T.i + 1 >= ST.TUT.length) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); if (this.onTut) this.onTut(); return; } T.i++; S.cp = -200; S.cpi = 0; this.loadStage(true); } return; }
+    if (T.ok) { C.inv = Math.max(C.inv || 0, 2); if (++T.okT > 75) { if (T.i + 1 >= ST.TUT.length) { S.mode = 'clear'; S.t = 0; Chip.release(); Chip.stop(); Chip.play('clear'); if (this.onTut) this.onTut(); return; } T.i++; S.cp = -200; S.cpi = 0; this.loadStage(true); } return; }
     // at the station without the goal: the lesson starts again
     if (atGoal) { S.cp = -200; S.cpi = 0; this.loadStage(true); S.pops.push({ x: S.C.x + 60, y: S.C.y - 50, t: 90, n: 'TRY AGAIN!', c: 'p' }); Chip.sfx('dud'); }
   },
