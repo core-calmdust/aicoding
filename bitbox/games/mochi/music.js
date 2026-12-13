@@ -86,6 +86,16 @@ ins('spetta', { vol: [14, 12, 9, 7, 5, 3, 2, 1, 0], pit: [0, -10, -9, -8, -7, -6
 ins('stan', { vol: [15, 14, 12, 10, 8, 6, 4, 3, 2, 1, 0], pit: [0, -4, -4, -3, -3, -2, -2], duty: [2, 1] });
 ins('ssquish', { vol: [9, 11, 9, 7, 5, 3, 1, 0], arp: [0, 1, 2, 3, 4] });
 ins('sgust', { vol: [4, 7, 10, 12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], arp: [4, 3, 2, 1, 1, 2, 3, 4, 5], arpLoop: 0 });
+// the scenes between stages (こあ2 2026-12-13「PAIDのスタンプを押すときなどに効果音が欲しい」, screens.js): a seal slammed down
+// (a pulse body that drops fast, over a paper slap), the soroban's wooden beads, a brush stroke, paper rustling, the bills
+// burning, the Mochi King's laugh, a firework's whistle
+ins('sslam', { vol: [15, 15, 14, 12, 10, 9, 8, 6, 5, 4, 3, 2, 1, 0], pit: [0, -40, -32, -24, -16, -12, -8, -6, -4], duty: [2] });
+ins('sclack', { vol: [12, 7, 3, 0], duty: [0] });
+ins('sswish', { vol: [5, 9, 12, 11, 9, 7, 5, 3, 1, 0], arp: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4] });
+ins('srustle', { vol: [6, 9, 5, 10, 6, 8, 4, 9, 5, 7, 3, 5, 2, 3, 1, 0], arp: [0, 2, 1, 3, 0, 2, 1, 3], arpLoop: 0 });
+ins('scrackle', { vol: [10, 4, 12, 3, 9, 11, 2, 8, 10, 2, 7, 3, 6, 2, 5, 1, 3, 1, 0], arp: [0, 3, 1, 4, 2, 0, 3], arpLoop: 0 });
+ins('sha', { vol: [11, 13, 13, 12, 11, 10, 8, 6, 3, 0], pit: [0, 0, -3, -5, -6, -6, -6], duty: [2, 2, 1] });
+ins('swhis', { vol: [3, 5, 6, 6, 6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0], pit: [12], pitLoop: 0, duty: [0] });
 
 /* ---------------- chord-chart helpers ---------------- */
 const PC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
@@ -609,6 +619,23 @@ const SFX = {
 // dango pick-ups climb a scale as the chain grows (yo scale: D E G A B D ...)
 const YO = [0, 2, 5, 7, 9, 12, 14, 17, 19, 21, 24, 26];
 for (let i = 0; i < 12; i++) SFX['dango' + i] = { A: `@scoin =${79 + YO[i]} 3 =${86 + YO[i]} 9`, pri: 1 };
+// the scenes between stages (screens.js; game.js betweenSfx). Added after the dango so the ports' SFX_* numbers stay put
+// (megadrive/mochi/src/snd.h and neogeo/mochi/src/snd.h list them in this order, famicom/mochi/tools/build-music.js by name)
+Object.assign(SFX, {
+  stamp: { A: '@sslam =56 14', B: '@sslam v9 =63 12', N: '@scrash #10 2 @sswish v10 #1 8', pri: 4 },          // a seal: PAID, the King's seal, END
+  slam: { A: '@sslam =52 18', N: '@scrash #12 3 @scrash v12 #6 18', pri: 5 },          // GAME OVER slammed on the scene (B left free: the King's HA goes on over it)
+  paid: { B: '@sslam =56 12', N: '@scrash v12 #10 2 @sswish v9 #1 7', A: 'r2 @scoin =84 3 =88 3 =91 3 =96 16', pri: 4 },   // CONTINUE YES: PAID!
+  bead: { A: '@sclack v9 =93 2', N: '@sthud v5 #1 2', pri: 0 },                 // the soroban counting the bonus off
+  brush: { N: '@sswish #0 10', pri: 4 },                                     // the brush stroke through the stage's name (over the seal's tail)
+  scroll: { N: '@srustle #2 16', pri: 1 },                                   // a scroll unrolled / rolled up
+  flick: { A: '@sbeep v6 =96 2', N: '@sswish v10 #1 8', pri: 1 },            // CONTINUE: a bill flicked at her each second
+  flutter: { N: '@sthud #11 2 @srustle v8 #3 5', pri: 0 },                    // the avalanche of bills
+  burn: { N: '@scrackle #3 24', pri: 4 },                                    // YES: the bills burn (over PAID!'s tail)
+  laugh: { A: '@sha =60 10', B: '@sha v9 =55 10', pri: 2 },                  // the Mochi King: HA!
+  whoosh: { N: '@sgust v9 #3 16', pri: 1 },                                  // Kurobane swooping in / off
+  launch: { A: '@swhis v9 =72 16', pri: 0 },                                 // a firework going up
+  boom: { B: '@sslam v10 =50 10', N: '@scrash #13 3 @scrackle v9 #2 20', pri: 1 },   // and bursting
+});
 
 window.MochiMusic = { insts: I, songs: { title, start, st1, st2, st3, shrine, palace, bonus, clear, miss, over, entry, allclear }, sfx: SFX };
 })();

@@ -477,29 +477,58 @@ static void step_dying(void) {
 static void step_clear(void) {
   if (S.tut) { if (S.t == 30) snd_play(MU_CLEAR); if (S.t > 260) { end_tutorial(1); return; } step_fx(); return; }
   if (S.t == 30) snd_play(MU_CLEAR);
-  if (S.t > 230 && S.bonus > 0) { s16 k = MIN(S.bonus, 100); S.bonus -= k; add_score(k, -1, 0, 0); if (S.t % 3 == 0) snd_sfx(SFX_TICK); }
+  if (S.t == 24) snd_sfx(SFX_SCROLL);   /* the IOU unrolled */
+  if (S.t > 230 && S.bonus > 0) { s16 k = MIN(S.bonus, 100); S.bonus -= k; add_score(k, -1, 0, 0); if (S.t % 3 == 0) snd_sfx(SFX_BEAD); }
   if (S.t > 230 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
+  if (S.clearT && S.t == S.clearT + 6) snd_sfx(SFX_STAMP);    /* the PAID seal comes down on this stage's debt */
+  if (S.clearT && S.t == S.clearT + 10) snd_sfx(SFX_BRUSH);   /* the stroke through the stage's name */
   if (S.clearT && S.t > S.clearT + 90) {
     if (S.stage == N_STAGES - 1) { S.mode = M_ENDING; S.t = 0; S.ec = 1; scr_story_enter(); snd_play(MU_PALACE); return; }
     S.stage++; load_stage(1);
   }
   step_fx();
 }
+/* the sounds of the scenes between stages (こあ2 2026-12-13「PAIDのスタンプを押すときなどに効果音が欲しい」): on the frames the
+   arcade's screens.js animates them (its game.js introSfx / crushSfx / overSfx), the same on the Mega Drive and the NEOGEO */
+static void intro_sfx(u16 t) {   /* the stage card: Kurobane swoops in and pulls the notice open, the King's seal (T 44..50), it rolls up, he flies off */
+  if (S.tut) return;
+  if (t == 2 || t == 140) snd_sfx(SFX_WHOOSH);
+  else if (t == 20 || t == 132) snd_sfx(SFX_SCROLL);
+  else if (t == 66) snd_sfx(SFX_STAMP);
+}
+static void crush_sfx(u16 u) {   /* the avalanche: the alarm, the bills pouring down, the PAST DUE notice landing on top */
+  if (u == 24) snd_sfx(SFX_WARN);
+  else if (u > 30 && u < 100 && umod32_16(u, 7) == 0) snd_sfx(SFX_FLUTTER);
+  else if (u == 110) snd_sfx(SFX_BONK);
+}
+static void over_sfx(void) {   /* GAME OVER: the King's HA HA HA and his seal (v 40..46); THE END: the fireworks (every 22 frames from 24, bursting 16 later), the END seal */
+  u16 t = S.t; s16 v;
+  if (S.fin) {
+    if (t >= 24 && umod32_16(t - 24, 22) == 0) snd_sfx(SFX_LAUNCH);
+    else if (t >= 40 && umod32_16(t - 40, 22) == 0) snd_sfx(SFX_BOOM);
+    if (t == 86) snd_sfx(SFX_STAMP);
+    return;
+  }
+  v = S.crushed ? (s16)t : (s16)t - 170;
+  if (!S.crushed) crush_sfx(t);
+  if (v >= 30 && v <= 140 && umod32_16(v - 30, 22) == 0) snd_sfx(SFX_LAUGH);
+  if (v == 46) snd_sfx(SFX_SLAM);
+}
 static void step_continue(void) {
   s16 n = 9 - S.t / 60;
   /* YES: Tsukimi pays a coin into the censer, the bills burn, then play goes on (the arcade's stepContinue) */
   if (S.cyes != 0xFF) {
     S.cyes++;
-    if (S.cyes == 16) snd_sfx(SFX_ITEM);
+    if (S.cyes == 12) snd_sfx(SFX_PAID);   /* PAID! lands, the coin rings in the censer */
+    if (S.cyes == 22) snd_sfx(SFX_BURN);   /* the bills catch fire */
     if (S.cyes > 56) { S.cyes = 0xFF; S.cend = 0xFFFF; reset_actors(); S.mode = M_READY; S.t = 0; snd_play(STAGE_DEFS[S.stage].music); }
     return;
   }
   /* the count ran out or NO: Kurobane cries PAY UP! and the bills come down on her, then GAME OVER */
   if (S.crush != 0xFF) {
     S.crush++;
-    if (S.crush == 24) snd_sfx(SFX_WARN);
-    if (S.crush > 30 && S.crush < 100 && S.crush % 7 == 0) snd_sfx(SFX_LAND);
-    if (S.crush == 110) { snd_sfx(SFX_BONK); snd_play(MU_OVER); }
+    crush_sfx(S.crush);
+    if (S.crush == 110) snd_play(MU_OVER);
     if (S.crush >= 170) { S.thrown = (u8)MIN(9, S.cend / 60); S.crush = 0xFF; S.cend = 0xFFFF; S.crushed = 1; S.mode = M_GAMEOVER; S.t = 0; }
     return;
   }
@@ -510,7 +539,7 @@ static void step_continue(void) {
   }
   /* countdown over: the incense is out (こあ2 2026-12-13「線香が落ち切ったら上から大量の請求書が降ってきて潰される」) */
   if (n < 0) { S.cont = 0; S.crush = 0; S.cend = S.t; snd_stop(); snd_sfx(SFX_THROW); return; }
-  if (S.t % 60 == 0 && S.t > 0) snd_sfx(SFX_TICK);
+  if (S.t % 60 == 0 && S.t > 0) snd_sfx(SFX_FLICK);   /* Kurobane flicks a bill at her */
 }
 static void step_play(void) {
   Player *P = &S.P; Input in; u8 ev, i, left, total, taken; s32 ox;
@@ -690,7 +719,7 @@ static void step(void) {
     case M_SELECT: scr_select_step(); return;
     case M_CONTINUE: step_continue(); return;
     case M_GAMEOVER:
-      if (!S.fin && !S.crushed && S.t > 30 && S.t <= 110) { if (S.t == 110) snd_sfx(SFX_BONK); else if (S.t % 7 == 0 && S.t < 100) snd_sfx(SFX_LAND); }   /* without a continue the bills come down first (the arcade's screens.js) */
+      over_sfx();   /* (without a continue the bills come down first: the arcade's screens.js) */
       if (S.t > (S.fin ? 900 : S.crushed ? 300 : 470) || (S.t > (S.fin ? 150 : 60) && (pad_p & (B_B | B_C | B_ST)))) after_game(); return;
     case M_OPENING: case M_ENDING: case M_ESERVE: case M_ETEAR: scr_story_step(); return;
   }
@@ -699,7 +728,7 @@ static void step(void) {
   TM(5, clouds_step(&L, S.frame));
   { u8 bp = umod32_16(S.frame, 240), i; L.blinkOn = bp < 190;
     for (i = 0; i < L.nmallet; i++) if (mallet_cycle(&L.mallet[i]) == 72) { S.shake = MAX(S.shake, 3); snd_sfx(SFX_BONK); } }
-  if (S.mode == M_INTRO) { if (S.t > 150) { S.mode = M_READY; S.t = 0; } return; }
+  if (S.mode == M_INTRO) { intro_sfx(S.t); if (S.t > 150) { S.mode = M_READY; S.t = 0; } return; }
   if (S.mode == M_READY) { if (S.t == 1) { snd_play(DEF->music); if (S.hurry) snd_tempo(294); } if (S.t > 70) { S.mode = M_PLAY; S.t = 0; } step_fx(); return; }
   if (S.mode == M_DYING) { step_dying(); return; }
   if (S.mode == M_CLEAR) { step_clear(); return; }
