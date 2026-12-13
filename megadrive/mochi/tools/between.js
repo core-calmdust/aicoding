@@ -69,7 +69,10 @@ function stream(name, cx, cy, cw, ch, frames, draw) {   // frames: the t values,
 const UP = [];   // the uploaded tiles in the order they go up (a frame's runs are consecutive here: one DMA each)
 const upStats = [];
 function plan(name, o) {
-  const { cx, cy, cw, ch, B } = o, [pv, pn] = o.pool, regions = o.regions || [];
+  const { cx, cy, cw, ch, B } = o, regions = o.regions || [];
+  // o.chunks: [[VRAM tile, n], ...] instead of o.pool (slots there, relative to VT_TEXT as u16: pl_run's sums wrap)
+  const SV = o.chunks ? [].concat(...o.chunks.map(([v, n]) => Array.from({ length: n }, (_, i) => (v + i - 704) & 0xFFFF))) : null;
+  const [pv, pn] = o.chunks ? [0, SV.length] : o.pool, sv = sl => SV ? SV[sl] : pv + sl;
   const reg = (x, y, t) => regions.find(r => t >= r.from && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   const words = new Map();
   const F = o.times.map(t => {
@@ -77,6 +80,7 @@ function plan(name, o) {
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
       const ax = cx + x, ay = cy + y;
       if (reg(ax, ay, t)) { cells.push(undefined); continue; }
+      if (o.base) { const b = o.base(ax, ay, cv); if (b != null) { cells.push('=' + b); continue; } }   // (a word of its own: the cell as something else shows it)
       const c = cellOf(cv, ax * 8, ay * 8 + YOFF); if (!c) { cells.push(null); continue; }
       const k = c.w.join(',') + '/' + c.pal; words.set(k, c); cells.push(k);
     }
@@ -84,7 +88,7 @@ function plan(name, o) {
   });
   // each tile's time on screen: [first, end) (end: the first frame without it; Infinity: still there at the end)
   const life = new Map();
-  F.forEach((f, i) => { const nt = i + 1 < F.length ? F[i + 1].t : Infinity; for (const k of new Set(f.cells)) if (k) { const l = life.get(k); if (!l) life.set(k, { first: f.t, end: nt }); else l.end = nt; } });
+  F.forEach((f, i) => { const nt = i + 1 < F.length ? F[i + 1].t : Infinity; for (const k of new Set(f.cells)) if (k && k[0] !== '=') { const l = life.get(k); if (!l) life.set(k, { first: f.t, end: nt }); else l.end = nt; } });
   // residency: slots, uploads
   const slotOf = new Map(), slotKey = new Array(pn).fill(null), slotEnd = new Array(pn).fill(-Infinity);
   if (o.init) for (const [k, sl] of o.init.slotOf) { if (life.has(k)) { slotOf.set(k, sl); slotKey[sl] = k; slotEnd[sl] = life.get(k).end; } }
@@ -110,10 +114,10 @@ function plan(name, o) {
   const fAt = new Map(F.map(f => [f.t, f]));
   for (let t = o.tUp; t <= t1; t++) {
     const up = (ups.get(t) || []).sort((a, b) => a[1] - b[1]), runs = [];
-    for (const [k, sl] of up) { const r = runs[runs.length - 1]; if (r && r[1] + r[2] === pv + sl) r[2]++; else runs.push([UP.length, pv + sl, 1]); UP.push(words.get(k).w); }
+    for (const [k, sl] of up) { const r = runs[runs.length - 1]; if (r && ((r[1] + r[2]) & 0xFFFF) === sv(sl)) r[2]++; else runs.push([UP.length, sv(sl), 1]); UP.push(words.get(k).w); }
     const f = fAt.get(t), mruns = [];
     if (f) {
-      const cur = f.cells.map((k, i) => k === undefined ? undefined : k === null ? 0 : (0x8000 | ((PBASE + words.get(k).pal) << 13) | (pv + slotOf.get(k))));
+      const cur = f.cells.map((k, i) => k === undefined ? undefined : k === null ? 0 : k[0] === '=' ? ((+k.slice(1) - 704) & 0xFFFF) : (((0x8000 | ((PBASE + words.get(k).pal) << 13)) + sv(slotOf.get(k))) & 0xFFFF));
       for (let y = 0; y < ch; y++) {
         let run = null, gap = 0;
         for (let x = 0; x < cw; x++) {
@@ -131,7 +135,7 @@ function plan(name, o) {
     const nm = mruns.reduce((a, r) => a + r.w.length, 0); nUp += up.length; nMap += nm; maxUp = Math.max(maxUp, up.length); maxMap = Math.max(maxMap, nm);
   }
   ev.push(0x7FFF);   // (the end: times are signed, uploads can come before the screen's frame 0)
-  const peak = Math.max(...F.map(f => new Set(f.cells.filter(k => k)).size));
+  const peak = Math.max(...F.map(f => new Set(f.cells.filter(k => k && k[0] !== '=')).size));
   console.log(name.padEnd(8), `tiles ${life.size} (on screen at once ≤ ${peak}, pool ${pn}), uploads ${nUp} (≤ ${maxUp}/frame), map words ${nMap} (≤ ${maxMap}/frame), ${ev.length * 2} bytes`);
   // the regions' own streams (canvas cells): their picture at from, sent stage frames ahead, then the changes
   const rs = regions.map(r => {
@@ -210,89 +214,6 @@ function ownP3(cvs, keep) {
   const pick = (keep || []).concat(Object.keys(H).sort((a, b) => H[b] - H[a])).filter((l, i, a) => a.indexOf(l) === i && SL[1].slice(13).indexOf(l) < 0 && l !== '1').slice(0, 11);
   const p = [null, '1'].concat(pick); while (p.length < 13) p.push('1'); return p.concat(SL[1].slice(13));
 }
-
-YOFF = 16;
-/* ---------------- GAME OVER: the arcade's drawOver (draw.c draw_gameover), in the arcade's screen coordinates ----------
-   The king's square seal slams GAME OVER down (canvas ov: cells x 11..27, y 3..20; it starts 1.25× as big, not 1.5×, to
-   fit the 496 overlay tiles), its red chips are sprites, the two lines under it are canvas ov2 (cells x 10..29, y 20..23).
-   The three banks of clouds rolling in are plane B (high priority, so over the shadow; the far scenery goes when they
-   come, the frame the shadow does): a picture of a bank at plane x 24 (BT_CLOUD_MAP, its tiles in the sprites' VRAM,
-   which nothing uses then), each bank's lines scrolled on their own (line scroll). The middle bank sits 18 px lower than
-   the arcade's, clear of the top one's lines (a line has one scroll). They start when the shadow comes on (t 13). */
-const GO = { cx: 11, cy: 3, cw: 17, ch: 18, tx: 10, ty: 20, tw: 20, th: 4, t0: 13 };
-function overStone(t) {
-  return pic(g => {
-    const r = K.rnd(41);
-    if (t < 20) return;
-    const k = K.k(t, 20, 27), sz = Math.round(108 * (1 + (1 - k) * 0.25)), sx = 160 - (sz >> 1), sy = 112 - (sz >> 1);   // (the shake after the slam: the whole screen, draw.c)
-    const ghost = k < 1;
-    const R = (x, y, w, h, c) => { if (!ghost) return D.rect(x, y, w, h, c); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if ((xx + yy) & 1) D.px(xx, yy, c); };   // the arcade's half alpha: a dither
-    R(sx + 3, sy + 3, sz, sz, '1'); R(sx, sy, sz, sz, 'q');
-    const F = (x, y, w, h, c) => { R(x, y, w, 1, c); R(x, y + h - 1, w, 1, c); R(x, y, 1, h, c); R(x + w - 1, y, 1, h, c); };
-    F(sx + 4, sy + 4, sz - 8, sz - 8, 'D'); F(sx + 5, sy + 5, sz - 10, sz - 10, 'D');
-    if (ghost) return;
-    for (let i = 0; i < 26; i++) { const e = r() * 4 | 0, p = r() * sz; D.px(e === 0 ? sx + p : e === 1 ? sx + p : e === 2 ? sx : sx + sz - 1, e === 0 ? sy : e === 1 ? sy + sz - 1 : sy + p, '1'); }
-    const sty = { s: 3, fill: ['D'], ol: 'r', a: 'c' };
-    K.big('GAME', 160, sy + 22, sty); K.big('OVER', 160, sy + 54, sty);
-    D.rect(sx + 14, sy + 48, sz - 28, 1, 's');
-  });
-}
-// the red chips flying off it (after the 26 worn-edge draws of the same random): sprites, MD coordinates
-const CHIPS = (() => { const r = K.rnd(41); for (let i = 0; i < 26 * 2; i++) r(); const o = []; for (let i = 0; i < 9; i++) { const a = r() * 6.3, d = 108 * 0.6 + r() * 14; o.push([Math.floor(160 + Math.cos(a) * d), Math.floor(112 + Math.sin(a) * d) - 16, 1 + (r() * 2 | 0), 1 + (r() * 2 | 0)]); } return o; })();
-const GO_POOL = 416;   // VRAM: VT_TEXT + 0..415, the text's canvas 416..495
-const PL_STONE = plan('stone', { cx: GO.cx, cy: GO.cy, cw: GO.cw, ch: GO.ch, times: range(0, 34), draw: overStone, pool: [0, GO_POOL], B: 24, tUp: 0 });
-// the clouds: bank b's picture with its left end at plane x 24 (MD rows: 16..63, 64..111, 144..199), moonlit cumulus
-// (tools/clouds.js; banks 0 and 2 come from the left so their right ends taper, bank 1 from the right). Their tiles go
-// at the end of the sprites' VRAM (the stream's 64 and the cache's top, draw.c GO_VT; the HUD's frames need the 36 left
-// below): the same tile flipped is kept once, and then the closest tiles are merged (the one used least into its
-// nearest, by brightness) until they fit CLOUD_MAX.
-const CLOUD_MAX = 300;
-const CROWS = [[2, 6], [8, 6], [18, 7]];   // each bank's cell rows (first, count)
-const CSEED = [11, 23, 37], CDIR = [1, -1, 1];
-const cloudTiles = [], ckey = new Map(), cloudMap = [];
-{ const CL = require('./clouds.js'), cells = [];
-  CROWS.forEach(([r0, n], b) => {
-    const W = 256 - 24, H = n * 8, px = CL.bank(W, H, CSEED[b], CDIR[b]);
-    const cv = pic(() => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[y][x]) D.px(24 + x, r0 * 8 + 16 + y, px[y][x]); });
-    for (let ry = r0; ry < r0 + n; ry++) for (let cx = 0; cx < 32; cx++) cells.push(cellOf(cv, cx * 8, ry * 8 + 16));
-  });
-  // the cells' pixels as words, with their flips
-  const hf = w => w.map(v => { let o = 0; for (let i = 0; i < 8; i++) o = (o << 4) | ((v >>> (i * 4)) & 15); return o >>> 0; });
-  const vf = w => w.slice().reverse();
-  const U = [], uk = new Map(), ref = cells.map(c => {
-    if (!c) return null;
-    const vs = [[c.w, 0], [hf(c.w), 0x800], [vf(c.w), 0x1000], [vf(hf(c.w)), 0x1800]];
-    for (const [w, f] of vs) { const i = uk.get(c.pal + ':' + w.join(',')); if (i != null) { U[i].n++; return [i, f]; } }
-    uk.set(c.pal + ':' + c.w.join(','), U.length); U.push({ w: c.w, pal: c.pal, n: 1 }); return [U.length - 1, 0];
-  });
-  // brightness of each pixel (null: clear) and the distance between two tiles
-  const lum = l => { const h = A.PAL[l]; const v = parseInt(h.slice(1), 16); return 0.3 * (v >> 16) + 0.59 * ((v >> 8) & 255) + 0.11 * (v & 255); };
-  const px = U.map(u => { const o = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const i = (u.w[y] >>> (28 - x * 4)) & 15; o.push(i ? lum(PALS[u.pal][i]) : -1); } return o; });
-  const dist = (a, b) => { let d = 0; const A2 = px[a], B2 = px[b]; for (let i = 0; i < 64; i++) { const p = A2[i], q = B2[i]; d += (p < 0) !== (q < 0) ? 400 : Math.abs(p - q); } return d; };
-  const alive = U.map(() => true), into = U.map((_, i) => i), nn = U.map(() => [-1, 1e18]);
-  const findNN = i => { let b = -1, bd = 1e18; for (let j = 0; j < U.length; j++) if (j !== i && alive[j] && U[j].pal === U[i].pal) { const d = dist(i, j); if (d < bd) { bd = d; b = j; } } nn[i] = [b, bd]; };
-  U.forEach((_, i) => findNN(i));
-  let live = U.length;
-  while (live > CLOUD_MAX) {
-    let bi = -1, bc = 1e18; for (let i = 0; i < U.length; i++) if (alive[i] && nn[i][0] >= 0) { const c = nn[i][1] * U[i].n; if (c < bc) { bc = c; bi = i; } }
-    const j = nn[bi][0]; alive[bi] = false; into[bi] = j; U[j].n += U[bi].n; live--;
-    for (let i = 0; i < U.length; i++) if (alive[i] && nn[i][0] === bi) findNN(i);
-  }
-  const root = i => { while (into[i] !== i) i = into[i]; return i; };
-  const idx = U.map(() => -1);
-  U.forEach((u, i) => { if (alive[i]) { idx[i] = cloudTiles.length; cloudTiles.push(u.w); } });
-  ref.forEach(r => { if (!r) { cloudMap.push(0); return; } const i = root(r[0]); cloudMap.push(0x8000 | ((2 + U[i].pal) << 13) | r[1] | idx[i]); });   // (+ GO_VT at run time)
-  console.log('clouds   cells', cells.filter(c => c).length, 'unique (with flips)', U.length);
-  // preview: the three banks as cut
-  { const pv = new FCanvas(320, 224); let oy = 0, k = 0;
-    CROWS.forEach(([, n]) => { for (let ry = 0; ry < n; ry++) for (let cx = 0; cx < 32; cx++) { const m = cloudMap[k++]; if (!m) continue;
-        const t = cloudTiles[m & 0x7ff], pal = (m >> 13) & 3, fh = m & 0x800, fv = m & 0x1000;
-        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const sy = fv ? 7 - y : y, sx = fh ? 7 - x : x, i = (t[sy] >>> (28 - sx * 4)) & 15; if (i) pv.set(cx * 8 + x, oy + ry * 8 + y, PALS[pal - 2][i]); } }
-      oy += n * 8 + 8; });
-    save(pv, PREV + '/bt_clouds.png'); }
-}
-console.log('clouds   tiles', cloudTiles.length, 'map', cloudMap.length * 2, 'bytes');
-YOFF = 0;
 
 /* ---------------- CONTINUE? and GAME OVER as told since the arcade's PR #6214: tools/btstory.js ---------------- */
 function cutCell(cv, x0, y0, p) {   // the cell's 8 words in palette PALS[p], or null when it is empty
@@ -384,7 +305,7 @@ PALS = SAVE_PALS; PBASE = 2; YOFF = 0;
 
 /* ---------------- output ---------------- */
 const streams = STORY.STREAMS.concat(PL_CLEAR.rs, PL_END.rs);
-const plans = [PL_CLEAR, PL_SEAL, PL_SEAL.pre, PL_STONE, PL_END].concat(STORY.PLANS);
+const plans = [PL_CLEAR, PL_SEAL, PL_SEAL.pre, PL_END].concat(STORY.PLANS);
 let c = '/* generated by megadrive/mochi/tools/between.js — do not edit */\n#include "../src/md.h"\n#include "between.h"\n';
 c += `const u32 BT_TILES[${tiles.length * 8}] = {${tiles.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',')}};\n`;
 c += `const u32 BT_UP[${UP.length * 8}] = {${UP.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',')}};\n`;
@@ -395,17 +316,11 @@ for (const s of streams) h += `extern const u16 BT_${s.name.toUpperCase()}_EV[];
 for (const s of plans) h += `extern const u16 BT_${s.name.toUpperCase()}_PL[];\n`;
 c += `const u16 BT_CLTEXT_BASE[${CL_BASE.length}] = {${CL_BASE.join(',')}};\n`; h += `extern const u16 BT_CLTEXT_BASE[];\n`;
 for (const s of streams) if (s.ix) { c += `const u8 BT_${s.name.toUpperCase()}_IX[${s.ix.length}] = {${s.ix.join(',')}};\n`; h += `extern const u8 BT_${s.name.toUpperCase()}_IX[];\n`; }
-h += `#define BT_CL_POOL ${CL_POOL}\n#define BT_GO_POOL ${GO_POOL}\n#define BT_SEAL_PRE ${SEAL_PRE}\n`;
+h += `#define BT_CL_POOL ${CL_POOL}\n#define BT_SEAL_PRE ${SEAL_PRE}\n`;
 for (const [pre, R] of [['CL', CL_REG]]) for (const r of R) h += `#define BT_R_${r.name.toUpperCase()} ${r.x}, ${r.y}, ${r.w}, ${r.h}\n`;
 for (const [k, v] of Object.entries(CL)) h += `#define BT_CL_${k.toUpperCase()} ${v}\n`;
-for (const [k, v] of Object.entries(GO)) h += `#define BT_GO_${k.toUpperCase()} ${v}\n`;
-c += `const u32 BT_CLOUD_TILES[${cloudTiles.length * 8}] = {${cloudTiles.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',')}};\n`;
 // CONTINUE's smoke (draw.c): for each tenth of a pixel up the column (0..699), its rise in pixels and the reach of its sway (eighths of a pixel)
 c += `const u8 BT_SMOKE[1400] = {${range(0, 699).map(ph => [Math.floor(ph / 10), Math.round((20 + Math.floor(ph / 9)) * 0.8)].join(',')).join(',')}};\n`; h += 'extern const u8 BT_SMOKE[1400];\n';
-c += `const u16 BT_CLOUD_MAP[${cloudMap.length}] = {${cloudMap.join(',')}};\n`;
-c += `const s16 BT_CHIPS[${CHIPS.length * 4}] = {${CHIPS.flat().join(',')}};\n`;
-h += `#define BT_CLOUD_N ${cloudTiles.length}\nextern const u32 BT_CLOUD_TILES[];\nextern const u16 BT_CLOUD_MAP[];\nextern const s16 BT_CHIPS[];\n#define BT_CHIP_N ${CHIPS.length}\n`;
-h += `/* each bank's cell rows: ${JSON.stringify(CROWS)} */\n`;
 // the run-time colours on the censer canvas (its own P3): the incense stick and its glowing tip
 // (above the censer the stick's cells hold only it and the ash: P2, which has the greens; its dark side in '1')
 for (const [n, l] of [['SMOKE0', '6'], ['SMOKE1', '8'], ['SMOKE2', '9']]) { const j = l === 'j' ? 1 : near(l, SL[0])[0]; h += `#define BT_P2_${n} ${j}   /* '${l}' -> '${SL[0][j]}' */\n`; }
