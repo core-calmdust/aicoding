@@ -3,6 +3,8 @@
 set -e
 G=$1; OUT=$2; HERE=$(cd "$(dirname "$0")" && pwd)
 W=$(mktemp -d); cp -r "$G/src" "$W/src"; S=$W/src
+# our changes to Geolith (run-ahead: a frame not shown draws nothing, geo_lspc_set_novid): geolith-aicoding.patch
+(cd "$W" && patch -p1 -s < "$HERE/geolith-aicoding.patch")
 # no bus errors are ever raised by Geolith: drop the per-instruction setjmp (slow and needs JS glue in wasm)
 sed -i 's/^\t\tm68ki_check_bus_error_trap();/\t\t\/* ngcore: no bus error trap *\//' $S/m68k/m68kcpu.c
 grep -q 'ngcore: no bus error trap' $S/m68k/m68kcpu.c
