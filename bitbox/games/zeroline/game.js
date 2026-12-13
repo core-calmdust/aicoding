@@ -22,7 +22,7 @@ const MID = (CEIL + FLOOR) / 2;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/zeroline/art/', AV = '?v=1';
+const base = 'games/zeroline/art/', AV = '?v=2';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);

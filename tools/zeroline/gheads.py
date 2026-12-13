@@ -29,7 +29,7 @@ GBASE = [
     "oVvgkssssssseSSSo..",
     "oVvkkKKssssseSSSSo.",
     ".oVkkKtssssskkSSso.",
-    ".oVkkttttsssmmtto..",
+    ".oVkkttttsssKKtto..",
     "..oKkttttttssto....",
     "...oKKtttttkko.....",
     "....oooKkkooo......",

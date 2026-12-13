@@ -31,7 +31,7 @@ BASE = [
     ".ornhhhdkKksssSeSSSRo",
     ".ornhhhdkkksssssSSSRo",
     ".ornnhhdhkkssssssknRo",
-    ".ornndhhdkksssssmsnRo",
+    ".ornndhhdkksssssKsnRo",
     "..orndhhhkkksssssSnRo",
     "..ornnddhKkkkkkssnRo.",
     "...ornnnnKKkkkkknRo..",
