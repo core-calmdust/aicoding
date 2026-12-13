@@ -819,7 +819,7 @@ const G = {
   /* ---- the tutorial: ten short lessons on the real game (stages.js TUT) ---- */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, tut: { i: 0, ok: 0, hop: 0, kick: 0 } };
-    this.loadStage(true); Chip.stop(); Chip.play(this.def().music);
+    this.loadStage(true); Chip.hold(this.def().music, () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
   // the lesson's line, drawn on the screen itself (こあ 2026-12-11「ゲーム画面側で文字を出すようにしてほしい」): Japanese in the 16px glyphs,
@@ -864,7 +864,7 @@ const G = {
   },
   stepClear() {
     const S = this.S;
-    if (S.tut) { if (S.t === 30) Chip.play('clear'); if (S.t > 260) { this.endTutorial(true); return; } this.stepFx(); return; }
+    if (S.tut) { if (Chip.holding()) { Chip.release(); Chip.stop(); } if (S.t === 30) Chip.play('clear'); if (S.t > 260) { this.endTutorial(true); return; } this.stepFx(); return; }
     if (S.t === 30) Chip.play('clear');
     if (S.t > 230 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
     if (S.t > 230 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
@@ -1518,49 +1518,75 @@ const G = {
     D.rect(0, 0, 320, 150, red ? 'r' : '1'); C.dith(0, 0, 320, 150, red ? 'q' : '2', 4, 0);
     for (let i = 0; i < 5; i++) { const x = 8 + i * 72; D.rect(x, 10, 14, 140, red ? 'q' : '3'); D.rect(x + 2, 10, 3, 140, red ? 'p' : '4'); D.rect(x - 3, 10, 20, 6, 'e'); D.rect(x - 3, 140, 20, 10, 'e'); }
     D.rect(0, 0, 320, 10, 'f'); D.rect(0, 8, 320, 2, 'e');
-    for (let i = 0; i < 4; i++) { const x = 44 + i * 72, sw = Math.round(Math.sin(t / 30 + i) * 2); D.rect(x + sw, 10, 1, 14, '9'); C.disc(x + sw, 30, 8, red ? 'p' : 'q'); C.disc(x + sw - 2, 28, 3, red ? 't' : 'p'); D.rect(x + sw - 4, 22, 9, 2, '1'); D.rect(x + sw - 4, 37, 9, 2, '1'); }
+    // the lanterns swing on their cords: each drawn once into a small canvas and turned round the cord's top, smoothly
+    // (a whole-dot step every few frames read as jerky, こあ2 2026-12-13)
+    const key = red ? 'r' : 'n'; this._lan = this._lan || {};
+    if (!this._lan[key]) { const c = document.createElement('canvas'); c.width = 20; c.height = 32; const pv = D.use(c.getContext('2d')); D.rect(9, 0, 1, 14, '9'); C.disc(9, 20, 8, red ? 'p' : 'q'); C.disc(7, 18, 3, red ? 't' : 'p'); D.rect(5, 12, 9, 2, '1'); D.rect(5, 27, 9, 2, '1'); D.use(pv); this._lan[key] = c; }
+    const lc = this._lan[key], sm = D.g.imageSmoothingEnabled; D.g.imageSmoothingEnabled = true;
+    for (let i = 0; i < 4; i++) { const x = 44 + i * 72, a = Math.sin(t / 30 + i) * 0.09; D.g.save(); D.g.translate(x + 0.5, 10); D.g.rotate(a); D.g.drawImage(lc, -9.5, 0); D.g.restore(); }
+    D.g.imageSmoothingEnabled = sm;
     D.rect(0, 150, 320, 18, 'f'); for (let x = 0; x < 320; x += 24) D.rect(x, 150, 1, 18, 'e');
   },
   openArt(sc, t) {
+    // every piece moves on each of the 60 frames (こあ2 2026-12-13「OPのアニメは滑らかに」): eased walks and arcs, words
+    // that pop in and fade (C.pop / C.ftext) instead of blinking, sine bobs, and the king's zoom drawn smoothly (C.zspr)
     const C = BBCard, g = D.g, kf = (t >> 4) & 1;
     if (sc === 'bite') {
       // the palace hall by moonlight; Tsukimi tiptoes in to the giant mochi on its stand, looks about, and CHOMP
       this.palace(t, false);
       C.disc(160, -10, 60, '4'); C.dith(0, 0, 320, 150, '0', 3, 0);
       D.rect(190, 136, 60, 14, 'e'); D.rect(186, 132, 68, 5, 'd'); D.rect(196, 140, 6, 10, 'f'); D.rect(238, 140, 6, 10, 'f');
-      D.spr('fullmoon', 196, 84, { s: 3 });
-      const sneak = Math.min(1, t / 70), x = Math.round(20 + sneak * 140), bite = t >= 90;
-      if (t < 70) D.spr('py_run' + ((t >> 3) & 3), x, 104 - ((t >> 2) & 1), { s: 3 });
-      else if (t < 90) D.spr((t >> 3) & 1 ? 'py_blink' : 'py_stand', 160, 104, { s: 3, flip: (t >> 4) & 1 });
-      else D.spr(t < 104 ? 'py_jump' : 'py_cheer', 160, 104 - (t < 104 ? 6 : 0), { s: 3 });
-      if (t < 70) D.text('TIPTOE...', x + 24, 92, '6', { a: 'c', sh: '1' });
-      if (t >= 76 && t < 90) D.text('?', 168 + ((t >> 3) & 1) * 16, 92, '7', { sh: '1' });
-      if (bite) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[200, 100, 7], [205, 92, 5], [200, 110, 5]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } }
-      if (bite && t < 130) { D.text('CHOMP!', 200, 70 - Math.min(8, (t - 90) >> 1), 'm', { a: 'c', s: t < 96 ? 2 : 1, sh: '1' }); for (let i = 0; i < 6; i++) D.rect(196 + Math.cos(i) * (t - 90), 100 + Math.sin(i * 2) * (t - 90) * 0.6, 2, 2, '7'); }
-      if (t > 130 && (t >> 3) & 1) D.text('NOM NOM', 176, 86, '7', { a: 'c', sh: '1' });
+      // the mochi wobbles when bitten
+      const wob = t >= 90 ? C.swing(t - 90, 14, 24) : 0;
+      const fm = BB.sprCanvas('fullmoon'), fs = 3 * (1 + wob * 0.06); C.zspr('fullmoon', 196 + fm.width * 1.5 - fm.width * fs / 2, 84 + fm.height * 3 - fm.height * fs, fs);
+      // tiptoe: eased in and out (no sudden stop), each step a little rise and fall in time with the run cycle
+      const sneak = C.k(t, 0, 72), e = sneak * sneak * (3 - 2 * sneak), x = 20 + e * 140, step = Math.abs(Math.sin(t / 12 * Math.PI)) * 3 * (1 - C.k(t, 60, 72));
+      if (t < 72) D.spr('py_run' + (Math.floor(t / 6) & 3), x, 104 - step, { s: 3 });
+      else if (t < 90) { const look = t < 80 ? 0 : 1; D.spr(t >= 84 && t < 88 ? 'py_blink' : 'py_stand', 160, 104 + C.bob(t, 18, 1), { s: 3, flip: look }); }
+      else { // a hop up to the mochi: a real arc, then the cheer with a little bounce as she chews
+        const h = t < 106 ? Math.sin(C.k(t, 90, 106) * Math.PI) * 14 : Math.abs(Math.sin((t - 106) / 10 * Math.PI)) * 2;
+        D.spr(t < 106 ? 'py_jump' : 'py_cheer', 160, 104 - h, { s: 3 });
+      }
+      C.ftext('TIPTOE...', x + 24, 92 + C.bob(t, 24, 2), '6', t, 6, 70, { a: 'c', sh: '1' });
+      if (t >= 74 && t < 92) C.pop('?', 184, 94, '7', t - 74, 18, { s: 2, sh: '1' });
+      if (t >= 90) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[200, 100, 7], [205, 92, 5], [200, 110, 5]]) { g.beginPath(); g.arc(bx, by, r * C.out(C.k(t, 90, 96)), 0, 7); g.fill(); } }
+      if (t >= 90 && t < 140) {
+        C.pop('CHOMP!', 200, 66, 'm', t - 90, 50, { s: 2, sh: '1', rise: 10 });
+        for (let i = 0; i < 6; i++) { const q = t - 90, a = 1 - C.k(q, 20, 40); C.alpha(a, () => D.rect(196 + Math.cos(i) * q * 1.2, 100 + Math.sin(i * 2) * q * 0.7 + q * q * 0.02, 2, 2, '7')); }
+      }
+      if (t > 136) C.pop('NOM NOM', 176, 84 + C.bob(t, 30, 2), '7', t - 136, 0, { sh: '1', squash: 1 });
       return;
     }
     if (sc === 'king') {
       // the hall flashes red; the king drops out of the ceiling — THOOM — and leans in over her, getting bigger
       const red = t > 6; this.palace(t, red);
-      if (t < 10 && (t & 2)) D.rect(0, 0, 320, 150, 't');
-      const drop = C.bounce(C.k(t, 6, 30)), zoom = 2 + C.out(C.k(t, 60, 130)) * 1.4, kx = 160 - 16 * zoom, ky = Math.round(-100 + drop * 120 + (zoom - 2) * 6);
-      g.save(); g.translate(kx, ky); g.scale(zoom, zoom); D.spr('king' + kf, 0, 0); g.restore();
-      if (t >= 28 && t < 46) { D.text('THOOM!', 160, 130, 'D', { a: 'c', s: 2, sh: '1' }); for (let i = 0; i < 10; i++) D.rect(100 + i * 12, 146 - ((t - 28) * (1 + (i & 1))), 4, 3, 'e'); }
-      D.spr('py_ouch', 30 + ((t >> 1) & 1), 112, { s: 2 }); if (t > 30) { D.rect(62, 118, 3, 3, 'D'); D.rect(66, 122, 2, 2, 'D'); }
-      if (t > 50 && (t >> 4) & 1) D.text('GULP', 46, 98, '7', { a: 'c', sh: '1' });
+      C.alpha(1 - C.k(t, 2, 22), () => D.rect(0, 0, 320, 150, 't'));   // the flash, dying away
+      const drop = C.bounce(C.k(t, 6, 30)), zoom = 2 + C.out(C.k(t, 60, 130)) * 1.4 + Math.sin(t / 40) * 0.03 * C.k(t, 130, 160);
+      const ky = -100 + drop * 120 + (zoom - 2) * 6 + (t > 30 ? Math.sin(t / 22) * 1.5 : 0);
+      C.zspr('king' + kf, 160 - 16 * zoom, ky, zoom);
+      if (t >= 28 && t < 60) { C.pop('THOOM!', 160, 134, 'D', t - 28, 32, { s: 2, sh: '1' }); for (let i = 0; i < 10; i++) { const q = t - 28; C.alpha(1 - C.k(q, 12, 26), () => D.rect(100 + i * 12 + (i - 4.5) * q * 0.6, 146 - q * (1.4 + (i & 1) * 0.8) + q * q * 0.04, 4, 3, 'e')); } }
+      // Tsukimi trembles (a fast small shake that eases off as she freezes), the sweat drops slide down
+      const tr = Math.sin(t * 1.3) * (t < 40 ? 1.5 : 0.8);
+      D.spr('py_ouch', 30 + tr, 112, { s: 2 });
+      if (t > 30) { const d = ((t - 30) % 40) / 40; C.alpha(1 - d, () => { D.rect(62, 116 + d * 10, 3, 3, 'D'); D.rect(67, 120 + d * 12, 2, 2, 'D'); }); }
+      if (t > 50) C.pop('GULP', 46, 102 + C.bob(t, 36, 2), '7', t - 50, 0, { sh: '1' });
       return;
     }
     if (sc === 'deal') {
       // the king's grin fills the sky; below, the village of yokai — and their souls rise up as dango and drift into his palm
-      D.rect(0, 0, 320, 150, '1'); for (let i = 0; i < 40; i++) D.px((i * 97 + 13) % 320, (i * 61 + 7) % 90, ((t >> 4) + i) % 6 ? '2' : '3');
+      D.rect(0, 0, 320, 150, '1');
+      for (let i = 0; i < 40; i++) C.alpha(C.pulse(t + i * 23, 90 + (i % 5) * 17, 0.2), () => D.px((i * 97 + 13) % 320, (i * 61 + 7) % 90, i % 6 ? '2' : '3'));
       C.disc(250, 40, 30, 'r'); C.disc(250, 40, 26, 'q');
-      D.spr('king' + kf, 186, 2, { s: 2 });
+      C.zspr('king' + kf, 186, 2 + Math.sin(t / 28) * 2, 2);
       for (let i = 0; i < 6; i++) { const x = i * 56 - 4, h = 16 + (i * 7) % 8; D.rect(x, 150 - h, 44, h, '2'); for (let k = 0; k < 54; k++) D.rect(x - 5 + k, 150 - h - Math.round(Math.min(k, 54 - k) * 0.3), 1, Math.round(Math.min(k, 54 - k) * 0.3) + 1, '2'); D.rect(x + 16, 150 - h + 5, 5, 5, 'm'); }
       const yk = ['tanuki0', 'wisp0', 'kasa0', 'oni0', 'daruma0'];
-      yk.forEach((n, i) => { const x = 20 + i * 52, bob = (t + i * 9) % 40 < 20 ? 1 : 0; D.spr(n, x, (n === 'oni0' ? 118 : 134) - bob); });
-      for (let i = 0; i < 5; i++) { const q = ((t + i * 30) % 150) / 150, sx = 28 + i * 52, ex = 214, ey = 52, x = sx + (ex - sx) * q, y = 128 - q * 76 - Math.sin(q * Math.PI) * 30; if (t > i * 20) { D.spr('glow', x - 6, y - 6, { a: 0.4 }); D.spr('dango_p', x - 4, y - 8); } }
-      if (t > 60 && (t >> 4) & 1) D.text('HEH HEH HEH', 218, 74, 'p', { a: 'c', sh: '1' });
+      // the yokai sway and sag as their souls are drawn out of them
+      yk.forEach((n, i) => { const x = 20 + i * 52, bob = C.bob(t, 40, 2, i * 0.23); D.spr(n, x, (n === 'oni0' ? 118 : 134) - bob); });
+      for (let i = 0; i < 5; i++) {
+        const q = ((t + i * 30) % 150) / 150, sx = 28 + i * 52, ex = 214, ey = 52, x = sx + (ex - sx) * q, y = 128 - q * 76 - Math.sin(q * Math.PI) * 30 + Math.sin(q * 12 + i) * 2;
+        if (t > i * 20) { const a = Math.min(1, q * 8, (1 - q) * 6); C.alpha(a, () => { D.spr('glow', x - 6, y - 6, { a: 0.4 }); C.zspr('dango_p', x - 4, y - 8, 1); }); }
+      }
+      if (t > 60) C.pop('HEH HEH HEH', 218, 76 + C.bob(t, 32, 2), 'p', t - 60, 0, { sh: '1', squash: 1 });
       D.rect(0, 150, 320, 18, '1');
       return;
     }
@@ -1570,14 +1596,15 @@ const G = {
       const un = C.out(C.k(t, 0, 30)), ch = Math.round(36 * 2 * un);
       g.save(); g.beginPath(); g.rect(124, 70, 96, ch); g.clip(); D.spr('contract', 124, 70, { s: 2 }); g.restore();
       D.rect(120, 64, 104, 8, 'c'); D.rect(120, 64, 104, 2, 'G'); D.rect(120, 70 + ch - 2, 104, 6, 'c');
-      D.spr('tg_idle' + kf, 250, 96, { s: 2, flip: true }); D.rect(236, 128, 14, 6, '1'); D.rect(237, 129, 12, 4, 'q');
-      if (t > 40 && t < 110 && (t >> 4) & 1) D.text('PRESS HERE!', 274, 84, '7', { a: 'c', sh: '1' });
-      const reach = C.k(t, 60, 116), px = 60 + reach * 40;
-      D.spr(t < 116 ? 'py_stand' : 'py_cheer', Math.round(px), 112, { s: 2 });
-      if (t > 70 && t < 112) D.text('GULP...', px + 16, 98, '7', { a: 'c', sh: '1' });
-      if (t >= 112 && t < 120) D.spr('paw', 186, 118 - (120 - t) * 4, { s: 2 });
-      if (t >= 120) { D.spr('paw', 188, 118, { s: 2 }); if (t < 150) { D.text('STAMP!', 196, 104 - ((t - 120) >> 2), 'p', { a: 'c', s: t < 126 ? 2 : 1, sh: '1' }); C.ring(198, 128, 6 + (t - 120), 'p'); } }
-      if (t > 150) { for (let i = 0; i < 6; i++) { const a = t / 10 + i; D.px(172 + Math.cos(a) * 54, 106 + Math.sin(a) * 40, 'p'); } if ((t >> 4) & 1) D.text('KA-KAAA!', 274, 84, 'p', { a: 'c', sh: '1' }); }
+      D.spr('tg_idle' + kf, 250, 96 + C.bob(t, 34, 2), { s: 2, flip: true }); D.rect(236, 128, 14, 6, '1'); D.rect(237, 129, 12, 4, 'q');
+      if (t > 40 && t < 112) C.alpha(C.fa(t, 40, 112, 10) * C.pulse(t, 40, 0.55), () => D.text('PRESS HERE!', 274, 84 + C.bob(t, 40, 2), '7', { a: 'c', sh: '1' }));
+      // she edges forward, eased, with small hesitant steps
+      const r = C.k(t, 60, 116), reach = r * r * (3 - 2 * r), px = 60 + reach * 40, hes = t > 60 && t < 116 ? Math.abs(Math.sin((t - 60) / 14 * Math.PI)) * 2 : 0;
+      D.spr(t < 116 ? 'py_stand' : 'py_cheer', px, 112 - hes - (t >= 116 ? Math.abs(Math.sin((t - 116) / 10 * Math.PI)) * 3 * (1 - C.k(t, 116, 160)) : 0), { s: 2 });
+      if (t > 70 && t < 112) C.ftext('GULP...', px + 16, 98, '7', t, 70, 112, { a: 'c', sh: '1' });
+      if (t >= 108 && t < 120) { const k = C.k(t, 108, 120); D.spr('paw', 186 + k * 2, 118 - (1 - k * k) * 44, { s: 2 }); }
+      if (t >= 120) { const sq = C.swing(t - 120, 10, 12); D.spr('paw', 188, 118 + sq * 2, { s: 2 }); if (t < 152) { C.pop('STAMP!', 196, 100, 'p', t - 120, 32, { s: 2, sh: '1', rise: 8 }); C.alpha(1 - C.k(t, 136, 152), () => C.ring(198, 128, 6 + (t - 120) * 1.2, 'p')); } }
+      if (t > 150) { for (let i = 0; i < 6; i++) { const a = t / 10 + i; D.px(172 + Math.cos(a) * 54, 106 + Math.sin(a) * 40, 'p'); } C.pop('KA-KAAA!', 274, 86 + C.bob(t, 30, 2), 'p', t - 150, 0, { sh: '1', squash: 1 }); }
       return;
     }
   },
@@ -1587,7 +1614,7 @@ const G = {
     D.clear('0');
     g.save(); g.translate(sh[0], sh[1]);
     // a dark stage: deep night, a blood-red moon for the king's scenes
-    for (let i = 0; i < 50; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 150; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '2' : '3'); }
+    for (let i = 0; i < 50; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 150; BBCard.alpha(BBCard.pulse(t + i * 29, 100 + (i % 7) * 13, 0.15), () => D.px(x, y, i % 3 ? '2' : '3')); }
     const red = sc !== 'bite', mx = 160, my = 70;
     const opening = sc === 'bite' || sc === 'king' || sc === 'deal' || sc === 'sign';
     if (!opening) {

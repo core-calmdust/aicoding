@@ -576,7 +576,7 @@ const G = {
   /* ---------------- the tutorial: ten short lessons on real track (stages.js TUT) ---------------- */
   startTutorial() {
     this.S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, frame: 0, tut: { i: 0 } };
-    this.loadStage(true); Chip.stop(); Chip.play('st1');
+    this.loadStage(true); Chip.hold('st1', () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut && S.mode !== 'clear' ? { key: ST.TUT[S.tut.i].key, n: S.tut.i + 1, of: ST.TUT.length, ok: !!S.tut.ok } : null; },
   // the lesson's line, drawn on the screen itself: Japanese in the 16px glyphs, other languages in the arcade font when every
@@ -620,7 +620,7 @@ const G = {
     if (!T.ok && met) {
       T.ok = 1; T.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: C.x, y: C.y - 44, t: 70, n: 'OK!', c: 'm' }); this.sparks(C.x, C.y - 20, 12, 'm'); if (this.onTut) this.onTut();
     }
-    if (T.ok) { C.inv = Math.max(C.inv || 0, 2); if (++T.okT > 75) { if (T.i + 1 >= ST.TUT.length) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); if (this.onTut) this.onTut(); return; } T.i++; S.cp = -200; S.cpi = 0; this.loadStage(true); } return; }
+    if (T.ok) { C.inv = Math.max(C.inv || 0, 2); if (++T.okT > 75) { if (T.i + 1 >= ST.TUT.length) { S.mode = 'clear'; S.t = 0; Chip.release(); Chip.stop(); Chip.play('clear'); if (this.onTut) this.onTut(); return; } T.i++; S.cp = -200; S.cpi = 0; this.loadStage(true); } return; }
     // at the station without the goal: the lesson starts again
     if (atGoal) { S.cp = -200; S.cpi = 0; this.loadStage(true); S.pops.push({ x: S.C.x + 60, y: S.C.y - 50, t: 90, n: 'TRY AGAIN!', c: 'p' }); Chip.sfx('dud'); }
   },
@@ -1678,12 +1678,12 @@ const G = {
     g.drawImage(B.sky, 0, -40);
     if (sc === 'park') {
       this.S.stage = 0;
-      this.drawFerris(g, 160 - Math.round(t * 0.1), 100);
+      { const fx = 160 - t * 0.1, fr = fx - Math.round(fx); g.save(); g.translate(fr, 0); this.drawFerris(g, Math.round(fx), 100); g.restore(); }   // (a fraction of a dot each frame: it drifts, never hops)
       g.drawImage(B.mid, -60, 10);
       // a lamp that flickers once and dies
       R(g, 60, 70, 2, 80, '2'); R(g, 54, 66, 14, 5, '2'); const fl = t > 90 && t < 120 && ((t * 7) % 11) < 5;
       if (fl) { K.disc(61, 74, 10, 'n'); K.disc(61, 74, 4, 'l'); }
-      if (t > 120 && t < 160) D.text('...', 74, 62, '8', { sh: '1' });
+      K.ftext('...', 74, 62, '8', t, 120, 170, { sh: '1', f: 12 });
       // the gate in front: two posts, an arch with the park's name gone dark, the chain and the CLOSED sign swinging in the wind
       R(g, 196, 60, 8, 92, '1'); R(g, 296, 60, 8, 92, '1'); R(g, 192, 52, 116, 10, '1'); R(g, 194, 54, 112, 6, '2');
       D.text('MOONLIGHT LAND', 250, 54, '3', { a: 'c', sh: false });
@@ -1691,7 +1691,7 @@ const G = {
       const sw = Math.sin(t / 18) * 0.25; g.save(); g.translate(250, 98); g.rotate(sw);
       for (let x = -46; x <= 46; x += 4) R(g, x, Math.round(Math.abs(x) * 0.12) - 6, 3, 2, '9');
       R(g, -22, 0, 44, 16, '1'); R(g, -21, 1, 42, 14, 'q'); D.text('CLOSED', 0, 5, 'D', { a: 'c', sh: false }); g.restore();
-      if (Math.abs(Math.sin(t / 18)) > 0.95 && (t >> 3) & 1) D.text('CREAK...', 250, 128, '8', { a: 'c', sh: '1' });
+      K.alpha(K.clamp((Math.abs(Math.sin(t / 18)) - 0.8) / 0.15, 0, 1), () => D.text('CREAK...', 250, 128, '8', { a: 'c', sh: '1' }));
       // leaves and a bat
       for (let i = 0; i < 8; i++) { const x = (i * 47 + t * (0.8 + i * 0.1)) % 340 - 10, y = 30 + (i * 31 + Math.sin(t / 14 + i) * 10) % 120; R(g, x, y, 2, 1, i & 1 ? 'f' : 'e'); }
       { const bx = 340 - (t * 1.4) % 420, by = 40 + Math.sin(t / 6) * 6, w = (t >> 2) & 1; R(g, bx, by, 4, 3, '1'); R(g, bx - 5, by - w * 2, 5, 2, '1'); R(g, bx + 4, by - w * 2, 5, 2, '1'); }
@@ -1702,16 +1702,16 @@ const G = {
       g.drawImage(B.mid, -60, 10); K.dith(0, 0, 320, 150, '0', 5, 0);
       this.storyRail(151, 0, SW);
       R(g, 20, 100, 70, 52, '1'); R(g, 22, 102, 66, 48, '2'); for (let i = 0; i < 3; i++) R(g, 28 + i * 20, 112, 12, 16, '0'); R(g, 14, 92, 82, 10, '1'); D.text('GHOST TRAIN', 55, 93, '3', { a: 'c', sh: false });
-      const on = t > 20 && !(t < 34 && (t & 4)), go = Math.max(0, t - 60), x = 110 + go * go * 0.03 + go * 0.4, shake = t > 34 && t < 60 ? ((t >> 1) & 1) * 2 - 1 : 0;
+      const on = t > 20 && !(t < 34 && (t & 4)), go = Math.max(0, t - 60), x = 110 + go * go * 0.03 + go * 0.4, shake = t > 34 && t < 60 ? Math.sin(t * 1.9) * 1.5 : 0;
       if (on && x < 360) this.storyBeam(x + 24, 140, 0, 90, 0.18, 6);
-      if (x < 360) { D.spr('cart0', Math.round(x) - 16 + shake, 124 + (shake ? (t & 2) >> 1 : 0), { s: 2 }); if (on) { K.disc(x + 26, 146, 3, 'l'); } }
-      if (t > 34 && t < 60) D.text('RATTLE RATTLE', 140, 104, '7', { a: 'c', sh: '1' });
+      if (x < 360) { D.spr('cart0', x - 16 + shake, 124 - (shake ? Math.abs(Math.sin(t * 1.3)) * 1.5 : 0), { s: 2 }); if (on) { K.disc(x + 26, 146, 3, 'l'); } }
+      if (t > 34 && t < 66) K.pop('RATTLE RATTLE', 140 + shake, 108, '7', t - 34, 32, { sh: '1', squash: 1 });
       // ghosts pop out of the cart one after another and swoop off into the sky
       for (let i = 0; i < 6; i++) {
         const t0 = 64 + i * 12; if (t < t0) continue; const q = t - t0, gx0 = 110 + (t0 - 60) ** 2 * 0.03 + (t0 - 60) * 0.4 + 10;
         const gx = gx0 + q * (0.5 + (i % 3) * 0.3) * (i & 1 ? -1 : 1), gy = 128 - q * 1.2 + Math.sin(q / 8 + i) * 6;
         if (gy > -20) this.ghostAt(gx, gy, t, i);
-        if (q < 16) D.text(i % 2 ? 'BOO!' : 'WHEE!', gx, gy - 14, 'D', { a: 'c', sh: '1' });
+        if (q < 24) K.pop(i % 2 ? 'BOO!' : 'WHEE!', gx, gy - 12, 'D', q, 24, { sh: '1' });
       }
       if (t > 150) this.midnightGrin(250, 40, Math.min(16, (t - 150) / 3), t);
       return;
@@ -1728,18 +1728,18 @@ const G = {
         const hx = 170 + i * 30, hy = 60 + (i * 23) % 70, ang = Math.atan2(hy - 136, hx - 122), hit = on && Math.abs(ang - a) < 0.3;
         const run = on ? Math.min(1, Math.max(0, (t - 30 - i * 15) / 50)) : 0;
         this.ghostAt(hx + run * 140, hy - run * 30, t, i, { lit: hit });
-        if (hit && run > 0 && run < 0.4) D.text('EEK!', hx + run * 140, hy - 20, 'D', { a: 'c', sh: '1' });
+        if (run > 0 && run < 0.4) K.alpha(Math.min(1, run * 12, (0.4 - run) * 10), () => D.text('EEK!', hx + run * 140, hy - 20 - run * 10, 'D', { a: 'c', sh: '1' }));
       }
       if (t < 130) {
         if (on) this.storyBeam(122, 136, a, 220, 0.28, 7);
         D.spr(blinkAt(t + 30) ? 'lumi_full_blink' : 'lumi_full', 80, 96, { s: 2 });
         R(g, 116, 132, 8, 6, '1'); R(g, 117, 133, 6, 4, '8');
-        if (t > 18 && t < 34) D.text('CLICK!', 120, 114, 'm', { a: 'c', sh: '1' });
-        if (t > 90 && (t >> 4) & 1) D.text("HERE I COME!", 100, 84, 'x', { a: 'c', sh: '1' });
+        if (t > 18 && t < 44) K.pop('CLICK!', 140, 112, 'm', t - 18, 26, { sh: '1' });
+        if (t > 90) K.pop("HERE I COME!", 100, 88 + K.bob(t, 30, 2), 'x', t - 90, 40, { sh: '1' });
         D.spr('cart0', 150, 124, { s: 2 });
       } else {
         this.storyCart(cx + 16, 151, t, { aim: -0.1, beam: 120, roll: true, spr: 'lumi_cheer' });
-        if (ride < 40) D.text('ALL ABOARD!', cx + 20, 96, 'x', { a: 'c', sh: '1' });
+        if (ride < 50) K.pop('ALL ABOARD!', cx + 20, 100, 'x', ride, 50, { sh: '1' });
       }
       return;
     }

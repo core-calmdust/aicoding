@@ -11,7 +11,7 @@ void ov_reset(void) { }
 /* ---- the stage card: game.js drawIntro, layer by layer (front first): the rollers, what is written on the scroll
    (kept to the unrolled part a 16 px column at a time: the rollers hide the edge), the washi's fibres, the paper at
    its width, the dither over the screen ---- */
-static void card_quote(u16 t, s16 by) {
+static void card_quote(u16 t, s16 by) {   /* (t: the card's own clock, T) */
   s16 n, x; u8 ja = S.ja, k;
   if (t <= 52) return;
   n = ja ? (t - 52) / 2 : (s16)((u16)(t - 52) * 4 / 5);
@@ -30,26 +30,58 @@ static void card_quote(u16 t, s16 by) {
   } else { u16 rv = CD_QRV[S.stage * 2 + ja]; x = 160 - CD_QW[S.stage * 2 + ja] / 2; spr_reveal(rv, n, x, by - 30); }
   if (ja ? t > 90 : t > 96) spr_frame(ja ? F_CD_SIG_JA : F_CD_SIG_EN, 0, by - 30, 0);
 }
+/* the kinds of yokai on this stage, for their mugshots (game.js debtors): the ones placed on the map, the extra yokai of
+   later rounds, the kasa-obake in ARCADE, then the daruma Kurobane throws */
+static u8 debtors(u16 *out) {
+  static const u8 ORD[5] = { EN_TANUKI, EN_WISP, EN_CROW, EN_KASA, EN_ONI };
+  static const u16 MUG[5] = { F_CD_MUG_TANUKI0, F_CD_MUG_WISP0, F_CD_MUG_CROW0, F_CD_MUG_KASA0, F_CD_MUG_ONI0 };
+  static const u8 EXTRA_T[5] = { EN_TANUKI, EN_ONI, EN_WISP, EN_CROW, EN_TANUKI };   /* (game.c EXTRA) */
+  u8 seen = 0, i, n = 0;
+  for (i = 0; i < L.nspawn; i++) seen |= 1 << L.spawn[i].type;
+  for (i = 0; i + 1 < S.round && i < 5; i++) seen |= 1 << EXTRA_T[i];
+  if (S.gm == GM_ARCADE) seen |= 1 << EN_KASA;
+  for (i = 0; i < 5; i++) if (seen & (1 << ORD[i])) out[n++] = MUG[i];
+  out[n++] = F_CD_MUG_DARUMA0;
+  return n;
+}
+/* Kurobane the bailiff: swoops in, rides the right roller out and sits on its cap, flies off when it closes (1x, facing left) */
+static void card_tengu(u16 t, s16 hw) {
+  s16 x, y; u8 fly = 1;
+  if (t < 18) { x = CD_TG_IN[t * 2]; y = CD_TG_IN[t * 2 + 1]; }
+  else if (t < 140) { x = 160 + hw - 20; y = CD_Y0 - 26 - 16 + (t > 40 ? (BT_SIN[((u32)t * 4172 >> 8) & 1023] + 8192) >> 14 : 0); fly = t < 40 || t > 132; }
+  else { const s16 *o = CD_TG_OUT + (t - 140) * 2; x = 160 + hw + o[0]; y = o[1]; }
+  spr_frame(fly ? (((t >> 2) & 1) ? F_TG_FLY0 : F_TG_FLY1) : (((t >> 4) & 1) ? F_TG_IDLE1 : F_TG_IDLE0), x, y, SF_H);
+}
 static void draw_card(void) {
-  u16 t = S.t > 150 ? 150 : S.t; s16 hw = CD_HW[t], x0, x1, by_b = 58 + (S.round > 1 ? 28 : 24), by = by_b - 16; u8 ja = S.ja, i;
-  if (hw >= 2) {
+  u16 t = S.t > 150 ? 150 : S.t; s16 hw = CD_HW[t], x0, x1, by_b = CD_Y0 + (S.round > 1 ? 28 : 24), by = by_b - 16, T = (s16)t - 16; u8 ja = S.ja, i;
+  if (hw < 2) { if (t < 20 || t > 140) card_tengu(t, hw); x0 = x1 = 160; }
+  else {
     static const char ST[] = "STAGE ";
     x0 = 160 - hw; x1 = 160 + hw;
+    card_tengu(t, hw);
     spr_frame(ja ? F_CD_ROLLER_JA : F_CD_ROLLER_EN, x0 - 5, 0, 0); spr_frame(ja ? F_CD_ROLLER_JA : F_CD_ROLLER_EN, x1 - 5, 0, 0);
-    if (t > 26) spr_frame_clip(t > 50 && t < 120 && ((t >> 3) & 1) ? F_CD_KING1 : F_CD_KING0, 22, by - 6, x0, x1);
-    if (t > 44) spr_frame_clip(t < 50 ? F_CD_SEAL45 + (t - 45) : F_CD_SEAL_S0 + S.stage, 0, by - 30, x0, x1);
-    if (t > 34) spr_frame_clip(F_CD_RIB0_35 + S.stage * 12 + (t > 46 ? 11 : t - 35), 0, by - 30, x0, x1);
-    if (hw == 148) card_quote(t, by);
+    if (T > 60) {   /* what is owed: the dango to bring back, and the debtors' mugshots dropping in one by one */
+      u16 mug[7]; u8 nm = debtors(mug), nd = L.ndango, cw; char b[6]; s16 ry = by + 48 + (ja ? 40 : 28), w, rx;
+      b[0] = 'X'; game_num(nd, b + 1, 1); cw = 0; while (b[cw]) cw++;
+      w = 8 + 4 + cw * 8 - 1 + 14 + nm * 21 - 3; rx = 160 - (w >> 1);
+      for (i = 0; i < nm; i++) { s16 j = T - (66 + i * 5); if (j <= 0) continue; if (j > 8) j = 8;
+        spr_frame_clip(mug[i], rx + 8 + 4 + cw * 8 - 1 + 14 + i * 21 - 100, ry + CD_MUG_DROP[j] - 1, x0, x1); }
+      if (hw == 148) { spr_text(b, rx + 12, ry + 6, BT_TP_QE, 0, 1, 1); spr_frame(F_DANGO_P, rx, ry + 1, 0); }
+    }
+    if (T > 26) spr_frame_clip(T > 50 && T < 120 && ((T >> 3) & 1) ? F_CD_KING1 : F_CD_KING0, 22, by - 6, x0, x1);
+    if (T > 44) spr_frame_clip(T < 50 ? F_CD_SEAL45 + (T - 45) : F_CD_SEAL_S0 + S.stage, 0, by - 30, x0, x1);
+    if (T > 34) spr_frame_clip(F_CD_RIB0_35 + S.stage * 12 + (T > 46 ? 11 : T - 35), 0, by - 30, x0, x1);
+    if (hw == 148) card_quote(T, by);
     for (i = 0; i < 7; i++) {   /* the letters drop in one after another */
-      s16 j = (s16)t - (16 + i * 3); u16 f; char ch = i < 6 ? ST[i] : (char)('1' + S.stage);
+      s16 j = T - (16 + i * 3); u16 f; char ch = i < 6 ? ST[i] : (char)('1' + S.stage);
       if (ch == ' ' || j <= 0) continue;
       if (j > 14) j = 14;
       f = ch == 'S' ? F_CD_G_S : ch == 'T' ? F_CD_G_T : ch == 'A' ? F_CD_G_A : ch == 'G' ? F_CD_G_G : ch == 'E' ? F_CD_G_E : F_CD_G_1 + (ch - '1');
       spr_frame_clip(f, CD_X0 + i * 24, by + CD_DROP[j], x0, x1);
     }
-    if (S.round > 1 && hw == 148) { char b[12] = "ROUND "; game_num(S.round, b + 6, 1); spr_text(b, 160, 58 + 18 - 16, TP_e_, 1, 1, 0); }
+    if (S.round > 1 && hw == 148) { char b[12] = "ROUND "; game_num(S.round, b + 6, 1); spr_text(b, 160, CD_Y0 + 18 - 16, TP_e_, 1, 1, 0); }
     spr_frame(CD_PAPER[ja][S.stage][hw], 0, 0, 0);
-  } else x0 = x1 = 160;
+  }
   if (CD_DIM[t]) { u8 c, lv = CD_DIM[t]; u16 cut = F_CD_DIMCUT1_EN + (lv - 1) * 3 + ja, whole = F_CD_DIM1 + (lv - 1) * 3;
     for (c = 0; c < 20; c++) spr_frame(c * 16 >= x0 && c * 16 + 16 <= x1 ? cut : whole, c * 16, 0, 0); }
   /* the play's sprites wholly behind the paper are left out (the lines of the card are full of sprites already) */

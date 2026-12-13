@@ -91,6 +91,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 
 ## 5. 面と面のあいだの画面（CLEAR・CONTINUE・GAME OVER・THE END）
 
+- 2026-12-13：アーケード版 #6214 の物語の寸劇（請求書の雪崩・PAID!・餅の王・そろばん・花火）は NEOGEO 版に先に入った。進行は共有の `game.c` の `#if BT_STORY`（NEOGEO だけ定義）で、メガドラ版はこの節の従来の画面のまま。移植するときは build.sh にも `-DBT_STORY=1` を足し、両方で定義したら `#if` を外す（NEOGEO 仕様 §2.1）。
 - こあ 2026-12-12「ゲームオーバーなどシステムメッセージの画面をビジュアルリッチに（アーケードのデザインを踏襲）」：bitbox/games/mochi の drawClear（借用証の巻物＋点数の帳簿＋PAID 判）・drawContinue（線香が燃え尽きる数字＋絵馬の YES/NO）・drawOver（雲が流れ込む赤い GAME OVER 札）・drawTheEnd（月夜の餅つき＋巻物の THE END・THANK YOU FOR PLAYING!・END 判・SCORE、花びら・雲）を移した。画面内の文字は英語（アーケード版と同じ）。チュートリアルのクリアは従来の帯のまま。
 - 絵は `node megadrive/mochi/tools/between.js` が game.js の描画を mdart.js で動かして `data/between.c/.h` にする（プレビューは /tmp/mdt/bt_*.png）。アーケード版の K.dim（パターン塗り）は FCanvas に無いので 4×4 のベイヤー表で代える。タイルの参照は `番号 | (PBASE + パレット) << 13`（ハードのパレット番号そのもの）。
 - しくみ：

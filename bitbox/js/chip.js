@@ -209,7 +209,7 @@ const Chip = {
   },
   // another game takes the cabinet (the hall switches games without reloading): its instruments, songs and effects
   useMusic(m) {
-    this.stop(); this.defineBank(m.insts, m.hw); this.songs = {}; this.sfxs = {}; this.addSongs(m.songs); this.addSfx(m.sfx);
+    this.held = null; this.stop(); this.defineBank(m.insts, m.hw); this.songs = {}; this.sfxs = {}; this.addSongs(m.songs); this.addSfx(m.sfx);
     this.post({ type: 'insts', insts: this.bank.list, samples: SAMPLES, hw: this.hw });
   },
   addSongs(defs) { for (const k in defs) this.songs[k] = compileSong(defs[k], this.bank); },
@@ -245,15 +245,24 @@ const Chip = {
   },
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); },
   post(m) { if (this.node) this.node.port.postMessage(m); },
+  // TRAINING keeps one tune going from the first lesson to the last (こあ 2026-12-12「チュートリアルステージは音楽が
+  // 鳴り続ける（フェイズごとに切り替わらない）ように」): hold(name, keep) starts it (unless it is already on) and, while
+  // keep() is true, every play(), stop(), tempo() and fade() the game asks for is let go by: the lessons, a miss, the stage card and
+  // a boss can call for their own tunes as they always do. When keep() turns false (the tutorial is over: a new
+  // state without .tut) the hold lets go by itself; release() lets go at once (before the tutorial's own clear jingle).
+  hold(name, keep) { this.held = null; if (this.cur !== name) this.play(name); this.held = { name, keep: keep || null }; },
+  release() { this.held = null; },
+  holding() { const h = this.held; if (h && h.keep && !h.keep()) this.held = null; return this.held; },
   play(name, o) {
+    if (this.holding()) return;
     o = o || {}; this.cur = name; const s = this.songs[name]; if (!s) return;
     if (!this.node) { this.pend = { name, s, tempo: o.tempo || 1, at: o.at || 0, when: Date.now() }; return; }
     this.post({ type: 'play', song: s, tempo: o.tempo || 1, at: o.at || 0 });
   },
-  stop() { this.cur = null; this.pend = null; this.post({ type: 'stop' }); },
+  stop() { if (this.holding()) return; this.cur = null; this.pend = null; this.post({ type: 'stop' }); },
   pause(on) { this.post({ type: 'pause', on }); },
-  tempo(v) { this.post({ type: 'tempo', v }); },
-  fade(to, ticks) { this.post({ type: 'fade', to, ticks }); },
+  tempo(v) { if (this.holding()) return; this.post({ type: 'tempo', v }); },
+  fade(to, ticks) { if (this.holding()) return; this.post({ type: 'fade', to, ticks }); },
   sfx(name) { const s = this.sfxs[name]; if (s) this.post({ type: 'sfx', sfx: s, pri: s.pri }); },
   setVol(m, s) { this.musVol = m; this.sfxVol = s; this.post({ type: 'vol', m, s }); },
   compileSong, compileLine, compileDrums, SAMPLES, CH,

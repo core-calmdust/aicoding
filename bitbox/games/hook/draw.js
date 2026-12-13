@@ -5,7 +5,8 @@
 'use strict';
 const { D } = BB;
 const G = window.HookGame, SC = window.HookScenery;
-const { ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY } = G._h;
+
+const { ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY, WOB: WOB_T } = G._h;
 const TINTS = G.TINTS;
 
 Object.assign(G, {
@@ -50,6 +51,7 @@ Object.assign(G, {
     for (const w of vis) if (w.fire > 0.3) { const lv = w.fire > 0.85 ? 3 : w.fire > 0.6 ? 2 : 1, gl = SC.glow(lv); D.g.drawImage(gl, WX(w.c) + 11 - 32, Math.round(this.sy(this.winBase(w) + WY0 + WH / 2)) - 30); }
     for (const w of vis) this.drawWindow(w, f);
     for (const o of S.obs) this.drawObs(o, f);
+    this.drawLoose(f);
     for (const p of S.pipes) this.drawPipe(p, f);
     if (this.drawGimmicks) this.drawGimmicks(f);
     for (const w of vis) if (w.fire > 0.55) { const x = WX(w.c), yb = Math.round(this.sy(this.winBase(w) + WY0 + WH)); SC.flame(x - 3, yb + 2, WW + 6, w.fire > 0.7 ? 22 : 10, f, w.f * 5 + w.c, (w.fire - 0.5) * 2); }
@@ -70,7 +72,7 @@ Object.assign(G, {
     for (const s of S.steam) if (s.t >= 0) SC.puff(s.x, this.sy(s.y), s.r + s.t * 0.12, s.t < 14 ? '7' : '6', s.t / 40);
     for (const fx of S.fx) {
       const x = fx.x, y = this.sy(fx.y);
-      if (fx.k === 'spark') D.px(x, y, fx.t < 10 ? 'l' : fx.t < 20 ? 'n' : 'q');
+      if (fx.k === 'spark') D.px(x, y, fx.dust ? (fx.t < 26 ? '6' : '4') : fx.t < 10 ? 'l' : fx.t < 20 ? 'n' : 'q');
       else if (fx.k === 'boom') { const r = Math.min(16 + fx.big * 10, fx.t * (2 + fx.big)); disc(x, y, r, fx.t < 6 ? '7' : fx.t < 14 ? 'l' : 'o'); if (fx.t > 8) disc(x, y, r * 0.6, fx.t < 18 ? 'n' : 'q'); if (fx.t > 18) SC.puff(x, y - (fx.t - 18), r * 0.8, '2', (fx.t - 18) / 12); }
     }
     for (const p of S.pops) { const y = this.sy(p.y); if (y > PT && y < PB) D.text(p.n, p.x, y, (p.t >> 2) & 1 ? p.c : '7', { a: 'c' }); }
@@ -84,8 +86,6 @@ Object.assign(G, {
       D.text('HELP', x, up ? ay + 6 : ay - 10, 'l', { a: 'c' });
     }
     if (this.drawGondHelp) this.drawGondHelp(f);
-    // what is coming down from above: a red arrow at the top edge first
-    for (const d of S.deb) if (d.warn > 0 && (d.warn >> 2) & 1) { const x = Math.round(d.x); D.rect(x - 1, PT + 2, 3, 7, 'p'); for (let i = 0; i < 5; i++) D.rect(x - i, PT + 9 + i, 1 + i * 2, 1, 'p'); }
     // the wind: streaks across
     const wnd = this.windAt(S.P.y);
     if (wnd) for (let i = 0; i < 10; i++) { const y = PT + 20 + ((i * 47 + (f >> 1)) % 260), x = wnd > 0 ? ((i * 89 + f * 4) % 300) - 30 : SW - ((i * 89 + f * 4) % 300) + 30; D.rect(x, y, 14, 1, '6'); D.rect(x + (wnd > 0 ? 14 : -4), y, 4, 1, '4'); }
@@ -142,14 +142,45 @@ Object.assign(G, {
     if (o.k === 'bal') {
       // a balcony: the slab, the railing above it, its shadow
       D.rect(x0, y0, w, y1 - y0, '8'); D.rect(x0, y0, w, 1, '7'); D.rect(x0, y1 - 1, w, 1, '9'); D.rect(x0, y1, w, 2, '0');
-      D.rect(x0, y0 - 9, w, 1, '9'); for (let x = x0; x < x0 + w; x += 4) D.rect(x, y0 - 9, 1, 9, '9'); D.rect(x0, y0 - 9, 1, 9, '8'); D.rect(x0 + w - 1, y0 - 9, 1, 9, '8');
+      if (!o.loose || o.loose.st === 'set') this.railing(x0, y0, w, 0, 0);
+      else if (o.loose.st === 'gone') { D.rect(x0, y0 - 3, 1, 3, '9'); D.rect(x0 + w - 1, y0 - 2, 1, 2, '9'); }   // broken stubs
     } else if (o.k === 'ac') {
+      if (o.loose && o.loose.st !== 'set') return;
       D.rect(x0, y0, w, y1 - y0, '8'); D.frame(x0, y0, w, y1 - y0, '9'); for (let i = 2; i < w - 2; i += 2) D.rect(x0 + i, y0 + 2, 1, y1 - y0 - 4, '9'); disc(x0 + w - 5, y0 + (y1 - y0) / 2, 2, ((f >> 2) & 1) ? '9' : '2');
     } else if (o.k === 'neon') {
       // a neon sign hung out from the wall: a dark box, its letters lit in turn (flickering when the fire is near)
       const cols = [['p', 't'], ['x', 'y'], ['l', 'm']][o.hue], txt = ['HOTEL', 'SALE', 'OPEN', 'BAR'][o.hue % 4];
       D.rect(x0, y0, w, y1 - y0, '1'); D.frame(x0, y0, w, y1 - y0, '9'); D.rect(x0 - 3, y0 + 3, 3, 2, '9'); D.rect(x0 - 3, y1 - 5, 3, 2, '9');
       for (let i = 0; i < txt.length; i++) { const lit = this.S.power !== 0 && ((f >> 4) + i) % (txt.length + 2) < txt.length; if (lit || (this.S.power !== 0 && f % 37 < 2)) D.text(txt[i], x0 + w / 2, y0 + 4 + i * 10, lit ? cols[0] : cols[1], { a: 'c', sh: false }); }
+    }
+  },
+  railing(x0, y0, w, dx, tilt) {
+    const yy = i => Math.round(y0 - 9 + tilt * (i / w));
+    for (let i = 0; i < w; i++) D.px(x0 + dx + i, yy(i), '9');
+    for (let x = 0; x < w; x += 4) D.rect(x0 + dx + x, yy(x), 1, 9, '9');
+    D.rect(x0 + dx, yy(0), 1, 9, '8'); D.rect(x0 + dx + w - 1, yy(w - 1), 1, 9, '8');
+  },
+  // the loose things on the wall (game.js buildLoose): the flower pots on their sills; what is shaking loose rattles in place
+  drawLoose(f) {
+    for (const L of this.S.loose || []) {
+      if (L.st === 'gone') continue;
+      const y = Math.round(this.sy(L.y)); if (y < PT - 20 || y > PB + 20) continue;
+      const wob = L.st === 'wob', k = wob ? L.t / WOB_T : 0, jx = wob ? (((f / 3) | 0) & 1 ? 1 : -1) * (1 + Math.round(k * 2)) : 0, x = Math.round(L.x) + jx;
+      if (L.k === 'pot') {
+        const c = [['o', 'q', 'n'], ['C', 'i', 'D'], ['7', '8', '7']][L.col], lean = wob ? Math.round(k * 2) : 0;
+        D.rect(x - 4 + lean, y - 3, 8, 6, c[0]); D.rect(x - 5 + lean, y - 4, 10, 2, c[1]); D.rect(x - 3 + lean, y + 3, 6, 1, '0'); D.rect(x - 3 + lean, y - 2, 1, 4, c[2]);
+        D.rect(x - 2 + lean * 2, y - 9, 1, 5, 'h'); D.rect(x + 1 + lean * 2, y - 10, 1, 6, 'h'); D.px(x - 3 + lean * 2, y - 8, 'g'); D.px(x + 2 + lean * 2, y - 9, 'g'); D.px(x + lean * 2, y - 11, 'g');
+        if (L.col === 1) { D.px(x - 2 + lean * 2, y - 10, 'p'); D.px(x + 1 + lean * 2, y - 11, 't'); }
+      } else if (L.k === 'rail') { const o = L.o, x0 = Math.round(o.x0), w = Math.round(o.x1 - o.x0); this.railing(x0, Math.round(this.sy(o.y1)), w, jx, k * 6); }
+      else if (L.k === 'ac' && !L.o) {
+        // a window unit on two brackets; shaking loose, one bracket gives first
+        const sag = Math.round(k * 3); D.rect(x - 9, y - 5 + sag, 18, 10, '8'); D.rect(x - 9, y - 5 + sag, 18, 1, '7'); D.rect(x - 9, y + 4 + sag, 18, 1, '9');
+        for (let i = -7; i < 2; i += 2) D.rect(x + i, y - 3 + sag, 1, 6, '9'); ell(x + 5, y + sag, 2, 2, '9');
+        line(x - 7, y + 5 + sag, x - 3, y + 8, '9'); if (k < 0.6) line(x + 7, y + 5 + sag, x + 3, y + 8, '9');
+      } else if (L.k === 'ac') { const o = L.o, x0 = Math.round(o.x0) + jx, w = Math.round(o.x1 - o.x0), y0 = Math.round(this.sy(o.y1)) + Math.round(k * 2), h = Math.round(o.y1 - o.y0); D.rect(x0, y0, w, h, '8'); D.frame(x0, y0, w, h, '9'); for (let i = 2; i < w - 2; i += 2) D.rect(x0 + i, y0 + 2, 1, h - 4, '9'); D.rect(x0 + 2, y0 + h, 2, 2 - Math.round(k * 2), '9'); }
+      else if (L.k === 'glass') { const wx = WX(L.w.c), wy = Math.round(this.sy(this.winBase(L.w) + WY0 + WH)); line(wx + 11, wy + 9, wx + 2 + jx, wy + 2, '7'); line(wx + 11, wy + 9, wx + 20, wy + 4 + jx, '7'); line(wx + 11, wy + 9, wx + 5, wy + 18, 'x'); line(wx + 11, wy + 9, wx + 19, wy + 16, 'x'); }
+      // the shake: little marks either side
+      if (wob && (f >> 2) & 1) { const hw = L.k === 'rail' ? (L.o.x1 - L.o.x0) / 2 + 3 : 8; D.rect(Math.round(L.x - hw - 3), y - 6, 2, 1, '7'); D.rect(Math.round(L.x - hw - 4), y - 3, 2, 1, '7'); D.rect(Math.round(L.x + hw + 1), y - 6, 2, 1, '7'); D.rect(Math.round(L.x + hw + 2), y - 3, 2, 1, '7'); }
     }
   },
   drawPipe(p, f) {
@@ -460,14 +491,14 @@ Object.assign(G, {
       SC.sky({ skin: 'brick' }, 0, f, 0, H);
       disc(60, 40, 16, 'D'); disc(55, 37, 14, 'E'); disc(66, 46, 3, 'E');
       // the Spire: a tall tower on the right, its windows going dark one by one
-      D.rect(150, 70, 70, H - 70, '1'); D.rect(170, 40, 30, 30, '1'); D.rect(183, 14, 4, 26, '1'); if ((f >> 4) & 1) D.rect(182, 12, 6, 3, 'p');
+      D.rect(150, 70, 70, H - 70, '1'); D.rect(170, 40, 30, 30, '1'); D.rect(183, 14, 4, 26, '1'); D.rect(182, 12, 6, 3, 'q'); C.alpha(C.pulse(f, 32, 0), () => D.rect(182, 12, 6, 3, 'p'));
       let n = 0; for (let y = 80; y < H - 40; y += 16) for (let x = 156; x < 214; x += 12) { n++; const on = hsh(x, y) < 0.45 && t < 60 + (n * 7) % 180; D.rect(x, y, 7, 9, on ? ((x + y) % 3 ? 'm' : 'l') : '2'); }
       // the low roofs and the street at the bottom
       for (let i = 0; i < 6; i++) { const x = i * 26 - 6, h = 60 + (i * 23) % 40; D.rect(x, H - h, 24, h, '2'); D.rect(x, H - h, 24, 2, '3'); }
       D.rect(0, H - 20, SW, 20, '1'); D.rect(0, H - 20, SW, 1, '3');
       // a lamp post's pool of light, and Matchstick creeping along under it
       D.rect(110, H - 70, 2, 50, '9'); D.rect(104, H - 72, 14, 3, '9'); g.save(); g.globalAlpha = 0.18; g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(111, H - 69); g.lineTo(84, H - 20); g.lineTo(138, H - 20); g.closePath(); g.fill(); g.restore();
-      if (t > 150) { const k = C.k(t, 150, 260), mx = Math.round(-10 + k * 120), stop = k >= 1; this.matchstick(mx, H - 20 + (stop ? 0 : ((t >> 3) & 1)), f, mx > 90 && mx < 132); if (!stop && (t >> 4) & 1) D.text('TIP TOE', mx, H - 76, '8', { a: 'c', sh: '0' }); if (stop && t < 400) { D.rect(mx - 1, H - 58, 3, 2, 'q'); D.text('HEH HEH...', mx + 4, H - 82, 'q', { a: 'c', sh: '0' }); } }
+      if (t > 150) { const k = C.k(t, 150, 260), mx = Math.round(-10 + k * 120), stop = k >= 1; this.matchstick(mx, H - 20 - (stop ? 0 : Math.abs(Math.sin(t / 16 * Math.PI)) * 2), f, mx > 90 && mx < 132); if (!stop) C.alpha(C.k(t, 150, 162) * C.pulse(t, 32, 0.35), () => D.text('TIP TOE', mx, H - 76 + C.bob(t, 32, 1), '8', { a: 'c', sh: '0' })); if (stop && t < 400) { D.rect(mx - 1, H - 58, 3, 2, 'q'); C.pop('HEH HEH...', mx + 4, H - 78 + C.bob(t, 30, 1), 'q', t - 260, Math.max(1, 400 - 260), { sh: '0' }); } }
       g.restore();
     } else if (sc === 'match') {
       D.rect(0, 0, SW, 216, '0');
@@ -477,16 +508,16 @@ Object.assign(G, {
       D.rect(40, 160, 90, 26, 'q'); D.rect(40, 160, 90, 3, 'p'); D.rect(44, 168, 82, 4, 'F'); D.text('FIRE', 85, 176, 'l', { a: 'c', sh: false });
       D.rect(mx, my - 4, 34, 4, 'F'); D.rect(mx, my - 4, 34, 1, 'E'); disc(mx + 34, my - 2, 4, 'q');
       D.rect(mx - 22, my - 10, 24, 14, '2'); D.rect(mx - 24, my - 12, 10, 18, '2'); D.rect(mx - 4, my - 6, 6, 4, '3');
-      if (t >= 36 && t < 52) { C.spark(mx + 34, my - 2, 6, 'l', 'n'); D.text('SKRITCH!', mx + 30, my - 40, 'l', { a: 'c', s: 2, sh: '0' }); }
+      if (t >= 36 && t < 52) { C.spark(mx + 34, my - 2, 6, 'l', 'n'); } if (t >= 36 && t < 64) C.pop('SKRITCH!', mx + 30, my - 36, 'l', t - 36, 28, { s: 2, rise: 6 });
       if (lit) {
         SC.flame(mx + 22, my - 2, 26, 30 + k * 50, f, 5, 1);
         if (t > 90) { const fy = my - 30 - k * 14; D.rect(mx + 28, fy, 4, 4, '0'); D.rect(mx + 38, fy, 4, 4, '0'); D.px(mx + 29, fy + 1, 'l'); D.px(mx + 39, fy + 1, 'l'); D.rect(mx + 29, fy + 9, 12, 2, '0'); D.px(mx + 28, fy + 8, '0'); D.px(mx + 41, fy + 8, '0'); }
       }
       // the firebugs pour out of the flame and buzz off upwards
       for (let i = 0; i < 10; i++) { const t0 = 120 + i * 9; if (t < t0) continue; const a = t - t0, x = mx + 34 + Math.sin(a / 7 + i) * (10 + a * 0.4) + (i - 5) * a * 0.15, y = my - 40 - a * 1.1; if (y > -20) D.spr('bug', x - 6, y, { flip: Math.cos(a / 7 + i) > 0 }); }
-      if (t > 130 && t < 260 && (t >> 3) & 1) D.text('BZZZZ', 190, 60, 'n', { a: 'c', sh: '0' });
+      if (t > 130 && t < 260) C.alpha(C.fa(t, 130, 260, 12) * C.pulse(t, 16, 0.5), () => D.text('BZZZZ', 190 + Math.sin(t * 0.9) * 2, 60 + Math.cos(t * 0.7), 'n', { a: 'c', sh: '0' }));
       // Matchstick, lit from below, laughing
-      if (t > 150) { const k2 = C.out(C.k(t, 150, 180)); g.save(); g.globalAlpha = k2; this.matchstick(196, 150, f, true); g.restore(); if (t > 180 && ((t - 180) % 60) < 40) D.text('HA HA HA!', 196, 86, 'q', { a: 'c', sh: '0' }); }
+      if (t > 150) { const k2 = C.out(C.k(t, 150, 180)); g.save(); g.globalAlpha = k2; this.matchstick(196, 150, f, true); g.restore(); if (t > 180) C.pop('HA HA HA!', 196, 90 + C.bob(t, 10, 1), 'q', (t - 180) % 60, 50, { sh: '0' }); }
     } else {
       // station: the bell and the beacon, the doors rolling up, Ruby down the pole, the bucket, GO! GO!, the truck out
       D.rect(0, 0, SW, 216, '1'); D.rect(10, 20, 220, 196, 'e'); for (let y = 24; y < 216; y += 6) D.rect(10, y, 220, 1, 'f');
@@ -505,17 +536,17 @@ Object.assign(G, {
         disc(x + 30, ty, 9, '0'); disc(x + 120, ty, 9, '0'); disc(x + 30, ty, 4, '9'); disc(x + 120, ty, 4, '9');
         if (t > 60) { g.save(); g.globalAlpha = 0.3; g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(x + 140, ty - 20); g.lineTo(x + 240, ty - 40); g.lineTo(x + 240, ty + 6); g.closePath(); g.fill(); g.restore(); }
         this.beacon(x + 120, ty - 52, t, 0);
-        if (t >= 110) D.spr('ruby', x + 2, ty - 46 + ((t >> 3) & 1 && out ? 1 : 0));
-        if (out && (t >> 4) & 1) D.text('WEE-OO', x + 120, ty - 72, 'p', { a: 'c', sh: '0' });
+        if (t >= 110) D.spr('ruby', x + 2, ty - 46 + (out ? C.bob(t, 16, 1) : 0));
+        if (out) C.alpha(C.pulse(t, 32, 0.3), () => D.text('WEE-OO', x + 120, ty - 72 + C.bob(t, 32, 1), 'p', { a: 'c', sh: '0' }));
       }
-      if (t < 90) { if (t > 50) D.spr('slide', 38, 60 + rk * 116); if (t > 56 && t < 80) D.text('WHEEE', 70, 90 + rk * 60, '7', { a: 'c', sh: '0' }); } else if (t < 110) D.spr('ruby', Math.round(38 + (t - 90) * 0.9), 176);
-      if (t > 92 && t < 140) { D.rect(56, 166, 10, 10, '8'); D.rect(57, 167, 8, 2, '6'); if (t < 110) D.text('BUCKET!', 60, 150, 'l', { a: 'c', sh: '0' }); }
+      if (t < 90) { if (t > 50) D.spr('slide', 38, 60 + rk * 116); if (t > 56 && t < 84) C.pop('WHEEE', 70, 94 + rk * 60, '7', t - 56, 28, {}); } else if (t < 110) D.spr('ruby', 38 + (t - 90) * 0.9, 176 - Math.abs(Math.sin((t - 90) / 10 * Math.PI)) * 2);
+      if (t > 92 && t < 140) { D.rect(56, 166, 10, 10, '8'); D.rect(57, 167, 8, 2, '6'); if (t < 118) C.pop('BUCKET!', 60, 154, 'l', t - 92, 26, { rise: 4 }); }
       // the chief points: GO! GO!
-      if (t > 140) { D.spr('chief', 54, 176); if (t < 300 && (t >> 3) & 1) D.text('GO! GO!', 62, 160, 'l', { a: 'c', sh: '0' }); }
+      if (t > 140) { D.spr('chief', 54, 176); if (t < 300) C.pop('GO! GO!', 62, 164, 'l', (t - 140) % 40, Math.min(36, 300 - t + (t - 140) % 40), { squash: 1 }); }
       // the door rolling up over the bay (it is up by 60)
       const up = Math.min(156, t * 2.6); for (let y = 60; y < 216 - up; y += 6) { D.rect(30, y, 180, 5, '8'); D.rect(30, y + 5, 180, 1, '9'); }
       this.bell(120, 12, 8, t, ring);
-      if (ring && (t >> 3) & 1) { D.text('CLANG', 70, 10, 'l', { a: 'c', sh: '0' }); D.text('CLANG', 170, 10, 'l', { a: 'c', sh: '0' }); }
+      if (ring) { C.pop('CLANG', 70, 14, 'l', t % 16, 16, { sh: '0' }); C.pop('CLANG', 170, 14, 'l', (t + 8) % 16, 16, { sh: '0' }); }
     }
     g.restore();
   },

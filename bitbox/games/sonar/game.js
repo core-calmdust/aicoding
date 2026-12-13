@@ -608,7 +608,7 @@ const G = {
   /* ================= TRAINING ================= */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 99, nextLife: 1e12, seed: 7, sid: Date.now(), gm: 'easy', cont: 0, conts: 0, power: 1, frame: 0, tut: { i: 0, cnt: 0, ok: 0, okT: 0 } };
-    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.stop(); Chip.play('train');
+    this.loadStage(true); this.S.mode = 'ready'; this.S.t = 0; this.lesson(0); Chip.hold('train', () => this.S.tut);
     if (this.onTut) this.onTut();
   },
   lesson(i) {
@@ -1469,18 +1469,18 @@ const G = {
       // the base on the floor
       const fy = H - 30; ell(160, fy + 14, 160, 24, '2'); D.rect(110, fy - 14, 100, 30, '9'); D.rect(110, fy - 14, 100, 3, '8'); ell(160, fy - 14, 30, 18, '8'); ell(160, fy - 14, 26, 14, '9');
       for (let i = 0; i < 6; i++) { const off = t > 120 + i * 10; D.rect(118 + i * 15, fy - 4, 8, 6, off ? '2' : (t + i * 7) % 20 < 3 ? 'm' : 'l'); }
-      D.rect(196, fy - 40, 3, 26, '8'); D.px(197, fy - 42, t > 190 ? '2' : (t >> 3) & 1 ? 'p' : 'q');
+      D.rect(196, fy - 40, 3, 26, '8'); D.px(197, fy - 42, 'q'); if (t <= 190) K.alpha(K.pulse(t, 16, 0), () => D.px(197, fy - 42, 'p'));
       D.text('ABYSSAL-1', 160, fy + 18, '9', { a: 'c', sh: false });
       g.restore();
       // the depth meter
       const dep = Math.round(cam / (H - 160) * 6500); D.rect(SW - 76, 6, 70, 12, '0'); D.frame(SW - 76, 6, 70, 12, '2'); D.text(dep + ' M', SW - 10, 8, 'y', { a: 'r', sh: false });
-      if (t > 130 && t < 200 && (t >> 4) & 1) D.text('...BLIP... BLIP...', 160, 40, '8', { a: 'c' });
+      if (t > 130 && t < 200) K.alpha(K.fa(t, 130, 200, 12) * K.pulse(t - 130, 32, 0.25), () => D.text('...BLIP... BLIP...', 160, 40, '8', { a: 'c' }));
       return;
     }
     if (sc === 'ping') {
       // the sonar scope: the sweep goes round, the Iron Tide's blips multiply, and then one echo bigger than all of them
       D.rect(0, 0, SW, 160, '0');
-      const cx = 160, cy = 80, R = 70, a = t * 0.06, sh = t > 130 && t < 160 ? ((t & 2) ? 2 : -2) : 0;
+      const cx = 160, cy = 80, R = 70, a = t * 0.06, sh = t > 128 && t < 170 ? Math.sin(t * 1.6) * 3 * (1 - K.k(t, 128, 170)) : 0;
       g.save(); g.translate(sh, 0);
       disc(cx, cy, R + 4, '9'); disc(cx, cy, R + 2, '1'); disc(cx, cy, R, 'k');
       for (const r of [R / 3, R * 2 / 3, R]) ring(cx, cy, r, 'j', 1);
@@ -1490,9 +1490,9 @@ const G = {
       for (let i = 0; i < nb; i++) { const ba = i * 2.4 + 0.3, br = 20 + (i * 17) % 44, bx = cx + Math.cos(ba) * br, by = cy + Math.sin(ba) * br, age = ((a - ba) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); if (age < 2.5) D.rect(bx - 1, by - 1, 3, 3, age < 0.6 ? 'p' : 'q'); }
       if (t > 120) { const k = K.out(K.k(t, 120, 150)); g.globalAlpha = 0.7; ell(cx + 30, cy + 26, 34 * k, 20 * k, 'p'); g.globalAlpha = 1; ell(cx + 30, cy + 26, 24 * k, 12 * k, 't'); }
       g.restore();
-      if ((t % 60) < 10) D.text('PING', 50, 30, 'h', { a: 'c' });
+      K.pop('PING', 50, 34, 'h', t % 60, 34, { rise: 6, sh: false });
       if (t > 30 && t < 120) D.text('CONTACTS: ' + nb, 50, 130, 'q', { a: 'c' });
-      if (t > 124) { D.text('!!!', 270, 40, 'p', { a: 'c', s: 2 }); if ((t >> 3) & 1) D.text('BWOOOM...', 270, 130, 't', { a: 'c' }); }
+      if (t > 124) { K.pop('!!!', 270, 46, 'p', t - 124, 0, { s: 2, sh: false, squash: 1 }); K.alpha(K.k(t, 130, 142) * K.pulse(t, 20, 0.4), () => D.text('BWOOOM...', 270 + Math.sin(t / 5) * 1.5, 130, 't', { a: 'c' })); }
       return;
     }
     if (sc === 'dive') {
@@ -1506,12 +1506,12 @@ const G = {
       D.rect(0, 0, 70, 160, '9'); D.rect(250, 0, 70, 160, '9'); for (let y = 6; y < 160; y += 20) { D.rect(0, y, 70, 2, '8'); D.rect(250, y, 70, 2, '8'); D.rect(60, y + 6, 6, 6, 'm'); D.rect(254, y + 6, 6, 6, 'm'); }
       const open = K.out(K.k(t, 40, 60)) * 90; D.rect(70, 140, 90 - open, 12, '8'); D.rect(160 + open, 140, 90 - open, 12, '8'); for (let x = 70; x < 160 - open; x += 10) D.rect(x, 140, 5, 12, 'm'); for (let x = 160 + open; x < 250; x += 10) D.rect(x + 5, 140, 5, 12, 'm');
       const cl = K.out(K.k(t, 24, 36)) * 18; D.rect(90 - cl, 46, 28, 8, '8'); D.rect(202 + cl, 46, 28, 8, '8');
-      if (t > 46 && t < 70) for (let i = 0; i < 5; i++) D.rect(80 + i * 40, 152, 6, 2, (t >> 1) & 1 ? 'p' : 'q');
+      if (t > 46 && t < 70) for (let i = 0; i < 5; i++) { D.rect(80 + i * 40, 152, 6, 2, 'q'); K.alpha(K.pulse(t, 10, 0), () => D.rect(80 + i * 40, 152, 6, 2, 'p')); }
       g.restore();
       this.deepSub(160 + (rush ? Math.sin(t / 23) * 6 : 0), sy, rush ? 0.2 : 0, t, { lamp: true });
       for (let i = 0; i < 8; i++) { const q = (t * 1.5 + i * 13) % 50; if (drop > 0) D.spr(q < 25 ? 'bub' : 'bubS', 150 + Math.sin(i * 2 + q / 6) * 14, sy - 30 - q); }
-      if (t >= 24 && t < 40) D.text('CLANK!', 160, 30, '7', { a: 'c' });
-      if (t >= 40 && t < 62) D.text('HATCH OPEN', 160, 30, 'm', { a: 'c' });
+      if (t >= 24 && t < 44) K.pop('CLANK!', 160, 34, '7', t - 24, 20, { s: 2 });
+      if (t >= 44 && t < 70) K.ftext('HATCH OPEN', 160, 30, 'm', t, 44, 70, { a: 'c' });
       if (t > 70) this.comm(8, 6, 220, t > 110 ? 'DIVE! DIVE!' : 'PEARL, LAUNCHING.', t - 70, { talk: true, c: t > 110 ? 'm' : 'B' });
       return;
     }

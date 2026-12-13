@@ -608,7 +608,7 @@ const G = {
   },
   stepClear() {
     const S = this.S, T0 = S.tally;
-    if (S.tut) { if (S.t === 30) Chip.play('clear'); if (S.t > 240) this.endTutorial(true); this.stepFx(); return; }
+    if (S.tut) { if (Chip.holding()) { Chip.release(); Chip.stop(); } if (S.t === 30) Chip.play('clear'); if (S.t > 240) this.endTutorial(true); this.stepFx(); return; }
     if (S.t === 20) Chip.play('clear');
     if (S.t === 120) this.addScore(T0.time);
     if (S.t === 170 && T0.perfect) { this.addScore(T0.perfect); Chip.sfx('oneup'); }
@@ -622,7 +622,7 @@ const G = {
   /* ---------------- the tutorial ---------------- */
   startTutorial() {
     this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, tut: { i: 0, ok: 0 } };
-    this.loadStage(true); Chip.stop(); Chip.play('st1');
+    this.loadStage(true); Chip.hold('st1', () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
   tutLines() {
@@ -648,7 +648,7 @@ const G = {
     if (!Tt.ok && ((goal === 'rescue' && Tt.saved) || (goal === 'chain' && Tt.chain) || (goal === 'crate' && Tt.crate) || (goal === 'exit' && Tt.exit))) {
       Tt.ok = 1; Tt.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, y: S.P.y - 30, t: 70, n: 'OK!', c: 'C' }); if (this.onTut) this.onTut();
     }
-    if (Tt.ok && ++Tt.okT > 80) { Tt.i++; Tt.ok = 0; Tt.saved = Tt.chain = Tt.crate = Tt.exit = 0; if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'clear'; S.t = 0; return; } this.loadStage(true); Chip.play('st1'); }
+    if (Tt.ok && ++Tt.okT > 80) { Tt.i++; Tt.ok = 0; Tt.saved = Tt.chain = Tt.crate = Tt.exit = 0; if (Tt.i >= TUT.length) { Tt.i = TUT.length - 1; S.mode = 'clear'; S.t = 0; return; } this.loadStage(true); }
   },
   endTutorial(done) {
     if (done) { const r = BB.load(); r.tut = r.tut || {}; r.tut[RECKEY] = 1; BB.save(r); }
@@ -1195,21 +1195,21 @@ const G = {
       if (!blast) for (let i = 0; i < 4; i++) { D.rect(fx + 4 + i * 16, y + h - 26, 6, 6, 'q'); if ((t + i * 4) & 8) D.px(fx + 6 + i * 16, y + h - 27, 'l'); }
       else {
         const a = t - 130;
-        for (let i = 0; i < 4; i++) if (a < 24 + i * 6 && a > i * 6) { C.disc(fx + 7 + i * 16, y + h - 24, 6 + (a - i * 6) * 0.5, (a & 2) ? 'l' : 'n'); }
+        for (let i = 0; i < 4; i++) if (a < 24 + i * 6 && a > i * 6) { C.disc(fx + 7 + i * 16, y + h - 24, 6 + (a - i * 6) * 0.5, 'n'); C.alpha(0.5 + 0.5 * Math.sin(a * 0.8), () => C.disc(fx + 7 + i * 16, y + h - 24, 3 + (a - i * 6) * 0.35, 'l')); }
         const settle = 1 - C.k(a, 90, 160); if (settle > 0) for (let i = 0; i < 12; i++) { const r = (6 + Math.min(20, a * 0.3) + (i % 3) * 3) * settle, dx = fx - 14 + i * 8, dy = y + h - 22 - (i % 4) * 6 - Math.min(30, a * 0.25); C.disc(dx, dy, r * Math.min(1, a / 30), i & 1 ? '9' : '8'); }
-        if (a < 50 && (t >> 2) & 1) D.text('BOOM BOOM BOOM!', cx, y + 26, 'n', { a: 'c', sh: '1' });
+        if (a < 56) C.pop('BOOM BOOM BOOM!', cx + Math.sin(t * 1.5) * 2 * (1 - a / 56), y + 30, 'n', a, 56, { squash: 1 });
       }
       // the tenants running out
       if (t > 110) for (let i = 0; i < 3; i++) { const tx2 = cx - 8 + (i & 1 ? 1 : -1) * (t - 110 - i * 6) * (1.2 + i * 0.2); if (t - 110 > i * 6) D.spr('tenant_run', tx2, y + h - 38, { flip: !(i & 1) }); }
-      if (t > 112 && t < 160 && (t >> 3) & 1) D.text('EEK!', cx - 40, y + h - 50, '7', { a: 'c', sh: '1' });
+      if (t > 112 && t < 160) C.pop('EEK!', cx - 40, y + h - 46 + C.bob(t, 10, 1), '7', t - 112, 48, {});
       // what is left: the poster on its own in the dust, MEGA-MALL
       if (t > 230) { const k = C.back(C.k(t, 230, 246)); D.rect(cx - 40, y + 60 + (1 - k) * 40, 80, 30, 'D'); D.frame(cx - 40, y + 60 + (1 - k) * 40, 80, 30, 'q'); D.text('MEGA-MALL', cx, y + 66 + (1 - k) * 40, 'q', { a: 'c', sh: false }); D.text('BY KRUSH', cx, y + 77 + (1 - k) * 40, '1', { a: 'c', sh: false }); }
       return;
     }
     if (sc === 'krush') {
       window.WreckScenery.story('krush', x, y, w, h, t);
-      if (t > 50 && ((t - 50) % 120) < 80) { const bx = x + 96, by = y + 36; D.rect(bx - 1, by - 1, 94, 16, '1'); D.rect(bx, by, 92, 14, 'D'); for (let i = 0; i < 5; i++) D.rect(bx + 6 - i, by + 14 + i, 3, 1, '1'); D.text('WHO CARES?', bx + 46, by + 3, '1', { a: 'c', sh: false }); }
-      if (t > 180 && t < 210) D.text('CLICK', x + 140, y + 104, 'l', { a: 'c', sh: '1' });
+      if (t > 50 && ((t - 50) % 120) < 80) C.alpha(Math.min(1, ((t - 50) % 120) / 8, (80 - (t - 50) % 120) / 8), () => { const bx = x + 96, by = y + 36 + (1 - C.out(C.k((t - 50) % 120, 0, 10))) * 6; D.rect(bx - 1, by - 1, 94, 16, '1'); D.rect(bx, by, 92, 14, 'D'); for (let i = 0; i < 5; i++) D.rect(bx + 6 - i, by + 14 + i, 3, 1, '1'); D.text('WHO CARES?', bx + 46, by + 3, '1', { a: 'c', sh: false }); });
+      if (t > 180 && t < 212) C.pop('CLICK', x + 140, y + 108, 'l', t - 180, 32, { rise: 5 });
       return;
     }
     // hanna
@@ -1221,7 +1221,7 @@ const G = {
     D.rect(x, roof, w, 400, '9'); D.rect(x, roof, w, 2, '8'); D.rect(x, roof - 8, 6, 8, '8'); D.rect(x + w - 6, roof - 8, 6, 8, '8');
     for (let k = 1; k < 6; k++) { const fy = roof + k * 60; D.rect(x, fy, w, 8, '2'); D.rect(x, fy, w, 1, '3'); for (let i = 0; i < 4; i++) D.rect(x + 20 + i * 46, fy - 30, 14, 20, '1'); }
     D.rect(x + 30, roof - 4, 24, 4, '2'); D.rect(x + 30, roof - 14 + (t > 40 && t < 60 ? -6 : t >= 60 ? -10 : 0), 24, 3, '8');
-    D.rect(x + w - 30, roof - 14, 12, 8, 'q'); D.rect(x + w - 26, roof - 18, 4, 4, '1'); if ((t >> 4) & 1) D.px(x + w - 25, roof - 19, 'l'); if (t < 200 && (t >> 4) & 1) D.text('TICK', x + w - 24, roof - 30, 'q', { a: 'c', sh: '1' });
+    D.rect(x + w - 30, roof - 14, 12, 8, 'q'); D.rect(x + w - 26, roof - 18, 4, 4, '1'); C.alpha(C.pulse(t, 32, 0), () => D.px(x + w - 25, roof - 19, 'l')); if (t < 200) C.pop('TICK', x + w - 24, roof - 26, 'q', t % 32, 24, { rise: 4 });
     // Hanna: up out of the hatch (40–70), Big Betty in a twirl (90–130), the leap and the pound (160–200), then through
     const hx = x + 70, lift = C.out(C.k(t, 40, 70));
     if (t > 40 && fall === 0) {
@@ -1231,13 +1231,13 @@ const G = {
       if (t >= 90 && t < 180) { const a = t < 130 ? (t - 90) * 0.4 : 0; D.g.save(); D.g.translate(hx + 28, roof - 22 - leap); D.g.rotate(a); D.spr('ham_up', -7, -20, { s: 2 }); D.g.restore(); }
       if (t >= 180) D.spr('ham_down', hx + 10, Math.round(roof - 10 - leap), { s: 2 });
       D.g.restore();
-      if (t > 96 && t < 140) D.text('BIG BETTY!', hx + 16, roof - 70, 'l', { a: 'c', sh: '1' });
+      if (t > 96 && t < 144) C.pop('BIG BETTY!', hx + 16, roof - 66, 'l', t - 96, 48, { squash: 1 });
     }
-    if (t >= 196 && t < 230) { C.spark(hx + 16, roof, 8, 'l', 'n'); D.text('KRAK!', hx + 16, roof - 50, 'n', { a: 'c', s: 2, sh: '1' }); }
+    if (t >= 196 && t < 230) { C.spark(hx + 16, roof, 8, 'l', 'n'); } if (t >= 196 && t < 232) C.pop('KRAK!', hx + 16, roof - 46, 'n', t - 196, 36, { s: 2, rise: 8 });
     if (t >= 196) { D.rect(hx - 4, roof, 40, 400, 'I'); for (let i = 0; i < 6; i++) D.rect(hx - 4 + i * 7, roof + (i % 2) * 3, 4, 3, '8'); for (let k = 1; k < 6; k++) D.rect(hx - 4, roof + k * 60, 40, 8, 'I'); }
     if (fall > 0) { const py = roof - 10 + fall * fall * 0.04 + 20; D.spr('h_fall', hx, py, { s: 2 }); D.spr('ham_down', hx + 8, py + 34, { s: 2 }); for (let i = 0; i < 6; i++) D.spr('chunk', hx - 8 + (i * 13) % 50, py - 20 - i * 12 - ((t * 2) % 12)); }
     g.restore();
-    if (fall > 20 && (t >> 3) & 1) D.text('WHOAAA!', cx, y + 20, '7', { a: 'c', sh: '1' });
+    if (fall > 20) C.alpha(C.k(fall, 20, 30), () => D.text('WHOAAA!', cx + Math.sin(t / 4) * 2, y + 20 + C.bob(t, 12, 1), '7', { a: 'c', sh: '1' }));
   },
   storyPic(sc, x, y, w, h, t) {
     const cx = x + w / 2;

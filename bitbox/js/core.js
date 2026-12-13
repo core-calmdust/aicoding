@@ -51,6 +51,15 @@ function sprCanvas(name, flip, tint) {
 }
 
 /* ---------------- drawing (into whichever 2D context is current) ---------------- */
+const GLYPHS = new Map();   // glyph pattern → colour → scale → canvas (no keys built per call: no garbage a frame)
+function glyph(ch, f, col, s) {
+  let a = GLYPHS.get(f); if (!a) GLYPHS.set(f, a = new Map());
+  let b = a.get(col); if (!b) a.set(col, b = []);
+  let c = b[s]; if (c) return c;
+  c = b[s] = document.createElement('canvas'); c.width = c.height = 7 * s; const gg = c.getContext('2d'); gg.fillStyle = col;
+  for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (f[r * 7 + q] === '#') gg.fillRect(q * s, r * s, s, s);
+  return c;
+}
 let g = null;
 const D = {
   get g() { return g; },
@@ -75,11 +84,16 @@ const D = {
     D._t(str, x0, Math.round(y), c || '7', s);
     return w;
   },
+  // each glyph is stamped from a little canvas made once per character, colour and scale (the same dots as filling them
+  // one by one, which cost a fillRect a dot: some 2,500 a frame for a HUD — IRON ZEPPELIN frame rate, 2026-12-13)
   _t(str, x, y, c, s) {
-    g.fillStyle = PAL[c] || c;
+    const col = PAL[c] || c;
+    g.fillStyle = col;
+    const m = g.getTransform();   // stamped only where the dots land on whole pixels unscaled, as they would be filled
+    if (typeof col !== 'string' || s !== (s | 0) || x !== (x | 0) || y !== (y | 0) || m.a !== 1 || m.d !== 1 || m.b || m.c || m.e !== (m.e | 0) || m.f !== (m.f | 0)) { for (const ch of str) { const f = FONT[ch]; if (f) for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (f[r * 7 + q] === '#') g.fillRect(x + q * s, y + r * s, s, s); x += 8 * s; } return; }
     for (const ch of str) {
       const f = FONT[ch];
-      if (f) for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (f[r * 7 + q] === '#') g.fillRect(x + q * s, y + r * s, s, s);
+      if (f) g.drawImage(glyph(ch, f, col, s), x, y);
       x += 8 * s;
     }
   },
