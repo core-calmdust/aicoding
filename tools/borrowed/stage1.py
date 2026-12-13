@@ -103,24 +103,33 @@ def scatter(near):
     pave = cans + ['spill', 'paper', 'news', 'cup', 'brickhalf', 'brick1', 'chip', 'bottle', 'bottle2']
     gutter = cans[:3] + ['paper', 'news', 'bottle', 'sack', 'cup', 'spill', 'leaves']
     road = ['brickhalf', 'brick1', 'news', 'paper', 'can_side_red', 'can_crush_grn', 'spill']
-    # heaps against the walls of the back alley and the boarded blocks, and rubbish by the shop piers
+    # big broken slabs against the walls of the back alley, the boarded blocks and in front of the lots' fences
+    # (half a man high, style only from こあ2's reference), clear of the doors; rubbish by the shop piers
+    def slab(x0, wmin, wmax):
+        w = int(rng.integers(wmin, wmax)); h = int(rng.integers(18, 28))
+        im = sink(props.rubble(int(x0) * 7 + 1, w, h), .05)
+        near.alpha_composite(im, (int(x0), G + 4 - im.height))
+        return w
     for (x, kind, w, fl, seed) in BLOCKS:
         if kind in ('back', 'boarded'):
-            door = (22 + (seed % 3) * 20 - 6, 22 + (seed % 3) * 20 + 32) if kind == 'back' else (-1, -1)
-            for hx_ in range(6, w - 24, 34):
-                hx_ += int(rng.integers(0, 10))
-                if door[0] - 22 < hx_ < door[1]:
-                    continue
-                hp = props.heap(seed * 31 + hx_, int(rng.integers(16, 26)), int(rng.integers(6, 10)), 'rubble' if rng.random() < .6 else 'rubbish')
-                near.alpha_composite(sink(hp, .2), (x + hx_, G + 3 - hp.height))
-        elif kind not in ('lot',):
+            door = (22 + (seed % 3) * 20 - 4, 22 + (seed % 3) * 20 + 30) if kind == 'back' else (-1, -1)
+            hx_ = int(rng.integers(0, 12))
+            while hx_ < w - 30:
+                ww = int(rng.integers(30, 50))
+                if not (hx_ + ww > door[0] and hx_ < door[1]):
+                    slab(x + hx_, ww, ww + 1)
+                    hx_ += ww + int(rng.integers(14, 40))
+                else:
+                    hx_ = door[1] + 2
+        elif kind == 'lot':
+            slab(x + 2, 40, 54); slab(x + w - 50, 36, 48)
+        else:
             if rng.random() < .7:
                 hp = props.heap(seed * 17, 14, 7, 'rubbish')
                 near.alpha_composite(sink(hp, .2), (x + w - 16, G + 3 - hp.height))
     # the El: concrete fallen off the deck lies under it
-    for hx_ in range(1470, ARENA - 40, 46):
-        hp = props.heap(hx_, int(rng.integers(18, 28)), int(rng.integers(6, 9)), 'rubble')
-        near.alpha_composite(sink(hp, .2), (hx_ + int(rng.integers(0, 16)), G + 3 - hp.height))
+    for hx_ in range(1470, ARENA - 40, 70):
+        slab(hx_ + int(rng.integers(0, 20)), 34, 52)
     big = ['files', 'bundle', 'brickpile', 'brickpile2', 'files', 'brickpile', 'bag', 'box', 'plank', 'tyre', 'tin', 'sack']
     x = 10
     while x < LEN - 30:                                     # clumps on the pavement: one big piece and its strays
