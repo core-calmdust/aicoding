@@ -334,10 +334,12 @@ class App {
     m.append(h('hr'));
     item('importBB', () => this.importDialog());
     item('importFT', () => this.ftImport());
+    item('importMidi', () => this.midiImport());
     m.append(h('hr'));
     item('exportNsf', () => this.nsfDialog());
     item('exportBB', () => this.bbDialog());
     item('exportFT', () => this.ftExport());
+    item('exportMidi', () => this.midiExport());
     item('exportWav', () => this.wavExport());
     const r = btn.getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px'; m.hidden = false;
   }
@@ -378,6 +380,63 @@ class App {
       } catch (e) { alert(String(e.message || e)); }
     }); };
     i.click();
+  }
+  midiImport() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.mid,.midi,.rmi,.smf,audio/midi';
+    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(b => {
+      let M; try { M = CS.smf.read(new Uint8Array(b)); } catch (e) { alert(String(e.message || e)); return; }
+      this.midiDialog(M, f.name.replace(/\.[^.]+$/, ''));
+    }); };
+    i.click();
+  }
+  // which channel and instrument each MIDI part goes to, into a new project or as a new song of this one
+  midiDialog(M, fname) {
+    const body = h('div', 'form midi'), nCh = CS.smf.tempoChanges(M), bpm = Math.round(60e6 / CS.smf.avgTempo(M));
+    const dest = h('select'); for (const [v, k] of [['new', 'midiNew'], ['add', 'midiAdd']]) { const o = h('option', '', T(k)); o.value = v; dest.append(o); }
+    const r1 = h('label', 'fr'); r1.append(h('span', '', T('midiDest')), dest); body.append(r1);
+    const tsel = h('select'); { const a = h('option', '', T('midiTempoKeep', { n: nCh })); a.value = 'keep'; const b2 = h('option', '', T('midiTempoOne', { b: bpm })); b2.value = 'one'; tsel.append(a, b2); tsel.value = nCh > 64 ? 'one' : 'keep'; tsel.disabled = nCh === 0; }
+    const r2 = h('label', 'fr'); r2.append(h('span', '', T('midiTempo')), tsel); body.append(r2);
+    const tbl = h('div', 'mparts'); body.append(tbl);
+    const target = () => dest.value === 'add' ? this.P : CS.newProject();
+    let rows = [];
+    const build = () => {
+      const P = target(), map = CS.smf.guess(M, P); tbl.innerHTML = ''; rows = [];
+      tbl.append(h('div', 'mph', `<span>${T('midiPart')}</span><span>${T('midiCh')}</span><span>${T('midiInst')}</span>`));
+      for (const part of M.parts) {
+        const r = h('div', 'mp');
+        const nm = (part.name || 'Track ' + (part.track + 1)) + (M.parts.filter(x => x.track === part.track).length > 1 ? ' · ch' + (part.ch + 1) : '');
+        const info = T('midiInfo', { n: part.notes.length, r: part.drums ? T('midiDrums') : CS.noteName(part.lo) + '–' + CS.noteName(part.hi) }) + (part.poly > 1 ? ' · ' + T('midiPoly', { n: part.poly }) : '');
+        const lab = h('div', 'mpn'); lab.append(h('b', '', nm.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')), h('small', '', info));
+        const cs = h('select'); const o0 = h('option', '', '—'); o0.value = ''; cs.append(o0);
+        for (const chip of CS.CHIPS) { const g = h('optgroup'); g.label = T('chipName')[chip] || chip; for (const c of CS.CH.filter(x => x.chip === chip)) { const o = h('option', '', c.short); o.value = c.id; g.append(o); } cs.append(g); }
+        cs.value = map[part.key] || '';
+        const is = h('select'); const fill = () => { const kind = (CS.CH.find(c => c.id === cs.value) || {}).kind; is.innerHTML = ''; const a = h('option', '', T('midiAuto')); a.value = '-1'; is.append(a); P.insts.forEach((I, k) => { const o = h('option', '', I.name); o.value = k; is.append(o); }); is.disabled = !cs.value || kind === 'dpcm'; };
+        cs.onchange = fill; fill();
+        r.append(lab, cs, is); tbl.append(r); rows.push({ part, cs, is, P });
+      }
+    };
+    dest.onchange = build; build();
+    body.append(h('p', 'hint', T('midiHint')));
+    this.dialog(T('importMidi'), body, [[T('cancel')], [T('midiGo'), () => {
+      const map = {}, insts = {}; for (const r of rows) { map[r.part.key] = r.cs.value; insts[r.part.key] = +r.is.value; }
+      if (!Object.values(map).some(Boolean)) return false;
+      const add = dest.value === 'add', P = add ? this.P : CS.newProject();
+      const go = () => {
+        const res = CS.smf.toSong(M, P, map, insts, add ? fname : (M.title || fname), { tempo: tsel.value });
+        // turn on the chips the chosen channels need
+        for (const id of Object.values(map)) { const c = CS.CH.find(x => x.id === id); if (!c || c.chip === '2A03') continue; if (c.chip === 'N163') P.chips.N163 = Math.max(CS.n163Count(P.chips), c.idx + 1); else P.chips[c.chip] = true; }
+        if (add) { P.songs.push(res.song); this.S.song = P.songs.length - 1; }
+        else { P.title = M.title || fname; P.songs = [res.song]; }
+        return res;
+      };
+      let res;
+      if (add) { this.editProj(() => { res = go(); }); this.sendChips(); this.refreshAll(); }
+      else { res = go(); this.load(CS.normalize(P)); }
+      this.toast(T('midiDone', { n: res.song ? Object.values(res.song.tracks).reduce((a, t) => a + t.notes.length, 0) : 0 }) + (res.warn.length ? '　' + res.warn.map(w => T('midiW_' + w)).join('・') : ''), 4500);
+    }, true]]);
+  }
+  midiExport() {
+    const s = this.song(), bin = CS.smf.write(this.P, s); this.download(this.safeName(s.name) + '.mid', bin, 'audio/midi'); this.toast(T('exported'), 2500);
   }
   ftExport() {
     const r = CS.ft.exportText(this.P); this.download(this.safeName(this.P.title) + '.txt', r.text, 'text/plain');
