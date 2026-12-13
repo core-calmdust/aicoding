@@ -467,15 +467,11 @@ clear_step:
   lda g_t
   jsr mod3
   bne :+
-  lda #SFX_TICK
+  lda #SFX_BEAD
   jsr sfx
 : rts
 @done:
-  lda #1
-  sta clr_t
-  lda #0
-  sta clr_t+1
-  rts
+  jmp clear_paid
 @wait:
   inc clr_t+1
   lda clr_t+1
@@ -491,6 +487,36 @@ mod3:
   jmp :-
 : cmp #0
   rts
+
+; the bonus is counted in: PAID! over the bonus line, with the seal's thud (the arcade's PAID seal, screens.js drawClear;
+; こあ2 2026-12-13「PAIDのスタンプを押すときなどに効果音が欲しい」). In FIXED: the GAME bank has no room.
+.segment "FIXED"
+clear_paid:
+  lda #1
+  sta clr_t
+  lda #0
+  sta clr_t+1
+  lda #SFX_STAMP
+  jsr sfx
+  lda box_ph
+  cmp #BOX_SHOWN
+  bne @r
+  ldy #9
+: lda paid_word,y
+  sta pn_buf,y
+  dey
+  bpl :-
+  lda #11
+  sta pn_col
+  lda #10
+  sta pn_n
+  lda #3
+  jmp pn_bput
+@r:
+  rts
+paid_word:
+  TX "    PAID! "
+.segment "GAME"
 
 ; the line under STAGE CLEAR!: BONUS nnnn
 clear_bonus_text:

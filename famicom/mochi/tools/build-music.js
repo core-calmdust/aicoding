@@ -19,7 +19,8 @@ const GEN = path.join(__dirname, '../src/gen');
 // ---- songs in the order of sound.s's MUS_* numbers, effects in the order of SFX_* ----
 const SONGS = ['title', 'start', 'st1', 'shrine', 'st2', 'st3', 'palace', 'miss', 'clear', 'over', 'bonus', 'entry', 'allclear'];
 const SFX = ['jump', 'land', 'spring', 'climb', 'oneup', 'tick', 'bonk', 'fan', 'item', 'door', 'warn', 'moon', 'kick', 'stun', 'throw', 'die', 'move', 'select', 'coin']
-  .concat(Array.from({ length: 12 }, (_, i) => 'dango' + i)).concat(['pause']);
+  .concat(Array.from({ length: 12 }, (_, i) => 'dango' + i)).concat(['pause'])
+  .concat(['stamp', 'bead', 'scroll']);   // the scenes between stages: the seals (card, PAID!, the paw), the soroban, the card unrolling
 
 // ---- instruments: deduplicated sequences [n, values × n, next index before key-off × n, after key-off × n] ----
 // The next index is worked out here with the worklet's own rule (seq() in chip-worklet.js), so the driver only looks it up.
@@ -181,7 +182,7 @@ const SH = [];
 }
 const shared = L.splice(0);
 // songs, packed into banks
-const BUDGET = +(process.env.MUS_BUDGET || 9000);
+const BUDGET = +(process.env.MUS_BUDGET || 7800);   // (the shared part grew with the scenes' effects, 2026-12-13: 9000 overflowed the third bank)
 const banks = [[]]; const bankSize = [0];
 const songAsm = {};
 let total = 0;

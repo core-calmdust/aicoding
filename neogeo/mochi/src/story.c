@@ -29,7 +29,7 @@ void scr_story_step(void) {
     if ((pad_p & B_ST) && S.t > 10) { to_first_stage(); return; }
     if ((a && S.t > full) || S.t > full + 200) { S.sp++; S.t = 0; if (S.sp == 3) snd_sfx(SFX_DOOR); if (S.sp >= 4) to_first_stage(); return; }
     if (a && S.t < full) S.t = full;
-    if (S.sp == 3 && S.t == 120) { snd_sfx(SFX_BONK); S.shake = 8; }
+    if (S.sp == 3 && S.t == 120) { snd_sfx(SFX_STAMP); S.shake = 8; }   /* the paw stamped on the contract */
     if (S.shake) S.shake--;
     return;
   }
