@@ -295,6 +295,12 @@ const G = {
     if (play || ((S.mode === 'intro' || S.mode === 'ready') && S.P.x >= 36 && !S.tut)) this.stepPlayer(); else this.drift();
     this.stepGuns(play || (live && S.mode === 'ready'));
     this.stepShots();
+    // the broadside comes ready — however the gauge filled (time, a kill, a new ship): a loading clack and a bright double
+    // ring that cuts through the guns, BROADSIDE READY! over the ship and the gauge flashing (こあ2 2026-12-13
+    // 「READYになったときにわかりやすいような効果音」)
+    const rd = S.bs >= 1 && !S.bside;
+    if (rd && S.bsRd === false && play) { Chip.sfx('ready'); S.rdT = 40; S.pops.push({ x: S.cam + S.P.x, y: S.P.y - 20, t: 50, n: 'BROADSIDE READY!', c: 'l' }); }
+    S.bsRd = rd; if (S.rdT > 0) S.rdT--;
     for (const e of S.en) this.stepEnemy(e);
     S.en = S.en.filter(e => !e.gone);
     if (S.boss) this.stepBoss();
@@ -345,7 +351,7 @@ const G = {
   // the turrets: always firing, the two alternating; a broken turret is silent
   stepGuns(on) {
     const S = this.S, P = S.P;
-    if (S.bs < 1 && !S.bside) { S.bs = Math.min(1, S.bs + 1 / (S.tut ? BS_T * 0.65 : BS_T)); if (S.bs >= 1) Chip.sfx('ready'); }
+    if (S.bs < 1 && !S.bside) { S.bs = Math.min(1, S.bs + 1 / (S.tut ? BS_T * 0.65 : BS_T)); }
     if (!on) return;
     P.gun = (P.gun + 1) % GUN_T;
     if (P.gun === 0) this.fire('up'); if (P.gun === GUN_T >> 1) this.fire('lo');
@@ -1210,6 +1216,7 @@ const G = {
     for (let i = 0; i < 3; i++) { D.rect(212, y + 3 + i * 3, 9, 2, ready ? 'm' : '8'); D.px(221, y + 3 + i * 3, ready && (f >> 2) & 1 ? 'l' : '9'); }
     D.rect(224, y + 2, 56, 9, '1'); D.rect(225, y + 3, Math.ceil(54 * S.bs), 7, ready ? ((f >> 3) & 1 ? 'l' : 'm') : 'o');
     if (ready) D.text('READY', 252, y + 3, '0', { a: 'c', sh: false });
+    if (S.rdT > 0 && (S.rdT >> 2) & 1) D.frame(222, y, 60, 13, '7');
     // POWER
     D.text('P', 286, y + 3, 'p'); for (let i = 0; i < 3; i++) D.rect(295 + i * 8, y + 4, 6, 5, i < S.power ? 'p' : '2');
   },
