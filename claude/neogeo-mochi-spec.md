@@ -166,3 +166,6 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - asm 化の前は 3面 約220、5面 約100 遅れていた。測り方は PERF ビルドで `vb_lines`・`ml_lines`・`tm_acc`
   （draw.c・game.c の `TM(i, …)` の区間ごとのライン数）を読む。
 - タイトル画面のツキミ（こあ2 2026-12-13）：クロバネのまばたきと同じ拍でバンザイ（F_PY_CHEER1_X2、ngart.js で2倍だけ追加、ox −4）。C ROM 36289→36295 タイル（4.5MB のまま、mbit 47）。
+
+## 7. タイムオーバーで1機失う（こあ2 2026-12-13）
+- 処理はメガドラ版の game.c（megadrive-mochi-spec §6）。TIME OVER は2倍の字（spr_text sc=2）、HUD の見出しは layout play の bonusw を2状態（BONUS / TIME、tools/ngart.js）にして hud_set(HE_PLAY_BONUSW, S.tmode)。

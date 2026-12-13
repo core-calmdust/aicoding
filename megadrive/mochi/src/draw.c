@@ -295,7 +295,7 @@ void play_screen(u8 lv) {
 }
 
 /* ---- the HUD (window plane, rows 0-1) ---- */
-static u32 h_score = 0xFFFFFFFF, h_hi; static u8 h_mid = 0xFF, h_bonusc = 0xFF, h_fan = 0xFF, h_tut = 0xFF, h_bl = 0xFF; static s16 h_bonus = -1, h_bt = -1, h_bn = -1;
+static u32 h_score = 0xFFFFFFFF, h_hi; static u8 h_tm; static u8 h_mid = 0xFF, h_bonusc = 0xFF, h_fan = 0xFF, h_tut = 0xFF, h_bl = 0xFF; static s16 h_bonus = -1, h_bt = -1, h_bn = -1;
 static char hs_s[8], hs_b[8], hs_h[8];   /* the strings on the HUD now: only the characters that change are redrawn */
 static void hs_clear(char *d) { memset(d, 0, 8); }   /* the cells no longer hold this string: the next hud_num redraws every cell */
 static void hs_set(char *d, const char *s) { u8 i = 0; while (i < 7 && s[i]) { d[i] = s[i]; i++; } d[i] = 0; }
@@ -363,7 +363,7 @@ static void draw_hud(void) {
     /* the middle swaps every 3 s. Drawing a side costs the 68000 over half a frame, so both sides are drawn once
        per stage and kept (tiles and palettes of the 2×14 cells) in big_ram past the overlays; a swap copies them back. */
     if (!h_midc) {
-      h_bl = 1; cv_text(&hud, "1UP", 8, 0, PC('p'), 0, 1, 0); cv_text(&hud, "BONUS", 312, 0, PC('p'), 2, 1, 0);
+      h_bl = 1; h_tm = S.tmode; cv_text(&hud, "1UP", 8, 0, PC('p'), 0, 1, 0); cv_text(&hud, S.tmode ? "TIME" : "BONUS", 312, 0, PC('p'), 2, 1, 0);
       mid_render(1, hi); mid_save(1); hs_set(hs_hc, hs_h);
       mid_render(0, hi); mid_save(0); h_midc = 1; h_mid = 0; h_hi = hi;
     }
@@ -373,6 +373,7 @@ static void draw_hud(void) {
       if (mid == 1) { hs_set(hs_h, hs_hc); h_hi = hi; game_num(hi, b, 6); hud_num(b, hs_h, 160, 8, PC('7'), 1, 104, 112); }
     }
     else if (mid == 1 && hi != h_hi) { h_hi = hi; game_num(hi, b, 6); hud_num(b, hs_h, 160, 8, PC('7'), 1, 104, 112); }
+    if (h_tm != S.tmode) { h_tm = S.tmode; cv_rect(&hud, 272, 0, 40, 8, PC_BLACK); cv_text(&hud, S.tmode ? "TIME" : "BONUS", 312, 0, PC('p'), 2, 1, 0); }   /* after a TIME OVER */
   }
   { u8 col = S.bonus <= 1000 && ((S.frame >> 4) & 1); if (S.bonus != h_bonus || col != h_bonusc) { if (col != h_bonusc) hs_clear(hs_b); h_bonus = S.bonus; h_bonusc = col; game_num(S.bonus < 0 ? 0 : S.bonus, b, 4); hud_num(b, hs_b, 312, 8, col ? PC('p') : PC('7'), 2, 272, 48); } }
   { u16 k = S.pow > 0 ? udiv16((u32)S.pow << 8, powT()) : 0; u8 on = S.pow > 120 || ((S.frame >> 2) & 1); u8 key = k ? ((u8)(k >> 3) + 1) | (on ? 0x80 : 0) : 0;
@@ -1317,6 +1318,7 @@ static void draw_fx(void) { extern u8 fx_hi; extern void draw_fx_s(Fx *f, Fx *en
 static void draw_pops(void) {
   u8 i;
   for (i = 0; i < MAX_POPS; i++) { Pop *p = &S.pops[i]; if (p->t > 0) spr_text(p->s, PX(p->x), PX(p->y) - 8, p->col, 1); }
+  if (S.mode == M_DYING && S.bonus <= 0 && !S.tut && S.t < 190) spr_text("TIME OVER", 160, 92, 2, 1);   /* the miss of a TIME OVER */
   if (S.chainT > 0 && S.chain >= 2) { char t[4] = "x"; game_num(S.chain, t + 1, 1); spr_text(t, PX(S.P.x), PX(S.P.y) - 30, S.chain >= 5 ? 1 : 0, 1); }
 }
 static void draw_player(s16 wx) {

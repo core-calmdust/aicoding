@@ -197,3 +197,8 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - CHR を空けるため、タイトルの SELECT > ENGLISH / JAPANESE を絵からフォントの文字（26 行目、ROM が書く）に変え、下半分の絵を日英で共通に（2 バンク減）。CHR は 255/256。
 - スプライトのパレット `spr_pal` は FIXED に（`sbg_pal` はレベルのバンクを入れた状態で読むので、レッスンでは SCRDATA が見えない）。
 - タイトル画面のツキミ（こあ2 2026-12-13）：クロバネのまばたきと同じ拍（title.py の kf）で目を閉じる2コマはバンザイ（アーケードの py_cheer1 を (68,120) に2倍）。下半分のタイルが 72→76 になっただけで CHR バンク数は 255/256 のまま（4コマとも団子の上下で元々バンクが別）。
+
+
+## 23. タイムオーバーで1機失う（こあ2 2026-12-13「タイムオーバーで一機失う」）
+- 規則はアーケード版（bitbox-spec の BONUS）と同じ：残り1000で HURRY!（鬼火）、0で「TIME OVER」の札（GAME OVER と同じ位置・同じ札、文字は PANEL_CHARS にある字だけ）を出してミス、次の機は TIME 2000、HUD の BONUS を TIME に書き換え（vbuf 1件9）、TIME の残りはクリア時に0。
+- GAME バンクが満杯なので bonus_tick・die_box・life_lost・clear_tm は flow.s 末尾の FIXED に置く（プレイ中は GAME バンクが出ているので、そこから GAME の処理を呼べる）。変数は g_tmode・g_tover（WRAM）。
