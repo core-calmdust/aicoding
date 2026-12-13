@@ -513,6 +513,25 @@ static u8 bt_play(Canvas *c, const u16 **pp, u16 t) {
    itself is map words (0: the play's own cell, planeA_shadow). Its rectangle is kept from the dango's writes (bt_cov)
    and given back to the play when it closes. */
 static const u16 *pl_p;
+/* a run's map words: the plan's (+ VT_TEXT), 0 = the play's own cell (planeA_shadow, step bytes apart); ~50 cycles a word
+   (gcc's loop cost ~200: a scroll unrolling, ~110 words a frame, took ~40 lines) */
+static void pl_copy(u16 *q, const u16 *w, const u16 *sh, u16 k, u16 step) {
+  if (!k) return;
+  k--;
+  __asm__ volatile(
+    "1: move.w (%1)+,%%d0\n\t"
+    "beq.s 2f\n\t"
+    "add.w %5,%%d0\n\t"
+    "move.w %%d0,(%0)+\n\t"
+    "adda.w %4,%2\n\t"
+    "dbra %3,1b\n\t"
+    "bra.s 3f\n"
+    "2: move.w (%2),(%0)+\n\t"
+    "adda.w %4,%2\n\t"
+    "dbra %3,1b\n"
+    "3:"
+    : "+a"(q), "+a"(w), "+a"(sh), "+d"(k) : "d"(step), "i"(VT_TEXT) : "d0", "cc", "memory");
+}
 static void pl_run(const u16 **pp, s16 t) {
   const u16 *p = *pp;
   while (p[0] != 0x7FFF && (s16)p[0] <= t) {
@@ -520,9 +539,10 @@ static void pl_run(const u16 **pp, s16 t) {
     for (; n; n--, p += 3) vdp_dma_vram((VT_TEXT + p[1]) * 32, BT_UP + ((u32)p[0] << 3), p[2] * 16);
     n = *p++;
     for (; n; n--) {
-      u8 x = (u8)p[0], y = (u8)(p[0] >> 8), k = (u8)p[1], i; const u16 *w = p + 2, *sh = planeA_shadow + (u16)mulu16(y, 40) + x;
-      u16 *q = map_queue_n(VR_PLANEA + ((u16)y * PLANE_W + x) * 2, k);
-      for (i = 0; i < k; i++) { u16 v = w[i]; q[i] = v ? v + VT_TEXT : sh[i]; }
+      u8 x = (u8)p[0], y = (u8)(p[0] >> 8), k = (u8)p[1] & 0x3F; const u16 *w = p + 2; u16 a = VR_PLANEA + ((u16)y * PLANE_W + x) * 2;
+      if (p[1] & 0x40) vdp_dma_map(a, w, k, p[1] & 0x80);   /* (the words as they are, by DMA: tools/between.js plan o.cols) */
+      else { const u16 *sh = planeA_shadow + (u16)mulu16(y, 40) + x; u16 *q = p[1] & 0x80 ? map_queue_v(a, k) : map_queue_n(a, k);   /* (0x80: down the column) */
+        pl_copy(q, w, sh, k, p[1] & 0x80 ? 80 : 2); }
       p += 2 + k;
     }
   }
@@ -543,14 +563,20 @@ static const u16 *bt_p2, *bt_p3;
    costs ~13 lines a letter), it shows at 91; then only the bonus's digits that change (one or two a frame as it is
    counted into the score), and the score's line when the count is done, over the three frames after */
 #define LED_T0 62
+typedef struct { u8 rod[5]; u8 sw; } ClVars;   /* the soroban's rods as drawn (0xFF: not yet), the stroke's width */
+#define CLV (*(ClVars *)(big_ram + 8280))   /* (between CL_TM and TXC) */
 static void led_text(const char *s, u8 i, s16 x, s16 y, u8 pc, u8 n) {   /* letters i..i+n-1 of s at x (s's first letter) */
   char b[8]; u8 j;
   for (j = 0; j < n && s[i + j]; j++) b[j] = s[i + j];
   b[j] = 0; if (j) cv_text(&ov, b, x + 8 * i, y, pc, 0, 1, 0);
 }
+static void cl_dig5(u16 v, char *d) {   /* five digits with the 68000's divu.w (game_num's 32-bit divides: ~12 lines) */
+  u8 i; for (i = 5; i; i--) { u32 a = v; __asm__("divu.w #10,%0" : "+d"(a)); d[i - 1] = '0' + (char)(a >> 16); v = (u16)a; }
+  d[5] = 0;
+}
 static void led_digits(void) {   /* the bonus, right-aligned at 246: only the digits that changed */
-  char d[8]; s16 b = S.bonus < 0 ? 0 : S.bonus; u8 i, n, pc = b > 0 ? BT_PC_RED : BT_PC_PALE; const s16 y = BT_CL_LEDY + 9;
-  game_num(b, d, 5);
+  char d[8]; s16 b = S.bonus < 0 ? 0 : S.bonus; u8 i, n, pc = b > 0 ? BT_PC_RED : BT_PC_PALE; const s16 y = BT_CL_BONY;
+  cl_dig5((u16)b, d);
   if (pc != BV.led_c) { BV.led_c = pc; memset(BV.led_d, 0, 5); }
   for (i = 0, n = 0; i < 5 && n < 3; i++) if (d[i] != BV.led_d[i]) { s16 x = 207 + 8 * i; BV.led_d[i] = d[i]; cv_rect(&ov, x, y, 8, 7, BT_PC_PAPER); led_text(d, i, 207, y, pc, 1); n++; }   /* (three a frame at most: the rest the next) */
 }
@@ -561,14 +587,20 @@ static __attribute__((noinline)) void clear_ledger(u16 t) {
     while (nm[nl]) nl++;
     if (k == 0) { BV.led_c = 0xFF; }
     if (k * 3 < nl) led_text(nm, k * 3, lx, ly, BT_PC_NAME, 3);
-    else { u8 j = k - (nl + 2) / 3; if (j < 2) led_text("BONUS", j * 3, lx, ly + 9, BT_PC_INK, 3); else if (j == 2) led_digits(); }
+    else { u8 j = k - (nl + 2) / 3; if (j < 2) led_text("BONUS", j * 3, lx, BT_CL_BONY, BT_PC_INK, 3); else if (j == 2) led_digits(); }
     return;
   }
   if (S.clearT && t > S.clearT && t - S.clearT < 4) {   /* SCORE 0001234, right-aligned at 246 (x 143), after the bonus's last change (all five digits go pale) */
     u8 k = (u8)(t - S.clearT); char u[16] = "SCORE "; game_num(S.score, u + 6, 7);
-    if (k == 1) { cv_rect(&ov, 138, ly + 18, 108, 7, BT_PC_PAPER); led_text(u, 0, 143, ly + 18, BT_PC_INK, 6); }
-    else led_text(u, k == 2 ? 6 : 10, 143, ly + 18, BT_PC_INK, k == 2 ? 4 : 3);
+    if (k == 1) led_text(u, 0, 143, BT_CL_SCOREY, BT_PC_INK, 6);
+    else led_text(u, k == 2 ? 6 : 10, 143, BT_CL_SCOREY, BT_PC_INK, k == 2 ? 4 : 3);
   } else led_digits();
+  /* the brush stroke through the stage's name (the arcade's: two rows of red, its tip once it is through), what grew this frame */
+  if (S.clearT && t >= S.clearT + 10 && t <= S.clearT + 18) {
+    u8 d = (u8)(t - S.clearT - 10), w = BT_CL_STRW[S.stage * 9 + d], o = CLV.sw; s16 w2 = (s16)w - 4, o2 = (s16)o - 4;
+    if (w > o) { cv_rect(&ov, lx - 3 + o, ly + 3, w - o, 2, BT_PC_RED); if (w2 > 0) { if (o2 < 0) o2 = 0; cv_rect(&ov, lx - 2 + o2, ly + 5, w2 - o2, 1, BT_PC_RED2); } CLV.sw = w; }
+    if (d == 8) cv_rect(&ov, lx + w - 3, ly + 2, 1, 1, BT_PC_RED);
+  }
 }
 /* the row of STAGE n under CLEAR!'s letters: the region's cells as they come (their refs kept in CLR), and once the scroll
    is open under the text, every change rebuilt: the plain paper, the text on it, then the pixels where the region's
@@ -611,22 +643,72 @@ static __attribute__((noinline)) void cl_text(u16 t) {   /* (noinline, like clea
   }
   { u16 bud = 20; cv_flushb(&ov2, &bud); }   /* (when the text comes on, all 36 cells at once would take the blank past its end, with the plan's own) */
 }
+/* CLEAR's sprites (tools/between.js CL_SPR): their tiles at the end of the sprites' cache, sent up under the shadow */
+#define CL_SV (VT_SPR + 336 - SPR_STREAM_N - BT_CL_NSPR)
+#define CLS(n) (0x8000 | (BT_CLP_##n << 13) | (CL_SV + BT_CLS_##n))   /* (high priority: over the scroll on plane A) */
+static const u16 *const CL_ROD[5] = { BT_ROD0_EV, BT_ROD1_EV, BT_ROD2_EV, BT_ROD3_EV, BT_ROD4_EV };
+static void bt_pic(Canvas *c, const u16 *P, u8 from, u8 k);
+static void cl_box(u8 i, s16 x, s16 y) { spr_tile(CL_SV + BT_CLS_BOX0 + i * 4, x + 1, y + 1, 2, 2, 0x8000 | BT_CLP_BOX0 << 13); }   /* (the red inside the box's frame) */
+/* the souls of the collected dango, one every 4 frames from 230 until the bonus is counted in, each flying 22 frames into
+   the soroban with four dots of its trail behind (the arcade's drawClear: the positions are BT_CL_SOUL) */
+static void cl_souls(u16 t) {   /* (the sprite table written directly: spr_tile's six-argument call a sprite cost ~2 lines, 30 of them a frame) */
+  u16 end = S.clearT ? S.clearT : t, t0; u8 j, c;
+  static const u16 SOUL_A[3] = { 0x8000 | BT_CLP_SOUL0 << 13 | (CL_SV + BT_CLS_SOUL0), 0x8000 | BT_CLP_SOUL1 << 13 | (CL_SV + BT_CLS_SOUL1), 0x8000 | BT_CLP_SOUL2 << 13 | (CL_SV + BT_CLS_SOUL2) };
+  const u16 d1 = 0x8000 | BT_CLP_DOT1 << 13 | (CL_SV + BT_CLS_DOT1), d2 = 0x8000 | BT_CLP_DOT2 << 13 | (CL_SV + BT_CLS_DOT2);
+  const s16 ox = spr_dx + 128, oy = spr_dy + 128;
+  j = t < 252 ? 0 : (u8)((t - 252) >> 2);   /* (the first that may still be flying) */
+  c = (u8)umod32_16(j, 3);
+  for (t0 = 230 + (u16)j * 4; t0 <= end && t0 <= t; t0 += 4, j++, c = c == 2 ? 0 : c + 1) {
+    u8 a = (u8)(t - t0), q; const s16 *p = BT_CL_SOUL + (u16)mulu16(j & 31, 44), *e;
+    if (a >= 22) continue;
+    if (nspr > 75) return;
+    e = p + a * 2; { u16 *s = sat + ((u16)nspr << 2); s[0] = e[1] - 5 + oy; s[1] = 0x0500 | (nspr + 1); s[2] = SOUL_A[c]; s[3] = e[0] - 5 + ox; nspr++; }
+    for (q = 1; q <= 4; q++) { u16 *s = sat + ((u16)nspr << 2); e = p + (a > q ? a - q : 0) * 2; s[0] = e[1] - 2 + oy; s[1] = nspr + 1; s[2] = q > 2 ? d1 : d2; s[3] = e[0] - 2 + ox; nspr++; }
+  }
+}
 static __attribute__((noinline)) void draw_clear(void) {   /* (not inlined: each screen's locals would stack up in draw_overlays' frame, and the stack has little room above the bss) */
-  u16 t = S.t;
+  u16 t = S.t; u8 i;
+
   if (ov_id != OV_CLEAR) {
     ov_id = OV_CLEAR; bt_cover(BT_CL_CX, BT_CL_CY, BT_CL_CW, BT_CL_CH); pl_p = BT_CLEAR_PL; cl_txt = 0; memset(CLR, 0xFF, 36 * 2); memset(CLC, 0, 36);
     ov_open(&ov2, RC(BT_R_CLTEXT), VT_TEXT + BT_CL_POOL, ov2_ram, 1); ov2_id = OV_CLEAR; bt_p2 = BT_CLTEXT_EV;
     ov_open(&ov, RC(BT_R_LEDGER), VT_TEXT + BT_CL_POOL + 36, ov_ram, 1); bt_p = BT_LEDGER_EV; ov_key = 0xFFFF;
+    memset(CLV.rod, 0xFF, 5); CLV.sw = 0;
   }
   if (S.clearT && t >= S.clearT) { if (t == S.clearT) pl_p = BT_SEAL_PL; pl_run(&pl_p, (s16)(t - S.clearT)); }
-  else { if (t == 142) pl_p = BT_SEALPRE_PL; pl_run(&pl_p, (s16)t); }   /* (from 142 the seal's tiles go up ahead) */
-  BPM(4); cl_text(t); BPM(5);
-  /* the ledger: its paper and words sent ahead (hidden), shown at 91 */
+  else { if (t == 142) pl_p = BT_SEALPRE_PL; BPM(1); pl_run(&pl_p, (s16)t); }   /* (from 142 the seal's tiles go up ahead) */
+  BPM(2);
+  cl_text(t);
+  /* the ledger: its paper and words sent ahead (hidden), shown at 91; the soroban's rods as their beads change */
   bt_play(&ov, &bt_p, t);
   if (t >= LED_T0) clear_ledger(t);
-  if (t > 90) cv_flush(&ov); else cv_upload(&ov, 32);
-  if (t == 34) spr_preload(F_PY_STAND_X2); else if (t == 35) spr_preload(F_PY_CHEER_X2);   /* (ahead, on quiet frames: a frame's hunt for room costs ~60 lines) */
-  if (t > 40) spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, 32, 96, SF_PRI);
+  BPM(4);
+  if (t > 90) {
+    char d[8]; cl_dig5(S.bonus < 0 ? 0 : (u16)S.bonus, d);
+    for (i = 0; i < 5; i++) { u8 k = (u8)(d[i] - '0'); if (t >= BT_CL_RODT[i] && CLV.rod[i] != k) { bt_pic(&ov, CL_ROD[i], CLV.rod[i], k); CLV.rod[i] = k; } }
+    cv_flush(&ov);
+  } else cv_upload(&ov, 32);
+  BPM(5);
+  /* the sprites: their tiles up under the shadow (the play's sprites are no longer drawn), Pyon's frames ahead */
+  if (t == 30) { spr_reserve_end(BT_CL_NSPR); vdp_dma_vram(CL_SV * 32, BT_CL_SPR, 24 * 16); }
+  else if (t == 31) vdp_dma_vram((CL_SV + 24) * 32, BT_CL_SPR + 24 * 8, (BT_CL_NSPR - 24) * 16);
+  else if (t == 34) spr_preload(F_PY_STAND_X2); else if (t == 35) spr_preload(F_PY_CHEER_X2);   /* (ahead, on quiet frames: a frame's hunt for room costs ~60 lines) */
+  if (t > 40) spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, BT_CL_PYX - 2, BT_CL_PYY - BT_CL_HOP[t & 511], SF_PRI);
+  /* the PAID seal's sparkles, the stamp coming down on this stage's debt, the debts paid (red) */
+  if (S.clearT && t >= S.clearT + 6 && t < S.clearT + 30) {
+    const s8 *p = BT_CL_SPK + (u16)mulu16(S.stage, 480) + (u16)mulu16(t - S.clearT - 6, 20);
+    for (i = 0; i < 10; i++, p += 2) spr_put8((i + (t >> 2)) & 1 ? CLS(SPARKM) : CLS(SPARKL), BT_CL_SEALX + p[0], BT_CL_SEALY + p[1]);
+  }
+  if (S.clearT && t >= S.clearT + 10 && t <= S.clearT + 18) { u8 k = BT_CL_TAIL[S.stage * 9 + t - S.clearT - 10]; if (k != 0xFF) spr_put8(0x8000 | (BT_CLP_TAIL << 13) | (CL_SV + k), 248, (BT_CL_LEDY + 2) & ~7); }
+  if (S.clearT && t >= S.clearT + 18 && BT_CL_TAIL[S.stage * 9 + 8] != 0xFF) spr_put8(0x8000 | (BT_CLP_TAIL << 13) | (CL_SV + BT_CL_TAIL[S.stage * 9 + 8]), 248, (BT_CL_LEDY + 2) & ~7);
+  if (S.clearT && t >= S.clearT && t < S.clearT + 6) {
+    s16 sz = 26 - 2 * (s16)(t - S.clearT), x = BT_CL_DEBX + S.stage * 18 + 7 - (sz >> 1), y = BT_CL_DEBY + 7 - (sz >> 1);
+    spr_tile(CL_SV + BT_CLS_STAMP, x, y, 2, 2, 0x8000 | BT_CLP_STAMP << 13); spr_tile(CL_SV + BT_CLS_STAMP, x + sz - 16, y, 2, 2, 0x8000 | BT_CLP_STAMP << 13);
+    spr_tile(CL_SV + BT_CLS_STAMP, x, y + sz - 16, 2, 2, 0x8000 | BT_CLP_STAMP << 13); spr_tile(CL_SV + BT_CLS_STAMP, x + sz - 16, y + sz - 16, 2, 2, 0x8000 | BT_CLP_STAMP << 13);
+  }
+  for (i = 0; i < 5; i++) if (t > 70 + i * 4 && (i < S.stage || (i == S.stage && S.clearT && t >= S.clearT + 6))) cl_box(i, BT_CL_DEBX + i * 18, BT_CL_DEBY);
+  BPM(2);
+  if (t > 230) cl_souls(t);
   BPM(6);
 }
 /* CONTINUE? as the arcade tells it since PR #6214 (bitbox/games/mochi/screens.js; tools/btstory.js): the plaque with the

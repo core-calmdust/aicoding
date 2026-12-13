@@ -6,6 +6,11 @@ extern const u32 BT_UP[];
 extern const u16 BT_CLTEXT_EV[];
 extern const u16 BT_LEDGER_EV[];
 extern const u16 BT_ESCORE_EV[];
+extern const u16 BT_ROD0_EV[];
+extern const u16 BT_ROD1_EV[];
+extern const u16 BT_ROD2_EV[];
+extern const u16 BT_ROD3_EV[];
+extern const u16 BT_ROD4_EV[];
 extern const u16 BT_CLEAR_PL[];
 extern const u16 BT_SEAL_PL[];
 extern const u16 BT_SEALPRE_PL[];
@@ -13,27 +18,81 @@ extern const u16 BT_THEEND_PL[];
 extern const u16 BT_PLAQUE_PL[];
 extern const u16 BT_GOSEAL_PL[];
 extern const u16 BT_CLTEXT_BASE[];
-#define BT_CL_POOL 404
+extern const u8 BT_ROD0_IX[];
+extern const u8 BT_ROD1_IX[];
+extern const u8 BT_ROD2_IX[];
+extern const u8 BT_ROD3_IX[];
+extern const u8 BT_ROD4_IX[];
+#define BT_CL_POOL 334
 #define BT_SEAL_PRE 20
-#define BT_R_CLTEXT 11, 8, 18, 2
-#define BT_R_LEDGER 17, 13, 14, 4
-#define BT_CL_TEXTY 69
-#define BT_CL_LEDX 138
-#define BT_CL_LEDY 104
-#define BT_CL_CX 2
-#define BT_CL_CY 6
-#define BT_CL_CW 36
-#define BT_CL_CH 13
-#define BT_CL_Y0 52
-#define BT_CL_Y1 148
-#define BT_CL_LETY 78
+#define BT_R_CLTEXT 11, 5, 18, 2
+#define BT_R_LEDGER 17, 10, 14, 9
+#define BT_CL_TEXTY 43
+#define BT_CL_LETY 53
 #define BT_CL_KINGX 254
-#define BT_CL_KINGY 69
-#define BT_CL_SKX 68
-#define BT_CL_SKY 108
-#define BT_CL_SEALX 270
+#define BT_CL_KINGY 42
+#define BT_CL_SKX 72
+#define BT_CL_SKY 104
+#define BT_CL_LEDX 142
+#define BT_CL_LEDY 86
+#define BT_CL_BONY 97
+#define BT_CL_SCOREY 141
+#define BT_CL_SORX 146
+#define BT_CL_SORY 108
+#define BT_CL_SEALX 266
 #define BT_CL_SEALY 116
-#define BT_CL_SEALR 15
+#define BT_CL_SEALR 16
+#define BT_CL_PYX 34
+#define BT_CL_PYY 86
+#define BT_CL_DEBX 36
+#define BT_CL_DEBY 134
+#define BT_CL_DEBLY 125
+#define BT_CL_SOULX 196
+#define BT_CL_SOULY 122
+#define BT_CL_SOULFY 48
+#define BT_CL_CX 2
+#define BT_CL_CY 2
+#define BT_CL_CW 36
+#define BT_CL_CH 21
+#define BT_CL_Y0 24
+#define BT_CL_Y1 180
+extern const u32 BT_CL_SPR[];
+#define BT_CL_NSPR 43
+#define BT_CLS_SOUL0 0
+#define BT_CLP_SOUL0 3
+#define BT_CLS_SOUL1 4
+#define BT_CLP_SOUL1 3
+#define BT_CLS_SOUL2 8
+#define BT_CLP_SOUL2 2
+#define BT_CLS_DOT1 12
+#define BT_CLP_DOT1 2
+#define BT_CLS_DOT2 13
+#define BT_CLP_DOT2 2
+#define BT_CLS_SPARKM 14
+#define BT_CLP_SPARKM 2
+#define BT_CLS_SPARKL 15
+#define BT_CLP_SPARKL 2
+#define BT_CLS_BOX0 16
+#define BT_CLP_BOX0 2
+#define BT_CLS_BOX1 20
+#define BT_CLP_BOX1 2
+#define BT_CLS_BOX2 24
+#define BT_CLP_BOX2 2
+#define BT_CLS_BOX3 28
+#define BT_CLP_BOX3 2
+#define BT_CLS_BOX4 32
+#define BT_CLP_BOX4 2
+#define BT_CLS_STAMP 36
+#define BT_CLP_STAMP 2
+#define BT_CLS_TAIL 0
+#define BT_CLP_TAIL 2
+extern const s16 BT_CL_SOUL[];
+extern const s8 BT_CL_SPK[];
+extern const u8 BT_CL_HOP[512];
+extern const u8 BT_CL_STRW[45];
+extern const u8 BT_CL_TAIL[45];
+extern const u8 BT_CL_RODT[5];
+#define BT_SEAL_N 60
 extern const u8 BT_SMOKE[1400];
 #define BT_P2_SMOKE0 9   /* '6' -> '6' */
 #define BT_P2_SMOKE1 13   /* '8' -> '8' */
@@ -42,6 +101,7 @@ extern const s8 BT_CO_YO[19];
 #define BT_PC_INK 0x28   /* 'f' -> 'r' */
 #define BT_PC_NAME 0x2d   /* '8' -> '8' */
 #define BT_PC_RED 0x2b   /* 'q' -> 'q' */
+#define BT_PC_RED2 0x28   /* 'r' -> 'r' */
 #define BT_PC_PALE 0x25   /* 'E' -> 'E' */
 #define BT_PC_PAPER 0x22   /* 'D' -> 'D' */
 #define BT_PC_STAGE 0x28   /* 'e' -> 'r' */

@@ -27,12 +27,12 @@ static void dma_any(u8 kind, u16 dst, const void *src, u16 words) {
   while (words) {
     u32 a = (u32)src, room = (0x20000 - (a & 0x1FFFF)) >> 1;
     u16 n = words > room ? (u16)room : words;
-    u32 cmd = kind == 0 ? 0x40000080UL | ((u32)(dst & 0x3FFF) << 16) | (dst >> 14)
+    u32 cmd = kind == 0 || kind == 3 ? 0x40000080UL | ((u32)(dst & 0x3FFF) << 16) | (dst >> 14)
             : kind == 1 ? 0xC0000080UL | ((u32)(dst & 0x3FFF) << 16)
             : 0x40000090UL | ((u32)(dst & 0x3FFF) << 16);
-    vdp_reg(15, 2);
+    vdp_reg(15, kind == 3 ? PLANE_W * 2 : 2);   /* (3: down a column of a plane) */
     dma_go(cmd, src, n);
-    words -= n; dst += n * 2; src = (const u8 *)src + n * 2;
+    words -= n; dst += n * (kind == 3 ? PLANE_W * 2 : 2); src = (const u8 *)src + n * 2;
   }
 }
 void vdp_dma_now(u16 dst, const void *src, u16 words) { dma_any(0, dst, src, words); }
@@ -54,6 +54,7 @@ static void dq_add(u8 kind, u16 dst, const void *src, u16 words) {
 void vdp_dma_vram(u16 dst, const void *src, u16 words) { dq_add(0, dst, src, words); }
 void vdp_dma_cram(u16 dst, const void *src, u16 words) { dq_add(1, dst, src, words); }
 void vdp_dma_vsram(u16 dst, const void *src, u16 words) { dq_add(2, dst, src, words); }
+void vdp_dma_map(u16 dst, const void *src, u16 words, u8 col) { dq_add(col ? 3 : 0, dst, src, words); }   /* map words from ROM: along a row, or down a column */
 void vdp_flush(void) {
   u8 i;
 #ifdef BTPROF
@@ -64,6 +65,7 @@ void vdp_flush(void) {
   for (i = 0; i < dq_n; i++) dma_any(dq[i].kind, dq[i].dst, dq[i].src, dq[i].words);
 #endif
   dq_n = 0;
+  vdp_reg(15, 2);
 }
 
 void vdp_fill(u16 dst, u16 bytes, u8 val) {   /* plain writes (no DMA fill: simpler and safe everywhere) */
@@ -117,8 +119,13 @@ static u8 mq_n;
 static void mq_run(void) {
   u8 i;
   vdp_reg(15, 2);
-  for (i = 0; i < mq_n; i++) { const u16 *s = mq_data + mq[i].off; u8 n = mq[i].n; vdp_vram_addr(mq[i].addr); while (n--) VDP_DATA = *s++; }
+  for (i = 0; i < mq_n; i++) { const u16 *s = mq_data + mq[i].off; u8 n = mq[i].n;
+    if (n & 0x80) { n &= 0x7F; vdp_reg(15, PLANE_W * 2); vdp_vram_addr(mq[i].addr); while (n--) VDP_DATA = *s++; vdp_reg(15, 2); continue; }   /* (down a column: map_queue_v) */
+    vdp_vram_addr(mq[i].addr); while (n--) VDP_DATA = *s++; }
   mq_n = 0; mq_used = 0;
+}
+u16 *map_queue_v(u16 addr, u8 n) {   /* n words down a column of the plane, to fill in place (n < 128) */
+  u16 *q = map_queue_n(addr, n); mq[mq_n - 1].n = n | 0x80; return q;
 }
 void map_queue(u16 addr, const u16 *src, u8 n) {
   if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) { /* full: write now (we are between frames) */

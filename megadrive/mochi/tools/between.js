@@ -28,11 +28,11 @@ const near = (l, s) => { const i = s.indexOf(l); if (i > 0) return [i, 0]; let b
 const tiles = [], tkey = new Map();
 let PALS = SL;   // the palettes (as letters by index) cells are cut in: P2 and P3, or a screen's own P3 (THE END: all four)
 let PBASE = 2;   // the hardware palette of PALS[0]
-function cellOf(cv, x0, y0) {   // -> null (empty) or { words, pal }
+function cellOf(cv, x0, y0, fp) {   // -> null (empty) or { words, pal } (fp: in that palette)
   let any = false; for (let y = 0; y < 8 && !any; y++) for (let x = 0; x < 8; x++) if (cv.get(x0 + x, y0 + y) != null) { any = true; break; }
   if (!any) return null;
   let best = 0, be = 1e18;
-  for (let p = 0; p < PALS.length; p++) { let e = 0; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = cv.get(x0 + x, y0 + y); if (l != null) e += near(l, PALS[p])[1]; } if (e < be) { be = e; best = p; } }
+  for (let p = 0; p < PALS.length; p++) { if (fp != null && p !== fp) continue; let e = 0; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = cv.get(x0 + x, y0 + y); if (l != null) e += near(l, PALS[p])[1]; } if (e < be) { be = e; best = p; } }
   const w = []; for (let y = 0; y < 8; y++) { let v = 0; for (let x = 0; x < 8; x++) { const l = cv.get(x0 + x, y0 + y); v = (v << 4) | (l == null ? 0 : near(l, PALS[best])[0]); } w.push(v >>> 0); }
   return { w, pal: best };
 }
@@ -58,7 +58,7 @@ function stream(name, cx, cy, cw, ch, frames, draw) {   // frames: the t values,
   console.log(name.padEnd(8), 'tiles so far', tiles.length, 'frames', frames.length, 'cell writes', n, 'events', ev.length * 2, 'bytes');
   return { name, cx, cy, cw, ch, ev };
 }
-/* ---------------- a planned screen: its tiles go into VRAM ahead of time, a few a frame, and stay there ----------------
+/* ---------------- a planned screen: its tiles go into VRAM ahead of time (o.cols: map runs down the columns and by DMA, below), a few a frame, and stay there ----------------
    The V-blank moves only ~2.5 KB (~80 tiles) a frame, so copying every changed cell's tile (the canvas way) cannot keep up
    with a scroll unrolling or a seal slamming down. Here the tool knows every frame in advance: it gives each distinct
    tile of the screen a VRAM slot (from the screen's pool) for as long as it is on screen, sends it up to B a frame
@@ -110,7 +110,7 @@ function plan(name, o) {
   }
   if (qi < queue.length) throw new Error(`${name}: ${queue.length - qi} tiles never went up`);
   // the events
-  const ev = []; let prev = o.init ? o.init.words.slice() : new Array(cw * ch).fill(0), nUp = 0, nMap = 0, maxUp = 0, maxMap = 0;
+  const ev = []; let prev = o.init ? o.init.words.slice() : new Array(cw * ch).fill(0), nUp = 0, nMap = 0, maxUp = 0, maxMap = 0, nDma = 0, maxDma = 0;
   const fAt = new Map(F.map(f => [f.t, f]));
   for (let t = o.tUp; t <= t1; t++) {
     const up = (ups.get(t) || []).sort((a, b) => a[1] - b[1]), runs = [];
@@ -118,10 +118,23 @@ function plan(name, o) {
     const f = fAt.get(t), mruns = [];
     if (f) {
       const cur = f.cells.map((k, i) => k === undefined ? undefined : k === null ? 0 : k[0] === '=' ? ((+k.slice(1) - 704) & 0xFFFF) : (((0x8000 | ((PBASE + words.get(k).pal) << 13)) + sv(slotOf.get(k))) & 0xFFFF));
+      // columns first (draw.c pl_run: a run with 0x80 in its count goes down the column, the VDP stepping a row): the
+      // edges of a scroll unrolling change a few cells in every row, one run a row cost the 68000 ~1 line each
+      const done = new Uint8Array(cw * ch);
+      if (o.cols) for (let x = 0; x < cw; x++) {
+        let y = 0;
+        while (y < ch) {
+          const i0 = y * cw + x; if (!(cur[i0] !== undefined && cur[i0] !== prev[i0])) { y++; continue; }
+          let e = y, nch = 1, yy = y + 1, gap = 0;
+          for (; yy < ch; yy++) { const i = yy * cw + x, w = cur[i]; if (w === undefined) break; if (w !== prev[i]) { e = yy; nch++; gap = 0; } else if (++gap > 2) break; }
+          if (nch >= 4) { const run = { c: ((cy + y) << 8) | (cx + x), w: [], v: 1 }; for (let k = y; k <= e; k++) { const i = k * cw + x; run.w.push(cur[i]); prev[i] = cur[i]; done[i] = 1; } mruns.push(run); }
+          y = e + 1;
+        }
+      }
       for (let y = 0; y < ch; y++) {
         let run = null, gap = 0;
         for (let x = 0; x < cw; x++) {
-          const i = y * cw + x, w = cur[i], changed = w !== undefined && w !== prev[i];
+          const i = y * cw + x, w = cur[i], changed = w !== undefined && w !== prev[i] && !done[i];
           if (changed) { if (run && gap <= 2) { for (let g = x - gap; g < x; g++) run.w.push(prev[y * cw + g]); run.w.push(w); } else { run = { c: ((cy + y) << 8) | (cx + x), w: [w] }; mruns.push(run); } gap = 0; }
           else if (run) { gap++; if (w === undefined || gap > 2) { run = null; } }
           if (w !== undefined) prev[i] = w;
@@ -131,16 +144,20 @@ function plan(name, o) {
     }
     if (!runs.length && !mruns.length) continue;
     ev.push(t, runs.length); for (const r of runs) ev.push(...r);
-    ev.push(mruns.length); for (const r of mruns) ev.push(r.c, r.w.length, ...r.w);
+    // runs of 4 or more words none of which is the play's own: the VDP's DMA takes them from the ROM as they are (0x40;
+    // pl_run: a call each, where the 68000 copying them into the map queue cost ~4 lines a run)
+    ev.push(mruns.length); for (const r of mruns) { const dm = o.cols && r.w.length >= 4 && r.w.every(w => w !== 0); if (dm) nDma++;
+      ev.push(r.c, r.w.length | (r.v ? 0x80 : 0) | (dm ? 0x40 : 0), ...(dm ? r.w.map(w => (w + 704) & 0xFFFF) : r.w)); }
+    maxDma = Math.max(maxDma, o.cols ? mruns.filter(r => r.w.length >= 4 && r.w.every(w => w !== 0)).length : 0); nDma = 0;
     const nm = mruns.reduce((a, r) => a + r.w.length, 0); nUp += up.length; nMap += nm; maxUp = Math.max(maxUp, up.length); maxMap = Math.max(maxMap, nm);
   }
   ev.push(0x7FFF);   // (the end: times are signed, uploads can come before the screen's frame 0)
   const peak = Math.max(...F.map(f => new Set(f.cells.filter(k => k && k[0] !== '=')).size));
-  console.log(name.padEnd(8), `tiles ${life.size} (on screen at once ≤ ${peak}, pool ${pn}), uploads ${nUp} (≤ ${maxUp}/frame), map words ${nMap} (≤ ${maxMap}/frame), ${ev.length * 2} bytes`);
+  console.log(name.padEnd(8), `tiles ${life.size} (on screen at once ≤ ${peak}, pool ${pn}), uploads ${nUp} (≤ ${maxUp}/frame), map words ${nMap} (≤ ${maxMap}/frame, DMA runs ≤ ${maxDma}/frame), ${ev.length * 2} bytes`);
   // the regions' own streams (canvas cells): their picture at from, sent stage frames ahead, then the changes
   const rs = regions.map(r => {
     const rev = []; let rprev = null;
-    const picAt = tt => { const f = F.filter(g => g.t <= tt).pop() || F[0], out = []; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) out.push(tileRef(cellOf(f.cv, (r.x + x) * 8, (r.y + y) * 8 + YOFF))); return out; };
+    const picAt = tt => { const f = F.filter(g => g.t <= tt).pop() || F[0], out = []; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) out.push(tileRef(cellOf(f.cv, (r.x + x) * 8, (r.y + y) * 8 + YOFF, r.p0 && r.p0.includes(r.y + y) ? 0 : null))); return out; };
     for (const tt of [r.from].concat(F.map(f => f.t).filter(t => t > r.from))) {
       const cur = picAt(tt), chg = [];
       cur.forEach((v, i) => { if (rprev ? v !== rprev[i] : v !== 0xFFFF) chg.push(((i / r.w | 0) << 8) | (i % r.w), v); });
@@ -158,43 +175,121 @@ function plan(name, o) {
 function pic(fn) { const cv = new FCanvas(320, 240), prev = D.use(cv.ctx), g = Object.create(G); try { fn(g); } finally { D.use(prev); } return cv; }
 const save = (cv, f) => { const b = []; for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) { const l = cv.get(x, y); const h = l == null ? '#282840' : A.PAL[l]; b.push(parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)); } png.write(f, 320, 224, Buffer.from(b)); };
 
-/* ---------------- STAGE CLEAR: the IOU scroll (draw.c draw_clear) ----------------
-   The arcade's scroll (280 × 128 at y 50) made 96 tall to fit the overlay's 496 tiles: canvas cells x 2..37, y 6..18.
-   Paper x 20..300, y 52..148; the rollers sit each in one cell (x 16..24, 296..304) as it unrolls from the middle a cell
-   a side at a time. Inside: STAGE n (run time) at 69, CLEAR! 78..103 bouncing in letter by letter, the king nodding at
-   the right, the skewer at the left under Pyon (a sprite, run time), the ledger (run time) in the middle, the PAID seal. */
-const CL = { textY: 69, ledX: 138, ledY: 104, cx: 2, cy: 6, cw: 36, ch: 13, y0: 52, y1: 148, letY: 78, kingX: 254, kingY: 69, skX: 68, skY: 108, sealX: 270, sealY: 116, sealR: 15 };
+/* ---------------- STAGE CLEAR: the IOU scroll (draw.c draw_clear), as the arcade tells it since PR #6214 ----------------
+   In the arcade's screen coordinates (YOFF 16: the Mega Drive's line 0 is the arcade's 16): the paper x 20..300, y 40..196,
+   canvas cells x 2..37, y 2..22 (the rollers sit each in one cell as it unrolls from the middle a cell a side at a time).
+   Inside: STAGE n (run time) at 59, CLEAR! bouncing in letter by letter at 69, the King nodding at the right, the skewer
+   under Pyon (a sprite, hopping), the five debts of the round (their boxes here, the paid ones red: sprites), the ledger
+   (a canvas: the stage's name, the bonus, the soroban whose beads are pictures a rod at a time, the score, the brush
+   stroke through the name), the souls of the dango flying into the soroban (sprites), the PAID seal and its sparkles. */
+const CL = { textY: 59, letY: 69, kingX: 254, kingY: 58, skX: 72, skY: 120, ledX: 142, ledY: 102, bonY: 113, scoreY: 157, sorX: 146, sorY: 124,
+  sealX: 266, sealY: 132, sealR: 16, pyX: 34, pyY: 102, debX: 36, debY: 150, debLY: 141, soulX: 196, soulY: 138, soulFY: 64,
+  cx: 2, cy: 2, cw: 36, ch: 21, y0: 40, y1: 196 };
 const CLEAR_STY = { s: 3, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2, a: 'c' };
 function clearHw(t) { const hw = Math.round(140 * K.out(K.k(t, 24, 44))); if (hw < 4) return 0; return Math.min(140, 156 - 8 * Math.round((156 - hw) / 8)); }   // the roller on a cell
-function clearPic(t, seal, st) {   // st: the stage (1..5) whose STAGE n is written on it, 0 = none (later rounds: run time)
+// the arcade's soroban (screens.js soroban): beads 0: none (the rods' pictures put them in), else the value v on all of them
+function soroban(x, y, v, k, beads) {
+  if (k <= 0) return;
+  const w = 98, h = 30, by = y + 10, g = D.g;
+  if (k < 1) { g.save(); g.beginPath(); g.rect(x, y, w * K.out(k), h + 2); g.clip(); }
+  D.rect(x + 2, y + 2, w, h, 'E'); D.rect(x, y, w, h, 'e'); D.rect(x + 2, y + 2, w - 4, h - 4, 'f'); D.rect(x, y, w, 1, 'c'); D.rect(x, by, w, 2, 'e'); D.rect(x, by, w, 1, 'c');
+  const ds = D.num(v, 5);
+  for (let i = 0; i < 5; i++) {
+    const rx = x + 11 + i * 19, d = +ds[i], five = d >= 5, a = d % 5;
+    D.rect(rx, y + 2, 1, h - 4, 'F');
+    if (beads) {
+      const bead = (yy, on) => { D.rect(rx - 2, yy, 5, 1, on ? 'p' : 'c'); D.rect(rx - 3, yy + 1, 7, 1, on ? 'q' : 'd'); D.rect(rx - 2, yy + 2, 5, 1, on ? 'r' : 'e'); };
+      bead(five ? by - 3 : y + 2, five);
+      for (let j = 0; j < 4; j++) bead(j < a ? by + 2 + j * 3 : y + h - 2 - (4 - j) * 3, j < a);
+    }
+    D.px(rx, by, 'm');
+  }
+  if (k < 1) g.restore();
+}
+const CL_ROD = [19, 21, 24, 26, 28], CL_RODY = 13;   // each rod's beads: cells x .. x + 1, y 13..16 (the arcade's 120..151)
+function clearPic(t, seal, o) {   // o: { st: the stage (1..5) for the previews (STAGE n, the name, the debts paid), nod: the King nodding, sor: the soroban's value (beads) }
+  o = o || {};
   return pic(g => {
     const hw = clearHw(t); if (!hw) return;
     const x0 = 160 - hw, x1 = 160 + hw, { y0, y1 } = CL;
     g.scrollPaper(x0, x1, y0, y1, 3);
-    if (st) D.text('STAGE ' + st, 160, CL.textY, 'e', { a: 'c', sh: false });
-    if (st && t > 90) { D.text(A.STAGES[st - 1].name, CL.ledX, CL.ledY, 'F', { sh: false }); D.text('BONUS', CL.ledX, CL.ledY + 9, 'f', { sh: false }); }   // the ledger's fixed words (its numbers: run time)
+    if (o.st) D.text('STAGE ' + o.st, 160, CL.textY, 'e', { a: 'c', sh: false });
     K.big('CLEAR!', 160, CL.letY, Object.assign({}, CLEAR_STY, { fx: i => { const k = K.k(t, 36 + i * 3, 50 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 18 }; } }));
-    if (t > 40) { D.spr(t > 60 && t < 140 && (t >> 3) & 1 ? 'king1' : 'king0', CL.kingX, CL.kingY); g.skewer(CL.skX, CL.skY, K.k(t, 56, 80), 2); }
+    if (t > 40) { D.spr((t > 60 && t < 140) || o.nod ? 'king1' : 'king0', CL.kingX, CL.kingY); g.skewer(CL.skX, CL.skY, K.k(t, 56, 80), 2); }
+    if (o.st && t > 90) { D.text(A.STAGES[o.st - 1].name, CL.ledX, CL.ledY, 'F', { sh: false }); D.text('BONUS', CL.ledX, CL.bonY, 'f', { sh: false }); }
+    if (t > 90) soroban(CL.sorX, CL.sorY, o.sor || 0, K.k(t, 90, 104), o.sor != null);
+    // the five debts of the round (the paid ones' red: sprites at run time)
+    if (t > 70) {
+      for (let i = 0; i < 5; i++) {
+        const bx = CL.debX + i * 18, by = CL.debY; if (t <= 70 + i * 4) continue;
+        D.rect(bx, by, 14, 14, 'E'); D.frame(bx, by, 14, 14, 'F'); D.text(String(i + 1), bx + 7, by + 4, 'F', { a: 'c', sh: false });
+        if (o.st && i < o.st - 1) clearBox(bx, by, i);
+      }
+      if (t > 92) D.text('DEBTS', CL.debX, CL.debLY, 'F', { sh: false });
+    }
     if (seal != null) g.sealRound(CL.sealX, CL.sealY, CL.sealR, ['PAID'], seal);
     D.g.restore();
     g.scrollRollers(x0, x1, y0, y1);
   });
 }
+function clearBox(bx, by, i) { D.rect(bx + 1, by + 1, 12, 12, 'q'); D.frame(bx + 2, by + 2, 10, 10, 'D'); D.px(bx + 1, by + 1, 'E'); D.px(bx + 12, by + 12, 'E'); D.text(String(i + 1), bx + 7, by + 4, 'D', { a: 'c', sh: false }); }
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-// the text row (STAGE n / ROUND r  STAGE n, under the bouncing letters) and the ledger are canvases (run time)
-const CL_REG = [{ name: 'cltext', x: 11, y: 8, w: 18, h: 2, from: 0 }, { name: 'ledger', x: 17, y: 13, w: 14, h: 4, from: 91, stage: 30 }];
-const CL_POOL = 404;   // VRAM: the plan's tiles VT_TEXT + 0..403, the text row's canvas 404..439, the ledger's 440..495
-const PL_CLEAR = plan('clear', { cx: CL.cx, cy: CL.cy, cw: CL.cw, ch: CL.ch, times: range(0, 141), draw: t => clearPic(t, null, 0), pool: [0, CL_POOL], B: 24, tUp: 0, regions: CL_REG });
+YOFF = 16;
+// the text row (STAGE n / ROUND r  STAGE n, under the bouncing letters) and the ledger are canvases (run time); the
+// ledger's row of SCORE in P2 (a canvas cell takes the palette of what is drawn last: the text's; the soroban's 'e' -> 'r')
+const CL_REG = [{ name: 'cltext', x: 11, y: 5, w: 18, h: 2, from: 0 }, { name: 'ledger', x: 17, y: 10, w: 14, h: 9, from: 91, stage: 30, p0: [17] }];
+const CL_POOL = 496 - 36 - 14 * 9;   // VRAM: the plan's tiles VT_TEXT + 0..333, the text row's canvas 334..369, the ledger's 370..495
+const PL_CLEAR = plan('clear', { cx: CL.cx, cy: CL.cy, cw: CL.cw, ch: CL.ch, times: range(0, 141), draw: t => clearPic(t, null), pool: [0, CL_POOL], B: 24, tUp: 0, regions: CL_REG, cols: 1 });
 // the text row's plain paper (before the letters come): the run-time STAGE n goes under the letters (draw.c cl_text)
-const CL_BASE = (() => { const r = CL_REG[0], cv = clearPic(30, null, 0), o = []; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) o.push(tileRef(cellOf(cv, (r.x + x) * 8, (r.y + y) * 8))); return o; })();
-// the seal, slammed down when the bonus has been counted in (t from clearT, at least 231): its tiles go up from t 142
-const SEAL_PRE = 20;
-const PL_SEAL = plan('seal', { cx: CL.cx, cy: CL.cy, cw: CL.cw, ch: CL.ch, times: range(-SEAL_PRE, 6), draw: d => clearPic(141, d < 0 ? null : K.k(d, 0, 6), 0), pool: [0, CL_POOL], B: 24, tUp: -SEAL_PRE,
+const CL_BASE = (() => { const r = CL_REG[0], cv = clearPic(30, null), o = []; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) o.push(tileRef(cellOf(cv, (r.x + x) * 8, (r.y + y) * 8 + YOFF))); return o; })();
+// the seal, slammed down when the bonus has been counted in (t from clearT, at least 231): its tiles go up from t 142;
+// the King nods on over the 60 frames after it
+const SEAL_PRE = 20, SEAL_N = 60;
+const PL_SEAL = plan('seal', { cx: CL.cx, cy: CL.cy, cw: CL.cw, ch: CL.ch, times: range(-SEAL_PRE, SEAL_N), draw: d => clearPic(141, d < 0 ? null : K.k(d, 0, 6), { nod: d >= 0 && d < SEAL_N && (d >> 3) & 1 }), pool: [0, CL_POOL], B: 24, tUp: -SEAL_PRE, cols: 1,
   regions: CL_REG.map(r => Object.assign({}, r, { from: -1000 })), init: PL_CLEAR.state });
 { const e = PL_SEAL.ev, pre = [], post = []; let i = 0;
-  while (e[i] !== 0x7FFF) { let j = i + 2 + e[i + 1] * 3; const nm = e[j]; j++; for (let k = 0; k < nm; k++) j += 2 + e[j + 1]; (e[i] < 0 ? pre : post).push(e[i] < 0 ? e[i] + 142 + SEAL_PRE : e[i], ...e.slice(i + 1, j)); i = j; }
+  while (e[i] !== 0x7FFF) { let j = i + 2 + e[i + 1] * 3; const nm = e[j]; j++; for (let k = 0; k < nm; k++) j += 2 + (e[j + 1] & 0x3F); (e[i] < 0 ? pre : post).push(e[i] < 0 ? e[i] + 142 + SEAL_PRE : e[i], ...e.slice(i + 1, j)); i = j; }
   PL_SEAL.pre = { name: 'sealpre', ev: pre.concat(0x7FFF) }; PL_SEAL.ev = post.concat(0x7FFF); }
-save(clearPic(141, 1, 1), PREV + '/bt_clear.png'); save(clearPic(44, null, 1), PREV + '/bt_clear44.png');
+// the soroban's rods: for each, its 10 pictures (0..9) on the paper; a rod's beads go in once the frame's wipe has passed it
+const CL_RODS = CL_ROD.map((cx, i) => pics('rod' + i, cx, CL_RODY, 2, 4, range(0, 9).map(d => () => clearPic(141, null, { sor: d * 11111 }))));
+const CL_RODT = CL_ROD.map(cx => { for (let t = 91; ; t++) if (CL.sorX + 98 * K.out(K.k(t, 90, 104)) >= (cx + 2) * 8 || t >= 104) return t; });
+// the sprites (tiles at the end of the sprites' cache, draw.c CL_SV): a soul (3 colours, 2 × 2), its trail's dots, the
+// sparkles' two colours, the paid debts' red boxes (2 × 2), the stamp's dither (2 × 2, four of them make the square)
+const CL_SPR = (() => {
+  const tiles = [], at = {};
+  const bestPal = cv => { let best = 0, be = 1e18; for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const l = cv.get(x, y); if (l != null) e += near(l, PALS[p])[1]; } if (e < be) { be = e; best = p; } } return best; };
+  const add = (name, cw, ch, draw) => { const cv = pic(draw), p = bestPal(cv); at[name] = { at: tiles.length, pal: PBASE + p };
+    for (let x = 0; x < cw; x++) for (let y = 0; y < ch; y++) { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(x * 8 + c, y * 8 + r); v = (v << 4) | (l == null ? 0 : near(l, PALS[p])[0]); } w.push(v >>> 0); } tiles.push(w); } };
+  ['s', 'D', 'g'].forEach((c, j) => add('soul' + j, 2, 2, () => { K.disc(5, 5, 4, 'F'); K.disc(5, 5, 3, c); D.px(4, 3, '7'); D.px(4, 5, '1'); D.px(6, 5, '1'); }));
+  add('dot1', 1, 1, () => K.disc(2, 2, 1, '6')); add('dot2', 1, 1, () => K.disc(2, 2, 2, '5'));
+  add('sparkm', 1, 1, () => D.rect(0, 0, 2, 2, 'm')); add('sparkl', 1, 1, () => D.rect(0, 0, 2, 2, 'l'));
+  for (let i = 0; i < 5; i++) add('box' + i, 2, 2, () => clearBox(-1, -1, i));
+  add('stamp', 2, 2, () => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!((x + y) & 1)) D.px(x, y, 'q'); });
+  const seen = new Map(); at.tail = { at: 0, pal: PBASE };
+  const add1 = cv => { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(c, r); v = (v << 4) | (l == null ? 0 : near(l, PALS[0])[0]); } w.push(v >>> 0); } const k = w.join(','); if (!seen.has(k)) { seen.set(k, tiles.length); tiles.push(w); } return seen.get(k); };
+  return { tiles, at, add1 };
+})();
+// the souls' flight (screens.js drawClear): soul j (one every 4 frames from 230) at each of its 22 frames, x, y (Mega Drive)
+const CL_SOUL = [];
+for (let j = 0; j < 32; j++) for (let a = 0; a < 22; a++) {
+  const k = a / 22, fx = 40 + (j * 73) % 240, fy = CL.soulFY, e = k * k, sx = CL.soulX, sy = CL.soulY;
+  CL_SOUL.push(Math.round(fx + (sx - fx) * e + Math.sin(k * 6 + j) * 10 * (1 - k)), Math.round(fy + (sy - fy) * e - Math.sin(k * Math.PI) * 18) - 16);
+}
+// the PAID seal's sparkles: for each stage, frame (0..23 from clearT + 6) and sparkle, its corner from the seal's middle
+const CL_SPK = [];
+for (let s = 0; s < 5; s++) for (let f = 0; f < 24; f++) { const k = f / 24, r = K.rnd(s + 9); for (let i = 0; i < 10; i++) { const a = r() * 6.3, d = 18 + k * (16 + r() * 16); CL_SPK.push(Math.floor(Math.cos(a) * d), Math.floor(Math.sin(a) * d)); } }
+// Pyon's hop (the arcade's (t >> 4) & 1 ? -|round(sin(t / 5) * 3)| : 0), the stroke through the name (K.out over 8 frames, /256)
+const CL_HOP = range(0, 511).map(t => (t >> 4) & 1 ? Math.abs(Math.round(Math.sin(t / 5) * 3)) : 0);
+// the stroke's width for each stage and frame (0..8 from clearT + 10); past the ledger's right edge (x 248) its end is a sprite
+const CL_STRW = [], CL_TAIL = [];
+for (let s = 0; s < 5; s++) { const tw = D.tw(A.STAGES[s].name);
+  for (let d = 0; d <= 8; d++) { const k = K.out(d / 8), w = Math.round((tw + 6) * k), lx = CL.ledX, ly = CL.ledY; CL_STRW.push(w);
+    if (lx - 3 + w <= 248) { CL_TAIL.push(0xFF); continue; }
+    const cv = pic(() => { D.rect(lx - 3, ly + 3, w, 2, 'q'); D.rect(lx - 2, ly + 5, Math.max(0, w - 4), 1, 'r'); if (k >= 1) D.px(lx + w - 3, ly + 2, 'q'); });
+    const sub = pic(() => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = cv.get(248 + x, 104 + y); if (l != null) D.px(x, y, l); } });
+    CL_TAIL.push(CL_SPR.add1(sub)); } }
+save(clearPic(141, 1, { st: 3, sor: 3000 }), PREV + '/bt_clear.png'); save(clearPic(44, null, { st: 1 }), PREV + '/bt_clear44.png');
+YOFF = 0;
 
 /* a set of pictures of one rectangle of cells (a digit, a tablet swinging): the ROM copies a whole picture in when it
    changes (BT_*_PIC: cx, cy, cw, ch, then cw × ch tile refs for each picture) */
@@ -348,7 +443,7 @@ save(endScroll(86), PREV + '/bt_end_scroll.png'); save(endBase(0, 1), PREV + '/b
 PALS = SAVE_PALS; PBASE = 2; YOFF = 0;
 
 /* ---------------- output ---------------- */
-const streams = STORY.STREAMS.concat(PL_CLEAR.rs, PL_END.rs);
+const streams = STORY.STREAMS.concat(PL_CLEAR.rs, PL_END.rs, CL_RODS);
 const plans = [PL_CLEAR, PL_SEAL, PL_SEAL.pre, PL_END].concat(STORY.PLANS);
 let c = '/* generated by megadrive/mochi/tools/between.js — do not edit */\n#include "../src/md.h"\n#include "between.h"\n';
 c += `const u32 BT_TILES[${tiles.length * 8}] = {${tiles.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',')}};\n`;
@@ -362,7 +457,15 @@ c += `const u16 BT_CLTEXT_BASE[${CL_BASE.length}] = {${CL_BASE.join(',')}};\n`; 
 for (const s of streams) if (s.ix) { c += `const u8 BT_${s.name.toUpperCase()}_IX[${s.ix.length}] = {${s.ix.join(',')}};\n`; h += `extern const u8 BT_${s.name.toUpperCase()}_IX[];\n`; }
 h += `#define BT_CL_POOL ${CL_POOL}\n#define BT_SEAL_PRE ${SEAL_PRE}\n`;
 for (const [pre, R] of [['CL', CL_REG]]) for (const r of R) h += `#define BT_R_${r.name.toUpperCase()} ${r.x}, ${r.y}, ${r.w}, ${r.h}\n`;
-for (const [k, v] of Object.entries(CL)) h += `#define BT_CL_${k.toUpperCase()} ${v}\n`;
+for (const [k, v] of Object.entries(CL)) h += `#define BT_CL_${k.toUpperCase()} ${/Y$|^y[01]$/.test(k) ? v - 16 : v}\n`;
+// CLEAR's sprites, the souls' flight, the sparkles, Pyon's hop, the stroke, when each rod's beads go in
+c += `const u32 BT_CL_SPR[${CL_SPR.tiles.length * 8}] = {${CL_SPR.tiles.flat().map(v => "0x" + (v >>> 0).toString(16)).join(",")}};\n`; h += `extern const u32 BT_CL_SPR[];\n#define BT_CL_NSPR ${CL_SPR.tiles.length}\n`;
+for (const [n, v] of Object.entries(CL_SPR.at)) h += `#define BT_CLS_${n.toUpperCase()} ${v.at}\n#define BT_CLP_${n.toUpperCase()} ${v.pal}\n`;
+c += `const s16 BT_CL_SOUL[${CL_SOUL.length}] = {${CL_SOUL.join(',')}};\n`; h += 'extern const s16 BT_CL_SOUL[];\n';
+c += `const s8 BT_CL_SPK[${CL_SPK.length}] = {${CL_SPK.join(',')}};\n`; h += 'extern const s8 BT_CL_SPK[];\n';
+c += `const u8 BT_CL_HOP[512] = {${CL_HOP.join(',')}};\nconst u8 BT_CL_STRW[45] = {${CL_STRW.join(',')}};\nconst u8 BT_CL_TAIL[45] = {${CL_TAIL.join(',')}};\nconst u8 BT_CL_RODT[5] = {${CL_RODT.join(',')}};\n`;
+h += 'extern const u8 BT_CL_HOP[512];\nextern const u8 BT_CL_STRW[45];\nextern const u8 BT_CL_TAIL[45];\nextern const u8 BT_CL_RODT[5];\n';
+h += `#define BT_SEAL_N ${SEAL_N}\n`;
 // CONTINUE's smoke (draw.c): for each tenth of a pixel up the column (0..699), its rise in pixels and the reach of its sway (eighths of a pixel)
 c += `const u8 BT_SMOKE[1400] = {${range(0, 699).map(ph => [Math.floor(ph / 10), Math.round((20 + Math.floor(ph / 9)) * 0.8)].join(',')).join(',')}};\n`; h += 'extern const u8 BT_SMOKE[1400];\n';
 // the run-time colours on the censer canvas (its own P3): the incense stick and its glowing tip
@@ -370,7 +473,7 @@ c += `const u8 BT_SMOKE[1400] = {${range(0, 699).map(ph => [Math.floor(ph / 10),
 for (const [n, l] of [['SMOKE0', '6'], ['SMOKE1', '8'], ['SMOKE2', '9']]) { const j = l === 'j' ? 1 : near(l, SL[0])[0]; h += `#define BT_P2_${n} ${j}   /* '${l}' -> '${SL[0][j]}' */\n`; }
 c += `const s8 BT_CO_YO[19] = {${range(0, 18).map(t => Math.round((1 - K.out(K.k(t, 0, 18))) * 30 / 8) * 8).join(',')}};\n`; h += 'extern const s8 BT_CO_YO[19];\n';
 // the run-time texts' colours, in P2 (a canvas tile takes the palette of its last pixel: the paper's palette)
-for (const [n, l] of [['INK', 'f'], ['NAME', '8'], ['RED', 'q'], ['PALE', 'E'], ['PAPER', 'D'], ['STAGE', 'e']]) h += `#define BT_PC_${n} 0x${(0x20 | near(l, SL[0])[0]).toString(16)}   /* '${l}' -> '${SL[0][near(l, SL[0])[0]]}' */\n`;
+for (const [n, l] of [['INK', 'f'], ['NAME', '8'], ['RED', 'q'], ['RED2', 'r'], ['PALE', 'E'], ['PAPER', 'D'], ['STAGE', 'e']]) h += `#define BT_PC_${n} 0x${(0x20 | near(l, SL[0])[0]).toString(16)}   /* '${l}' -> '${SL[0][near(l, SL[0])[0]]}' */\n`;
 // THE END: the night's tiles and map (words: palette << 13 | VRAM tile), the stars' steps and the pounding's states
 // (each: the runs of cells it changes from the one before: count, then cell index, n, n words; _IX: where each starts), the sprites' tiles (the cloud's two sprites, then the petals)
 const hx32 = a => a.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',');

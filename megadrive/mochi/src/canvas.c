@@ -246,7 +246,7 @@ void cv_flush(Canvas *c) {
   u16 i, n = (u16)c->cw * c->ch;
   if (c->anyd) for (i = 0; i < n; ) {   /* runs of dirty tiles go up in one DMA each */
     u16 j;
-    if (!c->dirty[i]) { i++; continue; }
+    if (!c->dirty[i]) { if (!(((u16)(u32)(c->dirty + i)) & 3)) { while (i + 4 <= n && !*(const u32 *)(c->dirty + i)) i += 4; if (i < n && !c->dirty[i]) i++; } else i++; continue; }   /* (clean ones four at a time: the scan of a big canvas a byte at a time cost ~20 lines) */
     j = i; for (;;) { u16 k; while (j < n && c->dirty[j]) { c->dirty[j] = 0; j++; } for (k = j; k < n && k < j + 4 && !c->dirty[k]; k++) {} if (k < n && k < j + 4) j = k; else break; }   /* (gaps of up to 3 clean tiles go along: the DMA queue is 48 long, and a full one is sent at once, in the display, at a fraction of the speed) */
     vdp_dma_vram((c->vbase + i) * 32, c->tiles + i * 8, (j - i) * 16);
     i = j;
@@ -280,7 +280,7 @@ void cv_upload(Canvas *c, u16 max) {
   if (!c->anyd) return;
   for (i = 0; i < n; ) {
     u16 j;
-    if (!c->dirty[i]) { i++; continue; }
+    if (!c->dirty[i]) { if (!(((u16)(u32)(c->dirty + i)) & 3)) { while (i + 4 <= n && !*(const u32 *)(c->dirty + i)) i += 4; if (i < n && !c->dirty[i]) i++; } else i++; continue; }   /* (clean ones four at a time: the scan of a big canvas a byte at a time cost ~20 lines) */
     if (!max) { left = 1; break; }
     j = i; for (;;) { u16 k; while (j < n && c->dirty[j] && max) { c->dirty[j] = 0; j++; max--; } if (!max) break; for (k = j; k < n && k < j + 4 && !c->dirty[k]; k++) {} if (k < n && k < j + 4) j = k; else break; }
     vdp_dma_vram((c->vbase + i) * 32, c->tiles + i * 8, (j - i) * 16);
