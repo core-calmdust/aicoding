@@ -587,16 +587,17 @@ const G = {
     if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
     const t = this.tutStr && this.tutStr(ST.TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[\u2018\u2019]/g, "'").toUpperCase();
-    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    // letters the arcade font lacks (hangul, hanzi, devanagari, arabic) or too long for 3 lines: the hall's dot letters (js/tutfont.js)
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(sub(t), 296);
     const l = []; let cur = '';
     for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 37 && cur) { l.push(cur); cur = w; } else cur = n; }
     if (cur) l.push(cur);
-    return l.length > 3 ? null : { ja: 0, l };
+    return l.length > 3 ? BB.TF.lines(sub(t), 296) : { ja: 0, l };
   },
   drawTutCap() {
     const S = this.S, T = this.tutLines(); if (!T) return;
-    const g = D.g, lh = T.ja ? 18 : 10, h = T.l.length * lh + (T.ja ? 6 : 8);
-    const w = Math.min(312, Math.max(...T.l.map(s => T.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
+    const g = D.g, big = T.ja || T.u, lh = big ? 18 : 10, h = T.l.length * lh + (big ? 6 : 8);
+    const w = Math.min(312, Math.max(...T.l.map(s => T.u ? BB.TF.w(s) : T.ja ? this.jw(s) : D.tw(s))) + 20), x = 160 - (w >> 1), y = 20;
     // see-through while the cart or a ghost is behind it
     const C = S.C, cy = C ? C.y - S.cam.y + PY : 999, under = cy - 30 < y + h;
     g.globalAlpha = under ? 0.35 : 0.82; D.rect(x + 1, y, w - 2, h, '0'); D.rect(x, y + 1, w, h - 2, '0');
@@ -604,7 +605,7 @@ const G = {
     const bc = S.tut.ok ? 'm' : '4'; D.rect(x + 2, y, w - 4, 1, bc); D.rect(x + 2, y + h - 1, w - 4, 1, bc); D.rect(x, y + 2, 1, h - 4, bc); D.rect(x + w - 1, y + 2, 1, h - 4, bc);
     D.px(x + 1, y + 1, bc); D.px(x + w - 2, y + 1, bc); D.px(x + 1, y + h - 2, bc); D.px(x + w - 2, y + h - 2, bc);
     const c = S.tut.ok ? 'm' : '7';
-    T.l.forEach((s, i) => { if (T.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
+    T.l.forEach((s, i) => { if (T.u) BB.TF.text(s, 160, y + 3 + i * lh, c, { a: 'c' }); else if (T.ja) this.jtext(s, 160, y + 3 + i * lh, c, { a: 'c' }); else D.text(s, 160, y + 5 + i * lh, c, { a: 'c' }); });
     g.globalAlpha = 1;
   },
   // the lesson's goal; once met: OK!, nothing can spoil it, and the next lesson starts a little later

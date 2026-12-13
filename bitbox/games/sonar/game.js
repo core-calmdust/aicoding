@@ -644,8 +644,9 @@ const G = {
   tutLines() {
     const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
     const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' };
-    const s = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F).toUpperCase();
-    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const raw = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F), s = raw.toUpperCase();
+    // letters the arcade font lacks (kana, kanji): the hall's dot letters (js/tutfont.js, { u: 1, l })
+    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(raw, 280);
     const out = []; let cur = '';
     for (const w of s.split(' ')) { if ((cur + ' ' + w).trim().length > 37) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
     if (cur) out.push(cur); return out;
@@ -1215,9 +1216,9 @@ const G = {
   },
   drawTutCap() {
     const S = this.S, tu = S.tut, lines = this.tutLines(); if (!lines) return;
-    const h = lines.length * 10 + 8, w = Math.max(...lines.map(l => D.tw(l))) + 16, x = 160 - w / 2, y = 20;
+    const u = lines.u, L = lines.l || lines, lh = u ? 18 : 10, h = L.length * lh + (u ? 6 : 8), w = Math.min(316, Math.max(...L.map(l => u ? BB.TF.w(l) : D.tw(l))) + 16), x = Math.round(160 - w / 2), y = 20;
     D.rect(x, y, w, h, '0'); D.frame(x, y, w, h, tu.ok ? 'm' : 'x');
-    lines.forEach((l, i) => D.text(l, 160, y + 5 + i * 10, tu.ok ? 'm' : '7', { a: 'c' }));
+    L.forEach((l, i) => u ? BB.TF.text(l, 160, y + 3 + i * lh, tu.ok ? 'm' : '7', { a: 'c' }) : D.text(l, 160, y + 5 + i * 10, tu.ok ? 'm' : '7', { a: 'c' }));
     if (tu.ok) D.text('OK!', 160, y + h + 6, 'm', { a: 'c', s: 2 });
     else if (TUT[tu.i].n > 1) D.text(tu.cnt + ' / ' + TUT[tu.i].n, 160, y + h + 4, '8', { a: 'c' });
   },
