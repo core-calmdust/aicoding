@@ -22,7 +22,7 @@ const MID = (CEIL + FLOOR) / 2;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/zeroline/art/', AV = '?v=6';
+const base = 'games/zeroline/art/', AV = '?v=8';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -847,8 +847,8 @@ const G = {
     const WALLS = { in: ['w.win', 'w.locker', 'w.panel', 'w.win', 'w.pipe', 'w.door', 'w.win', 'w.vent', 'w.locker', 'w.win', 'w.panel', 'w.pipe'], bay: ['w.bay', 'w.bay', 'w.pipe', 'w.bay', 'w.panel', 'w.bay'] };
     for (let wx = Math.floor(cam / 64) * 64; wx < cam + SW; wx += 64) {
       const k = this.secAt(wx + 32); if (k === 'out') continue;
-      const set = WALLS[k], i = ((wx / 64) | 0), key = set[(i * 7 + (i >> 2)) % set.length], x = wx - cam;
-      spr(key, x, CEIL);
+      const set = WALLS[k], i = ((wx / 64) | 0), key = set[(i * 7 + (i >> 2)) % set.length], x = wx - cam, v = (i * 5 + (i >> 1)) % 3;
+      spr(v ? key + (v + 1) : key, x, CEIL);   // three paintings of each kind
       this.wallLife(key, x, i);
     }
     this.outside(cam);
