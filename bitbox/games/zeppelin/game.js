@@ -914,12 +914,13 @@ const G = {
   jtext(str, x, y, c, o) {
     o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : x);
     for (const ch of str) {
-      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
-      const hx = ZepJP.g[ch]; if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
+      const half = ch.charCodeAt(0) < 128, hx = ZepJP.g[ch];   // ASCII (digits, key letters): half-width glyphs at the kana's height (こあ2 2026-12-13「矢印・Zなどの大きさを揃える」)
+      if (half && !hx) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
+      if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
         g.fillStyle = BB.PAL[col];
         for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + dx, y + r + dy, 1, 1); }
       }
-      x0 += 16;
+      x0 += (half ? 8 : 16);
     }
   },
 
