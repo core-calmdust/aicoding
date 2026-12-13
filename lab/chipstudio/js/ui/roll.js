@@ -6,6 +6,8 @@
 (function () {
 'use strict';
 const KEYW = 66, RULER = 24;
+// a lane name cut to the key column's width, with an ellipsis
+function fitText(g, t, w) { t = String(t || ''); if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
 const isBlack = p => [1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12);
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const f = v => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)); return `rgb(${f(r)},${f(g)},${f(b)})`; };
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -166,7 +168,7 @@ class Roll {
         if (!b) { g.fillStyle = on ? '#123' : '#59606b'; g.font = '600 9px Outfit, system-ui'; if (p % 12 === 0 || zy >= 15) { g.fillText(CS.noteName(p), KEYW - 26, y + zy / 2); } }
       } else {
         g.fillStyle = lit === p ? '#5ee0c0' : r % 2 ? '#141922' : '#1a202a'; g.fillRect(0, y, KEYW, zy - 1);
-        g.fillStyle = lit === p ? '#012' : '#aab4c3'; g.font = '600 10px Outfit, system-ui'; g.fillText(R.label(r).slice(0, 10), 6, y + zy / 2);
+        g.fillStyle = lit === p ? '#012' : '#aab4c3'; g.font = '600 10px Outfit, system-ui'; g.fillText(fitText(g, R.label(r), KEYW - 10), 6, y + zy / 2);
       }
     }
     g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, RULER, 1, H);

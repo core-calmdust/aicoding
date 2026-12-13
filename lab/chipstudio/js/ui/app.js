@@ -367,10 +367,12 @@ class App {
     this.dialog(title, body);
   }
   ftImport() {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.txt,text/plain';
-    i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.ftm,.0cc,.dnm,.txt,text/plain';
+    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(b => {
       try {
-        const r = CS.ft.importText(t); if (!r.proj.songs.some(s => Object.values(s.tracks).some(x => x.notes.length))) throw new Error(T('ftEmpty'));
+        // a binary module starts with its name; anything else is taken as the text export
+        const u = new Uint8Array(b), bin = /^(Dn-)?FamiTracker Module/.test(String.fromCharCode(...u.subarray(0, 21)));
+        const r = bin ? CS.ftm.importFtm(u) : CS.ft.importText(new TextDecoder().decode(u)); if (!r.proj.songs.some(s => Object.values(s.tracks).some(x => x.notes.length))) throw new Error(T('ftEmpty'));
         this.load(CS.normalize(r.proj)); this.toast(T('imported', { g: r.proj.title, n: r.proj.songs.length }), 3000);
         if (r.warn.length) this.ftReport(T('importFT'), r.warn);
       } catch (e) { alert(String(e.message || e)); }
