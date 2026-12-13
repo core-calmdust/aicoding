@@ -347,3 +347,11 @@ canvas.taps{height:24px;margin-top:6px}
 .sed{display:flex;flex-direction:column;gap:6px}.swave{width:100%;height:64px;border-radius:8px;display:block}.swave.big{height:96px;margin:4px 0}
 .trim{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;font-size:12px;color:var(--mu)}.gv{font:600 12px var(--mono);min-width:44px;color:var(--tx)}
 .sform .pair input[type=range]{width:auto;flex:1}
+
+/* MIDI import: one row per part */
+.mparts{display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow:auto;border:1px solid var(--line2);border-radius:10px;padding:6px}
+.mph,.mp{display:grid;grid-template-columns:1fr 110px 150px;gap:8px;align-items:center}
+.mph{font-size:11px;color:var(--mu);padding:0 4px}
+.mp{padding:4px;border-radius:8px;background:var(--p1)}
+.mpn{display:flex;flex-direction:column;min-width:0}.mpn b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mpn small{font-size:11px;color:var(--mu)}
+.mp select{height:28px;border-radius:7px;border:1px solid var(--line2);background:var(--p2);color:inherit;min-width:0}
