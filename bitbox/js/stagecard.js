@@ -3,12 +3,14 @@
    pieces: big lettering in the 7×7 arcade font with a gradient fill, outlines, a drop shadow, a bevel and an italic slant
    (each letter is drawn once into a small canvas and kept, so a card costs a few drawImage calls a frame), ordered
    dithering for fades in the palette, pixel circles, and easing.
-   Only palette colours (BB.PAL names) ever reach the screen: the letters are built pixel by pixel, never anti-aliased. */
+   Only palette colours (BB.PAL names) ever reach the screen: the letters are built pixel by pixel, never anti-aliased.
+   The story-scene helpers (fa … ftext) are the exception: fades and smooth sub-dot zooms, so the scenes move at 60 fps. */
 (function () {
 'use strict';
 const { PAL, RGB, FONT, D } = BB;
 const GC = new Map();   // style key + letter -> canvas
 const PATS = new Map(); // colour + level + phase -> a 4×4 dither pattern
+const ZC = new Map(), TC = new Map();   // zspr / pop: enlarged copies of sprites and words
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 const C = {
@@ -137,6 +139,52 @@ const C = {
     D.rect(x - r, y, r * 2 + 1, 1, c2 || c); D.rect(x, y - r, 1, r * 2 + 1, c2 || c); D.px(x, y, c);
     if (r > 2) { D.rect(x - 1, y - 1, 3, 3, c); }
   },
+  // ---- smooth motion for the story scenes (こあ2 2026-12-13「OPのアニメは滑らかにアニメーションしてほしい」, spec §2) ----
+  // Everything in a story scene moves on every one of the 60 frames a second: no on/off blinks, no positions that wait on
+  // t >> n, no sudden jumps in size. These give the pieces. fa: an alpha that fades in over f frames from a and out over
+  // the f frames before b (0 outside)
+  fa(t, a, b, f) { f = f || 8; if (t < a || t >= b) return 0; return C.clamp(Math.min((t - a) / f, (b - t) / f), 0, 1); },
+  // a soft 0..1 pulse (lo..1) in place of a blink
+  pulse(t, per, lo) { lo = lo == null ? 0.35 : lo; return lo + (1 - lo) * (0.5 + 0.5 * Math.cos(t / per * Math.PI * 2)); },
+  // a sine bob in whole pixels (amp of 2 or more reads as motion; a 1 px toggle reads as a flicker)
+  bob(t, per, amp, ph) { return Math.round(Math.sin((t / per + (ph || 0)) * Math.PI * 2) * amp); },
+  // draw with an alpha (fn draws as usual)
+  alpha(a, fn) { if (a <= 0) return; if (a >= 1) { fn(); return; } const g = D.g, o = g.globalAlpha; g.globalAlpha = o * a; try { fn(); } finally { g.globalAlpha = o; } },
+  // a sprite at a fractional place and scale, drawn from an enlarged copy with smoothing, so a slow drift, a zoom or a
+  // turn glides instead of stepping a whole dot at a time. o: flip, tint, a (alpha), rot (radians, round the anchor),
+  // ax/ay (anchor as a fraction of the sprite, default 0,0 = its top left at x,y)
+  zspr(name, x, y, s, o) {
+    o = o || {}; s = s || 1; const m = s > 3 ? 8 : 4, key = name + '|' + (o.flip ? 1 : 0) + '|' + (o.tint || '') + '|' + m;
+    const b = BB.sprCanvas(name, o.flip, o.tint); let e = ZC.get(key);   // (rebuilt when the sprite table changed: another game's sprite of that name)
+    if (!e || e.b !== b) { const c = document.createElement('canvas'); c.width = b.width * m; c.height = b.height * m; const x2 = c.getContext('2d'); x2.imageSmoothingEnabled = false; x2.drawImage(b, 0, 0, c.width, c.height); if (ZC.size > 300) ZC.clear(); ZC.set(key, e = { b, c }); }
+    const c = e.c;
+    const g = D.g, w = c.width / m * s, h = c.height / m * s, ax = (o.ax || 0) * w, ay = (o.ay || 0) * h, sm = g.imageSmoothingEnabled, ga = g.globalAlpha;
+    g.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
+    if (o.a != null) g.globalAlpha = ga * o.a;
+    if (o.rot) { g.save(); g.translate(x + ax, y + ay); g.rotate(o.rot); g.drawImage(c, -ax, -ay, w, h); g.restore(); }
+    else g.drawImage(c, x, y, w, h);
+    g.imageSmoothingEnabled = sm; g.globalAlpha = ga;
+  },
+  // a word that pops in: its size eases from 0 past full (back) and settles, centred on x,y (the middle of the word),
+  // smoothly scaled from an enlarged copy; then holds and fades out. t is frames since it appeared, life its length
+  // (0 = stays). o: s (final scale, default 1), sh (shadow colour, default '0'), rise (px it drifts up over its life)
+  pop(str, x, y, c, t, life, o) {
+    o = o || {}; if (t < 0 || (life && t >= life)) return; const s = o.s || 1, sh = o.sh == null ? '0' : o.sh, str2 = String(str).toUpperCase();
+    const key = str2 + '|' + c + '|' + sh; let cv = TC.get(key); const M = 4;
+    if (!cv) {
+      const w = D.tw(str2, 1) + 1; cv = document.createElement('canvas'); cv.width = w * M; cv.height = 8 * M; const prev = D.use(cv.getContext('2d'));
+      if (sh !== false) D._t(str2, M, M, sh, M); D._t(str2, 0, 0, c, M); D.use(prev); if (TC.size > 200) TC.clear(); TC.set(key, cv);
+    }
+    const k = C.clamp(t / 10, 0, 1), sc = s * (k < 1 ? C.back(k) : 1) * (o.squash && k >= 1 ? 1 + 0.06 * Math.sin(t / 7) : 1);
+    if (sc <= 0.02) return;
+    const a = life ? C.clamp((life - t) / 10, 0, 1) : 1, rise = o.rise ? o.rise * C.out(C.clamp(t / (life || 60), 0, 1)) : 0;
+    const g = D.g, w = cv.width / M * sc, h = cv.height / M * sc, sm = g.imageSmoothingEnabled, ga = g.globalAlpha;
+    g.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high'; g.globalAlpha = ga * a;
+    g.drawImage(cv, x - w / 2, y - rise - h / 2, w, h);
+    g.imageSmoothingEnabled = sm; g.globalAlpha = ga;
+  },
+  // text that fades (alpha) in its window [a, b) and may drift up; the arcade font at whole scales, smooth fade
+  ftext(str, x, y, c, t, a, b, o) { const al = C.fa(t, a, b, (o && o.f) || 8); if (al <= 0) return; C.alpha(al, () => D.text(str, x, y - ((o && o.rise) ? o.rise * C.out(C.k(t, a, b)) : 0), c, o)); },
   // a small seeded random (the same blips every frame of a card)
   rnd(seed) { let a = seed >>> 0 || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; },
   // typewriter: the first n letters of a line (n grows with t)

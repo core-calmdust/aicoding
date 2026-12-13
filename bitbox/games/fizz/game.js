@@ -1390,6 +1390,8 @@ const G = {
   },
   caption(x, y, txt, c, bg) { const w = D.tw(txt) + 14; D.rect(x + 2, y + 2, w, 15, '0'); D.rect(x, y, w, 15, bg || 'l'); D.frame(x, y, w, 15, '0'); D.text(txt, x + 7, y + 4, c || '0', { sh: false }); return w; },
   // a speech balloon with its tail pointing down-left (tail: 'l') or down-right ('r')
+  // a balloon that floats in and fades out (q frames since it appeared, life its length) — no blinking (こあ2 2026-12-13)
+  balloonIn(q, life, x, y, txt, tail, hot) { const C = BBCard; if (q < 0 || q >= life) return; C.alpha(Math.min(1, q / 8, (life - q) / 8), () => this.balloon(x, y + (1 - C.out(C.k(q, 0, 10))) * 6, txt, tail, hot)); },
   balloon(x, y, txt, tail, hot) {
     const bw = D.tw(txt) + 16, h = 19;
     D.rect(x - 1, y - 1, bw + 2, h + 2, '0'); D.rect(x, y, bw, h, hot ? 'l' : 'D'); D.rect(x + 1, y - 1, bw - 2, 1, '0');
@@ -1643,11 +1645,11 @@ const G = {
         for (let i = 0; i < 5; i++) { const ph = (t + i * 13) % 60; C.ring(fx + Math.sin(ph / 7 + i) * 6, 80 - ph, 2, 'D'); }
       }
       // bubbles rising all over, some popping
-      for (let i = 0; i < 36; i++) { const bx = (i * 53 + 7) % 300 + 10, by = 140 - ((t * (0.5 + (i % 3) * 0.3) + i * 31) % 130), r = 1 + (i % 3); if ((i + (t >> 5)) % 9 === 0 && by < 60) { if ((t >> 2) & 1) D.text('POP', bx, by, 'p', { a: 'c', sh: '0' }); continue; } C.ring(bx, by, r, i & 1 ? 'D' : 'C'); D.px(bx - (r > 1 ? 1 : 0), by - (r > 1 ? 1 : 0), 'D'); }
+      for (let i = 0; i < 36; i++) { const bx = (i * 53 + 7) % 300 + 10, by = 140 - ((t * (0.5 + (i % 3) * 0.3) + i * 31) % 130), r = 1 + (i % 3); if ((i + (t >> 5)) % 9 === 0 && by < 60) { C.pop('POP', bx, by + 3, 'p', t % 32, 28, { rise: 6 }); continue; } C.ring(bx, by, r, i & 1 ? 'D' : 'C'); D.px(bx - (r > 1 ? 1 : 0), by - (r > 1 ? 1 : 0), 'D'); }
       // Pip runs along the street with a can, hops at 150
       const px = Math.round(-20 + t * 1.1), hop = t > 150 && t < 180 ? Math.sin((t - 150) / 30 * Math.PI) * 20 : 0;
       if (px < 330) D.spr(hop ? 'pip_jump' : ['pip_run0', 'pip_run1', 'pip_run2', 'pip_run1'][(t >> 2) % 4], px, 114 - hop);
-      if (t > 150 && t < 200 && (t >> 3) & 1) this.balloon(px - 4, 76 - hop, 'FIZZ!', 'l', true);
+      if (t > 150) this.balloonIn(t - 150, 56, px - 4, 76 - hop, 'FIZZ!', 'l', true);
       g.restore();
       this.caption(X0 - 6, Y0 - 6, 'MEANWHILE, IN BUBBLE TOWN...');
     } else if (k === 1) {
@@ -1668,8 +1670,8 @@ const G = {
         const x = bx0 + (hx - bx0) * q + Math.cos(a) * 12 * q * (1 - q) * 4, y = by0 + (hy + 12 - by0) * q + Math.sin(a) * 6 * q * (1 - q) * 4;
         if (q < 0.98) C.ring(x, y, 1 + (i % 3), i & 1 ? 'D' : 'C');
       }
-      if (t > 90 && t < 240) { const sh = (t >> 1) & 1; C.big('SLURRRRP!', 92 + sh, 30, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'c', fx: i => ({ dy: Math.round(Math.sin(t / 4 + i) * 2) }) }); }
-      if (sneer && t < 300 && ((t - 80) % 80) < 50) this.balloon(bx - 130, by + 14, 'HEH HEH HEH', 'r');
+      if (t > 90 && t < 240) { const sh = Math.sin(t * 1.2); C.big('SLURRRRP!', 92 + sh, 30, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'c', fx: i => ({ dy: Math.round(Math.sin(t / 4 + i) * 2) }) }); }
+      if (sneer && t < 300) this.balloonIn((t - 80) % 80, 56, bx - 130, by + 14, 'HEH HEH HEH', 'r');
       // the Flatbots march in along the street
       if (t > 160) for (let i = 0; i < 5; i++) { const wx = Math.round(330 - (t - 160 - i * 14) * 0.9); if (wx < 330 && wx > -20) D.spr(i === 2 ? 'tank' + ((t >> 3) & 1) : 'walker' + ((t >> 3) & 1), wx + i * 4, i === 2 ? 112 : 118, { flip: true }); }
       g.restore();
@@ -1686,14 +1688,14 @@ const G = {
         if (boom) { const q = (t - 200) * 3; g.save(); g.translate(base + side * q, 116 - row * 4 - q * 0.8 + q * q * 0.004); g.rotate(side * q * 0.05); D.spr('walker' + ((t >> 3) & 1), -8, -12, { flip: side > 0 }); g.restore(); continue; }
         D.spr(row ? 'hopper' + ((t >> 3) & 1) : 'walker' + ((t >> 3) & 1), Math.round(base) - 8, 116 - row * 4, { flip: side > 0 });
       }
-      const shaking = t >= 90 && t < 200, sh = shaking && (t >> 1) & 1;
+      const shaking = t >= 90 && t < 200, ph = shaking ? Math.sin((t - 90) * 0.75) : 0, sh = ph > 0;   // (a smooth fast shake, not a two-place flicker)
       if (!boom) {
-        const jx = sh ? 2 : 0;
+        const jx = ph * 1.5;
         D.spr(shaking ? 'pip_shake' : 'pip_stand', 144 + jx, 92, { s: 2 });
-        D.spr(shaking && (t > 140 || sh) ? 'can_hot' : 'can', 160 + jx + (sh ? 2 : -4), 96 + (sh ? -12 : 4), { s: 2 });
+        D.spr(shaking && (t > 140 || sh) ? 'can_hot' : 'can', 160 + jx + (shaking ? ph * 3 - 1 : -4), 96 + (shaking ? -4 - ph * 8 : 4), { s: 2 });
         if (shaking) { for (let i = 0; i < 8; i++) D.px(170 + i * 3 + (t % 3), 88 - (i % 3) * 3 - (t % 5), 'x'); for (let j = 0; j < 3; j++) { R(130 - j * 4, 100 + j * 8, 8, 1, '7'); R(190 + j * 4, 100 + j * 8, 8, 1, '7'); } }
-        if (t > 40 && t < 90 && (t >> 3) & 1) C.big('?!', 160, 64, Object.assign(this.fat(2, 'red'), {}));
-        if (shaking) C.big('SHAKE! SHAKE!', 160, 30, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'c', fx: i => ({ dx: ((t >> 1) + i) & 1 ? 1 : -1 }) });
+        if (t > 40 && t < 90) { const q = t - 40; C.alpha(Math.min(1, q / 6, (50 - q) / 8), () => C.big('?!', 160, 64 - (1 - C.out(C.k(q, 0, 12))) * 10 + C.bob(t, 20, 1), Object.assign(this.fat(2, 'red'), {}))); }
+        if (shaking) C.big('SHAKE! SHAKE!', 160, 30, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'c', fx: i => ({ dx: Math.round(Math.sin(t * 0.75 + i * 1.3) * 1.5), dy: Math.round(Math.cos(t * 0.6 + i) * 1) }) });
       } else {
         // the jet: Pip shoots up on a column of fizz
         const q = t - 200, py = Math.round(92 - C.out(Math.min(1, q / 40)) * 30 + Math.sin(t / 6) * 2);
