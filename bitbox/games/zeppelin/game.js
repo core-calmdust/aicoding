@@ -1304,9 +1304,10 @@ const G = {
       if (mr > 6) {
         C.disc(cx, my, mr - 4, 'e'); C.disc(cx, my, mr - 5, 'r'); C.ring(cx, my, mr - 5, 'q');
         if (mr >= 16) {   // the airship: envelope, gondola, fins
-          D.rect(cx - 8, my - 4, 15, 6, 'm'); D.rect(cx - 9, my - 3, 17, 4, 'm'); D.rect(cx - 6, my - 4, 11, 1, 'l');
-          D.rect(cx - 7, my + 1, 13, 1, 'd'); D.rect(cx - 3, my + 3, 6, 2, 'n'); D.px(cx - 2, my + 2, 'd'); D.px(cx + 2, my + 2, 'd');
-          D.rect(cx - 11, my - 5, 2, 3, 'n'); D.rect(cx - 11, my + 1, 2, 3, 'n');
+          // (centred on the medal: the envelope cx − 8 … cx + 8, the ship my − 3 … my + 5; こあ2 2026-12-13「ロゴが円の中心にいない」)
+          D.rect(cx - 7, my - 3, 15, 6, 'm'); D.rect(cx - 8, my - 2, 17, 4, 'm'); D.rect(cx - 5, my - 3, 11, 1, 'l');
+          D.rect(cx - 6, my + 2, 13, 1, 'd'); D.rect(cx - 3, my + 4, 7, 2, 'n'); D.px(cx - 2, my + 3, 'd'); D.px(cx + 2, my + 3, 'd');
+          D.rect(cx - 10, my - 4, 2, 3, 'n'); D.rect(cx - 10, my + 2, 2, 3, 'n');
           for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.39; D.px(cx + Math.cos(a) * (mr - 2.5), my + Math.sin(a) * (mr - 2.5), 'd'); }
         }
       }
