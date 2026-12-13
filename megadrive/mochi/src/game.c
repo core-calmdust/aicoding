@@ -437,7 +437,12 @@ static void step_enemies(s32 ox) {
 }
 
 u8 mallet_cycle(const Mallet *m);
-u8 mallet_cycle(const Mallet *m) { return (u8)umod32_16(S.frame + m->phase * 4, 96); }
+u8 mallet_cycle(const Mallet *m) {   /* (frame + phase * 4) % 96: frame % 96 once a frame (each umod32_16 is two divu; it is asked ~3 times a mallet) */
+  static u32 mf = 0xFFFFFFFFUL; static u8 m96; u16 c;
+  if (S.frame != mf) { mf = S.frame; m96 = (u8)umod32_16(S.frame, 96); }
+  c = m96 + m->phase * 4; while (c >= 96) c -= 96;
+  return (u8)c;
+}
 static u8 mallet_down(const Mallet *m) { u8 c = mallet_cycle(m); return c >= 70 && c < 84; }
 
 /* ---- the tutorial ---- */
