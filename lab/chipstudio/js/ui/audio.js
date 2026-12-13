@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const V = window.CS_V || 1;
-const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/engine.js', 'js/core/render.js', 'js/worklet.js'];
+const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/engine.js', 'js/core/render.js', 'js/worklet.js'];
 const Audio = {
   ctx: null, node: null, ready: null, onPos: null, onEnd: null, queue: [], last: null,
   init() {

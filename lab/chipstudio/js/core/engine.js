@@ -26,10 +26,17 @@ const CH = [
   { id: 'V2', chip: 'VRC6', kind: 'vpulse', base: 0xA000, short: 'VP2' },
   { id: 'SAW', chip: 'VRC6', kind: 'saw', short: 'SAW' },
 ];
+for (let i = 0; i < 6; i++) CH.push({ id: 'F' + (i + 1), chip: 'VRC7', kind: 'fm', idx: i, short: 'FM' + (i + 1) });
+CH.push({ id: 'FDS', chip: 'FDS', kind: 'fds', short: 'FDS' });
+CH.push({ id: 'M1', chip: 'MMC5', kind: 'mpulse', base: 0x5000, short: 'MP1' }, { id: 'M2', chip: 'MMC5', kind: 'mpulse', base: 0x5004, short: 'MP2' });
+for (let i = 0; i < 8; i++) CH.push({ id: 'N' + (i + 1), chip: 'N163', kind: 'n163', idx: i, short: 'N' + (i + 1) });
+for (let i = 0; i < 3; i++) CH.push({ id: 'S' + (i + 1), chip: '5B', kind: 'ay', idx: i, short: '5B' + 'ABC'[i] });
 CS.CH = CH;
 CS.CHIPS = ['2A03', 'VRC6', 'VRC7', 'FDS', 'MMC5', 'N163', '5B'];
 CS.chipOn = (proj, chip) => chip === '2A03' || !!(proj.chips && proj.chips[chip]);
-CS.channels = proj => CH.filter(c => CS.chipOn(proj, c.chip));
+// N163: chips.N163 is the number of channels (1-8; true from an older file = 4)
+CS.n163Count = chips => { const n = chips && chips.N163; return !n ? 0 : n === true ? 4 : Math.max(1, Math.min(8, n | 0)); };
+CS.channels = proj => CH.filter(c => CS.chipOn(proj, c.chip) && (c.chip !== 'N163' || c.idx < CS.n163Count(proj.chips)));
 // the range of each macro, per channel kind
 CS.KIND = {
   pulse: { duty: [0, 3], vol: 15, label: 'Pulse' },
@@ -38,7 +45,17 @@ CS.KIND = {
   dpcm: { duty: null, vol: 0, label: 'DPCM', drum: true },
   vpulse: { duty: [0, 7], vol: 15, label: 'VRC6 Pulse' },
   saw: { duty: null, vol: 15, label: 'Sawtooth' },
+  fm: { duty: [0, 15], vol: 15, label: 'VRC7 FM', fm: true },        // duty macro: instrument (patch) number
+  fds: { duty: [0, 15], vol: 15, label: 'FDS', wave: 'fds' },       // duty macro: which of the layer's waves
+  mpulse: { duty: [0, 3], vol: 15, label: 'MMC5 Pulse' },
+  n163: { duty: [0, 15], vol: 15, label: 'N163', wave: 'n163' },
+  ay: { duty: [0, 7], vol: 15, label: '5B', ay: true },              // duty macro: bit 0 tone · 1 noise · 2 envelope
 };
+// default waves: a sine (FDS 64 × 0-63, N163 32 × 0-15)
+CS.sineWave = (n, top) => Array.from({ length: n }, (_, i) => Math.max(0, Math.min(top, Math.round(top / 2 + (top / 2) * Math.sin(2 * Math.PI * i / n)))));
+CS.FDS_WAVE = CS.sineWave(64, 63); CS.N163_WAVE = CS.sineWave(32, 15);
+// a gentle triangle LFO for the FDS modulator: the counter climbs 8, falls 16, climbs 8 (entries are 0..7: 0 +1 +2 +4 reset -4 -2 -1)
+CS.FDS_MOD = [...Array(8).fill(1), ...Array(16).fill(7), ...Array(8).fill(1)];
 
 /* ---------------- instruments ---------------- */
 const seqOf = m => m && m.v && m.v.length ? m : null;
@@ -47,6 +64,11 @@ function resolve(inst) {
   return (inst.layers || []).map(L => ({
     vol: seqOf(L.vol), arp: seqOf(L.arp), pit: seqOf(L.pit), duty: seqOf(L.duty),
     d: L.d != null ? L.d : 2, mode: L.mode || 0, arpX: L.arpX || 1, vv: L.velVol !== false, curve: L.curve || 1,
+    // expansion chips: VRC7 instrument, FDS / N163 waves and the FDS modulator, 5B mixer / noise / envelope
+    patch: L.patch != null ? L.patch : 1, custom: L.custom || null, sus: !!L.sus,
+    fdsw: L.fdsw && L.fdsw.length ? L.fdsw : [CS.FDS_WAVE], fmod: L.fmod || null, fmv: L.fmv || 0,
+    nw: L.nw && L.nw.length ? L.nw : [CS.N163_WAVE],
+    ay: L.ay != null ? L.ay : 1, np: L.np != null ? L.np : 8, env: L.env || 0, envX: L.envX || 0,
   }));
 }
 // the layer a velocity picks: the last one that starts at or below it
@@ -102,37 +124,53 @@ function seq(m, i, released) {   // FamiTracker-style step: [value, next index]
   else if (nx >= len) nx = loop >= 0 && (rel < 0 || loop >= rel) ? loop : len - 1;
   return [val, Math.max(0, nx)];
 }
+const VRC7_RATE = 3579545 / 72;   // the OPLL's sample rate: f = fnum × rate / 2^(19 - block)
+function sameArr(a, b) { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+// an N163 wave fitted to the room its channel has: a multiple of 4 samples, at most `max`
+function fitWave(w, max) {
+  let L = Math.max(4, Math.min(max, w.length)) & ~3; if (L === w.length) return w;
+  const o = []; for (let i = 0; i < L; i++) o.push(w[Math.floor(i * w.length / L)] & 15); return o;
+}
+CS.fitWave = fitWave;
 class Voice {
-  constructor(c) { this.c = c; this.kind = c.kind; this.reset(); }
+  constructor(c) { this.c = c; this.kind = c.kind; this.nC = 1; this.reset(); }
   reset() {
     this.inst = null; this.on = false; this.gate = 0; this.vol = 15; this.pitch = 60; this.target = 60; this.slide = 0;
     this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.rel = false; this.vibD = 0; this.vibS = 0; this.vibP = 0;
     this.dutyO = -1; this.outVol = 0; this.duty = 2; this.per = 0; this.nidx = 0; this.mode = 0; this.dmc = -1; this.note = -1;
+    // expansion chips
+    this.key = false; this.retrig = false; this.blk = -1; this.fnum = 0; this.patch = 1; this.custPend = false;
+    this.wave = null; this.wLoaded = null; this.modLoaded = null; this.modReset = false; this.age = 0; this.envPend = false; this.dirty = true;
   }
   trigger(n, insts) {
     const inst = insts[n[3]] || insts[0] || {};
     const wasOn = this.on && this.outVol > 0;
     this.inst = inst; this.gate = n[2]; this.vol = n[4]; this.vibD = n[5]; this.vibS = n[6]; this.dutyO = n[8]; this.note = n[1];
     if (this.kind === 'dpcm') { this.dmc = n[1]; this.on = true; return; }
-    if (n[9] && wasOn) { this.rel = false; this.pitch = this.target = n[1]; this.slide = 0; return; }
-    this.rel = false; this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.on = true;
+    if (n[9] && wasOn) { this.rel = false; this.pitch = this.target = n[1]; this.slide = 0; if (this.kind === 'fm') this.key = true; return; }
+    this.rel = false; this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.on = true; this.age = 0;
     if (n[7] > 0 && wasOn) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; }
     if (this.kind === 'noise') this.mode = inst.mode ? 1 : 0;
+    if (this.kind === 'fm') { this.key = true; this.retrig = !(n[7] > 0 && wasOn); if (inst.patch === 0 && inst.custom) this.custPend = true; if (!this.slide) this.blk = -1; }
+    if (this.kind === 'fds') this.modReset = true;
+    if (this.kind === 'ay' && inst.env) this.envPend = true;
   }
   release() {
     const v = this.inst && this.inst.vol;
+    if (this.kind === 'fm') { this.key = false; if (v && v.rel != null && v.rel >= 0 && v.rel < v.v.length) { this.rel = true; this.iv = v.rel; } return; }   // the chip's own release rings on
     if (v && v.rel != null && v.rel >= 0 && v.rel < v.v.length) { this.rel = true; this.iv = v.rel; }
     else { this.on = false; this.outVol = 0; }
   }
   frame() {
     if (this.kind === 'dpcm') return;
     if (!this.on) { this.outVol = 0; return; }
-    const inst = this.inst || {};
+    const inst = this.inst || {}, k = this.kind;
+    this.age++;
     if (this.gate > 0) { this.gate--; if (this.gate === 0) { this.release(); if (!this.on) return; } }
     let iv = 15;
     if (inst.vol) {
       const [val, nx] = seq(inst.vol, this.iv, this.rel); iv = val;
-      if (this.rel && nx === this.iv && val === 0) { this.on = false; this.outVol = 0; return; }
+      if (this.rel && nx === this.iv && val === 0 && k !== 'fm') { this.on = false; this.outVol = 0; return; }
       this.iv = nx;
     }
     const out = iv > 0 && this.vol > 0 ? Math.max(1, Math.ceil(iv * this.vol / 15)) : 0;
@@ -142,26 +180,46 @@ class Voice {
       const p = inst.pit, L = p.v.length;
       if (this.ip < L) { this.pacc += p.v[this.ip]; this.ip++; if (this.ip >= L && p.loop != null && p.loop >= 0) this.ip = p.loop; }
     }
+    // the duty macro: pulse width, noise mode, the VRC7 instrument, the FDS / N163 wave, the 5B mixer
+    const dflt = k === 'fm' ? inst.patch : k === 'fds' || k === 'n163' ? 0 : k === 'ay' ? inst.ay : (inst.d != null ? inst.d : 2);
     if (inst.duty) { const [val, nx] = seq(inst.duty, this.id, this.rel); this.duty = val; this.id = nx; }
-    else this.duty = inst.d != null ? inst.d : 2;
+    else this.duty = dflt;
     if (this.dutyO >= 0) this.duty = this.dutyO;
-    if (this.kind === 'noise') { this.mode = this.duty & 1 && inst.duty ? 1 : inst.mode ? 1 : 0; }
+    if (k === 'noise') { this.mode = this.duty & 1 && inst.duty ? 1 : inst.mode ? 1 : 0; }
     if (this.slide > 0 && this.pitch !== this.target) {
       const d = this.target - this.pitch, st = this.slide / 16;
       this.pitch = Math.abs(d) <= st ? this.target : this.pitch + Math.sign(d) * st;
     }
     let vib = 0;
     if (this.vibD > 0) { this.vibP += this.vibS / 64; vib = Math.sin(this.vibP * 2 * Math.PI) * this.vibD / 16; }
-    if (this.kind === 'noise') { this.nidx = Math.max(0, Math.min(15, Math.round(this.pitch) + arp)); this.outVol = out; return; }
-    const f = mtof(this.pitch + arp + this.pacc / 16 + vib), k = this.kind;
+    if (k === 'noise') { this.nidx = Math.max(0, Math.min(15, Math.round(this.pitch) + arp)); this.outVol = out; return; }
+    const f = mtof(this.pitch + arp + this.pacc / 16 + vib);
     if (k === 'tri') this.per = Math.max(2, Math.min(2047, Math.round(CPU / (32 * f) - 1)));
     else if (k === 'saw') this.per = Math.max(1, Math.min(4095, Math.round(CPU / (14 * f) - 1)));
+    else if (k === 'fm') {
+      this.patch = this.duty & 15;
+      // the block (octave) is picked for the note and kept while the fnum fits, so slides and vibrato stay smooth
+      const fn = b => f * Math.pow(2, 19 - b) / VRC7_RATE;
+      if (this.blk < 0) { let b = 0; while (b < 7 && fn(b) > 511) b++; this.blk = b; }
+      while (this.blk < 7 && fn(this.blk) > 511.5) this.blk++;
+      while (this.blk > 0 && fn(this.blk) < 128) this.blk--;
+      this.fnum = Math.max(0, Math.min(511, Math.round(fn(this.blk))));
+    } else if (k === 'fds') {
+      const W = inst.fdsw; this.wave = W[Math.min(W.length - 1, Math.max(0, this.duty))];
+      this.per = Math.max(1, Math.min(4095, Math.round(f * 4194304 / CPU)));
+    } else if (k === 'n163') {
+      const W = inst.nw; this.wave = fitWave(W[Math.min(W.length - 1, Math.max(0, this.duty))], this.room());
+      this.per = Math.max(0, Math.min(0x3FFFF, Math.round(f * 15 * 65536 * this.nC * this.wave.length / CPU)));
+    } else if (k === 'ay') this.per = Math.max(1, Math.min(4095, Math.round(CPU / (32 * f))));
     else this.per = Math.max(8, Math.min(k === 'vpulse' ? 4095 : 2047, Math.round(CPU / (16 * f) - 1)));
     this.outVol = k === 'tri' ? (out > 0 ? 1 : 0) : out;
   }
-  // this voice's registers as they should stand now
-  regs(w) {
-    const c = this.c, v = this.outVol, p = this.per;
+  // N163: the bytes of sound RAM this channel's wave may use, and where they start
+  room() { const per = Math.floor((128 - 8 * this.nC) / this.nC) & ~1; return Math.max(4, per * 2) & ~3; }
+  ramAt() { return this.c.idx * (Math.floor((128 - 8 * this.nC) / this.nC) & ~1); }
+  // this voice's registers as they should stand now; wf writes even when the value is unchanged
+  regs(w, wf) {
+    const c = this.c, v = this.outVol, p = this.per, inst = this.inst || {}, full = this.dirty; this.dirty = false;
     switch (this.kind) {
       case 'pulse': w(c.base, ((this.duty & 3) << 6) | 0x30 | (v > 0 && p ? v : 0)); w(c.base + 1, 0x08);
         if (p) { w(c.base + 2, p & 255); w(c.base + 3, (p >> 8) | 0xF8); } break;
@@ -169,6 +227,55 @@ class Voice {
       case 'noise': w(0x400C, 0x30 | (v > 0 ? v : 0)); w(0x400E, (this.mode ? 0x80 : 0) | this.nidx); w(0x400F, 0xF8); break;
       case 'vpulse': w(c.base, ((this.duty & 7) << 4) | (v > 0 && p ? v : 0)); if (p) { w(c.base + 1, p & 255); w(c.base + 2, 0x80 | (p >> 8)); } break;
       case 'saw': w(0xB000, v > 0 && p ? Math.round(v * 42 / 15) : 0); if (p) { w(0xB001, p & 255); w(0xB002, 0x80 | (p >> 8)); } break;
+      case 'mpulse': w(c.base, ((this.duty & 3) << 6) | 0x30 | (v > 0 && p ? v : 0));
+        if (p) { w(c.base + 2, p & 255); w(c.base + 3, (p >> 8) | 0xF8); } break;
+      case 'fm': {
+        const R = 0x10000, i = c.idx;
+        if (this.custPend || (full && this.patch === 0 && inst.custom)) { const C = inst.custom || []; for (let r = 0; r < 8; r++) w(R | r, C[r] | 0); this.custPend = false; }
+        w(R | (0x30 + i), (this.patch << 4) | (15 - Math.max(0, Math.min(15, this.on ? v : 0))));
+        w(R | (0x10 + i), this.fnum & 255);
+        const hi = (inst.sus ? 0x20 : 0) | (Math.max(0, this.blk) << 1) | (this.fnum >> 8);
+        if (this.retrig) { wf(R | (0x20 + i), hi); this.retrig = false; }
+        w(R | (0x20 + i), hi | (this.key && this.on ? 0x10 : 0));
+        break;
+      }
+      case 'fds': {
+        const W = this.wave;
+        if (W && (full || W !== this.wLoaded)) { wf(0x4089, 0x80); for (let j = 0; j < 64; j++) w(0x4040 + j, (W[j] | 0) & 63); wf(0x4089, 0x00); this.wLoaded = W; }
+        const m = inst.fmod, on = this.on && v > 0;
+        if (m && m.tab && (full || m.tab !== this.modLoaded)) { wf(0x4087, 0x80); for (let j = 0; j < 32; j++) wf(0x4088, m.tab[j] & 7); wf(0x4085, 0); this.modLoaded = m.tab; this.modReset = false; }
+        w(0x4080, 0x80 | (on ? Math.round(v * 32 / 15) : 0));
+        w(0x4082, p & 255); w(0x4083, (p >> 8) & 15);
+        const depth = m && on && this.age > (m.delay || 0) ? Math.max(0, Math.min(63, m.depth | 0)) : 0;
+        const mf = m ? Math.max(0, Math.min(4095, m.rel ? Math.round(p * (m.rate || 16) / 16) : (m.rate | 0))) : 0;
+        if (depth && mf) {
+          if (this.modReset && m.reset !== false) { wf(0x4087, 0x80 | (mf >> 8)); wf(0x4085, 0); }
+          w(0x4084, 0x80 | depth); w(0x4086, mf & 255); w(0x4087, mf >> 8);
+        } else { w(0x4084, 0x80); w(0x4087, 0x80); }
+        this.modReset = false;
+        break;
+      }
+      case 'n163': {
+        const R = 0x20000, b = 0x78 - 8 * c.idx, W = this.wave || fitWave(CS.N163_WAVE, this.room()), L = W.length, at = this.ramAt();
+        if (full || W !== this.wLoaded) { for (let j = 0; j < L / 2; j++) w(R | (at + j), (W[2 * j] & 15) | ((W[2 * j + 1] & 15) << 4)); this.wLoaded = W; }
+        w(R | b, p & 255); w(R | (b + 2), (p >> 8) & 255); w(R | (b + 4), ((256 - L) & 0xFC) | ((p >> 16) & 3));
+        w(R | (b + 6), (at * 2) & 255);
+        w(R | (b + 7), (c.idx === 0 ? (this.nC - 1) << 4 : 0) | (this.on && p ? v : 0));
+        break;
+      }
+      case 'ay': {
+        const R = 0x30000, i = c.idx, mode = this.on && v > 0 ? this.duty & 7 : 0;
+        w(R | (2 * i), p & 255); w(R | (2 * i + 1), (p >> 8) & 15);
+        if (mode & 2) w(R | 6, (inst.np | 0) & 31);
+        if (mode & 4 && inst.env) {
+          const ep = Math.max(1, Math.min(65535, Math.round(p / 16 / Math.pow(2, inst.envX || 0))));
+          w(R | 11, ep & 255); w(R | 12, ep >> 8);
+          if (this.envPend || full) { wf(R | 13, inst.env & 15); this.envPend = false; }
+          w(R | (8 + i), 16);
+        } else w(R | (8 + i), mode ? v : 0);
+        this.ayMode = mode;
+        break;
+      }
     }
   }
 }
@@ -180,7 +287,10 @@ class Sequencer {
     this.song = null; this.tick = 0; this.ptr = {}; this.playing = false; this.shadow = new Map(); this.full = true;
     this.dmap = []; this.chips = { VRC6: true }; this.live = {}; this.liveInsts = []; this.init = true;
   }
-  setChips(chips) { this.chips = Object.assign({}, chips || {}); this.full = true; }
+  setChips(chips) {
+    this.chips = Object.assign({}, chips || {}); this.full = true; this.init = true;
+    const n = CS.n163Count(this.chips); for (const id in this.voices) if (this.voices[id].kind === 'n163') { this.voices[id].nC = n || 1; this.voices[id].wLoaded = null; }
+  }
   setSamples(map) { this.dmap = map || []; }
   load(song) { this.song = song; this.seek(0); }
   seek(t) {
@@ -223,9 +333,25 @@ class Sequencer {
       out.push(0x4015, 0x1F);
     }
     if (this.init) { this.init = false; out.unshift(0x4017, 0x40, 0x4015, 0x0F); }
-    const full = this.full; this.full = false; const sh = this.shadow;
+    const full = this.full; this.full = false; const sh = this.shadow, C = this.chips;
     const w = (a, val) => { if (!full && sh.get(a) === val) return; sh.set(a, val); out.push(a, val); };
-    for (const c of CH) { if (c.chip !== '2A03' && !this.chips[c.chip]) continue; this.voices[c.id].regs(w); }
+    const wf = (a, val) => { sh.set(a, val); out.push(a, val); };
+    if (full) {   // the chips' own setup, and every voice writes all it holds (waves, the VRC7 user instrument …)
+      if (C.MMC5) w(0x5015, 0x03);
+      if (C.FDS) { w(0x4089, 0x00); w(0x408A, 0xE8); w(0x4083, 0x00); }
+      for (const id in this.voices) this.voices[id].dirty = true;
+    }
+    const nC = CS.n163Count(C);
+    for (const c of CH) {
+      if (c.chip !== '2A03' && !C[c.chip]) continue;
+      if (c.chip === 'N163' && c.idx >= nC) continue;
+      this.voices[c.id].regs(w, wf);
+    }
+    if (C['5B']) {   // the 5B mixer is one register for all three channels: 0 lets tone / noise through
+      let r7 = 0x3F;
+      for (let i = 0; i < 3; i++) { const m = this.voices['S' + (i + 1)].ayMode | 0; if (m & 1) r7 &= ~(1 << i); if (m & 2) r7 &= ~(8 << i); }
+      w(0x30007, r7);
+    }
     if (this.playing && s) this.tick++;
     return out;
   }

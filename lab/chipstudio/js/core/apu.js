@@ -168,5 +168,5 @@ class APU {
     this.fcNext -= len; this.fcBase -= len; this.now = 0;
   }
 }
-CS.APU = APU;
+CS.APU = APU; CS.APU_Pulse = Pulse; CS.APU_wake = wake;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

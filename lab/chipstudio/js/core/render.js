@@ -13,6 +13,13 @@ class Renderer {
     this.dmem = new Uint8Array(0x4000).fill(0x55);
     this.apu = new CS.APU(this.blip, a => a >= 0xC000 ? this.dmem[a - 0xC000] : 0x55);
     this.vrc6 = new CS.VRC6(this.blip);
+    // the other expansion chips (each file may be absent in an old page; the sequencer only writes chips that are on)
+    this.vrc7 = CS.VRC7 ? new CS.VRC7(this.blip) : null;
+    this.blipF = new CS.Blip(CS.CPU, sr, this.block); this.fds = CS.FDS ? new CS.FDS(this.blipF) : null;   // FDS: own buffer, own RC low-pass
+    this.fdsA = 1 - Math.exp(-2 * Math.PI * 2000 / sr); this.fdsLp = 0; this.tmpF = new Float32Array(this.block);
+    this.mmc5 = CS.MMC5 ? new CS.MMC5(this.blip) : null;
+    this.n163 = CS.N163 ? new CS.N163(this.blip) : null;
+    this.s5b = CS.S5B ? new CS.S5B(this.blip) : null;
     this.seq = new CS.Sequencer();
     this.chips = { VRC6: true };
     this.nextFrame = 0; this.frames = 0; this.tmp = new Float32Array(this.block);
@@ -25,16 +32,47 @@ class Renderer {
     this.lpA = 1 - Math.exp(-2 * Math.PI * s[2] / sr); this.x1 = this.y1 = this.x2 = this.y2 = this.lp = 0;
   }
   setProject(proj) {
-    this.chips = Object.assign({}, proj.chips || {}); this.seq.setChips(this.chips);
+    const was = this.chips; this.chips = Object.assign({}, proj.chips || {}); this.seq.setChips(this.chips, proj);
+    // a chip switched on starts from power-on (its timers had stood still while it was off)
+    for (const [k, c] of [['VRC7', this.vrc7], ['FDS', this.fds], ['MMC5', this.mmc5], ['N163', this.n163], ['5B', this.s5b]]) if (c && this.chips[k] && !was[k]) { c.reset(); c.next = 0; }
     const L = CS.dmcLayout(proj.samples); this.dmem.set(L.mem); this.seq.setSamples(L.map);
   }
   setMute(mask) {   // mask: set of channel ids kept silent
     const b = ids => ids.reduce((m, id, i) => m | (mask.has(id) ? 1 << i : 0), 0);
     this.apu.mute = b(['P1', 'P2', 'TRI', 'NOI', 'DPCM']); this.vrc6.mute = b(['V1', 'V2', 'SAW']);
+    if (this.vrc7) this.vrc7.mute = b(['F1', 'F2', 'F3', 'F4', 'F5', 'F6']);
+    if (this.fds) this.fds.mute = b(['FDS']);
+    if (this.mmc5) this.mmc5.mute = b(['M1', 'M2']);
+    if (this.n163) this.n163.mute = b(['N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8']);
+    if (this.s5b) this.s5b.mute = b(['S1', 'S2', 'S3']);
   }
+  // a write as the CPU makes it (the 6502 address), or one of the sequencer's pseudo addresses for chips written
+  // through an address / data pair: 0x10000|r VRC7 register, 0x20000|a N163 RAM, 0x30000|r 5B register
   write(a, v, t) {
+    const C = this.chips;
+    if (a >= 0x10000) {
+      const k = a >> 16, r = a & 0xFFFF;
+      if (k === 1 && C.VRC7 && this.vrc7) this.vrc7.writeReg(r, v, t);
+      else if (k === 2 && C.N163 && this.n163) this.n163.writeRam(r, v, t);
+      else if (k === 3 && C['5B'] && this.s5b) this.s5b.setReg(r, v, t);
+      return;
+    }
     if (a >= 0x4000 && a <= 0x4017) this.apu.write(a, v, t);
-    else if (a >= 0x9000 && a <= 0xB003 && this.chips.VRC6 && (a & 0xFFF) <= 3) this.vrc6.write(a, v, t);
+    else if (a >= 0x4040 && a <= 0x408A) { if (C.FDS && this.fds) this.fds.write(a, v, t); }
+    else if (a >= 0x5000 && a <= 0x5015) { if (C.MMC5 && this.mmc5) this.mmc5.write(a, v, t); }
+    else if (a === 0x9010 || a === 0x9030) { if (C.VRC7 && this.vrc7) this.vrc7.write(a, v, t); }
+    else if (a >= 0x9000 && a <= 0xB003 && C.VRC6 && (a & 0xFFF) <= 3) this.vrc6.write(a, v, t);
+    else if (a === 0xF800 || a === 0x4800) { if (C.N163 && this.n163) this.n163.write(a, v, t); }
+    else if (a === 0xC000 || a === 0xE000) { if (C['5B'] && this.s5b) this.s5b.write(a, v, t); }
+  }
+  // the chips that run: the 2A03 always, an expansion only while it is on (an idle chip costs nothing)
+  ends(len) {
+    const C = this.chips; this.apu.end(len); this.vrc6.end(len);
+    if (C.VRC7 && this.vrc7) this.vrc7.end(len); else if (this.vrc7) this.vrc7.next = 0;
+    if (C.FDS && this.fds) this.fds.end(len); else if (this.fds) this.fds.next = 0;
+    if (C.MMC5 && this.mmc5) this.mmc5.end(len);
+    if (C.N163 && this.n163) this.n163.end(len); else if (this.n163) this.n163.next = 0;
+    if (C['5B'] && this.s5b) this.s5b.end(len); else if (this.s5b) this.s5b.next = 0;
   }
   render(out, n, off) {
     off = off || 0;
@@ -46,14 +84,20 @@ class Renderer {
       this.nextFrame += CS.FRAME; this.frames++;
       if (this.onFrame) this.onFrame();
     }
-    this.apu.end(len); this.vrc6.end(len); this.nextFrame -= len;
+    this.ends(len); this.nextFrame -= len;
     const T = this.tmp; T.fill(0, 0, n); this.blip.read(T, n, 1);
+    if (this.chips.FDS && this.fds) {   // the FDS's RC low-pass, then into the mix
+      const F = this.tmpF; F.fill(0, 0, n); this.blipF.read(F, n, 1); const a = this.fdsA; let y = this.fdsLp;
+      for (let i = 0; i < n; i++) { y += a * (F[i] - y); T[i] += y; } this.fdsLp = y;
+    }
     const h1 = this.h1, h2 = this.h2, a = this.lpA, g = this.gain;
     let x1 = this.x1, y1 = this.y1, x2 = this.x2, y2 = this.y2, lp = this.lp;
     for (let i = 0; i < n; i++) {
       const x = T[i]; let y = h1 * (y1 + x - x1); x1 = x; y1 = y;
       if (h2) { const z = h2 * (y2 + y - x2); x2 = y; y2 = z; y = z; }
-      lp += a * (y - lp); out[off + i] = lp * g;
+      lp += a * (y - lp); let o = lp * g;
+      if (o > 0.8 || o < -0.8) { const m = Math.abs(o) - 0.8; o = Math.sign(o) * (0.8 + 0.2 * Math.tanh(m / 0.2)); }   // a soft knee, so many chips at once bend instead of clipping
+      out[off + i] = o;
     }
     this.x1 = x1; this.y1 = y1; this.x2 = x2; this.y2 = y2; this.lp = lp;
   }
