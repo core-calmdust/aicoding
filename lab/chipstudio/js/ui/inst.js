@@ -40,16 +40,21 @@ class Panel {
   /* ---------- the list ---------- */
   renderList() {
     const B = this.listBox, P = this.proj(); B.innerHTML = '';
+    // only the instruments made for the channel's family (CS.IFAM): a pulse instrument is not offered on the triangle
+    const kind = this.app.chan().kind, fam = CS.famOf(kind);
     const hd = h('div', 'bh'); hd.append(h('b', '', T('insts')));
+    if (fam) { const f = h('span', 'ifam', T('fam')[fam] || fam); f.title = T('famHelp'); hd.append(f); }
     const add = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'); add.title = T('addInst');
-    add.onclick = () => this.app.editProj(() => { P.insts.push({ name: 'Inst ' + (P.insts.length + 1), color: CS.COLORS[P.insts.length % CS.COLORS.length], layers: [CS.layer({ vol: CS.mac([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1) })] }); this.S.inst = P.insts.length - 1; this.S.layer = 0; });
+    add.onclick = () => { if (!fam) return; this.app.editProj(() => { P.insts.push(CS.newInst(P, fam, T('fam')[fam] + ' ' + (P.insts.filter(x => x.kind === fam).length + 1))); this.S.inst = P.insts.length - 1; this.S.layer = 0; }); };
     const dup = h('button', 'ib', '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>'); dup.title = T('dupInst');
     dup.onclick = () => { const I = this.inst(); if (!I) return; this.app.editProj(() => { const c = CS.clone(I); c.name = I.name + ' 2'; P.insts.splice(this.S.inst + 1, 0, c); this.app.shiftInst(this.S.inst + 1, 1); this.S.inst++; }); };
     const del = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'); del.title = T('delInst');
-    del.onclick = () => { if (P.insts.length <= 1) return; const k = this.S.inst; if (this.app.instUsed(k) && !confirm(T('confirmDel'))) return; this.app.editProj(() => { P.insts.splice(k, 1); this.app.shiftInst(k, -1); this.S.inst = Math.max(0, k - 1); this.S.layer = 0; }); };
+    del.onclick = () => { if (P.insts.length <= 1 || !CS.instFits(this.inst(), kind)) return; const k = this.S.inst; if (this.app.instUsed(k) && !confirm(T('confirmDel'))) return; this.app.editProj(() => { P.insts.splice(k, 1); this.app.shiftInst(k, -1); this.S.inst = Math.max(0, k - 1); this.S.layer = 0; }); };
     const sp = h('span', 'sp'); hd.append(sp, add, dup, del); B.append(hd);
     const ul = h('div', 'ilist');
+    let shown = 0;
     P.insts.forEach((I, k) => {
+      if (!CS.instFits(I, kind)) return; shown++;
       const row = h('div', 'irow' + (k === this.S.inst ? ' on' : ''));
       const sw = h('i', 'sw'); sw.style.background = I.color; sw.title = 'color';
       sw.onclick = e => { e.stopPropagation(); this.app.editProj(() => { const j = CS.COLORS.indexOf(I.color); I.color = CS.COLORS[(j + 1) % CS.COLORS.length]; }); };
@@ -59,7 +64,9 @@ class Panel {
       row.onclick = () => { this.S.inst = k; this.S.layer = 0; this.app.instPicked(); };
       ul.append(row);
     });
+    if (!shown) ul.append(h('div', 'iempty', T('noInstFam')));
     B.append(ul);
+    const grip = h('div', 'split h'); Object.assign(grip.dataset, { var: '--ilist', dir: '1', min: '60', max: '720', def: '190' }); B.append(grip); if (window.StudioSplit) window.StudioSplit.hook(grip);
     const cur = ul.querySelector('.on'); if (cur) cur.scrollIntoView({ block: 'nearest' });
   }
   /* ---------- the editor: a device panel ---------- */
@@ -108,6 +115,7 @@ class Panel {
   renderEditor() {
     const B = this.edBox; B.innerHTML = ''; const I = this.inst(); if (!I) return;
     const ch = this.app.chan(), kind = ch.kind, L = this.layer(), acc = this.app.chipColor(ch.chip);
+    if (kind !== 'dpcm' && !CS.instFits(I, kind)) return;   // none for this family yet: the list says so
     B.style.setProperty('--acc', acc); B.style.setProperty('--ic', I.color);
     // the device's face: name, the channel kind it is shown for, audition
     const top = h('div', 'devhd');
@@ -484,9 +492,9 @@ class Panel {
     vr.oninput = () => { vl.textContent = vr.value; vz.textContent = zoneName(+vr.value); sel.forEach(n => { n.v = +vr.value; }); this.app.touched(); };
     vr.onpointerdown = () => this.app.begin(); vr.onchange = () => this.app.commit();
     vw.append(h('span', '', T('vel')), vr, vl, vz); B.append(vw);
-    const isel = h('select'); P.insts.forEach((I, k) => { const o = h('option', '', I.name); o.value = k; isel.append(o); });
-    isel.value = same(n => n.i); isel.onchange = () => this.app.editNotes(() => sel.forEach(n => { n.i = +isel.value; }));
-    field(T('inst'), isel);
+    const isel = h('select'), cur = same(n => n.i); P.insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind) && k !== cur) return; const o = h('option', '', I.name); o.value = k; isel.append(o); });
+    isel.value = cur; isel.onchange = () => this.app.editNotes(() => sel.forEach(n => { n.i = +isel.value; }));
+    if (ch.kind !== 'dpcm') field(T('inst'), isel);
     if (one) { field(T('dur') + ' (' + T('frames') + ')', num(one.d, 1, 9999, (n, v) => { n.d = v; })); }
     const fx = k => same(n => (n.fx || {})[k] || 0);
     const setFx = (n, k, v) => { n.fx = n.fx || {}; if (v) n.fx[k] = v; else delete n.fx[k]; if (!Object.keys(n.fx).length) delete n.fx; };
@@ -569,7 +577,7 @@ class Panel {
     const ss = h('select'); for (const c of srcs) { const n = (song.tracks[c.id] || { notes: [] }).notes.length; const o = h('option', '', c.short + (n ? '' : ' · ' + T('empty'))); o.value = c.id; ss.append(o); }
     ss.value = E.src; ss.onchange = () => ed(() => { E.src = ss.value; });
     const ls = h('label', 'nf'); ls.append(h('span', '', T('echoSrc')), ss);
-    const is = h('select'); { const o = h('option', '', T('echoSame')); o.value = -1; is.append(o); } this.proj().insts.forEach((I, k) => { const o = h('option', '', I.name); o.value = k; is.append(o); });
+    const is = h('select'); { const o = h('option', '', T('echoSame')); o.value = -1; is.append(o); } this.proj().insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind) && k !== E.inst) return; const o = h('option', '', I.name); o.value = k; is.append(o); });
     is.value = E.inst != null ? E.inst : -1; is.onchange = () => ed(() => { E.inst = +is.value; });
     const li = h('label', 'nf'); li.append(h('span', '', T('inst')), is);
     const g2 = h('div', 'ngrid'); g2.append(ls, li); m.append(g2);

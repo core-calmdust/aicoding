@@ -52,6 +52,7 @@ class Midi {
       const mates = [...this.held.values()].filter(x => x.rec);
       const near = mates.find(x => Math.abs(x.rec.t - t) <= Math.max(2, A.S.recQ ? g / 2 : 2));
       t = near ? near.rec.t : A.S.recQ ? A.snapT(t, true) : Math.round(t);
+      if (!A.instFits(A.S.inst)) A.ensureInst();
       h.rec = A.recNote({ t, d: 1, p: h.p, v: vel, i: A.S.inst });
     }
     else if (A.stepArmed() && A.S.view === 'tracker' && A.trk) {   // step entry: the key writes at the tracker's cursor, keys held with it a chord

@@ -245,6 +245,7 @@ class Tracker {
   putNote(p, vel, chord, quiet) {
     if (this.locked()) return; const A = this.app, r = this.row, t0 = this.rt(r), C = this.C(), s = A.song();
     const st = C.starts.get(r);
+    A.ensureInst();
     this.edit(() => {
       const tr = A.track();
       if (st && !chord) {
@@ -339,8 +340,11 @@ class Tracker {
   hexIn(v) {
     if (this.locked()) return; const A = this.app, C = this.C(), st = C.starts.get(this.row), col = this.col;
     if (col === 1 || col === 2) {
-      if (!st) return; const n = st.g[0]; let i = n.i; i = col === 1 ? (v << 4) | (i & 15) : (i & 0xF0) | v;
-      if (!A.proj().insts[i]) { A.toast(T('trkNoInst', { n: hx(i, 2) }), 1800); return; }
+      if (!st) return; const n = st.g[0], P = A.proj(), kind = C.ch.kind; let i = n.i; i = col === 1 ? (v << 4) | (i & 15) : (i & 0xF0) | v;
+      // the high digit first: keep the low one when that instrument fits the channel, else the first that fits there
+      if (col === 1 && !CS.instFits(P.insts[i], kind)) { for (let j = v << 4; j < (v << 4) + 16; j++) if (CS.instFits(P.insts[j], kind)) { i = j; break; } }
+      if (!P.insts[i]) { A.toast(T('trkNoInst', { n: hx(i, 2) }), 1800); return; }
+      if (kind !== 'dpcm' && !CS.instFits(P.insts[i], kind)) { A.toast(T('instNotFor', { n: hx(i, 2), k: T('fam')[P.insts[i].kind] || P.insts[i].kind }), 2200); return; }
       this.edit(() => { for (const m of st.g) m.i = i; }); A.S.inst = i; A.S.layer = 0; A.panel.refresh(['list', 'ed']); this.advance(); return;
     }
     if (col === 3 || col === 4) {

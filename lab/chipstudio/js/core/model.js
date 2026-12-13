@@ -1,7 +1,7 @@
 /* CHIP STUDIO — the project: a module of songs that share instruments and DPCM samples (as a FamiTracker module,
    or as a BITBOX game's music.js does).
      proj  = { v, title, author, copyright, chips: { VRC6, VRC7, FDS, MMC5, N163, 5B }, insts, samples, songs, bitbox? }
-     inst  = { name, color, layers: [layer, …] }      the layer a note uses is the last whose `from` ≤ its velocity
+     inst  = { name, kind (the channel family, CS.IFAM), color, layers: [layer, …] }  the layer a note uses is the last whose `from` ≤ its velocity
      layer = { from, name, vol, arp, pit, duty: { v: [..], loop, rel } | null, d (duty without a macro), mode (noise),
                velVol (velocity sets the volume, default true), curve (velocity curve, 1 = linear),
                patch (VRC7 0-15, 0 = custom), custom (8 bytes), sus (VRC7 sustain),
@@ -29,43 +29,103 @@ CS.newSong = newSong;
 
 // a new module: a small set of instruments that shows what layers do
 function newProject() {
-  const lead = { name: 'Lead', color: CS.COLORS[0], layers: [
+  const lead = { kind: 'pulse', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), duty: M([1]) }),
     layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), duty: M([2, 2, 1]) }),
     layer({ from: 100, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), duty: M([1, 1, 2]) }),
   ] };
-  const chord = { name: 'Fast arp', color: CS.COLORS[4], layers: [
+  const chord = { kind: 'pulse', name: 'Fast arp', color: CS.COLORS[4], layers: [
     layer({ name: 'Major', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 4, 7], 0), duty: M([2, 2, 1]) }),
     layer({ from: 80, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), duty: M([2, 2, 1]) }),
   ] };
-  const bass = { name: 'Bass', color: CS.COLORS[5], layers: [layer({ vol: M([15]) }), layer({ from: 100, name: 'Blip', vol: M([15]), pit: M([64, -24, -24, -16]) })] };
-  const kick = { name: 'Kick', color: CS.COLORS[1], layers: [layer({ vol: M([13, 10, 7, 4, 2, 0]), arp: M([0, 1, 2, 3]) })] };
-  const snare = { name: 'Snare', color: CS.COLORS[2], layers: [layer({ vol: M([15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, 1, 1, 2]) })] };
-  const hat = { name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([9, 5, 3, 1, 0]) }), layer({ from: 96, name: 'Open', vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
-  const vrc = { name: 'VRC pad', color: CS.COLORS[6], layers: [layer({ vol: M([2, 4, 6, 7, 8, 8, 9, 9, 9, 9, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0], -1, 15), duty: M([5]) })] };
-  const saw = { name: 'Saw brass', color: CS.COLORS[7], layers: [layer({ vol: M([8, 10, 11, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 6, 3, 1, 0], -1, 13) })] };
+  const bass = { kind: 'tri', name: 'Bass', color: CS.COLORS[5], layers: [layer({ vol: M([15]) }), layer({ from: 100, name: 'Blip', vol: M([15]), pit: M([64, -24, -24, -16]) })] };
+  const kick = { kind: 'noise', name: 'Kick', color: CS.COLORS[1], layers: [layer({ vol: M([13, 10, 7, 4, 2, 0]), arp: M([0, 1, 2, 3]) })] };
+  const snare = { kind: 'noise', name: 'Snare', color: CS.COLORS[2], layers: [layer({ vol: M([15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, 1, 1, 2]) })] };
+  const hat = { kind: 'noise', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([9, 5, 3, 1, 0]) }), layer({ from: 96, name: 'Open', vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
+  const vrc = { kind: 'vpulse', name: 'VRC pad', color: CS.COLORS[6], layers: [layer({ vol: M([2, 4, 6, 7, 8, 8, 9, 9, 9, 9, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0], -1, 15), duty: M([5]) })] };
+  const saw = { kind: 'saw', name: 'Saw brass', color: CS.COLORS[7], layers: [layer({ vol: M([8, 10, 11, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 6, 3, 1, 0], -1, 13) })] };
   // the expansion chips (each zone keeps its own chip settings, so one instrument can play anywhere)
-  const flute = { name: 'FM flute', color: CS.COLORS[8], layers: [
+  const flute = { kind: 'fm', name: 'FM flute', color: CS.COLORS[8], layers: [
     layer({ name: 'Flute', patch: 4, sus: true, vol: M([15]) }),
     layer({ from: 100, name: 'Brass', patch: 12, sus: true, vol: M([15]), pit: M([-24, 8, 8, 8]) }),
   ] };
-  const fmBass = { name: 'FM bass', color: CS.COLORS[9], layers: [layer({ patch: 0, custom: [0x01, 0x02, 0xD3, 0x05, 0xC9, 0x95, 0x03, 0x02], vol: M([15]) })] };
-  const fdsLead = { name: 'FDS lead', color: CS.COLORS[10], layers: [
+  const fmBass = { kind: 'fm', name: 'FM bass', color: CS.COLORS[9], layers: [layer({ patch: 0, custom: [0x01, 0x02, 0xD3, 0x05, 0xC9, 0x95, 0x03, 0x02], vol: M([15]) })] };
+  const fdsLead = { kind: 'fds', name: 'FDS lead', color: CS.COLORS[10], layers: [
     layer({ vol: M([15, 14, 13, 13, 12, 12, 11], -1, -1), fdsw: [CS.FDS_WAVE.map((v, i) => Math.max(0, Math.min(63, Math.round(v * 0.8 + (i < 32 ? 12 : 0)))))] }),
     layer({ from: 90, name: 'Vibrato', vol: M([15, 14, 13, 13, 12, 12, 11], -1, -1), fdsw: [CS.FDS_WAVE.slice()], fmod: { tab: CS.FDS_MOD.slice(), depth: 14, rate: 40, rel: false, delay: 18 } }),
   ] };
-  const nBell = { name: 'N163 bell', color: CS.COLORS[11], layers: [layer({ vol: M([15, 13, 11, 10, 9, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [[8, 12, 15, 15, 13, 10, 8, 6, 9, 12, 13, 11, 7, 3, 1, 0, 1, 3, 6, 9, 10, 8, 5, 2, 2, 4, 7, 8, 7, 5, 4, 5]] })] };
-  const buzz = { name: '5B buzz bass', color: CS.COLORS[2], layers: [layer({ ay: 4, env: 10, envX: 0, vol: M([15]) }), layer({ from: 100, name: 'Square', ay: 1, vol: M([15, 13, 12, 11, 11, 10]) })] };
+  const nBell = { kind: 'n163', name: 'N163 bell', color: CS.COLORS[11], layers: [layer({ vol: M([15, 13, 11, 10, 9, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [[8, 12, 15, 15, 13, 10, 8, 6, 9, 12, 13, 11, 7, 3, 1, 0, 1, 3, 6, 9, 10, 8, 5, 2, 2, 4, 7, 8, 7, 5, 4, 5]] })] };
+  const buzz = { kind: 'ay', name: '5B buzz bass', color: CS.COLORS[2], layers: [layer({ ay: 4, env: 10, envX: 0, vol: M([15]) }), layer({ from: 100, name: 'Square', ay: 1, vol: M([15, 13, 12, 11, 11, 10]) })] };
   return { v: 1, title: 'Untitled', author: '', copyright: '', chips: { VRC6: true }, insts: [lead, chord, bass, kick, snare, hat, vrc, saw, flute, fmBass, fdsLead, nBell, buzz], samples: [], songs: [newSong('song1')] };
 }
 CS.newProject = newProject;
 
 // a project read from a file: fills what older or hand-written files leave out
+/* An instrument is made for one family of channels (inst.kind): the channel kinds that read the same settings.
+   The 2A03 and MMC5 pulses share one; DPCM plays samples and takes none. Only an instrument of the channel's
+   family is offered for its notes. */
+CS.IFAM = { pulse: 'pulse', mpulse: 'pulse', vpulse: 'vpulse', tri: 'tri', noise: 'noise', saw: 'saw', fm: 'fm', fds: 'fds', n163: 'n163', ay: 'ay', dpcm: null };
+CS.famOf = chKind => CS.IFAM[chKind] || null;
+CS.instFits = (I, chKind) => !!I && I.kind === CS.famOf(chKind);
+CS.FAM_LABEL = { pulse: 'Pulse', vpulse: 'VRC6 Pulse', tri: 'Triangle', noise: 'Noise', saw: 'Sawtooth', fm: 'VRC7 FM', fds: 'FDS', n163: 'N163', ay: '5B' };
+// a new instrument's first zone for a family
+CS.instLayer = fam => {
+  const M = CS.mac;
+  if (fam === 'tri') return layer({ vol: M([15]) });
+  if (fam === 'noise') return layer({ vol: M([14, 11, 8, 6, 4, 3, 2, 1, 0]) });
+  if (fam === 'fm') return layer({ patch: 1, sus: true, vol: M([15]) });
+  if (fam === 'fds') return layer({ vol: M([15, 14, 13, 12, 12, 11], -1, -1), fdsw: [CS.FDS_WAVE.slice()] });
+  if (fam === 'n163') return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), nw: [CS.N163_WAVE.slice()] });
+  if (fam === 'ay') return layer({ ay: 1, vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1) });
+  return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), d: fam === 'vpulse' ? 3 : 2 });
+};
+CS.newInst = (proj, fam, name) => ({ name: name || ((CS.FAM_LABEL[fam] || 'Inst') + ' ' + (proj.insts.filter(I => I.kind === fam).length + 1)), kind: fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: [CS.instLayer(fam)] });
+// the family an unused instrument without one looks made for
+function guessFam(I) {
+  const Ls = I.layers || [];
+  if (Ls.some(L => L.custom || (L.patch != null && L.patch > 0))) return 'fm';
+  if (Ls.some(L => L.fdsw || L.fmod)) return 'fds';
+  if (Ls.some(L => L.nw)) return 'n163';
+  if (Ls.some(L => L.ay != null || L.env)) return 'ay';
+  if (Ls.some(L => (L.duty && L.duty.v.some(v => v > 3)) || L.d > 3)) return 'vpulse';
+  if (Ls.some(L => L.mode)) return 'noise';
+  return 'pulse';
+}
+/* every instrument gets its family: the one its notes play on. One used on channels of several families is split,
+   a copy for each (the notes and echoes there move to it), so a note always uses an instrument of its channel's
+   family. Returns the number of copies made. */
+function fixKinds(p) {
+  const use = p.insts.map(() => ({})), at = (k, fam, n) => { if (fam && p.insts[k]) use[k][fam] = (use[k][fam] || 0) + n; };
+  const famCh = id => { const c = CS.CH.find(x => x.id === id); return c ? CS.famOf(c.kind) : null; };
+  for (const s of p.songs) for (const id in s.tracks) {
+    const tr = s.tracks[id], f = famCh(id); if (!f) continue;
+    const c = {}; for (const n of tr.notes) c[n.i] = (c[n.i] || 0) + 1;
+    for (const k in c) at(+k, f, c[k]);
+    if (tr.echo && tr.echo.inst != null && tr.echo.inst >= 0) at(tr.echo.inst, f, 1);
+  }
+  let made = 0; const n0 = p.insts.length, copy = {};   // copy[k][fam] → index
+  for (let k = 0; k < n0; k++) {
+    const I = p.insts[k], fams = Object.keys(use[k]).sort((a, b) => use[k][b] - use[k][a]);
+    if (!I.kind || !CS.FAM_LABEL[I.kind]) I.kind = fams.length ? fams[0] : guessFam(I);
+    for (const f of fams) if (f !== I.kind) {
+      const c = JSON.parse(JSON.stringify(I)); c.kind = f; c.name = I.name + ' (' + CS.FAM_LABEL[f] + ')';
+      p.insts.push(c); (copy[k] = copy[k] || {})[f] = p.insts.length - 1; made++;
+    }
+  }
+  if (made) for (const s of p.songs) for (const id in s.tracks) {
+    const tr = s.tracks[id], f = famCh(id); if (!f) continue;
+    for (const n of tr.notes) if (copy[n.i] && copy[n.i][f] != null) n.i = copy[n.i][f];
+    if (tr.echo && tr.echo.inst != null && copy[tr.echo.inst] && copy[tr.echo.inst][f] != null) tr.echo.inst = copy[tr.echo.inst][f];
+  }
+  return made;
+}
+CS.fixKinds = fixKinds;
 function normalize(p) {
   p = Object.assign(newProject(), p || {}); p.chips = p.chips || {};
   p.insts.forEach((I, k) => { if (!I.color) I.color = CS.COLORS[k % CS.COLORS.length]; if (!I.name) I.name = 'inst' + k; });
   for (const I of p.insts) { I.layers = (I.layers && I.layers.length ? I.layers : [layer()]).map(layer); I.layers.sort((a, b) => a.from - b.from); I.layers[0].from = 0; }
   for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; LK.clean(s); }
+  fixKinds(p);
   return p;
 }
 CS.normalize = normalize;

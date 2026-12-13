@@ -23,10 +23,37 @@ class Roll {
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
     new ResizeObserver(() => this.resize()).observe(lane.parentElement);
     this.resize();
-    const loop = () => { if (this.dirty) { this.dirty = false; this.draw(); } requestAnimationFrame(loop); };
+    // the loop always goes on: a drawing that throws once must not leave the roll blank and dead (the error is shown
+    // in the console and the next change draws again)
+    // in the console and drawn on the roll). A canvas whose GPU memory the browser took back (a lost context: blank,
+    // every drawing ignored) is drawn again when it comes back, and made anew if it does not.
+    const loop = () => {
+      requestAnimationFrame(loop);
+      if ([this.g, this.lg, this.og].some(g => g.isContextLost && g.isContextLost())) { if (++this.lost > 45) this.renew(); return; }
+      this.lost = 0;
+      if (!this.dirty) return; this.dirty = false;
+      try { this.draw(); this.fails = 0; } catch (e) { this.fails = (this.fails || 0) + 1; if (this.fails <= 3) console.error('CHIP STUDIO roll:', e); this.drawErr(e); }
+    };
+    this.lost = 0;
     requestAnimationFrame(loop);
   }
   get S() { return this.app.S; }
+  // new canvases in place of ones whose context is lost (the listeners and the contexts go with them)
+  renew() {
+    this.lost = 0;
+    for (const k of ['cv', 'lane', 'ov']) { const o = this[k], n = o.cloneNode(false); o.replaceWith(n); this[k] = n; }
+    this.g = this.cv.getContext('2d'); this.lg = this.lane.getContext('2d'); this.og = this.ov.getContext('2d');
+    this.bind(); this.resize(); this.dirty = true;
+  }
+  // what went wrong, on the roll itself (so a report can say it), the next change tries again
+  drawErr(e) {
+    try {
+      const g = this.g, d = devicePixelRatio || 1; g.setTransform(d, 0, 0, d, 0, 0);
+      g.fillStyle = '#0d1117'; g.fillRect(0, 0, this.cv._w, 60); g.fillStyle = '#ff8f80'; g.font = '13px monospace';
+      g.fillText('draw error: ' + String(e && e.message || e).slice(0, 160), 12, 24);
+      g.fillText(String(e && e.stack || '').split('\n').slice(1, 3).join(' ').replace(/\s+/g, ' ').slice(0, 200), 12, 44);
+    } catch (e2) {}
+  }
   resize() {
     const d = devicePixelRatio || 1;
     for (const c of [this.cv, this.lane, this.ov]) {
@@ -52,6 +79,10 @@ class Roll {
   ry(r) { return RULER + (r - this.sy) * this.drumZy(); }
   yr(y) { return Math.floor((y - RULER) / this.drumZy() + this.sy); }
   clampScroll() {
+    // a value gone bad (NaN, infinite) would leave every coordinate NaN and the grid's loops without an end: reset it
+    const ok = v => typeof v === 'number' && isFinite(v);
+    if (!ok(this.zx) || this.zx <= 0) this.zx = 4; if (!ok(this.zy) || this.zy <= 0) this.zy = 13;
+    if (!ok(this.sx)) this.sx = 0; if (!ok(this.sy)) this.sy = 40;
     const R = this.rows(), vis = (this.cv._h - RULER) / this.drumZy();
     this.sy = Math.max(0, Math.min(Math.max(0, R.n - vis), this.sy));
     const song = this.app.song(); const maxT = Math.max(song.len, 1) + 64 * CS.TM(song).len(song.len);
@@ -79,6 +110,7 @@ class Roll {
   /* ---------- drawing ---------- */
   draw() { if (this.app.S.view === 'tracker' && this.app.trk) { this.app.trk.draw(); this.drawOverview(); return; } this.drawRoll(); this.drawLane(); this.drawOverview(); }
   drawRoll() {
+    if (![this.sx, this.zx, this.sy, this.zy].every(v => isFinite(v))) this.clampScroll();
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     const S = this.S, song = this.app.song(), R = this.rows(), zy = this.drumZy(), ch = this.app.chan();
     g.fillStyle = '#0d1117'; g.fillRect(0, 0, W, H);
@@ -101,7 +133,7 @@ class Roll {
     const lineAt = (unit, col) => {   // unit: 16ths (0: every frame)
       g.strokeStyle = col; g.beginPath();
       if (!unit) { if (this.zx < 4) return; for (let t = Math.ceil(tA); t <= tB; t++) { const x = Math.round(this.tx(t)) + 0.5; g.moveTo(x, RULER); g.lineTo(x, H); } }
-      else { if (unit * t16 * this.zx < 4) return; for (let k = Math.ceil(this.stepX(tm, tA) / unit - 1e-9); ; k++) { const t = tm.at(k * unit); if (t > tB) break; const x = Math.round(this.tx(t)) + 0.5; g.moveTo(x, RULER); g.lineTo(x, H); } }
+      else { if (unit * t16 * this.zx < 4) return; const k0 = Math.ceil(this.stepX(tm, tA) / unit - 1e-9); if (!isFinite(k0) || !isFinite(tB)) return; for (let k = k0; k < k0 + 20000; k++) { const t = tm.at(k * unit); if (!(t <= tB)) break; const x = Math.round(this.tx(t)) + 0.5; g.moveTo(x, RULER); g.lineTo(x, H); } }
       g.stroke();
     };
     g.lineWidth = 1;
@@ -335,6 +367,7 @@ class Roll {
   bind() {
     const cv = this.cv, lane = this.lane, ov = this.ov;
     cv.addEventListener('contextmenu', e => e.preventDefault()); lane.addEventListener('contextmenu', e => e.preventDefault());
+    for (const c of [cv, lane, ov]) c.addEventListener('contextrestored', () => { this.dirty = true; });
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e)); cv.addEventListener('pointerup', e => this.up(e));
     cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.dirty = true; });
     lane.addEventListener('pointerdown', e => this.laneDown(e)); lane.addEventListener('pointermove', e => this.laneMove(e)); lane.addEventListener('pointerup', e => this.laneUp(e));
@@ -386,7 +419,7 @@ class Roll {
       this.startMove(n, x, y, e); return;
     }
     const t0 = Math.max(0, this.snap(t)), p = R.pitch(r);
-    A.begin();
+    A.ensureInst(); A.begin();
     const nn = A.addNote({ t: t0, d: S.len, p, v: S.vel, i: S.inst });
     S.sel.clear(); S.sel.add(nn); A.onSel();
     this.drag = { type: 'create', n: nn, t0 }; A.preview(p, true, nn.v);
@@ -414,7 +447,7 @@ class Roll {
     else if (D.type === 'move') {
       const lt = D.base.find(b => b[0] === D.lead) || D.base[0]; let dt = this.snap(lt[1] + (t - D.t0), true) - lt[1]; const dr = this.yr(y) - D.r0;
       let minT = Infinity; for (const [, t0] of D.base) minT = Math.min(minT, t0); if (minT + dt < 0) dt = -minT;
-      for (const [m, t0, p0] of D.base) { m.t = t0 + dt; const r = Math.max(0, Math.min(R.n - 1, R.row(p0) - dr)); m.p = R.pitch(r); }
+      for (const [m, t0, p0] of D.base) { m.t = t0 + dt; const r = Math.max(0, Math.min(R.n - 1, R.row(p0) + dr)); m.p = R.pitch(r); }
       if (D.lead.p !== D.lp) { D.lp = D.lead.p; A.preview(D.lead.p, true, D.lead.v); }
       A.touched();
     }
@@ -466,6 +499,6 @@ class Roll {
   }
   laneUp() { if (this.drag && this.drag.type === 'vel') { this.drag = null; this.app.commit(); this.dirty = true; } }
 }
-function roundRect(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function roundRect(g, x, y, w, h, r) { if (!(w > 0) || !(h > 0)) { g.beginPath(); return; } r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 window.StudioRoll = Roll; window.ROLL_KEYW = KEYW; window.ROLL_LINKC = LINKC;
 })();
