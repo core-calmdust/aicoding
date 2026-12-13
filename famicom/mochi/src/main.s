@@ -10,6 +10,9 @@ main:
   cli                     ; the VRC6 IRQ (picture splits)
   lda #2
   jsr set_bank8
+.ifndef NOBOOT              ; the BITBOX boot logo (src/boot.s; a test build without it: ca65 -D NOBOOT)
+  jsr boot_run
+.endif
   jsr title_enter
 .ifdef BONUS_TEST           ; (a test build straight into the bonus stage: ca65 -D BONUS_TEST)
   lda #1

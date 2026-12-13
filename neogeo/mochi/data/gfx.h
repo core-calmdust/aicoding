@@ -3253,7 +3253,62 @@ extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_
 #define F_MS_DIM14 3245
 #define F_MS_DIM15 3246
 #define F_MS_DIM16 3247
-#define N_FRAMES 3248
+#define F_BOOT_FULL_0 3248
+#define F_BOOT_LET_1 3249
+#define F_BOOT_LET_2 3250
+#define F_BOOT_LET_3 3251
+#define F_BOOT_LET_4 3252
+#define F_BOOT_LET_5 3253
+#define F_BOOT_LET_6 3254
+#define F_BOOT_DOT_7 3255
+#define F_BOOT_S1_8 3256
+#define F_BOOT_S3_9 3257
+#define F_BOOT_S5_10 3258
+#define F_BOOT_D2_11 3259
+#define F_BOOT_WARM_12 3260
+#define F_BOOT_WARM_13 3261
+#define F_BOOT_WARM_14 3262
+#define F_BOOT_WARM_15 3263
+#define F_BOOT_WARM_16 3264
+#define F_BOOT_WARM_17 3265
+#define F_BOOT_WARM_18 3266
+#define F_BOOT_WARM_19 3267
+#define F_BOOT_WARM_20 3268
+#define F_BOOT_WARM_21 3269
+#define F_BOOT_WARM_22 3270
+#define F_BOOT_CUBE_23 3271
+#define F_BOOT_CUBE_24 3272
+#define F_BOOT_CUBE_25 3273
+#define F_BOOT_CUBE_26 3274
+#define F_BOOT_CUBE_27 3275
+#define F_BOOT_PILL_28 3276
+#define F_BOOT_CUBE_29 3277
+#define F_BOOT_PILL_30 3278
+#define F_BOOT_CUBE_31 3279
+#define F_BOOT_PILL_32 3280
+#define F_BOOT_PILL_33 3281
+#define F_BOOT_PILL_34 3282
+#define F_BOOT_PILL_35 3283
+#define F_BOOT_PILL_36 3284
+#define F_BOOT_PILL_37 3285
+#define F_BOOT_BAND_38 3286
+#define F_BOOT_BAND_39 3287
+#define F_BOOT_BAND_40 3288
+#define F_BOOT_BAND_41 3289
+#define F_BOOT_BAND_42 3290
+#define F_BOOT_BAND_43 3291
+#define F_BOOT_BAND_44 3292
+#define F_BOOT_BAND_45 3293
+#define F_BOOT_BAND_46 3294
+#define F_BOOT_BAND_47 3295
+#define F_BOOT_BAND_48 3296
+#define F_BOOT_BAND_49 3297
+#define F_BOOT_BAND_50 3298
+#define F_BOOT_BAND_51 3299
+#define F_BOOT_BAND_52 3300
+#define F_BOOT_BAND_53 3301
+#define F_BOOT_BAND_54 3302
+#define N_FRAMES 3303
 #define WIND_X0 -20
 #define WIND_Y0 -34
 #define WIND_W 96
@@ -3522,4 +3577,9 @@ extern const u8 MS_JUMP1[18];
 extern const u8 MS_JUMP3[24];
 extern const u8 MS_TUTX[60];
 extern const u8 MS_DIM[51];
+extern const u16 BOOT_DL[], BOOT_DLO[], BOOT_PAL[5][160], BOOT_WARM[12];
+extern const u8 BOOT_PALN[];
+#define BOOT_END 166
+#define BOOT_NPAL 10
+#define BOOT_PWARM 230
 #endif

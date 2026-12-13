@@ -19,12 +19,14 @@ global.window = global;
 require(path.join(ROOT, 'bitbox/js/chip.js'));
 require(path.join(ROOT, 'bitbox/games/mochi/music.js'));
 const M = window.MochiMusic, C = window.Chip;
+// the BITBOX boot jingle (bitbox/js/bootsnd.js, the sound logo under the BITBOX mark as the ROM starts: src/boot.c), song 'logo'
+{ const B = require(path.join(ROOT, 'bitbox/js/bootsnd.js')); for (const i of B.insts) if (!M.insts.some(j => j.name === i.name)) M.insts.push(i); M.songs.logo = B.song; }
 C.defineBank(M.insts); C.addSongs(M.songs); C.addSfx(M.sfx);
 const ZD = require('./zdriver.js').build();
 const FV = require('./fmvoices.js');
 
 // song numbers: data/stages.h MU_*; effects: src/snd.h SFX_* (the order of music.js's sfx)
-const SONGS = ['title', 'start', 'st1', 'st2', 'st3', 'shrine', 'palace', 'bonus', 'clear', 'miss', 'over', 'entry', 'allclear'];
+const SONGS = ['title', 'start', 'st1', 'st2', 'st3', 'shrine', 'palace', 'bonus', 'clear', 'miss', 'over', 'entry', 'allclear', 'logo'];
 const SFX = Object.keys(M.sfx);
 
 // ---- instruments: sequences [n, loop, rel, values × n, next-before-release × n, next-after-release × n] ----

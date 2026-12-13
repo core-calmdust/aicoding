@@ -1464,6 +1464,7 @@ static void set_scroll(void) {
   spr_dx = shx; spr_dy = shy;
 }
 void game_vblank(void) {
+  if (screen_kind == SK_BOOT) { extern void boot_vblank(void); boot_vblank(); return; }   /* the BITBOX boot logo (boot.c) */
   {
     vdp_reg(15, 2);
     extern s16 st_shx, st_shy;

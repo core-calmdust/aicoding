@@ -273,6 +273,8 @@ module.exports = function (X) {
   require('./ngart5.js')({ N, D, img, C });
   /* ---------------- the mode select (tools/ngart6.js) ---------------- */
   require('./ngart6.js')({ N, D, A, K, img, spr, scale, draw, frame, def, game, pics, picOf, C });
+  /* ---------------- the BITBOX boot logo (tools/ngart7.js) ---------------- */
+  require('./ngart7.js')({ N, C });
   /* ---------------- out ---------------- */
     C.c = `const u16 NG_PIC[${pics.length}][560] = {${pics.map(p => '{' + p.flatMap(ent).join(',') + '}').join(',\n')}};\n` + C.c;
   C.h = `extern const u16 NG_PIC[][560];\n` + C.h;

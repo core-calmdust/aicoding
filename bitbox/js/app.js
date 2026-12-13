@@ -280,7 +280,7 @@ const glowOf = (w, h) => GLOWS[w + 'x' + h] || (GLOWS[w + 'x' + h] = BBGlow.make
 function present() {
   if (dirtyScr) dirtyGlow = true;
   dirtyScr = false;
-  try { game.draw(lg); }
+  try { if (boot) boot.draw(lg); else game.draw(lg); }
   catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
   if (view !== 'play') return;
   dg.imageSmoothingEnabled = false;
@@ -433,7 +433,7 @@ function setView(v, instant) {
 function hint() {
   const el = $('startHint');
   if (window.BBLib) placeSw();
-  const show = !game.playing() && !ovKind && !libOn;
+  const show = !game.playing() && !ovKind && !libOn && !boot;
   el.hidden = !show; if (!show) { $('cabDots').style.bottom = '24px'; return; }
   el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
@@ -543,10 +543,24 @@ addEventListener('keydown', e => {
   if (e.code !== 'Escape' || !has3d || view !== 'play' || game.playing() || ovKind || Cab.busy()) return;
   e.preventDefault(); e.stopImmediatePropagation(); toAttract();
 }, { capture: true });
-function toAttract() { resume(); game.S = game.attractState(); Chip.stop(); wantOP = false; setView('show'); }
+function toAttract() { resume(); boot = null; game.S = game.attractState(); Chip.stop(); wantOP = false; setView('show'); }
+/* the BITBOX logo and sound logo as a game starts (js/bootlogo.js; こあ2 2026-12-13「移植盤と含めた各ゲーム、bitboxロゴとサウンドロゴを
+   起動時につけてください」): once per game per visit, when its screen is reached. While the camera zooms in the tube is dark
+   (the logo's first frame); it runs once the camera has arrived (loop), then the title and its tune come up. Any button,
+   a tap or a click skips it */
+let boot = null;
+const booted = new Set();
+function bootFor(g) {
+  if (!window.BBBoot || booted.has(g.id)) return false;
+  booted.add(g.id); boot = BBBoot.make(g.w, g.h); dirtyScr = true; hint(); return true;
+}
+function endBoot() { boot = null; game.S = game.attractState(); dirtyScr = true; if (!game.playing()) Chip.play('title'); hint(); }
 // from the hall: step up to the cabinet. The camera zooms in to the title screen; the OP starts when it arrives (in loop)
 let wantOP = false;
-function approach() { game.S = game.attractState(); Chip.stop(); Chip.sfx('select'); setView('play'); if (has3d) wantOP = true; else Chip.play('title'); }
+function approach() {
+  game.S = game.attractState(); Chip.stop(); Chip.sfx('select'); const b = bootFor(game); setView('play');
+  if (has3d) wantOP = true; else if (b) boot.go(); else Chip.play('title');
+}
 // after a game the camera stays on the screen (title / BEST 10 run there): START or A plays again at once (こあ 2026-12-11)
 const onEnd = () => { const sv = GameSave.get(SAVE); if (sv && sv.sid === runSid) GameSave.clear(SAVE); runSid = null; document.body.classList.add('attract'); hint(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.playing() && !paused && !ovKind) pauseMenu(); });
@@ -606,7 +620,7 @@ $('gl').addEventListener('pointerup', e => {
   else if (Math.hypot(dx, dy) < 24 && !(has3d && Cab.busy())) approach();
 });
 $('gl').addEventListener('pointercancel', () => { swipe = null; });
-$('scr').addEventListener('pointerdown', e => { if (!game.playing() && !ovKind) (view === 'show' ? approach : startFromAttract)(); });
+$('scr').addEventListener('pointerdown', e => { if (boot) { if (boot.running && !boot.step(true)) endBoot(); return; } if (!game.playing() && !ovKind) (view === 'show' ? approach : startFromAttract)(); });
 addEventListener('touchstart', () => { if (IN.last !== 'touch') { IN.last = 'touch'; placeScreen(); hint(); } }, { passive: true });
 
 /* ---------------- full screen (F key, the options) ---------------- */
@@ -673,7 +687,7 @@ function goGame(id, dir) {
 // the game at the middle of the row becomes the one played
 function bind(g) {
   dirtyScr = true;
-  resume(); Chip.stop(); wantOP = false;
+  resume(); Chip.stop(); wantOP = false; boot = null;
   // the demo on each tube carries on where it was (こあ 2026-12-11「左右スクロールでタイトル画面に戻さない」): the game left
   // keeps running its attract loop as a neighbour, the one arrived at picks its neighbour's loop up
   const was = game;
@@ -691,7 +705,7 @@ function bind(g) {
   if (has3d) { Cab.setLive(g.id, low); layRow(); }
   markRow(); loadNear();
   applyLang(false); placeScreen(); hint(); tutCap();
-  if (view === 'play') { if (has3d) Cab.view('play', layout, true); placeScreen(); if (!game.playing()) Chip.play('title'); }
+  if (view === 'play') { if (has3d) Cab.view('play', layout, true); placeScreen(); if (!game.playing()) { if (bootFor(g)) boot.go(); else Chip.play('title'); } }
   else if (playAfter === g.id) setTimeout(() => { if (view === 'show' && game === g && !game.playing()) approach(); }, has3d ? 260 : 0);   // あそぶ in the list: once it has come up
   playAfter = null;
 }
@@ -768,6 +782,10 @@ function loop(now) {
     acc += dt;
     while (acc >= th && n < 4) {
       acc -= STEP; n++;
+      if (boot) {   // the boot logo runs in place of the game (any button skips it); it waits while the camera moves
+        if (boot.running && !boot.step(IN.p('a') || IN.p('b') || IN.p('st') || IN.p('sel'))) endBoot();
+        IN.endStep(); continue;
+      }
       if (!game.playing()) {
         const busy = has3d && Cab.busy();
         if ((IN.p('b') || IN.p('sel')) && view === 'play' && has3d) { if (!busy) toAttract(); }
@@ -790,7 +808,7 @@ function loop(now) {
   if (has3d && !libOn) {
     Cab.frame(now);
     const busy = Cab.busy();
-    if (wasBusy && !busy && view === 'play') { placeScreen(); present(); $('scr').hidden = false; if (wantOP) { wantOP = false; if (!game.playing() && !Chip.cur) Chip.play('title'); } }
+    if (wasBusy && !busy && view === 'play') { placeScreen(); present(); $('scr').hidden = false; if (wantOP) { wantOP = false; if (boot) boot.go(); else if (!game.playing() && !Chip.cur) Chip.play('title'); } }
     if (!wasBusy && busy) $('scr').hidden = true;
     wasBusy = busy;
   }
@@ -798,6 +816,7 @@ function loop(now) {
 hookRun(game);
 // (applyLang(false): the cabinets are painted in this language once their art is in, Cab paintQ)
 game.boot(); applyLang(false); applySet(); setView('show', true); placeScreen();
+if (!has3d && bootFor(game)) boot.go();   // (no 3D hall: the screen is in front from the start)
 requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
 window.BBX = { get game() { return game; }, goGame, ARTS, setView, get view() { return view; }, startNew, pauseMenu, get ov() { return ovKind; }, Cab };
 })();

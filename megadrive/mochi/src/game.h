@@ -103,7 +103,7 @@ u8 sav_lastgm(void);
 const char *sav_name(void);
 u8 sav_lang(void); void sav_set_lang(u8 ja);
 extern u8 screen_kind;
-enum { SK_NONE, SK_PLAY, SK_FULL, SK_STORY, SK_SEL };   /* SK_SEL: the mode select (select.c: line scroll, the window plane) */
+enum { SK_NONE, SK_PLAY, SK_FULL, SK_STORY, SK_SEL, SK_BOOT };   /* SK_BOOT: the BITBOX boot logo (boot.c) */   /* SK_SEL: the mode select (select.c: line scroll, the window plane) */
 void play_screen(u8 lv);   /* lv = index into LEVEL_GFX */
 void full_screen(void);
 #endif

@@ -236,9 +236,28 @@ def icon_console():
     glow = (f'<defs><radialGradient id="{p}gl"><stop offset="0" stop-color="#7dffe9" stop-opacity=".4"/><stop offset="1" stop-color="#7dffe9" stop-opacity="0"/></radialGradient></defs>'
             f'<circle cx="48" cy="34" r="34" fill="url(#{p}gl)"/>')
     return icon(p, '#12b0a4', '#06574f', glow + f'<g shape-rendering="crispEdges">{rects}</g>')
+def boot_parts(C):
+    """the mark cut into the layers the boot logo animates (tools/bitbox-bootlogo.js turns them into dots): the pill's
+    cream and its rim, each face of the cube and its light, the letters, and the i's pink dot. Coordinates as badge(0, 0, C)."""
+    s = 0.19 * C; ch = 1.56 * C; cw = ch * CUBE_W; gp = 0.5 * C; padl = 1.4 * C
+    _, W, H = badge(0, 0, C)
+    cy = H / 2; cx0 = padl; ctop = cy - ch / 2 - 0.03 * C
+    rect = lambda ins, fill: f'<rect x="{ins:.3f}" y="{ins:.3f}" width="{W - 2 * ins:.3f}" height="{H - 2 * ins:.3f}" rx="{(H - 2 * ins) / 2:.3f}" fill="{fill}"/>'
+    k = ch / 26; tr = f'translate({cx0:.3f} {ctop:.3f}) scale({k:.5f})'
+    face = lambda d: f'<path transform="{tr}" d="{d}" fill="#000"/>'
+    t, _ = caps(WORD, cx0 + cw + gp, cy + C / 2, C, fill='#000', dot='#f00')
+    letters = [q for q in re.findall(r'<path[^>]*/>', t) if '#f00' not in q]; dot = ''.join(re.findall(r'<path[^>]*fill="#f00"/>', t)).replace('#f00', '#000')
+    return {'W': W, 'H': H, 'C': C, 'outer': rect(0, '#000'), 'inner': rect(s, '#000'),
+            'top': face('M12 1 22.4 7 12 13 1.6 7z'), 'left': face('M1.6 7 12 13v12L1.6 19z'), 'right': face('M22.4 7 12 13v12l10.4-6z'),
+            'bit': face('M12 4.6 14 5.8 12 7 10 5.8z'), 'letters': letters, 'dot': dot,   # letters: one path each, B i T B O X
+            'cube': [cx0, ctop, cw, ch]}
+
 def write(rel, text):
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', rel), 'w').write(text)
 if __name__ == '__main__':
+    import sys, json
+    if len(sys.argv) > 2 and sys.argv[1] == '--boot':   # (tools/bitbox-bootlogo.js asks for the layers at a cap height)
+        print(json.dumps(boot_parts(float(sys.argv[2])))); sys.exit()
     s, W, H = logo_svg(); write('bitbox/logo.svg', s); print('logo', round(W), round(H))
     cs, cw, ch = console_svg(); write('arcade/retro/images/console-word.svg', cs); print('console', round(cw), round(ch))
     ws, ww, wh = word_svg(); write('arcade/retro/images/bitbox-word.svg', ws); print('word', round(ww, 1), round(wh, 1))

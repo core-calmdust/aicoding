@@ -153,3 +153,9 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - 重さ（サイトのコア）：入って最初の約16フレーム（main の旧画面は約23）以外、止まっていてもカーソルを動かしても遅れ0。効いたこと：マップキューの件数を抑える（雲はスロット固定、障子は行ごと）、つやをスプライトに、雲の前計算、`ms_put` が SAT に直接書く、障子の window 行と plane B のセルは `ms_vblank`（game_vblank から）が V ブランクで直接書く（map_queue を13回呼ぶと C の呼び出しだけで約40ライン、b_set 20回で約30ラインかかり、カーソル移動ごとに2コマ落ちていた）。
 - ROM：ドラムの Z80 バンク（.zbank、32KB 境界）を link.ld で 0x1F8000 に固定した（.text の末尾に置くと、数バイト越えただけでバンクが32KB後ろへずれてその分を失う）。build.sh の最後に「ドラムのバンクの手前の空き」を出す（この PR で約30KB）。
 - 検査：mdcore を Node で回す（/tmp のスクリプト、コミットなし）。タイトルから 200 で START → 選択画面、上下でモード、START で決定。遅れは `lag`（nm build/rom.elf）。
+
+## 9. BITBOX 起動ロゴ（こあ2 2026-12-13「移植盤と含めた各ゲーム、bitboxロゴとサウンドロゴを起動時につけてください」）
+
+- 電源を入れるとタイトルの前に BITBOX のマークとサウンドロゴ（bitbox-spec.md §1 の起動ロゴと同じ時間割、166コマ）。A・B・C・START で飛ばせる（最初の6コマは受けない）。曲は MU_LOGO（tools/music.js が bitbox/js/bootsnd.js を取り込み、音色は fmvoices.js の BOOT）。
+- 作り：`node tools/boot.js` → data/bootlogo.c/h（マークは bitbox/js/bootart.js の L）、`src/boot.c` の boot_run（main.c が game_init の前に呼ぶ。TESTPLAN・STAGETEST・STORYTEST・BENCH・NOBOOT のビルドでは呼ばない＝コマ数で動く検査はそのまま）。画面は SK_BOOT（draw.c の game_vblank が boot_vblank へ）。
+- 楕円は面 B、伸びる間の右端は面 A（楕円自身の右端）を横スクロールで動かす。キューブ・字・点はスプライト（つぶれは7通り描き起こし、残像は暗いパレットで1コマおきに）。光るのと暗くなるのはパレット、光の帯はシャドウ/ハイライトのハイライト（パレット3の14番の斜めのスプライト）。遅れ0。

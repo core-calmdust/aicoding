@@ -184,6 +184,17 @@ open(os.path.join(GEN, 'card.inc'), 'w').write('\n'.join(card.asm_tables(list(CA
 print('pictures: %d in %d pieces (%s bytes)' % (len(tab), len(pieces), '/'.join(map(str, sizes))), file=sys.stderr)
 open(os.path.join(GEN, 'modesel.inc'), 'w').write('\n'.join(modesel.asm(MSEL, MS_SPR, MSM)) + '\n')
 print('select: CHR banks %s, holes left %s' % (sorted(set(BANKS[d] for d in MSEL['banks_top'] + MSEL['banks_bot'])) + [MS_SPR], HOLES), file=sys.stderr)
+# the BITBOX boot logo (tools/bootlogo.js, src/boot.s): its tiles fill bank 255 (the last free bank) and the unused tail
+# of the bonus stage's sprite bank, which the logo maps beside it
+import json
+BT = json.load(open(os.path.join(OUT, 'boot-chr.json')))
+if NEXT[0] > 255: sys.exit('no CHR bank left for the boot logo')
+put(255, bytes(BT['b255']))
+for slot, b in BT['rb']:
+    o = (B_R7 + 1) * 1024 + slot * 16
+    if any(CHR[o:o + 16]): sys.exit('boot logo tile over a used tile of CHR_RB (slot %d)' % slot)
+    CHR[o:o + 16] = bytes(b)
+const('CHR_BOOT', 255)
 open(os.path.join(OUT, 'chr.bin'), 'wb').write(CHR)
 open(os.path.join(GEN, 'chr.inc'), 'w').write('\n'.join(inc) + '\n')
 print('chr banks used: %d of 256' % NEXT[0], file=sys.stderr)

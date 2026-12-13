@@ -6,6 +6,7 @@ mkdir -p build src/gen
 node tools/build-stages.js >/dev/null
 node tools/build-tables.js
 node tools/build-music.js
+node tools/bootlogo.js
 python3 tools/build-chr.py >/dev/null
 ca65 -I src -o build/mochi.o src/mochi.s -g
 ld65 -C src/mochi.cfg -o pettantan.nes build/mochi.o -Ln build/labels.txt -m build/map.txt
