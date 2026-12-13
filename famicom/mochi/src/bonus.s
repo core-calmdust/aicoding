@@ -113,6 +113,9 @@ bn_svyh:  .byte >(-600), >(-760), >(-680), >(-560), >(-840), >(-700)
 ; ---------------- entering ----------------
 bonus_enter:
   jsr ppu_off
+  lda ppu_ctrl            ; (after the torn contract: its shake may have left the nametable base at $2400)
+  and #%11111110
+  sta ppu_ctrl
   lda #0
   sta irq_on
   jsr oam_clear

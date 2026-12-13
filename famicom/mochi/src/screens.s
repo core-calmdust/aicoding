@@ -42,6 +42,9 @@ SC_TEAR   = 6
 ; scr_off / scr_on: around a whole-screen change
 scr_off:
   jsr ppu_off
+  lda ppu_ctrl            ; (the story's shake may have left the nametable base at $2400)
+  and #%11111110
+  sta ppu_ctrl
   lda #0
   sta irq_on
   jsr oam_clear
@@ -758,6 +761,26 @@ story_enter:               ; A = scene
   lda st_pic_en,x
 : tax
   jsr pic_load
+  ; the shake (scroll x -2 / +2) shows 2 dots of the other nametable at an edge: its first and last columns blank
+  lda ppu_ctrl
+  ora #%00000100          ; down a column
+  sta PPUCTRL
+  ldy #0
+@nt1:
+  lda #$24
+  sta PPUADDR
+  sty PPUADDR
+  lda #0
+  ldx #30
+: sta PPUDATA
+  dex
+  bne :-
+  tya
+  eor #31
+  tay
+  bne @nt1
+  lda ppu_ctrl
+  sta PPUCTRL
   jsr scr_on
   lda #0
   sta st_shake
@@ -786,7 +809,15 @@ story_step:
   sec
   sbc #2
   sta scroll_x
-: inc g_frame
+  ; -2: the base at $2400, so the line starts in its last column and goes on into the picture (from $2000, x 254
+  ; was followed by all of $2400: the screen showed the other nametable); +2: $2400's first column at the right edge
+: lda ppu_ctrl
+  and #%11111110
+  ldx scroll_x
+  bpl :+
+  ora #1
+: sta ppu_ctrl
+  inc g_frame
   lda st_sc
   cmp #SC_THRONE
   bcc @opening
