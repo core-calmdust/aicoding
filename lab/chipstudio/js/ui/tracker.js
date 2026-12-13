@@ -34,9 +34,10 @@ class Tracker {
   resize() {
     const c = this.cv, d = devicePixelRatio || 1, r = c.parentElement.getBoundingClientRect();
     const w = Math.max(10, Math.floor(r.width)), h = Math.max(10, Math.floor(r.height));
+    if (c._w === w && c._h === h && c.width === Math.round(w * d)) return;
     c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = Math.round(w * d); c.height = Math.round(h * d); c._w = w; c._h = h;
     this.g.font = this.font; this.cw = this.g.measureText('0').width || 7.2;
-    this.app.roll.dirty = true;
+    if (this.app.roll) this.app.roll.drawNow();
   }
   /* ---------- the model, as rows ---------- */
   // rows: one a grid step (a 16th when the grid is a bar), placed by the song's tempo map; with the frame grid a row a frame
