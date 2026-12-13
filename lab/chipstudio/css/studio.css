@@ -58,7 +58,15 @@ select{height:32px;border-radius:9px;border:1px solid var(--line2);background:va
 /* channel list */
 .chip{display:flex;align-items:center;gap:6px;margin:10px 2px 5px;font-size:11px;letter-spacing:.1em;color:var(--c)}
 .chip:first-child{margin-top:2px}
-.chip b{flex:1;font-weight:700}
+.chip b{flex:1;font-weight:700;cursor:pointer}
+.chip .fold{width:18px;height:18px;padding:0;border:0;background:none;color:var(--c);cursor:pointer;display:grid;place-items:center;flex:none;margin-left:-4px}
+.chip .fold svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;transition:transform .15s}
+.chip.fold .fold svg{transform:rotate(-90deg)}.chip .fold:disabled{opacity:.4;cursor:default}
+.chip em.fc{font:600 10px 'JetBrains Mono',monospace;font-style:normal;color:var(--mu);background:rgba(255,255,255,.06);border-radius:6px;padding:1px 6px}
+.ib.rec svg{fill:#ff5d5d;stroke:none}.ib.rec.live{background:rgba(255,93,93,.18);border-color:#ff5d5d}
+.ib.rec.live svg{animation:recb 1s steps(2) infinite}@keyframes recb{50%{opacity:.35}}
+.ib.midi{position:relative}.ib.midi .dot{position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:#5c6878;display:none}
+.ib.midi[aria-pressed=true] .dot{display:block;background:#ffb347}.ib.midi.has .dot{background:#5ee0c0}
 .chip.off{opacity:.55}
 .chip select.nch{height:22px;font-size:11px;padding:0 4px;border-radius:6px;letter-spacing:0}
 .sw2{width:30px;height:17px;border-radius:9px;background:#2a3240;border:0;position:relative;cursor:pointer;padding:0;flex:none}
@@ -136,6 +144,101 @@ canvas.wave.mod{height:64px;margin-top:6px}
 .nvel em{font-style:normal;font-size:11px;color:var(--ac);min-width:44px}
 .nacts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .nacts .tb{height:30px;font-size:12px}
+/* the instrument editor as a device: a face plate, then modules (zones, voice, chord arpeggio, macros) like a rack plug-in.
+   --acc is the channel's chip colour (rims, knob arcs, LEDs), --ic the instrument's own colour (what it draws). */
+.insted{flex:none;padding:0;overflow:hidden;background:linear-gradient(180deg,#171e29,#131922 120px);border-color:var(--line2)}
+.devhd{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#0f141c;border-bottom:1px solid var(--line);box-shadow:inset 0 2px 0 var(--acc)}
+.devhd .nmIn{background:transparent;border-color:transparent;font-size:15px;letter-spacing:.02em;padding:0 6px}
+.devhd .nmIn:hover,.devhd .nmIn:focus{border-color:var(--line2);background:var(--p1)}
+.devhd .kind{flex:none;font:700 10px var(--mono);letter-spacing:.08em;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);border-radius:5px;padding:2px 6px;white-space:nowrap}
+.devhd .ib.play{width:30px;height:30px;border-radius:50%;border-color:color-mix(in srgb,var(--acc) 60%,transparent);color:var(--acc)}
+.devhd .ib.play svg{fill:currentColor;stroke:none;width:13px;height:13px;margin-left:2px}
+.mod{padding:9px 10px 10px;border-bottom:1px solid var(--line)}
+.mod:last-child{border-bottom:0}
+.mhd{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-height:22px}
+.mhd>b{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--mu);text-transform:uppercase;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.mhd>b::before{content:'';width:6px;height:6px;border-radius:2px;background:var(--acc);box-shadow:0 0 6px color-mix(in srgb,var(--acc) 70%,transparent)}
+.mhd>.wl,.mhd>.mtabs{margin-left:auto}
+.mod .zrow{margin-top:8px}
+/* knobs */
+.krow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;margin-top:8px}
+.krow:first-child{margin-top:0}
+.krow.tight{gap:6px 6px;margin-top:6px}
+.krow.leds{gap:5px}
+.knob{display:flex;flex-direction:column;align-items:center;min-width:46px;user-select:none;-webkit-user-select:none}
+.knob svg{width:38px;height:38px;cursor:ns-resize;touch-action:none;stroke-width:1}
+.knob .kb{fill:#0c1118;stroke:rgba(255,255,255,.16)}
+.knob .kt{stroke:rgba(255,255,255,.1);stroke-width:3;fill:none}
+.knob .ka{stroke:var(--acc);stroke-width:3;fill:none;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--acc) 60%,transparent))}
+.knob .kp{stroke:#e6ebf2;stroke-width:2}
+.knob svg:hover .kb{stroke:rgba(255,255,255,.3)}
+.knob .kv{font:600 10.5px var(--mono);color:var(--tx);margin-top:1px;line-height:1.2;white-space:nowrap}
+.knob .kl{font-size:10px;color:var(--mu);line-height:1.2;text-align:center;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.krow.tight .knob{min-width:40px}.krow.tight .knob svg{width:32px;height:32px}
+/* segmented switches */
+.seg{display:flex;flex-direction:column;gap:4px;min-width:0}
+.seg .sl{font-size:10px;color:var(--mu)}
+.sg{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:#0c1118}
+.sg button{flex:1;min-width:30px;height:30px;border:0;border-left:1px solid var(--line);background:transparent;color:var(--mu);cursor:pointer;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px}
+.sg button:first-child{border-left:0}
+.sg button:hover{background:rgba(255,255,255,.05);color:var(--tx)}
+.sg button.on{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--tx);box-shadow:inset 0 -2px 0 var(--acc)}
+.sg button svg{width:18px;height:18px;stroke-width:1.7}
+.seg.icons.wide{width:100%}
+.seg.icons.wide .sg button{flex-direction:column;height:44px;gap:2px}
+.sg small{font:600 9.5px var(--mono);letter-spacing:0;white-space:nowrap}
+:lang(ja) .sg small{font-family:var(--ui);font-size:10px}
+/* LED buttons */
+.led{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px 0 7px;border-radius:7px;border:1px solid var(--line2);background:#0c1118;color:var(--mu);cursor:pointer;font-size:11.5px;white-space:nowrap}
+.led i{width:7px;height:7px;border-radius:50%;background:#2a3340;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+.led.on{color:var(--tx);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.led.on i{background:var(--acc);box-shadow:0 0 7px var(--acc)}
+.led:hover{border-color:rgba(255,255,255,.28)}
+/* macros: tabs with a miniature of each, one large display */
+.mtabs{display:flex;gap:4px;margin-bottom:8px}
+.mtab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:3px 4px 4px;border-radius:7px;border:1px solid var(--line2);background:#0c1118;color:var(--mu);cursor:pointer;font-size:10px;line-height:1.1}
+.mtab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.mtab canvas.spark{width:100%;height:16px;display:block;opacity:.55}
+.mtab.has canvas.spark{opacity:.9}
+.mtab.on{color:var(--tx);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,#0c1118)}
+.mtab.on canvas.spark{opacity:1}
+.mod .mac{margin-top:0}
+.mh .lg{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--mu);white-space:nowrap}
+.mh .lg i{width:10px;height:4px;border-radius:2px;display:inline-block}
+.mh .lg i.lo{background:#5ee0c0}.mh .lg i.re{background:#ff9d6b;margin-left:6px}
+.mh .tb.s{height:22px;padding:0 8px;font-size:11px}
+canvas.graph{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+/* VRC7 presets and operators */
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.pgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;height:38px;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:#0c1118;color:var(--mu);cursor:pointer;font-size:10.5px;line-height:1.15;text-align:left;overflow:hidden}
+.pgrid button em{font:700 9px var(--mono);font-style:normal;color:#5c6878}
+.pgrid button:hover{border-color:var(--line2);color:var(--tx)}
+.pgrid button.on{border-color:var(--acc);color:var(--tx);background:color-mix(in srgb,var(--acc) 18%,#0c1118)}
+.pgrid button.on em{color:var(--acc)}
+.pgrid button{white-space:nowrap;text-overflow:ellipsis}
+.ops{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.op{border:1px solid var(--line);border-radius:9px;padding:7px 8px 8px;background:rgba(0,0,0,.18)}
+.opn{display:block;font-size:10.5px;letter-spacing:.1em;color:var(--mu);margin-bottom:5px}
+canvas.adsr{width:100%;height:46px;display:block;border-radius:6px;margin-bottom:2px}
+/* FDS / N163 wave LCD */
+.mod canvas.wave{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.wpre{display:flex;align-items:center;gap:4px;margin-top:7px;flex-wrap:wrap}
+.shp{width:30px;height:28px;display:grid;place-items:center;border-radius:7px;border:1px solid var(--line2);background:#0c1118;color:var(--mu);cursor:pointer;padding:0}
+.shp:hover{color:var(--tx);border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+.shp svg{width:17px;height:17px;stroke-width:1.7}
+.wpre .sel{margin:0}
+.wt.on{background:var(--acc);border-color:var(--acc)}
+:lang(ja) .mhd>b{letter-spacing:.04em}
+#side>.box{flex:none}
+/* the echo device */
+.fxbox .fxn{display:flex;align-items:center;gap:7px;font-size:13px;letter-spacing:.08em;flex:none}
+.fxbox .fxn svg{width:16px;height:16px;color:var(--acc)}
+.fxbox .led.pwr{font:700 10px var(--mono);letter-spacing:.08em}
+.fxbox .ngrid{margin:0 0 6px}
+.fxbox .wpre .sl{font-size:10px;color:var(--mu);margin-right:2px}
+.fxbox .wpre .tb.s{height:24px;padding:0 9px;font-size:11px}
+canvas.taps{width:100%;height:40px;display:block;border-radius:6px;margin-top:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.tn i.ec{font-style:normal;color:var(--c);font-weight:600}
 /* menus, dialogs */
 .pop{position:fixed;z-index:50;min-width:240px;padding:6px;border-radius:12px;background:var(--p2);border:1px solid var(--line2);box-shadow:0 18px 40px rgba(0,0,0,.5)}
 .pop .row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;background:none;text-align:left;border-radius:8px;cursor:pointer;font-size:13.5px}
