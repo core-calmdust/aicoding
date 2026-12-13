@@ -596,7 +596,7 @@ let gi = LIST.findIndex(g => g.id === game.id);
 const at = i => LIST[((i % LIST.length) + LIST.length) % LIST.length];
 // the row around the game played: ±3 (beyond ±2 out of sight until walked to), and the games either side loaded
 // Past ±3 the rest of the list stands further along (up to ±6, each game once): built and printed in the hall's idle
-// moments (the far ones at half size, Cab LOD 2), so walking quickly along the row never reaches a cabinet that has yet
+// moments (the far ones at half size, Cab detail level 2), so walking quickly along the row never reaches a cabinet that has yet
 // to be printed — with 12 games each lap used to throw away and print anew the ones past ±3, and a quick walk outran the
 // printing, leaving gaps in the row (こあ2 2026-12-13「早くスクロールすると筐体が出ない」)
 const rowSpan = () => { const n = LIST.length, r = Math.max(3, Math.min(6, n >> 1)); return [-Math.max(3, Math.min(6, n - 1 - r)), r]; };
