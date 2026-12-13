@@ -159,6 +159,9 @@ const IN = {
   // for twin-stick games (HOOK & LADDER, こあ2 2026-12-12「アケ版はツインスティックでも」): the keys held by their code (so a
   // game can tell WASD from the arrows), and a pad's right stick (stick2: [x, y] past the dead zone, else null)
   codes: {}, stick2: null,
+  // and on a touch screen the aim stick that stands in for B in a game asking for it (app.js twinCheck; IRON ZEPPELIN):
+  // the way it is pushed as an angle, null when centred or let go
+  aim2: null,
   down(act, src) { if (!(this.held[act] & src)) { if (!this.held[act]) this.press[act] = true; this.held[act] |= src; } },
   up(act, src) { if (this.held[act] & src) { this.held[act] &= ~src; if (!this.held[act]) this.rel[act] = true; } },
   h(act) { return !!this.held[act]; },
@@ -173,7 +176,7 @@ addEventListener('keydown', e => {
   e.preventDefault(); if (e.repeat) return; IN.last = 'key'; IN.codes[e.code] = 1; IN.down(a, 1);
 });
 addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) { e.preventDefault(); delete IN.codes[e.code]; IN.up(a, 1); } });
-addEventListener('blur', () => { IN.clear(); IN.codes = {}; IN.stick2 = null; });
+addEventListener('blur', () => { IN.clear(); IN.codes = {}; IN.stick2 = null; IN.aim2 = null; });
 let padPrev = {};
 function pollPad(padR) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; let p = null;

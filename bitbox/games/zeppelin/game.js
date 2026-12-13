@@ -139,7 +139,7 @@ const BOSSNAME = { thunder: 'THUNDERHEAD', maelstrom: 'MAELSTROM', goliath: 'IRO
 /* ---------------- TRAINING ---------------- */
 const TUT = [
   { key: 'zTut1', goal: 'kill', n: 5 },     // the guns fire on their own: move and shoot
-  { key: 'zTut2', goal: 'aim', n: 3 },      // hold B, point the lever: the turrets turn (planes from behind)
+  { key: 'zTut2', keyT: 'zTut2T', goal: 'aim', n: 3 },   // hold B, point the lever: the turrets turn (planes from behind); on a touch screen the right stick (keyT)
   { key: 'zTut3', goal: 'bside', n: 1 },    // A: broadside, catch 3 in one
   { key: 'zTut4', goal: 'fix', n: 1 },      // a gun is hit, the crew fixes it: keep fire off that spot
   { key: 'zTut5', goal: 'man', n: 2 },      // catch the airmen
@@ -149,6 +149,7 @@ const TUT = [
 // the lessons in Japanese (game.lang === 'ja'), drawn on the screen in the 16x16 glyphs of jpfont.js
 // (こあ 2026-12-12「トレーニングの言葉はもっとゲームのフォントっぽく」; tools/bitbox-jpfont.py … zeppelin keeps only these characters)
 const JA = {
+  tutT: { 1: ['後ろから敵機！', '右のスティックを後ろへ向けると', '砲塔が回る。３機落とそう'] },   // on a touch screen (the aim stick)
   tut: [
     ['砲塔は自動で撃つ。', '船を動かして５機落とそう'],
     ['後ろから敵機！', '{F}を押したままレバーを向けると', '砲塔が回る。３機落とそう'],
@@ -220,8 +221,12 @@ const TWIN = { mode: null, a: 0, mx: 0, my: 0, t: 0, click: 0, live: 0 };
   });
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerId === tid) tid = null; });
 })();
+// a touch screen in use (as app.js isTouch): there the pad shows the aim stick in B's place while playing (twinTouch)
+const touchNow = () => IN.last === 'touch' || matchMedia('(pointer:coarse)').matches;
 function readTwin(P) {
   TWIN.live = performance.now();
+  // the touch pad's aim stick (app.js, IN.aim2): held, it is read afresh every step
+  if (IN.aim2 != null) { TWIN.mode = 'stick'; TWIN.a = IN.aim2; TWIN.t = performance.now(); }
   const ps = navigator.getGamepads ? navigator.getGamepads() : [];
   for (const q of ps) if (q && q.connected && q.axes.length >= 4) {
     const ax = q.axes[2] || 0, ay = q.axes[3] || 0;
@@ -248,10 +253,13 @@ const G = {
   resumeSong(S) { return this.def().music; },
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   padLabels: { a: 'zBS', b: 'zAim' },
+  // on a touch screen the pad's B gives way to an aim stick while the ship is flown (こあ2 2026-12-13「スマホ→ツインスティック」):
+  // left stick moves, right stick turns the guns, A the broadside. Menus, entry and continue keep B
+  twinTouch() { const m = this.S && this.S.mode; return m === 'play' || m === 'ready' || m === 'dying' || m === 'intro' || m === 'clear'; },
   padR: 'a',   // RB / RT / R3 fire the broadside too (こあ 2026-12-12), with the right stick aiming
 
   howKeys(touch) {
-    return touch ? [['✚', 'zMoveL'], ['B + ✚', 'zAimL'], ['☝', 'zTwinT'], ['A', 'zBSL']]
+    return touch ? [['L ✚', 'zMoveL'], ['R ◎', 'zTwinS'], ['A', 'zBSL']]
       : [['← → ↑ ↓ / WASD', 'zMoveL'], ['X / Shift + ← → ↑ ↓', 'zAimL'], ['🖱 / R-STICK', 'zTwinM'], ['Z / Space / 🖱 CLICK / R1 R2 R3', 'zBSL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
   },
   tutNote: 'zTutNote',
@@ -939,8 +947,9 @@ const G = {
   tutLines() {
     const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
     const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' };
-    if (this.ja()) return { ja: 1, l: JA.tut[S.tut.i].map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) };
-    const raw = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F), s = raw.toUpperCase();
+    const tw = touchNow(), i = S.tut.i;
+    if (this.ja()) return { ja: 1, l: (tw && JA.tutT[i] || JA.tut[i]).map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) };
+    const raw = this.tutStr(tw && TUT[i].keyT || TUT[i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F), s = raw.toUpperCase();
     // letters the arcade font lacks (hangul, hanzi, devanagari, arabic): the hall's dot letters (js/tutfont.js, { u: 1, l })
     for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(raw, 296);
     const out = []; let cur = '';
@@ -1027,7 +1036,7 @@ const G = {
     SC.front(def, cam, f, this.camR);
     // the turrets' sight while anchored
     const P = S.P;
-    if (P.anchor && S.mode === 'play') { for (let r = 16; r < 120; r += 6) { const x = P.x + Math.cos(P.aim) * r, y = P.y + Math.sin(P.aim) * r; if (((r / 6) + (f >> 2)) & 1) D.px(x, y, 'l'); } const tx = P.x + Math.cos(P.aim) * 124, ty = P.y + Math.sin(P.aim) * 124; ring(tx, ty, 4, 'l', 2); D.px(tx, ty, 'm'); }
+    if ((P.anchor || (TWIN.mode === 'stick' && IN.aim2 != null)) && S.mode === 'play') { for (let r = 16; r < 120; r += 6) { const x = P.x + Math.cos(P.aim) * r, y = P.y + Math.sin(P.aim) * r; if (((r / 6) + (f >> 2)) & 1) D.px(x, y, 'l'); } const tx = P.x + Math.cos(P.aim) * 124, ty = P.y + Math.sin(P.aim) * 124; ring(tx, ty, 4, 'l', 2); D.px(tx, ty, 'm'); }
     // warnings: planes coming from behind
     for (const w of S.warn) if ((w.t >> 2) & 1) { D.rect(2, w.y - 6, 16, 12, '0'); D.frame(2, w.y - 6, 16, 12, 'p'); D.text('→', 6, w.y - 3, 'l', { sh: false }); }
     for (const p of S.pops) D.text(p.n, p.x - cam, p.y - 8, p.c, { a: 'c' });
