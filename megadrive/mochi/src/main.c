@@ -105,8 +105,13 @@ int main(void) {
       { extern u16 vb_max, vb_over; SRAM[96 * 2] = vb_max >> 8; SRAM[97 * 2] = vb_max; SRAM[98 * 2] = vb_over >> 8; SRAM[99 * 2] = vb_over; { extern u32 vb_sum; u16 a = n ? vb_sum / n : 0; SRAM[100 * 2] = a >> 8; SRAM[101 * 2] = a; }
         { extern u32 tm_acc[16]; extern u16 tm_n; u8 j; for (j = 0; j < 16; j++) { u16 a = tm_n ? (u16)(tm_acc[j] * 10 / tm_n) : 0; SRAM[(102 + j * 2) * 2] = a >> 8; SRAM[(103 + j * 2) * 2] = a; } } }
 #endif
+#if defined(VBTEST) || defined(SATHASH)   /* SATHASH: the sprite hash alone (VBTEST's timing code takes the stack into the bss) */
 #ifdef VBTEST
-      SRAM[173 * 2] = 0x5A; if (it == 629) { extern u32 sat_hash; u8 q; for (q = 0; q < 4; q++) SRAM[(174 + q) * 2] = (u8)(sat_hash >> (q * 8)); }   /* every sprite table of the run */
+      SRAM[173 * 2] = 0x5A;
+#else
+      SRAM[173 * 2] = 0x5B;
+#endif
+      if (it == 629) { extern u32 sat_hash; u8 q; for (q = 0; q < 4; q++) SRAM[(174 + q) * 2] = (u8)(sat_hash >> (q * 8)); }   /* every sprite table of the run */
 #endif
       /* SRAM 166..169: the game's state at the end, to check that a change to the speed changed nothing that happens */
       if (it == 629) { u32 h = S.score ^ ((u32)S.seed << 3) ^ (u32)S.P.x ^ ((u32)S.P.y << 7); u8 q; for (q = 0; q < 4; q++) SRAM[(166 + q) * 2] = (u8)(h >> (q * 8)); }

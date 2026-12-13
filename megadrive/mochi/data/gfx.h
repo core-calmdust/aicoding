@@ -392,6 +392,8 @@ extern const u8 LIDX[128];
 extern const u16 PAL_SPR[32];
 extern const u32 SPR_TILES[];
 extern const SprPart SPR_PARTS[];
+extern const u16 SPR_PF[];
+extern const s16 SPR_PFM[];
 extern const SprFrame SPR_FRAMES[];
 extern const u32 FONT_TILES[];
 extern const char FONT_CHARS[];

@@ -18,6 +18,7 @@ if [ -n "$FANTEST" ]; then CFLAGS="$CFLAGS -DFANTEST"; fi
 if [ -n "$DROPTEST" ]; then CFLAGS="$CFLAGS -DDROPTEST"; fi
 if [ -n "$DRVTIME" ]; then CFLAGS="$CFLAGS -DDRVTIME"; fi
 if [ -n "$VBTEST" ]; then CFLAGS="$CFLAGS -DVBTEST"; fi
+if [ -n "$SATHASH" ]; then CFLAGS="$CFLAGS -DSATHASH"; fi
 if [ -n "$BTPROF" ]; then CFLAGS="$CFLAGS -DBTPROF"; fi
 if [ -n "$SNDHASH" ]; then CFLAGS="$CFLAGS -DSNDHASH"; fi
 if [ -n "$SNDBENCH" ]; then CFLAGS="$CFLAGS -DSNDBENCH"; fi
