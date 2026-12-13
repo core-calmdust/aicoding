@@ -301,7 +301,8 @@ class App {
       m.onclick = e => { e.stopPropagation(); S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); this.sendMute(); this.refreshTracks(); };
       so.onclick = e => { e.stopPropagation(); if (e.shiftKey || e.ctrlKey) { S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); } else { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } this.sendMute(); this.refreshTracks(); };
       const mt = h('i', 'mt'); mt.dataset.ch = c.id;
-      row.append(mt, nm, cnt, m, so);
+      const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind;
+      row.append(osc, mt, nm, cnt, m, so);
       row.onclick = () => { if (S.ch === c.id) return; S.ch = c.id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); this.roll.dirty = true; };
       B.append(row);
     }
@@ -314,6 +315,54 @@ class App {
   meters(st) {
     if (!st) return;
     document.querySelectorAll('#tracks .mt').forEach(e => { const s = st[e.dataset.ch]; const v = s ? s[0] / 15 : 0; e.style.setProperty('--v', v.toFixed(2)); });
+    this.oscs(st);
+  }
+  /* each channel's oscilloscope, behind its name: the wave its registers make now (pulse at its duty, triangle, saw,
+     the N163 / FDS wave in its RAM, FM as a sine, noise at its period, DPCM as the sample's stretch now playing),
+     over 1/60 s at the channel's level (behind its name, faint, so the text stays readable). Drawn from the state the worklet sends, so it costs the audio nothing. */
+  oscs(st) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), seed = (this.oscSeed = ((this.oscSeed || 1) * 1103515245 + 12345) >>> 0);
+    document.querySelectorAll('#tracks canvas.osc').forEach(cv => {
+      const s = st[cv.dataset.ch], kind = cv.dataset.kind;
+      const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
+      const lvl = !s || !s[2] ? 0 : kind === 'tri' ? (s[0] > 0 ? 1 : 0) : kind === 'dpcm' ? 1 : Math.min(1, s[0] / 15);
+      // quiet notes are drawn a little larger than their level (square root), so a soft part is still seen moving
+      const wave = this.oscWave(kind, s, W, seed, lvl > 0 ? Math.max(0.2, Math.sqrt(lvl)) : 0); if (!wave) return;
+      g.strokeStyle = getComputedStyle(cv).color; g.lineWidth = 1.3 * dpr; g.lineJoin = 'round'; g.beginPath();
+      const mid = H / 2, amp = H * 0.42;
+      for (let x = 0; x < W; x++) { const y = mid - wave[x] * amp; if (x) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke();
+    });
+  }
+  // W samples of a channel's wave over 1/60 s, -1…1 times its level; null when silent
+  oscWave(kind, s, W, seed, lvl) {
+    if (!s || lvl <= 0) return null;
+    const f = s[3], out = new Float32Array(W), T = 1 / 60;
+    const ph = x => (x / W * T * f) % 1;
+    if (kind === 'pulse' || kind === 'mpulse' || kind === 'vpulse' || kind === 'ay') {
+      if (!f) return null; const duty = kind === 'ay' ? 0.5 : kind === 'vpulse' ? ((s[4] & 7) + 1) / 16 : [0.125, 0.25, 0.5, 0.75][s[4] & 3];
+      for (let x = 0; x < W; x++) out[x] = (ph(x) < duty ? 1 : -1) * lvl;
+    } else if (kind === 'tri') { if (!f) return null; for (let x = 0; x < W; x++) { const p = ph(x); out[x] = (p < 0.5 ? 4 * p - 1 : 3 - 4 * p) * lvl; } }
+    else if (kind === 'saw') { if (!f) return null; for (let x = 0; x < W; x++) out[x] = (2 * ph(x) - 1) * lvl; }
+    else if (kind === 'fm') { if (!f) return null; for (let x = 0; x < W; x++) { const a = ph(x) * 2 * Math.PI; out[x] = (Math.sin(a) * 0.85 + Math.sin(2 * a) * 0.15) * lvl; } }
+    else if (kind === 'n163' || kind === 'fds') {
+      const w = s[5]; if (!f || !w || !w.length) return null; const mx = kind === 'fds' ? 63 : 15;
+      for (let x = 0; x < W; x++) out[x] = ((w[Math.floor(ph(x) * w.length) % w.length] / mx) * 2 - 1) * lvl;
+    } else if (kind === 'noise') {
+      // the period index (0 low … 15 high) sets how long each random level holds
+      const hold = Math.max(1, Math.round(W / (8 + (s[1] | 0) * 10))); let r = seed || 1, v = 0;
+      for (let x = 0; x < W; x++) { if (x % hold === 0) { r = (r * 1664525 + 1013904223) >>> 0; v = (r >>> 31) ? 1 : -1; } out[x] = v * lvl; }
+    } else if (kind === 'dpcm') {
+      const sm = (this.P.samples || [])[s[6]]; if (!sm || !sm.data || !sm.data.length) return null;
+      const key = sm.data.length + ':' + (sm.dac != null ? sm.dac : 64) + ':' + sm.data[0] + ':' + sm.data[sm.data.length - 1];
+      if (!sm.__dec || sm.__dec.key !== key) Object.defineProperty(sm, '__dec', { value: { key, y: CS.dmc.decode(sm.data, sm.dac != null ? sm.dac : 64) }, configurable: true, writable: true, enumerable: false });
+      const y = sm.__dec.y, rate = CS.dmc.RATES[sm.rate & 15], n = rate * T, at = Math.floor(s[7] * rate * T);
+      if (at >= y.length && !sm.loop) return null;
+      for (let x = 0; x < W; x++) { let i = at + Math.floor(x / W * n); if (i >= y.length) { if (!sm.loop) { out[x] = 0; continue; } i %= y.length; } out[x] = (y[i] - 64) / 64; }
+    } else return null;
+    return out;
   }
   drawScope(sc) {
     const cv = $('#scope'); if (!sc || !cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height;

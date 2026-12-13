@@ -224,7 +224,7 @@ class Voice {
     this.cseq = n[10] && n[10].length > 1 ? CS.chordSeq(n[10], inst.cdir || 0) : null; this.cAge = 0;
     const x = this.x = n[11] || null; this.vacc = 0; this.rtgAt = 0;
     if (this.kind === 'pulse') { const sw = x && x.sw ? x.sw | 0x80 : 0; if (sw || this.sw) { this.perForce = true; this.swPend = true; } this.sw = sw; }
-    if (this.kind === 'dpcm') { this.dmc = n[1]; this.on = true; return; }
+    if (this.kind === 'dpcm') { this.dmc = n[1]; this.on = true; this.dAge = 0; return; }
     if (n[9] && wasOn) { this.rel = false; this.pitch = this.target = n[1]; this.slide = 0; if (this.kind === 'fm') this.key = true; return; }
     this.rel = false; this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.on = true; this.age = 0;
     if (n[7] > 0 && wasOn) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; }
@@ -245,12 +245,12 @@ class Voice {
     if (x && x.rtg && this.on) {   // the retrigger: the note starts over every rtg frames while its gate lasts
       if (this.rtgAt >= x.rtg) {
         this.rtgAt = 0;
-        if (this.kind === 'dpcm') this.retrigDmc = true;
+        if (this.kind === 'dpcm') { this.retrigDmc = true; this.dAge = 0; }
         else if (!this.rel) { this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.cAge = 0; this.vacc = 0; this.age = 0; if (this.kind === 'fm') { this.key = true; this.retrig = true; } if (this.kind === 'fds') this.modReset = true; if (this.kind === 'ay' && this.inst && this.inst.env) this.envPend = true; }
       }
       this.rtgAt++;
     }
-    if (this.kind === 'dpcm') return;
+    if (this.kind === 'dpcm') { this.dAge = (this.dAge || 0) + 1; return; }
     if (!this.on) { this.outVol = 0; return; }
     const inst = this.inst || {}, k = this.kind;
     this.age++;
@@ -285,6 +285,7 @@ class Voice {
     if (this.vibD > 0) { this.vibP += this.vibS / 64; vib = Math.sin(this.vibP * 2 * Math.PI) * this.vibD / 16; }
     if (k === 'noise') { this.nidx = Math.max(0, Math.min(15, Math.round(this.pitch) + arp)); this.outVol = out; return; }
     const f = mtof(this.pitch + arp + this.pacc / 16 + vib + (x && x.fine ? x.fine / 16 : 0));
+    this.fHz = f;
     if (k === 'tri') this.per = Math.max(2, Math.min(2047, Math.round(CPU / (32 * f) - 1)));
     else if (k === 'saw') this.per = Math.max(1, Math.min(4095, Math.round(CPU / (14 * f) - 1)));
     else if (k === 'fm') {
@@ -453,7 +454,9 @@ class Sequencer {
     return out;
   }
   // what the editor shows per channel: volume, pitch (for the meters and the keyboard)
-  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : v.pitch, v.on ? 1 : 0]; } return o; }
+  // what the page shows of each channel: [level, pitch (noise: period index), on, frequency Hz, duty, wave (N163 / FDS),
+  // DPCM sample, frames since the DPCM sample started]
+  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : v.pitch, v.on ? 1 : 0, v.fHz || 0, v.duty | 0, v.kind === 'n163' || v.kind === 'fds' ? v.wave : null, v.kind === 'dpcm' ? v.dmc : -1, v.dAge || 0]; } return o; }
 }
 CS.Sequencer = Sequencer;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
