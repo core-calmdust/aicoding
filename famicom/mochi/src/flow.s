@@ -16,6 +16,8 @@ M_FIN      = 13
 ; M_TUT = 14: the tutorial (tut.s)
 
 .segment "WRAM"
+g_tmode:   .res 1       ; 1: the timer is TIME after a TIME OVER (no bonus for it; the HUD says TIME)
+g_tover:   .res 1       ; 1: this miss is a TIME OVER
 g_cont:    .res 1       ; continues left
 g_conts:   .res 1       ; continues used
 cs_sel:    .res 1
@@ -322,8 +324,7 @@ die:
   sta p_vy+1
   lda #14
   sta shake
-  jsr box_close
-  rts
+  jmp die_box               ; (the HURRY! banner off; TIME OVER's on)
 dying_step:
   inc g_t
   bne :+
@@ -374,7 +375,7 @@ dying_step:
   lda g_t
   cmp #201
   bcc @r
-  dec lives
+  jsr life_lost             ; (after a TIME OVER: a little TIME)
   lda hud_dirty
   ora #HUD_LIVES
   sta hud_dirty
@@ -398,7 +399,7 @@ clear_enter:
   sta g_t
   sta g_t+1
   sta clr_t
-  jsr mus_stop
+  jsr clear_tm              ; (mus_stop; TIME is no bonus)
   lda #SFX_MOON
   jsr sfx
   lda #POP_1000
@@ -718,3 +719,125 @@ over_step:
 : SCRCALL after_game
 @r:
   rts
+
+; ---------------- the stage timer and TIME OVER (こあ2 2026-12-13「タイムオーバーで一機失う」; bitbox game.js) ----------------
+; in FIXED (the GAME bank is full); called from the GAME bank's play, so it can call the GAME bank's routines
+.segment "FIXED"
+HURRY_AT    = 1000
+TIME_REFILL = 2000
+; bonus_tick: the timer counts down 100 every 100 frames; HURRY! (faster yokai, the onibi) at HURRY_AT left; at 0 a
+; TIME OVER: carry set (play_step makes it a miss)
+bonus_tick:
+  lda g_m100              ; g_frame mod 100
+  bne @no
+  lda g_bonus
+  ora g_bonus+1
+  beq @no
+  sec
+  lda g_bonus
+  sbc #100
+  sta g_bonus
+  lda g_bonus+1
+  sbc #0
+  sta g_bonus+1
+  lda hud_dirty
+  ora #HUD_BONUS
+  sta hud_dirty
+  lda g_hurry
+  bne @t0
+  lda g_bonus+1           ; bonus <= HURRY_AT
+  cmp #>HURRY_AT
+  bcc @hurry
+  bne @t0
+  lda #<HURRY_AT
+  cmp g_bonus
+  bcc @t0
+@hurry:
+  lda #1
+  sta g_hurry
+  jsr act_speeds
+  jsr onibi_start
+  lda #SFX_WARN
+  jsr sfx
+  lda #MUS_TEMPO_UP
+  jsr mus_tempo
+  lda #BAN_HURRY
+  jsr banner_show
+  lda #0
+  sta g_t                 ; (the banner's 2 s)
+@t0:
+  lda g_bonus
+  ora g_bonus+1
+  bne @no
+  lda #1
+  sta g_tover
+  sec
+  rts
+@no:
+  clc
+  rts
+; die_box: off with the banner (HURRY!); a TIME OVER puts up its own for the miss
+die_box:
+  jsr box_close
+  lda g_tover
+  beq @r
+  lda #<bx_tover
+  ldx #>bx_tover
+  jsr box_open
+  bit irq_on
+  bpl @r
+  lda #TID_PANEL
+  sta box_sp
+@r:
+  rts
+bx_tover: .byte 12, 10, 12, 4
+  .byte 1, 1, 9
+  TX "TIME OVER"
+  .byte $FF
+; life_lost: one life less; after a TIME OVER the next life (or a continue) gets TIME_REFILL of TIME, at the normal
+; speed, and the HUD's BONUS becomes TIME
+life_lost:
+  lda g_tover
+  beq @r
+  lda #0
+  sta g_tover
+  sta g_hurry
+  jsr act_speeds
+  lda #1
+  sta g_tmode
+  lda #<TIME_REFILL
+  sta g_bonus
+  lda #>TIME_REFILL
+  sta g_bonus+1
+  lda hud_dirty
+  ora #HUD_BONUS
+  sta hud_dirty
+  lda #$20                ; the label (hud.s hud_row2: BONUS at $205A)
+  sta ptr+1
+  lda #$5A
+  sta ptr
+  lda #5
+  ldy #0
+  jsr vb_open
+  ldy #0
+: lda lbl_time,y
+  sta vbuf,x
+  inx
+  iny
+  cpy #5
+  bne :-
+@r:
+  dec lives
+  rts
+lbl_time: .byte 0
+  TX "TIME"
+; clear_enter: the music off; TIME left after a TIME OVER is not paid as a bonus
+clear_tm:
+  jsr mus_stop
+  lda g_tmode
+  beq :+
+  lda #0
+  sta g_bonus
+  sta g_bonus+1
+: rts
+.segment "GAME"

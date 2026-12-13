@@ -310,7 +310,7 @@ const lifeIm = spr('life');
 layout('play', [
   { name: 'oneup', n: 1, draw: () => hudText('1UP', 8, 0, 'p') },
   { name: 'lives', n: 7, draw: k => { for (let i = 0; i < k; i++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = lifeIm.px[y][x]; if (l) D.px(36 + i * 9 + x, y, l); } } },
-  { name: 'bonusw', n: 1, draw: () => hudText('BONUS', 312, 0, 'p', 'r') },
+  { name: 'bonusw', n: 2, draw: k => hudText(k ? 'TIME' : 'BONUS', 312, 0, 'p', 'r') },   // TIME after a TIME OVER
   { name: 'mid0', n: 1 + stageLabels.length, draw: k => k === 0 ? hudText('HI-SCORE', 160, 0, 'x', 'c') : hudText(stageLabels[k - 1], 160, 0, 'm', 'c') },
   { name: 'mid1', n: 1 + NDEF, draw: k => { if (k) hudText(defName(k - 1), 160, 8, '7', 'c'); } },
   { name: 'fanico', n: 2, draw: k => { if (k) { const s = spr('fan_ico'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (s.px[y][x]) D.px(64 + x, 8 + y, s.px[y][x]); } } },

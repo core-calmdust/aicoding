@@ -138,6 +138,7 @@ static void draw_hud(void) {
   }
   if (hl_id != HL_PLAY) { hud_layout(HL_PLAY); hud_reset(); }
   hud_set(HE_PLAY_LIVES, S.lives > 1 ? MIN(6, S.lives - 1) : 0);
+  hud_set(HE_PLAY_BONUSW, S.tmode);   /* BONUS, or TIME after a TIME OVER */
   if (S.score != h_score) { h_score = S.score; game_num(S.score, b, 6); hud_num_l(0, b, FP_T7); }
   {
     u8 mid = umod32_16(S.frame - S.stageF, 360) >= 180;
@@ -195,6 +196,7 @@ static const u8 POPPAL[4] = { TP_C7, TP_m_, TP_p_, TP_x_ };
 static void draw_pops(void) {
   u8 i;
   for (i = 0; i < MAX_POPS; i++) { Pop *p = &S.pops[i]; if (p->t > 0) spr_text(p->s, PX(p->x), PX(p->y) - 8, POPPAL[p->col & 3], 1, 1, 1); }
+  if (S.mode == M_DYING && S.bonus <= 0 && !S.tut && S.t < 190) spr_text("TIME OVER", 160, 84, TP_p_, 1, 2, 1);   /* the miss of a TIME OVER */
   if (S.chainT > 0 && S.chain >= 2) { char t[4] = "x"; game_num(S.chain, t + 1, 1); spr_text(t, PX(S.P.x), PX(S.P.y) - 30, S.chain >= 5 ? TP_m_ : TP_C7, 1, 1, 1); }
 }
 /* the particles: dust '8'/'E', sparks '7'/'l', soup 'r'/'q', leaves (draw_fx_s of the Mega Drive) */
