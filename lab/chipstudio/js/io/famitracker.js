@@ -116,8 +116,10 @@ function macroIn(m, kind, type, warn) {
 }
 function addMacro(a, b) { if (!a) return b; if (!b) return a; const n = Math.max(a.v.length, b.v.length); const v = []; for (let i = 0; i < n; i++) v.push((a.v[Math.min(i, a.v.length - 1)] || 0) + (b.v[Math.min(i, b.v.length - 1)] || 0)); return { v, loop: a.loop, rel: a.rel }; }
 
-function importText(text) {
-  const D = parse(text), warn = new Set(), notes = { cut: 0, volMid: 0, fx: new Map() };
+function importText(text) { return importD(parse(text)); }
+// D: what parse() gives (the .ftm reader builds the same, js/io/ftm.js)
+function importD(D) {
+  const warn = new Set(D.warn || []), notes = { cut: 0, volMid: 0, fx: new Map() };
   const chips = {}; for (const k in EXP_BIT) if (D.exp & EXP_BIT[k]) chips[k] = k === 'N163' ? Math.max(1, D.n163 || 1) : true;
   const IDS = ftChannels(chips);
   const proj = CS.newProject(); proj.title = D.title || 'FamiTracker'; proj.author = D.author; proj.copyright = D.copyright; proj.chips = chips;
@@ -253,6 +255,12 @@ function importText(text) {
     for (const id of IDS) { const tn = song.tracks[id].notes; tn.forEach(n => { delete n._rel; }); song.tracks[id].notes = tn.filter(n => n.t < song.len); }
     return song;
   });
+  // over the 16 KB of sample memory, samples no note plays are left out (the rest keep their order)
+  if (proj.samples.reduce((a, x) => a + ((x.data.length + 63) & ~63), 0) > 16384) {
+    const used = new Set(); for (const sg of proj.songs) for (const n of (sg.tracks.DPCM || { notes: [] }).notes) used.add(n.p);
+    const map = new Map(), keep = []; proj.samples.forEach((x, i) => { if (used.has(i)) { map.set(i, keep.length); keep.push(x); } });
+    if (keep.length < proj.samples.length) { warn.add('unusedSmp'); proj.samples = keep; for (const sg of proj.songs) for (const n of (sg.tracks.DPCM || { notes: [] }).notes) n.p = map.get(n.p); }
+  }
   if (!proj.songs.length) proj.songs = [CS.newSong('song1')];
   proj.insts = insts.length ? insts : proj.insts;
   // noise-only copies carry the tracker's direction for the arpeggio; nothing else differs
@@ -474,5 +482,5 @@ function exportText(proj) {
   return { text: out.join('\n'), warn: [...warn] };
 }
 
-CS.ft = { parse, importText, exportText, channels: ftChannels };
+CS.ft = { parse, importText, importD, exportText, channels: ftChannels };
 })(typeof window !== 'undefined' ? window : globalThis);
