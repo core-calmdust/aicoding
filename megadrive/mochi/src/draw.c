@@ -196,8 +196,11 @@ static u16 mkey = 0xFFFF;   /* what the meter tiles in VRAM show (draw_player) *
    the swaying cells have VRAM tiles of their own, rewritten in V-blank from a stream of (tile, picture) pairs, one step
    of it every SwayGfx.step frames, SwayGfx.pace tiles a V-blank (a little over the average), SW_CAP when a step behind.
    Its state is in big_ram (the bss has no room), clear of BtVars and the PROF builds' buffers (8800..). */
-typedef struct { const SwayGfx *g; u16 p, end, k, due; u8 tick; u8 pad; u16 cmd; } SwVars;
+typedef struct { const SwayGfx *g; u16 p, end, k, due; u8 tick; u8 room; u16 cmd; } SwVars;
 #define SW (*(SwVars *)(big_ram + 8700))
+#ifndef SWOFF
+#define SWOFF 0
+#endif
 static void sway_init(u8 lv) {   /* (the display is off) the swaying cells' first picture */
   memset(&SW, 0, sizeof SW);
   if (lv < N_SWAY && SWAY_GFX[lv].k) {
@@ -211,21 +214,21 @@ static void sway_tick(u8 on) {   /* draw_play: a step falls due every g->step fr
   if (!on) { SW.due = 0; return; }
   if (++SW.tick >= SW.g->step) { SW.tick = 0; if (SW.due < 8) SW.due++; }
 }
-static void sway_vblank(void) {   /* game_vblank: the due steps' tiles, up to SW_CAP */
-  const SwayGfx *g = SW.g; u16 p = SW.p, e = SW.end, k = SW.k, cap = SW.due > 1 ? SW_CAP : g->pace;   /* (spread over the step's frames; all it may when behind) */ const u16 *q; u32 base;
-  if (!SW.due) return;
-  q = g->ops + (p << 1); base = (u32)g->tiles >> 1;
+extern void sway_send(const u16 *q, u16 n, u32 base, u16 *cmd);   /* lib68k.s */
+/* main.c, as a frame's work ends: whether it left room (the V-interrupt's time comes out of the next frame's: a busy
+   stretch, fanning on stage 5, skips the swaying and lets its steps wait, as draw_ambient's amb_room does) */
+#define SW_LAST 150
+void sway_mark(void) { extern u16 frame_vf; u8 v = VDP_HV >> 8; SW.room = vframe == frame_vf && (v >= 0xE0 || v < SW_LAST); }
+static void sway_vblank(void) {   /* game_vblank: the due steps' tiles, up to cap */
+  const SwayGfx *g = SW.g; u16 p = SW.p, e = SW.end, k = SW.k, cap = SW.due > 1 ? g->pace * 2 : g->pace;   /* (spread over the step's frames; twice that when behind) */
+  u32 base;
+  if (!SW.due || !SW.room || SWOFF) return;
+  base = (u32)g->tiles >> 1;
   for (;;) {
-    if (p == e) { if (++k == g->k) k = 0; p = g->start[k]; e = g->start[k + 1]; q = g->ops + (p << 1); if (!--SW.due) break; continue; }
+    if (p == e) { if (++k == g->k) k = 0; p = g->start[k]; e = g->start[k + 1]; if (!--SW.due) break; continue; }
     if (!cap) break;
-    { u16 d = q[0] << 5; u32 s = base + ((u32)q[1] << 4);   /* a 32-byte tile: 16 words (the tiles are 32-aligned: no 128 KB edge inside) */
-      VDP_CTRLL = 0x93109400UL;
-      VDP_CTRLL = 0x95009600UL | ((s & 0xFF) << 16) | ((s >> 8) & 0xFF);
-      VDP_CTRL = 0x9700 | ((s >> 16) & 0x7F);
-      VDP_CTRL = 0x4000 | (d & 0x3FFF);
-      SW.cmd = 0x80 | (d >> 14);
-      VDP_CTRL = *(volatile u16 *)&SW.cmd; }   /* (the command's second word from RAM: the 68000 prefetch caveat, as vdp.c dma_go) */
-    q += 2; p++; cap--;
+    { u8 v = VDP_HV >> 8; u16 n = e - p; if (v < 0xE0 || v >= 0xFB) break;   /* only while the blank lasts (a DMA in the display holds the 68000 ~2 lines a tile): the rest next frame */
+      if (n > cap) n = cap; if (n > 4) n = 4; sway_send(g->ops + (p << 1), n, base, &SW.cmd); p += n; cap -= n; }
   }
   SW.p = p; SW.end = e; SW.k = k;
 }

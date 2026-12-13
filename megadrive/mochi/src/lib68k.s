@@ -346,3 +346,48 @@ blit_stream:
     dbra    %d2, 1b
 9:  movem.l (%sp)+, %d2-%d7/%a2-%a6
     rts
+
+| sway_send(q, n, base, cmd): n tiles of the swaying scenery (draw.c sway_vblank) by DMA, in V-blank. q: (VRAM tile,
+| picture tile) pairs; base: the pictures' address / 2; cmd: a RAM word (the command's second half is written from RAM:
+| the 68000 prefetch caveat, as vdp.c dma_go). Each tile is 16 words and 32-aligned (no 128 KB edge inside).
+    .globl sway_send
+sway_send:
+    movem.l %d2-%d4/%a2, -(%sp)
+    move.l  20(%sp), %a0
+    move.w  26(%sp), %d4
+    move.l  28(%sp), %d3
+    move.l  32(%sp), %a2
+    lea     0xC00004, %a1
+    subq.w  #1, %d4
+    bmi.s   9f
+1:  moveq   #0, %d0
+    move.w  (%a0)+, %d0
+    lsl.w   #5, %d0               | the VRAM address
+    moveq   #0, %d1
+    move.w  (%a0)+, %d1
+    lsl.l   #4, %d1
+    add.l   %d3, %d1              | the source / 2
+    move.l  #0x93109400, (%a1)    | 16 words
+    move.w  #0x9500, %d2
+    move.b  %d1, %d2
+    move.w  %d2, (%a1)
+    move.w  %d1, %d2
+    lsr.w   #8, %d2
+    or.w    #0x9600, %d2
+    move.w  %d2, (%a1)
+    swap    %d1
+    and.w   #0x7F, %d1
+    or.w    #0x9700, %d1
+    move.w  %d1, (%a1)
+    move.w  %d0, %d2
+    and.w   #0x3FFF, %d2
+    or.w    #0x4000, %d2
+    move.w  %d2, (%a1)
+    rol.w   #2, %d0
+    and.w   #3, %d0
+    or.w    #0x80, %d0
+    move.w  %d0, (%a2)
+    move.w  (%a2), (%a1)
+    dbra    %d4, 1b
+9:  movem.l (%sp)+, %d2-%d4/%a2
+    rts

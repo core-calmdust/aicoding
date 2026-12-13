@@ -17,7 +17,7 @@ PO.setPal(A.PAL);
    and draw.c bg_anim rewrites them from a stream of (tile, picture) pairs. */
 const SW_CAP = 24;   // the most tiles draw.c's sway_vblank sends in one V-blank (when it is behind)
 // a picture every SW_STEP frames (900 / SW_STEP of them); the castle's sky, which changes the most cells, every 6
-const SW_STEPS = { castle: 6 }, SW_STEP0 = 4;
+const SW_STEPS = { castle: 6, moon: 6 }, SW_STEP0 = 4;
 const SC = (() => {
   let code = fs.readFileSync(path.join(__dirname, '../../../bitbox/games/mochi/scenery.js'), 'utf8');
   for (const [a, b] of [['f / 113', 'f * (Math.PI / 450)'], ['f / 43', 'f * (Math.PI / 150)'], ['f / 23', 'f * (Math.PI / 75)'],
