@@ -180,7 +180,7 @@ function cartSVG(g) {
         <image href="${logo}" x="46" y="${L.y + 1.5}" width="108" height="41.2"/>
         <rect x="${L.x}" y="${L.y + L.h - 9.6}" width="${L.w}" height="9.6" fill="#f4ecd9"/>
         ${[7.4, 4.8, 2.2].map((dy, i) => { const c = L.x + L.w / 2, y = L.y + L.h - dy, a = 6 + i * 2, b = 25 - i; return `<path d="M${L.x + a} ${y}H${c - b}M${c + b} ${y}H${L.x + L.w - a}" stroke="${ink}" stroke-opacity=".55" stroke-width=".9"/>`; }).join('')}
-        <text x="${L.x + L.w / 2}" y="${L.y + L.h - 2.6}" text-anchor="middle" class="lb" fill="#3a3024">${esc(g.code)}</text>
+        <g transform="translate(${L.x + L.w / 2 - 15.4} ${L.y + L.h - 8.2}) scale(.27)">${CUBE_IN}</g><image href="images/bitbox-word-ink.svg?v=1" x="${L.x + L.w / 2 - 8}" y="${L.y + L.h - 7.6}" width="24.3" height="6.28"/>
         <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff8e6" fill-opacity=".06"/></g>
       <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="2" fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7"/></svg>`;
   }
