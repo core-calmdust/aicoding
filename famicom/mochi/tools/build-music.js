@@ -49,7 +49,12 @@ function pitId(vals, loop) {
   if (!seqs.has(k)) { seqs.set(k, seqList.length); seqList.push(row); }
   return seqs.get(k);
 }
-const INST = M.insts.map(i => ({
+// instruments this ROM never plays (the effects it leaves out: the King's laugh, the fireworks...) keep their slot but carry no
+// sequences, so their envelopes don't take room in every music bank's shared part
+const USED = new Set();
+for (const n of SONGS) for (const ev of C.songs[n].ch) for (const e of ev) USED.add(e[3]);
+for (const n of SFX) for (const ev of C.sfxs[n].ch) if (ev) for (const e of ev) USED.add(e[3]);
+const INST = M.insts.map((i, k) => !USED.has(k) ? { name: i.name, vol: -1, arp: -1, pit: -1, duty: -1, d: 2, mode: 0, rel: 255 } : ({
   name: i.name,
   vol: seqId(i.vol, i.loop, i.rel), arp: seqId(i.arp, i.arpLoop, -1), pit: pitId(i.pit, i.pitLoop),
   duty: seqId(i.duty, i.dutyLoop, -1), d: i.d != null ? i.d : 2, mode: i.mode ? 1 : 0,

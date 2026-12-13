@@ -131,6 +131,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 ## 7. 幕間の効果音（こあ2 2026-12-13「全機種：PAIDのスタンプを押すときなどに効果音が欲しい」）
 
 - 効果音はアーケード版 music.js の SFX（判子 stamp・GAME OVER の判 slam・YES の PAID! paid・そろばん bead・筆 brush・巻物 scroll・請求書をはじく flick・雪崩 flutter・燃える burn・王の HA laugh・クロバネの羽音 whoosh・花火 launch/boom）を tools/music.js がそのまま取り込む。団子の後ろに足したので SFX_* の番号は前のまま（snd.h、NEOGEO の snd.h も同じ並び）。
+- 判子の重さ（こあ2 2026-12-13「ハンコの音、もっと重量感ある感じが良い」）：stamp・slam・paid の胴は楽器 sthump（1オクターブ以上沈んで約0.5秒鳴り残る低い胴）、stamp は1フレーム遅れて1オクターブ下を重ね、ノイズは短い割れ音のあと srumble（机が低く鳴って消える）。PSG は約109Hz より下を出せないので、メガドラ・NEOGEOでは下の声はそこで止まる。ファミコン版は使わない楽器のシーケンスを曲バンクの共通部分に入れない（build-music.js USED）。
 - 鳴らす所は game.c の intro_sfx・crush_sfx・over_sfx と step_clear／step_continue（アーケードの game.js と同じフレーム）。オープニングの肉球の判も stamp。NEOGEO は同じ game.c。
 - 重さ：効果音の鳴り始めが幕間の重いフレームに重なると1コマ落ちる。CLEAR の巻物は開き始め（t=24）でなく t=26、王の HA は1声（B。GAME OVER の判 slam が A とノイズだけなので重ならない）、HA の拍は割り算でなく比較で決める。サイトのコアで幕間ごとの落ちたコマ数（S.t が進まなかったフレーム）を main と比べ、CLEAR・CONTINUE（NO/YES）・THE END は同じ、直行の GAME OVER だけ 470 フレーム中 2→3。
 
