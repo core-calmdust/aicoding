@@ -23,11 +23,12 @@ const PTS = { coin: 50, gem: 500, gem2: 1000, idol: 3000, croc: 300, pir: 200, m
 const OPENING = [
   { sc: 'idol', l: ['DEEP IN THE JUNGLE, THE', 'RIVER PEOPLE KEPT A', 'GOLDEN IDOL THAT KEPT', 'THE WATER CALM.'] },
   { sc: 'gulp', l: ['ONE STORMY NIGHT THE LORD', 'OF THE MAELSTROM ROSE UP:', 'A CATFISH AS BIG AS A', 'HOUSE. IT SWALLOWED THE', 'IDOL WHOLE!'] },
-  { sc: 'raft', l: ['RIO THE RIVER GUIDE TIED', 'HER BEST LOGS TOGETHER.', "KIKI: 'SQUAWK! DOWNRIVER!", "ALL THE WAY DOWN!'"] },
+  { sc: 'flood', l: ['WITHOUT THE IDOL, THE', 'RIVER BEGAN TO RISE. A', 'FLOOD CAME ROARING DOWN', 'FROM THE HILLS, STRAIGHT', 'FOR THE VILLAGES!'] },
+  { sc: 'raft', l: ['RIO TIED HER BEST LOGS', 'TOGETHER: RING EVERY', 'VILLAGE BELL, STAY AHEAD', 'OF THE FLOOD, AND GET', 'THE IDOL BACK!'] },
 ];
 const ENDING = [
   { sc: 'burp', l: ['WHISKERJAW GAVE A MIGHTY', 'BURP... AND THE GOLDEN', 'IDOL CAME FLYING OUT OF', 'THE WHIRLPOOL!'] },
-  { sc: 'calm', l: ['THE RIVER WENT STILL AND', 'BRIGHT. RIO AND KIKI', 'PADDLED HOME WITH THE', 'SUN ON THEIR BACKS.'] },
+  { sc: 'calm', l: ['THE FLOOD SANK BACK INTO', 'ITS BANKS. EVERY VILLAGE', 'WAS SAFE, AND RIO AND KIKI', 'PADDLED HOME AT SUNSET.'] },
 ];
 
 /* ---------------- small drawing helpers ---------------- */
@@ -74,6 +75,16 @@ function crocCanvas(open, belly) {
 }
 // a floating log to pick up: light wood, rings at the ends, a sprig of leaves
 const LOGC = {};
+// half a log, the snapped end splintered (a hit: こあ2 2026-12-13)
+const HALFC = {};
+function halfLog(top) {
+  if (HALFC[top]) return HALFC[top];
+  const c = document.createElement('canvas'); c.width = 9; c.height = 15; const g = c.getContext('2d'); const P = (x, y, w, h, k) => { g.fillStyle = BB.PAL[k]; g.fillRect(x, y, w, h); };
+  const src = logCanvas(false); g.drawImage(src, 0, top ? 0 : 13, 9, 13, 0, top ? 0 : 2, 9, 13);
+  const e = top ? 13 : 1, s = top ? 1 : -1;   // the broken end: jagged splinters, the pale wood inside
+  P(1, e, 6, 1, '1'); P(2, e - s, 4, 1, 'a'); P(2, e + s, 1, 1, 'c'); P(4, e + s, 1, 1, 'a'); P(5, e + s * 2, 1, 1, 'c'); P(3, e + s * 2, 1, 1, '1');
+  return (HALFC[top] = c);
+}
 function logCanvas(lost) {
   const key = lost ? 1 : 0; if (LOGC[key]) return LOGC[key];
   const c = document.createElement('canvas'); c.width = 9; c.height = 26; const g = c.getContext('2d'); const P = (x, y, w, h, k) => { g.fillStyle = BB.PAL[k]; g.fillRect(x, y, w, h); };
@@ -100,16 +111,38 @@ const G = {
   resumeSong(S) { return this.def().music; },
   saveLabel(S) { return 'RIVER ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   get cab() { return window.RAPID_CAB || null; },
-  padLabels: { a: 'rOar', b: 'rHop' },
+  padLabels: { a: 'rHop', b: 'rOar' },
   howKeys(touch) {
-    return touch ? [['✚', 'rkMove'], ['A', 'rkOar'], ['B', 'rkHop']]
-      : [['← → / A D', 'rkMove'], ['↑ ↓ / W S', 'rkSpeed'], ['Z / Space', 'rkOar'], ['X / Shift', 'rkHop']];
+    return touch ? [['✚', 'rkMove'], ['A', 'rkHop'], ['B', 'rkOar'], ['TIME', 'rkTime']]
+      : [['← → / A D', 'rkMove'], ['↑ ↓ / W S', 'rkSpeed'], ['Z / Space', 'rkHop'], ['X / Shift', 'rkOar'], ['TIME', 'rkTime']];
   },
   i18n: window.RapidI18n || {},
   tutNote: 'ttNote',
   logoAt: [120, 70],
   S: null, L: null, V: null, vKey: null,
   boot() { this.S = this.attractState(); },
+  // the flood clock (こあ2 2026-12-13「強めのタイムアタック」): the time for stretch i (from the start, then from each
+  // village bell), in frames. EASY gives more, ARCADE less. The clock runs in play only, never in a lesson or a boss fight.
+  segT(i) { const S = this.S, tl = this.def().tl; if (!tl) return 0; return Math.round(tl[Math.min(i, tl.length - 1)] * 60 * (S.tut ? 1 : S.gm === 'easy' ? 1.3 : S.gm === 'arcade' ? 0.9 : 1)); },
+  timed() { const S = this.S; return !S.boss && !!this.def().tl; },   // a lesson has a clock only in training 7
+  stepClock() {
+    const S = this.S, R = S.R, cps = this.def().cps || [];
+    while (S.seg < cps.length && R.y >= cps[S.seg]) {   // under a village bell: rung, and the next stretch's time won
+      S.rung.push(S.seg); S.seg++; const add = this.segT(S.seg); S.left += add; S.ringT = 90;
+      this.addScore(500, R.x, R.y + 30, 'm'); S.pops.push({ x: SW / 2, y: R.y + 64, t: 90, n: 'TIME +' + Math.round(add / 60), c: 'x' });
+      Chip.sfx('bell'); S.kiki.st = 'fly'; S.kiki.t = 0; S.kiki.say = 'RING-A-DING!';
+      // and the villagers throw a log down into the water ahead, to thank you (it starts still: paddle on to it)
+      { const y = R.y + 70, [ca, cb] = Rv.channel(this.L, R.x, y); S.en.push({ k: 'log', x: clamp((R.x + (ca + cb) / 2) / 2, ca + 10, cb - 10), y, t: 0, st: 'idle', vx: 0, vy: 0, ang: 0.3, va: 0.03, oi: -1 }); this.spray(clamp(R.x, ca + 10, cb - 10), y, 8, '7'); }
+    }
+    if (S.ringT > 0) S.ringT--;
+    S.left--;
+    if (S.left > 0 && S.left <= 600 && S.left % 60 === 0) Chip.sfx(S.left <= 300 ? 'hurry' : 'tick');
+    if (S.left <= 0) { S.left = 0; if (S.tut) S.tut.fin = 1; else this.floodOut(); }   // in training: out of time = once more
+  },
+  // time up: the flood wave comes over the raft from upstream (the bottom of the screen)
+  floodOut() { const S = this.S; this.die(); S.why = 'flood'; Chip.sfx('flood'); S.shake = 30; },
+  // the tune for the river now: the boss's while one is up, else the stage's
+  bgm() { const S = this.S, d = this.def(); return S && S.boss && !S.tut ? (d.boss === 'whisker' ? 'boss2' : 'boss') : d.music; },
   def() { const S = this.S; return S.tut ? TUT[S.tut.i] : STAGES[S.stage]; },
   attractState() { return { mode: 'title', t: 0 }; },
   boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
@@ -132,6 +165,7 @@ const G = {
     const logs = def.logs || (S.tut ? LOGS_START : Math.max(LOGS_START, S.logs || LOGS_START));
     S.R = Rv.newRaft(def.start[0], def.start[1], logs); S.R.vy = 0.6;
     S.cam = 0; S.ix = 0; S.en = []; S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.time = 0; S.surf = 0; S.warned = {}; S.kiki = { x: def.start[0] + 10, y: def.start[1] - 8, z: 6, st: 'perch', t: 0 }; S.boss = null; S.frame = 0; S.shake = 0; S.flash = 0; S.taken = {};
+    S.seg = 0; S.rung = []; S.ringT = 0; S.why = null; S.left = this.segT(0);
     S.mode = 'intro'; S.t = 0;
     if (S.tut) { S.mode = 'ready'; S.t = 40; S.tut.ok = 0; S.tut.n = 0; if (this.onTut) this.onTut(); return; }
     Chip.stop(); Chip.play('start');
@@ -152,7 +186,7 @@ const G = {
     if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 320) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     if (S.mode === 'opening' || S.mode === 'ending') return this.stepStory();
     if (S.mode === 'intro') { this.stepFx(); if (S.t > 170) { S.mode = 'ready'; S.t = 0; } return; }
-    if (S.mode === 'ready') { if (S.t === 1) Chip.play(this.def().music); this.idleRaft(); if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepFx(); return; }
+    if (S.mode === 'ready') { if (S.t === 1 || S.reBgm) { S.reBgm = 0; Chip.play(this.bgm()); } this.idleRaft(); if (S.t > 60) { S.mode = 'play'; S.t = 0; } this.stepFx(); return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
     if (S.mode === 'play') return this.stepPlay();
@@ -162,7 +196,7 @@ const G = {
   input() {
     const S = this.S;
     if (S.demo) return S.demo(this);
-    return { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), hop: IN.p('b'), oar: IN.p('a') };
+    return { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), hop: IN.p('a'), oar: IN.p('b') };   // A (Z / pad A・B) hops, B (X / pad X・Y) swings the oar (こあ2 2026-12-13)
   },
   stepPlay() {
     const S = this.S, L = this.L, R = S.R, def = this.def(); S.frame++; S.time++;
@@ -195,6 +229,7 @@ const G = {
     if (S.chainT > 0 && --S.chainT === 0) S.chain = 0;
     this.stepFx();
     if (S.tut) this.stepTut();
+    if (this.timed() && S.mode === 'play') { this.stepClock(); if (S.mode !== 'play') return; }
     // the finishing gate
     if (!def.boss && R.y >= def.finish && S.mode === 'play') this.toClear();
   },
@@ -217,17 +252,19 @@ const G = {
     }
     if (R.bankT > 0) R.bankT--; if (R.jamT > 0) R.jamT--;
   },
-  // a hit knocks the outer log on that side loose; the last log breaks
+  // a hit snaps the outer log on that side in two: the halves sink, and the log is gone for good (こあ2 2026-12-13
+  // 「丸太は折れるようにしましょう」 — chasing a lost log back made a hit cost nothing). The last log breaks the raft.
   hit(side, why) {
     const S = this.S, R = S.R;
     if (R.inv > 0 || S.mode !== 'play') return false;
     if (S.tut && S.tut.i < 4) { Chip.sfx('bump'); R.inv = 40; return false; }
     S.shake = 10; S.flash = 4;
     if (R.logs <= 1) { this.die(); return true; }
-    R.logs--; R.inv = 70; Chip.sfx('crack');
-    const hw = Rv.halfW(R.logs + 1);
-    S.en.push({ k: 'lost', x: R.x + side * (hw + 4), y: R.y, vx: side * 1.2, vy: R.vy * 0.6, ang: side * 0.3, va: side * 0.06, t: 0 });
-    for (let i = 0; i < 6; i++) S.fx.push({ k: 'chip', x: R.x + side * hw, y: R.y + (i - 3) * 2, vx: side * (0.6 + Math.random()), vy: (Math.random() - 0.5) * 1.2, z: 2, vz: 1 + Math.random(), t: 30 });
+    R.logs--; R.inv = 90; Chip.sfx('crack');
+    const hw = Rv.halfW(R.logs + 1), lx = R.x + side * (hw - 2);
+    for (const d of [-1, 1]) S.fx.push({ k: 'half', top: d > 0, x: lx, y: R.y + d * 6, vx: side * (0.9 + Math.random() * 0.4), vy: R.vy * 0.4 + d * 0.6, z: 3, vz: 1.4 + Math.random() * 0.4, ang: side * 0.3 + d * 0.25, va: side * d * 0.11, t: 64 });
+    S.pops.push({ x: lx, y: R.y + 24, t: 50, n: 'SNAP!', c: 'p' });
+    for (let i = 0; i < 10; i++) S.fx.push({ k: 'chip', x: R.x + side * hw, y: R.y + (i - 3) * 2, vx: side * (0.6 + Math.random()), vy: (Math.random() - 0.5) * 1.2, z: 2, vz: 1 + Math.random(), t: 30 });
     S.kiki.st = 'fly'; S.kiki.t = 0; S.kiki.say = 'SQUAWK!';
     return true;
   },
@@ -242,10 +279,11 @@ const G = {
     if (S.t === 30) Chip.play('miss');
     if (S.t > 150) {
       S.wreck = null;
-      if (S.tut) { this.respawn(); S.mode = 'play'; return; }
+      if (S.tut) { this.respawn(); S.mode = 'play'; Chip.play(this.bgm()); return; }
       S.lives--;
       if (S.lives <= 0) { if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.stop(); Chip.play('cont'); } else { S.mode = 'gameover'; S.t = 0; Chip.play('over'); } return; }
-      this.respawn(); S.mode = 'ready'; S.t = 20;
+      if (S.why === 'flood') S.left = this.segT(S.seg); else S.left = Math.max(S.left, 600); S.why = null;   // a new raft: the stretch's time again after the flood, else at least 10 s
+      this.respawn(); S.mode = 'ready'; S.t = 20; S.reBgm = 1;   // die() stopped the music: back on (the boss's own tune in a boss fight)
     }
   },
   // a new raft where the old one broke: the middle of the channel a little downstream, clear of rocks
@@ -322,11 +360,11 @@ const G = {
         }
         break;
       }
-      case 'log': case 'lost': {
-        drift(e.k === 'lost' ? 0.03 : 0.05); e.ang += e.va || 0; if (e.va) e.va *= 0.98;
+      case 'log': {
+        drift(0.05); e.ang += e.va || 0; if (e.va) e.va *= 0.98;
         if (e.t > 12 && this.raftTouch(e.x, e.y, 3, 10) && R.z < 6 && R.fall <= 0) {
           this.take(e);
-          if (R.logs < LOGS_MAX) { R.logs++; this.addScore(e.k === 'lost' ? PTS.regrab : 100, e.x, e.y + 14, 'x'); S.pops.push({ x: R.x, y: R.y + 26, t: 50, n: e.k === 'lost' ? 'SAVED!' : '+LOG', c: 'g' }); }
+          if (R.logs < LOGS_MAX) { R.logs++; this.addScore(100, e.x, e.y + 14, 'x'); S.pops.push({ x: R.x, y: R.y + 26, t: 50, n: R.logs > LOGS_START ? 'SPEED UP!' : '+LOG', c: R.logs > LOGS_START ? 'm' : 'g' }); }
           else this.addScore(PTS.log, e.x, e.y + 14, 'm');
           Chip.sfx('log'); if (S.tut) S.tut.n++;
         }
@@ -533,8 +571,8 @@ const G = {
     const S = this.S, def = this.def();
     if (S.tut) { S.tut.fin = 1; return; }
     S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear');
-    const sec = Math.floor(S.time / 60), par = def.par || 80;
-    S.tally = { time: Math.max(0, par - sec) * 200, logs: S.R.logs * 500, idol: S.idols[S.stage] ? 1 : 0, sec, par, shown: 0 };
+    const sec = Math.floor(S.time / 60), left = Math.floor((S.left || 0) / 60);
+    S.tally = { time: left * 200, logs: S.R.logs * 500, idol: S.idols[S.stage] ? 1 : 0, sec, left, bells: S.rung.length, of: (def.cps || []).length, shown: 0 };
     S.logs = Math.max(LOGS_START, Math.min(LOGS_MAX, S.R.logs));
   },
   stepClear() {
@@ -561,7 +599,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coinin'); this.respawn(); S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coinin'); if (S.why === 'flood' || S.left < 600) S.left = this.segT(S.seg); S.why = null; this.respawn(); S.mode = 'ready'; S.t = 0; return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -642,6 +680,7 @@ const G = {
     if (goal === 'hop') ok = !!Tt.fin;
     if (goal === 'regrab') ok = R.logs >= 5;
     if (goal === 'bigair') ok = Tt.n >= 1;
+    if (goal === 'bells') ok = S.rung.length >= 2;
     if (Tt.fin && !ok) { Tt.fin = 0; Tt.miss = (Tt.miss || 0) + 1; this.loadStage(); S.mode = 'ready'; S.t = 0; Chip.sfx('bump'); return; }   // ran the course without doing it: say so, then once more
     if (!Tt.ok && ok) { Tt.ok = 1; Tt.okT = 0; Chip.sfx('oneup'); S.pops.push({ x: R.x, y: R.y + 30, t: 70, n: 'OK!', c: 'm' }); this.sparkFx(R.x, R.y + 10, 'l', 10); if (this.onTut) this.onTut(); }
     if (Tt.ok) R.inv = Math.max(R.inv, 2);
@@ -663,7 +702,7 @@ const G = {
   },
   stepFx() {
     const S = this.S;
-    for (const f of S.fx) { f.x += f.vx || 0; f.y += f.vy || 0; if (f.z != null) { f.z += f.vz || 0; f.vz = (f.vz || 0) - 0.15; if (f.z < 0) { f.z = 0; f.vz = 0; f.vx *= 0.5; f.vy *= 0.5; } } if (f.k === 'ring') f.r += (f.r1 - f.r) * 0.15; f.t--; }
+    for (const f of S.fx) { f.x += f.vx || 0; f.y += f.vy || 0; if (f.z != null) { f.z += f.vz || 0; f.vz = (f.vz || 0) - 0.15; if (f.z < 0) { f.z = 0; f.vz = 0; f.vx *= 0.5; f.vy *= 0.5; } } if (f.k === 'ring') f.r += (f.r1 - f.r) * 0.15; if (f.va) f.ang += f.va; f.t--; }
     S.fx = S.fx.filter(f => f.t > 0);
     for (const p of S.pops) { p.t--; if (p.t > 30) p.y += 0.4; }
     S.pops = S.pops.filter(p => p.t > 0);
@@ -701,6 +740,7 @@ const G = {
     V.drawWater(Vw, cam, OY, PH, S.frame, live && S.mode !== 'intro');
     // the start dock and the finishing gate
     this.drawDock(def.start[1] - 30, sy); if (def.finish && !def.boss) this.drawGate(def.finish, sy);
+    if (def.cps) def.cps.forEach((y, i) => this.drawBell(y, sy, S.rung && S.rung.includes(i), i));
     V.drawRocks(Vw, cam, OY, PH);
     for (const j of L.jams) this.drawJam(j, sy);
     // water-level things
@@ -718,8 +758,23 @@ const G = {
     if (def.theme === 'storm') this.drawStorm();
     if (S.boss) this.bossDraw(1);
     if (Rv.flags(L, S.R.y) & Rv.F_DARK || Rv.flags(L, cam + PH) & Rv.F_DARK || Rv.flags(L, cam) & Rv.F_DARK) this.drawDark(sy);
+    // the flood: its front shows at the bottom in the last five seconds, and comes over everything when time is up
+    if (S.mode === 'dying' && S.why === 'flood') this.drawFlood(Math.min(PH + 12, S.t * 3.2), true);
+    else if (S.mode === 'play' && this.timed() && S.left < 300) this.drawFlood((300 - S.left) / 300 * 20, false);
     for (const p of S.pops) D.text(p.n, p.x, sy(p.y) - 4, p.c, { a: 'c' });
+    if (S.mode === 'dying' && S.why === 'flood' && S.t > 40) { this.banner('TOO LATE!', 'p', -20); if (S.t > 64) D.text('THE FLOOD CAUGHT UP!', 120, 154, '7', { a: 'c' }); }
     if (S.flash) { D.g.globalAlpha = 0.25; D.rect(0, OY, SW, PH, 'q'); D.g.globalAlpha = 1; }
+  },
+  // muddy flood water h px up from the bottom of the river, a churning crest of foam, branches tumbling in it
+  drawFlood(h, all) {
+    const S = this.S, t = S.frame + S.t * 2, top = OY + PH - h, g = D.g; if (h <= 0) return;
+    g.save(); g.beginPath(); g.rect(0, OY, SW, PH); g.clip();
+    D.rect(0, top + 4, SW, h, 'F');
+    for (let y = top + 8; y < OY + PH; y += 5) for (let x = ((y * 7 + t) % 14) - 14; x < SW; x += 14) D.rect(x, y, 8, 1, 'e');
+    for (let k = 0; k < 9; k++) { const x = (k * 71 + t * 0.9 * (k % 2 ? 1 : -1)) % 270 - 15, y = top + 20 + (k * 29) % Math.max(12, h - 16); if (y > OY + PH) continue; D.rect(x, y, 6, 1, 'E'); D.px(x - 1, y + 1, 'E'); D.px(x + 6, y - 1, 'E'); }   // swirls
+    for (let x = 0; x < SW; x += 2) { const c = Math.round(Math.sin(x / 9 + t / 5) * 3 + Math.sin(x / 4 - t / 3) * 1.5); D.rect(x, top + c + 4, 2, 3, 'e'); D.rect(x, top + c, 2, 4, 'E'); D.px(x, top + c - 1, 'D'); if ((x + t) % 11 === 0) D.px(x, top + c - 3, 'D'); if ((x * 3 + t) % 17 === 0) D.px(x + 1, top + c - 5 - ((t + x) % 4), 'D'); }
+    if (all) for (let k = 0; k < 6; k++) { const x = (k * 53 + t * (k % 2 ? 1 : -1) * 0.7) % 260 - 10, y = top + 14 + (k * 37) % Math.max(10, h - 10); D.rect(x, y, 10, 2, 'f'); D.rect(x + 2, y - 2, 1, 2, 'f'); D.rect(x + 7, y + 2, 1, 2, 'f'); }
+    g.restore();
   },
   // the maelstrom's storm: slanting rain over everything, now and then the lightning lights the river white
   drawStorm() {
@@ -750,6 +805,42 @@ const G = {
     // two carved posts and a rope of pennants across
     for (const x of [a, b]) { D.rect(x - 5, Y - 14, 10, 18, '1'); D.rect(x - 4, Y - 13, 8, 16, 'd'); D.rect(x - 3, Y - 12, 6, 3, 'n'); D.rect(x - 2, Y - 11, 1, 1, '0'); D.rect(x + 1, Y - 11, 1, 1, '0'); D.rect(x - 4, Y - 6, 8, 1, 'e'); D.rect(x - 3, Y - 3, 6, 2, 'q'); D.spr('flag' + f, x - 1, Y - 24); }
     for (let x = a; x <= b; x += 1) { const sag = Math.sin((x - a) / (b - a) * Math.PI) * 6; D.px(x, Y - 12 + sag, 'E'); if ((x - a) % 10 === 0) { const c = 'qmxh'[((x - a) / 10) % 4]; D.rect(x - 1, Y - 11 + sag, 3, 3, c); D.px(x, Y - 8 + sag, c); } }
+  },
+  // a village on the bank, its alarm bell hung over the river on a rope from the bell post. Unrung: a red flag and the
+  // villagers looking upstream; rung: the bell swings, a green flag, the villagers wave (and climb to the huts)
+  drawBell(y, sy, rung, n) {
+    const Y = sy(y); if (Y < OY - 50 || Y > OY + PH + 30) return;
+    const S = this.S, i = Rv.rowOf(this.L, y), a = this.L.Lb[i], b = this.L.Rb[i], t = S.frame;
+    const side = n % 2 ? 1 : -1, px = side < 0 ? a - 6 : b + 6, ox = side < 0 ? b + 2 : a - 2;   // the bell post on alternate banks
+    // stilt huts on the bell post's bank
+    for (let k = 0; k < 2; k++) {
+      const hx = px + side * (14 + k * 20) - 8, hy = Y - 22 + k * 30;
+      D.rect(hx + 1, hy + 10, 1, 8, '1'); D.rect(hx + 13, hy + 10, 1, 8, '1');
+      D.rect(hx, hy + 4, 16, 8, '1'); D.rect(hx + 1, hy + 5, 14, 6, 'd'); D.rect(hx + 1, hy + 5, 14, 1, 'b'); D.rect(hx + 6, hy + 7, 4, 4, '0');
+      for (let r = 0; r < 5; r++) D.rect(hx - 1 + r, hy + 4 - r, 18 - r * 2, 1, r % 2 ? 'h' : 'g');
+    }
+    // the bell post, a hut of its own at the top, and the far post
+    D.rect(px - 2, Y - 30, 4, 34, '1'); D.rect(px - 1, Y - 29, 2, 32, 'd');
+    for (let r = 0; r < 4; r++) D.rect(px - 6 + r, Y - 33 - r, 12 - r * 2, 1, r % 2 ? 'h' : 'g');
+    D.rect(ox - 2, Y - 22, 4, 26, '1'); D.rect(ox - 1, Y - 21, 2, 24, 'd');
+    // the rope, sagging, and the bell over the middle of the river
+    const mx = (a + b) / 2, sw = rung && S.ringT > 0 ? Math.sin(t / 3) * (S.ringT / 90) * 0.6 : Math.sin(t / 40) * 0.05;
+    const ropeY = x => { const k = (x - Math.min(px, ox)) / Math.abs(px - ox); return Y - (px < ox ? 29 - k * 8 : 21 + k * 8) + Math.sin(k * Math.PI) * 6; };
+    for (let x = Math.min(px, ox); x <= Math.max(px, ox); x++) D.px(x, ropeY(x), 'E');
+    const by = ropeY(mx), bx = mx + Math.sin(sw) * 8, bY = by + Math.cos(sw) * 8;
+    line(mx, by, bx, bY - 4, 'E');
+    D.rect(bx - 2, bY - 5, 5, 2, '1'); D.rect(bx - 3, bY - 3, 7, 4, '1'); D.rect(bx - 4, bY + 1, 9, 3, '1');
+    D.rect(bx - 1, bY - 4, 3, 1, 'm'); D.rect(bx - 2, bY - 3, 5, 4, 'm'); D.rect(bx - 3, bY + 1, 7, 2, 'n'); D.px(bx - 1, bY - 2, 'l'); D.px(bx, bY + 4, '1');
+    if (rung && S.ringT > 0 && (t >> 2) & 1) { D.px(bx - 7, bY - 4, 'l'); D.px(bx + 7, bY - 4, 'l'); D.px(bx - 8, bY, 'l'); D.px(bx + 8, bY, 'l'); }
+    // the flag on the post
+    const fc = rung ? 'g' : 'p', fw = (t >> 3) & 1;
+    D.rect(px + side * -1, Y - 42, 1, 10, '1'); D.rect(side < 0 ? px : px - 7, Y - 42, 7, 4 + fw, fc);
+    // villagers on the bank: watching upstream, then waving
+    for (let k = 0; k < 3; k++) {
+      const vx = px + side * (8 + k * 9), vy = Y + 6 + (k % 2) * 3, up = rung && ((t >> 3) + k) & 1;
+      D.rect(vx - 1, vy - 6, 3, 3, 'r'); D.rect(vx - 1, vy - 3, 3, 4, 'qxg'[k]); D.rect(vx - 1, vy + 1, 1, 2, '1'); D.rect(vx + 1, vy + 1, 1, 2, '1');
+      if (rung) { D.px(vx - 2, vy - (up ? 6 : 3), 'r'); D.px(vx + 2, vy - (up ? 3 : 6), 'r'); }
+    }
   },
   drawJam(j, sy) {
     const Y = sy(j.y); if (Y < OY - 20 || Y > OY + PH + 20) return;
@@ -789,7 +880,7 @@ const G = {
     const Y = sy(K.y) - K.z, f = K.st === 'perch' ? 1 : (S.frame >> 2) & 1;
     if (K.st !== 'perch') { D.g.globalAlpha = 0.4; ell(K.x, sy(K.y), 4, 2, '1'); D.g.globalAlpha = 1; }
     D.spr('kiki' + f, Math.round(K.x - 5), Math.round(Y - 4));
-    if (K.st === 'warn' && K.t < 80 && K.say) { const w = D.tw(K.say) + 6, bx = clamp(Math.round(K.x - w / 2), 2, SW - w - 2), by = Math.round(Y - 18); D.rect(bx, by, w, 11, '7'); D.rect(bx + 1, by + 1, w - 2, 9, '7'); D.frame(bx, by, w, 11, '0'); D.rect(Math.round(K.x), by + 11, 2, 2, '7'); D.text(K.say, bx + 3, by + 2, K.t & 8 ? 'q' : '0', { sh: false }); }
+    if (K.st === 'warn' && K.t < 80 && K.say) { const w = D.tw(K.say) + 6, bx = clamp(Math.round(K.x - w / 2), 2, SW - w - 2), by = Math.max(OY + 31, Math.round(Y - 18)); D.rect(bx, by, w, 11, '7'); D.rect(bx + 1, by + 1, w - 2, 9, '7'); D.frame(bx, by, w, 11, '0'); D.rect(Math.round(K.x), by + 11, 2, 2, '7'); D.text(K.say, bx + 3, by + 2, K.t & 8 ? 'q' : '0', { sh: false }); }
     if (K.st === 'fly' && K.t < 40 && K.say) D.text(K.say, Math.round(K.x), Math.round(Y - 16), 'm', { a: 'c' });
   },
   // things at the water (return true to be drawn again above the raft)
@@ -800,7 +891,7 @@ const G = {
       case 'coin': D.spr('coin' + [0, 1, 2, 1][((f >> 3) + (e.oi || 0)) % 4], e.x - 3, Y - 3); return false;
       case 'gem': case 'gem2': if ((f + (e.oi || 0) * 7) % 40 < 4) { D.px(e.x + 3, Y - 5, '7'); D.px(e.x - 4, Y + 2, '7'); } D.spr(e.k, e.x - 3, Y - 3 + (Math.sin(f / 10) > 0.5 ? 1 : 0)); return false;
       case 'idol': { const g = D.g; g.globalAlpha = 0.5 + 0.3 * Math.sin(f / 8); V.ddisc(g, e.x, Y, 10, 'l', 2); g.globalAlpha = 1; D.spr('idol', e.x - 5, Y - 5 + Math.round(Math.sin(f / 12))); return false; }
-      case 'log': case 'lost': ring(e.x, Y, 6, this.V.T.water[3], 1.7); blitRot(logCanvas(e.k === 'lost'), e.x, Y, e.ang); return false;
+      case 'log': ring(e.x, Y, 6, this.V.T.water[3], 1.7); blitRot(logCanvas(false), e.x, Y, e.ang); return false;
       case 'barrel': ring(e.x, Y + 1, 7, this.V.T.water[3], 0.8); D.spr('barrel', e.x - 5, Y - 5 + ((f >> 4) & 1)); return false;
       case 'pickup': if (e.z > 0) return true; this.drawPickup(e, Y); return false;
       case 'croc': {
@@ -892,6 +983,11 @@ const G = {
       else if (f.k === 'spark') D.px(f.x, Y, f.t & 2 ? f.c : '7');
       else if (f.k === 'star') { D.px(f.x, Y, 'l'); if (f.t > 10) { D.px(f.x - 1, Y, 'm'); D.px(f.x + 1, Y, 'm'); D.px(f.x, Y - 1, 'm'); D.px(f.x, Y + 1, 'm'); } }
       else if (f.k === 'chip') D.rect(f.x, Y, 2, 1, f.t > 12 ? 'c' : 'd');
+      else if (f.k === 'half') {   // a snapped half log: tumbles off, floats a moment, sinks (drawn lower and lower into the water)
+        if (f.t < 24 && (f.t & 1)) continue;
+        blitRot(halfLog(f.top), f.x, Y + (f.t < 30 ? (30 - f.t) * 0.15 : 0), f.ang);
+        if (f.z <= 0 && f.t % 12 === 0) this.S.fx.push({ k: 'ring', x: f.x, y: f.y, r: 2, r1: 7, t: 14 });
+      }
     }
   },
   drawHud() {
@@ -906,8 +1002,16 @@ const G = {
     for (let i = 0; i < LOGS_MAX; i++) { const x = 38 + i * 5, on = R && i < R.logs; D.rect(x, by - 1, 4, 8, on ? 'd' : '1'); if (on) { D.rect(x, by - 1, 4, 1, 'b'); D.rect(x + 1, by, 1, 7, 'c'); } }
     for (let i = 0; i < Math.min(4, (S.lives || 1) - 1); i++) { const x = 74 + i * 8; D.rect(x, by, 6, 6, '1'); D.rect(x + 1, by + 1, 4, 2, 'E'); D.rect(x, by + 3, 6, 1, 'q'); D.rect(x + 1, by + 4, 4, 2, 'p'); }
     if (!S.tut) D.text('RIVER ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 150, by, 'x', { a: 'c', sh: false });
-    const sec = Math.floor((S.time || 0) / 60); D.text(Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'), 237, by, (this.def().par && sec > this.def().par) ? 'p' : '7', { a: 'r', sh: false });
-    if (S.surf > 20) D.text('SURF', 120, OY + 4, (S.frame >> 2) & 1 ? 'x' : '7', { a: 'c' });
+    // SPEED: one chevron per log (more logs, a faster raft); gold past the four the raft starts with
+    if (R) { D.text('SPD', 196, by, '8', { sh: false }); for (let i = 0; i < LOGS_MAX; i++) { const x = 214 + i * 4, on = i < R.logs, c = !on ? '1' : i >= LOGS_START ? 'm' : 'x'; for (let k = 0; k < 3; k++) { D.px(x + k, by + k, c); D.px(x + k, by + 6 - k, c); } } }
+    // the flood clock, big at the top of the river; red and blinking in the last ten seconds
+    if (this.def().tl && !S.boss && ['play', 'ready', 'dying'].includes(S.mode)) {
+      const sec = Math.ceil((S.left || 0) / 60), low = sec <= 10, c = low ? ((S.frame >> 3) & 1 ? 'p' : '7') : S.ringT > 0 ? ((S.frame >> 2) & 1 ? 'x' : '7') : '7';
+      const g = D.g, cx = S.tut ? 214 : 120, ty = S.tut ? OY + 58 : OY;   // in training 7 the lesson's caption has the top: the clock sits at the right below it
+      g.globalAlpha = 0.8; D.rect(cx - 20, ty, 40, 28, '0'); g.globalAlpha = 1; D.rect(cx - 20, ty + 28, 40, 1, low ? 'p' : '4');
+      D.text('TIME', cx, ty + 2, low ? 'p' : 'x', { a: 'c', sh: false }); D.text(String(sec), cx, ty + 11, c, { a: 'c', s: 2 });
+    }
+    if (S.surf > 20) D.text('SURF', 120, OY + 32, (S.frame >> 2) & 1 ? 'x' : '7', { a: 'c' });
   },
   banner(txt, c, dy) { const y = 150 + (dy || 0); D.rect(0, y - 6, SW, 20, '0'); D.rect(0, y - 6, SW, 1, c); D.rect(0, y + 13, SW, 1, c); D.text(txt, 120, y, c, { a: 'c' }); },
   // training 6: a blinking HOP! over the raft as it nears a waterfall's lip (from about 22 px before it: a hop from there on carries over), and a

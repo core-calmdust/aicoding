@@ -22,8 +22,8 @@ const RED = { fill: ['s', 'p', 'p', 'q', 'q', 'r'], ol: '1', sh: '0', sd: 2, hi:
 const sty = (base, o) => Object.assign({}, base, o);
 
 const KIKI = [
-  ['SQUAWK! READ THE WATER!', 'PALE WATER RUNS FASTEST.'],
-  ['THOSE LOGS HAVE TEETH!', 'BONK THEM WITH THE OAR!'],
+  ['THE FLOOD IS COMING!', 'RING THE BELLS, RIO!'],
+  ['MORE LOGS, MORE SPEED!', 'BONK THE CROCS AWAY!'],
   ['FALLS AHEAD! HOP AT THE', 'LIP FOR A BIG AIR!'],
   ['DARK IN THERE... KEEP', 'CLOSE TO THE TORCHES!'],
   ['THE MAELSTROM! THE BIG', 'CATFISH IS WAITING!'],
@@ -159,8 +159,8 @@ Object.assign(G, {
     // the raft drifts to tonight's river
     const k = K.out(K.k(t, 66, 100)), i0 = Math.max(0, 6 + (reach - 2) * 12), i1 = 6 + (reach - 1) * 12, pi = Math.round(i0 + (i1 - i0) * k), [rx, ry] = pts[Math.min(60, pi)];
     { const x = Math.round(rx) - 5, y = Math.round(ry) - 12 + ((t >> 4) & 1); D.rect(x, y, 11, 8, 'f'); for (let i = 0; i < 3; i++) { D.rect(x + 1 + i * 3, y + 1, 3, 6, i % 2 ? 'c' : 'd'); D.px(x + 1 + i * 3, y + 1, 'G'); } D.rect(x, y + 2, 11, 1, 'E'); D.rect(x, y + 5, 11, 1, 'E'); D.rect(x + 4, y - 3, 3, 3, 'q'); D.px(x + 5, y - 4, 'D'); }
-    // PAR, stamped
-    if (t > 104) { const p = this.def().par, st = K.k(t, 104, 110), sx = mx + 12, sy = my + 9; if (st >= 1 || (t & 1)) { D.frame(sx - 3, sy - 3, 70, 14, 'q'); D.text('PAR ' + Math.floor(p / 60) + ':' + String(p % 60).padStart(2, '0'), sx, sy, 'q', { sh: false }); } }
+    // the villages to warn, stamped: three bells on every river
+    if (t > 104) { const n = (this.def().cps || []).length, st = K.k(t, 104, 110), sx = mx + 10, sy = my + 9; if (n && (st >= 1 || (t & 1))) { D.frame(sx - 3, sy - 3, 82, 14, 'q'); D.text(n + ' BELLS', sx + 12, sy, 'q', { sh: false }); for (let i = 0; i < 2; i++) { const bx = sx + 3 + i * 70, by = sy + 1; D.rect(bx - 1, by, 3, 1, 'q'); D.rect(bx - 2, by + 1, 5, 3, 'q'); D.rect(bx - 3, by + 4, 7, 1, 'q'); D.px(bx, by + 5, 'q'); } } }
   },
 
   /* ---------------- RIVER CLEAR ----------------
@@ -181,9 +181,8 @@ Object.assign(G, {
       const [x0, x1] = this.parchment(lx, ly, lw, lh, ww);
       g.save(); g.beginPath(); g.rect(x0 + 1, ly + 1, x1 - x0 - 2, lh - 2); g.clip();
       const row = (i, a, b, c) => { const y = ly + 10 + i * 18; if (t < 58 + i * 10) return; D.text(a, lx + 8, y, 'e', { sh: false }); D.text(b, lx + lw - 8, y, c || '1', { a: 'r', sh: false }); D.rect(lx + 8, y + 10, lw - 16, 1, 'G'); };
-      const mm = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-      row(0, 'TIME', mm(T.sec));
-      row(1, 'PAR', mm(T.par));
+      row(0, 'TIME LEFT', String(T.left || 0) + 'S', T.left > 10 ? '1' : 'q');
+      row(1, 'BELLS RUNG', (T.bells || 0) + '/' + (T.of || 0));
       row(2, 'TIME BONUS', String(T.time), T.time ? 'q' : '9');
       if (t > 88) { const y = ly + 10 + 3 * 18; D.text('LOGS', lx + 8, y, 'e', { sh: false }); for (let i = 0; i < S.R.logs; i++) { D.rect(lx + 48 + i * 6, y - 1, 5, 9, 'f'); D.rect(lx + 49 + i * 6, y - 1, 3, 8, 'd'); D.rect(lx + 49 + i * 6, y - 1, 3, 1, 'G'); } D.rect(lx + 8, y + 10, lw - 16, 1, 'G'); }
       row(4, 'LOGS BONUS', String(T.logs), T.logs ? 'q' : '9');
@@ -387,6 +386,33 @@ Object.assign(G, {
       this.sideCatfish(120, 176, m, up, t);
       if (t < 150) { const k = K.k(t, 70, 150), ix = 160 - k * 40, iy = 30 + k * k * 120, a = t / 8; if (k < 0.96) { g.save(); g.translate(ix, iy); g.rotate(a); D.spr('idol', -5, -5); g.restore(); } }
       for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28 + t / 30, r = 70 + (i % 3) * 8; D.rect(120 + Math.cos(a) * r, 182 + Math.sin(a) * r * 0.15, 6, 1, '7'); }
+    } else if (sc === 'flood') {   // grey morning: the flood comes down the valley from the hills; on the bank a village rings its bell
+      this.storyBG(['9', '8', '9', '2'], ['F', 'e', 'E'], t, true);
+      // the hills and the valley the river comes down
+      for (let x = 0; x < SW; x++) { const h = 40 + Math.sin(x / 31) * 14 + Math.sin(x / 13) * 5 - Math.max(0, 30 - Math.abs(x - 150) * 0.6); D.rect(x, 150 - h, 1, h, x % 3 ? '2' : '3'); }
+      // the flood wave: a brown wall with a churning crest, coming nearer (bigger, lower) panel by panel
+      const k = K.out(K.k(t, 0, 220)), wy = 124 + k * 18, wh = 16 + k * 40;
+      g.save(); g.beginPath(); g.rect(0, 0, SW, 152); g.clip();
+      for (let x = 0; x < SW; x++) {
+        // the front stands tallest where it bursts out of the valley (x 150) and leans forward, foam pouring off it
+        const v = Math.max(0, 1 - Math.abs(x - 150) / 90), top = wy - v * wh + Math.sin(x / 7 + t / 4) * 2 + Math.sin(x / 3 - t / 2);
+        D.rect(x, top, 1, 200, 'F'); D.rect(x, top + 5, 1, 4 + v * wh * 0.8, 'e'); if (v > 0.2) D.rect(x, top + 5, 1, 2 + v * 4, 'f');
+        D.rect(x, top, 1, 4 + v * 3, 'D'); D.px(x, top + 4 + v * 3, 'E');
+        if ((x + t) % 4 === 0) D.px(x, top - 2, 'D'); if ((x * 7 + t) % 13 === 0) D.rect(x, top - 4 - v * 8 - (t + x) % 6, 1, 2, 'D');
+        if (v > 0.3 && (x * 5 + t * 2) % 9 === 0) D.rect(x, top + 10 + ((t + x * 3) % (8 + v * 10)), 1, 3, 'E');   // foam streaming down its face
+      }
+      // spray thrown up off the crest, thickest at the front
+      for (let i = 0; i < 16; i++) { const x = 70 + i * 11 + Math.sin(t / 9 + i) * 3, v = Math.max(0, 1 - Math.abs(x - 150) / 90), r = 2 + v * 5 + ((t / 3 + i) % 3); if (v <= 0.1) continue; const y = wy - v * wh - r * 0.6 - ((t + i * 5) % 8) * 0.5; K.disc(x, y, r, i % 3 ? 'E' : 'D'); K.disc(x - 1, y - 1, r * 0.6, 'D'); }
+      for (let i = 0; i < 6; i++) { const x = (i * 47 + t * 0.6) % SW, y = wy + 8 + (i % 3) * 6; D.rect(x, y, 9, 2, 'f'); }
+      g.restore();
+      // the village on its stilts, the bell post, the bell swinging, villagers pointing upriver
+      for (let i = 0; i < 2; i++) { const hx = 8 + i * 34, hy = 128 - i * 6; D.rect(hx + 2, hy + 14, 2, 30, 'f'); D.rect(hx + 22, hy + 14, 2, 30, 'f'); D.rect(hx, hy + 4, 26, 12, 'f'); D.rect(hx + 1, hy + 5, 24, 10, 'd'); D.rect(hx + 10, hy + 8, 6, 7, '1'); for (let r = 0; r < 8; r++) D.rect(hx - 3 + r, hy + 4 - r, 32 - r * 2, 1, r % 2 ? 'F' : 'E'); }
+      D.rect(84, 92, 3, 70, 'f'); D.rect(84, 92, 1, 70, 'e'); D.rect(76, 90, 26, 3, 'f');
+      const sw = Math.sin(t / 5) * 0.6, bx = 96 + Math.sin(sw) * 8, by = 94 + Math.cos(sw) * 10;
+      for (let i = 0; i <= 8; i++) D.px(96 + (bx - 96) * i / 8, 93 + (by - 98) * i / 8, 'E'); K.disc(bx, by, 5, '1'); K.disc(bx, by - 1, 4, 'm'); D.rect(bx - 6, by + 2, 13, 3, '1'); D.rect(bx - 5, by + 2, 11, 2, 'n');
+      if ((t >> 3) & 1) for (const [dx, dy] of [[-10, -6], [10, -6], [-12, 0], [12, 0]]) D.px(bx + dx, by + dy, 'l');
+      if (t > 40 && t < 170) { D.rect(104, 64, 86, 14, '7'); D.frame(104, 64, 86, 14, '1'); D.text('DING DONG!', 147, 67, 'q', { a: 'c', sh: false }); }
+      for (let i = 0; i < 3; i++) { const vx = 20 + i * 12, vy = 120 - i * 2, up = ((t >> 3) + i) & 1; D.rect(vx, vy - 9, 4, 4, 'r'); D.rect(vx, vy - 5, 4, 6, 'qxg'[i]); D.rect(vx + 4, vy - 7 - up * 2, 4, 1, 'r'); }
     } else if (sc === 'raft') {   // dawn at the jetty: Rio ties the last log, Kiki flaps about
       this.storyBG(['H', 'u', 't', 's'], ['A', 'z', 'y'], t);
       g.save(); g.beginPath(); g.rect(0, 0, SW, 150); g.clip(); K.disc(176, 150, 22, 'm'); K.disc(176, 150, 16, 'l'); g.restore();

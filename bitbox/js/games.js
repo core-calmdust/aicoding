@@ -17,7 +17,7 @@ window.BB_LIST = [
   { id: 'hook', dev: true, ori: 'tate', title: 'HOOK & LADDER', files: ['games/hook/sprites.js?v=1', 'games/hook/stages.js?v=3', 'games/hook/scenery.js?v=1', 'games/hook/music.js?v=5', 'games/hook/game.js?v=5', 'games/hook/draw.js?v=5', 'games/hook/screens.js?v=4', 'games/hook/bosses.js?v=2', 'games/hook/gimmicks.js?v=1', 'games/hook/i18n.js?v=1', 'games/hook/jpfont.js?v=4', 'games/mochi/cab/art.js?v=2', 'games/hook/cab/art.js?v=1', 'games/hook/cab/cabinet.js?v=1'] },
   { id: 'flare', dev: true, ori: 'tate', title: 'FLARE DIVE', files: ['games/flare/i18n.js?v=2', 'games/flare/sprites.js?v=2', 'games/flare/physics.js?v=2', 'games/flare/stages.js?v=3', 'games/flare/music.js?v=2', 'games/flare/game.js?v=5', 'games/flare/bosses.js?v=2', 'games/flare/gloom.js?v=1', 'games/flare/screens.js?v=3', 'games/mochi/cab/art.js?v=2', 'games/flare/cab/art.js?v=1', 'games/flare/cab/cabinet.js?v=1', 'games/flare/demo.js?v=1'] },
   { id: 'wreck', dev: true, ori: 'tate', title: 'DEMOLITION DROP', files: ['games/wreck/i18n.js?v=2', 'games/wreck/sprites.js?v=4', 'games/wreck/physics.js?v=1', 'games/wreck/stages.js?v=1', 'games/wreck/music.js?v=3', 'games/wreck/scenery.js?v=3', 'games/wreck/game.js?v=5', 'games/mochi/cab/art.js?v=2', 'games/wreck/cab/art.js?v=1', 'games/wreck/cab/cabinet.js?v=1', 'games/wreck/demo.js?v=1'] },
-  { id: 'rapid', dev: true, ori: 'tate', title: 'RAPID RAFTERS', files: ['games/rapid/i18n.js?v=1', 'games/rapid/sprites.js?v=1', 'games/rapid/river.js?v=2', 'games/rapid/stages.js?v=2', 'games/rapid/music.js?v=1', 'games/rapid/view.js?v=1', 'games/rapid/game.js?v=3', 'games/rapid/bosses.js?v=1', 'games/rapid/screens.js?v=2', 'games/mochi/cab/art.js?v=2', 'games/rapid/cab/art.js?v=1', 'games/rapid/cab/cabinet.js?v=1'] },
+  { id: 'rapid', dev: true, fv: 2, ori: 'tate', title: 'RAPID RAFTERS', files: ['games/rapid/i18n.js?v=2', 'games/rapid/sprites.js?v=1', 'games/rapid/river.js?v=3', 'games/rapid/stages.js?v=3', 'games/rapid/music.js?v=2', 'games/rapid/view.js?v=1', 'games/rapid/game.js?v=4', 'games/rapid/bosses.js?v=2', 'games/rapid/screens.js?v=3', 'games/mochi/cab/art.js?v=2', 'games/rapid/cab/art.js?v=1', 'games/rapid/cab/cabinet.js?v=2'] },
   { id: 'convoy', dev: true, ori: 'tate', title: 'CONVOY KING', files: ['games/convoy/sprites.js?v=1', 'games/convoy/stages.js?v=1', 'games/convoy/scenery.js?v=1', 'games/convoy/music.js?v=1', 'games/convoy/game.js?v=3', 'games/convoy/bosses.js?v=1', 'games/convoy/screens.js?v=3', 'games/convoy/i18n.js?v=2', 'games/convoy/jpfont.js?v=1', 'games/convoy/demo.js?v=1', 'games/convoy/cab/art.js?v=1', 'games/convoy/cab/cabinet.js?v=1'] },
 ];
 window.BB_APP = 'js/app.js?v=45';
@@ -51,8 +51,8 @@ window.BB_APP = 'js/app.js?v=45';
     if (done.has(src) || pre.has(src)) return; pre.add(src);
     const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src; document.head.appendChild(l);
   }
-  // and the printed cabinet's own files, which its cab/cabinet.js asks for only once it has run: the two print fonts (always
-  // cabfont-dela / cabfont-round ?v=1 beside it) and its painted pictures (pics: keep them in step with cab/cabinet.js)
+  // and the printed cabinet's own files, which its cab/cabinet.js asks for only once it has run: the two print fonts
+  // (cabfont-dela / cabfont-round beside it, ?v=1 or the entry's fv: keep it in step with cab/cabinet.js) and its painted pictures (pics: keep them in step with cab/cabinet.js)
   function preAsset(href, as) {
     if (pre.has(href)) return; pre.add(href);
     const l = document.createElement('link'); l.rel = 'preload'; l.as = as; l.href = href; if (as === 'font') { l.type = 'font/woff2'; l.crossOrigin = 'anonymous'; } document.head.appendChild(l);
@@ -61,7 +61,7 @@ window.BB_APP = 'js/app.js?v=45';
     const e = BB_LIST.find(g => g.id === gid); if (!e) return;
     e.files.forEach(preload);
     const cab = e.files.find(f => /\/cab\/cabinet\.js/.test(f));
-    if (cab) { const dir = cab.replace(/[^/]*$/, ''); for (const f of ['cabfont-dela', 'cabfont-round']) preAsset(dir + f + '.woff2?v=1', 'font'); for (const f of e.pics || []) preAsset(dir + f, 'image'); }
+    if (cab) { const dir = cab.replace(/[^/]*$/, ''); for (const f of ['cabfont-dela', 'cabfont-round']) preAsset(dir + f + '.woff2?v=' + (e.fv || 1), 'font'); for (const f of e.pics || []) preAsset(dir + f, 'image'); }
   };
   let chain = Promise.resolve();   // one game at a time: BB.loading must name the game whose scripts are running
   window.BB_LOAD = gid => jobs[gid] || (jobs[gid] = chain = (fetchAll(gid), chain).then(async () => {
