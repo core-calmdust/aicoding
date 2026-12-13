@@ -11,6 +11,7 @@ small MLP beside the linear output, on the clipped (not squared) first-layer out
     --lambda 0.75 --oscale 0.805  as trainkp.c (target = L x sigmoid(score / 600) + (1 - L) x result; output = s x scale)
     --scale 600                   the 600 of that target (2026-11-28)
     --batch 16384 --threads 8 (the decoder's) --ft dense|gather (how the first layer is computed: --bench measures both)
+    --form pair                   another layer form (PairNet below): to compare how well a form copies a teacher, not for the engine
     --progress p.prg              the 8 output buckets by the game's progress (progress.py's file) instead of the pieces in hand;
                                   the file is written after the net (kptool / usimatch read it there)
     --snap N    also writes out.bin.pNNN every N positions (default 500 million), to play the stages against each other
@@ -115,6 +116,37 @@ class Net(torch.nn.Module):
             if PROG is not None: f.write(PROG[2])   # "PRG8", the weights, the thresholds: the engine picks the bucket with them
         os.replace(path + '.tmp', path)
 
+class PairNet(torch.nn.Module):
+    """--form pair (2026-12-13): the layer form of the strong programs' small nets, to find out whether the form explains the
+    part of a teacher's evaluation that Net cannot copy. Our own code from the published description of that form:
+      (2534 -> H) x 2 perspectives, clipped to 0..1; each perspective's first half times its second half (H / 2 products a side)
+      -> per bucket N1 + 1 outputs; the last one goes straight to the result; the N1 others, as min(h x h, 1) and clip(h), 2 x N1
+      -> N2, clipped -> 1.
+    The engine cannot read this net yet: the file written is torch's (the weights), for the loss and the validation only."""
+    def __init__(s, H, OB, N1, N2):
+        super().__init__(); P = torch.nn.Parameter; s.H, s.OB, s.N1, s.N2 = H, OB, N1, N2
+        s.W1 = P(torch.randn(IN, H) * 0.05); s.B1 = P(torch.full((H,), 0.1))
+        s.MA = P(torch.randn(OB * (N1 + 1), H) * (2.0 / math.sqrt(H))); s.Ma = P(torch.zeros(OB * (N1 + 1)))
+        s.MB = P(torch.randn(OB, N2, 2 * N1) * (1.0 / math.sqrt(2 * N1))); s.Md = P(torch.zeros(OB, N2))
+        s.MC = P(torch.randn(OB, N2) * (1.0 / math.sqrt(N2))); s.Mo = P(torch.zeros(OB))
+    def forward(s, fu, ft, bk, ftmode):
+        B = fu.shape[0]; idx = torch.cat([fu, ft]).long(); h = s.H // 2
+        if ftmode == 'dense':
+            X = torch.zeros(2 * B, IN + 1, device=idx.device); X.scatter_(1, idx, 1.0); acc = X[:, :IN] @ s.W1 + s.B1
+        else:
+            acc = torch.nn.functional.embedding(idx, torch.cat([s.W1, torch.zeros(1, s.H, device=idx.device)])).sum(1) + s.B1
+        x = acc.clamp(0, 1); pr = x[:, :h] * x[:, h:]; c = torch.cat([pr[:B], pr[B:]], 1)
+        b = bk if s.OB > 1 else torch.zeros_like(bk)
+        a1 = (c @ s.MA.t() + s.Ma).view(B, s.OB, s.N1 + 1).gather(1, b.view(B, 1, 1).expand(B, 1, s.N1 + 1)).squeeze(1)
+        g = a1[:, :s.N1]; z = torch.cat([(g * g).clamp(max=1), g.clamp(0, 1)], 1)
+        h2 = (torch.einsum('bkj,bj->bk', s.MB[b], z) + s.Md[b]).clamp(0, 1)
+        return (h2 * s.MC[b]).sum(1) + s.Mo[b] + a1[:, s.N1]
+    @torch.no_grad()
+    def clip(s):
+        s.W1.clamp_(-W1CLIP, W1CLIP); s.MA.clamp_(-ACLIP, ACLIP); s.MB.clamp_(-ACLIP, ACLIP)
+    def save(s, path):
+        torch.save(s.state_dict(), path + '.tmp'); os.replace(path + '.tmp', path)
+
 SCALE = 600.0   # --scale: the score that is a win probability of 73% in the target
 PROG = None     # --progress: (weights [2535] with 0 for the padding, thresholds [7], the file's bytes)
 def load_progress(path, dev):
@@ -149,6 +181,7 @@ def main():
     ap.add_argument('--ft', default='dense', choices=['dense', 'gather']); ap.add_argument('--val', default='')
     ap.add_argument('--snap', type=int, default=500_000_000); ap.add_argument('--device', default='')
     ap.add_argument('--progress', default='')
+    ap.add_argument('--form', default='', choices=['', 'pair'])   # pair: PairNet (--l1 8 --l2 64 are its N1, N2; the loss and the validation only)
     ap.add_argument('--report', type=int, default=20_000_000); ap.add_argument('--warmup', type=int, default=500)
     a = ap.parse_args()
     global SCALE; SCALE = a.scale
@@ -161,7 +194,7 @@ def main():
     if a.progress:
         if a.ob != 8: sys.exit('--progress needs --ob 8')
         global PROG; PROG = load_progress(a.progress, dev)
-    net = Net(a.hidden, a.ob, a.l1, a.l2, MI).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr)
+    net = (PairNet(a.hidden, a.ob, a.l1, a.l2) if a.form == 'pair' else Net(a.hidden, a.ob, a.l1, a.l2, MI)).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr)
     BS, CH = a.batch, a.batch * 16
     step, seen, t_run = 0, 0, 0.0
     ck = out + '.ckpt' if out else None
@@ -172,7 +205,7 @@ def main():
         net.load_state_dict(torch.load(a.init, map_location=dev)['net']); print('starting from the weights of', a.init, flush=True)
     data = Data(paths, CH, a.threads, start=seen, limit=a.max)
     total = int(data.total * a.passes)
-    print(f'{dev}, {data.total / 1e6:.1f} million positions x {a.passes} passes, hidden {a.hidden}' + (f', MLP {a.l1}-{a.l2}' if a.l1 else '') + (f', {a.ob} output buckets' + (' by progress' if a.progress else '') if a.ob > 1 else '') + f', first layer: {a.ft}', flush=True)
+    print(f'{dev}, {data.total / 1e6:.1f} million positions x {a.passes} passes, hidden {a.hidden}' + (', form pair' if a.form else '') + (f', MLP {a.l1}-{a.l2}' if a.l1 else '') + (f', {a.ob} output buckets' + (' by progress' if a.progress else '') if a.ob > 1 else '') + f', first layer: {a.ft}', flush=True)
 
     def loss_of(c, mode):
         fu, ft, bk, tg, w = tensors(c, dev, a.lam, a.lambda_end, a.lambda_ply)
