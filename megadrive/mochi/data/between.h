@@ -9,12 +9,11 @@ extern const u16 BT_ESCORE_EV[];
 extern const u16 BT_CLEAR_PL[];
 extern const u16 BT_SEAL_PL[];
 extern const u16 BT_SEALPRE_PL[];
-extern const u16 BT_STONE_PL[];
 extern const u16 BT_THEEND_PL[];
 extern const u16 BT_PLAQUE_PL[];
+extern const u16 BT_GOSEAL_PL[];
 extern const u16 BT_CLTEXT_BASE[];
 #define BT_CL_POOL 404
-#define BT_GO_POOL 416
 #define BT_SEAL_PRE 20
 #define BT_R_CLTEXT 11, 8, 18, 2
 #define BT_R_LEDGER 17, 13, 14, 4
@@ -35,22 +34,7 @@ extern const u16 BT_CLTEXT_BASE[];
 #define BT_CL_SEALX 270
 #define BT_CL_SEALY 116
 #define BT_CL_SEALR 15
-#define BT_GO_CX 11
-#define BT_GO_CY 3
-#define BT_GO_CW 17
-#define BT_GO_CH 18
-#define BT_GO_TX 10
-#define BT_GO_TY 20
-#define BT_GO_TW 20
-#define BT_GO_TH 4
-#define BT_GO_T0 13
 extern const u8 BT_SMOKE[1400];
-#define BT_CLOUD_N 300
-extern const u32 BT_CLOUD_TILES[];
-extern const u16 BT_CLOUD_MAP[];
-extern const s16 BT_CHIPS[];
-#define BT_CHIP_N 9
-/* each bank's cell rows: [[2,6],[8,6],[18,7]] */
 #define BT_P2_SMOKE0 9   /* '6' -> '6' */
 #define BT_P2_SMOKE1 13   /* '8' -> '8' */
 #define BT_P2_SMOKE2 13   /* '9' -> '8' */
@@ -88,9 +72,11 @@ extern const u32 BT_EN_SPR[];
 #define BT_DG_Y 5
 #define BT_DG_W 10
 #define BT_DG_H 6
+#define BT_GO_RF 4
+#define BT_GO_SCV 1147
 extern const u32 BT_SS_TILES[];
-extern const u16 BT_SS_FR[222];
-extern const s16 BT_SS_PT[852];
+extern const u16 BT_SS_FR[240];
+extern const s16 BT_SS_PT[1056];
 #define SS_KT_FLY0 0
 #define SS_KT_FLY1 1
 #define SS_PY_STAND 2
@@ -202,7 +188,16 @@ extern const s16 BT_SS_PT[852];
 #define SS_DUST408 108
 #define SS_PASTDUE 109
 #define SS_BUB_HAW 110
-extern const u16 BT_SS_NEED[111];
+#define SS_CLOUDB 111
+#define SS_KING 112
+#define SS_KINGEYE 113
+#define SS_KT_IDLE1 114
+#define SS_HA_M 115
+#define SS_HA_N 116
+#define SS_INK1 117
+#define SS_INK2 118
+#define SS_INK3 119
+extern const u16 BT_SS_NEED[120];
 extern const u16 BT_SSU_COUNT[172];
 extern const u16 BT_SSU_YES[157];
 extern const u16 BT_SSU_CRUSH[139];
@@ -226,18 +221,20 @@ extern const s16 BT_COIN[54];
 extern const s8 BT_PD_DROP[9];
 extern const s8 BT_SHK[12];
 extern const u8 BT_LC_EARS[9];
-extern const u8 BT_LC_ONE[520];
-extern const u8 BT_LC_MI[520];
-#define BT_LC_NMI 106
+extern const u8 BT_LC_ONE[680];
+extern const u8 BT_LC_MI[680];
+#define BT_LC_NMI 134
 extern const u32 BT_LC_MT[];
-extern const u8 BT_LC_OPQ[881];
-extern const u16 BT_LC_SLOT[520];
-extern const u16 BT_LC_VA[520];
-extern const u16 BT_LC_W[520];
-extern const u8 BT_LC_PAL[520];
-extern const u16 BT_LC_D[27614];
-extern const u16 BT_LC_IX[565];
-extern const u16 BT_LC_LB[10];
+extern const u8 BT_LC_OPQ[1032];
+extern const u16 BT_LC_SLOT[680];
+extern const u16 BT_LC_VA[680];
+extern const u16 BT_LC_W[680];
+extern const u16 BT_LC_XV[27];
+#define BT_LC_NMAIN 269
+extern const u8 BT_LC_PAL[680];
+extern const u16 BT_LC_D[28084];
+extern const u16 BT_LC_IX[571];
+extern const u16 BT_LC_LB[12];
 #define LC_BASE 0
 #define LC_STICK 1
 #define LC_TABS 2
@@ -246,15 +243,18 @@ extern const u16 BT_LC_LB[10];
 #define LC_SHAD 5
 #define LC_PY 6
 #define LC_PILE 7
-#define LC_EARS 8
-#define LC_FLAG 9
-#define LC_N 10
+#define LC_PD 8
+#define LC_EARS 9
+#define LC_FLAG 10
+#define LC_DEBT 11
+#define LC_N 12
+#define BT_LC_TABY 12
 #define BT_LC_CX 0
-#define BT_LC_CY 12
+#define BT_LC_CY 9
 #define BT_LC_CW 40
-#define BT_LC_CH 13
-#define BT_LC_NC 520
-#define BT_LC_NSLOT 269
+#define BT_LC_CH 17
+#define BT_LC_NC 680
+#define BT_LC_NSLOT 296
 #define VT_LC 770
 #define VT_DIG 1294
 #define VT_DIGN 36
@@ -262,14 +262,41 @@ extern const u16 BT_LC_LB[10];
 extern const u16 BT_LCDROP_PL[1215];
 extern const u16 BT_LC_TD[1972];
 extern const u16 BT_LC_TDX[88];
-extern const u16 BT_LC_ST[10059];
-extern const u16 BT_LC_STX[564];
+extern const u16 BT_LC_ST[10554];
+extern const u16 BT_LC_STX[570];
 extern const u8 BT_LC_PILEU[48];
 #define BT_LC_PILEN 48
 extern const u8 BT_LC_FLAG[8];
 extern const u8 BT_LC_FLAGQ[25];
 #define BT_LC_CLOTH 25
 extern const s16 BT_PRE_FLY[918];
+extern const u16 BT_GO_PAL[32];
+#define BT_GO_NIGHT 512
+#define BT_GO_NIGHT2 1024
+extern const u16 BT_GO_FMAP[208];
+#define BT_GO_FY 56
+#define BT_GO_BY 76
+extern const s16 BT_GO_FX[71];
+extern const s16 BT_GO_BX[71];
+#define BT_GO_VE 70
+extern const u8 BT_GO_WF[14400];
+extern const s16 BT_GO_BANDY[4];
+extern const u8 BT_GO_WB[900];
+extern const s16 BT_GO_KY[33];
+extern const s16 BT_GO_KL[62];
+extern const s8 BT_K_ENTER[24];
+extern const s16 BT_GO_HA[240];
+extern const s16 BT_GO_INK[528];
+extern const s8 BT_GO_SHK[10];
+extern const u32 BT_PLQ[14];
+extern const u32 BT_GO_BM[71];
+extern const u16 BT_GO_KM[71];
+#define SS_CLOUDB 111
+#define SS_KING 112
+#define SS_KINGEYE 113
+extern const u16 BT_SSU_GO[142];
+#define BT_GO_RA 39
+#define BT_GO_NB 47
 extern const s16 BT_CR[6324];
 extern const u16 BT_CRX[201];
 extern const u16 BT_CRH[8968];

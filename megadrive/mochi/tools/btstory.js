@@ -324,12 +324,14 @@ module.exports = function (X) {
   const goB = []; for (const [a, b2] of CHUNKS) { let r = null; for (let v = a; v < b2; v++) { if (busy.has(v)) { r = null; continue; } if (r && r[1] === v) r[1]++; else { r = [v, v + 1]; goB.push(r); } } }
   console.log('game over: VRAM after the count / crush frames it keeps', goB.reduce((a, r) => a + r[1] - r[0], 0), 'in', goB.length, 'runs');
   const GO_RUNS = [];   // [first tile in BT_SS_TILES, VRAM, count], in the order they go up
-  const GF_V0 = alloc(goA, GF_T.length); GO_RUNS.push([SS.tiles.length / 8, GF_V0, GF_T.length]); GF_T.forEach(t => SS.tiles.push(...t));
+  const GF_V0 = alloc(goA, GF_T.length); for (let i = 0; i < GF_T.length; i += 32) GO_RUNS.push([SS.tiles.length / 8 + i, GF_V0 + i, Math.min(32, GF_T.length - i)]); GF_T.forEach(t => SS.tiles.push(...t));   // (in runs of 32: draw.c sends up to 64 tiles a frame)
+  def('BT_GO_RF', GO_RUNS.length);
   const goPlace = (f, free) => { let need = 0; for (const p of f.parts) { const k = pkey(p); if (keepK.has(k)) { p.v = keepK.get(k); continue; }
       const v = alloc(free, p.w * p.h); GO_RUNS.push([SS.tiles.length / 8, v, p.w * p.h]); p.t.forEach(t => SS.tiles.push(...t)); p.v = v; keepK.set(k, v); need = GO_RUNS.length; }
     f.goNeed = need; };
   goPlace(GB, goA); goPlace(GK, goA); const GO_NA = GO_RUNS.length;
   for (const f of [GKE, ...GHA, ...GINK, GKI1]) goPlace(f, goB);
+  for (const f of [GB, GK, GKE, ...GHA, ...GINK, GKI1]) f.need = 0x4000 | f.goNeed;
   console.log('game over: 1..447 left', goA.map(r => r[1] - r[0]).join(' '), '; the rest left', goB.reduce((a, r) => a + r[1] - r[0], 0));
   /* ---- GAME OVER: the King's square seal slams GAME OVER down (a plan on plane A over cells x 4..22, rows 2..17) ----
      It comes in as a ghost (the arcade's half alpha: a dither) 1.5 times its size; where it lies over the layered canvas
@@ -359,8 +361,8 @@ module.exports = function (X) {
   const UNDER = pic(() => {}); for (const [L, k] of lcFinal) { const src = L.pics[k]; for (let y = 0; y < 240; y++) for (let x = 0; x < 320; x++) { const l = src.get(x, y); if (l != null) UNDER.set(x, y, l); } }
   setYoff(YO);
   const PL_SEAL = plan('goseal', { cx: SEAL.cx, cy: SEAL.cy, cw: SEAL.cw, ch: SEAL.ch, times: range(40, 47), draw: sealPic, chunks: [[704, PL_MAX]].concat(goB.map(r => [r[0], r[1] - r[0]])), B: 24, tUp: 4,
-    base: (ax, ay, cv) => { if (ay < LC.cy) return null; const c = (ay - LC.cy) * 40 + ax; if (slot[c] === 0xFFFF || !sameCell(cv, UNDER, ax * 8, ay * 8 + YO)) return null; return 0x8000 | ((2 + cellPal[c]) << 13) | slotV(slot[c]); } });
-  setYoff(0);
+    base: (ax, ay, cv) => { if (ay < LC.cy) return null; const c = (ay - LC.cy) * 40 + ax; if (slot[c] === 0xFFFF || !cutCell(UNDER, ax * 8, ay * 8 + YO, 0) || !sameCell(cv, UNDER, ax * 8, ay * 8 + YO)) return null; return 0x8000 | ((2 + cellPal[c]) << 13) | slotV(slot[c]); } });
+  setYoff(0); PLANS.push(PL_SEAL);
   save((() => { const sh = new FCanvas(320, 240), pv = sealPic(46); for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) sh.set(x, y, pv.get(x, y + YO)); return sh; })(), PREV + '/bt_go_seal.png');
   for (const b in upl) console.log('bank', b, 'tiles', upl[b].reduce((a, r) => a + r[2], 0), 'free after:', (b === 'count' ? free0 : b === 'yes' ? freeY : freeC).map(c => c[1] - c[0]).join(' '));
 
@@ -460,8 +462,8 @@ module.exports = function (X) {
 
   /* ---- GAME OVER's tables ---- */
   { const PO = require('./palopt.js'), w = l => PO.mdWord(l);
-    arr('u16', 'BT_GO_PAL', GP0.concat(GP1).map((l, i) => (i & 15) === 0 ? 0 : w(l)));
-    const n1 = w('1'); def('BT_GO_NIGHT', n1); def('BT_GO_NIGHT2', [0, 1, 2].reduce((a, k) => a | (Math.min(7, ((n1 >> (1 + 4 * k)) & 7) * 2) << (1 + 4 * k)), 0));   // (the night's colour, and what shows as it under the shadow)
+    // (the night's '1', #1a1028, comes out a bright magenta in the Mega Drive's colours (1, 0, 1): its dark blue (0, 0, 1) instead)
+    const n1 = 0x200; arr('u16', 'BT_GO_PAL', GP0.concat(GP1).map((l, i) => (i & 15) === 0 ? 0 : l === '1' ? n1 : w(l))); def('BT_GO_NIGHT', n1); def('BT_GO_NIGHT2', [0, 1, 2].reduce((a, k) => a | (Math.min(7, ((n1 >> (1 + 4 * k)) & 7) * 2) << (1 + 4 * k)), 0));   // (the night's colour, and what shows as it under the shadow)
     arr('u16', 'BT_GO_FMAP', GF_MAP.map(m => m ? (m & 0xF800) | (GF_V0 + (m & 0x7FF) - 1) : 0)); def('BT_GO_FY', GFY); def('BT_GO_BY', GBY);
     const VE = 70; arr('s16', 'BT_GO_FX', range(0, VE).map(GFX)); arr('s16', 'BT_GO_BX', range(0, VE).map(GBX)); def('BT_GO_VE', VE);
     // the waver of every line of the front bank (62) and of each band of the back bank's sprites, over the 900 frames
@@ -477,7 +479,7 @@ module.exports = function (X) {
     arr('s16', 'BT_GO_KL', [].concat(...range(20, 50).map(v => { const k = K.out(K.k(v, 20, 50)); return [round(KX + (268 - KX) * k), round(KY + (GY - 46 - KY) * k - Math.sin(k * Math.PI) * 20) - YO]; })));
     arr('s8', 'BT_K_ENTER', range(0, 23).map(u => round((1 - K.out(K.k(u, 0, 24))) * 90)));
     // HA: three of them drifting up from the King, each for 40 of 66 frames (x, y from his top: f 0..39)
-    arr('s16', 'BT_GO_HA', [].concat(...range(0, 2).map(i => [].concat(...range(0, 39).map(f => [round(184 - i * 14 - f * 0.4), round(58 - f * 0.7 - i * 4) - YO])))));
+    arr('s16', 'BT_GO_HA', [].concat(...range(0, 2).map(i => [].concat(...range(0, 39).map(f => [round(184 - i * 14 - f * 0.4), round(58 - f * 0.7 - i * 4)])))));
     // the ink splashed by the slam: 16 dots (frame, x, y) for v 46..56
     const INK = []; for (let v = 46; v <= 56; v++) { const r2 = K.rnd(77), sp = K.out(K.k(v, 46, 56)); for (let i = 0; i < 16; i++) { const a = r2() * 6.3, d = 96 * 0.56 + r2() * 22 * sp, sz = 1 + (r2() * 3 | 0); INK.push(SS.fid.get('ink' + sz), round(SEAL.SX + Math.cos(a) * d), round(SEAL.SY + Math.sin(a) * d) - YO); } }
     arr('s16', 'BT_GO_INK', INK);
@@ -511,7 +513,7 @@ module.exports = function (X) {
       for (let y = 16; y < 224; y++) { if (n[y] > mx) { mx = n[y]; at = 'v ' + v + ' y ' + y; } mxw = Math.max(mxw, wd[y]); } }
     console.log('game over: sprites on a line at most', mx, '(' + at + '), their width at most', mxw);
     { const C2 = upl.crush.length; arr('u16', 'BT_SSU_GO', GO_RUNS.flat().concat([0xFFFF])); def('BT_GO_RA', GO_NA); def('BT_GO_NB', GO_RUNS.length);
-      for (const f of [GB, GK, GKE, ...GHA, ...GINK, GKI1]) f.need = 0x4000 | f.goNeed; } }
+      } }
   arr('s16', 'BT_CR', CRL); arr('u16', 'BT_CRX', CRX);
   // the avalanche's hardware sprites ready made (y, size, attribute, x; +128, off-screen ones left out): copied as they are
   { const H = [], HX = [], N0 = [], N1 = [];
