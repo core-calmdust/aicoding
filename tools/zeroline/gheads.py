@@ -65,6 +65,11 @@ def gvar(name):
     elif name == 'smug':     # idle: eye half shut, a lazy grin
         put(12, 10, 's'); puts([(12, 11), (13, 11)], 'e')
         puts([(12, 13), (13, 13)], 'T'); put(11, 13, 'm'); put(14, 12, 'm')
+    elif name == 'sleep':    # dozing: the eye a shut line, the mouth hanging open a little
+        puts([(12, 10), (12, 11)], 's'); puts([(11, 11), (12, 11)], 'K'); put(13, 13, 'm')
+    elif name == 'yawn':     # a huge yawn: eye squeezed, mouth a tall O
+        puts([(12, 10), (12, 11)], 's'); puts([(11, 10), (12, 11)], 'K')
+        puts([(12, 13), (13, 13), (12, 14), (13, 14), (12, 15)], 'm'); put(13, 14, 'M')
     elif name in ('shades', 'shades_shout', 'shades_hurt'):
         put(12, 11, 's')
         for x in range(3, 16):
@@ -84,7 +89,7 @@ def gvar(name):
     return [''.join(r) for r in rows]
 
 
-GVARS = ['base', 'shout', 'alert', 'hurt', 'smug', 'shades', 'shades_shout', 'shades_hurt']
+GVARS = ['base', 'shout', 'alert', 'hurt', 'smug', 'sleep', 'yawn', 'shades', 'shades_shout', 'shades_hurt']
 GHEADS = {v: (GBASE if v == 'base' else gvar(v)) for v in GVARS}
 
 

@@ -279,6 +279,8 @@ def upper(weapon, aim, fire=0, var='base', bob=0, lean=None, light=None, breathe
     ang = AIM[aim]
     if weapon in ('knife', 'throw'):
         return _swing(L, hip, weapon, fire)
+    if weapon in ('bored', 'turn'):
+        return _idle(L, hip, weapon, fire)
     big = weapon != 'pistol'
     if lean is None:
         lean = {'f': 6, 'u': -4, 'd': 10}[aim] + (4 if big and aim == 'f' else 0)
@@ -315,6 +317,41 @@ def upper(weapon, aim, fire=0, var='base', bob=0, lean=None, light=None, breathe
     shoulder_pad(L, front_sh)
     L.finish()
     return L, hip, muzzle, ang
+
+
+def _idle(L, hip, kind, k):
+    """left alone she gets bored (k 0..5: gun down, look up, look down, tap the dome, tap again, a grin), and the
+    turn (k 0..1): the torso square to the camera for a beat, the blaster across her chest"""
+    if kind == 'bored':
+        lean = [0, -6, 8, -2, -2, 0][k]
+        hv = ['base', 'up', 'down', 'blink', 'base', 'grin'][k]
+    else:
+        lean = 2
+        hv = 'base' if k == 0 else 'blink'
+    a = rad(lean); up = (math.sin(a), -math.cos(a))
+    shp = (hip[0] + up[0] * 10, hip[1] + up[1] * 10)
+    back_sh = (shp[0] - 3.4, shp[1] + 1.2); front_sh = (shp[0] + 1.2, shp[1] + 1.6)
+    if kind == 'bored':
+        grip = (front_sh[0] + 4, front_sh[1] + 9)
+        hb = [(back_sh[0] + 1, back_sh[1] + 8), (back_sh[0] + 1, back_sh[1] + 8), (back_sh[0] + 1, back_sh[1] + 8),
+              (shp[0] + 1, shp[1] - 13), (shp[0] + 2, shp[1] - 12), (back_sh[0] + 1, back_sh[1] + 8)][k]
+        ang = 70
+    else:
+        grip = (front_sh[0] + 1 - k, front_sh[1] + 5)
+        hb = (grip[0] + 5, grip[1] - 2)
+        ang = -30 if k == 0 else -40
+    arm(L, back_sh, hb, mat=SUIT2, bend_out=-1 if kind == 'turn' or k < 3 or k == 5 else 1, group=30)
+    shoulder_pad(L, back_sh, near=False)
+    sh, neck, P = torso(L, hip, lean)
+    head(L, neck[0], neck[1] + 3, hv, group=50)
+    if kind == 'bored' and k in (3, 4):
+        # the far hand over the dome (drawn again in front of the head so it shows)
+        L.part(L.ell(hb[0], hb[1], 3.0, 2.8), GLOVE, s1=0, s2=1, group=34)
+    mz = gun_pistol(L, grip, ang, 0)
+    arm(L, front_sh, grip, bend_out=1, group=32)
+    shoulder_pad(L, front_sh)
+    L.finish()
+    return L, hip, mz, ang
 
 
 def _swing(L, hip, kind, k):

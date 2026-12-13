@@ -94,7 +94,7 @@ def ground(thigh, bend, foot):
     return max(ank[1] + d[1] * u + n[1] * 4.4 for u in (-4.2, 6.8))
 
 
-def arm(F, sh, hand, mat, bend_out=1, glove=GLOVE, group=30, w=4.8, ln=5.0):
+def arm(F, sh, hand, mat, bend_out=1, glove=GLOVE, group=30, w=4.8, ln=5.0, gl=2.6):
     dx, dy = hand[0] - sh[0], hand[1] - sh[1]
     dist = math.hypot(dx, dy) or 1
     mid = ((sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2)
@@ -103,7 +103,7 @@ def arm(F, sh, hand, mat, bend_out=1, glove=GLOVE, group=30, w=4.8, ln=5.0):
     F.L.part(F.limb([sh, el], w, w - 0.4), mat, s1=1, s2=2, group=group)
     F.L.part(F.limb([el, hand], w - 0.4, w - 0.6), mat, s1=1, s2=2, group=group)
     if glove is not None:
-        F.L.part(F.ell(hand[0], hand[1], 2.6, 2.4), glove, s1=0, s2=1, group=group + 1)
+        F.L.part(F.ell(hand[0], hand[1], gl, gl * 0.92), glove, s1=0, s2=1, group=group + 1)
     return el
 
 
@@ -134,7 +134,8 @@ def goon(pose='idle', k=0, light=None):
 
     def B(u, v):   # body space: u up the spine (1 = shoulders, 10 px), v across (+ front)
         return (hip[0] + up[0] * u * 10 + perp[0] * v, hip[1] + up[1] * u * 10 + perp[1] * v)
-    sh_f, sh_b = B(0.92, 1.4), B(0.92, -3.0)
+    sh_f, sh_b = B(0.92, 1.8), B(0.92, -3.8)
+    GW = (8.2, 7.4, 6.4)   # baggy trousers (claude/bitbox-rungun-style.md: thick limbs, a low wide stance)
     # far arm
     ha = P.get('far_hand'); hb = P.get('near_hand')
     gun = P.get('gun')
@@ -145,18 +146,20 @@ def goon(pose='idle', k=0, light=None):
         hb = (grip[0] - d[0] + d[1], grip[1] - d[1] + 1.5)
         ha = (grip[0] + d[0] * 6 - d[1] * 3, grip[1] + d[1] * 6 + d[0] * 3)
         ha = (ha[0] - sh_b[0], ha[1] - sh_b[1]); hb = (hb[0] - sh_f[0], hb[1] - sh_f[1])
-    arm(F, sh_b, (sh_b[0] + ha[0], sh_b[1] + ha[1]), KHAKI2, bend_out=P.get('fb', -1), group=30)
-    leg(F, (hip[0] - 2, hip[1]), *far, near=False, mats=mats_f)
-    leg(F, (hip[0] + 2, hip[1] + .5), *near, near=True, mats=mats_n)
-    F.L.part(F.ell(hip[0], hip[1], 5.6, 3.4), KHAKI, s1=1, s2=2, group=10)
+    arm(F, sh_b, (sh_b[0] + ha[0], sh_b[1] + ha[1]), KHAKI2, bend_out=P.get('fb', -1), group=30, w=5.6, gl=3.0)
+    leg(F, (hip[0] - 2.5, hip[1]), *far, near=False, mats=mats_f, w=GW)
+    leg(F, (hip[0] + 2.5, hip[1] + .5), *near, near=True, mats=mats_n, w=GW)
+    F.L.part(F.ell(hip[0], hip[1], 7.0, 3.8), KHAKI, s1=1, s2=2, group=10)
     # torso: a pot belly under the vest, the vest with pouches and a red armband on the near arm
-    body = F.poly([B(1.05, -5.0), B(1.05, 4.4), B(0.6, 6.2), B(0.15, 5.4), B(-0.1, 4.6), B(-0.1, -5.0), B(0.5, -5.6)])
+    body = F.poly([B(1.08, -6.2), B(1.08, 5.2), B(0.6, 7.6), B(0.15, 6.8), B(-0.12, 5.6), B(-0.12, -6.2), B(0.5, -6.8)])
     F.L.part(body, KHAKI, s1=1, s2=3, group=21)
-    vest = F.poly([B(1.0, -4.6), B(1.0, 3.6), B(0.55, 5.4), B(0.2, 4.6), B(0.2, -4.8)])
+    vest = F.poly([B(1.02, -5.8), B(1.02, 4.4), B(0.55, 6.6), B(0.2, 5.8), B(0.2, -6.0)])
     F.L.part(vest, VEST, s1=1, s2=2, group=22)
     F.L.paint(F.line([B(0.7, 1.0), B(0.25, 1.4)]), VEST.cols[1])
-    F.L.part(F.poly([B(0.5, 2.0), B(0.5, 4.6), B(0.22, 4.6), B(0.22, 2.0)]), VEST, s1=0, s2=1, group=23)
-    F.L.part(F.poly([B(0.12, -5.4), B(0.12, 5.2), B(-0.1, 5.2), B(-0.1, -5.4)]), GSOLE, s1=0, s2=1, rim=False, group=24)
+    F.L.part(F.poly([B(0.52, 2.2), B(0.52, 5.6), B(0.22, 5.6), B(0.22, 2.2)]), VEST, s1=0, s2=1, group=23)
+    F.L.part(F.poly([B(0.52, -2.6), B(0.52, 0.6), B(0.24, 0.6), B(0.24, -2.6)]), VEST, s1=0, s2=1, group=25)
+    F.L.part(F.poly([B(0.12, -6.6), B(0.12, 6.4), B(-0.12, 6.4), B(-0.12, -6.6)]), GSOLE, s1=0, s2=1, rim=False, group=24)
+    F.L.dot(*F.T(B(0.0, 1.0)), '#d8c060')
     neck = B(1.02, 0.4)
     F.stamp_head(gheads.GHEADS, gheads.GKEY, gheads.GNX, gheads.GNY, P.get('head', 'base'), (neck[0], neck[1] + 2), extra_rot=P.get('hrot', 0))
     if gun is not None:
@@ -167,7 +170,10 @@ def goon(pose='idle', k=0, light=None):
             g = (sh_f[0] + hb[0], sh_f[1] + hb[1])
             F.L.part(F.ell(g[0], g[1] - 2, 2.4, 2.4), RIFLE2, s1=0, s2=1, group=45)
             F.L.dot(*F.T((g[0] + 1, g[1] - 4)), RED.cols[4])
-    arm(F, sh_f, (sh_f[0] + hb[0], sh_f[1] + hb[1]), KHAKI, bend_out=P.get('nb', 1), group=32)
+    arm(F, sh_f, (sh_f[0] + hb[0], sh_f[1] + hb[1]), KHAKI, bend_out=P.get('nb', 1), group=32, w=5.6, gl=3.0)
+    if P.get('wrench'):   # cleaning the carbine: a rag in the near hand
+        h = (sh_f[0] + hb[0], sh_f[1] + hb[1])
+        F.L.put(F.ell(h[0] + 1, h[1] - 2, 2.2, 1.6), '#e8e0d0')
     F.L.finish()
     return F.L, (F.T(mz) if mz else None)
 
@@ -177,25 +183,64 @@ def _walk(k):
     return dict(near=cyc[k % 8], far=cyc[(k + 4) % 8], gun=8 + (k % 2), lean=6)
 
 
+def _flee(k):
+    cyc = [(36, 22, 0), (14, 44, 8), (-8, 34, 4), (-30, 18, -4), (-36, 48, 24), (-12, 92, 50), (18, 86, 34), (40, 44, 6)]
+    return dict(near=cyc[k % 8], far=cyc[(k + 4) % 8], lean=14, head='shout',
+                far_hand=(-6 + (k % 2) * 4, -10), near_hand=(7 - (k % 2) * 4, -11), nb=-1, fb=1)
+
+
+def _kdie(k):
+    # stabbed: clutch the belly, double over, drop to the knees, fall on the face
+    return [dict(near=(20, 24, 0), far=(-14, 20, 0), lean=-14, head='hurt', far_hand=(4, 6), near_hand=(5, 7), nb=-1),
+            dict(near=(24, 40, 0), far=(-10, 36, 0), lean=26, head='hurt', far_hand=(5, 7), near_hand=(6, 8), nb=-1),
+            dict(near=(70, 120, 10), far=(60, 116, 10), lean=34, head='hurt', far_hand=(6, 6), near_hand=(7, 7), nb=-1, lift=-7),
+            dict(near=(80, 110, 10), far=(74, 108, 10), lean=60, head='hurt', far_hand=(8, 2), near_hand=(9, 3), nb=-1, lift=-10, feet=False),
+            dict(near=(92, 20, 0), far=(88, 26, 0), lean=92, head='hurt', far_hand=(9, -1), near_hand=(10, 0), nb=-1, lift=-8, feet=False, dx=4),
+            dict(near=(92, 40, 0), far=(88, 10, 0), lean=92, head='hurt', far_hand=(9, -1), near_hand=(10, 1), nb=-1, lift=-8, feet=False, dx=4)][k]
+
+
+def _burn(k):
+    # caught in a blast: stiff and smoking, shaking, then crumbling to a heap of ash (the game tints it charcoal)
+    base = dict(near=(14, 10, 0), far=(-12, 8, 0), lean=-4, head='hurt', far_hand=(-6, -4), near_hand=(6, -5), nb=-1, fb=1)
+    if k < 3:
+        base['dx'] = (0, -1, 1)[k]
+        return base
+    return [dict(near=(40, 70, 10), far=(-10, 60, 10), lean=10, head='hurt', far_hand=(-4, 4), near_hand=(5, 3), nb=-1, lift=-3),
+            dict(near=(70, 120, 10), far=(60, 116, 10), lean=30, head='hurt', far_hand=(4, 6), near_hand=(6, 6), nb=-1, lift=-8),
+            dict(near=(86, 4, 0), far=(80, 10, 0), lean=-96, head='hurt', feet=False, lift=-6, dx=-4, far_hand=(-5, -3), near_hand=(4, -5), nb=-1)][k - 3]
+
+
 GPOSES = {
-    'idle': lambda k: dict(near=(10, 8 + k * 4, 0), far=(-10, 6 + k * 4, 0), lean=-2, head='smug',
+    'idle': lambda k: dict(near=(16, 10 + k * 4, 0), far=(-14, 8 + k * 4, 0), lean=-2, head='smug',
                            far_hand=(-1, 9), near_hand=(2, 9), nb=-1),
     'walk': _walk,
-    'aim': lambda k: dict(near=(18, 16, 0), far=(-16, 12, 0), gun=0, lean=8, head='base'),
-    'fire': lambda k: dict(near=(18, 16, 0), far=(-16, 12, 0), gun=-2, lean=4, recoil=-1.6, head='base'),
+    'aim': lambda k: dict(near=(20, 16, 0), far=(-18, 12, 0), gun=0, lean=8, head='base'),
+    'fire': lambda k: dict(near=(20, 16, 0), far=(-18, 12, 0), gun=-2, lean=4, recoil=-1.6, head='base'),
     'alert': lambda k: dict(near=(30, 60, 20), far=(-10, 50, 30), lift=4 + k * 2, lean=-10, head='alert',
                             far_hand=(-6, -6), near_hand=(6, -7), nb=-1, fb=1),
     'panic': lambda k: dict(near=(50 - k * 40, 70, 30), far=(-30 + k * 40, 60, 30), lean=-6, head='shout', feet=False,
                             far_hand=(-7 + k * 3, -8 + k * 2), near_hand=(6 - k * 2, -9 + k * 3), nb=-1, fb=1, rot=(-8, 8)[k]),
-    'flat': lambda k: dict(near=(86, 4, 0), far=(80, 10, 0), lean=-96, head='hurt', feet=False, lift=-6, dx=-4,
-                           far_hand=(-5, -3), near_hand=(4, -5), nb=-1),
+    'flat': lambda k: dict(near=(86, 4 + k * 30, 0), far=(80, 10, k * 20), lean=-96, head='hurt', feet=False, lift=-6, dx=-4,
+                           far_hand=(-5, -3 - k), near_hand=(4, -5 + k), nb=-1),
     'throw': lambda k: dict(near=(20, 18, 0), far=(-18, 14, 0), lean=(-10, 12)[k], head=('alert', 'base')[k], nade=1,
                             far_hand=((6, 4), (8, 6))[k], near_hand=((-7, -6), (8, -2))[k], nb=(-1, 1)[k]),
-    'fly': lambda k: dict(near=(60, 40, 20), far=(20, 60, 30), lean=-20, head='hurt', feet=False,
-                          far_hand=(-8, -5), near_hand=(7, -8), nb=-1, fb=1, rot=-k * 90, lift=8),
+    'fly': lambda k: dict(near=(60 - (k % 2) * 30, 40 + (k % 2) * 30, 20), far=(20 + (k % 2) * 30, 60, 30), lean=-20, head=('hurt', 'shout')[k % 2], feet=False,
+                          far_hand=(-8, -5 - (k % 2) * 4), near_hand=(7, -8 + (k % 2) * 4), nb=-1, fb=1, rot=-k * 45, lift=8),
     'hit': lambda k: dict(near=(30, 40, 10), far=(-10, 30, 10), lean=-24, head='hurt', far_hand=(-8, -2), near_hand=(6, -6), nb=-1),
+    # lounging: the comedy before he notices her
+    'yawn': lambda k: dict(near=(14, 8, 0), far=(-12, 6, 0), lean=(-10, -14)[k], head='yawn', lift=k,
+                           far_hand=((-4, -12), (-5, -14))[k], near_hand=((5, -13), (6, -15))[k], nb=-1, fb=1),
+    'chat': lambda k: dict(near=(16, 10, 0), far=(-14, 8, 0), lean=-2, head=('smug', 'base')[k],
+                           far_hand=(-1, 9), near_hand=((7, -2), (8, -7))[k], nb=1),
+    'sleep': lambda k: dict(near=(14, 14, 0), far=(-12, 12, 0), lean=12 + k * 2, head='sleep', lift=-1 - k,
+                            far_hand=(0, 10), near_hand=(2, 10), nb=-1, hrot=0),
+    'clean': lambda k: dict(near=(16, 12, 0), far=(-14, 10, 0), lean=6, head='smug', gun=(36, 30)[k], wrench=1),
+    'flee': _flee,
+    'kdie': _kdie,
+    'burn': _burn,
 }
-GFRAMES = {'idle': 2, 'walk': 8, 'aim': 1, 'fire': 1, 'alert': 2, 'panic': 2, 'flat': 1, 'throw': 2, 'fly': 4, 'hit': 1}
+GFRAMES = {'idle': 2, 'walk': 8, 'aim': 1, 'fire': 1, 'alert': 2, 'panic': 2, 'flat': 2, 'throw': 2, 'fly': 8, 'hit': 1,
+           'yawn': 2, 'chat': 2, 'sleep': 2, 'clean': 2, 'flee': 8, 'kdie': 6, 'burn': 6}
 
 
 # ---------------- the bruiser (magnetic boots) ----------------

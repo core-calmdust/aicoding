@@ -36,7 +36,26 @@ def both(A, key, make, ax, ay, rig=None):
         meta[key + '^'] = {k: [v[0], -v[1]] for k, v in pts2.items()}
 
 
-A = Atlas('chr', 512)
+def char(im, k):
+    """charred by a blast: everything goes to soot (a little lighter at the lit edge), embers glowing in it; the eyes
+    stay as two white dots for the gag (claude/bitbox-rungun-style.md §4: 黒焦げ)"""
+    a = np.array(im).astype(np.int32)
+    lum = (a[..., 0] * 3 + a[..., 1] * 6 + a[..., 2]) // 10
+    op = a[..., 3] > 0
+    out = a.copy()
+    v = 18 + lum * 26 // 100
+    out[..., 0] = v + 4; out[..., 1] = v; out[..., 2] = v - 2
+    rng = np.random.RandomState(7 + k)
+    emb = op & (rng.rand(*lum.shape) < (0.05 if k < 4 else 0.02))
+    out[emb] = (255, 120 + 40 * (k % 2), 30, 255)
+    # the eye: the darkest-in-face pixel cluster sits where the head's eye is; mark white where the original was skin-dark
+    eye = op & (a[..., 0] < 40) & (a[..., 1] < 30) & (np.arange(a.shape[0])[:, None] < im.height - 30)
+    out[eye] = (24, 18, 16, 255)
+    out[..., 3] = a[..., 3]
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+
+
+A = Atlas('chr', 512, ink_prefixes=('n.', 'g.', 'b.', 'c.'))
 # ---------------- Naira ----------------
 for k, fr in N.LOWER.items():
     def mk(light, fr=fr):
@@ -61,7 +80,7 @@ for w in ('pistol', 'H', 'S', 'L'):
                 im2, pts2 = mk(UP)
                 A.add(key + '^', flipv(im2), round(hip[0]), im2.height - round(hip[1]))
                 meta[key + '^'] = {'mz': [pts2['mz'][0], -pts2['mz'][1]]}
-for kind, n in (('knife', 3), ('throw', 2)):
+for kind, n in (('knife', 3), ('throw', 2), ('bored', 6), ('turn', 2)):
     for k in range(n):
         key = 'n.up.%s.%d' % (kind, k)
         L, hip, mz, ang = N.upper(kind, 'f', fire=k)
@@ -81,7 +100,10 @@ for p, n in E.GFRAMES.items():
     for k in range(n):
         def mk(light, p=p, k=k):
             L, mz = E.goon(p, k, light=light)
-            return L.img(), ({'mz': [round(mz[0] - N.OX), round(mz[1] - N.OY)]} if mz else None)
+            im = L.img()
+            if p == 'burn':
+                im = char(im, k)
+            return im, ({'mz': [round(mz[0] - N.OX), round(mz[1] - N.OY)]} if mz else None)
         both(A, 'g.%s%d' % (p, k), mk, N.OX, N.OY)
 for p, n in (('idle', 2), ('walk', 8), ('fire', 2), ('hit', 1)):
     for k in range(n):
@@ -122,9 +144,13 @@ sheets = {'chr': 'chr.png'}
 allf = {k: ['chr'] + v for k, v in frames.items()}
 
 # ---------------- stage 1: tiles and props ----------------
-B = Atlas('st1', 1024)
-for i, k in enumerate(('win', 'panel', 'pipe', 'door', 'vent', 'bay')):
+B = Atlas('st1', 1024, ink_prefixes=('crate', 'canister', 'console'))
+for i, k in enumerate(('win', 'panel', 'pipe', 'door', 'vent', 'bay', 'locker')):
     B.add('w.' + k, bg.wall(k, i), 0, 0)
+for k in range(4):
+    B.add('w.fan%d' % k, bg.fan(k), 12, 12)
+B.add('cargo', bg.cargo(), 18, 0)
+B.add('shuttle', bg.shuttle(), 11, 4)
 for k in range(4):
     B.add('fl.in%d' % k, bg.floor_tile('in', k), 0, 0)
     B.add('ce.in%d' % k, bg.ceil_tile('in', k), 0, bg.CEIL)
@@ -135,8 +161,16 @@ B.add('edge.fl', bg.edge_tile(False), 0, 0)
 B.add('edge.ce', bg.edge_tile(True), 0, 34)
 for k, (w, h, kind) in enumerate(((24, 20, 0), (32, 26, 1), (28, 22, 2), (40, 30, 0))):
     im = bg.crate(w, h, kind); B.add('crate%d' % k, im, 0, im.height)
+    for st in (1, 2):   # shot up: dented, then split open
+        d = bg.damaged(im, st, k); B.add('crate%d.d%d' % (k, st), d, 0, d.height)
+    wr = bg.wreck(im, k); B.add('crate%d.w' % k, wr, 3, wr.height)
 for name, fn in (('canister', bg.canister), ('console', bg.console), ('sign', bg.sign)):
     im = fn(); B.add(name, im, 0, im.height)
+    if name != 'sign':
+        d = bg.damaged(im, 1, 9); B.add(name + '.d1', d, 0, d.height)
+        if name == 'console':
+            d = bg.damaged(im, 2, 9); B.add(name + '.d2', d, 0, d.height)
+            wr = bg.wreck(im, 9); B.add(name + '.w', wr, 3, wr.height)
 B.add('girder', bg.girder(bg.FLOOR - bg.CEIL), 0, 0)
 for k in range(3):
     B.add('cable%d' % k, bg.cable(40 + k * 14, k), 0, 0)
@@ -146,7 +180,7 @@ sheets['st1'] = 'st1.png'
 allf.update({k: ['st1'] + v for k, v in frames.items()})
 
 # ---------------- the boss ----------------
-C = Atlas('boss', 512)
+C = Atlas('boss', 512, ink_prefixes=('bo.',))
 for key, im, ax, ay in boss.frames():
     C.add(key, im, ax, ay)
 sheet, frames = C.build()

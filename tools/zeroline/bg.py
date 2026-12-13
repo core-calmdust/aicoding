@@ -214,93 +214,121 @@ WALL_H = FLOOR - CEIL     # 168
 
 
 def wall(kind, seed=0):
-    """a 64×168 slice of the corridor's back wall; windows are see-through"""
+    """a 64×168 slice of the corridor's back wall; windows are see-through.
+    Human scale (claude/bitbox-rungun-style.md, こあ2「キャラのサイズ感もメタスラ準拠に」): a person is 43 px, so the
+    things a person uses sit at their size — doors 32×62, lockers 16×40, a hand rail at hip height, screens at head
+    height — and the wall is broken into many small parts instead of a few big ones. Ceiling walkers see the top band
+    the same way (rail, small fittings)."""
     L = Layer(64, WALL_H)
     H = WALL_H
-    # the frame: two big plates top and bottom, a structural rib on each side
     plate(L, 0, 0, 64, H, base=3, seed=seed, rivets=False)
-    plate(L, 0, 0, 64, 26, base=4, seed=seed + 1)
-    plate(L, 0, H - 30, 64, 30, base=4, seed=seed + 2)
-    # ribs
-    for rx in (0, 58):
-        L.put(L.rect(rx, 0, 6, H), MET[2]); L.put(L.rect(rx + 1, 0, 1, H), MET[4]); L.put(L.rect(rx + 4, 0, 1, H), MET[1])
-        for ry in range(4, H, 12):
-            L.dot(rx + 2, ry, MET[6]); L.dot(rx + 3, ry + 1, MET[1])
+    # horizontal bands: a top service band, a mid band, a bottom wainscot; seams between them
+    plate(L, 0, 0, 64, 20, base=4, seed=seed + 1)
+    plate(L, 0, 100, 64, 68, base=3, seed=seed + 2, rivets=False)
+    L.put(L.rect(0, 99, 64, 1), MET[1]); L.put(L.rect(0, 100, 64, 1), MET[5])
+    for rx in (0, 60):
+        L.put(L.rect(rx, 0, 4, H), MET[2]); L.put(L.rect(rx + 1, 0, 1, H), MET[4]); L.put(L.rect(rx + 3, 0, 1, H), MET[1])
+        for ry in range(4, H, 8):
+            L.dot(rx + 2, ry, MET[6])
+    yy, xx = L.yy, L.xx
     if kind == 'win':
-        # a big rounded window: see-through glass, a heavy frame, bolts, reflections across the glass
-        x0, y0, ww, hh = 9, 34, 46, 96
-        frame = L.rect(x0 - 3, y0 - 3, ww + 6, hh + 6)
-        L.put(frame, MET[2])
-        L.put(L.rect(x0 - 3, y0 - 3, ww + 6, 1), MET[5]); L.put(L.rect(x0 - 3, y0 + hh + 2, ww + 6, 1), MET[0])
-        for by in range(y0, y0 + hh, 10):
-            L.dot(x0 - 2, by, MET[6]); L.dot(x0 + ww + 1, by, MET[6])
+        x0, y0, ww, hh = 12, 40, 40, 36
+        L.put(L.rect(x0 - 3, y0 - 3, ww + 6, hh + 6), MET[2])
+        L.put(L.rect(x0 - 3, y0 - 3, ww + 6, 1), MET[6]); L.put(L.rect(x0 - 3, y0 + hh + 2, ww + 6, 1), MET[0])
+        for bx in range(x0, x0 + ww, 8):
+            L.dot(bx, y0 - 2, MET[7]); L.dot(bx, y0 + hh + 1, MET[7])
         glass = L.rect(x0, y0, ww, hh)
         L.a[glass] = (0, 0, 0, 0)
-        # reflections: a few diagonal bright streaks and a faint tint at the edges (semi-transparent)
-        yy, xx = L.yy, L.xx
-        streak = glass & (((xx - yy * 0.6 + 400) % 40) < 2) & (yy < y0 + hh - 6)
-        L.a[streak] = (190, 220, 255, 70)
+        streak = glass & (((xx - yy * 0.6 + 400) % 30) < 2)
+        L.a[streak] = (190, 220, 255, 60)
         edge = glass & ((xx == x0) | (yy == y0) | (xx == x0 + ww - 1) | (yy == y0 + hh - 1))
-        L.a[edge] = (120, 170, 220, 140)
-        L.put(L.rect(x0 + 2, y0 + 2, 6, 1), '#e0f0ff'); L.put(L.rect(x0 + 2, y0 + 3, 2, 1), '#e0f0ff')
-        # a crossbar
-        L.put(L.rect(x0, y0 + hh // 2 - 1, ww, 3), MET[3]); L.put(L.rect(x0, y0 + hh // 2 - 1, ww, 1), MET[6])
-    elif kind == 'panel':
-        # control panel: screens, buttons, a dim map of the elevator
-        plate(L, 10, 40, 44, 50, base=2, seed=seed + 5)
-        L.put(L.rect(14, 44, 36, 22), '#06261e'); L.put(L.rect(14, 44, 36, 1), '#2a8a6a')
-        for k in range(5):
-            L.put(L.rect(16, 47 + k * 4, 4 + (k * 13 + seed) % 26, 1), '#3affa0')
-        L.put(L.rect(30, 46, 1, 18), '#1a6a4a')
-        for k in range(6):
-            L.dot(16 + k * 6, 72, ['#ff4a3a', '#ffd040', '#3affa0'][k % 3]); L.dot(16 + k * 6, 73, MET[1])
+        L.a[edge] = (120, 170, 220, 130)
+        L.put(L.rect(x0 + 2, y0 + 2, 5, 1), '#e0f0ff')
+        L.put(L.rect(x0 + ww // 2 - 1, y0, 2, hh), MET[3]); L.put(L.rect(x0 + ww // 2 - 1, y0, 1, hh), MET[6])
+        # a sector plate under the window
+        L.put(L.rect(22, 82, 20, 7), '#f0c030'); L.put(L.rect(23, 83, 18, 5), '#1c1810')
+        for i, x in enumerate((25, 29, 33, 37)):
+            L.put(L.rect(x, 84, 2, 3), '#f0c030' if i != 1 else '#ff8a1e')
+        # wainscot: louvres
+        for y in range(108, 160, 5):
+            L.put(L.rect(8, y, 48, 2), MET[2]); L.put(L.rect(8, y, 48, 1), MET[5])
+    elif kind == 'locker':
+        # a poster at head height and three lockers a person could open
+        L.put(L.rect(10, 40, 20, 28), '#e8e0c8'); L.put(L.rect(10, 40, 20, 1), '#fff8e8'); L.put(L.rect(11, 42, 18, 6), '#c84a1a')
         for k in range(4):
-            L.put(L.rect(16 + k * 9, 78, 6, 5), MET[5]); L.put(L.rect(16 + k * 9, 78, 6, 1), MET[7])
-        hazard(L, 6, H - 40, 52, 4)
-        L.put(L.rect(12, 100, 40, 2), MET[1])
+            L.put(L.rect(12, 51 + k * 4, 14 - (k * 5) % 7, 1), '#5a5048')
+        L.put(L.ell(20, 62, 3, 3), '#3a6aa8'); L.dot(20, 62, '#e8e0c8')
+        L.dot(12, 41, '#c8c0a8'); L.dot(28, 41, '#c8c0a8')
+        L.put(L.rect(36, 46, 18, 12), '#2a3448'); L.put(L.rect(37, 47, 16, 10), '#3a4a64')
         for k in range(3):
-            L.put(L.rect(14 + k * 13, 104, 10, 22), MET[2]); L.put(L.rect(14 + k * 13, 104, 1, 22), MET[5])
-    elif kind == 'pipe':
-        # bundles of pipes with valves and a leaking vent
-        for i, (py, rad, col) in enumerate(((44, 5, 5), (58, 3, 6), (70, 4, 4), (110, 6, 5))):
-            L.put(L.rect(6, py - rad, 52, rad * 2), MET[col]); L.put(L.rect(6, py - rad, 52, 1), MET[min(9, col + 3)])
-            L.put(L.rect(6, py - rad + 1, 52, 1), MET[min(9, col + 2)]); L.put(L.rect(6, py + rad - 1, 52, 1), MET[col - 2])
-            for cx in (16 + i * 7, 44 - i * 5):
-                L.put(L.rect(cx, py - rad - 1, 3, rad * 2 + 2), MET[col - 1]); L.put(L.rect(cx, py - rad - 1, 1, rad * 2 + 2), MET[col + 1])
-        L.put(L.ell(32, 86, 7, 7), '#a8261c'); L.put(L.ell(32, 86, 5, 5), '#e8501c'); L.put(L.ell(31, 85, 2, 2), '#ff9a6a')
-        L.put(L.rect(31, 79, 2, 14), MET[1]); L.put(L.rect(25, 85, 14, 2), MET[1])
-        hazard(L, 6, H - 40, 52, 4, phase=2)
-        L.put(L.rect(8, 124, 48, 10), MET[1])
-        for k in range(8):
-            L.put(L.rect(10 + k * 6, 125, 3, 8), MET[3])
+            L.put(L.rect(38, 48 + k * 3, 12 - k * 3, 1), '#a8c8e8')
+        for i, x in enumerate((7, 24, 41)):
+            col = ['#5a6a8a', '#6a5a4a', '#5a6a8a'][i]
+            L.put(L.rect(x, 110, 16, 52), MET[1])
+            L.put(L.rect(x + 1, 111, 14, 50), col)
+            L.put(L.rect(x + 1, 111, 14, 1), '#8a9aba' if i != 1 else '#9a8a7a'); L.put(L.rect(x + 1, 111, 1, 50), '#7a8aaa' if i != 1 else '#8a7a6a')
+            for y in range(115, 125, 2):
+                L.put(L.rect(x + 4, y, 8, 1), MET[1])
+            L.put(L.rect(x + 12, 132, 2, 6), MET[7]); L.dot(x + 12, 132, '#ffffff')
+            L.put(L.rect(x + 4, 150, 8, 4), '#d8d0b8' if i == 0 else MET[2])
+        L.put(L.rect(26, 142, 5, 5), '#e8501c')    # a sticker
     elif kind == 'door':
-        # a big sealed blast door with chevrons
-        L.put(L.rect(8, 22, 48, H - 52), MET[2])
-        plate(L, 10, 24, 22, H - 56, base=4, seed=seed + 9)
-        plate(L, 32, 24, 22, H - 56, base=4, seed=seed + 10)
-        yy, xx = L.yy, L.xx
-        chev = L.rect(10, 60, 44, 20) & ((((xx - 32).__abs__() + yy) // 4) % 2 == 0)
-        L.put(chev, HAZ[0]); L.put(L.rect(10, 60, 44, 20) & ~chev, HAZ[1])
-        L.put(L.rect(31, 24, 2, H - 56), MET[0])
-        L.put(L.rect(24, 30, 16, 8), '#3a0a10'); L.put(L.rect(26, 32, 12, 4), '#ff3a3a')
-        lamp(L, 32, 12, '#ff5a3a', 3)
+        # a person-size hatch: frame, a small window at head height, a keypad, a status lamp over it
+        L.put(L.rect(13, 100, 38, 68), MET[1]); L.put(L.rect(13, 100, 38, 1), MET[6])
+        plate(L, 16, 104, 32, 64, base=5, seed=seed + 9)
+        L.put(L.rect(31, 104, 2, 64), MET[2])
+        L.put(L.rect(18, 110, 12, 8), MET[0]); L.put(L.rect(19, 111, 10, 6), '#2a4a6a'); L.dot(20, 112, '#a8d0f0')
+        hz = L.rect(16, 150, 32, 6)
+        L.put(hz, HAZ[1]); L.put(hz & (((xx + yy) // 3) % 2 == 0), HAZ[0])
+        L.put(L.rect(53, 126, 6, 10), MET[1]); L.put(L.rect(54, 127, 4, 4), '#0a2a1a')
+        for k in range(3):
+            L.dot(54 + k % 2 * 2, 132 + k, '#c8c8d0')
+        L.put(L.rect(24, 92, 16, 5), MET[1]); L.put(L.rect(25, 93, 14, 3), '#2a8a3a')
+        L.put(L.rect(14, 30, 36, 36), MET[2]); plate(L, 15, 31, 34, 34, base=4, seed=seed + 12)
+        for y in range(36, 62, 6):
+            L.put(L.rect(18, y, 28, 2), MET[1])
+    elif kind == 'panel':
+        # a monitor at head height (the game draws its moving picture), a desk with switches at hand height
+        L.put(L.rect(14, 40, 36, 26), MET[1]); L.put(L.rect(15, 41, 34, 24), MET[4]); L.put(L.rect(15, 41, 34, 1), MET[7])
+        L.put(L.rect(17, 43, 30, 18), '#06261e')
+        L.put(L.rect(30, 66, 4, 6), MET[2])
+        L.put(L.rect(8, 120, 48, 4), MET[6]); L.put(L.rect(8, 120, 48, 1), MET[8])
+        L.put(L.rect(10, 124, 44, 14), MET[3]); L.put(L.rect(10, 137, 44, 1), MET[1])
+        for k in range(6):
+            L.put(L.rect(12 + k * 7, 126, 4, 3), MET[6]); L.dot(13 + k * 7, 130, ['#ff4a3a', '#ffd040', '#3affa0'][k % 3])
+        for k in range(3):
+            L.put(L.rect(14 + k * 14, 132, 8, 3), MET[1]); L.put(L.rect(15 + k * 14 + (k * 3) % 5, 132, 2, 3), MET[8])
+        L.put(L.rect(12, 140, 6, 26), MET[2]); L.put(L.rect(46, 140, 6, 26), MET[2])
+        for k in range(3):
+            L.put(L.rect(6, 76 + k * 6, 52, 2), [MET[4], '#7a3a2a', MET[5]][k])
+    elif kind == 'pipe':
+        # thin pipes with joints, a pressure gauge and a valve wheel at hand height, a joint that leaks steam
+        for i, (py, r, col) in enumerate(((30, 3, 5), (40, 2, 6), (48, 3, 4), (58, 2, 5), (68, 3, 6))):
+            L.put(L.rect(4, py - r, 56, r * 2), MET[col]); L.put(L.rect(4, py - r, 56, 1), MET[min(9, col + 3)]); L.put(L.rect(4, py + r - 1, 56, 1), MET[col - 2])
+            for cx in (12 + i * 9, 50 - i * 6):
+                L.put(L.rect(cx, py - r - 1, 2, r * 2 + 2), MET[col - 1]); L.put(L.rect(cx, py - r - 1, 1, r * 2 + 2), MET[col + 2])
+        L.put(L.rect(30, 68, 4, 46), MET[4]); L.put(L.rect(30, 68, 1, 46), MET[7])
+        L.put(L.ell(18, 116, 6, 6), MET[1]); L.put(L.ell(18, 116, 5, 5), '#e8e8d8')
+        L.put(L.line1([(18, 116), (21, 113)]), '#c8281e'); L.dot(18, 116, MET[0])
+        L.put(L.ell(44, 118, 7, 7), '#a8261c'); L.put(L.ell(44, 118, 5, 5), MET[3]); L.put(L.ell(44, 118, 2, 2), '#c8382a')
+        L.put(L.rect(43, 111, 2, 14), '#c8382a'); L.put(L.rect(37, 117, 14, 2), '#c8382a')
+        L.put(L.rect(28, 112, 8, 4), MET[6])
+        for y in range(132, 162, 6):
+            L.put(L.rect(8, y, 48, 3), MET[2]); L.put(L.rect(8, y, 48, 1), MET[5])
     elif kind == 'vent':
-        # big round fan behind a grille, and a stencilled sector number
-        L.put(L.ell(32, 76, 24, 24), MET[1]); L.put(L.ell(32, 76, 22, 22), MET[0])
-        yy, xx = L.yy, L.xx
-        ang = np.arctan2(yy - 76, xx - 32); d = np.hypot(xx - 32, yy - 76)
-        blade = (d < 21) & (d > 4) & ((np.sin(ang * 5 + d * 0.08) > 0.3))
-        L.put(blade, MET[3]); L.put(blade & (np.sin(ang * 5 + d * 0.08) > 0.85), MET[5])
-        L.put(L.ell(32, 76, 4, 4), MET[6])
-        grille = L.ell(32, 76, 22, 22) & ((xx % 3) == 0)
-        L.put(grille, MET[2])
-        for k, (dx, ch) in enumerate(((22, '0'), (36, '7'))):
-            pass
-        L.put(L.rect(18, 112, 28, 12), HAZ[0]); L.put(L.rect(20, 114, 24, 8), HAZ[1])
-        L.put(L.rect(24, 115, 2, 6), HAZ[0]); L.put(L.rect(24, 115, 6, 1), HAZ[0]); L.put(L.rect(28, 115, 2, 6), HAZ[0])
-        L.put(L.rect(34, 115, 6, 1), HAZ[0]); L.put(L.rect(38, 115, 2, 6), HAZ[0])
+        # two small fans behind grilles (the game spins their rotors) and a fire extinguisher at hand height
+        for cx in (20, 44):
+            L.put(L.ell(cx, 60, 12, 12), MET[1]); L.put(L.ell(cx, 60, 11, 11), MET[0])
+            L.put(L.ell(cx, 60, 12, 12) & ~L.ell(cx, 60, 11, 11), MET[5])
+        L.put(L.rect(10, 78, 44, 6), '#f0c030'); L.put(L.rect(11, 79, 42, 4), '#1c1810')
+        for k in range(6):
+            L.put(L.rect(13 + k * 7, 80, 4, 2), '#f0c030')
+        L.put(L.rect(44, 122, 12, 30), MET[1]); L.put(L.rect(45, 123, 10, 28), '#5a1418')
+        L.put(L.limb([(50, 130), (50, 146)], 6), '#d8302a'); L.put(L.rect(48, 128, 4, 3), MET[6])
+        L.put(L.rect(48, 133, 1, 10), '#ff8a7a'); L.put(L.rect(49, 138, 3, 3), '#f4f2ee')
+        for y in range(110, 160, 5):
+            L.put(L.rect(8, y, 30, 2), MET[2]); L.put(L.rect(8, y, 30, 1), MET[5])
     elif kind == 'bay':
-        # cargo bay wall: big ribbed doors and stencils, a crane rail
         L.put(L.rect(6, 6, 52, 6), MET[2]); L.put(L.rect(6, 6, 52, 1), MET[6])
         for k in range(4):
             plate(L, 8, 30 + k * 26, 48, 24, base=3 + (k % 2), seed=seed + 20 + k)
@@ -308,13 +336,55 @@ def wall(kind, seed=0):
         L.put(L.rect(20, 66, 24, 10), '#c84a1a'); L.put(L.rect(22, 68, 20, 6), '#e86a2a')
         for k in range(4):
             L.put(L.rect(24 + k * 5, 69, 3, 4), '#ffd0a0')
-    # bottom kick plate with hazard stripes, top cable tray, lamps
-    hazard(L, 0, H - 6, 64, 6, phase=seed)
-    L.put(L.rect(0, 26, 64, 3), MET[1]); L.put(L.rect(0, 26, 64, 1), MET[5])
-    for cx in range(4, 64, 9):
-        L.put(L.rect(cx, 29, 1, 2 + (cx * 7 + seed) % 4), '#2a6a3a' if cx % 2 else '#7a2a2a')
-    if kind in ('panel', 'pipe', 'bay'):
-        lamp(L, 32, 18, '#ffe8a0', 4)
+    if kind not in ('bay', 'door'):
+        # the hand rails a person walks along, on the floor side and on the ceiling side
+        for ry in (H - 26, 24):
+            L.put(L.rect(0, ry, 64, 2), MET[7]); L.put(L.rect(0, ry, 64, 1), MET[9]); L.put(L.rect(0, ry + 2, 64, 1), MET[1])
+            for bx in (10, 54):
+                L.put(L.rect(bx, ry + (2 if ry > 80 else -4), 2, 4), MET[5])
+    hazard(L, 0, H - 5, 64, 5, phase=seed)
+    hazard(L, 0, 0, 64, 4, phase=seed + 2)
+    L.put(L.rect(0, 18, 64, 2), MET[1]); L.put(L.rect(0, 18, 64, 1), MET[5])
+    for cx in range(5, 64, 7):
+        L.put(L.rect(cx, 20, 1, 2 + (cx * 7 + seed) % 3), '#2a6a3a' if cx % 2 else '#7a2a2a')
+    if kind in ('panel', 'pipe', 'locker'):
+        lamp(L, 32, 12, '#ffe8a0', 3)
+    return L.img()
+
+
+def fan(k):
+    """a small fan rotor (drawn over the vent tile and turned by the game: 4 frames = a 30° step of a 5-blade rotor)"""
+    L = Layer(24, 24)
+    yy, xx = L.yy, L.xx
+    ang = np.arctan2(yy - 11.5, xx - 11.5) + k * (2 * math.pi / 5) / 4
+    d = np.hypot(xx - 11.5, yy - 11.5)
+    blade = (d < 10.5) & (d > 2.5) & (np.sin(ang * 5 + d * 0.12) > 0.25)
+    L.put(blade, MET[4]); L.put(blade & (np.sin(ang * 5 + d * 0.12) > 0.8), MET[6])
+    L.put(L.ell(11.5, 11.5, 3, 3), MET[5]); L.dot(11, 11, MET[8])
+    grille = (d < 11) & ((xx % 3) == 0)
+    L.a[grille] = (20, 24, 34, 255)
+    return L.img()
+
+
+def cargo():
+    """a cargo pod hanging from the bay crane (it swings)"""
+    L = Layer(36, 54)
+    L.part(L.rect(17, 0, 2, 18), R('#5a6478'), s1=0, s2=1)
+    L.part(L.poly([(10, 16), (26, 16), (22, 22), (14, 22)]), R('#f0c030'), s1=0, s2=1)
+    L.part(L.rect(2, 22, 32, 30), R('#3a6aa8'), s1=1, s2=3)
+    L.paint(L.rect(2, 30, 32, 2), '#1a3458'); L.paint(L.rect(2, 42, 32, 2), '#1a3458')
+    L.paint(L.rect(6, 34, 10, 6), '#f4f2ee'); L.paint(L.rect(7, 35, 8, 1), '#c84a1a')
+    hazard(L, 3, 47, 30, 4)
+    L.finish()
+    return L.img()
+
+
+def shuttle():
+    """a tiny shuttle far off in space (passes now and then)"""
+    L = Layer(22, 9)
+    L.put(L.poly([(0, 4), (6, 1), (18, 2), (21, 4), (18, 6), (6, 7)]), MET[7])
+    L.put(L.rect(6, 2, 10, 1), MET[9]); L.put(L.rect(4, 6, 14, 1), MET[4])
+    L.put(L.rect(15, 3, 2, 2), '#3a6aa8')
     return L.img()
 
 
@@ -458,3 +528,67 @@ def sign(text_kind=0):
     L.paint(L.poly([(4, 8), (12, 2), (12, 5), (30, 5), (30, 11), (12, 11), (12, 14)]), '#1c1810')
     L.finish()
     return L.img()
+
+
+# ---------------------------------------------------------------- breaking in stages
+def _shade(px, x, y, f):
+    h, w = px.shape[:2]
+    if 0 <= x < w and 0 <= y < h and px[y, x, 3]:
+        px[y, x, :3] = np.clip(px[y, x, :3].astype(int) * f, 0, 255)
+
+
+def damaged(im, stage, seed=0):
+    """the same prop, hurt: 1 dented and scratched, 2 split open with a bent corner and a hanging panel"""
+    rng = np.random.RandomState(seed * 7 + stage)
+    px = np.array(im.convert('RGBA'))
+    h, w = px.shape[:2]
+    n = 2 + stage * 2
+    for _ in range(n):   # dents: a dark pit with a lit lip under it
+        cx, cy = rng.randint(3, w - 3), rng.randint(3, h - 3)
+        for dx in (-1, 0, 1):
+            _shade(px, cx + dx, cy, 0.45); _shade(px, cx + dx, cy - 1, 0.7)
+            _shade(px, cx + dx, cy + 1, 1.35)
+        _shade(px, cx - 2, cy, 0.75); _shade(px, cx + 2, cy, 0.75)
+    for _ in range(1 + stage):   # scratches: bare metal shows through
+        x, y = rng.randint(2, w - 8), rng.randint(2, h - 4)
+        for k in range(rng.randint(4, 8)):
+            _shade(px, x + k, y + (k >> 1), 1.6)
+    if stage >= 2:
+        # a crack from the top edge down, opened a pixel wide, dark inside
+        x = rng.randint(w // 3, 2 * w // 3)
+        for y in range(0, int(h * 0.7)):
+            x += rng.choice([-1, 0, 0, 1])
+            if 0 <= x < w - 1:
+                px[y, x, :3] = (20, 18, 26); _shade(px, x + 1, y, 1.3)
+        # the top corner bent in
+        for y in range(5):
+            for x in range(w - 6 + y, w):
+                px[y, x, 3] = 0
+        for y in range(5):
+            _shade(px, w - 7 + y, y, 0.4)
+        # a panel hanging loose on one side
+        for y in range(h // 2, h - 2):
+            _shade(px, 1, y, 0.35)
+    return Image.fromarray(px, 'RGBA')
+
+
+def wreck(im, seed=0):
+    """what is left after it breaks: a low heap of the broken box, jagged on top"""
+    rng = np.random.RandomState(seed)
+    px = np.array(damaged(im, 2, seed))
+    h, w = px.shape[:2]
+    keep = max(5, int(h * 0.32))
+    out = np.zeros((keep + 3, w + 6, 4), np.uint8)
+    out[3:, 3:3 + w] = px[h - keep:]
+    top = 3
+    for x in range(3, 3 + w):   # jagged top edge
+        cut = top + rng.randint(0, max(2, keep // 2))
+        out[:cut, x] = 0
+        if out[cut, x, 3]:
+            out[cut, x, :3] = (28, 24, 32)
+    for k in range(3):   # bent strips lying beside it
+        x0 = rng.choice([0, w + 1]); y = keep + 2 - k
+        for j in range(3):
+            if 0 <= x0 + j < out.shape[1]:
+                out[y, x0 + j] = list(px[h // 2, min(w - 1, 4 + k * 3), :3]) + [255]
+    return Image.fromarray(out, 'RGBA')
