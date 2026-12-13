@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const { D, IN } = BB;
 // the game played now, and what follows from it (set again by bind() when another game is switched in)
 let game = BB.GAMES.find(g => g.id === window.BB_GAME) || BB.GAMES[0];
-let AR, PADL, SAVE;
+let AR, PADL, SAVE, twinOn = false;   // twinOn: the aim stick stands in place of B (twinCheck)
 const I18N0 = {}; for (const l in BB_I18N) I18N0[l] = Object.assign({}, BB_I18N[l]);   // the hall's own words
 function setGame(g) {
   game = g; AR = g.w / g.h;   // 4:3 (yoko) or 3:4 (tate)
@@ -38,7 +38,7 @@ function applyLang(cab = true) {
   for (const g of BB.GAMES) { g.lang = lang; const c = cabOf(g); if (c) c.lang = lang; }
   BB.TF.setLang(lang, 2);   // the tutorial lines' dot letters (js/tutfont/<lang>.js; keep the number in step with the files)
   if (cab && window.Cab && Cab.ok) { stills(); Cab.redraw(); }
-  $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b;
+  $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b; $('padAim').dataset.t = PADL.aim || PADL.b;
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   $('btnHow').setAttribute('aria-label', T('howto')); $('btnPause').setAttribute('aria-label', T('pause'));
@@ -230,18 +230,20 @@ function placePad() {
   placeTop();
   const pad = $('pad'); const show = isTouch() && (view === 'play' || game.playing());
   pad.hidden = !show; if (!show) return;
-  const w = VW(), h = VH(), portrait = h > w;
+  const w = VW(), h = VH(), portrait = h > w, twin = twinOn;
   if (portrait) {
     const top = (rect ? rect.y + rect.h : h * 0.5) + 10, room = h - top - 10;
     const dp = AR < 1 ? Math.max(120, Math.min(190, room - 26, w * 0.44)) : Math.max(120, Math.min(190, room * 0.8, w * 0.44));
+    // twin (two sticks and A): both sticks and the button share the width, A riding up between them
+    const dpT = twin ? Math.max(112, Math.min(dp, (w - 64) / 2.5)) : dp;
     pad.style.top = top + 'px'; pad.style.height = room + 'px'; pad.style.bottom = '';
-    pad.style.setProperty('--dp', dp + 'px'); pad.style.setProperty('--pbs', Math.min(96, dp * 0.56) + 'px');
+    pad.style.setProperty('--dp', dpT + 'px'); pad.style.setProperty('--pbs', Math.min(96, dpT * (twin ? 0.5 : 0.56)) + 'px');
     pad.classList.remove('over', 'ghost');
   } else {
     const P = padSize(w, h), gut = rect ? rect.x : w;
     // margins too narrow for the stick or A/B: they lie over the screen's lower corners — a little: a bit see-through;
     // a lot (a phone turned with the rotate button, the browser's bars eating the width): smaller, drawn as outlines only
-    const ov = Math.max(P.dp, 2 * P.pbs + 12) + 14 - gut, ghost = ov > 44;
+    const ov = Math.max(P.dp, twin ? P.dp + P.pbs + 12 : 2 * P.pbs + 12) + 14 - gut, ghost = ov > 44;
     if (ghost) { P.dp = Math.min(P.dp, 128); P.pbs = Math.min(P.pbs, 62); }
     pad.classList.toggle('over', ov > 0); pad.classList.toggle('ghost', ghost);
     pad.style.top = ''; pad.style.bottom = Math.max(8, h * 0.04) + 'px'; pad.style.height = 'auto';
@@ -593,6 +595,34 @@ document.querySelectorAll('.pb').forEach(b => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); IN.last = 'touch'; b.setPointerCapture(e.pointerId); IN.down(k, 4); b.classList.add('on'); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { IN.up(k, 4); b.classList.remove('on'); });
 });
+// the aim stick of a twin-stick game (game.twinTouch(), IRON ZEPPELIN — こあ2 2026-12-13「スマホ→ツインスティックに」): it stands
+// in place of B while the game says so, and gives the way from its centre to the finger as IN.aim2 (an angle; null in
+// the middle or when let go). Unlike the move stick it is absolute — a touch at its rim aims that way at once — and the
+// grab is wide, so the thumb can stray off it while it is held (captured until it lifts)
+const apad = $('apad'); let apId = null, apC = [0, 0], apW = 150;
+function apSet(x, y) {
+  [x, y] = toL(x, y);
+  let dx = x - apC[0], dy = y - apC[1]; const d = Math.hypot(dx, dy), reach = apW * 0.3;
+  IN.aim2 = d >= apW * 0.08 ? Math.atan2(dy, dx) : null;
+  const k = Math.min(1, d / reach) * apW * 0.2;
+  apad.querySelector('b').style.transform = d ? `translate(calc(-50% + ${(dx / d * k).toFixed(1)}px), calc(-50% + ${(dy / d * k).toFixed(1)}px))` : '';
+}
+function apClear() { apId = null; IN.aim2 = null; apad.querySelector('b').style.transform = ''; apad.classList.remove('act'); }
+apad.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (apId !== null) return; IN.last = 'touch'; apId = e.pointerId;
+  const r = apad.getBoundingClientRect(); apW = apad.offsetWidth || 150; apC = toL(r.left + r.width / 2, r.top + r.height / 2);
+  apad.classList.add('act'); apad.setPointerCapture(e.pointerId); apSet(e.clientX, e.clientY);
+});
+apad.addEventListener('pointermove', e => { if (e.pointerId === apId) apSet(e.clientX, e.clientY); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) apad.addEventListener(ev, e => { if (e.pointerId === apId) apClear(); });
+// checked every display frame (a compare, no layout unless it flips): the stick shows only while the game wants it
+function twinCheck() {
+  const on = isTouch() && !ovKind && !paused && !!(game.twinTouch && game.twinTouch());
+  if (on === twinOn) return;
+  twinOn = on; apad.hidden = !on; $('pad').querySelector('.pbB').hidden = on; $('pad').classList.toggle('twin', on);
+  if (!on) apClear(); else { IN.up('b', 4); $('pad').querySelector('.pbB').classList.remove('on'); }
+  placePad();
+}
 // tap the cabinet / screen to start (attract)
 // in the hall a sideways swipe steps to the next / previous cabinet instead (more than one game, spec §1)
 let swipe = null;
@@ -766,7 +796,7 @@ const STEP = 1000 / 60;
 let acc = 0, last = performance.now(), wasBusy = false, avgDt = STEP, seenDt = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  BB.pollPad(game.padR);
+  BB.pollPad(game.padR); twinCheck();
   let dt = now - last; last = now; if (dt > 100) dt = 100;
   if (dt > 2 && dt < 40) { avgDt += (dt - avgDt) * 0.1; seenDt++; }
   const per = Math.max(1, Math.round(STEP / avgDt)), fr = STEP / per;
