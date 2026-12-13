@@ -176,14 +176,14 @@ function importD(D) {
     const tempoMap = []; let lastSet = JSON.stringify(s0), absRow = 0;
     IDS.forEach(id => { song.tracks[id] = { notes: [] }; });
     const st = IDS.map(() => ({ inst: 0, vol: 15, cur: null, arp: 0, vib: [0, 0], port: 0, duty: -1, vsl: 0, fine: 0, rtg: 0 }));
-    let time = 0, fr = 0, startRow = 0; const seen = new Map(), nf = T.orders.length;
+    let time = 0, fr = 0, startRow = 0; const seen = new Map(), nf = T.orders.length, frs = [];
     // our gate releases a note in its last frame (t + d - 1), the tracker on the frame of the cut / release / next
     // note: so a note ended at frame `at` is d = at - t + 1 long (a note the next one takes over never releases)
     const close = (s, at) => { if (s.cur) { for (const n of s.cur) n.d = Math.max(1, Math.round(at) - n.t + 1); s.cur = null; } };
     let guard = 0;
     while (fr < nf && !(startRow === 0 && seen.has(fr)) && guard++ < 4096) {
       if (startRow === 0) seen.set(fr, time);
-      const ord = T.orders[fr] || []; let next = fr + 1, stop = false, endRow = T.len, r0 = startRow; startRow = 0;
+      const ord = T.orders[fr] || [], fStart = time; let next = fr + 1, stop = false, endRow = T.len, r0 = startRow; startRow = 0;
       // flow effects first (they decide where the frame ends)
       for (let r = r0; r < T.len && endRow === T.len; r++) IDS.forEach((id, c) => { const cell = ((T.pats[ord[c]] || {})[c] || {})[r]; if (!cell) return; for (const e of cell.slice(3)) { const E = e[0].toUpperCase(), x = parseInt(e.slice(1), 16); if (E === 'B') { next = x; endRow = r + 1; } else if (E === 'D') { next = fr + 1; endRow = r + 1; startRow = Math.min(x, T.len - 1); } else if (E === 'C') { stop = true; endRow = r + 1; } } });
       if (next !== fr + 1) startRow = 0;
@@ -240,6 +240,7 @@ function importD(D) {
         });
         time += rowF;
       }
+      frs.push({ ord, t0: Math.round(fStart), t1: Math.round(time), full: r0 === 0 && endRow === T.len });
       if (stop) { song.loop = -1; break; }
       fr = next;
     }
@@ -253,6 +254,24 @@ function importD(D) {
       close(s, time + (nx ? nx.t - lp : 0));
     });
     for (const id of IDS) { const tn = song.tracks[id].notes; tn.forEach(n => { delete n._rel; }); song.tracks[id].notes = tn.filter(n => n.t < song.len); }
+    // a pattern played in more than one frame of a channel becomes a linked pattern (the frames that hold the same notes)
+    if (CS.links) IDS.forEach((id, c) => {
+      const by = new Map();
+      for (const f of frs) {
+        if (!f.full || f.t1 <= f.t0) continue;
+        const pat = (T.pats[f.ord[c]] || {})[c]; if (!pat || !Object.values(pat).some(cell => cell && cell[0] && cell[0] !== '...')) continue;
+        const key = f.ord[c] + '/' + (f.t1 - f.t0); if (!by.has(key)) by.set(key, []); by.get(key).push(f.t0);
+      }
+      for (const at of by.values()) {
+        if (at.length < 2) continue;
+        const ln = frs.find(f => f.t0 === at[0]); const span = ln.t1 - ln.t0;
+        const groups = new Map(); for (const a of at) { const sg = CS.links.sig(CS.links.inReg(song.tracks[id], a, span), a, span); if (!groups.has(sg)) groups.set(sg, []); groups.get(sg).push(a); }
+        let best = null; for (const [sg, A] of groups) if (A.length >= 2 && (!best || A.length > best[1].length)) best = [sg, A];
+        if (!best) continue;
+        const links = song.links || (song.links = []);
+        links.push({ id: links.length, ch: id, len: span, at: best[1], sig: best[0] });
+      }
+    });
     return song;
   });
   // over the 16 KB of sample memory, samples no note plays are left out (the rest keep their order)
@@ -400,7 +419,13 @@ function exportText(proj) {
       });
     });
     // frames: pattern length = a bar of 16ths ×4 (≤ 256); the loop starts a frame; Bxx back to it at the end
-    const PL = Math.min(256, Math.max(16, (s.bar || 16) * 4 * sub));
+    let PL = Math.min(256, Math.max(16, (s.bar || 16) * 4 * sub));
+    // linked patterns: frames of 4, 2 or 1 bars, the longest that starts and ends every place on a frame, so each
+    // place is one pattern the frames share
+    if (s.links && s.links.length) {
+      const onRow = t => RS(RO(t)) === t, fit = pl => s.links.every(K => K.at.every(a => onRow(a) && onRow(a + K.len) && RO(a) % pl === 0 && (RO(a + K.len) - RO(a)) % pl === 0));
+      for (const k of [4, 2, 1]) { const pl = Math.min(256, Math.round((s.bar || 16) * k * sub)); if (pl >= 1 && fit(pl)) { PL = pl; break; } }
+    }
     const starts = []; for (let r = 0; r < rows; r += PL) { if (loopRow > 0 && r < loopRow && r + PL > loopRow) { starts.push(r); starts.push(loopRow); r = loopRow - PL; continue; } starts.push(r); }
     const uniq = [...new Set(starts)].sort((a, b) => a - b), frames = uniq.map((r0, k) => ({ r0, r1: Math.min(rows, k + 1 < uniq.length ? uniq[k + 1] : rows) }));
     const loopFrame = loopRow >= 0 ? Math.max(0, frames.findIndex(f => f.r0 === loopRow)) : -1;

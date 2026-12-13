@@ -10,7 +10,8 @@
                env (5B envelope shape 8-15, 0 none), envX (envelope speed in octaves above the note) }
      chips.N163 is the number of N163 channels (1-8).
      song  = { name, t16 (frames per 16th), bar (16ths a bar), len, loop (frame, -1 = none), tracks: { P1: { notes } … },
-               groove ([frames per 16th, …] cycling, instead of t16), tempo ([{ at: 16th, t16 | groove }] changes) }
+               groove ([frames per 16th, …] cycling, instead of t16), tempo ([{ at: 16th, t16 | groove }] changes),
+               links ([{ id, ch, len, at: [frame, …], sig }] linked patterns, CS.links) }
      note  = { t, d (frames), p (MIDI note · noise period 0-15 · DPCM sample), v (velocity 0-127), i (instrument),
                fx: { vd, vs (vibrato), port (slide), duty (override), slur, vsl, fine, ns, nss, sw, doff, dz, rtg } }
    Notes sit on frames; the tempo map (CS.TM) only says where the 16ths, beats and bars fall, for the grid. */
@@ -64,10 +65,99 @@ function normalize(p) {
   p = Object.assign(newProject(), p || {}); p.chips = p.chips || {};
   p.insts.forEach((I, k) => { if (!I.color) I.color = CS.COLORS[k % CS.COLORS.length]; if (!I.name) I.name = 'inst' + k; });
   for (const I of p.insts) { I.layers = (I.layers && I.layers.length ? I.layers : [layer()]).map(layer); I.layers.sort((a, b) => a.from - b.from); I.layers[0].from = 0; }
-  for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; }
+  for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; LK.clean(s); }
   return p;
 }
 CS.normalize = normalize;
+
+/* Linked patterns: places in one channel that hold the same phrase (as a tracker's frames that use one pattern number).
+   The notes stay flat in the track, so playback and every export read them as before; after each edit the place that
+   changed is copied to the others (sync). sig is the shared phrase's fingerprint: a note's time from the place's start,
+   its length (cut at the place's end: a note held into what follows is the same phrase), pitch, velocity, instrument, effects.
+   Places of one channel never overlap, a link's or another's. */
+const LK = {
+  inReg: (tr, a, len) => (tr ? tr.notes.filter(n => n.t >= a && n.t < a + len) : []),
+  key(n, a, len) {
+    const fx = n.fx ? Object.keys(n.fx).sort().map(k => k + ':' + JSON.stringify(n.fx[k])).join(',') : '';
+    return [n.t - a, Math.min(n.d, a + len - n.t), n.p, n.v, n.i, fx].join(' ');
+  },
+  sig(notes, a, len) { return notes.map(n => LK.key(n, a, len)).sort().join('|'); },
+  /* the notes of the place at a copied to b. A note held past the place's end keeps the length it had at b, when b
+     held the same note (what follows each place decides how long it rings, as in a tracker). */
+  copy(src, a, b, len, old) {
+    const was = new Map(); for (const n of old || []) { const k = LK.key(n, b, len); if (!was.has(k)) was.set(k, []); was.get(k).push(n); }
+    return src.map(n => {
+      const c = Object.assign(JSON.parse(JSON.stringify(n)), { t: n.t - a + b }), m = (was.get(LK.key(c, b, len)) || []).shift();
+      if (m && (m.t + m.d > b + len || c.t + c.d > b + len)) c.d = m.d;
+      return c;
+    });
+  },
+  name: L => String.fromCharCode(65 + (L.id % 26)) + (L.id >= 26 ? Math.floor(L.id / 26) : ''),
+  // the place (link and index) holding frame t of a channel
+  find(song, ch, t) { for (const L of song.links || []) if (L.ch === ch) { const k = L.at.findIndex(a => t >= a && t < a + L.len); if (k >= 0) return { L, k, a: L.at[k] }; } return null; },
+  // true when [a, a+len) of the channel touches no place (but `skip`, a link's place index pair to ignore)
+  free(song, ch, a, len, skip) {
+    if (a < 0) return false;
+    for (const L of song.links || []) if (L.ch === ch) for (let k = 0; k < L.at.length; k++) {
+      if (skip && skip.L === L && skip.k === k) continue;
+      if (a < L.at[k] + L.len && L.at[k] < a + len) return false;
+    }
+    return true;
+  },
+  // a new link of one place; its fingerprint is what the place holds now
+  make(song, ch, a, len) {
+    const links = song.links || (song.links = []), id = links.reduce((m, L) => Math.max(m, L.id + 1), 0);
+    const L = { id, ch, len, at: [a], sig: LK.sig(LK.inReg(song.tracks[ch], a, len), a, len) }; links.push(L); return L;
+  },
+  // copy place k's notes to frame b (what was there goes) and add b to the link
+  place(song, L, k, b) {
+    const tr = song.tracks[L.ch] || (song.tracks[L.ch] = { notes: [] }), a = L.at[k];
+    const del = new Set(LK.inReg(tr, b, L.len)), add = LK.copy(LK.inReg(tr, a, L.len), a, b, L.len, null);
+    tr.notes = tr.notes.filter(n => !del.has(n)).concat(add); tr.notes.sort((x, y) => x.t - y.t || x.p - y.p);
+    L.at.push(b); L.at.sort((x, y) => x - y); return add;
+  },
+  // place k moves to frame b with its notes (notes that were at b go)
+  move(song, L, k, b) {
+    const tr = song.tracks[L.ch] || (song.tracks[L.ch] = { notes: [] }), a = L.at[k], mine = new Set(LK.inReg(tr, a, L.len));
+    const del = new Set(LK.inReg(tr, b, L.len).filter(n => !mine.has(n)));
+    tr.notes = tr.notes.filter(n => !del.has(n)); for (const n of mine) n.t += b - a; tr.notes.sort((x, y) => x.t - y.t || x.p - y.p);
+    L.at[k] = b; L.at.sort((x, y) => x - y); return [...mine];
+  },
+  // a place leaves its link (its notes stay); a link left with one place is gone
+  unlink(song, L, k) { L.at.splice(k, 1); if (L.at.length < 2) song.links = song.links.filter(x => x !== L); if (!song.links.length) delete song.links; },
+  /* after an edit: in each link the place whose notes differ from the fingerprint is copied to the others. When more
+     than one changed, the one holding a note of `hint` (the selection) wins. Returns true when notes were copied. */
+  sync(song, hint) {
+    let any = false;
+    for (const L of song.links || []) {
+      const tr = song.tracks[L.ch] || (song.tracks[L.ch] = { notes: [] });
+      const regs = L.at.map(a => LK.inReg(tr, a, L.len)), sigs = regs.map((r, k) => LK.sig(r, L.at[k], L.len));
+      const diff = []; sigs.forEach((sg, k) => { if (sg !== L.sig) diff.push(k); });
+      if (!diff.length) continue;
+      let k = diff[0];
+      if (hint && diff.length > 1) { const j = diff.find(i => regs[i].some(n => hint.has(n))); if (j != null) k = j; }
+      const a = L.at[k], del = new Set(), add = [];
+      L.at.forEach((b, j) => { if (j === k) return; for (const n of regs[j]) del.add(n); add.push(...LK.copy(regs[k], a, b, L.len, regs[j])); });
+      tr.notes = tr.notes.filter(n => !del.has(n)).concat(add); tr.notes.sort((x, y) => x.t - y.t || x.p - y.p);
+      L.sig = sigs[k]; any = true;
+    }
+    return any;
+  },
+  // drop what no longer fits: unknown channels, places past each other, links of one place
+  clean(song) {
+    if (!Array.isArray(song.links)) { delete song.links; return; }
+    const ok = [];
+    for (const L of song.links) {
+      if (!L || typeof L.ch !== 'string' || !(L.len > 0) || !Array.isArray(L.at)) continue;
+      L.at = L.at.map(Math.round).filter(a => a >= 0).sort((x, y) => x - y).filter((a, i, A) => i === 0 || a >= A[i - 1] + L.len);
+      if (L.at.length < 2) continue;
+      if (typeof L.sig !== 'string') L.sig = LK.sig(LK.inReg(song.tracks[L.ch], L.at[0], L.len), L.at[0], L.len);
+      ok.push(L);
+    }
+    if (ok.length) song.links = ok; else delete song.links;
+  },
+};
+CS.links = LK;
 
 /* The tempo map: where each 16th starts. A song plays at t16 frames a 16th, or a groove (a list of frames per 16th,
    repeating); song.tempo changes either from a 16th on. Everything that snaps or counts bars goes through this, so a
