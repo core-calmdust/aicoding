@@ -3,6 +3,7 @@
      o4 > <        octave / up / down          l8        default length (1 2 4 8 16 32, 12 24 = triplets)
      c d+ e- r     notes (+ # sharp, - flat), rest; a length and dots may follow: c4. e16
      ^8            tie: extend the previous note     &        slur into the next note (no re-attack)
+     =60 4'14      absolute note; after the length, ' sets the key-off in frames (songs with `frames: true`, lab/chipstudio)
      @name         instrument      v0-15 volume     q1-8 gate (eighths of the note before key-off)
      ~d,s          vibrato depth (1/16 semitone) and speed      p<n> portamento speed (0 off)
      y<n> y-       duty override / back to the instrument's      k<n> transpose (semitones)
@@ -63,6 +64,7 @@ function compileLine(src, ctx) {
   let i = 0;
   const num = () => { let m = /^-?\d+/.exec(src.slice(i)); if (!m) return null; i += m[0].length; return +m[0]; };
   const lenDots = () => { let L = num(); if (L == null) L = len; let dots = 0; while (src[i] === '.') { dots++; i++; } return dur(L, dots); };
+  const gateF = () => { if (src[i] !== "'") return 0; i++; return num() || 0; };   // =60 4'14: 4 frames long, key-off after 14 (held into the next note)
   while (i < src.length) {
     const c = src[i];
     if (/\s|\|/.test(c)) { i++; continue; }
@@ -82,13 +84,13 @@ function compileLine(src, ctx) {
     if (c === '^') { i++; const d = lenDots(); if (last) { last.d += d; } t += d; continue; }
     if (c === 'r') { i++; const d = lenDots(); t += d; last = null; slur = false; continue; }
     if (c === '=') { // absolute MIDI note (used by the pattern generators)
-      i++; const p = num(); while (src[i] === ' ') i++; const d = lenDots();
-      const n = { t, p: p + tr + (ctx.tr || 0), d, inst, vol, vibD, vibS, port, duty, slur, gate };
+      i++; const p = num(); while (src[i] === ' ') i++; const d = lenDots(); const gf = gateF();
+      const n = { t, p: p + tr + (ctx.tr || 0), d, inst, vol, vibD, vibS, port, duty, slur, gate, gf };
       ev.push(n); last = n; slur = false; t += d; continue;
     }
     if (c === '#') { // noise period
-      i++; const p = num(); while (src[i] === ' ') i++; const d = lenDots();
-      const n = { t, p, d, inst, vol, vibD: 0, vibS: 0, port: 0, duty, slur: false, gate };
+      i++; const p = num(); while (src[i] === ' ') i++; const d = lenDots(); const gf = gateF();
+      const n = { t, p, d, inst, vol, vibD: 0, vibS: 0, port: 0, duty, slur: false, gate, gf };
       ev.push(n); last = n; t += d; continue;
     }
     if (NOTE[c] != null) {
@@ -121,7 +123,7 @@ function expandRepeats(s) {
 // to worklet events: [tick, pitch, gate, inst, vol, vibD, vibS, port, duty, slur]
 function toEvents(notes) {
   return notes.map(n => {
-    const g = n.gate >= 8 ? n.d : Math.max(1, Math.round(n.d * n.gate / 8));
+    const g = n.gf ? n.gf : n.gate >= 8 ? n.d : Math.max(1, Math.round(n.d * n.gate / 8));
     return [n.t, n.p, g, n.inst, n.vol, n.vibD, n.vibS, n.port, n.duty, n.slur ? 1 : 0];
   });
 }
@@ -171,7 +173,7 @@ function compileDrums(src, ctx) {
 }
 
 function compileSong(def, bank) {
-  const ctx = { t16: def.t16 || 6, macros: def.macros || {}, instIdx: n => bank.idx(n), tr: def.tr || 0 };
+  const ctx = { t16: def.t16 || 6, frames: !!def.frames, macros: def.macros || {}, instIdx: n => bank.idx(n), tr: def.tr || 0 };   // frames: every length is in frames (songs written by lab/chipstudio)
   const ch = CH.map(() => null); let len = 0, loop = -1;
   CH.forEach((name, k) => {
     if (!def[name]) return;
@@ -317,6 +319,18 @@ function lagOf(c) {
   return typeof c.outputLatency === 'number' && c.outputLatency > 0 ? c.outputLatency + (c.baseLatency || 0) : null;
 }
 
+/* ---------------- CHIP STUDIO's songs in place of the game's (lab/chipstudio「BITBOX で鳴らす」) ---------------- */
+// With ?studio=1 the songs the studio left in localStorage play instead of the game's own, for the game they were made for
+// (the same music global). Nothing changes without the parameter.
+function studioMusic(m) {
+  try {
+    if (!/[?&]studio=1/.test(location.search)) return m;
+    const ov = JSON.parse(localStorage.getItem('chipstudio-bitbox') || 'null');
+    if (ov && ov.global && ov.music && window[ov.global] === m) return ov.music;
+  } catch (e) {}
+  return m;
+}
+
 /* ---------------- player ---------------- */
 const Chip = {
   ctx: null, node: null, ready: null, bank: null, songs: {}, sfxs: {}, cur: null, musVol: 0.9, sfxVol: 0.9, onEnd: null,
@@ -328,6 +342,7 @@ const Chip = {
   },
   // another game takes the cabinet (the hall switches games without reloading): its instruments, songs and effects
   useMusic(m) {
+    m = studioMusic(m);
     this.held = null; this.stop(); this.defineBank(m.insts, m.hw); this.songs = {}; this.sfxs = {}; this.addSongs(m.songs); this.addSfx(m.sfx);
     this.post({ type: 'insts', insts: this.bank.list, samples: SAMPLES, hw: this.hw });
   },
@@ -403,7 +418,7 @@ const Chip = {
   // makes no sound would wait in the worklet and come out late, when the context runs again
   sfx(name) { const s = this.sfxs[name]; if (s && this.live()) this.post({ type: 'sfx', sfx: s, pri: s.pri }); },
   setVol(m, s) { this.musVol = m; this.sfxVol = s; this.post({ type: 'vol', m, s }); },
-  compileSong, compileLine, compileDrums, SAMPLES, CH, fresh: Fresh,
+  compileSong, compileLine, compileDrums, SAMPLES, CH, fresh: Fresh, studio: studioMusic,
 };
 window.Chip = Chip;
 })();
