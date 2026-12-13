@@ -187,6 +187,12 @@ Object.assign(G, {
     }
     // the boss's name under the card on a boss stage
     if (def.boss && t > 70 && out < 1 && ((t >> 3) & 3) !== 0) D.text('WARNING: ' + def.bossName, 120, y + H + 18, 'p', { a: 'c' });
+    // NORMAL and DAILY: the shaft is a new one (spec §12), on a tag under the slab
+    if ((S.gm === 'gen' || S.gm === 'daily') && t > 54 && out < 1) {
+      const tag = S.gm === 'daily' ? 'DAILY ' + this.dayText(S.day) : 'NEW SHAFT', ty = y + H + (def.boss ? 30 : 18), w = D.tw(tag) + 12;
+      D.rect(120 - w / 2, ty - 3, w, 13, '0'); D.frame(120 - w / 2, ty - 3, w, 13, S.gm === 'daily' ? 'p' : 'l');
+      D.text(C.type(tag, t - 54, 0.8), 120, ty, S.gm === 'daily' ? 'p' : 'l', { a: 'c' });
+    }
   },
 
   /* ---------------- BEACON LIT! ---------------- */

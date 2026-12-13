@@ -105,7 +105,7 @@ void scr_attract_draw(void) {
     if ((t & 15) == 0) { stars(60, 240, FDY, t, PC('3'), PC('5')); }
     /* PUSH START blinks */
     if ((t & 31) == 0) { cv_rect(&fc, 100, 176 + FDY, 120, 10, 0); if ((t >> 5) % 2 == 0) cv_text(&fc, "PUSH START", 160, 178 + FDY, PC('m'), 1, 1, 1); }
-    /* Tsukimi throws her arms up each time Kurobane blinks (the same beat, (t >> 4) & 1; こあ2 2026-12-13) */
+    /* Tsukimi's hands go up and down with Kurobane's blink (the same beat, (t >> 4) & 1; こあ2 2026-12-13) */
     spr_frame((t >> 4) & 1 ? F_PY_CHEER1_X2 : F_PY_CHEER_X2, 92, 112 + FDY, 0);
     spr_frame(F_TG_IDLE0_X2 + ((t >> 4) & 1), 196, 96 + FDY, SF_H);
     for (i = 0; i < 5; i++) spr_frame(F_DANGO_P, 128 + i * 14, 140 + ((i + (t >> 3)) % 2) + FDY, 0);
@@ -143,55 +143,7 @@ void scr_attract_draw(void) {
   spr_end();
 }
 
-/* ---- mode select ---- */
-void scr_select_enter(void) {
-  u8 g = sav_lastgm(), fresh = !sav_plays() && !sav_tut();
-  if (screen_kind != SK_FULL) full_screen();
-  S.mode = M_SELECT; S.t = 0; S.sel = fresh ? 3 : g == GM_EASY ? 0 : g == GM_ARCADE ? 2 : 1; fs_key = 0xFFFF;
-}
-void scr_select_step(void) {
-  if (pad_p & (B_UP | B_LF)) { S.sel = (S.sel + 3) % 4; snd_sfx(SFX_MOVE); }
-  if (pad_p & (B_DN | B_RT)) { S.sel = (S.sel + 1) % 4; snd_sfx(SFX_MOVE); }
-  if ((pad_p & (B_B | B_C | B_ST)) && S.t > 6) {
-    snd_sfx(SFX_SELECT);
-    if (S.sel == 3) { start_tutorial(); return; }
-    new_game(S.sel == 0 ? GM_EASY : S.sel == 2 ? GM_ARCADE : GM_NORMAL);
-  }
-}
-/* The four boxes are drawn once, in colour slots whose meaning the two palettes give: P0 = a box as it looks unselected,
-   P1 = selected. Moving the cursor only changes which palette the box's cells use (no redrawing). For that the boxes sit
-   4 px higher than the browser's, so that no cell row holds two boxes. */
-#define SEL_Y0 (42 + FDY - 4)
-static const char SEL_P0[] = "0109899m8";   /* 1 outline, 2 fill, 3 frame, 4 name, 5 line 2, 6 line 3, 7 heading, 8 footer */
-static const char SEL_P1[] = "012mmx7m8";
-static void sel_box(u8 i) {
-  char c2[20] = "CONTINUE X ";
-  const char *R[4][3] = { { "EASY", "CONTINUE X 2", "GENTLE YOKAI - 1 ROUND" }, { "NORMAL", c2, "UP TO 2" }, { "ARCADE", "NO CONTINUE", "+ KASA-OBAKE" }, { "TUTORIAL", "LEARN BY PLAYING", "10 SHORT LESSONS" } };
-  s16 y = SEL_Y0 + i * 42;
-  game_num(MIN(2, 1 + sav_plays() / 3), c2 + 11, 1);
-  cv_rect(&fc, 48, y, 224, 38, 2);
-  cv_frame(&fc, 48, y, 224, 38, 3);
-  cv_text(&fc, R[i][0], 84, y + 5, 4, 0, 2, 1); cv_text(&fc, R[i][1], 84, y + 21, 5, 0, 1, 1); cv_text(&fc, R[i][2], 84, y + 29, 6, 0, 1, 1);
-}
-static void sel_mark(u8 i, u8 on) { s16 y = SEL_Y0 + i * 42; cv_tilepal(&fc, 6, y >> 3, 28, ((y + 37) >> 3) - (y >> 3) + 1, on); }
-void scr_select_draw(void) {
-  static u8 drawn_sel;
-  u8 i; u16 key = 0x4000 | S.sel;
-  spr_begin();
-  if ((fs_key & 0xF000) != 0x4000) {
-    for (i = 0; i < 16; i++) { pal_buf[i] = i < 9 ? LETTER_MD[LIDX[(u8)SEL_P0[i]]] : 0; pal_buf[16 + i] = i < 9 ? LETTER_MD[LIDX[(u8)SEL_P1[i]]] : 0; }
-    pal_buf[0] = pal_buf[16] = 0; pal_dirty = 1; title_pal = 2;
-    cv_clear(&fc);
-    cv_text(&fc, "SELECT MODE", 160, 22 + FDY, 7, 1, 2, 1);
-    for (i = 0; i < 4; i++) sel_box(i);
-    cv_text(&fc, "B / START = GO", 160, 212 + FDY, 8, 1, 1, 1);
-    sel_mark(S.sel, 1);
-    fs_key = key; drawn_sel = S.sel; fs_show(); fs_on();
-  } else if (fs_key != key) { sel_mark(drawn_sel, 0); sel_mark(S.sel, 1); drawn_sel = S.sel; fs_key = key; }
-  spr_frame((S.t >> 4) & 1 ? F_PY_CHEER : F_PY_STAND, 58, SEL_Y0 + S.sel * 42 + 11, 0);
-  fs_show();
-  spr_end();
-}
+/* ---- mode select: select.c ---- */
 
 /* ---- name entry ---- */
 static const char AL[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.-\001\002";

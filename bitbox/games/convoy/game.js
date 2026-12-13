@@ -1220,19 +1220,20 @@ const G = {
     const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
     const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F);
     if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xfee0); return { ja: 1, l: JA.tut[S.tut.i].map(l => l.replace(/\{J\}/g, fw(keys.J)).replace(/\{F\}/g, fw(keys.F))) }; }
-    const s = sub(this.tutStr(TUT[S.tut.i].key)).replace(/[‘’]/g, "'").toUpperCase();
-    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    const raw = sub(this.tutStr(TUT[S.tut.i].key)), s = raw.replace(/[‘’]/g, "'").toUpperCase();
+    // letters the arcade font lacks (hangul, hanzi, devanagari, arabic) or too long: the hall's dot letters (js/tutfont.js)
+    for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(raw, 216);
     const out = []; let cur = '';
     for (const w of s.split(' ')) { if ((cur + ' ' + w).trim().length > 27 && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
     if (cur) out.push(cur);
-    return out.length > 4 ? null : { ja: 0, l: out };
+    return out.length > 4 ? BB.TF.lines(raw, 216) : { ja: 0, l: out };
   },
   // the lesson's line in a road-sign box under the HUD, yellow once it is done
   drawTutCap() {
     const S = this.S, tu = S.tut, TL = this.tutLines(); if (!TL) return;
-    const ja = TL.ja, lh = ja ? 18 : 10, h = TL.l.length * lh + 8, y = OY + 4, c = tu.ok ? 'm' : '7';
+    const ja = TL.ja, lh = ja || TL.u ? 18 : 10, h = TL.l.length * lh + 8, y = OY + 4, c = tu.ok ? 'm' : '7';
     D.rect(4, y, SW - 8, h, '0'); D.frame(4, y, SW - 8, h, tu.ok ? 'm' : 'h'); D.frame(5, y + 1, SW - 10, h - 2, '1');
-    TL.l.forEach((s, i) => ja ? this.jtext(s, 120, y + 4 + i * lh, c, { a: 'c' }) : D.text(s, 120, y + 5 + i * lh, c, { a: 'c' }));
+    TL.l.forEach((s, i) => TL.u ? BB.TF.text(s, 120, y + 4 + i * lh, c, { a: 'c' }) : ja ? this.jtext(s, 120, y + 4 + i * lh, c, { a: 'c' }) : D.text(s, 120, y + 5 + i * lh, c, { a: 'c' }));
   },
   // the HUD of the training: the lesson's number and a row of lights
   drawTutHud() {
@@ -1253,12 +1254,13 @@ const G = {
   jtext(str, x, y, c, o) {
     o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : x);
     for (const ch of str) {
-      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
-      const hx = window.ConvoyJP.g[ch]; if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
+      const half = ch.charCodeAt(0) < 128, hx = window.ConvoyJP.g[ch];   // ASCII (digits, key letters): half-width glyphs at the kana's height (こあ2 2026-12-13「矢印・Zなどの大きさを揃える」)
+      if (half && !hx) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
+      if (hx) for (const [col, dx, dy] of [['0', 1, 1], [c, 0, 0]]) {
         g.fillStyle = BB.PAL[col];
         for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + dx, y + r + dy, 1, 1); }
       }
-      x0 += 16;
+      x0 += (half ? 8 : 16);
     }
   },
   // the story in Japanese: the lines type out under the picture

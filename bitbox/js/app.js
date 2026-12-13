@@ -36,6 +36,7 @@ function applyLang(cab = true) {
   dirtyScr = true;
   // the story is drawn in Japanese for 'ja'; the printed cards and the stills of every game in the row follow the language
   for (const g of BB.GAMES) { g.lang = lang; const c = cabOf(g); if (c) c.lang = lang; }
+  BB.TF.setLang(lang, 2);   // the tutorial lines' dot letters (js/tutfont/<lang>.js; keep the number in step with the files)
   if (cab && window.Cab && Cab.ok) { stills(); Cab.redraw(); }
   $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b;
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -410,19 +411,11 @@ function hint() {
   el.style.bottom = hb + 'px';
   $('cabDots').style.bottom = (hb + el.offsetHeight + 14) + 'px';
 }
-// the tutorial's line: the game draws it on the screen (Japanese, and the languages the arcade font can spell); for the others
-// (accents, other scripts) the same box is laid over the top of the screen, just under the HUD
+// the tutorial's line: the game draws it on the screen in dot letters, in every language (js/tutfont.js; こあ2 2026-12-13
+// 「もっとインゲームっぽいフォントに」: no HTML caption over the screen any more)
 function hookTut(g) { g.tutStr = k => T(k); g.tutKeys = tutKeys; g.onTut = tutCap; }
 const tutKeys = () => isTouch() ? { J: 'A', F: 'B' } : IN.last === 'pad' ? { J: 'A', F: 'X' } : { J: 'Z', F: 'X' };   // pad: fan is X/Y (core.js)
-function tutCap() {
-  const el = $('tutCap'), ti = game.tutInfo && game.tutInfo();
-  el.hidden = !ti || !!ovKind || !!game.tutLines(); if (el.hidden) return;
-  el.textContent = T(ti.key).replace(/\{J\}/g, tutKeys().J).replace(/\{F\}/g, tutKeys().F);
-  el.classList.toggle('ok', ti.ok);
-  const q = rect || { x: 0, y: 0, w: VW(), h: VH() }, k = q.w / game.w;   // the screen in layout coordinates
-  el.style.maxWidth = Math.round(q.w * 0.96) + 'px'; el.style.left = (q.x + q.w / 2) + 'px'; el.style.top = Math.round(q.y + 20 * k) + 'px';
-  el.style.fontSize = Math.max(11, Math.min(20, Math.round(q.w / 30))) + 'px';
-}
+function tutCap() { dirtyScr = true; }
 hookTut(game);
 addEventListener('resize', relayout);
 

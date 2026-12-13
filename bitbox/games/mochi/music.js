@@ -90,6 +90,10 @@ ins('sgust', { vol: [4, 7, 10, 12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], ar
 // (a pulse body that drops fast, over a paper slap), the soroban's wooden beads, a brush stroke, paper rustling, the bills
 // burning, the Mochi King's laugh, a firework's whistle
 ins('sslam', { vol: [15, 15, 14, 12, 10, 9, 8, 6, 5, 4, 3, 2, 1, 0], pit: [0, -40, -32, -24, -16, -12, -8, -6, -4], duty: [2] });
+// the seal's weight (こあ2 2026-12-13「ハンコの音、もっと重量感ある感じが良い」): a long low body that falls more than an octave and
+// rings out, under it a sub an octave lower, over it a hard crack and a low rumble of the desk that dies away slowly
+ins('sthump', { vol: [15, 15, 15, 15, 14, 14, 13, 12, 11, 10, 10, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0], pit: [0, -56, -44, -34, -26, -20, -15, -11, -8, -6, -4, -3, -2, -2, -1, -1], duty: [2] });
+ins('srumble', { vol: [15, 14, 13, 12, 12, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0], arp: [0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3] });
 ins('sclack', { vol: [12, 7, 3, 0], duty: [0] });
 ins('sswish', { vol: [5, 9, 12, 11, 9, 7, 5, 3, 1, 0], arp: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4] });
 ins('srustle', { vol: [6, 9, 5, 10, 6, 8, 4, 9, 5, 7, 3, 5, 2, 3, 1, 0], arp: [0, 2, 1, 3, 0, 2, 1, 3], arpLoop: 0 });
@@ -622,9 +626,9 @@ for (let i = 0; i < 12; i++) SFX['dango' + i] = { A: `@scoin =${79 + YO[i]} 3 =$
 // the scenes between stages (screens.js; game.js betweenSfx). Added after the dango so the ports' SFX_* numbers stay put
 // (megadrive/mochi/src/snd.h and neogeo/mochi/src/snd.h list them in this order, famicom/mochi/tools/build-music.js by name)
 Object.assign(SFX, {
-  stamp: { A: '@sslam =56 14', B: '@sslam v9 =63 12', N: '@scrash #10 2 @sswish v10 #1 8', pri: 4 },          // a seal: PAID, the King's seal, END
-  slam: { A: '@sslam =52 18', N: '@scrash #12 3 @scrash v12 #6 18', pri: 5 },          // GAME OVER slammed on the scene (B left free: the King's HA goes on over it)
-  paid: { B: '@sslam =56 12', N: '@scrash v12 #10 2 @sswish v9 #1 7', A: 'r2 @scoin =84 3 =88 3 =91 3 =96 16', pri: 4 },   // CONTINUE YES: PAID!
+  stamp: { A: '@sthump =52 32', B: 'r1 @sthump v14 =40 32', N: '@scrash #8 1 @srumble #11 30', pri: 4 },   // a seal: PAID, the King's seal, END, the paw
+  slam: { A: '@sthump =47 34', N: '@scrash #9 2 @srumble #12 32', pri: 5 },          // GAME OVER slammed on the scene (B left free: the King's HA goes on over it)
+  paid: { B: '@sthump =50 22', N: '@scrash #8 1 @srumble v13 #11 9', A: 'r2 @scoin =84 3 =88 3 =91 3 =96 16', pri: 4 },   // CONTINUE YES: PAID!
   bead: { A: '@sclack v9 =93 2', N: '@sthud v5 #1 2', pri: 0 },                 // the soroban counting the bonus off
   brush: { N: '@sswish #0 10', pri: 4 },                                     // the brush stroke through the stage's name (over the seal's tail)
   scroll: { N: '@srustle #2 16', pri: 1 },                                   // a scroll unrolled / rolled up

@@ -151,18 +151,34 @@ const G = {
   S: null, L: null, terr: null, memo: null, dark: null, bakedFor: null,
 
   boot() { this.S = this.attractState(); },
-  def() { const S = this.S; return S.tut ? TUT[S.tut.i] : STAGES[S.stage]; },
+  // a stage as it is played: as made (STORY, EASY), or a layout drawn from the pool (NORMAL, DAILY: gen.js, spec §12)
+  def() {
+    const S = this.S; if (S.tut) return TUT[S.tut.i];
+    const base = STAGES[S.stage], code = S.lay && S.lay[S.stage]; if (!code || !window.FlareGen) return base;
+    const c = this._lay; if (c && c.stage === S.stage && c.code === code) return c.def;
+    const def = Object.assign({}, base, { chunks: window.FlareGen.build(base, code) }); this._lay = { stage: S.stage, code, def }; return def;
+  },
+  // the mode as the player knows it (the boards and the stage card): gm 'normal' is STORY, 'gen' is NORMAL
+  modeName(gm, day) { return gm === 'gen' ? 'NORMAL' : gm === 'daily' ? 'DAILY ' + this.dayText(day) : 'STORY'; },
+  dayText(day) { day = day || (window.FlareGen ? window.FlareGen.today() : ''); return day.slice(0, 4) + '.' + day.slice(4, 6) + '.' + day.slice(6); },
   tutNote: 'flNote',
   attractState() { return { mode: 'title', t: 0 }; },
-  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
-  scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'FLT', s: 50000 }, { n: 'GLM', s: 40000 }, { n: 'DIV', s: 30000 }, { n: 'LMP', s: 25000 }, { n: 'ABY', s: 20000 }, { n: 'EMB', s: 15000 }, { n: 'WCK', s: 10000 }, { n: 'BAT', s: 7000 }, { n: 'BIT', s: 4000 }, { n: 'BOX', s: 2000 }]; },
+  // DAILY keeps a board for the day (the day the dive began, UTC); the boards of days gone are dropped when one is written
+  boardKey(gm, day) { return gm === 'gen' ? RECKEY + '-gen' : gm === 'daily' ? RECKEY + '-daily-' + (day || (window.FlareGen ? window.FlareGen.today() : '')) : RECKEY; },
+  scores(gm, day) { if (gm == null) { gm = this.S && this.S.gm || 'normal'; if (day == null && this.S) day = this.S.day; } const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm, day)]) || [{ n: 'FLT', s: 50000 }, { n: 'GLM', s: 40000 }, { n: 'DIV', s: 30000 }, { n: 'LMP', s: 25000 }, { n: 'ABY', s: 20000 }, { n: 'EMB', s: 15000 }, { n: 'WCK', s: 10000 }, { n: 'BAT', s: 7000 }, { n: 'BIT', s: 4000 }, { n: 'BOX', s: 2000 }]; },
   hi(gm) { return this.scores(gm)[0].s; },
+  MODES: ['normal', 'gen', 'daily'],   // STORY, NORMAL, DAILY (EASY and ARCADE were taken off the select, 2026-12-13)
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(3, 2 + Math.floor(n / 4)); },
-  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, sel: fresh ? 3 : g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, sel: fresh ? this.MODES.length : Math.max(0, this.MODES.indexOf(g)) }; },
   newGame(gm) {
-    gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
+    gm = gm === 'gen' || gm === 'daily' ? gm : 'normal';
+    // NORMAL draws a layout of every stage for this game; DAILY draws today's (UTC), the same for everyone, and its seed too
+    const FG = window.FlareGen, day = gm === 'daily' && FG ? FG.today() : null;
+    const seed = day ? FG.daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
+    const lay = FG && (gm === 'gen' || day) ? FG.pick(day ? seed : (Math.random() * 2 ** 32) >>> 0, STAGES.length) : null;
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, score: 0, hearts: HEARTS0, maxF: FL.MAX0, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 3 : this.contStock(), conts: 0, depth0: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, score: 0, hearts: HEARTS0, maxF: FL.MAX0, nextLife: 30000, seed, sid: Date.now(), gm, cont: gm === 'daily' ? 0 : this.contStock(), conts: 0, depth0: 0 };
+    if (lay) this.S.lay = lay; if (day) this.S.day = day;
     Chip.stop(); Chip.play('story');
   },
   // depth in metres: a tile is a metre, counted from the rim across the stages
@@ -333,7 +349,7 @@ const G = {
     const S = this.S, P = S.P;
     S.flares--; S.cd = FL.CD;
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
-    const f = { x: P.x, y: P.y - 4, vx: 0, vy: 0, st: 'fly', t: 0, life: S.gm === 'easy' ? FL.LIFE * 1.25 : FL.LIFE, hit: [], wet: 0 };
+    const f = { x: P.x, y: P.y - 4, vx: 0, vy: 0, st: 'fly', t: 0, life: FL.LIFE, hit: [], wet: 0 };
     if (P.gnd) { f.vx = P.face * FL.LOB_VX; f.vy = -FL.LOB_VY; f.y = P.y - 10; }
     else { f.vx = dir * 0.9 + P.vx * 0.2; f.vy = Math.max(P.vy, 0) + FL.DROP_VY; f.y = P.y + 1; P.throwT = 10; }
     S.fl.push(f); Chip.sfx('throw');
@@ -468,7 +484,7 @@ const G = {
     const S = this.S, L = this.L, P = S.P;
     const flares = S.fl.filter(f => f.st !== 'dead' && f.life - f.t > 20);
     const nearFlare = (x, y, rad) => { let best = null, bd = rad * rad; for (const f of flares) { const d = (f.x - x) ** 2 + (f.y - y) ** 2; if (d < bd) { bd = d; best = f; } } return best; };
-    const spd = S.gm === 'easy' ? 0.8 : S.gm === 'arcade' ? 1.15 : 1;
+    const spd = 1;   // one speed for every mode (EASY's slower foes went with EASY, 2026-12-13)
     for (const e of S.en) {
       if (e.st === 'dead') continue;
       // asleep until the view is near: nothing stirs far below the screen
@@ -649,23 +665,24 @@ const G = {
     this.loadStage(true); Chip.hold(this.def().music, () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
-  tutLines() {   // the line set in the arcade font, when every letter is in it (else the hall shows it under the screen)
+  tutLines() {   // the line set in the arcade font, when every letter is in it (else in the hall's dot letters, { u: 1 })
     const S = this.S; if (!S || !S.tut) return null;
     const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
     const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[‘’]/g, "'").toUpperCase();
-    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    // letters the arcade font lacks (kana, kanji, hangul, devanagari, arabic) or too long: the hall's dot letters (js/tutfont.js)
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(sub(t), 216);
     const l = []; let cur = '';
     for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 27 && cur) { l.push(cur); cur = w; } else cur = n; }
     if (cur) l.push(cur);
-    return l.length > 4 ? null : { l };
+    return l.length > 4 ? BB.TF.lines(sub(t), 216) : { l };
   },
   drawTutCap() {
     const S = this.S, TL = this.tutLines(); if (!TL || S.mode === 'tutdone') return;
-    const g = D.g, h = TL.l.length * 10 + 8, w = Math.min(232, Math.max(...TL.l.map(s => D.tw(s))) + 16), x = 120 - (w >> 1), y = FY + 4;
+    const g = D.g, lh = TL.u ? 18 : 10, h = TL.l.length * lh + (TL.u ? 6 : 8), w = Math.min(236, Math.max(...TL.l.map(s => TL.u ? BB.TF.w(s) : D.tw(s))) + 16), x = 120 - (w >> 1), y = FY + 4;
     g.globalAlpha = 0.85; D.rect(x, y, w, h, '0'); g.globalAlpha = 1;
     D.frame(x, y, w, h, S.tut.ok ? 'C' : 'n');
-    TL.l.forEach((s, i) => D.text(s, 120, y + 5 + i * 10, S.tut.ok ? 'C' : '7', { a: 'c' }));
+    TL.l.forEach((s, i) => TL.u ? BB.TF.text(s, 120, y + 3 + i * lh, S.tut.ok ? 'C' : '7', { a: 'c' }) : D.text(s, 120, y + 5 + i * 10, S.tut.ok ? 'C' : '7', { a: 'c' }));
   },
   stepTut() {
     const S = this.S, Tt = S.tut, goal = this.def().goal;
@@ -688,9 +705,10 @@ const G = {
   /* ---- between the stages ---- */
   stepSelect() {
     const S = this.S;
-    if (IN.p('u') || IN.p('l')) { S.sel = (S.sel + 3) % 4; Chip.sfx('move'); }
-    if (IN.p('d') || IN.p('r')) { S.sel = (S.sel + 1) % 4; Chip.sfx('move'); }
-    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); if (S.sel === 3) { this.startTutorial(); if (this.onStart) this.onStart(); return; } this.newGame(['easy', 'normal', 'arcade'][S.sel]); if (this.onStart) this.onStart(); }
+    const n = this.MODES.length + 1;
+    if (IN.p('u') || IN.p('l')) { S.sel = (S.sel + n - 1) % n; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('r')) { S.sel = (S.sel + 1) % n; Chip.sfx('move'); }
+    if ((IN.p('a') || IN.p('st')) && S.t > 6) { Chip.sfx('select'); if (S.sel === n - 1) { this.startTutorial(); if (this.onStart) this.onStart(); return; } this.newGame(this.MODES[S.sel]); if (this.onStart) this.onStart(); }
   },
   stepContinue() {
     const S = this.S, n = 9 - Math.floor(S.t / 60);
@@ -729,13 +747,14 @@ const G = {
   commitEntry() {
     const S = this.S, r = BB.load(); r.scores = r.scores || {};
     const sc = this.scores().concat([{ n: S.name.join(''), s: S.score }]).sort((a, b) => b.s - a.s).slice(0, 10);
-    r.scores[this.boardKey(S.gm)] = sc.map(x => ({ n: x.n, s: x.s })); r.name = S.name.join(''); BB.save(r);
-    this.S = this.attractState(); this.S.mode = 'scores'; this.S.board = S.gm; this.S.hl = S.name.join('') + S.score;
+    if (S.gm === 'daily') for (const k of Object.keys(r.scores)) if (k.startsWith(RECKEY + '-daily-') && k !== this.boardKey('daily', S.day)) delete r.scores[k];
+    r.scores[this.boardKey(S.gm, S.day)] = sc.map(x => ({ n: x.n, s: x.s })); r.name = S.name.join(''); BB.save(r);
+    this.S = this.attractState(); this.S.mode = 'scores'; this.S.board = S.gm; this.S.bday = S.day; this.S.hl = S.name.join('') + S.score;
     Chip.play('title'); if (this.onEnd) this.onEnd();
   },
   stepAttract() {
     const S = this.S, len = S.mode === 'title' ? 600 : 420;
-    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = ['normal', 'arcade', 'easy'][(this.boardTurn = (this.boardTurn || 0) + 1) % 3]; }
+    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = this.MODES[(this.boardTurn = (this.boardTurn || 0) + 1) % this.MODES.length]; }
   },
   storyPanel() { const S = this.S; return S.mode === 'opening' ? OPENING[S.sp] : ENDING[S.sp]; },
   stepStory() {
@@ -923,7 +942,7 @@ const G = {
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
     D.text('SELECT MODE', 120, 30, 'n', { a: 'c', s: 2 });
-    const rows = [['EASY', 'CONTINUE x 3', 'SLOWER FOES'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'THE WHOLE ABYSS'], ['ARCADE', 'NO CONTINUE', 'FASTER FOES'], ['TUTORIAL', TUT.length + ' LESSONS', 'LEARN TO DIVE']];
+    const rows = [['STORY', 'CONTINUE x ' + this.contStock(), 'THE ABYSS AS IT IS'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'NEW SHAFT EACH DIVE'], ['DAILY', 'NO CONTINUE', 'TODAY ' + this.dayText()], ['TUTORIAL', TUT.length + ' LESSONS', 'LEARN TO DIVE']];
     rows.forEach((r, i) => {
       const y = 56 + i * 52, on = S.sel === i;
       D.rect(16, y, 208, 46, on ? '2' : '0'); D.frame(16, y, 208, 46, on ? (i === 3 ? 'C' : 'n') : '9');
@@ -981,8 +1000,9 @@ const G = {
       if (t > 220) D.text('LIGHT THE WAY DOWN!', 120, 292, 'l', { a: 'c' });
     } else {
       const bd = S.board || 'normal';
-      D.text('BEST 10', 120, 16, 'n', { a: 'c', s: 2 }); D.text(bd.toUpperCase(), 120, 38, bd === 'arcade' ? 'p' : bd === 'easy' ? 'C' : 'x', { a: 'c' });
-      this.scores(bd).forEach((r, i) => { const y = 60 + i * 22, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['l', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 30, y, c); D.text(r.n, 70, y, c); D.text(D.num(r.s, 7), 210, y, c, { a: 'r' }); });
+      D.text('BEST 10', 120, 16, 'n', { a: 'c', s: 2 }); const bdy = bd === 'daily' ? S.bday : null;
+      D.text(this.modeName(bd, bdy), 120, 38, bd === 'daily' ? 'p' : bd === 'gen' ? 'l' : 'x', { a: 'c' });
+      this.scores(bd, bdy).forEach((r, i) => { const y = 60 + i * 22, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['l', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 30, y, c); D.text(r.n, 70, y, c); D.text(D.num(r.s, 7), 210, y, c, { a: 'r' }); });
     }
   },
   logo(cx, y) {

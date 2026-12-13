@@ -123,7 +123,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - RAM：あいだの画面の状態は BSS でなく big_ram+8600 の `BtVars`（play_screen が 0 にする）。画面の関数は noinline（インライン化で draw_overlays のフレームが 280 バイトになりスタックが BSS に届いた）。
 - 確認（2026-12-12）：CLEAR（ボーナス3000）・CONTINUE・GAME OVER・THE END とも遅れなし（開く1フレームと、CLEAR の曲の開始 snd_play の1フレームは main と同じ）。プレイ中は main と同じ（状態ハッシュ・飾りを止めた VBTEST の sprite hash が一致）。計測ビルド `BTPROF=1`（各フレームの区間ごとのラインを big_ram に記録、src の `#ifdef BTPROF`）。
 - 確認（2026-12-13 物語版）：面の開始（英語・日本語、1〜5面、2周目以降）・CLEAR（1・3・5面）・CONTINUE（NO・YES）・GAME OVER・THE END とも遅れなし。残るのは面の読み込み（カードの始まりの静かな約25フレーム、以前から）、THE END を開く1フレーム、CONTINUE の YES から READY! へ戻る1フレーム（スプライトのキャッシュを空にした直後に全部を読み直す、以前は2フレーム）。プレイ中（3面 2400 フレーム）は main 185 回 → 176 回。GIF：/mnt/project-files/megadrive-between/story/。検査ドライバ（コミットなし）は mdcore を Node で回し S.mode・S.t を書き換える（intro は mode 9 になった所から、stage・round・ja を指定）。
-- タイトル画面のツキミ（こあ2 2026-12-13）：クロバネのまばたき（(t >> 4) & 1）と同じ拍で F_PY_CHEER1_X2（バンザイ、40×32、ox −4）と F_PY_CHEER_X2 を切り替え。gfx.js は py_cheer1 の1倍フレームを作らない（X2_ONLY）。ROM +640B、スプライトパレットは不変。NEOGEO 版も同じ（ngart.js、C ROM +6タイル）。
+- タイトル画面のツキミ（こあ2 2026-12-13、手は同じ長さで上下だけ）：クロバネのまばたき（(t >> 4) & 1）と同じ拍で F_PY_CHEER1_X2（両手を2ドット上げた絵、32×32）と F_PY_CHEER_X2 を切り替え。gfx.js は py_cheer1 の1倍フレームを作らない（X2_ONLY）。スプライトパレットは不変。NEOGEO 版も同じ（ngart.js）。
 
 ## 6. タイムオーバーで1機失う（こあ2 2026-12-13「タイムオーバーで一機失う」）
 - 規則はアーケード版（bitbox-spec の BONUS）と同じ：残り1000で HURRY!（鬼火）、0で「TIME OVER」を出してミス、次の機は TIME 2000、HUD の BONUS は TIME、TIME の残りはクリア時に0。game.c（NEOGEO版と共有）の S.tmode。step_dying では「BONUS が0のまま＝タイムオーバー」（タイマー以外で0にならない）とみなすので、フラグは tmode だけ。TIME OVER の字は draw_pops が M_DYING かつ BONUS 0 の間に出す（Pop の字は7字まで）。HUD の見出しは h_tm が変わったときだけ書き直す。
@@ -131,5 +131,25 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 ## 7. 幕間の効果音（こあ2 2026-12-13「全機種：PAIDのスタンプを押すときなどに効果音が欲しい」）
 
 - 効果音はアーケード版 music.js の SFX（判子 stamp・GAME OVER の判 slam・YES の PAID! paid・そろばん bead・筆 brush・巻物 scroll・請求書をはじく flick・雪崩 flutter・燃える burn・王の HA laugh・クロバネの羽音 whoosh・花火 launch/boom）を tools/music.js がそのまま取り込む。団子の後ろに足したので SFX_* の番号は前のまま（snd.h、NEOGEO の snd.h も同じ並び）。
+- 判子の重さ（こあ2 2026-12-13「ハンコの音、もっと重量感ある感じが良い」）：stamp・slam・paid の胴は楽器 sthump（1オクターブ以上沈んで約0.5秒鳴り残る低い胴）、stamp は1フレーム遅れて1オクターブ下を重ね、ノイズは短い割れ音のあと srumble（机が低く鳴って消える）。PSG は約109Hz より下を出せないので、メガドラ・NEOGEOでは下の声はそこで止まる。ファミコン版は使わない楽器のシーケンスを曲バンクの共通部分に入れない（build-music.js USED）。
 - 鳴らす所は game.c の intro_sfx・crush_sfx・over_sfx と step_clear／step_continue（アーケードの game.js と同じフレーム）。オープニングの肉球の判も stamp。NEOGEO は同じ game.c。
 - 重さ：効果音の鳴り始めが幕間の重いフレームに重なると1コマ落ちる。CLEAR の巻物は開き始め（t=24）でなく t=26、王の HA は1声（B。GAME OVER の判 slam が A とノイズだけなので重ならない）、HA の拍は割り算でなく比較で決める。サイトのコアで幕間ごとの落ちたコマ数（S.t が進まなかったフレーム）を main と比べ、CLEAR・CONTINUE（NO/YES）・THE END は同じ、直行の GAME OVER だけ 470 フレーム中 2→3。
+
+## 8. モード選択（難易度選択、こあ2 2026-12-13「コンソール版：難易度選択をアーケード基準に容量的に可能であったら」）
+
+- 基準はアーケード版 bitbox/js/modesel.js＋bitbox/games/mochi/select.js（#6259）。NEOGEO 版（#6291、neogeo/mochi/src/select.c）と同じ動き（scene の寸劇・札の出入り・カーソルのツキミ・つや・GO の判・暗転）を MD 座標（ブラウザの y−8、FY=8）で書いた `src/select.c`。以前の screens.c のキャンバス描きの選択画面は消した。
+- 絵：`node tools/modesel.js`（mdart.js で select.js の絵を描き、data/modesel.c・.h を出す。何度回しても同じ出力）。ブラウザ版の絵を変えたら再生成。
+- 層の分担：
+  - plane B（動かない）：夜空・星・縁側・丸窓の中と輪・障子の左端（x<224 の数セルはセルの差し替え MS_SHD）。すすきは plane B の行スクロール（MD 193〜209 行）。丸窓の中が見えるセル以外は高い優先度。
+  - window plane（reg17=0x80|14：x≥224、スクロールしない）：輪と障子の全状態（MS_SHW、9状態×13行）。寸劇のスプライトは低い優先度なので、輪と丸窓のまわりのセルでドット単位に切り抜かれる。x 207〜223 の輪は高い優先度のスプライト（ringl）。
+  - plane A（高い優先度）：札（漆＝選んでいない・和紙＝選んだ、行ごとの hscroll で出入り。−207 以下は −210 に止める）とヒント（右端は window plane）。札は自分の上1行〜下40行を持ち、14行目は札1と2の共用（MS_JOINT）。
+  - 雲2つは plane B のセルに合成：行ごとの素の夜空に重ねた絵を最初に PRE（big_ram）へ作り、行の DMA で送る。星や輪の隣のセルだけ走らせながら asm の `ms_comp`（sel68k.s）。セルごとにスロット固定（行×8＋列&7）なので、マップが変わるのは雲の端だけ。
+  - 札のつやはスプライト（帯の全体か、和紙の端で切ったコマを RAM から送る）。GO の判の0〜6コマも RAM に置いてスロットへ DMA。暗転はパレット（3ビットなので最後の数フレームは夜空がやや青く残る）。
+  - 丸窓はせり上がらない代わりに、障子が閉じた状態から t=12 で開き（MS_SHOPEN）、クロバネが飛んできて輪にとまる（MS_KBI、24フレーム）。
+- パレット：P0/P1 は plane 用（1〜4番は '1' '2' '3' '7' に固定、MD では 'I'＝'2'）、P2/P3 は gfx.c のスプライト用。部品はどの4本も使える。
+- タイル：圧縮はワード LZ（`lz_dec`、sel68k.s）。kind 0＝最初に PRE 経由で VRAM へ、kind 1＝RAM に置く plane タイル（雲の行）、kind 2＝RAM に置くスプライトのコマ（判、切ったつや）は1フレーム1塊ずつ `lz_more`（GO を押したら残りを全部）。plane 1076 枚（RAM 89）・スプライト 240・RAM のコマ 459、圧縮後 15.7KB。
+- VRAM：1〜 RAM の plane タイル、plane タイル、スプライト、判のスロット、つやのスロット、雲の置き場（2×24）、スプライトのキャッシュ（ストリームは使わないので spr_init(MSV_CACHE, MS_CACHEN＋SPR_STREAM_N)）。マップ A C000・W D000・B E000、SAT F000、hscroll F400（reg11=3、表は RAM から DMA。game_vblank の SK_SEL）。
+- RAM：BSS に空きがないので状態は big_ram（MsVars、MS_RAMT×8 から。PRE はその後ろ、収まることを typedef で検査）。
+- 重さ（サイトのコア）：入って最初の約16フレーム（main の旧画面は約23）以外、止まっていてもカーソルを動かしても遅れ0。効いたこと：マップキューの件数を抑える（雲はスロット固定、障子は行ごと）、つやをスプライトに、雲の前計算、`ms_put` が SAT に直接書く、障子の window 行と plane B のセルは `ms_vblank`（game_vblank から）が V ブランクで直接書く（map_queue を13回呼ぶと C の呼び出しだけで約40ライン、b_set 20回で約30ラインかかり、カーソル移動ごとに2コマ落ちていた）。
+- ROM：ドラムの Z80 バンク（.zbank、32KB 境界）を link.ld で 0x1F8000 に固定した（.text の末尾に置くと、数バイト越えただけでバンクが32KB後ろへずれてその分を失う）。build.sh の最後に「ドラムのバンクの手前の空き」を出す（この PR で約30KB）。
+- 検査：mdcore を Node で回す（/tmp のスクリプト、コミットなし）。タイトルから 200 で START → 選択画面、上下でモード、START で決定。遅れは `lag`（nm build/rom.elf）。

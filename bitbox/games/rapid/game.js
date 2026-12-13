@@ -665,11 +665,12 @@ const G = {
     const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
     const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[‘’]/g, "'").toUpperCase();
-    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return null;
+    // letters the arcade font lacks (kana, kanji, hangul, devanagari, arabic) or too long: the hall's dot letters (js/tutfont.js)
+    for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(sub(t), 216);
     const l = []; let cur = '';
     for (const w of u.split(' ')) { const n = cur ? cur + ' ' + w : w; if (n.length > 27 && cur) { l.push(cur); cur = w; } else cur = n; }
     if (cur) l.push(cur);
-    return l.length > 4 ? null : { ja: 0, l };
+    return l.length > 4 ? BB.TF.lines(sub(t), 216) : { ja: 0, l };
   },
   stepTut() {
     const S = this.S, Tt = S.tut, goal = this.def().goal, R = S.R;
@@ -1027,10 +1028,10 @@ const G = {
   },
   drawTutCap() {
     const S = this.S, TL = this.tutLines(); if (!TL || S.mode === 'clear') return;
-    const lh = 10, h = TL.l.length * lh + 8, w = Math.min(232, Math.max(...TL.l.map(s => D.tw(s))) + 14), x = 120 - (w >> 1), y = OY + 4;
+    const lh = TL.u ? 18 : 10, h = TL.l.length * lh + (TL.u ? 6 : 8), w = Math.min(236, Math.max(...TL.l.map(s => TL.u ? BB.TF.w(s) : D.tw(s))) + 14), x = 120 - (w >> 1), y = OY + 4;
     const g = D.g; g.globalAlpha = 0.85; D.rect(x, y, w, h, '0'); g.globalAlpha = 1;
     D.frame(x, y, w, h, S.tut.ok ? 'm' : '4');
-    TL.l.forEach((s, i) => D.text(s, 120, y + 5 + i * lh, S.tut.ok ? 'm' : '7', { a: 'c' }));
+    TL.l.forEach((s, i) => TL.u ? BB.TF.text(s, 120, y + 3 + i * lh, S.tut.ok ? 'm' : '7', { a: 'c' }) : D.text(s, 120, y + 5 + i * lh, S.tut.ok ? 'm' : '7', { a: 'c' }));
     D.text((S.tut.i + 1) + '/' + TUT.length, 236, y + h + 2, '8', { a: 'r', sh: false });
   },
   // the stage card, the screens between stages and the logo: screens.js

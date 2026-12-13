@@ -198,7 +198,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
   ボーナス 2、2周目1面 5（どれも面の開始の読み込みを含む）。V ブランクの処理は平均 11〜22 ライン。
 - asm 化の前は 3面 約220、5面 約100 遅れていた。測り方は PERF ビルドで `vb_lines`・`ml_lines`・`tm_acc`
   （draw.c・game.c の `TM(i, …)` の区間ごとのライン数）を読む。
-- タイトル画面のツキミ（こあ2 2026-12-13）：クロバネのまばたきと同じ拍でバンザイ（F_PY_CHEER1_X2、ngart.js で2倍だけ追加、ox −4）。C ROM 36289→36295 タイル（4.5MB のまま、mbit 47）。
+- タイトル画面のツキミ（こあ2 2026-12-13、手は同じ長さで上下だけ）：クロバネのまばたきと同じ拍で F_PY_CHEER1_X2（両手を2ドット上げた絵、ngart.js で2倍だけ追加）。C ROM は数タイル増えるだけ（4.5MB のまま、mbit 47）。
 
 ## 7. タイムオーバーで1機失う（こあ2 2026-12-13）
 - 処理はメガドラ版の game.c（megadrive-mochi-spec §6）。TIME OVER は2倍の字（spr_text sc=2）、HUD の見出しは layout play の bonusw を2状態（BONUS / TIME、tools/ngart.js）にして hud_set(HE_PLAY_BONUSW, S.tmode)。
