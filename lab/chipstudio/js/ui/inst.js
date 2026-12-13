@@ -282,10 +282,15 @@ class Panel {
   fmModule(B, L) {
     const sus = this.led('SUS', L.sus, v => { L.sus = v; }, T('fmSus'));
     const m = this.mod(B, T('vrc7Patch'), [sus], T('fmShared')), pt = L.patch != null ? L.patch : 1;
-    const grid = h('div', 'pgrid');
-    T('vrc7').forEach((nm, i) => { const b = h('button', i === pt ? 'on' : '', '<em>' + i + '</em>' + nm); b.title = i + ' ' + nm; b.onclick = () => this.app.editProj(() => { L.patch = i; if (i === 0 && !L.custom) L.custom = CS.VRC7_ROM[Math.max(0, pt - 1)].slice(); }); grid.append(b); });
-    m.append(grid);
-    if (pt !== 0) { const cp = h('button', 'tb s cp', T('fmCopy')); cp.onclick = () => this.app.editProj(() => { L.custom = CS.VRC7_ROM[pt - 1].slice(); L.patch = 0; }); m.append(cp); return m; }
+    // the instrument as a pull-down (one row), with copy-to-custom beside it for the built-in ones
+    const row = h('div', 'fmsel'), sel = h('select');
+    T('vrc7').forEach((nm, i) => { const o = h('option', '', i + '  ' + nm); o.value = i; sel.append(o); });
+    sel.value = pt; sel.title = T('vrc7Patch');
+    sel.onchange = () => this.app.editProj(() => { const i = +sel.value; L.patch = i; if (i === 0 && !L.custom) L.custom = CS.VRC7_ROM[Math.max(0, pt - 1)].slice(); });
+    row.append(sel);
+    if (pt !== 0) { const cp = h('button', 'tb s', T('fmCopy')); cp.onclick = () => this.app.editProj(() => { L.custom = CS.VRC7_ROM[pt - 1].slice(); L.patch = 0; }); row.append(cp); }
+    m.append(row);
+    if (pt !== 0) return m;
     const d = L.custom = (L.custom && L.custom.length === 8 ? L.custom : CS.VRC7_ROM[0].slice());
     const F = (byte, sh, bits) => ({ get: () => (d[byte] >> sh) & ((1 << bits) - 1), put: v => { const mx = (1 << bits) - 1; d[byte] = (d[byte] & ~(mx << sh)) | ((v & mx) << sh); }, mx: (1 << bits) - 1 });
     const ops = [
