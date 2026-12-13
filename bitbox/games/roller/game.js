@@ -1067,10 +1067,10 @@ const G = {
     const sc = t < 230 ? 0 : t < 500 ? 1 : 2, lt = sc === 0 ? t : sc === 1 ? t - 230 : t - 500;
     const caption = (a, b, t0) => {
       C.big(a, 160, 12, Object.assign(this.chrome(2, 5), { a: 'c', fx: i => { const k = C.out(C.k(lt, t0 + i * 2, t0 + 14 + i * 2)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 220 }; } }));
-      if (b && lt > t0 + 30) { const k = C.k(lt, t0 + 30, t0 + 40); if (!(k < 1 && (t & 2))) C.big(b, 160, 36, Object.assign(this.neon('l', 'm'), { a: 'c', sp: 0 })); }
+      if (b && lt > t0 + 30) { const k = C.k(lt, t0 + 30, t0 + 44); C.alpha(k, () => C.big(b, 160, 36 + (1 - C.out(k)) * 6, Object.assign(this.neon('l', 'm'), { a: 'c', sp: 0 }))); }   // (fades up: no flicker)
     };
     if (sc < 2) {
-      const shake = sc === 1 && lt > 18 && lt < 200 ? ((t * 7) % 3) - 1 : 0;
+      const shake = sc === 1 && lt > 18 && lt < 200 ? Math.sin(t * 1.7) * 1.2 : 0;
       g.save(); g.translate(0, shake);
       this.synth(0, 150, HZ, t, 0, 3); this.opSkyline(HZ, t);
       this.opStreet(t, sc === 0 ? t * 1.5 : 0);
@@ -1078,8 +1078,8 @@ const G = {
       if (sc === 1 && lt > 150) {
         const n = Math.min(11, Math.floor((lt - 150) / 4)), tag = 'DUST DEVILS';
         C.big(tag, 200, 155, { s: 2, ital: 4, fill: ['s', 'u', 'u', 'v'], ol: '1', a: 'c', sp: 0, fx: i => i >= n ? { hide: 1 } : null });
-        for (let i = 0; i < n; i++) if (tag[i] !== ' ') { const dx = 200 - 87 + i * 16 + (i * 5) % 9, dl = Math.min(6, (lt - 150 - i * 4) >> 3) + (i * 3) % 4; D.rect(dx, 169, 1, dl, 'u'); }
-        if (n < 11) { const sx = 200 - 87 + n * 16; D.spr((t >> 2) & 1 ? 'punk1' : 'punk0', sx + 6, ry - 24, { flip: true }); for (let j = 0; j < 5; j++) D.px(sx + 2 - j * 2 + ((t + j) % 3), 166 + ((t * 3 + j * 5) % 9), 'u'); if ((t >> 3) & 1) D.text('PSSHH', sx + 10, 140, 'u', { a: 'c', sh: '1' }); }
+        for (let i = 0; i < n; i++) if (tag[i] !== ' ') { const dx = 200 - 87 + i * 16 + (i * 5) % 9, dl = Math.min(6, (lt - 150 - i * 4) / 8) + (i * 3) % 4; D.rect(dx, 169, 1, dl, 'u'); }
+        if (n < 11) { const sx = 200 - 87 + n * 16; D.spr((t >> 2) & 1 ? 'punk1' : 'punk0', sx + 6, ry - 24, { flip: true }); for (let j = 0; j < 5; j++) D.px(sx + 2 - j * 2 + ((t + j) % 3), 166 + ((t * 3 + j * 5) % 9), 'u'); C.alpha(C.pulse(t, 14, 0.4), () => D.text('PSSHH', sx + 10, 140 + C.bob(t, 14, 1), 'u', { a: 'c', sh: '1' })); }
       }
     }
     if (sc === 0) {
@@ -1088,17 +1088,17 @@ const G = {
       const k = C.out(C.k(t, 10, 70)), rx = Math.round(-30 + k * 150), ph = t - 90, air = ph >= 0 && ph < 38;
       for (let j = 0; j < 3 && k < 1; j++) D.rect(rx - 20 - j * 6, ry - 20 + j * 5, 14, 1, j & 1 ? 'x' : 't');
       if (air) { const h = Math.sin(ph / 38 * Math.PI) * 34; g.save(); g.translate(rx + 8, ry - 14 - h); g.rotate(ph / 38 * Math.PI * 4); D.spr('rk_tuck', -8, -8); g.restore(); for (let j = 0; j < 4; j++) C.spark(rx + 8 + Math.cos(ph / 4 + j * 1.6) * 16, ry - 14 - h + Math.sin(ph / 4 + j * 1.6) * 16, 1, j & 1 ? 'l' : 'x', '7'); }
-      else D.spr(ph >= 38 ? ((t >> 4) & 1 ? 'rk_cheer' : 'rk_skate0') : ['rk_skate0', 'rk_skate1', 'rk_skate0', 'rk_skate2'][(t >> 3) % 4], rx, ry - 24 + (k < 1 ? 0 : Math.round(Math.sin(t / 10))));
-      if (ph >= 38 && ph < 90) { C.spark(rx + 8, ry - 34, 2 + ((t >> 2) & 1), 'l', 'x'); if ((t >> 3) & 1) D.text('YEAH!', rx + 8, ry - 46, 'l', { a: 'c', sh: '1' }); }
+      else { const land = ph >= 38 ? Math.max(0, C.swing(ph - 38, 16, 10)) * 3 : 0; D.spr(ph >= 38 ? 'rk_cheer' : ['rk_skate0', 'rk_skate1', 'rk_skate0', 'rk_skate2'][(t >> 3) % 4], rx, ry - 24 + land - (k < 1 ? 0 : ph >= 38 ? Math.abs(Math.sin((ph - 38) / 12 * Math.PI)) * 2 * C.k(ph, 50, 60) : C.bob(t, 40, 1))); }
+      if (ph >= 38 && ph < 90) { C.spark(rx + 8, ry - 34, 2 + Math.round(0.5 + 0.5 * Math.sin(t / 3)), 'l', 'x'); C.pop('YEAH!', rx + 8, ry - 44, 'l', ph - 38, 52, { s: 2, sh: '1', squash: 1 }); }
       caption('SUNSET CITY', 'THE STREETS BELONGED TO THE SKATERS', 4);
     } else if (sc === 1) {
       // Riko stops, turns: the dust on the right, the riders tear in and circle, the boombox gets booted, the Baron, the tag,
       // and they roar off left, burying her in dust
       const dusted = lt > 236;
       D.spr(lt < 20 ? 'rk_skate0' : lt < 236 ? 'rk_crouch' : 'rk_hurt', 120, ry - 23, dusted ? { tint: { x: '8', y: '8', z: '9', l: '8', m: '8', n: '9', o: '9', p: '9', q: '9', s: '8', t: '9', u: '8', v: '9', D: '7', 6: '8', 4: '9', H: '9', I: '2' } } : null);
-      if (lt > 16 && lt < 60 && (t >> 2) & 1) D.text('!', 128, ry - 36, 'p', { a: 'c', s: 2, sh: '1' });
+      if (lt > 16 && lt < 60) C.pop('!', 128, ry - 32, 'p', lt - 16, 44, { s: 2, sh: '1' });
       this.boombox(236, ry - 18, t, lt > 142);
-      if (lt > 142 && lt < 200) { const q = lt - 142; for (let i = 0; i < 5; i++) D.rect(250 + i * 9 * q / 20 - 10, ry - 18 - Math.sin(q / 12 + i) * 30 + q * q * 0.02, 3, 3, i & 1 ? '9' : 'u'); if (q < 30) D.text('CRUNCH!', 250, ry - 50, 'p', { a: 'c', s: 2, sh: '1' }); }
+      if (lt > 142 && lt < 200) { const q = lt - 142; for (let i = 0; i < 5; i++) D.rect(250 + i * 9 * q / 20 - 10, ry - 18 - Math.sin(q / 12 + i) * 30 + q * q * 0.02, 3, 3, i & 1 ? '9' : 'u'); if (q < 34) C.pop('CRUNCH!', 250, ry - 46, 'p', q, 34, { s: 2, sh: '1', rise: 8 }); }
       // the dust on the horizon, then the riders: in from the right to a ring around her
       if (lt < 40) { const k = C.k(lt, 4, 40); for (let i = 0; i < 6; i++) C.disc(300 + i * 6 - k * 30, ry - 8 - (i % 3) * 5, 4 + k * 6, '9'); }
       const RD = [{ k: 'biker', at: 20, x: 196 }, { k: 'biker', at: 30, x: 40 }, { k: 'punk', at: 44, x: 168 }, { k: 'biker', at: 52, x: 260 }];
@@ -1111,7 +1111,7 @@ const G = {
         if (R.k === 'biker') D.spr((t >> 2) & 1 ? 'biker1' : 'biker0', x, ry - 22, { flip: true });
         else D.spr((t >> 3) & 1 ? 'punk1' : 'punk0', x, ry - 24, { flip: true });
         if (k < 1 || leave) for (let j = 0; j < 3; j++) D.rect(x + 34 + j * 6, ry - 18 + j * 5, 12 + (1 - k) * 30 + leave * 0.5, 1, j & 1 ? 'x' : '7');
-        if (k >= 1 && !leave && ((lt >> 3) + i) % 6 === 0) D.text('VROOM', x + 16, ry - 32, 'u', { a: 'c', sh: '1' });
+        if (k >= 1 && !leave && (lt < 136 || lt > 180)) { const q = (lt + i * 16) % 64; if (q < 20) C.pop('VROOM', x + 16, ry - 28, 'u', q, 20, { sh: '1', rise: 4 }); }
       });
       // the punk who boots the boombox: runs at it from the left of it at 120, the kick at 142
       if (lt > 110 && lt < 210) { const x = Math.round(lt < 142 ? 300 - (lt - 110) * 1.2 : 262); D.spr(lt >= 142 && lt < 156 ? 'punk1' : (t >> 3) & 1 ? 'punk1' : 'punk0', x, ry - 24, { flip: true, rot: lt >= 142 && lt < 156 ? -0.3 : 0 }); }
@@ -1119,14 +1119,14 @@ const G = {
       if (lt > 60) {
         const k = C.out(C.k(lt, 60, 100)), bx = Math.round(200 + (1 - k) * 160 - leave * leave * 0.12 - leave * 1.2);
         if (bx > -60) { D.spr((t >> 2) & 1 ? 'baron1' : 'baron0', bx, ry - 31, { flip: true }); if (k < 1) C.dith(bx + 40, ry - 18, 40, 10, 'l', 6); }
-        if (lt > 70 && lt < 100 && (t >> 2) & 1) D.text('HONK! HONK!', bx + 20, ry - 60, 'n', { a: 'c', sh: '1' });
-        if (lt > 104 && lt < 205 && ((lt - 104) % 60) < 40) D.text('HAR HAR HAR!', bx + 20, ry - 60, 'p', { a: 'c', sh: '1' });
+        if (lt > 70 && lt < 102) C.pop('HONK! HONK!', bx + 20, ry - 56, 'n', lt - 70, 32, { sh: '1', squash: 1 });
+        if (lt > 104 && lt < 205) { const q = (lt - 104) % 50; C.pop('HAR HAR HAR!', bx + 20, ry - 56 + C.bob(lt, 12, 1), 'p', q, Math.min(46, 205 - lt + q), { sh: '1' }); }
       }
       // the dust they leave her in
       if (lt > 214) {
         const k = C.k(lt, 214, 234), fade = 1 - C.k(lt, 240, 270);
         for (let i = 0; i < 14; i++) { const cx = 10 + i * 22 + Math.sin(t / 9 + i) * 4, cy = ry - 10 - (i * 7) % 18 - k * 10, r = (8 + (i * 5) % 9) * k * (0.4 + fade * 0.6); C.disc(cx, cy, r, '9'); C.disc(cx - 2, cy - 2, r * 0.7, '8'); }
-        if (lt < 250 && (t >> 2) & 1) D.text('VROOOOM!', 60, ry - 60, 'u', { a: 'c', s: 2, sh: '1' });
+        if (lt < 256) C.pop('VROOOOM!', 70, ry - 56, 'u', lt - 214, 42, { s: 2, sh: '1', squash: 1 });
       }
       g.restore();
       caption('THEN CAME', 'THE DUST DEVILS', 20);
@@ -1136,19 +1136,19 @@ const G = {
       const go = Math.max(0, lt - 160), spd = 2 + go * 0.6;
       for (let i = 0; i < 40; i++) { const y = (i * 37) % SH, len = 20 + (i * 13) % 50 + go * 2, x = SW - ((i * 71 + t * spd * (1 + (i % 3))) % (SW + len)); D.rect(x, y, len, 1, i % 4 === 0 ? 't' : i % 4 === 1 ? 'u' : '3'); }
       if (lt > 90) { const k = C.out(C.k(lt, 90, 110)); g.save(); g.globalAlpha = 0.35 * k; C.disc(160, 132, 70 * k, 'u'); g.restore(); }
-      const grey = lt < 70, shakeOff = lt >= 30 && lt < 70, cs = shakeOff ? ((t >> 1) & 1 ? 2 : -2) : 0;
+      const grey = lt < 70, shakeOff = lt >= 30 && lt < 70, cs = shakeOff ? Math.sin(t * 1.4) * 3 : 0;
       const tint = grey ? { tint: { x: '8', y: '8', z: '9', l: '8', m: '8', n: '9', o: '9', p: '9', q: '9', s: '8', t: '9', u: '8', v: '9', D: '7', 6: '8', 4: '9', H: '9', I: '2' } } : {};
-      const rx = Math.round(160 - 24 + cs + go * go * 0.35), spr = lt < 30 ? 'rk_hurt' : lt < 70 ? 'rk_crouch' : lt < 140 ? ((lt >> 4) & 1 ? 'rk_cheer' : 'rk_skate0') : 'rk_crouch';
+      const rx = Math.round(160 - 24 + cs + go * go * 0.35), spr = lt < 30 ? 'rk_hurt' : lt < 70 ? 'rk_crouch' : lt < 140 ? 'rk_cheer' : 'rk_crouch';
       if (rx < SW + 10) {
         if (go) for (let j = 0; j < 6; j++) { const fx = rx - 10 - j * 14 - ((t * 3) % 10), fy = 150 + (j & 1) * 6; C.disc(fx, fy, 6 - j * 0.7, j < 2 ? 'l' : j < 4 ? 'm' : 'o'); }
-        D.spr(spr, rx, 96 + (lt >= 140 && !go ? 4 : 0), Object.assign({ s: 3 }, tint));
+        D.spr(spr, rx, 96 + (lt >= 140 && !go ? 4 * C.out(C.k(lt, 140, 148)) : 0) - (lt >= 70 && lt < 140 ? Math.abs(Math.sin((lt - 70) / 14 * Math.PI)) * 4 : 0), Object.assign({ s: 3 }, tint));
       }
       if (shakeOff) for (let i = 0; i < 8; i++) { const a = i * 0.8 + t * 0.2, r = 30 + ((t * 2 + i * 9) % 30); C.disc(160 + Math.cos(a) * r, 130 + Math.sin(a) * r * 0.7, 3, '8'); }
-      if (lt >= 30 && lt < 70 && (t >> 3) & 1) D.text('SHAKE SHAKE', 160, 80, '8', { a: 'c', sh: '1' });
+      if (lt >= 30 && lt < 74) C.pop('SHAKE SHAKE', 160 + cs, 84, '8', lt - 30, 44, { sh: '1', squash: 1 });
       if (lt >= 70 && lt < 90) for (let i = 0; i < 8; i++) C.spark(160 + Math.cos(i * 0.8) * 44, 132 + Math.sin(i * 0.8) * 40, 2, 'l', 'x');
       if (lt > 96) C.big('TAKE BACK', 160, 14, Object.assign(this.chrome(3, 6), { a: 'c', fx: i => { const k = C.out(C.k(lt, 96 + i * 3, 110 + i * 3)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 260 }; } }));
       if (lt > 112) C.big('THE CITY!', 160, 42, Object.assign(this.chrome(3, 6), { a: 'c', fx: i => { const k = C.out(C.k(lt, 112 + i * 3, 126 + i * 3)); return k <= 0 ? { hide: 1 } : { dx: (1 - k) * 260 }; } }));
-      if (lt > 160 && lt < 210 && (t >> 2) & 1) C.big("LET'S ROLL!", 160, 200, Object.assign(this.neon('s', 'u'), { s: 2, a: 'c' }));
+      if (lt > 160 && lt < 216) C.alpha(C.fa(lt, 160, 216, 6) * C.pulse(lt, 12, 0.6), () => C.big("LET'S ROLL!", 160, 200 - C.out(C.k(lt, 160, 172)) * 4, Object.assign(this.neon('s', 'u'), { s: 2, a: 'c' })));
     }
     if (t < 8 || t > OP_END - 8) { g.save(); g.globalAlpha = t < 8 ? 1 - t / 8 : (t - OP_END + 8) / 8; D.rect(0, 0, SW, SH, '0'); g.restore(); }
     if (sc === 0 && lt > 222 || sc === 1 && lt > 262) { const k = sc === 0 ? (lt - 222) / 8 : (lt - 262) / 8; C.dim(SW, SH, '0', Math.round(Math.min(1, k) * 16)); }
