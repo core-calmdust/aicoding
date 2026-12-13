@@ -202,7 +202,7 @@ function nesMachine(rom) {
     sys: 'nes', n, fps: 1789773 / 29780.5,
     BTN: { a: B.A, b: B.B, sel: B.SELECT, st: B.START, u: B.UP, d: B.DOWN, l: B.LEFT, r: B.RIGHT },
     setButtons(p, m) { n.setButtons(p, m); },
-    runFrame() { n.runFrame(); },
+    runFrame(skip) { n.runFrame(skip); },   // (run-ahead: 1 = not shown, 2 = look-ahead, see nes.js runFrame)
     // the TV shows 224 of the 240 lines (top and bottom 8 hidden): the ROM keeps its HUD inside that
     view: { x: 0, y: 8, w: 256, h: 224 },
     frame() { return new Uint8ClampedArray(n.image.buffer); }, stride: 256,
