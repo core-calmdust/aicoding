@@ -56,6 +56,7 @@ void vdp_vram_addr(u16 a);
 void vdp_cram_addr(u16 a);
 void vdp_vsram_addr(u16 a);
 void vdp_dma_vram(u16 dst, const void *src, u16 words);     /* queued: runs in the next V-blank */
+void vdp_dma_map(u16 dst, const void *src, u16 words, u8 col);   /* queued map words along a row or (col) down a column of a plane */
 void vdp_dma_cram(u16 dst, const void *src, u16 words);
 void vdp_dma_vsram(u16 dst, const void *src, u16 words);
 void vdp_dma_now(u16 dst, const void *src, u16 words);      /* now (display off or in V-blank) */
@@ -68,6 +69,7 @@ void put_map_row(u16 base, u8 x, u8 y, const u16 *src, u8 n);
 void map_queue(u16 addr, const u16 *src, u8 n);
 void map_queue1(u16 addr, u16 v);
 u16 *map_queue_n(u16 addr, u8 n);
+u16 *map_queue_v(u16 addr, u8 n);   /* down a column */
 extern u16 lag;
 extern volatile u16 vframe;
 extern u16 pal_buf[64];

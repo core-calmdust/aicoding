@@ -241,12 +241,24 @@ s16 cv_wtext(Canvas *c, const u16 *s, s16 x, s16 y, u8 pc, u8 align, s16 maxch) 
   sb_draw(c, x0, y, 1, pc);
   return w;
 }
+s16 cv_wtexts(Canvas *c, const u16 *s, s16 x, s16 y, u8 pc, u8 sh) {   /* cv_wtext from x, its shadow in sh: returns the width */
+  s16 w = cv_wtw(s); const u16 *p;
+  sb_begin(16);
+  for (p = s; *p && sb_m < SB_W - 4; p++) {
+    if (*p < 0x100) sb_put7(FONT_BITS + FONT_IDX[*p & 127] * 7, 4);
+    else { const u16 *g = JP_GLYPH + (*p - 0x100) * 16; u8 hi[16], lo[16], r; for (r = 0; r < 16; r++) { hi[r] = g[r] >> 8; lo[r] = (u8)g[r]; } sb_put(hi, 16, 0); sb_put(lo, 16, 0); }
+  }
+  sb_draw(c, x + 1, y + 1, 1, sh);
+  sb_draw(c, x, y, 1, pc);
+  return w;
+}
 extern void map_queue(u16 addr, const u16 *src, u8 n);
+extern void cv_maprow(u16 *o, const u8 *tp, const u16 *sh, u16 a, u16 n, u8 pa);
 void cv_flush(Canvas *c) {
   u16 i, n = (u16)c->cw * c->ch;
   if (c->anyd) for (i = 0; i < n; ) {   /* runs of dirty tiles go up in one DMA each */
     u16 j;
-    if (!c->dirty[i]) { i++; continue; }
+    if (!c->dirty[i]) { if (!(((u16)(u32)(c->dirty + i)) & 3)) { while (i + 4 <= n && !*(const u32 *)(c->dirty + i)) i += 4; if (i < n && !c->dirty[i]) i++; } else i++; continue; }   /* (clean ones four at a time: the scan of a big canvas a byte at a time cost ~20 lines) */
     j = i; for (;;) { u16 k; while (j < n && c->dirty[j]) { c->dirty[j] = 0; j++; } for (k = j; k < n && k < j + 4 && !c->dirty[k]; k++) {} if (k < n && k < j + 4) j = k; else break; }   /* (gaps of up to 3 clean tiles go along: the DMA queue is 48 long, and a full one is sent at once, in the display, at a fraction of the speed) */
     vdp_dma_vram((c->vbase + i) * 32, c->tiles + i * 8, (j - i) * 16);
     i = j;
@@ -258,7 +270,7 @@ void cv_flush(Canvas *c) {
     for (y = 0; y < c->ch; y++, k += c->cw) {
       const u8 *tp = c->tpal + k; u16 a = base + k, *o = row; const u16 *sh = planeA_shadow + (c->cy + y) * 40 + c->cx;
       if (!((rows >> y) & 1)) continue;
-      for (x = c->cw; x; x--, tp++, a++, sh++) { u8 t = *tp; *o++ = t == 0xFF ? (pa ? *sh : 0) : a | ((u16)(t & 3) << 13); }
+      cv_maprow(o, tp, sh, a, c->cw, pa);   /* (lib68k.s) */
       map_queue(c->plane + ((u16)(c->cy + y) * PLANE_W + c->cx) * 2, row, c->cw);
     }
     c->mapdirty = 0; c->maprows = 0;
@@ -280,7 +292,7 @@ void cv_upload(Canvas *c, u16 max) {
   if (!c->anyd) return;
   for (i = 0; i < n; ) {
     u16 j;
-    if (!c->dirty[i]) { i++; continue; }
+    if (!c->dirty[i]) { if (!(((u16)(u32)(c->dirty + i)) & 3)) { while (i + 4 <= n && !*(const u32 *)(c->dirty + i)) i += 4; if (i < n && !c->dirty[i]) i++; } else i++; continue; }   /* (clean ones four at a time: the scan of a big canvas a byte at a time cost ~20 lines) */
     if (!max) { left = 1; break; }
     j = i; for (;;) { u16 k; while (j < n && c->dirty[j] && max) { c->dirty[j] = 0; j++; max--; } if (!max) break; for (k = j; k < n && k < j + 4 && !c->dirty[k]; k++) {} if (k < n && k < j + 4) j = k; else break; }
     vdp_dma_vram((c->vbase + i) * 32, c->tiles + i * 8, (j - i) * 16);

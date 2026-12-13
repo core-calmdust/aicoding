@@ -4,18 +4,21 @@
 #include "leaves.h"
 #include "gfx.h"
 #include "texts.h"
-#include "card.h"
 #include "between.h"
 
 u8 screen_kind;
 static u8 cur_lv = 0xFF;
-static u8 dim_lv, sh_want;   /* how far the background palettes are faded, and the shadow mode (bg_dim) */
+static u8 dim_lv, sh_want, go_scene;   /* how far the background palettes are faded, and the shadow mode (bg_dim) */
 #ifdef BTPROF
+#ifndef BP_MODE_X
+#define BP_MODE_X 0xFF
+#endif
 extern u32 big_ram[];
 void bp_mark(u8 k) {
+  { extern u16 mq_count(void); if (k == 1) BPV[37] = mq_count(); else if (k == 3) BPV[38] = mq_count(); else if (k == 7) BPV[39] = mq_count(); }
   u16 hv = VDP_HV >> 8; u32 v = (u32)vframe * 262 + (hv >= 0xE0 ? hv - 0xE0 : hv + 38); bp_m[k] = v;
   if (k == 0) { bp_t = S.t; bp_mode = S.mode; BPV[14] = (u16)(v - *(u32 *)(BPV + 16)); *(u32 *)(BPV + 16) = v; }
-  if (k == 7 && bp_mode >= 13 && bp_mode <= 15 && (u16)(bp_t - BPV[12]) < 120) { u8 j; u16 *L = (u16 *)(big_ram + 9048) + (bp_t - BPV[12]) * 8; for (j = 1; j < 8; j++) { L[j - 1] = bp_m[j] > bp_m[0] ? (u16)(bp_m[j] - bp_m[0]) : 0; bp_m[j] = 0; } L[7] = BPV[14]; }
+  if (k == 7 && ((bp_mode >= 13 && bp_mode <= 15) || bp_mode == 9 || bp_mode == BP_MODE_X) && (u16)(bp_t - BPV[12]) < 120) { u8 j; u16 *L = (u16 *)(big_ram + 9048) + (bp_t - BPV[12]) * 8; for (j = 1; j < 8; j++) { L[j - 1] = bp_m[j] > bp_m[0] ? (u16)(bp_m[j] - bp_m[0]) : 0; bp_m[j] = 0; } L[7] = BPV[14]; }
 }
 #define BPM(k) bp_mark(k)
 #else
@@ -41,18 +44,19 @@ void game_num(u32 v, char *o, u8 pad);
    it), clear of the play's canvases (ov_ram), the scenery's cache (from 7600) and CLEAR's (8100..8588); the screens
    outside the play use all of big_ram (screens.c fc), so play_screen clears it */
 typedef struct {
-  s16 go_hs[3]; u16 dim_to;             /* GAME OVER's clouds: each bank's scroll; the colour the background fades toward */
-  u8 go_cl, go_rows; s8 go_shy;         /* the clouds' loading steps, banks written; the slam's shake */
+  u16 dim_to;                           /* the colour the background fades toward */
+  s8 go_shy;                            /* the crush's and the slam's shake (planes A and B, game_vblank) */
+  u8 go_ra, go_rb;                      /* the play going (go_depart): plane A rows / plane B rows done (P2/P3 cells, then all) */
+  u8 go_ri, go_pd, go_ls, go_fm, go_ok; /* GAME OVER: its bank's runs up; PAST DUE in the canvas; line scroll (1: to set up); the front bank's columns written; the play cleared */
+  u8 go_col[64];                        /* plane B column -> scenery column (go_depart) */
   u8 cl_txt, co_dig, co_tab[2], co_inc; /* CLEAR's text, CONTINUE's digit, tablets and incense as drawn */
   char led_d[5]; u8 led_c;              /* CLEAR's ledger: the bonus's digits as drawn, and their colour */
-  u8 en_ph, en_st;                      /* THE END: the stars' step and the pounding's state on screen */
+  u8 en_ph, en_st, en_ks;               /* THE END: the stars' step, the pounding's state and the King's on screen */
   struct { u8 x, y, w, h, on; } cov;    /* a planned screen's rectangle (draw_clear ...) */
+  u8 unc;                               /* the rectangle given back a few rows a frame (bt_uncover_step) */
 } BtVars;
 #define BV (*(BtVars *)(big_ram + 8600))
-#define go_hs BV.go_hs
 #define dim_to BV.dim_to
-#define go_cl BV.go_cl
-#define go_rows BV.go_rows
 #define go_shy BV.go_shy
 #define cl_txt BV.cl_txt
 #define co_dig BV.co_dig
@@ -403,51 +407,9 @@ static void banner_open(Canvas *c, u8 *id, u8 nid, const char *txt, u8 pc, s16 d
   ov_open(c, x, y, w, 26 + (extra ? 50 : 0), VT_TEXT, ov_ram, 1); *id = nid;
   banner(c, txt, pc, dy);
 }
+static s16 intro_h;   /* (the bonus stage's banner) */
 static const u16 *ja_quote(u8 i) { return TX_QUOTE_JA[i]; }
 static const u16 *en_quote(u8 i) { return TX_QUOTE_EN[i]; }
-static s16 intro_h;
-/* the stage card (the browser's moonlit hand scroll, made ahead of time as tiles by tools/card.js, data/card.c): the bare
-   scroll unrolls from the middle with its lacquered rollers riding out to the edges (a few columns of cells a frame),
-   then the stage's parts are copied in one after another: the king, the red letters (a brush wipe, a column a frame),
-   his seal, the ribbon with the stage's name; his word is written at run time. It rolls back up before READY! */
-#define CARD_Y 56
-static u8 card_part;   /* parts copied in so far (bits) */
-static void card_cells(u8 x0, u8 x1, u8 y0, u8 y1, u8 m) {   /* copy cells (x0..x1, y0..y1) of map m */
-  u8 x, y; for (x = x0; x <= x1; x++) for (y = y0; y <= y1; y++) { u16 t = CARD_MAPS[m][y * CARD_CW + x]; cv_tile(&ov, x, y, t ? CARD_TILES + ((u32)t << 3) : 0, CARD_PAL); }
-}
-static void card_edge(u8 x, u8 m) { u8 y; for (y = 0; y < CARD_CH; y++) { u16 t = CARD_MAPS[m][y * CARD_CW + (x < 20 ? 0 : CARD_CW - 1)]; cv_tile(&ov, x, y, t ? CARD_TILES + ((u32)t << 3) : 0, CARD_PAL); } }
-static __attribute__((noinline)) void draw_intro(void) {
-  u8 m = (u8)(S.stage + 1); s16 h;
-  if (ov_id != OV_INTRO) { ov_open(&ov, 0, CARD_Y, 320, CARD_CH * 8, VT_TEXT, ov_ram, 1); ov_id = OV_INTRO; intro_h = 0; card_part = 0; ov_key = 0; }
-  /* how far the scroll is open: half-widths in cells, 1..20, unrolling over 16 frames and rolling up from frame 134 */
-  h = S.t >= 134 ? 20 - (S.t - 134) * 20 / 16 : (S.t + 1) * 20 / 16; if (h > 20) h = 20; if (h < 0) h = 0;
-  if (h > intro_h) {          /* opening: the old edges become scroll, the rollers move out */
-    s16 k; for (k = intro_h; k < h; k++) { if (k) { card_cells(20 - k, 20 - k, 0, CARD_CH - 1, 0); card_cells(19 + k, 19 + k, 0, CARD_CH - 1, 0); } card_edge(19 - k, 0); card_edge(20 + k, 0); }
-    intro_h = h;
-  } else if (h < intro_h) {   /* rolling up: the cells outside go, the rollers move in */
-    s16 k; u8 y; for (k = h; k < intro_h; k++) for (y = 0; y < CARD_CH; y++) { cv_tile(&ov, (u8)(19 - k), y, 0, 0); cv_tile(&ov, (u8)(20 + k), y, 0, 0); }
-    if (h) { card_edge(20 - h, 0); card_edge(19 + h, 0); }
-    intro_h = h;
-  }
-  if (S.t < 134 && h == 20) {
-    if (S.t >= 26 && !(card_part & 1)) { card_part |= 1; card_cells(1, 6, 1, 5, m); }                         /* the king */
-    if (S.t >= 20 && S.t < 44) { s16 c = 9 + (S.t - 20); if (c <= 31) card_cells((u8)c, (u8)c, 2, 5, m); }      /* the letters, a column a frame */
-    if (S.t >= 44 && !(card_part & 2)) { card_part |= 2; card_cells(32, 37, 2, 5, m); }                       /* the seal */
-    if (S.t >= 36 && S.t < 44) { s16 k = (S.t - 36) * 3; card_cells((u8)MAX(1, 17 - k), (u8)MIN(38, 22 + k), 6, 7, m); }   /* the ribbon from the middle */
-    if (S.t >= 52 && !(card_part & 4)) {
-      card_part |= 4;
-      if (S.round > 1) { char t[12]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); cv_text(&ov, t, 279, CARD_Y + 45, CARD_PC_DARK, 1, 1, 0); }
-      if (S.ja) {
-        if (S.round > 1 && S.stage == 0) { u16 q[24]; u8 n = 0, k2 = 0; char d[4]; game_num(S.round, d, 1); while (d[k2]) q[n++] = TX_digits_ja[d[k2++] - '0']; k2 = 0; while (TX_round_ja[k2]) q[n++] = TX_round_ja[k2++]; q[n] = 0; cv_wtext(&ov, q, 160, CARD_Y + 62, PC_BLACK, 1, -1); }
-        else cv_wtext(&ov, ja_quote(S.stage), 160, CARD_Y + 62, PC_BLACK, 1, -1);   /* ink 63-78, shadow to 79: clear of the red line at 81 (tools/card.js) */
-      } else {
-        if (S.round > 1 && S.stage == 0) { char t[40]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); while (t[n]) n++; s = ": THE INTEREST HAS GROWN."; while (*s) t[n++] = *s++; t[n] = 0; cv_text(&ov, t, 160, CARD_Y + 67, PC_BLACK, 1, 1, 0); }
-        else cv_wtext(&ov, en_quote(S.stage), 160, CARD_Y + 67 - 4, PC_BLACK, 1, -1);   /* ink 67-73, in the middle of 61-79 */
-      }
-    }
-  }
-  cv_flush(&ov);
-}
 /* the tutorial's line, under the HUD */
 static const u16 *tut_line(u8 i, u8 k) {
   return (S.ja ? TX_TUT_JA : TX_TUT_EN)[i * 3 + k];
@@ -513,6 +475,25 @@ static u8 bt_play(Canvas *c, const u16 **pp, u16 t) {
    itself is map words (0: the play's own cell, planeA_shadow). Its rectangle is kept from the dango's writes (bt_cov)
    and given back to the play when it closes. */
 static const u16 *pl_p;
+/* a run's map words: the plan's (+ VT_TEXT), 0 = the play's own cell (planeA_shadow, step bytes apart); ~50 cycles a word
+   (gcc's loop cost ~200: a scroll unrolling, ~110 words a frame, took ~40 lines) */
+static void pl_copy(u16 *q, const u16 *w, const u16 *sh, u16 k, u16 step) {
+  if (!k) return;
+  k--;
+  __asm__ volatile(
+    "1: move.w (%1)+,%%d0\n\t"
+    "beq.s 2f\n\t"
+    "add.w %5,%%d0\n\t"
+    "move.w %%d0,(%0)+\n\t"
+    "adda.w %4,%2\n\t"
+    "dbra %3,1b\n\t"
+    "bra.s 3f\n"
+    "2: move.w (%2),(%0)+\n\t"
+    "adda.w %4,%2\n\t"
+    "dbra %3,1b\n"
+    "3:"
+    : "+a"(q), "+a"(w), "+a"(sh), "+d"(k) : "d"(step), "i"(VT_TEXT) : "d0", "cc", "memory");
+}
 static void pl_run(const u16 **pp, s16 t) {
   const u16 *p = *pp;
   while (p[0] != 0x7FFF && (s16)p[0] <= t) {
@@ -520,16 +501,27 @@ static void pl_run(const u16 **pp, s16 t) {
     for (; n; n--, p += 3) vdp_dma_vram((VT_TEXT + p[1]) * 32, BT_UP + ((u32)p[0] << 3), p[2] * 16);
     n = *p++;
     for (; n; n--) {
-      u8 x = (u8)p[0], y = (u8)(p[0] >> 8), k = (u8)p[1], i; const u16 *w = p + 2, *sh = planeA_shadow + (u16)mulu16(y, 40) + x;
-      u16 *q = map_queue_n(VR_PLANEA + ((u16)y * PLANE_W + x) * 2, k);
-      for (i = 0; i < k; i++) { u16 v = w[i]; q[i] = v ? v + VT_TEXT : sh[i]; }
+      u8 x = (u8)p[0], y = (u8)(p[0] >> 8), k = (u8)p[1] & 0x3F; const u16 *w = p + 2; u16 a = VR_PLANEA + ((u16)y * PLANE_W + x) * 2;
+      if (p[1] & 0x40) vdp_dma_map(a, w, k, p[1] & 0x80);   /* (the words as they are, by DMA: tools/between.js plan o.cols) */
+      else { const u16 *sh = planeA_shadow + (u16)mulu16(y, 40) + x; u16 *q = p[1] & 0x80 ? map_queue_v(a, k) : map_queue_n(a, k);   /* (0x80: down the column) */
+        pl_copy(q, w, sh, k, p[1] & 0x80 ? 80 : 2); }
       p += 2 + k;
     }
   }
   *pp = p;
 }
-static void bt_cover(u8 x, u8 y, u8 w, u8 h) { bt_cov.x = x; bt_cov.y = y; bt_cov.w = w; bt_cov.h = h; bt_cov.on = 1; }
+static void bt_cover(u8 x, u8 y, u8 w, u8 h) { BV.unc = 0; bt_cov.x = x; bt_cov.y = y; bt_cov.w = w; bt_cov.h = h; bt_cov.on = 1; }
 static void bt_uncover(void) { if (bt_cov.on) { bt_cov.on = 0; planeA_restore(bt_cov.x, bt_cov.y, bt_cov.w, bt_cov.h); } }
+static void bt_uncover_step(u8 n) {   /* the rectangle given back n rows a frame from the top (CONTINUE into READY!: the 26 rows at
+   once were ~1000 words for the V-blank, the frame READY! comes; it goes in four, a wipe down) */
+  u8 k;
+  if (!BV.unc) return;
+  if (!bt_cov.on) { BV.unc = 0; return; }
+  k = bt_cov.h < n ? bt_cov.h : n;
+  planeA_restore(bt_cov.x, bt_cov.y, bt_cov.w, k);
+  if (ov.shown && bt_cov.y + k > ov.cy && bt_cov.y < ov.cy + ov.ch) ov.mapdirty = 1;   /* (READY!'s cells: its map again after) */
+  bt_cov.y += k; bt_cov.h -= k; if (!bt_cov.h) { bt_cov.on = 0; BV.unc = 0; }
+}
 #define RCX(x, y, w, h) (x) * 8, (y) * 8, (w) * 8, (h) * 8   /* a region's cells -> ov_open's pixels */
 #define RC(r) RCX(r)
 /* the third canvas of the screens (CONTINUE's censer): its struct and RAM in big_ram (the bss is full) */
@@ -543,14 +535,20 @@ static const u16 *bt_p2, *bt_p3;
    costs ~13 lines a letter), it shows at 91; then only the bonus's digits that change (one or two a frame as it is
    counted into the score), and the score's line when the count is done, over the three frames after */
 #define LED_T0 62
+typedef struct { u8 rod[5]; u8 sw; } ClVars;   /* the soroban's rods as drawn (0xFF: not yet), the stroke's width */
+#define CLV (*(ClVars *)(big_ram + 8280))   /* (between CL_TM and TXC) */
 static void led_text(const char *s, u8 i, s16 x, s16 y, u8 pc, u8 n) {   /* letters i..i+n-1 of s at x (s's first letter) */
   char b[8]; u8 j;
   for (j = 0; j < n && s[i + j]; j++) b[j] = s[i + j];
   b[j] = 0; if (j) cv_text(&ov, b, x + 8 * i, y, pc, 0, 1, 0);
 }
+static void cl_dig5(u16 v, char *d) {   /* five digits with the 68000's divu.w (game_num's 32-bit divides: ~12 lines) */
+  u8 i; for (i = 5; i; i--) { u32 a = v; __asm__("divu.w #10,%0" : "+d"(a)); d[i - 1] = '0' + (char)(a >> 16); v = (u16)a; }
+  d[5] = 0;
+}
 static void led_digits(void) {   /* the bonus, right-aligned at 246: only the digits that changed */
-  char d[8]; s16 b = S.bonus < 0 ? 0 : S.bonus; u8 i, n, pc = b > 0 ? BT_PC_RED : BT_PC_PALE; const s16 y = BT_CL_LEDY + 9;
-  game_num(b, d, 5);
+  char d[8]; s16 b = S.bonus < 0 ? 0 : S.bonus; u8 i, n, pc = b > 0 ? BT_PC_RED : BT_PC_PALE; const s16 y = BT_CL_BONY;
+  cl_dig5((u16)b, d);
   if (pc != BV.led_c) { BV.led_c = pc; memset(BV.led_d, 0, 5); }
   for (i = 0, n = 0; i < 5 && n < 3; i++) if (d[i] != BV.led_d[i]) { s16 x = 207 + 8 * i; BV.led_d[i] = d[i]; cv_rect(&ov, x, y, 8, 7, BT_PC_PAPER); led_text(d, i, 207, y, pc, 1); n++; }   /* (three a frame at most: the rest the next) */
 }
@@ -561,14 +559,20 @@ static __attribute__((noinline)) void clear_ledger(u16 t) {
     while (nm[nl]) nl++;
     if (k == 0) { BV.led_c = 0xFF; }
     if (k * 3 < nl) led_text(nm, k * 3, lx, ly, BT_PC_NAME, 3);
-    else { u8 j = k - (nl + 2) / 3; if (j < 2) led_text("BONUS", j * 3, lx, ly + 9, BT_PC_INK, 3); else if (j == 2) led_digits(); }
+    else { u8 j = k - (nl + 2) / 3; if (j < 2) led_text("BONUS", j * 3, lx, BT_CL_BONY, BT_PC_INK, 3); else if (j == 2) led_digits(); }
     return;
   }
   if (S.clearT && t > S.clearT && t - S.clearT < 4) {   /* SCORE 0001234, right-aligned at 246 (x 143), after the bonus's last change (all five digits go pale) */
     u8 k = (u8)(t - S.clearT); char u[16] = "SCORE "; game_num(S.score, u + 6, 7);
-    if (k == 1) { cv_rect(&ov, 138, ly + 18, 108, 7, BT_PC_PAPER); led_text(u, 0, 143, ly + 18, BT_PC_INK, 6); }
-    else led_text(u, k == 2 ? 6 : 10, 143, ly + 18, BT_PC_INK, k == 2 ? 4 : 3);
+    if (k == 1) led_text(u, 0, 143, BT_CL_SCOREY, BT_PC_INK, 6);
+    else led_text(u, k == 2 ? 6 : 10, 143, BT_CL_SCOREY, BT_PC_INK, k == 2 ? 4 : 3);
   } else led_digits();
+  /* the brush stroke through the stage's name (the arcade's: two rows of red, its tip once it is through), what grew this frame */
+  if (S.clearT && t >= S.clearT + 10 && t <= S.clearT + 18) {
+    u8 d = (u8)(t - S.clearT - 10), w = BT_CL_STRW[S.stage * 9 + d], o = CLV.sw; s16 w2 = (s16)w - 4, o2 = (s16)o - 4;
+    if (w > o) { cv_rect(&ov, lx - 3 + o, ly + 3, w - o, 2, BT_PC_RED); if (w2 > 0) { if (o2 < 0) o2 = 0; cv_rect(&ov, lx - 2 + o2, ly + 5, w2 - o2, 1, BT_PC_RED2); } CLV.sw = w; }
+    if (d == 8) cv_rect(&ov, lx + w - 3, ly + 2, 1, 1, BT_PC_RED);
+  }
 }
 /* the row of STAGE n under CLEAR!'s letters: the region's cells as they come (their refs kept in CLR), and once the scroll
    is open under the text, every change rebuilt: the plain paper, the text on it, then the pixels where the region's
@@ -611,29 +615,146 @@ static __attribute__((noinline)) void cl_text(u16 t) {   /* (noinline, like clea
   }
   { u16 bud = 20; cv_flushb(&ov2, &bud); }   /* (when the text comes on, all 36 cells at once would take the blank past its end, with the plan's own) */
 }
+/* CLEAR's sprites (tools/between.js CL_SPR): their tiles at the end of the sprites' cache, sent up under the shadow */
+#define CL_SV (VT_SPR + 336 - SPR_STREAM_N - BT_CL_NSPR)
+#define CLS(n) (0x8000 | (BT_CLP_##n << 13) | (CL_SV + BT_CLS_##n))   /* (high priority: over the scroll on plane A) */
+static const u16 *const CL_ROD[5] = { BT_ROD0_EV, BT_ROD1_EV, BT_ROD2_EV, BT_ROD3_EV, BT_ROD4_EV };
+static void bt_pic(Canvas *c, const u16 *P, u8 from, u8 k);
+static void cl_box(u8 i, s16 x, s16 y) { spr_tile(CL_SV + BT_CLS_BOX0 + i * 4, x + 1, y + 1, 2, 2, 0x8000 | BT_CLP_BOX0 << 13); }   /* (the red inside the box's frame) */
+/* the souls of the collected dango, one every 4 frames from 230 until the bonus is counted in, each flying 22 frames into
+   the soroban with four dots of its trail behind (the arcade's drawClear: the positions are BT_CL_SOUL) */
+static void cl_souls(u16 t) {   /* (the sprite table written directly: spr_tile's six-argument call a sprite cost ~2 lines, 30 of them a frame) */
+  u16 end = S.clearT ? S.clearT : t, t0; u8 j, c;
+  static const u16 SOUL_A[3] = { 0x8000 | BT_CLP_SOUL0 << 13 | (CL_SV + BT_CLS_SOUL0), 0x8000 | BT_CLP_SOUL1 << 13 | (CL_SV + BT_CLS_SOUL1), 0x8000 | BT_CLP_SOUL2 << 13 | (CL_SV + BT_CLS_SOUL2) };
+  const u16 d1 = 0x8000 | BT_CLP_DOT1 << 13 | (CL_SV + BT_CLS_DOT1), d2 = 0x8000 | BT_CLP_DOT2 << 13 | (CL_SV + BT_CLS_DOT2);
+  const s16 ox = spr_dx + 128, oy = spr_dy + 128;
+  j = t < 252 ? 0 : (u8)((t - 252) >> 2);   /* (the first that may still be flying) */
+  c = (u8)umod32_16(j, 3);
+  for (t0 = 230 + (u16)j * 4; t0 <= end && t0 <= t; t0 += 4, j++, c = c == 2 ? 0 : c + 1) {
+    u8 a = (u8)(t - t0), q; const s16 *p = BT_CL_SOUL + (u16)mulu16(j & 31, 44), *e;
+    if (a >= 22) continue;
+    if (nspr > 75) return;
+    e = p + a * 2; { u16 *s = sat + ((u16)nspr << 2); s[0] = e[1] - 5 + oy; s[1] = 0x0500 | (nspr + 1); s[2] = SOUL_A[c]; s[3] = e[0] - 5 + ox; nspr++; }
+    for (q = 1; q <= 4; q++) { u16 *s = sat + ((u16)nspr << 2); e = p + (a > q ? a - q : 0) * 2; s[0] = e[1] - 2 + oy; s[1] = nspr + 1; s[2] = q > 2 ? d1 : d2; s[3] = e[0] - 2 + ox; nspr++; }
+  }
+}
 static __attribute__((noinline)) void draw_clear(void) {   /* (not inlined: each screen's locals would stack up in draw_overlays' frame, and the stack has little room above the bss) */
-  u16 t = S.t;
+  u16 t = S.t; u8 i;
+
   if (ov_id != OV_CLEAR) {
     ov_id = OV_CLEAR; bt_cover(BT_CL_CX, BT_CL_CY, BT_CL_CW, BT_CL_CH); pl_p = BT_CLEAR_PL; cl_txt = 0; memset(CLR, 0xFF, 36 * 2); memset(CLC, 0, 36);
     ov_open(&ov2, RC(BT_R_CLTEXT), VT_TEXT + BT_CL_POOL, ov2_ram, 1); ov2_id = OV_CLEAR; bt_p2 = BT_CLTEXT_EV;
     ov_open(&ov, RC(BT_R_LEDGER), VT_TEXT + BT_CL_POOL + 36, ov_ram, 1); bt_p = BT_LEDGER_EV; ov_key = 0xFFFF;
+    memset(CLV.rod, 0xFF, 5); CLV.sw = 0;
   }
   if (S.clearT && t >= S.clearT) { if (t == S.clearT) pl_p = BT_SEAL_PL; pl_run(&pl_p, (s16)(t - S.clearT)); }
-  else { if (t == 142) pl_p = BT_SEALPRE_PL; pl_run(&pl_p, (s16)t); }   /* (from 142 the seal's tiles go up ahead) */
-  BPM(4); cl_text(t); BPM(5);
-  /* the ledger: its paper and words sent ahead (hidden), shown at 91 */
+  else { if (t == 142) pl_p = BT_SEALPRE_PL; BPM(1); pl_run(&pl_p, (s16)t); }   /* (from 142 the seal's tiles go up ahead) */
+  BPM(2);
+  cl_text(t);
+  /* the ledger: its paper and words sent ahead (hidden), shown at 91; the soroban's rods as their beads change */
   bt_play(&ov, &bt_p, t);
   if (t >= LED_T0) clear_ledger(t);
-  if (t > 90) cv_flush(&ov); else cv_upload(&ov, 32);
-  if (t == 34) spr_preload(F_PY_STAND_X2); else if (t == 35) spr_preload(F_PY_CHEER_X2);   /* (ahead, on quiet frames: a frame's hunt for room costs ~60 lines) */
-  if (t > 40) spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, 32, 96, SF_PRI);
+  BPM(4);
+  if (t > 90) {
+    char d[8]; cl_dig5(S.bonus < 0 ? 0 : (u16)S.bonus, d);
+    for (i = 0; i < 5; i++) { u8 k = (u8)(d[i] - '0'); if (t >= BT_CL_RODT[i] && CLV.rod[i] != k) { bt_pic(&ov, CL_ROD[i], CLV.rod[i], k); CLV.rod[i] = k; } }
+    cv_flush(&ov);
+  } else cv_upload(&ov, 32);
+  BPM(5);
+  /* the sprites: their tiles up under the shadow (the play's sprites are no longer drawn), Pyon's frames ahead */
+  if (t == 30) { spr_reserve_end(BT_CL_NSPR); vdp_dma_vram(CL_SV * 32, BT_CL_SPR, 24 * 16); }
+  else if (t == 31) vdp_dma_vram((CL_SV + 24) * 32, BT_CL_SPR + 24 * 8, (BT_CL_NSPR - 24) * 16);
+  else if (t == 34) spr_preload(F_PY_STAND_X2); else if (t == 35) spr_preload(F_PY_CHEER_X2);   /* (ahead, on quiet frames: a frame's hunt for room costs ~60 lines) */
+  if (t > 40) spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, BT_CL_PYX - 2, BT_CL_PYY - BT_CL_HOP[t & 511], SF_PRI);
+  /* the PAID seal's sparkles, the stamp coming down on this stage's debt, the debts paid (red) */
+  if (S.clearT && t >= S.clearT + 6 && t < S.clearT + 30) {
+    const s8 *p = BT_CL_SPK + (u16)mulu16(S.stage, 480) + (u16)mulu16(t - S.clearT - 6, 20);
+    for (i = 0; i < 10; i++, p += 2) spr_put8((i + (t >> 2)) & 1 ? CLS(SPARKM) : CLS(SPARKL), BT_CL_SEALX + p[0], BT_CL_SEALY + p[1]);
+  }
+  if (S.clearT && t >= S.clearT + 10 && t <= S.clearT + 18) { u8 k = BT_CL_TAIL[S.stage * 9 + t - S.clearT - 10]; if (k != 0xFF) spr_put8(0x8000 | (BT_CLP_TAIL << 13) | (CL_SV + k), 248, (BT_CL_LEDY + 2) & ~7); }
+  if (S.clearT && t >= S.clearT + 18 && BT_CL_TAIL[S.stage * 9 + 8] != 0xFF) spr_put8(0x8000 | (BT_CLP_TAIL << 13) | (CL_SV + BT_CL_TAIL[S.stage * 9 + 8]), 248, (BT_CL_LEDY + 2) & ~7);
+  if (S.clearT && t >= S.clearT && t < S.clearT + 6) {
+    s16 sz = 26 - 2 * (s16)(t - S.clearT), x = BT_CL_DEBX + S.stage * 18 + 7 - (sz >> 1), y = BT_CL_DEBY + 7 - (sz >> 1);
+    spr_tile(CL_SV + BT_CLS_STAMP, x, y, 2, 2, 0x8000 | BT_CLP_STAMP << 13); spr_tile(CL_SV + BT_CLS_STAMP, x + sz - 16, y, 2, 2, 0x8000 | BT_CLP_STAMP << 13);
+    spr_tile(CL_SV + BT_CLS_STAMP, x, y + sz - 16, 2, 2, 0x8000 | BT_CLP_STAMP << 13); spr_tile(CL_SV + BT_CLS_STAMP, x + sz - 16, y + sz - 16, 2, 2, 0x8000 | BT_CLP_STAMP << 13);
+  }
+  for (i = 0; i < 5; i++) if (t > 70 + i * 4 && (i < S.stage || (i == S.stage && S.clearT && t >= S.clearT + 6))) cl_box(i, BT_CL_DEBX + i * 18, BT_CL_DEBY);
+  BPM(2);
+  if (t > 230) cl_souls(t);
   BPM(6);
 }
-/* CONTINUE?: a stick of incense burns down in the brass censer (when it is gone the chance is gone), the seconds are told
-   on a wooden plaque, YES / NO are two votive tablets on a rope, and Pyon waits. The play's sprites are not drawn (the
-   arcade dims them nearly away). The panel rises (a plan, in whole cells: its tiles once, then only the map moves) once
-   the play is under the shadow; from its frame 18 the digit (ov), the tablets with the arrow (ov2) and the censer with
-   its incense (ov3) are canvases, filled in ahead while hidden. */
+/* THE STAGE CARD as the arcade tells it since PR #6214 (game.js drawIntro; tools/between.js introPic): Kurobane swoops in
+   and pulls the notice open by its right roller, sits on its cap and flies off as it rolls up; STAGE n bounces in, the
+   Mochi King nods, his seal comes down, the stage's name on its ribbon, his word typed out in ink and signed, and what is
+   owed: the dango (x n) and the debtors' mugshots dropping in. The scroll is a plan (one for each language); the number
+   and the seal are pictures in ov2 (BT_R_INB), the ribbon pictures in ov (BT_R_INAE / INAJ), where the word and ROUND r
+   are written as they come; Kurobane, the dango and the mugshots are sprites. */
+typedef struct { u8 dk, rk, qn, rn, nd, debt[6]; u8 qs; s16 qx; const u16 *q; } InVars;   /* the pictures in, the word's letters written (and where the next goes), ROUND r's, the debtors */
+#define IV (*(InVars *)(big_ram + 8280))   /* (CLEAR's: not up at the same time) */
+#define IN_QB ((u16 *)(big_ram + 8300))    /* (ROUND r's word on stage 1: 48 letters) */
+#define IN_SV (VT_SPR + 336 - SPR_STREAM_N - BT_IN_NSPR)
+static void bt_skip(const u16 **pp, u16 t) { const u16 *p = *pp; while (p[0] != 0xFFFF && p[0] <= t) p += 2 + 2 * p[1]; *pp = p; }
+static void in_open(void) {
+  static const u8 EXTRA[5] = { EN_TANUKI, EN_ONI, EN_WISP, EN_CROW, EN_TANUKI }, ORDER[5] = { EN_TANUKI, EN_WISP, EN_CROW, EN_KASA, EN_ONI };
+  u8 seen = 0, i; u16 *q = IN_QB;
+  for (i = 0; i < L.nspawn; i++) seen |= 1 << L.spawn[i].type;
+  for (i = 0; i + 1 < S.round && i < 5; i++) seen |= 1 << EXTRA[i];
+  if (S.gm == GM_ARCADE) seen |= 1 << EN_KASA;
+  IV.nd = 0; for (i = 0; i < 5; i++) if (seen & (1 << ORDER[i])) IV.debt[IV.nd++] = i;
+  IV.debt[IV.nd++] = 5;   /* (the daruma he throws) */
+  IV.dk = BT_INDIG_IX[5 * BT_IN_NDIG]; IV.rk = BT_INRIB_IX[5 * BT_IN_NRIB];   /* (the card's pictures without the stage's) */ IV.qn = IV.rn = 0; IV.qs = 0;
+  if (S.round > 1 && S.stage == 0) {   /* ROUND r: THE INTEREST HAS GROWN. */
+    char d[4]; u8 k = 0; const char *z; game_num(S.round, d, 1);
+    if (S.ja) { while (d[k]) *q++ = TX_digits_ja[d[k++] - '0']; k = 0; while (TX_round_ja[k]) *q++ = TX_round_ja[k++]; }
+    else { z = "ROUND "; while (*z) *q++ = (u8)*z++; while (d[k]) *q++ = (u8)d[k++]; z = ": THE INTEREST HAS GROWN."; while (*z) *q++ = (u8)*z++; }
+    *q = 0; IV.q = IN_QB;
+  } else IV.q = S.ja ? ja_quote(S.stage) : en_quote(S.stage);
+  IV.qx = 160 - cv_wtw(IV.q) / 2;
+}
+static __attribute__((noinline)) void draw_intro(void) {
+  u16 t = S.t; s16 T = (s16)t - 16; u8 i;
+  if (ov_id != OV_INTRO) {
+    ov_id = OV_INTRO; bt_cover(0, BT_IN_CY, 40, S.ja ? BT_IN_CH_JA : BT_IN_CH_EN); pl_p = S.ja ? BT_INJA_PL : BT_INEN_PL;
+    if (S.ja) { ov_open(&ov, RC(BT_R_INAJ), VT_TEXT + BT_IN_POOL, ov_ram, 1); bt_p = BT_INAJ_EV; }
+    else { ov_open(&ov, RC(BT_R_INAE), VT_TEXT + BT_IN_POOL, ov_ram, 1); bt_p = BT_INAE_EV; }
+    ov_open(&ov2, RC(BT_R_INB), VT_TEXT + BT_IN_POOL + BT_IN_NA_JA, ov2_ram, 1); ov2_id = OV_INTRO; bt_p2 = BT_INB_EV;
+    in_open();
+  }
+  BPM(2); pl_run(&pl_p, (s16)t); BPM(4);
+  /* the canvases: their cells as the plan's picture has them; the number's, the seal's and the ribbon's pictures over */
+  if (t < BT_IN_UNTIL) { bt_play(&ov, &bt_p, t); if (t < BT_IN_DIG0) bt_play(&ov2, &bt_p2, t); }   /* (from 51 ov2 is the stage's pictures alone; from 132, as the scroll rolls up, the plan writes the ends over the canvases' cells, which stay as they are) */
+  if (t >= BT_IN_DIG0 && t < 132) { u8 k = BT_INDIG_IX[S.stage * BT_IN_NDIG + (t < BT_IN_DIG0 + BT_IN_NDIG ? t - BT_IN_DIG0 : BT_IN_NDIG - 1)]; if (k != IV.dk) { bt_pic(&ov2, BT_INDIG_EV, IV.dk, k); IV.dk = k; } }
+  if (t >= BT_IN_RIB0 && t < BT_IN_RIB0 + BT_IN_NRIB) { u8 k = BT_INRIB_IX[S.stage * BT_IN_NRIB + t - BT_IN_RIB0]; if (k != IV.rk) { bt_pic(&ov, BT_INRIB_EV, IV.rk, k); IV.rk = k; } }
+  /* his word, typed out (0.8 letters a frame, Japanese 0.5) from 68, in ink with its light shadow; ROUND r beside the seal */
+  if (T > 52 && t < 132) {
+    u8 n = (u8)(S.ja ? (T - 52) >> 1 : ((u16)(T - 52) * 4) / 5);
+    if (IV.qn < n && IV.q[IV.qn]) { u16 one[2]; one[0] = IV.q[IV.qn]; one[1] = 0; IV.qx += cv_wtexts(&ov, one, IV.qx, S.ja ? BT_IN_QY_EN - 2 : BT_IN_QY_EN - 4, BT_PC_INK, BT_PC_PALE); IV.qn++; }
+  }
+  if (S.round > 1 && t >= 70 && IV.rn < 7) { char r[10] = "ROUND "; r[6] = '0' + (S.round > 9 ? 9 : S.round); r[7] = 0; if (r[IV.rn] != ' ') { char one[2]; one[0] = r[IV.rn]; one[1] = 0; cv_text(&ov, one, 275 - 27 + IV.rn * 8, 80, BT_PC_STAGE, 0, 1, 0); } IV.rn++; }
+  BPM(5); if (t < BT_IN_FROM) { cv_upload(&ov, 16); cv_upload(&ov2, 16); } else if (t < BT_IN_UNTIL) { cv_flush(&ov); cv_flush(&ov2); } BPM(6);   /* (hidden, their tiles going up, until the plan hands their cells over) */
+  /* the sprites: their tiles at the end of the cache (t 1, 2), Kurobane, the dango and the mugshots */
+  if (t == 1) { spr_reserve_end(BT_IN_NSPR); vdp_dma_vram(IN_SV * 32, BT_IN_SPR, 33 * 16); }
+  else if (t == 2) vdp_dma_vram((IN_SV + 33) * 32, BT_IN_SPR + 33 * 8, (BT_IN_NSPR - 33) * 16);
+  if (t <= 150) { const s16 *g = BT_IN_TG + t * 3; if (g[2] != 0xFF) { static const u16 TGF[4] = { F_TG_FLY0, F_TG_FLY1, F_TG_IDLE0, F_TG_IDLE1 }; spr_frame(TGF[g[2]], g[0], g[1], SF_H | SF_PRI); } }
+  if (T > 60 && t < 134) {
+    char d[6]; u8 nl = 0; s16 ry = S.ja ? BT_IN_RY_JA : BT_IN_RY_EN, lw, w, rx;
+    game_num(L.ndango, d, 1); while (d[nl]) nl++;
+    lw = 8 + 4 + (s16)(nl + 1) * 8 - 1; w = lw + 14 + (s16)IV.nd * 21 - 3; rx = 160 - (w >> 1);
+    spr_frame(F_DANGO_P, rx, ry + 1, SF_PRI);
+    spr_tile(IN_SV + BT_INS_CHX, rx + 12, ry + 6, 1, 1, 0x8000 | BT_INP_CHX << 13);
+    for (i = 0; i < nl; i++) spr_tile(IN_SV + BT_INS_CH0 + (d[i] - '0'), rx + 20 + i * 8, ry + 6, 1, 1, 0x8000 | BT_INP_CH0 << 13);
+    for (i = 0; i < IV.nd; i++) { s16 dd = T - (66 + i * 5); if (dd <= 0) break; { u8 m = IV.debt[i]; s16 mx = rx + lw + 14 + i * 21, my = ry - BT_IN_BNC[dd > 8 ? 8 : dd];
+      static const u8 MP[6] = { BT_INP_MUG0, BT_INP_MUG1, BT_INP_MUG2, BT_INP_MUG3, BT_INP_MUG4, BT_INP_MUG5 };
+      spr_tile(IN_SV + BT_INS_MUG0 + m * 9, mx, my - 1, 3, 3, 0x8000 | (u16)MP[m] << 13); } }
+  }
+}
+/* CONTINUE? as the arcade tells it since PR #6214 (bitbox/games/mochi/screens.js; tools/btstory.js): the plaque with the
+   seconds drops in, the incense burns down in the censer, YES / NO hang on votive tablets, and Kurobane hovers flicking a
+   bill at Tsukimi every second. NO or the incense out: PAY UP!, the avalanche of bills, PAST DUE slams on the pile, her
+   ears and a white flag poke out (then GAME OVER). YES: she flips a coin into the censer, the bills burn, PAID! and he
+   flies off in a huff (TCH!).
+   The play stays behind under the shadow, so all of it is high priority. The plaque is a plan (its digit canvas ov at
+   VT_DIG); everything on the floor is the layered canvas (lc_*); what moves freely are sprites from banks (ss_*). */
 #define CO_T0 11
 static void bt_pic(Canvas *c, const u16 *P, u8 from, u8 k) {   /* picture k of a set (tools/between.js pics): the cells that differ from picture from (0xFF: all) */
   u8 x, y, cw = (u8)P[2], ch = (u8)P[3]; u16 sz = (u16)mulu16(cw, ch), n = 0, cell = ((u16)(P[1] - c->cy) << 8) | (u8)(P[0] - c->cx);
@@ -641,91 +762,346 @@ static void bt_pic(Canvas *c, const u16 *P, u8 from, u8 k) {   /* picture k of a
   for (y = ch; y; y--, cell += 0x100 - cw) for (x = cw; x; x--, r++, cell++) { if (o && *o++ == *r) continue; *w++ = cell; *w++ = *r; n++; }
   if (n) bt_cells(c, q, n);
 }
-static s16 co_stick(u16 t) {   /* the stick as at t (only what changed since it was last drawn); its tip's y */
-  s16 len = t >= 600 ? 0 : (s16)udiv16(mulu16(52, 600 - t) + 300, 600), tip = 158 - len; u8 bl = (t >> 2) & 1, ik = (u8)(len << 1 | bl);
-  if (ik != co_inc) {
-    s16 ol = co_inc == 0xFF ? 99 : co_inc >> 1;
-    if (len != ol) {   /* burnt down: a pixel at a time only the old tip's rows, else the whole stick */
-      if (len == ol - 1 && len > 0) cv_rect(&ov3, 252, tip - 2, 2, 2, 0);
-      else { cv_rect(&ov3, 252, 96, 2, 63 - len, 0); if (len > 0) { cv_rect(&ov3, 252, 159 - len, 1, len, 0x20 | BT_P2_STICK); cv_rect(&ov3, 253, 159 - len, 1, len, 0x20 | BT_P2_STICK2); } }
-      if (len > 0) cv_px(&ov3, 252, tip - 1, 0x20 | BT_P2_TIPHI);
+/* ---- the layered canvas: cells BT_LC_CX.. × BT_LC_CY.. of plane A, each put together from the layers' tiles that cover
+   it (bottom up: a tile's colour 0 is clear), in its one palette, into its own VRAM slot (VT_LC + BT_LC_SLOT) ---- */
+typedef struct {
+  u8 cur[LC_N];             /* each layer's picture */
+  u8 live;                  /* the map follows the cells (after the drop-in) */
+  u16 ndl, ph, pt, qn;      /* dirty cells; the ring of composed cells waiting for their DMA (head, tail, count) */
+  u16 bi; u8 ini;           /* the first pictures (the base, the incense, the tablets) put in over the first frames: the list, the pairs done */
+  u8 sb, ri[2];             /* the scene's sprite bank (1 YES, 2 the crush), runs of the count's / the scene's bank up */
+  u8 pile;                  /* the pile's picture */
+  const u16 *mp, *mq; u16 mna, mnb; u8 ml, mk, mon;   /* a change of picture going on over frames (lc_mark_run): the lists, layer, target, on */
+  const u16 *dp;            /* the drop-in's map runs (BT_LCDROP_PL) */
+  s8 sw[14];                /* the smoke's puffs' sway */
+  u8 dn;                    /* the digit whose tiles are at VT_DIG */
+  u16 vf;                   /* vframe as the frame began (lc_late) */
+  u8 vis[BT_LC_NC];         /* the cell holds something */
+  u8 dirty[BT_LC_NC];       /* 1: to compose, 3: composed this pass */
+  u8 inq[BT_LC_NC];         /* 1: in the queue, 3: and its map word to write when it is up */
+  u16 cm[BT_LC_NMI];        /* the shared cells' layers that are there (bits) */
+  u16 om[BT_LC_NMI];        /* and which of them are opaque (the ones under the top one need not be drawn) */
+  u16 dl[BT_LC_NC];         /* (from here on nothing needs clearing at the start) */
+  u16 q[BT_LC_NC];
+  u16 crf[BT_LC_NMI * LC_N]; /* the shared cells' layers' tiles (BT_LC_MT; those in cm) */
+} LcVars;
+#define LV (*(LcVars *)(big_ram + 3000))   /* (~5 KB: to 4300) */
+#define LCT (big_ram + 600)                /* the slots' tiles (to 600 + 8 × BT_LC_NSLOT) */
+static const u8 HB8[256] = {
+#define H4(n) n,n,n,n
+#define H16(n) H4(n),H4(n),H4(n),H4(n)
+  0,0,1,1,2,2,2,2,3,3,3,3,3,3,3,3,H16(4),H16(5),H16(5),H16(6),H16(6),H16(6),H16(6),H16(7),H16(7),H16(7),H16(7),H16(7),H16(7),H16(7),H16(7)
+#undef H16
+#undef H4
+};   /* the top bit of a byte */
+#define LC_LATE 112   /* (the V counter's line in the picture: about 150 lines into the frame, the rest of it needs ~70) */
+static u8 lc_late(void) { u8 v = VDP_HV >> 8; return vframe != LV.vf || (v >= LC_LATE && v < 0xE0); }
+static u8 lc_late2(u8 lim) { u8 v = VDP_HV >> 8; return vframe != LV.vf || (v >= lim && v < 0xE0); }
+static void lc_cellmap(u16 c);
+#define LC_ENQ(c) do { LV.inq[c] = 1; LV.q[LV.pt] = (c); if (++LV.pt == BT_LC_NC) LV.pt = 0; LV.qn++; } while (0)
+static void lc_touch(u8 l, u16 c, u16 ref) {   /* layer l's tile at cell c is now ref (0xFFFF: none) */
+  if (BT_LC_ONE[c]) {   /* only this layer ever covers it: its tile is the cell's */
+    if (ref == 0xFFFF) { if (LV.vis[c]) { LV.vis[c] = 0; if (LV.live) lc_cellmap(c); } return; }
+    { u32 *o = LCT + ((u32)BT_LC_SLOT[c] << 3); const u32 *s = BT_TILES + ((u32)ref << 3);
+      __asm__ volatile("move.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\t"
+                       "move.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+" : "+a"(s), "+a"(o) : : "memory"); }
+    if (!LV.inq[c]) LC_ENQ(c);
+    if (!LV.vis[c]) { LV.vis[c] = 1; if (LV.live) LV.inq[c] = 3; }
+    return;
+  }
+  { u8 mi = BT_LC_MI[c]; LV.crf[(u16)mulu16(mi, LC_N) + l] = ref; { u16 bit = 1 << l; if (ref == 0xFFFF) { LV.cm[mi] &= ~bit; LV.om[mi] &= ~bit; } else { LV.cm[mi] |= bit; if (BT_LC_OPQ[ref]) LV.om[mi] |= bit; else LV.om[mi] &= ~bit; } } }   /* a shared cell: its layers' tiles (and which are there) are kept, it is put together in lc_compose */
+  if (!LV.dirty[c]) { LV.dirty[c] = 1; LV.dl[LV.ndl++] = c; }
+}
+static void lc_mark(u8 l, u8 a, u8 b) {   /* layer l from picture a to b: the cells that differ */
+  const u16 *p = BT_LC_D + BT_LC_IX[BT_LC_LB[l] + a], *q = BT_LC_D + BT_LC_IX[BT_LC_LB[l] + b]; u16 na = *p++, nb = *q++;
+  while (na || nb) {   /* (both lists go by cell) */
+    if (na && nb && p[0] == q[0]) { if (p[1] != q[1]) lc_touch(l, q[0], q[1]); p += 2; q += 2; na--; nb--; }
+    else if (na && (!nb || p[0] < q[0])) { lc_touch(l, p[0], 0xFFFF); p += 2; na--; }
+    else { lc_touch(l, q[0], q[1]); q += 2; nb--; }
+  }
+}
+static void lc_steps(u8 l, const u16 *p) {   /* (cell, tile) pairs, count first */
+  u16 n = *p++;
+  for (; n; n--, p += 2) lc_touch(l, p[0], p[1]);
+}
+static void lc_mark_run(void) {   /* lc_mark, for as long as the frame has time (then the next frame goes on) */
+  const u16 *p = LV.mp, *q = LV.mq; u16 na = LV.mna, nb = LV.mnb; u8 l = LV.ml, c = 0;
+  while (na || nb) {
+    if (!(++c & 7) && lc_late2(LC_LATE - 20)) break;
+    if (na && nb && p[0] == q[0]) { if (p[1] != q[1]) lc_touch(l, q[0], q[1]); p += 2; q += 2; na--; nb--; }
+    else if (na && (!nb || p[0] < q[0])) { lc_touch(l, p[0], 0xFFFF); p += 2; na--; }
+    else { lc_touch(l, q[0], q[1]); q += 2; nb--; }
+  }
+  LV.mp = p; LV.mq = q; LV.mna = na; LV.mnb = nb;
+  if (!na && !nb) { LV.mon = 0; LV.cur[l] = LV.mk; }
+}
+static void lc_set(u8 l, u8 k) {   /* layer l to picture k: a step on or back by one from the table, else the pictures compared */
+  u8 o = LV.cur[l];
+  if (o == k || (LV.mon && LV.ml == l)) return;   /* (a change of this layer still going on: after it) */
+  if (l == LC_DEBT || l == LC_PD) {   /* (GAME OVER's line blinking, PAST DUE baked in: over as many frames as it takes, a frame of it is busy enough) */
+    if (LV.mon) return;   /* (after the change going on: asked again next frame) */
+    LV.mp = BT_LC_D + BT_LC_IX[BT_LC_LB[l] + o]; LV.mq = BT_LC_D + BT_LC_IX[BT_LC_LB[l] + k]; LV.mna = *LV.mp++; LV.mnb = *LV.mq++; LV.ml = l; LV.mk = k; LV.mon = 1;
+    lc_mark_run(); return; }
+  if ((k > o ? k - o : o - k) <= 4 && l != LC_TABS) {   /* a few steps on or back from the table (each touches only what changes) */
+    while (o != k) { u8 fw = k > o; const u16 *p = BT_LC_ST + BT_LC_STX[BT_LC_LB[l] + (fw ? o : o - 1)]; u16 n = *p++; for (; n; n--, p += 3) lc_touch(l, p[0], fw ? p[2] : p[1]); o = fw ? o + 1 : o - 1; } }
+  else if (k == o + 1 || k + 1 == o) { u8 fw = k > o; const u16 *p = BT_LC_ST + BT_LC_STX[BT_LC_LB[l] + (fw ? o : k)]; u16 n = *p++; for (; n; n--, p += 3) lc_touch(l, p[0], fw ? p[2] : p[1]); }
+  else if (l == LC_TABS && !k && LV.live) {   /* the rope and tablets gone (their cells are theirs alone): the play's own cells back, a row at a time */
+    const u16 *p = BT_LC_D + BT_LC_IX[BT_LC_LB[l] + o]; u16 n = *p++; u8 y;
+    for (; n; n--, p += 2) LV.vis[p[0]] = 0;
+    for (y = BT_LC_TABY; y < BT_LC_TABY + 7; y++) map_queue(VR_PLANEA + ((u16)y * PLANE_W + 8) * 2, planeA_shadow + (u16)mulu16(y, 40) + 8, 20);
+  }
+  else if (!LV.mon) {   /* the two pictures compared, over as many frames as it takes (the layer stays as it is meanwhile) */
+    LV.mp = BT_LC_D + BT_LC_IX[BT_LC_LB[l] + o]; LV.mq = BT_LC_D + BT_LC_IX[BT_LC_LB[l] + k]; LV.mna = *LV.mp++; LV.mnb = *LV.mq++; LV.ml = l; LV.mk = k; LV.mon = 1;
+    lc_mark_run(); return; }
+  else lc_mark(l, o, k);
+  LV.cur[l] = k;
+}
+#define lc_word(c) BT_LC_W[c]
+static void lc_cellmap(u16 c) { map_queue1(BT_LC_VA[c], LV.vis[c] ? lc_word(c) : planeA_shadow[BT_LC_CY * 40 + c]); }   /* (after the drop-in) */
+static void lc_compose(void) {   /* the shared cells that changed: their layers' tiles bottom up (a tile's colour 0 is clear); what the frame has no time for waits for the next */
+  u16 i;
+  for (i = 0; i < LV.ndl; i++) {
+    if ((i & 3) == 3 && lc_late()) { u16 k; for (k = i; k < LV.ndl; k++) LV.dl[k - i] = LV.dl[k]; LV.ndl -= i; return; }
+    u16 c = LV.dl[i]; u8 mi = BT_LC_MI[c]; const u16 *r = LV.crf + (u16)mulu16(mi, LC_N); u32 *o = LCT + ((u32)BT_LC_SLOT[c] << 3); u8 v = 0; u16 m = LV.cm[mi], om = LV.om[mi];
+    LV.dirty[c] = 0;
+    if (om) { u8 h = om >= 256 ? 8 + HB8[om >> 8] : HB8[om]; m >>= h; r += h; }   /* (from the top opaque layer up) */
+    for (; m; m >>= 1, r++) {   /* (only the layers that are there) */
+      const u32 *s; u32 *d = o;
+      if (!(m & 1)) continue;
+      s = BT_LC_MT + ((u32)*r << 4);
+      if (!v) { v = 1; __asm__ volatile("move.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\t"
+                                        "move.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+\n\tmove.l (%0)+,(%1)+" : "+a"(s), "+a"(d) : : "memory"); }
+      else { const u32 *m = s + 8; u32 x;   /* d = (d & ~mask) | tile, the inverted mask stored after the tile */
+#define MRG "move.l (%1),%3\n\tand.l (%2)+,%3\n\tor.l (%0)+,%3\n\tmove.l %3,(%1)+\n\t"
+        __asm__ volatile(MRG MRG MRG MRG MRG MRG MRG MRG : "+a"(s), "+a"(d), "+a"(m), "=&d"(x) : : "memory");
+#undef MRG
+      }
     }
-    if (len > 0) cv_rect(&ov3, 252, tip, 2, 2, 0x20 | (bl ? BT_P2_TIP : BT_P2_TIP2));   /* (the glowing tip blinks) */
-    co_inc = ik;
+    if (v && !LV.inq[c]) LC_ENQ(c);
+    if (v != LV.vis[c]) { LV.vis[c] = v; if (!LV.live) continue; if (v) LV.inq[c] = 3; else lc_cellmap(c); }   /* (a cell coming on: its map when its tile is up) */
   }
-  return tip;
+  LV.ndl = 0;
 }
+static u16 lc_upload(u16 bud) {   /* the composed cells' tiles, up to bud (runs of slots in one DMA each) */
+  u16 ph = LV.ph, n = LV.qn; u16 *q = LV.q; u8 *inq = LV.inq;
+  while (n && bud) {
+    u16 c = q[ph], s = BT_LC_SLOT[c], e = s + 1, k = 1, j = ph + 1;   /* (slots s..e-1; the ring's cells k) */
+    if (j == BT_LC_NC) j = 0;
+    if (s < BT_LC_NMAIN) while (k < n) { u16 s2 = BT_LC_SLOT[q[j]]; if (s2 < e || s2 > e + 3 || s2 >= BT_LC_NMAIN || s2 + 1 - s > bud) break; e = s2 + 1; k++; if (++j == BT_LC_NC) j = 0; }   /* (up to 3 slots between taken along: one DMA, not several) */
+    vdp_dma_vram((s < BT_LC_NMAIN ? VT_LC + s : BT_LC_XV[s - BT_LC_NMAIN]) * 32, LCT + ((u32)s << 3), (e - s) * 16);   /* (the slots past NMAIN: tiles of the count's frames the crush no longer draws) */
+    bud = bud > e - s ? bud - (e - s) : 0; n -= k;
+    for (; k; k--) { c = q[ph]; if (++ph == BT_LC_NC) ph = 0; if (inq[c] == 3 && LV.vis[c]) lc_cellmap(c); inq[c] = 0; }
+  }
+  LV.ph = ph; LV.qn = n;
+  return bud;
+}
+/* ---- the scene's sprites: frames of BT_SS_* whose tiles are at fixed VRAM places, loaded bank by bank ---- */
+static u16 ss_load(const u16 *runs, u8 *ri, u16 bud, u8 cache, u8 lim) {   /* the bank's next runs (up to run lim), up to bud tiles (cache: the sprites' cache may be written) */
+  const u16 *r = runs + (u16)mulu16(*ri, 3);
+  while (r[0] != 0xFFFF && *ri < lim) {
+    u16 t0 = r[0], v = r[1], n = r[2]; u8 k = 1;
+    if ((!cache && v >= VT_SPR && v < VT_SPR + VT_SPRN) || n > bud) break;
+    while (r[k * 3] != 0xFFFF && *ri + k < lim && r[k * 3] == t0 + n && r[k * 3 + 1] == v + n && n + r[k * 3 + 2] <= bud && (cache || v + n >= VT_SPR + VT_SPRN || v + n < VT_SPR)) { n += r[k * 3 + 2]; k++; }
+    vdp_dma_vram(v * 32, BT_SS_TILES + ((u32)t0 << 3), n * 16);
+    bud -= n; *ri += k; r += k * 3;
+  }
+  return bud;
+}
+static void ss_put(u16 f, s16 x, s16 y) {   /* frame f with its origin at (x, y), once its tiles are up */
+  u16 need = BT_SS_NEED[f], k; const s16 *p;
+  if ((need & 0x3FFF) > (need & 0x8000 ? LV.ri[1] : need & 0x4000 ? BV.go_ri : LV.ri[0])) return;   /* (0x4000: GAME OVER's bank) */
+  p = BT_SS_PT + ((u16)BT_SS_FR[f * 2] << 2); k = BT_SS_FR[f * 2 + 1];
+  x += spr_dx + 128; y += spr_dy + 128;
+  for (; k; k--, p += 4) {
+    s16 hx = x + p[0], hy = y + p[1]; u16 *e;
+    if (nspr >= 80) return;
+    if (hx <= 96 || hx >= 448 || hy <= 96 || hy >= 352) continue;
+    e = sat + ((u16)nspr << 2); e[0] = hy; e[1] = p[2] | (nspr + 1); e[2] = p[3]; e[3] = hx; nspr++;
+  }
+}
+static s16 bob9(u16 t) { return (s16)((ISIN((u8)(mulu16(t, 1159) >> 8)) * 2 + 8192) >> 14); }   /* round(sin(t / 9) × 2) */
+static void go_depart(u8 u);
+static void go_plaque_off(void);
+static const u16 ZROW[64];
+static void go_reset(void) { BV.go_ra = BV.go_rb = BV.go_ri = BV.go_pd = BV.go_ls = BV.go_fm = BV.go_ok = 0; go_shy = 0; }
+/* CONTINUE? (and GAME OVER's crush when no continue is left: go, from draw_gameover with ov_id OV_GAMEOVER, u = t: no
+   plaque, no incense, no tablets, Kurobane flying in) */
 static __attribute__((noinline)) void draw_continue(void) {
-  u16 t = S.t, q60 = udiv16(t, 60), f = t - (u16)mulu16(q60, 60); s16 n = 9 - (s16)q60, tt = (s16)t - CO_T0, yo = tt < 0 ? 32 : tt < 18 ? BT_CO_YO[tt] : 0; u8 cs = S.cs & 1, i;
+  u8 go = ov_id == OV_GAMEOVER;
+  u16 t = S.t, te = go ? 0 : S.cend != 0xFFFF ? S.cend : t, q60 = udiv16(te, 60), f = te - (u16)mulu16(q60, 60), bud;
+  u8 u = go ? (u8)t : S.crush, yes = go ? 0xFF : S.cyes, cr = u != 0xFF, pay = yes != 0xFF, cs = S.cs & 1, i, thrown = q60 > 9 ? 9 : (u8)q60, landed, a = 0, b = 0;
+  s16 n = 9 - (s16)q60, tt = go ? 100 : (s16)t - CO_T0, yo = tt < 0 ? 32 : tt < 18 ? BT_CO_YO[tt] : 0, yu = tt < 1 ? 32 : tt < 19 ? BT_CO_YO[tt - 1] : 0, shk = cr && u >= 110 && u < 122 ? BT_SHK[u - 110] : 0, len;
   if (n < 0) n = 0;
-  if (ov_id != OV_CONT) {
-    ov_id = OV_CONT; bt_cover(9, 2, 25, 21); pl_p = BT_CONT_PL;
-    ov_open(&ov, RC(BT_R_RDIGIT), VT_TEXT + BT_CO_POOL, ov_ram, 1); bt_p = BT_RDIGIT_EV;
-    ov_open(&ov2, RC(BT_R_RTABS), VT_TEXT + BT_CO_POOL + 60, ov2_ram, 1); ov2_id = OV_CONT; bt_p2 = BT_RTABS_EV;
-    ov_open(&ov3, RC(BT_R_RCENSER), VT_TEXT + BT_CO_POOL + 156, ov3_ram, 1); bt_p3 = BT_RCENSER_EV;
-    co_dig = 9 * 3; co_tab[0] = BT_TAB0_IX[1]; co_tab[1] = 0; co_inc = 0xFF;   /* (as the regions' pictures were made: 9, YES chosen)*/
+  if (ov_id != OV_CONT && !go) {
+    ov_id = OV_CONT; bt_cover(0, 2, 40, 26); pl_p = BT_PLAQUE_PL;
+    memset(&LV, 0, (u16)(u32)&((LcVars *)0)->dl); LV.dn = 0xFF;
+    LV.dp = BT_LCDROP_PL; go_reset();
   }
-  if (t == 20) spr_preload(F_PY_BLINK_X2);   /* (ahead, on a quiet frame: it blinks from 64) */
-  pl_run(&pl_p, tt);
-  if (tt < 0) return;
-  bt_play(&ov, &bt_p, (u16)tt); bt_play(&ov2, &bt_p2, (u16)tt); bt_play(&ov3, &bt_p3, (u16)tt);
-  BPM(4);
-  if (tt < 18) {   /* the canvases filled in while hidden (their pictures came at tt 6, 2, 7; the stick as it will be at 18, at 8), and
-                     shown a frame apart from tt 14, once the panel stands still (their cells as the plan's then): at 18
-                     they only change */
-    if (tt == 8) co_stick(CO_T0 + 18);
-    cv_upload(&ov, 8); cv_upload(&ov2, 8); cv_upload(&ov3, 6);
-    if (tt == 14) cv_flush(&ov); else if (tt == 15) cv_flush(&ov2); else if (tt == 16) cv_flush(&ov3);
+  LV.vf = vframe;
+  if (LV.ini < 3 && t && (!go || t >= 9)) {   /* (GAME OVER: once the play is no longer drawn) the first pictures, as many cells a frame as there is time for (the play is still drawn under the dimming until 9): all up before the drop-in at 11 */
+    static const u8 L3[3] = { LC_BASE, LC_STICK, LC_TABS };
+    for (;;) {
+      u8 l = L3[LV.ini], k = l == LC_BASE ? go : l == LC_STICK ? 1 + 51 * 3 + 2 : 2 + cs * 44;   /* (GAME OVER's floor has no censer) */   /* (the incense whole, its tip on; the chosen tablet still) */
+      const u16 *p = BT_LC_D + BT_LC_IX[BT_LC_LB[l] + k]; u16 n = *p++;
+      for (p += LV.bi * 2; LV.bi < n; LV.bi++, p += 2) { if (!(LV.bi & 3) && lc_late2(go ? LC_LATE - 40 : LC_LATE + 48)) break; lc_touch(l, p[0], p[1]); }   /* (nothing to compose yet: later than lc_late) */
+      if (LV.bi < n) break;
+      LV.cur[l] = k; LV.bi = 0; if (++LV.ini == 3 || go) { LV.ini = 3; break; }
+    }
   }
-  else {
-    u8 d = (u8)(n * 3 + (f < 2 ? 2 : f < 5 ? 1 : 0));
-    u8 dch = d != co_dig;
-    if (dch) { bt_pic(&ov, BT_DIGIT_EV, co_dig, d); co_dig = d; }
-    /* the tablets (only the cells that change: the chosen one swings) and the arrow by the chosen one, blinking */
-    if (!dch) for (i = 0; i < 2; i++) { u8 k = cs == i ? (i ? BT_TAB1_IX : BT_TAB0_IX)[1 + umod32_16(t, 44)] : 0; if (k != co_tab[i]) { bt_pic(&ov2, i ? BT_TAB1_EV : BT_TAB0_EV, co_tab[i], k); co_tab[i] = k; } }   /* (not on a frame the digit changes: both would DMA past the blank) */
-    if ((t >> 3) & 1) { u8 n0 = nspr; spr_char('>', cs ? 140 : 76, 128, 1); if (nspr > n0) sat[n0 * 4 + 2] |= 0x8000; }   /* the arrow by the chosen one, blinking (a sprite: above the shadow) */
-    BPM(5);
-    /* the incense: a 52 px stick burning down over the ten seconds, its tip glowing (co_stick); the smoke curls up from it */
-    { s16 tip = co_stick(t);
-      if (tip < 158) {   /* (no divisions per wisp: gcc would call library routines) */
-        u16 ph = umod32_16((u32)t * 6, 700), t2 = t << 1;
-        for (i = 0; i < 14; i++, ph = ph >= 650 ? ph - 650 : ph + 50) {   /* ph: tenths of a pixel up the column, 0..69.9 */
-          const u8 *e = BT_SMOKE + ph * 2;   /* (tools/between.js: ph / 10, and the sway's reach (20 + ph / 9) / 10 in eighths: no division here) */
-          s16 sy = tip - 2 - e[0], sx = 252 + (s16)(muls16(ISIN((u8)((u16)((ph + t2) * 29) >> 6)) >> 6, e[1]) >> 11);
-          if (sy > 0) spr_put8(0x8000 | (2 << 13) | (VT_MISC + (ph < 240 ? 15 : 0) + (ph < 240 ? BT_P2_SMOKE0 : ph < 480 ? BT_P2_SMOKE1 : BT_P2_SMOKE2) - 1), sx, sy);
-        }
-      } }
-    BPM(6); { u16 bud = 44; cv_flushb(&ov, &bud); cv_flushb(&ov2, &bud); cv_flushb(&ov3, &bud); } BPM(3);   /* (the digit first) */
+  BPM(2);
+  if (t == 9) spr_reserve_end(VT_SPR + VT_SPRN - SPR_STREAM_N - 1236);   /* the shadow is on (no play sprites): the cache's end is the scene's */
+  go_shy = (s8)shk; spr_dy += shk;
+  if (!go) pl_run(&pl_p, tt);
+  bud = tt < 18 ? 40 : 64;
+  /* the floor's layers as at t */
+  if (pay) { s16 k = (s16)yes - 18; len = k <= 0 ? 0 : k >= 16 ? 52 : (s16)((52 * k + 8) >> 4); }
+  else len = te < 600 ? (s16)udiv16(mulu16(52, 600 - te) + 300, 600) : 0;
+  if (LV.mon) lc_mark_run();   /* (a change of picture from an earlier frame goes on first) */
+  if (LV.ini == 3 && !go) lc_set(LC_STICK, len ? (u8)(1 + (len - 1) * 3 + (cr && u >= 14 ? 0 : (t >> 2) & 1 ? 1 : 2)) : 0);
+  BPM(5);
+  if (LV.ini < 3 || go) ;   /* (the incense and the tablets: still being put in; none in GAME OVER) */
+  else if ((cr && u >= 40) || pay) lc_set(LC_TABS, cr && u >= 40 ? 0 : 1);
+  else { u8 ph = t < CO_T0 + 18 ? 0 : (u8)umod32_16(t - (CO_T0 + 18), 44), o = LV.cur[LC_TABS];   /* the chosen tablet swings once it has landed: a step's cells from the table */
+    if (!(LV.mon && LV.ml == LC_TABS) && o >= 2 + cs * 44 && o < 46 + cs * 44) { u8 a = o - 2 - cs * 44, d = ph >= a ? ph - a : ph + 44 - a;
+      if (d <= 4) { for (; a != ph; a = a == 43 ? 0 : a + 1) lc_steps(LC_TABS, BT_LC_TD + BT_LC_TDX[cs * 44 + a]); LV.cur[LC_TABS] = 2 + cs * 44 + ph; } else lc_set(LC_TABS, 2 + cs * 44 + ph); }
+    else lc_set(LC_TABS, 2 + cs * 44 + ph); }
+  landed = t >= 94 ? (u8)udiv16(t - 34, 60) : 0; if (landed > thrown) landed = thrown;
+  if (pay && yes > 18) { b = (u8)((yes - 17) >> 1); if (b > thrown) b = thrown; if (yes >= 32) { a = (u8)((yes - 30) >> 1); if (a > b) a = b; } }
+  lc_set(LC_BURN, a < b ? a * 10 + b : 0); lc_set(LC_PRE, b < landed ? b * 10 + landed : 0);
+  lc_set(LC_SHAD, cr && u > 24 ? (u > 44 ? 44 : u) - 24 : 0); lc_set(LC_PY, cr && u >= 22);
+  if (cr) { while (LV.pile + 1 < BT_LC_PILEN && BT_LC_PILEU[LV.pile + 1] <= u) LV.pile++; lc_set(LC_PILE, LV.pile); }
+  if (cr && u >= 124) { u8 h = u < 132 ? BT_LC_EARS[u - 124] : 10; lc_set(LC_EARS, h < 10 ? 1 + h : ((u >> 4) & 3) == 0 ? 12 : 11); }
+  if (go && u >= 110) lc_set(LC_PD, 1);   /* PAST DUE once it has landed (CONTINUE's plaque is over its top: there it stays a sprite until GAME OVER) */
+  if (cr && u >= 138) lc_set(LC_FLAG, u < 146 ? BT_LC_FLAG[u - 138] : BT_LC_FLAGQ[umod32_16(((u32)u * 16297 + 8192) >> 14, BT_LC_CLOTH)]);
+  BPM(3);
+  lc_compose(); BPM(4);
+  /* the seconds: a sprite over the bare plaque (only its tiles change, once a second) */
+  if (!go && !pay && n != LV.dn && t >= 10) { const u16 *g = BT_DIG + n * 5; LV.dn = (u8)n; vdp_dma_vram(VT_DIG * 32, BT_SS_TILES + ((u32)g[1] << 3), g[2] * 16); bud = bud > g[2] ? bud - g[2] : 0; }
+  bud = lc_upload(bud);
+  bud = ss_load(BT_SSU_COUNT, &LV.ri[0], bud, t >= 10, 0xFF);   /* (the cache's frames drawn on 9 are still there that frame) */
+  if (pay || cr) { u8 sb = pay ? 1 : 2; if (LV.sb != sb) { LV.sb = sb; LV.ri[1] = 0; } bud = ss_load(pay ? BT_SSU_YES : BT_SSU_CRUSH, &LV.ri[1], bud, 1, 0xFF); }
+  if (cr) { go_depart(u);
+    if (u >= 160 && u < 167) map_queue(VR_HSCROLL + 4 + (u16)(u - 160) * 128, ZROW, 64);   /* GAME OVER's line scroll table ahead (lines 1..223: nothing, while the screen is still scrolled whole) */
+    if (u == 168 && !go) go_plaque_off();   /* (the plaque goes in the dark, ahead of GAME OVER's busy first frame) */
+    if (BV.go_ok) bud = ss_load(BT_SSU_GO, &BV.go_ri, bud, 1, BT_GO_RA); }   /* the play goes into the night; then GAME OVER's clouds and King into its VRAM */
+  if (!go && tt >= 0 && !LV.live) { pl_run(&LV.dp, tt); if (tt >= 10) LV.live = 1; }   /* the drop-in (then the map follows the cells) */
+  BPM(6);
+  if (tt < 0) { spr_dy -= shk; return; }
+  /* the sprites, front first */
+  if (!go && !cr && !pay) { char c[12] = "CREDIT "; u8 n0 = nspr, k; game_num(S.cont, c + 7, 1); spr_text(c, 160, 198, 1, 1); for (k = n0; k < nspr; k++) sat[k * 4 + 2] |= 0x8000; }   /* (above the shadow) */
+  if (pay) { u8 y = yes > 50 ? 50 : yes;   /* Kurobane: YES sends him off in a huff */
+    if (yes < 26) ss_put(SS_BUB_TCH, BT_BUBX_TCH, BT_BUBY);
+    ss_put(yes < 20 ? SS_KT_ANGRY : (yes >> 2) & 1 ? SS_KT_FLY0 : SS_KT_FLY1, BT_K_OFF[y * 2], BT_K_OFF[y * 2 + 1]); }
+  else if (!cr) ss_put(te >= 60 && f < 10 ? SS_KT_THROW : (t >> 3) & 1 ? SS_KT_FLY0 : SS_KT_FLY1, KT_X, KT_Y + bob9(t) - (tt < 18 ? BT_K_DROP[tt] : 0));   /* hovering, a bill a second */
+  else {   /* the bailiff: PAY UP!, then laughing */
+    if (u >= 6 && u < 76) ss_put(SS_BUB_PAYUP, BT_BUBX_PAYUP, BT_BUBY); else if (u >= 80) ss_put(SS_BUB_HAW, BT_BUBX_HAW, BT_BUBY);
+    ss_put(u < 60 ? SS_KT_THROW : (u >> 3) & 1 ? SS_KT_ANGRY : SS_KT_IDLE0, KT_X + (go && u < 24 ? BT_K_ENTER[u] : 0), KT_Y + bob9(u));   /* (GAME OVER: flying in from the right) */
+    if (u < BT_CRN && BT_CRN0[u] <= LV.ri[0] && BT_CRN1[u] <= LV.ri[1]) {   /* the avalanche: its hardware sprites ready made, shifted by the shake */
+      const u16 *p = BT_CRH + ((u16)BT_CRHX[u] << 2); u16 k = BT_CRHX[u + 1] - BT_CRHX[u], *q = sat + ((u16)nspr << 2), l = nspr + 1, dx = spr_dx, dy = spr_dy;
+      if (k > 80 - nspr) k = 80 - nspr;
+      nspr += k;
+      for (; k; k--, l++) { *q++ = *p++ + dy; *q++ = *p++ | l; *q++ = *p++; *q++ = *p++ + dx; }
+    }
   }
-  spr_frame(umod32_16(t >> 5, 3) == 2 ? F_PY_BLINK_X2 : F_PY_STAND_X2, 206, 134 - yo, SF_PRI);
-  { char c[12] = "CREDIT "; u8 n0 = nspr, k; game_num(S.cont, c + 7, 1); spr_text(c, 160, 198, 1, 1); for (k = n0; k < nspr; k++) sat[k * 4 + 2] |= 0x8000; }   /* (above the shadow) */
+  if (pay && yes >= 16 && yes < 30) { ss_put(SS_SPARK0 + 3 - ((yes - 16) >> 2), CO_CX, CO_GY - 22); ss_put(SS_SPARK2B, CO_CX - 8, CO_GY - 30); }
+  if (pay && yes < 18) { const s16 *p = BT_COIN + yes * 3; ss_put((u16)p[0], p[1], p[2]); }
+  if (n <= 3 && !cr && !pay) { u8 m = (u8)umod32_16(t, 24); ss_put(SS_SWEAT, CO_TX - 15, CO_GY - 30 + (s16)udiv16(m + 1, 3)); }
+  if (!cr || u < 22) ss_put(pay ? (yes < 16 ? SS_PY_FAN : SS_PY_CHEER) : umod32_16(t >> 5, 3) == 2 ? SS_PY_BLINK : SS_PY_STAND, CO_TX - 16, CO_GY - 32 + yu);
+  /* the bills he flicked: in the air for 34 frames, then lying (layer pre); YES sets them alight one after another */
+  for (i = 0; i < thrown; i++) {
+    u16 t0 = (u16)(i + 1) * 60;
+    if (i < b) { s16 g = (s16)yes - 18 - i * 2, x = CO_TX + BT_PRE_DX[i]; if (g < 14) ss_put(SS_FLAME0 + (g >> 1), x, CO_GY - 3); else if (g < 30) ss_put(SS_ASH14 + ((g - 14) >> 1), x, CO_GY - 3); continue; }
+    if (t - t0 < 34) { const s16 *p = BT_PRE_FLY + (u16)(i * 34 + t - t0) * 3; ss_put((u16)p[0], p[1], p[2]); }
+  }
+  if (!go && !pay && (!cr || u < 40) && (t >> 3) & 1) { u8 n0 = nspr; spr_char('>', cs ? 134 : 72, 120 - yo, 1); if (nspr > n0) sat[n0 * 4 + 2] |= 0x8000; }   /* by the chosen tablet, blinking */
+  /* the smoke curling up from the tip (dying away when the bills come) */
+  { s16 tip = CO_GY - 15 + yu - 4 - len; u8 ns = 14;
+    if (cr) { ns = 0; if (u < 60 && !go) while (ns < 14 && mulu16(60, ns) < mulu16(14, 60 - u)) ns++; }   /* (the arcade's i < 14 × (1 - u / 60)) */
+    {
+      u16 ph = umod32_16((u32)t * 6, 700), t2 = t << 1;
+      s16 hx0 = CO_CX + 128 + spr_dx, hy0 = tip - 2 + 128 + spr_dy;
+      for (i = 0; i < ns; i++, ph = ph >= 650 ? ph - 650 : ph + 50) {   /* ph: tenths of a pixel up the column, 0..69.9 */
+        const u8 *e = BT_SMOKE + ph * 2; s16 hy = hy0 - e[0]; u16 *q;
+        if (!((i ^ t) & 1)) LV.sw[i] = (s8)(muls16(ISIN((u8)((u16)((ph + t2) * 29) >> 6)) >> 6, e[1]) >> 11);   /* (its sway: half the puffs a frame, the rest as last frame) */
+        if (hy <= 128 || nspr >= 80) continue;
+        q = sat + ((u16)nspr << 2); q[0] = hy; q[1] = nspr + 1; q[2] = 0x8000 | (2 << 13) | (VT_MISC + (ph < 240 ? 15 : 0) + (ph < 240 ? BT_P2_SMOKE0 : ph < 480 ? BT_P2_SMOKE1 : BT_P2_SMOKE2) - 1); q[3] = hx0 + LV.sw[i]; nspr++;
+      } } }
+  if (!pay && LV.dn == n) {   /* the seconds, popping up as each comes, the last three shaking */
+    static const u8 POP[6] = {4, 3, 3, 2, 1, 1}; const u16 *g = BT_DIG + n * 5; const s16 *p = BT_SS_PT + ((u16)BT_SS_FR[g[0] * 2] << 2); u16 k = BT_SS_FR[g[0] * 2 + 1];
+    s16 x = (s16)g[3] + (n <= 3 && !cr && ((t >> 1) & 1)) + 128 + spr_dx, y = (s16)g[4] - yo - (!cr && f < 6 ? POP[f] : 0) + 128 + spr_dy;
+    for (; k; k--, p += 4) { u16 *q; if (nspr >= 80) break; q = sat + ((u16)nspr << 2); q[0] = y + p[1]; q[1] = p[2] | (nspr + 1); q[2] = p[3] + VT_DIG; q[3] = x + p[0]; nspr++; }
+  }
+  if (pay) for (i = 0; i < 5; i++) { s16 j = (s16)yes - (4 + i * 2); if (j <= 0) continue; if (j > 8) j = 8; ss_put(SS_PAID0 + i, BT_SS_PAID_X[i], BT_SS_PAID_Y + BT_PD_DROP[j]); }   /* PAID! bouncing in */
+  spr_dy -= shk;
 }
-/* GAME OVER: three banks of clouds roll in over the night as it goes dark, and the Mochi King's square seal slams GAME
-   OVER down, chipping red flakes off. The seal is a plan (it slams in as a dithered ghost), the line under it canvas
-   ov2, the flakes sprites. The clouds are plane B (high priority: over the shadow, under the seal): their tiles go into
-   the sprites' VRAM when the shadow comes on (four frames: a DMA of all 300 would run past the blank), their pictures
-   over their rows of the scenery, one bank a frame, and each bank's lines scroll on their own (line scroll, game_vblank). */
-#define GO_VT (VT_SPR + VT_SPRN - BT_CLOUD_N)   /* the clouds' tiles: the end of the sprites' VRAM (the stream, unused here, and the cache's top), the HUD's frames keep the rest */
-#define GO_TCH 4   /* the frames the clouds' tiles take; then a bank's rows a frame (go_cl GO_TCH .. GO_TCH + 2) */
-static void go_bank_x(u16 t) {   /* where each bank's picture (its left end at plane x 24) is: the arcade's out(k) over 90 frames */
-  s16 v = t < 13 ? 90 : 90 - (s16)(t - 13); u32 c; s16 x1, x2;
-  if (v < 0) v = 0;
-  c = (u32)v * v * v;
-  x1 = -(s16)(200 * c / 729000); x2 = 110 + (s16)(210 * c / 729000);
-  /* (a plane is 512 px: the first column of a bank from the left would show at the right edge before x -192, the
-     tail of the bank from the right at the left edge after x 302; the first frame or two start there instead) */
-  if (x1 < -192) x1 = -192; if (x2 > 302) x2 = 302;
-  go_hs[0] = go_hs[2] = x1 - 24; go_hs[1] = x2 - 24;
+/* ---- GAME OVER (the arcade's drawOver, PR #6214): u = (crushed ? 170 : 0) + t, v = u - 170 ----
+   Before v 0 the crush goes on (CONTINUE's, or draw_continue's GAME OVER way when no continue was left), and the play
+   goes into the night under the shadow (go_depart): its P2 / P3 cells (which no palette fade dims) are taken away a row a
+   frame while the bills come down, the rest fades all the way to the night's colour (draw_play) and is then cleared.
+   From v 0 there is no shadow: plane B is the front bank of clouds (rolling in from the right, each line wavering: line
+   scroll), VRAM 1..447 its tiles, the back bank's and the Mochi King's, P0 / P1 the clouds' and the King's colours. The
+   King and the back bank are low-priority sprites (under the front bank and the canvas), the seal a plan on plane A. */
+static u8 lc_owns(u8 x, u8 y) {   /* plane A cell (x, y) shows something of the scene's, not the play's */
+  if (y >= BT_LC_CY && y < BT_LC_CY + BT_LC_CH && LV.vis[(u16)mulu16(y - BT_LC_CY, 40) + x]) return 1;
+  return ov_id == OV_CONT && y >= 2 && y < 16 && x >= 9 && x < 32 && ((BT_PLQ[y - 2] >> (x - 9)) & 1);
 }
-static void go_rows_put(u8 b) {
-  static const u8 R0[3] = {2, 8, 18}, RN[3] = {6, 6, 7};
-  u16 *row = (u16 *)(big_ram + 8100); const u16 *m = BT_CLOUD_MAP; u8 r, c;
-  for (r = 0; r < b; r++) m += RN[r] * 32;
-  for (r = 0; r < RN[b]; r++, m += 32) {
-    for (c = 0; c < 64; c++) { u16 v = c < 32 && (b == 1 || c >= 3) ? m[c] : 0; row[c] = v ? v + GO_VT : 0; }   /* (the banks from the left: nothing left of their end, never on screen) */
-    map_queue(VR_PLANEB + (u16)(R0[b] + r) * PLANE_W * 2, row, 64);
+static void go_rowA(u8 y, u8 all) {   /* plane A row y: its P2 / P3 cells (all: every cell) to nothing, where the play's cell shows */
+  u16 *sh = planeA_shadow + (u16)mulu16(y, 40); u8 x = 0, own[40];   /* (lc_owns for the row at once: a call a cell cost ~50 lines a row) */
+  { const u8 *vr = y >= BT_LC_CY && y < BT_LC_CY + BT_LC_CH ? LV.vis + (u16)mulu16(y - BT_LC_CY, 40) : (const u8 *)ZROW;
+    u32 pm = ov_id == OV_CONT && y >= 2 && y < 16 ? BT_PLQ[y - 2] << 9 : 0;
+    for (x = 0; x < 40; x++, pm >>= 1) own[x] = vr[x] | (u8)(pm & 1);
+    x = 0; }
+  while (x < 40) {
+    u8 x0, any = 0;
+    while (x < 40 && own[x]) x++;
+    x0 = x;
+    while (x < 40 && !own[x]) { u16 w = sh[x]; if (w && (all || ((w >> 13) & 3) >= 2)) { sh[x] = 0; any = 1; } x++; }
+    if (any) map_queue(VR_PLANEA + ((u16)y * PLANE_W + x0) * 2, sh + x0, x - x0);
   }
-  go_rows |= 1 << b;
+  if (all) for (x = 0; x < 40; x++) sh[x] = 0;   /* (under the scene's cells too: what they give back when they go) */
+}
+static void go_rowB(u8 r, u8 all) {   /* plane B row r (0..31): its P2 / P3 cells to nothing (all: every cell) */
+  u16 *row = (u16 *)(big_ram + 8100); const u16 *m; u8 p;
+  if (all) { map_queue(VR_PLANEB + (u16)r * PLANE_W * 2, ZROW, 64); return; }
+  m = par_map + (u16)mulu16(r, 40);
+  for (p = 0; p < 64; p++) { u16 w = m[BV.go_col[p]]; row[p] = ((w >> 13) & 3) >= 2 ? 0 : w; }
+  map_queue(VR_PLANEB + (u16)r * PLANE_W * 2, row, 64);
+  if (r == 27) map_queue(VR_PLANEB + 28 * PLANE_W * 2, row, 64);   /* (rows 28..31: the bottom row and the top row again, par_write) */
+  if (r == 0) for (p = 29; p < 32; p++) map_queue(VR_PLANEB + (u16)p * PLANE_W * 2, row, 64);
+}
+static void go_depart(u8 u) {   /* the play into the night (u: the crush's frame) */
+  u8 ta, tb, k;
+  ta = u < 30 ? 0 : u >= 85 ? 28 : (u8)((u - 29) >> 1); tb = u < 31 ? 0 : u >= 86 ? 28 : (u8)((u - 30) >> 1);   /* the P2 / P3 cells, a row a frame, the planes in turn (u 30..85) */
+  if (u >= 141) tb = 28 + (u >= 156 ? 32 : (u8)(u - 140) * 2);           /* then (dark by u 140) everything, two rows of each plane a frame */
+  if (u >= 142) ta = 28 + (u >= 156 ? 28 : (u8)(u - 141) * 2);
+  if (!BV.go_rb && tb) { s32 w = par_wlo; s16 c = (s16)(w % 40); if (c < 0) c += 40; for (; w <= par_whi; w++) { BV.go_col[w & 63] = (u8)c; if (++c == 40) c = 0; } }   /* (once, before the first row: one divide, the rest counted) */
+  for (k = 0; k < 4 && BV.go_rb < tb; k++, BV.go_rb++) go_rowB(BV.go_rb < 28 ? BV.go_rb : BV.go_rb - 28, BV.go_rb >= 28);
+  for (k = 0; k < 4 && BV.go_ra < ta; k++, BV.go_ra++) go_rowA(BV.go_ra < 28 ? BV.go_ra : BV.go_ra - 28, BV.go_ra >= 28);
+  if (BV.go_ra == 56 && BV.go_rb == 60) BV.go_ok = 1;
+}
+static void go_plaque_off(void) {   /* CONTINUE's plaque goes (its cells to nothing, but where the canvas shows) */
+  u8 y;
+  for (y = 2; y < 16; y++) { u32 m = BT_PLQ[y - 2]; u8 x = 0, off[23];   /* (off: the plaque's cell and not the canvas's; worked out a row at once, a call a cell cost a frame) */
+    const u8 *vr = y >= BT_LC_CY && y < BT_LC_CY + BT_LC_CH ? LV.vis + (u16)mulu16(y - BT_LC_CY, 40) + 9 : (const u8 *)ZROW;
+    if (!m) continue;
+    if (vr == (const u8 *)ZROW && !(m & (m + 1))) { u8 n = 0; u16 *q; while (m) { m >>= 1; n++; } q = map_queue_n(VR_PLANEA + ((u16)y * PLANE_W + 9) * 2, n); while (n--) *q++ = 0; continue; }   /* (above the canvas: one run; ~100 cycles a cell otherwise) */
+    for (x = 0; x < 23; x++, m >>= 1) off[x] = (m & 1) && !vr[x];
+    x = 0;
+    while (x < 23) { u8 x0; while (x < 23 && !off[x]) x++; x0 = x; while (x < 23 && off[x]) x++; if (x > x0) { u8 n = x - x0; u16 *q = map_queue_n(VR_PLANEA + ((u16)y * PLANE_W + 9 + x0) * 2, n); while (n--) *q++ = 0; } } }
+}
+static void ss_mask(u16 f, s16 x, s16 y, u32 mask, u8 wb) {   /* frame f's parts in mask (bits), each band of 16 lines (BT_GO_BANDY) wavering by wb (2 bits each; 0xFF: none) */
+  u16 need = BT_SS_NEED[f], k; const s16 *p; u8 j;
+  if ((need & 0x3FFF) > BV.go_ri) return;
+  p = BT_SS_PT + ((u16)BT_SS_FR[f * 2] << 2); k = BT_SS_FR[f * 2 + 1];
+  x += spr_dx + 128; y += spr_dy + 128;
+  for (j = 0; k; k--, p += 4, j++, mask >>= 1) {
+    s16 hx = x + p[0], hy = y + p[1]; u16 *e;
+    if (!(mask & 1)) continue;
+    if (nspr >= 80) return;
+    if (wb != 0xFF) { u8 b = 0; while (b < 3 && BT_GO_BANDY[b + 1] <= p[1]) b++; hx += ((wb >> (b * 2)) & 3) - 1; }
+    if (hx <= 96 || hx >= 448 || hy <= 96 || hy >= 352) continue;
+    e = sat + ((u16)nspr << 2); e[0] = hy; e[1] = p[2] | (nspr + 1); e[2] = p[3]; e[3] = hx; nspr++;
+  }
 }
 static void go_chunk(const char *s, u8 i, s16 x0, s16 y, u8 pc) {   /* letters i..i+2 of a line drawn at x0 */
   char b[4]; u8 j;
@@ -733,45 +1109,56 @@ static void go_chunk(const char *s, u8 i, s16 x0, s16 y, u8 pc) {   /* letters i
   b[j] = 0; if (j) cv_text(&ov2, b, x0 + 8 * i, y, pc, 0, 1, 1);
 }
 static __attribute__((noinline)) void draw_gameover(void) {
-  u16 t = S.t; u8 i;
-  if (ov_id != OV_GAMEOVER) {
-    ov_id = OV_GAMEOVER; bt_cover(BT_GO_CX, BT_GO_CY, BT_GO_CW, BT_GO_CH); pl_p = BT_STONE_PL;
-    ov_open(&ov2, BT_GO_TX * 8, BT_GO_TY * 8, BT_GO_TW * 8, BT_GO_TH * 8, VT_TEXT + BT_GO_POOL, ov2_ram, 1); ov2_id = OV_GAMEOVER;
-    ov_key = 0xFFFF;
+  u16 t = S.t, u = S.crushed ? 170 + t : t, bud; s16 v = (s16)u - 170, shk; u8 i, vv;
+  if (ov_id != OV_GAMEOVER) {   /* straight from the play (no continue was left): the crush first, CONTINUE's way */
+    ov_id = OV_GAMEOVER; bt_cover(0, 2, 40, 26);
+    memset(&LV, 0, (u16)(u32)&((LcVars *)0)->dl); LV.dn = 0xFF; LV.live = 1; go_reset();
   }
-  if (t >= BT_GO_T0) {
-    if (go_cl < GO_TCH) {   /* the tiles, a quarter a frame (all at once would run the DMA far past the blank) */
-      u16 a = udiv16(mulu16(go_cl, BT_CLOUD_N), GO_TCH), b = udiv16(mulu16(go_cl + 1, BT_CLOUD_N), GO_TCH);
-      if (!go_cl) spr_reserve_end(BT_CLOUD_N - SPR_STREAM_N);
-      vdp_dma_vram((GO_VT + a) * 32, BT_CLOUD_TILES + a * 8, (b - a) * 16); go_cl++;
-    }
-    else if (go_cl < GO_TCH + 3) { go_rows_put(go_cl - GO_TCH); go_cl++; }
-    go_bank_x(t);
+  if (v < 0) { draw_continue(); return; }
+  vv = v > BT_GO_VE ? BT_GO_VE : (u8)v;
+  LV.vf = vframe;
+  if (!BV.go_ls) {   /* the scene's first frame */
+    BV.go_ls = 1; pl_p = BT_GOSEAL_PL;
+    ov_open(&ov2, 104, 208, 112, 16, BT_GO_SCV, ov2_ram, 1); ov2_id = OV_GAMEOVER;
   }
-  pl_run(&pl_p, (s16)t);
-  go_shy = t >= 27 && t < 34 ? ((t & 1) ? 1 : -1) : 0;   /* the slam shakes the screen (planes A and B, game_vblank) */
-  if (t >= 27) for (i = 0; i < BT_CHIP_N; i++) {   /* the red flakes */
-    const s16 *k = BT_CHIPS + i * 4; u16 a = 0x8000 | fx_attr(LIDX['q'], k[2] == 2 ? 1 : k[3] == 2 ? 2 : 0);
-    spr_put8(a, k[0], k[1]); if (k[2] == 2 && k[3] == 2) spr_put8(a, k[0], k[1] + 1);
+  BPM(5); shk = v >= 46 && v < 56 ? BT_GO_SHK[v - 46] : 0; go_shy = (s8)shk; spr_dy += shk;
+  /* the sprites, front first: the ink, PAST DUE (until the canvas has it), Kurobane, the HAs, the King, the back bank */
+  if (v >= 46) { const s16 *p = BT_GO_INK + (u16)((v > 56 ? 56 : v) - 46) * 48; for (i = 0; i < 16; i++, p += 3) ss_put((u16)p[0], p[1], p[2]); }
+  if (!BV.go_pd) ss_put(SS_PASTDUE, BT_PASTDUE_X, BT_PASTDUE_Y);
+  if (v < 20) ss_put((u >> 3) & 1 ? SS_KT_ANGRY : SS_KT_IDLE0, KT_X, KT_Y + bob9(u));
+  else { const s16 *p = BT_GO_KL + ((v > 50 ? 50 : v) - 20) * 2; ss_put(v < 50 ? ((v >> 2) & 1 ? SS_KT_FLY0 : SS_KT_FLY1) : ((v >> 4) & 1 ? SS_KT_IDLE1 : SS_KT_IDLE0), p[0], p[1]); }
+  if (v > 12) {
+    s16 ky = BT_GO_KY[(v > 44 ? 44 : v) - 12];
+    for (i = 0; i < 3; i++) { s16 t0 = 30 + i * 22; if (v >= t0) { u8 f = (u8)umod32_16(v - t0, 66); if (f < 40) { const s16 *p = BT_GO_HA + (i * 40 + f) * 2; ss_put(f < 30 ? SS_HA_M : SS_HA_N, p[0], ky + p[1]); } } }
+    if (v > 20 && (v >> 2) & 1) ss_mask(SS_KINGEYE, 196, ky, 0xFF, 0xFF);
+    ss_mask(SS_KING, 196, ky, BT_GO_KM[vv], 0xFF);
   }
-  /* the line under the seal and the score, drawn ahead while the seal settles (cv_text costs ~13 lines a letter, so
-     three letters a frame), its tiles sent ahead (the canvas's map is not shown yet), all shown at frame 61. The line
-     blinks between two colours: drawn in both (the second kept aside in ov3's RAM, free here), each change is then a
-     DMA of its two rows. */
-  if (t >= 40 && t < 61) {
-    static const char LINE[] = "THE DEBT REMAINS...";
-    u8 k = (u8)(t - 40);
-    if (k < 7) go_chunk(LINE, k * 3, 85, 162, PC('8'));
-    else if (k == 7) memcpy(ov3_ram, ov2.tiles, BT_GO_TW * 2 * 32);
-    else if (k < 15) go_chunk(LINE, (k - 8) * 3, 85, 162, PC('E'));
-    else if (S.score > 0) { char u[16] = "SCORE "; u8 n = 6; game_num(S.score, u + 6, 1); while (u[n]) n++; go_chunk(u, (k - 15) * 3, 160 - (n * 8 - 1) / 2, 180, PC('7')); }
-    if (k >= 15) cv_upload(&ov2, 16);
+  ss_mask(SS_CLOUDB, BT_GO_BX[vv], BT_GO_BY, BT_GO_BM[vv], BT_GO_WB[umod32_16(t, 900)]);
+  spr_dy -= shk; 
+  /* the canvas: the incense gone, PAST DUE in (one change of picture at a time), her ears, the flag, the line */
+  if (LV.mon) lc_mark_run();
+  else if (LV.cur[LC_STICK]) lc_set(LC_STICK, 0);
+  else if (!LV.cur[LC_PD]) lc_set(LC_PD, 1);
+  lc_set(LC_EARS, ((u >> 4) & 3) == 0 ? 12 : 11);
+  lc_set(LC_FLAG, BT_LC_FLAGQ[umod32_16(((u32)u * 16297 + 8192) >> 14, BT_LC_CLOTH)]);
+  if (v > 70) lc_set(LC_DEBT, (v >> 5) & 1 ? 1 : 2);
+  lc_compose(); 
+  bud = lc_upload(64);
+  if (LV.cur[LC_PD] && !LV.mon && !LV.ndl && !LV.qn) BV.go_pd = 1;
+  if (BV.go_ok) bud = ss_load(BT_SSU_GO, &BV.go_ri, bud, 1, BV.go_pd ? 0xFF : BT_GO_RA);   /* (the rest where the crush's frames were: once PAST DUE no longer needs its sprite) */
+  if (BV.go_pd && v >= 4) pl_run(&pl_p, v);   /* the seal (its tiles go up from v 4, partly where PAST DUE's sprite was) */
+  /* the front bank: its map once its tiles are up (the last columns from v 2: further right they would wrap round to the left edge), its lines' scroll */
+  if (BV.go_ri >= BT_GO_RF) {
+    u8 r;
+    if (!(BV.go_fm & 1)) { BV.go_fm |= 1; for (r = 0; r < 8; r++) map_queue(VR_PLANEB + (u16)(7 + r) * PLANE_W * 2, BT_GO_FMAP + r * 26, 23); }
+    if (v >= 2 && !(BV.go_fm & 2)) { BV.go_fm |= 2; for (r = 0; r < 8; r++) map_queue(VR_PLANEB + ((u16)(7 + r) * PLANE_W + 23) * 2, BT_GO_FMAP + r * 26 + 23, 3); }
   }
-  if (t > 60) {
-    u8 key = (t >> 5) & 1; BPM(4);
-    if (t == 61) ov_key = 1;
-    else if (key != ov_key) { ov_key = key; vdp_dma_vram(ov2.vbase * 32, key ? ov2.tiles : ov3_ram, BT_GO_TW * 2 * 16); }
-    BPM(5); cv_flush(&ov2); BPM(6);
+  { s16 *hs = (s16 *)(big_ram + 8100), X = BT_GO_FX[vv] - 1; const u8 *w = BT_GO_WF + (umod32_16(t, 900) << 4); u8 j;   /* (4 lines a byte, constant shifts: a variable shift a line cost ~16 lines) */
+    for (j = 0; j < 16; j++, hs += 4) { u8 b = *w++; hs[0] = X + (b & 3); hs[1] = X + ((b >> 2) & 3); if (j < 15) { hs[2] = X + ((b >> 4) & 3); hs[3] = X + (b >> 6); } } }
+  /* SCORE n under the line: drawn ahead (three letters a frame), its tiles sent ahead, shown with the line */
+  if (S.score > 0) {
+    if (v >= 50 && v < 55) { char s2[16] = "SCORE "; u8 n = 6; game_num(S.score, s2 + 6, 1); while (s2[n]) n++; go_chunk(s2, (u8)(v - 50) * 3, 160 - (n * 8 - 1) / 2, 208, PC('7')); }
+    if (v >= 50 && v <= 70) cv_upload(&ov2, 16); else if (v > 70) cv_flush(&ov2);
   }
 }
 /* THE END (the game won): the arcade's drawTheEnd. Pyon pounds mochi on the full moon, golden clouds drift across its
@@ -783,41 +1170,85 @@ static void en_cells(const u16 *e) {   /* a state's runs of cells onto plane B: 
   u16 nr = *e++;
   for (; nr; nr--) { u16 c = e[0], y = udiv16(c, 40); u8 n = (u8)e[1], k; u16 *q = map_queue_n(VR_PLANEB + ((y << 6) + c - (u16)mulu16(y, 40)) * 2, n); e += 2; for (k = 0; k < n; k++) q[k] = *e++; }
 }
+/* one firework (the arcade's firework(j, f): j which, f frames since it went up): the rising spark, the flash, the ring of
+   embers (tools/between.js E_FW) that droop, change colour and blink out; behind the moon's halo none is drawn */
+static void en_firework(u16 j, u8 f) {
+  const s16 *P = BT_FW_J + umod32_16(j, BT_FW_NJ) * 4; s16 x = P[0], y = P[1]; u8 i, e, kind, set = (u8)P[3];
+  if (f < 16) { spr_put8((BT_FW_PRISE << 13) | (1 + BT_EN_NT + BT_FW_RISE), x - 3, 134 - (s16)((u16)mulu16(134 - y, BT_FW_RISEK[f]) >> 8)); return; }
+  e = f - 16;
+  if (e < 6) spr_tile(1 + BT_EN_NT + BT_FW_FLASH + e * 4, x - 8, y - 8, 2, 2, BT_FW_PFLASH << 13);
+  kind = e <= 22 ? 0 : e <= 35 ? 1 : e <= 41 ? 2 : 3;
+  { const s8 *o = BT_FW_OFS + (u16)mulu16((u16)P[2] * 64 + e, BT_FW_N * 2); u16 a = ((u16)BT_FW_EPAL[set] << 13) | (1 + BT_EN_NT + BT_FW_EMB + (set * 4 + kind) * BT_FW_N);
+    for (i = 0; i < BT_FW_N; i++, o += 2) {
+      s16 sx = x + o[0], sy = y + o[1], dx = sx + 4 - 160, dy = sy + 4 - 76;
+      if (e >= 40 && ((i + f) & 1)) continue;   /* (the last of it blinking out) */
+      if (!(i & 3)) { u8 v = VDP_HV >> 8; if (v >= 0xD4 && v < 0xE0) return; }   /* (a frame too busy: the rest of this burst waits a frame rather than the whole frame waiting) */
+      if (dx > -67 && dx < 67) { if (dx < 0) dx = -dx; if (dy < 0) dy = -dy; if (dy <= 66 && dx < BT_FW_MOON[dy]) continue; }   /* (behind the moon) */
+      spr_put8(a + i, sx, sy);
+    } }
+}
+/* the cast walks by on the golden clouds (the yokai who paid, the ones between with a balloon), Kurobane flying over them */
+static void en_cast(u16 t) {
+  static const u16 CA[6][2] = { { F_TANUKI0, F_TANUKI1 }, { F_WISP0, F_WISP1 }, { F_DARUMA0, F_DARUMA_SIDE }, { F_KASA0, F_KASA1 }, { F_CROW0, F_CROW1 }, { F_ONI0, F_ONI1 } };
+  s16 base = (s16)umod32_16(t >> 1, 560) - 210, x; u8 i;
+  x = base + 6 * 30 + 10;
+  if (x > -30 && x < 330) spr_frame((t >> 3) & 1 ? F_TG_FLY0 : F_TG_FLY1, x, 30 - 16 + (s16)((ISIN((u8)(mulu16(t, 869) >> 8)) * 3 + 8192) >> 14), 0);
+  for (i = 0; i < 6; i++) {
+    u8 big = i == 5, step = ((t >> 3) + i) & 1; s16 h = big ? 32 : 16, y;
+    x = base + (5 - i) * 30; if (x < -30 || x > 330) continue;
+    y = 146 - 16 - h;
+    if (!big && (i & 1)) spr_tile(1 + BT_EN_NT + BT_FW_BALLOON, x + 3, y - 15, 1, 2, BT_FW_PBALLOON << 13);
+    spr_frame(CA[i][step], x, y - (step && !big ? 1 : 0), 0);
+  }
+}
 void draw_theend(u8 first) {
   u16 t = S.t; u8 i;
+  BPM(2); BPM(6);
   if (first) {   /* (the display is off) */
     u16 y; const u16 *m = BT_EN_MAP;
     vdp_dma_now(32, BT_EN_TILES, BT_EN_NT * 16);
     for (y = 0; y < 28; y++) { u8 x; vdp_vram_addr(VR_PLANEB + y * PLANE_W * 2); for (x = 0; x < 40; x++) VDP_DATA = *m++; }
     spr_reserve(BT_EN_NSPR); vdp_dma_now(VT_SPR * 32, BT_EN_SPR, BT_EN_NSPR * 16);
+    vdp_dma_now((1 + BT_EN_NT) * 32, BT_EN_FW, BT_EN_FWN * 16);   /* the fireworks', the crumbs' and the balloons' tiles after the night's */
     pl_p = BT_THEEND_PL; ov_open(&ov3, RC(BT_R_ESCORE), VT_TEXT + BT_EN_POOL, ov3_ram, 1); bt_p3 = BT_ESCORE_EV;
-    BV.en_ph = BV.en_st = 0;   /* (the map as loaded: step 0, the mallet up) */
+    BV.en_ph = BV.en_st = BV.en_ks = 0;   /* (the map as loaded: step 0, the mallet up, the King's first look) */
   }
   { u8 ph = (u8)umod32_16(t >> 4, 7), st = !((t >> 4) & 1) ? 0 : (t & 15) < 5 ? 1 : 2;
     if (ph != BV.en_ph) { BV.en_ph = ph; en_cells(BT_EN_STARS + BT_EN_STARS_IX[ph]); }
-    if (st != BV.en_st) { BV.en_st = st; en_cells(BT_EN_POUND + BT_EN_POUND_IX[st]); } }
-  pl_run(&pl_p, (s16)t);
+    if (st != BV.en_st) { BV.en_st = st; en_cells(BT_EN_POUND + BT_EN_POUND_IX[st]); }
+    { u8 ks = (t >> 3) & 3; if (ks != BV.en_ks) { BV.en_ks = ks; en_cells(BT_EN_KING + BT_EN_KING_IX[ks]); } } }
+  BPM(3); pl_run(&pl_p, (s16)t); BPM(4);
   /* SCORE n: on its paper (from 41) three letters a frame while hidden, its tiles sent ahead, shown at 61 */
   bt_play(&ov3, &bt_p3, t);
   if (t >= 42 && t < 47) { char u[16] = "SCORE "; s16 n = 6; game_num(S.score, u + 6, 1); while (u[n]) n++;
     { u8 k = (u8)(t - 42) * 3, j; char b[4]; for (j = 0; j < 3 && u[k + j]; j++) b[j] = u[k + j]; b[j] = 0;
       if (j) cv_text(&ov3, b, 160 - (n * 8 - 1) / 2 + 8 * k, 185, BT_EN_SCORE_PC, 0, 1, 0); } }
   if (t > 60) cv_flush(&ov3); else cv_upload(&ov3, 16);
-  /* the petals (behind the scroll), Pyon, the golden clouds */
-  for (i = 0; i < 18; i++) {
-    u8 a = (u8)(((u16)mulu16(t, 521) >> 8) + (u16)mulu16(i, 41));   /* sin(t / 20 + i), 256 a turn */
-    s32 X = (s32)mulu16(i, 53 * 128) + (s32)mulu16(t, 51) + (muls16(ISIN(a), 10) >> 7) + 42240;
-    u32 Y = mulu16(i, 37 * 64) + mulu16(t, i % 3 == 0 ? 32 : i % 3 == 1 ? 45 : 58);
-    spr_put8(((i & 1 ? BT_EN_PPAL1 : BT_EN_PPAL0) << 13) | (VT_SPR + 21 + (i & 1)), (s16)(umod32_16((u32)X, 42240) >> 7) - 5, (s16)(umod32_16(Y, 16000) >> 6) - 5 - 16);
-  }
-  spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, BT_EN_PYX, BT_EN_PYY, 0);
+  /* the sprites, front first: the petals (behind the scroll), Kurobane and the cast, the golden clouds, the King's crumb, Pyon, the fireworks */
+  { /* x = (53 i + 0.4 t + 10 sin(t / 20 + i)) mod 330, y = (37 i + (0.5, 0.7, 0.9) t) mod 250, in 128ths and 64ths: the
+       parts that grow with t taken mod once a frame, each petal's start from a table (a divide a petal cost ~3 lines) */
+    u16 xt = (u16)umod32_16(mulu16(t, 51), 42240), yt[3]; u8 a0 = (u8)((u16)mulu16(t, 521) >> 8);
+    yt[0] = (u16)umod32_16(mulu16(t, 32), 16000); yt[1] = (u16)umod32_16(mulu16(t, 45), 16000); yt[2] = (u16)umod32_16(mulu16(t, 58), 16000);
+    for (i = 0; i < 18; i++) {
+      u32 v = (u32)xt + BT_EN_PX[i]; s32 w; u16 Y = yt[BT_EN_PC[i]] + BT_EN_PY[i];
+      if (v >= 42240) v -= 42240;
+      w = (s32)v + BT_EN_PSIN[(u8)(a0 + i * 41)]; if (w < 0) w += 42240; else if (w >= 42240) w -= 42240;
+      if (Y >= 16000) Y -= 16000;
+      spr_put8(((i & 1 ? BT_EN_PPAL1 : BT_EN_PPAL0) << 13) | (VT_SPR + 21 + (i & 1)), (s16)((u16)w >> 7) - 5, (s16)(Y >> 6) - 5 - 16);
+    } }
+  { static const u16 PRE[14] = { F_TG_FLY0, F_TG_FLY1, F_TANUKI0, F_TANUKI1, F_WISP0, F_WISP1, F_DARUMA0, F_DARUMA_SIDE, F_KASA0, F_KASA1, F_CROW0, F_CROW1, F_ONI0, F_ONI1 };
+    if (t >= 1 && t <= 14) spr_preload(PRE[t - 1]); }   /* (the cast's frames into the cache ahead, a frame each: a hunt for room in a busy frame cost ~60 lines) */
+  en_cast(t); BPM(5);
   for (i = 0; i < 4; i++) {
     s16 x = (s16)(umod32_16(mulu16(i, 97 * 4) + t, 1600) >> 2) - 40 - 7, y = 130 + (i & 1) * 12 - 16 - 12;
     spr_tile(VT_SPR, x, y, 4, 3, BT_EN_CPAL << 13); spr_tile(VT_SPR + 12, x + 32, y, 3, 3, BT_EN_CPAL << 13);
   }
+  { u8 f = (u8)umod32_16(t, 96); if (f < 40) spr_put8((BT_FW_PCRUMB << 13) | (1 + BT_EN_NT + (f > 20 ? BT_FW_CRUMB3 : BT_FW_CRUMB)), 222, 78 - 16 - 4 - (s16)((f * 2 + 2) / 5)); }   /* a crumb of mochi off the King's chewing */
+  spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, BT_EN_PYX, BT_EN_PYY, 0); BPM(6);
+  if (t > 24) { u16 tt = t - 24, j1 = udiv16(tt, 22), j; for (j = j1 >= 3 ? j1 - 3 : 0; j <= j1; j++) { u16 f = tt - (u16)mulu16(j, 22); if (f < 80) en_firework(j, (u8)f); } }
 }
 static void draw_overlays(void) {
-  u8 want = OV_NONE;
+  u8 want = OV_NONE, closed = 0;
   if (S.mode == M_INTRO) want = OV_INTRO;
   else if (S.mode == M_READY && !S.tut) want = OV_READY;
   else if (S.mode == M_CLEAR && S.tut && S.t > 30) want = OV_TCLEAR;
@@ -827,15 +1258,26 @@ static void draw_overlays(void) {
   else if (S.mode == M_BINTRO) want = OV_BINTRO;
   else if (S.mode == M_BEND && S.t > 20) want = OV_BEND;
   else if (S.tut && S.mode != M_CLEAR) want = OV_TUT;
-  if (want != ov_id && ov_id) {
-    if (ov_id == OV_CONT || ov_id == OV_GAMEOVER || ov_id == OV_CLEAR) ov_close(&ov2, &ov2_id);
-    if (ov_id == OV_CONT) { u8 z; ov_close(&ov3, &z); }
-    bt_uncover(); ov_close(&ov, &ov_id);
+  if (want == OV_GAMEOVER && ov_id == OV_CONT) ov_id = OV_GAMEOVER;   /* the crush goes on into GAME OVER: the scene stays */
+  else if (want != ov_id && ov_id) {
+    closed = 1;
+    if (ov_id == OV_INTRO) { ov.shown = ov2.shown = 0; bt_cov.on = 0; }   /* (the card has rolled itself up: the plan's last frames gave the play's cells back, nothing to restore, where restoring the whole cover was ~1000 words at once) */
+    if (ov_id == OV_GAMEOVER || ov_id == OV_CLEAR || ov_id == OV_INTRO) ov_close(&ov2, &ov2_id);
+    if (ov_id == OV_INTRO || ov_id == OV_CLEAR) spr_flush_cache();   /* (the cache's end back to the play) */
+    if (ov_id == OV_GAMEOVER) go_reset();   /* (the line scroll and the shake off: the next game's play) */
+    if (ov_id == OV_CONT) { go_shy = 0; spr_flush_cache(); }   /* (the cache's end back to the play) */   /* (the cache's end back to the play) */
+    if (want == OV_READY && bt_cov.on) BV.unc = 1; else { BV.unc = 0; bt_uncover(); }
+    ov_close(&ov, &ov_id);
   }
+  bt_uncover_step(7);
   switch (want) {
     case OV_INTRO: draw_intro(); break;
     case OV_READY:
-      if (ov_id != OV_READY) { banner_open(&ov, &ov_id, OV_READY, "READY!", PC('m'), 0, 0); ov_vis = 1; }
+      /* READY!: its tiles made ahead (tools/between.js; drawn here it cost ~400 lines, the frame the stage card or a life
+         lost hands over to it), a DMA from the ROM; the canvas only for its map (blinking) and to keep the play off it */
+      if (ov_id != OV_READY && closed) break;   /* (the frame a screen hands over is busy enough: READY! the next) */
+      if (ov_id != OV_READY) { u16 k; ov_open(&ov, BT_READY_BOX, VT_TEXT, ov_ram, 1); ov_id = OV_READY;
+        for (k = 0; k < BT_READY_N; k++) { ov.tpal[k] = 2; ov.dirty[k] = 0; } ov.anyd = 0; vdp_dma_vram(VT_TEXT * 32, BT_READY_T, BT_READY_N * 16); ov_vis = 0; }
       { u8 vis = ((S.t >> 3) % 4) != 3; if (vis != ov_vis) { ov_vis = vis; if (vis) { ov.mapdirty = 1; cv_flush(&ov); } else cv_hide(&ov); } else if (vis) cv_flush(&ov); }
       break;
     case OV_TCLEAR:
@@ -1015,16 +1457,14 @@ void game_vblank(void) {
     s16 ax = shx, ay = shy, bx = shx, by = shy;
     if (screen_kind == SK_STORY) { ax = ay = 0; bx = st_shx; by = st_shy; }   /* the story shakes its scene, not its text */
     else if (screen_kind != SK_PLAY) ax = ay = bx = by = 0;
-    if (screen_kind == SK_PLAY) { u8 i; ay += go_shy; by += go_shy; bx += par_bx; by -= par_oy8 >> 3; for (i = 0; i < par_nq; i++) par_write(par_q[i][0], par_q[i][1]); par_nq = 0; vdp_reg(15, 2); sway_vblank(); }
+    if (screen_kind == SK_PLAY) { u8 i; ay += go_shy; by += go_shy; if (!BV.go_ls) { bx += par_bx; by -= par_oy8 >> 3; } for (i = 0; i < par_nq; i++) par_write(par_q[i][0], par_q[i][1]); par_nq = 0; vdp_reg(15, 2); sway_vblank(); }
     vdp_reg(12, screen_kind == SK_PLAY && sh_want ? 0x89 : 0x81);   /* H40, shadow/highlight (bg_dim) */
-    if (screen_kind == SK_PLAY && go_cl >= GO_TCH) {   /* GAME OVER's clouds: line scroll, each bank's lines (as plane B's vertical scroll puts them) their own */
-      static const u8 L0[3] = {16, 64, 144}, L1[3] = {64, 112, 200}; s16 vs = -by, y0, y1; u8 b;
-      vdp_reg(11, 3); vdp_reg(15, 4);
-      if (go_cl == GO_TCH) { u16 y; vdp_vram_addr(VR_HSCROLL); for (y = 0; y < 224; y++) VDP_DATA = ax; vdp_vram_addr(VR_HSCROLL + 2); for (y = 0; y < 224; y++) VDP_DATA = bx; }
-      for (b = 0; b < 3; b++) if ((go_rows >> b) & 1) {   /* (only the banks' lines: the rest keep bx) */
-        s16 v = go_hs[b]; y0 = L0[b] - vs; y1 = L1[b] - vs; if (y0 < 0) y0 = 0; if (y1 > 224) y1 = 224;
-        vdp_vram_addr(VR_HSCROLL + 2 + (y0 << 2)); for (; y0 < y1; y0++) VDP_DATA = v;
-      }
+    if (screen_kind == SK_PLAY && BV.go_ls) {   /* GAME OVER's front bank of clouds: line scroll, its lines (where plane B's vertical scroll puts them) each their own */
+      const s16 *hs = (const s16 *)(big_ram + 8100); s16 s0 = BT_GO_FY + by, k0 = 0, k1 = 62, y;
+      vdp_reg(11, 3);
+      /* (the table's other lines were zeroed ahead, draw_continue u 160..166) */
+      if (s0 < 0) k0 = -s0; if (s0 + 62 > 224) k1 = 224 - s0;
+      vdp_reg(15, 4); vdp_vram_addr(VR_HSCROLL + 2 + ((s0 + k0) << 2)); for (y = k0; y < k1; y++) VDP_DATA = hs[y];
       vdp_reg(15, 2);
     } else vdp_reg(11, 0);
     vdp_vram_addr(VR_HSCROLL); VDP_DATA = ax; VDP_DATA = bx;
@@ -1166,17 +1606,23 @@ void draw_play(void) {
   u8 i;
   if (screen_kind != SK_PLAY) return;
   set_scroll();
-  if (!S.paused && !(S.mode == M_GAMEOVER && S.t >= 13)) par_step();   /* (GAME OVER's clouds are on plane B) */
+  if (!S.paused && S.mode != M_CONTINUE && !(S.mode == M_GAMEOVER && !S.fin)) par_step();   /* (the scenery stays: GAME OVER takes plane B) */
   if (S.paused) shx = shy = spr_dx = spr_dy = 0;
   spr_begin();
-  { s16 t = S.t, lv = 0; u8 sh = 0; u16 to = 0;   /* the arcade's dim behind the screens between stages (bg_dim) */
+  BPM(3); { s16 t = S.t, lv = 0; u8 sh = 0; u16 to = 0; go_scene = 0;   /* the arcade's dim behind the screens between stages (bg_dim) */
     if (S.mode == M_CLEAR && !S.tut) { if (t >= 24) sh = 1; else if (t > 10) lv = (t - 10) * 8 / 14; }                       /* 9/16 (the scroll opens under the shadow) */
-    else if (S.mode == M_CONTINUE) { if (t < 9) lv = t; else { sh = 1; lv = t >= 18 ? 8 : (t - 9) * 8 / 9; } }                /* 12/16 */
-    else if (S.mode == M_GAMEOVER && !S.fin) { to = 0x202; if (t < 13) lv = t * 8 / 13; else { sh = 1; to = 0x422; lv = t >= 39 ? 10 : (t - 13) * 10 / 26; } }   /* 13/16, toward the night's '1' (#1a1028; about twice it under the shadow) */
-    bg_dim((u8)lv, sh, to); }
-  hud_sprites(); BPM(2);
+    else if (S.mode == M_INTRO && !S.tut) { to = BT_GO_NIGHT; lv = t < 12 ? (t * 9 + 6) / 12 : t < 134 ? 9 : t < 150 ? ((150 - t) * 9 + 8) / 16 : 0; }   /* the arcade's dim behind the stage card (the background only: the sprites share the card's palettes) */
+    else if (S.mode == M_CONTINUE || (S.mode == M_GAMEOVER && !S.fin)) {   /* toward the night's '1' (twice it under the shadow): 12/16 (CONTINUE), 13/16 (GAME OVER) */
+      s16 u = S.mode == M_CONTINUE ? (S.crush == 0xFF ? -1 : S.crush) : S.crushed ? 170 + t : t, go = S.mode == M_GAMEOVER;
+      to = BT_GO_NIGHT; if (t < 9 && !(go && S.crushed)) lv = t; else { sh = 1; to = BT_GO_NIGHT2; lv = t >= 18 || S.crushed ? 8 : (t - 9) * 8 / 9; if (go && t >= 18) lv = t >= 26 ? 10 : 8 + (t - 18) / 4; }
+      if (u >= 110) lv = (go ? 10 : 8) + (u >= 140 ? (go ? 6 : 8) : (u - 110) * (go ? 6 : 8) / 30);   /* then all the way into the night (go_depart clears it) */
+      if (u >= 170) {   /* GAME OVER's scene: no shadow, the clouds' and the King's palettes */
+        if (dim_lv != 0xFE) { u8 k; for (k = 0; k < 32; k++) pal_buf[k] = BT_GO_PAL[k]; pal_buf[0] = BT_GO_NIGHT; pal_dirty = 1; dim_lv = 0xFE; }
+        sh_want = 0; go_scene = 1; } }
+    if (!go_scene) bg_dim((u8)lv, sh, to); }
+  hud_sprites();
   sway_tick(!S.paused && !sh_want && (S.bon || S.mode == M_READY || S.mode == M_PLAY || S.mode == M_DYING));
-  if (sh_want) { draw_hud(); BPM(3); draw_overlays(); spr_end(); return; }   /* (under the shadow: the play's sprites are dimmed away) */
+  if (sh_want || go_scene) { BPM(1); draw_hud(); BPM(6); draw_overlays(); spr_end(); return; }   /* (under the shadow: the play's sprites are dimmed away) */
   if (S.bon) { draw_bonus_sprites(); draw_hud(); draw_overlays(); TM(15, draw_ambient(TH_NIGHT)); spr_end(); return; }
   update_dyn(); 
   /* dango on plane A */

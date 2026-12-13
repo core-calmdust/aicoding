@@ -15,30 +15,39 @@ void vdp_vsram_addr(u16 a) { VDP_CTRLL = 0x40000010UL | ((u32)(a & 0x3FFF) << 16
 /* ---- DMA ---- */
 static u16 dma_cmd_lo;   /* the second half of a DMA command is written from RAM (68000 prefetch caveat) */
 static void dma_go(u32 cmd, const void *src, u16 words) {
-  u32 s = (u32)src >> 1;
-  vdp_reg(19, words & 0xFF); vdp_reg(20, words >> 8);
-  vdp_reg(21, s & 0xFF); vdp_reg(22, (s >> 8) & 0xFF); vdp_reg(23, (s >> 16) & 0x7F);
+  u32 s = (u32)src >> 1;   /* (two registers a long write: five calls of vdp_reg made a DMA cost the V-blank ~3 lines) */
+  VDP_CTRLL = 0x93009400UL | ((u32)(words & 0xFF) << 16) | (words >> 8);
+  VDP_CTRLL = 0x95009600UL | ((s & 0xFF) << 16) | ((s >> 8) & 0xFF);
+  VDP_CTRL = 0x9700 | ((s >> 16) & 0x7F);
   VDP_CTRL = cmd >> 16;
   dma_cmd_lo = cmd & 0xFFFF;
   VDP_CTRL = *(volatile u16 *)&dma_cmd_lo;
 }
 /* a DMA source must not cross a 128 KB boundary: split there */
 static void dma_any(u8 kind, u16 dst, const void *src, u16 words) {
+  if (kind >= 4) { const u16 *w = src; vdp_reg(15, kind == 5 ? PLANE_W * 2 : 2); vdp_vram_addr(dst); while (words--) VDP_DATA = *w++; vdp_reg(15, 2); return; }   /* (4, 5: map words by the 68000, along a row / down a column) */
   while (words) {
     u32 a = (u32)src, room = (0x20000 - (a & 0x1FFFF)) >> 1;
     u16 n = words > room ? (u16)room : words;
-    u32 cmd = kind == 0 ? 0x40000080UL | ((u32)(dst & 0x3FFF) << 16) | (dst >> 14)
+    u32 cmd = kind == 0 || kind == 3 ? 0x40000080UL | ((u32)(dst & 0x3FFF) << 16) | (dst >> 14)
             : kind == 1 ? 0xC0000080UL | ((u32)(dst & 0x3FFF) << 16)
             : 0x40000090UL | ((u32)(dst & 0x3FFF) << 16);
-    vdp_reg(15, 2);
+    vdp_reg(15, kind == 3 ? PLANE_W * 2 : 2);   /* (3: down a column of a plane) */
     dma_go(cmd, src, n);
-    words -= n; dst += n * 2; src = (const u8 *)src + n * 2;
+    words -= n; dst += n * (kind == 3 ? PLANE_W * 2 : 2); src = (const u8 *)src + n * 2;
   }
 }
 void vdp_dma_now(u16 dst, const void *src, u16 words) { dma_any(0, dst, src, words); }
 
 #define DQ_N 48
-static struct { u8 kind; u16 dst; const void *src; u16 words; } dq[DQ_N];
+typedef struct { const void *src; u16 dst, words; u8 kind, pad; } DqE;   /* (lib68k.s dq_one reads it in this order) */
+static DqE dq[DQ_N];
+typedef char dqe_size_check[sizeof(DqE) == 10 ? 1 : -1];
+extern void dq_one(const DqE *e);
+static void dq_run1(const DqE *e) {   /* CRAM, VSRAM and a DMA across a 128 KB boundary in C, the rest in lib68k.s */
+  u8 k = e->kind;
+  if (k == 1 || k == 2 || (k != 4 && k != 5 && ((u32)e->src & 0x1FFFF) + ((u32)e->words << 1) > 0x20000)) dma_any(k, e->dst, e->src, e->words); else dq_one(e);
+}
 static u8 dq_n;
 static void dq_add(u8 kind, u16 dst, const void *src, u16 words) {
   if (!words) return;
@@ -54,16 +63,18 @@ static void dq_add(u8 kind, u16 dst, const void *src, u16 words) {
 void vdp_dma_vram(u16 dst, const void *src, u16 words) { dq_add(0, dst, src, words); }
 void vdp_dma_cram(u16 dst, const void *src, u16 words) { dq_add(1, dst, src, words); }
 void vdp_dma_vsram(u16 dst, const void *src, u16 words) { dq_add(2, dst, src, words); }
+void vdp_dma_map(u16 dst, const void *src, u16 words, u8 col) { dq_add(col ? 5 : 4, dst, src, words); }   /* map words from ROM: along a row, or down a column (written by the 68000 in the V-blank, not by DMA: a DMA costs it ~3 lines however short, the 68000 a few words a line... a run of a scroll's edge is 4 to 20) */
 void vdp_flush(void) {
   u8 i;
 #ifdef BTPROF
   {  bp_e1 = bp_e2 = 0;
-  for (i = 0; i < dq_n; i++) { u16 a = VDP_HV >> 8, b, d; dma_any(dq[i].kind, dq[i].dst, dq[i].src, dq[i].words); b = VDP_HV >> 8; d = b >= a ? b - a : b + 262 - a; if (d > (bp_e1 & 0xFF)) { bp_e1 = d | ((u16)i << 8); bp_e2 = dq[i].words | ((u16)dq[i].kind << 14); } }
+  for (i = 0; i < dq_n; i++) { u16 a = VDP_HV >> 8, b, d; dq_run1(dq + i); b = VDP_HV >> 8; d = b >= a ? b - a : b + 262 - a; if (i < 40) { BPV[40 + i * 2] = dq[i].words | ((u16)dq[i].kind << 14); BPV[41 + i * 2] = d | ((u16)a << 8); } if (d > (bp_e1 & 0xFF)) { bp_e1 = d | ((u16)i << 8); bp_e2 = dq[i].words | ((u16)dq[i].kind << 14); } }
   }
 #else
-  for (i = 0; i < dq_n; i++) dma_any(dq[i].kind, dq[i].dst, dq[i].src, dq[i].words);
+  for (i = 0; i < dq_n; i++) dq_run1(dq + i);
 #endif
   dq_n = 0;
+  vdp_reg(15, 2);
 }
 
 void vdp_fill(u16 dst, u16 bytes, u8 val) {   /* plain writes (no DMA fill: simpler and safe everywhere) */
@@ -112,25 +123,40 @@ void put_map_row(u16 base, u8 x, u8 y, const u16 *src, u8 n) {
 #define MQ_WORDS 1200   /* > a whole plane (1120); was 1800, and the stack (top of RAM, ~1 KB left) overflowed into the bss */
 #define MQ_N 96
 static u16 mq_data[MQ_WORDS]; static u16 mq_used;
+#ifdef BTPROF
+u16 mq_count(void) { return mq_used; }
+#endif
 static struct { u16 addr, off; u8 n; } mq[MQ_N];
 static u8 mq_n;
 static void mq_run(void) {
   u8 i;
   vdp_reg(15, 2);
-  for (i = 0; i < mq_n; i++) { const u16 *s = mq_data + mq[i].off; u8 n = mq[i].n; vdp_vram_addr(mq[i].addr); while (n--) VDP_DATA = *s++; }
+  for (i = 0; i < mq_n; i++) { const u16 *s = mq_data + mq[i].off; u8 n = mq[i].n;
+    if (n & 0x80) { n &= 0x7F; vdp_reg(15, PLANE_W * 2); vdp_vram_addr(mq[i].addr); while (n--) VDP_DATA = *s++; vdp_reg(15, 2); continue; }   /* (down a column: map_queue_v) */
+    vdp_vram_addr(mq[i].addr); while (n--) VDP_DATA = *s++; }
   mq_n = 0; mq_used = 0;
+}
+u16 *map_queue_v(u16 addr, u8 n) {   /* n words down a column of the plane, to fill in place (n < 128) */
+  u16 *q = map_queue_n(addr, n); mq[mq_n - 1].n = n | 0x80; return q;
 }
 void map_queue(u16 addr, const u16 *src, u8 n) {
   if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) { /* full: write now (we are between frames) */
 #ifdef VBTEST
     { extern u16 vb_over; vb_over += 0x100; }
 #endif
+#ifdef BTPROF
+    BPV[13]++; BPV[15] = mq_used | ((u16)mq_n << 11);
+#endif
     wait_vblank(); }
   mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = n; mq_n++;
   memcpy(mq_data + mq_used, src, n * 2); mq_used += n;
 }
 u16 *map_queue_n(u16 addr, u8 n) {   /* n words to fill in place (no copy) */
-  if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) wait_vblank();
+  if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) {
+#ifdef BTPROF
+    BPV[13]++; BPV[15] = mq_used | ((u16)mq_n << 11);
+#endif
+    wait_vblank(); }
   mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = n; mq_n++; mq_used += n;
   return mq_data + mq_used - n;
 }
@@ -170,7 +196,7 @@ void vint(void) {
 #endif
     TM(3, mq_run());
 #ifdef BTPROF
-    b = VDP_HV >> 8; bp_vi = (b >= a ? b - a : b + 262 - a); {  bp_dw2 = bp_dw | (bp_dn << 12); bp_dw = bp_dn = 0; } }
+    b = VDP_HV >> 8; bp_vi = (b >= a ? b - a : b + 262 - a); {  bp_dw2 = bp_dw; BPV[18] = bp_dn; bp_dw = bp_dn = 0; } }
 #endif
     game_vblank();
     vflag = 0;

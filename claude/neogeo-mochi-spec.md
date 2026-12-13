@@ -60,7 +60,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
   - THE END：月の後ろの花火、餅を食べる王、提灯を持った妖怪の行列、飛ぶクロバネ。
   - 面開始のカード：クロバネが飛び込んでくる＋団子の数＋その面の妖怪の手配写真（`debtors()`、L.spawn の種類順）。
     HUD（上16ライン）に隠れないようアーケード版より 14px 下（CD_Y0=58）。
-- 進行（YES/NO・雪崩・終わる時刻）は共有の `game.c` の `#if BT_STORY`。NEOGEO の build.sh だけが `-DBT_STORY=1`。
+- 進行（YES/NO・雪崩・終わる時刻）は共有の `game.c`（2026-12-13 メガドラ版にも移したので `#if BT_STORY` は外した）。
   メガドラ版は移植するまで従来の進行（ROM は main と同じバイト列）。移植したら両方で定義して `#if` を外す。
 - 絵は `tools/ngart4.js`（幕間）・`ngart3.js`（カード）がブラウザの描画（`mdart.js` が screens.js を読み込み
   `__MOCHI_SCR` で取り出す）を時刻ごとに描いて切り出す。C ROM を節約する工夫（4MB 時代に詰めたもの）：

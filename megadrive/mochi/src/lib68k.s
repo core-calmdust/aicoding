@@ -391,3 +391,104 @@ sway_send:
     dbra    %d4, 1b
 9:  movem.l (%sp)+, %d2-%d4/%a2
     rts
+
+| One entry of the V-blank's DMA queue (vdp.c dq: src.l, dst.w, words.w, kind.b): kinds 0 and 3 a DMA to VRAM along
+| (VDP step 2) / down a plane's column (step 128), 4 and 5 the 68000 writing the words along / down. In C (gcc with
+| combine off) an entry cost ~70 instructions, ~2.5 lines in the site's core, and a scroll unrolling queues 20 or more.
+    .globl dq_one
+dq_one:
+    move.l  4(%sp), %a1
+    movem.l %d2-%d3, -(%sp)
+    lea     0xC00004, %a0
+    move.l  (%a1)+, %d1         | src
+    move.w  (%a1)+, %d2         | dst
+    move.w  (%a1)+, %d0         | words
+    btst    #0, (%a1)           | 3, 5: down a column
+    beq.s   1f
+    move.w  #0x8F80, (%a0)
+    bra.s   2f
+1:  move.w  #0x8F02, (%a0)
+2:  btst    #2, (%a1)           | 4, 5: the 68000
+    bne.s   5f
+    move.w  %d0, %d3
+    andi.w  #0xFF, %d3
+    ori.w   #0x9300, %d3
+    move.w  %d3, (%a0)
+    lsr.w   #8, %d0
+    ori.w   #0x9400, %d0
+    move.w  %d0, (%a0)
+    lsr.l   #1, %d1
+    move.w  %d1, %d3
+    andi.w  #0xFF, %d3
+    ori.w   #0x9500, %d3
+    move.w  %d3, (%a0)
+    move.w  %d1, %d3
+    lsr.w   #8, %d3
+    ori.w   #0x9600, %d3
+    move.w  %d3, (%a0)
+    swap    %d1
+    andi.w  #0x7F, %d1
+    ori.w   #0x9700, %d1
+    move.w  %d1, (%a0)
+    move.w  %d2, %d3
+    andi.w  #0x3FFF, %d3
+    ori.w   #0x4000, %d3
+    move.w  %d3, (%a0)
+    rol.w   #2, %d2
+    andi.w  #3, %d2
+    ori.w   #0x80, %d2
+    move.w  %d2, -(%sp)
+    move.w  (%sp)+, (%a0)       | (the word that starts the DMA read from RAM: the 68000's prefetch caveat)
+    bra.s   9f
+5:  move.w  %d2, %d3
+    andi.w  #0x3FFF, %d3
+    ori.w   #0x4000, %d3
+    move.w  %d3, (%a0)
+    rol.w   #2, %d2
+    andi.w  #3, %d2
+    move.w  %d2, (%a0)
+    move.l  %d1, %a1
+    subq.l  #4, %a0             | the data port
+    subq.w  #1, %d0
+6:  move.w  (%a1)+, (%a0)
+    dbra    %d0, 6b
+9:  movem.l (%sp)+, %d2-%d3
+    rts
+
+| A row of a canvas's map words (canvas.c cv_flush): out, tpal, the plane A shadow, the first cell's word, n, pa.
+| A cell with nothing drawn (0xFF) shows the shadow's word on plane A (pa), else 0. In C ~0.6 line a cell in the core.
+    .globl cv_maprow
+cv_maprow:
+    movem.l %d2-%d4/%a2, -(%sp)
+    move.l  20(%sp), %a0
+    move.l  24(%sp), %a1
+    move.l  28(%sp), %a2
+    move.l  32(%sp), %d1
+    move.l  36(%sp), %d2
+    move.l  40(%sp), %d4
+    subq.w  #1, %d2
+    bmi.s   9f
+1:  moveq   #0, %d0
+    move.b  (%a1)+, %d0
+    cmp.b   #0xFF, %d0
+    beq.s   3f
+    andi.w  #3, %d0
+    ror.w   #3, %d0
+    or.w    %d1, %d0
+    move.w  %d0, (%a0)+
+    addq.l  #2, %a2
+    addq.w  #1, %d1
+    dbra    %d2, 1b
+    bra.s   9f
+3:  tst.b   %d4
+    beq.s   4f
+    move.w  (%a2)+, (%a0)+
+    addq.w  #1, %d1
+    dbra    %d2, 1b
+    bra.s   9f
+4:  clr.w   (%a0)+
+    addq.l  #2, %a2
+    addq.w  #1, %d1
+    dbra    %d2, 1b
+9:  movem.l (%sp)+, %d2-%d4/%a2
+    rts
