@@ -17,6 +17,8 @@ if [ -n "$2" ] && [ -f "$2" ]; then
   if [ "$MAGIC" = 4d45554e ]; then L1=$(od -An -t d4 -j 16 -N 4 "$2" | tr -d ' '); L2=$(od -An -t d4 -j 20 -N 4 "$2" | tr -d ' '); MI=$(od -An -t d4 -j 24 -N 4 "$2" | tr -d ' '); MLP="-DNUE_L1=$L1 -DNUE_L2=$L2 -DNUE_MI=$MI"; MTAG="-m$MI-$L1-$L2"; fi
   # NUES: the same with 8 output buckets and an MLP per bucket
   if [ "$MAGIC" = 5345554e ]; then L1=$(od -An -t d4 -j 16 -N 4 "$2" | tr -d ' '); L2=$(od -An -t d4 -j 20 -N 4 "$2" | tr -d ' '); MI=$(od -An -t d4 -j 24 -N 4 "$2" | tr -d ' '); MLP="-DNUE_MB=8 -DNUE_L1=$L1 -DNUE_L2=$L2 -DNUE_MI=$MI"; MTAG="-s$MI-$L1-$L2"; fi
+  # NUEP: gtrain.py --form pair (engine.c nuePairEval)
+  if [ "$MAGIC" = 5045554e ]; then H=$(od -An -t d4 -j 4 -N 4 "$2" | tr -d ' '); KB=1; MLP="-DNUE_PAIR -DNUE_P1=$(od -An -t d4 -j 16 -N 4 "$2" | tr -d ' ') -DNUE_P2=$(od -An -t d4 -j 20 -N 4 "$2" | tr -d ' ')"; MTAG="-pair"; fi
 fi
 CUR_H=$(gzip -dc "$SHOGI/nnue.bin.gz" | od -An -t d4 -j 4 -N 4 | tr -d ' ')
 cc -O3 -w -o "$OUT/prep" "$HERE/prep.c"

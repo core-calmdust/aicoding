@@ -446,10 +446,38 @@ static i32 nueMlp(const i16 *a, const i16 *b, int mb) {
   return NUE_MB > 1 ? m >> 4 : m;   /* NUES: the last weights are x 1024 too */
 }
 #endif
+#ifdef NUE_PAIR
+/* (2026-12-14, the native tools only: gtrain.py --form pair, the NUEP file) another form after the first layer:
+   x = clamp(acc, 0, QA); each side's first half times its second half (/ QA: NUE_H / 2 products a side, the side to move first)
+   -> per bucket NUE_P1 + 1 sums (weights x 1024); the last one goes straight to the result; the others, as min(g * g, 1) and
+   clamp(g, 0, 1), 2 * NUE_P1 inputs -> NUE_P2 (clamped) -> 1. All in units of QA * 1024. Plain loops: this is for playing a
+   new form against the old one at equal nodes, not for speed yet. */
+static i16 nuePA[NUE_NB * (NUE_P1 + 1) * NUE_H], nuePB[NUE_NB * NUE_P2 * 2 * NUE_P1], nuePC[NUE_NB * NUE_P2];
+static i32 nuePa[NUE_NB * (NUE_P1 + 1)], nuePd[NUE_NB * NUE_P2], nuePo[NUE_NB];
+static double nuePairEval(const i16 *a, const i16 *b, int bk) {
+  i16 p[NUE_H] __attribute__((aligned(16))); i16 z[2 * NUE_P1];
+  for (int s = 0; s < 2; s++) { const i16 *const v = s ? b : a; i16 *const o = p + s * (NUE_H / 2);
+    for (int i = 0; i < NUE_H / 2; i++) { const i32 x = v[i] < 0 ? 0 : v[i] > NUE_QA ? NUE_QA : v[i], y = v[NUE_H / 2 + i] < 0 ? 0 : v[NUE_H / 2 + i] > NUE_QA ? NUE_QA : v[NUE_H / 2 + i]; o[i] = (i16)(x * y / NUE_QA); } }
+  i32 skip = 0;
+  for (int j = 0; j <= NUE_P1; j++) { const i16 *const w = nuePA + (bk * (NUE_P1 + 1) + j) * NUE_H; i32 g = nuePa[bk * (NUE_P1 + 1) + j];
+    for (int i = 0; i < NUE_H; i++) g += p[i] * w[i];
+    if (j == NUE_P1) { skip = g; break; }
+    const long long q = (long long)g * g / ((long long)NUE_QA << 20); const i32 c = g >> 10;
+    z[j] = (i16)(q > NUE_QA ? NUE_QA : q); z[NUE_P1 + j] = (i16)(c < 0 ? 0 : c > NUE_QA ? NUE_QA : c); }
+  long long out = (long long)nuePo[bk] + skip;
+  for (int k = 0; k < NUE_P2; k++) { const i16 *const w = nuePB + (bk * NUE_P2 + k) * 2 * NUE_P1; i32 t = nuePd[bk * NUE_P2 + k];
+    for (int j = 0; j < 2 * NUE_P1; j++) t += z[j] * w[j];
+    t >>= 10; if (t > 0) out += (t > NUE_QA ? NUE_QA : t) * nuePC[bk * NUE_P2 + k]; }
+  return (double)out * NN_K / (NUE_QA * 1024.0);
+}
+#endif
 static double nueEval(void) {
   nueSync();
   const i16 *a = nueA[side], *b = nueA[side ^ 1];
   const int bk = nueBucket(); const i16 *w2 = nueW2 + bk * 2 * NUE_H;
+#ifdef NUE_PAIR
+  return nuePairEval(a, b, bk);
+#endif
   long long sum = 0;
 #ifdef __wasm_simd128__
   /* the same sums as below (blocks of 16 per side in int32, then int64), 8 lanes at a time: x = clamp(acc, 0, QA),
