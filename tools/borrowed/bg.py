@@ -9,6 +9,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from kit import Sprite, M, Ramp, hx, shift, mix
+import bits
 import os
 
 W, H = 320, 240
@@ -436,19 +437,8 @@ FACADE_RIG = {}   # (kind, w, seed, floors) → {'plat': [(x, y, w)], 'win': [(x
 
 
 def poster(c, x, y, kind, rng):
-    """a paper poster glued to the pier: WANTED (a mugshot), a boxing bill, or a torn one"""
-    if kind == 0:
-        c.rect(x, y, 13, 17, '#c8b898'); c.rect(x, y + 16, 13, 1, '#8a7a62')
-        c.rect(x + 1, y + 1, 11, 2, '#4a2a22')                     # WANTED band
-        c.rect(x + 3, y + 4, 7, 7, '#9a8a72'); c.rect(x + 4, y + 5, 5, 3, '#4a3a32'); c.rect(x + 4, y + 8, 5, 3, '#6a5a4a')
-        c.rect(x + 2, y + 12, 9, 1, '#6a5a4a'); c.rect(x + 3, y + 14, 7, 1, '#6a5a4a')
-        c.px(x + 12, y, '#6a5a4a')                                  # a curled corner
-    elif kind == 1:
-        c.rect(x, y, 12, 18, '#b04a3a'); c.rect(x + 1, y + 1, 10, 4, '#e8d0a0'); c.rect(x + 2, y + 7, 8, 6, '#2a1a1a')
-        c.rect(x + 1, y + 14, 10, 1, '#e8d0a0'); c.rect(x + 2, y + 16, 8, 1, '#e8d0a0')
-    else:
-        c.mask(c.poly([(x, y), (x + 12, y + 1), (x + 10, y + 9), (x + 12, y + 16), (x, y + 17)]), '#a89878')
-        c.rect(x + 2, y + 3, 7, 1, '#6a5a4a'); c.rect(x + 2, y + 6, 5, 1, '#6a5a4a')
+    """a paper poster glued to the pier (drawn in bits.py: WANTED, a fight bill, torn layers, MISSING)"""
+    bits.poster(c, x, y, kind, rng)
 
 
 def facade(kind, w=144, seed=0, floors=2):
@@ -562,35 +552,24 @@ def facade(kind, w=144, seed=0, floors=2):
             c.rect(px, SIGN_Y, 8, FAC_H - SIGN_Y, '#3e3238'); c.rect(px, SIGN_Y, 2, FAC_H - SIGN_Y, '#5a4a52'); c.rect(px + 6, SIGN_Y, 2, FAC_H - SIGN_Y, '#2a2026')
         dx0 = 22 + (seed % 3) * 20
         # the steel door: 54 tall, a man and a third (style doc §1.5)
-        c.rect(dx0, 130, 26, 54, '#120a10'); c.rect(dx0 + 2, 132, 22, 52, '#3a3a44'); c.rect(dx0 + 2, 132, 22, 1, '#5a5a66')
-        for y in (142, 160):
-            c.rect(dx0 + 4, y, 16, 1, '#2a2a34')
-        c.rect(dx0 + 17, 160, 3, 2, '#9a9aa8')
-        c.rect(dx0 + 9, 120, 8, 4, '#1a1418'); c.rect(dx0 + 11, 124, 4, 3, '#fff0b0'); c.rect(dx0 + 10, 124, 6, 1, '#1a1418')
+        bits.steel_door(c, dx0, 130, 26, 54, rng)
+        bits.caged_bulb(c, dx0 + 13, 120)
         c.rect(dx0 - 2, 181, 30, 3, '#5a4a52'); c.rect(dx0 - 2, 181, 30, 1, '#8a7a82')
         c.sh(dx0 + 2, 132, 22, 3, 0.45); c.sh(dx0 + 2, 135, 2, 46, 0.38); c.sh(dx0 + 8, 127, 10, 3, 0.4)
         fx = dx0 + 46
-        c.mask(c.ell(fx + 9, 128, 9, 9), '#1a1418'); c.mask(c.ell(fx + 9, 128, 7, 7), '#2a2a30')
-        for k in range(4):
-            c.line([(fx + 9, 128), (fx + 9 + [6, 0, -6, 0][k], 128 + [0, 6, 0, -6][k])], '#4a4a52')
+        bits.vent(c, fx + 9, 128, 9)
         c.rect(8, 112, w - 16, 3, '#2a2230'); c.rect(8, 112, w - 16, 1, '#5a5064')    # a long pipe
         c.rect(fx + 24, 112, 3, 72, '#2a2230'); c.rect(fx + 24, 112, 1, 72, '#5a5064')
         tags = ['TIME', 'CROW', 'TICK', 'R.I.P']
-        c.text(tags[seed % 4], fx + 4, 154, 10, ['#5a8a9a', '#9a3a4a', '#8a8a3a', '#7a5a9a'][seed % 4])
+        bits.spray(c, tags[seed % 4], fx + 4, 154, 10, ['#5a8a9a', '#9a3a4a', '#8a8a3a', '#7a5a9a'][seed % 4], rng)
         c.mask(c.poly([(fx - 4, 176), (fx + 30, 168), (fx + 32, 171), (fx - 2, 179)]), '#6a3a5a')
     elif kind == 'boarded':
         # plywood over everything, sprayed, with a notice
-        c.rect(10, 124, w - 20, 60, '#6a5034')
-        for x in range(10, w - 10, 16):
-            c.rect(x, 124, 1, 60, '#4a3622'); c.rect(x + 1, 124, 1, 60, '#7a6040')
-        for _ in range(40):
-            c.px(int(rng.integers(10, w - 10)), int(rng.integers(124, 184)), '#5a4228')
-        c.text('KEEP OUT', w // 2, 134, 8, '#c8c0b0', anchor='ma')
+        bits.boards(c, 10, 124, w - 20, 60, rng)
+        bits.spray(c, 'KEEP OUT', w // 2, 134, 8, '#c8c0b0', rng, anchor='ma')
         c.mask(c.poly([(20, 168), (60, 158), (64, 162), (24, 174)]), '#9a2a3a')   # a slash of spray paint
-        c.text('CROW', 92, 158, 8, '#4a7a9a', anchor='ma')
-        c.rect(30, 140, 22, 16, '#d8ccb0'); c.rect(32, 142, 18, 2, '#3a3028')
-        for k in range(4):
-            c.rect(32, 146 + k * 2, 14 + (k % 2) * 3, 1, '#7a7060')
+        bits.spray(c, 'CROW', 92, 158, 8, '#4a7a9a', rng, anchor='ma')
+        bits.notice(c, 30, 140, 22, 16, rng)
     else:
         # the window: a dark frame, the lit interior, goods, a reflection streak
         x0, x1 = 12, w - 50
@@ -673,7 +652,7 @@ def facade(kind, w=144, seed=0, floors=2):
     # posters on the piers, and graffiti low on the wall
     for i, px in enumerate((0, w - 8)):
         if rng.random() < 0.7:
-            poster(c, px - 2 if i else px - 3, 140 + int(rng.integers(0, 16)), int(rng.integers(0, 3)), rng)
+            poster(c, px - 2 if i else px - 3, 140 + int(rng.integers(0, 16)), int(rng.integers(0, 4)), rng)
     if floors == 1:   # a lower building: lose the top floor and put the cornice back on
         R = FLOOR_Y[1] - 9
         c.a[:R] = 0
@@ -876,6 +855,7 @@ def lamp():
     S.part(S.poly([(17, 9), (27, 9), (25, 15), (19, 15)]), iron, bulge=0.4)
     S.finish(soft=True)
     im = S.img(); a = np.array(im)
+    bits.lamp_detail(a)
     # the bulb and its glow (baked)
     for y in range(15, 19):
         for x in range(19, 26):
@@ -1014,7 +994,7 @@ def fence(w=64, h=56):
         c.line([(x, 0), (x + 3, -2 + 2)], '#5a5060')
         c.px(x + 2, 0, '#9a90a0')
     # a sign wired on
-    c.rect(40, 18, 16, 10, '#c8b898'); c.rect(41, 19, 14, 2, '#9a2a2a'); c.rect(42, 23, 12, 1, '#5a4a3a'); c.rect(42, 25, 9, 1, '#5a4a3a')
+    bits.notice(c, 40, 17, 17, 12, np.random.default_rng(w * 3 + h), wired=True)
     return c.img()
 
 
