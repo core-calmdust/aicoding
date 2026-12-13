@@ -144,19 +144,23 @@ def build():
                 t = cell(g, cx, cy, pal_at(cx, cy))
                 if t != nt[cy][cx]: cs[(cy, cx)] = t
         shoji.append(cs)
+    # ---- the hint's arrows nudged a dot outwards (every 16 frames, modesel.js hint)
+    g = comp(['base01'] + ['pl%da' % k for k in range(4)])
+    nudge = {(cy, cx): cell(g, cx, cy, pal_at(cx, cy)) for cy in range(geo['VER_Y'] // 8, 30) for cx in range(32)}
+    nudge = {k: t for k, t in nudge.items() if t != nt[k[0]][k[1]]}
     # ---- the tiles of each part (above / below the split), and which must be in the shared banks
     top, bot = set(), set()
     def add(cy, t):
         (top if cy < SPLIT else bot).add(t)
     for cy in range(30):
         for cx in range(32): add(cy, nt[cy][cx])
-    for d in washi + under + newl + shoji:
+    for d in washi + under + newl + shoji + [nudge]:
         for (cy, cx), t in d.items(): add(cy, t)
     for t in digits: bot.add(t)
     must = (top & bot)
     for cy in (SPLIT - 1, SPLIT):
         for cx in range(32): must.add(nt[cy][cx])
-        for d in washi + under + newl + shoji:
+        for d in washi + under + newl + shoji + [nudge]:
             for (r, c), t in d.items():
                 if r == cy: must.add(t)
     blank = tuple([0] * 64)
@@ -216,6 +220,7 @@ def build():
                under=[runs(d) for d in under], newl=[runs(d) for d in newl], digits=[tid_bot[t] for t in digits],
                shoji=[runs({k: d.get(k, nt[k[0]][k[1]]) for k in shu}) for d in [{}] + shoji],   # each state whole: 0 open
                atr=[atr_runs(s) for s in range(4)],
+               nudge=[runs({k: nt[k[0]][k[1]] for k in nudge}), runs(nudge)],
                split=SPLIT, stat=stat)
     res['preview'] = (nt, attr, washi, under, shoji)
     return res
@@ -247,6 +252,14 @@ def asm(r, spr_bank, spr_meta):
     L.append('MS_DIGC = %d' % (g['BEST_X'] // 8 + 1))
     L.append('CHR_SELSPR = %d' % spr_bank)
     L.append('.segment "SCREENS"')
+    # coming in (select.js / modesel.js): the title drops 30 dots over frames 0-16, each plaque slides in from 220 dots
+    # left (176 here, the screen's 4:5) over 16 frames from frame 4 + 5 i, both eased out (cubic). The title's offset
+    # skips 1: a split one line above the first plaque's would come too close to its own.
+    out = lambda k: 1 - (1 - k) ** 3
+    drop = [round((1 - out(t / 16)) * 30) for t in range(17)]
+    drop = [0 if v == 1 else v for v in drop]
+    L.append('ms_tdrop: .byte ' + ', '.join(map(str, drop)))
+    L.append('ms_slide: .byte ' + ', '.join(str(round((1 - out(u / 16)) * 176)) for u in range(17)))
     lists = []
     def lst(name, rs):
         lists.append((name, rs)); return name
@@ -257,6 +270,7 @@ def asm(r, spr_bank, spr_meta):
         'newl': [lst('msr_n%d' % i, x) for i, x in enumerate(r['newl'])],
         'atr': [lst('msr_a%d' % i, x) for i, x in enumerate(r['atr'])],
         'sho': [lst('msr_s%d' % i, x) for i, x in enumerate(r['shoji'])],
+        'nud': [lst('msr_h%d' % i, x) for i, x in enumerate(r['nudge'])],
     }
     for gname, names in groups.items():
         L.append('ms_%s_lo: .byte %s' % (gname, ', '.join('<' + n for n in names)))

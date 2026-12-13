@@ -1,17 +1,19 @@
 // PETTANTAN! (Famicom): the BITBOX boot logo — the maker's logo and sound logo as the ROM starts (こあ2 2026-12-13
 // 「移植盤と含めた各ゲーム、bitboxロゴとサウンドロゴを起動時につけてください」), the arcade's bitbox/js/bootlogo.js replayed frame
-// by frame in the Famicom's means. The dots are the arcade's small mark (bitbox/js/bootart.js, size S, 123×36); the tune
-// is song MUS_LOGO (bitbox/js/bootsnd.js through tools/build-music.js). src/boot.s plays what this writes:
+// by frame in the Famicom's means. The dots are the arcade's mark at the same share of the screen (bitbox/js/bootart.js,
+// size M, 153×45; 12-13: the CHR room made by tools/chrpack.py brought it back from the small S, 123×36); the tune is
+// song MUS_LOGO (bitbox/js/bootsnd.js through tools/build-music.js). src/boot.s plays what this writes:
 //   src/gen/boot.inc   the metasprites, and a stream of frames: each frame's VRAM writes (in vbuf's own format:
 //                      nametable cells, attribute bytes, palette entries) and its sprites (metasprite, x, y, palette)
-//   build/boot-chr.json  the tiles: the first 64 fill CHR bank 255 (the only bank left), the rest go into the unused
-//                      tail of the bonus stage's sprite bank (CHR_RB) from its last tile down (tools/build-chr.py)
+//   build/boot-chr.json  the tiles, 64 to a CHR bank (up to 4: windows 0-3, BG and 8×8 sprites both from $0000;
+//                      tools/build-chr.py allocates them, CHR_BOOT0-3)
 // How the moves are made here:
 //  - the cream pill is the BACKDROP colour (index 0) and the screen around it solid tiles of index 3 (black): so the
 //    letters' cells (ink on cream) are their own sprites too (cream is a sprite's clear), and a letter can jump up as a
 //    sprite and drop into the background where it lands (the arcade's pop-up), with no tiles of its own
 //  - the pill grows 8 dots a step (its right cap is the same cells wherever it is); the cube (two palettes of sprites)
-//    falls, its trail in the darkest blue, squashes on landing (drawn ahead), the dust flies; the i's dot is a sprite
+//    falls, its trail in the darkest blue (one layer, cut to the sprite rows above the cube's: no line has both),
+//    squashes on landing (drawn ahead), the dust flies; the i's dot is a sprite
 //  - the warm-up line is cells of index 2 (two rows a frame), its colour fading by the palette; the white flash, the
 //    fade and the band of light are palette work (the band: the lit palette on the 16-dot attribute squares it covers)
 //  - every frame's writes fit the V-blank's budget (core.s VB_COST) and every line has at most 8 sprites (checked here)
@@ -20,11 +22,12 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '../../..');
 const sb = {}; sb.window = sb;
 new Function('window', fs.readFileSync(path.join(ROOT, 'bitbox/js/bootart.js'), 'utf8'))(sb);
-const A = sb.BB_BOOTART.S, AL = sb.BB_BOOTART.L;
-const KS = A.w / AL.w;   // the small mark against the arcade's: its distances shrink alike
+const A = sb.BB_BOOTART.M, AL = sb.BB_BOOTART.L;
+const KS = A.w / AL.w;   // the mark against the arcade's: its distances shrink alike
 const sc = v => Math.round(v * KS);
-const W = 256, H = 240, END = 166, X0 = 68, Y0 = 104;   // X0 ≡ 4 (mod 8): the letters B|i, T|B, O|X fall in different cells
-const YB = 24, XB = 8;   // the stream's y offsets are from Y0 - YB (the cube starts its fall far above)
+const W = 256, H = 240, END = 166, X0 = 52, Y0 = 97;    // X0 52: centred (153 wide);
+// Y0 97: centred (45 high), and the letters' lines (15-29) in one row of attribute squares of their own (the band of light)
+const YB = 24, XB = 64;  // the offsets are from (X0 + XB, Y0 - YB): the cube starts its fall far above, the stars reach far right
 const VB_COST = 100, VB_ENTRY = 4, VBUF = 159;
 
 // ---- colours: the site's emulator's palette (arcade/retro/nes/nes.js), the nearest of each arcade colour
@@ -67,6 +70,7 @@ const LET = A.letters.map(l => ({ x: l.x, y: l.y, px: rows(l).map(r => r.map(c =
 const CUBE = rows(A.cube), CW = CUBE[0].length, CH = CUBE.length;
 const LAYA = { m: 1, l: 1, p: 2, q: 3 }, LAYB = { '7': 1, y: 2, z: 3 };   // palette 0: top, left face, its foot; palette 1: the highlight, right face, its foot
 const DOT = rows(A.dot).map(r => r.map(c => c === '.' ? 0 : 2));
+const LY0 = Math.min(...LET.map(l => l.y)), LY1 = Math.max(...LET.map(l => l.y + l.px.length));
 
 // ---- metasprites: an image (index maps per palette layer) cut into 8×8 sprites on a grid from (gx, gy)
 const MS = [];
@@ -89,6 +93,9 @@ const scale2 = (src, w, h) => { const sh = src.length, sw = src[0].length;
   return Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => src[Math.min(sh - 1, Math.floor((y + 0.5) * sh / h))][Math.min(sw - 1, Math.floor((x + 0.5) * sw / w))])); };
 // the cube at a squash (sx, sy) about the middle of its foot, its two palette layers; positions relative to the mark
 const SQ = [[1, 1], [1.25, 0.72], [1.18, 0.8], [0.92, 1.1], [0.95, 1.06], [1.04, 0.96], [1.02, 0.98]];
+// the trail: the cube's shape in one layer (palette 3: every index the trail's colour), cut to its first k sprite rows
+const SIL = CUBE.map(r => r.map(c => (LAYA[c] || LAYB[c]) ? 1 : 0));
+const TRAILMS = [1, 2, 3, 4].map(k => metasprite('trail' + k, [{ px: SIL.slice(0, Math.min(CH, k * 8)), pal: 0, ox: A.cube.x, oy: A.cube.y }], A.cube.x, A.cube.y));
 const CUBEMS = SQ.map(([sx, sy], i) => {
   const w = Math.round(CW * sx), h = Math.round(CH * sy), img = sx === 1 && sy === 1 ? CUBE : scale2(CUBE, w, h);
   const ox = A.cube.x + Math.round(CW / 2 - w / 2), oy = A.cube.y + CH - h;
@@ -141,7 +148,8 @@ for (let t = 0; t < END; t++) {
       let sx; if (x < left) sx = x; else if (x < left + CAP) sx = PW - CAP + (x - left); else continue;
       img[A.pill.y + y][A.pill.x + x] = PILL[y][sx];
     }
-    LET.forEach((l, i) => { if (t - (64 + i * 4) >= 5) l.px.forEach((r, y) => r.forEach((v, x) => { if (v) img[l.y + y][l.x + x] = 1; })); });
+    // (a letter's last frame of the jump, a dot up, is drawn here too: then only one letter at a time is sprites)
+    LET.forEach((l, i) => { const u = t - (64 + i * 4); if (u >= 4) { const ly = u < 5 ? LIFT[u] : 0; l.px.forEach((r, y) => r.forEach((v, x) => { if (v) img[l.y + y - ly][l.x + x] = 1; })); } });
     for (let r = Math.floor(Y0 / 8); r * 8 < Y0 + A.h; r++) for (let c = Math.floor(X0 / 8); c * 8 < X0 + A.w; c++) {
       const px = []; let any = 0;
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const X = c * 8 + x - X0, Y = r * 8 + y - Y0; const v = X >= 0 && Y >= 0 && X < A.w && Y < A.h ? img[Y][X] : 3; px.push(v); any |= v !== 3; }
@@ -159,8 +167,8 @@ for (let t = 0; t < END; t++) {
   const bandAt = t >= 99 && t < 122 ? (() => { const k = (t - 99) / 22; return -sc(30) + k * (A.w + sc(70)); })() : null;
   const bandHits = (x0, x1, y) => { if (bandAt == null) return false; const xl = bandAt - sc(22) * (y + sc(4)) / (A.h + sc(8)); return xl < x1 && xl + sc(16) > x0; };
   const at = new Array(64).fill(0);
-  // (only the letters' row of squares, lines 8-23 of the mark: lit squares of the rim read as stray bars)
-  if (bandAt != null) for (let qy = (Y0 + 8) >> 4; qy * 16 < Y0 + 24; qy++) for (let qx = Math.floor(X0 / 16); qx * 16 < X0 + A.w; qx++) {
+  // (only the letters' rows of squares: lit squares of the rim read as stray bars)
+  if (bandAt != null) for (let qy = (Y0 + LY0) >> 4; qy * 16 < Y0 + LY1; qy++) for (let qx = Math.floor(X0 / 16); qx * 16 < X0 + A.w; qx++) {
     if (!bandHits(qx * 16 - X0, qx * 16 + 16 - X0, qy * 16 + 8 - Y0)) continue;
     const ai = (qy >> 1) * 8 + (qx >> 1), sh = ((qy & 1) << 2) | ((qx & 1) << 1); at[ai] |= 1 << sh;
   }
@@ -210,7 +218,7 @@ for (let t = 0; t < END; t++) {
     if (u < 8) dy = -Math.round(sc(40) * (1 - ease.in2(u / 8))); else if (u < 13) dy = -sc([0, 2, 3, 2, 0][u - 8]);
     put(DOTMS, 0, dy, u >= 8 && u < 10 ? 3 : 4); }
   // the letters jumping in (white for their first 2 frames), until they land in the background
-  LET.forEach((l, i) => { const u = t - (64 + i * 4); if (u < 0 || u >= 5) return; put(LETMS[i], 0, -LIFT[u], u < 2 && !flash ? 2 : 3); });
+  LET.forEach((l, i) => { const u = t - (64 + i * 4); if (u < 0 || u >= 4) return; put(LETMS[i], 0, -LIFT[u], u < 2 && !flash ? 2 : 3); });
   // the cube, and its trail
   if (t >= 12) {
     const k = clamp((t - 12) / 28, 0, 1), fallTo = Y0 + A.cube.y + CH + sc(4);
@@ -218,7 +226,8 @@ for (let t = 0; t < END; t++) {
     const sqi = t >= 40 && t < 46 ? t - 40 + 1 : 0;
     put(CUBEMS[sqi], 0, fall + jy);
     if (t < 40) { const kk = clamp((t - 1.5 - 12) / 28, 0, 1), f2 = -Math.round(fallTo * (1 - ease.in2(kk)));
-      if (f2 - fall < -sc(3)) put(CUBEMS[0], 0, f2, 3); }
+      if (f2 - fall < -sc(3)) {   // the sprite rows of it wholly above the cube's top line (8×8 rows from its own top)
+        const k = Math.min(4, Math.floor((fall - f2) / 8)); if (k > 0) put(TRAILMS[k - 1], 0, f2, 3); } }
   }
   // (a metasprite with no sprite on the screen is left out: the cube high above at the start of its fall)
   for (let i = S.length - 1; i >= 0; i--) { const [ms, dx, dy] = S[i]; if (!MS[ms].spr.some(s => { const x = X0 + dx + s.dx, y = Y0 + dy + s.dy; return x >= 0 && x <= 255 && y >= 0 && y <= 238; })) S.splice(i, 1); }
@@ -235,14 +244,13 @@ for (let t = 0; t < END; t++) {
   stream.push({ ent, S });
 }
 
-// ---- tiles out: the first 64 into bank 255, the rest down from the top of the bonus sprite bank
-if (tiles.length > 64 + 40) throw new Error('boot logo: ' + tiles.length + ' tiles');
-const tid = i => i < 64 ? i : 127 - (i - 64);   // the tile number as the PPU sees it (window 0 = bank 255, window 1 = CHR_RB)
+// ---- tiles out: 64 to a bank, windows 0-3
+if (tiles.length > 256) throw new Error('boot logo: ' + tiles.length + ' tiles');
+const tid = i => i;   // the tile number as the PPU sees it
 const chrBytes = px => { const b = new Array(16).fill(0); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = px[y * 8 + x]; if (v & 1) b[y] |= 0x80 >> x; if (v & 2) b[8 + y] |= 0x80 >> x; } return b; };
-const b255 = new Array(1024).fill(0), rb = [];
-tiles.forEach((px, i) => { const b = chrBytes(px); if (i < 64) b.forEach((v, k) => { b255[i * 16 + k] = v; }); else rb.push([tid(i) - 64, b]); });
+const banks = []; tiles.forEach((px, i) => { if (!(i & 63)) banks.push(new Array(1024).fill(0)); chrBytes(px).forEach((v, k) => { banks[i >> 6][(i & 63) * 16 + k] = v; }); });
 fs.mkdirSync(path.join(__dirname, '../build'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, '../build/boot-chr.json'), JSON.stringify({ b255, rb }));
+fs.writeFileSync(path.join(__dirname, '../build/boot-chr.json'), JSON.stringify({ banks }));
 
 // ---- the stream and the metasprites out
 const hx = v => '$' + (v & 255).toString(16).padStart(2, '0');
@@ -262,4 +270,4 @@ stream.forEach((f, t) => {
   for (let j = 0; j < b.length; j += 32) L.push('  .byte ' + b.slice(j, j + 32).map(hx).join(',') + (j ? '' : '   ; ' + t));
 });
 fs.writeFileSync(path.join(__dirname, '../src/gen/boot.inc'), L.join('\n') + '\n');
-console.error(`boot logo: ${tiles.length} tiles (${Math.max(0, tiles.length - 64)} in CHR_RB), ${MS.length} metasprites, stream ${bytes} bytes, VRAM cost at most ${maxCost}, sprites at most ${maxSpr} (${maxLine} on a line); colours ${JSON.stringify(Object.fromEntries(Object.entries(C).map(([k, v]) => [k, hx(v)])))}`);
+console.error(`boot logo: ${tiles.length} tiles (${banks.length} CHR banks), ${MS.length} metasprites, stream ${bytes} bytes, VRAM cost at most ${maxCost}, sprites at most ${maxSpr} (${maxLine} on a line); colours ${JSON.stringify(Object.fromEntries(Object.entries(C).map(([k, v]) => [k, hx(v)])))}`);

@@ -4,8 +4,8 @@
 ;   per frame: VRAM writes in vbuf's own format ([len, hi, lo, data...] ... 0: nametable cells, attribute bytes, palette
 ;   entries), then sprites ([metasprite | palette << 5, x - BOOT_XB, y - BOOT_YB] ... $FF; palette 4 = the metasprite's
 ;   own), which go into OAM front first.
-; The tiles are CHR bank 255 (window 0) and the tail of the bonus sprite bank (window 1); BG and 8×8 sprites both read
-; $0000. Song MUS_LOGO plays under it. A, B or START skips it after the first 6 frames. claude/mochi-famicom-spec.md §26.
+; The tiles are CHR banks CHR_BOOT.. (BOOT_BANKS of them, windows 0..); BG and 8×8 sprites both read $0000.
+; Song MUS_LOGO plays under it. A, B or START skips it after the first 6 frames. claude/mochi-famicom-spec.md §26.
 .include "gen/boot.inc"
 .segment "ZEROPAGE"
 bt_p:      .res 2       ; the stream
@@ -19,10 +19,14 @@ bt_y:      .res 2
 .segment "SCREENS"
 boot_run:
   jsr scr_off
-  lda #CHR_BOOT
-  sta chr_bank+0
-  lda #CHR_RB
-  sta chr_bank+1
+  ldx #0                  ; its banks in windows 0.. (BOOT_BANKS of them, side by side)
+: txa
+  clc
+  adc #CHR_BOOT
+  sta chr_bank,x
+  inx
+  cpx #BOOT_BANKS
+  bne :-
   lda #%10000000          ; NMI on, 8x8 sprites, BG and sprites both from $0000
   sta ppu_ctrl
   bit PPUSTATUS           ; the nametable: tile 0 (black) everywhere, attributes 0

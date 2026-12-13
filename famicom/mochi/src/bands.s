@@ -15,6 +15,9 @@ bd_lat:   .res MAXSP + 2  ; the counter's latch for each split (then zeros: no m
 bd_hi:    .res MAXSP      ; $2006 high byte (nametable), $2005 y, $2006 low byte
 bd_y:     .res MAXSP
 bd_lo:    .res MAXSP
+bd_x:     .res MAXSP      ; (IRQ_LIST, the mode select) $2005 x, R2, R3 per split
+bd_r2:    .res MAXSP
+bd_r3:    .res MAXSP
 
 .segment "ZEROPAGE"
 bd_i:     .res 1          ; the next split (IRQ)
