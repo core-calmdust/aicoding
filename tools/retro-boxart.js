@@ -12,7 +12,7 @@ srv.listen(0, async () => {
   p.on('pageerror', (e) => console.error('page:', e.message));
   await p.goto(`http://127.0.0.1:${port}/tools/retro-boxart.html${only ? '?only=' + only : ''}`);
   await p.waitForFunction(() => window.DONE, null, { timeout: 30000 });
-  const got = await p.evaluate(() => DONE.map((n) => { const c = [...document.querySelectorAll('canvas')].find((x) => x.title === n); return [n, c.toDataURL('image/webp', /logo/.test(n) ? 0.9 : 0.84)]; }));
+  const got = await p.evaluate(() => DONE.map((n) => { const c = [...document.querySelectorAll('canvas')].find((x) => x.title === n); return [n, c.toDataURL('image/webp', /logo|cast/.test(n) ? 0.9 : 0.84)]; }));
   fs.mkdirSync(out, { recursive: true });
   for (const [n, d] of got) { const f = path.join(out, n + '.webp'); fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(f, (fs.statSync(f).size / 1024).toFixed(0) + ' KB'); }
   await b.close(); srv.close();

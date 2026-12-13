@@ -103,18 +103,28 @@ function caseFront(g, S, t, logo) {
 // frame round the painting with the title in the band underneath and the maker's oval mark at the right; the back has the
 // pitch, screen shots, the notice box and the barcode sticker; the long sides carry the title and the product number).
 // The marks are ours (the BITBOX oval), never a maker's.
+// the pitch on the 8-bit back shares its column with the cast: a long one (German, Russian…) is set smaller so the
+// header never runs into the screen shots. Width is weighed with wide (CJK) letters counting double.
+const wlen = (t) => { let n = 0; for (const c of t) n += c.charCodeAt(0) > 0x2e80 ? 2 : 1; return n; };
+function pitchSize(t) { return Math.max(1.35, 1.95 * Math.min(1, Math.sqrt(190 / wlen(t)))).toFixed(2); }
+// the notice box grows upwards from its foot, so a long translation is set smaller to keep clear of the captions
+function noticeSize(t) { return Math.max(1.3, 1.62 * Math.min(1, Math.sqrt(190 / wlen(t)))).toFixed(2); }
 function cardBoxHTML(g, S, w, h, d, u, cls) {
   const t = esc(titleOf(g)), logo = logoOf(g), bc = g.box.color || S.color;
   const lum = ((n) => (0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255)(parseInt(bc.slice(1), 16)), lt = lum > 0.6 ? ' lt' : '';   // a white board (こあ 2026-12-12「白箱でもいいかも」) takes dark ink
   const mark = `<span class="cb-mk">${CUBE}${WORD_INK}</span>`;
   const front = `<div class="cb-art"><img src="${g.box.wide}" alt="" draggable="false" decoding="async"></div>
     <div class="cb-band"><img class="cb-ttl" src="${logo}" alt="${t}" draggable="false" decoding="async">${mark}</div><i class="tx"></i><i class="gl"></i>`;
-  const shot = (g.shots && g.shots[0]) || g.box.wide;
-  const back = `<div class="cb-bk"><img class="cb-bl" src="${logo}" alt="" draggable="false" loading="lazy">
-    <div class="cb-sh"><img src="${shot}" alt="" draggable="false" loading="lazy"></div>
-    <p class="cb-d">${esc(T('d_' + g.series))}</p>
-    <div class="cb-nt"><span>${g.players}P</span><span>${g.mbit} Mbit</span><span>${esc(T('g_' + g.genre))}</span><span>${S.bits}-BIT</span></div>
-    <div class="cb-cn"><b>${esc(T('cnT'))}</b><p>${esc(T('cn1'))}</p><p>${esc(T('cn2'))}</p></div>
+  // the back as the period printed it (こあ 2026-12-13「殺風景なのでイラストを配置したりして豪華に」): the logo and the pitch,
+  // the cast cut out over the corner, a row of numbered screen shots with the selling points, then the notice and the barcode
+  const shots = (g.shots && g.shots.length ? g.shots : [g.box.wide]).slice(0, 4);
+  const pts = shots.map((src, i) => { const c = T('p' + (i + 1) + '_' + g.series); return `<figure class="cb-pt"><div class="cb-sh"><img src="${src}" alt="" draggable="false" loading="lazy"><b>${i + 1}</b></div>${c && c !== 'p' + (i + 1) + '_' + g.series ? `<figcaption>${esc(c)}</figcaption>` : ''}</figure>`; }).join('');
+  const back = `<div class="cb-bk"><div class="cb-hd"><img class="cb-bl" src="${logo}" alt="" draggable="false" loading="lazy">
+    <p class="cb-d" style="--fs:${pitchSize(T('d_' + g.series))}">${esc(T('d_' + g.series))}</p>
+    <div class="cb-nt"><span>${g.players}P</span><span>${g.mbit} Mbit</span><span>${esc(T('g_' + g.genre))}</span></div></div>
+    ${g.box.cast ? `<img class="cb-cast" src="${g.box.cast}" alt="" draggable="false" loading="lazy">` : ''}
+    <div class="cb-pts">${pts}</div>
+    <div class="cb-cn" style="--fs:${noticeSize(T('cn1') + T('cn2'))}"><b>${esc(T('cnT'))}</b><p>${esc(T('cn1'))}</p><p>${esc(T('cn2'))}</p></div>
     <div class="cb-bar"><i></i><span>${esc(g.code)}</span></div><span class="cb-co">${CUBE}BITBOX · © 2026 CALMDUST</span><i class="tx"></i></div>`;
   const side = `<span class="cb-sc">${esc(g.code)}</span><img src="${logo}" alt="" draggable="false" decoding="async"><span class="cb-sb">${S.bits}-BIT</span><i class="tx"></i>`;
   const end = `<span class="cb-ec">${CUBE}</span><i class="tx"></i>`;
@@ -168,9 +178,9 @@ function cartSVG(g) {
       <rect x="${L.x + .5}" y="${L.y + .8}" width="${L.w}" height="${L.h}" rx="2" fill="#000" fill-opacity=".16"/>
       <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff"/>${artWide(g, L.x, L.y, L.w, L.h)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="url(#${id}t)"/>
         <image href="${logo}" x="46" y="${L.y + 1.5}" width="108" height="41.2"/>
-        <rect x="${L.x}" y="${L.y + L.h - 9.6}" width="${L.w}" height="9.6" fill="#f4ecd9"/><path d="M${L.x} ${L.y + L.h - 9.6}H${L.x + 26}L${L.x + 22} ${L.y + L.h}H${L.x}Z" fill="${ink}"/>
-        <path d="M${L.x + 30} ${L.y + L.h - 7.4}H${L.x + L.w - 40}M${L.x + 32} ${L.y + L.h - 4.8}H${L.x + L.w - 42}M${L.x + 34} ${L.y + L.h - 2.2}H${L.x + L.w - 44}" stroke="${ink}" stroke-opacity=".55" stroke-width=".9"/>
-        <text x="${L.x + 11.5}" y="${L.y + L.h - 2.6}" text-anchor="middle" class="lb b" fill="#fff">${S.bits}-BIT</text><text x="${L.x + L.w - 3}" y="${L.y + L.h - 2.6}" text-anchor="end" class="lb" fill="#3a3024">${esc(g.code)}</text>
+        <rect x="${L.x}" y="${L.y + L.h - 9.6}" width="${L.w}" height="9.6" fill="#f4ecd9"/>
+        ${[7.4, 4.8, 2.2].map((dy, i) => { const c = L.x + L.w / 2, y = L.y + L.h - dy, a = 6 + i * 2, b = 25 - i; return `<path d="M${L.x + a} ${y}H${c - b}M${c + b} ${y}H${L.x + L.w - a}" stroke="${ink}" stroke-opacity=".55" stroke-width=".9"/>`; }).join('')}
+        <text x="${L.x + L.w / 2}" y="${L.y + L.h - 2.6}" text-anchor="middle" class="lb" fill="#3a3024">${esc(g.code)}</text>
         <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff8e6" fill-opacity=".06"/></g>
       <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="2" fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7"/></svg>`;
   }
@@ -198,7 +208,6 @@ function cartSVG(g) {
       <g clip-path="url(#${id}l)"><rect x="${L.x}" y="0" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, 0, L.w, L.h - 15)}<rect x="${L.x}" y="0" width="${L.w}" height="${L.h - 15}" fill="url(#${id}t)"/>
         <image href="${logo}" x="${L.x + 15}" y="4" width="${L.w - 30}" height="${((L.w - 30) * 420 / 1100).toFixed(1)}"/>
         <rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="15" fill="#0b0b10"/><rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="2.4" fill="url(#${id}c)"/>
-        <text x="${L.x + 6}" y="${L.h - 4.2}" class="lb b" fill="url(#${id}m)">${S.bits}-BIT</text>
         <g transform="translate(${L.x + L.w / 2 - 15} ${L.h - 10.6}) scale(.27)">${CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '')}</g><image href="images/bitbox-word.svg?v=2" x="${L.x + L.w / 2 - 7.6}" y="${L.h - 10.04}" width="24.3" height="6.28"/>
         <text x="${L.x + L.w - 5}" y="${L.h - 4.6}" text-anchor="end" class="lb" fill="#9aa">${esc(g.code)}</text></g>
       <path d="M${L.x} ${L.h - 4}Q${L.x} ${L.h} ${L.x + 4} ${L.h}H${L.x + L.w - 4}Q${L.x + L.w} ${L.h} ${L.x + L.w} ${L.h - 4}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/>
@@ -246,14 +255,14 @@ function aesBand(g, S, id, x, y, w, h, cube) {
     <path d="M${x + 2.4} ${y + 10.2}H${x + w - 3.4}" stroke="url(#${id}gd)" stroke-width=".55"/>
     <g transform="translate(${cx} ${cy})">${aesBadge(id, gold, cube)}</g>
     <rect x="${x + 2.4}" y="${y + 37.6}" width="${w - 5.8}" height="5.4" rx=".5" fill="#fff8e6"/><rect x="${x + 2.4}" y="${y + 37.6}" width="${w - 5.8}" height="5.4" rx=".5" fill="none" stroke="#0a1440" stroke-width=".3"/>
-    ${T(x + w / 2 - .5, y + 41.3, 2.5, '#0a1440', '24-BIT MEGA ROM', ';letter-spacing:.05px;font-size:2.25px')}
+    ${T(x + w / 2 - .5, y + 41.3, 2.5, '#0a1440', 'MEGA ROM', ';letter-spacing:.05px;font-size:2.25px')}
     <path d="M${x + 2.4} ${y + 45.4}H${x + w - 3.4}" stroke="#fff" stroke-opacity=".25" stroke-width=".3"/>
     <text x="${x + 2.6}" y="${y + 49.2}" class="lb" fill="#dfe6ff" style="font:700 2.3px 'Helvetica Neue',Arial,sans-serif;letter-spacing:.3px">${esc(g.code)}</text>
     <rect x="${x + w - 11.4}" y="${y + 46.3}" width="7.6" height="3.8" rx=".6" fill="url(#${id}gd)"/>${T(x + w - 7.6, y + 49.15, 2.3, '#1a1206', g.mbit + 'M', ';letter-spacing:.1px')}`;
 }
 
 // the round console badge of the 24-bit series, centred on 0 0 (radius 11.2 with its shadow): black enamel in a double
-// gold ring, the cube, CONSOLE / 24-BIT · ROM set round the ring. Shared by the cart label's band and the case's strip.
+// gold ring, the cube, CONSOLE / MEGA · ROM set round the ring (no bit count on a cartridge: こあ 2026-12-13「8bit表記はいらない、カセットに」). Shared by the cart label's band and the case's strip.
 function aesBadge(id, gold, cube) {
   const r = 10.6, arc = (rr, a0, a1, sweep) => { const p = (a) => `${(rr * Math.cos(a)).toFixed(2)} ${(rr * Math.sin(a)).toFixed(2)}`; return `M${p(a0)}A${rr} ${rr} 0 0 ${sweep} ${p(a1)}`; };
   const ring = (txt, path) => `<text class="lb" fill="${gold}" style="font:900 2.05px 'Arial Black',Arial,sans-serif;letter-spacing:.35px"><textPath href="#${id}${path}" startOffset="50%" text-anchor="middle">${txt}</textPath></text>`;
@@ -262,7 +271,7 @@ function aesBadge(id, gold, cube) {
       <path id="${id}ab" d="${arc(r - 2.6, Math.PI * 0.92, Math.PI * 0.08, 0)}"/><path id="${id}at" d="${arc(r - 2.6, Math.PI * 1.1, Math.PI * 1.9, 1)}"/></defs>
     <circle cy=".5" r="${r + .6}" fill="#000" fill-opacity=".45"/>
     <circle r="${r}" fill="url(#${id}bg)"/><circle r="${r - .9}" fill="#0b0a10"/><circle r="${r - 1.3}" fill="none" stroke="url(#${id}bg)" stroke-width=".35"/>
-    <circle r="${r - 4.6}" fill="url(#${id}en)" stroke="url(#${id}bg)" stroke-width=".45"/>${ring('CONSOLE', 'at')}${ring('24-BIT · ROM', 'ab')}
+    <circle r="${r - 4.6}" fill="url(#${id}en)" stroke="url(#${id}bg)" stroke-width=".45"/>${ring('CONSOLE', 'at')}${ring('MEGA · ROM', 'ab')}
     <circle cx="${-r + 2.6}" r=".35" fill="${gold}"/><circle cx="${r - 2.6}" r=".35" fill="${gold}"/>
     <g transform="translate(-4.3 -4.9) scale(.36)">${cube}</g>
     <path d="M-5.2 -6.4Q-3 -8.2 .6 -8.1" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".5" stroke-linecap="round"/>`;
@@ -370,7 +379,20 @@ function openDetail(id, refresh) {
   stg.addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; setAng(drag.a + (e.clientX - drag.x) * 0.55); });
   const up = () => { if (!drag) return; drag = null; stg.classList.remove('drag'); };
   stg.addEventListener('pointerup', up); stg.addEventListener('pointercancel', up);
+  centerGroup();
   if (!refresh) $('rdX').focus({ preventScroll: true });
+}
+// phones (こあ 2026-12-13「イラストが横にずれて見えるのでセンター寄せで」「月が中央に来る感じ」): the box's front face is put
+// in the middle of the stage, so the painting's centre (the moon) is the middle of the screen, and the cart, which hangs
+// off the box's right side, is pulled in until it stays inside the stage.
+function centerGroup() {
+  const stg = $('rdStage'); if (!stg) return; stg.style.setProperty('--gx', '0px'); stg.style.setProperty('--cx', '0px');
+  if (window.innerWidth > 860) return;
+  const fr = stg.querySelector('#rdTurn .bx .fr'), ct = stg.querySelector('.rd-cart'); if (!fr || !ct) return;
+  const s = stg.getBoundingClientRect(), k = s.width / stg.offsetWidth || 1, b = fr.getBoundingClientRect();
+  const gx = (s.left + s.width / 2) - (b.left + b.right) / 2;
+  const cr = s.left + (ct.offsetLeft + ct.offsetWidth) * k + gx, over = Math.max(0, cr - (s.right - 10 * k));   // the cart's layout box (tilt and entry animation left out)
+  stg.style.setProperty('--gx', (gx / k).toFixed(1) + 'px'); stg.style.setProperty('--cx', ((gx - over) / k).toFixed(1) + 'px');
 }
 function hideDetail() {
   const D = $('rdet'); if (!cur) return; const id = cur; cur = null;
