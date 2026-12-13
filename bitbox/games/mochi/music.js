@@ -631,7 +631,7 @@ Object.assign(SFX, {
   flick: { A: '@sbeep v6 =96 2', N: '@sswish v10 #1 8', pri: 1 },            // CONTINUE: a bill flicked at her each second
   flutter: { N: '@sthud #11 2 @srustle v8 #3 5', pri: 0 },                    // the avalanche of bills
   burn: { N: '@scrackle #3 24', pri: 4 },                                    // YES: the bills burn (over PAID!'s tail)
-  laugh: { A: '@sha =60 10', B: '@sha v9 =55 10', pri: 2 },                  // the Mochi King: HA!
+  laugh: { B: '@sha =60 10', pri: 2 },                                     // the Mochi King: HA! (one voice: B, which GAME OVER's seal leaves free)
   whoosh: { N: '@sgust v9 #3 16', pri: 1 },                                  // Kurobane swooping in / off
   launch: { A: '@swhis v9 =72 16', pri: 0 },                                 // a firework going up
   boom: { B: '@sslam v10 =50 10', N: '@scrash #13 3 @scrackle v9 #2 20', pri: 1 },   // and bursting

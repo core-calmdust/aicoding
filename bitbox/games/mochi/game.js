@@ -874,7 +874,7 @@ const G = {
     const S = this.S;
     if (S.tut) { if (Chip.holding()) { Chip.release(); Chip.stop(); } if (S.t === 30) Chip.play('clear'); if (S.t > 260) { this.endTutorial(true); return; } this.stepFx(); return; }
     if (S.t === 30) Chip.play('clear');
-    if (S.t === 24) Chip.sfx('scroll');   // the IOU unrolled
+    if (S.t === 26) Chip.sfx('scroll');   // the IOU unrolling (from 24; the Mega Drive's busy first frame wants the sound a little later)
     if (S.t > 230 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('bead'); }
     if (S.t > 230 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
     if (S.clearT && S.t === S.clearT + 6) Chip.sfx('stamp');   // the PAID seal comes down (screens.js drawClear: it shrinks onto the debt over 6 frames)

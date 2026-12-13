@@ -477,7 +477,7 @@ static void step_dying(void) {
 static void step_clear(void) {
   if (S.tut) { if (S.t == 30) snd_play(MU_CLEAR); if (S.t > 260) { end_tutorial(1); return; } step_fx(); return; }
   if (S.t == 30) snd_play(MU_CLEAR);
-  if (S.t == 24) snd_sfx(SFX_SCROLL);   /* the IOU unrolled */
+  if (S.t == 26) snd_sfx(SFX_SCROLL);   /* the IOU unrolling (from 24; at 24 itself the sound's start tipped the busy first frame over) */
   if (S.t > 230 && S.bonus > 0) { s16 k = MIN(S.bonus, 100); S.bonus -= k; add_score(k, -1, 0, 0); if (S.t % 3 == 0) snd_sfx(SFX_BEAD); }
   if (S.t > 230 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
   if (S.clearT && S.t == S.clearT + 6) snd_sfx(SFX_STAMP);    /* the PAID seal comes down on this stage's debt */
@@ -511,7 +511,7 @@ static void over_sfx(void) {   /* GAME OVER: the King's HA HA HA and his seal (v
   }
   v = S.crushed ? (s16)t : (s16)t - 170;
   if (!S.crushed) crush_sfx(t);
-  if (v >= 30 && v <= 140 && umod32_16(v - 30, 22) == 0) snd_sfx(SFX_LAUGH);
+  if (v == 30 || v == 52 || v == 74 || v == 96 || v == 118 || v == 140) snd_sfx(SFX_LAUGH);   /* (compares: a divide here every frame tipped a busy GAME OVER frame over) */
   if (v == 46) snd_sfx(SFX_SLAM);
 }
 static void step_continue(void) {
