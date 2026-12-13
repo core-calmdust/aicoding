@@ -9,9 +9,10 @@
 <meta name="description" content="BITBOX ARCADE — 3Dのアーケード筐体で遊ぶ、1画面のドット絵アクション。第1弾「ぺったんたん！」（PETTANTAN! – Dango Collector）：餅大王と契約した月うさぎが妖怪から団子を取り立てる。ファミコン＋VRC6風のチップチューン。">
 <meta name="theme-color" content="#07050f">
 <link rel="icon" href="../images/icons/bitbox.svg?v=5" type="image/svg+xml">
-<link rel="stylesheet" href="font-dotgothic16.css?v=1">
-<script src="js/games.js?v=181"></script>
-<link rel="stylesheet" href="app.css?v=23">
+<link rel="stylesheet" href="../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1">
+<link rel="stylesheet" href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1">
+<script src="js/games.js?v=182"></script>
+<link rel="stylesheet" href="app.css?v=24">
 </head>
 <body class="attract">
 <header id="top">
@@ -40,15 +41,23 @@
   </div>
   <button id="cabPrev" class="cabnav" aria-label="prev" hidden>◀</button><button id="cabNext" class="cabnav" aria-label="next" hidden>▶</button><div id="cabDots" hidden></div>
   <!-- the two views of the hall: the row of cabinets / the game list (js/library.js; こあ2 2026-12-13) -->
-  <div id="viewSw" class="vsw" hidden><button data-v="cab" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M7 21V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V21M7 8h10M9 10.5h6v4H9zM6 16.5h12M10 19h4"/></svg><span data-t="viewCab">筐体</span></button><button data-v="list" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg><span data-t="viewList">一覧</span></button></div>
+  <div id="viewSw" class="vsw" role="group" hidden><button data-v="cab" aria-pressed="true" data-tt="viewCab"><svg viewBox="0 0 28 28" aria-hidden="true"><path class="k" d="M8.5 25V5.2q0-2 2-2h7q2 0 2 2V25"/><path class="m" d="M8.5 5.2q0-2 2-2h7q2 0 2 2v2.6h-11z"/><rect class="s" x="10.6" y="10" width="6.8" height="5.6" rx="1"/><path class="k" d="M7 18.6h14M11 22h6"/><circle class="b" cx="12" cy="20.3" r=".1"/></svg></button><button data-v="list" aria-pressed="false" data-tt="viewList"><svg viewBox="0 0 28 28" aria-hidden="true"><rect class="c1" x="4.5" y="4.5" width="8.2" height="8.2" rx="2"/><rect class="c2" x="15.3" y="4.5" width="8.2" height="8.2" rx="2"/><rect class="c3" x="4.5" y="15.3" width="8.2" height="8.2" rx="2"/><rect class="c4" x="15.3" y="15.3" width="8.2" height="8.2" rx="2"/></svg></button></div>
   <section id="lib" hidden>
     <div class="libIn">
       <div class="libHd">
-        <h2><img src="logo.svg?v=5" alt="BITBOX" width="407" height="118"><span class="libEn">GAME LIBRARY</span><small data-t="lib">ゲーム一覧</small></h2>
-        <div class="libBar"><div id="libChips" class="chips"><button data-f="all" aria-pressed="true" data-t="all">すべて</button><button data-f="yoko" aria-pressed="false"><i class="oy"></i><span data-t="yoko">横画面</span></button><button data-f="tate" aria-pressed="false"><i class="ot"></i><span data-t="tate">縦画面</span></button></div><span id="libCnt"></span></div>
+        <h2><img src="logo.svg?v=5" alt="BITBOX" width="407" height="118"><span class="libEn">GAME LIBRARY</span><span id="libCnt"></span></h2>
+        <div class="libBar">
+          <div id="libChips" class="chips"><button data-f="all" aria-pressed="true" data-t="all">すべて</button><button data-f="yoko" aria-pressed="false"><i class="oy"></i><span data-t="yoko">横画面</span></button><button data-f="tate" aria-pressed="false"><i class="ot"></i><span data-t="tate">縦画面</span></button></div>
+          <label class="libFind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input id="libQ" type="search" autocomplete="off" spellcheck="false" data-ph="find"></label>
+        </div>
       </div>
-      <div id="libGrid"></div>
+      <div class="libBody">
+        <div id="libGrid" role="listbox"></div>
+        <p id="libNone" hidden data-t="none"></p>
+        <aside id="libDet" aria-live="polite"></aside>
+      </div>
     </div>
+    <div id="libVeil" hidden></div>
   </section>
   <div id="startHint" hidden></div>
   <div id="ov" hidden></div>
@@ -67,9 +76,9 @@
 <script src="js/modesel.js?v=2"></script>
 <script src="js/glow.js?v=2"></script>
 <script src="js/demolook.js?v=4"></script>
-<script src="js/cabinet3d.js?v=33"></script>
+<script src="js/cabinet3d.js?v=34"></script>
 <script src="js/i18n.js?v=21"></script>
-<script src="js/lib-i18n.js?v=1"></script>
-<script src="js/library.js?v=1"></script>
+<script src="js/lib-i18n.js?v=2"></script>
+<script src="js/library.js?v=2"></script>
 </body>
 </html>

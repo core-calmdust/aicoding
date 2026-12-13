@@ -28,7 +28,7 @@ const SP = 9.7, SLIDE_MS = 420, ARRIVE_MS = 320;
 // the walk to the next cabinet sets off at full speed the moment it is asked for and slows into place (it eased in
 // before, so the first tenth of a second hardly moved: こあ 2026-12-12「ボタンを押した瞬間に動くくらいクイックに」)
 const easeOut = k => 1 - Math.pow(1 - k, 3);
-let slide = null, camX = 0, fadeIn = 0, liveId = null;
+let slide = null, camX = 0, fadeIn = 0, liveId = null, wantLive = null;
 // Heat (こあ 2026-12-11「スマホだとかなり熱くなる」): while the view moves, a phone draws the hall at 1.5 device pixels per
 // CSS pixel (a little over half the pixels of 2×; the cabinet is in motion and the print stays readable); the frozen
 // picture under the game is drawn once at the full 2×. The camera's moves are drawn at most 60 times a second (a 120 Hz
@@ -189,7 +189,16 @@ function logoReady() {
 let logoTexReady = null, carpetTex = null;
 // one tile of the carpet along the row, in world units (the floor is 130 wide, the pattern repeats 7 × 130 / 44 times)
 const CARPET_TILE = 44 / 7;
-function stillTex(c) { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; return t; }
+// a tube's picture (a game's still, or the live screen). Its GPU storage is made the size of the first upload; the live
+// canvas changes size between a yoko and a tate game, and an upload of another size then overflows and leaves the old
+// picture (こあ 2026-12-13「別のゲームが表示されるバグ」: DEMOLITION DROP's tube kept PETTANTAN!'s title, squashed). up
+// records the size uploaded, and fresh() lets the storage go before an upload of another size
+function stillTex(c) {
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false;
+  t.onUpdate = () => { t.up = t.image.width + 'x' + t.image.height; };
+  return t;
+}
+function fresh(t) { if (!t) return; if (t.up && t.up !== t.image.width + 'x' + t.image.height) { t.dispose(); t.up = null; } t.needsUpdate = true; }
 // the slim build has no Lambert: standard materials, rough unless said otherwise
 const mat = (p) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.72, metalness: 0 }, p));
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -460,10 +469,13 @@ function build(main, lod = 0) {
   cab.add(bezel);
   // the frame the bezel sits in (inside of the cabinet between the side panels)
   const sill = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.06, C.cpBack + 0.1), lam); sill.position.set(0, bot - 0.03, (C.cpBack + 0.1) / 2 - 0.05); cab.add(sill);
-  scrTex = new THREE.CanvasTexture(art.live || art.screenCanvas); scrTex.magFilter = THREE.NearestFilter; scrTex.minFilter = THREE.LinearFilter; scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.generateMipmaps = false;
+  // the live screen only on the first cabinet (Cab.init): one built again later (Cab.row) for the game first played shows
+  // its still until Cab.setLive, never the live canvas, which by then holds another game's screen
+  const live = main && art.live;
+  scrTex = stillTex(live || art.screenCanvas);
   scrMesh = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false }));
   scrMesh.position.z = 0.01; cab.add(scrMesh);
-  cab.userData = { dims, scr: scrMesh, art, live: art.live ? scrTex : null, still: art.live ? null : scrTex };
+  cab.userData = { dims, scr: scrMesh, art, live: live ? scrTex : null, still: live ? null : scrTex };
   // instruction cards (portrait, 1:4) left and right of the tube
   const chh = yoko ? Math.min(bh - 0.6, ((bw - sw) / 2 - GAPC - 0.07) * 4) : CH_TATE, cw = chh / 4;   // yoko: fits a laptop window under the header
   const cy = yoko ? 0 : CY_TATE;
@@ -792,6 +804,7 @@ const Cab = {
       c.position.x = k * SP; c.userData.k = k; c.userData.id = id; c.visible = Math.abs(k) <= 2 && up(c); scene.add(c); placed.push(c);
     }
     sortQ(); dirty = true;
+    if (wantLive && built[wantLive[0]]) this.setLive(wantLive[0], wantLive[1]);
   },
   // free a built cabinet (GPU buffers and textures; its sheets leave Cab.redraw's list); built again if it comes back
   drop(id) {
@@ -813,17 +826,20 @@ const Cab = {
   },
   // the game played now: its tube shows canvas (the live screen); the one before goes back to its still
   setLive(id, canvas) {
-    if (!this.ok || !built[id]) return;
+    if (!this.ok) return;
+    if (!built[id]) { wantLive = [id, canvas]; return; }   // not built yet: as soon as Cab.row builds it
+    wantLive = null;
     const old = built[liveId];
-    if (old && liveId !== id) { const u = old.userData; if (!u.still) u.still = stillTex(u.art.screenCanvas); u.still.needsUpdate = true; u.scr.material.map = u.still; u.scr.material.needsUpdate = true; }
+    if (old && liveId !== id) { const u = old.userData; if (!u.still) u.still = stillTex(u.art.screenCanvas); fresh(u.still); u.scr.material.map = u.still; u.scr.material.needsUpdate = true; }
     const u = built[id].userData;
     if (!u.live || u.live.image !== canvas) { if (u.live) u.live.dispose(); u.live = stillTex(canvas); }
+    fresh(u.live);
     u.scr.material.map = u.live; u.scr.material.needsUpdate = true;
     liveId = id; scrTex = u.live; scrMesh = u.scr; dims = u.dims; dirty = true;
   },
   // a still was redrawn (a game's title arrived, the language changed)
   // ids: only these (the demos that moved, app.js); else all
-  touch(ids) { for (const id of ids || Object.keys(built)) { const b = built[id]; if (!b) continue; const u = b.userData; if (id !== liveId && u.still) u.still.needsUpdate = true; } dirty = true; },
+  touch(ids) { for (const id of ids || Object.keys(built)) { const b = built[id]; if (!b) continue; const u = b.userData; if (id !== liveId && u.still) fresh(u.still); } dirty = true; },
   // is game id's cabinet in the picture (as last drawn)?
   seen(id) { return seenIds.has(id); },
   // will the next Cab.frame(now) draw? (app.js draws the game for the tube only then)
@@ -864,7 +880,7 @@ const Cab = {
     if (slide && slide.t0 != null) {
       const k = Math.min(1, (now - slide.t0) / SLIDE_MS);
       camX = slide.dir * SP * easeOut(k); rig.position.x = camX;
-      this.place(this.showPose()); this.thaw(); scrTex.needsUpdate = true; this.render();
+      this.place(this.showPose()); this.thaw(); fresh(scrTex); this.render();
       if (k >= 1) { const f = slide.done; slide.done = null; if (f) f(); }   // holds (busy) until the game is switched in and Cab.settle()
       return true;
     }
@@ -874,7 +890,7 @@ const Cab = {
       cam.position.lerpVectors(anim.from.p, to.p, e); cam.quaternion.slerpQuaternions(anim.from.q, to.q, e); cam.updateMatrixWorld();
       if (k >= 1) { anim = null; if (mode === 'play') { this.place(this.playPose()); dirty = true; } }
       else this.thaw();
-      scrTex.needsUpdate = true; this.render(); return true;
+      fresh(scrTex); this.render(); return true;
     }
     if (mode === 'show') {
       this.thaw();
@@ -896,7 +912,7 @@ const Cab = {
         const kq = c.userData.k; c.position.x = kq * SP;
         const far = Math.abs(kq) <= 2 || orb.f > 0.02, dx = cam.position.x - c.position.x, dz = cam.position.z + 0.2;
         c.visible = far && dx * dx + dz * dz > 30 && up(c);
-      } scrTex.needsUpdate = true; this.render(); return true;
+      } fresh(scrTex); this.render(); return true;
     }
     // the frozen frame lies under #scr: draw its tube black, so an edge of it peeking past #scr never shows an old picture
     if (dirty) { if (shrunk) this.resize(); this.density(PR_STILL); dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }
