@@ -1,0 +1,157 @@
+"""BORROWED TIME — builds the game's art: python3 tools/borrowed/build.py
+Writes bitbox/games/borrowed/art/*.png (sprite sheets and the parallax layers) and bitbox/games/borrowed/art.js
+(window.BorrowedArt: the sheets, every frame's rectangle and anchor, and the rig points the game needs: Rook's hip
+on each leg frame; the muzzle, far shoulder and scarf knot on each upper frame; the muzzle on each far-arm frame).
+Bump the ?v= of art.js in bitbox/js/games.js and AV in game.js after a rebuild. Spec: claude/bitbox-borrowed-spec.md §Art."""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from PIL import Image
+from kit import Atlas, flipx
+import rook, enemies, fx, boss, bg, stage1, ui
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+OUT = os.path.join(ROOT, 'bitbox', 'games', 'borrowed', 'art')
+os.makedirs(OUT, exist_ok=True)
+ONLY = set(sys.argv[1:])
+meta = {}
+sheets = {}
+allf = {}
+
+
+def rel(p, o):
+    return [round(p[0] - o[0]), round(p[1] - o[1])]
+
+
+def sheet(atlas, name):
+    sh, frames = atlas.build()
+    sh.save(os.path.join(OUT, name + '.png'))
+    sheets[name] = name + '.png'
+    allf.update({k: [name] + v for k, v in frames.items()})
+
+
+# ---------------- Rook ----------------
+def build_rook():
+    A = Atlas('rook', 1024)
+    for k, fr in rook.LOWER.items():
+        S, hip = rook.lower(fr)
+        A.add('r.lo.' + k, S.img(), rook.OX, rook.OY)
+        meta['r.lo.' + k] = {'hip': rel(hip, (rook.OX, rook.OY))}
+
+    def up(key, **kw):
+        S, hip, mz, shf, knot = rook.upper(**kw)
+        A.add(key, S.img(), round(hip[0]), round(hip[1]))
+        meta[key] = {'mz': rel(mz, hip), 'sh': rel(shf, hip), 'kn': rel(knot, hip)}
+
+    for aim in ('f', 'u', 'd', 'fu'):
+        base = {'f': 16, 'u': 2, 'd': 18, 'fu': 8}[aim]
+        for pose, dl in (('s', 0), ('r', 8)):
+            for f in range(3):
+                up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + (2 if f == 1 else 0), t=f)
+    for f in range(3):
+        up('r.up.f.c.%d' % f, aim='f', fire=f, lean=18 + (2 if f == 1 else 0))
+    up('r.up.f.s.0.b', aim='f', var='blink', lean=16)
+    up('r.up.f.s.0.br', aim='f', breathe=1, lean=17, t=3)
+    up('r.up.slide', aim='f', lean=-12)
+    for f in (1, 2):
+        up('r.up.slide.%d' % f, aim='f', fire=f, lean=-10)
+    up('r.up.heart', aim='heart', var='grit')
+    up('r.up.heartd', aim='heart', var='hurt', glow=0.2)
+    for k in range(2):
+        up('r.up.wind%d' % k, aim='wind', t=k, var='grit')
+    up('r.up.fling', aim='fling', var='hurt')
+    up('r.up.low', aim='low', var='smirk')
+    for di in range(8):
+        for f in range(2):
+            S, sh, mz = rook.farm(di, f)
+            key = 'r.fa.%d.%d' % (di, f)
+            A.add(key, S.img(), round(sh[0]), round(sh[1]))
+            meta[key] = {'mz': rel(mz, sh)}
+    import math
+    for mode, wind in (('i', 0.08), ('r', 0.95), ('a', 0.55)):
+        for i in range(6):
+            S, k0 = rook.scarf_tail(i * math.tau / 6, wind)
+            A.add('r.sc.%s%d' % (mode, i), S.img(), round(k0[0]), round(k0[1]))
+    sheet(A, 'rook')
+
+
+
+
+def build_chr():
+    A = Atlas('chr', 1024)
+    enemies.build(A.add, meta)
+    sheet(A, 'chr')
+
+
+def build_fx():
+    A = Atlas('fx', 512)
+    for name, size, n, seed in (('xb', 64, 20, 3), ('xm', 40, 14, 7), ('xs', 24, 10, 11)):
+        for i, im in enumerate(fx.explosion(size, n, seed)):
+            A.add('x.%s.%d' % (name, i), im, size // 2, round(size * 0.62))
+    for k in range(3):
+        im = fx.flash(10, k); A.add('f.flash.%d' % k, im, 0, im.height // 2)
+    for b in ('rook', 'enemy', 'pellet', 'bottle', 'heavy', 'rocket'):
+        im = fx.bullet(b); A.add('f.b.' + b, im, im.width // 2, im.height // 2)
+    for k in range(4):
+        for nm, fn in (('spark', fx.spark), ('casing', fx.casing)):
+            im = fn(k); A.add('f.%s.%d' % (nm, k), im, im.width // 2, im.height // 2)
+        im = fx.puff(k); A.add('f.puff.%d' % k, im, im.width // 2, im.height // 2)
+        im = fx.puff(k, fx.DUST, 12); A.add('f.dust.%d' % k, im, im.width // 2, im.height - 2)
+    for d in fx.DEB:
+        for k in range(4):
+            im = fx.debris(d, k * 2); A.add('f.deb.%s.%d' % (d, k), im, 6, 6)
+    for k in range(6):
+        im = fx.flame(k); A.add('f.flame.%d' % k, im, im.width // 2, im.height - 1)
+        im = fx.watch(k); A.add('f.watch.%d' % k, im, im.width // 2, im.height // 2)
+    for k in range(2):
+        im = fx.laser(k); A.add('f.laser.%d' % k, im, im.width // 2, im.height // 2)
+    sheet(A, 'fx')
+
+
+def build_boss():
+    A = Atlas('boss', 1024)
+    boss.build(A.add, meta)
+    boss.build_mid(A.add, meta)
+    ui.build(A.add, meta)
+    sheet(A, 'boss')
+
+
+def build_stage():
+    near, rig = stage1.compose()
+    near.save(os.path.join(OUT, 'st1near.png'))
+    bg.sky().save(os.path.join(OUT, 'st1sky.png'))
+    bg.far().save(os.path.join(OUT, 'st1far.png'))
+    bg.mid().save(os.path.join(OUT, 'st1mid.png'))
+    for n in ('near', 'sky', 'far', 'mid'):
+        sheets['st1' + n] = 'st1%s.png' % n
+    meta['st1'] = rig
+    A = Atlas('st1', 1024)
+    for st in range(3):
+        A.add('p.car.%d' % st, bg.car(st), 48, 37)
+    for d in range(2):
+        A.add('p.can.%d' % d, bg.trashcan(d), 9, 21)
+    A.add('p.hydrant', bg.hydrant(), 7, 17)
+    A.add('p.barrel', bg.barrel(True), 9, 23)
+    A.add('p.crate', bg.crate(), 12, 19)
+    A.add('p.dumpster', bg.dumpster(), 28, 33)
+    A.add('p.news', bg.newsstand(), 17, 31)
+    A.add('p.booth', bg.phonebooth(), 13, 55)
+    for kind in bg.NEON:
+        for on in (0, 1):
+            A.add('p.neon.%s.%d' % (kind, on), bg.neon(kind, on), 0, 0)
+    for k in range(2):
+        A.add('p.train.%d' % k, bg.el_car(k), 0, 31)
+    A.add('p.fence', bg.fence(), 0, 56)
+    sheet(A, 'st1')
+
+
+ALL = {'rook': build_rook, 'chr': build_chr, 'fx': build_fx, 'boss': build_boss, 'st1': build_stage}
+for name, fn in ALL.items():
+    if not ONLY or name in ONLY:
+        fn()
+
+js = ('/* BORROWED TIME — generated by tools/borrowed/build.py (do not edit by hand). frames: key → [sheet, x, y, w, h, '
+      'anchor x, anchor y]; meta: rig points relative to the anchor. */\n'
+      'window.BorrowedArt = ' + json.dumps({'sheets': sheets, 'frames': allf, 'meta': meta}, separators=(',', ':')) + ';\n')
+open(os.path.join(ROOT, 'bitbox', 'games', 'borrowed', 'art.js'), 'w').write(js)
+tot = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT))
+print('frames', len(allf), 'png bytes', tot, 'art.js', len(js))

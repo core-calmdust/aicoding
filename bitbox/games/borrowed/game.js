@@ -1,0 +1,938 @@
+/* BORROWED TIME — BITBOX YOKO (320×240) run-and-gun noir. claude/bitbox-borrowed-spec.md is the spec.
+   ROOK was shot dead by his own crew. A back-alley doctor wound a clockwork heart into his chest: it runs on seconds.
+   His life IS the clock — it ticks down every second, a hit takes seconds off, every kill winds it back. At 0 time
+   slows for a LAST BREATH: drop one more of them in those 3 seconds and the heart catches again.
+   Two long revolvers: the right one fires where he aims, the left one finds the nearest OTHER gunman on its own.
+   ↓ + jump slides under shots. The art is its own palette (tools/borrowed/build.py → art.js), not BB.PAL.
+   State S is plain JSON (seeded RNG) — run-ahead copies it; the level L is rebuilt from stages.js + art meta. */
+(function () {
+'use strict';
+const { D, IN, rng } = BB;
+const ART = window.BorrowedArt, STAGE = window.BorrowedStage;
+const SW = 320, SH = 240, GROUND = 200;
+const RECKEY = 'borrowed';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const FR = ART.frames, META = ART.meta, RIG = META.st1;
+
+/* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
+const SHEETS = {}, LAYERS = {};
+let loaded = 0, needed = 0;
+const base = 'games/borrowed/art/', AV = '?v=1';
+function prep(img) {
+  const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
+  const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
+  const wht = c => { const w = BB.cv(c.width, c.height), g = w.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return w; };
+  return { n, f, w: wht(n), wf: wht(f), W: img.width };
+}
+function load(src, cb) { needed++; const im = new Image(); im.onload = () => { cb(im); loaded++; }; im.onerror = () => { loaded++; }; im.src = base + src + AV; }
+for (const k in ART.sheets) {
+  if (k.startsWith('st1') && k !== 'st1') load(ART.sheets[k], im => { const c = BB.cv(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); LAYERS[k] = c; });
+  else load(ART.sheets[k], im => { SHEETS[k] = prep(im); });
+}
+const ready = () => loaded >= needed;
+// spr: a frame with its anchor at (x, y); flip mirrors it (facing left); o.w = flash white; o.a = alpha
+function spr(key, x, y, flip, o) {
+  const f = FR[key]; if (!f) return; const sh = SHEETS[f[0]]; if (!sh) return;
+  const g = D.g, [, sx, sy, w, h, ax, ay] = f;
+  const wh = o && o.w, X = flip ? Math.round(x - (w - ax)) : Math.round(x - ax), Y = Math.round(y - ay), SX = flip ? sh.W - sx - w : sx;
+  if (o && o.a != null) g.globalAlpha = o.a;
+  g.drawImage(flip ? sh.f : sh.n, SX, sy, w, h, X, Y, w, h);
+  // the hit flash: a white wash over the sprite (strong on the first frame, then a flicker)
+  if (wh) { g.globalAlpha = (o.a != null ? o.a : 1) * (o.w === 2 ? 0.9 : 0.55); g.drawImage(flip ? sh.wf : sh.w, SX, sy, w, h, X, Y, w, h); }
+  if ((o && o.a != null) || wh) g.globalAlpha = 1;
+}
+// a frame turned about its anchor (shells, debris, a spinning hat)
+function sprRot(key, x, y, a, flip) { const g = D.g; g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(a); spr(key, 0, 0, flip); g.restore(); }
+
+/* ---------------- the gang ---------------- */
+const KIND = {
+  grunt: { hp: 2, pts: 100, sec: 1, w: 7, h: 36, sp: 0.7 },
+  brute: { hp: 7, pts: 400, sec: 3, w: 11, h: 38, sp: 0.45 },
+  jack: { hp: 2, pts: 200, sec: 2, w: 7, h: 34, sp: 2.3 },
+  thrower: { hp: 2, pts: 300, sec: 2, w: 7, h: 36, sp: 0 },
+  snipe: { hp: 1, pts: 300, sec: 3, w: 7, h: 18, sp: 0 },
+};
+const FAR_DIRS = [0, -45, -90, -135, 180, 135, 90, 45];   // the left arm's 8 frames (degrees, facing right)
+const MAXSEC = 99, START_SEC = 60;
+
+/* ---------------- the game ---------------- */
+const G = {
+  id: 'borrowed', name: 'BORROWED TIME', screen: 'yoko', w: SW, h: SH, color: '#c02232',
+  music: window.BorrowedMusic,
+  get cab() { return window.BORROWED_CAB || null; },
+  resumeSong(S) { return S.B || (S.H && !S.H.dead) ? 'boss' : 'st1'; },
+  saveLabel(S) { return 'STAGE ' + (S.stage + 1); },
+  padLabels: { a: 'btJump', b: 'btShoot' },
+  howKeys(touch) {
+    return touch ? [['✚', 'btMove'], ['A', 'btJumpK'], ['B', 'btShootK'], ['↓ + A', 'btSlideK']]
+      : [['← → / A D', 'btMove'], ['↑ ↓', 'btAim'], ['Z / Space', 'btJumpK'], ['X / Shift', 'btShootK'], ['↓ + Z', 'btSlideK']];
+  },
+  i18n: window.BorrowedI18n || {},
+  logoAt: [160, 60],
+  glow: 0.9,
+  S: null, L: null,
+  boot() { this.S = this.attractState(); },
+  def() { return STAGE; },
+  attractState() { return { mode: 'title', t: 0 }; },
+  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
+  scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'ROK', s: 80000 }, { n: 'CRW', s: 60000 }, { n: 'DOC', s: 50000 }, { n: 'MRD', s: 40000 }, { n: 'TIK', s: 30000 }, { n: 'TOK', s: 20000 }, { n: 'ASH', s: 15000 }, { n: 'GUN', s: 10000 }, { n: 'BIT', s: 5000 }, { n: 'BOX', s: 2000 }]; },
+  hi(gm) { return this.scores(gm)[0].s; },
+  contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(3, 1 + Math.floor(n / 3)); },
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, sel: fresh ? 3 : g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; Chip.play('title'); },
+  newGame(gm) {
+    gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
+    const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
+    this.S = { mode: 'intro', t: 0, stage: 0, score: 0, lives: 3, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm,
+      cont: gm === 'arcade' ? 0 : gm === 'easy' ? 3 : this.contStock(), conts: 0 };
+    this.loadStage(true);
+  },
+  loadStage(fresh) {
+    const S = this.S;
+    this.L = this.makeLevel();
+    if (fresh) {
+      S.cam = 0; S.si = 0; S.en = []; S.pd = {}; S.kills = 0; S.lock = 0; S.nid = 1; S.B = null; S.H = null; S.midDone = 0; S.bossDone = 0;
+      S.items = []; S.flames = []; S.time = 0; S.hits = 0; S.revives = 0; S.dropK = 0;
+    }
+    this.resetPlayer(true);
+    if (!S.tut) { S.mode = 'intro'; S.t = 0; Chip.stop(); Chip.play('start'); }
+  },
+  makeLevel() {
+    const props = STAGE.props.map((p, i) => {
+      const k0 = p.stages ? p.k + '.0' : p.can ? p.k + '.0' : p.k;
+      const f = FR['p.' + k0] || [0, 0, 0, 16, 16, 8, 16];
+      return Object.assign({ id: i, w: f[3], h: f[4], ax: f[5] }, p);
+    });
+    return { props, len: STAGE.len, spawns: STAGE.spawns.slice().sort((a, b) => a.at - b.at) };
+  },
+  resetPlayer(fresh) {
+    const S = this.S;
+    const x = fresh ? 48 : S.cam + 70;
+    S.P = { x, y: fresh ? GROUND : 30, vx: 0, vy: 0, dir: 1, on: fresh ? 1 : 0, cd: 0, held: 0, run: 0, inv: fresh ? 0 : 150,
+      crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0 };
+    S.sec = S.tut ? 99 : START_SEC; S.secF = 0; S.lb = 0; S.slow = 0;
+    S.sh = []; S.es = []; S.fx = []; S.pops = []; S.shake = 0; S.flash = 0;
+  },
+  addScore(n, x, y, c) {
+    const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '#fff2c8' });
+    if (S.score >= S.nextLife) { S.lives++; S.nextLife += 60000; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, y: S.P.y - 54, t: 80, n: '1UP!', c: '#7ef0ff' }); }
+  },
+  // winding the clock: seconds back (capped), a cyan "+N" over Rook's chest
+  addSec(n) {
+    const S = this.S; if (n <= 0 || (S.tut && S.tut.clock && !S.lb)) return;
+    const was = S.sec; S.sec = Math.min(MAXSEC, S.sec + n);
+    if (S.sec > was) S.pops.push({ x: S.P.x, y: S.P.y - 48, t: 40, n: '+' + Math.round(S.sec - was), c: '#5af0ff', s: 1 });
+  },
+  R() { return rng(this.S); },
+  diff(e, n, a) { const g = this.S.gm; return g === 'easy' ? e : g === 'arcade' ? a : n; },
+
+  /* ================= step ================= */
+  step() {
+    const S = this.S; S.t++;
+    if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores') return this.stepAttract();
+    if (S.mode === 'entry') return this.stepEntry();
+    if (S.mode === 'select') return this.stepSelect();
+    if (S.mode === 'continue') return this.stepContinue();
+    if (S.mode === 'gameover') {
+      if (S.t > (S.fin ? 900 : 480) || (S.t > (S.fin ? 150 : 90) && (IN.p('a') || IN.p('st') || IN.p('b')))) this.afterGame();
+      return;
+    }
+    if (S.mode === 'intro') { this.stepFx(); if (S.t > 240 || (S.t > 50 && (IN.p('a') || IN.p('st')))) { S.mode = 'play'; S.t = 0; Chip.play('st1'); } return; }
+    if (S.mode === 'clear') return S.tut ? this.stepTutClear() : this.stepClear();
+    if (S.mode === 'dying') { this.stepDying(); this.world(); return; }
+    // play
+    S.time++;
+    this.stepClock();
+    this.stepPlayer();
+    // the LAST BREATH: everything else runs at a third of the speed
+    if (S.lb > 0 && (S.t % 3) !== 0) { this.stepShotsOnly(); this.camera(); this.stepFx(true); return; }
+    this.world();
+    if (S.tut && this.stepTut) this.stepTut();
+  },
+  world() {
+    const S = this.S;
+    this.spawn();
+    this.stepEnemies();
+    if (S.H) this.stepMid();
+    if (S.B) this.stepBoss();
+    this.stepShots();
+    this.stepItems();
+    this.stepFx();
+    this.camera();
+    if (S.shake > 0) S.shake--;
+    if (S.flash > 0) S.flash--;
+  },
+  stepClock() {
+    const S = this.S;
+    if (S.lb > 0) {
+      S.lb--;
+      if (S.lb % 20 === 0) Chip.sfx('beat');
+      if (S.lb === 0) this.die();
+      return;
+    }
+    if (S.tut && !S.tut.clock) { S.sec = Math.max(S.sec, 30); return; }
+    if (S.B && S.B.st === 'enter') return;   // the clock waits while the gunship comes down
+    if (++S.secF >= 60) {
+      S.secF = 0; S.sec = Math.max(0, S.sec - 1);
+      if (S.sec <= 10 && S.sec > 0) Chip.sfx('tick');
+      if (S.sec <= 0) this.lastBreath();
+    }
+  },
+  lastBreath() {
+    const S = this.S; if (S.lb > 0 || S.mode !== 'play') return;
+    S.sec = 0; S.lb = 180; S.slow = 1; Chip.sfx('lbstart'); S.flash = 6;
+    S.pops.push({ x: S.P.x, y: S.P.y - 60, t: 90, n: 'LAST BREATH', c: '#ff5a4a' });
+  },
+  revive() {
+    const S = this.S; S.lb = 0; S.revives++; S.sec = this.diff(20, 15, 12); S.secF = 0; S.P.inv = 90; S.flash = 8;
+    Chip.sfx('revive'); S.pops.push({ x: S.P.x, y: S.P.y - 62, t: 80, n: 'BORROWED TIME!', c: '#5af0ff' });
+  },
+  camera() {
+    const S = this.S, P = S.P, L = this.L;
+    if (S.lock) { S.cam += (S.lock - S.cam) * 0.12; if (Math.abs(S.cam - S.lock) < 0.5) S.cam = S.lock; return; }
+    if (S.tut) { S.cam = clamp(S.cam + (clamp(P.x - 150, 0, 260) - S.cam) * 0.08, 0, 260); return; }
+    const want = P.x - 130;
+    if (want > S.cam) S.cam = Math.min(want, S.cam + 3.2);
+    S.cam = clamp(S.cam, 0, L.len - SW);
+    if (!S.midDone && !S.H && S.cam >= STAGE.mid - 1 && !S.tut) this.startMid();
+    if (!S.bossDone && !S.B && S.cam >= STAGE.arena - 1 && !S.tut) this.startBoss();
+  },
+  spawn() {
+    const S = this.S, L = this.L;
+    if (S.tut) return;
+    while (S.si < L.spawns.length && L.spawns[S.si].at <= S.cam) {
+      const s = L.spawns[S.si++];
+      if (S.gm === 'easy' && (s.k === 'grunt' || s.k === 'jack') && S.si % 3 === 0 && !s.idle) continue;
+      if (S.H && !S.H.dead && s.at > STAGE.mid) { S.si--; break; }
+      if (s.k === 'snipe') { const w = RIG.win[s.win]; if (w) this.addEnemy('snipe', w[0] + 6, w[1] + 20, s); continue; }
+      if (s.k === 'thrower') { const p = RIG.plat[s.plat]; if (p) this.addEnemy('thrower', p[0] + 12 + (s.plat % 2) * 16, p[1], s); continue; }
+      this.addEnemy(s.k, s.x != null ? s.x : (s.from === 'l' ? S.cam - 24 : S.cam + SW + 24), GROUND, s);
+    }
+  },
+  addEnemy(k, x, y, s) {
+    const S = this.S, K = KIND[k];
+    const e = { id: S.nid++, k, x, y, vx: 0, vy: 0, dir: -1, st: s && s.idle ? 'idle' : 'walk', t: 0, hp: K.hp, cd: 50 + Math.floor(this.R() * 60), on: 1, hit: 0,
+      want: 70 + Math.floor(this.R() * 110), ph: Math.floor(this.R() * 60) };
+    if (s && s.from === 'l') e.dir = 1;
+    if (s && s.face) e.dir = s.face;
+    if (k === 'snipe') { e.st = 'hide'; e.cd = 30 + Math.floor(this.R() * 40); }
+    if (k === 'thrower') { e.st = 'perch'; e.cd = 30; }
+    if (k === 'jack') { e.st = 'run'; }
+    if (s && s.idle) e.dir = s.face || -1;
+    S.en.push(e); return e;
+  },
+
+  /* ---------------- Rook ---------------- */
+  solidAt(x, yPrev, yNow) {
+    const S = this.S; let best = GROUND;
+    if (yNow < GROUND) best = Infinity;
+    for (const p of this.L.props) {
+      if (!p.top || this.gone(p)) continue;
+      if (Math.abs(x - p.x) > p.top[0]) continue;
+      const ty = GROUND - p.top[1];
+      if (yPrev <= ty + 0.5 && yNow >= ty && ty < best) best = ty;
+    }
+    if (best === Infinity) return null;
+    return yNow >= best ? best : null;
+  },
+  standing(x, y) {
+    if (y >= GROUND) return true;
+    for (const p of this.L.props) { if (!p.top || this.gone(p)) continue; if (Math.abs(x - p.x) <= p.top[0] && Math.abs(GROUND - p.top[1] - y) < 0.6) return true; }
+    return false;
+  },
+  gone(p) { const d = this.S.pd[p.id]; return d && d.gone; },
+  stepPlayer() {
+    const S = this.S, P = S.P;
+    if (P.inv > 0) P.inv--;
+    if (P.hurtT > 0) P.hurtT--;
+    if (P.drop) { P.vy = Math.min(P.vy + 0.3, 5); P.y += P.vy; if (P.y >= GROUND) { P.y = GROUND; P.drop = 0; P.on = 1; P.vy = 0; this.dust(P.x, P.y, 4); Chip.sfx('land'); } return; }
+    const l = IN.h('l'), r = IN.h('r'), u = IN.h('u'), d = IN.h('d');
+    // the slide: a burst along the street, low under the shots; can't turn or shoot the right gun mid-slide
+    if (P.slide > 0) {
+      P.slide--; P.vx = P.dir * (P.slide > 8 ? 3.4 : 1.2 + P.slide * 0.25);
+      if (P.slide % 4 === 0) this.fxAdd('f.dust.0', P.x - P.dir * 6, P.y, -P.dir * 0.4, -0.2, 14, { anim: 'f.dust.', n: 4, rate: 4 });
+      P.x = clamp(P.x + P.vx, S.cam + 10, Math.min(S.cam + SW - 10, this.L.len - 10));
+      if (!this.standing(P.x, P.y)) { P.slide = 0; P.on = 0; P.vy = 0; }
+      this.fireArms(false);
+      return;
+    }
+    P.crouch = P.on && d ? 1 : 0;
+    const spd = P.crouch ? 0.8 : 1.6;
+    let mv = 0;
+    if (l && !r) { mv = -1; P.dir = -1; } else if (r && !l) { mv = 1; P.dir = 1; }
+    P.vx = mv * spd;
+    P.aim = u ? (mv ? 'fu' : 'u') : (!P.on && d) ? 'd' : 'f';
+    if (IN.p('a') && P.on) {
+      if (d) {
+        if (P.y < GROUND && !l && !r) { P.y += 2; P.on = 0; P.vy = 0.5; }   // drop off a car roof / a crate
+        else { P.slide = 22; P.crouch = 0; Chip.sfx('slide'); return; }
+      } else { P.vy = -5.1; P.on = 0; Chip.sfx('jump'); }
+      P.crouch = 0;
+    }
+    if (!P.on && IN.r('a') && P.vy < -1.6) P.vy = -1.6;
+    P.x = clamp(P.x + P.vx, S.cam + 10, Math.min(S.cam + SW - 10, this.L.len - 10));
+    if (P.on && !this.standing(P.x, P.y)) { P.on = 0; P.vy = 0; }
+    if (!P.on) {
+      const y0 = P.y; P.vy = Math.min(P.vy + 0.22, 5.5); P.y += P.vy;
+      if (P.vy > 0) { const land = this.solidAt(P.x, y0, P.y); if (land != null) { P.y = land; P.vy = 0; P.on = 1; P.land = 6; this.dust(P.x, P.y, 3); Chip.sfx('land'); } }
+    }
+    if (P.land > 0) P.land--;
+    if (mv && P.on) P.run++; else if (P.on) P.run = 0;
+    this.fireArms(true);
+    P.blink = (S.t % 220) < 6 ? 1 : 0;
+  },
+  // B: the right revolver where he aims; the left one, a beat later, at the nearest other gunman
+  fireArms(right) {
+    const S = this.S, P = S.P;
+    if (P.cd > 0) P.cd--;
+    if (P.fire > 0) P.fire--;
+    if (P.ffire > 0) P.ffire--;
+    const want = IN.p('b') || (IN.h('b') && P.held >= 11);
+    if (IN.h('b')) P.held++; else P.held = 0;
+    if (IN.p('b')) P.held = 0;
+    if (want && P.cd <= 0) {
+      P.cd = 9;
+      if (right) this.fireRight();
+      P.lq = right ? 5 : 1;    // the left gun's shot is queued
+    }
+    if (P.lq > 0 && --P.lq === 0) this.fireLeft(right);
+  },
+  muzzle() {
+    const P = this.S.P, k = this.upperKey(), m = META[k] && META[k].mz || [20, -6], hip = this.hip();
+    return [P.x + (hip[0] + m[0]) * P.dir, P.y + hip[1] + m[1]];
+  },
+  fireRight() {
+    const S = this.S, P = S.P;
+    P.fire = 6;
+    const [mx, my] = this.muzzle();
+    const a = P.aim === 'u' ? -Math.PI / 2 : P.aim === 'd' ? Math.PI / 2 : P.aim === 'fu' ? (P.dir > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4) : (P.dir > 0 ? 0 : Math.PI);
+    this.shot(mx, my, a);
+    Chip.sfx('shot');
+    this.fxAdd('f.flash.' + (S.t % 3), mx, my, 0, 0, 3, { rot: a });
+    this.fxAdd('f.casing.0', P.x - P.dir * 2, my + 2, -P.dir * (0.6 + this.R()), -1.6 - this.R(), 34, { g: 0.2, spin: 'f.casing.', n: 4, bounce: 1 });
+    if (S.tut) S.tut.shots = (S.tut.shots || 0) + 1;
+  },
+  // the left hand's target: the nearest enemy on screen that the right gun is not already pointing at
+  leftTarget() {
+    const S = this.S, P = S.P, cx = P.x, cy = P.y - 24;
+    const ra = P.aim === 'u' ? -Math.PI / 2 : P.aim === 'd' ? Math.PI / 2 : P.aim === 'fu' ? (P.dir > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4) : (P.dir > 0 ? 0 : Math.PI);
+    let best = null, bd = 1e9;
+    const consider = (x, y, id) => {
+      if (x < S.cam - 4 || x > S.cam + SW + 4 || y < 0) return;
+      const a = Math.atan2(y - cy, x - cx); let da = Math.abs(a - ra); if (da > Math.PI) da = Math.PI * 2 - da;
+      const dd = Math.hypot(x - cx, y - cy) + (da < 0.25 ? 400 : 0);     // the one in the right gun's line counts last
+      if (dd < bd) { bd = dd; best = { x, y, id }; }
+    };
+    for (const e of S.en) { if (!this.alive(e) || (e.k === 'snipe' && e.st === 'hide')) continue; consider(e.x, e.y - KIND[e.k].h * 0.6, e.id); }
+    if (S.H && !S.H.dead && S.H.x < S.cam + SW) consider(S.H.x, S.H.y - 30, 'H');
+    if (S.B && S.B.hp > 0) consider(S.B.x - 20, S.B.y + 10, 'B');
+    return best;
+  },
+  fireLeft(withRight) {
+    const S = this.S, P = S.P, hip = this.hip(), uk = this.upperKey();
+    const sh = META[uk] && META[uk].sh || [0, -11];
+    const sx = P.x + (hip[0] + sh[0]) * P.dir, sy = P.y + hip[1] + sh[1];
+    const tg = this.leftTarget();
+    let a = tg ? Math.atan2(tg.y - sy, tg.x - sx) : (P.dir > 0 ? 0 : Math.PI);
+    // snap to the arm's 8 frames (in facing-right space)
+    let deg = a * 180 / Math.PI; if (P.dir < 0) deg = 180 - deg;
+    let bi = 0, bd = 999; FAR_DIRS.forEach((dd, i) => { let df = Math.abs(((deg - dd) % 360 + 540) % 360 - 180); if (df < bd) { bd = df; bi = i; } });
+    P.fdi = bi; P.ffire = 6;
+    const m = META['r.fa.' + bi + '.1'] && META['r.fa.' + bi + '.1'].mz || [20, 0];
+    const mx = sx + m[0] * P.dir, my = sy + m[1];
+    if (!tg) { let rd = FAR_DIRS[bi]; if (P.dir < 0) rd = 180 - rd; a = rd * Math.PI / 180; }
+    this.shot(mx, my, a);
+    this.fxAdd('f.flash.' + ((S.t + 1) % 3), mx, my, 0, 0, 3, { rot: a });
+    if (!withRight) Chip.sfx('shot'); else Chip.sfx('shot2');
+  },
+  shot(x, y, a) { this.S.sh.push({ x, y, vx: Math.cos(a) * 7, vy: Math.sin(a) * 7, a, t: 0, dmg: 1 }); },
+  hip() { const k = this.lowerKey(); const m = META['r.lo.' + k]; return m ? m.hip : [0, -17]; },
+  lowerKey() {
+    const S = this.S, P = S.P;
+    if (P.slide) return 'slide' + (P.slide > 16 ? 0 : P.slide > 6 ? 1 : 2);
+    if (P.hurtT > 0 && P.on) return 'hurt';
+    if (P.crouch) return P.vx ? 'cwalk' + ((P.run >> 2) % 6) : 'crouch';
+    if (!P.on) return P.vy < -1.5 ? 'jump0' : P.vy < 1 ? 'jump1' : P.vy < 2.6 ? 'fall0' : 'fall1';
+    if (P.land > 0) return 'land';
+    if (P.vx) return 'run' + (Math.floor(P.run / 3) % 12);
+    return 'idle' + (Math.floor((S.t) / 8) % 6);
+  },
+  upperKey() {
+    const S = this.S, P = S.P;
+    if (P.slide) return 'r.up.slide' + (P.fire > 3 ? '.1' : P.fire > 0 ? '.2' : '');
+    if (P.hurtT > 6) return 'r.up.fling';
+    const fire = P.fire > 3 ? 1 : P.fire > 0 ? 2 : 0;
+    if (P.crouch) return 'r.up.f.c.' + fire;
+    const aim = P.aim, pose = P.vx && P.on ? 'r' : 's';
+    if (aim === 'f' && pose === 's' && !fire) return P.blink ? 'r.up.f.s.0.b' : ((S.t >> 4) & 1) ? 'r.up.f.s.0.br' : 'r.up.f.s.0';
+    return 'r.up.' + aim + '.' + pose + '.' + fire;
+  },
+  hurt(src) {
+    const S = this.S, P = S.P;
+    if (P.inv > 0 || S.mode !== 'play' || S.lb > 0 || P.drop || S.god) return;
+    if (S.tut && !S.tut.clock) { P.inv = 60; P.hurtT = 14; Chip.sfx('ouch'); S.shake = 4; S.tut.hit = 1; return; }
+    const loss = this.diff(5, 8, 10);
+    S.sec = Math.max(0, S.sec - loss); S.hits++;
+    S.pops.push({ x: P.x, y: P.y - 50, t: 50, n: '-' + loss, c: '#ff5a4a', s: 1 });
+    P.inv = 90; P.hurtT = 14; P.slide = 0; Chip.sfx('ouch'); S.shake = 6; S.flash = 3;
+    if (S.sec <= 0) this.lastBreath();
+  },
+  die() {
+    const S = this.S, P = S.P;
+    S.mode = 'dying'; S.t = 0; S.lb = 0; P.vy = -2.6; P.vx = -P.dir * 1.0; P.on = 0; P.slide = 0;
+    Chip.stop(); Chip.sfx('die'); S.shake = 10;
+  },
+  stepDying() {
+    const S = this.S, P = S.P;
+    if (S.t < 70) { P.x += P.vx; P.vy = Math.min(P.vy + 0.18, 4); P.y += P.vy; if (P.y >= GROUND && P.vy > 0) { P.y = GROUND; P.vy = -P.vy * 0.3; P.vx *= 0.4; if (Math.abs(P.vy) < 0.6) P.vy = 0; } }
+    if (S.t === 50) Chip.play('miss');
+    if (S.t > 170 && S.tut) { this.resetPlayer(false); S.mode = 'play'; S.t = 0; this.lesson(S.tut.i); return; }
+    if (S.t > 170) {
+      S.lives--;
+      if (S.lives <= 0) {
+        if (S.cont > 0) { S.mode = 'continue'; S.t = 0; S.cs = 0; Chip.play('cont'); }
+        else { S.mode = 'gameover'; S.t = 0; Chip.play('over'); }
+        return;
+      }
+      this.resetPlayer(false); S.mode = 'play'; S.t = 0; Chip.play(this.resumeSong(S));
+    }
+  },
+
+  /* ---------------- the MURDER (the gang) ---------------- */
+  alive(e) { return e.st !== 'die' && e.st !== 'burn' && e.st !== 'dead'; },
+  stepEnemies() {
+    const S = this.S, P = S.P;
+    for (const e of S.en) {
+      e.t++; if (e.hit > 0) e.hit--;
+      const K = KIND[e.k];
+      if (e.st === 'die' || e.st === 'burn') {
+        e.x += e.vx; e.vx *= 0.96;
+        if (e.y < GROUND || e.vy < 0) { e.vy = Math.min(e.vy + 0.22, 5); e.y += e.vy; if (e.y >= GROUND) { e.y = GROUND; if (e.vy > 2.2) { e.vy = -e.vy * 0.3; this.dust(e.x, e.y, 2); } else e.vy = 0; } }
+        if (e.t > (e.st === 'burn' ? 80 : 110)) e.gone = 1;
+        continue;
+      }
+      if (e.x < S.cam - 90 || e.x > S.cam + SW + 140) { if (e.t > 240) e.gone = 1; continue; }
+      const dx = P.x - e.x, adx = Math.abs(dx);
+      if (e.k === 'snipe') { this.stepSniper(e); continue; }
+      if (e.k === 'thrower') { this.stepThrower(e); continue; }
+      if (e.k === 'jack') { this.stepJack(e); continue; }
+      // grunts and brutes
+      if (e.st === 'idle') {
+        if (adx < 150 || e.hit) { e.st = 'shock'; e.t = 0; e.dir = dx < 0 ? -1 : 1; Chip.sfx('huh'); S.pops.push({ x: e.x, y: e.y - 50, t: 30, n: '!', c: '#fff2c8' }); }
+        continue;
+      }
+      if (e.st === 'shock') { if (e.t > 26) { e.st = 'walk'; e.t = 0; e.cd = 20 + Math.floor(this.R() * 30); } continue; }
+      if (e.st === 'panic') { e.x -= e.dir * 1.6; if (e.t > 50) { e.st = 'walk'; e.t = 0; } continue; }
+      e.dir = dx < 0 ? -1 : 1;
+      if (e.st === 'walk') {
+        if (adx > e.want + 10) e.x += e.dir * K.sp; else if (adx < e.want - 30) e.x -= e.dir * K.sp * 0.7;
+        if (--e.cd <= 0 && e.x > S.cam + 6 && e.x < S.cam + SW - 6 && (!S.tut || S.tut.fire)) { e.st = 'aim'; e.t = 0; e.low = e.k === 'grunt' && this.R() < 0.3 ? 1 : 0; }
+      } else if (e.st === 'aim') {
+        if (e.t >= this.diff(36, 28, 22)) { e.st = 'fire'; e.t = 0; e.burst = e.k === 'brute' ? 1 : this.diff(2, 3, 4); this.enemyFire(e); }
+      } else if (e.st === 'fire') {
+        if (e.k === 'grunt' && e.t % 6 === 0 && e.burst > 1) { e.burst--; this.enemyFire(e); }
+        if (e.t > (e.k === 'brute' ? 30 : 24)) { e.st = 'walk'; e.t = 0; e.cd = Math.floor((64 + this.R() * 70) * this.diff(1.6, 1, 0.72)); }
+      }
+    }
+    S.en = S.en.filter(e => !e.gone);
+  },
+  stepJack(e) {
+    const S = this.S, P = S.P, dx = P.x - e.x;
+    if (e.st === 'run') {
+      e.dir = dx < 0 ? -1 : 1; e.x += e.dir * KIND.jack.sp * this.diff(0.8, 1, 1.15);
+      if (Math.abs(dx) < 70 && Math.abs(dx) > 30 && this.R() < 0.06) { e.st = 'leap'; e.t = 0; e.vy = -4.2; e.vx = e.dir * 2.8; Chip.sfx('leap'); }
+    } else if (e.st === 'leap') {
+      e.x += e.vx; e.vy += 0.22; e.y += e.vy;
+      if (e.y >= GROUND) { e.y = GROUND; e.st = 'skid'; e.t = 0; this.dust(e.x, e.y, 3); }
+    } else if (e.st === 'skid') { e.x += e.dir * Math.max(0, 1.6 - e.t * 0.1); if (e.t > 24) { e.st = 'run'; e.t = 0; } }
+    // a knife: touching Rook cuts him (sliding under a leap is safe)
+    if (Math.abs(P.x - e.x) < 9 && Math.abs((P.y - this.ph() / 2) - (e.y - 16)) < 18) this.hurt(e);
+  },
+  stepThrower(e) {
+    const S = this.S, P = S.P, dx = P.x - e.x;
+    e.dir = dx < 0 ? -1 : 1;
+    if (e.st === 'perch') { if (Math.abs(dx) < 230 && --e.cd <= 0) { e.st = 'aim'; e.t = 0; } }
+    else if (e.st === 'aim') {
+      if (e.t === 26) {
+        // a fire bottle lobbed to land where Rook will be
+        const tx = P.x + P.vx * 30, ty = GROUND, t = 46, vx = (tx - e.x) / t, vy = (ty - (e.y - 30) - 0.5 * 0.16 * t * t) / t;
+        S.es.push({ k: 'bottle', x: e.x + e.dir * 6, y: e.y - 30, vx, vy, g: 0.16, t: 0, spin: 1 }); Chip.sfx('throw');
+      }
+      if (e.t > 40) { e.st = 'perch'; e.t = 0; e.cd = Math.floor(this.diff(150, 110, 80) + this.R() * 40); }
+    }
+  },
+  stepSniper(e) {
+    const S = this.S, P = S.P;
+    if (e.st === 'hide') { if (--e.cd <= 0 && Math.abs(P.x - e.x) < 260) { e.st = 'show'; e.t = 0; Chip.sfx('creak'); } }
+    else if (e.st === 'show') { if (e.t > 16) { e.st = 'laser'; e.t = 0; e.lx = P.x; e.ly = P.y - 20; } }
+    else if (e.st === 'laser') {
+      const lock = this.diff(70, 56, 44);
+      if (e.t < lock - 14) { e.lx += (P.x - e.lx) * 0.12; e.ly += (P.y - 20 - e.ly) * 0.12; }
+      if (e.t === lock) {
+        const a = Math.atan2(e.ly - (e.y - 12), e.lx - e.x), sp = this.diff(4, 5, 6);
+        S.es.push({ k: 'heavy', x: e.x, y: e.y - 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0 }); Chip.sfx('snipe');
+        this.fxAdd('f.flash.1', e.x, e.y - 12, 0, 0, 3, { rot: a });
+      }
+      if (e.t > lock + 20) { e.st = 'hide'; e.t = 0; e.cd = Math.floor(this.diff(170, 130, 100) + this.R() * 40); }
+    }
+  },
+  enemyFire(e) {
+    const S = this.S, P = S.P;
+    const key = 'e.' + e.k + '.' + (e.low ? 'cfire' : 'fire') + '0', m = META[key] && META[key].mz || [20, -24];
+    const mx = e.x + m[0] * e.dir, my = e.y + m[1];
+    if (e.k === 'brute') {
+      for (let i = -1; i <= 1; i++) S.es.push({ k: 'pellet', x: mx, y: my, vx: e.dir * this.diff(2.0, 2.4, 2.8), vy: i * 0.32, t: 0, life: 70 });
+      Chip.sfx('shotgun'); S.shake = Math.max(S.shake, 2);
+    } else {
+      const sp = this.diff(1.8, 2.3, 2.7);
+      S.es.push({ k: 'enemy', x: mx, y: my, vx: e.dir * sp, vy: 0, t: 0 }); Chip.sfx('eshot');
+    }
+    this.fxAdd('f.flash.' + (S.t % 3), mx, my, 0, 0, 3, { rot: e.dir > 0 ? 0 : Math.PI });
+  },
+  // a hit: white flash; at 0 hp the death — flung back, or charred by an explosion
+  hitEnemy(e, dmg, sx, burn) {
+    const S = this.S;
+    if (!this.alive(e)) return false;
+    if (e.k === 'snipe' && e.st === 'hide') return false;
+    e.hp -= dmg; e.hit = 5;
+    if (e.st === 'idle') { e.st = 'shock'; e.t = 0; }
+    if (e.hp > 0) { Chip.sfx('tink'); return true; }
+    this.killEnemy(e, sx, burn);
+    return true;
+  },
+  killEnemy(e, sx, burn) {
+    const S = this.S, K = KIND[e.k];
+    e.st = burn ? 'burn' : 'die'; e.t = 0; e.vx = Math.sign(e.x - sx || 1) * (burn ? 1.2 : 1.6 + this.R()); e.vy = e.y < GROUND ? -1.5 : -2.6;
+    S.kills++;
+    if (S.tut) S.tut.kills = (S.tut.kills || 0) + 1;
+    this.addScore(K.pts, e.x, e.y - 44);
+    if (S.lb > 0) this.revive();
+    this.addSec(this.diff(K.sec + 1, K.sec, Math.max(1, K.sec - 1)));
+    Chip.sfx(burn ? 'scream2' : 'scream');
+    // the mask flies off
+    if (!burn && e.k !== 'snipe') this.fxAdd('f.deb.paper.0', e.x, e.y - 34, e.vx * 0.6, -2.4, 50, { g: 0.15, spin: 'f.deb.paper.', n: 4 });
+    // a brute always drops a pocket watch; others now and then
+    S.dropK++;
+    if (e.k === 'brute' || (S.gm === 'easy' && S.dropK % 5 === 0)) this.dropWatch(e.x, e.y - 20);
+    // the ones nearby lose their nerve
+    for (const o of S.en) if (o !== e && o.k === 'grunt' && this.alive(o) && o.st === 'walk' && Math.abs(o.x - e.x) < 44 && this.R() < 0.35) { o.st = 'panic'; o.t = 0; o.dir = o.x < S.P.x ? 1 : -1; }
+  },
+  dropWatch(x, y) { const S = this.S; S.items.push({ k: 'watch', x, y, vx: (this.R() - 0.5) * 1.2, vy: -2.2, t: 0 }); },
+  stepItems() {
+    const S = this.S, P = S.P;
+    for (const it of S.items) {
+      it.t++;
+      if (it.vy || it.y < GROUND - 8) { it.vy += 0.18; it.y += it.vy; it.x += it.vx; if (it.y >= GROUND - 8) { it.y = GROUND - 8; it.vy = Math.abs(it.vy) > 1 ? -it.vy * 0.4 : 0; it.vx *= 0.6; } }
+      if (Math.abs(it.x - P.x) < 12 && it.y > P.y - 40 && it.y < P.y + 4 && S.mode === 'play') {
+        it.gone = 1; this.addSec(this.diff(8, 6, 5)); this.addScore(500); Chip.sfx('watch');
+        if (S.lb > 0) this.revive();
+      }
+      if (it.t > 600 || it.x < S.cam - 20) it.gone = 1;
+    }
+    S.items = S.items.filter(i => !i.gone);
+    // fire on the street from the bottles
+    for (const f of S.flames) { f.t++; if (f.t > 110) f.gone = 1; else if (f.t > 6 && Math.abs(P.x - f.x) < 10 && P.y > GROUND - 6 && S.mode === 'play') this.hurt(f); }
+    S.flames = S.flames.filter(f => !f.gone);
+  },
+
+  /* ---------------- shots ---------------- */
+  ph() { const P = this.S.P; return P.slide ? 13 : P.crouch ? 24 : 36; },
+  stepShotsOnly() {
+    // during the slow-down Rook's own rounds still fly at full speed
+    const S = this.S;
+    this.moveRook();
+  },
+  stepShots() {
+    const S = this.S;
+    this.moveRook();
+    this.moveEnemyShots();
+  },
+  moveRook() {
+    const S = this.S, L = this.L;
+    for (const s of S.sh) {
+      s.t++; s.x += s.vx; s.y += s.vy;
+      if (s.x < S.cam - 20 || s.x > S.cam + SW + 20 || s.y < -20 || s.y > SH) { s.gone = 1; continue; }
+      if (s.y >= GROUND && s.vy > 0) { s.gone = 1; this.fxAdd('f.spark.2', s.x, GROUND - 1, 0, 0, 6); continue; }
+      for (const e of S.en) {
+        if (!this.alive(e)) continue;
+        const K = KIND[e.k];
+        if (Math.abs(s.x - e.x) < K.w + 2 && s.y > e.y - K.h && s.y < e.y) {
+          if (this.hitEnemy(e, s.dmg, s.x - s.vx)) { s.gone = 1; this.fxAdd('f.spark.' + (S.t % 2), s.x, s.y, 0, 0, 6); break; }
+        }
+      }
+      if (s.gone) continue;
+      for (const q of S.es) if ((q.k === 'bottle' || q.k === 'rocket') && !q.gone && Math.abs(q.x - s.x) < 7 && Math.abs(q.y - s.y) < 7) {
+        q.gone = 1; s.gone = 1; this.addScore(100, q.x, q.y - 8);
+        if (q.k === 'rocket') this.boom(q.x, q.y, 1); else { this.fxAdd('f.deb.glass.0', q.x, q.y, 0, -1, 30, { g: 0.2, spin: 'f.deb.glass.', n: 4 }); this.burst(q.x, q.y, 'glass', 4); Chip.sfx('glass'); }
+      }
+      if (s.gone) continue;
+      for (const p of L.props) {
+        if (!p.hp || this.gone(p)) continue;
+        const top = GROUND - (p.top ? p.top[1] : p.h);
+        if (Math.abs(s.x - p.x) < p.w / 2 && s.y > top && s.y < GROUND) { s.gone = 1; this.hitProp(p, s.dmg, s.x, s.y); break; }
+      }
+      if (s.gone) continue;
+      if (S.H && this.midHitTest(s)) { s.gone = 1; this.fxAdd('f.spark.' + (S.t % 2), s.x, s.y, 0, 0, 6); continue; }
+      if (S.B && this.bossHitTest(s)) { s.gone = 1; this.fxAdd('f.spark.' + (S.t % 2), s.x, s.y, 0, 0, 6); }
+    }
+    S.sh = S.sh.filter(s => !s.gone);
+  },
+  moveEnemyShots() {
+    const S = this.S, P = S.P;
+    for (const q of S.es) {
+      q.t++;
+      if (q.acc) q.vx += q.acc;
+      if (q.g) q.vy += q.g;
+      q.x += q.vx; q.y += q.vy;
+      if (q.k === 'rocket' && q.t % 3 === 0) this.fxAdd('f.puff.0', q.x - q.vx * 3, q.y - q.vy * 3, 0, -0.2, 16, { anim: 'f.puff.', n: 4, rate: 4 });
+      if (q.x < S.cam - 30 || q.x > S.cam + SW + 30 || q.y > SH + 10 || q.t > (q.life || 400)) { q.gone = 1; continue; }
+      if (q.y >= GROUND - 2 && q.vy > 0) {
+        if (q.k === 'bottle') { q.gone = 1; Chip.sfx('fire'); this.burst(q.x, GROUND - 4, 'glass', 3); for (let i = -1; i <= 1; i++) S.flames.push({ x: q.x + i * 12, t: -Math.abs(i) * 4 }); continue; }
+        if (q.k === 'rocket' || q.k === 'shell') { q.gone = 1; this.boom(q.x, GROUND - 6, 1); continue; }
+        if (q.vy > 0.5) { q.gone = 1; this.fxAdd('f.spark.2', q.x, GROUND - 1, 0, 0, 6); continue; }
+      }
+      const ph = this.ph();
+      if (S.tut && P.slide && !q.under && Math.abs(q.x - P.x) < 6 && q.y < P.y - 13 && q.y > P.y - 38) { q.under = 1; S.tut.dodge = (S.tut.dodge || 0) + 1; }
+      if (S.mode === 'play' && !P.drop && Math.abs(q.x - P.x) < (q.k === 'rocket' ? 8 : 6) && q.y > P.y - ph && q.y < P.y + 2) {
+        q.gone = 1; if (q.k === 'rocket') this.boom(q.x, q.y, 1); this.hurt(q);
+      }
+    }
+    S.es = S.es.filter(q => !q.gone);
+  },
+  hitProp(p, dmg, x, y) {
+    const S = this.S, d = S.pd[p.id] || (S.pd[p.id] = { dmg: 0 });
+    d.dmg += dmg; d.hitT = S.t;
+    this.fxAdd('f.spark.' + (S.t % 4), x, y, 0, 0, 6);
+    if (p.can && d.dmg >= p.hp) {   // a trash can is kicked off down the street
+      d.gone = 1; Chip.sfx('clang'); this.addScore(100, p.x, GROUND - 24);
+      this.fxAdd('p.can.1', p.x, GROUND - 2, Math.sign(p.x - S.P.x || 1) * 2.4, -3.4, 90, { g: 0.2, spin: 1, bounce: 1 });
+      return;
+    }
+    if (p.stages) {
+      const st = p.stages.filter(h => d.dmg >= h).length - 1;
+      if (st > (d.st || 0)) {
+        d.st = st;
+        if (st === 1) { Chip.sfx('glass'); this.burst(x, y, 'glass', 6); }
+        if (st >= p.stages.length - 1) { d.wreck = 1; this.boom(p.x, GROUND - 14, 0); this.addScore(1000, p.x, GROUND - 40); this.burst(p.x, GROUND - 16, p.bits || 'car', 10); }
+      } else Chip.sfx('thunk');
+      return;
+    }
+    if (d.dmg >= p.hp) {
+      d.gone = 1; this.addScore(200, p.x, GROUND - p.h);
+      this.burst(p.x, GROUND - p.h / 2, p.bits || 'wood', 9);
+      if (p.boom) this.boom(p.x, GROUND - 12, 0); else Chip.sfx(p.bits === 'glass' ? 'glass' : 'crash');
+      if (p.drop === 'watch') this.dropWatch(p.x, GROUND - p.h);
+      if (p.spout) d.spout = S.t;
+    } else Chip.sfx(p.bits === 'metal' ? 'tink' : 'thunk');
+  },
+  burst(x, y, mat, n) { for (let i = 0; i < n; i++) this.fxAdd('f.deb.' + mat + '.0', x + (this.R() - .5) * 10, y + (this.R() - .5) * 8, (this.R() - .5) * 4, -1.5 - this.R() * 3, 46 + Math.floor(this.R() * 20), { g: 0.2, spin: 'f.deb.' + mat + '.', n: 4, bounce: 1 }); },
+
+  /* ---------------- effects ---------------- */
+  fxAdd(k, x, y, vx, vy, life, o) { const S = this.S; if (S.fx.length > 160) S.fx.shift(); S.fx.push(Object.assign({ k, x, y, vx, vy, t: 0, life }, o || {})); },
+  stepFx(slow) {
+    const S = this.S;
+    for (const f of S.fx) {
+      f.t++; f.x += f.vx; f.y += f.vy;
+      if (f.g) { f.vy += f.g; if (f.bounce && f.y > GROUND - 2 && f.vy > 0) { f.vy *= -0.35; f.vx *= 0.6; f.y = GROUND - 2; if (Math.abs(f.vy) < 0.5) { f.vy = 0; f.g = 0; f.vx = 0; } } }
+    }
+    S.fx = S.fx.filter(f => f.t < f.life);
+    if (!slow) { for (const p of S.pops) { p.t--; p.y -= 0.4; } S.pops = S.pops.filter(p => p.t > 0); }
+  },
+  // explosions: size 0 big (20 frames), 1 small (10), 2 medium (14); they hurt the gang nearby (and Rook, a little)
+  boom(x, y, small, noHurt) {
+    const S = this.S;
+    const k = small === 1 ? 'xs' : small === 2 ? 'xm' : 'xb', n = small === 1 ? 10 : small === 2 ? 14 : 20;
+    this.fxAdd('x.' + k + '.0', x, y + (k === 'xb' ? 18 : 8), 0, 0, n * 3, { anim: 'x.' + k + '.', n, rate: 3 });
+    if (!small) { S.shake = Math.max(S.shake, 9); this.burst(x, y, 'metal', 6); for (let i = 0; i < 5; i++) this.fxAdd('f.spark.0', x, y, (this.R() - .5) * 5, -1 - this.R() * 3, 24, { g: 0.12, spin: 'f.spark.', n: 4 }); }
+    Chip.sfx(small === 1 ? 'boom1' : 'boom2');
+    const r = small === 1 ? 20 : 34;
+    for (const e of S.en) if (this.alive(e) && e.k !== 'snipe' && Math.abs(e.x - x) < r && Math.abs(e.y - 18 - y) < 32) this.hitEnemy(e, small === 1 ? 2 : 6, x, true);
+    for (const p of this.L.props) if (p.hp && !this.gone(p) && Math.abs(p.x - x) < r && !(p.stages && (S.pd[p.id] || {}).wreck)) this.hitProp(p, small === 1 ? 1 : 4, p.x, GROUND - 8);
+    if (!noHurt && S.mode === 'play' && Math.abs(S.P.x - x) < r * 0.6 && Math.abs(S.P.y - 18 - y) < 26) this.hurt();
+  },
+  dust(x, y, n) { for (let i = 0; i < n; i++) this.fxAdd('f.dust.0', x + (i - n / 2) * 4, y, (i - n / 2) * 0.3, -0.2, 16, { anim: 'f.dust.', n: 4, rate: 4 }); },
+
+  /* ---------------- stage clear ---------------- */
+  stageClear() {
+    const S = this.S; S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear');
+    S.bonus = { time: Math.round(S.sec) * 100, kills: S.kills * 50, life: (S.hits === 0 ? 10000 : 0) };
+    S.bonusPaid = 0;
+  },
+  stepClear() {
+    const S = this.S; this.stepFx();
+    const b = S.bonus, total = b.time + b.kills + b.life;
+    if (S.t > 150 && S.bonusPaid < total) { const k = Math.min(total - S.bonusPaid, 300); S.bonusPaid += k; this.addScore(k); if (S.t % 4 === 0) Chip.sfx('count'); }
+    if (S.t > 600 || (S.t > 260 && S.bonusPaid >= total && (IN.p('a') || IN.p('st')))) {
+      if (S.bonusPaid < total) this.addScore(total - S.bonusPaid);
+      S.mode = 'gameover'; S.fin = 1; S.t = 0; Chip.play('allclear');
+    }
+  },
+
+  /* ---------------- continue / game over / entry / attract ---------------- */
+  stepSelect() {
+    const S = this.S;
+    if (IN.p('u') || IN.p('l')) { S.sel = (S.sel + 3) % 4; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('r')) { S.sel = (S.sel + 1) % 4; Chip.sfx('move'); }
+    if ((IN.p('a') || IN.p('st')) && S.t > 6) this.pickMode(S.sel);
+  },
+  pickMode(i) {
+    if (i === 3) { this.startTutorial(); return; }
+    this.newGame(['easy', 'normal', 'arcade'][i]); if (this.onStart) this.onStart();
+  },
+  stepContinue() {
+    const S = this.S, n = 9 - Math.floor(S.t / 60);
+    if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
+    if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 30000; Chip.sfx('coin'); this.resetPlayer(false); S.mode = 'play'; S.t = 0; Chip.play(this.resumeSong(S)); return; }
+      S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.play('over'); return;
+    }
+    if (n < 0) { S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.play('over'); return; }
+    if (S.t % 60 === 0 && S.t > 0) Chip.sfx('raven');
+  },
+  afterGame() {
+    const S = this.S, sc = this.scores();
+    if (S.score > sc[sc.length - 1].s) { S.mode = 'entry'; S.t = 0; const last = BB.load().name; S.name = (typeof last === 'string' && last.length === 3 ? last : 'AAA').split(''); S.ni = 0; Chip.play('entry'); }
+    else { this.S = this.attractState(); Chip.play('title'); if (this.onEnd) this.onEnd(); }
+  },
+  stepEntry() {
+    const S = this.S, AL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ.-♥★';
+    let k = AL.indexOf(S.name[S.ni]);
+    if (IN.p('u') || IN.p('r')) { k = (k + 1) % AL.length; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('l')) { k = (k + AL.length - 1) % AL.length; Chip.sfx('move'); }
+    S.name[S.ni] = AL[k];
+    if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }
+    if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
+    if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
+    if (S.t > 3600) this.commitEntry();
+  },
+  commitEntry() {
+    const S = this.S, r = BB.load(); r.scores = r.scores || {};
+    const sc = this.scores().concat([{ n: S.name.join(''), s: S.score }]).sort((a, b) => b.s - a.s).slice(0, 10);
+    r.scores[this.boardKey(S.gm)] = sc; r.name = S.name.join(''); BB.save(r);
+    this.S = this.attractState(); this.S.mode = 'scores'; this.S.board = S.gm; this.S.hl = S.name.join('') + S.score;
+    Chip.play('title'); if (this.onEnd) this.onEnd();
+  },
+  stepAttract() {
+    const S = this.S, len = S.mode === 'title' ? 720 : 480;
+    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = ['normal', 'arcade', 'easy'][(this.boardTurn = (this.boardTurn || 0) + 1) % 3]; }
+  },
+
+  /* ================= draw ================= */
+  draw(ctx) {
+    const prev = D.use(ctx), S = this.S;
+    if (!ready()) { D.rect(0, 0, SW, SH, '0'); D.text('LOADING', 160, 116, '7', { a: 'c' }); D.use(prev); return; }
+    const m = S.mode;
+    if (m === 'title' || m === 'cast' || m === 'scores') this.drawAttract();
+    else if (m === 'select') this.drawSelect();
+    else if (m === 'entry') this.drawEntry();
+    else if (m === 'continue') this.drawContinue();
+    else if (m === 'gameover') { if (S.fin) this.drawTheEnd(); else this.drawOver(); }
+    else {
+      this.drawWorld();
+      this.drawHud();
+      if (m === 'intro') this.drawIntro();
+      if (m === 'clear') { if (S.tut) this.drawTutClear(); else this.drawClear(); }
+      if (S.tut && m !== 'clear' && this.drawTutCap) this.drawTutCap();
+    }
+    D.use(prev);
+  },
+  _spr: spr, _sprRot: sprRot, _layers: LAYERS,
+  // the parallax: sky fixed, far skyline 0.15, tenements 0.45 (sinking as the street opens onto the square), the street 1.0
+  drawBack(cam, t) {
+    const g = D.g;
+    g.drawImage(LAYERS.st1sky, 0, 0);
+    const far = LAYERS.st1far, mid = LAYERS.st1mid;
+    const fx = -Math.round(cam * 0.15) % far.width; g.drawImage(far, fx, GROUND - 140); g.drawImage(far, fx + far.width, GROUND - 140);
+    const open = clamp((cam - 1640) / 296, 0, 1), sink = Math.round(open * open * (3 - 2 * open) * 64);
+    const mx = -Math.round(cam * 0.45) % mid.width; g.drawImage(mid, mx, GROUND - 214 + sink); g.drawImage(mid, mx + mid.width, GROUND - 214 + sink);
+  },
+  drawNear(cam) { const g = D.g, n = LAYERS.st1near; g.drawImage(n, cam, 0, SW, SH, 0, 0, SW, SH); },
+  drawWorld() {
+    const S = this.S, L = this.L, g = D.g, cam = Math.round(S.cam), t = S.t;
+    const sx = S.shake ? ((t & 1) ? 1 : -1) * Math.min(3, S.shake >> 1) : 0, sy = S.shake ? ((t & 2) ? 1 : -1) * Math.min(2, S.shake >> 2) : 0;
+    g.save(); g.translate(sx, sy);
+    this.drawBack(cam, t);
+    this.drawTrain(cam, t);
+    this.drawNear(cam);
+    this.drawNeon(cam, t);
+    this.drawLampGlow(cam);
+    // snipers in their windows
+    for (const e of S.en) if (e.k === 'snipe') this.drawSniper(e, cam);
+    // props
+    for (const p of L.props) {
+      if (p.x + p.w / 2 < cam - 8 || p.x - p.w / 2 > cam + SW + 8) continue;
+      const d = S.pd[p.id];
+      if (d && d.gone) { if (d.spout) this.drawSpout(p.x - cam, t - d.spout); continue; }
+      const key = p.stages ? 'p.' + p.k + '.' + (d && d.st || 0) : p.can ? 'p.' + p.k + '.' + (d && d.dmg ? 1 : 0) : 'p.' + p.k;
+      spr(key, p.x - cam, GROUND, false, d && t - d.hitT < 3 ? { w: 1 } : null);
+      if (d && d.wreck) for (let i = 0; i < 3; i++) spr('f.flame.' + ((t >> 2) + i * 2) % 6, p.x - cam - 20 + i * 18, GROUND - 22 + (i & 1) * 4);
+    }
+    for (const f of S.flames) if (f.t >= 0) spr('f.flame.' + ((t >> 2) + (f.x | 0)) % 6, f.x - cam, GROUND + 1, false, f.t > 90 ? { a: (110 - f.t) / 20 } : null);
+    for (const it of S.items) if (it.t < 480 || (t & 4)) spr('f.watch.' + ((t >> 3) % 6), it.x - cam, it.y + Math.round(Math.sin(t / 8)) * (it.vy ? 0 : 1));
+    if (S.H) this.drawMid(cam);
+    for (const e of S.en) if (e.k !== 'snipe') this.drawEnemy(e, cam);
+    if (S.B) this.drawBoss(cam);
+    this.drawRook(cam);
+    for (const s of S.sh) sprRot('f.b.rook', s.x - cam, s.y, s.a);
+    for (const q of S.es) {
+      if (q.k === 'bottle') sprRot('f.b.bottle', q.x - cam, q.y, q.t * 0.3);
+      else if (q.k === 'rocket') sprRot('f.b.rocket', q.x - cam, q.y, Math.atan2(q.vy, q.vx));
+      else spr('f.b.' + q.k, q.x - cam, q.y, q.vx < 0);
+    }
+    for (const f of S.fx) {
+      let key = f.k;
+      if (f.anim) key = f.anim + Math.min(f.n - 1, Math.floor(f.t / f.rate));
+      if (f.spin === 1) sprRot(key, f.x - cam, f.y, f.t * 0.25 * Math.sign(f.vx || 1));
+      else if (f.spin) { key = f.spin + ((f.t >> 2) % f.n); spr(key, f.x - cam, f.y); }
+      else if (f.rot != null) sprRot(key, f.x - cam, f.y, f.rot);
+      else spr(key, f.x - cam, f.y);
+    }
+    this.drawRain(t);
+    g.restore();
+    if (S.lb > 0) this.drawLastBreath();
+    if (S.flash > 0) { g.fillStyle = S.lb > 0 ? 'rgba(90,240,255,' + S.flash * 0.05 + ')' : 'rgba(255,240,220,' + S.flash * 0.05 + ')'; g.fillRect(0, 0, SW, SH); }
+    for (const p of S.pops) D.text(p.n, p.x - cam, p.y, p.c, { a: 'c' });
+  },
+  drawTrain(cam, t) {
+    // an El train crosses the span every so often (only dressing)
+    const [x0, x1, ey] = RIG.el, per = 900, k = t % per;
+    if (k > 260) return;
+    const tx = x1 + 60 - k * 4.2;          // runs right to left over the whole span
+    for (let i = 0; i < 3; i++) { const cx = tx + i * 116 - cam; if (cx > -120 && cx < SW + 4) spr('p.train.' + (i & 1), cx, ey + 3 + ((t >> 1) & 1)); }
+    if (k === 1 && Math.abs(x0 + 200 - cam) < 500) Chip.sfx('train');
+  },
+  drawNeon(cam, t) {
+    for (const [x, y, kind] of RIG.neon) {
+      if (x + 100 < cam || x > cam + SW) continue;
+      // each sign has its own flicker: mostly on, a stutter now and then
+      const h = ((t + x * 7) % 400), on = !(h > 360 && (h & 6)) && !(kind === 'bar' && ((t >> 5) % 11 === 3));
+      spr('p.neon.' + kind + '.' + (on ? 1 : 0), x - cam, y);
+    }
+  },
+  drawLampGlow(cam) {
+    const g = D.g; if (!this._glow) { const c = BB.cv(64, 64), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,220,140,0.55)'); gr.addColorStop(0.4, 'rgba(255,170,90,0.18)'); gr.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); this._glow = c; }
+    g.globalCompositeOperation = 'lighter';
+    for (const [x, y] of RIG.lamp) if (x > cam - 40 && x < cam + SW + 40) g.drawImage(this._glow, x - cam - 32, y - 28);
+    g.globalCompositeOperation = 'source-over';
+  },
+  drawSpout(x, t) {
+    const g = D.g;
+    for (let i = 0; i < 14; i++) { const k = (t * 2 + i * 9) % 36, h = k * (36 - k) / 10; g.fillStyle = i & 1 ? '#a8d8f0' : '#e8f8ff'; g.fillRect(Math.round(x - 3 + (i % 5) * 1.5 + (k * (i % 3 - 1)) * 0.3), Math.round(GROUND - 4 - h), 1 + (i & 1), 2); }
+  },
+  // rain: long thin streaks on the slant, splashes on the street (all from S.t — run-ahead safe)
+  drawRain(t) {
+    const g = D.g;
+    g.fillStyle = 'rgba(170,160,210,0.28)';
+    for (let i = 0; i < 70; i++) {
+      const x = (i * 53 + t * 2) % 344 - 12, y = (i * 97 + t * 9) % 262 - 22;
+      g.fillRect(x, y, 1, 7); g.fillRect(x - 1, y + 7, 1, 4);
+    }
+    g.fillStyle = 'rgba(200,190,240,0.45)';
+    for (let i = 0; i < 6; i++) { const k = (t + i * 13) % 18; if (k < 4) { const x = (i * 71 + Math.floor((t + i * 13) / 18) * 37) % 320; g.fillRect(x - k, GROUND + 4 + (i % 3) * 9, 1, 1); g.fillRect(x + k, GROUND + 4 + (i % 3) * 9, 1, 1); g.fillRect(x, GROUND + 3 + (i % 3) * 9 - (k >> 1), 1, 1); } }
+  },
+  drawLastBreath() {
+    const S = this.S, g = D.g, k = S.lb;
+    g.fillStyle = 'rgba(16,4,24,0.42)'; g.fillRect(0, 0, SW, SH);
+    // a red vignette that beats like the heart
+    const beat = (k % 20) < 4 ? 1 : 0.6;
+    g.fillStyle = 'rgba(200,20,40,' + 0.22 * beat + ')';
+    g.fillRect(0, 0, SW, 10); g.fillRect(0, SH - 10, SW, 10); g.fillRect(0, 0, 10, SH); g.fillRect(SW - 10, 0, 10, SH);
+    D.text('LAST BREATH', 160, 40, (k >> 3) & 1 ? '#ff5a4a' : '#ffd0c0', { a: 'c', s: 2 });
+    D.text('TAKE ONE WITH YOU', 160, 60, '#ffd0c0', { a: 'c' });
+    D.text((k / 60).toFixed(1), 160, 72, '#5af0ff', { a: 'c' });
+  },
+  drawRook(cam) {
+    const S = this.S, P = S.P, flip = P.dir < 0, x = P.x - cam, y = P.y;
+    if (P.inv > 0 && (S.t & 2) && S.mode === 'play' && S.lb === 0) return;
+    if (S.mode === 'dying') {
+      if (S.t < 24) { spr('r.lo.hurt', x, y, flip); spr('r.up.fling', x + META['r.lo.hurt'].hip[0] * P.dir, y + META['r.lo.hurt'].hip[1], flip); return; }
+      const hip = META['r.lo.kneel'].hip; spr('r.lo.kneel', x, y, flip); spr('r.up.heartd', x + hip[0] * P.dir, y + hip[1], flip, S.t > 120 ? { a: Math.max(0, 1 - (S.t - 120) / 40) } : null); return;
+    }
+    if (S.mode === 'clear') {
+      const hip = META['r.lo.idle0'].hip; spr('r.lo.idle' + ((S.t >> 3) % 6), x, y, flip);
+      spr(S.t > 60 ? 'r.up.low' : 'r.up.f.s.0', x + hip[0] * P.dir, y + hip[1], flip); return;
+    }
+    if (S.mode === 'intro') {
+      const hip = META['r.lo.idle0'].hip; spr('r.lo.idle' + ((S.t >> 3) % 6), x, y, flip);
+      spr(S.t < 150 ? 'r.up.wind' + ((S.t >> 4) & 1) : 'r.up.heart', x + hip[0] * P.dir, y + hip[1], flip); return;
+    }
+    const lk = this.lowerKey(), hip = META['r.lo.' + lk].hip, uk = this.upperKey(), um = META[uk] || {};
+    const hx = x + hip[0] * P.dir, hy = y + hip[1];
+    // the scarf streams from the knot (behind everything)
+    const kn = um.kn || [3, -11], mode = P.slide || (P.vx && P.on) ? 'r' : !P.on ? 'a' : 'i';
+    spr('r.sc.' + mode + ((S.t >> (mode === 'i' ? 3 : 2)) % 6), hx + kn[0] * P.dir, hy + kn[1], flip);
+    // the far arm (left gun) points at its last target for a while after a shot, else hangs forward
+    const sh = um.sh || [0, -11];
+    if (!P.slide && P.hurtT <= 6) spr('r.fa.' + (P.ffire > 0 || P.lq > 0 ? P.fdi : (P.aim === 'u' ? 2 : P.aim === 'fu' ? 1 : P.aim === 'd' ? 6 : 0)) + '.' + (P.ffire > 3 ? 1 : 0), hx + sh[0] * P.dir, hy + sh[1], flip);
+    spr('r.lo.' + lk, x, y, flip);
+    spr(uk, hx, hy, flip);
+    // the heart glows through the coat (stronger as time runs out)
+    const lo = S.sec < 10 || S.lb > 0, g = D.g;
+    if (lo && (S.t >> 2) & 1) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(90,240,255,0.5)'; g.fillRect(Math.round(hx + 4 * P.dir - 1), Math.round(hy - 8), 3, 3); g.globalCompositeOperation = 'source-over'; }
+  },
+  drawEnemy(e, cam) {
+    const S = this.S, x = e.x - cam; let flip = e.dir < 0;
+    if (x < -50 || x > SW + 50) return;
+    let pose;
+    if (e.st === 'die') pose = 'die' + Math.min(9, e.t < 50 ? Math.floor(e.t / 6) : 8 + ((e.t >> 3) & 1) * (e.t < 80 ? 1 : 0));
+    else if (e.st === 'burn') pose = 'burn' + Math.min(5, Math.floor(e.t / 8));
+    else if (e.k === 'jack') pose = e.st === 'leap' ? 'leap' + (e.vy < 0 ? 0 : 1) : e.st === 'skid' ? 'idle0' : 'run' + ((e.t >> 2) % 6);
+    else if (e.k === 'thrower') pose = e.st === 'aim' ? (e.t < 20 ? 'aim0' : e.t < 30 ? 'fire0' : 'fire1') : 'idle' + (((e.t + e.ph) >> 3) % 6);
+    else if (e.st === 'idle') pose = e.k === 'grunt' ? 'fidget' + (((e.t + e.ph) >> 4) % 6) : 'idle' + (((e.t + e.ph) >> 3) % 6);
+    else if (e.st === 'shock') pose = 'shock' + ((e.t >> 3) & 1);
+    else if (e.st === 'panic') pose = 'panic' + ((e.t >> 2) % 6);
+    else if (e.st === 'aim') pose = (e.low ? 'cfire0' : 'aim' + ((e.t >> 3) & 1));
+    else if (e.st === 'fire') pose = (e.low ? 'cfire' : 'fire') + Math.min(2, e.t >> 1 < 3 ? e.t >> 1 : 0);
+    else pose = Math.abs(S.P.x - e.x) <= e.want + 10 ? 'idle' + (((e.t + e.ph) >> 3) % 6) : 'walk' + ((e.t >> 3) % 8);
+    if (e.st === 'die' && e.t > 90 && (e.t & 2)) return;
+    if (e.st === 'burn' && e.t > 64 && (e.t & 2)) return;
+    if (e.st === 'panic') flip = !flip;
+    spr('e.' + e.k + '.' + pose, x, e.y, flip, e.hit && (S.t & 2) ? { w: 1 } : null);
+    if (e.st === 'aim' && ((e.t >> 2) & 1) && e.t > 10) {   // the tell: a glint at the muzzle before he fires
+      const m = META['e.' + e.k + '.' + (e.low ? 'cfire' : 'fire') + '0']; if (m) spr('f.spark.1', x + m.mz[0] * e.dir, e.y + m.mz[1]);
+    }
+  },
+  drawSniper(e, cam) {
+    const S = this.S, x = e.x - cam, g = D.g;
+    if (x < -20 || x > SW + 20) return;
+    if (e.st === 'die' || e.st === 'burn') { if (e.t < 30) { g.save(); g.beginPath(); g.rect(x - 6, e.y - 20, 12, 20); g.clip(); spr('e.grunt.shock1', x, e.y + 26 + e.t, e.dir < 0); g.restore(); } return; }
+    if (e.st === 'hide') return;
+    const up = e.st === 'show' ? Math.min(1, e.t / 12) : 1;
+    g.save(); g.beginPath(); g.rect(x - 6, e.y - 20, 12, 20); g.clip();
+    spr('e.grunt.aim0', x + 2 * e.dir, e.y + 30 - up * 6, S.P.x < e.x, e.hit && (S.t & 2) ? { w: 1 } : null);
+    g.restore();
+    if (e.st === 'laser') {
+      const lock = this.diff(70, 56, 44), on = e.t < lock - 14 || ((e.t >> 1) & 1);
+      if (on) { g.strokeStyle = e.t > lock - 14 ? 'rgba(255,60,60,0.95)' : 'rgba(255,40,40,0.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 0.5, e.y - 11.5); g.lineTo(e.lx - cam + 0.5, e.ly + 0.5); g.stroke(); spr('f.laser.' + ((S.t >> 2) & 1), e.lx - cam, e.ly); }
+    }
+  },
+  // the HUD: score, the heart-clock (Rook's life), lives
+  drawHud() {
+    const S = this.S, P = S.P, g = D.g;
+    D.text('1UP', 8, 4, '#ff5a4a'); D.text(D.num(S.score, 7), 34, 4, '#fff2c8');
+    D.text('HI', 132, 4, '#ff5a4a'); D.text(D.num(Math.max(S.score, this.hi()), 7), 150, 4, '#fff2c8');
+    for (let i = 0; i < Math.min(S.lives - 1, 5); i++) this.drawIcon(306 - i * 12, 4);
+    // the clock: a brass pocket watch face, the seconds big beside it
+    const sec = Math.ceil(S.sec), low = sec <= 10, cx = 20, cy = 222;
+    D.rect(6, 210, 92, 25, 'rgba(14,6,20,0.72)'); D.frame(6, 210, 92, 25, low ? ((S.t >> 3) & 1 ? '#ff5a4a' : '#7a1c2a') : '#c8a040');
+    spr('f.watch.0', cx, cy);
+    const hand = -Math.PI / 2 + (S.secF / 60) * Math.PI * 2;
+    g.strokeStyle = '#1a1a1a'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + 0.5, cy + 0.5); g.lineTo(cx + 0.5 + Math.cos(hand) * 4, cy + 0.5 + Math.sin(hand) * 4); g.stroke();
+    D.text(String(sec).padStart(2, '0'), 38, 214, low ? ((S.t >> 2) & 1 ? '#ff5a4a' : '#ffd0c0') : '#5af0ff', { s: 2 });
+    D.text('SEC', 74, 222, '#c8a040');
+    if (S.B && S.B.hp > 0 && S.B.st !== 'enter') this.drawBossBar();
+    if (S.H && !S.H.dead && S.H.st !== 'enter') this.drawMidBar();
+  },
+  drawIcon(x, y) { const g = D.g; g.fillStyle = '#e8e4ec'; g.fillRect(x + 2, y, 5, 3); g.fillStyle = '#c02232'; g.fillRect(x + 1, y + 4, 7, 2); g.fillStyle = '#b89660'; g.fillRect(x + 1, y + 6, 7, 3); g.fillStyle = '#5af0ff'; g.fillRect(x + 4, y + 7, 1, 1); },
+  bar(label, f, col) {
+    D.rect(104, 214, 210, 14, 'rgba(14,6,20,0.72)'); D.frame(104, 214, 210, 14, '#7a1c2a');
+    D.text(label, 108, 218, '#ff5a4a');
+    const w = Math.round(140 * clamp(f, 0, 1)); D.rect(168, 217, 142, 8, '#2a1018'); D.rect(169, 218, w, 6, col); D.rect(169, 218, w, 1, '#ffd0c0');
+  },
+  snapshot() { return JSON.parse(JSON.stringify(this.S)); },
+  restore(S) { this.S = S; this.L = this.makeLevel(); S.mode = 'play'; S.t = 0; },
+  canSave() { const S = this.S, m = S && S.mode; return !S.tut && !S.B && !S.H && !S.lock && m === 'play' && S.lb === 0; },
+  playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores'].includes(m); },
+};
+window.BorrowedGame = G;
+BB.add(G);
+})();
