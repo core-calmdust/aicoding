@@ -535,3 +535,78 @@ def bricks():
     out['brickhalf'] = pile([(0, 0, 4)], 5, 5, 7)
     out['brick1'] = pile([(0, 0, 6)], 7, 5, 9)
     return out
+
+
+# ---------------------------------------------------------------- big rubble (こあ2 2026-12-13 "瓦礫…大きめに書いても良い"
+# with a reference for the style only): slabs of broken concrete and brickwork half a man high, tipped against the
+# wall, each face lit flat and hard (top bright, front mid, the far side dark), rebar bent out of the snapped edges,
+# chips and dust round the foot. Kept in the street's own colour band so it sits back; never on the walking line.
+CONC = M('#7a6e6c', tex=0.12, top=5)
+CONC2 = M('#665a5e', tex=0.12, top=5)
+BRKW = M('#6e3e36', tex=0.14, top=5)
+
+
+def _slab(S, rng, x, base, w, h, lean, mat, grp):
+    """one broken plate tipped against the pile: a jagged top edge, its thickness showing as a lit band along the
+    top (and a dark end), the face lit by how far it leans back toward the sky, a crack or two"""
+    n = int(rng.integers(3, 6))
+    top = []
+    for k in range(n + 1):
+        tx = x + lean + w * k / n + rng.uniform(-1.5, 1.5)
+        ty = base - h + (0 if 0 < k < n else rng.uniform(1, 4)) + rng.uniform(-2.5, 2.5)
+        top.append((tx, ty))
+    face = [(x, base)] + top + [(x + w, base)]
+    th = int(rng.integers(3, 5))
+    back = [(px + th, py - th * .7) for (px, py) in face]
+    S.part(S.poly(back), mat, flat=True, lift=0.5, group=grp)                  # the snapped top edge, lit
+    S.part(S.poly([back[-2], back[-1], face[-1], face[-2]]), mat, flat=True, lift=-0.32, group=grp)   # its end, dark
+    fm = S.poly(face)
+    S.part(fm, mat, flat=True, lift=0.06 - 0.035 * lean, group=grp)  # leaning back catches more light
+    if mat is BRKW:                                              # brick courses on a chunk of wall
+        for yy in range(int(base - h) + 3, int(base), 3):
+            S.tones(fm & S.rect(0, yy, S.w, 1), -1)
+    for _ in range(int(rng.integers(1, 3))):                    # cracks running down the face
+        k = int(rng.integers(1, n)); cx, cy = top[k][0], top[k][1] + 2
+        pts = [(cx, cy)]
+        for _ in range(int(rng.integers(2, 5))):
+            cx += rng.uniform(-2, 2) - lean * .2; cy += rng.uniform(2, 4); pts.append((cx, cy))
+        S.crease(pts)
+    return (int(top[-1][0] + th), int(top[-1][1]))              # where the rebar sticks out
+
+
+def rubble(seed, w=40, h=20):
+    """a pile of big broken slabs, h tall (about half a man), w wide"""
+    rng = np.random.default_rng(seed)
+    S = Sprite(w, h + 2)
+    n = 2 if w < 36 else 3
+    ends = []
+    order = list(range(n)); rng.shuffle(order)
+    for i in order:                                   # the plates, each tipped its own way, overlapping
+        sw = w / n + rng.uniform(2, 9)
+        sh = h * rng.uniform(.6, 1.0)
+        lean = int(rng.integers(-7, 8))
+        x0 = int(1 + i * (w - sw - 6) / max(1, n - 1)) if n > 1 else 2
+        mat = [CONC, CONC2, BRKW][int(rng.integers(0, 3))] if i != n // 2 else CONC
+        ends.append(_slab(S, rng, x0, h + 1, int(sw), sh, lean, mat, 10 + i))
+    fw = int(w * .5); fx = int(rng.integers(0, w - fw))     # a low broken piece lying in front
+    _slab(S, rng, fx, h + 1, fw, 6, int(rng.integers(-3, 4)), CONC2, 20)
+    # chunks and dust round the foot
+    for k in range(7):
+        cx, cy = rng.uniform(1, w - 2), h + rng.uniform(-1, 1.5)
+        m = S.poly([(cx - 2, cy + 1), (cx - .5, cy - 1.8), (cx + 2, cy - .6), (cx + 1.2, cy + 1)])
+        S.part(m, [CONC, BRKW, CONC2][k % 3], bulge=0.3, lift=0.1, group=30 + k)
+    S.finish(soft=True)
+    a = np.array(S.img())
+    rebar = hx('#3a2a26'); rust = hx('#7a4a30')
+    for (ex, ey) in ends[:2]:                                    # rebar bent out of the snapped edges
+        x, y = ex - 4, ey + 2
+        for k in range(int(rng.integers(4, 8))):
+            x += 1; y -= (1 if k % 2 == 0 else 0)
+            if 0 <= y < a.shape[0] and 0 <= x < a.shape[1]:
+                a[y, x] = rebar if k % 3 else rust
+        x, y = ex - 6, ey + 4
+        for k in range(int(rng.integers(3, 6))):
+            y -= 1; x += (1 if k % 2 else 0)
+            if 0 <= y < a.shape[0] and 0 <= x < a.shape[1]:
+                a[y, x] = rebar
+    return Image.fromarray(a)
