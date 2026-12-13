@@ -55,6 +55,7 @@ const CSS = `
 .gsv-btns button.gsv-del{border:0;background:linear-gradient(180deg,#ff7a6a,#d9483a);color:#fff}
 .gsv-btns button.gsv-cancel{grid-column:1/-1;margin-top:2px;padding:9px 8px;font-size:13.5px;background:transparent;border-color:transparent;color:var(--muted,#9aa)}
 .gsv-btns button:focus-visible{outline:2px solid var(--accent,#e2c275);outline-offset:2px}
+.gsv-btns button.gsv-on{outline:2px solid var(--accent,#e2c275);outline-offset:2px}
 /* PC (a mouse, a wide window): one size up — 2026-12-10 ユーザー「UIをもう少し大きめに＠PC」 */
 @media (hover:hover) and (pointer:fine) and (min-width:760px){.gsv-box{width:min(500px,calc(100vw - 48px));padding:30px 28px 22px;border-radius:22px}.gsv-ic{width:58px;height:58px;margin-bottom:14px}.gsv-ic svg{width:30px;height:30px}.gsv-q{font-size:24px;margin-bottom:9px}.gsv-sub{font-size:15.5px;margin-bottom:24px}.gsv-btns{gap:14px}.gsv-btns button{padding:16px 10px;font-size:17px;border-radius:14px}.gsv-btns button.gsv-cancel{padding:11px 8px;font-size:15.5px}.gsv-toast{padding:13px 24px;font-size:16px;gap:10px}.gsv-toast svg{width:21px;height:21px}}
 @media (max-width:420px){.gsv-btns{grid-template-columns:1fr;gap:9px}.gsv-btns button.gsv-save{order:-1}.gsv-btns button{padding:13px 8px}}
@@ -86,12 +87,60 @@ function dialog(o, buttons) {
   document.body.appendChild(ov);
   requestAnimationFrame(() => ov.classList.add('show'));
   open = new Promise(res => {
-    const done = v => { document.removeEventListener('keydown', key, true); ov.classList.remove('show'); setTimeout(() => ov.remove(), 160); open = null; res(v); };
-    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(null); } else if (e.key === 'Enter' && document.activeElement && document.activeElement.dataset && ov.contains(document.activeElement)) { e.preventDefault(); e.stopImmediatePropagation(); const k = document.activeElement.dataset.k; done(k || null); } };
+    let raf = 0;
+    const done = v => { document.removeEventListener('keydown', key, true); cancelAnimationFrame(raf); ov.classList.remove('show'); setTimeout(() => ov.remove(), 160); open = null; res(v); };
+    // arrow keys and a gamepad (the d-pad or the stick) walk the buttons by where they sit on screen, so every layout
+    // (two side by side and キャンセル under them, one column on a phone, right to left in Arabic) moves the way it looks
+    const cur = () => { const a = document.activeElement; return a && a.tagName === 'BUTTON' && bx.contains(a) ? a : null; };
+    const mark = b => { if (!b) return; bx.querySelectorAll('button').forEach(x => x.classList.toggle('gsv-on', x === b)); b.focus({ focusVisible: true }); };
+    const move = (dx, dy) => {
+      const c = cur() || bx.querySelector('.gsv-cancel') || bx.querySelector('button');
+      if (!c || !c.classList.contains('gsv-on')) return mark(c);   // the first press shows where the choice is
+      const r = c.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let best = null, bd = Infinity;
+      bx.querySelectorAll('button').forEach(b => {
+        if (b === c) return;
+        const q = b.getBoundingClientRect(), x = q.left + q.width / 2 - cx, y = q.top + q.height / 2 - cy;
+        const along = dx ? x * dx : y * dy, side = dx ? Math.abs(y) : Math.abs(x);
+        if (along > 1 && along + side * 2 < bd) { bd = along + side * 2; best = b; }
+      });
+      if (best) mark(best);
+    };
+    const pick = () => { const c = cur(); done(c ? c.dataset.k || null : null); };
+    const ARROW = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(null); }
+      else if (ARROW[e.key]) { e.preventDefault(); e.stopImmediatePropagation(); move(...ARROW[e.key]); }
+      else if ((e.key === 'Enter' || e.key === ' ') && cur()) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) pick(); }
+    };
+    // gamepad: A・B (bottom/right) or START choose, X・Y (left/top) or SELECT cancel — as in the games. A button held as the
+    // box opens (the press that chose やめる) counts only once it has been let go, and a choice is taken as the button comes
+    // up, so the game under the box never sees that press as a new one
+    let pv = null; const arm = {};
+    const padLoop = () => {
+      raf = requestAnimationFrame(padLoop);
+      const now = { l: 0, r: 0, u: 0, d: 0, a: 0, b: 0 };
+      for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) {
+        if (!p || !p.connected) continue;
+        const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+        now.l |= ax < -0.5 || b(14); now.r |= ax > 0.5 || b(15); now.u |= ay < -0.5 || b(12); now.d |= ay > 0.5 || b(13);
+        now.a |= b(0) || b(1) || b(9); now.b |= b(2) || b(3) || b(8);
+      }
+      if (pv) {
+        if (now.l && !pv.l) move(-1, 0); if (now.r && !pv.r) move(1, 0); if (now.u && !pv.u) move(0, -1); if (now.d && !pv.d) move(0, 1);
+        for (const k of ['a', 'b']) if (now[k] && !pv[k]) arm[k] = true;
+        if (arm.a && !now.a && pv.a) { pv = now; return pick(); }
+        if (arm.b && !now.b && pv.b) { pv = now; return done(null); }
+      }
+      pv = now;
+    };
+    raf = requestAnimationFrame(padLoop);
     bx.addEventListener('click', e => { const b = e.target.closest('button'); if (b) done(b.dataset.k || null); });
     ov.addEventListener('click', e => { if (e.target === ov) done(null); });
     document.addEventListener('keydown', key, true);
-    setTimeout(() => { const c = bx.querySelector('.gsv-cancel'); if (c) c.focus({ focusVisible: false }); }, 30);
+    // with a gamepad plugged in, the choice is shown from the start (there is no pointer to aim with)
+    const padIn = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(p => p && p.connected);
+    setTimeout(() => { const c = bx.querySelector('.gsv-cancel') || bx.querySelector('button'); if (!c) return; if (padIn()) mark(c); else c.focus({ focusVisible: false }); }, 30);
   });
   return open;
 }

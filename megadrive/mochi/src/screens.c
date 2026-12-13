@@ -105,7 +105,8 @@ void scr_attract_draw(void) {
     if ((t & 15) == 0) { stars(60, 240, FDY, t, PC('3'), PC('5')); }
     /* PUSH START blinks */
     if ((t & 31) == 0) { cv_rect(&fc, 100, 176 + FDY, 120, 10, 0); if ((t >> 5) % 2 == 0) cv_text(&fc, "PUSH START", 160, 178 + FDY, PC('m'), 1, 1, 1); }
-    spr_frame(F_PY_CHEER_X2, 92, 112 + FDY, 0);
+    /* Tsukimi throws her arms up each time Kurobane blinks (the same beat, (t >> 4) & 1; こあ2 2026-12-13) */
+    spr_frame((t >> 4) & 1 ? F_PY_CHEER1_X2 : F_PY_CHEER_X2, 92, 112 + FDY, 0);
     spr_frame(F_TG_IDLE0_X2 + ((t >> 4) & 1), 196, 96 + FDY, SF_H);
     for (i = 0; i < 5; i++) spr_frame(F_DANGO_P, 128 + i * 14, 140 + ((i + (t >> 3)) % 2) + FDY, 0);
   } else if (S.mode == M_CAST) {
