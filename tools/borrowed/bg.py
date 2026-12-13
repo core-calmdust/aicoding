@@ -50,6 +50,22 @@ class C:
         im = Image.new('L', (self.w, self.h)); ImageDraw.Draw(im).line([(float(x), float(y)) for x, y in pts], fill=255, width=w)
         self.a[np.array(im) > 0] = hx(col)
 
+    def shade(self, m, k, col='#120a1a'):
+        """darken what is painted under mask m toward the night shadow colour by k (0..1)"""
+        m = m & (self.a[..., 3] > 0)
+        c = np.array(hx(col)[:3], float)
+        a = self.a[..., :3].astype(float)
+        a[m] = a[m] * (1 - k) + c * k
+        self.a[..., :3] = a.astype(np.uint8)
+
+    def sh(self, x, y, w, h, k=0.45, soft=True):
+        """a cast shadow box; its far (bottom) row is dithered so it falls off rather than stops"""
+        m = (self.xx >= x) & (self.xx < x + w) & (self.yy >= y) & (self.yy < y + h)
+        if soft and h >= 2:
+            last = (self.yy == int(y + h - 1)) & ((self.xx + self.yy) % 2 == 0)
+            m &= ~last
+        self.shade(m, k)
+
     def text(self, s, x, y, size, col, font=FONT, anchor='la'):
         im = Image.new('L', (self.w, self.h)); d = ImageDraw.Draw(im)
         f = ImageFont.truetype(font, size); d.fontmode = '1'
@@ -156,7 +172,7 @@ def far():
     for ax in range(0, w, 40):
         cm = c.ell(ax + 20, by + 20, 18, 17) & (c.yy > by + 2)
         c.mask((c.yy > by + 2) & (c.yy < h) & (c.xx >= ax) & (c.xx < ax + 40) & ~cm, '#140810')
-    return c.img()
+    return haze(c.img(), '#4a1a28', .40, .58)
 
 
 # ================================================================ tenements (tiles every 768)
@@ -309,6 +325,21 @@ def mid():
         tops.append((x, bw, top))
         x += bw
         i += 1
+    # the hand on the distance too: every block leans its own way and its roofline is knocked about
+    for k, (x0, bw, t0) in enumerate(tops):
+        lean = [2, -2, 3, -1, -3, 2, 1][k % 7]
+        for y in range(h):
+            dx = int(round(lean * (h - y) / h))
+            if dx:
+                seg = c.a[y, x0:x0 + bw].copy()
+                c.a[y, x0:x0 + bw] = np.roll(seg, dx, 0)
+                if dx > 0:
+                    c.a[y, x0:x0 + dx] = seg[0]
+                else:
+                    c.a[y, x0 + bw + dx:x0 + bw] = seg[-1]
+        for _ in range(bw // 14):
+            cx = x0 + int(rng.integers(2, max(3, bw - 4))); cw = int(rng.integers(2, 5))
+            c.a[t0 - 3:t0 - 1, cx:cx + cw] = 0
     # laundry lines between buildings
     for k in range(len(tops) - 1):
         x0, bw, t0 = tops[k]; x1 = tops[k + 1][0]
@@ -326,7 +357,7 @@ def mid():
     op = a[..., 3] > 0
     a[..., :3] = (a[..., :3] * 0.82 + np.array([10, 4, 18]) * 0.18).astype(np.int32)
     c.a = np.clip(a, 0, 255).astype(np.uint8)
-    return c.img()
+    return haze(c.img(), '#3a1626', .32, .52)   # 遠景は柔らかく: the mid layer sits in the night mist
 
 
 # ================================================================ the street (ground tile 64 wide, from GROUND)
@@ -429,6 +460,7 @@ def facade(kind, w=144, seed=0, floors=2):
     c = C(w, FAC_H)
     rng = np.random.default_rng(300 + seed * 7 + len(kind))
     bricks(c, 0, 8, w, FAC_H - 8, bcol, seed + 11)
+    stucco(c, kind, w, bcol, seed)
     # cornice with dentils and a moon-lit top edge
     c.rect(0, 0, w, 9, '#1c1218'); c.rect(0, 1, w, 3, '#4a3a44'); c.rect(0, 1, w, 1, '#7a6270')
     for x in range(1, w, 4):
@@ -442,6 +474,8 @@ def facade(kind, w=144, seed=0, floors=2):
         c.rect(px - 1, SHOP_Y - 4, 10, 4, '#5a4a52'); c.rect(px - 1, SHOP_Y - 4, 10, 1, '#7a6a72'); c.rect(px - 1, SHOP_Y - 1, 10, 1, '#221a20')
     # a string course (stone band) between the floors
     c.rect(8, FLOOR_Y[1] - 3, w - 16, 3, '#4a3c44'); c.rect(8, FLOOR_Y[1] - 3, w - 16, 1, '#6a5a64'); c.rect(8, FLOOR_Y[1] - 1, w - 16, 1, '#1e141a')
+    # cast shadows (light from the upper left): under the cornice, beside the left pier, under the string course
+    c.sh(8, 9, w - 16, 6, 0.5); c.sh(8, 9, 3, FAC_H - 9, 0.38); c.sh(8, FLOOR_Y[1], w - 16, 3, 0.42)
     # two floors of flats: windows at the scale of a person (18 x 28, a man's head reaches the sill of the one above)
     cols = list(range(15, w - 32, 36))
     rig = FACADE_RIG.setdefault((kind, w, seed, floors), {'plat': [], 'win': [], 'lit': [], 'awn': []})
@@ -449,7 +483,9 @@ def facade(kind, w=144, seed=0, floors=2):
         v.clear()
     for fl, fy0 in enumerate(FLOOR_Y):
         fy = fy0 + 10
-        for i, wx in enumerate(cols):
+        for i, wx0 in enumerate(cols):
+            # no two windows quite level or quite the same (the hand, not the ruler)
+            wx = wx0 + int(rng.integers(-1, 2)); fy = fy0 + 10 + int(rng.integers(-2, 2))
             r = rng.random()
             kd = 'lit' if r < 0.38 else 'tv' if r < 0.44 else 'blind' if r < 0.56 else 'dark'
             if kind == 'boarded':
@@ -464,6 +500,9 @@ def facade(kind, w=144, seed=0, floors=2):
                 rig['lit'].append((wx, fy, kd))      # the game puts life behind these: people passing, a TV, a blind
             c.rect(wx - 3, fy + WIN_H + 1, WIN_W + 6, 3, '#5a4a54'); c.rect(wx - 3, fy + WIN_H + 1, WIN_W + 6, 1, '#7a6a74')
             c.rect(wx - 3, fy + WIN_H + 4, WIN_W + 6, 1, '#1a1016')
+            # the recess: the lintel and the left jamb throw shade into the window; the sill throws it down the wall
+            c.sh(wx, fy, WIN_W, 3, 0.42); c.sh(wx, fy + 3, 2, WIN_H - 3, 0.32); c.sh(wx - 2, fy + WIN_H + 5, WIN_W + 7, 4, 0.48)
+            c.sh(wx + WIN_W + 3, fy - 4, 2, WIN_H + 9, 0.3)
             for bx_ in (wx - 1, wx + WIN_W - 1):
                 c.rect(bx_, fy + WIN_H + 5, 2, 2, '#3a2c34')
             if kd == 'lit' and rng.random() < 0.5:
@@ -473,6 +512,7 @@ def facade(kind, w=144, seed=0, floors=2):
                 for k in range(3):
                     c.rect(wx + 4, fy + WIN_H + 8 + k * 2, 10, 1, '#2a2028')
                 c.rect(wx + 13, fy + WIN_H + 14, 1, 8, '#2a3a48')
+                c.sh(wx + 4, fy + WIN_H + 14, 14, 3, 0.45); c.sh(wx + 16, fy + WIN_H + 7, 2, 8, 0.4)
             elif rng.random() < 0.14:   # flower box
                 c.rect(wx - 1, fy + WIN_H - 1, WIN_W + 2, 4, '#5a3a2a'); c.rect(wx - 1, fy + WIN_H - 1, WIN_W + 2, 1, '#7a5a3a')
                 for k in range(0, WIN_W, 3):
@@ -491,6 +531,7 @@ def facade(kind, w=144, seed=0, floors=2):
             c.rect(fx, fy - 10, pw, 1, '#3a2a34'); c.rect(fx, fy - 9, pw, 1, '#140a10')
             for k in range(fx + 2, fx + pw, 8):                    # brackets under the grating
                 c.line([(k, fy + 3), (k + 4, fy + 7)], '#140a10')
+            c.sh(fx + 3, fy + 3, pw, 5, 0.42)                         # the grating's shadow on the bricks
         lx = fx + pw - 12
         for ky in range(pys[0] + 3, pys[1], 3):                    # the ladder
             c.rect(lx, ky, 8, 1, '#140a10')
@@ -512,6 +553,7 @@ def facade(kind, w=144, seed=0, floors=2):
     c.rect(9, SIGN_Y + 1, w - 18, 1, mix(band, '#ffffff', .12))
     for x in range(12, w - 12, 9):                      # neon mounting rail
         c.px(x, SIGN_Y + 12, '#3a3038')
+    c.sh(9, SIGN_Y + 14, w - 18, 3, 0.5)
     if kind == 'back':
         # the alley side: no shop, a steel back door under a caged bulb, bins, a vent fan, pipes, graffiti
         c.a[SIGN_Y:SIGN_Y + 14] = 0
@@ -526,6 +568,7 @@ def facade(kind, w=144, seed=0, floors=2):
         c.rect(dx0 + 17, 160, 3, 2, '#9a9aa8')
         c.rect(dx0 + 9, 120, 8, 4, '#1a1418'); c.rect(dx0 + 11, 124, 4, 3, '#fff0b0'); c.rect(dx0 + 10, 124, 6, 1, '#1a1418')
         c.rect(dx0 - 2, 181, 30, 3, '#5a4a52'); c.rect(dx0 - 2, 181, 30, 1, '#8a7a82')
+        c.sh(dx0 + 2, 132, 22, 3, 0.45); c.sh(dx0 + 2, 135, 2, 46, 0.38); c.sh(dx0 + 8, 127, 10, 3, 0.4)
         fx = dx0 + 46
         c.mask(c.ell(fx + 9, 128, 9, 9), '#1a1418'); c.mask(c.ell(fx + 9, 128, 7, 7), '#2a2a30')
         for k in range(4):
@@ -624,6 +667,8 @@ def facade(kind, w=144, seed=0, floors=2):
             c.mask(sm & (c.yy == 140), '#140a10')
         c.rect(2, 138, x1 + 6, 1, '#1a0e14')
         rig['awn'].append((4, x1 + 6, 141))          # rain drips off the hem
+        c.sh(4, 141, x1 + 6, 10, 0.5)                 # the awning's deep shadow over the window
+        c.sh(dx0 + 3, 129, 24, 4, 0.45); c.sh(dx0 + 3, 133, 3, 50, 0.4)   # the door's recess
         c.line([(4, 140), (14, 152)], '#140a10'); c.line([(x1 + 2, 140), (x1 - 8, 152)], '#140a10')
     # posters on the piers, and graffiti low on the wall
     for i, px in enumerate((0, w - 8)):
@@ -643,11 +688,181 @@ def facade(kind, w=144, seed=0, floors=2):
             c.rect(22, R - 6, 2, 6, '#1a0e16'); c.rect(38, R - 6, 2, 6, '#1a0e16')
         else:
             c.rect(w - 42, R - 16, 12, 16, '#3a2430'); c.rect(w - 43, R - 18, 14, 2, '#1a0e16')
+    weather(c, kind, w, seed, floors)
     # the value band (§6): pull the facade a step toward the night so actors stay on top
     a = c.a.astype(np.int32)
     a[..., :3] = (a[..., :3] * 0.88 + np.array([10, 4, 18]) * 0.12).astype(np.int32)
     c.a = np.clip(a, 0, 255).astype(np.uint8)
     return c.img()
+
+
+# ================================================================ the hand: stucco, weathering, lean (こあ2 2026-12-13
+# "陰影感が足りない" "建物がかっちりしすぎ…デフォルメが効いていてアートスタイルを感じられる"). Nothing on a wall is
+# ruler-straight: stucco falls off in torn patches, corners are knocked off, the roofline sags and chips, cracks run
+# from the window corners, and the whole upper wall leans a pixel or two off true. Light comes from the upper left
+# (the moon) and from the street lamps below; the wall darkens toward the top and the far (right) pier.
+def _erode(m):
+    e = m.copy()
+    e[1:] &= m[:-1]; e[:-1] &= m[1:]; e[:, 1:] &= m[:, :-1]; e[:, :-1] &= m[:, 1:]
+    return e
+
+
+def _blob(c, rng, cx, cy, rx, ry, n=4, rag=0.22):
+    """an irregular, torn-edged patch: several overlapping ellipses with a ragged rim"""
+    m = np.zeros((c.h, c.w), bool)
+    for _ in range(n):
+        m |= c.ell(cx + rng.uniform(-rx * .55, rx * .55), cy + rng.uniform(-ry * .5, ry * .5),
+                   rx * rng.uniform(.45, .9), ry * rng.uniform(.5, .95))
+    rim = m & ~_erode(m)
+    m &= ~(rim & (rng.random(m.shape) < rag))
+    m &= _grow(m) == _grow(m)      # keep shape
+    return m
+
+
+def _grow(m):
+    g = m.copy()
+    g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]
+    return g
+
+
+def stucco(c, kind, w, bcol, seed):
+    """render over the upper brickwork; where it has fallen away the bricks show in torn holes with a recessed
+    edge (shadow on the upper-left inside, a lit lip on the lower-right). Back walls keep the bare brick, with a
+    few surviving patches of render standing proud of it."""
+    rng = np.random.default_rng(900 + seed * 13 + len(kind))
+    y0, y1 = 9, SIGN_Y
+    tone = [mix(bcol[1], '#6a5a5e', .30), mix(bcol[2], '#7a6a6a', .34), mix(bcol[3], '#8a7a78', .36), mix(bcol[3], '#a89490', .48)]
+    band = (c.yy >= y0) & (c.yy < y1) & (c.xx >= 8) & (c.xx < w - 8)
+    full = kind in ('pawn', 'hotel', 'noodle', 'clock')
+    if full:
+        holes = np.zeros((c.h, c.w), bool)
+        for _ in range(int(w // 34) + 2):
+            holes |= _blob(c, rng, rng.uniform(14, w - 14), rng.uniform(y0 + 6, y1 - 6), rng.uniform(9, 20), rng.uniform(6, 14))
+        holes |= _blob(c, rng, rng.uniform(10, w - 10), y1 - 3, rng.uniform(10, 22), 6)    # the bottom edge gone ragged
+        cover = band & ~holes
+    else:
+        cover = np.zeros((c.h, c.w), bool)
+        for _ in range(int(w // 60) + 1):
+            cover |= _blob(c, rng, rng.uniform(16, w - 16), rng.uniform(y0 + 10, y1 - 10), rng.uniform(8, 15), rng.uniform(6, 12), rag=.3)
+        cover &= band
+    # the render: base tone, a soft top-left-lit dither, speckle
+    c.mask(cover, tone[1])
+    sp = rng.random(cover.shape)
+    c.mask(cover & (sp < .10), tone[0]); c.mask(cover & (sp > .93), tone[2])
+    # big soft light: the left third of each bay a step lighter (dithered edge)
+    bay = ((c.xx - 8) % 36)
+    c.mask(cover & (bay < 9) & ((c.xx + c.yy) % 2 == 0) & (c.yy % 4 < 2), tone[2])
+    # the edges of the render: lit lip where it faces the light (top/left outer), its thickness shading the brick below/right
+    up = cover & ~np.roll(cover, 1, 0); lf = cover & ~np.roll(cover, 1, 1)
+    dn = cover & ~np.roll(cover, -1, 0); rt = cover & ~np.roll(cover, -1, 1)
+    if full:
+        # holes are recessed: the render throws shade onto the bricks at the top/left inside of a hole
+        hole_in = band & ~cover
+        c.shade(hole_in & np.roll(cover, 1, 0), .55); c.shade(hole_in & np.roll(cover, 1, 1), .45)
+        c.shade(hole_in & np.roll(np.roll(cover, 2, 0), 1, 1) & ~np.roll(cover, 1, 0), .3)
+        c.mask(dn | rt, tone[3])            # the lip of render facing the light from inside the hole
+        c.mask((up | lf) & ~(dn | rt), tone[0])
+    else:
+        c.mask((up | lf), tone[3])
+        c.mask((dn | rt) & ~(up | lf), tone[0])
+        c.shade(band & ~cover & np.roll(dn, 1, 0), .5); c.shade(band & ~cover & np.roll(rt, 1, 1), .4)
+
+
+def _crack(c, rng, x, y, n):
+    pts = [(x, y)]
+    for _ in range(n):
+        x += int(rng.integers(-2, 3)); y += int(rng.integers(2, 4))
+        pts.append((x, y))
+    keep = c.a.copy()
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        c.line([(ax, ay), (bx, by)], '#120a12')
+        c.px(bx + 1, by, '#6a5a60')         # the lit lip of the crack
+    if n > 3 and rng.random() < .7:          # a branch
+        kx, ky = pts[n // 2]
+        c.line([(kx, ky), (kx + int(rng.choice([-4, 4])), ky + 4)], '#120a12')
+    glass = (keep[..., 3] == 0) | (keep[..., :3].astype(int).sum(2) > 420)
+    c.a[glass] = keep[glass]                 # only on the wall: never in the sky or across lit glass
+
+
+def weather(c, kind, w, seed, floors):
+    rng = np.random.default_rng(1700 + seed * 5 + len(kind))
+    op = c.a[..., 3] > 0
+    top = FLOOR_Y[1] - 9 if floors == 1 else 0            # the cornice row (a one-floor block's roof is lower; junk stands on it)
+    # cracks from the window corners and the cornice
+    cols = list(range(15, w - 32, 36))
+    for _ in range(3 + w // 60):
+        wx = int(rng.choice(cols)) + int(rng.choice([-3, WIN_W + 2]))
+        fy = int(rng.choice(FLOOR_Y[2 - max(1, floors):] if floors else FLOOR_Y)) + 10 + WIN_H + 4
+        if fy < top + 10:
+            continue
+        _crack(c, rng, wx, fy, int(rng.integers(3, 8)))
+    for _ in range(2):
+        _crack(c, rng, int(rng.integers(14, w - 14)), top + 9, int(rng.integers(3, 6)))
+    # the light: the wall darkens toward the roof (away from the street lamps) and toward the far pier,
+    # in dithered steps so it reads as painted bands, not a gradient
+    yy, xx = c.yy, c.xx
+    chk = (xx + yy) % 2 == 0
+    for k, (a, b) in enumerate(((top, top + 14), (top + 14, top + 30), (top + 30, top + 48))):
+        m = (yy >= a) & (yy < b)
+        c.shade(m & (chk | (k == 0)), (.34, .24, .14)[k])
+    c.shade((xx >= w - 10) & (yy < SIGN_Y), .26)
+    c.shade((xx >= w - 18) & (xx < w - 10) & chk & (yy < SIGN_Y), .2)
+    # knock the corners and the roofline about: chips out of the cornice, a broken corner, a sag
+    a = c.a
+    for x0 in (0, w):                                 # the two top corners broken off at an angle
+        d = int(rng.integers(3, 7))
+        for k in range(d):
+            xs = range(0, d - k) if x0 == 0 else range(w - d + k, w)
+            for x in xs:
+                a[top + k, x] = 0
+    for _ in range(w // 18):
+        x = int(rng.integers(6, w - 6)); cw = int(rng.integers(2, 6)); dp = int(rng.integers(1, 3))
+        a[top:top + dp, x:x + cw] = 0
+        a[top + dp, x:x + cw] = hx('#1c1218')                  # the broken face in shadow
+    # the sag: the cornice bellies down a pixel or two in the middle
+    sag = int(rng.integers(2, 4))
+    for x in range(w):
+        s_ = int(round(sag * math.sin(math.pi * x / max(1, w - 1))))
+        if s_:
+            col = a[top:top + 12, x].copy()
+            a[top + s_:top + 12, x] = col[:12 - s_]; a[top:top + s_, x] = 0
+    c.a = a
+    # the lean: the upper wall is a pixel or two off true (the shop front stays plumb on the pavement)
+    lean = [2, -2, 3, -3, 2, -3, 3, -2][seed % 8]
+    ph = rng.uniform(0, 6.28)
+    lean_x = {}
+    for y in range(c.h):
+        t = max(0, SHOP_Y - y) / (SHOP_Y - top + 1)
+        dx = int(round(lean * t + 1.2 * t * math.sin(ph + y / 17.0)))    # off true, and not even straight
+        lean_x[y] = dx
+        if dx:
+            row = c.a[y].copy()
+            c.a[y] = np.roll(row, dx, 0)
+            if dx > 0:
+                c.a[y, :dx] = row[0]
+            else:
+                c.a[y, dx:] = row[-1]
+    rig = FACADE_RIG.get((kind, w, seed, floors))
+    if rig:
+        rig['plat'][:] = [(x + lean_x[min(c.h - 1, y)], y, pw) for (x, y, pw) in rig['plat']]
+        rig['win'][:] = [(x + lean_x[min(c.h - 1, y + 14)], y) for (x, y) in rig['win']]
+        rig['lit'][:] = [(x + lean_x[min(c.h - 1, y + 14)], y, k) for (x, y, k) in rig['lit']]
+    return lean_x
+
+
+def haze(img, col, k0, k1, lift=0.0):
+    """aerial perspective for the far layers: blend toward the night haze, more at the foot (mist off the street),
+    and squeeze the contrast so the hard dark lines go soft"""
+    a = np.array(img).astype(np.float32)
+    h = a.shape[0]
+    k = (k0 + (k1 - k0) * (np.arange(h) / (h - 1)))[:, None, None]
+    hz = np.array(hx(col)[:3], np.float32)
+    rgb = a[..., :3]
+    lum = rgb.mean(2, keepdims=True)
+    rgb = np.where(lum < 40, rgb + (40 - lum) * .6, rgb)        # no pure-black lines in the distance
+    rgb = rgb * (1 - k) + hz * k + lift
+    a[..., :3] = np.clip(rgb, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
 
 # ================================================================ street props (Sprite-lit, outlined)

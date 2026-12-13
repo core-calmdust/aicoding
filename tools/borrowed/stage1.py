@@ -59,6 +59,26 @@ def el_pillar(h):
 EL_Y = 34                      # deck top (world y); the deck is 30 tall
 
 
+def pool(near, lamps):
+    """each street lamp throws a warm pool on the wall behind it and the pavement under it, in three dithered rings
+    (こあ2 2026-12-13 "陰影感が足りない（背景なども）": the street wall is lit from below, dark up under the roofs)"""
+    a = np.array(near).astype(np.int16)
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    warm = np.array(hx('#e8964a')[:3], np.int16)
+    for (lx, ly) in lamps:
+        x0, x1 = max(0, lx - 80), min(w, lx + 80)
+        sub = a[:, x0:x1]
+        dx = (xx[:, x0:x1] - lx) / 70.0; dy = (yy[:, x0:x1] - (ly + 20)) / 82.0
+        d = np.sqrt(dx * dx + dy * dy)
+        chk = ((xx[:, x0:x1] + yy[:, x0:x1]) % 2 == 0)
+        k = np.where(d < .38, .26, np.where(d < .38 + .02 * chk + .24, .16, np.where(d < .66 + .04 * chk + .3, .07, 0)))
+        k = k * (sub[..., 3] > 0)
+        sub[..., :3] = (sub[..., :3] * (1 - k[..., None]) + warm * k[..., None]).astype(np.int16)
+        a[:, x0:x1] = sub
+    near.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'))
+
+
 def compose():
     near = Image.new('RGBA', (LEN, 240))
     rig = {'plat': [], 'win': [], 'neon': [], 'len': LEN, 'arena': ARENA, 'ground': G, 'el': [1456, ARENA + 64, EL_Y],
@@ -116,4 +136,5 @@ def compose():
                 rig['hole'].append([x + 30, G + 30])             # steam comes up through the manholes
             pk = bg.PUDDLES[k]
             rig['pud'].append([x + pk[0], G + pk[1], pk[2]])     # rain rings on the puddles
+    pool(near, rig['lamp'])
     return near, rig
