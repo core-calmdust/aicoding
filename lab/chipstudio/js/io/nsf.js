@@ -208,5 +208,29 @@ function build(proj, opts) {
   file.set(hdr, 0); file.set(code, 128); file.set(dmc.mem, 128 + 0x1000); file.set(Uint8Array.from(data), 128 + 0x5000);
   return { file, info, size: file.length };
 }
-CS.nsf = { build, PLAYER };
+
+/* NSFe: the same program and data in the extended format, which also carries what plain NSF cannot — UTF-8 names
+   (Japanese titles), each song's name, its length (one pass; a looping song fades out over 4 s after it) — in chunks:
+   INFO, BANK, RATE, auth, tlbl, time, fade, DATA, NEND. Players that read NSFe show the song names and stop on time. */
+function buildNsfe(proj, opts) {
+  opts = opts || {};
+  const r = build(proj, opts), h = r.file;
+  const enc = s => Array.from(unescape(encodeURIComponent(String(s || ''))), c => c.charCodeAt(0));
+  const u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  const chunk = (id, data) => [...u32(data.length), ...[...id].map(c => c.charCodeAt(0)), ...data];
+  const out = [0x4E, 0x53, 0x46, 0x45];   // NSFE
+  out.push(...chunk('INFO', [h[8], h[9], h[10], h[11], h[12], h[13], h[0x7A], h[0x7B], h[6], 0]));
+  out.push(...chunk('BANK', Array.from(h.subarray(0x70, 0x78))));
+  out.push(...chunk('RATE', [h[0x6E], h[0x6F]]));
+  out.push(...chunk('auth', [].concat(enc(opts.title || proj.title || 'CHIP STUDIO'), 0, enc(opts.author || proj.author || ''), 0, enc(opts.copyright || proj.copyright || ''), 0, enc('CHIP STUDIO'), 0)));
+  out.push(...chunk('tlbl', [].concat(...r.info.map(t => enc(t.name).concat(0)))));
+  out.push(...chunk('time', [].concat(...r.info.map(t => u32(Math.round(t.secs * 1000))))));
+  out.push(...chunk('fade', [].concat(...r.info.map(t => u32(t.loop >= 0 ? 4000 : 0)))));
+  const body = new Uint8Array(out.length + 8 + (h.length - 128) + 8);
+  body.set(out, 0); let p = out.length;
+  body.set([...u32(h.length - 128), 0x44, 0x41, 0x54, 0x41], p); p += 8; body.set(h.subarray(128), p); p += h.length - 128;
+  body.set([0, 0, 0, 0, 0x4E, 0x45, 0x4E, 0x44], p);
+  return { file: body, info: r.info, size: body.length };
+}
+CS.nsf = { build, PLAYER, buildNsfe };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

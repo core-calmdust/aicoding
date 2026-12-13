@@ -403,7 +403,8 @@ class App {
   }
   toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(this.toastT); this.toastT = setTimeout(() => { t.hidden = true; }, ms || 2200); }
   download(name, data, type) { const b = new Blob([data], { type: type || 'application/octet-stream' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
-  safeName(s) { return String(s || 'chipstudio').replace(/[^\w.-]+/g, '_').slice(0, 40) || 'chipstudio'; }
+  // keeps Japanese and other letters; only what file systems refuse becomes _
+  safeName(s) { return [...String(s || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^[\s.]+|[\s.]+$/g, '')].slice(0, 40).join('') || 'chipstudio'; }
   saveFile() { this.download(this.safeName(this.P.title) + '.chipstudio.json', JSON.stringify(this.P), 'application/json'); this.toast(T('saved')); }
   openFile() {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
@@ -583,14 +584,20 @@ class App {
   }
   nsfDialog() {
     const body = h('div', 'form');
-    const row = (lab, v) => { const r = h('label', 'fr'); const i = h('input'); i.value = v || ''; i.maxLength = 31; r.append(h('span', '', lab), i); body.append(r); return i; };
+    // NSF: names in 31 ASCII bytes. NSFe: the same program plus UTF-8 names, each song's name and length
+    const fr = h('label', 'fr'), fmt = h('select'); fr.append(h('span', '', T('nsfFormat')), fmt); body.append(fr);
+    for (const [v, k] of [['nsf', 'nsfPlain'], ['nsfe', 'nsfeExt']]) { const o = h('option', '', T(k)); o.value = v; fmt.append(o); }
+    fmt.value = this.P.nsfFormat || 'nsf';
+    const row = (lab, v) => { const r = h('label', 'fr'); const i = h('input'); i.value = v || ''; r.append(h('span', '', lab), i); body.append(r); return i; };
     const ti = row(T('nsfTitle'), this.P.title), au = row(T('author'), this.P.author), co = row(T('copyright'), this.P.copyright);
+    const lim = () => { const e = fmt.value === 'nsfe'; for (const i of [ti, au, co]) i.maxLength = e ? 255 : 31; }; lim(); fmt.onchange = lim;
     const list = h('div', 'songs'); const cks = this.P.songs.map((s, k) => { const l = h('label', 'ck'); const c = h('input'); c.type = 'checkbox'; c.checked = true; l.append(c, h('span', '', (k + 1) + '. ' + s.name)); list.append(l); return c; });
     body.append(list);
     this.dialog(T('exportNsf'), body, [[T('cancel')], [T('exportNsf'), () => {
       this.P.title = ti.value; this.P.author = au.value; this.P.copyright = co.value; this.save();
       const songs = cks.map((c, k) => c.checked ? k : -1).filter(k => k >= 0); if (!songs.length) return false;
-      try { const r = CS.nsf.build(this.P, { songs }); this.download(this.safeName(this.P.title) + '.nsf', r.file); this.toast(T('exported') + ' (' + Math.round(r.size / 1024) + ' KB)'); } catch (e) { alert(String(e)); }
+      const e = fmt.value === 'nsfe'; this.P.nsfFormat = fmt.value;
+      try { const r = CS.nsf[e ? 'buildNsfe' : 'build'](this.P, { songs }); this.download(this.safeName(this.P.title) + (e ? '.nsfe' : '.nsf'), r.file); this.toast(T('exported') + ' (' + Math.round(r.size / 1024) + ' KB)'); } catch (e) { alert(String(e)); }
     }, true]]);
   }
   wavExport() { this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30); }
