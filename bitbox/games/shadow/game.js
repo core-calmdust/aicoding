@@ -88,6 +88,7 @@ const G = {
       : [['← → / A D', 'sWalk'], ['Z / Space', 'jump'], ['X / Shift + ✚', 'sLampMove'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
   },
   S: null, L: null, Wd: null,
+  aheadKeys: ['S', 'L', 'Wd'],   // the world (Wd) is played too: copied with the state for run-ahead (app.js presentAhead)
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0 }; },
   boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
