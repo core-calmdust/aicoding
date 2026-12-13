@@ -158,7 +158,7 @@ sheets = {'chr': 'chr.png'}
 allf = {k: ['chr'] + v for k, v in frames.items()}
 
 # ---------------- stage 1: tiles and props ----------------
-B = Atlas('st1', 1024, ink_prefixes=('crate', 'canister', 'console'))
+B = Atlas('st1', 1024, ink_prefixes=('crate', 'canister'))
 for i, k in enumerate(('win', 'panel', 'pipe', 'door', 'vent', 'bay', 'locker')):
     for v in range(3):   # three of each, painted from different seeds, so neighbours never repeat
         B.add('w.' + k + ('' if v == 0 else str(v + 1)), bg2.wall(k, i * 3 + v), 0, 0)

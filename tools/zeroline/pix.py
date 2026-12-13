@@ -266,7 +266,7 @@ class Atlas:
         self.inkp = tuple(ink_prefixes)
 
     def add(self, key, im, ax, ay):
-        if self.inkp and key.startswith(self.inkp):
+        if self.inkp and key.startswith(self.inkp) and not key.endswith('.w'):   # wrecks are scenery: no outline
             im = ink(im)
         t, x0, y0 = trim(im)
         self.items.append((key, t, ax - x0, ay - y0))
