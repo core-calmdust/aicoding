@@ -248,7 +248,7 @@ const G = {
     // a miss after the boss fell: start again on the straight just before the station, past every boss lap (they look
     // all alike, so riding even one of them again after the boss is gone reads as an endless loop: こあ 2026-12-13
     // 「倒した直後に落下死すると、復活後ボスが出ずにループする」)
-    if (S.boss && S.boss.dead && L.lap) x = Math.max(x, L.goal ? L.goal - 280 : L.bossX + 5 * L.lap + 16);
+    if (S.boss && S.boss.dead && L.lap) x = Math.max(x, L.goal ? L.goal - 90 : L.bossX + 5 * L.lap + 16);   // (こあ「復活で7秒だと長く感じるかも」: the station a second away)
     S.C = Ph.newCart(L, x); S.C.inv = 90;
     S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) };
     S.gh = []; S.fx = []; S.pops = []; S.shots = [];
@@ -658,7 +658,7 @@ const G = {
         if (S.cont > 0) { S.mode = 'continue'; S.t = 0; S.cs = 0; Chip.stop(); return; }
         return this.gameOver();
       }
-      this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; Chip.play('start');
+      this.spawnAt(S.cp); S.mode = 'intro'; S.t = S.boss && S.boss.dead ? 100 : 60; Chip.play('start');   // (after the boss: a short READY)
     }
   },
   gameOver() { const S = this.S; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); },

@@ -5,7 +5,7 @@
 // Each case must reach STAGE CLEAR within LIMIT frames of the miss (the old bug rode the empty boss laps for ~70 s; since 2026-12-13 a miss after the boss restarts just before the station).
 const path = require('path'), { execSync } = require('child_process');
 const pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
-const BASE = process.env.GT_BASE || 'http://localhost:8765', LIMIT = 700;
+const BASE = process.env.GT_BASE || 'http://localhost:8765', LIMIT = 450;
 (async () => {
   let b; try { b = await pw.chromium.launch(); } catch (e) { b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }); }
   const p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
