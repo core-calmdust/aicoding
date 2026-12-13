@@ -66,7 +66,23 @@ class App {
     this.fitView(); this.refreshAll(); if (!quiet) this.save();
   }
   // the instrument the channel uses most (what a new note there most likely wants)
-  pickUsedInst() { const c = {}; for (const n of this.track().notes) c[n.i] = (c[n.i] || 0) + 1; const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; if (k != null && this.P.insts[k]) { this.S.inst = +k; this.S.layer = 0; } }
+  // the instrument for the channel: the one its notes use most, else the first made for its family
+  instFits(k) { return CS.instFits(this.P.insts[k], this.chan().kind); }
+  pickUsedInst() {
+    const kind = this.chan().kind; if (kind === 'dpcm') return;
+    const c = {}; for (const n of this.track().notes) if (CS.instFits(this.P.insts[n.i], kind)) c[n.i] = (c[n.i] || 0) + 1;
+    const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
+    if (k != null) { this.S.inst = +k; this.S.layer = 0; return; }
+    if (this.instFits(this.S.inst)) return;
+    const j = this.P.insts.findIndex(I => CS.instFits(I, kind)); if (j >= 0) { this.S.inst = j; this.S.layer = 0; }
+  }
+  // before a new note: an instrument of the channel's family (a new one when the module has none yet, its own undo step)
+  ensureInst() {
+    const kind = this.chan().kind; if (kind === 'dpcm' || this.instFits(this.S.inst)) return this.S.inst;
+    this.pickUsedInst(); if (this.instFits(this.S.inst)) { this.panel.refresh(['list', 'ed']); return this.S.inst; }
+    const fam = CS.famOf(kind); this.editProj(() => { this.P.insts.push(CS.newInst(this.P, fam, T('fam')[fam] + ' ' + (this.P.insts.filter(x => x.kind === fam).length + 1))); this.S.inst = this.P.insts.length - 1; this.S.layer = 0; });
+    return this.S.inst;
+  }
   fitView() { const s = this.song(), R = this.roll; R.zx = Math.max(0.6, Math.min(8, (R.cv._w - 66) / Math.max(s.bar * s.t16 * 5, Math.min(s.len, s.bar * s.t16 * 8) + s.bar * s.t16))); R.sx = -R.preT(); R.centerOn(this.track().notes); }
   demo() {
     // a short tune so the first visit has something to hear: lead with velocity accents, the fast arp, bass and drums
@@ -102,7 +118,7 @@ class App {
   }
   undo() { const u = this.undoS.pop(); if (!u) return; this.put(u.scope, u.song, u.before); this.redoS.push(u); this.S.song = Math.min(u.song, this.P.songs.length - 1); this.afterHistory(); }
   redo() { const u = this.redoS.pop(); if (!u) return; this.put(u.scope, u.song, u.after); this.undoS.push(u); this.S.song = Math.min(u.song, this.P.songs.length - 1); this.afterHistory(); }
-  afterHistory() { this.S.sel.clear(); if (this.S.inst >= this.P.insts.length) this.S.inst = 0; this.audio.post({ type: 'project', proj: { chips: this.P.chips, samples: this.P.samples } }); this.refreshAll(); this.changed(); }
+  afterHistory() { this.S.sel.clear(); if (this.S.inst >= this.P.insts.length) this.S.inst = 0; if (!this.instFits(this.S.inst)) this.pickUsedInst(); this.audio.post({ type: 'project', proj: { chips: this.P.chips, samples: this.P.samples } }); this.refreshAll(); this.changed(); }
   editProj(fn, scope) { this.begin(scope || 'all'); fn(); this.commit(); this.panel.refresh(); this.refreshTracks(); this.roll.dirty = true; }
   editNotes(fn) { this.begin(); fn(); this.commit(); this.panel.refresh(['note']); this.roll.dirty = true; }
   beginInst() { this.begin('insts'); }
@@ -239,7 +255,7 @@ class App {
   // step input in the roll: a note at the position, a grid long (keys held together make a chord there)
   stepNote(t, p, vel) {
     if (this.roll.echo()) { this.toast(T('echoLocked'), 2600); return null; }
-    this.begin(); const tr = this.track(), n = { t, d: this.grid(t), p, v: vel, i: this.S.inst };
+    this.ensureInst(); this.begin(); const tr = this.track(), n = { t, d: this.grid(t), p, v: vel, i: this.S.inst };
     tr.notes.push(n); this.sortTrack(tr);
     const keep = [...this.S.sel].filter(m => m.t === t); this.S.sel = new Set(keep.concat(n));
     this.commit(); this.syncLen(); this.onSel(); this.roll.dirty = true; return n;
@@ -287,7 +303,7 @@ class App {
     const S = this.S, T2 = this.trk; S.view = v === 'tracker' ? 'tracker' : 'roll';
     try { localStorage.setItem('chipstudio-view', S.view); } catch (e) {}
     const tk = S.view === 'tracker';
-    $('.rollw').hidden = tk; $('.lanew').hidden = tk; $('.trkw').hidden = !tk; $('.rollonly').hidden = tk; $('.trkonly').hidden = !tk;
+    $('.rollw').hidden = tk; $('.lanew').hidden = tk; $('.lanesp').hidden = tk; $('.trkw').hidden = !tk; $('.rollonly').hidden = tk; $('.trkonly').hidden = !tk;
     if (tk) { T2.resize(); T2.row = Math.max(0, Math.min(T2.nRows() - 1, T2.tr(first ? 0 : Math.max(S.pos, this.roll.sx)))); T2.B = null; T2.syncCh(); T2.top = Math.max(0, T2.row - 4); T2.scrollTo(); if (!first) $('#trk').focus(); }
     else if (!first) { this.roll.resize(); const t = T2.rt(T2.row), R = this.roll, vis = (R.cv._w - 66) / R.zx; if (t < R.sx || t > R.sx + vis) { R.sx = Math.max(0, t - vis * 0.1); R.clampScroll(); } }
     this.trkUI(); this.ui(); this.roll.dirty = true;
@@ -363,7 +379,10 @@ class App {
   refreshTracks() {
     const B = $('#tracks'); B.innerHTML = ''; const S = this.S, song = this.song();
     let chip = null;
-    for (const c of CS.CH) {
+    // the chips switched on first (in their usual order), then the ones off
+    const rank = c => CS.CHIPS.indexOf(c) + (c === '2A03' || CS.chipOn(this.P, c) ? 0 : 100);
+    const list = CS.CH.slice().sort((a, b) => rank(a.chip) - rank(b.chip) || CS.CH.indexOf(a) - CS.CH.indexOf(b));
+    for (const c of list) {
       if (c.chip !== chip) {
         chip = c.chip; const on = CS.chipOn(this.P, chip), cp = chip;   // cp: this header's chip (the handlers below must not see the loop's later value)
         const fold = on && !!S.fold[cp];
@@ -557,7 +576,7 @@ class App {
         const cs = h('select'); const o0 = h('option', '', '—'); o0.value = ''; cs.append(o0);
         for (const chip of CS.CHIPS) { const g = h('optgroup'); g.label = T('chipName')[chip] || chip; for (const c of CS.CH.filter(x => x.chip === chip)) { const o = h('option', '', c.short); o.value = c.id; g.append(o); } cs.append(g); }
         cs.value = map[part.key] || '';
-        const is = h('select'); const fill = () => { const kind = (CS.CH.find(c => c.id === cs.value) || {}).kind; is.innerHTML = ''; const a = h('option', '', T('midiAuto')); a.value = '-1'; is.append(a); P.insts.forEach((I, k) => { const o = h('option', '', I.name); o.value = k; is.append(o); }); is.disabled = !cs.value || kind === 'dpcm'; };
+        const is = h('select'); const fill = () => { const kind = (CS.CH.find(c => c.id === cs.value) || {}).kind; is.innerHTML = ''; const a = h('option', '', T('midiAuto')); a.value = '-1'; is.append(a); P.insts.forEach((I, k) => { if (!CS.instFits(I, kind)) return; const o = h('option', '', I.name); o.value = k; is.append(o); }); is.disabled = !cs.value || kind === 'dpcm'; };
         cs.onchange = fill; fill();
         r.append(lab, cs, is); tbl.append(r); rows.push({ part, cs, is, P });
       }
@@ -569,7 +588,7 @@ class App {
       if (!Object.values(map).some(Boolean)) return false;
       const add = dest.value === 'add', P = add ? this.P : CS.newProject();
       const go = () => {
-        const res = CS.smf.toSong(M, P, map, insts, add ? fname : (M.title || fname), { tempo: tsel.value });
+        const res = CS.smf.toSong(M, P, map, insts, add ? fname : (M.title || fname), { tempo: tsel.value }); CS.fixKinds(P);
         // turn on the chips the chosen channels need
         for (const id of Object.values(map)) { const c = CS.CH.find(x => x.id === id); if (!c || c.chip === '2A03') continue; if (c.chip === 'N163') P.chips.N163 = Math.max(CS.n163Count(P.chips), c.idx + 1); else P.chips[c.chip] = true; }
         if (add) { P.songs.push(res.song); this.S.song = P.songs.length - 1; }
@@ -720,7 +739,8 @@ class App {
       }
       if (mod && e.key.toLowerCase() === 'v') {
         if (!this.clip || this.roll.echo()) return; e.preventDefault(); const at = this.roll.snap(this.playing ? this.playAt : Math.max(this.S.pos, this.roll.sx));
-        this.begin(); const add = this.clip.map(n => Object.assign(CS.clone(n), { t: n.t + at })); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;
+        const kind = this.chan().kind, fit = kind === 'dpcm' || this.clip.every(n => CS.instFits(this.P.insts[n.i], kind)), ii = fit ? -1 : this.ensureInst();
+        this.begin(); const add = this.clip.map(n => Object.assign(CS.clone(n), { t: n.t + at }, ii >= 0 && !CS.instFits(this.P.insts[n.i], kind) ? { i: ii } : {})); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;
       }
       if (e.key === 'Delete' || e.key === 'Backspace') { if (!sel.length) return; e.preventDefault(); this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return; }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (!sel.length) return; e.preventDefault(); this.transpose((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 12 : 1)); return; }

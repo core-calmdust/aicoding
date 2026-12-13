@@ -139,7 +139,8 @@ function guess(M, proj) {
 }
 // which instrument a channel's part uses by default: by name, then any
 function instFor(proj, kind, role) {
-  const I = proj.insts, find = re => I.findIndex(x => re.test(x.name));
+  const I = proj.insts, fam = CS.famOf ? CS.famOf(kind) : null, ok = x => !fam || !x.kind || x.kind === fam;
+  const find = re => I.findIndex(x => ok(x) && re.test(x.name));
   let k = -1;
   if (role === 'kick') k = find(/kick|bd/i); else if (role === 'snare') k = find(/snare|sd/i); else if (role === 'hat') k = find(/hat|hh/i);
   else if (role === 'open') k = find(/open|crash|cym/i), k = k < 0 ? find(/hat/i) : k; else if (role === 'tom') k = find(/tom|kick/i);
@@ -147,6 +148,9 @@ function instFor(proj, kind, role) {
   else if (kind === 'fm') k = find(/fm|flute|vrc7/i); else if (kind === 'fds') k = find(/fds/i); else if (kind === 'n163') k = find(/n163|namco/i);
   else if (kind === 'ay') k = find(/5b|ay|buzz/i); else if (kind === 'saw') k = find(/saw/i);
   else k = find(/lead/i);
+  // only an instrument made for the channel's family; none there yet: a new one
+  if (k < 0 && fam) k = I.findIndex(x => x.kind === fam);
+  if (k < 0 && fam && CS.newInst) { I.push(CS.newInst(proj, fam)); k = I.length - 1; }
   return k >= 0 ? k : 0;
 }
 
