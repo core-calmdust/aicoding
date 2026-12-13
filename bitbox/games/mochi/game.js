@@ -40,7 +40,7 @@ const WOB_T = 48;     // frames a daruma sits up and wobbles between runs
 const OPENING = [
   { sc: 'bite', l: ['THE NIGHT OF THE FULL MOON.', 'TSUKIMI CREPT INTO THE MOON PALACE', 'AND BIT THE KING\'S OWN MOCHI.'] },
   { sc: 'king', l: ['MOCHI KING: A THIEF IN MY PALACE!', 'THAT BITE WILL COST YOU', 'YOUR SOUL, LITTLE RABBIT...'] },
-  { sc: 'deal', l: ['...UNLESS YOU COLLECT MY DEBTS.', 'EVERY YOKAI BELOW OWES ME DANGO -', 'THEIR SOULS, ROLLED UP ROUND.'] },
+  { sc: 'deal', l: ['...UNLESS YOU COLLECT MY DEBTS.', 'THE YOKAI BELOW WHO COULDN\'T PAY -', 'I ROLLED THEIR SOULS INTO DANGO.'] },
   { sc: 'sign', l: ['BRING BACK EVERY LAST ONE.', 'MY BAILIFF KUROBANE WILL WATCH.', 'NOW... SIGN HERE.'] },
 ];
 const ENDING = { sc: 'throne', l: ['MOCHI KING: HA! THE DEBT IS PAID...', 'ALMOST. ONE SOUL IS STILL MISSING.', 'SERVE ME FOREVER - OR TEAR IT UP?'] };
@@ -55,7 +55,7 @@ const QUOTES = ['THE TANUKI OWE ME. TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBT
 const JA = {
   bite: ['満月の夜。', 'ツキミは月の宮殿にしのびこみ、', '大王の餅をかじってしまった。'],
   king: ['餅大王：わが宮殿にどろぼうめ！', 'そのひとくちの代わりに', 'おまえの魂をもらうぞ、子うさぎ…'],
-  deal: ['…だが、取り立て役をやるなら別だ。', '地上の妖怪はみな団子を借りている。', '団子とは、やつらの丸めた魂よ。'],
+  deal: ['…だが、取り立て役をやるなら別だ。', '地上の妖怪はみな、わしに借りがある。', '払えぬやつの魂は、団子に丸めてある。'],
   sign: ['ひとつ残らず持ってこい。', '見張りは取り立て人クロバネだ。', 'さあ…ここに判を押せ。'],
   throne: ['餅大王：はっは！借金は返った…', '…いや、魂がひとつ足りぬな。', '永遠に仕えるか、契約を破るか？'],
   serve: ['ツキミはひれ伏し、契約に従った。', 'いまは大王のために取り立てを続け、', '地上で笑うことは二度とない。'],
