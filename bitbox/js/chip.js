@@ -198,6 +198,125 @@ function compileSong(def, bank) {
   return out;
 }
 
+/* ---------------- a fresh output after the page was away ---------------- */
+// (こあ2 2026-12-13「ブラウザからホームに戻って再び復活すると音が遅延することがある」, phones: iOS Safari, Android Chrome) After the
+// page has been away (the home screen, another app, the screen locked), a phone can hand the context back with its output
+// running far behind what it renders, or 'running' on a clock that stands still. The worklet makes every sound the moment it
+// is asked for, so either way all of it comes out late, and suspend() → resume() (shared/phonesnd.js) does not always bring it
+// back. So, as 大百科 does for its sounds (phonesnd v4: a sound plays when asked for, or not at all), the first real tap / click /
+// key after the page comes back builds a new context and worklet in that gesture (a gesture is what lets iOS start it), the
+// song carries on there from where it was (the old worklet tells where; what the game asked for since is passed on after
+// it), and the old context is closed. On phones this is done after every return; elsewhere only when the clock stands still
+// or the reported output delay has grown. Effects asked for while the sound is not coming out are dropped (Chip.sfx).
+// Chip.fresh.log keeps the last steps (rebuild / swap / frozen / lag), Chip.fresh.lag() the reported output delay in ms.
+const Fresh = {
+  chip: null, next: null, busy: false, away: false, last: -1e9, base: null, clk: null, hideSnap: null,
+  ask0: 0, wait: new Map(), seq: 0, tail: [], log: [],
+  touch: (() => { try { return matchMedia('(hover: none), (pointer: coarse)').matches; } catch (e) { return false; } })(),   // phones and tablets
+  note(ev, x) { this.log.push({ t: Date.now(), ev, x: x == null ? '' : x }); if (this.log.length > 40) this.log.shift(); },
+  wall: () => Date.now() / 1000,   // (shared/focusgate.js holds performance.now while the page is hidden)
+  watch(chip) {
+    if (this.chip) return; this.chip = chip;
+    const T = new Map();
+    addEventListener('touchstart', e => { for (const t of e.changedTouches) T.set(t.identifier, { x: t.clientX, y: t.clientY, m: false }); }, { capture: true, passive: true });
+    addEventListener('touchmove', e => { for (const t of e.changedTouches) { const o = T.get(t.identifier); if (o && Math.hypot(t.clientX - o.x, t.clientY - o.y) > 10) o.m = true; } }, { capture: true, passive: true });
+    addEventListener('touchend', e => { let tap = false; for (const t of e.changedTouches) { const o = T.get(t.identifier); T.delete(t.identifier); if (o && !o.m) tap = true; } if (tap) this.act('tap'); }, { capture: true, passive: true });
+    addEventListener('touchcancel', e => { for (const t of e.changedTouches) T.delete(t.identifier); }, { capture: true, passive: true });
+    addEventListener('click', () => this.act('click'), { capture: true, passive: true });
+    addEventListener('keydown', e => { if (!e.repeat) this.act('key'); }, { capture: true, passive: true });
+    addEventListener('mousedown', () => this.act('mouse'), { capture: true, passive: true });
+    const hide = () => {
+      if (this.away) return; this.away = true; this.note('hidden');
+      const c = chip.ctx; if (c && chip.node && c.state === 'running') this.ask(chip.node, c, 0).then(q => { if (q) this.hideSnap = q; });
+    };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else this.shown(); });
+    addEventListener('pagehide', hide); addEventListener('pageshow', () => { if (!document.hidden) this.shown(); });
+    setInterval(() => this.tick(), 250);
+  },
+  shown() { this.clk = null; if (this.away) this.note('shown'); this.came = this.away; this.away = false; },
+  // the clock: looked at every 0.25 s while the page is shown, compared over at least 0.3 s
+  tick() {
+    const c = this.chip.ctx; if (!c || document.hidden) return;
+    const w = this.wall(); let ct = 0; try { ct = c.currentTime; } catch (e) { return; }
+    if (c.state !== 'running') { this.clk = null; return; }
+    if (!this.clk) { this.clk = { w, ct, f: false }; return; }
+    const dt = w - this.clk.w;
+    if (dt >= 0.3) { const f = ct - this.clk.ct < dt * 0.5; if (f && !this.clk.f) this.note('frozen'); this.clk = { w, ct, f }; }
+    // the usual output delay of this device (measured while all is well: not just after a return)
+    if (!this.came && !this.clk.f) { const l = lagOf(c); if (l != null && l >= 0) this.base = this.base == null ? l : Math.min(this.base, l); }
+  },
+  frozen(c) {
+    if (!this.clk || c !== this.chip.ctx || c.state !== 'running') return false;
+    if (this.clk.f) return true;
+    const dt = this.wall() - this.clk.w; if (dt < 0.15) return false;
+    let ct = 0; try { ct = c.currentTime; } catch (e) { return false; }
+    return ct - this.clk.ct < dt * 0.5;
+  },
+  lagged(c) { const l = lagOf(c); return l != null && l > 0.15 && l - (this.base == null ? 0.05 : this.base) > 0.12; },
+  lag() { const c = this.chip && this.chip.ctx; const l = c ? lagOf(c) : null; return { ms: l == null ? null : Math.round(l * 1000), base: this.base == null ? null : Math.round(this.base * 1000) }; },
+  // a real gesture (a tap that did not travel, a click, a key, a mouse button): rebuild if the sound needs it
+  act(why) {
+    const chip = this.chip, c = chip.ctx;
+    if (!c || !chip.node || this.busy || document.hidden || !c.audioWorklet) return;
+    const came = this.came, fr = this.frozen(c);
+    if (!came && !fr) return;
+    this.came = false;
+    if (this.wall() - this.last < 2) return;
+    if (fr || this.touch || this.lagged(c)) this.rebuild(why + (fr ? ' frozen' : came ? ' back' : ''));
+  },
+  // ask a worklet where its song is (resolves null if it cannot answer: its context is not running)
+  ask(node, c, ms) {
+    const id = ++this.ask0, seq = this.seq;
+    return new Promise(res => {
+      if (!node || c.state !== 'running') return res(null);
+      this.wait.set(id, q => { q.seq = seq; q.w = this.wall(); res(q); });
+      try { node.port.postMessage({ type: 'snap', id }); } catch (e) { this.wait.delete(id); return res(null); }
+      if (ms) setTimeout(() => { if (this.wait.delete(id)) res(null); }, ms);
+    });
+  },
+  got(node, d) { const f = this.wait.get(d.id); if (f) { this.wait.delete(d.id); f(d); } },
+  // every message for the music (not the effects) is numbered, so a rebuilt worklet can be handed what came after its snapshot
+  keep(m) { if (m.type === 'sfx' || m.type === 'snap') return; this.seq++; this.tail.push({ seq: this.seq, m }); if (this.tail.length > 40) this.tail.shift(); },
+  rebuild(why) {
+    const chip = this.chip, old = chip.ctx, oldNode = chip.node, AC = window.AudioContext || window.webkitAudioContext, live0 = chip.live() && !chip.away;
+    let ctx;
+    // (an option the browser ignores, so that shared/phonesnd.js does not hand back its spare context, which was there while the page was away too)
+    try { ctx = new AC({ latencyHint: 'interactive', bbFresh: 1 }); } catch (e) { return; }
+    if (!ctx.audioWorklet) { try { ctx.close(); } catch (e) {} return; }
+    this.busy = true; this.last = this.wall(); this.note('rebuild', why);
+    try { if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+    try { const b = ctx.createBuffer(1, 1, ctx.sampleRate || 44100), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) {}   // opens the output inside the gesture (iOS)
+    chip.bind(ctx);
+    const done = ok => { this.busy = false; if (!ok) { try { ctx.close(); } catch (e) {} } };
+    Promise.all([chip.attach(ctx), this.ask(oldNode, old, 150)]).then(([node, q]) => {
+      if (chip.ctx !== old) return done(false);
+      // the song where the old worklet has it now: it answered as the tap came, and (if its sound was coming out) went on
+      // playing while the new worklet loaded — then whatever the game asked for after that
+      let at = 0;
+      if (q) at = q.tick + (live0 && !q.paused ? Math.round((this.wall() - q.w) * 60 * (q.tempo || 1)) : 0);
+      else if ((q = this.hideSnap)) at = q.tick;
+      const song = q && q.name && chip.cur === q.name ? chip.songs[q.name] : null;
+      if (song && !(song.loop < 0 && at >= song.len)) node.port.postMessage({ type: 'play', song, name: q.name, tempo: q.tempo, at, snap: q });
+      const from = q ? q.seq : -1;
+      for (const r of this.tail) if (r.seq > from) node.port.postMessage(r.m);
+      if (!q && chip.cur && chip.songs[chip.cur] && chip.songs[chip.cur].loop >= 0 && !this.tail.some(r => r.m.type === 'play')) node.port.postMessage({ type: 'play', song: chip.songs[chip.cur], name: chip.cur, tempo: 1, at: 0 });
+      chip.ctx = ctx; chip.node = node; this.clk = null; this.hideSnap = null;
+      if (chip.away || document.hidden) ctx.suspend();
+      try { oldNode.port.postMessage({ type: 'stop' }); oldNode.disconnect(); } catch (e) {}
+      // closed without going through shared/phonesnd.js's close(), which would start keeping a spare context on every tap
+      try { const p = Object.getPrototypeOf(old).close.call(old); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      this.note('swap', (q ? (q.name || '-') + '@' + at : 'no snap') + ' ' + ctx.state);
+      done(true);
+      if (chip.onState) chip.onState();
+    }).catch(err => { console.warn('chip rebuild', err); this.note('fail', String(err)); done(false); });
+  },
+};
+// the delay between what the context renders and what is heard, as the browser reports it (s)
+function lagOf(c) {
+  try { if (c.getOutputTimestamp && c.state === 'running') { const o = c.getOutputTimestamp(); if (o && o.contextTime > 0) { const v = c.currentTime - o.contextTime; if (v >= 0 && v < 5) return v; } } } catch (e) {}
+  return typeof c.outputLatency === 'number' && c.outputLatency > 0 ? c.outputLatency + (c.baseLatency || 0) : null;
+}
+
 /* ---------------- player ---------------- */
 const Chip = {
   ctx: null, node: null, ready: null, bank: null, songs: {}, sfxs: {}, cur: null, musVol: 0.9, sfxVol: 0.9, onEnd: null,
@@ -223,28 +342,45 @@ const Chip = {
   init() {
     if (this.ready) return this.ready;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return (this.ready = Promise.resolve(false));
-    this.ctx = new AC({ latencyHint: 'interactive' });
+    this.ctx = new AC({ latencyHint: 'interactive' }); this.bind(this.ctx);
     // resume inside the tap/key that created it: the worklet loads asynchronously, and a resume() after that
     // is outside the gesture, which some browsers ignore
     if (this.ctx.state !== 'running') this.ctx.resume();
     if (!this.ctx.audioWorklet) { console.warn('chip: no AudioWorklet (needs https)'); return (this.ready = Promise.resolve(false)); }
-    const url = (document.currentScript && document.currentScript.src) || '';
-    this.ready = this.ctx.audioWorklet.addModule(window.BB_CHIP_WORKLET || 'js/chip-worklet.js').then(() => {
-      this.node = new AudioWorkletNode(this.ctx, 'bitbox-chip', { outputChannelCount: [2] });
-      this.node.connect(this.ctx.destination);
-      this.node.port.onmessage = e => { if (e.data.type === 'end' && this.onEnd) this.onEnd(this.cur); };
-      this.node.port.postMessage({ type: 'insts', insts: this.bank.list, samples: SAMPLES, hw: this.hw });
-      this.node.port.postMessage({ type: 'vol', m: this.musVol, s: this.sfxVol });
+    this.ready = this.attach(this.ctx).then(node => {
+      this.node = node;
       // a song asked for while the worklet was still loading (e.g. the very first key pressed START) was dropped
       // before: start it now, unless it was a short jingle that has long finished (こあ 2026-12-11「BGMがならないことがある」)
       const p = this.pend; this.pend = null;
-      if (p && this.cur === p.name && (p.s.loop >= 0 || Date.now() - p.when < 1500)) this.post({ type: 'play', song: p.s, tempo: p.tempo, at: p.at });
+      if (p && this.cur === p.name && (p.s.loop >= 0 || Date.now() - p.when < 1500)) this.post({ type: 'play', song: p.s, name: p.name, tempo: p.tempo, at: p.at });
       return true;
     }).catch(err => { console.warn('chip', err); return false; });
+    Fresh.watch(this);
     return this.ready;
   },
+  // the worklet on a context: its instruments, the volumes, and the answers it sends back
+  attach(ctx) {
+    return ctx.audioWorklet.addModule(window.BB_CHIP_WORKLET || 'js/chip-worklet.js').then(() => {
+      const node = new AudioWorkletNode(ctx, 'bitbox-chip', { outputChannelCount: [2] });
+      node.connect(ctx.destination);
+      node.port.onmessage = e => {
+        const d = e.data;
+        if (d.type === 'end') { if (node === this.node && this.onEnd) this.onEnd(this.cur); }
+        else if (d.type === 'snap') Fresh.got(node, d);
+      };
+      node.port.postMessage({ type: 'insts', insts: this.bank.list, samples: SAMPLES, hw: this.hw });
+      node.port.postMessage({ type: 'vol', m: this.musVol, s: this.sfxVol });
+      return node;
+    });
+  },
+  bind(ctx) { ctx.addEventListener('statechange', () => { if (ctx === this.ctx && this.onState) this.onState(); }); },
+  // the page decides when the sound may run (the window in front, see app.js): kept here so a rebuilt context follows it
+  away: false,
+  setAway(out) { this.away = !!out; const c = this.ctx; if (!c) return; if (out) c.suspend(); else if (c.state !== 'running') c.resume(); },
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); },
-  post(m) { if (this.node) this.node.port.postMessage(m); },
+  // the sound is coming out now (a context that says 'running' while its clock stands still, after the page was away, is not)
+  live() { return !!(this.ctx && this.ctx.state === 'running' && !Fresh.frozen(this.ctx)); },
+  post(m) { Fresh.keep(m); if (this.node) this.node.port.postMessage(m); },
   // TRAINING keeps one tune going from the first lesson to the last (こあ 2026-12-12「チュートリアルステージは音楽が
   // 鳴り続ける（フェイズごとに切り替わらない）ように」): hold(name, keep) starts it (unless it is already on) and, while
   // keep() is true, every play(), stop(), tempo() and fade() the game asks for is let go by: the lessons, a miss, the stage card and
@@ -257,15 +393,17 @@ const Chip = {
     if (this.holding()) return;
     o = o || {}; this.cur = name; const s = this.songs[name]; if (!s) return;
     if (!this.node) { this.pend = { name, s, tempo: o.tempo || 1, at: o.at || 0, when: Date.now() }; return; }
-    this.post({ type: 'play', song: s, tempo: o.tempo || 1, at: o.at || 0 });
+    this.post({ type: 'play', song: s, name, tempo: o.tempo || 1, at: o.at || 0 });
   },
   stop() { if (this.holding()) return; this.cur = null; this.pend = null; this.post({ type: 'stop' }); },
   pause(on) { this.post({ type: 'pause', on }); },
   tempo(v) { if (this.holding()) return; this.post({ type: 'tempo', v }); },
   fade(to, ticks) { if (this.holding()) return; this.post({ type: 'fade', to, ticks }); },
-  sfx(name) { const s = this.sfxs[name]; if (s) this.post({ type: 'sfx', sfx: s, pri: s.pri }); },
+  // an effect sounds when it is asked for, or not at all (shared/phonesnd.js v4, 大百科 2026-12-07): one asked for while the context
+  // makes no sound would wait in the worklet and come out late, when the context runs again
+  sfx(name) { const s = this.sfxs[name]; if (s && this.live()) this.post({ type: 'sfx', sfx: s, pri: s.pri }); },
   setVol(m, s) { this.musVol = m; this.sfxVol = s; this.post({ type: 'vol', m, s }); },
-  compileSong, compileLine, compileDrums, SAMPLES, CH,
+  compileSong, compileLine, compileDrums, SAMPLES, CH, fresh: Fresh,
 };
 window.Chip = Chip;
 })();

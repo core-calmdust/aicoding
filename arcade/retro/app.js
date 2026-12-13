@@ -70,22 +70,78 @@ function checkRom(g) {
   return fetch(g.rom, { method: 'HEAD', cache: 'no-cache' }).then((r) => (avail[g.rom] = r.ok)).catch(() => (avail[g.rom] = false));
 }
 /* ---------------- audio ---------------- */
-let ac = null, outNode = null, gainNode = null, audioOn = false, fill = 0, adj = 1;
+let ac = null, outNode = null, gainNode = null, audioOn = false, fill = 0, adj = 1, fillAt = 0, runAt = 0;
 function audioInit() {
   if (ac) return;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try { ac = new AC({ latencyHint: 'interactive' }); } catch (e) { ac = new AC(); }
-  gainNode = ac.createGain(); gainNode.connect(ac.destination); applyVol();
-  if (ac.audioWorklet) ac.audioWorklet.addModule('audio-worklet.js?v=1').then(() => {
-    outNode = new AudioWorkletNode(ac, 'retro-out', { outputChannelCount: [2], numberOfInputs: 0 });
-    outNode.connect(gainNode);
-    outNode.port.onmessage = (e) => { fill = e.data.fill; };
-  }).catch(() => {});
-  const st = () => { audioOn = ac.state === 'running'; showHint(); };
-  ac.onstatechange = st; st();
+  audioGraph(ac).then((g) => { if (g && g.ctx === ac) { outNode = g.node; gainNode = g.gain; applyVol(); } });
+}
+// the gain and the worklet on a context (the worklet reports how full its queue is, ~every 40 ms)
+function audioGraph(ctx) {
+  const gain = ctx.createGain(); gain.connect(ctx.destination);
+  if (ctx === ac) { gainNode = gain; applyVol(); }
+  const st = () => { if (ctx !== ac) return; const on = ctx.state === 'running'; if (on && !audioOn) runAt = Date.now(); audioOn = on; showHint(); };
+  ctx.onstatechange = st; st();
+  if (!ctx.audioWorklet) return Promise.resolve(null);
+  return ctx.audioWorklet.addModule('audio-worklet.js?v=1').then(() => {
+    const node = new AudioWorkletNode(ctx, 'retro-out', { outputChannelCount: [2], numberOfInputs: 0 });
+    node.connect(gain);
+    node.port.onmessage = (e) => { if (node !== outNode) return; fill = e.data.fill; fillAt = Date.now(); };
+    return { ctx, node, gain };
+  }).catch(() => null);
 }
 function audioUnlock() { if (ac && ac.state !== 'running' && running && !paused) ac.resume().catch(() => {}); }
 ['pointerdown', 'keydown', 'touchend', 'click'].forEach((ev) => window.addEventListener(ev, audioUnlock, true));
+// The sound after the page was away (こあ2 2026-12-13「ブラウザからホームに戻って再び復活すると音が遅延することがある」, as BITBOX
+// ARCADE does it, bitbox/js/chip.js Fresh): a phone can hand the context back with its output running far behind, or 'running' on a
+// clock that stands still (the worklet then stops reporting, and what the emulator queued meanwhile would come out late). While the
+// clock stands still nothing is queued (pushAudio); the first real tap / click / key after the page comes back (on phones and
+// tablets; elsewhere only when the clock stands still) builds a new context and worklet in that gesture — which is what lets iOS
+// start it — and closes the old one. The emulator is untouched: only the way out of the sound is new.
+// (what tools/retro-fresh-test.js looks at: the context in use, the rebuilds)
+window.RetroAudio = { get ctx() { return ac; }, get node() { return outNode; }, get frozen() { return acFrozen(); }, get on() { return running && !paused; }, log: [] };
+const freshTouch = (() => { try { return matchMedia('(hover: none), (pointer: coarse)').matches; } catch (e) { return false; } })();
+let acBack = false, acLast = 0, acAway = false;
+// (the worklet reports every ~40 ms while its clock runs: none for 0.25 s since it last reported, or since the context started running, is a clock that stands still)
+const acFrozen = () => !!(ac && outNode && ac.state === 'running' && Date.now() - Math.max(fillAt, runAt) > 250);
+function audioFresh(why) {
+  if (!ac || !outNode || document.hidden || ac.rebuilding) return;
+  const back = acBack, fr = acFrozen();
+  if (!back && !fr) return;
+  acBack = false;
+  if (Date.now() - acLast < 2000 || !(fr || freshTouch)) return;
+  const AC = window.AudioContext || window.webkitAudioContext, old = ac, oldNode = outNode;
+  let ctx; try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { return; }
+  acLast = Date.now(); old.rebuilding = true;
+  try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  try { const b = ctx.createBuffer(1, 1, ctx.sampleRate || 44100), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) {}   // opens the output inside the gesture (iOS)
+  audioGraph(ctx).then((g) => {
+    old.rebuilding = false;
+    if (!g || ac !== old) { try { ctx.close(); } catch (e) {} return; }
+    ac = ctx; outNode = g.node; gainNode = g.gain; fill = 0; fillAt = 0; runAt = Date.now(); adj = 1; applyVol();
+    if (!running || paused || document.hidden) ctx.suspend().catch(() => {});
+    audioOn = ctx.state === 'running'; showHint();
+    try { oldNode.disconnect(); } catch (e) {}
+    old.onstatechange = null; old.close().catch(() => {});
+    RetroAudio.log.push(why + (fr ? ' frozen' : ' back') + ' → ' + ctx.state); if (RetroAudio.log.length > 20) RetroAudio.log.shift();
+  });
+}
+{
+  const T = new Map();
+  window.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) T.set(t.identifier, { x: t.clientX, y: t.clientY, m: false }); }, { capture: true, passive: true });
+  window.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { const o = T.get(t.identifier); if (o && Math.hypot(t.clientX - o.x, t.clientY - o.y) > 10) o.m = true; } }, { capture: true, passive: true });
+  window.addEventListener('touchend', (e) => { let tap = false; for (const t of e.changedTouches) { const o = T.get(t.identifier); T.delete(t.identifier); if (o && !o.m) tap = true; } if (tap) audioFresh('tap'); }, { capture: true, passive: true });
+  window.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) T.delete(t.identifier); }, { capture: true, passive: true });
+  window.addEventListener('click', () => audioFresh('click'), { capture: true, passive: true });
+  window.addEventListener('keydown', (e) => { if (!e.repeat) audioFresh('key'); }, { capture: true, passive: true });
+  window.addEventListener('mousedown', () => audioFresh('mouse'), { capture: true, passive: true });
+  // away: the sound stops (the frames are already stopped by shared/focusgate.js); back: it goes on only if the game does
+  const away = () => { if (acAway) return; acAway = true; if (ac) ac.suspend().catch(() => {}); };
+  const shown = () => { if (!acAway) return; acAway = false; acBack = true; runAt = Date.now(); if (ac && running && !paused) { ac.resume().catch(() => {}); if (outNode) outNode.port.postMessage({ flush: 1 }); fill = 0; } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else shown(); });
+  window.addEventListener('pagehide', away); window.addEventListener('pageshow', () => { if (!document.hidden) shown(); });
+}
 // no zooming on a phone (こあ2 2026-12-12「コンソール、ダブルタップで拡大鏡になるので無効に」), same as BITBOX ARCADE
 // (bitbox/js/app.js): iOS Safari ignores user-scalable=no, and a quick second tap on a button can still zoom despite
 // touch-action, so the second of two taps close together is cancelled and its click handed to the button directly
@@ -121,7 +177,7 @@ function rateControl() {
   return adj;
 }
 function pushAudio(l, r) {
-  if (!outNode || !audioOn || paused || !l.length) return;
+  if (!outNode || !audioOn || paused || !l.length || acFrozen()) return;
   if (fill > ac.sampleRate * 0.12) { outNode.port.postMessage({ flush: 1 }); fill = 0; }   // fell behind (tab stall): drop the backlog
   outNode.port.postMessage(r ? { l, r } : { l }, r ? [l.buffer, r.buffer] : [l.buffer]);
 }

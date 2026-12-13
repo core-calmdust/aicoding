@@ -71,10 +71,16 @@ class Chip extends AudioWorkletProcessor {
   msg(d) {
     if (d.type === 'insts') { this.insts = d.insts; this.samples = d.samples || this.samples; if (!!d.hw !== this.hw) this.setHw(!!d.hw); }
     else if (d.type === 'play') {
-      this.cut = true; this.song = d.song; this.tick = 0; this.ptr = this.song.ch.map(() => 0); this.playing = true; this.paused = false; this.acc = 0;
+      this.cut = true; this.song = d.song; this.name = d.name || null; this.tick = 0; this.ptr = this.song.ch.map(() => 0); this.playing = true; this.paused = false; this.acc = 0;
       this.tempo = d.tempo || 1; this.fade = 1; this.fadeTo = 1;
       for (const v of this.mus) { const k = v.kind; v.reset(); v.kind = k; }
       if (d.at) this.seek(d.at);
+      // a fresh output (chip.js rebuilds the context after the page was away): the song carries on where the old one was
+      if (d.snap) { const q = d.snap; this.macc = q.macc || 0; this.paused = !!q.paused; this.pg = q.paused ? 0 : 1; this.fade = q.fade; this.fadeTo = q.fadeTo; this.fadeStep = q.fadeStep || 0; }
+    }
+    else if (d.type === 'snap') {
+      this.port.postMessage({ type: 'snap', id: d.id, name: this.playing ? this.name : null, tick: this.tick, tempo: this.tempo, macc: this.macc || 0,
+        paused: this.paused, fade: this.fade, fadeTo: this.fadeTo, fadeStep: this.fadeStep });
     }
     else if (d.type === 'stop') { this.cut = true; this.playing = false; this.musOn = false; for (const v of this.mus) { v.on = false; v.outVol = 0; v.dmc = null; } }
     else if (d.type === 'pause') this.paused = !!d.on;
