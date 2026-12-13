@@ -46,6 +46,10 @@ class Midi {
       t = near ? near.rec.t : A.S.recQ ? Math.round(t / g) * g : Math.round(t);
       h.rec = A.recNote({ t, d: 1, p: h.p, v: vel, i: A.S.inst });
     }
+    else if (A.S.view === 'tracker' && A.trk) {   // step entry: the key writes at the tracker's cursor, keys held with it a chord
+      const mate = [...this.held.values()].find(x => x.step);
+      const r = A.trk.midiOn(h.p, vel, mate ? mate.step : null); if (r) h.step = mate ? mate.step : r;
+    }
     this.held.set(k, h); this.sound();
   }
   noteOff(k) {

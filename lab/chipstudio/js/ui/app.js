@@ -20,15 +20,17 @@ const DB = {
 class App {
   constructor() {
     this.P = CS.newProject();
-    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), tool: 'draw', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {} };
+    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), tool: 'draw', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; this.ui(); };
     this.roll = new window.StudioRoll(this, $('#roll'), $('#lane'), $('#ov'));
+    try { if (localStorage.getItem('chipstudio-view') === 'tracker') this.S.view = 'tracker'; } catch (e) {}
+    this.trk = new window.StudioTracker(this, $('#trk'));
     this.midi = new window.StudioMidi(this); this.recording = false; this.posStamp = 0;
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
-    this.header(); this.keys(); this.applyLang();
+    this.header(); this.keys(); this.applyLang(); this.setView(this.S.view, true);
     DB.get('current').then(p => { if (p && p.songs) { try { this.load(CS.normalize(p), true); } catch (e) { console.warn(e); this.load(CS.newProject(), true); } } else this.load(this.demo(), true); });
     if (matchMedia('(max-width: 760px)').matches) this.toast(T('pcOnly'), 4000);
   }
@@ -51,6 +53,7 @@ class App {
     const first = this.channels().find(c => (this.song().tracks[c.id] || { notes: [] }).notes.length) || CS.CH[0]; this.S.ch = first.id;
     this.pickUsedInst();
     this.undoS = []; this.redoS = []; this.stop();
+    if (this.trk) { this.trk.row = 0; this.trk.top = 0; this.trk.left = 0; this.trk.blk = null; this.trk.pend = null; this.trk.B = null; }
     this.audio.post({ type: 'project', proj: { chips: p.chips, samples: p.samples } });
     this.fitView(); this.refreshAll(); if (!quiet) this.save();
   }
@@ -182,6 +185,26 @@ class App {
     const keep = this.S.inst; this.S.inst = ii; this.preview(p, true, v); this.S.inst = keep;
     clearTimeout(this.audT); this.audT = setTimeout(() => this.preview(null), 600);
   }
+  /* ---------- the tracker view ---------- */
+  // the tracker and the piano roll show the same notes: switching keeps the place (the cursor row <-> the play position)
+  setView(v, first) {
+    const S = this.S, T2 = this.trk; S.view = v === 'tracker' ? 'tracker' : 'roll';
+    try { localStorage.setItem('chipstudio-view', S.view); } catch (e) {}
+    const tk = S.view === 'tracker';
+    $('.rollw').hidden = tk; $('.lanew').hidden = tk; $('.trkw').hidden = !tk; $('.rollonly').hidden = tk; $('.trkonly').hidden = !tk;
+    if (tk) { T2.resize(); T2.row = Math.max(0, Math.min(T2.nRows() - 1, Math.floor((first ? 0 : Math.max(S.pos, this.roll.sx)) / T2.G()))); T2.B = null; T2.syncCh(); T2.top = Math.max(0, T2.row - 4); T2.scrollTo(); if (!first) $('#trk').focus(); }
+    else if (!first) { this.roll.resize(); const t = T2.row * T2.G(), R = this.roll, vis = (R.cv._w - 66) / R.zx; if (t < R.sx || t > R.sx + vis) { R.sx = Math.max(0, t - vis * 0.1); R.clampScroll(); } }
+    this.trkUI(); this.ui(); this.roll.dirty = true;
+  }
+  trkUI() {
+    const o = $('#octSel'), st = $('#stepSel'); o.innerHTML = ''; st.innerHTML = '';
+    for (let i = 0; i <= 7; i++) { const e = h('option', '', T('octN', { n: i })); e.value = i; o.append(e); }
+    for (let i = 0; i <= 16; i++) { const e = h('option', '', T('stepN', { n: i })); e.value = i; st.append(e); }
+    {
+      o.onchange = () => { this.trk.oct = +o.value; this.trk.keep(); o.blur(); }; st.onchange = () => { this.trk.step = +st.value; this.trk.keep(); st.blur(); };
+    }
+    o.value = this.trk.oct; st.value = this.trk.step; $('#trkHelp').title = T('trkHelp');
+  }
   /* ---------- the header ---------- */
   header() {
     const S = this.S;
@@ -190,6 +213,7 @@ class App {
     $('#btnFollow').onclick = () => { S.follow = !S.follow; this.ui(); };
     $('#btnRec').onclick = () => this.recToggle();
     $('#btnMidi').onclick = () => this.midi.toggle();
+    $('#btnView').onclick = () => this.setView(S.view === 'tracker' ? 'roll' : 'tracker');
     $('#toolDraw').onclick = () => { S.tool = 'draw'; this.ui(); };
     $('#toolSel').onclick = () => { S.tool = 'select'; this.ui(); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
@@ -199,7 +223,7 @@ class App {
     $('#btnSong').onclick = () => this.songDialog();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
     $('#btnHelp').onclick = () => this.dialog(T('help'), h('div', 'help', T('helpBody')), [[T('close')]]);
-    const ls = $('#langSel'); ls.value = T.lang(); ls.onchange = () => { T.set(ls.value); this.applyLang(); this.refreshAll(); };
+    const ls = $('#langSel'); ls.value = T.lang(); ls.onchange = () => { T.set(ls.value); this.applyLang(); this.trkUI(); this.refreshAll(); };
     document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile')) m.hidden = true; }, true);
   }
   applyLang() {
@@ -211,7 +235,7 @@ class App {
     const S = this.S;
     $('#btnPlay').classList.toggle('on', this.playing);
     $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recording); $('#btnRec').classList.toggle('live', this.recording);
-    $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#toolDraw').setAttribute('aria-pressed', S.tool === 'draw'); $('#toolSel').setAttribute('aria-pressed', S.tool === 'select');
+    $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#toolDraw').setAttribute('aria-pressed', S.tool === 'draw'); $('#toolSel').setAttribute('aria-pressed', S.tool === 'select');
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
   }
@@ -222,7 +246,7 @@ class App {
     const o = h('option', '', '＋ ' + T('addSong')); o.value = '+'; sel.append(o); sel.value = this.S.song;
   }
   refreshAll() { this.refreshSongs(); this.refreshTracks(); this.panel.refresh(); this.ui(); this.roll.clampScroll(); this.roll.dirty = true; this.sendSong(); }
-  pickSong(k) { this.S.song = k; this.S.sel.clear(); this.S.pos = 0; this.pickUsedInst(); if (this.playing) this.play(0); this.fitView(); this.refreshAll(); }
+  pickSong(k) { this.S.song = k; this.S.sel.clear(); this.S.pos = 0; if (this.trk) { this.trk.row = 0; this.trk.top = 0; this.trk.blk = null; this.trk.pend = null; } this.pickUsedInst(); if (this.playing) this.play(0); this.fitView(); this.refreshAll(); }
   addSong() { this.editProj(() => { const s = CS.newSong('song' + (this.P.songs.length + 1)); const cur = this.song(); s.t16 = cur.t16; s.bar = cur.bar; this.P.songs.push(s); this.S.song = this.P.songs.length - 1; }); this.refreshAll(); }
   setLoop(t) { this.song().loop = t; this.roll.dirty = true; }
   setEnd(t) { this.song().len = t; this.roll.dirty = true; }
@@ -305,9 +329,11 @@ class App {
     item('save', () => this.saveFile());
     m.append(h('hr'));
     item('importBB', () => this.importDialog());
+    item('importFT', () => this.ftImport());
     m.append(h('hr'));
     item('exportNsf', () => this.nsfDialog());
     item('exportBB', () => this.bbDialog());
+    item('exportFT', () => this.ftExport());
     item('exportWav', () => this.wavExport());
     const r = btn.getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px'; m.hidden = false;
   }
@@ -328,6 +354,28 @@ class App {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
     i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { this.load(CS.normalize(JSON.parse(t))); } catch (e) { alert(String(e)); } }); };
     i.click();
+  }
+  /* ---------- FamiTracker text modules ---------- */
+  ftNotes(list) { return list.map(k => { const [a, b, c] = k.split(':'); return a === 'fx' ? T('ftw_fx', { e: b, n: c }) : a === 'volMid' ? T('ftw_volMid', { n: b }) : T('ftw_' + a); }); }
+  ftReport(title, list) {
+    const body = h('div', 'help'); body.append(h('p', '', T('ftLost')));
+    const ul = h('ul', 'ftw'); for (const s of this.ftNotes(list)) ul.append(h('li', '', s)); body.append(ul);
+    this.dialog(title, body);
+  }
+  ftImport() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.txt,text/plain';
+    i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => {
+      try {
+        const r = CS.ft.importText(t); if (!r.proj.songs.some(s => Object.values(s.tracks).some(x => x.notes.length))) throw new Error(T('ftEmpty'));
+        this.load(CS.normalize(r.proj)); this.toast(T('imported', { g: r.proj.title, n: r.proj.songs.length }), 3000);
+        if (r.warn.length) this.ftReport(T('importFT'), r.warn);
+      } catch (e) { alert(String(e.message || e)); }
+    }); };
+    i.click();
+  }
+  ftExport() {
+    const r = CS.ft.exportText(this.P); this.download(this.safeName(this.P.title) + '.txt', r.text, 'text/plain');
+    this.toast(T('exported'), 2500); if (r.warn.length) this.ftReport(T('exportFT'), r.warn);
   }
   songDialog() {
     const s = this.song(), body = h('div', 'form');
@@ -416,6 +464,7 @@ class App {
       const S = this.S, mod = e.ctrlKey || e.metaKey, sel = [...S.sel];
       // while recording, the PC keyboard is a piano: Z row from C4, Q row from C5 (black keys on the row above each)
       if (this.recording && !mod && !e.altKey && PCKEYS[e.code] != null) { e.preventDefault(); if (!e.repeat) this.midi.noteOn(PCKEYS[e.code], 100); return; }
+      if (S.view === 'tracker' && !this.recording && this.trk.key(e)) return;
       if (e.code === 'Space') { e.preventDefault(); this.toggle(); return; }
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); return; }
