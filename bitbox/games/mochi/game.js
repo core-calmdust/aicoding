@@ -40,7 +40,7 @@ const WOB_T = 48;     // frames a daruma sits up and wobbles between runs
 const OPENING = [
   { sc: 'bite', l: ['THE NIGHT OF THE FULL MOON.', 'TSUKIMI CREPT INTO THE MOON PALACE', 'AND BIT THE KING\'S OWN MOCHI.'] },
   { sc: 'king', l: ['MOCHI KING: A THIEF IN MY PALACE!', 'THAT BITE WILL COST YOU', 'YOUR SOUL, LITTLE RABBIT...'] },
-  { sc: 'deal', l: ['...UNLESS YOU COLLECT MY DEBTS.', 'EVERY YOKAI BELOW OWES ME DANGO -', 'THEIR SOULS, ROLLED UP ROUND.'] },
+  { sc: 'deal', l: ['...UNLESS YOU COLLECT MY DEBTS.', 'THE YOKAI BELOW WHO COULDN\'T PAY -', 'I ROLLED THEIR SOULS INTO DANGO.'] },
   { sc: 'sign', l: ['BRING BACK EVERY LAST ONE.', 'MY BAILIFF KUROBANE WILL WATCH.', 'NOW... SIGN HERE.'] },
 ];
 const ENDING = { sc: 'throne', l: ['MOCHI KING: HA! THE DEBT IS PAID...', 'ALMOST. ONE SOUL IS STILL MISSING.', 'SERVE ME FOREVER - OR TEAR IT UP?'] };
@@ -55,7 +55,7 @@ const QUOTES = ['THE TANUKI OWE ME. TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBT
 const JA = {
   bite: ['満月の夜。', 'ツキミは月の宮殿にしのびこみ、', '大王の餅をかじってしまった。'],
   king: ['餅大王：わが宮殿にどろぼうめ！', 'そのひとくちの代わりに', 'おまえの魂をもらうぞ、子うさぎ…'],
-  deal: ['…だが、取り立て役をやるなら別だ。', '地上の妖怪はみな団子を借りている。', '団子とは、やつらの丸めた魂よ。'],
+  deal: ['…だが、取り立て役をやるなら別だ。', '地上の妖怪はみな、わしに借りがある。', '払えぬやつの魂は、団子に丸めてある。'],
   sign: ['ひとつ残らず持ってこい。', '見張りは取り立て人クロバネだ。', 'さあ…ここに判を押せ。'],
   throne: ['餅大王：はっは！借金は返った…', '…いや、魂がひとつ足りぬな。', '永遠に仕えるか、契約を破るか？'],
   serve: ['ツキミはひれ伏し、契約に従った。', 'いまは大王のために取り立てを続け、', '地上で笑うことは二度とない。'],
@@ -1514,12 +1514,13 @@ const G = {
     o = o || {}; const sc = o.s || 1, w = this.jw(str, sc), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
     const layers = o.layers || [['0', 1, 1], [c, 0, 0]];   // [colour, dx, dy, rows] drawn in order: a drop shadow, then the face
     for (const ch of str) {
-      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4 * sc, c, { s: sc }); x0 += 8 * sc; continue; }
-      const hx = MochiJP.g[ch]; if (hx) for (const [col, dx, dy, clip] of layers) {
+      const half = ch.charCodeAt(0) < 128, hx = MochiJP.g[ch];   // ASCII (digits, key letters): half-width glyphs at the kana's height (こあ2 2026-12-13「矢印・Zなどの大きさを揃える」)
+      if (half && !hx) { D.text(ch, x0, y + 4 * sc, c, { s: sc }); x0 += 8 * sc; continue; }
+      if (hx) for (const [col, dx, dy, clip] of layers) {
         g.fillStyle = BB.PAL[col];
         for (let r = 0; r < (clip || 16); r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b * sc + dx, y + r * sc + dy, sc, sc); }
       }
-      x0 += 16 * sc;
+      x0 += (half ? 8 : 16) * sc;
     }
   },
   storyPanel() { const S = this.S; return S.mode === 'opening' ? OPENING[S.sp] : S.mode === 'ending' ? ENDING : ENDS[S.mode === 'eserve' ? 'serve' : 'tear']; },

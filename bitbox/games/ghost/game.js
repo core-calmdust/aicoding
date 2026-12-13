@@ -245,9 +245,10 @@ const G = {
   // put the cart at x (the start or a checkpoint) with a clean screen
   spawnAt(x) {
     const S = this.S, L = this.L;
-    // a miss after the boss fell: start again on the last lap, near the station, not at the checkpoint before the ring
-    // (otherwise the cart rides the empty boss laps all over again)
-    if (S.boss && S.boss.dead && L.lap) x = Math.max(x, L.bossX + 5 * L.lap + 16);
+    // a miss after the boss fell: start again on the straight just before the station, past every boss lap (they look
+    // all alike, so riding even one of them again after the boss is gone reads as an endless loop: こあ 2026-12-13
+    // 「倒した直後に落下死すると、復活後ボスが出ずにループする」)
+    if (S.boss && S.boss.dead && L.lap) x = Math.max(x, L.goal ? L.goal - 280 : L.bossX + 5 * L.lap + 16);
     S.C = Ph.newCart(L, x); S.C.inv = 90;
     S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) };
     S.gh = []; S.fx = []; S.pops = []; S.shots = [];
@@ -337,6 +338,8 @@ const G = {
     const ty = Math.max(0, Math.min(L.H - PH, C.y - 132));
     S.cam.y += (ty - S.cam.y) * 0.08;
     if (S.boss && S.boss.lap && !S.boss.dead && C.x > L.bossX + 3 * L.lap) this.shiftWorld(-2 * L.lap);
+    // and once he is gone the cart is never more than a lap from the station, whatever happened (a safety net)
+    else if (S.boss && S.boss.lap && S.boss.dead && C.x > L.bossX && C.x < L.bossX + 5 * L.lap) this.shiftWorld(Math.ceil((L.bossX + 5 * L.lap - C.x) / L.lap) * L.lap);
   },
   // the boss loop: the course repeats lap after lap, so everything slides back two laps at once
   shiftWorld(dx) {
@@ -439,7 +442,7 @@ const G = {
       b.t++;
       if (b.t <= 0) continue;   // still in the juggler's hand: not thrown yet, cannot hit
       if (b.k === 'cell') { b.sx -= 0.55; b.x = S.cam.x + b.sx + 2 * Math.sin(b.t / 12); b.y = Math.min(b.y + b.vy, S.C.y - 18); if (Math.abs(b.x - S.C.x) < 16 && b.y > S.C.y - 34 && b.y < S.C.y + 4) { b.gone = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: b.x, y: b.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(b.x, b.y, 10, 'h'); } if (b.sx < -20) b.gone = 1; continue; }
-      if (on && this.inBeam(b.x, b.y, b.k === 'ball' ? 12 : 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (b.k === 'ball' ? 2 : 4)) { b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
+      if (on && this.inBeam(b.x, b.y, b.k === 'ball' ? 12 : 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (b.k === 'ball' ? (this.easy() ? 2 : 4) : 4)) { b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
       b.x += b.vx; b.y += b.vy; b.vy += b.g || 0;
       if (!S.C.inv && S.mode === 'play' && this.hitsCart(b.x, b.y, 3)) { this.die('ghost'); return; }
       if (b.y > S.cam.y + PH + 30 || b.x < S.cam.x - 30 || b.x > S.cam.x + 360) b.gone = 1;
@@ -451,7 +454,7 @@ const G = {
   bossStart() {
     const S = this.S, L = this.L;
     S.boss = L.boss === 'ring'
-      ? { k: 'ring', st: 'enter', t: 0, hp: 100, max: 100, sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
+      ? { k: 'ring', st: 'enter', t: 0, hp: this.easy() ? 100 : 115, max: this.easy() ? 100 : 115, sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
       : { k: 'manor', st: 'chase', t: 0, hp: 3, max: 3, core: 90, coreMax: 90, wx: S.cam.x - 180, sx: -180, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, dist: 0 };
     Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
     S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : 'THE MANOR AWAKES!', c: 'p' });
@@ -478,7 +481,7 @@ const G = {
     const csy = S.C.y - S.cam.y, open = B.st === 'open', tx = open ? 178 : 220, ty = Math.max(-6, csy - (open ? 86 : 108)) + Math.sin(B.t / 40) * (open ? 3 : 8);
     if (B.st === 'enter') { B.sx += (tx - B.sx) * 0.04; B.sy = ty; if (B.t > 90) { B.st = 'closed'; B.t = 0; } return; }
     B.sx += (tx + Math.sin(B.t / 70) * (open ? 6 : 24) - B.sx) * 0.06; B.sy += (ty - B.sy) * 0.08;
-    const fast = B.hp < 50;
+    const fast = B.hp < B.max / 2;
     const wx = S.cam.x + B.sx, wy = S.cam.y + B.sy;
     if (B.st === 'closed') {
       // tricks: juggling balls lobbed at the cart, or a cape full of popcorn
@@ -490,7 +493,10 @@ const G = {
       // near a broken rail as it arrives. Dodging (or lighting) a ball never has to share a jump. A ball that cannot be
       // timed so is not thrown. Each ball marks on the track where it will come down.
       const WIND = 26;
-      if (B.t === 40 - WIND || (fast && B.t === 110 - WIND)) { B.wind = WIND; Chip.sfx('hat'); }
+      // (こあ 2026-12-13「だいぶ緩くなったので、もう少し強化しても良い」) two throws every round of tricks (EASY: one until
+      // he is angry), popcorn every round (five kernels when angry), and a shorter look at his face
+      const hard = !this.easy();
+      if (B.t === 40 - WIND || ((fast || hard) && B.t === (fast ? 105 : 125) - WIND)) { B.wind = WIND; Chip.sfx('hat'); }
       if (B.wind > 0 && --B.wind === 0) {
         const n = fast ? 3 : 2, path = this.cartPath(200); let thrown = 0;
         for (let i = 0; i < n; i++) {
@@ -502,13 +508,16 @@ const G = {
         }
         if (thrown) Chip.sfx('toss');
       }
-      if (B.t === 120 && (B.cyc % 2 === 1 || fast)) { S.pack = (S.pack || 0) + 1; for (let i = 0; i < 4; i++) S.gh.push({ k: 'pop', x: wx - 10 + i * 6, y: wy + 30, by: wy + 40 + i * 6, t: -i * 6, cap: 0, i, pack: S.pack, n: 4, sp: this.spd() * 1.1 }); Chip.sfx('cape'); }
-      if (B.t > (fast ? 150 : 190)) { B.st = 'open'; B.t = 0; Chip.sfx('hat'); }
+      // the popcorn waits in the cape until the cart has a long run of whole rail ahead: it reaches the cart about a
+      // second later, and a jump over a broken rail is no time to have to light it (or B.pend runs out with the tricks)
+      if (B.t === (fast ? 128 : hard ? 165 : 120) && (B.cyc % 2 === 1 || fast || hard)) B.pend = 1;
+      if (B.pend && this.popClear()) { B.pend = 0; const n = fast && hard ? 5 : 4; S.pack = (S.pack || 0) + 1; for (let i = 0; i < n; i++) S.gh.push({ k: 'pop', x: wx - 10 + i * 6, y: wy + 30, by: wy + 40 + i * 6, t: -i * 6, cap: 0, i, pack: S.pack, n, sp: this.spd() * 1.1 }); Chip.sfx('cape'); }
+      if (B.t > (fast ? 150 : 190) + (B.pend ? 30 : 0)) { B.st = 'open'; B.t = 0; B.pend = 0; Chip.sfx('hat'); }
     } else if (B.st === 'open') {
       // hat raised: his face is the weak point
       if (this.inBeam(wx, wy + 18, 12)) { B.hp -= this.easy() ? 1.4 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(wx + (rng(S) * 20 - 10), wy + 18, 2, 'l'); }
       if (B.hp <= 0) return this.bossDie(B, wx, wy + 18);
-      if (B.t > 110) { B.st = 'closed'; B.t = 0; B.cyc++; }
+      if (B.t > (this.easy() ? 110 : fast ? 80 : 92)) { B.st = 'closed'; B.t = 0; B.cyc++; }
     }
   },
   stepManor(B) {
@@ -826,12 +835,13 @@ const G = {
     o = o || {}; const sc = o.s || 1, w = this.jw(str, sc), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
     const layers = o.layers || [['0', 1, 1], [c, 0, 0]];
     for (const ch of str) {
-      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4 * sc, c, { s: sc }); x0 += 8 * sc; continue; }
-      const hx = GhostJP.g[ch]; if (hx) for (const [col, dx, dy] of layers) {
+      const half = ch.charCodeAt(0) < 128, hx = GhostJP.g[ch];   // ASCII (digits, key letters): half-width glyphs at the kana's height (こあ2 2026-12-13「矢印・Zなどの大きさを揃える」)
+      if (half && !hx) { D.text(ch, x0, y + 4 * sc, c, { s: sc }); x0 += 8 * sc; continue; }
+      if (hx) for (const [col, dx, dy] of layers) {
         g.fillStyle = BB.PAL[col];
         for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b * sc + dx, y + r * sc + dy, sc, sc); }
       }
-      x0 += 16 * sc;
+      x0 += (half ? 8 : 16) * sc;
     }
   },
   drawFerris(g, x, y) {
@@ -1102,6 +1112,11 @@ const G = {
   ringOpen(B) { return B.st === 'open' ? B.t : 0; },
   // where the cart will be over the next n frames if the player lets it ride (the real physics on a copy of the cart)
   cartPath(n) { const C = Object.assign({}, this.S.C), out = [{ x: C.x, y: C.y, air: C.rail < 0 }]; for (let i = 0; i < n; i++) { Ph.step(C, {}, this.L); out.push({ x: C.x, y: C.y, air: C.rail < 0 }); } return out; },
+  // no broken rail and no jump in the cart's next 120 frames (the popcorn's flight and a little more)
+  popClear() {
+    const path = this.cartPath(120), gaps = this.L.marks.filter(m => m.k === 'gap');
+    return path.length >= 120 && path.every((q, k) => k < 10 || (!q.air && !gaps.some(m => m.x + m.w > q.x - 28 && m.x < q.x + 28)));
+  },
   // a flight time near tt (frames) for a ball thrown after `wait` frames, such that the cart is on whole rail from 30
   // frames before it comes down until 12 after, with no broken rail anywhere near. 0 if there is none.
   ringFlight(tt, wait, path) {

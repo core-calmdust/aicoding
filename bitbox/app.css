@@ -2,7 +2,8 @@
 :root{--bg:#07050f;--panel:#151030;--line:rgba(190,170,255,.18);--text:#efeaff;--muted:#a49bd0;--yel:#ffd23f;--cyan:#2ec4e6;--pink:#ff4d6d;--hdr:46px}
 *{box-sizing:border-box;touch-action:manipulation}   /* no double-tap zoom anywhere (iOS Safari reads it per element), see app.js noZoom */
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'DotGothic16',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'DotGothic16',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pad,#pad *,#scr,#scr *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* no loupe / callout on the controls, see app.js noLoupe */
 #top{position:fixed;left:0;right:0;top:0;height:var(--hdr);display:flex;align-items:center;gap:6px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));z-index:20;background:linear-gradient(180deg,rgba(7,5,15,.92),rgba(7,5,15,.55));border-bottom:1px solid var(--line)}
 #top .home,#top .hb{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;padding:0}
 #top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -115,3 +116,88 @@ body.lsp #startHint{padding:6px 16px;font-size:14px}
 #pad.ghost .pbB{color:#7fe3f7;box-shadow:inset 0 0 0 2.5px rgba(46,196,230,.75)}
 #pad.ghost .pb.on{transform:none;background:rgba(255,255,255,.22)}
 #pad.ghost .pb small{font-size:10px}
+/* ---- the two views of the hall (js/library.js, こあ2 2026-12-13): the pill that switches them, and the game list ---- */
+.vsw{position:absolute;z-index:6;top:calc(var(--hdr) + 12px);left:max(12px,env(safe-area-inset-left));display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(10,6,25,.82);border:1px solid var(--line);box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.vsw button{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:13px;letter-spacing:.04em;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+.vsw button:hover{color:var(--text);background:rgba(255,255,255,.07)}
+.vsw svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.vsw button[aria-pressed=true]{background:linear-gradient(180deg,#ffe27a,#ffb627);color:#2a1600;box-shadow:0 0 14px rgba(255,200,60,.45),inset 0 -2px 0 rgba(120,60,0,.25)}
+body:not(.attract) .vsw{display:none}
+body.lib .cabnav,body.lib #cabDots,body.lib #startHint{display:none!important}
+body.lib #hall{background:radial-gradient(900px 300px at 12% 0,rgba(255,77,170,.16),transparent 70%),radial-gradient(700px 300px at 96% 0,rgba(46,196,230,.14),transparent 70%),#07050f}
+#lib{position:absolute;inset:calc(var(--hdr) + 58px) 0 0;z-index:5;-webkit-mask-image:linear-gradient(transparent,#000 14px);mask-image:linear-gradient(transparent,#000 14px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+  background:radial-gradient(1100px 520px at 12% -6%,rgba(255,77,170,.20),transparent 62%),radial-gradient(900px 520px at 96% 4%,rgba(46,196,230,.18),transparent 60%),radial-gradient(1200px 700px at 50% 120%,rgba(120,70,255,.22),transparent 60%),#07050f;
+  user-select:none;-webkit-user-select:none}
+#lib::before{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px);z-index:0}
+.libIn{position:relative;z-index:1;max-width:1480px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.libHd{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin:0 4px 18px}
+.libHd h2{margin:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-weight:400}
+.libHd h2 img{height:44px;width:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.libEn{font-size:28px;letter-spacing:.12em;color:#fff;text-shadow:0 0 12px rgba(255,90,216,.55),3px 3px 0 #ff3ea5,6px 6px 0 rgba(46,196,230,.55)}
+.libHd h2 small{font-size:13px;color:var(--muted);letter-spacing:.08em;padding:3px 10px;border:1px solid var(--line);border-radius:999px}
+.libBar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(10,6,25,.7);border:1px solid var(--line)}
+.chips button{white-space:nowrap;display:flex;align-items:center;gap:7px;height:32px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.chips button:hover{color:var(--text)}
+.chips button[aria-pressed=true]{background:rgba(255,210,63,.16);color:var(--yel);box-shadow:inset 0 0 0 1px rgba(255,210,63,.5)}
+.chips i{display:inline-block;border:2px solid currentColor;border-radius:2px}.chips i.oy{width:15px;height:11px}.chips i.ot{width:11px;height:15px}
+#libCnt{font-size:12px;color:var(--muted);letter-spacing:.1em;white-space:nowrap}
+#libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:22px}
+/* a card: the game's cabinet art — its side panel as a poster at the left, its marquee lit over its tube */
+.lc{--tb:#2b1450;--tt:#ffd23f;--ti:#0d0820;position:relative;display:grid;grid-template-columns:34% 1fr;grid-template-rows:auto 1fr;gap:0 14px;padding:12px;border-radius:18px;cursor:pointer;outline:none;isolation:isolate;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--tb) 34%,#0d0a1c) 0%,#0c0919 60%);border:1px solid color-mix(in srgb,var(--tt) 30%,transparent);
+  box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .22s cubic-bezier(.2,.8,.3,1),box-shadow .22s,border-color .22s}
+.lc::after{content:'';position:absolute;inset:-1px;border-radius:19px;pointer-events:none;box-shadow:0 0 0 2px var(--tt),0 0 28px color-mix(in srgb,var(--tt) 55%,transparent);opacity:0;transition:opacity .22s}
+.lc:hover,.lc.sel{transform:translateY(-4px)}
+.lc.sel::after{opacity:1}
+@media (hover:hover){.lc:hover::after{opacity:.65}}
+.lcPo{grid-row:1/3;position:relative;border-radius:10px;overflow:hidden;background:linear-gradient(var(--tb),var(--ti));aspect-ratio:360/926;align-self:start;box-shadow:0 0 0 2px var(--ti),0 0 0 4px color-mix(in srgb,var(--tt) 70%,#000),0 10px 22px rgba(0,0,0,.5)}
+.lcPo canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .4s}
+.lc.ready .lcPo canvas,.lc.ready .lcMq canvas{opacity:1}
+.lcPo::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,rgba(255,255,255,.16),transparent 30%,transparent 70%,rgba(255,255,255,.05));pointer-events:none}
+.lcNo{position:absolute;left:8px;bottom:8px;padding:2px 7px 1px;border-radius:4px;font-size:11px;letter-spacing:.08em;color:var(--ti);background:linear-gradient(#f6e7b6,#c9a84e);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 2px 4px rgba(0,0,0,.5)}
+.lcMain{display:flex;flex-direction:column;gap:10px;min-width:0}
+.lcMq{position:relative;aspect-ratio:4/1;border-radius:7px;overflow:hidden;background:linear-gradient(var(--tb),var(--ti));box-shadow:0 0 0 2px var(--ti),0 0 18px color-mix(in srgb,var(--tt) 40%,transparent)}
+.lcMq canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .4s}
+.lcMq i{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 45%);mix-blend-mode:screen;pointer-events:none}
+.lcTube{padding:9px;border-radius:12px;background:linear-gradient(145deg,#2a2440,#0e0b18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 6px 14px rgba(0,0,0,.45)}
+.lcScr{position:relative;aspect-ratio:4/3;border-radius:10px/14px;overflow:hidden;background:#000;display:grid;place-items:center;box-shadow:inset 0 0 18px rgba(0,0,0,.9)}
+.lcScr canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.lcScr canvas.yoko{width:100%;height:100%}.lcScr canvas.tate{position:absolute;top:0;left:50%;height:100%;width:auto;transform:translateX(-50%);box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 24px rgba(0,0,0,.8)}
+.lcScr .sl{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);pointer-events:none}
+.lcScr .gl{position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 10%,rgba(255,255,255,.14),transparent 45%),radial-gradient(100% 100% at 50% 50%,transparent 62%,rgba(0,0,0,.55));pointer-events:none}
+.lcTags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lcTags span{font-size:11px;letter-spacing:.1em;padding:3px 8px 2px;border-radius:5px;line-height:1.1}
+.lcTags .ori{color:var(--ti);background:var(--tt)}
+.lcTags .gen{color:#e9e3ff;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.lcFoot{grid-column:2;display:flex;flex-direction:column;gap:7px;padding-top:10px;min-width:0}
+.lc h3{margin:0;text-align:start;unicode-bidi:isolate;font-weight:700;font-size:21px;letter-spacing:.06em;color:#fff;text-shadow:2px 2px 0 color-mix(in srgb,var(--tt) 70%,#000)}
+.lcTx{margin:0;font-size:13px;line-height:1.65;color:#d6cff5;letter-spacing:.02em;font-family:system-ui,-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif}
+.lcAct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.lcAct button{display:flex;align-items:center;gap:6px;white-space:nowrap;height:36px;padding:0 15px 0 11px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;border:0;transition:transform .12s,filter .12s}
+.lcAct button:active{transform:scale(.96)}
+.lcAct svg{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lcPlay{background:linear-gradient(180deg,#ffe27a,#ffb627);color:#2a1600;box-shadow:0 4px 0 #a86a00,0 6px 14px rgba(255,180,40,.3)}
+.lcPlay svg{fill:currentColor;stroke:none}
+.lcPlay:hover{filter:brightness(1.08)}
+.lcSee{background:rgba(255,255,255,.07);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.lcSee svg{fill:none}
+.lcSee:hover{background:rgba(255,255,255,.13)}
+.lcHere{display:none;position:absolute;left:8px;top:8px;font-size:11px;letter-spacing:.06em;color:#2a1600;padding:3px 9px 2px;border-radius:999px;background:linear-gradient(#ffe27a,#ffb627);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.lc.here .lcHere{display:inline-block}
+/* an alpha: the platform's ALPHA sash across the card's corner, as on its marquee (js/alpha.js) */
+.lc{overflow:hidden}
+.lcAlpha{position:absolute;top:17px;right:-38px;z-index:3;width:150px;padding:5px 0 4px;transform:rotate(38deg);text-align:center;font-size:12px;font-weight:700;letter-spacing:.12em;color:#fff4dc;background:linear-gradient(#ff6a3a,#e3124c);box-shadow:0 0 0 2px #1b0f22,0 4px 10px rgba(0,0,0,.5);pointer-events:none}
+.lc.al .lcMq{margin-right:26px}
+/* phones: the card a little tighter */
+@media (max-width:560px){
+  .libHd h2 img{display:none}.libEn{font-size:21px}
+  .lc{grid-template-columns:36% 1fr;gap:0 11px;padding:10px;border-radius:16px}
+  .lcMain{gap:8px}.lcTube{padding:6px}
+  .lc h3{font-size:18px}.lcTx{font-size:12.5px;line-height:1.6}
+  .lcFoot{grid-column:1/3}
+  .lcAct button{height:40px;flex:1;justify-content:center}
+  .vsw button{padding:0 12px 0 9px}
+  .chips button{padding:0 11px;font-size:12.5px}.chips{gap:2px}
+}
+body.rot .vsw{top:12px}
