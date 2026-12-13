@@ -645,7 +645,7 @@ const G = {
   },
   // what the lights touch is remembered: its outline stays, faint, on the black
   mark(lights) {
-    const S = this.S, L = this.L; if (!L || !this.seen) return;
+    const S = this.S, L = this.L; if (!L || !this.seen || BB.ahead) return;   // (not from the frame worked out ahead, app.js presentAhead)
     lights = lights || this.lights();
     const m = this.memo.getContext('2d'), th = THEMES[this.def().theme];
     for (const l of lights) {

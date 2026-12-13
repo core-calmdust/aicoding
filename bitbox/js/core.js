@@ -197,5 +197,5 @@ const STORE = 'bitbox-v2';
 function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
 function save(o) { try { localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
 
-window.BB = { cv, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, GAMES: [], add(g) { this.GAMES.push(g); } };
+window.BB = { cv, ahead: false, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, GAMES: [], add(g) { this.GAMES.push(g); } };
 })();
