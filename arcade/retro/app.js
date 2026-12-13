@@ -435,7 +435,11 @@ const pad = $('pad');
 pad.addEventListener('pointerdown', (e) => {
   if (e.target === pad) return; e.preventDefault();
   if (e.target.closest('#dpad') && stick.id === null) {
-    stick.id = e.pointerId; [stick.ox, stick.oy] = toL(e.clientX, e.clientY); $('dpad').classList.add('act');
+    // a finger landing on the ring, away from the middle, means that way at once (a tap on the stick's top is up, as on
+    // a real pad: menus are worked by taps — こあ2 2026-12-13「ファミコンモードセレクト…上下でも切り替えられるように」, on
+    // a phone the tap gave nothing); landing in the middle, the slide from there picks the way as before
+    const dp = $('dpad'), r = dp.getBoundingClientRect(), [cx, cy] = toL(r.left + r.width / 2, r.top + r.height / 2), [fx, fy] = toL(e.clientX, e.clientY);
+    stick.id = e.pointerId; [stick.ox, stick.oy] = Math.hypot(fx - cx, fy - cy) > (dp.offsetWidth || 150) * 0.2 ? [cx, cy] : [fx, fy]; dp.classList.add('act');
     try { $('dpad').setPointerCapture(e.pointerId); } catch (x) {}
     touches.set(e.pointerId, stickDirs(e.clientX, e.clientY));
   } else {
