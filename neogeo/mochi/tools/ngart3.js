@@ -59,10 +59,28 @@ module.exports = function (X) {
   const picOf = im => { const ents = []; for (let r = 0; r < 14; r++) for (let c = 0; c < 20; c++) { const px = []; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px.push(im.px[r * 16 + y][c * 16 + x]); ents.push(N.ctile(px)); } return ents; };
   const ent = e => [e.t & 0xFFFF, ((e.pal & 255) << 8) | (((e.t >> 16) & 15) << 4) | (e.fl || 0)];
   const scenes = [];
+  // The opening's four panels as story.c shows them: the moon, the stars and the still figures behind the king, the
+  // contract and the paw (frames). The arcade's opening became moving scenes since #6232/#6276 (the king zooms, the
+  // hall flashes, Tsukimi walks): baked here 16 frames a look they doubled the king and kept flashing pink, so the
+  // backdrop is drawn from the arcade's earlier panel art (game.js before #6232) until the moving opening is ported.
+  function openingArt() {
+    const S = this.S, pn = this.storyPanel(), t = S.t, sc = pn.sc, g = D.g, BB = A.sb.BB;
+    D.clear('0');
+    for (let i = 0; i < 50; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 150; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '2' : '3'); }
+    const red = sc !== 'bite', mx = 160, my = 70;
+    g.fillStyle = BB.PAL[red ? 'r' : '4']; g.beginPath(); g.arc(mx, my, 52, 0, 7); g.fill();
+    g.fillStyle = BB.PAL[red ? 'q' : '6']; g.beginPath(); g.arc(mx, my, 48, 0, 7); g.fill();
+    D.rect(0, 150, 320, 18, '1');
+    const kf = (t >> 4) & 1;
+    if (sc === 'bite') { D.spr('fullmoon', 152, 96, { s: 3 }); D.spr(t > 60 ? 'py_cheer' : 'py_stand', 92, 104, { s: 3 }); if (t > 60) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[198, 108, 6], [191, 101, 4]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } } }
+    if (sc === 'king') { D.spr('king' + kf, 112, 38 + (t < 30 ? 30 - t : 0), { s: 3 }); D.spr('py_ouch', 30, 120, { s: 2 }); }
+    if (sc === 'deal') { D.spr('king' + kf, 20, 62, { s: 2 }); D.spr('contract', 124, 70, { s: 2 }); }
+    if (sc === 'sign') { D.spr('contract', 124, 70, { s: 2 }); D.spr('py_stand', 60, 112, { s: 2 }); if (t >= 120) D.spr('paw', 188, 118, { s: 2 }); D.spr('tg_idle' + kf, 250, 100, { s: 2, flip: true }); }
+  }
   SCENES.forEach(([mode, sp], sc) => {
     const back = t => draw(SDY, () => { const g = game('en', { mode, sp, t, shake: 0, ec: 0, frame: 0 }), s0 = D.spr;
       D.spr = function (name, ...r) { if (SPRITES.has(name) || EXTRA[sc] === name) return; return s0.call(D, name, ...r); };
-      try { G.drawStory.call(g); } finally { D.spr = s0; } });
+      try { if (mode === 'opening') openingArt.call(g); else G.drawStory.call(g); } finally { D.spr = s0; } });
     const looks = new Map();
     for (let t = 0; t < 16 * 14 * 2 + 140; t++) { const key = ev(sc, t) * 14 + ((t >> 4) % 14); if (!looks.has(key)) looks.set(key, t); }
     const keys = [...looks.keys()].sort((a, b) => a - b);

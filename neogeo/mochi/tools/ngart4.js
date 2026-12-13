@@ -186,9 +186,15 @@ module.exports = function (X) {
   // how many wisps of smoke as it dies down once the bills come (u 0..60: ceil(14 × (1 - u / 60)))
   arr('u8', 'BT_CO_SMOKEN', range(0, 60).map(u => { let n = 0; const s = Math.max(0, 1 - u / 60); for (let i = 0; i < 14 * s; i++) n++; return n; }));
   // the votive tablets: off, and on at 33 steps of their sway (sin(t / 7) × 1.5 × 0.05 rad)
-  const tabPic = (i, on, q) => draw(CY, () => {
+  // turned by mapping each dot back into the upright picture (the fake canvas filled the turned rectangles with gaps, and
+  // the black shadow under the tablet showed through them as dots, こあ2 2026-12-13)
+  const turned = (fn, a, [px, py]) => { const up = draw(CY, fn); if (!a) return up; const o = img(320, 224), c = Math.cos(a), sn = Math.sin(a);
+    for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) { const dx = x + 0.5 - px, dy = y + 0.5 - py, sx = Math.floor(c * dx + sn * dy + px), sy = Math.floor(-sn * dx + c * dy + py);
+      if (sx >= 0 && sy >= 0 && sx < 320 && sy < 224) o.px[y][x] = up.px[sy][sx]; }
+    return o; };
+  const tabPic = (i, on, q) => turned(() => {
     const [w, x] = [['YES', 104], ['NO', 166]][i], ry = 120, sw = on ? q / 16 * 1.5 : 0, g = D.g;
-    g.save(); g.translate(x, ry + 4); g.rotate(sw * 0.05);
+    g.save(); g.translate(x, ry + 4);   // (drawn upright: tabPic turns the picture below)
     D.rect(-1, 0, 1, 4, 'F');
     const w2 = 40, h2 = 26, x2 = -w2 / 2, y2 = 4;
     D.rect(x2 + 2, y2 + 2, w2, h2, '0');
@@ -197,7 +203,7 @@ module.exports = function (X) {
     D.text(w, 0, y2 + 11, on ? 'q' : 'e', { a: 'c', sh: false });
     if (on) D.rect(x2 + 4, y2 + 6, 3, 3, 'q');
     g.restore();
-  });
+  }, on ? q / 16 * 1.5 * 0.05 : 0, [[104, 166][i], 120 + 4 + CY]);
   const tabF = [];   // (the swing in steps of 2: half the C ROM)
   for (let i = 0; i < 2; i++) {
     const seen = new Map(), key = im => im.px.map(r => r.map(l => l || '.').join('')).join('');
