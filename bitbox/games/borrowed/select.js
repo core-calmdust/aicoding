@@ -18,9 +18,9 @@ const TX = 170, TW = 140, BIG = 62, SMALL = 22, GAP = 6, TY0 = 46;
 const CREAM = '#fff2c8', BRASS = '#e8c860', RED = '#ff5a4a', CYAN = '#5af0ff', INK = '#2a1a14';
 
 const ROWS = g => [
-  { key: 'easy', board: 'easy', name: 'EASY', l1: 'A HIT COSTS 5 SEC', l2: 'CONTINUE x 3', lv: 1 },
-  { key: 'normal', board: 'normal', name: 'NORMAL', l1: 'A HIT COSTS 8 SEC', l2: 'CONTINUE x ' + g.contStock(), lv: 2 },
-  { key: 'arcade', board: 'arcade', name: 'ARCADE', l1: 'A HIT COSTS 10 SEC', l2: 'NO CONTINUE', lv: 3 },
+  { key: 'easy', board: 'easy', name: 'EASY', l1: 'HIT = -5 SEC', l2: 'CONTINUE x 3', lv: 1 },
+  { key: 'normal', board: 'normal', name: 'NORMAL', l1: 'HIT = -8 SEC', l2: 'CONTINUE x ' + g.contStock(), lv: 2 },
+  { key: 'arcade', board: 'arcade', name: 'ARCADE', l1: 'HIT = -10 SEC', l2: 'NO CONTINUE', lv: 3 },
   { key: 'train', name: 'TRAINING', l1: 'LEARN THE CLOCK', l2: '5 LESSONS', lv: 0 },
 ];
 const rowY = (i, sel) => TY0 + i * (SMALL + GAP) + (i > sel ? BIG - SMALL : 0);
@@ -70,7 +70,7 @@ function tag(x, y, w, h, lit, row, st, i, t) {
   D.rect(x + 6, y + h - 1, w - 6, 1, edge); D.rect(x + w - 1, y, 1, h, edge);
   D.rect(x + 8, y + 4, 4, 4, lit ? INK : '#1a1218'); D.rect(x + 9, y + 5, 2, 2, lit ? '#f0e4c8' : '#4a3a42');   // the eyelet
   if (!lit) { D.text(row.name, x + 22, y + 7, '#9a8a9a', { sh: false }); return; }
-  const big = D.tw(row.name, 2) <= w - 58; D.text(row.name, x + 20, y + (big ? 6 : 9), INK, { s: big ? 2 : 1, sh: false });
+  D.text(row.name, x + 20, y + 8, INK, { sh: '#c8b088' });   // one size for every tag: TRAINING does not fit at 2x
   if (row.lv) for (let k = 0; k < 3; k++) { const on = k < row.lv; SL.icon('skull', x + w - 34 + k * 9, y + 7, on ? 'b' : 'q'); }
   else SL.icon('book', x + w - 16, y + 7, 'b');
   D.text(row.l1, x + 12, y + 26, '#7a1c2a', { sh: false });

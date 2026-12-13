@@ -926,7 +926,8 @@ const G = {
   bar(label, f, col) {
     D.rect(104, 214, 210, 14, 'rgba(14,6,20,0.72)'); D.frame(104, 214, 210, 14, '#7a1c2a');
     D.text(label, 108, 218, '#ff5a4a');
-    const w = Math.round(140 * clamp(f, 0, 1)); D.rect(168, 217, 142, 8, '#2a1018'); D.rect(169, 218, w, 6, col); D.rect(169, 218, w, 1, '#ffd0c0');
+    const bx = 108 + D.tw(label) + 6, bw = 310 - bx;   // the bar starts after the name, whatever its length
+    const w = Math.round((bw - 2) * clamp(f, 0, 1)); D.rect(bx, 217, bw, 8, '#2a1018'); D.rect(bx + 1, 218, w, 6, col); D.rect(bx + 1, 218, w, 1, '#ffd0c0');
   },
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
   restore(S) { this.S = S; this.L = this.makeLevel(); S.mode = 'play'; S.t = 0; },
