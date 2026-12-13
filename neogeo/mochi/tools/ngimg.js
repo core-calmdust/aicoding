@@ -53,16 +53,21 @@ function reduce(hist, max) {
 const ctiles = [{ blank: true }];   // tile 0: transparent
 const ckeys = new Map();
 function finishPal(pi) { const p = pals[pi]; if (p.fixed || p.slots) return; p.slots = [null].concat([...p.set]); while (p.slots.length < 16) p.slots.push(null); }
-// add a 16×16 tile: returns { t, pal } (t 0 = blank)
-function ctile(px, palHint) {
+// add a 16×16 tile: returns { t, pal, fl } (t 0 = blank). A tile that is a mirror image of one already in the ROM
+// (left-right, upside down or both) shares it: fl is the sprite attribute's mirror bits (1 H, 2 V), which the
+// uploader (spra.s) XORs with the frame's own mirroring. noFlip: for tiles drawn through the one-tile path (amb.c),
+// which writes the palette alone.
+const flipPx = (px, h, v) => { const o = new Array(256); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) o[y * 16 + x] = px[(v ? 15 - y : y) * 16 + (h ? 15 - x : x)]; return o; };
+function ctile(px, palHint, noFlip) {
   if (px.every(l => l == null)) return { t: 0, pal: 0 };
   const hist = {}; for (const l of px) if (l != null) hist[l] = (hist[l] || 0) + 1;
   const m = reduce(hist, 15); if (m) px = px.map(l => l == null ? null : m[l]);
   const set = new Set(px.filter(l => l != null));
   const pal = palHint != null ? palHint : packPal(set);
-  const key = pal + ':' + px.map(l => l || '.').join('');
-  if (ckeys.has(key)) return { t: ckeys.get(key), pal };
-  const t = ctiles.length; ctiles.push({ px, pal }); ckeys.set(key, t); return { t, pal };
+  const kf = q => pal + ':' + q.map(l => l || '.').join(''), key = kf(px);
+  if (ckeys.has(key)) return { t: ckeys.get(key), pal, fl: 0 };
+  if (!noFlip) for (const fl of [1, 2, 3]) { const k = kf(flipPx(px, fl & 1, fl & 2)); if (ckeys.has(k)) return { t: ckeys.get(k), pal, fl }; }
+  const t = ctiles.length; ctiles.push({ px, pal }); ckeys.set(key, t); return { t, pal, fl: 0 };
 }
 function ctileIdx(idx) {   // raw indices 0..15 (text, boxes): the palette is chosen when drawn
   if (idx.every(v => !v)) return { t: 0, pal: 0 };
@@ -70,9 +75,9 @@ function ctileIdx(idx) {   // raw indices 0..15 (text, boxes): the palette is ch
   if (ckeys.has(key)) return { t: ckeys.get(key), pal: 0 };
   const t = ctiles.length; ctiles.push({ idx }); ckeys.set(key, t); return { t, pal: 0 };
 }
-function encodeC() {   // -> Buffer, C1/C2 interleaved (as the .neo stores it), padded to whole MB (the emulator masks tile numbers to a power of two and wraps by the size)
+function encodeC() {   // -> Buffer, C1/C2 interleaved (as the .neo stores it), padded to whole 512 KB (the emulator masks tile numbers to a power of two and wraps by the size: a 4.5 MB C ROM shows every tile, checked frame by frame against the same tiles padded to 5 MB)
   for (let i = 0; i < 256; i++) if (pals[i] && !pals[i].fixed) finishPal(i);
-  let n = ctiles.length * 128, size = 1 << 20; while (size < n) size += 1 << 20;
+  let n = ctiles.length * 128, step = 1 << 19, size = step; while (size < n) size += step;
   const out = Buffer.alloc(size);
   ctiles.forEach((T, ti) => {
     if (T.blank) return;
@@ -110,7 +115,7 @@ function encodeS() {
 /* ---------------- frames ---------------- */
 // an image: { w, h, px: rows of letters } with ox, oy (where its top-left sits from the draw position).
 // A frame is its 16 px columns, each trimmed to the tiles that hold something: { dx, dy, n, ents: [tile, attr] × n }.
-// attr = palette << 8 | tile bits 16-19 << 4. Text frames (mode 'idx') hold raw indices and take a palette when drawn.
+// attr = palette << 8 | tile bits 16-19 << 4 | mirror bits. Text frames (mode 'idx') hold raw indices and take a palette when drawn.
 const frames = [], fnames = new Map();
 function addFrame(name, im, ox, oy, mode, opt) {
   opt = opt || {};
@@ -122,7 +127,7 @@ function addFrame(name, im, ox, oy, mode, opt) {
       const px = []; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px.push(at(c * 16 + x, r * 16 + y));
       let e;
       if (mode === 'idx') e = ctileIdx(px.map(v => v || 0));
-      else e = ctile(px, opt.pal);
+      else e = ctile(px, opt.pal, opt.noFlip);
       ents.push(e);
     }
     let a = 0, b = ents.length; while (a < b && !ents[a].t) a++; while (b > a && !ents[b - 1].t) b--;

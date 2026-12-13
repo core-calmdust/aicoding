@@ -22,6 +22,8 @@ const { img, blit, fromCanvas, scale } = N;
    pictures of the backdrop, one every SW_STEP frames over the 900-frame gust cycle. The wind's slow waves are nudged to
    periods that divide 900 (710 → 900, 270 → 300 frames, …) so the cycle loops without a seam. */
 const SW_STEP = 4, SW_K = 225;
+// (stage 4's clouds and smoke move less than a dot in 8 frames: they take a new picture every other key, the streamer
+//  every key. That halves the tiles of the C ROM's biggest user, 13000 → 9000, こあ2 2026-12-13「あえて圧縮」)
 if ((SW_STEP * SW_K) % A.consts.ZZ.loop) throw new Error('the bonus bowls\' loop must divide the sway cycle');
 const SC = (() => {
   let code = fs.readFileSync(path.join(__dirname, '../../../bitbox/games/mochi/scenery.js'), 'utf8');
@@ -33,7 +35,7 @@ const SC = (() => {
   return A.sb.MochiScenery;
 })();
 const SWAY = { bamboo: (g, f) => { SC.bamboo(g, f, 0); SC.bamboo(g, f, 1); SC.bamboo(g, f, 2); }, shrine: (g, f) => SC.sakura(g, f),
-  workshop: (g, f) => { SC.mill(g, f); SC.lanterns(g, f); }, castle: (g, f) => { SC.castleSky(g, f); SC.streamer(g, f); },
+  workshop: (g, f) => { SC.mill(g, f); SC.lanterns(g, f); }, castle: (g, f) => { SC.castleSky(g, f - f % 8); SC.streamer(g, f); },
   moon: (g, f) => { SC.earth(g, f); SC.hoppers(g, f); }, night: (g, f) => SC.susuki(g, f) };
 const spr = name => { const s = A.SPR[name]; const rows = Array.isArray(s) ? s : s.trim().split(/\s+/); return { w: rows[0].length, h: rows.length, px: rows.map(r => [...r].map(c => c === '.' ? null : c)) }; };
 const canvasDraw = (w, h, fn) => { const cv = new FCanvas(w, h), prev = D.use(cv.ctx); try { fn(cv.ctx); } finally { D.use(prev); } return fromCanvas(cv, 0, 0, w, h); };
