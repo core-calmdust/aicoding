@@ -39,7 +39,7 @@ BELT = M('#4a3428', gloss=0.4, top=5)
 GLASS = '#5ef2ff'
 HEART_LIGHT = '#48e4ff'
 
-THIGH, SHIN = 6.0, 5.6
+THIGH, SHIN = 6.2, 6.6     # v3: longer shins, smaller boots (こあ2 "足のサイズ感がかなり気になる")
 TORSO = 10.0        # belt to shoulders (2026-12-13 v2: the whole man down to about 41px, Metal Slug size)
 TORSO_CROUCH = 7.4  # hunched over the guns when crouching
 CHEST = 1.85        # across the chest: a chunky 22-24px block (style doc §1.1: the chest 24px or more, not a thin man)
@@ -147,8 +147,8 @@ def draw_leg(S, hip, thigh, bend, foot_deg, near):
     knee, ank = leg_pts(hip, thigh, bend)
     g = 10 if near else 20
     pm = PANTS if near else M('#26283c', tex=0.08, top=4)
-    S.part(S.limb([hip, knee], 7.4, 6.6), pm, bulge=0.8, group=g)
-    S.part(S.limb([knee, ank], 6.6, 6.0), pm, bulge=0.8, group=g)
+    S.part(S.limb([hip, knee], 7.0, 6.0), pm, bulge=0.8, group=g)
+    S.part(S.limb([knee, ank], 6.0, 5.0), pm, bulge=0.8, group=g)
     # a fold behind the knee
     S.crease([(knee[0] - 1.5, knee[1] - 0.5), (knee[0] + 1.0, knee[1] + 1.0)])
     # the boot: tall shaft, big round toe, thick sole
@@ -157,22 +157,22 @@ def draw_leg(S, hip, thigh, bend, foot_deg, near):
     d = (math.cos(f), math.sin(f)); n = (-d[1], d[0])
     def Q(u, v):
         return (ax + d[0] * u + n[0] * v, ay + 1.5 + d[1] * u + n[1] * v)
-    shaft = S.poly([(ax - 3.6, ay - 5.0), (ax + 3.6, ay - 5.0), Q(4.0, -2.4), Q(7.4, -1.0), Q(8.4, 1.6), Q(7.6, 3.4), Q(-3.6, 3.4), Q(-4.0, 0)])
+    shaft = S.poly([(ax - 2.8, ay - 3.6), (ax + 2.8, ay - 3.6), Q(3.0, -1.8), Q(5.4, -0.8), Q(6.2, 1.0), Q(5.6, 2.4), Q(-2.8, 2.4), Q(-3.0, 0)])
     bm = BOOT if near else M('#4a2e24', gloss=0.4, top=5)
     S.part(shaft, bm, bulge=0.9, group=g + 1)
-    S.part(S.poly([Q(-3.8, 2.4), Q(8.2, 2.4), Q(7.8, 4.6), Q(-3.8, 4.6)]), SOLE, bulge=0.3, group=g + 1, rim=False)
+    S.part(S.poly([Q(-3.0, 2.0), Q(6.2, 2.0), Q(5.8, 3.6), Q(-3.0, 3.6)]), SOLE, bulge=0.3, group=g + 1, rim=False)
     # strap + buckle round the shaft
-    S.part(S.poly([(ax - 3.8, ay - 3.4), (ax + 3.8, ay - 3.6), (ax + 3.8, ay - 2.0), (ax - 3.8, ay - 1.8)]), BELT, bulge=0.3, group=g + 2)
-    S.px(ax + 2, ay - 3, (BUCKLE, 6)); S.px(ax + 2, ay - 2, (BUCKLE, 4))
+    S.part(S.poly([(ax - 3.0, ay - 2.4), (ax + 3.0, ay - 2.6), (ax + 3.0, ay - 1.2), (ax - 3.0, ay - 1.0)]), BELT, bulge=0.3, group=g + 2)
+    S.px(ax + 1, ay - 2, (BUCKLE, 6))
     # the pants tucked in: a little bloused roll over the boot top
-    S.part(S.limb([(ax - 3.4, ay - 5.6), (ax + 3.4, ay - 5.8)], 2.6), pm, bulge=0.4, group=g + 3)
+    S.part(S.limb([(ax - 2.8, ay - 4.0), (ax + 2.8, ay - 4.2)], 2.2), pm, bulge=0.4, group=g + 3)
     return knee, ank
 
 
 def ground_y(thigh, bend, foot):
     knee, ank = leg_pts((0, 0), thigh, bend)
     f = rad(foot)
-    return max(ank[1] + 1.5 + math.sin(f) * 8.4 + math.cos(f) * 4.6, ank[1] + 1.5 + 4.6 * math.cos(f) - math.sin(f) * 3.8)
+    return max(ank[1] + 1.5 + math.sin(f) * 6.2 + math.cos(f) * 3.6, ank[1] + 1.5 + 3.6 * math.cos(f) - math.sin(f) * 3.0)
 
 
 def coat_skirt(S, hip, near_knee, far_knee, wind=0.0, phase=0.0, front=True, crouch=False):

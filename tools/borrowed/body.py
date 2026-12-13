@@ -23,7 +23,7 @@ def rad(d):
 class Kit:
     """the look of one kind of gang member"""
     def __init__(self, coat, coatd, pants, boot, glove, sole='#221818', belt='#3a2a22', head=None, wide=1.0,
-                 thigh=6.0, shin=5.4, torso=9.6, skirt=8.0, lining=None, chest=1.8):
+                 thigh=6.0, shin=6.2, torso=9.6, skirt=8.0, lining=None, chest=1.8, gear=()):
         self.coat, self.coatd, self.pants = M(coat, tex=0.03), M(coatd, tex=0.03), M(pants, tex=0.03)
         self.pantsd = M(pants, tex=0.03, top=4)
         self.boot, self.bootd = M(boot, gloss=0.5, top=6), M(boot, gloss=0.3, top=5)
@@ -33,6 +33,14 @@ class Kit:
         self.head = head
         self.wide, self.thigh, self.shin, self.torso, self.skirt = wide, thigh, shin, torso, skirt
         self.chest = chest * wide   # across the chest (style doc §1.1: 24px or more — a chunky block, not a thin man)
+        self.gear = gear            # extra kit drawn on the torso: 'bandolier', 'scarf', 'satchel', 'pouches'
+
+
+BRASS = M('#c8a040', gloss=0.8, top=6)
+SHELL = M('#b83a2a', gloss=0.5, top=6)
+SCARF = M('#d8c89a', tex=0.04, top=6)     # a cream silk neckerchief (shows against the red coat)
+BAG = M('#6a4a2e', tex=0.08, top=5)
+GLASS = M('#4a8a4a', gloss=1.0, top=6)
 
 
 def leg(S, k, hip, thigh, bend, foot, near, rot):
@@ -45,18 +53,27 @@ def leg(S, k, hip, thigh, bend, foot, near, rot):
     w = k.wide
     S.part(S.limb([hip, knee], 6.8 * w, 6.2 * w), pm, bulge=0.8, group=g)
     S.part(S.limb([knee, ank], 6.2 * w, 5.6 * w), pm, bulge=0.8, group=g)
+    # the pressed crease down the trouser front and a wrinkle behind the knee
+    S.crease([(hip[0] + 1.5, hip[1] + 1.5), (knee[0] + 1.6, knee[1])], light=True)
+    S.crease([(knee[0] - 1.4, knee[1] - 0.4), (knee[0] + 0.6, knee[1] + 1.2)])
     f = rad(foot - rot)
     d = (math.cos(f), math.sin(f)); n = (-d[1], d[0])
     ax, ay = ank
     def Q(u, v):
         return (ax + d[0] * u + n[0] * v, ay + 1.0 + d[1] * u + n[1] * v)
     up = (math.sin(b), math.cos(b))
-    top0 = (ax - up[0] * 4 - up[1] * 3.4, ay - up[1] * 4 + up[0] * 3.4)
-    top1 = (ax - up[0] * 4 + up[1] * 3.4, ay - up[1] * 4 - up[0] * 3.4)
+    top0 = (ax - up[0] * 3.2 - up[1] * 2.8, ay - up[1] * 3.2 + up[0] * 2.8)
+    top1 = (ax - up[0] * 3.2 + up[1] * 2.8, ay - up[1] * 3.2 - up[0] * 2.8)
     bm = k.boot if near else k.bootd
-    shaft = S.poly([top0, top1, Q(4.0, -2.4), Q(7.0, -1.2), Q(8.0, 1.4), Q(7.2, 3.0), Q(-3.4, 3.0), Q(-3.8, 0)])
+    # v3 (こあ2 2026-12-13 "足のサイズ感"): a smaller boot under a longer shin, the trouser hem over it, laces
+    shaft = S.poly([top0, top1, Q(3.0, -1.8), Q(5.2, -0.8), Q(6.0, 1.0), Q(5.4, 2.4), Q(-2.8, 2.4), Q(-3.0, 0)])
     S.part(shaft, bm, bulge=0.9, group=g + 1)
-    S.part(S.poly([Q(-3.6, 2.2), Q(7.8, 2.2), Q(7.4, 4.2), Q(-3.6, 4.2)]), k.sole, bulge=0.3, group=g + 1)
+    S.part(S.poly([Q(-3.0, 1.8), Q(6.0, 1.8), Q(5.6, 3.4), Q(-3.0, 3.4)]), k.sole, bulge=0.3, group=g + 1)
+    S.part(S.limb([top0, top1], 2.2), pm, bulge=0.4, group=g + 2)
+    if near:
+        for u in (1.0, 2.6):
+            X, Y = Q(u, -1.4 + u * 0.2)
+            S.px(X, Y, (k.sole, 5))
     return knee, ank
 
 
@@ -71,6 +88,12 @@ def arm(S, k, sh, hnd, bend, near, group, w=5.8):
     w *= k.wide ** 0.5
     S.part(S.limb([sh, el], w + 0.4, w - 0.2), cm, bulge=0.9, group=group)
     S.part(S.limb([el, hnd], w - 0.2, w - 0.8), cm, bulge=0.9, group=group)
+    # the cuff turned back above the glove, and the creases bunching at the elbow
+    cx, cy = hnd[0] - (hnd[0] - el[0]) * 0.32, hnd[1] - (hnd[1] - el[1]) * 0.32
+    S.part(S.limb([(cx, cy), (hnd[0] - (hnd[0] - el[0]) * 0.18, hnd[1] - (hnd[1] - el[1]) * 0.18)], w - 0.4), k.coatd, bulge=0.4, lift=0.06, group=group + 1)
+    S.crease([(el[0] - 1.2, el[1] - 0.8), (el[0] + 0.8, el[1] + 0.6)])
+    if near:
+        S.crease([((sh[0] + el[0]) / 2 - 0.8, (sh[1] + el[1]) / 2), ((sh[0] + el[0]) / 2 + 1.0, (sh[1] + el[1]) / 2 + 1.0)])
     gm = k.glove if near else k.gloved
     S.part(S.ell(hnd[0] + 0.3, hnd[1] + 0.4, 3.0, 2.8), gm, bulge=0.6, group=group + 2)
     return el
@@ -91,6 +114,33 @@ def torso(S, k, hip, ang):
     # coat front edge and a fold
     S.tones(S.line1([P(1.0, 3.2), P(0.05, 3.6)]), -1)
     S.crease([P(0.75, -4.4), P(0.3, -3.0)])
+    # v3 detail (こあ2 2026-12-13 "敵キャラももっとディティール高めて"): the turned-up collar, a row of buttons down the
+    # double-breasted front, a pocket flap, the belt buckle, a shoulder strap — and each kind's own gear
+    S.part(S.poly([P(1.02, -1.0), P(1.16, 0.4), P(1.12, 3.0), P(0.92, 2.4), P(0.94, 0.0)]), k.coat, bulge=0.5, lift=0.12, group=52)
+    S.crease([P(1.0, 0.2), P(0.92, 2.2)])
+    for u in (0.78, 0.56, 0.34):
+        X, Y = P(u, 2.4)
+        S.px(X, Y, (k.belt, 2)); S.px(X, Y - 1, (BRASS, 6))
+    S.crease([P(0.5, -3.2), P(0.5, -1.0)], light=True)            # pocket flap
+    X, Y = P(-0.04, 2.6); S.px(X, Y, (BRASS, 6)); S.px(X + 1, Y, (BRASS, 4)); S.px(X, Y + 1, (BRASS, 3))
+    S.part(S.limb([P(0.98, -4.6), P(0.98, -1.6)], 1.6), k.coatd, bulge=0.3, lift=0.1, group=53)   # shoulder strap
+    if 'bandolier' in k.gear:                                    # shotgun shells across the chest
+        S.part(S.limb([P(0.95, -4.4), P(0.08, 3.6)], 2.6), k.belt, bulge=0.4, group=54)
+        for t in np.linspace(0.12, 0.88, 6):
+            X = P(0.95, -4.4)[0] + (P(0.08, 3.6)[0] - P(0.95, -4.4)[0]) * t
+            Y = P(0.95, -4.4)[1] + (P(0.08, 3.6)[1] - P(0.95, -4.4)[1]) * t
+            S.px(X, Y, (SHELL, 5)); S.px(X, Y + 1, (SHELL, 3)); S.px(X, Y - 1, (BRASS, 6))
+    if 'scarf' in k.gear:                                        # a knotted red neckerchief, the ends flying
+        S.part(S.limb([P(1.04, -0.6), P(1.04, 2.6)], 2.4), SCARF, bulge=0.4, group=55)
+        S.part(S.limb([P(0.98, 2.4), P(0.7, 3.6)], 1.8), SCARF, bulge=0.3, group=55)
+    if 'satchel' in k.gear:                                      # a strap over the shoulder, the bottle bag at the hip
+        S.part(S.limb([P(0.98, 0.8), P(0.1, -4.6)], 1.6), k.belt, bulge=0.3, group=56)
+        S.part(S.poly([P(0.28, -6.6), P(0.28, -3.6), P(-0.3, -3.8), P(-0.3, -6.4)]), BAG, bulge=0.6, group=57)
+        for v in (-6.0, -5.0, -4.2):
+            X, Y = P(0.36, v); S.px(X, Y, (GLASS, 5)); S.px(X, Y - 1, (GLASS, 3))
+    if 'pouches' in k.gear:                                      # magazine pouches on the belt
+        for v in (-1.0, 1.0):
+            S.part(S.poly([P(0.1, v - 0.8), P(0.1, v + 0.8), P(-0.28, v + 0.8), P(-0.28, v - 0.8)]), k.belt, bulge=0.4, lift=0.08, group=58)
     return P
 
 

@@ -14,30 +14,36 @@ PAL = {
     'G': '#16141e', 'H': '#34324a', 'g': '#7ae8ff',   # the shades: black lenses, a cold glint
 }
 
-BASE = [
-    # 16 rows (v2, 2026-12-13): the head is 39% of a 41px man, as the style doc §1 asks
-    # 0         1
-    # 0123456789012345678
-    "..........OOOO.....",   # 0
-    ".......OOO4445OO...",   # 1
-    "....OOO445535443O..",   # 2
-    "OO3344455354443332O",   # 3
-    "..O234444333322211O",   # 4
-    "OO212333323222111O.",   # 5
-    ".O11122232kddd21O..",   # 6  forehead under the bangs
-    "OO21111kcdddcc1Ok..",   # 7
-    ".OOO11kbkHHHGgGGk..",   # 8  ear, the shades: arm to the ear, lens, glint
-    "....O1kakcdcGGGGk..",   # 9  lens
-    ".....Okkbcccccccbdk",   # 10 nose
-    "......kbcbccscbbbk.",   # 11 scar
-    "......kabbbccsbmmk.",   # 12 mouth
-    ".......kaababbbak..",   # 13 stubble, square chin
-    "........kkaaaaakk..",   # 14
-    "..........kkkkk....",   # 15
+# v3 (こあ2 2026-12-13 "髪型のハネ感を強調してキャラクター的な感じを強めたい"): the white hair is a swept-back
+# shock of spikes — three tall ones raked back off the crown, two flicking out behind, a cowlick springing up off
+# the fringe in front — so the silhouette alone says "Rook". Face rows unchanged (two columns added on the left).
+HAIR = [
+    "..OO..........O......",   # 0  spike tips
+    "...O4O.......O4O..OO.",   # 1
+    "....O44OO...O45O.O4O.",   # 2  the cowlick springs up off the fringe (right)
+    "OO...O4454OO4554O45O.",   # 3
+    ".O44OO44554455544543O",   # 4  a flick out behind (left)
+    "..O3444455354443332O.",   # 5
+    "OO3O2344443333222111O",   # 6
+    ".OO22212333323222111O",   # 7  and one behind the ear
 ]
-NX, NY = 10, 15
+FACE = [
+    ".O11122232kddd21O..",   # forehead under the bangs
+    "OO21111kcdddcc1Ok..",
+    ".OOO11kbkHHHGgGGk..",   # ear, the shades: arm to the ear, lens, glint
+    "....O1kakcdcGGGGk..",   # lens
+    ".....Okkbcccccccbdk",   # nose
+    "......kbcbccscbbbk.",   # scar
+    "......kabbbccsbmmk.",   # mouth
+    ".......kaababbbak..",   # stubble, square chin
+    "........kkaaaaakk..",
+    "..........kkkkk....",
+]
+BASE = HAIR + ['..' + r for r in FACE]
+NX, NY = 12, len(BASE) - 1
+_F = len(HAIR) - 6           # the face rows sit this many rows lower than in v2
 
-VAR = {
+_V2 = {
     'base': {},
     'blink': {},
     'grit': {12: "......kabbbcsttmk.."},
@@ -47,6 +53,7 @@ VAR = {
     'dead': {8: ".OOO11kbkcdccOO2k..", 9: "....O1kakcdccpakk..", 12: "......kabbbccsbmbk."},
     'bare': {8: ".OOO11kbkcdccOO2k..", 9: "....O1kakcdccpbk..."},
 }
+VAR = {k: {r + _F: '..' + v for r, v in d.items()} for k, d in _V2.items()}
 
 
 def rows(var='base'):
