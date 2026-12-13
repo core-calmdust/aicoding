@@ -355,7 +355,7 @@ def _small(w, h, parts, after=None):
     S = Sprite(w, h)
     for (mask_fn, mat, bulge, lift) in parts:
         S.part(mask_fn(S), mat, bulge=bulge, lift=lift)
-    S.finish()
+    S.finish(soft=True)
     a = np.array(S.img())
     if after:
         after(a)
@@ -425,7 +425,7 @@ def heap(seed, w=22, h=9, kind='rubble'):
         S.part(S.ell(w * .3, h * .55, w * .3, h * .45), M('#2a2a32', gloss=0.8, top=6), bulge=0.9, group=1)
         S.part(S.ell(w * .62, h * .5, w * .26, h * .5), M('#3a3a42', gloss=0.8, top=6), bulge=0.9, group=2)
         S.part(S.rect(w * .7, h * .35, w * .3, h * .65), M('#8a6a44', top=5), bulge=0.4, group=3)
-    S.finish()
+    S.finish(soft=True)
     a = np.array(S.img())
     if kind != 'rubble':
         _put(a, int(w * .25), 2, '#9a9aa8'); _put(a, int(w * .58), 1, '#9a9aa8')

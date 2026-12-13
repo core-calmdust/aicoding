@@ -874,7 +874,7 @@ def lamp():
     S.part(S.rect(10, 40, 8, 3), iron, bulge=0.3)      # a collar half-way up
     S.part(S.limb([(14, 22), (14, 12), (22, 8)], 3), iron, bulge=0.4)
     S.part(S.poly([(17, 9), (27, 9), (25, 15), (19, 15)]), iron, bulge=0.4)
-    S.finish()
+    S.finish(soft=True)
     im = S.img(); a = np.array(im)
     # the bulb and its glow (baked)
     for y in range(15, 19):
@@ -966,7 +966,7 @@ def el_bridge():
         S.part(S.rect(px, 26, 16, h - 26), iron, bulge=0.8)
         for y in range(36, h - 10, 18):
             S.part(S.rect(px - 2, y, 20, 3), iron, bulge=0.3, lift=0.1)
-    S.finish()
+    S.finish(soft=True)
     im = S.img(); a = np.array(im)
     for x in range(4, w, 12):      # rivets
         a[4, x] = hx('#8a7a9a'); a[17, x + 6] = hx('#8a7a9a')
@@ -1069,7 +1069,7 @@ def el_car(k=0):
             S.part(S.ell(bx + d, 58, 5.2, 5.2), M('#1a1418', gloss=0.4, top=4), bulge=0.8)
     for dx_ in (60, 128):                               # sliding doors
         S.part(S.rect(dx_, 10, 14, 40), M('#5a2226', top=5), bulge=0.5)
-    S.finish()
+    S.finish(soft=True)
     a = np.array(S.img())
     rng = np.random.default_rng(40 + k)
     for x in list(range(8, 56, 17)) + list(range(78, 124, 17)) + list(range(146, 194, 17)):
