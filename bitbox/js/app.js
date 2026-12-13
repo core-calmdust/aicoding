@@ -49,11 +49,11 @@ const ls = $('langSel'); BB_LANGS.forEach(([v, n]) => { const o = document.creat
 ls.addEventListener('change', () => { lang = ls.value; try { localStorage.setItem('aicoding-lang', lang); } catch (e) {} applyLang(); });
 
 /* ---------------- settings ---------------- */
-const rec = BB.load(); const SET = Object.assign({ snd: true, crt: true, glow: true }, rec.set || {});
+const rec = BB.load(); const SET = Object.assign({ snd: true, crt: true, glow: true, ahead: false }, rec.set || {});
 function saveSet() { const r = BB.load(); r.set = SET; BB.save(r); }
 function applySet() {
   dirtyScr = true;
-  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optFull').hidden = !canFull(); $('optCrt').setAttribute('aria-pressed', SET.crt); $('optGlow').setAttribute('aria-pressed', SET.glow);
+  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optFull').hidden = !canFull(); $('optCrt').setAttribute('aria-pressed', SET.crt); $('optGlow').setAttribute('aria-pressed', SET.glow); $('optAhead').setAttribute('aria-pressed', SET.ahead);
   document.body.classList.toggle('nocrt', !SET.crt); Chip.setVol(SET.snd ? 0.9 : 0, SET.snd ? 0.9 : 0);
 }
 $('btnOpt').onclick = e => { e.stopPropagation(); $('optPop').hidden = !$('optPop').hidden; };
@@ -61,6 +61,7 @@ document.addEventListener('pointerdown', e => { if (!$('optPop').hidden && !e.ta
 $('optSnd').onclick = () => { SET.snd = !SET.snd; saveSet(); applySet(); unlock(); };
 $('optCrt').onclick = () => { SET.crt = !SET.crt; saveSet(); applySet(); };
 $('optGlow').onclick = () => { SET.glow = !SET.glow; saveSet(); applySet(); };
+$('optAhead').onclick = () => { SET.ahead = !SET.ahead; saveSet(); applySet(); };
 $('optFull').onclick = () => toggleFull();
 
 /* ---------------- sound ---------------- */
@@ -299,6 +300,32 @@ function present() {
     else { dirtyGlow = false; G.run(lg, dg, disp.width, disp.height, game.glow || 1, graded); }
   }
   if (SET.crt) dg.drawImage(scan, 0, 0);
+}
+// Run-ahead (こあ2 2026-12-13「エミュの1フレ早くみたいなのと同じ感じであればON/OFFできる形で」, the setting「遅延をさらに減らす
+// （先読み）」as on BITBOX CONSOLE, off by default): after the frame's real step, the game is stepped once more on a copy
+// of its state with the same buttons held, that next frame is what is shown, and the copy is thrown away — the picture is
+// a frame ahead of the game, so what a press does shows a frame (1/60 s) sooner. The real frame is drawn first as always
+// (some games move their effects as they draw, and those are kept in the state); the copy's step makes no sound, saves
+// nothing and calls none of the hall's hooks (start, end, tutorial). A game keeps what it plays in game.S and the level
+// it changes in game.L (game.aheadKeys names others, SHADOWPLAY's world); effects worked out only while drawing look
+// at BB.ahead to stand still in the copy (RAPID RAFTERS' flow lines, FLARE DIVE's remembered map). Checked by stepping
+// all 13 games 2,000–3,000 frames with random play, with and without: the state and every real frame's picture match.
+const AHEAD_MUTE = ['sfx', 'play', 'stop', 'hold', 'release', 'tempo', 'fade', 'pause'];
+const aheadOn = () => SET.ahead && !libOn && view === 'play' && !paused && !ovKind && !game.noAhead && game.playing() && !(has3d && Cab.busy());
+function presentAhead() {
+  const g = game, keep = {}, sv = {}, cb = [g.onStart, g.onEnd, g.onTut], bs = BB.save;
+  try { g.draw(lg); } catch (err) {}   // the real frame (its effects), then drawn over by the one ahead
+  for (const k of g.aheadKeys || ['S', 'L']) if (g[k] != null) keep[k] = g[k];
+  let c = null; try { c = structuredClone(keep); } catch (err) {}
+  if (!c) { present(); return; }
+  for (const m of AHEAD_MUTE) { sv[m] = Chip[m]; Chip[m] = () => {}; }
+  BB.save = () => {}; g.onStart = g.onEnd = g.onTut = () => {}; BB.ahead = true;
+  let ok = true;
+  try { Object.assign(g, c); g.step(); } catch (err) { ok = false; }
+  BB.ahead = false; for (const m of AHEAD_MUTE) Chip[m] = sv[m]; BB.save = bs; [g.onStart, g.onEnd, g.onTut] = cb;
+  if (ok) present();   // (with the copy)
+  Object.assign(g, keep);
+  if (!ok) present();
 }
 
 /* ---------------- the cabinet ---------------- */
@@ -757,7 +784,7 @@ function loop(now) {
   // in front of the screen: drawn when the game stepped. In the hall the game is seen only as the cabinet's tube, so it
   // is drawn only for the frames the 3D view draws (30 a second; 60 while the camera moves)
   const due = libOn ? n > 0 : has3d && view !== 'play' || (has3d && Cab.busy()) ? Cab.due(now) : n > 0 || dirtyScr;
-  if (due) present();
+  if (due) { if (n > 0 && aheadOn()) presentAhead(); else present(); }
   if (libOn) { if (!document.hidden) BBLib.tick(dt); }
   else if (has3d && view === 'show' && LIST.length > 1 && !document.hidden) animStills(dt);
   if (has3d && !libOn) {

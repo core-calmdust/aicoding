@@ -142,7 +142,7 @@ function drawWater(V, cam, oy, ph, t, live) {
   const L = V.L, T = V.T, g = D.g, sy = y => oy + ph - (y - cam), fo = { x: 0, y: 0, f: 0, rap: 0, eddy: 0 };
   // flow lines: spawned at random in the water on screen, carried by the flow, a short tail behind each
   const ST = V.streaks;
-  if (live) {
+  if (live && !BB.ahead) {   // (not in the frame drawn ahead, app.js presentAhead: it would move them twice)
     for (let n = 0; n < 8; n++) {
       const x = 4 + Math.random() * (W - 8), y = cam + Math.random() * ph;
       if (Rv.inWater(L, x, y, 4)) ST.push({ x, y, t: 0, life: 50 + (Math.random() * 60 | 0) });
