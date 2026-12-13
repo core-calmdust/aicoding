@@ -565,186 +565,21 @@ stage_next:
 : SCRCALL round_end
   rts
 
-; ---------------- continue ----------------
+; ---------------- continue / game over: the scenes of src/between.s (from the next frame) ----------------
 cont_enter:
   lda #M_CONTINUE
   sta g_mode
-  lda #0
-  sta g_t
-  sta g_t+1
-  sta cs_sel
-  jsr mus_stop
-  lda #BAN_CONT
-  jsr banner_show
-  rts
-cont_step:
-  inc g_t
-  bne :+
-  inc g_t+1
-: jsr world_tick
-  jsr fx_step
-  lda box_ph
-  cmp #BOX_SHOWN
-  beq :+
-  rts
-: ; the count 9..0 (one a second)
-  lda g_t
-  sta m_a
-  lda g_t+1
-  sta m_a+1
-  lda #60
-  jsr div16_8
-  sta t9                  ; frames into this second
-  lda #9
-  sec
-  sbc m_a
-  bcs :+
-  jmp @no                 ; count over
-: sta t8
-  lda t9
-  bne :+
-  lda m_a
-  beq :+
-  lda #SFX_TICK
-  jsr sfx
-: ; the number, CREDIT n and the cursor
-  lda t8
-  clc
-  adc #TID_D0
-  sta pn_buf
-  lda #15
-  sta pn_col
-  lda #1
-  sta pn_n
-  lda #3
-  jsr pn_bput
-  lda #0
-  jsr cont_cursor
-  lda #1
-  jsr cont_cursor
-  ldy #6
-: lda credit_word,y
-  sta pn_buf,y
-  dey
-  bpl :-
-  lda g_cont
-  clc
-  adc #TID_D0
-  sta pn_buf+7
-  lda #12
-  sta pn_col
-  lda #8
-  sta pn_n
-  lda #5
-  jsr pn_bput
-  ; input
-  lda g_t+1
-  bne :+
-  lda g_t
-  cmp #21
-  bcc @r
-: lda pad_new
-  and #BTN_L|BTN_R|BTN_U|BTN_D
-  beq :+
-  lda cs_sel
-  eor #1
-  sta cs_sel
-  lda #SFX_MOVE
-  jsr sfx
-: lda pad_new
-  and #BTN_A|BTN_ST
-  beq @r
-  lda cs_sel
-  bne @no
-  ; YES: on from this stage, lives back, the score from 0
-  dec g_cont
-  inc g_conts
-  lda #3
-  ldx g_gm
-  bne :+
-  lda #5
-: sta lives
-  lda #0
-  ldx #5
-: sta score_d,x
-  sta nl_d,x
-  dex
-  bpl :-
-  lda #2
-  sta nl_d+1
-  lda #SFX_COIN
-  jsr sfx
-  jsr box_close
-  jsr life_reset
-  lda #HUD_SCORE|HUD_LIVES
-  ora hud_dirty
-  sta hud_dirty
-  jmp ready_enter
-@no:
-  lda #0
-  sta g_cont
-  jsr box_close
-  jmp over_enter
-@r:
-  rts
-credit_word:
-  TX "CREDIT "
-cont_cursor:              ; A = 0 (YES) / 1 (NO): a '>' always before the chosen one, stepping in and out (2 cells: "> " / " >")
-  tay
-  lda cur_col,y
-  sta pn_col
-  lda #2
-  sta pn_n
-  lda #0
-  sta pn_buf
-  sta pn_buf+1
-  cpy cs_sel
-  bne :+
-  lda g_t                 ; (g_frame stands still here: it counts only in play)
-  lsr
-  lsr
-  lsr
-  lsr
-  and #1
-  tax
-  lda #TID_GT
-  sta pn_buf,x
-: lda #7
-  jmp pn_bput
-cur_col: .byte 10, 16       ; the cells before YES (12-14) and NO (18-19)
-
-; ---------------- game over ----------------
-over_enter:
+  lda #4
+  ldx #<btA_cont_enter
+  ldy #>btA_cont_enter
+  jmp bw_go
+over_enter:               ; (no continue left: the avalanche, then GAME OVER)
   lda #M_GAMEOVER
   sta g_mode
-  lda #0
-  sta g_t
-  sta g_t+1
-  lda #MUS_OVER
-  jsr mus_play
-  lda #BAN_OVER
-  jsr banner_show
-  rts
-over_step:
-  inc g_t
-  bne :+
-  inc g_t+1
-: jsr world_tick
-  jsr fx_step
-  lda g_t+1
-  bne :+
-  lda g_t
-  cmp #61
-  bcc @r
-  lda pad_new
-  and #BTN_A|BTN_ST
-  bne :+
-  lda g_t
-  cmp #255
-  bcc @r
-: SCRCALL after_game
-@r:
-  rts
+  lda #4
+  ldx #<btA_direct_enter
+  ldy #>btA_direct_enter
+  jmp bw_go
 
 ; ---------------- the stage timer and TIME OVER (こあ2 2026-12-13「タイムオーバーで一機失う」; bitbox game.js) ----------------
 ; in FIXED (the GAME bank is full); called from the GAME bank's play, so it can call the GAME bank's routines
