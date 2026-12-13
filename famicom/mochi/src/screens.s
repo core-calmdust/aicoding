@@ -240,8 +240,19 @@ title_enter:
   lda #$FF
   sta at_hl
   jsr title_show
-  lda #MUS_TITLE
+  ; the title tune keeps going round the attract loop (title → cast → BEST 10 → title) and back from the BEST 10
+  ; after a name entry: start it only if it is not already the song playing (こあ2 2026-12-13「タイトルを放置して
+  ; ると曲がループせずに途中で再生し直しになる」). snd_song is zeroed at power-on, so the first title still starts it.
+  lda snd_song
+  cmp #MUS_TITLE
+  bne :+
+  lda snd_rsong
+  cmp #MUS_TITLE
+  beq @keep
+: lda #MUS_TITLE
   jmp mus_play
+@keep:
+  rts
 title_show:
   jsr scr_off
   ldx #PIC_TITLE_JA
@@ -726,244 +737,7 @@ scores_step:
 @r:
   rts
 
-; ---------------- the mode select ----------------
-select_enter:
-  lda #M_SELECT
-  sta g_mode
-  jsr scr_off
-  lda #0
-  jsr font_screen
-  ; the row: on the way back from the tutorial its own (tu_ret); someone who has never played nor done the tutorial
-  ; starts on TUTORIAL; else the last mode played
-  lda tu_ret
-  beq :+
-  ldx #0
-  stx tu_ret
-  sec
-  sbc #1
-  bcs @sel
-: lda sv_plays
-  ora sv_tut
-  bne :+
-  lda #3
-  bne @sel
-: lda sv_gm
-  cmp #3
-  bcc @sel
-  lda #1
-@sel:
-  sta sel
-  lda #0
-  sta g_t
-  sta g_t+1
-  TXT 3, 10, w_selmode, 11
-  TXT 27, 9, w_go, 14
-  jsr sel_draw
-  jmp scr_on
-w_selmode: TX "SELECT MODE"
-w_go: TX "A / START = GO"
-sel_rows: .byte 8, 12, 16, 20  ; tile rows of the four modes (each its own attribute row)
-sel_draw:                      ; the four modes, the chosen one bright, with Pyon
-  ldx #0
-@m:
-  stx t9
-  lda sel_rows,x
-  sta t8
-  lda mode_w_lo,x
-  sta txt_p
-  lda mode_w_hi,x
-  sta txt_p+1
-  lda mode_w_n,x
-  tax
-  ldy #7
-  lda t8
-  jsr txt_at
-  ldx t9
-  lda sel_l1_lo,x
-  sta txt_p
-  lda sel_l1_hi,x
-  sta txt_p+1
-  lda sel_l1_n,x
-  tax
-  ldy #7
-  lda t8
-  clc
-  adc #1
-  jsr txt_at
-  ldx t9
-  lda sel_l2_lo,x
-  sta txt_p
-  lda sel_l2_hi,x
-  sta txt_p+1
-  lda sel_l2_n,x
-  tax
-  ldy #7
-  lda t8
-  clc
-  adc #2
-  jsr txt_at
-  ldx t9
-  inx
-  cpx #4
-  bne @m
-  jmp sel_attr
-sel_l1_lo: .byte <s_e1, <s_n1, <s_a1, <s_t1
-sel_l1_hi: .byte >s_e1, >s_n1, >s_a1, >s_t1
-sel_l1_n:  .byte 23, 12, 11, 16
-sel_l2_lo: .byte <s_e2, <s_n2, <s_a2, <s_t2
-sel_l2_hi: .byte >s_e2, >s_n2, >s_a2, >s_t2
-sel_l2_n:  .byte 22, 7, 12, 16
-s_e1: TX "5 LIVES - FREE CONTINUE"
-s_e2: TX "GENTLE YOKAI - 1 ROUND"
-s_n1: TX "CONTINUE X 2"
-s_n2: TX "UP TO 2"
-s_a1: TX "NO CONTINUE"
-s_a2: .byte TID_PLUS
-      TX " KASA-OBAKE"
-s_t1: TX "LEARN BY PLAYING"
-s_t2: TX "10 SHORT LESSONS"
-; the blocks of each mode: yellow when chosen, grey otherwise
-sel_attr:
-  ldx #0
-@m:
-  stx t9
-  lda #1
-  cpx sel
-  bne :+
-  lda #0
-: sta t0
-  asl
-  asl
-  ora t0
-  sta t1
-  asl
-  asl
-  asl
-  asl
-  ora t1
-  sta t1
-  ; rows sel_rows .. +3: its attribute row (row / 4)
-  lda sel_rows,x
-  lsr
-  lsr
-  asl
-  asl
-  asl
-  clc
-  adc #$C0
-  sta ptr
-  lda #$23
-  sta ptr+1
-  lda #8
-  ldy #0
-  jsr vb_open
-  lda t1
-  ldy #8
-: sta vbuf,x
-  inx
-  dey
-  bne :-
-  ldx t9
-  inx
-  cpx #4
-  bne @m
-  rts
-select_step:
-  inc g_t
-  bne :+
-  inc g_t+1
-: lda pad_new
-  and #BTN_U|BTN_L
-  beq :+
-  ldx sel
-  dex
-  bpl @set
-  ldx #3
-  bne @set
-: lda pad_new
-  and #BTN_D|BTN_R|BTN_SEL
-  beq @nomove
-  ldx sel
-  inx
-  cpx #4
-  bcc @set
-  ldx #0
-@set:
-  stx sel
-  lda #SFX_MOVE
-  jsr sfx
-  jsr sel_attr
-@nomove:
-  ; Pyon by the chosen mode (cheering every other 16 frames)
-  lda #0
-  sta oam_i
-  sta ms_flip
-  sta ms_pri
-  lda #$FF
-  sta ms_pal
-  ldx sel
-  lda sel_rows,x
-  asl
-  asl
-  asl
-  clc
-  adc #4
-  sta ms_y
-  lda #0
-  sta ms_y+1
-  lda #28
-  sta ms_x
-  lda g_t
-  and #16
-  beq :+
-  lda #<ms_py_cheer
-  ldx #>ms_py_cheer
-  ldy #PYF_CHEER
-  bne :++
-: lda #<ms_py_stand
-  ldx #>ms_py_stand
-  ldy #PYF_STAND
-: sta ptr
-  stx ptr+1
-  tya
-  clc
-  adc #CHR_PY
-  sta chr_bank+4
-  lda #<draw_meta
-  sta far_ptr
-  lda #>draw_meta
-  sta far_ptr+1
-  lda #0
-  jsr far_call
-  jsr oam_clear_rest
-  lda g_t
-  cmp #7
-  bcc @r
-  lda pad_new
-  and #BTN_A|BTN_ST
-  beq @r
-  lda #SFX_SELECT
-  jsr sfx
-  lda sel
-  cmp #3
-  bne :+
-  lda #<tut_start         ; TUTORIAL (tut.s)
-  sta far_ptr
-  lda #>tut_start
-  sta far_ptr+1
-  lda #5
-  jmp far_call
-: sta sv_gm
-  inc sv_plays
-  bne :+
-  dec sv_plays
-: jsr save_write
-  lda sel
-  sta t0
-  GAMECALL game_new_a
-  jmp opening_enter
-@r:
-  rts
+; ---------------- the mode select: select.s ----------------
 
 ; ---------------- the story ----------------
 st_pic_ja: .byte PIC_ST_BITE_JA, PIC_ST_KING_JA, PIC_ST_DEAL_JA, PIC_ST_SIGN_JA, PIC_ST_THRONE_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR_JA
