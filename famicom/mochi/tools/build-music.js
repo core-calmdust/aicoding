@@ -22,7 +22,8 @@ const GEN = path.join(__dirname, '../src/gen');
 const SONGS = ['title', 'start', 'st1', 'shrine', 'st2', 'st3', 'palace', 'miss', 'clear', 'over', 'bonus', 'entry', 'allclear', 'logo'];
 const SFX = ['jump', 'land', 'spring', 'climb', 'oneup', 'tick', 'bonk', 'fan', 'item', 'door', 'warn', 'moon', 'kick', 'stun', 'throw', 'die', 'move', 'select', 'coin']
   .concat(Array.from({ length: 12 }, (_, i) => 'dango' + i)).concat(['pause'])
-  .concat(['stamp', 'bead', 'scroll']);   // the scenes between stages: the seals (card, PAID!, the paw), the soroban, the card unrolling
+  .concat(['stamp', 'bead', 'scroll'])
+  .concat(['flick', 'paid', 'burn', 'flutter', 'laugh', 'slam']);   // CONTINUE? / GAME OVER as the arcade tells them (src/between.s)   // the scenes between stages: the seals (card, PAID!, the paw), the soroban, the card unrolling
 
 // ---- instruments: deduplicated sequences [n, values × n, next index before key-off × n, after key-off × n] ----
 // The next index is worked out here with the worklet's own rule (seq() in chip-worklet.js), so the driver only looks it up.
