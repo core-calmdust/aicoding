@@ -8,12 +8,13 @@
 #   SNDPROF=1 ... late -> the sound driver's time by part · BUSTEST=1 ... late -> YM writes a frame, how long the Z80 (the drums) is held
 #   every run prints a state hash (score, position, seed at the end): a change made only for speed must leave it as it was;
 #   VBTEST=1 also prints a sprite hash (every sprite table of the run) and the lines of the pieces in TM(i, ...)
+#   EMU=md ... -> the same in the site's emulator core (tools/mdrun.js): what players feel, about twice mednafen's late frames
 # Builds use NODIE (the player cannot die) and tools/perfplan.txt as the input. Needs mednafen (tools/run-emu.sh).
 cd "$(dirname "$0")/.."
 MODE=$1; ST=$2; PLAN=${PLAN:-tools/perfplan.txt}; OUT=/tmp/mdt/pf.bin; SAV=/tmp/mdt/.mednafen/sav
 mkdir -p /tmp/mdt
 setbase() { sed -i "s/.set PROF_BASE, .*/.set PROF_BASE, $1/; s/lsr.l   #[0-9], %d0/lsr.l   #$2, %d0/" src/crt0.s; }
-run() { rm -f $SAV/pf.*; sh tools/run-emu.sh $OUT ${SECS:-${1:-45}} /tmp/mdt/pf.mov; }
+run() { rm -f $SAV/pf.*; if [ "$EMU" = md ]; then mkdir -p $SAV; node tools/mdrun.js $OUT $(( ${SECS:-${1:-45}} * 60 )) $SAV/pf.sav; else sh tools/run-emu.sh $OUT ${SECS:-${1:-45}} /tmp/mdt/pf.mov; fi; }
 case $MODE in
   late) NODIE=1 STAGETEST=$ST TEST=$PLAN OUT=$OUT sh build.sh >/tmp/mdt/build.log 2>&1 || { tail -5 /tmp/mdt/build.log; exit 1; }; run 45 ;;
   prof) NODIE=1 STAGETEST=$ST PROF=1 TEST=$PLAN OUT=$OUT sh build.sh >/tmp/mdt/build.log 2>&1 || { tail -5 /tmp/mdt/build.log; exit 1; }; run 50 ;;

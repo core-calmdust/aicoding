@@ -179,8 +179,15 @@ void vint(void) {
 #endif
   } else lag++;
   extern void snd_vblank(void);
-#ifndef PROF   /* PROF builds run the driver from the main loop, where the H-int profiler can see it */
+#if !defined PROF && !defined SNDHASH   /* PROF builds run the driver from the main loop, where the H-int profiler can see it;
+   SNDHASH builds too (main.c), one call to each step of the script even when a call runs past the frame */
+#ifdef DRVTIME   /* the driver's lines in the V-int, from the 1100th frame on (SRAM 360: average x10) */
+  { static u32 dt_sum; static u16 dt_n, dt_c; u16 t0 = VDP_HV >> 8, t1, d; snd_vblank(); t1 = VDP_HV >> 8;
+    t0 = t0 >= 0xE0 ? t0 - 0xE0 : t0 + 38; t1 = t1 >= 0xE0 ? t1 - 0xE0 : t1 + 38; d = t1 - t0; if (d > 32768) d += d > 65528 ? 6 : 262;
+    if (dt_c < 1100) dt_c++; else if (dt_n < 2048) { dt_sum += d; if (++dt_n == 2048) { u16 a = (u16)((dt_sum * 10) >> 11); SRAM_CTRL = 1; SRAM[360 * 2] = a >> 8; SRAM[361 * 2] = a; SRAM_CTRL = 0; } } }
+#else
   TM(4, snd_vblank());
+#endif
 #endif
 #ifdef VBTEST
   { u16 t = tm_line(); tm_vi += t >= vi0_ ? t - vi0_ : t + 262 - vi0_; }

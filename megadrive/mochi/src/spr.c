@@ -63,20 +63,34 @@ void spr_tile(u16 tile, s16 x, s16 y, u8 w, u8 h, u16 attr) {
 #ifdef VBTEST
 u32 sat_hash;   /* a hash of every sprite table (main.c, perf.py): a faster way must put the same sprites */
 #endif
-static void evict_one(void) {
-  u16 i, best = 0xFFFF, bf = 0xFFFF;
-  for (i = 0; i < N_FRAMES; i++) if (fc_v[i] && fc_t[i] != now) { u16 age = now - fc_t[i]; if (bf == 0xFFFF || age > best) { best = age; bf = i; } }
-  if (bf == 0xFFFF) return;
-  { u16 v = fc_v[bf] - pool0, n = SPR_FRAMES[bf].tiles; while (n--) owner[v++] = 0; fc_v[bf] = 0; }
+/* Room for a frame of n cells: the first free run of n in the pool; with none, evict the frame drawn longest ago (ties: the
+   lowest frame number) and look again, up to 40 times. Before, every eviction scanned all 335 frames for the oldest and
+   then the whole pool again, ~30 lines each: a new sprite on a full cache cost 60-100 lines at once (a dropped frame,
+   こあ「NEOGEOで遊ぶとメガドラのフレーム落ちが気になる」). The same choices, cheaper: the candidates are the frames in the
+   pool (walked frame by frame), and after an eviction only the free run around the cells it freed can be new. */
+static u16 evict_one(void) {   /* returns the first freed cell + 1, 0 if nothing could go */
+  u16 i = 0, best = 0, bf = 0xFFFF;
+  while (i < pooln) {
+    u16 o = owner[i];
+    if (!o || o == 0xFFFF) { i++; continue; }
+    { u16 f = o - 1; if (fc_t[f] != now) { u16 age = now - fc_t[f]; if (bf == 0xFFFF || age > best || (age == best && f < bf)) { best = age; bf = f; } }
+      { u16 st = fc_v[f] - pool0; i = fc_v[f] && st <= i ? st + SPR_FRAMES[f].tiles : i + 1; } }
+  }
+  if (bf == 0xFFFF) return 0;
+  { u16 v = fc_v[bf] - pool0, n = SPR_FRAMES[bf].tiles, k = v; while (n--) owner[k++] = 0; fc_v[bf] = 0; return v + 1; }
 }
+static u16 take(u16 f, u16 s, u16 n) { u16 k; for (k = s; k < s + n; k++) owner[k] = f + 1; return pool0 + s; }
 static u16 alloc(u16 f, u16 n) {
   u8 tries;
+  { u16 i, run = 0;
+    for (i = 0; i < pooln; i++) { if (owner[i]) run = 0; else if (++run == n) return take(f, i + 1 - n, n); } }
   for (tries = 0; tries < 40; tries++) {
-    u16 i = 0, run = 0;
-    for (i = 0; i < pooln; i++) {
-      if (owner[i]) run = 0; else if (++run == n) { u16 s = i + 1 - n, k; for (k = s; k <= i; k++) owner[k] = f + 1; return pool0 + s; }
-    }
-    evict_one();
+    u16 c = evict_one(), l, r;
+    if (!c) return 0;
+    if (tries == 39) return 0;   /* (the old loop looked again only before its 40th eviction) */
+    l = c - 1; while (l > 0 && !owner[l - 1]) l--;
+    r = c - 1; while (r < pooln && !owner[r]) r++;
+    if (r - l >= n) return take(f, l, n);
   }
   return 0;
 }
