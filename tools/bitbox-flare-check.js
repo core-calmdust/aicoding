@@ -111,6 +111,10 @@ function finish(def, L, A, B, where) {
   if (miss.length) { bad++; console.log(`${def.name}: ${miss.length} pick-ups out of reach: ${miss.map(t => t.k + '@' + t.c + ',' + t.r + '(' + where(t.r) + ')').join(' ')}`); }
   console.log(`${def.name}: ok — ${nodes.size} places, beacon reached, ${picks.length - miss.length}/${picks.length} pick-ups${traps.length ? '' : ', no traps'}`);
 }
-STAGES.forEach((s, i) => { if (want.includes(i + 1) || !want.length && !(tut && args.length === 1)) check(s); });
-if (tut) sb.FlareTutorial.forEach((s, i) => check(Object.assign({}, s, { name: 'TUTORIAL ' + (i + 1) })));
-process.exit(bad ? 1 : 0);
+// used as a module (tools/bitbox-flare-gen.js): ok(def) runs the same three checks quietly
+module.exports = { sb, ok(def) { const b0 = bad, log = console.log; console.log = () => {}; try { check(def); } finally { console.log = log; } return bad === b0; } };
+if (require.main === module) {
+  STAGES.forEach((s, i) => { if (want.includes(i + 1) || !want.length && !(tut && args.length === 1)) check(s); });
+  if (tut) sb.FlareTutorial.forEach((s, i) => check(Object.assign({}, s, { name: 'TUTORIAL ' + (i + 1) })));
+  process.exit(bad ? 1 : 0);
+}
