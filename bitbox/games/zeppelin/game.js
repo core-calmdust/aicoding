@@ -69,6 +69,7 @@ const hsh = SC.hsh;
 // orange, red at the rim, its edge torn by two octaves of noise that roll upward as it burns — which cools from the outside in
 // and turns to smoke, dark below and lit above, that thins away in an ordered dither. Each radius × phase (FB_N steps) ×
 // seed is worked out once into a little canvas and stamped after that: one drawImage a fireball, cheaper than the discs.
+let FB_WARM = 0;
 const FB_N = 20, FB_SEEDS = 4, FBC = new Map(), BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const vnoise = (x, y, sd) => {
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
@@ -998,6 +999,8 @@ const G = {
   warm() {
     const S = this.S, def = this.def();
     if (this.warmK !== def) { this.warmK = def; this.warmQ = []; for (let c = 0; c <= def.len + 40; c += 24) this.warmQ.push(c); }
+    // the fireball frames too, a few a frame, once for the whole run (they would otherwise be made in the middle of a battle)
+    if (FB_WARM < 16 * FB_N * FB_SEEDS) for (let n = 0; n < 9 && FB_WARM < 16 * FB_N * FB_SEEDS; n++, FB_WARM++) fireball(3 + (FB_WARM / (FB_N * FB_SEEDS) | 0), (FB_WARM / FB_SEEDS | 0) % FB_N, FB_WARM % FB_SEEDS);
     if (!this.warmQ.length) return;
     if (!this.warmC) { this.warmC = BB.cv(SW, PH); }
     const prev = D.use(this.warmC.getContext('2d'));
