@@ -10,12 +10,17 @@ class Midi {
     this.inputs = [];
   }
   get supported() { return !!navigator.requestMIDIAccess; }
-  toggle() {
+  // a keyboard allowed before is listened to at once, with no prompt
+  auto() {
+    if (!this.supported || !navigator.permissions || !navigator.permissions.query) return;
+    navigator.permissions.query({ name: 'midi', sysex: false }).then(r => { if (r.state === 'granted' && !this.on) this.toggle(true); }).catch(() => {});
+  }
+  toggle(quiet) {
     if (this.on) { this.stop(); return Promise.resolve(false); }
     if (!this.supported) { this.app.toast(T('midiNo'), 3500); return Promise.resolve(false); }
     return navigator.requestMIDIAccess({ sysex: false }).then(acc => {
       this.access = acc; this.on = true; this.bind(); acc.onstatechange = () => this.bind();
-      this.app.toast(this.inputs.length ? T('midiOn', { n: this.inputs.map(i => i.name).join(', ') }) : T('midiNone'), 3000);
+      if (!quiet || this.inputs.length) this.app.toast(this.inputs.length ? T('midiOn', { n: this.inputs.map(i => i.name).join(', ') }) : T('midiNone'), 3000);
       this.app.ui(); return true;
     }).catch(() => { this.app.toast(T('midiDenied'), 3500); return false; });
   }
@@ -37,6 +42,8 @@ class Midi {
   pitch(k) { const kind = this.app.chan().kind; if (kind === 'noise') return Math.max(0, Math.min(15, k - 48)); if (kind === 'dpcm') return Math.max(0, Math.min(this.app.P.samples.length - 1, k - 36)); return k; }
   noteOn(k, vel) {
     const A = this.app; A.ensureAudio();
+    // a MIDI key is not a gesture: before the first click or key on the page the browser keeps the sound off
+    const ctx = A.audio.ctx; if (ctx && ctx.state !== 'running' && !this.warned) { this.warned = true; setTimeout(() => { if (ctx.state !== 'running') A.toast(T('midiTap'), 4000); else this.warned = false; }, 300); }
     const h = { vel, p: this.pitch(k), rec: null };
     if (A.recording && A.playing) {
       let t = A.livePos(); const g = A.S.recQ ? A.grid(t) : 1;

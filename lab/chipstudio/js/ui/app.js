@@ -27,7 +27,7 @@ class App {
     this.roll = new window.StudioRoll(this, $('#roll'), $('#lane'), $('#ov'));
     try { if (localStorage.getItem('chipstudio-view') === 'tracker') this.S.view = 'tracker'; } catch (e) {}
     this.trk = new window.StudioTracker(this, $('#trk'));
-    this.midi = new window.StudioMidi(this); this.recording = false; this.posStamp = 0;
+    this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.posStamp = 0;
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
     this.header(); this.keys(); this.applyLang(); this.setView(this.S.view, true);
@@ -259,7 +259,7 @@ class App {
     $('#btnHome').onclick = () => { this.S.pos = 0; if (this.playing) this.play(0); this.roll.sx = 0; this.roll.dirty = true; this.ui(); };
     $('#btnFollow').onclick = () => { S.follow = !S.follow; this.ui(); };
     $('#btnRec').onclick = () => this.recToggle();
-    $('#btnMidi').onclick = () => this.midi.toggle();
+    $('#btnMidi').onclick = () => { this.ensureAudio(); this.midi.toggle(); };
     $('#btnView').onclick = () => this.setView(S.view === 'tracker' ? 'roll' : 'tracker');
     $('#toolDraw').onclick = () => { S.tool = 'draw'; this.ui(); };
     $('#toolSel').onclick = () => { S.tool = 'select'; this.ui(); };
