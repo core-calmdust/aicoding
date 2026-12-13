@@ -58,10 +58,15 @@ class Roll {
     const d = devicePixelRatio || 1;
     for (const c of [this.cv, this.lane, this.ov]) {
       const r = c.parentElement.getBoundingClientRect(); const w = Math.max(10, Math.floor(r.width)), h = Math.max(10, Math.floor(r.height));
+      // the bitmap only when its size changes (setting it clears the canvas)
+      if (c._w === w && c._h === h && c.width === Math.round(w * d) && c.height === Math.round(h * d)) continue;
       c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = Math.round(w * d); c.height = Math.round(h * d); c._w = w; c._h = h;
     }
-    this.clampScroll(); this.dirty = true;
+    this.clampScroll(); this.drawNow();
   }
+  // draw at once (a resize clears the canvases: waiting for the next frame would show them blank, a flicker while a
+  // divider is dragged). ResizeObserver runs before the paint, so this lands in the same frame.
+  drawNow() { if (!this.app.trk || !this.app.panel) { this.dirty = true; return; } this.dirty = false; try { this.draw(); } catch (e) { console.error('CHIP STUDIO roll:', e); this.drawErr(e); } }
   /* ---------- rows ---------- */
   kind() { return this.app.chan().kind; }
   rows() {
