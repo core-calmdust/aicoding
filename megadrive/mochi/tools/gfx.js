@@ -43,6 +43,47 @@ const SW_FREEZE = { castle: (x, y) => y < 34 || ((x < 64 || x >= 284) && y >= 88
 // (0xF780-0xFFFF; GAME OVER's clouds use 224 lines of it). Keep in step with src/md.h's VRAM map (draw.c play_screen
 // writes these tiles after it clears plane A).
 const SW_EXTRA = [[0xCE80 >> 5, 0xD000 >> 5], [0xD100 >> 5, 0xE000 >> 5], [0xF280 >> 5, 0xF400 >> 5], [0xF780 >> 5, 0x10000 >> 5]];
+/* the lights' glow (こあ2 2026-12-12「グロー実装も」: BITBOX's bitbox/js/glow.js, PR #6210, done the 16-bit way). The
+   browser lays a soft additive haze over every lit colour; at the Mega Drive's 3 bits a channel that haze is mostly below
+   one step (ordered-dithered as it is, it turns into a grain of boxes), so here each light of the scenery has a round
+   halo of its own, baked into the pictures: within R pixels of the light's shape the colours around it go up to I steps
+   brighter, falling off as (1 - d/R)², the fraction ordered-dithered (4×4 Bayer, like the browser's sky). A step is the
+   next brighter colour of the same ramp of the browser palette (GLOW_UP: the night sky I/2 → 3 → 4, the walls f → e → d),
+   so the halos mostly reuse colours the stage's palettes already have; only the few colours that cover most of each halo
+   go up (top), never the light's own pixels. far: on the far layer (plane B: it scrolls with the moon); all: on whichever
+   layer shows there (the workshop is all near). Each halo costs tiles (the cells it touches stop being repeats):
+   gfx.js stops if a stage's backdrop no longer fits VT_BG..VT_BGMAX. */
+const GLOW = {
+  bamboo: [{ disc: [262, 40, 26], R: 30, I: 2.2, on: 'far' }],
+  shrine: [{ disc: [60, 36, 20], R: 26, I: 2.0, on: 'far' }],
+  workshop: [[44, 28], [154, 38], [226, 32], [100, 128], [234, 126]].map(([x, y]) => ({ disc: [x, y, 7], R: 22, I: 1.6, top: 2, on: 'all' })),
+  // castle: none — its keep's windows are 2×4 dots (a halo there took 12 new tiles: the stage has 2 left) and its sun was
+  // toned down on purpose (こあ 2026-12-11「4面がちょっとギラギラしてて見づらい」)
+  moon: [{ disc: [58, 44, 24], R: 18, I: 1.4, up: { '0': 'A', I: 'A', '1': 'A', A: 'z' }, on: 'far' }],   // (the Earth's light is blue: black space → A → z)
+};
+const GLOW_TOP = 3;   // the colours raised in each halo: the most common ones there
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+// a colour raised k steps: up its own ramp of the browser palette (the letters already in the stage's palettes, so the
+// halo costs few new colours: the sky I/2 → 3 → 4, the walls f → e → d, the greens k → j → i …)
+const GLOW_UP = { '0': '1', '1': '2', I: '2', '2': '3', '3': '4', '4': '5', '5': '6', '6': '7', k: 'j', j: 'i', i: 'h', h: 'g', f: 'e', e: 'd', d: 'c', c: 'b', b: 'a',
+  r: 'q', q: 'p', p: 't', t: 's', A: 'z', z: 'y', y: 'x', H: 'v', v: 'u', u: 'w', '9': '8', '8': 'E', E: 'D', D: '7', F: 'E', o: 'n', n: 'm', m: 'l', C: 'B' };
+const glowLetter = (l, k, up) => { for (; k > 0 && up[l]; k--) l = up[l]; return l; };
+function bakeGlow(theme, pics) {
+  for (const G of GLOW[theme] || []) {
+    const inside = G.disc ? (x, y) => (x - G.disc[0]) ** 2 + (y - G.disc[1]) ** 2 <= G.disc[2] ** 2 + G.disc[2] : (x, y) => x >= G.rect[0] && y >= G.rect[1] && x < G.rect[0] + G.rect[2] && y < G.rect[1] + G.rect[3];
+    const dist = G.disc ? (x, y) => Math.max(0, Math.hypot(x - G.disc[0], y - G.disc[1]) - G.disc[2]) : (x, y) => Math.hypot(Math.max(G.rect[0] - x, 0, x - (G.rect[0] + G.rect[2] - 1)), Math.max(G.rect[1] - y, 0, y - (G.rect[1] + G.rect[3] - 1)));
+    const pts = [];   // [x, y, steps] of the halo
+    for (let y = 16; y < 224; y++) for (let x = 0; x < 320; x++) {
+      if (inside(x, y)) continue; const d = dist(x, y); if (d <= 0 || d >= G.R) continue;
+      const k = Math.floor(G.I * (1 - d / G.R) ** 2 + (BAYER[y & 3][x & 3] + 0.5) / 16); if (k > 0) pts.push([x, y, k]);
+    }
+    const UP = Object.assign({}, GLOW_UP, G.up || {});
+    const pick = (pc, x, y) => G.on === 'far' || pc.tei.px[y][x] == null ? pc.sci : pc.tei;
+    const cnt = {}; for (const [x, y] of pts) { const l = pick(pics[0], x, y).px[y][x]; if (l != null && !FLK.includes(l)) cnt[l] = (cnt[l] || 0) + 1; }
+    const lift = new Set(Object.keys(cnt).filter(l => UP[l]).sort((a, b) => cnt[b] - cnt[a]).slice(0, G.top || GLOW_TOP));
+    for (const pc of pics) for (const [x, y, k] of pts) { const im = pick(pc, x, y), l = im.px[y][x]; if (lift.has(l)) im.px[y][x] = glowLetter(l, k, UP); }
+  }
+}
 const OUT = path.join(__dirname, '../data');
 const PREV = '/tmp/mdt'; fs.mkdirSync(PREV, { recursive: true });
 
@@ -258,6 +299,7 @@ for (const lv of LV) {
     if (th === 'castle') { const W = [[44, 68], [56, 68], [68, 68], [38, 102], [50, 102], [62, 102], [74, 102], [54, 44]]; rec(any(W.filter((_, i) => !(i & 1)).map(([x, y]) => rect(x + 1, y + 1, 2, 4))), 'o', '{'); rec(any(W.filter((_, i) => i & 1).map(([x, y]) => rect(x + 1, y + 1, 2, 4))), 'o', '|'); }
     if (th === 'moon') rec(any([[194, 140], [270, 140]].map(([x, y]) => disc(x, y, 4))), 'q', '{');
   }
+  if (!process.env.NOGLOW) bakeGlow(def.theme, pics);
   const cellDiff = (key, tx, ty) => { const a = pics[0][key]; for (let k = 1; k < pics.length; k++) { const b = pics[k][key]; for (let y = ty * 8; y < ty * 8 + 8; y++) for (let x = tx * 8; x < tx * 8 + 8; x++) if (a.px[y][x] !== b.px[y][x]) return true; } return false; };
   // the cells the dango and the moving tiles (blink floors, conveyors, spikes) own on plane A keep the first picture
   const owned = new Set();
