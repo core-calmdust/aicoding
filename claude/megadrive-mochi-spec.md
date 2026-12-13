@@ -127,3 +127,9 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 
 ## 6. タイムオーバーで1機失う（こあ2 2026-12-13「タイムオーバーで一機失う」）
 - 規則はアーケード版（bitbox-spec の BONUS）と同じ：残り1000で HURRY!（鬼火）、0で「TIME OVER」を出してミス、次の機は TIME 2000、HUD の BONUS は TIME、TIME の残りはクリア時に0。game.c（NEOGEO版と共有）の S.tmode。step_dying では「BONUS が0のまま＝タイムオーバー」（タイマー以外で0にならない）とみなすので、フラグは tmode だけ。TIME OVER の字は draw_pops が M_DYING かつ BONUS 0 の間に出す（Pop の字は7字まで）。HUD の見出しは h_tm が変わったときだけ書き直す。
+
+## 7. 幕間の効果音（こあ2 2026-12-13「全機種：PAIDのスタンプを押すときなどに効果音が欲しい」）
+
+- 効果音はアーケード版 music.js の SFX（判子 stamp・GAME OVER の判 slam・YES の PAID! paid・そろばん bead・筆 brush・巻物 scroll・請求書をはじく flick・雪崩 flutter・燃える burn・王の HA laugh・クロバネの羽音 whoosh・花火 launch/boom）を tools/music.js がそのまま取り込む。団子の後ろに足したので SFX_* の番号は前のまま（snd.h、NEOGEO の snd.h も同じ並び）。
+- 鳴らす所は game.c の intro_sfx・crush_sfx・over_sfx と step_clear／step_continue（アーケードの game.js と同じフレーム）。オープニングの肉球の判も stamp。NEOGEO は同じ game.c。
+- 重さ：効果音の鳴り始めが幕間の重いフレームに重なると1コマ落ちる。CLEAR の巻物は開き始め（t=24）でなく t=26、王の HA は1声（B。GAME OVER の判 slam が A とノイズだけなので重ならない）、HA の拍は割り算でなく比較で決める。サイトのコアで幕間ごとの落ちたコマ数（S.t が進まなかったフレーム）を main と比べ、CLEAR・CONTINUE（NO/YES）・THE END は同じ、直行の GAME OVER だけ 470 フレーム中 2→3。

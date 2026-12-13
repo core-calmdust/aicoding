@@ -184,3 +184,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 
 ## 7. タイムオーバーで1機失う（こあ2 2026-12-13）
 - 処理はメガドラ版の game.c（megadrive-mochi-spec §6）。TIME OVER は2倍の字（spr_text sc=2）、HUD の見出しは layout play の bonusw を2状態（BONUS / TIME、tools/ngart.js）にして hud_set(HE_PLAY_BONUSW, S.tmode)。
+
+## 8. 幕間の効果音（こあ2 2026-12-13「全機種：PAIDのスタンプを押すときなどに効果音が欲しい」）
+
+- メガドラ版 spec §7 と同じ（効果音は tools/ngmusic.js がアーケード版 music.js から取り込み、鳴らすのは共有の game.c と story.c の肉球の判）。Z80 へのコマンドは 0x40＋番号（13種増えて 0x40〜0x6D）。サイトのコアで幕間ごとの落ちたコマ数は main と同じ。
