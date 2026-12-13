@@ -57,7 +57,7 @@ function writer(o) {
 }
 
 /* ---------------- 1 — EMERALD RUN ---------------- */
-const s1 = writer({ name: 'EMERALD RUN', theme: 'jungle', music: 'st1', len: 5000, par: 70, start: [120, 40], finish: 4900 });
+const s1 = writer({ name: 'EMERALD RUN', theme: 'jungle', music: 'st1', len: 5000, start: [120, 40], finish: 4900 });
 s1.shape(0, 42, 198).shape(260, 40, 200).shape(520, 30, 178).shape(800, 58, 206).shape(1100, 46, 196).shape(1400, 34, 194)
   .shape(1700, 22, 222).shape(2300, 24, 220).shape(2500, 48, 192).shape(2900, 56, 186).shape(3200, 40, 200).shape(3600, 52, 176)
   .shape(3900, 44, 196).shape(4200, 66, 176).shape(4440, 70, 170).shape(4600, 40, 200).shape(5000, 40, 200);
@@ -100,7 +100,7 @@ s1.zone(4500, 4740, 'rapids').wave(100, 4540).wave(140, 4610).rock(80, 4580, 9).
 const STAGE1 = s1.end();
 
 /* ---------------- 2 — CROC BAYOU ---------------- */
-const s2 = writer({ name: 'CROC BAYOU', theme: 'bayou', music: 'st2', len: 5400, par: 80, start: [120, 40], finish: 5300 });
+const s2 = writer({ name: 'CROC BAYOU', theme: 'bayou', music: 'st2', len: 5400, start: [120, 40], finish: 5300 });
 s2.shape(0, 30, 210).shape(400, 20, 220).shape(900, 30, 214).shape(1500, 16, 224).shape(2200, 20, 220).shape(2800, 36, 210)
   .shape(3400, 14, 226).shape(4100, 22, 214).shape(4700, 34, 206).shape(5400, 34, 206);
 s2.speed(0, 0.85).speed(5400, 0.95);
@@ -124,7 +124,7 @@ s2.jam(22, 110, 4150).gem(56, 4190).coins(160, 4120, 160, 4220, 3).piranha(150, 
 const STAGE2 = s2.end();
 
 /* ---------------- 3 — THUNDER GORGE (boss: KING SNAPPER) ---------------- */
-const s3 = writer({ name: 'THUNDER GORGE', theme: 'gorge', music: 'st3', len: 4700, par: 58, start: [120, 40], finish: 4500, boss: 'snapper', wiggle: 4 });
+const s3 = writer({ name: 'THUNDER GORGE', theme: 'gorge', music: 'st3', len: 4700, start: [120, 40], finish: 4500, boss: 'snapper', wiggle: 4 });
 s3.shape(0, 40, 200).shape(300, 60, 180).shape(900, 70, 172).shape(1400, 56, 186).shape(1900, 76, 166).shape(2500, 60, 182)
   .shape(3100, 72, 170).shape(3700, 54, 188).shape(4200, 30, 210).shape(4700, 24, 216);
 s3.speed(0, 1).speed(500, 1.2).speed(4100, 1.2).speed(4300, 0.6);
@@ -147,7 +147,7 @@ s3.rock(42, 3560, 9).coins(100, 3560, 120, 3650, 3).log(90, 3660).monkey('r', 37
 const STAGE3 = s3.end();
 
 /* ---------------- 4 — DARKWATER CAVE ---------------- */
-const s4 = writer({ name: 'DARKWATER CAVE', theme: 'cave', music: 'st4', len: 5200, par: 76, start: [120, 40], finish: 5100, wiggle: 5 });
+const s4 = writer({ name: 'DARKWATER CAVE', theme: 'cave', music: 'st4', len: 5200, start: [120, 40], finish: 5100, wiggle: 5 });
 s4.shape(0, 40, 200).shape(400, 56, 184).shape(1000, 46, 194).shape(1600, 64, 176).shape(2200, 36, 204).shape(2800, 58, 182)
   .shape(3400, 44, 196).shape(4000, 60, 180).shape(4600, 40, 200).shape(5200, 40, 200);
 s4.speed(0, 0.9).speed(5200, 1);
@@ -169,7 +169,7 @@ s4.torch('r', 3280).drip(180, 3320).drip(170, 3400).coins(186, 3330, 180, 3500, 
 const STAGE4 = s4.end();
 
 /* ---------------- 5 — MAELSTROM (boss: WHISKERJAW) ---------------- */
-const s5 = writer({ name: 'MAELSTROM', theme: 'storm', music: 'st5', len: 4600, par: 66, start: [120, 40], finish: 4400, boss: 'whisker' });
+const s5 = writer({ name: 'MAELSTROM', theme: 'storm', music: 'st5', len: 4600, start: [120, 40], finish: 4400, boss: 'whisker' });
 s5.shape(0, 40, 200).shape(500, 24, 216).shape(1200, 12, 228).shape(4600, 8, 232);
 s5.speed(0, 1).speed(1500, 1.1).speed(4200, 0.8);
 s5.zone(0, 4600, 'storm');
@@ -200,6 +200,20 @@ const tut = [];
   t.shape(0, 40, 200).shape(900, 40, 200); t.log(110, 220).log(140, 380).rock(120, 520, 12); tut.push(t.end()); }
 { const t = writer({ key: 'tt6', theme: 'jungle', music: 'st1', len: 1100, start: [120, 40], finish: 1000, goal: 'bigair' });   // two lips: a miss at the first still has a second go
   t.shape(0, 40, 200).shape(1100, 40, 200); t.speed(0, 1.1); t.rock(80, 300, 9).rock(160, 300, 9).falls(420).rock(70, 520, 10).rock(170, 520, 10).gem2(120, 540).falls(720).rock(70, 820, 10).rock(170, 820, 10).gem2(120, 840); tut.push(t.end()); }
+
+/* ---------------- the flood clock (こあ2 2026-12-13) ----------------
+   Three villages on every river, each with its alarm bell hung across the water (cps: where, in final y). Ringing one
+   (passing under it) wins the time for the next stretch: tl[i] seconds for the stretch that starts at bell i (tl[0]
+   from the start). The times come from tools/bitbox-rapid-check.js: the four-log autopilot's ride ×1.3 at the least. */
+STAGE1.cps = [1500, 3000, 4500]; STAGE1.tl = [22, 18, 20, 19];
+STAGE2.cps = [1600, 3150, 4450]; STAGE2.tl = [23, 21, 19, 24];
+STAGE3.cps = [1270, 2680, 3930]; STAGE3.tl = [16, 15, 14, 15];
+STAGE4.cps = [1520, 3050, 4580]; STAGE4.tl = [24, 22, 20, 21];
+STAGE5.cps = [1260, 2520, 3780]; STAGE5.tl = [18, 18, 18, 19];
+
+// training 7: the flood clock — two bells, the clock running (tl), ring both
+{ const t = writer({ key: 'tt7', theme: 'jungle', music: 'st1', len: 1100, start: [120, 40], finish: 1000, goal: 'bells' });
+  t.shape(0, 40, 200).shape(1100, 40, 200); t.speed(0, 1.05); t.rock(90, 240, 9).rock(160, 520, 9).log(120, 600).rock(80, 800, 9); const d = t.end(); d.cps = [380, 720]; d.tl = [10, 9, 9]; tut.push(d); }
 
 window.RapidStages = [STAGE1, STAGE2, STAGE3, STAGE4, STAGE5];
 window.RapidTutorial = tut;

@@ -580,6 +580,9 @@ const SFX = {
   roar: { B: '@stan v13 =28 30', N: '@scrash v10 #7 30', pri: 4 },
   boom: { N: '@scrash #2 30', B: '@stan =26 20', pri: 4 },
   thunder: { N: '@scrash v9 #1 48', pri: 1 },
+  bell: { A: '@scoin =88 6 =81 6 =88 6 =81 6 =88 20', B: '@stone v9 =52 12 =45 24', pri: 4 },   // a village's alarm bell: ding-dong
+  hurry: { A: '@sbeep v10 =91 3 =96 5', pri: 1 },
+  flood: { N: '@scrash v13 #1 70', B: '@stan v13 =26 50', pri: 5 },
   gulp: { B: '@sfall v12 =60 30', pri: 3 },
 };
 // coins climb a pentatonic as the run grows

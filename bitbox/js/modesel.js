@@ -1,0 +1,104 @@
+/* BITBOX — the mode select (EASY / NORMAL / ARCADE / TRAINING …), shared parts. claude/bitbox-spec.md §2.
+   window.BBSel. Each game draws its own select screen in its own world (games/<id>/select.js), loaded after its game.js:
+     BBSel.install(game, { rec, rows(game) → [{ key, name, l1, l2, lv, board }], pick(game, i), draw(game, st), goLen, sfx, back(game) })
+   install() replaces game.stepSelect / game.drawSelect. This file keeps the bookkeeping the same in every game:
+   up/down (and left/right) move with a short slide of the cursor, A/START starts a confirm animation of goLen frames
+   (A again skips it) and only then pick() starts the game, so every select screen can play a little "off we go" scene.
+   draw(game, st) gets st = { t, n, sel, rows, cur (the cursor's row as a float, sliding), pop (0→1 since the choice
+   changed), old (the row chosen before), since (frames since the choice changed), enter(i) (0→1, the rows coming in one by one), go (0 = not chosen yet, else 0→1 over the confirm), gf (its
+   frames), best(i) (top score of row i's board or 0), done (training finished once) }.
+   Helpers for the pictures: stars (difficulty), icons, a sheen across the chosen card, the blinking hint line.
+   Only palette colours, letters in the 7×7 font, cheap drawing (no per-pixel loops each frame: bitbox-spec §3). */
+(function () {
+'use strict';
+const { D, IN } = BB;
+const K = () => window.BBCard;
+
+const ICONS = {
+  // 7×7: '#' = colour, '+' = the second colour
+  heart: ['.##.##.', '#+#####', '#+#####', '#######', '.#####.', '..###..', '...#...'],
+  skull: ['.#####.', '#######', '#..#..#', '#..#..#', '###.###', '.#####.', '.#.#.#.'],
+  book: ['.......', '###.###', '#++#++#', '#++#++#', '#++#++#', '###.###', '.......'],
+  crown: ['.......', '#..#..#', '##.#.##', '#######', '#+#+#+#', '#######', '.......'],
+  star: ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '.#...#.'],
+  coin: ['..###..', '.#+++#.', '#+#+++#', '#+#+++#', '#+#+++#', '.#+++#.', '..###..'],
+  check: ['......#', '.....##', '#...##.', '##.##..', '.###...', '..#....', '.......'],
+};
+const ICC = new Map();
+function iconCv(name, c, c2) {
+  const key = name + c + (c2 || ''); let cv = ICC.get(key); if (cv) return cv;
+  const rows = ICONS[name]; cv = document.createElement('canvas'); cv.width = 7; cv.height = 7; const x = cv.getContext('2d');
+  rows.forEach((r, y) => [...r].forEach((ch, i) => { if (ch === '.') return; x.fillStyle = BB.PAL[ch === '+' ? (c2 || c) : c]; x.fillRect(i, y, 1, 1); }));
+  ICC.set(key, cv); return cv;
+}
+
+const SEL = {
+  install(G, o) {
+    const goLen = o.goLen || 44;
+    G.selOpts = o;
+    G.stepSelect = function () {
+      const S = this.S, n = o.rows(this).length;
+      if (S.sel >= n) S.sel = n - 1;
+      if (S.go) {
+        S.go++;
+        if (S.go > goLen || ((IN.p('a') || IN.p('st')) && S.go > 10)) { const i = S.sel; S.go = 0; o.pick(this, i); }
+        return;
+      }
+      const old = S.sel;
+      if (IN.p('u') || IN.p('l')) S.sel = (S.sel + n - 1) % n;
+      if (IN.p('d') || IN.p('r')) S.sel = (S.sel + 1) % n;
+      if (old !== S.sel) { S.selFrom = SEL.cur(S); S.selOld = old; S.selT = S.t; Chip.sfx('move'); }
+      if ((IN.p('a') || IN.p('st')) && S.t > 6) { S.go = 1; Chip.sfx(o.sfx || 'select'); }
+      else if (o.back && IN.p('b')) o.back(this);
+    };
+    G.drawSelect = function () {
+      const S = this.S, rows = o.rows(this), gm = this;
+      const st = {
+        t: S.t, n: rows.length, sel: S.sel, rows, cur: SEL.cur(S), pop: S.selT == null ? 1 : K().k(S.t - S.selT, 0, 14),
+        enter: i => K().out(K().k(S.t, 4 + i * 5, 20 + i * 5)), go: S.go ? Math.min(1, S.go / goLen) : 0, gf: S.go || 0, old: S.selOld == null ? S.sel : S.selOld, since: S.selT == null ? 999 : S.t - S.selT,
+        best: i => { const r = rows[i]; if (!r || !r.board || !gm.scores) return 0; const b = gm.scores(r.board); return (b && b[0] && b[0].s) || 0; },
+        done: !!(o.rec && (BB.load().tut || {})[o.rec]),
+      };
+      o.draw(this, st);
+    };
+  },
+  // the cursor's row as a float: it slides (eased) from where it was to the new choice over 8 frames
+  cur(S) {
+    if (S.selT == null || S.selFrom == null) return S.sel;
+    const k = K().out(K().k(S.t - S.selT, 0, 8)); return S.selFrom + (S.sel - S.selFrom) * k;
+  },
+  // difficulty: n of max little stars (filled in c, empty in c0), each 7 px + 1
+  stars(x, y, n, max, c, c0, c2) { for (let i = 0; i < max; i++) D.g.drawImage(iconCv('star', i < n ? c : c0), x + i * 8, y); },
+  icon(name, x, y, c, c2) { D.g.drawImage(iconCv(name, c, c2), Math.round(x), Math.round(y)); },
+  // a bright diagonal band that sweeps across a box every per frames (the chosen card)
+  shine(x, y, w, h, t, c, per, wd) {
+    per = per || 90; wd = wd || 6; const ph = (t % per) / per * (w + h + wd * 2) - h - wd, g = D.g;
+    if (ph > w + wd) return;
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    for (let yy = 0; yy < h; yy++) { const sx = Math.round(x + ph + (h - yy)); D.rect(sx, y + yy, wd, 1, c); D.rect(sx + wd + 2, y + yy, 1, 1, c); }
+    g.restore();
+  },
+  // "◀ ▶ CHOOSE   A START" style hint, the arrows nudging
+  hint(cx, y, c, t, txt, c2) {
+    const s = txt || 'A / START = GO', w = D.tw(s), nud = (t >> 4) & 1;
+    D.text(s, cx, y, c, { a: 'c', sh: c2 || '1' });
+    const ax = Math.round(cx - w / 2 - 12 - nud), bx = Math.round(cx + w / 2 + 6 + nud);
+    for (let i = 0; i < 4; i++) { D.rect(ax + i, y + 3 - i, 1, 1 + i * 2, c); D.rect(bx + 3 - i, y + 3 - i, 1, 1 + i * 2, c); }
+  },
+  // a 9-slice-ish bevelled box: body b, light edge hi (top/left), dark edge lo (bottom/right), outline ol
+  box(x, y, w, h, b, hi, lo, ol) {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    if (ol) { D.rect(x - 1, y, w + 2, h, ol); D.rect(x, y - 1, w, h + 2, ol); }
+    D.rect(x, y, w, h, b);
+    if (hi) { D.rect(x, y, w, 1, hi); D.rect(x, y, 1, h, hi); }
+    if (lo) { D.rect(x, y + h - 1, w, 1, lo); D.rect(x + w - 1, y, 1, h, lo); }
+  },
+  // the whole screen flashes (k: 1 → 0) in a dither of colour c
+  flash(w, h, k, c) { if (k > 0) K().dim(w, h, c || '7', 16 * k); },
+  // how many lessons the game's tutorial has (asks its tutInfo() with a stand-in state)
+  tutCount(G) { const s = G.S; try { G.S = { tut: { i: 0 }, mode: 'play' }; const r = G.tutInfo && G.tutInfo(); return r ? r.of : 0; } catch (e) { return 0; } finally { G.S = s; } },
+  // number with leading zeros
+  num(n, d) { return D.num(n, d || 6); },
+};
+window.BBSel = SEL;
+})();

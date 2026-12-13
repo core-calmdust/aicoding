@@ -21,6 +21,9 @@ const LIP_LATE = 8;                              // a hop pressed this many fram
 const FALL_H = 30;                               // a waterfall's drop, in y
 const LOG_W = 5, RAFT_HH = 11;                    // one log is 5 px wide; the raft is 22 px long
 const halfW = logs => logs * LOG_W / 2 + 1;
+// more logs, a faster raft (こあ2 2026-12-13「丸太を取れば取るほど早くなる」): it rides the current harder and paddles on
+// harder. Four logs (the start) is the river's own speed; each log more or less is 7 %. The price: a wider raft.
+const speedOf = logs => 1 + (logs - 4) * 0.07;
 
 /* ---------------- helpers ---------------- */
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -160,7 +163,8 @@ function stepRaft(L, R, inp, t, ev) {
     if (R.z <= 0) { R.z = 0; R.vz = 0; R.lock = HOP_LOCK; R.air = 0; ev.push(['land']); }
   } else {
     const k = R.spin > 0 ? K * 1.6 : K;
-    R.vx += (w.x - R.vx) * k + ax; R.vy += (w.y - R.vy) * k + ay;
+    const sp = L.hook ? 1 : speedOf(R.logs), wy = w.y > 0 ? w.y * sp : w.y;
+    R.vx += (w.x - R.vx) * k + ax; R.vy += (wy - R.vy) * k + (ay > 0 ? ay * sp : ay);
     if (R.spin > 0) R.spin--;
     if (R.lock > 0) R.lock--;
     if (inp.hop && ctl && R.lock <= 0) { R.vz = HOP_V; R.z = 0.01; R.air = 1; R.hopT = 0; ev.push(['hop']); }
@@ -213,6 +217,6 @@ function stepRaft(L, R, inp, t, ev) {
   return ev;
 }
 
-window.RapidRiver = { W, ROW, F_RAPIDS, F_DARK, F_LOW, F_GORGE, F_CALM, F_STORM, K, THR_X, LOG_W, RAFT_HH, FALL_H, halfW, hsh, clamp,
+window.RapidRiver = { W, ROW, F_RAPIDS, F_DARK, F_LOW, F_GORGE, F_CALM, F_STORM, K, THR_X, LOG_W, RAFT_HH, FALL_H, halfW, speedOf, hsh, clamp,
   makeLevel, rowOf, flags, channel, inWater, rocksNear, flow, newRaft, stepRaft };
 })();
