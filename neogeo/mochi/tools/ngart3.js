@@ -54,33 +54,18 @@ module.exports = function (X) {
   const SCENES = [['opening', 0], ['opening', 1], ['opening', 2], ['opening', 3], ['ending', 0], ['eserve', 0], ['etear', 0]];
   const SPRITES = new Set(['king0', 'king1', 'contract', 'paw']), EXTRA = { 5: 'py_stand', 6: 'py_cheer' };
   const SDY = -14, CUT = 170;
-  const ev = (sc, t) => (sc === 0 && t > 60) || (sc === 3 && t >= 120) ? 1 : 0;   // story.c st_look
+  const ev = () => 0;   // (story.c st_look: the opening's scenes play from tools/ngopen.js)
   const pics = [];   // full-screen pictures (bg layer): ents
   const picOf = im => { const ents = []; for (let r = 0; r < 14; r++) for (let c = 0; c < 20; c++) { const px = []; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px.push(im.px[r * 16 + y][c * 16 + x]); ents.push(N.ctile(px)); } return ents; };
   const ent = e => [e.t & 0xFFFF, ((e.pal & 255) << 8) | (((e.t >> 16) & 15) << 4) | (e.fl || 0)];
   const scenes = [];
-  // The opening's four panels as story.c shows them: the moon, the stars and the still figures behind the king, the
-  // contract and the paw (frames). The arcade's opening became moving scenes since #6232/#6276 (the king zooms, the
-  // hall flashes, Tsukimi walks): baked here 16 frames a look they doubled the king and kept flashing pink, so the
-  // backdrop is drawn from the arcade's earlier panel art (game.js before #6232) until the moving opening is ported.
-  function openingArt() {
-    const S = this.S, pn = this.storyPanel(), t = S.t, sc = pn.sc, g = D.g, BB = A.sb.BB;
-    D.clear('0');
-    for (let i = 0; i < 50; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 150; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '2' : '3'); }
-    const red = sc !== 'bite', mx = 160, my = 70;
-    g.fillStyle = BB.PAL[red ? 'r' : '4']; g.beginPath(); g.arc(mx, my, 52, 0, 7); g.fill();
-    g.fillStyle = BB.PAL[red ? 'q' : '6']; g.beginPath(); g.arc(mx, my, 48, 0, 7); g.fill();
-    D.rect(0, 150, 320, 18, '1');
-    const kf = (t >> 4) & 1;
-    if (sc === 'bite') { D.spr('fullmoon', 152, 96, { s: 3 }); D.spr(t > 60 ? 'py_cheer' : 'py_stand', 92, 104, { s: 3 }); if (t > 60) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[198, 108, 6], [191, 101, 4]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } } }
-    if (sc === 'king') { D.spr('king' + kf, 112, 38 + (t < 30 ? 30 - t : 0), { s: 3 }); D.spr('py_ouch', 30, 120, { s: 2 }); }
-    if (sc === 'deal') { D.spr('king' + kf, 20, 62, { s: 2 }); D.spr('contract', 124, 70, { s: 2 }); }
-    if (sc === 'sign') { D.spr('contract', 124, 70, { s: 2 }); D.spr('py_stand', 60, 112, { s: 2 }); if (t >= 120) D.spr('paw', 188, 118, { s: 2 }); D.spr('tg_idle' + kf, 250, 100, { s: 2, flip: true }); }
-  }
+  // The opening's four panels move on every frame (game.js openArt, #6232/#6276): recorded frame by frame in tools/ngopen.js
+  const OP = require('./ngopen.js')({ N, D, A, G, K, img, game, pics, picOf, ent });
   SCENES.forEach(([mode, sp], sc) => {
+    if (mode === 'opening') { scenes.push({ pic: OP.pic[sc], idx: new Array(28).fill(0xFFFF), diffs: [0] }); return; }
     const back = t => draw(SDY, () => { const g = game('en', { mode, sp, t, shake: 0, ec: 0, frame: 0 }), s0 = D.spr;
       D.spr = function (name, ...r) { if (SPRITES.has(name) || EXTRA[sc] === name) return; return s0.call(D, name, ...r); };
-      try { if (mode === 'opening') openingArt.call(g); else G.drawStory.call(g); } finally { D.spr = s0; } });
+      try { G.drawStory.call(g); } finally { D.spr = s0; } });
     const looks = new Map();
     for (let t = 0; t < 16 * 14 * 2 + 140; t++) { const key = ev(sc, t) * 14 + ((t >> 4) % 14); if (!looks.has(key)) looks.set(key, t); }
     const keys = [...looks.keys()].sort((a, b) => a - b);
@@ -94,8 +79,8 @@ module.exports = function (X) {
   const tinted = (s, k) => { const o = scale(s, k); o.px = o.px.map(r => r.map(l => l == null || l === '0' || l === '1' ? l : 'r')); return o; };
   frame('st_k3_0', scale(sprImg('king0'), 3)); frame('st_k3_1', scale(sprImg('king1'), 3));
   frame('st_k2_0', scale(sprImg('king0'), 2)); frame('st_k2_1', scale(sprImg('king1'), 2));
-  const CON = scale(sprImg('contract'), 2); frame('st_con', CON);
-  frame('st_pyr', tinted(sprImg('py_stand'), 3)); frame('st_pyc', scale(sprImg('py_cheer'), 2)); frame('st_paw', scale(sprImg('paw'), 2));
+  const CON = scale(sprImg('contract'), 2);   // (the torn halves' source; the opening's contract is tools/ngopen.js's)
+  frame('st_pyr', tinted(sprImg('py_stand'), 3)); frame('st_pyc', scale(sprImg('py_cheer'), 2));
   function half(side, k) {   // tools/story.js of the Mega Drive: the contract torn in two, each half turned about its foot
     const cx = side < 0 ? 124 : 172, a = side * k * 0.35, c = Math.cos(a), s = Math.sin(a), ox = cx + 24, oy = 106;
     const pts = [[cx, 70], [cx + 48, 70], [cx, 142], [cx + 48, 142]].map(([x, y]) => [ox + c * (x - ox) - s * (y - oy), oy + s * (x - ox) + c * (y - oy)]);
@@ -126,8 +111,13 @@ module.exports = function (X) {
   for (let sc = 0; sc < 7; sc++) for (const lang of ['en', 'ja']) { const lines = storyLines(sc, lang);
     lines.forEach((ln, i) => { const c = i === 0 && /[:：]/.test(ln) ? 'p' : '7', g = game(lang);
       storyRv.push(reveal(`st${sc}_${lang}${i}`, ln, SDY, s => { if (lang === 'ja') g.jtext(s, 18, 173 + i * 18, c); else D.text(s, 18, 178 + i * 14, c); })); }); }
+  // the most columns a scene's three lines take while they type (story.c pads to it: the box behind keeps its sprites)
+  { let mx = 0; for (let k = 0; k < storyRv.length; k += 3) { let n = 0; for (let i = 0; i < 3; i++) { const R = reveals[storyRv[k + i]], fc = N.frames[R.F].cols.length;
+      n += Math.max(fc, ...R.steps.map(([w, tf]) => w + (tf === 0xFFFF ? 0 : N.frames[tf].cols.length))); } mx = Math.max(mx, n); }
+    def('ST_LINE_COLS', mx); }
+  C.c += OP.c; C.h += OP.h;
   C.c += `const NgScene NG_SCENE[7] = {${scenes.map((s, i) => `{${s.pic},{${s.idx.join(',')}},st_diff${i}}`).join(',')}};\n`;
-  C.pre = scenes.map((s, i) => `static const u16 st_diff${i}[${s.diffs.length}] = {${s.diffs.join(',')}};\n`).join('');
+  C.pre = OP.pre + scenes.map((s, i) => `static const u16 st_diff${i}[${s.diffs.length}] = {${s.diffs.join(',')}};\n`).join('');
   C.h += 'typedef struct { u8 pic; u16 idx[28]; const u16 *diff; } NgScene;   /* diff: n, then (tile, word, word) × n */\nextern const NgScene NG_SCENE[7];\n';
   C.c += `const u16 ST_RV[42] = {${storyRv.join(',')}};   /* scene*6 + ja*3 + line */\n`; C.h += 'extern const u16 ST_RV[42];\n';
 

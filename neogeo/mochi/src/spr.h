@@ -24,6 +24,7 @@ void spr_frame_slow(u16 f, s16 x, s16 y, u8 flags, u8 pal);  /* (spra.s: mirrore
 void spr_frame_clip(u16 f, s16 x, s16 y, s16 x0, s16 x1);   /* only the columns wholly inside x0..x1 */
 void spr_frame_cols(u16 f, s16 x, s16 y, u16 n);            /* only the first n columns */
 void spr_reveal(u16 rv, u16 k, s16 x, s16 y);              /* NG_RV[rv] with its first k characters */
+void spr_frame_zoom(u16 f, s16 x, s16 y, u8 v);            /* shrunk by the chip: v + 1 of 256 (a frame of whole columns) */
 void spr_rot(u16 base, s16 x, s16 y, s32 rot, u8 flip);
 void spr_tile(u16 tile, s16 x, s16 y, u8 pal);               /* one 16×16 tile */
 /* text in the 8×8 arcade font: sc 1 (shadow or not) or 2 (with its shadow); align 0 left 1 centre 2 right; returns the width */

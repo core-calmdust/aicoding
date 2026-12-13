@@ -1,7 +1,8 @@
 /* PETTANTAN! (NEOGEO) — the story: the opening (four panels), the throne after stage 5 and its two endings.
    game.js stepStory / drawStory: the lines type out two frames a character; A skips ahead, START skips the opening.
-   The scene's backdrop is a picture on the backdrop layer (its looks change a few tiles), the king, the contract, the
-   paw and the torn halves are frames, the text box and its lines are frames too (tools/ngart3.js). */
+   The opening's scenes are recorded frame by frame (tools/ngopen.js, op_draw). The ending's: the backdrop is a picture
+   on the backdrop layer (its looks change a few tiles), the king, the contract and the torn halves are frames; the text
+   box and its lines are frames too (tools/ngart3.js). */
 #include "game.h"
 #include "gfx.h"
 #include "ngdraw.h"
@@ -63,13 +64,27 @@ static void st_set_look(u8 sc, u16 t) {
     for (k = 0; k < n; k++) { u16 ti = d[1 + k * 3]; u8 r = (u8)udiv16(ti, 20); bg_cell((u8)(ti - r * 20), r, d[2 + k * 3], d[3 + k * 3]); } }
   st_look = off;
 }
+/* the opening's four scenes move on every frame (game.js openArt), played back from what tools/ngopen.js recorded: the
+   backdrop's changed tiles for each frame since the last one shown (a press that jumps t ahead puts them all in), and
+   the frame's list of movers */
+static u16 op_t;
+static void op_draw(u8 sc, u16 t) {
+  const NgOpen *o = &NG_OPEN[sc]; const s16 *p, *e;
+  if (t > o->tmax) t = o->tmax;
+  for (; op_t < t; op_t++) {
+    const u16 *d = o->dt + o->dto[op_t + 1], *de = o->dt + o->dto[op_t + 2];
+    for (; d < de; d += 3) { u16 c = o->dc[d[0]]; bg_cell((u8)(c >> 8), (u8)c, d[1], d[2]); }
+  }
+  for (p = o->st + o->sto[t], e = o->st + o->sto[t + 1]; p < e; ) {
+    u16 w0 = (u16)p[0], w1 = (u16)p[1];
+    if (w1 & 0x8000) { spr_frame_zoom(o->loc[w0], p[2], p[3], (u8)p[4]); p += 5; }
+    else { spr_frame(o->loc[w0 & 511], (s16)(w1 & 511), (s16)((w0 >> 9) | ((w1 >> 2) & 0x80)) - 14, 0); p += 2; }
+  }
+}
 #define Y (-14)
 static void story_sprites(u8 sc, u16 t) {
   u8 kf = (t >> 4) & 1;
   switch (sc) {
-  case SC_KING: spr_frame(F_ST_K3_0 + kf, 112, 38 + (t < 30 ? 30 - t : 0) + Y, 0); break;
-  case SC_DEAL: spr_frame(F_ST_CON, 124, 70 + Y, 0); spr_frame(F_ST_K2_0 + kf, 20, 62 + Y, 0); break;
-  case SC_SIGN: if (t >= 120) spr_frame(F_ST_PAW, 188, 118 + Y, 0); spr_frame(F_ST_CON, 124, 70 + Y, 0); break;
   case SC_THRONE: spr_frame(F_ST_K3_0 + kf, 112, 30 + Y, 0); break;
   case SC_SERVE: spr_frame(F_ST_PYR, 136, 104 + Y, 0); spr_frame(F_ST_K3_0 + kf, 112, 34 + Y, 0); break;
   case SC_TEAR: {
@@ -83,10 +98,18 @@ static void story_sprites(u8 sc, u16 t) {
 }
 void scr_story_draw(void) {
   u8 sc = scene(), i; u16 t = S.t, full = full_len(); s16 n;
-  if (sc != st_sc) { spr_begin(); spr_end(); wait_vblank(); bg_show(NG_PIC[NG_SCENE[sc].pic], 1); st_sc = sc; st_look = 0xFFFF; }
+  if (sc != st_sc) { spr_begin(); spr_end(); wait_vblank(); bg_show(NG_PIC[sc < SC_THRONE ? NG_OPEN[sc].pic : NG_SCENE[sc].pic], 1); st_sc = sc; st_look = 0xFFFF; op_t = 0; }
   spr_begin();
+  /* the scene, shaking. The opening's movers go first, then blank columns up to the most they take: the text, the box
+     and the lines that type out, keep their sprites while the movers come and go (spr_put rewrites a sprite's tiles
+     only when its column holds something else); they lie below the scene, so the order does not show */
+  if (sc < SC_THRONE) {
+    spr_dx = spr_dy = 0; if (S.shake) { spr_dx = (s16)(rnd16() % 5) - 2; spr_dy = (s16)(rnd16() % 5) - 2; }
+    bg_shake(spr_dx, spr_dy);
+    op_draw(sc, t); spr_pad(NG_OPEN[sc].cols);
+  }
   spr_dx = spr_dy = 0;
-  /* the text box (in front), typed out */
+  /* the text box, typed out */
   if (S.mode == M_ENDING && t > full) {
     for (i = 0; i < 2; i++) {
       u8 on = S.ec == i; s16 x = i ? 210 : 110, ww = S.ja ? (i ? ST_CH_JA_W1 : ST_CH_JA_W0) : (i ? ST_CH_EN_W1 : ST_CH_EN_W0);
@@ -97,14 +120,17 @@ void scr_story_draw(void) {
   }
   if (S.mode == M_ESERVE && t > full) spr_frame(F_ST_BADEND, 0, 0, 0);
   n = t / 2;
-  for (i = 0; i < 3; i++) { u16 rv = line_rv(i); s16 len = NG_RV[rv].n, want = n < 0 ? 0 : n > len ? len : n; n -= len; spr_reveal(rv, want, 0, 0); }
+  { u16 c0 = spr_count();   /* (the lines take more columns as they type: the box behind them keeps its place) */
+    for (i = 0; i < 3; i++) { u16 rv = line_rv(i); s16 len = NG_RV[rv].n, want = n < 0 ? 0 : n > len ? len : n; n -= len; spr_reveal(rv, want, 0, 0); }
+    spr_pad(c0 + ST_LINE_COLS); }
   if (S.mode == M_OPENING) spr_frame(F_ST_SKIP, 0, 0, 0);
   spr_frame(sc == SC_BITE ? F_ST_BOX5 : F_ST_BOXQ, 0, 0, 0);
-  /* the scene, shaking */
-  if (S.shake) { spr_dx = (s16)(rnd16() % 5) - 2; spr_dy = (s16)(rnd16() % 5) - 2; }
-  bg_shake(spr_dx, spr_dy);
-  st_set_look(sc, t);
-  story_sprites(sc, t);
-  spr_dx = spr_dy = 0;
+  /* the ending's scenes, shaking (behind the box) */
+  if (sc >= SC_THRONE) {
+    if (S.shake) { spr_dx = (s16)(rnd16() % 5) - 2; spr_dy = (s16)(rnd16() % 5) - 2; }
+    bg_shake(spr_dx, spr_dy);
+    st_set_look(sc, t); story_sprites(sc, t);
+    spr_dx = spr_dy = 0;
+  }
   spr_end();
 }

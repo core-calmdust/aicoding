@@ -130,7 +130,7 @@ function addFrame(name, im, ox, oy, mode, opt) {
       else e = ctile(px, opt.pal, opt.noFlip);
       ents.push(e);
     }
-    let a = 0, b = ents.length; while (a < b && !ents[a].t) a++; while (b > a && !ents[b - 1].t) b--;
+    let a = 0, b = ents.length; if (!opt.whole) { while (a < b && !ents[a].t) a++; while (b > a && !ents[b - 1].t) b--; }   // (whole: every tile kept, the chip shrinks the columns alike)
     if (a === b) continue;
     cols.push({ dx: c * 16, dy: r16(a), ents: ents.slice(a, b) });
   }
