@@ -125,12 +125,19 @@ void map_queue(u16 addr, const u16 *src, u8 n) {
 #ifdef VBTEST
     { extern u16 vb_over; vb_over += 0x100; }
 #endif
+#ifdef BTPROF
+    BPV[13]++; BPV[15] = mq_used | ((u16)mq_n << 11);
+#endif
     wait_vblank(); }
   mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = n; mq_n++;
   memcpy(mq_data + mq_used, src, n * 2); mq_used += n;
 }
 u16 *map_queue_n(u16 addr, u8 n) {   /* n words to fill in place (no copy) */
-  if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) wait_vblank();
+  if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) {
+#ifdef BTPROF
+    BPV[13]++; BPV[15] = mq_used | ((u16)mq_n << 11);
+#endif
+    wait_vblank(); }
   mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = n; mq_n++; mq_used += n;
   return mq_data + mq_used - n;
 }

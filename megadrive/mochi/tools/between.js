@@ -211,74 +211,7 @@ function ownP3(cvs, keep) {
   const p = [null, '1'].concat(pick); while (p.length < 13) p.push('1'); return p.concat(SL[1].slice(13));
 }
 
-/* ---------------- CONTINUE?: the arcade's drawContinue (draw.c draw_continue), in the arcade's screen coordinates ----
-   Canvas ov: cells x 9..30, y 2..18 (the plaque on its strings, the rope with the two votive tablets); canvas ov2:
-   x 29..33, y 12..22 (the brass censer; the incense stick is drawn on it at run time). Pyon, the smoke, CREDIT n and the
-   arrow are sprites / run time. The plaque, tablets and censer drop in over 18 frames (one stream a canvas); then the
-   digit (with its pop each second) and the tablets (the chosen one swinging) are pictures. */
 YOFF = 16;
-const CO = { cx: 9, cy: 2, cw: 22, ch: 17, c2x: 29, c2y: 12, c2w: 5, c2h: 11 };
-function contPic(t, o) {
-  return pic(g => {
-    const OY = 16, n = o.n != null ? o.n : Math.max(0, 9 - Math.floor(t / 60)), cs = o.cs || 0;
-    const k = K.out(K.k(t, 0, 18)), yo = Math.round((1 - k) * 30 / 8) * 8;   // in whole cells: the same tiles, only the map moves (the V-blank could not send a new set of tiles a frame)
-    const px = 76, py = 34 - yo, pw = 168, ph = 74;
-    if (o.plaque) {
-      for (const rx of [px + 30, px + pw - 31]) D.rect(rx, OY, 1, py - OY, 'F');
-      D.rect(px + 3, py + 3, pw, ph, '0'); D.rect(px, py, pw, ph, 'e'); D.rect(px + 2, py + 2, pw - 4, ph - 4, 'd'); D.rect(px + 4, py + 4, pw - 8, ph - 8, 'c');
-      for (let i = 0; i < 7; i++) D.rect(px + 8 + ((i * 41) % (pw - 40)), py + 10 + i * 8, 14 + (i * 5) % 12, 1, 'd');
-      D.rect(px, py, pw, 1, 'b'); D.rect(px, py + ph - 1, pw, 1, 'f');
-      for (const [nx, ny] of [[px + 6, py + 6], [px + pw - 7, py + 6], [px + 6, py + ph - 7], [px + pw - 7, py + ph - 7]]) { D.rect(nx - 1, ny - 1, 3, 3, 'n'); D.px(nx - 1, ny - 1, 'l'); }
-      K.big('CONTINUE?', 160, py + 9, { s: 2, fill: ['D', 'D', 'a', 'a', 'G', 'b', 'b'], ol: 'f', sh: 'e', sd: 1, a: 'c' });
-      if (!o.noDigit) {
-        const f = o.pop != null ? 0 : (t % 60) / 60, pop = o.pop != null ? o.pop / 4 : f < 0.1 ? (1 - f / 0.1) : 0, late = n <= 3;
-        K.big(String(n), 160, py + 30 - Math.round(pop * 4), { s: 5, fill: late ? ['p', 'p', 'q', 'q', 'q', 'r', 'r'] : ['l', 'l', 'm', 'm', 'n', 'n', 'o'], hi: late ? 't' : 'D', ol: 'f', ol2: late ? 'D' : 'e', sh: '0', sd: 2, a: 'c' });
-      }
-    }
-    if (o.censer) {
-      const cx = 252, cy = 178 - yo;
-      D.rect(cx - 13, cy - 2, 27, 3, 'n'); D.rect(cx - 12, cy + 1, 25, 8, 'm'); D.rect(cx - 10, cy + 9, 21, 3, 'n'); D.rect(cx - 12, cy + 1, 25, 1, 'l'); D.rect(cx - 9, cy + 12, 3, 3, 'o'); D.rect(cx + 7, cy + 12, 3, 3, 'o');
-      for (let x = cx - 8; x < cx + 9; x += 4) D.px(x, cy + 5, 'o');
-      D.rect(cx - 9, cy - 3, 19, 1, 'E');
-      for (let i = 0; i < 4; i++) D.px(cx - 6 + i * 4, cy - 4, 'E');
-      if (o.stick) { const len = Math.round(52 * Math.max(0, 1 - t / 600)); D.rect(cx, cy - 3 - len, 1, len, 'i'); D.rect(cx + 1, cy - 3 - len, 1, len, 'j'); const tip = cy - 4 - len; D.rect(cx, tip, 2, 2, (t >> 2) & 1 ? 'p' : 'o'); D.px(cx, tip - 1, 'l'); }
-    }
-    const ry = 126 - yo;
-    if (o.rope) for (let x = 70; x < 212; x += 2) D.px(x, ry + Math.round(Math.sin((x - 70) / 142 * Math.PI) * 4), (x >> 1) & 1 ? 'm' : 'n');
-    [['YES', 108], ['NO', 172]].forEach(([w, x], i) => {
-      if (!o.tab || !o.tab[i]) return;
-      const on = cs === i, tt = o.ph != null ? o.ph : t, sw = on ? Math.sin(tt / 7) * 1.5 : 0, G2 = D.g;
-      G2.save(); G2.translate(x, ry + 4); G2.rotate(sw * 0.05);
-      D.rect(-1, 0, 1, 4, 'F');
-      const w2 = 40, h2 = 26, x2 = -w2 / 2, y2 = 4;
-      D.rect(x2 + 2, y2 + 2, w2, h2, '0');
-      D.rect(x2 + 4, y2, w2 - 8, 1, on ? 'b' : 'd'); D.rect(x2 + 2, y2 + 1, w2 - 4, 1, on ? 'b' : 'd'); D.rect(x2, y2 + 2, w2, h2 - 2, on ? 'b' : 'd');
-      D.rect(x2 + 2, y2 + 4, w2 - 4, h2 - 6, on ? 'a' : 'c'); D.rect(x2, y2 + h2 - 1, w2, 1, 'f');
-      D.text(w, 0, y2 + 11, on ? 'q' : 'e', { a: 'c', sh: false });
-      if (on) D.rect(x2 + 4, y2 + 6, 3, 3, 'q');
-      G2.restore();
-    });
-  });
-}
-const ALL = { plaque: 1, censer: 1, rope: 1, tab: [1, 1] };
-{
-  const sample = [0, 6, 12, 18].map(t => contPic(t, ALL)).concat([contPic(200, ALL), contPic(30, Object.assign({ cs: 1 }, ALL)), contPic(30, Object.assign({ n: 2 }, ALL))]);
-  PALS = SL;   // (no palette of its own: P3 also colours scenery cells on some stages, which stay on screen)
-}
-const P3_CONT = PALS[1];
-// one plan for the plaque, the tablets and the censer rising (t from CO_T0 in draw.c; its tiles go up from t 0); from
-// t 18 on the digit, the tablets and the censer are canvases
-const CO_REG = [{ name: 'rdigit', x: 15, y: 5, w: 10, h: 6, from: 18, stage: 12 }, { name: 'rtabs', x: 9, y: 13, w: 16, h: 6, from: 18, stage: 16 }, { name: 'rcenser', x: 29, y: 12, w: 5, h: 11, from: 18, stage: 11 }];   // (their pictures go into the hidden canvases on frames the plan's own work is light: t 2, 6, 7)
-const CO_POOL = 285;   // VRAM: VT_TEXT + 0..284, the digit 285..344, the tablets 345..440, the censer 441..495
-const PL_CONT = plan('cont', { cx: 9, cy: 2, cw: 25, ch: 21, times: range(0, 18), draw: t => contPic(t, { plaque: 1, rope: 1, tab: [1, 1], pop: 0, ph: 0, censer: 1, stick: 1 }), pool: [0, CO_POOL], B: 24, tUp: -11, regions: CO_REG });
-// the digit: 0..9, each popping up 4, 2, 0 px (pictures n * 3 + 0..2) — over the plaque, without the tablets
-const DG = { cx: 15, cy: 5, cw: 10, ch: 6 };
-const P_DIGIT = pics('digit', DG.cx, DG.cy, DG.cw, DG.ch, [].concat(...range(0, 9).map(n => [0, 2, 4].map(pop => () => contPic(60, { plaque: 1, n, pop })))));
-// the tablets: YES then NO, each off, then on swinging (44 phases of sin(t / 7))
-const TB = { cy: 13, cw: 7, ch: 6, x: [10, 18] };
-const P_TAB = [0, 1].map(i => pics('tab' + i, TB.x[i], TB.cy, TB.cw, TB.ch, [() => contPic(60, { rope: 1, tab: i ? [0, 1] : [1, 0], cs: 1 - i })].concat(range(0, 43).map(ph => () => contPic(60, { rope: 1, tab: i ? [0, 1] : [1, 0], cs: i, ph })))));
-save(contPic(200, ALL), PREV + '/bt_cont.png');
-
 /* ---------------- GAME OVER: the arcade's drawOver (draw.c draw_gameover), in the arcade's screen coordinates ----------
    The king's square seal slams GAME OVER down (canvas ov: cells x 11..27, y 3..20; it starts 1.25× as big, not 1.5×, to
    fit the 496 overlay tiles), its red chips are sprites, the two lines under it are canvas ov2 (cells x 10..29, y 20..23).
@@ -361,6 +294,15 @@ const cloudTiles = [], ckey = new Map(), cloudMap = [];
 console.log('clouds   tiles', cloudTiles.length, 'map', cloudMap.length * 2, 'bytes');
 YOFF = 0;
 
+/* ---------------- CONTINUE? and GAME OVER as told since the arcade's PR #6214: tools/btstory.js ---------------- */
+function cutCell(cv, x0, y0, p) {   // the cell's 8 words in palette PALS[p], or null when it is empty
+  let any = false; for (let y = 0; y < 8 && !any; y++) for (let x = 0; x < 8; x++) if (cv.get(x0 + x, y0 + y) != null) { any = true; break; }
+  if (!any) return null;
+  const w = []; for (let y = 0; y < 8; y++) { let v = 0; for (let x = 0; x < 8; x++) { const l = cv.get(x0 + x, y0 + y); v = (v << 4) | (l == null ? 0 : near(l, PALS[p])[0]); } w.push(v >>> 0); }
+  return w;
+}
+const tileRefP = (w, p) => tileRef({ w, pal: p });
+const STORY = require('./btstory.js')({ A, D, K, FCanvas, pic, cutCell, tileRefP, near, SL, range, save, PREV, plan, pics, setYoff: v => { YOFF = v; } });
 /* ---------------- THE END: the arcade's drawTheEnd (draw.c draw_theend), in the arcade's screen coordinates ----------
    A screen of its own once the game is won. Plane B is the night with the moon and Pyon's mortar, all its tiles loaded
    at once with the display off (VRAM 1..703); the stars' twinkle (7 steps of 16 frames) and the pounding (up / down
@@ -441,8 +383,8 @@ save(endScroll(86), PREV + '/bt_end_scroll.png'); save(endBase(0, 1), PREV + '/b
 PALS = SAVE_PALS; PBASE = 2; YOFF = 0;
 
 /* ---------------- output ---------------- */
-const streams = [P_DIGIT, P_TAB[0], P_TAB[1]].concat(PL_CLEAR.rs, PL_CONT.rs, PL_END.rs);
-const plans = [PL_CLEAR, PL_SEAL, PL_SEAL.pre, PL_CONT, PL_STONE, PL_END];
+const streams = STORY.STREAMS.concat(PL_CLEAR.rs, PL_END.rs);
+const plans = [PL_CLEAR, PL_SEAL, PL_SEAL.pre, PL_STONE, PL_END].concat(STORY.PLANS);
 let c = '/* generated by megadrive/mochi/tools/between.js — do not edit */\n#include "../src/md.h"\n#include "between.h"\n';
 c += `const u32 BT_TILES[${tiles.length * 8}] = {${tiles.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',')}};\n`;
 c += `const u32 BT_UP[${UP.length * 8}] = {${UP.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',')}};\n`;
@@ -453,10 +395,9 @@ for (const s of streams) h += `extern const u16 BT_${s.name.toUpperCase()}_EV[];
 for (const s of plans) h += `extern const u16 BT_${s.name.toUpperCase()}_PL[];\n`;
 c += `const u16 BT_CLTEXT_BASE[${CL_BASE.length}] = {${CL_BASE.join(',')}};\n`; h += `extern const u16 BT_CLTEXT_BASE[];\n`;
 for (const s of streams) if (s.ix) { c += `const u8 BT_${s.name.toUpperCase()}_IX[${s.ix.length}] = {${s.ix.join(',')}};\n`; h += `extern const u8 BT_${s.name.toUpperCase()}_IX[];\n`; }
-h += `#define BT_CL_POOL ${CL_POOL}\n#define BT_CO_POOL ${CO_POOL}\n#define BT_GO_POOL ${GO_POOL}\n#define BT_SEAL_PRE ${SEAL_PRE}\n`;
-for (const [pre, R] of [['CL', CL_REG], ['CO', CO_REG]]) for (const r of R) h += `#define BT_R_${r.name.toUpperCase()} ${r.x}, ${r.y}, ${r.w}, ${r.h}\n`;
+h += `#define BT_CL_POOL ${CL_POOL}\n#define BT_GO_POOL ${GO_POOL}\n#define BT_SEAL_PRE ${SEAL_PRE}\n`;
+for (const [pre, R] of [['CL', CL_REG]]) for (const r of R) h += `#define BT_R_${r.name.toUpperCase()} ${r.x}, ${r.y}, ${r.w}, ${r.h}\n`;
 for (const [k, v] of Object.entries(CL)) h += `#define BT_CL_${k.toUpperCase()} ${v}\n`;
-for (const [k, v] of Object.entries(CO)) h += `#define BT_CO_${k.toUpperCase()} ${v}\n`;
 for (const [k, v] of Object.entries(GO)) h += `#define BT_GO_${k.toUpperCase()} ${v}\n`;
 c += `const u32 BT_CLOUD_TILES[${cloudTiles.length * 8}] = {${cloudTiles.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',')}};\n`;
 // CONTINUE's smoke (draw.c): for each tenth of a pixel up the column (0..699), its rise in pixels and the reach of its sway (eighths of a pixel)
@@ -467,9 +408,8 @@ h += `#define BT_CLOUD_N ${cloudTiles.length}\nextern const u32 BT_CLOUD_TILES[]
 h += `/* each bank's cell rows: ${JSON.stringify(CROWS)} */\n`;
 // the run-time colours on the censer canvas (its own P3): the incense stick and its glowing tip
 // (above the censer the stick's cells hold only it and the ash: P2, which has the greens; its dark side in '1')
-for (const [n, l] of [['STICK', 'i'], ['STICK2', 'j'], ['TIP', 'p'], ['TIP2', 'o'], ['TIPHI', 'l'], ['SMOKE0', '6'], ['SMOKE1', '8'], ['SMOKE2', '9']]) { const j = l === 'j' ? 1 : near(l, SL[0])[0]; h += `#define BT_P2_${n} ${j}   /* '${l}' -> '${SL[0][j]}' */\n`; }
+for (const [n, l] of [['SMOKE0', '6'], ['SMOKE1', '8'], ['SMOKE2', '9']]) { const j = l === 'j' ? 1 : near(l, SL[0])[0]; h += `#define BT_P2_${n} ${j}   /* '${l}' -> '${SL[0][j]}' */\n`; }
 c += `const s8 BT_CO_YO[19] = {${range(0, 18).map(t => Math.round((1 - K.out(K.k(t, 0, 18))) * 30 / 8) * 8).join(',')}};\n`; h += 'extern const s8 BT_CO_YO[19];\n';
-h += `#define BT_DG_CX ${DG.cx}\n#define BT_TB_N 45\n`;
 // the run-time texts' colours, in P2 (a canvas tile takes the palette of its last pixel: the paper's palette)
 for (const [n, l] of [['INK', 'f'], ['NAME', '8'], ['RED', 'q'], ['PALE', 'E'], ['PAPER', 'D'], ['STAGE', 'e']]) h += `#define BT_PC_${n} 0x${(0x20 | near(l, SL[0])[0]).toString(16)}   /* '${l}' -> '${SL[0][near(l, SL[0])[0]]}' */\n`;
 // THE END: the night's tiles and map (words: palette << 13 | VRAM tile), the stars' steps and the pounding's states
@@ -485,6 +425,7 @@ h += `#define BT_EN_NT ${E_BASE.tl.length}\n#define BT_EN_NSPR ${E_SPR.tiles.len
 h += `#define BT_EN_CPAL ${E_SPR.cpal}\n#define BT_EN_PPAL0 ${E_SPR.ppal[0]}\n#define BT_EN_PPAL1 ${E_SPR.ppal[1]}\n#define BT_EN_POOL ${EN_POOL}\n#define BT_EN_SCORE_PC 0x${EN_SCORE_PC.toString(16)}\n`;
 for (const r of EN_REG) h += `#define BT_R_${r.name.toUpperCase()} ${r.x}, ${r.y}, ${r.w}, ${r.h}\n`;
 for (const [k, v] of Object.entries(EN)) h += `#define BT_EN_${k.toUpperCase()} ${v}\n`;
+c += STORY.out.c; h += STORY.out.h;
 h += '#endif\n';
 fs.writeFileSync(path.join(OUT, 'between.c'), c); fs.writeFileSync(path.join(OUT, 'between.h'), h);
 console.log('tiles', tiles.length, '(' + (tiles.length * 32 / 1024).toFixed(1) + ' KB), uploads', UP.length, '(' + (UP.length * 32 / 1024).toFixed(1) + ' KB)');
