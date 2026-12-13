@@ -215,15 +215,44 @@ function cartSVG(g) {
     <g clip-path="url(#${id}b)"><path d="M0 108H200" stroke="#000" stroke-opacity=".6" stroke-width="1.2"/><path d="M0 106.8H200" stroke="#fff" stroke-opacity=".08" stroke-width=".8"/>${grooves}${bars}
       <path d="M36 4L50 0H150L164 4" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".8"/><path d="M3 4.4H36M164 4.4H197" stroke="#fff" stroke-opacity=".12" stroke-width=".7"/></g>
     <path d="${B}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width=".8"/><path d="M1 139V7Q1 5 3 5" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width=".8"/>
-    <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${mb}" height="${L.h}" fill="#0c0a10"/>
-      <text x="${L.x + mb / 2}" y="${L.y + 8}" text-anchor="middle" class="lb" fill="#fff" style="font:900 6.2px 'Arial Black',Arial,sans-serif;letter-spacing:.2px">BITBOX</text>
-      <circle cx="${L.x + mb / 2}" cy="${L.y + 26}" r="12" fill="url(#${id}r)"/><g transform="translate(${L.x + mb / 2 - 7.2} ${L.y + 18.2}) scale(.6)">${cube}</g>
-      <text x="${L.x + mb / 2}" y="${L.y + 46}" text-anchor="middle" class="lb" fill="${S.color}" style="font:italic 900 5px 'Arial Black',Arial,sans-serif;letter-spacing:.2px">24-BIT</text>
-      <path d="M${L.x + 3} ${L.y + 48.6}H${L.x + mb - 3}" stroke="${S.color}" stroke-opacity=".6" stroke-width=".5"/>
+    <g clip-path="url(#${id}l)">${aesBand(g, S, id, L.x, L.y, mb, L.h, cube)}
       ${art(g, ax, L.y, aw, L.h)}<rect x="${ax}" y="${L.y}" width="${aw}" height="${L.h}" fill="url(#${id}t)" opacity=".5"/>
       <rect x="${ax}" y="${L.y + L.h * .55}" width="${aw}" height="${L.h * .45}" fill="url(#${id}f)"/>
       <image href="${logo}" x="${ax + 3}" y="${L.y + 27}" width="${aw - 6}" height="${(aw - 6) / 2.62}"/></g>
     <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.4" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".5"/></svg>`.replace('</defs>', `<linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient></defs>`);
+}
+
+// the maker band on the left of the 24-bit label, printed as finely as the period's (こあ 2026-12-12「横の帯部分はもっと
+// 作り込んで」): a deep blue print with a fine line screen and a gold rule down its edge; the BITBOX mark in chrome at the
+// head; the round console badge (black enamel in a double gold ring, the cube, CONSOLE · 24-BIT set round the ring); a
+// cream plate with the series line; the product number and the MEGA count at the foot. All ours, never a real maker's.
+function aesBand(g, S, id, x, y, w, h, cube) {
+  const cx = x + w / 2, cy = y + 24.4, r = 10.6, gold = S.color;
+  const arc = (rr, a0, a1, sweep) => { const p = (a) => `${(cx + rr * Math.cos(a)).toFixed(2)} ${(cy + rr * Math.sin(a)).toFixed(2)}`; return `M${p(a0)}A${rr} ${rr} 0 0 ${sweep} ${p(a1)}`; };
+  const screen = Array.from({ length: 40 }, (_, n) => `<path d="M${x - 50 + n * 2.2} ${y + h}L${x + n * 2.2} ${y}" stroke="#fff" stroke-opacity=".035" stroke-width=".5"/>`).join('');
+  const T = (tx, ty, size, fill, txt, extra = '') => `<text x="${tx}" y="${ty}" text-anchor="middle" class="lb" fill="${fill}" style="font:900 ${size}px 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.25px${extra}">${txt}</text>`;
+  return `<defs><linearGradient id="${id}bb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f3fb0"/><stop offset=".55" stop-color="#14287c"/><stop offset="1" stop-color="#0b1648"/></linearGradient>
+      <linearGradient id="${id}ch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#e9eef8"/><stop offset=".52" stop-color="#9fb2d6"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+      <linearGradient id="${id}gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="${gold}"/><stop offset="1" stop-color="#8a5e14"/></linearGradient>
+      <radialGradient id="${id}en" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#2a2733"/><stop offset="1" stop-color="#050408"/></radialGradient>
+      <path id="${id}ab" d="${arc(r - 2.6, Math.PI * 0.92, Math.PI * 0.08, 0)}"/><path id="${id}at" d="${arc(r - 2.6, Math.PI * 1.1, Math.PI * 1.9, 1)}"/></defs>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}bb)"/>${screen}
+    <rect x="${x + w - 1.1}" y="${y}" width="1.1" height="${h}" fill="url(#${id}gd)"/><rect x="${x + w - 1.6}" y="${y}" width=".3" height="${h}" fill="#000" fill-opacity=".35"/>
+    <g transform="translate(${x + 2.6} ${y + 2.2}) scale(.24)">${cube}</g>${T(x + 18.2, y + 7.6, 5.4, `url(#${id}ch)`, 'BITBOX', ';paint-order:stroke;stroke:#0a1440;stroke-width:.8px')}
+    <path d="M${x + 2.4} ${y + 10.2}H${x + w - 3.4}" stroke="url(#${id}gd)" stroke-width=".55"/>
+    <circle cx="${cx}" cy="${cy + .5}" r="${r + .6}" fill="#000" fill-opacity=".45"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}gd)"/><circle cx="${cx}" cy="${cy}" r="${r - .9}" fill="#0b0a10"/><circle cx="${cx}" cy="${cy}" r="${r - 1.3}" fill="none" stroke="url(#${id}gd)" stroke-width=".35"/>
+    <circle cx="${cx}" cy="${cy}" r="${r - 4.6}" fill="url(#${id}en)" stroke="url(#${id}gd)" stroke-width=".45"/>
+    <text class="lb" fill="${gold}" style="font:900 2.05px 'Arial Black',Arial,sans-serif;letter-spacing:.35px"><textPath href="#${id}at" startOffset="50%" text-anchor="middle">CONSOLE</textPath></text>
+    <text class="lb" fill="${gold}" style="font:900 2.05px 'Arial Black',Arial,sans-serif;letter-spacing:.35px"><textPath href="#${id}ab" startOffset="50%" text-anchor="middle">24-BIT · ROM</textPath></text>
+    <circle cx="${cx - r + 2.6}" cy="${cy}" r=".35" fill="${gold}"/><circle cx="${cx + r - 2.6}" cy="${cy}" r=".35" fill="${gold}"/>
+    <g transform="translate(${cx - 4.3} ${cy - 4.9}) scale(.36)">${cube}</g>
+    <path d="M${cx - 5.2} ${cy - 6.4}Q${cx - 3} ${cy - 8.2} ${cx + .6} ${cy - 8.1}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".5" stroke-linecap="round"/>
+    <rect x="${x + 2.4}" y="${y + 37.6}" width="${w - 5.8}" height="5.4" rx=".5" fill="#fff8e6"/><rect x="${x + 2.4}" y="${y + 37.6}" width="${w - 5.8}" height="5.4" rx=".5" fill="none" stroke="#0a1440" stroke-width=".3"/>
+    ${T(x + w / 2 - .5, y + 41.3, 2.5, '#0a1440', '24-BIT MEGA ROM', ';letter-spacing:.05px;font-size:2.25px')}
+    <path d="M${x + 2.4} ${y + 45.4}H${x + w - 3.4}" stroke="#fff" stroke-opacity=".25" stroke-width=".3"/>
+    <text x="${x + 2.6}" y="${y + 49.2}" class="lb" fill="#dfe6ff" style="font:700 2.3px 'Helvetica Neue',Arial,sans-serif;letter-spacing:.3px">${esc(g.code)}</text>
+    <rect x="${x + w - 11.4}" y="${y + 46.3}" width="7.6" height="3.8" rx=".6" fill="url(#${id}gd)"/>${T(x + w - 7.6, y + 49.15, 2.3, '#1a1206', g.mbit + 'M', ';letter-spacing:.1px')}`;
 }
 
 /* ---------------- the rack ---------------- */

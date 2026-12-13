@@ -29,6 +29,7 @@ const DOUSE = 0.028;                                   // fire one droplet takes
 const HEAT_ROAR = 0.75, HEAT_BURN = 0.28, COOL = 0.35;
 const BOARD_T = 26, SLIDE_T = 96;
 const WASD = { l: 'KeyA', r: 'KeyD', u: 'KeyW', d: 'KeyS' };
+const WOB = 84;                                          // frames a loose thing shakes before it comes away
 const DEB_W = { glass: 6, pot: 6, block: 7, rail: 11, ac: 10 };   // half widths of what falls
 const BARS_HP = 50, GOND_H = 16, WIRE_T = 260;           // frames of hooking to pry the bars, the gondola's height, the wires' cycle
 
@@ -71,8 +72,8 @@ const NW = {
   cat: ['CATS', 'STOP AT THE WINDOW TO TAKE', 'ONE ALONG: A BIG BONUS.'],
   neon: ['NEON SIGNS', 'TWO FLOORS TALL.', 'SWING AROUND THEM.'],
   bug: ['FIREBUG', 'HE SETS FIRES FROM A ROPE.', 'HOSE HIM OFF IT!'],
-  deb: ['FALLING DEBRIS', 'A RED ARROW WARNS FIRST.', 'A HIT COSTS A LIFE!'],
-  heavy: ['HEAVY DEBRIS', 'AIR CONDITIONERS COME DOWN.', 'A BALCONY ABOVE YOU STOPS IT.'],
+  deb: ['LOOSE THINGS FALL', 'IF IT SHAKES, IT DROPS!', 'A HIT COSTS A LIFE!'],
+  heavy: ['HEAVY DEBRIS', 'AIR CONDITIONERS SHAKE LOOSE.', 'A BALCONY ABOVE YOU STOPS IT.'],
   wind: ['HIGH WIND', 'THE LADDER SWAYS MORE.', 'HOOK ON TO HOLD STILL.'],
   bd: ['BACKDRAFT', 'GLOWING ROOMS BLOW OUT.', 'COOL THEM WITH WATER.'],
   bars: ['IRON BARS', 'STOP AT THE WINDOW AND', 'HOOK ON TO PRY THEM OFF.'],
@@ -93,8 +94,8 @@ const JA = {
     cat: ['窓の前で止まると乗る', '連れ帰ればボーナス'],
     neon: ['2階分の高さがある', '回りこんでよけよう'],
     bug: ['ロープで火をつけに来る', '水を当てて落とせ！'],
-    deb: ['赤い矢印のあとに落下', '当たるとミス！よけろ'],
-    heavy: ['室外機も落ちてくる', 'ベランダの下は安全'],
+    deb: ['グラグラしたら落ちてくる', '当たるとミス！よけろ'],
+    heavy: ['室外機もグラグラ落ちる', 'ベランダの下は安全'],
     wind: ['はしごが大きくゆれる', 'フックで止められる'],
     bd: ['光る窓は爆発する', '水で冷やそう'],
     bars: ['窓の前でフックを掛け', 'こじ開けよう'],
@@ -131,7 +132,7 @@ const JA = {
 const G = {
   id: RECKEY, name: 'HOOK & LADDER', screen: 'tate', w: SW, h: SH, color: '#ff4d6d',
   S: null, music: window.HookMusic,
-  _h: { BARS_HP, GOND_H, WIRE_T, ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY },
+  _h: { WOB, BARS_HP, GOND_H, WIRE_T, ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY },
 
   /* ---------------- app.js contract ---------------- */
   boot() { this.S = this.attractState(); },
@@ -209,6 +210,7 @@ const G = {
     }
     if (windFrom != null) S.wind.push({ y0: STREET + windFrom * FH, y1: STREET + N * FH + 200, dir: windDir });
     if (!S.tut) S.trig.push({ k: 'deb', f: 3, done: 0 });   // things fall from the third floor on, every stage
+    this.buildLoose();
     S.wins = S.win.length; S.roofN = def.roof || 0; S.roofSaved = 0;
     S.struct = 100; S.drain = def.struct ? 100 / (def.struct * 60) : 0;
     S.P = { x: 120, sx: 0, vx: 0, u: 0, y: STREET + 8, hook: 0, hookT: 0, aim: [0.6, -0.8], spray: 0, heat: 0, water: 100, inv: 0, emptyT: 0 };
@@ -557,27 +559,56 @@ const G = {
       if (m.y < S.cam - 20 || m.t > 200) S.bombs.splice(i, 1);
     }
   },
-  // what falls from the burning floors above: a red arrow at the top edge first, then it comes down at the bucket. A hit
-  // costs a life (koa2 2026-12-12: the first stages were too tame; something to dodge from stage 1). Balconies, signs and
-  // air conditioners above the bucket stop it: they are cover. From stage 7 the heavy things come down too.
+  // what falls (koa2 2026-12-12: from stage 1 a hit costs a life; then "what falls should be seen on the screen first: a balcony
+  // shaking loose"). The loose things are on the wall from the start: flower pots on the sills, balcony railings, air
+  // conditioners (from stage 7), and the glass of a roaring window. Above the bucket, on the screen, one of them starts to
+  // shake (dust trickles, it creaks) for WOB frames, then it comes away and falls. Nothing falls from off the screen.
+  // Balconies, signs and air conditioners further down stop what falls past them: they are cover.
+  buildLoose() {
+    const S = this.S, N = this.floors(); S.loose = [];
+    for (const w of S.win) if (w.f >= 3 && w.k !== 'x' && !w.bd && hsh(w.f * 7 + S.stage, w.c + 11) < 0.22)
+      S.loose.push({ k: 'pot', x: WX(w.c) + 11, y: this.winBase(w) + WY0 + 4, w, st: 'set', t: 0, col: Math.floor(hsh(w.c, w.f) * 3) });
+    // from stage 7: window air conditioners on brackets under the sills (in nobody's way until they come down)
+    else if (S.stage >= 6 && w.f >= 3 && w.k !== 'x' && hsh(w.f * 5 + S.stage, w.c + 29) < 0.1) S.loose.push({ k: 'ac', x: WX(w.c) + 11, y: this.winBase(w) + WY0 - 5, w, st: 'set', t: 0 });
+    for (const o of S.obs) {
+      if (o.k === 'bal' && o.y0 > STREET + FH * 2) o.loose = S.loose[S.loose.push({ k: 'rail', x: (o.x0 + o.x1) / 2, y: o.y1 + 5, o, st: 'set', t: 0 }) - 1];
+      if (o.k === 'ac' && S.stage >= 6 && o.y0 > STREET + FH * 2) o.loose = S.loose[S.loose.push({ k: 'ac', x: (o.x0 + o.x1) / 2, y: (o.y0 + o.y1) / 2, o, st: 'set', t: 0 }) - 1];
+    }
+  },
   stepDebris() {
-    const S = this.S, P = S.P;
+    const S = this.S, P = S.P, bx = P.x + P.sx;
+    if (!S.loose) return;
     const on = S.trig.some(t => t.k === 'deb' && t.on), heavy = S.stage >= 6;
     if (on && !S.boss && !S.board && --S.debT <= 0) {
-      S.debT = Math.round((300 + rng(S) * 260) / Math.max(0.6, this.rate()) * (heavy ? 0.8 : 1));
-      // at the bucket or a little to one side: the arrow gives time to swing clear
-      const x = clamp(P.x + P.sx + (rng(S) - 0.5) * 44, 64, 228), r = rng(S);
-      const k = heavy && r < 0.25 ? 'ac' : r < 0.45 ? 'glass' : r < 0.65 ? 'pot' : r < 0.85 ? 'rail' : 'block';
-      S.deb.push({ x, y: S.cam + PH + 30, vy: 0, warn: 72, k, hw: DEB_W[k], r: rng(S) * 6 });
-      Chip.sfx('crack');
+      // one that hangs over the bucket, between a floor and a half above it and the top of the screen
+      const lo = P.y + FH * 1.5, hi = S.cam + PH - 28, near = (x, hw) => Math.abs(x - bx) < hw + 22;
+      let pick = null;
+      for (const L of S.loose) if (L.st === 'set' && L.y > lo && L.y < hi && near(L.x, DEB_W[L.k]) && (!pick || L.y < pick.y)) pick = L;
+      // or the glass of a roaring window up there
+      if (!pick) for (const w of S.win) { const y = this.winBase(w) + WY0 + WH / 2, x = WX(w.c) + 11; if (w.fire > 0.7 && !w.glass && y > lo && y < hi && near(x, DEB_W.glass) && (!pick || y < pick.y)) pick = { k: 'glass', x, y, w, st: 'set', t: 0 }; }
+      if (pick) {
+        if (pick.k === 'glass') { pick.w.glass = pick; S.loose.push(pick); }
+        pick.st = 'wob'; pick.t = 0;
+        S.deb.push({ x: pick.x, y: pick.y, y0: pick.y, vy: 0, warn: WOB, k: pick.k, hw: DEB_W[pick.k], r: 0, L: pick });
+        S.debT = Math.round((280 + rng(S) * 240) / Math.max(0.6, this.rate()) * (heavy ? 0.8 : 1));
+      } else S.debT = 30;
     }
     const b = this.bucketBox();
     for (let i = S.deb.length - 1; i >= 0; i--) {
-      const d = S.deb[i];
-      if (d.warn > 0) { d.warn--; if (d.warn === 0) Chip.sfx('whistle'); continue; }
+      const d = S.deb[i], L = d.L;
+      if (d.warn > 0) {
+        d.warn--; L.t++; if (L.t % 14 === 1) Chip.sfx('creak');
+        if (L.t % 6 === 0) S.fx.push({ k: 'spark', x: d.x - d.hw + rng(S) * d.hw * 2, y: d.y - 4, vx: 0, vy: -0.4, t: 12, l: 30, dust: 1 });
+        if (d.warn === 0) {
+          L.st = 'gone'; Chip.sfx('crack');
+          if (L.k === 'ac') S.obs.splice(S.obs.indexOf(L.o), 1);   // only ever opens the way
+        }
+        continue;
+      }
       d.vy -= d.k === 'ac' ? 0.17 : 0.14; d.y += d.vy; d.r += d.k === 'rail' ? 0.06 : 0.2;
       const box = { x0: d.x - d.hw, x1: d.x + d.hw, y0: d.y - 5, y1: d.y + 5 };
-      if (d.y < S.cam + PH - 4 && this.hitObs(box)) { this.burst(d.x, d.y, 0); Chip.sfx('bump'); S.deb.splice(i, 1); continue; }
+      const hit = d.y < d.y0 - 14 && this.hitObs(box);
+      if (hit && hit !== (L && L.o)) { this.burst(d.x, d.y, 0); Chip.sfx('bump'); S.deb.splice(i, 1); continue; }
       if (box.x1 > b.x0 && box.x0 < b.x1 && box.y0 < b.y1 && box.y1 > b.y0 && P.inv <= 0) {
         S.shake = 16; S.flash = 8; this.burst(d.x, d.y, 1); Chip.sfx('clang'); S.deb.splice(i, 1);
         return this.die('crush');
@@ -649,7 +680,7 @@ const G = {
     if (!S.boss) P.y = Math.max(STREET + 8, P.y - FH * 2); else P.y = S.boss.home;
     while (this.hitObs(this.bucketBox(P.x, P.y)) && P.y > STREET + 8) P.y -= 4;
     Object.assign(P, { sx: 0, vx: 0, u: 0, hook: 0, heat: 0, water: 100, inv: 150 });
-    S.strikes = 0; S.struct = Math.max(S.struct, 50); S.deb = []; S.debT = Math.max(S.debT, 200); S.bombs = []; S.fall = [];
+    S.strikes = 0; S.struct = Math.max(S.struct, 50); for (const L of S.loose || []) if (L.st === 'wob') L.st = 'set'; S.deb = []; S.debT = Math.max(S.debT, 200); S.bombs = []; S.fall = [];
     for (const w of S.win) if (w.vic && w.vic.st === 'wait') w.vic.p = Math.min(w.vic.p, 0.4);
     // the flames right around her are knocked back by the crews inside
     for (const w of S.win) if (Math.abs(this.winBase(w) - P.y) < FH * 2) w.fire = Math.min(w.fire, 0.4);
