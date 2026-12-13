@@ -219,8 +219,8 @@ Object.assign(G, {
       // the water tower with its gauge, the tap and the bucket
       D.rect(60, 70, 4, 80, '1'); D.rect(96, 70, 4, 80, '1'); D.rect(72, 100, 2, 50, '1'); D.rect(49, 46, 62, 28, '1'); D.rect(51, 48, 58, 24, 'F'); D.rect(51, 48, 58, 3, 'E');
       D.text('HOPE', 80, 52, '1', { a: 'c', sh: false }); D.text('SPRINGS', 80, 60, '1', { a: 'c', sh: false });
-      D.rect(103, 50, 5, 20, '1'); D.rect(104, 68 - 1, 3, 1, 'q'); if ((t >> 4) & 1) D.text('EMPTY', 106, 36, 'q', { a: 'c', sh: '0' });
-      D.rect(73, 146, 8, 3, '8'); const dp = (t % 90); if (dp < 30) D.rect(77, 150 + dp * 0.6, 1, 2, 'x'); if (dp >= 30 && dp < 46) D.text('PLINK', 92, 150, 'x', { a: 'c', sh: '0' });
+      D.rect(103, 50, 5, 20, '1'); D.rect(104, 68 - 1, 3, 1, 'q'); C_.alpha(C_.pulse(t, 32, 0.25), () => D.text('EMPTY', 106, 36 + C_.bob(t, 32, 1), 'q', { a: 'c', sh: '0' }));
+      D.rect(73, 146, 8, 3, '8'); const dp = (t % 90); if (dp < 30) D.rect(77, 150 + dp * 0.6, 1, 2, 'x'); if (dp >= 30 && dp < 54) C_.pop('PLINK', 92, 154, 'x', dp - 30, 24, { rise: 5 });
       D.rect(72, 166, 10, 10, '9'); D.rect(72, 166, 10, 2, '8');
       for (let i = 0; i < 5; i++) { const x = 120 + i * 24; D.rect(x, 128, 20, 22, '1'); D.rect(x + 1, 129, 18, 21, 'e'); D.rect(x + 6, 138, 5, 6, '1'); }
       // the town sign at the roadside (knocked flat when the Hyenas pass)
@@ -232,7 +232,7 @@ Object.assign(G, {
       if (t > 160 && t < 220) for (let i = 0; i < 6; i++) C_.disc(250 - (t - 160) * 0.8 + i * 6, 146 - (i % 3) * 3, 3 + (t - 160) / 20, 'd');
       if (t > 200) {
         for (let i = 0; i < 5; i++) { const x = 270 - (t - 200 - i * 8) * 3.2; if (x < -30 || x > 280) continue; this.hyenaBike(x, 192 - (i % 2) * 6, t, i, true); for (let j = 0; j < 3; j++) C_.disc(x + 18 + j * 8, 190 - j * 2, 3 + j, 'd'); }
-        if (t < 300 && (t >> 3) & 1) D.text('YIP YIP YAHOO!', 120, 100, 'p', { a: 'c', sh: '0' });
+        if (t < 300) C_.pop('YIP YIP YAHOO!', 120 + Math.sin(t / 5) * 2, 104, 'p', (t - 200) % 40, 38, { squash: 1 });
       }
     } else if (sc === 'buck') {
       sky(['I', 'v'], 'u');
@@ -251,14 +251,14 @@ Object.assign(G, {
       if (t > 90) for (let i = 0; i < 8; i++) { const r = ((f * (t < 130 ? 2 : 1) + i * 8) % 60); D.rect(x + 100 - r / 3 - go * 0.3, y - 22 - r, 4 + r / 8, 4, r < 30 ? '9' : '2'); }
       for (const wx of [x + 20, x + 60, x + 90, x + 140]) { C_.disc(wx, y + 52, 9, '0'); C_.disc(wx, y + 52, 4, '8'); const a = go * 0.3; D.px(wx + Math.cos(a) * 3, y + 52 + Math.sin(a) * 3, '7'); }
       D.rect(x + 152, y + 30, 8, 14, '8'); D.rect(x + 154, y + 32, 4, 4, t > 60 ? 'l' : '2');
-      if (t > 90 && t < 140 && (t >> 3) & 1) D.text('VRRROOOM', x + 90, y - 50, 'n', { a: 'c', sh: '0' });
-      if (t > 150 && t < 196) { D.text('HONK! HONK!', 120, 30, 'l', { a: 'c', s: 2, sh: '0' }); for (let i = 0; i < 3; i++) D.rect(x + 108 + i * 4, y - 8 - ((t >> 2) & 1) * 2 - i * 3, 6, 1, 'l'); }
+      if (t > 90 && t < 140) C_.alpha(C_.fa(t, 90, 140, 8), () => D.text('VRRROOOM', x + 90 + Math.sin(t * 1.3) * 1.5, y - 50, 'n', { a: 'c', sh: '0' }));
+      if (t > 150 && t < 196) { C_.pop('HONK! HONK!', 120, 36, 'l', t - 150, 46, { s: 2, squash: 1 }); for (let i = 0; i < 3; i++) D.rect(x + 108 + i * 4, y - 9 - Math.sin(t / 2) * 1.5 - i * 3, 6, 1, 'l'); }
     } else {
       // load: the three loads stamped on to the yard, then the rig on the road from above, swinging its trailer
       if (t < 160) {
         sky(['G', 'b'], 'c'); D.rect(0, 120, SW, 90, 'E'); for (let x = 0; x < SW; x += 20) D.rect(x, 120, 1, 90, 'F');
         const items = [['tr_water', 'y', 'WATER'], ['tr_magnet', 'm', 'MAGNET'], ['tr_tnt', 'q', 'TNT']];
-        items.forEach((it, i) => { const t0 = 10 + i * 30; if (t < t0) return; const k = C_.bounce(C_.k(t, t0, t0 + 20)), x = 50 + i * 70, y = Math.round(130 - (1 - k) * 140); drawRot(it[0], x + 2, y + 2, 0, '1'); drawRot(it[0], x, y, 0); if (k >= 1) { D.text(it[2], x, y + 30, it[1], { a: 'c' }); if (t < t0 + 34) D.text('CLUNK!', x, y - 34, '7', { a: 'c', sh: '0' }); } });
+        items.forEach((it, i) => { const t0 = 10 + i * 30; if (t < t0) return; const k = C_.bounce(C_.k(t, t0, t0 + 20)), x = 50 + i * 70, y = Math.round(130 - (1 - k) * 140); drawRot(it[0], x + 2, y + 2, 0, '1'); drawRot(it[0], x, y, 0); if (k >= 1) { D.text(it[2], x, y + 30, it[1], { a: 'c' }); if (t < t0 + 44) C_.pop('CLUNK!', x, y - 30, '7', t - t0 - 20, 24, { rise: 6 }); } });
         if (t > 110) C_.big('LOADED!', 120, 40, { s: 2, ital: 3, fill: ['7', 'l', 'l', 'm', 'm', 'n', 'n'], ol: '0', sh: '0', sd: 1, a: 'c', fx: i => t < 110 + i * 2 ? { hide: 1 } : null });
       } else {
         const q = t - 160, roll = q * 3;
@@ -270,12 +270,12 @@ Object.assign(G, {
           const ty = -20 + (q - at) * 3; if (q < at || ty > 230) return;
           const hitQ = at + 50, hit = q > hitQ;
           if (!hit) drawRot(nm, tx, ty, Math.PI);
-          else { const a = q - hitQ; drawRot(nm, tx + side * a * 4, ty - a * 2, a * 0.4); if (a < 20) { C_.spark(tx, ty + 4, 4, 'l', 'n'); D.text('WHAM!', tx, ty - 20, 'l', { a: 'c', sh: '0' }); } }
+          else { const a = q - hitQ; drawRot(nm, tx + side * a * 4, ty - a * 2, a * 0.4); if (a < 20) C_.spark(tx, ty + 4, 4, 'l', 'n'); if (a < 26) C_.pop('WHAM!', tx, ty - 16, 'l', a, 26, { rise: 6 }); }
         });
         const tx = rx + Math.sin(sw) * 34, ty = ry + Math.cos(sw) * 34;
         drawRot('tr_water', tx + 2, ty + 2, -sw, '1'); drawRot('tr_water', tx, ty, -sw);
         drawRot('rig', rx + 2, ry + 2, 0, '1'); drawRot('rig', rx, ry, 0);
-        if (Math.abs(Math.cos(q / 14)) > 0.85 && (q >> 3) & 1) D.text('SWING!', 120, 40, 'm', { a: 'c', s: 2, sh: '0' });
+        C_.alpha(C_.clamp((Math.abs(Math.cos(q / 14)) - 0.7) / 0.2, 0, 1), () => D.text('SWING!', 120, 40, 'm', { a: 'c', s: 2, sh: '0' }));
       }
     }
   },

@@ -1240,11 +1240,11 @@ const G = {
     if (sc === 'room') {
       this.stageBack(t, 160, 34);
       this.nursery(t, 0);
-      if (t < 150) for (let i = 0; i < 3; i++) { const ph = (t + i * 30) % 90; D.text('Z', 54 + ph * 0.4 + Math.sin(ph / 8) * 3, FY - 40 - ph * 0.5, '0', { s: 1 + (ph > 45 ? 1 : 0), sh: false }); }
+      if (t < 150) for (let i = 0; i < 3; i++) { const ph = (t + i * 30) % 90; C.alpha(Math.min(1, ph / 10, (90 - ph) / 16), () => C.pop('Z', 58 + ph * 0.4 + Math.sin(ph / 8) * 3, FY - 36 - ph * 0.5, '0', 99, 0, { s: 1 + ph / 70, sh: false })); }   // (grows smoothly as it floats up)
       // her shadow: lying with her, sitting up at 110, rubbing its eyes, hopping off at 190, blinking at us
       if (t < 110) { }
-      else if (t < 190) { const k = C.out(C.k(t, 110, 130)); D.spr(t > 140 && t < 170 && (t >> 3) & 1 ? 'kage_blink' : 'kage', 34, FY - 36 - k * 12, { s: 2 }); if (t > 134 && t < 160) D.text('?', 70, FY - 66, '0', { s: 2, sh: false }); }
-      else { const q = Math.min(1, (t - 190) / 26), x = 34 + q * 110, y = FY - 48 - Math.sin(q * Math.PI) * 30 + q * 12; D.spr(q < 1 ? 'kage_jump' : (t >> 5) % 4 === 0 ? 'kage_blink' : 'kage', x, y, { s: 2 }); if (q >= 1 && t > 230 && t < 280) D.text('!', x + 12, y - 12, '0', { s: 2, sh: false }); }
+      else if (t < 190) { const k = C.out(C.k(t, 110, 130)); D.spr((t >= 146 && t < 151) || (t >= 158 && t < 163) ? 'kage_blink' : 'kage', 34, FY - 36 - k * 12 + C.bob(t, 50, 1), { s: 2 }); if (t > 134 && t < 166) C.pop('?', 78, FY - 58, '0', t - 134, 32, { s: 2, sh: false }); }
+      else { const q = Math.min(1, (t - 190) / 26), x = 34 + q * 110, y = FY - 48 - Math.sin(q * Math.PI) * 30 + q * 12; const land = q >= 1 ? Math.max(0, C.swing(t - 216, 14, 10)) * 3 : 0; D.spr(q < 1 ? 'kage_jump' : (t % 96) < 5 ? 'kage_blink' : 'kage', x, y + land, { s: 2 }); if (q >= 1 && t > 230 && t < 290) C.pop('!', x + 16, y - 4, '0', t - 230, 60, { s: 2, sh: false }); }
     } else if (sc === 'night') {
       const fl = t > 120 ? ((t * 13) % 9 < 2 ? 2 : 0) : 0;
       this.stageBack(t, 160, 34); if (fl) C.dim(SW, SH, '0', 5, PY, 170);
@@ -1255,8 +1255,8 @@ const G = {
       // the drips down the wall from the cracks at the top
       for (let i = 0; i < 7; i++) { const x = 18 + i * 46 + (i * 13) % 11, h = Math.min(110, Math.max(0, t - i * 9) * 0.7); D.rect(x, PY, 5, h, '0'); C.disc(x + 2, PY + h, 4, '0'); if (h > 20) D.rect(x - 4, PY, 13, 4, '0'); }
       // the pools spreading over the floor from both corners
-      const pw = Math.round(pool * 170); D.rect(0, FY - 8, pw, 10, '0'); D.rect(SW - pw, FY - 8, pw, 10, '0'); for (let x = 0; x < pw; x += 9) { C.disc(x + 4, FY - 8, 3 + ((x + (t >> 3)) % 3), '0'); C.disc(SW - x - 4, FY - 8, 3 + ((x + (t >> 3)) % 3), '0'); }
-      if (t > 50 && t < 140 && (t >> 4) & 1) D.text('DRIP... DRIP...', 160, 60, 'f', { a: 'c', sh: false });
+      const pw = Math.round(pool * 170); D.rect(0, FY - 8, pw, 10, '0'); D.rect(SW - pw, FY - 8, pw, 10, '0'); for (let x = 0; x < pw; x += 9) { const r = 4 + Math.sin(t / 12 + x * 0.7) * 1.4; C.disc(x + 4, FY - 8, r, '0'); C.disc(SW - x - 4, FY - 8, r, '0'); }
+      if (t > 50 && t < 140) C.alpha(C.fa(t, 50, 140, 12) * C.pulse(t - 50, 32, 0.25), () => D.text('DRIP... DRIP...', 160, 60, 'f', { a: 'c', sh: false }));
       // the creatures come out, eyes glowing
       for (let i = 0; i < 6; i++) {
         const at = 110 + i * 22; if (t < at) continue;
@@ -1286,11 +1286,11 @@ const G = {
         if (!burn && ((t >> 2) + i * 5) % 29) { D.rect(x - 4, FY - 14, 3, 2, 'l'); D.rect(x + 2, FY - 14, 3, 2, 'l'); }
         if (burn > 0) for (let j = 0; j < 3; j++) D.px(x - 4 + j * 4, FY - 16 - burn * 20 - j * 3, '9');
       }
-      if (t > 128 && t < 170 && (t >> 2) & 1) D.text('FSSSS!', 250, 110, 'q', { a: 'c', sh: '0' });
+      if (t > 128 && t < 172) C.pop('FSSSS!', 250, 114, 'q', t - 128, 44, { squash: 1, rise: 6 });
       // Kage: standing, arms up (cast) to catch the light, then running off right along the wall from 190
       const run = Math.max(0, t - 190), x = kx + run * 1.6;
       if (x < SW + 20) D.spr(run ? 'kage_w' + ((t >> 3) & 3) : t > 40 ? ((t >> 4) & 1 ? 'kage_cast' : 'kage_cast1') : 'kage', x, FY - 36, { s: 2 });
-      if (t > 104 && t < 150) this.paperTag(160, 56, 'NOT TONIGHT!', 'q', 56 - PY);
+      if (t > 104 && t < 160) { const yy = Math.round(56 - (1 - C.bounce(C.k(t, 104, 126))) * 40 - C.inn(C.k(t, 146, 160)) * 50); this.paperTag(160, yy, 'NOT TONIGHT!', 'q', yy - PY); }   // drops in on its thread, bounces, is pulled up
     }
     g.restore();
   },

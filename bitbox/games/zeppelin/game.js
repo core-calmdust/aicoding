@@ -1574,7 +1574,7 @@ const G = {
       D.text('CARGO', 0, -4, hit ? '8' : '9', { a: 'c', sh: false });
       TURNED--; g.restore();
       if (hit) for (let i = 0; i < 9; i++) { const age = (t + i * 11) % 80, px = mx - 10 + (i * 7) % 20 - age * 0.3, py = my - 8 - age * 0.7; disc(px, py, 2 + age / 14, age < 18 ? ((t >> 1) + i & 1 ? 'n' : 'o') : age < 50 ? '9' : '2'); }
-      if (t > 168 && t < 200) { C.spark(mx, my, 6, 'l', 'n'); if ((t >> 2) & 1) D.text('KRAKOOM!', mx + 10, my - 30, 'n', { a: 'c', s: 2, sh: '0' }); }
+      if (t > 168 && t < 200) { C.spark(mx, my, 6, 'l', 'n'); C.pop('KRAKOOM!', mx + 10, my - 26, 'n', t - 168, 32, { s: 2, rise: 8, squash: 1 }); }
       // the armada: black silhouettes nosing out of the wall
       for (let k = 0; k < 3; k++) { const ek = C.out(C.k(t, 30 + k * 30, 140 + k * 30)), x = 330 - ek * (70 + k * 30), y = 36 + k * 30, L = 80 - k * 16; if (ek <= 0) continue; ell(x, y, L / 2, L * 0.12, '0'); D.rect(x - L * 0.15, y + L * 0.12 - 1, L * 0.3, 5, '0'); D.rect(x + L / 2 - 3, y - L * 0.16, 4, L * 0.32, '0'); for (let j = 0; j < 5; j++) D.px(x - L * 0.12 + j * 5, y + L * 0.12 + 1, (t >> 3) + j & 1 ? 'p' : 'q'); D.px(x - L / 2 + 6, y - 1, 'p'); D.px(x - L / 2 + 10, y - 1, 'p'); }
       // the biplanes pour out and swarm the merchant
@@ -1585,27 +1585,27 @@ const G = {
         D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', x - 9, y - 5, { flip: q < 1 ? true : Math.sin(a) > 0 });
         if (q >= 1 && t < 175 && ((t + i * 3) % 12) < 2) line(x, y, mx, my, 'l', 1);
       }
-      if (t > 100 && t < 170 && (t >> 3) & 1) D.text('RAT-TAT-TAT', mx, my - 26, 'l', { a: 'c', sh: '0' });
+      if (t > 100 && t < 170) C.alpha(C.fa(t, 100, 170, 10) * C.pulse(t, 10, 0.55), () => D.text('RAT-TAT-TAT', mx + Math.sin(t * 1.1), my - 26, 'l', { a: 'c', sh: '0' }));
     } else if (sc === 'dock') {
       g.drawImage(SC.vgrad(SW, 160, ['1', 'I', 'v', 'u'], [0, 0.4, 0.8, 1]), 0, 0);
       for (let x = 10; x < SW; x += 40) { D.rect(x, 10, 4, 150, '1'); for (let y = 20; y < 150; y += 20) line(x, y, x + 40, y + 20, '1'); }
       D.rect(0, 8, SW, 6, '1'); D.rect(0, 140, SW, 20, '1'); D.rect(0, 140, SW, 1, '9');
       // the sirens: two red lamps with sweeping beams
-      for (const sx of [24, 296]) { const a = t / 10 + (sx > 100 ? Math.PI : 0); g.save(); g.globalAlpha = 0.22; g.fillStyle = BB.PAL.p; g.beginPath(); g.moveTo(sx, 18); g.lineTo(sx + Math.cos(a) * 160 - 18, 18 + Math.abs(Math.sin(a)) * 120); g.lineTo(sx + Math.cos(a) * 160 + 18, 18 + Math.abs(Math.sin(a)) * 120); g.closePath(); g.fill(); g.restore(); D.rect(sx - 3, 14, 6, 5, (t >> 3) & 1 ? 'p' : 'q'); }
-      if (t < 120 && (t >> 4) & 1) D.text('WEE-OOO', 160, 22, 'p', { a: 'c', sh: '0' });
+      for (const sx of [24, 296]) { const a = t / 10 + (sx > 100 ? Math.PI : 0); g.save(); g.globalAlpha = 0.22; g.fillStyle = BB.PAL.p; g.beginPath(); g.moveTo(sx, 18); g.lineTo(sx + Math.cos(a) * 160 - 18, 18 + Math.abs(Math.sin(a)) * 120); g.lineTo(sx + Math.cos(a) * 160 + 18, 18 + Math.abs(Math.sin(a)) * 120); g.closePath(); g.fill(); g.restore(); D.rect(sx - 3, 14, 6, 5, 'q'); C.alpha(C.pulse(t, 20, 0), () => D.rect(sx - 3, 14, 6, 5, 'p')); }
+      if (t < 124) C.alpha(C.fa(t, 0, 124, 10) * C.pulse(t, 32, 0.3), () => D.text('WEE-OOO', 160, 22 + C.bob(t, 32, 1), 'p', { a: 'c', sh: '0' }));
       // the crane swings the last crate aboard (in at 30, down on the deck at 100, the hook back up)
       const ck = C.k(t, 30, 100), cx = Math.round(300 - ck * 130), cy = Math.round(30 + (t < 100 ? C.inn(C.k(t, 60, 100)) * 70 : 70 - C.k(t, 110, 150) * 70));
       D.rect(0, 26, SW, 3, '1'); D.rect(cx - 6, 24, 12, 6, '9'); line(cx, 30, cx, cy, '8'); D.rect(cx - 2, cy, 4, 3, '8');
       if (t < 104) { D.rect(cx - 7, cy + 3, 14, 10, '1'); D.rect(cx - 6, cy + 4, 12, 8, 'e'); D.rect(cx - 6, cy + 7, 12, 1, 'F'); } else D.rect(163, 100, 14, 6, 'e');
-      if (t >= 100 && t < 120) D.text('CLANG!', 170, 82, '7', { a: 'c', sh: '0' });
+      if (t >= 100 && t < 128) C.pop('CLANG!', 170, 86, '7', t - 100, 28, { rise: 6 });
       // the ship, her lamps coming on one by one, the propeller starting at 170
       const on = Math.max(0, Math.floor((t - 120) / 10));
       this.paintShip(160, 86, { aim: -0.3, prop: t > 170 ? t % 8 : 0, f: t });
       for (let i = 0; i < 6; i++) D.rect(134 + i * 9, 92, 3, 2, i < on ? ((t >> 4) + i) % 5 ? 'l' : 'm' : '2');
       if (on >= 1) { g.save(); g.globalAlpha = 0.18; disc(206, 86, 18, 'l'); g.restore(); D.rect(200, 85, 3, 3, 'l'); }
-      if (t > 170 && t < 230 && (t >> 3) & 1) D.text('VRRRMMM', 120, 112, 'n', { a: 'c', sh: '0' });
+      if (t > 170 && t < 230) C.alpha(C.fa(t, 170, 230, 10), () => D.text('VRRRMMM', 120 + Math.sin(t * 1.3), 112, 'n', { a: 'c', sh: '0' }));
       // the crew running to their stations along the floor
-      for (let i = 0; i < 5; i++) { const t0 = i * 18, x = Math.round(-10 + (t - t0) * 1.2); if (t > t0 && x < 140 + i * 8) D.spr('crew', x, 128 + ((t >> 2) + i & 1)); else if (t > t0) D.spr('crew', 140 + i * 8, 128); }
+      for (let i = 0; i < 5; i++) { const t0 = i * 18, x = Math.round(-10 + (t - t0) * 1.2); if (t > t0 && x < 140 + i * 8) D.spr('crew', x, 128 - Math.abs(Math.sin((t + i * 3) / 8 * Math.PI)) * 2); else if (t > t0) D.spr('crew', 140 + i * 8, 128); }
       if (t > 230) { const k = C.out(C.k(t, 230, 250)); D.rect(110, 44 - (1 - k) * 30, 100, 14, '1'); D.frame(110, 44 - (1 - k) * 30, 100, 14, 'n'); D.text('ALBATROSS', 160, 47 - (1 - k) * 30, 'n', { a: 'c', sh: false }); }
     } else {
       // launch: the hangar on the left in cross-section; its door rolls up, the moorings drop, she slides out right and
@@ -1632,10 +1632,10 @@ const G = {
       D.rect(hx - 10, 148, 172, 12, '2'); D.rect(hx - 10, 18, 12, 132, '2');
       D.rect(hx + 146, 18, 14, 10, '2'); D.rect(hx + 146, 18, 14, 2, '9'); D.rect(hx + 146, 140, 14, 8, '2');
       const sh = Math.round(128 * (1 - dk)); D.rect(hx + 146, 20, 6, 10 + sh, '9'); for (let yy = 22; yy < 28 + sh; yy += 6) D.rect(hx + 146, yy, 6, 1, '2');
-      if (t > 14 && t < 64 && (t >> 3) & 1) D.text('RUMBLE RUMBLE', hx + 210, 60, '6', { a: 'c', sh: '0' });
+      if (t > 14 && t < 64) C.alpha(C.fa(t, 14, 64, 8), () => D.text('RUMBLE RUMBLE', hx + 210 + Math.sin(t * 1.4), 60, '6', { a: 'c', sh: '0' }));
       // the moorings drop at 60
-      if (t > 54 && t < 130) { const a = t - 54; for (let i = 0; i < 2; i++) line(x - 14 + i * 26, y + 10, x - 18 + i * 26 - a * 0.3, y + 10 + Math.min(80, a * a * 0.06), '9', 1); if (a < 44) D.text('CAST OFF!', x, y - 30, 'm', { a: 'c', sh: '0' }); }
-      if (t > 196 && t < 250) C.big('FIRE AT WILL!', 160, 132, { s: 2, ital: 3, fill: ['7', 'l', 'l', 'm', 'm', 'n', 'n'], ol: '0', sh: '0', sd: 1, a: 'c', fx: i => t < 196 + i * 2 ? { hide: 1 } : null });
+      if (t > 54 && t < 130) { const a = t - 54; for (let i = 0; i < 2; i++) line(x - 14 + i * 26, y + 10, x - 18 + i * 26 - a * 0.3, y + 10 + Math.min(80, a * a * 0.06), '9', 1); if (a < 48) C.pop('CAST OFF!', x, y - 26, 'm', a, 48, { rise: 6 }); }
+      if (t > 196 && t < 250) C.big('FIRE AT WILL!', 160, 132, { s: 2, ital: 3, fill: ['7', 'l', 'l', 'm', 'm', 'n', 'n'], ol: '0', sh: '0', sd: 1, a: 'c', fx: i => { const kk = C.k(t, 196 + i * 2, 206 + i * 2); return kk <= 0 ? { hide: 1 } : { dy: Math.round((1 - C.back(kk)) * -10) }; } });
     }
     g.restore();
   },
