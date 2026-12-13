@@ -12,7 +12,7 @@ window.BorrowedStage = {
   name: 'ASH AVENUE', music: 'st1', len: 2256, ground: 200, mid: 1612, arena: 1936,
   props: [
     P('hydrant', 98, { hp: 4, spout: 1, bits: 'metal' }),
-    P('car', 196, { hp: 14, stages: [0, 5, 14], top: [40, 22], boom: 1, bits: 'car' }),
+    P('car', 196, { hp: 14, stages: [0, 5, 14], top: [48, 24], boom: 1, bits: 'car' }),
     P('can', 318, { hp: 3, can: 1, bits: 'metal' }),
     P('news', 472, { hp: 5, bits: 'paper', drop: 'watch' }),
     P('booth', 648, { hp: 5, bits: 'glass' }),
@@ -23,7 +23,7 @@ window.BorrowedStage = {
     P('crate', 1024, { hp: 3, bits: 'wood', top: [11, 19] }),
     P('dumpster', 1110, { hp: 0, top: [26, 30] }),
     P('barrel', 1232, { hp: 2, boom: 1, bits: 'metal', fire: 1 }),   // a drum fire: two of the gang warm their hands at it
-    P('car', 1300, { hp: 14, stages: [0, 5, 14], top: [40, 22], boom: 1, bits: 'car' }),
+    P('car', 1300, { hp: 14, stages: [0, 5, 14], top: [48, 24], boom: 1, bits: 'car' }),
     P('can', 1390, { hp: 3, can: 1, bits: 'metal' }),
     P('barrel', 1470, { hp: 2, boom: 1, bits: 'metal' }),
     P('crate', 1540, { hp: 3, bits: 'wood', drop: 'watch', top: [11, 19] }),

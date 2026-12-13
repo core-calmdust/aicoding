@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=5';
+const base = 'games/borrowed/art/', AV = '?v=6';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -792,7 +792,7 @@ const G = {
       if (d && d.gone) { if (d.spout) this.drawSpout(p.x - cam, t - d.spout); continue; }
       const key = p.stages ? 'p.' + p.k + '.' + (d && d.st || 0) : p.can ? 'p.' + p.k + '.' + (d && d.dmg ? 1 : 0) : 'p.' + p.k;
       spr(key, p.x - cam, GROUND, false, d && t - d.hitT < 3 ? { w: 1 } : null);
-      if (d && d.wreck) for (let i = 0; i < 3; i++) spr('f.flame.' + ((t >> 2) + i * 2) % 6, p.x - cam - 20 + i * 18, GROUND - 22 + (i & 1) * 4);
+      if (d && d.wreck) for (let i = 0; i < 3; i++) spr('f.flame.' + ((t >> 2) + i * 2) % 6, p.x - cam - 26 + i * 24, GROUND - 24 + (i & 1) * 4);
     }
     this.drawFires(cam, t);
     this.drawLifeFront(cam, t);

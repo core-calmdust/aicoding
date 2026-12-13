@@ -9,7 +9,7 @@ the El's span, the boss arena). World x runs 0..2256; the camera locks on the sq
 """
 import numpy as np
 from PIL import Image
-import bg, amb
+import bg, amb, props
 from kit import Sprite, M, hx
 
 LEN = 2256
@@ -79,6 +79,61 @@ def pool(near, lamps):
     near.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'))
 
 
+def scatter(near):
+    """rubble and rubbish everywhere, all of it flat on the ground (こあ2 2026-12-13 "道が綺麗すぎる…瓦礫やゴミを散乱させつつ
+    歩行に支障がないように"): nothing collides and nothing stands above the feet line, so the run is never in doubt.
+    Heaps lean against the alley walls (clear of the doors); paper, cans and glass on the pavement; the gutter is
+    choked; a little has blown out onto the road."""
+    rng = np.random.default_rng(1313)
+    L = props.litter()
+    a = np.array(near)
+    def drop(name, x, ybot):
+        im = L[name]
+        if rng.random() < .5:
+            im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        near.alpha_composite(im, (int(x), int(ybot - im.height + 1)))
+    pave = ['paper', 'paper', 'news', 'cup', 'can', 'brick2', 'chip', 'chip', 'bottle', 'bottle2', 'chunk']
+    gutter = ['paper', 'news', 'can', 'bottle', 'sack', 'cup', 'chip', 'paper']
+    road = ['chip', 'chip', 'brick2', 'news', 'paper', 'can']
+    # heaps against the walls of the back alley and the boarded blocks, and rubbish by the shop piers
+    for (x, kind, w, fl, seed) in BLOCKS:
+        if kind in ('back', 'boarded'):
+            door = (22 + (seed % 3) * 20 - 6, 22 + (seed % 3) * 20 + 32) if kind == 'back' else (-1, -1)
+            for hx_ in range(6, w - 24, 34):
+                hx_ += int(rng.integers(0, 10))
+                if door[0] - 22 < hx_ < door[1]:
+                    continue
+                hp = props.heap(seed * 31 + hx_, int(rng.integers(16, 26)), int(rng.integers(6, 10)), 'rubble' if rng.random() < .6 else 'rubbish')
+                near.alpha_composite(hp, (x + hx_, G + 3 - hp.height))
+        elif kind not in ('lot',):
+            if rng.random() < .7:
+                hp = props.heap(seed * 17, 14, 7, 'rubbish')
+                near.alpha_composite(hp, (x + w - 16, G + 3 - hp.height))
+    # the El: concrete fallen off the deck lies under it
+    for hx_ in range(1470, ARENA - 40, 46):
+        hp = props.heap(hx_, int(rng.integers(18, 28)), int(rng.integers(6, 9)), 'rubble')
+        near.alpha_composite(hp, (hx_ + int(rng.integers(0, 16)), G + 3 - hp.height))
+    big = ['plank', 'board', 'box', 'sheet', 'tin', 'news', 'bag', 'tyre', 'sack']
+    x = 10
+    while x < LEN - 30:                                     # clumps on the pavement: one big piece and its strays
+        sq = x >= ARENA - 32
+        yb = G + int(rng.integers(5, 12))
+        drop(big[int(rng.integers(0, len(big) - (3 if sq else 0)))], x, yb)
+        for _ in range(int(rng.integers(3, 7))):
+            drop(pave[int(rng.integers(0, len(pave)))], x + int(rng.integers(-10, 18)), min(G + 12, max(G + 4, yb + int(rng.integers(-3, 3)))))
+        x += int(rng.integers(30, 64)) * (2 if sq else 1)
+    for x in range(4, LEN - 8, 1):
+        sq = x >= ARENA - 32
+        if not sq and rng.random() < 0.07:                  # the gutter, choked
+            drop((gutter + ['leaves', 'leaves'])[int(rng.integers(0, len(gutter) + 2))], x, G + 19)
+        if rng.random() < (0.008 if sq else 0.014):        # blown onto the road
+            drop(road[int(rng.integers(0, len(road)))], x, G + int(rng.integers(23, 38)))
+        if rng.random() < 0.012:                            # broken glass catching the light
+            b = np.array(near.crop((x - 6, G, x + 6, G + 40)))
+            props.glints(b, 6, int(rng.integers(5, 36)), rng, 4)
+            near.paste(Image.fromarray(b), (x - 6, G))
+
+
 def compose():
     near = Image.new('RGBA', (LEN, 240))
     rig = {'plat': [], 'win': [], 'neon': [], 'len': LEN, 'arena': ARENA, 'ground': G, 'el': [1456, ARENA + 64, EL_Y],
@@ -136,5 +191,6 @@ def compose():
                 rig['hole'].append([x + 30, G + 30])             # steam comes up through the manholes
             pk = bg.PUDDLES[k]
             rig['pud'].append([x + pk[0], G + pk[1], pk[2]])     # rain rings on the puddles
+    scatter(near)
     pool(near, rig['lamp'])
     return near, rig
