@@ -284,6 +284,10 @@ canvas.adsr{height:30px}
 .op .krow.tight{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:3px;justify-items:center}
 .op .krow.tight .knob{min-width:0}
 .op .krow.tight.leds{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:3px}
+/* VRC7 instrument pull-down */
+.fmsel{display:flex;gap:6px;align-items:center}
+.fmsel select{flex:1;min-width:0;height:28px;border-radius:7px;border:1px solid var(--line2);background:#0c1118;font-size:12px;padding:0 6px}
+.fmsel .tb.s{height:28px;padding:0 9px;font-size:11px;flex:none}
 /* waves */
 .mod canvas.wave{height:70px}
 .mod canvas.wave.mod{height:44px}
