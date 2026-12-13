@@ -379,12 +379,22 @@ Object.assign(G, {
       const glow = 0.5 + 0.3 * Math.sin(t / 10); K.dith(84, 40, 72, 60, 'm', Math.round(glow * 5), (t >> 3) & 3);
       this.idolArt(120, 70, [1, 1, 1, 1, 1], 2, 0, t);
       for (const tx of [76, 162]) { D.rect(tx, 118, 2, 14, 'e'); const f = (t >> 2) & 1; D.rect(tx - 1, 113 - f, 4, 5 + f, 'n'); D.rect(tx, 114, 2, 3, 'l'); K.dith(tx - 10, 104, 22, 22, 'n', 3, f); }
+      // (the opening, played out — bitbox-spec §2) the river people round the shrine: bowing to the idol in turn, a
+      // drummer beating time (BOM BOM), fireflies over the bank, and a canoe gliding past on the calm water
+      for (let i = 0; i < 4; i++) { const vx = [80, 98, 142, 160][i], bow = ((t >> 4) + i) % 4 === 0, vy = 146; D.rect(vx - 2, vy - (bow ? 7 : 11), 5, bow ? 7 : 11, '0'); K.disc(vx, vy - (bow ? 9 : 14), 3, '0'); D.px(vx + (i < 2 ? 2 : -2), vy - (bow ? 9 : 14), 'n'); if (!bow) { D.rect(vx - 4, vy - 9 - ((t + i * 7) >> 3 & 1) * 3, 2, 5, '0'); D.rect(vx + 3, vy - 9 - ((t + i * 11) >> 3 & 1) * 3, 2, 5, '0'); } }
+      { const dx = 52, hit = (t % 30) < 4; D.rect(dx - 4, 142, 9, 8, 'e'); D.rect(dx - 4, 142, 9, 1, 'c'); D.rect(dx - 9, 136 + (hit ? 2 : 0), 4, 1, 'k'); if (hit && t > 30) D.text('BOM', dx, 124, 'n', { a: 'c', sh: '1' }); }
+      for (let i = 0; i < 10; i++) { const fx = (i * 53 + Math.sin(t / 20 + i) * 10) % SW, fy = 100 + (i * 17) % 40 + Math.sin(t / 13 + i * 2) * 6; if (((t >> 3) + i) % 4) D.px(fx, fy, 'h'); }
+      { const cx = ((t * 0.5) % (SW + 60)) - 30, cy = 186; D.rect(cx - 14, cy, 28, 3, 'e'); D.rect(cx - 12, cy + 3, 24, 1, 'f'); K.disc(cx, cy - 4, 2, 'k'); D.rect(cx - 1, cy - 2, 3, 3, 'k'); D.rect(cx + 2, cy - 6 + ((t >> 4) & 1) * 3, 1, 10, 'e'); }
     } else if (sc === 'gulp') {   // the storm: the catfish rises, the idol tumbles into its mouth
       this.storyBG(['0', '1', '2', '1'], ['1', '2', '9'], t, true);
       const fl = (t % 140) < 8 && (t % 140) !== 3; if (fl) K.dim(SW, 210, '6', 5, 0, 210);
       if ((t % 140) < 8) { let x = 60, y = 0; for (let i = 0; i < 14; i++) { const nx = x + ((i * 7) % 5 - 2) * 4, ny = y + 8; D.rect(Math.min(x, nx), y, Math.abs(nx - x) + 2, 8, '7'); x = nx; y = ny; } }
-      const up = 60 * K.out(K.k(t, 10, 70)), m = K.k(t, 50, 80) - K.k(t, 150, 170);
-      this.sideCatfish(120, 176, m, up, t);
+      // (the opening, played out) after the gulp it sinks back, and a whirlpool opens where it went down
+      const up = 60 * K.out(K.k(t, 10, 70)) - 70 * K.inn(K.k(t, 200, 260)), m = K.k(t, 50, 80) - K.k(t, 150, 170);
+      if (up > -10) this.sideCatfish(120, 176, m, Math.max(0, up), t);
+      if (t > 190) { const wk = K.k(t, 190, 260); for (let i = 0; i < 30; i++) { const a = i * 0.7 + t / 8, r = (4 + i * 2.2) * wk; D.rect(120 + Math.cos(a) * r, 184 + Math.sin(a) * r * 0.25, 4, 1, i % 3 ? '7' : 'x'); } }
+      if (t > 146 && t < 190) K.big('GULP!', 120, 40, sty(GOLD, { s: 3, a: 'c' }));
+      if (t > 160 && t < 240 && (t >> 3) & 1) D.text('NOOO!', 40, 132, '7', { a: 'c', sh: '1' });
       if (t < 150) { const k = K.k(t, 70, 150), ix = 160 - k * 40, iy = 30 + k * k * 120, a = t / 8; if (k < 0.96) { g.save(); g.translate(ix, iy); g.rotate(a); D.spr('idol', -5, -5); g.restore(); } }
       for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28 + t / 30, r = 70 + (i % 3) * 8; D.rect(120 + Math.cos(a) * r, 182 + Math.sin(a) * r * 0.15, 6, 1, '7'); }
     } else if (sc === 'raft') {   // dawn at the jetty: Rio ties the last log, Kiki flaps about
@@ -394,10 +404,15 @@ Object.assign(G, {
       // the jetty
       D.rect(0, 150, 84, 6, 'd'); D.rect(0, 150, 84, 1, 'G'); for (let x = 4; x < 84; x += 16) { D.rect(x, 156, 3, 34, 'e'); D.rect(x, 156, 1, 34, 'd'); }
       for (let i = 0; i < 3; i++) { const bx = 14 + i * 14; D.rect(bx, 142, 10, 8, 'd'); D.rect(bx, 142, 10, 1, 'c'); D.rect(bx + 4, 142, 2, 8, 'e'); }
-      const rx = 130 + Math.sin(t / 30) * 2, ry = 176 + Math.sin(t / 14);
-      this.sideRaft(rx, ry, 7);
-      g.save(); g.translate(rx - 10, ry - 45); g.scale(2, 2); D.spr('rio_side', 0, 0); g.restore();
-      const kx = 170 + Math.sin(t / 16) * 14, ky = 80 + Math.sin(t / 7) * 6; D.spr('kiki_side', kx, ky, { flip: Math.cos(t / 16) < 0 });
+      // (the opening, played out) the logs roll off the jetty one by one and get lashed on (TUG TUG), then Rio pushes off
+      // and the raft swings out into the current and away downriver
+      const nl = Math.min(7, 3 + Math.floor(Math.max(0, t - 20) / 24)), go = Math.max(0, t - 200), rx = 130 + Math.sin(t / 30) * 2 + go * go * 0.012, ry = 176 + Math.sin(t / 14);
+      if (nl < 7 && t > 20) { const q = ((t - 20) % 24) / 24, lx = 70 + q * (rx - 70 - 20), ly = 146 + q * q * 30; K.disc(lx, ly, 3.5, 'f'); K.disc(lx, ly, 2.6, 'G'); }
+      this.sideRaft(rx, ry, nl);
+      if (t > 20 && t < 190 && ((t - 20) % 24) > 14) D.text('TUG TUG', rx, ry - 64, 'G', { a: 'c', sh: '1' });
+      g.save(); g.translate(rx - 10, ry - 45); g.scale(2, 2); D.spr(go > 0 ? 'rio_cheer' : 'rio_side', 0, 0); g.restore();
+      if (go > 0) { D.rect(rx + 12, ry - 30, 2, 34, 'e'); for (let i = 0; i < 4; i++) D.rect(rx - 40 - i * 10 - (t % 10), ry - 1 + (i & 1), 8, 1, '7'); if (go < 80 && (t >> 3) & 1) D.text('DOWNRIVER!', rx - 10, ry - 70, 'm', { a: 'c', sh: '1' }); }
+      const kx = 170 + Math.sin(t / 16) * 14 + Math.max(0, t - 200) ** 2 * 0.012, ky = 80 + Math.sin(t / 7) * 6; D.spr('kiki_side', kx, ky, { flip: Math.cos(t / 16) < 0 });
       if (t > 60 && t < 140) { D.rect(kx - 40, ky - 22, 66, 14, '7'); D.frame(kx - 40, ky - 22, 66, 14, '1'); D.text('SQUAWK!', kx - 7, ky - 19, 'q', { a: 'c', sh: false }); }
     } else if (sc === 'burp') {   // the storm breaks: the catfish's mouth flies open and out shoots the idol
       this.storyBG(['1', '2', '3', '4'], ['A', 'z', 'y'], t);

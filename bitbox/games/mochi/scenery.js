@@ -367,18 +367,61 @@ function mill(g, f) {
    The streaks of cloud across the sun and the banks of smoke in the sky are drawn live, behind the mountains, the town
    and the keep (game.js puts those on their own canvas, castleMid): the streaks ripple in thickness and height along
    their length, the smoke puffs bob, sway and swell. Periods divide 900. */
-let CASTLE_MID = null;
+let CASTLE_MID = null, CLOUDS = null;
+// one cloud bank: a row of overlapping domes on a flat base, a few wisps trailing off; shaded by height in the bank
+// (top: dusk violet, middle: deep red, base: lit orange where it faces the low sun), dithered between the bands
+function cloudBank(w, h, seed, pal) {
+  // the silhouette: a flat base and a heaped, cauliflower top (round domes riding on a hump that is highest in the
+  // middle); then one light over the whole bank from the sun low on the horizon (down and to the right): a burning rim
+  // along the base and the sunward slopes, a red body, the tops sinking into the dusk, a soft crease under each dome
+  const c = canvas(w, h + 5), px = plotter(c), base = h, top = new Float32Array(w).fill(base + 1), owner = new Int16Array(w).fill(-1);
+  const env = x => Math.pow(Math.max(0, Math.sin(Math.PI * x / w)), 0.7), D = [];
+  for (let x = 3 + hsh(seed, 1) * 4; x < w - 2; x += 5 + hsh(seed, x | 0) * 6) {
+    const e = env(x), r = 2.5 + e * (h * 0.34) * (0.7 + hsh(seed, (x | 0) + 7) * 0.6);
+    D.push([x, base - 1 - e * h * 0.42 * (0.6 + hsh(seed, (x | 0) + 3) * 0.5), r]);
+  }
+  const nTop = D.length;
+  for (let x = 5 + hsh(seed, 9) * 5; x < w - 5; x += 7 + hsh(seed, (x | 0) + 40) * 6) { const r = 3 + env(x) * h * 0.18; D.push([x, base - r * 0.55, r]); }   // rolls along the base
+  D.forEach(([cx, cy, r], i) => { if (i >= nTop) return; for (let x = Math.ceil(cx - r); x <= cx + r; x++) { if (x < 0 || x >= w) continue; const t = cy - Math.sqrt(Math.max(0, r * r - (x - cx) ** 2)); if (t < top[x]) { top[x] = t; owner[x] = i; } } });
+  for (let x = 0; x < w; x++) { if (top[x] > base) top[x] = base - 1; top[x] = Math.round(top[x]); }
+  const bot = new Int16Array(w).fill(base - 1);   // the underside: rolls bulging down a pixel or two below the base line
+  for (const [cx, cy, r] of D.slice(nTop)) for (let x = Math.ceil(cx - r); x <= cx + r; x++) if (x >= 0 && x < w) bot[x] = Math.max(bot[x], Math.round(base - 1 + Math.sqrt(Math.max(0, r * r - (x - cx) ** 2)) / r * 2));
+  for (let x = 0; x < w; x++) if (Math.min(x, w - 1 - x) < 4) bot[x] = Math.min(bot[x], base - 1);
+  const inS = (x, y) => x >= 0 && x < w && y <= bot[x] && y >= top[x];
+  const B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  for (let x = 0; x < w; x++) for (let y = top[x]; y <= bot[x]; y++) {
+    let dl = 0; while (dl < 6 && inS(Math.round(x + (dl + 1) * 0.6), y + dl + 1)) dl++;   // room toward the sun
+    const du = y - top[x], d = B[y & 3][x & 3] / 16;
+    let col = pal[1];
+    if (du === 0 || (du === 1 && d < 0.4)) col = col === pal[2] ? pal[1] : pal[0];   // the tops sink into the dusk
+    if (dl === 0) col = pal[3]; else if (dl <= 2) col = pal[2]; else if (dl === 3 && d < 0.5) col = pal[2]; 
+    px(x, y, col);
+  }
+  for (let i = 0; i < 2; i++) { const wx = Math.round(hsh(seed, 200 + i) * w * 0.6), wl = 10 + Math.round(hsh(seed, 210 + i) * 22); for (let x = wx; x < Math.min(w, wx + wl); x++) if ((x - wx) % 9 !== 8) px(x, base + 2 - i, x === wx || x === wx + wl - 1 ? pal[1] : pal[2]); }   // thin streaks trailing under it
+  return c;
+}
+function castleClouds() {
+  if (CLOUDS) return CLOUDS;
+  // high and far: dusky; low and near the sun: red, their bases burning orange
+  const P_HI = ['I', 'H', 'v', 'r'], P_MID = ['H', 'v', 'r', 'q'], P_LO = ['v', 'r', 'q', 'o'];
+  CLOUDS = [[18, 104, 18, P_HI, 22], [160, 128, 20, P_HI, 30], [64, 120, 22, P_MID, 58], [240, 100, 20, P_MID, 80], [112, 150, 24, P_LO, 90], [-34, 96, 20, P_LO, 112]]
+    .map(([x, w, h, pal, y], i) => ({ cv: cloudBank(w, h, 31 + i * 17, pal), x, y: y - h, ph: i * 1.9 }));
+  return CLOUDS;
+}
 const DISCC = new Map();
 function discCv(r, k) { const key = r + k; let c = DISCC.get(key); if (!c) { c = canvas(r * 2 + 1, r * 2 + 1); const pp = plotter(c); for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); for (let x = -w; x <= w; x++) pp(r + x, r + y, k); } DISCC.set(key, c); } return c; }
 function castleSky(g, f) {
   g.globalAlpha = 1;
-  // smoke banks: rows of puffs, each puff swaying and breathing on its own beat
-  for (let i = 0; i < 5; i++) {
-    const cy = 30 + i * 22, x0 = (i * 97) % W, row = Math.sin(f * TAU / 900 + i * 1.3) * 4;
-    for (let k = 0; k < 7; k++) {
-      const r = 5 + (k % 2) * 2 + (Math.sin(f * TAU / 180 + k * 1.7 + i) > 0.55 ? 1 : 0) - (Math.sin(f * TAU / 225 + k * 2.3 + i * 0.7) < -0.7 ? 1 : 0);
-      const x = Math.round(wrap(x0 + k * 11 + row + Math.sin(f * TAU / 300 + k + i * 2) * 1.6, W)), y = Math.round(cy + (k % 3) - 1 + Math.sin(f * TAU / 450 + k * 0.9 + i) * 1.2);
-      const c = discCv(r, i % 2 ? 'v' : 'r'); g.drawImage(c, x - r, y - r); if (x + r >= W) g.drawImage(c, x - r - W, y - r);
+  // cloud banks (こあ2 2026-12-13「空の煙の雲がただの円の塊にしか見えないのでもっと雲っぽく」): lumpy tops, flat bases,
+  // lit from below by the sun on the horizon, the far ones dusky; drawn a row at a time, each row wavering a pixel
+  for (const c of castleClouds()) {
+    const bx = c.x + Math.round(Math.sin(f * TAU / 900 + c.ph) * 3), by = c.y + Math.round(Math.sin(f * TAU / 450 + c.ph * 2) * 1);
+    let y = 0; const h = c.cv.height, w = c.cv.width;
+    while (y < h) {
+      const dx = Math.round(Math.sin(y / 3.1 + f * TAU / 180 + c.ph) * 0.9 + Math.sin(y / 1.7 - f * TAU / 100 + c.ph) * 0.45); let y1 = y + 1;
+      while (y1 < h && y1 - y < 3 && Math.round(Math.sin(y1 / 3.1 + f * TAU / 180 + c.ph) * 0.9 + Math.sin(y1 / 1.7 - f * TAU / 100 + c.ph) * 0.45) === dx) y1++;
+      for (const ox of [0, -W, W]) { const xx = bx + dx + ox; if (xx < W && xx + w > 0) g.drawImage(c.cv, 0, y, w, y1 - y, xx, by + y, w, y1 - y); }
+      y = y1;
     }
   }
   // the streaks across the sun: each column's height and thickness ripple, and the ends fray
