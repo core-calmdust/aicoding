@@ -42,6 +42,7 @@ HEART_LIGHT = '#48e4ff'
 THIGH, SHIN = 6.0, 5.6
 TORSO = 10.0        # belt to shoulders (2026-12-13 v2: the whole man down to about 41px, Metal Slug size)
 TORSO_CROUCH = 7.4  # hunched over the guns when crouching
+CHEST = 1.85        # across the chest: a chunky 22-24px block (style doc §1.1: the chest 24px or more, not a thin man)
 
 
 def rad(d):
@@ -181,12 +182,12 @@ def coat_skirt(S, hip, near_knee, far_knee, wind=0.0, phase=0.0, front=True, cro
     # back panel: from the back of the hips down; wind pulls the hem back and up, a ripple runs along it
     w = wind
     rip = [math.sin(phase + k * 1.3) * (0.6 + w * 1.6) for k in range(4)]
-    back = [(hx_ - 4.5, hy_ - 2), (hx_ + 2.0, hy_ - 2),
-            (hx_ + 1.0 - w * 3, hy_ + L * (1 - w * 0.25)),
-            (hx_ - 3 - w * 8 + rip[0], hy_ + L * (1 - w * 0.32) + rip[1] * 0.6),
-            (hx_ - 7 - w * 13 + rip[1], hy_ + L * (1 - w * 0.42) + rip[2]),
-            (hx_ - 9.5 - w * 16 + rip[2], hy_ + L * (1 - w * 0.55) - 1 + rip[3]),
-            (hx_ - 7.5 - w * 9, hy_ + 4)]
+    back = [(hx_ - 7.0, hy_ - 2), (hx_ + 3.0, hy_ - 2),
+            (hx_ + 2.0 - w * 3, hy_ + L * (1 - w * 0.25)),
+            (hx_ - 4.5 - w * 8 + rip[0], hy_ + L * (1 - w * 0.32) + rip[1] * 0.6),
+            (hx_ - 9 - w * 13 + rip[1], hy_ + L * (1 - w * 0.42) + rip[2]),
+            (hx_ - 11.5 - w * 16 + rip[2], hy_ + L * (1 - w * 0.55) - 1 + rip[3]),
+            (hx_ - 10 - w * 9, hy_ + 4)]
     bm = S.poly(back)
     S.part(bm, COATD, bulge=0.9, group=30)
     # the red lining shows where the panel turns
@@ -210,7 +211,7 @@ def coat_front(S, hip, near_knee, wind=0.0, phase=0.0, crouch=False):
     hx2 = kx - 1.0 + sw - w * (kx - hx_ + 7.5)
     hy1 = min(ky + 2.5, hy_ + L) - w * 3.0
     hy2 = min(ky + 4.0, hy_ + L + 1.5) - w * 2.0
-    pts = [(hx_ - 1.0, hy_ - 2), (hx_ + 4.6, hy_ - 2), (hx1, hy1), (hx2, hy2), (hx_ - 2.5 - w * 5, hy_ + L - 1 - w * 3)]
+    pts = [(hx_ - 1.0, hy_ - 2), (hx_ + 6.6, hy_ - 2), (hx1 + 1, hy1), (hx2, hy2), (hx_ - 2.5 - w * 5, hy_ + L - 1 - w * 3)]
     m = S.poly(pts)
     S.part(m, COAT, bulge=1.0, group=31)
     S.crease([(hx_ + 1.5, hy_ + 1), ((hx1 + hx2) / 2, (hy1 + hy2) / 2 - 1)], depth=1)
@@ -222,13 +223,13 @@ def lower(fr):
     S = Sprite(W, H)
     gy = max(ground_y(*fr['far']), ground_y(*fr['near']))
     hip = (OX + fr.get('hipdx', 0), OY - gy - fr.get('lift', 0))
-    hf = (hip[0] - 2.0, hip[1]); hn = (hip[0] + 1.5, hip[1] + 0.5)
+    hf = (hip[0] - 3.2, hip[1]); hn = (hip[0] + 2.6, hip[1] + 0.5)
     fk, _ = leg_pts(hf, *fr['far'][:2])
     nk, _ = leg_pts(hn, *fr['near'][:2])
     coat_skirt(S, hip, nk, fk, fr.get('wind', 0.0), fr.get('phase', 0.0), crouch=fr.get('crouch'))
     draw_leg(S, hf, *fr['far'], near=False)
     # seat
-    S.part(S.ell(hip[0], hip[1] + 1, 5.6, 4.0), PANTS, bulge=0.8, group=10)
+    S.part(S.ell(hip[0], hip[1] + 1, 7.6, 4.2), PANTS, bulge=0.8, group=10)
     draw_leg(S, hn, *fr['near'], near=True)
     coat_front(S, hip, nk, fr.get('wind', 0.0), fr.get('phase', 0.0), crouch=fr.get('crouch'))
     S.finish()
@@ -363,11 +364,11 @@ def torso(S, hip, lean, breathe=0, t=0, glow=1.0, L=TORSO):
     a = rad(lean)
     up = (math.sin(a), -math.cos(a)); pp = (math.cos(a), math.sin(a))
     def P(u, v):      # u up the spine (0 belt .. 1 shoulders), v across (+ front)
-        v *= 1.02
+        v *= CHEST
         return (hx_ + up[0] * u * L + pp[0] * v, hy_ + up[1] * u * L + pp[1] * v + (breathe * u))
     # the coat body: broad shoulders, a deep chest, tapering to the belt
     body = S.poly([P(0.0, -5.6), P(0.55, -6.6), P(0.86, -6.8), P(1.02, -5.0), P(1.08, 1.0), P(1.0, 4.6), P(0.78, 6.0),
-                   P(0.45, 6.0), P(0.12, 5.2), P(-0.15, 5.6), P(-0.15, -5.8)]) | S.ell(*P(0.9, -2.4), 5.6, 3.6)
+                   P(0.45, 6.0), P(0.12, 5.2), P(-0.15, 5.6), P(-0.15, -5.8)]) | S.ell(*P(0.9, -1.4), 5.6 * 1.4, 3.6)
     S.part(body, COAT, bulge=1.8, group=50)
     # the open front: vest + shirt in the V between the lapels
     vee = S.poly([P(1.0, 1.4), P(1.0, 4.6), P(0.62, 6.0), P(0.08, 5.0), P(0.08, 2.6), P(0.55, 2.2)])
