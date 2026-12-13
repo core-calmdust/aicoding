@@ -38,7 +38,8 @@ const SW_NEAR = { bamboo: () => true, shrine: () => true };
 // what keeps its frame 0 for want of VRAM: the castle's two high cloud banks (above y 34, half under the HUD)
 const SW_FREEZE = { castle: (x, y) => y < 34 || ((x < 64 || x >= 284) && y >= 88 && y < 122) };   /* (and the low bank on the left, behind the keep) */
 // VRAM the play screen leaves free, for the swaying cells' tiles after the backdrop's own (VT_BG .. VT_BGMAX) and the
-// moving tiles' (VT_DYN ..): plane A's rows 29-31 (never on screen: it scrolls only to shake, ±2 px), the window plane
+// moving tiles' (VT_DYN .., up to the conveyors' two at VT_DYN + 38, 39 that draw.c update_dyn rewrites as they run:
+// with the glow's tiles 3-1's sway reached them and the belt showed on the press, the press on the belt): plane A's rows 29-31 (never on screen: it scrolls only to shake, ±2 px), the window plane
 // past its two HUD rows (0xD100-0xDFFF), after the sprite table (0xF280-0xF3FF) and after the line-scroll table
 // (0xF780-0xFFFF; GAME OVER's clouds use 224 lines of it). Keep in step with src/md.h's VRAM map (draw.c play_screen
 // writes these tiles after it clears plane A).
@@ -88,7 +89,7 @@ const OUT = path.join(__dirname, '../data');
 const PREV = '/tmp/mdt'; fs.mkdirSync(PREV, { recursive: true });
 
 /* ---------------- VRAM layout (gameplay) — keep in step with src/game.h ---------------- */
-const VT = { BG: 1, BGMAX: 399, DYN: 400, DANGO: 440, METER: 446, MISC: 448, FONT: 496, HUD: 624, TEXT: 704, TEXTN: 496, SPR: 1200, SPRN: 336 };
+const VT = { BG: 1, BGMAX: 399, DYN: 400, CONV: 438, DANGO: 440, METER: 446, MISC: 448, FONT: 496, HUD: 624, TEXT: 704, TEXTN: 496, SPR: 1200, SPRN: 336 };
 
 /* ---------------- helpers ---------------- */
 const spr = name => { const s = A.SPR[name]; const rows = Array.isArray(s) ? s : s.trim().split(/\s+/); return { w: rows[0].length, h: rows.length, px: rows.map(r => [...r].map(c => c === '.' ? null : c)) }; };
@@ -387,7 +388,7 @@ for (const lv of LV) {
   // once) and the stream: for each step k → k+1 the cells whose tile changes, as (VRAM tile, picture tile) pairs
   let sw = null; const slotWords = new Map();
   if (animA.size + animB.size) {
-    const slots = []; for (let t = VT.BG + nbg; t <= VT.BGMAX; t++) slots.push(t); for (let t = VT.DYN + dyn.length; t < VT.DANGO; t++) slots.push(t); for (const [a, b] of SW_EXTRA) for (let t = a; t < b; t++) slots.push(t);
+    const slots = []; for (let t = VT.BG + nbg; t <= VT.BGMAX; t++) slots.push(t); for (let t = VT.DYN + dyn.length; t < VT.CONV; t++) slots.push(t); for (const [a, b] of SW_EXTRA) for (let t = a; t < b; t++) slots.push(t);
     const list = [...[...animB].map(i => ({ i, key: 'sci', m: map })), ...[...animA].map(i => ({ i, key: 'tei', m: tmapA }))];
     if (list.length > slots.length) throw new Error(`${lv.id}: ${list.length} swaying cells, VRAM for ${slots.length}`);
     const uw = [], uk = new Map(), uid = w => { const k = keyW(w); let i = uk.get(k); if (i == null) { i = uw.length / 8; uw.push(...w); uk.set(k, i); } return i; };

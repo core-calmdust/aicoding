@@ -4,6 +4,7 @@
 #define VT_BG 1
 #define VT_BGMAX 399
 #define VT_DYN 400
+#define VT_CONV 438
 #define VT_DANGO 440
 #define VT_METER 446
 #define VT_MISC 448
