@@ -53,7 +53,7 @@ window.RETRO_GAMES = [
     id: 'pettantan-ng', sys: 'neogeo', series: 'pettantan', rom: '../../neogeo/mochi/pettantan.neo', file: 'pettantan.neo',
     title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, sortKey: { ja: 'ぺったんたん' },
     genre: 'action', players: 1, released: '2026-12-13', code: 'BBC-N001', mbit: 51,
-    box: { key: 'images/box/pettantan-ng.webp?v=1', sleeve: 'images/box/pettantan-ng-case.webp?v=2', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=2', en: 'images/box/pettantan-logo-en.webp?v=2' }, y: 0.4 },
+    box: { key: 'images/box/pettantan-ng.webp?v=1', sleeve: 'images/box/pettantan-ng-case.webp?v=2', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=2', en: 'images/box/pettantan-logo-en.webp?v=2' }, y: 0.51 },
     cart: { color: '#17151a', ink: '#e8b84a' }, shots: ['images/box/pettantan-ng.webp?v=1'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪', 'neo geo', 'ネオジオ'],
     spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · nullbios (LGPL-3.0)',

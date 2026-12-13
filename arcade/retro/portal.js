@@ -180,7 +180,7 @@ function cartSVG(g) {
         <image href="${logo}" x="46" y="${L.y + 1.5}" width="108" height="41.2"/>
         <rect x="${L.x}" y="${L.y + L.h - 9.6}" width="${L.w}" height="9.6" fill="#f4ecd9"/>
         ${[7.4, 4.8, 2.2].map((dy, i) => { const c = L.x + L.w / 2, y = L.y + L.h - dy, a = 6 + i * 2, b = 25 - i; return `<path d="M${L.x + a} ${y}H${c - b}M${c + b} ${y}H${L.x + L.w - a}" stroke="${ink}" stroke-opacity=".55" stroke-width=".9"/>`; }).join('')}
-        <text x="${L.x + L.w / 2}" y="${L.y + L.h - 2.6}" text-anchor="middle" class="lb" fill="#3a3024">${esc(g.code)}</text>
+        <g transform="translate(${L.x + L.w / 2 - 15.4} ${L.y + L.h - 8.2}) scale(.27)">${CUBE_IN}</g><image href="images/bitbox-word-ink.svg?v=1" x="${L.x + L.w / 2 - 8}" y="${L.y + L.h - 7.6}" width="24.3" height="6.28"/>
         <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#fff8e6" fill-opacity=".06"/></g>
       <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="2" fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7"/></svg>`;
   }
@@ -234,7 +234,7 @@ function cartSVG(g) {
     <g clip-path="url(#${id}l)">${aesBand(g, S, id, L.x, L.y, mb, L.h, cube)}
       ${art(g, ax, L.y, aw, L.h)}<rect x="${ax}" y="${L.y}" width="${aw}" height="${L.h}" fill="url(#${id}t)" opacity=".5"/>
       <rect x="${ax}" y="${L.y + L.h * .55}" width="${aw}" height="${L.h * .45}" fill="url(#${id}f)"/>
-      <image href="${logo}" x="${ax + 3}" y="${L.y + 27}" width="${aw - 6}" height="${(aw - 6) / 2.62}"/></g>
+      <image href="${logo}" x="${ax + 5}" y="${L.y + L.h - (aw - 10) / 2.62 - 1}" width="${aw - 10}" height="${(aw - 10) / 2.62}"/></g>
     <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="1.4" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".5"/></svg>`.replace('</defs>', `<linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient></defs>`);
 }
 
