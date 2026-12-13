@@ -2,7 +2,7 @@
    Display: the picture always fills a 4:3 frame (こあ 2026-12-11「ドットバイドットじゃなくて4:3」), drawn sharp-bilinear
    (integer nearest-neighbour upscale, then a smooth fit) with optional scanlines, in one WebGL pass (2D canvas fallback).
    Latency (こあ 2026-12-11「ビシっと遅れないように」): inputs are read right before each emulated frame, frames are locked
-   to the display's refresh when it is ~60 Hz (no accumulator jitter), the canvas is low-latency (desynchronized), the
+   to the display's refresh when it is ~60 Hz or a multiple (no accumulator jitter), the canvas is low-latency (desynchronized), the
    audio buffer is kept short with rate control, and run-ahead (emulate one frame ahead, show it, roll back) removes
    the game's own one-frame input delay.                                                                             */
 (function () {
@@ -217,7 +217,7 @@ async function ngMachine(rom) {
     audio() {
       const { n, data, rate } = m.raw(), out = ac ? ac.sampleRate : 48000;
       if (!rs || rsOut !== out) { rs = sincResampler(rate, out); rsOut = out; }
-      return rs(n, data, rate / out * (m.rateAdj || 1));
+      return rs(n, data, rate / out * (m.rateAdj || 1) * (m.speed || 1));
     },
     dropAudio() { m.raw(); },
   });
@@ -232,7 +232,7 @@ async function mdMachine(rom) {
     audio() {
       const { n, data, rate } = m.raw(), out = ac ? ac.sampleRate : 48000;
       if (!rs || rsOut !== out) { rs = sincResampler(rate, out); rsOut = out; }
-      return rs(n, data, rate / out * (m.rateAdj || 1));
+      return rs(n, data, rate / out * (m.rateAdj || 1) * (m.speed || 1));
     },
     dropAudio() { m.raw(); },   // a frame's sound that is not played (run-ahead): the resampler's place and history stay as they were
   });
@@ -503,7 +503,7 @@ function draw() {
 }
 
 /* ---------------- main loop ---------------- */
-let last = 0, acc = 0, syncAcc = 0, rafHz = [], syncMode = false, raRun = false;
+let last = 0, acc = 0, syncAcc = 0, rafHz = [], syncMode = false, syncK = 1, rafMed = 60, raRun = false;
 function frameStep(show) {
   inputs();
   const ra = SET.ra && raRun;
@@ -525,17 +525,30 @@ function loop(now) {
   requestAnimationFrame(loop);
   if (!running || paused || !M) { if (dirty && M) draw(); last = now; return; }
   const dt = Math.min(now - last, 100); last = now;
-  // measure the display refresh; at ~60 Hz lock one emulated frame to each refresh (rate control absorbs the 0.1 %)
-  if (dt > 0) { rafHz.push(1000 / dt); if (rafHz.length > 30) rafHz.shift(); }
-  if (rafHz.length >= 20) { const s = rafHz.slice().sort((a, b) => a - b), med = s[s.length >> 1]; syncMode = med > 58.5 && med < 61.5; }
+  // measure the display refresh. At ~60 Hz, or a whole multiple of it (120 Hz phones, 240 Hz), lock one emulated frame to
+  // every syncK refreshes: each frame stays on screen for the same time. A machine whose own rate is not 60 (NEOGEO AES
+  // 59.6 Hz) runs 0.7 % fast this way, like a game on a 60 Hz TV-out; its sound is resampled by the same factor
+  // (M.speed) so the queue neither fills nor runs dry, and the rate control takes care of the rest.
+  // (#6182 ran fps/60 frames a refresh instead: every 2.5 s one refresh showed the same frame twice, a visible hitch,
+  // こあ2 2026-12-13「60fpsからドロップして見える」. Off the 60 Hz family (144 Hz, 75 Hz) the clock-paced loop below.)
+  // The refresh rate: the mean of the last 60 intervals, leaving out missed refreshes (a jittery timestamp makes one
+  // interval short and the next long, so the mean is exact where a median of 1000/dt wandered by 3 % at 120 Hz and
+  // dropped the lock now and then), with some hysteresis once locked.
+  if (dt > 0) { rafHz.push(dt); if (rafHz.length > 60) rafHz.shift(); }
+  if (rafHz.length >= 20) {
+    const s = rafHz.slice().sort((a, b) => a - b), md = s[s.length >> 1], ok = s.filter((v) => v < md * 1.5);
+    rafMed = 1000 * ok.length / ok.reduce((a, b) => a + b, 0);
+    const k = Math.round(rafMed / 60);
+    syncMode = k >= 1 && k <= 4 && Math.abs(rafMed / k - 60) < (syncMode ? 2.5 : 1.5);
+    if (syncMode && k !== syncK) { syncK = k; syncAcc = 0; }
+  }
   const period = 1000 / M.fps;
+  M.speed = syncMode ? 60 / M.fps : 1;
   if (syncMode) {
-    let n = dt > period * 1.6 ? 2 : 1;   // a missed refresh: catch up one frame
-    // a machine whose frame rate is not ~60 (NEOGEO AES 59.6 Hz): emulate fps/60 frames a refresh (now and then a
-    // refresh shows the same frame again). The rate control's ±0.6 % cannot absorb 0.7 %: the sound ran fast and
-    // high and the queue overflowed and was dropped (こあ「音程が高くなったり、テンポがぐちゃぐちゃ」)
-    const ratio = M.fps / 60;
-    if (Math.abs(ratio - 1) > 0.003) { syncAcc += n * ratio; n = Math.floor(syncAcc); syncAcc -= n; if (!n && dirty) draw(); }
+    // refreshes since the last call (a missed one counts, so a late refresh catches up a frame), one frame every syncK
+    syncAcc += Math.max(1, Math.round(dt * rafMed / 1000));
+    let n = Math.min(2, Math.floor(syncAcc / syncK)); syncAcc = Math.min(syncAcc - n * syncK, syncK - 1);
+    if (!n && dirty) draw();
     while (n-- > 0) frameStep(n === 0);
     acc = 0;
   } else {
