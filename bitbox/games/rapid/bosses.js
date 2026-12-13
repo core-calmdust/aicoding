@@ -45,6 +45,9 @@ Object.assign(G, {
   bossStep() {
     const S = this.S, B = S.boss; B.t++;
     if (B.hurt > 0) B.hurt--;
+    // flotsam: now and then a log drifts into the arena from upstream (a hit snaps a log for good, so the fight needs
+    // a way to mend the raft — こあ2 2026-12-13)
+    if (S.mode === 'play' && B.st !== 'dead' && B.t % 540 === 300 && S.R.logs < 6 && !S.en.some(e => e.k === 'log' && !e.dead)) S.en.push({ k: 'log', x: 70 + Math.random() * 100, y: S.cam + 24, t: 0, st: 'idle', vx: 0, vy: 0.5, ang: 0.4, va: 0.03, oi: -1 });
     if (B.k === 'snapper') this.snapStep(B); else this.whiskStep(B);
     // wave rings (the tail's slap, the catfish's spit) push the raft
     for (const w of B.waves) { w.r += w.v; w.t++; }
