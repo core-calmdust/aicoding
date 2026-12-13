@@ -370,7 +370,9 @@ function mill(g, f) {
 let CASTLE_MID = null, CLOUDS = null;
 // one cloud bank: a row of overlapping domes on a flat base, a few wisps trailing off; shaded by height in the bank
 // (top: dusk violet, middle: deep red, base: lit orange where it faces the low sun), dithered between the bands
-function cloudBank(w, h, seed, pal) {
+function cloudBank(w, h, seed, pal, up, sx) {
+  // up: lit from above (the moonlit night clouds of GAME OVER) instead of from the sun below; sx: -1 lights from the left
+  sx = sx || 1; const ly = up ? -1 : 1;
   // the silhouette: a flat base and a heaped, cauliflower top (round domes riding on a hump that is highest in the
   // middle); then one light over the whole bank from the sun low on the horizon (down and to the right): a burning rim
   // along the base and the sunward slopes, a red body, the tops sinking into the dusk, a soft crease under each dome
@@ -390,11 +392,12 @@ function cloudBank(w, h, seed, pal) {
   const inS = (x, y) => x >= 0 && x < w && y <= bot[x] && y >= top[x];
   const B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
   for (let x = 0; x < w; x++) for (let y = top[x]; y <= bot[x]; y++) {
-    let dl = 0; while (dl < 6 && inS(Math.round(x + (dl + 1) * 0.6), y + dl + 1)) dl++;   // room toward the sun
-    const du = y - top[x], d = B[y & 3][x & 3] / 16;
+    let dl = 0; while (dl < 7 && inS(Math.round(x + (dl + 1) * 0.6 * sx), y + (dl + 1) * ly)) dl++;   // room toward the sun
+    const du = up ? bot[x] - y : y - top[x], d = B[y & 3][x & 3] / 16;
     let col = pal[1];
     if (du === 0 || (du === 1 && d < 0.4)) col = col === pal[2] ? pal[1] : pal[0];   // the tops sink into the dusk
-    if (dl === 0) col = pal[3]; else if (dl <= 2) col = pal[2]; else if (dl === 3 && d < 0.5) col = pal[2]; 
+    if (up) { if (dl === 0 || (dl === 1 && d < 0.5)) col = pal[3]; else if (dl <= 3) col = pal[2]; else if (dl <= 5 && d < (6 - dl) / 4) col = pal[2]; }   // moonlight: a wider lit cap
+    else if (dl === 0) col = pal[3]; else if (dl <= 2) col = pal[2]; else if (dl === 3 && d < 0.5) col = pal[2]; 
     px(x, y, col);
   }
   for (let i = 0; i < 2; i++) { const wx = Math.round(hsh(seed, 200 + i) * w * 0.6), wl = 10 + Math.round(hsh(seed, 210 + i) * 22); for (let x = wx; x < Math.min(w, wx + wl); x++) if ((x - wx) % 9 !== 8) px(x, base + 2 - i, x === wx || x === wx + wl - 1 ? pal[1] : pal[2]); }   // thin streaks trailing under it
@@ -407,6 +410,30 @@ function castleClouds() {
   CLOUDS = [[18, 104, 18, P_HI, 22], [160, 128, 20, P_HI, 30], [64, 120, 22, P_MID, 58], [240, 100, 20, P_MID, 80], [112, 150, 24, P_LO, 90], [-34, 96, 20, P_LO, 112]]
     .map(([x, w, h, pal, y], i) => ({ cv: cloudBank(w, h, 31 + i * 17, pal), x, y: y - h, ph: i * 1.9 }));
   return CLOUDS;
+}
+// GAME OVER's night clouds (こあ2 2026-12-13「ゲームオーバー時の雲もこういう雲に」): the same banks, lit from above,
+// cached per shape; drawn a row at a time with the same pixel waver as the sunset's
+const NIGHTC = new Map();
+function nightCloud(w, h, seed, pal, sx) {
+  // a big bank heaped from smaller ones (one bank this tall would read as a smooth hill): two dim ones behind, two
+  // moonlit ones in front lower down, each with its own lit cap, so the heap shows its puffs; mirrored for sx < 0
+  const key = [w, h, seed, pal.join(''), sx].join(); let c = NIGHTC.get(key); if (c) return c;
+  c = canvas(w, h); const g = c.getContext('2d'), back = [pal[0], pal[0], pal[1], pal[2]];
+  [[0.34, 0, 0.6, 0.5, back], [0, 0.16, 0.56, 0.42, back], [0.14, 0.4, 0.64, 0.46, pal], [0.52, 0.48, 0.48, 0.4, pal]].forEach(([fx, fy, fw, fh, p], i) => {
+    if (i === 2) {   // a dark solid foot behind the front banks, so whatever rises behind the heap stays hidden; its ends taper, its bottom frays
+      const x0 = Math.round(w * 0.2), y0 = Math.round(h * 0.62), B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+      g.fillStyle = PAL[pal[0]];
+      for (let x = x0; x < w; x++) { const e = Math.min(1, (x - x0) / 14), yb = Math.round(y0 + (h - 4 - y0) * Math.sqrt(e)), xx = sx < 0 ? w - 1 - x : x; g.fillRect(xx, y0 + Math.round((1 - e) * 8), 1, yb - y0 - Math.round((1 - e) * 8)); for (let k = 0; k < 3; k++) if (B[(yb + k) & 3][x & 3] < 12 - k * 4) g.fillRect(xx, yb + k, 1, 1); }
+    }
+    const bw = Math.round(w * fw), bh = Math.round(h * fh), b = cloudBank(bw, bh, seed + i * 13, p, true, sx);
+    g.drawImage(b, sx < 0 ? w - Math.round(w * fx) - bw : Math.round(w * fx), Math.round(h * fy));
+  });
+  NIGHTC.set(key, c); return c;
+}
+function cloudRows(g, cv, bx, by, f, ph) {
+  g.globalAlpha = 1;
+  const h = cv.height, w = cv.width, wv = y => Math.round(Math.sin(y / 3.1 + f * TAU / 180 + ph) * 0.9 + Math.sin(y / 1.7 - f * TAU / 100 + ph) * 0.45);
+  for (let y = 0; y < h;) { const dx = wv(y); let y1 = y + 1; while (y1 < h && y1 - y < 3 && wv(y1) === dx) y1++; g.drawImage(cv, 0, y, w, y1 - y, Math.round(bx) + dx, Math.round(by) + y, w, y1 - y); y = y1; }
 }
 const DISCC = new Map();
 function discCv(r, k) { const key = r + k; let c = DISCC.get(key); if (!c) { c = canvas(r * 2 + 1, r * 2 + 1); const pp = plotter(c); for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); for (let x = -w; x <= w; x++) pp(r + x, r + y, k); } DISCC.set(key, c); } return c; }
@@ -503,7 +530,7 @@ function hoppers(g, f) {
 }
 
 window.MochiScenery = {
-  wind, bamboo, gustLeaves, lanterns, lanternAt, streamer, mill, castleSky, earth, hoppers,
+  wind, bamboo, gustLeaves, lanterns, lanternAt, streamer, mill, castleSky, earth, hoppers, nightCloud, cloudRows,
   setCastleMid(c) { CASTLE_MID = c; },
   sakura(g, f) { g.globalAlpha = 1; const k = 1.2 * wind(f, 280, 0.4) + 0.6 * Math.sin(f / 23); bendX(g, sakura(), W - 84, 0, k); },
   susuki(g, f) { g.globalAlpha = 1; for (const s of susuki()) bendY(g, s.cv, s.x, H - 14 - s.h, 3.5 * wind(f, s.x + 12, 0.5)); },
