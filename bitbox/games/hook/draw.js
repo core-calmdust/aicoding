@@ -5,7 +5,8 @@
 'use strict';
 const { D } = BB;
 const G = window.HookGame, SC = window.HookScenery;
-const { ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY } = G._h;
+
+const { ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY, WOB: WOB_T } = G._h;
 const TINTS = G.TINTS;
 
 Object.assign(G, {
@@ -50,6 +51,7 @@ Object.assign(G, {
     for (const w of vis) if (w.fire > 0.3) { const lv = w.fire > 0.85 ? 3 : w.fire > 0.6 ? 2 : 1, gl = SC.glow(lv); D.g.drawImage(gl, WX(w.c) + 11 - 32, Math.round(this.sy(this.winBase(w) + WY0 + WH / 2)) - 30); }
     for (const w of vis) this.drawWindow(w, f);
     for (const o of S.obs) this.drawObs(o, f);
+    this.drawLoose(f);
     for (const p of S.pipes) this.drawPipe(p, f);
     if (this.drawGimmicks) this.drawGimmicks(f);
     for (const w of vis) if (w.fire > 0.55) { const x = WX(w.c), yb = Math.round(this.sy(this.winBase(w) + WY0 + WH)); SC.flame(x - 3, yb + 2, WW + 6, w.fire > 0.7 ? 22 : 10, f, w.f * 5 + w.c, (w.fire - 0.5) * 2); }
@@ -70,7 +72,7 @@ Object.assign(G, {
     for (const s of S.steam) if (s.t >= 0) SC.puff(s.x, this.sy(s.y), s.r + s.t * 0.12, s.t < 14 ? '7' : '6', s.t / 40);
     for (const fx of S.fx) {
       const x = fx.x, y = this.sy(fx.y);
-      if (fx.k === 'spark') D.px(x, y, fx.t < 10 ? 'l' : fx.t < 20 ? 'n' : 'q');
+      if (fx.k === 'spark') D.px(x, y, fx.dust ? (fx.t < 26 ? '6' : '4') : fx.t < 10 ? 'l' : fx.t < 20 ? 'n' : 'q');
       else if (fx.k === 'boom') { const r = Math.min(16 + fx.big * 10, fx.t * (2 + fx.big)); disc(x, y, r, fx.t < 6 ? '7' : fx.t < 14 ? 'l' : 'o'); if (fx.t > 8) disc(x, y, r * 0.6, fx.t < 18 ? 'n' : 'q'); if (fx.t > 18) SC.puff(x, y - (fx.t - 18), r * 0.8, '2', (fx.t - 18) / 12); }
     }
     for (const p of S.pops) { const y = this.sy(p.y); if (y > PT && y < PB) D.text(p.n, p.x, y, (p.t >> 2) & 1 ? p.c : '7', { a: 'c' }); }
@@ -84,8 +86,6 @@ Object.assign(G, {
       D.text('HELP', x, up ? ay + 6 : ay - 10, 'l', { a: 'c' });
     }
     if (this.drawGondHelp) this.drawGondHelp(f);
-    // what is coming down from above: a red arrow at the top edge first
-    for (const d of S.deb) if (d.warn > 0 && (d.warn >> 2) & 1) { const x = Math.round(d.x); D.rect(x - 1, PT + 2, 3, 7, 'p'); for (let i = 0; i < 5; i++) D.rect(x - i, PT + 9 + i, 1 + i * 2, 1, 'p'); }
     // the wind: streaks across
     const wnd = this.windAt(S.P.y);
     if (wnd) for (let i = 0; i < 10; i++) { const y = PT + 20 + ((i * 47 + (f >> 1)) % 260), x = wnd > 0 ? ((i * 89 + f * 4) % 300) - 30 : SW - ((i * 89 + f * 4) % 300) + 30; D.rect(x, y, 14, 1, '6'); D.rect(x + (wnd > 0 ? 14 : -4), y, 4, 1, '4'); }
@@ -142,14 +142,45 @@ Object.assign(G, {
     if (o.k === 'bal') {
       // a balcony: the slab, the railing above it, its shadow
       D.rect(x0, y0, w, y1 - y0, '8'); D.rect(x0, y0, w, 1, '7'); D.rect(x0, y1 - 1, w, 1, '9'); D.rect(x0, y1, w, 2, '0');
-      D.rect(x0, y0 - 9, w, 1, '9'); for (let x = x0; x < x0 + w; x += 4) D.rect(x, y0 - 9, 1, 9, '9'); D.rect(x0, y0 - 9, 1, 9, '8'); D.rect(x0 + w - 1, y0 - 9, 1, 9, '8');
+      if (!o.loose || o.loose.st === 'set') this.railing(x0, y0, w, 0, 0);
+      else if (o.loose.st === 'gone') { D.rect(x0, y0 - 3, 1, 3, '9'); D.rect(x0 + w - 1, y0 - 2, 1, 2, '9'); }   // broken stubs
     } else if (o.k === 'ac') {
+      if (o.loose && o.loose.st !== 'set') return;
       D.rect(x0, y0, w, y1 - y0, '8'); D.frame(x0, y0, w, y1 - y0, '9'); for (let i = 2; i < w - 2; i += 2) D.rect(x0 + i, y0 + 2, 1, y1 - y0 - 4, '9'); disc(x0 + w - 5, y0 + (y1 - y0) / 2, 2, ((f >> 2) & 1) ? '9' : '2');
     } else if (o.k === 'neon') {
       // a neon sign hung out from the wall: a dark box, its letters lit in turn (flickering when the fire is near)
       const cols = [['p', 't'], ['x', 'y'], ['l', 'm']][o.hue], txt = ['HOTEL', 'SALE', 'OPEN', 'BAR'][o.hue % 4];
       D.rect(x0, y0, w, y1 - y0, '1'); D.frame(x0, y0, w, y1 - y0, '9'); D.rect(x0 - 3, y0 + 3, 3, 2, '9'); D.rect(x0 - 3, y1 - 5, 3, 2, '9');
       for (let i = 0; i < txt.length; i++) { const lit = this.S.power !== 0 && ((f >> 4) + i) % (txt.length + 2) < txt.length; if (lit || (this.S.power !== 0 && f % 37 < 2)) D.text(txt[i], x0 + w / 2, y0 + 4 + i * 10, lit ? cols[0] : cols[1], { a: 'c', sh: false }); }
+    }
+  },
+  railing(x0, y0, w, dx, tilt) {
+    const yy = i => Math.round(y0 - 9 + tilt * (i / w));
+    for (let i = 0; i < w; i++) D.px(x0 + dx + i, yy(i), '9');
+    for (let x = 0; x < w; x += 4) D.rect(x0 + dx + x, yy(x), 1, 9, '9');
+    D.rect(x0 + dx, yy(0), 1, 9, '8'); D.rect(x0 + dx + w - 1, yy(w - 1), 1, 9, '8');
+  },
+  // the loose things on the wall (game.js buildLoose): the flower pots on their sills; what is shaking loose rattles in place
+  drawLoose(f) {
+    for (const L of this.S.loose || []) {
+      if (L.st === 'gone') continue;
+      const y = Math.round(this.sy(L.y)); if (y < PT - 20 || y > PB + 20) continue;
+      const wob = L.st === 'wob', k = wob ? L.t / WOB_T : 0, jx = wob ? (((f / 3) | 0) & 1 ? 1 : -1) * (1 + Math.round(k * 2)) : 0, x = Math.round(L.x) + jx;
+      if (L.k === 'pot') {
+        const c = [['o', 'q', 'n'], ['C', 'i', 'D'], ['7', '8', '7']][L.col], lean = wob ? Math.round(k * 2) : 0;
+        D.rect(x - 4 + lean, y - 3, 8, 6, c[0]); D.rect(x - 5 + lean, y - 4, 10, 2, c[1]); D.rect(x - 3 + lean, y + 3, 6, 1, '0'); D.rect(x - 3 + lean, y - 2, 1, 4, c[2]);
+        D.rect(x - 2 + lean * 2, y - 9, 1, 5, 'h'); D.rect(x + 1 + lean * 2, y - 10, 1, 6, 'h'); D.px(x - 3 + lean * 2, y - 8, 'g'); D.px(x + 2 + lean * 2, y - 9, 'g'); D.px(x + lean * 2, y - 11, 'g');
+        if (L.col === 1) { D.px(x - 2 + lean * 2, y - 10, 'p'); D.px(x + 1 + lean * 2, y - 11, 't'); }
+      } else if (L.k === 'rail') { const o = L.o, x0 = Math.round(o.x0), w = Math.round(o.x1 - o.x0); this.railing(x0, Math.round(this.sy(o.y1)), w, jx, k * 6); }
+      else if (L.k === 'ac' && !L.o) {
+        // a window unit on two brackets; shaking loose, one bracket gives first
+        const sag = Math.round(k * 3); D.rect(x - 9, y - 5 + sag, 18, 10, '8'); D.rect(x - 9, y - 5 + sag, 18, 1, '7'); D.rect(x - 9, y + 4 + sag, 18, 1, '9');
+        for (let i = -7; i < 2; i += 2) D.rect(x + i, y - 3 + sag, 1, 6, '9'); ell(x + 5, y + sag, 2, 2, '9');
+        line(x - 7, y + 5 + sag, x - 3, y + 8, '9'); if (k < 0.6) line(x + 7, y + 5 + sag, x + 3, y + 8, '9');
+      } else if (L.k === 'ac') { const o = L.o, x0 = Math.round(o.x0) + jx, w = Math.round(o.x1 - o.x0), y0 = Math.round(this.sy(o.y1)) + Math.round(k * 2), h = Math.round(o.y1 - o.y0); D.rect(x0, y0, w, h, '8'); D.frame(x0, y0, w, h, '9'); for (let i = 2; i < w - 2; i += 2) D.rect(x0 + i, y0 + 2, 1, h - 4, '9'); D.rect(x0 + 2, y0 + h, 2, 2 - Math.round(k * 2), '9'); }
+      else if (L.k === 'glass') { const wx = WX(L.w.c), wy = Math.round(this.sy(this.winBase(L.w) + WY0 + WH)); line(wx + 11, wy + 9, wx + 2 + jx, wy + 2, '7'); line(wx + 11, wy + 9, wx + 20, wy + 4 + jx, '7'); line(wx + 11, wy + 9, wx + 5, wy + 18, 'x'); line(wx + 11, wy + 9, wx + 19, wy + 16, 'x'); }
+      // the shake: little marks either side
+      if (wob && (f >> 2) & 1) { const hw = L.k === 'rail' ? (L.o.x1 - L.o.x0) / 2 + 3 : 8; D.rect(Math.round(L.x - hw - 3), y - 6, 2, 1, '7'); D.rect(Math.round(L.x - hw - 4), y - 3, 2, 1, '7'); D.rect(Math.round(L.x + hw + 1), y - 6, 2, 1, '7'); D.rect(Math.round(L.x + hw + 2), y - 3, 2, 1, '7'); }
     }
   },
   drawPipe(p, f) {
