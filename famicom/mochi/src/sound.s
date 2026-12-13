@@ -43,6 +43,7 @@ MUS_OVER   = 10
 MUS_BONUS  = 11
 MUS_ENTRY  = 12
 MUS_ALLCLEAR = 13
+MUS_LOGO   = 14         ; the BITBOX sound logo (src/boot.s)
 MUS_TEMPO_UP = 1
 MUSB0      = 10         ; the first music bank (16 KB banks 10-12)
 

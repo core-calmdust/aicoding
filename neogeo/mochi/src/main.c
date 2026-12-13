@@ -19,6 +19,9 @@ int main(void) {
 #endif
   for (;;) wait_vblank();
 #endif
+#if !defined NOBOOT && !defined STAGETEST && !defined TESTPLAN_ON && !defined HELLO && !defined AMBTEST && !defined PERF
+  { extern void boot_run(void); boot_run(); }   /* the BITBOX boot logo (src/boot.c) */
+#endif
   game_init();
   for (;;) {
     frame_vf = vframe;

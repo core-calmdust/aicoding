@@ -60,6 +60,9 @@ int main(void) {
 #endif
     for (;;) { extern void snd_vblank(void); wait_vblank(); snd_vblank(); } }
 #endif
+#if !defined NOBOOT && !defined TESTPLAN && !defined STAGETEST && !defined STORYTEST && !defined BENCH   /* (test builds start at the title as before) */
+  { extern void boot_run(void); boot_run(); }   /* the BITBOX logo and sound logo (boot.c) */
+#endif
   game_init();
 #ifdef STORYTEST
   { extern void scr_story_enter(void); S.mode = M_ENDING; S.t = 0; S.ec = 1; scr_story_enter(); snd_play(MU_PALACE); }

@@ -32,6 +32,10 @@ BETA（2026-12-12 こあ「BITBOXはBETAにしてNeoRetro Arcadesの一番先頭
   - 同じページに複数のゲームが入るので：スプライトはゲームごとに保存し BB.useSprites(id) で戻す（core.js、読み込み中のゲームは BB.loading）、曲は Chip.useMusic(music)、ゲームのグローバル名はゲームごとに別の名前にする（MochiSprites・GHOST_CAB など）。ページを開いたときの視点は即座に置く（Cab.view(…, instant)）。
   - 印刷物の無いゲームのマーキーは、タイトル画面のロゴ（game.logo を game.logoAt か上中央に描いて切り抜き）を大きく描く。
 - ゲームオブジェクトに app.js が求めるもの：mochi と同じ id・w・h・boot・step・draw・logo・attractState・selectMode・playing・canSave・snapshot・restore・S（mode・sid）・onStart/onEnd/lang、加えて `music={insts,songs,sfx}`（必須）、`resumeSong(S)`（つづきからの曲）、`cab`（印刷物、任意。MOCHI_CAB と同じ形、無ければ簡易版）、`saveLabel(S)`（任意）、`padLabels={a,b}`（スマホのボタン名の i18n キー、既定 jump/fan）、`howKeys(touch)`（? の操作一覧 [[キー, i18nキー]]、任意）、`i18n={ja:{...},en:{...}}`（BB_I18N に混ぜる）、`noPause`・`noPauseMenu`（START でポーズしない mode、任意）、チュートリアル（tutInfo・tutLines・startTutorial）は任意。
+- 起動ロゴ（こあ2 2026-12-13「移植盤と含めた各ゲーム、bitboxロゴとサウンドロゴを起動時につけてください」）：昔のメーカーロゴのように、ゲームの画面にまず BITBOX のマーク（キューブ＋BiTBOX、tools/bitbox-logo.py と同じ字）が約2.8秒出て、ジングル（サウンドロゴ）が鳴る。全作共通の1つの演出（横・縦画面とも。縦は少し上）。ホールではゲームごとに1回の訪問で1回、カメラが画面に着いたとき（3D なしなら開いたとき）。ボタン・タップ・クリックで飛ばせる（最初の6コマは受けない）。終わるとそのゲームのタイトル曲。
+  - 動き（60コマ/秒）：0–11 ブラウン管が温まる光の線 → 12–40 キューブが上から落ちる（ヒュー音・残像）→ 40–47 着地でつぶれ、土ぼこり、画面が1ドット揺れる（キック＋ドン）→ 44–62 クリームの楕円がキューブから右へ伸びて行き過ぎて戻る（シュッ）→ 64–88 B i T B O X が1字ずつ跳ねて着地（白く光る、上がっていくはじき）→ 84–92 i の点が落ちて弾む（ベル）→ 96 全体が光り、斜めの光の帯が流れ、星がまたたく（和音）→ 150–166 4段で暗くなる。
+  - ファイル：`js/bootart.js`（マークのドット、L＝194×57・S＝123×36、`node tools/bitbox-bootlogo.js` が tools/bitbox-logo.py の `--boot` から作る）、`js/bootsnd.js`（ジングルの音色と譜面、移植版の音の元）、`js/bootlogo.js`（window.BBBoot、描画と時間割）。app.js の bootFor／endBoot。
+  - 移植版（ぺったんたん！の FC・MD・NEOGEO）も同じ時間割を各機種の手段で再現する：仕様は mochi-famicom-spec.md §26・megadrive-mochi-spec.md §9・neogeo-mochi-spec.md §9。ジングルを変えたら3機種の曲も作り直す（各 build.sh）。
 - JS/CSS を変えたら `?v=` を上げる：共通は index.html、ゲームのファイルと app.js は games.js（ワークレットは `BB_CHIP_WORKLET` の `?v=`）。
 - 記録：localStorage `bitbox-v2`（`set`＝音・CRT、`scores.<id>`＝ベスト10）。あそびかた既読 `bitbox-howto-<id>`。
 

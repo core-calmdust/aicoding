@@ -49,7 +49,10 @@ const V = {
 // each voice's level offset when a section hands it a part (0.75 dB steps, against the part's usual voice)
 const VLV = { lead: 0, soft: 2, bell: 0, arp: 1, chord: 4, harp: 1, bass: 0, pad: 2, brass: 2, stab: 2, flute: 2, organ: 4, koto: 0, shaku: 1, epl: 0, square: 3 };
 // browser instrument -> [voice, level offset in 0.75 dB steps]
+const BOOT = { bb_fall: ['square', 2], bb_thump: ['bass', 0], bb_tb: ['bass', 0], bb_saw: ['bass', 1], bb_pl: ['bell', 0], bb_bell: ['bell', 0],
+  bb_up: ['lead', 0], bb_ld: ['lead', 0], bb_vh: ['flute', 2], bb_fw: ['chord', 4] };   // the BITBOX boot jingle (bitbox/js/bootsnd.js)
 function voiceOf(name) {
+  if (BOOT[name]) return BOOT[name];
   if (/^lead12$/.test(name)) return ['lead', 3];
   if (/^lead/.test(name)) return ['lead', 0];
   if (name === 'ans' || name === 'ansV') return ['soft', 2];
