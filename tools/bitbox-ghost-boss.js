@@ -2,10 +2,10 @@
 // sure the cart reaches the station soon after, also when the cart is lost just before, at, or after the boss falls.
 // Needs a local server at the repo root (default http://localhost:8765, env GT_BASE) and Playwright:
 //   python3 -m http.server 8765 &   node tools/bitbox-ghost-boss.js
-// Each case must reach STAGE CLEAR within LIMIT frames of the miss (the old bug rode the empty boss laps for ~70 s).
+// Each case must reach STAGE CLEAR within LIMIT frames of the miss (the old bug rode the empty boss laps for ~70 s; since 2026-12-13 a miss after the boss restarts just before the station).
 const path = require('path'), { execSync } = require('child_process');
 const pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
-const BASE = process.env.GT_BASE || 'http://localhost:8765', LIMIT = 1500;
+const BASE = process.env.GT_BASE || 'http://localhost:8765', LIMIT = 700;
 (async () => {
   let b; try { b = await pw.chromium.launch(); } catch (e) { b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }); }
   const p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
