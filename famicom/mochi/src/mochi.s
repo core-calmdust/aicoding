@@ -25,6 +25,7 @@
 .include "save.s"
 .include "pics.s"
 .include "screens.s"
+.include "select.s"
 .include "tut.s"
 .include "main.s"
 .include "music.s"

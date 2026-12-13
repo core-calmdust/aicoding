@@ -1364,8 +1364,31 @@ pic_theend:
   .byte 139,0,1,67,143,68,1,69,150,0,1,70,142,0,1,22,195,0,22,71,72,73,74,75,0,76,77,78,0,79,77,80
   .byte 0,81,82,73,83,84,74,85,86,223,0,1,39,195,0,5,1,64,0,0,1,133,0,10,128,164,4,0,0,4,0,16
   .byte 8,10,133,0,7,128,32,0,0,64,0,69,131,85,4,81,0,16,4,131,5,2,1,0,135,95,135,0,0,0
+pic_select:
+  .byte 1,1,0,0,1,15,4,0,16,15,4,56,22,15,4,7,39,15,4,39,56,15,15,48,37,15,15,48,22,15,15,18
+  .byte 56,15,15,23,40,2,3,4,5,15,2,3,6,7,0,0,22,129,130,132,132,129,0,132,132,128,131,129,132,0,0,131
+  .byte 129,129,131,132,130,132,132,137,0,23,161,211,225,229,199,168,225,230,170,217,159,231,167,137,216,160,200,218,224,212,225,229
+  .byte 167,136,0,23,201,105,251,107,164,169,251,106,249,136,141,112,134,138,252,101,247,162,248,163,251,107,135,136,134,5,158,180
+  .byte 187,183,147,130,183,15,145,180,156,177,154,154,181,157,147,180,187,177,187,184,144,136,155,2,19,86,144,83,2,84,81,139
+  .byte 19,9,68,89,80,49,71,243,114,238,239,137,31,1,28,139,19,9,68,73,20,87,78,213,203,46,115,137,31,1,28,139
+  .byte 19,14,68,222,35,36,41,37,38,41,40,43,31,226,31,223,132,31,1,28,131,19,4,198,192,191,193,131,19,1,69,145
+  .byte 30,11,29,19,19,196,188,149,220,227,214,185,194,150,19,4,197,178,235,140,130,91,5,143,208,195,19,86,143,83,27,84
+  .byte 85,81,19,182,233,142,92,96,91,100,91,255,205,19,68,109,240,56,75,88,76,109,241,49,71,52,134,31,7,28,19,175
+  .byte 0,153,102,232,130,91,16,111,117,19,68,110,104,74,51,90,70,110,202,87,78,50,34,133,31,27,28,19,171,0,165,98
+  .byte 92,93,99,242,108,151,19,68,222,35,36,41,37,38,41,40,43,31,226,31,223,132,31,14,28,19,172,133,146,97,103,244
+  .byte 95,94,113,152,19,69,145,30,12,29,19,16,9,4,82,57,72,77,79,3,67,149,19,3,18,47,2,131,0,5,1,10
+  .byte 14,19,86,142,83,29,84,85,85,81,19,19,145,140,131,129,128,130,137,136,19,19,68,49,71,88,76,49,232,49,71,88
+  .byte 71,89,80,133,31,1,28,131,19,4,144,134,132,133,131,19,13,68,87,78,90,70,230,181,87,78,231,197,73,20,133,31
+  .byte 1,28,139,19,13,68,187,41,36,31,35,36,41,37,38,41,40,43,133,31,1,28,139,19,1,69,145,30,1,29,171,19
+  .byte 1,86,145,83,1,238,139,19,16,68,199,236,233,52,199,236,56,75,88,76,199,236,49,71,52,130,31,1,28,139,19,20
+  .byte 68,46,219,74,51,46,219,74,51,90,70,193,220,87,78,50,34,31,31,28,139,19,20,68,182,185,43,183,190,41,31,191
+  .byte 186,31,189,185,183,186,38,41,184,31,28,139,19,1,69,145,30,12,29,19,19,151,150,19,153,209,149,19,19,151,150,19
+  .byte 10,165,154,19,19,176,155,19,19,165,241,130,245,29,241,245,245,247,244,249,245,248,242,251,253,249,243,253,245,246,241,250
+  .byte 252,218,234,245,245,208,237,245,245,217,143,130,31,21,143,31,31,194,210,202,31,196,143,198,195,202,204,195,31,188,178,203
+  .byte 201,192,221,130,31,1,143,130,31,135,170,133,0,2,240,48,132,0,3,204,255,255,132,0,3,204,255,255,132,0,3,76
+  .byte 95,95,132,0,3,8,10,10,132,0,3,128,160,160,135,10,0,0
 .segment "FIXED"
-pic_bank: .byte 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8
-pic_lo: .byte <pic_st_bite_ja, <pic_st_king_ja, <pic_st_deal_ja, <pic_st_sign_ja, <pic_st_throne_ja, <pic_st_serve_ja, <pic_st_tear_ja, <pic_title_ja, <pic_intro0_ja, <pic_intro1_ja, <pic_intro2_ja, <pic_intro3_ja, <pic_intro4_ja, <pic_intror_ja, <pic_st_bite_en, <pic_st_king_en, <pic_st_deal_en, <pic_st_sign_en, <pic_st_throne_en, <pic_st_serve_en, <pic_st_tear_en, <pic_title_en, <pic_intro0_en, <pic_intro1_en, <pic_intro2_en, <pic_intro3_en, <pic_intro4_en, <pic_intror_en, <pic_theend
-pic_hi: .byte >pic_st_bite_ja, >pic_st_king_ja, >pic_st_deal_ja, >pic_st_sign_ja, >pic_st_throne_ja, >pic_st_serve_ja, >pic_st_tear_ja, >pic_title_ja, >pic_intro0_ja, >pic_intro1_ja, >pic_intro2_ja, >pic_intro3_ja, >pic_intro4_ja, >pic_intror_ja, >pic_st_bite_en, >pic_st_king_en, >pic_st_deal_en, >pic_st_sign_en, >pic_st_throne_en, >pic_st_serve_en, >pic_st_tear_en, >pic_title_en, >pic_intro0_en, >pic_intro1_en, >pic_intro2_en, >pic_intro3_en, >pic_intro4_en, >pic_intror_en, >pic_theend
-NPIC = 29
+pic_bank: .byte 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8
+pic_lo: .byte <pic_st_bite_ja, <pic_st_king_ja, <pic_st_deal_ja, <pic_st_sign_ja, <pic_st_throne_ja, <pic_st_serve_ja, <pic_st_tear_ja, <pic_title_ja, <pic_intro0_ja, <pic_intro1_ja, <pic_intro2_ja, <pic_intro3_ja, <pic_intro4_ja, <pic_intror_ja, <pic_st_bite_en, <pic_st_king_en, <pic_st_deal_en, <pic_st_sign_en, <pic_st_throne_en, <pic_st_serve_en, <pic_st_tear_en, <pic_title_en, <pic_intro0_en, <pic_intro1_en, <pic_intro2_en, <pic_intro3_en, <pic_intro4_en, <pic_intror_en, <pic_theend, <pic_select
+pic_hi: .byte >pic_st_bite_ja, >pic_st_king_ja, >pic_st_deal_ja, >pic_st_sign_ja, >pic_st_throne_ja, >pic_st_serve_ja, >pic_st_tear_ja, >pic_title_ja, >pic_intro0_ja, >pic_intro1_ja, >pic_intro2_ja, >pic_intro3_ja, >pic_intro4_ja, >pic_intror_ja, >pic_st_bite_en, >pic_st_king_en, >pic_st_deal_en, >pic_st_sign_en, >pic_st_throne_en, >pic_st_serve_en, >pic_st_tear_en, >pic_title_en, >pic_intro0_en, >pic_intro1_en, >pic_intro2_en, >pic_intro3_en, >pic_intro4_en, >pic_intror_en, >pic_theend, >pic_select
+NPIC = 30
