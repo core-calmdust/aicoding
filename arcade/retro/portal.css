@@ -339,3 +339,12 @@ html[dir=rtl] .rd-info{padding:46px 20px 34px 40px}
 /* the plastic case's back: the sleeve sits inside the moulding too */
 .s-md .bk{background:linear-gradient(225deg,#202027,#09090c 40%,#141419);border-radius:calc(var(--u) * 1.6)}
 .s-md .bk-in{inset:calc(var(--u) * 3) calc(var(--u) * 6.4) calc(var(--u) * 3) calc(var(--u) * 3);box-shadow:0 0 0 calc(var(--u) * .35) rgba(255,255,255,.12)}
+/* the box and the cart sit as one group centred between the hint and the 表/裏 switch (こあ 2026-12-13「画像がちょっと下寄り
+   なので中央寄せに」): the grid alone centred the box and left the cart hanging over the switch */
+@media (min-width:861px){
+  .rd-turn{position:relative;top:-85px}
+  .rd-cart{bottom:140px}
+  .s-nes .rd-turn{top:-104px}.s-nes .rd-cart{bottom:159px}
+  .s-neogeo .rd-turn{top:-90px}.s-neogeo .rd-cart{bottom:123px}
+  .rd-spot{bottom:128px}
+}
