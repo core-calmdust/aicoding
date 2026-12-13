@@ -149,11 +149,11 @@ Object.assign(G, {
     photo(160, y, 0.04, f => { ring(f.crow[0], f.crow[1] + 6, 11, 13, 1); cross(f.crow[0], f.crow[1] + 6, 11, (t - 40) / 24); });
     if (t > 60) stamp('1 DOWN', 216, y + 30, t - 60, '#d8202a', 1);
     if (t < 100) return;
-    const rows = [['TIME LEFT', b.time / 100 + ' SEC  x100', b.time], ['GUNMEN', S.kills + '  x50', b.kills], ['NO HIT', b.life ? 'BONUS' : '-', b.life]];
+    const rows = [['TIME LEFT', b.time / 100 + 'S x100', b.time], ['GUNMEN', S.kills + '  x50', b.kills], ['NO HIT', b.life ? 'BONUS' : '-', b.life]];
     rows.forEach(([n, d, v], i) => {
       if (t < 110 + i * 20) return;
       const yy = 116 + i * 16;
-      D.text(n, 40, yy, BRASS); D.text(d, 190, yy, CREAM, { a: 'r' }); D.text(String(v), 270, yy, CYAN, { a: 'r' });
+      D.text(n, 52, yy, BRASS); D.text(d, 206, yy, CREAM, { a: 'r' }); D.text(String(v), 270, yy, CYAN, { a: 'r' });
     });
     if (t > 180) { D.rect(52, 164, 218, 1, '#8a6a3a'); D.text('TOTAL', 52, 170, BRASS); D.text(String(S.bonusPaid), 270, 170, RED, { a: 'r' }); }
     if (t > 300 && (t >> 4) & 1) D.text('4 MORE ON THE LIST', 160, 196, DUSK, { a: 'c' });
