@@ -12,7 +12,7 @@ const FX_KEY = { Digit0: '0', Digit3: '3', Digit4: '4', KeyV: 'V', KeyG: 'G', Ke
   KeyA: 'A', KeyP: 'P', KeyQ: 'Q', KeyR: 'R', KeyH: 'H', KeyI: 'I', KeyY: 'Y', KeyZ: 'Z', KeyX: 'X' };
 // the tracker letter -> the note's effect it sets (CS.fxFits says which channels can play it)
 const FX_FIELD = { A: 'vsl', P: 'fine', Q: 'ns', R: 'ns', H: 'sw', I: 'sw', Y: 'doff', Z: 'dz', X: 'rtg' };
-const GUT = 46, HDR = 22, RH = 15, PAD = 7;
+const GUT = 52, HDR = 24, RH = 17, PAD = 8;
 // the piano on the PC keys (as trackers have it): Z row the octave, Q row the octave above
 const PIANO = {};
 ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period', 'Semicolon', 'Slash'].forEach((c, k) => { PIANO[c] = k; });
@@ -25,7 +25,7 @@ class Tracker {
     this.row = 0; this.ci = 0; this.col = 0; this.top = 0; this.left = 0; this.pend = null; this.blk = null; this.anchor = null; this.clip = null;
     let o = {}; try { o = JSON.parse(localStorage.getItem('chipstudio-trk') || '{}') || {}; } catch (e) {}
     this.oct = o.oct != null ? o.oct : 4; this.step = o.step != null ? o.step : 1;
-    this.font = '500 12px "JetBrains Mono", ui-monospace, monospace'; this.cw = 7.2;
+    this.font = '500 14px "JetBrains Mono", ui-monospace, monospace'; this.cw = 7.2;
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
     this.bind(); this.resize();
   }
@@ -184,7 +184,7 @@ class Tracker {
       Lk.at.forEach((a, j) => {
         const r0 = this.tr(a), r1 = this.tr(a + Lk.len) - 1, y0 = Math.max(HDR, ry(r0)), y1 = Math.min(H, ry(r1) + RH); if (y1 <= y0) return;
         g.fillStyle = CSColor.rgba(col, .75); g.fillRect(X, y0 + 1, 2.5, y1 - y0 - 2);
-        if (r0 >= this.top) { g.font = '700 9px Outfit, system-ui'; g.fillStyle = col; g.textAlign = 'right'; g.fillText(CS.links.name(Lk) + (j + 1), X - 2, ry(r0) + RH / 2 + 0.5); g.textAlign = 'left'; g.font = this.font; }
+        if (r0 >= this.top) { g.font = '700 10.5px Outfit, system-ui'; g.fillStyle = col; g.textAlign = 'right'; g.fillText(CS.links.name(Lk) + (j + 1), X - 2, ry(r0) + RH / 2 + 0.5); g.textAlign = 'left'; g.font = this.font; }
       });
     }
     // the cursor
@@ -196,7 +196,7 @@ class Tracker {
     }
     // the header: channel names
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, HDR); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, HDR - 1, W, 1);
-    g.font = '600 10.5px Outfit, "Zen Kaku Gothic New", system-ui';
+    g.font = '600 12px Outfit, "Zen Kaku Gothic New", system-ui';
     B.forEach((C2, k) => {
       const X = L[k].x; if (X > W || X + C2.w < GUT) return; const on = k === this.ci, col = A.chipColor(C2.ch.chip);
       if (on) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(X, 0, C2.w, HDR - 1); }
@@ -215,7 +215,7 @@ class Tracker {
       g.fillText(first ? String(ri.bar).padStart(3, ' ') : '  ' + hx(ri.idx, 2).slice(-2), 4, y);
       if (r === lr) { g.fillStyle = '#5ee0c0'; g.fillRect(GUT - 4, ry(r) + 2, 2, RH - 4); }
     }
-    g.fillStyle = '#6f7b8c'; g.font = '600 9px Outfit, system-ui'; g.fillText(this.rlen(this.top) + 'f', 6, HDR / 2);
+    g.fillStyle = '#6f7b8c'; g.font = '600 10.5px Outfit, system-ui'; g.fillText(this.rlen(this.top) + 'f', 6, HDR / 2);
   }
   playingRow(C, r) { return this.playing(C, this.rt(r)); }
   noteText(ch, p) { if (ch.kind === 'noise') return hx(15 - (p & 15), 1) + '-#'; if (ch.kind === 'dpcm') return 'S' + hx(p, 2); return NOTE[((p % 12) + 12) % 12] + Math.max(0, Math.floor(p / 12) - 1); }

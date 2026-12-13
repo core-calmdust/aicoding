@@ -5,7 +5,7 @@
 const D = {
   ja: {
     title: 'チップスタジオ', sub: 'NSF ピアノロール・シーケンサー', lab: '開発室',
-    file: 'ファイル', newProj: '新規プロジェクト', open: 'プロジェクトを開く…', save: 'プロジェクトを保存', importBB: 'BITBOX の曲を読み込む…',
+    file: 'ファイル', newProj: '新規プロジェクト', openDemo: 'デモ曲を開く', openDemoQ: 'デモ曲を開きますか？ 今のプロジェクトは置き換わります（残すなら先に保存してください）。', metro: 'メトロノーム', countIn: '録音前のカウント（小節）。0小節目は録音の助走で、曲は1小節目から', countN: '{n}小節', countNone: 'なし', open: 'プロジェクトを開く…', save: 'プロジェクトを保存', importBB: 'BITBOX の曲を読み込む…',
     exportNsf: 'NSF を書き出す', exportBB: 'BITBOX 用 music.js を書き出す', exportWav: 'WAV を書き出す（この曲）', tryBB: 'BITBOX で鳴らす',
     play: '再生', stop: '停止', fromStart: '先頭へ', follow: '追従', undo: '元に戻す', redo: 'やり直す',
     draw: 'ペン', select: '選択', snap: 'グリッド', vel: 'ベロシティ', len: '長さ', ghost: '他のチャンネルを薄く表示',
@@ -83,7 +83,7 @@ const D = {
   },
   en: {
     title: 'CHIP STUDIO', sub: 'NSF piano-roll sequencer', lab: 'Lab',
-    file: 'File', newProj: 'New project', open: 'Open project…', save: 'Save project', importBB: 'Import BITBOX songs…',
+    file: 'File', newProj: 'New project', openDemo: 'Open the demo song', openDemoQ: 'Open the demo song? It replaces the current project (save first to keep it).', metro: 'Metronome', countIn: 'Count-in before recording (bars). Bar 0 is the run-up; the song starts at bar 1', countN: '{n} bars', countNone: 'none', open: 'Open project…', save: 'Save project', importBB: 'Import BITBOX songs…',
     exportNsf: 'Export NSF', exportBB: 'Export music.js for BITBOX', exportWav: 'Export WAV (this song)', tryBB: 'Play in BITBOX',
     play: 'Play', stop: 'Stop', fromStart: 'To start', follow: 'Follow', undo: 'Undo', redo: 'Redo',
     draw: 'Pen', select: 'Select', snap: 'Grid', vel: 'Velocity', len: 'Length', ghost: 'Show other channels faintly',

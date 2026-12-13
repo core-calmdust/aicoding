@@ -30,6 +30,8 @@ class App {
     this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.recArmed = false; this.posStamp = 0;
     try { const m = localStorage.getItem('chipstudio-recmode'); if (m === 'step' || m === 'live') this.S.recMode = m; } catch (e) {}
     if (!this.S.recMode) this.S.recMode = 'live';
+    this.S.metro = false; this.S.countIn = 4;   // metronome, and the bars played before the position when recording
+    try { const m = JSON.parse(localStorage.getItem('chipstudio-metro') || '{}'); if (typeof m.on === 'boolean') this.S.metro = m.on; if ([0, 1, 2, 4].includes(m.count)) this.S.countIn = m.count; } catch (e) {}
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
     this.header(); this.keys(); this.applyLang(); this.setView(this.S.view, true);
@@ -50,7 +52,7 @@ class App {
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
   litPitch() { return this.lit; }
-  fmtTime(f) { const s = f / CS.FPS; const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); }
+  fmtTime(f) { if (f < 0) return '-' + this.fmtTime(-f); const s = f / CS.FPS; const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); }
   fmtPos(t) { const s = this.song(), tm = this.tm(), st = tm.step(t) + 1e-9, i = Math.floor(st), b = Math.floor(i / s.bar), q = i - b * s.bar, r = Math.round(t - tm.at(i)); return (b + 1) + '.' + (Math.floor(q / 4) + 1) + (q % 4 || r ? '.' + (q % 4 + 1) + (r ? '+' + r : '') : ''); }
   rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = this.P.samples[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); return CS.noteName(p); }
   bpm() { return 3600 / CS.FPS * CS.FPS / (4 * this.song().t16) * (CS.FPS / 60); }
@@ -65,7 +67,7 @@ class App {
   }
   // the instrument the channel uses most (what a new note there most likely wants)
   pickUsedInst() { const c = {}; for (const n of this.track().notes) c[n.i] = (c[n.i] || 0) + 1; const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; if (k != null && this.P.insts[k]) { this.S.inst = +k; this.S.layer = 0; } }
-  fitView() { const s = this.song(), R = this.roll; R.zx = Math.max(0.6, Math.min(8, (R.cv._w - 66) / Math.max(s.bar * s.t16 * 4, Math.min(s.len, s.bar * s.t16 * 8)))); R.sx = 0; R.centerOn(this.track().notes); }
+  fitView() { const s = this.song(), R = this.roll; R.zx = Math.max(0.6, Math.min(8, (R.cv._w - 66) / Math.max(s.bar * s.t16 * 5, Math.min(s.len, s.bar * s.t16 * 8) + s.bar * s.t16))); R.sx = -R.preT(); R.centerOn(this.track().notes); }
   demo() {
     // a short tune so the first visit has something to hear: lead with velocity accents, the fast arp, bass and drums
     const p = CS.newProject(), s = p.songs[0]; s.name = 'demo'; s.len = 6 * 16 * 4; s.loop = 0;
@@ -185,13 +187,28 @@ class App {
   sendSong() { if (this.sendQ) return; this.sendQ = true; requestAnimationFrame(() => { this.sendQ = false; this.audio.post({ type: 'song', song: CS.compile(this.P, this.song()) }); this.save(); }); }
   changed() { this.sendSong(); this.save(); this.roll.dirty = true; }
   save() { clearTimeout(this.saveT); this.saveT = setTimeout(() => { DB.set('current', this.P); }, 700); }
-  play(from) {
+  // count: bars to play before `from` (a count-in; before the song's top the metronome counts alone)
+  play(from, count) {
     this.ensureAudio();
-    const at = from != null ? from : this.S.pos;
+    let at = from != null ? from : this.S.pos, pre = 0;
+    if (count) { const tm = this.tm(), s = this.song(), b = tm.step(at) - count * s.bar; if (b >= 0) at = tm.at(b); else { pre = Math.round(-b * (tm.at(4) - tm.at(0)) / 4); at = 0; } }
     this.audio.post({ type: 'project', proj: { chips: this.P.chips, samples: this.P.samples } });
     this.sendMute();
-    this.audio.post({ type: 'play', song: CS.compile(this.P, this.song()), at });
-    this.playing = true; this.playAt = at; this.ui();
+    this.audio.post({ type: 'play', song: CS.compile(this.P, this.song()), at, pre, beats: this.beats(pre), metro: this.S.metro });
+    this.playing = true; this.playAt = at - pre; this.ui();
+  }
+  // the metronome's beats (frames; true on a bar's first beat), and before the top as many as a count-in needs
+  beats(pre) {
+    const s = this.song(), tm = this.tm(), out = [], bpb = Math.max(1, Math.round(s.bar / 4));
+    if (pre > 0) { const bf = tm.at(4) - tm.at(0); for (let j = Math.ceil(pre / bf); j >= 1; j--) out.push([-j * bf, j % bpb === 0]); }
+    for (let k = 0; ; k++) { const t = tm.at(k * 4); if (t >= s.len || k > 20000) break; out.push([t, (k * 4) % s.bar === 0]); }
+    return out;
+  }
+  setMetro(on, count) {
+    if (on != null) { this.S.metro = on; this.audio.post({ type: 'metro', on }); }
+    if (count != null) this.S.countIn = count;
+    try { localStorage.setItem('chipstudio-metro', JSON.stringify({ on: this.S.metro, count: this.S.countIn })); } catch (e) {}
+    this.ui();
   }
   stop() { if (this.recording) this.recStop(); this.audio.post({ type: 'stop' }); this.playing = false; this.ui(); this.roll.dirty = true; }
   /* ---------- recording (MIDI) ---------- */
@@ -209,7 +226,7 @@ class App {
     if (this.roll.echo()) { this.toast(T('echoLocked'), 2600); return; }
     this.ensureAudio(); if (!this.midi.on) this.midi.toggle();
     this.recArmed = true;
-    if (this.S.recMode === 'live') { this.recording = true; this.begin('song'); if (!this.playing) this.play(); }
+    if (this.S.recMode === 'live') { this.recording = true; this.begin('song'); const from = this.playing ? this.playAt : this.S.pos; this.recFrom = from; this.play(from, this.S.countIn); }
     else this.toast(T('stepOn'), 2600);
     this.ui();
   }
@@ -241,10 +258,11 @@ class App {
     if (!this.playing) return;
     if (!d.playing) { this.playing = false; this.ui(); return; }
     const lat = this.audio.ctx ? (this.audio.ctx.outputLatency || this.audio.ctx.baseLatency || 0) : 0;
-    this.playAt = Math.max(0, d.tick - 1 - lat * CS.FPS); this.posStamp = performance.now();
+    const pt = d.tick - 1 - lat * CS.FPS; this.playAt = d.tick < 0 ? pt : Math.max(0, pt); this.posStamp = performance.now();
+    if (this.recFrom != null && this.playAt >= this.recFrom) this.recFrom = null;   // the count-in is over: what is played is written from here
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
     this.meters(d.st); this.drawScope(d.scope); this.posUI();
-    if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 66) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(0, this.playAt - vis * 0.08); R.clampScroll(); } }
+    if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 66) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } }
     this.roll.dirty = true;
   }
   sendMute() { const S = this.S, ids = CS.CH.map(c => c.id).filter(id => S.solo.size ? !S.solo.has(id) : S.mute.has(id)); this.audio.post({ type: 'mute', ids }); }
@@ -289,6 +307,8 @@ class App {
     $('#btnPlay').onclick = () => this.toggle();
     $('#btnHome').onclick = () => { this.S.pos = 0; if (this.playing) this.play(0); this.roll.sx = 0; this.roll.dirty = true; this.ui(); };
     $('#btnFollow').onclick = () => { S.follow = !S.follow; this.ui(); };
+    $('#btnMetro').onclick = () => this.setMetro(!S.metro);
+    { const ci = $('#countSel'); for (const n of [0, 1, 2, 4]) { const o = document.createElement('option'); o.value = n; o.textContent = n ? T('countN', { n }) : T('countNone'); ci.append(o); } ci.value = S.countIn; ci.onchange = () => { this.setMetro(null, +ci.value); ci.blur(); }; }
     $('#btnRec').onclick = () => this.recToggle();
     { const rm = $('#recMode'); for (const [v, k] of [['live', 'recLive'], ['step', 'recStep']]) { const o = document.createElement('option'); o.value = v; o.dataset.i18n = k; o.textContent = T(k); rm.append(o); } rm.value = this.S.recMode; rm.onchange = () => { this.setRecMode(rm.value); rm.blur(); }; }
     $('#btnMidi').onclick = () => { this.ensureAudio(); this.midi.toggle(); };
@@ -308,12 +328,13 @@ class App {
   applyLang() {
     document.documentElement.lang = T.lang();
     document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = T(e.dataset.i18n); });
+    document.querySelectorAll('#countSel option').forEach(o => { const n = +o.value; o.textContent = n ? T('countN', { n }) : T('countNone'); });
     document.querySelectorAll('[data-i18n-title]').forEach(e => { e.title = T(e.dataset.i18nTitle); e.setAttribute('aria-label', T(e.dataset.i18nTitle)); });
   }
   ui() {
     const S = this.S;
     $('#btnPlay').classList.toggle('on', this.playing);
-    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode;
+    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
     $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#toolDraw').setAttribute('aria-pressed', S.tool === 'draw'); $('#toolSel').setAttribute('aria-pressed', S.tool === 'select');
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
@@ -453,6 +474,7 @@ class App {
     const m = $('#menu'); m.innerHTML = '';
     const item = (k, fn, ico) => { const b = h('button', 'row', (ico || '') + '<span>' + T(k) + '</span>'); b.onclick = () => { m.hidden = true; fn(); }; m.append(b); };
     item('newProj', () => { if (confirm(T('newProj') + '?')) this.load(CS.newProject()); });
+    item('openDemo', () => { if (confirm(T('openDemoQ'))) this.load(this.demo()); });
     item('open', () => this.openFile());
     item('save', () => this.saveFile());
     m.append(h('hr'));

@@ -18,8 +18,14 @@ class ChipStudio extends AudioWorkletProcessor {
     switch (d.type) {
       case 'project': this.r.setProject(d.proj); this.mon.setProject(d.proj); break;
       case 'song': { const t = s.tick; s.song = d.song; if (s.playing) s.seek(t); break; }
-      case 'play': s.load(d.song); s.start(d.at || 0); break;
-      case 'stop': s.stop(); break;
+      case 'play':
+        s.load(d.song); this.beats = d.beats || null; this.metro = !!d.metro; this.bi = -1;
+        // a count-in: the song waits `pre` frames (the metronome counting) before it starts at `at`
+        if (d.pre > 0) { s.stop(); this.pre = { left: d.pre * sampleRate / CS.FPS, at: d.at || 0, n: d.pre }; }
+        else { this.pre = null; s.start(d.at || 0); }
+        this.lastT = this.vtick(); this.seekBeat(this.lastT); break;
+      case 'stop': s.stop(); this.pre = null; this.beats = null; break;
+      case 'metro': this.metro = !!d.on; break;
       case 'live': {
         // a key goes to the monitor while the song plays, to the channel itself while it stands; its release follows it
         const to = d.ev ? (s.playing ? this.mon : this.r) : (this.liveAt[d.ch] || this.r);
@@ -36,7 +42,26 @@ class ChipStudio extends AudioWorkletProcessor {
     const m = new Set(this.mask || []); for (const id in this.r.seq.live) m.delete(id);
     const k = [...m].sort().join(); if (k !== this.mk) { this.mk = k; this.r.setMute(m); }
   }
+  // the frame the transport is at: during a count-in, frames before the start (negative before the song's top)
+  vtick() { const P = this.pre; return P ? P.at - P.left * CS.FPS / sampleRate : this.r.seq.tick; }
+  seekBeat(t) { const B = this.beats; this.bi = -1; if (!B) return; let i = 0; while (i < B.length && B[i][0] < t) i++; this.bi = i; }
+  // the metronome: a short tick on each beat (higher on the bar), always during a count-in, else when it is on
+  clicks(L, n) {
+    const B = this.beats; if (!B) return;
+    const t = this.vtick();
+    if (t < this.lastT) this.seekBeat(t);   // the song looped
+    while (this.bi >= 0 && this.bi < B.length && B[this.bi][0] <= t) { const b = B[this.bi++]; if (this.metro || this.pre) this.ck = { f: b[1] ? 1760 : 1180, i: 0, a: b[1] ? 0.34 : 0.24 }; }
+    this.lastT = t;
+    const C = this.ck; if (!C) return;
+    const len = sampleRate * 0.035, w = 2 * Math.PI * C.f / sampleRate;
+    for (let i = 0; i < n && C.i < len; i++, C.i++) L[i] += Math.sin(w * C.i) * C.a * Math.exp(-C.i / (sampleRate * 0.008));
+    if (C.i >= len) this.ck = null;
+  }
   process(_, outputs) {
+    if (this.pre) {   // count-in: when it runs out the song starts
+      this.pre.left -= outputs[0][0].length;
+      if (this.pre.left <= 0) { const at = this.pre.at; this.pre = null; this.r.seq.start(at); }
+    }
     if (this.mask && this.mask.size) this.applyMute();
     const o = outputs[0], L = o[0], n = L.length;
     this.r.render(L, n);
@@ -45,13 +70,14 @@ class ChipStudio extends AudioWorkletProcessor {
       const M = this.mbuf; this.mon.render(M, n); for (let i = 0; i < n; i++) L[i] += M[i];
       this.monTail = Object.keys(this.mon.seq.live).length ? sampleRate / 4 : this.monTail - n;
     }
+    this.clicks(L, n);
     for (let i = 0; i < n; i++) { this.g += (this.gT - this.g) * 0.003; const v = L[i] * this.g; L[i] = v > 1 ? 1 : v < -1 ? -1 : v; this.scope[this.sp] = L[i]; this.sp = (this.sp + 1) & 1023; }
     if (o[1]) o[1].set(L);
     this.cnt += n;
     if (this.cnt >= sampleRate / 30) {
       this.cnt = 0; const s = this.r.seq;
       const sc = new Float32Array(512); for (let i = 0; i < 512; i++) sc[i] = this.scope[(this.sp - 512 + i) & 1023];
-      this.port.postMessage({ type: 'pos', tick: s.tick, playing: s.playing, st: s.state(), scope: sc }, [sc.buffer]);
+      this.port.postMessage({ type: 'pos', tick: this.pre ? this.vtick() : s.tick, playing: s.playing || !!this.pre, st: s.state(), scope: sc }, [sc.buffer]);
     }
     return true;
   }
