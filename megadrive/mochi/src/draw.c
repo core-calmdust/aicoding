@@ -1354,7 +1354,7 @@ static u16 kick_base(u16 f) {
   if (f == F_TANUKI_BALL) return F_TANUKI_BALL;
   return F_DARUMA0;
 }
-static void draw_enemy(Actor *e, s16 wx) {
+static inline __attribute__((always_inline)) void draw_enemy(Actor *e, s16 wx) {
   s16 x = PX(e->x) - 8 + wx, y = PX(e->y) - 16; u16 f = 0; u8 fl = e->dir < 0 ? SF_H : 0, side = e->st == ES_WALK || e->st == ES_FALL;
   if (e->st == ES_WAIT) return;
   if (e->type == EN_ONI) {
@@ -1378,12 +1378,14 @@ static void draw_enemy(Actor *e, s16 wx) {
   if (e->type == EN_TANUKI && e->st == ES_ROLL) { spr_rot(F_TANUKI_BALL, x, y, e->dir < 0 ? -((s32)e->t * 90) : (s32)e->t * 90, 0); return; }
   spr_frame(f, x, y, fl);
 }
-static void draw_daruma(Actor *d, s16 wx) {
+static inline __attribute__((always_inline)) void draw_daruma(Actor *d, s16 wx) {
   s16 x = PX(d->x) - 8 + wx, y = PX(d->y) - 16; s32 q; u8 k;
   if (d->hot && (S.frame & 2)) spr_frame(F_HOTBOX, x, y, 0);
   if (d->st == ES_LAD) { spr_frame(F_DARUMA_BACK, x, y, 0); return; }
-  if (d->st == ES_WOB) { s32 kk = 256 - d->wt * 256 / WOB_T; s32 sway = ((s32)ISIN((u8)(d->wt * 4700 >> 8)) * 115 >> 14) * kk >> 8; sway = sway * kk >> 8; spr_rot(F_DARUMA0, x, y, sway, 0); return; }
-  q = d->rot >> 8; k = (u8)(((q % 4) + 4) % 4);
+  if (d->st == ES_WOB) {   /* (0 <= wt < WOB_T; |a| <= 115, kk <= 256: muls.w and divu.w, not gcc's 32-bit library calls) */
+    s16 kk = 256 - (s16)udiv16((u16)d->wt << 8, WOB_T), a = (s16)((s32)ISIN((u8)(d->wt * 4700 >> 8)) * 115 >> 14); s32 sway = muls16(a, kk) >> 8;
+    sway = muls16((s16)sway, kk) >> 8; spr_rot(F_DARUMA0, x, y, sway, 0); return; }
+  q = d->rot >> 8; k = (u8)(q & 3);   /* (((q % 4) + 4) % 4) */
   { static const u16 FR[4] = { F_DARUMA0, F_DARUMA_SIDE, F_DARUMA_BACK, F_DARUMA_SIDE };
     if (d->st == ES_KICKED) spr_rot(FR[k], x, y, (s32)d->t * 77, k == 3); else spr_frame(FR[k], x, y, k == 3 ? SF_H : 0); }
 }

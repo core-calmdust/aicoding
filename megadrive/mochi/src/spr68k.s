@@ -1,9 +1,5 @@
 | PETTANTAN! (Mega Drive) — spr_frame in assembly: the hot path of the sprite table (see spr.c).
-| gcc spent ~2500 cycles a call here (u8/s16 mixing, the flags tested per part); this is ~400 + ~150 a part.
-| u8 spr_frame(u16 f, s16 x, s16 y, u8 flags): a frame of SPR_FRAMES with its top-left at x,y.
-| SprFrame { u16 p0; u8 n; s8 ox, oy; u8 w, h; u8 tiles; }   SprPart { u16 t; u8 w, h, pal; s8 dx, dy; pad }
-| PETTANTAN! (Mega Drive) — spr_frame in assembly: the hot path of the sprite table (see spr.c).
-| gcc spent ~2500 cycles a call here (u8/s16 mixing, the flags tested per part); this is ~450 + ~180 a part.
+| gcc spent ~2500 cycles a call here (u8/s16 mixing, the flags tested per part); this is ~450 + ~95 a part on screen (~180 when culled).
 | u8 spr_frame(u16 f, s16 x, s16 y, u8 flags): a frame of SPR_FRAMES with its top-left at x,y.
 | spr.h calls spr_frame_r with the arguments in d0-d3 (and every register but sp clobbered), which spares the
 | pushes and the register saves (~250 cycles a call); spr_frame is the same with the C calling convention.
@@ -67,13 +63,13 @@ spr_frame_r:
     add.w   %d7, %d7
 1:  lea     fc_t, %a1
     move.w  now, 0(%a1,%d7.w)
-    move.w  (%a4), %d0
-    lsl.w   #3, %d0
+    move.w  (%a4), %d1
+    lsl.w   #3, %d1                     | p0 * 8 (kept for the fast way's tables)
     lea     SPR_PARTS, %a0
-    adda.w  %d0, %a0                    | a0 = first part (p0 < 4096)
+    adda.w  %d1, %a0                    | a0 = first part (p0 < 4096)
     sub.w   (%a0), %d4                  | tb = v - p->t
 | the fast way, for a frame wholly on screen (no part to cull), not upside down, with room for all its parts: each
-| part is 14 instructions (the general loop below is ~25, for its culling and both mirrors)
+| part is 13 instructions on the precomputed SPR_PF entries (the general loop below is ~25, for its culling and both mirrors)
     tst.w   %d2
     blt     .Lslow
     move.w  %a2, %d0
@@ -104,59 +100,50 @@ spr_frame_r:
     adda.w  %d0, %a1
     add.w   #128, %d3
     add.w   #128, %d2
+    add.w   %d5, %d4                    | tb + fa: the entry's palette << 13 + tile plus these is the attribute (no carries)
+    lea     SPR_PF, %a0
+    adda.w  %d1, %a0                    | a0 = the first part's SPR_PF entry
     btst    #11, %d5
     bne.s   .Lfh
-.Lf:
-    move.b  6(%a0), %d1
-    ext.w   %d1
+.Lf:                                    | ~94 cycles a part
+    move.w  (%a0)+, %d1
     add.w   %d3, %d1
     move.w  %d1, (%a1)+                 | y
-    move.b  7(%a0), (%a1)+              | the size nibbles
-    addq.b  #1, %d6
-    move.b  %d6, (%a1)+                 | the link
-    moveq   #0, %d1
-    move.b  4(%a0), %d1
-    ror.w   #3, %d1
-    or.w    %d5, %d1
-    add.w   (%a0), %d1
+    addq.w  #1, %d6
+    move.w  (%a0)+, %d1
+    or.w    %d6, %d1
+    move.w  %d1, (%a1)+                 | the size nibbles, the link
+    move.w  (%a0)+, %d1
     add.w   %d4, %d1
     move.w  %d1, (%a1)+                 | attribute
-    move.b  5(%a0), %d0
-    ext.w   %d0
+    move.w  (%a0)+, %d0
     add.w   %d2, %d0
     move.w  %d0, (%a1)+                 | x
-    addq.l  #8, %a0
     dbra    %d7, .Lf
     move.b  %d6, nspr
     moveq   #1, %d0
     rts
-.Lfh:                                   | mirrored: from the right edge, x = edge - dx - pw
+.Lfh:                                   | mirrored: from the right edge, x = edge + SPR_PFM (-(dx + pw))
     add.w   %a2, %d2
+    move.w  %d1, %d0
+    lsr.w   #2, %d0
+    lea     SPR_PFM, %a2
+    adda.w  %d0, %a2
 .Lh:
-    move.b  6(%a0), %d1
-    ext.w   %d1
+    move.w  (%a0)+, %d1
     add.w   %d3, %d1
     move.w  %d1, (%a1)+
-    move.b  7(%a0), (%a1)+
-    addq.b  #1, %d6
-    move.b  %d6, (%a1)+
-    moveq   #0, %d1
-    move.b  4(%a0), %d1
-    ror.w   #3, %d1
-    or.w    %d5, %d1
-    add.w   (%a0), %d1
+    addq.w  #1, %d6
+    move.w  (%a0)+, %d1
+    or.w    %d6, %d1
+    move.w  %d1, (%a1)+
+    move.w  (%a0)+, %d1
     add.w   %d4, %d1
     move.w  %d1, (%a1)+
-    moveq   #0, %d1
-    move.b  2(%a0), %d1
-    lsl.w   #3, %d1                     | pw
-    move.b  5(%a0), %d0
-    ext.w   %d0
-    add.w   %d1, %d0
-    neg.w   %d0
+    addq.l  #2, %a0
+    move.w  (%a2)+, %d0
     add.w   %d2, %d0
     move.w  %d0, (%a1)+
-    addq.l  #8, %a0
     dbra    %d7, .Lh
     move.b  %d6, nspr
     moveq   #1, %d0

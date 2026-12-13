@@ -437,6 +437,10 @@ h += `#define N_LETTERS ${LET.length}\n#define LC(ch) (LIDX[(u8)(ch)])\n`;
 c += `const u16 PAL_SPR[32] = {${SPAL.flatMap(p => p.map((l, i) => i === 0 || l == null ? 0 : PO.mdWord(l))).join(',')}};\n`;
 c += `const u32 SPR_TILES[${sprTiles.length}] = {${hexw(sprTiles)}};\n`;
 c += `const SprPart SPR_PARTS[${parts.length}] = {${parts.map(p => `{${p.t},${p.w},${p.h},${p.pal},${p.dx},${p.dy},${((p.w - 1) << 2) | (p.h - 1)}}`).join(',')}};\n`;
+/* spr_frame_r's fast loop (spr68k.s): a part as the table entry's words, y, size << 8 (the link goes in the low byte),
+   palette << 13 + tile, x; SPR_PFM is x mirrored (-(dx + w * 8)) */
+c += `const u16 SPR_PF[${parts.length * 4}] = {${parts.map(p => `${p.dy & 0xFFFF},${(((p.w - 1) << 2) | (p.h - 1)) << 8},${(p.pal << 13) + p.t},${p.dx & 0xFFFF}`).join(',')}};\n`;
+c += `const s16 SPR_PFM[${parts.length}] = {${parts.map(p => -(p.dx + p.w * 8)).join(',')}};\n`;
 c += `const SprFrame SPR_FRAMES[${frames.length}] = {${frames.map(f => `{${f.p0},${f.n},${f.ox},${f.oy},${f.w},${f.h},${f.tiles}}`).join(',')}};\n`;
 const fid = n => frames.findIndex(f => f.name === n);
 c += `const u16 ROT_BASE[${frames.length}] = {${frames.map(f => { const i = fid(f.name + '@1'); return i < 0 ? 0 : i; }).join(',')}};\n`;
@@ -473,7 +477,7 @@ h += `#define N_LEVELGFX ${levelOut.length}\n`;
   h += `typedef struct { const u32 *tiles; const u16 *ops; const u16 *start; const u16 *init; u16 ninit, k; u8 step, pace; } SwayGfx;\nextern const SwayGfx SWAY_GFX[];\n#define N_SWAY ${N}\n#define SW_CAP ${SW_CAP}\n`;
   console.log('sway data', (rom / 1024).toFixed(0), 'KB');
 }
-h += 'extern const u16 LETTER_MD[];\nextern const u8 LIDX[128];\nextern const u16 PAL_SPR[32];\nextern const u32 SPR_TILES[];\nextern const SprPart SPR_PARTS[];\nextern const SprFrame SPR_FRAMES[];\nextern const u32 FONT_TILES[];\nextern const char FONT_CHARS[];\nextern const u32 DANGO_TILES[];\nextern const u32 MISC_TILES[];\nextern const u16 ROT_BASE[];\nextern const LevelGfx LEVEL_GFX[];\n#endif\n';
+h += 'extern const u16 LETTER_MD[];\nextern const u8 LIDX[128];\nextern const u16 PAL_SPR[32];\nextern const u32 SPR_TILES[];\nextern const SprPart SPR_PARTS[];\nextern const u16 SPR_PF[];\nextern const s16 SPR_PFM[];\nextern const SprFrame SPR_FRAMES[];\nextern const u32 FONT_TILES[];\nextern const char FONT_CHARS[];\nextern const u32 DANGO_TILES[];\nextern const u32 MISC_TILES[];\nextern const u16 ROT_BASE[];\nextern const LevelGfx LEVEL_GFX[];\n#endif\n';
 /* ---------------- the background's life: per-theme tables for draw.c draw_ambient (the browser's drawAmbient) ---------------- */
 {
   const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };

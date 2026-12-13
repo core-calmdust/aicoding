@@ -48,7 +48,7 @@ void spr_end(void) {
   if (!nspr) { sat[0] = 0; sat[1] = 0; sat[2] = 0; sat[3] = 0; nspr = 1; }   /* one sprite off screen */
   /* every entry was linked to the next as it was put (a pass over the table here cost ~6 lines a frame): end the list */
   sat[(u16)(nspr - 1) * 4 + 1] &= 0x0F00;
-#ifdef VBTEST
+#if defined(VBTEST) || defined(SATHASH)
   { extern u32 sat_hash; u16 i; for (i = 0; i < (u16)nspr * 4; i++) sat_hash = (sat_hash << 5) + (sat_hash >> 27) + sat[i]; }
 #endif
   vdp_dma_vram(VR_SAT, sat, nspr * 4);
@@ -60,7 +60,7 @@ void spr_tile(u16 tile, s16 x, s16 y, u8 w, u8 h, u16 attr) {
   if (nspr >= 80 || hx <= 128 - pw || hx >= 448 || hy <= 128 - ph || hy >= 352) return;
   PUT_SPR(hx, hy, (u16)(((w - 1) << 2) | (h - 1)) << 8, attr | tile);
 }
-#ifdef VBTEST
+#if defined(VBTEST) || defined(SATHASH)
 u32 sat_hash;   /* a hash of every sprite table (main.c, perf.py): a faster way must put the same sprites */
 #endif
 /* Room for a frame of n cells: the first free run of n in the pool; with none, evict the frame drawn longest ago (ties: the
