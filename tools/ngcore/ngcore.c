@@ -67,8 +67,18 @@ EXPORT void ng_set_input(int p, unsigned m) {
     if (m & 512) s &= ~se; else s |= se;
     stat = s;
 }
+/* run-ahead (as the Mega Drive core's md_set_skip; こあ2 2026-12-13「スマホはまだ熱くなる」): 1 = the next frame's
+   picture is never shown — nothing is drawn or converted (geo_lspc_set_novid keeps the sprite line buffers as drawing
+   would where the next frame reads them), so the frames shown stay the same, bit for bit. Reset after each frame */
+static unsigned skip = 0;
+EXPORT void ng_set_skip(unsigned s) { skip = s; }
 EXPORT void ng_run_frame(void) {
+    unsigned sk = skip; skip = 0;
+    geo_lspc_set_novid(sk == 1);
     geo_exec();
+    geo_lspc_set_novid(0);
+    geo_lspc_set_lastline(geo_lspc_line_now());
+    if (sk == 1) return;
     /* XRGB8888 words -> RGBA bytes: the 224 visible lines (raster lines 16..239) start 24 lines down the buffer
        (Geolith draws line n at row n + 8: libretro.c crops 8 + 16 at the top) */
     const uint32_t *s = vbuf + LSPC_WIDTH * 24;

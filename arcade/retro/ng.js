@@ -24,7 +24,8 @@
       w: 320, h: 224, stride: 320, fps: x.ng_fps_x1000() / 1000, aspect: 1,
       pads: [0, 0],
       setButtons(p, m) { this.pads[p] = m; },
-      runFrame() { x.ng_set_input(0, this.pads[0]); x.ng_set_input(1, this.pads[1]); x.ng_run_frame(); },
+      // skip (run-ahead): 1 = this frame is never shown, nothing is drawn (ngcore ng_set_skip); 2 is taken as a full frame
+      runFrame(skip) { x.ng_set_input(0, this.pads[0]); x.ng_set_input(1, this.pads[1]); if (x.ng_set_skip) x.ng_set_skip(skip === 1 ? 1 : 0); x.ng_run_frame(); },
       frame() { return new Uint8ClampedArray(mem(), x.ng_framebuffer(), 320 * 224 * 4); },
       raw() { const n = x.ng_audio_frames(); return { n, data: new Int16Array(mem(), x.ng_audio(), n * 2), rate: x.ng_audio_rate_x1000() / 1000 }; },
       ram() { return new Uint8Array(mem(), x.ng_ram(), 0x10000); },   // 68000 work RAM

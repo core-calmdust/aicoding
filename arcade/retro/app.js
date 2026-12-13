@@ -274,7 +274,7 @@ function nesMachine(rom) {
 }
 // NEOGEO (AES): Geolith with nullbios (ng.js); the same band-limited resampler for its ~55.9 kHz stereo
 async function ngMachine(rom) {
-  const m = await RetroNG.create('ng/ngcore.wasm?v=1', 'ng/nullbios-aes.zip?v=1', rom);
+  const m = await RetroNG.create('ng/ngcore.wasm?v=2', 'ng/nullbios-aes.zip?v=1', rom);
   let rs = null, rsOut = 0;
   return Object.assign(m, {
     view: { x: 0, y: 0, w: 320, h: 224 },

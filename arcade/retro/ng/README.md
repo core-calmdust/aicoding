@@ -9,7 +9,9 @@ Built from [Geolith](https://github.com/libretro/geolith-libretro) commit `b165a
 (emscripten, `STANDALONE_WASM`): Geolith's own source with our small front end `tools/ngcore/ngcore.c` (cartridge
 only, AES mode, raw YM2610 output at about 55.9 kHz stereo, the 2 KB memory card exported for the page to keep) and
 `cdstub.c` (the Neo Geo CD parts are not built). The build script removes Musashi's per-instruction bus-error
-`setjmp` (Geolith never raises one; it would need JS glue in wasm). Nothing else is changed.
+`setjmp` (Geolith never raises one; it would need JS glue in wasm), and applies `tools/ngcore/geolith-aicoding.patch`:
+a frame the page will not show (run-ahead's real frame, `ng_set_skip(1)`) draws nothing, while the sprite line
+buffers are kept as drawing would leave them, so every frame shown is the same bit for bit. Nothing else is changed.
 
     sh tools/ngcore/build.sh <geolith-libretro checkout> arcade/retro/ng/ngcore.wasm
 
