@@ -558,10 +558,10 @@ def _slab(S, rng, x, base, w, h, lean, mat, grp):
     face = [(x, base)] + top + [(x + w, base)]
     th = int(rng.integers(3, 5))
     back = [(px + th, py - th * .7) for (px, py) in face]
-    S.part(S.poly(back), mat, flat=True, lift=0.5, group=grp)                  # the snapped top edge, lit
-    S.part(S.poly([back[-2], back[-1], face[-1], face[-2]]), mat, flat=True, lift=-0.32, group=grp)   # its end, dark
+    S.part(S.poly(back), mat, flat=True, lift=0.62, group=grp)                  # the snapped top edge, lit
+    S.part(S.poly([back[-2], back[-1], face[-1], face[-2]]), mat, flat=True, lift=-0.5, group=grp)   # its end, dark
     fm = S.poly(face)
-    S.part(fm, mat, flat=True, lift=0.06 - 0.035 * lean, group=grp)  # leaning back catches more light
+    S.part(fm, mat, flat=True, lift=0.1 - 0.06 * lean, group=grp)  # leaning back catches more light
     if mat is BRKW:                                              # brick courses on a chunk of wall
         for yy in range(int(base - h) + 3, int(base), 3):
             S.tones(fm & S.rect(0, yy, S.w, 1), -1)
@@ -577,7 +577,7 @@ def _slab(S, rng, x, base, w, h, lean, mat, grp):
 def rubble(seed, w=40, h=20):
     """a pile of big broken slabs, h tall (about half a man), w wide"""
     rng = np.random.default_rng(seed)
-    S = Sprite(w, h + 2)
+    S = Sprite(w + 5, h + 2)
     n = 2 if w < 36 else 3
     ends = []
     order = list(range(n)); rng.shuffle(order)
@@ -595,8 +595,17 @@ def rubble(seed, w=40, h=20):
         cx, cy = rng.uniform(1, w - 2), h + rng.uniform(-1, 1.5)
         m = S.poly([(cx - 2, cy + 1), (cx - .5, cy - 1.8), (cx + 2, cy - .6), (cx + 1.2, cy + 1)])
         S.part(m, [CONC, BRKW, CONC2][k % 3], bulge=0.3, lift=0.1, group=30 + k)
-    S.finish(soft=True)
+    # no ink (こあ2 2026-12-13 "瓦礫、縁取りなしで陰影はしっかりで"): the forms come from the light alone —
+    # each piece throws its shadow down-right onto the pieces behind it, and the pile onto the wall
+    from kit import shift
+    pid = S.pid
+    cast = S.drawn() & ((shift(pid, 2, 1) > pid) | (shift(pid, 1, 2) > pid) | (shift(pid, 3, 1) > pid))
+    S.tones(cast, -2)
+    S.finish(outline=False, inner=False)
     a = np.array(S.img())
+    op = a[..., 3] > 0
+    wall = ~op & (shift(op, 3, 1) | shift(op, 2, 0) | shift(op, 4, 2))
+    a[wall] = (18, 10, 26, 120)
     rebar = hx('#3a2a26'); rust = hx('#7a4a30')
     for (ex, ey) in ends[:2]:                                    # rebar bent out of the snapped edges
         x, y = ex - 4, ey + 2
