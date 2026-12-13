@@ -68,6 +68,82 @@ function embers(x, y, t, n, spread) {
 }
 
 Object.assign(G, {
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2):
+     town: the camera sinks from the night sky past Lantern Hollow on the rim — warm windows, strung lanterns swaying — down
+       the abyss wall to the Heartlight pulsing far below. gloom: black smoke boils up out of the abyss, eyes open in it; the
+       lanterns go out one by one (FFT), the windows die, and only the eyes are left. flint: in the dark a match — Flint lights
+       a flare, packs the rest (one, two, three...), GLIM zips in and lights up beside him; he steps to the rim and dives,
+       the camera falling after his flare. */
+  hollow(y, t, lit, wind) {
+    // the town on the rim at height y: the cliff edge, houses with windows, a string of lanterns between two poles
+    D.rect(0, y, SW, 400, '1'); for (let x = 0; x < SW; x += 6) D.rect(x, y + ((x * 7) % 5), 6, 3, '2');
+    for (let i = 0; i < 6; i++) { const x = 8 + i * 38, h = 22 + (i * 13) % 16, w = 28; D.rect(x, y - h, w, h, '2'); for (let k = 0; k < 5; k++) D.rect(x - 2 + k * 2, y - h - 6 + k, w + 4 - k * 4, 1, '3');
+      for (let k = 0; k < 2; k++) { const on = lit > (i * 2 + k) / 12; D.rect(x + 5 + k * 12, y - h + 7, 6, 6, on ? ((t >> 5) + i + k) % 7 ? 'm' : 'n' : '0'); if (on) { D.g.globalAlpha = 0.25; C.disc(x + 8 + k * 12, y - h + 10, 7, 'n'); D.g.globalAlpha = 1; } } }
+    D.rect(4, y - 60, 2, 60, '9'); D.rect(SW - 6, y - 60, 2, 60, '9');
+    for (let i = 0; i < 9; i++) { const q = (i + 1) / 10, lx = 5 + q * (SW - 10), ly = y - 60 + Math.sin(q * Math.PI) * 16 + Math.sin(t / 20 + i) * wind; D.px(lx, ly - 4, '9'); const on = lit > i / 9;
+      if (on) drawGlow(lx, ly + 2, 7, ['m', 'n', 'o']); D.spr(on ? 'lantern_on' : 'lantern_off', Math.round(lx) - 3, Math.round(ly) - 3); }
+    for (let x = 0; x < SW; x++) if (((x * 13) % 7) < 3) D.px(x, y - 61 + Math.round(Math.sin(x / (SW - 10) * Math.PI) * 16), '9');
+  },
+  openArt(sc, t) {
+    const g = D.g;
+    g.save(); g.beginPath(); g.rect(0, 0, SW, 196); g.clip();
+    if (sc === 'town') {
+      const H = 520, cam = C.inn(C.k(t, 20, 220)) * (H - 196);
+      g.save(); g.translate(0, -Math.round(cam));
+      D.rect(0, 0, SW, H, '0'); for (let i = 0; i < 50; i++) D.px((i * 97) % 240, (i * 61) % 120, ((t >> 4) + i) % 9 ? (i % 3 ? '3' : '5') : '7');
+      C.disc(190, 40, 10, 'E'); C.disc(186, 37, 9, '6');
+      this.hollow(150, t, 1, 2);
+      // the abyss below the rim: the walls closing in, roots and drips, and the Heartlight at the bottom
+      for (let y = 160; y < H; y += 4) { const w = 30 + Math.sin(y / 23) * 8 + (y - 160) * 0.08; D.rect(0, y, w, 4, '2'); D.rect(SW - w, y, w, 4, '2'); D.rect(w - 2, y, 2, 4, '3'); D.rect(SW - w, y, 2, 4, '3'); }
+      for (let i = 0; i < 8; i++) { const x = i & 1 ? 200 - i * 3 : 30 + i * 3, y = 190 + i * 38; D.rect(x, y, 1, 14 + (i * 5) % 10, '2'); }
+      const pulse = 1 + Math.sin(t / 14) * 0.08; drawGlow(120, H - 10, Math.round(44 * pulse), ['7', 'l', 'm', 'n', 'o', 'e']);
+      for (let i = 0; i < 12; i++) { const ph = (t + i * 23) % 120, x = 120 + Math.sin(i * 2 + ph / 15) * (20 + i * 3); D.px(x, H - 20 - ph * 1.6, ph < 60 ? 'l' : 'n'); }
+      g.restore();
+      if (cam > 200 && (t >> 4) & 1) D.text('THE HEARTLIGHT', 120, 30, 'n', { a: 'c' });
+    } else if (sc === 'gloom') {
+      // the Gloom boils up from the rim's edge and the lights die one by one
+      const lit = 1 - C.k(t, 60, 220);
+      D.rect(0, 0, SW, 196, '0'); for (let i = 0; i < 30; i++) D.px((i * 97) % 240, (i * 61) % 80, '3');
+      this.hollow(150, t, lit, 2 + (t > 60 ? 3 : 0));
+      const rise = C.out(C.k(t, 10, 200));
+      for (let i = 0; i < 26; i++) { const a = i * 2.3, ph = (t * 0.6 + i * 17) % 90, x = 120 + Math.sin(a + t / 40) * (40 + (i * 13) % 90), y = 196 - rise * 150 + (i * 23) % 90 - ph * 0.3; C.disc(x, y, 10 + (i % 4) * 4, i % 3 ? '1' : 'I'); C.disc(x - 2, y - 3, 6 + (i % 3) * 2, i % 2 ? '0' : '1'); }
+      for (let i = 0; i < 10; i++) { const at = 80 + i * 14; if (t < at || ((t + i * 37) % 120) < 6) continue; const x = 30 + (i * 53) % 180, y = 196 - rise * 120 + (i * 29) % 60; D.rect(x - 4, y, 3, 2, 'p'); D.rect(x + 2, y, 3, 2, 'p'); }
+      if (t > 70 && t < 230) { const i = Math.floor((t - 60) / 18); if (((t - 60) % 18) < 10) D.text('FFT', 20 + ((i * 47) % 200), 70 + (i % 3) * 10, '8', { a: 'c', sh: '0' }); }
+      if (t > 240) { C.dim(SW, 196, '0', Math.min(14, (t - 240) / 3)); for (const dx of [-26, 26]) { C.disc(120 + dx, 96, 10, 'r'); C.disc(120 + dx, 96, 8, 'q'); C.disc(120 + dx, 97, 3, 'p'); } }
+    } else {
+      // flint: the match, the flare, packing, GLIM, the dive
+      D.rect(0, 0, SW, 196, '0');
+      const dive = Math.max(0, t - 250), fall = dive * dive * 0.05;
+      const fx = 100, fy = 120 - Math.min(80, fall * 0.4);
+      if (t > 20 && dive === 0) {
+        const r = t < 40 ? 10 + ((t * 7) % 3) : 46 + Math.sin(t / 3) * 2; drawGlow(fx + 24 + Math.max(0, t - 232) * 3, fy + 6, Math.round(r), ['l', 'm', 'n', 'o', 'e']);
+      }
+      // the rim's edge on the right, where he dives from
+      const ry = 150, walk = Math.max(0, t - 232) * 3;
+      if (dive === 0) {
+        D.rect(0, ry, 200, 60, '2'); D.rect(0, ry, 200, 2, '3'); for (let x = 196; x < 204; x += 2) D.rect(x, ry + (x - 196), 2, 60, '1');
+        D.spr(t > 130 && t < 220 ? 'fl_throw' : t > 232 ? 'fl_run' + ((t >> 2) & 1) : t > 220 ? 'fl_cheer' : 'fl_stand', fx + walk, ry - 36, { s: 2 });
+        if (t >= 20 && t < 40) D.text('SCRITCH', fx + 30, ry - 56, 'l', { a: 'c', sh: '0' });
+        if (t > 30) D.spr((t >> 2) & 1 ? 'flare0' : 'flare1', fx + 22 + walk, ry - 26);
+        // the flares packed into the pouch one by one (70–190)
+        const nf = Math.max(0, Math.min(6, Math.floor((t - 70) / 20)));
+        if (t < 232) { D.spr('pouch', fx - 20, ry - 14); for (let i = 0; i < nf; i++) D.spr('flare_dead', fx - 24 + i * 5, ry - 24 - (i & 1) * 2); }
+        if (t > 70 && t < 200) D.text('x' + nf, fx - 14, ry - 36, 'n', { a: 'c', sh: '0' });
+        // GLIM zips in at 150
+        if (t > 150) { const k = C.out(C.k(t, 150, 190)), gx = Math.round(-20 + k * 156 + Math.sin(t / 8) * 4), gy = Math.round(60 + k * 30 + Math.cos(t / 6) * 3); drawGlow(gx + 3, gy + 3, 14, ['l', 'C', 'i']); D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', gx, gy); if (t > 160 && t < 200 && (t >> 2) & 1) D.text('BZZT!', gx + 4, gy - 12, 'C', { a: 'c', sh: '0' }); }
+        if (t > 230) D.text('ALL THE WAY DOWN!', 120, 40, 'l', { a: 'c' });
+      } else {
+        // the dive: Flint head-first down the shaft, the flare's light streaking, GLIM after him; the walls racing up
+        for (let i = 0; i < 16; i++) { const y = ((i * 37) - dive * 6) % 196; D.rect(i & 1 ? 4 : 220, (y + 196) % 196, 16, 10, '2'); D.rect(i & 1 ? 20 : 212, (y + 220) % 196, 8, 1, '3'); }
+        const dx = 120 + Math.sin(dive / 10) * 6, dy = Math.min(90, 40 + dive * 1.2);
+        drawGlow(dx + 8, dy + 20, 30, ['l', 'm', 'n', 'o', 'e']); D.spr('fl_dive', dx - 8, dy - 4, { s: 2 });
+        for (let j = 0; j < 4; j++) D.rect(dx - 2 + j * 4, dy - 20 - j * 6, 2, 10, 'm');
+        drawGlow(dx + 30, dy - 20, 10, ['l', 'C', 'i']); D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', dx + 27, dy - 23);
+        if (dive < 90 && (t >> 3) & 1) D.text('HERE WE GOOO!', 120, 30, 'n', { a: 'c' });
+      }
+    }
+    g.restore();
+  },
   /* ---------------- the stage card ---------------- */
   drawIntro() {
     const S = this.S, t = S.t, def = this.def();

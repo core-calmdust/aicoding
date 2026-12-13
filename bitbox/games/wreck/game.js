@@ -1163,10 +1163,81 @@ const G = {
     const px = 20, py = 30, pw = 200, ph = 160;
     D.rect(px - 2, py - 2, pw + 4, ph + 4, '7'); D.rect(px, py, pw, ph, 'I');
     const g = D.g; g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip();
-    this.storyPic(pn.sc, px, py, pw, ph, t);
+    if (S.mode === 'opening') this.openArt(pn.sc, px, py, pw, ph, t); else this.storyPic(pn.sc, px, py, pw, ph, t);
     g.restore();
     pn.l.forEach((s, i) => { const shown = window.BBCard ? window.BBCard.type(s, t - i * 30, 1.2) : s; D.text(shown, 120, 214 + i * 14, '7', { a: 'c' }); });
     if (t > 60 && (t >> 4) % 2) D.text('A: NEXT', 120, 300, '9', { a: 'c' });
+  },
+  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2):
+     city: the night city; a KRUSH crane swings in and slaps a COMING SOON: MEGA-MALL poster on a block of flats; the charges
+       at its foot pop (BOOM BOOM BOOM), it sinks into its own dust while the tenants run for it (EEK!), and the poster's mall
+       is all that's left. krush: his office (scenery.js) with a sneer and his line in a balloon, the detonator's timer set
+       (CLICK). hanna: a rooftop at midnight — a charge on the parapet ticking; Hanna hops out of the hatch, Big Betty comes
+       up in a twirl, she leaps and pounds the roof (KRAK!), and the camera falls with her through the floors. */
+  openArt(sc, x, y, w, h, t) {
+    const C = window.BBCard, g = D.g, cx = x + w / 2;
+    if (sc === 'city') {
+      D.rect(x, y, w, h, 'I'); for (let i = 0; i < 30; i++) D.px(x + (i * 67) % w, y + (i * 31) % 70, (t + i * 9) % 50 < 3 ? '7' : '9');
+      // the skyline behind
+      for (let i = 0; i < 10; i++) { const bx = x + i * 22, bh = 40 + (i * 29) % 50; D.rect(bx, y + h - 20 - bh, 20, bh, '1'); for (let yy = y + h - 16 - bh; yy < y + h - 22; yy += 6) D.px(bx + 6 + (yy % 3) * 4, yy, (yy + i) % 5 ? 'm' : '2'); }
+      D.rect(x, y + h - 20, w, 20, '2'); D.rect(x, y + h - 20, w, 1, '3');
+      // the block of flats: in the middle, lit windows; the poster goes on at 60; the blast at 130, sinking till 220
+      const blast = t >= 130, sink = blast ? Math.min(100, (t - 130) * (t - 130) * 0.02) : 0, fx = cx - 30, fy = y + 40 + sink, fw = 60;
+      g.save(); g.beginPath(); g.rect(x, y, w, h - 20); g.clip();
+      D.rect(fx, fy, fw, 100, '3'); D.rect(fx, fy, fw, 3, '8'); for (let yy = fy + 8; yy < fy + 96; yy += 12) for (let xx = fx + 6; xx < fx + fw - 6; xx += 12) D.rect(xx, yy, 7, 7, blast ? '1' : ((xx + yy) >> 3) % 3 ? 'm' : '2');
+      if (t > 60) { const k = C.out(C.k(t, 60, 76)); const py2 = Math.round(fy + 10 - (1 - k) * 60); D.rect(fx + 4, py2, fw - 8, 34, 'D'); D.frame(fx + 4, py2, fw - 8, 34, 'q'); D.text('COMING', cx, py2 + 4, 'q', { a: 'c', sh: false }); D.text('SOON', cx, py2 + 12, 'q', { a: 'c', sh: false }); D.text('MEGA', cx, py2 + 22, '1', { a: 'c', sh: false }); }
+      g.restore();
+      // the crane: a jib from the right, the hook carrying the poster in (30–60), then swinging back
+      const jk = C.out(C.k(t, 0, 30)), hx = Math.round(x + w - 10 - jk * 70 + (t > 70 ? Math.min(60, (t - 70) * 1.5) : 0)), hy = y + 20 + (t > 30 && t < 70 ? 20 : 0);
+      D.rect(x + w - 16, y, 6, h - 20, '8'); for (let yy = y; yy < y + h - 20; yy += 8) D.px(x + w - 14, yy + 3, '9'); D.rect(hx - 4, y + 6, x + w - hx, 4, 'l'); for (let xx = hx; xx < x + w - 10; xx += 6) D.px(xx, y + 8, '1'); D.rect(hx, y + 10, 1, hy - y - 10, '9'); D.rect(hx - 2, hy, 5, 3, '8'); D.text('KRUSH', x + w - 40, y + 12, 'q', { a: 'c', sh: false });
+      if (t > 30 && t < 62) { D.rect(hx - 20, hy + 3, 40, 14, 'D'); D.text('SOON', hx, hy + 6, 'q', { a: 'c', sh: false }); }
+      // the charges: blinking at the foot, then the blast and the dust
+      if (!blast) for (let i = 0; i < 4; i++) { D.rect(fx + 4 + i * 16, y + h - 26, 6, 6, 'q'); if ((t + i * 4) & 8) D.px(fx + 6 + i * 16, y + h - 27, 'l'); }
+      else {
+        const a = t - 130;
+        for (let i = 0; i < 4; i++) if (a < 24 + i * 6 && a > i * 6) { C.disc(fx + 7 + i * 16, y + h - 24, 6 + (a - i * 6) * 0.5, (a & 2) ? 'l' : 'n'); }
+        const settle = 1 - C.k(a, 90, 160); if (settle > 0) for (let i = 0; i < 12; i++) { const r = (6 + Math.min(20, a * 0.3) + (i % 3) * 3) * settle, dx = fx - 14 + i * 8, dy = y + h - 22 - (i % 4) * 6 - Math.min(30, a * 0.25); C.disc(dx, dy, r * Math.min(1, a / 30), i & 1 ? '9' : '8'); }
+        if (a < 50 && (t >> 2) & 1) D.text('BOOM BOOM BOOM!', cx, y + 26, 'n', { a: 'c', sh: '1' });
+      }
+      // the tenants running out
+      if (t > 110) for (let i = 0; i < 3; i++) { const tx2 = cx - 8 + (i & 1 ? 1 : -1) * (t - 110 - i * 6) * (1.2 + i * 0.2); if (t - 110 > i * 6) D.spr('tenant_run', tx2, y + h - 38, { flip: !(i & 1) }); }
+      if (t > 112 && t < 160 && (t >> 3) & 1) D.text('EEK!', cx - 40, y + h - 50, '7', { a: 'c', sh: '1' });
+      // what is left: the poster on its own in the dust, MEGA-MALL
+      if (t > 230) { const k = C.back(C.k(t, 230, 246)); D.rect(cx - 40, y + 60 + (1 - k) * 40, 80, 30, 'D'); D.frame(cx - 40, y + 60 + (1 - k) * 40, 80, 30, 'q'); D.text('MEGA-MALL', cx, y + 66 + (1 - k) * 40, 'q', { a: 'c', sh: false }); D.text('BY KRUSH', cx, y + 77 + (1 - k) * 40, '1', { a: 'c', sh: false }); }
+      return;
+    }
+    if (sc === 'krush') {
+      window.WreckScenery.story('krush', x, y, w, h, t);
+      if (t > 50 && ((t - 50) % 120) < 80) { const bx = x + 96, by = y + 36; D.rect(bx - 1, by - 1, 94, 16, '1'); D.rect(bx, by, 92, 14, 'D'); for (let i = 0; i < 5; i++) D.rect(bx + 6 - i, by + 14 + i, 3, 1, '1'); D.text('WHO CARES?', bx + 46, by + 3, '1', { a: 'c', sh: false }); }
+      if (t > 180 && t < 210) D.text('CLICK', x + 140, y + 104, 'l', { a: 'c', sh: '1' });
+      return;
+    }
+    // hanna
+    const fall = Math.max(0, t - 200), cam = Math.min(400, fall * fall * 0.04);
+    D.rect(x, y, w, h, 'I'); for (let i = 0; i < 30; i++) D.px(x + (i * 67) % w, y + (i * 31) % 80 - cam * 0.2, '7');
+    g.save(); g.translate(0, -Math.round(cam));
+    const roof = y + h - 40;
+    // the roof, the hatch, the ticking charge on the parapet
+    D.rect(x, roof, w, 400, '9'); D.rect(x, roof, w, 2, '8'); D.rect(x, roof - 8, 6, 8, '8'); D.rect(x + w - 6, roof - 8, 6, 8, '8');
+    for (let k = 1; k < 6; k++) { const fy = roof + k * 60; D.rect(x, fy, w, 8, '2'); D.rect(x, fy, w, 1, '3'); for (let i = 0; i < 4; i++) D.rect(x + 20 + i * 46, fy - 30, 14, 20, '1'); }
+    D.rect(x + 30, roof - 4, 24, 4, '2'); D.rect(x + 30, roof - 14 + (t > 40 && t < 60 ? -6 : t >= 60 ? -10 : 0), 24, 3, '8');
+    D.rect(x + w - 30, roof - 14, 12, 8, 'q'); D.rect(x + w - 26, roof - 18, 4, 4, '1'); if ((t >> 4) & 1) D.px(x + w - 25, roof - 19, 'l'); if (t < 200 && (t >> 4) & 1) D.text('TICK', x + w - 24, roof - 30, 'q', { a: 'c', sh: '1' });
+    // Hanna: up out of the hatch (40–70), Big Betty in a twirl (90–130), the leap and the pound (160–200), then through
+    const hx = x + 70, lift = C.out(C.k(t, 40, 70));
+    if (t > 40 && fall === 0) {
+      const leap = t >= 160 ? Math.sin(Math.min(1, (t - 160) / 40) * Math.PI) * 30 : 0, pose = t >= 180 ? 'h_pound' : t >= 160 ? 'h_jump' : t >= 90 && t < 130 ? 'h_joy' : 'h_stand';
+      D.g.save(); D.g.beginPath(); D.g.rect(x, y, w, roof - y); D.g.clip();
+      D.spr(pose, hx, Math.round(roof - 40 + (1 - lift) * 40 - leap), { s: 2 });
+      if (t >= 90 && t < 180) { const a = t < 130 ? (t - 90) * 0.4 : 0; D.g.save(); D.g.translate(hx + 28, roof - 22 - leap); D.g.rotate(a); D.spr('ham_up', -7, -20, { s: 2 }); D.g.restore(); }
+      if (t >= 180) D.spr('ham_down', hx + 10, Math.round(roof - 10 - leap), { s: 2 });
+      D.g.restore();
+      if (t > 96 && t < 140) D.text('BIG BETTY!', hx + 16, roof - 70, 'l', { a: 'c', sh: '1' });
+    }
+    if (t >= 196 && t < 230) { C.spark(hx + 16, roof, 8, 'l', 'n'); D.text('KRAK!', hx + 16, roof - 50, 'n', { a: 'c', s: 2, sh: '1' }); }
+    if (t >= 196) { D.rect(hx - 4, roof, 40, 400, 'I'); for (let i = 0; i < 6; i++) D.rect(hx - 4 + i * 7, roof + (i % 2) * 3, 4, 3, '8'); for (let k = 1; k < 6; k++) D.rect(hx - 4, roof + k * 60, 40, 8, 'I'); }
+    if (fall > 0) { const py = roof - 10 + fall * fall * 0.04 + 20; D.spr('h_fall', hx, py, { s: 2 }); D.spr('ham_down', hx + 8, py + 34, { s: 2 }); for (let i = 0; i < 6; i++) D.spr('chunk', hx - 8 + (i * 13) % 50, py - 20 - i * 12 - ((t * 2) % 12)); }
+    g.restore();
+    if (fall > 20 && (t >> 3) & 1) D.text('WHOAAA!', cx, y + 20, '7', { a: 'c', sh: '1' });
   },
   storyPic(sc, x, y, w, h, t) {
     const cx = x + w / 2;
