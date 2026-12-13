@@ -1307,8 +1307,8 @@ def bonus_attr(bx, by):
 def bonus_cell(c, sr):
     if (c, sr) in BONUS_HUD: return BONUS_HUD[(c, sr)]
     if sr in (23, 29): return 0
-    for k, c0 in enumerate(PAD_C0):
-        if c0 <= c < c0 + 8: return k * 64 + (sr - 24) * 8 + (c - c0)
+    for k, c0 in enumerate(PAD_C0):     # (the sakura / yomogi cushions: their top three rows at 40-63, bonus_banks)
+        if c0 <= c < c0 + 8: return k * 64 + (sr - 24) * 8 + (c - c0) + (PAD_OTHER if k and sr < 27 else 0)
     for k, c0 in enumerate(BOWL_C0):
         if c0 <= c < c0 + 4: return 192 + k * 20 + (sr - 24) * 4 + (c - c0)
     raise ValueError((c, sr))
@@ -1382,15 +1382,20 @@ def cells_to_tiles(g, cols, rows):
             out.append([int(v) for v in g[r * 8:r * 8 + 8, c * 8:c * 8 + 8].flatten()])
     return out
 
+PAD_OTHER = 40       # where the sakura / yomogi cushion's rows start in a depth bank (after the plain one and the stand)
 def bonus_banks():
-    # 13 depth states (d -4..8) for the plain cushion (bank R0 below the split) and for the sakura / yomogi ones
-    # (R1, R2 share theirs), then 4 phases of the bowls (R3)
-    plain, other = [], []
+    # 13 depth states (d -4..8), each bank both kinds of cushion: tiles 0-23 the plain one's three rows (bank R0
+    # below the split), 24-39 the sanbo stand (the same for every kind and depth), 40-63 the sakura / yomogi one's
+    # rows (R1, R2): 13 banks where a bank per kind took 26. Then 4 phases of the bowls (R3)
+    plain = []
     for d in range(-4, 9):
-        for (lst, kind) in ((plain, 0), (other, 1)):
-            b = bytearray(1024)
-            for i, t in enumerate(cells_to_tiles(pad_bank(kind, d), 8, 5)): b[i * 16:(i + 1) * 16] = tile_bytes(t)
-            lst.append(bytes(b))
+        b = bytearray(1024)
+        g0, g1 = pad_bank(0, d), pad_bank(1, d)
+        assert (g0[24:] == g1[24:]).all() and not g1[0:8, 0:8].any()
+        for i, t in enumerate(cells_to_tiles(g0, 8, 5)): b[i * 16:(i + 1) * 16] = tile_bytes(t)
+        for i, t in enumerate(cells_to_tiles(g1, 8, 3)): b[(PAD_OTHER + i) * 16:(PAD_OTHER + i + 1) * 16] = tile_bytes(t)
+        plain.append(bytes(b))
+    other = plain
     bowls = []
     for ph in range(4):
         b = bytearray(1024)

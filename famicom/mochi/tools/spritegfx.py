@@ -1,7 +1,9 @@
 # Sprite graphics for the Famicom ROM: the arcade sprites (bitbox/games/mochi/sprites.js, dumped by dump-sprites.js)
 # plus sprites_extra.py, turned into 8x16 sprite tiles in four 1 KB pattern banks ($1000-$1FFF, CHR regs R4-R7).
-#   R4  Pyon: her current frame in slots 0-1 (one bank per frame, switched each frame) + meters, bursts, score pops
-#   R5  Kurobane's current frame in slots 0-5 (one bank per frame x per item kind) + moon, item, fan, onibi, crow, daruma, kine
+#   R4  Pyon: her current frame in slots 0-1 (one bank per frame, switched each frame) + meters, bursts, score pops,
+#       the pestle head (kine: only drawn in play, where R4 is always one of Pyon's banks)
+#   R5  Kurobane's current frame in slots 0-5 (one bank per frame) + moon, fan, onibi, crow, daruma, handle and all
+#       five fruits (each stage shows one; a bank per frame x fruit cost 30 banks, now 6). The pestle head is in R4.
 #   R6  small enemies (hitodama, tanuki, kasa-obake) + the gust
 #   R7  oni + stun stars + dust puffs
 # Every 8x16 cell picks the sprite palette that fits it best (or the one forced); cells are deduplicated with H-flip.
@@ -75,7 +77,8 @@ PY = ['py_stand', 'py_blink', 'py_run0', 'py_run1', 'py_run2', 'py_run3', 'py_ju
 TG = ['tg_idle0', 'tg_idle1', 'tg_throw', 'tg_angry', 'tg_fly0', 'tg_fly1']
 ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot']
 R4_SHARED = ['fan_ico'] + ['meter%d' % n for n in range(1, 4)] + ['wind0', 'wind1'] + ['burst%d' % f for f in range(3)] + ['pop%d' % i for i in range(len(sprites_extra.POP_CELLS))]
-R5_SHARED = ['moon', 'fan', 'onibi0', 'onibi1', 'crow0', 'crow1', 'daruma0', 'daruma_side', 'daruma_back', 'kine', 'handle']
+R5_SHARED = ['moon', 'fan', 'onibi0', 'onibi1', 'crow0', 'crow1', 'daruma0', 'daruma_side', 'daruma_back', 'handle']
+R4_MORE = ['kine']            # (R5 has no room for it beside the five fruits)
 R6 = ['wisp0', 'wisp1', 'wisp_s0', 'wisp_s1', 'wisp_b0', 'wisp_b1', 'tanuki0', 'tanuki1', 'tanuki_ball', 'tanuki_s0', 'tanuki_s1', 'tanuki_b0', 'tanuki_b1', 'kasa0', 'kasa1', 'cloud']
 RB = ['b_nice', 'b_max', 'b_steam0', 'b_steam1', 'b_steam2', 'b_drop']   # the bonus stage's own R6 (no small yokai there)
 R7 = ['oni0', 'oni_s0', 'oni_s1', 'oni_b0', 'oni_b1', 'stars', 'puff0', 'puff1', 'puff2']
@@ -102,15 +105,15 @@ def build():
         meta[name] = (w, out)
     # R4: shared part first (slots 2..31), Pyon's frame in slots 0-1 of each variant
     r4 = Bank('R4'); r4.cells = [None, None]
-    for n in R4_SHARED: put(n, r4, 0, r4)
+    for n in R4_SHARED + R4_MORE: put(n, r4, 0, r4)
     py_banks = []
     for n in PY:
         b = Bank('py'); rows = S[n]; out = []
         for k, (dx, dy, c) in enumerate(cells_of(rows)):
             pal, m = quantize(c, [0]); r4.cells[k] = m; out.append((dx, dy, 0, k, pal, 0))
         meta[n] = (len(rows[0]), out); py_banks.append(r4.data())
-    # R5: shared from slot 6, tengu frame in slots 0-5, item in slots 4-5 of the shared block? -> items get their own slots
-    r5 = Bank('R5'); r5.cells = [None] * 8
+    # R5: the tengu's frame in slots 0-5 (one bank per frame), then the shared cells and the five fruits
+    r5 = Bank('R5'); r5.cells = [None] * 6
     for n in R5_SHARED: put(n, r5, 1, r5)
     tg_frames = []
     for n in TG:
@@ -124,19 +127,12 @@ def build():
             out.append((dx, dy, 1, i, pal, fl))
         if len(cs) > 6: raise SystemExit('tengu frame %s needs %d cells' % (n, len(cs)))
         meta[n] = (len(S[n][0]), out); tg_frames.append(cs)
-    item_cells = []
-    for n in ITEMS:
-        cs = cells_of(S[n]); out = []; mm = []
-        for k, (dx, dy, c) in enumerate(cs):
-            pal, m = quantize(c, [0, 1, 2, 3]); mm.append(m); out.append((dx, dy, 1, 6 + k, pal, 0))
-        meta[n] = (len(S[n][0]), out); item_cells.append(mm)
+    for n in ITEMS: put(n, r5, 1, r5)
     r5_banks = []
-    for it in item_cells:
-        for cs in tg_frames:
-            for k in range(8): r5.cells[k] = ((0,) * 8,) * 16
-            for k, m in enumerate(cs): r5.cells[k] = m
-            for k, m in enumerate(it): r5.cells[6 + k] = m
-            r5_banks.append(r5.data())
+    for cs in tg_frames:
+        for k in range(6): r5.cells[k] = ((0,) * 8,) * 16
+        for k, m in enumerate(cs): r5.cells[k] = m
+        r5_banks.append(r5.data())
     r6 = Bank('R6')
     for n in R6: put(n, r6, 2, r6)
     # the banner panel's mask (draw.s pn_mask): a solid 8x16 in colour 1, black in every sprite palette
@@ -145,6 +141,9 @@ def build():
     for n in R7: put(n, r7, 3, r7)
     rb = Bank('RB')
     for n in RB: put(n, rb, 2, rb)
+    # the metasprite tables in their old order (the pestle head among R5's, where it was drawn from before)
+    order = R4_SHARED + PY + R5_SHARED[:-1] + R4_MORE + R5_SHARED[-1:]
+    meta = {n: meta[n] for n in order + [n for n in meta if n not in order]}
     return dict(mask=((2 * 32 + mask_i) << 1) | 1, meta=meta, py=py_banks, r5=r5_banks, r6=r6.data(), r7=r7.data(), rb=rb.data(), r4n=len(r4.cells), r5n=len(r5.cells), r6n=len(r6.cells), r7n=len(r7.cells))
 
 def asm_meta(meta, order):
@@ -169,8 +168,7 @@ def preview(res, path):
         for (dx, dy, slot, ci, pal, fl) in cells:
             if slot == 0: data = res['py'][PY.index(n)] if n in PY else res['py'][0]
             elif slot == 1:
-                ti = TG.index(n) if n in TG else 0; ii = ITEMS.index(n) if n in ITEMS else 0
-                data = res['r5'][ii * len(TG) + ti]
+                data = res['r5'][TG.index(n) if n in TG else 0]
             else: data = res['r6' if slot == 2 else 'r7']
             for y in range(16):
                 t = ci * 32 + (0 if y < 8 else 16); yy = y & 7

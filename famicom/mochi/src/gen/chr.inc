@@ -2,9 +2,9 @@
 SPR_MASK = 191
 CHR_PY = 8
 CHR_R5 = 21
-CHR_R6 = 51
-CHR_R7 = 52
-CHR_RB = 53
+CHR_R6 = 27
+CHR_R7 = 28
+CHR_RB = 29
 NTG = 6
 PYF_STAND = 0
 PYF_BLINK = 1
@@ -164,47 +164,47 @@ ms_py_climb1: .byte 16
   .byte 8, 0, $03, $00
   .byte $80
 ms_moon: .byte 16
-  .byte 0, 0, $51, $01
-  .byte 8, 0, $53, $01
+  .byte 0, 0, $4D, $01
+  .byte 8, 0, $4F, $01
   .byte $80
 ms_fan: .byte 16
-  .byte 0, 0, $55, $02
-  .byte 8, 0, $57, $02
+  .byte 0, 0, $51, $02
+  .byte 8, 0, $53, $02
   .byte $80
 ms_onibi0: .byte 16
+  .byte 0, 0, $55, $03
+  .byte 8, 0, $57, $03
+  .byte $80
+ms_onibi1: .byte 16
   .byte 0, 0, $59, $03
   .byte 8, 0, $5B, $03
   .byte $80
-ms_onibi1: .byte 16
-  .byte 0, 0, $5D, $03
-  .byte 8, 0, $5F, $03
-  .byte $80
 ms_crow0: .byte 16
+  .byte 0, 0, $5D, $02
+  .byte 8, 0, $5F, $02
+  .byte $80
+ms_crow1: .byte 16
   .byte 0, 0, $61, $02
   .byte 8, 0, $63, $02
   .byte $80
-ms_crow1: .byte 16
-  .byte 0, 0, $65, $02
-  .byte 8, 0, $67, $02
-  .byte $80
 ms_daruma0: .byte 16
-  .byte 0, 0, $69, $01
-  .byte 8, 0, $69, $41
+  .byte 0, 0, $65, $01
+  .byte 8, 0, $65, $41
   .byte $80
 ms_daruma_side: .byte 16
-  .byte 0, 0, $6B, $01
-  .byte 8, 0, $6D, $01
+  .byte 0, 0, $67, $01
+  .byte 8, 0, $69, $01
   .byte $80
 ms_daruma_back: .byte 16
-  .byte 0, 0, $6F, $01
-  .byte 8, 0, $6F, $41
+  .byte 0, 0, $6B, $01
+  .byte 8, 0, $6B, $41
   .byte $80
 ms_kine: .byte 16
-  .byte 0, 0, $71, $03
-  .byte 8, 0, $73, $03
+  .byte 0, 0, $3D, $03
+  .byte 8, 0, $3F, $03
   .byte $80
 ms_handle: .byte 8
-  .byte 0, 0, $75, $02
+  .byte 0, 0, $6D, $02
   .byte $80
 ms_tg_idle0: .byte 24
   .byte 0, 0, $41, $02
@@ -255,24 +255,24 @@ ms_tg_fly1: .byte 24
   .byte 16, 16, $4B, $03
   .byte $80
 ms_kaki: .byte 16
-  .byte 0, 0, $4D, $03
-  .byte 8, 0, $4F, $03
+  .byte 0, 0, $6F, $03
+  .byte 8, 0, $71, $03
   .byte $80
 ms_momo: .byte 16
-  .byte 0, 0, $4D, $00
-  .byte 8, 0, $4F, $00
+  .byte 0, 0, $73, $00
+  .byte 8, 0, $75, $00
   .byte $80
 ms_taiyaki: .byte 16
-  .byte 0, 0, $4D, $03
-  .byte 8, 0, $4F, $03
+  .byte 0, 0, $77, $03
+  .byte 8, 0, $79, $03
   .byte $80
 ms_sakura: .byte 16
-  .byte 0, 0, $4D, $02
-  .byte 8, 0, $4F, $02
+  .byte 0, 0, $7B, $02
+  .byte 8, 0, $7D, $02
   .byte $80
 ms_carrot: .byte 16
-  .byte 0, 0, $4D, $03
-  .byte 8, 0, $4F, $03
+  .byte 0, 0, $7F, $03
+  .byte 8, 0, $7F, $43
   .byte $80
 ms_wisp0: .byte 16
   .byte 0, 0, $81, $02
@@ -426,8 +426,8 @@ TID_LPAR = 242
 TID_RPAR = 243
 TID_UP = 244
 TID_DOWN = 245
-CHR_SCRFONT = 155
-CHR_BLANK = 156
+CHR_SCRFONT = 118
+CHR_BLANK = 119
 PIC_ST_BITE_JA = 0
 PIC_ST_KING_JA = 1
 PIC_ST_DEAL_JA = 2
