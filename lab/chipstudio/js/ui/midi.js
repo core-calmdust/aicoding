@@ -1,7 +1,8 @@
 /* CHIP STUDIO — MIDI keyboards (Web MIDI): play the current channel with the current instrument, chords included (they
    sound as the fast arpeggio the channel will play), velocity choosing the instrument's zone. With recording on, what is
    played lands in the song at the play position: snapped to the grid if asked, and keys pressed within a couple of
-   frames of each other start together, so a chord played by hand is written as a chord. */
+   frames of each other start together, so a chord played by hand is written as a chord. Nothing is written unless REC is
+   on (App.recArmed): live recording, or step entry (the roll's position or the tracker's cursor, stepping on). */
 (function () {
 'use strict';
 class Midi {
@@ -53,15 +54,20 @@ class Midi {
       t = near ? near.rec.t : A.S.recQ ? A.snapT(t, true) : Math.round(t);
       h.rec = A.recNote({ t, d: 1, p: h.p, v: vel, i: A.S.inst });
     }
-    else if (A.S.view === 'tracker' && A.trk) {   // step entry: the key writes at the tracker's cursor, keys held with it a chord
+    else if (A.stepArmed() && A.S.view === 'tracker' && A.trk) {   // step entry: the key writes at the tracker's cursor, keys held with it a chord
       const mate = [...this.held.values()].find(x => x.step);
       const r = A.trk.midiOn(h.p, vel, mate ? mate.step : null); if (r) h.step = mate ? mate.step : r;
+    }
+    else if (A.stepArmed()) {   // step entry in the roll: at the position; it moves on when the last key of the chord is let go
+      const mate = [...this.held.values()].find(x => x.sp);
+      h.sp = mate ? mate.sp : { t: Math.round(A.S.pos) }; if (!A.stepNote(h.sp.t, h.p, vel)) h.sp = null;
     }
     this.held.set(k, h); this.sound();
   }
   noteOff(k) {
     const h = this.held.get(k); if (!h) return; this.held.delete(k);
     const A = this.app;
+    if (h.sp && ![...this.held.values()].some(x => x.sp === h.sp)) A.stepAdvance(h.sp.t);
     if (h.rec) { const g = A.S.recQ ? A.grid(h.rec.t) : 1; let e = A.livePos(); if (e < h.rec.t) e += A.song().len - (A.song().loop >= 0 ? A.song().loop : 0); h.rec.d = Math.max(g, (A.S.recQ ? A.snapT(e, true) : Math.round(e)) - h.rec.t); A.recTouched(); }
     this.sound();
   }
