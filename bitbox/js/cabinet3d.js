@@ -686,7 +686,9 @@ const Cab = {
   init(canvas, opts) {
     THREE = window.THREE; if (!THREE) return false;
     cv = canvas; o = opts;
-    try { R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' }); } catch (e) { return false; }
+    // (a phone, LITE: no antialiasing — こあ2 2026-12-14「スマホ→アンチエイリアスは切って良いです」; the 4× samples were most of
+    // what the hall cost the GPU there, resolved every frame)
+    try { R = new THREE.WebGLRenderer({ canvas, antialias: !LITE, alpha: false, powerPreference: 'low-power' }); } catch (e) { return false; }
     // the GPU context lost and given back (a phone pausing the tab): the sheets kept no canvas (canvasTex), so paint them again
     canvas.addEventListener('webglcontextrestored', () => { setTimeout(() => { this.redraw(); this.touch(); dirty = true; }, 0); });
     R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.outputColorSpace = THREE.SRGBColorSpace;
