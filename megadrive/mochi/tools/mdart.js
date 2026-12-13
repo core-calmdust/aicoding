@@ -21,6 +21,8 @@ class FCtx {
   restore() { if (this.stack.length) this.st = this.stack.pop(); }
   translate(x, y) { const m = this.st.m; m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y; }
   scale(x, y) { const m = this.st.m; m[0] *= x; m[1] *= x; m[2] *= y; m[3] *= y; }
+  // BBCard._t stamps glyph canvases only where the matrix is plain; a recorded letter canvas always takes its dot-by-dot path
+  getTransform() { return { a: NaN, b: 0, c: 0, d: 1, e: 0, f: 0 }; }
   rotate(r) { const m = this.st.m, c = Math.cos(r), s = Math.sin(r); const [a, b, cc, d] = m; m[0] = a * c + cc * s; m[1] = b * c + d * s; m[2] = a * -s + cc * c; m[3] = b * -s + d * c; }
   inClip(x, y) { const c = this.st.clip; return !c || (x >= c[0] && y >= c[1] && x < c[2] && y < c[3]); }
   plot(x, y, l) { if (this.st.a < 0.5 || l == null) return; if (!this.inClip(x, y)) return; this.canvas.set(x, y - this.originY, l); }

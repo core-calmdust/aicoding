@@ -211,17 +211,21 @@ module.exports = function (X) {
   // the dim (12 → 13 after the bills, 0 → 13 without them): one full-screen frame for each step
   const goX = (sd, v) => { const kc = K.out(K.k(v, 0, 70)); return sd < 0 ? -190 + kc * 150 : 330 - kc * 180; };
   arr('u16', 'BT_GO_BGD', range(0, 13).map(lv => lv ? full(`bt_go_bg${lv}`, () => K.dim(320, 240, '1', lv, 16, 240)) : 0xFFFF));   // [lv]
-  // the two banks of clouds (screens.js cloudBank: six puffs swaying on their own, the band in front of their feet) as one
-  // frame for each way the puffs stand (48 over the sway's 377 frames, two of its periods): a bank costs its width in
-  // sprites a line, not its puffs' (six puffs apart were 16 more a line and broke the 96)
-  const vecOf = t => range(0, 5).map(i => Math.round(Math.sin(t / 30 + i) * 2));
-  const vecs = [], vecIdx = [];
-  for (let t = 0; t < 377; t++) { const k = vecOf(t).join(','); let j = vecs.indexOf(k); if (j < 0) { j = vecs.length; vecs.push(k); } vecIdx.push(j); }
-  for (const sd of [-1, 1]) vecs.forEach((k, j) => { const o = k.split(',').map(Number);
-    small(`bt_go_bank${sd < 0 ? 'l' : 'r'}${j}`, 206, 46, 24, 23, () => {
-      for (let i = 0; i < 6; i++) { const cx = 24 + i * 30 + o[i], r = 13 + (i * 7) % 9; K.disc(cx, 23, r, '2'); K.disc(cx - 3 * sd, 20, r - 4, '3'); }
-      D.rect(16, 23, 186, 12, '2'); K.dith(16, 35, 186, 3, '2', 8); }); });
-  arr('u8', 'BT_GO_BANKT', vecIdx); def('BT_GO_BANKL0', N.fid('bt_go_bankl0')); def('BT_GO_BANKR0', N.fid('bt_go_bankr0'));
+  // the two banks of clouds (screens.js cloudBank → scenery.js nightCloud, こあ2 2026-12-13「ゲームオーバー時の雲もこういう
+  //雲に」: heaped moonlit banks like stage 4's sunset, each row wavering a pixel, cloudRows) as one frame for each way
+  // the rows stand: the waver's two waves (180 and 100 frames) repeat every 900, looked at every GO_WSTEP frames
+  const MS = A.sb.MochiScenery, GO_WSTEP = 6, GO_H = 62;
+  const goWv = (y, t, ph) => Math.round(Math.sin(y / 3.1 + t * Math.PI * 2 / 180 + ph) * 0.9 + Math.sin(y / 1.7 - t * Math.PI * 2 / 100 + ph) * 0.45);
+  const bankT = {};
+  for (const sd of [-1, 1]) {
+    const cv = MS.nightCloud(204, GO_H, sd > 0 ? 11 : 23, ['1', '2', '3', '4'], -sd), ph = sd > 0 ? 0 : 2.3, vecs = [], idx = [];
+    for (let t = 0; t < 900; t++) { const tq = t - t % GO_WSTEP, k = range(0, GO_H - 1).map(y => goWv(y, tq, ph)).join(','); let j = vecs.indexOf(k); if (j < 0) { j = vecs.length; vecs.push(k); } idx.push(j); }
+    vecs.forEach((k, j) => { const o = k.split(',').map(Number);
+      // (the frame's origin is the arcade's draw position: the bank's canvas sits at x - 12, y + 14 - its height)
+      small(`bt_go_bank${sd < 0 ? 'l' : 'r'}${j}`, 206, GO_H, 13, GO_H - 14, g => { for (let y = 0; y < GO_H; y++) g.drawImage(cv, 0, y, 204, 1, 1 + o[y], y, 204, 1); }); });
+    bankT[sd] = idx; console.log(`GAME OVER clouds (${sd < 0 ? 'left' : 'right'}): ${vecs.length} frames`);
+  }
+  arr('u8', 'BT_GO_BANKT', bankT[1]); arr('u8', 'BT_GO_BANKTL', bankT[-1]); def('BT_GO_BANKL0', N.fid('bt_go_bankl0')); def('BT_GO_BANKR0', N.fid('bt_go_bankr0'));
   arr('s16', 'BT_GO_XL', range(0, 70).map(v => round(goX(-1, v) * 16)));   // (Q4)
   arr('s16', 'BT_GO_XR', range(0, 70).map(v => round(goX(1, v) * 16)));
   def('BT_GO_YL', 140 + CY); def('BT_GO_YR', 120 + CY);
