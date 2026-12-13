@@ -9,7 +9,7 @@ the El's span, the boss arena). World x runs 0..2256; the camera locks on the sq
 """
 import numpy as np
 from PIL import Image
-import bg
+import bg, amb
 from kit import Sprite, M, hx
 
 LEN = 2256
@@ -62,7 +62,7 @@ EL_Y = 34                      # deck top (world y); the deck is 30 tall
 def compose():
     near = Image.new('RGBA', (LEN, 240))
     rig = {'plat': [], 'win': [], 'neon': [], 'len': LEN, 'arena': ARENA, 'ground': G, 'el': [1456, ARENA + 64, EL_Y],
-           'lamp': []}
+           'lamp': [], 'lit': [], 'awn': [], 'hole': [], 'pud': [], 'perch': [], 'pawn': []}
     for (x, kind, w, fl, seed) in BLOCKS:
         if kind == 'lot':
             for k in range(0, w, 64):
@@ -79,8 +79,17 @@ def compose():
             rig['plat'].append([x + px, TOP + py, pw])
         for (wx, wy) in info.get('win', []):
             rig['win'].append([x + wx, TOP + wy])
+        for (wx, wy, kd) in info.get('lit', []):
+            rig['lit'].append([x + wx, TOP + wy, kd])
+        for (a0, a1, ay) in info.get('awn', []):
+            rig['awn'].append([x + a0, x + a1, TOP + ay])
+        if kind == 'pawn':      # the three brass balls hang off an iron bracket over the door (they swing in the game)
+            br = amb.pawn_bracket().transpose(Image.FLIP_LEFT_RIGHT)
+            bx, by = x + w - 34, TOP + 114
+            near.alpha_composite(br, (bx - (br.width - 1 - 30), by - 6))
+            rig['pawn'].append([bx, by + 1])
         if kind not in ('back', 'boarded'):
-            rig['neon'].append([x + 8 + (w - 16) // 2 - 46, TOP + 97, kind])
+            rig['neon'].append([x + 8 + (w - 16) // 2 - 46, TOP + bg.SIGN_Y - 2, kind])
     # El: pillars behind, the deck overhead
     for px in (1500, 1680, 1860):
         p = el_pillar(G - EL_Y - 28)
@@ -91,10 +100,20 @@ def compose():
     near.alpha_composite(ct, (ARENA + 160 - ct.width // 2, G - ct.height + 4))
     for lx in (ARENA + 40, ARENA + 268):
         lp = bg.lamp(); near.alpha_composite(lp, (lx, G - lp.height + 2)); rig['lamp'].append([lx + 22, G - lp.height + 17])
+        rig['perch'].append([lx + 22, G - lp.height + 11])     # ravens sit on the lamp heads
     for lx in (230, 600, 1010, 1300):
         lp = bg.lamp(); near.alpha_composite(lp, (lx, G - lp.height + 2)); rig['lamp'].append([lx + 22, G - lp.height + 17])
+        rig['perch'].append([lx + 22, G - lp.height + 11])
+    for px in range(1480, ARENA + 40, 70):                      # and along the El's deck
+        rig['perch'].append([px, EL_Y + 1])
     # ground
     for x in range(0, LEN, 64):
         t = bg.cobbles() if x >= ARENA - 32 else bg.ground_tile((x // 64) % 3)
         near.alpha_composite(t, (x, G))
+        if x < ARENA - 32:
+            k = (x // 64) % 3
+            if k == 1:
+                rig['hole'].append([x + 30, G + 30])             # steam comes up through the manholes
+            pk = bg.PUDDLES[k]
+            rig['pud'].append([x + pk[0], G + pk[1], pk[2]])     # rain rings on the puddles
     return near, rig

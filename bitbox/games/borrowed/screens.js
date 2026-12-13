@@ -95,7 +95,7 @@ Object.assign(G, {
       this.drawBack(1200, t); dim(0.65); this.drawRain(t);
       D.text('- THE CAST -', 160, 10, BRASS, { a: 'c' });
       const rows = [
-        [() => rook(36, 62, 'idle' + ((t >> 3) % 6), 'r.up.f.s.0', false, t), 'ROOK', 'DEAD MAN - 60 SECONDS AT A TIME', CYAN],
+        [() => rook(36, 62, 'idle' + ((t >> 3) % 6), 'r.up.f.s.0', false, t), 'ROOK', 'DEAD MAN ON 60 SECONDS', CYAN],
         [() => spr('e.grunt.idle' + ((t >> 3) % 6), 36, 98), 'MURDER GUNMAN', 'DRUM-FED TOMMY GUN', '#c8c4d8'],
         [() => spr('e.brute.aim' + ((t >> 4) & 1), 36, 134), 'BRUTE', 'SAWED-OFF - DROPS A WATCH', '#ffb03a'],
         [() => spr('e.jack.run' + ((t >> 2) % 6), 36, 170), 'JACKDAW', 'KNIFE - LEAPS AT YOU', '#ff8a9a'],

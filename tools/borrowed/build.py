@@ -7,7 +7,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from PIL import Image
 from kit import Atlas, flipx
-import rook, enemies, fx, boss, bg, stage1, ui
+import rook, enemies, fx, boss, bg, stage1, ui, amb
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'bitbox', 'games', 'borrowed', 'art')
@@ -48,7 +48,7 @@ def build_rook():
             for f in range(3):
                 up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + (2 if f == 1 else 0), t=f)
     for f in range(3):
-        up('r.up.f.c.%d' % f, aim='f', fire=f, lean=18 + (2 if f == 1 else 0))
+        up('r.up.f.c.%d' % f, aim='f', fire=f, lean=16 + (2 if f == 1 else 0), crouch=True)
     up('r.up.f.s.0.b', aim='f', var='blink', lean=16)
     up('r.up.f.s.0.br', aim='f', breathe=1, lean=17, t=3)
     up('r.up.slide', aim='f', lean=-12)
@@ -139,8 +139,9 @@ def build_stage():
         for on in (0, 1):
             A.add('p.neon.%s.%d' % (kind, on), bg.neon(kind, on), 0, 0)
     for k in range(2):
-        A.add('p.train.%d' % k, bg.el_car(k), 0, 31)
+        A.add('p.train.%d' % k, bg.el_car(k), 0, 63)
     A.add('p.fence', bg.fence(), 0, 56)
+    amb.build(A.add, meta)
     sheet(A, 'st1')
 
 

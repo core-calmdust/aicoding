@@ -40,6 +40,8 @@ GLASS = '#5ef2ff'
 HEART_LIGHT = '#48e4ff'
 
 THIGH, SHIN = 6.0, 5.6
+TORSO = 10.0        # belt to shoulders (2026-12-13 v2: the whole man down to about 41px, Metal Slug size)
+TORSO_CROUCH = 7.4  # hunched over the guns when crouching
 
 
 def rad(d):
@@ -246,18 +248,19 @@ def run_frame(i):
 
 
 LOWER = {
-    'idle0': dict(near=(26, 34, 0), far=(-14, 26, 0), wind=0.05, phase=0),
-    'idle1': dict(near=(27, 37, 0), far=(-14, 28, 0), wind=0.05, phase=1.0),
-    'idle2': dict(near=(28, 40, 0), far=(-14, 30, 0), wind=0.08, phase=2.1),
-    'idle3': dict(near=(28, 42, 0), far=(-14, 32, 0), wind=0.08, phase=3.1),
-    'idle4': dict(near=(28, 40, 0), far=(-14, 30, 0), wind=0.08, phase=4.2),
-    'idle5': dict(near=(27, 37, 0), far=(-14, 28, 0), wind=0.05, phase=5.2),
+    # a wide, low stance (v2): the near boot forward, the far one back, so both read apart under the coat
+    'idle0': dict(near=(30, 34, 0), far=(-22, 0, 0), wind=0.05, phase=0),
+    'idle1': dict(near=(31, 38, 0), far=(-22, 6, 0), wind=0.05, phase=1.0),
+    'idle2': dict(near=(32, 42, 0), far=(-22, 11, 0), wind=0.08, phase=2.1),
+    'idle3': dict(near=(32, 44, 0), far=(-22, 14, 0), wind=0.08, phase=3.1),
+    'idle4': dict(near=(32, 42, 0), far=(-22, 11, 0), wind=0.08, phase=4.2),
+    'idle5': dict(near=(31, 38, 0), far=(-22, 6, 0), wind=0.05, phase=5.2),
     'jump0': dict(near=(46, 84, 30), far=(-24, 46, 44), wind=0.5, phase=0.5),
     'jump1': dict(near=(62, 112, 40), far=(4, 96, 50), wind=0.3, phase=2.0),
     'fall0': dict(near=(24, 34, 24), far=(-26, 34, 40), wind=-0.35, phase=3.5),
     'fall1': dict(near=(18, 26, 20), far=(-30, 30, 36), wind=-0.45, phase=5.0),
     'land': dict(near=(38, 72, 0), far=(-26, 60, 0), wind=0.2, phase=1.0),
-    'crouch': dict(near=(76, 140, 0), far=(-4, 128, 0), wind=0.05, crouch=1),
+    'crouch': dict(near=(80, 140, 0), far=(-14, 132, 0), wind=0.05, crouch=1),
     'skid': dict(near=(42, 8, -14), far=(-22, 46, 10), wind=0.6, phase=2.2),
     'slide0': dict(near=(70, 20, -20), far=(-6, 100, 10), wind=0.9, phase=0.4),
     'slide1': dict(near=(84, 6, -30), far=(10, 128, 0), wind=1.0, phase=1.8),
@@ -354,14 +357,14 @@ def heart(S, c, t=0, bright=1.0, group=95):
         S.px(cx + math.cos(aa) * 3.2 - 0.5, cy + math.sin(aa) * 3.2 - 0.5, (BRASS, 6))
 
 
-def torso(S, hip, lean, breathe=0, t=0, glow=1.0):
+def torso(S, hip, lean, breathe=0, t=0, glow=1.0, L=TORSO):
     """coat chest from the belt up; lean in degrees (forward +). Returns shoulders, neck, the heart point."""
     hx_, hy_ = hip
     a = rad(lean)
     up = (math.sin(a), -math.cos(a)); pp = (math.cos(a), math.sin(a))
     def P(u, v):      # u up the spine (0 belt .. 1 shoulders), v across (+ front)
         v *= 1.02
-        return (hx_ + up[0] * u * 11.5 + pp[0] * v, hy_ + up[1] * u * 11.5 + pp[1] * v + (breathe * u))
+        return (hx_ + up[0] * u * L + pp[0] * v, hy_ + up[1] * u * L + pp[1] * v + (breathe * u))
     # the coat body: broad shoulders, a deep chest, tapering to the belt
     body = S.poly([P(0.0, -5.6), P(0.55, -6.6), P(0.86, -6.8), P(1.02, -5.0), P(1.08, 1.0), P(1.0, 4.6), P(0.78, 6.0),
                    P(0.45, 6.0), P(0.12, 5.2), P(-0.15, 5.6), P(-0.15, -5.8)]) | S.ell(*P(0.9, -2.4), 5.6, 3.6)
@@ -415,7 +418,9 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
     hc_guess = (hip[0] + up[0] * 5.0 + math.cos(a) * 2.8, hip[1] + up[1] * 5.0 + math.sin(a) * 2.8)
     if glow > 0:
         S.light(hc_guess[0], hc_guess[1], 7, 0.8 * glow, HEART_LIGHT)
-    sh_n, sh_f, neck, hc, P = torso(S, hip, lean, breathe, t, glow)
+    if crouch:
+        lean += 12
+    sh_n, sh_f, neck, hc, P = torso(S, hip, lean, breathe, t, glow, L=TORSO_CROUCH if crouch else TORSO)
     # head
     look = {'u': 1, 'd': -1, 'fu': 1}.get(aim, 0)
     heads.stamp(S, neck[0] + 0.5, neck[1] + 1.0, var=('up' if aim in ('u', 'fu') and var == 'base' else var))

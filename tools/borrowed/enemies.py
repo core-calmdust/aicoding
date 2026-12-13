@@ -94,7 +94,7 @@ def head_fn(scale_hat=0):
 
 
 GRUNT = Kit('#5a6884', '#46526c', '#363a4c', '#4a3226', '#2a262c', head=head_fn(), lining='#6a1a24')
-BRUTE = Kit('#6a5a78', '#544662', '#3a364c', '#3e2a22', '#2a262c', head=head_fn(), wide=1.45, torso=11.5, thigh=6.2)
+BRUTE = Kit('#6a5a78', '#544662', '#3a364c', '#3e2a22', '#2a262c', head=head_fn(), wide=1.45, torso=10.2, thigh=6.2)
 JACK = Kit('#7a3a40', '#5e2a32', '#2e3044', '#3a2a22', '#2a262c', head=head_fn(), skirt=3.0)
 THROWER = Kit('#5c6a5a', '#4a5648', '#363a4c', '#4a3226', '#2a262c', head=head_fn())
 
@@ -167,6 +167,40 @@ def poses(kind):
            (-90, 'face', 0, (90, 10, 0), (80, 30, 10), (2, -6), (-6, -9))]
     for i, (rot, hv, air, nr, fr, nh, fh) in enumerate(seq):
         P['die%d' % i] = dict(near=nr, far=fr, rot=rot, head=hv, air=air, nh=nh, wpn=('none', 0), fh=fh, nb=1, fb=1, lean=0, wind=0.5)
+
+    # ---- what they do before they see Rook (the style doc's "soldiers with a life": every idle group is busy) ----
+    wide = dict(near=(18, 18, 0), far=(-16, 12, 0))
+    for i in range(6):        # warming the hands over a burning drum: lean in, rub, the gun slung on the back
+        r = [0, 1, 0, -1, 0, 1][i]
+        P['warm%d' % i] = dict(wide, nh=(11 + r, 7), wpn=('none', 0), fh=(14 - r, 6 + (i & 1)),
+                               lean=16 + (i & 1), hd=(0, i & 1), phase=i)
+    for i in range(6):        # laughing at a joke: head thrown back, a hand on the belly, the other slapping the knee
+        sh_ = [0, 1, 0, 1, 0, 1][i]
+        P['laugh%d' % i] = dict(stand, nh=(3, 8 + sh_), wpn=('none', 0), fh=(8, 12 - sh_ * 3), fw=(g, 80) if g != 'bottle' else None,
+                                lean=-8 + sh_ * 3, hd=(-1, -1 + sh_), phase=i)
+    for i in range(8):        # shooting dice, crouched: shake, shake, throw, look
+        hx_ = [8, 9, 8, 9, 14, 15, 13, 10][i]; hy_ = [2, 0, 2, 0, 8, 9, 9, 7][i]
+        P['dice%d' % i] = dict(near=(80, 140, 0), far=(-4, 128, 0), nh=(hx_, hy_), wpn=('none', 0), fh=(6, 7),
+                               fw=(g, 60) if g != 'bottle' else None, lean=22 + (2 if i >= 4 else 0), hd=(1 if i >= 4 else 0, 1 if i >= 4 else 0))
+    for i in range(6):        # talking with his hands: the free hand points, waves, shrugs
+        nh_ = [(12, -2), (13, -4), (10, 0), (8, -6), (6, -8), (10, -3)][i]
+        P['talk%d' % i] = dict(stand, nh=nh_, wpn=('none', 0), fh=(5, 9), fw=(g, 70) if g != 'bottle' else None,
+                               lean=4 + (i % 3), hd=(0, i & 1), phase=i)
+    # death B — gut-shot: doubles over, the knees go, falls on his face, a last twitch
+    seq2 = [(0, 28, 'hit', (14, 24, 0), (-10, 20, 0), (3, 7), (2, 8)),
+            (0, 34, 'hit', (40, 80, 0), (-4, 90, 0), (4, 8), (3, 9)),
+            (0, 40, 'face', (70, 120, 0), (10, 140, 30), (6, 10), (2, 10)),
+            (30, 20, 'face', (70, 110, 0), (10, 130, 30), (8, 6), (4, 8)),
+            (60, 10, 'face', (50, 80, 0), (10, 100, 30), (10, 2), (6, 4)),
+            (90, 0, 'face', (20, 30, 20), (0, 40, 30), (12, 0), (8, 2)),
+            (90, 0, 'face', (20, 20, 30), (0, 30, 40), (12, 0), (8, 2)),
+            (90, 0, 'face', (24, 40, 10), (-4, 30, 40), (12, 0), (8, 2))]
+    for i, (rot, ln, hv, nr, fr, nh, fh) in enumerate(seq2):
+        P['crum%d' % i] = dict(near=nr, far=fr, rot=rot, head=hv, nh=nh, wpn=('none', 0), fh=fh, nb=-1, fb=-1, lean=ln, wind=0.2)
+    # death C — blown up: spread-eagled and cartwheeling through the air (the game moves him on an arc)
+    for i in range(4):
+        P['fly%d' % i] = dict(near=(34, 20, 10), far=(-30, 30, 20), nh=(-6, -12), wpn=('none', 0), fh=(9, -12), head='face',
+                              rot=[-20, -110, -200, -290][i], nb=1, fb=1, lean=0, wind=0.7)
     return P
 
 
@@ -205,6 +239,8 @@ def build(add, meta, OX=44, OY=82):
             names = [n for n in names if not n.startswith('fidget')]
         if kind == 'jack':
             names = [n for n in names if not n.startswith('cfire')]
+        if kind not in ('grunt', 'brute'):     # only the street gang stands about in groups
+            names = [n for n in names if not n.startswith(('warm', 'laugh', 'dice', 'talk'))]
         for n in names:
             im, mz = body(kit, P[n])
             key = 'e.%s.%s' % (kind, n)
