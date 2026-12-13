@@ -151,7 +151,7 @@ const SIDE = 54;   // the narrowest margin kept beside the screen: the icon colu
 // its 6 px foot, 10 px above and below)
 const PAD_DP = w => Math.max(120, Math.min(150, w * 0.34)), PAD_T = w => PAD_DP(w) + 26;
 // where the screen goes: { cx, cy, h } in CSS px
-function layout(w, h) {
+function layout(w, h, dims) {
   const portrait = h > w;
   if (portrait && AR < 1) {
     // an upright (tate) game held upright (こあ 2026-12-12「縦型ゲームはもう少しゲーム画面を大きく、コントローラとはあまり被さない程度で」):
@@ -165,6 +165,15 @@ function layout(w, h) {
     return { cx: w / 2, cy: Math.max(HDR + sh / 2 + 4, h / 2), h: sh };
   }
   if (isTouch()) { const sh = Math.min(h - 6, (w - 2 * SIDE) / AR); return { cx: w / 2, cy: h / 2, h: sh }; }
+  if (AR < 1 && dims && dims.sw < dims.sh) {
+    // an upright (tate) game in a wide window (こあ2 2026-12-13「縦：画面の高さいっぱいにインストを貼ってちょうど収まるように」):
+    // the instruction cards beside the screen run from just under the header to just above the window's foot, the
+    // screen in the same scale between them (the frame round it and the logo under it in the window too); a window too
+    // narrow for that keeps both cards whole across its width and centres the lot in the height under the header
+    const m = 8, k = Math.min((h - HDR - 2 * m) / (dims.top - dims.bot), (w - 32) / dims.span);
+    const used = (dims.top - dims.bot) * k;
+    return { cx: w / 2, cy: HDR + m + ((h - HDR - 2 * m) - used) / 2 + dims.top * k, h: dims.sh * k };
+  }
   const avail = h - HDR - 10, sh = Math.min(avail * 0.92, (w * 0.64) / AR);   // leave the bezel art visible beside the screen
   return { cx: w / 2, cy: HDR + avail / 2, h: sh };
 }
