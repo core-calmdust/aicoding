@@ -1085,7 +1085,8 @@ const SFX = {
   boomL: { N: '@sboomL #2 30', A: '@sfall =55 26', B: '@sfall v10 =43 28', pri: 4 },
   bsFire: { N: '@sbig #1 30', A: '@sfall =52 20', pri: 4 },
   bside: { N: '@sgun #3 6', pri: 1 },
-  ready: { B: '@sbeep v8 =79 3 r2 =84 3 r2 =91 6', pri: 1 },
+  // the broadside ready: the breech clacks shut, then a rising call and a double ring above the guns (2026-12-13)
+  ready: { N: '@sgun #5 4', A: '@scoin r4 =74 2 =79 2 =86 3 r1 =91 4 r1 =91 12', B: '@sbeep v9 r4 =62 2 =67 2 =74 3 r1 =79 4 r1 =79 12', pri: 3 },
   nope: { B: '@sbeep v6 =52 4', pri: 0 },
   hurt: { N: '@shurt #5 8', B: '@stone v9 =48 3 =45 4', pri: 2 },
   break: { N: '@scrash #4 16', A: '@sbeep =76 4 r2 =76 4 r2 =76 4', pri: 4 },

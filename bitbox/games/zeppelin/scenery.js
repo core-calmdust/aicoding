@@ -12,6 +12,31 @@
 const { D } = BB;
 const W = 320, PH = 212;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+// a pixel buffer for what moves dot by dot every frame (aurora, rain, searchlights, spillways): the dots are written into
+// an ImageData and stamped in one drawImage, the same picture as a fillRect for each but thousands of calls fewer (frame
+// rate on phones, 2026-12-13). pix(key, w, h) → b; b.px(x, y, c) and b.rect(x, y, w, h, c) as D.px / D.rect in the buffer's
+// own coordinates; b.put(x, y) stamps what was drawn since the last put at (x, y) and clears it.
+const PIXC = {}, PIXB = {};
+const pcol = c => PIXC[c] || (PIXC[c] = (() => { const r = BB.RGB[c]; return ((255 << 24) | (r[2] << 16) | (r[1] << 8) | r[0]) >>> 0; })());
+function pix(key, w, h) {
+  let b = PIXB[key]; if (b && b.w === w && b.h === h) return b;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h);
+  b = PIXB[key] = { w, h, c, g, im, u: new Uint32Array(im.data.buffer), x0: w, y0: h, x1: -1, y1: -1,
+    px(x, y, col) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return; this.u[y * w + x] = pcol(col); if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; },
+    rect(x, y, rw, rh, col) {
+      x = Math.round(x); y = Math.round(y); let xe = x + Math.round(rw), ye = y + Math.round(rh); if (x < 0) x = 0; if (y < 0) y = 0; if (xe > w) xe = w; if (ye > h) ye = h; if (xe <= x || ye <= y) return;
+      const v = pcol(col); for (let yy = y; yy < ye; yy++) this.u.fill(v, yy * w + x, yy * w + xe);
+      if (x < this.x0) this.x0 = x; if (xe - 1 > this.x1) this.x1 = xe - 1; if (y < this.y0) this.y0 = y; if (ye - 1 > this.y1) this.y1 = ye - 1;
+    },
+    put(ox, oy) {
+      if (this.x1 < 0) return; const dw = this.x1 - this.x0 + 1, dh = this.y1 - this.y0 + 1;
+      this.g.putImageData(this.im, 0, 0, this.x0, this.y0, dw, dh); D.g.drawImage(this.c, this.x0, this.y0, dw, dh, ox + this.x0, oy + this.y0, dw, dh);
+      for (let yy = this.y0; yy <= this.y1; yy++) this.u.fill(0, yy * w + this.x0, yy * w + this.x1 + 1);
+      this.x0 = w; this.y0 = h; this.x1 = this.y1 = -1;
+    },
+  };
+  return b;
+}
 const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dith = (x, y, k) => k * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5;   // k 0..1: is this pixel the second colour?
@@ -122,15 +147,15 @@ function sunsetBack(cam, f, S, t) {
     }
   });
   marks('sunset', 0, cam, f, S);
-  tile(sea, cam * 0.45, PH - 46);
+  tile(sea, cam * 0.5, PH - 46);
   // glitter on the cloud sea under the sun
   for (let i = 0; i < 26; i++) { const y = PH - 40 + (i * 7) % 36, w = 3 + (i * 5) % 9, x = sx - 18 + Math.round(Math.sin(f / 23 + i) * 10) + (i * 13) % 30 - 10; if (((f >> 3) + i) % 3) D.rect(x, y, w, 1, i % 4 ? 'm' : 'l'); }
   marks('sunset', 1, cam, f, S);
 }
-function sunsetFront(cam, f) {
+function sunsetFront(cam, f, t, rc) {
   tile(strip('sun-near', 800, 24, () => {
     for (let i = 0; i < 9; i++) { const x = i * 92 + hsh(i, 9) * 40, r = 12 + hsh(i, 8) * 10; ell(x, 24, r * 1.6, r, 'v'); ell(x - 2, 22, r * 1.3, r * 0.7, 'u'); for (let k = -r; k < r; k += 3) D.px(x + k, 24 - r * 0.7 + Math.abs(k) * 0.2, 't'); }
-  }), cam * 1.25, PH - 18);
+  }), rc * 2, PH - 18);
 }
 
 /* ============ STORM FRONT ============ */
@@ -153,15 +178,19 @@ function stormBack(cam, f, S, t) {
   // the churning cloud floor
   tile(strip('st-sea', 700, 50, () => {
     for (let x = 0; x < 700; x++) { const top = 10 + Math.round(Math.sin(x / 15) * 4 + Math.sin(x / 41) * 5 + Math.sin(x / 6) * 1.5); for (let y = top; y < 50; y++) { const k = (y - top) / 50; D.px(x, y, y - top < 1 ? '4' : dith(x, y, k * 2) ? '1' : '2'); } }
-  }), cam * 0.45, PH - 44);
+  }), cam * 0.5, PH - 44);
   // rain: far drizzle and near streaks, heavier the deeper into the storm
-  for (let i = 0, n = 70 + Math.round(t * 50); i < n; i++) { const x = ((hsh(i, 21) * 360 - f * 1.4 - cam * 0.3) % 340 + 340) % 340 - 10, y = ((hsh(i, 22) * 260 + f * 3.2) % 230) - 10; D.px(x, y, '3'); D.px(x - 1, y + 2, '3'); }
+  const rb = pix('rain', W, PH);
+  for (let i = 0, n = 70 + Math.round(t * 50); i < n; i++) { const x = ((hsh(i, 21) * 360 - f * 1.4 - cam * 0.3) % 340 + 340) % 340 - 10, y = ((hsh(i, 22) * 260 + f * 3.2) % 230) - 10; rb.px(x, y, '3'); rb.px(x - 1, y + 2, '3'); }
+  rb.put(0, 0);
 }
-function stormFront(cam, f, t) {
-  for (let i = 0, n = 46 + Math.round(t * 30); i < n; i++) { const x = ((hsh(i, 31) * 380 - f * 2.6 - cam * 1.2) % 360 + 360) % 360 - 20, y = ((hsh(i, 32) * 300 + f * 5.5) % 240) - 20; D.px(x, y, '5'); D.px(x - 1, y + 2, '5'); D.px(x - 2, y + 4, '4'); }
+function stormFront(cam, f, t, rc) {
+  const rb = pix('rain', W, PH);
+  for (let i = 0, n = 46 + Math.round(t * 30); i < n; i++) { const x = ((hsh(i, 31) * 380 - f * 2.6 - cam * 1.2) % 360 + 360) % 360 - 20, y = ((hsh(i, 32) * 300 + f * 5.5) % 240) - 20; rb.px(x, y, '5'); rb.px(x - 1, y + 2, '5'); rb.px(x - 2, y + 4, '4'); }
+  rb.put(0, 0);
   tile(strip('st-near', 760, 22, () => {
     for (let i = 0; i < 8; i++) { const x = i * 95 + hsh(i, 33) * 40, r = 11 + hsh(i, 34) * 9; ell(x, 22, r * 1.8, r, '0'); ell(x + 3, 22, r * 1.3, r * 0.7, '1'); }
-  }), cam * 1.3, PH - 16);
+  }), rc * 2, PH - 16);
 }
 
 /* ============ RED CANYON ============ */
@@ -210,10 +239,10 @@ function canyonBack(cam, f, S, t) {
   tile(fl, cam, GROUND - 1);
   for (let i = 0; i < 8; i++) { const x = ((i * 61 - cam) % 330 + 330) % 330, on = ((f >> 3) + i) & 1; D.px(x, GROUND + 17, on ? 'm' : 'o'); }
 }
-function canyonFront(cam, f) {
+function canyonFront(cam, f, t, rc) {
   tile(strip('cy-near', 900, 30, () => {
     for (let i = 0; i < 6; i++) { const x = i * 150 + hsh(i, 61) * 60, w = 16 + hsh(i, 62) * 18, h = 14 + hsh(i, 63) * 14; for (let y = 0; y < h; y++) { const ww = w * (0.6 + y / h * 0.6); D.rect(x - ww / 2, 30 - h + y, ww, 1, y < 2 ? 'd' : 'f'); } D.rect(x - w * 0.3, 30 - h, w * 0.3, 1, 'c'); }
-  }), cam * 1.4, PH - 26);
+  }), rc * 2, PH - 26);
 }
 
 /* ============ MOONLIT ARMADA ============ */
@@ -242,7 +271,7 @@ function nightBack(cam, f, S, t) {
   // moonlit cloud tops
   tile(strip('nt-sea', 700, 52, () => {
     for (let x = 0; x < 700; x++) { const top = 10 + Math.round(Math.sin(x / 17) * 3 + Math.sin(x / 47) * 6 + Math.sin(x / 6.1) * 1.4); for (let y = top; y < 52; y++) { const k = (y - top) / 42; D.px(x, y, y - top < 1 ? '6' : k < 0.2 ? (dith(x, y, k * 5) ? '4' : '5') : k < 0.6 ? (dith(x, y, (k - 0.2) * 2.5) ? '3' : '4') : (dith(x, y, (k - 0.6) * 2.5) ? '2' : '3')); } }
-  }), cam * 0.42, PH - 46);
+  }), cam * 0.5, PH - 46);
   // the moon's path on the cloud tops
   for (let i = 0; i < 14; i++) { const y = PH - 40 + i * 3, x = mx - 10 + Math.round(Math.sin(f / 30 + i * 1.3) * 6) + (i * 7) % 14; if (((f >> 3) + i) % 4) D.rect(x, y, 3 + (i % 3) * 2, 1, '6'); }
 }
@@ -250,7 +279,7 @@ function nightBack(cam, f, S, t) {
 function nightBeams(cam, f) {
   const out = [];
   for (let i = 0; i < 3; i++) {
-    const wx = 260 + i * 410, x = ((wx - cam * 0.42) % 1230 + 1230) % 1230 - 100;
+    const wx = 260 + i * 410, x = ((wx - cam * 0.5) % 1230 + 1230) % 1230 - 100;
     if (x < -120 || x > W + 120) continue;
     const a = -Math.PI / 2 + Math.sin(f / (150 + i * 37) + i * 2) * 0.75;
     out.push({ x, y: PH - 30, a, w: 0.09 });
@@ -258,18 +287,20 @@ function nightBeams(cam, f) {
   return out;
 }
 function drawBeams(beams, f) {
+  const bb = pix('beam', W, PH);
   for (const b of beams) {
     for (let r = 8; r < 260; r += 1) {
       const hw = Math.tan(b.w) * r, cx = b.x + Math.cos(b.a) * r, cy = b.y + Math.sin(b.a) * r, nx = -Math.sin(b.a), ny = Math.cos(b.a);
       if (cy < -4) break;
       const dens = 0.42 * (1 - r / 260);
-      for (let k = -hw; k <= hw; k += 1) { const x = Math.round(cx + nx * k), y = Math.round(cy + ny * k); if (y >= 0 && y < PH && x >= 0 && x < W && BAYER[(y & 3) * 4 + (x & 3)] < dens * 16 * (1 - Math.abs(k) / (hw + 1) * 0.6)) D.px(x, y, '6'); }
+      for (let k = -hw; k <= hw; k += 1) { const x = Math.round(cx + nx * k), y = Math.round(cy + ny * k); if (y >= 0 && y < PH && x >= 0 && x < W && BAYER[(y & 3) * 4 + (x & 3)] < dens * 16 * (1 - Math.abs(k) / (hw + 1) * 0.6)) bb.px(x, y, '6'); }
     }
+    bb.put(0, 0);
     ell(b.x, b.y, 4, 2, '7');
   }
 }
-function nightFront(cam, f) {
-  tile(strip('nt-near', 820, 22, () => { for (let i = 0; i < 8; i++) { const x = i * 102 + hsh(i, 81) * 40, r = 11 + hsh(i, 82) * 8; ell(x, 22, r * 1.8, r, '1'); ell(x - 3, 20, r * 1.2, r * 0.6, '2'); for (let k = -r; k < r; k += 2) D.px(x + k, 22 - r * 0.6, '3'); } }), cam * 1.25, PH - 17);
+function nightFront(cam, f, t, rc) {
+  tile(strip('nt-near', 820, 22, () => { for (let i = 0; i < 8; i++) { const x = i * 102 + hsh(i, 81) * 40, r = 11 + hsh(i, 82) * 8; ell(x, 22, r * 1.8, r, '1'); ell(x - 3, 20, r * 1.2, r * 0.6, '2'); for (let k = -r; k < r; k += 2) D.px(x + k, 22 - r * 0.6, '3'); } }), rc * 2, PH - 17);
 }
 
 /* ============ STRATOSPHERE ============ */
@@ -280,23 +311,31 @@ function stratoBack(cam, f, S, t) {
   tile(stars('sx-stars', 160, 120, ['6', '7', '5', '4']), cam * 0.015, 0);
   if (t > 0.3) { const n = 40 + Math.round(Math.min(1, (t - 0.3) / 0.6) * 8) * 20; tile(stars('sx-stars2-' + n, n, 150, ['4', '5', '6']), cam * 0.01 + 200, 0); }
   // the aurora: two ribbons that ripple slowly
+  const ab = pix('aurora', W, 112);
   for (let k = 0; k < 2; k++) for (let x = 0; x < W; x += 1) {
     const y0 = 30 + k * 22 + Math.sin((x + cam * 0.05) / 40 + f / 160 + k) * 10 + Math.sin(x / 13 + f / 70) * 2, h = 14 + Math.sin(x / 27 + f / 90) * 6;
-    for (let y = 0; y < h; y++) { const dens = (1 - y / h) * (0.5 - k * 0.15) * (0.55 + t * 0.75); if (BAYER[((y0 + y | 0) & 3) * 4 + (x & 3)] < dens * 16) D.px(x, y0 + y, y < 2 ? 'B' : 'C'); }
+    for (let y = 0; y < h; y++) { const dens = (1 - y / h) * (0.5 - k * 0.15) * (0.55 + t * 0.75); if (BAYER[((y0 + y | 0) & 3) * 4 + (x & 3)] < dens * 16) ab.px(x, y0 + y, y < 2 ? 'B' : 'C'); }
   }
+  ab.put(0, 0);
   // the curve of the earth: a thin bright rim, the blue below, clouds on it scrolling slowly
   marks('strato', 0, cam, f, S);
-  const R = 1400, cy = PH - 18 + R + Math.round(t * 14);
+  // (the earth itself changes only with how low it has sunk: drawn once for each step of that)
+  const R = 1400, cy = PH - 18 + R + Math.round(t * 14), ey = cy - R - 2;
+  D.g.drawImage(strip('sx-earth' + cy, W, PH - ey, g => {
+    g.translate(0, -ey);
+    for (let x = 0; x < W; x++) { const dx = x - 160, top = Math.round(cy - Math.sqrt(R * R - dx * dx)); D.px(x, top - 2, 'x'); D.px(x, top - 1, '7'); for (let y = top; y < PH; y++) D.px(x, y, y - top < 3 ? 'y' : dith(x, y, (y - top) / 22) ? 'A' : 'z'); }
+  }), 0, ey);
+  const eb = pix('earth', W, PH);
   for (let x = 0; x < W; x++) {
     const dx = x - 160, top = Math.round(cy - Math.sqrt(R * R - dx * dx));
-    D.px(x, top - 2, 'x'); D.px(x, top - 1, '7'); for (let y = top; y < PH; y++) D.px(x, y, y - top < 3 ? 'y' : dith(x, y, (y - top) / 22) ? 'A' : 'z');
-    for (let j = 0; j < 3; j++) { const u = x + cam * 0.1 + j * 97; if (hsh(Math.floor(u / 9), j) > 0.55) { const yy = top + 5 + j * 5 + (Math.floor(u / 9) % 3); if (yy < PH) D.px(x, yy, (u | 0) % 3 ? '6' : '5'); } }
+    for (let j = 0; j < 3; j++) { const u = x + cam * 0.1 + j * 97; if (hsh(Math.floor(u / 9), j) > 0.55) { const yy = top + 5 + j * 5 + (Math.floor(u / 9) % 3); if (yy < PH) eb.px(x, yy, (u | 0) % 3 ? '6' : '5'); } }
   }
+  eb.put(0, 0);
   marks('strato', 1, cam, f, S);
   // wisps of high cloud
   tile(strip('sx-wisp', 700, 60, () => { for (let i = 0; i < 12; i++) { const x = hsh(i, 91) * 700, y = 10 + hsh(i, 92) * 40, w = 40 + hsh(i, 93) * 90; for (let k = 0; k < w; k += 1) if (dith(Math.round(x + k), y | 0, 0.5 * Math.sin(k / w * Math.PI))) D.px(x + k, y + Math.sin(k / 15) * 2, 's'); } }), cam * 0.5, 96);
 }
-function stratoFront(cam, f) {
+function stratoFront(cam, f, t, rc) {
   for (let i = 0; i < 18; i++) { const x = ((hsh(i, 95) * 400 - cam * 1.5 - f * 0.4) % 360 + 360) % 360 - 20, y = 20 + hsh(i, 96) * 180; if (((f >> 2) + i) % 5 === 0) { D.px(x, y, '7'); D.px(x - 1, y, '6'); D.px(x + 1, y, '6'); } else D.px(x, y, '6'); }
 }
 
@@ -482,13 +521,14 @@ function burnMark(cam, f) {
 }
 function eyeMark(cam, f) {
   const sx = at(1484, 0.3, 200, cam); if (sx == null) return;
-  const cx = sx + 100, base = PH - 40, H = base + 6;
+  const cx = sx + 100, base = PH - 40, H = base + 6, sb = pix('spout', W, PH);
   // the waterspout: narrow where it touches the cloud floor, opening into the wall cloud; bands wind round it
   for (let y = 0; y < base; y++) {
     const a = 1 - y / H, hw = Math.round(7 + a * a * 86), mid = Math.round(cx + Math.sin(y / 34 + f / 70) * 9 * (1 - a));
-    D.rect(mid - hw, y, hw * 2 + 1, 1, '1'); D.px(mid - hw, y, '2'); D.px(mid + hw, y, '0');
-    for (let b = 0; b < 4; b++) { const ph = f / 16 + b * 1.57 + y * 0.045, sn = Math.sin(ph); if (Math.cos(ph) > 0) { const x = mid + Math.round(sn * hw * 0.9), w = Math.max(1, Math.round(hw * 0.18 * Math.cos(ph))); D.rect(x - w, y, w * 2 + 1, 1, b & 1 ? '2' : '3'); } }
+    sb.rect(mid - hw, y, hw * 2 + 1, 1, '1'); sb.px(mid - hw, y, '2'); sb.px(mid + hw, y, '0');
+    for (let b = 0; b < 4; b++) { const ph = f / 16 + b * 1.57 + y * 0.045, sn = Math.sin(ph); if (Math.cos(ph) > 0) { const x = mid + Math.round(sn * hw * 0.9), w = Math.max(1, Math.round(hw * 0.18 * Math.cos(ph))); sb.rect(x - w, y, w * 2 + 1, 1, b & 1 ? '2' : '3'); } }
   }
+  sb.put(0, 0);
   // the wall cloud it hangs from
   D.g.drawImage(strip('lm-wall', 420, 48, () => {
     for (let i = 0; i < 19; i++) { const a = Math.sin(i / 18 * Math.PI), x = 14 + i * 21 + hsh(i, 11) * 8, r = (6 + hsh(i, 12) * 8) + a * 12; ell(x, 10 + a * 10, r * 1.4, r * 0.7, '1'); ell(x - 2, 14 + a * 13, r * 1.1, r * 0.4, '2'); for (let k = -r; k < r; k += 2) if (dith(x + k, 0, 0.5)) D.px(x + k, 14 + a * 13 + r * 0.4, '3'); }
@@ -569,10 +609,11 @@ function damMark(cam, f) {
   const sy = GROUND - 90;
   D.g.drawImage(damArt(), sx, sy);
   // three spillways pour, the water striped down the face catching the sunset, spray at the foot
-  for (const gx of [116, 160, 204]) {
-    for (let y = sy + 20; y < GROUND; y++) { const w = 5 + ((y - sy) >> 5); for (let x = -w; x <= w; x++) { const st = (y - f * 3 + Math.abs(x) * 3) % 9; D.px(sx + gx + x, y, Math.abs(x) >= w - 1 ? (dith(sx + gx + x, y, 0.5) ? 'c' : 'b') : st < 2 ? 'a' : st < 5 ? 'b' : 'G'); } }
-    for (let j = 0; j < 4; j++) { const a = (f * 0.6 + j * 11 + gx) % 44; puff(sx + gx + (j - 1.5) * 8, GROUND - 4 - a * 0.4, 3 + a / 8, 'b', 'a', a / 44); }
-  }
+  // (the water of all three first, in one stamp; the spray of each falls well clear of the next spillway)
+  const wb = pix('spill', W, PH);
+  for (const gx of [116, 160, 204]) for (let y = sy + 20; y < GROUND; y++) { const w = 5 + ((y - sy) >> 5); for (let x = -w; x <= w; x++) { const st = (y - f * 3 + Math.abs(x) * 3) % 9; wb.px(sx + gx + x, y, Math.abs(x) >= w - 1 ? (dith(sx + gx + x, y, 0.5) ? 'c' : 'b') : st < 2 ? 'a' : st < 5 ? 'b' : 'G'); } }
+  wb.put(0, 0);
+  for (const gx of [116, 160, 204]) for (let j = 0; j < 4; j++) { const a = (f * 0.6 + j * 11 + gx) % 44; puff(sx + gx + (j - 1.5) * 8, GROUND - 4 - a * 0.4, 3 + a / 8, 'b', 'a', a / 44); }
   for (let x = 20; x < 340; x += 30) if (((f >> 5) + x) % 3) D.px(sx + x, sy - 1, 'l');
 }
 
@@ -717,7 +758,9 @@ const FRONT = { sunset: sunsetFront, storm: stormFront, canyon: canyonFront, nig
 window.ZepScenery = {
   // plain: the title screen's sky (no landmarks, no change with the voyage)
   back(def, cam, f, S, plain) { const t = plain ? 0 : clamp(cam / Math.max(1, def.len - W), 0, 1); NOMARK = plain ? 1 : 0; BACK[def.theme](cam, f, S, t); if (def.theme === 'night') drawBeams(nightBeams(cam, f), f); },
-  front(def, cam, f) { FRONT[def.theme](cam, f, clamp(cam / Math.max(1, def.len - W), 0, 1)); },
+  // camR: the camera as it is (the world is drawn at whole dots, cam); the near clouds run at twice its speed — one dot every
+  // frame, never the 1,1,0,1… of 1.25× that read as dropped frames (frame rate, 2026-12-13)
+  front(def, cam, f, camR) { FRONT[def.theme](cam, f, clamp(cam / Math.max(1, def.len - W), 0, 1), camR == null ? cam : camR); },
   groundY(def) { return def.theme === 'canyon' ? GROUND : PH - 20; },
   beams(def, cam, f) { return def.theme === 'night' ? nightBeams(cam, f) : []; },
   ell, cumulus, vgrad, tile, strip, dith, hsh,
