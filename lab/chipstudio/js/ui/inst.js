@@ -29,8 +29,9 @@ class Panel {
     this.app = app; this.el = el;
     el.innerHTML = '';
     this.listBox = h('div', 'box instlist'); this.edBox = h('div', 'box insted'); this.noteBox = h('div', 'box noteed'); this.fxBox = h('div', 'box insted fxbox');
-    el.append(this.listBox, this.edBox, this.fxBox, this.noteBox);
-    this.renderList(); this.renderEditor(); this.renderFx(); this.renderNote();
+    this.smpBox = h('div', 'box smpbox'); this.samples = new window.StudioSamples(app, this.smpBox);
+    el.append(this.listBox, this.edBox, this.smpBox, this.fxBox, this.noteBox);
+    this.renderList(); this.renderEditor(); this.renderFx(); this.renderNote(); this.dpcmView();
   }
   get S() { return this.app.S; }
   proj() { return this.app.proj(); }
@@ -489,9 +490,34 @@ class Panel {
     if (one) { field(T('dur') + ' (' + T('frames') + ')', num(one.d, 1, 9999, (n, v) => { n.d = v; })); }
     const fx = k => same(n => (n.fx || {})[k] || 0);
     const setFx = (n, k, v) => { n.fx = n.fx || {}; if (v) n.fx[k] = v; else delete n.fx[k]; if (!Object.keys(n.fx).length) delete n.fx; };
-    const vd = num(fx('vd'), 0, 64, (n, v) => setFx(n, 'vd', v)), vs = num(fx('vs'), 0, 64, (n, v) => setFx(n, 'vs', v));
-    const vb = h('span', 'pair'); vb.append(vd, vs); field(T('vib'), vb);
-    field(T('port'), num(fx('port'), 0, 64, (n, v) => setFx(n, 'port', v)));
+    const k0 = ch.kind, fits = k => CS.fxFits(k, k0), tone = k0 !== 'dpcm';
+    if (tone) {
+      const vd = num(fx('vd'), 0, 64, (n, v) => setFx(n, 'vd', v)), vs = num(fx('vs'), 0, 64, (n, v) => setFx(n, 'vs', v));
+      const vb = h('span', 'pair'); vb.append(vd, vs); field(T('vib'), vb);
+      field(T('port'), num(fx('port'), 0, 64, (n, v) => setFx(n, 'port', v)));
+      field(T('fxVsl'), num(fx('vsl'), -15, 15, (n, v) => setFx(n, 'vsl', v))).title = T('fxVslH');
+      if (fits('fine')) field(T('fxFine'), num(fx('fine'), -64, 63, (n, v) => setFx(n, 'fine', v))).title = T('fxFineH');
+      // a slide from the note: semitones (− down) and speed
+      const nt = num(fx('ns'), -24, 24, (n, v) => { setFx(n, 'ns', v); if (v && !(n.fx || {}).nss) setFx(n, 'nss', 16); if (!v) setFx(n, 'nss', 0); });
+      const nsp = num(fx('nss') || 16, 1, 128, (n, v) => { if ((n.fx || {}).ns) setFx(n, 'nss', v); });
+      const nb = h('span', 'pair'); nb.append(nt, nsp); nb.title = T('fxNsH'); field(T('fxNs'), nb);
+    }
+    if (fits('sw')) {   // the pulse's hardware sweep: off / up / down, its period and shift
+      const cur = same(n => (n.fx || {}).sw || 0);
+      const dir = h('select'); [['0', T('none')], ['up', '▲'], ['dn', '▼']].forEach(([v, l]) => { const o = h('option', '', l); o.value = v; dir.append(o); });
+      dir.value = cur === '' || !cur ? '0' : cur & 8 ? 'up' : 'dn';
+      const sp = num(cur ? (cur >> 4) & 7 : 0, 0, 7, (n, v) => { const w = (n.fx || {}).sw; if (w) setFx(n, 'sw', (w & ~0x70) | (v << 4)); });
+      const sh = num(cur ? cur & 7 : 1, 0, 7, (n, v) => { const w = (n.fx || {}).sw; if (w) setFx(n, 'sw', (w & ~7) | v); });
+      dir.onchange = () => this.app.editNotes(() => sel.forEach(n => { if (dir.value === '0') setFx(n, 'sw', 0); else setFx(n, 'sw', (dir.value === 'up' ? 0x88 : 0x80) | ((+sp.value & 7) << 4) | (+sh.value & 7 || 1)); }));
+      const sb = h('span', 'trio'); sb.append(dir, sp, sh); sb.title = T('fxSwH'); field(T('fxSw'), sb);
+    }
+    if (fits('doff')) {
+      field(T('fxDoff'), num(fx('doff'), 0, 63, (n, v) => setFx(n, 'doff', v))).title = T('fxDoffH');
+      const dz = same(n => (n.fx || {}).dz != null ? n.fx.dz : -1);
+      const di = num(dz === '' ? -1 : dz, -1, 127, (n, v) => { n.fx = n.fx || {}; if (v >= 0) n.fx.dz = v; else delete n.fx.dz; if (!Object.keys(n.fx).length) delete n.fx; });
+      field(T('fxDz'), di).title = T('fxDzH');
+    }
+    field(T('fxRtg'), num(fx('rtg'), 0, 255, (n, v) => setFx(n, 'rtg', v))).title = T('fxRtgH');
     if (ch.kind === 'pulse' || ch.kind === 'vpulse' || ch.kind === 'noise' || ch.kind === 'mpulse') {
       const ds = h('select'); const mx = ch.kind === 'vpulse' ? 7 : ch.kind === 'noise' ? 1 : 3; const o0 = h('option', '', T('none')); o0.value = -1; ds.append(o0);
       for (let i = 0; i <= mx; i++) { const o = h('option', '', String(i)); o.value = i; ds.append(o); }
@@ -501,14 +527,17 @@ class Panel {
     }
     const sl = h('label', 'ck'); const sli = h('input'); sli.type = 'checkbox'; sli.checked = !!fx('slur'); sl.append(sli, h('span', '', T('slur')));
     sli.onchange = () => this.app.editNotes(() => sel.forEach(n => setFx(n, 'slur', sli.checked ? 1 : 0)));
-    B.append(grid, sl);
+    B.append(grid); if (tone) B.append(sl);
     const acts = h('div', 'nacts');
     const qb = h('button', 'tb', T('quantize')); qb.onclick = () => this.app.quantize();
     const up = h('button', 'tb', '+12'), dn = h('button', 'tb', '−12');
     up.onclick = () => this.app.transpose(12); dn.onclick = () => this.app.transpose(-12);
     acts.append(qb, dn, up); B.append(acts);
   }
+  // the DPCM channel plays samples, not instruments: its panel is the sample list
+  dpcmView() { const on = this.app.chan().kind === 'dpcm'; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
   refresh(what) {
+    if (this.dpcmView() && !what) { this.renderFx(); this.renderNote(); return; }
     if (!what || what.includes('list')) this.renderList();
     if (!what || what.includes('ed')) this.renderEditor();
     if (!what || what.includes('ed')) this.renderFx();

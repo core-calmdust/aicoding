@@ -40,12 +40,16 @@ class App {
   channels() { return CS.channels(this.P); }
   chan() { return CS.CH.find(c => c.id === this.S.ch) || CS.CH[0]; }
   track(id) { const s = this.song(); id = id || this.S.ch; if (!s.tracks[id]) s.tracks[id] = { notes: [] }; return s.tracks[id]; }
-  grid() { const s = this.song(), k = SNAPS.find(x => x[0] === this.S.snap) || SNAPS[4]; if (k[0] === 'bar') return s.bar * s.t16; if (k[0] === 'f') return 1; return Math.max(1, Math.round(s.t16 * k[1])); }
+  // the grid in 16ths (0 = frames); snapping and lengths go through the song's tempo map (CS.TM)
+  gs() { const s = this.song(), k = SNAPS.find(x => x[0] === this.S.snap) || SNAPS[4]; if (k[0] === 'bar') return s.bar; if (k[0] === 'f') return 0; return k[1]; }
+  tm() { return CS.TM(this.song()); }
+  snapT(t, round) { return this.tm().snap(t, this.gs(), round); }
+  grid(t) { return this.tm().glen(t != null ? t : this.S.pos, this.gs()); }
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
   litPitch() { return this.lit; }
   fmtTime(f) { const s = f / CS.FPS; const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); }
-  fmtPos(t) { const s = this.song(), bar = s.bar * s.t16, beat = 4 * s.t16; const b = Math.floor(t / bar), r = t - b * bar; return (b + 1) + '.' + (Math.floor(r / beat) + 1) + (r % beat ? '.' + (r % beat) : ''); }
+  fmtPos(t) { const s = this.song(), tm = this.tm(), st = tm.step(t) + 1e-9, i = Math.floor(st), b = Math.floor(i / s.bar), q = i - b * s.bar, r = Math.round(t - tm.at(i)); return (b + 1) + '.' + (Math.floor(q / 4) + 1) + (q % 4 || r ? '.' + (q % 4 + 1) + (r ? '+' + r : '') : ''); }
   rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = this.P.samples[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); return CS.noteName(p); }
   bpm() { return 3600 / CS.FPS * CS.FPS / (4 * this.song().t16) * (CS.FPS / 60); }
   load(p, quiet) {
@@ -126,8 +130,8 @@ class App {
       for (const n of [...this.S.sel]) if (!out.includes(n) && id === this.S.ch) this.S.sel.delete(n);
     }
   }
-  syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const bar = s.bar * s.t16; if (end > s.len) { s.len = Math.ceil(end / bar) * bar; this.changed(); } }
-  quantize() { this.editNotes(() => { const g = this.grid(); for (const n of this.S.sel) { n.t = Math.round(n.t / g) * g; n.d = Math.max(g, Math.round(n.d / g) * g); } }); }
+  syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const tm = CS.TM(s); if (end > s.len) { s.len = tm.at(Math.ceil(tm.step(end) / s.bar - 1e-9) * s.bar); this.changed(); } }
+  quantize() { this.editNotes(() => { for (const n of this.S.sel) { const e = this.snapT(n.t + n.d, true); n.t = this.snapT(n.t, true); n.d = Math.max(this.grid(n.t), e - n.t); } }); }
   transpose(k) { const lim = this.chan().kind === 'noise' ? 15 : this.chan().kind === 'dpcm' ? this.P.samples.length - 1 : 127; this.editNotes(() => { for (const n of this.S.sel) n.p = Math.max(0, Math.min(lim, n.p + k)); }); }
   shiftInst(k, dir) { for (const s of this.P.songs) for (const id in s.tracks) for (const n of s.tracks[id].notes) { if (dir > 0 && n.i >= k) n.i++; else if (dir < 0) { if (n.i === k) n.i = Math.max(0, k - 1); else if (n.i > k) n.i--; } } }
   instUsed(k) { return this.P.songs.some(s => Object.values(s.tracks).some(t => t.notes.some(n => n.i === k))); }
@@ -192,8 +196,8 @@ class App {
     try { localStorage.setItem('chipstudio-view', S.view); } catch (e) {}
     const tk = S.view === 'tracker';
     $('.rollw').hidden = tk; $('.lanew').hidden = tk; $('.trkw').hidden = !tk; $('.rollonly').hidden = tk; $('.trkonly').hidden = !tk;
-    if (tk) { T2.resize(); T2.row = Math.max(0, Math.min(T2.nRows() - 1, Math.floor((first ? 0 : Math.max(S.pos, this.roll.sx)) / T2.G()))); T2.B = null; T2.syncCh(); T2.top = Math.max(0, T2.row - 4); T2.scrollTo(); if (!first) $('#trk').focus(); }
-    else if (!first) { this.roll.resize(); const t = T2.row * T2.G(), R = this.roll, vis = (R.cv._w - 66) / R.zx; if (t < R.sx || t > R.sx + vis) { R.sx = Math.max(0, t - vis * 0.1); R.clampScroll(); } }
+    if (tk) { T2.resize(); T2.row = Math.max(0, Math.min(T2.nRows() - 1, T2.tr(first ? 0 : Math.max(S.pos, this.roll.sx)))); T2.B = null; T2.syncCh(); T2.top = Math.max(0, T2.row - 4); T2.scrollTo(); if (!first) $('#trk').focus(); }
+    else if (!first) { this.roll.resize(); const t = T2.rt(T2.row), R = this.roll, vis = (R.cv._w - 66) / R.zx; if (t < R.sx || t > R.sx + vis) { R.sx = Math.max(0, t - vis * 0.1); R.clampScroll(); } }
     this.trkUI(); this.ui(); this.roll.dirty = true;
   }
   trkUI() {
@@ -217,7 +221,7 @@ class App {
     $('#toolDraw').onclick = () => { S.tool = 'draw'; this.ui(); };
     $('#toolSel').onclick = () => { S.tool = 'select'; this.ui(); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
-    const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(); this.roll.dirty = true; };
+    const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(0); this.roll.dirty = true; };
     const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; };
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnSong').onclick = () => this.songDialog();
@@ -251,7 +255,7 @@ class App {
   setLoop(t) { this.song().loop = t; this.roll.dirty = true; }
   setEnd(t) { this.song().len = t; this.roll.dirty = true; }
   commitSong() { this.begin(); this.commit(); }
-  onSel() { this.panel.refresh(['note']); const n = [...this.S.sel][0]; if (n && n.i !== this.S.inst && this.P.insts[n.i]) { this.S.inst = n.i; this.S.layer = CS.layerOf(this.P.insts[n.i], n.v); this.panel.refresh(['list', 'ed']); } }
+  onSel() { this.panel.refresh(['note']); const n = [...this.S.sel][0]; if (n && this.chan().kind === 'dpcm' && this.panel.samples.sel !== n.p) { this.panel.samples.sel = n.p; this.panel.samples.render(); } if (n && n.i !== this.S.inst && this.P.insts[n.i]) { this.S.inst = n.i; this.S.layer = CS.layerOf(this.P.insts[n.i], n.v); this.panel.refresh(['list', 'ed']); } }
   instPicked() {
     // picking an instrument while notes are selected gives them that instrument
     if (this.S.sel.size) this.editNotes(() => { for (const n of this.S.sel) n.i = this.S.inst; });
@@ -378,27 +382,52 @@ class App {
     this.toast(T('exported'), 2500); if (r.warn.length) this.ftReport(T('exportFT'), r.warn);
   }
   songDialog() {
-    const s = this.song(), body = h('div', 'form');
-    const row = (lab, el) => { const r = h('label', 'fr'); r.append(h('span', '', lab), el); body.append(r); return el; };
+    const s = this.song(), body = h('div', 'form'), tm0 = CS.TM(s);
+    const row = (lab, el, tip) => { const r = h('label', 'fr'); const sp = h('span', '', lab); r.append(sp, el); if (tip) { const q = h('i', 'hq', '?'); q.title = tip; sp.append(q); } body.append(r); return el; };
     const inp = (v, type) => { const i = h('input'); i.type = type || 'text'; i.value = v; return i; };
     const nm = row(T('name'), inp(s.name)); const t16 = row(T('t16'), inp(s.t16, 'number')); t16.min = 1; t16.max = 30;
     const bpm = h('em', 'note'); const upd = () => { bpm.textContent = T('bpm') + ' ≈ ' + (CS.FPS * 60 / (4 * (+t16.value || 6))).toFixed(1); }; upd(); t16.oninput = upd; body.append(bpm);
+    // a groove: frames per 16th taking turns (7 5 = a swing); a tempo change list: from a bar and 16th on
+    const grv = row(T('groove'), inp((s.groove || []).join(' ')), T('grooveH')); grv.placeholder = '7 5';
     const bar = row(T('bar'), inp(s.bar, 'number')); bar.min = 2; bar.max = 64;
-    const B = s.bar * s.t16;
-    const len = row(T('length'), inp(+(s.len / B).toFixed(2), 'number')); len.step = 0.25; len.min = 0.25;
-    const lp = row(T('loop'), inp(s.loop >= 0 ? +(s.loop / B + 1).toFixed(2) : 1, 'number')); lp.step = 0.25; lp.min = 1;
+    const tl = h('div', 'tchg'); const tlist = (s.tempo || []).map(c => ({ bar: Math.floor(c.at / s.bar) + 1, six: c.at % s.bar + 1, val: c.groove ? c.groove.join(' ') : String(c.t16) }));
+    const drawT = () => {
+      tl.innerHTML = '';
+      tlist.forEach((c, k) => {
+        const r = h('div', 'trow'); const b = inp(c.bar, 'number'), x = inp(c.six, 'number'), v = inp(c.val); b.min = 1; x.min = 1; x.max = 64; v.placeholder = '6 / 7 5';
+        b.oninput = () => { c.bar = +b.value; }; x.oninput = () => { c.six = +x.value; }; v.oninput = () => { c.val = v.value; };
+        const del = h('button', 'ib xs', '×'); del.onclick = () => { tlist.splice(k, 1); drawT(); };
+        r.append(h('span', '', T('tcBar')), b, h('span', '', T('tc16')), x, h('span', '', T('tcVal')), v, del); tl.append(r);
+      });
+      const add = h('button', 'tb', '＋ ' + T('tcAdd')); add.onclick = () => { const last = tlist[tlist.length - 1]; tlist.push({ bar: last ? last.bar + 4 : 5, six: 1, val: String(s.t16) }); drawT(); }; tl.append(add);
+    };
+    drawT(); { const r = h('div', 'fr col'); const sp = h('span', '', T('tempoChg')); const q = h('i', 'hq', '?'); q.title = T('tempoChgH'); sp.append(q); r.append(sp, tl); body.append(r); }
+    const mvw = h('label', 'ck'); const mvi = h('input'); mvi.type = 'checkbox'; mvi.checked = true; mvw.append(mvi, h('span', '', T('tcMove'))); body.append(mvw);
+    const lenB = tm0.step(s.len) / s.bar, lpB = s.loop >= 0 ? tm0.step(s.loop) / s.bar + 1 : 1;
+    const len = row(T('length'), inp(+lenB.toFixed(2), 'number')); len.step = 0.25; len.min = 0.25;
+    const lp = row(T('loop'), inp(+lpB.toFixed(2), 'number')); lp.step = 0.25; lp.min = 1;
     const nl = h('label', 'ck'); const nli = h('input'); nli.type = 'checkbox'; nli.checked = s.loop < 0; nl.append(nli, h('span', '', T('noLoop'))); body.append(nl);
     const acts = h('div', 'nacts');
     const dup = h('button', 'tb', T('dupSong')); dup.onclick = () => { $('#dlg').hidden = true; this.editProj(() => { const c = CS.clone(s); c.name = s.name + '2'; this.P.songs.splice(this.S.song + 1, 0, c); this.S.song++; }); this.refreshAll(); };
     const del = h('button', 'tb warn', T('delSong')); del.disabled = this.P.songs.length < 2; del.onclick = () => { if (!confirm(T('confirmDel'))) return; $('#dlg').hidden = true; this.editProj(() => { this.P.songs.splice(this.S.song, 1); this.S.song = Math.max(0, this.S.song - 1); }); this.refreshAll(); };
     acts.append(dup, del); body.append(acts);
+    const nums = str => String(str || '').split(/[\s,]+/).map(x => Math.round(+x)).filter(x => x >= 1 && x <= 60).slice(0, 16);
     this.dialog(T('songSet'), body, [[T('cancel')], [T('ok'), () => {
       this.begin();
       s.name = nm.value.trim().replace(/[^\w-]/g, '_').slice(0, 20) || s.name;
-      const ot = s.t16, nt = Math.max(1, Math.min(30, Math.round(+t16.value) || ot));
-      if (nt !== ot) { const k = nt / ot; for (const id in s.tracks) for (const n of s.tracks[id].notes) { n.t = Math.round(n.t * k); n.d = Math.max(1, Math.round(n.d * k)); } s.len = Math.round(s.len * k); if (s.loop > 0) s.loop = Math.round(s.loop * k); s.t16 = nt; }
+      // the notes keep their place in the beat (their 16th) when the tempo map changes, unless asked not to
+      const old = CS.TM(s), pos = mvi.checked ? [] : null;
+      if (pos) for (const id in s.tracks) for (const n of s.tracks[id].notes) pos.push([n, old.step(n.t), old.step(n.t + n.d)]);
+      s.t16 = Math.max(1, Math.min(30, Math.round(+t16.value) || s.t16));
       s.bar = Math.max(2, Math.min(64, Math.round(+bar.value) || s.bar));
-      const BB = s.bar * s.t16; s.len = Math.max(s.t16, Math.round((+len.value || 1) * BB)); s.loop = nli.checked ? -1 : Math.max(0, Math.min(s.len - 1, Math.round(((+lp.value || 1) - 1) * BB)));
+      const gv = nums(grv.value); if (gv.length > 1 || (gv.length === 1 && gv[0] !== s.t16)) s.groove = gv.length > 1 ? gv : null; else s.groove = null;
+      if (gv.length === 1) s.t16 = gv[0];
+      if (!s.groove) delete s.groove;
+      const tc = tlist.map(c => { const at = (Math.max(1, Math.round(c.bar) || 1) - 1) * s.bar + Math.max(1, Math.min(s.bar, Math.round(c.six) || 1)) - 1; const v = nums(c.val); if (!v.length || at <= 0) return null; return v.length > 1 ? { at, groove: v } : { at, t16: v[0] }; }).filter(Boolean).sort((a, b) => a.at - b.at);
+      if (tc.length) s.tempo = tc; else delete s.tempo;
+      const nw = CS.TM(s);
+      if (pos) for (const [n, a, b] of pos) { n.t = nw.at(a); n.d = Math.max(1, nw.at(b) - n.t); }
+      s.len = Math.max(nw.at(1), nw.at((+len.value || 1) * s.bar)); s.loop = nli.checked ? -1 : Math.max(0, Math.min(s.len - 1, nw.at(((+lp.value || 1) - 1) * s.bar)));
       this.commit(); this.refreshAll();
     }, true]]);
   }
@@ -433,7 +462,7 @@ class App {
     const r = h('label', 'fr'); r.append(h('span', '', T('exportGame')), sel); body.append(r);
     body.append(h('p', 'hint', T('bbOnly')));
     const out = () => { const g = CS.BB_GAMES.find(x => x[0] === sel.value); return CS.bitbox.exportGame(this.P, { global: g ? g[1] : 'StudioMusic' }); };
-    this.dialog(T('exportBB'), body, [[T('cancel')], [T('tryBB'), () => this.tryInBitbox(sel.value, out())], [T('exportBB'), () => { const r2 = out(); this.download('music.js', r2.text, 'text/javascript'); this.toast(T('exported')); }, true]]);
+    this.dialog(T('exportBB'), body, [[T('cancel')], [T('tryBB'), () => this.tryInBitbox(sel.value, out())], [T('exportBB'), () => { const r2 = out(); this.download('music.js', r2.text, 'text/javascript'); const fw = r2.warn.filter(x => / fx$/.test(x)).map(x => x.slice(0, -3)); this.toast(T('exported') + (fw.length ? '　' + T('bbFxLost', { s: fw.join(', ') }) : ''), fw.length ? 5000 : 2200); }, true]]);
   }
   // the game plays these songs instead of its own until the tab is closed (bitbox/js/chip.js reads it with ?studio=1)
   tryInBitbox(game, r) {
@@ -480,7 +509,7 @@ class App {
       }
       if (e.key === 'Delete' || e.key === 'Backspace') { if (!sel.length) return; e.preventDefault(); this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return; }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (!sel.length) return; e.preventDefault(); this.transpose((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 12 : 1)); return; }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (!sel.length) return; e.preventDefault(); const g = e.shiftKey ? 1 : this.grid(), k = e.key === 'ArrowLeft' ? -g : g; if (Math.min(...sel.map(n => n.t)) + k < 0) return; this.editNotes(() => sel.forEach(n => { n.t += k; })); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (!sel.length) return; e.preventDefault(); const g = e.shiftKey ? 1 : this.grid(Math.min(...sel.map(n => n.t))), k = e.key === 'ArrowLeft' ? -g : g; if (Math.min(...sel.map(n => n.t)) + k < 0) return; this.editNotes(() => sel.forEach(n => { n.t += k; })); return; }
       if (e.key === 'Escape') { S.sel.clear(); this.onSel(); this.roll.dirty = true; $('#dlg').hidden = true; $('#menu').hidden = true; return; }
       if (e.key === 'Home') { $('#btnHome').click(); return; }
       if (!mod && e.key.toLowerCase() === 'b') { S.tool = 'draw'; this.ui(); return; }

@@ -164,11 +164,16 @@ function importText(text) {
   for (const fi of Object.keys(D.insts).map(Number).sort((a, b) => a - b)) for (const k of (D.insts[fi].keys || [])) sampleFor(fi, k.oct * 12 + k.note);
   const fxNo = c => { notes.fx.set(c, (notes.fx.get(c) || 0) + 1); };
   proj.songs = D.tracks.map((T, ti) => {
-    let speed = T.speed || 6, tempo = T.tempo || 150;
-    if (D.useGroove.has(ti) && D.grooves[speed]) { const g = D.grooves[speed]; speed = g.reduce((a, b) => a + b, 0) / g.length; warn.add('groove'); }
-    const song = { name: T.name, t16: Math.max(1, Math.round(150 * speed / tempo)), bar: 16, len: 0, loop: 0, tracks: {} };
+    let speed = T.speed || 6, tempo = T.tempo || 150, groove = null, gi = 0;
+    if (D.useGroove.has(ti) && D.grooves[T.speed | 0]) { groove = D.grooves[T.speed | 0].filter(x => x > 0); speed = groove[0] || 6; }
+    // a row is taken as a 16th: the tempo map follows the tracker's speed, tempo and groove changes row by row
+    const rowLen = () => (groove && groove.length ? groove[gi % groove.length] : speed) * 150 / tempo;
+    const setting = () => (groove && groove.length > 1 ? { groove: groove.map(x => Math.max(1, Math.round(x * 150 / tempo))) } : { t16: Math.max(1, Math.round(rowLen())) });
+    const s0 = setting(), song = { name: T.name, t16: s0.t16 || s0.groove[0], bar: 16, len: 0, loop: 0, tracks: {} };
+    if (s0.groove) song.groove = s0.groove;
+    const tempoMap = []; let lastSet = JSON.stringify(s0), absRow = 0;
     IDS.forEach(id => { song.tracks[id] = { notes: [] }; });
-    const st = IDS.map(() => ({ inst: 0, vol: 15, cur: null, arp: 0, vib: [0, 0], port: 0, duty: -1 }));
+    const st = IDS.map(() => ({ inst: 0, vol: 15, cur: null, arp: 0, vib: [0, 0], port: 0, duty: -1, vsl: 0, fine: 0, rtg: 0 }));
     let time = 0, fr = 0, startRow = 0; const seen = new Map(), nf = T.orders.length;
     // our gate releases a note in its last frame (t + d - 1), the tracker on the frame of the cut / release / next
     // note: so a note ended at frame `at` is d = at - t + 1 long (a note the next one takes over never releases)
@@ -182,12 +187,14 @@ function importText(text) {
       if (next !== fr + 1) startRow = 0;
       for (let r = r0; r < endRow; r++) {
         // speed / tempo on this row
-        IDS.forEach((id, c) => { const cell = ((T.pats[ord[c]] || {})[c] || {})[r]; if (!cell) return; for (const e of cell.slice(3)) if (e[0].toUpperCase() === 'F') { const x = parseInt(e.slice(1), 16); if (x > 0) { if (x < D.split) speed = x; else tempo = x; } } });
-        const rowF = 150 * speed / tempo;
+        IDS.forEach((id, c) => { const cell = ((T.pats[ord[c]] || {})[c] || {})[r]; if (!cell) return; for (const e of cell.slice(3)) { const E = e[0].toUpperCase(), x = parseInt(e.slice(1), 16); if (E === 'F') { if (x > 0) { if (x < D.split) { speed = x; groove = null; } else tempo = x; } } else if (E === 'O' && D.grooves[x]) { groove = D.grooves[x].filter(v => v > 0); gi = 0; } } });
+        const rowF = rowLen(); gi++;
+        { const st2 = setting(), k = JSON.stringify(st2); if (k !== lastSet) { if (absRow > 0) tempoMap.push(Object.assign({ at: absRow }, st2)); else { song.t16 = st2.t16 || st2.groove[0]; if (st2.groove) song.groove = st2.groove; else delete song.groove; } lastSet = k; } }
+        absRow++;
         IDS.forEach((id, c) => {
           const cell = ((T.pats[ord[c]] || {})[c] || {})[r]; if (!cell) return;
           const s = st[c], ch = chOf(id), kind = ch.kind, [nt, ins, vl] = cell, effs = cell.slice(3);
-          let delay = 0, cut = -1, relAt = -1;
+          let delay = 0, cut = -1, relAt = -1; const one = {};   // one: effects for this row's note only
           if (ins && ins !== '..' && ins !== '&&') s.inst = parseInt(ins, 16);
           if (vl && vl !== '.') { const v = parseInt(vl, 16); if (s.cur && (!nt || nt === '...')) notes.volMid++; s.vol = v; }
           for (const e of effs) {
@@ -196,7 +203,14 @@ function importText(text) {
             if (E === '0') s.arp = x; else if (E === '4') s.vib = [x >> 4, x & 15]; else if (E === '3') s.port = x;
             else if (E === 'V' && kind !== 'fds' && kind !== 'fm') s.duty = x;
             else if (E === 'G') delay = x; else if (E === 'S') cut = x; else if (E === 'L') relAt = x;
-            else if ('FBDC'.includes(E)) {} else fxNo(E);
+            else if (E === 'A') s.vsl = (x >> 4) - (x & 15);
+            else if (E === 'P') s.fine = x - 0x80;
+            else if ((E === 'Q' || E === 'R') && kind !== 'dpcm') { if (x & 15) { one.ns = (E === 'Q' ? 1 : -1) * (x & 15) * (kind === 'noise' ? -1 : 1); one.nss = (x >> 4) * 2 + 1; } }
+            else if ((E === 'H' || E === 'I') && kind === 'pulse') one.sw = (E === 'H' ? 0x88 : 0x80) | (x & 0x77);
+            else if (E === 'Y' && kind === 'dpcm') one.doff = x & 0x3F;
+            else if (E === 'Z' && kind === 'dpcm') one.dz = x & 0x7F;
+            else if (E === 'X' && (kind === 'dpcm' || kind === 'noise')) { if (kind === 'noise') s.rtg = x; else { one.rtg = x; if (s.cur && (!nt || nt === '...') && x) for (const m of s.cur) { m.fx = m.fx || {}; if (!m.fx.rtg) m.fx.rtg = x; } } }
+            else if ('FBDCO'.includes(E)) {} else fxNo(E);
           }
           const at = time + delay;
           if (nt === '---' || (nt === '===' && s.cur && s.cur[0]._rel)) close(s, at);
@@ -211,6 +225,8 @@ function importText(text) {
             const v = kind === 'dpcm' ? 127 : Math.round(s.vol * 127 / 15);
             const n = { t: Math.round(at), d: 1, p, v, i };
             const fx = {}; if (s.vib[0] && s.vib[1]) { fx.vs = s.vib[0]; fx.vd = s.vib[1]; } if (s.port === 0xFF) fx.slur = 1; else if (s.port) fx.port = s.port; if (s.duty >= 0) fx.duty = s.duty;
+            if (s.vsl && kind !== 'dpcm') fx.vsl = s.vsl; if (s.fine && kind !== 'dpcm' && kind !== 'noise') fx.fine = s.fine; if (s.rtg && kind === 'noise') fx.rtg = s.rtg;
+            Object.assign(fx, one);
             if (Object.keys(fx).length) n.fx = fx;
             n._rel = !!(I && I.layers[0].vol && I.layers[0].vol.rel >= 0);
             const group = [n];
@@ -226,6 +242,7 @@ function importText(text) {
       fr = next;
     }
     song.len = Math.max(1, Math.round(time));
+    if (tempoMap.length) song.tempo = tempoMap.slice(0, 256);
     if (song.loop !== -1) song.loop = seen.has(fr) ? Math.round(seen.get(fr)) : 0;
     // a note still on at the end rings into the loop until the channel's next note there, as the tracker plays it
     st.forEach((s, c) => {
@@ -295,10 +312,11 @@ function exportText(proj) {
   // DPCM: one instrument maps sample k to the k-th note
   let dpcmInst = -1;
   const songsOut = [];
-  for (const s of proj.songs) {
-    const base = Math.max(1, s.t16 || 6);
+  const grooves = [], grooveId = g => { const k = g.join(' '); let i = grooves.findIndex(x => x.join(' ') === k); if (i < 0) { i = grooves.length; grooves.push(g.slice()); } return i; };
+  proj.songs.forEach((s, si) => {
+    const base = Math.max(1, s.t16 || 6), TMs = CS.TM(s);
     let t16 = base;
-    for (let d = base; d >= 1; d--) {
+    for (let d = base; d >= 1 && TMs.simple; d--) {
       if (base % d) continue; t16 = d;
       // each note start on a row of its own, and a note's cut / release not on the row where the next note starts
       // (a row's effects all wait for its Gxx delay)
@@ -313,21 +331,29 @@ function exportText(proj) {
       });
       if (ok) break;
     }
-    const rows = Math.max(1, Math.ceil(s.len / t16)), sub = base / t16;
+    // rows: t16-frame rows, or with a tempo map one row a 16th, placed by it (speed changes and grooves as Fxx / Oxx)
+    const rows = Math.max(1, TMs.simple ? Math.ceil(s.len / t16) : Math.ceil(TMs.step(s.len) - 1e-9)), sub = TMs.simple ? base / t16 : 1;
+    const RS = r => (TMs.simple ? r * t16 : TMs.at(r)), RO = t => (TMs.simple ? Math.floor(t / t16) : Math.floor(TMs.step(t) + 1e-9));
     if (t16 > 31) warn.add('slow');
-    const loopRow = s.loop >= 0 ? Math.round(s.loop / t16) : -1; if (s.loop > 0 && s.loop % t16) warn.add('loopGrid');
+    const loopRow = s.loop >= 0 ? RO(s.loop) : -1; if (s.loop > 0 && s.loop !== RS(loopRow)) warn.add('loopGrid');
     const grid = IDS.map(() => new Array(rows).fill(null));   // cells: { n, i, v, fx: [] }
     const cell = (c, r) => grid[c][r] || (grid[c][r] = { n: '...', i: -1, v: -1, fx: [] });
     IDS.forEach((id, c) => {
       const ch = chOf(id), kind = ch.kind; if (!CS.chipOn(proj, ch.chip)) return;
       const groups = CS.chordGroups(CS.trackNotes(s, id), kind === 'dpcm').filter(g => g[0].t < s.len);
-      const sticky = { arp: 0, vib: 0, port: 0, duty: -1 };
+      const sticky = { arp: 0, vib: 0, port: 0, duty: -1, vsl: 0, fine: 0, rtg: 0 };
       groups.forEach((g, gi) => {
         const n = g[0], top = g.reduce((a, b) => (b.v > a.v ? b : a), n), d = g.reduce((a, b) => Math.max(a, b.d), 0);
-        const r = Math.floor(n.t / t16), off = n.t - r * t16; if (r >= rows) return;
+        const r = RO(n.t), off = n.t - RS(r); if (r >= rows) return;
         const C = cell(c, r); if (C.n !== '...') { warn.add('crowded'); return; }
         if (off) C.fx.push('G' + hex(off, 2));
+        const fx0 = n.fx || {};
         if (kind === 'dpcm') {
+          if (fx0.doff) C.fx.push('Y' + hex(fx0.doff & 0x3F, 2));
+          if (fx0.dz != null) C.fx.push('Z' + hex(fx0.dz & 0x7F, 2));
+          if (fx0.rtg) {   // the tracker retriggers a sample only on rows that carry Xxx: every row the note lasts
+            const last = Math.min(rows - 1, RO(n.t + d - 1)); for (let rr = r; rr <= last; rr++) { const E = rr === r ? C : cell(c, rr); if (rr > r && E.n !== '...') break; E.fx.push('X' + hex(Math.min(255, fx0.rtg), 2)); }
+          }
           if (dpcmInst < 0) { dpcmInst = finsts.length; finsts.push({ type: 'INST2A03', name: 'DPCM', seq: [-1, -1, -1, -1, -1], dpcm: true }); }
           const k = n.p; if (k < 0 || k >= 96) return; C.n = NOTE[k % 12] + Math.floor(k / 12); C.i = dpcmInst;
         } else {
@@ -345,10 +371,18 @@ function exportText(proj) {
           const port = fx.slur ? 255 : Math.min(254, fx.port || 0); if (port !== sticky.port) { C.fx.push('3' + hex(port, 2)); sticky.port = port; }
           if (fx.duty != null && fx.duty >= 0) { if (fx.duty !== sticky.duty) { C.fx.push('V' + hex(fx.duty, 2)); sticky.duty = fx.duty; } }
           else if (sticky.duty >= 0) { C.fx.push('V' + hex(L.d != null ? L.d : 2, 2)); sticky.duty = -1; }
+          // the effects added in phase 5: A, P and (noise) X are sticky in the tracker, Q / R and H / I belong to the row
+          const vsl = Math.max(-15, Math.min(15, fx.vsl || 0)), va = vsl > 0 ? vsl << 4 : -vsl;
+          if (vsl !== sticky.vsl) { C.fx.push('A' + hex(va, 2)); sticky.vsl = vsl; }
+          const fine = kind === 'noise' ? 0 : Math.max(-128, Math.min(127, fx.fine || 0)); if (fine !== sticky.fine) { C.fx.push('P' + hex(0x80 + fine, 2)); sticky.fine = fine; }
+          if (fx.ns) { const up = (fx.ns > 0) !== (kind === 'noise'); if (Math.abs(fx.ns) > 15) warn.add('nsRange'); C.fx.push((up ? 'Q' : 'R') + hex((Math.max(0, Math.min(15, Math.round(((fx.nss || 16) - 1) / 2))) << 4) | Math.min(15, Math.abs(fx.ns)), 2)); }
+          if (fx.sw && kind === 'pulse') C.fx.push((fx.sw & 8 ? 'H' : 'I') + hex(fx.sw & 0x77, 2));
+          if (kind === 'noise') { const rt = Math.min(127, fx.rtg || 0); if (rt !== sticky.rtg) { C.fx.push('X' + hex(rt, 2)); sticky.rtg = rt; } }
+          else if (fx.rtg) warn.add('rtg');
           // the end: at the next note nothing; else a cut (or a release, when the instrument has one) on its row
           const next = gi + 1 < groups.length ? groups[gi + 1][0].t : s.len, end = n.t + d - 1;   // the frame its gate releases it
           if (end < next && end < s.len) {
-            const er = Math.floor(end / t16), eo = end - er * t16, rel = L.vol && L.vol.rel >= 0;
+            const er = RO(end), eo = end - RS(er), rel = L.vol && L.vol.rel >= 0;
             if (er < rows) {
               if (er === r) C.fx.push((rel ? 'L' : 'S') + hex(end - n.t, 2));   // after the row's delay
               else { const E = cell(c, er); if (E.n === '...') { if (eo) E.fx.push((rel ? 'L' : 'S') + hex(eo, 2)); else E.n = rel ? '===' : '---'; } }
@@ -363,6 +397,14 @@ function exportText(proj) {
     const uniq = [...new Set(starts)].sort((a, b) => a - b), frames = uniq.map((r0, k) => ({ r0, r1: Math.min(rows, k + 1 < uniq.length ? uniq[k + 1] : rows) }));
     const loopFrame = loopRow >= 0 ? Math.max(0, frames.findIndex(f => f.r0 === loopRow)) : -1;
     const fxCols = IDS.map((id, c) => Math.max(1, ...grid[c].map(x => (x ? x.fx.length : 0))));
+    // the tempo map: the speed / groove at each change, and again where the loop starts (a jump back keeps the speed)
+    let speedHead = Math.min(31, t16), grooveHead = -1;
+    if (!TMs.simple) {
+      const SG = CS.tempoSegs(s), put = (r, g) => { if (r >= rows) return; const C = cell(0, r); C.fx.push(g.groove ? 'O' + hex(grooveId(g.groove), 2) : 'F' + hex(Math.min(31, g.t16), 2)); fxCols[0] = Math.max(fxCols[0], C.fx.length); if (g.t16 > 31) warn.add('slow'); };
+      if (SG[0].groove) grooveHead = grooveId(SG[0].groove); else speedHead = Math.min(31, SG[0].t16);
+      for (let k = 1; k < SG.length; k++) put(SG[k].at, SG[k]);
+      if (loopRow > 0 && SG.length > 1 && !SG.some(g => g.at === loopRow)) { let g = SG[0]; for (const x of SG) if (x.at <= loopRow) g = x; put(loopRow, g); if (g.groove && (loopRow - g.at) % g.groove.length) warn.add('loopGroove'); }
+    }
     frames.forEach((f, k) => {   // flow control on the first channel's last column
       const last = f.r1 - 1, C = cell(0, last), isEnd = k === frames.length - 1;
       if (isEnd) C.fx.push(loopFrame >= 0 ? 'B' + hex(loopFrame, 2) : 'C00');
@@ -383,8 +425,8 @@ function exportText(proj) {
       }));
     });
     if (pats.some(m => m.size > 256)) warn.add('patterns');
-    songsOut.push({ s, PL, order, pats, fxCols, frames, speed: t16 });
-  }
+    songsOut.push({ s, PL, order, pats, fxCols, frames, speed: grooveHead >= 0 ? grooveHead : speedHead, groove: grooveHead >= 0, si });
+  });
   // sequences, samples, instruments
   out.push('# SEQUENCES block');
   for (const q2 of seqs) out.push(`${q2.mc.padEnd(9)} ${String(q2.type).padStart(3)} ${String(q2.id).padStart(3)} ${String(q2.m.loop).padStart(3)} ${String(q2.m.rel).padStart(3)} ${String(q2.m.set || 0).padStart(3)} : ${q2.m.v.join(' ')}`);
@@ -411,6 +453,11 @@ function exportText(proj) {
     }
   });
   out.push('');
+  if (grooves.length) {
+    out.push('# GROOVES block'); grooves.slice(0, 32).forEach((g, i) => out.push(`GROOVE ${String(i).padStart(3)} ${String(g.length).padStart(3)} : ${g.join(' ')}`)); out.push('');
+    const use = songsOut.filter(S => S.groove).map(S => S.si + 1); if (use.length) out.push('USEGROOVE : ' + use.join(' '), '');
+    if (grooves.length > 32) warn.add('grooves');
+  }
   for (const S of songsOut) {
     out.push('# track HEADER block', `TRACK ${String(S.PL).padStart(3)} ${String(Math.min(31, S.speed)).padStart(3)} 150 ${q(S.s.name)}`, 'COLUMNS : ' + S.fxCols.join(' '), '', '# track FRAMES block');
     S.order.forEach((o, k) => out.push(`ORDER ${hex(k, 2)} : ${o.map(x => hex(x, 2)).join(' ')}`));
