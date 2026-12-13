@@ -305,7 +305,30 @@ def build_screen(sc, font_bank_tiles=None):
     banks_top = banks(top, font_top)
     banks_bot = banks(bot, font_bot) if sc.split_row is not None else None
     print('  %-14s frames %d  top tiles %d  bottom tiles %d  reveal %d' % (sc.name, nfr, len(top.order), len(bot.order) if sc.split_row is not None else 0, len(entries)), file=sys.stderr)
-    return dict(sc=sc, digs=digs, alts=alts, nt=shown, nt_full=nt, at=at, entries=entries, banks_top=banks_top, banks_bot=banks_bot, attr=attr, idx=idx, final=final)
+    return dict(sc=sc, digs=digs, alts=alts, nt=shown, nt_full=nt, at=at, entries=entries, banks_top=banks_top, banks_bot=banks_bot, attr=attr, idx=idx, final=final,
+                n_top=len(top.order), n_bot=len(bot.order) if sc.split_row is not None else 0)
+
+def shift_ids(r, side, q, p):
+    """move the tiles of one side's last, partly used bank (ids 64q..) p places up inside that bank (tools/chrpack.py):
+    the nametable, the reveals, the alternates and the digit cells follow"""
+    if not p: return
+    sc = r['sc']; split = sc.split_row if sc.split_row is not None else 30
+    lo = 64 * q
+    def mv(t): return t + p if t >= lo else t
+    def on(row): return (row < split) == (side == 'top')
+    for name in ('nt', 'nt_full'):
+        r[name] = [[mv(t) if on(cy) else t for t in row] for cy, row in enumerate(r[name])]
+    r['entries'] = [(t, row, c, w, h, [mv(x) for x in tiles] if on(row) else tiles) for (t, row, c, w, h, tiles) in r['entries']]
+    if side == 'bot': r['alts'] = [(row, c, w, h, [mv(x) for x in ta], [mv(x) for x in tb]) for (row, c, w, h, ta, tb) in r['alts']]
+    if sc.digit and on(sc.digit[0]): r['digs'] = [[mv(x) for x in ks] for ks in r['digs']]
+    key = 'banks_' + side
+    out = []
+    for ks in r[key]:
+        ks = list(ks); b = ks[q]
+        assert not any(b[(64 - p) * 16:]), 'shift_ids: the bank is fuller than its tile count'
+        ks[q] = bytes(p * 16) + b[:(64 - p) * 16]
+        out.append(ks)
+    r[key] = out
 
 def preview(r, path, frame=0, full=True):
     from PIL import Image

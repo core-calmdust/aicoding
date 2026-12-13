@@ -402,6 +402,30 @@ def pack(cards):
         cd.ids, cd.first = ids, first
         print('  %-12s stage %d  own %d' % (cd.name, len(c), len(own)), file=sys.stderr)
 
+def shift_region(cd, k, p):
+    """move the tiles of bank k (2: the stage's, 3: the card's own) p places up in it (tools/chrpack.py)"""
+    r = cd.ids[k * 64:(k + 1) * 64]
+    s = len(r) - next(i for i, t in enumerate(reversed(r)) if t != BLANK) if any(t != BLANK for t in r) else 0
+    assert all(t != BLANK for t in r[:s])
+    cd.ids = cd.ids[:k * 64] + [BLANK] * p + r[:s] + [BLANK] * (64 - p - s) + cd.ids[(k + 1) * 64:]
+    first = {}
+    for i, t in enumerate(cd.ids):
+        if t not in first: first[t] = i
+    cd.first = first
+
+def part_banks(cd):
+    """the card's part-filled banks: [(k, used tiles, bank bytes)]"""
+    out = []
+    for k in (2, 3):
+        r = cd.ids[k * 64:(k + 1) * 64]
+        s = sum(1 for t in r if t != BLANK)
+        if 0 < s < 64:
+            assert all(t != BLANK for t in r[:s]) and all(t == BLANK for t in r[s:]), cd.name
+            data = bytearray(1024)
+            for i, t in enumerate(r[:s]): data[i * 16:(i + 1) * 16] = bgart.tile_bytes(list(t))
+            out.append((k, s, bytes(data)))
+    return out
+
 def nt_of(cd, f):
     return [[cd.first[cell(f, cx, cy)] for cx in range(32)] for cy in range(30)]
 
@@ -451,7 +475,11 @@ def emit(cd, alloc):
     b += bytes(SPR_PALS)
     data = bytearray(4096)
     for i, t in enumerate(cd.ids): data[i * 16:(i + 1) * 16] = bgart.tile_bytes(list(t))
-    cd.banks = [alloc(bytes(data[k * 1024:(k + 1) * 1024])) for k in range(4)]
+    phys = getattr(cd, 'phys', {})       # (tools/chrpack.py: a part-filled bank shared with other pictures)
+    for k, pb in phys.items():
+        used = [i for i in range(64) if cd.ids[k * 64 + i] != BLANK]
+        assert all(pb[i * 16:(i + 1) * 16] == data[(k * 64 + i) * 16:(k * 64 + i + 1) * 16] for i in used), cd.name
+    cd.banks = [alloc(phys.get(k, bytes(data[k * 1024:(k + 1) * 1024]))) for k in range(4)]
     b += bytes(cd.banks)
     ent = entries(cd)
     full = ent[-1][0] if ent else 0

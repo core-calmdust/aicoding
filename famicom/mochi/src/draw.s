@@ -737,17 +737,19 @@ draw_tengu:
   lda #$40
   sta ms_flip
 @draw:
-  ; the bank holds this frame (and the stage's fruit)
-  stx t3
-  lda item_k
-  asl
-  sta t4
-  asl
-  adc t4                  ; item * 6
-  adc t3
+  ; the bank holds this frame (the five fruits are in all six)
+.ifdef SAME_TIMING          ; (check build: the old item * 6 sum's 13 bytes and 19 cycles, so a run compares 1:1)
+  bit $00
+  bit $00
+  bit $00
+  bit $00
+  bit $00
+  bit a:$00
+.endif
+  txa
+  clc
   adc #CHR_R5
   sta chr_bank+5
-  ldx t3
   lda tg_meta_lo,x
   sta ptr
   lda tg_meta_hi,x
