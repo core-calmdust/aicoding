@@ -64,6 +64,19 @@ void spr_reveal(u16 rv, u16 k, s16 x, s16 y) {
   if (k >= R->n) { spr_frame(R->full, x, y, 0); return; }
   { const u16 *st = R->st + (k - 1) * 2; if (st[1] != 0xFFFF) spr_frame(st[1], x, y, 0); spr_frame_cols(R->full, x, y, st[0]); }
 }
+/* a frame shrunk by the chip (the opening's king zooming in, tools/ngopen.js): v + 1 of every 256 lines and dots kept.
+   The frame's columns are whole (no tiles left out), so each shrinks from the same top; column k spans the dots
+   (16k·(v+1) >> 8) .. (16(k+1)·(v+1) >> 8) of the picture. fl bit 7 tells spr_put to write SCB2 (h << 8 | v from pad, pal) */
+void spr_frame_zoom(u16 f, s16 x, s16 y, u8 v) {
+  const NgFrame *F = &NG_FRAME[f]; const NgCol *c = &NG_COL[F->c0]; u8 k; u16 vv = (u16)v + 1;
+  x += F->ox + spr_dx; y += F->oy + spr_dy;
+  for (k = 0; k < F->nc; k++, c++) {
+    u16 a = (u16)(c->dx * vv) >> 8, b = (u16)((c->dx + 16) * vv) >> 8; s16 sx = x + (s16)a; SprCol *o;
+    if (b == a || sx <= -16 || sx >= 320 || y >= 224 || y + (s16)((c->n * 16 * vv) >> 8) <= 0) continue;
+    if (!(o = col_new())) return;
+    o->e = c->e; o->x = sx; o->y = y; o->n = (u8)c->n; o->fl = 0x80; o->pal = v; o->pad = (u8)(b - a - 1);
+  }
+}
 /* spr_tile: spra.s */
 /* rot: 16 steps of 22.5 degrees; frames base (0°) and base@1..7; half a turn = both mirrors (as the Mega Drive's) */
 void spr_rot(u16 base, s16 x, s16 y, s32 rot, u8 flip) {
@@ -91,7 +104,7 @@ s16 spr_text3(char ch, s16 x, s16 y, u8 pal) {   /* GL_G3S: four tiles a digit (
    while the columns before it do not change), and a sprite's tiles are written only when its column differs from what
    it held the frame before: most of the screen (the HUD, the stage's actors standing still or walking the same frame)
    costs only its position. */
-const u16 *spr_ce[MAX_COLS]; u32 spr_ck[MAX_COLS];   /* what each sprite holds (spra.s) */
+const u16 *spr_ce[MAX_COLS]; u32 spr_ck[MAX_COLS], spr_cp[MAX_COLS];   /* what each sprite holds, and where (spra.s) */
 void spr_put(const SprCol *cols, u16 n, u16 m);
 void spr_upload(void) {
   u16 n;

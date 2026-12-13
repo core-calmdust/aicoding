@@ -81,6 +81,8 @@ kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;borde
 /* more than one game: the header's list, and ◀ ▶ beside the cabinet in the hall (spec §1) */
 .pop .gm{justify-content:flex-start;gap:10px}.pop .gm b{font-weight:700;letter-spacing:.04em}.pop .gm small{margin-left:auto;opacity:.55;font-size:12px}
 .pop .gm[aria-current=true]{background:rgba(255,210,63,.12);color:var(--yel)}
+/* an alpha (games.js alpha: true): the same mark as on its cabinet (js/alpha.js) */
+.pop .gm em.alpha{font-style:normal;font-size:10px;font-weight:700;line-height:1;padding:3px 7px 2px;border-radius:9px;background:linear-gradient(#ff6a3a,#e3124c);color:#fff4dc;letter-spacing:.06em;box-shadow:0 0 0 1.5px #1b0f22;white-space:nowrap}
 .cabnav{position:absolute;top:50%;z-index:3;width:54px;height:76px;margin-top:-38px;border-radius:14px;border:1px solid var(--line);background:rgba(10,6,25,.6);color:var(--yel);font-size:24px;cursor:pointer}
 .cabnav:hover{background:rgba(40,28,80,.8)}
 #cabPrev{left:max(14px,4vw)}#cabNext{right:max(14px,4vw)}
