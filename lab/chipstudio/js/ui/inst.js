@@ -1,8 +1,10 @@
 /* CHIP STUDIO — the side panel: the instrument list, the instrument editor (the velocity zones and each zone's macros
    drawn as bars), and the note inspector for the selection.
    A macro is FamiTracker's: a row of values, a loop point (|) and a release point (/). Volume 0-15; arpeggio in
-   semitones (relative); pitch in 1/16 semitone a frame (it adds up); duty as the channel has it (2A03 0-3, VRC6 0-7,
-   noise 0-1 = long / short). */
+   semitones (relative); pitch in 1/16 semitone a frame (it adds up); duty as the channel has it (2A03 / MMC5 0-3,
+   VRC6 0-7, noise 0-1 = long / short, VRC7 the instrument number, FDS / N163 which of the zone's waves, 5B the mixer).
+   The expansion chips add their own settings to a zone: the VRC7 instrument (or the user instrument's two operators),
+   FDS / N163 waves drawn by hand and the FDS modulator, the 5B's tone / noise / envelope. */
 (function () {
 'use strict';
 const { shade, rgba } = window.CSColor;
@@ -84,7 +86,7 @@ class Panel {
     cui.oninput = () => { L.curve = +cui.value; this.app.instTouched(); this.drawCurve(); }; cui.onchange = () => this.app.editProj(() => {});
     cu.hidden = L.velVol === false;
     opt.append(vv, cu);
-    if (kind === 'pulse' || kind === 'vpulse') {
+    if (kind === 'pulse' || kind === 'vpulse' || kind === 'mpulse') {
       const dd = h('label', 'sel'); const s = h('select'); const mx = kind === 'vpulse' ? 7 : 3;
       for (let i = 0; i <= mx; i++) { const o = h('option', '', kind === 'vpulse' ? ((i + 1) + '/16') : ['12.5%', '25%', '50%', '75%'][i]); o.value = i; s.append(o); }
       s.value = Math.min(mx, L.d != null ? L.d : 2); s.onchange = () => this.app.editProj(() => { L.d = +s.value; });
@@ -92,19 +94,20 @@ class Panel {
     }
     if (kind === 'noise') { const nm2 = h('label', 'ck'); const c = h('input'); c.type = 'checkbox'; c.checked = !!L.mode; nm2.append(c, h('span', '', T('noiseMode'))); c.onchange = () => this.app.editProj(() => { L.mode = c.checked ? 1 : 0; }); opt.append(nm2); }
     B.append(opt);
+    this.chipSection(B, kind, L);
     // macros
     if (kind === 'dpcm') { B.append(h('p', 'hint', 'DPCM: ' + T('none'))); return; }
     this.graphs = [];
     for (const [key, lab, H] of MACROS) {
       if (key === 'duty' && (kind === 'tri' || kind === 'saw')) continue;
       const box = h('div', 'mac'); const head = h('div', 'mh');
-      const title = key === 'duty' && kind === 'noise' ? T('m_mode') : T(lab);
+      const title = key !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
       head.append(h('b', '', title));
       const m = L[key];
       const len = h('span', 'len'); len.textContent = m ? m.v.length : '—';
       const minus = h('button', 'ib s', '−'), plus = h('button', 'ib s', '+');
       minus.onclick = () => this.app.editProj(() => { const mm = L[key]; if (!mm) return; mm.v.pop(); if (!mm.v.length) L[key] = null; else { if (mm.loop >= mm.v.length) mm.loop = -1; if (mm.rel >= mm.v.length) mm.rel = -1; } });
-      plus.onclick = () => this.app.editProj(() => { const mm = L[key]; if (!mm) L[key] = CS.mac([key === 'vol' ? 15 : key === 'duty' ? (L.d != null ? L.d : 2) : 0]); else mm.v.push(mm.v[mm.v.length - 1]); });
+      plus.onclick = () => this.app.editProj(() => { const mm = L[key]; if (!mm) L[key] = CS.mac([key === 'vol' ? 15 : key === 'duty' ? this.dutyDefault(kind, L) : 0]); else mm.v.push(mm.v[mm.v.length - 1]); });
       head.append(h('span', 'sp'), minus, len, plus); box.append(head);
       const cv = h('canvas', 'graph'); cv.style.height = H + 'px'; box.append(cv);
       const tx = h('input', 'mtx'); tx.value = toText(m); tx.placeholder = T('none'); tx.spellcheck = false;
@@ -117,7 +120,12 @@ class Panel {
   }
   range(key, kind, m) {
     if (key === 'vol') return [0, 15];
-    if (key === 'duty') return [0, kind === 'vpulse' ? 7 : kind === 'noise' ? 1 : 3];
+    if (key === 'duty') {
+      const L = this.layer();
+      if (kind === 'fds') return [0, Math.max(1, ((L && L.fdsw) || [0]).length - 1)];
+      if (kind === 'n163') return [0, Math.max(1, ((L && L.nw) || [0]).length - 1)];
+      const d = CS.KIND[kind] && CS.KIND[kind].duty; return d ? d.slice() : [0, 3];
+    }
     let a = 0; if (m) for (const x of m.v) a = Math.max(a, Math.abs(x));
     const lim = key === 'arp' ? Math.max(12, Math.ceil(a / 12) * 12) : Math.max(16, Math.ceil(a / 16) * 16);
     return [-lim, lim];
@@ -172,7 +180,7 @@ class Panel {
   }
   paint(G, p, drag) {
     const L = this.layer(); let m = L[G.key];
-    const v = drag.zero ? (G.key === 'vol' ? 0 : G.key === 'duty' ? (L.d != null ? L.d : 2) : 0) : p.v;
+    const v = drag.zero ? (G.key === 'vol' ? 0 : G.key === 'duty' ? this.dutyDefault(G.kind, L) : 0) : p.v;
     if (!m) { m = L[G.key] = CS.mac([]); }
     const i = Math.min(p.i, m.v.length);   // drawing past the end makes the macro longer, one step at a time
     const from = drag.last != null ? Math.min(drag.last, i) : i, to = drag.last != null ? Math.max(drag.last, i) : i;
@@ -181,6 +189,126 @@ class Panel {
     drag.last = i;
     G.tx.value = toText(m); G.len.textContent = m.v.length;
     this.drawGraph(G); this.app.instTouched();
+  }
+  // what the duty macro holds when nothing is drawn: the zone's own setting for that channel kind
+  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fds' || kind === 'n163' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
+  /* ---------- the expansion chips' own settings ---------- */
+  chipSection(B, kind, L) {
+    const ed = f => this.app.editProj(f), row = cls => { const r = h('div', 'opts ' + (cls || '')); B.append(r); return r; };
+    const sel = (lab, opts, val, f) => { const w = h('label', 'sel'), s = h('select'); opts.forEach(([v, t]) => { const o = h('option', '', t); o.value = v; s.append(o); }); s.value = val; s.onchange = () => ed(() => f(+s.value)); w.append(h('span', '', lab), s); return w; };
+    const rng = (lab, min, max, val, f, fmt) => { const w = h('label', 'rng num'), i = h('input'), b = h('b', '', fmt ? fmt(val) : String(val)); i.type = 'range'; i.min = min; i.max = max; i.step = 1; i.value = val; i.oninput = () => { b.textContent = fmt ? fmt(+i.value) : i.value; f(+i.value); this.app.instTouched(); }; i.onchange = () => ed(() => {}); w.append(h('span', '', lab), i, b); return w; };
+    const ck = (lab, val, f) => { const w = h('label', 'ck'), c = h('input'); c.type = 'checkbox'; c.checked = !!val; c.onchange = () => ed(() => f(c.checked)); w.append(c, h('span', '', lab)); return w; };
+    if (kind === 'fm') {
+      B.append(h('div', 'lab', T('vrc7Patch')));
+      const r = row();
+      r.append(sel(T('patch'), CS.VRC7_NAMES.map((n, i) => [i, i + ' ' + T('vrc7')[i]]), L.patch != null ? L.patch : 1, v => { L.patch = v; if (v === 0 && !L.custom) L.custom = CS.VRC7_ROM[0].slice(); }));
+      r.append(ck(T('fmSus'), L.sus, v => { L.sus = v; }));
+      if ((L.patch != null ? L.patch : 1) === 0) this.fmEditor(B, L);
+      else { const cp = h('button', 'tb', T('fmCopy')); cp.onclick = () => ed(() => { L.custom = CS.VRC7_ROM[(L.patch || 1) - 1].slice(); L.patch = 0; }); row().append(cp, h('span', 'hint', T('fmShared'))); }
+    }
+    if (kind === 'fds' || kind === 'n163') {
+      const fds = kind === 'fds', key = fds ? 'fdsw' : 'nw', top = fds ? 63 : 15;
+      if (!L[key] || !L[key].length) L[key] = [(fds ? CS.FDS_WAVE : CS.N163_WAVE).slice()];
+      const W = L[key]; this.S.wave = Math.min(this.S.wave || 0, W.length - 1); const wi = this.S.wave;
+      const hd = h('div', 'lab wl'); hd.append(h('span', '', T('waves')));
+      W.forEach((_, k) => { const b = h('button', 'wt' + (k === wi ? ' on' : ''), String(k)); b.onclick = () => { this.S.wave = k; this.renderEditor(); }; hd.append(b); });
+      const add = h('button', 'wt', '+'); add.title = T('addWave'); add.onclick = () => ed(() => { W.push(W[wi].slice()); this.S.wave = W.length - 1; });
+      const rm = h('button', 'wt', '−'); rm.title = T('delWave'); rm.disabled = W.length <= 1; rm.onclick = () => ed(() => { W.splice(wi, 1); this.S.wave = Math.max(0, wi - 1); });
+      hd.append(add, rm); B.append(hd);
+      const cv = h('canvas', 'wave'); B.append(cv); const G = { cv, arr: () => L[key][this.S.wave], top }; this.waveG = G; this.bindWave(G);
+      const pr = row('wpre');
+      for (const [nm, fn] of [['sine', i => Math.sin(2 * Math.PI * i)], ['tri', i => 1 - 4 * Math.abs(Math.round(i - 0.25) - (i - 0.25))], ['saw', i => 2 * i - 1], ['square', i => i < 0.5 ? 1 : -1], ['pulse', i => i < 0.25 ? 1 : -1]]) {
+        const b = h('button', 'tb', T('w_' + nm)); b.onclick = () => ed(() => { const a = L[key][this.S.wave], n = a.length; for (let i = 0; i < n; i++) a[i] = Math.max(0, Math.min(top, Math.round(top / 2 + top / 2 * fn(i / n)))); }); pr.append(b);
+      }
+      if (!fds) {
+        const n = W[wi].length, room = CS.n163Count(this.proj().chips) ? Math.floor((128 - 8 * CS.n163Count(this.proj().chips)) / CS.n163Count(this.proj().chips)) * 2 & ~3 : 64;
+        const lens = []; for (let k = 4; k <= 64; k += 4) lens.push([k, k + (k > room ? ' ' + T('tooLong') : '')]);
+        pr.append(sel(T('waveLen'), lens, n, v => { for (const a of W) { const o = a.slice(); a.length = v; for (let i = 0; i < v; i++) a[i] = o[Math.floor(i * o.length / v)]; } }));
+      }
+      requestAnimationFrame(() => this.drawWave(G));
+      if (fds) this.fdsMod(B, L, row, rng, ck);
+    }
+    if (kind === 'ay') {
+      B.append(h('div', 'lab', '5B'));
+      const r = row(), m = L.ay != null ? L.ay : 1;
+      r.append(ck(T('ayTone'), m & 1, v => { L.ay = (L.ay != null ? L.ay : 1) & ~1 | (v ? 1 : 0); }), ck(T('ayNoise'), m & 2, v => { L.ay = (L.ay != null ? L.ay : 1) & ~2 | (v ? 2 : 0); }), ck(T('ayEnv'), m & 4, v => { L.ay = (L.ay != null ? L.ay : 1) & ~4 | (v ? 4 : 0); if (v && !L.env) L.env = 8; }));
+      const r2 = row();
+      r2.append(rng(T('ayNp'), 0, 31, L.np != null ? L.np : 8, v => { L.np = v; }));
+      const shapes = [[0, T('none')], [8, '＼＼＼＼'], [9, '＼＿＿＿'], [10, '＼／＼／'], [11, '＼￣￣￣'], [12, '／／／／'], [13, '／￣￣￣'], [14, '／＼／＼'], [15, '／＿＿＿']];
+      r2.append(sel(T('ayShape'), shapes, L.env || 0, v => { L.env = v; }));
+      r2.append(rng(T('ayEnvX'), -2, 4, L.envX || 0, v => { L.envX = v; }, v => (v > 0 ? '+' : '') + v + ' oct'));
+      B.append(h('p', 'hint', T('ayHelp')));
+    }
+  }
+  // the VRC7 user instrument: both operators' settings, written into the 8 bytes the chip takes
+  fmEditor(B, L) {
+    const d = L.custom = (L.custom && L.custom.length === 8 ? L.custom : CS.VRC7_ROM[0].slice());
+    const F = [ // [label, operator (0 mod, 1 car), byte, shift, bits]
+      ['ML', 0, 0, 0, 4], ['ML', 1, 1, 0, 4], ['AR', 0, 4, 4, 4], ['AR', 1, 5, 4, 4], ['DR', 0, 4, 0, 4], ['DR', 1, 5, 0, 4],
+      ['SL', 0, 6, 4, 4], ['SL', 1, 7, 4, 4], ['RR', 0, 6, 0, 4], ['RR', 1, 7, 0, 4], ['KSL', 0, 2, 6, 2], ['KSL', 1, 3, 6, 2],
+      ['TL', 0, 2, 0, 6], ['FB', 0, 3, 0, 3], ['WAVE', 0, 3, 3, 1], ['WAVE', 1, 3, 4, 1], ['AM', 0, 0, 7, 1], ['AM', 1, 1, 7, 1],
+      ['VIB', 0, 0, 6, 1], ['VIB', 1, 1, 6, 1], ['EG', 0, 0, 5, 1], ['EG', 1, 1, 5, 1], ['KSR', 0, 0, 4, 1], ['KSR', 1, 1, 4, 1]];
+    const g = h('div', 'fmg'); g.append(h('span', ''), h('b', '', T('fmMod')), h('b', '', T('fmCar')));
+    const rows = []; for (const f of F) if (!rows.includes(f[0])) rows.push(f[0]);
+    for (const name of rows) {
+      g.append(h('span', 'fl', T('fm_' + name)));
+      for (const op of [0, 1]) {
+        const f = F.find(x => x[0] === name && x[1] === op);
+        if (!f) { g.append(h('span', '')); continue; }
+        const [, , byte, sh, bits] = f, mx = (1 << bits) - 1, cur = (d[byte] >> sh) & mx;
+        if (bits === 1) { const c = h('input'); c.type = 'checkbox'; c.checked = !!cur; c.onchange = () => this.app.editProj(() => { d[byte] = (d[byte] & ~(1 << sh)) | (c.checked ? 1 << sh : 0); }); const w = h('label', 'fc'); w.append(c); g.append(w); }
+        else { const w = h('label', 'fr2'), i = h('input'), b = h('b', '', String(cur)); i.type = 'range'; i.min = 0; i.max = mx; i.value = cur;
+          i.oninput = () => { b.textContent = i.value; d[byte] = (d[byte] & ~(mx << sh)) | (+i.value << sh); this.app.instTouched(); }; i.onchange = () => this.app.editProj(() => {}); w.append(i, b); g.append(w); }
+      }
+    }
+    B.append(g, h('p', 'hint', T('fmShared')));
+  }
+  fdsMod(B, L, row, rng, ck) {
+    B.append(h('div', 'lab', T('fdsMod')));
+    const m = L.fmod || { tab: CS.FDS_MOD.slice(), depth: 0, rate: 16, rel: true, delay: 0 };
+    const set = f => { if (!L.fmod) L.fmod = m; f(); };
+    const r = row();
+    r.append(rng(T('modDepth'), 0, 63, m.depth | 0, v => set(() => { m.depth = v; })));
+    r.append(ck(T('modRel'), m.rel, v => set(() => { m.rel = v; m.rate = v ? 16 : 200; })));
+    r.append(m.rel ? rng(T('modRatio'), 1, 64, m.rate || 16, v => set(() => { m.rate = v; }), v => '×' + (v / 16).toFixed(v % 16 ? 3 : 0).replace(/0+$/, '').replace(/\.$/, ''))
+      : rng(T('modRate'), 0, 4095, m.rate | 0, v => set(() => { m.rate = v; })));
+    r.append(rng(T('modDelay'), 0, 60, m.delay | 0, v => set(() => { m.delay = v; }), v => v + 'f'));
+    const cv = h('canvas', 'wave mod'); B.append(cv);
+    const G = { cv, arr: () => m.tab, top: 7, mod: true, set }; this.modG = G; this.bindWave(G);
+    requestAnimationFrame(() => this.drawWave(G));
+    B.append(h('p', 'hint', T('modHelp')));
+  }
+  drawWave(G) {
+    const g = this.fit(G.cv), W = G.cv._w, H = G.cv._h, a = G.arr(), n = a.length, I = this.inst();
+    g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const sw = (W - 4) / n;
+    if (G.mod) {   // the modulator's steps: 0 +1 +2 +4 reset -4 -2 -1, drawn as bars from the middle, and the counter they walk
+      const D = [0, 1, 2, 4, 0, -4, -2, -1], mid = H / 2;
+      g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(0, Math.round(mid), W, 1);
+      let c = 0; const path = [];
+      for (let i = 0; i < n; i++) {
+        const v = a[i] & 7, x = 2 + i * sw, y = mid - D[v] * (H / 2 - 4) / 4;
+        g.fillStyle = v === 4 ? '#ff9d6b' : I.color; g.fillRect(x, Math.min(y, mid), Math.max(1, sw - 1), Math.max(1.5, Math.abs(mid - y)));
+        c = v === 4 ? 0 : c + D[v]; path.push([x + sw / 2, c]);
+      }
+      const mx = Math.max(4, ...path.map(p => Math.abs(p[1])));
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.2; g.beginPath(); path.forEach(([x, c2], i) => { const y = mid - c2 / mx * (H / 2 - 3); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
+      return;
+    }
+    g.fillStyle = 'rgba(255,255,255,.06)'; for (let k = 1; k < 4; k++) g.fillRect(0, Math.round(k * H / 4), W, 1);
+    for (let i = 0; i < n; i++) { const v = a[i], x = 2 + i * sw, y = 2 + (1 - v / G.top) * (H - 4); g.fillStyle = I.color; g.fillRect(x, y, Math.max(1, sw - (sw > 4 ? 1 : 0)), H - 2 - y); }
+  }
+  bindWave(G) {
+    const cv = G.cv; let last = null;
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    const at = e => { const a = G.arr(), n = a.length, i = Math.max(0, Math.min(n - 1, Math.floor((e.offsetX - 2) / ((cv._w - 4) / n))));
+      if (G.mod) { const D = [0, 1, 2, 4, 0, -4, -2, -1], mid = cv._h / 2, d = (mid - e.offsetY) / ((cv._h / 2 - 4) / 4); let best = 0, bd = 1e9; D.forEach((x, k) => { if (k === 4) return; const dd = Math.abs(x - d); if (dd < bd) { bd = dd; best = k; } }); return { i, v: e.button === 2 ? 4 : best }; }
+      return { i, v: e.button === 2 ? Math.round(G.top / 2) : Math.max(0, Math.min(G.top, Math.round((1 - (e.offsetY - 2) / (cv._h - 4)) * G.top))) }; };
+    const put = p => { const a = G.arr(); if (G.set) G.set(() => {}); const f = last ? Math.min(last.i, p.i) : p.i, t = last ? Math.max(last.i, p.i) : p.i;
+      for (let k = f; k <= t; k++) a[k] = last && !G.mod && t > f ? Math.round(last.v + (p.v - last.v) * (k - last.i) / (p.i - last.i || 1)) : p.v; last = p; this.drawWave(G); this.app.instTouched(); };
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); this.app.beginInst(); last = null; this.btn = e.button; put(at(e)); });
+    cv.addEventListener('pointermove', e => { if (last) { const p = at(Object.assign({}, { offsetX: e.offsetX, offsetY: e.offsetY, button: this.btn })); put(p); } });
+    cv.addEventListener('pointerup', () => { if (!last) return; last = null; this.app.commitInst(); });
   }
   /* ---------- velocity zones ---------- */
   drawZones() {
@@ -264,7 +392,7 @@ class Panel {
     const vd = num(fx('vd'), 0, 64, (n, v) => setFx(n, 'vd', v)), vs = num(fx('vs'), 0, 64, (n, v) => setFx(n, 'vs', v));
     const vb = h('span', 'pair'); vb.append(vd, vs); field(T('vib'), vb);
     field(T('port'), num(fx('port'), 0, 64, (n, v) => setFx(n, 'port', v)));
-    if (ch.kind === 'pulse' || ch.kind === 'vpulse' || ch.kind === 'noise') {
+    if (ch.kind === 'pulse' || ch.kind === 'vpulse' || ch.kind === 'noise' || ch.kind === 'mpulse') {
       const ds = h('select'); const mx = ch.kind === 'vpulse' ? 7 : ch.kind === 'noise' ? 1 : 3; const o0 = h('option', '', T('none')); o0.value = -1; ds.append(o0);
       for (let i = 0; i <= mx; i++) { const o = h('option', '', String(i)); o.value = i; ds.append(o); }
       const cur = same(n => n.fx && n.fx.duty != null ? n.fx.duty : -1); ds.value = cur === '' ? -1 : cur;

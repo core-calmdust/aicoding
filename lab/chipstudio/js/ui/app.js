@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
-const READY = ['2A03', 'VRC6'];   // the chips this version plays (the others come in version 2)
+const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
 
 /* ---------------- saving (IndexedDB) ---------------- */
 const DB = {
@@ -219,14 +219,21 @@ class App {
     let chip = null;
     for (const c of CS.CH) {
       if (c.chip !== chip) {
-        chip = c.chip; const on = CS.chipOn(this.P, chip);
+        chip = c.chip; const on = CS.chipOn(this.P, chip), cp = chip;   // cp: this header's chip (the handlers below must not see the loop's later value)
         const hd = h('div', 'chip' + (on ? '' : ' off')); hd.style.setProperty('--c', CHIP_COL[chip]);
         const b = h('b', '', T('chipName')[chip] || chip); hd.append(b);
-        if (chip !== '2A03') { const tg = h('button', 'sw2' + (on ? ' on' : '')); tg.setAttribute('aria-pressed', on); tg.onclick = () => { this.editProj(() => { this.P.chips[chip] = !on; if (on && CS.CH.find(x => x.id === S.ch).chip === chip) S.ch = 'P1'; }); this.audio.post({ type: 'project', proj: { chips: this.P.chips, samples: this.P.samples } }); }; hd.append(tg); }
+        if (chip === 'N163' && on) {   // how many N163 channels: more channels share the chip's time, each gets quieter and its wave shorter
+          const ns = h('select', 'nch'); ns.title = T('n163ch'); for (let i = 1; i <= 8; i++) { const o = h('option', '', i + 'ch'); o.value = i; ns.append(o); }
+          ns.value = CS.n163Count(this.P.chips); ns.onclick = e => e.stopPropagation();
+          ns.onchange = () => { this.editProj(() => { this.P.chips.N163 = +ns.value; const cc = CS.CH.find(x => x.id === S.ch); if (cc.chip === 'N163' && cc.idx >= +ns.value) S.ch = 'N1'; }); this.sendChips(); };
+          hd.append(ns);
+        }
+        if (chip !== '2A03') { const tg = h('button', 'sw2' + (on ? ' on' : '')); tg.setAttribute('aria-pressed', on); tg.title = T('chipToggle'); tg.onclick = () => { this.editProj(() => { this.P.chips[cp] = on ? false : cp === 'N163' ? 4 : true; if (on && CS.CH.find(x => x.id === S.ch).chip === cp) S.ch = 'P1'; }); this.sendChips(); }; hd.append(tg); }
         B.append(hd);
         if (!on) continue;
       }
       if (!CS.chipOn(this.P, c.chip)) continue;
+      if (c.chip === 'N163' && c.idx >= CS.n163Count(this.P.chips)) continue;
       const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0;
       const row = h('div', 'trk' + (c.id === S.ch ? ' on' : '')); row.style.setProperty('--c', CHIP_COL[c.chip]);
       const nm = h('span', 'tn'); nm.innerHTML = `<b>${c.short}</b><small>${CS.KIND[c.kind].label}</small>`;
@@ -239,9 +246,6 @@ class App {
       row.append(mt, nm, cnt, m, so);
       row.onclick = () => { if (S.ch === c.id) return; S.ch = c.id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); this.roll.dirty = true; };
       B.append(row);
-    }
-    for (const chip2 of ['VRC7', 'FDS', 'MMC5', 'N163', '5B']) {
-      const hd = h('div', 'chip off soon'); hd.style.setProperty('--c', CHIP_COL[chip2]); hd.append(h('b', '', chip2), h('small', '', T('soon'))); B.append(hd);
     }
     const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost'))); gi.onchange = () => { S.ghost = gi.checked; this.roll.dirty = true; };
     const stg = h('label', 'sel stg'); const ss = h('select'); for (const k of ['fc', 'nes', 'flat']) { const o = h('option', '', T('st_' + k)); o.value = k; ss.append(o); } ss.value = S.stage; ss.onchange = () => { S.stage = ss.value; this.audio.post({ type: 'stage', k: ss.value }); };
@@ -340,7 +344,8 @@ class App {
       this.toast(T('imported', { g: g[2], n: proj.songs.length }) + (warn.length ? '　' + T('warnArpX', { s: warn.join(', ') }) : ''), 4000);
     })).catch(e => { alert(String(e)); });
   }
-  usesOther() { return Object.keys(this.P.chips || {}).filter(k => this.P.chips[k] && !READY.includes(k) && k !== 'VRC6'); }
+  sendChips() { this.audio.post({ type: 'project', proj: { chips: this.P.chips, samples: this.P.samples } }); this.sendSong(); }
+  usesOther() { return Object.keys(this.P.chips || {}).filter(k => this.P.chips[k] && !BB_CHIPS.includes(k)); }
   bbDialog() {
     const body = h('div', 'form'), bb = this.P.bitbox || {};
     const sel = h('select'); const o0 = h('option', '', '— (StudioMusic)'); o0.value = ''; sel.append(o0);
