@@ -36,9 +36,9 @@ Object.assign(G, {
     if (S.mode === 'title') {
       const cam = t * 1.6;
       this._drawLayers(['sky1', 'far1', 'mid1'], cam);
-      for (let x = -((cam | 0) % 64); x < SW; x += 64) spr('ground', x, GROUND);
+      for (let x = -((cam | 0) % 64); x < SW; x += 64) spr('ground' + (Math.floor(((cam | 0) + x) / 64) & 1), x, GROUND);
       // Nico runs with a gatling she just lifted, a guard (unarmed, furious) chasing her
-      const run = 'run' + ((t >> 2) & 7), hip = window.HandsupArt.meta['n.lo.' + run].hip;
+      const run = 'run' + (Math.floor(t / 3) % 12), hip = window.HandsupArt.meta['n.lo.' + run].hip;
       const nx = 150 + Math.sin(t / 50) * 10;
       spr('e.musket.shock', nx - 70 - Math.sin(t / 37) * 6, GROUND + ((t >> 2) & 1) * -1, false);
       spr('n.lo.' + run, nx, GROUND); spr('n.up.gatling.f.0', nx + hip[0], GROUND + hip[1]);
@@ -95,7 +95,7 @@ Object.assign(G, {
       const cx = x + 45, cy = y + 96;
       if (i === 0) { spr('n.lo.idle0', cx - 10, cy); spr('n.up.pistol.f.s' + ((t >> 3) & 3), cx - 10, cy - 24); spr('e.musket.up' + ((t >> 3) & 1), cx + 22, cy, true); }
       else if (i === 1) { spr('n.sn' + Math.min(6, (t >> 2) % 14 >> 1), cx - 20, cy); spr((t >> 2) % 14 > 6 ? 'e.musket.shock' : 'e.musket.aim', cx + 26, cy, true); }
-      else { spr('n.lo.run' + ((t >> 2) & 7), cx - 14, cy); spr('n.up.pistol.f.1', cx - 14, cy - 24); spr('e.heavy.fire', cx + 24, cy, true); if ((t >> 2) & 1) spr('x.b.enemy', cx + 4 - ((t * 2) % 30), cy - 24); }
+      else { spr('n.lo.run' + (Math.floor(t / 3) % 12), cx - 14, cy); spr('n.up.pistol.f.1', cx - 14, cy - 24); spr('e.heavy.fire', cx + 24, cy, true); if ((t >> 2) & 1) spr('x.b.enemy', cx + 4 - ((t * 2) % 30), cy - 24); }
       D.text(a.split(' - ')[0], cx, y + 104, INK, { a: 'c', sh: false });
       if (a.includes(' - ')) D.text(a.split(' - ')[1], cx, y + 114, INK, { a: 'c', sh: false });
       D.text(b, cx, y + 130, on ? '#8a1e30' : '#5a4a40', { a: 'c', sh: false });
@@ -167,7 +167,7 @@ Object.assign(G, {
   drawContinue() {
     const S = this.S, t = S.t, n = Math.max(0, 9 - Math.floor(t / 60));
     this._drawLayers(this.def().layers, S.cam);
-    for (let x = -((S.cam | 0) % 64); x < SW; x += 64) spr('ground', x, GROUND);
+    for (let x = -((S.cam | 0) % 64); x < SW; x += 64) spr('ground' + (Math.floor(((S.cam | 0) + x) / 64) & 1), x, GROUND);
     dim(0.35 + (9 - n) * 0.03);
     const cx = 160;
     spr('n.die3', cx, GROUND, false);
@@ -191,7 +191,7 @@ Object.assign(G, {
   drawOver() {
     const S = this.S, t = S.t;
     this._drawLayers(this.def().layers, S.cam);
-    for (let x = -((S.cam | 0) % 64); x < SW; x += 64) spr('ground', x, GROUND);
+    for (let x = -((S.cam | 0) % 64); x < SW; x += 64) spr('ground' + (Math.floor(((S.cam | 0) + x) / 64) & 1), x, GROUND);
     dim(0.3);
     // two guards carry Nico off to the right, she sticks her tongue out (and pockets the guard's watch on the way)
     const x = 60 + t * 0.7, bob = (t >> 3) & 1;

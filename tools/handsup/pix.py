@@ -122,7 +122,7 @@ class Layer:
         return out
 
     # ---------------- painting ----------------
-    def part(self, mask, mat, s1=1, s2=3, light=None, rim=True, group=None, dith=True, line=True, spec=None, flat=False):
+    def part(self, mask, mat, s1=1, s2=3, light=None, rim=True, group=None, dith=False, line=True, spec=None, flat=False):
         """paint a part: base; a dark band away from the light; a deep core shadow; a lit rim"""
         if mask is None or not mask.any():
             return mask
@@ -193,13 +193,17 @@ class Layer:
         return mask
 
     # ---------------- lines ----------------
+    MS = True   # the run-and-gun format (claude/bitbox-rungun-style.md): closed dark outlines, dark inner lines
+
     def finish(self, inner=True, sel=True):
         """the silhouette and the lines between parts (see the top of this file)"""
+        if self.MS:
+            sel = False
         op = self.a[..., 3] > 0
         out = op & ~(shift(op, 1, 0) & shift(op, -1, 0) & shift(op, 0, 1) & shift(op, 0, -1))
         lx, ly = self.LIGHT
         lit = out & (~shift(op, -lx, 0) | ~shift(op, 0, -ly)) & shift(op, lx, 0) & shift(op, 0, ly)
-        m = out & ~self.noline
+        m = out & ~self.noline & (self.pid > 0)   # put()-only pixels (cables, mesh) keep their colour
         self.a[m] = self.ln[m]
         if sel:
             l2 = lit & ~self.noline
@@ -211,7 +215,7 @@ class Layer:
                 nb_p = shift(pid, dx, dy); nb_g = shift(grp, dx, dy)
                 edge |= op & (nb_p > 0) & (nb_p < pid) & (nb_g != grp)
             edge &= ~out & ~self.noline
-            self.a[edge] = self.dp[edge]
+            self.a[edge] = self.ln[edge] if self.MS else self.dp[edge]
         return self
 
     def outline_all(self, col):

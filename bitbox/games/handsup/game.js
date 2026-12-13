@@ -16,7 +16,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/handsup/art/', AV = '?v=1';
+const base = 'games/handsup/art/', AV = '?v=2';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -97,7 +97,7 @@ const G = {
   },
   makeLevel(def) {
     const props = def.props.map((p, i) => {
-      const f = FR[p.k] || [0, 0, 0, 16, 16, 0, 16];
+      const f = FR[p.anim ? p.k + '0' : p.k] || [0, 0, 0, 16, 16, 0, 16];
       const q = Object.assign({ id: i, w: f[3], h: f[4] }, p);
       if (p.solid) q.top = [0, f[3], f[4]];
       return q;
@@ -287,16 +287,16 @@ const G = {
   lowerKey() {
     const P = this.S.P;
     if (P.crouch) return P.vx ? 'cwalk' + ((P.run >> 3) & 3) : 'crouch';
-    if (!P.on) return P.vy < -1.5 ? 'jump0' : P.vy < 1 ? 'jump1' : 'fall0';
-    if (P.land > 0) return 'land';
-    if (P.vx) return 'run' + ((P.run >> 2) & 7);
-    return 'idle' + ((this.S.t >> 5) & 1);
+    if (!P.on) return P.vy < -1.5 ? 'jump0' : P.vy < 1 ? 'jump1' : P.vy < 2.6 ? 'fall0' : 'fall1';
+    if (P.land > 0) return P.land > 3 ? 'land' : 'land1';
+    if (P.vx) return 'run' + (Math.floor(P.run / 3) % 12);
+    return 'idle' + (Math.floor(this.S.t / 9) % 6);
   },
   upperKey() {
     const P = this.S.P, w = P.wpn;
     const aim = P.crouch ? 'f' : P.aim;
     if (w === 'gatling') return 'n.up.gatling.' + aim + '.' + (P.fire ? (this.S.t >> 1) % 3 : 0);
-    const fire = P.fire > 1 ? 1 : 0;
+    const fire = P.fire > 2 ? 1 : P.fire > 0 ? 2 : 0;
     if (aim === 'f' && !fire) return P.blink ? 'n.up.' + w + '.f.0.b' : 'n.up.' + w + '.f.s' + ((this.S.t >> 3) & 3);
     return 'n.up.' + w + '.' + aim + '.' + fire;
   },
@@ -345,7 +345,7 @@ const G = {
     for (const e of S.en) {
       e.t++; if (e.hit > 0) e.hit--;
       const K = KIND[e.k];
-      if (e.st === 'fly') { e.x += e.vx; e.vy += 0.22; e.y += e.vy; if (e.t > 50) e.gone = 1; continue; }
+      if (e.st === 'fly') { if (!e.down) { e.x += e.vx; e.vy += 0.22; e.y += e.vy; const g = this.solidAt(e.x, e.y - e.vy, e.y); if (e.vy > 0 && g != null) { e.y = g; if (e.vy > 2) { e.vy = -e.vy * 0.3; e.vx *= 0.5; this.dust(e.x, e.y, 3); } else { e.down = 1; e.t = 0; } } } else if (e.t > 70) e.gone = 1; continue; }
       if (e.st === 'cuffed') { if (e.t > 400 || e.x < S.cam - 60) e.gone = 1; continue; }
       if (e.st === 'shock') { if (e.t > 26) { e.st = 'up'; e.t = 0; Chip.sfx('handsup'); S.pops.push({ x: e.x, y: e.y - 56, t: 60, n: 'HANDS UP!', c: '#ffffff' }); } continue; }
       if (e.st === 'up') { if (e.t > 170) { e.st = 'flee'; e.t = 0; e.dir = P.x < e.x ? 1 : -1; } continue; }
@@ -464,14 +464,20 @@ const G = {
   /* ---------------- effects ---------------- */
   fxAdd(k, x, y, vx, vy, life, o) { const S = this.S; if (S.fx.length > 140) S.fx.shift(); S.fx.push(Object.assign({ k, x, y, vx, vy, t: 0, life }, o || {})); },
   stepFx() {
-    const S = this.S;
+    const S = this.S, P = S.P;
+    // gulls take off when Nico runs up, or at a shot nearby (only dressing: they never touch play)
+    for (const p of this.L.props) if (p.gull && !S.broke[p.id] && Math.abs(P.x - p.x) < 56) {
+      S.broke[p.id] = 1; const d = P.x < p.x ? 1 : -1;
+      this.fxAdd('gfly' + (p.id & 3), p.x, p.y - 8, d * (1.2 + (p.id % 3) * 0.3), -1.6, 120, { spin: 1, g: -0.012 });
+      Chip.sfx('gull');
+    }
     for (const f of S.fx) { f.t++; f.x += f.vx; f.y += f.vy; if (f.g) { f.vy += f.g; if (f.y > GROUND + 4 && f.vy > 0) { f.vy *= -0.3; f.vx *= 0.6; f.y = GROUND + 4; } } }
     S.fx = S.fx.filter(f => f.t < f.life);
     for (const p of S.pops) { p.t--; p.y -= 0.4; } S.pops = S.pops.filter(p => p.t > 0);
   },
   boom(x, y, small) {
     const S = this.S;
-    this.fxAdd(small ? 'pop' : 'boom', x, y, 0, small ? -0.1 : -0.25, small ? 21 : 40, { anim: small ? 7 : 10, rate: small ? 3 : 4 });
+    this.fxAdd(small ? 'pop' : 'boom', x, y, 0, small ? -0.1 : -0.2, small ? 33 : 54, { anim: small ? 11 : 18, rate: 3 });
     if (!small) { S.shake = Math.max(S.shake, 8); for (let i = 0; i < 6; i++) this.fxAdd('d.metal' + (i & 3), x, y, (this.R() - .5) * 5, -2 - this.R() * 3, 50, { g: 0.2 }); }
     Chip.sfx(small ? 'boom1' : 'boom2');
     // explosions hurt guards nearby
@@ -573,11 +579,15 @@ const G = {
     g.save(); g.translate(sx, sy);
     this._drawLayers(L.def.layers, cam);
     // back props
-    for (const p of L.props) if (p.z === 0 && !S.broke[p.id] && p.x + p.w > cam - 4 && p.x < cam + SW + 4) spr(p.k, p.x - cam, p.y);
-    // the street
-    for (let x = -(cam % 64); x < SW; x += 64) { if (cam + x >= L.def.track) { spr('track', x, GROUND); spr('track', x + 32, GROUND); } else spr('ground', x, GROUND); }
+    // a prop's frame: animated dressing (gulls, steam, the crane hook, lanterns) cycles on S.t; ph offsets its phase
+    const pk = p => p.anim ? p.k + (Math.floor((S.t + (p.ph || 0)) / p.rate) % p.anim) : p.k;
+    for (const p of L.props) if (p.z === 0 && !S.broke[p.id] && p.x + p.w > cam - 4 && p.x < cam + SW + 4) spr(pk(p), p.x - cam, p.y);
+    // the street (the cobble tile is 128 wide, drawn as two 64 halves so the rail yard can start on any 64)
+    for (let x = -(cam % 64); x < SW; x += 64) {
+      if (cam + x >= L.def.track) { spr('track', x, GROUND); spr('track', x + 32, GROUND); } else spr('ground' + (Math.floor((cam + x) / 64) & 1), x, GROUND);
+    }
     for (const p of L.props) if (p.z === 1 && !S.broke[p.id] && p.x + p.w > cam - 4 && p.x < cam + SW + 4) {
-      spr(p.k, p.x - cam, p.y, false, S['pd' + p.id] && (S.t & 2) && S.t - (p.hitT || 0) < 4 ? { w: 1 } : null);
+      spr(pk(p), p.x - cam, p.y, false, S['pd' + p.id] && (S.t & 2) && S.t - (p.hitT || 0) < 4 ? { w: 1 } : null);
     }
     if (S.B) this.drawBoss(cam);
     // the guards
@@ -596,7 +606,7 @@ const G = {
         g.save(); g.translate(Math.round(f.x - cam), Math.round(f.y)); g.rotate(f.rot || 0); spr(key, 0, 0); g.restore();
       } else spr(key, f.x - cam, f.y);
     }
-    for (const p of L.props) if (p.z === 2 && !S.broke[p.id]) spr(p.k, p.x - cam, p.y);
+    for (const p of L.props) if (p.z === 2 && !S.broke[p.id] && p.x + p.w > cam - 4 && p.x < cam + SW + 4) spr(pk(p), p.x - cam, p.y);
     for (const p of S.pops) D.text(p.n, p.x - cam, p.y, p.c, { a: 'c' });
     g.restore();
   },
@@ -618,7 +628,7 @@ const G = {
   drawEnemy(e, cam) {
     const S = this.S, flip = e.dir > 0 ? false : true, x = e.x - cam;
     let pose;
-    if (e.st === 'fly') pose = 'fly' + Math.min(2, e.t >> 4);
+    if (e.st === 'fly') pose = e.down ? 'down' + ((e.t >> 3) & 1 && e.t < 40 ? 1 : 0) : 'fly' + Math.min(5, e.t >> 3);
     else if (e.st === 'cuffed') pose = 'cuffed';
     else if (e.st === 'shock') pose = 'shock';
     else if (e.st === 'up') pose = 'up' + ((e.t >> 2) & 1);
@@ -627,7 +637,8 @@ const G = {
     else if (e.st === 'fire') pose = e.t < 6 ? 'fire' : 'aim';
     else pose = e.hold || (Math.abs(this.S.P.x - e.x) <= e.want + 10 && e.k !== 'heavy') ? 'aim' : 'walk' + ((e.t >> 3) % 6);
     const key = 'e.' + e.k + '.' + pose;
-    spr(key, x, e.y + (e.st === 'flee' ? -((e.t >> 2) & 1) * 2 : 0), flip, e.hit ? { w: 1 } : null);
+    if (e.down && e.t > 50 && (e.t & 2)) return;
+    spr(key, x, e.y + (e.st === 'flee' ? -((e.t >> 2) & 1) * 2 : 0), flip, e.hit && ((S.t >> 1) & 1) ? { w: 1 } : null);
     if (e.st === 'aim' && (e.t >> 2) & 1) {   // the tell: a glint at the muzzle before he fires
       const m = META['e.' + e.k + '.fire'] && META['e.' + e.k + '.fire'].mz; if (m) spr('x.spark1', x + m[0] * e.dir, e.y + m[1]);
     }

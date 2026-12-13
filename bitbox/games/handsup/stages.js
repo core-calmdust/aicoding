@@ -16,6 +16,27 @@ const S1 = {
 };
 const P = (k, x, o) => S1.props.push(Object.assign({ k, x, y: G, z: 1 }, o || {}));
 const E = (at, k, o) => S1.spawns.push(Object.assign({ at, k }, o || {}));
+const A = (k, x, n, rate, o) => P(k, x, Object.assign({ anim: n, rate, ph: (x * 7) % (n * rate) }, o || {}));
+
+// --- dressing first (drawn behind everything placed after it): shopfronts along the market street, warehouses' clutter
+for (const [x, v] of [[90, 0], [210, 1], [330, 2], [470, 0], [590, 1], [720, 2], [850, 0], [990, 1], [1110, 2]]) P('shop' + v, x, { z: 0 });
+P('sign0', 150, { y: G - 90, z: 0 }); P('sign1', 540, { y: G - 92, z: 0 }); P('sign0', 880, { y: G - 90, z: 0 }); P('sign1', 1150, { y: G - 92, z: 0 });
+A('lant', 230, 2, 22, { y: G - 132, z: 0 }); A('lant', 610, 2, 22, { y: G - 128, z: 0 }); A('lant', 960, 2, 22, { y: G - 132, z: 0 });
+A('steam', 380, 4, 8, { z: 0 }); A('steam', 1010, 4, 8, { z: 0 });
+P('net', 1380, { z: 0 }); P('net', 1990, { z: 0 }); P('net', 2560, { y: G, z: 0 });
+A('hook', 1460, 4, 18, { y: G - 168, z: 0 }); A('hook', 1920, 4, 18, { y: G - 168, z: 0 });
+P('boat', 1530, { y: G - 6, z: 0 }); P('sleepers', 1550, { z: 0 }); P('sleepers', 1630, { z: 0 }); P('boat', 2100, { y: G - 6, z: 0 }); P('sleepers', 2120, { z: 0 }); P('sleepers', 2200, { z: 0 });
+// the rail yard's back siding
+P('wagon0', 3060, { y: G - 8, z: 0 }); P('tower', 3200, { z: 0 }); P('wagon1', 3260, { y: G - 8, z: 0 }); P('wagon0', 3420, { y: G - 8, z: 0 });
+P('coal', 3140, { z: 0 }); P('sleepers', 3380, { z: 0 }); P('coal', 3560, { z: 0 }); P('sleepers', 2990, { z: 0 });
+// street clutter: baskets, buckets, rope, pallets (no hit box: they are there to be looked at)
+for (const [k, x] of [['basket0', 120], ['bucket', 152], ['basket1', 262], ['basket0', 398], ['bucket', 470], ['basket1', 520],
+  ['basket0', 640], ['rope', 716], ['basket1', 750], ['basket0', 900], ['bucket', 1000], ['basket1', 1090], ['basket0', 1210]]) P(k, x, { z: 0 });
+for (const [k, x] of [['rope', 1290], ['pallet', 1400], ['rope', 1610], ['pallet', 1770], ['rope', 1870], ['pallet', 2080],
+  ['rope', 2250], ['pallet', 2420], ['bucket', 2500], ['pallet', 2720], ['rope', 2860], ['pallet', 2960]]) P(k, x, { z: 0 });
+// gulls: perched on bollards, crates, the kerb; they take off as Nico runs up
+for (const [x, y] of [[96, G], [300, G - 20], [700, G], [1066, G - 20], [1266, G - 14], [1500, G], [1846, G - 14], [2046, G - 20], [2330, G], [2700, G]])
+  A('gull', x, 5, 14, { y, z: 1, gull: 1 });
 
 // --- the market street (0 – 1250): stalls, ice, crates, lamps
 P('lamp', 40, { z: 0 });

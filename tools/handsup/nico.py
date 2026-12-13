@@ -26,7 +26,8 @@ WOOD = R('#9a5a2c')
 SPRING = R('#b8c2d6')
 GUN = R('#4a4e64')
 
-THIGH, SHIN = 9.0, 8.5
+THIGH, SHIN = 7.6, 7.0
+TL = 9.5   # hip to shoulder
 
 
 def rad(d):
@@ -47,28 +48,28 @@ def draw_leg(L, hip, thigh, bend, foot_deg, near, pants=None, boot=None, cuff='#
     knee, ank = leg_pts(hip, thigh, bend)
     shade = pants or PANTS
     BOOT = boot or globals()['BOOT']
-    L.part(L.limb([hip, knee], 6.2 * w, 5.4 * w), shade, s1=1, s2=2, group=10 if near else 11)
-    L.part(L.limb([knee, ank], 5.4 * w, 4.6 * w), shade, s1=1, s2=2, group=10 if near else 11)
+    L.part(L.limb([hip, knee], 7.2 * w, 6.4 * w), shade, s1=1, s2=3, group=10 if near else 11)
+    L.part(L.limb([knee, ank], 6.4 * w, 5.8 * w), shade, s1=1, s2=3, group=10 if near else 11)
     # the boot: a shaft up the shin and a foot pointing at foot_deg (0 = flat forward, + toe down)
     f = rad(foot_deg)
     ax, ay = ank
-    tx, ty = ax + math.cos(f) * 5.5, ay + 2 + math.sin(f) * 5.5
-    hx0, hy0 = ax - math.cos(f) * 2.2, ay + 2 - math.sin(f) * 2.2
+    tx, ty = ax + math.cos(f) * 7.5, ay + 2.5 + math.sin(f) * 7.5
+    hx0, hy0 = ax - math.cos(f) * 3.0, ay + 2.5 - math.sin(f) * 3.0
     nx, ny = -math.sin(f), math.cos(f)   # the sole side
-    boot = L.poly([(ax - 2.6, ay - 3.2), (ax + 2.6, ay - 3.2), (tx + nx * -1.5, ty + ny * -1.5), (tx + nx * 1.2, ty + ny * 1.2),
-                   (hx0 + nx * 1.4, hy0 + ny * 1.4), (hx0 - nx * 1.6, hy0 - ny * 1.6)])
-    L.part(boot, BOOT, s1=1, s2=2, group=12 if near else 13)
-    sole = L.limb([(hx0 + nx * 1.4, hy0 + ny * 1.4), (tx + nx * 1.2, ty + ny * 1.2)], 1.4)
+    boot = L.poly([(ax - 3.4, ay - 3.6), (ax + 3.2, ay - 3.6), (tx + nx * -2.6, ty + ny * -2.6), (tx + 1, ty), (tx + nx * 1.6, ty + ny * 1.6),
+                   (hx0 + nx * 1.8, hy0 + ny * 1.8), (hx0 - nx * 2.2, hy0 - ny * 2.2)])
+    L.part(boot, BOOT, s1=1, s2=3, group=12 if near else 13)
+    sole = L.limb([(hx0 + nx * 1.8, hy0 + ny * 1.8), (tx + nx * 1.6, ty + ny * 1.6)], 2.0)
     L.part(sole & ~L.rect(0, 0, 0, 0), SOLE, s1=0, s2=1, rim=False, group=12 if near else 13)
     # boot cuff
-    L.part(L.limb([(ax - 2.6, ay - 3.0), (ax + 2.6, ay - 3.0)], 1.6), R(cuff), s1=0, s2=1, rim=False, group=12 if near else 13)
+    L.part(L.limb([(ax - 3.2, ay - 3.4), (ax + 3.0, ay - 3.4)], 2.0), R(cuff), s1=0, s2=1, rim=False, group=12 if near else 13)
     return knee, ank
 
 
 def ground_y(hip, thigh, bend, foot):
     knee, ank = leg_pts(hip, thigh, bend)
     f = rad(foot)
-    return max(ank[1] + 2 + math.sin(f) * 5.5 + 1.2, ank[1] + 2 - math.sin(f) * 2.2 + 1.4)
+    return max(ank[1] + 2.5 + math.sin(f) * 7.5 + 1.6, ank[1] + 2.5 - math.sin(f) * 3.0 + 1.8)
 
 
 def lower(frame):
@@ -94,14 +95,19 @@ RUN = [  # (thigh, bend, foot) per phase; the far leg is half a cycle behind
 ]
 
 
-def run_frame(i):
-    n = RUN[i % 8]; f = RUN[(i + 4) % 8]
-    return dict(near=n, far=f)
+def run_pose(ph):
+    """the run cycle at phase ph (0..8, wraps): the 8 keys blended"""
+    i = int(ph) % 8; j = (i + 1) % 8; t = ph - int(ph)
+    return tuple(RUN[i][k] * (1 - t) + RUN[j][k] * t for k in range(3))
+
+
+def run_frame(i, n=12):
+    ph = i * 8 / n
+    return dict(near=run_pose(ph), far=run_pose(ph + 4))
 
 
 LOWER = {
-    'idle0': dict(near=(8, 6, 0), far=(-8, 4, 0)),
-    'idle1': dict(near=(8, 10, 0), far=(-8, 8, 0)),
+
     'jump0': dict(near=(40, 70, 30), far=(-20, 40, 40), lift=0),        # rising: knee up
     'jump1': dict(near=(55, 95, 40), far=(-5, 80, 50), lift=0),         # tuck at the top
     'fall0': dict(near=(20, 30, 20), far=(-25, 30, 35), lift=0),        # legs down, ready to land
@@ -109,8 +115,13 @@ LOWER = {
     'crouch': dict(near=(70, 130, 0), far=(-5, 120, 0)),
     'skid': dict(near=(38, 6, -10), far=(-18, 40, 10)),
 }
-for i in range(8):
+for i in range(12):
     LOWER['run%d' % i] = run_frame(i)
+for i in range(6):   # breathing: the knees give a little, the hip sinks a pixel and comes back
+    b = (1 - math.cos(i / 6 * math.tau)) / 2
+    LOWER['idle%d' % i] = dict(near=(10, 6 + 16 * b, 0), far=(-10, 4 + 16 * b, 0))
+LOWER['fall1'] = dict(near=(10, 14, 10), far=(-14, 20, 20))
+LOWER['land1'] = dict(near=(24, 40, 0), far=(-16, 34, 0))
 for i in range(4):   # crouch-walk: small shuffles
     a = math.sin(i / 4 * math.tau) * 10
     LOWER['cwalk%d' % i] = dict(near=(70 + a, 130 - abs(a), 0), far=(-5 - a, 120 - abs(a), 0))
@@ -129,7 +140,7 @@ def torso(L, hip, lean, scarf_t, breathe=0):
     hx_, hy_ = hip
     a = rad(lean)
     up = (math.sin(a), -math.cos(a))
-    sh = (hx_ + up[0] * 11, hy_ + up[1] * 11 + breathe)
+    sh = (hx_ + up[0] * TL, hy_ + up[1] * TL + breathe)
     neck = (sh[0] + up[0] * 1.5 + 0.5, sh[1] + up[1] * 1.5)
     # scarf tail streaming behind
     t = scarf_t
@@ -141,9 +152,9 @@ def torso(L, hip, lean, scarf_t, breathe=0):
     # the jacket: shoulders wide, waist, hem flaring over the hips
     perp = (math.cos(a), math.sin(a))
     def P(u, v):   # u along the spine from the hip (0..1 = shoulder), v across (+ = front)
-        return (hx_ + up[0] * u * 11 + perp[0] * v, hy_ + up[1] * u * 11 + perp[1] * v + (breathe if u > .5 else 0))
-    body = L.poly([P(1.05, -4.2), P(1.05, 4.0), P(0.6, 4.6), P(0.2, 4.2), P(-0.28, 5.6), P(-0.32, -0.5), P(-0.22, -5.6), P(0.3, -4.8), P(0.75, -5.0)])
-    L.part(body, JACKET, s1=1, s2=3, group=21)
+        return (hx_ + up[0] * u * TL + perp[0] * v, hy_ + up[1] * u * TL + perp[1] * v + (breathe if u > .5 else 0))
+    body = L.poly([P(1.08, -5.4), P(1.08, 4.8), P(0.6, 5.8), P(0.2, 5.4), P(-0.3, 6.6), P(-0.36, -0.5), P(-0.26, -6.6), P(0.3, -5.8), P(0.75, -6.0)])
+    L.part(body, JACKET, s1=1, s2=4, group=21)
     # zip and pocket, belt peeking
     L.paint(L.line1([P(0.95, 1.6), P(-0.25, 2.2)]), JACKET.cols[1])
     L.paint(L.line1([P(0.35, 2.8), P(0.35, 4.4)]), JACKET.cols[1])
@@ -160,10 +171,11 @@ def gun_pistol(L, grip, ang, fire):
     g = grip
     def Q(u, v):
         return (g[0] + d[0] * u + n[0] * v, g[1] + d[1] * u + n[1] * v)
-    L.part(L.poly([Q(-1, -2.2), Q(8.5, -2.2), Q(8.5, 0.2), Q(3, 0.6), Q(2, 3.4), Q(-1.2, 3.6), Q(-0.4, 0.4)]), GUN, s1=1, s2=1, group=40)
-    L.paint(L.line1([Q(0, -1.2), Q(8, -1.2)]), GUN.cols[4])
-    L.part(L.ell(*Q(3.2, -0.8), 1.7, 1.7), BRASS, s1=0, s2=1, group=40)
-    return Q(9.5, -1.1)
+    L.part(L.poly([Q(-1.5, -3.2), Q(11, -3.2), Q(11, 0.4), Q(4, 0.8), Q(2.6, 4.8), Q(-1.8, 5.0), Q(-0.6, 0.6)]), GUN, s1=1, s2=2, group=40)
+    L.paint(L.line1([Q(0, -2.2), Q(10.5, -2.2)]), GUN.cols[4])
+    L.paint(L.line1([Q(5, -0.4), Q(10.5, -0.4)]), GUN.cols[1])
+    L.part(L.ell(*Q(3.6, -1.2), 2.2, 2.2), BRASS, s1=0, s2=1, group=40)
+    return Q(12, -1.4)
 
 
 def gun_gatling(L, grip, ang, fire, spin):
@@ -213,11 +225,11 @@ def gun_rocket(L, grip, ang, fire):
 GUNS = {'pistol': gun_pistol, 'gatling': gun_gatling, 'blunder': gun_blunder, 'rocket': gun_rocket}
 
 
-def arm(L, sh, hand, mat_up=JACKET, bend_out=1, glove=True, group=30, w=4.2):
+def arm(L, sh, hand, mat_up=JACKET, bend_out=1, glove=True, group=30, w=5.4):
     """shoulder → elbow → hand; the elbow pushed out to one side (bend_out ±1)"""
     dx, dy = hand[0] - sh[0], hand[1] - sh[1]
     dist = math.hypot(dx, dy) or 1
-    up_len, lo_len = 6.0, 6.0
+    up_len, lo_len = 5.2, 5.2
     mid = ((sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2)
     h = math.sqrt(max(0, (up_len ** 2) - (dist / 2) ** 2))
     nx, ny = -dy / dist * bend_out, dx / dist * bend_out
@@ -225,7 +237,7 @@ def arm(L, sh, hand, mat_up=JACKET, bend_out=1, glove=True, group=30, w=4.2):
     L.part(L.limb([sh, el], w, w - 0.4), mat_up, s1=1, s2=2, group=group)
     L.part(L.limb([el, hand], w - 0.4, w - 0.8), mat_up, s1=1, s2=2, group=group)
     if glove:
-        L.part(L.ell(hand[0], hand[1], 2.3, 2.2), GLOVE, s1=0, s2=1, group=group + 1)
+        L.part(L.ell(hand[0], hand[1], 3.4, 3.2), GLOVE, s1=1, s2=2, group=group + 1)
     return el
 
 
@@ -245,13 +257,13 @@ def upper(weapon, aim, fire=0, var='base', bob=0, scarf_t=0.0, lean=None, spin=0
     sh, neck, P = None, None, None
     # we need shoulder positions before drawing the back arm: compute like torso() does
     a = rad(lean); up = (math.sin(a), -math.cos(a))
-    shp = (hip[0] + up[0] * 11, hip[1] + up[1] * 11)
+    shp = (hip[0] + up[0] * TL, hip[1] + up[1] * TL)
     back_sh = (shp[0] - 2.5, shp[1] + 1)
     front_sh = (shp[0] + 1.0, shp[1] + 1.5)
     # where the hands go
     d = (math.cos(rad(ang)), math.sin(rad(ang)))
     if weapon == 'pistol':
-        reach = 9.5 + recoil
+        reach = 12 + recoil * (1.6 if fire == 1 else 0.8)
         off = {'f': (0, 1), 'u': (5, 1), 'd': (4, -2), 'fu': (1, 0)}[aim]
         hand_f = (front_sh[0] + d[0] * reach + off[0], front_sh[1] + d[1] * reach + off[1])
         hand_b = (hand_f[0] - d[0] * 1.5 - 1.5, hand_f[1] - d[1] * 1.5 + 1.2)
@@ -296,10 +308,10 @@ def snatch(reach, closed=False, var='shout'):
     hip = (OX, OY - gy)
     draw_leg(L, (hip[0] - 1.5, hip[1]), *lo['far'], near=False)
     draw_leg(L, (hip[0] + 1.5, hip[1] + .5), *lo['near'], near=True)
-    L.part(L.ell(hip[0], hip[1] + .5, 4.6, 3.4), PANTS, s1=1, s2=2, group=10)
+    L.part(L.ell(hip[0], hip[1] + .5, 5.6, 3.8), PANTS, s1=1, s2=2, group=10)
     lean = 22
     a = rad(lean); up = (math.sin(a), -math.cos(a))
-    shp = (hip[0] + up[0] * 11, hip[1] + up[1] * 11)
+    shp = (hip[0] + up[0] * TL, hip[1] + up[1] * TL)
     bsh = (shp[0] - 2.5, shp[1] + 1); fsh = (shp[0] + 1, shp[1] + 1.5)
     arm(L, bsh, (bsh[0] - 8, bsh[1] + 3), mat_up=R('#23807a'), bend_out=1, group=30)
     sh, neck, P = torso(L, hip, lean, 2.0)
@@ -336,7 +348,7 @@ def body_pose(kind, k=0):
         hip = (OX, OY - gy)
         draw_leg(L, (hip[0] - 1.5, hip[1]), *lo['far'], near=False)
         draw_leg(L, (hip[0] + 1.5, hip[1] + .5), *lo['near'], near=True)
-        L.part(L.ell(hip[0], hip[1] + .5, 4.6, 3.4), PANTS, s1=1, s2=2, group=10)
+        L.part(L.ell(hip[0], hip[1] + .5, 5.6, 3.8), PANTS, s1=1, s2=2, group=10)
         bsh = (hip[0] - 2.5, hip[1] - 10); fsh = (hip[0] + 1, hip[1] - 9.5)
         arm(L, bsh, (bsh[0] - 4, bsh[1] + 9), mat_up=R('#23807a'), bend_out=-1, group=30)
         sh, neck, P = torso(L, hip, -2, k * 1.4)
@@ -356,10 +368,10 @@ def body_pose(kind, k=0):
         hip = (OX, OY - 22 + i * 4) if i < 2 else (OX - 4, OY - 4)
         draw_leg(L, (hip[0] - 1.5, hip[1]), *lo['far'], near=False)
         draw_leg(L, (hip[0] + 1.5, hip[1] + .5), *lo['near'], near=True)
-        L.part(L.ell(hip[0], hip[1] + .5, 4.6, 3.4), PANTS, s1=1, s2=2, group=10)
+        L.part(L.ell(hip[0], hip[1] + .5, 5.6, 3.8), PANTS, s1=1, s2=2, group=10)
         lean = rot
         a = rad(lean); up = (math.sin(a), -math.cos(a))
-        shp = (hip[0] + up[0] * 11, hip[1] + up[1] * 11)
+        shp = (hip[0] + up[0] * TL, hip[1] + up[1] * TL)
         arm(L, (shp[0] - 1, shp[1]), (shp[0] - 2 + up[0] * 6 - 4, shp[1] + up[1] * 6 - 3), mat_up=R('#23807a'), bend_out=1, group=30)
         sh, neck, P = torso(L, hip, lean, i)
         head(L, neck[0] + up[0] * 1, neck[1] + 1, 'hurt', group=50)

@@ -440,6 +440,7 @@ const SFX = {
   tick: { A: '@sbeep v7 =96 2', pri: 1 },
   pause: { A: '@stone =72 4 =67 4 =72 8', pri: 2 },
   stamp: { N: '@sthud #12 6', B: '@stan v14 =29 10', pri: 3 },
+  gull: { A: '@swhistle v6 =91 4 =86 6 =91 4', N: '@swhoosh v5 #3 6', pri: 0 },
 };
 window.HandsupMusic = { insts: I, songs: { title, st1, boss, start, clear, miss, cont, over, entry, allclear }, sfx: SFX };
 })();
