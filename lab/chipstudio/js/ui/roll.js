@@ -107,6 +107,24 @@ class Roll {
     for (let i = N.length - 1; i >= 0; i--) { const n = N[i]; if (n.p === p && t >= n.t && t < n.t + Math.max(n.d, 1 / this.zx * 4)) return n; }
     return null;
   }
+  // a note's edge under the pointer, to drag its length: the right end (also just past it, so a short note can be
+  // grabbed) or, on a note wide enough, the left end (the start moves, the end stays). → { n, side: 'r' | 'l' } or null
+  edgeAt(x, y) {
+    const r = this.yr(y), R = this.rows(), p = R.pitch(r), N = this.notes();
+    for (let i = N.length - 1; i >= 0; i--) {
+      const n = N[i]; if (n.p !== p) continue;
+      const xs = this.tx(n.t), xe = this.tx(n.t + n.d), w = xe - xs, zr = Math.max(4, Math.min(10, w * 0.35));
+      if (x >= xe - zr && x <= xe + 5) return { n, side: 'r' };
+      if (w >= 18 && x >= xs && x <= xs + Math.min(6, w * 0.2)) return { n, side: 'l' };
+    }
+    return null;
+  }
+  startResize(ed, t) {
+    const S = this.S, A = this.app, n = ed.n;
+    if (!S.sel.has(n)) { S.sel.clear(); S.sel.add(n); }
+    A.begin(); this.drag = ed.side === 'r' ? { type: 'resize', base: [...S.sel].map(m => [m, m.d]), t0: t } : { type: 'lresize', base: [...S.sel].map(m => [m, m.t, m.d]), t0: t, lead: n };
+    A.onSel();
+  }
   /* ---------- drawing ---------- */
   draw() { if (this.app.S.view === 'tracker' && this.app.trk) { this.app.trk.draw(); this.drawOverview(); return; } this.drawRoll(); this.drawLane(); this.drawOverview(); }
   drawRoll() {
@@ -407,6 +425,8 @@ class Roll {
     const n = this.noteAt(x, y);
     const erase = e.button === 2 || (S.tool === 'draw' && e.button === 0 && e.altKey && false);
     if (erase) { A.begin(); this.drag = { type: 'erase' }; if (n) A.removeNotes([n]); return; }
+    const ed = e.button === 0 && !e.shiftKey ? this.edgeAt(x, y) : null;
+    if (ed) { this.startResize(ed, t); return; }
     if (S.tool === 'select' || e.shiftKey && !n) {
       if (n) { this.startMove(n, x, y, e); return; }
       if (!e.shiftKey && !e.ctrlKey) S.sel.clear();
@@ -414,8 +434,6 @@ class Roll {
     }
     // pen
     if (n) {
-      const xe = this.tx(n.t + n.d);
-      if (x > xe - 6 && n.d * this.zx > 10) { if (!S.sel.has(n)) { S.sel.clear(); S.sel.add(n); } A.begin(); this.drag = { type: 'resize', base: [...S.sel].map(m => [m, m.d]), t0: t }; A.onSel(); return; }
       this.startMove(n, x, y, e); return;
     }
     const t0 = Math.max(0, this.snap(t)), p = R.pitch(r);
@@ -436,7 +454,7 @@ class Roll {
   move(e) {
     const { x, y } = this.pt(e), D = this.drag, A = this.app, R = this.rows();
     if (!D && (this.tags || []).some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) { this.cv.style.cursor = 'grab'; if (this.hover) { this.hover = null; this.dirty = true; } return; }
-    if (!D) { if (x > KEYW && y > RULER) { const r = this.yr(y); this.hover = { t: Math.max(0, this.snap(this.xt(x))), r }; const n = this.noteAt(x, y); this.cv.style.cursor = n ? (x > this.tx(n.t + n.d) - 6 && n.d * this.zx > 10 ? 'ew-resize' : 'grab') : this.S.tool === 'draw' ? 'crosshair' : 'default'; } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
+    if (!D) { if (x > KEYW && y > RULER) { const r = this.yr(y); this.hover = { t: Math.max(0, this.snap(this.xt(x))), r }; const n = this.noteAt(x, y); this.cv.style.cursor = this.edgeAt(x, y) ? 'ew-resize' : n ? 'grab' : this.S.tool === 'draw' ? 'crosshair' : 'default'; } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
     const t = this.xt(x);
     if (D.type === 'seek') { A.seek(Math.max(0, this.snap(t, true))); }
     else if (D.type === 'loop') { A.setLoop(Math.max(0, Math.min(A.song().len - 1, this.snap(t, true)))); }
@@ -444,6 +462,12 @@ class Roll {
     else if (D.type === 'key') { const p = R.pitch(this.yr(y)); if (p !== D.p && p != null && this.yr(y) >= 0 && this.yr(y) < R.n) { D.p = p; A.preview(p, true); } }
     else if (D.type === 'create') { const end = Math.max(D.t0 + 1, this.snap(t, true)); D.n.d = Math.max(1, end - D.t0); if (end <= D.t0) D.n.d = this.app.grid(D.t0); A.touched(); }
     else if (D.type === 'resize') { const dd = this.snap(t, true) - this.snap(D.t0, true); for (const [m, d0] of D.base) m.d = Math.max(1, d0 + dd); A.touched(); }
+    else if (D.type === 'lresize') {   // the start to the grid, the end stays
+      const lt = D.base.find(b => b[0] === D.lead) || D.base[0]; let dt = this.snap(lt[1] + (t - D.t0), true) - lt[1];
+      for (const [, t0, d0] of D.base) { dt = Math.max(dt, -t0); dt = Math.min(dt, d0 - 1); }
+      for (const [m, t0, d0] of D.base) { m.t = t0 + dt; m.d = d0 - dt; }
+      A.touched();
+    }
     else if (D.type === 'move') {
       const lt = D.base.find(b => b[0] === D.lead) || D.base[0]; let dt = this.snap(lt[1] + (t - D.t0), true) - lt[1]; const dr = this.yr(y) - D.r0;
       let minT = Infinity; for (const [, t0] of D.base) minT = Math.min(minT, t0); if (minT + dt < 0) dt = -minT;
@@ -469,7 +493,7 @@ class Roll {
     if (!D) return;
     if (D.type === 'key') A.preview(null);
     if (D.type === 'create') { this.S.len = D.n.d; A.preview(null); A.commit(); A.syncLen(); }
-    else if (D.type === 'move' || D.type === 'resize') { A.preview(null); A.commit(); }
+    else if (D.type === 'move' || D.type === 'resize' || D.type === 'lresize') { A.preview(null); if (D.type === 'lresize') A.sortTrack(A.track()); A.commit(); }
     else if (D.type === 'erase') A.commit();
     else if (D.type === 'loop' || D.type === 'end') A.commitSong();
     else if (D.type === 'place' && D.b != null && D.b !== D.a) A.movePlace(D.L, D.k, D.b, D.copy);
