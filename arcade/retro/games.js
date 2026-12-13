@@ -34,7 +34,7 @@ window.RETRO_GAMES = [
     box: { key: 'images/box/pettantan-fc.webp?v=1', wide: 'images/box/pettantan-fc-wide.webp?v=1', hero: [0.48, 0.5], color: '#f3efe6', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.42 },
     cart: { color: '#f3eadb', ink: '#c23a52' }, shots: ['images/pettantan-fc.webp?v=2'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
-    spec: 'iNES · Mapper 26 (Konami VRC6) · PRG 256KB · CHR 256KB · Battery RAM',
+    spec: 'iNES · Mapper 26 (VRC6) · PRG 256KB · CHR 256KB · Battery RAM',
     pad: [['b', 'fan'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     // like BITBOX ARCADE (こあ 2026-12-11): pad A・B jump, X・Y (and RB/RT) fan
     padFace: { a: [0, 1], b: [2, 3, 5, 7], show: [['a', 'A B'], ['b', 'X Y']] },
@@ -46,7 +46,7 @@ window.RETRO_GAMES = [
     box: { key: 'images/box/pettantan-md.webp?v=1', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=1', en: 'images/box/pettantan-logo-en.webp?v=1' }, y: 0.46 },
     cart: { color: '#2a2a31', ink: '#3b8cff' }, shots: ['images/pettantan-md.webp?v=1'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
-    spec: 'SEGA MEGA DRIVE · 3-button pad · SRAM',
+    spec: 'MEGA DRIVE · 3-button pad · SRAM',
     pad: [['a', 'fan'], ['b', 'jump']], small: [['st', 'start']],
   },
   {
