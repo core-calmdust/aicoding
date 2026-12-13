@@ -54,12 +54,10 @@ typedef struct {
   u8 onibi_on; s32 ob_x, ob_y; s16 ob_stun; u16 ob_t;
   u8 item_on; s16 item_x, item_y, item_t; u8 item_kind;
   u16 clearT; u8 shake; u8 fin; u8 cs;
-#if BT_STORY
-  /* CONTINUE? / GAME OVER as little scenes (the arcade's screens.js; BT_STORY: the builds that draw them, NEOGEO so far):
+  /* CONTINUE? / GAME OVER as little scenes (the arcade's screens.js):
      YES (frames since, 0xFF none), the avalanche of bills (frames since it began, 0xFF none), when the count stopped
      (0xFFFF none), came through the avalanche, bills thrown */
   u8 cyes, crush, crushed, thrown; u16 cend;
-#endif
   u8 sp, ec; u8 sel; u8 board; u8 hlrank;
   /* tutorial */
   u8 tut, tut_i, tut_ok, tut_hop, tut_kick; u16 tut_okT;

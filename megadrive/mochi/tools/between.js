@@ -73,7 +73,7 @@ function plan(name, o) {
   // o.chunks: [[VRAM tile, n], ...] instead of o.pool (slots there, relative to VT_TEXT as u16: pl_run's sums wrap)
   const SV = o.chunks ? [].concat(...o.chunks.map(([v, n]) => Array.from({ length: n }, (_, i) => (v + i - 704) & 0xFFFF))) : null;
   const [pv, pn] = o.chunks ? [0, SV.length] : o.pool, sv = sl => SV ? SV[sl] : pv + sl;
-  const reg = (x, y, t) => regions.find(r => t >= r.from && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+  const reg = (x, y, t) => regions.find(r => t >= r.from && !(t >= r.until) && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   const words = new Map();
   const F = o.times.map(t => {
     const cv = o.draw(t), cells = [];
@@ -118,6 +118,8 @@ function plan(name, o) {
     const f = fAt.get(t), mruns = [];
     if (f) {
       const cur = f.cells.map((k, i) => k === undefined ? undefined : k === null ? 0 : k[0] === '=' ? ((+k.slice(1) - 704) & 0xFFFF) : (((0x8000 | ((PBASE + words.get(k).pal) << 13)) + sv(slotOf.get(k))) & 0xFFFF));
+      // a region given back at until: its cells stay as the canvas left them (its map words, its tiles) until the picture changes them
+      for (const r of regions) if (r.until === t) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { const i = (y - cy) * cw + (x - cx); if (i >= 0 && i < cur.length) prev[i] = cur[i]; }
       // columns first (draw.c pl_run: a run with 0x80 in its count goes down the column, the VDP stepping a row): the
       // edges of a scroll unrolling change a few cells in every row, one run a row cost the 68000 ~1 line each
       const done = new Uint8Array(cw * ch);
@@ -158,10 +160,11 @@ function plan(name, o) {
   const rs = regions.map(r => {
     const rev = []; let rprev = null;
     const picAt = tt => { const f = F.filter(g => g.t <= tt).pop() || F[0], out = []; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) out.push(tileRef(cellOf(f.cv, (r.x + x) * 8, (r.y + y) * 8 + YOFF, r.p0 && r.p0.includes(r.y + y) ? 0 : null))); return out; };
-    for (const tt of [r.from].concat(F.map(f => f.t).filter(t => t > r.from))) {
+    for (const tt of [r.from].concat(F.map(f => f.t).filter(t => t > r.from && !(t >= r.until)))) {
       const cur = picAt(tt), chg = [];
       cur.forEach((v, i) => { if (rprev ? v !== rprev[i] : v !== 0xFFFF) chg.push(((i / r.w | 0) << 8) | (i % r.w), v); });
-      if (chg.length) rev.push(tt === r.from ? Math.max(0, r.from - (r.stage || 0)) : tt, chg.length / 2, ...chg);
+      if (chg.length && tt === r.from && r.chunk) { const t0 = Math.max(0, r.from - (r.stage || 0)); for (let k = 0, j = 0; k < chg.length; k += 2 * r.chunk, j++) { const part = chg.slice(k, k + 2 * r.chunk); if (t0 + j >= r.from) throw new Error(r.name + ': its picture does not go up before from'); rev.push(t0 + j, part.length / 2, ...part); } }   // (the picture a chunk of cells a frame: bt_cells costs ~1 line a cell)
+      else if (chg.length) rev.push(tt === r.from ? Math.max(0, r.from - (r.stage || 0)) : tt, chg.length / 2, ...chg);
       rprev = cur;
     }
     rev.push(0xFFFF);
@@ -319,6 +322,106 @@ function cutCell(cv, x0, y0, p) {   // the cell's 8 words in palette PALS[p], or
 }
 const tileRefP = (w, p) => tileRef({ w, pal: p });
 const STORY = require('./btstory.js')({ A, D, K, FCanvas, pic, cutCell, tileRefP, near, SL, range, save, PREV, plan, pics, setYoff: v => { YOFF = v; } });
+/* ---------------- the stage card (draw.c draw_intro), as the arcade tells it since PR #6214 (game.js drawIntro) -------
+   In the arcade's screen coordinates (YOFF 16). Kurobane swoops in and pulls the notice open by its right roller (16..38),
+   sits on the roller's cap, and flies off as it rolls up (132..150); on it STAGE n in red lacquer bouncing in letter by
+   letter, the Mochi King nodding, his seal slammed down with the number, the stage's name on a ribbon, his word typed
+   out in ink with his signature, and what is owed: the dango (× n) and the mugshots of the debtors dropping in.
+   The scroll is a plan for each language (the Japanese notice is taller); what differs by stage are pictures in two
+   canvases (the number and the seal's: IN_B; the ribbon: in IN_A, where the word and ROUND r are written at run time);
+   Kurobane, the dango and the mugshots are sprites. */
+const IN = { y0: 44, sigT: { en: 96, ja: 90 } };   // (the Japanese signature 2 lines lower than the arcade's qy + 18: clear of IN_A, where the word is written)
+const inY1 = ja => ja ? 198 : 182, inQy = () => IN.y0 + 24 + 48, inRy = ja => inQy() + (ja ? 40 : 28);
+function inHw(t) { const open = K.out(K.k(t, 18, 38)) * (1 - K.inn(K.k(t, 132, 150))), hw = Math.round(148 * open); if (hw < 4) return 0; return Math.min(148, 156 - 8 * Math.round((156 - hw) / 8)); }   // the roller on a cell
+const IN_STY = { s: 3, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2 };
+function introPic(t, o) {   // o: { ja, st: the stage (0..4) whose number, seal and ribbon are on it, -1: none }
+  return pic(g => {
+    const hw = inHw(t); if (!hw) return;
+    const ja = o.ja, y0 = IN.y0, y1 = inY1(ja), x0 = 160 - hw, x1 = 160 + hw, T = t - 16, by = y0 + 24, gg = D.g;
+    D.rect(x0, y0 + 4, hw * 2, y1 - y0 - 8, 'D');
+    gg.save(); gg.beginPath(); gg.rect(x0, y0, hw * 2, y1 - y0); gg.clip();
+    D.rect(x0, y0 + 4, hw * 2, 1, 'E'); D.rect(x0, y1 - 5, hw * 2, 1, 'E');
+    gg.drawImage(g.cardStrip(), 0, 0, 320, 10, 0, y0 + 2, 320, 10); gg.drawImage(g.cardStrip(), 0, 0, 320, 10, 0, y1 - 12, 320, 10);
+    D.rect(0, y0 + 13, 320, 1, 'q'); D.rect(0, y0 + 15, 320, 1, 'q'); D.rect(0, y1 - 14, 320, 1, 'q'); D.rect(0, y1 - 16, 320, 1, 'q');
+    for (let x = 0; x < 320; x += 23) { D.px(x, y0 + 30 + (x * 7) % 80, 'E'); D.px(x + 9, y0 + 24 + (x * 13) % 90, 'E'); }   // fibres in the washi
+    const st = 'STAGE ' + (o.st < 0 ? 1 : o.st + 1);
+    K.big(st, 160, by, Object.assign({}, IN_STY, { a: 'c', fx: i => { if (i === 6 && o.st < 0) return { hide: 1 }; const k = K.k(T, 16 + i * 3, 30 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 18 }; } }));
+    if (T > 26) D.spr(T > 50 && T < 120 && (T >> 3) & 1 ? 'king1' : 'king0', 22, by - 6);
+    if (T > 44) {
+      const k = K.k(T, 44, 50), sz = Math.round(24 + (1 - k) * 14), sx = 274 - (sz >> 1), sy = by + 10 - (sz >> 1);
+      if (k < 1) D.rect(sx + 3, sy + 3, sz, sz, 'E');
+      D.rect(sx, sy, sz, sz, 'q'); D.frame(sx + 2, sy + 2, sz - 4, sz - 4, 'D'); D.px(sx, sy, 'D'); D.px(sx + sz - 1, sy + sz - 1, 'D'); D.px(sx + sz - 1, sy + 3, 'p'); D.px(sx + 4, sy + sz - 1, 'p');
+      if (k >= 1) { if (o.st >= 0) D.text(String(o.st + 1), 275, by + 3, 'D', { a: 'c', s: 2, sh: false }); D.rect(sx + 5, sy + 6, 1, 3, 'p'); D.rect(sx + sz - 7, sy + sz - 9, 2, 1, 'p'); }
+    }
+    if (T > 34 && o.st >= 0) {
+      const name = A.STAGES[o.st].name, ry = by + 28, w = D.tw(name) + 28, k = K.out(K.k(T, 34, 46)), rw = Math.round(w * k), rx = 160 - (rw >> 1);
+      D.rect(rx, ry, rw, 13, 'H'); D.rect(rx, ry + 1, rw, 1, 'm'); D.rect(rx, ry + 11, rw, 1, 'm');
+      for (let i = 0; i < 6; i++) { D.rect(rx - 8 + i, ry + 1 + i, 8 - i, 1, 'I'); D.rect(rx - 8 + i, ry + 11 - i, 8 - i, 1, 'I'); D.rect(rx + rw, ry + 1 + i, 8 - i, 1, 'I'); D.rect(rx + rw, ry + 11 - i, 8 - i, 1, 'I'); }
+      if (k >= 1) D.text(name, 160, ry + 3, 'm', { a: 'c', sh: 'I' });
+    }
+    const qy = inQy();
+    if (T > IN.sigT[ja ? 'ja' : 'en']) { if (ja) g.jtext(A.consts.JA.sig, 300, qy + 20, 'q', { a: 'r', layers: [['q', 0, 0]] }); else D.text('- MOCHI KING', 300, qy + 13, 'q', { a: 'r', sh: false }); }
+    gg.restore();
+    for (const rx of [x0 - 4, x1 - 4]) {
+      D.rect(rx, y0, 8, y1 - y0, 'e'); D.rect(rx + 1, y0, 2, y1 - y0, 'd'); D.rect(rx + 6, y0, 1, y1 - y0, 'f');
+      D.rect(rx - 1, y0 - 4, 10, 5, 'm'); D.rect(rx - 1, y0 - 4, 10, 1, 'l'); D.rect(rx - 1, y0, 10, 1, 'n');
+      D.rect(rx - 1, y1 - 1, 10, 5, 'm'); D.rect(rx - 1, y1 - 1, 10, 1, 'l'); D.rect(rx - 1, y1 + 3, 10, 1, 'n');
+    }
+  });
+}
+YOFF = 16;
+const inCells = (cv, x, y, w, h) => { const o = []; for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const c = cellOf(cv, (x + xx) * 8, (y + yy) * 8 + YOFF); o.push(c ? c.w.join(',') + '/' + c.pal : ''); } return o; };
+// the cells the stage's number and seal change (IN_B), and the ribbon's (rows 10..11 of IN_A)
+const IN_DIG = range(51, 66), IN_RIB = range(50, 62);
+const inBox = (ts, rows) => { let x0 = 99, x1 = -1, y0 = 99, y1 = -1;
+  for (const t of ts) { const gen = inCells(introPic(t, { ja: false, st: -1 }), 0, 0, 40, 28);
+    for (let s = 0; s < 5; s++) { const c = inCells(introPic(t, { ja: false, st: s }), 0, 0, 40, 28); c.forEach((k, i) => { const x = i % 40, y = i / 40 | 0; if (k !== gen[i] && rows(y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }); } }
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; };
+const IN_FROM = 44, IN_UNTIL = 132;   // (and give them back as it rolls up: the canvas's cells left as they are, the plan writing only the ends that change, where the canvas cost ~250 lines a frame)
+   // (the canvases take their cells from the plan once the scroll is open: while it unrolls their rows' maps and tiles every frame cost the V-blank ~60 lines; their pictures go up hidden from 30 / 34)
+const IN_B = Object.assign({ name: 'inb', from: IN_FROM, stage: 8, chunk: 20, until: IN_UNTIL }, inBox(IN_DIG.concat([80]), y => y < 10));
+const IN_R = inBox(IN_RIB.concat([80]), y => y >= 10 && y <= 11);
+const IN_A = { en: { name: 'inae', x: 1, y: 10, w: 38, h: 4, from: IN_FROM, stage: 14, chunk: 24, until: IN_UNTIL }, ja: { name: 'inaj', x: 1, y: 10, w: 38, h: 5, from: IN_FROM, stage: 14, chunk: 24, until: IN_UNTIL } };
+if (IN_R.x < 1 || IN_R.x + IN_R.w > 39) throw new Error('intro: the ribbon outside IN_A');
+if (IN_B.y + IN_B.h > 10) throw new Error('intro: the number and seal reach the ribbon');
+// the signatures must stay out of IN_A (the plan draws them; the word is written in IN_A at run time)
+for (const ja of [0, 1]) { const a = IN_A[ja ? 'ja' : 'en'], c0 = inCells(introPic(80, { ja, st: -1 }), a.x, a.y, a.w, a.h), c1 = inCells(introPic(120, { ja, st: -1 }), a.x, a.y, a.w, a.h); if (c0.join() !== c1.join()) throw new Error('intro: the signature reaches IN_A (' + (ja ? 'ja' : 'en') + ')'); }
+const IN_POOL = 496 - IN_A.ja.w * IN_A.ja.h - IN_B.w * IN_B.h;   // VRAM: the plan's tiles VT_TEXT + 0.., then IN_A's canvas, then IN_B's
+const IN_CY = 3, IN_CH = { en: 19, ja: 21 };   // rows 3..21 (..23): the caps at y0 - 4 and y1 + 3
+const PL_IN = ['en', 'ja'].map(l => plan('in' + l, { cx: 0, cy: IN_CY, cw: 40, ch: IN_CH[l], times: range(0, 150), draw: t => introPic(t, { ja: l === 'ja', st: -1 }), pool: [0, IN_POOL], B: 24, tUp: 0, regions: [IN_A[l], IN_B], cols: 1 }));
+// the stage's pictures: the number bouncing in and the seal slammed (t 51..66), the ribbon unfolding (t 50..62)
+const IN_PB = pics('indig', IN_B.x, IN_B.y, IN_B.w, IN_B.h, [].concat(...range(0, 4).map(s => IN_DIG.map(t => () => introPic(t, { ja: false, st: s }))), [() => introPic(IN_FROM, { ja: false, st: -1 })]));   // (last: the card without the stage's, as the canvas has it before: the first picture is the cells that differ from it)
+const IN_PR = pics('inrib', IN_R.x, IN_R.y, IN_R.w, IN_R.h, [].concat(...range(0, 4).map(s => IN_RIB.map(t => () => introPic(t, { ja: false, st: s }))), [() => introPic(IN_FROM, { ja: false, st: -1 })]));
+// Kurobane: for each frame, x, y (Mega Drive) and his frame (0, 1 flying, 2, 3 sitting, 0xFF none)
+const IN_TG = [];
+for (let t = 0; t <= 150; t++) {
+  const hw = inHw(t), y0 = IN.y0; let x, y, f;
+  if (t < 18) { const k = K.out(t / 18); x = 330 - (330 - 152) * k; y = -24 + (y0 - 24 + 24) * k - Math.sin(k * Math.PI) * 10; f = (t >> 2) & 1; }
+  else if (t < 140) { x = 160 + hw - 20; y = y0 - 26 + (t > 40 ? Math.round(Math.sin(t / 10)) : 0); f = t < 40 || t > 132 ? (t >> 2) & 1 : 2 + ((t >> 4) & 1); }
+  else { const k = K.inn(K.k(t, 140, 150)); x = 160 + hw - 20 - k * 120; y = y0 - 26 - k * 70; f = (t >> 2) & 1; }
+  if (!hw && !(t < 20 || t > 140)) f = 0xFF;
+  IN_TG.push(Math.round(x), Math.round(y) - 16, f);
+}
+// the sprites: each debtor's mugshot (its frame, the yokai in it, the pin: 3 × 3 cells), the letters of X n (in red ink)
+const IN_YK = ['tanuki0', 'wisp0', 'crow0', 'kasa0', 'oni0', 'daruma0'];
+const IN_SPR = (() => {
+  const tiles = [], at = {};
+  const add = (name, cw, ch, draw) => { const cv = pic(draw); let best = 0, be = 1e18; for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < ch * 8; y++) for (let x = 0; x < cw * 8; x++) { const l = cv.get(x, y); if (l != null) e += near(l, PALS[p])[1]; } if (e < be) { be = e; best = p; } }
+    at[name] = { at: tiles.length, pal: PBASE + best };
+    for (let x = 0; x < cw; x++) for (let y = 0; y < ch; y++) { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(x * 8 + c, y * 8 + r); v = (v << 4) | (l == null ? 0 : near(l, PALS[best])[0]); } w.push(v >>> 0); } tiles.push(w); } };
+  IN_YK.forEach((sp, i) => add('mug' + i, 3, 3, () => {
+    const mx = 0, my = 1, gg = D.g; D.rect(mx + 1, my + 1, 18, 18, 'E'); D.rect(mx, my, 18, 18, 'F'); D.rect(mx + 1, my + 1, 16, 16, '9');
+    const c = A.BB.sprCanvas(sp), big = c.width > 16;
+    gg.save(); gg.beginPath(); gg.rect(mx + 1, my + 1, 16, 16); gg.clip(); gg.drawImage(c, big ? 4 : 0, big ? 1 : 0, 16, 16, mx + 1, my + 1 + (big ? 0 : 1), 16, 16); gg.restore();
+    D.px(mx + 8, my - 1, 'F');
+  }));
+  for (const ch of 'X0123456789') add('ch' + ch, 1, 1, () => D.text(ch, 0, 0, 'q', { sh: 'E' }));
+  return { tiles, at };
+})();
+const IN_BNC = range(0, 8).map(d => Math.round((1 - K.bounce(d / 8)) * 10));
+save(introPic(100, { ja: false, st: 2 }), PREV + '/bt_intro.png'); save(introPic(100, { ja: true, st: 4 }), PREV + '/bt_introja.png'); save(introPic(28, { ja: false, st: 0 }), PREV + '/bt_intro28.png');
+YOFF = 0;
+
 /* ---------------- THE END: the arcade's drawTheEnd (draw.c draw_theend), in the arcade's screen coordinates ----------
    A screen of its own once the game is won. Plane B is the night with the moon and Pyon's mortar, all its tiles loaded
    at once with the display off (VRAM 1..703); the stars' twinkle (7 steps of 16 frames) and the pounding (up / down
@@ -443,8 +546,8 @@ save(endScroll(86), PREV + '/bt_end_scroll.png'); save(endBase(0, 1), PREV + '/b
 PALS = SAVE_PALS; PBASE = 2; YOFF = 0;
 
 /* ---------------- output ---------------- */
-const streams = STORY.STREAMS.concat(PL_CLEAR.rs, PL_END.rs, CL_RODS);
-const plans = [PL_CLEAR, PL_SEAL, PL_SEAL.pre, PL_END].concat(STORY.PLANS);
+const streams = STORY.STREAMS.concat(PL_CLEAR.rs, PL_END.rs, CL_RODS, PL_IN[0].rs, PL_IN[1].rs.filter(r => { if (r.name !== 'inb') return true; if (r.ev.join() !== PL_IN[0].rs.find(q => q.name === 'inb').ev.join()) throw new Error('intro: IN_B differs by language'); return false; }), [IN_PB, IN_PR]);
+const plans = [PL_CLEAR, PL_SEAL, PL_SEAL.pre, PL_END].concat(PL_IN, STORY.PLANS);
 let c = '/* generated by megadrive/mochi/tools/between.js — do not edit */\n#include "../src/md.h"\n#include "between.h"\n';
 c += `const u32 BT_TILES[${tiles.length * 8}] = {${tiles.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',')}};\n`;
 c += `const u32 BT_UP[${UP.length * 8}] = {${UP.flat().map(v => '0x' + (v >>> 0).toString(16).padStart(8, '0')).join(',')}};\n`;
@@ -488,8 +591,8 @@ c += `const s16 BT_EN_PSIN[256] = {${range(0, 255).map(a => Math.floor(Math.roun
 h += 'extern const u16 BT_EN_PX[18];\nextern const u16 BT_EN_PY[18];\nextern const u8 BT_EN_PC[18];\nextern const s16 BT_EN_PSIN[256];\n';
 c += `const s16 BT_FW_J[${E_FW.J.length}] = {${E_FW.J.join(',')}};\n`; h += 'extern const s16 BT_FW_J[];\n';
 c += `const s8 BT_FW_OFS[${E_FW.OFS.length}] = {${E_FW.OFS.join(',')}};\n`; h += 'extern const s8 BT_FW_OFS[];\n';
-c += `const u8 BT_FW_RISEK[16] = {${E_FW.RISE.join(',')}};\nconst u8 BT_FW_MOON[67] = {${E_FW.MOON.join(',')}};\nconst u8 BT_FW_EPAL[5] = {${E_FW.pals.emb.pal.join(',')}};\n`;
-h += 'extern const u8 BT_FW_RISEK[16];\nextern const u8 BT_FW_MOON[67];\nextern const u8 BT_FW_EPAL[5];\n';
+c += `const u16 BT_FW_RISEK[16] = {${E_FW.RISE.join(',')}};\nconst u8 BT_FW_MOON[67] = {${E_FW.MOON.join(',')}};\nconst u8 BT_FW_EPAL[5] = {${E_FW.pals.emb.pal.join(',')}};\n`;
+h += 'extern const u16 BT_FW_RISEK[16];\nextern const u8 BT_FW_MOON[67];\nextern const u8 BT_FW_EPAL[5];\n';
 h += `#define BT_EN_FWN ${E_FW.tiles.length}\n#define BT_FW_NJ ${FW_NJ}\n#define BT_FW_N ${FW_N}\n`;
 for (const k of ['rise', 'crumb', 'crumb3', 'balloon', 'flash']) h += `#define BT_FW_${k.toUpperCase()} ${E_FW.pals[k].at}\n#define BT_FW_P${k.toUpperCase()} ${E_FW.pals[k].pal}\n`;
 h += `#define BT_FW_EMB ${E_FW.pals.emb.at}\n`;
@@ -499,7 +602,29 @@ h += `#define BT_EN_NT ${E_BASE.tl.length}\n#define BT_EN_NSPR ${E_SPR.tiles.len
 h += `#define BT_EN_CPAL ${E_SPR.cpal}\n#define BT_EN_PPAL0 ${E_SPR.ppal[0]}\n#define BT_EN_PPAL1 ${E_SPR.ppal[1]}\n#define BT_EN_POOL ${EN_POOL}\n#define BT_EN_SCORE_PC 0x${EN_SCORE_PC.toString(16)}\n`;
 for (const r of EN_REG) h += `#define BT_R_${r.name.toUpperCase()} ${r.x}, ${r.y}, ${r.w}, ${r.h}\n`;
 for (const [k, v] of Object.entries(EN)) h += `#define BT_EN_${k.toUpperCase()} ${v}\n`;
+// the stage card: its regions, pool, Kurobane's path, the sprites' tiles (mugshots, the letters of X n), the mugshots' drop
+for (const r of [IN_A.en, IN_A.ja, IN_B]) h += `#define BT_R_${r.name.toUpperCase()} ${r.x}, ${r.y}, ${r.w}, ${r.h}\n`;
+h += `#define BT_IN_FROM ${IN_FROM}\n#define BT_IN_UNTIL ${IN_UNTIL}\n#define BT_IN_POOL ${IN_POOL}\n#define BT_IN_CY ${IN_CY}\n#define BT_IN_CH_EN ${IN_CH.en}\n#define BT_IN_CH_JA ${IN_CH.ja}\n#define BT_IN_NA_JA ${IN_A.ja.w * IN_A.ja.h}\n#define BT_IN_NA_EN ${IN_A.en.w * IN_A.en.h}\n`;
+h += `#define BT_IN_DIG0 ${IN_DIG[0]}\n#define BT_IN_NDIG ${IN_DIG.length}\n#define BT_IN_RIB0 ${IN_RIB[0]}\n#define BT_IN_NRIB ${IN_RIB.length}\n#define BT_IN_SIGT_EN ${IN.sigT.en + 16}\n#define BT_IN_SIGT_JA ${IN.sigT.ja + 16}\n`;
+h += `#define BT_IN_QY_EN ${inQy() - 16}\n#define BT_IN_RY_EN ${inRy(false) - 16}\n#define BT_IN_RY_JA ${inRy(true) - 16}\n`;
+c += `const s16 BT_IN_TG[${IN_TG.length}] = {${IN_TG.join(',')}};\n`; h += 'extern const s16 BT_IN_TG[];\n';
+c += `const u32 BT_IN_SPR[${IN_SPR.tiles.length * 8}] = {${IN_SPR.tiles.flat().map(v => '0x' + (v >>> 0).toString(16)).join(',')}};\n`; h += `extern const u32 BT_IN_SPR[];\n#define BT_IN_NSPR ${IN_SPR.tiles.length}\n`;
+for (const [n, v] of Object.entries(IN_SPR.at)) h += `#define BT_INS_${n.toUpperCase()} ${v.at}\n#define BT_INP_${n.toUpperCase()} ${v.pal}\n`;
+c += `const u8 BT_IN_BNC[9] = {${IN_BNC.join(',')}};\n`; h += 'extern const u8 BT_IN_BNC[9];\n';
 c += STORY.out.c; h += STORY.out.h;
 h += '#endif\n';
+// READY!: the banner draw.c drew at run time (banner_open: the box, its frame, the letters at 2× with their shadow) as
+// tiles made here, a DMA from the ROM when it opens (drawn, it cost ~400 lines the frame the stage card or a life lost
+// hands over to it). The same pixels: canvas.c cv_rect / cv_frame / cv_text (sc 2), the 7×7 font of data/texts.c, in P2
+{ const tx = fs.readFileSync(path.join(OUT, 'texts.c'), 'utf8'), arr = n => tx.match(new RegExp(n + '\\[\\d+\\] = \\{([^}]*)\\}'))[1].split(',').map(Number);
+  const FB = arr('FONT_BITS'), FI = arr('FONT_IDX'), txt = 'READY!', tw = txt.length * 16 - 2, w = tw + 24, x = 160 - (w >> 1), y = 88, hh = 26;
+  const cx0 = x >> 3, cy0 = y >> 3, cw = ((x + w + 7) >> 3) - cx0, ch = ((y + hh + 7) >> 3) - cy0, px = new Map(), M = 14, K = 1;   // (P2: 'm' 14, '1' 1)
+  const put = (X, Y, v) => px.set(X + ',' + Y, v);
+  for (let Y = y; Y < y + hh; Y++) for (let X = x; X < x + w; X++) put(X, Y, Y === y || Y === y + hh - 1 || X === x || X === x + w - 1 ? M : K);
+  const x0 = 160 - (tw >> 1);
+  for (const [dx, dy, v] of [[2, 2, K], [0, 0, M]]) for (let k = 0; k < txt.length; k++) { const g = FB.slice(FI[txt.charCodeAt(k)] * 7, FI[txt.charCodeAt(k)] * 7 + 7); for (let r = 0; r < 7; r++) for (let i = 0; i < 7; i++) if (g[r] & (64 >> i)) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) put(x0 + k * 16 + i * 2 + a + dx, y + 6 + r * 2 + b + dy, v); }
+  const T = []; for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) for (let r = 0; r < 8; r++) { let v = 0; for (let i = 0; i < 8; i++) v = (v << 4) | (px.get(((cx0 + cx) * 8 + i) + ',' + ((cy0 + cy) * 8 + r)) || 0); T.push(v >>> 0); }
+  c += `const u32 BT_READY_T[${T.length}] = {${T.join(',')}};\n`;
+  h += `extern const u32 BT_READY_T[];\n#define BT_READY_BOX ${x}, ${y}, ${w}, ${hh}\n#define BT_READY_N ${cw * ch}\n`; }
 fs.writeFileSync(path.join(OUT, 'between.c'), c); fs.writeFileSync(path.join(OUT, 'between.h'), h);
 console.log('tiles', tiles.length, '(' + (tiles.length * 32 / 1024).toFixed(1) + ' KB), uploads', UP.length, '(' + (UP.length * 32 / 1024).toFixed(1) + ' KB)');

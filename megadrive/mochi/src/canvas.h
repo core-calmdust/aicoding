@@ -38,6 +38,7 @@ void cv_fillcells(Canvas *c, u8 cx, u8 cy, u8 w, u8 pc);
 void cv_hbar(Canvas *c, s16 x, s16 y, s16 w, s16 h, s16 fw, u8 pcFill, u8 pcBg);
 s16 cv_wtw(const u16 *s);
 s16 cv_wtext(Canvas *c, const u16 *s, s16 x, s16 y, u8 pc, u8 align, s16 maxch);         /* Japanese 16 px + ASCII */
+s16 cv_wtexts(Canvas *c, const u16 *s, s16 x, s16 y, u8 pc, u8 sh);                    /* the same from x, its shadow in sh */
 void cv_wbig(Canvas *c, const u16 *s, s16 x, s16 y, u8 rows, u8 pc);   /* the JP title: 2× glyphs, first rows rows */
 s16 cv_wlen(const u16 *s);
 void cv_tile(Canvas *c, u8 x, u8 y, const u32 *src, u8 pal);   /* a whole prepared tile into cell (x, y); src NULL: back to empty */

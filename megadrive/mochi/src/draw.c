@@ -4,18 +4,21 @@
 #include "leaves.h"
 #include "gfx.h"
 #include "texts.h"
-#include "card.h"
 #include "between.h"
 
 u8 screen_kind;
 static u8 cur_lv = 0xFF;
 static u8 dim_lv, sh_want, go_scene;   /* how far the background palettes are faded, and the shadow mode (bg_dim) */
 #ifdef BTPROF
+#ifndef BP_MODE_X
+#define BP_MODE_X 0xFF
+#endif
 extern u32 big_ram[];
 void bp_mark(u8 k) {
+  { extern u16 mq_count(void); if (k == 1) BPV[37] = mq_count(); else if (k == 3) BPV[38] = mq_count(); else if (k == 7) BPV[39] = mq_count(); }
   u16 hv = VDP_HV >> 8; u32 v = (u32)vframe * 262 + (hv >= 0xE0 ? hv - 0xE0 : hv + 38); bp_m[k] = v;
   if (k == 0) { bp_t = S.t; bp_mode = S.mode; BPV[14] = (u16)(v - *(u32 *)(BPV + 16)); *(u32 *)(BPV + 16) = v; }
-  if (k == 7 && bp_mode >= 13 && bp_mode <= 15 && (u16)(bp_t - BPV[12]) < 120) { u8 j; u16 *L = (u16 *)(big_ram + 9048) + (bp_t - BPV[12]) * 8; for (j = 1; j < 8; j++) { L[j - 1] = bp_m[j] > bp_m[0] ? (u16)(bp_m[j] - bp_m[0]) : 0; bp_m[j] = 0; } L[7] = BPV[14]; }
+  if (k == 7 && ((bp_mode >= 13 && bp_mode <= 15) || bp_mode == 9 || bp_mode == BP_MODE_X) && (u16)(bp_t - BPV[12]) < 120) { u8 j; u16 *L = (u16 *)(big_ram + 9048) + (bp_t - BPV[12]) * 8; for (j = 1; j < 8; j++) { L[j - 1] = bp_m[j] > bp_m[0] ? (u16)(bp_m[j] - bp_m[0]) : 0; bp_m[j] = 0; } L[7] = BPV[14]; }
 }
 #define BPM(k) bp_mark(k)
 #else
@@ -50,6 +53,7 @@ typedef struct {
   char led_d[5]; u8 led_c;              /* CLEAR's ledger: the bonus's digits as drawn, and their colour */
   u8 en_ph, en_st, en_ks;               /* THE END: the stars' step, the pounding's state and the King's on screen */
   struct { u8 x, y, w, h, on; } cov;    /* a planned screen's rectangle (draw_clear ...) */
+  u8 unc;                               /* the rectangle given back a few rows a frame (bt_uncover_step) */
 } BtVars;
 #define BV (*(BtVars *)(big_ram + 8600))
 #define dim_to BV.dim_to
@@ -403,51 +407,9 @@ static void banner_open(Canvas *c, u8 *id, u8 nid, const char *txt, u8 pc, s16 d
   ov_open(c, x, y, w, 26 + (extra ? 50 : 0), VT_TEXT, ov_ram, 1); *id = nid;
   banner(c, txt, pc, dy);
 }
+static s16 intro_h;   /* (the bonus stage's banner) */
 static const u16 *ja_quote(u8 i) { return TX_QUOTE_JA[i]; }
 static const u16 *en_quote(u8 i) { return TX_QUOTE_EN[i]; }
-static s16 intro_h;
-/* the stage card (the browser's moonlit hand scroll, made ahead of time as tiles by tools/card.js, data/card.c): the bare
-   scroll unrolls from the middle with its lacquered rollers riding out to the edges (a few columns of cells a frame),
-   then the stage's parts are copied in one after another: the king, the red letters (a brush wipe, a column a frame),
-   his seal, the ribbon with the stage's name; his word is written at run time. It rolls back up before READY! */
-#define CARD_Y 56
-static u8 card_part;   /* parts copied in so far (bits) */
-static void card_cells(u8 x0, u8 x1, u8 y0, u8 y1, u8 m) {   /* copy cells (x0..x1, y0..y1) of map m */
-  u8 x, y; for (x = x0; x <= x1; x++) for (y = y0; y <= y1; y++) { u16 t = CARD_MAPS[m][y * CARD_CW + x]; cv_tile(&ov, x, y, t ? CARD_TILES + ((u32)t << 3) : 0, CARD_PAL); }
-}
-static void card_edge(u8 x, u8 m) { u8 y; for (y = 0; y < CARD_CH; y++) { u16 t = CARD_MAPS[m][y * CARD_CW + (x < 20 ? 0 : CARD_CW - 1)]; cv_tile(&ov, x, y, t ? CARD_TILES + ((u32)t << 3) : 0, CARD_PAL); } }
-static __attribute__((noinline)) void draw_intro(void) {
-  u8 m = (u8)(S.stage + 1); s16 h;
-  if (ov_id != OV_INTRO) { ov_open(&ov, 0, CARD_Y, 320, CARD_CH * 8, VT_TEXT, ov_ram, 1); ov_id = OV_INTRO; intro_h = 0; card_part = 0; ov_key = 0; }
-  /* how far the scroll is open: half-widths in cells, 1..20, unrolling over 16 frames and rolling up from frame 134 */
-  h = S.t >= 134 ? 20 - (S.t - 134) * 20 / 16 : (S.t + 1) * 20 / 16; if (h > 20) h = 20; if (h < 0) h = 0;
-  if (h > intro_h) {          /* opening: the old edges become scroll, the rollers move out */
-    s16 k; for (k = intro_h; k < h; k++) { if (k) { card_cells(20 - k, 20 - k, 0, CARD_CH - 1, 0); card_cells(19 + k, 19 + k, 0, CARD_CH - 1, 0); } card_edge(19 - k, 0); card_edge(20 + k, 0); }
-    intro_h = h;
-  } else if (h < intro_h) {   /* rolling up: the cells outside go, the rollers move in */
-    s16 k; u8 y; for (k = h; k < intro_h; k++) for (y = 0; y < CARD_CH; y++) { cv_tile(&ov, (u8)(19 - k), y, 0, 0); cv_tile(&ov, (u8)(20 + k), y, 0, 0); }
-    if (h) { card_edge(20 - h, 0); card_edge(19 + h, 0); }
-    intro_h = h;
-  }
-  if (S.t < 134 && h == 20) {
-    if (S.t >= 26 && !(card_part & 1)) { card_part |= 1; card_cells(1, 6, 1, 5, m); }                         /* the king */
-    if (S.t >= 20 && S.t < 44) { s16 c = 9 + (S.t - 20); if (c <= 31) card_cells((u8)c, (u8)c, 2, 5, m); }      /* the letters, a column a frame */
-    if (S.t >= 44 && !(card_part & 2)) { card_part |= 2; card_cells(32, 37, 2, 5, m); }                       /* the seal */
-    if (S.t >= 36 && S.t < 44) { s16 k = (S.t - 36) * 3; card_cells((u8)MAX(1, 17 - k), (u8)MIN(38, 22 + k), 6, 7, m); }   /* the ribbon from the middle */
-    if (S.t >= 52 && !(card_part & 4)) {
-      card_part |= 4;
-      if (S.round > 1) { char t[12]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); cv_text(&ov, t, 279, CARD_Y + 45, CARD_PC_DARK, 1, 1, 0); }
-      if (S.ja) {
-        if (S.round > 1 && S.stage == 0) { u16 q[24]; u8 n = 0, k2 = 0; char d[4]; game_num(S.round, d, 1); while (d[k2]) q[n++] = TX_digits_ja[d[k2++] - '0']; k2 = 0; while (TX_round_ja[k2]) q[n++] = TX_round_ja[k2++]; q[n] = 0; cv_wtext(&ov, q, 160, CARD_Y + 62, PC_BLACK, 1, -1); }
-        else cv_wtext(&ov, ja_quote(S.stage), 160, CARD_Y + 62, PC_BLACK, 1, -1);   /* ink 63-78, shadow to 79: clear of the red line at 81 (tools/card.js) */
-      } else {
-        if (S.round > 1 && S.stage == 0) { char t[40]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); while (t[n]) n++; s = ": THE INTEREST HAS GROWN."; while (*s) t[n++] = *s++; t[n] = 0; cv_text(&ov, t, 160, CARD_Y + 67, PC_BLACK, 1, 1, 0); }
-        else cv_wtext(&ov, en_quote(S.stage), 160, CARD_Y + 67 - 4, PC_BLACK, 1, -1);   /* ink 67-73, in the middle of 61-79 */
-      }
-    }
-  }
-  cv_flush(&ov);
-}
 /* the tutorial's line, under the HUD */
 static const u16 *tut_line(u8 i, u8 k) {
   return (S.ja ? TX_TUT_JA : TX_TUT_EN)[i * 3 + k];
@@ -548,8 +510,18 @@ static void pl_run(const u16 **pp, s16 t) {
   }
   *pp = p;
 }
-static void bt_cover(u8 x, u8 y, u8 w, u8 h) { bt_cov.x = x; bt_cov.y = y; bt_cov.w = w; bt_cov.h = h; bt_cov.on = 1; }
+static void bt_cover(u8 x, u8 y, u8 w, u8 h) { BV.unc = 0; bt_cov.x = x; bt_cov.y = y; bt_cov.w = w; bt_cov.h = h; bt_cov.on = 1; }
 static void bt_uncover(void) { if (bt_cov.on) { bt_cov.on = 0; planeA_restore(bt_cov.x, bt_cov.y, bt_cov.w, bt_cov.h); } }
+static void bt_uncover_step(u8 n) {   /* the rectangle given back n rows a frame from the top (CONTINUE into READY!: the 26 rows at
+   once were ~1000 words for the V-blank, the frame READY! comes; it goes in four, a wipe down) */
+  u8 k;
+  if (!BV.unc) return;
+  if (!bt_cov.on) { BV.unc = 0; return; }
+  k = bt_cov.h < n ? bt_cov.h : n;
+  planeA_restore(bt_cov.x, bt_cov.y, bt_cov.w, k);
+  if (ov.shown && bt_cov.y + k > ov.cy && bt_cov.y < ov.cy + ov.ch) ov.mapdirty = 1;   /* (READY!'s cells: its map again after) */
+  bt_cov.y += k; bt_cov.h -= k; if (!bt_cov.h) { bt_cov.on = 0; BV.unc = 0; }
+}
 #define RCX(x, y, w, h) (x) * 8, (y) * 8, (w) * 8, (h) * 8   /* a region's cells -> ov_open's pixels */
 #define RC(r) RCX(r)
 /* the third canvas of the screens (CONTINUE's censer): its struct and RAM in big_ram (the bss is full) */
@@ -710,6 +682,71 @@ static __attribute__((noinline)) void draw_clear(void) {   /* (not inlined: each
   BPM(2);
   if (t > 230) cl_souls(t);
   BPM(6);
+}
+/* THE STAGE CARD as the arcade tells it since PR #6214 (game.js drawIntro; tools/between.js introPic): Kurobane swoops in
+   and pulls the notice open by its right roller, sits on its cap and flies off as it rolls up; STAGE n bounces in, the
+   Mochi King nods, his seal comes down, the stage's name on its ribbon, his word typed out in ink and signed, and what is
+   owed: the dango (x n) and the debtors' mugshots dropping in. The scroll is a plan (one for each language); the number
+   and the seal are pictures in ov2 (BT_R_INB), the ribbon pictures in ov (BT_R_INAE / INAJ), where the word and ROUND r
+   are written as they come; Kurobane, the dango and the mugshots are sprites. */
+typedef struct { u8 dk, rk, qn, rn, nd, debt[6]; u8 qs; s16 qx; const u16 *q; } InVars;   /* the pictures in, the word's letters written (and where the next goes), ROUND r's, the debtors */
+#define IV (*(InVars *)(big_ram + 8280))   /* (CLEAR's: not up at the same time) */
+#define IN_QB ((u16 *)(big_ram + 8300))    /* (ROUND r's word on stage 1: 48 letters) */
+#define IN_SV (VT_SPR + 336 - SPR_STREAM_N - BT_IN_NSPR)
+static void bt_skip(const u16 **pp, u16 t) { const u16 *p = *pp; while (p[0] != 0xFFFF && p[0] <= t) p += 2 + 2 * p[1]; *pp = p; }
+static void in_open(void) {
+  static const u8 EXTRA[5] = { EN_TANUKI, EN_ONI, EN_WISP, EN_CROW, EN_TANUKI }, ORDER[5] = { EN_TANUKI, EN_WISP, EN_CROW, EN_KASA, EN_ONI };
+  u8 seen = 0, i; u16 *q = IN_QB;
+  for (i = 0; i < L.nspawn; i++) seen |= 1 << L.spawn[i].type;
+  for (i = 0; i + 1 < S.round && i < 5; i++) seen |= 1 << EXTRA[i];
+  if (S.gm == GM_ARCADE) seen |= 1 << EN_KASA;
+  IV.nd = 0; for (i = 0; i < 5; i++) if (seen & (1 << ORDER[i])) IV.debt[IV.nd++] = i;
+  IV.debt[IV.nd++] = 5;   /* (the daruma he throws) */
+  IV.dk = BT_INDIG_IX[5 * BT_IN_NDIG]; IV.rk = BT_INRIB_IX[5 * BT_IN_NRIB];   /* (the card's pictures without the stage's) */ IV.qn = IV.rn = 0; IV.qs = 0;
+  if (S.round > 1 && S.stage == 0) {   /* ROUND r: THE INTEREST HAS GROWN. */
+    char d[4]; u8 k = 0; const char *z; game_num(S.round, d, 1);
+    if (S.ja) { while (d[k]) *q++ = TX_digits_ja[d[k++] - '0']; k = 0; while (TX_round_ja[k]) *q++ = TX_round_ja[k++]; }
+    else { z = "ROUND "; while (*z) *q++ = (u8)*z++; while (d[k]) *q++ = (u8)d[k++]; z = ": THE INTEREST HAS GROWN."; while (*z) *q++ = (u8)*z++; }
+    *q = 0; IV.q = IN_QB;
+  } else IV.q = S.ja ? ja_quote(S.stage) : en_quote(S.stage);
+  IV.qx = 160 - cv_wtw(IV.q) / 2;
+}
+static __attribute__((noinline)) void draw_intro(void) {
+  u16 t = S.t; s16 T = (s16)t - 16; u8 i;
+  if (ov_id != OV_INTRO) {
+    ov_id = OV_INTRO; bt_cover(0, BT_IN_CY, 40, S.ja ? BT_IN_CH_JA : BT_IN_CH_EN); pl_p = S.ja ? BT_INJA_PL : BT_INEN_PL;
+    if (S.ja) { ov_open(&ov, RC(BT_R_INAJ), VT_TEXT + BT_IN_POOL, ov_ram, 1); bt_p = BT_INAJ_EV; }
+    else { ov_open(&ov, RC(BT_R_INAE), VT_TEXT + BT_IN_POOL, ov_ram, 1); bt_p = BT_INAE_EV; }
+    ov_open(&ov2, RC(BT_R_INB), VT_TEXT + BT_IN_POOL + BT_IN_NA_JA, ov2_ram, 1); ov2_id = OV_INTRO; bt_p2 = BT_INB_EV;
+    in_open();
+  }
+  BPM(2); pl_run(&pl_p, (s16)t); BPM(4);
+  /* the canvases: their cells as the plan's picture has them; the number's, the seal's and the ribbon's pictures over */
+  if (t < BT_IN_UNTIL) { bt_play(&ov, &bt_p, t); if (t < BT_IN_DIG0) bt_play(&ov2, &bt_p2, t); }   /* (from 51 ov2 is the stage's pictures alone; from 132, as the scroll rolls up, the plan writes the ends over the canvases' cells, which stay as they are) */
+  if (t >= BT_IN_DIG0 && t < 132) { u8 k = BT_INDIG_IX[S.stage * BT_IN_NDIG + (t < BT_IN_DIG0 + BT_IN_NDIG ? t - BT_IN_DIG0 : BT_IN_NDIG - 1)]; if (k != IV.dk) { bt_pic(&ov2, BT_INDIG_EV, IV.dk, k); IV.dk = k; } }
+  if (t >= BT_IN_RIB0 && t < BT_IN_RIB0 + BT_IN_NRIB) { u8 k = BT_INRIB_IX[S.stage * BT_IN_NRIB + t - BT_IN_RIB0]; if (k != IV.rk) { bt_pic(&ov, BT_INRIB_EV, IV.rk, k); IV.rk = k; } }
+  /* his word, typed out (0.8 letters a frame, Japanese 0.5) from 68, in ink with its light shadow; ROUND r beside the seal */
+  if (T > 52 && t < 132) {
+    u8 n = (u8)(S.ja ? (T - 52) >> 1 : ((u16)(T - 52) * 4) / 5);
+    if (IV.qn < n && IV.q[IV.qn]) { u16 one[2]; one[0] = IV.q[IV.qn]; one[1] = 0; IV.qx += cv_wtexts(&ov, one, IV.qx, S.ja ? BT_IN_QY_EN - 2 : BT_IN_QY_EN - 4, BT_PC_INK, BT_PC_PALE); IV.qn++; }
+  }
+  if (S.round > 1 && t >= 70 && IV.rn < 7) { char r[10] = "ROUND "; r[6] = '0' + (S.round > 9 ? 9 : S.round); r[7] = 0; if (r[IV.rn] != ' ') { char one[2]; one[0] = r[IV.rn]; one[1] = 0; cv_text(&ov, one, 275 - 27 + IV.rn * 8, 80, BT_PC_STAGE, 0, 1, 0); } IV.rn++; }
+  BPM(5); if (t < BT_IN_FROM) { cv_upload(&ov, 16); cv_upload(&ov2, 16); } else if (t < BT_IN_UNTIL) { cv_flush(&ov); cv_flush(&ov2); } BPM(6);   /* (hidden, their tiles going up, until the plan hands their cells over) */
+  /* the sprites: their tiles at the end of the cache (t 1, 2), Kurobane, the dango and the mugshots */
+  if (t == 1) { spr_reserve_end(BT_IN_NSPR); vdp_dma_vram(IN_SV * 32, BT_IN_SPR, 33 * 16); }
+  else if (t == 2) vdp_dma_vram((IN_SV + 33) * 32, BT_IN_SPR + 33 * 8, (BT_IN_NSPR - 33) * 16);
+  if (t <= 150) { const s16 *g = BT_IN_TG + t * 3; if (g[2] != 0xFF) { static const u16 TGF[4] = { F_TG_FLY0, F_TG_FLY1, F_TG_IDLE0, F_TG_IDLE1 }; spr_frame(TGF[g[2]], g[0], g[1], SF_H | SF_PRI); } }
+  if (T > 60 && t < 134) {
+    char d[6]; u8 nl = 0; s16 ry = S.ja ? BT_IN_RY_JA : BT_IN_RY_EN, lw, w, rx;
+    game_num(L.ndango, d, 1); while (d[nl]) nl++;
+    lw = 8 + 4 + (s16)(nl + 1) * 8 - 1; w = lw + 14 + (s16)IV.nd * 21 - 3; rx = 160 - (w >> 1);
+    spr_frame(F_DANGO_P, rx, ry + 1, SF_PRI);
+    spr_tile(IN_SV + BT_INS_CHX, rx + 12, ry + 6, 1, 1, 0x8000 | BT_INP_CHX << 13);
+    for (i = 0; i < nl; i++) spr_tile(IN_SV + BT_INS_CH0 + (d[i] - '0'), rx + 20 + i * 8, ry + 6, 1, 1, 0x8000 | BT_INP_CH0 << 13);
+    for (i = 0; i < IV.nd; i++) { s16 dd = T - (66 + i * 5); if (dd <= 0) break; { u8 m = IV.debt[i]; s16 mx = rx + lw + 14 + i * 21, my = ry - BT_IN_BNC[dd > 8 ? 8 : dd];
+      static const u8 MP[6] = { BT_INP_MUG0, BT_INP_MUG1, BT_INP_MUG2, BT_INP_MUG3, BT_INP_MUG4, BT_INP_MUG5 };
+      spr_tile(IN_SV + BT_INS_MUG0 + m * 9, mx, my - 1, 3, 3, 0x8000 | (u16)MP[m] << 13); } }
+  }
 }
 /* CONTINUE? as the arcade tells it since PR #6214 (bitbox/games/mochi/screens.js; tools/btstory.js): the plaque with the
    seconds drops in, the incense burns down in the censer, YES / NO hang on votive tablets, and Kurobane hovers flicking a
@@ -1211,7 +1248,7 @@ void draw_theend(u8 first) {
   if (t > 24) { u16 tt = t - 24, j1 = udiv16(tt, 22), j; for (j = j1 >= 3 ? j1 - 3 : 0; j <= j1; j++) { u16 f = tt - (u16)mulu16(j, 22); if (f < 80) en_firework(j, (u8)f); } }
 }
 static void draw_overlays(void) {
-  u8 want = OV_NONE;
+  u8 want = OV_NONE, closed = 0;
   if (S.mode == M_INTRO) want = OV_INTRO;
   else if (S.mode == M_READY && !S.tut) want = OV_READY;
   else if (S.mode == M_CLEAR && S.tut && S.t > 30) want = OV_TCLEAR;
@@ -1223,15 +1260,24 @@ static void draw_overlays(void) {
   else if (S.tut && S.mode != M_CLEAR) want = OV_TUT;
   if (want == OV_GAMEOVER && ov_id == OV_CONT) ov_id = OV_GAMEOVER;   /* the crush goes on into GAME OVER: the scene stays */
   else if (want != ov_id && ov_id) {
-    if (ov_id == OV_GAMEOVER || ov_id == OV_CLEAR) ov_close(&ov2, &ov2_id);
+    closed = 1;
+    if (ov_id == OV_INTRO) { ov.shown = ov2.shown = 0; bt_cov.on = 0; }   /* (the card has rolled itself up: the plan's last frames gave the play's cells back, nothing to restore, where restoring the whole cover was ~1000 words at once) */
+    if (ov_id == OV_GAMEOVER || ov_id == OV_CLEAR || ov_id == OV_INTRO) ov_close(&ov2, &ov2_id);
+    if (ov_id == OV_INTRO || ov_id == OV_CLEAR) spr_flush_cache();   /* (the cache's end back to the play) */
     if (ov_id == OV_GAMEOVER) go_reset();   /* (the line scroll and the shake off: the next game's play) */
     if (ov_id == OV_CONT) { go_shy = 0; spr_flush_cache(); }   /* (the cache's end back to the play) */   /* (the cache's end back to the play) */
-    bt_uncover(); ov_close(&ov, &ov_id);
+    if (want == OV_READY && bt_cov.on) BV.unc = 1; else { BV.unc = 0; bt_uncover(); }
+    ov_close(&ov, &ov_id);
   }
+  bt_uncover_step(7);
   switch (want) {
     case OV_INTRO: draw_intro(); break;
     case OV_READY:
-      if (ov_id != OV_READY) { banner_open(&ov, &ov_id, OV_READY, "READY!", PC('m'), 0, 0); ov_vis = 1; }
+      /* READY!: its tiles made ahead (tools/between.js; drawn here it cost ~400 lines, the frame the stage card or a life
+         lost hands over to it), a DMA from the ROM; the canvas only for its map (blinking) and to keep the play off it */
+      if (ov_id != OV_READY && closed) break;   /* (the frame a screen hands over is busy enough: READY! the next) */
+      if (ov_id != OV_READY) { u16 k; ov_open(&ov, BT_READY_BOX, VT_TEXT, ov_ram, 1); ov_id = OV_READY;
+        for (k = 0; k < BT_READY_N; k++) { ov.tpal[k] = 2; ov.dirty[k] = 0; } ov.anyd = 0; vdp_dma_vram(VT_TEXT * 32, BT_READY_T, BT_READY_N * 16); ov_vis = 0; }
       { u8 vis = ((S.t >> 3) % 4) != 3; if (vis != ov_vis) { ov_vis = vis; if (vis) { ov.mapdirty = 1; cv_flush(&ov); } else cv_hide(&ov); } else if (vis) cv_flush(&ov); }
       break;
     case OV_TCLEAR:
@@ -1565,6 +1611,7 @@ void draw_play(void) {
   spr_begin();
   BPM(3); { s16 t = S.t, lv = 0; u8 sh = 0; u16 to = 0; go_scene = 0;   /* the arcade's dim behind the screens between stages (bg_dim) */
     if (S.mode == M_CLEAR && !S.tut) { if (t >= 24) sh = 1; else if (t > 10) lv = (t - 10) * 8 / 14; }                       /* 9/16 (the scroll opens under the shadow) */
+    else if (S.mode == M_INTRO && !S.tut) { to = BT_GO_NIGHT; lv = t < 12 ? (t * 9 + 6) / 12 : t < 134 ? 9 : t < 150 ? ((150 - t) * 9 + 8) / 16 : 0; }   /* the arcade's dim behind the stage card (the background only: the sprites share the card's palettes) */
     else if (S.mode == M_CONTINUE || (S.mode == M_GAMEOVER && !S.fin)) {   /* toward the night's '1' (twice it under the shadow): 12/16 (CONTINUE), 13/16 (GAME OVER) */
       s16 u = S.mode == M_CONTINUE ? (S.crush == 0xFF ? -1 : S.crush) : S.crushed ? 170 + t : t, go = S.mode == M_GAMEOVER;
       to = BT_GO_NIGHT; if (t < 9 && !(go && S.crushed)) lv = t; else { sh = 1; to = BT_GO_NIGHT2; lv = t >= 18 || S.crushed ? 8 : (t - 9) * 8 / 9; if (go && t >= 18) lv = t >= 26 ? 10 : 8 + (t - 18) / 4; }

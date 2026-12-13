@@ -11,10 +11,17 @@ extern const u16 BT_ROD1_EV[];
 extern const u16 BT_ROD2_EV[];
 extern const u16 BT_ROD3_EV[];
 extern const u16 BT_ROD4_EV[];
+extern const u16 BT_INAE_EV[];
+extern const u16 BT_INB_EV[];
+extern const u16 BT_INAJ_EV[];
+extern const u16 BT_INDIG_EV[];
+extern const u16 BT_INRIB_EV[];
 extern const u16 BT_CLEAR_PL[];
 extern const u16 BT_SEAL_PL[];
 extern const u16 BT_SEALPRE_PL[];
 extern const u16 BT_THEEND_PL[];
+extern const u16 BT_INEN_PL[];
+extern const u16 BT_INJA_PL[];
 extern const u16 BT_PLAQUE_PL[];
 extern const u16 BT_GOSEAL_PL[];
 extern const u16 BT_CLTEXT_BASE[];
@@ -23,6 +30,8 @@ extern const u8 BT_ROD1_IX[];
 extern const u8 BT_ROD2_IX[];
 extern const u8 BT_ROD3_IX[];
 extern const u8 BT_ROD4_IX[];
+extern const u8 BT_INDIG_IX[];
+extern const u8 BT_INRIB_IX[];
 #define BT_CL_POOL 334
 #define BT_SEAL_PRE 20
 #define BT_R_CLTEXT 11, 5, 18, 2
@@ -115,7 +124,7 @@ extern const u8 BT_EN_PC[18];
 extern const s16 BT_EN_PSIN[256];
 extern const s16 BT_FW_J[];
 extern const s8 BT_FW_OFS[];
-extern const u8 BT_FW_RISEK[16];
+extern const u16 BT_FW_RISEK[16];
 extern const u8 BT_FW_MOON[67];
 extern const u8 BT_FW_EPAL[5];
 #define BT_EN_FWN 349
@@ -154,6 +163,64 @@ extern const u32 BT_EN_SPR[];
 #define BT_EN_CH 11
 #define BT_EN_PYX 104
 #define BT_EN_PYY 68
+#define BT_R_INAE 1, 10, 38, 4
+#define BT_R_INAJ 1, 10, 38, 5
+#define BT_R_INB 27, 4, 9, 6
+#define BT_IN_FROM 44
+#define BT_IN_UNTIL 132
+#define BT_IN_POOL 252
+#define BT_IN_CY 3
+#define BT_IN_CH_EN 19
+#define BT_IN_CH_JA 21
+#define BT_IN_NA_JA 190
+#define BT_IN_NA_EN 152
+#define BT_IN_DIG0 51
+#define BT_IN_NDIG 16
+#define BT_IN_RIB0 50
+#define BT_IN_NRIB 13
+#define BT_IN_SIGT_EN 112
+#define BT_IN_SIGT_JA 106
+#define BT_IN_QY_EN 100
+#define BT_IN_RY_EN 128
+#define BT_IN_RY_JA 140
+extern const s16 BT_IN_TG[];
+extern const u32 BT_IN_SPR[];
+#define BT_IN_NSPR 65
+#define BT_INS_MUG0 0
+#define BT_INP_MUG0 3
+#define BT_INS_MUG1 9
+#define BT_INP_MUG1 3
+#define BT_INS_MUG2 18
+#define BT_INP_MUG2 3
+#define BT_INS_MUG3 27
+#define BT_INP_MUG3 3
+#define BT_INS_MUG4 36
+#define BT_INP_MUG4 3
+#define BT_INS_MUG5 45
+#define BT_INP_MUG5 3
+#define BT_INS_CHX 54
+#define BT_INP_CHX 2
+#define BT_INS_CH0 55
+#define BT_INP_CH0 2
+#define BT_INS_CH1 56
+#define BT_INP_CH1 2
+#define BT_INS_CH2 57
+#define BT_INP_CH2 2
+#define BT_INS_CH3 58
+#define BT_INP_CH3 2
+#define BT_INS_CH4 59
+#define BT_INP_CH4 2
+#define BT_INS_CH5 60
+#define BT_INP_CH5 2
+#define BT_INS_CH6 61
+#define BT_INP_CH6 2
+#define BT_INS_CH7 62
+#define BT_INP_CH7 2
+#define BT_INS_CH8 63
+#define BT_INP_CH8 2
+#define BT_INS_CH9 64
+#define BT_INP_CH9 2
+extern const u8 BT_IN_BNC[9];
 #define BT_DG_X 15
 #define BT_DG_Y 5
 #define BT_DG_W 10
@@ -393,3 +460,6 @@ extern const u8 BT_CRN1[200];
 #define BT_PASTDUE_X 138
 #define BT_PASTDUE_Y 79
 #endif
+extern const u32 BT_READY_T[];
+#define BT_READY_BOX 101, 88, 118, 26
+#define BT_READY_N 64
