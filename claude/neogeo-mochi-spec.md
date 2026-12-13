@@ -26,7 +26,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
   描画を偽の canvas で動かす）でブラウザ版の絵を取り出し、C ROM（スプライト）・S ROM（fix）・`data/gfx.c` を書く。
   絵を変えたときだけ流す（gfx.c はコミット物）。
 - .neo は `tools/neo.py`（P はバイトスワップ、C は C1/C2 を1バイトずつ交互）。P 1MB・S 128KB・M1 128KB・V 64KB・
-  C 4MB（背景アニメで 2→3→4MB）、計 42.5Mbit（箱の表記 43MBIT）。
+  C 5MB（背景アニメで 2→5MB）、計 50.5Mbit（箱の表記 51MBIT）。
 - 試験ビルド：`STAGETEST=周*10+面`（19＝ボーナス面）、`NODIE=1`、`SONGTEST=n`（曲だけ）、`SFXTEST=1`（効果音を順に）、
   `SOLO=c`（音の1パートだけ）、`PERF=1`（処理の時間を `tm_acc`・`vb_lines`・`ml_lines` に）、`OUT=path`。
 - `tools/run.js`：サイトのコア（arcade/retro/ng/ngcore.wasm＋nullbios）を node で回す（画像・WAV）。
@@ -71,8 +71,8 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
     ROM の（アドレス, タイル, 属性）の表を V ブランクがそのまま書く（`bg_direct`）。団子・点滅床・コンベアと重なるセルは
     `sw[t]` を変数の一番遅い桁として `lv_ent` で組む。面の開始ではコマ0から今のコマまでを先に当てて背景を作る。
   - ボーナスのぜんざいの椀はブラウザ版 drawZenzai を揺れのコマ（compose の f）ごとに描く（椀の動きの180フレームの輪は900の約数）。
-  - 1コマで書き換えるセル（直接＋変数つき）：1面 最大 87＋19、3面 21＋3、4面 39＋14、5面 11＋5、ボーナス 30（椀の動きを入れる前 26）。
-    C ROM は 4MB（32163 タイル、うち4面 11054。1MB 単位で詰める。32768 を超えると 5MB）。
+  - 1コマで書き換えるセル（直接＋変数つき）：1面 最大 87＋19、3面 21＋3、4面 61＋18、5面 11＋5、ボーナス 30（椀の動きを入れる前 26）。
+    C ROM は 5MB（34214 タイル、うち4面 12992：#6250 の細かい雲で 4MB を超えた。1MB 単位で詰める）。
   - BITBOX版 #6235 の景色も同じ表（ngart.js `SWAY`）で焼く：3面 からくり臼（`SC.mill`、75 フレームで1打）＋提灯、
     4面 夕焼けの雲の筋と煙（`SC.castleSky`。live では山・町・天守が drawBackdrop の別キャンバス castleMid に描かれ、
     castleSky が雲の後に重ねる）＋吹流し、5面 回る地球（`SC.earth`）＋月のうさぎ（`SC.hoppers`）。
