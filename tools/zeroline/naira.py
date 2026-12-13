@@ -266,7 +266,7 @@ def gun_big(L, grip, ang, fire, kind='H'):
     return mz
 
 
-AIM = {'f': 0, 'u': -90, 'd': 90}
+AIM = {'f': 0, 'u': -90, 'd': 90, 'fu': -45, 'fd': 45}   # fu/fd: the diagonals (fd only in the air)
 
 
 def upper(weapon, aim, fire=0, var='base', bob=0, lean=None, light=None, breathe=0):
@@ -283,7 +283,7 @@ def upper(weapon, aim, fire=0, var='base', bob=0, lean=None, light=None, breathe
         return _idle(L, hip, weapon, fire)
     big = weapon != 'pistol'
     if lean is None:
-        lean = {'f': 6, 'u': -4, 'd': 10}[aim] + (4 if big and aim == 'f' else 0)
+        lean = {'f': 6, 'u': -4, 'd': 10, 'fu': 1, 'fd': 10}[aim] + (4 if big and aim == 'f' else 0)
     recoil = (0, -2.2, -1.0)[fire] if not big else (0, -1.8, -0.8)[fire]
     a = rad(lean); up = (math.sin(a), -math.cos(a))
     shp = (hip[0] + up[0] * 10, hip[1] + up[1] * 10)
@@ -292,7 +292,7 @@ def upper(weapon, aim, fire=0, var='base', bob=0, lean=None, light=None, breathe
     d = (math.cos(rad(ang)), math.sin(rad(ang)))
     if not big:
         reach = 11.0 + recoil
-        off = {'f': (0, 1), 'u': (7, 3), 'd': (5, -2)}[aim]
+        off = {'f': (0, 1), 'u': (7, 3), 'd': (5, -2), 'fu': (3, 2), 'fd': (2, -1)}[aim]
         kick = (0, -2.0, -0.8)[fire]   # the arm jumps up with the shot
         hand_f = (front_sh[0] + d[0] * reach + off[0] + (d[1] * kick * -1 if aim != 'f' else 0), front_sh[1] + d[1] * reach + off[1] + (kick if aim == 'f' else 0))
         hand_b = (back_sh[0] - 1.5, back_sh[1] + 8.5) if aim == 'f' else (hand_f[0] - d[0] * 2 - 2, hand_f[1] - d[1] * 2 + 2)
@@ -302,6 +302,10 @@ def upper(weapon, aim, fire=0, var='base', bob=0, lean=None, light=None, breathe
             grip = (front_sh[0] + 5, front_sh[1] + 4 + (1 if fire else 0))
         elif aim == 'd':
             grip = (front_sh[0] + 4, front_sh[1] + 3)
+        elif aim == 'fu':
+            grip = (front_sh[0] + 4 + recoil * 0.7, front_sh[1] + 5 + (0.7 if fire else 0) - recoil * 0.7)
+        elif aim == 'fd':
+            grip = (front_sh[0] + 3 + recoil * 0.7, front_sh[1] + 5 + recoil * 0.7)
         else:
             grip = (front_sh[0] + 2 + recoil, front_sh[1] + 6)
         hand_f = (grip[0] - d[0] * 1 + d[1] * 1, grip[1] - d[1] * 1 + 1.5)
@@ -310,7 +314,7 @@ def upper(weapon, aim, fire=0, var='base', bob=0, lean=None, light=None, breathe
     arm(L, back_sh, hand_b, mat=SUIT2, bend_out=-1, group=30)
     shoulder_pad(L, back_sh, near=False)
     sh, neck, P = torso(L, hip, lean, breathe)
-    hv = {'u': 'up', 'd': 'down'}.get(aim, 'base') if var == 'base' else var
+    hv = {'u': 'up', 'd': 'down', 'fu': 'up', 'fd': 'down'}.get(aim, 'base') if var == 'base' else var
     head(L, neck[0], neck[1] + 3, hv, group=50)
     muzzle = gun_pistol(L, grip, ang, fire) if not big else gun_big(L, grip, ang, fire, weapon)
     arm(L, front_sh, hand_f, bend_out=1 if aim != 'u' else -1, group=32)

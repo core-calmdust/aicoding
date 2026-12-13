@@ -22,7 +22,7 @@ const MID = (CEIL + FLOOR) / 2;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/zeroline/art/', AV = '?v=4';
+const base = 'games/zeroline/art/', AV = '?v=5';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -301,7 +301,9 @@ const G = {
     if (P.dir !== d0 && P.on) P.turn = 6; else if (P.turn > 0) P.turn--;
     if (P.knife > 0 && P.on) mv = 0;
     P.vx = mv * spd;
-    P.aim = hu ? 'u' : (!P.on && hd) ? 'd' : 'f';
+    // 8 ways (こあ2 2026-12-13「8方向入力に対応」): head-ward + a way = up on the slant, and in the air feet-ward + a way =
+    // down on the slant; head-ward alone straight up, feet-ward alone in the air straight down (on the deck: crouch)
+    P.aim = hu ? (mv ? 'fu' : 'u') : (!P.on && hd) ? (mv ? 'fd' : 'd') : 'f';
     // A and B together within 3 frames: a grenade (the jump or shot that went first stays)
     const t = S.t;
     if (IN.p('a')) P.aT = t;
@@ -383,6 +385,10 @@ const G = {
     const S = this.S, P = S.P;
     if (P.aim === 'u' && !P.crouch) return S.g > 0 ? -Math.PI / 2 : Math.PI / 2;
     if (P.aim === 'd') return S.g > 0 ? Math.PI / 2 : -Math.PI / 2;
+    if ((P.aim === 'fu' || P.aim === 'fd') && !P.crouch) {   // the slants: 45° off the way she faces, turned over with the gravity
+      const v = (P.aim === 'fu' ? -1 : 1) * (S.g > 0 ? 1 : -1);
+      return Math.atan2(v, P.dir);
+    }
     return P.dir > 0 ? 0 : Math.PI;
   },
   fire() {
@@ -417,8 +423,10 @@ const G = {
     P.fire = 3;
     const [mx, my] = this.muzzle(), ang = this.shotAngle(), ca = Math.cos(ang), sa = Math.sin(ang);
     let len = 0;
-    if (Math.abs(ca) > 0.5) len = ca > 0 ? S.cam + SW - mx : mx - S.cam;
-    else len = sa > 0 ? (S.g > 0 ? FLOOR : FLOOR) - my : my - CEIL;
+    // to the edge of the screen or the deck, whichever it meets first (a slant reaches both)
+    len = 1e9;
+    if (Math.abs(ca) > 0.05) len = Math.min(len, (ca > 0 ? S.cam + SW - mx : mx - S.cam) / Math.abs(ca));
+    if (Math.abs(sa) > 0.05) len = Math.min(len, (sa > 0 ? FLOOR - my : my - CEIL) / Math.abs(sa));
     len = Math.max(0, len);
     S.beam = { x: mx, y: my, a: ang, len, t: S.t };
     if (S.t % 2 === 0) {
@@ -947,7 +955,9 @@ const G = {
     if (S.beam && S.t - S.beam.t < 2) this.drawBeam(S.beam, cam);
     for (const s of S.sh) {
       if (s.nade) { spr('x.b.nade', s.x - cam, s.y); continue; }
-      if (Math.abs(s.vy) > Math.abs(s.vx)) { g.save(); g.translate(Math.round(s.x - cam), Math.round(s.y)); g.rotate(Math.PI / 2); spr('x.b.' + s.k, 0, 0, s.vy < 0); g.restore(); }
+      const ax = Math.abs(s.vx), ay = Math.abs(s.vy);
+      if (ax > ay * 0.4 && ay > ax * 0.4) { g.save(); g.translate(Math.round(s.x - cam), Math.round(s.y)); g.rotate(Math.atan2(s.vy, s.vx)); spr('x.b.' + s.k, 0, 0); g.restore(); }   // a slant
+      else if (ay > ax) { g.save(); g.translate(Math.round(s.x - cam), Math.round(s.y)); g.rotate(Math.PI / 2); spr('x.b.' + s.k, 0, 0, s.vy < 0); g.restore(); }
       else spr('x.b.' + s.k, s.x - cam, s.y, s.vx < 0);
     }
     for (const q of S.es) spr('x.b.' + q.k, q.x - cam, q.y, q.vx < 0);
