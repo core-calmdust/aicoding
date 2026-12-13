@@ -131,7 +131,7 @@ def figure(pose=None):
         S.px(nz[0], nz[1] + 0.4, CY[2])
     # ---------------- far arm: a plain armoured arm, the hand steadies the gauntlet
     sh_f = P(0.86, 3.5)
-    arm_o = p.get('arm', (14.0, 1.0)); aim = p.get('aim', 0); pu = p.get('punch', 0) * 5
+    arm_o = p.get('arm', (14.0, 3.0)); aim = p.get('aim', 0); pu = p.get('punch', 0) * 5
     sh_n = P(0.80, -3.0)
     aa = rad(-aim)
     fc = (sh_n[0] + arm_o[0] + math.cos(aa) * pu, sh_n[1] + arm_o[1] + math.sin(aa) * pu)
@@ -172,7 +172,7 @@ def figure(pose=None):
     # air hose from the pack up to the collar
     S.part(S.limb([P(0.90, -10.5), P(1.12, -9.0), P(1.14, -6.0)], 2.2), IRON, bulge=0.3, group=57)
     # ---------------- collar ring, head, bubble
-    neck = P(0.92, 1.5)
+    neck = P(1.42, 1.5)
     hd = p.get('hd', (0, 0))
     S.part(S.poly([P(1.02, -6.5), P(1.04, 8.5), P(1.28, 8.0), P(1.28, -6.0)]), ORA, bulge=0.7, group=890)
     S.tones(S.line1([P(1.10, -6.0), P(1.10, 8.2)]), -1)
@@ -180,8 +180,8 @@ def figure(pose=None):
     hx0, hy0 = int(round(neck[0] + hd[0] - n[0])), int(round(neck[1] + hd[1] - n[1] - 1))
     S.stamp(hx0, hy0, faces.rows(faces.ACE, faces.ACE_VAR, p.get('head', 'base')), dict(faces.PAL), group=910, line=True)
     bc = (hx0 + 9.5, hy0 + 7.5)
-    dome = S.ell(bc[0], bc[1], 11.0, 10.4)
-    ring = dome & ~S.ell(bc[0], bc[1], 9.9, 9.3) & (S.yy < neck[1] - 1)
+    dome = S.ell(bc[0], bc[1] + 1, 10.2, 9.4)
+    ring = dome & ~S.ell(bc[0], bc[1] + 1, 9.1, 8.3) & (S.yy < neck[1] - 1)
     S.part(ring, GLASS, bulge=0.4, group=915, lift=0.3)
     # reflections on the glass: a long streak on the lit side, a short one opposite
     for (dx, dy) in ((-7, -4), (-6, -5), (-5, -6), (-4, -7), (-7, -2)):

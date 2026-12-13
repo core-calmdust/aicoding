@@ -70,6 +70,8 @@ def rows(base, var_map, var='base'):
 # the face for the TITAN suit (こあ2 2026-12-13 "顔をもっとカッコよく特徴的に"): hair swept back in hard spikes, a forelock over
 # the brow, a lit targeting monocle on the eye (the accessory carries the character), an ear piece, a scar, a smirk
 ACE = [
+    # the arcade-format face (こあ2 2026-12-14: "顔の作りはメタルスラッグのフォーマットを忠実に"): the eye is a dark dot, no white;
+    # a heavy brow, a big nose; the character is in the hair and the goggles pushed up on the forehead
     # 01234567890123456789
     "..............OO....",   # 0  the forelock stands up
     ".....OOOO...OO54O...",   # 1
@@ -77,12 +79,12 @@ ACE = [
     "OOl344555445554O....",   # 3  three long spikes swept back, tips dyed orange
     "Ol3344554455544OO...",   # 4
     ".OOO3344554444433O..",   # 5
-    "OOl33344443333kk2O..",   # 6
-    "Ol33223kkkcddppppk..",   # 7  a hard lash line
-    ".OOO22kbcddddWIipk..",   # 8  the eye: white, lit cyan iris
-    "...O2GkbccdddWjipdk.",   # 9  ear piece, nose
-    "...OGGkabccrrdddddk.",   # 10 a red stripe under the eye
-    "....O.kabbccadddk...",   # 11
+    "OOl333GGHHHHHHHHHO..",   # 6  goggle strap and frame
+    "Ol3322GHolLWloHHk...",   # 7  lens
+    ".OOO22kkkcdkkkddk...",   # 8  brow
+    "...O2Gkbcddpddcddk..",   # 9  the eye: a dot
+    "...OGGkabcdpddddddk.",   # 10 ear piece, nose
+    "....O.kabbccadddkk..",   # 11
     "......kabbccabmmk...",   # 12
     "......kaabbcccck....",   # 13
     ".......kkaaaakk.....",   # 14
@@ -91,9 +93,9 @@ ACE = [
 ACE_N = (10, 15)
 ACE_VAR = {
     'base': {},
-    'blink': {8: ".OOO22kbcdddddddpk..", 9: "...O2Gkbccdddpppddk."},
+    'blink': {9: "...O2Gkbcddkkdcddk..", 10: "...OGGkabcddddddddk."},
     'grit': {12: "......kabbcmtttmk..."},
-    'hurt': {8: ".OOO22kbcdddpdddpk..", 9: "...O2Gkbccddddpppdk.", 12: "......kabbcmtttmk...", 13: "......kaabbmmmck...."},
+    'hurt': {9: "...O2Gkbcdkdkdcddk..", 10: "...OGGkabcddddddddk.", 12: "......kabbcmtttmk...", 13: "......kaabbmmmck...."},
 }
 for _r in ACE:
     assert len(_r) == 20, _r
