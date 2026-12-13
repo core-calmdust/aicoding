@@ -33,11 +33,11 @@ HEAD = [
     "..oRrrrrrrqo...",
     "..oKKKKKKKKoo..",
     "..oKKKKKKKKKKo.",
-    "..okkkkkkkkko..",
-    "..osssssseso...",
-    "..okssssssSso..",
-    "..oksssMMMMMo..",
-    "..okssmmmmmmmo.",
+    "..okkkkkkkkkko.",
+    "..okssssseksSo.",
+    "..okssssseSSSo.",
+    "..oksssMMMMMMo.",
+    "..okssmmmmmmmmo",
     "...okssssso....",
     "....okkkko.....",
 ]
@@ -45,18 +45,20 @@ NX, NY = 7, 19
 
 
 def head_var(v):
+    """the run-and-gun face (claude/bitbox-rungun-style.md): a plain dark dash for an eye in the shako's shadow,
+    a big nose and the moustache do the work; the comic faces are the exceptions (bug eyes, bawling)"""
     rows = [list(r) for r in HEAD]
-    if v == 'shock':      # the double-take: eyes popping, mouth open under the moustache
-        rows[12] = list("..okkxxkxxkko..")
-        rows[13] = list("..ossxexxexo...")
+    if v == 'shock':      # the double-take: bug eyes, jaw dropped under the moustache
+        rows[12][8] = 'k'; rows[13][7] = 'x'; rows[13][8] = 'x'; rows[13][9] = 'x'
+        rows[14][7] = 'x'; rows[14][8] = 'x'; rows[14][9] = 'e'
         rows[17] = list("...okspppso....")
         rows[18] = list("....okppko.....")
-    elif v == 'cry':      # surrendered: eyes shut tight, a sweat drop
-        rows[13] = list("..osssssmmso...")
-        rows[12] = list("..okkkkkkkkkoW.")
-        rows[14] = list("..okssssssSsoW.")
-    elif v == 'angry':
-        rows[12] = list("..okkkkkkmmko..")
+    elif v == 'cry':      # surrendered: eyes squeezed shut, tears flying
+        rows[13][9] = 's'; rows[14][8] = 'e'; rows[14][9] = 'e'; rows[13][7] = 'e'
+        rows[12][14] = 'W'; rows[13][14] = 'W'; rows[15][2] = 'W'
+        rows[17] = list("...okspsso....")
+    elif v == 'angry':    # brow slammed down into the eye
+        rows[12][8] = 'm'; rows[12][9] = 'm'; rows[12][10] = 'm'; rows[13][9] = 'e'
     return [''.join(r) for r in rows]
 
 
