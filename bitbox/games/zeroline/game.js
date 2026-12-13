@@ -22,7 +22,7 @@ const MID = (CEIL + FLOOR) / 2;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/zeroline/art/', AV = '?v=5';
+const base = 'games/zeroline/art/', AV = '?v=6';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -358,7 +358,7 @@ const G = {
     if (!P.on) { const v = P.vy * g; return v < -2.4 ? 'jump0' : v < -0.6 ? 'jump1' : v < 0.8 ? 'jump2' : v < 2.4 ? 'fall0' : 'fall1'; }
     if (P.land > 3) return 'land';
     if (P.land > 0) return 'land1';
-    if (P.vx) return 'run' + ((P.run >> 2) % 12);
+    if (P.vx) return 'run' + ((P.run >> 2) % 8);
     const ph = (this.S.t >> 3) % 6; return 'idle' + [0, 1, 2, 2, 1, 0][ph];
   },
   upperKey() {

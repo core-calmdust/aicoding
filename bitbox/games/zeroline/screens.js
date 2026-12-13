@@ -64,7 +64,7 @@ Object.assign(G, {
       this.corridor(cam);
       // Naira runs along the floor with the heavy rail; a goon on the ceiling looks down at her — !?
       const nx = 110 + Math.sin(t / 50) * 12;
-      naira(nx, FLOOR, 'run' + (Math.floor(t / 3) % 12), 'n.up.H.f.' + ((t >> 2) % 3 === 0 ? 1 : 0), false, 1);
+      naira(nx, FLOOR, 'run' + (Math.floor(t / 3) % 8), 'n.up.H.f.' + ((t >> 2) % 3 === 0 ? 1 : 0), false, 1);
       const gx = 300 - ((t * 0.6) % 140);
       spr('g.alert' + ((t >> 3) & 1) + '^', gx, CEIL, true);
       if ((t >> 4) & 1) D.text('!?', gx - 4, CEIL + 50, '#ffffff', { a: 'c' });
@@ -139,7 +139,7 @@ Object.assign(G, {
         naira(cx - 18, fl, 'idle0', 'n.up.pistol.u.0', false, 1);
         const k = (t % 100) / 70, gy = ce + 44 + Math.min(1, k) * Math.min(1, k) * 28;
         if (k < 0.15) spr('g.idle0^', cx + 22, ce, true); else if (k < 1) spr('g.panic' + ((t >> 2) & 1), cx + 22, gy, true); else spr('g.flat0', cx + 22, fl, true);
-      } else { naira(cx - 16, fl, 'run' + (Math.floor(t / 3) % 12), 'n.up.pistol.f.' + ((t >> 2) % 3), false, 1); spr('b.fire' + ((t >> 1) & 1), cx + 26, fl, true); if ((t >> 2) & 1) spr('x.b.ebolt', cx + 6 - ((t * 2) % 30), fl - 26); }
+      } else { naira(cx - 16, fl, 'run' + (Math.floor(t / 3) % 8), 'n.up.pistol.f.' + ((t >> 2) % 3), false, 1); spr('b.fire' + ((t >> 1) & 1), cx + 26, fl, true); if ((t >> 2) & 1) spr('x.b.ebolt', cx + 6 - ((t * 2) % 30), fl - 26); }
       D.g.restore();
       D.text(a.split(' - ')[0], cx, y + 106, CREAM, { a: 'c', sh: false });
       if (a.includes(' - ')) D.text(a.split(' - ')[1], cx, y + 116, CREAM, { a: 'c', sh: false });

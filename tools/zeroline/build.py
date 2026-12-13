@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from PIL import Image
 import numpy as np
 import naira as N, enemies as E, fx, bg, ui, boss
+import hand as HD
 from pix import Atlas
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -56,44 +57,56 @@ def char(im, k):
 
 
 A = Atlas('chr', 512, ink_prefixes=('n.', 'g.', 'b.', 'c.'))
-# ---------------- Naira ----------------
-for k, fr in N.LOWER.items():
-    def mk(light, fr=fr):
-        L, hip = N.lower(fr, light=light)
-        return L.img(), {'hip': [round(hip[0] - N.OX), round(hip[1] - N.OY)]}
-    both(A, 'n.lo.' + k, mk, N.OX, N.OY)
+# ---------------- Naira (hand-drawn: tools/zeroline/hand/naira, put together by hand.py) ----------------
+def add_both(key, im, anchor, pts=None, flip_pts=('hip', 'mz')):
+    """a frame and its ceiling twin (the drawing turned upside down)"""
+    A.add(key, im, anchor[0], anchor[1])
+    A.add(key + '^', flipv(im), anchor[0], im.height - 1 - anchor[1])
+    if pts:
+        meta[key] = pts
+        meta[key + '^'] = {k: [v[0], -v[1]] for k, v in pts.items()}
+
+
+LOWER = {'idle0': None, 'idle1': None, 'idle2': None,
+         'jump0': ('L6', 'L3'), 'jump1': ('L7', 'L4'), 'jump2': ('L5', 'L6'), 'fall0': ('L1', 'L4'), 'fall1': ('L0', 'L3'),
+         'land': ('Q0', 'Q1'), 'land1': ('L1', 'L2'), 'crouch': ('Q0', 'Q1'), 'crouch0': ('Q0', 'Q1')}
+for i, (nr, fr) in enumerate(HD.RUN):
+    LOWER['run%d' % i] = (nr, fr)
+for k in range(6):
+    LOWER['cwalk%d' % k] = ('Q0', 'Q1', (0, 1, 2, 1, 0, -1)[k], (0, -1, -2, -1, 0, 1)[k])
+for k, v in LOWER.items():
+    if v is None:
+        im, ground, hip = HD.idle_lower(int(k[-1]))
+    else:
+        im, ground, hip = HD.lower(v[0], v[1], *(v[2:] if len(v) > 2 else ()))
+    add_both('n.lo.' + k, im, ground, {'hip': list(hip)})
 
 for w in ('pistol', 'H', 'S', 'L'):
     for aim in ('f', 'u', 'd', 'fu', 'fd'):
-        for f in range(3 if w == 'pistol' else 3):
-            for var in (('base', 'blink') if (aim == 'f' and f == 0) else ('base',)):
-                key = 'n.up.%s.%s.%d%s' % (w, aim, f, '' if var == 'base' else '.b')
-                res = {}
-
-                def mk(light, w=w, aim=aim, f=f, var=var):
-                    L, hip, mz, ang = N.upper(w, aim, fire=f, var=var, light=light)
-                    res['hip'] = hip
-                    return L.img(), {'mz': [round(mz[0] - hip[0]), round(mz[1] - hip[1])]}
-                im, pts = mk(None)
-                hip = res['hip']
-                A.add(key, im, round(hip[0]), round(hip[1])); meta[key] = pts
-                im2, pts2 = mk(UP)
-                A.add(key + '^', flipv(im2), round(hip[0]), im2.height - round(hip[1]))
-                meta[key + '^'] = {'mz': [pts2['mz'][0], -pts2['mz'][1]]}
-for kind, n in (('knife', 3), ('throw', 2), ('bored', 6), ('turn', 2)):
-    for k in range(n):
-        key = 'n.up.%s.%d' % (kind, k)
-        L, hip, mz, ang = N.upper(kind, 'f', fire=k)
-        A.add(key, L.img(), round(hip[0]), round(hip[1])); meta[key] = {'mz': [round(mz[0] - hip[0]), round(mz[1] - hip[1])]}
-        L2, hip2, mz2, _ = N.upper(kind, 'f', fire=k, light=UP)
-        A.add(key + '^', flipv(L2.img()), round(hip2[0]), L2.h - round(hip2[1])); meta[key + '^'] = {'mz': [round(mz2[0] - hip2[0]), -round(mz2[1] - hip2[1])]}
-for k in range(8):
-    both(A, 'n.flip%d' % k, lambda light, k=k: (N.body_pose('flip', k, light=light).img(), None), N.OX, N.OY)
-for k in ('hurt', 'die0', 'die1', 'die2', 'die3'):
-    both(A, 'n.' + k, lambda light, k=k: (N.body_pose(k, light=light).img(), None), N.OX, N.OY)
+        for f in range(3):
+            for blink in ((False, True) if (aim == 'f' and f == 0) else (False,)):
+                key = 'n.up.%s.%s.%d%s' % (w, aim, f, '.b' if blink else '')
+                im, hip, mz = HD.upper(w, aim, f, blink)
+                add_both(key, im, hip, {'mz': list(mz)})
+for kind, arms in (('knife', ('knife0', 'knife1', 'knife2')), ('throw', ('throw0', 'throw1')),
+                   ('bored', ('rest', 'rest', 'rest', 'tap', 'tap', 'rest')), ('turn', ('turn', 'turn'))):
+    for k, arm in enumerate(arms):
+        look = {'bored': ('', 'up', 'down', 'up', 'up', 'grin')}.get(kind, ('',) * 6)[k]
+        im, hip, mz = HD.upper_pose(arm, look=look, nudge=(k == 4 and kind == 'bored'))
+        add_both('n.up.%s.%d' % (kind, k), im, hip, {'mz': list(mz)})
+for k in range(8):   # the somersault: a quarter of a half turn a frame, tucked
+    im, ground = HD.whole('L5', 'L6', deg=-k * 45 if k < 5 else -180)
+    add_both('n.flip%d' % k, im, ground)
+for k, (nr, fr, deg, aim) in {'hurt': ('L3', 'L1', 14, 'fu'), 'die0': ('L3', 'L4', 30, 'fu'), 'die1': ('L4', 'L3', 55, 'u'),
+                              'die2': ('L2', 'L3', 90, 'u'), 'die3': ('L2', 'L2', 90, 'u')}.items():
+    im, ground = HD.whole(nr, fr, aim=aim, deg=deg)
+    if k == 'die3':
+        im = im.transform(im.size, Image.AFFINE, (1, 0, 0, 0, 1, -1))   # sags a pixel onto the deck
+    add_both('n.' + k, im, ground)
 for k in (0, 1):
-    both(A, 'n.win%d' % k, lambda light, k=k: (N.body_pose('win', k, light=light).img(), None), N.OX, N.OY)
-hl = N.Layer(24, 24); N.head(hl, 11, 21, 'grin'); A.add('n.icon', hl.finish().img(), 11, 11)
+    im, ground = HD.whole('L2', 'L2', aim='u', deg=0, blink=bool(k))
+    add_both('n.win%d' % k, im, ground)
+A.add('n.icon', HD.icon(), 11, 11)
 
 # ---------------- the gang, the crew, drones ----------------
 for p, n in E.GFRAMES.items():
