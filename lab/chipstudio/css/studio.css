@@ -70,6 +70,8 @@ select{height:32px;border-radius:9px;border:1px solid var(--line2);background:va
 .chip em.fc{font:600 10px 'JetBrains Mono',monospace;font-style:normal;color:var(--mu);background:rgba(255,255,255,.06);border-radius:6px;padding:1px 6px}
 .ib.rec svg{fill:#ff5d5d;stroke:none}.ib.rec.live{background:rgba(255,93,93,.18);border-color:#ff5d5d}
 .ib.rec.live svg{animation:recb 1s steps(2) infinite}@keyframes recb{50%{opacity:.35}}
+.ib.rec.step{background:rgba(255,93,93,.14);border-color:#ff5d5d}
+.mini.recmode select{max-width:96px}
 .ib.midi{position:relative}.ib.midi .dot{position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:#5c6878;display:none}
 .ib.midi[aria-pressed=true] .dot{display:block;background:#ffb347}.ib.midi.has .dot{background:#5ee0c0}
 .chip.off{opacity:.55}

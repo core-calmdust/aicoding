@@ -150,18 +150,9 @@ function frames(proj, song) {
 }
 CS.songFrames = frames;
 
-function build(proj, opts) {
-  opts = opts || {};
-  const list = (opts.songs || proj.songs.map((s, i) => i)).map(i => proj.songs[i]);
-  if (!list.length) throw new Error('no songs');
-  if (list.length > 85) throw new Error('at most 85 songs in one NSF');
-  const asm = CS.assemble(PLAYER, 0x8000);
-  const code = new Uint8Array(0x1000); code.set(asm.bytes);
-  const addrs = [], AI = new Map();
-  const dmc = CS.dmcLayout(proj.samples);
-  const data = [], tracks = [], info = [];
-  const DB = 5;
-  const at = o => [(0x9000 + o % 0x1000) & 255, (0x9000 + o % 0x1000) >> 8, DB + Math.floor(o / 0x1000)];
+/* the songs as one register-write stream (format above): offsets of each song's start and loop point, the address table */
+function encode(proj, list) {
+  const addrs = [], AI = new Map(), data = [], starts = [], loops = [], info = [];
   for (const s of list) {
     const F = frames(proj, s), base = data.length; let loopOff = -1;
     const st = [];
@@ -188,9 +179,23 @@ function build(proj, opts) {
     if (F.loop < 0) { loopOff = st.length; st.push(0xFD, 255); }   // a jingle ends in silence
     st.push(0xFE);
     for (const b of st) data.push(b);
-    tracks.push([...at(base), ...at(base + loopOff)]);
+    starts.push(base); loops.push(base + loopOff);
     info.push({ name: s.name, secs: F.len / CS.FPS, bytes: st.length, loop: F.loop });
   }
+  return { data, addrs, starts, loops, info };
+}
+
+function build(proj, opts) {
+  opts = opts || {};
+  const list = (opts.songs || proj.songs.map((s, i) => i)).map(i => proj.songs[i]);
+  if (!list.length) throw new Error('no songs');
+  if (list.length > 85) throw new Error('at most 85 songs in one NSF');
+  const asm = CS.assemble(PLAYER, 0x8000);
+  const code = new Uint8Array(0x1000); code.set(asm.bytes);
+  const dmc = CS.dmcLayout(proj.samples), DB = 5;
+  const E = encode(proj, list), data = E.data, addrs = E.addrs, info = E.info;
+  const at = o => [(0x9000 + o % 0x1000) & 255, (0x9000 + o % 0x1000) >> 8, DB + Math.floor(o / 0x1000)];
+  const tracks = E.starts.map((b, k) => [...at(b), ...at(E.loops[k])]);
   addrs.forEach((a, i) => { code[0xC00 + i] = a & 255; code[0xD00 + i] = a >> 8; });
   tracks.forEach((t, k) => t.forEach((b, j) => { code[0xE00 + k * 6 + j] = b; }));
   const nb = Math.ceil(data.length / 0x1000);
@@ -232,5 +237,5 @@ function buildNsfe(proj, opts) {
   body.set([0, 0, 0, 0, 0x4E, 0x45, 0x4E, 0x44], p);
   return { file: body, info: r.info, size: body.length };
 }
-CS.nsf = { build, PLAYER, buildNsfe };
+CS.nsf = { build, PLAYER, buildNsfe, encode, frames };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

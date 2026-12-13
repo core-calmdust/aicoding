@@ -27,7 +27,9 @@ class App {
     this.roll = new window.StudioRoll(this, $('#roll'), $('#lane'), $('#ov'));
     try { if (localStorage.getItem('chipstudio-view') === 'tracker') this.S.view = 'tracker'; } catch (e) {}
     this.trk = new window.StudioTracker(this, $('#trk'));
-    this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.posStamp = 0;
+    this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.recArmed = false; this.posStamp = 0;
+    try { const m = localStorage.getItem('chipstudio-recmode'); if (m === 'step' || m === 'live') this.S.recMode = m; } catch (e) {}
+    if (!this.S.recMode) this.S.recMode = 'live';
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
     this.header(); this.keys(); this.applyLang(); this.setView(this.S.view, true);
@@ -200,8 +202,37 @@ class App {
     if (t >= s.len && s.loop >= 0 && s.len > s.loop) t = s.loop + (t - s.loop) % (s.len - s.loop);
     return Math.max(0, t);
   }
-  recToggle() { if (this.recording) { this.recStop(); return; } if (this.roll.echo()) { this.toast(T('echoLocked'), 2600); return; } if (!this.midi.on) this.midi.toggle(); this.recording = true; this.begin('song'); if (!this.playing) this.play(); this.ui(); }
-  recStop() { if (!this.recording) return; this.recording = false; this.midi.allOff(); if (this.pend && this.pend.scope === 'song') this.commit(); else { this.normalizeTrack(); this.changed(); } this.syncLen(); this.ui(); this.roll.dirty = true; this.panel.refresh(['note']); }
+  /* REC arms input: nothing a key plays is written unless it is on. Live: the song plays and what is played lands at the
+     play position. Step: the song stands, a key (or a chord) is written at the position, which then moves a grid on. */
+  recToggle() {
+    if (this.recArmed) { this.recArmed = false; this.midi.allOff(); this.recStop(); this.ui(); return; }
+    if (this.roll.echo()) { this.toast(T('echoLocked'), 2600); return; }
+    this.ensureAudio(); if (!this.midi.on) this.midi.toggle();
+    this.recArmed = true;
+    if (this.S.recMode === 'live') { this.recording = true; this.begin('song'); if (!this.playing) this.play(); }
+    else this.toast(T('stepOn'), 2600);
+    this.ui();
+  }
+  stepArmed() { return this.recArmed && this.S.recMode === 'step'; }
+  setRecMode(m) {
+    if (m === this.S.recMode) return; const was = this.recArmed;
+    if (was) this.recToggle(); this.S.recMode = m; try { localStorage.setItem('chipstudio-recmode', m); } catch (e) {}
+    if (was) this.recToggle(); this.ui();
+  }
+  // step input in the roll: a note at the position, a grid long (keys held together make a chord there)
+  stepNote(t, p, vel) {
+    if (this.roll.echo()) { this.toast(T('echoLocked'), 2600); return null; }
+    this.begin(); const tr = this.track(), n = { t, d: this.grid(t), p, v: vel, i: this.S.inst };
+    tr.notes.push(n); this.sortTrack(tr);
+    const keep = [...this.S.sel].filter(m => m.t === t); this.S.sel = new Set(keep.concat(n));
+    this.commit(); this.syncLen(); this.onSel(); this.roll.dirty = true; return n;
+  }
+  stepAdvance(t) {
+    this.S.pos = t + this.grid(t);
+    const R = this.roll, vis = (R.cv._w - 66) / R.zx; if (this.S.pos > R.sx + vis * 0.9 || this.S.pos < R.sx) { R.sx = Math.max(0, this.S.pos - vis * 0.1); R.clampScroll(); }
+    this.posUI(); this.roll.dirty = true;
+  }
+  recStop() { if (!this.recording) return; this.recording = false; this.recArmed = false; this.midi.allOff(); if (this.pend && this.pend.scope === 'song') this.commit(); else { this.normalizeTrack(); this.changed(); } this.syncLen(); this.ui(); this.roll.dirty = true; this.panel.refresh(['note']); }
   recNote(n) { const tr = this.track(); tr.notes.push(n); this.sortTrack(tr); this.recTouched(); return n; }
   recTouched() { this.sendSong(); this.roll.dirty = true; }
   toggle() { if (this.playing) this.stop(); else this.play(); }
@@ -259,6 +290,7 @@ class App {
     $('#btnHome').onclick = () => { this.S.pos = 0; if (this.playing) this.play(0); this.roll.sx = 0; this.roll.dirty = true; this.ui(); };
     $('#btnFollow').onclick = () => { S.follow = !S.follow; this.ui(); };
     $('#btnRec').onclick = () => this.recToggle();
+    { const rm = $('#recMode'); for (const [v, k] of [['live', 'recLive'], ['step', 'recStep']]) { const o = document.createElement('option'); o.value = v; o.dataset.i18n = k; o.textContent = T(k); rm.append(o); } rm.value = this.S.recMode; rm.onchange = () => { this.setRecMode(rm.value); rm.blur(); }; }
     $('#btnMidi').onclick = () => { this.ensureAudio(); this.midi.toggle(); };
     $('#btnView').onclick = () => this.setView(S.view === 'tracker' ? 'roll' : 'tracker');
     $('#toolDraw').onclick = () => { S.tool = 'draw'; this.ui(); };
@@ -281,7 +313,7 @@ class App {
   ui() {
     const S = this.S;
     $('#btnPlay').classList.toggle('on', this.playing);
-    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recording); $('#btnRec').classList.toggle('live', this.recording);
+    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode;
     $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#toolDraw').setAttribute('aria-pressed', S.tool === 'draw'); $('#toolSel').setAttribute('aria-pressed', S.tool === 'select');
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
@@ -646,14 +678,14 @@ class App {
   wavExport() { this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30); }
   /* ---------- keys ---------- */
   keys() {
-    document.addEventListener('keyup', e => { if (PCKEYS[e.code] != null) this.midi.noteOff(PCKEYS[e.code]); });
+    document.addEventListener('keyup', e => { if (this.trk && this.trk.prevCode === e.code) { this.trk.prevCode = null; this.preview(null); } if (PCKEYS[e.code] != null) this.midi.noteOff(PCKEYS[e.code]); });
     window.addEventListener('blur', () => { if (this.midi) this.midi.allOff(); });
     document.addEventListener('keydown', e => {
       const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
       const S = this.S, mod = e.ctrlKey || e.metaKey, sel = [...S.sel];
       // while recording, the PC keyboard is a piano: Z row from C4, Q row from C5 (black keys on the row above each)
-      if (this.recording && !mod && !e.altKey && PCKEYS[e.code] != null) { e.preventDefault(); if (!e.repeat) this.midi.noteOn(PCKEYS[e.code], 100); return; }
       if (S.view === 'tracker' && !this.recording && this.trk.key(e)) return;
+      if (this.recArmed && !mod && !e.altKey && PCKEYS[e.code] != null) { e.preventDefault(); if (!e.repeat) this.midi.noteOn(PCKEYS[e.code], S.vel); return; }
       if (e.code === 'Space') { e.preventDefault(); this.toggle(); return; }
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); return; }

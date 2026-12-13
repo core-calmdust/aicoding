@@ -420,13 +420,20 @@ class Tracker {
     if (e.key === 'Escape') { if (this.pend || this.blk) { this.pend = null; this.blk = null; A.roll.dirty = true; return true; } return false; }
     if (mod && !e.shiftKey) {
       const k = e.key.toLowerCase();
-      if (k === 'c' || k === 'x') { e.preventDefault(); this.copy(k === 'x'); return true; }
-      if (k === 'v') { e.preventDefault(); this.paste(); return true; }
+      if (k === 'c' || k === 'x') { e.preventDefault(); if (k === 'x' && !A.recArmed) { A.toast(T('recToEdit'), 2600); return true; } this.copy(k === 'x'); return true; }
+      if (k === 'v') { e.preventDefault(); if (!A.recArmed) { A.toast(T('recToEdit'), 2600); return true; } this.paste(); return true; }
       if (k === 'a') { e.preventDefault(); this.blk = { r0: 0, r1: this.nRows() - 1, c0: this.ci, c1: this.ci }; A.roll.dirty = true; return true; }
       return false;
     }
     if (mod || e.altKey) return false;
     if (e.code === 'Space') return false;
+    // REC off: the piano keys only sound, nothing is typed into the pattern
+    if (!A.recArmed) {
+      const p = this.col === 0 ? this.keyPitch(code) : null;
+      if (p != null) { e.preventDefault(); if (!e.repeat) { this.prevCode = code; A.preview(p, true, A.S.vel); } return true; }
+      const typing = e.key === 'Delete' || e.key === 'Insert' || e.key === 'Backspace' || (this.col === 0 && (code === 'Digit1' || code === 'Backquote' || code === 'Minus' || code === 'Equal')) || (this.col > 0 && (HEXK[code] != null || FX_KEY[code]));
+      if (typing) { e.preventDefault(); if (!this.toldRec) { this.toldRec = true; A.toast(T('recToEdit'), 2600); } return true; }
+    }
     if (e.key === 'Delete' || (e.key === 'Backspace' && this.blk)) {
       e.preventDefault(); this.pend = null;
       if (this.blk) { const bk = this.block(); this.edit(() => { this.blockNotes(bk, true); }); this.blk = null; return true; }
