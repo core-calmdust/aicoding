@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=20';
+const base = 'games/borrowed/art/', AV = '?v=21';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -417,13 +417,14 @@ const G = {
   },
   fireRight() {
     const S = this.S, P = S.P;
+    P.fire = 0; const [mx, my] = this.muzzle();   // the shot leaves from the aimed gun, before the kick throws it up
     P.fire = 6;
-    P.hvx += P.dir * 0.7; P.hvy -= 0.35; P.cvx += P.dir * 0.3;   // the kick jolts the hair and the coat
-    const [mx, my] = this.muzzle();
+    P.hvx += P.dir * 1.5; P.hvy -= 0.8; P.cvx += P.dir * 0.7; P.cvy -= 0.3;   // the kick jolts the hair and the coat
     const a = this.aimAngle();
     this.shot(mx, my, a);
     Chip.sfx('shot'); this.makeNoise(mx, 0);
-    this.fxAdd('f.flash.' + (S.t % 3), mx, my, 0, 0, 3, { rot: a });
+    const [kx, ky] = this.muzzle();   // the flash sits on the gun as drawn (thrown up by the kick)
+    this.fxAdd('f.flash.' + (S.t % 3), kx, ky, 0, 0, 3, { rot: a });
     this.fxAdd('a.steam.0', mx + Math.cos(a) * 2, my - 1, Math.cos(a) * 0.2, -0.35, 18, { a: 0.5 });   // a wisp of smoke stays at the muzzle
     this.deb('case', 0, P.x - P.dir * 2, my + 2, -P.dir * (0.6 + this.R()), -1.6 - this.R());
     if (S.tut) S.tut.shots = (S.tut.shots || 0) + 1;
@@ -495,7 +496,7 @@ const G = {
     const loss = this.diff(5, 8, 10);
     S.sec = Math.max(0, S.sec - loss); S.hits++;
     S.pops.push({ x: P.x, y: P.y - 50, t: 50, n: '-' + loss, c: '#ff5a4a', s: 1 });
-    P.inv = 90; P.hurtT = 14; P.slide = 0; Chip.sfx('ouch'); S.shake = 6; S.flash = 3;
+    P.inv = 90; P.hurtT = 14; P.slide = 0; P.hvx += P.dir * 2.4; P.hvy -= 1.6; P.cvx += P.dir * 1.2; Chip.sfx('ouch'); S.shake = 6; S.flash = 3;
     if (S.sec <= 0) this.lastBreath();
   },
   die() {
@@ -1227,7 +1228,8 @@ const G = {
       const hip = META['r.lo.idle0'].hip; this.drawCoat('idle0', x + hip[0] * P.dir, y + hip[1], flip); spr('r.lo.idle' + ((S.t >> 3) % 6), x, y, flip);
       this.drawUpper(S.t < 150 ? 'r.up.wind' + ((S.t >> 4) & 1) : 'r.up.heart', x + hip[0] * P.dir, y + hip[1], flip); return;
     }
-    if (P.fire > 3 && P.on && !P.vx && !P.slide) x -= P.dir;   // the whole body rocks back on the shot
+    if (P.fire > 0 && P.on && !P.vx && !P.slide) x -= P.dir * (P.fire > 3 ? 2 : 1);
+    if (P.hurtT > 0) x -= P.dir * [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 3, 2, 1, 0][P.hurtT];   // thrown back by the hit (only the picture: the body stays put)   // the whole body rocks back on the shot
     const lk = this.lowerKey(), hip = META['r.lo.' + lk].hip, uk = this.upperKey(), um = META[uk] || {};
     const hx = x + hip[0] * P.dir, hy = y + hip[1];
     // the scarf streams from the knot (behind everything)

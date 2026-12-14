@@ -144,9 +144,9 @@ def poses(kind):
     # back and the muzzle up, the torso rocks back, the head snaps back, the knees brace wide; then it recovers and
     # overshoots forward before settling. 4 frames, restarted on every shot of a burst.
     wa = aim['wpn'][1]
-    brace = dict(near=(22, 28, 0), far=(-18, 16, 0))
-    KICK = [(-3.5, -1.5, -18, -6, (-1, 0), brace), (-2.5, -1.0, -10, -3, (-1, 0), brace),
-            (-1.0, 0.0, -3, 2, (0, 0), stand), (0.5, 0.5, 1, 7, (0, 1), stand)]
+    brace = dict(near=(28, 44, 0), far=(-22, 22, 0))
+    KICK = [(-5.5, -2.5, -30, -11, (-2, 0), brace), (-4.0, -1.5, -16, -5, (-1, 0), brace),
+            (-1.5, 0.0, -5, 2, (0, 0), stand), (0.5, 0.5, 1, 8, (0, 1), stand)]
     for i, (dx_, dy_, da, ln, hd_, legs) in enumerate(KICK):
         a = dict(aim)
         a['nh'] = (aim['nh'][0] + dx_, aim['nh'][1] + dy_)
