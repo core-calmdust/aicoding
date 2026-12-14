@@ -195,53 +195,139 @@ function stormFront(cam, f, t, rc) {
 
 /* ============ RED CANYON ============ */
 const GROUND = 188;
+// a strip painted dot by dot into an ImageData (one put), then `after` draws over it with D: for the big rock faces, which
+// are a colour for every pixel
+function imgStrip(key, w, h, fn, after) {
+  return strip(key, w, h, g => {
+    const im = g.createImageData(w, h), d = im.data;
+    fn((x, y, c) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return; const r = BB.RGB[c], o = (y * w + x) * 4; d[o] = r[0]; d[o + 1] = r[1]; d[o + 2] = r[2]; d[o + 3] = 255; });
+    g.putImageData(im, 0, 0); if (after) after(g);
+  });
+}
+/* ---- RED CANYON (こあ2 2026-12-15「3面の背景の書き込みが弱いので強化」): a low sun in the haze, streaks of high cloud, two ranks of
+   mesas and hoodoos, canyon walls with ledged strata, cracks and lit rims, foundries with sawtooth roofs, glowing doors,
+   gantries and pipes, a pipeline on trestles, a rail bed with ballast and a slag channel, boulders and scrap in front ---- */
+// a rock face's colour at a pixel: strata of uneven thickness, each with a lit ledge on top and a shadow under it, a little
+// grain; side: 0 lit face, 1 shadowed face
+const STRATA = [[7, 'd'], [3, 'e'], [9, 'd'], [2, 'f'], [5, 'c'], [4, 'e'], [8, 'd'], [3, 'f'], [6, 'e']], STRATA_H = STRATA.reduce((a, b) => a + b[0], 0);
+function rockAt(x, y, yy, shade) {
+  let v = ((yy % STRATA_H) + STRATA_H) % STRATA_H, i = 0; while (v >= STRATA[i][0]) { v -= STRATA[i][0]; i++; }
+  const [hgt, c] = STRATA[i];
+  let col = v === 0 ? (c === 'f' ? 'e' : c === 'c' ? 'b' : 'c') : v === hgt - 1 && hgt > 2 ? 'f' : c;
+  if (shade > 0 && dith(x, y, shade)) col = col === 'c' || col === 'b' ? 'd' : col === 'd' ? 'e' : 'f';
+  if (col !== 'f' && hsh(x * 7 + y, 91) < 0.06) col = col === 'b' ? 'c' : col === 'c' ? 'd' : col === 'd' ? 'e' : 'f';   // grain
+  return col;
+}
+// a foundry: a hall with a sawtooth roof and its skylights, corrugated walls, rows of furnace windows (some dark), a big door
+// with the molten glow, three banded stacks with ladders and caps, a gantry crane and a pipe running off up the wall
+function foundry(x, by, v) {
+  const w = 56 + Math.round(v * 14), h = 36, x0 = x - w / 2;
+  D.rect(x0 - 2, by - 2, w + 4, h + 2, '1');
+  for (let k = 0; k < w; k++) D.rect(x0 + k, by, 1, h, k % 3 === 0 ? 'f' : k % 3 === 1 ? 'e' : 'f');
+  // the sawtooth roof: each tooth's glazed face catches the furnace light from inside
+  const tw = 14; for (let t = 0; t < w / tw - 0.5; t++) { const tx = x0 + t * tw; for (let i = 0; i < tw; i++) { const hh = Math.round(i * 7 / tw); D.rect(tx + i, by - 2 - hh, 1, hh + 1, '1'); if (i > 1 && i < tw - 1) D.rect(tx + i, by - 1 - hh, 1, hh, i > tw - 5 ? 'n' : 'f'); } D.rect(tx + tw - 1, by - 9, 1, 8, '1'); D.rect(tx + tw - 2, by - 8, 1, 7, 'm'); }
+  // windows: two rows, the glow varying, a few dark
+  for (let r = 0; r < 2; r++) for (let k = 0; k * 8 + 6 < w - 4; k++) { const wx = x0 + 4 + k * 8, wy = by + 6 + r * 11, lit = hsh(k + r * 13, Math.round(x)) ; D.rect(wx - 1, wy - 1, 7, 8, '1'); D.rect(wx, wy, 5, 6, lit < 0.18 ? 'f' : r ? 'n' : 'o'); if (lit >= 0.18) { D.rect(wx, wy, 5, 1, r ? 'm' : 'n'); D.rect(wx + 2, wy, 1, 6, '1'); D.rect(wx, wy + 3, 5, 1, '1'); } }
+  // the big door with the pour inside, the glow spilling onto the ground
+  const dx = x0 + w - 16; D.rect(dx - 1, by + h - 15, 12, 15, '1'); D.rect(dx, by + h - 14, 10, 14, 'o'); D.rect(dx + 2, by + h - 10, 6, 10, 'm'); D.rect(dx + 4, by + h - 7, 2, 7, 'l');
+  for (let i = 0; i < 18; i++) for (let j = 0; j < 3; j++) if (dith(dx - 4 + i, by + h + j, 0.5 - j * 0.15)) D.px(dx - 4 + i, by + h + j, 'n');
+  // the stacks: banded, laddered, capped
+  for (let k = 0; k < 3; k++) {
+    const cx = x0 + 8 + k * 14, sh = 40 + k * 8 + Math.round(v * 6);
+    D.rect(cx - 1, by - sh - 1, 8, sh + 1, '1'); D.rect(cx, by - sh, 6, sh, '9'); D.rect(cx, by - sh, 2, sh, '8'); D.rect(cx + 5, by - sh, 1, sh, '1');
+    for (let b = 6; b < sh; b += 9) { D.rect(cx - 1, by - sh + b, 8, 1, '1'); D.rect(cx, by - sh + b + 1, 6, 1, b % 2 ? 'q' : '9'); }
+    D.rect(cx - 2, by - sh - 3, 10, 3, '1'); D.rect(cx - 1, by - sh - 2, 8, 1, '9');
+    for (let l = by - sh + 4; l < by; l += 3) D.px(cx + 7, l, '9'); D.rect(cx + 7, by - sh + 4, 1, sh - 4, '1');
+  }
+  // the gantry crane beside it, a hook hanging
+  const gx = x0 - 14; D.rect(gx, by - 26, 2, h + 26, '1'); D.rect(gx + 12, by - 26, 2, h + 26, '1'); D.rect(gx - 3, by - 28, 22, 3, '1'); D.rect(gx - 2, by - 27, 20, 1, '9');
+  for (let i = 0; i < 6; i++) { ln(gx + 1, by - 24 + i * 10, gx + 13, by - 14 + i * 10, '1'); }
+  D.rect(gx + 6, by - 25, 1, 14, '1'); D.rect(gx + 4, by - 11, 5, 2, '9');
+  // a pipe from the hall up over the rim
+  D.rect(x0 + w, by + 6, 10, 4, '1'); D.rect(x0 + w + 8, by - 40, 4, 50, '1'); D.rect(x0 + w + 9, by - 40, 1, 50, 'd'); for (let y = by - 36; y < by + 8; y += 10) D.rect(x0 + w + 7, y, 6, 2, '9');
+}
 function canyonBack(cam, f, S, t) {
   const g = D.g;
   g.drawImage(skyAt(['e', 'd', 'c', 'n', 'G'], [0, 0.2, 0.45, 0.68, 0.85], [0, 0.3, 0.56, 0.8, 0.94], t), 0, 0);
-  // far mesas
-  tile(strip('cy-far', 900, 90, () => {
-    for (let i = 0; i < 9; i++) { const x = i * 100 + hsh(i, 41) * 40, w = 50 + hsh(i, 42) * 70, h = 26 + hsh(i, 43) * 40; for (let y = 0; y < h; y++) { const ww = w + (y > h * 0.25 ? (y - h * 0.25) * 0.9 : 0); D.rect(x - ww / 2, 90 - h + y, ww, 1, y < 2 ? 'c' : 'd'); } }
-  }), cam * 0.05, 82);
-  // the canyon walls with the foundries: strata, smokestacks and their furnace glow
-  const mid = strip('cy-mid', 1024, PH, () => {
+  // the sun low in the dust: a pale disc in a dithered halo, banded by the haze
+  g.drawImage(strip('cy-sun', 120, 90, () => {
+    for (let y = 0; y < 90; y++) for (let x = 0; x < 120; x++) { const d = Math.hypot(x - 60, y - 52); if (d < 20) D.px(x, y, ((y - 33) % 7 === 0 && y > 50) ? 'm' : d > 18 ? 'm' : 'l'); else if (d < 44 && dith(x, y, 1 - (d - 20) / 24)) D.px(x, y, d < 30 ? 'G' : 'n'); }
+  }), 196 - Math.round(t * 30), 36);
+  // high cloud in streaks, lit from below
+  tile(strip('cy-streak', 640, 46, () => {
+    for (let i = 0; i < 14; i++) { const x = hsh(i, 81) * 640, y = 4 + hsh(i, 82) * 36, w = 40 + hsh(i, 83) * 110; for (let k = 0; k < w; k++) { const a = k / w, th = Math.sin(a * Math.PI); if (dith(x + k, y, th * 0.9)) D.px(x + k, y, 'c'); if (th > 0.5 && dith(x + k, y + 1, (th - 0.5) * 1.6)) D.px(x + k, y + 1, 'G'); } }
+  }), cam * 0.03, 14);
+  // the farthest buttes, faint in the dust
+  tile(strip('cy-far0', 1000, 60, () => {
+    for (let i = 0; i < 10; i++) { const x = i * 100 + hsh(i, 31) * 50, w = 30 + hsh(i, 32) * 60, h = 14 + hsh(i, 33) * 26; for (let y = 0; y < h; y++) { const ww = w + (y > h * 0.3 ? (y - h * 0.3) * 1.4 : 0); for (let k = 0; k < ww; k++) if (dith(x - ww / 2 + k, 60 - h + y, 0.55 + y / h * 0.3)) D.px(x - ww / 2 + k, 60 - h + y, 'c'); } }
+  }), cam * 0.03, 70);
+  // far mesas and hoodoos: lit left faces, shadowed right faces, crevices, flat lit tops
+  tile(strip('cy-far', 900, 96, () => {
+    for (let i = 0; i < 8; i++) {
+      const cx = i * 112 + hsh(i, 41) * 40, w = 46 + hsh(i, 42) * 60, h = 30 + hsh(i, 43) * 38;
+      for (let y = 0; y < h; y++) { const ww = w + (y > h * 0.22 ? (y - h * 0.22) * 1.1 : 0) + (hsh(y >> 2, i) - 0.5) * 3, xa = cx - ww / 2; for (let k = 0; k < ww; k++) { const u = k / ww; D.px(xa + k, 96 - h + y, y < 2 ? 'b' : u < 0.12 ? 'c' : u > 0.7 ? (dith(xa + k, y, (u - 0.7) * 2.5) ? 'e' : 'd') : ((y + Math.round(u * 6)) % 9 === 0 ? 'e' : 'd')); } }
+      for (let c = 0; c < 3; c++) { const fx = cx - w / 3 + hsh(i, 44 + c) * w * 0.7; for (let y = 4 + c * 3; y < h; y++) D.px(fx + Math.round(Math.sin(y / 5 + c) * 1.2), 96 - h + y, 'e'); }
+      // a hoodoo beside it: a pillar with a cap rock
+      const hx = cx + w * 0.75, hh = 16 + hsh(i, 47) * 18; D.rect(hx - 2, 96 - hh, 5, hh, 'd'); D.rect(hx - 2, 96 - hh, 1, hh, 'c'); D.rect(hx + 2, 96 - hh, 1, hh, 'e'); D.rect(hx - 4, 96 - hh - 3, 9, 3, 'e'); D.rect(hx - 4, 96 - hh - 3, 9, 1, 'c');
+    }
+  }), cam * 0.07, 78);
+  // the canyon walls with the foundries
+  const mid = imgStrip('cy-mid', 1024, PH, P => {
     for (let x = 0; x < 1024; x++) {
-      const top = 120 + Math.round(Math.sin(x / 37) * 10 + Math.sin(x / 11) * 3 + (hsh(x >> 4, 44) - 0.5) * 6);
-      for (let y = top; y < PH; y++) { const band = ((y + Math.round(Math.sin(x / 23) * 3)) >> 2) % 5; D.px(x, y, y === top ? 'c' : band === 0 ? 'd' : band === 3 ? 'f' : 'e'); }
+      const top = 120 + Math.round(Math.sin(x / 37) * 10 + Math.sin(x / 11) * 3 + (hsh(x >> 4, 44) - 0.5) * 6 + (hsh(x >> 2, 45) < 0.12 ? -2 : 0));
+      const dip = Math.round(Math.sin(x / 61) * 4 + Math.sin(x / 23) * 2);
+      // the slope of the rim decides the light: faces turned left catch the sun, faces turned right fall into shade
+      const slope = (Math.sin((x + 1) / 37) - Math.sin(x / 37)) * 37, shade = clamp(0.15 + slope * 0.35, 0, 0.7);
+      for (let y = top; y < PH; y++) P(x, y, y === top ? 'b' : y === top + 1 ? 'c' : rockAt(x, y, y + dip, shade));
     }
-    for (const x of [120, 330, 560, 780, 930]) {
-      const by = 118; D.rect(x - 26, by, 52, 40, '1'); D.rect(x - 24, by + 2, 48, 36, 'f'); for (let k = 0; k < 5; k++) D.rect(x - 20 + k * 9, by + 10, 5, 7, 'o'); for (let k = 0; k < 5; k++) D.rect(x - 20 + k * 9, by + 22, 5, 7, 'n');
-      D.rect(x - 30, by - 4, 60, 4, '1'); for (let k = 0; k < 3; k++) { const cx = x - 16 + k * 14, h = 40 + k * 8; D.rect(cx, by - h, 6, h, '1'); D.rect(cx + 1, by - h, 4, h, '9'); D.rect(cx, by - h + 4, 6, 1, 'q'); D.rect(cx, by - h + 8, 6, 1, 'q'); }
-    }
-  });
+    // cracks down the faces, lit on one lip
+    for (let i = 0; i < 26; i++) { let cx = hsh(i, 46) * 1024; const y0 = 126 + hsh(i, 47) * 14, len = 20 + hsh(i, 48) * 50; for (let y = y0; y < y0 + len; y++) { cx += (hsh(i * 97 + y, 49) - 0.5) * 1.4; P(cx, y, 'f'); P(cx + 1, y, 'c'); } }
+  }, () => { for (const [x, v] of [[120, 0.2], [330, 0.8], [560, 0.5], [780, 0.1], [930, 0.6]]) foundry(x, 118, v); });
   tile(mid, cam * 0.22, 0);
   // smoke from the stacks, drifting back
-  for (const x of [120, 330, 560, 780, 930]) for (let k = 0; k < 3; k++) {
-    const sx = ((x - 16 + k * 14 + 3 - cam * 0.22) % 1024 + 1024) % 1024, top = 118 - 40 - k * 8;
-    if (sx < -60 || sx > W + 20) continue;
-    const ps = [];
-    for (let j = 0; j < 14; j++) ps.push((f * 0.4 + j * 9 + k * 5) % 126);
-    ps.sort((p, q) => q - p);   // the oldest (highest) first, the fresh smoke over it
-    for (const a of ps) {
-      const r = 2.5 + a / 12, y = top - a * 0.7, xx = sx - a * 0.5 + Math.sin(a / 9 + k) * 3;
-      // each puff: a dark body, a lit crown towards the sun, and it thins out (dithered away) as it rises
-      puff(xx, y, r, a < 50 ? '1' : '9', a < 50 ? '9' : '8', a < 70 ? 0 : (a - 70) / 56);
+  for (const [x, v] of [[120, 0.2], [330, 0.8], [560, 0.5], [780, 0.1], [930, 0.6]]) {
+    const w = 56 + Math.round(v * 14), x0 = x - w / 2;
+    for (let k = 0; k < 3; k++) {
+      const sx = ((x0 + 8 + k * 14 + 3 - cam * 0.22) % 1024 + 1024) % 1024, top = 118 - 40 - k * 8 - Math.round(v * 6) - 3;
+      if (sx < -60 || sx > W + 20) continue;
+      const ps = [];
+      for (let j = 0; j < 14; j++) ps.push((f * 0.4 + j * 9 + k * 5) % 126);
+      ps.sort((p, q) => q - p);   // the oldest (highest) first, the fresh smoke over it
+      for (const a of ps) {
+        const r = 2.5 + a / 12, y = top - a * 0.7, xx = sx - a * 0.5 + Math.sin(a / 9 + k) * 3;
+        puff(xx, y, r, a < 50 ? '1' : '9', a < 50 ? '9' : '8', a < 70 ? 0 : (a - 70) / 56);
+      }
     }
   }
   marks('canyon', 0, cam, f, S);
-  // the canyon floor (moves with the world): rail, sleepers, slag channel glowing
-  const fl = strip('cy-floor', 512, PH - GROUND + 2, () => {
-    for (let x = 0; x < 512; x++) for (let y = 0; y < PH - GROUND + 2; y++) D.px(x, y, y < 1 ? 'c' : dith(x, y, hsh(x, y) * 0.6) ? 'f' : 'e');
-    for (let x = 0; x < 512; x += 6) D.rect(x, 9, 3, 4, 'f');
-    D.rect(0, 9, 512, 1, '8'); D.rect(0, 12, 512, 1, '8');
-    for (let x = 0; x < 512; x++) { const y = 18 + Math.round(Math.sin(x / 21) * 1.5); D.px(x, y, 'o'); D.px(x, y + 1, 'n'); }
-    for (let i = 0; i < 30; i++) { const x = hsh(i, 51) * 512, y = 2 + hsh(i, 52) * 6; D.rect(x, y, 3, 2, 'd'); D.px(x, y - 1, 'c'); }
+  // the pipeline on its trestles, nearer than the walls
+  tile(strip('cy-pipe', 1200, 44, () => {
+    for (let i = 0; i < 1200; i += 60) { const h = 26 + Math.round(hsh(i, 52) * 6); D.rect(i + 4, 44 - h, 2, h, '1'); D.rect(i + 18, 44 - h, 2, h, '1'); for (let k = 0; k < h - 6; k += 8) { ln(i + 5, 44 - h + k + 6, i + 19, 44 - h + k + 14, '1'); ln(i + 19, 44 - h + k + 6, i + 5, 44 - h + k + 14, '1'); } D.rect(i + 2, 44 - h, 20, 2, '1'); }
+    for (let x = 0; x < 1200; x++) { const y = 10 + Math.round(Math.sin(x / 190) * 3); D.px(x, y - 3, '1'); D.px(x, y - 2, 'd'); D.px(x, y - 1, 'e'); D.px(x, y, 'e'); D.px(x, y + 1, 'f'); D.px(x, y + 2, '1'); if (x % 30 === 0) { D.rect(x, y - 4, 2, 8, '1'); D.px(x, y - 3, 'c'); } if (hsh(x, 53) < 0.04) D.px(x, y, 'o'); }
+  }), cam * 0.45, GROUND - 46);
+  // the canyon floor (moves with the world): ballast, sleepers and rails, the slag channel with its crust, rocks and scrap
+  const fl = imgStrip('cy-floor', 512, PH - GROUND + 2, P => {
+    for (let x = 0; x < 512; x++) for (let y = 0; y < PH - GROUND + 2; y++) { const r = hsh(x * 3 + y * 517, 54); P(x, y, y < 1 ? 'c' : y < 2 ? 'd' : r < 0.18 ? 'd' : r < 0.55 ? 'e' : 'f'); }
+    for (let x = 0; x < 512; x++) { const y = 18 + Math.round(Math.sin(x / 21) * 1.5); P(x, y - 1, '1'); P(x, y, 'm'); P(x, y + 1, 'n'); P(x, y + 2, 'o'); if (hsh(x >> 2, 55) < 0.3) { P(x, y, 'n'); P(x, y + 1, 'o'); } if (hsh(x, 56) < 0.05) P(x, y, 'l'); }
+  }, () => {
+    for (let x = 0; x < 512; x += 6) { D.rect(x, 8, 4, 5, '1'); D.rect(x, 8, 3, 1, 'd'); D.rect(x, 9, 3, 3, 'f'); }
+    for (const ry of [9, 12]) { D.rect(0, ry - 1, 512, 1, '1'); D.rect(0, ry, 512, 1, '8'); D.rect(0, ry + 1, 512, 1, '9'); }
+    for (let i = 0; i < 30; i++) { const x = hsh(i, 51) * 512, y = 2 + hsh(i, 52) * 5, w = 3 + Math.round(hsh(i, 57) * 3); D.rect(x - 1, y, w + 2, 3, '1'); D.rect(x, y, w, 2, 'd'); D.rect(x, y, w - 1, 1, 'c'); D.px(x + w - 1, y + 1, 'f'); }
+    for (let i = 0; i < 4; i++) { const x = 40 + i * 128 + hsh(i, 58) * 50; if (i & 1) { D.rect(x, 1, 6, 7, '1'); D.rect(x + 1, 2, 4, 5, 'o'); D.rect(x + 1, 3, 4, 1, 'f'); D.rect(x + 1, 5, 4, 1, 'f'); D.rect(x + 1, 2, 1, 5, 'n'); } else { D.rect(x, 4, 14, 3, '1'); D.rect(x + 1, 5, 12, 1, '9'); D.rect(x + 3, 2, 2, 5, '1'); } }
   });
   tile(fl, cam, GROUND - 1);
-  for (let i = 0; i < 8; i++) { const x = ((i * 61 - cam) % 330 + 330) % 330, on = ((f >> 3) + i) & 1; D.px(x, GROUND + 17, on ? 'm' : 'o'); }
+  // the slag glints and slowly bubbles
+  for (let i = 0; i < 10; i++) { const x = ((i * 61 - cam) % 330 + 330) % 330, on = ((f >> 3) + i) & 1, yy = GROUND + 17 + Math.round(Math.sin((x + cam) / 21) * 1.5); D.px(x, yy, on ? 'l' : 'm'); if (((f >> 4) + i * 3) % 7 === 0) D.px(x + 1, yy - 1, 'n'); }
 }
 function canyonFront(cam, f, t, rc) {
   tile(strip('cy-near', 900, 30, () => {
-    for (let i = 0; i < 6; i++) { const x = i * 150 + hsh(i, 61) * 60, w = 16 + hsh(i, 62) * 18, h = 14 + hsh(i, 63) * 14; for (let y = 0; y < h; y++) { const ww = w * (0.6 + y / h * 0.6); D.rect(x - ww / 2, 30 - h + y, ww, 1, y < 2 ? 'd' : 'f'); } D.rect(x - w * 0.3, 30 - h, w * 0.3, 1, 'c'); }
+    for (let i = 0; i < 6; i++) {
+      const x = i * 150 + hsh(i, 61) * 60, w = 16 + hsh(i, 62) * 18, h = 14 + hsh(i, 63) * 14;
+      for (let y = 0; y < h; y++) { const ww = w * (0.6 + y / h * 0.6), xa = x - ww / 2; D.px(xa - 1, 30 - h + y, '1'); D.px(xa + ww, 30 - h + y, '1'); for (let k = 0; k < ww; k++) { const u = k / ww; D.px(xa + k, 30 - h + y, y === 0 ? '1' : y < 2 ? 'c' : u < 0.25 ? 'd' : u > 0.7 ? (dith(xa + k, y, 0.6) ? 'f' : 'e') : ((y + i) % 5 === 0 ? 'f' : 'e')); } }
+      D.rect(x - w * 0.3, 30 - h + 1, w * 0.3, 1, 'b');
+      // a rusted I-beam leaning out of every other rock
+      if (i & 1) { for (let k = 0; k < 18; k++) { D.rect(x + w * 0.3 + k, 30 - h - 2 - k * 0.7, 2, 3, '1'); D.px(x + w * 0.3 + k, 30 - h - 1 - k * 0.7, k % 4 ? 'd' : 'o'); } }
+    }
   }), rc * 2, PH - 26);
 }
 
@@ -540,8 +626,9 @@ function eyeMark(cam, f) {
 
 /* ---- RED CANYON: the arch and its train, the oil field, the dam behind the GOLIATH ---- */
 function archArt() {
-  return strip('lm-arch', 300, 110, () => {
-    // two mesas leaning in, joined by a natural bridge; the strata run through both
+  return imgStrip('lm-arch', 300, 110, P => {
+    // two mesas leaning in, joined by a natural bridge; the ledged strata run through both, the left faces catch the sun,
+    // the right pillar and the underside of the span fall into shade
     for (let y = 0; y < 110; y++) {
       const L = 38 - y * 0.34 + (hsh(y >> 2, 14) - 0.5) * 5, R = 262 + y * 0.34 + (hsh(y >> 2, 15) - 0.5) * 5;
       for (let x = Math.max(0, Math.round(L)); x < Math.min(300, Math.round(R)); x++) {
@@ -549,13 +636,26 @@ function archArt() {
         if (y < top) continue;
         const u = (x - 150) / 96, inner = Math.abs(u) < 1, bot = 26 + Math.round((1 - Math.sqrt(Math.max(0, 1 - u * u))) * 84);
         if (inner && y >= bot) continue;
-        const band = ((y + Math.round(Math.sin(x / 19) * 3)) >> 3) % 3, edgeL = x - L < 3, edgeR = R - x < 3;
-        D.px(x, y, y - top < 2 ? 'c' : inner && bot - y < 3 ? 'f' : edgeR ? 'f' : edgeL ? 'c' : band === 1 ? 'e' : x > 150 && dith(x, y, 0.35) ? 'e' : 'd');
+        const edgeL = x - L < 2, edgeR = R - x < 3, under = inner ? bot - y : 99;
+        let c;
+        if (y - top < 1) c = 'b'; else if (y - top < 2) c = 'c';
+        else if (edgeR || under < 2) c = '1';
+        else if (edgeL) c = 'c';
+        else if (under < 6) c = dith(x, y, 0.75 - under * 0.1) ? 'f' : 'e';
+        else c = rockAt(x, y, y + Math.round(Math.sin(x / 19) * 3), clamp((x - 150) / 140 + (inner ? 0.25 - (bot - y) / 120 : 0), 0, 0.75));
+        P(x, y, c);
       }
     }
-    // the tunnel mouths in each pillar, the rails along the top
-    for (const tx of [40, 260]) { for (let y = 0; y < 9; y++) { const w = Math.round(Math.sqrt(1 - ((8 - y) / 9) ** 2) * 6); D.rect(tx - w, 2 + y, w * 2 + 1, 1, 'f'); } }
-    D.rect(30, 10, 240, 1, '9'); D.rect(30, 11, 240, 1, 'f');
+    // cracks down the pillars, lit on one lip; boulders fallen at the feet
+    for (let i = 0; i < 9; i++) { let cx = i < 5 ? 14 + hsh(i, 16) * 40 : 236 + hsh(i, 16) * 40; const y0 = 18 + hsh(i, 17) * 30, len = 16 + hsh(i, 18) * 40; for (let y = y0; y < Math.min(108, y0 + len); y++) { cx += (hsh(i * 31 + y, 19) - 0.5) * 1.3; P(cx, y, '1'); P(cx + 1, y, i < 5 ? 'c' : 'e'); } }
+  }, () => {
+    // the tunnel mouths in each pillar with dressed stone round them, the rails and sleepers along the top
+    for (const tx of [40, 260]) { for (let y = 0; y < 10; y++) { const w = Math.round(Math.sqrt(1 - ((9 - y) / 10) ** 2) * 7); D.rect(tx - w - 1, 1 + y, w * 2 + 3, 1, y < 2 ? 'c' : 'e'); D.rect(tx - w + 1, 2 + y, w * 2 - 1, 1, y < 4 ? '1' : 'f'); } D.rect(tx - 1, 2, 3, 1, 'b'); }
+    for (let x = 30; x < 270; x += 4) D.rect(x, 10, 2, 2, '1');
+    D.rect(30, 9, 240, 1, '9'); D.rect(30, 10, 240, 1, '8');
+    // a little trestle signal and a hut on the span
+    D.rect(98, 1, 1, 9, '1'); D.rect(96, 1, 5, 2, '1'); D.px(97, 1, 'q'); D.px(99, 1, 'l');
+    D.rect(196, 3, 10, 6, '1'); D.rect(197, 4, 8, 5, 'e'); D.rect(195, 2, 12, 2, '1'); D.rect(199, 5, 2, 2, 'n');
   });
 }
 function archMark(cam, f) {
@@ -570,12 +670,29 @@ function archMark(cam, f) {
 }
 function fieldArt() {
   return strip('lm-field', 220, 110, () => {
-    for (const [x, h] of [[30, 86], [96, 100], [160, 70]]) { lattice(x, 108, x, 108 - h, 13, 2, '1', 8); for (let y = 108 - h; y < 108; y += 3) D.px(x + 2 + (108 - y) / h * 11, y, 'e'); D.rect(x - 4, 106 - h, 9, 3, '1'); }
-    // the tanks and the pipes between them
-    for (const [x, r] of [[56, 13], [128, 16], [196, 12]]) { D.rect(x - r, 108 - r * 1.6, r * 2, r * 1.6, 'f'); ell(x, 108 - r * 1.6, r, 3, 'e'); D.rect(x - r, 108 - r * 1.6, 2, r * 1.6, 'e'); for (let y = 108 - r * 1.6 + 5; y < 108; y += 6) D.rect(x - r, y, r * 2, 1, '1'); }
-    D.rect(0, 100, 220, 2, '1'); D.rect(0, 100, 220, 1, 'e'); D.rect(70, 92, 44, 2, '1'); D.rect(144, 94, 40, 2, '1');
-    // the flare stack
-    D.rect(178, 30, 4, 78, '1'); D.rect(179, 30, 1, 78, 'e'); for (let y = 36; y < 108; y += 12) D.rect(176, y, 8, 1, '1');
+    // the derricks: a lattice lit on the sunward leg, a crown block, a walkway and a doghouse at the foot
+    for (const [x, h] of [[30, 86], [96, 100], [160, 70]]) {
+      lattice(x, 108, x, 108 - h, 13, 2, '1', 8); for (let y = 108 - h; y < 108; y += 3) D.px(x + 2 + (108 - y) / h * 11, y, 'e');
+      D.rect(x - 4, 106 - h, 9, 3, '1'); D.rect(x - 3, 107 - h, 7, 1, '9'); D.rect(x, 103 - h, 1, 3, '1');
+      const wy = 108 - Math.round(h * 0.45); D.rect(x - 9, wy, 19, 2, '1'); for (let k = -9; k < 10; k += 3) D.px(x + k, wy - 2, '1'); D.rect(x - 9, wy - 3, 19, 1, '1');
+      D.rect(x + 8, 98, 12, 10, '1'); D.rect(x + 9, 99, 10, 9, 'e'); D.rect(x + 9, 99, 10, 1, 'd'); D.rect(x + 11, 101, 3, 3, 'n'); D.rect(x + 16, 102, 2, 6, 'f');
+    }
+    // the tanks: round, lit on the left and shaded on the right, banded with rivets, a stair winding up, a vent on the roof
+    for (const [x, r] of [[56, 13], [128, 16], [196, 12]]) {
+      const h = Math.round(r * 1.6), y0 = 108 - h;
+      D.rect(x - r - 1, y0 - 3, r * 2 + 2, h + 3, '1');
+      for (let k = 0; k < r * 2; k++) { const u = k / (r * 2); D.rect(x - r + k, y0, 1, h, u < 0.1 ? 'b' : u < 0.3 ? '8' : u < 0.7 ? (dith(x + k, y0 + k, (u - 0.3) * 2) ? '1' : '9') : '1'); }
+      ell(x, y0, r, 3, '9'); ell(x - 2, y0 - 1, r - 4, 1.5, '8'); D.rect(x - 1, y0 - 5, 3, 3, '1');
+      for (let y = y0 + 5; y < 108; y += 6) { D.rect(x - r, y, r * 2, 1, '1'); for (let k = 2; k < r * 2; k += 4) D.px(x - r + k, y - 1, k < r ? 'b' : '9'); }
+      for (let k = 0; k < h; k += 2) D.px(x - r + 2 + Math.round(k / h * r * 1.6), 106 - k, 'n');
+      D.rect(x - 4, y0 + 7, 8, 5, '1'); D.rect(x - 3, y0 + 8, 6, 3, x === 128 ? 'q' : '9');
+    }
+    // the pipes between them, flanged
+    D.rect(0, 100, 220, 3, '1'); D.rect(0, 100, 220, 1, 'd'); D.rect(0, 101, 220, 1, 'e'); for (let x = 6; x < 220; x += 18) { D.rect(x, 99, 2, 5, '1'); D.px(x, 99, 'c'); }
+    D.rect(70, 91, 44, 3, '1'); D.rect(70, 91, 44, 1, 'd'); D.rect(144, 93, 40, 3, '1'); D.rect(144, 93, 40, 1, 'd');
+    // the flare stack, guyed
+    D.rect(177, 30, 6, 78, '1'); D.rect(178, 30, 2, 78, '9'); D.rect(180, 30, 1, 78, '8'); for (let y = 36; y < 108; y += 12) { D.rect(175, y, 10, 2, '1'); D.px(176, y, '9'); }
+    ln(180, 40, 150, 108, '1'); ln(180, 40, 214, 108, '1');
   });
 }
 function fieldMark(cam, f) {
@@ -594,14 +711,29 @@ function fieldMark(cam, f) {
   }
 }
 function damArt() {
-  return strip('lm-dam', 340, 110, () => {
-    // the face in the evening light: warm concrete, shadowed buttresses, darker towards the foot
-    for (let x = 0; x < 340; x++) for (let y = 0; y < 110; y++) { const t = y / 110, shade = x % 44 < 8; D.px(x, y, y < 2 ? 'G' : y < 4 ? 'b' : shade ? (dith(x, y, 0.3 + t * 0.5) ? 'f' : 'e') : dith(x, y, 0.15 + t * 0.7) ? 'e' : 'F'); }
-    for (let x = 0; x < 340; x += 44) { D.rect(x, 0, 1, 110, 'b'); for (let y = 10; y < 110; y += 14) D.rect(x + 2, y, 4, 1, 'f'); }
-    for (let y = 22; y < 110; y += 22) for (let x = 0; x < 340; x++) if (x % 44 >= 8 && dith(x, y, 0.5)) D.px(x, y, 'e');
-    // the gate housings over the spillways, the lamp posts on the crest
-    for (const gx of [116, 160, 204]) { D.rect(gx - 9, 0, 18, 14, 'e'); D.rect(gx - 9, 0, 18, 1, 'G'); D.rect(gx - 7, 14, 14, 6, 'f'); }
-    for (let x = 20; x < 340; x += 30) D.rect(x, -0, 1, 3, 'f');
+  return imgStrip('lm-dam', 340, 110, P => {
+    // the face in the evening light: warm concrete poured in lifts, shadowed buttresses with lit edges, darker towards the
+    // foot, water stains running down from the crest and below each gate
+    for (let x = 0; x < 340; x++) {
+      const bx = x % 44, stain = hsh(x >> 1, 120) < 0.18 ? 20 + hsh(x >> 1, 121) * 60 : 0, gate = [116, 160, 204].some(g => Math.abs(x - g) < 12 && Math.abs(x - g) > 6);
+      for (let y = 0; y < 110; y++) {
+        const t = y / 110; let c;
+        if (y < 2) c = 'G'; else if (y < 4) c = 'b'; else if (y < 5) c = '1';
+        else if (bx === 0) c = 'b'; else if (bx === 1) c = 'G';
+        else if (bx < 8) c = bx === 7 ? '1' : dith(x, y, 0.3 + t * 0.5) ? 'f' : 'e';
+        else { c = dith(x, y, 0.12 + t * 0.66) ? 'e' : 'F'; if ((y - 5) % 11 === 0) c = 'e'; else if ((y - 5) % 11 === 1 && c === 'F') c = 'G'; if ((bx - 8) % 18 === 0 && ((y - 5) / 11 | 0) % 2 === 0 && dith(x, y, 0.6)) c = 'e'; if ((stain && y < stain && dith(x, y, 0.55)) || (gate && y > 18 && dith(x, y, 0.6))) c = c === 'F' ? 'e' : 'f'; }
+        P(x, y, c);
+      }
+    }
+  }, () => {
+    // the crest: a parapet with a railing, lamp posts; the gate housings over the spillways with their windows and hoist gear
+    for (let x = 0; x < 340; x += 3) D.px(x, -0, '1');
+    for (const gx of [116, 160, 204]) { D.rect(gx - 10, 0, 20, 15, '1'); D.rect(gx - 9, 0, 18, 14, 'e'); D.rect(gx - 9, 0, 18, 1, 'G'); D.rect(gx - 9, 1, 2, 13, 'F'); D.rect(gx - 5, 3, 3, 3, '1'); D.rect(gx + 2, 3, 3, 3, '1'); D.px(gx - 4, 4, 'n'); D.px(gx + 3, 4, 'n'); D.rect(gx - 7, 14, 14, 6, '1'); D.rect(gx - 6, 14, 12, 5, 'f'); for (let k = -6; k < 6; k += 2) D.px(gx + k, 16, '9'); }
+    for (let x = 20; x < 340; x += 30) D.rect(x, 0, 1, 3, '1');
+    // inspection gallery doors and a ladder up one buttress, a pipe at the foot
+    for (const [dx, dy] of [[30, 60], [250, 52], [300, 74]]) { D.rect(dx, dy, 6, 9, '1'); D.rect(dx + 1, dy + 1, 4, 8, 'f'); D.px(dx + 4, dy + 5, 'n'); D.rect(dx - 2, dy + 9, 10, 1, '1'); }
+    for (let y = 8; y < 108; y += 3) D.rect(268, y, 4, 1, '1'); D.rect(267, 8, 1, 100, '1'); D.rect(272, 8, 1, 100, '1');
+    D.rect(0, 100, 340, 4, '1'); D.rect(0, 101, 340, 1, '9'); D.rect(0, 102, 340, 1, '8'); for (let x = 10; x < 340; x += 24) D.rect(x, 99, 2, 6, '1');
   });
 }
 function damMark(cam, f) {
