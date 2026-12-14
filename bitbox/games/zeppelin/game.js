@@ -1132,11 +1132,11 @@ const G = {
         if (e.k !== 'rock' && (e.vx || e.vy)) rot = fl ? Math.atan2(e.vy, e.vx) : Math.atan2(e.vy, e.vx) - Math.PI;
         if (e.k === 'gnat' && e.lp === 1) rot = Math.atan2(e.vy, e.vx) - Math.PI;
         D.spr(nm, x - (sp.w >> 1), y - (sp.h >> 1), { flip: fl && !(e.k === 'gnat' && e.lp === 1), tint, rot: Math.abs(rot) > 0.02 ? rot : 0 });
-        if (e.k === 'rock') { D.rect(x + 4, y + 4, 2, 2 + ((f >> 1) & 1) * 2, 'm'); D.px(x + 4, y + 7 + ((f >> 1) & 1) * 2, 'l'); }
+        if (e.k === 'rock') { D.rect(x + 3, y + 6, 2, 2 + ((f >> 1) & 1) * 2, 'm'); D.px(x + 3, y + 9 + ((f >> 1) & 1) * 2, 'l'); }
         break;
       }
       case 'gyro': {
-        D.spr('gyro', x - 10, y - 7, { tint });
+        D.spr('gyro', x - 11, y - 8, { tint });
         const r = 13, a = e.rot || 0; for (let k = -r; k <= r; k++) { const w = Math.abs(Math.cos(a)); D.px(x + k * w, y - 8 - Math.abs(k) * 0.05, k % 3 ? '8' : '9'); }
         D.rect(x - 1, y - 9, 2, 2, '1');
         break;
@@ -1144,44 +1144,84 @@ const G = {
       case 'kite': {
         // the cable runs down into the cloud sea; the mine hangs on it
         for (let yy = y + 6; yy < PH; yy += 2) D.px(x + Math.sin((yy + f) / 30) * 1.5, yy, '1');
-        D.spr('kite', x - 9, y - 6, { tint }); D.spr('mine', x - 4, y + 18, { tint: tint || ((f >> 4) & 1 ? null : { q: 'p' }) });
+        D.spr('kite', x - 11, y - 7, { tint }); D.spr('mine', x - 4, y + 18, { tint: tint || ((f >> 4) & 1 ? null : { q: 'p' }) });
         break;
       }
       case 'flak': {
-        const a = e.aim || -1.2, rc = e.recoil > 0 ? e.recoil-- : 0;
-        D.rect(x - 9, y + 1, 19, 5, '1'); D.rect(x - 8, y + 2, 17, 3, tint || '9'); D.rect(x - 8, y + 2, 17, 1, tint || '8');
-        line(x, y - 1, x + Math.cos(a) * (11 - rc * 0.5), y - 1 + Math.sin(a) * (11 - rc * 0.5), '1', 3); line(x, y - 1, x + Math.cos(a) * (10 - rc * 0.5), y - 1 + Math.sin(a) * (10 - rc * 0.5), tint || '8');
-        ell(x, y - 1, 5, 4, '1'); ell(x, y - 1, 4, 3, tint || 'q'); D.px(x - 1, y - 3, 's');
+        // a sandbagged emplacement with a steel turntable (still: one stamp), the barrel with its muzzle brake turning on it,
+        // the red armoured mount over its breech
+        const a = e.aim || -1.2, rc = e.recoil > 0 ? e.recoil-- : 0, L = 12 - rc * 0.5, ca = Math.cos(a), sa = Math.sin(a);
+        D.g.drawImage(this.body('flak', tint, 28, 10, 14, 1, (C, x, y) => {
+          D.rect(x - 12, y + 2, 25, 6, '1');
+          for (let k = 0; k < 6; k++) { const bx = x - 11 + k * 4; D.rect(bx, y + 3, 3, 4, C(k & 1 ? 'F' : 'E')); D.px(bx, y + 3, C('D')); D.px(bx + 2, y + 6, C('F')); }
+          D.rect(x - 9, y + 1, 19, 2, '1'); D.rect(x - 8, y + 1, 17, 1, C('8')); for (let k = -7; k <= 7; k += 3) D.px(x + k, y + 2, C('9'));
+        }), x - 14, y - 1);
+        line(x, y - 1, x + ca * L, y - 1 + sa * L, '1', 3); line(x, y - 1, x + ca * (L - 1), y - 1 + sa * (L - 1), tint || '8');
+        line(x + ca * 4, y - 1 + sa * 4, x + ca * 5, y - 1 + sa * 5, tint || '9'); D.rect(x + ca * L - 1.5, y - 1 + sa * L - 1.5, 3, 3, '1'); D.px(x + ca * L, y - 1 + sa * L, tint || '9');
+        ell(x, y - 1, 5, 4, '1'); ell(x, y - 1, 4, 3, tint || 'q'); ell(x - 1, y - 2, 2, 1, tint || 'p'); D.px(x - 2, y - 3, tint || 's'); D.rect(x - 4, y + 1, 9, 1, tint || 'r');
         break;
       }
       case 'corv': this.paintCorvette(x, y, f, tint, e); break;
       case 'carr': this.paintCarrier(x, y, f, tint, e); break;
     }
   },
-  // the Black Squall's corvette: a black hull, red stripe, three gun blisters under the keel, a smoking stack
-  paintCorvette(x, y, f, tint, e) {
-    const C = c => tint || c;
-    ell(x, y, 31, 11, '1'); ell(x, y, 30, 10, C('2')); ell(x + 2, y - 3, 26, 6, C('3')); ell(x + 4, y - 6, 16, 2, C('4'));
-    D.rect(x - 28, y + 1, 58, 2, C('q')); for (let k = -24; k < 28; k += 6) D.px(x + k, y - 1, C('9'));
-    D.rect(x + 26, y - 11, 6, 22, '1'); D.rect(x + 27, y - 10, 4, 20, C('r')); D.rect(x + 22, y - 1, 12, 3, '1');
-    ell(x - 29, y, 4, 7, '1'); ell(x - 29, y, 3, 6, C('9')); D.px(x - 30, y - 2, C('6'));
-    D.rect(x - 18, y + 9, 36, 6, '1'); D.rect(x - 17, y + 10, 34, 4, C('2')); for (let k = 0; k < 5; k++) D.px(x - 14 + k * 7, y + 11, C((f >> 4) + k & 1 ? 'n' : 'o'));
-    for (let k = 0; k < 3; k++) { const gx = x - 16 + k * 14; ell(gx, y + 16, 3, 2, '1'); ell(gx, y + 16, 2, 1, C('9')); line(gx, y + 16, gx - 5, y + 19, '1'); }
-    D.rect(x - 4, y - 16, 6, 6, '1'); D.rect(x - 3, y - 15, 4, 5, C('9'));
-    D.rect(x - 2, y - 18, 2, 3, '1');
-    // the props at the stern
-    const p = (f >> 1) & 1; line(x + 35, y - 6 + p * 2, x + 35, y + 6 - p * 2, '8');
+  // the still parts of the bigger enemies (こあ2 2026-12-15「敵機もディティールが甘い」): drawn once into a little canvas per tint
+  // (none, or the white of a hit) and stamped, so the plating, rivets and rigging cost one drawImage a frame
+  body(key, tint, w, h, ox, oy, fn) {
+    const k = key + (tint || ''), B = this._bodies || (this._bodies = {});
+    if (!B[k]) { const cv = BB.cv(w, h), prev = D.use(cv.getContext('2d')); fn(c => tint || c, ox, oy); D.use(prev); B[k] = cv; }
+    return B[k];
   },
-  // a supply carrier: a fat grey gasbag, a crate slung under it in a net
+  // the Black Squall's corvette: a black hull plated and riveted, a red stripe, a lit row of ports, a conning tower with its
+  // mast and pennant, red tail fins with a white chevron, a gondola with three gun blisters under the keel
+  paintCorvette(x, y, f, tint, e) {
+    const cv = this.body('corv', tint, 80, 46, 40, 24, (C, x, y) => {
+      ell(x, y, 31, 11, '1'); ell(x, y, 30, 10, C('2')); ell(x + 2, y - 3, 26, 6, C('3')); ell(x + 4, y - 6, 18, 2, C('4')); ell(x + 6, y - 7, 8, 1, C('5'));
+      // the plating: frames down the hull, a seam along it, rivets on every frame
+      for (let k = -22; k <= 22; k += 7) { const hh = Math.round(10 * Math.sqrt(1 - (k / 31) ** 2)); D.rect(x + k, y - hh + 2, 1, hh - 1, C('2')); D.rect(x + k, y + 3, 1, hh - 4, C('1')); for (let r = -hh + 3; r < 0; r += 3) D.px(x + k + 1, y + r, C('5')); }
+      for (let k = -26; k <= 26; k++) if (k & 1) D.px(x + k, y - 5 + Math.round((k / 26) ** 2 * 3), C('1'));
+      // the stripe and the lit ports along it
+      D.rect(x - 28, y + 1, 58, 2, C('q')); D.rect(x - 28, y + 1, 58, 1, C('p'));
+      for (let k = -20; k <= 20; k += 6) { D.rect(x + k, y - 2, 2, 1, C('1')); D.px(x + k, y - 2, C('n')); }
+      // the nose cap: a steel dome, banded, with its own rivets
+      ell(x - 29, y, 4, 7, '1'); ell(x - 29, y, 3, 6, C('9')); ell(x - 30, y - 2, 1, 3, C('8')); D.px(x - 30, y - 3, C('6')); for (let r = -4; r <= 4; r += 2) D.px(x - 26, y + r, C('1'));
+      // the tail: top and bottom fins in red with a white chevron, the stern fin edge-on
+      for (const sg of [-1, 1]) { for (let i = 0; i < 9; i++) D.rect(x + 22 + i * 0.6, y + sg * (8 + i), 10 - i * 0.6, 1, '1'); for (let i = 0; i < 8; i++) D.rect(x + 23 + i * 0.6, y + sg * (8 + i), 8 - i * 0.6, 1, C(i === 3 || i === 4 ? '7' : 'r')); D.px(x + 24, y + sg * 9, C('q')); }
+      D.rect(x + 26, y - 4, 7, 8, '1'); D.rect(x + 27, y - 3, 5, 6, C('r')); D.rect(x + 27, y - 3, 5, 1, C('q')); D.rect(x + 22, y - 1, 12, 3, '1');
+      // the gondola: a long cabin with a window band, and three gun blisters with their barrels
+      D.rect(x - 18, y + 9, 36, 6, '1'); D.rect(x - 17, y + 10, 34, 4, C('2')); D.rect(x - 17, y + 10, 34, 1, C('3')); D.rect(x - 17, y + 13, 34, 1, C('1'));
+      for (let k = -16; k <= 16; k += 8) D.px(x + k, y + 12, C('9'));
+      for (let k = 0; k < 3; k++) { const gx = x - 16 + k * 14; ell(gx, y + 16, 3, 2, '1'); ell(gx, y + 16, 2, 1, C('9')); D.px(gx - 1, y + 15, C('8')); line(gx, y + 16, gx - 5, y + 19, '1'); D.px(gx - 5, y + 19, C('9')); }
+      // the conning tower: plated, a window, a railing, the mast with the squadron's pennant
+      D.rect(x - 5, y - 17, 9, 8, '1'); D.rect(x - 4, y - 16, 7, 7, C('2')); D.rect(x - 4, y - 16, 7, 1, C('4')); D.rect(x - 3, y - 14, 5, 1, C('n')); D.rect(x - 3, y - 14, 1, 1, C('l'));
+      for (let k = -7; k <= 6; k += 2) D.px(x + k, y - 10, C('9')); D.rect(x - 7, y - 9, 14, 1, '1');
+      D.rect(x - 2, y - 23, 1, 7, '1'); D.rect(x - 1, y - 23, 4, 1, C('q')); D.rect(x - 1, y - 22, 3, 1, C('r')); D.px(x + 2, y - 22, C('q'));
+    });
+    D.g.drawImage(cv, x - 40, y - 24);
+    // the lit cabin windows, the props at the stern
+    for (let k = 0; k < 5; k++) D.px(x - 14 + k * 7, y + 11, tint || ((f >> 4) + k & 1 ? 'n' : 'o'));
+    const p = (f >> 1) & 1; line(x + 35, y - 6 + p * 2, x + 35, y + 6 - p * 2, '8'); D.px(x + 34, y, '1');
+  },
+  // a supply carrier: a fat grey gasbag with its gores, a banded nose cap, striped fins, the crate slung under it in a net
   paintCarrier(x, y, f, tint, e) {
-    const C = c => tint || c;
-    ell(x, y, 23, 10, '1'); ell(x, y, 22, 9, C('8')); ell(x - 1, y - 3, 18, 5, C('6')); ell(x - 3, y - 6, 9, 1, C('7'));
-    for (let k = -16; k <= 16; k += 8) for (let dy = -8; dy < 8; dy++) if (Math.abs(dy) < 9 * Math.sqrt(1 - k * k / 600)) D.px(x + k, y + dy, C('9'));
-    D.rect(x + 20, y - 9, 5, 18, '1'); D.rect(x + 21, y - 8, 3, 16, C('9'));
-    line(x - 10, y + 8, x - 6, y + 14, '1'); line(x + 10, y + 8, x + 6, y + 14, '1');
-    D.rect(x - 8, y + 14, 16, 10, '1'); D.rect(x - 7, y + 15, 14, 8, C(e.item === 'R' ? 'j' : 'r')); for (let k = 0; k < 3; k++) D.rect(x - 7, y + 16 + k * 3, 14, 1, C('f'));
-    D.text(e.item === 'R' ? 'R' : 'P', x - 3, y + 15, tint || (e.item === 'R' ? '7' : 'm'), { sh: false });
-    if ((f >> 4) & 1) D.px(x - 22, y, 'p');
+    const cv = this.body('carr' + (e.item === 'R' ? 'R' : 'P'), tint, 60, 42, 30, 14, (C, x, y) => {
+      ell(x, y, 23, 10, '1'); ell(x, y, 22, 9, C('8')); ell(x, y + 3, 21, 6, C('9')); ell(x, y, 21, 7, C('8')); ell(x - 1, y - 3, 18, 5, C('6')); ell(x - 3, y - 6, 9, 1, C('7')); D.px(x - 12, y - 4, C('7'));
+      // the gores: seams that bow with the envelope, a rivet where each meets the band
+      for (let k = -16; k <= 16; k += 8) for (let dy = -8; dy <= 8; dy++) { const hw = 9 * Math.sqrt(Math.max(0, 1 - k * k / 600)); if (Math.abs(dy) < hw) D.px(x + k + Math.round(k / 16 * (1 - (dy / 9) ** 2) * 2), y + dy, C('9')); }
+      for (let k = -18; k <= 18; k++) D.px(x + k, y + 4 + Math.round((k / 22) ** 2 * 3), C(k & 1 ? '9' : '1'));
+      // the nose cap and the fins (red and white)
+      ell(x - 21, y, 2, 5, '1'); ell(x - 21, y, 1, 4, C('E')); D.px(x - 22, y - 1, C('D'));
+      D.rect(x + 20, y - 10, 6, 20, '1'); D.rect(x + 21, y - 9, 4, 18, C('9')); D.rect(x + 21, y - 9, 4, 3, C('q')); D.rect(x + 21, y + 6, 4, 3, C('q')); D.rect(x + 21, y - 1, 4, 2, C('7'));
+      // the net and the crate: planks, iron corners, the letter
+      line(x - 10, y + 8, x - 6, y + 14, '1'); line(x + 10, y + 8, x + 6, y + 14, '1'); line(x - 3, y + 9, x - 3, y + 14, '1'); line(x + 3, y + 9, x + 3, y + 14, '1');
+      const R = e.item === 'R';
+      D.rect(x - 8, y + 14, 16, 11, '1'); D.rect(x - 7, y + 15, 14, 9, C(R ? 'j' : 'r')); D.rect(x - 7, y + 15, 14, 1, C(R ? 'i' : 'q'));
+      for (let k = 0; k < 3; k++) D.rect(x - 7, y + 18 + k * 3, 14, 1, C(R ? 'k' : 'f'));
+      for (const [cx, cy] of [[-7, 15], [6, 15], [-7, 23], [6, 23]]) D.px(x + cx, y + cy, C('m'));
+      D.text(R ? 'R' : 'P', x - 3, y + 16, tint || (R ? '7' : 'm'), { sh: false });
+    });
+    D.g.drawImage(cv, x - 30, y - 14);
+    if ((f >> 4) & 1) D.px(x - 23, y, 'p');
   },
   drawMan(m) {
     const S = this.S, x = Math.round(m.x - S.cam), y = Math.round(m.y);
@@ -1445,7 +1485,7 @@ const G = {
     // from 3 a dive bomber noses down at her
     const kk = C.clamp(1 - (n - (1 - f)) / 9, 0, 1), shx = 48, shy = 168 + kk * 26;
     this.zepWreck(shx, shy, t, 0.12 + kk * 0.18);
-    for (let i = 0; i < 9; i++) { const at = 20 + i * 60; if (t < at) continue; const a = C.out(C.k(t, at, at + 50)), q = this.gnatRing(i, t, shx, shy, kk); D.spr((t >> 2) + i & 1 ? 'gnat1' : 'gnat0', q[0] + (1 - a) * 300 - 9, q[1] - (1 - a) * 60 - 5, { flip: q[2] }); }
+    for (let i = 0; i < 9; i++) { const at = 20 + i * 60; if (t < at) continue; const a = C.out(C.k(t, at, at + 50)), q = this.gnatRing(i, t, shx, shy, kk); D.spr((t >> 2) + i & 1 ? 'gnat1' : 'gnat0', q[0] + (1 - a) * 300 - 12, q[1] - (1 - a) * 60 - 7, { flip: q[2] }); }
     if (n <= 3) { const k3 = C.k(t, 400, 470), hx = 160 + (1 - k3) * 200 - 120 * k3, hy = 30 + k3 * 60; D.spr('hornet', hx - 11, hy - 6, { rot: 0.5 }); }
     for (let i = 0; i < 6; i++) D.rect(0, 216 + (i & 1) * 2, SW, 1, '3');
     for (let i = 0; i < 6; i++) { const x = ((i * 70 - t * 0.3) % 400 + 400) % 400 - 40; C.disc(x, 216 + (i & 1) * 6, 22, '3'); C.disc(x + 18, 220, 16, '4'); }
@@ -1513,7 +1553,7 @@ const G = {
       const x = x0 - 18 - (a - 14) * 0.18 + Math.sin(a / 22 + i) * 8, y = Math.min(198, y0 + 6 + (a - 14) * 0.25);
       D.spr('chute', x - 7, y - 12); if (i === 4) { D.rect(x - 1, y - 20, 1, 6, '1'); D.rect(x, y - 20, 5, 3, (t >> 3) & 1 ? 'q' : 'p'); }
     }
-    for (let i = 0; i < 5; i++) { const a = t / 30 + i * 1.25, gx = t < 120 ? 170 + Math.cos(a) * 100 : 170 + Math.cos(a) * 100 + (t - 120) * 3, gy = 160 + Math.sin(a) * 30 - Math.max(0, t - 120) * 1.2; D.spr((t >> 2) + i & 1 ? 'gnat1' : 'gnat0', gx - 9, gy - 5, { flip: Math.sin(a) > 0 }); }
+    for (let i = 0; i < 5; i++) { const a = t / 30 + i * 1.25, gx = t < 120 ? 170 + Math.cos(a) * 100 : 170 + Math.cos(a) * 100 + (t - 120) * 3, gy = 160 + Math.sin(a) * 30 - Math.max(0, t - 120) * 1.2; D.spr((t >> 2) + i & 1 ? 'gnat1' : 'gnat0', gx - 12, gy - 7, { flip: Math.sin(a) > 0 }); }
     // the plate on its chains
     const drop = C.bounce(C.k(t, 14, 40)), pw = 232, ph = 56, px = 160 - pw / 2, py = Math.round(28 - (1 - drop) * 80), sw = t > 40 ? C.swing(t - 40, 60, 80) * 0.03 : 0;
     for (const cx of [px + 24, px + pw - 25]) for (let y = py - 2; y > OY - 8; y -= 4) { D.rect(cx - 1, y - 3, 3, 3, '9'); D.px(cx, y - 2, '1'); }
@@ -1632,7 +1672,7 @@ const G = {
         const t0 = 90 + i * 8; if (t < t0) continue;
         const q = C.inn(Math.min(1, (t - t0) / 70)), a = t / 18 + i * 0.8, tx = mx + Math.cos(a) * (30 + (i % 3) * 8), ty = my + Math.sin(a) * 18 - 6;
         const x = 290 + (tx - 290) * q, y = 50 + i * 8 + (ty - 50 - i * 8) * q;
-        D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', x - 9, y - 5, { flip: q < 1 ? true : Math.sin(a) > 0 });
+        D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', x - 12, y - 7, { flip: q < 1 ? true : Math.sin(a) > 0 });
         if (q >= 1 && t < 175 && ((t + i * 3) % 12) < 2) line(x, y, mx, my, 'l', 1);
       }
       if (t > 100 && t < 170) C.alpha(C.fa(t, 100, 170, 10) * C.pulse(t, 10, 0.55), () => D.text('RAT-TAT-TAT', mx + Math.sin(t * 1.1), my - 26, 'l', { a: 'c', sh: '0' }));
@@ -1671,7 +1711,7 @@ const G = {
       // the squadron ahead (from 150), shot down by the salvo at 206–240
       for (let i = 0; i < 4; i++) {
         const gx = 340 - Math.max(0, t - 150) * 1.1 + i * 14, gy = 34 + i * 10, kill = 206 + i * 6;
-        if (t < kill) { if (t > 150) D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', gx - 9, gy - 5, { flip: true }); }
+        if (t < kill) { if (t > 150) D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', gx - 12, gy - 7, { flip: true }); }
         else if (t < kill + 60) { const a = t - kill; if (a < 10) disc(gx, gy, 3 + a, a < 5 ? 'l' : 'n'); for (let j = 0; j < 3; j++) disc(gx - a * 0.4 + j * 3, gy + a * 0.6 + a * a * 0.01 - j * 4, 1.5 + j * 0.5, j ? '9' : 'o'); }
       }
       const firing = t > 196 && t < 240;
