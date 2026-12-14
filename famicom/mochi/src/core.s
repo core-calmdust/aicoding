@@ -503,19 +503,18 @@ read_pad:               ; DMC-safe: read until two reads agree
   and pad
   sta pad_new
   rts
-@read1:
+@read1:                   ; (unrolled: no counter; X = 0 after, as the loop left it)
   lda #1
   sta JOY1
   lda #0
   sta JOY1
-  ldx #8
-@bit:
+.repeat 8
   lda JOY1
   and #3
   cmp #1
   rol t0
-  dex
-  bne @bit
+.endrepeat
+  ldx #0
   rts
 
 ; ---------------- random (xorshift32) ----------------
@@ -546,16 +545,29 @@ rand:                   ; A = random byte
 oam_clear:              ; hide every sprite
   lda #0
   sta oam_i
-oam_clear_rest:         ; hide sprites from oam_i to the end
-  ldx oam_i
+oam_clear_rest:         ; hide sprites from oam_i to the end (oam_i 0: all of them)
+  ; into a straight run of stores, one a sprite (4 cycles each, was 16; こあ2 2026-12-14「2-4とかでちょっと処理落ち」).
+  ; Leaves A = $FF, X = 0 and the flags as the loop did (C and V kept, Z set)
+  php
+  lda oam_i
+  lsr
+  lsr
+  sta ocr_p
+  asl
+  adc ocr_p               ; (C clear: 2n < 128) 3n, the run's offset
+  adc #<ocr_run
+  sta ocr_p
+  lda #>ocr_run
+  adc #0
+  sta ocr_p+1
+  plp
   lda #$ff
-@c:
-  sta oam,x
-  inx
-  inx
-  inx
-  inx
-  bne @c
+  ldx #0
+  jmp (ocr_p)
+ocr_run:
+.repeat 64, i
+  sta oam+i*4
+.endrepeat
   rts
 
 .segment "VECTORS"

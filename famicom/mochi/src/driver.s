@@ -132,10 +132,19 @@ voice_reset:              ; X = voice: as Voice.reset()
 
 mus_tick:                 ; one tick of the song: the streams, then the voices' envelopes
   ldx #0
-: jsr stream_step
+@st:
+  lda s_act,x             ; (stream_step's commonest case here: a stream still counting down its low byte)
+  beq @sn
+  lda s_cl,x
+  beq @sf
+  dec s_cl,x
+  jmp @sn
+@sf:
+  jsr stream_step
+@sn:
   inx
   cpx #8
-  bne :-
+  bne @st
   ldx #7                  ; all streams at their end: a jingle that has finished goes quiet
 : lda s_act,x
   bne @run
@@ -259,13 +268,16 @@ sfx_tick:
   rts
 
 ; ---------------- streams ----------------
-rdb:                      ; A = next stream byte
+.if .not .definedmacro(RDB)  ; (this file is assembled into every music bank)
+.macro RDB                ; a stream's next byte → A (inline: the streams read a few bytes on every beat, all voices at once)
   ldy #0
   lda (snd_p),y
   inc snd_p
   bne :+
   inc snd_p+1
-: rts
+:
+.endmacro
+.endif
 
 stream_step:              ; X = stream
   lda s_act,x
@@ -280,7 +292,7 @@ stream_step:              ; X = stream
   lda s_ph,x
   sta snd_p+1
 @rd:
-  jsr rdb
+  RDB
   cmp #$80
   bcs @cmd
   jsr trigger             ; a note
@@ -325,29 +337,29 @@ stream_step:              ; X = stream
 @jl: .lobytes @inst, @vib, @d8, @d16, @g8, @fol, @wait, @jump, @end
 @jh: .hibytes @inst, @vib, @d8, @d16, @g8, @fol, @wait, @jump, @end
 @inst:
-  jsr rdb
+  RDB
   sta s_inst,x
   jmp @rd
 @vib:
-  jsr rdb
+  RDB
   sta s_vd,x
-  jsr rdb
+  RDB
   sta s_vs,x
   jmp @rd
 @d8:
-  jsr rdb
+  RDB
   sta s_dl,x
   lda #0
   sta s_dh,x
   jmp @rd
 @d16:
-  jsr rdb
+  RDB
   sta s_dl,x
-  jsr rdb
+  RDB
   sta s_dh,x
   jmp @rd
 @g8:
-  jsr rdb
+  RDB
   sta s_g,x
   lda #0
   sta s_fol,x
@@ -357,15 +369,15 @@ stream_step:              ; X = stream
   sta s_fol,x
   jmp @rd
 @wait:
-  jsr rdb
+  RDB
   sta s_cl,x
-  jsr rdb
+  RDB
   sta s_ch,x
   jmp @save
 @jump:
-  jsr rdb
+  RDB
   pha
-  jsr rdb
+  RDB
   sta snd_p+1
   pla
   sta snd_p
@@ -557,7 +569,13 @@ vframe:
   lda voltab,y
   sta v_out,x
 @arp:
-  lda #0
+  ; arpeggio, duty and period all at rest (v_st 2 · 4 · 8): the pitch registers' inputs are what they were last frame
+  lda v_st,x
+  and #$0E
+  cmp #$0E
+  bne :+
+  rts
+: lda #0
   sta snd_r
   lda v_st,x
   and #2
@@ -593,14 +611,14 @@ vframe:
   ; pitch envelope: pacc += step[ip] until it runs out (ip = n), or loops
   ldy v_inst,x
   lda inst_pit_hi,y
-  beq @np
+  beq @npi
   sta snd_q+1
   lda inst_pit_lo,y
   sta snd_q
   ldy #0
   lda v_ip,x
   cmp (snd_q),y
-  bcs @np
+  bcs @npi
   sta snd_c
   tay
   iny
@@ -626,6 +644,13 @@ vframe:
   tay
   lda (snd_q),y
   sta v_ip,x
+  jmp @np
+@npi:                     ; no pitch envelope running (none, or run out: it stays so until the next note) and no
+  lda v_vibd,x            ; vibrato: the period is the same every frame from here on (v_st 8; cleared by trigger)
+  bne @np
+  lda v_st,x
+  ora #8
+  sta v_st,x
 @np:
   ; duty
   lda v_st,x
@@ -855,16 +880,16 @@ vframe:
   ; period = T[n] - (step × frac) / 64: a shift-and-add multiply over frac's six bits, the product's top 16 bits
   sta snd_d               ; step: snd_d (hi) snd_c (lo)
   bne @m16
-  ldy #6                  ; a step under 256 (all but the lowest notes): 8 bits
-@m8:
+                          ; a step under 256 (all but the lowest notes): 8 bits (unrolled)
+.repeat 6
   lsr snd_fr
   bcc :+
   clc
   adc snd_c
 : ror a
   ror snd_a
-  dey
-  bne @m8
+.endrepeat
+  ldy #0
   asl snd_a               ; rounded: (step × frac + 32) >> 6
   adc #0
   sta snd_r

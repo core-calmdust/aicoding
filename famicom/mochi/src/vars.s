@@ -69,6 +69,7 @@ in_dx:     .res 1      ; -1 0 1
 in_dy:     .res 1
 in_bits:   .res 1      ; the pad bits the player step reads
 in_new:    .res 1
+ocr_p:     .res 2      ; core.s oam_clear_rest: the jump into its run of stores
 
 .segment "OAM"
 oam:       .res 256

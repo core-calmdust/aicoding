@@ -33,13 +33,24 @@ cl_phl:    .res MAXCLOUD
 cl_phh:    .res MAXCLOUD
 cl_stl:    .res MAXCLOUD
 cl_sth:    .res MAXCLOUD
-mul_a:     .res 1
 blink_on:  .res 1         ; moon-glass floors solid?
 sup_cloud: .res 1         ; result of support: cloud index or $FF
 lv_t0:     .res 1
 lv_t1:     .res 1
 lv_t2:     .res 1
 lv_t3:     .res 1
+
+.segment "WRAM"
+; a cloud's range times 0-15 and times 0-15 x 16 (signed 16), cloud c at c * 16 + n: step_clouds' range x k is
+; two looks and an add (k = 16 kh + kl), not a shift-and-add multiply (こあ2 2026-12-14「2-4とかで処理落ち」)
+cl_tx_lo:  .res MAXCLOUD * 16
+cl_tx_hi:  .res MAXCLOUD * 16
+cl_tx16_lo: .res MAXCLOUD * 16
+cl_tx16_hi: .res MAXCLOUD * 16
+cl_ty_lo:  .res MAXCLOUD * 16
+cl_ty_hi:  .res MAXCLOUD * 16
+cl_ty16_lo: .res MAXCLOUD * 16
+cl_ty16_hi: .res MAXCLOUD * 16
 
 .segment "FIXED"
 ; row address table for the grid
@@ -114,6 +125,28 @@ support:
   lsr
   lsr
   sta lv_t1               ; row
+  cmp #28                 ; (in the grid: the row's address once for the three probes — tile_cr / is_top inline)
+  bcs @slow
+  tay
+  lda grid_lo,y
+  sta ptr2
+  lda grid_hi,y
+  sta ptr2+1
+  lda sup_x
+  jsr @pr
+  bcs @hit
+  lda sup_x
+  sec
+  sbc #3
+  jsr @pr
+  bcs @hit
+  lda sup_x
+  clc
+  adc #3
+  jsr @pr
+  bcs @hit
+  jmp @clouds
+@slow:
   lda sup_x
   jsr @probe
   bcs @hit
@@ -152,6 +185,27 @@ support:
   lda #0
   rts
 @hit:
+  rts
+@pr:                      ; @probe with ptr2 at the row already: the same results (A, carry, Y, lv_t0, lv_t3)
+  lsr
+  lsr
+  lsr
+  sta lv_t0
+  tay
+  lda (ptr2),y
+  pha
+  stx lv_t3
+  tay
+  lda top_tbl,y
+  ldy lv_t0
+  cmp #2
+  bne :+
+  lda blink_on
+  cmp #1
+  pla
+  rts
+: cmp #1
+  pla
   rts
 @probe:                   ; A = px → carry set if the tile at (px, row) is a top; A = kind
   lsr
@@ -353,6 +407,141 @@ pole_at:
   clc
   rts
 
+; CL_MUL: lv_t0/lv_t1 = range * k (k = lv_t3, range = r,x; signed 16) from the cloud's tables: k = 16 kh + kl,
+; range * k = T[kl] + T16[kh] (was a shift-and-add multiply, mul_s8u8). Keeps X.
+.macro CL_MUL r, tlo, thi, slo, shi
+  lda r,x
+  beq :+
+  txa
+  asl
+  asl
+  asl
+  asl
+  sta lv_t2
+  lda lv_t3
+  and #$0F
+  ora lv_t2
+  tay
+  lda tlo,y
+  sta lv_t0
+  lda thi,y
+  sta lv_t1
+  lda lv_t3
+  lsr
+  lsr
+  lsr
+  lsr
+  ora lv_t2
+  tay
+  lda slo,y
+  clc
+  adc lv_t0
+  sta lv_t0
+  lda shi,y
+  adc lv_t1
+  sta lv_t1
+  jmp :++
+: sta lv_t0                 ; (a range of 0: no motion on this axis)
+  sta lv_t1
+:
+.endmacro
+
+; cl_tables: X = cloud, after its path is read → its range tables (stageload.s)
+.macro CL_TAB r, tlo, thi, slo, shi
+  .local l, pos
+  lda r,x
+  sta t0                    ; d = range (sign-extended)
+  ldy #0
+  cmp #$80
+  bcc pos
+  dey
+pos:
+  sty t1
+  sta t2                    ; d16 = d * 16
+  sty t3
+  asl t2
+  rol t3
+  asl t2
+  rol t3
+  asl t2
+  rol t3
+  asl t2
+  rol t3
+  txa
+  asl
+  asl
+  asl
+  asl
+  tay
+  lda #0
+  sta t4
+  sta t5
+  sta t6
+  sta t7
+  lda #16
+  sta t8
+l:
+  lda t4
+  sta tlo,y
+  lda t5
+  sta thi,y
+  lda t6
+  sta slo,y
+  lda t7
+  sta shi,y
+  clc
+  lda t4
+  adc t0
+  sta t4
+  lda t5
+  adc t1
+  sta t5
+  clc
+  lda t6
+  adc t2
+  sta t6
+  lda t7
+  adc t3
+  sta t7
+  iny
+  dec t8
+  bne l
+.endmacro
+.segment "GAME2"           ; (stageload runs with the GAME2 piece at $C000: flow.s stage_enter)
+; dg_lists: each column's dango as a list in index order (dg_head / dg_next, stageload.s). Keeps Y.
+dg_lists:
+  tya
+  pha
+  ldx #31
+  lda #$FF
+: sta dg_head,x
+  dex
+  bpl :-
+  ldx dg_n                  ; from the last dango back, each put at its column's head
+  dex
+  bmi @r
+@l:
+  ldy dg_c,x
+  lda dg_head,y
+  sta dg_next,x
+  txa
+  sta dg_head,y
+  dex
+  bpl @l
+@r:
+  pla
+  tay
+  rts
+cl_tables:
+  tya                       ; (stageload's read index)
+  pha
+  CL_TAB cl_rx, cl_tx_lo, cl_tx_hi, cl_tx16_lo, cl_tx16_hi
+  CL_TAB cl_ry, cl_ty_lo, cl_ty_hi, cl_ty16_lo, cl_ty16_hi
+  pla
+  tay
+  rts
+.segment "FIXED"
+
 ; step_clouds: move every cloud one frame along its eased back-and-forth path, keeping the motion in cl_dx / cl_dy.
 ; phase ph (16 bit) advances by step each frame; k = KTAB[ph hi] = (1 - cos(2 pi ph / 65536)) / 2 in 0..255;
 ; x = x0 + range_x * k / 256 (8.8), y = y0 + round(range_y * k / 256). tools/phys.js cloudPos does the same.
@@ -369,14 +558,15 @@ step_clouds:
   sta cl_phl,x
   lda cl_phh,x
   adc cl_sth,x
-  sta cl_phh,x
+  cmp cl_phh,x              ; k comes from the phase's high byte alone: the same k, the same place (no motion)
+  bne :+
+  jmp @same
+: sta cl_phh,x
   tay
   lda ktab,y
   sta lv_t3                 ; k
   ; x = x0*256 + rx*k
-  lda cl_rx,x
-  ldy lv_t3
-  jsr mul_s8u8              ; lv_t0/lv_t1 = rx * k (signed 16)
+  CL_MUL cl_rx, cl_tx_lo, cl_tx_hi, cl_tx16_lo, cl_tx16_hi   ; lv_t0/lv_t1 = rx * k (signed 16)
   lda lv_t1
   clc
   adc cl_x0,x
@@ -393,9 +583,7 @@ step_clouds:
   lda lv_t2
   sta cl_xh,x
   ; y = y0 + round(ry*k/256)
-  lda cl_ry,x
-  ldy lv_t3
-  jsr mul_s8u8
+  CL_MUL cl_ry, cl_ty_lo, cl_ty_hi, cl_ty16_lo, cl_ty16_hi
   lda lv_t0
   asl                       ; carry = rounding bit (>= 128)
   lda lv_t1
@@ -407,50 +595,17 @@ step_clouds:
   lda lv_t2
   sta cl_y,x
   dex
-  bpl @c
-  rts
-
-; mul_s8u8: A (signed) * Y (unsigned) → lv_t0 (lo), lv_t1 (hi), signed 16. Keeps X.
-mul_s8u8:
-  cmp #0                  ; a cloud moving on one axis only multiplies 0 there: skip it (stage 4's clouds)
-  bne :+
-  sta lv_t0
-  sta lv_t1
-  rts
-: sta lv_t2
-  sty lv_t0
+  bmi :+
+  jmp @c
+: rts
+@same:
   lda #0
-  sta lv_t1
-  ; unsigned multiply |A| * Y
-  lda lv_t2
-  bpl @pos
-  eor #$ff
-  clc
-  adc #1
-@pos:
-  sta mul_a
-  lda #0
-  ldy #8
-@m:
-  lsr mul_a
-  bcc @s
-  clc
-  adc lv_t0
-@s:
-  ror
-  ror lv_t1
-  dey
-  bne @m
-  ; result: A = hi, lv_t1 = lo
-  sta mul_a
-  lda lv_t1
-  sta lv_t0
-  lda mul_a
-  sta lv_t1
-  lda lv_t2
-  bpl @done
-  NEG16 lv_t0
-@done:
-  rts
+  sta cl_dxl,x
+  sta cl_dxh,x
+  sta cl_dy,x
+  dex
+  bmi :+
+  jmp @c
+: rts
 
 .include "gen/ktab.inc"
