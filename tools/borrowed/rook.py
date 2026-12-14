@@ -277,6 +277,22 @@ LOWER = {
 }
 for i in range(12):
     LOWER['run%d' % i] = run_frame(i)
+# the weight on the feet (こあ2 2026-12-14「歩き方がやや前のめりなので重心を意識した動きに」): the stride is lifted frame by
+# frame so the foot that carries him stands exactly on the street (no sinking into it, no hovering) and the body only
+# leaves the ground in the short float between steps (RUN_AIR px). The hip then drops onto the bent stance knee by
+# itself, and rises as the leg straightens under him.
+RUN_AIR = [0, 0, 0, 1, 2, 1, 0, 0, 0, 1, 2, 1]
+
+
+def _foot_bottom(fr):
+    import numpy as _np
+    S, _ = lower(dict(fr, lift=0))
+    a = _np.array(S.img())[..., 3]
+    return int(_np.nonzero(a.any(1))[0].max())
+
+
+for i in range(12):
+    LOWER['run%d' % i]['lift'] = _foot_bottom(LOWER['run%d' % i]) - OY + RUN_AIR[i]
 for i in range(6):
     a = math.sin(i / 6 * math.tau) * 12
     LOWER['cwalk%d' % i] = dict(near=(76 + a, 140 - abs(a), 0), far=(-4 - a, 128 - abs(a) * .5, 0), wind=0.1, phase=i, crouch=1)

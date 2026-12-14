@@ -83,7 +83,7 @@ def build_rook():
 
     for aim in ('f', 'u', 'd', 'fu', 'fd'):
         base = {'f': 16, 'u': 2, 'd': 18, 'fu': 8, 'fd': 18}[aim]
-        for pose, dl in (('s', 0), ('r', 13)) if aim != 'fd' else (('s', 0),):   # fd only in the air (pose s)
+        for pose, dl in (('s', 0), ('r', 4)) if aim != 'fd' else (('s', 0),):   # fd only in the air (pose s)
             for f in range(3):
                 up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + (RECOIL_RUN if pose == 'r' else RECOIL)[f], t=f, var=fv(f), kick_k=0.45 if pose == 'r' else 1.0)
     for f in range(3):
