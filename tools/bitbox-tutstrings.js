@@ -13,7 +13,7 @@ const BASE = process.env.BB_BASE || 'http://localhost:8765';
   if (!ids.length) ids = await p.evaluate(() => BB_LIST.map(e => e.id));
   const out = {};
   for (const id of ids) {
-    await p.goto(BASE + '/bitbox/?g=' + id); await p.waitForFunction(() => window.BBX && BBX.game && BBX.game.boot, null, { timeout: 30000 }).catch(() => {});
+    await p.goto(BASE + '/bitbox/?g=' + id, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.BBX && BBX.game && BBX.game.boot, null, { timeout: 30000 }).catch(() => {});
     const has = await p.evaluate(() => !!(BBX.game && BBX.game.startTutorial));
     if (!has) continue;
     out[id] = await p.evaluate(() => {
@@ -21,7 +21,7 @@ const BASE = process.env.BB_BASE || 'http://localhost:8765';
       G.startTutorial(); const n = G.tutInfo().of;
       for (const o of ls.options) {
         ls.value = o.value; ls.dispatchEvent(new Event('change')); r[o.value] = [];
-        for (let i = 0; i < n; i++) { G.S.tut.i = i; r[o.value].push(G.tutStr(G.tutInfo().key)); }
+        for (let i = 0; i < n; i++) { G.S.tut.i = i; const k = G.tutInfo().key, t = G.tutStr(k + 't'); r[o.value].push(G.tutStr(k)); if (t !== k + 't') r[o.value].push(t); }   // (+ a touch screen's own line, <key>t)
       }
       return r;
     });

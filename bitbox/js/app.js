@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const { D, IN } = BB;
 // the game played now, and what follows from it (set again by bind() when another game is switched in)
 let game = BB.GAMES.find(g => g.id === window.BB_GAME) || BB.GAMES[0];
-let AR, PADL, SAVE, twinOn = false;   // twinOn: the aim stick stands in place of B (twinCheck)
+let AR, PADL, SAVE, twinOn = false, halfOn = false;   // twinOn: the aim stick stands in place of B (twinCheck)
 const I18N0 = {}; for (const l in BB_I18N) I18N0[l] = Object.assign({}, BB_I18N[l]);   // the hall's own words
 function setGame(g) {
   game = g; AR = g.w / g.h;   // 4:3 (yoko) or 3:4 (tate)
@@ -37,7 +37,7 @@ function applyLang(cab = true) {
   dirtyScr = true;
   // the story is drawn in Japanese for 'ja'; the printed cards and the stills of every game in the row follow the language
   for (const g of BB.GAMES) { g.lang = lang; const c = cabOf(g); if (c) c.lang = lang; }
-  BB.TF.setLang(lang, 2);   // the tutorial lines' dot letters (js/tutfont/<lang>.js; keep the number in step with the files)
+  BB.TF.setLang(lang, 3);   // the tutorial lines' dot letters (js/tutfont/<lang>.js; keep the number in step with the files)
   if (cab && window.Cab && Cab.ok) { stills(); Cab.redraw(); }
   $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b; $('padAim').dataset.t = PADL.aim || PADL.b;
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -108,8 +108,8 @@ for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) do
 // Chrome, which is WebKit there) holding a finger on the stick or A/B, or tapping them fast (a double tap held), brings up
 // the text loupe / callout even with user-select:none, and the double-tap guard above only acts once the finger lifts.
 // Refusing touchstart is what stops it on every browser; the stick, A/B, the screen and the 3D hall all work on pointer
-// events, which still arrive, and need no click. Menus, the list and the overlays keep their native taps and scrolling
-const noLoupe = el => el && el.closest && el.closest('#pad, #scr, #gl');
+// events, which still arrive, and need no click (the move / jump halves of the screen as well). Menus, the list and the overlays keep their native taps and scrolling
+const noLoupe = el => el && el.closest && el.closest('#pad, #scr, #gl, #mzone, #jzone');   // (the touch halves too)
 addEventListener('touchstart', e => { if (noLoupe(e.target)) e.preventDefault(); }, { passive: false, capture: true });
 document.addEventListener('selectstart', e => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!(el && el.closest && el.closest('input,textarea,select,[contenteditable]'))) e.preventDefault(); });
 document.addEventListener('contextmenu', e => { if (noLoupe(e.target)) e.preventDefault(); });
@@ -329,7 +329,7 @@ function placePad() {
     const P = padSize(w, h), gut = rect ? rect.x : w;
     // margins too narrow for the stick or A/B: they lie over the screen's lower corners — a little: a bit see-through;
     // a lot (a phone turned with the rotate button, the browser's bars eating the width): smaller, drawn as outlines only
-    const ov = Math.max(P.dp, twin ? P.dp : 2 * P.pbs + 12) + 14 - gut, ghost = ov > 44;
+    const ov = (twin ? P.dp : halfOn ? P.pbs : Math.max(P.dp, 2 * P.pbs + 12)) + 14 - gut, ghost = ov > 44;
     if (ghost) { P.dp = Math.min(P.dp, 128); P.pbs = Math.min(P.pbs, 62); }
     pad.classList.toggle('over', ov > 0); pad.classList.toggle('ghost', ghost);
     pad.style.top = ''; pad.style.bottom = Math.max(8, h * 0.04) + 'px'; pad.style.height = 'auto';
@@ -554,7 +554,7 @@ function hint() {
 function hookTut(g) { g.tutStr = k => T(k); g.tutKeys = tutKeys; g.onTut = tutCap; }
 // the keyboard letters for A and B: Z and X, or the other way round in a game that swaps them (game.keys: ぺったんたん！)
 const kbKeys = () => game.keys && game.keys.KeyX === 'a' ? { J: 'X', F: 'Z' } : { J: 'Z', F: 'X' };
-const tutKeys = () => isTouch() ? { J: 'A', F: 'B' } : IN.last === 'pad' ? { J: 'A', F: 'X' } : kbKeys();   // pad: fan is X/Y (core.js)
+const tutKeys = () => isTouch() ? { J: 'A', F: 'B', touch: 1 } : IN.last === 'pad' ? { J: 'A', F: 'X' } : kbKeys();   // pad: fan is X/Y (core.js)
 function tutCap() { dirtyScr = true; }
 hookTut(game);
 addEventListener('resize', relayout);
@@ -744,32 +744,79 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) apad.addE
 // lands is the middle, the way it slides from there is the direction (as the stick, dpSet), with a faint ring under it
 const mz = $('mzone'); let mzId = null, mzO = [0, 0];
 const MZ_REACH = 34, MZ_DEAD = 8;
+// A game with touch4 (ぺったんたん！, こあ2 2026-12-15「上下移動の誤爆がちょいちょいある。はしごのところ」) gets four ways with
+// the sideways ones first instead of eight: a ladder or a drop-through is taken by up or down alone, and a thumb
+// sliding along a floor that wanders a little up or down (as thumbs do) must not catch a ladder on the way past. So:
+// from rest a way within 40° of upright is up / down; once walking it takes a steep 62° (or a quick slide that is
+// mostly up / down, MZ_FLICK) to turn up / down, and on a ladder 38° to turn back sideways. A turn re-centres the
+// slide on the new axis, so the old way's offset does not linger (mzAx: 0 none, 1 sideways, 2 up / down)
+let mzAx = 0, mzL = null, mzAy = null, mzAh = null;   // mzL: the last point; mzAy / mzAh: a run of steps up / down or sideways
+const MZ_FLICK = 14, MZ_FLICK_MS = 220;
+// a run of steps that go mostly one way (twice as much as the other), the same sign, begun less than MZ_FLICK_MS ago
+function mzRun(r, v, now) { return r && Math.sign(r.v) === Math.sign(v) && now - r.t < MZ_FLICK_MS ? { v: r.v + v, t: r.t } : { v, t: now }; }
+function mzAxis(x, y, dx, dy, d) {
+  const now = performance.now();
+  if (mzL) { const sx = x - mzL[0], sy = y - mzL[1];
+    if (Math.abs(sy) > Math.abs(sx) * 2) { mzAy = mzRun(mzAy, sy, now); mzAh = null; }
+    else if (Math.abs(sx) > Math.abs(sy) * 2) { mzAh = mzRun(mzAh, sx, now); mzAy = null; } }
+  mzL = [x, y];
+  if (d < MZ_DEAD) { mzAx = 0; return 0; }
+  const ax = Math.abs(dx), ay = Math.abs(dy), live = r => r && now - r.t < MZ_FLICK_MS && Math.abs(r.v) >= MZ_FLICK;
+  const T50 = Math.tan(50 * Math.PI / 180), T62 = Math.tan(62 * Math.PI / 180), T38 = Math.tan(38 * Math.PI / 180);
+  if (mzAx === 1) { if (ay > ax * T62 || live(mzAy)) { mzAx = 2; mzO = [x, mzAy && live(mzAy) ? y - Math.sign(mzAy.v) * MZ_DEAD * 2 : mzO[1]]; } }
+  else if (mzAx === 2) { if (ay < ax * T38 || live(mzAh)) { mzAx = 1; mzO = [mzAh && live(mzAh) ? x - Math.sign(mzAh.v) * MZ_DEAD * 2 : mzO[0], y]; } }
+  else mzAx = ay > ax * T50 ? 2 : 1;
+  return mzAx;
+}
 function mzSet(x, y) {
   [x, y] = toL(x, y);
   let dx = x - mzO[0], dy = y - mzO[1], d = Math.hypot(dx, dy);
   if (d > MZ_REACH) { mzO = [x - dx / d * MZ_REACH, y - dy / d * MZ_REACH]; dx = x - mzO[0]; dy = y - mzO[1]; d = MZ_REACH; }
   const want = { l: 0, r: 0, u: 0, d: 0 };
-  if (d >= MZ_DEAD) { const a = Math.atan2(dy, dx), m = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+  if (game.touch4) {
+    const a = mzAxis(x, y, dx, dy, d); dx = x - mzO[0]; dy = y - mzO[1]; d = Math.hypot(dx, dy);
+    if (a === 1 && dx) want[dx > 0 ? 'r' : 'l'] = 1; else if (a === 2 && dy) want[dy > 0 ? 'd' : 'u'] = 1;
+  } else if (d >= MZ_DEAD) { const a = Math.atan2(dy, dx), m = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
     if (m === 0 || m === 1 || m === 7) want.r = 1; if (m === 3 || m === 4 || m === 5) want.l = 1; if (m === 1 || m === 2 || m === 3) want.d = 1; if (m === 5 || m === 6 || m === 7) want.u = 1; }
   for (const k in want) { if (want[k]) IN.down(k, 4); else IN.up(k, 4); }
   const ring = mz.querySelector('i'), dot = mz.querySelector('b');
   ring.style.transform = `translate(${mzO[0].toFixed(1)}px, ${mzO[1].toFixed(1)}px)`;
   dot.style.transform = `translate(${(mzO[0] + (d ? dx / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px, ${(mzO[1] + (d ? dy / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px)`;
 }
-function mzClear() { mzId = null; for (const k of ['l', 'r', 'u', 'd']) IN.up(k, 4); mz.classList.remove('act'); }
+function mzClear() { mzId = null; mzAx = 0; mzL = mzAy = mzAh = null; for (const k of ['l', 'r', 'u', 'd']) IN.up(k, 4); mz.classList.remove('act'); }
 mz.addEventListener('pointerdown', e => { e.preventDefault(); if (mzId !== null) return; IN.last = 'touch'; mzId = e.pointerId; mzO = toL(e.clientX, e.clientY); mz.classList.add('act'); mz.setPointerCapture(e.pointerId); mzSet(e.clientX, e.clientY); });
 mz.addEventListener('pointermove', e => { if (e.pointerId === mzId) mzSet(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) mz.addEventListener(ev, e => { if (e.pointerId === mzId) mzClear(); });
+// the right half of a half-touch game (game.halfTouch(), ぺったんたん！ — こあ2 2026-12-15「右側どこでもタップでジャンプ、うちわだけボタン」):
+// a touch anywhere there holds A for as long as it stays down (a long press jumps higher), with a faint ring under the
+// finger; B keeps its button, laid over this half. A second finger landing while the first still holds presses A again,
+// so a quick re-tap is never swallowed
+const jz = $('jzone'), jzIds = new Map();
+function jzRing(e) { const [x, y] = toL(e.clientX, e.clientY); jz.querySelector('i').style.transform = `translate(${(x - jz.offsetLeft).toFixed(1)}px, ${(y - jz.offsetTop).toFixed(1)}px)`; }
+function jzClear() { jzIds.clear(); IN.up('a', 4); jz.classList.remove('act'); }
+jz.addEventListener('pointerdown', e => {
+  e.preventDefault(); IN.last = 'touch'; if (jzIds.size) IN.up('a', 4);
+  jzIds.set(e.pointerId, 1); IN.down('a', 4); jz.setPointerCapture(e.pointerId); jzRing(e); jz.classList.add('act');
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) jz.addEventListener(ev, e => {
+  if (!jzIds.delete(e.pointerId)) return; if (!jzIds.size) { IN.up('a', 4); jz.classList.remove('act'); }
+});
 // checked every display frame (a compare, no layout unless it flips): the stick shows only while the game wants it
 function twinCheck() {
   if (apFireUp && !--apFireUp) IN.up('a', 4);
   if (apPend && apId !== null && performance.now() - apT0 >= AP_HOLD) apSet(apLast[0], apLast[1]);   // held still: it aims now
-  const on = isTouch() && !ovKind && !paused && !!(game.twinTouch && game.twinTouch());
-  if (on === twinOn) return;
-  // twin: the lever and A give way to the left half (mzone) and the aim stick (B's place; a double tap is A)
-  twinOn = on; apad.hidden = !on; mz.hidden = !on; const pd = $('pad'), pB = pd.querySelector('.pbB'), pA = pd.querySelector('.pbA');
-  pB.hidden = pA.hidden = $('dpad').hidden = on; pd.classList.toggle('twin', on);
-  if (!on) { apClear(); mzClear(); } else { if (dpId !== null) { dpId = null; dpClear(); } IN.up('b', 4); IN.up('a', 4); pB.classList.remove('on'); pA.classList.remove('on'); }
+  const ok = isTouch() && !ovKind && !paused, on = ok && !!(game.twinTouch && game.twinTouch());
+  // (half stays through a pause or menu, which lies over it: the controls behind the menu do not change shape)
+  const half = isTouch() && !on && !!(game.halfTouch && game.halfTouch());
+  if (on === twinOn && half === halfOn) return;
+  // twin: the lever and A give way to the left half (mzone) and the aim stick (B's place; a double tap is A).
+  // half: the lever and A give way to the left half (mzone) and the right half (jzone, a tap anywhere there is A); B stays
+  twinOn = on; halfOn = half; const mzOn = on || half, pd = $('pad'), pB = pd.querySelector('.pbB'), pA = pd.querySelector('.pbA');
+  apad.hidden = !on; mz.hidden = !mzOn; jz.hidden = !half;
+  pB.hidden = on; pA.hidden = $('dpad').hidden = mzOn; pd.classList.toggle('twin', on); pd.classList.toggle('half', half);
+  if (!on) apClear(); if (!mzOn) mzClear(); if (!half) jzClear();
+  if (mzOn) { if (dpId !== null) { dpId = null; dpClear(); } IN.up('a', 4); pA.classList.remove('on'); }
+  if (on) { IN.up('b', 4); pB.classList.remove('on'); }
   placePad();
 }
 // tap the cabinet / screen to start (attract)
