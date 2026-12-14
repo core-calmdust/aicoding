@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=15';
+const base = 'games/borrowed/art/', AV = '?v=16';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -112,7 +112,7 @@ const G = {
     const x = fresh ? 48 : S.cam + 70;
     S.P = { x, y: fresh ? GROUND : 30, vx: 0, vy: 0, dir: 1, on: fresh ? 1 : 0, cd: 0, held: 0, run: 0, inv: fresh ? 0 : 150,
       crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0, runT: 0,
-      cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0 };   // cloth and hair springs (stepCloth)
+      cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0, hb: null };   // cloth and hair springs (stepCloth)
     S.sec = S.tut ? 99 : START_SEC; S.secF = 0; S.lb = 0; S.slow = 0;
     S.sh = []; S.es = []; S.fx = []; S.pops = []; S.shake = 0; S.flash = 0;
   },
@@ -296,10 +296,15 @@ const G = {
     P.cvx = (P.cvx + (tx - P.cx) * 0.045) * 0.9; P.cx += P.cvx;
     P.cvy = (P.cvy + (ty - P.cy) * 0.07) * 0.86; P.cy += P.cvy;
     P.hvx = (P.hvx + (tx * 1.2 - P.hx) * 0.1) * 0.84; P.hx += P.hvx;
-    P.hvy = (P.hvy + (ty * 1.3 - P.hy) * 0.14) * 0.8; P.hy += P.hvy;
+    // the body's own bob (the hip rising and dropping through the stride, the crouch, the landing squat): the hair is
+    // left behind by it, so it flies up as the body drops and slaps down as it rises, then springs back
+    const hb = this.hip()[1];
+    if (P.hb != null && Math.abs(hb - P.hb) < 6) { P.hy += (hb - P.hb) * 0.9; P.cy += (hb - P.hb) * 0.35; }
+    P.hb = hb;
+    P.hvy = (P.hvy + (ty * 1.6 - P.hy) * 0.12) * 0.84; P.hy += P.hvy;
     // a footfall every half stride: the hair and the coat jolt down, then spring back up
-    if (P.vx && P.on && !P.slide && P.run % 18 === 9) { P.hvy -= 0.55; P.cvy -= 0.18; }
-    if (P.land === 6) { P.hvy -= 0.9; P.cvy -= 0.4; }
+    if (P.vx && P.on && !P.slide && P.run % 18 === 9) { P.hvy -= 0.8; P.cvy -= 0.2; }
+    if (P.land === 6) { P.hvy -= 1.4; P.cvy -= 0.5; }
     P.cph += 0.06 + Math.abs(P.cx) * 0.11 + Math.abs(P.cy) * 0.08;   // the ripple runs faster in a stronger wind
     if (P.cph > 628) P.cph -= 628;
   },
@@ -312,7 +317,7 @@ const G = {
   },
   hairKey() {
     const S = this.S, P = S.P, rel = -P.hx * P.dir;
-    const s = clamp(Math.round(rel * 1.9), -2, 4), v = clamp(Math.round(P.hy), -1, 2);
+    const s = clamp(Math.round(rel * 1.9), -2, 4), v = clamp(Math.round(P.hy * 1.4), -2, 3);
     const f = Math.abs(rel) > 1.1 && ((S.t >> 2) & 1) ? 1 : 0;
     return 'r.hr.' + s + '.' + v + '.' + f;
   },
