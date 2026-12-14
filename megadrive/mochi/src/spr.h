@@ -18,6 +18,7 @@ static inline u8 spr_frame_i(u16 f, s16 x, s16 y, u8 flags) {
 }
 #define spr_frame(f, x, y, fl) spr_frame_i((f), (x), (y), (fl))
 void spr_rot(u16 base, s16 x, s16 y, s32 rot, u8 flip);   /* a rotatable 16×16 sprite: rot in 1/256 rad */
+void spr_parts(const u8 *p, u8 np, u16 v, s16 x, s16 y);   /* the opening's movers (story.c) */
 void spr_tile(u16 tile, s16 x, s16 y, u8 w, u8 h, u16 attr);   /* raw: tile index, size in cells, attribute bits */
 void spr_char(char ch, s16 x, s16 y, u8 col);  /* one font glyph: col 0..3 = white yellow pink cyan */
 s16 spr_text(const char *s, s16 x, s16 y, u8 col, u8 align);

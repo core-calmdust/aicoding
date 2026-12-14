@@ -188,8 +188,9 @@ static void sb_draw(Canvas *c, s16 x, s16 y, u8 rep, u8 pc) {
   blit_stream(c->tiles + (((u16)(ly >> 3) * cw + tx + m0) << 3) + (ly & 7), sb + m0, SB_W, m1 - m0 + 1, rows, rep, s, COLW[pc & 15], ly & 7,
               ((u16)cw << 5) - 32, used + m0, EXP);
   { s16 m; u8 idx = pc & 15, pal = pc >> 4; u16 t0 = (u16)(ly >> 3) * cw + tx;
-    for (m = m0; m <= m1; m++) { u8 u = used[m]; u16 t = t0 + m;
-      while (u) { if (u & 1) { c->dirty[t] = 1; c->anyd = 1; if (idx > 1) { if (c->tpal[t] != pal) { c->tpal[t] = pal; c->mapdirty = 1; } } else if (c->tpal[t] == 0xFF) { c->tpal[t] = 2; c->mapdirty = 1; } } u >>= 1; t += cw; } } }
+    /* (a cell that takes a palette marks its row only: a whole map rebuilt for each letter typed cost ~100 lines — the story) */
+    for (m = m0; m <= m1; m++) { u8 u = used[m], r = ly >> 3; u16 t = t0 + m;
+      while (u) { if (u & 1) { c->dirty[t] = 1; c->anyd = 1; if (idx > 1) { if (c->tpal[t] != pal) { c->tpal[t] = pal; c->maprows |= 1UL << r; } } else if (c->tpal[t] == 0xFF) { c->tpal[t] = 2; c->maprows |= 1UL << r; } } u >>= 1; t += cw; r++; } } }
 }
 static void sb_text7(const char *s, u8 sc) {   /* the 7×7 font, 8 px pitch (sc 1) or 16 (sc 2) */
   for (; *s && sb_m < SB_W - 4; s++) {
