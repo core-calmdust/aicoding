@@ -212,7 +212,19 @@ function mark(scroll) {
     const el = tiles[e.id].el, s = !!L[sel] && L[sel].id === e.id;
     el.classList.toggle('sel', s); el.classList.toggle('here', !!cur && cur.id === e.id); el.setAttribute('aria-selected', s);
   }
-  if (scroll && L[sel]) tiles[L[sel].id].el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (scroll && L[sel]) reveal(tiles[L[sel].id].el, false);
+}
+// bring a tile into view by scrolling the grid alone: scrollIntoView also scrolled the body, and on a phone turned
+// sideways (body.rot, the hidden sheet below it) that slid the whole page up past the header
+function reveal(el, mid) {
+  const g = $('libGrid'), gr = g.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const rot = document.body.classList.contains('rot');   // turned: the page's down is the window's left
+  const top = rot ? gr.right - r.right : r.top - gr.top, h = rot ? r.width : r.height, gh = g.clientHeight;
+  let to = g.scrollTop;
+  if (mid) to += top - (gh - h) / 2;
+  else if (top < 8) to += top - 8;
+  else if (top + h > gh - 8) to += Math.min(top - 8, top + h - gh + 8);   // a tile taller than the grid shows its top
+  if (to !== g.scrollTop) g.scrollTo({ top: Math.max(0, to), behavior: mid ? 'auto' : 'smooth' });
 }
 function openSheet(o) {
   sheet = !!o && phone();
@@ -243,7 +255,7 @@ function open() {
   refilter();
   $('lib').hidden = false; document.body.classList.add('lib');
   openSheet(false); mark(false); show(true);
-  requestAnimationFrame(() => { const L = shownList(); if (L[sel]) tiles[L[sel].id].el.scrollIntoView({ block: 'center' }); });
+  requestAnimationFrame(() => { const L = shownList(); if (L[sel]) reveal(tiles[L[sel].id].el, true); });
   sw(); H.shown(true);
 }
 function close(back) {
