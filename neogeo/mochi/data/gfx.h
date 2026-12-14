@@ -3416,12 +3416,12 @@ extern const u16 TUT_BOX[2][10][2];
 extern const s16 TUT_RECT[2][10][4];
 #define PIC_TITLE_EN 7
 #define PIC_TITLE_JA 8
-#define BT_TP_F 204
-#define BT_TP_f 205
-#define BT_TP_MF 206
-#define BT_TP_71 207
-#define BT_TP_QE 208
-#define BT_TP_EE 209
+#define BT_TP_F 206
+#define BT_TP_f 207
+#define BT_TP_MF 208
+#define BT_TP_71 209
+#define BT_TP_QE 210
+#define BT_TP_EE 211
 extern const s16 BT_SIN[1024];
 #define BT_BUB_X_PAYUP 245
 #define BT_BUB_X_HAW 269
@@ -3568,7 +3568,7 @@ extern const u16 MS_GWF[9];
 extern const u16 MS_SHO[17];
 #define MS_BEST_DX 6
 #define MS_BEST_DY 80
-#define MS_TP_BEST 219
+#define MS_TP_BEST 221
 extern const s16 MS_KB[102];
 extern const u16 MS_RUN0[420];
 extern const u16 MS_RUN1[200];
@@ -3581,5 +3581,5 @@ extern const u16 BOOT_DL[], BOOT_DLO[], BOOT_PAL[5][160], BOOT_WARM[12];
 extern const u8 BOOT_PALN[];
 #define BOOT_END 166
 #define BOOT_NPAL 10
-#define BOOT_PWARM 230
+#define BOOT_PWARM 232
 #endif

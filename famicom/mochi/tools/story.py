@@ -60,7 +60,7 @@ def scene(sc, kf, ph):
     elif sc == 'deal':
         p.spr(k, 14, 56, 2); p.spr('contract', 120, 48, 2)
     elif sc == 'sign':
-        p.spr('contract', 98, 48, 2); p.spr('py_stand', 44, 88, 2)
+        p.spr('contract', 98, 48, 2); p.spr('py_sad' if ph else 'py_stand', 44, 88, 2)   # after the stamp she cries (こあ2 2026-12-14)
         if ph: p.spr('paw', 150, 94, 2)
         p.spr('tg_idle%d' % kf, 198, 72, 2, flip=True)
     elif sc == 'throne':
@@ -116,7 +116,9 @@ def text_layout(lines, ja, sc):
         if not ja: i += 1   # the space the line break replaced
     return out, i
 
-FRAME_COL = {}
+# the sign's box is blue (the text palette's fourth colour): Tsukimi's tears after the stamp (py_sad) take it, as no other
+# palette of the scene has white and a light blue (こあ2 2026-12-14「悲しい顔に」)
+FRAME_COL = {'sign': '5'}
 # the scenes' palettes (the fourth is the text box's, also used by Pyon): the moon crimson ($15 on a $05 rim), the king
 # white with a gold crown, the contract cream with red and brown, Kurobane navy, blue and red
 KING, RIM, CONTRACT, TENGU = [0x0F, 0x30, 0x15, 0x28], [0x0F, 0x05, 0x15, 0x30], [0x0F, 0x30, 0x15, 0x17], [0x0F, 0x02, 0x15, 0x12]

@@ -104,7 +104,7 @@ module.exports = function (X) {
       R.bg(() => { D.rect(236, 128, 14, 6, '1'); D.rect(237, 129, 12, 4, 'q'); });
       if (t > 40 && t < 112) R.mv(() => C.alpha(C.fa(t, 40, 112, 10) * C.pulse(t, 40, 0.55), () => D.text('PRESS HERE!', 274, 84 + C.bob(t, 40, 2), '7', { a: 'c', sh: '1' })));
       const r = C.k(t, 60, 116), reach = r * r * (3 - 2 * r), px = 60 + reach * 40, hes = t > 60 && t < 116 ? Math.abs(Math.sin((t - 60) / 14 * Math.PI)) * 2 : 0;
-      R.mv(() => D.spr(t < 116 ? 'py_stand' : 'py_cheer', px, 112 - hes - (t >= 116 ? Math.abs(Math.sin((t - 116) / 10 * Math.PI)) * 3 * (1 - C.k(t, 116, 160)) : 0), { s: 2 }));
+      R.mv(() => D.spr(t < 116 ? 'py_stand' : 'py_sad', px, 112 - hes + (t >= 116 && (t - 116) % 28 < 6 ? 1 : 0), { s: 2 }));
       if (t > 70 && t < 112) R.mv(() => C.ftext('GULP...', px + 16, 98, '7', t, 70, 112, { a: 'c', sh: '1' }));
       if (t >= 108 && t < 120) { const k = C.k(t, 108, 120); R.mv(() => D.spr('paw', 186 + k * 2, 118 - (1 - k * k) * 44, { s: 2 })); }
       if (t >= 120) { const sq = C.swing(t - 120, 10, 12); R.mv(() => D.spr('paw', 188, 118 + sq * 2, { s: 2 })); if (t < 152) { R.mv(() => C.pop('STAMP!', 196, 100, 'p', t - 120, 32, { s: 2, sh: '1', rise: 8 })); R.mv(() => C.alpha(1 - C.k(t, 136, 152), () => C.ring(198, 128, 6 + (t - 120) * 1.2, 'p'))); } }

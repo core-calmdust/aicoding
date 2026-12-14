@@ -117,7 +117,7 @@ const TEXT = ['1', '5', 'q', 'p', '7', 'm', '8', '9'];   // PAL0's text colours,
       R.bg(() => { D.rect(236, 128, 14, 6, '1'); D.rect(237, 129, 12, 4, 'q'); });
       if (t > 40 && t < 112) R.mv(() => C.alpha(C.fa(t, 40, 112, 10) * C.pulse(t, 40, 0.55), () => D.text('PRESS HERE!', 274, 84 + C.bob(t, 40, 2), '7', { a: 'c', sh: '1' })));
       const r = C.k(t, 60, 116), reach = r * r * (3 - 2 * r), px = 60 + reach * 40, hes = t > 60 && t < 116 ? Math.abs(Math.sin((t - 60) / 14 * Math.PI)) * 2 : 0;
-      R.mv(() => D.spr(t < 116 ? 'py_stand' : 'py_cheer', px, 112 - hes - (t >= 116 ? Math.abs(Math.sin((t - 116) / 10 * Math.PI)) * 3 * (1 - C.k(t, 116, 160)) : 0), { s: 2 }));
+      R.mv(() => D.spr(t < 116 ? 'py_stand' : 'py_sad', px, 112 - hes + (t >= 116 && (t - 116) % 28 < 6 ? 1 : 0), { s: 2 }));
       if (t > 70 && t < 112) R.mv(() => C.ftext('GULP...', px + 16, 98, '7', t, 70, 112, { a: 'c', sh: '1' }));
       if (t >= 108 && t < 120) { const k = C.k(t, 108, 120); R.mv(() => D.spr('paw', 186 + k * 2, 118 - (1 - k * k) * 44, { s: 2 })); }
       if (t >= 120) { const sq = C.swing(t - 120, 10, 12); R.mv(() => D.spr('paw', 188, 118 + sq * 2, { s: 2 })); if (t < 152) { R.mv(() => C.pop('STAMP!', 196, 100, 'p', t - 120, 32, { s: 2, sh: '1', rise: 8 })); R.mv(() => C.alpha(1 - C.k(t, 136, 152), () => C.ring(198, 128, 6 + (t - 120) * 1.2, 'p'))); } }
@@ -132,7 +132,11 @@ const cv = new FCanvas(W, H);
 const paint = fn => { cv.buf.fill(null); const pv = D.use(cv.ctx); try { fn(cv.ctx); } finally { D.use(pv); } };
 const lines = (sc, lang) => lang === 'ja' ? JA[OPENING[sc].sc] : OPENING[sc].l;
 const TMAX = [0, 1, 2, 3].map(sc => Math.max(...['en', 'ja'].map(l => lines(sc, l).join('').length * 2 + 20)) + 202);
-const cellKey = (r, c) => { let k = ''; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const by = r * 8 + y - SDY, l = by < CUT ? cv.buf[by * W + c * 8 + x] : null; k += l == null || l === '0' ? '.' : l; } return k; };
+// the deal's night sky and ground are '1' (#1a1028), which the Mega Drive shows as a red purple (1,0,1: こあ2 2026-12-14
+// 「可能であれば調整してください」): there the backdrop takes black instead, darker than the houses ('2', navy 0,0,1) as on
+// the arcade (the sprites' outlines keep '1')
+let blackOne = false;
+const cellKey = (r, c) => { let k = ''; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const by = r * 8 + y - SDY, l = by < CUT ? cv.buf[by * W + c * 8 + x] : null; k += l == null || l === '0' || (blackOne && l === '1') ? '.' : l; } return k; };
 const crop = dither => {
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < CUT; y++) for (let x = 0; x < W; x++) { const c = cv.buf[y * W + x]; if (c == null) continue; if (dither && ((x + y) & 1)) { cv.buf[y * W + x] = null; continue; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -148,6 +152,7 @@ let mism = [];
 const CACHE = process.env.OPCACHE;   // (a development aid: OPCACHE=/tmp/x.json keeps the record between runs)
 if (CACHE && fs.existsSync(CACHE)) { const j = JSON.parse(fs.readFileSync(CACHE, 'utf8')); scenes.push(...j.scenes); mism = j.mism; }
 else for (let sc = 0; sc < 4; sc++) {
+  blackOne = sc === 2;
   const g = game('en', { mode: 'opening', sp: sc, t: 0, shake: 0, ec: 0, frame: 0 });
   const cells = new Map(), maps = [], frames = new Map(), frList = [], st = [], kz = [], kings = new Map(), kingList = [];
   for (let t = 0; t <= TMAX[sc]; t++) {

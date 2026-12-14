@@ -62,6 +62,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
     （計 50.5Mbit、`mbit` 51）。P ROM 880KB。V ブランクは多くが
     40 ライン以下、最大49（王様が落ちる t=13〜55）。場面の切り替わり1フレームは全部が新しく 70〜86（遅れて書かれるのは
     下の文の枠）。処理落ち 0。
+  - 判の後のツキミはアーケードと同じ泣き顔 py_sad（2026-12-14）。ngopen.js が記録するので、ngart.js では STORY_ONLY（プレイ用のフレームを作らない）。
 - CONTINUE の YES/NO の札（ngart4.js `tabPic`）は、まっすぐ描いた絵の点を逆回転で拾って傾ける。偽 canvas で回した
   矩形には隙間ができ、下の黒い影が点になって見えていた（2026-12-13）。
 - スプライトの登録（`spr_frame`・`spr_tile`）と V ブランクの転送（`spr_put`）は `src/spra.s` の手書き asm。gcc の出す
