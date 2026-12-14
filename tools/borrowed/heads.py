@@ -74,7 +74,7 @@ VAR = {
 # (-) at the tips, v: lifted (+, falling) or pressed down (-, rising), f: a flutter of the two top rows in the wind.
 TOP = 6
 PAD_X, PAD_Y = 12, 6     # room for the swing and the tilt
-HAIR_S, HAIR_V, HAIR_F = range(-2, 5), range(-2, 4), range(2)   # v -2..3 (こあ2 12-14「上下にもダイナミックに」)
+HAIR_S, HAIR_V, HAIR_F = range(-2, 5), range(-2, 4), range(4)   # f 1..3: the locks tossed apart (12-14「もっと乱れる感じ」)   # v -2..3 (こあ2 12-14「上下にもダイナミックに」)
 
 
 def rows(var='base', top=True):
@@ -164,9 +164,18 @@ def _hair_rows(s=0, v=0, f=0):
         w = max(0.0, min(1.0, (d - 2.0) / 8.5)) ** 1.25
         if x > 14.5 and y > 6:
             w *= 0.55                      # the fringe is short: it moves, but less
+        # each lock answers on its own (こあ2 12-14「髪の毛はもっと乱れる感じがある方が良い」): by where it grows round
+        # the crown it swings a little more or less, and lifts or drops, so the spikes splay apart instead of moving
+        # as one block
+        th = math.atan2(y - ROOT[1], x - ROOT[0])
+        k = 1.0 + 0.45 * math.sin(th * 4.0 + 0.7)
         press = -v * 0.6 if v < 0 else -v * 0.25
-        dx = -(s + press) * w + (math.sin(y * 1.4 + x * 0.3) * 0.9 * w if f else 0.0)
-        dy = -(v if v > 0 else v * 0.7) * w
+        dx = -(s + press) * w * k
+        dy = -(v if v > 0 else v * 0.7) * w * (1.0 + 0.4 * math.sin(th * 5.0 + 2.1)) + abs(s) * w * 0.28 * math.sin(th * 3.0 + 1.3)
+        if f:                              # tossed: three frames of the locks flicking every which way
+            ph = f * math.tau / 3
+            dx += 1.5 * w * math.sin(th * 3.7 + ph) + 0.5 * w * math.sin(y * 1.3 + ph * 2)
+            dy += 1.2 * w * math.sin(th * 5.3 + ph * 1.3 + 1.0)
         return dx, dy
     for ty in range(Hh):
         for tx in range(W):

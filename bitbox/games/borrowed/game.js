@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=24';
+const base = 'games/borrowed/art/', AV = '?v=25';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -409,7 +409,10 @@ const G = {
   hairKey() {
     const S = this.S, P = S.P, rel = -P.hx * P.dir;
     const s = clamp(Math.round(rel * 1.9), -2, 4), v = clamp(Math.round(P.hy * 1.4), -2, 3);
-    const f = Math.abs(rel) > 1.1 && ((S.t >> 2) & 1) ? 1 : 0;
+    // tossed (f 1..3): the faster the hair is moving through the air, the more often the locks flick apart
+    const dist = Math.abs(rel) * 0.6 + Math.hypot(P.tvx || 0, P.tvy || 0) * 1.3 + Math.abs(P.hy) * 0.25;
+    const rate = dist > 2.4 ? 2 : dist > 1.5 ? 3 : 5;
+    const f = dist > 0.8 ? 1 + (Math.floor(S.t / rate) % 3) : 0;
     return 'r.hr.' + s + '.' + v + '.' + f;
   },
   // the upper body and its hair layer on top
