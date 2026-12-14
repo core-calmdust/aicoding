@@ -253,6 +253,7 @@ function schedule2(st, show, want, budget, opt) {
       if (w.keys) w.cells.forEach((i, j) => { S.nt[i] = w.keys[j]; });
       else w.at.forEach((i, j) => { const v = w.bytes[j], bx = (i & 7) * 2, by = (i >> 3) * 2; for (const [dx, dy, sh] of [[0, 0, 0], [1, 0, 2], [0, 1, 4], [1, 1, 6]]) if (by + dy < 15) S.bp[(by + dy) * 16 + bx + dx] = (v >> sh) & 3; });
     }
+    if (flip && done.length < ws.length) { if (process.env.DBG) console.log("defer", f, ws.length - done.length); flip = false; }   // (the hidden table not all there yet: no flip, the picture on show stays and the next key is the goal; a flip onto a half-written table showed its unwritten rows black)
     if (flip || tgt === show) { if (flip) show ^= 1; }
     const late = (tgt === show) ? ws.length - done.length : 0;   // (the hidden table may still be filling; only a flip or a direct frame counts)
     const need = new Set(st[show].nt), dblNow = inDbl(f) || inDbl(f + 1); if (dblNow) for (const k of st[show ^ 1].nt) need.add(k);   // (the hidden table's tiles must be in place when it is written)
@@ -615,9 +616,9 @@ const OV_FADE = [[BLK, BLK, BLK, 0x07], [BLK, 0x01, BLK, 0x07], [BLK, 0x01, 0x21
 const ovFade = v => OV_FADE[Math.max(0, Math.min(4, Math.floor((v - 2) / 5)))];
 const ovCloud = (sd) => A.sb.MochiScenery.nightCloud(204, 62, sd > 0 ? 11 : 23, ['1', '2', '3', '4'], -sd);
 // the King moves only every 4th frame (when his face changes too), a row of cells or two
-const ovKingY = v => { v -= v & 3; const rise = K.out(K.k(v, 12, 44)); return 4 + 8 * Math.round((124 - rise * 108 - 4) / 8); };
+const ovKingY = v => { v -= v & 3; const rise = K.out(K.k(v, 12, 44)); return 4 + 8 * Math.round((124 - rise * 112 - 4) / 8); };   // (to 12, 4 above the arcade's 16: the clouds 4 higher than its, to fit the tiles)
 const ovSeal = v => v >= 46 ? { full: 1, sz: 96 } : null;   // (the arcade's ghost of the seal, 6 frames, is left out: its frame over the clouds is tiles the screen has no room for)
-const OV_LX = -40 - 12 - 48, OV_RX = 150 - 12 - 48, OV_LY = 140 + 14 - 62, OV_RY = 120 + 14 - 62;
+const OV_LX = -40 - 12 - 48, OV_RX = 150 - 12 - 48, OV_LY = 140 + 14 - 62, OV_RY = 140 + 14 - 62;   // (the right bank 140, not 120: the King's eyes and grin above it, こあ2 2026-12-14; the arcade's 144)
 function bgOver(v, o) {
   o = o || {};
   const kc = K.out(K.k(v, 0, 70)), ky = ovKingY(v), u = (o.crushed ? CR : 0) + v;
@@ -673,8 +674,8 @@ function frameOver(v, o) {
   const sp3 = { 3: SPAL_OV[3] };
   return { bg: bgOver(v, o), pins: PIN_OV, spr, shk: Math.round(shk), pal: { 1: ovFade(v)[0], 2: ovFade(v)[1], 3: ovFade(v)[2], 9: ovFade(v)[3], 13: v > 70 && ((v >> 5) & 1) ? 0x37 : 0x00 }, sprPal: sp3 };
 }
-// pins: the floor and the censer 1, the words 3 (the rest: the nearest)
-const PIN_OV = pinMap([[0, 4, 12, 12, 1], [5, 12, 7, 12, 2], [13, 15, 11, 12, 1], [0, 15, 13, 14, 3]]);
+// pins: the floor and the censer 1, the paper 2, the words 3 (the rest: the nearest)
+const PIN_OV = pinMap([[0, 4, 12, 12, 1], [5, 12, 7, 12, 2], [13, 15, 11, 12, 1], [0, 15, 13, 14, 3], [6, 6, 6, 6, 2]]);   // (6, 6): the seal's right edge, not the flag pole's brown
 
 
 // allocBG with bands: the screen split by the raster interrupt, each band seeing windows of its own for R2/R3 (core.s
@@ -776,7 +777,7 @@ function buildAll() {
     const { want } = bgFrames(P, fr, null, { merge: o.merge || 2, reps: REPS, hold: o.hold });
     const st = [init ? { nt: init.nt.slice(), bp: init.bp.slice() } : { nt: want[0].nt.slice(), bp: want[0].bp.slice() }, { nt: new Array(960).fill(BLANK), bp: new Array(240).fill(0) }];
     if (o.unknown) { const [c0, c1, r0, r1] = o.unknown; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) st[0].nt[r * 32 + c] = '?'; }   // (the screen there depends on when it starts: written whole)
-    if (o.dbl) st[1] = o.hiddenUnknown ? { nt: new Array(960).fill('?'), bp: new Array(240).fill(-1) } : { nt: st[0].nt.slice(), bp: st[0].bp.slice() };   // (the second table holds whatever was there: written whole before the first flip)
+    if (o.dbl) st[1] = o.hiddenBlank ? { nt: new Array(960).fill(BLANK), bp: new Array(240).fill(0) } : { nt: st[0].nt.slice(), bp: st[0].bp.slice() };   // (the second table: blank, as between.s open leaves it before the count)
     const palKey = f => JSON.stringify([f.pal || null, f.sprPal || null]);
     const res = schedule2(st, 0, want, budget, { keys: o.keys, dbl: o.dbl, extra: fr.map((f, i) => i > 0 && palKey(f) !== palKey(fr[i - 1]) ? 33 : 0) });
     return ph[name] = { name, fr, want, res, P, start: init ? null : { nt: want[0].nt.slice(), bp: want[0].bp.slice() } };
@@ -798,7 +799,7 @@ function buildAll() {
   const crush = run('crush', kf, count.res[599], 100, PAL_CO, { hold: { rows: [12, 27], min: 14 } });
   const of = []; for (let v = 0; v < OV_END; v++) of.push(frameOver(v, { crushed: 1, score: 1 }));
   const keys = ovKeys(), last = crush.res[crush.res.length - 1];
-  run('over', of, last, 100, PAL_OV, { merge: 3, keys, dbl: [[4, 47]], hiddenUnknown: true });
+  run('over', of, last, 100, PAL_OV, { merge: 3, keys, dbl: [[4, 47]], hiddenBlank: true });
   // the CHR banks: count (static), YES and the crush from the count's, GAME OVER from the crush's with the split
   const bands1 = r => [new Set(r.hnt ? [...r.nt, ...r.hnt] : r.nt)];
   const bands2 = r => { const s = [new Set(), new Set()]; for (const nt of [r.nt, r.hnt]) if (nt) nt.forEach((k, i) => s[(i >> 5) < SPLIT_ROW ? 0 : 1].add(k)); return s; };
@@ -918,7 +919,7 @@ function emit(R) {
       spr = now;
       out.push(ops);
       // check: the picture the writes and banks make is the one wanted (the table on show, each band its banks)
-      if (f === 0) { V.nt = [new Array(1024).fill(-1), new Array(1024).fill(-1)]; if (n === 'count') { ph.count.start.nt.forEach((k, i) => { V.nt[0][i] = a.slots[0].get(k); }); } if (n === 'yes') { V.nt = V.s300.map(x => x.slice()); const s0 = ph.count.al.out[300].slots[0]; for (const c of ph.ovl.tab[0]) V.nt[0][c.i] = s0.get(c.key); } if (n === 'crush') V.nt = V.s599.map(x => x.slice()); if (n === 'over') V.nt = V.sEnd.map(x => x.slice()); }
+      if (f === 0) { V.nt = [new Array(1024).fill(-1), new Array(1024).fill(-1)]; if (n === 'count') { ph.count.start.nt.forEach((k, i) => { V.nt[0][i] = a.slots[0].get(k); }); V.nt[1].fill(a.slots[0].get(BLANK)); } if (n === 'yes') { V.nt = V.s300.map(x => x.slice()); const s0 = ph.count.al.out[300].slots[0]; for (const c of ph.ovl.tab[0]) V.nt[0][c.i] = s0.get(c.key); } if (n === 'crush') V.nt = V.s599.map(x => x.slice()); if (n === 'over') V.nt = V.sEnd.map(x => x.slice()); }
       for (let q = 0; q < ops.length; q++) { const o = ops[q]; if (o === 2 && typeof ops[q + 1] === 'number' && q + 2 < ops.length) {} }
       for (const [w, b] of (f === 0 ? P.startWin.map((b, w) => [w, b]) : [])) V.win[w] = b;
       for (const [w, b] of a.sw) V.win[w] = b;

@@ -234,7 +234,7 @@ module.exports = function (X) {
   arr('u8', 'BT_GO_BANKT', bankT[1]); arr('u8', 'BT_GO_BANKTL', bankT[-1]); def('BT_GO_BANKL0', N.fid('bt_go_bankl0')); def('BT_GO_BANKR0', N.fid('bt_go_bankr0'));
   arr('s16', 'BT_GO_XL', range(0, 70).map(v => round(goX(-1, v) * 16)));   // (Q4)
   arr('s16', 'BT_GO_XR', range(0, 70).map(v => round(goX(1, v) * 16)));
-  def('BT_GO_YL', 140 + CY); def('BT_GO_YR', 120 + CY);
+  def('BT_GO_YL', 140 + CY); def('BT_GO_YR', 144 + CY);   // (the right bank at 144, not 120: the King's eyes and grin above it, こあ2 2026-12-14)
   // the king rising (v 12..44: his y) and laughing
   arr('s16', 'BT_GO_KY', range(0, 44).map(v => round(124 - K.out(K.k(v, 12, 44)) * 108) + CY));
   small('bt_go_ha_m', 18, 9, 0, 0, () => D.text('HA', 0, 0, 'm', { sh: '1' })); small('bt_go_ha_n', 18, 9, 0, 0, () => D.text('HA', 0, 0, 'n', { sh: '1' }));

@@ -1160,8 +1160,8 @@ static __attribute__((noinline)) void draw_gameover(void) {
   /* the front bank: its map once its tiles are up (the last columns from v 2: further right they would wrap round to the left edge), its lines' scroll */
   if (BV.go_ri >= BT_GO_RF) {
     u8 r;
-    if (!(BV.go_fm & 1)) { BV.go_fm |= 1; for (r = 0; r < 8; r++) map_queue(VR_PLANEB + (u16)(7 + r) * PLANE_W * 2, BT_GO_FMAP + r * 26, 23); }
-    if (v >= 2 && !(BV.go_fm & 2)) { BV.go_fm |= 2; for (r = 0; r < 8; r++) map_queue(VR_PLANEB + ((u16)(7 + r) * PLANE_W + 23) * 2, BT_GO_FMAP + r * 26 + 23, 3); }
+    if (!(BV.go_fm & 1)) { BV.go_fm |= 1; for (r = 0; r < 8; r++) map_queue(VR_PLANEB + (u16)((BT_GO_FY >> 3) + r) * PLANE_W * 2, BT_GO_FMAP + r * 26, 23); }
+    if (v >= 2 && !(BV.go_fm & 2)) { BV.go_fm |= 2; for (r = 0; r < 8; r++) map_queue(VR_PLANEB + ((u16)((BT_GO_FY >> 3) + r) * PLANE_W + 23) * 2, BT_GO_FMAP + r * 26 + 23, 3); }
   }
   { s16 *hs = (s16 *)(big_ram + 8100), X = BT_GO_FX[vv] - 1; const u8 *w = BT_GO_WF + (umod32_16(t, 900) << 4); u8 j;   /* (4 lines a byte, constant shifts: a variable shift a line cost ~16 lines) */
     for (j = 0; j < 16; j++, hs += 4) { u8 b = *w++; hs[0] = X + (b & 3); hs[1] = X + ((b >> 2) & 3); if (j < 15) { hs[2] = X + ((b >> 4) & 3); hs[3] = X + (b >> 6); } } }

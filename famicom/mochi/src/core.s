@@ -321,7 +321,8 @@ irq:
   rti
 @banks:                   ; the split: the lower part's CHR banks
   bvs @list
-  lda irq_bank+0
+  jmp :+                  ; (3 cycles: the between scenes fire a line early and change only R2-R3, the R0-R1 writes
+: lda irq_bank+0          ; the same banks again; this puts R2-R3 between the line's last BG fetch and the next line's)
   sta VRC_R0
   lda irq_bank+1
   sta VRC_R1
