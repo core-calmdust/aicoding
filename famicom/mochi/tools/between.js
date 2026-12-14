@@ -56,7 +56,8 @@ function cellKey(cv, cx, cy, P, p) {
 }
 const BLANK = '0'.repeat(64);
 // the palette of each 16×16 square that suits its pixels best (pinned: { block: p } decided by the scene)
-function blockPals(cv, P, pinned, allowed) {
+// avoid: { p: i }: a square takes p only if none of its pixels is p's colour i (a colour that blinks)
+function blockPals(cv, P, pinned, allowed, avoid) {
   const out = new Array(240);
   for (let b = 0; b < 240; b++) {
     if (pinned && pinned[b] != null) { out[b] = pinned[b]; continue; }
@@ -64,7 +65,7 @@ function blockPals(cv, P, pinned, allowed) {
     let best = 0, be = 1e18;
     for (const p of allowed || [0, 1, 2, 3]) {
       let e = 0;
-      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) e += P.err(cv.get(bx + x, by + y), p);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const l = cv.get(bx + x, by + y); e += P.err(l, p); if (avoid && avoid[p] != null && l != null && P.idx(l, p) === avoid[p]) e = Infinity; }
       if (e < be) { be = e; best = p; }
     }
     out[b] = best;
@@ -264,7 +265,7 @@ function schedule2(st, show, want, budget, opt) {
 function bgFrames(P, frames, init, opt) {
   const st = init ? { nt: init.nt.slice(), bp: init.bp.slice() } : { nt: new Array(960).fill(BLANK), bp: new Array(240).fill(0) };
   const want = frames.map(f => {
-    const bp = blockPals(f.bg, P, f.pins), nt = new Array(960);
+    const bp = blockPals(f.bg, P, f.pins, null, f.avoid), nt = new Array(960);
     for (let cy = 0; cy < 30; cy++) for (let cx = 0; cx < 32; cx++) nt[cy * 32 + cx] = cellKey(f.bg, cx, cy, P, bp[blockOf(cx, cy)]);
     return { nt, bp };
   });
@@ -603,12 +604,13 @@ function allocBG(frames, init, opt) {
 const OV_END = 300, OV_KING_X = 148 - 48, OV_SEAL = { x: 104 - 48, y: 84 };
 // BG: 0 the night clouds and the King (moonlit rims and his face share the pale blue-white), 1 the censer and the floor,
 // 2 the paper (the pile, PAST DUE, the seal; its dark is the clouds' so the clouds behind the pile keep their colour),
-// 3 the words
+// 3 the words (OV_WORD: their own letter, the arcade's E, which the pile's bills and the King's shading have too)
+const OV_WORD = 'G';
 const PAL_OV = palset([[BLK, 0x01, 0x31, 0x27], [BLK, 0x07, 0x27, 0x37], [BLK, 0x01, 0x16, 0x30], [BLK, 0x37, 0x27, 0x30]], [
   { '1': 0, '0': 0, '2': 1, '3': 1, '4': 2, '7': 2, D: 2, E: 2, s: 2, m: 3, n: 3, l: 3, o: 3, q: 3, r: 1, F: 1, f: 1, e: 1, '8': 2 },
   { '1': 0, '0': 0 },
   Object.assign({ '2': 1, '3': 1, '4': 3, s: 3 }, { D: 3, E: 3, '7': 3, '9': 1, '8': 1, q: 2, r: 2, p: 2, n: 2, H: 1, f: 1, '1': 1, '0': 0, t: 3, a: 3, b: 3, d: 1, e: 1, c: 2, F: 1 }),   // (the crush's paper roles: the pile keeps its tiles)
-  { '1': 0, '0': 0, E: 1, '8': 1, '7': 3, m: 2, n: 2 }]);
+  { '1': 0, '0': 0, E: 3, '8': 3, '7': 3, m: 2, n: 2, [OV_WORD]: 1 }]);   // (colour 1 the words' alone: it blinks)
 // sprites: 0-2 as the count's (Tsukimi's flag, Kurobane); 3 the HA and the ink (dark → red, gold, pale gold)
 const SPAL_OV = [SPAL_CO.pals[0], SPAL_CO.pals[1], SPAL_CO.pals[2], [0, 0x16, 0x27, 0x38]];
 // night falls (v 0..): the clouds' colours come up, the paper's dark turns from brown to the clouds' navy. [P0 c1..c3, P2 c1]
@@ -647,7 +649,7 @@ function bgOver(v, o) {
         D.rect(sx + 10, sy + 42, sz - 20, 1, 'D');
       }
     }
-    if (v > 70) ovCells('THE DEBT REMAINS...', 6, 26, 'E');   // (a letter a cell: the letters share their tiles)
+    if (v > 70) ovCells('THE DEBT REMAINS...', 6, 26, OV_WORD);   // (a letter a cell: the letters share their tiles)
     if (v > 70 && o.score) ovCells('SCORE', OV_SCORE_COL, OV_SCORE_ROW);
   });
   return cv;
@@ -672,9 +674,11 @@ function frameOver(v, o) {
   if (v >= 46 && v < 80) { const r2 = K.rnd(77), sp = K.out(K.k(v, 46, 56)); for (let i = 0; i < 16; i++) { const a = r2() * 6.3, d = 96 * 0.56 + r2() * 22 * sp, s = 1 + (r2() * 3 | 0); if (i < 8) spr.push({ slot: 7 + i, id: inkPic(s), x: Math.round(OV_SEAL.x + Math.cos(a) * d), y: Math.round(OV_SEAL.y + Math.sin(a) * d) }); } }
   const shk = (v >= 46 && v < 56 ? ((v & 1) ? 3 : -3) * (1 - (v - 46) / 10) : 0);
   const sp3 = { 3: SPAL_OV[3] };
-  return { bg: bgOver(v, o), pins: PIN_OV, spr, shk: Math.round(shk), pal: { 1: ovFade(v)[0], 2: ovFade(v)[1], 3: ovFade(v)[2], 9: ovFade(v)[3], 13: v > 70 && ((v >> 5) & 1) ? 0x37 : 0x00 }, sprPal: sp3 };
+  return { bg: bgOver(v, o), pins: PIN_OV, avoid: OV_AVOID, spr, shk: Math.round(shk), pal: { 1: ovFade(v)[0], 2: ovFade(v)[1], 3: ovFade(v)[2], 9: ovFade(v)[3], 13: v > 70 && ((v >> 5) & 1) ? 0x37 : 0x00 }, sprPal: sp3 };
 }
-// pins: the floor and the censer 1, the paper 2, the words 3 (the rest: the nearest)
+// pins: the floor and the censer 1, the paper 2, the words 3 (the rest: the nearest, but 3 only without its colour 1:
+// that is the words' blink, and the King's shading in it (his brows, his fist) flickered with them, こあ2 2026-12-14)
+const OV_AVOID = { 3: 1 };
 const PIN_OV = pinMap([[0, 4, 12, 12, 1], [5, 12, 7, 12, 2], [13, 15, 11, 12, 1], [0, 15, 13, 14, 3], [6, 6, 6, 6, 2]]);   // (6, 6): the seal's right edge, not the flag pole's brown
 
 
