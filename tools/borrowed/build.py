@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from PIL import Image
 from kit import Atlas, flipx
 import rook
-import heads, enemies, fx, boss, bg, stage1, ui, amb, props, debris
+import heads, enemies, fx, boss, bg, stage1, ui, amb, props, debris, fire
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'bitbox', 'games', 'borrowed', 'art')
@@ -130,6 +130,9 @@ def build_fx():
     D = Atlas('deb', 512)                 # the tumbling debris (debris.py)
     meta['deb'] = debris.build(D.add)
     sheet(D, 'deb')
+    F = Atlas('fire', 1024)               # flames, smoke, the burning car's heat, scorch marks (fire.py)
+    fire.build(F.add, props.car(2), props.CAR_W, props.CAR_H)
+    sheet(F, 'fire')
 
 
 def build_boss():

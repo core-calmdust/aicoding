@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=18';
+const base = 'games/borrowed/art/', AV = '?v=19';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -81,6 +81,10 @@ const RECIPE = {
   car: [['paint', 0.6], ['panel', 0.3], ['cglass', 1.4], ['bolt', 0.4], ['metal', 0.25], ['wheel', 0.1]],
   metal: [['metal', 0.8], ['bolt', 0.5]], wood: [['wood', 1.1]], brick: [['brick', 0.8], ['conc', 0.6]],
 };
+// the burning car (tools/borrowed/fire.py): flame emitters on the wreck — x, y from the car's foot, base size
+// (s m l x), variant. The cabin windows, a blaze over the roof, the engine bay, the boot, the tyres.
+const CAR_FIRE = [[-18, -24, 2, 0], [8, -25, 2, 1], [-4, -29, 3, 2], [38, -17, 1, 0], [-42, -13, 1, 1], [-30, -3, 0, 2], [34, -3, 0, 0]];
+const FL_SZ = ['s', 'm', 'l', 'x'];
 const CLOTH_W = [-0.4, 0, 0.25, 0.5, 0.75, 1];   // the cloth layers' wind levels (tools/borrowed/build.py CLOTH_WIND)
 
 /* ---------------- the game ---------------- */
@@ -119,7 +123,7 @@ const G = {
     this.L = this.makeLevel();
     if (fresh) {
       S.cam = 0; S.si = 0; S.en = []; S.pd = {}; S.kills = 0; S.lock = 0; S.nid = 1; S.B = null; S.H = null; S.midDone = 0; S.bossDone = 0;
-      S.items = []; S.flames = []; S.time = 0; S.hits = 0; S.revives = 0; S.dropK = 0;
+      S.items = []; S.flames = []; S.scorch = []; S.time = 0; S.hits = 0; S.revives = 0; S.dropK = 0;
     }
     this.resetPlayer(true);
     if (!S.tut) { S.mode = 'intro'; S.t = 0; Chip.stop(); Chip.play('start'); }
@@ -139,7 +143,7 @@ const G = {
       crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0, runT: 0,
       cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0, hb: null };   // cloth and hair springs (stepCloth)
     S.sec = S.tut ? 99 : START_SEC; S.secF = 0; S.lb = 0; S.slow = 0;
-    S.sh = []; S.es = []; S.fx = []; S.db = []; S.gd = []; S.pops = []; S.shake = 0; S.flash = 0;
+    S.sh = []; S.es = []; S.fx = []; S.db = []; S.gd = []; S.sm = []; S.em = []; S.bf = []; S.scorch = S.scorch || []; S.pops = []; S.shake = 0; S.flash = 0;
   },
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '#fff2c8' });
@@ -188,6 +192,7 @@ const G = {
     this.stepItems();
     this.stepFx();
     this.stepDebris();
+    this.stepFire();
     this.camera();
     if (S.shake > 0) S.shake--;
     if (S.flash > 0) S.flash--;
@@ -689,7 +694,7 @@ const G = {
       if (q.k === 'rocket' && q.t % 3 === 0) this.fxAdd('f.puff.0', q.x - q.vx * 3, q.y - q.vy * 3, 0, -0.2, 16, { anim: 'f.puff.', n: 4, rate: 4 });
       if (q.x < S.cam - 30 || q.x > S.cam + SW + 30 || q.y > SH + 10 || q.t > (q.life || 400)) { q.gone = 1; continue; }
       if (q.y >= GROUND - 2 && q.vy > 0) {
-        if (q.k === 'bottle') { q.gone = 1; Chip.sfx('fire'); this.burst(q.x, GROUND - 4, 'amber', 3, { dir: Math.sign(q.vx) || 1, sy: 0.6 }); for (let i = -1; i <= 1; i++) S.flames.push({ x: q.x + i * 12, t: -Math.abs(i) * 4 }); continue; }
+        if (q.k === 'bottle') { q.gone = 1; Chip.sfx('fire'); this.burst(q.x, GROUND - 4, 'amber', 3, { dir: Math.sign(q.vx) || 1, sy: 0.6 }); for (let i = -1; i <= 1; i++) S.flames.push({ x: q.x + i * 12, t: -Math.abs(i) * 4 }); this.addScorch(q.x, 's'); continue; }
         if (q.k === 'rocket' || q.k === 'shell') { q.gone = 1; this.boom(q.x, GROUND - 6, 1); continue; }
         if (q.vy > 0.5) { q.gone = 1; this.fxAdd('f.spark.2', q.x, GROUND - 1, 0, 0, 6); continue; }
       }
@@ -715,14 +720,14 @@ const G = {
       if (st > (d.st || 0)) {
         d.st = st;
         if (st === 1) { Chip.sfx('glass'); this.burst(x, y, 'cglass', 6, { w: 30 }); }
-        if (st >= p.stages.length - 1) { d.wreck = 1; this.boom(p.x, GROUND - 14, 0); this.addScore(1000, p.x, GROUND - 40); this.burst(p.x, GROUND - 16, p.bits || 'car', 10, { w: 60, sx: 1.4, sy: 1.3 }); }
+        if (st >= p.stages.length - 1) { d.wreck = 1; d.wt = S.t; this.addScorch(p.x, 'car'); this.boom(p.x, GROUND - 14, 0); this.addScore(1000, p.x, GROUND - 40); this.burst(p.x, GROUND - 16, p.bits || 'car', 10, { w: 60, sx: 1.4, sy: 1.3 }); }
       } else Chip.sfx('thunk');
       return;
     }
     if (d.dmg >= p.hp) {
       d.gone = 1; this.addScore(200, p.x, GROUND - p.h);
       this.burst(p.x, GROUND - p.h / 2, p.bits || 'wood', 9);
-      if (p.boom) this.boom(p.x, GROUND - 12, 0); else Chip.sfx(p.bits === 'glass' ? 'glass' : 'crash');
+      if (p.boom) { this.boom(p.x, GROUND - 12, 0); for (const k of [-7, 5]) S.bf.push({ x: p.x + k, t: 0, life: 300 + Math.floor(this.R() * 160) }); this.addScorch(p.x, 's'); } else Chip.sfx(p.bits === 'glass' ? 'glass' : 'crash');
       if (p.drop === 'watch') this.dropWatch(p.x, GROUND - p.h);
       if (p.spout) d.spout = S.t;
     } else Chip.sfx(p.bits === 'metal' ? 'tink' : 'thunk');
@@ -977,25 +982,31 @@ const G = {
     this.drawLifeBack(cam, t);
     // snipers in their windows
     for (const e of S.en) if (e.k === 'snipe') this.drawSniper(e, cam);
+    // soot marks on the pavement
+    if (S.scorch) for (const q of S.scorch) spr('fx.scorch.' + q.k, q.x - cam, GROUND + (q.k === 'car' ? 0 : 2));
     // props
     for (const p of L.props) {
       if (p.x + p.w / 2 < cam - 8 || p.x - p.w / 2 > cam + SW + 8) continue;
       const d = S.pd[p.id];
       if (d && d.gone) { if (d.spout) this.drawSpout(p.x - cam, t - d.spout); continue; }
       const key = p.stages ? 'p.' + p.k + '.' + (d && d.st || 0) : p.can ? 'p.' + p.k + '.' + (d && d.dmg ? 1 : 0) : 'p.' + p.k;
-      spr(key, p.x - cam, GROUND, false, d && t - d.hitT < 3 ? { w: 1 } : null);
-      if (d && d.wreck) for (let i = 0; i < 3; i++) spr('f.flame.' + ((t >> 2) + i * 2) % 6, p.x - cam - 26 + i * 24, GROUND - 24 + (i & 1) * 4);
+      spr(key, p.x - cam, GROUND, false, d && !d.wreck && t - d.hitT < 3 ? { w: 1 } : null);
+      if (d && d.wreck) this.drawCarFire(p, d, cam, t);
     }
     this.drawFires(cam, t);
     this.drawLifeFront(cam, t);
     this.drawDebrisGround(cam, t);
-    for (const f of S.flames) if (f.t >= 0) spr('f.flame.' + ((t >> 2) + (f.x | 0)) % 6, f.x - cam, GROUND + 1, false, f.t > 90 ? { a: (110 - f.t) / 20 } : null);
+    // fire bottles: a whoosh, a steady burn, then it gutters out
+    for (const f of S.flames) if (f.t >= 0) { const v = (f.x | 0) % 3; this.flameAt(f.t < 14 || (f.t < 70 && v === 1) ? 'm' : 's', v, f.x - cam, GROUND + 2, t + v * 5, f.t > 90 ? (110 - f.t) / 20 : null, true); if (f.t < 90) this.glowAt(f.x - cam, GROUND - 6, 0.35); }
+    if (S.bf) for (const b of S.bf) { const k = 1 - b.t / b.life; this.flameAt(k > 0.5 ? 'm' : 's', (b.x | 0) % 3, b.x - cam, GROUND + 2, t + (b.x | 0), k < 0.15 ? k / 0.15 : null, true); this.glowAt(b.x - cam, GROUND - 6, 0.4 * k); }
+    this.drawSmoke(cam);
     for (const it of S.items) if (it.t < 480 || (t & 4)) spr('f.watch.' + ((t >> 3) % 6), it.x - cam, it.y + Math.round(Math.sin(t / 8)) * (it.vy ? 0 : 1));
     if (S.H) this.drawMid(cam);
     for (const e of S.en) if (e.k !== 'snipe') this.drawEnemy(e, cam);
     if (S.B) this.drawBoss(cam);
     this.drawRook(cam);
     this.drawDebrisAir(cam);
+    this.drawEmbers(cam, t);
     for (const s of S.sh) sprRot('f.b.rook', s.x - cam, s.y, s.a);
     for (const q of S.es) {
       if (q.k === 'bottle') sprRot('f.b.bottle', q.x - cam, q.y, q.t * 0.3);
@@ -1052,9 +1063,99 @@ const G = {
       if (!p.fire || p.x - cam < -30 || p.x - cam > SW + 30) continue;
       const d = S.pd[p.id]; if (d && d.gone) continue;
       const x = p.x - cam, y = GROUND - 22;
-      spr('f.flame.' + ((t >> 2) % 6), x - 3, y + 1); spr('f.flame.' + (((t >> 2) + 3) % 6), x + 3, y);
-      this.glowAt(x, y - 4, 0.55 + ((t >> 2) % 3) * 0.12);
+      const pv = (p.x | 0) % 3; this.flameAt('m', pv, x, y + 2, t); this.flameAt('s', (pv + 1) % 3, x - 5, y + 1, t + 9); this.flameAt('s', (pv + 2) % 3, x + 5, y + 1, t + 4);
+      const fl = 0.82 + 0.18 * Math.sin(t * 0.41) * Math.sin(t * 0.17 + 2);
+      this.glowAt(x, y - 4, 0.6 * fl + 0.2); this.fireGlow(x, y - 2, 0.25 * fl, 56);
+      this.shimmer(x - 12, y - 46, 24, 26, 0.6, t);
     }
+  },
+  /* ---------------- fire (こあ2 2026-12-14「車の燃え方とか火の感じをめちゃくちゃリアルに」) ---------------- */
+  addScorch(x, k) { const S = this.S; if (!S.scorch) S.scorch = []; if (S.scorch.length > 30) S.scorch.shift(); S.scorch.push({ x: Math.round(x), k }); },
+  // a wrecked car burns hard, then dies down to licks and finally smoulders: 0..1.2
+  carFireI(d) {
+    const a = this.S.t - (d.wt || 0);
+    if (a < 30) return 0.6 + a / 30 * 0.6;
+    if (a < 1100) return 1.0;
+    if (a < 2300) return 1.0 - (a - 1100) / 1200 * 0.8;
+    return 0.16;
+  },
+  stepFire() {
+    const S = this.S, R = () => this.R(), cam = S.cam;
+    if (!S.sm) { S.sm = []; S.em = []; S.bf = []; }
+    const puff = (x, y, big) => { if (S.sm.length > 70) S.sm.shift(); S.sm.push({ x, y, vx: -0.1 + (R() - 0.5) * 0.16, vy: -(0.45 + R() * 0.35) * (big ? 1.1 : 0.8), t: 0, life: (big ? 200 : 120) + Math.floor(R() * 80), v: R() < 0.5 ? 0 : 1, ph: Math.floor(R() * 8), b: big ? 1 : 0 }); };
+    const ember = (x, y, k) => { if (S.em.length > 140) S.em.shift(); S.em.push({ x, y, vx: (R() - 0.5) * 0.7, vy: -(0.6 + R() * 1.5) * k, t: 0, life: 36 + Math.floor(R() * 60), s: Math.floor(R() * 100) }); };
+    for (const p of this.L.props) {
+      if (p.x < cam - 140 || p.x > cam + SW + 140) continue;
+      const d = S.pd[p.id];
+      if (p.stages && d && d.wreck) {
+        const I = this.carFireI(d);
+        if (S.t % (I > 0.7 ? 3 : I > 0.3 ? 6 : 14) === 0) puff(p.x - 20 + R() * 50, GROUND - 34 - R() * 8, I > 0.3);
+        if (R() < I * 0.7) ember(p.x - 30 + R() * 70, GROUND - 22 - R() * 14, 0.6 + I * 0.6);
+      } else if (p.fire && !(d && d.gone)) {
+        if (R() < 0.18) ember(p.x - 4 + R() * 8, GROUND - 26, 0.7);
+        if (S.t % 22 === 0) puff(p.x, GROUND - 34, false);
+      }
+    }
+    for (const b of S.bf) { b.t++; if (R() < 0.1 * (1 - b.t / b.life)) ember(b.x, GROUND - 6, 0.5); if (b.t % 40 === 0) puff(b.x, GROUND - 14, false); }
+    S.bf = S.bf.filter(b => b.t < b.life);
+    for (const f of S.flames) if (f.t >= 0 && R() < 0.12) ember(f.x, GROUND - 6, 0.6);
+    for (const q of S.sm) { q.t++; q.x += q.vx + Math.sin((q.t + q.ph * 20) * 0.035) * 0.1; q.y += q.vy; q.vy *= 0.996; q.vx -= 0.0015; }
+    S.sm = S.sm.filter(q => q.t < q.life && q.y > -40);
+    for (const e of S.em) { e.t++; e.vx += Math.sin(e.t * 0.31 + e.s) * 0.06; e.vy = e.vy * 0.985 - 0.006; e.x += e.vx; e.y += e.vy; }
+    S.em = S.em.filter(e => e.t < e.life);
+  },
+  // one flame sprite, with its reflection in the wet road under it
+  flameAt(sz, v, x, y, t, a, refl) {
+    const k = 'fl.' + sz + '.' + v + '.' + (((t >> 1) + v * 5) % 16);
+    spr(k, x, y, false, a != null ? { a } : null);
+    if (refl) { const g = D.g; g.save(); g.translate(0, 2 * (GROUND + 2)); g.scale(1, -1); spr(k, x, y, false, { a: 0.2 * (a == null ? 1 : a) }); g.restore(); }
+  },
+  fireGlowImg() { if (!this._fglow) { const c = BB.cv(64, 64), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 1, 32, 32, 32); gr.addColorStop(0, 'rgba(255,120,40,0.42)'); gr.addColorStop(0.45, 'rgba(220,70,20,0.16)'); gr.addColorStop(1, 'rgba(160,40,10,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); this._fglow = c; } return this._fglow; },
+  // the orange light a fire throws on the walls, the street and anyone near it
+  fireGlow(x, y, a, r) {
+    const g = D.g; this.fireGlowImg();
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a); g.drawImage(this._fglow, Math.round(x - r), Math.round(y - r), r * 2, r * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  },
+  // the air above a fire wobbles: rows of what is already drawn, nudged sideways
+  shimmer(x0, y0, w, h, amp, t) {
+    const g = D.g, cv = g.canvas;
+    if (!cv || cv.width !== SW || cv.height !== SH || amp <= 0) return;
+    x0 = Math.max(0, Math.round(x0)); w = Math.min(SW - x0, Math.round(w)); if (w <= 0) return;
+    for (let y = Math.max(0, Math.round(y0)); y < Math.min(SH, y0 + h); y += 2) {
+      const o = Math.round(Math.sin(t * 0.21 + y * 0.55) * amp * (1 - (y0 + h - y) / h * 0.3));
+      if (o) g.drawImage(cv, x0, y, w, 2, x0 + o, y, w, 2);
+    }
+  },
+  // the wreck: soot under it, the shell glowing where it is hottest, flames out of every opening
+  drawCarFire(p, d, cam, t) {
+    const x = p.x - cam, I = this.carFireI(d), flick = 0.82 + 0.18 * Math.sin(t * 0.37) * Math.sin(t * 0.13 + 1);
+    const g = D.g;
+    if (I > 0.12) { g.globalCompositeOperation = 'lighter'; spr('p.car.heat.' + ((t >> 3) & 1), x, GROUND, false, { a: Math.min(1, I * 0.6 * flick) }); g.globalCompositeOperation = 'source-over'; }
+    CAR_FIRE.forEach(([ex, ey, base, v], i) => {
+      let lv = base - (I > 0.85 ? 0 : I > 0.55 ? 1 : I > 0.3 ? 2 : 3);
+      if (lv < 0) { if (I > 0.12 && i < 3 && ((t >> 5) + i) % 3 === 0) lv = 0; else return; }   // smouldering: a lick here and there
+      this.flameAt(FL_SZ[lv], v, x + ex, GROUND + ey, t + i * 7, null, ey > -20);
+    });
+    this.fireGlow(x, GROUND - 24, (0.3 + I * 0.5) * flick, 44 + I * 44);
+    this.shimmer(x - 50, GROUND - 82, 100, 46, I > 0.5 ? 1 : I > 0.2 ? 0.6 : 0, t);
+  },
+  drawSmoke(cam) {
+    const S = this.S; if (!S.sm) return;
+    for (const q of S.sm) {
+      const k = q.t / q.life, sz = q.b ? (k < 0.18 ? 's' : k < 0.45 ? 'm' : 'l') : (k < 0.4 ? 's' : 'm');
+      spr('sm.' + sz + '.' + q.v + '.' + ((q.ph + (q.t >> 3)) % 8), q.x - cam, q.y, false, { a: Math.min(1, (1 - k) * 1.4, q.t / 12) * (q.b ? 0.8 : 0.5) });
+    }
+  },
+  drawEmbers(cam, t) {
+    const S = this.S, g = D.g; if (!S.em) return;
+    g.globalCompositeOperation = 'lighter';
+    for (const e of S.em) {
+      const k = e.t / e.life, on = ((e.t + e.s) >> 2) % 5 !== 0;
+      if (!on) continue;
+      g.fillStyle = k < 0.3 ? '#fff0a0' : k < 0.65 ? '#ffa030' : '#c83a18';
+      g.fillRect(Math.round(e.x - cam), Math.round(e.y), 1, 1);
+    }
+    g.globalCompositeOperation = 'source-over';
   },
   drawSpout(x, t) {
     const g = D.g;
