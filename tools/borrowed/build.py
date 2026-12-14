@@ -31,6 +31,7 @@ def sheet(atlas, name):
 
 
 # ---------------- Rook ----------------
+RECOIL = {0: 0, 1: -7, 2: -3}                     # the torso thrown back by the shot, then recovering
 CLOTH_WIND = (-0.4, 0.0, 0.25, 0.5, 0.75, 1.0)   # game.js CLOTH_W must match
 CLOTH_LIFT = (0.0, 0.5, 1.0)
 
@@ -56,9 +57,9 @@ def build_rook():
         base = {'f': 16, 'u': 2, 'd': 18, 'fu': 8, 'fd': 18}[aim]
         for pose, dl in (('s', 0), ('r', 8)) if aim != 'fd' else (('s', 0),):   # fd only in the air (pose s)
             for f in range(3):
-                up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + (2 if f == 1 else 0), t=f, var=fv(f))
+                up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + RECOIL[f], t=f, var=fv(f))
     for f in range(3):
-        up('r.up.f.c.%d' % f, aim='f', fire=f, lean=16 + (2 if f == 1 else 0), crouch=True, var=fv(f))
+        up('r.up.f.c.%d' % f, aim='f', fire=f, lean=16 + RECOIL[f], crouch=True, var=fv(f))
     up('r.up.f.s.0.b', aim='f', var='blink', lean=16)
     up('r.up.f.s.0.br', aim='f', breathe=1, lean=17, t=3)
     up('r.up.f.s.0.g', aim='f', var='grit', lean=17)                  # the last seconds: jaw set
