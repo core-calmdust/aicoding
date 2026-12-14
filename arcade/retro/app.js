@@ -163,7 +163,7 @@ for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) do
 // held), brings up the text loupe even with user-select:none, and the double-tap guard above only acts once the finger
 // lifts. Refusing touchstart stops it on every browser; the pad works on pointer events, which still arrive. The bare
 // play area round the screen is covered too; the overlays, menus and the shelf keep their native taps and scrolling
-const noLoupe = (el) => el && el.closest && (el.closest('#pad, #stage') || el.id === 'play');
+const noLoupe = (el) => el && el.closest && (el.closest('#pad, #stage, #mzone, #jzone') || el.id === 'play');
 window.addEventListener('touchstart', (e) => { if (noLoupe(e.target)) e.preventDefault(); }, { passive: false, capture: true });
 document.addEventListener('selectstart', (e) => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!(el && el.closest && el.closest('input,textarea,select,[contenteditable]'))) e.preventDefault(); });
 document.addEventListener('contextmenu', (e) => { if (noLoupe(e.target)) e.preventDefault(); });
@@ -519,6 +519,68 @@ pad.addEventListener('pointermove', (e) => {
 }));
 pad.addEventListener('contextmenu', (e) => e.preventDefault());
 
+/* ---------------- the halves of the screen (game.touchHalf) ---------------- */
+// ぺったんたん！ (こあ2 2026-12-15「ぺったんも左半分は同じ、右側どこでもタップでジャンプ」「コンソールも同じ操作系で」), as BITBOX
+// ARCADE: the left half of the screen is a lever with nothing drawn — where a finger lands is the middle, the way it
+// slides from there is the direction — and a touch anywhere on the right half is jump; the buttons stay, see-through,
+// over the right half (the fan; jump too, so it is plain what moves the story on). The lever gives four ways, sideways
+// first, so a thumb along a floor that wanders up or down does not catch a ladder (こあ2「上下移動の誤爆…はしごのところ」).
+// The ROM's state can't be read here (ARCADE loosens it at a ladder), so a middle setting: from rest a way within 50° of
+// upright is up / down, while walking past 50° or a quick slide mostly up / down (10 px), back sideways under 30°
+const half = () => !!(game && game.touchHalf && isTouch && running);
+const mz = $('mzone'), jz = $('jzone'), MZ_REACH = 34, MZ_DEAD = 8, MZ_FLICK = 10, MZ_FLICK_MS = 220;
+const TANd = (a) => Math.tan(a * Math.PI / 180), T30 = TANd(30), T40 = TANd(40), T50 = TANd(50);
+const jumpKey = game && game.pad && (game.pad.find(([, l]) => l === 'jump') || [])[0];
+const mzs = { id: null, ox: 0, oy: 0, ax: 0, last: null, ry: null, rh: null };
+function mzRun(r, v, now) { return r && Math.sign(r.v) === Math.sign(v) && now - r.t < MZ_FLICK_MS ? { v: r.v + v, t: r.t } : { v, t: now }; }
+function mzDirs(cx, cy) {
+  const [x, y] = toL(cx, cy), now = performance.now(), m = mzs;
+  if (m.last) { const sx = x - m.last[0], sy = y - m.last[1];
+    if (Math.abs(sy) > Math.abs(sx) * 2) { m.ry = mzRun(m.ry, sy, now); m.rh = null; }
+    else if (Math.abs(sx) > Math.abs(sy) * 2) { m.rh = mzRun(m.rh, sx, now); m.ry = null; } }
+  m.last = [x, y];
+  let dx = x - m.ox, dy = y - m.oy, d = Math.hypot(dx, dy);
+  if (d > MZ_REACH) { m.ox = x - dx / d * MZ_REACH; m.oy = y - dy / d * MZ_REACH; dx = x - m.ox; dy = y - m.oy; d = MZ_REACH; }
+  const s = new Set();
+  if (d < MZ_DEAD) m.ax = 0;
+  else {
+    const ax = Math.abs(dx), ay = Math.abs(dy), live = (r) => r && now - r.t < MZ_FLICK_MS && Math.abs(r.v) >= MZ_FLICK;
+    if (m.ax === 1) { if (ay > ax * T50 || live(m.ry)) { m.ax = 2; m.ox = x; if (live(m.ry)) m.oy = y - Math.sign(m.ry.v) * MZ_DEAD * 2; } }
+    else if (m.ax === 2) { if (ay < ax * T30 || live(m.rh)) { m.ax = 1; m.oy = y; if (live(m.rh)) m.ox = x - Math.sign(m.rh.v) * MZ_DEAD * 2; } }
+    else m.ax = ay > ax * T40 ? 2 : 1;
+    dx = x - m.ox; dy = y - m.oy; d = Math.hypot(dx, dy);
+    if (m.ax === 1 && dx) s.add(dx > 0 ? 'r' : 'l'); else if (m.ax === 2 && dy) s.add(dy > 0 ? 'd' : 'u');
+  }
+  mz.querySelector('i').style.transform = `translate(${m.ox.toFixed(1)}px, ${m.oy.toFixed(1)}px)`;
+  const k = d ? Math.min(d, MZ_REACH) * 0.7 / d : 0;
+  mz.querySelector('b').style.transform = `translate(${(m.ox + dx * k).toFixed(1)}px, ${(m.oy + dy * k).toFixed(1)}px)`;
+  return s;
+}
+function mzEnd() { if (mzs.id !== null) touches.delete(mzs.id); Object.assign(mzs, { id: null, ax: 0, last: null, ry: null, rh: null }); mz.classList.remove('act'); }
+mz.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); if (mzs.id !== null) return;
+  mzs.id = e.pointerId; [mzs.ox, mzs.oy] = toL(e.clientX, e.clientY); mz.classList.add('act');
+  try { mz.setPointerCapture(e.pointerId); } catch (x) {}
+  touches.set(e.pointerId, mzDirs(e.clientX, e.clientY)); padUpdate();
+});
+mz.addEventListener('pointermove', (e) => { if (e.pointerId === mzs.id) { touches.set(e.pointerId, mzDirs(e.clientX, e.clientY)); padUpdate(); } });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => mz.addEventListener(ev, (e) => { if (e.pointerId === mzs.id) { mzEnd(); padUpdate(); } }));
+const jzIds = new Set();
+jz.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); if (!jumpKey) return;
+  jzIds.add(e.pointerId); try { jz.setPointerCapture(e.pointerId); } catch (x) {}
+  const [x, y] = toL(e.clientX, e.clientY); jz.querySelector('i').style.transform = `translate(${(x - jz.offsetLeft).toFixed(1)}px, ${(y - jz.offsetTop).toFixed(1)}px)`; jz.classList.add('act');
+  touches.set(e.pointerId, new Set([jumpKey])); padUpdate();
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => jz.addEventListener(ev, (e) => {
+  if (!jzIds.delete(e.pointerId)) return; touches.delete(e.pointerId); if (!jzIds.size) jz.classList.remove('act'); padUpdate();
+}));
+function halfShow() {
+  const on = half(); mz.hidden = jz.hidden = !on; $('dpad').hidden = on; pad.classList.toggle('half', on);
+  if (!on) { mzEnd(); for (const id of jzIds) touches.delete(id); jzIds.clear(); jz.classList.remove('act'); }
+  else if (stick.id !== null) { touches.delete(stick.id); stickEnd(); }
+}
+
 /* ---------------- display ---------------- */
 let boxW = 0, boxH = 0, dpr = 1;
 function layout() {
@@ -527,6 +589,7 @@ function layout() {
   const W = VW(), H = VH(), hdr = fsEl() ? 0 : 46;
   const touch = isTouch, portrait = H > W;
   $('pad').hidden = !touch || !running;
+  halfShow();
   let aw = W - 16, ah = H - hdr - 16, top = hdr + 8;
   if (touch && running) {
     if (portrait) { ah = Math.min(ah, (H - hdr) * 0.56); }
@@ -706,7 +769,9 @@ function keyRows() {
   let rows;
   if (isTouch) {
     const pb = (b) => `<kbd>${b.toUpperCase()}</kbd>`;
-    rows = [[T('move'), '<kbd>✚</kbd>']].concat(game.pad.map(([b, l]) => [T(l), pb(b)]), game.small.map(([b, l]) => [l.toUpperCase(), pb(T(l === 'start' ? 'start_' : l))]));
+    // the halves of the screen (touchHalf): the left half moves, a tap on the right half is jump, the buttons as well
+    const hv = game.touchHalf ? [[T('move'), `<kbd>${esc(T('tLeft'))}</kbd>`], [T('jump'), `<kbd>${esc(T('tRight'))}</kbd>`]] : [[T('move'), '<kbd>✚</kbd>']];
+    rows = hv.concat(game.pad.map(([b, l]) => [T(l), pb(b)]), game.small.map(([b, l]) => [l.toUpperCase(), pb(T(l === 'start' ? 'start_' : l))]));
     rows.push([T('menu'), '<kbd>❚❚</kbd>']);
     return `<div class="keys"><b>${esc(T('keys'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div><p class="note">${esc(T('gamepad'))}</p>`;
   }

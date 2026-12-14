@@ -459,6 +459,8 @@ const G = {
   // lever with nothing drawn (app.js mzone), four ways with sideways first so a thumb along a floor does not catch a
   // ladder (touch4); a tap anywhere on the right half jumps (jzone); only the fan keeps its button (B)
   halfTouch() { return this.playing(); },
+  // outside the action (opening pages, menus, name entry…) A shows too, so it is plain what moves things on
+  halfA() { const m = this.S && this.S.mode; return !['ready', 'play', 'intro', 'dying', 'clear', 'bintro', 'bplay', 'bend'].includes(m); },
   touch4: true,
   // where up or down does something (a ladder to climb or step down, a pole, or already on one): the left half turns up /
   // down more readily there (app.js mzAxis; こあ2 2026-12-15「ハシゴの近くで上を押しても登らなくなって逆に難しくなりました」)

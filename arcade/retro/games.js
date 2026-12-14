@@ -35,6 +35,8 @@ window.RETRO_GAMES = [
     cart: { color: '#f3eadb', ink: '#c23a52' }, shots: ['images/pettantan-fc-1.webp?v=1', 'images/pettantan-fc-2.webp?v=1', 'images/pettantan-fc-3.webp?v=1', 'images/pettantan-fc-5.webp?v=1'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
     spec: 'iNES · Mapper 26 (VRC6) · PRG 256KB · CHR 256KB · Battery RAM',
+    // touch: the halves of the screen (left: a lever with nothing drawn, right: jump), the buttons see-through (app.js half)
+    touchHalf: true,
     pad: [['b', 'fan'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     // like BITBOX ARCADE (こあ 2026-12-11): pad A・B jump, X・Y (and RB/RT) fan
     padFace: { a: [0, 1], b: [2, 3, 5, 7], show: [['a', 'A B'], ['b', 'X Y']] },
@@ -49,6 +51,8 @@ window.RETRO_GAMES = [
     cart: { color: '#2a2a31', ink: '#3b8cff' }, shots: ['images/pettantan-md-1.webp?v=1', 'images/pettantan-md-2.webp?v=1', 'images/pettantan-md-3.webp?v=1', 'images/pettantan-md-4.webp?v=1', 'images/pettantan-md-5.webp?v=1'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
     spec: 'MEGA DRIVE · 3-button pad · SRAM',
+    // touch: the halves of the screen (left: a lever with nothing drawn, right: jump), the buttons see-through (app.js half)
+    touchHalf: true,
     pad: [['a', 'fan'], ['b', 'jump']], small: [['st', 'start']],
   },
   {
@@ -60,6 +64,8 @@ window.RETRO_GAMES = [
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪', 'neo geo', 'ネオジオ'],
     spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · nullbios (LGPL-3.0)',
     // A / C jump, B / D fan; on a pad like the arcade original: A B jump, X Y (and RB / RT) fan
+    // touch: the halves of the screen (left: a lever with nothing drawn, right: jump), the buttons see-through (app.js half)
+    touchHalf: true,
     pad: [['b', 'fan'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     padFace: { a: [0, 1], b: [2, 3, 5, 7], c: [], x: [], show: [['a', 'A B'], ['b', 'X Y']] }, lbl: { c: 'jump', x: 'fan' },
     keys: { KeyX: 'a', KeyZ: 'b' },   // X jumps, Z fans, as on BITBOX ARCADE and the Mega Drive version (こあ2 2026-12-14)
