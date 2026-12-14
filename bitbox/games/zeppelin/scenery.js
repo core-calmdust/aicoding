@@ -756,21 +756,37 @@ let NOMARK = 0;
    色彩感を変化させる」): a map of palette letter → letter, put in place of the palette (BB.PAL / BB.RGB) only while the
    scenery is drawn, so the ship, the enemies, their fire and the HUD keep the colours they are known by. Strips, puffs
    and the dot colours of what is drawn with this map are cached apart from the 1st round's (SETS). */
+// [2nd round, 3rd round]; from the 4th the three colourings come round again (1st, 2nd, 3rd, 1st …; こあ2 2026-12-14「3週目も、それ以降はループの形で」)
 const LOOP_PAL = {
-  sunset: { I: '2', H: '3', v: '4', u: '5', t: '6', s: 'D', w: '5', o: 'n', n: 'm', c: 'b' },          // dawn over the cloud sea
-  storm: { '2': 'k', '3': 'A', '4': 'z', '5': 'y', '6': 'x', H: 'k', I: '1' },                          // a green storm
-  canyon: { f: 'I', e: 'H', d: 'v', c: 'u', b: 't', a: 's', n: 'w', o: 'u', G: 's' },                     // a violet canyon at dusk
-  night: { I: 'f', H: 'e', '2': 'f', '3': 'e', '4': 'r', '5': 'q', '6': 'p', D: 's', E: 't', '8': 'p', '9': 'q' },              // under a blood moon
-  strato: { C: 't', B: 's', h: 'u', i: 'v', t: 'n', s: 'm', p: 'o', x: 'B', y: 'C', z: 'i', A: 'j', u: 'c', v: 'e' },   // a rose aurora over a gold rim
+  sunset: [
+    { I: '2', H: '3', v: '4', u: '5', t: '6', s: 'D', w: '5', o: 'n', n: 'm', c: 'b' },   // 2nd: dawn over the cloud sea
+    { I: 'f', H: 'e', v: 'd', u: 'c', t: 'b', s: 'a', w: 'c', o: 'n', n: 'm', m: 'l' },   // 3rd: the golden hour, sepia and gold
+  ],
+  storm: [
+    { '2': 'k', '3': 'A', '4': 'z', '5': 'y', '6': 'x', H: 'k', I: '1' },   // 2nd: a teal storm
+    { '2': 'I', '3': 'v', '4': 'u', '5': 't', '6': 's' },   // 3rd: a magenta lightning storm
+  ],
+  canyon: [
+    { f: 'I', e: 'H', d: 'v', c: 'u', b: 't', a: 's', n: 'w', o: 'u', G: 's' },   // 2nd: a violet canyon at dusk
+    { f: '1', e: '2', d: '3', c: '4', b: '5', a: '6', n: 'x', o: 'y', G: '6' },   // 3rd: a frozen canyon
+  ],
+  night: [
+    { I: 'f', H: 'e', '2': 'f', '3': 'e', '4': 'r', '5': 'q', '6': 'p', D: 's', E: 't', '8': 'p', '9': 'q' },   // 2nd: under a blood moon
+    { I: 'k', H: 'j', '2': 'k', '3': 'j', '4': 'j', '5': 'i', '6': 'C' },   // 3rd: under a green aurora
+  ],
+  strato: [
+    { C: 't', B: 's', h: 'u', i: 'v', t: 'n', s: 'm', p: 'o', x: 'B', y: 'C', z: 'i', A: 'j', u: 'c', v: 'e' },   // 2nd: a rose aurora over a gold rim
+    { C: 'x', B: '6', h: 'y', i: 'z', t: 'w', s: '6', p: 'u', x: '7', y: 'x', z: 'y', u: 'H', v: 'I' },   // 3rd: an ice-blue sky
+  ],
 };
 const PAL0 = Object.assign({}, BB.PAL), RGB0 = {}; for (const k in BB.RGB) RGB0[k] = BB.RGB[k];
 const SETS = { '': { PIXC, CACHE, PUFFS } };
 let palOn = null;
 // draw fn with the colours of this theme and round; the palette is put back after (even if fn throws)
 function withPal(theme, round, fn) {
-  const m = round >= 2 && LOOP_PAL[theme], keys = m ? Object.keys(m) : [];
+  const li = (Math.max(1, round) - 1) % 3, m = li && LOOP_PAL[theme] && LOOP_PAL[theme][li - 1], keys = m ? Object.keys(m) : [];
   if (!keys.length) return fn();
-  const set = SETS[theme] || (SETS[theme] = { PIXC: {}, CACHE: {}, PUFFS: {} });
+  const sk = theme + li, set = SETS[sk] || (SETS[sk] = { PIXC: {}, CACHE: {}, PUFFS: {} });
   PIXC = set.PIXC; CACHE = set.CACHE; PUFFS = set.PUFFS;
   for (const k of keys) { BB.PAL[k] = PAL0[m[k]]; BB.RGB[k] = RGB0[m[k]]; }
   try { return fn(); } finally {
