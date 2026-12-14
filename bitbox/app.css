@@ -296,4 +296,3 @@ body.lib .pop .row{color:#1d140c}body.lib .pop .row:hover{background:rgba(29,20,
 }
 @media (max-width:560px){.libFind{flex-basis:100%}}
 @media (max-width:860px) and (min-width:600px){#libDet{left:50%;right:auto;width:560px;margin-left:-280px}}
-body.rot .vsw{top:10px}
