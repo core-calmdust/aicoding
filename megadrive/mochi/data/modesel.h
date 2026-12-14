@@ -165,7 +165,7 @@ extern const u16 MS_SF[284];
 #define MSF_BAND98 69
 #define MSF_BAND99 70
 #define MS_NSF 71
-extern const u16 MS_LZ[7889];
+extern const u16 MS_LZ[7892];
 extern const u16 MS_LZC[130];
 #define MS_NLZ 26
 #define MS_NLZ0 6
