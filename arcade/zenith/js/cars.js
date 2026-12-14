@@ -25,7 +25,7 @@ export const nozOf = sch => NOZ[KINDS[sch]];
 const NOZZ = { vector: -2.25, black: -2.25, lance: -2.35, bison: -2.15, volt: -2.15, wisp: -1.65 };   // where the nozzles end (z)
 const NOZY = { vector: 0.26, black: 0.26, lance: 0.25, bison: 0.3, volt: 0.3, wisp: 0.28 };
 
-/* ---------------- the shapes (z forward, x right, y up; about 5 long) ---------------- */
+/* ---------------- the shapes (z forward = nose, y up, symmetric in x; about 5 long) ---------------- */
 function hull(secs, col, colTop, F, xo, cap) {
   xo = xo || 0;
   const ring = s => {
@@ -211,11 +211,15 @@ export function placeCar(obj, c, tk, t, ghost) {
   // forward along the road, right across it at this place (on a tube the right turns with the angle)
   _u.set(n[0], n[1], n[2]);
   _f.set(_fr.t[0], _fr.t[1], _fr.t[2]);
-  _r.crossVectors(_f, _u).normalize(); _f.crossVectors(_u, _r).normalize();
+  // a right-handed basis: the model's +z (nose) along the road, +y up, so its +x is the machine's LEFT (u x f).
+  // (the old basis used f x u = right for +x, a mirror: three turned it into the nearest rotation and the
+  // machines faced backwards)
+  _r.crossVectors(_u, _f).normalize(); _f.crossVectors(_r, _u).normalize();
   _m.makeBasis(_r, _u, _f);
   obj.quaternion.setFromRotationMatrix(_m);
   // its own turn (yaw), lean into the steer and a slight pitch in the air
-  _e.set(-(c.air ? Math.min(0.25, c.vy * 1.5) : 0), c.yaw * 0.45 + (c.spin || 0) * 2.5, -c.steer * 0.32 - (c.sideT > 0 ? c.sideDir * 0.4 : 0), 'YXZ');
+  // (+yaw turns about +y toward +x = left, so a right turn is negative; a roll about +z drops the right side)
+  _e.set(-(c.air ? Math.min(0.25, c.vy * 1.5) : 0), -(c.yaw * 0.45 + (c.spin || 0) * 2.5), c.steer * 0.32 + (c.sideT > 0 ? c.sideDir * 0.4 : 0), 'YXZ');
   _q2.setFromEuler(_e); obj.quaternion.multiply(_q2);
   const h = hov + (c.air || 0);
   obj.position.set(_sp.p[0] + n[0] * h, _sp.p[1] + n[1] * h, _sp.p[2] + n[2] * h);
