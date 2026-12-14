@@ -3475,7 +3475,7 @@ extern const u8 BT_GO_BANKTL[900];
 extern const s16 BT_GO_XL[71];
 extern const s16 BT_GO_XR[71];
 #define BT_GO_YL 124
-#define BT_GO_YR 104
+#define BT_GO_YR 128
 extern const s16 BT_GO_KY[45];
 extern const s16 BT_GO_KL[62];
 extern const s16 BT_GO_KIN[24];

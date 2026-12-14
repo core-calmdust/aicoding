@@ -331,7 +331,7 @@ const SCR = {
         D.spr(v > 20 && (v >> 2) & 1 ? 'king1' : 'king0', 196, ky, { s: 3 });
         for (let i = 0; i < 3; i++) { const t0 = 30 + i * 22, f = (v - t0) % 66; if (v >= t0 && f < 40) D.text('HA', 184 - i * 14 - f * 0.4, ky + 58 - f * 0.7 - i * 4, f < 30 ? 'm' : 'n', { sh: '1' }); }
       }
-      this.cloudBank(330 - kc * 180, 120, 1, '2', '3', t);
+      this.cloudBank(330 - kc * 180, 144, 1, '2', '3', t);
     }
     this.floorStrip(0);
     if (S.crushed) this.censer(CX, GY - 15, 0, false, 0, t);

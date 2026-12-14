@@ -6,7 +6,7 @@
 ;   $03 i v             palette entry i = v
 ;   $04 v               scroll y
 ;   $05 v               the name table on show (0 / 1)
-;   $06 v               the split at line v (0: none): R0-R3 from irq_bank below it
+;   $06 v               the split at line v (0: none): R0-R3 from irq_bank from line v (set in the hblank above it)
 ;   $07 n / $08 n       a sound effect / a song (0 stops)
 ;   $1s/$2s p x y       sprite slot s: picture p at x (9 bits: $2s adds 256; x is +64), y (213.. negative)
 ;   $3s/$4s x y         slot s moves      $5s p   slot s's picture      $6s   slot s off
@@ -113,8 +113,8 @@
   bne :+
   sta irq_on
   jmp @adv
-: clc
-  adc #IRQ_LEAD
+: clc                     ; (a line early: the IRQ's R2-R3 writes land in the hblank above line v, core.s irq)
+  adc #IRQ_LEAD-1
   eor #$ff
   clc
   adc #1

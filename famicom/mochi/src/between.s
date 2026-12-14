@@ -91,6 +91,19 @@ open:
   bne :-
   beq @run
 @done:
+  lda #$A0                ; (vertical mirroring now: the play's horizontal one would make $2400 table 0 again)
+  sta VRC_CTRL
+  lda #$24                ; name table 1 blank (tile 0, palette 0): GAME OVER's hidden table starts from it, the same
+  sta PPUADDR             ; whichever way the scene came (tools/between.js run('over'))
+  lda #0
+  sta PPUADDR
+  tax
+  ldy #4
+: sta PPUDATA
+  dex
+  bne :-
+  dey
+  bne :-
   lda #<bt_count_pics_lo
   sta bw_plo
   lda #>bt_count_pics_lo
@@ -395,6 +408,8 @@ btB_enter = btB::enter
 .scope btC
 .include "btcore.inc"
 enter:
+  lda #0                  ; (palette 0 is the clouds' and the King's from here: without a continue it was kept black
+  sta bw_dir              ; for the plaque, and the night stayed black; the phase's first frame writes all 32)
   lda #<bt_over_pics_lo
   sta bw_plo
   lda #>bt_over_pics_lo
@@ -422,7 +437,11 @@ step:
   lda bw_t
   cmp #71
   bne @hold
-  lda #>BT_SCORE_AT
+  lda ppu_ctrl            ; (into the table on show: the stream's last flip decides which)
+  and #1
+  asl
+  asl
+  ora #>BT_SCORE_AT
   sta ptr+1
   lda #<BT_SCORE_AT
   sta ptr

@@ -257,12 +257,12 @@ module.exports = function (X) {
   const cloudF = SCN.nightCloud(CW, CH, 11, CPAL, -1), cloudB = SCN.nightCloud(CW, CH, 23, CPAL, 1);   // (the bank from the right; from the left)
   const kcOf = v => K.out(K.k(v, 0, 70));
   const GFX = v => round(330 - kcOf(v) * 180) - 12, GBX = v => round(-190 + kcOf(v) * 150) - 12;   // their left ends
-  const GFY = 120 + 14 - CH - YO, GBY = 140 + 14 - CH - YO;   // their tops (Mega Drive lines 56 and 76)
+  const GFY = 144 + 14 - CH - YO, GBY = 140 + 14 - CH - YO;   // their tops (Mega Drive lines 80 and 76; the front bank at the arcade's 144, こあ2 2026-12-14: the King's eyes and grin above it)
   if (GFY & 7) throw new Error('the front bank must start on a cell row');
   const wvOf = (y, f, ph) => round(Math.sin(y / 3.1 + f * Math.PI * 2 / 180 + ph) * 0.9 + Math.sin(y / 1.7 - f * Math.PI * 2 / 100 + ph) * 0.45);   // (scenery.js cloudRows)
   const toCv = (src, w, h) => { const cv = new FCanvas(w, h), prev = D.use(cv.ctx); try { D.g.drawImage(src, 0, 0); } finally { D.use(prev); } return cv; };
   const cvF = toCv(cloudF, 208, 64), cvB = toCv(cloudB, 208, 64);
-  // the front bank: plane B (high priority) rows 7..14, its own tiles (the same one flipped kept once), scrolled line by line
+  // the front bank: plane B (high priority) rows 10..17 (BT_GO_FY / 8), its own tiles (the same one flipped kept once), scrolled line by line
   const hfW = w => w.map(v => { let o = 0; for (let i = 0; i < 8; i++) o = (o << 4) | ((v >>> (i * 4)) & 15); return o >>> 0; });
   const GF_T = [], gfk = new Map(), GF_MAP = [];
   for (let r = 0; r < 8; r++) for (let c = 0; c < 26; c++) { const w = cutL(cvF, c * 8, r * 8, GP0); if (!w) { GF_MAP.push(0); continue; }

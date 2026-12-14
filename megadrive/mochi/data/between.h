@@ -430,7 +430,7 @@ extern const u16 BT_GO_PAL[32];
 #define BT_GO_NIGHT 512
 #define BT_GO_NIGHT2 1024
 extern const u16 BT_GO_FMAP[208];
-#define BT_GO_FY 56
+#define BT_GO_FY 80
 #define BT_GO_BY 76
 extern const s16 BT_GO_FX[71];
 extern const s16 BT_GO_BX[71];
