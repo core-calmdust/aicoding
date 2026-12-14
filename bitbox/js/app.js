@@ -704,12 +704,17 @@ document.querySelectorAll('.pb').forEach(b => {
 const apad = $('apad'); let apId = null, apC = [0, 0], apW = 150;
 function apSet(x, y) {
   [x, y] = toL(x, y);
-  let dx = x - apC[0], dy = y - apC[1]; const d = Math.hypot(dx, dy), reach = apW * 0.3;
-  IN.aim2 = d >= apW * 0.08 ? Math.atan2(dy, dx) : null;
+  let dx = x - apC[0], dy = y - apC[1]; const d = Math.hypot(dx, dy), reach = apW * 0.36;
+  // calmer (こあ2 2026-12-14「右側がクイックすぎて操作しづらい」): a wider middle that does nothing, entered and left at
+  // different radii so a thumb resting at its edge does not flicker; back inside it the last way is kept (a small slip
+  // of the thumb does not swing the guns), and how far it is pushed past it goes as IN.aim2m (0..1, the turn speed)
+  const dead = apW * (IN.aim2 == null ? 0.17 : 0.12);
+  if (d >= dead) { IN.aim2 = Math.atan2(dy, dx); IN.aim2m = Math.min(1, (d - apW * 0.12) / (reach - apW * 0.12)); }
+  else if (IN.aim2 != null) IN.aim2m = 0;
   const k = Math.min(1, d / reach) * apW * 0.2;
   apad.querySelector('b').style.transform = d ? `translate(calc(-50% + ${(dx / d * k).toFixed(1)}px), calc(-50% + ${(dy / d * k).toFixed(1)}px))` : '';
 }
-function apClear() { apId = null; IN.aim2 = null; apad.querySelector('b').style.transform = ''; apad.classList.remove('act'); }
+function apClear() { apId = null; IN.aim2 = null; IN.aim2m = 0; apad.querySelector('b').style.transform = ''; apad.classList.remove('act'); }
 apad.addEventListener('pointerdown', e => {
   e.preventDefault(); if (apId !== null) return; IN.last = 'touch'; apId = e.pointerId;
   const r = apad.getBoundingClientRect(); apW = apad.offsetWidth || 150; apC = toL(r.left + r.width / 2, r.top + r.height / 2);

@@ -229,7 +229,8 @@ const touchNow = () => IN.last === 'touch' || matchMedia('(pointer:coarse)').mat
 function readTwin(P) {
   TWIN.live = performance.now();
   // the touch pad's aim stick (app.js, IN.aim2): held, it is read afresh every step
-  if (IN.aim2 != null) { TWIN.mode = 'stick'; TWIN.a = IN.aim2; TWIN.t = performance.now(); }
+  // the way is eased a little (a thumb's jitter on the glass), and the turn speed follows the push (stepPlayer)
+  if (IN.aim2 != null) { TWIN.a = TWIN.mode === 'stick' ? TWIN.a + angDiff(TWIN.a, IN.aim2) * 0.5 : IN.aim2; TWIN.mode = 'stick'; TWIN.t = performance.now(); }
   const ps = navigator.getGamepads ? navigator.getGamepads() : [];
   for (const q of ps) if (q && q.connected && q.axes.length >= 4) {
     const ax = q.axes[2] || 0, ay = q.axes[3] || 0;
@@ -381,7 +382,7 @@ const G = {
       // anchored: the ship settles, the lever turns the turrets
       P.vx *= ANCHOR; P.vy *= ANCHOR;
       if (ix || iy) { P.aimT = Math.atan2(iy, ix); if (TWIN.mode === 'mouse') TWIN.mode = null; }
-    } else if (tw != null) { P.aimT = tw; turn = TURN * 1.5; }   // the second stick: aim while moving
+    } else if (tw != null) { P.aimT = tw; turn = TWIN.mode === 'stick' ? TURN * (0.4 + 0.6 * IN.aim2m) : TURN * 1.5; }   // the second stick: aim while moving (the touch stick: a light push turns slowly for fine aim, a full one at B's speed)
     if (!P.anchor) {
       const k = ix && iy ? 0.7071 : 1, mx = VMAX * (st.eng.broken ? 0.55 : 1) * k;
       if (ix) P.vx = clamp(P.vx + ix * ACC, -mx, mx); else P.vx *= DRAG;
