@@ -114,7 +114,7 @@ Object.assign(G, {
     // touching the hull hurts
     if (S.mode === 'play' && !B.dead && B.st !== 'enter') {
       const top = Math.min(P.y, P.y - S.g * 34), bot = Math.max(P.y, P.y - S.g * 34);
-      if (Math.abs(P.x - B.x) < HW - 6 && bot > B.y - HH + 6 && top < B.y + HH - 6) this.hurt();
+      if (Math.abs(P.x - B.x) < HW - 6 && bot > B.y - HH + 6 && top < B.y + HH - 6) this.hurt(false, 2, B.x);
     }
   },
   bossPt(name) { const B = this.S.B, m = BM()[name]; return [B.x + m[0], B.y + m[1]]; },
