@@ -8,21 +8,20 @@ m_t:  .res 1
 
 .segment "FIXED"
 ; mul8: A * Y → m_p (16 bit)
-mul8:
+mul8:                     ; (the loop unrolled: no counter, ~40 cycles fewer; leaves Y = 0 as the loop did)
   sta m_t
   sty m_p
   lda #0
-  ldy #8
   lsr m_p
-@l:
+.repeat 8
   bcc :+
   clc
   adc m_t
 : ror
   ror m_p
-  dey
-  bne @l
+.endrepeat
   sta m_p+1
+  ldy #0
   rts
 
 ; umul16: m_a * m_b → m_p (32 bit)

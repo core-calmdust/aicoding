@@ -93,7 +93,7 @@ v_duty: .res NV
 v_perl: .res NV
 v_perh: .res NV
 v_mode: .res NV
-v_st:   .res NV         ; settled sequences (1 volume, 2 arpeggio, 4 duty)
+v_st:   .res NV         ; settled sequences (1 volume, 2 arpeggio, 4 duty, 8 pitch: no envelope or vibrato)
 v_av:   .res NV         ; the settled arpeggio
 v_new:  .res NV         ; a note from silence: the 2A03 pulse restarts its phase
 s_act:  .res NV

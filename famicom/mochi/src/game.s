@@ -101,6 +101,8 @@ sc_dig:    .res 6
 hud_dirty: .res 1       ; bit 0 score, 1 lives, 2 bonus, 3 meter, 4 stage, 5 hi
 cur_eat:   .res 1
 ed_px:     .res 1       ; eat_dango: Pyon's x - 10, for the quick column test
+ed_a:      .res 1       ; eat_dango: the next dango of each of Pyon's two columns
+ed_b:      .res 1
 
 HUD_SCORE = 1
 HUD_LIVES = 2
@@ -877,21 +879,56 @@ eat_dango:
   sec
   sbc #10
   sta ed_px
-  ldx #0
-@d:
-  cpx dg_n
-  bne :+
-  jmp @done
-: lda dg_got,x
-  bne @n
-  lda dg_c,x
+  ; (only the dango of the two columns that can pass that test, each column's in index order and the two merged — the
+  ; same dango in the same order as testing them all; こあ2 2026-12-14「2-4とかでちょっと処理落ち」)
+  clc
+  adc #7
+  lsr
+  lsr
+  lsr
+  tay                       ; column a: the first c with c * 8 - (P.x - 10) in 0..7
+  lda dg_head,y
+  sta ed_a
+  iny
+  tya
+  and #31                   ; column b = a + 1 (round: 0 after 31, as the test wraps), if its c * 8 is still within 12
+  tay
   asl
   asl
   asl
   sec
   sbc ed_px
   cmp #13
-  bcs @n
+  lda #$FF
+  bcs :+
+  lda dg_head,y
+: sta ed_b
+@d:
+  lda ed_a                  ; the lower index of the two lists' next ($FF: none left)
+  cmp ed_b
+  bcc @ta
+  lda ed_b
+  cmp #$FF
+  beq @done
+  tax
+  lda dg_next,x
+  sta ed_b
+  jmp @col
+@ta:
+  tax
+  lda dg_next,x
+  sta ed_a
+  jmp @col
+@n:
+  jmp @d
+@done:
+  lda chain_t
+  beq :+
+  dec chain_t
+: rts
+@col:
+  lda dg_got,x
+  bne @n
   lda #7
   sta t5
   lda #14
@@ -914,14 +951,7 @@ eat_dango:
   bcc @n
   jsr eat_one
   ldx t7
-@n:
-  inx
-  jmp @d
-@done:
-  lda chain_t
-  beq :+
-  dec chain_t
-: rts
+  jmp @n
 eat_one:                  ; X = dango
   lda #1
   sta dg_got,x

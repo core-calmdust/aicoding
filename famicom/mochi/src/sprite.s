@@ -17,6 +17,38 @@ ms_hy:   .res 1      ; sprites with OAM y below this go behind the background (2
 ; (tightened 2026-12-11 for the crowded stage 3: the palette / priority / flip / y-1 work is done once per picture
 ; and the OAM index stays in X — about a third fewer cycles per tile. こあ「敵がたくさんいる時にフレームレートが落ちる」)
 draw_meta:
+  ; the commonest picture first (own attributes, in front, wholly on screen below the HUD band, not upside down):
+  ; straight into its loop, without the general set-up (こあ2 2026-12-14「2-4とかでちょっと処理落ち」)
+  lda ms_pal
+  bpl @gen
+  lda ms_pri
+  bne @gen
+  lda ms_y+1
+  bne @gen
+  ldy ms_y
+  dey                     ; OAM y is one line early
+  cpy #198
+  bcs @gen
+  cpy ms_hy
+  bcc @gen
+  sty ms_ym
+  ldx oam_i
+  lda ms_flip
+  bne :+
+  ldy #1
+  jmp @fa0
+: cmp #$40
+  bne @gen
+  ldy #0
+  lda (ptr),y
+  sec
+  sbc #8
+  clc
+  adc ms_x
+  sta ms_wf               ; (width - 8 + x: the mirrored loop's x is this - dx)
+  iny
+  jmp @fl0t
+@gen:
   lda ms_pal
   bmi @own
   lda #$FC
@@ -51,7 +83,32 @@ draw_meta:
   lda ms_ym
   cmp #198
   bcs @cell
+  ; not mirrored and wholly below the HUD band (y - 1 >= ms_hy; dy is never negative): no flip and no HUD test per
+  ; tile either — about a fifth fewer cycles a tile (こあ2 2026-12-14「2-4とかでちょっと処理落ち」)
+  cmp ms_hy
+  bcs @below
   jmp @fast
+@below:
+  lda ms_or                 ; own attributes as they are (ms_or 0, ms_and $FF): most pictures
+  bne @attr
+  lda ms_and
+  cmp #$FF
+  bne @attr
+  lda ms_flip
+  bne :+
+  jmp @fa0
+: cmp #$40
+  bne :+
+  jmp @fl0
+: jmp @fast
+@attr:
+  lda ms_flip
+  bne :+
+  jmp @fa
+: cmp #$40
+  bne :+
+  jmp @fl
+: jmp @fast
 @cell:
   lda (ptr),y             ; dx
   cmp #$80
@@ -139,6 +196,130 @@ draw_meta:
   inx
   inx
   bne @fast
+  stx oam_i
+  rts
+@fa:
+  lda (ptr),y             ; dx
+  cmp #$80
+  beq @fdone
+  clc
+  adc ms_x
+  sta oam+3,x
+  iny
+  lda (ptr),y
+  clc
+  adc ms_ym
+  sta oam+0,x
+  iny
+  lda (ptr),y
+  sta oam+1,x
+  iny
+  lda (ptr),y
+  and ms_and
+  ora ms_or
+  sta oam+2,x
+  iny
+  inx
+  inx
+  inx
+  inx
+  bne @fa
+@fdone:
+  stx oam_i
+  rts
+@fa0:                     ; (not mirrored, own attributes)
+  lda (ptr),y             ; dx
+  cmp #$80
+  beq @f0done
+  clc
+  adc ms_x
+  sta oam+3,x
+  iny
+  lda (ptr),y
+  clc
+  adc ms_ym
+  sta oam+0,x
+  iny
+  lda (ptr),y
+  sta oam+1,x
+  iny
+  lda (ptr),y
+  sta oam+2,x
+  iny
+  inx
+  inx
+  inx
+  inx
+  bne @fa0
+@f0done:
+  stx oam_i
+  rts
+@fl0:                     ; (mirrored, own attributes)
+  lda ms_wf
+  clc
+  adc ms_x
+  sta ms_wf
+@fl0t:
+  lda (ptr),y             ; dx
+  cmp #$80
+  beq @f0done
+  eor #$FF
+  sec
+  adc ms_wf
+  sta oam+3,x
+  iny
+  lda (ptr),y
+  clc
+  adc ms_ym
+  sta oam+0,x
+  iny
+  lda (ptr),y
+  sta oam+1,x
+  iny
+  lda (ptr),y
+  eor #$40
+  sta oam+2,x
+  iny
+  inx
+  inx
+  inx
+  inx
+  bne @fl0t
+  stx oam_i
+  rts
+@fl:                      ; the same, mirrored: x = (width - 8 + ms_x) - dx
+  lda ms_wf
+  clc
+  adc ms_x
+  sta ms_wf
+@flt:
+  lda (ptr),y             ; dx
+  cmp #$80
+  beq @fdone
+  eor #$FF
+  sec
+  adc ms_wf
+  sta oam+3,x
+  iny
+  lda (ptr),y
+  clc
+  adc ms_ym
+  sta oam+0,x
+  iny
+  lda (ptr),y
+  sta oam+1,x
+  iny
+  lda (ptr),y
+  eor #$40
+  and ms_and
+  ora ms_or
+  sta oam+2,x
+  iny
+  inx
+  inx
+  inx
+  inx
+  bne @flt
   stx oam_i
   rts
 

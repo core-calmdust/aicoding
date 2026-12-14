@@ -7,6 +7,8 @@ dg_n:      .res 1
 dg_c:      .res MAXDANGO
 dg_r:      .res MAXDANGO
 dg_got:    .res MAXDANGO
+dg_head:   .res 32        ; per column: its first dango ($FF none), then dg_next: the column's dango in index order
+dg_next:   .res MAXDANGO  ; (game.s eat_dango looks at Pyon's two columns only)
 item_x:    .res 1
 item_y:    .res 1
 fan_n:     .res 1
@@ -163,6 +165,7 @@ load_stage_data:
   sta cl_dxl,x
   sta cl_dxh,x
   sta cl_dy,x
+  jsr cl_tables
   inx
   bne @cl
 @cl_ok:
@@ -181,6 +184,7 @@ load_stage_data:
   inx
   bne @dg
 @dg_ok:
+  jsr dg_lists
   NEXTB
   sta item_x
   NEXTB
