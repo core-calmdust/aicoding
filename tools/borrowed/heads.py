@@ -27,15 +27,15 @@ HAIR = [
     ".OO22212333323222111O",   # 7  and one behind the ear
 ]
 # v4 (こあ2 2026-12-14 "頬の傷がドットだとちょっと細かすぎてわかりにくいので、表情作るのに専念してほしい・サングラスをもう
-#少し大きく描いて良い"): no scar; the shades are a big black wraparound — a bar under the fringe, a lens 7 wide and
+#少し大きく描いて良い"): no scar; the shades are a big black wraparound — a bar under the fringe, a lens 6 wide and
 # 3 tall that juts past the brow and sits on the bridge, one cold glint at the front — and the pixels go to the
 # mouth and jaw, which carry the expression (flat line, clenched teeth, a yell, a grimace, a crooked smirk).
 FACE = [
     "...O11122232kddd21O..",   # 8  forehead under the bangs
-    "..OO21111kcddHHHH1Ok.",   # 9  the shades' top bar under the fringe
-    "...OOO11kbkHHGGGGGgg.",   # 10 ear, arm, the lens jutting past the brow, the glint at the front
-    "......O1kakcHGGGGgGG.",   # 11
-    ".......OkkbcHGGGGGbdk",   # 12 the lens sits on the bridge, the nose under it
+    "..OO21111kcddHHH1Ok..",   # 9  the shades' top bar under the fringe
+    "...OOO11kbkHHGGGGgG..",   # 10 ear, arm, the lens jutting past the brow, the glint at the front
+    "......O1kakcHGGGgGGk.",   # 11
+    ".......OkkbccGGGGcbdk",   # 12 the lens sits on the bridge, the nose under it
     "........kbbcccccccbk.",   # 13 cheek
     "........kabbbccmmmbk.",   # 14 the mouth: a hard, flat line
     ".........kaababbbak..",   # 15 stubble, square chin
@@ -49,13 +49,13 @@ _NOSHADES = {9: "..OO21111kcdddcc1Ok..", 12: ".......Okkbcccccccbdk"}
 VAR = {
     'base': {},
     # the glint slides across the lens (the shades hide the eyes, so this is his blink)
-    'blink': {10: "...OOO11kbkHHGGGGgGG.", 11: "......O1kakcHGGGgGGG."},
+    'blink': {10: "...OOO11kbkHHGGGgGG..", 11: "......O1kakcHGGgGGGk."},
     # jaw set, teeth clenched, a crease of strain in the cheek (firing, the last seconds)
     'grit': {13: "........kbbccccbccbk.", 14: "........kabbbcmtttmk.", 15: ".........kaabmmmmak.."},
     # the yell: the mouth thrown open, the lower teeth showing
     'shout': {13: "........kbbcccbmmmk..", 14: "........kabbbmmmmmk..", 15: ".........kaabmttmk...", 16: "..........kkaaaaak..."},
     # hit: the shades knocked up crooked off the nose, the eye under them squeezed shut, a grimace
-    'hurt': {9: "..OO21111kcdHHGGGGgg.", 10: "...OOO11kbkHGGGGGG...", 11: "......O1kakcdkkkcck..",
+    'hurt': {9: "..OO21111kcdHHGGGgg..", 10: "...OOO11kbkHGGGGG....", 11: "......O1kakcdkkkcck..",
              12: ".......Okkbcccccccbdk", 14: "........kabbcmttmmk..", 15: ".........kaabmmmak..."},
     'up': {},
     # one corner hooked up, the cheek lifting with it
@@ -68,24 +68,55 @@ VAR = {
 }
 
 
-def _rake(row, n):
-    return row[n:] + '.' * n
+# the hair moving (こあ2 2026-12-14 "歩くときに髪や服が動くように"→"もっと髪が動く感じがいい"): the top TOP rows (the
+# spikes) are their own layer (r.hr.*), swung by a spring in the game. s: the spikes raked back (+) or thrown forward
+# (-) at the tips, v: lifted (+, falling) or pressed down (-, rising), f: a flutter of the two top rows in the wind.
+TOP = 6
+PAD_X, PAD_Y = 7, 4
+HAIR_S, HAIR_V, HAIR_F = range(-2, 5), range(-1, 3), range(2)
 
 
-# the hair moving (こあ2 2026-12-14 "歩くときに髪や服が動くようになるとより良い"): 0 at rest, 1 the spikes raked back a
-# pixel by the run's wind (and the breath when standing), 2 thrown back further at the top of the stride
-HAIR_FR = {0: {}, 1: {0: 1, 1: 1, 2: 1, 3: 1}, 2: {0: 3, 1: 2, 2: 2, 3: 1, 4: 1}}
-
-
-def rows(var='base', hair=0):
+def rows(var='base', top=True):
     r = list(BASE)
-    for k, n in HAIR_FR.get(hair, {}).items():
-        r[k] = _rake(r[k], n)
+    if not top:
+        for k in range(TOP):
+            r[k] = '.' * len(r[k])
     for k, v in VAR.get(var, {}).items():
         r[k] = v
     return r
 
 
-def stamp(S, x, y, var='base', group=None, hair=0):
-    """paste the head with its neck point at (x, y)"""
-    return S.stamp(int(round(x - NX)), int(round(y - NY)), rows(var, hair), dict(PAL), group=group)
+def hair_rows(s=0, v=0, f=0):
+    """the spikes, displaced: rows TOP-1 stay put, the tips move most (a curve, not a straight shear)"""
+    n = TOP - 1
+    W = len(HAIR[0]) + PAD_X * 2
+    out = [['.'] * W for _ in range(TOP + PAD_Y * 2)]
+
+    def k(r):
+        return ((n - r) / n) ** 1.25
+    pos = [r - int(round(v * k(r))) for r in range(TOP)]
+    sh = [int(round(s * k(r))) + (1 if f and r < 2 else 0) * (1 if s >= 0 else -1) for r in range(TOP)]
+    order = sorted(range(TOP), key=lambda r: -r)       # draw from the roots up, the tips win
+    for y in range(min(pos), TOP):
+        cand = [r for r in range(TOP) if pos[r] <= y]
+        if not cand:
+            continue
+        r = max(cand, key=lambda q: (pos[q], -q))      # the row that reaches down to here (stretched when lifted)
+        for i, ch in enumerate(HAIR[r]):
+            if ch != '.':
+                X = PAD_X + i - sh[r]
+                out[PAD_Y + y][X] = ch
+    for r in order:                                    # overlap when pressed down: tips drawn last
+        if r < TOP:
+            for i, ch in enumerate(HAIR[r]):
+                if ch != '.':
+                    out[PAD_Y + pos[r]][PAD_X + i - sh[r]] = ch
+    return [''.join(row) for row in out]
+
+
+def stamp(S, x, y, var='base', group=None, top=True):
+    """paste the head with its neck point at (x, y); top=False leaves the spikes to the hair layer.
+    Returns the top-left corner of the drawing."""
+    X, Y = int(round(x - NX)), int(round(y - NY))
+    S.stamp(X, Y, rows(var, top), dict(PAL), group=group)
+    return X, Y

@@ -7,7 +7,8 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from PIL import Image
 from kit import Atlas, flipx
-import rook, enemies, fx, boss, bg, stage1, ui, amb, props
+import rook
+import heads, enemies, fx, boss, bg, stage1, ui, amb, props
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'bitbox', 'games', 'borrowed', 'art')
@@ -30,17 +31,23 @@ def sheet(atlas, name):
 
 
 # ---------------- Rook ----------------
+CLOTH_WIND = (-0.4, 0.0, 0.25, 0.5, 0.75, 1.0)   # game.js CLOTH_W must match
+CLOTH_LIFT = (0.0, 0.5, 1.0)
+
+
 def build_rook():
     A = Atlas('rook', 1024)
     for k, fr in rook.LOWER.items():
         S, hip = rook.lower(fr)
         A.add('r.lo.' + k, S.img(), rook.OX, rook.OY)
         meta['r.lo.' + k] = {'hip': rel(hip, (rook.OX, rook.OY))}
+        if not fr.get('crouch'):
+            meta['r.lo.' + k]['ct'] = 1          # the coat's back panel is the r.ct layer
 
     def up(key, **kw):
         S, hip, mz, shf, knot = rook.upper(**kw)
         A.add(key, S.img(), round(hip[0]), round(hip[1]))
-        meta[key] = {'mz': rel(mz, hip), 'sh': rel(shf, hip), 'kn': rel(knot, hip)}
+        meta[key] = {'mz': rel(mz, hip), 'sh': rel(shf, hip), 'kn': rel(knot, hip), 'hd': rel(S.head, (round(hip[0]), round(hip[1])))}
 
     def fv(f):        # the jaw clenches on every shot (こあ2 2026-12-14 "表情作るのに専念")
         return 'grit' if f else 'base'
@@ -50,18 +57,15 @@ def build_rook():
         for pose, dl in (('s', 0), ('r', 8)) if aim != 'fd' else (('s', 0),):   # fd only in the air (pose s)
             for f in range(3):
                 up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + (2 if f == 1 else 0), t=f, var=fv(f))
-                if pose == 'r':                       # the hair thrown about by the stride (.h1 .h2)
-                    for h in (1, 2):
-                        up('r.up.%s.r.%d.h%d' % (aim, f, h), aim=aim, fire=f, lean=base + dl + (2 if f == 1 else 0), t=f, hair=h, var=fv(f))
     for f in range(3):
         up('r.up.f.c.%d' % f, aim='f', fire=f, lean=16 + (2 if f == 1 else 0), crouch=True, var=fv(f))
     up('r.up.f.s.0.b', aim='f', var='blink', lean=16)
-    up('r.up.f.s.0.br', aim='f', breathe=1, lean=17, t=3, hair=1)    # the hair stirs with the breath
+    up('r.up.f.s.0.br', aim='f', breathe=1, lean=17, t=3)
     up('r.up.f.s.0.g', aim='f', var='grit', lean=17)                  # the last seconds: jaw set
-    up('r.up.f.s.0.gb', aim='f', var='grit', breathe=1, lean=18, t=3, hair=1)
-    up('r.up.slide', aim='f', lean=-12, hair=2)
+    up('r.up.f.s.0.gb', aim='f', var='grit', breathe=1, lean=18, t=3)
+    up('r.up.slide', aim='f', lean=-12)
     for f in (1, 2):
-        up('r.up.slide.%d' % f, aim='f', fire=f, lean=-10, hair=2, var='grit')
+        up('r.up.slide.%d' % f, aim='f', fire=f, lean=-10, var='grit')
     up('r.up.heart', aim='heart', var='grit')
     up('r.up.heartd', aim='heart', var='hurt', glow=0.2)
     for k in range(2):
@@ -75,10 +79,20 @@ def build_rook():
             A.add(key, S.img(), round(sh[0]), round(sh[1]))
             meta[key] = {'mz': rel(mz, sh)}
     import math
-    for mode, wind in (('i', 0.08), ('r', 0.95), ('a', 0.55)):
-        for i in range(6):
-            S, k0 = rook.scarf_tail(i * math.tau / 6, wind)
-            A.add('r.sc.%s%d' % (mode, i), S.img(), round(k0[0]), round(k0[1]))
+    # cloth and hair swung by the game's springs (こあ2 2026-12-14 "もっと髪が動く感じ"・"服も物理的に自然な揺れ"):
+    # the scarf and the coat's back panel by wind level × lift × 6 phases of the ripple, the spikes by rake × lift × flutter
+    for wi, wind in enumerate(CLOTH_WIND):
+        for li, lift in enumerate(CLOTH_LIFT):
+            for i in range(6):
+                S, k0 = rook.scarf_tail(i * math.tau / 6, wind, lift)
+                A.add('r.sc.%d.%d.%d' % (wi, li, i), S.img(), round(k0[0]), round(k0[1]))
+                S, hp = rook.coat_back(wind * 0.95, i * math.tau / 6, lift)
+                A.add('r.ct.%d.%d.%d' % (wi, li, i), S.img(), round(hp[0]), round(hp[1]))
+    for s in heads.HAIR_S:
+        for v in heads.HAIR_V:
+            for f in heads.HAIR_F:
+                im, an = rook.hair_layer(s, v, f)
+                A.add('r.hr.%d.%d.%d' % (s, v, f), im, an[0], an[1])
     sheet(A, 'rook')
 
 

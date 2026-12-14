@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=14';
+const base = 'games/borrowed/art/', AV = '?v=15';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -56,6 +56,7 @@ const DYING = { die: 1, burn: 1, crum: 1, fly: 1 };   // the death states (A flu
 const ACTS = { warm: [6, 8], laugh: [6, 5], dice: [8, 7], talk: [6, 9] };   // idle business: frames, frame length
 const FAR_DIRS = [0, -45, -90, -135, 180, 135, 90, 45];   // the left arm's 8 frames (degrees, facing right)
 const MAXSEC = 99, START_SEC = 60;
+const CLOTH_W = [-0.4, 0, 0.25, 0.5, 0.75, 1];   // the cloth layers' wind levels (tools/borrowed/build.py CLOTH_WIND)
 
 /* ---------------- the game ---------------- */
 const G = {
@@ -110,7 +111,8 @@ const G = {
     const S = this.S;
     const x = fresh ? 48 : S.cam + 70;
     S.P = { x, y: fresh ? GROUND : 30, vx: 0, vy: 0, dir: 1, on: fresh ? 1 : 0, cd: 0, held: 0, run: 0, inv: fresh ? 0 : 150,
-      crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0, runT: 0 };
+      crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0, runT: 0,
+      cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0 };   // cloth and hair springs (stepCloth)
     S.sec = S.tut ? 99 : START_SEC; S.secF = 0; S.lb = 0; S.slow = 0;
     S.sh = []; S.es = []; S.fx = []; S.pops = []; S.shake = 0; S.flash = 0;
   },
@@ -138,6 +140,7 @@ const G = {
       if (S.t > (S.fin ? 900 : 480) || (S.t > (S.fin ? 150 : 90) && (IN.p('a') || IN.p('st') || IN.p('b')))) this.afterGame();
       return;
     }
+    if (S.P && (S.mode === 'intro' || S.mode === 'play' || S.mode === 'dying' || S.mode === 'clear')) this.stepCloth();
     if (S.mode === 'intro') { this.stepFx(); if (S.t > 240 || (S.t > 50 && (IN.p('a') || IN.p('st')))) { S.mode = 'play'; S.t = 0; Chip.play('st1'); } return; }
     if (S.mode === 'clear') return S.tut ? this.stepTutClear() : this.stepClear();
     if (S.mode === 'dying') { this.stepDying(); this.world(); return; }
@@ -283,6 +286,45 @@ const G = {
     this.fireArms(true);
     P.blink = (S.t % 220) < 6 ? 1 : 0;
   },
+  // the coat, the scarf and the hair hang off the body on springs (こあ2 2026-12-14「もっと髪が動く感じ」「服も物理的に
+  // 自然な揺れに」): they trail the body's motion in world space, lag behind a start, swing past when he stops or turns,
+  // billow up when he falls and drag down when he rises, and bounce with each footfall. The hair is stiffer and quicker.
+  stepCloth() {
+    const S = this.S, P = S.P;
+    const breeze = Math.sin(S.t * 0.031) * 0.12 + Math.sin(S.t * 0.077) * 0.05;   // the night wind down the street
+    const tx = -P.vx * 1.15 - breeze, ty = P.on ? 0 : clamp(P.vy * 0.32, -1.2, 1.6);
+    P.cvx = (P.cvx + (tx - P.cx) * 0.045) * 0.9; P.cx += P.cvx;
+    P.cvy = (P.cvy + (ty - P.cy) * 0.07) * 0.86; P.cy += P.cvy;
+    P.hvx = (P.hvx + (tx * 1.2 - P.hx) * 0.1) * 0.84; P.hx += P.hvx;
+    P.hvy = (P.hvy + (ty * 1.3 - P.hy) * 0.14) * 0.8; P.hy += P.hvy;
+    // a footfall every half stride: the hair and the coat jolt down, then spring back up
+    if (P.vx && P.on && !P.slide && P.run % 18 === 9) { P.hvy -= 0.55; P.cvy -= 0.18; }
+    if (P.land === 6) { P.hvy -= 0.9; P.cvy -= 0.4; }
+    P.cph += 0.06 + Math.abs(P.cx) * 0.11 + Math.abs(P.cy) * 0.08;   // the ripple runs faster in a stronger wind
+    if (P.cph > 628) P.cph -= 628;
+  },
+  // the cloth keys from the springs: wind behind him (+) or thrown forward (-), lift, ripple phase
+  clothKey(pre) {
+    const P = this.S.P, w = -P.cx * P.dir * 0.5, l = P.cy;
+    let wi = 0, bd = 9; for (let i = 0; i < CLOTH_W.length; i++) { const d = Math.abs(CLOTH_W[i] - w); if (d < bd) { bd = d; wi = i; } }
+    const li = l > 0.75 ? 2 : l > 0.25 ? 1 : 0;
+    return pre + wi + '.' + li + '.' + (Math.floor(P.cph / (Math.PI / 3)) % 6);
+  },
+  hairKey() {
+    const S = this.S, P = S.P, rel = -P.hx * P.dir;
+    const s = clamp(Math.round(rel * 1.9), -2, 4), v = clamp(Math.round(P.hy), -1, 2);
+    const f = Math.abs(rel) > 1.1 && ((S.t >> 2) & 1) ? 1 : 0;
+    return 'r.hr.' + s + '.' + v + '.' + f;
+  },
+  // the upper body and its hair layer on top
+  drawUpper(uk, hx, hy, flip, o) {
+    const P = this.S.P, hd = (META[uk] || {}).hd;
+    spr(uk, hx, hy, flip, o);
+    if (hd) spr(this.hairKey(), hx + hd[0] * P.dir, hy + hd[1], flip, o);
+  },
+  drawCoat(lk, hx, hy, flip, o) {
+    if (META['r.lo.' + lk] && META['r.lo.' + lk].ct) spr(this.clothKey('r.ct.'), hx, hy, flip, o);
+  },
   // B: the right revolver where he aims; the left one, a beat later, at the nearest other gunman
   fireArms(right) {
     const S = this.S, P = S.P;
@@ -380,7 +422,6 @@ const G = {
       return P.blink ? 'r.up.f.s.0.b' : ((S.t >> 4) & 1) ? 'r.up.f.s.0.br' : 'r.up.f.s.0';
     }
     // running: the hair is thrown about with the stride (rest, raked, thrown back), in step with the legs
-    if (pose === 'r') { const h = [0, 1, 2, 2, 1, 0][Math.floor(P.run / 3) % 6]; if (h) return 'r.up.' + aim + '.r.' + fire + '.h' + h; }
     return 'r.up.' + aim + '.' + pose + '.' + fire;
   },
   hurt(src) {
@@ -767,6 +808,18 @@ const G = {
     D.use(prev);
   },
   _spr: spr, _sprRot: sprRot, _layers: LAYERS,
+  // Rook posed outside play (title, cast, select, the skits): the cloth and hair layers set by hand, not by the springs.
+  // o: w/l/ph the cloth's wind level, lift and ripple phase; hs/hv/hf the hair's rake, lift, flutter; far: the far arm frame
+  _rookAt(x, y, lk, uk, flip, o) {
+    o = o || {};
+    const hip = META['r.lo.' + lk].hip, um = META[uk] || {}, d = flip ? -1 : 1, hx = x + hip[0] * d, hy = y + hip[1];
+    const ck = (o.w == null ? 1 : o.w) + '.' + (o.l || 0) + '.' + ((o.ph || 0) % 6);
+    if (o.sc !== false) { const kn = um.kn || [3, -11]; spr('r.sc.' + ck, hx + kn[0] * d, hy + kn[1], flip); }
+    if (o.far) { const sh = um.sh || [0, -11]; spr(o.far, hx + sh[0] * d, hy + sh[1], flip); }
+    if (META['r.lo.' + lk].ct) spr('r.ct.' + ck, hx, hy, flip, o.o);
+    spr('r.lo.' + lk, x, y, flip, o.o); spr(uk, hx, hy, flip, o.o);
+    if (um.hd) spr('r.hr.' + (o.hs || 0) + '.' + (o.hv || 0) + '.' + (o.hf || 0), hx + um.hd[0] * d, hy + um.hd[1], flip, o.o);
+  },
   // the parallax: sky fixed, far skyline 0.15, tenements 0.45 (sinking as the street opens onto the square), the street 1.0
   drawBack(cam, t) {
     const g = D.g;
@@ -897,27 +950,28 @@ const G = {
     const S = this.S, P = S.P, flip = P.dir < 0, x = P.x - cam, y = P.y;
     if (P.inv > 0 && (S.t & 2) && S.mode === 'play' && S.lb === 0) return;
     if (S.mode === 'dying') {
-      if (S.t < 24) { spr('r.lo.hurt', x, y, flip); spr('r.up.fling', x + META['r.lo.hurt'].hip[0] * P.dir, y + META['r.lo.hurt'].hip[1], flip); return; }
-      const hip = META['r.lo.kneel'].hip; spr('r.lo.kneel', x, y, flip); spr('r.up.heartd', x + hip[0] * P.dir, y + hip[1], flip, S.t > 120 ? { a: Math.max(0, 1 - (S.t - 120) / 40) } : null); return;
+      if (S.t < 24) { const h = META['r.lo.hurt'].hip; this.drawCoat('hurt', x + h[0] * P.dir, y + h[1], flip); spr('r.lo.hurt', x, y, flip); this.drawUpper('r.up.fling', x + h[0] * P.dir, y + h[1], flip); return; }
+      const hip = META['r.lo.kneel'].hip; spr('r.lo.kneel', x, y, flip); this.drawUpper('r.up.heartd', x + hip[0] * P.dir, y + hip[1], flip, S.t > 120 ? { a: Math.max(0, 1 - (S.t - 120) / 40) } : null); return;
     }
     if (S.mode === 'clear') {
-      const hip = META['r.lo.idle0'].hip; spr('r.lo.idle' + ((S.t >> 3) % 6), x, y, flip);
-      spr(S.t > 60 ? 'r.up.low' : 'r.up.f.s.0', x + hip[0] * P.dir, y + hip[1], flip); return;
+      const hip = META['r.lo.idle0'].hip; this.drawCoat('idle0', x + hip[0] * P.dir, y + hip[1], flip); spr('r.lo.idle' + ((S.t >> 3) % 6), x, y, flip);
+      this.drawUpper(S.t > 60 ? 'r.up.low' : 'r.up.f.s.0', x + hip[0] * P.dir, y + hip[1], flip); return;
     }
     if (S.mode === 'intro') {
-      const hip = META['r.lo.idle0'].hip; spr('r.lo.idle' + ((S.t >> 3) % 6), x, y, flip);
-      spr(S.t < 150 ? 'r.up.wind' + ((S.t >> 4) & 1) : 'r.up.heart', x + hip[0] * P.dir, y + hip[1], flip); return;
+      const hip = META['r.lo.idle0'].hip; this.drawCoat('idle0', x + hip[0] * P.dir, y + hip[1], flip); spr('r.lo.idle' + ((S.t >> 3) % 6), x, y, flip);
+      this.drawUpper(S.t < 150 ? 'r.up.wind' + ((S.t >> 4) & 1) : 'r.up.heart', x + hip[0] * P.dir, y + hip[1], flip); return;
     }
     const lk = this.lowerKey(), hip = META['r.lo.' + lk].hip, uk = this.upperKey(), um = META[uk] || {};
     const hx = x + hip[0] * P.dir, hy = y + hip[1];
     // the scarf streams from the knot (behind everything)
-    const kn = um.kn || [3, -11], mode = P.slide || (P.vx && P.on) ? 'r' : (!P.on || P.runT > 0) ? 'a' : 'i';   // after a run it settles through 'a'
-    spr('r.sc.' + mode + ((S.t >> (mode === 'i' ? 3 : 2)) % 6), hx + kn[0] * P.dir, hy + kn[1], flip);
+    const kn = um.kn || [3, -11];
+    spr(this.clothKey('r.sc.'), hx + kn[0] * P.dir, hy + kn[1], flip);
     // the far arm (left gun) points at its last target for a while after a shot, else hangs forward
     const sh = um.sh || [0, -11];
     if (!P.slide && P.hurtT <= 6) spr('r.fa.' + (P.ffire > 0 || P.lq > 0 ? P.fdi : (P.aim === 'u' ? 2 : P.aim === 'fu' ? 1 : P.aim === 'd' ? 6 : P.aim === 'fd' ? 7 : 0)) + '.' + (P.ffire > 3 ? 1 : 0), hx + sh[0] * P.dir, hy + sh[1], flip);
+    this.drawCoat(lk, hx, hy, flip);
     spr('r.lo.' + lk, x, y, flip);
-    spr(uk, hx, hy, flip);
+    this.drawUpper(uk, hx, hy, flip);
     // the heart glows through the coat (stronger as time runs out)
     const lo = S.sec < 10 || S.lb > 0, g = D.g;
     if (lo && (S.t >> 2) & 1) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(90,240,255,0.5)'; g.fillRect(Math.round(hx + 4 * P.dir - 1), Math.round(hy - 8), 3, 3); g.globalCompositeOperation = 'source-over'; }

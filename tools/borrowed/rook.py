@@ -175,19 +175,21 @@ def ground_y(thigh, bend, foot):
     return max(ank[1] + 1.5 + math.sin(f) * 6.2 + math.cos(f) * 3.6, ank[1] + 1.5 + 3.6 * math.cos(f) - math.sin(f) * 3.0)
 
 
-def coat_skirt(S, hip, near_knee, far_knee, wind=0.0, phase=0.0, front=True, crouch=False):
-    """the coat below the belt: back panel (flaps behind with wind), the front panel over the near thigh"""
+def coat_skirt(S, hip, near_knee, far_knee, wind=0.0, phase=0.0, front=True, crouch=False, lift=0.0):
+    """the coat below the belt: back panel (flaps behind with wind), the front panel over the near thigh.
+    wind < 0: thrown forward (he turned or stopped); lift > 0: the hem billowing up (falling)"""
     hx_, hy_ = hip
     L = 11.5 if not crouch else 8
     # back panel: from the back of the hips down; wind pulls the hem back and up, a ripple runs along it
     w = wind
-    rip = [math.sin(phase + k * 1.3) * (0.6 + w * 1.6) for k in range(4)]
+    rip = [math.sin(phase + k * 1.3) * (0.6 + abs(w) * 1.6 + lift * 0.8) for k in range(4)]
+    up = lift * 5.0
     back = [(hx_ - 7.0, hy_ - 2), (hx_ + 3.0, hy_ - 2),
-            (hx_ + 2.0 - w * 3, hy_ + L * (1 - w * 0.25)),
-            (hx_ - 4.5 - w * 8 + rip[0], hy_ + L * (1 - w * 0.32) + rip[1] * 0.6),
-            (hx_ - 9 - w * 13 + rip[1], hy_ + L * (1 - w * 0.42) + rip[2]),
-            (hx_ - 11.5 - w * 16 + rip[2], hy_ + L * (1 - w * 0.55) - 1 + rip[3]),
-            (hx_ - 10 - w * 9, hy_ + 4)]
+            (hx_ + 2.0 - w * 3 + lift * 1.5, hy_ + L * (1 - w * 0.25) - up * 0.5),
+            (hx_ - 4.5 - w * 8 + rip[0] - lift * 1.0, hy_ + L * (1 - abs(w) * 0.32) + rip[1] * 0.6 - up * 0.8),
+            (hx_ - 9 - w * 13 + rip[1] - lift * 2.0, hy_ + L * (1 - abs(w) * 0.42) + rip[2] - up),
+            (hx_ - 11.5 - w * 16 + rip[2] - lift * 2.5, hy_ + L * (1 - abs(w) * 0.55) - 1 + rip[3] - up * 1.1),
+            (hx_ - 10 - w * 9 - lift * 1.5, hy_ + 4 - up * 0.4)]
     bm = S.poly(back)
     S.part(bm, COATD, bulge=0.9, group=30)
     # the red lining shows where the panel turns
@@ -226,7 +228,8 @@ def lower(fr):
     hf = (hip[0] - 3.2, hip[1]); hn = (hip[0] + 2.6, hip[1] + 0.5)
     fk, _ = leg_pts(hf, *fr['far'][:2])
     nk, _ = leg_pts(hn, *fr['near'][:2])
-    coat_skirt(S, hip, nk, fk, fr.get('wind', 0.0), fr.get('phase', 0.0), crouch=fr.get('crouch'))
+    if fr.get('crouch'):      # crouched, the back panel is pinned under him; otherwise it is its own layer (coat_back)
+        coat_skirt(S, hip, nk, fk, fr.get('wind', 0.0), fr.get('phase', 0.0), crouch=True)
     draw_leg(S, hf, *fr['far'], near=False)
     # seat
     S.part(S.ell(hip[0], hip[1] + 1, 7.6, 4.2), PANTS, bulge=0.8, group=10)
@@ -407,7 +410,7 @@ def collar_scarf(S, neck):
 AIMS = {'f': 0, 'u': -90, 'd': 90, 'fu': -45, 'fd': 45, 'heart': 90, 'wind': 0, 'fling': -150, 'low': 80}
 
 
-def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, glow=1.0, hair=0):
+def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, glow=1.0):
     """torso + head + the near (gun) arm. The hip at (OX, OY-26). Returns Sprite, hip, muzzle, far shoulder."""
     S = Sprite(W, H)
     hip = (OX, OY - 26)
@@ -424,7 +427,7 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
     sh_n, sh_f, neck, hc, P = torso(S, hip, lean, breathe, t, glow, L=TORSO_CROUCH if crouch else TORSO)
     # head
     look = {'u': 1, 'd': -1, 'fu': 1, 'fd': -1}.get(aim, 0)
-    heads.stamp(S, neck[0] + 0.5, neck[1] + 1.0, var=('up' if aim in ('u', 'fu') and var == 'base' else var), hair=hair)
+    S.head = heads.stamp(S, neck[0] + 0.5, neck[1] + 1.0, var=('up' if aim in ('u', 'fu') and var == 'base' else var), top=False)
     collar_scarf(S, neck)
     # the near arm and the gun
     d = (math.cos(rad(ang)), math.sin(rad(ang)))
@@ -466,6 +469,31 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
     return S, hip, mz, sh_f, (neck[0] - 2.0, neck[1] + 1.0)
 
 
+def coat_back(wind, phase, lift):
+    """the back panel of the coat as its own layer (behind the legs), swung by the game's cloth spring.
+    Anchored at the hip."""
+    S = Sprite(W, H)
+    hip = (OX, OY - 20)
+    coat_skirt(S, hip, None, None, wind, phase, lift=lift)
+    S.finish()
+    return S, hip
+
+
+def hair_layer(s, v, f):
+    """the spikes (heads.TOP rows) as their own layer; anchored at the head drawing's top-left corner"""
+    rows = heads.hair_rows(s, v, f)
+    S = Sprite(len(rows[0]) + 2, len(rows) + 2)
+    S.stamp(1, 1, rows, dict(heads.PAL))
+    S.finish()
+    im = S.img()
+    # cut away the outline the layer drew under its own bottom row: the head below carries on from there
+    cut = 1 + heads.PAD_Y + heads.TOP
+    import numpy as _np
+    a = _np.array(im); a[cut:, :, 3] = 0
+    from PIL import Image as _I
+    return _I.fromarray(a), (1 + heads.PAD_X, 1 + heads.PAD_Y)
+
+
 FAR_DIRS = [0, -45, -90, -135, 180, 135, 90, 45]
 
 
@@ -492,14 +520,14 @@ def farm(di, fire=0):
 
 
 # ============================================================ the scarf tail (its own layer, behind)
-def scarf_tail(phase, wind):
-    """from the knot at (OX, OY-38): wind 0 hangs, 1 streams back"""
+def scarf_tail(phase, wind, lift=0.0):
+    """from the knot at (OX, OY-38): wind 0 hangs, 1 streams back, < 0 swings forward; lift > 0 flies up (falling)"""
     S = Sprite(W, H)
     k0 = (OX - 2, OY - 38)
     pts = [k0]
     for k in range(1, 7):
-        wv = math.sin(phase + k * 0.95) * (0.6 + k * 0.45) * (0.35 + wind)
-        ang = rad(170 - (1 - wind) * 70 + wv * 6)       # hanging: points down-back; streaming: straight back
+        wv = math.sin(phase + k * 0.95) * (0.6 + k * 0.45) * (0.35 + abs(wind) + lift * 0.5)
+        ang = rad(170 - (1 - wind) * 70 + wv * 6 + lift * (40 + k * 6))   # hanging: down-back; streaming: straight back; lifted: up-back
         step = 2.8
         x, y = pts[-1]
         pts.append((x + math.cos(ang) * step, y + math.sin(ang) * step + wv * 0.35))
