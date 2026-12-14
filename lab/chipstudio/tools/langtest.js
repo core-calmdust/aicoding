@@ -1,4 +1,4 @@
-// CHIP STUDIO test: the 12 language files (js/ui/lang/<code>.js) against the English words: every word there (but the
+// BIT8YTE test: the 12 language files (js/ui/lang/<code>.js) against the English words: every word there (but the
 // few that are the same in every language), the same {placeholders}, the same HTML tags, the same list lengths.
 //   node lab/chipstudio/tools/langtest.js [code]
 const fs = require('fs'), path = require('path'), vm = require('vm');

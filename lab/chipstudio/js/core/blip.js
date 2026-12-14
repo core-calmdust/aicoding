@@ -1,4 +1,4 @@
-/* CHIP STUDIO — band-limited synthesis (the idea of blip_buf, written for this project).
+/* BIT8YTE — band-limited synthesis (the idea of blip_buf, written for this project).
    The chips are emulated as what they really are: levels that step at exact CPU-cycle times. Each step is added to
    the output as a band-limited step (a Blackman-windowed sinc impulse, integrated), so a 4 kHz square or the N163's
    channel multiplexing at 119 kHz comes out at 44.1 / 48 kHz without aliasing into mush.

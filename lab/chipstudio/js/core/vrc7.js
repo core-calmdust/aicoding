@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Konami VRC7: the OPLL (YM2413 family) FM core with the VRC7's own 15 instruments, 6 melodic channels.
+/* BIT8YTE — Konami VRC7: the OPLL (YM2413 family) FM core with the VRC7's own 15 instruments, 6 melodic channels.
    Register access as on the cart: $9010 picks a register, $9030 writes it. The core runs at 3.58 MHz / 72 = 49716 Hz
    (one output every 36 CPU cycles); each output is a step into the Blip.
 

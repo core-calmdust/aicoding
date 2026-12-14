@@ -1,4 +1,4 @@
-/* CHIP STUDIO — a small two-pass 6502 assembler, enough for the NSF player (io/nsf.js) to be written as source here
+/* BIT8YTE — a small two-pass 6502 assembler, enough for the NSF player (io/nsf.js) to be written as source here
    instead of as a hex string. Syntax: `label:`, `NAME = $1F`, `lda #$0F`, `sta $4015`, `lda tbl,x`, `lda (ptr),y`,
    `bne label`, `asl` (accumulator), `.byte 1,2,$FF`, `; comment`. Zero-page operands are used whenever the value fits
    and the instruction has a zero-page form. */

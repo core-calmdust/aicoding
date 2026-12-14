@@ -1,4 +1,4 @@
-/* CHIP STUDIO — .nes ROM export: the songs as a cartridge for a Famicom / NES (or any emulator): a title screen with the
+/* BIT8YTE — .nes ROM export: the songs as a cartridge for a Famicom / NES (or any emulator): a title screen with the
    song's name and time, ←→ (or ↑↓) to pick a song, A / START to play it from the top, B to stop. The music is the NSF's
    register stream (io/nsf.js encode) replayed once a frame from the NMI, read through an 8 KB (or 16 KB) window of
    switched PRG banks. One expansion chip at most, with the board that carries it:
@@ -138,7 +138,7 @@ function build(proj, opts) {
   const N = list.length, hex = v => '$' + (v & 0xFFFF).toString(16).toUpperCase();
   const bytes = a => { const out = []; for (let i = 0; i < a.length; i += 32) out.push('.byte ' + a.slice(i, i + 32).join(',')); return out.join('\n'); };
   // the screen: the title, the artist, the song's number and name, the time, the keys
-  const title = center(scr(opts.title || proj.title, 28, 'CHIP STUDIO'), 28);
+  const title = center(scr(opts.title || proj.title, 28, 'BIT8YTE'), 28);
   const author = scr(opts.author || proj.author, 28, ''), copy = scr(opts.copyright || proj.copyright, 28, '');
   const names = list.map((s, k) => center(scr(s.name, 24, 'SONG ' + (k + 1)), 24));
   const TEXT = [];
@@ -148,7 +148,7 @@ function build(proj, opts) {
   put(11, 11, scr('SONG', 4)); put(11, 18, [47, ...String(N).padStart(2, '0').split('').map(c => c.charCodeAt(0))]);
   put(21, 4, scr('←→ SONG  A PLAY  B STOP', 24));
   if (copy.length) put(25, 2, center(copy, 28));
-  put(27, 2, center(scr('CHIP STUDIO', 28), 28));
+  put(27, 2, center(scr('BIT8YTE', 28), 28));
   TEXT.push(0);
   // attributes: palette 1 (gold) on the title rows, 2 (sky) on the song number, 3 (grey) on the keys and the foot
   const ATTR = new Array(64).fill(0), pal = (row, p) => { const ar = row >> 2, half = (row >> 1) & 1; for (let c = 0; c < 8; c++) { const i = ar * 8 + c; ATTR[i] = (ATTR[i] & ~(half ? 0xF0 : 0x0F)) | (half ? (p << 4) | (p << 6) : p | (p << 2)); } };

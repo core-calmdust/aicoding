@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Sunsoft 5B (a YM2149F inside the FME-7): three square-wave tone channels, one noise generator and
+/* BIT8YTE — Sunsoft 5B (a YM2149F inside the FME-7): three square-wave tone channels, one noise generator and
    one envelope generator. $C000 selects a register, $E000 writes it.
    Tone f = CPU / (32 × period); noise steps a 17-bit LFSR every 32 × period cycles; the envelope's 32-step ramp
    moves one step every 16 × period cycles (nesdev). Levels are the YM2149's 32 steps of 1.5 dB; a channel's 4-bit

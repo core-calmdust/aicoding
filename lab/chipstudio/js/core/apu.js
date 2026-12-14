@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the Famicom's own sound (RP2A03): pulse ×2, triangle, noise, DPCM, as the hardware does it.
+/* BIT8YTE — the Famicom's own sound (RP2A03): pulse ×2, triangle, noise, DPCM, as the hardware does it.
    Event driven: every channel keeps the CPU-cycle time of its next timer clock, and only clocks that can change the
    output are run (a silent channel's phase is brought up to date by arithmetic when it wakes). The frame counter
    (4/5-step) drives the envelopes, length counters, the triangle's linear counter and the sweeps. Phase reset on a

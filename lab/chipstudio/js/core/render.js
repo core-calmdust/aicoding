@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the chips, the sequencer and the output stage put together: render(out, n) fills n samples.
+/* BIT8YTE — the chips, the sequencer and the output stage put together: render(out, n) fills n samples.
    The same code runs in the AudioWorklet (worklet.js), for the WAV export and for the tests in node.
    Register writes land at the exact cycle of their frame; the Famicom's output stage is a 37 Hz high-pass and a
    14 kHz low-pass (NES: 90 Hz / 440 Hz high-pass, switchable). */

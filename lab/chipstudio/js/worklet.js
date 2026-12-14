@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the AudioWorklet: the renderer (core/*.js, loaded into this scope before this file) at the device's
+/* BIT8YTE — the AudioWorklet: the renderer (core/*.js, loaded into this scope before this file) at the device's
    sample rate. The page sends the project's samples and chips, the compiled song, transport and live notes; this sends
    back the play position, every channel's level and a short stretch of the output for the scope, ~30 times a second. */
 class ChipStudio extends AudioWorkletProcessor {

@@ -1,4 +1,4 @@
-// CHIP STUDIO test: .nes ROM export (CS.nesrom). The ROM runs in the site's NES emulator (arcade/retro/nes/nes.js) and,
+// BIT8YTE test: .nes ROM export (CS.nesrom). The ROM runs in the site's NES emulator (arcade/retro/nes/nes.js) and,
 // frame by frame, writes to the sound registers exactly what the sequencer writes (2A03 alone on UxROM, VRC6 on its
 // board): the song picked with the pad, past its loop point. The other boards (VRC7, MMC5, N163, 5B) are checked the same
 // way with FCEUX when it is installed (/usr/games/fceux, run under xvfb-run). Then what cannot go on a cartridge is refused.

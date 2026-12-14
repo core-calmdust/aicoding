@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Namco 163: 128 bytes of sound RAM hold 1-8 wavetable channels (4-bit samples, any length that is a
+/* BIT8YTE — Namco 163: 128 bytes of sound RAM hold 1-8 wavetable channels (4-bit samples, any length that is a
    multiple of 4 up to 256) and their registers at $40-$7F. The chip updates one channel every 15 CPU cycles in turn,
    so a channel's frequency is CPU × f / (15 × 65536 × channels × length).
    Real carts output the channels one at a time (time multiplexing); here the channels are averaged, which is what

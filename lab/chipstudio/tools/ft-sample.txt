@@ -1,6 +1,6 @@
-# A small hand-written FamiTracker text module for tools/fttest.js (written for CHIP STUDIO, not from a real song)
+# A small hand-written FamiTracker text module for tools/fttest.js (written for BIT8YTE, not from a real song)
 TITLE           "Sample"
-AUTHOR          "CHIP STUDIO"
+AUTHOR          "BIT8YTE"
 COPYRIGHT       ""
 MACHINE         0
 FRAMERATE       0

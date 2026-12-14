@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Español (js/ui/i18n.js T.add; missing words fall back to English) */
+/* BIT8YTE — Español (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('es', {
 "sub": "Secuenciador piano roll para NSF",
 "lab": "Laboratorio",
@@ -141,7 +141,7 @@ T.add('es', {
 "st_flat": "Plana",
 "help": "Cómo se usa",
 "helpBody": "<b>Lápiz</b>: haz clic en un hueco para poner una nota y arrastra para su duración. Arrastra una nota para moverla, su borde derecho para cambiar la duración, clic derecho para borrarla.<br><b>Seleccionar</b>: arrastra un recuadro. Con Shift también selecciona con el lápiz.<br><b>Velocidad</b>: arrastra en el carril de abajo (si hay selección, solo cambia la selección). El color de cada barra es la zona del instrumento (articulación) que toca.<br><b>Teclas</b>: Espacio reproducir/parar, ↑↓ semitono (Shift: octava), ←→ un paso de cuadrícula, Supr, Ctrl+C/V/X/A/Z/Y, Ctrl+rueda zoom en el tiempo, Alt+rueda zoom en la altura.<br><b>Acordes</b>: apila notas en el mismo sitio. Un canal los toca como arpegio rápido y el roll muestra la altura en movimiento con una línea blanca (velocidad y dirección: el «Arpegio de acorde» del instrumento).<br><b>Grabación</b>: pulsa ● para grabar mientras suena. Toca un teclado MIDI (actívalo con el botón MIDI) o el teclado del ordenador (Z–M, Q–U). Las teclas pulsadas a la vez forman un acorde.",
-"pcOnly": "CHIP STUDIO está pensado para un ordenador o una tableta en horizontal.",
+"pcOnly": "BIT8YTE está pensado para un ordenador o una tableta en horizontal.",
 "empty": "vacío",
 "confirmDel": "¿Borrarlo?",
 "yes": "Sí",

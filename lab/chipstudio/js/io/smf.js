@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Standard MIDI Files (.mid) in and out.
+/* BIT8YTE — Standard MIDI Files (.mid) in and out.
    In: a format 0 or 1 file is split into parts (one per track and MIDI channel that plays notes). Each part goes to a
    channel of ours with an instrument (the import dialog picks them; `guess` suggests a mapping). Notes keep their place
    in the beat: a tick becomes a 16th position (ppq / 4 ticks a 16th) and the song's tempo map turns that into frames, so
@@ -207,7 +207,7 @@ function write(proj, song) {
   const txt = s => [...unescape(encodeURIComponent(String(s || '')))].map(c => c.charCodeAt(0));
   const meta = (t, type, d) => [t, 0, [0xFF, type, ...vlq(d.length), ...d]];
   // tempo track
-  const t0 = [meta(0, 0x03, txt(song.name || proj.title || 'CHIP STUDIO'))];
+  const t0 = [meta(0, 0x03, txt(song.name || proj.title || 'BIT8YTE'))];
   const bar = song.bar || 16, num = bar % 4 === 0 ? bar / 4 : bar, den = bar % 4 === 0 ? 4 : 16;
   t0.push(meta(0, 0x58, [num, Math.log2(den), 24, 8]));
   for (const sg of CS.tempoSegs(song)) {

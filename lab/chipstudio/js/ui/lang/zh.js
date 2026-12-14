@@ -1,4 +1,4 @@
-/* CHIP STUDIO — 简体中文 (js/ui/i18n.js T.add; missing words fall back to English) */
+/* BIT8YTE — 简体中文 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('zh', {
 "sub": "NSF 钢琴卷帘音序器",
 "lab": "实验室",
@@ -141,7 +141,7 @@ T.add('zh', {
 "st_flat": "平直",
 "help": "使用方法",
 "helpBody": "<b>画笔</b>：点击空白处放置音符，拖动设定长度。拖动音符可移动，拖动右端可改长度，右键删除。<br><b>选择</b>：拖动框选。按住 Shift 时画笔也可框选。<br><b>力度</b>：在下方的轨道中拖动绘制（有选中时只改变选中的音符）。柱子的颜色表示音色的区段（演奏法）。<br><b>按键</b>：Space 播放/停止，↑↓ 半音（Shift：八度），←→ 一格网格，Delete 删除，Ctrl+C/V/X/A/Z/Y，Ctrl+滚轮 横向缩放，Alt+滚轮 纵向缩放。<br><b>和弦</b>：在同一位置叠放音符即为和弦。在一个声道中以快速琶音演奏，卷帘上用白线显示音高的变化（速度和方向见音色的「和弦琶音」）。<br><b>录音</b>：按 ● 边播放边录音。可用 MIDI 键盘（用 MIDI 按钮开启）或电脑键盘（Z–M、Q–U）演奏。同时按下的键成为和弦。",
-"pcOnly": "CHIP STUDIO 适用于电脑或横向使用的平板。",
+"pcOnly": "BIT8YTE 适用于电脑或横向使用的平板。",
 "empty": "空",
 "confirmDel": "确定删除吗？",
 "yes": "是",

@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Nintendo MMC5: two pulse channels at $5000-$5007 and the 8-bit PCM register $5011.
+/* BIT8YTE — Nintendo MMC5: two pulse channels at $5000-$5007 and the 8-bit PCM register $5011.
    The pulses are the 2A03's without the sweep unit: periods below 8 are not silenced, the envelope and the length
    counter run from the MMC5's own 240 Hz clock. They are mixed linearly at the level of an APU pulse, and inverted
    (as on the cart). $5015 enables them as $4015 does. */

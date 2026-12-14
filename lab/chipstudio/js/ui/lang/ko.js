@@ -1,4 +1,4 @@
-/* CHIP STUDIO — 한국어 (js/ui/i18n.js T.add; missing words fall back to English) */
+/* BIT8YTE — 한국어 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('ko', {
 "sub": "NSF 피아노 롤 시퀀서",
 "lab": "실험실",
@@ -141,7 +141,7 @@ T.add('ko', {
 "st_flat": "플랫",
 "help": "사용법",
 "helpBody": "<b>펜</b>: 빈 곳을 클릭하면 노트, 드래그로 길이. 노트를 드래그해서 이동, 오른쪽 끝으로 길이 변경, 오른쪽 클릭으로 삭제.<br><b>선택</b>: 드래그로 범위 선택. Shift를 누르면 펜으로도 범위 선택.<br><b>벨로시티</b>: 아래 레인을 드래그해서 그립니다(선택이 있으면 선택한 노트만 바뀝니다). 막대 색은 음색의 구간(아티큘레이션)입니다.<br><b>키</b>: Space 재생/정지, ↑↓ 반음(Shift: 옥타브), ←→ 그리드 한 칸, Delete 삭제, Ctrl+C/V/X/A/Z/Y, Ctrl+휠 가로 확대, Alt+휠 세로 확대.<br><b>화음</b>: 같은 위치에 노트를 겹치면 화음입니다. 한 채널에서 빠른 아르페지오로 연주되고, 롤에는 음의 움직임이 흰 선으로 나옵니다(속도·방향은 음색의 \"화음 아르페지오\").<br><b>녹음</b>: ●를 누르면 재생하면서 녹음합니다. MIDI 키보드(MIDI 버튼으로 켜기)나 PC 키보드(Z–M, Q–U)로 연주할 수 있습니다. 동시에 누른 키는 화음이 됩니다.",
-"pcOnly": "CHIP STUDIO는 컴퓨터나 가로로 놓은 태블릿용입니다.",
+"pcOnly": "BIT8YTE는 컴퓨터나 가로로 놓은 태블릿용입니다.",
 "empty": "비어 있음",
 "confirmDel": "삭제할까요?",
 "yes": "예",

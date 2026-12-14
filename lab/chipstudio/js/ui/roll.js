@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the piano roll, the velocity lane under it and the song overview above it (canvases).
+/* BIT8YTE — the piano roll, the velocity lane under it and the song overview above it (canvases).
    x: frames (zoom zx px a frame, scroll sx frames); y: rows from the top (zoom zy px a row, scroll sy rows).
    A melodic channel's rows are MIDI notes (row 0 = note 127); noise has its 16 periods (row 0 = #0, the highest);
    DPCM has one row per sample. The lane's bars are coloured by the articulation layer each note's velocity picks, and
@@ -32,7 +32,7 @@ class Roll {
       if ([this.g, this.lg, this.og].some(g => g.isContextLost && g.isContextLost())) { if (++this.lost > 45) this.renew(); return; }
       this.lost = 0;
       if (!this.dirty) return; this.dirty = false;
-      try { this.draw(); this.fails = 0; } catch (e) { this.fails = (this.fails || 0) + 1; if (this.fails <= 3) console.error('CHIP STUDIO roll:', e); this.drawErr(e); }
+      try { this.draw(); this.fails = 0; } catch (e) { this.fails = (this.fails || 0) + 1; if (this.fails <= 3) console.error('BIT8YTE roll:', e); this.drawErr(e); }
     };
     this.lost = 0;
     requestAnimationFrame(loop);
@@ -66,7 +66,7 @@ class Roll {
   }
   // draw at once (a resize clears the canvases: waiting for the next frame would show them blank, a flicker while a
   // divider is dragged). ResizeObserver runs before the paint, so this lands in the same frame.
-  drawNow() { if (!this.app.trk || !this.app.panel) { this.dirty = true; return; } this.dirty = false; try { this.draw(); } catch (e) { console.error('CHIP STUDIO roll:', e); this.drawErr(e); } }
+  drawNow() { if (!this.app.trk || !this.app.panel) { this.dirty = true; return; } this.dirty = false; try { this.draw(); } catch (e) { console.error('BIT8YTE roll:', e); this.drawErr(e); } }
   /* ---------- rows ---------- */
   kind() { return this.app.chan().kind; }
   rows() {

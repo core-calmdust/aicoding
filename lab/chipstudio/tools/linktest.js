@@ -1,4 +1,4 @@
-// CHIP STUDIO test: linked patterns (CS.links). An edit in one place reaches the others and nothing else; a note held past
+// BIT8YTE test: linked patterns (CS.links). An edit in one place reaches the others and nothing else; a note held past
 // a place keeps its own tail; move / unlink / overlap; a file's broken links are dropped; FamiTracker text out and in
 // again finds the same places (a pattern used in several frames), and the export shares one pattern for them.
 //   node lab/chipstudio/tools/linktest.js [file.ftm …]   (with files: an edit in each imported link reaches only its places)

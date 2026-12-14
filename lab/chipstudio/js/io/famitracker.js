@@ -1,4 +1,4 @@
-/* CHIP STUDIO — FamiTracker text modules in and out (the "Export text" / "Import text" format of FamiTracker,
+/* BIT8YTE — FamiTracker text modules in and out (the "Export text" / "Import text" format of FamiTracker,
    0CC-FamiTracker and Dn-FamiTracker: TITLE…, MACRO…, INST…, TRACK / ORDER / PATTERN / ROW).
    In: every song (TRACK) is walked the way the tracker plays it (speed / tempo, Fxx, Bxx jumps, Dxx skips, Cxx halt)
    and each note lands on the roll with its length up to the next note, cut (---) or release (===). The tracker's
@@ -331,7 +331,7 @@ function exportText(proj) {
   const chips = Object.assign({}, proj.chips || {}), IDS = ftChannels(chips), warn = new Set();
   let exp = 0; for (const k in EXP_BIT) if (CS.chipOn(proj, k) && k !== '2A03') exp |= EXP_BIT[k];
   const out = [];
-  out.push('# FamiTracker text export (CHIP STUDIO)', '', '# INFO block', 'TITLE           ' + q(proj.title), 'AUTHOR          ' + q(proj.author), 'COPYRIGHT       ' + q(proj.copyright), '');
+  out.push('# FamiTracker text export (BIT8YTE)', '', '# INFO block', 'TITLE           ' + q(proj.title), 'AUTHOR          ' + q(proj.author), 'COPYRIGHT       ' + q(proj.copyright), '');
   out.push('# PARAMS block', 'MACHINE         0', 'FRAMERATE       0', 'EXPANSION       ' + exp, 'VIBRATO         1', 'SPLIT           32', '');
   if (chips.N163) out.push('# N163 block', 'N163CHANNELS    ' + CS.n163Count(chips), '');
   // instruments: one per (instrument, layer, tracker instrument type)

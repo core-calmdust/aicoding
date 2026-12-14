@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the project: a module of songs that share instruments and DPCM samples (as a FamiTracker module,
+/* BIT8YTE — the project: a module of songs that share instruments and DPCM samples (as a FamiTracker module,
    or as a BITBOX game's music.js does).
      proj  = { v, title, author, copyright, chips: { VRC6, VRC7, FDS, MMC5, N163, 5B }, insts, samples, songs, bitbox? }
      inst  = { name, kind (the channel family, CS.IFAM), color, layers: [layer, …] }  the layer a note uses is the last whose `from` ≤ its velocity

@@ -1,4 +1,4 @@
-/* CHIP STUDIO — DPCM samples from recorded sound: a WAV (or any audio the browser decodes) made into the 2A03's 1-bit
+/* BIT8YTE — DPCM samples from recorded sound: a WAV (or any audio the browser decodes) made into the 2A03's 1-bit
    delta code. The DMC plays one bit a step at one of 16 rates; a 1 moves its 7-bit counter up 2, a 0 down 2. So the
    sound is resampled to the rate, filtered so nothing above half the rate folds back, scaled to the counter's range and
    followed bit by bit, the counter tracked as the chip does (it holds at 0-1 and 126-127). The result is padded to the

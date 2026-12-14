@@ -1,4 +1,4 @@
-// CHIP STUDIO test: NSFe export. The chunks are well formed (INFO/BANK/RATE/auth/tlbl/time/fade/DATA/NEND) and carry the
+// BIT8YTE test: NSFe export. The chunks are well formed (INFO/BANK/RATE/auth/tlbl/time/fade/DATA/NEND) and carry the
 // same program as the plain NSF; with libgme (if installed) both play the same samples, and the song names (UTF-8,
 // Japanese too) and lengths come back from the NSFe.
 //   node lab/chipstudio/tools/nsfetest.js [game]
@@ -19,7 +19,7 @@ ok.push(['INFO = NSF header (load/init/play, region, chips, songs)', I.length ==
 ok.push(['DATA = the NSF program and data', ch.DATA.length === h.length - 128 && ch.DATA.every((v, k) => v === h[128 + k])]);
 ok.push(['BANK, RATE', ch.BANK.every((v, k) => v === h[0x70 + k]) && ch.RATE[0] === h[0x6E] && ch.RATE[1] === h[0x6F]]);
 const strs = u => Buffer.from(u).toString('utf8').split('\0');
-ok.push(['auth: UTF-8 title/author', strs(ch.auth)[0] === proj.title && strs(ch.auth)[1] === 'こあ' && strs(ch.auth)[3] === 'CHIP STUDIO']);
+ok.push(['auth: UTF-8 title/author', strs(ch.auth)[0] === proj.title && strs(ch.auth)[1] === 'こあ' && strs(ch.auth)[3] === 'BIT8YTE']);
 ok.push(['tlbl: ' + proj.songs.length + ' names', strs(ch.tlbl).slice(0, -1).join('|') === proj.songs.map(s => s.name).join('|')]);
 ok.push(['time/fade per song', ch.time.length === 4 * proj.songs.length && ch.fade.length === 4 * proj.songs.length]);
 // libgme: same audio, names and lengths

@@ -1,4 +1,4 @@
-// CHIP STUDIO test: chords (notes on one tick of one channel) play as a fast arpeggio, and the BITBOX export bakes that
+// BIT8YTE test: chords (notes on one tick of one channel) play as a fast arpeggio, and the BITBOX export bakes that
 // arpeggio into an instrument so the game plays the very same register writes.
 //   node lab/chipstudio/tools/chordtest.js
 const vm = require('vm');

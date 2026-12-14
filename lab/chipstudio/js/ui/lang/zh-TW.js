@@ -1,4 +1,4 @@
-/* CHIP STUDIO — 繁體中文 (js/ui/i18n.js T.add; missing words fall back to English) */
+/* BIT8YTE — 繁體中文 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('zh-TW', {
 "sub": "NSF 鋼琴捲簾音序器",
 "lab": "實驗室",
@@ -141,7 +141,7 @@ T.add('zh-TW', {
 "st_flat": "平直",
 "help": "使用方式",
 "helpBody": "<b>畫筆</b>：點選空白處放置音符，拖曳設定長度。拖曳音符可移動，拖曳右端可改長度，按右鍵刪除。<br><b>選取</b>：拖曳框選。按住 Shift 時畫筆也能框選。<br><b>力度</b>：在下方的軌道中拖曳繪製（有選取時只改變選取的音符）。長條的顏色代表音色的區段（演奏法）。<br><b>按鍵</b>：Space 播放／停止，↑↓ 半音（Shift：八度），←→ 一格格線，Delete 刪除，Ctrl+C/V/X/A/Z/Y，Ctrl+滾輪 橫向縮放，Alt+滾輪 縱向縮放。<br><b>和弦</b>：在同一位置疊放音符即為和弦。在一個聲道中以快速琶音演奏，捲簾上以白線顯示音高的變化（速度與方向見音色的「和弦琶音」）。<br><b>錄音</b>：按 ● 邊播放邊錄音。可用 MIDI 鍵盤（以 MIDI 按鈕開啟）或電腦鍵盤（Z–M、Q–U）演奏。同時按下的鍵會成為和弦。",
-"pcOnly": "CHIP STUDIO 適用於電腦或橫向使用的平板。",
+"pcOnly": "BIT8YTE 適用於電腦或橫向使用的平板。",
 "empty": "空",
 "confirmDel": "確定刪除嗎？",
 "yes": "是",

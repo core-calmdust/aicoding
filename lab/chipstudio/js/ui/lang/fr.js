@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Français (js/ui/i18n.js T.add; missing words fall back to English) */
+/* BIT8YTE — Français (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('fr', {
 "sub": "Séquenceur piano roll pour NSF",
 "lab": "Labo",
@@ -141,7 +141,7 @@ T.add('fr', {
 "st_flat": "Neutre",
 "help": "Mode d’emploi",
 "helpBody": "<b>Crayon</b> : cliquez sur un endroit vide pour poser une note, glissez pour sa durée. Glissez une note pour la déplacer, son bord droit pour la redimensionner, clic droit pour la supprimer.<br><b>Sélection</b> : tracez un cadre. Avec Maj, le crayon sélectionne aussi.<br><b>Vélocité</b> : glissez dans la piste du bas (seule la sélection change, s’il y en a une). La couleur d’une barre indique la zone d’instrument (articulation) jouée.<br><b>Touches</b> : Espace lecture/arrêt, ↑↓ demi-ton (Maj : octave), ←→ un pas de grille, Suppr, Ctrl+C/V/X/A/Z/Y, Ctrl+molette zoom temporel, Alt+molette zoom en hauteur.<br><b>Accords</b> : empilez des notes au même endroit. Un canal les joue en arpège rapide, et le roll montre la hauteur qui bouge par une ligne blanche (vitesse et sens : l’« Arpège d’accord » de l’instrument).<br><b>Enregistrement</b> : appuyez sur ● pour enregistrer pendant la lecture. Jouez sur un clavier MIDI (activez-le avec le bouton MIDI) ou sur le clavier de l’ordinateur (Z–M, Q–U). Les touches enfoncées ensemble forment un accord.",
-"pcOnly": "CHIP STUDIO est conçu pour un ordinateur ou une tablette à l’horizontale.",
+"pcOnly": "BIT8YTE est conçu pour un ordinateur ou une tablette à l’horizontale.",
 "empty": "vide",
 "confirmDel": "Supprimer ?",
 "yes": "Oui",

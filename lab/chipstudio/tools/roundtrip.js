@@ -1,4 +1,4 @@
-// CHIP STUDIO test: every BITBOX game's songs → the studio → music.js again → BITBOX's compiler. The notes the game plays
+// BIT8YTE test: every BITBOX game's songs → the studio → music.js again → BITBOX's compiler. The notes the game plays
 // must come out the same (time, pitch, gate, instrument macros, volume, effects, loop, length).
 //   node lab/chipstudio/tools/roundtrip.js [game ...]
 const vm = require('vm');

@@ -1,4 +1,4 @@
-/* CHIP STUDIO — BITBOX ARCADE songs in and out.
+/* BIT8YTE — BITBOX ARCADE songs in and out.
    In: a game's music.js (window.<Game>Music: insts, songs as MML, sfx) is compiled with BITBOX's own compiler
    (bitbox/js/chip.js compileSong) and every note lands on the piano roll as the game plays it. The game's instruments
    become one-layer instruments with the same macros, so nothing changes in the sound.
@@ -160,7 +160,7 @@ function exportGame(proj, opts) {
     songs[s.name] = def;
   }
   const obj = Object.assign({}, bb.extra || {}, { hw: bb.hw != null ? bb.hw : true, insts, songs, sfx: bb.sfx || {} });
-  const head = '/* ' + glob + ' — written by CHIP STUDIO (lab/chipstudio). Songs are frame-timed MML (frames: true) for bitbox/js/chip.js. */\n';
+  const head = '/* ' + glob + ' — written by BIT8YTE (lab/chipstudio). Songs are frame-timed MML (frames: true) for bitbox/js/chip.js. */\n';
   return { text: head + 'window.' + glob + ' = ' + JSON.stringify(obj) + ';\n', warn, obj };
 }
 CS.bitbox = { importGame, exportGame, BB_CH };

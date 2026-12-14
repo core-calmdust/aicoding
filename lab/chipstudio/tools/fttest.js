@@ -1,4 +1,4 @@
-// CHIP STUDIO test: FamiTracker text out and back in. Every BITBOX game's songs (and the demo with every chip on)
+// BIT8YTE test: FamiTracker text out and back in. Every BITBOX game's songs (and the demo with every chip on)
 // are written as a FamiTracker text module, read back, and the register writes of both are compared frame by frame.
 //   node lab/chipstudio/tools/fttest.js [game]
 const L = require('./load.js'); const CS = L.load();
