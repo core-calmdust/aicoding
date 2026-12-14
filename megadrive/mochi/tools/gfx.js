@@ -155,28 +155,8 @@ for (const sq of [0, 2]) {
 { const im = img(3, 3); im.px[1][1] = '7'; im.px[0][1] = im.px[2][1] = im.px[1][0] = im.px[1][2] = '6'; addF('amb_star', im, 0, 0, 1); }
 for (const up of [0, 1]) { const im = img(6, 3), P = (x, y) => { im.px[y][x] = '1'; }; P(2, 1); P(3, 1); P(1, up ? 0 : 1); P(4, up ? 0 : 1); P(0, up ? 0 : 2); P(5, up ? 0 : 2); addF('amb_crow' + up, im, 0, 0, 1); }
 { const im = img(16, 8); for (let j = 0; j < 8; j++) im.px[Math.min(7, j)][15 - j * 2] = j ? (j < 4 ? '6' : '4') : '7'; addF('amb_sstar', im, 0, 0, 1); }
-// the light's glow round what shines in the dark (the arcade's bloom, bitbox/js/glow.js; こあ2 2026-12-14「演出強化、パフォーマンスは
-// 下げずに」): the wisp, the HURRY onibi and the moon again with a halo of their own light round their outline — rings by
-// the distance to the nearest lit dot, ordered-dithered (4×4 Bayer, as the backdrop's glow): half of the first ring in
-// the glow's light colour, then half and a fifth in its deep one. Baked into the frame, not a sprite of its own: the
-// play screen draws the _g frame in place of the plain one, the same one call (a halo sprite for each of stage 3's ~3
-// wisps cost ~3 lines a frame, 46 more dropped frames in 2400). The wisp's is 24×16 at -4,0 (6 cells, not 9: three
-// wisps and their steps in a 24×24 had the fanning on stage 5 evict and load more): its sides and top lit, the tail's tip
-// the frame's bottom row. The plain frames stay for the other screens (the title, the mode select, the between scenes).
-const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-for (const [ks, lit, deep, w, H] of [[['wisp0', 'wisp1', 'wisp_s0', 'wisp_s1', 'wisp_b0', 'wisp_b1'], 'y', 'z', 3, 16], [['onibi0', 'onibi1'], 'n', 'r', 1, 24], [['moon'], 'm', 'n', 1, 24]]) {
-  const RINGS = [[1.0, lit, 0.5], [2.3, deep, 0.5], [3.7, deep, 0.19]], oy = H === 24 ? 4 : 0;
-  for (const k of ks) {
-    const s = spr(k), im = img(24, H), on = [];
-    for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.px[y][x] != null) on.push([x + 4, y + oy]);
-    for (let y = 0; y < H; y++) for (let x = 0; x < 24; x++) {
-      let d = 1e9; for (const [a, b] of on) d = Math.min(d, Math.hypot(x - a, y - b));
-      const ex = (x + 0.5 - 12) / 12, ey = (y + 0.5 - H / 2) / (H / 2), r = ex * ex + ey * ey <= 1 && RINGS.find(q => d <= q[0]);   /* (round, not the frame's box) */
-      if (r && r[2] * 16 > BAYER4[(y & 3) * 4 + (x & 3)]) im.px[y][x] = r[1];
-    }
-    blit(im, s, 4, oy); addF(k + '_g', im, -4, -oy, w);
-  }
-}
+// (the wisp, the HURRY onibi and the moon had a halo of their own light baked into _g frames, #6430: taken out again,
+//  こあ2 2026-12-15「キャラが目立ちます」— the scenery's glow above stays)
 // the bonus stage's three mochi cushions, squashed by d = -4..8 px (drawBonus): drawn around their centre, top at BONUS.top
 const BTOP = 4;
 for (const [x0, x1, cc, kk] of A.BONUS.pads) for (let d = -4; d <= 8; d++) {
