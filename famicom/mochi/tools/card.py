@@ -33,8 +33,8 @@ HW = (X1 - X0) // 2
 NAMES = ['BAMBOO GROVE', 'SHRINE STEPS', 'MOCHI WORKSHOP', 'CASTLE ROOFS', 'MOON PALACE']
 QUOTES = ['THE TANUKI OWE ME.|TAKE IT ALL.', 'EVEN THE GODS PAY|THEIR DEBTS.', 'POUND THEM FLAT|IF YOU MUST.', 'THE ONI NEVER PAY.|MAKE THEM.', 'COME HOME,|LITTLE COLLECTOR.']
 QUOTES_JA = ['たぬきどもの借りだ。|根こそぎ取れ。', '神とて借りは|返すものよ。', '払わぬなら、|餅のようについてしまえ。', '鬼は決して払わぬ。|払わせろ。', '帰ってこい、|小さな取り立て人よ。']
-ROUND_EN = 'ROUND #: THE INTEREST|HAS GROWN.'
-ROUND_JA = '#周目：|利息がふくらんだぞ。'   # the round number in the 8 px digits (half width)
+ROUND_EN = 'ROUND #: I FOUND|MORE DEBTORS.'
+ROUND_JA = '#周目：|借り手を増やしたぞ。'   # the round number in the 8 px digits (half width)
 ROUND_ROW = 8              # ROUND n (rounds 2+), written by the ROM in the font
 
 def k_(t, a, b): return min(1.0, max(0.0, (t - a) / (b - a)))
