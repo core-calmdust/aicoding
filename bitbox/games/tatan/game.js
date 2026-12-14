@@ -241,9 +241,11 @@ const G = {
   resumeSong(S) { return this.def().music; },
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   padLabels: { a: 'jump', b: 'fan' },
+  // keyboard: X jumps, Z fans (こあ2 2026-12-14「Xでジャンプ、Zで攻撃の方がいいかも」); Space still jumps, Shift / C still fan
+  keys: { KeyX: 'a', KeyZ: 'b' },
   howKeys(touch) {
     return touch ? [['✚', 'tkMove'], ['A', 'tkJump'], ['B', 'kFan'], ['← →', 'tkTwo']]
-      : [['← → ↑ ↓ / WASD', 'tkMove'], ['Z / Space', 'tkJump'], ['X / Shift', 'kFan'], ['← →', 'tkTwo']];
+      : [['← → ↑ ↓ / WASD', 'tkMove'], ['X / Space', 'tkJump'], ['Z / Shift', 'kFan'], ['← →', 'tkTwo']];
   },
   i18n: window.TatanI18n || {},
   tutNote: 'ttNote',
@@ -619,7 +621,7 @@ const G = {
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
   tutLines() {
     const S = this.S; if (!S || !S.tut) return null;
-    const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
+    const k = (this.tutKeys && this.tutKeys()) || { J: 'X', F: 'Z' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
     if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
     const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[‘’]/g, "'").toUpperCase();
