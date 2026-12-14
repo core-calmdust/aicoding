@@ -143,7 +143,7 @@ const BOSSNAME = { thunder: 'THUNDERHEAD', maelstrom: 'MAELSTROM', goliath: 'IRO
 const TUT = [
   { key: 'zTut1', goal: 'kill', n: 5 },     // the guns fire on their own: move and shoot
   { key: 'zTut2', keyT: 'zTut2T', goal: 'aim', n: 3 },   // hold B, point the lever: the turrets turn (planes from behind); on a touch screen the right stick (keyT)
-  { key: 'zTut3', goal: 'bside', n: 1 },    // A: broadside, catch 3 in one
+  { key: 'zTut3', keyT: 'zTut3T', goal: 'bside', n: 1 },    // A: broadside, catch 3 in one
   { key: 'zTut4', goal: 'fix', n: 1 },      // a gun is hit, the crew fixes it: keep fire off that spot
   { key: 'zTut5', goal: 'man', n: 2 },      // catch the airmen
   { key: 'zTut6', goal: 'item', n: 1 },     // the carrier's P crate
@@ -152,7 +152,7 @@ const TUT = [
 // the lessons in Japanese (game.lang === 'ja'), drawn on the screen in the 16x16 glyphs of jpfont.js
 // (こあ 2026-12-12「トレーニングの言葉はもっとゲームのフォントっぽく」; tools/bitbox-jpfont.py … zeppelin keeps only these characters)
 const JA = {
-  tutT: { 1: ['後ろから敵機！', '右のスティックを後ろへ向けると', '砲塔が回る。３機落とそう'] },   // on a touch screen (the aim stick)
+  tutT: { 1: ['後ろから敵機！', '右のスティックを後ろへ向けると', '砲塔が回る。３機落とそう'], 2: ['メーターが満タン。右のスティックを', '２回タップでブロードサイド！', '一度に３機巻き込もう'] },   // on a touch screen (the aim stick)
   tut: [
     ['砲塔は自動で撃つ。', '船を動かして５機落とそう'],
     ['後ろから敵機！', '{F}を押したままレバーを向けると', '砲塔が回る。３機落とそう'],
@@ -257,13 +257,14 @@ const G = {
   resumeSong(S) { return this.def().music; },
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   padLabels: { a: 'zBS', b: 'zAim' },
-  // on a touch screen the pad's B gives way to an aim stick while the ship is flown (こあ2 2026-12-13「スマホ→ツインスティック」):
-  // left stick moves, right stick turns the guns, A the broadside. Menus, entry and continue keep B
+  // on a touch screen while the ship is flown (こあ2 2026-12-13「スマホ→ツインスティック」, 12-15「左半分で相対移動・右レバーダブルタップで
+  // ブロードサイド」): the left half of the screen moves it (no lever drawn), the aim stick turns the guns, a double tap on it
+  // fires the broadside (app.js twinCheck). Menus, entry and continue keep the lever, A and B
   twinTouch() { const m = this.S && this.S.mode; return m === 'play' || m === 'ready' || m === 'dying' || m === 'intro' || m === 'clear'; },
   padR: 'a',   // RB / RT / R3 fire the broadside too (こあ 2026-12-12), with the right stick aiming
 
   howKeys(touch) {
-    return touch ? [['L ✚', 'zMoveL'], ['R ◎', 'zTwinS'], ['A', 'zBSL']]
+    return touch ? [['☝ L', 'zMoveT'], ['R ◎', 'zTwinS'], ['R ◎ ×2', 'zBST']]
       : [['← → ↑ ↓ / WASD', 'zMoveL'], ['X / Shift + ← → ↑ ↓', 'zAimL'], ['🖱 / R-STICK', 'zTwinM'], ['Z / Space / 🖱 CLICK / R1 R2 R3', 'zBSL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
   },
   tutNote: 'zTutNote',

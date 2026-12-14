@@ -321,15 +321,15 @@ function placePad() {
     const top = (rect ? rect.y + rect.h : h * 0.5) + 10, room = h - top - 10;
     const dp = AR < 1 ? Math.max(120, Math.min(190, room - 26, w * 0.44)) : Math.max(120, Math.min(190, room * 0.8, w * 0.44));
     // twin (two sticks and A): both sticks and the button share the width, A riding up between them
-    const dpT = twin ? Math.max(112, Math.min(dp, (w - 64) / 2.5)) : dp;
+    const dpT = dp;   // (twin: the aim stick alone on the right)
     pad.style.top = top + 'px'; pad.style.height = room + 'px'; pad.style.bottom = '';
-    pad.style.setProperty('--dp', dpT + 'px'); pad.style.setProperty('--pbs', Math.min(96, dpT * (twin ? 0.5 : 0.56)) + 'px');
+    pad.style.setProperty('--dp', dpT + 'px'); pad.style.setProperty('--pbs', Math.min(96, dpT * 0.56) + 'px');
     pad.classList.remove('over', 'ghost');
   } else {
     const P = padSize(w, h), gut = rect ? rect.x : w;
     // margins too narrow for the stick or A/B: they lie over the screen's lower corners — a little: a bit see-through;
     // a lot (a phone turned with the rotate button, the browser's bars eating the width): smaller, drawn as outlines only
-    const ov = Math.max(P.dp, twin ? P.dp + P.pbs + 12 : 2 * P.pbs + 12) + 14 - gut, ghost = ov > 44;
+    const ov = Math.max(P.dp, twin ? P.dp : 2 * P.pbs + 12) + 14 - gut, ghost = ov > 44;
     if (ghost) { P.dp = Math.min(P.dp, 128); P.pbs = Math.min(P.pbs, 62); }
     pad.classList.toggle('over', ov > 0); pad.classList.toggle('ghost', ghost);
     pad.style.top = ''; pad.style.bottom = Math.max(8, h * 0.04) + 'px'; pad.style.height = 'auto';
@@ -702,8 +702,19 @@ document.querySelectorAll('.pb').forEach(b => {
 // the middle or when let go). Unlike the move stick it is absolute — a touch at its rim aims that way at once — and the
 // grab is wide, so the thumb can stray off it while it is held (captured until it lifts)
 const apad = $('apad'); let apId = null, apC = [0, 0], apW = 150;
+// a tap on the stick does not aim (こあ2 2026-12-15「右レバーダブルタップでブロードサイド、その際にブレが起きないよう対策」): a
+// touch aims only once it has slid a little (a tenth of the stick) or been held 130 ms; one let go before that is a tap.
+// A second touch within 300 ms of a tap fires the broadside, and that touch does not aim either until it slides or
+// is held the same way. So a double tap leaves the guns where they were
+const AP_HOLD = 130, AP_GAP = 300;
+let apPend = false, apT0 = 0, apP0 = [0, 0], apLast = [0, 0], apTapAt = -1e9, apTapP = [0, 0], apFireUp = 0;
 function apSet(x, y) {
+  apLast = [x, y];
   [x, y] = toL(x, y);
+  if (apPend) {
+    if (Math.hypot(x - apP0[0], y - apP0[1]) < apW * 0.1 && performance.now() - apT0 < AP_HOLD) return;
+    apPend = false;
+  }
   let dx = x - apC[0], dy = y - apC[1]; const d = Math.hypot(dx, dy), reach = apW * 0.36;
   // calmer (こあ2 2026-12-14「右側がクイックすぎて操作しづらい」): a wider middle that does nothing, entered and left at
   // different radii so a thumb resting at its edge does not flicker; back inside it the last way is kept (a small slip
@@ -718,16 +729,47 @@ function apClear() { apId = null; IN.aim2 = null; IN.aim2m = 0; apad.querySelect
 apad.addEventListener('pointerdown', e => {
   e.preventDefault(); if (apId !== null) return; IN.last = 'touch'; apId = e.pointerId;
   const r = apad.getBoundingClientRect(); apW = apad.offsetWidth || 150; apC = toL(r.left + r.width / 2, r.top + r.height / 2);
+  apPend = true; apT0 = performance.now(); apP0 = toL(e.clientX, e.clientY);
+  // the second tap: the broadside, at once (A is pressed for this step and let go the frame after, twinCheck)
+  if (apT0 - apTapAt < AP_GAP && Math.hypot(apP0[0] - apTapP[0], apP0[1] - apTapP[1]) < apW * 0.45) { apTapAt = -1e9; IN.down('a', 4); apFireUp = 2; apad.classList.add('fire'); }
   apad.classList.add('act'); apad.setPointerCapture(e.pointerId); apSet(e.clientX, e.clientY);
 });
 apad.addEventListener('pointermove', e => { if (e.pointerId === apId) apSet(e.clientX, e.clientY); });
-for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) apad.addEventListener(ev, e => { if (e.pointerId === apId) apClear(); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) apad.addEventListener(ev, e => {
+  if (e.pointerId !== apId) return;
+  if (ev === 'pointerup' && apPend && !apFireUp && !apad.classList.contains('fire')) { apTapAt = performance.now(); apTapP = apP0; }   // a tap: the first of a double tap?
+  apPend = false; apad.classList.remove('fire'); apClear();
+});
+// the left half of the screen moves the ship (こあ2 2026-12-15「画面左半分（レバーなし）相対移動」): no lever is drawn; where a finger
+// lands is the middle, the way it slides from there is the direction (as the stick, dpSet), with a faint ring under it
+const mz = $('mzone'); let mzId = null, mzO = [0, 0];
+const MZ_REACH = 34, MZ_DEAD = 8;
+function mzSet(x, y) {
+  [x, y] = toL(x, y);
+  let dx = x - mzO[0], dy = y - mzO[1], d = Math.hypot(dx, dy);
+  if (d > MZ_REACH) { mzO = [x - dx / d * MZ_REACH, y - dy / d * MZ_REACH]; dx = x - mzO[0]; dy = y - mzO[1]; d = MZ_REACH; }
+  const want = { l: 0, r: 0, u: 0, d: 0 };
+  if (d >= MZ_DEAD) { const a = Math.atan2(dy, dx), m = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+    if (m === 0 || m === 1 || m === 7) want.r = 1; if (m === 3 || m === 4 || m === 5) want.l = 1; if (m === 1 || m === 2 || m === 3) want.d = 1; if (m === 5 || m === 6 || m === 7) want.u = 1; }
+  for (const k in want) { if (want[k]) IN.down(k, 4); else IN.up(k, 4); }
+  const ring = mz.querySelector('i'), dot = mz.querySelector('b');
+  ring.style.transform = `translate(${mzO[0].toFixed(1)}px, ${mzO[1].toFixed(1)}px)`;
+  dot.style.transform = `translate(${(mzO[0] + (d ? dx / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px, ${(mzO[1] + (d ? dy / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px)`;
+}
+function mzClear() { mzId = null; for (const k of ['l', 'r', 'u', 'd']) IN.up(k, 4); mz.classList.remove('act'); }
+mz.addEventListener('pointerdown', e => { e.preventDefault(); if (mzId !== null) return; IN.last = 'touch'; mzId = e.pointerId; mzO = toL(e.clientX, e.clientY); mz.classList.add('act'); mz.setPointerCapture(e.pointerId); mzSet(e.clientX, e.clientY); });
+mz.addEventListener('pointermove', e => { if (e.pointerId === mzId) mzSet(e.clientX, e.clientY); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) mz.addEventListener(ev, e => { if (e.pointerId === mzId) mzClear(); });
 // checked every display frame (a compare, no layout unless it flips): the stick shows only while the game wants it
 function twinCheck() {
+  if (apFireUp && !--apFireUp) IN.up('a', 4);
+  if (apPend && apId !== null && performance.now() - apT0 >= AP_HOLD) apSet(apLast[0], apLast[1]);   // held still: it aims now
   const on = isTouch() && !ovKind && !paused && !!(game.twinTouch && game.twinTouch());
   if (on === twinOn) return;
-  twinOn = on; apad.hidden = !on; $('pad').querySelector('.pbB').hidden = on; $('pad').classList.toggle('twin', on);
-  if (!on) apClear(); else { IN.up('b', 4); $('pad').querySelector('.pbB').classList.remove('on'); }
+  // twin: the lever and A give way to the left half (mzone) and the aim stick (B's place; a double tap is A)
+  twinOn = on; apad.hidden = !on; mz.hidden = !on; const pd = $('pad'), pB = pd.querySelector('.pbB'), pA = pd.querySelector('.pbA');
+  pB.hidden = pA.hidden = $('dpad').hidden = on; pd.classList.toggle('twin', on);
+  if (!on) { apClear(); mzClear(); } else { if (dpId !== null) { dpId = null; dpClear(); } IN.up('b', 4); IN.up('a', 4); pB.classList.remove('on'); pA.classList.remove('on'); }
   placePad();
 }
 // tap the cabinet / screen to start (attract)
