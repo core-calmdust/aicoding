@@ -407,7 +407,7 @@ def collar_scarf(S, neck):
 AIMS = {'f': 0, 'u': -90, 'd': 90, 'fu': -45, 'fd': 45, 'heart': 90, 'wind': 0, 'fling': -150, 'low': 80}
 
 
-def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, glow=1.0):
+def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, glow=1.0, hair=0):
     """torso + head + the near (gun) arm. The hip at (OX, OY-26). Returns Sprite, hip, muzzle, far shoulder."""
     S = Sprite(W, H)
     hip = (OX, OY - 26)
@@ -424,7 +424,7 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
     sh_n, sh_f, neck, hc, P = torso(S, hip, lean, breathe, t, glow, L=TORSO_CROUCH if crouch else TORSO)
     # head
     look = {'u': 1, 'd': -1, 'fu': 1, 'fd': -1}.get(aim, 0)
-    heads.stamp(S, neck[0] + 0.5, neck[1] + 1.0, var=('up' if aim in ('u', 'fu') and var == 'base' else var))
+    heads.stamp(S, neck[0] + 0.5, neck[1] + 1.0, var=('up' if aim in ('u', 'fu') and var == 'base' else var), hair=hair)
     collar_scarf(S, neck)
     # the near arm and the gun
     d = (math.cos(rad(ang)), math.sin(rad(ang)))

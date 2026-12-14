@@ -42,22 +42,30 @@ def build_rook():
         A.add(key, S.img(), round(hip[0]), round(hip[1]))
         meta[key] = {'mz': rel(mz, hip), 'sh': rel(shf, hip), 'kn': rel(knot, hip)}
 
+    def fv(f):        # the jaw clenches on every shot (こあ2 2026-12-14 "表情作るのに専念")
+        return 'grit' if f else 'base'
+
     for aim in ('f', 'u', 'd', 'fu', 'fd'):
         base = {'f': 16, 'u': 2, 'd': 18, 'fu': 8, 'fd': 18}[aim]
         for pose, dl in (('s', 0), ('r', 8)) if aim != 'fd' else (('s', 0),):   # fd only in the air (pose s)
             for f in range(3):
-                up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + (2 if f == 1 else 0), t=f)
+                up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + (2 if f == 1 else 0), t=f, var=fv(f))
+                if pose == 'r':                       # the hair thrown about by the stride (.h1 .h2)
+                    for h in (1, 2):
+                        up('r.up.%s.r.%d.h%d' % (aim, f, h), aim=aim, fire=f, lean=base + dl + (2 if f == 1 else 0), t=f, hair=h, var=fv(f))
     for f in range(3):
-        up('r.up.f.c.%d' % f, aim='f', fire=f, lean=16 + (2 if f == 1 else 0), crouch=True)
+        up('r.up.f.c.%d' % f, aim='f', fire=f, lean=16 + (2 if f == 1 else 0), crouch=True, var=fv(f))
     up('r.up.f.s.0.b', aim='f', var='blink', lean=16)
-    up('r.up.f.s.0.br', aim='f', breathe=1, lean=17, t=3)
-    up('r.up.slide', aim='f', lean=-12)
+    up('r.up.f.s.0.br', aim='f', breathe=1, lean=17, t=3, hair=1)    # the hair stirs with the breath
+    up('r.up.f.s.0.g', aim='f', var='grit', lean=17)                  # the last seconds: jaw set
+    up('r.up.f.s.0.gb', aim='f', var='grit', breathe=1, lean=18, t=3, hair=1)
+    up('r.up.slide', aim='f', lean=-12, hair=2)
     for f in (1, 2):
-        up('r.up.slide.%d' % f, aim='f', fire=f, lean=-10)
+        up('r.up.slide.%d' % f, aim='f', fire=f, lean=-10, hair=2, var='grit')
     up('r.up.heart', aim='heart', var='grit')
     up('r.up.heartd', aim='heart', var='hurt', glow=0.2)
     for k in range(2):
-        up('r.up.wind%d' % k, aim='wind', t=k, var='grit')
+        up('r.up.wind%d' % k, aim='wind', t=k, var=('grit', 'shout')[k])
     up('r.up.fling', aim='fling', var='hurt')
     up('r.up.low', aim='low', var='smirk')
     for di in range(8):
