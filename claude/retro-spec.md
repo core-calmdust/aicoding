@@ -41,6 +41,7 @@ BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドラ�
 ## 4. 操作
 - ファミコン：十字＝矢印/WASD、A＝Z・Space・K、B＝X・C・J、START＝Enter、SELECT＝Shift・Backspace。
 - NEOGEO：A＝Z・A・Space、B＝X・S、C＝C・D、D＝V・F、START＝Enter、SELECT＝Shift。パッドは games.js の `padFace`。
+- ぺったんたん！の FC・NEOGEO 版は games.js の `keys: { KeyX: 'a', KeyZ: 'b' }` で Z と X を入れ替え、X＝ジャンプ・Z＝うちわ（BITBOX ARCADE・メガドラ版と同じ。こあ2 2026-12-14「Xでジャンプ、Zで攻撃の方がいいかも」）。? の操作一覧と、カードを決める Z（X も効く）もこれに合わせる。
 - メガドラ：A＝Z・A、B＝X・S・Space、C＝C・D、X/Y/Z＝Q/W/E、START＝Enter、MODE＝Shift。6ボタンパッドは games.js で `six: true` のゲームだけ（既定は3ボタン。TH を1.5ms以内に3回以上切り替えて読むゲームは6ボタンだと十字キーが効かなくなる。ぺったんたん！がそうだった、こあ 2026-12-11）。
 - ゲームパッド（標準配置）：ファミコンは下/左＝B・右/上＝A、メガドラは左＝A・下＝B・右＝C。Home ボタンでメニュー。
   - ゲームごとに games.js の `padFace` で原作アーケードの配置にできる。ぺったんたん！ファミコン版は BITBOX ARCADE と同じく A・B（下・右）＝ジャンプ（ファミコンのA）、X・Y（左・上）と RB/RT＝うちわ（ファミコンのB）（こあ 2026-12-11）。操作の一覧に「パッド」の行で出す。
