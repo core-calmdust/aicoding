@@ -21,7 +21,7 @@ const PARTS = {
 const BOSS_HP = { thunder: 0.9, maelstrom: 1.1, goliath: 1.7, hive: 1.75, crown: 1.25 };
 // a phase inside a period that a faster fire rate may have shortened below it
 const phz = (per, k) => Math.min(k, per - 1);
-const BOSS_FM = [1.3, 1.1, 0.95, 0.74, 0.72];   // HIVE quicker again (こあ 2026-12-12「4ボスが弱くなりすぎた」)
+const BOSS_FM = [1.3, 1.1, 0.95, 0.74, 0.72];   // (the 2nd round on ×0.85 in fm(): a little more fire, こあ2 2026-12-14)   // HIVE quicker again (こあ 2026-12-12「4ボスが弱くなりすぎた」)
 
 // drawing helpers for the bosses (こあ 2026-12-12「ボス全体が書き込み増やしてカッコよく」)
 // plate frames with rivet lines across an ellipse of iron (centre cx, cy, half-axes rx, ry), every step px from x0 to x1
@@ -116,7 +116,7 @@ Object.assign(G, {
   pRank() { const p = this.S.power; return this.S.tut || p >= 3 ? 0 : p === 2 ? 1 : 2; },
   // (こあ「ランク調整は道中もした方が良い」) on the way the planes take the same deeper bite, a little less of it
   pBite(road) { return (road ? [1, 1.1, 1.45] : [1, 1.15, 1.7])[this.pRank()]; },
-  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * [1, 1.05, 1.12][this.pRank()]; },
+  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (this.loopN() >= 2 ? 0.85 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * [1, 1.05, 1.12][this.pRank()]; },
   shootAt(x, y, k, spd) { this.aimed(x, y, k, spd); },
 
   /* ======================= 1 THUNDERHEAD: the armoured cruiser ======================= */
