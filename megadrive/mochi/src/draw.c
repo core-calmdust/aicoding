@@ -1377,14 +1377,18 @@ static inline __attribute__((always_inline)) void draw_enemy(Actor *e, s16 wx) {
   }
   if (e->st == ES_CLIMB && (e->type == EN_WISP || e->type == EN_TANUKI)) {
     s16 dy = e->type == EN_WISP ? ((ISIN((u8)(e->t * 1157 >> 8)) * 3 + 16384) >> 15) - 1 : 0;
-    spr_frame((e->type == EN_WISP ? F_WISP_B0 : F_TANUKI_B0) + ((e->t >> 3) & 1), x, y + dy, 0); return;
+    if (e->type == EN_WISP) spr_frame(F_WISP_B0_G + ((e->t >> 3) & 1), x, y + dy, 0); else spr_frame(F_TANUKI_B0 + ((e->t >> 3) & 1), x, y, 0);
+    return;
   }
   if (e->type == EN_WISP) { f = (side ? F_WISP_S0 : F_WISP0) + ((e->t >> 4) & 1); y += ((ISIN((u8)(e->t * 1157 >> 8)) * 3 + 16384) >> 15) - 1; }
   else if (e->type == EN_TANUKI) { f = e->st == ES_ROLL || (e->st == ES_FALL && e->roll > 0) ? F_TANUKI_BALL : e->st == ES_CROUCH ? F_TANUKI1 : F_TANUKI_S0 + ((e->t >> 3) & 1); if (e->st == ES_CROUCH) y++; }
   else if (e->type == EN_CROW) f = F_CROW0 + ((e->t >> 3) & 1);
   else if (e->type == EN_KASA) f = e->st == ES_HOP || e->st == ES_FALL ? F_KASA1 : F_KASA0;
-  if (e->st == ES_SPAWN) { if ((e->t >> 2) & 1 ? (umod32_16(S.frame, 3) == 0) : 1) spr_frame(f, x, y, fl); return; }
+  if (e->st == ES_SPAWN) { if ((e->t >> 2) & 1 ? (umod32_16(S.frame, 3) == 0) : 1) { if (e->type == EN_WISP) spr_frame(f + F_WISP0_G - F_WISP0, x, y, fl); else spr_frame(f, x, y, fl); } return; }
   if (e->st == ES_KICKED) { spr_rot(kick_base(f), x, y, (s32)e->t * 102, fl); return; }
+  /* the wisp's glow (the arcade's bloom): the same frame with its halo baked in, 24×16 at -4,0 (gfx.js wisp*_g) — one
+     sprite as before, so it costs the 68000 nothing (a halo sprite of its own cost stage 3 46 dropped frames in 2400) */
+  if (e->type == EN_WISP) f += F_WISP0_G - F_WISP0;   /* (the frame's -4,0 is in SPR_FRAMES) */
   if (e->st == ES_STUN) { spr_frame(F_STARS, x + 4, y - 6 - ((e->t >> 3) & 1), 0); if (!(e->stunT < 50 && ((e->stunT >> 2) & 1) && (S.frame & 1))) spr_frame(f, x, y, ((e->t >> 3) & 1) ? SF_H : 0); return; }
   if (e->type == EN_TANUKI && e->st == ES_ROLL) { spr_rot(F_TANUKI_BALL, x, y, e->dir < 0 ? -((s32)e->t * 90) : (s32)e->t * 90, 0); return; }
   spr_frame(f, x, y, fl);
@@ -1644,12 +1648,12 @@ void draw_play(void) {
   TM(9, dango_bobs());
   TM(13, draw_pops());
   TM(14, draw_fx());
-  if (S.onibi_on && !(S.ob_stun > 0 && (S.frame & 1))) spr_frame(F_ONIBI0 + ((S.frame >> 3) & 1), PX(S.ob_x) - 8, PX(S.ob_y) - 8, 0);
+  if (S.onibi_on && !(S.ob_stun > 0 && (S.frame & 1))) spr_frame(F_ONIBI0_G + ((S.frame >> 3) & 1), PX(S.ob_x) - 8, PX(S.ob_y) - 8, 0);   /* (with its glow, gfx.js) */
   TM(12, draw_actors());
   TM(10, for (i = 0; i < L.ncloud; i++) spr_frame(F_CLOUD_BAMBOO + DEF->theme, PX(L.cloud[i].x), PX(L.cloud[i].y), 0));
   TM(11, {   /* (VBTEST builds time the pieces: tools/perf.py) */
   if (S.moon_on) { u16 k = S.moon_t; s16 dy = k < 30 ? -30 + k : (s16)((ISIN((u8)(k < 15000 ? udiv16(mulu16(k, 41), 10) : (u32)k * 41 / 10)) * 2 + 8192) >> 14);
-    spr_frame(F_MOON, S.moon_x, S.moon_y + dy, 0); if (ISIN((u8)udiv16(mulu16(k - (u16)mulu16(udiv16(k, 640), 640), 68), 10)) > -8000 && (S.frame & 1)) spr_frame(F_GLOW, S.moon_x, S.moon_y, 0); }
+    spr_frame(F_MOON_G, S.moon_x, S.moon_y + dy, 0); if (ISIN((u8)udiv16(mulu16(k - (u16)mulu16(udiv16(k, 640), 640), 68), 10)) > -8000 && (S.frame & 1)) spr_frame(F_GLOW, S.moon_x, S.moon_y, 0); }
   if (!S.tut || DEF->goal == GOAL_MOON) draw_tengu();
   /* the fans bob by ISIN(ph34(frame + 40 i)): stepped a frame at a time (y = x mod 1280, v = y * 34 / 10, r its remainder)
      rather than two divides a fan a frame */

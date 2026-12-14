@@ -9,6 +9,7 @@ static u16 pool0, pooln;
 u16 fc_v[N_FRAMES];          /* VRAM tile of a cached frame, 0 = not in VRAM */
 u16 fc_t[N_FRAMES];          /* the frame counter when it was last drawn */
 static u16 owner[400];              /* pool cell -> frame + 1 */
+static u16 nfree;                   /* the pool's cells that no frame owns (alloc skips its scan when fewer than it needs) */
 u16 now;
 static u8 sl_n, sl_cells; static u16 sl_f[4];   /* spr_slots */
 
@@ -37,11 +38,11 @@ void spr_slot_frame(u8 s, u16 f, s16 x, s16 y, u8 fl) {
   if (sl_f[s] != f) { sl_f[s] = f; vdp_dma_vram(v * 32, SPR_TILES + SPR_PARTS[SPR_FRAMES[f].p0].t * 8, SPR_FRAMES[f].tiles * 16); }
   fc_v[f] = v; spr_frame(f, x, y, fl); fc_v[f] = 0;
 }
-void spr_flush_cache(void) { memset(fc_v, 0, sizeof fc_v); memset(owner, 0, sizeof owner); st_n = 0; }
+void spr_flush_cache(void) { memset(fc_v, 0, sizeof fc_v); memset(owner, 0, sizeof owner); st_n = 0; nfree = pooln; }
 /* the first n cells of the pool kept out of it (GAME OVER's clouds), until the next spr_init */
-void spr_reserve(u16 n) { spr_flush_cache(); while (n--) owner[n] = 0xFFFF; }
+void spr_reserve(u16 n) { spr_flush_cache(); nfree -= n; while (n--) owner[n] = 0xFFFF; }
 /* the last n cells of the cache kept out of it (GAME OVER's clouds, with the stream after them) */
-void spr_reserve_end(u16 n) { u16 i = pooln; spr_flush_cache(); while (n--) owner[--i] = 0xFFFF; }
+void spr_reserve_end(u16 n) { u16 i = pooln; spr_flush_cache(); nfree -= n; while (n--) owner[--i] = 0xFFFF; }
 void spr_begin(void) { nspr = 0; now++; }
 u8 spr_count(void) { return nspr; }
 void spr_end(void) {
@@ -77,12 +78,12 @@ static u16 evict_one(void) {   /* returns the first freed cell + 1, 0 if nothing
       { u16 st = fc_v[f] - pool0; i = fc_v[f] && st <= i ? st + SPR_FRAMES[f].tiles : i + 1; } }
   }
   if (bf == 0xFFFF) return 0;
-  { u16 v = fc_v[bf] - pool0, n = SPR_FRAMES[bf].tiles, k = v; while (n--) owner[k++] = 0; fc_v[bf] = 0; return v + 1; }
+  { u16 v = fc_v[bf] - pool0, n = SPR_FRAMES[bf].tiles, k = v; nfree += n; while (n--) owner[k++] = 0; fc_v[bf] = 0; return v + 1; }
 }
-static u16 take(u16 f, u16 s, u16 n) { u16 k; for (k = s; k < s + n; k++) owner[k] = f + 1; return pool0 + s; }
+static u16 take(u16 f, u16 s, u16 n) { u16 k; nfree -= n; for (k = s; k < s + n; k++) owner[k] = f + 1; return pool0 + s; }
 static u16 alloc(u16 f, u16 n) {
   u8 tries;
-  { u16 i, run = 0;
+  if (nfree >= n) { u16 i, run = 0;   /* (fewer free cells than n: no run of n, the same answer without the walk) */
     for (i = 0; i < pooln; i++) { if (owner[i]) run = 0; else if (++run == n) return take(f, i + 1 - n, n); } }
   for (tries = 0; tries < 40; tries++) {
     u16 c = evict_one(), l, r;
