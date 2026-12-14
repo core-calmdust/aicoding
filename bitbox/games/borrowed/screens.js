@@ -56,10 +56,9 @@ function photo(x, y, rot, marks) {
 }
 // Rook standing, any upper frame (for the screens)
 function rook(x, y, lk, uk, flip, t) {
-  const hip = META['r.lo.' + lk].hip, um = META[uk] || {}, d = flip ? -1 : 1, kn = um.kn || [3, -11];
-  spr('r.sc.a' + ((t >> 2) % 6), x + (hip[0] + kn[0]) * d, y + hip[1] + kn[1], flip);
-  spr('r.fa.0.0', x + (hip[0] + (um.sh || [0, -11])[0]) * d, y + hip[1] + (um.sh || [0, -11])[1], flip);
-  spr('r.lo.' + lk, x, y, flip); spr(uk, x + hip[0] * d, y + hip[1], flip);
+  // the night wind tugs at the coat, the scarf and the spikes
+  const gust = Math.sin(t * 0.031) + Math.sin(t * 0.077) * 0.5;
+  G._rookAt(x, y, lk, uk, flip, { w: gust > 0.9 ? 3 : 2, ph: t >> 3, hs: gust > 0.6 ? 1 : 0, hf: gust > 1.1 ? (t >> 2) & 1 : 0, far: 'r.fa.0.0' });
 }
 
 Object.assign(G, {
@@ -167,7 +166,7 @@ Object.assign(G, {
     dim(0, 'rgba(10,8,30,0.55)');
     // Rook down on one knee, clutching the heart
     const x = 150, hip = META['r.lo.kneel'].hip;
-    spr('r.lo.kneel', x, GROUND); spr('r.up.heartd', x + hip[0], GROUND + hip[1]);
+    G._rookAt(x, GROUND, 'kneel', 'r.up.heartd', false, { w: 1, ph: t >> 4, sc: false, hv: -1 });
     const glow = Math.max(0, 1 - n / 10) * (0.5 + 0.5 * Math.sin(t / (6 + n)));
     if (glow > 0.05) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(90,240,255,' + (0.7 * glow) + ')'; g.fillRect(x + hip[0] + 3, GROUND + hip[1] - 9, 3, 3); g.globalCompositeOperation = 'source-over'; }
     // every second another raven lands nearer
@@ -217,7 +216,7 @@ Object.assign(G, {
     dim(0.45);
     // Rook walks off into the rain, toward the moon
     const wx = 140 + t * 0.5, run = 'run' + (Math.floor(t / 5) % 12), hip = META['r.lo.' + run].hip;
-    if (wx < 360) { spr('r.sc.r' + ((t >> 2) % 6), wx + hip[0] + 3, GROUND + hip[1] - 11); spr('r.lo.' + run, wx, GROUND); spr('r.up.f.r.0', wx + hip[0], GROUND + hip[1]); }
+    if (wx < 360) G._rookAt(wx, GROUND, run, 'r.up.f.r.0', false, { w: 3, ph: t >> 2, hs: 2 + ((t >> 3) & 1), hf: (t >> 2) & 1, hv: [0, 0, 1, 0][(t / 5 | 0) % 4] });
     this.drawRain(t);
     photo(108, -60 + back((t - 20) / 30) * 120, -0.06, f => {
       ring(f.crow[0], f.crow[1] + 6, 11, 13, 1); cross(f.crow[0], f.crow[1] + 6, 11, 1);

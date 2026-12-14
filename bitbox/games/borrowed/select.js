@@ -33,7 +33,7 @@ function scene(i, t, cam) {
   const n = G._layers.st1near, y0 = WY + 24 - GROUND;            // the street, its ground line low in the glass
   g.drawImage(n, cam, 60, SW, 180, WX - 160, y0 + 60, SW, 180);
   g.fillStyle = 'rgba(30,10,30,0.25)'; g.fillRect(WX - WR, WY - WR, WR * 2, WR * 2);
-  const gy = WY + 24, rk = (x, uk) => { const hip = META['r.lo.idle0'].hip; spr('r.lo.idle' + ((t >> 3) % 6), x, gy); spr(uk, x + hip[0], gy + hip[1]); };
+  const gy = WY + 24, rk = (x, uk) => G._rookAt(x, gy, 'idle' + ((t >> 3) % 6), uk, false, { w: 1, ph: t >> 3, sc: false, hs: (t % 200) < 40 ? 1 : 0 });
   if (i === 0) {
     rk(WX - 22, (t % 120) < 8 ? 'r.up.f.s.1' : 'r.up.f.s.0');
     spr('e.grunt.fidget' + ((t >> 4) % 6), WX + 24, gy, true);
