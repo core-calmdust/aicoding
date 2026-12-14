@@ -436,9 +436,11 @@ const G = {
   resumeSong(S) { return STAGES[S.stage].music; },
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   padLabels: { a: 'jump', b: 'fan' },
+  // keyboard: X jumps, Z fans (こあ2 2026-12-14「Xでジャンプ、Zで攻撃の方がいいかも」); Space still jumps, Shift / C still fan
+  keys: { KeyX: 'a', KeyZ: 'b' },
   howKeys(touch) {
     return touch ? [['✚', 'kMove'], ['A', 'kJump'], ['B', 'kFan'], ['↑', 'kPole'], ['↓+A', 'kDrop']]
-      : [['← → ↑ ↓ / WASD', 'kMove'], ['Z / Space', 'kJump'], ['X / Shift', 'kFan'], ['↓ + Z', 'kDrop']];
+      : [['← → ↑ ↓ / WASD', 'kMove'], ['X / Space', 'kJump'], ['Z / Shift', 'kFan'], ['↓ + X', 'kDrop']];
   },
   S: null, L: null, bg: null, fg: null, bgStage: -1,
   bake(theme, n) { for (const k of ['bg', 'fg']) { this[k] = this[k] || document.createElement('canvas'); this[k].width = 320; this[k].height = 224; } drawBackdrop(this.bg.getContext('2d'), this.L, theme, n, this.fg.getContext('2d'), true); },
@@ -834,7 +836,7 @@ const G = {
   // other languages in the arcade font when every letter is in it (English, Indonesian); null leaves it to the page (accents, other scripts)
   tutLines() {
     const S = this.S; if (!S || !S.tut) return null;
-    const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
+    const k = (this.tutKeys && this.tutKeys()) || { J: 'X', F: 'Z' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
     if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
     const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[\u2018\u2019]/g, "'").toUpperCase();

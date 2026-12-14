@@ -345,6 +345,9 @@ const KEYS = {
   md: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', KeyX: 'b', KeyS: 'b', Space: 'b', KeyC: 'c', KeyD: 'c', KeyQ: 'x', KeyW: 'y', KeyE: 'z', Enter: 'st', ShiftLeft: 'mode', ShiftRight: 'mode' },
   neogeo: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', Space: 'a', KeyX: 'b', KeyS: 'b', KeyC: 'c', KeyD: 'c', KeyV: 'x', KeyF: 'x', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel' },
 };
+// a game can swap keys round (games.js keys): ぺったんたん！ jumps with X and fans with Z, as on BITBOX ARCADE (こあ2 2026-12-14)
+const keyOf = (code) => (game.keys && game.keys[code]) || KEYS[game.sys][code];
+const zxSwap = () => !!(game && game.keys && game.keys.KeyZ);
 const held = new Set(), tapped = new Set(); let touchHeld = new Set();   // tapped: pressed since the last frame (a quick tap still counts once)
 // standard gamepad → console buttons, laid out like the original pads (Famicom: B left of A; Mega Drive: A B C in a row)
 const PADMAP = {
@@ -416,17 +419,17 @@ window.addEventListener('keydown', (e) => {
   if (ovKind) {
     if (e.code === 'ArrowUp' || e.code === 'KeyW') { ovMove(-1); e.preventDefault(); }
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') { ovMove(1); e.preventDefault(); }
-    else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') { if (!e.repeat) ovGo(); e.preventDefault(); }
+    else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ' || (zxSwap() && e.code === 'KeyX')) { if (!e.repeat) ovGo(); e.preventDefault(); }
     else if ((e.code === 'Escape' || e.code === 'KeyP') && ovKind === 'pause') { resume(); e.preventDefault(); }
     else if ((e.code === 'Escape' || e.code === 'KeyH') && ovKind === 'help') { if (!e.repeat) ovGo(); e.preventDefault(); }
     return;
   }
   if ((e.code === 'Escape' || e.code === 'KeyP') && running) { if (!e.repeat) togglePause(); e.preventDefault(); return; }
   if (e.code === 'KeyH' && !e.repeat) { helpCard(); e.preventDefault(); return; }
-  const k = KEYS[game.sys][e.code];
+  const k = keyOf(e.code);
   if (k) { held.add(k); tapped.add(k); e.preventDefault(); }
 }, true);
-window.addEventListener('keyup', (e) => { if (!game) return; const k = KEYS[game.sys][e.code]; if (k) { held.delete(k); e.preventDefault(); } }, true);
+window.addEventListener('keyup', (e) => { if (!game) return; const k = keyOf(e.code); if (k) { held.delete(k); e.preventDefault(); } }, true);
 window.addEventListener('blur', () => { held.clear(); });
 
 /* ---------------- turned sideways ---------------- */
@@ -698,6 +701,7 @@ function ovRefresh() { if (ovKind === 'title') titleCard(); else if (ovKind === 
 const mi = (it, i, extra) => it.href ? `<a class="mi dl" data-k="${it.k}" data-i="${i}" href="${it.href}" download="${it.file}">${DL}${esc(it.label)}</a>` : `<button class="mi" data-k="${it.k}" data-i="${i}">${esc(it.label)}${extra || ''}</button>`;
 function keyRows() {
   const k = (s) => s.split(' ').map((x) => `<kbd>${x}</kbd>`).join('');
+  const sw = zxSwap(), kk = (s) => k(s.split(' ').map((x) => sw && x === 'Z' ? 'X' : sw && x === 'X' ? 'Z' : x).join(' '));   // keyboard letters (games.js keys)
   const lbl = (b) => { const p = game.pad.find((q) => q[0] === b); return p ? T(p[1]) : game.lbl && game.lbl[b] ? T(game.lbl[b]) : ''; };
   let rows;
   if (isTouch) {
@@ -706,8 +710,8 @@ function keyRows() {
     rows.push([T('menu'), '<kbd>❚❚</kbd>']);
     return `<div class="keys"><b>${esc(T('keys'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div><p class="note">${esc(T('gamepad'))}</p>`;
   }
-  if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), k('Z Space')], ['B ' + lbl('b'), k('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
-  else if (game.sys === 'neogeo') rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A Space')], ['B ' + lbl('b'), k('X S')], ['C ' + lbl('c'), k('C D')], ['D ' + lbl('x'), k('V F')], ['START', k('Enter')], ['SELECT', k('Shift')]];
+  if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), kk('Z Space')], ['B ' + lbl('b'), kk('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
+  else if (game.sys === 'neogeo') rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), kk('Z A Space')], ['B ' + lbl('b'), kk('X S')], ['C ' + lbl('c'), k('C D')], ['D ' + lbl('x'), k('V F')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')]].concat(game.six ? [['X Y Z', k('Q W E')], ['MODE', k('Shift')]] : []);
   if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
   rows.push([T('menu'), k('Esc P') + ' · ' + T('padBtn') + ' <kbd>SELECT</kbd>+<kbd>START</kbd>']);
