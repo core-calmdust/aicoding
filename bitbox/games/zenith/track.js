@@ -5,18 +5,18 @@
 (function () {
 'use strict';
 const K = { RW: 8, TR: 9, RAIL: 1.1, DECK: 2.6, CARW: 2.4, CARL: 4.2 };
-// one lap of SUNSET BAY (the bay highway at dusk). c = the turn over the section in degrees (right +), h = the climb,
-// tube = a glass tube over the water. Flags on parts of a section: at = segment from its start, n = how long,
+// one lap of NEON SKYLINE (a highway high over the city at dusk). c = the turn over the section in degrees (right +),
+// h = the climb, tube = a glass tube between the towers. Flags on parts of a section: at = segment from its start, n = how long,
 // x0..x1 = across the road (-1 left … 1 right).
-const SUNSET_BAY = {
-  id: 'bay', name: 'SUNSET BAY', y0: 40,
+const NEON_SKYLINE = {
+  id: 'bay', name: 'NEON SKYLINE', y0: 40,
   sec: [
-    { n: 420, c: 0, h: 0, pit: [60, 300, 0.42, 1], line: 30, lamps: 1, stand: 1 },
+    { n: 420, c: 0, h: 0, pit: [60, 300, 0.42, 1], line: 30, lamps: 1, stand: 1, arch: [130, 230, 330] },
     { n: 260, c: 90, h: 6, lamps: 1 },
     { n: 120, c: 0, h: 10, sign: 'crest' },
     { n: 220, c: 0, h: -34, sign: 'dive', city: 1 },
     { n: 300, c: 150, h: 8, chev: 1, city: 1 },
-    { n: 200, c: 0, h: 0, dash: [[40, 6, -0.25, 0.25], [120, 6, -0.85, -0.35], [150, 6, 0.35, 0.85]], lamps: 1 },
+    { n: 200, c: 0, h: 0, dash: [[40, 6, -0.25, 0.25], [120, 6, -0.85, -0.35], [150, 6, 0.35, 0.85]], lamps: 1, arch: [10, 90, 170] },
     { n: 160, c: -45, h: 8, chev: 1 },
     { n: 160, c: 60, h: -8, chev: 1 },
     { n: 160, c: -45, h: 6, chev: 1 },
@@ -24,7 +24,7 @@ const SUNSET_BAY = {
     { n: 200, c: -30, h: -6, tube: 1 },
     { n: 240, c: 90, h: 0, tube: 1 },
     { n: 200, c: -30, h: 6, tube: 1, dashT: [150, 8] },
-    { n: 160, c: 0, h: 0, jump: [96, 5, -0.5, 0.5], lamps: 1 },
+    { n: 160, c: 0, h: 0, jump: [96, 5, -0.5, 0.5], lamps: 1, arch: [20, 60] },
     { n: 360, c: 120, h: -12, chev: 1, city: 1 },
     { n: 120, c: 0, h: 7, sign: 'wave' }, { n: 120, c: 0, h: -7 }, { n: 120, c: 0, h: 7 }, { n: 120, c: 0, h: -7 },
     { n: 220, c: -60, h: 10, chev: 1 },
@@ -71,8 +71,10 @@ function build(def) {
       for (let j = 12; j < n; j += 24) put(i0 + j, { k: 'pillar' });
       if (s.sign) put(i0 + 6, { k: 'sign', s: s.sign, x: si % 2 ? 1.5 : -1.5 });
       if (s.stand) for (let j = 90; j < 300; j += 30) put(i0 + j, { k: 'screen', x: -1.75, f: (j / 30) & 1 });
-      if (s.city) for (let j = 20; j < n; j += 34) { const side = ((j * 7 + si) % 3) - 1 || 1; put(i0 + j, { k: 'tower', x: side * (4 + ((j * 13 + si * 5) % 9)), h: 18 + ((j * 31 + si * 11) % 26), v: (j + si) % 3 }); }
-      for (let j = 17; j < n; j += 53) put(i0 + j, { k: 'buoy', x: (((j * 17 + si * 3) % 2) ? 1 : -1) * (3 + ((j * 11) % 7)) });
+      if (s.arch) for (const j of s.arch) put(i0 + j, { k: 'arch' });
+      // the towers rise out of the city on both sides (thicker where a section is marked city)
+      for (let j = 20; j < n; j += s.city ? 30 : 58) { const side = ((j * 7 + si) % 3) - 1 || 1; put(i0 + j, { k: 'tower', x: side * (4 + ((j * 13 + si * 5) % 9)), h: 18 + ((j * 31 + si * 11) % 26), v: (j + si) % 3 }); }
+      for (let j = 17; j < n; j += 41) put(i0 + j, { k: 'buoy', x: (((j * 17 + si * 3) % 2) ? 1 : -1) * (3 + ((j * 11) % 7)) });
       if (s.dash) for (const d of (Array.isArray(s.dash[0]) ? s.dash : [s.dash])) put(i0 + d[0], { k: 'dasharch', x: (d[2] + d[3]) / 2 });
     } else {
       for (let j = 6; j < n; j += 20) put(i0 + j, { k: 'tpillar' });
@@ -108,5 +110,5 @@ function build(def) {
   return { def, N, C, Y, B, HD, WX, WZ, T, FL, FX0, FX1, LINE, YC, YS, SEC, OBJ, tubes, box: [x0, x1, z0, z1], startLine: FL.indexOf(F_LINE) };
 }
 const yAt = (tk, z) => { const N = tk.N; z = ((z % N) + N) % N; const i = Math.floor(z), f = z - i; return tk.Y[i] + (tk.Y[(i + 1) % N] - tk.Y[i]) * f; };
-window.ZenithTrack = { K, F_PIT, F_DASH, F_JUMP, F_LINE, F_TUBE_DASH, COURSES: [build(SUNSET_BAY)], yAt };
+window.ZenithTrack = { K, F_PIT, F_DASH, F_JUMP, F_LINE, F_TUBE_DASH, COURSES: [build(NEON_SKYLINE)], yAt };
 })();

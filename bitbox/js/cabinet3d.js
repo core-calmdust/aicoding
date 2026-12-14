@@ -67,7 +67,7 @@ const THEMES = {
   wreck: { body: '#4a4e5c', trim: '#ffc21a', ink: '#15141c', ball: '#ffc21a' },   // poured-concrete grey, hazard yellow
   flare: { body: '#2a1e48', trim: '#ff7a1a', ink: '#0b0614', ball: '#ffd23f' },    // basalt violet of the shaft, flare orange, a yellow spark
   convoy: { body: '#e0642a', trim: '#d8dce8', ink: '#2a0e0a', ball: '#ffc83a' },    // desert-sunset orange, chrome trim, gold crown
-  zenith: { body: '#241a52', trim: '#ff8a4a', ink: '#0c0820', ball: '#7ef0ff' },   // dusk indigo, sunset orange, a cyan boost light
+  zenith: { body: '#1e0f44', trim: '#ff2a9e', ink: '#0a0420', ball: '#2ae6ff' },   // dusk indigo, neon magenta, a cyan boost light
 };
 const PRESETS = [
   { body: '#e8b21e', trim: '#d8321e', ink: '#2a1a08', ball: '#d8321e' },
