@@ -78,6 +78,7 @@ const KIND = {
   thrower: { hp: 2, pts: 300, sec: 2, w: 7, h: 36, sp: 0 },
   snipe: { hp: 1, pts: 300, sec: 3, w: 8, h: 22, sp: 0 },
 };
+const HAIR_HOLD = 7;   // frames a hair drawing is held (limited animation: about 8 drawings a second)
 const DYING = { die: 1, burn: 1, crum: 1, fly: 1 };   // the death states (A flung back, B charred, C crumple, D blown up)
 const ACTS = { warm: [6, 8], laugh: [6, 5], dice: [8, 7], talk: [6, 9] };   // idle business: frames, frame length
 const FAR_DIRS = [0, -45, -90, -135, 180, 135, 90, 45];   // the left arm's 8 frames (degrees, facing right)
@@ -167,7 +168,7 @@ const G = {
     const x = fresh ? 48 : S.cam + 70;
     S.P = { x, y: fresh ? GROUND : 30, vx: 0, vy: 0, dir: 1, on: fresh ? 1 : 0, cd: 0, held: 0, run: 0, inv: fresh ? 0 : 150,
       crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0, runT: 0,
-      cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0, hb: null, tx: null, ty: 0, tvx: 0, tvy: 0, ax: 0, ay: 0, avx: 0, avy: 0 };   // cloth and hair springs (stepCloth)
+      cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0, hb: null, tx: null, ty: 0, tvx: 0, tvy: 0, ax: 0, ay: 0, avx: 0, avy: 0, hk: null, hs: null, hv: 0, hf: 0, hkT: 0 };   // cloth and hair springs (stepCloth)
     S.sec = S.tut ? 99 : START_SEC; S.secF = 0; S.lb = 0; S.slow = 0;
     S.sh = []; S.es = []; S.fx = []; S.db = []; S.gd = []; S.sm = []; S.em = []; S.bf = []; S.scorch = S.scorch || []; S.pops = []; S.shake = 0; S.flash = 0;
   },
@@ -398,6 +399,7 @@ const G = {
     P.ax = ax; P.ay = ay;
     P.hx = P.tx * 1.05; P.hy = -P.ty * 1.05;                              // P.tx/ty: the tips off their rest, relative to the crown
     P.hvx = P.tvx; P.hvy = P.tvy;
+    this.stepHairKey();
   },
   // the picture of the body thrown back by its own shot or by a hit (the body itself stays put)
   bodyDX() {
@@ -406,15 +408,23 @@ const G = {
     if (P.hurtT > 0) d -= P.dir * [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 3, 2, 1, 0][P.hurtT];
     return d;
   },
-  hairKey() {
+  // the hair drawing on holds, like limited animation (こあ2 12-14「コマ割りが細かすぎて逆に変。髪はリミテッドアニメ的に」):
+  // the physics (stepHair) runs smoothly underneath, but the picture only changes every HAIR_HOLD frames, between
+  // a few strong poses (raked back / at rest / thrown forward, lifted / at rest / pressed), and a big jolt (stopping,
+  // turning, the kick) cuts to its pose at once. Kept in S.P (P.hk) so the run-ahead copy holds it the same way.
+  stepHairKey() {
     const S = this.S, P = S.P, rel = -P.hx * P.dir;
-    const s = clamp(Math.round(rel * 1.9), -2, 4), v = clamp(Math.round(P.hy * 1.4), -2, 3);
-    // tossed (f 1..3): the faster the hair is moving through the air, the more often the locks flick apart
+    const s = clamp(Math.round(rel * 1.9 / 2) * 2, -2, 4), v = P.hy > 1.2 ? (P.hy > 2.4 ? 3 : 1) : P.hy < -1.0 ? -2 : 0;
     const dist = Math.abs(rel) * 0.6 + Math.hypot(P.tvx || 0, P.tvy || 0) * 1.3 + Math.abs(P.hy) * 0.25;
-    const rate = dist > 2.4 ? 2 : dist > 1.5 ? 3 : 5;
-    const f = dist > 0.8 ? 1 + (Math.floor(S.t / rate) % 3) : 0;
-    return 'r.hr.' + s + '.' + v + '.' + f;
+    const tossed = dist > 1.0;
+    if (P.hkT > 0) P.hkT--;
+    const jolt = P.hs != null && (Math.abs(s - P.hs) >= 4 || Math.abs(v - P.hv) >= 3);
+    if (P.hs == null || (P.hkT <= 0 && (s !== P.hs || v !== P.hv || tossed || P.hf)) || (jolt && P.hkT <= HAIR_HOLD - 4)) {
+      P.hs = s; P.hv = v; P.hf = tossed ? 1 + ((P.hf || 0) % 3) : 0; P.hkT = HAIR_HOLD;
+    }
+    P.hk = 'r.hr.' + P.hs + '.' + P.hv + '.' + P.hf;
   },
+  hairKey() { return this.S.P.hk || 'r.hr.0.0.0'; },
   // the upper body and its hair layer on top
   drawUpper(uk, hx, hy, flip, o) {
     const P = this.S.P, um = META[uk] || {}, hd = um.hd;
