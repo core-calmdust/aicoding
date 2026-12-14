@@ -264,6 +264,9 @@ LOWER = {
     'fall0': dict(near=(24, 34, 24), far=(-26, 34, 40), wind=-0.35, phase=3.5),
     'fall1': dict(near=(18, 26, 20), far=(-30, 30, 36), wind=-0.45, phase=5.0),
     'land': dict(near=(38, 72, 0), far=(-26, 60, 0), wind=0.2, phase=1.0),
+    # firing on the spot: the knees take the kick (shot0 on the shot, shot1 coming back up)
+    'shot0': dict(near=(36, 52, 0), far=(-27, 12, 0), wind=0.1, phase=0.6),
+    'shot1': dict(near=(33, 42, 0), far=(-24, 5, 0), wind=0.08, phase=0.3),
     'crouch': dict(near=(80, 140, 0), far=(-14, 132, 0), wind=0.05, crouch=1),
     'skid': dict(near=(42, 8, -14), far=(-22, 46, 10), wind=0.6, phase=2.2),
     'slide0': dict(near=(70, 20, -20), far=(-6, 100, 10), wind=0.9, phase=0.4),
@@ -452,6 +455,13 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
         hand_p = (sh_n[0] + 4, sh_n[1] + 11)
     else:
         hand_p = (sh_n[0] + reach * 0.74 + 1, sh_n[1] + reach * 0.66)
+    # the kick (こあ2 2026-12-14 メタスラの撃ちの動きを参考に): on the shot the hand snaps back and the muzzle flips up
+    # (for a gun aimed up or down: back toward his shoulder), then comes down again on the next frame
+    kick = {1: 1.0, 2: 0.45}.get(fire, 0.0) if aim in ('f', 'fu', 'fd', 'u', 'd') else 0.0
+    if kick:
+        dx_, dy_ = {'f': (-1.2, -2.4), 'fu': (-1.6, -1.2), 'fd': (-1.2, -2.6), 'u': (-1.8, 1.8), 'd': (-1.8, -2.2)}[aim]
+        hand_p = (hand_p[0] + dx_ * kick, hand_p[1] + dy_ * kick)
+        ang = ang + {'f': -20, 'fu': -16, 'fd': -20, 'u': -16, 'd': 16}[aim] * kick
     arm(S, sh_n, hand_p, bend=(1 if aim in ('u', 'fu', 'fling') else -1), near=True, group=80)
     if aim == 'wind':
         # the brass winding key, its bow catching the light

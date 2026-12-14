@@ -140,14 +140,23 @@ def poses(kind):
         P['walk%d' % i] = dict(walk_legs(i), **hold, lean=8)
     P['aim0'] = dict(stand, **aim, lean=8)
     P['aim1'] = dict(stand, **aim, lean=4, hd=(0, 1))
-    for i in range(3):
-        rk = [-2.0, -1.0, 0][i]
-        a = dict(aim); a['nh'] = (aim['nh'][0] + rk, aim['nh'][1] + (1 if i == 0 else 0)); a['fh'] = (aim['fh'][0] + rk, aim['fh'][1])
-        P['fire%d' % i] = dict(stand, **a, lean=4 - (3 if i == 0 else 0))
+    # firing (こあ2 2026-12-14 メタスラの雑兵を参考に「撃つ時などダイナミックに体を動かしている」): the kick throws the arms
+    # back and the muzzle up, the torso rocks back, the head snaps back, the knees brace wide; then it recovers and
+    # overshoots forward before settling. 4 frames, restarted on every shot of a burst.
+    wa = aim['wpn'][1]
+    brace = dict(near=(22, 28, 0), far=(-18, 16, 0))
+    KICK = [(-3.5, -1.5, -18, -6, (-1, 0), brace), (-2.5, -1.0, -10, -3, (-1, 0), brace),
+            (-1.0, 0.0, -3, 2, (0, 0), stand), (0.5, 0.5, 1, 7, (0, 1), stand)]
+    for i, (dx_, dy_, da, ln, hd_, legs) in enumerate(KICK):
+        a = dict(aim)
+        a['nh'] = (aim['nh'][0] + dx_, aim['nh'][1] + dy_)
+        a['fh'] = (aim['fh'][0] + dx_, aim['fh'][1] + dy_ * 0.6)
+        a['wpn'] = (aim['wpn'][0], wa + da)
+        P['fire%d' % i] = dict(legs, **a, lean=ln, hd=hd_)
     crouch = dict(near=(80, 140, 0), far=(-4, 128, 0))
-    for i in range(3):
-        rk = [-2.0, -1.0, 0][i]
-        P['cfire%d' % i] = dict(crouch, nh=(aim['nh'][0] + rk, aim['nh'][1]), wpn=aim['wpn'], fh=aim['fh'], lean=10)
+    for i, (dx_, dy_, da, ln, hd_, legs) in enumerate(KICK):
+        P['cfire%d' % i] = dict(crouch, nh=(aim['nh'][0] + dx_, aim['nh'][1] + dy_ * 0.6), wpn=(aim['wpn'][0], wa + da * 0.8),
+                                fh=(aim['fh'][0] + dx_, aim['fh'][1]), lean=10 + ln * 0.6, hd=hd_)
     # the double-take: jumps, arms up, goggles wide, sweat
     P['shock0'] = dict(near=(30, 60, 20), far=(-20, 50, 30), nh=(2, -12), wpn=(g, -100), fh=(-4, -11), head='shock', air=5, lean=-8, nb=1, fb=1)
     P['shock1'] = dict(near=(10, 20, 0), far=(-14, 14, 0), nh=(3, -10), wpn=(g, -90), fh=(-3, -9), head='shock', lean=-6, nb=1, fb=1)

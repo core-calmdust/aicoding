@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=19';
+const base = 'games/borrowed/art/', AV = '?v=20';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -418,6 +418,7 @@ const G = {
   fireRight() {
     const S = this.S, P = S.P;
     P.fire = 6;
+    P.hvx += P.dir * 0.7; P.hvy -= 0.35; P.cvx += P.dir * 0.3;   // the kick jolts the hair and the coat
     const [mx, my] = this.muzzle();
     const a = this.aimAngle();
     this.shot(mx, my, a);
@@ -470,6 +471,7 @@ const G = {
     if (!P.on) return P.vy < -1.5 ? 'jump0' : P.vy < 1 ? 'jump1' : P.vy < 2.6 ? 'fall0' : 'fall1';
     if (P.land > 0) return 'land';
     if (P.vx) return 'run' + (Math.floor(P.run / 3) % 12);
+    if (P.fire > 0 && !P.crouch) return P.fire > 3 ? 'shot0' : 'shot1';   // the knees take the kick
     return 'idle' + (Math.floor((S.t) / 8) % 6);
   },
   upperKey() {
@@ -604,6 +606,7 @@ const G = {
   },
   enemyFire(e) {
     const S = this.S, P = S.P;
+    e.ft = S.t;
     const key = 'e.' + e.k + '.' + (e.low ? 'cfire' : 'fire') + '0', m = META[key] && META[key].mz || [20, -24];
     const mx = e.x + m[0] * e.dir, my = e.y + m[1];
     if (e.k === 'brute') {
@@ -1210,7 +1213,7 @@ const G = {
     D.text((k / 60).toFixed(1), 160, 72, '#5af0ff', { a: 'c' });
   },
   drawRook(cam) {
-    const S = this.S, P = S.P, flip = P.dir < 0, x = P.x - cam, y = P.y;
+    const S = this.S, P = S.P, flip = P.dir < 0, y = P.y; let x = P.x - cam;
     if (P.inv > 0 && (S.t & 2) && S.mode === 'play' && S.lb === 0) return;
     if (S.mode === 'dying') {
       if (S.t < 24) { const h = META['r.lo.hurt'].hip; this.drawCoat('hurt', x + h[0] * P.dir, y + h[1], flip); spr('r.lo.hurt', x, y, flip); this.drawUpper('r.up.fling', x + h[0] * P.dir, y + h[1], flip); return; }
@@ -1224,6 +1227,7 @@ const G = {
       const hip = META['r.lo.idle0'].hip; this.drawCoat('idle0', x + hip[0] * P.dir, y + hip[1], flip); spr('r.lo.idle' + ((S.t >> 3) % 6), x, y, flip);
       this.drawUpper(S.t < 150 ? 'r.up.wind' + ((S.t >> 4) & 1) : 'r.up.heart', x + hip[0] * P.dir, y + hip[1], flip); return;
     }
+    if (P.fire > 3 && P.on && !P.vx && !P.slide) x -= P.dir;   // the whole body rocks back on the shot
     const lk = this.lowerKey(), hip = META['r.lo.' + lk].hip, uk = this.upperKey(), um = META[uk] || {};
     const hx = x + hip[0] * P.dir, hy = y + hip[1];
     // the scarf streams from the knot (behind everything)
@@ -1254,7 +1258,7 @@ const G = {
     else if (e.st === 'shock') pose = 'shock' + ((e.t >> 3) & 1);
     else if (e.st === 'panic') pose = 'panic' + ((e.t >> 2) % 6);
     else if (e.st === 'aim') pose = (e.low ? 'cfire0' : 'aim' + ((e.t >> 3) & 1));
-    else if (e.st === 'fire') pose = (e.low ? 'cfire' : 'fire') + Math.min(2, e.t >> 1 < 3 ? e.t >> 1 : 0);
+    else if (e.st === 'fire') pose = (e.low ? 'cfire' : 'fire') + Math.min(3, (S.t - (e.ft || 0)) >> 1);   // kick, recoil, recover, settle — again on every shot
     else pose = Math.abs(S.P.x - e.x) <= e.want + 10 ? 'idle' + (((e.t + e.ph) >> 3) % 6) : 'walk' + ((e.t >> 3) % 8);
     if ((e.st === 'die' || e.st === 'crum') && e.t > 90 && (e.t & 2)) return;
     if (e.st === 'burn' && e.t > 64 && (e.t & 2)) return;
