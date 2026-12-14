@@ -13,7 +13,7 @@
                groove ([frames per 16th, …] cycling, instead of t16), tempo ([{ at: 16th, t16 | groove }] changes),
                links ([{ id, ch, len, at: [frame, …], sig }] linked patterns, CS.links) }
      note  = { t, d (frames), p (MIDI note · noise period 0-15 · DPCM sample), v (velocity 0-127), i (instrument),
-               fx: { vd, vs (vibrato), port (slide), duty (override), slur, vsl, fine, ns, nss, sw, doff, dz, rtg } }
+               fx: { vd, vs (vibrato), port (slide), duty (override), slur, vsl, fine, ns, nss, sw, doff, dz, dcut, rtg } }
    Notes sit on frames; the tempo map (CS.TM) only says where the 16ths, beats and bars fall, for the grid. */
 (function (G) {
 'use strict';

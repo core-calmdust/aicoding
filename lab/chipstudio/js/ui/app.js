@@ -501,6 +501,7 @@ class App {
     item('importBB', () => this.importDialog());
     item('importFT', () => this.ftImport());
     item('importMidi', () => this.midiImport());
+    item('importNSF', () => this.nsfImport());
     m.append(h('hr'));
     item('exportNsf', () => this.nsfDialog());
     item('exportRom', () => this.romDialog());
@@ -557,6 +558,67 @@ class App {
       this.midiDialog(M, f.name.replace(/\.[^.]+$/, ''));
     }); };
     i.click();
+  }
+  /* ---------- NSF: the file's own driver is run, and what it plays read back as notes (io/nsfin.js, io/nsfnotes.js) ---------- */
+  nsfImport() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.nsf,.nsfe,audio/x-nsf';
+    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(b => {
+      let info; try { info = CS.nsfIn.parse(new Uint8Array(b)); } catch (e) { alert(T('nsfBad')); return; }
+      this.nsfDialog2(info, f.name.replace(/\.[^.]+$/, ''));
+    }); };
+    i.click();
+  }
+  nsfDialog2(info, fname) {
+    const body = h('div', 'form nsfin'), esc = x => String(x).replace(/[<&]/g, c => (c === '<' ? '&lt;' : '&amp;'));
+    const chips = ['2A03'].concat(Object.keys(info.chips)).map(k => T('chipName')[k] || k).join(' + ');
+    const head = h('p', 'nsfh', `<b>${esc(info.title || fname)}</b>${info.author ? ' · ' + esc(info.author) : ''}<small>${T('nsfInfo', { n: info.songs, c: chips })}</small>`); body.append(head);
+    const dest = h('select'); for (const [v, k] of [['new', 'midiNew'], ['add', 'midiAdd']]) { const o = h('option', '', T(k)); o.value = v; dest.append(o); }
+    const r1 = h('label', 'fr'); r1.append(h('span', '', T('midiDest')), dest); body.append(r1);
+    // the songs: all, or the ones picked
+    const list = h('div', 'mparts nsfl'), boxes = [];
+    const all = h('label', 'nsfs all'), ab = h('input'); ab.type = 'checkbox'; ab.checked = true; all.append(ab, h('span', '', T('nsfAll')));
+    list.append(all);
+    for (let k = 0; k < info.songs; k++) {
+      const r = h('label', 'nsfs'), c = h('input'); c.type = 'checkbox'; c.checked = true; boxes.push(c);
+      const nm = info.names[k] || T('nsfSong', { n: k + 1 }), tm = info.times[k] > 0 ? ' <small>' + Math.floor(info.times[k] / 60000) + ':' + String(Math.floor(info.times[k] / 1000) % 60).padStart(2, '0') + '</small>' : '';
+      r.append(c, h('span', '', '<code>' + String(k + 1).padStart(2, '0') + '</code> ' + esc(nm) + tm)); list.append(r);
+      c.onchange = () => { ab.checked = boxes.every(x => x.checked); };
+    }
+    ab.onchange = () => { for (const c of boxes) c.checked = ab.checked; };
+    const r2 = h('div', 'fr col'); const lab = h('span', '', T('nsfSongs')); const q = h('i', 'hq', '?'); q.title = T('nsfHelp'); lab.append(q); r2.append(lab, list); body.append(r2);
+    this.dialog(T('importNSF'), body, [[T('cancel')], [T('midiGo'), () => {
+      const songs = boxes.map((c, k) => (c.checked ? k : -1)).filter(k => k >= 0); if (!songs.length) return false;
+      this.nsfRead(info, songs, dest.value === 'add', fname); return true;
+    }, true]]);
+  }
+  // each song's driver run in turn (a long song takes a moment), then the whole set turned into one project
+  nsfRead(info, songs, add, fname) {
+    const runs = []; let k = 0, bad = 0;
+    const step = () => {
+      if (k < songs.length) {
+        this.toast(T('nsfBusy', { i: k + 1, n: songs.length }), 60000);
+        setTimeout(() => {
+          try { const r = CS.nsfIn.run(info, songs[k]); bad += r.cpuBad; runs.push({ song: songs[k], dec: CS.nsfIn.decode(r, info) }); } catch (e) { console.warn(e); }
+          k++; step();
+        }, 20);
+        return;
+      }
+      let P; try { P = CS.nsfNotes.build(info, runs, { name: n => T('nsfSong', { n: n + 1 }) }); } catch (e) { alert(String(e.message || e)); return; }
+      if (!P.title || P.title === 'NSF') P.title = fname;
+      const notes = P.songs.reduce((a, s) => a + Object.values(s.tracks).reduce((b, t) => b + t.notes.length, 0), 0);
+      if (add) {
+        this.editProj(() => {
+          const Q = this.P, i0 = Q.insts.length, s0 = Q.samples.length;
+          Q.insts.push(...P.insts); Q.samples.push(...P.samples);
+          for (const kc in P.chips) { if (kc === 'N163') Q.chips.N163 = Math.max(CS.n163Count(Q.chips), CS.n163Count(P.chips)); else if (P.chips[kc]) Q.chips[kc] = true; }
+          for (const s of P.songs) { for (const id in s.tracks) for (const n of s.tracks[id].notes) { if (id === 'DPCM') n.p += s0; else n.i += i0; } Q.songs.push(s); }
+          this.S.song = Q.songs.length - P.songs.length;
+        });
+        this.sendChips(); this.refreshAll();
+      } else this.load(CS.normalize(P));
+      this.toast(T('nsfDone', { s: P.songs.length, i: P.insts.length, n: notes }) + (bad ? '　' + T('nsfCpu') : ''), 4500);
+    };
+    step();
   }
   // which channel and instrument each MIDI part goes to, into a new project or as a new song of this one
   midiDialog(M, fname) {

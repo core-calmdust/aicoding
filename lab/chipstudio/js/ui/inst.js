@@ -549,6 +549,9 @@ class Panel {
       const dz = same(n => (n.fx || {}).dz != null ? n.fx.dz : -1);
       const di = num(dz === '' ? -1 : dz, -1, 127, (n, v) => { n.fx = n.fx || {}; if (v >= 0) n.fx.dz = v; else delete n.fx.dz; if (!Object.keys(n.fx).length) delete n.fx; });
       field(T('fxDz'), di).title = T('fxDzH');
+      const ck = h('label', 'ck'); const cki = h('input'); cki.type = 'checkbox'; cki.checked = !!fx('dcut'); ck.append(cki, h('span', '', T('fxDcut'))); ck.title = T('fxDcutH');
+      cki.onchange = () => this.app.editNotes(() => sel.forEach(n => setFx(n, 'dcut', cki.checked ? 1 : 0)));
+      field('', ck);
     }
     field(T('fxRtg'), num(fx('rtg'), 0, 255, (n, v) => setFx(n, 'rtg', v))).title = T('fxRtgH');
     if (ch.kind === 'pulse' || ch.kind === 'vpulse' || ch.kind === 'noise' || ch.kind === 'mpulse') {
