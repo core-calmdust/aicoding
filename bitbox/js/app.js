@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const { D, IN } = BB;
 // the game played now, and what follows from it (set again by bind() when another game is switched in)
 let game = BB.GAMES.find(g => g.id === window.BB_GAME) || BB.GAMES[0];
-let AR, PADL, SAVE, twinOn = false, halfOn = false;   // twinOn: the aim stick stands in place of B (twinCheck)
+let AR, PADL, SAVE, twinOn = false, halfOn = false, halfAOn = false;   // twinOn: the aim stick stands in place of B (twinCheck)
 const I18N0 = {}; for (const l in BB_I18N) I18N0[l] = Object.assign({}, BB_I18N[l]);   // the hall's own words
 function setGame(g) {
   game = g; AR = g.w / g.h;   // 4:3 (yoko) or 3:4 (tate)
@@ -329,7 +329,7 @@ function placePad() {
     const P = padSize(w, h), gut = rect ? rect.x : w;
     // margins too narrow for the stick or A/B: they lie over the screen's lower corners — a little: a bit see-through;
     // a lot (a phone turned with the rotate button, the browser's bars eating the width): smaller, drawn as outlines only
-    const ov = (twin ? P.dp : halfOn ? P.pbs : Math.max(P.dp, 2 * P.pbs + 12)) + 14 - gut, ghost = ov > 44;
+    const ov = (twin ? P.dp : halfOn ? (halfAOn ? 2 * P.pbs + 12 : P.pbs) : Math.max(P.dp, 2 * P.pbs + 12)) + 14 - gut, ghost = ov > 44;
     if (ghost) { P.dp = Math.min(P.dp, 128); P.pbs = Math.min(P.pbs, 62); }
     pad.classList.toggle('over', ov > 0); pad.classList.toggle('ghost', ghost);
     pad.style.top = ''; pad.style.bottom = Math.max(8, h * 0.04) + 'px'; pad.style.height = 'auto';
@@ -815,14 +815,19 @@ function twinCheck() {
   const ok = isTouch() && !ovKind && !paused, on = ok && !!(game.twinTouch && game.twinTouch());
   // (half stays through a pause or menu, which lies over it: the controls behind the menu do not change shape)
   const half = isTouch() && !on && !!(game.halfTouch && game.halfTouch());
-  if (on === twinOn && half === halfOn) return;
+  // A comes back (see-through, like B) where the game says so: outside the action (the opening's pages, menus — こあ2
+  // 2026-12-15「オープニングの文字送りなどでAボタンが消えるとわかりにくくなります」), so it is plain what to press; the right half still takes it
+  const showA = half && !!(game.halfA && game.halfA());
+  if (on === twinOn && half === halfOn && showA === halfAOn) return;
+  halfAOn = showA;
   // twin: the lever and A give way to the left half (mzone) and the aim stick (B's place; a double tap is A).
   // half: the lever and A give way to the left half (mzone) and the right half (jzone, a tap anywhere there is A); B stays
   twinOn = on; halfOn = half; const mzOn = on || half, pd = $('pad'), pB = pd.querySelector('.pbB'), pA = pd.querySelector('.pbA');
   apad.hidden = !on; mz.hidden = !mzOn; jz.hidden = !half;
-  pB.hidden = on; pA.hidden = $('dpad').hidden = mzOn; pd.classList.toggle('twin', on); pd.classList.toggle('half', half);
+  pB.hidden = on; $('dpad').hidden = mzOn; pA.hidden = mzOn && !showA; pd.classList.toggle('twin', on); pd.classList.toggle('half', half);
   if (!on) apClear(); if (!mzOn) mzClear(); if (!half) jzClear();
-  if (mzOn) { if (dpId !== null) { dpId = null; dpClear(); } IN.up('a', 4); pA.classList.remove('on'); }
+  if (mzOn && dpId !== null) { dpId = null; dpClear(); }
+  if (pA.hidden) { IN.up('a', 4); pA.classList.remove('on'); }
   if (on) { IN.up('b', 4); pB.classList.remove('on'); }
   placePad();
 }
