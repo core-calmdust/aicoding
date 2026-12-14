@@ -74,6 +74,8 @@ def build_rook():
         S, hip, mz, shf, knot = rook.upper(**kw)
         A.add(key, S.img(), round(hip[0]), round(hip[1]))
         meta[key] = {'mz': rel(mz, hip), 'sh': rel(shf, hip), 'kn': rel(knot, hip), 'hd': rel(S.head, (round(hip[0]), round(hip[1])))}
+        if S.tilt:
+            meta[key]['ht'] = S.tilt              # the head is turned: the hair layer r.hr.*.<ht> turns with it
 
     def fv(f):        # the jaw clenches on every shot (こあ2 2026-12-14 "表情作るのに専念")
         return 'grit' if f else 'base'
@@ -117,8 +119,9 @@ def build_rook():
     for s in heads.HAIR_S:
         for v in heads.HAIR_V:
             for f in heads.HAIR_F:
-                im, an = rook.hair_layer(s, v, f)
-                A.add('r.hr.%d.%d.%d' % (s, v, f), im, an[0], an[1])
+                for t in heads.TILT:
+                    im, an = rook.hair_layer(s, v, f, t)
+                    A.add('r.hr.%d.%d.%d' % (s, v, f) + ('.%d' % t if t else ''), im, an[0], an[1])
     sheet(A, 'rook')
 
 

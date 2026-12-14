@@ -413,6 +413,12 @@ def collar_scarf(S, neck):
 AIMS = {'f': 0, 'u': -90, 'd': 90, 'fu': -45, 'fd': 45, 'heart': 90, 'wind': 0, 'fling': -150, 'low': 80}
 
 
+def head_tilt(aim, crouch=False):
+    """which way the head turns (heads.TILT): up to look along a gun raised up, a little for the slant, down for a
+    gun pointed down, thrown back by a hit"""
+    return {'u': 2, 'fu': 1, 'd': 3, 'fd': 3, 'fling': 2}.get(aim, 0)
+
+
 def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, glow=1.0):
     """torso + head + the near (gun) arm. The hip at (OX, OY-26). Returns Sprite, hip, muzzle, far shoulder."""
     S = Sprite(W, H)
@@ -429,8 +435,8 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
         lean += 12
     sh_n, sh_f, neck, hc, P = torso(S, hip, lean, breathe, t, glow, L=TORSO_CROUCH if crouch else TORSO)
     # head
-    look = {'u': 1, 'd': -1, 'fu': 1, 'fd': -1}.get(aim, 0)
-    S.head = heads.stamp(S, neck[0] + 0.5, neck[1] + 1.0, var=('up' if aim in ('u', 'fu') and var == 'base' else var), top=False)
+    S.tilt = head_tilt(aim, crouch)
+    S.head = heads.stamp(S, neck[0] + 0.5, neck[1] + 1.0, var=var, top=False, tilt=S.tilt)
     collar_scarf(S, neck)
     # the near arm and the gun
     d = (math.cos(rad(ang)), math.sin(rad(ang)))
@@ -489,21 +495,21 @@ def coat_back(wind, phase, lift):
     return S, hip
 
 
-def hair_layer(s, v, f):
+def hair_layer(s, v, f, tilt=0):
     """the whole head of hair as its own layer; anchored at the head drawing's top-left corner. Its outline is kept
     only outside the head (inside, the face and the hair under it carry on as drawn)."""
     import numpy as _np
     from PIL import Image as _I
-    rows = heads.hair_rows(s, v, f)
+    rows = heads.hair_rows(s, v, f, tilt)
     S = Sprite(len(rows[0]) + 2, len(rows) + 2)
     S.stamp(1, 1, rows, dict(heads.PAL))
     S.finish()
     a = _np.array(S.img())
     hm = _np.zeros(a.shape[:2], bool)
-    for j, row in enumerate(heads.head_mask_rows()):
+    for j, row in enumerate(heads.head_mask_rows(tilt)):
         for i, c in enumerate(row):
             if c != '.':
-                Y, X = 1 + heads.PAD_Y + j, 1 + heads.PAD_X + i
+                Y, X = 1 + j, 1 + i
                 if 0 <= Y < hm.shape[0] and 0 <= X < hm.shape[1]:
                     hm[Y, X] = True
     hair = _np.zeros(a.shape[:2], bool)

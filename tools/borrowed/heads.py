@@ -73,7 +73,7 @@ VAR = {
 # spikes) are their own layer (r.hr.*), swung by a spring in the game. s: the spikes raked back (+) or thrown forward
 # (-) at the tips, v: lifted (+, falling) or pressed down (-, rising), f: a flutter of the two top rows in the wind.
 TOP = 6
-PAD_X, PAD_Y = 8, 5
+PAD_X, PAD_Y = 12, 6     # room for the swing and the tilt
 HAIR_S, HAIR_V, HAIR_F = range(-2, 5), range(-2, 4), range(2)   # v -2..3 (こあ2 12-14「上下にもダイナミックに」)
 
 
@@ -92,12 +92,65 @@ HAIR_ROWS = 13          # the hair reaches down to here (the sideburn and the da
 ROOT = (11.5, 9.5)      # the crown of the scalp: the hair swings about it
 
 
-def hair_rows(s=0, v=0, f=0):
+# the head tilting (こあ2 2026-12-14「上向きに打つ時に上を向いていない」): the whole drawing — face, skull and the
+# hair layer alike — turned about the neck point, RotSprite-style (scale2x three times, turn at 8x, sample the middle
+# of each 8x8 cell) so the outlines stay one pixel and unbroken. deg < 0 tips the face up, > 0 down.
+TILT = {0: 0, 1: -13, 2: -26, 3: 11}
+
+
+def _scale2x(g):
+    import numpy as np
+    H, W = g.shape
+    P = np.pad(g, 1, mode='edge')
+    A, B, C, D, E = P[:-2, 1:-1], P[1:-1, 2:], P[1:-1, :-2], P[2:, 1:-1], g
+    o = np.repeat(np.repeat(E, 2, 0), 2, 1)
+    o[0::2, 0::2] = np.where((C == A) & (C != D) & (A != B), A, E)
+    o[0::2, 1::2] = np.where((A == B) & (A != C) & (B != D), B, E)
+    o[1::2, 0::2] = np.where((D == C) & (D != B) & (C != A), C, E)
+    o[1::2, 1::2] = np.where((B == D) & (B != A) & (D != C), D, E)
+    return o
+
+
+def turn_rows(rows, deg, pivot):
+    """rows (equal length strings, '.' empty) turned by deg about pivot (x, y), same size"""
+    if not deg:
+        return list(rows)
+    import numpy as np
+    chars = sorted(set(''.join(rows)) | {'.'})
+    idx = {c: i for i, c in enumerate(chars)}
+    g = np.array([[idx[c] for c in r] for r in rows], np.int16)
+    for _ in range(3):
+        g = _scale2x(g)
+    H, W = len(rows), len(rows[0])
+    a = math.radians(deg); c, s_ = math.cos(a), math.sin(a)
+    ys, xs = np.mgrid[0:H, 0:W]
+    X = xs + 0.5 - (pivot[0] + 0.5); Y = ys + 0.5 - (pivot[1] + 0.5)
+    sx = c * X + s_ * Y + pivot[0] + 0.5          # inverse turn: where each target pixel comes from
+    sy = -s_ * X + c * Y + pivot[1] + 0.5
+    gx = np.floor(sx * 8).astype(int); gy = np.floor(sy * 8).astype(int)
+    ok = (gx >= 0) & (gy >= 0) & (gx < W * 8) & (gy < H * 8)
+    out = np.full((H, W), idx['.'], np.int16)
+    out[ok] = g[gy[ok], gx[ok]]
+    return [''.join(chars[v] for v in r) for r in out]
+
+
+def _padded(rows, px, py):
+    w = len(rows[0]) + px * 2
+    return ['.' * w] * py + ['.' * px + r.ljust(len(rows[0]), '.') + '.' * px for r in rows] + ['.' * w] * py
+
+
+def hair_rows(s=0, v=0, f=0, tilt=0):
+    if tilt:
+        return turn_rows(hair_rows(s, v, f), TILT[tilt], (NX + PAD_X, NY + PAD_Y))
+    return _hair_rows(s, v, f)
+
+
+def _hair_rows(s=0, v=0, f=0):
     """the whole head of hair (spikes, the flicks behind, the fringe, the hair over the ear), displaced as one mass:
     nothing moves at the scalp, the further a lock is from the crown the further it swings (raked back by s, lifted
     by v, rippled by f). Sampled backwards so nothing tears. (こあ2 12-14「頭の上方しか揺れてないように見える」)"""
     W = len(BASE[0]) + PAD_X * 2
-    Hh = HAIR_ROWS + PAD_Y * 2
+    Hh = len(BASE) + PAD_Y * 2      # down to the chin, so a tilted head has room
     out = [['.'] * W for _ in range(Hh)]
 
     def src(x, y):
@@ -127,14 +180,17 @@ def hair_rows(s=0, v=0, f=0):
     return [''.join(r) for r in out]
 
 
-def head_mask_rows():
-    """where the head drawing has pixels (for keeping the hair layer's own outline off the face)"""
-    return [''.join('x' if c != '.' else '.' for c in r) for r in BASE]
+def head_mask_rows(tilt=0):
+    """where the head drawing has pixels (for keeping the hair layer's own outline off the face), in the hair
+    layer's padded frame"""
+    r = turn_rows(_padded(BASE, PAD_X, PAD_Y), TILT[tilt], (NX + PAD_X, NY + PAD_Y))
+    return [''.join('x' if c != '.' else '.' for c in q) for q in r]
 
 
-def stamp(S, x, y, var='base', group=None, top=True):
-    """paste the head with its neck point at (x, y); top=False leaves the spikes to the hair layer.
-    Returns the top-left corner of the drawing."""
+def stamp(S, x, y, var='base', group=None, top=True, tilt=0):
+    """paste the head with its neck point at (x, y); top=False leaves the spikes to the hair layer; tilt turns it
+    (TILT). Returns the top-left corner of the (unturned) drawing — the hair layer's anchor."""
     X, Y = int(round(x - NX)), int(round(y - NY))
-    S.stamp(X, Y, rows(var, top), dict(PAL), group=group)
+    r = turn_rows(_padded(rows(var, top), PAD_X, PAD_Y), TILT[tilt], (NX + PAD_X, NY + PAD_Y))
+    S.stamp(X - PAD_X, Y - PAD_Y, r, dict(PAL), group=group)
     return X, Y
