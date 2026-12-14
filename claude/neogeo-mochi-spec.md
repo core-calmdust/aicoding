@@ -181,7 +181,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 
 - A＝ジャンプ、B＝うちわ、C＝ジャンプ、D＝うちわ、START＝スタート・ポーズ（`src/ngsys.c` pad_read がメガドラ版の
   ボタンに読み替える）。メニューは A / START で決定、ネーム入力は A で次・B で戻る。
-- サイト（arcade/retro/）のキー：A＝Z・A・Space、B＝X・S、C＝C・D、D＝V・F、START＝Enter、SELECT＝Shift。
+- サイト（arcade/retro/）のキー：A（ジャンプ）＝X・A・Space、B（うちわ）＝Z・S（2026-12-14 に Z と X を入れ替え、retro-spec）、C＝C・D、D＝V・F、START＝Enter、SELECT＝Shift。
   パッドは games.js の `padFace`（下・右＝ジャンプ、左・上と RB/RT＝うちわ）。
 
 ## 5. セーブ

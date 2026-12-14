@@ -19,6 +19,7 @@ function setGame(g) {
   if (g.i18n) for (const l in g.i18n) BB_I18N[l] = Object.assign(BB_I18N[l] || {}, g.i18n[l]);
   PADL = Object.assign({ a: 'jump', b: 'fan' }, g.padLabels || {});
   SAVE = 'bitbox-save-' + g.id;
+  BB.IN.keys = g.keys || null;   // the game's own keyboard layout (ぺったんたん！: X jump, Z fan)
   BB.useSprites(g.id);
 }
 let dirtyScr = true;   // the screen must be drawn again even if the game has not stepped (present() below)
@@ -536,7 +537,7 @@ function hint() {
   if (window.BBLib) placeSw();
   const show = !game.playing() && !ovKind && !libOn && !boot;
   el.hidden = !show; if (!show) { $('cabDots').style.bottom = '24px'; return; }
-  el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
+  el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart').replace(/\/ Z\b/, '/ ' + kbKeys().J);
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
   // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
   // in front of the screen at the title: X (the fan button: X / Y on a pad) or Esc steps back to the hall (こあ 2026-12-11)
@@ -551,7 +552,9 @@ function hint() {
 // the tutorial's line: the game draws it on the screen in dot letters, in every language (js/tutfont.js; こあ2 2026-12-13
 // 「もっとインゲームっぽいフォントに」: no HTML caption over the screen any more)
 function hookTut(g) { g.tutStr = k => T(k); g.tutKeys = tutKeys; g.onTut = tutCap; }
-const tutKeys = () => isTouch() ? { J: 'A', F: 'B' } : IN.last === 'pad' ? { J: 'A', F: 'X' } : { J: 'Z', F: 'X' };   // pad: fan is X/Y (core.js)
+// the keyboard letters for A and B: Z and X, or the other way round in a game that swaps them (game.keys: ぺったんたん！)
+const kbKeys = () => game.keys && game.keys.KeyX === 'a' ? { J: 'X', F: 'Z' } : { J: 'Z', F: 'X' };
+const tutKeys = () => isTouch() ? { J: 'A', F: 'B' } : IN.last === 'pad' ? { J: 'A', F: 'X' } : kbKeys();   // pad: fan is X/Y (core.js)
 function tutCap() { dirtyScr = true; }
 hookTut(game);
 addEventListener('resize', relayout);

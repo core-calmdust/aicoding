@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ドット絵エディタ | BITBOX</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0f15">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' rx='1' fill='%2311161e'/%3E%3Crect x='1' y='1' width='3' height='3' fill='%235ee0c0'/%3E%3Crect x='4' y='4' width='3' height='3' fill='%23ff7a6b'/%3E%3Crect x='4' y='1' width='3' height='3' fill='%23e6ebf2'/%3E%3C/svg%3E">
+<link href="../../shared/fonts/gf-outfit-wght-400-500-600-700.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><b>DOT EDIT</b><span id="gameName">BORROWED TIME</span></div>
+    <div class="grp">
+      <button class="ib" id="btnUndo" title="元に戻す（Ctrl+Z）"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="ib" id="btnRedo" title="やり直し（Ctrl+Shift+Z）"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    </div>
+    <div class="grp" id="tools">
+      <button class="ib tog" data-tool="pen" title="ペン（B）　右クリックで消す"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button>
+      <button class="ib tog" data-tool="erase" title="消しゴム（E）"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M5 15 15 5l5 5-8 8H8z"/><path d="m9 11 5 5"/></svg></button>
+      <button class="ib tog" data-tool="fill" title="塗りつぶし（G）"><svg viewBox="0 0 24 24"><path d="M4 12 11 5l7 7-7 7z"/><path d="M11 5 8 2"/><path d="M20 15s2 2.6 2 4a2 2 0 0 1-4 0c0-1.4 2-4 2-4z"/></svg></button>
+      <button class="ib tog" data-tool="line" title="直線（L）"><svg viewBox="0 0 24 24"><path d="M5 19 19 5"/></svg></button>
+      <button class="ib tog" data-tool="rect" title="四角（U）　Shiftで塗り"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
+      <button class="ib tog" data-tool="swap" title="色の置き換え（R）：押した色をこのコマ全部で今の色に"><svg viewBox="0 0 24 24"><path d="M4 8h12l-3-3M20 16H8l3 3"/></svg></button>
+      <button class="ib tog" data-tool="pick" title="スポイト（I）　Alt+クリックでも"><svg viewBox="0 0 24 24"><path d="m14 4 6 6-2 2-6-6z"/><path d="M13 9 5 17v2h2l8-8"/></svg></button>
+      <button class="ib tog" data-tool="move" title="ずらす（M）：絵を丸ごと動かす"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
+    </div>
+    <div class="grp">
+      <button class="ib tog" id="btnGrid" title="方眼" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg></button>
+      <button class="ib tog" id="btnOnion" title="前後のコマを薄く表示（O）" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" opacity=".5"/></svg></button>
+      <button class="ib tog" id="btnAnchor" title="基準点（足元・腰など、ゲームで位置を合わせる点）" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="ib" id="btnFit" title="画面に合わせる（0）"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="grp">
+      <button class="tb" id="btnPad" title="絵がはみ出すときに、まわりに4px ずつ余白を足す">余白＋4</button>
+      <button class="tb" id="btnRevert" title="このコマの編集を捨てて元の絵に戻す">このコマを元に</button>
+    </div>
+    <span class="sp"></span>
+    <div class="grp">
+      <button class="tb" id="btnFile"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>ファイル</button>
+      <a class="tb ac" id="btnPlay" target="_blank" rel="noopener" title="編集を反映してゲームを開く（このブラウザだけ）"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>ゲームで試す</a>
+    </div>
+    <div class="menu" id="fileMenu" hidden>
+      <button data-act="frame">このコマを PNG で保存</button>
+      <button data-act="group">この動きを横並び PNG で保存</button>
+      <button data-act="sheet">シート全体を PNG で保存（編集を反映）</button>
+      <hr>
+      <button data-act="zip"><b>編集をまとめて保存（ZIP）</b><small>Claude に渡すとゲームに取り込みます</small></button>
+      <button data-act="open">読み込む（ZIP・PNG）<small>ZIP は編集の続き、PNG はこのコマに貼る</small></button>
+      <hr>
+      <button data-act="list">編集したコマの一覧</button>
+      <button data-act="help">使い方</button>
+    </div>
+    <input type="file" id="fileIn" accept=".zip,.png,image/png,application/zip" hidden>
+  </header>
+  <div id="main">
+    <aside id="side">
+      <div id="sheetTabs"></div>
+      <input id="search" type="search" placeholder="コマを探す（例 run, grunt）" autocomplete="off">
+      <div id="groups"></div>
+    </aside>
+    <section id="stage">
+      <div id="cvWrap"><canvas id="cv"></canvas><div id="hud"></div></div>
+      <div id="strip"></div>
+    </section>
+    <aside id="right">
+      <div class="pane">
+        <div class="ph">色</div>
+        <div id="curRow"><div id="curSw"></div><div><b id="curHex">#000000</b><small id="curInfo"></small></div><label class="tb sm" title="好きな色を作る">作る<input type="color" id="colIn"></label></div>
+        <div class="opts"><label><input type="checkbox" id="onlyUsed"> このコマの色だけ</label></div>
+        <div id="pal"></div>
+        <div class="ph sub" id="myHead" hidden>作った色</div>
+        <div id="myPal"></div>
+      </div>
+      <div class="pane">
+        <div class="ph">動きのプレビュー</div>
+        <canvas id="pv" width="240" height="150"></canvas>
+        <div class="pvc">
+          <button class="ib s tog" id="pvPlay" aria-pressed="true" title="再生・止める（Enter）"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button>
+          <label>速さ <input type="range" id="pvFps" min="2" max="24" value="10"><span id="pvFpsV">10</span></label>
+          <select id="pvZoom"><option value="1">1×</option><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select>
+          <select id="pvBg"><option value="#1a1622">夜の通り</option><option value="#05050a">黒</option><option value="chk">市松</option><option value="#7a8494">明るい灰</option></select>
+          <button class="ib s tog" id="pvFlip" aria-pressed="false" title="左向き"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5"/></svg></button>
+        </div>
+        <div id="rookBox" hidden>
+          <label class="ck"><input type="checkbox" id="rkOn" checked> ルークを組み立てて見る</label>
+          <div class="rk"><label>脚 <select id="rkLo"></select></label><label>上半身 <select id="rkUp"></select></label></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="dlg" hidden><div class="box"><div id="dlgBody"></div><div class="btns"><button class="tb" id="dlgOk">閉じる</button></div></div></div>
+<div id="toast" hidden></div>
+<script src="zip.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

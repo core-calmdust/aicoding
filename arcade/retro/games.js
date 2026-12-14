@@ -38,6 +38,8 @@ window.RETRO_GAMES = [
     pad: [['b', 'fan'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     // like BITBOX ARCADE (こあ 2026-12-11): pad A・B jump, X・Y (and RB/RT) fan
     padFace: { a: [0, 1], b: [2, 3, 5, 7], show: [['a', 'A B'], ['b', 'X Y']] },
+    // keyboard like BITBOX ARCADE: X jumps, Z fans (こあ2 2026-12-14; the Mega Drive version is already so: X = B = jump)
+    keys: { KeyX: 'a', KeyZ: 'b' },
   },
   {
     id: 'pettantan-md', sys: 'md', series: 'pettantan', rom: '../../megadrive/mochi/pettantan.bin', file: 'pettantan.bin',
@@ -60,5 +62,6 @@ window.RETRO_GAMES = [
     // A / C jump, B / D fan; on a pad like the arcade original: A B jump, X Y (and RB / RT) fan
     pad: [['b', 'fan'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     padFace: { a: [0, 1], b: [2, 3, 5, 7], c: [], x: [], show: [['a', 'A B'], ['b', 'X Y']] }, lbl: { c: 'jump', x: 'fan' },
+    keys: { KeyX: 'a', KeyZ: 'b' },   // X jumps, Z fans, as on BITBOX ARCADE and the Mega Drive version (こあ2 2026-12-14)
   },
 ];
