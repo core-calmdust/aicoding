@@ -9,12 +9,13 @@ const GAMES = {
   borrowed: {
     name: 'BORROWED TIME', glob: 'BorrowedArt', art: '../../bitbox/games/borrowed/art.js', dir: '../../bitbox/games/borrowed/art/',
     store: 'dotedit-borrowed', play: '../../bitbox/?g=borrowed&art=local',
-    sheets: [['rook', 'ルーク'], ['chr', '敵'], ['boss', 'ボス・画面'], ['fx', 'エフェクト'], ['deb', '破片'], ['st1', '小物・街']],
+    sheets: [['rook', 'ルーク'], ['chr', '敵'], ['boss', 'ボス・画面'], ['fx', 'エフェクト'], ['fire', '炎・煙'], ['deb', '破片'], ['st1', '小物・街']],
     cats: {
       'r.lo': '脚（下半身）', 'r.up': '上半身', 'r.fa': '左手の銃（後ろの腕）', 'r.sc': 'マフラー（風・持ち上がり・揺れ）', 'r.ct': 'コートの裾（風・持ち上がり・揺れ）', 'r.hr': '髪のハネ（なびき・上下・はためき）',
       'e.grunt': '雑兵', 'e.brute': '大男', 'e.jack': 'ジャックドー', 'e.thrower': '投げ屋', 'e.snipe': 'スナイパー',
-      b: 'BLACK WING（ボス）', h: '霊柩車（中ボス）', ui: '画面の部品', x: '爆発', f: '弾・火花・煙など', g: '飛び散る破片', p: '小物', a: '街の暮らし'
+      b: 'BLACK WING（ボス）', h: '霊柩車（中ボス）', ui: '画面の部品', x: '爆発', f: '弾・火花・煙など', g: '飛び散る破片', p: '小物', a: '街の暮らし', fl: '炎', sm: '煙'
     },
+    skip: /^st\d+(near|sky|far|mid)$/,
     first: { rook: 'r.lo.run0', chr: 'e.grunt.idle0' },
     rook: true
   }
@@ -110,6 +111,9 @@ async function boot() {
   const t = Date.now();
   await new Promise((res, rej) => { const s = document.createElement('script'); s.src = GM.art + '?t=' + t; s.onload = res; s.onerror = () => rej(new Error('art.js')); document.head.appendChild(s); });
   ART = window[GM.glob];
+  // a sheet the list does not know yet (a new one from build.py) still shows, under its own name; the baked layers do not
+  for (const n in ART.sheets) if (!GM.sheets.some(s => s[0] === n) && !(GM.skip || /^$/).test(n)) GM.sheets.push([n, n]);
+  GM.sheets = GM.sheets.filter(s => ART.sheets[s[0]]);
   await Promise.all(GM.sheets.map(async ([n]) => {
     const im = await loadImg(GM.dir + ART.sheets[n] + '?t=' + t);
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -130,6 +134,7 @@ async function boot() {
   renderMy();
   requestAnimationFrame(tick);
 }
+const gname = g => g.id.slice(g.cat.length + 1) || g.id;
 const num = k => { const m = k.match(/(-?\d+)$/); return m ? +m[1] : 0; };
 function buildGroups() {
   for (const [n] of GM.sheets) GROUPS[n] = [];
@@ -174,7 +179,7 @@ function renderGroups() {
     const cv = document.createElement('canvas'); thumb(cv, g.keys[0], 34);
     const ed = g.keys.some(k => EDIT[k]);
     row.append(cv);
-    row.insertAdjacentHTML('beforeend', '<span class="n">' + g.id.replace(/^[a-z]+\.[a-z]+\./, '') + (ed ? '<i class="dot"></i>' : '') + '</span><span class="c">' + (g.keys.length > 1 ? g.keys.length + 'コマ' : '') + '</span>');
+    row.insertAdjacentHTML('beforeend', '<span class="n">' + gname(g) + (ed ? '<i class="dot"></i>' : '') + '</span><span class="c">' + (g.keys.length > 1 ? g.keys.length + 'コマ' : '') + '</span>');
     row.title = g.id;
     row.onclick = () => selectKey(g.keys[0]);
     box.appendChild(row); g.row = row;
@@ -210,7 +215,7 @@ function renderStrip() {
   const on = st.querySelector('.on'); if (on) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 function refreshThumbs() {
-  if (group && group.row) { const c = group.row.querySelector('canvas'); thumb(c, group.keys[0], 34); const n = group.row.querySelector('.n'); n.innerHTML = group.id.replace(/^[a-z]+\.[a-z]+\./, '') + (group.keys.some(k => EDIT[k]) ? '<i class="dot"></i>' : ''); }
+  if (group && group.row) { const c = group.row.querySelector('canvas'); thumb(c, group.keys[0], 34); const n = group.row.querySelector('.n'); n.innerHTML = gname(group) + (group.keys.some(k => EDIT[k]) ? '<i class="dot"></i>' : ''); }
   renderStrip();
 }
 
