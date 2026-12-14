@@ -14,7 +14,7 @@ const TK = window.ZenithTrack, K = TK.K, A = window.ZenithArt, R = window.Zenith
 const SW = 320, SH = 240, RECKEY = 'zenith';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const ix = (z, N) => ((Math.floor(z) % N) + N) % N;   // the segment a place along the course is on
-const LAPS = 3, NCARS = 20, GRAV = 0.0105, HOR0 = 92;
+const LAPS = 3, NCARS = 20, GRAV = 0.0105, HOR0 = 110;
 // the energy: burnt by a boost, back from a trail (siphon), a dip (the load) and the pit
 const BURN = 0.3, SIPHON = 0.15, PITC = 0.7, TRAIL0 = 2.5, TRAIL1 = 22;
 const KMH = 560;   // km/h per (segment / frame)

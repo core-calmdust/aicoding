@@ -272,7 +272,7 @@ G.drawHud = function (demo) {
   // the first race of all: one line on the boost under the bar
   if (S.mode === 'race' && S.time > 60 && S.time < 480 && !demo && !this.knowBurn) {
     const c = (t & 16) ? COL.white : COL.cyan;
-    small('HOLD B: BURN THE SHIELD FOR SPEED', 160, 150, c, { a: 'c' }); small('RIDE THE LIGHT TRAILS TO REFILL IT', 160, 161, c, { a: 'c' });
+    small('HOLD B: BURN THE SHIELD FOR SPEED', 160, 40, c, { a: 'c' }); small('RIDE THE LIGHT TRAILS TO REFILL IT', 160, 51, c, { a: 'c' });
   }
 };
 G.drawDemoBadge = function () {
