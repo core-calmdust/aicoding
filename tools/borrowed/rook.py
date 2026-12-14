@@ -480,17 +480,28 @@ def coat_back(wind, phase, lift):
 
 
 def hair_layer(s, v, f):
-    """the spikes (heads.TOP rows) as their own layer; anchored at the head drawing's top-left corner"""
+    """the whole head of hair as its own layer; anchored at the head drawing's top-left corner. Its outline is kept
+    only outside the head (inside, the face and the hair under it carry on as drawn)."""
+    import numpy as _np
+    from PIL import Image as _I
     rows = heads.hair_rows(s, v, f)
     S = Sprite(len(rows[0]) + 2, len(rows) + 2)
     S.stamp(1, 1, rows, dict(heads.PAL))
     S.finish()
-    im = S.img()
-    # cut away the outline the layer drew under its own bottom row: the head below carries on from there
-    cut = 1 + heads.PAD_Y + heads.TOP
-    import numpy as _np
-    a = _np.array(im); a[cut:, :, 3] = 0
-    from PIL import Image as _I
+    a = _np.array(S.img())
+    hm = _np.zeros(a.shape[:2], bool)
+    for j, row in enumerate(heads.head_mask_rows()):
+        for i, c in enumerate(row):
+            if c != '.':
+                Y, X = 1 + heads.PAD_Y + j, 1 + heads.PAD_X + i
+                if 0 <= Y < hm.shape[0] and 0 <= X < hm.shape[1]:
+                    hm[Y, X] = True
+    hair = _np.zeros(a.shape[:2], bool)
+    for j, row in enumerate(rows):
+        for i, c in enumerate(row):
+            if c != '.':
+                hair[1 + j, 1 + i] = True
+    a[hm & ~hair, 3] = 0              # the outline the layer drew over the face/scalp
     return _I.fromarray(a), (1 + heads.PAD_X, 1 + heads.PAD_Y)
 
 

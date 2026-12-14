@@ -1,3 +1,4 @@
+import math
 """BORROWED TIME — Rook's head, drawn one pixel at a time (claude/bitbox-rungun-style.md §7: small, eye-catching
 parts are hand-drawn). Facing right, light from the upper left. NX, NY: the neck point under the jaw.
 Variants are the base drawing with a few rows replaced (eyes, mouth)."""
@@ -72,7 +73,7 @@ VAR = {
 # spikes) are their own layer (r.hr.*), swung by a spring in the game. s: the spikes raked back (+) or thrown forward
 # (-) at the tips, v: lifted (+, falling) or pressed down (-, rising), f: a flutter of the two top rows in the wind.
 TOP = 6
-PAD_X, PAD_Y = 7, 5
+PAD_X, PAD_Y = 8, 5
 HAIR_S, HAIR_V, HAIR_F = range(-2, 5), range(-2, 4), range(2)   # v -2..3 (こあ2 12-14「上下にもダイナミックに」)
 
 
@@ -86,32 +87,49 @@ def rows(var='base', top=True):
     return r
 
 
-def hair_rows(s=0, v=0, f=0):
-    """the spikes, displaced: rows TOP-1 stay put, the tips move most (a curve, not a straight shear)"""
-    n = TOP - 1
-    W = len(HAIR[0]) + PAD_X * 2
-    out = [['.'] * W for _ in range(TOP + PAD_Y * 2)]
+HAIR_CH = set('O12345')
+HAIR_ROWS = 13          # the hair reaches down to here (the sideburn and the dark line behind the ear)
+ROOT = (11.5, 9.5)      # the crown of the scalp: the hair swings about it
 
-    def k(r):
-        return ((n - r) / n) ** 1.25
-    pos = [r - int(round((v if v > 0 else v * 0.7) * k(r))) for r in range(TOP)]
-    sh = [int(round((s + (-v * 0.6 if v < 0 else -v * 0.25)) * k(r))) + (1 if f and r < 2 else 0) * (1 if s >= 0 else -1) for r in range(TOP)]
-    order = sorted(range(TOP), key=lambda r: -r)       # draw from the roots up, the tips win
-    for y in range(min(pos), TOP):
-        cand = [r for r in range(TOP) if pos[r] <= y]
-        if not cand:
-            continue
-        r = max(cand, key=lambda q: (pos[q], -q))      # the row that reaches down to here (stretched when lifted)
-        for i, ch in enumerate(HAIR[r]):
-            if ch != '.':
-                X = PAD_X + i - sh[r]
-                out[PAD_Y + y][X] = ch
-    for r in order:                                    # overlap when pressed down: tips drawn last
-        if r < TOP:
-            for i, ch in enumerate(HAIR[r]):
-                if ch != '.':
-                    out[PAD_Y + pos[r]][PAD_X + i - sh[r]] = ch
-    return [''.join(row) for row in out]
+
+def hair_rows(s=0, v=0, f=0):
+    """the whole head of hair (spikes, the flicks behind, the fringe, the hair over the ear), displaced as one mass:
+    nothing moves at the scalp, the further a lock is from the crown the further it swings (raked back by s, lifted
+    by v, rippled by f). Sampled backwards so nothing tears. (こあ2 12-14「頭の上方しか揺れてないように見える」)"""
+    W = len(BASE[0]) + PAD_X * 2
+    Hh = HAIR_ROWS + PAD_Y * 2
+    out = [['.'] * W for _ in range(Hh)]
+
+    def src(x, y):
+        if 0 <= y < HAIR_ROWS and 0 <= x < len(BASE[y]):
+            ch = BASE[y][x]
+            return ch if ch in HAIR_CH else None
+        return None
+
+    def disp(x, y):
+        d = math.hypot(x - ROOT[0], (y - ROOT[1]) * 1.15)
+        w = max(0.0, min(1.0, (d - 2.0) / 8.5)) ** 1.25
+        if x > 14.5 and y > 6:
+            w *= 0.55                      # the fringe is short: it moves, but less
+        press = -v * 0.6 if v < 0 else -v * 0.25
+        dx = -(s + press) * w + (math.sin(y * 1.4 + x * 0.3) * 0.9 * w if f else 0.0)
+        dy = -(v if v > 0 else v * 0.7) * w
+        return dx, dy
+    for ty in range(Hh):
+        for tx in range(W):
+            x, y = tx - PAD_X, ty - PAD_Y
+            dx, dy = disp(x, y)
+            for _ in range(2):             # invert the field by fixed-point iteration
+                dx, dy = disp(x - dx, y - dy)
+            ch = src(int(round(x - dx)), int(round(y - dy)))
+            if ch:
+                out[ty][tx] = ch
+    return [''.join(r) for r in out]
+
+
+def head_mask_rows():
+    """where the head drawing has pixels (for keeping the hair layer's own outline off the face)"""
+    return [''.join('x' if c != '.' else '.' for c in r) for r in BASE]
 
 
 def stamp(S, x, y, var='base', group=None, top=True):
