@@ -16,7 +16,11 @@ const W = 256, H = 240;
 const CX = 216, CY = 100, R = 33, RW = 6;
 const X0 = 8, Y0 = 32, CW = 160, CH = 40, PITCH = 48;
 const GY = CY + 18;                 // the hill's top inside the window (the scenes stand on it)
-const VER_Y = 224, HINT_Y = 229;   // (the veranda in the last row of attribute blocks: the plaques fill the ones above)
+// (the veranda in the last row of attribute blocks: the plaques fill the ones above). The TV shows lines 8-231 only
+// (the site's player crops the same: arcade/retro/app.js view), so the title's outline starts at line 9 and the hint
+// fills the veranda's visible lines 224-231 (its letters 224-230, the shadow on the floor): no lit edge above it,
+// there is no line to spare for one (こあ2 2026-12-15「ファミコン、文字の下側が切れてる」)
+const VER_Y = 224, HINT_Y = 224, TITLE_Y = 11;
 const RIB_Y = 150, BEST_Y = 168;    // the ribbon (its text on row 19) and the best score line (row 21)
 const MOON = { x: CX + 3, y: CY - 5, r: 26 };   // (big behind the hill, as the arcade's)
 
@@ -60,10 +64,10 @@ const night = (tw) => draw(() => {
   D.rect(0, 0, W, H, '1');
   D.rect(0, 0, W, 18, '0'); K.dith(0, 18, W, 6, '0', 12); K.dith(0, 24, W, 8, '0', 5);   // (the dark top only in the title's rows: '0' is the night under the plaques)
   for (const s of STARS) { const on = (tw + s.i) % 3; if (s.i % 5 === 0) { D.px(s.x, s.y, on ? '7' : '9'); if (on === 2) { D.px(s.x - 1, s.y, '9'); D.px(s.x + 1, s.y, '9'); D.px(s.x, s.y - 1, '9'); D.px(s.x, s.y + 1, '9'); } } else if (on) D.px(s.x, s.y, '9'); }
-  D.rect(0, VER_Y, W, H - VER_Y, 'f'); D.rect(0, VER_Y, W, 1, 'd'); D.rect(0, VER_Y + 1, W, 1, 'e'); for (let x = 0; x < W; x += 32) D.rect(x, VER_Y + 2, 1, H - VER_Y - 2, '0');
+  D.rect(0, VER_Y, W, H - VER_Y, 'f'); for (let x = 0; x < W; x += 32) D.rect(x, VER_Y, 1, H - VER_Y, '0');
   for (let k = 11; k < 16; k++) susuki(5 + k * 16 + [0, 3, 1, 4][k & 3], VER_Y, [9, 13, 8, 11][k & 3], (tw & 1) && (k & 3) === 1 ? 1 : 0, 'I', 'F');   // (a 64-dot repeat: few tiles)
 });
-const title = draw(() => K.big('SELECT MODE', X0 + CW / 2, 9, { s: 2, fill: ['l', 'l', 'm', 'm', 'n', 'n', 'o'], hi: '7', ol: 'f', ol2: '1', sh: '0', sd: 1, a: 'c' }));
+const title = draw(() => K.big('SELECT MODE', X0 + CW / 2, TITLE_Y, { s: 2, fill: ['l', 'l', 'm', 'm', 'n', 'n', 'o'], hi: '7', ol: 'f', ol2: '1', sh: '0', sd: 1, a: 'c' }));
 const hint = nud => draw(() => SL.hint(W / 2, HINT_Y, 'E', nud << 4, 'A / START = GO', 'f'));
 
 /* ---- the plaques: lacquer (not chosen) and washi (chosen). The name (2x) and the first line at the same dots in both,
