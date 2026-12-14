@@ -9,7 +9,7 @@
 
    取り出し方: リポジトリの .js / .html / .mjs に、three の書き出し名（Mesh・BoxGeometry・SRGBColorSpace …）と同じ単語が
    1回でも出てくれば入れる（THREE.X・T.X・分割代入のどれで書いても拾う。関係ない同名の単語も入るが、多めに入る側にしか外れない）。
-   arcade/comet-plus/ と arcade/wyrm/ は自分で CDN の ES モジュール版（three@0.170）を読むので数えない。
+   arcade/comet-plus/・arcade/wyrm/・arcade/zenith/ は自分で CDN の ES モジュール版（three@0.170）を読むので数えない。
    新しいゲームで three の新しいクラスを使ったら、--check が落ちる → このスクリプトを実行してビルドを作り直し、
    読み込み側の ?v= を上げる（atlas/index.html の CORE と、各ゲームのページの load(...)）。
    ?three=full を付けると全部入りの three-r187.min.js を読む（足りない名前を疑うときの比較用）。 */
@@ -17,7 +17,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { execFile
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'atlas/vendor/three-r187-slim.min.js');
 const VER = '0.187.0', ESBUILD = '0.28.2';
-const SKIP = /(^|\/)(node_modules|\.git|comet-plus|wyrm)(\/|$)|^atlas\/vendor\/three-r\d+(-slim)?\.min\.js$/;
+const SKIP = /(^|\/)(node_modules|\.git|comet-plus|wyrm)(\/|$)|^arcade\/zenith(\/|$)|^atlas\/vendor\/three-r\d+(-slim)?\.min\.js$/;
 
 function words() {
   const seen = new Set();
