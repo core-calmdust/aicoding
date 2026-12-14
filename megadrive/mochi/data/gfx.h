@@ -359,7 +359,7 @@ typedef struct { const u32 *tiles; u16 ntiles; const u16 *map; const u16 *pal; c
 #define WIND_X0 -20
 #define WIND_Y0 -34
 #define WIND_W 96
-#define N_FONT 63
+#define N_FONT 64
 #define DANGO_PAL 2
 #define DK_BLINK0 0
 #define DK_BLINK1 1

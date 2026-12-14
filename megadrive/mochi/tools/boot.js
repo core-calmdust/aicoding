@@ -22,7 +22,7 @@ const X0 = Math.round(W / 2 - A.w / 2), Y0 = Math.round(H / 2 - A.h / 2);
 // (all dark) with the highlight operator at 14
 const IDX = { '1': 1, D: 2, m: 3, l: 4, p: 5, q: 6, y: 7, z: 8, '7': 9, '3': 10, '6': 11, '8': 12 };
 const LIT = { '1': '3', D: '7', m: 'l', l: '7', p: 's', q: 't', y: 'x', z: 'y', '7': '7', '3': '5', '6': '7', '8': 'E' };
-const md = l => { const h = PAL[l], c = k => Math.round(parseInt(h.slice(k, k + 2), 16) * 7 / 255); return (c(5) << 9) | (c(3) << 5) | (c(1) << 1); };
+const PO = require('./palopt.js'); PO.setPal(PAL); const md = PO.mdWord;   // the same 9-bit colours as the game (the DAC's curve, tools/palopt.js)
 const pals = [[], [], [], []];
 for (let p = 0; p < 4; p++) for (let i = 0; i < 16; i++) pals[p][i] = 0;
 for (const l in IDX) { const i = IDX[l]; pals[0][i] = md(l); pals[1][i] = md(LIT[l]); pals[2][i] = md('7'); pals[3][i] = md('3'); }

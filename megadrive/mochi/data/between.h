@@ -106,17 +106,17 @@ extern const u8 BT_CL_NBOT[5];
 extern const u8 BT_CL_RODT[5];
 #define BT_SEAL_N 60
 extern const u8 BT_SMOKE[1400];
-#define BT_P2_SMOKE0 9   /* '6' -> '6' */
+#define BT_P2_SMOKE0 11   /* '6' -> '6' */
 #define BT_P2_SMOKE1 13   /* '8' -> '8' */
 #define BT_P2_SMOKE2 13   /* '9' -> '8' */
 extern const s8 BT_CO_YO[19];
-#define BT_PC_INK 0x28   /* 'f' -> 'r' */
+#define BT_PC_INK 0x21   /* 'f' -> '1' */
 #define BT_PC_NAME 0x2d   /* '8' -> '8' */
-#define BT_PC_RED 0x2b   /* 'q' -> 'q' */
-#define BT_PC_RED2 0x28   /* 'r' -> 'r' */
-#define BT_PC_PALE 0x25   /* 'E' -> 'E' */
+#define BT_PC_RED 0x28   /* 'q' -> 'q' */
+#define BT_PC_RED2 0x2c   /* 'r' -> 'r' */
+#define BT_PC_PALE 0x26   /* 'E' -> 'E' */
 #define BT_PC_PAPER 0x22   /* 'D' -> 'D' */
-#define BT_PC_STAGE 0x28   /* 'e' -> 'r' */
+#define BT_PC_STAGE 0x2c   /* 'e' -> 'r' */
 extern const u16 BT_EN_STARS_IX[];
 extern const u16 BT_EN_POUND_IX[];
 extern const u16 BT_EN_KING_IX[];
@@ -134,7 +134,7 @@ extern const u8 BT_FW_EPAL[5];
 #define BT_FW_NJ 20
 #define BT_FW_N 16
 #define BT_FW_RISE 0
-#define BT_FW_PRISE 3
+#define BT_FW_PRISE 2
 #define BT_FW_CRUMB 1
 #define BT_FW_PCRUMB 2
 #define BT_FW_CRUMB3 2
@@ -152,7 +152,7 @@ extern const u16 BT_EN_KING[];
 extern const u32 BT_EN_SPR[];
 #define BT_EN_NT 255
 #define BT_EN_NSPR 23
-#define BT_EN_CPAL 1
+#define BT_EN_CPAL 2
 #define BT_EN_PPAL0 2
 #define BT_EN_PPAL1 2
 #define BT_EN_POOL 464
@@ -354,7 +354,7 @@ extern const s16 BT_SS_PT[1056];
 #define SS_INK2 118
 #define SS_INK3 119
 extern const u16 BT_SS_NEED[120];
-extern const u16 BT_SSU_COUNT[172];
+extern const u16 BT_SSU_COUNT[157];
 extern const u16 BT_SSU_YES[157];
 extern const u16 BT_SSU_CRUSH[139];
 extern const s16 BT_SS_PAID_X[5];
@@ -381,7 +381,7 @@ extern const u8 BT_LC_ONE[680];
 extern const u8 BT_LC_MI[680];
 #define BT_LC_NMI 134
 extern const u32 BT_LC_MT[];
-extern const u8 BT_LC_OPQ[1032];
+extern const u8 BT_LC_OPQ[1015];
 extern const u16 BT_LC_SLOT[680];
 extern const u16 BT_LC_VA[680];
 extern const u16 BT_LC_W[680];
@@ -412,13 +412,13 @@ extern const u16 BT_LC_LB[12];
 #define BT_LC_NC 680
 #define BT_LC_NSLOT 296
 #define VT_LC 770
-#define VT_DIG 1294
+#define VT_DIG 1276
 #define VT_DIGN 36
 #define BT_CO_POOL 66
 extern const u16 BT_LCDROP_PL[1215];
-extern const u16 BT_LC_TD[1972];
+extern const u16 BT_LC_TD[1858];
 extern const u16 BT_LC_TDX[88];
-extern const u16 BT_LC_ST[10554];
+extern const u16 BT_LC_ST[10383];
 extern const u16 BT_LC_STX[570];
 extern const u8 BT_LC_PILEU[48];
 #define BT_LC_PILEN 48
