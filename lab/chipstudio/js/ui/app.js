@@ -338,7 +338,8 @@ class App {
     $('#btnSong').onclick = () => this.songDialog();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
     $('#btnHelp').onclick = () => this.dialog(T('help'), h('div', 'help', T('helpBody')), [[T('close')]]);
-    const ls = $('#langSel'); ls.value = T.lang(); ls.onchange = () => { T.set(ls.value); this.applyLang(); this.trkUI(); this.refreshAll(); };
+    const ls = $('#langSel'); for (const l of T.langs) { const o = h('option', '', T.names[l]); o.value = l; ls.append(o); } ls.value = T.lang();
+    ls.onchange = () => { const l = ls.value; T.set(l).then(() => { this.applyLang(); this.trkUI(); this.refreshAll(); }).catch(() => { ls.value = T.lang(); }); };
     document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile')) m.hidden = true; }, true);
   }
   applyLang() {
