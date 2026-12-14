@@ -214,7 +214,7 @@ function mochiFCCast(g, w, h) {
 function mochiLogo(lang) {
   return (g, w, h) => {
     M.lang = lang;
-    const mw = w * (lang === 'ja' ? 0.8 : 0.74), sz = h * 0.62, cy = h * 0.46;
+    const mw = w * (lang === 'ja' ? 0.8 : 0.74), sz = h * 0.62, cy = h * 0.53;   // the word sits low, close over its subtitle (こあ 2026-12-14「ぺったんたんとダンゴコレクターの位置が収まり悪く見える（離れすぎ？）」)
     const probe = (cx, k) => { const c = document.createElement('canvas'); c.width = w; c.height = h; M.logo(c.getContext('2d'), cx, cy, mw * k, sz * k); return c; };
     // the word's centre: the weighted centre of its candy-pink fill only (the "!" is filled orange and left out), with the
     // full ink box kept to check the shifted logo still fits
@@ -226,7 +226,7 @@ function mochiLogo(lang) {
     const kk = Math.min(1, (w / 2 - pad) / Math.max(1, m.r + dx - w / 2), (w / 2 - pad) / Math.max(1, w / 2 - m.l - dx));
     M.logo(g, w / 2 + dx * kk, cy, mw * kk, sz * kk);
     const t = 'DANGO COLLECTOR'; g.font = `400 ${h * 0.15}px 'BB Dela', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    g.save(); g.translate(w / 2, h * 0.88); g.letterSpacing = (h * 0.02) + 'px'; g.strokeStyle = '#2a1838'; g.lineWidth = h * 0.05; g.strokeText(t, 0, 0); g.fillStyle = '#ffd23f'; g.fillText(t, 0, 0); g.restore(); };
+    g.save(); g.translate(w / 2, h * 0.875); g.letterSpacing = (h * 0.02) + 'px'; g.strokeStyle = '#2a1838'; g.lineWidth = h * 0.05; g.strokeText(t, 0, 0); g.fillStyle = '#ffd23f'; g.fillText(t, 0, 0); g.restore(); };
 }
 const ONLY = new URLSearchParams(location.search).get('only');
 M.onReady = () => {
