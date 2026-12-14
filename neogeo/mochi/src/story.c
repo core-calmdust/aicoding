@@ -9,7 +9,7 @@
 
 enum { SC_BITE, SC_KING, SC_DEAL, SC_SIGN, SC_THRONE, SC_SERVE, SC_TEAR };
 static u8 scene(void) { return S.mode == M_OPENING ? S.sp : S.mode == M_ENDING ? SC_THRONE : S.mode == M_ESERVE ? SC_SERVE : SC_TEAR; }
-static u8 rv_scene(void) { u8 sc = scene(); if (S.round > 1) { if (sc == SC_THRONE) return 7; if (sc == SC_TEAR) return 8; } return sc; }   /* round 2 on: the King rattled (game.js ENDING2 / TEAR2) */
+static u8 rv_scene(void) { u8 sc = scene(), r3 = S.round > 2 ? 2 : 0; if (S.round > 1) { if (sc == SC_THRONE) return 7 + r3; if (sc == SC_TEAR) return 8 + r3; } return sc; }   /* round 2: the King rattled, 3 on: his bluster gone (game.js ENDING2 / 3, TEAR2 / 3) */
 static u16 line_rv(u8 i) { return ST_RV[rv_scene() * 6 + (S.ja ? 3 : 0) + i]; }
 static u16 full_len(void) { return (u16)(NG_RV[line_rv(0)].n + NG_RV[line_rv(1)].n + NG_RV[line_rv(2)].n) * 2 + 20; }
 static u8 st_sc = 0xFF; static u16 st_look;

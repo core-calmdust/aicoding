@@ -214,3 +214,4 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - 作り：`tools/ngart7.js`（ngart3.js から呼ぶ）がアーケードの draw() をコマごとに再現し、描く絵（各幅・つぶれの楕円、キューブ、字、点、全体、光の帯の各位置、星、土ぼこり、光の線）を生の色番号のフレームにして、BOOT_DL（コマごとの フレーム・x・y・パレット、手前から）を書く。マークの色は決まった番号なので、同じフレームをマーク・光った色・白・残像（アーケードの45%/22%）などのパレットで出せる。暗くなるのはパレットを暗くした BOOT_PAL[段]。ロゴ用のパレット11本は絵が使わない番号を取っておき、`src/boot.c` が書いて終わったら戻す。
 - main.c が game_init の前に boot_run を呼ぶ（STAGETEST・TESTPLAN_ON・HELLO・AMBTEST・PERF・NOBOOT のビルドでは呼ばない）。C ROM は +261 タイル、遅れ0。
 - 2周目以降の玉座・破るの台詞（こあ2 2026-12-14）：ngart3.js の ST_RV に場面 7（玉座）・8（破る）を足し、story.c rv_scene が S.round>1 で選ぶ。
+- 3周目以降（こあ2 2026-12-14 B案「強がりがはげる」）：ST_RV に場面 9（玉座）・10（破る）、rv_scene が S.round>2 で選ぶ。1面の一言は CD_RV_ROUND3_EN2 / CD_RV_ROUND3_JA（ov.c card_quote）。

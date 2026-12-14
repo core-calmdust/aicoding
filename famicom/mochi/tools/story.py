@@ -30,7 +30,12 @@ STORY = {
   'tear2': (['TSUKIMI TORE IT UP ONCE MORE!', 'MOCHI KING: THIS STUBBORN', "RABBIT! NEXT TIME YOU'LL PAY", 'EVEN MORE!'],
             ['ツキミは契約書を', 'また破り捨てた！', '餅大王：ええい、', 'しぶというさぎめ！', '次はもっと払わせてやる！'], None),
 }
-BASE = {'throne2': 'throne', 'tear2': 'tear'}   # the scene a panel's picture is (its own text over it)
+# round 3 on: his bluster peels away (game.js ENDING3 / TEAR3, こあ2 2026-12-14 B案)
+STORY['throne3'] = (["MOCHI KING: WH-WHY WON'T YOU", "QUIT? I'M THE ONE WHO WANTS", 'TO QUIT... SERVE ME FOREVER', '- OR TEAR AGAIN?'],
+                    ['餅大王：な、なぜ', '音を上げぬのだ…', 'わしの方が音を上げそうだ。', '永遠に仕えるか、また破るか？'], True)
+STORY['tear3'] = (['TSUKIMI TORE IT UP YET AGAIN!', 'MOCHI KING: EEK! S-STOP IT...', "I'LL... CUT THE INTEREST..."],
+                  ['ツキミはまたも契約書を破った！', '餅大王：ひいっ！', 'や、やめてくれ…', '利息は…ま、まけてやるから…'], None)
+BASE = {'throne2': 'throne', 'tear2': 'tear', 'throne3': 'throne', 'tear3': 'tear'}   # the scene a panel's picture is (its own text over it)
 # where the speaker's words begin (index into the joined text, spaces between lines not counted): the arcade colours
 # the line with a colon pink ('p')
 def speaker_range(sc, lines, ja):
@@ -41,7 +46,8 @@ def speaker_range(sc, lines, ja):
     if STORY[sc][2]:
         first = {'king': ('MOCHI KING: A THIEF IN MY PALACE!', '餅大王：わが宮殿にどろぼうめ！'),
                  'throne': ('MOCHI KING: HA! THE DEBT IS PAID...', '餅大王：はっは！借金は返った…'),
-                 'throne2': ('MOCHI KING: GRR... YOU AGAIN?', '餅大王：ぐぬぬ…また集めてきたか。')}[sc]
+                 'throne2': ('MOCHI KING: GRR... YOU AGAIN?', '餅大王：ぐぬぬ…また集めてきたか。'),
+                 'throne3': ("MOCHI KING: WH-WHY WON'T YOU QUIT?", '餅大王：な、なぜ音を上げぬのだ…')}[sc]
         return (0, len(first[1] if ja else first[0]))
     return (0, 0)
 

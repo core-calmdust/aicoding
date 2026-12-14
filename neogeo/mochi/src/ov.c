@@ -18,14 +18,16 @@ static void card_quote(u16 t, s16 by) {   /* (t: the card's own clock, T) */
   if (S.round > 1 && S.stage == 0) {   /* "n周目：…" / "ROUND n: …": the number from single glyphs */
     char d[6]; u8 nd; game_num(S.round, d, 1); nd = 0; while (d[nd]) nd++;
     if (ja) {
-      x = 160 - (nd * 16 + CD_ROUNDJA_W) / 2;
+      u8 r3 = S.round > 2;   /* (round 3 on: game.js JA.round3 / ROUND_Q) */
+      x = 160 - (nd * 16 + (r3 ? CD_ROUND3JA_W : CD_ROUNDJA_W)) / 2;
       for (k = 0; k < nd && k < n; k++) spr_frame(F_CD_DJA0 + (d[k] - '0') * 2, x + k * 16, by - 30, 0);
-      spr_reveal(CD_RV_ROUND_JA, n > nd ? n - nd : 0, x + nd * 16, by - 30);
+      spr_reveal(r3 ? CD_RV_ROUND3_JA : CD_RV_ROUND_JA, n > nd ? n - nd : 0, x + nd * 16, by - 30);
     } else {
-      x = 160 - (CD_ROUND_W + 1 + nd * 8 + CD_ROUND_W2) / 2;
+      u8 r3 = S.round > 2;
+      x = 160 - (CD_ROUND_W + 1 + nd * 8 + (r3 ? CD_ROUND3_W2 : CD_ROUND_W2)) / 2;
       spr_reveal(CD_RV_ROUND_EN, n, x, by - 30); n -= 6;
       for (k = 0; k < nd && k < n; k++) spr_frame(F_CD_DEN0 + (d[k] - '0') * 2, x + CD_ROUND_W + 1 + k * 8, by - 30, 0);
-      n -= nd; if (n > 0) spr_reveal(CD_RV_ROUND_EN2, n, x + CD_ROUND_W + 1 + nd * 8, by - 30);
+      n -= nd; if (n > 0) spr_reveal(r3 ? CD_RV_ROUND3_EN2 : CD_RV_ROUND_EN2, n, x + CD_ROUND_W + 1 + nd * 8, by - 30);
     }
   } else { u16 rv = CD_QRV[S.stage * 2 + ja]; x = 160 - CD_QW[S.stage * 2 + ja] / 2; spr_reveal(rv, n, x, by - 30); }
   if (ja ? t > 90 : t > 96) spr_frame(ja ? F_CD_SIG_JA : F_CD_SIG_EN, 0, by - 30, 0);

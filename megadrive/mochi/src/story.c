@@ -17,16 +17,16 @@ static u8 scene(void) { return S.mode == M_OPENING ? S.sp : S.mode == M_ENDING ?
 static const u16 *line(u8 i) {
   u8 sc = scene(), ja = S.ja ? 3 : 0;
   if (sc <= SC_SIGN) return (S.ja ? TX_OPENING_JA : TX_OPENING_EN)[sc * 3 + i];
-  if (sc == SC_THRONE) return (S.round > 1 ? TX_ENDING2 : TX_ENDING)[ja + i];   /* round 2 on: the King rattled (game.js ENDING2) */
+  if (sc == SC_THRONE) return (S.round > 2 ? TX_ENDING3 : S.round > 1 ? TX_ENDING2 : TX_ENDING)[ja + i];   /* round 2: the King rattled, 3 on: his bluster gone (game.js ENDING2 / 3) */
   if (sc == SC_SERVE) return TX_SERVE[ja + i];
-  return (S.round > 1 ? TX_TEAR2 : TX_TEAR)[ja + i];
+  return (S.round > 2 ? TX_TEAR3 : S.round > 1 ? TX_TEAR2 : TX_TEAR)[ja + i];
 }
 /* the lines' lengths, once a scene (three scans of the lines each frame, in the step and the draw, cost ~15 lines); in
    big_ram (the bss has no room), past the full-screen canvas's tables (screens.c fc, to 9520) and the opening's state */
 typedef struct { u8 key, pad; u16 full; s16 len[3]; } StLens;
 #define SL (*(StLens *)(big_ram + 9540))
 static void lens(void) {
-  u8 k = (u8)(scene() | (S.ja << 3) | (S.round > 1 ? 0x10 : 0) | 0x80), i;
+  u8 k = (u8)(scene() | (S.ja << 3) | (S.round > 2 ? 0x20 : S.round > 1 ? 0x10 : 0) | 0x80), i;
   if (SL.key == k) return;
   SL.key = k; SL.full = 20;
   for (i = 0; i < 3; i++) { SL.len[i] = cv_wlen(line(i)); SL.full += SL.len[i] * 2; }

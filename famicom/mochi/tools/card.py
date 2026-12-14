@@ -35,6 +35,8 @@ QUOTES = ['THE TANUKI OWE ME.|TAKE IT ALL.', 'EVEN THE GODS PAY|THEIR DEBTS.', '
 QUOTES_JA = ['たぬきどもの借りだ。|根こそぎ取れ。', '神とて借りは|返すものよ。', '払わぬなら、|餅のようについてしまえ。', '鬼は決して払わぬ。|払わせろ。', '帰ってこい、|小さな取り立て人よ。']
 ROUND_EN = 'ROUND #: I FOUND|MORE DEBTORS.'
 ROUND_JA = '#周目：|借り手を増やしたぞ。'   # the round number in the 8 px digits (half width)
+ROUND3_EN = 'ROUND #: TH-THIS|TIME FOR SURE...'   # round 3 on (game.js ROUND_Q, JA.round3): his bluster peels away; its first line as long as round 2's (the same number cell)
+ROUND3_JA = '#周目：|こ、今度こそ逃がさぬぞ…'
 ROUND_ROW = 8              # ROUND n (rounds 2+), written by the ROM in the font
 
 def k_(t, a, b): return min(1.0, max(0.0, (t - a) / (b - a)))
@@ -74,7 +76,7 @@ def text8(c, s, x, y, v, shadow=None):
 class Card:
     def __init__(self, stage, ja, rnd):
         self.stage, self.ja, self.rnd = stage, ja, rnd
-        self.name = 'intro%d%s_%s' % (stage, 'r' if rnd else '', 'ja' if ja else 'en')
+        self.name = 'intro%d%s_%s' % (stage, ('r3' if rnd == 3 else 'r') if rnd else '', 'ja' if ja else 'en')   # (rnd: True rounds 2, 3 rounds 3 on)
         sh = 16 if rnd else 0
         self.gy = 65 + sh              # the big letters' bodies (3x font); their tiles: 3 rows from gy - 1
         self.ky = 64 + sh              # the king (32 x 32)
@@ -175,7 +177,8 @@ class Card:
                             c[y + 3 + r, tx + k * 8 + q] = 3
 
     def lines(self):
-        if self.rnd: q = ROUND_JA if self.ja else ROUND_EN
+        if self.rnd == 3: q = ROUND3_JA if self.ja else ROUND3_EN
+        elif self.rnd: q = ROUND_JA if self.ja else ROUND_EN
         else: q = (QUOTES_JA if self.ja else QUOTES)[self.stage]
         return q.split('|')
 
@@ -341,6 +344,7 @@ def build_all():
     for ja in (1, 0):
         for st in range(5): cards.append(Card(st, ja, False))
         cards.append(Card(0, ja, True))
+        cards.append(Card(0, ja, 3))
     for cd in cards:
         cd.fr = cd.frames()
         tiles = set()
@@ -363,21 +367,23 @@ def pack(cards):
     common = sorted(set.intersection(*[cd.tiles for cd in cards]) - {BLANK})
     A = [BLANK] + common[:63]; rest = common[63:]
     C = {}
-    gk = lambda cd: (cd.stage, bool(cd.rnd and not cd.ja))     # (the English round card: a bank of its own)
+    gk = lambda cd: (cd.stage, ('rja' if cd.ja else 'ren') if cd.rnd else '')     # (the round cards (rounds 2 and 3+) of a language share a bank of their own)
     keys = sorted({gk(cd) for cd in cards})
+    # (what every card of a language shows goes to its B, so a stage bank leaves it out: the cards of other stages need it)
+    lang = {ja: set.intersection(*[cd.tiles for cd in cards if cd.ja == ja]) for ja in (1, 0)}
     for key in keys:
         cs = [cd for cd in cards if gk(cd) == key]
-        C[key] = sorted(set.intersection(*[cd.tiles for cd in cs]) - set(A) - set(rest)) if len(cs) > 1 else []
-        assert len(C[key]) <= 64, key
+        C[key] = sorted(set.intersection(*[cd.tiles for cd in cs]) - set(A) - set(rest) - lang[cs[0].ja])[:64] if len(cs) > 1 else []   # (the two English round cards share more than a bank: the rest stays their own)
     inC = set(t for v in C.values() for t in v)
     B = {}
     for ja in (1, 0):
         cs = [cd for cd in cards if cd.ja == ja]
         cnt = Counter(t for cd in cs for t in cd.tiles)
-        have = set(A) | set(rest) | inC
+        have = set(A) | set(rest) | set(t for k, v in C.items() if any(gk(cd) == k and cd.ja == ja for cd in cards) for t in v)   # (only this language's stage banks: the other's are not in its banks)
         lt = sorted((t for t, n in cnt.items() if n == len(cs) and t not in have))
-        crowd = set().union(*[cd.tiles for cd in cs if cd.rnd])     # the round card has the most of its own
-        more = sorted((t for t, n in cnt.items() if n < len(cs) and t not in have), key=lambda t: (t not in crowd, -cnt[t], t))
+        crowd = set().union(*[cd.tiles for cd in cs if cd.rnd])     # the round cards have the most of their own
+        both = set.intersection(*[cd.tiles for cd in cs if cd.rnd])   # (first what both round cards show)
+        more = sorted((t for t, n in cnt.items() if n < len(cs) and t not in have), key=lambda t: (t not in both, t not in crowd, -cnt[t], t))
         B[ja] = (rest + lt + more)[:64]
     # the stage bank also takes the English cards' few own tiles, and what the Japanese ones cannot fit
     for key in keys:
@@ -511,7 +517,13 @@ def asm_tables(cards, spr_banks):
     L.append('CARD_GY = %d   ; the letters\' tiles (rounds 2+: 16 lower)' % (cards[0].gy - 1))
     L.append('card_lt: .byte ' + ', '.join(str(i) for ids in cd0.letter_ids[:5] for i in ids) + '   ; S T A G E: 3 columns x 2')
     L.append('card_ld: .byte ' + ', '.join(str(spr_tile(1, 6 * st + k)) for st in range(5) for k in range(6)) + '   ; the digits 1-5 (right after card_lt)')
-    rc = {cd.ja: cd for cd in cards if cd.rnd}
+    rc = {cd.ja: cd for cd in cards if cd.rnd is True}
+    for cd in cards:   # the round-3 card uses the same tables: the same number cells, typing time and digit tiles
+        if cd.rnd == 3 and cd.rnd is not True:
+            r = rc[cd.ja]
+            assert (cd.hdig, cd.qdig, cd.dig_t) == (r.hdig, r.qdig, r.dig_t), cd.name
+            dts = list(digit_tiles(False)) + list(digit_glyphs() if cd.ja else digit_tiles(True))
+            assert all(cd.first[t] == r.first[t] for t in dts), cd.name + ': its digit tiles sit elsewhere'
     L.append('CARD_HDIG = $%04X   ; ROUND n: the number (tens first)' % (0x2000 + rc[1].hdig[0] * 32 + rc[1].hdig[1]))
     L.append('card_qlo: .byte ' + ', '.join('<$%04X' % (0x2000 + rc[j].qdig[0] * 32 + rc[j].qdig[1]) for j in (1, 0)) + '   ; his word: the units (tens to the left)')
     L.append('card_qhi: .byte ' + ', '.join('>$%04X' % (0x2000 + rc[j].qdig[0] * 32 + rc[j].qdig[1]) for j in (1, 0)))

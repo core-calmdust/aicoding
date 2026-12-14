@@ -34,8 +34,11 @@ for (const e of ['serve', 'tear']) { C.ENDS[e].l.forEach((l, k) => add(`${e}_${k
 // round 2 on (game.js ENDING2 / TEAR2)
 C.ENDING2.l.forEach((l, k) => add(`end2_${k}_en`, l)); JA.throne2.forEach((l, k) => add(`end2_${k}_ja`, l));
 C.TEAR2.l.forEach((l, k) => add(`tear2_${k}_en`, l)); JA.tear2.forEach((l, k) => add(`tear2_${k}_ja`, l));
+// round 3 on (game.js ENDING3 / TEAR3)
+C.ENDING3.l.forEach((l, k) => add(`end3_${k}_en`, l)); JA.throne3.forEach((l, k) => add(`end3_${k}_ja`, l));
+C.TEAR3.l.forEach((l, k) => add(`tear3_${k}_en`, l)); JA.tear3.forEach((l, k) => add(`tear3_${k}_ja`, l));
 C.QUOTES.forEach((q, i) => add(`q${i}_en`, q)); JA.quotes.forEach((q, i) => add(`q${i}_ja`, q));
-add('round_ja', JA.round); add('sig_ja', JA.sig); add('serve_ja', JA.serveW); add('tear_ja', JA.tearW); add('digits_ja', JA.digits);
+add('round_ja', JA.round); add('round3_ja', JA.round3); add('sig_ja', JA.sig); add('serve_ja', JA.serveW); add('tear_ja', JA.tearW); add('digits_ja', JA.digits);
 JA.cast.forEach((n, i) => add(`cast${i}_ja`, n));
 // tutorial lines: Japanese as written in game.js (hand-broken), English from i18n.js wrapped at 37
 for (let i = 0; i < 10; i++) {
@@ -67,6 +70,8 @@ tab('TX_SERVE', ['serve_0_en', 'serve_1_en', 'serve_2_en', 'serve_0_ja', 'serve_
 tab('TX_TEAR', ['tear_0_en', 'tear_1_en', 'tear_2_en', 'tear_0_ja', 'tear_1_ja', 'tear_2_ja']);
 tab('TX_ENDING2', ['end2_0_en', 'end2_1_en', 'end2_2_en', 'end2_0_ja', 'end2_1_ja', 'end2_2_ja']);
 tab('TX_TEAR2', ['tear2_0_en', 'tear2_1_en', 'tear2_2_en', 'tear2_0_ja', 'tear2_1_ja', 'tear2_2_ja']);
+tab('TX_ENDING3', ['end3_0_en', 'end3_1_en', 'end3_2_en', 'end3_0_ja', 'end3_1_ja', 'end3_2_ja']);
+tab('TX_TEAR3', ['tear3_0_en', 'tear3_1_en', 'tear3_2_en', 'tear3_0_ja', 'tear3_1_ja', 'tear3_2_ja']);
 tab('TX_QUOTE_EN', [0, 1, 2, 3, 4].map(i => `q${i}_en`)); tab('TX_QUOTE_JA', [0, 1, 2, 3, 4].map(i => `q${i}_ja`));
 tab('TX_TUT_EN', [...Array(10).keys()].flatMap(i => [`tut${i}_0_en`, `tut${i}_1_en`, `tut${i}_2_en`]));
 tab('TX_TUT_JA', [...Array(10).keys()].flatMap(i => [`tut${i}_0_ja`, `tut${i}_1_ja`, `tut${i}_2_ja`]));

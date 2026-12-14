@@ -106,10 +106,10 @@ module.exports = function (X) {
     if (lang === 'ja') g.jtext(w, x, 143, on ? 'm' : '8', { a: 'c' }); else D.text(w, x, 147, on ? 'm' : '8', { a: 'c' }); });
   def('ST_CH_EN_W0', D.tw('SERVE')); def('ST_CH_EN_W1', D.tw('TEAR IT UP')); def('ST_CH_JA_W0', game('ja').jw(JA.serveW)); def('ST_CH_JA_W1', game('ja').jw(JA.tearW));
   scr('st_badend', SDY, () => game('en').banner('BAD END', 'q', -60));
-  // (lines 7, 8: round 2 on, the throne's and the tear's: game.js ENDING2 / TEAR2; story.c line_rv)
-  const storyLines = (sc, lang) => { const pn = sc === 7 ? A.consts.ENDING2 : sc === 8 ? A.consts.TEAR2 : (([mode, sp]) => mode === 'opening' ? OPENING[sp] : mode === 'ending' ? ENDING : ENDS[mode === 'eserve' ? 'serve' : 'tear'])(SCENES[sc]); return lang === 'ja' ? JA[pn.jt || pn.sc] : pn.l; };
+  // (lines 7, 8: round 2, the throne's and the tear's: game.js ENDING2 / TEAR2; 9, 10: round 3 on, ENDING3 / TEAR3; story.c rv_scene)
+  const storyLines = (sc, lang) => { const pn = sc === 7 ? A.consts.ENDING2 : sc === 8 ? A.consts.TEAR2 : sc === 9 ? A.consts.ENDING3 : sc === 10 ? A.consts.TEAR3 : (([mode, sp]) => mode === 'opening' ? OPENING[sp] : mode === 'ending' ? ENDING : ENDS[mode === 'eserve' ? 'serve' : 'tear'])(SCENES[sc]); return lang === 'ja' ? JA[pn.jt || pn.sc] : pn.l; };
   const storyRv = [];
-  for (let sc = 0; sc < 9; sc++) for (const lang of ['en', 'ja']) { const lines = storyLines(sc, lang);
+  for (let sc = 0; sc < 11; sc++) for (const lang of ['en', 'ja']) { const lines = storyLines(sc, lang);
     lines.forEach((ln, i) => { const c = i === 0 && /[:：]/.test(ln) ? 'p' : '7', g = game(lang);
       storyRv.push(reveal(`st${sc}_${lang}${i}`, ln, SDY, s => { if (lang === 'ja') g.jtext(s, 18, 173 + i * 18, c); else D.text(s, 18, 178 + i * 14, c); })); }); }
   // the most columns a scene's three lines take while they type (story.c pads to it: the box behind keeps its sprites)
@@ -120,7 +120,7 @@ module.exports = function (X) {
   C.c += `const NgScene NG_SCENE[7] = {${scenes.map((s, i) => `{${s.pic},{${s.idx.join(',')}},st_diff${i}}`).join(',')}};\n`;
   C.pre = OP.pre + scenes.map((s, i) => `static const u16 st_diff${i}[${s.diffs.length}] = {${s.diffs.join(',')}};\n`).join('');
   C.h += 'typedef struct { u8 pic; u16 idx[28]; const u16 *diff; } NgScene;   /* diff: n, then (tile, word, word) × n */\nextern const NgScene NG_SCENE[7];\n';
-  C.c += `const u16 ST_RV[54] = {${storyRv.join(',')}};   /* scene*6 + ja*3 + line (scenes 7, 8: the throne and the tear from round 2) */\n`; C.h += 'extern const u16 ST_RV[54];\n';
+  C.c += `const u16 ST_RV[66] = {${storyRv.join(',')}};   /* scene*6 + ja*3 + line (scenes 7, 8: the throne and the tear in round 2; 9, 10: from round 3) */\n`; C.h += 'extern const u16 ST_RV[66];\n';
 
   /* ---------------- the stage card ---------------- */
   // the notice's paper: y0..y1 (game.js drawIntro, 12-13: taller, for the debtors' row)
@@ -188,6 +188,9 @@ module.exports = function (X) {
   def('CD_RV_ROUND_EN', reveal('cdq_ren0', 'ROUND ', CB, s => qen(s)()));
   def('CD_RV_ROUND_EN2', reveal('cdq_ren1', ': I FOUND MORE DEBTORS.', CB, s => qen(s)()));
   def('CD_RV_ROUND_JA', reveal('cdq_rja', JA.round, CB, s => qja(s)()));
+  // round 3 on: "ROUND n: TH-THIS TIME FOR SURE..." / "n周目：こ、今度こそ逃がさぬぞ…" (game.js ROUND_Q / JA.round3)
+  def('CD_RV_ROUND3_EN2', reveal('cdq_r3en1', ': TH-THIS TIME FOR SURE...', CB, s => qen(s)()));
+  def('CD_RV_ROUND3_JA', reveal('cdq_r3ja', JA.round3, CB, s => qja(s)()));
   for (let d = 0; d < 10; d++) { scr('cd_den' + d, CB, () => qen(String(d))()); scr('cd_dja' + d, CB, () => qja(JA.digits[d])()); }
   scr('cd_sig_ja', CB, () => game('ja').jtext(JA.sig, 300, BY + 48 + 18, 'q', { a: 'r', layers: [['q', 0, 0]] }));
   scr('cd_sig_en', CB, () => D.text('- MOCHI KING', 300, BY + 48 + 13, 'q', { a: 'r', sh: false }));
@@ -202,7 +205,7 @@ module.exports = function (X) {
     g.save(); g.beginPath(); g.rect(mx + 1, my + 1, 16, 16); g.clip(); D.spr(sp, mx + 1 - (big ? 4 : 0), my + 1 + (big ? 0 : 1) - (big ? 1 : 0)); g.restore();
     D.px(mx + 8, my - 1, 'F'); });
   C.c += `const s8 CD_MUG_DROP[9] = {${Array.from({ length: 9 }, (_, j) => -Math.round((1 - K.bounce(j / 8)) * 10)).join(',')}};\n`; C.h += 'extern const s8 CD_MUG_DROP[9];\n';
-  def('CD_ROUND_W', D.tw('ROUND ')); def('CD_ROUND_W2', D.tw(': I FOUND MORE DEBTORS.')); def('CD_ROUNDJA_W', game('ja').jw(JA.round));
+  def('CD_ROUND_W', D.tw('ROUND ')); def('CD_ROUND_W2', D.tw(': I FOUND MORE DEBTORS.')); def('CD_ROUNDJA_W', game('ja').jw(JA.round)); def('CD_ROUND3_W2', D.tw(': TH-THIS TIME FOR SURE...')); def('CD_ROUND3JA_W', game('ja').jw(JA.round3));
   // the play screen's TEXT palette for "ROUND n" over the lettering ('e', no shadow): the text palettes (ngart.js STP)
 
   /* ---------------- the tutorial's boxes ---------------- */
