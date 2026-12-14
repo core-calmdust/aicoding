@@ -73,14 +73,14 @@ def mark(emblem, C=40, m=1):
     body = pill + EMBLEMS[emblem](cx0, cy - ch / 2 - 0.03 * C, ch) + t
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W + 2 * m:.0f} {H + 2 * m:.0f}" width="{W + 2 * m:.0f}" height="{H + 2 * m:.0f}"><title>BIT8YTE</title>{body}</svg>\n'
 
-BG = ('#e2502f', '#5a1310')   # the icon's tile: a warm red-orange, beside ARCADE's violet and CONSOLE's teal
+BG = ('#a03acb', '#320e4c')   # the icon's tile: a purple (こあ 2026-12-14「紫系がいいかも」), redder than BITBOX ARCADE's violet
 
 def icon(emblem, word=True):
     """the icon like BITBOX ARCADE's: the emblem big over a small cream pill with the word (word=False: the emblem alone,
     for the 16–32 px favicon where the letters cannot be read)"""
     p = 'b8-'
-    if word: eh, ey, py = 30, 14, 52
-    else: eh, ey = 62, 15
+    if word: eh, ey, py = 46, 3, 47      # こあ 2026-12-14「もっとアイコンとロゴを大きく」: the pill ends above y ≈ 71 (the top page's corner badges)
+    else: eh, ey = 80, 10
     ew = eh * B.CUBE_W; ex = 48 - ew / 2
     glow = (f'<radialGradient id="{p}gl"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
             f'<circle cx="48" cy="{ey + eh / 2:.1f}" r="{eh * 0.85:.1f}" fill="url(#{p}gl)"/>')
@@ -88,7 +88,7 @@ def icon(emblem, word=True):
     sh = re.sub(r'fill="#[0-9a-f]{6}"', 'fill="#000"', EMBLEMS[emblem](ex, ey, eh)).replace(f'stroke="{CREAM}"', 'stroke="#000"')
     inner = glow + f'<g opacity=".28" transform="translate(0 2.2)">{sh}</g>' + EMBLEMS[emblem](ex, ey, eh)
     if word:
-        C = 8.6; s = 1.7; padx = 0.8 * C; H = 2.25 * C
+        C = 10.6; s = 2; padx = 0.72 * C; H = 2.2 * C
         _, tw = B.caps(WORD, 0, 0, C, loose=0.05); W = tw + 2 * padx; x = (96 - W) / 2
         inner += (f'<rect x="{x:.2f}" y="{py + 1.6:.2f}" width="{W:.2f}" height="{H:.2f}" rx="{H / 2:.2f}" fill="#000" fill-opacity=".3"/>'
                   f'<rect x="{x + s / 2:.2f}" y="{py + s / 2:.2f}" width="{W - s:.2f}" height="{H - s:.2f}" rx="{(H - s) / 2:.2f}" fill="{CREAM}" stroke="{INK}" stroke-width="{s:.2f}"/>')
@@ -104,3 +104,4 @@ if __name__ == '__main__':
     E = sys.argv[1] if len(sys.argv) > 1 else 'chip'   # こあ 2026-12-14「B案がいい」
     open(os.path.join(HERE, '..', 'lab/chipstudio/logo.svg'), 'w').write(mark(E))
     open(os.path.join(HERE, '..', 'lab/chipstudio/icon.svg'), 'w').write(icon(E, False))
+    open(os.path.join(HERE, '..', 'lab/chipstudio/icon-tile.svg'), 'w').write(icon(E))   # the app icon with the word (the top page's, when it is listed)
