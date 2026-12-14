@@ -243,7 +243,7 @@ RUN = [  # (thigh, bend, foot) for 12 phases; the far leg is half a cycle behind
     (40, 14, 0), (28, 24, 6), (12, 30, 6), (-4, 26, 2), (-20, 18, -4), (-36, 18, -6),
     (-46, 52, 26), (-30, 96, 62), (-6, 112, 70), (20, 100, 48), (40, 64, 18), (48, 30, 4),
 ]
-RUN_LIFT = [0, -1, 0, 1, 2, 2, 1, 0, -1, 0, 1, 1]
+RUN_LIFT = [0, -2, 0, 2, 3, 3, 2, 0, -2, 0, 2, 2]
 
 
 def run_frame(i):
@@ -262,18 +262,18 @@ LOWER = {
     'jump0': dict(near=(46, 84, 30), far=(-24, 46, 44), wind=0.5, phase=0.5),
     'jump1': dict(near=(62, 112, 40), far=(4, 96, 50), wind=0.3, phase=2.0),
     'fall0': dict(near=(24, 34, 24), far=(-26, 34, 40), wind=-0.35, phase=3.5),
-    'fall1': dict(near=(18, 26, 20), far=(-30, 30, 36), wind=-0.45, phase=5.0),
-    'land': dict(near=(38, 72, 0), far=(-26, 60, 0), wind=0.2, phase=1.0),
+    'fall1': dict(near=(10, 14, 22), far=(-36, 22, 40), wind=-0.6, phase=5.0),
+    'land': dict(near=(46, 96, 0), far=(-24, 88, 0), wind=0.3, phase=1.0, lift=-1),
     # firing on the spot: the knees take the kick (shot0 on the shot, shot1 coming back up)
-    'shot0': dict(near=(36, 52, 0), far=(-27, 12, 0), wind=0.1, phase=0.6),
-    'shot1': dict(near=(33, 42, 0), far=(-24, 5, 0), wind=0.08, phase=0.3),
+    'shot0': dict(near=(42, 74, 0), far=(-32, 26, 0), wind=0.15, phase=0.6, lift=-1),
+    'shot1': dict(near=(36, 54, 0), far=(-27, 14, 0), wind=0.1, phase=0.3),
     'crouch': dict(near=(80, 140, 0), far=(-14, 132, 0), wind=0.05, crouch=1),
     'skid': dict(near=(42, 8, -14), far=(-22, 46, 10), wind=0.6, phase=2.2),
     'slide0': dict(near=(70, 20, -20), far=(-6, 100, 10), wind=0.9, phase=0.4),
     'slide1': dict(near=(84, 6, -30), far=(10, 128, 0), wind=1.0, phase=1.8),
     'slide2': dict(near=(84, 6, -30), far=(10, 128, 0), wind=1.0, phase=3.6),
     'kneel': dict(near=(70, 82, 0), far=(10, 140, 60), wind=0.1, phase=0.5, crouch=1),
-    'hurt': dict(near=(30, 20, -6), far=(-30, 30, 20), wind=-0.6, phase=2.0, lift=2),
+    'hurt': dict(near=(24, 8, -12), far=(-42, 38, 30), wind=-0.9, phase=2.0, lift=3),
 }
 for i in range(12):
     LOWER['run%d' % i] = run_frame(i)
@@ -457,11 +457,11 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
         hand_p = (sh_n[0] + reach * 0.74 + 1, sh_n[1] + reach * 0.66)
     # the kick (こあ2 2026-12-14 メタスラの撃ちの動きを参考に): on the shot the hand snaps back and the muzzle flips up
     # (for a gun aimed up or down: back toward his shoulder), then comes down again on the next frame
-    kick = {1: 1.0, 2: 0.45}.get(fire, 0.0) if aim in ('f', 'fu', 'fd', 'u', 'd') else 0.0
+    kick = {1: 1.0, 2: 0.5}.get(fire, 0.0) if aim in ('f', 'fu', 'fd', 'u', 'd') else 0.0
     if kick:
-        dx_, dy_ = {'f': (-1.2, -2.4), 'fu': (-1.6, -1.2), 'fd': (-1.2, -2.6), 'u': (-1.8, 1.8), 'd': (-1.8, -2.2)}[aim]
+        dx_, dy_ = {'f': (-2.4, -4.6), 'fu': (-3.0, -2.6), 'fd': (-2.4, -4.8), 'u': (-3.4, 3.2), 'd': (-3.2, -3.8)}[aim]
         hand_p = (hand_p[0] + dx_ * kick, hand_p[1] + dy_ * kick)
-        ang = ang + {'f': -20, 'fu': -16, 'fd': -20, 'u': -16, 'd': 16}[aim] * kick
+        ang = ang + {'f': -34, 'fu': -28, 'fd': -32, 'u': -26, 'd': 26}[aim] * kick
     arm(S, sh_n, hand_p, bend=(1 if aim in ('u', 'fu', 'fling') else -1), near=True, group=80)
     if aim == 'wind':
         # the brass winding key, its bow catching the light

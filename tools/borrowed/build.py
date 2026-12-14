@@ -56,7 +56,7 @@ def sheet(atlas, name):
 
 
 # ---------------- Rook ----------------
-RECOIL = {0: 0, 1: -7, 2: -3}                     # the torso thrown back by the shot, then recovering
+RECOIL = {0: 0, 1: -14, 2: -6}                     # the torso thrown back by the shot, then recovering
 CLOTH_WIND = (-0.4, 0.0, 0.25, 0.5, 0.75, 1.0)   # game.js CLOTH_W must match
 CLOTH_LIFT = (0.0, 0.5, 1.0)
 
@@ -80,7 +80,7 @@ def build_rook():
 
     for aim in ('f', 'u', 'd', 'fu', 'fd'):
         base = {'f': 16, 'u': 2, 'd': 18, 'fu': 8, 'fd': 18}[aim]
-        for pose, dl in (('s', 0), ('r', 8)) if aim != 'fd' else (('s', 0),):   # fd only in the air (pose s)
+        for pose, dl in (('s', 0), ('r', 13)) if aim != 'fd' else (('s', 0),):   # fd only in the air (pose s)
             for f in range(3):
                 up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + RECOIL[f], t=f, var=fv(f))
     for f in range(3):
@@ -96,7 +96,7 @@ def build_rook():
     up('r.up.heartd', aim='heart', var='hurt', glow=0.2)
     for k in range(2):
         up('r.up.wind%d' % k, aim='wind', t=k, var=('grit', 'shout')[k])
-    up('r.up.fling', aim='fling', var='hurt')
+    up('r.up.fling', aim='fling', var='hurt', lean=-18)
     up('r.up.low', aim='low', var='smirk')
     for di in range(8):
         for f in range(2):
