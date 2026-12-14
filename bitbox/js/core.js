@@ -164,7 +164,7 @@ const IN = {
   keys: null,
   // and on a touch screen the aim stick that stands in for B in a game asking for it (app.js twinCheck; IRON ZEPPELIN):
   // the way it is pushed as an angle, null when centred or let go
-  aim2: null,
+  aim2: null, aim2m: 0,   // aim2m: how far past the middle it is pushed, 0..1
   down(act, src) { if (!(this.held[act] & src)) { if (!this.held[act]) this.press[act] = true; this.held[act] |= src; } },
   up(act, src) { if (this.held[act] & src) { this.held[act] &= ~src; if (!this.held[act]) this.rel[act] = true; } },
   h(act) { return !!this.held[act]; },
