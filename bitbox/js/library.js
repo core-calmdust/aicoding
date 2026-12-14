@@ -31,7 +31,10 @@ const noOf = id => String((window.BB_LIST || []).findIndex(x => x.id === id) + 1
 const fold = s => String(s).toLowerCase().normalize('NFKC');
 const match = e => !q || fold(e.title + ' ' + genre(e.id) + ' ' + blurb(e.id)).includes(q);
 const shownList = () => H.list.filter(e => (filt === 'all' || e.ori === filt) && match(e));
-const phone = () => matchMedia('(max-width:860px)').matches;
+// a short landscape screen (a phone held sideways, turned or not): the list lays itself out by the page's own size, which on
+// a turned phone (body.rot) is not the window's, so a class (#lib.ls) and not a media query
+let ls = false;
+const phone = () => ls || matchMedia('(max-width:860px)').matches;
 const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
 const ICON_CAB = '<svg viewBox="0 0 24 24"><path d="M7 21V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V21M7 8h10M9 10.5h6v4H9zM6 16.5h12M10 19h4"/></svg>';
 const ICON_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -77,7 +80,7 @@ function build() {
   qi.onkeydown = e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); qi.blur(); } };
   // only the tiles in view are painted
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => { for (const en of es) { const id = en.target.dataset.id; if (en.isIntersecting) inView.add(id); else inView.delete(id); } }, { root: $('libGrid'), rootMargin: '160px 0px' });
+    const io = new IntersectionObserver(es => { for (const en of es) { const id = en.target.dataset.id; if (en.isIntersecting) inView.add(id); else inView.delete(id); } }, { root: $('libGrid'), rootMargin: '200px' });
     g.querySelectorAll('.lt').forEach(el => io.observe(el));
   } else H.list.forEach(e => inView.add(e.id));
   words();
@@ -149,7 +152,7 @@ function show(force) {
   if (e.id === shownId && (shownArt || !ready) && !force) return;
   const fresh = e.id !== shownId; shownId = e.id;
   const here = !!H.current() && H.current().id === e.id;
-  d.style.cssText = `--tb:${th.body};--tt:${th.trim};--ti:${th.ink}`;
+  d.style.setProperty('--tb', th.body); d.style.setProperty('--tt', th.trim); d.style.setProperty('--ti', th.ink);   // (not cssText: fit's --dc stays)
   d.classList.toggle('al', !!e.alpha); d.classList.toggle('here', here);
   d.dataset.ori = e.ori;
   if (fresh) { d.classList.remove('in'); void d.offsetWidth; d.classList.add('in'); }
@@ -196,6 +199,7 @@ function tick(dt) {
 }
 // keyboard / pad: ← → ↑ ↓ along the grid, A / START plays, B / SELECT back (closes the showcase first on a phone)
 function cols() {
+  if (ls) return 1;
   const L = shownList(), els = L.map(e => tiles[e.id].el); if (els.length < 2) return 1;
   const t0 = els[0].offsetTop; let n = 0; for (const el of els) { if (el.offsetTop !== t0) break; n++; } return Math.max(1, n);
 }
@@ -218,17 +222,44 @@ function mark(scroll) {
 // sideways (body.rot, the hidden sheet below it) that slid the whole page up past the header
 function reveal(el, mid) {
   const g = $('libGrid'), gr = g.getBoundingClientRect(), r = el.getBoundingClientRect();
-  const rot = document.body.classList.contains('rot');   // turned: the page's down is the window's left
-  const top = rot ? gr.right - r.right : r.top - gr.top, h = rot ? r.width : r.height, gh = g.clientHeight;
-  let to = g.scrollTop;
+  const rot = document.body.classList.contains('rot');   // turned: the page's down is the window's left, its right the window's down
+  // the grid scrolls down, or (#lib.ls) along one row to the right
+  const top = ls ? (rot ? r.top - gr.top : r.left - gr.left) : (rot ? gr.right - r.right : r.top - gr.top);
+  const h = ls !== rot ? r.width : r.height, gh = ls ? g.clientWidth : g.clientHeight, at = ls ? g.scrollLeft : g.scrollTop;
+  let to = at;
   if (mid) to += top - (gh - h) / 2;
   else if (top < 8) to += top - 8;
   else if (top + h > gh - 8) to += Math.min(top - 8, top + h - gh + 8);   // a tile taller than the grid shows its top
-  if (to !== g.scrollTop) g.scrollTo({ top: Math.max(0, to), behavior: mid ? 'auto' : 'smooth' });
+  if (to !== at) g.scrollTo({ [ls ? 'left' : 'top']: Math.max(0, to), behavior: mid ? 'auto' : 'smooth' });
+}
+// the short landscape layout: one row of tiles across, as tall as the room under the bar allows
+function fit() {
+  if (!on) return;
+  const lib = $('lib'), w = lib.clientWidth, h = lib.clientHeight;
+  const was = ls; ls = w > h * 1.2 && h < 560 && matchMedia('(pointer:coarse)').matches;   // a short window on a PC keeps its showcase beside the grid
+  lib.classList.toggle('ls', ls);
+  lib.classList.toggle('lsN', ls && w < 760);   // too narrow for the title beside the chips and the search
+  const g = $('libGrid');
+  if (ls) {
+    const L = shownList(), el = L.length && tiles[L[0].id].el;
+    if (el) {
+      // a tile's height is its tube's width plus a fixed part (rim, bezel, the name): size it to the row's height
+      const room = g.clientHeight - 24, cw = el.querySelector('.ltScr').clientWidth || 1;   // marquee 4:1 + tube 4:3 = cw tall
+      const tw = Math.max(128, Math.min(260, Math.floor(el.offsetWidth - cw + room - (el.offsetHeight - cw))));
+      if (Math.abs(tw - (parseFloat(g.style.getPropertyValue('--tw')) || 0)) > 1) g.style.setProperty('--tw', tw + 'px');
+    }
+    // the showcase's left column (marquee over poster and tube) only as wide as lets it stand in the panel's height
+    const d = $('libDet'), mq = d.querySelector('.ldMq'), st = d.querySelector('.ldStage');
+    d.style.removeProperty('--dc');
+    const cs = getComputedStyle(d), inner = d.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const room = d.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 8, col = mq.offsetHeight + 12 + st.offsetHeight;
+    if (mq.offsetWidth && col > room) d.style.setProperty('--dc', Math.max(inner * 0.34, Math.floor(mq.offsetWidth * room / col)) + 'px');
+  } else { g.style.removeProperty('--tw'); $('libDet').style.removeProperty('--dc'); }
+  if (was !== ls) { if (sheet && !phone()) openSheet(false); const L = shownList(); if (L[sel]) reveal(tiles[L[sel].id].el, true); }
 }
 function openSheet(o) {
   sheet = !!o && phone();
-  $('libDet').classList.toggle('open', sheet); $('libVeil').hidden = !sheet;
+  $('libDet').classList.toggle('open', sheet); $('libVeil').hidden = !sheet; document.body.classList.toggle('libSheet', sheet);
 }
 function step(IN) {
   if (!on) return false;
@@ -254,7 +285,7 @@ function open() {
   $('libChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === 'all'));
   refilter();
   $('lib').hidden = false; document.body.classList.add('lib');
-  openSheet(false); mark(false); show(true);
+  openSheet(false); fit(); mark(false); show(true); fit();
   requestAnimationFrame(() => { const L = shownList(); if (L[sel]) reveal(tiles[L[sel].id].el, true); });
   sw(); H.shown(true);
 }
@@ -270,8 +301,8 @@ function swWords() { $('viewSw').querySelectorAll('button').forEach(b => { const
 function init(h) {
   H = h;
   $('viewSw').querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); if (b.dataset.v === 'list') open(); else close(true); });
-  addEventListener('resize', () => { if (sheet && !phone()) openSheet(false); });
+  addEventListener('resize', () => { requestAnimationFrame(fit); if (sheet && !phone()) openSheet(false); });
   swWords();
 }
-window.BBLib = { init, open, close, step, tick, esc: escKey, words: () => { swWords(); words(); }, get on() { return on; }, mark: () => { if (on) { mark(false); show(true); } } };
+window.BBLib = { init, open, close, step, tick, esc: escKey, words: () => { swWords(); words(); }, get on() { return on; }, mark: () => { if (on) { mark(false); show(true); } }, fit };
 })();

@@ -142,7 +142,7 @@ function applyRot() {
   $('btnRot').hidden = innerWidth > innerHeight;   // only a phone held upright needs it
 }
 $('btnRot').onclick = e => { e.stopPropagation(); rotOn = !rotOn; try { localStorage.setItem('bitbox-rot', rotOn ? '1' : '0'); } catch (err) {} relayout(); };
-function relayout() { applyRot(); if (has3d) Cab.resize(); placeScreen(); hint(); tutCap(); }
+function relayout() { applyRot(); if (has3d) Cab.resize(); placeScreen(); hint(); tutCap(); if (window.BBLib && BBLib.fit) BBLib.fit(); }
 applyRot();
 
 /* ---------------- screens ---------------- */
