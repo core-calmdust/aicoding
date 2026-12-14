@@ -170,22 +170,23 @@ function cartSVG(g) {
     // the 8-bit shell traced from こあ's straight-on photo (2026-12-12「形状が違うのでもっと精査」「独創性は不要」):
     // 761 × 489 px → 200 × 128.5. A body with slightly rounded top corners and a bevelled rim on all four sides (mitred
     // at the corners; 6.3 left, 7.9 top, 6.6 right, 3.9 at the foot), a fine step line inside the rim, the label sticker
-    // over most of the face (15.5–184.8 × 14.2–96.2), and the connector end below the body (112.5) the same width as the body:
-    // one flat face, not a narrower tab (こあ 2026-12-14「実際のファミコンカセットは一つの面になってます（差込口を萎めなくて良い）」).
+    // over most of the face (15.5–184.8 × 14.2–96.2), and the narrower connector tab (14.7–186.1) below the body (112.5).
+    // The tab is flush with the front: one flat face down to the foot, no step at 112.5 (こあ 2026-12-14「実際のファミコン
+    // カセットは一つの面になってます」「横のすぼみじゃ無くて、正面側の立体感のことです」); the rim bevels run round the whole outline.
     const L = { x: 15.5, y: 14.2, w: 169.3, h: 82 };
     const B = 112.5, H = 128.5, bl = 6.3, bt = 7.9, br = 6.6, bb = 3.9;
-    const body = `M5 0H195Q200 0 200 5V${H - 1.5}Q200 ${H} 198.5 ${H}H1.5Q0 ${H} 0 ${H - 1.5}V5Q0 0 5 0Z`;
+    const body = `M5 0H195Q200 0 200 5V${B - 1}Q200 ${B} 199 ${B}H186.1V${H - 1}Q186.1 ${H} 185.1 ${H}H15.7Q14.7 ${H} 14.7 ${H - 1}V${B}H1Q0 ${B} 0 ${B - 1}V5Q0 0 5 0Z`;
     const bevel = (pts, op, c = '#000') => `<path d="M${pts}Z" fill="${c}" fill-opacity="${op}"/>`;
     return `<svg class="cart k-fc" viewBox="0 0 200 ${H}" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="2"/></clipPath><clipPath id="${id}b"><path d="${body}"/></clipPath></defs>
       <path d="${body}" fill="${col}"/>
       <g clip-path="url(#${id}b)">
         ${bevel(`0 0H200L${200 - br} ${bt}H${bl}`, .1)}${bevel(`0 0L${bl} ${bt}V${B - bb}L0 ${B}`, .17)}${bevel(`200 0V${B}L${200 - br} ${B - bb}V${bt}`, .06)}
-        ${bevel(`0 ${B}L${bl} ${B - bb}H${200 - br}L200 ${B}`, .26)}
+        ${bevel(`0 ${B}L${bl} ${B - bb}H14.7V${B}`, .26)}${bevel(`200 ${B}L${200 - br} ${B - bb}H186.1V${B}`, .26)}
+        ${bevel(`14.7 ${B}H${14.7 + bl * .6}V${H - bb}L14.7 ${H}`, .17)}${bevel(`186.1 ${B}H${186.1 - br * .6}V${H - bb}L186.1 ${H}`, .06)}${bevel(`14.7 ${H}L${14.7 + bl * .6} ${H - bb}H${186.1 - br * .6}L186.1 ${H}`, .26)}
         <path d="M2 .6H198" stroke="#fff" stroke-opacity=".45" stroke-width=".9"/>
         <path d="M${bl} ${B - bb}V${bt}H${200 - br}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/>
         <rect x="${bl + 2.4}" y="${bt + 2.1}" width="${200 - bl - br - 4.8}" height="${B - bb - bt - 3.9}" rx="1.2" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".8"/>
         <rect x="${bl + 3}" y="${bt + 2.7}" width="${200 - bl - br - 6}" height="${B - bb - bt - 5.1}" rx="1" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".6"/>
-        <rect x="0" y="${B}" width="200" height="${H - B}" fill="#000" fill-opacity=".05"/><path d="M0 ${B + .4}H200" stroke="#000" stroke-opacity=".18" stroke-width=".8"/><path d="M0 ${B + 1.3}H200" stroke="#fff" stroke-opacity=".3" stroke-width=".6"/>
       </g>
       <path d="${body}" fill="url(#${id}s)" opacity=".55"/>
       <rect x="${L.x + .5}" y="${L.y + .8}" width="${L.w}" height="${L.h}" rx="2" fill="#000" fill-opacity=".16"/>
