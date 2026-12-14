@@ -39,14 +39,18 @@ if (!only || only === 'all') {
 // the phase-5 effects: volume slide, fine pitch, note slide, sweep, sample start / delta, retrigger
 if (!only || only === 'fx') {
   const p = CS.newProject(); p.chips = { VRC6: true };
-  p.samples = [{ name: 'long', data: Array.from({ length: 513 }, (_, i) => (i * 37) & 255), rate: 15 }];
+  p.samples = [{ name: 'long', data: Array.from({ length: 513 }, (_, i) => (i * 37) & 255), rate: 15 }, { name: 'slow', data: Array.from({ length: 513 }, (_, i) => (i * 11) & 255), rate: 0 }];
   const s = p.songs[0]; s.len = 6 * 16 * 4; s.loop = 0; s.tracks = {};
   const N = (id, arr) => { s.tracks[id] = { notes: arr.map(([t, d, q, i, fx]) => Object.assign({ t, d, p: q, v: 110, i }, fx ? { fx } : {})) }; };
   N('P1', [[0, 22, 60, 0, { vsl: -3 }], [24, 22, 62, 0, { fine: 5 }], [48, 22, 64, 0, { ns: 5, nss: 7 }], [72, 40, 72, 0, { sw: 0xB3 }], [120, 22, 67, 0, { ns: -12, nss: 31 }], [144, 22, 60, 0], [192, 60, 72, 0, { sw: 0x82, fine: -9 }], [288, 40, 60, 0, { vsl: 4 }]]);
   N('V1', [[0, 46, 72, 6, { vsl: -2, fine: 3 }], [48, 46, 74, 6], [96, 46, 76, 6, { ns: 3, nss: 1 }]]);
   N('NOI', [[0, 22, 4, 5, { rtg: 3 }], [24, 22, 6, 5, { rtg: 3, vsl: -5 }], [48, 22, 4, 5], [72, 22, 9, 5, { ns: 4, nss: 3 }]]);
-  N('DPCM', [[0, 22, 0, 0, { doff: 3, dz: 20 }], [24, 22, 0, 0, { rtg: 4 }], [48, 22, 0, 0, { dz: 0 }], [96, 22, 0, 0]]);
+  // (a cut on a row: ---; inside a row: Sxx; a slow sample left to play out past its note)
+  N('DPCM', [[0, 22, 0, 0, { doff: 3, dz: 20 }], [24, 22, 0, 0, { rtg: 4 }], [48, 22, 0, 0, { dz: 0 }], [96, 22, 0, 0], [144, 13, 1, 0, { dcut: 1 }], [192, 9, 1, 0, { dcut: 1 }], [240, 10, 1, 0]]);
   check('fx', CS.normalize(p));
+  const st = regs(p, s), w = f => ',' + (st[f] || '') + ',', stops = [156, 200].map(f => w(f).includes(',16405,15,') && !w(f).includes(',16405,31,')), plays = [249, 251].every(f => !w(f).includes(',16405,'));
+  console.log(stops.every(Boolean) && plays ? 'ok  ' : 'FAIL', 'DPCM cut stops the sample on the note\'s last frame (156, 200); without one it plays on');
+  if (!(stops.every(Boolean) && plays)) { fail++; console.log('  ', st[156], '|', st[200]); }
 }
 // tempo maps: a groove from the start, speed changes, a groove change, the loop after a change
 if (!only || only === 'tempo') {

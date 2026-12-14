@@ -69,7 +69,7 @@ class Tracker {
         if (!starts.has(r)) starts.set(r, e); else starts.get(r).crowd = true;
         // a gap after the note: where it stops
         const end = n.t + d;
-        if (end < next && end < s.len) {
+        if (end < next && end < s.len && (!mono || (n.fx && n.fx.dcut))) {   // (a DPCM note without a cut plays its sample out)
           const er = this.tr(end), eo = end - this.rt(er), I = P.insts[n.i], rel = !!(I && I.layers.some(L => L.vol && L.vol.rel >= 0));
           if (er === r) e.fx.push(['S', d]);
           else if (eo) ends.set(er, { e, fx: ['S', eo] });
@@ -274,7 +274,7 @@ class Tracker {
     const st = C.starts.get(r), pl = this.playing(C, t0 - 1);
     this.edit(() => {
       const tr = this.app.track(); if (st) { const del = new Set(st.g); tr.notes = tr.notes.filter(m => !del.has(m)); }
-      if (pl) for (const m of pl) m.d = Math.max(1, t0 - m.t);
+      if (pl) for (const m of pl) { m.d = Math.max(1, t0 - m.t); if (C.ch.kind === 'dpcm') m.fx = Object.assign(m.fx || {}, { dcut: 1 }); }
     });
   }
   // Delete: the note on the row goes (the one before rings on, as in a tracker); on a cut, the cut goes
@@ -291,7 +291,7 @@ class Tracker {
         if (prev) { const pe = prev[0].t + prev.reduce((a, b) => Math.max(a, b.d), 0); if (pe >= st.g[0].t) for (const m of prev) m.d = st.g[0].t + d - m.t; }
       } else if (en && en.cut) {
         const k = en.e.k, next = k + 1 < C.gs.length ? C.gs[k + 1][0].t : s.len;
-        for (const m of en.e.g) m.d = Math.max(1, next - m.t);
+        for (const m of en.e.g) { m.d = Math.max(1, next - m.t); if (m.fx) { delete m.fx.dcut; if (!Object.keys(m.fx).length) delete m.fx; } }
       }
     });
   }
