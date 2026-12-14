@@ -460,6 +460,15 @@ const G = {
   // ladder (touch4); a tap anywhere on the right half jumps (jzone); only the fan keeps its button (B)
   halfTouch() { return this.playing(); },
   touch4: true,
+  // where up or down does something (a ladder to climb or step down, a pole, or already on one): the left half turns up /
+  // down more readily there (app.js mzAxis; こあ2 2026-12-15「ハシゴの近くで上を押しても登らなくなって逆に難しくなりました」)
+  touchNear() {
+    const S = this.S, P = S && S.P, L = this.L; if (!P || !L || S.mode !== 'play') return false;
+    if (P.st === 'lad' || P.st === 'pole') return true;
+    if (P.st !== 'ground') return !!Ph.poleAt(L, P.x, P.y);
+    const up = Ph.ladderAt(L, P.x, P.y);
+    return !!((up && Ph.ladderSpan(L, up.c, P.y).top < P.y) || Ph.ladderBelow(L, P.x, P.y) || Ph.poleAt(L, P.x, P.y));
+  },
   howKeys(touch) {
     const t = k => (this.tutStr ? this.tutStr(k) : k);
     return touch ? [[t('tLeft'), 'kMoveT'], [t('tRight'), 'kJump'], ['B', 'kFan'], [t('tLeft') + ' ↑', 'kPole'], [t('tLeft') + ' ↓ + ' + t('tRightS'), 'kDrop']]

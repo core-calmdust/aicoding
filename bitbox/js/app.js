@@ -746,12 +746,17 @@ const mz = $('mzone'); let mzId = null, mzO = [0, 0];
 const MZ_REACH = 34, MZ_DEAD = 8;
 // A game with touch4 (ぺったんたん！, こあ2 2026-12-15「上下移動の誤爆がちょいちょいある。はしごのところ」) gets four ways with
 // the sideways ones first instead of eight: a ladder or a drop-through is taken by up or down alone, and a thumb
-// sliding along a floor that wanders a little up or down (as thumbs do) must not catch a ladder on the way past. So:
-// from rest a way within 40° of upright is up / down; once walking it takes a steep 62° (or a quick slide that is
-// mostly up / down, MZ_FLICK) to turn up / down, and on a ladder 38° to turn back sideways. A turn re-centres the
-// slide on the new axis, so the old way's offset does not linger (mzAx: 0 none, 1 sideways, 2 up / down)
-let mzAx = 0, mzL = null, mzAy = null, mzAh = null;   // mzL: the last point; mzAy / mzAh: a run of steps up / down or sideways
-const MZ_FLICK = 14, MZ_FLICK_MS = 220;
+// sliding along a floor that wanders a little up or down (as thumbs do) must not catch a ladder on the way past. So,
+// away from a ladder: from rest a way within 40° of upright is up / down; once walking it takes a steep 62° (or a quick
+// slide that is mostly up / down, MZ_FLICK) to turn up / down, and 38° to turn back sideways.
+// Where up or down does something (game.touchNear(): at a ladder, a pole, on one) that strictness made climbing hard
+// (こあ2 2026-12-15「ハシゴの近くで上を押しても登らなくなって逆に難しくなりました」): there a way 30° off level is
+// enough (a short quick slide too, MZ_FLICK_NEAR), and back to sideways only under 20°. The finger held still is
+// looked at again every frame (mzTick), so a slide held up-and-across catches the ladder as Pyon reaches it.
+// A turn re-centres the slide on the new axis, so the old way's offset does not linger (mzAx: 0 none, 1 sideways, 2 up / down)
+let mzAx = 0, mzL = null, mzAy = null, mzAh = null, mzP = null;   // mzL: the last point; mzAy / mzAh: a run of steps up / down or sideways; mzP: the finger (page px)
+const MZ_FLICK = 14, MZ_FLICK_NEAR = 8, MZ_FLICK_MS = 220;
+const TAN = a => Math.tan(a * Math.PI / 180), T20 = TAN(20), T30 = TAN(30), T38 = TAN(38), T50 = TAN(50), T62 = TAN(62);
 // a run of steps that go mostly one way (twice as much as the other), the same sign, begun less than MZ_FLICK_MS ago
 function mzRun(r, v, now) { return r && Math.sign(r.v) === Math.sign(v) && now - r.t < MZ_FLICK_MS ? { v: r.v + v, t: r.t } : { v, t: now }; }
 function mzAxis(x, y, dx, dy, d) {
@@ -761,15 +766,16 @@ function mzAxis(x, y, dx, dy, d) {
     else if (Math.abs(sx) > Math.abs(sy) * 2) { mzAh = mzRun(mzAh, sx, now); mzAy = null; } }
   mzL = [x, y];
   if (d < MZ_DEAD) { mzAx = 0; return 0; }
-  const ax = Math.abs(dx), ay = Math.abs(dy), live = r => r && now - r.t < MZ_FLICK_MS && Math.abs(r.v) >= MZ_FLICK;
-  const T50 = Math.tan(50 * Math.PI / 180), T62 = Math.tan(62 * Math.PI / 180), T38 = Math.tan(38 * Math.PI / 180);
-  if (mzAx === 1) { if (ay > ax * T62 || live(mzAy)) { mzAx = 2; mzO = [x, mzAy && live(mzAy) ? y - Math.sign(mzAy.v) * MZ_DEAD * 2 : mzO[1]]; } }
-  else if (mzAx === 2) { if (ay < ax * T38 || live(mzAh)) { mzAx = 1; mzO = [mzAh && live(mzAh) ? x - Math.sign(mzAh.v) * MZ_DEAD * 2 : mzO[0], y]; } }
-  else mzAx = ay > ax * T50 ? 2 : 1;
+  const near = !!(game.touchNear && game.touchNear()), fl = near ? MZ_FLICK_NEAR : MZ_FLICK;
+  const ax = Math.abs(dx), ay = Math.abs(dy), live = r => r && now - r.t < MZ_FLICK_MS && Math.abs(r.v) >= fl;
+  if (mzAx === 1) { if (ay > ax * (near ? T30 : T62) || live(mzAy)) { mzAx = 2; mzO = [x, live(mzAy) ? y - Math.sign(mzAy.v) * MZ_DEAD * 2 : mzO[1]]; } }
+  else if (mzAx === 2) { if (ay < ax * (near ? T20 : T38) || (!near && live(mzAh))) { mzAx = 1; mzO = [live(mzAh) ? x - Math.sign(mzAh.v) * MZ_DEAD * 2 : mzO[0], y]; } }
+  else mzAx = ay > ax * (near ? T30 : T50) ? 2 : 1;
   return mzAx;
 }
+function mzTick() { if (mzId !== null && mzP && game.touch4) mzSet(mzP[0], mzP[1]); }
 function mzSet(x, y) {
-  [x, y] = toL(x, y);
+  mzP = [x, y]; [x, y] = toL(x, y);
   let dx = x - mzO[0], dy = y - mzO[1], d = Math.hypot(dx, dy);
   if (d > MZ_REACH) { mzO = [x - dx / d * MZ_REACH, y - dy / d * MZ_REACH]; dx = x - mzO[0]; dy = y - mzO[1]; d = MZ_REACH; }
   const want = { l: 0, r: 0, u: 0, d: 0 };
@@ -783,7 +789,7 @@ function mzSet(x, y) {
   ring.style.transform = `translate(${mzO[0].toFixed(1)}px, ${mzO[1].toFixed(1)}px)`;
   dot.style.transform = `translate(${(mzO[0] + (d ? dx / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px, ${(mzO[1] + (d ? dy / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px)`;
 }
-function mzClear() { mzId = null; mzAx = 0; mzL = mzAy = mzAh = null; for (const k of ['l', 'r', 'u', 'd']) IN.up(k, 4); mz.classList.remove('act'); }
+function mzClear() { mzId = null; mzAx = 0; mzL = mzAy = mzAh = mzP = null; for (const k of ['l', 'r', 'u', 'd']) IN.up(k, 4); mz.classList.remove('act'); }
 mz.addEventListener('pointerdown', e => { e.preventDefault(); if (mzId !== null) return; IN.last = 'touch'; mzId = e.pointerId; mzO = toL(e.clientX, e.clientY); mz.classList.add('act'); mz.setPointerCapture(e.pointerId); mzSet(e.clientX, e.clientY); });
 mz.addEventListener('pointermove', e => { if (e.pointerId === mzId) mzSet(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) mz.addEventListener(ev, e => { if (e.pointerId === mzId) mzClear(); });
@@ -803,6 +809,7 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) jz.addEve
 });
 // checked every display frame (a compare, no layout unless it flips): the stick shows only while the game wants it
 function twinCheck() {
+  mzTick();
   if (apFireUp && !--apFireUp) IN.up('a', 4);
   if (apPend && apId !== null && performance.now() - apT0 >= AP_HOLD) apSet(apLast[0], apLast[1]);   // held still: it aims now
   const ok = isTouch() && !ovKind && !paused, on = ok && !!(game.twinTouch && game.twinTouch());
