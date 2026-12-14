@@ -1012,7 +1012,8 @@ const G = {
   // the middle of play — a visible hitch on a phone; frame rate, 2026-12-13)
   warm() {
     const S = this.S, def = this.def();
-    if (this.warmK !== def) { this.warmK = def; this.warmQ = []; for (let c = 0; c <= def.len + 40; c += 24) this.warmQ.push(c); }
+    SC.round = S.tut ? 1 : S.round || 1;
+    if (this.warmK !== def || this.warmR !== SC.round) { this.warmK = def; this.warmR = SC.round; this.warmQ = []; for (let c = 0; c <= def.len + 40; c += 24) this.warmQ.push(c); }
     // the fireball frames too, a few a frame, once for the whole run (they would otherwise be made in the middle of a battle)
     if (FB_WARM < 16 * FB_N * FB_SEEDS) for (let n = 0; n < 9 && FB_WARM < 16 * FB_N * FB_SEEDS; n++, FB_WARM++) fireball(3 + (FB_WARM / (FB_N * FB_SEEDS) | 0), (FB_WARM / FB_SEEDS | 0) % FB_N, FB_WARM % FB_SEEDS);
     if (!this.warmQ.length) return;
@@ -1023,6 +1024,7 @@ const G = {
   },
   drawScene() {
     const S = this.S, def = this.def(), cam = S.cam, f = S.frame;
+    SC.round = S.tut ? 1 : S.round || 1;   // the 2nd round on: the scenery in other colours (scenery.js LOOP_PAL)
     SC.back(def, cam, f, S);
     // lightning warnings behind everything that flies; the bolt itself in front
     for (const b of S.bolts) if (b.t < 70) { const on = (b.t >> 2) & 1; for (let y = 0; y < PH; y += 2) if (((y >> 1) + (b.t >> 1)) % 3 === 0) D.rect(b.sx - 7, y, 15, 1, on ? '5' : '4'); D.text('!', b.sx - 3, 4, on ? 'l' : 'p'); }
@@ -1761,7 +1763,7 @@ const G = {
       // the ALBATROSS rides through, a squadron of GNATs crosses behind
       for (let k = 0; k < 5; k++) { const dx = ((t * 1.1 + k * 30) % 520) - 80; D.spr('gnat' + ((f >> 1) & 1), 330 - dx, 120 + k * 8 + Math.round(Math.sin((t + k * 20) / 14) * 3)); }
       this.paintShip(108, 132 + Math.round(Math.sin(t / 30) * 2), { aim: -0.5 + Math.sin(t / 70) * 0.3, prop: f % 8, f });
-      SC.front(STAGES[0], f * 0.5, f);
+      SC.front(STAGES[0], f * 0.5, f, null, 1);
       D.rect(0, 0, SW, 14, '0');
       this.logo(160, 58);
       if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 104, 'l', { a: 'c' });

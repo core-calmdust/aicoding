@@ -16,7 +16,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // an ImageData and stamped in one drawImage, the same picture as a fillRect for each but thousands of calls fewer (frame
 // rate on phones, 2026-12-13). pix(key, w, h) → b; b.px(x, y, c) and b.rect(x, y, w, h, c) as D.px / D.rect in the buffer's
 // own coordinates; b.put(x, y) stamps what was drawn since the last put at (x, y) and clears it.
-const PIXC = {}, PIXB = {};
+let PIXC = {}; const PIXB = {};   // (PIXC, CACHE and PUFFS are one set for each palette: usePal)
 const pcol = c => PIXC[c] || (PIXC[c] = (() => { const r = BB.RGB[c]; return ((255 << 24) | (r[2] << 16) | (r[1] << 8) | r[0]) >>> 0; })());
 function pix(key, w, h) {
   let b = PIXB[key]; if (b && b.w === w && b.h === h) return b;
@@ -42,7 +42,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dith = (x, y, k) => k * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5;   // k 0..1: is this pixel the second colour?
 
 /* ---------------- offscreen strips ---------------- */
-const CACHE = {};
+let CACHE = {};
 function strip(key, w, h, fn) {
   if (CACHE[key]) return CACHE[key];
   const c = BB.cv(w, h); const g = c.getContext('2d'), prev = D.use(g);
@@ -66,7 +66,7 @@ function tile(c, off, y) { const w = c.width, x0 = -(((Math.round(off) % w) + w)
 function ell(cx, cy, rx, ry, c) { for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.01)))); D.rect(cx - w, cy + dy, w * 2 + 1, 1, c); } }
 // a puff of smoke: body, a lit crown up and to the left, fading out by ordered dither (fade 0..1). Each size / colour /
 // fade step is drawn once into a little canvas and stamped after that.
-const PUFFS = {};
+let PUFFS = {};
 function puff(cx, cy, r, body, lit, fade) {
   const ri = Math.max(2, Math.round(r)), fq = Math.round(fade * 6) / 6, key = ri + body + lit + fq;
   let c = PUFFS[key];
@@ -751,16 +751,46 @@ const MARKS = {
 };
 // layer 0: behind the cloud sea / floor; layer 1: in front of it
 let NOMARK = 0;
+/* ---------------- the 2nd round's colours ----------------
+   From the 2nd round each stage's scenery is drawn in other colours (こあ2 2026-12-14「二週目、ステージのパレットを変えて
+   色彩感を変化させる」): a map of palette letter → letter, put in place of the palette (BB.PAL / BB.RGB) only while the
+   scenery is drawn, so the ship, the enemies, their fire and the HUD keep the colours they are known by. Strips, puffs
+   and the dot colours of what is drawn with this map are cached apart from the 1st round's (SETS). */
+const LOOP_PAL = {
+  sunset: { I: '2', H: '3', v: '4', u: '5', t: '6', s: 'D', w: '5', o: 'n', n: 'm', c: 'b' },          // dawn over the cloud sea
+  storm: { '2': 'k', '3': 'A', '4': 'z', '5': 'y', '6': 'x', H: 'k', I: '1' },                          // a green storm
+  canyon: { f: 'I', e: 'H', d: 'v', c: 'u', b: 't', a: 's', n: 'w', o: 'u', G: 's' },                     // a violet canyon at dusk
+  night: { I: 'f', H: 'e', '2': 'f', '3': 'e', '4': 'r', '5': 'q', '6': 'p', D: 's', E: 't', '8': 'p', '9': 'q' },              // under a blood moon
+  strato: { C: 't', B: 's', h: 'u', i: 'v', t: 'n', s: 'm', p: 'o', x: 'B', y: 'C', z: 'i', A: 'j', u: 'c', v: 'e' },   // a rose aurora over a gold rim
+};
+const PAL0 = Object.assign({}, BB.PAL), RGB0 = {}; for (const k in BB.RGB) RGB0[k] = BB.RGB[k];
+const SETS = { '': { PIXC, CACHE, PUFFS } };
+let palOn = null;
+// draw fn with the colours of this theme and round; the palette is put back after (even if fn throws)
+function withPal(theme, round, fn) {
+  const m = round >= 2 && LOOP_PAL[theme], keys = m ? Object.keys(m) : [];
+  if (!keys.length) return fn();
+  const set = SETS[theme] || (SETS[theme] = { PIXC: {}, CACHE: {}, PUFFS: {} });
+  PIXC = set.PIXC; CACHE = set.CACHE; PUFFS = set.PUFFS;
+  for (const k of keys) { BB.PAL[k] = PAL0[m[k]]; BB.RGB[k] = RGB0[m[k]]; }
+  try { return fn(); } finally {
+    for (const k of keys) { BB.PAL[k] = PAL0[k]; BB.RGB[k] = RGB0[k]; }
+    PIXC = SETS[''].PIXC; CACHE = SETS[''].CACHE; PUFFS = SETS[''].PUFFS;
+  }
+}
 function marks(theme, layer, cam, f, S) { if (NOMARK) return; for (const fn of MARKS[theme][layer]) fn(cam, f, S); }
 
 const BACK = { sunset: sunsetBack, storm: stormBack, canyon: canyonBack, night: nightBack, strato: stratoBack };
 const FRONT = { sunset: sunsetFront, storm: stormFront, canyon: canyonFront, night: nightFront, strato: stratoFront };
 window.ZepScenery = {
   // plain: the title screen's sky (no landmarks, no change with the voyage)
-  back(def, cam, f, S, plain) { const t = plain ? 0 : clamp(cam / Math.max(1, def.len - W), 0, 1); NOMARK = plain ? 1 : 0; BACK[def.theme](cam, f, S, t); if (def.theme === 'night') drawBeams(nightBeams(cam, f), f); },
+  // round: the loop being played (ZepScenery.round, set by the game before it draws; the 2nd on has other colours)
+  round: 1,
+  back(def, cam, f, S, plain) { const t = plain ? 0 : clamp(cam / Math.max(1, def.len - W), 0, 1); NOMARK = plain ? 1 : 0; withPal(def.theme, plain ? 1 : this.round, () => { BACK[def.theme](cam, f, S, t); if (def.theme === 'night') drawBeams(nightBeams(cam, f), f); }); },
   // camR: the camera as it is (the world is drawn at whole dots, cam); the near clouds run at twice its speed — one dot every
   // frame, never the 1,1,0,1… of 1.25× that read as dropped frames (frame rate, 2026-12-13)
-  front(def, cam, f, camR) { FRONT[def.theme](cam, f, clamp(cam / Math.max(1, def.len - W), 0, 1), camR == null ? cam : camR); },
+  front(def, cam, f, camR, plain) { withPal(def.theme, plain ? 1 : this.round, () => FRONT[def.theme](cam, f, clamp(cam / Math.max(1, def.len - W), 0, 1), camR == null ? cam : camR)); },
+  LOOP_PAL,
   groundY(def) { return def.theme === 'canyon' ? GROUND : PH - 20; },
   beams(def, cam, f) { return def.theme === 'night' ? nightBeams(cam, f) : []; },
   ell, cumulus, vgrad, tile, strip, dith, hsh,
