@@ -213,7 +213,8 @@ function importD(D) {
     let time = 0, fr = 0, startRow = 0; const seen = new Map(), nf = T.orders.length, frs = [];
     // our gate releases a note in its last frame (t + d - 1), the tracker on the frame of the cut / release / next
     // note: so a note ended at frame `at` is d = at - t + 1 long (a note the next one takes over never releases)
-    const close = (s, at) => { if (s.cur) { for (const n of s.cur) n.d = Math.max(1, Math.round(at) - n.t + 1); s.cur = null; } };
+    // (a cut on DPCM stops the sample: a DPCM note otherwise plays its sample on to the end)
+    const close = (s, at, cut) => { if (s.cur) { for (const n of s.cur) { n.d = Math.max(1, Math.round(at) - n.t + 1); if (cut && s.dpcm) n.fx = Object.assign(n.fx || {}, { dcut: 1 }); } s.cur = null; } };
     let guard = 0;
     while (fr < nf && !(startRow === 0 && seen.has(fr)) && guard++ < 4096) {
       if (startRow === 0) seen.set(fr, time);
@@ -249,7 +250,8 @@ function importD(D) {
             else if ('FBDCO'.includes(E)) {} else fxNo(E);
           }
           const at = time + delay;
-          if (nt === '---' || (nt === '===' && s.cur && s.cur[0]._rel)) close(s, at);
+          s.dpcm = kind === 'dpcm';
+          if (nt === '---' || (nt === '===' && s.cur && s.cur[0]._rel)) close(s, at, nt === '---');
           else if (nt && nt !== '...' && nt !== '===') {
             close(s, at);
             let p;
@@ -269,7 +271,7 @@ function importD(D) {
             if (s.arp && kind !== 'dpcm') { const x = s.arp >> 4, y = s.arp & 15; for (const o of [x, y]) if (o && !group.some(g => g.p === p + (kind === 'noise' ? -o : o))) group.push(Object.assign({}, n, { p: p + (kind === 'noise' ? -o : o) })); }
             song.tracks[id].notes.push(...group); s.cur = group;
           }
-          if (cut >= 0 && s.cur) close(s, at + cut);
+          if (cut >= 0 && s.cur) close(s, at + cut, true);
           if (relAt >= 0 && s.cur && s.cur[0]._rel) close(s, at + relAt);
         });
         time += rowF;
@@ -393,6 +395,12 @@ function exportText(proj) {
           }
           if (dpcmInst < 0) { dpcmInst = finsts.length; finsts.push({ type: 'INST2A03', name: 'DPCM', seq: [-1, -1, -1, -1, -1], dpcm: true }); }
           const k = n.p; if (k < 0 || k >= 96) return; C.n = NOTE[k % 12] + Math.floor(k / 12); C.i = dpcmInst;
+          // a cut stops the sample where the note ends (without one it plays out, as in the tracker)
+          const next = gi + 1 < groups.length ? groups[gi + 1][0].t : s.len, end = n.t + d - 1;
+          if (fx0.dcut && end < next && end < s.len) {
+            const er = RO(end), eo = end - RS(er);
+            if (er < rows) { if (er === r) C.fx.push('S' + hex(end - n.t, 2)); else { const E = cell(c, er); if (E.n === '...') { if (eo) E.fx.push('S' + hex(eo, 2)); else E.n = '---'; } } }
+          }
         } else {
           const I = proj.insts[n.i]; if (!I) return; const li = CS.layerOf(I, top.v), L = I.layers[li];
           C.i = instId(n.i, li, ch);

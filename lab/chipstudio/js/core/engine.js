@@ -82,12 +82,15 @@ CS.resolve = resolve; CS.layerOf = layerOf; CS.velVol = velVol;
 /* ---------------- DPCM memory ---------------- */
 // samples sit from $C000, 64-byte aligned, each padded to 16n+1 bytes (what $4012/$4013 can address)
 function dmcLayout(samples) {
-  const mem = new Uint8Array(0x4000).fill(0x55), map = []; let at = 0;
+  const mem = new Uint8Array(0x4000).fill(0x55), map = [], seen = new Map(); let at = 0;
   for (const s of samples || []) {
     let b = Array.from(s.data || []); while ((b.length - 1) % 16) b.push(0x55);
     if (b.length > 4081) b.length = 4081;
+    // the same bytes at another rate (a sample played at several pitches) share one copy
+    const key = b.join(','), m0 = { l: (b.length - 1) >> 4, rate: s.rate != null ? s.rate : 15, loop: !!s.loop, dac: s.dac };
+    if (seen.has(key)) { map.push(Object.assign({ a: seen.get(key) }, m0)); continue; }
     if (at + b.length > 0x4000) { map.push(null); continue; }
-    mem.set(b, at); map.push({ a: at >> 6, l: (b.length - 1) >> 4, rate: s.rate != null ? s.rate : 15, loop: !!s.loop, dac: s.dac });
+    mem.set(b, at); seen.set(key, at >> 6); map.push(Object.assign({ a: at >> 6 }, m0));
     at += b.length; while (at % 64) at++;
   }
   return { mem, map, used: at };
@@ -98,7 +101,8 @@ CS.dmcLayout = dmcLayout;
 // events per channel: [tick, pitch, gate, layer-instrument index, vol, vibD, vibS, slide, duty, slur, chord offsets | null,
 // more effects | null]. The more effects (CS.fxMore): vsl volume slide (1/8 a step a frame, ±), fine pitch (1/16
 // semitone, ±), ns / nss a slide from the note by ns semitones at nss/16 a frame, sw the 2A03 pulse's hardware sweep
-// ($4001), doff / dz the DPCM sample's start (64-byte steps) and its delta counter, rtg a retrigger every rtg frames.
+// ($4001), doff / dz the DPCM sample's start (64-byte steps) and its delta counter, dcut
+// the DPCM sample stopped where its note ends (else it plays on), rtg a retrigger every rtg frames.
 function compile(proj, song) {
   const flat = [], key = new Map();
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
@@ -120,11 +124,11 @@ function compile(proj, song) {
   return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat };
 }
 CS.compile = compile;
-CS.FX_MORE = ['vsl', 'fine', 'ns', 'nss', 'sw', 'doff', 'dz', 'rtg'];
+CS.FX_MORE = ['vsl', 'fine', 'ns', 'nss', 'sw', 'doff', 'dz', 'dcut', 'rtg'];
 // the effects a channel kind can play: the sweep is the 2A03 pulses' own, the sample start and delta the DPCM's
 CS.fxFits = function (k, kind) {
   if (k === 'sw') return kind === 'pulse';
-  if (k === 'doff' || k === 'dz') return kind === 'dpcm';
+  if (k === 'doff' || k === 'dz' || k === 'dcut') return kind === 'dpcm';
   if (kind === 'dpcm') return k === 'rtg';
   if (kind === 'noise' && k === 'fine') return false;
   return true;
@@ -225,7 +229,8 @@ class Voice {
     const x = this.x = n[11] || null; this.vacc = 0; this.rtgAt = 0;
     if (this.kind === 'pulse') { const sw = x && x.sw ? x.sw | 0x80 : 0; if (sw || this.sw) { this.perForce = true; this.swPend = true; } this.sw = sw; }
     if (this.kind === 'dpcm') { this.dmc = n[1]; this.on = true; this.dAge = 0; return; }
-    if (n[9] && wasOn) { this.rel = false; this.pitch = this.target = n[1]; this.slide = 0; if (this.kind === 'fm') this.key = true; return; }
+    // a slur keeps the macros running; with a slide too it glides there (a legato portamento), else it jumps
+    if (n[9] && wasOn) { this.rel = false; if (n[7] > 0) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; } if (this.kind === 'fm') this.key = true; return; }
     this.rel = false; this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.on = true; this.age = 0;
     if (n[7] > 0 && wasOn) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; }
     if (x && x.ns) { this.target = this.target + x.ns; this.slide = x.nss || 16; }
@@ -250,7 +255,11 @@ class Voice {
       }
       this.rtgAt++;
     }
-    if (this.kind === 'dpcm') { this.dAge = (this.dAge || 0) + 1; return; }
+    if (this.kind === 'dpcm') {   // a sample plays on past its note, unless the note cuts it (dcut: the tracker's --- on DPCM)
+      this.dAge = (this.dAge || 0) + 1;
+      if (this.gate > 0 && --this.gate === 0 && x && x.dcut && this.on) { this.on = false; this.dmcStop = true; }
+      return;
+    }
     if (!this.on) { this.outVol = 0; return; }
     const inst = this.inst || {}, k = this.kind;
     this.age++;
@@ -423,7 +432,8 @@ class Sequencer {
     }
     if (this.livePend) { for (const id of this.livePend) trig.push(this.voices[id]); this.livePend = null; }
     for (const id in this.voices) { const v = this.voices[id]; v.frame(); if (v.retrigDmc) { v.retrigDmc = false; if (!trig.includes(v)) trig.push(v); } if (this.live[id] === 'off' && !v.on) delete this.live[id]; }
-    // DPCM: a trigger restarts the sample
+    // DPCM: a cut stops the sample, a trigger restarts it
+    for (const id in this.voices) { const v = this.voices[id]; if (v.dmcStop) { v.dmcStop = false; if (!trig.includes(v)) out.push(0x4015, 0x0F); } }
     for (const v of trig) {
       const m = this.dmap[v.dmc]; if (!m) continue; const x = v.x || {}, off = Math.max(0, Math.min(m.l >> 2, x.doff | 0));
       out.push(0x4015, 0x0F, 0x4010, (m.loop ? 0x40 : 0) | m.rate, 0x4012, (m.a + off) & 255, 0x4013, Math.max(0, m.l - off * 4));
