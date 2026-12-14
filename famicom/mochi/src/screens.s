@@ -743,8 +743,9 @@ scores_step:
 ; ---------------- the mode select: select.s ----------------
 
 ; ---------------- the story ----------------
-st_pic_ja: .byte PIC_ST_BITE_JA, PIC_ST_KING_JA, PIC_ST_DEAL_JA, PIC_ST_SIGN_JA, PIC_ST_THRONE_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR_JA
-st_pic_en: .byte PIC_ST_BITE_EN, PIC_ST_KING_EN, PIC_ST_DEAL_EN, PIC_ST_SIGN_EN, PIC_ST_THRONE_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR_EN
+; (+3: round 2 on, the throne's and the tear's own words over the same scenes: THRONE2 at 7, TEAR2 at 9; 8 unused)
+st_pic_ja: .byte PIC_ST_BITE_JA, PIC_ST_KING_JA, PIC_ST_DEAL_JA, PIC_ST_SIGN_JA, PIC_ST_THRONE_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR_JA, PIC_ST_THRONE2_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR2_JA
+st_pic_en: .byte PIC_ST_BITE_EN, PIC_ST_KING_EN, PIC_ST_DEAL_EN, PIC_ST_SIGN_EN, PIC_ST_THRONE_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR_EN, PIC_ST_THRONE2_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR2_EN
 opening_enter:
   lda #MUS_PALACE
   jsr mus_play
@@ -755,6 +756,18 @@ story_enter:               ; A = scene
   sta g_mode
   jsr scr_off
   ldx st_sc
+  lda g_round             ; round 2 on: the throne and the tear say their own (game.js ENDING2 / TEAR2)
+  cmp #2
+  bcc @r1
+  cpx #SC_THRONE
+  beq @r2
+  cpx #SC_TEAR
+  bne @r1
+@r2:
+  inx
+  inx
+  inx
+@r1:
   lda st_pic_ja,x
   ldy g_lang
   beq :+

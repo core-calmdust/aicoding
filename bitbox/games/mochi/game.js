@@ -48,6 +48,10 @@ const ENDS = {
   serve: { sc: 'serve', l: ['TSUKIMI BOWED AND KEPT HER WORD.', 'NOW SHE COLLECTS FOR THE KING,', 'AND NO ONE ON EARTH SEES HER SMILE.'] },
   tear: { sc: 'tear', l: ['TSUKIMI TORE THE CONTRACT APART!', 'MOCHI KING: INSOLENT RABBIT! THEN', 'PAY IT ALL AGAIN - WITH INTEREST!'] },
 };
+// from round 2 on, the King is rattled: she keeps bringing the debts back however many debtors he adds (こあ2 2026-12-14, B案).
+// Same scenes as round 1 (sc), their own Japanese lines (jt).
+const ENDING2 = { sc: 'throne', jt: 'throne2', l: ['MOCHI KING: GRR... YOU AGAIN?', 'MORE DEBTORS, AND YOU WON\'T QUIT.', 'SERVE ME FOREVER - OR TEAR AGAIN?'] };
+const TEAR2 = { sc: 'tear', jt: 'tear2', l: ['TSUKIMI TORE IT UP ONCE MORE!', 'MOCHI KING: THIS STUBBORN RABBIT!', 'NEXT TIME YOU\'LL PAY EVEN MORE!'] };
 const QUOTES = ['THE TANUKI OWE ME. TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBTS.', 'POUND THEM FLAT IF YOU MUST.', 'THE ONI NEVER PAY. MAKE THEM.', 'COME HOME, LITTLE COLLECTOR.'];
 // Japanese story, drawn with the DotGothic16 glyphs in jpfont.js (こあ 2026-12-11「日本語を選択してる時は日本語に」).
 // After changing any text between the JA markers, run: python3 tools/bitbox-jpfont.py
@@ -60,6 +64,8 @@ const JA = {
   throne: ['餅大王：はっは！借金は返った…', '…いや、魂がひとつ足りぬな。', '永遠に仕えるか、契約を破るか？'],
   serve: ['ツキミはひれ伏し、契約に従った。', 'いまは大王のために取り立てを続け、', '地上で笑うことは二度とない。'],
   tear: ['ツキミは契約書をびりびりに破った！', '餅大王：生意気なうさぎめ！ならば', '利息をつけて、ぜんぶ払い直せ！'],
+  throne2: ['餅大王：ぐぬぬ…また集めてきたか。', '借り手を増やしても音を上げぬとは。', '永遠に仕えるか、また破るか？'],
+  tear2: ['ツキミは契約書をまた破り捨てた！', '餅大王：ええい、しぶというさぎめ！', '次はもっと払わせてやる！'],
   quotes: ['たぬきどもの借りだ。根こそぎ取れ。', '神とて借りは返すものよ。', '払わぬなら、餅のようについてしまえ。', '鬼は決して払わぬ。払わせろ。', '帰ってこい、小さな取り立て人よ。'],
   title: 'ぺったんたん！',
   // digits: full-width, so the round number matches the 16px kana (koa 2026-12-11)
@@ -1509,7 +1515,7 @@ const G = {
   },
   /* ---- the story: opening, the throne at the end of a round, and its two endings ---- */
   ja() { return this.lang === 'ja' && window.MochiJP; },
-  storyLines(pn) { return this.ja() ? JA[pn.sc] : pn.l; },
+  storyLines(pn) { return this.ja() ? JA[pn.jt || pn.sc] : pn.l; },
   // a line of mixed text: kanji/kana as 16×16 glyphs, ASCII in the 8×8 arcade font (centred in the 16px row)
   jw(str, sc) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w * (sc || 1); },
   jtext(str, x, y, c, o) {
@@ -1525,7 +1531,7 @@ const G = {
       x0 += (half ? 8 : 16) * sc;
     }
   },
-  storyPanel() { const S = this.S; return S.mode === 'opening' ? OPENING[S.sp] : S.mode === 'ending' ? ENDING : ENDS[S.mode === 'eserve' ? 'serve' : 'tear']; },
+  storyPanel() { const S = this.S, r2 = S.round > 1; return S.mode === 'opening' ? OPENING[S.sp] : S.mode === 'ending' ? (r2 ? ENDING2 : ENDING) : S.mode === 'eserve' ? ENDS.serve : r2 ? TEAR2 : ENDS.tear; },
   stepStory() {
     const S = this.S, pn = this.storyPanel(), full = this.storyLines(pn).join('').length * 2 + 20, a = IN.p('a');
     if (S.mode === 'opening') {

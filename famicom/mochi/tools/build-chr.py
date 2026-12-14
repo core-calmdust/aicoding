@@ -156,7 +156,14 @@ PICS.append(('THEEND', title.end_screen()))
 PICS.append(('SELECT', MSEL))
 # the picture screens' part-filled last banks, packed together (tools/chrpack.py)
 import chrpack
-SCR = {name: screens.build_screen(S) for (name, S) in PICS if not isinstance(S, card.Card) and S is not MSEL}
+# the English story panels share one text box tile set (the letters sit on the 8 px grid: one tile each), built in a
+# first pass so every panel's bottom banks are the same complete bytes (12-14: room for the round-2 throne and tear)
+EN_BOT = screens.TileSet(1, 256)
+def shared_for(name): return EN_BOT if name.startswith('ST_') and name.endswith('_EN') else None
+for (name, S) in PICS:
+    if shared_for(name) is not None: screens.build_screen(S, shared_bot=EN_BOT)
+print('pictures: the English story text boxes share %d tiles' % len(EN_BOT.order), file=sys.stderr)
+SCR = {name: screens.build_screen(S, shared_bot=shared_for(name)) for (name, S) in PICS if not isinstance(S, card.Card) and S is not MSEL}
 pk = chrpack.plan(list(SCR.items()), list(CARDS.values()))
 print('pictures: part-filled banks %d -> shared %d' % pk, file=sys.stderr)
 pieces = [[]]; sizes = [0]
