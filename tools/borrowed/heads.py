@@ -27,15 +27,15 @@ HAIR = [
     ".OO22212333323222111O",   # 7  and one behind the ear
 ]
 # v4 (こあ2 2026-12-14 "頬の傷がドットだとちょっと細かすぎてわかりにくいので、表情作るのに専念してほしい・サングラスをもう
-#少し大きく描いて良い"): no scar; the shades are a big black wraparound — a bar under the fringe, a lens 6 wide and
+#少し大きく描いて良い"): no scar; the shades are a big black wraparound — a bar under the fringe, a lens 5 wide and
 # 3 tall that juts past the brow and sits on the bridge, one cold glint at the front — and the pixels go to the
 # mouth and jaw, which carry the expression (flat line, clenched teeth, a yell, a grimace, a crooked smirk).
 FACE = [
     "...O11122232kddd21O..",   # 8  forehead under the bangs
     "..OO21111kcddHHH1Ok..",   # 9  the shades' top bar under the fringe
-    "...OOO11kbkHHGGGGgG..",   # 10 ear, arm, the lens jutting past the brow, the glint at the front
-    "......O1kakcHGGGgGGk.",   # 11
-    ".......OkkbccGGGGcbdk",   # 12 the lens sits on the bridge, the nose under it
+    "...OOO11kbkHHGGGgGk..",   # 10 ear, arm, the lens jutting past the brow, the glint at the front
+    "......O1kakcHGGgGGk..",   # 11
+    ".......OkkbccGGGccbdk",   # 12 the lens sits on the bridge, the nose under it
     "........kbbcccccccbk.",   # 13 cheek
     "........kabbbccmmmbk.",   # 14 the mouth: a hard, flat line
     ".........kaababbbak..",   # 15 stubble, square chin
@@ -49,13 +49,13 @@ _NOSHADES = {9: "..OO21111kcdddcc1Ok..", 12: ".......Okkbcccccccbdk"}
 VAR = {
     'base': {},
     # the glint slides across the lens (the shades hide the eyes, so this is his blink)
-    'blink': {10: "...OOO11kbkHHGGGgGG..", 11: "......O1kakcHGGgGGGk."},
+    'blink': {10: "...OOO11kbkHHGGgGGk..", 11: "......O1kakcHGgGGGk.."},
     # jaw set, teeth clenched, a crease of strain in the cheek (firing, the last seconds)
     'grit': {13: "........kbbccccbccbk.", 14: "........kabbbcmtttmk.", 15: ".........kaabmmmmak.."},
     # the yell: the mouth thrown open, the lower teeth showing
     'shout': {13: "........kbbcccbmmmk..", 14: "........kabbbmmmmmk..", 15: ".........kaabmttmk...", 16: "..........kkaaaaak..."},
     # hit: the shades knocked up crooked off the nose, the eye under them squeezed shut, a grimace
-    'hurt': {9: "..OO21111kcdHHGGGgg..", 10: "...OOO11kbkHGGGGG....", 11: "......O1kakcdkkkcck..",
+    'hurt': {9: "..OO21111kcdHHGGGg...", 10: "...OOO11kbkHGGGG.....", 11: "......O1kakcdkkkcck..",
              12: ".......Okkbcccccccbdk", 14: "........kabbcmttmmk..", 15: ".........kaabmmmak..."},
     'up': {},
     # one corner hooked up, the cheek lifting with it
@@ -64,7 +64,7 @@ VAR = {
     'dead': {**_NOSHADES, 10: "...OOO11kbkcdcmmmdk..", 11: "......O1kakcdckkkbk..",
                                14: "........kabbbccmmbk..", 15: ".........kaabmmbak..."},
     # the shades off: a heavy brow, a narrow pale eye
-    'bare': {**_NOSHADES, 10: "...OOO11kbkcdmmmmdk..", 11: "......O1kakcdcepbck.."},
+    'bare': {**_NOSHADES, 10: "...OOO11kbkcdmmmmdk..", 11: "......O1kakcdcepbck..", 12: ".......Okkbccccpccbdk"},
 }
 
 
@@ -72,8 +72,8 @@ VAR = {
 # spikes) are their own layer (r.hr.*), swung by a spring in the game. s: the spikes raked back (+) or thrown forward
 # (-) at the tips, v: lifted (+, falling) or pressed down (-, rising), f: a flutter of the two top rows in the wind.
 TOP = 6
-PAD_X, PAD_Y = 7, 4
-HAIR_S, HAIR_V, HAIR_F = range(-2, 5), range(-1, 3), range(2)
+PAD_X, PAD_Y = 7, 5
+HAIR_S, HAIR_V, HAIR_F = range(-2, 5), range(-2, 4), range(2)   # v -2..3 (こあ2 12-14「上下にもダイナミックに」)
 
 
 def rows(var='base', top=True):
@@ -94,8 +94,8 @@ def hair_rows(s=0, v=0, f=0):
 
     def k(r):
         return ((n - r) / n) ** 1.25
-    pos = [r - int(round(v * k(r))) for r in range(TOP)]
-    sh = [int(round(s * k(r))) + (1 if f and r < 2 else 0) * (1 if s >= 0 else -1) for r in range(TOP)]
+    pos = [r - int(round((v if v > 0 else v * 0.7) * k(r))) for r in range(TOP)]
+    sh = [int(round((s + (-v * 0.6 if v < 0 else -v * 0.25)) * k(r))) + (1 if f and r < 2 else 0) * (1 if s >= 0 else -1) for r in range(TOP)]
     order = sorted(range(TOP), key=lambda r: -r)       # draw from the roots up, the tips win
     for y in range(min(pos), TOP):
         cand = [r for r in range(TOP) if pos[r] <= y]
