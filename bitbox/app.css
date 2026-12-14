@@ -296,3 +296,42 @@ body.lib .pop .row{color:#1d140c}body.lib .pop .row:hover{background:rgba(29,20,
 }
 @media (max-width:560px){.libFind{flex-basis:100%}}
 @media (max-width:860px) and (min-width:600px){#libDet{left:50%;right:auto;width:560px;margin-left:-280px}}
+/* a short landscape screen: a phone held sideways, turned (body.rot) or not (js/library.js fit → #lib.ls; こあ2 2026-12-15
+   「横だとみづらいのでレイアウト再考」). The bar is one row beside the switch, the tiles one row across that scrolls sideways,
+   as tall as the room allows (--tw), and the showcase rises over it in two columns: the marquee and the tube, the words */
+#lib.ls::before{width:52%;height:150px;opacity:.7;background-size:100% 150px}
+#lib.ls .libIn{padding:9px max(14px,var(--sr)) 0 max(14px,var(--sl))}
+#lib.ls .libHd{flex-wrap:nowrap;gap:10px;padding:0 0 4px 114px;min-height:48px}
+#lib.ls .libHd h2{flex:none;gap:8px;min-height:0;justify-content:flex-start}
+#lib.ls .libHd h2 img{display:none}
+#lib.ls .libEn{font-size:17px;text-shadow:2px 2px 0 var(--pk)}
+#lib.ls .libBar{flex:1;min-width:0;margin:0;width:auto;flex-wrap:nowrap;gap:8px}
+#lib.ls .chips{flex:none}
+#lib.ls .chips button{height:28px;padding:0 10px;font-size:12.5px;gap:6px}
+#lib.ls .libFind{flex:1 1 0;min-width:0;height:36px;padding:0 12px}
+#lib.ls.lsN .libEn{display:none}
+#lib.ls.lsN #libCnt{font-size:11.5px;padding:1px 8px 0}
+#lib.ls .libBody{grid-template-columns:minmax(0,1fr);gap:0;padding-bottom:0}
+#lib.ls #libGrid{--tw:150px;grid-auto-flow:column;grid-template-columns:none;grid-template-rows:max-content;grid-auto-columns:var(--tw);gap:14px;
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x pan-y;padding:8px 18px 16px 4px;scroll-padding:0 18px 0 4px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 24px),transparent)}
+#lib.ls #libNone{margin-top:24px}
+#lib.ls .lt h3{font-size:14px}
+#lib.ls #libDet{--pl:max(16px,var(--sl));--pr:max(16px,var(--sr));position:fixed;align-self:stretch;justify-self:stretch;z-index:29;left:0;right:0;top:calc(var(--hdr) + 8px);bottom:0;width:auto;max-width:860px;max-height:none;margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,var(--dc,46%)) minmax(0,1fr);grid-template-rows:max-content 1fr;grid-template-areas:'mq info' 'st info';align-content:start;gap:12px 20px;
+  padding:14px var(--pr) 14px var(--pl);border-radius:24px 24px 0 0;border-bottom:0;box-shadow:0 -6px 0 rgba(29,20,12,.2);
+  transform:translateY(105%);transition:transform .34s cubic-bezier(.2,.9,.3,1);visibility:hidden}
+#lib.ls #libDet.open{transform:none;visibility:visible}
+#lib.ls #libDet::before{display:none}
+body.libSheet .vsw{visibility:hidden}   /* the showcase rises over the switch (a phone): its × and the veil close it */
+#lib.ls .ldBg{top:0;bottom:0;left:0;right:auto;width:calc(var(--pl) + var(--dc,(100% - var(--pl) - var(--pr)) * .46) + 8px);height:auto;border-bottom:0;border-right:3px solid var(--ink)}
+#lib.ls .ldMq{grid-area:mq;margin:0}
+#lib.ls .ldStage{grid-area:st;align-self:start}
+#lib.ls .ldInfo{grid-area:info;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:2px 44px 6px 2px;gap:8px}
+#lib.ls .ldInfo::-webkit-scrollbar{display:none}
+#lib.ls #libDet h3{font-size:22px}
+#lib.ls .ldTx{font-size:13px;line-height:1.7}
+#lib.ls .ldAct{margin-top:4px}
+#lib.ls .ldAct button{height:42px;font-size:14px;padding:0 14px}
+#lib.ls .ldX{display:grid;place-items:center;position:absolute;z-index:3;right:max(12px,var(--sr));top:12px;width:36px;height:36px;border-radius:50%;border:2.5px solid var(--ink);background:var(--cream);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+#lib.ls .ldX svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
