@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=22';
+const base = 'games/borrowed/art/', AV = '?v=23';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -419,7 +419,7 @@ const G = {
     const S = this.S, P = S.P;
     P.fire = 0; const [mx, my] = this.muzzle();   // the shot leaves from the aimed gun, before the kick throws it up
     P.fire = 6;
-    P.hvx += P.dir * 1.5; P.hvy -= 0.8; P.cvx += P.dir * 0.7; P.cvy -= 0.3;   // the kick jolts the hair and the coat
+    { const k = P.vx && P.on ? 0.4 : 1; P.hvx += P.dir * 1.5 * k; P.hvy -= 0.8 * k; P.cvx += P.dir * 0.7 * k; P.cvy -= 0.3 * k; }   // the kick jolts the hair and the coat
     const a = this.aimAngle();
     this.shot(mx, my, a);
     Chip.sfx('shot'); this.makeNoise(mx, 0);
