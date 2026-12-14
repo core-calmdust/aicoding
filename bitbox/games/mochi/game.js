@@ -1359,7 +1359,7 @@ const G = {
     const S = this.S, P = S.P; if (P.inv && (S.frame & 2)) return;
     let name = 'py_stand';
     if (S.mode === 'dying') { D.spr('py_ouch', P.x - 8, P.y - 16, { rot: S.t > 40 ? S.t * 0.25 : 0 }); return; }
-    if (S.mode === 'clear') name = (S.t >> 4) & 1 ? 'py_cheer' : 'py_stand';
+    if (S.mode === 'clear') { D.spr((S.t >> 4) & 1 ? 'py_banzai0' : 'py_banzai1', P.x - 10, P.y - 16 - ((S.t >> 4) & 1), { flip: P.face < 0 }); return; }   // banzai on the moon (20 wide)
     else if (P.st === 'lad' || P.st === 'pole') name = 'py_climb' + ((Math.floor(P.y / 6)) & 1);
     else if (P.fanT > 0) name = 'py_fan';
     else if (P.st === 'air') name = P.vy < 0 ? 'py_jump' : 'py_fall';

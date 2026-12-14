@@ -122,9 +122,9 @@ const SCR = {
     K.big('CLEAR!', 160, y0 + 29, Object.assign(sty, { fx: i => { const k = K.k(t, 36 + i * 3, 50 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 18 }; } }));
     const paid = S.clearT ? K.k(t, S.clearT, S.clearT + 6) : 0;
     if (t > 40) {
-      // Tsukimi hops with the stage's skewer; the King nods (and grins once it is paid)
+      // Tsukimi hops with the stage's skewer, both hands up; the King nods (and grins once it is paid)
       const hop = (t >> 4) & 1 ? -Math.abs(Math.round(Math.sin(t / 5) * 3)) : 0;
-      D.spr((t >> 4) & 1 ? 'py_cheer' : 'py_stand', x0 + 14, y0 + 62 + hop, { s: 2 });
+      D.spr((t >> 4) & 1 ? 'py_banzai0' : 'py_banzai1', x0 + 10, y0 + 62 + hop, { s: 2 });   // banzai: hands up high on the hop, a little lower between (20 wide, so 2 px left)
       this.skewer(x0 + 52, y0 + 80, K.k(t, 56, 80), 2);
       D.spr((t > 60 && t < 140) || (paid >= 1 && t < S.clearT + 60) ? ((t >> 3) & 1 ? 'king1' : 'king0') : 'king0', x1 - 46, y0 + 18);
     }
