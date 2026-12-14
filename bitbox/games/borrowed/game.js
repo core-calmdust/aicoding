@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=21';
+const base = 'games/borrowed/art/', AV = '?v=22';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -380,9 +380,9 @@ const G = {
   },
   // the upper body and its hair layer on top
   drawUpper(uk, hx, hy, flip, o) {
-    const P = this.S.P, hd = (META[uk] || {}).hd;
+    const P = this.S.P, um = META[uk] || {}, hd = um.hd;
     spr(uk, hx, hy, flip, o);
-    if (hd) spr(this.hairKey(), hx + hd[0] * P.dir, hy + hd[1], flip, o);
+    if (hd) spr(this.hairKey() + (um.ht ? '.' + um.ht : ''), hx + hd[0] * P.dir, hy + hd[1], flip, o);   // ht: the head turned up/down
   },
   drawCoat(lk, hx, hy, flip, o) {
     if (META['r.lo.' + lk] && META['r.lo.' + lk].ct) spr(this.clothKey('r.ct.'), hx, hy, flip, o);
@@ -987,7 +987,7 @@ const G = {
     if (o.far) { const sh = um.sh || [0, -11]; spr(o.far, hx + sh[0] * d, hy + sh[1], flip); }
     if (META['r.lo.' + lk].ct) spr('r.ct.' + ck, hx, hy, flip, o.o);
     spr('r.lo.' + lk, x, y, flip, o.o); spr(uk, hx, hy, flip, o.o);
-    if (um.hd) spr('r.hr.' + (o.hs || 0) + '.' + (o.hv || 0) + '.' + (o.hf || 0), hx + um.hd[0] * d, hy + um.hd[1], flip, o.o);
+    if (um.hd) spr('r.hr.' + (o.hs || 0) + '.' + (o.hv || 0) + '.' + (o.hf || 0) + (um.ht ? '.' + um.ht : ''), hx + um.hd[0] * d, hy + um.hd[1], flip, o.o);
   },
   // the parallax: sky fixed, far skyline 0.15, tenements 0.45 (sinking as the street opens onto the square), the street 1.0
   drawBack(cam, t) {
