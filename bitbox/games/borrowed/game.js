@@ -29,6 +29,32 @@ for (const k in ART.sheets) {
   if (k.startsWith('st1') && k !== 'st1') load(ART.sheets[k], im => { const c = BB.cv(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); LAYERS[k] = c; });
   else load(ART.sheets[k], im => { SHEETS[k] = prep(im); });
 }
+// ?art=local: the frames redrawn in the dot editor (lab/dotedit, saved in this browser) take the place of the built ones,
+// and every later save there shows up here at once (the storage event) — こあ2 2026-12-14「ドット絵を少しいじってみたい」
+(function handArt() {
+  if (!/[?&]art=local\b/.test(location.search)) return;
+  const STORE = 'dotedit-borrowed', BUILT = {};
+  let first = true;
+  function apply() {
+    let E = null; try { E = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {}
+    for (const k in BUILT) FR[k] = BUILT[k];                    // undo the last swap first
+    const ks = E && E.frames ? Object.keys(E.frames).filter(k => BUILT[k] || FR[k]) : [];
+    if (first) needed++;
+    const ims = {}; let n = 0;
+    const done = () => {
+      let x = 0, y = 0, rh = 0, W = 1, H = 1; const at = {};
+      ks.forEach(k => { const im = ims[k]; if (!im || !im.width) return; if (x + im.width > 1024) { x = 0; y += rh + 1; rh = 0; } at[k] = [x, y]; x += im.width + 1; rh = Math.max(rh, im.height); W = Math.max(W, x); H = Math.max(H, y + rh); });
+      const c = BB.cv(W, H), g = c.getContext('2d');
+      ks.forEach(k => { if (!at[k]) return; const im = ims[k], e = E.frames[k]; g.drawImage(im, at[k][0], at[k][1]); if (!BUILT[k]) BUILT[k] = FR[k]; FR[k] = ['hand', at[k][0], at[k][1], im.width, im.height, e.ax, e.ay]; });
+      SHEETS.hand = prep(c);
+      if (first) { first = false; loaded++; }
+    };
+    if (!ks.length) { done(); return; }
+    ks.forEach(k => { const im = new Image(); im.onload = im.onerror = () => { ims[k] = im; if (++n === ks.length) done(); }; im.src = E.frames[k].png; });
+  }
+  apply();
+  addEventListener('storage', e => { if (e.key === STORE) apply(); });
+})();
 const ready = () => loaded >= needed;
 // spr: a frame with its anchor at (x, y); flip mirrors it (facing left); o.w = flash white; o.a = alpha
 function spr(key, x, y, flip, o) {
