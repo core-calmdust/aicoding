@@ -507,6 +507,7 @@ class App {
     item('exportFT', () => this.ftExport());
     item('exportMidi', () => this.midiExport());
     item('exportWav', () => this.wavExport());
+    item('exportVideo', () => this.videoDialog());
     const r = btn.getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px'; m.hidden = false;
   }
   dialog(title, body, buttons) {
@@ -519,7 +520,7 @@ class App {
     return C;
   }
   toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(this.toastT); this.toastT = setTimeout(() => { t.hidden = true; }, ms || 2200); }
-  download(name, data, type) { const b = new Blob([data], { type: type || 'application/octet-stream' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+  download(name, data, type) { const b = new Blob(Array.isArray(data) ? data : [data], { type: type || 'application/octet-stream' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
   // keeps Japanese and other letters; only what file systems refuse becomes _
   safeName(s) { return [...String(s || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^[\s.]+|[\s.]+$/g, '')].slice(0, 40).join('') || 'chipstudio'; }
   saveFile() { this.download(this.safeName(this.P.title) + '.chipstudio.json', JSON.stringify(this.P), 'application/json'); this.toast(T('saved')); }
@@ -747,6 +748,53 @@ class App {
       try { const r = CS.nesrom.build(this.P, opts()); this.download(this.safeName(this.P.title) + '.nes', r.file); this.toast(T('exported') + ' (' + Math.round(r.size / 1024) + ' KB)'); }
       catch (e) { st.textContent = why(e); st.className = 'romst bad'; return false; }
     }, true]]);
+  }
+  /* the song as a music video (js/ui/video.js): piano roll, drum lanes and a scope per channel, over the song's sound */
+  videoDialog() {
+    const body = h('div', 'form'), self = this;
+    const sel = (lab, opts, v) => { const r = h('label', 'fr'), s = h('select'); for (const [val, txt] of opts) { const o = h('option', '', txt); o.value = val; s.append(o); } s.value = v; r.append(h('span', '', lab), s); body.append(r); return s; };
+    const pref = JSON.parse(localStorage.getItem('chipstudio-video') || '{}');
+    const song = sel(T('vidSong'), this.P.songs.map((s, k) => [k, (k + 1) + '. ' + s.name]), this.S.song);
+    const fmt = sel(T('vidFmt'), [['mp4', 'MP4'], ['webm', 'WebM']], pref.fmt || 'mp4');
+    const size = sel(T('vidSize'), [['1080', '1920×1080'], ['720', '1280×720']], pref.h || '1080');
+    const fps = sel(T('vidFps'), [['60', '60 fps'], ['30', '30 fps']], pref.fps || '60');
+    const st = h('span', 'romst'), q = h('i', 'hq', '?'); q.title = T('vidHelp'); const sr = h('p', 'romrow'); sr.append(st, q); body.append(sr);
+    const bar = h('div', 'vbar'), fill = h('i'); bar.append(fill); bar.hidden = true; body.append(bar);
+    let sup = null, busy = false, stop = false;
+    const show = () => {
+      if (!sup) { st.textContent = T('loading'); st.className = 'romst'; return; }
+      for (const o of fmt.options) o.disabled = !sup[o.value] && !(sup.realtime && sup.realtime.includes(o.value));
+      if (fmt.selectedOptions[0] && fmt.selectedOptions[0].disabled) { const ok = [...fmt.options].find(o => !o.disabled); if (ok) fmt.value = ok.value; }
+      const C = CS.compile(this.P, this.P.songs[+song.value]), secs = CS.wav.span(C) / CS.FPS;
+      const live = !sup[fmt.value];
+      st.className = 'romst' + (!sup.mp4 && !sup.webm && !sup.realtime ? ' bad' : '');
+      st.textContent = !sup.mp4 && !sup.webm && !sup.realtime ? T('vidNone') : T('vidInfo', { t: Math.floor(secs / 60) + ':' + String(Math.floor(secs % 60)).padStart(2, '0'), a: fmt.value === 'mp4' && !live ? (sup.mp4Audio === 'aac' ? 'AAC' : 'Opus') : 'Opus' }) + (live ? '　' + T('vidLive') : '');
+    };
+    CS.video.support().then(s => { sup = s; show(); });
+    for (const x of [song, fmt, size, fps]) x.onchange = show; show();
+    const C = this.dialog(T('exportVideo'), body, [[T('cancel'), () => { if (busy) { stop = true; return false; } }], [T('exportVideo'), () => {
+      if (busy || !sup) return false;
+      const o = { fmt: fmt.value, h: +size.value, fps: +fps.value };
+      localStorage.setItem('chipstudio-video', JSON.stringify({ fmt: o.fmt, h: size.value, fps: fps.value }));
+      const live = !sup[o.fmt]; if (live && !sup.realtime) return false;
+      busy = true; stop = false; bar.hidden = false; fill.style.width = '0%';
+      for (const x of [song, fmt, size, fps]) x.disabled = true; goBtn.disabled = true;
+      const W8 = { sound: [0, 0.25], video: [0.25, 0.95], mux: [0.95, 1] };
+      const cs = getComputedStyle(document.documentElement);
+      Object.assign(o, { stage: this.S.stage, chipColor: c => this.chipColor(c), ui: cs.getPropertyValue('--ui').trim() || 'sans-serif', mono: cs.getPropertyValue('--mono').trim() || 'monospace', stop: () => stop, mime: sup.realtime,
+        onp: (ph, p) => { const w = W8[ph]; fill.style.width = ((w[0] + (w[1] - w[0]) * p) * 100).toFixed(1) + '%'; st.className = 'romst'; st.textContent = T('vidPh')[ph] + '　' + Math.round(p * 100) + '%'; } });
+      const s = this.P.songs[+song.value];
+      (live ? CS.video.record(this.P, s, o) : CS.video.make(this.P, s, o)).then(r => {
+        self.download(self.safeName(s.name) + '.' + r.ext, r.parts, r.mime); let n = 0; for (const x of r.parts) n += x.size || x.length || 0;
+        self.toast(T('exported') + ' (' + (n / 1048576).toFixed(1) + ' MB)', 3000); $('#dlg').hidden = true;
+      }).catch(e => {
+        if (String(e && e.message) === 'cancel') { $('#dlg').hidden = true; return; }
+        st.className = 'romst bad'; st.textContent = String(e && e.message) === 'VIDEO:codec' ? T('vidNone') : T('vidErr') + ' ' + (e && e.message || e);
+      }).finally(() => { busy = false; bar.hidden = true; for (const x of [song, fmt, size, fps]) x.disabled = false; goBtn.disabled = false; });
+      return false;
+    }, true]]);
+    const goBtn = C.querySelector('.btns .go');
+    const D = $('#dlg'), oc = D.onclick; D.onclick = e => { if (busy) return; if (oc) oc(e); };
   }
   wavExport() { this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30); }
   /* ---------- keys ---------- */
