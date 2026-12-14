@@ -3,9 +3,73 @@
 // uses one palette; some palette slots are fixed, the rest are chosen to make the total error small.
 let PAL = null;
 const md = {};   // letter -> [r,g,b] on the Mega Drive's 3-bit scale (0..7)
-function setPal(p) { PAL = p; for (const k in p) { const h = p[k]; md[k] = [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) / 255 * 7)); } }
+// The VDP's colour DAC is not linear: the 8 steps come out at these levels (measured on hardware; the site's mdcore,
+// arcade/retro/md, shows the same table). Rounding v/255*7 on a straight line, as before, lifted the darks and pulled the
+// lights down on screen: every colour looked paler and greyer than the arcade's (こあ2 2026-12-14「メガドラはカラーがやや淡め」).
+// So each letter takes the 9-bit colour whose output on this curve is nearest (CIEDE2000, see setPal), and letters that are
+// different colours in the arcade palette stay different here.
+const DAC = [0, 52, 87, 116, 144, 172, 206, 255];
+const lab = c => {
+  const [r, g, b] = c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+};
+// CIEDE2000 colour difference
+function de2000(L1,L2,kL=1){const [l1,a1,b1]=L1,[l2,a2,b2]=L2,rad=Math.PI/180;
+const C1=Math.hypot(a1,b1),C2=Math.hypot(a2,b2),Cb=(C1+C2)/2,G=0.5*(1-Math.sqrt(Math.pow(Cb,7)/(Math.pow(Cb,7)+Math.pow(25,7))));
+const a1p=(1+G)*a1,a2p=(1+G)*a2,C1p=Math.hypot(a1p,b1),C2p=Math.hypot(a2p,b2);
+const h=(b,a)=>{if(!a&&!b)return 0;let x=Math.atan2(b,a)/rad;return x<0?x+360:x;};const h1=h(b1,a1p),h2=h(b2,a2p);
+const dL=l2-l1,dC=C2p-C1p;let dh=0;if(C1p*C2p){dh=h2-h1;if(dh>180)dh-=360;else if(dh<-180)dh+=360;}
+const dH=2*Math.sqrt(C1p*C2p)*Math.sin(dh*rad/2);const Lb=(l1+l2)/2,Cbp=(C1p+C2p)/2;let hb=h1+h2;
+if(C1p*C2p){if(Math.abs(h1-h2)>180)hb=(h1+h2+360)/2;else hb=(h1+h2)/2;if(hb>=360)hb-=360;}
+const T=1-0.17*Math.cos((hb-30)*rad)+0.24*Math.cos(2*hb*rad)+0.32*Math.cos((3*hb+6)*rad)-0.20*Math.cos((4*hb-63)*rad);
+const dth=30*Math.exp(-Math.pow((hb-275)/25,2)),RC=2*Math.sqrt(Math.pow(Cbp,7)/(Math.pow(Cbp,7)+Math.pow(25,7)));
+const SL=1+0.015*Math.pow(Lb-50,2)/Math.sqrt(20+Math.pow(Lb-50,2)),SC=1+0.045*Cbp,SH=1+0.015*Cbp*T,RT=-Math.sin(2*dth*rad)*RC;
+return Math.sqrt(Math.pow(dL/(kL*SL),2)+Math.pow(dC/SC,2)+Math.pow(dH/SH,2)+RT*(dC/SC)*(dH/SH));}
+// a tint turned the other way round (a cream gone bluish, a grey gone pink) reads as a different colour even when the
+// difference is small: such candidates come last unless nothing else is near
+// and a colour that loses its colourfulness is exactly the paleness this is about: half of the chroma lost is added on
+// (a twentieth of any gained: of two near ties, the less garish one — a brown stays brown rather than red)
+const hueFlip = (A, B) => { const ca = Math.hypot(A[1], A[2]), cb = Math.hypot(B[1], B[2]), loss = Math.max(0, ca - cb) * 0.5 + Math.max(0, cb - ca) * 0.05; if (ca < 4 || cb < 4) return loss; const cos = (A[1] * B[1] + A[2] * B[2]) / (ca * cb); return loss + (cos < 0 ? 12 : 0); };
+const LAB9 = []; for (let i = 0; i < 512; i++) LAB9.push(lab([DAC[i & 7], DAC[(i >> 3) & 7], DAC[i >> 6]]));
+// arcade colours closer than this are one colour here (the night sky's two dark blues I and 2, the two skin tones b and
+// G): the 3-bit steps cannot show that difference truly, and keeping them apart made the dithered skies cost many more
+// backdrop tiles than VRAM has (S1 360 → 444 of 399)
+const SAME = 5;
+function setPal(p) {
+  PAL = p; D.clear();
+  const ks = Object.keys(p), L = {}; for (const k of ks) L[k] = lab([1, 3, 5].map(i => parseInt(p[k].slice(i, i + 2), 16)));
+  // groups: letters of the same hex, or closer than SAME (joined in chains)
+  const grp = {}; ks.forEach(k => { grp[k] = k; }); const root = k => grp[k] === k ? k : (grp[k] = root(grp[k]));
+  for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) if (p[ks[i]].toLowerCase() === p[ks[j]].toLowerCase() || de2000(L[ks[i]], L[ks[j]]) < SAME) grp[root(ks[j])] = root(ks[i]);
+  const groups = [...new Set(ks.map(root))].map(r => ks.filter(k => root(k) === r));
+  // a group's error on each 9-bit colour (index r | g << 3 | b << 6): the sum of its letters'; its 12 nearest are candidates
+  const cand = groups.map(g => LAB9.map((q, i) => [g.reduce((e, k) => e + de2000(L[k], q) + hueFlip(L[k], q), 0), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 12));
+  // different groups may not land on one colour (a face's light and shade, white and cream): the assignment with the
+  // smallest total error under that rule (Hungarian method)
+  const cols = [...new Set(cand.flatMap(c => c.map(x => x[1])))];
+  const cost = cand.map(c => { const m = new Map(c.map(x => [x[1], x[0]])); return cols.map(i => m.has(i) ? m.get(i) : 1e6); });
+  const hit = hungarian(cost);
+  groups.forEach((g, r) => { const i = cols[hit[r]]; for (const k of g) md[k] = [i & 7, (i >> 3) & 7, i >> 6]; });
+}
+// rows ≤ columns; returns the column of each row (minimum total cost)
+function hungarian(a) {
+  const n = a.length, m = a[0].length, INF = 1e18, u = new Array(n + 1).fill(0), v = new Array(m + 1).fill(0), pp = new Array(m + 1).fill(0), way = new Array(m + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    pp[0] = i; let j0 = 0; const minv = new Array(m + 1).fill(INF), used = new Array(m + 1).fill(false);
+    do {
+      used[j0] = true; const i0 = pp[j0]; let d = INF, j1 = 0;
+      for (let j = 1; j <= m; j++) if (!used[j]) { const c = a[i0 - 1][j - 1] - u[i0] - v[j]; if (c < minv[j]) { minv[j] = c; way[j] = j0; } if (minv[j] < d) { d = minv[j]; j1 = j; } }
+      for (let j = 0; j <= m; j++) if (used[j]) { u[pp[j]] += d; v[j] -= d; } else minv[j] -= d;
+      j0 = j1;
+    } while (pp[j0] !== 0);
+    do { const j1 = way[j0]; pp[j0] = pp[j1]; j0 = j1; } while (j0);
+  }
+  const r = new Array(n); for (let j = 1; j <= m; j++) if (pp[j]) r[pp[j] - 1] = j - 1; return r;
+}
 const mdWord = l => { const [r, g, b] = md[l]; return (b << 9) | (g << 5) | (r << 1); };
-const rgb8 = l => md[l].map(v => Math.round(v * 255 / 7));
+const rgb8 = l => md[l].map(v => DAC[v]);   // what the screen shows
 // redmean distance on 8-bit values
 const D = new Map();
 function dist(a, b) {

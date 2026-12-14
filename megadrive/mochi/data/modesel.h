@@ -60,12 +60,12 @@ extern const u8 MS_SKYR[28];
 extern const u8 MS_SKYK[240];
 extern const u8 MS_SKYM[184];
 #define MSV_SPR 1077
-#define MSV_SEAL 1317
-#define MSV_CLOUD 1371
+#define MSV_SEAL 1321
+#define MSV_CLOUD 1375
 #define MS_CLCELLS 24
-#define MSV_BAND 1353
-#define MSV_CACHE 1419
-#define MS_CACHEN 117
+#define MSV_BAND 1357
+#define MSV_CACHE 1423
+#define MS_CACHEN 113
 #define MS_RAMT 548
 #define MS_RAMP 89
 extern const u16 MS_BMAP[1120];
@@ -165,7 +165,7 @@ extern const u16 MS_SF[284];
 #define MSF_BAND98 69
 #define MSF_BAND99 70
 #define MS_NSF 71
-extern const u16 MS_LZ[7841];
+extern const u16 MS_LZ[7892];
 extern const u16 MS_LZC[130];
 #define MS_NLZ 26
 #define MS_NLZ0 6

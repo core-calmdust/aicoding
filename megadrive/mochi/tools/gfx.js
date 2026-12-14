@@ -178,6 +178,10 @@ for (let seed = 0; seed < 5; seed++) for (let t = 0; t < 30; t++) {
 const strips = [];
 for (const f of FR) { f.tw = Math.ceil(f.im.w / 8); f.th = Math.ceil(f.im.h / 8); f.cols = []; for (let c = 0; c < f.tw; c++) { const it = { hist: hist(f.im, c * 8, 0, 8, f.th * 8), w: f.w * (/^wind/.test(f.name) ? 0.02 : 1), allow: [0, 1] }; f.cols.push(it); strips.push(it); } }
 const sprErr = PO.optimise([P2, P3], strips);
+// the gust's lines are faint and fast (their colours count 1/50 above): one palette for the whole frame, the one that
+// fits it best, so that a frame is as few hardware sprites as its shape allows (fanning is the heaviest scene)
+const WINDF = f => /^wind/.test(f.name);
+for (const f of FR) if (WINDF(f)) { const e = [0, 1].map(p => f.cols.reduce((s, it) => s + PO.itemErr(it.hist, [P2, P3][p].slots), 0)), p = e[0] <= e[1] ? 0 : 1; for (const it of f.cols) it.pal = p; }
 console.log('sprite palettes: error', Math.round(sprErr), 'P2', P2.slots.map(l => l || '.').join(''), 'P3', P3.slots.map(l => l || '.').join(''));
 const SPAL = [P2.slots, P3.slots];
 
@@ -188,19 +192,39 @@ const parts = [], frames = [];
 for (const f of FR) {
   const first = parts.length;
   // runs of columns sharing a palette, at most 4 wide; tall frames split into 4-tile-high bands
-  let c = 0;
-  while (c < f.tw) {
-    const p = f.cols[c].pal; let w = 1; while (c + w < f.tw && w < 4 && f.cols[c + w].pal === p) w++;
+  const cellEmpty = (cx, ry) => { for (let y = ry * 8; y < ry * 8 + 8; y++) for (let x = cx * 8; x < cx * 8 + 8; x++) if (y < f.im.h && x < f.im.w && f.im.px[y][x] != null) return false; return true; };
+  const put = (c, w, r, h, p) => {
+    const t0 = sprTiles.length / 8;
+    for (let cx = 0; cx < w; cx++) for (let ry = 0; ry < h; ry++) sprTiles.push(...tileWords(f.im, (c + cx) * 8, (r + ry) * 8, SPAL[p]));   // column-major, as the VDP wants
+    parts.push({ t: t0, w, h, pal: 2 + p, dx: c * 8, dy: r * 8 });
+  };
+  if (WINDF(f)) {
+    // the gust (one palette, thin lines with gaps): in each 4-tile band, runs of non-empty columns, empty rows trimmed
+    const p = f.cols[0].pal;
     for (let r = 0; r < f.th; r += 4) {
-      const h = Math.min(4, f.th - r);
-      // skip an all-empty block
-      let empty = true; for (let y = r * 8; y < (r + h) * 8 && empty; y++) for (let x = c * 8; x < (c + w) * 8; x++) if (y < f.im.h && x < f.im.w && f.im.px[y][x] != null) { empty = false; break; }
-      if (empty) continue;
-      const t0 = sprTiles.length / 8;
-      for (let cx = 0; cx < w; cx++) for (let ry = 0; ry < h; ry++) sprTiles.push(...tileWords(f.im, (c + cx) * 8, (r + ry) * 8, SPAL[p]));   // column-major, as the VDP wants
-      parts.push({ t: t0, w, h, pal: 2 + p, dx: c * 8, dy: r * 8 });
+      const h = Math.min(4, f.th - r); let c = 0;
+      while (c < f.tw) {
+        const colEmpty = cx => { for (let ry = r; ry < r + h; ry++) if (!cellEmpty(cx, ry)) return false; return true; };
+        if (colEmpty(c)) { c++; continue; }
+        let w = 1; while (c + w < f.tw && w < 4 && !colEmpty(c + w)) w++;
+        let r0 = r, r1 = r + h; const rowEmpty = ry => { for (let cx = c; cx < c + w; cx++) if (!cellEmpty(cx, ry)) return false; return true; };
+        while (rowEmpty(r0)) r0++; while (rowEmpty(r1 - 1)) r1--;
+        put(c, w, r0, r1 - r0, p); c += w;
+      }
     }
-    c += w;
+  } else {
+    let c = 0;
+    while (c < f.tw) {
+      const p = f.cols[c].pal; let w = 1; while (c + w < f.tw && w < 4 && f.cols[c + w].pal === p) w++;
+      for (let r = 0; r < f.th; r += 4) {
+        const h = Math.min(4, f.th - r);
+        // skip an all-empty block
+        let empty = true; for (let ry = r; ry < r + h && empty; ry++) for (let cx = c; cx < c + w; cx++) if (!cellEmpty(cx, ry)) { empty = false; break; }
+        if (empty) continue;
+        put(c, w, r, h, p);
+      }
+      c += w;
+    }
   }
   frames.push({ name: f.name, p0: first, n: parts.length - first, ox: f.ox, oy: f.oy, w: f.tw * 8, h: f.th * 8, tiles: parts.slice(first).reduce((s, q) => s + q.w * q.h, 0) });
 }
