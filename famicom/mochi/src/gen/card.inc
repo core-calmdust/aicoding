@@ -15,9 +15,9 @@ CARD_GY = 64   ; the letters' tiles (rounds 2+: 16 lower)
 card_lt: .byte 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63   ; S T A G E: 3 columns x 2
 card_ld: .byte 65, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 87, 89, 91, 93, 95, 97, 99, 101, 103, 105, 107, 109, 111, 113, 115, 117, 119, 121, 123   ; the digits 1-5 (right after card_lt)
 CARD_HDIG = $2112   ; ROUND n: the number (tens first)
-card_qlo: .byte <$220D, <$222B   ; his word: the units (tens to the left)
-card_qhi: .byte >$220D, >$222B
+card_qlo: .byte <$220D, <$222E   ; his word: the units (tens to the left)
+card_qhi: .byte >$220D, >$222E
 card_digt: .byte 54, 61   ; when the typing reaches it
-card_dh: .byte 246, 234, 160, 163, 235, 173, 247, 175, 255, 161, 125, 121, 142, 147, 123, 158, 127, 161, 140, 143   ; per language (ja, en) 0-9
-card_dq: .byte 126, 122, 145, 148, 124, 160, 139, 162, 141, 146   ; en 0-9
-card_dg: .byte 196, 206, 250, 238, 192, 204, 0, 177, 194, 206, 217, 254, 194, 207, 226, 170, 124, 200, 225, 251, 203, 208, 244, 180, 197, 205, 245, 180, 201, 210, 214, 176, 195, 207, 227, 170, 196, 206, 231, 248   ; ja: per digit 4 tiles (TL TR BL BR)
+card_dh: .byte 247, 237, 163, 166, 238, 177, 248, 179, 162, 164, 124, 120, 141, 146, 122, 157, 126, 160, 139, 142   ; per language (ja, en) 0-9
+card_dq: .byte 125, 121, 144, 147, 123, 159, 127, 161, 140, 145   ; en 0-9
+card_dg: .byte 200, 211, 251, 240, 197, 209, 0, 181, 198, 211, 220, 161, 198, 212, 230, 173, 194, 204, 229, 252, 208, 213, 245, 185, 201, 210, 246, 185, 206, 215, 218, 180, 199, 212, 231, 173, 200, 211, 235, 249   ; ja: per digit 4 tiles (TL TR BL BR)

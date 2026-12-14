@@ -717,10 +717,10 @@ static void in_open(void) {
   IV.nd = 0; for (i = 0; i < 5; i++) if (seen & (1 << ORDER[i])) IV.debt[IV.nd++] = i;
   IV.debt[IV.nd++] = 5;   /* (the daruma he throws) */
   IV.dk = BT_INDIG_IX[5 * BT_IN_NDIG]; IV.rk = BT_INRIB_IX[5 * BT_IN_NRIB];   /* (the card's pictures without the stage's) */ IV.qn = IV.rn = 0; IV.qs = 0;
-  if (S.round > 1 && S.stage == 0) {   /* ROUND r: THE INTEREST HAS GROWN. */
+  if (S.round > 1 && S.stage == 0) {   /* ROUND r: I FOUND MORE DEBTORS. */
     char d[4]; u8 k = 0; const char *z; game_num(S.round, d, 1);
     if (S.ja) { while (d[k]) *q++ = TX_digits_ja[d[k++] - '0']; k = 0; while (TX_round_ja[k]) *q++ = TX_round_ja[k++]; }
-    else { z = "ROUND "; while (*z) *q++ = (u8)*z++; while (d[k]) *q++ = (u8)d[k++]; z = ": THE INTEREST HAS GROWN."; while (*z) *q++ = (u8)*z++; }
+    else { z = "ROUND "; while (*z) *q++ = (u8)*z++; while (d[k]) *q++ = (u8)d[k++]; z = ": I FOUND MORE DEBTORS."; while (*z) *q++ = (u8)*z++; }
     *q = 0; IV.q = IN_QB;
   } else IV.q = S.ja ? ja_quote(S.stage) : en_quote(S.stage);
   IV.qx = 160 - cv_wtw(IV.q) / 2;

@@ -183,9 +183,9 @@ module.exports = function (X) {
   for (let st = 0; st < 5; st++) { qRv.push(reveal('cdq_en' + st, QUOTES[st], CB, s => qen(s)())); qRv.push(reveal('cdq_ja' + st, JA.quotes[st], CB, s => qja(s)())); }
   C.c += `const u16 CD_QRV[10] = {${qRv.join(',')}};\nconst u16 CD_QW[10] = {${[0, 1, 2, 3, 4].flatMap(st => [D.tw(QUOTES[st]), game('ja').jw(JA.quotes[st])]).join(',')}};\n`;
   C.h += 'extern const u16 CD_QRV[10], CD_QW[10];   /* stage*2 + ja */\n';
-  // later rounds on stage 1: "ROUND n: THE INTEREST HAS GROWN." / "n周目：利息がふくらんだぞ。" — the number from glyphs
+  // later rounds on stage 1: "ROUND n: I FOUND MORE DEBTORS." / "n周目：借り手を増やしておいたぞ。" — the number from glyphs
   def('CD_RV_ROUND_EN', reveal('cdq_ren0', 'ROUND ', CB, s => qen(s)()));
-  def('CD_RV_ROUND_EN2', reveal('cdq_ren1', ': THE INTEREST HAS GROWN.', CB, s => qen(s)()));
+  def('CD_RV_ROUND_EN2', reveal('cdq_ren1', ': I FOUND MORE DEBTORS.', CB, s => qen(s)()));
   def('CD_RV_ROUND_JA', reveal('cdq_rja', JA.round, CB, s => qja(s)()));
   for (let d = 0; d < 10; d++) { scr('cd_den' + d, CB, () => qen(String(d))()); scr('cd_dja' + d, CB, () => qja(JA.digits[d])()); }
   scr('cd_sig_ja', CB, () => game('ja').jtext(JA.sig, 300, BY + 48 + 18, 'q', { a: 'r', layers: [['q', 0, 0]] }));
@@ -201,7 +201,7 @@ module.exports = function (X) {
     g.save(); g.beginPath(); g.rect(mx + 1, my + 1, 16, 16); g.clip(); D.spr(sp, mx + 1 - (big ? 4 : 0), my + 1 + (big ? 0 : 1) - (big ? 1 : 0)); g.restore();
     D.px(mx + 8, my - 1, 'F'); });
   C.c += `const s8 CD_MUG_DROP[9] = {${Array.from({ length: 9 }, (_, j) => -Math.round((1 - K.bounce(j / 8)) * 10)).join(',')}};\n`; C.h += 'extern const s8 CD_MUG_DROP[9];\n';
-  def('CD_ROUND_W', D.tw('ROUND ')); def('CD_ROUND_W2', D.tw(': THE INTEREST HAS GROWN.')); def('CD_ROUNDJA_W', game('ja').jw(JA.round));
+  def('CD_ROUND_W', D.tw('ROUND ')); def('CD_ROUND_W2', D.tw(': I FOUND MORE DEBTORS.')); def('CD_ROUNDJA_W', game('ja').jw(JA.round));
   // the play screen's TEXT palette for "ROUND n" over the lettering ('e', no shadow): the text palettes (ngart.js STP)
 
   /* ---------------- the tutorial's boxes ---------------- */

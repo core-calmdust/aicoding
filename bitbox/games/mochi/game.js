@@ -67,7 +67,7 @@ const JA = {
     ['左右の端はつながっている。', '右へ抜けると左から出る'], ['小さい妖怪は跳び越せる。', 'たぬきのぽんたんを跳び越そう'], ['うちわを拾って {F} で風。', '止まった妖怪に触ると蹴り飛ばせる'], ['大きな鬼のあおべえは跳び越せない。', 'はしごで逃げながら団子を取ろう'], ['団子を全部取ると、天狗が', '「月の餅」を落とす。取ればクリア！']],
   keys: 'ＺＸＡＢ',
   cast: ['ツキミ', 'クロバネ', 'ゆらりん', 'ぽんたん', 'あおべえ', 'ころりん'],
-  digits: '０１２３４５６７８９', round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
+  digits: '０１２３４５６７８９', round: '周目：借り手を増やしておいたぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
 };
 /* /JA */
 const HURRY_AT = 1000, TIME_REFILL = 2000;   // the stage timer: HURRY! at 1000 left, TIME OVER at 0; the life after a TIME OVER gets 2000 of TIME
@@ -1420,7 +1420,7 @@ const G = {
     const qy = by + 48;
     if (T > 52) {
       if (ja) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + JA.round : JA.quotes[S.stage]; this.jtext(K.type(q, T - 52, 0.5), 160, qy - 2, 'f', { a: 'c', layers: [['E', 1, 1], ['f', 0, 0]] }); if (T > 90) this.jtext(JA.sig, 300, qy + 18, 'q', { a: 'r', layers: [['q', 0, 0]] }); }
-      else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(K.type(q, T - 52, 0.8), 160, qy, 'f', { a: 'c', sh: 'E' }); if (T > 96) D.text('- MOCHI KING', 300, qy + 13, 'q', { a: 'r', sh: false }); }
+      else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': I FOUND MORE DEBTORS.' : QUOTES[S.stage]; D.text(K.type(q, T - 52, 0.8), 160, qy, 'f', { a: 'c', sh: 'E' }); if (T > 96) D.text('- MOCHI KING', 300, qy + 13, 'q', { a: 'r', sh: false }); }
     }
     // what is owed here: the dango to bring back, and the faces of the debtors (mugshots that drop in one by one)
     if (T > 60 && this.L) {
