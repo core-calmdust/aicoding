@@ -79,7 +79,10 @@ def icon(emblem, word=True):
     """the icon like BITBOX ARCADE's: the emblem big over a small cream pill with the word (word=False: the emblem alone,
     for the 16–32 px favicon where the letters cannot be read)"""
     p = 'b8-'
-    if word: eh, ey, py = 46, 3, 47      # こあ 2026-12-14「もっとアイコンとロゴを大きく」: the pill ends above y ≈ 71 (the top page's corner badges)
+    if word:   # こあ 2026-12-14「もっとアイコンとロゴを大きく」「文字の部分が上擦ってる、バランスよく」: the chip and the pill as one
+        # group, its middle a little above the tile's (BIT8YTE is for a computer, so the top page's phone badge never sits there)
+        eh = 42; s_ = eh / 26; top, legs = 2.4 * s_, 24.4 * s_; H_ = 2.2 * 10.6; gap_ = 3
+        ey = 47 - (top + legs + gap_ + H_) / 2; py = ey + legs + gap_
     else: eh, ey = 80, 10
     ew = eh * B.CUBE_W; ex = 48 - ew / 2
     glow = (f'<radialGradient id="{p}gl"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
