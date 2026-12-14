@@ -52,6 +52,10 @@ const ENDS = {
 // Same scenes as round 1 (sc), their own Japanese lines (jt).
 const ENDING2 = { sc: 'throne', jt: 'throne2', l: ['MOCHI KING: GRR... YOU AGAIN?', 'MORE DEBTORS, AND YOU WON\'T QUIT.', 'SERVE ME FOREVER - OR TEAR AGAIN?'] };
 const TEAR2 = { sc: 'tear', jt: 'tear2', l: ['TSUKIMI TORE IT UP ONCE MORE!', 'MOCHI KING: THIS STUBBORN RABBIT!', 'NEXT TIME YOU\'LL PAY EVEN MORE!'] };
+// from round 3 on, his bluster peels away (こあ2 2026-12-14「3周目は大王が怯んでる、以降はそれが続く」B案)
+const ENDING3 = { sc: 'throne', jt: 'throne3', l: ['MOCHI KING: WH-WHY WON\'T YOU QUIT?', 'I\'M THE ONE WHO WANTS TO QUIT...', 'SERVE ME FOREVER - OR TEAR AGAIN?'] };
+const TEAR3 = { sc: 'tear', jt: 'tear3', l: ['TSUKIMI TORE IT UP YET AGAIN!', 'MOCHI KING: EEK! S-STOP IT...', 'I\'LL... CUT THE INTEREST...'] };
+const ROUND_Q = r => 'ROUND ' + r + (r > 2 ? ': TH-THIS TIME FOR SURE...' : ': I FOUND MORE DEBTORS.');
 const QUOTES = ['THE TANUKI OWE ME. TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBTS.', 'POUND THEM FLAT IF YOU MUST.', 'THE ONI NEVER PAY. MAKE THEM.', 'COME HOME, LITTLE COLLECTOR.'];
 // Japanese story, drawn with the DotGothic16 glyphs in jpfont.js (こあ 2026-12-11「日本語を選択してる時は日本語に」).
 // After changing any text between the JA markers, run: python3 tools/bitbox-jpfont.py
@@ -66,6 +70,8 @@ const JA = {
   tear: ['ツキミは契約書をびりびりに破った！', '餅大王：生意気なうさぎめ！ならば', '利息をつけて、ぜんぶ払い直せ！'],
   throne2: ['餅大王：ぐぬぬ…また集めてきたか。', '借り手を増やしても音を上げぬとは。', '永遠に仕えるか、また破るか？'],
   tear2: ['ツキミは契約書をまた破り捨てた！', '餅大王：ええい、しぶというさぎめ！', '次はもっと払わせてやる！'],
+  throne3: ['餅大王：な、なぜ音を上げぬのだ…', 'わしの方が音を上げそうだ。', '永遠に仕えるか、また破るか？'],
+  tear3: ['ツキミはまたも契約書を破った！', '餅大王：ひいっ！や、やめてくれ…', '利息は…ま、まけてやるから…'],
   quotes: ['たぬきどもの借りだ。根こそぎ取れ。', '神とて借りは返すものよ。', '払わぬなら、餅のようについてしまえ。', '鬼は決して払わぬ。払わせろ。', '帰ってこい、小さな取り立て人よ。'],
   title: 'ぺったんたん！',
   // digits: full-width, so the round number matches the 16px kana (koa 2026-12-11)
@@ -73,7 +79,7 @@ const JA = {
     ['左右の端はつながっている。', '右へ抜けると左から出る'], ['小さい妖怪は跳び越せる。', 'たぬきのぽんたんを跳び越そう'], ['うちわを拾って {F} で風。', '止まった妖怪に触ると蹴り飛ばせる'], ['大きな鬼のあおべえは跳び越せない。', 'はしごで逃げながら団子を取ろう'], ['団子を全部取ると、天狗が', '「月の餅」を落とす。取ればクリア！']],
   keys: 'ＺＸＡＢ',
   cast: ['ツキミ', 'クロバネ', 'ゆらりん', 'ぽんたん', 'あおべえ', 'ころりん'],
-  digits: '０１２３４５６７８９', round: '周目：借り手を増やしておいたぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
+  digits: '０１２３４５６７８９', round: '周目：借り手を増やしておいたぞ。', round3: '周目：こ、今度こそ逃がさぬぞ…', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
 };
 /* /JA */
 const HURRY_AT = 1000, TIME_REFILL = 2000;   // the stage timer: HURRY! at 1000 left, TIME OVER at 0; the life after a TIME OVER gets 2000 of TIME
@@ -1425,8 +1431,8 @@ const G = {
     // the Mochi King's word on each debt (later rounds: the interest), in ink
     const qy = by + 48;
     if (T > 52) {
-      if (ja) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + JA.round : JA.quotes[S.stage]; this.jtext(K.type(q, T - 52, 0.5), 160, qy - 2, 'f', { a: 'c', layers: [['E', 1, 1], ['f', 0, 0]] }); if (T > 90) this.jtext(JA.sig, 300, qy + 18, 'q', { a: 'r', layers: [['q', 0, 0]] }); }
-      else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': I FOUND MORE DEBTORS.' : QUOTES[S.stage]; D.text(K.type(q, T - 52, 0.8), 160, qy, 'f', { a: 'c', sh: 'E' }); if (T > 96) D.text('- MOCHI KING', 300, qy + 13, 'q', { a: 'r', sh: false }); }
+      if (ja) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + (S.round > 2 ? JA.round3 : JA.round) : JA.quotes[S.stage]; this.jtext(K.type(q, T - 52, 0.5), 160, qy - 2, 'f', { a: 'c', layers: [['E', 1, 1], ['f', 0, 0]] }); if (T > 90) this.jtext(JA.sig, 300, qy + 18, 'q', { a: 'r', layers: [['q', 0, 0]] }); }
+      else { const q = S.round > 1 && S.stage === 0 ? ROUND_Q(S.round) : QUOTES[S.stage]; D.text(K.type(q, T - 52, 0.8), 160, qy, 'f', { a: 'c', sh: 'E' }); if (T > 96) D.text('- MOCHI KING', 300, qy + 13, 'q', { a: 'r', sh: false }); }
     }
     // what is owed here: the dango to bring back, and the faces of the debtors (mugshots that drop in one by one)
     if (T > 60 && this.L) {
@@ -1531,7 +1537,7 @@ const G = {
       x0 += (half ? 8 : 16) * sc;
     }
   },
-  storyPanel() { const S = this.S, r2 = S.round > 1; return S.mode === 'opening' ? OPENING[S.sp] : S.mode === 'ending' ? (r2 ? ENDING2 : ENDING) : S.mode === 'eserve' ? ENDS.serve : r2 ? TEAR2 : ENDS.tear; },
+  storyPanel() { const S = this.S, r = S.round; return S.mode === 'opening' ? OPENING[S.sp] : S.mode === 'ending' ? (r > 2 ? ENDING3 : r > 1 ? ENDING2 : ENDING) : S.mode === 'eserve' ? ENDS.serve : r > 2 ? TEAR3 : r > 1 ? TEAR2 : ENDS.tear; },
   stepStory() {
     const S = this.S, pn = this.storyPanel(), full = this.storyLines(pn).join('').length * 2 + 20, a = IN.p('a');
     if (S.mode === 'opening') {

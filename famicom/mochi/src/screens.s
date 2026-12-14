@@ -743,9 +743,10 @@ scores_step:
 ; ---------------- the mode select: select.s ----------------
 
 ; ---------------- the story ----------------
-; (+3: round 2 on, the throne's and the tear's own words over the same scenes: THRONE2 at 7, TEAR2 at 9; 8 unused)
-st_pic_ja: .byte PIC_ST_BITE_JA, PIC_ST_KING_JA, PIC_ST_DEAL_JA, PIC_ST_SIGN_JA, PIC_ST_THRONE_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR_JA, PIC_ST_THRONE2_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR2_JA
-st_pic_en: .byte PIC_ST_BITE_EN, PIC_ST_KING_EN, PIC_ST_DEAL_EN, PIC_ST_SIGN_EN, PIC_ST_THRONE_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR_EN, PIC_ST_THRONE2_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR2_EN
+; (+3: round 2, the throne's and the tear's own words over the same scenes: THRONE2 at 7, TEAR2 at 9; +6: round 3 on,
+;  THRONE3 at 10, TEAR3 at 12; 8 and 11 unused)
+st_pic_ja: .byte PIC_ST_BITE_JA, PIC_ST_KING_JA, PIC_ST_DEAL_JA, PIC_ST_SIGN_JA, PIC_ST_THRONE_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR_JA, PIC_ST_THRONE2_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR2_JA, PIC_ST_THRONE3_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR3_JA
+st_pic_en: .byte PIC_ST_BITE_EN, PIC_ST_KING_EN, PIC_ST_DEAL_EN, PIC_ST_SIGN_EN, PIC_ST_THRONE_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR_EN, PIC_ST_THRONE2_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR2_EN, PIC_ST_THRONE3_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR3_EN
 opening_enter:
   lda #MUS_PALACE
   jsr mus_play
@@ -764,6 +765,12 @@ story_enter:               ; A = scene
   cpx #SC_TEAR
   bne @r1
 @r2:
+  inx
+  inx
+  inx
+  lda g_round             ; round 3 on: his bluster gone (game.js ENDING3 / TEAR3)
+  cmp #3
+  bcc @r1
   inx
   inx
   inx
@@ -1042,9 +1049,17 @@ intro_enter:
   cpy #2
   bcc :+
   lda #PIC_INTROR_JA
+  cpy #3                  ; round 3 on: his bluster peels away (game.js ROUND_Q)
+  bcc @rj
+  lda #PIC_INTROR3_JA
+@rj:
   ldy g_lang
   beq :+
   lda #PIC_INTROR_EN
+  ldy g_round
+  cpy #3
+  bcc :+
+  lda #PIC_INTROR3_EN
 : tax
   jsr pic_load
   lda #0

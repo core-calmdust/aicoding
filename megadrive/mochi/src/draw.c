@@ -719,8 +719,8 @@ static void in_open(void) {
   IV.dk = BT_INDIG_IX[5 * BT_IN_NDIG]; IV.rk = BT_INRIB_IX[5 * BT_IN_NRIB];   /* (the card's pictures without the stage's) */ IV.qn = IV.rn = 0; IV.qs = 0;
   if (S.round > 1 && S.stage == 0) {   /* ROUND r: I FOUND MORE DEBTORS. */
     char d[4]; u8 k = 0; const char *z; game_num(S.round, d, 1);
-    if (S.ja) { while (d[k]) *q++ = TX_digits_ja[d[k++] - '0']; k = 0; while (TX_round_ja[k]) *q++ = TX_round_ja[k++]; }
-    else { z = "ROUND "; while (*z) *q++ = (u8)*z++; while (d[k]) *q++ = (u8)d[k++]; z = ": I FOUND MORE DEBTORS."; while (*z) *q++ = (u8)*z++; }
+    if (S.ja) { while (d[k]) *q++ = TX_digits_ja[d[k++] - '0']; k = 0; { const u16 *rj = S.round > 2 ? TX_round3_ja : TX_round_ja; while (rj[k]) *q++ = rj[k++]; } }
+    else { z = "ROUND "; while (*z) *q++ = (u8)*z++; while (d[k]) *q++ = (u8)d[k++]; z = S.round > 2 ? ": TH-THIS TIME FOR SURE..." : ": I FOUND MORE DEBTORS."; while (*z) *q++ = (u8)*z++; }   /* (round 3 on: game.js ROUND_Q) */
     *q = 0; IV.q = IN_QB;
   } else IV.q = S.ja ? ja_quote(S.stage) : en_quote(S.stage);
   IV.qx = 160 - cv_wtw(IV.q) / 2;
