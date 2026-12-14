@@ -1112,17 +1112,17 @@ const G = {
       for (let r = 0; r < 5; r++) D.rect(cx - r, cy + d * (r - 2), r * 2 + 1, 1, col);
     }
     if (S.saved) { D.text('CREW', 248, 16, '#7ef0a0', { sh: false }); D.text('x' + S.saved, 286, 16, '#ffffff', { sh: false }); }
-    // LIFE: one cell per hit point, the last one throbs; cells flash white when life comes back
-    const m = this.hpMax(), cw = m > 6 ? 4 : 5, sp = cw + 1, bw = m * sp + 7;
-    g.globalAlpha = 0.8; D.rect(95, 13, bw, 17, '#0c1428'); g.globalAlpha = 1; D.frame(95, 13, bw, 17, P.hp <= 1 && (S.t & 16) ? '#c83a4a' : '#3a6aa8');
-    D.text('LIFE', 99, 15, '#ff8aa0', { sh: false });
+    // LIFE (bottom left, こあ2 2026-12-14「ライフは左下の方がいいかも」): one cell per hit point, the last one throbs;
+    // cells flash white when life comes back
+    const m = this.hpMax(), cw = m > 6 ? 7 : 9, sp = cw + 2, bx = 6, by = 222, bw = 47 + m * sp, low1 = P.hp <= 1;
+    g.globalAlpha = 0.8; D.rect(bx, by, bw, 13, '#0c1428'); g.globalAlpha = 1; D.frame(bx, by, bw, 13, low1 && (S.t & 16) ? '#c83a4a' : '#3a6aa8');
+    D.text('LIFE', bx + 4, by + 3, '#ff8aa0', { sh: false });
     for (let i = 0; i < m; i++) {
-      const on = i < P.hp, x0 = 99 + i * sp;
-      D.rect(x0, 23, cw, 5, '#1a1020');
+      const on = i < P.hp, x0 = bx + 44 + i * sp;
+      D.rect(x0, by + 3, cw, 7, '#1a1020');
       if (on) {
-        const low = P.hp <= 1 && (S.t & 8);
-        D.rect(x0, 23, cw, 5, S.healT > 0 && (S.t & 4) ? '#ffffff' : low ? '#ff9a3a' : P.hp <= 2 ? '#ff3a4a' : '#ff4a6a');
-        D.rect(x0, 23, cw, 1, '#ffb4c0');
+        D.rect(x0, by + 3, cw, 7, S.healT > 0 && (S.t & 4) ? '#ffffff' : low1 && (S.t & 8) ? '#ff9a3a' : P.hp <= 2 ? '#ff3a4a' : '#ff4a6a');
+        D.rect(x0, by + 3, cw, 2, '#ffb4c0'); D.rect(x0, by + 9, cw, 1, '#a8203a');
       }
     }
   },
