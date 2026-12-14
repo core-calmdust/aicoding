@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Türkçe (js/ui/i18n.js T.add; missing words fall back to English) */
+/* BIT8YTE — Türkçe (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('tr', {
 "sub": "NSF piyano rulosu sıralayıcısı",
 "lab": "Laboratuvar",
@@ -141,7 +141,7 @@ T.add('tr', {
 "st_flat": "Düz",
 "help": "Nasıl kullanılır",
 "helpBody": "<b>Kalem</b>: boş bir yere tıklayarak nota koyun, uzunluğu için sürükleyin. Taşımak için notayı, uzunluğu değiştirmek için sağ kenarını sürükleyin, silmek için sağ tıklayın.<br><b>Seç</b>: bir kutu sürükleyin. Shift ile kalem de seçer.<br><b>Vuruş gücü</b>: alttaki şeritte sürükleyerek çizin (seçim varsa yalnızca o değişir). Çubuğun rengi çaldığı enstrüman bölgesidir (artikülasyon).<br><b>Tuşlar</b>: Boşluk çal/durdur, ↑↓ yarım ses (Shift: oktav), ←→ bir ızgara adımı, Delete, Ctrl+C/V/X/A/Z/Y, Ctrl+tekerlek zamanda yakınlaştır, Alt+tekerlek perdede yakınlaştır.<br><b>Akorlar</b>: notaları aynı yere üst üste koyun. Bir kanal bunları hızlı arpej olarak çalar ve rulo, değişen perdeyi beyaz bir çizgiyle gösterir (hız ve yön: enstrümanın “Akor arpeji”).<br><b>Kayıt</b>: çalarken kaydetmek için ● düğmesine basın. Bir MIDI klavye (MIDI düğmesiyle açın) veya bilgisayar klavyesi (Z–M, Q–U) ile çalın. Birlikte basılan tuşlar akor olur.",
-"pcOnly": "CHIP STUDIO bilgisayar veya yatay tutulan tablet için tasarlandı.",
+"pcOnly": "BIT8YTE bilgisayar veya yatay tutulan tablet için tasarlandı.",
 "empty": "boş",
 "confirmDel": "Silinsin mi?",
 "yes": "Evet",

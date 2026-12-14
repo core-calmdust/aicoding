@@ -1,4 +1,4 @@
-/* CHIP STUDIO — video containers for the video export: what the browser's encoders (WebCodecs) give, put in a file.
+/* BIT8YTE — video containers for the video export: what the browser's encoders (WebCodecs) give, put in a file.
    MP4: H.264 + AAC (or Opus where the browser has no AAC encoder), the index (moov) first so it plays while loading.
    WebM: VP9 + Opus, a cluster at each key frame, with cues so a player can seek.
    Each takes { w, h, fps, video: { codec, desc, chunks: [{ data, ts (µs), key }] },
@@ -117,7 +117,7 @@ function webm(o) {
   const op = A ? opusHead(A.desc, A.ch, A.sr) : null;
   const head = el(0x1A45DFA3, [uint(0x4286, 1), uint(0x42F7, 1), uint(0x42F2, 4), uint(0x42F3, 8), str(0x4282, 'webm'), uint(0x4287, 4), uint(0x4285, 2)]);
   const durMs = o.dur / 1000;
-  const info = el(0x1549A966, [uint(0x2AD7B1, 1000000), flt(0x4489, durMs), str(0x4D80, 'CHIP STUDIO'), str(0x5741, 'CHIP STUDIO')]);
+  const info = el(0x1549A966, [uint(0x2AD7B1, 1000000), flt(0x4489, durMs), str(0x4D80, 'BIT8YTE'), str(0x5741, 'BIT8YTE')]);
   const vtr = el(0xAE, [uint(0xD7, 1), uint(0x73C5, 1), uint(0x9C, 0), uint(0x83, 1), str(0x86, V.wcodec || 'V_VP9'), uint(0x23E383, Math.round(1e9 / o.fps)), el(0xE0, [uint(0xB0, o.w), uint(0xBA, o.h)])].concat(V.desc && V.desc.length ? [el(0x63A2, V.desc)] : []));
   let tracks = [vtr];
   if (A) {

@@ -1,4 +1,4 @@
-// CHIP STUDIO test: FamiTracker instrument files (.fti). Every demo instrument on every channel kind is written as a
+// BIT8YTE test: FamiTracker instrument files (.fti). Every demo instrument on every channel kind is written as a
 // .fti, read back, and a phrase played with both is compared register write by register write. The bytes are checked
 // against the layout FamiTracker writes, and broken files must be refused.
 //   node lab/chipstudio/tools/ftitest.js

@@ -1,4 +1,4 @@
-/* CHIP STUDIO — WAV export: the song rendered offline by the same renderer the page plays (44.1 kHz, 16-bit, mono).
+/* BIT8YTE — WAV export: the song rendered offline by the same renderer the page plays (44.1 kHz, 16-bit, mono).
    A looping song plays once through and its loop once more, fading out over the last 4 seconds. */
 (function (G) {
 'use strict';

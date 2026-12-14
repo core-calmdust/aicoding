@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the page's side of the sound: one AudioContext and the worklet (worklet.js with the core loaded
+/* BIT8YTE — the page's side of the sound: one AudioContext and the worklet (worklet.js with the core loaded
    before it). Everything else talks to it through Audio.* . The context is made on the first tap / key (browsers start
    sound only inside a gesture) and suspended while the tab is hidden. */
 (function () {

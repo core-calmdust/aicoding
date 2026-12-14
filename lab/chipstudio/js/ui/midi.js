@@ -1,4 +1,4 @@
-/* CHIP STUDIO — MIDI keyboards (Web MIDI): play the current channel with the current instrument, chords included (they
+/* BIT8YTE — MIDI keyboards (Web MIDI): play the current channel with the current instrument, chords included (they
    sound as the fast arpeggio the channel will play), velocity choosing the instrument's zone. With recording on, what is
    played lands in the song at the play position: snapped to the grid if asked, and keys pressed within a couple of
    frames of each other start together, so a chord played by hand is written as a chord. Nothing is written unless REC is

@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the page: state, undo, saving, the header, the channel list, the dialogs (BITBOX import, NSF / BITBOX
+/* BIT8YTE — the page: state, undo, saving, the header, the channel list, the dialogs (BITBOX import, NSF / BITBOX
    / WAV export, song settings), the transport and the keys. The roll (roll.js) and the side panel (inst.js) call back
    into the App for every change, so all edits go through begin()/commit() (undo) and reach the sound at once. */
 (function () {
@@ -98,7 +98,7 @@ class App {
     N('V1', [[0, 16, 71, 90, 6], [16, 16, 67, 90, 6], [32, 16, 71, 90, 6], [48, 16, 69, 90, 6]]);
     N('SAW', [[12, 4, 59, 100, 7], [28, 4, 57, 100, 7], [44, 4, 59, 100, 7], [60, 4, 62, 100, 7]]);
     s.tracks.P2.notes.forEach(n => { n.d -= 1; });
-    p.title = 'CHIP STUDIO demo';
+    p.title = 'BIT8YTE demo';
     return p;
   }
   /* ---------- undo ---------- */
@@ -523,8 +523,8 @@ class App {
   toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(this.toastT); this.toastT = setTimeout(() => { t.hidden = true; }, ms || 2200); }
   download(name, data, type) { const b = new Blob(Array.isArray(data) ? data : [data], { type: type || 'application/octet-stream' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
   // keeps Japanese and other letters; only what file systems refuse becomes _
-  safeName(s) { return [...String(s || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^[\s.]+|[\s.]+$/g, '')].slice(0, 40).join('') || 'chipstudio'; }
-  saveFile() { this.download(this.safeName(this.P.title) + '.chipstudio.json', JSON.stringify(this.P), 'application/json'); this.toast(T('saved')); }
+  safeName(s) { return [...String(s || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^[\s.]+|[\s.]+$/g, '')].slice(0, 40).join('') || 'bit8yte'; }
+  saveFile() { this.download(this.safeName(this.P.title) + '.bit8yte.json', JSON.stringify(this.P), 'application/json'); this.toast(T('saved')); }
   openFile() {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
     i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { this.load(CS.normalize(JSON.parse(t))); } catch (e) { alert(String(e)); } }); };

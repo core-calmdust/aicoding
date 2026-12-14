@@ -1,4 +1,4 @@
-/* CHIP STUDIO — video export: the song as a music video. A scrolling piano roll of every melodic part, the drum parts
+/* BIT8YTE — video export: the song as a music video. A scrolling piano roll of every melodic part, the drum parts
    as lanes under it, and an oscilloscope per channel drawn from that channel's own sound (each channel rendered alone),
    over the song's audio rendered by the same renderer as the WAV export.
    Encoded in the browser (WebCodecs) frame by frame, faster than real time, into MP4 (H.264 + AAC, or Opus where the

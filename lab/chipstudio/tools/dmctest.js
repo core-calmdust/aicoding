@@ -1,4 +1,4 @@
-// CHIP STUDIO test: WAV → DPCM. A low tone (the DMC can only climb 2 a step, so a loud high tone cannot be followed) (and a decaying noise burst) made into delta code at a few rates: the
+// BIT8YTE test: WAV → DPCM. A low tone (the DMC can only climb 2 a step, so a loud high tone cannot be followed) (and a decaying noise burst) made into delta code at a few rates: the
 // decoded counter follows the sound (correlation), the length fits the chip's 16n+1 bytes, the start level is kept.
 //   node lab/chipstudio/tools/dmctest.js
 const L = require('./load.js'); const CS = L.load();

@@ -1,4 +1,4 @@
-/* CHIP STUDIO — FamiTracker instrument files (.fti, version 2.4, what FamiTracker 0.4.6 and Dn-FamiTracker write).
+/* BIT8YTE — FamiTracker instrument files (.fti, version 2.4, what FamiTracker 0.4.6 and Dn-FamiTracker write).
      "FTI" "2.4", type (1 2A03 · 2 VRC6 · 3 VRC7 · 4 FDS · 5 N163 · 6 S5B), name (i32 length + bytes), then:
      2A03 / VRC6 / N163 / S5B: 5 macros (u8 on; i32 count, loop, release, setting; count × s8)
        2A03 adds the DPCM keys (i32 n; note+1, sample+1, pitch, delta) and their samples (i32 n; index, name, size, data)

@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the side panel: the instrument list, the instrument editor (the velocity zones and each zone's macros
+/* BIT8YTE — the side panel: the instrument list, the instrument editor (the velocity zones and each zone's macros
    drawn as bars), and the note inspector for the selection.
    A macro is FamiTracker's: a row of values, a loop point (|) and a release point (/). Volume 0-15; arpeggio in
    semitones (relative); pitch in 1/16 semitone a frame (it adds up); duty as the channel has it (2A03 / MMC5 0-3,

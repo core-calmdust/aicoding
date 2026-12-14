@@ -1,4 +1,4 @@
-/* CHIP STUDIO — FamiTracker modules (.ftm / .0cc / .dnm) read directly.
+/* BIT8YTE — FamiTracker modules (.ftm / .0cc / .dnm) read directly.
    The binary module is turned into the same description the text reader makes (CS.ft.parse), so everything after
    that — the walk through the song, the instruments, the samples, the tempo map — is CS.ft.importD, shared with the
    text import. Written from the file layout of FamiTracker 0.4.x, 0CC-FamiTracker and Dn-FamiTracker

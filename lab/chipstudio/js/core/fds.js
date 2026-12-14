@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the Famicom Disk System's sound: one 64-step, 6-bit wavetable voice with a frequency modulator
+/* BIT8YTE — the Famicom Disk System's sound: one 64-step, 6-bit wavetable voice with a frequency modulator
    (a 64-step table of 3-bit deltas that walks a 7-bit signed counter), volume and modulation envelopes, master
    volume, and the console's RC low-pass (~2 kHz, applied by render.js to this chip's own Blip).
    The unit is clocked every 16 CPU cycles: the wave accumulator adds the (modulated) pitch and steps the table every

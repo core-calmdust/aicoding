@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the sequencer. Once a frame (the NSF play call, 16639 µs) it steps every channel's note, instrument
+/* BIT8YTE — the sequencer. Once a frame (the NSF play call, 16639 µs) it steps every channel's note, instrument
    macros (volume · arpeggio · pitch · duty, with loop and release points), vibrato and portamento, and turns the result
    into register writes for the chips. The page plays those writes through the emulators (render.js); the NSF export
    stores the very same writes and a 6502 player replays them (io/nsf.js), so what is heard while editing is the NSF.

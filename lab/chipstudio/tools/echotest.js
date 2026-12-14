@@ -1,4 +1,4 @@
-// CHIP STUDIO test: an echo channel (track.echo) plays another channel's notes later and softer; the BITBOX export
+// BIT8YTE test: an echo channel (track.echo) plays another channel's notes later and softer; the BITBOX export
 // writes those repeats out as plain notes, so the game plays the same register writes.
 //   node lab/chipstudio/tools/echotest.js
 const vm = require('vm');

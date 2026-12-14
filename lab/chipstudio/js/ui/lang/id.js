@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Bahasa Indonesia (js/ui/i18n.js T.add; missing words fall back to English) */
+/* BIT8YTE — Bahasa Indonesia (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('id', {
 "sub": "Sekuenser piano roll NSF",
 "lab": "Lab",
@@ -141,7 +141,7 @@ T.add('id', {
 "st_flat": "Datar",
 "help": "Cara pakai",
 "helpBody": "<b>Pena</b>: klik tempat kosong untuk not, seret untuk panjangnya. Seret not untuk memindahkannya, tepi kanannya untuk mengubah panjang, klik kanan untuk menghapus.<br><b>Pilih</b>: seret kotak. Dengan Shift, pena juga bisa memilih.<br><b>Velocity</b>: seret di lajur bawah (jika ada pilihan, hanya pilihan yang berubah). Warna batang adalah zona instrumen (artikulasi) yang dimainkannya.<br><b>Tombol</b>: Spasi putar/berhenti, ↑↓ semitone (Shift: oktaf), ←→ satu langkah kisi, Delete, Ctrl+C/V/X/A/Z/Y, Ctrl+roda zoom waktu, Alt+roda zoom nada.<br><b>Akor</b>: tumpuk not di tempat yang sama. Satu kanal memainkannya sebagai arpeggio cepat, dan roll menampilkan nada yang bergerak sebagai garis putih (kecepatan dan arah: “Arpeggio akor” pada instrumen).<br><b>Merekam</b>: tekan ● untuk merekam sambil memutar. Mainkan keyboard MIDI (nyalakan dengan tombol MIDI) atau keyboard komputer (Z–M, Q–U). Tombol yang ditekan bersamaan menjadi akor.",
-"pcOnly": "CHIP STUDIO dibuat untuk komputer atau tablet dalam posisi mendatar.",
+"pcOnly": "BIT8YTE dibuat untuk komputer atau tablet dalam posisi mendatar.",
 "empty": "kosong",
 "confirmDel": "Hapus?",
 "yes": "Ya",

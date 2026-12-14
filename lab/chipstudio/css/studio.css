@@ -1,4 +1,4 @@
-/* CHIP STUDIO — a dark, quiet workspace: the notes and the chips' colours are what stands out.
+/* BIT8YTE — a dark, quiet workspace: the notes and the chips' colours are what stands out.
    Buttons are matte with a thin rim (no gradients, no gold), as the site's 2D rule asks. */
 :root{--bg:#0b0f15;--p1:#11161e;--p2:#161c26;--p3:#1d2531;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--tx:#e6ebf2;--mu:#8b97a8;--ac:#5ee0c0;--ac2:#3fb79b;--warn:#ff7a6b;
   --ui:'Outfit','Zen Kaku Gothic New',system-ui,-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--side:340px;--trk:178px}
@@ -14,7 +14,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .brand{display:flex;align-items:center;gap:9px;color:var(--tx);text-decoration:none;flex:none;margin-right:4px}
 .brand img{width:30px;height:30px;display:block}
 .brand span{display:flex;flex-direction:column;line-height:1.1}
-.brand b{font-weight:700;letter-spacing:.14em;font-size:16px}
+@media (min-width:1801px){.brand>img{display:none}}.brand .wm{width:116px;height:32px;display:block;image-rendering:pixelated}
 .brand small{font-size:12px;color:var(--mu);letter-spacing:.04em;white-space:nowrap}
 .grp{display:flex;align-items:center;gap:6px;flex:none}
 .grp+.grp{padding-left:10px;border-left:1px solid var(--line)}

@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the DPCM samples (shown in the side panel while the DPCM channel is picked): the list with the
+/* BIT8YTE — the DPCM samples (shown in the side panel while the DPCM channel is picked): the list with the
    memory they take ($C000-$FFFF, 16 KB), each sample's name / rate / loop / start level and its waveform, and the
    import of recorded sound (WAV, MP3 … whatever the browser decodes) through CS.dmc, trimmed and levelled by ear. */
 (function () {

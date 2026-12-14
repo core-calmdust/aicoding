@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the dividers between the boxes: drag one to make the box beside it larger or smaller (the channel list,
+/* BIT8YTE — the dividers between the boxes: drag one to make the box beside it larger or smaller (the channel list,
    the instrument panel, the overview, the velocity lane, the instrument list). Each divider says the CSS variable it
    sets, the side its box is on (data-dir 1: before it, -1: after it) and the limits; a double-click puts it back.
    The sizes are kept between visits. */

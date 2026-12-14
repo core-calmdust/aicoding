@@ -1,4 +1,4 @@
-/* CHIP STUDIO — NSF export. Every song is run through the sequencer frame by frame (exactly as the page plays it) and
+/* BIT8YTE — NSF export. Every song is run through the sequencer frame by frame (exactly as the page plays it) and
    its register writes are stored as a stream that a small 6502 player (source below, assembled by asm6502.js) replays
    once a play call. Any NSF player that has the expansion chips plays the file: Game_Music_Emu, NSFPlay, NotSo Fatso,
    a PowerPak / Everdrive on a real Famicom.
@@ -204,7 +204,7 @@ function build(proj, opts) {
   [0x4E, 0x45, 0x53, 0x4D, 0x1A].forEach((b, i) => { hdr[i] = b; }); hdr[5] = 1; hdr[6] = list.length; hdr[7] = 1;
   const w16 = (o, v) => { hdr[o] = v & 255; hdr[o + 1] = v >> 8; };
   w16(8, 0x8000); w16(10, asm.sym.init); w16(12, asm.sym.play);
-  str(opts.title || proj.title || 'CHIP STUDIO', 0x0E); str(opts.author || proj.author || '', 0x2E); str(opts.copyright || proj.copyright || '', 0x4E);
+  str(opts.title || proj.title || 'BIT8YTE', 0x0E); str(opts.author || proj.author || '', 0x2E); str(opts.copyright || proj.copyright || '', 0x4E);
   w16(0x6E, 16639);
   [0, DB, 0, 0, 1, 2, 3, 4].forEach((b, i) => { hdr[0x70 + i] = b; });
   w16(0x78, 19997); hdr[0x7A] = 0;
@@ -227,7 +227,7 @@ function buildNsfe(proj, opts) {
   out.push(...chunk('INFO', [h[8], h[9], h[10], h[11], h[12], h[13], h[0x7A], h[0x7B], h[6], 0]));
   out.push(...chunk('BANK', Array.from(h.subarray(0x70, 0x78))));
   out.push(...chunk('RATE', [h[0x6E], h[0x6F]]));
-  out.push(...chunk('auth', [].concat(enc(opts.title || proj.title || 'CHIP STUDIO'), 0, enc(opts.author || proj.author || ''), 0, enc(opts.copyright || proj.copyright || ''), 0, enc('CHIP STUDIO'), 0)));
+  out.push(...chunk('auth', [].concat(enc(opts.title || proj.title || 'BIT8YTE'), 0, enc(opts.author || proj.author || ''), 0, enc(opts.copyright || proj.copyright || ''), 0, enc('BIT8YTE'), 0)));
   out.push(...chunk('tlbl', [].concat(...r.info.map(t => enc(t.name).concat(0)))));
   out.push(...chunk('time', [].concat(...r.info.map(t => u32(Math.round(t.secs * 1000))))));
   out.push(...chunk('fade', [].concat(...r.info.map(t => u32(t.loop >= 0 ? 4000 : 0)))));

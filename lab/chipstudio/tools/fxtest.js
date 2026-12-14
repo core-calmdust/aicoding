@@ -1,4 +1,4 @@
-// CHIP STUDIO test: the effects added in phase 5 (volume slide, fine pitch, note slide, the pulse sweep, the DPCM
+// BIT8YTE test: the effects added in phase 5 (volume slide, fine pitch, note slide, the pulse sweep, the DPCM
 // start / delta counter and the retrigger), checked on the register writes the sequencer makes.
 //   node lab/chipstudio/tools/fxtest.js
 const L = require('./load.js'); const CS = L.load();

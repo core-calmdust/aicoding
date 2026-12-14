@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Konami VRC6: pulse ×2 (16-step duty 1/16 … 8/16, or the digital "mode" that holds the level) and the
+/* BIT8YTE — Konami VRC6: pulse ×2 (16-step duty 1/16 … 8/16, or the digital "mode" that holds the level) and the
    sawtooth (an 8-bit accumulator that adds the rate every second clock and resets after seven additions; the top 5 bits
    are the output). $9003 halts the timers or speeds them ×16 / ×256 as on the chip.
    Levels are in the same unit as apu.js's output: a VRC6 pulse step sits a touch above a 2A03 pulse step, and the saw's

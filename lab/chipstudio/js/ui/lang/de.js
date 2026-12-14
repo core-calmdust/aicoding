@@ -1,4 +1,4 @@
-/* CHIP STUDIO — Deutsch (js/ui/i18n.js T.add; missing words fall back to English) */
+/* BIT8YTE — Deutsch (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('de', {
 "sub": "Piano-Roll-Sequenzer für NSF",
 "lab": "Labor",
@@ -141,7 +141,7 @@ T.add('de', {
 "st_flat": "Neutral",
 "help": "Bedienung",
 "helpBody": "<b>Stift</b>: Klicke auf eine leere Stelle für eine Note, ziehe für ihre Länge. Ziehe eine Note, um sie zu verschieben, ihren rechten Rand für die Länge, Rechtsklick zum Löschen.<br><b>Auswahl</b>: Ziehe einen Rahmen. Mit Umschalt wählt auch der Stift aus.<br><b>Anschlagstärke</b>: Ziehe in der Spur darunter (nur die Auswahl ändert sich, falls vorhanden). Die Farbe eines Balkens ist die Instrumentzone (Artikulation), die er spielt.<br><b>Tasten</b>: Leertaste Abspielen/Stopp, ↑↓ Halbton (Umschalt: Oktave), ←→ ein Rasterschritt, Entf, Strg+C/V/X/A/Z/Y, Strg+Mausrad Zeit-Zoom, Alt+Mausrad Tonhöhen-Zoom.<br><b>Akkorde</b>: Staple Noten an derselben Stelle. Ein Kanal spielt sie als schnelles Arpeggio, und die Roll zeigt die wandernde Tonhöhe als weiße Linie (Tempo und Richtung: das „Akkord-Arpeggio“ des Instruments).<br><b>Aufnahme</b>: Drücke ●, um während der Wiedergabe aufzunehmen. Spiele ein MIDI-Keyboard (mit der MIDI-Taste einschalten) oder die PC-Tastatur (Z–M, Q–U). Gleichzeitig gedrückte Tasten werden zum Akkord.",
-"pcOnly": "CHIP STUDIO ist für einen Computer oder ein quer gehaltenes Tablet gemacht.",
+"pcOnly": "BIT8YTE ist für einen Computer oder ein quer gehaltenes Tablet gemacht.",
 "empty": "leer",
 "confirmDel": "Löschen?",
 "yes": "Ja",

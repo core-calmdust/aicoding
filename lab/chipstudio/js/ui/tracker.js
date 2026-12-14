@@ -1,4 +1,4 @@
-/* CHIP STUDIO — the tracker view: the song's notes as tracker rows, every channel side by side, edited from the keys.
+/* BIT8YTE — the tracker view: the song's notes as tracker rows, every channel side by side, edited from the keys.
    It is another view of the same notes as the piano roll (nothing is converted): a row is the grid's step, a note's
    start off the grid shows as Gxx, a gap after a note as --- (or === when the instrument has a release) on the row where
    the note stops, or Sxx inside a row. The velocity column is the note's velocity (00-7F, the articulation map picks its
