@@ -1,5 +1,4 @@
-/* CHIP STUDIO — the words on the screen. ja and en for now (the tool is in development; the other 12 languages come
-   with the finished version, as the site's rule for titles in development has it). */
+/* CHIP STUDIO — the words on the screen: ja and en here, the other 12 languages in js/ui/lang/. */
 (function () {
 'use strict';
 const D = {
@@ -160,11 +159,22 @@ const D = {
     ayHelp: 'The envelope runs in step with the pitch. Turn the square off and leave the envelope alone for a saw / triangle bass (the "buzzer"). Noise and envelope settings are shared by the 5B\'s three channels.',
   },
 };
+// the other 12 languages live in js/ui/lang/<code>.js (T.add), loaded only when picked; a word missing there falls back
+// to English. The screen keeps its left-to-right layout in every language (the roll is a timeline).
+const LANGS = { ja: '日本語', en: 'English', zh: '简体中文', 'zh-TW': '繁體中文', ko: '한국어', es: 'Español', fr: 'Français', pt: 'Português', de: 'Deutsch', ru: 'Русский', tr: 'Türkçe', id: 'Bahasa Indonesia', hi: 'हिन्दी', ar: 'العربية' };
+const pick = l => { if (!l) return null; if (LANGS[l]) return l; const m = String(l).toLowerCase(); if (/^zh-(tw|hk|mo|hant)/.test(m)) return 'zh-TW'; const b = m.split('-')[0]; return LANGS[b] ? b : null; };
 let lang = 'ja';
-try { const s = localStorage.getItem('chipstudio-lang'); if (s && D[s]) lang = s; else if (!/^ja/.test(navigator.language || '')) lang = 'en'; } catch (e) {}
-const T = (k, o) => { let s = (D[lang] && D[lang][k]) != null ? D[lang][k] : D.ja[k] != null ? D.ja[k] : k; if (o && typeof s === 'string') for (const x in o) s = s.split('{' + x + '}').join(o[x]); return s; };
+try { const s = localStorage.getItem('chipstudio-lang'); lang = pick(s) || pick(navigator.language) || 'en'; } catch (e) { lang = 'ja'; }
+const T = (k, o) => { const L = D[lang]; let s = L && L[k] != null ? L[k] : lang !== 'ja' && D.en[k] != null ? D.en[k] : D.ja[k] != null ? D.ja[k] : k; if (o && typeof s === 'string') for (const x in o) s = s.split('{' + x + '}').join(o[x]); return s; };
 T.lang = () => lang;
-T.set = l => { if (D[l]) { lang = l; try { localStorage.setItem('chipstudio-lang', l); } catch (e) {} document.documentElement.lang = l; } };
-T.langs = Object.keys(D);
+T.names = LANGS;
+T.add = (l, words) => { D[l] = Object.assign(D[l] || {}, words); };
+T.has = l => !!D[l];
+T.src = l => 'js/ui/lang/' + l + '.js?v=' + (window.CS_LANG_V || 1);
+// a language's words, loaded when first picked (ja and en are here)
+T.load = l => D[l] ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = T.src(l); sc.onload = () => res(); sc.onerror = () => rej(new Error('lang ' + l)); document.head.append(sc); });
+T.set = l => { if (!LANGS[l]) return Promise.resolve(); return T.load(l).then(() => { lang = l; try { localStorage.setItem('chipstudio-lang', l); } catch (e) {} document.documentElement.lang = l; }); };
+T.need = () => lang;   // the language the page starts in (index.html loads its file before the app)
+T.langs = Object.keys(LANGS);
 window.T = T;
 })();
