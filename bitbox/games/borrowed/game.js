@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=13';
+const base = 'games/borrowed/art/', AV = '?v=14';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -375,7 +375,12 @@ const G = {
     const fire = P.fire > 3 ? 1 : P.fire > 0 ? 2 : 0;
     if (P.crouch) return 'r.up.f.c.' + fire;
     const aim = P.aim, pose = P.vx && P.on ? 'r' : 's';
-    if (aim === 'f' && pose === 's' && !fire) return P.blink ? 'r.up.f.s.0.b' : ((S.t >> 4) & 1) ? 'r.up.f.s.0.br' : 'r.up.f.s.0';
+    if (aim === 'f' && pose === 's' && !fire) {
+      if (S.sec <= 10 && S.mode === 'play') return ((S.t >> 3) & 1) ? 'r.up.f.s.0.gb' : 'r.up.f.s.0.g';   // the last seconds: jaw set, breathing hard
+      return P.blink ? 'r.up.f.s.0.b' : ((S.t >> 4) & 1) ? 'r.up.f.s.0.br' : 'r.up.f.s.0';
+    }
+    // running: the hair is thrown about with the stride (rest, raked, thrown back), in step with the legs
+    if (pose === 'r') { const h = [0, 1, 2, 2, 1, 0][Math.floor(P.run / 3) % 6]; if (h) return 'r.up.' + aim + '.r.' + fire + '.h' + h; }
     return 'r.up.' + aim + '.' + pose + '.' + fire;
   },
   hurt(src) {
