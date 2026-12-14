@@ -450,18 +450,63 @@ static i32 nueMlp(const i16 *a, const i16 *b, int mb) {
 /* (2026-12-14, the native tools only: gtrain.py --form pair, the NUEP file) another form after the first layer:
    x = clamp(acc, 0, QA); each side's first half times its second half (/ QA: NUE_H / 2 products a side, the side to move first)
    -> per bucket NUE_P1 + 1 sums (weights x 1024); the last one goes straight to the result; the others, as min(g * g, 1) and
-   clamp(g, 0, 1), 2 * NUE_P1 inputs -> NUE_P2 (clamped) -> 1. All in units of QA * 1024. Plain loops: this is for playing a
-   new form against the old one at equal nodes, not for speed yet. */
+   clamp(g, 0, 1), 2 * NUE_P1 inputs -> NUE_P2 (clamped) -> 1. All in units of QA * 1024. */
 static i16 nuePA[NUE_NB * (NUE_P1 + 1) * NUE_H], nuePB[NUE_NB * NUE_P2 * 2 * NUE_P1], nuePC[NUE_NB * NUE_P2];
 static i32 nuePa[NUE_NB * (NUE_P1 + 1)], nuePd[NUE_NB * NUE_P2], nuePo[NUE_NB];
 static double nuePairEval(const i16 *a, const i16 *b, int bk) {
-  i16 p[NUE_H] __attribute__((aligned(16))); i16 z[2 * NUE_P1];
+  i16 p[NUE_H] __attribute__((aligned(16))); i16 z[2 * NUE_P1]; i32 g1[NUE_P1 + 1];
+  /* x * y / QA without a division: (v + (v >> 7) + 1) >> 7 is floor(v / 127) for every v up to 127 * 127 */
+#if !defined(NUE_PAIR_PLAIN) && (defined(__wasm_simd128__) || defined(NUE_SSE2) || defined(NUE_NEON)) && NUE_H % 32 == 0
+  /* (2026-12-15) 8 lanes at a time, the same integers as the plain loops (kptool walk / bench give the same checksum with
+     -DNUE_PAIR_PLAIN): the products, then the NUE_P1 + 1 sums as int16 x int16 -> int32 pairs (a lane stays below
+     NUE_H / 8 * 2 * 127 * |w|: the weights are clipped to 2 x 1024 by the trainer, so 2^31 is far for any width in use) */
+#ifdef __wasm_simd128__
+#define PV v128_t
+#define PV_LOAD(q) wasm_v128_load(q)
+#define PV_CLAMP(v) wasm_i16x8_min(wasm_i16x8_max(v, wasm_i16x8_splat(0)), wasm_i16x8_splat(NUE_QA))
+#define PV_PROD(x, y) wasm_u16x8_shr(wasm_i16x8_add(wasm_i16x8_add(wasm_i16x8_mul(x, y), wasm_u16x8_shr(wasm_i16x8_mul(x, y), 7)), wasm_i16x8_splat(1)), 7)
+#define PV_STORE(q, v) wasm_v128_store(q, v)
+#define PV_ZERO wasm_i32x4_splat(0)
+#define PV_MADD(acc, x, w) wasm_i32x4_add(acc, wasm_i32x4_dot_i16x8(x, w))
+#define PV_SUM(v) (wasm_i32x4_extract_lane(v, 0) + wasm_i32x4_extract_lane(v, 1) + wasm_i32x4_extract_lane(v, 2) + wasm_i32x4_extract_lane(v, 3))
+#elif defined(NUE_NEON)
+#define PV int16x8_t
+#define PV_LOAD(q) vld1q_s16(q)
+#define PV_CLAMP(v) vminq_s16(vmaxq_s16(v, vdupq_n_s16(0)), vdupq_n_s16(NUE_QA))
+#define PV_PROD(x, y) vreinterpretq_s16_u16(vshrq_n_u16(vaddq_u16(vaddq_u16(vreinterpretq_u16_s16(vmulq_s16(x, y)), vshrq_n_u16(vreinterpretq_u16_s16(vmulq_s16(x, y)), 7)), vdupq_n_u16(1)), 7))
+#define PV_STORE(q, v) vst1q_s16(q, v)
+#define PV_ZERO vdupq_n_s32(0)
+#define PV_MADD(acc, x, w) vmlal_high_s16(vmlal_s16(acc, vget_low_s16(x), vget_low_s16(w)), x, w)
+#define PV_SUM(v) vaddvq_s32(v)
+#else
+#define PV __m128i
+#define PV_LOAD(q) _mm_loadu_si128((const __m128i *)(q))
+#define PV_CLAMP(v) _mm_min_epi16(_mm_max_epi16(v, _mm_setzero_si128()), _mm_set1_epi16(NUE_QA))
+#define PV_PROD(x, y) _mm_srli_epi16(_mm_add_epi16(_mm_add_epi16(_mm_mullo_epi16(x, y), _mm_srli_epi16(_mm_mullo_epi16(x, y), 7)), _mm_set1_epi16(1)), 7)
+#define PV_STORE(q, v) _mm_storeu_si128((__m128i *)(q), v)
+#define PV_ZERO _mm_setzero_si128()
+#define PV_MADD(acc, x, w) _mm_add_epi32(acc, _mm_madd_epi16(x, w))
+#define PV_SUM(v) ({ i32 t_[4]; _mm_storeu_si128((__m128i *)t_, v); t_[0] + t_[1] + t_[2] + t_[3]; })
+#endif
+  for (int s = 0; s < 2; s++) { const i16 *const v = s ? b : a; i16 *const o = p + s * (NUE_H / 2);
+    for (int i = 0; i < NUE_H / 2; i += 8) { const PV x = PV_CLAMP(PV_LOAD(v + i)), y = PV_CLAMP(PV_LOAD(v + NUE_H / 2 + i)); PV_STORE(o + i, PV_PROD(x, y)); } }
+  for (int j = 0; j <= NUE_P1; j++) { const i16 *const w = nuePA + (bk * (NUE_P1 + 1) + j) * NUE_H;
+#ifdef NUE_NEON
+    int32x4_t s0 = PV_ZERO, s1 = PV_ZERO;
+#else
+    PV s0 = PV_ZERO, s1 = PV_ZERO;
+#endif
+    for (int i = 0; i < NUE_H; i += 16) { s0 = PV_MADD(s0, PV_LOAD(p + i), PV_LOAD(w + i)); s1 = PV_MADD(s1, PV_LOAD(p + i + 8), PV_LOAD(w + i + 8)); }
+    g1[j] = nuePa[bk * (NUE_P1 + 1) + j] + PV_SUM(s0) + PV_SUM(s1); }
+#else
   for (int s = 0; s < 2; s++) { const i16 *const v = s ? b : a; i16 *const o = p + s * (NUE_H / 2);
     for (int i = 0; i < NUE_H / 2; i++) { const i32 x = v[i] < 0 ? 0 : v[i] > NUE_QA ? NUE_QA : v[i], y = v[NUE_H / 2 + i] < 0 ? 0 : v[NUE_H / 2 + i] > NUE_QA ? NUE_QA : v[NUE_H / 2 + i]; o[i] = (i16)(x * y / NUE_QA); } }
-  i32 skip = 0;
   for (int j = 0; j <= NUE_P1; j++) { const i16 *const w = nuePA + (bk * (NUE_P1 + 1) + j) * NUE_H; i32 g = nuePa[bk * (NUE_P1 + 1) + j];
     for (int i = 0; i < NUE_H; i++) g += p[i] * w[i];
-    if (j == NUE_P1) { skip = g; break; }
+    g1[j] = g; }
+#endif
+  const i32 skip = g1[NUE_P1];
+  for (int j = 0; j < NUE_P1; j++) { const i32 g = g1[j];
     const long long q = (long long)g * g / ((long long)NUE_QA << 20); const i32 c = g >> 10;
     z[j] = (i16)(q > NUE_QA ? NUE_QA : q); z[NUE_P1 + j] = (i16)(c < 0 ? 0 : c > NUE_QA ? NUE_QA : c); }
   long long out = (long long)nuePo[bk] + skip;
