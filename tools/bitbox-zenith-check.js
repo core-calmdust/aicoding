@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // ZENITH GP (bitbox/games/zenith) check: an autopilot drives a whole race in the browser with the real inputs
-// (held accel, ← → steering, B boosts on straights, a double tap at a car alongside) and reports what happened.
-//   npx http-server -p 8123 -s -c-1   (repo root), then   node tools/bitbox-zenith-check.js [--gm standard] [--mach red] [--ta] [--shots DIR]
-// Reports: errors, the place and time, lap times, shield, boosts used, draft boosts, side attacks, frames in the air /
-// with GRIP UP / in the tube, cars wrecked, what the rivals now think, and how long a frame takes to draw.
+// (held accel, ← → steering, B held to burn the shield on straights while it is over --burn, a double tap at a car
+// alongside) and reports what happened.
+//   npx http-server -p 8123 -s -c-1   (repo root), then
+//   node tools/bitbox-zenith-check.js [--gm standard] [--mach red] [--ta] [--burn 35] [--calm] [--shots DIR]
+// Reports: errors, the place and time, lap times, shield (lowest too), frames burning, shield got back from trails
+// (siphon) / dips (load) / the pit, side attacks, frames in the air / with GRIP UP / in the tube, cars wrecked, what
+// the rivals now think, and how long a frame takes to draw.
 const fs = require('fs'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-const CALM = process.argv.includes('--calm'), SHOTS = arg('--shots'), GM = arg('--gm') || 'standard', MACH = arg('--mach') || 'red', TA = process.argv.includes('--ta');
+const BURNAT = +(arg('--burn') || 35), CALM = process.argv.includes('--calm'), SHOTS = arg('--shots'), GM = arg('--gm') || 'standard', MACH = arg('--mach') || 'red', TA = process.argv.includes('--ta');
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader'] });
   const p = await b.newPage({ viewport: { width: 500, height: 400 } });
@@ -15,7 +18,7 @@ const CALM = process.argv.includes('--calm'), SHOTS = arg('--shots'), GM = arg('
   await p.goto((process.env.BASE || 'http://localhost:8123') + '/bitbox/?g=zenith', { waitUntil: 'load' });
   await p.waitForFunction(() => window.BB && BB.GAMES.find(g => g.id === 'zenith'), null, { timeout: 30000 });
   await p.waitForTimeout(1500);
-  const res = await p.evaluate(async ({ GM, MACH, TA, CALM, shots }) => {
+  const res = await p.evaluate(async ({ GM, MACH, TA, CALM, BURNAT, shots }) => {
     const G = BB.GAMES.find(g => g.id === 'zenith'), IN = BB.IN, TKs = window.ZenithTrack, tk = TKs.COURSES[0];
     Chip.play = Chip.sfx = Chip.stop = Chip.tempo = () => {};
     const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240; const ctx = cv.getContext('2d');
@@ -24,7 +27,7 @@ const CALM = process.argv.includes('--calm'), SHOTS = arg('--shots'), GM = arg('
     G.selectMode(); for (let i = 0; i < 10; i++) G.step(); G.draw(ctx);
     G.newGame(GM, MACH, TA);
     const held = {}; const set = (a, on) => { if (on && !held[a]) { IN.down(a, 1); held[a] = 1; } else if (!on && held[a]) { IN.up(a, 1); delete held[a]; } };
-    const st = { boosts: 0, drafts: 0, sides: 0, air: 0, grip: 0, tube: 0, wall: 0 };
+    const st = { burn: 0, siphon: 0, load: 0, pit: 0, minSh: 100, sides: 0, air: 0, grip: 0, tube: 0, wall: 0 };
     let f = 0, tap = null, lastBoost = 0;
     while (f < 60 * 300) {
       f++; const S = G.S;
@@ -41,15 +44,17 @@ const CALM = process.argv.includes('--calm'), SHOTS = arg('--shots'), GM = arg('
         const side = S.cars.find(o => o !== P && !o.gone && Math.abs(G.gap(P, o)) < 2.5 && Math.abs(o.x - P.x) < 0.42 && Math.abs(o.x - P.x) > 0.12);
         if (side && !CALM && !tap && P.sideCd <= 0 && f - (st.lastTap || -999) > 150) { tap = { d: side.x > P.x ? 'r' : 'l', k: 0 }; st.lastTap = f; }
         if (tap) { const k = tap.k++; set('l', false); set('r', false); if (k === 0 || k === 3) set(tap.d, true); if (k >= 5) tap = null; }
-        // boost on a straight
-        if (P.boost > 0 && P.boostT <= 0 && Math.abs(tk.C[ah]) < 0.0015 && f - lastBoost > 120) { IN.press.b = true; st.boosts++; lastBoost = f; }
+        // burn on a straight while the shield is over the line (keep burning down to the line once started)
+        set('b', S.go && P.sh > BURNAT - (held.b ? 8 : 0) && Math.abs(tk.C[ah]) < 0.003);
+        if (P.burn) st.burn++;
         if (P.air) st.air++; if (P.gripMsg > 0) st.grip++; if (P.tubeT) st.tube++; if (P.scrape > 0) st.wall++;
-      } else { set('l', false); set('r', false); }
-      const d0 = P.draft, b0 = P.boost, s0 = P.sideCd, h0 = P.sh, sc0 = P.scrape;
+      } else { set('l', false); set('r', false); set('b', false); }
+      const s0 = P.sideCd, h0 = P.sh;
       G.step();
-      if (P.draft === 0 && d0 > 0.9 && P.boost > b0) st.drafts++;
+      if (P.chg > 0) { if (P.chgK === 'trail') st.siphon += P.chg; else if (P.chgK === 'pit') st.pit += P.chg; else st.load += P.chg; }
+      if (S.mode === 'race') st.minSh = Math.min(st.minSh, P.sh);
       if (P.sideCd > s0 + 1) st.sides++;
-      if (P.sh < h0) { if (P.scrape > 0 && P.hitT <= 6) st.dWall = (st.dWall || 0) + h0 - P.sh; else st.dCar = (st.dCar || 0) + h0 - P.sh; }
+      if (P.sh < h0 && !P.burn) { if (P.scrape > 0 && P.hitT <= 6) st.dWall = (st.dWall || 0) + h0 - P.sh; else st.dCar = (st.dCar || 0) + h0 - P.sh; }
       IN.endStep();
       if (f % 300 === 0 && S.mode === 'race') { if (f > 600) snap('f' + f); else window.ZenithArt.warmStep(50); }
     }
@@ -59,11 +64,11 @@ const CALM = process.argv.includes('--calm'), SHOTS = arg('--shots'), GM = arg('
     out.field = S.cars.slice().sort((a, b) => a.rank - b.rank).slice(0, 5).map(c => (c === P ? 'YOU' : c.pilot || c.sch) + ' ' + (c.fin ? G.tfmt(c.fin) : '-'));
     for (let k = 0; k < 4; k++) G.step();
     return out;
-  }, { GM, MACH, TA, CALM, shots: !!SHOTS });
+  }, { GM, MACH, TA, CALM, BURNAT, shots: !!SHOTS });
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); for (const [t, u] of res.frames) fs.writeFileSync(path.join(SHOTS, t + '.png'), Buffer.from(u.split(',')[1], 'base64')); }
   const tm = res.times, fr = n => (n * 1000 / 60 / 1000).toFixed(2) + 's';
   console.log(`ZENITH GP ${GM} ${MACH}${TA ? ' time attack' : ''}: ended in ${res.mode}${res.lost ? ' (' + res.lost + ')' : ''}, place ${res.place}, time ${res.time ? fr(res.time) : '-'}, laps ${res.laps.map(fr).join(' ')}`);
-  console.log(`  shield ${res.sh}, boosts used ${res.st.boosts}, draft boosts ${res.st.drafts}, side attacks ${res.st.sides}, air ${res.st.air}f, grip-up ${res.st.grip}f, tube ${res.st.tube}f, wall ${res.st.wall}f (shield lost: wall ${Math.round(res.st.dWall || 0)}, cars ${Math.round(res.st.dCar || 0)}), wrecked ${res.wrecked}`);
+  console.log(`  shield ${res.sh} (lowest ${Math.round(res.st.minSh)}), burning ${res.st.burn}f, back from trails ${Math.round(res.st.siphon)} dips ${Math.round(res.st.load)} pit ${Math.round(res.st.pit)}, side attacks ${res.st.sides}, air ${res.st.air}f, grip-up ${res.st.grip}f, tube ${res.st.tube}f, wall ${res.st.wall}f (shield lost: wall ${Math.round(res.st.dWall || 0)}, cars ${Math.round(res.st.dCar || 0)}), wrecked ${res.wrecked}`);
   console.log('  top 5: ' + res.field.join(' | '));
   console.log('  rivals: ' + Object.keys(res.rel).map(k => k + ' ' + res.rel0[k] + '→' + res.rel[k]).join(', '));
   console.log(`  draw ${(tm.reduce((a, b) => a + b, 0) / tm.length).toFixed(1)} ms avg, ${Math.max(...tm).toFixed(1)} max (${tm.length} frames)`);

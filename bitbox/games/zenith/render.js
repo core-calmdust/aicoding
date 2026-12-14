@@ -3,7 +3,9 @@
    so the road of a crest hides what is behind it, a car hides the road under it, a rail hides the road beyond it, with
    no sorting and no clipping lists. Per segment: its sprites first (they stand on it), then its rails, its road rows, the
    deck's side and the pillars under it. What is left empty at the end is the sky (a 360° panorama) or the sea (a
-   textured plane far below, looked up per row like a mode-7 floor, with the sun's path on the water).
+   city far below (a textured plane looked up per row like a mode-7 floor). Over the picture: the light trails every
+   machine draws from its two engines (projected through the same segments, hidden behind a crest) and a bloom of
+   whatever is bright (the neon, the lights, the sun), worked out at a quarter of the size.
    The road is a palette texture through 16 fog steps (art.js). A tube section is drawn as rings round the camera: each
    segment is the band between its near ring and its far ring; inside the tube the camera rolls with the car round the
    wall, worked out in the projection itself (the whole circle can be the floor). On the open road the bank is the whole
@@ -16,12 +18,56 @@ const BW = 360, BH = 280, OX = 20, OY = 20, CX = BW / 2, DRAW = 250;
 let cvs = null, ctxB = null, img = null, u32 = null;
 const PX = new Float32Array(DRAW + 2), PY = new Float32Array(DRAW + 2), PZ = new Float32Array(DRAW + 2), SXa = new Float32Array(DRAW + 2), SYa = new Float32Array(DRAW + 2), SSa = new Float32Array(DRAW + 2), II = new Int32Array(DRAW + 2);
 const CYa = new Float32Array(DRAW + 2);   // tube ring centre y (screen)
+const CLIPa = new Float32Array(DRAW + 2);  // the highest road drawn nearer than each segment (what hides a trail behind a crest)
 const bucket = Array.from({ length: DRAW + 1 }, () => []);
 const glows = [];
 function init() {
   if (cvs) return;
   A.build();
   cvs = BB.cv(BW, BH); ctxB = cvs.getContext('2d'); img = ctxB.createImageData(BW, BH); u32 = new Uint32Array(img.data.buffer);
+  bl1 = BB.cv(BLW, BLH); bx1 = bl1.getContext('2d'); bi1 = bx1.createImageData(BLW, BLH);
+  bl2 = BB.cv(BLW >> 1, BLH >> 1); bx2 = bl2.getContext('2d'); bi2 = bx2.createImageData(BLW >> 1, BLH >> 1);
+}
+/* ---------------- bloom: what is bright, gathered at a quarter size, blurred, laid back over with 'lighter' ---------------- */
+const BLW = BW >> 2, BLH = BH >> 2;
+let bl1, bx1, bi1, bl2, bx2, bi2;
+const BR = new Float32Array(BLW * BLH * 3), BT = new Float32Array(BLW * BLH * 3), BR2 = new Float32Array((BLW >> 1) * (BLH >> 1) * 3), BT2 = new Float32Array((BLW >> 1) * (BLH >> 1) * 3);
+// light of a colour: how far its brightest channel is over the line, more for a saturated colour (neon) than a pale one
+const LT = new Float32Array(256); for (let i = 0; i < 256; i++) LT[i] = i < 180 ? 0 : ((i - 180) / 75) ** 1.8;
+function boxBlur(a, tmp, w, h) {
+  // radius 1 along rows then columns, 3 channels
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) {
+    const o = (y * w + x) * 3 + c; tmp[o] = (a[o] * 2 + (x > 0 ? a[o - 3] : 0) + (x < w - 1 ? a[o + 3] : 0)) * 0.25;
+  }
+  const r = w * 3;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) {
+    const o = (y * w + x) * 3 + c; a[o] = (tmp[o] * 2 + (y > 0 ? tmp[o - r] : 0) + (y < h - 1 ? tmp[o + r] : 0)) * 0.25;
+  }
+}
+function bloom(k) {
+  // gather: each 4×4 block from four of its pixels
+  for (let by = 0; by < BLH; by++) for (let bx = 0; bx < BLW; bx++) {
+    let r = 0, g = 0, b = 0;
+    for (let j = 0; j < 4; j++) {
+      const v = u32[(by * 4 + (j >> 1) * 2 + 1) * BW + bx * 4 + (j & 1) * 2 + 1];
+      const R = v & 255, G2 = (v >>> 8) & 255, B = (v >>> 16) & 255, mx = R > G2 ? (R > B ? R : B) : (G2 > B ? G2 : B), mn = R < G2 ? (R < B ? R : B) : (G2 < B ? G2 : B);
+      const e = LT[mx] * (0.25 + 0.75 * (mx - mn) / (mx + 1));
+      r += R * e; g += G2 * e; b += B * e;
+    }
+    const o = (by * BLW + bx) * 3; BR[o] = r * 0.25; BR[o + 1] = g * 0.25; BR[o + 2] = b * 0.25;
+  }
+  // the wide halo from the tight one, halved again
+  const w2 = BLW >> 1, h2 = BLH >> 1;
+  for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) for (let c = 0; c < 3; c++) {
+    const o = (y * 2 * BLW + x * 2) * 3 + c; BR2[(y * w2 + x) * 3 + c] = (BR[o] + BR[o + 3] + BR[o + BLW * 3] + BR[o + BLW * 3 + 3]) * 0.25;
+  }
+  boxBlur(BR, BT, BLW, BLH); boxBlur(BR2, BT2, w2, h2); boxBlur(BR2, BT2, w2, h2);
+  const put = (src, im, n, kk) => { const d = im.data; for (let i = 0, j = 0; i < n; i++, j += 3) { d[i * 4] = src[j] * kk; d[i * 4 + 1] = src[j + 1] * kk; d[i * 4 + 2] = src[j + 2] * kk; d[i * 4 + 3] = 255; } };
+  put(BR, bi1, BLW * BLH, 0.6 * k); bx1.putImageData(bi1, 0, 0);
+  put(BR2, bi2, w2 * h2, 0.75 * k); bx2.putImageData(bi2, 0, 0);
+  ctxB.save(); ctxB.globalCompositeOperation = 'lighter'; ctxB.imageSmoothingEnabled = true;
+  ctxB.drawImage(bl1, 0, 0, BW, BH); ctxB.drawImage(bl2, 0, 0, BW, BH);
+  ctxB.restore();
 }
 const FOG_FAR = DRAW * 0.95;
 const fogStep = z => { const f = z / FOG_FAR; return f >= 1 ? 15 : (f * f * 0.5 + f * 0.5) * 15 | 0; };
@@ -118,6 +164,7 @@ function draw(g, S, tk, extra) {
     } else { SXa[k] = CX + (xo - C.x) * s; SYa[k] = hor - (tk.Y[i] - C.y) * s; CYa[k] = SYa[k] - TR * s; }
     xo += Math.sin(tk.HD[i] + tk.C[i] * 0.5 - hdc);
   }
+  { let m = 1e9; for (let k = 0; k <= DRAW; k++) { CLIPa[k] = m; if (PZ[k] > 0.55 && SYa[k] < m) m = SYa[k]; } }
   // ---- the cars into the segments they are on ----
   for (const b of bucket) b.length = 0;
   for (const c of S.cars) {
@@ -126,7 +173,7 @@ function draw(g, S, tk, extra) {
     if (dk >= 0 && dk < DRAW) bucket[dk].push(c);
   }
   const t = S.t | 0;
-  const ROAD = A.ROAD, RT = ROAD.T, RL = ROAD.lut, RLD = ROAD.lutD, RN = ROAD.n, WALL = A.WALL, WL = WALL.lut, WN = WALL.n;
+  const ROAD = A.ROAD, RT = ROAD.T, RL = ROAD.lut, RLD = ROAD.lutD, RN = ROAD.n, WALL = A.WALL, WN = WALL.n;
   const TUBE = A.TUBE, TT = TUBE.T, TL = TUBE.lut, TN = TUBE.n;
   const ribbons = extra && extra.ribbons || [];
   let inTubeDraw = false, exitDone = false;
@@ -156,7 +203,7 @@ function draw(g, S, tk, extra) {
     // ---- the rails ----
     const ya = SYa[k], yb = SYa[k + 1];
     for (let sd = -1; sd <= 1; sd += 2) {
-      wall(SXa[k] + sd * RW * 1.03 * s1, ya, ya - K.RAIL * s1, SXa[k + 1] + sd * RW * 1.03 * s2, yb, yb - K.RAIL * s2, WALL.WT, WL, WN, fs, i, t, sd);
+      wall(SXa[k] + sd * RW * 1.03 * s1, ya, ya - K.RAIL * s1, SXa[k + 1] + sd * RW * 1.03 * s2, yb, yb - K.RAIL * s2, WALL.WT, sd < 0 ? WALL.lutL : WALL.lutR, WN, fs, i, t, sd);
     }
     // ---- the road ----
     if (yb < ya - 0.001) {
@@ -176,13 +223,11 @@ function draw(g, S, tk, extra) {
         if (xa > xb) continue;
         const step = 64 / (x1 - x0); let tc = (xa + 0.5 - x0) * step;
         const o = y * BW;
-        const ph = ((trow >> 2) + (t >> 2)) & 1;
         const ovA = ov ? (fx0 + 1) * 32 : 99, ovB = ov ? (fx1 + 1) * 32 : -99;
         for (let x = xa; x <= xb; x++, tc += step) {
           const q = o + x, cur = u32[q]; if (cur > 1) continue;
           const col = tc | 0;
           let id = (ov && tc >= ovA && tc < ovB) ? ov[rowo + (col & 63)] : RT[rowo + (col & 63)];
-          if (id === 6 || id === 7) id = ph ? 6 : 7;
           u32[q] = cur === 1 ? RLD[lo + id] : RL[lo + id];
         }
         // the draft ribbons lying on the road here
@@ -202,15 +247,17 @@ function draw(g, S, tk, extra) {
     }
     // ---- the deck's side, under the road's edge ----
     for (let sd = -1; sd <= 1; sd += 2) {
-      wall(SXa[k] + sd * RW * 1.03 * s1, ya + K.DECK * s1, ya, SXa[k + 1] + sd * RW * 1.03 * s2, yb + K.DECK * s2, yb, WALL.KT, WL, WN, fs, i, t, 0);
+      wall(SXa[k] + sd * RW * 1.03 * s1, ya + K.DECK * s1, ya, SXa[k + 1] + sd * RW * 1.03 * s2, yb + K.DECK * s2, yb, WALL.KT, sd < 0 ? WALL.lutL : WALL.lutR, WN, fs, i, t, 0);
     }
     // ---- a pillar down to the sea ----
     if (objs) for (const o of objs) if (o.k === 'pillar') pillar(SXa[k], ya + K.DECK * s1, hor + C.y * s1, s1, fogT);
   }
   // ---- what is left: the sky or the sea (inside a tube: its far fog) ----
-  if (tm && !exitDone) { const fogc = A.pack([42, 26, 74]); for (let q = 0; q < u32.length; q++) if (u32[q] <= 1) u32[q] = fogc; }
+  if (tm && !exitDone) { const fogc = A.pack([58, 18, 96]); for (let q = 0; q < u32.length; q++) if (u32[q] <= 1) u32[q] = fogc; }
   else skySea(C, hor, f, t);
   ctxB.putImageData(img, 0, 0);
+  if (extra && extra.bloom) bloom(extra.bloom);
+  if (extra && extra.trails) trails(extra.trails, C, tk, hor, cr, sr, ar);
   // ---- lights over the picture: engines, boost flames, sparks ----
   if (extra && extra.fx) extra.fx(ctxB, glows, { OX, OY, CX, hor, f });
   // ---- onto the screen, turned with the bank ----
@@ -238,7 +285,7 @@ function wall(xn, ybn, ytn, xf, ybf, ytf, TX, L, n, fs, i, t, sd) {
       const q = y * BW + x; if (u32[q] > 1) continue;
       const row = Math.min(7, ((y + 0.5 - yt) * hh) | 0);
       let id = TX[row * 16 + col];
-      if (id === 6 && ((((i >> 1) + (t >> 3)) & 3) !== 0)) id = 3;   // the lights along the rail run with the race
+      if (id === 6 && ((((i >> 2) - (t >> 1)) & 7) !== 0)) id = 4;   // the runner lights race ahead along the rail
       u32[q] = L[lo + id];
     }
   }
@@ -300,9 +347,9 @@ function annulus(ax, ay, ra, bx, by, rb, z1, z2, cz, roll, fs, TT, TL, TN, i, t)
         let tp = rb > 0 && ra > rb ? (ra - Math.max(rb, Math.min(ra, rho))) / (ra - rb) : 0;
         const u = (i + tp) * 4;
         const phi = atan2f(dx, dy) + roll;
-        const col = ((phi * f8) | 0) & 127, row = ((u | 0) & 31);
+        const col = ((phi * f8) | 0) & 127, row = ((u | 0) & 63);
         let id = TT[row * 128 + col];
-        if (id === 6 && (((row >> 1) + (t >> 2)) & 3)) id = 2 + (id & 1);
+        if (id === 6 && ((((row >> 2) - (t >> 1)) & 3) !== 0)) id = 9;   // the floor's lines run ahead
         const fz = fogStep(z1 + (z2 - z1) * tp);
         u32[q] = TL[fz * TN + id];
       }
@@ -332,19 +379,20 @@ function scenery(o, k, i, s, z, fogT, C, hor, t) {
     return;
   }
   const y = SYa[k];
-  if (o.k === 'lamp') { const n = blit(SPR['lamp' + (o.x > 0 ? 1 : -1)], x, y, s, false, fogT); if (n) glows.push({ x: x - Math.sign(o.x) * 2.3 * s, y: y - 11 * s, r: Math.max(3, s * 3), c: 1 }); }
+  if (o.k === 'lamp') { const n = blit(SPR['lamp' + (o.x > 0 ? 1 : -1)], x, y, s, false, fogT); if (n) glows.push({ x: x - Math.sign(o.x) * 1.9 * s, y: y - 12 * s, r: Math.max(2, s * 2.2), c: 1 }); }
   else if (o.k === 'post') blit(SPR.post, x, y, s, false, fogT);
   else if (o.k === 'chev') blit(SPR['chev' + o.f], x, y, s, false, fogT);
   else if (o.k === 'sign') blit(SPR['sign_' + o.s], x, y, s, false, fogT);
   else if (o.k === 'screen') blit(SPR['screen' + o.f], x, y, s, false, fogT);
   else if (o.k === 'gate') { blit(SPR.gate, CX + (PX[k] - C.x) * s, y, s, false, fogT); }
   else if (o.k === 'dasharch') blit(SPR.dasharch, x, y, s, false, fogT);
+  else if (o.k === 'arch') blit(SPR.arch, CX + (PX[k] - C.x) * s, y, s, false, fogT * 0.8);
 }
 function carOpen(c, k, s1, z1, fogT, C, hor, tk) {
   const N = tk.N;
   let fr = c.z - Math.floor(c.z);
   const xo = PX[k] + (PX[k + 1] - PX[k]) * fr, dz = PZ[k] + (PZ[k + 1] - PZ[k]) * fr;
-  if (dz < 1.2) return;
+  if (dz < 2.6) return;   // a car passing right by the camera is not drawn (it would fill the screen for a frame)
   const s = C.f / dz, yRoad = PY[k] + (PY[k + 1] - PY[k]) * fr;
   const lat = xo + c.x * K.RW - C.x;
   const x = CX + lat * s, y = C.hor + OY - (yRoad + 0.35 + (c.air || 0) - C.y) * s, yG = C.hor + OY - (yRoad - C.y) * s;
@@ -376,20 +424,17 @@ function carTube(c, k, s1, z1, fogT, C, ar, cr, sr, hor) {
 }
 function pushEngine(c, x, y, s, yi, rot) {
   // the two exhausts sit at the car's back, either side; a yaw frame moves them across
-  const yaw = A.YAWS[yi], spread = (c.sch === 'gold' || c.sch === 'volt' || c.sch === 'g2' ? 1.22 : c.sch === 'blue' || c.sch === 'g3' ? 1.12 : 1.0) * Math.cos(yaw);
-  const back = -Math.sin(yaw) * 2.0;
+  const yaw = A.YAWS[yi], spread = A.nozOf(c.sch) * Math.cos(yaw);
+  const back = -Math.sin(yaw) * 2.2;
   const cs = Math.cos(rot), sn = Math.sin(rot);
   for (const sd of [-1, 1]) {
-    const lx = (sd * spread + back * 0.5) * s, ly = -0.42 * s;
+    const lx = (sd * spread + back * 0.5) * s, ly = -0.38 * s;
     glows.push({ x: x + lx * cs - ly * sn, y: y + lx * sn + ly * cs, r: Math.min(9, Math.max(1.2, s * (c.boostT > 0 ? 0.55 : 0.3))), c: c.boostT > 0 ? 3 : 2, car: c });
   }
 }
 function skySea(C, hor, f, t) {
-  const P = A.PANO, SEA = A.SEA, SL = SEA.lut, SN = SEA.n, ST = SEA.T, SW = SEA.W;
+  const P = A.PANO, CI = A.CITY, SL = CI.lut, SN = CI.n, ST = CI.T, SW = CI.W, MSK = SW - 1;
   const hoff = (C.hd / (Math.PI * 2)) * P.w, kx = 160 / f;
-  // the sun on the screen (for its path on the water)
-  let da = A.SUN_AZ - C.hd; da = Math.atan2(Math.sin(da), Math.cos(da));
-  const sunX = Math.abs(da) < 1.2 ? CX + Math.tan(da) * f : -9999;
   const fx = Math.sin(C.hd), fz = Math.cos(C.hd), rx = Math.cos(C.hd), rz = -Math.sin(C.hd);
   const H = Math.max(6, C.y);
   const hi = Math.floor(hor);
@@ -406,22 +451,63 @@ function skySea(C, hor, f, t) {
       }
       continue;
     }
-    // the sea: this row looks at the water dist away
+    // the city: this row looks at the ground dist away
     const dy = y + 0.5 - hor, dist = f * H / dy;
-    const fsr = dist > 900 ? 15 : Math.min(15, (dist / 900 * 15) | 0);
+    const fsr = dist > 700 ? 15 : Math.min(15, (dist / 700 * 15) | 0);
     const lat0 = (0 + 0.5 - CX) * dist / f, dl = dist / f;
-    const sc = 0.5;   // texture texels per world unit
-    let u = (C.wx + fx * dist + rx * lat0) * sc + t * 0.15, v = (C.wz + fz * dist + rz * lat0) * sc + t * 0.07;
-    const du = rx * dl * sc, dv = rz * dl * sc;
-    const glw = 6 + dy * 0.9, lo = fsr * SN;
+    const sc = 0.5;   // texels per world unit
+    let u = (C.wx + fx * dist + rx * lat0) * sc, v = (C.wz + fz * dist + rz * lat0) * sc;
+    const du = rx * dl * sc, dv = rz * dl * sc, lo = fsr * SN;
+    // far rows: a texel is smaller than a pixel, so pick every other one by a fixed pattern (no crawling sparkle)
     for (let x = 0; x < BW; x++, u += du, v += dv) {
       const q = o + x; if (u32[q] > 1) continue;
-      let id = ST[((v | 0) & (SW - 1)) * SW + ((u | 0) & (SW - 1))];
-      const gd = Math.abs(x - sunX);
-      if (gd < glw) { const k2 = 1 - gd / glw; id = 8 + Math.min(7, (id * 0.5 + k2 * 5.5 + (dist < 200 ? 0 : 1)) | 0); }
+      let id = ST[((v | 0) & MSK) * SW + ((u | 0) & MSK)];
+      if (id === 13 || id === 14) { if (((((u + v) | 0) >> 2) + (t >> 1)) & 1) id = 4; }   // the highway's streams move
       u32[q] = SL[lo + id];
     }
   }
+}
+/* ---------------- the light trails: two streaks from each machine's engines, through the same segments ---------------- */
+// tr: { z (the car's place), x, tx (where it was a moment ago: the trail bends toward it), th, tth (in a tube), tube,
+// noz (half the engines' spread, world units), len (segments), a (0..1), c: [r,g,b] }
+function trails(list, C, tk, hor, cr, sr, ar) {
+  const N = tk.N, base = Math.floor(C.z) + 1, g = ctxB, tm = C.tm;
+  const pt = (z, lat, h, th) => {
+    let dk = Math.floor(z) - base; dk = ((dk % N) + N) % N; if (dk > N / 2) dk -= N;
+    if (dk < 0 || dk >= DRAW - 1) return null;
+    const fr = z - Math.floor(z), dz = PZ[dk] + (PZ[dk + 1] - PZ[dk]) * fr; if (dz < 0.9) return null;
+    const s = C.f / dz, xo = PX[dk] + (PX[dk + 1] - PX[dk]) * fr, yr = PY[dk] + (PY[dk + 1] - PY[dk]) * fr;
+    if (th != null) {
+      const rr = K.TR - h, wx = xo + Math.sin(th) * rr + lat * Math.cos(th) - C.x, wy = yr + K.TR - Math.cos(th) * rr + lat * Math.sin(th) - C.y;
+      return [CX + (wx * cr + wy * sr) * s, hor - (-wx * sr + wy * cr) * s, s];
+    }
+    const y = hor - (yr + h - C.y) * s;
+    if (y > CLIPa[dk] + 1.5) return null;   // behind a crest
+    return [CX + (xo + lat - C.x) * s, y, s];
+  };
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const r of list) {
+    if (!!r.tube !== !!tm) continue;
+    const L = r.len, st = 2;
+    for (const sd of [-1, 1]) {
+      let prev = null;
+      for (let d = 1.8; d <= L; d += st) {
+        const q = (d - 1.8) / (L - 1.8), z = r.z - d;
+        let p;
+        if (r.tube) p = pt(z, sd * r.noz, 0.42, r.th + (r.tth - r.th) * Math.min(1, q * 1.6));
+        else p = pt(z, (r.x + (r.tx - r.x) * Math.min(1, q * 1.6)) * K.RW + sd * r.noz, 0.42, null);
+        if (p && prev) {
+          // a thin line of light (not a tube): a few pixels wide at most, a white core near the engine
+          const k = (1 - q) * r.a, w = Math.min(2.6, Math.max(0.7, p[2] * 0.055));
+          g.strokeStyle = `rgba(${r.c[0]},${r.c[1]},${r.c[2]},${(k * 0.8).toFixed(3)})`; g.lineWidth = w;
+          g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke();
+          if (q < 0.5) { g.strokeStyle = `rgba(255,255,255,${(k * 0.55 * (1 - q / 0.5)).toFixed(3)})`; g.lineWidth = Math.max(0.5, w * 0.4); g.stroke(); }
+        }
+        prev = p;
+      }
+    }
+  }
+  g.restore();
 }
 window.ZenithRender = { init, draw, BW, BH, OX, OY, CX, DRAW };
 })();
