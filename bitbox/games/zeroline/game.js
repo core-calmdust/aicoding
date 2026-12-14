@@ -121,9 +121,19 @@ const G = {
     // never drop her in over a hole in the deck she is falling towards
     if (!fresh && this.L) { const side = g > 0 ? 'f' : 'c'; let n = 0; while (this.gap(x, side) || this.gap(x - 8, side) || this.gap(x + 8, side)) { x += 8; if (++n > 30) break; } }
     S.P = { x, y: fresh ? FLOOR : (g > 0 ? CEIL + 6 : FLOOR - 6), vx: 0, vy: 0, dir: 1, on: fresh ? 1 : 0, wpn: 'pistol', ammo: -1, cd: 0, fire: 0, held: 0, run: 0,
-      inv: fresh ? 0 : 150, hp: S.gm === 'easy' ? 3 : 1, crouch: 0, aim: 'f', land: 0, blink: 0, flip: 0, air: 0, knife: 0, throwT: 0, aT: -99, bT: -99, idle: 0, turn: 0, drop: fresh ? 0 : 1 };
+      inv: fresh ? 0 : 150, hp: this.hpMax(), hitT: 0, kb: 0, crouch: 0, aim: 'f', land: 0, blink: 0, flip: 0, air: 0, knife: 0, throwT: 0, aT: -99, bT: -99, idle: 0, turn: 0, drop: fresh ? 0 : 1 };
     S.bombs = 10; S.time = 60; S.timeT = 0;
     S.sh = []; S.es = []; S.fx = []; S.pops = []; S.shake = 0; S.beam = null;
+  },
+  // a life bar instead of one hit and gone (こあ2 2026-12-14「今この手のゲームを出すならHP制にした方がいいかも」):
+  // easy 8, normal 6, arcade 4 cells; a shot takes 1, a blast or THE CLAMP's body 2; holes and TIME OVER still take the life
+  hpMax() { const gm = this.S.gm; return gm === 'easy' ? 8 : gm === 'arcade' ? 4 : 6; },
+  heal(n, x, y) {
+    const S = this.S, P = S.P, m = this.hpMax();
+    if (P.hp >= m) return false;
+    P.hp = Math.min(m, P.hp + n); S.healT = 30;
+    S.pops.push({ x, y, t: 60, n: 'LIFE +' + n, c: '#ff8aa0' }); Chip.sfx('pickup');
+    return true;
   },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '#fff6c0' });
@@ -282,6 +292,9 @@ const G = {
   stepPlayer() {
     const S = this.S, P = S.P, g = S.g;
     if (P.inv > 0) P.inv--;
+    if (P.hitT > 0) P.hitT--;
+    if (S.dmgT > 0) S.dmgT--;
+    if (S.healT > 0) S.healT--;
     if (P.drop) {   // respawn: she drops in from the other side, blinking
       P.vy = clamp(P.vy + g * 0.3, -5, 5); P.y += P.vy;
       const land = this.landAt(P.x, P.y - P.vy, P.y, g);
@@ -301,6 +314,8 @@ const G = {
     if (P.dir !== d0 && P.on) P.turn = 6; else if (P.turn > 0) P.turn--;
     if (P.knife > 0 && P.on) mv = 0;
     P.vx = mv * spd;
+    if (P.kb) { P.vx += P.kb; P.kb *= 0.8; if (Math.abs(P.kb) < 0.2) P.kb = 0; }
+    if (P.hitT > 10) P.vx = P.kb;
     // 8 ways (こあ2 2026-12-13「8方向入力に対応」): head-ward + a way = up on the slant, and in the air feet-ward + a way =
     // down on the slant; head-ward alone straight up, feet-ward alone in the air straight down (on the deck: crouch)
     P.aim = hu ? (mv ? 'fu' : 'u') : (!P.on && hd) ? (mv ? 'fd' : 'd') : 'f';
@@ -477,7 +492,8 @@ const G = {
   collect(it) {
     const S = this.S, P = S.P; it.gone = 1;
     if (it.k === 'B') { S.bombs = Math.min(99, S.bombs + 10); S.pops.push({ x: it.x, y: it.y - it.side * 26, t: 60, n: 'BOMB +10', c: '#c8e070' }); Chip.sfx('pickup'); return; }
-    if (it.k === 'F') { this.addScore(1000, it.x, it.y - it.side * 24, '#ffd040'); Chip.sfx('pickup'); return; }
+    // a ration: life back first, points when the bar is full
+    if (it.k === 'F') { if (this.heal(2, it.x, it.y - it.side * 34)) this.addScore(200, it.x, it.y - it.side * 24, '#ffd040'); else { this.addScore(1000, it.x, it.y - it.side * 24, '#ffd040'); Chip.sfx('pickup'); } return; }
     const W = WPN[it.k];
     if (P.wpn === it.k) P.ammo = Math.min(999, P.ammo + W.ammo); else { P.wpn = it.k; P.ammo = W.ammo; }
     S.pops.push({ x: it.x, y: it.y - it.side * 28, t: 70, n: W.name + '!', c: '#7ae8ff' });
@@ -488,11 +504,20 @@ const G = {
     e.st = 'cheer'; e.t = 0; S.saved++;
     Chip.sfx('rescue'); this.addScore(500, e.x, e.y - e.g * 44, '#7ef0a0');
     S.pops.push({ x: e.x, y: e.y - e.g * 56, t: 70, n: 'THANK YOU!', c: '#ffffff' });
+    this.heal(1, e.x, e.y - e.g * 68);
   },
-  hurt(force) {
+  hurt(force, dmg, fromX) {
     const S = this.S, P = S.P;
     if ((P.inv > 0 && !force) || S.mode !== 'play') return;
-    if (!force && --P.hp > 0) { P.inv = 90; Chip.sfx('ouch'); S.shake = 6; return; }
+    if (!force) {
+      P.hp = Math.max(0, P.hp - (dmg || 1));
+      if (P.hp > 0) {
+        // knocked back a step, a white flash and the red edge, then a blinking grace
+        P.inv = 80; P.hitT = 18; P.kb = (fromX == null ? -P.dir : (P.x >= fromX ? 1 : -1)) * 2.4; P.knife = 0; S.dmgT = 14;
+        Chip.sfx('ouch'); S.shake = dmg > 1 ? 8 : 5; return;
+      }
+    }
+    P.hp = 0;
     S.mode = 'dying'; S.t = 0; P.knife = 0; P.vy = -S.g * 3.2; P.vx = -P.dir * 1.1; P.on = 0; S.beam = null;
     Chip.stop(); Chip.sfx('die'); S.shake = 10;
   },
@@ -702,7 +727,7 @@ const G = {
       }
       const hw = q.k === 'mine' ? 7 : 5;
       if (S.mode === 'play' && !P.drop && Math.abs(q.x - P.x) < hw && q.y > Math.min(P.y, pTop) - 2 && q.y < Math.max(P.y, pTop) + 2) {
-        q.gone = 1; if (q.k === 'nade' || q.k === 'mine') this.boom(q.x, q.y, 1); this.hurt();
+        q.gone = 1; if (q.k === 'nade' || q.k === 'mine') this.boom(q.x, q.y, 1); this.hurt(false, q.k === 'nade' || q.k === 'mine' ? 2 : 1, q.x - q.vx * 8);
       }
     }
     S.es = S.es.filter(q => !q.gone);
@@ -754,7 +779,7 @@ const G = {
     // a blast that hurts what is near: the gang (and the crates); an enemy grenade hurts Naira instead
     const S = this.S, P = S.P;
     this.boom(x, y, r < 30 ? 1 : 0);
-    if (enemyOwned) { if (S.mode === 'play' && Math.abs(P.x - x) < r * 0.7 && Math.abs((P.y - S.g * 16) - y) < r * 0.8) this.hurt(); return; }
+    if (enemyOwned) { if (S.mode === 'play' && Math.abs(P.x - x) < r * 0.7 && Math.abs((P.y - S.g * 16) - y) < r * 0.8) this.hurt(false, 2, x); return; }
     for (const e of S.en) { if (e.k === 'crew' || e.dead || e.gone) continue; if (Math.abs(e.x - x) < r && Math.abs(this.bodyMid(e) - y) < r) this.hitEnemy(e, dmg, x, 'boom'); }
     for (const p of this.L.props) { if (!p.hp || S.broke[p.id]) continue; const [y0, y1] = this.propY(p); if (Math.abs(p.x + p.w / 2 - x) < r && Math.abs((y0 + y1) / 2 - y) < r) this.damageProp(p, dmg); }
     if (S.B) this.bossBlast(x, y, r, dmg);
@@ -828,11 +853,22 @@ const G = {
     else if (m === 'gameover') { if (S.fin) this.drawTheEnd(); else this.drawOver(); }
     else {
       this.drawWorld();
+      if (S.dmgT > 0) this.drawDamage();
       this.drawHud();
       if (m === 'intro') this.drawIntro();
       if (m === 'clear') this.drawClear();
     }
     D.use(prev);
+  },
+  drawDamage() {
+    // the red edge of a hit: four bands that fade in from the frame
+    const g = D.g, a = this.S.dmgT / 14;
+    for (let i = 0; i < 4; i++) {
+      g.globalAlpha = a * (0.42 - i * 0.1);
+      D.rect(0, i * 3, SW, 3, '#ff2a3a'); D.rect(0, SH - 3 - i * 3, SW, 3, '#ff2a3a');
+      D.rect(i * 3, 0, 3, SH, '#ff2a3a'); D.rect(SW - 3 - i * 3, 0, 3, SH, '#ff2a3a');
+    }
+    g.globalAlpha = 1;
   },
   _spr: spr, _up: up, _layers: LAYERS, _fr: FR,
   secAt(x) { for (const s of this.L.def.sec) if (x >= s[0] && x < s[1]) return s[2]; return 'in'; },
@@ -982,6 +1018,7 @@ const G = {
   },
   drawNaira(cam) {
     const S = this.S, P = S.P, flip = P.dir < 0, x = P.x - cam, y = P.y, gg = S.g;
+    if (S.mode === 'play' && P.hitT > 10) { spr(up('n.hurt', gg), x, y, flip); return; }
     if (P.inv > 0 && (S.t & 2) && S.mode === 'play') return;
     if (S.mode === 'dying') {
       const k = S.t < 16 ? 'n.hurt' : S.t < 32 ? 'n.die1' : S.t < 70 && !P.on ? 'n.die2' : S.t < 90 ? 'n.die2' : 'n.die3';
@@ -1075,7 +1112,19 @@ const G = {
       for (let r = 0; r < 5; r++) D.rect(cx - r, cy + d * (r - 2), r * 2 + 1, 1, col);
     }
     if (S.saved) { D.text('CREW', 248, 16, '#7ef0a0', { sh: false }); D.text('x' + S.saved, 286, 16, '#ffffff', { sh: false }); }
-    if (P.hp > 1 || S.gm === 'easy') for (let i = 0; i < P.hp; i++) D.rect(96 + i * 7, 16, 5, 5, '#ff4a6a');
+    // LIFE: one cell per hit point, the last one throbs; cells flash white when life comes back
+    const m = this.hpMax(), cw = m > 6 ? 4 : 5, sp = cw + 1, bw = m * sp + 7;
+    g.globalAlpha = 0.8; D.rect(95, 13, bw, 17, '#0c1428'); g.globalAlpha = 1; D.frame(95, 13, bw, 17, P.hp <= 1 && (S.t & 16) ? '#c83a4a' : '#3a6aa8');
+    D.text('LIFE', 99, 15, '#ff8aa0', { sh: false });
+    for (let i = 0; i < m; i++) {
+      const on = i < P.hp, x0 = 99 + i * sp;
+      D.rect(x0, 23, cw, 5, '#1a1020');
+      if (on) {
+        const low = P.hp <= 1 && (S.t & 8);
+        D.rect(x0, 23, cw, 5, S.healT > 0 && (S.t & 4) ? '#ffffff' : low ? '#ff9a3a' : P.hp <= 2 ? '#ff3a4a' : '#ff4a6a');
+        D.rect(x0, 23, cw, 1, '#ffb4c0');
+      }
+    }
   },
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
   restore(S) { this.S = S; this.L = this.makeLevel(this.def()); S.mode = 'play'; S.t = 0; },
