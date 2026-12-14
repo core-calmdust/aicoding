@@ -66,7 +66,7 @@ Object.assign(G, {
     if (s.y > GROUND - 76) return false;          // only shots going up reach the windows
     const tryWin = (w, key) => {
       if (S.wb[key] || s.x < w[0] || s.x > w[0] + WIN_W || s.y < w[1] || s.y > w[1] + WIN_H) return;
-      S.wb[key] = 1; Chip.sfx('glass'); this.burst(s.x, s.y + 4, 'glass', 5); this.makeNoise(s.x, 1);
+      S.wb[key] = 1; Chip.sfx('glass'); this.burst(s.x, s.y + 4, 'glass', 7, { dir: Math.sign(s.vx) || (this.R() < 0.5 ? -1 : 1), sy: 0.5, w: 14 }); this.makeNoise(s.x, 1);
     };
     RIG.lit.forEach((w, i) => tryWin(w, 'l' + i)); RIG.win.forEach((w, i) => tryWin(w, 'w' + i));
     return false;
