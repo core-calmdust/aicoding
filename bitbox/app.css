@@ -3,7 +3,7 @@
 *{box-sizing:border-box;touch-action:manipulation}   /* no double-tap zoom anywhere (iOS Safari reads it per element), see app.js noZoom */
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--ui);font-weight:500;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#pad,#pad *,#scr,#scr *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* no loupe / callout on the controls, see app.js noLoupe */
+#pad,#pad *,#scr,#scr *,#mzone,#jzone{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* no loupe / callout on the controls, see app.js noLoupe */
 #top{position:fixed;left:0;right:0;top:0;height:var(--hdr);display:flex;align-items:center;gap:6px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));z-index:20;background:linear-gradient(180deg,rgba(7,5,15,.92),rgba(7,5,15,.55));border-bottom:1px solid var(--line)}
 #top .home,#top .hb{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;padding:0}
 #top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -64,6 +64,11 @@ body.nocrt #disp{filter:none}
 #mzone i{width:68px;height:68px;margin:-34px 0 0 -34px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}
 #mzone b{width:26px;height:26px;margin:-13px 0 0 -13px;background:rgba(255,122,144,.4)}
 #mzone.act i,#mzone.act b{opacity:1;transition:none}
+/* the jump half of a half-touch game (app.js jz): a faint gold ring under the finger while it holds; B lies over it */
+#jzone{position:absolute;right:0;top:0;bottom:0;width:50%;z-index:4;touch-action:none}
+#jzone i{position:absolute;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:inset 0 0 0 2px rgba(255,210,63,.45);background:rgba(255,210,63,.12)}
+#jzone.act i{opacity:1;transition:none}
+#pad.half{justify-content:flex-end}
 body.lsp .dpad.aim small{display:none}   /* sideways there is no room under the stick (the ? panel names it) */
 /* the tutorial line for scripts the arcade font can't spell: the in-game box, laid over the top of the screen */
 .card .tnote{margin:12px 0 4px;color:#cfc6ff;font-size:14px;text-align:center}

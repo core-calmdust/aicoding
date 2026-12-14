@@ -77,11 +77,16 @@ const JA = {
   // digits: full-width, so the round number matches the 16px kana (koa 2026-12-11)
   tut: [['← → で歩いて、団子を取ろう'], ['{J} でジャンプ。長押しで高く跳べる'], ['はしごの前で ↑ を押すと登れる'], ['太鼓のジャンプ台に乗ると、', '上の階まで跳べる'], ['↓ を押しながら {J} で、', '床をすり抜けて下りる'],
     ['左右の端はつながっている。', '右へ抜けると左から出る'], ['小さい妖怪は跳び越せる。', 'たぬきのぽんたんを跳び越そう'], ['うちわを拾って {F} で風。', '止まった妖怪に触ると蹴り飛ばせる'], ['大きな鬼のあおべえは跳び越せない。', 'はしごで逃げながら団子を取ろう'], ['団子を全部取ると、天狗が', '「月の餅」を落とす。取ればクリア！']],
+  tap: { tut1: ['画面の左半分を左右になぞって歩き、', '団子を取ろう'], tut2: ['画面の右半分をタップでジャンプ。', '長押しで高く跳べる'],
+    tut3: ['はしごの前で、画面の左半分を', '↑ になぞると登れる'], tut5: ['左半分を ↓ になぞったまま、', '右半分をタップで床をすり抜けて下りる'] },
   keys: 'ＺＸＡＢ',
   cast: ['ツキミ', 'クロバネ', 'ゆらりん', 'ぽんたん', 'あおべえ', 'ころりん'],
   digits: '０１２３４５６７８９', round: '周目：借り手を増やしておいたぞ。', round3: '周目：こ、今度こそ逃がさぬぞ…', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
 };
 /* /JA */
+// on a touch screen (the halves of the screen, app.js mzone / jzone) the lessons that name a key have their own line
+// saying where to slide or tap (JA.tap, i18n tut<N>t)
+const TUT_TOUCH = Object.keys(JA.tap);
 const HURRY_AT = 1000, TIME_REFILL = 2000;   // the stage timer: HURRY! at 1000 left, TIME OVER at 0; the life after a TIME OVER gets 2000 of TIME
 const BONUS_DANGO = 100, BONUS_PERFECT = 10000;   // bonus stage: points per dango and for taking them all
 const POW_T = 720;   // how long the fan lasts once picked up (12 s)
@@ -450,8 +455,23 @@ const G = {
   padLabels: { a: 'jump', b: 'fan' },
   // keyboard: X jumps, Z fans (こあ2 2026-12-14「Xでジャンプ、Zで攻撃の方がいいかも」); Space still jumps, Shift / C still fan
   keys: { KeyX: 'a', KeyZ: 'b' },
+  // touch (こあ2 2026-12-15「左半分は相対移動、右側どこでもタップでジャンプ、うちわだけボタン」): the left half of the screen is a
+  // lever with nothing drawn (app.js mzone), four ways with sideways first so a thumb along a floor does not catch a
+  // ladder (touch4); a tap anywhere on the right half jumps (jzone); only the fan keeps its button (B)
+  halfTouch() { return this.playing(); },
+  touch4: true,
+  // where up or down does something (a ladder to climb or step down, a pole, or already on one): the left half turns up /
+  // down more readily there (app.js mzAxis; こあ2 2026-12-15「ハシゴの近くで上を押しても登らなくなって逆に難しくなりました」)
+  touchNear() {
+    const S = this.S, P = S && S.P, L = this.L; if (!P || !L || S.mode !== 'play') return false;
+    if (P.st === 'lad' || P.st === 'pole') return true;
+    if (P.st !== 'ground') return !!Ph.poleAt(L, P.x, P.y);
+    const up = Ph.ladderAt(L, P.x, P.y);
+    return !!((up && Ph.ladderSpan(L, up.c, P.y).top < P.y) || Ph.ladderBelow(L, P.x, P.y) || Ph.poleAt(L, P.x, P.y));
+  },
   howKeys(touch) {
-    return touch ? [['✚', 'kMove'], ['A', 'kJump'], ['B', 'kFan'], ['↑', 'kPole'], ['↓+A', 'kDrop']]
+    const t = k => (this.tutStr ? this.tutStr(k) : k);
+    return touch ? [[t('tLeft'), 'kMoveT'], [t('tRight'), 'kJump'], ['B', 'kFan'], [t('tLeft') + ' ↑', 'kPole'], [t('tLeft') + ' ↓ + ' + t('tRightS'), 'kDrop']]
       : [['← → ↑ ↓ / WASD', 'kMove'], ['X / Space', 'kJump'], ['Z / Shift', 'kFan'], ['↓ + X', 'kDrop']];
   },
   S: null, L: null, bg: null, fg: null, bgStage: -1,
@@ -849,8 +869,8 @@ const G = {
   tutLines() {
     const S = this.S; if (!S || !S.tut) return null;
     const k = (this.tutKeys && this.tutKeys()) || { J: 'X', F: 'Z' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
-    if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
-    const t = this.tutStr && this.tutStr(TUT[S.tut.i].key); if (!t) return null;
+    if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: ((k.touch && JA.tap[TUT[S.tut.i].key]) || JA.tut[S.tut.i]).map(sj) }; }
+    const key = TUT[S.tut.i].key + (k.touch && TUT_TOUCH.includes(TUT[S.tut.i].key) ? 't' : ''), t = this.tutStr && this.tutStr(key); if (!t) return null;
     const u = sub(t).replace(/[\u2018\u2019]/g, "'").toUpperCase();
     // letters the arcade font lacks (hangul, hanzi, devanagari, arabic) or too long for 3 lines: the hall's dot letters (js/tutfont.js)
     for (const ch of u) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(sub(t), 296);
