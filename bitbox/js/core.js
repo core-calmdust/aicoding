@@ -158,7 +158,7 @@ const IN = {
   press: {}, rel: {}, last: 'key',
   // for twin-stick games (HOOK & LADDER, こあ2 2026-12-12「アケ版はツインスティックでも」): the keys held by their code (so a
   // game can tell WASD from the arrows), and a pad's right stick (stick2: [x, y] past the dead zone, else null)
-  codes: {}, stick2: null,
+  codes: {}, stick2: null, ax: null,
   // a game can move actions to other keys (game.keys, set by app.js): ぺったんたん！ jumps with X and fans with Z
   // (こあ2 2026-12-14「Xでジャンプ、Zで攻撃の方がいいかも」). A key keeps the action it pressed until let go.
   keys: null,
@@ -184,10 +184,11 @@ let padPrev = {};
 function pollPad(padR) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; let p = null;
   for (const q of ps) if (q && q.connected) { p = q; break; }
-  if (!p) { IN.stick2 = null; return; }
+  if (!p) { IN.stick2 = null; IN.ax = null; return; }
   const rx = p.axes[2] || 0, ry = p.axes[3] || 0; IN.stick2 = Math.hypot(rx, ry) > 0.4 ? [rx, ry] : null;
   // A・B (bottom/right) = A (jump), X・Y (left/top) and RB/RT = B (fan) — the console versions use the same (こあ 2026-12-11)
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = i => !!(p.buttons[i] && p.buttons[i].pressed);
+  IN.ax = Math.abs(ax) > 0.1 ? ax : 0;   // the left stick's sideways push, for a game that steers with it (ZENITH GP)
   // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12)
   const rA = padR === 'a', rr = b(5) || b(7);
   const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13), a: b(0) || b(1) || (rA && (rr || b(11))), b: b(2) || b(3) || (!rA && rr), st: b(9), sel: b(8) };
