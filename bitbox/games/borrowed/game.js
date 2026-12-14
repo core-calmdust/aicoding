@@ -78,7 +78,17 @@ const KIND = {
   thrower: { hp: 2, pts: 300, sec: 2, w: 7, h: 36, sp: 0 },
   snipe: { hp: 1, pts: 300, sec: 3, w: 8, h: 22, sp: 0 },
 };
-const HAIR_HOLD = 7;   // frames a hair drawing is held (limited animation: about 8 drawings a second)
+// the hair's drawn sequences for each action ([s, v, f, frames held]; stepHairAnim)
+const HAIR_SEQ = {
+  stop: [[-2, 1, 2, 6], [-2, 0, 1, 4], [2, 0, 1, 6], [1, 0, 0, 6], [0, 0, 0, 8]],   // thrown on, held, swings back past rest, settles
+  start: [[4, -1, 1, 5], [3, 0, 2, 6]],                                            // left behind as he sets off
+  turn: [[4, 1, 2, 5], [3, 0, 1, 5], [1, 0, 0, 5]],                                // swung round after the head
+  jump: [[1, -2, 1, 5]],                                                           // pressed down by the take-off
+  land: [[0, -2, 2, 5], [1, 1, 1, 6], [0, 0, 0, 6]],                               // slapped down, bounces up once
+  landRun: [[1, -2, 2, 5], [3, 1, 1, 5]],                                          // landing on the run: down, and on into the stride
+  shot: [[2, 1, 1, 5], [1, 0, 0, 6], [0, 0, 0, 6]],                                // the head snaps back: the hair after it
+  hurt: [[4, 2, 3, 6], [-2, 1, 2, 6], [1, 0, 1, 6], [0, 0, 0, 8]],                 // knocked back, flung forward, settles
+};
 const DYING = { die: 1, burn: 1, crum: 1, fly: 1 };   // the death states (A flung back, B charred, C crumple, D blown up)
 const ACTS = { warm: [6, 8], laugh: [6, 5], dice: [8, 7], talk: [6, 9] };   // idle business: frames, frame length
 const FAR_DIRS = [0, -45, -90, -135, 180, 135, 90, 45];   // the left arm's 8 frames (degrees, facing right)
@@ -168,7 +178,7 @@ const G = {
     const x = fresh ? 48 : S.cam + 70;
     S.P = { x, y: fresh ? GROUND : 30, vx: 0, vy: 0, dir: 1, on: fresh ? 1 : 0, cd: 0, held: 0, run: 0, inv: fresh ? 0 : 150,
       crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0, runT: 0,
-      cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0, hb: null, tx: null, ty: 0, tvx: 0, tvy: 0, ax: 0, ay: 0, avx: 0, avy: 0, hk: null, hs: null, hv: 0, hf: 0, hkT: 0 };   // cloth and hair springs (stepCloth)
+      cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0, hb: null, hk: null, hs: null, hv: 0, hf: 0, hkT: 0, hq: null, hp: null };   // cloth and hair springs (stepCloth)
     S.sec = S.tut ? 99 : START_SEC; S.secF = 0; S.lb = 0; S.slow = 0;
     S.sh = []; S.es = []; S.fx = []; S.db = []; S.gd = []; S.sm = []; S.em = []; S.bf = []; S.scorch = S.scorch || []; S.pops = []; S.shake = 0; S.flash = 0;
   },
@@ -359,7 +369,7 @@ const G = {
     P.hb = hb;
     if (P.vx && P.on && !P.slide && P.run % 18 === 9) P.cvy -= 0.2;
     if (P.land === 6) P.cvy -= 0.5;
-    this.stepHair(breeze);
+    this.stepHairAnim(breeze);
     P.cph += 0.06 + Math.abs(P.cx) * 0.11 + Math.abs(P.cy) * 0.08;   // the ripple runs faster in a stronger wind
     if (P.cph > 628) P.cph -= 628;
   },
@@ -370,37 +380,6 @@ const G = {
     const li = l > 0.75 ? 2 : l > 0.25 ? 1 : 0;
     return pre + wi + '.' + li + '.' + (Math.floor(P.cph / (Math.PI / 3)) % 6);
   },
-  // the hair (こあ2 12-14「髪の動きをもう少し物理的に正しい感じに」): its tips are a mass on a stiff spring held at the
-  // crown, moved in the world. The crown is where the head is drawn this frame (stride bob, lean, the recoil throwing
-  // the torso back, the hit throwing him back), so the hair is dragged after the head by its own inertia — left behind
-  // as the head drops or snaps back, flung on when it stops — and the air pushes on it by how fast it moves through
-  // it (streaming back on the run, lifting as he falls). P.hx/hy: the tips off their rest (x on screen, y up).
-  stepHair(breeze) {
-    const P = this.S.P, uk = this.upperKey(), um = META[uk] || {}, hd = um.hd || [-11, -24], hip = this.hip();
-    let ax = P.x + (hip[0] + hd[0] + 11) * P.dir + this.bodyDX(), ay = P.y + hip[1] + hd[1] + 9;
-    // the drawn crown jumps by whole pixels from one frame of the stride to the next; the neck and the scalp soften
-    // that into a motion (without this every 1px snap would be a kick to the hair)
-    if (P.tx != null && Math.abs(ax - P.ax) <= 10 && Math.abs(ay - P.ay) <= 10) { ax = P.ax + (ax - P.ax) * 0.5 + P.avx * 0.25; ay = P.ay + (ay - P.ay) * 0.45 + P.avy * 0.25; }
-    // worked in the crown's frame: the tips feel the crown's acceleration as a push the other way (inertia)
-    if (P.tx == null || Math.abs(ax - P.ax) > 10 || Math.abs(ay - P.ay) > 10) { P.tx = 0; P.ty = 0; P.tvx = 0; P.tvy = 0; P.avx = 0; P.avy = 0; }   // a jump cut
-    else {
-      const avx = ax - P.ax, avy = ay - P.ay;                           // the crown's velocity
-      const aax = clamp(avx - P.avx, -3, 3), aay = clamp(avy - P.avy, -3, 3);   // and its acceleration
-      // stiffness and damping (the gelled spikes are stiffer up and down than side to side), air drag
-      const KX = 0.085, CX = 0.17, KY = 0.13, CY = 0.24, AIR = 0.05;
-      P.tvx += -KX * P.tx - CX * P.tvx - aax + AIR * (-breeze * 3 - (avx + P.tvx));
-      P.tvy += -KY * P.ty - CY * P.tvy - aay * 0.8 + AIR * 0.6 * (0 - (avy + P.tvy));
-      P.tvx = clamp(P.tvx, -4, 4); P.tvy = clamp(P.tvy, -4, 4);
-      P.tx += P.tvx; P.ty += P.tvy;
-      const r = Math.hypot(P.tx, P.ty), lim = 4.5;                       // the hair can only bend so far
-      if (r > lim) { P.tx *= lim / r; P.ty *= lim / r; const rv = (P.tvx * P.tx + P.tvy * P.ty) / (r * lim / r); if (rv > 0) { P.tvx -= rv * P.tx / lim; P.tvy -= rv * P.ty / lim; } }
-      P.avx = avx; P.avy = avy;
-    }
-    P.ax = ax; P.ay = ay;
-    P.hx = P.tx * 1.05; P.hy = -P.ty * 1.05;                              // P.tx/ty: the tips off their rest, relative to the crown
-    P.hvx = P.tvx; P.hvy = P.tvy;
-    this.stepHairKey();
-  },
   // the picture of the body thrown back by its own shot or by a hit (the body itself stays put)
   bodyDX() {
     const P = this.S.P; let d = 0;
@@ -408,20 +387,42 @@ const G = {
     if (P.hurtT > 0) d -= P.dir * [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 3, 2, 1, 0][P.hurtT];
     return d;
   },
-  // the hair drawing on holds, like limited animation (こあ2 12-14「コマ割りが細かすぎて逆に変。髪はリミテッドアニメ的に」):
-  // the physics (stepHair) runs smoothly underneath, but the picture only changes every HAIR_HOLD frames, between
-  // a few strong poses (raked back / at rest / thrown forward, lifted / at rest / pressed), and a big jolt (stopping,
-  // turning, the kick) cuts to its pose at once. Kept in S.P (P.hk) so the run-ahead copy holds it the same way.
-  stepHairKey() {
-    const S = this.S, P = S.P, rel = -P.hx * P.dir;
-    const s = clamp(Math.round(rel * 1.9 / 2) * 2, -2, 4), v = P.hy > 1.2 ? (P.hy > 2.4 ? 3 : 1) : P.hy < -1.0 ? -2 : 0;
-    const dist = Math.abs(rel) * 0.6 + Math.hypot(P.tvx || 0, P.tvy || 0) * 1.3 + Math.abs(P.hy) * 0.25;
-    const tossed = dist > 1.0;
+  // the hair, animated like limited animation (こあ2 12-14「髪はリミテッドアニメ的に」→「このリミテッド感で自然な感じになるよう
+  // 再構成」): no simulation sampled frame by frame, but drawn keys with their own timing. Each action that moves the
+  // head plays a short sequence — the hair thrown on by the stop, then swinging back past rest, then settling; flung
+  // back on the start; pressed down at the take-off; lifted through the fall; slapped down on landing and bouncing up
+  // once; knocked back and forth by a hit — and between them a held pose for what he is doing (two keys a step on the
+  // run, in time with the feet; up / over / down in the air; still when standing, stirred now and then by the wind).
+  // Keys are [s, v, f, frames]: raked back (+s) or thrown forward (-s), lifted (+v) or pressed (-v), tossed (f 1..3).
+  stepHairAnim(breeze) {
+    const S = this.S, P = S.P, moving = !!(P.vx && P.on && !P.slide);
+    const was = P.hp || { m: moving, on: P.on, dir: P.dir, fire: P.fire, hurt: P.hurtT };
+    let ev = null;
+    if (P.hurtT > was.hurt) ev = 'hurt';
+    else if (!was.on && P.on) ev = P.vx ? 'landRun' : 'land';
+    else if (was.on && !P.on && P.vy < 0) ev = 'jump';
+    else if (P.dir !== was.dir && P.on) ev = 'turn';
+    else if (was.m && !moving && P.on && !P.slide) ev = 'stop';
+    else if (!was.m && moving) ev = 'start';
+    else if (P.fire > was.fire && P.on && !P.vx && !P.slide) ev = 'shot';
+    P.hp = { m: moving, on: P.on, dir: P.dir, fire: P.fire, hurt: P.hurtT };
+    if (ev) { P.hq = HAIR_SEQ[ev].map(k => k.slice()); P.hkT = 0; }
     if (P.hkT > 0) P.hkT--;
-    const jolt = P.hs != null && (Math.abs(s - P.hs) >= 4 || Math.abs(v - P.hv) >= 3);
-    if (P.hs == null || (P.hkT <= 0 && (s !== P.hs || v !== P.hv || tossed || P.hf)) || (jolt && P.hkT <= HAIR_HOLD - 4)) {
-      P.hs = s; P.hv = v; P.hf = tossed ? 1 + ((P.hf || 0) % 3) : 0; P.hkT = HAIR_HOLD;
+    let k = null;
+    if (P.hkT <= 0 && P.hq && P.hq.length) k = P.hq.shift();
+    else if (!(P.hq && P.hq.length)) {
+      // the held poses
+      const alt = (n) => (Math.floor(S.t / n) & 1);
+      let w;
+      if (P.slide) w = alt(6) ? [4, 1, 3, 6] : [4, 0, 2, 6];
+      else if (!P.on) w = P.vy < -1.2 ? [2, -2, 1 + alt(6), 6] : P.vy < 0.8 ? [1, 1, 1, 6] : [2, 3, 2 + alt(6), 6];
+      else if (moving) { const i = Math.floor(P.run / 3) % 12, step = (Math.floor(P.run / 18) & 1); w = (i % 6) < 3 ? [2, -2, 1 + step, 4] : [3, 1, 2 + step, 4]; }
+      else if (P.crouch) w = [0, -1, 0, 10];
+      else w = breeze > 0.12 ? [1, 0, 1, 12] : [0, 0, 0, 12];
+      if (P.hkT <= 0 && (P.hs !== w[0] || P.hv !== w[1] || P.hf !== w[2])) k = w;
     }
+    if (k) { P.hs = k[0]; P.hv = k[1]; P.hf = k[2]; P.hkT = k[3]; }
+    if (P.hs == null) { P.hs = 0; P.hv = 0; P.hf = 0; }
     P.hk = 'r.hr.' + P.hs + '.' + P.hv + '.' + P.hf;
   },
   hairKey() { return this.S.P.hk || 'r.hr.0.0.0'; },
@@ -466,7 +467,7 @@ const G = {
     const S = this.S, P = S.P;
     P.fire = 0; const [mx, my] = this.muzzle();   // the shot leaves from the aimed gun, before the kick throws it up
     P.fire = 6;
-    { const k = P.vx && P.on ? 0.4 : 1; P.cvx += P.dir * 0.7 * k; P.cvy -= 0.3 * k; }   // the kick jolts the coat (the hair follows the head: stepHair)
+    { const k = P.vx && P.on ? 0.4 : 1; P.cvx += P.dir * 0.7 * k; P.cvy -= 0.3 * k; }   // the kick jolts the coat (the hair: HAIR_SEQ.shot)
     const a = this.aimAngle();
     this.shot(mx, my, a);
     Chip.sfx('shot'); this.makeNoise(mx, 0);
