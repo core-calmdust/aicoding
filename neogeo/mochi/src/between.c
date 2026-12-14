@@ -221,7 +221,7 @@ void bt_gameover(void) {
       s16 ky = BT_GO_KY[v > 44 ? 44 : v];
       for (i = 0; i < 3; i++) { s16 t0 = 30 + i * 22, f; if (v < t0) continue; f = (v - t0) % 66;
         if (f < 40) spr_frame(f < 30 ? F_BT_GO_HA_M : F_BT_GO_HA_N, 184 - i * 14 - rdiv(f * 2, 5), ky + 58 - rdiv(f * 7, 10) - i * 4, 0); }
-      spr_frame(v > 20 && ((v >> 2) & 1) ? F_ST_K3_1 : F_ST_K3_0, 196, ky, 0);
+      spr_frame(v > 20 && ((v >> 3) & 1) ? F_ST_K3_1 : F_ST_K3_0, 196, ky, 0);
     }
     spr_frame_clip(BT_GO_BANKL0 + BT_GO_BANKTL[tw], xl, BT_GO_YL, -16, 336);
   }
