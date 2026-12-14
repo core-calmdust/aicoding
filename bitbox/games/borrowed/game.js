@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=16';
+const base = 'games/borrowed/art/', AV = '?v=17';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -56,6 +56,31 @@ const DYING = { die: 1, burn: 1, crum: 1, fly: 1 };   // the death states (A flu
 const ACTS = { warm: [6, 8], laugh: [6, 5], dice: [8, 7], talk: [6, 9] };   // idle business: frames, frame length
 const FAR_DIRS = [0, -45, -90, -135, 180, 135, 90, 45];   // the left arm's 8 frames (degrees, facing right)
 const MAXSEC = 99, START_SEC = 60;
+// debris (tools/borrowed/debris.py): per material — e bounce, fr friction on a bounce, g gravity, dr air drag,
+// sp spin (frames a tick), lt light enough to be kicked about, gr the colour of its grains
+const DEB = {
+  glass: { e: 0.3, fr: 0.72, g: 0.2, dr: 0.995, sp: 0.7, lt: 1, gr: ['#c8fff0', '#62aebe'], tw: 1 },
+  cglass: { e: 0.32, fr: 0.6, g: 0.2, dr: 0.995, sp: 0.8, lt: 1, gr: ['#d8f0ff', '#6e90b0'], tw: 1 },
+  amber: { e: 0.3, fr: 0.7, g: 0.2, dr: 0.995, sp: 0.7, lt: 1, gr: ['#ffe0a0', '#c47a2a'], tw: 1 },
+  paint: { e: 0.35, fr: 0.55, g: 0.2, dr: 0.985, sp: 0.5, gr: ['#86343e', '#5c6274'] },
+  metal: { e: 0.38, fr: 0.6, g: 0.21, dr: 0.99, sp: 0.6, gr: ['#9298aa', '#5c6274'], tw: 1 },
+  bolt: { e: 0.5, fr: 0.7, g: 0.22, dr: 0.998, sp: 0.9, lt: 1 },
+  case: { e: 0.5, fr: 0.75, g: 0.2, dr: 0.998, sp: 0.9, lt: 1, tw: 1 },
+  brick: { e: 0.18, fr: 0.45, g: 0.24, dr: 0.998, sp: 0.35, gr: ['#b4583e', '#863828'] },
+  conc: { e: 0.16, fr: 0.45, g: 0.24, dr: 0.998, sp: 0.35, gr: ['#948e9a', '#68626e'] },
+  wood: { e: 0.4, fr: 0.6, g: 0.19, dr: 0.99, sp: 0.55, lt: 1, gr: ['#d8a464', '#a8703a'] },
+  paper: { e: 0, fr: 0.5, g: 0.06, dr: 0.95, sp: 0.22, lt: 1, vmax: 0.8, sway: 1 },
+  neon: { e: 0.25, fr: 0.7, g: 0.2, dr: 0.995, sp: 0.7, lt: 1, gr: ['#ffeaf6', '#ff4ab0'], tw: 1 },
+  tyre: { e: 0.45, fr: 0.7, g: 0.22, dr: 0.995, sp: 0.4 },
+  panel: { e: 0.3, fr: 0.5, g: 0.2, dr: 0.98, sp: 0.35, gr: ['#86343e', '#c0646a'] },
+  wheel: { e: 0.55, fr: 0.85, g: 0.22, dr: 0.997, sp: 0.5 },
+};
+// what each kind of break throws: [material, how many per n]
+const RECIPE = {
+  glass: [['glass', 1]], cglass: [['cglass', 2.2]], amber: [['amber', 1.4]], paper: [['paper', 1]], neon: [['neon', 0.8], ['glass', 0.5]],
+  car: [['paint', 0.6], ['panel', 0.3], ['cglass', 1.4], ['bolt', 0.4], ['metal', 0.25], ['wheel', 0.1]],
+  metal: [['metal', 0.8], ['bolt', 0.5]], wood: [['wood', 1.1]], brick: [['brick', 0.8], ['conc', 0.6]],
+};
 const CLOTH_W = [-0.4, 0, 0.25, 0.5, 0.75, 1];   // the cloth layers' wind levels (tools/borrowed/build.py CLOTH_WIND)
 
 /* ---------------- the game ---------------- */
@@ -114,7 +139,7 @@ const G = {
       crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0, runT: 0,
       cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0, hb: null };   // cloth and hair springs (stepCloth)
     S.sec = S.tut ? 99 : START_SEC; S.secF = 0; S.lb = 0; S.slow = 0;
-    S.sh = []; S.es = []; S.fx = []; S.pops = []; S.shake = 0; S.flash = 0;
+    S.sh = []; S.es = []; S.fx = []; S.db = []; S.gd = []; S.pops = []; S.shake = 0; S.flash = 0;
   },
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '#fff2c8' });
@@ -162,6 +187,7 @@ const G = {
     this.stepShots();
     this.stepItems();
     this.stepFx();
+    this.stepDebris();
     this.camera();
     if (S.shake > 0) S.shake--;
     if (S.flash > 0) S.flash--;
@@ -367,7 +393,7 @@ const G = {
     Chip.sfx('shot'); this.makeNoise(mx, 0);
     this.fxAdd('f.flash.' + (S.t % 3), mx, my, 0, 0, 3, { rot: a });
     this.fxAdd('a.steam.0', mx + Math.cos(a) * 2, my - 1, Math.cos(a) * 0.2, -0.35, 18, { a: 0.5 });   // a wisp of smoke stays at the muzzle
-    this.fxAdd('f.casing.0', P.x - P.dir * 2, my + 2, -P.dir * (0.6 + this.R()), -1.6 - this.R(), 34, { g: 0.2, spin: 'f.casing.', n: 4, bounce: 1 });
+    this.deb('case', 0, P.x - P.dir * 2, my + 2, -P.dir * (0.6 + this.R()), -1.6 - this.R());
     if (S.tut) S.tut.shots = (S.tut.shots || 0) + 1;
   },
   // the left hand's target: the nearest enemy on screen that the right gun is not already pointing at
@@ -638,7 +664,7 @@ const G = {
       if (s.gone) continue;
       for (const q of S.es) if ((q.k === 'bottle' || q.k === 'rocket') && !q.gone && Math.abs(q.x - s.x) < 7 && Math.abs(q.y - s.y) < 7) {
         q.gone = 1; s.gone = 1; this.addScore(100, q.x, q.y - 8);
-        if (q.k === 'rocket') this.boom(q.x, q.y, 1); else { this.fxAdd('f.deb.glass.0', q.x, q.y, 0, -1, 30, { g: 0.2, spin: 'f.deb.glass.', n: 4 }); this.burst(q.x, q.y, 'glass', 4); Chip.sfx('glass'); }
+        if (q.k === 'rocket') this.boom(q.x, q.y, 1); else { this.burst(q.x, q.y, 'amber', 4, { dir: Math.sign(q.vx) || 1 }); Chip.sfx('glass'); }
       }
       if (s.gone) continue;
       if (this.lifeShot(s)) { s.gone = 1; continue; }
@@ -663,7 +689,7 @@ const G = {
       if (q.k === 'rocket' && q.t % 3 === 0) this.fxAdd('f.puff.0', q.x - q.vx * 3, q.y - q.vy * 3, 0, -0.2, 16, { anim: 'f.puff.', n: 4, rate: 4 });
       if (q.x < S.cam - 30 || q.x > S.cam + SW + 30 || q.y > SH + 10 || q.t > (q.life || 400)) { q.gone = 1; continue; }
       if (q.y >= GROUND - 2 && q.vy > 0) {
-        if (q.k === 'bottle') { q.gone = 1; Chip.sfx('fire'); this.burst(q.x, GROUND - 4, 'glass', 3); for (let i = -1; i <= 1; i++) S.flames.push({ x: q.x + i * 12, t: -Math.abs(i) * 4 }); continue; }
+        if (q.k === 'bottle') { q.gone = 1; Chip.sfx('fire'); this.burst(q.x, GROUND - 4, 'amber', 3, { dir: Math.sign(q.vx) || 1, sy: 0.6 }); for (let i = -1; i <= 1; i++) S.flames.push({ x: q.x + i * 12, t: -Math.abs(i) * 4 }); continue; }
         if (q.k === 'rocket' || q.k === 'shell') { q.gone = 1; this.boom(q.x, GROUND - 6, 1); continue; }
         if (q.vy > 0.5) { q.gone = 1; this.fxAdd('f.spark.2', q.x, GROUND - 1, 0, 0, 6); continue; }
       }
@@ -688,8 +714,8 @@ const G = {
       const st = p.stages.filter(h => d.dmg >= h).length - 1;
       if (st > (d.st || 0)) {
         d.st = st;
-        if (st === 1) { Chip.sfx('glass'); this.burst(x, y, 'glass', 6); }
-        if (st >= p.stages.length - 1) { d.wreck = 1; this.boom(p.x, GROUND - 14, 0); this.addScore(1000, p.x, GROUND - 40); this.burst(p.x, GROUND - 16, p.bits || 'car', 10); }
+        if (st === 1) { Chip.sfx('glass'); this.burst(x, y, 'cglass', 6, { w: 30 }); }
+        if (st >= p.stages.length - 1) { d.wreck = 1; this.boom(p.x, GROUND - 14, 0); this.addScore(1000, p.x, GROUND - 40); this.burst(p.x, GROUND - 16, p.bits || 'car', 10, { w: 60, sx: 1.4, sy: 1.3 }); }
       } else Chip.sfx('thunk');
       return;
     }
@@ -701,7 +727,109 @@ const G = {
       if (p.spout) d.spout = S.t;
     } else Chip.sfx(p.bits === 'metal' ? 'tink' : 'thunk');
   },
-  burst(x, y, mat, n) { for (let i = 0; i < n; i++) this.fxAdd('f.deb.' + mat + '.0', x + (this.R() - .5) * 10, y + (this.R() - .5) * 8, (this.R() - .5) * 4, -1.5 - this.R() * 3, 46 + Math.floor(this.R() * 20), { g: 0.2, spin: 'f.deb.' + mat + '.', n: 4, bounce: 1 }); },
+  // a break: the pieces fly away from where the shot came from (o.dir), up and out; glass also throws a spray of grains
+  burst(x, y, mat, n, o) {
+    const S = this.S, R = () => this.R(); o = o || {};
+    const dir = o.dir || Math.sign(x - S.P.x) || 1, cnt = META.deb || {};
+    for (const [m, k] of RECIPE[mat] || RECIPE.wood) {
+      const c = Math.max(k >= 0.5 ? 1 : 0, Math.round(n * k + (R() - 0.5)));
+      for (let i = 0; i < c; i++) {
+        const nv = cnt[m] || 1, v = Math.min(nv - 1, Math.floor(Math.pow(R(), m === 'glass' ? 1.5 : 1) * nv));
+        const heavy = (m === 'brick' || m === 'conc' || m === 'tyre') ? 0.7 : 1, big = 1 - v / (nv * 2.2);
+        this.deb(m, v, x + (R() - 0.5) * (o.w || 10), y + (R() - 0.5) * (o.h || 8),
+          (dir * (0.4 + R() * 2.6) * big + (R() - 0.5) * 1.8) * heavy * (o.sx || 1), (-(0.8 + R() * 3.2) * heavy + (o.vy || 0)) * (o.sy || 1));
+      }
+    }
+    const gr = (DEB[(RECIPE[mat] || RECIPE.wood)[0][0]] || {}).gr;
+    if (gr) for (let i = 0, c = Math.round(n * (mat === 'glass' || mat === 'cglass' ? 3 : 1.5)); i < c; i++)
+      this.deb('px', 0, x + (R() - 0.5) * 8, y + (R() - 0.5) * 6, (dir * R() * 2.4 + (R() - 0.5) * 2) * (o.sx || 1), -(0.5 + R() * 3) + (o.vy || 0), { c: gr[i & 1] });
+    if (mat === 'brick') for (let i = 0; i < 3; i++) this.fxAdd('f.dust.0', x + (R() - 0.5) * 12, y + 4, (R() - 0.5) * 0.6, -0.3, 18, { anim: 'f.dust.', n: 4, rate: 5 });
+  },
+  deb(m, v, x, y, vx, vy, o) {
+    const S = this.S; if (!S.db) S.db = [];
+    if (S.db.length > 220) S.db.shift();
+    S.db.push(Object.assign({ m, v, x, y, vx, vy, a: Math.floor(this.R() * 12), w: (this.R() - 0.5) * 2 * ((DEB[m] || {}).sp || 0.6), z: Math.floor(this.R() * 11) - 2, b: 0 }, o || {}));
+  },
+  // the pieces fall, tumble, bounce lower and lower, skid and come to rest on the pavement, where they stay (S.gd)
+  stepDebris() {
+    const S = this.S, P = S.P, R = () => this.R(); if (!S.db) S.db = []; if (!S.gd) S.gd = [];
+    const cam = S.cam, keep = [];
+    for (const d of S.db) {
+      const M = d.m === 'px' ? { e: 0.25, fr: 0.5, g: 0.2, dr: 0.99 } : DEB[d.m];
+      const floor = GROUND - 1 + d.z;
+      if (d.slide) {   // skidding along the ground
+        d.x += d.vx; d.vx *= 0.82;
+        if (Math.abs(d.vx) < 0.15) { this.restDeb(d); continue; }
+        keep.push(d); continue;
+      }
+      d.vy += M.g; d.vx *= M.dr;
+      if (M.vmax) { d.vy = Math.min(d.vy, M.vmax); if (M.sway) d.vx += Math.sin((S.t + d.z * 13) * 0.12) * 0.06; }
+      d.x += d.vx; d.y += d.vy; d.a += d.w;
+      if (d.y >= floor && d.vy > 0) {
+        const hit = d.vy; d.y = floor; d.b++;
+        // a big pane hitting hard breaks again into smaller shards and grit
+        if ((d.m === 'glass' || d.m === 'cglass') && d.v >= 3 && hit > 2.4 && d.b === 1) {
+          for (let i = 0; i < 2 + (d.v > 5 ? 1 : 0); i++) this.deb(d.m, Math.floor(R() * Math.min(3, d.v)), d.x, floor - 1, d.vx * 0.6 + (R() - 0.5) * 2, -(0.6 + R() * 1.6));
+          for (let i = 0; i < 4; i++) this.deb('px', 0, d.x, floor - 1, d.vx * 0.5 + (R() - 0.5) * 2.4, -(0.4 + R() * 1.4), { c: DEB[d.m].gr[i & 1] });
+          if ((S.dsfx || 0) < S.t) { Chip.sfx('glass'); S.dsfx = S.t + 10; }
+          continue;
+        }
+        d.vy = -hit * M.e * (0.7 + R() * 0.6); d.vx *= M.fr;
+        d.w = (R() - 0.5) * 2 * (M.sp || 0.5) * Math.min(1.5, Math.abs(d.vx) + 0.4);
+        if (d.m !== 'px' && hit > 2 && d.b === 1 && (S.dsfx || 0) < S.t && (d.m === 'metal' || d.m === 'bolt' || d.m === 'case')) { Chip.sfx('tink'); S.dsfx = S.t + 8; }
+        if (Math.abs(d.vy) < 0.7 || M.e === 0) { d.vy = 0; if (Math.abs(d.vx) > 0.3 && d.m !== 'paper') { d.slide = 1; keep.push(d); } else this.restDeb(d); continue; }
+      }
+      if (d.x < cam - 60 || d.x > cam + SW + 60 || d.y > SH + 20) continue;
+      keep.push(d);
+    }
+    S.db = keep;
+    // what lies on the pavement: kicked along by a slide or a running boot (the light stuff), forgotten off-screen
+    const kick = P && P.on && (P.slide || P.vx) && S.mode === 'play';
+    S.gd = S.gd.filter(q => {
+      if (q.x < cam - 40) return false;
+      if (kick && q.m !== 'px' && DEB[q.m].lt && Math.abs(q.x - P.x) < (P.slide ? 9 : 5) && Math.abs(GROUND - 1 + q.z - P.y) < 6 && R() < (P.slide ? 0.5 : 0.08)) {
+        this.deb(q.m, q.v, q.x, q.y - 1, P.vx * (0.5 + R() * 0.6) + (R() - 0.5), -(0.6 + R() * (P.slide ? 1.8 : 0.8)), { z: q.z });
+        return false;
+      }
+      return true;
+    });
+  },
+  restDeb(d) {
+    const S = this.S; if (S.gd.length > 180) S.gd.shift();
+    S.gd.push({ m: d.m, v: d.v, x: Math.round(d.x), y: GROUND - 1 + d.z, z: d.z, L: (d.v + Math.round(d.x)) & 1, c: d.c, t: S.t });
+  },
+  // a blast throws everything near it back into the air
+  blastDebris(x, y, r) {
+    const S = this.S, R = () => this.R(); if (!S.gd) return;
+    S.gd = S.gd.filter(q => {
+      if (Math.abs(q.x - x) > r || q.m === 'px') return true;
+      const s = Math.sign(q.x - x) || 1, f = 1 - Math.abs(q.x - x) / r;
+      this.deb(q.m, q.v, q.x, q.y - 1, s * (1 + R() * 2.5) * f, -(1.5 + R() * 3) * f - 0.5, { z: q.z, c: q.c });
+      return false;
+    });
+  },
+  drawDebrisGround(cam, t) {
+    const S = this.S, g = D.g; if (!S.gd) return;
+    for (const q of S.gd) {
+      const X = q.x - cam; if (X < -12 || X > SW + 12) continue;
+      if (q.m === 'px') { g.fillStyle = q.c; g.fillRect(X, q.y, 1, 1); continue; }
+      spr('g.' + q.m + '.' + q.v + '.L' + q.L, X, q.y + 1);
+      // wet glass and steel on the pavement catch the lamps now and then: a twinkle
+      if (DEB[q.m].tw && ((q.x * 7 + q.z * 31 + (t >> 2)) % 53) === 0) {
+        g.fillStyle = '#ffffff'; g.fillRect(X, q.y - 1, 1, 1);
+        g.fillStyle = 'rgba(220,250,255,0.6)'; g.fillRect(X - 1, q.y - 1, 3, 1); g.fillRect(X, q.y - 2, 1, 3);
+      }
+    }
+  },
+  drawDebrisAir(cam) {
+    const S = this.S, g = D.g; if (!S.db) return;
+    for (const d of S.db) {
+      const X = d.x - cam; if (X < -16 || X > SW + 16) continue;
+      if (d.m === 'px') { g.fillStyle = d.c; g.fillRect(Math.round(X), Math.round(d.y), 1, 1); continue; }
+      const k = d.slide ? 'L' + ((d.v + 1) & 1) : (((Math.floor(d.a) % 12) + 12) % 12);
+      spr('g.' + d.m + '.' + d.v + '.' + k, X, d.y + (d.slide ? 1 : 0));
+    }
+  },
 
   /* ---------------- effects ---------------- */
   fxAdd(k, x, y, vx, vy, life, o) { const S = this.S; if (S.fx.length > 160) S.fx.shift(); S.fx.push(Object.assign({ k, x, y, vx, vy, t: 0, life }, o || {})); },
@@ -719,7 +847,8 @@ const G = {
     const S = this.S;
     const k = small === 1 ? 'xs' : small === 2 ? 'xm' : 'xb', n = small === 1 ? 10 : small === 2 ? 14 : 20;
     this.fxAdd('x.' + k + '.0', x, y + (k === 'xb' ? 18 : 8), 0, 0, n * 3, { anim: 'x.' + k + '.', n, rate: 3 });
-    if (!small) { S.shake = Math.max(S.shake, 9); this.burst(x, y, 'metal', 6); for (let i = 0; i < 5; i++) this.fxAdd('f.spark.0', x, y, (this.R() - .5) * 5, -1 - this.R() * 3, 24, { g: 0.12, spin: 'f.spark.', n: 4 }); }
+    this.blastDebris(x, y, small === 1 ? 30 : 60);
+    if (!small) { S.shake = Math.max(S.shake, 9); this.burst(x, y, 'metal', 6, { sx: 1.3 }); for (let i = 0; i < 5; i++) this.fxAdd('f.spark.0', x, y, (this.R() - .5) * 5, -1 - this.R() * 3, 24, { g: 0.12, spin: 'f.spark.', n: 4 }); }
     Chip.sfx(small === 1 ? 'boom1' : 'boom2'); this.makeNoise(x, 1);
     const r = small === 1 ? 20 : 34;
     for (const e of S.en) if (this.alive(e) && e.k !== 'snipe' && Math.abs(e.x - x) < r && Math.abs(e.y - 18 - y) < 32) this.hitEnemy(e, small === 1 ? 2 : 6, x, true);
@@ -859,12 +988,14 @@ const G = {
     }
     this.drawFires(cam, t);
     this.drawLifeFront(cam, t);
+    this.drawDebrisGround(cam, t);
     for (const f of S.flames) if (f.t >= 0) spr('f.flame.' + ((t >> 2) + (f.x | 0)) % 6, f.x - cam, GROUND + 1, false, f.t > 90 ? { a: (110 - f.t) / 20 } : null);
     for (const it of S.items) if (it.t < 480 || (t & 4)) spr('f.watch.' + ((t >> 3) % 6), it.x - cam, it.y + Math.round(Math.sin(t / 8)) * (it.vy ? 0 : 1));
     if (S.H) this.drawMid(cam);
     for (const e of S.en) if (e.k !== 'snipe') this.drawEnemy(e, cam);
     if (S.B) this.drawBoss(cam);
     this.drawRook(cam);
+    this.drawDebrisAir(cam);
     for (const s of S.sh) sprRot('f.b.rook', s.x - cam, s.y, s.a);
     for (const q of S.es) {
       if (q.k === 'bottle') sprRot('f.b.bottle', q.x - cam, q.y, q.t * 0.3);
