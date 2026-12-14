@@ -225,7 +225,10 @@ class Screen:
         self.digit = None       # (row, col, w): the cell the ROM writes a digit into (w 1: the font, 2: glyph tiles in self.digits)
         self.full = 0           # frame count when the typing is done          # (row, col, w, h, RGB a, RGB b): two looks of a part the ROM switches (a choice)
 
-def build_screen(sc, font_bank_tiles=None):
+def build_screen(sc, font_bank_tiles=None, shared_bot=None):
+    """shared_bot: a TileSet(1, 256) the bottom (below split_row) takes its tiles from, shared with other pictures (the
+    English story panels' text boxes, build-chr.py): their bottom banks are then the same bytes, so one set of banks
+    serves them all. The bottom must not change between frames."""
     nfr = len(sc.base)
     # the final look: overlays over every frame (overlays sit on static parts)
     final = []
@@ -240,6 +243,16 @@ def build_screen(sc, font_bank_tiles=None):
     font_top = sc.font and sc.split_row is None
     font_bot = sc.font and sc.split_row is not None
     top = TileSet(nfr, 192 if font_top else 256); bot = TileSet(nfr, 192 if font_bot else 256)
+    if shared_bot is not None:
+        assert not font_bot and sc.split_row is not None
+        class _One:   # the shared set, keyed by the frame-0 tile (every frame must show the same)
+            def __init__(self, ts): self.ts = ts; self.order = ts.order
+            def get(self, key):
+                assert all(k == key[0] for k in key), sc.name + ': the shared bottom changes between frames'
+                return self.ts.get((key[0],))
+            def merge(self, use): assert len(self.ts.order) <= 256, 'shared bottom: too many tiles'; return list(range(len(self.ts.order)))
+            def banks(self, fr, base_id=0): return self.ts.banks(0, base_id)
+        bot = _One(shared_bot)
     nt = [[0] * 32 for _ in range(30)]
     use_t = {}; use_b = {}
     for cy in range(30):

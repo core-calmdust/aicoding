@@ -24,17 +24,24 @@ STORY = {
             ['ツキミはひれ伏し、', '契約に従った。いまは大王の', 'ために取り立てを続け、', '地上で笑うことは二度とない。'], False),
   'tear': (['TSUKIMI TORE THE CONTRACT', 'APART! MOCHI KING:', 'INSOLENT RABBIT! THEN PAY', 'IT ALL AGAIN - WITH INTEREST!'],
            ['ツキミは契約書を', 'びりびりに破った！', '餅大王：生意気なうさぎめ！', 'ならば利息をつけて、', 'ぜんぶ払い直せ！'], None),
+  # round 2 on: the same scenes (BASE), the King rattled (game.js ENDING2 / TEAR2, こあ2 2026-12-14 B案)
+  'throne2': (['MOCHI KING: GRR... YOU AGAIN?', "MORE DEBTORS, AND YOU WON'T", 'QUIT. SERVE ME FOREVER - OR', 'TEAR AGAIN?'],
+              ['餅大王：ぐぬぬ…', 'また集めてきたか。借り手を', '増やしても音を上げぬとは。', '永遠に仕えるか、また破るか？'], True),
+  'tear2': (['TSUKIMI TORE IT UP ONCE MORE!', 'MOCHI KING: THIS STUBBORN', "RABBIT! NEXT TIME YOU'LL PAY", 'EVEN MORE!'],
+            ['ツキミは契約書を', 'また破り捨てた！', '餅大王：ええい、', 'しぶというさぎめ！', '次はもっと払わせてやる！'], None),
 }
+BASE = {'throne2': 'throne', 'tear2': 'tear'}   # the scene a panel's picture is (its own text over it)
 # where the speaker's words begin (index into the joined text, spaces between lines not counted): the arcade colours
 # the line with a colon pink ('p')
 def speaker_range(sc, lines, ja):
     joined = ''.join(lines) if ja else ' '.join(lines)
-    if sc == 'tear':   # the king speaks from his name on
+    if BASE.get(sc, sc) == 'tear':   # the king speaks from his name on
         k = joined.find('餅大王' if ja else 'MOCHI KING')
         return (k, len(joined))
     if STORY[sc][2]:
         first = {'king': ('MOCHI KING: A THIEF IN MY PALACE!', '餅大王：わが宮殿にどろぼうめ！'),
-                 'throne': ('MOCHI KING: HA! THE DEBT IS PAID...', '餅大王：はっは！借金は返った…')}[sc]
+                 'throne': ('MOCHI KING: HA! THE DEBT IS PAID...', '餅大王：はっは！借金は返った…'),
+                 'throne2': ('MOCHI KING: GRR... YOU AGAIN?', '餅大王：ぐぬぬ…また集めてきたか。')}[sc]
         return (0, len(first[1] if ja else first[0]))
     return (0, 0)
 
@@ -134,13 +141,14 @@ SCENE_PALS = {
 def story_screen(sc, ja, opening=False):
     EN, JA_, _ = STORY[sc]
     lines = JA_ if ja else EN
+    tsc, sc = sc, BASE.get(sc, sc)   # (tsc: whose text; sc: the scene drawn)
     nk = 2 if sc != 'bite' else 1
     phases = {'bite': (0, 60), 'sign': (0, 120), 'tear': (0, 12)}.get(sc, (0,))
     bg = []
     for ph in range(len(phases)):
         for kf in range(nk):
             bg.append(scene(sc, kf, ph).c)
-    S = Screen(('st_%s_' % sc) + ('ja' if ja else 'en'), None, split_row=BOX_TOP, nk=nk, phases=phases)
+    S = Screen(('st_%s_' % tsc) + ('ja' if ja else 'en'), None, split_row=BOX_TOP, nk=nk, phases=phases)
     S.base = bg
     fc = FRAME_COL.get(sc, 'q')
     # the box: a 1 px frame
@@ -150,7 +158,7 @@ def story_screen(sc, ja, opening=False):
     box.rect(4, 139, 248, 1, fc); box.rect(4, 228, 248, 1, fc); box.rect(4, 139, 1, 90, fc); box.rect(251, 139, 1, 90, fc)
     for b in S.base:
         b[136:232] = box.c[136:232]
-    chars, n = text_layout(lines, ja, sc)
+    chars, n = text_layout(lines, ja, tsc)
     for (ch, r, c, col, i) in chars:
         if ch == ' ': continue
         if ja and ord(ch) >= 128:

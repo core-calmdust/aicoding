@@ -110,7 +110,7 @@ function load(opts) {
     // game.js keeps its texts and drawing helpers inside its closure: hand them out
     // screens.js keeps its bills, the pile and the bubble inside its closure: hand them out
     if (f.endsWith('screens.js')) code = code.replace(/window\.MochiScreens = SCR;/, 'window.MochiScreens = SCR; window.__MOCHI_SCR = { art, pileOf, flutter, lying, shadowAt, bubble, PRE, NB, NA, TX, GY, CX, KX, KY, CR };');
-    if (f.endsWith('game.js')) code = code.replace(/BB\.add\(G\);\s*\}\)\(\);\s*$/, 'BB.add(G); window.__MOCHI = { JA, OPENING, ENDING, ENDS, QUOTES, THEMES, ITEMS, ITEM_PTS, drawBackdrop, drawAmbient, drawTile, drawLadder, drawPole, drawSticky, drawZenzai, ZZ }; })();');
+    if (f.endsWith('game.js')) code = code.replace(/BB\.add\(G\);\s*\}\)\(\);\s*$/, 'BB.add(G); window.__MOCHI = { JA, OPENING, ENDING, ENDS, ENDING2, TEAR2, QUOTES, THEMES, ITEMS, ITEM_PTS, drawBackdrop, drawAmbient, drawTile, drawLadder, drawPole, drawSticky, drawZenzai, ZZ }; })();');
     vm.runInContext(code, sb, { filename: f });
   }
   HEX2L = {}; for (const k in sb.BB.PAL) HEX2L[sb.BB.PAL[k].toLowerCase()] = k;

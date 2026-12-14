@@ -176,3 +176,4 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - 電源を入れるとタイトルの前に BITBOX のマークとサウンドロゴ（bitbox-spec.md §1 の起動ロゴと同じ時間割、166コマ）。A・B・C・START で飛ばせる（最初の6コマは受けない）。曲は MU_LOGO（tools/music.js が bitbox/js/bootsnd.js を取り込み、音色は fmvoices.js の BOOT）。
 - 作り：`node tools/boot.js` → data/bootlogo.c/h（マークは bitbox/js/bootart.js の L）、`src/boot.c` の boot_run（main.c が game_init の前に呼ぶ。TESTPLAN・STAGETEST・STORYTEST・BENCH・NOBOOT のビルドでは呼ばない＝コマ数で動く検査はそのまま）。画面は SK_BOOT（draw.c の game_vblank が boot_vblank へ）。
 - 楕円は面 B、伸びる間の右端は面 A（楕円自身の右端）を横スクロールで動かす。キューブ・字・点はスプライト（つぶれは7通り描き起こし、残像は暗いパレットで1コマおきに）。光るのと暗くなるのはパレット、光の帯はシャドウ/ハイライトのハイライト（パレット3の14番の斜めのスプライト）。遅れ0。
+- 2周目以降の玉座・破るの台詞（こあ2 2026-12-14）：texts.js の TX_ENDING2 / TX_TEAR2（game.js ENDING2 / TEAR2）、story.c line() が S.round>1 で選ぶ（行の長さのキャッシュのキーにも入れる）。
