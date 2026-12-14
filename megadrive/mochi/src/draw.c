@@ -246,7 +246,11 @@ void play_screen(u8 lv) {
   for (i = 0; i < 32; i++) pal_buf[32 + i] = PAL_SPR[i];
   pal_buf[0] = 0; pal_dirty = 1;
   vdp_reg(12, 0x81); vdp_reg(18, 0x02); vdp_reg(17, 0);
-  vdp_dma_now(VT_BG * 32, G->tiles, G->ntiles * 16);
+  { /* the backdrop's tiles, packed in chunks of 256 (tools/gfx.js): each unpacked into big_ram (nothing of the play
+       lives there yet) and sent up */
+    extern void lz_dec(const u16 *s, u16 *d, u16 n); const u16 *z = G->tiles; u16 k, nch = z[0], left = G->ntiles;
+    for (k = 0; k < nch && left; k++) { u16 nt = left > 256 ? 256 : left; lz_dec(z + z[1 + k], (u16 *)big_ram, nt * 16); vdp_dma_now((VT_BG + k * 256) * 32, big_ram, nt * 16); left -= nt; }
+  }
   memset(dyn_slot, 0xFF, sizeof dyn_slot);
   for (i = 0; i < G->ndyn; i++) { dyn_slot[G->dynkey[i]] = i; dyn_pal[G->dynkey[i]] = G->dynpal[i]; }
   if (G->ndyn) vdp_dma_now(VT_DYN * 32, G->dyn, G->ndyn * 16);
