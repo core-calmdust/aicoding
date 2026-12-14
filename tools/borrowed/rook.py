@@ -419,7 +419,7 @@ def head_tilt(aim, crouch=False):
     return {'u': 2, 'fu': 1, 'd': 3, 'fd': 3, 'fling': 2}.get(aim, 0)
 
 
-def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, glow=1.0):
+def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, glow=1.0, kick_k=1.0):
     """torso + head + the near (gun) arm. The hip at (OX, OY-26). Returns Sprite, hip, muzzle, far shoulder."""
     S = Sprite(W, H)
     hip = (OX, OY - 26)
@@ -463,7 +463,7 @@ def upper(aim='f', fire=0, breathe=0, var='base', t=0, lean=None, crouch=False, 
         hand_p = (sh_n[0] + reach * 0.74 + 1, sh_n[1] + reach * 0.66)
     # the kick (こあ2 2026-12-14 メタスラの撃ちの動きを参考に): on the shot the hand snaps back and the muzzle flips up
     # (for a gun aimed up or down: back toward his shoulder), then comes down again on the next frame
-    kick = {1: 1.0, 2: 0.5}.get(fire, 0.0) if aim in ('f', 'fu', 'fd', 'u', 'd') else 0.0
+    kick = {1: 1.0, 2: 0.5}.get(fire, 0.0) * kick_k if aim in ('f', 'fu', 'fd', 'u', 'd') else 0.0   # kick_k: smaller on the run
     if kick:
         dx_, dy_ = {'f': (-2.4, -4.6), 'fu': (-3.0, -2.6), 'fd': (-2.4, -4.8), 'u': (-3.4, 3.2), 'd': (-3.2, -3.8)}[aim]
         hand_p = (hand_p[0] + dx_ * kick, hand_p[1] + dy_ * kick)

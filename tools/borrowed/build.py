@@ -56,7 +56,8 @@ def sheet(atlas, name):
 
 
 # ---------------- Rook ----------------
-RECOIL = {0: 0, 1: -14, 2: -6}                     # the torso thrown back by the shot, then recovering
+RECOIL = {0: 0, 1: -14, 2: -6}
+RECOIL_RUN = {0: 0, 1: -6, 2: -2}                 # on the run the stride carries him: a smaller kick (こあ2 12-14「歩きながら打つと嘘っぽい」)                     # the torso thrown back by the shot, then recovering
 CLOTH_WIND = (-0.4, 0.0, 0.25, 0.5, 0.75, 1.0)   # game.js CLOTH_W must match
 CLOTH_LIFT = (0.0, 0.5, 1.0)
 
@@ -84,7 +85,7 @@ def build_rook():
         base = {'f': 16, 'u': 2, 'd': 18, 'fu': 8, 'fd': 18}[aim]
         for pose, dl in (('s', 0), ('r', 13)) if aim != 'fd' else (('s', 0),):   # fd only in the air (pose s)
             for f in range(3):
-                up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + RECOIL[f], t=f, var=fv(f))
+                up('r.up.%s.%s.%d' % (aim, pose, f), aim=aim, fire=f, lean=base + dl + (RECOIL_RUN if pose == 'r' else RECOIL)[f], t=f, var=fv(f), kick_k=0.45 if pose == 'r' else 1.0)
     for f in range(3):
         up('r.up.f.c.%d' % f, aim='f', fire=f, lean=16 + RECOIL[f], crouch=True, var=fv(f))
     up('r.up.f.s.0.b', aim='f', var='blink', lean=16)
