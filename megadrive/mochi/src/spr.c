@@ -61,6 +61,17 @@ void spr_tile(u16 tile, s16 x, s16 y, u8 w, u8 h, u16 attr) {
   if (nspr >= 80 || hx <= 128 - pw || hx >= 448 || hy <= 128 - ph || hy >= 352) return;
   PUT_SPR(hx, hy, (u16)(((w - 1) << 2) | (h - 1)) << 8, attr | tile);
 }
+/* a frame cut into parts of 6 bytes (cx, cy in tiles; h-1 | (w-1) << 2 | pal << 4: the size as the VDP takes it; -; first tile, u16): the opening's
+   movers (story.c, tools/mdopen.js), a C call each part cost ~1000 cycles */
+void spr_parts(const u8 *p, u8 np, u16 v, s16 x, s16 y) {
+  x += spr_dx + 128; y += spr_dy + 128;
+  for (; np; np--, p += 6) {
+    u8 m = p[2], h = (m & 3) + 1, w = ((m >> 2) & 3) + 1; s16 hx = x + ((s16)p[0] << 3), hy = y + ((s16)p[1] << 3);
+    if (nspr >= 80) return;
+    if (hx <= 128 - ((s16)w << 3) || hx >= 448 || hy <= 128 - ((s16)h << 3) || hy >= 352) continue;
+    PUT_SPR(hx, hy, (u16)(m & 15) << 8, ((u16)(m >> 4) << 13) | (v + *(const u16 *)(p + 4)));
+  }
+}
 #if defined(VBTEST) || defined(SATHASH)
 u32 sat_hash;   /* a hash of every sprite table (main.c, perf.py): a faster way must put the same sprites */
 #endif

@@ -5,8 +5,10 @@
 #include "texts.h"
 #include "stdata.h"
 #include "spr.h"
+#include "opdata.h"
 
 #define SDY (-14)
+static inline u16 op_line(void) { u16 v = VDP_HV >> 8; return v >= 0xE0 ? v - 0xE0 : v + 38; }   /* lines since the V-blank began */
 extern u32 big_ram[];
 static Canvas tb;                 /* the text box (plane A) */
 static u8 typed[3]; static u8 sc_shown = 0xFF; static u8 choice_key;
@@ -19,7 +21,17 @@ static const u16 *line(u8 i) {
   if (sc == SC_SERVE) return TX_SERVE[ja + i];
   return TX_TEAR[ja + i];
 }
-static u16 full_len(void) { return (u16)(cv_wlen(line(0)) + cv_wlen(line(1)) + cv_wlen(line(2))) * 2 + 20; }
+/* the lines' lengths, once a scene (three scans of the lines each frame, in the step and the draw, cost ~15 lines); in
+   big_ram (the bss has no room), past the full-screen canvas's tables (screens.c fc, to 9520) and the opening's state */
+typedef struct { u8 key, pad; u16 full; s16 len[3]; } StLens;
+#define SL (*(StLens *)(big_ram + 9540))
+static void lens(void) {
+  u8 k = (u8)(scene() | (S.ja << 3) | 0x80), i;
+  if (SL.key == k) return;
+  SL.key = k; SL.full = 20;
+  for (i = 0; i < 3; i++) { SL.len[i] = cv_wlen(line(i)); SL.full += SL.len[i] * 2; }
+}
+static u16 full_len(void) { lens(); return SL.full; }
 static void story_scene_enter(void);
 static void story_scene_load(u8 sc);
 static void story_scene_draw(u8 sc, u16 t);
@@ -27,7 +39,10 @@ extern u8 st_disp_on;
 static Canvas bn;                 /* BAD END, over the king (plane A, rows 3..7) */
 void scr_story_enter(void) {
   story_scene_enter();
-  cv_init(&tb, VR_PLANEA, 0, 15, 40, 13, 1, big_ram, 1);
+  SL.key = 0;
+  /* (the opening's box starts at row 19, where its pictures end: the rows above are theirs; see op_load) */
+  if (S.mode == M_OPENING) cv_init(&tb, VR_PLANEA, 0, 19, 40, 9, 1, big_ram, 1);
+  else cv_init(&tb, VR_PLANEA, 0, 15, 40, 13, 1, big_ram, 1);
   sc_shown = 0xFF;
 }
 static void to_first_stage(void) {
@@ -82,19 +97,16 @@ void scr_story_draw(void) {
   /* type the lines out */
   n = t / 2;
   for (i = 0; i < 3; i++) {
-    const u16 *l = line(i); s16 len = cv_wlen(l), want = n < 0 ? 0 : n > len ? len : n;
+    const u16 *l = line(i); s16 len = SL.len[i], want = n < 0 ? 0 : n > len ? len : n;
     n -= len;
     if (want > typed[i]) {
       u8 c = (i == 0 && (sc == SC_KING || sc == SC_THRONE)) ? PC('p') : PC('7');   /* the speaker's line */
       {
-        /* draw just the new characters (each character's x is the width of the ones before it) */
+        /* draw just the new characters, in one call (each character's x is the width of the ones before it; a call a
+           character cost ~50 lines each, ~18 frames for the lines at once when B skips ahead) */
         s16 x = 18, k;
         for (k = 0; k < typed[i]; k++) x += l[k] < 0x100 ? 8 : 16;
-        for (k = typed[i]; k < want; k++) {
-          u16 one[2]; one[0] = l[k]; one[1] = 0;
-          if (jp) cv_wtext(&tb, one, x, 173 + i * 18 + SDY, c, 0, -1); else cv_wtext(&tb, one, x, 178 + i * 14 + SDY - 4, c, 0, -1);
-          x += l[k] < 0x100 ? 8 : 16;
-        }
+        if (jp) cv_wtext(&tb, l + typed[i], x, 173 + i * 18 + SDY, c, 0, want - typed[i]); else cv_wtext(&tb, l + typed[i], x, 178 + i * 14 + SDY - 4, c, 0, want - typed[i]);
       }
       typed[i] = (u8)want;
     }
@@ -137,7 +149,11 @@ static const u8 SC_IMGS[7][4] = {
   { 0xFF }, { SI_K3_0, SI_K3_1, 0xFF }, { SI_K2_0, SI_K2_1, SI_CON, 0xFF }, { SI_CON, SI_PAW, 0xFF },
   { SI_K3_0, SI_K3_1, 0xFF }, { SI_K3_0, SI_K3_1, SI_PYR, 0xFF }, { SI_K2_0, SI_K2_1, SI_PYC, 0xFF } };
 static void story_scene_enter(void) { full_screen(); screen_kind = SK_STORY; st_sc = 0xFF; st_shx = st_shy = 0; }
+static void op_load(u8 sc);
+static void op_draw(u8 sc, u16 t);
 static void story_scene_load(u8 sc) {
+  if (sc <= SC_SIGN) { op_load(sc); return; }
+  {
   const StScene *s = &ST_SCENE[sc]; u16 v = VT_STBG + s->n, r, c; u8 i;
   st_map = (u16 *)(big_ram + 4500);
   wait_vblank(); vdp_display(0);
@@ -160,6 +176,7 @@ static void story_scene_load(u8 sc) {
   }
   st_rows = 0; st_look = 0xFFFF; st_sc = sc;
   st_disp_on = 1;   /* game_vblank turns the display on once this frame's sprite table is up */
+  }
 }
 static void st_base_row(const StScene *s, u16 r) {
   const u16 *m = ST_MAP + s->map + r * 40; u16 *d = st_map + r * 40, c;
@@ -193,6 +210,7 @@ static void story_scene_draw(u8 sc, u16 t) {
   u8 kf = (t >> 4) & 1; s16 Y = -14;
   if (S.shake) { st_shx = (s16)(rnd16() % 5) - 2; st_shy = (s16)(rnd16() % 5) - 2; } else st_shx = st_shy = 0;
   spr_dx = st_shx; spr_dy = st_shy;
+  if (sc <= SC_SIGN) { op_draw(sc, t); return; }
   st_set_look(sc, t);
   /* the first sprite is in front */
   switch (sc) {
@@ -217,5 +235,163 @@ static void story_scene_draw(u8 sc, u16 t) {
     st_half_spr(v + ST_MAXHALF, SI_HALF + st_half * 2 + 1, (s16)(tt * 22 / 40), (s16)(tt * 34 / 40) + Y);
     st_img(kf, kf ? SI_K2_1 : SI_K2_0, 20, 50 + (S.shake ? (vframe & 2) : 0) + Y, 3);
     break; }
+  }
+}
+
+/* ---- the opening's four scenes (tools/mdopen.js: game.js openArt recorded frame by frame) ----
+   The backdrop's cells go up when the scene starts, and plane B takes the cells that change each frame. What moves is a
+   list (frame, x, y) a frame, front first; a frame's tiles go up to a VRAM pool the first time it is wanted (the pool
+   starts over when full). The tables are two packed streams a scene, unpacked as the scene plays through a ring of
+   OP_WIN words each: the map's at the frame, the movers' OP_LA frames ahead, so that the pictures soon wanted go up
+   early on frames with time to spare (a word popping in is a new picture each frame). A skip (B: the lines at once)
+   catches up as many frames a frame as there is time for. The king's zoom (scene 2) is a few pictures, each sent up ahead into the slot not
+   on screen (two V-blanks a picture). The state is in big_ram (the bss has no room), after the text box's canvas: */
+#define OPB 361                     /* the backdrop's tiles: after the text box's 360 */
+#define OP_TB_END 3060              /* (big_ram u32: the canvas of 40×9 tiles, cv_init) */
+#define OP_MAP ((u16 *)(big_ram + 3072))    /* plane B rows 0..19, 64 cells a row (one DMA for any run of rows) */
+#define OP_RINGA ((u16 *)(big_ram + 3712))  /* OP_WIN words: the movers' stream */
+#define OP_RINGB ((u16 *)(big_ram + 4736))  /* the map's */
+#define OV (*(OpVars *)(big_ram + 5760))
+#define OP_STG ((u16 *)(big_ram + 6048))    /* what goes up this V-blank (and the backdrop as the scene starts) */
+#define OP_STGW 2560                /* words of it */
+#define OP_UP 120                   /* tiles sent up a V-blank at most (with the map rows, the sprite table and the text) */
+#define OP_PRE 120                  /* the movers wanted soon go up while the frame's work is before this line (op_line) */
+#define OP_LA 8                     /* frames of the movers read ahead (a power of 2) */
+#define OP_POOLEND 1536
+typedef struct { const u16 *s; u16 fl, nb, mo, ml, p; } OpLz;   /* (sel68k.s op_get: mo and p in bytes) */
+typedef struct {
+  OpLz a, b;                             /* the streams */
+  u16 t, ta, pf;                         /* frames of the map applied (the one on screen is t - 1), of the movers read; the next to look ahead at */
+  u16 up, stg, pool0, pool; u32 rows;    /* tiles sent up and staging used this frame; the pool's start and next free tile; map rows to send */
+  u16 kv, kdone; s16 kin[2], kx[2], ky[2], kpic; u8 kshow, kload;   /* the king's two slots; the picture on its way, its tiles up so far */
+  u8 N[OP_LA]; s16 E[OP_LA][OP_MAXE * 3];   /* the movers of frames ta - OP_LA .. ta - 1 (frame, x, y) */
+  u16 v[OP_NFR];                         /* each frame's tile in the pool, 0 = not up */
+} OpVars;
+typedef char op_fits[(5760 + (sizeof(OpVars) + 3) / 4 <= 6048 && 6048 + OP_STGW / 2 <= 9520 && OP_STGW >= OP_MAXFR * 16 && OP_STGW >= OP_UP * 16 && OP_TB_END <= 3072) ? 1 : -1];
+extern void lz_dec(const u16 *s, u16 *d, u16 n);
+extern void op_sprs(const s16 *e, u16 n, const u16 *v, const OpFrame *F0, const OpPart *P);   /* spr68k.s */
+/* n words of a stream (tools/lz.js with a window of OP_WIN words), through its ring (sel68k.s) */
+extern void op_get(OpLz *z, u16 *R, u16 *d, u16 n);
+typedef char op_win[OP_WIN == 2048 ? 1 : -1];
+static void op_reada(void) {   /* the movers of the next frame */
+  OpVars *o = &OV; u16 n, i, pn = o->ta ? o->N[(o->ta - 1) & (OP_LA - 1)] * 3 : 0;
+  s16 *e = o->E[o->ta & (OP_LA - 1)]; const s16 *q = o->E[(o->ta - 1) & (OP_LA - 1)];
+  op_get(&o->a, OP_RINGA, &n, 1);
+  op_get(&o->a, OP_RINGA, (u16 *)e, n * 3);
+  for (i = 0; i < n * 3 && i < pn; i++) e[i] += q[i];
+  o->N[o->ta & (OP_LA - 1)] = (u8)n; o->ta++;
+}
+static void op_readb(void) {   /* the map's changes of the next frame */
+  OpVars *o = &OV; u16 m, c = 0, buf[64];
+  op_get(&o->b, OP_RINGB, &m, 1);
+  while (m) {
+    u16 k = m > 32 ? 32 : m, j;
+    op_get(&o->b, OP_RINGB, buf, k * 2);
+    for (j = 0; j < k; j++) { u16 r, w = buf[j * 2 + 1]; c += buf[j * 2]; r = c / 40; OP_MAP[r * 64 + c - r * 40] = w ? w + (OPB - 1) : 0; o->rows |= 1UL << r; }
+    m -= k;
+  }
+  o->t++;
+}
+static void op_load(u8 sc) {
+  const OpScene *s = &OP_SCENE[sc]; u16 r, c;
+  wait_vblank(); vdp_display(0);
+  memcpy(pal_buf, s->pal, 128); pal_dirty = 1;
+  /* the text box: palette 0's text colours are the same in every scene (and the story's): the table is made once */
+  if (!st_pcl_ok) { cv_setup(0x01); memcpy(st_pcl, PCL, 64); st_pcl_ok = 1; } else memcpy(PCL, st_pcl, 64);
+  lz_dec(OP_Z + s->bgz, OP_STG, s->nbg * 16); vdp_dma_now(OPB * 32, OP_STG, s->nbg * 16);
+  lz_dec(OP_Z + s->mapz, OP_STG, 800);
+  for (r = 0; r < 20; r++) for (c = 0; c < 64; c++) { u16 w = c < 40 ? OP_STG[r * 40 + c] : 0; OP_MAP[r * 64 + c] = w ? w + (OPB - 1) : 0; }
+  vdp_dma_now(VR_PLANEB, OP_MAP, 20 * 64);
+  vdp_fill(VR_PLANEA, 19 * 128, 0);   /* plane A above the box: nothing */
+  memset(&OV, 0, sizeof OV);
+  OV.a.s = OP_Z + s->sz; OV.b.s = OP_Z + s->mz; OV.pool0 = OPB + s->nbg;
+  OV.kin[0] = OV.kin[1] = -1; OV.kshow = OV.kload = 0xFF; OV.kpic = -1;
+  if (s->kz) { OV.kv = OV.pool0; OV.pool0 += 2 * OP_MAXKING; }
+  OV.pool = OV.pool0;
+  st_sc = sc;
+  st_disp_on = 1;   /* game_vblank turns the display on once this frame's sprite table is up */
+}
+/* a frame's tiles up to the pool (0: no room this V-blank) */
+static u8 op_up(u16 f, const OpFrame *F) {
+  OpVars *o = &OV; u16 n = F->n;
+  if (o->up + n > OP_UP || o->stg + n * 16 > OP_STGW || o->pool + n > OP_POOLEND) return 0;
+  lz_dec(OP_Z + F->z, OP_STG + o->stg, n * 16);
+  vdp_dma_vram(o->pool * 32, OP_STG + o->stg, n * 16);
+  o->v[f] = o->pool; o->pool += n; o->stg += n * 16; o->up += n;
+  return 1;
+}
+/* the king: the picture wanted now, or else the next he will need, sent up into the slot not on screen, OP_KCH tiles
+   a piece, a piece or more a frame (a whole picture unpacked at once cost ~150 lines) */
+static void op_king_up(const s16 *kz, u16 t, u16 nt) {
+  OpVars *o = &OV; s16 want = kz[t * 3]; s8 ws = want < 0 ? -1 : o->kin[0] == want ? 0 : o->kin[1] == want ? 1 : -1;
+  if (o->kload != 0xFF && want >= 0 && ws < 0 && o->kpic != want) o->kload = 0xFF;   /* wanted now and not up: that first */
+  if (o->kload == 0xFF) {
+    s16 next = -1; u16 k;
+    if (want >= 0 && ws < 0) next = want;
+    else for (k = t + 1; k < nt && k < t + 48; k++) { s16 p = kz[k * 3]; if (p >= 0 && p != want) { if (o->kin[0] != p && o->kin[1] != p) next = p; break; } }
+    if (next < 0) return;
+    /* not the slot of the picture wanted now, nor (while that is on its way) the one on screen */
+    o->kload = ws >= 0 ? 1 - ws : o->kshow == 0 ? 1 : 0;
+    o->kin[o->kload] = -1; o->kpic = next; o->kdone = 0;
+  }
+  {
+    const OpFrame *F = &OP_FR[OP_SCENE[st_sc].f0 + o->kpic];
+    do {
+      u16 k = o->kdone, n = F->n - k > OP_KCH ? OP_KCH : F->n - k;
+      if (o->stg + n * 16 > OP_STGW || o->up + n > OP_UP) break;
+      lz_dec(OP_Z + OP_KC[F->z + k / OP_KCH], OP_STG + o->stg, n * 16);
+      vdp_dma_vram((o->kv + o->kload * OP_MAXKING + k) * 32, OP_STG + o->stg, n * 16);
+      o->stg += n * 16; o->up += n; o->kdone += n;
+      if (o->kdone >= F->n) { o->kin[o->kload] = o->kpic; o->kload = 0xFF; break; }
+    } while (op_line() < OP_PRE);
+  }
+}
+static void op_king(const s16 *kz, u16 t) {
+  OpVars *o = &OV; s16 want = kz[t * 3]; u8 sl;
+  if (want < 0) { o->kshow = 0xFF; return; }
+  for (sl = 0; sl < 2; sl++) if (o->kin[sl] == want) { o->kshow = sl; o->kx[sl] = kz[t * 3 + 1]; o->ky[sl] = kz[t * 3 + 2]; break; }
+  /* (still on its way: the one on screen stays where it was for a V-blank or two) */
+  if (o->kshow != 0xFF && o->kin[o->kshow] >= 0) {
+    const OpFrame *F = &OP_FR[OP_SCENE[st_sc].f0 + o->kin[o->kshow]];
+    spr_parts((const u8 *)(OP_PART + F->p0), F->np, o->kv + o->kshow * OP_MAXKING, o->kx[o->kshow], o->ky[o->kshow]);
+  }
+}
+static void op_draw(u8 sc, u16 t) {
+  OpVars *o = &OV; const OpScene *s = &OP_SCENE[sc]; const OpFrame *F0 = OP_FR + s->f0;
+  u16 i, k, goal = t < s->nt ? t : s->nt - 1, cur, la; const s16 *e; u8 n;
+  o->stg = 0; o->up = 0;
+  /* the tables to this frame: one frame on, or more after a skip while there is time (then the movers read ahead) */
+  for (k = 0; o->t <= goal && (!k || op_line() < OP_PRE); k++) { op_readb(); while (o->ta < o->t) op_reada(); }
+  cur = o->t - 1; la = cur + OP_LA <= s->nt ? cur + OP_LA : s->nt;
+  while (o->ta < la && (o->ta <= cur + 1 || op_line() < OP_PRE)) op_reada();
+  if (o->rows) {
+    u8 lo = 0, hi = 19;
+    while (!((o->rows >> lo) & 1)) lo++;
+    while (!((o->rows >> hi) & 1)) hi--;
+    vdp_dma_vram(VR_PLANEB + lo * 128, OP_MAP + lo * 64, (hi - lo + 1) * 64);
+    o->rows = 0;
+  }
+  e = o->E[cur & (OP_LA - 1)]; n = o->N[cur & (OP_LA - 1)];
+  /* the movers' tiles: the pool starts over when one does not fit (then everything on screen goes up again) */
+  for (k = 0; k < 2; k++) {
+    u8 full = 0;
+    for (i = 0; i < n; i++) { u16 f = e[i * 3]; if (!o->v[f] && o->pool + F0[f].n > OP_POOLEND) { full = 1; break; } }
+    if (!full) break;
+    for (i = 0; i < s->nfr; i++) o->v[i] = 0;
+    o->pool = o->pool0;
+  }
+  for (i = 0; i < n; i++) { u16 f = e[i * 3]; if (!o->v[f]) op_up(f, F0 + f); }
+  if (s->kz) op_king_up(s->kz, cur, s->nt);
+  op_sprs(e, n, o->v, F0, OP_PART);   /* (spr68k.s: those not up are left out) */
+  if (s->kz) op_king(s->kz, cur);
+  /* the ones wanted in the next few frames, while there is time (each frame looked at once: pf is the next) */
+  if (o->pf <= cur) o->pf = cur + 1;
+  for (; o->pf < o->ta; o->pf++) {
+    const s16 *q = o->E[o->pf & (OP_LA - 1)]; u8 m = o->N[o->pf & (OP_LA - 1)];
+    for (i = 0; i < m; i++, q += 3) {
+      u16 f = q[0]; const OpFrame *F = F0 + f;
+      if (o->v[f]) continue;
+      if (op_line() > OP_PRE || o->pool + F->n > OP_POOLEND || !op_up(f, F)) return;
+    }
   }
 }

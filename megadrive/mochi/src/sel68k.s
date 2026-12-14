@@ -71,3 +71,61 @@ lz_dec:
 .Ldone:
     movem.l (%sp)+, %d2-%d4/%a2-%a3
     rts
+
+| void op_get(OpLz *z, u16 *R, u16 *d, u16 n): n words more of a stream packed as lz_dec's (tools/lz.js) with a window of
+| 2048 words, through the ring R of 2048 words (story.c, the opening's tables). OpLz { const u16 *s; u16 fl, nb, mo, ml, p; }:
+| fl the flags left (shifted), nb how many, mo the match's offset (bytes), ml its words left, p the ring's next (bytes).
+    .globl op_get
+op_get:
+    movem.l %d2-%d7/%a2-%a4, -(%sp)
+    move.l  40(%sp), %a4
+    move.l  44(%sp), %a2
+    move.l  48(%sp), %a1
+    move.w  54(%sp), %d7
+    move.l  (%a4), %a0
+    movem.w 4(%a4), %d2-%d6             | fl nb mo ml p (sign-extended: the words are all below 0x8000 but fl, kept as a word)
+    subq.w  #1, %d7
+    bmi.s   .Lgx
+.Lgl:
+    tst.w   %d5
+    beq.s   .Lgn
+    subq.w  #1, %d5
+    move.w  %d6, %d0
+    sub.w   %d4, %d0
+    and.w   #0x0FFE, %d0
+    move.w  0(%a2,%d0.w), %d1
+    bra.s   .Lgp
+.Lgn:
+    tst.w   %d3
+    bne.s   1f
+    move.w  (%a0)+, %d2
+    moveq   #16, %d3
+1:  subq.w  #1, %d3
+    add.w   %d2, %d2
+    bcc.s   .Lgm
+    move.w  (%a0)+, %d1
+    bra.s   .Lgp
+.Lgm:
+    move.w  (%a0)+, %d0
+    moveq   #15, %d5
+    and.w   %d0, %d5
+    addq.w  #1, %d5                     | the match's words after this one
+    lsr.w   #4, %d0
+    addq.w  #1, %d0
+    add.w   %d0, %d0
+    move.w  %d0, %d4                    | its offset in bytes
+    move.w  %d6, %d0
+    sub.w   %d4, %d0
+    and.w   #0x0FFE, %d0
+    move.w  0(%a2,%d0.w), %d1
+.Lgp:
+    move.w  %d1, 0(%a2,%d6.w)
+    addq.w  #2, %d6
+    and.w   #0x0FFE, %d6
+    move.w  %d1, (%a1)+
+    dbra    %d7, .Lgl
+.Lgx:
+    move.l  %a0, (%a4)
+    movem.w %d2-%d6, 4(%a4)
+    movem.l (%sp)+, %d2-%d7/%a2-%a4
+    rts

@@ -335,3 +335,109 @@ draw_fx_s:
     move.b  %d7, nspr
     movem.l (%sp)+, %d2-%d7/%a2-%a4
     rts
+
+| void op_sprs(const s16 *e, u16 n, const u16 *v, const OpFrame *F0, const OpPart *P): the opening's movers (story.c,
+| tools/mdopen.js), n entries (frame, x, y), front first; a frame not in VRAM (v[frame] 0) is left out. In C (spr_parts
+| a call) it was ~60 lines a frame for the 16 of the deal; this is ~100 cycles an entry and ~150 a part.
+| OpFrame { u32 z; u16 n, p0; u8 np, pad; } (10 bytes)   OpPart { u8 cx, cy, whp, pad; u16 t; } (6 bytes)
+    .globl op_sprs
+op_sprs:
+    movem.l %d2-%d7/%a2-%a6, -(%sp)
+    move.l  48(%sp), %a0
+    move.w  54(%sp), %d7
+    move.l  56(%sp), %a1
+    move.l  60(%sp), %a2
+    move.l  64(%sp), %a3
+    moveq   #0, %d6
+    move.b  nspr, %d6
+    move.w  %d6, %d0
+    lsl.w   #3, %d0
+    lea     sat, %a4
+    adda.w  %d0, %a4
+    subq.w  #1, %d7
+    bmi     .Lox
+.Loe:
+    move.w  (%a0)+, %d0
+    move.w  (%a0)+, %d1
+    move.w  (%a0)+, %d2
+    add.w   %d0, %d0
+    move.w  0(%a1,%d0.w), %d3           | the frame's first tile in VRAM
+    beq     .Lon
+    move.w  %d0, %d4
+    add.w   %d4, %d4
+    add.w   %d4, %d4
+    add.w   %d4, %d0                    | frame * 10
+    lea     0(%a2,%d0.w), %a5
+    moveq   #0, %d5
+    move.b  8(%a5), %d5                 | np
+    move.w  6(%a5), %d0                 | p0
+    move.w  %d0, %d4
+    add.w   %d4, %d4
+    add.w   %d4, %d0
+    add.w   %d0, %d0                    | p0 * 6
+    lea     0(%a3,%d0.w), %a5
+    add.w   spr_dx, %d1
+    add.w   #128, %d1
+    add.w   spr_dy, %d2
+    add.w   #128, %d2
+    subq.w  #1, %d5
+    bmi     .Lon
+.Lop:
+    cmp.b   #80, %d6
+    bcc     .Lox                        | the table is full
+    moveq   #0, %d0
+    move.b  (%a5), %d0
+    lsl.w   #3, %d0
+    add.w   %d1, %d0                    | hx
+    cmp.w   #448, %d0
+    bge.s   .Lpn
+    moveq   #0, %d4
+    move.b  2(%a5), %d4
+    move.w  %d4, %a6                    | whp
+    and.w   #12, %d4
+    add.w   %d4, %d4
+    addq.w  #8, %d4                     | width in pixels
+    add.w   %d0, %d4
+    cmp.w   #128, %d4
+    ble.s   .Lpn
+    moveq   #0, %d4
+    move.b  1(%a5), %d4
+    lsl.w   #3, %d4
+    add.w   %d2, %d4                    | hy
+    cmp.w   #352, %d4
+    bge.s   .Lpn
+    move.w  %d4, (%a4)
+    move.w  %a6, %d4
+    and.w   #3, %d4
+    lsl.w   #3, %d4
+    addq.w  #8, %d4                     | height in pixels
+    add.w   (%a4), %d4
+    cmp.w   #128, %d4
+    ble.s   .Lpn
+    move.w  %a6, %d4
+    and.w   #15, %d4
+    lsl.w   #8, %d4
+    addq.w  #1, %d6
+    or.w    %d6, %d4                    | size, the link to the next
+    move.w  %d4, 2(%a4)
+    move.w  %a6, %d4
+    lsr.w   #4, %d4
+    lsl.w   #8, %d4
+    lsl.w   #5, %d4                     | the palette
+    add.w   4(%a5), %d4
+    add.w   %d3, %d4
+    move.w  %d4, 4(%a4)
+    tst.w   %d0
+    bgt.s   1f
+    moveq   #1, %d0
+1:  move.w  %d0, 6(%a4)
+    addq.l  #8, %a4
+.Lpn:
+    addq.l  #6, %a5
+    dbra    %d5, .Lop
+.Lon:
+    dbra    %d7, .Loe
+.Lox:
+    move.b  %d6, nspr
+    movem.l (%sp)+, %d2-%d7/%a2-%a6
+    rts

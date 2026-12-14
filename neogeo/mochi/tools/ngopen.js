@@ -7,7 +7,8 @@
 //     frame the list of (frame, x, y) to put up (OP_ST). The king's zoom (2× → 3.4×) is one frame at 3.43× that the
 //     chip shrinks (spr_frame_zoom): 46 pictures of him would have cost some 2,800 tiles
 // openRec below is openArt with each drawing call marked as backdrop (R.bg) or mover (R.mv); the bake checks that the
-// two put together give the arcade's own picture at every frame (a warning names the frames that do not).
+// two put together give the arcade's own picture at every frame (a warning names the frames that do not). The Mega
+// Drive's megadrive/mochi/tools/mdopen.js has a copy of it too: when openArt changes, change both.
 // Translucent things: the chip has no blending, so a fade shows while it is over half (the fake canvas's rule); the
 // dango souls' glow (40 %) is a checker dither.
 'use strict';
