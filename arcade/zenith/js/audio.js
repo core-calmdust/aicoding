@@ -1,6 +1,6 @@
 /* ZENITH — sound (claude/zenith-spec.md §8): all made with Web Audio, nothing to download.
    The engine is two detuned saws and a sub through a filter that opens with speed; the boost adds a roar and a whine;
-   riding a trail adds a shimmer (SIPHON). The music is a synthwave score played by a small sequencer (bass, arp,
+   riding a trail adds a low swell of wind (SIPHON); nothing that lasts sits in the 1-3 kHz band, where it grates. The music is a synthwave score played by a small sequencer (bass, arp,
    lead, pad, drums), 128 bpm in A minor for the race, slower and wide for the title. */
 let ctx = null, master, sfxBus, musBus, engBus, noiseBuf = null, comp;
 export const AU = { on: true, ready: false };
@@ -42,7 +42,7 @@ const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
 /* ---------------- the engine ---------------- */
 let E = null;
 function buildEngine() {
-  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 3; f.frequency.value = 600;
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.9; f.frequency.value = 600;
   const g = ctx.createGain(); g.gain.value = 0.0;
   const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), sub = ctx.createOscillator(); o1.type = o2.type = 'sawtooth'; sub.type = 'square'; o2.detune.value = 14;
   const sg = ctx.createGain(); sg.gain.value = 0.5;
@@ -52,25 +52,25 @@ function buildEngine() {
   air.connect(af).connect(ag).connect(engBus);
   const roar = ctx.createBufferSource(); roar.buffer = noiseBuf; roar.loop = true; const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 900; const rg = ctx.createGain(); rg.gain.value = 0;
   roar.connect(rf).connect(rg).connect(engBus);
-  const wh = ctx.createOscillator(); wh.type = 'triangle'; const wg = ctx.createGain(); wg.gain.value = 0; wh.connect(wg).connect(engBus);
-  // the siphon's shimmer: two sines a fifth apart, trembling
-  const s1 = ctx.createOscillator(), s2 = ctx.createOscillator(), trem = ctx.createOscillator(), tg = ctx.createGain(), sgn = ctx.createGain(); s1.type = s2.type = 'sine'; s1.frequency.value = 1318.5; s2.frequency.value = 1975.5;
-  trem.frequency.value = 14; tg.gain.value = 0.5; sgn.gain.value = 0; trem.connect(tg).connect(sgn.gain); s1.connect(sgn); s2.connect(sgn); sgn.connect(engBus);
-  for (const o of [o1, o2, sub, air, roar, wh, s1, s2, trem]) o.start();
+  const wh = ctx.createOscillator(); wh.type = 'sine'; const wg = ctx.createGain(); wg.gain.value = 0; wh.connect(wg).connect(engBus);
+  // riding a light trail: a soft low swell of wind (no high tones: it can last a whole race in the pack)
+  const sw = ctx.createBufferSource(); sw.buffer = noiseBuf; sw.loop = true; const sf = ctx.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 420; sf.Q.value = 0.5; const sgn = ctx.createGain(); sgn.gain.value = 0;
+  sw.connect(sf).connect(sgn).connect(engBus);
+  for (const o of [o1, o2, sub, air, roar, wh, sw]) o.start();
   E = { f, g, o1, o2, sub, af, ag, rf, rg, wh, wg, sgn };
 }
 // each frame while racing: v (segments / frame), burn (0/1), siphon (0..1), on (the engine runs)
 export function engine(v, burn, siph, on, red) {
   if (!E) return; const t = now(), k = 0.05;
-  engBus.gain.setTargetAtTime(on ? 0.55 : 0, t, 0.12);
+  engBus.gain.setTargetAtTime(on ? 0.75 : 0, t, 0.12);
   const base = 48 + v * 62 + burn * 14;
   E.o1.frequency.setTargetAtTime(base, t, k); E.o2.frequency.setTargetAtTime(base * 1.005, t, k); E.sub.frequency.setTargetAtTime(base / 2, t, k);
-  E.f.frequency.setTargetAtTime(300 + v * 900 + burn * 1600, t, k);
+  E.f.frequency.setTargetAtTime(Math.min(1500, 260 + v * 420 + burn * 500), t, k);
   E.g.gain.setTargetAtTime(0.10 + v * 0.03, t, k);
-  E.af.frequency.setTargetAtTime(500 + v * 1400, t, k); E.ag.gain.setTargetAtTime(Math.min(0.12, v * 0.05), t, k);
-  E.rg.gain.setTargetAtTime(burn ? 0.22 : 0, t, 0.06); E.rf.frequency.setTargetAtTime(burn ? 1200 + (red || 0) * 1800 : 600, t, 0.1);
-  E.wh.frequency.setTargetAtTime(700 + v * 300 + (red || 0) * 500, t, k); E.wg.gain.setTargetAtTime(burn ? 0.035 + (red || 0) * 0.03 : 0, t, 0.08);
-  E.sgn.gain.setTargetAtTime(siph ? 0.03 * siph : 0, t, 0.08);
+  E.af.frequency.setTargetAtTime(Math.min(900, 280 + v * 300), t, k); E.ag.gain.setTargetAtTime(Math.min(0.08, v * 0.035), t, k);
+  E.rg.gain.setTargetAtTime(burn ? 0.22 : 0, t, 0.06); E.rf.frequency.setTargetAtTime(burn ? 700 + (red || 0) * 500 : 500, t, 0.1);
+  E.wh.frequency.setTargetAtTime(180 + v * 90 + (red || 0) * 120, t, k); E.wg.gain.setTargetAtTime(burn ? 0.05 + (red || 0) * 0.04 : 0, t, 0.08);
+  E.sgn.gain.setTargetAtTime(siph ? 0.10 * siph : 0, t, 0.15);
 }
 
 /* ---------------- effects ---------------- */
@@ -88,7 +88,7 @@ export function sfx(name, a) {
     case 'jump': osc('square', 330, t, 0.3, sfxBus, 0.1, 0.005, 990); break;
     case 'air': osc('sine', 600, t, 0.25, sfxBus, 0.06, 0.01, 1200); break;
     case 'land': osc('sine', 120, t, 0.25, sfxBus, 0.35 * (a || 0.5) + 0.1, 0.003, 50); noise(t, 0.2, sfxBus, 0.12, 'lowpass', 800, 200); break;
-    case 'scrape': noise(t, 0.28, sfxBus, 0.22, 'bandpass', 3500, 1800, 3); osc('sawtooth', 1800, t, 0.2, sfxBus, 0.03, 0.002, 1200); break;
+    case 'scrape': noise(t, 0.25, sfxBus, 0.2, 'bandpass', 1400, 600, 1.2); break;
     case 'wallhit': noise(t, 0.3, sfxBus, 0.3, 'lowpass', 1600, 300); osc('sine', 90, t, 0.25, sfxBus, 0.3, 0.002, 45); break;
     case 'bump': noise(t, 0.18, sfxBus, 0.22, 'bandpass', 900, 400, 2); osc('sine', 140, t, 0.15, sfxBus, 0.2, 0.002, 70); break;
     case 'smash': noise(t, 0.5, sfxBus, 0.42, 'lowpass', 3000, 200); osc('square', 80, t, 0.4, sfxBus, 0.25, 0.002, 40); osc('sawtooth', 1200, t, 0.15, sfxBus, 0.06, 0.002, 300); break;
@@ -96,9 +96,9 @@ export function sfx(name, a) {
     case 'explode': noise(t, 1.4, sfxBus, a ? 0.7 : 0.25, 'lowpass', 2400, 80); osc('sine', 70, t, 1.0, sfxBus, a ? 0.6 : 0.2, 0.002, 25); break;
     case 'lap': [76, 83].forEach((n, i) => osc('square', NOTE(n), t + i * 0.1, 0.25, sfxBus, 0.08)); break;
     case 'final': [76, 81, 88].forEach((n, i) => osc('square', NOTE(n), t + i * 0.1, 0.35, sfxBus, 0.09)); break;
-    case 'siphon': [88, 92, 95, 100].forEach((n, i) => osc('sine', NOTE(n), t + i * 0.05, 0.25, sfxBus, 0.06)); break;
-    case 'pit': osc('sine', 1568, t, 0.08, sfxBus, 0.04); break;
-    case 'tick': osc('square', 2000, t, 0.03, sfxBus, 0.05); break;
+    case 'siphon': [76, 80, 83, 88].forEach((n, i) => osc('sine', NOTE(n), t + i * 0.05, 0.25, sfxBus, 0.05)); break;
+    case 'pit': osc('sine', 523, t, 0.1, sfxBus, 0.04); break;
+    case 'tick': osc('sine', 440, t, 0.06, sfxBus, 0.06); break;
     case 'talk': [84, 79].forEach((n, i) => osc('triangle', NOTE(n), t + i * 0.06, 0.08, sfxBus, 0.06)); break;
     case 'win': [69, 73, 76, 81, 85, 88].forEach((n, i) => osc('sawtooth', NOTE(n), t + i * 0.07, 0.5, sfxBus, 0.05)); break;
     case 'lost': [76, 72, 69, 64].forEach((n, i) => osc('triangle', NOTE(n), t + i * 0.12, 0.4, sfxBus, 0.08)); break;
