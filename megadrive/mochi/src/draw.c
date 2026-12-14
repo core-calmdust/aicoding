@@ -1140,7 +1140,7 @@ static __attribute__((noinline)) void draw_gameover(void) {
   if (v > 12) {
     s16 ky = BT_GO_KY[(v > 44 ? 44 : v) - 12];
     for (i = 0; i < 3; i++) { s16 t0 = 30 + i * 22; if (v >= t0) { u8 f = (u8)umod32_16(v - t0, 66); if (f < 40) { const s16 *p = BT_GO_HA + (i * 40 + f) * 2; ss_put(f < 30 ? SS_HA_M : SS_HA_N, p[0], ky + p[1]); } } }
-    if (v > 20 && (v >> 2) & 1) ss_mask(SS_KINGEYE, 196, ky, 0xFF, 0xFF);
+    if (v > 20 && (v >> 3) & 1) ss_mask(SS_KINGEYE, 196, ky, 0xFF, 0xFF);
     ss_mask(SS_KING, 196, ky, BT_GO_KM[vv], 0xFF);
   }
   ss_mask(SS_CLOUDB, BT_GO_BX[vv], BT_GO_BY, BT_GO_BM[vv], BT_GO_WB[umod32_16(t, 900)]);

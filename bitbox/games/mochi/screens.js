@@ -328,7 +328,7 @@ const SCR = {
       const kc = K.out(K.k(v, 0, 70)), rise = K.out(K.k(v, 12, 44)), ky = Math.round(124 - rise * 108);
       this.cloudBank(-190 + kc * 150, 140, -1, '2', '3', t);
       if (rise > 0) {
-        D.spr(v > 20 && (v >> 2) & 1 ? 'king1' : 'king0', 196, ky, { s: 3 });
+        D.spr(v > 20 && (v >> 3) & 1 ? 'king1' : 'king0', 196, ky, { s: 3 });
         for (let i = 0; i < 3; i++) { const t0 = 30 + i * 22, f = (v - t0) % 66; if (v >= t0 && f < 40) D.text('HA', 184 - i * 14 - f * 0.4, ky + 58 - f * 0.7 - i * 4, f < 30 ? 'm' : 'n', { sh: '1' }); }
       }
       this.cloudBank(330 - kc * 180, 144, 1, '2', '3', t);

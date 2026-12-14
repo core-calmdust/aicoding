@@ -626,7 +626,7 @@ function bgOver(v, o) {
   const le = 8 * Math.ceil((OV_LX + 204) * kc / 8), re = W - 8 * Math.ceil((W - OV_RX) * kc / 8);
   const cl = draw(() => {
     if (le > 0) D.g.drawImage(ovCloud(-1), OV_LX, OV_LY);
-    if (v >= 12 && ky < 124) D.spr(v > 20 && (v >> 2) & 1 ? 'king1' : 'king0', OV_KING_X, ky, { s: 3 });
+    if (v >= 12 && ky < 124) D.spr(v > 20 && (v >> 3) & 1 ? 'king1' : 'king0', OV_KING_X, ky, { s: 3 });
   });
   const cr = draw(() => { if (re < W) D.g.drawImage(ovCloud(1), OV_RX, OV_RY); });
   const cv = draw(() => {
