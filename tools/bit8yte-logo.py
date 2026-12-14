@@ -10,6 +10,11 @@ spec = importlib.util.spec_from_file_location('bblogo', os.path.join(HERE, 'bitb
 B.GLYPHS['8'] = (560, "M281 15Q281 15 281 15Q281 15 281 15Q208 15 150 -11.5Q92 -38 58.5 -86Q25 -134 25 -198Q25 -251 47.5 -290Q70 -329 109 -353Q76 -376 57.5 -410Q39 -444 39 -490Q39 -550 70.5 -596Q102 -642 157 -668.5Q212 -695 281 -695Q350 -695 404.5 -668.5Q459 -642 490 -596Q521 -550 521 -490Q521 -444 502.5 -410Q484 -376 452 -353Q490 -329 512.5 -290Q535 -251 535 -198Q535 -134 501.5 -86Q468 -38 411 -11.5Q354 15 281 15ZM281 -417Q281 -417 281 -417Q281 -417 281 -417Q313 -417 332 -435Q351 -453 351 -481Q351 -508 332 -525Q313 -542 281 -542Q249 -542 229 -525Q209 -508 209 -481Q209 -453 229.5 -435Q250 -417 281 -417ZM281 -138Q281 -138 281 -138Q281 -138 281 -138Q316 -138 339 -159Q362 -180 362 -212Q362 -246 339 -266.5Q316 -287 281 -287Q246 -287 222 -266.5Q198 -246 198 -212Q198 -180 222 -159Q246 -138 281 -138Z")
 B.GLYPHS['Y'] = (599, "M212 0Q212 -61 212 -123Q212 -185 212 -246Q159 -353 104 -463Q49 -573 -4 -680Q42 -680 89 -680Q136 -680 182 -680Q211 -619 241.5 -557.5Q272 -496 301 -435Q330 -496 360 -557.5Q390 -619 419 -680Q465 -680 511 -680Q557 -680 603 -680Q550 -573 495 -463Q440 -353 387 -246Q387 -185 387 -123Q387 -61 387 0Q344 0 300 0Q256 0 212 0Z")
 WORD = 'BiT8YTE'
+# pairs the optical spacing of bitbox-logo.py's gap() leaves loose (in caps): the 8's round side against the Y, whose
+# arms meet high and leave the low left open, read wider than measured (こあ 2026-12-14「8とYの間が空いてる？」)
+KERN = {'8Y': -0.075, 'T8': -0.02}
+_gap = B.gap
+B.gap = lambda a, b, sx=1.0: _gap(a, b, sx) + KERN.get(a + b, 0)
 INK, CREAM, YEL, PNK, BLU, BIT = B.INK, B.CREAM, B.YEL, B.PNK, B.BLU, B.BIT
 
 # ---- emblems, each in BITBOX's cube box (24 × 26) -------------------------------------------------------------------
@@ -35,7 +40,7 @@ def wave_cube(x, y, h):
 def chip(x, y, h):
     """a sound chip drawn like the cube: a flat isometric IC (yellow top with the pink notch, side faces in pink and blue)
     with ink legs down both sides"""
-    s = h / 26; t = 5.2   # body thickness
+    s = h / 26; t = 5.2; lift = 3.6   # body thickness; the drawing is raised so the body, not the legs, centres on the letters
     top = 'M12 6 22.4 12 12 18 1.6 12z'
     lf = f'M1.6 12 12 18v{t}L1.6 {12 + t}z'; rf = f'M22.4 12 12 18v{t}l10.4-6z'
     legs = ''
@@ -45,7 +50,7 @@ def chip(x, y, h):
         bx, by = 12 + 10.4 * u, 18 - 6 * u + t; legs += f'<path d="M{bx - .9:.2f} {by - .5:.2f}h1.8v5h-1.8z" fill="{INK}"/>'
     notch = f'<ellipse cx="6.4" cy="12" rx="1.7" ry="1" fill="{PNK}"/>'
     lite = f'<path d="M12 9.2 16.4 11.8 12 14.4 7.6 11.8z" fill="{BIT}" opacity=".85"/>'
-    return (f'<g transform="translate({x:.2f} {y:.2f}) scale({s:.4f})">{legs}<path d="{top}" fill="{YEL}"/><path d="{lf}" fill="{PNK}"/>'
+    return (f'<g transform="translate({x:.2f} {y - lift * s:.2f}) scale({s:.4f})">{legs}<path d="{top}" fill="{YEL}"/><path d="{lf}" fill="{PNK}"/>'
             f'<path d="{rf}" fill="{BLU}"/>{notch}{lite}</g>')
 
 def notes(x, y, h):
@@ -96,6 +101,6 @@ if __name__ == '__main__':
         for e in EMBLEMS:
             open(f'{d}/mark-{e}.svg', 'w').write(mark(e)); open(f'{d}/icon-{e}.svg', 'w').write(icon(e)); open(f'{d}/fav-{e}.svg', 'w').write(icon(e, False))
         sys.exit()
-    E = sys.argv[1] if len(sys.argv) > 1 else 'wave'
+    E = sys.argv[1] if len(sys.argv) > 1 else 'chip'   # こあ 2026-12-14「B案がいい」
     open(os.path.join(HERE, '..', 'lab/chipstudio/logo.svg'), 'w').write(mark(E))
     open(os.path.join(HERE, '..', 'lab/chipstudio/icon.svg'), 'w').write(icon(E, False))
