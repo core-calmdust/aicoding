@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=23';
+const base = 'games/borrowed/art/', AV = '?v=24';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -167,7 +167,7 @@ const G = {
     const x = fresh ? 48 : S.cam + 70;
     S.P = { x, y: fresh ? GROUND : 30, vx: 0, vy: 0, dir: 1, on: fresh ? 1 : 0, cd: 0, held: 0, run: 0, inv: fresh ? 0 : 150,
       crouch: 0, slide: 0, aim: 'f', fire: 0, ffire: 0, fdi: 0, lq: 0, land: 0, blink: 0, drop: fresh ? 0 : 1, hurtT: 0, runT: 0,
-      cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0, hb: null };   // cloth and hair springs (stepCloth)
+      cx: 0, cvx: 0, cy: 0, cvy: 0, hx: 0, hvx: 0, hy: 0, hvy: 0, cph: 0, hb: null, tx: null, ty: 0, tvx: 0, tvy: 0, ax: 0, ay: 0, avx: 0, avy: 0 };   // cloth and hair springs (stepCloth)
     S.sec = S.tut ? 99 : START_SEC; S.secF = 0; S.lb = 0; S.slow = 0;
     S.sh = []; S.es = []; S.fx = []; S.db = []; S.gd = []; S.sm = []; S.em = []; S.bf = []; S.scorch = S.scorch || []; S.pops = []; S.shake = 0; S.flash = 0;
   },
@@ -352,16 +352,13 @@ const G = {
     const tx = -P.vx * 1.15 - breeze, ty = P.on ? 0 : clamp(P.vy * 0.32, -1.2, 1.6);
     P.cvx = (P.cvx + (tx - P.cx) * 0.045) * 0.9; P.cx += P.cvx;
     P.cvy = (P.cvy + (ty - P.cy) * 0.07) * 0.86; P.cy += P.cvy;
-    P.hvx = (P.hvx + (tx * 1.2 - P.hx) * 0.1) * 0.84; P.hx += P.hvx;
-    // the body's own bob (the hip rising and dropping through the stride, the crouch, the landing squat): the hair is
-    // left behind by it, so it flies up as the body drops and slaps down as it rises, then springs back
+    // the coat keeps the body's bob (hip rising and dropping through the stride, the crouch, the landing squat)
     const hb = this.hip()[1];
-    if (P.hb != null && Math.abs(hb - P.hb) < 6) { P.hy += (hb - P.hb) * 0.9; P.cy += (hb - P.hb) * 0.35; }
+    if (P.hb != null && Math.abs(hb - P.hb) < 6) P.cy += (hb - P.hb) * 0.35;
     P.hb = hb;
-    P.hvy = (P.hvy + (ty * 1.6 - P.hy) * 0.12) * 0.84; P.hy += P.hvy;
-    // a footfall every half stride: the hair and the coat jolt down, then spring back up
-    if (P.vx && P.on && !P.slide && P.run % 18 === 9) { P.hvy -= 0.8; P.cvy -= 0.2; }
-    if (P.land === 6) { P.hvy -= 1.4; P.cvy -= 0.5; }
+    if (P.vx && P.on && !P.slide && P.run % 18 === 9) P.cvy -= 0.2;
+    if (P.land === 6) P.cvy -= 0.5;
+    this.stepHair(breeze);
     P.cph += 0.06 + Math.abs(P.cx) * 0.11 + Math.abs(P.cy) * 0.08;   // the ripple runs faster in a stronger wind
     if (P.cph > 628) P.cph -= 628;
   },
@@ -371,6 +368,43 @@ const G = {
     let wi = 0, bd = 9; for (let i = 0; i < CLOTH_W.length; i++) { const d = Math.abs(CLOTH_W[i] - w); if (d < bd) { bd = d; wi = i; } }
     const li = l > 0.75 ? 2 : l > 0.25 ? 1 : 0;
     return pre + wi + '.' + li + '.' + (Math.floor(P.cph / (Math.PI / 3)) % 6);
+  },
+  // the hair (こあ2 12-14「髪の動きをもう少し物理的に正しい感じに」): its tips are a mass on a stiff spring held at the
+  // crown, moved in the world. The crown is where the head is drawn this frame (stride bob, lean, the recoil throwing
+  // the torso back, the hit throwing him back), so the hair is dragged after the head by its own inertia — left behind
+  // as the head drops or snaps back, flung on when it stops — and the air pushes on it by how fast it moves through
+  // it (streaming back on the run, lifting as he falls). P.hx/hy: the tips off their rest (x on screen, y up).
+  stepHair(breeze) {
+    const P = this.S.P, uk = this.upperKey(), um = META[uk] || {}, hd = um.hd || [-11, -24], hip = this.hip();
+    let ax = P.x + (hip[0] + hd[0] + 11) * P.dir + this.bodyDX(), ay = P.y + hip[1] + hd[1] + 9;
+    // the drawn crown jumps by whole pixels from one frame of the stride to the next; the neck and the scalp soften
+    // that into a motion (without this every 1px snap would be a kick to the hair)
+    if (P.tx != null && Math.abs(ax - P.ax) <= 10 && Math.abs(ay - P.ay) <= 10) { ax = P.ax + (ax - P.ax) * 0.5 + P.avx * 0.25; ay = P.ay + (ay - P.ay) * 0.45 + P.avy * 0.25; }
+    // worked in the crown's frame: the tips feel the crown's acceleration as a push the other way (inertia)
+    if (P.tx == null || Math.abs(ax - P.ax) > 10 || Math.abs(ay - P.ay) > 10) { P.tx = 0; P.ty = 0; P.tvx = 0; P.tvy = 0; P.avx = 0; P.avy = 0; }   // a jump cut
+    else {
+      const avx = ax - P.ax, avy = ay - P.ay;                           // the crown's velocity
+      const aax = clamp(avx - P.avx, -3, 3), aay = clamp(avy - P.avy, -3, 3);   // and its acceleration
+      // stiffness and damping (the gelled spikes are stiffer up and down than side to side), air drag
+      const KX = 0.085, CX = 0.17, KY = 0.13, CY = 0.24, AIR = 0.05;
+      P.tvx += -KX * P.tx - CX * P.tvx - aax + AIR * (-breeze * 3 - (avx + P.tvx));
+      P.tvy += -KY * P.ty - CY * P.tvy - aay * 0.8 + AIR * 0.6 * (0 - (avy + P.tvy));
+      P.tvx = clamp(P.tvx, -4, 4); P.tvy = clamp(P.tvy, -4, 4);
+      P.tx += P.tvx; P.ty += P.tvy;
+      const r = Math.hypot(P.tx, P.ty), lim = 4.5;                       // the hair can only bend so far
+      if (r > lim) { P.tx *= lim / r; P.ty *= lim / r; const rv = (P.tvx * P.tx + P.tvy * P.ty) / (r * lim / r); if (rv > 0) { P.tvx -= rv * P.tx / lim; P.tvy -= rv * P.ty / lim; } }
+      P.avx = avx; P.avy = avy;
+    }
+    P.ax = ax; P.ay = ay;
+    P.hx = P.tx * 1.05; P.hy = -P.ty * 1.05;                              // P.tx/ty: the tips off their rest, relative to the crown
+    P.hvx = P.tvx; P.hvy = P.tvy;
+  },
+  // the picture of the body thrown back by its own shot or by a hit (the body itself stays put)
+  bodyDX() {
+    const P = this.S.P; let d = 0;
+    if (P.fire > 0 && P.on && !P.vx && !P.slide) d -= P.dir * (P.fire > 3 ? 2 : 1);
+    if (P.hurtT > 0) d -= P.dir * [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 3, 2, 1, 0][P.hurtT];
+    return d;
   },
   hairKey() {
     const S = this.S, P = S.P, rel = -P.hx * P.dir;
@@ -419,7 +453,7 @@ const G = {
     const S = this.S, P = S.P;
     P.fire = 0; const [mx, my] = this.muzzle();   // the shot leaves from the aimed gun, before the kick throws it up
     P.fire = 6;
-    { const k = P.vx && P.on ? 0.4 : 1; P.hvx += P.dir * 1.5 * k; P.hvy -= 0.8 * k; P.cvx += P.dir * 0.7 * k; P.cvy -= 0.3 * k; }   // the kick jolts the hair and the coat
+    { const k = P.vx && P.on ? 0.4 : 1; P.cvx += P.dir * 0.7 * k; P.cvy -= 0.3 * k; }   // the kick jolts the coat (the hair follows the head: stepHair)
     const a = this.aimAngle();
     this.shot(mx, my, a);
     Chip.sfx('shot'); this.makeNoise(mx, 0);
@@ -496,7 +530,7 @@ const G = {
     const loss = this.diff(5, 8, 10);
     S.sec = Math.max(0, S.sec - loss); S.hits++;
     S.pops.push({ x: P.x, y: P.y - 50, t: 50, n: '-' + loss, c: '#ff5a4a', s: 1 });
-    P.inv = 90; P.hurtT = 14; P.slide = 0; P.hvx += P.dir * 2.4; P.hvy -= 1.6; P.cvx += P.dir * 1.2; Chip.sfx('ouch'); S.shake = 6; S.flash = 3;
+    P.inv = 90; P.hurtT = 14; P.slide = 0; P.cvx += P.dir * 1.2; Chip.sfx('ouch'); S.shake = 6; S.flash = 3;
     if (S.sec <= 0) this.lastBreath();
   },
   die() {
@@ -1228,8 +1262,7 @@ const G = {
       const hip = META['r.lo.idle0'].hip; this.drawCoat('idle0', x + hip[0] * P.dir, y + hip[1], flip); spr('r.lo.idle' + ((S.t >> 3) % 6), x, y, flip);
       this.drawUpper(S.t < 150 ? 'r.up.wind' + ((S.t >> 4) & 1) : 'r.up.heart', x + hip[0] * P.dir, y + hip[1], flip); return;
     }
-    if (P.fire > 0 && P.on && !P.vx && !P.slide) x -= P.dir * (P.fire > 3 ? 2 : 1);
-    if (P.hurtT > 0) x -= P.dir * [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 3, 2, 1, 0][P.hurtT];   // thrown back by the hit (only the picture: the body stays put)   // the whole body rocks back on the shot
+    x += this.bodyDX();   // the whole body rocks back on the shot, or is thrown back by a hit
     const lk = this.lowerKey(), hip = META['r.lo.' + lk].hip, uk = this.upperKey(), um = META[uk] || {};
     const hx = x + hip[0] * P.dir, hy = y + hip[1];
     // the scarf streams from the knot (behind everything)
