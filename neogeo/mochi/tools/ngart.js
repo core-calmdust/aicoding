@@ -335,7 +335,7 @@ layout('bonus', [
   { name: 'count', n: 39, draw: k => hudText(k + '/' + 38, 160, 8, '7', 'c') },
 ]);
 layout('tut', [
-  { name: 'tutw', n: 1, draw: () => hudText('TUTORIAL', 8, 4, 'm') },
+  { name: 'tutw', n: 4, draw: k => hudText(['TUTORIAL', 'HOW TO PLAY', 'PUSH START', 'INSERT COIN'][k], 8, 4, k > 1 ? 'x' : 'm') },   // the attract's demonstration (src/howto.c ht_word)
   { name: 'lesson', n: 10, draw: k => hudText((k + 1) + ' / ' + 10, 312, 4, '7', 'r') },
   ...Array.from({ length: 10 }, (_, i) => ({ name: 'dot' + i, n: 3, draw: k => D.rect(112 + i * 10, 6, 7, 4, ['2', '7', 'm'][k]) })),
   { name: 'fanico', n: 2, draw: k => { if (k) { const s = spr('fan_ico'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (s.px[y][x]) D.px(228 + x, 4 + y, s.px[y][x]); } } },

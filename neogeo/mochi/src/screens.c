@@ -32,7 +32,8 @@ void scr_attract_step(void) {
   if (pad_p & B_ST) { snd_sfx(SFX_SELECT); scr_select_enter(); return; }
   if (S.mode == M_TITLE && (pad_p & (B_LF | B_RT))) { S.ja ^= 1; sav_set_lang(S.ja); snd_sfx(SFX_MOVE); }
   if (S.t > len) {
-    S.mode = S.mode == M_TITLE ? M_CAST : S.mode == M_CAST ? M_SCORES : M_TITLE; S.t = 0;
+    if (S.mode == M_TITLE) { extern void ht_start(void); ht_start(); return; }   /* HOW TO PLAY, then the cast (howto.c) */
+    S.mode = S.mode == M_CAST ? M_SCORES : M_TITLE; S.t = 0;
     if (S.mode == M_SCORES) { board_turn = (board_turn + 1) % 3; S.board = board_turn == 0 ? GM_NORMAL : board_turn == 1 ? GM_ARCADE : GM_EASY; S.hlrank = 0xFF; }
   }
 }

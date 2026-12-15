@@ -58,6 +58,7 @@ void svc_init(void) {
 u8 svc_coinop(void) { return sv.d[D_COIN] != 0; }
 u8 svc_credits(void) { return credits; }
 u8 svc_flash(void) { return flash; }
+void svc_noc(void) { flash = 60; }   /* START with no credit (howto.c): INSERT COIN flashes */
 u8 svc_quiet(void) { return sv.d[D_DEMO] == 1; }   /* DEMO SOUND OFF: the title, the cast and the best 10 are silent */
 static void add_credits(u8 n) { credits = credits + n > 9 ? 9 : credits + n; }
 static void coin(void) {

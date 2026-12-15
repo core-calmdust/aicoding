@@ -11,9 +11,10 @@ static void send(u8 b) {
 }
 void snd_init(void) { u16 n; for (n = 0; n < 60000 && !(REG_SOUND & 0x80); n++) { } }   /* the Z80 says it is ready */
 void snd_vblank(void) { }
-void snd_play(u8 song) { cur = song; send(0x10 + song); }
+u8 snd_mute;   /* the HOW TO PLAY demonstration with DEMO SOUND OFF (howto.c) */
+void snd_play(u8 song) { if (snd_mute) return; cur = song; send(0x10 + song); }
 void snd_stop(void) { cur = 0xFF; send(0x20); }
-void snd_sfx(u8 id) { send(0x40 + id); }
+void snd_sfx(u8 id) { if (!snd_mute) send(0x40 + id); }
 void snd_tempo(u16 t) { send(t != 256 ? 0x23 : 0x24); }
 void snd_pause(u8 on) { send(on ? 0x21 : 0x22); }
 u8 snd_playing(void) { return cur != 0xFF; }

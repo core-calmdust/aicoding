@@ -120,6 +120,7 @@ static void draw_hud(void) {
   if (S.tut) {
     u8 i, l = HL_TUT;
     if (hl_id != l) { hud_layout(l); hud_reset(); }
+    { extern u8 ht_word(void); hud_set(HE_TUT_TUTW, ht_word()); }   /* TUTORIAL / HOW TO PLAY · PUSH START (howto.c) */
     hud_set(HE_TUT_LESSON, S.tut_i);
     for (i = 0; i < N_TUT; i++) hud_set(HE_TUT_DOT0 + i, i < S.tut_i || (i == S.tut_i && S.tut_ok) ? 2 : i == S.tut_i ? 1 : 0);
     hud_set(HE_TUT_FANICO, S.pow > 0);

@@ -28,6 +28,7 @@ u8 svc_coinop(void);         /* coins needed (not FREE PLAY) */
 u8 svc_pay(void);            /* a continue's credit: 0 = none (INSERT COIN flashes) */
 u8 svc_cont(u8 mode_default);
 u32 svc_ext(u32 next);       /* the extend's score for this next life */
+u8 ht_lesson(void), ht_tut_end(void);   /* howto.c */
 #define DIP_PACE(v) ((s32)(v) * dip_rk8 >> 8)
 #define DIP_LIVES dip_lv0
 #define DIP_CONT(c) svc_cont(c)

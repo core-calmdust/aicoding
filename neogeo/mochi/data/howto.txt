@@ -1,0 +1,67 @@
+# HOW TO PLAY (src/howto.c): each lesson's pad, from the lesson's first frame (READY included).
+# Lines: <frames> <buttons> (U D L R, J = jump, F = fan, - = none). Found with the HTREC=1 build (tools/howto.js says how).
+
+lesson 1   # walk right through the three dango
+80 -
+131 R
+lesson 2   # jump the first dango, over the box, onto the high box
+80 -
+10 R
+14 RJ
+18 R
+14 RJ
+40 R
+16 RJ
+44 R
+lesson 3   # to the ladder, up, along the floor
+80 -
+30 R
+40 U
+81 R
+lesson 4   # jump onto the drum, ride it up, walk the dango
+80 -
+28 R
+14 RJ
+6 R
+40 -
+56 R
+lesson 5   # down + jump through the floor, left, then right
+80 -
+10 D
+8 DJ
+20 -
+42 L
+86 R
+lesson 6   # off the right edge, in from the left
+80 -
+121 R
+lesson 7   # jump the rolling tanuki
+80 -
+52 R
+16 RJ
+10 R
+lesson 8   # take the fan, blow the wisp still, kick it
+80 -
+40 R
+50 -
+4 F
+10 -
+38 R
+lesson 9   # up the ladder, away from the oni, along the floor
+80 -
+20 R
+40 U
+91 R
+lesson 10   # all six dango by the ladders, then the moon mochi on the top floor
+80 -
+160 R
+21 L
+46 U
+30 L
+46 U
+65 L
+46 D
+30 L
+31 R
+46 U
+26 R

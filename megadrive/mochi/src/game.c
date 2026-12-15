@@ -129,7 +129,11 @@ static void reset_actors(void) {
 }
 extern void draw_level_changed(void);
 void load_stage(u8 fresh) {
-  u8 i, def = S.tut ? STAGE_TUT + S.tut_i : S.stage;
+  u8 i, def;
+#ifdef NG_DIP
+  if (S.tut && ht_lesson()) return;   /* the NEOGEO's HOW TO PLAY: its lessons each start the same (neogeo/mochi/src/howto.c) */
+#endif
+  def = S.tut ? STAGE_TUT + S.tut_i : S.stage;
   DEF = &STAGE_DEFS[def];
   lv_make(&L, DEF->ops);
   if (fresh) {
@@ -467,6 +471,9 @@ static void step_tut(u8 left) {
   if (S.tut_ok && ++S.tut_okT > 75) { S.tut_i++; load_stage(1); }
 }
 static void end_tutorial(u8 done) {
+#ifdef NG_DIP
+  if (ht_tut_end()) return;   /* HOW TO PLAY: the cast next, nothing saved */
+#endif
   if (done) sav_set_tut();
 #ifdef NG_DIP
   if (svc_coinop()) { scr_title_enter(); return; }   /* coin-op: the tutorial is one credit's play, seen once (こあ2 2026-12-15) */

@@ -39,6 +39,7 @@ int main(void) {
       game_init(); continue;
     }
     pad_read();
+    { extern void ht_pad(void); ht_pad(); }   /* HOW TO PLAY: the recorded pad (howto.c) */
     svc_gate();
     game_frame();
     svc_track();
