@@ -57,7 +57,7 @@ function query() {
 const logoOf = (g) => (api.lang() === 'ja' ? g.box.logo.ja : g.box.logo.en);
 // BiTBOX in the logo's own letters with the pink dot (tools/bitbox-logo.py → images/bitbox-word[-ink].svg), so the packages'
 // marks carry the same lettering as the logo: ink on the FC box's cream oval, cream on the MD box's dark band
-const WORD = '<img class="bw" src="images/bitbox-word.svg?v=2" alt="BITBOX" draggable="false">';
+const WORD = '<img class="bw" src="images/bitbox-word.svg?v=3" alt="BITBOX" draggable="false">';
 const WORD_INK = '<img class="bw" src="images/bitbox-word-ink.svg?v=1" alt="BITBOX" draggable="false">';
 const CUBE = '<svg class="cube" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1 22.4 7 12 13 1.6 7z" fill="#ffd23f"/><path d="M1.6 7 12 13v12L1.6 19z" fill="#ff3d6e"/><path d="M22.4 7 12 13v12l10.4-6z" fill="#22b8e8"/><path d="M12 4.6 14 5.8 12 7 10 5.8z" fill="#fff8dc"/></svg>';
 function boxHTML(g, k, cls = '') {
@@ -222,7 +222,7 @@ function cartSVG(g) {
       <g clip-path="url(#${id}l)"><rect x="${L.x}" y="0" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, 0, L.w, L.h - 15)}<rect x="${L.x}" y="0" width="${L.w}" height="${L.h - 15}" fill="url(#${id}t)"/>
         <image href="${logo}" x="${L.x + 15}" y="4" width="${L.w - 30}" height="${((L.w - 30) * 420 / 1100).toFixed(1)}"/>
         <rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="15" fill="#0b0b10"/><rect x="${L.x}" y="${L.h - 15}" width="${L.w}" height="2.4" fill="url(#${id}c)"/>
-        <g transform="translate(${L.x + L.w / 2 - 15} ${L.h - 10.6}) scale(.27)">${CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '')}</g><image href="images/bitbox-word.svg?v=2" x="${L.x + L.w / 2 - 7.6}" y="${L.h - 10.04}" width="24.3" height="6.28"/>
+        <g transform="translate(${L.x + L.w / 2 - 15} ${L.h - 10.6}) scale(.27)">${CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '')}</g><image href="images/bitbox-word.svg?v=3" x="${L.x + L.w / 2 - 7.6}" y="${L.h - 10.04}" width="24.3" height="6.28"/>
         <text x="${L.x + L.w - 5}" y="${L.h - 4.6}" text-anchor="end" class="lb" fill="#9aa">${esc(g.code)}</text></g>
       <path d="M${L.x} ${L.h - 4}Q${L.x} ${L.h} ${L.x + 4} ${L.h}H${L.x + L.w - 4}Q${L.x + L.w} ${L.h} ${L.x + L.w} ${L.h - 4}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/>
       <path d="M14 1H186" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/></svg>`;

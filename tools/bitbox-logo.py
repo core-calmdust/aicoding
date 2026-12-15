@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BITBOX — writes the BITBOX mark and the top-page icons from one drawing. Usage: python3 tools/bitbox-logo.py
 
-The mark is the oval badge first printed on the BITBOX CONSOLE boxes (arcade/retro/, .cb-mk): a cream pill with a dark
+The mark is the oval badge first printed on the BITBOX CONSOLE boxes (arcade/retro/, .cb-mk): a white pill with a dark
 outline holding the flat three-colour cube (yellow top, pink left, blue right, a light "bit" on the top) and BITBOX in
 heavy black letters. こあ 2026-12-12「BITBOXのアイコンとロゴ、こっちの方がしっくりくるので差し替えたい」 (it replaced the
 chrome-gold wordmark of 12-11). Proportions are measured off こあ's screenshot of the box (cap height C = 1).
@@ -11,8 +11,8 @@ pink — "BiTBOX", the bit in the box.
 
 Writes
   bitbox/logo.svg                        the mark (hall header, every cabinet's speaker panel and bezel, CONSOLE header)
-  arcade/retro/images/console-word.svg   CONSOLE in the same capitals, flat cream, set beside the mark
-  arcade/retro/images/bitbox-word.svg    BiTBOX alone, cream with the pink dot (the MD box's band, the cartridge labels)
+  arcade/retro/images/console-word.svg   CONSOLE in the same capitals, flat white, set beside the mark
+  arcade/retro/images/bitbox-word.svg    BiTBOX alone, white with the pink dot (the MD box's band, the cartridge labels)
   arcade/retro/images/bitbox-word-ink.svg  the same in ink (the FC box's oval mark)
   images/icons/bitbox.svg                top-page icon, BITBOX ARCADE (violet)
   images/icons/retro.svg                 top-page icon, BITBOX CONSOLE (teal, a cartridge's gold edge connector)"""
@@ -31,7 +31,7 @@ GLYPHS = {   # letter: (advance, outline in font units, y down, baseline 0)
     'E': (528, "M65 0Q65-168 65-340Q65-512 65-680Q166-680 269-680Q372-680 473-680Q473-642 473-602Q473-562 473-524Q415-524 356.5-524Q298-524 240-524Q240-499 240-474.5Q240-450 240-425Q293-425 347-425Q401-425 453-425Q453-388 453-350Q453-312 453-274Q401-274 347-274Q293-274 240-274Q240-245 240-215Q240-185 240-156Q298-156 356.5-156Q415-156 473-156Q473-118 473-78Q473-38 473 0Q372 0 269 0Q166 0 65 0Z"),
 }
 WORD = 'BiTBOX'   # the mark spells it with a small i whose dot is the cube's pink (こあ 2026-12-13「ピンクのやつにしよかな」)
-INK, CREAM = '#1d140c', '#fff8ea'
+INK, WHITE = '#1d140c', '#ffffff'   # white (こあ2 2026-12-15「クリーム色ベースじゃなくて白ベースにしたい」; #fff8ea before)
 YEL, PNK, BLU, BIT = '#ffd23f', '#ff3d6e', '#22b8e8', '#fff8dc'
 
 # ---- spacing -------------------------------------------------------------------------------------------------------------
@@ -130,7 +130,7 @@ def badge(x, y, C, stroke=0.19, padl=1.4, padr=1.56, H=2.9):
     text, tw = caps(WORD, 0, 0, C)
     W = (padl + padr) * C + cw + gap + tw; Hh = H * C
     cy = y + Hh / 2
-    pill = f'<rect x="{x + s / 2:.2f}" y="{y + s / 2:.2f}" width="{W - s:.2f}" height="{Hh - s:.2f}" rx="{(Hh - s) / 2:.2f}" fill="{CREAM}" stroke="{INK}" stroke-width="{s:.2f}"/>'
+    pill = f'<rect x="{x + s / 2:.2f}" y="{y + s / 2:.2f}" width="{W - s:.2f}" height="{Hh - s:.2f}" rx="{(Hh - s) / 2:.2f}" fill="{WHITE}" stroke="{INK}" stroke-width="{s:.2f}"/>'
     cx0 = x + padl * C
     t, _ = caps(WORD, cx0 + cw + gap, cy + C / 2, C)
     return pill + cube(cx0, cy - ch / 2 - 0.03 * C, ch) + t, W, Hh
@@ -141,14 +141,14 @@ def logo_svg():
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W + 2 * m:.0f} {H + 2 * m:.0f}" width="{W + 2 * m:.0f}" height="{H + 2 * m:.0f}">{b}</svg>', W + 2 * m, H + 2 * m
 
 def console_svg():
-    """CONSOLE in the mark's capitals, flat cream (it stands on the dark header beside the mark)"""
-    C = 40; t, w = caps('CONSOLE', 1, C + 1, C, fill=CREAM)
+    """CONSOLE in the mark's capitals, flat white (it stands on the dark header beside the mark)"""
+    C = 40; t, w = caps('CONSOLE', 1, C + 1, C, fill=WHITE)
     W, H = w + 2, C + 3
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" width="{W:.0f}" height="{H:.0f}">{t}</svg>', W, H
 
-def word_svg(fill=CREAM):
+def word_svg(fill=WHITE):
     """BiTBOX alone in the mark's letters with the pink dot: the small marks on the CONSOLE packages (the FC box's oval in
-    ink, the MD box's top band and the cartridge's label in cream). The dot's rise is mirrored under the baseline, so the
+    ink, the MD box's top band and the cartridge's label in white). The dot's rise is mirrored under the baseline, so the
     caps sit at the middle of the picture and centre with whatever stands beside them."""
     C = 40; m = ascent(WORD) * C + 1.5; t, w = caps(WORD, 1, m + C, C, fill=fill)
     W, H = w + 2, C + 2 * m
@@ -161,7 +161,7 @@ def icon(p, bg0, bg1, inner):
             '<rect x=".75" y=".75" width="94.5" height="94.5" rx="19.25" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5"/></svg>')
 
 def icon_mark(p, cubeY, cubeH, pillY):
-    """the icon's drawing: the cube big over a cream pill with BITBOX. The top page puts badges on the icon's corners
+    """the icon's drawing: the cube big over a white pill with BITBOX. The top page puts badges on the icon's corners
     (BETA / gamepad over the top ~18 units, the phone at the bottom right, a circle of r ≈ 19 round (89, 89) in these units),
     so the letters end left of x ≈ 76 and the pill sits above y ≈ 72."""
     glow = (f'<radialGradient id="{p}gl"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
@@ -171,7 +171,7 @@ def icon_mark(p, cubeY, cubeH, pillY):
     t, tw = caps(WORD, 0, 0, C, loose=0.05)
     W = tw + 2 * padx; x = (96 - W) / 2
     pill = (f'<rect x="{x:.2f}" y="{pillY + 1.6:.2f}" width="{W:.2f}" height="{H:.2f}" rx="{H / 2:.2f}" fill="#000" fill-opacity=".3"/>'
-            f'<rect x="{x + s / 2:.2f}" y="{pillY + s / 2:.2f}" width="{W - s:.2f}" height="{H - s:.2f}" rx="{(H - s) / 2:.2f}" fill="{CREAM}" stroke="{INK}" stroke-width="{s:.2f}"/>')
+            f'<rect x="{x + s / 2:.2f}" y="{pillY + s / 2:.2f}" width="{W - s:.2f}" height="{H - s:.2f}" rx="{(H - s) / 2:.2f}" fill="{WHITE}" stroke="{INK}" stroke-width="{s:.2f}"/>')
     t, _ = caps(WORD, x + padx, pillY + H / 2 + C / 2, C, loose=0.05)
     return glow + shadow + cube(48 - cubeH * CUBE_W / 2, cubeY, cubeH) + pill + t
 
@@ -181,7 +181,7 @@ def icon_arcade():
 
 def icon_console():
     """images/icons/retro.svg — BITBOX CONSOLE's icon as pixel art on a 32 × 32 grid (こあ 2026-12-12「小さいので外枠不要」
-    「ドット絵で」): the cube rasterised from the logo's own faces, BITBOX in a 3 × 5 pixel face on the mark's cream pill, and a
+    「ドット絵で」): the cube rasterised from the logo's own faces, BITBOX in a 3 × 5 pixel face on the mark's white pill, and a
     cartridge's gold edge connector underneath. The word sits clear of the top page's phone badge (bottom right)."""
     G, P = 32, 3                       # grid, px per dot (96 / 32)
     def inside(poly, x, y):
@@ -214,7 +214,7 @@ def icon_console():
     font = {'B': ['110', '101', '110', '101', '110'], 'I': ['111', '010', '010', '010', '111'], 'T': ['111', '010', '010', '010', '010'],
             'O': ['111', '101', '101', '101', '111'], 'X': ['101', '101', '010', '101', '101'],
             'i': ['2', '0', '1', '1', '1']}   # 2: the i's dot, in the cube's pink like the mark's
-    # BITBOX in the mark's dress (こあ 2026-12-12「こっちの方がしっくりくる」): dark capitals on a cream pill with a dark rim
+    # BITBOX in the mark's dress (こあ 2026-12-12「こっちの方がしっくりくる」): dark capitals on a white pill with a dark rim
     word = {}
     x0, y0 = 4, 19
     ww = sum(len(font[ch][0]) for ch in WORD) + len(WORD) - 1                # the word set proportionally (the i is one dot wide)
@@ -227,7 +227,7 @@ def icon_console():
     pill = set(); indent = [1, 0, 0, 0, 0, 0, 0, 0, 1]                    # rows of the pill, ends rounded off
     for r, k in enumerate(indent):
         for x in range(x0 - 2 + k, x0 + 25 - k): pill.add((x, y0 - 2 + r))
-    pill = {q: (CREAM if all((q[0] + dx, q[1] + dy) in pill for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) else INK) for q in pill}
+    pill = {q: (WHITE if all((q[0] + dx, q[1] + dy) in pill for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) else INK) for q in pill}
     pins = {(x, y): '#06342f' for x in range(10, 22) for y in (27, 28)}
     for x in range(11, 21, 2): pins[(x, 27)] = pins[(x, 28)] = '#e2b847'
     dots = {**pins, **out, **px, **pill, **word}
@@ -238,7 +238,7 @@ def icon_console():
     return icon(p, '#12b0a4', '#06574f', glow + f'<g shape-rendering="crispEdges">{rects}</g>')
 def boot_parts(C):
     """the mark cut into the layers the boot logo animates (tools/bitbox-bootlogo.js turns them into dots): the pill's
-    cream and its rim, each face of the cube and its light, the letters, and the i's pink dot. Coordinates as badge(0, 0, C)."""
+    white and its rim, each face of the cube and its light, the letters, and the i's pink dot. Coordinates as badge(0, 0, C)."""
     s = 0.19 * C; ch = 1.56 * C; cw = ch * CUBE_W; gp = 0.5 * C; padl = 1.4 * C
     _, W, H = badge(0, 0, C)
     cy = H / 2; cx0 = padl; ctop = cy - ch / 2 - 0.03 * C
