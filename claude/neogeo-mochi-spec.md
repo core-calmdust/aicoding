@@ -230,3 +230,11 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - 入力：サイトのコア（tools/ngcore/ngcore.c）が 1P のビット 1024＝COIN を REG_STATUS_A bit 3（MVS のコイン口3）、2048＝SERVICE を bit 2、4096＝TEST を REG_SYSTYPE bit 7 に出す。コイン口1・2（bit 0・1）は nullbios の credits.c が見ていて、コインで基板をタイトルへソフトリセットしてしまうので使わない。コアを作り直しても今までの ROM の画面・音は全コマ一致（確認済み）。
 - サイト（arcade/retro/）：NEOGEO のキー 5＝COIN、9＝SERVICE、F2＝TEST。games.js の `test: true` のソフトはメニューに「テストモード」（TEST を数フレーム押す）、操作表に COIN・SERVICE・TEST。
 - タイトルの処理落ち（星60個の位置を毎フレーム割り算で出していて、主ループが約250ライン）を、位置を最初に1回だけ計算するよう直した（約125ライン、落ちなし）。
+
+## 11. HOW TO PLAY（アトラクトのデモ、こあ2 2026-12-15「ネオジオの場合、ゲーム始まる前に自動で進むチュートリアル（デモ）みたいなのがあるといいかも」）
+
+- アトラクトは タイトル → HOW TO PLAY → キャスト → BEST 10 → タイトル。HOW TO PLAY はチュートリアルのレッスンが記録した入力でひとりでに進む（`src/howto.c`）。1周ごとに次の組：1〜3（歩く・跳ぶ・はしご）、4〜6（太鼓・すり抜け・左右の端）、7〜9（たぬき・うちわと鬼火・鬼）、10（月の餅、TUTORIAL CLEAR の 90 コマ後まで）。各組約15秒。
+- HUD の左上は TUTORIAL の代わりに HOW TO PLAY と PUSH START（コイン制でクレジットなしなら INSERT COIN）が約1秒ごとに入れ替わる（tools/ngart.js の HUD 'tut' の tutw が4状態）。START（クレジットありかフリープレイ）でタイトルの START と同じく選択画面へ。クレジットなしの START は INSERT COIN を速く点滅させてデモを続ける。コインはどこでも入る。
+- 何も保存しない（チュートリアルの CLEARED、帳簿、スコア）。DEMO SOUND OFF なら曲も効果音も鳴らさない（snd_mute）。ミスしたら（記録にはない）その場でキャストへ。
+- 再現：各レッスンは load_stage の先頭（game.c の `#ifdef NG_DIP` の ht_lesson）で seed を `0x50594E00+レッスン`、frame を 0 にし、入力はゲームのフレームごとに1歩（処理落ちがあってもずれない）。入力は `data/howto.txt`（「lesson N」の下に「フレーム数 ボタン」、U D L R・J＝ジャンプ・F＝うちわ）→ `tools/howto.js`（build.sh が実行）→ `data/htpad.c`（128バイト）。
+- 入力の作り方：`HTREC=1 OUT=/tmp/rec.neo sh build.sh` の試験版は1レッスンだけを RAM（ht_buf）の入力で動かす。`node tools/howto-rec.js /tmp/rec.neo build/rom.elf [レッスン "入力"]`（V=1 で位置を表示）。引数なしで howto.txt の全レッスンが時間内に OK になるかを確かめる。ゲームの動き・レッスンの形を変えたら、これで全部 OK か確かめて直す。
