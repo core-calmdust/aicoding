@@ -11,35 +11,35 @@ const put = (name, rows) => { S[name] = rows.trim().split(/\s+/); };
    struts, a ringed cowl with exhaust stubs, a white roundel on the flank, the goggled pilot, a red tail fin, the wheels) */
 put('gnat0', `
 ......11111111111111....
-.....1ppppppqqqqqqqqr1..
-.....1rrrrrrrrrrrrrrr1..
-......1..1dd1..1.....11.
-8.1..1111d7x1111....1q1.
-81811988qqpppppppqqqq1q1
-8189198qq777qqqqqqqqqrr1
-8189198qq7q7qqqqqqrrrr1.
-81811988r777rrrrrrrr11..
+.....1sppqpppqpppqqqr1..
+.....1qrrrrrrrrrrrrrr1..
+......18.1dc17E8.....11.
+8.1..1111d7x1111....1s1.
+81811968sspppppppppqq1p1
+8189196pq777qqqqqqqqqrr1
+8189198qq717qqqqqqrrrr1.
+81811988r777rqrrrrrr11..
 8.1...11111111111111....
-.....1ppppppqqqqqqqr1...
-.....1rrrrrrrrrrrrrr1...
+.....1sppqpppqppqqqr1...
+.....1qrrrrrrrrrrrrr1...
 ......11111111111111....
-.......1d1.....1d1......`);
+.......191.....191......`);
 // prop blur frame 1: the blade across the hub instead of the disc's edge
 put('gnat1', `
 ......11111111111111....
-.....1ppppppqqqqqqqqr1..
-.....1rrrrrrrrrrrrrrr1..
-......1..1dd1..1.....11.
-..1..1111d7x1111....1q1.
-.1811988qqpppppppqqqq1q1
-9189198qq777qqqqqqqqqrr1
-9189198qq7q7qqqqqqrrrr1.
-.1811988r777rrrrrrrr11..
+.....1sppqpppqpppqqqr1..
+.....1qrrrrrrrrrrrrrr1..
+......18.1dc17E8.....11.
+..1..1111d7x1111....1s1.
+.1811968sspppppppppqq1p1
+9189196pq777qqqqqqqqqrr1
+9189198qq717qqqqqqrrrr1.
+.1811988r777rqrrrrrr11..
 ..1...11111111111111....
-.....1ppppppqqqqqqqr1...
-.....1rrrrrrrrrrrrrr1...
+.....1sppqpppqppqqqr1...
+.....1qrrrrrrrrrrrrr1...
 ......11111111111111....
-.......1d1.....1d1......`);
+.......191.....191......`);
 
 /* ---------------- HORNET: a gull-winged dive bomber (26×14). Olive and black, yellow cowl, bomb under the belly ----------------
    (the glazed canopy with its frame and glint, the gull wing lit along its fold, a yellow-striped tail fin, a yellow cowl
@@ -48,16 +48,16 @@ put('hornet', `
 ..........11..............
 .........1gi1.............
 ........1ix7i1........11..
-.......1ixx77i1......1il1.
+.......1ix177i1......1gl1.
 .8....1iyxx7yi11111..1il1.
-.81111iiijj1giiiiiggg1ii1.
-8m1mmlgggiiiiiiiijjjjiil11
-8m1mmlggiiiiiiiiiijjjjjjj1
-8m1mmiiijjjj1jjjjjjjjjiii1
-.81111jjjjjj1111111111ii1.
-.8...111iij111.......11...
+.81111giijj1ghhhhhggg1gi1.
+8m1mllgghiiikkiiijjjjiil11
+8m1mnhggiikkiiiiiijjkjjjj1
+8m1nniiijjjj1jjkkjjjjjiii1
+.81111kjjjjk1111111111ii1.
+.8...111hij111.......11...
 ........1ii1..............
-........19891.............
+........16891.............
 .........111..............`);
 
 /* ---------------- WHIRLIGIG: an autogyro gunship (22×16). The rotor is drawn by the game ----------------
@@ -70,11 +70,11 @@ put('gyro', `
 ......1111111111......
 .....1D77DDDDDDD11....
 ....1D77D11111DDE81...
-...1DDDD1xxy71DE898...
-..1qqDDD1yyyy1E89E91..
-.1qpqqDDD1111EEE9E9111
-19qqqqqEEEEEEEEF9F91E1
-1999qq9FFFFFFFFFF991E1
+...1DDDD1x7xy1DE898...
+..1sqDDD1yzzy1E89E91..
+.1spqqDDD1111EEE9E9111
+19rqqqqEDEEDEEEF9F91E1
+1999rq9FFFEFFFEFF991E1
 19919999999999999911..
 .1111111111111111111..
 ....91........91......
@@ -87,15 +87,15 @@ put('gyro', `
 put('kite', `
 .....1111111111.......
 ...11777766888811.....
-..1777666888898881.11.
-.17766688888898888191.
-177666888888898888E91.
-176668888888898889E91.
-17668888888889888911E1
-16688888888889889911E1
-1888888888889899991E91
-.18888888888989999119.
-..199999999999999911..
+..1777666888qrp881.11.
+.17766688888qrp888191.
+177666888888qrp888E91.
+176668777888qrq889E91.
+176688717888qrq88911E1
+166888777888qrq89911E1
+18888888888qrq99991E91
+.1888888888qrq9999119.
+..199999999r99999911..
 ...11111111111111111..
 .......1..1..1........
 ..........111.........`);
@@ -103,7 +103,7 @@ put('mine', `
 ....1....
 ..1.8.1..
 ...181...
-.1189991.
+.1186991.
 18999q911
 .1199991.
 ...191...
@@ -114,8 +114,8 @@ put('mine', `
    (a leather flying helmet with a glinting visor, the riveted pack with its fuel bands, a belt with a brass buckle, boots) */
 put('rocket', `
 ......1111......
-.....1dddd1.....
-....1ddddddd1...
+.....1cddd1.....
+....1ccddddd1...
 ....1d7xxx71d...
 ....1dbbbbbd1...
 ...11q99999911..
