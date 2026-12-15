@@ -76,13 +76,14 @@ class Pic:
         for y in range(-r, r + 1):
             w = int(math.floor(math.sqrt(max(0, r * r - y * y + r))))
             self.rect(cx - w, cy + y, 2 * w + 1, 1, col)
-    def spr(self, name, x, y, s=1, flip=False, tint=None, clip=None):
+    def spr(self, name, x, y, s=1, flip=False, tint=None, clip=None, remap=None):
+        # remap: {arcade colour key: NES colour} for colours the nearest-colour fit would send to the wrong slot
         rows = SPR[name]; h = len(rows); w = len(rows[0])
         for j in range(h):
             for i in range(w):
                 ch = rows[j][w - 1 - i if flip else i]
                 if ch == '.' or ch == ' ': continue
-                col = arc(ch)
+                col = rgb(remap[ch]) if remap and ch in remap else arc(ch)
                 if tint:   # the arcade's tint: multiply toward the colour
                     t = arc(tint); col = tuple(int(col[k] * 0.45 + t[k] * 0.55) for k in range(3))
                 for dy in range(s):
