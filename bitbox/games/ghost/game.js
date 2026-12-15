@@ -12,6 +12,7 @@ BB.defSprites(window.GhostSprites);
 // the stage (こあ 2026-12-15「各ステージおばけを全部倒したら星5」→「全ステージそのスタイルで」); a ghost counts once,
 // however often it is caught again after a miss, and the boss's own ghosts and ARCADE's extra peekaboos are not in it
 const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
+const TK_ALL = 5000;   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
 const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
 const SW = 320, SH = 240, PY = 16, PH = 212, CARTX = 100;
 const PAL = BB.PAL;
@@ -922,7 +923,7 @@ const G = {
   loadStage(fresh) {
     const S = this.S;
     this.L = S.tut ? ST.buildTut(S.tut.i) : S.bonusRun ? ST.buildBonus() : ST.build(S.stage); ST.setSpeeds(this.L, S.tut || S.bonusRun ? 1 : S.round, this.easy());
-    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.uniq = 0; S.gotG = new Array(this.L.total || 0).fill(0); S.miss = 0; S.boss = null; S.bat = 100; S.tPlay = 0; }
+    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.tkFx = null; S.caught = 0; S.uniq = 0; S.gotG = new Array(this.L.total || 0).fill(0); S.miss = 0; S.boss = null; S.bat = 100; S.tPlay = 0; }
     if (S.tut) {   // a lesson starts at once, its music running on
       const d = ST.TUT[S.tut.i]; S.bat = d.bat != null ? d.bat : 100; this.spawnAt(S.cp); S.bat = d.bat != null ? d.bat : 100;
       Object.assign(S.tut, { ok: 0, okT: 0, c: 0, bat: 0 }); S.mode = 'intro'; S.t = 70; S.stageF = S.frame; if (this.onTut) this.onTut(); return;
@@ -1000,7 +1001,10 @@ const G = {
       if (S.got[i]) return;
       if (Math.abs(it.x - C.x) < 14 && it.y > C.y - 34 && it.y < C.y + 4) {
         S.got[i] = 1;
-        if (it.k === 'tk') { S.tickets++; S.tchain = S.tchainT > 0 ? Math.min(11, S.tchain + 1) : 0; S.tchainT = 50; Chip.sfx('tk' + S.tchain); this.sparks(it.x, it.y, 3, 's'); }   // each ticket is 100 at the station
+        if (it.k === 'tk') { S.tickets++; S.tchain = S.tchainT > 0 ? Math.min(11, S.tchain + 1) : 0; S.tchainT = 50; Chip.sfx('tk' + S.tchain); this.sparks(it.x, it.y, 3, 's');
+          // every ticket a ride can take (stages.js L.tkMax): ALL TICKETS, paid at the station (shown now, as the ghost tiers)
+          if (this.allTk() && !S.tkFx) { S.tkFx = { f: Math.max(S.frame, S.tierFx && S.tierFx.f + 120 > S.frame ? S.tierFx.f + 120 : 0) };   // (after a ghost plaque still up)
+            Chip.sfx('tier'); this.sparks(it.x, it.y, 24, 's'); } }   // each ticket is 100 at the station
         else if (it.k === 'bat') { if (S.tut) S.tut.bat = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: it.x, y: it.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(it.x, it.y, 10, 'h'); }
         else { this.addScore(ITEM_PTS[it.k], it.x, it.y - 10, 'm'); Chip.sfx('item'); this.sparks(it.x, it.y, 10, 'm'); }
       }
@@ -1150,7 +1154,7 @@ const G = {
     if (!S.tut && !S.bonusRun && g.gi != null && S.gotG && !S.gotG[g.gi]) {
       S.gotG[g.gi] = 1; S.uniq++;
       const k = GTIERS.findIndex((t, i) => tierN(this.L, i) === S.uniq && (i === 0 || tierN(this.L, i - 1) < S.uniq));
-      if (k >= 0) { S.tierFx = { k, p: GTIERS[k][1], f: S.frame }; Chip.sfx('tier'); this.sparks(g.x, g.y, 24, 'm'); }
+      if (k >= 0) { S.tierFx = { k, p: GTIERS[k][1], f: Math.max(S.frame, S.tkFx && S.tkFx.f + 120 > S.frame ? S.tkFx.f + 120 : 0) }; Chip.sfx('tier'); this.sparks(g.x, g.y, 24, 'm'); }
     }
     if (S.tut) { const d = ST.TUT[S.tut.i]; if (!d.kind || d.kind === g.k) S.tut.c++; }
     Chip.sfx('catch' + Math.min(4, S.chain - 1));
@@ -1618,6 +1622,7 @@ const G = {
     }
     if (IN.p('b') || S.t > 600) this.gameOver();
   },
+  allTk() { const S = this.S, L = this.L; return !S.tut && !S.bonusRun && L && L.tkMax > 0 && S.tickets >= L.tkMax; },
   tally() {
     const S = this.S; if (S.bonusRun) return this.tallyBonus();
     // the station tally (ticket rows are worth 100 each here); the time bonus: every second under the stage's par is 200
@@ -1626,6 +1631,7 @@ const G = {
     if (left > 0) rows.push(['TIME BONUS', left, 200]);
     const tiers = GTIERS.filter((t, i) => (S.uniq || 0) >= tierN(this.L, i));
     if (tiers.length) rows.push(['GHOST BONUS', 1, tiers.reduce((a, t) => a + t[1], 0), tiers.length]);
+    if (this.allTk()) rows.push(['ALL TICKETS', 1, TK_ALL]);
     if (!S.miss) rows.push(['NO MISS', 1, 5000]);
     return { rows, i: 0, sh: 0 };
   },
@@ -2787,7 +2793,7 @@ const G = {
     if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text(S.bonusRun ? 'BONUS STAGE' : 'STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(L.name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
     if (!S.bonusRun) { const over = (S.tPlay || 0) >= this.par() * 60; D.text('TIME', 226, 0, 'l'); D.text(this.clock(S.tPlay || 0), 226, 8, over ? '8' : '7'); }
-    const tf = S.tierFx && S.frame - S.tierFx.f < 120 ? S.frame - S.tierFx.f : -1;
+    const tf = S.tierFx && S.frame >= S.tierFx.f && S.frame - S.tierFx.f < 120 ? S.frame - S.tierFx.f : -1;
     D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(S.bonusRun ? (S.caught - S.caught0) + '/' + L.total : (S.uniq || 0) + '/' + L.total, 312, 8, tf >= 0 && (tf >> 2) & 1 ? 'm' : '7', { a: 'r' });
     // a ghost-count tier reached: a plaque drops under the HUD, its stars show how far up the ladder this stage is
     if (tf >= 0 && S.mode === 'play') {
@@ -2797,6 +2803,14 @@ const G = {
       for (let i = 0; i < GTIERS.length; i++) D.text('★', x + w - 48 + i * 8, yy + 5, i <= k ? 'm' : '9');
       D.text('STATION BONUS +' + S.tierFx.p, 160, yy + 16, (tf >> 2) & 1 ? 'l' : '7', { a: 'c' });
     }
+    // every ticket taken: the same plaque, in the tickets' pink (after a ghost plaque that is still up, if both come at once)
+    const kf = S.tkFx ? S.frame - S.tkFx.f : -1;
+    if (kf >= 0 && kf < 120 && S.mode === 'play') {
+      const yy = 18 + Math.min(0, kf - 8) * 3 + (kf > 104 ? (kf - 104) * -3 : 0), w = 168, x = 160 - w / 2;
+      D.rect(x, yy, w, 28, '0'); D.frame(x, yy, w, 28, (kf >> 3) & 1 ? 's' : 't');
+      D.spr('ticket', x + 8, yy + 5); D.text('ALL TICKETS!', x + 20, yy + 5, 's'); D.text(L.tkMax + '/' + L.tkMax, x + w - 8, yy + 5, 'm', { a: 'r' });
+      D.text('STATION BONUS +' + TK_ALL, 160, yy + 16, (kf >> 2) & 1 ? 'l' : '7', { a: 'c' });
+    }
     }
     // bottom: the battery, the speed, the route ahead
     const by = 228; D.rect(0, by, SW, 12, '0'); D.rect(0, by, SW, 1, '2');
@@ -2804,7 +2818,9 @@ const G = {
     D.text('BATTERY', 4, by + 3, low && (S.frame >> 3) & 1 ? 'p' : 'l');
     D.rect(64, by + 3, 62, 7, '1'); D.rect(65, by + 4, 60, 5, '2'); D.rect(65, by + 4, Math.round(60 * S.bat / 100), 5, c); D.rect(126, by + 5, 2, 3, '1');
     for (let i = 0; i < 6; i++) D.rect(65 + i * 10 + 9, by + 4, 1, 5, '1');
-    D.spr('ticket', 140, by + 4); D.text('x' + String(S.tickets).padStart(3, '0'), 150, by + 3, 's');
+    // the ticket count, and out of how many one ride can take (gold, glinting, once they are all in)
+    { const all = this.allTk(), tkf = S.tkFx && S.frame >= S.tkFx.f ? S.frame - S.tkFx.f : 999, mx = !S.tut && !S.bonusRun && L.tkMax ? L.tkMax : 0;
+      D.spr('ticket', 140, by + 4); D.text((mx ? '' : 'x') + String(S.tickets).padStart(mx ? 2 : 3, '0') + (mx ? '/' + mx : ''), 150, by + 3, all ? (tkf < 60 && (tkf >> 2) & 1 ? '7' : 'm') : 's'); }
     const sp = S.C ? S.C.vx : 1.6, n = Math.max(1, Math.min(5, Math.round((sp - 0.6) * 2)));
     D.text('SPEED', 206, by + 3, '8'); for (let i = 0; i < 5; i++) D.text('>', 250 + i * 7, by + 3, i < n ? (n >= 4 ? 'p' : 'x') : '2', { sh: false });
     const pr = L.goal ? Math.max(0, Math.min(1, S.C.x / L.goal)) : 0; D.rect(292, by + 6, 24, 1, '3'); D.rect(292 + Math.round(22 * pr), by + 4, 3, 5, 'm');
@@ -2983,10 +2999,11 @@ const G = {
       // the hole punched beside the line once it has been added (a ring of torn paper for a few frames)
       const ago = done ? (S.t - (90 + 24 * (i + 1))) : -1;
       if (done) { K.disc(lx - 6, yy + 3, 2, '1'); if (ago >= 0 && ago < 6) K.ring(lx - 6, yy + 3, 3 + (ago >> 1), 'E'); } else K.ring(lx - 6, yy + 3, 2, 'E');
-      D.text(r[0], lx, yy, done ? (r[0] === 'GHOST BONUS' ? 'u' : 'f') : 'E', { sh: false });
+      D.text(r[0], lx, yy, done ? (r[0] === 'GHOST BONUS' ? 'u' : r[0] === 'ALL TICKETS' ? 'u' : 'f') : 'E', { sh: false });
       if (r[0] === 'GHOST BONUS' && done) { D.rect(lx, yy + 8, 87, 1, 'D'); }
       if (!done) return;
       if (r[0] === 'GHOST BONUS') for (let k = 0; k < GTIERS.length; k++) D.text('★', lx + 96 + k * 8, yy, k < r[3] ? 'n' : 'E', { sh: false });
+      else if (r[0] === 'ALL TICKETS') D.text(S.tickets + '/' + this.L.tkMax, rx - 48, yy, 'F', { a: 'r', sh: false });
       else if (!stamp) D.text(r[1] + ' x ' + r[2], rx - 48, yy, 'F', { a: 'r', sh: false });
       D.text(String(r[1] * r[2]), rx, yy, 'q', { a: 'r', sh: false });
     });
@@ -3318,72 +3335,222 @@ const G = {
     let len = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); len += l; }
     return { pts, seg, len, at(k) { let d = k * len; for (let i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { const f = seg[i] ? Math.min(1, d / seg[i]) : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; } d -= seg[i]; } return pts[pts.length - 1]; } };
   },
-  // the still parts, baked once: sky, moon, hill, the house, its ledges, the stairs of track, the plaques
+  // the still parts, baked once (こあ 2026-12-16「メタルスラッグレベルの究極の書き込み」「建物の感じも崩していい」): a
+  // storm-worn Victorian manor, every board, stone, slate and brick drawn, with the damage of a hundred years: boards torn
+  // off to the lath and studs, a corner of the roof caved in on its rafters, a toppled chimney, cracked quoins, rubble and
+  // planks at its feet, ivy over the left wing. Behind it the dark park the ghosts ran from, before it the old graveyard.
+  // The windows, the ledges the track runs on, the side stairs and the plaques keep their places (mapWin / mapPath).
   bakeMap() {
-    const [c, g] = canvas(SW, SH);
-    skyBands(g, 240, ['0', 'I', 'I', 'H']); stars(g, 150, 70, 21); moon(g, 40, 38, 14);
-    // far trees and the hill
-    for (let x = 0; x < 320; x += 6) { const h = 14 + hsh(x, 5) * 16; R(g, x, 206 - h, 7, h, '1'); disc(g, x + 3, 206 - h, 4, '1'); }
-    R(g, 0, 204, 320, 36, 'k'); dither(g, 0, 204, 320, 2, 'j', 0);
-    for (let x = 4; x < 320; x += 9) R(g, x, 206 + (x % 3), 1, 1, 'j');
-    // the house: body with boards
-    R(g, 54, 64, 212, 143, '1'); R(g, 56, 66, 208, 140, 'v');
-    for (let y = 68; y < 206; y += 3) R(g, 56, y, 208, 1, 'H');
-    for (let fl = 0; fl < 4; fl++) { const y = 206 - fl * 34; dither(g, 56, y - 6, 208, 4, 'I', fl); }
-    // ledges (the track runs on them) with little posts
-    for (let fl = 0; fl < 4; fl++) { const y = 199 - fl * 34; R(g, 50, y + 1, 220, 3, '1'); R(g, 50, y + 1, 220, 1, 'e'); for (let x = 54; x < 268; x += 12) R(g, x, y + 4, 2, 4, '1'); R(g, 50, y - 1, 220, 2, '9'); R(g, 50, y - 1, 220, 1, '8'); }
-    // the stairs of track up the sides: 1F→2F on the right, 2F→3F on the left, 3F→4F on the right
-    for (let fl = 0; fl < 3; fl++) { const sx = fl & 1 ? 44 : 276, y = 199 - fl * 34; R(g, sx - 2, y - 34, 4, 36, '1'); R(g, sx - 1, y - 33, 2, 34, '9'); for (let k = 0; k < 34; k += 4) R(g, sx - 3, y - k, 6, 1, 'e'); R(g, (fl & 1) ? sx : 266, y - 1, 10, 2, '9'); R(g, (fl & 1) ? sx : 266, y - 35, 10, 2, '9'); }
-    // roof: a mansard with slates, two gables, chimneys, the tower in the middle
+    const [c, g] = canvas(SW, SH), P = (x, y, k) => { fill(g, k); g.fillRect(x, y, 1, 1); }, rnd = (a, b) => hsh(a * 7 + 3, b * 13 + 5);
+    // ---- the sky: night bands, a faint purple veil, stars, the moon with its halo, ragged clouds lit from below
+    skyBands(g, 240, ['0', 'I', 'I', 'H']);
+    haze(g, 220, 70, 260, 70, 'v', 0.25); haze(g, 90, 110, 240, 50, 'H', 0.35);
+    stars(g, 150, 110, 21); stars(g, 100, 40, 33);
+    for (const [sx, sy] of [[118, 14], [300, 30], [210, 8]]) { P(sx, sy, '7'); P(sx - 1, sy, '5'); P(sx + 1, sy, '5'); P(sx, sy - 1, '5'); P(sx, sy + 1, '5'); }
+    moon(g, 40, 38, 14);
+    const cloud = (x0, y0, w, seed, lit) => { for (let i = 0; i < w; i++) { const t = i / w, h = Math.round(Math.sin(t * Math.PI) * (5 + rnd(seed, i >> 3) * 4) + rnd(seed, i) * 1.5); for (let k = 0; k < h; k++) P(x0 + i, y0 - k, k === h - 1 ? lit : k < 2 ? '1' : '2'); P(x0 + i, y0 + 1, 'I'); } };
+    cloud(4, 58, 90, 1, '4'); cloud(60, 46, 50, 2, '5'); cloud(236, 26, 80, 3, '3'); cloud(190, 52, 46, 4, '3'); cloud(-10, 74, 60, 5, '3');
+    // ---- far off: the dark park (a ferris wheel with spokes broken, a coaster's lift hill), a ruined tower, dead trees
+    { const fx = 296, fy = 132, fr = 34; fill(g, '1'); for (let a = 0; a < 360; a += 2) { const r = a * Math.PI / 180; g.fillRect(Math.round(fx + Math.cos(r) * fr), Math.round(fy + Math.sin(r) * fr), 1, 1); g.fillRect(Math.round(fx + Math.cos(r) * (fr - 3)), Math.round(fy + Math.sin(r) * (fr - 3)), 1, 1); }
+      for (let k = 0; k < 16; k++) { if (k === 3 || k === 9) continue; const r = k / 16 * Math.PI * 2; line(g, fx, fy, fx + Math.cos(r) * (k === 12 ? 20 : fr), fy + Math.sin(r) * (k === 12 ? 20 : fr), '1'); if (k % 2 === 0) { const gx = Math.round(fx + Math.cos(r) * fr), gy = Math.round(fy + Math.sin(r) * fr); R(g, gx - 2, gy + 1, 5, 4, '1'); } }
+      line(g, fx - 16, 206, fx, fy, '1'); line(g, fx + 16, 206, fx, fy, '1'); line(g, fx - 14, 206, fx, fy + 2, '1'); }
+    for (let x = 0; x < 50; x++) { const y = 206 - Math.round(Math.max(0, 50 - Math.abs(x - 18) * 2.2)); P(x, y, '1'); if (x % 6 === 0) line(g, x, y, x, 206, '1'); }   // the coaster's lift hill
+    for (let x = 0; x < 50; x += 4) { const y = 206 - Math.round(Math.max(0, 50 - Math.abs(x - 18) * 2.2)); line(g, x, y + 1, x + 4, 206, '1'); }
+    { const tx = 262; R(g, tx, 150, 10, 56, '1'); for (let y = 150; y < 156; y++) for (let x = tx; x < tx + 10; x++) if (rnd(x, y) < 0.45) P(x, y - 4, '1'); R(g, tx + 3, 160, 3, 5, 'I'); }
+    // ---- the hill, and the trees of the grounds behind the house
+    for (let x = 0; x < 320; x++) { const h = 14 + Math.round(Math.sin(x / 37) * 4 + Math.sin(x / 11 + 2) * 2 + rnd(x, 1) * 2); R(g, x, 206 - h, 1, h, 'I'); }
+    for (let x = 0; x < 320; x += 6) { const h = 16 + hsh(x, 5) * 18; R(g, x, 206 - h, 7, h, '1'); disc(g, x + 3, 206 - h, 4, '1'); if (hsh(x, 6) < 0.5) disc(g, x + 1, 206 - h - 3, 2, '1'); }
+    // a dead tree on each side, its limbs forking out (crows on the left one)
+    const limb = (x, y, a, len, w, d) => { const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len; for (let i = 0; i <= len; i++) { const t = i / len, px = x + (ex - x) * t + Math.sin(i * 0.7 + d) * 0.6, py = y + (ey - y) * t, ww = Math.max(1, Math.round(w * (1 - t * 0.6))); R(g, px - (ww >> 1), py, ww, 1, '0'); }
+      if (d < 4 && len > 5) { limb(ex, ey, a - 0.45 - rnd(d, len) * 0.3, len * 0.68, w * 0.6, d + 1); limb(ex, ey, a + 0.4 + rnd(len, d) * 0.3, len * 0.62, w * 0.6, d + 1); } };
+    limb(16, 214, -Math.PI / 2 - 0.08, 46, 6, 0); limb(306, 214, -Math.PI / 2 + 0.1, 40, 5, 0);
+    for (const [bx, by] of [[10, 160], [24, 152], [296, 168]]) { R(g, bx - 2, by, 5, 3, '0'); R(g, bx + 2, by - 2, 2, 2, '0'); P(bx + 4, by - 1, 'n'); R(g, bx - 4, by + 1, 2, 1, '0'); P(bx - 1, by + 3, '0'); P(bx + 1, by + 3, '0'); }
+    // ---- the house
+    const X0 = 54, X1 = 266, Y0 = 64, Y1 = 206, wins = [];
+    for (let i = 0; i < 16; i++) { const w = this.mapWin(i); wins.push([w.x - 13, w.y - 26, w.x + 13, w.y + 15], [w.x + 11, w.y - 2, w.x + 27, w.y + 9]); }
+    const inWin = (x, y, m) => wins.some(b => x >= b[0] - m && x <= b[2] + m && y >= b[1] - m && y <= b[3] + m);
+    R(g, X0 - 1, Y0, X1 - X0 + 2, Y1 - Y0, '1');
+    // clapboard siding: 3 px boards, each with its own tone, a lit top edge, a dark lap, joints, knots and grain
+    for (let y = Y0 + 1; y < Y1; y++) {
+      const b = (y - Y0 - 1) / 3 | 0, r = (y - Y0 - 1) % 3, jx = (b * 37) % 41;
+      for (let x = X0; x < X1; x++) {
+        const tone = rnd(b, (x + jx) / 41 | 0), joint = (x + jx) % 41 === 0, n = rnd(x, y);
+        // moonlight falls from the upper left: the boards' top edges catch it most on the left, least in the far right
+        const lit = Math.max(0, 1 - (x - X0) / 230) * 0.55 + (tone < 0.2 ? 0.2 : 0);
+        let k = r === 0 ? (n < lit ? 'u' : 'v') : r === 2 ? 'I' : (tone < 0.3 ? 'H' : n < 0.06 ? 'v' : 'H');
+        if (r === 1 && tone > 0.8 && n < 0.5) k = 'v'; if (r === 0 && n > 0.97) k = 'w'; if (joint) k = 'I';
+        P(x, y, k);
+      }
+    }
+    // weather: dark streaks running down from every ledge and sill, green-black damp along the bottom
+    for (let i = 0; i < 70; i++) { const x = X0 + 2 + Math.floor(rnd(i, 50) * (X1 - X0 - 4)), fl = i & 3, y0 = 202 - fl * 34 - 34 + 3, len = 6 + Math.floor(rnd(i, 51) * 18); for (let k = 0; k < len; k++) if (rnd(i, k) < 0.75 - k / len * 0.5) P(x + (k > len / 2 && rnd(k, i) < 0.2 ? 1 : 0), y0 + k, (y0 + k) % 3 === 0 ? 'v' : 'H'); }
+    for (let x = X0; x < X1; x++) for (let y = 186; y < 196; y++) if (rnd(x, y + 9) < (y - 186) / 14) P(x, y, (x + y) & 1 ? 'H' : 'j');
+    // torn-off boards: holes to the lath and the studs behind, splintered ends, a dark room beyond
+    const hole = (hx, hy, hw, hh, seed) => {
+      for (let y = hy; y < hy + hh; y++) for (let x = hx; x < hx + hw; x++) {
+        const u = (x - hx) / hw, v = (y - hy) / hh, edge = Math.min(u, 1 - u, v * 1.4, (1 - v) * 1.4) + (rnd(x + seed, y) - 0.5) * 0.18;
+        if (edge < 0.04) continue;
+        let k = '0'; if ((x - hx + seed) % 9 < 2) k = (x - hx + seed) % 9 === 0 ? 'f' : 'e';   // studs
+        else if ((y - hy) % 4 === 1) k = rnd(x, y) < 0.15 ? '0' : (rnd(x >> 2, y) < 0.5 ? 'F' : 'd');   // lath strips
+        else if (rnd(x, y + seed) < 0.12) k = 'I';
+        P(x, y, k);
+      }
+      for (let x = hx; x < hx + hw; x++) { const t = (x - hx) / hw; if (rnd(x, seed) < 0.55) { const s = 1 + Math.floor(rnd(seed, x) * 3); for (let k = 0; k < s; k++) P(x, hy + Math.round(Math.sin(t * Math.PI) * -1) + k + Math.round(Math.min(t, 1 - t) * hh * 0.2) - 1, k ? 'u' : 'w'); } }   // splinters on the top edge
+      for (let y = hy; y < hy + hh; y += 3) P(hx + 1 + Math.round(Math.sin(y) * 1), y, 'w');
+    };
+    for (const [hx, hy, hw, hh, s] of [[103, 158, 18, 24, 1], [205, 164, 18, 22, 2], [155, 124, 19, 22, 4], [205, 92, 18, 28, 5], [103, 70, 18, 20, 6], [258, 136, 8, 26, 7], [155, 80, 19, 26, 8], [103, 128, 16, 12, 9]]) hole(hx, hy, hw, hh, s);
+    // a hanging board, half torn off, and nails left behind
+    for (const [bx, by, a] of [[118, 158, 0.5], [218, 94, -0.6], [64, 128, 0.35]]) { const ex = bx + Math.cos(a + Math.PI / 2) * 16, ey = by + Math.sin(a + Math.PI / 2) * 16; line(g, bx, by, ex, ey, 'v', 3); line(g, bx, by, ex, ey, 'u'); line(g, bx + 2, by, ex + 2, ey, 'I'); P(bx, by, '8'); }
+    // planks nailed across two of the holes, crooked
+    for (const [hx, hy, hw, hh] of [[103, 158, 18, 24], [205, 92, 18, 28]]) for (const [x0, y0, x1, y1] of [[hx - 2, hy + 4, hx + hw + 2, hy + hh - 6], [hx - 1, hy + hh - 3, hx + hw + 1, hy + 6]]) { line(g, x0, y0, x1, y1, '1', 4); line(g, x0 + 1, y0 + 1, x1 - 1, y1 + 1, 'F', 2); line(g, x0 + 1, y0 + 1, x1 - 1, y1 + 1, 'E'); P(x0 + 2, y0 + 1, '8'); P(x1 - 2, y1 + 1, '8'); }
+    // shutters: slatted, one still on both hinges, one hanging by the top one, one fallen askew
+    const shutter = (sx, sy, a, flip) => { g.save(); g.translate(sx, sy); g.rotate(a); if (flip) g.scale(-1, 1); R(g, 0, 0, 7, 22, '1'); R(g, 1, 1, 5, 20, 'j'); for (let k = 2; k < 21; k += 2) R(g, 1, k, 5, 1, 'k'); R(g, 1, 1, 1, 20, 'i'); R(g, 1, 10, 5, 1, '1'); g.restore(); };
+    { const w9 = this.mapWin(9), w6 = this.mapWin(6), w13 = this.mapWin(13); shutter(w9.x - 19, w9.y - 18, 0, false); shutter(w6.x - 19, w6.y - 19, 0.32, false); shutter(w13.x - 18, w13.y - 16, -0.12, false); }
+    // cracks in the siding
+    const crack = (x, y, n, s) => { for (let i = 0; i < n; i++) { P(x, y, '0'); if (rnd(i, s) < 0.15 && i > 3) crack(x, y, Math.floor(n / 3), s + i); x += rnd(s, i) < 0.5 ? -1 : 1; y += 1; } };
+    crack(150, 66, 20, 1); crack(240, 100, 14, 2); crack(120, 104, 18, 3); crack(176, 138, 16, 4); crack(70, 168, 12, 5);
+    // quoins: stone blocks up both corners, chipped, some fallen out to the bricks
+    for (const qx of [X0 - 2, X1 - 6]) for (let y = Y0 + 2, i = 0; y < Y1 - 10; y += 9, i++) {
+      const w = i & 1 ? 6 : 8, x = qx + (qx < 100 ? 0 : 8 - w);
+      if (rnd(qx, i) < 0.18) { for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < w; xx++) P(x + xx, y + yy, (yy % 3 === 2) ? '1' : ((xx + (yy / 3 | 0) * 2) % 5 === 4 ? '1' : rnd(xx, yy + i) < 0.5 ? 'd' : 'e')); continue; }   // the stone is gone: brick behind
+      R(g, x, y, w, 8, '1'); R(g, x + 1, y + 1, w - 2, 6, '8'); R(g, x + 1, y + 1, w - 2, 1, 'E'); R(g, x + 1, y + 6, w - 2, 1, '9');
+      for (let k = 0; k < 4; k++) P(x + 1 + Math.floor(rnd(i, k) * (w - 2)), y + 2 + Math.floor(rnd(k, i) * 4), '9');
+      if (rnd(i, qx) < 0.4) { P(x + (qx < 100 ? 0 : w - 1), y + 1, '1'); P(x + (qx < 100 ? 0 : w - 1), y + 2, '1'); }   // a chip off the edge
+    }
+    // the cornice under each ledge: dentils, and carved brackets holding the ledge up (where the track runs)
+    for (let fl = 0; fl < 4; fl++) { const y = 199 - fl * 34;
+      R(g, X0, y + 4, X1 - X0, 1, '1'); for (let x = X0 + 1; x < X1; x += 4) { if (rnd(x, fl) < 0.1) continue; R(g, x, y + 5, 2, 2, 'H'); P(x, y + 5, 'v'); }
+      for (let x = 58; x < 266; x += 24) { R(g, x, y + 4, 4, 6, '1'); R(g, x + 1, y + 4, 2, 4, '9'); P(x + 1, y + 4, '8'); R(g, x + 1, y + 8, 2, 1, '1'); }
+      g.save(); g.globalAlpha = 0.35; R(g, X0, y + 7, X1 - X0, 3, '0'); g.restore(); }   // the ledge's shadow on the wall
+    // ledges (the track runs on them): stone slabs with joints, worn edges
+    for (let fl = 0; fl < 4; fl++) { const y = 199 - fl * 34; R(g, 50, y + 1, 220, 3, '1'); R(g, 50, y + 1, 220, 1, 'e'); R(g, 50, y - 1, 220, 2, '9'); R(g, 50, y - 1, 220, 1, '8');
+      for (let x = 50; x < 270; x += 18 + Math.floor(rnd(x, fl) * 10)) { P(x, y - 1, '1'); P(x, y, '1'); }
+      for (let x = 50; x < 270; x++) if (rnd(x, fl + 40) < 0.07) P(x, y - 1, 'E'); }
+    // the stairs of track up the sides: 1F→2F on the right, 2F→3F on the left, 3F→4F on the right (iron, riveted)
+    for (let fl = 0; fl < 3; fl++) { const sx = fl & 1 ? 44 : 276, y = 199 - fl * 34; R(g, sx - 2, y - 34, 4, 36, '1'); R(g, sx - 1, y - 33, 2, 34, '9'); P(sx - 1, y - 33, '8'); for (let k = 0; k < 34; k += 4) { R(g, sx - 3, y - k, 6, 1, 'e'); P(sx - 3, y - k, 'F'); } for (let k = 2; k < 34; k += 6) P(sx, y - k, '8');
+      R(g, (fl & 1) ? sx : 266, y - 1, 10, 2, '9'); R(g, (fl & 1) ? sx : 266, y - 35, 10, 2, '9'); line(g, (fl & 1) ? sx + 2 : 272, y - 33, (fl & 1) ? sx + 9 : 266, y - 26, '1'); }
+    // the foundation: rough stones, moss in the joints, a cellar grate
+    for (let y = 196, row = 0; y < 207; y += 5, row++) for (let x = X0 - 2 + (row & 1) * 6, i = 0; x < X1 + 2; i++) { const w = 7 + Math.floor(rnd(i, row) * 6); if (x + w > X1 + 2) break; R(g, x, y, w, 5, '1'); R(g, x + 1, y + 1, w - 2, 3, rnd(i, row + 9) < 0.5 ? '9' : '8'); R(g, x + 1, y + 1, w - 2, 1, rnd(i, 3) < 0.5 ? '8' : 'E'); if (rnd(i, row + 5) < 0.4) P(x + 1 + Math.floor(rnd(row, i) * (w - 2)), y + 4, 'i'); x += w; }
+    for (const gx of [96, 216]) { R(g, gx, 198, 12, 7, '1'); for (let k = 1; k < 12; k += 2) R(g, gx + k, 199, 1, 5, '9'); }
+    // ---- the roof: a mansard of slates (each one shaded), iron cresting along the ridge, a caved-in corner on the right
     poly(g, [[46, 66], [70, 40], [250, 40], [274, 66]], '1'); poly(g, [[50, 64], [72, 42], [248, 42], [270, 64]], '2');
-    for (let y = 45; y < 64; y += 4) for (let x = 60 + ((y >> 2) & 1) * 4; x < 262; x += 8) { const l = 72 - (y - 42) * 1.05, r = 248 + (y - 42) * 1.05; if (x > l && x + 6 < r) R(g, x, y, 6, 1, '3'); }
-    for (const gx of [92, 228]) { poly(g, [[gx - 16, 46], [gx, 26], [gx + 16, 46]], '1'); poly(g, [[gx - 13, 45], [gx, 29], [gx + 13, 45]], 'H'); disc(g, gx, 39, 4, '1'); disc(g, gx, 39, 3, 'I'); R(g, gx - 1, 26, 2, 3, '1'); }
-    for (const cx of [72, 248]) { R(g, cx - 4, 24, 9, 20, '1'); R(g, cx - 3, 25, 7, 19, 'e'); R(g, cx - 5, 22, 11, 3, '1'); for (let y = 28; y < 44; y += 4) R(g, cx - 3, y, 7, 1, 'f'); }
-    // the tower: a narrow body, a clock, a spire with a weathervane
-    R(g, 142, 14, 36, 54, '1'); R(g, 144, 16, 32, 52, 'v'); for (let y = 18; y < 66; y += 3) R(g, 144, y, 32, 1, 'H');
+    for (let y = 43; y < 64; y += 3) { const row = (y - 43) / 3 | 0, l = 72 - (y - 42) * 1.05, r = 248 + (y - 42) * 1.05;
+      for (let x = Math.ceil(l) + (row & 1) * 3; x + 5 < r; x += 6) { const n = rnd(x, row); R(g, x, y, 5, 3, n < 0.2 ? 'H' : n < 0.75 ? '2' : '3'); R(g, x, y + 2, 5, 1, '1'); P(x, y, n < 0.5 ? '4' : '3'); if (n > 0.93) { R(g, x, y, 5, 3, 'I'); P(x + 2, y + 1, 'e'); } } }
+    for (let x = 72; x < 248; x += 3) { R(g, x, 37, 1, 3, '1'); P(x, 36, (x / 3 | 0) % 3 ? '1' : '9'); } R(g, 70, 39, 180, 1, '9');
+    // the caved-in corner: slates gone, the battens and rafters broken, the dark attic and the sky through it
+    { const cx0 = 212, cy0 = 42; for (let y = cy0; y < 64; y++) for (let x = cx0; x < 262; x++) { const d = Math.hypot((x - 236) / 22, (y - 52) / 11) + (rnd(x, y) - 0.5) * 0.2; if (d < 1 && x < 248 + (y - 42) * 1.05) P(x, y, d < 0.55 && y < 50 ? (rnd(x, y + 3) < 0.6 ? 'H' : 'I') : '0'); }
+      for (const [x0, y0, x1, y1] of [[214, 46, 240, 62], [222, 43, 232, 56], [236, 42, 252, 58], [244, 44, 238, 54], [226, 52, 258, 53]]) { line(g, x0, y0, x1, y1, 'f', 2); line(g, x0, y0, x1, y1, 'e'); }
+      for (let x = 216; x < 258; x += 7) { R(g, x, 47 + ((x * 3) % 5), 5, 1, 'F'); }
+      for (let k = 0; k < 10; k++) { const sx = 216 + Math.floor(rnd(k, 60) * 44), sy = 44 + Math.floor(rnd(60, k) * 16); R(g, sx, sy, 3, 2, '1'); P(sx, sy, '3'); } }
+    // the gables with their round windows (one pane broken)
+    for (const gx of [92, 228]) { poly(g, [[gx - 16, 46], [gx, 26], [gx + 16, 46]], '1'); poly(g, [[gx - 13, 45], [gx, 29], [gx + 13, 45]], 'H');
+      for (let y = 31; y < 45; y += 3) for (let x = gx - 13; x < gx + 13; x++) if (Math.abs(x - gx) < (y - 29) * 0.82 && rnd(x, y) < 0.8) P(x, y, 'v');
+      line(g, gx - 16, 46, gx, 26, '9'); line(g, gx, 26, gx + 16, 46, '9'); for (let k = 0; k < 16; k += 3) { P(gx - 16 + k, 46 - k * 1.25 + 1, '1'); P(gx + 16 - k, 46 - k * 1.25 + 1, '1'); }
+      disc(g, gx, 39, 5, '1'); disc(g, gx, 39, 4, 'I'); R(g, gx - 4, 39, 9, 1, '1'); R(g, gx, 35, 1, 9, '1'); P(gx - 2, 37, '4'); P(gx + 2, 41, gx > 200 ? '0' : '3'); if (gx > 200) { P(gx + 1, 40, '0'); P(gx + 3, 40, '0'); P(gx + 2, 42, '0'); }
+      R(g, gx - 1, 24, 2, 3, '1'); P(gx, 23, '9'); }
+    // chimneys: the left one smoking, the right one broken off, its bricks scattered down the slates
+    const brick = (x, y, w, h) => { for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const row = yy >> 1, j = (xx + (row & 1) * 2) % 5 === 4 || (yy & 1) === 1; P(x + xx, y + yy, j ? 'f' : rnd(x + xx >> 2, y + yy >> 1) < 0.3 ? 'd' : 'e'); } };
+    R(g, 67, 20, 11, 24, '1'); brick(68, 21, 9, 22); R(g, 66, 18, 13, 3, '1'); R(g, 67, 18, 11, 1, '9'); R(g, 68, 15, 3, 3, '1'); R(g, 74, 14, 3, 4, '1');
+    R(g, 243, 30, 11, 14, '1'); for (let x = 243; x < 254; x++) { const t = 30 - Math.floor(rnd(x, 70) * 4) - (x < 247 ? 3 : 0); R(g, x, t, 1, 30 - t, '1'); } brick(244, 28, 9, 15);
+    for (let x = 243; x < 254; x++) { const t = 27 - Math.floor(rnd(x, 70) * 4) - (x < 247 ? 3 : 0); P(x, t + 1, 'e'); }
+    for (const [bx, by] of [[256, 48], [262, 56], [258, 60], [252, 52], [266, 62]]) { R(g, bx, by, 3, 2, 'e'); P(bx, by, 'd'); P(bx + 2, by + 1, 'f'); }
+    // gutters along the eaves, sagging on the right, dripping
+    R(g, 46, 66, 228, 2, '1'); R(g, 46, 66, 228, 1, '9'); for (let x = 230; x < 274; x++) P(x, 67 + Math.round(Math.sin((x - 230) / 44 * Math.PI) * 2), '9');
+    for (const dx of [60, 112, 168, 204, 262]) { P(dx, 69, '4'); P(dx, 71, '4'); }
+    // ---- the tower: siding, a crack, the clock (cracked glass, its hands at midnight), a spire of slates, a bent weathervane
+    R(g, 142, 14, 36, 54, '1');
+    for (let y = 16; y < 66; y++) { const r = (y - 16) % 3; for (let x = 144; x < 176; x++) { const nn = rnd(x, y + 70); P(x, y, r === 0 ? (nn < 0.45 - (x - 144) / 80 ? 'u' : 'v') : r === 2 ? 'I' : nn < 0.07 ? 'v' : 'H'); } }
+    for (let y = 16; y < 66; y++) { P(144, y, y % 3 ? 'v' : 'u'); P(175, y, 'I'); P(174, y, 'I'); }
+    crack(170, 48, 16, 9);
     poly(g, [[138, 16], [160, -6], [182, 16]], '1'); poly(g, [[141, 15], [160, -3], [179, 15]], '2');
-    R(g, 159, -8, 2, 6, '1'); R(g, 156, -6, 8, 1, '8');
-    disc(g, 160, 34, 11, '1'); disc(g, 160, 34, 9, 'E'); disc(g, 160, 34, 8, 'D');
-    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; R(g, 160 + Math.cos(a) * 7, 34 + Math.sin(a) * 7, 1, 1, '1'); }
-    // the front door at the bottom middle (the station: the train starts and ends here)
-    R(g, 150, 176, 20, 30, '1'); R(g, 152, 178, 16, 28, 'e'); R(g, 159, 178, 2, 28, 'f'); disc(g, 160, 178, 8, '1'); disc(g, 160, 178, 6, 'e'); R(g, 165, 192, 2, 2, 'm');
-    // plaques under the windows with the stage numbers
+    for (let y = -2; y < 15; y += 3) for (let x = 141; x < 180; x += 4) if (Math.abs(x + 2 - 160) < (y + 4) * 1.0) { R(g, x, y, 3, 2, rnd(x, y) < 0.3 ? '3' : '2'); P(x, y + 2, '1'); }
+    R(g, 136, 15, 48, 2, '1'); R(g, 137, 15, 46, 1, '9');
+    R(g, 159, -10, 2, 8, '1'); line(g, 160, -8, 166, -10, '8'); R(g, 155, -7, 5, 1, '8'); P(167, -10, '8'); P(166, -11, '8');
+    disc(g, 160, 34, 12, '1'); disc(g, 160, 34, 11, '9'); disc(g, 160, 34, 10, 'F'); disc(g, 160, 34, 9, 'E'); disc(g, 160, 34, 8, 'D');
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; R(g, 160 + Math.round(Math.cos(a) * 7), 34 + Math.round(Math.sin(a) * 7), 1, k % 3 ? 1 : 2, '1'); }
+    line(g, 160, 34, 159, 28, '1'); line(g, 160, 34, 161, 27, '1'); P(160, 34, 'q');
+    line(g, 163, 27, 166, 33, '8'); line(g, 166, 33, 163, 39, '8'); line(g, 166, 33, 168, 36, '8');   // a crack across the glass
+    haze(g, 156, 30, 8, 6, '7', 0.5);
+    // ---- the porch: steps, columns, a pediment that has slipped, two lanterns
+    R(g, 144, 166, 32, 3, '1'); poly(g, [[142, 168], [160, 156], [178, 168]], '1'); poly(g, [[145, 167], [160, 158], [175, 167]], 'H'); line(g, 142, 168, 160, 156, '9'); line(g, 160, 156, 178, 168, '8');
+    P(160, 162, 'm'); R(g, 159, 163, 3, 1, 'n');
+    for (const px of [146, 172]) { R(g, px - 2, 169, 4, 37, '1'); R(g, px - 1, 169, 2, 37, 'E'); P(px - 1, 169, 'D'); for (let y = 173; y < 204; y += 4) P(px, y, '8'); R(g, px - 2, 169, 4, 2, '9'); }
+    R(g, 150, 176, 20, 30, '1'); R(g, 152, 178, 16, 28, 'e'); R(g, 159, 178, 2, 28, 'f'); disc(g, 160, 178, 8, '1'); disc(g, 160, 178, 6, 'e');
+    for (const dx of [153, 162]) { R(g, dx, 182, 5, 9, 'f'); R(g, dx + 1, 183, 3, 7, 'd'); R(g, dx, 194, 5, 9, 'f'); R(g, dx + 1, 195, 3, 7, 'd'); }
+    R(g, 165, 192, 2, 2, 'm'); P(165, 192, 'l');
+    for (let k = 0; k < 4; k++) R(g, 146 - k * 2, 206 + k * 2, 28 + k * 4, 2, k & 1 ? '9' : '8');
+    for (const lx of [140, 180]) { R(g, lx - 1, 178, 3, 1, '1'); R(g, lx - 2, 179, 5, 6, '1'); R(g, lx - 1, 180, 3, 4, 'm'); P(lx, 181, 'l'); R(g, lx - 2, 185, 5, 1, '1'); }
+    // plaques under the windows with the stage numbers (brass, with screws)
     const prev = D.use(g);
-    for (let i = 0; i < 16; i++) { const w = this.mapWin(i), px = w.x + 19; R(g, px - 7, w.y - 1, 14, 9, '1'); R(g, px - 6, w.y, 12, 7, 'F'); R(g, px - 6, w.y, 12, 1, 'E'); D.text(String(i + 1), px + 1, w.y + 1, 'D', { a: 'c' }); }
-    // ivy up the left corner and over the door
-    for (let k = 0; k < 90; k++) { const y = 206 - k * 1.4, x = 58 + Math.sin(k / 5) * 3 + hsh(k, 8) * 3; R(g, x, y, 2, 2, hsh(k, 9) < 0.5 ? 'i' : 'j'); }
-    for (let k = 0; k < 24; k++) { const a = k / 23 * Math.PI; R(g, 160 + Math.cos(a) * 11, 178 - Math.sin(a) * 11, 2, 2, k & 1 ? 'i' : 'j'); }
+    for (let i = 0; i < 16; i++) { const w = this.mapWin(i), px = w.x + 19; R(g, px - 7, w.y - 1, 14, 9, '1'); R(g, px - 6, w.y, 12, 7, 'F'); R(g, px - 6, w.y, 12, 1, 'E'); P(px - 6, w.y + 6, 'f'); P(px - 5, w.y + 1, 'f'); P(px + 4, w.y + 1, 'f'); D.text(String(i + 1), px + 1, w.y + 1, 'D', { a: 'c' }); }
     D.use(prev);
-    // an iron fence along the bottom and two graves
-    for (let x = 0; x < 320; x += 5) { R(g, x, 214, 1, 14, '1'); R(g, x - 1, 213, 3, 1, '1'); } R(g, 0, 218, 320, 1, '1'); R(g, 0, 225, 320, 1, '1');
-    for (const gx of [22, 296]) { R(g, gx - 5, 196, 10, 12, '1'); disc(g, gx, 196, 5, '1'); R(g, gx - 4, 196, 8, 11, '9'); disc(g, gx, 196, 4, '9'); R(g, gx - 1, 194, 2, 6, '1'); R(g, gx - 3, 196, 6, 1, '1'); }
+    // ---- ivy: thick over the left wing, leaves in three greens, lit on their upper left
+    const leaf = (x, y, s) => { const n = rnd(x, y + s); R(g, x, y, 3, 2, n < 0.3 ? 'k' : 'j'); P(x + 1, y, n < 0.5 ? 'i' : 'h'); if (n > 0.7) P(x, y, 'g'); P(x + 2, y + 1, 'k'); };
+    for (let k = 0; k < 380; k++) { const y = 206 - Math.pow(rnd(k, 1), 0.8) * 150, spread = 4 + (206 - y) * -0.02 + rnd(k, 2) * 14, x = 52 + Math.sin(y / 9) * 3 + rnd(k, 3) * spread; if (inWin(x, y, -2) && rnd(k, 4) < 0.85) continue; leaf(Math.round(x), Math.round(y), k); }
+    for (let k = 0; k < 40; k++) { const y = 200 - k * 3.6; P(Math.round(56 + Math.sin(k / 3) * 3), Math.round(y), 'F'); }
+    for (let k = 0; k < 60; k++) { const a = k / 59 * Math.PI, x = 160 + Math.cos(a) * 12, y = 178 - Math.sin(a) * 12; leaf(Math.round(x - 1), Math.round(y - 1), k + 900); }
+    for (let k = 0; k < 6; k++) { const x = 70 + k * 31 + Math.floor(rnd(k, 8) * 10); for (let y = 68; y < 68 + 6 + rnd(k, 9) * 12; y++) { P(x + Math.round(Math.sin(y / 3)), y, 'j'); if (y % 3 === 0) P(x + 1 + Math.round(Math.sin(y / 3)), y, 'i'); } }   // trailing tendrils from the gutter
+    // cobwebs in the corners under the eaves
+    for (const [wx, wy, sx] of [[56, 69, 1], [264, 69, -1], [146, 17, 1]]) { g.save(); g.globalAlpha = 0.5; for (let k = 0; k < 4; k++) line(g, wx, wy, wx + sx * (10 - k * 3), wy + k * 3, '8'); for (let r = 3; r < 10; r += 3) for (let k = 0; k < 4; k++) P(Math.round(wx + sx * r * Math.cos(k * 0.4)), Math.round(wy + r * Math.sin(k * 0.4)), '6'); g.restore(); }
+    // ---- the ground: the drive of cracked flags up to the steps, rubble and fallen planks at the walls, dead grass
+    for (let y = 206; y < 240; y++) for (let x = 0; x < 320; x++) { const n = rnd(x, y); P(x, y, n < 0.08 ? 'j' : n < 0.12 ? 'I' : 'k'); }
+    for (let y = 214; y < 240; y++) { const hw = 14 + (y - 214) * 1.1; for (let x = Math.round(160 - hw); x < 160 + hw; x++) { const rowH = 4 + ((y - 214) >> 3), fy = (y - 214) % rowH, fx = Math.floor((x - 160 + hw * 3) / (8 + ((y - 214) >> 2))); P(x, y, fy === 0 || rnd(fx, y / rowH | 0) < 0.02 ? '1' : (rnd(fx, (y - 214) / rowH | 0) < 0.4 ? '9' : '8')); if (rnd(x, y + 5) < 0.04) P(x, y, 'j'); } }
+    crack(150, 222, 14, 21); crack(170, 228, 10, 22);
+    const rubble = (x0, n, seed) => { for (let k = 0; k < n; k++) { const x = x0 + Math.floor((rnd(k, seed) - 0.5) * 26), y = 212 - Math.floor(rnd(seed, k) * 8) + Math.floor(Math.abs(x - x0) / 5); const w = 2 + Math.floor(rnd(k, seed + 1) * 4); const kind = rnd(k, seed + 2); if (kind < 0.4) { R(g, x, y, w, 2, '1'); R(g, x, y, w - 1, 1, kind < 0.2 ? 'e' : 'd'); } else { R(g, x, y, w, 2, '1'); R(g, x, y, w - 1, 1, kind < 0.7 ? '8' : '9'); } } };
+    rubble(66, 40, 1); rubble(256, 46, 2); rubble(224, 20, 3);
+    for (const [x0, y0, x1, y1] of [[44, 212, 74, 202], [250, 210, 282, 214], [236, 212, 258, 200]]) { line(g, x0, y0, x1, y1, '1', 3); line(g, x0, y0 - 1, x1, y1 - 1, 'v'); line(g, x0, y0, x1, y1, 'H'); }   // fallen boards
+    for (let k = 0; k < 120; k++) { const x = Math.floor(rnd(k, 30) * 320), y = 207 + Math.floor(rnd(30, k) * 30); if (Math.abs(x - 160) < 14 + (y - 214) * 1.1 && y > 213) continue; const h = 2 + Math.floor(rnd(k, 31) * 4); for (let i = 0; i < h; i++) P(x + (i > 1 && k & 1 ? 1 : 0), y - i, i === h - 1 ? 'F' : 'e'); }
+    // the graves: headstones of different shapes, tilted and cracked, mossy at the foot
+    const stone = (x, y, w, h, shape, tilt) => { for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const ox = Math.round(tilt * (h - yy) / h); let inS = true; if (shape === 0 && yy < w / 2) inS = Math.hypot(xx - (w - 1) / 2, yy - w / 2) <= w / 2; if (shape === 1 && yy < 3) inS = Math.abs(xx - (w - 1) / 2) <= yy + 1; if (!inS) continue; const edge = xx === 0 || xx === w - 1 || yy === 0 || (shape === 0 && yy < w / 2 && Math.hypot(xx - (w - 1) / 2, yy - w / 2) > w / 2 - 1); P(x + xx + ox, y + yy, edge ? '1' : xx < 2 ? 'E' : yy > h - 3 && rnd(xx, yy) < 0.5 ? 'i' : rnd(xx + x, yy) < 0.15 ? '9' : '8'); } };
+    stone(8, 196, 9, 14, 0, -1); stone(30, 200, 7, 11, 1, 1); stone(286, 197, 9, 13, 0, 1); stone(306, 201, 7, 10, 2, -1); stone(238, 216, 8, 12, 0, 2);
+    { const cx = 22, cy = 188; R(g, cx - 1, cy, 3, 18, '1'); R(g, cx, cy + 1, 1, 16, '8'); R(g, cx - 5, cy + 4, 11, 3, '1'); R(g, cx - 4, cy + 5, 9, 1, '8'); }
+    // the iron fence: bars with spear tips, rails, stone posts with urns, a few bars bent or gone, the gate open on the drive
+    for (let x = 0; x < 320; x += 5) { if (Math.abs(x - 160) < 22) continue; if (rnd(x, 77) < 0.08) continue; const bend = rnd(x, 78) < 0.08 ? 2 : 0; line(g, x, 228, x + bend, 214, '1'); P(x + bend, 213, '1'); P(x + bend - 1, 214, '1'); P(x + bend + 1, 214, '1'); P(x + bend, 212, '9'); }
+    for (const y of [218, 225]) { R(g, 0, y, 138, 1, '1'); R(g, 182, y, 138, 1, '1'); }
+    for (const px of [0, 136, 182, 318]) { R(g, px - 3, 208, 8, 22, '1'); R(g, px - 2, 209, 6, 21, '9'); R(g, px - 2, 209, 6, 1, 'E'); R(g, px - 2, 209, 1, 20, '8'); disc(g, px + 1, 205, 3, '1'); disc(g, px + 1, 205, 2, '9'); P(px, 204, 'E'); }
+    for (const [gx, dir] of [[139, -1], [181, 1]]) for (let k = 0; k < 4; k++) { const x = gx + dir * (6 + k * 3), y0 = 214 + k * 2; line(g, x, y0, x, y0 + 13, '1'); P(x, y0 - 1, '9'); }
+    // ground mist, and the moon's cold light over everything from the upper left
+    haze(g, 80, 214, 220, 16, '5', 0.28); haze(g, 250, 220, 200, 14, '5', 0.22); haze(g, 160, 236, 320, 12, '4', 0.3);
+    g.save(); g.globalCompositeOperation = 'screen'; const ml = g.createRadialGradient(40, 38, 10, 40, 38, 300); ml.addColorStop(0, rgba('5', 0.22)); ml.addColorStop(0.5, rgba('4', 0.08)); ml.addColorStop(1, rgba('4', 0)); g.fillStyle = ml; g.fillRect(0, 0, SW, SH); g.restore();
     return c;
   },
   drawMapWin(g, i, st, t) {
     // st: 0 not yet, 1 the next stage (the ghosts are in there), 2 home again (lit)
-    const w = this.mapWin(i), x = w.x, y = w.y, boss = ST.MAP16 && ST.MAP16.boss.includes(i);
-    R(g, x - 11, y - 14, 22, 28, boss ? 'q' : '1'); disc(g, x, y - 8, 11, boss ? 'q' : '1');
+    const w = this.mapWin(i), x = w.x, y = w.y, boss = ST.MAP16 && ST.MAP16.boss.includes(i), h = (a, b) => hsh(a + i * 31, b + 7);
+    // a stone arch round the window: wedge stones (voussoirs) with a keystone, a boss's painted red; a cracked sill
+    R(g, x - 12, y - 14, 24, 29, '1'); disc(g, x, y - 8, 12, '1');
+    for (let k = 0; k < 9; k++) { const a0 = Math.PI + k / 9 * Math.PI, a1 = Math.PI + (k + 1) / 9 * Math.PI, c = k === 4 ? (boss ? 'm' : 'E') : boss ? (k & 1 ? 'q' : 'r') : (k & 1 ? '8' : '9');
+      fill(g, c); for (let r = 9; r <= 11; r++) for (let a = a0 + 0.04; a < a1 - 0.04; a += 0.05) g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 8 + Math.sin(a) * r), 1, 1); }
+    if (!boss) { P0(x, y - 20, 'D'); } else P0(x, y - 20, 'l');
+    for (const sx of [-12, 10]) for (let yy = y - 8; yy < y + 12; yy += 4) { R(g, x + sx, yy, 2, 3, boss ? (yy & 4 ? 'q' : 'r') : (yy & 4 ? '8' : '9')); P0(x + sx, yy, boss ? 'p' : 'E'); }
     R(g, x - 9, y - 8, 18, 20, '1'); disc(g, x, y - 8, 9, '1');
+    function P0(px, py, c) { fill(g, c); g.fillRect(px, py, 1, 1); }
     const glass = (c) => { R(g, x - 8, y - 8, 16, 19, c); disc(g, x, y - 8, 8, c); };
+    const sill = () => { R(g, x - 11, y + 11, 22, 3, '1'); R(g, x - 10, y + 11, 20, 1, 'E'); R(g, x - 10, y + 12, 20, 1, '9'); if (h(1, 1) < 0.5) { P0(x - 3 + Math.floor(h(2, 2) * 8), y + 12, '1'); P0(x - 2 + Math.floor(h(2, 2) * 8), y + 13, '1'); } };
     if (st === 2) {
-      // warm light, drawn curtains, a ghost at home
-      for (let k = 2; k >= 1; k--) { fill(g, 'n'); for (let dy = -22; dy <= 22; dy++) for (let dx = -18; dx <= 18; dx++) if (((dx + dy) & 1) === 0 && Math.hypot(dx, (dy + 2) * 0.8) < 14 + k * 4 && Math.hypot(dx, (dy + 2) * 0.8) >= 12 + k * 4 - 4 && Math.abs(dx) > 10) g.fillRect(x + dx, y + dy, 1, 1); }
+      // warm light pouring out (translucent, added to the night), drawn curtains, a ghost at home
+      glow(g, x, y - 2, 30, 'n', 0.42 + 0.04 * Math.sin(t / 9 + i)); glow(g, x, y - 2, 16, 'm', 0.3);
       glass('m'); R(g, x - 8, y + 3, 16, 8, 'n'); disc(g, x, y - 8, 6, 'l'); R(g, x - 6, y - 8, 12, 8, 'l');
-      R(g, x - 8, y - 12, 3, 23, 'q'); R(g, x + 5, y - 12, 3, 23, 'q'); R(g, x - 8, y - 12, 1, 23, 'r'); R(g, x + 7, y - 12, 1, 23, 'r');
+      R(g, x - 8, y - 12, 3, 23, 'q'); R(g, x + 5, y - 12, 3, 23, 'q'); R(g, x - 8, y - 12, 1, 23, 'r'); R(g, x + 7, y - 12, 1, 23, 'r'); for (let yy = y - 10; yy < y + 11; yy += 3) { P0(x - 6, yy, 'r'); P0(x + 5, yy, 'r'); }
+      R(g, x - 8, y - 14, 16, 2, 'r'); for (let xx = x - 8; xx < x + 8; xx += 2) P0(xx, y - 12, 'q');
       const b = (t >> 4) & 1;
       disc(g, x, y - 1 + b, 4, '7'); R(g, x - 4, y - 1 + b, 9, 6, '7'); R(g, x - 4, y + 5 + b, 2, 1, 'l'); R(g, x, y + 5 + b, 2, 1, 'l'); R(g, x + 3, y + 5 + b, 2, 1, 'l');
       R(g, x - 2, y - 1 + b, 1, 1, '1'); R(g, x + 2, y - 1 + b, 1, 1, '1'); R(g, x - 1, y + 1 + b, 3, 1, 't');
-      R(g, x - 1, y + 11, 2, 1, '1'); R(g, x - 9, y + 11, 18, 2, 'E');
+      R(g, x - 1, y + 11, 2, 1, '1'); sill();
     } else {
-      glass('I'); dither(g, x - 8, y - 4, 16, 14, '2', i);
-      R(g, x - 1, y - 16, 2, 28, '1'); R(g, x - 8, y + 1, 16, 2, '1');
+      // dark panes: the room's gloom, the moon's reflection slanting across, a broken pane or a cobweb here and there
+      glass('I'); for (let yy = y - 16; yy < y + 11; yy++) for (let xx = x - 8; xx < x + 8; xx++) if (((xx + yy) & 1) === 0 && h(xx, yy) < 0.35 && (Math.hypot(xx - x, yy - y + 8) < 8 || yy >= y - 8)) P0(xx, yy, '2');
+      g.save(); g.beginPath(); g.rect(x - 8, y - 8, 16, 19); g.arc(x, y - 8, 8, Math.PI, 0); g.clip(); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.22; fill(g, '5'); g.beginPath(); g.moveTo(x - 8, y + 2); g.lineTo(x - 8, y - 2); g.lineTo(x + 8, y - 14); g.lineTo(x + 8, y - 10); g.fill(); g.restore();
+      if (h(3, 3) < 0.3) { const bx = x + (h(4, 4) < 0.5 ? -6 : 2), by = y - 6 + Math.floor(h(5, 5) * 10); for (let k = 0; k < 5; k++) R(g, bx + k, by + Math.abs(k - 2), 1, 5 - Math.abs(k - 2), '0'); }
+      if (h(6, 6) < 0.3) { g.save(); g.globalAlpha = 0.5; const cx = h(7, 7) < 0.5 ? x - 8 : x + 7, sx = cx < x ? 1 : -1; for (let k = 0; k < 3; k++) line(g, cx, y + 10, cx + sx * (6 - k * 2), y + 10 - k * 3, '8'); g.restore(); }
+      R(g, x - 1, y - 16, 2, 28, '1'); R(g, x - 8, y + 1, 16, 2, '1'); P0(x - 1, y - 16, '9'); P0(x - 8, y + 1, '9');
       if (st === 1) {
         // the ghosts of the next stage peek out
-        const on = (t >> 3) & 1; glass(on ? 'u' : 'v'); dither(g, x - 8, y - 4, 16, 14, 'H', i);
+        const on = (t >> 3) & 1; glow(g, x, y - 2, 22, 'u', on ? 0.35 : 0.2); glass(on ? 'u' : 'v'); dither(g, x - 8, y - 4, 16, 14, 'H', i);
         R(g, x - 1, y - 16, 2, 28, '1'); R(g, x - 8, y + 1, 16, 2, '1');
         for (const [ex, ey] of [[-5, -6], [3, 5], [4, -9]]) if (((t + ex * 7) % 50) > 6) { R(g, x + ex, y + ey, 1, 2, 'x'); R(g, x + ex + 2, y + ey, 1, 2, 'x'); }
       }
-      R(g, x - 9, y + 11, 18, 2, '9');
+      sill();
     }
     if (boss && st !== 2) { // a crest over a boss's window: a red star
       const c = st === 1 && (t >> 3) & 1 ? 'm' : 'p'; poly(g, [[x, y - 24], [x + 2, y - 20], [x + 6, y - 20], [x + 3, y - 17], [x + 4, y - 13], [x, y - 15], [x - 4, y - 13], [x - 3, y - 17], [x - 6, y - 20], [x - 2, y - 20]], c);
