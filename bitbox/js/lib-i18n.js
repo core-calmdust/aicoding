@@ -23,7 +23,8 @@ for (const l in UI) if (window.BB_I18N && BB_I18N[l]) Object.assign(BB_I18N[l], 
 
 const GENRE = {
   mochi: 'PLATFORM', ghost: 'RIDE ACTION', sonar: 'SUB SHOOTER', roller: 'SKATE ACTION', shadow: 'SHADOW PUZZLE ACTION', fizz: 'RUN & GUN',
-  zeppelin: 'AIRSHIP SHOOTER', tatan: 'VINE CLIMBER', hook: 'RESCUE ACTION', flare: 'DARK DESCENT', wreck: 'DROP ACTION', rapid: 'RIVER RUN', meteor: 'SPACE SURFING',
+  zeppelin: 'AIRSHIP SHOOTER', tatan: 'VINE CLIMBER', hook: 'RESCUE ACTION', flare: 'DARK DESCENT', wreck: 'DROP ACTION', rapid: 'RIVER RUN',
+  broom: 'FLIGHT DELIVERY', meteor: 'SPACE SURFING',
 };
 const BLURB = {
   mochi: {
@@ -137,6 +138,22 @@ const BLURB = {
     id: 'Jadilah kapten kapal udara lapis baja ALBATROSS melawan armada langit BLACK SQUALL. Dua menara menembak sendiri; pos yang kena diperbaiki kru yang berlari.',
     hi: 'बख़्तरबंद हवाई जहाज़ ALBATROSS के कप्तान बनें और आसमानी बेड़े BLACK SQUALL से लड़ें। दो तोपें ख़ुद चलती हैं; चोट लगी चौकी को दल दौड़कर ठीक करता है।',
     ar: 'كن قائد المنطاد المدرّع ALBATROSS في مواجهة أسطول السماء BLACK SQUALL. برجان يطلقان تلقائيًا، وإن أُصيب موقع يركض الطاقم لإصلاحه.',
+  },
+  broom: {
+    ja: '見習い配達魔女ペチカが、ランタン祭りの前の夜の町をほうきで低く飛ぶ。光る輪で時間をかせぎ、手紙の光る窓へ小包を投げる擬似3D。',
+    en: 'Apprentice witch Pechka flies her broom low over the town on the night before the Lantern Festival: rings buy time, and parcels fly to the windows where a letter glows.',
+    zh: '见习送货魔女佩奇卡在灯笼节前夜骑着扫帚低空飞过小镇。穿过发光圆环争取时间，把包裹投向亮着信件的窗户。伪3D飞行。',
+    'zh-TW': '見習送貨魔女佩奇卡在燈籠節前夜騎著掃帚低空飛過小鎮。穿過發光圓環爭取時間，把包裹投向亮著信件的窗戶。偽3D飛行。',
+    ko: '견습 배달 마녀 페치카가 등불 축제 전날 밤의 마을을 빗자루로 낮게 난다. 빛나는 고리로 시간을 벌고, 편지가 빛나는 창문으로 소포를 던지는 유사 3D.',
+    es: 'La bruja aprendiz Pechka vuela en escoba a ras de la ciudad la noche antes del Festival de los Farolillos: los aros dan tiempo y los paquetes vuelan a las ventanas con una carta brillante.',
+    fr: 'L’apprentie sorcière Pechka file en balai au ras des toits la veille de la fête des Lanternes : les anneaux font gagner du temps, les colis volent vers les fenêtres où brille une lettre.',
+    pt: 'A bruxa aprendiz Pechka voa de vassoura rente à cidade na véspera do Festival das Lanternas: anéis dão tempo e os pacotes voam para as janelas onde brilha uma carta.',
+    de: 'Lehrlingshexe Pechka fliegt am Abend vor dem Laternenfest tief über die Stadt: Ringe bringen Zeit, und Pakete fliegen zu den Fenstern, in denen ein Brief leuchtet.',
+    ru: 'Ученица ведьмы Печка в ночь перед Праздником фонарей низко летит на метле над городом: кольца дают время, а посылки летят в окна, где светится письмо.',
+    tr: 'Çırak cadı Peçka, Fener Bayramı’ndan önceki gece süpürgesiyle şehrin üstünde alçaktan uçar: halkalar süre kazandırır, paketler mektup parlayan pencerelere uçar.',
+    id: 'Penyihir magang Pechka terbang rendah dengan sapu di atas kota pada malam sebelum Festival Lampion: cincin menambah waktu, paket dilempar ke jendela yang suratnya bersinar.',
+    hi: 'नौसिखिया डाकिया चुड़ैल पेच्का लालटेन उत्सव से पहले की रात झाड़ू पर शहर के ऊपर नीचे उड़ती है: छल्ले समय देते हैं, और पार्सल उन खिड़कियों में जाते हैं जहाँ चिट्ठी चमकती है।',
+    ar: 'الساحرة المتدربة بيتشكا تطير بمكنستها منخفضة فوق المدينة ليلة مهرجان الفوانيس: الحلقات تمنح الوقت، والطرود تُرمى نحو النوافذ التي تتوهج فيها رسالة.',
   },
   tatan: {
     ja: 'ぺったんたん！の続編。ツキミがつたを登り降りして、ジャングルのアスレチックを渡りながら団子を取り立てる。',
