@@ -161,8 +161,8 @@ StageLoad:
   A8
   sta $4347                  ; the backdrop HDMA's data bank
   A16
-  ; the free-slot stacks: 0 = BG1's own slots 1-255, 1 = BG1's or BG2's 257-511 and 768-1023 (512-767 hold sprite
-  ; tiles 256-511; 256 is BG2's tile 0, blank), 2 = far 1-255, 3 = sky 256-415 (416-511: the HUD's)
+  ; the free-slot stacks: 0 = BG1's own slots 1-255, 1 = BG1's or BG2's 257-511, 640-703 and 768-1023 (512-639 is
+  ; BG2's map; 256 is BG2's tile 0, blank), 2 = far 1-255, 3 = sky 256-415 (416-511: the HUD's)
   ldx #0
 @st: stz st_n,x
   lda STK_ADDR,x
@@ -178,6 +178,10 @@ StageLoad:
   ldx #2
   lda #768
   ldy #256
+  jsl StackFill
+  ldx #2
+  lda #640
+  ldy #64
   jsl StackFill
   ldx #2
   lda #257

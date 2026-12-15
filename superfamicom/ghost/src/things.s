@@ -4,6 +4,7 @@
 
 OT_CP = 288                  ; the checkpoint: pennant pieces 0-3, plate pieces 4-7
 OT_SM = 320                  ; MISC_SM's 8×8 tiles
+OT_IT = 384                  ; the items' frames: battery, candy, apple (one piece each)
 A_P6 = $3C00                 ; priority 3, palette 6
 A_P7 = $3E00
 MAXPOP = 10
@@ -55,7 +56,7 @@ ThingsLoad:
   sta t7
   lda #$80
   sta t6
-  lda #VR_OBJ2 + (OT_SM-256)*16
+  lda #VR_OBJ + OT_SM*16
   ldx #.loword(MISC_SM)
   ldy #MISC_SMN*32
   jsl VqPush
@@ -66,13 +67,13 @@ ThingsLoad:
   ldy #^SPR_ITEMS
   sty t7
   jsl FramePtr
-  jsr StaticPut
-  pha
-  lda gl_f
+  lda gl_f                   ; the items' frames: fixed pieces at OT_IT (out of the pool the cards borrow)
   asl
   tax
-  pla
+  clc
+  adc #OT_IT
   sta it_tile,x
+  jsl FrameUpload
   jsl VqFlush
   inc gl_f
   lda gl_f

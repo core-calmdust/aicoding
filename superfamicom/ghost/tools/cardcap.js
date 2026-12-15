@@ -1,0 +1,90 @@
+// GHOST TRAIN (SFC): capture the browser game's overlay cards (the stage card first) frame by frame, for tools/cards.js.
+// The card is drawn by the game's own code (game.js drawIntro and what it calls) into a context that sends each
+// drawing call to the canvas of its group — chosen by the line of drawIntro the call comes from (board, ticket,
+// caption, plate) — while BBCard.k / swing hold the groups' motions at rest. So each group is a picture that keeps its
+// place, its insides (letters, bulbs, the ghosts, the punched hole) changing frame by frame; the SFC moves the
+// groups as sprites (tools/cards.js gives each frame's offsets, from the same formulas).
+//   capture(page, opts) → { groups: { name: { x, y, w, h, frames: [Buffer RGBA] } }, T }
+const fs = require('fs'), path = require('path');
+const GAME = path.join(__dirname, '../../../bitbox/games/ghost/game.js');
+
+// the lines of drawIntro where its groups start
+function introLines() {
+  const L = fs.readFileSync(GAME, 'utf8').split('\n'), find = (re, from) => { for (let i = from || 0; i < L.length; i++) if (re.test(L[i])) return i + 1; throw new Error('not found ' + re); };
+  const start = find(/^  drawIntro\(\) \{/), chain = find(/\/\/ chains up to the top/, start) + 1, peek = find(/\/\/ a ghost peeks/, start) + 1,
+    ticket = find(/\/\/ the ticket$/, start), caption = find(/\/\/ the line under it/, start), nw = find(/this\.nwPlate\(def\.nw/, start), end = find(/^  nwPlate\(/, start),
+    cond = find(/^  conductor\(x, y, t, punch, right\) \{/), condEnd = find(/^  \},$/, cond);
+  return { start, chain, peek, ticket, caption, nw, end, cond, condEnd };
+}
+
+async function captureIntro(page, o) {
+  const lines = introLines();
+  return page.evaluate(([o, lines]) => {
+    const G = BBX.game, K = BBCard, D = BB.D;
+    G.newGame('normal'); const S = G.S; S.stage = o.stage; G.loadStage(true);
+    S.miss = o.again ? 1 : 0; S.t0 = 0; S.round = o.round || 1;
+    const E = G.nwE(), T = 111 + E;
+    const NAMES = ['chain', 'board', 'peek', 'ticket', 'cond', 'caption', 'plate'];
+    const cv = {}, cx = {};
+    for (const n of NAMES) { cv[n] = document.createElement('canvas'); cv[n].width = 320; cv[n].height = 240; cx[n] = cv[n].getContext('2d'); cx[n].imageSmoothingEnabled = false; }
+    const all = NAMES.map(n => cx[n]);
+    const groupOf = () => {
+      const st = new Error().stack.split('\n');
+      for (const s of st) { const m = s.match(/games\/ghost\/game\.js[^:]*:(\d+):/); if (!m) continue; const l = +m[1];
+        if (l >= lines.cond && l <= lines.condEnd) return 'cond';
+        if (l < lines.start || l >= lines.end) continue;
+        return l >= lines.nw ? 'plate' : l >= lines.caption ? 'caption' : l >= lines.ticket ? 'ticket' : l === lines.peek ? 'peek' : l === lines.chain ? 'chain' : 'board'; }
+      return null;
+    };
+    const ROUTE = new Set(['fillRect', 'drawImage', 'putImageData', 'fill', 'strokeRect', 'fillText', 'stroke']);
+    const fake = new Proxy({}, {
+      get(_, k) {
+        if (k === 'canvas') return cv.board;
+        const v = cx.board[k];
+        if (typeof v !== 'function') return v;
+        if (ROUTE.has(k)) return (...a) => { const gname = groupOf(); if (!gname) throw new Error('drawing outside drawIntro'); return cx[gname][k](...a); };
+        return (...a) => { let r; for (const c of all) { const q = c[k](...a); if (c === cx.board) r = q; } return r; };
+      },
+      set(_, k, v) { for (const c of all) c[k] = v; return true; },
+    });
+    // the groups at rest
+    const k0 = K.k, sw0 = K.swing;
+    K.k = (t, a, b) => (a === 0 && b === 18) || (a === 26 && b === 42) ? 1 : (a === 94 + E && b === 110 + E) ? 0 : (o.plate && a === 0 && b === 16) ? 1 : k0(t, a, b);
+    K.swing = () => 0;
+    const frames = {}; for (const n of NAMES) frames[n] = [];
+    const box = {}; for (const n of NAMES) box[n] = [1e9, 1e9, -1, -1];
+    const raw = [];
+    try {
+      for (let t = 0; t < T; t++) {
+        S.t = t; S.frame = t;
+        for (const c of all) c.clearRect(0, 0, 320, 240);
+        const old = D.use(fake); try { G.drawIntro(); } finally { D.use(old); }
+        const fr = {};
+        for (const n of NAMES) { const d = cx[n].getImageData(0, 0, 320, 240).data; fr[n] = d;
+          for (let y = 0; y < 240; y++) for (let x = 0; x < 320; x++) if (d[(y * 320 + x) * 4 + 3]) { const b = box[n]; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } }
+        raw.push(fr);
+      }
+    } finally { K.k = k0; K.swing = sw0; }
+    // the motions: py (board), tx (ticket) at each t, and their rest values
+    const def = G.def(), lit = { s: 3, bulb: 2.8 };
+    const head = 'STAGE ' + K.num(S), tw = K.w(head, lit), pw = tw + 40, ph = 44;
+    const tw2 = Math.max(D.tw('MOONLIGHT LAND'), D.tw(def.name)) + 74;
+    const mot = [];
+    for (let t = 0; t < T; t++) {
+      const out = K.inn(K.k(t, 94 + E, 110 + E)), drop = K.out(K.k(t, 0, 18));
+      const py = Math.round(62 - (1 - drop) * 110 - out * 120 + (drop < 1 ? 0 : K.swing(t - 18, 40, 30) * 1.5));
+      const k = K.back(K.k(t, 26, 42)), tx = Math.round(160 - (tw2 >> 1) + (1 - k) * 260 - out * 300);
+      mot.push([py - 62, tx - Math.round(160 - (tw2 >> 1))]);
+    }
+    const res = { T, E, mot, groups: {} };
+    for (const n of NAMES) {
+      const b = box[n]; if (b[2] < 0) continue;
+      const x0 = b[0], y0 = b[1], w = b[2] - b[0] + 1, h = b[3] - b[1] + 1;
+      const fs = raw.map(fr => { const d = fr[n], o2 = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) o2.set(d.subarray(((y0 + y) * 320 + x0) * 4, ((y0 + y) * 320 + x0 + w) * 4), y * w * 4);
+        let s = ''; for (let i = 0; i < o2.length; i += 0x8000) s += String.fromCharCode.apply(null, o2.subarray(i, i + 0x8000)); return btoa(s); });
+      res.groups[n] = { x: x0, y: y0, w, h, frames: fs };
+    }
+    return res;
+  }, [o, lines]).then(r => { for (const n in r.groups) r.groups[n].frames = r.groups[n].frames.map(b => Buffer.from(b, 'base64')); return r; });
+}
+module.exports = { captureIntro, introLines };

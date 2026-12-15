@@ -253,18 +253,13 @@ FramePtr:
   sta p0+1
   rtl
 
-; ObjVA: A = an OBJ tile → its VRAM word address. Tiles 0-255 are at VR_OBJ, 256-511 at VR_OBJ2 (OBSEL's second table)
+; ObjVA: A = an OBJ tile (0-511) → its VRAM word address
 ObjVA:
   .a16
-  cmp #256
-  php
   asl
   asl
   asl
   asl
-  plp
-  bcs :+
+  clc
   adc #VR_OBJ
-  rts
-: adc #VR_OBJ2-$1000-1      ; (carry set: +1)
   rts
