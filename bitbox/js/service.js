@@ -163,8 +163,8 @@ function make(g, o) {
       get: () => BB.dip(g.id), set: (k, v) => setDip(g.id, k, v), def: BB.DIP0,
       rows: [
         { k: 'diff', l: 'DIFFICULTY', n: 8, v: d => 'LEVEL-' + (d.diff + 1) + (LV_NAME[d.diff] ? ' ' + LV_NAME[d.diff] : ''), bits: [0, 1, 2] },
-        { k: 'lives', l: lifeWord, n: 4, v: d => String(BB.DIP_LIVES[d.lives]), bits: [3, 4] },
-        { k: 'ext', l: 'BONUS LIFE', n: 4, v: d => EXT_NAME[d.ext], bits: [5, 6] },
+        { k: 'lives', l: lifeWord, n: 4, v: d => String((g.dipLivesV || BB.DIP_LIVES)[d.lives]), bits: [3, 4] },   // (dipLivesV: a game with no spare lives sets its own, RAPID RAFTERS' START LOGS)
+        { k: 'ext', l: g.dipExt || 'BONUS LIFE', n: 4, v: d => EXT_NAME[d.ext], bits: [5, 6] },
         { l: 'FACTORY SETTINGS', act: 'reset', keys: ['diff', 'lives', 'ext'] }, { l: 'EXIT', act: 'back' },
       ],
       bits: d => [...enc((d.diff + 5) % 8, 3), ...enc((d.lives + 3) % 4, 2), ...enc(d.ext, 2), 0],
