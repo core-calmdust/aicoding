@@ -183,7 +183,6 @@ body.lib .pop .row{color:#1d140c}body.lib .pop .row:hover{background:rgba(29,20,
 .libIn{position:relative;height:100%;display:flex;flex-direction:column;max-width:1640px;margin:0 auto;padding:10px max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left))}
 .libHd{display:flex;align-items:center;justify-content:space-between;gap:10px 22px;flex-wrap:wrap;padding:2px 0 14px 118px;min-height:52px}
 .libHd h2{margin:0;display:flex;align-items:center;gap:12px;font-weight:600}
-.libHd h2 img{height:38px;width:auto}
 .libEn{font-family:'Fredoka',var(--ui);font-weight:700;font-size:25px;letter-spacing:.08em;color:var(--ink);text-shadow:2.5px 2.5px 0 var(--pk)}
 #libCnt{font-size:12.5px;font-weight:700;color:var(--ink);background:var(--ye);padding:2px 10px 1px;border-radius:999px;border:2px solid var(--ink);white-space:nowrap;letter-spacing:.04em}
 .libBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -278,7 +277,7 @@ body.lib .pop .row{color:#1d140c}body.lib .pop .row:hover{background:rgba(29,20,
   #lib::before{width:70vw;opacity:.75}
   .libIn{padding-top:8px}
   .libHd{padding-left:112px;gap:8px 10px;padding-bottom:10px}
-  .libHd h2 img{display:none}.libHd h2{gap:8px;flex:1;justify-content:space-between;min-width:0;min-height:52px}.libEn{font-size:18px;white-space:nowrap}
+  .libHd h2{gap:8px;flex:1;justify-content:space-between;min-width:0;min-height:52px}.libEn{font-size:18px;white-space:nowrap}
   .libBar{margin-left:-112px;width:calc(100% + 112px)}
   .libFind{flex:1;min-width:0;height:38px}
   .chips{flex:none}
@@ -304,7 +303,6 @@ body.lib .pop .row{color:#1d140c}body.lib .pop .row:hover{background:rgba(29,20,
 #lib.ls .libIn{padding:9px max(14px,var(--sr)) 0 max(14px,var(--sl))}
 #lib.ls .libHd{flex-wrap:nowrap;gap:10px;padding:0 0 4px 114px;min-height:48px}
 #lib.ls .libHd h2{flex:none;gap:8px;min-height:0;justify-content:flex-start}
-#lib.ls .libHd h2 img{display:none}
 #lib.ls .libEn{font-size:17px;text-shadow:2px 2px 0 var(--pk)}
 #lib.ls .libBar{flex:1;min-width:0;margin:0;width:auto;flex-wrap:nowrap;gap:8px}
 #lib.ls .chips{flex:none}
