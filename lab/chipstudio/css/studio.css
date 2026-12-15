@@ -362,7 +362,7 @@ canvas.taps{height:24px;margin-top:6px}
 .gm b{font-size:17px;letter-spacing:.04em}.gm small{font-size:14px;color:var(--mu);font-family:var(--mono)}
 .help{font-size:18px;line-height:1.85;color:#cfd8e3}
 .help b{color:var(--ac)}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:#1b2633;border:1px solid var(--line2);border-radius:12px;padding:10px 16px;font-size:17px;max-width:min(640px,92vw);box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#toast{position:fixed;left:50%;bottom:24px;pointer-events:none;user-select:none;transform:translateX(-50%);z-index:70;background:#1b2633;border:1px solid var(--line2);border-radius:12px;padding:10px 16px;font-size:17px;max-width:min(640px,92vw);box-shadow:0 12px 30px rgba(0,0,0,.45)}
 :lang(ja) .tb,:lang(ja) .mini,:lang(ja) .lab,:lang(ja) .bh b,:lang(ja) .chip,:lang(ja) .dlg h3{letter-spacing:0}
 @media (max-width:1560px){#scope{display:none}#top{gap:8px}.grp+.grp{padding-left:8px}}
 @media (max-width:1100px){.ebar .mini>span{display:none}}
