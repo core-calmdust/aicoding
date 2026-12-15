@@ -3,7 +3,9 @@
    a harbour jig in D, a lantern market in A minor, a ticking clock square in G, sleigh bells over the snowy hills in
    E minor, a dark gallop round the moonlit castle in C minor — and the ending brings the title back at dawn on horns.
    The instruments and arranging helpers are the ones ZENITH GP / ZERO LINE / HANDS UP! share (copied below; keep them
-   in step when one is fixed). Every song's channels add up to the same length (node tools/bitbox-music-check.js broom). */
+   in step when one is fixed). Every song's channels add up to the same length (node tools/bitbox-music-check.js broom).
+   The title and the five district tunes are full arrangements built by piece() (intro, A, B, A with harmony, bridge;
+   echo lead, counter-lines, bass with octave leaps, saw brass, drum fills): see the note above piece(). */
 (function () {
 'use strict';
 
@@ -293,36 +295,69 @@ const acc = (ch, b, p) => '@acc v8 ' + gen(ch, p || '1.5.8.5.1.5.8.5.', b || 55)
 const pad = (ch, b) => '@vstr v6 ' + gen(ch, '3---------------', b || 62);
 const chop = (ch, b, p) => '@vstac v6 ' + gen(ch, p || '..3.5...3.5...3.', b || 64);
 const lead = (s, inst, v) => 'L @' + (inst || 'lead') + ' v' + (v || 13) + ' ' + (inst ? s : express('@lead ' + s));
-// a whole district tune: A (8 bars) and B (8 bars), its chords, its lead, its feel
-function tune(o) {
-  const ALL = o.A + ' ' + o.B, n = ALL.trim().split(/\s+/).length;
-  return {
-    t16: o.t16,
-    P1: lead(o.mA + ' | ' + o.mB),
-    P2: 'L ' + acc(o.A, o.ab || 52, o.ap || '1.5.8.5.1.5.8.5.') + ' ' + acc(o.B, o.ab || 52, o.bp || o.ap || '1.5.8.51.5.8.5.8'),
-    T: 'L @tbass ' + bassline(ALL, o.bass || '1.18.18.1.18.5.8', o.bb || 28),
-    V1: 'L ' + (o.v1 ? o.v1(ALL) : chop(ALL, 64)),
-    V2: 'L ' + pad(ALL, o.pb || 59),
-    S: o.saw ? 'L @sbrassS v9 ' + gen(ALL, o.saw, 40) : undefined,
-    drums: 'L ' + (o.drums || '[k8 h8 s8 h8 k8 k8 s8 h8]' + (n - 1) + ' k8 h8 s8 h8 S16 S16 S16 S16 S16 S16 S16 S16'),
-  };
+/* ---------------- the full arrangement (こあ 2026-12-15「音楽は究極の打ち込みを」) ----------------
+   Every district tune is a whole piece: an intro that sets the groove, then (looped) the A tune, the B tune, the A tune
+   again with a harmony under it, and a bridge in new chords that turns back to the top. Per section:
+     P1  the tune (express(): scoops, duty sweeps), V1 its echo (a dotted 8th behind, quieter, on a VRC6 pulse),
+     P2  the written-out accompaniment (wide voicings; counter-lines where the tune rests) or fast two-octave chords,
+     T   the bass with octave leaps and approach notes, V2 a pad, a chord chop, or the harmony a third/sixth under the tune,
+     S   the saw: low brass stabs and swells, N/D the drums (a groove per section, a fill into the next, a crash on it). */
+// the harmony under a tune: chord tones the nearest below (at least a minor third), passing notes a scale third below
+function harmony(src, chart, t16, scale, inst, vol) {
+  const r = Chip_.compileLine(src, { t16, macros: {}, instIdx: () => 0 }), TL = timeline(chart);
+  const inScale = p => scale.includes(((p % 12) + 12) % 12), down = p => { do p--; while (!inScale(p)); return p; };
+  let out = ` @${inst} v${vol}`, pos = 0;
+  for (const e of r.ev) {
+    const a = Math.round(e.t / t16), n = Math.round(e.d / t16); if (a >= TL.length) break;
+    if (a > pos) out += ` r${lenTok(a - pos)}`;
+    const ch = TL[a], root = ch.pc, pcs = ch.iv.map(x => (root + x) % 12), pc = ((e.p % 12) + 12) % 12;
+    let h = null;
+    if (pcs.includes(pc)) for (let p = e.p - 3; p >= e.p - 9; p--) if (pcs.includes(((p % 12) + 12) % 12)) { h = p; break; }
+    if (h == null) h = down(down(e.p));
+    out += ` =${h} ${lenTok(n)}`; pos = a + n;
+  }
+  if (pos < TL.length) out += ` r${lenTok(TL.length - pos)}`;
+  return out;
+}
+const nbar = ch => ch.trim().split(/\s+/).length;
+// one district piece from its sections (see above). o = { t16, scale, ab (accompaniment base), bb (bass base), loop (the
+// section the loop returns to), secs: [{ ch, m (tune MML or null), acc: [16-step patterns], bass, v2: 'pad'|'chop'|'harm'|'arp',
+// saw: pattern | null, sawI, d0 (first bar of drums), dr (groove bar), fill (last bar), lead (instrument for the whole section) }] }
+function piece(o) {
+  const out = { t16: o.t16, P1: '', P2: '', T: '', V2: '', S: '', drums: '', echo: [['V1', 'P1', 3 * o.t16, 5, 0, o.echoI || 'vecho']] };
+  o.secs.forEach((s, k) => {
+    const L = k === o.loop ? ' L ' : ' ', nb = nbar(s.ch);
+    const tune = s.m ? (s.lead ? `@${s.lead} v13 ${s.m}` : '@lead v13 ' + express('@lead ' + s.m)) : rest(nb);
+    out.P1 += L + tune;
+    const mask = s.m ? leadMask(tune, o.t16, nb * 16) : new Uint8Array(nb * 16);
+    out.P2 += L + accomp(s.ch, s.acc, { base: o.ab || 55, vol: s.accV || 8, mask, scale: o.scale, faBase: o.fb || 57, faLift: 0 });
+    out.T += L + '@tbass ' + bassline(s.ch, s.bass, o.bb || 28);
+    out.V2 += L + (s.v2 === 'harm' && s.m ? harmony(tune, s.ch, o.t16, o.scale, s.hI || 'vhorn', 8)
+      : s.v2 === 'chop' ? '@vstac v7 ' + gen(s.ch, s.chop || '..3.5...3.5...3.', o.cb || 64)
+      : s.v2 === 'arp' ? '@vpluck v7 ' + gen(s.ch, s.arp || '8.5.3.5.8.5.3.5.', o.cb || 64)
+      : '@vstr v6 ' + gen(s.ch, '3---------------', o.pb || 60));
+    out.S += L + (s.saw ? `@${s.sawI || 'sbrassS'} v${s.sawV || 9} ` + gen(s.ch, s.saw, 40) : rest(nb));
+    out.drums += L + (s.d0 ? s.d0 + ' ' : '') + (nb - (s.d0 ? 1 : 0) - 1 > 0 ? `[${s.dr}]${nb - (s.d0 ? 1 : 0) - 1} ` : '') + s.fill;
+  });
+  if (!out.S.replace(/[\sLr1]/g, '')) delete out.S;
+  return out;
 }
 
-// the title: "Moonlight Post" — F major, a lilting waltz-like tune
+// the title: "Moonlight Post" — F major, a lilting tune
 const TA = 'F Am Bb C F Dm Gm7 C', TB = 'Dm Bb F C Dm Bb Gm C';
 const tmA = 'o5 c8. f16 a4 g8 f8 c4 | o5 e8 f8 g8 a8 e4 r4 | o5 d8. f16 b-4 a8 g8 f4 | o5 g4. a8 g4 r4 | ' +
   'o5 c8. f16 a4 o6 c8 o5 b-8 a4 | o5 a8 g8 f8 d8 f4 r4 | o5 g8. b-16 o6 d4 c8 o5 b-8 a8 g8 | o5 e2 g4 r4';
 const tmB = 'o6 d4. c8 o5 a4 f4 | o5 b-4. a8 g4 f4 | o5 a8 b-8 o6 c4 f4 c4 | o5 g2. r4 | ' +
   'o6 d4. e8 f4 d4 | o6 d4 c4 o5 b-4 a4 | o5 g8 a8 b-8 o6 d8 c4 o5 e4 | o5 e4 f4 g4 r4';
-const title = {
-  t16: 7,
-  P1: lead(tmA + ' | ' + tmB),
-  P2: 'L @acc v7 ' + gen(TA + ' ' + TB, '1.5.8.9.8.5.1.5.', 52),
-  T: 'L @tbass ' + bassline(TA + ' ' + TB, '1.....5.1...5...', 28),
-  V1: 'L @vecho v7 ' + gen(TA + ' ' + TB, '....3.......5...', 64),
-  V2: 'L ' + pad(TA + ' ' + TB, 60),
-  drums: 'L [k8 h8 x8 h8 k8 h8 x8 h8]15 k8 h8 x8 h8 x16 x16 x16 x16 S8 S8',
-};
+const SC_F = [5, 7, 9, 10, 0, 2, 4], SC_D = [2, 4, 6, 7, 9, 11, 1], SC_Am = [9, 11, 0, 2, 4, 5, 7], SC_G = [7, 9, 11, 0, 2, 4, 6], SC_Em = [4, 6, 7, 9, 11, 0, 2], SC_Cm = [0, 2, 3, 5, 7, 8, 10];
+const title = piece({
+  t16: 7, scale: SC_F, ab: 52, loop: 0,
+  secs: [
+    { ch: TA, m: tmA, acc: ['1.5.8.9.8.5.1.5.'], bass: '1.....5.1...5...', v2: 'pad', d0: 'c+k8 h8 x8 h8 k8 h8 x8 h8', dr: 'k8 h8 x8 h8 k8 h8 x8 h8', fill: 'k8 h8 x8 h8 x16 x16 x16 x16 s8 s8' },
+    { ch: TB, m: tmB, acc: ['1.5.8.5.3.5.8.5.'], bass: '1.....5.1...5.a.', v2: 'harm', hI: 'vhorn', saw: '1.......1.......', sawI: 'sbrass', sawV: 6,
+      d0: 'c+k8 h8 s8 h8 k8 k8 s8 h8', dr: 'k8 h8 s8 h8 k8 k8 s8 h8', fill: 'k8 h8 s8 h8 S16 S16 S16 S16 S8 S8' },
+  ],
+});
 // the story: the title's first half on a music box
 const story = {
   t16: 8,
@@ -342,66 +377,121 @@ const select = {
   drums: 'L [x8 h8 x8 h8 x8 h8 x8 h8]8',
 };
 
-// DISTRICT 1 "Harbor Lights" — a sea jig in D
-const st0 = tune({
-  t16: 6,
-  A: 'D D G A D Bm G A', B: 'Bm G D A Bm G Em A',
-  mA: 'o5 a8. f+16 d8 f+8 a4 o6 d4 | o6 c+8 o5 b8 a8 f+8 a2 | o5 b8. g16 d8 g8 b4 o6 d4 | o6 c+8 d8 e8 c+8 o5 a2 | ' +
-    'o5 a8. f+16 d8 f+8 a4 o6 f+4 | o6 f+8 e8 d8 c+8 o5 b2 | o5 b8 o6 c+8 d8 e8 f+8 e8 d8 o5 b8 | o5 a2. r4',
-  mB: 'o6 d4 f+4 e8 d8 c+8 o5 b8 | o5 b4 o6 d4 o5 b8 a8 g4 | o5 a4 o6 d4 f+8 e8 d4 | o6 e2. r4 | ' +
-    'o6 f+4. e8 d4 f+4 | o6 g4. f+8 e4 d4 | o6 e8 f+8 e8 d8 c+4 o5 b4 | o5 a4 b4 o6 c+4 e4',
-  ap: '1.5.8.5.1.5.8.5.', bass: '1..5..1.1..5..8.',
-  v1: ALL => chop(ALL, 64, '3..5..3.3..5..3.'),
-  drums: '[k8 h16 h16 s8 h8 k8 h16 h16 s8 o8]15 k8 h8 s8 h8 S16 S16 S16 S16 c+S8 S8',
+// the grooves and fills the districts share
+const FILL1 = 'k8 s16 s16 s8 s16 s16 S16 S16 S16 S16 R4', FILL2 = 'k8 h8 s8 h8 S16 S16 S16 S16 S8 S8', FILLT = 'T8 T8 u16 u16 t16 t16 u8 t8 S16 S16 S8';
+
+// DISTRICT 1 "Harbor Lights" — a sea jig in D: the fiddle tune, a shanty B, the bridge sails out into E minor and back
+const H_A = 'o5 a8. f+16 d8 f+8 a4 o6 d4 | o6 c+8 o5 b8 a8 f+8 a2 | o5 b8. g16 d8 g8 b4 o6 d4 | o6 c+8 d8 e8 c+8 o5 a2 | ' +
+  'o5 a8. f+16 d8 f+8 a4 o6 f+4 | o6 f+8 e8 d8 c+8 o5 b2 | o5 b8 o6 c+8 d8 e8 f+8 e8 d8 o5 b8 | ';
+const st0 = piece({
+  t16: 6, scale: SC_D, ab: 52, loop: 1,
+  secs: [
+    { ch: 'D G D A7', m: 'r1 | r1 | r1 | r2 o5 a8 b8 o6 c+8 e8', acc: ['F-------F-------'], bass: '1.8.1.8.1.8.1.8.', v2: 'pad',
+      d0: 'k8 h8 h8 h8 k8 h8 h8 h8', dr: 'k8 h8 s8 h8 k8 h8 s8 h8', fill: FILL1 },
+    { ch: 'D D G A D Bm G A', m: H_A + 'o5 a2. r4', acc: ['1.5.8.5.1.5.8.5.', '1.5.8.5.3.5.8.5.'], bass: '1..5..1.1..5..8.', v2: 'pad',
+      d0: 'c+k8 h16 h16 s8 h8 k8 h16 h16 s8 o8', dr: 'k8 h16 h16 s8 h8 k8 h16 h16 s8 o8', fill: FILL2 },
+    { ch: 'Bm G D A Bm G Em A', m: 'o6 d4 f+4 e8 d8 c+8 o5 b8 | o5 b4 o6 d4 o5 b8 a8 g4 | o5 a4 o6 d4 f+8 e8 d4 | o6 e2. r4 | ' +
+      'o6 f+4. e8 d4 f+4 | o6 g4. f+8 e4 d4 | o6 e8 f+8 e8 d8 c+4 o5 b4 | o5 a4 b4 o6 c+4 e4',
+      acc: ['1.5.8.51.5.8.5.8'], bass: '1.8.1.8.1.8.5.a.', v2: 'chop', chop: '3..5..3.3..5..3.', saw: '1.....1.....1...',
+      d0: 'c+k8 h8 s8 h8 k8 k8 s8 h8', dr: 'k8 h8 s8 h8 k8 k8 s8 h8', fill: FILL2 },
+    { ch: 'D D G A D Bm G A', m: H_A + 'o5 a4 r8 o6 e8 g8 f+8 e8 d8', acc: ['1.5.8.5.1.5.8.5.'], bass: '1.81.8.81.8.5.8.', v2: 'harm', saw: '1.......1.......', sawI: 'sbrass', sawV: 6,
+      d0: 'c+k8 h16 h16 s8 h16 h16 k8 h16 h16 s8 o8', dr: 'k8 h16 h16 s8 h16 h16 k8 h16 h16 s8 o8', fill: FILL1 },
+    { ch: 'Em7 A7 F#m Bm G A Bm A7', m: 'o6 g8. f+16 e8 d8 e4 o5 b4 | o6 c+8 d8 e8 g8 f+8 e8 c+8 o5 a8 | o6 a8. g16 f+8 e8 f+4 c+4 | o6 d8 c+8 o5 b8 a8 b2 | ' +
+      'o5 b8 o6 d8 g8 a8 b4 a8 g8 | o6 a8 g8 f+8 e8 c+4 e4 | o6 f+8. e16 d8 c+8 d8 e8 f+8 a8 | o6 g4 f+4 e4 c+4',
+      acc: ['F---F---F---F---', 'F-------F---F---'], bass: '1.8.1.8.1.8.1.a.', v2: 'arp', arp: '8.5.3.5.8.5.3.5.', saw: '1-------5-------', sawI: 'sbrass', sawV: 7,
+      d0: 'c+k8 h8 s8 h8 k16 k16 h8 s8 h8', dr: 'k8 h8 s8 h8 k16 k16 h8 s8 h8', fill: FILL1 },
+  ],
 });
-// DISTRICT 2 "Lantern Market" — A minor, the festival drum under it
-const st1 = tune({
-  t16: 6,
-  A: 'Am Am F G Am Am Dm E', B: 'F G Em Am F G E E',
-  mA: 'o5 a8 o6 c8 e8 a8 g8 e8 c8 e8 | o6 d8 e8 c8 o5 a8 b4 a4 | o5 a8 o6 c8 f8 a8 g8 f8 e8 c8 | o6 d4. e8 d4 o5 b4 | ' +
-    'o5 a8 o6 c8 e8 a8 g8 e8 c8 e8 | o6 d8 e8 g8 e8 d4 c4 | o6 f8 e8 d8 c8 o5 b8 a8 b8 o6 c8 | o5 b2 g+4 r4',
-  mB: 'o6 c4. d8 e4 f4 | o6 g4. f8 e4 d4 | o6 e8 d8 c8 o5 b8 o6 c4 o5 g4 | o5 a2. r4 | ' +
-    'o6 a4. g8 f4 e4 | o6 d8 e8 f8 g8 f4 d4 | o6 e8 d+8 e8 f8 e4 o5 b4 | o5 g+4 b4 o6 d4 e4',
-  ap: '1.5.8.5.8.5.1.5.', bass: '1...1.5.1...1.5.',
-  v1: ALL => '@vpluck v8 ' + gen(ALL, '8.5.3.5.8.5.3.5.', 64),
-  drums: '[T8 h8 s8 T16 T16 T8 h8 s8 h8]15 T8 h8 s8 T8 u16 u16 t16 t16 S8 S8',
+// DISTRICT 2 "Lantern Market" — A minor over the festival drums; the bridge climbs the circle of fifths
+const M_A = 'o5 a8 o6 c8 e8 a8 g8 e8 c8 e8 | o6 d8 e8 c8 o5 a8 b4 a4 | o5 a8 o6 c8 f8 a8 g8 f8 e8 c8 | o6 d4. e8 d4 o5 b4 | ' +
+  'o5 a8 o6 c8 e8 a8 g8 e8 c8 e8 | o6 d8 e8 g8 e8 d4 c4 | o6 f8 e8 d8 c8 o5 b8 a8 b8 o6 c8 | ';
+const st1 = piece({
+  t16: 6, scale: SC_Am, ab: 52, loop: 1,
+  secs: [
+    { ch: 'Am Am F E', m: 'r1 | r1 | r1 | r2 o5 e8 g+8 b8 o6 d8', acc: ['F-------F-------'], bass: '1...1.5.1...1.5.', v2: 'pad',
+      d0: 'T8 r8 T8 r8 T8 T8 r8 T8', dr: 'T8 h8 T8 h8 T8 T8 h8 T8', fill: FILLT },
+    { ch: 'Am Am F G Am Am Dm E', m: M_A + 'o5 b2 g+4 r4', acc: ['1.5.8.5.8.5.1.5.'], bass: '1...1.5.1...1.5.', v2: 'arp',
+      d0: 'c+T8 h8 s8 T16 T16 T8 h8 s8 h8', dr: 'T8 h8 s8 T16 T16 T8 h8 s8 h8', fill: FILLT },
+    { ch: 'F G Em Am F G E E', m: 'o6 c4. d8 e4 f4 | o6 g4. f8 e4 d4 | o6 e8 d8 c8 o5 b8 o6 c4 o5 g4 | o5 a2. r4 | ' +
+      'o6 a4. g8 f4 e4 | o6 d8 e8 f8 g8 f4 d4 | o6 e8 d+8 e8 f8 e4 o5 b4 | o5 g+4 b4 o6 d4 e4',
+      acc: ['1.5.8.5.1.5.8.5.'], bass: '1.8.1.8.1.8.1.a.', v2: 'chop', chop: '..3...5...3...5.', saw: '1.....1.....1...',
+      d0: 'c+T8 h8 s8 h8 T8 T8 s8 x8', dr: 'T8 h8 s8 h8 T8 T8 s8 x8', fill: FILL2 },
+    { ch: 'Am Am F G Am Am Dm E', m: M_A + 'o5 b4 r8 o6 c8 d8 e8 f8 g8', acc: ['1.5.8.5.8.5.1.5.'], bass: '1.81.8.81.8.5.8.', v2: 'harm', saw: '1.......1.......', sawI: 'sbrass', sawV: 6,
+      d0: 'c+T8 h16 h16 s8 T16 T16 T8 h16 h16 s8 x8', dr: 'T8 h16 h16 s8 T16 T16 T8 h16 h16 s8 x8', fill: FILLT },
+    { ch: 'Dm G C F Dm E Am E', m: 'o6 a8. f16 d8 f8 a4 o7 d4 | o7 c8 o6 b8 a8 g8 f8 g8 a8 b8 | o7 c4. o6 g8 e4 c4 | o6 a8 g8 f8 e8 f4 a4 | ' +
+      'o6 f8. e16 d8 c8 d8 e8 f8 a8 | o6 g+8 a8 b8 g+8 e4 d4 | o6 c8 d8 e8 c8 o5 a8 b8 o6 c8 e8 | o5 b2 g+4 e4',
+      acc: ['F---F---F---F---'], bass: '1.8.1.8.1.8.1.a.', v2: 'arp', arp: '8.5.3.5.8.5.3.5.', saw: '1-------5-------', sawI: 'sbrass', sawV: 7,
+      d0: 'c+T8 h8 s8 h8 T16 T16 h8 s8 h8', dr: 'T8 h8 s8 h8 T16 T16 h8 s8 h8', fill: FILL1 },
+  ],
 });
-// DISTRICT 3 "Clockwork Square" — G major, staccato, ticking
-const st2 = tune({
-  t16: 5,
-  A: 'G D Em C G D C D', B: 'C D Bm Em C D G G',
-  mA: 'o5 g8 b8 o6 d8 o5 b8 g8 b8 o6 d8 g8 | o6 f+4 e8 d8 a4 f+4 | o5 e8 g8 b8 g8 e8 g8 b8 o6 e8 | o6 e4 d8 c8 o5 b4 a4 | ' +
-    'o5 g8 b8 o6 d8 o5 b8 g8 b8 o6 d8 g8 | o6 a4 g8 f+8 e4 d4 | o6 c8 d8 e8 g8 f+8 e8 d8 c8 | o6 d2 o5 a4 r4',
-  mB: 'o6 e8 r8 e8 r8 e8 d8 c8 e8 | o6 f+8 r8 f+8 r8 f+8 e8 d8 f+8 | o6 d8 r8 d8 r8 d8 c+8 o5 b8 o6 d8 | o6 e2 o5 b4 r4 | ' +
-    'o6 g8 r8 g8 r8 g8 f+8 e8 g8 | o6 a8 r8 a8 r8 a8 g8 f+8 a8 | o6 b4 a8 g8 f+8 g8 a4 | o6 g2. r4',
-  ap: '1.5.8.5.1.5.8.5.', bass: '1.1.5.5.1.1.5.5.',
-  v1: ALL => '@vstac v7 ' + gen(ALL, '8.8.8.8.8.8.8.8.', 64),
-  drums: '[k8 x8 s8 x8 k8 k8 s8 x8]15 k8 x8 s8 x8 S16 S16 S16 S16 S16 S16 S16 S16',
+// DISTRICT 3 "Clockwork Square" — G major, staccato and ticking; the bridge winds the clock up through A minor
+const C_A = 'o5 g8 b8 o6 d8 o5 b8 g8 b8 o6 d8 g8 | o6 f+4 e8 d8 a4 f+4 | o5 e8 g8 b8 g8 e8 g8 b8 o6 e8 | o6 e4 d8 c8 o5 b4 a4 | ' +
+  'o5 g8 b8 o6 d8 o5 b8 g8 b8 o6 d8 g8 | o6 a4 g8 f+8 e4 d4 | o6 c8 d8 e8 g8 f+8 e8 d8 c8 | ';
+const st2 = piece({
+  t16: 5, scale: SC_G, ab: 55, loop: 1,
+  secs: [
+    { ch: 'G D', m: 'r1 | r2 o6 d8 c8 o5 b8 a8', acc: ['F-------F-------'], bass: '1.1.5.5.1.1.5.5.', v2: 'chop', chop: '8.8.8.8.8.8.8.8.',
+      d0: 'x8 x8 x8 x8 x8 x8 x8 x8', dr: 'x8 x8 x8 x8 x8 x8 x8 x8', fill: 'k8 x8 s8 x8 S16 S16 S16 S16 R4' },
+    { ch: 'G D Em C G D C D', m: C_A + 'o6 d2 o5 a4 r4', acc: ['1.5.8.5.1.5.8.5.'], bass: '1.1.5.5.1.1.5.5.', v2: 'chop', chop: '8.8.8.8.8.8.8.8.',
+      d0: 'c+k8 x8 s8 x8 k8 k8 s8 x8', dr: 'k8 x8 s8 x8 k8 k8 s8 x8', fill: FILL2 },
+    { ch: 'C D Bm Em C D G G', m: 'o6 e8 r8 e8 r8 e8 d8 c8 e8 | o6 f+8 r8 f+8 r8 f+8 e8 d8 f+8 | o6 d8 r8 d8 r8 d8 c+8 o5 b8 o6 d8 | o6 e2 o5 b4 r4 | ' +
+      'o6 g8 r8 g8 r8 g8 f+8 e8 g8 | o6 a8 r8 a8 r8 a8 g8 f+8 a8 | o6 b4 a8 g8 f+8 g8 a4 | o6 g2. r4',
+      acc: ['1.5.8.5.3.5.8.5.'], bass: '1.8.1.8.1.8.1.a.', v2: 'arp', arp: '8.5.3.5.8.5.3.5.', saw: '1.1.....1.1.....',
+      d0: 'c+k8 x8 s8 x8 k16 k16 x8 s8 x8', dr: 'k8 x8 s8 x8 k16 k16 x8 s8 x8', fill: FILL2 },
+    { ch: 'G D Em C G D C D', m: C_A + 'o6 d4 r8 o5 a8 b8 o6 c8 d8 e8', acc: ['1.5.8.5.1.5.8.5.'], bass: '1.81.8.81.8.5.8.', v2: 'harm', saw: '1.......1.......', sawI: 'sbrass', sawV: 6,
+      d0: 'c+k8 x16 x16 s8 x8 k8 k8 s8 x16 x16', dr: 'k8 x16 x16 s8 x8 k8 k8 s8 x16 x16', fill: FILL1 },
+    { ch: 'Am D G Em Am D Bm D7', m: 'o6 e8 r8 c8 e8 a4 g4 | o6 f+8 e8 d8 f+8 a8 f+8 d8 o5 a8 | o5 b8 o6 d8 g8 b8 a8 g8 f+8 g8 | o6 e2 b4 g4 | ' +
+      'o6 c8 e8 a8 o7 c8 o6 b8 a8 g8 e8 | o6 f+8 a8 o7 d8 o6 a8 f+4 d4 | o6 d8 e8 f+8 d8 b4 a8 f+8 | o6 a4 f+4 e4 c4',
+      acc: ['F---F---F---F---'], bass: '1.8.1.8.1.8.1.a.', v2: 'chop', chop: '..3...5...3...5.', saw: '1-------5-------', sawI: 'sbrass', sawV: 7,
+      d0: 'c+k8 x8 s8 x8 k8 x8 s8 x16 x16', dr: 'k8 x8 s8 x8 k8 x8 s8 x16 x16', fill: FILL1 },
+  ],
 });
-// DISTRICT 4 "Snowy Hills" — E minor, sleigh bells
-const st3 = tune({
-  t16: 6,
-  A: 'Em C G D Em C Am B', B: 'C D G Em C D B B',
-  mA: 'o5 b4. o6 e8 g4 f+4 | o6 e4. d8 c4 o5 b4 | o5 b4. o6 d8 g4 b4 | o6 a2 f+4 r4 | ' +
-    'o5 b4. o6 e8 g4 b4 | o6 a8 g8 e8 c8 e4 g4 | o6 f+8 e8 c8 o5 a8 o6 c4 e4 | o6 d+2 o5 b4 r4',
-  mB: 'o6 g4 e4 g8 a8 b4 | o6 a4 f+4 d4 a4 | o6 g8 f+8 g8 a8 b4 o7 d4 | o6 b2. r4 | ' +
-    'o6 g4 e4 g8 a8 b4 | o6 a4 f+4 a8 b8 o7 c4 | o6 b8 a8 f+8 d+8 f+4 a4 | o6 b2 d+4 f+4',
-  ap: '1.5.8.9.8.5.1.5.', bass: '1.......5...1...',
-  v1: ALL => '@bell v7 ' + gen(ALL, '8...5...9...5...', 64),
-  drums: '[k8 h16 h16 s8 h16 h16 k8 h16 h16 s8 h8]15 k8 h8 s8 h8 S16 S16 S16 S16 c+S8 S8',
+// DISTRICT 4 "Snowy Hills" — E minor, sleigh bells; the bridge opens out on C and D like the view from the top
+const W_A = 'o5 b4. o6 e8 g4 f+4 | o6 e4. d8 c4 o5 b4 | o5 b4. o6 d8 g4 b4 | o6 a2 f+4 r4 | ' +
+  'o5 b4. o6 e8 g4 b4 | o6 a8 g8 e8 c8 e4 g4 | o6 f+8 e8 c8 o5 a8 o6 c4 e4 | ';
+const st3 = piece({
+  t16: 6, scale: SC_Em, ab: 52, loop: 1,
+  secs: [
+    { ch: 'Em C Em B', m: 'r1 | r1 | r1 | r2 r8 o5 e8 f+8 a8', acc: ['F-------F-------'], bass: '1.......5...1...', v2: 'arp', arp: '8...5...9...5...',
+      d0: 'H16 H16 H16 H16 H16 H16 H16 H16 H16 H16 H16 H16 H16 H16 H16 H16', dr: 'k8 H16 H16 s8 H16 H16 k8 H16 H16 s8 H8', fill: FILL1 },
+    { ch: 'Em C G D Em C Am B', m: W_A + 'o6 d+2 o5 b4 r4', acc: ['1.5.8.9.8.5.1.5.'], bass: '1.......5...1...', v2: 'arp', arp: '8...5...9...5...',
+      d0: 'c+k8 h16 h16 s8 h16 h16 k8 h16 h16 s8 h8', dr: 'k8 h16 h16 s8 h16 h16 k8 h16 h16 s8 h8', fill: FILL2 },
+    { ch: 'C D G Em C D B B', m: 'o6 g4 e4 g8 a8 b4 | o6 a4 f+4 d4 a4 | o6 g8 f+8 g8 a8 b4 o7 d4 | o6 b2. r4 | ' +
+      'o6 g4 e4 g8 a8 b4 | o6 a4 f+4 a8 b8 o7 c4 | o6 b8 a8 f+8 d+8 f+4 a4 | o6 b2 d+4 f+4',
+      acc: ['1.5.8.5.3.5.8.5.'], bass: '1...5...1...5.a.', v2: 'pad', saw: '1-------1-------', sawI: 'sbrass', sawV: 6,
+      d0: 'c+k8 H16 H16 s8 H16 H16 k8 H16 H16 s8 H8', dr: 'k8 H16 H16 s8 H16 H16 k8 H16 H16 s8 H8', fill: FILL2 },
+    { ch: 'Em C G D Em C Am B', m: W_A + 'o6 d+4 r8 o5 b8 o6 d+8 f+8 a8 b8', acc: ['1.5.8.9.8.5.1.5.'], bass: '1.8.5.8.1.8.5.8.', v2: 'harm', saw: '1.......1.......', sawI: 'sbrass', sawV: 6,
+      d0: 'c+k8 h16 h16 s8 h16 h16 k8 h16 h16 s8 h8', dr: 'k8 h16 h16 s8 h16 h16 k8 h16 h16 s8 h8', fill: FILL1 },
+    { ch: 'C D Bm Em Am D G B7', m: 'o7 c4. o6 b8 g4 e4 | o6 f+4. g8 a4 d4 | o6 b8 a8 f+8 d8 f+4 b4 | o6 g2. r4 | ' +
+      'o6 a8 b8 o7 c8 e8 d8 c8 o6 b8 a8 | o6 f+8 a8 o7 d8 c8 o6 b8 a8 f+8 d8 | o6 g8. a16 b8 g8 d4 b4 | o6 a4 f+4 d+4 o5 b4',
+      acc: ['F-------F-------'], bass: '1.8.1.8.1.8.1.a.', v2: 'arp', arp: '8.5.3.5.8.5.3.5.', saw: '1-------5-------', sawI: 'sbrass', sawV: 7,
+      d0: 'c+k8 h8 s8 h8 k16 k16 h8 s8 h8', dr: 'k8 h8 s8 h8 k16 k16 h8 s8 h8', fill: FILL1 },
+  ],
 });
-// DISTRICT 5 "Moonlit Castle" — C minor, a dark gallop
-const st4 = tune({
-  t16: 5,
-  A: 'Cm Cm Ab Bb Cm Cm Fm G', B: 'Ab Bb Gm Cm Ab Bb G G',
-  mA: 'o5 g8 o6 c8 e-8 g8 f8 e-8 d8 c8 | o6 e-4 d4 c2 | o5 a-8 o6 c8 e-8 a-8 g8 f8 e-8 c8 | o6 d4. e-8 f4 d4 | ' +
-    'o5 g8 o6 c8 e-8 g8 a-8 g8 f8 e-8 | o6 g4 e-4 c2 | o6 f8 g8 a-8 g8 f8 e-8 d8 c8 | o5 b2 o6 d4 r4',
-  mB: 'o6 e-4. f8 g4 a-4 | o6 f4. g8 a-4 b-4 | o6 b-8 a-8 g8 f8 g4 d4 | o6 e-2. r4 | ' +
-    'o6 a-4. g8 f4 e-4 | o6 f4. e-8 d4 o5 b-4 | o5 b8 o6 c8 d8 e-8 f8 e-8 d8 c8 | o5 b4 o6 d4 f4 g4',
-  ap: '1.5.8.5.1.5.8.5.', bass: '1.11.11.1.11.5.8',
-  v1: ALL => '@vhorn v8 ' + gen(ALL, '3-------5-------', 64), saw: '1.......1.....1.',
-  drums: '[k8 k16 h16 s8 h8 k16 k16 h8 s8 h8]15 K8 h8 S8 h8 S16 S16 S16 S16 B8 B8',
+// DISTRICT 5 "Moonlit Castle" — C minor, a dark gallop; the bridge falls through F minor to the dominant
+const K_A = 'o5 g8 o6 c8 e-8 g8 f8 e-8 d8 c8 | o6 e-4 d4 c2 | o5 a-8 o6 c8 e-8 a-8 g8 f8 e-8 c8 | o6 d4. e-8 f4 d4 | ' +
+  'o5 g8 o6 c8 e-8 g8 a-8 g8 f8 e-8 | o6 g4 e-4 c2 | o6 f8 g8 a-8 g8 f8 e-8 d8 c8 | ';
+const GAL = 'k8 k16 h16 s8 h8 k16 k16 h8 s8 h8';
+const st4 = piece({
+  t16: 5, scale: SC_Cm, ab: 55, loop: 1,
+  secs: [
+    { ch: 'Cm G', m: 'r1 | r2 o5 g8 a-8 b8 o6 d8', acc: ['F-------F-------'], bass: '1.11.11.1.11.5.8', v2: 'pad', saw: '1.......1.......',
+      d0: 'K4 r4 K4 r4', dr: GAL, fill: 'K8 s16 s16 B8 s16 s16 B16 B16 B16 B16 R4' },
+    { ch: 'Cm Cm Ab Bb Cm Cm Fm G', m: K_A + 'o5 b2 o6 d4 r4', acc: ['1.5.8.5.1.5.8.5.'], bass: '1.11.11.1.11.5.8', v2: 'pad', saw: '1.......1.....1.',
+      d0: 'c+' + GAL, dr: GAL, fill: 'K8 h8 S8 h8 S16 S16 S16 S16 B8 B8' },
+    { ch: 'Ab Bb Gm Cm Ab Bb G G', m: 'o6 e-4. f8 g4 a-4 | o6 f4. g8 a-4 b-4 | o6 b-8 a-8 g8 f8 g4 d4 | o6 e-2. r4 | ' +
+      'o6 a-4. g8 f4 e-4 | o6 f4. e-8 d4 o5 b-4 | o5 b8 o6 c8 d8 e-8 f8 e-8 d8 c8 | o5 b4 o6 d4 f4 g4',
+      acc: ['1.5.8.5.3.5.8.5.'], bass: '1.8.1.8.1.8.1.a.', v2: 'chop', chop: '3.3.5.5.3.3.5.5.', saw: '1.....1.....1...',
+      d0: 'c+' + GAL, dr: GAL, fill: 'K8 h8 S8 h8 S16 S16 S16 S16 B8 B8' },
+    { ch: 'Cm Cm Ab Bb Cm Cm Fm G', m: K_A + 'o5 b4 r8 o6 d8 e-8 f8 g8 a-8', acc: ['1.5.8.5.1.5.8.5.'], bass: '1.81.8.81.8.5.8.', v2: 'harm', saw: '1.......1.......', sawI: 'sbrass', sawV: 7,
+      d0: 'c+' + GAL, dr: GAL, fill: 'K8 s16 s16 B8 s16 s16 B16 B16 B16 B16 R4' },
+    { ch: 'Fm Bb Eb Ab Fm G Cm G', m: 'o6 a-8. g16 f8 e-8 f4 c4 | o6 d8 e-8 f8 a-8 g8 f8 e-8 d8 | o6 e-4. f8 g4 b-4 | o6 a-8 g8 f8 e-8 c2 | ' +
+      'o6 c8 d8 e-8 f8 a-8 g8 f8 e-8 | o6 d8 e-8 f8 d8 o5 b4 g4 | o6 c8 e-8 g8 o7 c8 o6 b-8 a-8 g8 f8 | o6 g4 f4 e-4 d4',
+      acc: ['F---F---F---F---'], bass: '1.8.1.8.1.8.1.a.', v2: 'arp', arp: '8.5.3.5.8.5.3.5.', saw: '1-------5-------', sawI: 'sbrass', sawV: 8,
+      d0: 'c+' + GAL, dr: GAL, fill: 'K8 s16 s16 B8 s16 s16 B16 B16 B16 B16 R4' },
+  ],
 });
+
 // the training flight: unhurried, F major
 const TR = 'F Dm Bb C F Dm Bb C';
 const train = {

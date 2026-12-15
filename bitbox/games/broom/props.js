@@ -322,6 +322,105 @@ function resident(v) {
   });
 }
 
+
+/* ---------------- the small things by the way (decor, never in the flying room: claude/bitbox-broom-spec.md §5) ---------------- */
+function barrel() {
+  return SP(1.0, 1.2, 0.5, 1.2, 28, g => {
+    g.beginPath(); g.moveTo(0.12, 0.08); g.quadraticCurveTo(0.0, 0.6, 0.12, 1.15); g.lineTo(0.88, 1.15); g.quadraticCurveTo(1.0, 0.6, 0.88, 0.08); g.closePath(); H.fill(g, 'wd2');
+    H.rect(g, 0.12, 0.08, 0.2, 1.07, 'wd3'); H.rect(g, 0.68, 0.08, 0.2, 1.07, 'wd1');
+    for (const y of [0.22, 0.95]) H.rect(g, 0.04, y, 0.92, 0.09, 'st1');
+    H.ell(g, 0.5, 0.1, 0.38, 0.08, 'wd3'); H.ell(g, 0.5, 0.1, 0.3, 0.05, 'wd1');
+  });
+}
+function crates() {
+  return SP(1.9, 1.8, 0.95, 1.8, 26, g => {
+    const box = (x, y, w, h) => { H.rect(g, x, y, w, h, 'wd3'); H.rect(g, x, y, w, 0.12, 'wd4'); H.rect(g, x + w - 0.12, y, 0.12, h, 'wd1'); g.strokeStyle = BP.wd1; g.lineWidth = 0.07; g.beginPath(); g.moveTo(x + 0.08, y + 0.1); g.lineTo(x + w - 0.1, y + h - 0.08); g.stroke(); H.rect(g, x + 0.08, y + h * 0.45, w - 0.16, 0.08, 'wd1'); };
+    box(0.05, 0.85, 0.95, 0.92); box(0.95, 0.95, 0.85, 0.82); box(0.4, 0.1, 0.8, 0.76);
+    H.rect(g, 0.55, 0.35, 0.5, 0.25, 'cream2'); H.rect(g, 0.62, 0.42, 0.36, 0.05, 'tl2');
+  });
+}
+function planter(v) {
+  // a stone tub with a clipped bay tree (v 1) or flowers (v 0)
+  return SP(1.6, v ? 3.0 : 1.3, 0.8, v ? 3.0 : 1.3, 24, g => {
+    const H0 = v ? 3.0 : 1.3;
+    H.poly(g, [0.15, H0 - 0.75, 1.45, H0 - 0.75, 1.3, H0, 0.3, H0], 'st4'); H.rect(g, 0.1, H0 - 0.85, 1.4, 0.15, 'st5'); H.poly(g, [1.1, H0 - 0.75, 1.45, H0 - 0.75, 1.3, H0, 1.0, H0], 'st3');
+    if (v) { H.rect(g, 0.74, 0.9, 0.12, 1.4, 'wd1'); H.ell(g, 0.8, 0.75, 0.62, 0.68, 'gr1'); H.ell(g, 0.68, 0.6, 0.42, 0.42, 'gr2'); H.ell(g, 0.6, 0.48, 0.18, 0.16, 'gr3'); }
+    else { for (let k = 0; k < 6; k++) { H.ell(g, 0.3 + k * 0.2, H0 - 0.92 + (k & 1) * 0.08, 0.16, 0.14, 'gr2'); } for (let k = 0; k < 5; k++) H.ell(g, 0.35 + k * 0.22, H0 - 1.0 - (k & 1) * 0.1, 0.09, 0.09, ['pk1', 'gd2', 'red2', 'pk2', 'cream'][k]); }
+  });
+}
+function bench() {
+  return SP(2.4, 1.2, 1.2, 1.2, 24, g => {
+    for (const x of [0.25, 2.0]) { H.rect(g, x, 0.55, 0.14, 0.65, 'ink2'); H.rect(g, x - 0.04, 1.1, 0.22, 0.1, 'ink2'); }
+    H.rect(g, 0.1, 0.62, 2.2, 0.14, 'wd3'); H.rect(g, 0.1, 0.62, 2.2, 0.05, 'wd4');
+    H.rect(g, 0.1, 0.1, 2.2, 0.12, 'wd3'); H.rect(g, 0.1, 0.3, 2.2, 0.12, 'wd2'); H.rect(g, 0.2, 0.1, 0.1, 0.55, 'ink2'); H.rect(g, 2.1, 0.1, 0.1, 0.55, 'ink2');
+  });
+}
+function fountain() {
+  return SP(3.6, 3.4, 1.8, 3.4, 20, g => {
+    H.ell(g, 1.8, 2.9, 1.75, 0.45, 'st3'); H.rect(g, 0.05, 2.9, 3.5, 0.45, 'st3'); H.ell(g, 1.8, 2.9, 1.75, 0.42, 'st5'); H.ell(g, 1.8, 2.92, 1.55, 0.32, 'wa2'); H.ell(g, 1.6, 2.88, 0.7, 0.12, 'wa4');
+    H.rect(g, 1.62, 1.4, 0.36, 1.5, 'st4'); H.rect(g, 1.62, 1.4, 0.1, 1.5, 'st5'); H.ell(g, 1.8, 1.4, 0.85, 0.22, 'st4'); H.ell(g, 1.8, 1.38, 0.72, 0.14, 'wa3');
+    g.lineWidth = 0.08; g.strokeStyle = BP.mg3; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(1.8, 0.8); g.quadraticCurveTo(1.8 + sd * 0.9, 0.2, 1.8 + sd * 1.3, 2.8); g.stroke(); }
+    H.rect(g, 1.76, 0.25, 0.08, 1.15, 'mg2'); H.ell(g, 1.8, 0.25, 0.14, 0.12, 'white');
+  });
+}
+function buoy() {
+  return SP(0.9, 1.8, 0.45, 1.8, 28, g => {
+    H.poly(g, [0.2, 1.3, 0.7, 1.3, 0.85, 1.65, 0.05, 1.65], 'red'); H.rect(g, 0.05, 1.45, 0.8, 0.1, 'white');
+    H.poly(g, [0.32, 0.4, 0.58, 0.4, 0.66, 1.3, 0.24, 1.3], 'red2'); H.rect(g, 0.28, 0.75, 0.34, 0.14, 'white');
+    H.rect(g, 0.38, 0.12, 0.14, 0.3, 'ink2'); H.ell(g, 0.45, 0.12, 0.12, 0.12, 'gd2');
+    H.ell(g, 0.45, 1.68, 0.5, 0.1, 'wa3');
+  });
+}
+function snowman() {
+  return SP(1.5, 2.4, 0.75, 2.4, 26, g => {
+    H.ell(g, 0.75, 1.85, 0.6, 0.52, 'sn3'); H.ell(g, 0.95, 1.95, 0.32, 0.38, 'sn2');
+    H.ell(g, 0.75, 1.05, 0.44, 0.4, 'sn3'); H.ell(g, 0.92, 1.12, 0.22, 0.26, 'sn2');
+    H.ell(g, 0.75, 0.52, 0.32, 0.3, 'sn3');
+    H.rect(g, 0.45, 0.72, 0.62, 0.14, 'red'); H.rect(g, 0.88, 0.72, 0.16, 0.45, 'red2');
+    H.rect(g, 0.5, 0.18, 0.5, 0.1, 'ink2'); H.rect(g, 0.58, -0.02, 0.34, 0.22, 'ink2'); H.rect(g, 0.58, 0.14, 0.34, 0.05, 'tl2');
+    H.ell(g, 0.66, 0.48, 0.04, 0.05, 'ink'); H.ell(g, 0.84, 0.48, 0.04, 0.05, 'ink'); H.poly(g, [0.75, 0.55, 1.05, 0.6, 0.75, 0.62], 'lamp2');
+    for (const y of [0.95, 1.15]) H.ell(g, 0.75, y, 0.04, 0.04, 'ink');
+    H.line(g, [0.35, 1.0, 0.0, 0.7], 'wd1', 0.06); H.line(g, [1.15, 1.0, 1.45, 0.75], 'wd1', 0.06);
+  });
+}
+function post() {
+  // a snow pole marking the lane: red and white, a cap of snow
+  return SP(0.5, 2.2, 0.25, 2.2, 28, g => { for (let k = 0; k < 5; k++) H.rect(g, 0.17, 0.25 + k * 0.38, 0.16, 0.38, k & 1 ? 'white' : 'red'); H.ell(g, 0.25, 0.22, 0.2, 0.1, 'sn3'); H.ell(g, 0.25, 2.12, 0.24, 0.08, 'sn3'); });
+}
+function woodpile() {
+  return SP(2.0, 1.3, 1.0, 1.3, 26, g => {
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++) { const x = 0.3 + r * 0.22 + k * 0.45, y = 1.05 - r * 0.36; H.ell(g, x, y, 0.22, 0.2, 'wd2'); H.ell(g, x, y, 0.13, 0.12, 'wd4'); H.ell(g, x, y, 0.05, 0.05, 'wd3'); }
+    H.ell(g, 0.95, 0.25, 0.75, 0.16, 'sn3'); H.ell(g, 0.8, 0.22, 0.4, 0.08, 'white');
+  });
+}
+function flagpole(v) {
+  // a tall pole on the causeway's parapet with a long hanging banner (a crescent and a star)
+  const c = v ? ['hat1', 'hat2', 'gd2'] : ['tl1', 'tl2', 'gd2'];
+  return SP(1.6, 8.0, 0.4, 8.0, 14, g => {
+    H.rect(g, 0.32, 0.4, 0.14, 7.6, 'ink2'); H.rect(g, 0.34, 0.4, 0.04, 7.6, 'st3'); H.ell(g, 0.39, 0.32, 0.14, 0.14, 'gd2');
+    H.rect(g, 0.45, 0.7, 1.0, 0.1, 'ink2');
+    g.beginPath(); g.moveTo(0.5, 0.8); g.lineTo(1.4, 0.8); g.lineTo(1.4, 3.5); g.lineTo(0.95, 3.1); g.lineTo(0.5, 3.5); g.closePath(); H.fill(g, c[1]);
+    H.poly(g, [1.15, 0.8, 1.4, 0.8, 1.4, 3.5, 1.15, 3.3], c[0]); H.rect(g, 0.5, 0.8, 0.9, 0.1, c[2]);
+    H.ell(g, 0.92, 1.8, 0.3, 0.3, c[2]); H.ell(g, 1.02, 1.72, 0.25, 0.25, c[1]); H.star(g, 0.98, 2.45, 0.14, c[2], 5);
+    H.rect(g, 0.25, 7.8, 0.3, 0.2, 'st2');
+  });
+}
+function statue() {
+  // a stone knight with a sword before him on a plinth, moonlit on the left
+  return SP(1.8, 4.6, 0.9, 4.6, 18, g => {
+    H.rect(g, 0.2, 3.3, 1.4, 1.3, 'st3'); H.rect(g, 0.1, 3.2, 1.6, 0.2, 'st4'); H.rect(g, 0.1, 4.45, 1.6, 0.15, 'st4'); H.rect(g, 1.2, 3.3, 0.4, 1.3, 'st2');
+    H.poly(g, [0.5, 1.4, 1.3, 1.4, 1.4, 3.2, 0.4, 3.2], 'st4'); H.poly(g, [1.0, 1.4, 1.3, 1.4, 1.4, 3.2, 1.05, 3.2], 'st3');
+    H.ell(g, 0.9, 1.05, 0.3, 0.34, 'st4'); H.rect(g, 0.62, 0.95, 0.56, 0.1, 'st2'); H.poly(g, [0.75, 0.72, 0.9, 0.35, 1.05, 0.72], 'st5');
+    H.ell(g, 0.5, 1.55, 0.2, 0.18, 'st5'); H.ell(g, 1.3, 1.55, 0.2, 0.18, 'st3');
+    H.rect(g, 0.86, 1.7, 0.08, 1.5, 'st6'); H.rect(g, 0.7, 1.85, 0.4, 0.08, 'st5');
+    H.rect(g, 0.5, 1.4, 0.08, 1.8, 'st5');
+  });
+}
+function floatlamp(v) {
+  const c = [['tl3', 'red2'], ['gd1', 'gd2'], ['pk1', 'pk2']][v];
+  return SP(0.9, 0.8, 0.45, 0.8, 30, g => { H.ell(g, 0.45, 0.7, 0.42, 0.1, 'wa3'); H.poly(g, [0.15, 0.65, 0.75, 0.65, 0.7, 0.2, 0.2, 0.2], c[0]); H.poly(g, [0.2, 0.62, 0.45, 0.62, 0.42, 0.22, 0.24, 0.22], c[1]); H.rect(g, 0.15, 0.15, 0.6, 0.08, 'ink2'); });
+}
+
 /* ---------------- per district ---------------- */
 const CACHE = {};
 function forStage(st, si) {
@@ -331,7 +430,9 @@ function forStage(st, si) {
   const S = { house: [], lamp: lamp(), torch: torch(), pine: [0, 1, 2].map(v => pine(v, snow || st.key === 'train')), ring: ring(0), gring: ring(1),
     stall: stall(), boat: [boat(0), boat(1)], lighthouse: lighthouse(), tower: tower(), belframe: belframe(), bell: bell(), keep: keep(),
     banner: banner(st.name), gate: gate(), balloon: [0, 1, 2].map(balloon), crow: [crow(0), crow(1)], sigil: sigil(), parcel: parcel(), firework: firework(),
-    resident: [0, 1, 2, 3].map(resident), span: {} };
+    resident: [0, 1, 2, 3].map(resident), span: {},
+    barrel: barrel(), crates: crates(), planter: [planter(0), planter(1)], bench: bench(), fountain: fountain(), buoy: buoy(), snowman: snowman(), post: post(),
+    woodpile: woodpile(), flagpole: [flagpole(0), flagpole(1)], statue: statue(), floatlamp: [0, 1, 2].map(floatlamp) };
   for (let v = 0; v < 16; v++) S.house.push(house(v, st.th, snow, rnd));
   // the spanning things are made for the widths they span
   S.spanOf = (k, w, gap) => {

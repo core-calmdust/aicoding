@@ -160,7 +160,7 @@ const IN = {
   press: {}, rel: {}, last: 'key',
   // for twin-stick games (HOOK & LADDER, こあ2 2026-12-12「アケ版はツインスティックでも」): the keys held by their code (so a
   // game can tell WASD from the arrows), and a pad's right stick (stick2: [x, y] past the dead zone, else null)
-  codes: {}, stick2: null, ax: null,
+  codes: {}, stick2: null, ax: null, stick1: null,   // stick1: the left stick as [x, y] past a small dead zone (a gun game's sight)
   // a game can move actions to other keys (game.keys, set by app.js): ぺったんたん！ jumps with X and fans with Z
   // (こあ2 2026-12-14「Xでジャンプ、Zで攻撃の方がいいかも」). A key keeps the action it pressed until let go.
   keys: null,
@@ -186,16 +186,17 @@ addEventListener('keydown', e => {
   e.preventDefault(); if (e.repeat) return; IN.last = 'key'; IN.codes[e.code] = a; IN.down(a, 1);
 });
 addEventListener('keyup', e => { const a = IN.codes[e.code] || keyAct(e.code); if (a) { e.preventDefault(); delete IN.codes[e.code]; IN.up(a, 1); } });
-addEventListener('blur', () => { IN.clear(); IN.codes = {}; IN.stick2 = null; IN.aim2 = null; });
+addEventListener('blur', () => { IN.clear(); IN.codes = {}; IN.stick2 = null; IN.stick1 = null; IN.aim2 = null; });
 let padPrev = {};
 function pollPad(padR) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; let p = null;
   for (const q of ps) if (q && q.connected) { p = q; break; }
-  if (!p) { IN.stick2 = null; IN.ax = null; return; }
+  if (!p) { IN.stick2 = null; IN.stick1 = null; IN.ax = null; return; }
   const rx = p.axes[2] || 0, ry = p.axes[3] || 0; IN.stick2 = Math.hypot(rx, ry) > 0.4 ? [rx, ry] : null;
   // A・B (bottom/right) = A (jump), X・Y (left/top) and RB/RT = B (fan) — the console versions use the same (こあ 2026-12-11)
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = i => !!(p.buttons[i] && p.buttons[i].pressed);
-  IN.ax = Math.abs(ax) > 0.1 ? ax : 0;   // the left stick's sideways push, for a game that steers with it (ZENITH GP)
+  IN.ax = Math.abs(ax) > 0.1 ? ax : 0;
+  IN.stick1 = Math.hypot(ax, ay) > 0.16 ? [ax, ay] : null; if (IN.stick1) IN.last = 'pad';   // the left stick's sideways push, for a game that steers with it (ZENITH GP)
   // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12)
   const rA = padR === 'a', rr = b(5) || b(7);
   const pm = IN.padMap, any = l => l.some(b);
