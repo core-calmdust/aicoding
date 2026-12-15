@@ -264,7 +264,8 @@ void draw_play(void) {
   draw_cart();
   for (i = 0; i < S.nsh; i++) draw_shot(&S.sh[i]);
   for (i = 0; i < S.ngh; i++) draw_ghost(&S.gh[i]);
-  if (S.hasBoss) boss_draw();
+  /* the boss at steady sprite numbers: a change in how many columns go in front would shift (and rewrite in the V-blank) all behind */
+  if (S.hasBoss) { spr_hold(0, 0); boss_draw(); }
   draw_items();
   draw_track_things();
   spr_dx = 0;

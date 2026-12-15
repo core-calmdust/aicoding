@@ -12,14 +12,31 @@ static volatile u8 up_ready;
 
 void spr_init(void) { spr_ncol = 0; up_ready = 0; }
 static s16 cu_x0, cu_y0, cu_x1, cu_y1; u8 cu_on;   /* (cu_on: spra.s reads it) */
-void spr_begin(void) { spr_ncol = 0; cu_on = 0; }
+static u16 spr_frames;
+void spr_begin(void) { spr_ncol = 0; cu_on = 0; spr_frames++; }
 void spr_cull(s16 x0, s16 y0, s16 x1, s16 y1) { cu_x0 = x0; cu_y0 = y0; cu_x1 = x1; cu_y1 = y1; cu_on = 1; }
 u16 spr_count(void) { return spr_ncol; }
 /* blank columns (below the screen) up to n: the layers after keep their sprite numbers while what is in front of them
    comes and goes, so the V-blank rewrites only the columns that changed (between.c: its big layers behind) */
 void spr_pad(u16 n) {
   if (n > MAX_COLS) n = MAX_COLS;
-  while (spr_ncol < n) { SprCol *o = &spr_cols[spr_ncol++]; o->e = 0; o->t0 = 0; o->x = 0; o->y = 240; o->n = 1; o->fl = 0; o->pal = 0; }
+  if (spr_ncol < n) {   /* (four long words a column: e; t0, x; y = 240, n = 1, fl; pal, pads) */
+    u32 *o = (u32 *)(spr_cols + spr_ncol); u16 k = n - spr_ncol;
+    spr_ncol = n;
+    while (k--) { *o++ = 0; *o++ = 0; *o++ = 0x00F00100UL; *o++ = 0; }
+  }
+}
+/* a block of the list (from column b to here) padded to the most columns it held lately (the last two windows of
+   64 frames): what follows keeps its sprite numbers while the block's count wobbles, at the cost of a few blank columns */
+#define NHOLD 8
+static u8 hold_n[NHOLD], hold_m[NHOLD], hold_w[NHOLD];
+void spr_hold(u8 id, u16 b) {
+  u16 n = spr_ncol - b; u8 w = (u8)(spr_frames >> 6);
+  if (n > 255) n = 255;
+  if (w != hold_w[id]) { hold_w[id] = w; hold_n[id] = hold_m[id]; hold_m[id] = 0; }
+  if (n > hold_m[id]) hold_m[id] = n;
+  if (n > hold_n[id]) hold_n[id] = n;
+  spr_pad(b + hold_n[id]);
 }
 /* the frame is done: hand its list to the V-blank and build the next one in the other */
 void spr_end(void) {

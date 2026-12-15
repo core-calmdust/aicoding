@@ -34,10 +34,10 @@ void rom_callback_VBlank(void) {
   u16 l0 = REG_LINE;
   vframe++;
   if (vflag) {   /* the main loop finished its frame: its sprites, palettes and fix cells go up now */
-    spr_upload();
-    layers_upload();
+    TM(16,spr_upload());
+    TM(17,layers_upload());
     pal_upload();
-    fix_upload();
+    TM(18,fix_upload());
     vflag = 0;
     { u16 l1 = REG_LINE; vb_lines = l1 >= l0 ? l1 - l0 : l1 + 264 - l0; if (vb_lines > vb_max) vb_max = vb_lines; }
   } else lag++;

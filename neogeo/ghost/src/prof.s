@@ -1,6 +1,6 @@
 | GHOST TRAIN (NEOGEO) — a sampling profiler for PROF builds (tools/prof.sh): the LSPC timer fires every few lines and
-| this counts the interrupted PC in 128-byte buckets (prof_h, read out of the work RAM by the runner).
-    .equ    NB, 8192
+| this counts the interrupted PC in 256-byte buckets (prof_h, read out of the work RAM by the runner).
+    .equ    NB, 4096
     .globl  rom_handler_Timer
     .globl  prof_h
     .globl  prof_init
@@ -9,7 +9,7 @@ rom_handler_Timer:
     move.w  #2, 0x3C000C            | ack
     move.l  %d0, -(%sp)
     move.l  6(%sp), %d0             | the PC (above SR, and d0 just pushed)
-    lsr.l   #7, %d0
+    lsr.l   #8, %d0
     cmp.l   #NB, %d0
     bcc.s   1f
     add.l   %d0, %d0

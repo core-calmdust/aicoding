@@ -13,6 +13,8 @@
 #define K_COYOTE 6
 #define K_BUFFER 8
 #define K_AIR_PULL FX(0.008)
+/* fmul(a, k) for a constant k in 0..1 (no call, the same result) */
+static inline fx fmulk(fx a, u16 k) { u8 neg = a < 0; u32 u = neg ? -(u32)a : (u32)a; u32 r = (mulu16((u16)u, k) >> 16) + mulu16((u16)(u >> 16), k); return neg ? -(fx)r : (fx)r; }
 fx spd_cruise = FX(1.6), spd_fast = FX(2.4), spd_slow = FX(1.0);
 
 static u8 seg(const Rail *r, s16 xi) {   /* the segment holding x (binary search on the points' x) */
@@ -36,7 +38,7 @@ static RailAt at(const Rail *r, fx x, u8 ws) {
     s16 s0 = ESIN_Q[i], s1 = ESIN_Q[i + 1]; s16 sn = s0 + (s16)(muls16(s1 - s0, f) >> 8);   /* sin πt, Q14 */
     s32 v = muls16(sn, dy) << 2;                 /* dy sin πt, Q16 */
     v = v < 0 ? -(s32)udiv32_16((u32)-v, (u16)w) : (s32)udiv32_16((u32)v, (u16)w);
-    o.s = fmul(v, FX(1.5707963267948966));
+    o.s = v + fmulk(v, (u16)(FX(1.5707963267948966) - 65536));   /* (v · π/2) */
   }
   return o;
 }
@@ -71,7 +73,7 @@ u8 phys_step(Cart *C, const Inp *in, const Course *L) {
   if (C->rail >= 0) {
     const Rail *r = &L->rails[C->rail]; RailAt a; fx ox;
     if (C->sok) a.s = C->s; else a = rail_at(r, C->x);   /* (the slope here, kept from the last step's move) */
-    C->vx += fmul(want - C->vx, K_PULL) + fmul(K_SLOPE, a.s);
+    C->vx += fmulk(want - C->vx, K_PULL) + fmulk(a.s, K_SLOPE);
     if (C->vx < K_VMIN) C->vx = K_VMIN; if (C->vx > K_VMAX) C->vx = K_VMAX;
     C->sok = 0;
     if (C->buf) { C->buf = 0; C->vy = fmul(C->vx, a.s) - K_JUMP; C->rail = -1; C->jumping = 1; C->air = 0; C->coy = 0; C->y += C->vy; C->x += C->vx; return EV_JUMP; }
@@ -96,7 +98,7 @@ u8 phys_step(Cart *C, const Inp *in, const Course *L) {
   if (C->buf) C->buf--;
   C->vy += C->vy < 0 ? (C->jumping && in->jh ? K_G_HOLD : K_G_REL) : K_G_FALL;
   if (C->vy > K_VFALL) C->vy = K_VFALL;
-  C->vx += fmul(want - C->vx, K_AIR_PULL);
+  C->vx += fmulk(want - C->vx, K_AIR_PULL);
   if (C->vx < K_VMIN) C->vx = K_VMIN; if (C->vx > K_VMAX) C->vx = K_VMAX;
   nx = C->x + C->vx; ny = C->y + C->vy;
   if (C->vy >= 0) {

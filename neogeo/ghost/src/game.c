@@ -104,6 +104,7 @@ static void step_fx(void) {
   for (i = j = 0; i < S.npop; i++) { Pop *p = &S.pops[i]; p->t--; if (p->t > 25) p->y -= FX(0.4); if (p->t > 0) { if (i != j) S.pops[j] = *p; j++; } }
   S.npop = j;
   if (S.shake) S.shake--;
+  if (S.flash) S.flash--;   /* (game.js only counts it down on the storm stage: a shell's flash then stays) */
 }
 
 /* ---- the cart's box, the lamp, the beam ---- */
@@ -135,13 +136,15 @@ u8 box_cart(fx x0, fx x1, fx y0, fx y1) {   /* the cart's box overlaps x0..x1 ×
    a few frames (PJ_BUDGET steps a frame, path_tick) and handed over shifted to the present: index 0 is now. ---- */
 #define PJ_BUDGET 2   /* (a step is ~5 raster lines on the 68000) */
 CartPt cpaths[NPATH][CPATH_MAX + 1]; u8 cpaths_n[NPATH];
-static struct { Cart c; Inp in; u8 n, i, owner, done; u16 f0; } PJ[NPATH];
+static struct { Cart c; Inp in; u8 n, i, owner, done; u16 f0; } PJ[4];
 static u8 pbad_r[NPATH];
 static void pj_put(u8 slot, u8 i, const Cart *c) { CartPt *q = &cpaths[slot][i]; q->x = c->x; q->y = c->y; q->air = c->rail < 0; }
 #ifdef PERF
 u16 pt_last, pt_one;
 #endif
-void path_reset(void) { u8 i; for (i = 0; i < NPATH; i++) PJ[i].owner = PO_NONE; }
+void path_fresh(u8 slot) { pbad_r[slot] = 0; }
+void pj_put_pt(u8 slot, u8 i, const Cart *c) { pj_put(slot, i, c); }
+void path_reset(void) { u8 i; for (i = 0; i < 4; i++) PJ[i].owner = PO_NONE; }
 u8 path_get(u8 slot, u8 owner, u8 n, const Inp *in) {
   typeof(PJ[0]) *j = &PJ[slot]; u16 d = (u16)(S.frame - j->f0);
   if (j->owner == owner && j->done) {
@@ -162,14 +165,14 @@ u8 path_get(u8 slot, u8 owner, u8 n, const Inp *in) {
 }
 static u8 pj_step(void) {   /* one step of the first unfinished job; 0 if none */
   u8 s;
-  for (s = 0; s < NPATH; s++) {
+  for (s = 0; s < 4; s++) {
     typeof(PJ[0]) *j = &PJ[s];
     if (j->owner == PO_NONE || j->done) continue;
     phys_step(&j->c, &j->in, L); pj_put(s, ++j->i, &j->c);
     if (j->i >= j->n) j->done = 1;
     return 1;
   }
-  return 0;
+  return boss_pj_step();
 }
 /* a couple of steps a frame for sure (path_tick), and as many more as the frame has time for once it is drawn
    (path_idle, from the main loop: until the raster nears the V-blank) */
@@ -363,7 +366,7 @@ static void step_ghosts(u8 on) {
     case GK_FRAME:
       if (g->st == GS_FRAME) {
         if (g->t >= 50) {
-          fx bx = g->x - fmul(FX(42), sp), ry, yd; s8 rb = rail_below(L, bx, g->y, &ry); u8 k, low = 0;
+          fx bx = g->x - fmul(FX(42), sp), ry, yd; s8 rb = rail_below(L, bx, g->y, &ry); u8 low = 0;
           g->st = GS_FLY; g->t2 = 0; g->y0 = g->y;
           yd = rb >= 0 ? ry - FXI(44) : g->y + FXI(40);
           if (gap_near(bx - FXI(70), bx + FXI(70))) low = 1;
@@ -502,7 +505,7 @@ static void step_shots(u8 on) {
 
 /* ---- the stage hazards that wait for a fair moment (game.js cogLaunch, shellLaunch) ---- */
 Shot *cog_launch(void) {
-  fx sx = S.camx + FXI(SW + 8), ry; u8 t, k, ok, gi; Shot *b;
+  fx sx = S.camx + FXI(SW + 8), ry; u8 t, ok, gi; Shot *b;
   if (!path_get(1, PO_COG, 150, NULL)) return NULL;
   for (t = 50; t < 140 && t < cpaths_n[1]; t++) {
     const CartPt *q = &cpaths[1][t]; fx meet = sx - FMULI(FX(0.9), t);

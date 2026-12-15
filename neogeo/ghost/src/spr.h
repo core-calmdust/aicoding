@@ -28,7 +28,8 @@ void spr_tile(u16 tile, s16 x, s16 y, u8 pal);               /* one 16×16 tile 
 /* text in the 8×8 arcade font: sc 1 (shadow or not) or 2 (with its shadow); align 0 left 1 centre 2 right; returns the width */
 s16 spr_text(const char *s, s16 x, s16 y, u8 pal, u8 align, u8 sc, u8 shadow);
 u16 spr_count(void);
-void spr_pad(u16 n);              /* blank columns up to n (keeps the sprite numbers of what is drawn next) */
+void spr_pad(u16 n);
+void spr_hold(u8 id, u16 b);       /* pad columns b.. to the most this block (id 0..7) held lately */              /* blank columns up to n (keeps the sprite numbers of what is drawn next) */
 void spr_upload(void);            /* in the V-blank */
 void spr_col(const u16 *e, u8 n, s16 x, s16 y);   /* a layer's column: always one sprite (blank when empty) */
 #endif

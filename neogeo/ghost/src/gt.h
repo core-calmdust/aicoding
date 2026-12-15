@@ -51,7 +51,7 @@ enum { WHY_FALL, WHY_GHOST };
 enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_GHOSTBONUS, TR_NOMISS, TR_PERFECT };
 typedef struct { fx x, y; u8 air; } CartPt;
 #define CPATH_MAX 230
-#define NPATH 4
+#define NPATH 7   /* (0-3 for anyone, 4-6 THUNDERHEAD's three ways) */
 extern CartPt cpaths[NPATH][CPATH_MAX + 1]; extern u8 cpaths_n[NPATH];
 #define cpath (cpaths[0])
 #define cpath_n (cpaths_n[0])
@@ -148,6 +148,9 @@ void boss_reset(void);
 void boss_step(void);
 void boss_shift(fx dx);
 Shot *cog_launch(void);
+u8 boss_pj_step(void);
+void pj_put_pt(u8 slot, u8 i, const Cart *c);
+void path_fresh(u8 slot);
 Ghost *gh_new(u8 k);
 /* front.c: the screens around the play */
 void step_attract(void);

@@ -245,6 +245,48 @@ function pageCaptures(which) {
       cap(`ck_door_${out ? out - 1 + op : 0}`, 48, 24, -40, -8, g => ckDoor.call(T({ frame: op * 4 }), g, 0, 0, BC(out ? { st: 'chime', t: 8 + out / 2 } : {}), 0)); }
     for (let k = 0; k < 4; k++) cap(`ck_dial_${k}`, 32, 32, -16, -16, g => ckDial.call(T({ frame: 0 }), g, 0, -31, BC(k & 1 ? { hp: 10 } : {}), k >> 1));
     for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; cap(`ck_mh_${k}`, 32, 32, -16, -16, g => { line(g, 0, 0, Math.cos(a) * 9, Math.sin(a) * 9, '1'); R(g, 0, 0, 1, 1, 'n'); }); cap(`ck_hh_${k}`, 32, 32, -16, -16, g => line(g, 0, 0, Math.cos(a) * 6, Math.sin(a) * 6, '1', 2)); }
+    // ---- THUNDERHEAD: the cloud (as it drifts, charges, or is lit), the lightning inside it (each puff, f % 7: the
+    // pixels that differ from the plain cloud), the face (eyes either way, a blink, lit; charging: its mouth's glow in
+    // 4 breaths), the heart (its glow, its core, its sparks turning), a rain drop, the strikes' marks and bolts
+    const TH = meth('drawThunder');
+    const thCloud = mk(TH, '    ', ['the cloud', 'a rim of light']), thFace = mk(TH, '    ', ['the face']);
+    const BT = o => Object.assign({ st: 'drift', t: 0, strikes: [], cyc: 1, n: 0, hp: 100, max: 100 }, o);
+    [[0, 0], [1, 0], [0, 1]].forEach(([ch, fl], s) => cap(`th_cloud_${s}`, 144, 80, -72, -28, g => thCloud.call(T({ frame: 10 }), g, 0, 0, BT({ st: ch ? 'charge' : 'drift' }), fl)));
+    for (let k0 = 0; k0 < 5; k0++) for (let m = 0; m < 7; m++) {
+      let F = 0; for (let n = 0; n < 7; n++) { const f = 23 * (k0 + 5 * n); if (f % 7 === m) { F = f; break; } }
+      capDiff(`th_zap_${k0 * 7 + m}`, 144, 80, -72, -28, g => thCloud.call(T({ frame: F }), g, 0, 0, BT({ st: 'charge' }), 0), g => thCloud.call(T({ frame: 10 }), g, 0, 0, BT({ st: 'charge' }), 0));
+    }
+    for (let s = 0; s < 22; s++) {
+      let ch, fl, look, f;
+      if (s < 6) { ch = 0; fl = s >= 3 ? 1 : 0; const q = s % 3; look = q === 1 ? 1 : -1; f = q === 2 ? 0 : 100; }
+      else { const q = s - 6, gp = q & 3, r = q >> 2; ch = 1; fl = r >> 1; look = r & 1 ? 1 : -1; f = 3 * Math.asin([-1, -1 / 3, 1 / 3, 1][gp]); if (f < 0) f += 3 * Math.PI * 2; }
+      cap(`th_face_${s}`, 80, 48, -40, -2, g => thFace.call(T({ frame: f, C: { x: look * 1000, y: 0 } }), g, 0, 0, BT({ st: ch ? 'charge' : 'drift' }), fl));
+    }
+    [-1, -1 / 3, 1 / 3, 1].forEach((v, k) => cap(`th_hglow_${k}`, 80, 80, -40, -40, g => glow(g, 0, 0, 30 + v * 3, 'm', 0.5)));
+    ['m', 'l', '7'].forEach((c, k) => cap(`th_heart_${k}`, 32, 32, -16, -16, g => { disc(g, 0, 0, 10, '1'); disc(g, 0, 0, 9, c); disc(g, -2, -2, 4, '7'); }));
+    for (let k = 0; k < 8; k++) cap(`th_hsp_${k}`, 48, 48, -24, -24, g => { for (let i = 0; i < 4; i++) { const a = k / 8 * Math.PI / 2 + i * 1.57; line(g, Math.cos(a) * 11, Math.sin(a) * 11, Math.cos(a + 0.4) * 17, Math.sin(a + 0.4) * 17, 'l'); } });
+    cap('th_rain', 16, 16, 0, 0, g => R(g, 0, 0, 1, 4, '3'));
+    // the rain whole (period 120): one frame of ~10 columns in place of 40 one-tile sprites (only ~400 distinct tiles)
+    for (let f = 0; f < 120; f++) cap(`th_rains_${f}`, 160, 128, -80, 28, g => { for (let i = 0; i < 40; i++) { const rx = -60 + ((i * 37 + f * 2) % 120), ry = 30 + ((i * 53 + f * 5) % 120); R(g, rx - (ry >> 3), ry, 1, 4, '3'); } });
+    for (let rr = 8; rr <= 12; rr++) for (let ph = 0; ph < 6; ph++) for (const on of [0, 1]) cap(`th_ring_${(rr - 8) * 12 + ph * 2 + on}`, 32, 16, -16, -10, g => { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + ph / 6 * Math.PI * 2 / 12; R(g, Math.round(Math.cos(a) * rr), Math.round(-3 + Math.sin(a) * rr * 0.4), 1, 1, on ? 'l' : 'n'); } });
+    for (const on of [0, 1]) cap(`th_spot_${on}`, 16, 32, -8, -24, g => { R(g, -1, -22, 3, 12, on ? 'l' : 'n'); R(g, -1, -8, 3, 3, on ? 'l' : 'n'); });
+    // the crackle under a strike's mark, a strip of 16 px tiles (boss.c storm_crackle builds the column in RAM): base
+    // b = idx * 2 + e (idx 0..35: w 4, c n/l, p 0..8, q 0..1; 36..55: w 2, c n, p 0..4, q 0..3; e the rows' parity), tile v
+    // of the strip: 0 whole, 1..15 rows from v only (the top end), 16..30 rows below v - 15 only (the bottom end)
+    for (let b = 0; b < 112; b++) {
+      const idx = b >> 1, e = b & 1, w4 = idx < 36, w = w4 ? 4 : 2, m = w4 ? 2 : 4, M = w * 2 + 1;
+      const c = w4 && (idx >= 18) ? 'l' : 'n', p = w4 ? ((idx % 18) >> 1) : ((idx - 36) >> 2), q = w4 ? (idx & 1) : ((idx - 36) & 3);
+      cap(`th_ck_${b}`, 16, 496, 0, 0, g => { for (let v = 0; v < 31; v++) for (let r = 0; r < 16; r++) {
+        if (v >= 1 && v <= 15 && r < v) continue;
+        if (v >= 16 && r >= v - 15) continue;
+        if ((r & 1) !== e || (((r >> 1) + q) % m) !== 0) continue;
+        R(g, 8 - w + ((p + 5 * r) % M), v * 16 + r, 1, 1, c);
+      } });
+    }
+    ['5', 'l'].forEach((c, k) => cap(`th_cd_${k}`, 16, 16, 0, 0, g => R(g, 0, 0, 1, 2, c)));
+    for (const hot of [0, 1]) for (let dx = -16; dx <= 16; dx++) cap(`th_seg_${hot * 33 + dx + 16}`, 48, 24, -20, -2, g => { g.globalAlpha = hot ? 0.45 : 0.25; line(g, 0, 0, dx, 8, 'l', 7); g.globalAlpha = 1; line(g, 0, 0, dx, 8, 'l', hot ? 4 : 3); line(g, 0, 0, dx, 8, '7', hot ? 2 : 1); });
+    for (const hot of [0, 1]) for (const dir of [-1, 1]) cap(`th_fork_${hot * 2 + (dir > 0 ? 1 : 0)}`, 48, 24, -24, -2, g => { let fx = 0, fy = 0; for (let m = 0; m < 3; m++) { const nx = fx + dir * (5 + m * 2), ny = fy + 6; line(g, fx, fy, nx, ny, hot ? '7' : 'l'); fx = nx; fy = ny; } });
+    for (let bolt = 1; bolt <= 10; bolt++) cap(`th_imp_${bolt - 1}`, 64, 40, -32, -32, g => { const hot = bolt > 5; disc(g, 0, -2, hot ? 9 : 6, 'l'); disc(g, 0, -2, hot ? 5 : 3, '7'); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI - Math.PI, rr = 10 + (10 - bolt) * 2; R(g, Math.round(Math.cos(a) * rr), Math.round(-3 + Math.sin(a) * rr * 0.6), 2, 2, i & 1 ? 'l' : '7'); } });
   }
   if (which === 'beam') {
     // the flashlight's beam: lamp at the origin, aimed q × 0.04 from -0.72, the battery in 10 steps (its length and
