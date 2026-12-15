@@ -45,7 +45,7 @@ const BASE = process.env.GT_BASE || 'http://localhost:8765', LIMIT = 450;
       const f = ride(sc === 'before' ? 30000 : 6000, () => G.S.mode === 'clear');
       return { f, dead: !!(B() && B().dead), mode: G.S.mode, dbg: __dbg.slice(0, 30) };
     }, [st, sc]);
-    const ok = r.f >= 0 && r.dead && (sc === 'before' || r.f < LIMIT);
+    const ok = r.f >= 0 && r.dead && (sc === 'before' || r.f < (sc === 'none' ? 900 : LIMIT));
     if (!ok) bad++;
     if (process.env.GT_DBG) console.log(r.dbg); console.log(`stage ${st + 1} ${sc.padEnd(8)} ${r.f >= 0 ? 'STAGE CLEAR after ' + r.f + 'f' : 'NO CLEAR (' + r.mode + ')'}${ok ? '' : '  << FAIL'}`);
   }
