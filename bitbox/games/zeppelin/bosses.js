@@ -115,8 +115,11 @@ Object.assign(G, {
   // yet full power still wins faster: guns × bite on a boss ≈ 1.7 at P1, 2.3 at P2, 2.5–3 at P3 (the spread)
   pRank() { const p = this.S.power; return this.S.tut || p >= 3 ? 0 : p === 2 ? 1 : 2; },
   // (こあ「ランク調整は道中もした方が良い」) on the way the planes take the same deeper bite, a little less of it
-  pBite(road) { return (road ? [1, 1.1, 1.45] : [1, 1.15, 1.7])[this.pRank()]; },
-  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (this.loopN() >= 2 ? 0.85 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * [1, 1.05, 1.12][this.pRank()] * [1, 1.08, 1.16][this.arcEase()] * (S.gm === 'arcade' && !S.tut && S.round === 1 ? [1.25, 1.1, 1.1, 1.1, 1.1][S.stage] : 1) / BB.rk(S, 0.07); },   // ARCADE's 1st round: a little less (こあ2 2026-12-15「全体的にもう少し球数を抑えて」)
+  // …but from the 2nd round on (and on ARCADE, which plays as the 2nd) only 0.4 of it (こあ2 2026-12-16「2、3周目のランク、Pが
+  // 少ない時に効き過ぎ（ACモードも）」「弱くなりすぎてる」): a ship that has lost its guns there should still be in a real fight
+  rkMul(a) { return 1 + (a[this.pRank()] - 1) * (this.loopN() >= 2 ? 0.4 : 1); },
+  pBite(road) { return this.rkMul(road ? [1, 1.1, 1.45] : [1, 1.15, 1.7]); },
+  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (this.loopN() >= 2 ? 0.85 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * this.rkMul([1, 1.05, 1.12]) * [1, 1.04, 1.08][this.arcEase()] * (S.gm === 'arcade' && !S.tut && S.round === 1 ? [1.25, 1.1, 1.1, 1.1, 1.1][S.stage] : 1) / BB.rk(S, 0.07); },   // ARCADE's 1st round: a little less (こあ2 2026-12-15「全体的にもう少し球数を抑えて」)
   shootAt(x, y, k, spd) { this.aimed(x, y, k, spd); },
 
   /* ======================= 1 THUNDERHEAD: the armoured cruiser ======================= */
