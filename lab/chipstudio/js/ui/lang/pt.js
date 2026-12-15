@@ -380,5 +380,22 @@ T.add('pt', {
 "ayNp": "Altura do ruído",
 "ayShape": "Forma do envelope",
 "ayEnvX": "Velocidade do envelope",
-"ayHelp": "O envelope corre no ritmo da altura. Desligue a quadrada e deixe só o envelope para um baixo dente de serra / triangular (o “buzzer”). As configurações de ruído e envelope são compartilhadas pelos três canais do 5B."
+"ayHelp": "O envelope corre no ritmo da altura. Desligue a quadrada e deixe só o envelope para um baixo dente de serra / triangular (o “buzzer”). As configurações de ruído e envelope são compartilhadas pelos três canais do 5B.",
+"viewArr": "Arranjo (todas as partes × compassos): mostrar / recolher",
+"arrCopy": "Copiar",
+"arrCut": "Recortar",
+"arrPaste": "Colar",
+"arrPasteLink": "Colar vinculado",
+"arrDup": "Duplicar depois",
+"arrDupLink": "Duplicar vinculado depois",
+"arrDel": "Limpar",
+"arrIns": "Inserir compassos (todas as partes)",
+"arrRem": "Excluir compassos (todas as partes)",
+"arrAll": "Selecionar tudo",
+"arrSkip": "{n} partes não coladas: outro tipo de voz (tom, ruído, DPCM)",
+"arrLinked": "{n} partes coladas vinculadas",
+"arrLinkPart": "{n} partes vinculadas, {m} coladas normalmente (outro canal etc.)",
+"arrCopied": "Copiadas {r} partes × {b} compassos",
+"arrNoClip": "Copie primeiro no arranjo",
+"helpArr": "<b>Arranjo</b> (vista de cima): todas as partes × compassos. Arraste para escolher um bloco (Shift amplia), arraste-o para mover, com Ctrl / Alt para copiar. Menu do clique direito ou Ctrl+C/X/V (Ctrl+Shift+V cola vinculado), Ctrl+D duplicar depois, Ctrl+L duplicar vinculado depois, Delete limpa, inserir / excluir compassos. Um clique leva a parte e o compasso para a vista de baixo, duplo clique seleciona as notas do compasso. Clique num nome para a linha inteira. A faixa numerada define a reprodução, Ctrl+roda amplia (duplo clique na faixa: a música toda). Arraste a linha abaixo para mudar o tamanho livremente."
 });

@@ -380,5 +380,22 @@ T.add('de', {
 "ayNp": "Rauschtonhöhe",
 "ayShape": "Hüllkurvenform",
 "ayEnvX": "Hüllkurventempo",
-"ayHelp": "Die Hüllkurve läuft im Gleichschritt mit der Tonhöhe. Schalte das Rechteck aus und lass nur die Hüllkurve für einen Sägezahn- / Dreiecksbass (den „Buzzer“). Rausch- und Hüllkurveneinstellungen teilen sich die drei Kanäle des 5B."
+"ayHelp": "Die Hüllkurve läuft im Gleichschritt mit der Tonhöhe. Schalte das Rechteck aus und lass nur die Hüllkurve für einen Sägezahn- / Dreiecksbass (den „Buzzer“). Rausch- und Hüllkurveneinstellungen teilen sich die drei Kanäle des 5B.",
+"viewArr": "Arrangement (alle Spuren × Takte): zeigen / einklappen",
+"arrCopy": "Kopieren",
+"arrCut": "Ausschneiden",
+"arrPaste": "Einfügen",
+"arrPasteLink": "Verknüpft einfügen",
+"arrDup": "Dahinter duplizieren",
+"arrDupLink": "Verknüpft dahinter duplizieren",
+"arrDel": "Leeren",
+"arrIns": "Takte einfügen (alle Spuren)",
+"arrRem": "Takte löschen (alle Spuren)",
+"arrAll": "Alles auswählen",
+"arrSkip": "{n} Spuren nicht eingefügt: andere Klangart (Ton, Rauschen, DPCM)",
+"arrLinked": "{n} Spuren verknüpft eingefügt",
+"arrLinkPart": "{n} Spuren verknüpft, {m} normal eingefügt (anderer Kanal o. Ä.)",
+"arrCopied": "{r} Spuren × {b} Takte kopiert",
+"arrNoClip": "Zuerst im Arrangement kopieren",
+"helpArr": "<b>Arrangement</b> (oben): alle Spuren × Takte. Ziehen wählt einen Block (Shift erweitert), Ziehen des Blocks verschiebt, mit Strg / Alt kopiert. Rechtsklick-Menü oder Strg+C/X/V (Strg+Umschalt+V verknüpft), Strg+D dahinter duplizieren, Strg+L verknüpft dahinter, Entf leert, Takte einfügen / löschen. Klick holt Spur und Takt in die Ansicht unten, Doppelklick wählt die Noten des Takts. Klick auf einen Namen wählt die ganze Zeile. Die Zahlenleiste setzt die Wiedergabeposition, Strg+Rad zoomt (Doppelklick auf die Leiste: ganzer Song). Die Linie darunter ziehen, um die Größe frei zu ändern."
 });

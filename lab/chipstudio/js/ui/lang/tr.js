@@ -380,5 +380,22 @@ T.add('tr', {
 "ayNp": "Gürültü perdesi",
 "ayShape": "Zarf şekli",
 "ayEnvX": "Zarf hızı",
-"ayHelp": "Zarf, perdeyle aynı adımda döner. Testere / üçgen bas (“buzzer”) için kareyi kapatıp yalnızca zarfı bırakın. Gürültü ve zarf ayarları 5B'nin üç kanalı arasında ortaktır."
+"ayHelp": "Zarf, perdeyle aynı adımda döner. Testere / üçgen bas (“buzzer”) için kareyi kapatıp yalnızca zarfı bırakın. Gürültü ve zarf ayarları 5B'nin üç kanalı arasında ortaktır.",
+"viewArr": "Aranjman (tüm partiler × ölçüler): göster / katla",
+"arrCopy": "Kopyala",
+"arrCut": "Kes",
+"arrPaste": "Yapıştır",
+"arrPasteLink": "Bağlantılı yapıştır",
+"arrDup": "Arkasına çoğalt",
+"arrDupLink": "Arkasına bağlantılı çoğalt",
+"arrDel": "Temizle",
+"arrIns": "Ölçü ekle (tüm partiler)",
+"arrRem": "Ölçü sil (tüm partiler)",
+"arrAll": "Tümünü seç",
+"arrSkip": "{n} parti yapıştırılmadı: başka ses türü (ton, gürültü, DPCM)",
+"arrLinked": "{n} parti bağlantılı yapıştırıldı",
+"arrLinkPart": "{n} parti bağlantılı, {m} normal yapıştırıldı (başka kanal vb.)",
+"arrCopied": "{r} parti × {b} ölçü kopyalandı",
+"arrNoClip": "Önce aranjmanda kopyalayın",
+"helpArr": "<b>Aranjman</b> (üst görünüm): tüm partiler × ölçüler. Sürükleyerek blok seçin (Shift genişletir), bloğu sürükleyerek taşıyın, Ctrl / Alt ile kopyalayın. Sağ tık menüsü veya Ctrl+C/X/V (Ctrl+Shift+V bağlantılı yapıştırır), Ctrl+D arkasına çoğalt, Ctrl+L bağlantılı çoğalt, Delete temizler, ölçü ekle / sil. Tıklama o partiyi ve ölçüyü alttaki görünüme getirir, çift tıklama ölçünün notalarını seçer. İsme tıklamak tüm satırı seçer. Numaralı şerit çalma konumunu belirler, Ctrl+tekerlek yakınlaştırır (şeride çift tık: tüm şarkı). Alttaki çizgiyi sürükleyerek boyutu serbestçe değiştirin."
 });

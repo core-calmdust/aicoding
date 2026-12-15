@@ -1,4 +1,5 @@
-/* BIT8YTE — the piano roll, the velocity lane under it and the song overview above it (canvases).
+/* BIT8YTE — the piano roll and the velocity lane under it (canvases; the arrangement above them is arrange.js, drawn
+   in the same frame).
    x: frames (zoom zx px a frame, scroll sx frames); y: rows from the top (zoom zy px a row, scroll sy rows).
    A melodic channel's rows are MIDI notes (row 0 = note 127); noise has its 16 periods (row 0 = #0, the highest);
    DPCM has one row per sample. The lane's bars are coloured by the articulation layer each note's velocity picks, and
@@ -15,9 +16,9 @@ const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${
 window.CSColor = { shade, rgba };
 
 class Roll {
-  constructor(app, cv, lane, ov) {
-    this.app = app; this.cv = cv; this.lane = lane; this.ov = ov;
-    this.g = cv.getContext('2d'); this.lg = lane.getContext('2d'); this.og = ov.getContext('2d');
+  constructor(app, cv, lane) {
+    this.app = app; this.cv = cv; this.lane = lane;
+    this.g = cv.getContext('2d'); this.lg = lane.getContext('2d');
     this.zx = 4; this.zy = 13; this.sx = 0; this.sy = 40; this.drag = null; this.hover = null; this.dirty = true;
     this.bind();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
@@ -29,7 +30,8 @@ class Roll {
     // every drawing ignored) is drawn again when it comes back, and made anew if it does not.
     const loop = () => {
       requestAnimationFrame(loop);
-      if ([this.g, this.lg, this.og].some(g => g.isContextLost && g.isContextLost())) { if (++this.lost > 45) this.renew(); return; }
+      const ar = this.app.arr, ag = ar && ar.g;
+      if ([this.g, this.lg, ag].some(g => g && g.isContextLost && g.isContextLost())) { if (++this.lost > 45) { this.renew(); if (ar) ar.renew(); } return; }
       this.lost = 0;
       if (!this.dirty) return; this.dirty = false;
       try { this.draw(); this.fails = 0; } catch (e) { this.fails = (this.fails || 0) + 1; if (this.fails <= 3) console.error('BIT8YTE roll:', e); this.drawErr(e); }
@@ -41,8 +43,8 @@ class Roll {
   // new canvases in place of ones whose context is lost (the listeners and the contexts go with them)
   renew() {
     this.lost = 0;
-    for (const k of ['cv', 'lane', 'ov']) { const o = this[k], n = o.cloneNode(false); o.replaceWith(n); this[k] = n; }
-    this.g = this.cv.getContext('2d'); this.lg = this.lane.getContext('2d'); this.og = this.ov.getContext('2d');
+    for (const k of ['cv', 'lane']) { const o = this[k], n = o.cloneNode(false); o.replaceWith(n); this[k] = n; }
+    this.g = this.cv.getContext('2d'); this.lg = this.lane.getContext('2d');
     this.bind(); this.resize(); this.dirty = true;
   }
   // what went wrong, on the roll itself (so a report can say it), the next change tries again
@@ -56,7 +58,7 @@ class Roll {
   }
   resize() {
     const d = devicePixelRatio || 1;
-    for (const c of [this.cv, this.lane, this.ov]) {
+    for (const c of [this.cv, this.lane]) {
       const r = c.parentElement.getBoundingClientRect(); const w = Math.max(10, Math.floor(r.width)), h = Math.max(10, Math.floor(r.height));
       // the bitmap only when its size changes (setting it clears the canvas)
       if (c._w === w && c._h === h && c.width === Math.round(w * d) && c.height === Math.round(h * d)) continue;
@@ -131,7 +133,11 @@ class Roll {
     A.onSel();
   }
   /* ---------- drawing ---------- */
-  draw() { if (this.app.S.view === 'tracker' && this.app.trk) { this.app.trk.draw(); this.drawOverview(); return; } this.drawRoll(); this.drawLane(); this.drawOverview(); }
+  draw() {
+    const A = this.app, v = A.S.view;
+    if (v === 'tracker' && A.trk) A.trk.draw(); else if (v === 'roll') { this.drawRoll(); this.drawLane(); }
+    if (A.arr) A.arr.draw();
+  }
   drawRoll() {
     if (![this.sx, this.zx, this.sy, this.zy].every(v => isFinite(v))) this.clampScroll();
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
@@ -368,35 +374,14 @@ class Roll {
     const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
     if (this.drag && this.drag.type === 'vel' && this.drag.line) { const D = this.drag; g.strokeStyle = '#5ee0c0'; g.beginPath(); g.moveTo(D.x0, D.y0); g.lineTo(D.x1, D.y1); g.stroke(); }
   }
-  drawOverview() {
-    const g = this.og, c = this.ov, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
-    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, H);
-    const song = this.app.song(), len = Math.max(1, song.len), chs = this.app.channels(), rh = (H - 4) / chs.length, sc = (W - KEYW - 6) / len;
-    chs.forEach((ch, k) => {
-      const tn = CS.trackNotes(song, ch.id), echo = tn !== (song.tracks[ch.id] || {}).notes; const y = 2 + k * rh;
-      if (ch.id === this.app.chan().id) { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(KEYW, y, W - KEYW, rh); }
-      g.fillStyle = rgba(this.app.chipColor(ch.chip), echo ? .4 : .85);
-      for (const n of tn) g.fillRect(KEYW + n.t * sc, y + rh * 0.2, Math.max(1, n.d * sc), Math.max(1, rh * 0.6));
-    });
-    // the view
-    const TK = this.app.S.view === 'tracker' && this.app.trk, x0 = KEYW + (TK ? TK.rt(TK.top) : this.sx) * sc, x1 = TK ? KEYW + TK.rt(TK.top + TK.visRows()) * sc : KEYW + this.xt(this.cv._w) * sc;
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.strokeRect(Math.round(x0) + .5, .5, Math.max(3, x1 - x0), H - 1);
-    g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x0, 0, Math.max(3, x1 - x0), H);
-    const pos = this.app.playPos(); if (pos != null) { g.fillStyle = '#5ee0c0'; g.fillRect(KEYW + pos * sc, 0, 1.5, H); }
-    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, KEYW, H);
-    g.fillStyle = '#6f7b8c'; g.font = '600 10.5px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(this.app.fmtTime(song.len), 6, H / 2);
-  }
   /* ---------- input ---------- */
   bind() {
-    const cv = this.cv, lane = this.lane, ov = this.ov;
+    const cv = this.cv, lane = this.lane;
     cv.addEventListener('contextmenu', e => e.preventDefault()); lane.addEventListener('contextmenu', e => e.preventDefault());
-    for (const c of [cv, lane, ov]) c.addEventListener('contextrestored', () => { this.dirty = true; });
+    for (const c of [cv, lane]) c.addEventListener('contextrestored', () => { this.dirty = true; });
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e)); cv.addEventListener('pointerup', e => this.up(e));
     cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.dirty = true; });
     lane.addEventListener('pointerdown', e => this.laneDown(e)); lane.addEventListener('pointermove', e => this.laneMove(e)); lane.addEventListener('pointerup', e => this.laneUp(e));
-    ov.addEventListener('pointerdown', e => { ov.setPointerCapture(e.pointerId); this.ovDrag = true; this.ovTo(e); });
-    ov.addEventListener('pointermove', e => { if (this.ovDrag) this.ovTo(e); });
-    ov.addEventListener('pointerup', () => { this.ovDrag = false; });
     const wheel = e => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) { const x = e.offsetX, t = this.xt(x); this.zx = Math.max(0.15, Math.min(40, this.zx * Math.exp(-e.deltaY * 0.0022))); this.sx = t - (x - KEYW) / this.zx; }
@@ -407,7 +392,6 @@ class Roll {
     };
     cv.addEventListener('wheel', wheel, { passive: false }); lane.addEventListener('wheel', e => { if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) wheel(e); else e.preventDefault(); }, { passive: false });
   }
-  ovTo(e) { const song = this.app.song(), sc = (this.ov._w - KEYW - 6) / Math.max(1, song.len); const t = (e.offsetX - KEYW) / sc; if (this.app.S.view === 'tracker' && this.app.trk) { this.app.trk.scrollToT(Math.max(0, t)); return; } const vis = (this.cv._w - KEYW) / this.zx; this.sx = t - vis / 2; this.clampScroll(); this.dirty = true; }
   pt(e) { return { x: e.offsetX, y: e.offsetY }; }
   down(e) {
     const { x, y } = this.pt(e), S = this.S, A = this.app;

@@ -380,5 +380,22 @@ T.add('fr', {
 "ayNp": "Hauteur du bruit",
 "ayShape": "Forme de l’enveloppe",
 "ayEnvX": "Vitesse de l’enveloppe",
-"ayHelp": "L’enveloppe tourne au rythme de la hauteur. Coupez le carré et gardez l’enveloppe seule pour une basse en dent de scie / triangle (le « buzzer »). Les réglages de bruit et d’enveloppe sont partagés par les trois canaux du 5B."
+"ayHelp": "L’enveloppe tourne au rythme de la hauteur. Coupez le carré et gardez l’enveloppe seule pour une basse en dent de scie / triangle (le « buzzer »). Les réglages de bruit et d’enveloppe sont partagés par les trois canaux du 5B.",
+"viewArr": "Arrangement (toutes les pistes × mesures) : afficher / replier",
+"arrCopy": "Copier",
+"arrCut": "Couper",
+"arrPaste": "Coller",
+"arrPasteLink": "Coller lié",
+"arrDup": "Dupliquer après",
+"arrDupLink": "Dupliquer lié après",
+"arrDel": "Effacer",
+"arrIns": "Insérer des mesures (toutes les pistes)",
+"arrRem": "Supprimer des mesures (toutes les pistes)",
+"arrAll": "Tout sélectionner",
+"arrSkip": "{n} pistes non collées : autre type de voix (tonale, bruit, DPCM)",
+"arrLinked": "{n} pistes collées liées",
+"arrLinkPart": "{n} pistes liées, {m} collées normalement (autre canal, etc.)",
+"arrCopied": "{r} pistes × {b} mesures copiées",
+"arrNoClip": "Copiez d'abord dans l'arrangement",
+"helpArr": "<b>Arrangement</b> (vue du haut) : toutes les pistes × mesures. Glissez pour choisir un bloc (Maj l'agrandit), glissez-le pour le déplacer, avec Ctrl / Alt pour copier. Menu du clic droit ou Ctrl+C/X/V (Ctrl+Maj+V colle lié), Ctrl+D dupliquer après, Ctrl+L dupliquer lié après, Suppr efface, insérer / supprimer des mesures. Un clic amène la piste et la mesure dans la vue du bas, un double-clic sélectionne les notes de la mesure. Cliquez un nom pour toute la ligne. La bande numérotée place la lecture, Ctrl+molette zoome (double-clic sur la bande : tout le morceau). Glissez la ligne en dessous pour régler librement la taille."
 });
