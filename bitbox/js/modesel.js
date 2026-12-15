@@ -44,6 +44,19 @@ const SEL = {
         if (S.go > goLen || ((IN.p('a') || IN.p('st')) && S.go > 10)) { const i = S.sel; S.go = 0; o.pick(this, i); }
         return;
       }
+      // the time to choose (こあ2 2026-12-15「難易度選択に時限を設けて規定時間内に選択しないと強制的に選択している難易度になる」):
+      // as on a real cabinet the clock runs down from 20, ticking over the last 5, and at 0 the row the cursor is on is taken
+      if (!S.selClk) {
+        const d = BB.dip ? BB.dip(this.id) : {}, rows = o.rows(this);
+        S.selLim = (BB.DIP_TIME ? BB.DIP_TIME[d.time || 0] : 20) * 60;
+        // GAME MODE (SW2): one mode only — START goes straight on to it (its row picked, the confirm plays)
+        const k = d.mode ? rows.findIndex(r => r.key === d.mode && r.board) : -1;
+        if (k >= 0) { S.sel = k; S.go = 1; S.selFixed = 1; S.selClk = 1; Chip.sfx(o.sfx || 'select'); return; }
+      }
+      S.selClk = (S.selClk || 0) + 1;
+      const left = S.selLim ? S.selLim - S.selClk : 1;
+      if (left > 0 && left <= 300 && left % 60 === 0) Chip.sfx('tick');
+      if (left <= 0) { S.go = 1; S.selForced = 1; Chip.sfx(o.sfx || 'select'); return; }
       const old = S.sel;
       if (IN.p('u') || IN.p('l')) S.sel = (S.sel + n - 1) % n;
       if (IN.p('d') || IN.p('r')) S.sel = (S.sel + 1) % n;
@@ -60,6 +73,7 @@ const SEL = {
         done: !!(o.rec && (BB.load().tut || {})[o.rec]),
       };
       o.draw(this, st);
+      SEL.clock(this.w, S, o);
     };
   },
   // the cursor's row as a float: it slides (eased) from where it was to the new choice over 8 frames
@@ -97,6 +111,19 @@ const SEL = {
   flash(w, h, k, c) { if (k > 0) K().dim(w, h, c || '7', 16 * k); },
   // how many lessons the game's tutorial has (asks its tutInfo() with a stand-in state)
   tutCount(G) { const s = G.S; try { G.S = { tut: { i: 0 }, mode: 'play' }; const r = G.tutInfo && G.tutInfo(); return r ? r.of : 0; } catch (e) { return 0; } finally { G.S = s; } },
+  // the clock in the top right corner: TIME and the seconds left, red and shaking over the last 5; it stays at 0 while
+  // the confirm plays after the time ran out. A TATE screen (and a game asking for it: o.clockSmall) has the small one, the
+  // number alone, clear of the title; o.clockAt 'l' puts it in the top left (FLARE DIVE's title reaches the right edge)
+  clock(W, S, o) {
+    if ((S.go && !S.selForced) || S.selFixed || !S.selLim) return;
+    const f = Math.max(0, S.selLim - (S.selClk || 0)), sec = Math.ceil(f / 60), last = sec <= 5, small = W < 300 || (o && o.clockSmall);
+    const bw = small ? 26 : 37, bh = small ? 20 : 30, x = o && o.clockAt === 'l' ? 3 : W - bw - 4, y = small ? 3 : 4, cx = x + Math.floor(bw / 2) + 1;
+    const sh = last && f > 0 && f % 60 > 50 ? 1 : 0;
+    SEL.box(x, y, bw, bh, '0', '3', '1', '1');
+    if (!small) D.text('TIME', cx, y + 3, last ? 'p' : '6', { a: 'c', sh: false });
+    D.text(String(sec).padStart(2, '0'), cx + sh, y + (small ? 2 : 12), last ? 'p' : 'm', { a: 'c', s: 2, sh: '1' });
+    if (f > 0) D.rect(x + 3, y + bh - 3, Math.round((bw - 6) * f / S.selLim), 1, last ? 'q' : 'n');
+  },
   // number with leading zeros
   num(n, d) { return D.num(n, d || 6); },
 };

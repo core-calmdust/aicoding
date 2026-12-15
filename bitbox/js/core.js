@@ -152,7 +152,9 @@ const D = {
 // actions: l r u d a (jump/confirm) b (fan/back) st (start/pause) sel (a pad's SELECT: back to the hall at the title, the
 // pause menu in a game, close a menu — what Esc does on a keyboard; こあ 2026-12-11「selectボタンを押してもESCと同じように」)
 const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd',
-  KeyZ: 'a', Space: 'a', KeyK: 'a', KeyX: 'b', KeyJ: 'b', KeyC: 'b', ShiftLeft: 'b', Enter: 'st', Escape: 'st', KeyP: 'st' };
+  KeyZ: 'a', Space: 'a', KeyK: 'a', KeyX: 'b', KeyJ: 'b', KeyC: 'b', ShiftLeft: 'b', Enter: 'st', Escape: 'st', KeyP: 'st',
+  // the operator's keys, as on MAME (js/service.js): 5 drops a coin, 9 the SERVICE button (a credit not paid for), F2 the TEST switch
+  Digit5: 'coin', Numpad5: 'coin', Digit9: 'svc', Numpad9: 'svc', F2: 'test' };
 const IN = {
   held: { l: 0, r: 0, u: 0, d: 0, a: 0, b: 0, st: 0, sel: 0 },   // bit sources: 1 keyboard, 2 pad, 4 touch
   press: {}, rel: {}, last: 'key',
@@ -204,5 +206,37 @@ const STORE = 'bitbox-v2';
 function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
 function save(o) { try { localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
 
-window.BB = { cv, ahead: false, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, GAMES: [], add(g) { this.GAMES.push(g); } };
+/* ---------------- the operator's settings (the soft DIP switches, js/service.js) ---------------- */
+// こあ2 2026-12-15「本物のACっぽくランク調整などをいじれるDIPメニュー」: each game has its bank SW1 (DIFFICULTY in 8 levels with
+// LEVEL-4 = NORMAL, the game as tuned; LIVES; BONUS LIFE; CONTINUE), set in the TEST MODE and kept in 'bitbox-svc'.
+// A new run takes them in (dipRun) and keeps them in its state, so a saved run resumes as it was set. The rank is read by
+// the game's own pace functions through BB.rk(S, k): 1 + k·rank, rank = level − 4 (−3 … +4); 0 without settings
+// (attract, tutorials, an older save)
+const SVC = 'bitbox-svc';
+function svcLoad() { try { return JSON.parse(localStorage.getItem(SVC)) || {}; } catch (e) { return {}; } }
+function svcSave(o) { try { localStorage.setItem(SVC, JSON.stringify(o)); } catch (e) {} }
+// SW2 (per game too, こあ2 2026-12-15「アーケードモードだけという選択肢もあり（コインオペなのでコンティニューはあり）など幅広い選択」):
+// GAME MODE ('' = the mode select, else the one mode a START plays, by its key: js/modesel.js), CONTINUE (as the mode has
+// it / unlimited / 3 / none) and the mode select's clock (20 / 10 / 30 seconds / none)
+const DIP0 = { diff: 3, lives: 1, ext: 0, mode: '', cont: 0, time: 0 }, DIP_LIVES = [2, 3, 4, 5], DIP_EXT = [1, 0.5, 2, 0], DIP_TIME = [20, 10, 30, 0];   // (ext 0: none)
+function dip(id) { const o = svcLoad(); return Object.assign({}, DIP0, o.dip && o.dip[id]); }
+function dipRun(S, id) {
+  const d = dip(id);
+  S.rk = d.diff - 3; S.lv0 = DIP_LIVES[d.lives]; S.exm = DIP_EXT[d.ext];
+  if (S.lives != null) S.lives = S.lv0;
+  if (d.cont === 1) { S.cont = 9; S.contAll = 1; }   // UNLIMITED (kept at 9 after each continue: js/service.js track)
+  else if (d.cont === 2) S.cont = 3;
+  else if (d.cont === 3) S.cont = 0;
+  return S;
+}
+const rk = (S, k) => Math.max(0.4, 1 + k * ((S && S.rk) || 0));
+const ext = S => !S || S.exm == null ? 1 : S.exm || Infinity;   // the BONUS LIFE scores are the game's own × this
+// the words a game prints for the coins (js/service.js COIN SETTINGS): FREE PLAY or CREDIT 02 at the title, PUSH START or
+// INSERT COIN when there is no credit, and at CONTINUE? the credits there are (with coins) in place of the continues left
+const svcOn = () => window.BBSvc && !BBSvc.free();
+const coinTxt = () => svcOn() ? 'CREDIT ' + String(BBSvc.credits).padStart(2, '0') : 'FREE PLAY';
+const startTxt = () => svcOn() && BBSvc.credits < 1 ? 'INSERT COIN' : 'PUSH START';
+const contN = S => svcOn() ? BBSvc.credits : S.cont;
+
+window.BB = { cv, ahead: false, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, svcLoad, svcSave, DIP0, DIP_LIVES, DIP_EXT, DIP_TIME, dip, dipRun, rk, ext, coinTxt, startTxt, contN, GAMES: [], add(g) { this.GAMES.push(g); } };
 })();

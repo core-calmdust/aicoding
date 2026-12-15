@@ -284,7 +284,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 100000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 100000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     this.loadStage(true); this.S.mode = 'opening'; this.S.t = 0;
     Chip.stop(); Chip.play('story');
   },
@@ -308,17 +308,17 @@ const G = {
   // EASY = the NORMAL second round of #6103, NORMAL and ARCADE one step above it
   lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.3 * ((S.round || 1) - 1); },   // the rounds add new patterns (loopN), so the pace climbs less
   // a boss's patterns are built to be dodged: the level speeds its shells up only a little (the rest goes into its armour)
-  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1) * (boss || S.tut ? 1 : STAGE_BV[S.stage]); },
+  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1) * (boss || S.tut ? 1 : STAGE_BV[S.stage]) * BB.rk(S, 0.05); },   // (× the operator's DIP rank, core.js BB.rk — not pRank, the run's own)
   // the round (こあ 2026-12-12「周回してもボスや敵の弾幕パターンはあまり変わらない？それを入れた方がはっきり難易度上昇を感じる」):
   // from the second round the patterns themselves change — enemies return fire as they fall, more guns join — not only the pace
   loopN() { const S = this.S; return S.tut ? 1 : (S.round || 1); },
-  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (this.loopN() >= 2 ? LOOP_FIRE[S.stage] : 1) * (S.spot > 0 ? 0.5 : 1) * [1, 1.05, 1.12][this.pRank()]; },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
+  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (this.loopN() >= 2 ? LOOP_FIRE[S.stage] : 1) * (S.spot > 0 ? 0.5 : 1) * [1, 1.05, 1.12][this.pRank()] / BB.rk(S, 0.09); },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
   // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
     // at 100000, 300000 and 500000 only: three a game, the continues included (こあ 12-12「1UPは3回まで」)
-    if (S.score >= S.nextLife && (S.exts || 0) < 3) { S.exts = (S.exts || 0) + 1; S.nextLife = S.exts < 3 ? S.nextLife + 200000 : Infinity; if (S.lives >= LIVES_MAX) return; S.lives++   /* こあ 12-12「残機増える量が多すぎる。倍のスコアで」 */; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S) && (S.exts || 0) < 3) { S.exts = (S.exts || 0) + 1; S.nextLife = S.exts < 3 ? S.nextLife + 200000 : Infinity; if (S.lives >= LIVES_MAX) return; S.lives++   /* こあ 12-12「残機増える量が多すぎる。倍のスコアで」 */; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
   },
 
   /* ================= step ================= */
@@ -849,7 +849,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = (S.exts || 0) < 3 ? 100000 + 200000 * (S.exts || 0) : Infinity; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.crew = CREW_START; S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = (S.exts || 0) < 3 ? 100000 + 200000 * (S.exts || 0) : Infinity; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.crew = CREW_START; S.mode = 'ready'; S.t = 0; return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -1457,7 +1457,7 @@ const G = {
     // the plate with CONTINUE? and the count
     this.brassPlate(cx - 82, cy + R + 8, 164, 40);
     C.big('CONTINUE?', cx, cy + R + 14, { s: 2, fill: ['l', 'm', 'm', 'n', 'n', 'o', 'd'], hi: 'D', ol: 'e', sh: '0', sd: 1, a: 'c' });
-    D.text('CREDIT ' + S.cont, cx, cy + R + 32, 'm', { a: 'c', sh: 'k' });
+    D.text('CREDIT ' + BB.contN(S), cx, cy + R + 32, 'm', { a: 'c', sh: 'k' });
     // the two handles
     [['YES', -1], ['NO', 1]].forEach(([w, sd], i) => {
       const on = cs === i, bx = cx + sd * (sd < 0 ? 86 : 98), by = cy + 6, ang = (on ? -0.5 : 0.25) * sd;
@@ -1758,11 +1758,11 @@ const G = {
       SC.front(STAGES[0], f * 0.5, f, null, 1);
       D.rect(0, 0, SW, 14, '0');
       this.logo(160, 58);
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 104, 'l', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 104, 'l', { a: 'c' });
       D.rect(0, 196, SW, 44, '0');
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 202, 'n', { a: 'c' });
       D.text('© 2026 CALMDUST', 160, 222, '8', { a: 'c' });
-      D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
+      D.text(BB.coinTxt(), 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'howplay') {
       this.skyBg(f);
       D.text('HOW TO FLY', 160, 10, 'm', { a: 'c', s: 2 });

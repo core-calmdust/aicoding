@@ -227,7 +227,7 @@ Object.assign(G, {
     // YES / NO
     const sel = S.cs == null ? 0 : S.cs;
     [['YES', 70], ['NO', 170]].forEach(([w, x], i) => { const on = sel === i; if (on) { D.rect(x - 28, 256, 56, 18, '1'); D.frame(x - 28, 256, 56, 18, (t >> 3) & 1 ? 'm' : 'n'); } D.text(w, x, 261, on ? 'm' : '9', { a: 'c' }); if (on) D.text('>', x - 22, 261, 'm'); });
-    D.text('CREDIT ' + S.cont, 120, 292, '8', { a: 'c' });
+    D.text('CREDIT ' + BB.contN(S), 120, 292, '8', { a: 'c' });
   },
 
   // piranha fins circling (x, y): n of them, the newest racing in (k 0..1 of its second); r: how wide the ring is (0..1)
