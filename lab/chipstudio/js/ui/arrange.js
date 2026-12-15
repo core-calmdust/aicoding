@@ -360,7 +360,7 @@ class Arrange {
     }
     g.restore();
     // the flag being dragged: where it is (bar.beat)
-    if (D && D.type === 'flag') { const f = this.flags().find(q => q.k === D.k); if (f) this.tip(g, this.app.fmtPos(f.t), f.x, y + SECT + TEMPO + 16, W); }
+    if (D && D.type === 'flag') { const f = this.flags().find(q => q.k === D.k), A = this.app; if (f) A.tag({ title: T(f.k === 'loop' ? 'dtLoop' : 'dtEnd'), color: f.k === 'loop' ? '#5ee0c0' : '#ff8f80', rows: [[T('dtPos'), A.fmtPos(f.t)], [T('dtTime'), A.fmtTime(f.t)]], cv: this.cv, x: f.x, y: y + SECT }); }
   }
   // a flag dragged: to the nearest bar (Alt: beat); the loop stays before the end, the end a bar at least
   flagTo(D, x, alt) {
@@ -369,8 +369,6 @@ class Arrange {
     else { const lo = Math.max(q, s.loop >= 0 ? Math.floor(tm.step(s.loop) / q + 1e-9) * q + q : q); s.len = Math.max(tm.at(lo), tm.at(Math.max(st, lo))); }
     A.touched(); A.roll.dirty = true; A.posUI();
   }
-  // a small label (bar.beat while something is dragged) at x, its baseline at y
-  tip(g, tx, x, y, W) { g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tw = g.measureText(tx).width, lx = Math.max(HEAD + 4, Math.min(W - tw - 8, x + 6)); g.fillStyle = 'rgba(10,13,18,.9)'; g.fillRect(lx - 4, y - 15, tw + 8, 17); g.fillStyle = '#fff'; g.fillText(tx, lx, y); }
   /* ---------- the tempo timeline ---------- */
   // the tempo's steps: { k (0: the song's own, then song.tempo's), at (16th), t (frame), bpm, groove }
   tSegs() {
@@ -407,7 +405,7 @@ class Arrange {
       const x0 = Math.max(HEAD, xs[i]), x1 = i + 1 < L.length ? xs[i + 1] : W, on = hk === c.k || act === c.k;
       const txt = (c.groove ? '≈' : '') + (c.bpm >= 100 ? c.bpm.toFixed(1) : c.bpm.toFixed(2)), tw = g.measureText(txt).width;
       if (x1 - x0 > tw + 12 || on) { const ly = Math.max(y + 8, Math.min(y + TEMPO - 8, ys[i] + (ys[i] > y + TEMPO / 2 ? -7 : 7))); g.fillStyle = 'rgba(11,15,20,.8)'; g.fillRect(x0 + 5, ly - 6, tw + 4, 12); g.fillStyle = on ? '#fff' : '#e9d9a8'; g.fillText(txt, x0 + 7, ly + .5); }
-      if (c.k && act === c.k && D.kind === 'at' && D.moved) { g.restore(); this.tip(g, A.fmtPos(c.t), xs[i], y + TEMPO + 16, W); g.save(); g.beginPath(); g.rect(HEAD, y, W - HEAD, TEMPO); g.clip(); }
+      if (act === c.k && D.moved) A.tag({ title: T('dtTempo'), color: AC, rows: [[T('dtPos'), A.fmtPos(c.t)], ['BPM', (c.groove ? '≈' : '') + c.bpm.toFixed(c.bpm >= 100 ? 1 : 2)], [T('dtFrames'), (c.groove ? c.groove.join(' ') : c.t16) + ' F/16']], cv: this.cv, x: Math.max(HEAD, xs[i]), y: y + TEMPO });
       if (c.k) { const x = Math.round(xs[i]); g.fillStyle = on ? '#fff' : AC; g.beginPath(); g.moveTo(x, ys[i] - 4.5); g.lineTo(x + 4.5, ys[i]); g.lineTo(x, ys[i] + 4.5); g.lineTo(x - 4.5, ys[i]); g.closePath(); g.fill(); }
     });
     g.restore();

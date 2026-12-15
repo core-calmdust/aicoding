@@ -67,6 +67,30 @@ class App {
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
   litPitch() { return this.lit; }
+  // a length from frame t, as bars.beats.16ths (and +frames): 0.1.0 is a beat
+  fmtLen(t, d) {
+    const s = this.song(), tm = this.tm(), a = tm.step(t), st = tm.step(t + d) - a, i = Math.floor(st + 1e-9), r = Math.round(t + d - tm.at(a + i));
+    const b = Math.floor(i / s.bar), q = i - b * s.bar; return b + '.' + Math.floor(q / 4) + '.' + (q % 4) + (r ? '+' + r : '');
+  }
+  /* the help tag beside a drag: tag({ title, color, rows: [[label, value, delta?]], cv, x, y }) with (x, y) on the
+     canvas cv (the tag sits below right of it, turned to stay on the screen). The drawing loop calls tagBegin() before
+     a frame and tagEnd() after it: a frame that showed none puts it away. */
+  tagBegin() { this.tagOn = false; }
+  tagEnd() { if (!this.tagOn) { const el = $('#dtag'); if (el && !el.hidden) el.hidden = true; } }
+  tag(o) {
+    const el = $('#dtag'); if (!el) return; this.tagOn = true;
+    const key = JSON.stringify([o.title, o.color, o.rows]);
+    if (el.dataset.k !== key) {
+      el.dataset.k = key; el.innerHTML = ''; el.style.setProperty('--dc', o.color || 'var(--ac)');
+      const hd = h('h5'); hd.append(h('i'), document.createTextNode(o.title)); const dl = h('dl');
+      for (const [l, v, d] of o.rows) { dl.append(h('dt', '', l)); const dd = h('dd', d ? 'd' : ''); dd.textContent = v; dl.append(dd); }
+      el.append(hd, dl);
+    }
+    el.hidden = false; const r = o.cv.getBoundingClientRect(), w = el.offsetWidth, hh = el.offsetHeight;
+    let x = r.left + o.x + 18, y = r.top + o.y + 16;
+    if (x + w > innerWidth - 8) x = r.left + o.x - w - 14; if (y + hh > innerHeight - 8) y = r.top + o.y - hh - 12;
+    el.style.left = Math.max(6, x) + 'px'; el.style.top = Math.max(6, y) + 'px';
+  }
   fmtTime(f) { if (f < 0) return '-' + this.fmtTime(-f); const s = f / CS.FPS; const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); }
   fmtPos(t) { const s = this.song(), tm = this.tm(), st = tm.step(t) + 1e-9, i = Math.floor(st), b = Math.floor(i / s.bar), q = i - b * s.bar, r = Math.round(t - tm.at(i)); return (b + 1) + '.' + (Math.floor(q / 4) + 1) + (q % 4 || r ? '.' + (q % 4 + 1) + (r ? '+' + r : '') : ''); }
   rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = this.P.samples[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); return CS.noteName(p); }

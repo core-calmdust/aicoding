@@ -207,7 +207,15 @@ class AutoEdit {
         const hv = this.hover, dg = this.drag && this.drag.pt, sel = this.sel;
         for (const q of P) { const x = V.tx(q[0]); if (x < o.x0 - 4 || x > o.x1 + 4) continue; const y = V.y(q[1]), on = q === hv || q === dg, pk = sel.has(q); g.fillStyle = on || pk ? '#fff' : AC; const r = on || pk ? 3 : 2; g.fillRect(Math.round(x) - r, Math.round(y) - r, r * 2, r * 2); if (pk) { g.strokeStyle = AC; g.strokeRect(Math.round(x) - 4.5, Math.round(y) - 4.5, 9, 9); } }
         const q = (dg && P.includes(dg) ? dg : null) || (hv && P.includes(hv) ? hv : null);
-        if (q) { const x = V.tx(q[0]), y = V.y(q[1]); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tx = (q === dg ? this.app.fmtPos(q[0]) + '  ' : '') + this.label(V, q[1]), tw = g.measureText(tx).width, lx = Math.min(o.x1 - tw - 6, x + 6), ly = Math.max(o.top + 14, y - 4); g.fillStyle = 'rgba(10,13,18,.85)'; g.fillRect(lx - 3, ly - 14, tw + 6, 16); g.fillStyle = '#fff'; g.fillText(tx, lx, ly); }
+        if (q && q === dg && this.drag.moved !== false && this.app.tag) {
+          // dragged: the help tag (where the point is, its value, how far it went; a segment: its span)
+          const D = this.drag, T = G.T, A = this.app, name = T('lane' + V.k[0].toUpperCase() + V.k.slice(1)), o0 = D.orig.find(r => r[0] === q), n = D.orig.length;
+          const v0 = o0 ? (D.mode === 'lift' ? o0[1] : o0[2]) : q[1], dv = Math.round((q[1] - v0) * 10) / 10, rows = [];
+          if (D.mode === 'lift') { const nx = D.orig[1] && D.orig[1][0]; rows.push([T('dtSpan'), A.fmtPos(q[0]) + ' – ' + (nx ? A.fmtPos(nx[0]) : '')]); }
+          else rows.push([T('dtPos'), A.fmtPos(q[0])]);
+          rows.push([T('dtVal'), this.label(V, q[1])]); if (dv) rows.push([T('dtDelta'), (dv > 0 ? '+' : '−') + this.label(V, Math.abs(dv)).replace(/^\+/, ''), true]);
+          A.tag({ title: (D.mode === 'lift' ? T('dtLift') : T('dtPoint')) + ' · ' + name + (D.mode !== 'lift' && n > 1 ? ' ×' + n : ''), color: L.c, rows, cv: g.canvas, x: V.tx(q[0]), y: V.y(q[1]) });
+        } else if (q && q !== dg) { const x = V.tx(q[0]), y = V.y(q[1]); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tx = (q === dg ? this.app.fmtPos(q[0]) + '  ' : '') + this.label(V, q[1]), tw = g.measureText(tx).width, lx = Math.min(o.x1 - tw - 6, x + 6), ly = Math.max(o.top + 14, y - 4); g.fillStyle = 'rgba(10,13,18,.85)'; g.fillRect(lx - 3, ly - 14, tw + 6, 16); g.fillStyle = '#fff'; g.fillText(tx, lx, ly); }
       }
     } else if (!o.dim) {
       const y = Math.round(V.y(def)) + .5; g.strokeStyle = rgba(AC, .45); g.setLineDash([6, 5]); g.beginPath(); g.moveTo(o.x0, y); g.lineTo(o.x1, y); g.stroke(); g.setLineDash([]);
