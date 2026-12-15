@@ -24,7 +24,7 @@ for (const l in UI) if (window.BB_I18N && BB_I18N[l]) Object.assign(BB_I18N[l], 
 const GENRE = {
   mochi: 'PLATFORM', ghost: 'RIDE ACTION', sonar: 'SUB SHOOTER', roller: 'SKATE ACTION', shadow: 'SHADOW PUZZLE ACTION', fizz: 'RUN & GUN',
   zeppelin: 'AIRSHIP SHOOTER', tatan: 'VINE CLIMBER', hook: 'RESCUE ACTION', flare: 'DARK DESCENT', wreck: 'DROP ACTION', rapid: 'RIVER RUN',
-  broom: 'FLIGHT DELIVERY', meteor: 'SPACE SURFING',
+  broom: 'FLIGHT DELIVERY',
   snow: 'GUN SHOOTER',
 };
 const BLURB = {
@@ -219,22 +219,6 @@ const BLURB = {
     id: 'Pengembang curang meledakkan gedung yang masih berpenghuni. Pembongkar baru Hanna menjebol lantai demi lantai dengan palu godam untuk lolos dari runtuhan.',
     hi: 'एक बेईमान बिल्डर लोगों के रहते इमारतें उड़ा देता है। नौसिखिया तोड़-फोड़ कर्मी हन्ना घन से एक-एक मंज़िल तोड़ती हुई ढहती इमारत से नीचे भागती है।',
     ar: 'مطوّر عقاري فاسد يفجّر المباني وفيها سكانها. الهادمة المبتدئة هانا تحطّم الطوابق واحدًا تلو الآخر بمطرقتها هربًا من الانهيار.',
-  },
-  meteor: {
-    ja: '流星の波を、少女ノヴァと相棒の星ツブがボードで乗りこなす。壁をのぼって宙へ、スピンとフリップを決めろ。願い星を食べる黒い穴のクジラ、ドン・グラトンを止める擬似3Dサーフィン。',
-    en: 'Nova and her little star Tsubu surf the Meteor Wave, a tube of light rolling through space. Pump up the wall, fly, spin and flip — and stop Don Glutton, the black-hole whale who eats wishes.',
-    zh: '少女诺娃和小星星搭档茨布踏着滑板驾驭流星之浪。冲上浪墙飞向空中，旋转、翻转！阻止吞食愿望之星的黑洞鲸鱼——贪吃唐。',
-    'zh-TW': '少女諾娃和小星星搭檔茨布踏著滑板駕馭流星之浪。衝上浪牆飛向空中，旋轉、翻轉！阻止吞食願望之星的黑洞鯨魚——貪吃唐。',
-    ko: '소녀 노바와 작은 별 츠부가 보드로 유성의 파도를 탄다. 벽을 올라 하늘로, 스핀과 플립을 성공시켜라. 소원별을 먹는 블랙홀 고래 돈 글러턴을 막아라.',
-    es: 'Nova y su estrellita Tsubu surfean la Ola Meteoro, un tubo de luz que rueda por el espacio. Sube la pared, vuela, gira y voltea, y detén a Don Glotón, la ballena agujero negro que se come los deseos.',
-    fr: 'Nova et sa petite étoile Tsubu surfent la Vague Météore, un tube de lumière qui roule dans l’espace. Montez la paroi, envolez-vous, tournez, faites des saltos — et arrêtez Don Glouton, la baleine trou noir qui mange les vœux.',
-    pt: 'Nova e sua estrelinha Tsubu surfam a Onda Meteoro, um tubo de luz rolando pelo espaço. Suba a parede, voe, gire e dê mortais — e pare Don Glutão, a baleia buraco-negro que come desejos.',
-    de: 'Nova und ihr kleiner Stern Tsubu surfen die Meteorwelle, eine Röhre aus Licht, die durchs All rollt. Die Wand hoch, fliegen, drehen, Salto — und Don Vielfraß stoppen, den Schwarzes-Loch-Wal, der Wünsche frisst.',
-    ru: 'Нова и её звёздочка Цубу седлают Метеорную волну — трубу света, катящуюся сквозь космос. Взлетай по стене, крути и делай сальто — и останови Дона Обжору, кита-чёрную дыру, что ест желания.',
-    tr: 'Nova ve küçük yıldızı Tsubu, uzayda yuvarlanan ışıktan bir tüp olan Meteor Dalgası’nda sörf yapıyor. Duvara tırman, uç, dön ve takla at — dilekleri yiyen kara delik balina Don Obur’u durdur.',
-    id: 'Nova dan bintang kecilnya Tsubu berselancar di Ombak Meteor, tabung cahaya yang bergulung di angkasa. Naiki dinding, terbang, berputar dan salto — dan hentikan Don Rakus, paus lubang hitam pemakan harapan.',
-    hi: 'नोवा और उसका नन्हा तारा त्सुबु अंतरिक्ष में लुढ़कती रोशनी की नली, उल्का-लहर, पर सर्फ़ करते हैं। दीवार पर चढ़ो, उड़ो, घूमो और कलाबाज़ी करो — और इच्छाएँ निगलने वाली ब्लैक-होल व्हेल डॉन ग्लटन को रोको।',
-    ar: 'نوفا ونجمتها الصغيرة تسوبو تركبان موجة النيزك، أنبوبًا من الضوء يتدحرج في الفضاء. اصعد الجدار وطِر ودُر واقلب — وأوقف دون النهم، حوت الثقب الأسود الذي يلتهم الأمنيات.',
   },
   rapid: {
     ja: '案内人の少女リオと相棒のオウムのキキが、いかだでジャングルの急流を下る。丸太の本数が体力。迫る鉄砲水から逃げ切れ。',
