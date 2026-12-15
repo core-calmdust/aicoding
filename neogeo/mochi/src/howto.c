@@ -12,7 +12,7 @@
 #include "ngdraw.h"
 #include "gfx.h"
 u8 svc_coinop(void), svc_credits(void), svc_quiet(void), svc_flash(void); void svc_noc(void);
-extern void full_screen(void), load_stage(u8 fresh);
+extern void full_screen(void), load_stage(u8 fresh), scr_title_enter(void);
 extern u8 snd_mute;
 extern const u8 HT_PAD[];       /* data/htpad.c: each lesson's pad, (frames, buttons) pairs ending in 0 */
 extern const u16 HT_OFF[];      /* where each lesson's pairs begin */
@@ -31,6 +31,8 @@ static const u8 HT_SETS[][2] = { { 0, 3 }, { 3, 6 }, { 6, 9 }, { 9, 10 } };
 static void ht_stop(void) {
   ht_on = 0; S.tut = 0; snd_mute = 0; ht_lesson_now = 0xFF;
 }
+/* a credit into the silent attract (svc.c svc_gate): the title, its song from the top */
+void ht_wake(void) { if (ht_on) ht_stop(); snd_stop(); scr_title_enter(); }
 /* the title's time is up: the demonstration in place of the cast, the cast after it */
 void ht_start(void) {
   ht_first = HT_SETS[ht_set][0]; ht_end = HT_SETS[ht_set][1]; ht_set = (ht_set + 1) % HT_NSETS;

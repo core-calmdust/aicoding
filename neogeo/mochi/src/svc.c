@@ -55,11 +55,12 @@ void svc_init(void) {
 }
 
 /* ---------------- coins and credits ---------------- */
+extern u8 ht_on; void ht_wake(void);
 u8 svc_coinop(void) { return sv.d[D_COIN] != 0; }
 u8 svc_credits(void) { return credits; }
 u8 svc_flash(void) { return flash; }
 void svc_noc(void) { flash = 60; }   /* START with no credit (howto.c): INSERT COIN flashes */
-u8 svc_quiet(void) { return sv.d[D_DEMO] == 1; }   /* DEMO SOUND OFF: the title, the cast and the best 10 are silent */
+u8 svc_quiet(void) { return sv.d[D_DEMO] == 1 && !(sv.d[D_COIN] && credits); }   /* DEMO SOUND OFF: the title, the cast and the best 10 are silent (until a credit is in) */
 static void add_credits(u8 n) { credits = credits + n > 9 ? 9 : credits + n; }
 static void coin(void) {
   u8 c = sv.d[D_COIN];
@@ -88,10 +89,13 @@ u16 svc_sel_frames(void) { return SEL_SEC[sv.d[D_TIME]] * 60; }
    title only with a credit (it takes one) */
 static u8 run_on, run_tut, last_mode = 0xFF; static u32 run_f;
 void svc_gate(void) {
-  u8 m = S.mode, attract = m == M_TITLE || m == M_CAST || m == M_SCORES;
+  u8 m = S.mode, attract = m == M_TITLE || m == M_CAST || m == M_SCORES, q = svc_quiet();
   if (sys_p & K_COIN) coin();
   if (sys_p & K_SVC) { add_credits(1); sv.svcs++; snd_sfx(SFX_COIN); sv_write(); }
   if (svc_coinop() && (pad_p & B_SEL) && m != M_ENTRY) coin();
+  /* the first credit into a silent attract (DEMO SOUND OFF): back to the title, its song from the top (howto.c ht_wake;
+     こあ2 2026-12-15「コインを入れたらタイトル曲が最初からなるように」) */
+  if (q && !svc_quiet() && (attract || ht_on)) { ht_wake(); pad_p &= ~B_ST; return; }
   if (attract && (pad_p & B_ST) && svc_coinop()) {
     if (!credits) { pad_p &= ~B_ST; flash = 60; } else credits--;
   }
