@@ -475,8 +475,8 @@ G.drawEntry = function () {
   D.text('SCORE', x + 24, y + 170, BP.ic1); big(String(S.score).padStart(8, '0'), x + 24, y + 186, { s: 3, fill: [BP.rd2, BP.rd2, BP.rd1], a: 'l' });
   D.text('COURSE ' + ((S.si || 0) + 1) + (S.cleared ? '  ALL CLEAR' : ''), x + w - 24, y + 196, BP.ic1, { a: 'r' });
   D.text('↑↓ LETTER   A NEXT   B BACK', 320, 360, BP.sn4, { a: 'c', sh: BP.ink });
-  const left = Math.max(0, Math.ceil((3600 - t) / 60)); D.text('TIME ' + left, 600, 456, left < 10 ? BP.rd3 : BP.sn3, { a: 'r', sh: BP.ink });
   const c = A.pino(Math.sin(t * 0.1) * 0.3, (t * 0.05) % 1, 'cheer', 0, 0); g.drawImage(c, 10, 470 - A.PY - 30);
+  BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
 };
 
 /* =====================================================================================================

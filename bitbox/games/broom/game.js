@@ -513,7 +513,7 @@ const G = {
     if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }
     if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
     if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
-    if (S.t > 3600) this.commitEntry();
+    if (BBSel.entryTick(S)) this.commitEntry();   // 20 s, then the name as it stands (js/modesel.js)
   },
   commitEntry() {
     const S = this.S, r = BB.load(); r.scores = r.scores || {};

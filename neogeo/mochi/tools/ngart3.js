@@ -266,7 +266,7 @@ module.exports = function (X) {
   scr('m_best', FDY, () => D.text('BEST 10', 160, 8, 'm', { a: 'c', s: 2 }));
   for (const [k, c] of [['normal', 'x'], ['arcade', 'p'], ['easy', 'C']]) scr('m_board_' + k, FDY, () => D.text(k.toUpperCase(), 160, 28, c, { a: 'c' }));
   // name entry, THE END
-  scr('m_entry', FDY, () => { D.text('CONGRATULATIONS!', 160, 30, 'm', { a: 'c', s: 2 }); D.text('ENTER YOUR NAME', 160, 66, '7', { a: 'c' });
+  scr('m_entry', FDY, () => { D.text('CONGRATULATIONS!', 160, 38, 'm', { a: 'c', s: 2 }); D.text('ENTER YOUR NAME', 160, 66, '7', { a: 'c' });
     D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, '8', { a: 'c' }); D.text('START = DONE', 160, 176, '8', { a: 'c' }); });
   scr('m_bar_m', 0, () => D.rect(0, 0, 14, 2, 'm')); scr('m_bar_9', 0, () => D.rect(0, 0, 14, 2, '9'));
   scr('m_end', FDY, () => { const w = D.tw('THE END', 2) + 24, y = 104 + 54; D.rect(160 - w / 2, y, w, 26, '0'); D.frame(160 - w / 2, y, w, 26, 'm'); D.text('THE END', 160, y + 6, 'm', { a: 'c', s: 2 });

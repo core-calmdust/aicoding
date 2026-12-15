@@ -341,7 +341,9 @@ function liveSky(off, sh, t) {
 /* ---------------- one standing thing ---------------- */
 function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V) {
   const tk = V.tk, gy = tk.Y[i];
-  const x = SXa[k] + o.x * s, yb = hor - (gy - C.y) * s;
+  // decor keeps its lane in o.x, a fish in o.f.x, a hazard (rock, seal, walrus, spike…) in o.h.x
+  const ox = o.x != null ? o.x : o.f ? o.f.x : o.h ? o.h.x : 0;
+  const x = SXa[k] + ox * s, yb = hor - (gy - C.y) * s;
   if (x < -30 * s - 200 || x > BW + 30 * s + 200) return;
   const S = V.S;
   switch (o.k) {
@@ -349,9 +351,9 @@ function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V) {
       const F = o.f; if (S && S.got && S.got[F.id]) return;
       const bob = Math.abs(Math.sin(t * 0.12 + F.id)) * 0.12, yy = hor - (gy + F.y + bob - C.y) * s;
       const sp = F.gold ? PR.gfish[(t >> 4) & 1] : PR.fish[((t + F.id * 5) >> 4) & 1];
-      blit(sp, x, yy, s, tag, fa, F.id & 1);
-      if (F.gold) glows.push({ x, y: yy - 0.4 * s, r: 1.3 * s, col: BP.gd2, a: 0.5 + 0.2 * Math.sin(t * 0.2), k: tag });
-      else if (F.y > 1) glows.push({ x, y: yy - 0.3 * s, r: 0.7 * s, col: BP.ic6, a: 0.25, k: tag });
+      blit(sp, x, yy, s * 1.2, tag, fa, F.id & 1);
+      if (F.gold) glows.push({ x, y: yy - 0.45 * s, r: 1.5 * s, col: BP.gd2, a: 0.5 + 0.2 * Math.sin(t * 0.2), k: tag });
+      else glows.push({ x, y: yy - 0.4 * s, r: 0.9 * s, col: BP.ic6, a: F.y > 1 ? 0.3 : 0.2 + 0.08 * Math.sin(t * 0.15 + F.id), k: tag });   // a faint shine so a fish reads on blue ice too
       return;
     }
     case 'rock': { const h = o.h; if (h.hit && h.k === 'rock' && h.smash) return; blit(PR.rock[h.v || 0], x, yb, s, tag, fa); return; }

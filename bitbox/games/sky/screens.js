@@ -376,7 +376,7 @@ G.drawEntry = function () {
   }
   D.text('SCORE', 320, 340, SP.ink, { a: 'c' }); big(String(S.score), 320, 354, BIG('gold', 3, { a: 'c' }));
   D.text('↑↓ LETTER   A NEXT   B BACK   START OK', 320, 410, SP.ink2, { a: 'c' });
-  const left = Math.max(0, Math.ceil((3600 - t) / 60)); D.text('TIME ' + left, 600, 456, left < 10 ? SP.red2 : SP.ink2, { a: 'r' });
+  BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
 };
 
 /* =====================================================================================================
