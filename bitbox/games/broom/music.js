@@ -576,7 +576,7 @@ ins('stype', { vol: [6, 3, 0], duty: [2] });
 const SFX = {
   ring: { A: '@sring v11 =84 10', pri: 3 },
   gold: { A: '@scoin =88 3 =95 3 =100 14', B: '@sring v9 =76 10', pri: 4 },
-  boost: { A: '@sboost =52 30', N: '@swhoosh #2 26', pri: 4 },
+  boost: { A: '@sboost =52 30', B: '@srev v9 =40 26', N: '@swhoosh #1 34', pri: 4 },
   bonk: { N: '@sthud #9 8', B: '@stan v12 =36 8', pri: 3 },
   throw: { A: '@srise v10 =64 10', N: '@swhoosh #4 8', pri: 3 },
   empty: { A: '@sbeep v9 =52 4 r2 @sbeep v9 =52 4', pri: 2 },
@@ -589,6 +589,8 @@ const SFX = {
   bonus: { A: '@scoin =88 3 =92 3 =95 3 =100 12', pri: 4 },
   hit: { N: '@scrash v12 #6 16', A: '@sdie v11 =60 20', pri: 5 },
   extend: { A: '@scoin =72 4 =76 4 =79 4 =84 4 =88 4 =91 4 =96 20', pri: 5 },
+  checkpoint: { A: '@scoin =79 3 =84 3 =88 3 =91 3 =96 8 r2 =91 3 =96 20', B: '@sring v10 =67 12 =72 20', N: '@scrash v7 #4 14', pri: 6 },
+  star: { A: '@sring v8 =91 7', pri: 2 },
   go: { A: '@sbeep v13 =81 30', B: '@stan v12 =45 20', pri: 4 },
   whoosh: { N: '@swhoosh #3 14', pri: 2 },
   page: { N: '@swhoosh #6 8', pri: 1 },
