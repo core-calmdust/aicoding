@@ -11,10 +11,11 @@
    Under the ruler two timelines: the markers (the sections, with the loop point and the end as flags dragged to
    another bar; Alt: a beat) and the tempo (song.tempo as a stepped line: a change's handle dragged along moves it, a
    step dragged up or down makes it faster or slower a frame a 16th at a time, a double-click puts a change in or takes
-   one out; the notes keep their place in the beat, App.retimeKeep). */
+   one out; the notes keep their place in the beat, App.retimeKeep). The tempo strip's lower edge is dragged to make it
+   taller or lower (double-click: back to its first height). */
 (function () {
 'use strict';
-const HEAD = 80, RULER = 20, SECT = 23, TEMPO = 24;
+const HEAD = 80, RULER = 20, SECT = 23, TEMPO0 = 24, TEMPO_MIN = 18, TEMPO_MAX = 160;
 // the horizontal zoom: in to ZMAX pixels a frame, out to 1/ZOUT of the whole song across (the song fitting is a step on
 // the way, where it settles)
 const ZMAX = 16, ZOUT = 4;
@@ -30,6 +31,8 @@ class Arrange {
   constructor(app, cv) {
     this.app = app; this.cv = cv; this.g = cv.getContext('2d');
     this.fit = true; this.zx = 1; this.sx = 0; this.sy = 0; this.sel = null; this.drag = null;
+    // the tempo timeline's height (its lower edge is dragged), kept between visits
+    this.tH = TEMPO0; try { const v = +localStorage.getItem('chipstudio-tempoh'); if (v >= TEMPO_MIN && v <= TEMPO_MAX) this.tH = v; } catch (e) {}
     // a row's height set by the vertical zoom (null: the rows share the height there is), kept between visits
     this.zrh = null; try { const z = JSON.parse(localStorage.getItem('chipstudio-zoom') || '{}'); if (z.arr > 0) this.zrh = z.arr; } catch (e) {}
     this.bind();
@@ -79,7 +82,7 @@ class Arrange {
   }
   /* ---------- geometry ---------- */
   rows() { return this.app.channels(); }
-  top() { return this.mini ? 0 : RULER + SECT + TEMPO; }
+  top() { return this.mini ? 0 : RULER + SECT + this.tH; }
   rh() { const n = Math.max(1, this.rows().length), av = this.cv._h - this.top() - 1; return this.mini ? av / n : this.zrh ? Math.max(12, Math.min(96, this.zrh)) : Math.max(14, Math.min(36, av / n)); }
   // the channel list on the left takes the rows' height (one line when they are low, the compact fader when tall)
   trackRows(rh) {
@@ -288,8 +291,8 @@ class Arrange {
     if (mini) { g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, H / 2); return; }
     g.fillStyle = '#6f7b8c'; g.font = '600 11.5px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, RULER / 2);
     this.pickerUI();
-    g.fillStyle = '#0b0f14'; g.fillRect(0, RULER + SECT, HEAD - 1, TEMPO); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, RULER + SECT + TEMPO - 1, HEAD - 1, 1);
-    g.fillStyle = '#c9a54a'; g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('tempoTL'), 8, RULER + SECT + TEMPO / 2 + .5);
+    g.fillStyle = '#0b0f14'; g.fillRect(0, RULER + SECT, HEAD - 1, this.tH); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, RULER + SECT + this.tH - 1, HEAD - 1, 1);
+    g.fillStyle = '#c9a54a'; g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('tempoTL'), 8, RULER + SECT + this.tH / 2 + .5);
     g.save(); g.beginPath(); g.rect(0, top, HEAD, H - top); g.clip();
     g.font = '600 ' + Math.min(11.5, rh * 0.62).toFixed(1) + 'px Outfit, system-ui'; g.textBaseline = 'middle';
     R.forEach((ch, k) => {
@@ -370,18 +373,21 @@ class Arrange {
     A.touched(); A.roll.dirty = true; A.posUI();
   }
   /* ---------- the tempo timeline ---------- */
+  // the strip's lower edge (±3 px, the whole width): dragged up or down for its height
+  tEdge(x, y) { if (this.mini) return false; const yb = RULER + SECT + this.tH; return Math.abs(y - yb) <= 3 && x >= 0; }
+  setTH(v) { const n = Math.round(Math.max(TEMPO_MIN, Math.min(TEMPO_MAX, v))); if (n === this.tH) return; this.tH = n; this.clamp(); this.app.roll.dirty = true; }
   // the tempo's steps: { k (0: the song's own, then song.tempo's), at (16th), t (frame), bpm, groove }
   tSegs() {
     const A = this.app, s = A.song(), tm = A.tm();
     return CS.tempoSegs(s).map((c, k) => { const f = c.groove ? c.groove.reduce((a, b) => a + b, 0) / c.groove.length : c.t16; return { k, at: c.at, t: tm.at(c.at), bpm: CS.FPS * 60 / (4 * f), groove: c.groove, t16: c.t16 }; });
   }
   tY(bpm, L) {
-    const y0 = RULER + SECT + 6, y1 = RULER + SECT + TEMPO - 6; let lo = Infinity, hi = -Infinity; for (const c of L) { lo = Math.min(lo, c.bpm); hi = Math.max(hi, c.bpm); }
+    const y0 = RULER + SECT + 6, y1 = RULER + SECT + this.tH - 6; let lo = Infinity, hi = -Infinity; for (const c of L) { lo = Math.min(lo, c.bpm); hi = Math.max(hi, c.bpm); }
     if (hi - lo < 1e-6) return (y0 + y1) / 2; const a = Math.log(lo), b = Math.log(hi); return y1 - (Math.log(bpm) - a) / (b - a) * (y1 - y0);
   }
   // what is under (x, y) in the tempo strip: a change's handle (not the song's own start) or a step
   tempoAt(x, y) {
-    if (this.mini || x < HEAD || y < RULER + SECT || y >= RULER + SECT + TEMPO) return null;
+    if (this.mini || x < HEAD || y < RULER + SECT || y >= RULER + SECT + this.tH) return null;
     const L = this.tSegs(); let h = null, bd = 6;
     for (const c of L) { if (!c.k) continue; const d = Math.abs(this.tx(c.t) - x); if (d <= bd) { bd = d; h = c; } }
     if (h) return { kind: 'at', c: h, L };
@@ -390,13 +396,13 @@ class Arrange {
   }
   drawTempo(g, W) {
     const A = this.app, s = A.song(), y = RULER + SECT, L = this.tSegs(), D = this.drag, xe = this.tx(s.len);
-    g.save(); g.beginPath(); g.rect(HEAD, y, W - HEAD, TEMPO); g.clip();
-    g.fillStyle = '#0b0f14'; g.fillRect(HEAD, y, W - HEAD, TEMPO); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD, y + TEMPO - 1, W - HEAD, 1); g.fillRect(HEAD, y, W - HEAD, 1);
-    if (xe < W) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(Math.max(HEAD, xe), y, W - Math.max(HEAD, xe), TEMPO); }
+    g.save(); g.beginPath(); g.rect(HEAD, y, W - HEAD, this.tH); g.clip();
+    g.fillStyle = '#0b0f14'; g.fillRect(HEAD, y, W - HEAD, this.tH); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD, y + this.tH - 1, W - HEAD, 1); g.fillRect(HEAD, y, W - HEAD, 1);
+    if (xe < W) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(Math.max(HEAD, xe), y, W - Math.max(HEAD, xe), this.tH); }
     const AC = '#f2c14e', hk = this.htempo, act = D && D.type === 'tempo' ? D.k : null;
     // the area under the line, then the line
     const xs = L.map(c => this.tx(c.t)), ys = L.map(c => this.tY(c.bpm, L));
-    g.beginPath(); g.moveTo(HEAD, y + TEMPO); L.forEach((c, i) => { const x0 = Math.max(HEAD, xs[i]), x1 = i + 1 < L.length ? xs[i + 1] : W; g.lineTo(x0, ys[i]); g.lineTo(x1, ys[i]); }); g.lineTo(W, y + TEMPO); g.closePath(); g.fillStyle = 'rgba(242,193,78,.10)'; g.fill();
+    g.beginPath(); g.moveTo(HEAD, y + this.tH); L.forEach((c, i) => { const x0 = Math.max(HEAD, xs[i]), x1 = i + 1 < L.length ? xs[i + 1] : W; g.lineTo(x0, ys[i]); g.lineTo(x1, ys[i]); }); g.lineTo(W, y + this.tH); g.closePath(); g.fillStyle = 'rgba(242,193,78,.10)'; g.fill();
     g.strokeStyle = AC; g.lineWidth = 1.5; g.beginPath();
     L.forEach((c, i) => { const x0 = Math.max(HEAD - 2, xs[i]), x1 = i + 1 < L.length ? xs[i + 1] : W; if (i) g.lineTo(x0, ys[i]); else g.moveTo(x0, ys[i]); g.lineTo(x1, ys[i]); }); g.stroke(); g.lineWidth = 1;
     // a label on each step that has room, a handle on each change
@@ -404,8 +410,8 @@ class Arrange {
     L.forEach((c, i) => {
       const x0 = Math.max(HEAD, xs[i]), x1 = i + 1 < L.length ? xs[i + 1] : W, on = hk === c.k || act === c.k;
       const txt = (c.groove ? '≈' : '') + (c.bpm >= 100 ? c.bpm.toFixed(1) : c.bpm.toFixed(2)), tw = g.measureText(txt).width;
-      if (x1 - x0 > tw + 12 || on) { const ly = Math.max(y + 8, Math.min(y + TEMPO - 8, ys[i] + (ys[i] > y + TEMPO / 2 ? -7 : 7))); g.fillStyle = 'rgba(11,15,20,.8)'; g.fillRect(x0 + 5, ly - 6, tw + 4, 12); g.fillStyle = on ? '#fff' : '#e9d9a8'; g.fillText(txt, x0 + 7, ly + .5); }
-      if (act === c.k && D.moved) A.tag({ title: T('dtTempo'), color: AC, rows: [[T('dtPos'), A.fmtPos(c.t)], ['BPM', (c.groove ? '≈' : '') + c.bpm.toFixed(c.bpm >= 100 ? 1 : 2)], [T('dtFrames'), (c.groove ? c.groove.join(' ') : c.t16) + ' F/16']], cv: this.cv, x: Math.max(HEAD, xs[i]), y: y + TEMPO });
+      if (x1 - x0 > tw + 12 || on) { const ly = Math.max(y + 8, Math.min(y + this.tH - 8, ys[i] + (ys[i] > y + this.tH / 2 ? -7 : 7))); g.fillStyle = 'rgba(11,15,20,.8)'; g.fillRect(x0 + 5, ly - 6, tw + 4, 12); g.fillStyle = on ? '#fff' : '#e9d9a8'; g.fillText(txt, x0 + 7, ly + .5); }
+      if (act === c.k && D.moved) A.tag({ title: T('dtTempo'), color: AC, rows: [[T('dtPos'), A.fmtPos(c.t)], ['BPM', (c.groove ? '≈' : '') + c.bpm.toFixed(c.bpm >= 100 ? 1 : 2)], [T('dtFrames'), (c.groove ? c.groove.join(' ') : c.t16) + ' F/16']], cv: this.cv, x: Math.max(HEAD, xs[i]), y: y + this.tH });
       if (c.k) { const x = Math.round(xs[i]); g.fillStyle = on ? '#fff' : AC; g.beginPath(); g.moveTo(x, ys[i] - 4.5); g.lineTo(x + 4.5, ys[i]); g.lineTo(x, ys[i] + 4.5); g.lineTo(x - 4.5, ys[i]); g.closePath(); g.fill(); }
     });
     g.restore();
@@ -438,9 +444,10 @@ class Arrange {
     const x = e.offsetX, y = e.offsetY, A = this.app; A.ensureAudio(); this.cv.focus({ preventScroll: true });
     this.cv.setPointerCapture(e.pointerId);
     if (this.mini) { this.drag = { type: 'nav' }; this.go(this.xt(x), true); return; }
+    if (e.button === 0 && this.tEdge(x, y)) { this.drag = { type: 'tempoH', y0: y, h0: this.tH }; return; }
     const FL = e.button === 0 ? this.flagAt(x, y) : null;
     if (FL) { A.begin(); this.drag = { type: 'flag', k: FL.k }; this.hflag = FL.k; this.cv.style.cursor = 'ew-resize'; A.roll.dirty = true; return; }
-    if (y >= RULER + SECT && y < RULER + SECT + TEMPO) {
+    if (y >= RULER + SECT && y < RULER + SECT + this.tH) {
       const TP = this.tempoAt(x, y); if (!TP || e.button !== 0) return;
       const s = A.song(), c = TP.c; A.begin();
       this.drag = { type: 'tempo', kind: TP.kind, k: c.k, x0: x, y0: y, moved: false, put: A.retimeKeep(), at0: c.at, t160: Math.max(1, Math.min(30, Math.round(c.groove ? c.groove.reduce((a, b) => a + b, 0) / c.groove.length : c.t16))), tempo0: CS.clone(s.tempo || []), base0: { t16: s.t16, groove: s.groove ? s.groove.slice() : null } };
@@ -489,6 +496,8 @@ class Arrange {
   pick(r, b) { const D = this.drag; this.setSel({ r0: Math.min(D.ar, r), r1: Math.max(D.ar, r), b0: Math.min(D.ab, b), b1: Math.max(D.ab, b) + 1, ar: D.ar, ab: D.ab }); }
   move(e) {
     const D = this.drag, x = e.offsetX, y = e.offsetY;
+    if (D && D.type === 'tempoH') { this.setTH(D.h0 + y - D.y0); return; }
+    if (!D && this.tEdge(x, y)) { if (this.hflag || this.htempo != null) { this.hflag = null; this.htempo = null; this.app.roll.dirty = true; } this.cv.style.cursor = 'row-resize'; return; }
     if (!D && !this.mini && y < this.top()) {
       const f = this.flagAt(x, y), TP = !f && this.tempoAt(x, y), hf = f ? f.k : null, ht = TP ? TP.c.k : null;
       if (hf !== this.hflag || ht !== this.htempo) { this.hflag = hf; this.htempo = ht; this.app.roll.dirty = true; }
@@ -523,6 +532,7 @@ class Arrange {
     const A = this.app, R = this.rows();
     if (D.type === 'auto') { this.ae.up(); A.roll.dirty = true; return; }
     if (D.type === 'flag') { A.commit(); A.touched(); A.refreshAll(); return; }
+    if (D.type === 'tempoH') { try { localStorage.setItem('chipstudio-tempoh', String(this.tH)); } catch (e) {} return; }
     if (D.type === 'tempo') { A.commit(); if (D.moved) { A.touched(); A.refreshAll(); } A.roll.dirty = true; return; }
     if (D.type === 'zoom') { this.zoomTo(D); A.roll.dirty = true; return; }
     if (D.type === 'sec') {
@@ -589,7 +599,8 @@ class Arrange {
   ringHere(e) { return !this.mini && e.offsetX >= HEAD && e.offsetY >= this.top(); }
   // a double-click: the cell's notes selected in the editor (the mixer gives way to it)
   dbl(e) {
-    if (!this.mini && e.offsetY >= RULER + SECT && e.offsetY < RULER + SECT + TEMPO && e.offsetX >= HEAD) { this.tempoDbl(e.offsetX, e.offsetY, e.altKey); return; }
+    if (this.tEdge(e.offsetX, e.offsetY)) { this.setTH(TEMPO0); try { localStorage.removeItem('chipstudio-tempoh'); } catch (er) {} return; }
+    if (!this.mini && e.offsetY >= RULER + SECT && e.offsetY < RULER + SECT + this.tH && e.offsetX >= HEAD) { this.tempoDbl(e.offsetX, e.offsetY, e.altKey); return; }
     if (!this.mini && e.offsetY >= RULER && e.offsetY < RULER + SECT && e.offsetX >= HEAD) { const q = this.secOf(e.offsetX); if (q) this.rename(q.k); else this.app.secAdd(this.barOf(this.xt(e.offsetX))); return; }
     if (this.mini || e.offsetX < HEAD || e.offsetY < RULER) { if (e.offsetY < RULER && !this.mini) { this.fit = true; this.app.roll.dirty = true; } return; }
     const AT = this.autoAt(e.offsetX, e.offsetY); if (AT) { this.ae.dbl(AT.V, e.offsetX, e.offsetY, e); this.app.roll.dirty = true; return; }
