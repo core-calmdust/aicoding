@@ -221,5 +221,9 @@ function bonus() {
 }
 function buildBonus() { return finish(bonus(), { name: 'GHOST PARADE', theme: 'midway', music: 'ending', n: 0, bonus: 1 }); }
 function buildTut(i) { const d = TUT[i]; return finish(d.make(), { name: 'TUTORIAL', theme: 'midway', music: 'st1', n: 0, tut: d }); }
-root.GhostStages = { DEFS, build, count: DEFS.length, TUT, buildTut, buildBonus };
+// the cart's speeds by loop (こあ 2026-12-15「2周目以降の難易度上昇感がよくわからない、スピードが早くなるとか」): cruise,
+// full speed and brake all ×1.1 on the 2nd loop, ×1.2 from the 3rd. tools/bitbox-ghost-reach.js drives every loop's speed.
+function roundScale(round) { return round >= 3 ? 1.2 : round === 2 ? 1.1 : 1; }
+function setSpeeds(L, round, easy) { const K = root.GhostPhys.K, s = easy ? 1 : roundScale(round); L.cruise = (easy ? 1.45 : K.CRUISE) * s; L.fast = K.FAST * s; L.slow = K.SLOW * s; return L; }
+root.GhostStages = { DEFS, build, count: DEFS.length, TUT, buildTut, buildBonus, roundScale, setSpeeds };
 })(typeof window !== 'undefined' ? window : globalThis);

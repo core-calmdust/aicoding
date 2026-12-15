@@ -232,13 +232,14 @@ const G = {
   drain() { if (this.S.bonusRun) return 0.5; return 0.3 * (this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.1) * BB.rk(this.S, 0.06); },
   loadStage(fresh) {
     const S = this.S;
-    this.L = S.tut ? ST.buildTut(S.tut.i) : S.bonusRun ? ST.buildBonus() : ST.build(S.stage); this.L.cruise = this.easy() ? 1.45 : Ph.K.CRUISE;
+    this.L = S.tut ? ST.buildTut(S.tut.i) : S.bonusRun ? ST.buildBonus() : ST.build(S.stage); ST.setSpeeds(this.L, S.tut || S.bonusRun ? 1 : S.round, this.easy());
     if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.miss = 0; S.boss = null; S.bat = 100; S.tPlay = 0; }
     if (S.tut) {   // a lesson starts at once, its music running on
       const d = ST.TUT[S.tut.i]; S.bat = d.bat != null ? d.bat : 100; this.spawnAt(S.cp); S.bat = d.bat != null ? d.bat : 100;
       Object.assign(S.tut, { ok: 0, okT: 0, c: 0, bat: 0 }); S.mode = 'intro'; S.t = 70; S.stageF = S.frame; if (this.onTut) this.onTut(); return;
     }
     this.spawnAt(S.cp);
+    if (fresh && S.round > 1 && !S.bonusRun && !this.easy()) S.pops.push({ x: S.C.x + 60, y: S.C.y - 64, t: 150, n: 'SPEED UP!', c: 'p' });   // (the cart is faster: say so)
     S.mode = 'intro'; S.t = 0; S.stageF = S.frame;
     Chip.stop(); Chip.play('start');
   },
@@ -525,7 +526,7 @@ const G = {
     B.my = B.my == null ? my : B.my + (my - B.my) * (B.st === 'chase' ? 0.15 : 0.05);
     if (B.st === 'chase') {
       // rolls along behind the cart, a little faster than cruise: hold → to stay ahead
-      const sp = 1.72 * (this.easy() ? 0.94 : 1) + (B.t > 600 ? 0.1 : 0);
+      const sp = 1.72 * (this.L.cruise / Ph.K.CRUISE) * (this.easy() ? 0.94 / (1.45 / Ph.K.CRUISE) : 1) + (B.t > 600 ? 0.1 : 0);   // (keeps pace with the loop's cruise)
       B.wx += sp; B.wx = Math.max(B.wx, S.cam.x - 72);
       B.sx = B.wx - S.cam.x; B.sy = 0;
       // (こあ 2026-12-15「5ボスはジャンプと絡むと回避がほぼ不可能な攻撃が出てくる」) every attack of the manor waits
@@ -1868,7 +1869,7 @@ const G = {
   },
   // ---- save support ----
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
-  restore(S) { this.S = S; this.L = ST.build(S.stage); this.L.cruise = S.gm === 'easy' ? 1.45 : Ph.K.CRUISE; this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; },
+  restore(S) { this.S = S; this.L = ST.build(S.stage); ST.setSpeeds(this.L, S.round, S.gm === 'easy'); this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; },
   canSave() { const m = this.S && this.S.mode; return !this.S.tut && !this.S.bonusRun && (m === 'play' || m === 'intro') && !(this.S.boss && !this.S.boss.dead); },
   playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores'].includes(m); },
   noPause: ['entry', 'select', 'continue', 'opening', 'ending'],
