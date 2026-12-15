@@ -133,7 +133,11 @@ void bt_continue(void) {
   pad0 = spr_count();
   if (cr && u >= 110 && u < 122) shk = BT_SHK1[u - 110];
   spr_dy += shk;
-  if (!cr && !pay) { game_num(S.cont, put(b, "CREDIT "), 1); spr_text(b, 160, 214 - 16, BT_TP_MF, 1, 1, 1); }
+  if (!cr && !pay) {   /* coin play: the credits in the cabinet, INSERT COIN without one (svc.c) */
+    extern u8 svc_coinop(void), svc_credits(void), svc_flash(void);
+    if (svc_coinop() && !svc_credits()) { if (((t >> (svc_flash() ? 2 : 4)) & 1) == 0) spr_text("INSERT COIN", 160, 214 - 16, BT_TP_MF, 1, 1, 1); }
+    else { game_num(svc_coinop() ? svc_credits() : S.cont, put(b, "CREDIT "), 1); spr_text(b, 160, 214 - 16, BT_TP_MF, 1, 1, 1); }
+  }
   /* Kurobane */
   if (pay) { u8 y = yes > 50 ? 50 : yes;
     if (yes < 26) spr_frame(F_BT_BUB_TCH, BT_BUB_X_TCH, BT_BUB_Y, 0);

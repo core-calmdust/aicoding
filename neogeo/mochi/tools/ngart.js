@@ -301,6 +301,15 @@ for (const lv of LV) {
 // fixed words and pictures, composited: an element has states (each a picture of the 320×16 HUD); each cell the
 // elements touch gets a map word for every combination of their states. Numbers go straight in from the font.
 const HUD_FONT = [0, 1].map(o => FONT_CHARS.map(ch => { const im = img(8, 8); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) im.px[y][x] = 1; const g = FONT[ch]; if (g) for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (g[r * 7 + q] === '#' && q + o < 8) im.px[r][q + o] = 15; return N.stile(im.px.flat()); }));
+// the test mode's fix tiles (src/svc.c, こあ2 2026-12-15): solid in each of the colours 1..15 (the colour test's bars,
+// the monitor test's fields, the DIP lamps), the cross hatch's lines (each set of edges: bit 1 top, 2 left, 4 right,
+// 8 bottom), the hatch's dot, an empty lamp (a box)
+const TEST_FIX = [];
+for (let k = 1; k < 16; k++) TEST_FIX.push(N.stile(new Array(64).fill(k)));
+for (let e = 0; e < 16; e++) { const px = new Array(64).fill(0); for (let i = 0; i < 8; i++) { if (e & 1) px[i] = 15; if (e & 2) px[i * 8] = 15; if (e & 4) px[i * 8 + 7] = 15; if (e & 8) px[56 + i] = 15; } TEST_FIX.push(N.stile(px)); }
+{ const px = new Array(64).fill(0); px[0] = px[1] = px[8] = px[9] = 15; TEST_FIX.push(N.stile(px)); }
+{ const px = new Array(64).fill(0); for (let y = 1; y < 7; y++) for (let x = 1; x < 7; x++) if (y === 1 || y === 6 || x === 1 || x === 6) px[y * 8 + x] = 15; TEST_FIX.push(N.stile(px)); }
+{ const px = new Array(64).fill(0); for (let y = 1; y < 7; y++) for (let x = 1; x < 7; x++) px[y * 8 + x] = 15; TEST_FIX.push(N.stile(px)); }
 const hudText = (s, x, y, c, a) => { s = String(s).toUpperCase(); const w = s.length * 8 - 1, x0 = Math.round(a === 'c' ? x - w / 2 : a === 'r' ? x - w : x); D._t(s, x0, y, c, 1); };
 const LAYOUTS = {};
 function layout(name, elems) { LAYOUTS[name] = elems; }
@@ -355,5 +364,5 @@ for (const ln in LAYOUTS) {
   console.log('HUD', ln, 'cells', cells.length, 'map words', words.length);
 }
 
-module.exports = { A, N, G, D, spr, canvasDraw, img, blit, fromCanvas, scale, FONT, FONT_CHARS, fontIdx, GLYPHS, STP, levelOut, hudData, HUD_FONT, FP, TCOL, WIND, glyphPx, tile16, sub, idxIm, LV, THEMES };
+module.exports = { A, N, G, D, spr, canvasDraw, img, blit, fromCanvas, scale, FONT, FONT_CHARS, fontIdx, GLYPHS, STP, levelOut, hudData, HUD_FONT, TEST_FIX, FP, TCOL, WIND, glyphPx, tile16, sub, idxIm, LV, THEMES };
 if (require.main === module) require('./ngart2.js');

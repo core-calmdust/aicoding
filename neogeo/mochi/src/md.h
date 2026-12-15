@@ -19,6 +19,22 @@
 #define B_ST 0x0080
 #define B_SEL 0x0100
 
+/* the soft DIP, coins and the test mode (svc.c; こあ2 2026-12-15「本物のACっぽくランク調整などをいじれるDIPメニュー」):
+   the shared game.c reads them through these */
+#define NG_DIP 1
+extern s16 dip_rk8;          /* the rank's pace, 256 = NORMAL (LEVEL-4): 1 + 0.08 a level, as the arcade's BB.rk */
+extern u8 dip_lv0, dip_contall;
+u8 svc_coinop(void);         /* coins needed (not FREE PLAY) */
+u8 svc_pay(void);            /* a continue's credit: 0 = none (INSERT COIN flashes) */
+u8 svc_cont(u8 mode_default);
+u32 svc_ext(u32 next);       /* the extend's score for this next life */
+#define DIP_PACE(v) ((s32)(v) * dip_rk8 >> 8)
+#define DIP_LIVES dip_lv0
+#define DIP_CONT(c) svc_cont(c)
+#define DIP_EXT(n) svc_ext(n)
+#define DIP_PAY() svc_pay()
+#define DIP_CONT_USE() { if (!dip_contall) S.cont--; }
+
 /* runtime (ngsys.c) */
 extern volatile u16 vframe;
 extern u16 lag;

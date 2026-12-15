@@ -7,7 +7,8 @@ nullbios, and the only cartridge is our own (`neogeo/mochi/pettantan.neo`).
 
 Built from [Geolith](https://github.com/libretro/geolith-libretro) commit `b165a0d` by `tools/ngcore/build.sh`
 (emscripten, `STANDALONE_WASM`): Geolith's own source with our small front end `tools/ngcore/ngcore.c` (cartridge
-only, AES mode, raw YM2610 output at about 55.9 kHz stereo, the 2 KB memory card exported for the page to keep) and
+only, AES mode, raw YM2610 output at about 55.9 kHz stereo, the 2 KB memory card exported for the page to keep, and
+the cabinet's coin, service and test buttons as an MVS board wires them, for the game's own test mode) and
 `cdstub.c` (the Neo Geo CD parts are not built). The build script removes Musashi's per-instruction bus-error
 `setjmp` (Geolith never raises one; it would need JS glue in wasm), and applies `tools/ngcore/geolith-aicoding.patch`:
 a frame the page will not show (run-ahead's real frame, `ng_set_skip(1)`) draws nothing, while the sprite line

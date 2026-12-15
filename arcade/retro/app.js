@@ -274,7 +274,7 @@ function nesMachine(rom) {
 }
 // NEOGEO (AES): Geolith with nullbios (ng.js); the same band-limited resampler for its ~55.9 kHz stereo
 async function ngMachine(rom) {
-  const m = await RetroNG.create('ng/ngcore.wasm?v=2', 'ng/nullbios-aes.zip?v=1', rom);
+  const m = await RetroNG.create('ng/ngcore.wasm?v=3', 'ng/nullbios-aes.zip?v=1', rom);
   let rs = null, rsOut = 0;
   return Object.assign(m, {
     view: { x: 0, y: 0, w: 320, h: 224 },
@@ -339,11 +339,12 @@ function sincResampler(rateIn, rateOut) {
 /* ---------------- input ---------------- */
 // keyboard: arrows / WASD to move. Famicom: Z, Space, K = A · X, C, J = B · Enter = START · Shift, Backspace = SELECT.
 // Mega Drive: A/Z = A · S/X/Space = B · D/C = C · Q W E = X Y Z · Enter = START · Shift = MODE.
-// NEOGEO: Z/A/Space = A · X/S = B · C/D = C · V/F = D · Enter = START · Shift = SELECT.   Esc / P: menu.  F: full screen.
+// NEOGEO: Z/A/Space = A · X/S = B · C/D = C · V/F = D · Enter = START · Shift = SELECT · 5 = COIN · 9 = SERVICE ·
+// F2 = TEST (the cabinet's own, as BITBOX ARCADE: the game's test mode, ng.js).   Esc / P: menu.  F: full screen.
 const KEYS = {
   nes: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', KeyZ: 'a', Space: 'a', KeyK: 'a', KeyX: 'b', KeyC: 'b', KeyJ: 'b', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel', Backspace: 'sel' },
   md: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', KeyX: 'b', KeyS: 'b', Space: 'b', KeyC: 'c', KeyD: 'c', KeyQ: 'x', KeyW: 'y', KeyE: 'z', Enter: 'st', ShiftLeft: 'mode', ShiftRight: 'mode' },
-  neogeo: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', Space: 'a', KeyX: 'b', KeyS: 'b', KeyC: 'c', KeyD: 'c', KeyV: 'x', KeyF: 'x', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel' },
+  neogeo: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', Space: 'a', KeyX: 'b', KeyS: 'b', KeyC: 'c', KeyD: 'c', KeyV: 'x', KeyF: 'x', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel', Digit5: 'coin', Numpad5: 'coin', Digit9: 'svc', Numpad9: 'svc', F2: 'test' },
 };
 // a game can swap keys round (games.js keys): ぺったんたん！ jumps with X and fans with Z, as on BITBOX ARCADE (こあ2 2026-12-14)
 const keyOf = (code) => (game.keys && game.keys[code]) || KEYS[game.sys][code];
@@ -406,6 +407,7 @@ function maskOf(set) { let m = 0; for (const n of set) m |= M.BTN[n] || 0; retur
 function inputs() {
   const pads = readPads();
   const p1 = new Set([...held, ...tapped, ...touchHeld, ...pads[0]]); tapped.clear();
+  if (testHold > 0) { testHold--; p1.add('test'); }   // the menu's テストモード: the TEST button held a few frames
   // a real pad cannot press opposite directions at once; games can glitch on it
   if (p1.has('l') && p1.has('r')) { p1.delete('l'); p1.delete('r'); }
   if (p1.has('u') && p1.has('d')) { p1.delete('u'); p1.delete('d'); }
@@ -747,7 +749,7 @@ window.addEventListener('pagehide', () => { if (M && running) { keepSramForce();
 document.addEventListener('visibilitychange', () => { if (document.hidden && M && running) { keepSramForce(); if (SAVES) GameSave.put(AUTO(), snapshot()); } });
 
 /* ---------------- overlay cards ---------------- */
-let ovKind = null, ovItems = [], ovSel = 0;
+let ovKind = null, ovItems = [], ovSel = 0, testHold = 0;
 function ov(kind, html, items) {
   ovKind = kind; ovItems = items; ovSel = Math.max(0, items.findIndex((i) => i.def));
   const o = $('ov'); o.hidden = false; o.innerHTML = `<div class="card">${html}</div>`;
@@ -776,7 +778,8 @@ function keyRows() {
     return `<div class="keys"><b>${esc(T('keys'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div><p class="note">${esc(T('gamepad'))}</p>`;
   }
   if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), kk('Z Space')], ['B ' + lbl('b'), kk('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
-  else if (game.sys === 'neogeo') rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), kk('Z A Space')], ['B ' + lbl('b'), kk('X S')], ['C ' + lbl('c'), k('C D')], ['D ' + lbl('x'), k('V F')], ['START', k('Enter')], ['SELECT', k('Shift')]];
+  else if (game.sys === 'neogeo') rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), kk('Z A Space')], ['B ' + lbl('b'), kk('X S')], ['C ' + lbl('c'), k('C D')], ['D ' + lbl('x'), k('V F')], ['START', k('Enter')], ['SELECT', k('Shift')]]
+    .concat(game.test ? [['COIN · SERVICE', k('5') + ' · ' + k('9')], [T('testMode'), k('F2')]] : []);
   else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')]].concat(game.six ? [['X Y Z', k('Q W E')], ['MODE', k('Shift')]] : []);
   if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
   rows.push([T('menu'), k('Esc P') + ' · ' + T('padBtn') + ' <kbd>SELECT</kbd>+<kbd>START</kbd>']);
@@ -804,6 +807,8 @@ function pauseCard() {
   if (sv) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => { try { M.loadState(sv.state); runSid = sv.sid || runSid; } catch (e) {} resume(); } });
   if (SAVES && !GameSave.phone()) items.push({ k: 'save', label: GameSave.tx('btn', lang), go: () => { if (saveNow()) GameSave.toast(null, lang); resume(); } });
   items.push({ k: 'reset', label: T('reset'), go: () => { M.reset(); resume(); } });
+  // a NEOGEO cartridge with a test mode of its own (games.js test: true; F2 on a keyboard): the cabinet's TEST button
+  if (game.test && M.BTN.test) items.push({ k: 'test', label: T('testMode'), go: () => { testHold = 6; resume(); } });
   items.push({ k: 'quit', label: T('quit'), go: quitAsk });
   ov('pause', `<h2>${esc(T('pause'))}</h2>` + items.map((it, i) => mi(it, i, it.sub ? `<small>${esc(it.sub)}</small>` : '')).join(''), items);
 }

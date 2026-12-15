@@ -69,5 +69,7 @@ window.RETRO_GAMES = [
     pad: [['b', 'fan'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     padFace: { a: [0, 1], b: [2, 3, 5, 7], c: [], x: [], show: [['a', 'A B'], ['b', 'X Y']] }, lbl: { c: 'jump', x: 'fan' },
     keys: { KeyX: 'a', KeyZ: 'b' },   // X jumps, Z fans, as on BITBOX ARCADE and the Mega Drive version (こあ2 2026-12-14)
+    // the cartridge's own test mode, coins and soft DIP, as on an MVS (こあ2 2026-12-15): F2 / the menu's テストモード
+    test: true,
   },
 ];

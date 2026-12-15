@@ -41,6 +41,7 @@ BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドラ�
 ## 4. 操作
 - ファミコン：十字＝矢印/WASD、A＝Z・Space・K、B＝X・C・J、START＝Enter、SELECT＝Shift・Backspace。
 - NEOGEO：A＝Z・A・Space、B＝X・S、C＝C・D、D＝V・F、START＝Enter、SELECT＝Shift。パッドは games.js の `padFace`。
+  - 筐体のボタン（こあ2 2026-12-15、ROM のテストモード・コイン制）：5＝COIN、9＝SERVICE、F2＝TEST（ng.js の BTN coin・svc・test、コアが MVS と同じレジスタに出す。neogeo-mochi-spec §10）。games.js で `test: true` のソフトはポーズメニューに「テストモード」（TEST を6フレーム押す）と、操作表に COIN・SERVICE・TEST の行。
 - ぺったんたん！の FC・NEOGEO 版は games.js の `keys: { KeyX: 'a', KeyZ: 'b' }` で Z と X を入れ替え、X＝ジャンプ・Z＝うちわ（BITBOX ARCADE・メガドラ版と同じ。こあ2 2026-12-14「Xでジャンプ、Zで攻撃の方がいいかも」）。? の操作一覧と、カードを決める Z（X も効く）もこれに合わせる。
 - メガドラ：A＝Z・A、B＝X・S・Space、C＝C・D、X/Y/Z＝Q/W/E、START＝Enter、MODE＝Shift。6ボタンパッドは games.js で `six: true` のゲームだけ（既定は3ボタン。TH を1.5ms以内に3回以上切り替えて読むゲームは6ボタンだと十字キーが効かなくなる。ぺったんたん！がそうだった、こあ 2026-12-11）。
 - ゲームパッド（標準配置）：ファミコンは下/左＝B・右/上＝A、メガドラは左＝A・下＝B・右＝C。Home ボタンでメニュー。

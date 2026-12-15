@@ -22,14 +22,26 @@ int main(void) {
 #if !defined NOBOOT && !defined STAGETEST && !defined TESTPLAN_ON && !defined HELLO && !defined AMBTEST && !defined PERF
   { extern void boot_run(void); boot_run(); }   /* the BITBOX boot logo (src/boot.c) */
 #endif
+  { extern void svc_init(void); svc_init(); }   /* the soft DIP and the books (svc.c) */
   game_init();
   for (;;) {
+    extern void svc_poll(void), svc_gate(void), svc_track(void), svc_test(void), boot_run(void); extern u8 svc_want_test(void);
     frame_vf = vframe;
 #ifdef PERF
     extern u16 ml_lines; u16 l0 = REG_LINE, l1;
 #endif
+    svc_poll();
+    if (svc_want_test()) {   /* the TEST button: the test mode, then the board starts again (svc.c) */
+      svc_test(); ng_init();
+#if !defined NOBOOT && !defined STAGETEST && !defined TESTPLAN_ON && !defined HELLO && !defined AMBTEST && !defined PERF
+      boot_run();
+#endif
+      game_init(); continue;
+    }
     pad_read();
+    svc_gate();
     game_frame();
+    svc_track();
 #ifdef PERF
     l1 = REG_LINE; ml_lines = l1 >= l0 ? l1 - l0 : l1 + 264 - l0;
 #endif

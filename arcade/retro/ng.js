@@ -3,7 +3,8 @@
    Same shape as the Mega Drive machine (md.js): runFrame(), frame(), raw(), buttons, save states. */
 (function (root) {
   'use strict';
-  const BTN = { u: 0x001, d: 0x002, l: 0x004, r: 0x008, a: 0x010, b: 0x020, c: 0x040, x: 0x080, st: 0x100, sel: 0x200 };   // x = the D button
+  // x = the D button; coin, svc (service) and test are the cabinet's own (player 1 only: REG_STATUS_A / REG_SYSTYPE, ngcore.c)
+  const BTN = { u: 0x001, d: 0x002, l: 0x004, r: 0x008, a: 0x010, b: 0x020, c: 0x040, x: 0x080, st: 0x100, sel: 0x200, coin: 0x400, svc: 0x800, test: 0x1000 };
   const WASI = ['fd_write', 'fd_close', 'fd_seek', 'clock_time_get', 'environ_sizes_get', 'environ_get'];
   async function create(wasm, bios, rom) {
     const buf = wasm instanceof ArrayBuffer || ArrayBuffer.isView(wasm) ? wasm : await (await fetch(wasm)).arrayBuffer();
