@@ -310,32 +310,77 @@ function stage(o) {
   return s;
 }
 
-/* TITLE — "Midnight Express" (A minor, 150 bpm): a train-whistle sixth up, then the hook */
-const TT_A = 'Am F G E7 Am F Dm E7', TT_B = 'F G Em Am Dm E7 Am E7';
-const ttA = 'o4 e8 a8 o5 c8 e8 d8 c8 o4 b8 a8 | o5 c4. o4 a8 f4 r8 a8 | o4 b8 o5 d8 g8 f8 e8 d8 c8 o4 b8 | o4 g+4 b4 e4 r4 |' +
-  'o4 e8 a8 o5 c8 e8 a8 g8 e8 c8 | o5 f4. e8 d8 c8 o4 a8 o5 c8 | o5 d8 f8 e8 d8 c8 o4 b8 a8 g+8 | o4 a2 r4 e8 g+8 |';
-const ttB = 'o4 a4 o5 c4 f4. e8 | o5 d4 o4 b4 g4. a8 | o4 b8 o5 e8 g8 b8 a8 g8 e8 d8 | o5 e2 c4 r4 |' +
-  'o5 f8 e8 d8 f8 a4 g8 f8 | o5 e8 d8 c8 o4 b8 g+4 e4 | o4 a8 o5 c8 e8 a8 g+8 a8 b8 o6 c8 | o5 b4 g+4 e4 r4 |';
-const ttP1 = express('L @lead v13 ~2,6 ' + ttA + ttB);
+/* TITLE — "The Midnight Waltz" (C minor, 3/4, about 130 bpm; 2026-12-16 こあ「OP曲をもっと怪しいお化け屋敷みたいな曲に」).
+   A haunted-house waltz: a church bell tolls over a creeping chromatic organ line, a theremin moans in, then the ballroom
+   ghosts start to dance — the oom on the triangle, the pa-pa on fast-arp chord stabs, the tune on a wobbling VRC6 organ
+   with its own echo. B is the theremin over a lament bass falling by half steps (C B B♭ A A♭ G) and a ticking clock.
+   Bars are 12 sixteenths; 8 intro bars + A B A' (16 each) = 672 steps = 42 four-four bars, the loop at the A. */
+const WALTZ = { intro: 'Cm Cm Cm Cm Cm Cm Ab G7',
+  A: 'Cm Cm Fm Cm Ab Fm Ddim G7 Cm Cm Fm Db Cm G7 Cm Cm',
+  B: 'Cm G/B C7/Bb F/A Fm/Ab Cm/G D7/F# G7 Cm G/B C7/Bb F/A Ab Db G7 G7',
+  A2: 'Cm Cm Fm Cm Ab Fm Ddim G7 Cm Cm Fm Db Cm G7 Cm G7' };
+// "Cm G/B" -> per bar { ch, bass (pitch class of the bass note) }
+const wBars = s => s.trim().split(/\s+/).map(b => { const [c, sl] = b.split('/'); const ch = chord(c); return { ch, bass: sl ? PC[sl] : ch.pc }; });
+const W_ALL = wBars(WALTZ.intro + ' ' + WALTZ.A + ' ' + WALTZ.B + ' ' + WALTZ.A2), W_IN = 8;
+const inOct = (pc, base) => base + ((pc - base % 12 + 24) % 12);
+// the oom: the bass note on the downbeat, in the octave nearest the last one (so the lament walks down by half steps);
+// the second bar of a held chord walks to its fifth
+const nearest = (pc, prev, lo, hi) => { let best = null; for (let p = lo; p <= hi; p++) if ((p % 12 + 12) % 12 === pc && (best == null || Math.abs(p - prev) < Math.abs(best - prev))) best = p; return best; };
+function wLine(bs, lo, hi) {
+  let prev = lo + 5;
+  return bs.map((b, i) => {
+    const pv = bs[i - 1], same = pv && pv.ch.pc === b.ch.pc && pv.ch.q === b.ch.q && b.bass === b.ch.pc && i % 2;
+    const p = nearest(same ? (b.ch.pc + b.ch.iv[2]) % 12 : b.bass, prev, lo, hi); prev = same ? prev : p; return p;
+  });
+}
+const wBass = (bs, lo) => wLine(bs, lo, lo + 16).map(p => ` =${p} 4 r2`).join(' |');
+// the pa-pa: fast-arp chords on beats two and three
+const wStab = (bs, v) => bs.map(b => ` r4 @fa_${b.ch.q} v${v} =${inOct(b.ch.pc, 55)} 4 v${v - 2} =${inOct(b.ch.pc, 55)} 4`).join(' |');
+// the pad: the chord's third (or seventh) held over the bar, always the nearest move
+function wPad(bs, base, v) {
+  let prev = base + 4;
+  return bs.map(b => {
+    const r = inOct(b.ch.pc, base), cand = [b.ch.iv[1], b.ch.iv[3] != null ? b.ch.iv[3] : b.ch.iv[1]].flatMap(x => [r + x - 12, r + x, r + x + 12]).filter(p => p >= base - 3 && p <= base + 10);
+    const p = cand.reduce((a, c) => Math.abs(c - prev) < Math.abs(a - prev) ? c : a, cand[0]); prev = p; return ` v${v} =${p} 2.`;
+  }).join(' |');
+}
+// theremin: a hollow VRC6 square that swells in, wide slow vibrato and glides (p) between notes
+ins('thrm', Object.assign(sus([3, 5, 7, 8, 9, 10, 10, 11, 11, 11, 11, 10], [7, 5, 3, 2, 1, 0]), { duty: [6, 6, 7, 7], dutyLoop: 2 }));
+// the waltz organ: VRC6 at 50 % with a slow duty breath (a pipe organ's chiff, then the reed)
+ins('worg', Object.assign(sus([9, 12, 12, 11, 11, 11, 10, 10, 10, 10, 10, 9, 9, 9, 9, 9, 8], [6, 4, 2, 1, 0]), { duty: [3, 5, 7, 7, 7, 7, 7, 7, 6, 6, 5, 5, 6, 6, 7, 7], dutyLoop: 4 }));
+ins('tbell', { vol: [15, 13, 12, 11, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0], duty: [2, 0, 0, 1], dutyLoop: 1, arp: [12, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], arpLoop: 24 });
+const wzA = 'o4 g4 a-8 g8 f+8 g8 | o5 c2. | o5 a-4 g8 f8 e-8 f8 | o5 g2. | o5 a-4 g4 f4 | o5 e-4 d-4 c4 | o5 d4 f4 a-4 | o5 g4 f8 e-8 d8 o4 b8 |' +
+  'o4 g4 a-8 g8 f+8 g8 | o5 e-2. | o5 f4 a-4 o6 c4 | o6 d-2. | o5 c4 e-4 g4 | o5 a-8 g8 f8 e-8 d8 o4 b8 |';
+const wzA1 = wzA + 'o5 c2. | r2. |';
+const wzA2 = wzA + 'o5 c2 r4 | o5 c8 o4 b8 b-8 a8 a-8 g8 |';
+const wzB = 'o5 g2. | o5 f2 d4 | o5 e2. | o5 f4 a4 o6 c4 | o6 c2 o5 a-4 | o5 g2. | o5 f+4 a4 o6 c4 | o5 b2. |' +
+  'o6 c2 o5 g4 | o5 a-4 g4 f4 | o5 e2 g4 | o6 c2 o5 a4 | o5 a-2 o6 c4 | o6 d-2. | o5 b2 o6 d4 | o6 f2 o5 b4 |';
+const WZ_ORG = '@worg q8 ~2,5 ', WZ_THR = '@thrm q8 ~6,5 p5 ';
 const title = {
-  t16: 6,
-  P1: ttP1,
-  P2: accomp(TT_A + ' ' + TT_B, sec([[8, ['0123432101234543', '0213243502132435']], [8, ['F---F--.F-F-F---', 'F---F--.F---F-F-']]]), { base: 45, vol: 7, mask: leadMask(ttP1, 6, 256), scale: A_HM }),
-  T: '@tbass q8 ' + bassline(TT_A + ' ' + TT_B, ['1-1-8-8-1-1-8-8-', '8-5-3-1-8-5-1-a-'], 33),
-  V2: '@vpad ' + guide(TT_A, '1-------1-------', 57, 9) + ' @vlead v10 ' + gen(TT_B, '1---3---5---3---', 57),
-  S: '@sstab v9 ' + gen(TT_A + ' ' + TT_B, '..5...5...5...5.', 45),
-  drums: '[k8 h8 s8 h8 k8 k8 s8 h16 h16]7 k8 h8 s8 h8 R4 s8 S8 | [k8 g16 g16 s8 h8 k8 k8 s8 o8]7 k8 s16 s16 s8 Z4 S8 c8 h8',
-  echo: [['V1', 'P1', 10, 7, 0, 'vecho']],
+  t16: 7,
+  // intro: four bell tolls over a creeping organ (G F♯ F E), the theremin moans in over the first oom-pa-pa
+  V1: '@organ q8 ~2,4 v10 o4 g2. | f+2. | f2. | e2. |' + WZ_THR + 'v11 o5 c2. | e-2. | d2. | o4 b2. |' +
+    ' L ' + WZ_ORG + 'v14 ' + wzA1 + WZ_THR + 'v12 ' + wzB + WZ_ORG + 'v14 ' + wzA2,
+  V2: '@vpad v7 o4 c2.^2.^2.^2. |' + ' @vpad' + wPad(W_ALL.slice(4, W_IN), 60, 6) + ' | L @vpad' + wPad(W_ALL.slice(W_IN), 60, 10),
+  P2: '@tbell v12 o5 c2. | c2. | c2. | c2. |' + wStab(W_ALL.slice(4, W_IN), 10) + ' | L' + wStab(W_ALL.slice(W_IN), 11),
+  T: '@tbass q7 o2 c4 r2 | c4 r2 | c4 r2 | c4 r2 |' + wBass(W_ALL.slice(4, W_IN), 31) + ' | L' + wBass(W_ALL.slice(W_IN), 31),
+  // the saw: a low reed like an organ's 16' stop under the waltz, louder under B (the lament doubled an octave up)
+  S: 'r2. r2. r2. r2. r2. r2. r2. r2. L' + [[0, 3], [16, 5], [32, 3]].map(([k, v]) => ` @slead v${v}` + wLine(W_ALL.slice(W_IN + k, W_IN + k + 16), 43, 58).map(p => ` =${p} 2.`).join('')).join(''),
+  // drums: wind and a reverse swell in the intro, then a soft waltz kit; B ticks like a clock (rim on two and three)
+  drums: 'r2. r2. r4 R2 r4 Z2 | k4 g4 g4 k4 g4 g4 k4 g4 g4 k4 h4 S8 S8 | L [k4 g4 h4 k4 h4 g8 g8 k4 g4 h4 k4 h4 h4]3 k4 g4 h4 k4 h4 g8 g8 k4 g4 s8 s8 c4 r4 R4 |' +
+    ' [k4 x4 x4 k4 x4 x4 k4 x4 x4 k4 x4 g8 g8]3 k4 x4 x4 k4 x4 x4 k4 s8 s8 s8 s8 S4 s8 s8 Z4 |' +
+    ' c4 g4 h4 k4 h4 g8 g8 k4 g4 h4 k4 h4 h4 [k4 g4 h4 k4 h4 g8 g8 k4 g4 h4 k4 h4 h4]2 k4 g4 h4 k4 h4 g8 g8 k4 s8 s8 S4 r4 R4 Z4',
+  echo: [['P1', 'V1', 14, 6, 0, 'vecho']],
 };
 
-/* STORY — the title tune on a music box (A minor, slow) */
-const STY = 'Am F G E7 Am F Dm E7';
+/* STORY — the waltz's A on a music box, slowly, with the ballroom far away (one pass, no loop) */
+const W_STY = wBars(WALTZ.A);
 const story = {
-  t16: 9,
-  P1: 'L @mbox v12 ' + ttA,
-  P2: arps(STY, 'x---x---x---x---', 57, 'va'),
-  T: '@tbass q6 ' + gen(STY, '1-------5-------', 33),
-  V2: '@vpad ' + guide(STY, '1---------------', 57, 6),
+  t16: 8,
+  P1: '@mbox v12 ' + wzA1,
+  P2: W_STY.map(b => ` r4 @va_${b.ch.q} v7 =${inOct(b.ch.pc, 60)} 4 =${inOct(b.ch.pc, 60)} 4`).join(' |'),
+  T: '@tbass q5 ' + wBass(W_STY, 31),
+  V2: '@vpad' + wPad(W_STY, 60, 5),
 };
 
 /* STAGE START — the whistle, then a four-beat fanfare */
