@@ -134,7 +134,7 @@ BITBOX ARCADE の1本。共通の決まり（画面・色・フォント・音�
 
 - ユーザー指示（2026-12-15）：「もっとステージ数が多い方が良い、16面くらいの構成で」「ビジュアルは1〜5面と同等レベルで」「ステージマップ（屋敷を模した物）を見せるのもいいかも」。
 - 構成：MOONLIGHT MANOR の4階×4部屋。1F：MOONLIT MIDWAY・CAROUSEL CIRCLE・HALL OF MIRRORS・BIG TOP（ボス ミスター・ミッドナイト）。2F：SWAN LAKE・TUNNEL OF TERROR・CLOCKWORK HALL・THE BELFRY（ボス KING CUCKOO）。3F：FERRIS WHEEL・STAR COASTER・FIREWORK PIER・STORM CLOUDS（ボス THUNDERHEAD）。4F：THE GRAVEYARD・MANOR HALLS・THE ATTIC・HAUNTED MANOR（ボス MANOR、§5 の作り直し版）。新しい場所はそれぞれ専用の背景を1〜5面と同じ水準で描く。
-- 制作中は `?gt16` を付けたときだけ16面（stages.js DEFS16 / MAP16）。まだ描いていない面は既存のコースと背景で仮に置く。
+- 2026-12-15 に16面を正式化（stages.js DEFS16 が DEFS になる、MAP16 は常に有効）。元の5面構成の DEFS は作った元として残すが遊ばれない。面紹介の日本語は game.js JA.intro（16行、字を足したら tools/bitbox-jpfont.py）。検査ツールの `--16`／`GT16=1` は今は付けなくても同じ。
 - マナーマップ（game.js drawMap / bakeMap）：面クリアの集計のあと、次の面の前に出る（mode 'map'、A/START で飛ばせる、最長330フレーム）。屋敷の正面に4階×4つの窓＝16面。線路は各階のひさしの上を走り（1F 左→右、2F 右→左、3F 左→右、4F 右→左）、階の間は側面の線路の階段で上がる。クリアした窓は暖かい明かりとカーテン、中におばけ。今クリアした面のおばけが下から窓へ飛び込み（〜40フレーム）、窓が光り、トロッコが次の窓へ走る（70〜150）。次の窓は紫に点滅しておばけの目がのぞく。ボスの窓は赤い枠と星の紋章。下に「2F STAGE 6 名前」。窓の右に面番号の札。
 - 新しい面の作り（1面ずつ）：THEMES に1行、bakeTheme で空・遠景（far 0.15）・近景（mid 0.35）を焼き、動く大物は drawWorld で空のすぐ後に描く。夜の暗さが基本で、明るいのは灯り・電球・真鍮だけ（1面の水準）。コースは stages.js の新しい関数、届き検査は `node tools/bitbox-ghost-reach.js --16`。
 - 2面 CAROUSEL CIRCLE（c6、theme 'carousel'、par 65）：夜の遊園地の庭。空は星と月とガーランド。動く大物を視差0.13で順に3つ：回る木馬のメリーゴーラウンド（drawCarousel、8頭が回りながら上下、奥の4頭は影、中心の鏡の柱、電球の縁）・空中ブランコ（drawSwinger、回る冠と鎖で振り出される椅子）・ヘルタースケルター（drawHelter、しま模様の塔と巻き付く滑り台）。遠景は刈り込みの生け垣と電球の輪のバンドスタンド、近景は切符売り場・風船売りの車・手回しオルガン・街灯。レールは真鍮。コースはメリーゴーラウンドの上下のような波（waves）が続き、切れ目は波と波の間にだけ置く。

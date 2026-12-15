@@ -41,7 +41,10 @@ const JA = {
   lumi: ['ステラは懐中電灯をにぎった。', '「おばけを全部つかまえて、', '明かりを取りもどすんだ！」'],
   lights: ['屋敷はため息をついて止まった。', 'ムーンライトランドの明かりが', 'ひとつ、またひとつともどる。'],
   party: ['おばけたちは悪くなかった。', 'ただ乗り物に乗りたかったんだ。', 'また真夜中に会おうね！'],
-  intro: ['出発進行！全部つかまえろ！', '見えるものが本物とはかぎらない…', 'ショーはつづくよ！', 'ライトを消すな！', '屋敷が目を覚ました！'],
+  intro: ['出発進行！全部つかまえろ！', 'ぐるぐる回るよ、どこまでも！', '見えるものが本物とはかぎらない…', 'ショーはつづくよ！',
+    '水の中で何かが動いた…', 'ライトを消すな！', '一秒もむだにできない！', '真夜中の鐘が鳴る！',
+    'ここは高いぞ、しっかりつかまれ！', '星の中を走りぬけろ！', '今夜は花火にうってつけ！', '嵐がやってくる！',
+    'おやすみ？今夜はそうはいかない！', 'だれかに見られている…', '上の階で物音がした…', '屋敷が目を覚ました！'],
   again: 'もう一度！',
   bonus: 'ライトが切れる前につかまえろ！',
   keys: 'ＺＸＡＢ',   // {J}/{F} in the lesson lines become these (keyboard Z/X, touch and pads A/B/X)
@@ -2272,7 +2275,7 @@ const G = {
     }
     // the line under it
     if (t > 46 && t < 96) {
-      const y = py + ph + 58, q = S.bonusRun ? (this.ja() ? JA.bonus : 'CATCH THEM BEFORE THE LIGHT RUNS OUT!') : again ? (this.ja() ? JA.again : 'TRY AGAIN!') : (this.ja() && JA.intro[S.stage] && !ST.MAP16 ? JA.intro[S.stage] : ST.DEFS[S.stage].q || INTRO_Q[S.stage] || INTRO_Q[0]);
+      const y = py + ph + 58, q = S.bonusRun ? (this.ja() ? JA.bonus : 'CATCH THEM BEFORE THE LIGHT RUNS OUT!') : again ? (this.ja() ? JA.again : 'TRY AGAIN!') : (this.ja() && JA.intro[S.stage] ? JA.intro[S.stage] : ST.DEFS[S.stage].q || INTRO_Q[S.stage] || INTRO_Q[0]);
       const blink = t < 52 && (t >> 1) & 1;
       const qw = (this.ja() ? this.jw(q) : D.tw(q)) + 16; D.rect(160 - (qw >> 1), y - 5, qw, 17, '1'); K.dith(160 - (qw >> 1) - 4, y - 5, 4, 17, '1', 8); K.dith(160 + (qw >> 1), y - 5, 4, 17, '1', 8);
       if (!blink) { if (this.ja()) this.jtext(q, 160, y - 4, 'm', { a: 'c' }); else D.text(q, 160, y, 'm', { a: 'c' }); }

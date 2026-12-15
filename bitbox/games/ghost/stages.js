@@ -86,7 +86,7 @@ function c6() {
     .gap(48, 10).mark('arc', { n: 5, w: 48, h: 40 }).flat(144).mark('bat', { dx: -60, h: 24 }).mark('cp')
     .hill(224, 52).flat(64).waves(3, 96, 20).flat(72)
     .gap(40).flat(64).gap(40).mark('tk', { n: 3, sp: 14, h: 22, dx: -40 }).flat(112)
-    .dip(192, 40).mark('apple', { dx: -96, h: 26 }).flat(64).waves(2, 128, 24).flat(80)
+    .dip(192, 34).mark('apple', { dx: -96, h: 26 }).flat(64).waves(2, 128, 24).flat(80)
     .gap(48).mark('arc', { n: 5, w: 48, h: 40 }).flat(160)
     .hill(160, 30).flat(320).mark('goal').flat(560);
   const o = t.done();
@@ -199,7 +199,7 @@ function c10() {
     .waves(3, 104, 22).flat(64).gap(44).flat(56).gap(44).flat(112).mark('cp')
     .ramp(192, -64).flat(64).mark('tk', { n: 5, sp: 14, h: 20, dx: -64 }).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(64).dip(176, 30).flat(48).ramp(192, 64).flat(80)
     .gap(40).flat(48).gap(40).flat(48).gap(40).mark('candy', { dx: -20, h: 50 }).flat(144).mark('bat', { dx: -60, h: 24 })
-    .hill(288, 72).flat(48).dip(224, 48).flat(64).mark('cp')
+    .hill(288, 72).flat(48).dip(224, 26).flat(64).mark('cp')
     .waves(2, 128, 26).flat(64).gap(52, -8).mark('arc', { n: 5, w: 52, h: 46 }).flat(80).ramp(128, -40).flat(48).gap(48).flat(48).ramp(128, 40).flat(96)
     .gap(44).flat(56).gap(44).mark('apple', { dx: -60, h: 60 }).flat(112).hill(192, 40).flat(64).gap(56, 6).mark('arc', { n: 6, w: 56, h: 48 }).flat(160)
     .flat(320).mark('goal').flat(560);
@@ -481,8 +481,8 @@ const DEFS = [
   { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80 },
 ];
 // ---- the sixteen stages (こあ 2026-12-15「16面くらいの構成で」): four floors of MOONLIGHT MANOR, four stages each, the
-// fourth one a boss. Still being built: only with ?gt16 in the address (ST.MAP16). Stages not drawn yet stand in with
-// an existing course (their make) until theirs is ready.
+// fourth one a boss, with the manor map between stages (ST.MAP16). The game plays these; DEFS above is the first
+// five-stage run, kept as the list the sixteen were built from.
 const DEFS16 = [
   { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1', par: 60, q: 'ALL ABOARD! CATCH THEM ALL!' },
   { make: c6, name: 'CAROUSEL CIRCLE', theme: 'carousel', music: 'st1', par: 65, q: 'ROUND AND ROUND THEY GO!' },
@@ -501,8 +501,8 @@ const DEFS16 = [
   { make: c16, name: 'THE ATTIC', theme: 'attic', music: 'st4', par: 55, q: 'WHAT WAS THAT NOISE UPSTAIRS?' },
   { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80, q: 'THE MANOR IS AWAKE!' },
 ];
-const MAP16 = typeof location !== 'undefined' && /[?&]gt16\b/.test(location.search || '') ? { boss: [3, 7, 11, 15] } : null;
-if (MAP16) DEFS.splice(0, DEFS.length, ...DEFS16);
+const MAP16 = { boss: [3, 7, 11, 15] };
+DEFS.splice(0, DEFS.length, ...DEFS16);
 function build(i) { const d = DEFS[i]; return finish(d.make(), { name: d.name, theme: d.theme, music: d.music, n: i }); }
 
 /* ---------------- the tutorial: ten short lessons on real track (claude/bitbox-ghost-spec.md §12) ----------------
