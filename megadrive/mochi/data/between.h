@@ -151,7 +151,7 @@ extern const u16 BT_EN_STARS[];
 extern const u16 BT_EN_POUND[];
 extern const u16 BT_EN_KING[];
 extern const u32 BT_EN_SPR[];
-#define BT_EN_NT 255
+#define BT_EN_NT 253
 #define BT_EN_NSPR 23
 #define BT_EN_CPAL 2
 #define BT_EN_PPAL0 2
