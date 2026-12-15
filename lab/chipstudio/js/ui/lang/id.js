@@ -411,5 +411,6 @@ T.add('id', {
 "secDelBars": "Hapus beserta biramanya (semua part)",
 "secAuto": "Cari bagian otomatis",
 "secAutoDone": "Dibagi menjadi {n} bagian",
-"helpSec": "<b>Bagian</b> (strip di bawah nomor birama): intro, chorus, dan sebagainya. Awalnya dicari otomatis dari lagu. Seret ke birama lain untuk memindah (lagu memberi ruang, tidak ada yang tertimpa), dengan Ctrl / Alt untuk menyalin. Klik memilih seluruh bagian, klik ganda mengganti nama, klik kanan untuk nama, warna, gandakan, hapus."
+"helpSec": "<b>Bagian</b> (strip di bawah nomor birama): intro, chorus, dan sebagainya. Awalnya dicari otomatis dari lagu. Seret ke birama lain untuk memindah (lagu memberi ruang, tidak ada yang tertimpa), dengan Ctrl / Alt untuk menyalin. Klik memilih seluruh bagian, klik ganda mengganti nama, klik kanan untuk nama, warna, gandakan, hapus.",
+"gripHelp": "Seret sudut untuk mengatur lebar dan tinggi (dorong panel samping sampai habis untuk melipatnya, klik ganda untuk mengembalikan)"
 });
