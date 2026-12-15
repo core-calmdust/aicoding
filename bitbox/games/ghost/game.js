@@ -168,6 +168,9 @@ const THEMES = {
   tunnel: { sky: ['0', '0', '1', '1'], ground: ['1', '0'], post: ['1', '2'], rail: ['8', '7', '9'], tie: '1', far: '1', mid: '0' },
   carousel: { sky: ['0', '1', '1', 'A'], ground: ['k', '1'], post: ['1', 'f'], rail: ['m', 'l', 'n'], tie: 'f', far: 'k', mid: '1' },
   lake: { sky: ['0', '1', '1', '2'], ground: ['A', 'z'], post: ['1', 'f'], rail: ['8', '7', '9'], tie: 'f', far: '1', mid: '0' },
+  pier: { sky: ['0', '1', 'A', 'z'], ground: ['A', '1'], post: ['f', '1'], rail: ['8', '7', '9'], tie: 'f', far: '1', mid: 'f' },
+  stars: { sky: ['0', '0', '1', 'I'], ground: ['3', '2'], post: ['3', '2'], rail: ['8', '7', '9'], tie: '2', far: '3', mid: '4' },
+  ferris: { sky: ['0', '1', 'H', 'v'], ground: ['1', '0'], post: ['2', '1'], rail: ['8', '7', '9'], tie: '1', far: '1', mid: 'H' },
   belfry: { sky: ['0', '1', 'I', 'H'], ground: ['1', '0'], post: ['2', '1'], rail: ['m', 'l', 'n'], tie: '1', far: '1', mid: '2' },
   clock: { sky: ['0', 'f', 'f', 'e'], ground: ['f', '0'], post: ['f', 'e'], rail: ['m', 'l', 'n'], tie: '1', far: 'e', mid: '1' },
   manor: { sky: ['0', '1', 'I', 'v'], ground: ['j', 'k'], post: ['2', '1'], rail: ['8', '7', '9'], tie: 'e', far: '1', mid: '0' },
@@ -196,6 +199,22 @@ function bakeTheme(th) {
     skyBands(sg, 138, ['0', '1', '1', '2']); stars(sg, 130, 150, 21); moon(sg, 226, 44, 14);
     R(sg, 0, 138, 320, 102, '1'); dither(sg, 0, 138, 320, 6, '2', 0); for (let y = 144; y < 240; y += 1) { const k = (y - 144) / 96; if (hsh(y, 5) < 0.5 - k * 0.3) { const x = Math.floor(hsh(y, 9) * 320), w = 6 + Math.floor(hsh(9, y) * 30); R(sg, x, y, w, 1, '2'); } }
     for (let y = 140; y < 240; y++) { const k = (y - 140) / 100, w = Math.round(6 + k * 26 + Math.sin(y * 1.7) * 3); for (let x = -w; x < w; x += 1) if (((x + y) & 1) === 0 || Math.abs(x) < w * 0.4) { if (hsh(x + 400, y) < 0.32 - k * 0.2) R(sg, 226 + x, y, 1, 1, Math.abs(x) < w * 0.3 ? '5' : '3'); } }
+  }
+  if (th === 'pier') { // the seaside at night: a deep blue sky going teal at the horizon, the sea below it
+    skyBands(sg, 150, ['0', '1', 'A', 'z']); stars(sg, 110, 90, 101);
+    R(sg, 0, 150, 320, 90, 'A'); R(sg, 0, 150, 320, 1, 'x'); dither(sg, 0, 151, 320, 4, 'z', 0);
+    for (let y = 154; y < 240; y++) for (let i = 0; i < 6; i++) { const x = Math.floor(hsh(y, i + 3) * 320), w = 3 + Math.floor(hsh(i, y) * (6 + (y - 150) * 0.3)); if (hsh(y * 7, i) < 0.6) R(sg, x, y, w, 1, (y + i) % 3 ? '1' : 'z'); }
+  }
+  if (th === 'stars') { // above the clouds: the Milky Way across the sky, dense stars, a great moon rising out of the cloud sea
+    for (let i = 0; i < 900; i++) { const t = hsh(i, 71), x = Math.floor(t * 360) - 20, band = 40 + (x * 0.35) + (hsh(71, i) - 0.5) * 60 * (0.4 + hsh(i, 3)); if (band > 0 && band < 200) R(sg, x, Math.round(band), 1, 1, i % 7 === 0 ? '5' : i % 3 ? '2' : '3'); }
+    for (let i = 0; i < 260; i++) { const t = hsh(i, 72), x = Math.floor(t * 340) - 10, band = 40 + (x * 0.35) + (hsh(72, i) - 0.5) * 26; R(sg, x, Math.round(band), 1, 1, i % 5 ? '4' : '6'); }
+    stars(sg, 200, 220, 73); for (let i = 0; i < 14; i++) { const x = Math.floor(hsh(i, 74) * 320), y = Math.floor(hsh(74, i) * 170); R(sg, x - 1, y, 3, 1, '6'); R(sg, x, y - 1, 1, 3, '6'); R(sg, x, y, 1, 1, '7'); }
+    { const mx = 236, my = 172, r = 46; for (let k = 3; k >= 1; k--) { fill(sg, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -r - k * 7; dy <= 0; dy++) for (let dx = -r - k * 7; dx <= r + k * 7; dx++) { const d = Math.hypot(dx, dy); if (d < r + k * 7 && d >= r + (k - 1) * 7 && ((dx + dy) & 1) === 0) sg.fillRect(mx + dx, my + dy, 1, 1); } }
+      disc(sg, mx, my, r, 'E'); disc(sg, mx - 2, my - 2, r - 2, 'D'); for (const [cx0, cy0, cr] of [[-18, -20, 8], [10, -30, 5], [22, -10, 9], [-6, -8, 4], [-30, -4, 5], [6, -40, 3]]) { disc(sg, mx + cx0, my + cy0, cr, 'E'); R(sg, mx + cx0 - cr + 2, my + cy0 - 1, 2, 2, 'D'); } }
+  }
+  if (th === 'ferris') { // high over the park: a violet night with a glow low down from the lights below, a crescent moon
+    stars(sg, 150, 170, 47); crescent(sg, 70, 46, 12, 5, -3, 'D'); for (let k = 2; k >= 1; k--) { fill(sg, k === 2 ? '2' : '3'); for (let dy = -22; dy <= 22; dy++) for (let dx = -22; dx <= 22; dx++) { const d = Math.hypot(dx, dy); if (d > 13 + (k - 1) * 4 && d < 13 + k * 5 && ((dx + dy) & 1) === 0 && Math.hypot(dx - 5, dy + 3) > 12) sg.fillRect(70 + dx, 46 + dy, 1, 1); } }
+    dither(sg, 0, 196, 320, 44, 'u', 0); dither(sg, 0, 214, 320, 26, 's', 1);
   }
   if (th === 'belfry') { // the night over the town, seen from the top of the clock tower
     stars(sg, 170, 160, 31); moon(sg, 250, 52, 16);
@@ -295,6 +314,35 @@ function bakeTheme(th) {
     for (const [x, y, w] of [[90, 214, 8], [104, 220, 6], [240, 210, 9], [256, 218, 5], [370, 222, 7], [500, 212, 8], [520, 219, 6]]) { lily(x, y, w); if ((x >> 2) & 1) { R(mg, x - 2, y - 4, 5, 3, 'D'); R(mg, x - 1, y - 5, 3, 1, '7'); R(mg, x, y - 3, 1, 1, 'm'); } }
     { const sx = 470; poly(mg, [[sx - 20, 240], [sx - 14, 220], [sx + 12, 218], [sx + 22, 240]], '1'); R(mg, sx - 6, 196, 12, 4, '2'); R(mg, sx - 4, 200, 8, 8, '1'); R(mg, sx - 3, 201, 6, 5, 'n'); R(mg, sx - 2, 202, 4, 2, 'l'); poly(mg, [[sx - 10, 196], [sx, 186], [sx + 10, 196]], '2'); R(mg, sx - 3, 208, 6, 10, '2'); R(mg, sx - 7, 216, 14, 3, '2'); dither(mg, sx - 9, 194, 18, 18, 'f', 0); }
     for (const x of [60, 340, 560]) { R(mg, x, 196, 4, 44, '1'); R(mg, x + 1, 196, 1, 44, 'f'); R(mg, x - 1, 194, 6, 3, '1'); line(mg, x + 4, 204, x + 30, 214, '9'); }
+  } else if (th === 'pier') {
+    // far: the headland across the bay with a lighthouse, the town's lights along the shore, moored boats
+    for (let x = 0; x < 640; x++) { const y = 160 - Math.round(Math.max(0, Math.sin(x / 640 * Math.PI * 2 + 0.6)) * 22 + Math.sin(x / 29) * 2); if (y < 162) R(fg, x, y, 1, 164 - y, '1'); }
+    { const lx = 92; R(fg, lx - 4, 112, 8, 30, '7'); for (let yy = 116; yy < 142; yy += 8) R(fg, lx - 4, yy, 8, 4, 'q'); R(fg, lx - 6, 108, 12, 4, '1'); R(fg, lx - 3, 102, 6, 6, 'l'); R(fg, lx - 4, 99, 8, 3, '1'); }
+    for (let i = 0; i < 60; i++) { const x = 300 + Math.floor(hsh(i, 111) * 300), y = 156 + Math.floor(hsh(111, i) * 6); R(fg, x, y, 1, 1, i % 4 ? 'm' : 'n'); R(fg, x, y + 3, 1, 2, 'f'); }
+    for (let x = 300; x < 600; x++) if (hsh(x, 9) < 0.3) R(fg, x, 160 + Math.floor(hsh(9, x) * 3), 1, 1, '1');
+    for (const bx of [200, 470, 560]) { poly(fg, [[bx - 10, 170], [bx + 10, 170], [bx + 7, 174], [bx - 7, 174]], '1'); R(fg, bx, 150, 1, 20, '1'); poly(fg, [[bx + 1, 152], [bx + 9, 166], [bx + 1, 166]], '2'); R(fg, bx - 1, 168, 2, 1, 'm'); }
+    // mid: the pier's stalls along the boardwalk (striped awnings, lit counters), lamp posts with paper lanterns strung
+    const stall = (g, x, c1) => { R(g, x, 176, 44, 64, '1'); R(g, x + 2, 178, 40, 62, 'f'); R(g, x + 4, 186, 36, 14, 'n'); R(g, x + 4, 186, 36, 2, 'l'); for (let i = 0; i < 6; i++) R(g, x + 6 + i * 6, 190, 3, 8, 'pxmCls'[i]); R(g, x + 2, 200, 40, 3, 'e');
+      for (let i = 0; i < 6; i++) { R(g, x - 2 + i * 8, 168, 8, 8, i & 1 ? c1 : 'D'); disc(g, x + 2 + i * 8, 176, 4, i & 1 ? c1 : 'D'); } R(g, x - 3, 166, 50, 2, '1'); };
+    stall(mg, 60, 'q'); stall(mg, 260, 'z'); stall(mg, 470, 'q');
+    for (let x = 0; x < 640; x += 100) { R(mg, x + 30, 140, 2, 100, '1'); R(mg, x + 27, 140, 8, 2, '1'); }
+    for (let k = 0; k < 7; k++) { const x0 = k * 100 + 31; for (let i = 0; i <= 100; i++) { const y = 142 + Math.round(Math.sin(i / 100 * Math.PI) * 12); R(mg, x0 + i, y, 1, 1, '1'); if (i % 14 === 7) { R(mg, x0 + i - 2, y + 1, 5, 6, '1'); R(mg, x0 + i - 1, y + 2, 3, 4, 'pnq'[(i / 14 + k) % 3 | 0]); R(mg, x0 + i - 1, y + 2, 1, 2, 'l'); } } }
+  } else if (th === 'stars') {
+    // far: the sea of cloud below: billows lit by the moon on top, shadowed in their folds (both strips wrap at 640)
+    const puffs = (g, y0, n, rmin, rmax, seed, cs) => { for (let i = 0; i < n; i++) { const x = (i / n) * 640 + hsh(i, seed) * 20, r = rmin + Math.floor(hsh(seed, i) * (rmax - rmin)), y = y0 + Math.floor(hsh(i, seed + 1) * 10); for (const ox of [0, 640, -640]) { const X = x + ox; disc(g, X, y + 3, r, cs[0]); disc(g, X + r * 0.6, y + 5, Math.round(r * 0.7), cs[0]); disc(g, X - 1, y + 1, r - 1, cs[1]); disc(g, X + r * 0.6 - 1, y + 4, Math.round(r * 0.7) - 1, cs[1]); fill(g, cs[2]); for (let a2 = 0; a2 < 40; a2++) { const t = Math.PI * (1.05 + a2 / 40 * 0.75); for (let k = 1; k <= 2; k++) g.fillRect(Math.round(X - 1 + Math.cos(t) * (r - k - 1)), Math.round(y + 1 + Math.sin(t) * (r - k - 1)), 1, 1); } } } };
+    puffs(fg, 186, 46, 9, 20, 81, ['2', '3', '4']); R(fg, 0, 198, 640, 42, '3'); for (let i = 0; i < 300; i++) R(fg, Math.floor(hsh(i, 82) * 640), 200 + Math.floor(hsh(82, i) * 40), 2, 1, i % 3 ? '2' : '4');
+    // mid: nearer billows rolling at the foot of the trestles, bright where the moon catches them
+    puffs(mg, 214, 30, 12, 26, 91, ['3', '4', '5']); R(mg, 0, 228, 640, 12, '4'); for (let i = 0; i < 120; i++) { const x = Math.floor(hsh(i, 92) * 640), y = 200 + Math.floor(hsh(92, i) * 20); R(mg, x, y, 1, 1, '6'); }
+    for (let x = 80; x < 640; x += 210) { R(mg, x, 120, 2, 90, '2'); R(mg, x - 14, 104, 30, 18, '1'); R(mg, x - 13, 105, 28, 16, 'A'); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i / 5 * Math.PI * 2, b = a + Math.PI / 5; poly(mg, [[x + 1, 113], [x + 1 + Math.cos(a) * 6, 113 + Math.sin(a) * 6], [x + 1 + Math.cos(b) * 2.5, 113 + Math.sin(b) * 2.5]], 'm'); poly(mg, [[x + 1, 113], [x + 1 + Math.cos(b) * 2.5, 113 + Math.sin(b) * 2.5], [x + 1 + Math.cos(a + Math.PI * 2 / 5) * 6, 113 + Math.sin(a + Math.PI * 2 / 5) * 6]], 'm'); } for (let i = 0; i < 6; i++) R(mg, x - 12 + i * 5, 103, 2, 1, 'l'); }
+  } else if (th === 'ferris') {
+    // far: the park far below: rows of tiny tents and rides, string lights between them, the path lamps, a dark hill line
+    for (let x = 0; x < 640; x++) { const y = 186 + Math.round(Math.sin(x / 90) * 4 + Math.sin(x / 23) * 1.5); R(fg, x, y, 1, 240 - y, '1'); }
+    for (let i = 0; i < 22; i++) { const x = (i * 61 + 13) % 640, w = 6 + (i % 4) * 2, top = 186 - w; for (let yy = 0; yy < w; yy++) R(fg, x - Math.round(yy * 0.8), top + yy, Math.round(yy * 1.6) + 1, 1, (i % 3) ? 'r' : 'H'); R(fg, x - w + 1, 186, w * 2 - 2, 4, '0'); R(fg, x, top - 3, 1, 3, '8'); }
+    for (let i = 0; i < 120; i++) { const x = Math.floor(hsh(i, 61) * 640), y = 188 + Math.floor(hsh(61, i) * 46); R(fg, x, y, 1, 1, 'lmpxC'[i % 5]); }
+    for (let k = 0; k < 10; k++) { const x0 = k * 64 + 10; for (let i = 0; i <= 40; i++) { const y = 180 + Math.round(Math.sin(i / 40 * Math.PI) * 5); if (i % 4 === 0) R(fg, x0 + i, y, 1, 1, 'ml'[(i >> 2) & 1]); } }
+    // mid: drifting cloud banks at the height of the cart, lit from below in violet
+    const cloud = (g, x, y, w) => { for (let i = 0; i <= w; i += 4) { const r = 4 + Math.round(Math.sin(i / w * Math.PI) * 8 + hsh(i, x) * 4); disc(g, x + i, y - r * 0.5, r, '2'); } for (let i = 4; i <= w - 4; i += 5) { const r = 3 + Math.round(Math.sin(i / w * Math.PI) * 6 + hsh(i, x + 1) * 3); disc(g, x + i - 1, y - r * 0.5 - 2, r, '3'); } for (let i = 0; i <= w; i += 3) { const r = 2 + Math.round(Math.sin(i / w * Math.PI) * 3); R(g, x + i, y + 1, 3, 2, 'H'); if (hsh(i, y) < 0.4) R(g, x + i, y - r - 8 + Math.round(Math.sin(i / 9) * 2), 2, 1, '4'); } dither(g, x - 4, y + 3, w + 8, 3, 'H', 0); };
+    cloud(mg, 40, 128, 110); cloud(mg, 300, 104, 70); cloud(mg, 470, 140, 130); cloud(mg, 220, 160, 50);
   } else if (th === 'belfry') {
     // far: the sleeping town far below: roofs and chimneys, a few lit windows, a church spire, the river's glint
     for (let x = 0; x < 640; x++) { const h = 14 + Math.round(hsh(x >> 4, 3) * 18) + ((x >> 4) % 5 === 0 ? 8 : 0); const top = 196 - h; R(fg, x, top, 1, 240 - top, '1'); if ((x & 15) < 8 && ((x >> 4) & 1)) R(fg, x, top - Math.max(0, 6 - Math.abs((x & 15) - 4) * 2), 1, 6, '1'); }
@@ -1021,6 +1069,7 @@ const G = {
     if (th === 'midway') this.drawFerris(g, 70 - ((cx * 0.08) % 900), 96 - cy * 0.08);
     if (th === 'carousel') { const ox = ((cx * 0.13) % 1020 + 1020) % 1020, rides = [this.drawCarousel, this.drawSwinger, this.drawHelter]; for (let k = 0; k < 4; k++) rides[k % 3].call(this, g, 200 - ox + k * 340, 64 - cy * 0.13, 1); }
     if (th === 'clock') this.drawGears(g, cx, cy);
+    if (th === 'ferris') { const ox = ((cx * 0.2) % 900 + 900) % 900; for (const k of [0, 1]) this.drawBigWheel(g, 170 - ox + k * 900, 118 - cy * 0.2); }
     const strip = (c, p, oy) => { const ox = -Math.floor((cx * p) % 640); g.drawImage(c, ox, oy - Math.round(cy * p)); g.drawImage(c, ox + 640, oy - Math.round(cy * p)); };
     strip(B.far, 0.15, -14); strip(B.mid, 0.35, -12);
     this.drawAmbient(g, th);
@@ -1171,6 +1220,28 @@ const G = {
     fill(g, 'n'); for (const [dx, dy] of [[-2, -8], [6, -8], [3, -13], [3, -3], [-1, -11], [5, -11], [-1, -5], [5, -5]]) g.fillRect(x0 + 1 + dx, y0 + dy, 1, 1);
   },
   // the clockwork behind the walls: big brass wheels turning, meshed in pairs (one turns the other the other way)
+  // the giant wheel the cart climbs past: a double rim of lattice with chasing bulbs, sixteen spokes, the hub with a
+  // star, and gondolas hanging level as it turns (lit windows, a ghost riding in some), on two great A-frame legs
+  drawBigWheel(g, x, y) {
+    const R0 = 104, f = this.S.frame, a0 = f / 900;
+    if (x < -R0 - 30 || x > SW + R0 + 30) return;
+    // the legs and the rims (they look the same at any angle): drawn once
+    { const B0 = this.baked('wheel', 240, 330, 120, 112, (g, x, y) => {
+        for (const s of [-1, 1]) { line(g, x, y, x + s * 62, y + 190, '1', 4); line(g, x + s * 2, y, x + s * 64, y + 190, '2', 1); for (let k = 1; k < 6; k++) { const t = k / 6; line(g, x + s * 62 * t - s * 4, y + 190 * t, x + s * 62 * (t + 0.08), y + 190 * (t + 0.08), '1'); } }
+        line(g, x - 40, y + 122, x + 40, y + 122, '1', 2);
+        const rim = (r, c, w) => { fill(g, c); const n = Math.ceil(r * 10); for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), w || 1, w || 1); } };
+        rim(R0 + 1, '1', 2); rim(R0, '4', 2); rim(R0 - 8, '3'); rim(R0 - 30, '2'); });
+      g.drawImage(B0, x - 120, y - 112); }
+    for (let k = 0; k < 16; k++) { const a = a0 + k / 16 * Math.PI * 2; line(g, x + Math.cos(a) * 9, y + Math.sin(a) * 9, x + Math.cos(a) * (R0 - 1), y + Math.sin(a) * (R0 - 1), '3'); }
+    for (let k = 0; k < 48; k++) { const a = a0 + (k + 0.5) / 48 * Math.PI * 2; line(g, x + Math.cos(a) * (R0 - 8), y + Math.sin(a) * (R0 - 8), x + Math.cos(a + 0.065) * R0, y + Math.sin(a + 0.065) * R0, '3'); }
+    for (let k = 0; k < 64; k++) { const a = a0 + k / 64 * Math.PI * 2, on = (k + (f >> 3)) % 8, bx = Math.round(x + Math.cos(a) * (R0 + 3)), by = Math.round(y + Math.sin(a) * (R0 + 3)); R(g, bx, by, 2, 2, on === 0 ? '7' : on < 4 ? 'l' : on < 6 ? 'm' : 'n'); }
+    for (let k = 0; k < 32; k++) { const a = a0 + k / 32 * Math.PI * 2; R(g, Math.round(x + Math.cos(a) * (R0 - 30)), Math.round(y + Math.sin(a) * (R0 - 30)), 1, 1, (k + (f >> 4)) & 1 ? 'x' : 'w'); }
+    disc(g, x, y, 9, '1'); disc(g, x, y, 7, '2'); for (let k = 0; k < 8; k++) { const a = -a0 * 3 + k / 8 * Math.PI * 2; line(g, x, y, x + Math.cos(a) * (k & 1 ? 4 : 7), y + Math.sin(a) * (k & 1 ? 4 : 7), 'm'); } R(g, x - 1, y - 1, 2, 2, 'l');
+    // the gondolas
+    for (let k = 0; k < 16; k++) { const a = a0 + k / 16 * Math.PI * 2, gx = Math.round(x + Math.cos(a) * R0), gy = Math.round(y + Math.sin(a) * R0), sw = Math.round(Math.sin(f / 40 + k) * 1);
+      R(g, gx, gy, 1, 4, '1'); R(g, gx - 6 + sw, gy + 4, 13, 2, '1'); R(g, gx - 5 + sw, gy + 6, 11, 8, '1'); R(g, gx - 4 + sw, gy + 6, 9, 6, k % 3 ? 'H' : 'r'); R(g, gx - 3 + sw, gy + 7, 7, 3, (k + (f >> 6)) % 4 ? 'n' : 'l'); R(g, gx - 5 + sw, gy + 13, 11, 1, '2');
+      if (k % 5 === 2) { R(g, gx - 2 + sw, gy + 7, 4, 3, '7'); R(g, gx - 1 + sw, gy + 8, 1, 1, '1'); R(g, gx + 1 + sw, gy + 8, 1, 1, '1'); } }
+  },
   drawGears(g, cx, cy) {
     const f = this.S.frame, GC = this._gearC || (this._gearC = {}), P0 = ['0', 'F', 'n', 'e'], P1 = ['0', 'e', 'F', 'f'];
     const pre = !GC.done; GC.done = 1;
@@ -1230,6 +1301,22 @@ const G = {
     }
     if (th === 'midway') { // string lights swinging over the midway
       for (let k = 0; k < 6; k++) { const x0 = ((k * 90 - cx * 0.5) % 540 + 540) % 540 - 60; for (let i = 0; i < 9; i++) { const x = x0 + i * 10, y = 30 + Math.round(Math.sin(i / 8 * Math.PI) * 10); R(g, x, y, 1, 1, '1'); if (i % 2 === 0) R(g, x - 1, y + 1, 3, 3, ((i + k + (f >> 4)) % 4 === 0) ? 'l' : 'pmxC'[(i + k) % 4]); } }
+    } else if (th === 'pier') {
+      // fireworks over the bay (a rocket's trail, a burst that blooms and droops), each mirrored in the sea below
+      const sy = -Math.round(S.cam.y * 0.05);
+      for (let k = 0; k < 4; k++) {
+        const per = 120 + k * 29, t = (f + k * 47) % per, n = Math.floor((f + k * 47) / per), x = 30 + ((n * 97 + k * 71) % 260), y = 28 + ((n * 41 + k * 23) % 60) + sy, col = 'pmxlCwt'[(n + k) % 7], col2 = 'qnzmhvs'[(n + k) % 7], big = (n + k) % 3 === 0;
+        if (t < 26) { for (let i = 0; i < 6; i++) { const ty = 150 + sy - (t - i) * ((150 - y) / 26); if (t - i >= 0) R(g, x + Math.round(Math.sin((t - i) / 3)), Math.round(ty), 1, 2, i ? 'n' : 'l'); } }
+        else if (t < 90) { const u = t - 26, r = Math.min(big ? 40 : 28, u * (big ? 1.8 : 1.4)), fade = u > 40 ? (u - 40) / 24 : 0, nn = big ? 28 : 18;
+          if (u < 4) { g.globalAlpha = 0.25; disc(g, x, y, 14 - u * 2, '7'); g.globalAlpha = 1; }
+          for (let i = 0; i < nn; i++) { const a = i / nn * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r + u * u * 0.004 * 3; if (fade > 0 && hsh(i, u) < fade) continue; R(g, Math.round(px), Math.round(py), 2, 2, u < 30 ? col : col2); if (u < 34) R(g, Math.round(x + Math.cos(a) * r * 0.82), Math.round(y + Math.sin(a) * r * 0.82 + u * u * 0.01), 1, 1, col); R(g, Math.round(x + Math.cos(a) * r * 0.6), Math.round(y + Math.sin(a) * r * 0.6 + u * u * 0.006), 1, 1, u < 20 ? '7' : col);
+            const ry = 150 + sy + (150 + sy - py) * 0.5 + 4; if (ry < 212 && (u + i) % 3) R(g, Math.round(px), Math.round(ry), 2, 1, col2); } }
+      }
+    } else if (th === 'stars') {
+      // shooting stars now and then; constellations that sparkle along their lines
+      for (let k = 0; k < 2; k++) { const per = 170 + k * 90, t = (f + k * 77) % per, n = Math.floor((f + k * 77) / per); if (t < 26) { const x0 = 40 + ((n * 131 + k * 70) % 260), y0 = 14 + ((n * 47) % 70); for (let i = 0; i < 12; i++) { const tt = t - i * 0.7; if (tt < 0) break; R(g, Math.round(x0 + tt * 4.2), Math.round(y0 + tt * 1.6), 1, 1, i < 2 ? '7' : i < 5 ? '6' : '4'); } } }
+      const C2 = [[[30, 40], [44, 30], [60, 36], [72, 24], [88, 30]], [[150, 70], [166, 58], [180, 66], [170, 80], [150, 70]], [[220, 20], [236, 34], [254, 28], [270, 44]]], sy = -Math.round(S.cam.y * 0.05) - Math.round((cx * 0.02) % 1);
+      C2.forEach((c, ci) => { for (let i = 0; i + 1 < c.length; i++) { const on = ((f >> 4) + ci) % 6 === i; if (on) line(g, c[i][0], c[i][1] + sy, c[i + 1][0], c[i + 1][1] + sy, '4'); } for (const [x0, y0] of c) { R(g, x0, y0 + sy, 1, 1, '7'); if (((f >> 3) + x0) % 5 === 0) { R(g, x0 - 1, y0 + sy, 3, 1, '6'); R(g, x0, y0 + sy - 1, 1, 3, '6'); } } });
     } else if (th === 'belfry') {
       // the bells hang in the arches and swing; on the hour (the boss strikes) they swing wide and ring
       const mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35), B = S.boss, ring = B && B.k === 'clock' && B.st === 'chime';
