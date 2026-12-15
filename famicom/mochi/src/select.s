@@ -56,6 +56,13 @@ select_enter:
   lda #M_SELECT
   sta g_mode
   jsr scr_off
+  ; vertical mirroring before anything is written (ms_hide fills $2400, the second table): on the way back from the
+  ; tutorial its caption band (irq_on bit 7) had left the play screen's horizontal mirroring on, where $2400 is the
+  ; first table again, and the night covered the plaques (こあ2 2026-12-15「チュートリアルをクリアして難易度選択に戻ると」)
+  lda #0
+  sta irq_on
+  lda #$A0
+  sta VRC_CTRL
   ldx #PIC_SELECT
   jsr pic_load
   ; the row: on the way back from the tutorial its own (tu_ret); someone who has never played nor done the tutorial
