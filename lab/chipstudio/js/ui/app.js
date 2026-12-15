@@ -30,10 +30,12 @@ class App {
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; this.ui(); };
-    this.roll = new window.StudioRoll(this, $('#roll'), $('#lane'), $('#ov'));
+    this.roll = new window.StudioRoll(this, $('#roll'), $('#lane'));
     try { const t = JSON.parse(localStorage.getItem('chipstudio-tools') || 'null'); if (t && TOOLS[t[0]] && TOOLS[t[1]]) { this.S.toolL = t[0]; this.S.toolR = t[1]; } } catch (e) {}
     try { const v = localStorage.getItem('chipstudio-view'); if (v === 'tracker' || v === 'mixer') this.S.view = v; } catch (e) {}
     this.trk = new window.StudioTracker(this, $('#trk')); this.mix = new CS.Mixer(this);
+    try { this.S.arrOpen = localStorage.getItem('chipstudio-arr') !== '0'; } catch (e) { this.S.arrOpen = true; }
+    this.arrFold(this.S.arrOpen, true); this.arr = new window.StudioArrange(this, $('#ov')); this.aclip = null;
     this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.recArmed = false; this.posStamp = 0;
     try { const m = localStorage.getItem('chipstudio-recmode'); if (m === 'step' || m === 'live') this.S.recMode = m; } catch (e) {}
     if (!this.S.recMode) this.S.recMode = 'live';
@@ -64,7 +66,7 @@ class App {
   rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = this.P.samples[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); return CS.noteName(p); }
   bpm() { return 3600 / CS.FPS * CS.FPS / (4 * this.song().t16) * (CS.FPS / 60); }
   load(p, quiet) {
-    this.P = p; this.S.song = 0; this.S.sel.clear(); this.S.inst = 0; this.S.layer = 0; this.S.pos = 0;
+    this.P = p; this.S.song = 0; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.inst = 0; this.S.layer = 0; this.S.pos = 0;
     const first = this.channels().find(c => (this.song().tracks[c.id] || { notes: [] }).notes.length) || CS.CH[0]; this.S.ch = first.id;
     this.pickUsedInst();
     this.undoS = []; this.redoS = []; this.stop();
@@ -173,6 +175,78 @@ class App {
     if (!CS.links.free(s, L.ch, b, L.len, copy ? null : { L, k })) { this.toast(T('linkOverlap'), 2600); return; }
     this.begin(); const ns = copy ? CS.links.place(s, L, k, b) : CS.links.move(s, L, k, b);
     this.S.sel = new Set(ns); this.commit(); this.syncLen(); this.onSel();
+  }
+  /* ---------- the arrangement (arrange.js; the edits are CS.arr) ---------- */
+  // open: the arrangement at its own height (a divider under it); folded: a thin overview of the song
+  arrFold(open, first) {
+    this.S.arrOpen = open; try { localStorage.setItem('chipstudio-arr', open ? '1' : '0'); } catch (e) {}
+    $('.ovw').classList.toggle('mini', !open); $('.arrsp').hidden = !open;
+    if (!first) { this.ui(); this.roll.dirty = true; }
+  }
+  // the block to work on: the selection, else the bar of the play position in the current channel
+  arrBlock() {
+    const A = this.arr; let B = A.block(); if (B) return B;
+    const R = this.channels(), r = Math.max(0, R.findIndex(c => c.id === this.S.ch)), b = A.barOf(this.playPos());
+    A.setSel({ r0: r, r1: r, b0: b, b1: b + 1, ar: r, ab: b }); return A.block();
+  }
+  // an instrument for each channel a paste reaches that cannot play the notes' own (made, as its own undo step, if the
+  // module has none of its family yet)
+  arrInsts(clip, ids) {
+    const P = this.P, pick = {};
+    clip.rows.forEach((r, k) => {
+      const ch = CS.CH.find(c => c.id === ids[k]); if (!ch || ch.kind === 'dpcm' || pick[ch.id] != null || !r.notes.some(n => !CS.instFits(P.insts[n.i], ch.kind))) return;
+      const c = {}; for (const n of (this.song().tracks[ch.id] || { notes: [] }).notes) if (CS.instFits(P.insts[n.i], ch.kind)) c[n.i] = (c[n.i] || 0) + 1;
+      let j = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; j = j != null ? +j : P.insts.findIndex(I => CS.instFits(I, ch.kind));
+      if (j < 0) { const fam = CS.famOf(ch.kind); this.editProj(() => { P.insts.push(CS.newInst(P, fam, T('fam')[fam] + ' ' + (P.insts.filter(x => x.kind === fam).length + 1))); }); j = this.P.insts.length - 1; }
+      pick[ch.id] = j;
+    });
+    return { inst: (n, ch) => (ch.kind === 'dpcm' || CS.instFits(this.P.insts[n.i], ch.kind) ? n.i : pick[ch.id] != null ? pick[ch.id] : n.i) };
+  }
+  // after an arrangement edit: undo step, length, the views
+  arrDone(sel, r) {
+    this.S.sel.clear(); this.commit(); this.syncLen(); this.onSel(); this.refreshTracks(); this.panel.refresh(['note']);
+    if (sel) this.arr.setSel(sel);
+    if (r && r.skip) this.toast(T('arrSkip', { n: r.skip }), 3000);
+    else if (r && r.linked != null && (r.linked || r.plain)) this.toast(r.plain ? T('arrLinkPart', { n: r.linked, m: r.plain }) : T('arrLinked', { n: r.linked }), 2600);
+    this.roll.dirty = true;
+  }
+  arrCopy(cut) {
+    const B = this.arrBlock(); if (!B) return;
+    this.aclip = CS.arr.grab(this.song(), B.ids, B.a, B.e); this.aclip.bars = B.b1 - B.b0;
+    if (cut) { this.begin(); CS.arr.clear(this.song(), B.ids, B.a, B.e); this.arrDone(null); }
+    else this.toast(T('arrCopied', { r: B.ids.length, b: B.b1 - B.b0 }), 1600);
+  }
+  // the clipboard at the block's top left (its rows into the rows from there down)
+  arrPaste(link, at) {
+    const C = this.aclip; if (!C) { this.toast(T('arrNoClip'), 2000); return; }
+    const B = at || this.arrBlock(); if (!B) return;
+    const R = this.channels(), ids = C.rows.map((x, k) => (R[B.r0 + k] || {}).id), t = this.arr.barAt(B.b0);
+    const opt = this.arrInsts(C, ids); this.begin();
+    const r = link ? CS.arr.pasteLink(this.song(), C, ids, t, opt) : CS.arr.paste(this.song(), C, ids, t, opt);
+    const r1 = Math.min(R.length - 1, B.r0 + C.rows.length - 1);
+    this.arrDone({ r0: B.r0, r1, b0: B.b0, b1: B.b0 + (C.bars || 1), ar: B.r0, ab: B.b0 }, r);
+  }
+  // the block again right after itself (link: as linked copies); the copy is picked, so again and again lays it out
+  arrDup(link) {
+    const B = this.arrBlock(); if (!B) return;
+    const keep = this.aclip, w = B.b1 - B.b0; this.aclip = CS.arr.grab(this.song(), B.ids, B.a, B.e); this.aclip.bars = w;
+    this.arrPaste(link, { r0: B.r0, b0: B.b1 }); this.aclip = keep || this.aclip;
+  }
+  arrClear() { const B = this.arrBlock(); if (!B) return; this.begin(); CS.arr.clear(this.song(), B.ids, B.a, B.e); this.arrDone(null); }
+  // a drag of the block: dr rows down, db bars on (copy: the source stays)
+  arrMove(dr, db, copy) {
+    const B = this.arr.block(); if (!B) return; const R = this.channels();
+    const dst = B.ids.map((x, k) => (R[B.r0 + dr + k] || {}).id), at = this.arr.barAt(B.b0 + db);
+    const clip = CS.arr.grab(this.song(), B.ids, B.a, B.e), opt = this.arrInsts(clip, dst);
+    this.begin(); const r = CS.arr.move(this.song(), B.ids, B.a, B.e, dst, at, copy, opt);
+    this.arrDone({ r0: B.r0 + dr, r1: B.r1 + dr, b0: B.b0 + db, b1: B.b1 + db, ar: B.r0 + dr, ab: B.b0 + db }, r);
+  }
+  // bars in before the block (as many as it is wide), or the block's bars out — in every channel
+  arrBars(dir) {
+    const B = this.arrBlock(); if (!B) return; const s = this.song(), w = B.b1 - B.b0;
+    this.begin(); CS.arr.bars(s, B.b0, dir > 0 ? w : -w);
+    if (this.S.pos > s.len) this.S.pos = 0;
+    this.arrDone(dir > 0 ? B : { r0: B.r0, r1: B.r1, b0: B.b0, b1: B.b0 + 1, ar: B.r0, ab: B.b0 });
   }
   /* ---------- notes ---------- */
   sortTrack(tr) { tr.notes.sort((a, b) => a.t - b.t || a.p - b.p); }
@@ -285,7 +359,7 @@ class App {
     if (this.recFrom != null && this.playAt >= this.recFrom) this.recFrom = null;   // the count-in is over: what is played is written from here
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
     this.meters(d.st); this.drawScope(d.scope); this.posUI();
-    if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 66) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } }
+    if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 66) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } if (this.arr) this.arr.follow(this.playAt); }
     this.roll.dirty = true;
   }
   sendMute() { const S = this.S, ids = CS.CH.map(c => c.id).filter(id => S.solo.size ? !S.solo.has(id) : S.mute.has(id)); this.audio.post({ type: 'mute', ids }); }
@@ -340,6 +414,7 @@ class App {
     $('#btnMidi').onclick = () => { this.ensureAudio(); this.midi.toggle(); };
     $('#btnView').onclick = () => this.setView(S.view === 'tracker' ? 'roll' : 'tracker');
     $('#btnMix').onclick = () => this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer');
+    $('#btnArr').onclick = () => this.arrFold(!S.arrOpen);
     // a tool for each mouse button: a click on its button steps through select, pen, eraser
     for (const [b, k] of [['#toolL', 'toolL'], ['#toolR', 'toolR']]) $(b).onclick = () => { const o = Object.keys(TOOLS); this.setTool(k, o[(o.indexOf(S[k]) + 1) % o.length]); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
@@ -348,7 +423,7 @@ class App {
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnSong').onclick = () => this.songDialog();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
-    $('#btnHelp').onclick = () => this.dialog(T('help'), h('div', 'help', T('helpBody')), [[T('close')]]);
+    $('#btnHelp').onclick = () => this.dialog(T('help'), h('div', 'help', T('helpBody') + '<br>' + T('helpArr')), [[T('close')]]);
     const ls = $('#langSel'); for (const l of T.langs) { const o = h('option', '', T.names[l]); o.value = l; ls.append(o); } ls.value = T.lang();
     ls.onchange = () => { const l = ls.value; T.set(l).then(() => { this.applyLang(); this.trkUI(); this.refreshAll(); }).catch(() => { ls.value = T.lang(); }); };
     document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile')) m.hidden = true; }, true);
@@ -363,7 +438,7 @@ class App {
     const S = this.S;
     $('#btnPlay').classList.toggle('on', this.playing);
     $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
-    $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); this.toolUI();
+    $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); $('#btnArr').setAttribute('aria-pressed', !!S.arrOpen); this.toolUI();
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
   }
@@ -374,7 +449,7 @@ class App {
     const o = h('option', '', '＋ ' + T('addSong')); o.value = '+'; sel.append(o); sel.value = this.S.song;
   }
   refreshAll() { this.refreshSongs(); this.refreshTracks(); this.panel.refresh(); this.ui(); this.roll.clampScroll(); this.roll.dirty = true; this.sendSong(); }
-  pickSong(k) { this.S.song = k; this.S.sel.clear(); this.S.pos = 0; if (this.trk) { this.trk.row = 0; this.trk.top = 0; this.trk.blk = null; this.trk.pend = null; } this.pickUsedInst(); if (this.playing) this.play(0); this.fitView(); this.refreshAll(); }
+  pickSong(k) { this.S.song = k; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.pos = 0; if (this.trk) { this.trk.row = 0; this.trk.top = 0; this.trk.blk = null; this.trk.pend = null; } this.pickUsedInst(); if (this.playing) this.play(0); this.fitView(); this.refreshAll(); }
   addSong() { this.editProj(() => { const s = CS.newSong('song' + (this.P.songs.length + 1)); const cur = this.song(); s.t16 = cur.t16; s.bar = cur.bar; this.P.songs.push(s); this.S.song = this.P.songs.length - 1; }); this.refreshAll(); }
   setLoop(t) { this.song().loop = t; this.roll.dirty = true; }
   setEnd(t) { this.song().len = t; this.roll.dirty = true; }
@@ -890,6 +965,7 @@ class App {
       const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
       const S = this.S, mod = e.ctrlKey || e.metaKey, sel = [...S.sel];
       // while recording, the PC keyboard is a piano: Z row from C4, Q row from C5 (black keys on the row above each)
+      if (this.arr && this.arr.key(e)) return;
       if (S.view === 'tracker' && !this.recording && this.trk.key(e)) return;
       if (this.recArmed && !mod && !e.altKey && PCKEYS[e.code] != null) { e.preventDefault(); if (!e.repeat) this.midi.noteOn(PCKEYS[e.code], S.vel); return; }
       if (e.code === 'Space') { e.preventDefault(); this.toggle(); return; }

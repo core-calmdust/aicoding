@@ -380,5 +380,22 @@ T.add('es', {
 "ayNp": "Altura del ruido",
 "ayShape": "Forma de la envolvente",
 "ayEnvX": "Velocidad de la envolvente",
-"ayHelp": "La envolvente va al paso de la altura. Apaga la cuadrada y deja solo la envolvente para un bajo de sierra / triangular (el «buzzer»). Los ajustes de ruido y envolvente los comparten los tres canales del 5B."
+"ayHelp": "La envolvente va al paso de la altura. Apaga la cuadrada y deja solo la envolvente para un bajo de sierra / triangular (el «buzzer»). Los ajustes de ruido y envolvente los comparten los tres canales del 5B.",
+"viewArr": "Arreglo (todas las pistas × compases): mostrar / plegar",
+"arrCopy": "Copiar",
+"arrCut": "Cortar",
+"arrPaste": "Pegar",
+"arrPasteLink": "Pegar enlazado",
+"arrDup": "Duplicar detrás",
+"arrDupLink": "Duplicar enlazado detrás",
+"arrDel": "Borrar",
+"arrIns": "Insertar compases (todas las pistas)",
+"arrRem": "Eliminar compases (todas las pistas)",
+"arrAll": "Seleccionar todo",
+"arrSkip": "{n} pistas no se pegaron: otro tipo de voz (tono, ruido, DPCM)",
+"arrLinked": "{n} pistas pegadas enlazadas",
+"arrLinkPart": "{n} pistas enlazadas, {m} pegadas normal (otro canal, etc.)",
+"arrCopied": "Copiadas {r} pistas × {b} compases",
+"arrNoClip": "Copia primero en el arreglo",
+"helpArr": "<b>Arreglo</b> (vista superior): todas las pistas × compases. Arrastra para elegir un bloque (Mayús lo amplía), arrástralo para moverlo, con Ctrl / Alt para copiar. Menú del clic derecho o Ctrl+C/X/V (Ctrl+Mayús+V pega enlazado), Ctrl+D duplicar detrás, Ctrl+L duplicar enlazado detrás, Supr borra, insertar / eliminar compases. Un clic lleva la pista y el compás a la vista de abajo, doble clic selecciona las notas del compás. Clic en un nombre para toda la fila. La franja numerada fija la reproducción, Ctrl+rueda amplía (doble clic en la franja: toda la canción). Arrastra la línea de debajo para cambiar el tamaño libremente."
 });

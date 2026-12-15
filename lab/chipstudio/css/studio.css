@@ -59,7 +59,9 @@ body.resizing-v,body.resizing-v *{cursor:col-resize!important;user-select:none}
 body.resizing-h,body.resizing-h *{cursor:row-resize!important;user-select:none}
 #tracks{width:var(--trk);flex:none;background:var(--p1);border-right:1px solid var(--line);overflow-y:auto;padding:8px 8px 14px}
 #editor{flex:1;display:flex;flex-direction:column;min-width:0;background:#0d1117}
-.ovw{height:var(--ov,42px);flex:none;border-bottom:1px solid var(--line)}
+.ovw{height:var(--arr,200px);min-height:40px;max-height:calc(100% - 140px);flex:none;border-bottom:1px solid var(--line)}.ovw.mini{height:40px;min-height:0}
+.ovw canvas{outline:none;cursor:default}.ovw:not(.mini) canvas:focus-visible{box-shadow:inset 0 0 0 1px rgba(94,224,192,.35)}
+.pop .row kbd{margin-left:auto;padding-left:18px;font:500 12px var(--mono,monospace);color:#7d8898;background:none;border:0}.pop .row:disabled{opacity:.4;cursor:default}.pop .row:disabled:hover{background:none}
 .rollw{flex:1;min-height:0;position:relative}
 .lanew{height:var(--lane,118px);flex:none;border-top:1px solid var(--line2)}
 .ovw canvas,.rollw canvas,.lanew canvas,.trkw canvas{display:block;touch-action:none}

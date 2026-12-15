@@ -380,5 +380,22 @@ T.add('id', {
 "ayNp": "Nada derau",
 "ayShape": "Bentuk envelope",
 "ayEnvX": "Kecepatan envelope",
-"ayHelp": "Envelope berjalan seirama dengan nada. Matikan gelombang kotak dan biarkan envelope saja untuk bas gergaji / segitiga (“buzzer”). Pengaturan derau dan envelope dipakai bersama oleh tiga kanal 5B."
+"ayHelp": "Envelope berjalan seirama dengan nada. Matikan gelombang kotak dan biarkan envelope saja untuk bas gergaji / segitiga (“buzzer”). Pengaturan derau dan envelope dipakai bersama oleh tiga kanal 5B.",
+"viewArr": "Aransemen (semua part × birama): tampilkan / lipat",
+"arrCopy": "Salin",
+"arrCut": "Potong",
+"arrPaste": "Tempel",
+"arrPasteLink": "Tempel tertaut",
+"arrDup": "Gandakan di belakang",
+"arrDupLink": "Gandakan tertaut di belakang",
+"arrDel": "Hapus isi",
+"arrIns": "Sisipkan birama (semua part)",
+"arrRem": "Hapus birama (semua part)",
+"arrAll": "Pilih semua",
+"arrSkip": "{n} part tidak ditempel: jenis suara lain (nada, noise, DPCM)",
+"arrLinked": "{n} part ditempel tertaut",
+"arrLinkPart": "{n} part tertaut, {m} ditempel biasa (kanal lain dsb.)",
+"arrCopied": "Disalin {r} part × {b} birama",
+"arrNoClip": "Salin dulu di aransemen",
+"helpArr": "<b>Aransemen</b> (tampilan atas): semua part × birama. Seret untuk memilih blok (Shift memperluas), seret blok untuk memindah, dengan Ctrl / Alt untuk menyalin. Menu klik kanan atau Ctrl+C/X/V (Ctrl+Shift+V tempel tertaut), Ctrl+D gandakan di belakang, Ctrl+L gandakan tertaut, Delete menghapus isi, sisipkan / hapus birama. Klik membawa part dan birama itu ke tampilan bawah, klik ganda memilih not birama itu. Klik nama untuk seluruh baris. Strip angka mengatur posisi putar, Ctrl+roda zoom (klik ganda strip: seluruh lagu). Seret garis di bawahnya untuk mengubah ukuran sesuka hati."
 });
