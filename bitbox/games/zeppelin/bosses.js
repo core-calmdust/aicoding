@@ -45,6 +45,27 @@ function girder(C, x0, y0, x1, y1, w) {
 // smoke and sparks where a boss is badly hurt
 function hurtSmoke(C, pts, f, hurt) { if (hurt < 0.45) return; pts.forEach(([px, py], i) => { const t = ((f + i * 23) % 40) / 40; disc(px + t * 18, py - t * 16, 1 + t * 3, C(t < 0.3 ? 'o' : '9')); if ((f + i * 7) % 11 === 0) D.px(px + 2, py + 2, C('l')); }); }
 const hurtOf = B => B.max ? 1 - B.hp / B.max : 0;
+// polished gunmetal, shaded pixel by pixel (こあ2 2026-12-16「ラスボスの砲台（グレーの部分）をもっと金属光沢っぽいのを出した
+// リアリティを感じられるドットに」): an ellipse lit from the upper left with the 4×4 Bayer dither between the steps of
+// 1-2-9-8-6, a hard white glint and its soft halo, the dark band where the horizon is mirrored, a sky-coloured rim light below
+// (the sunset under her), and the black outline. col maps the colours (this.pc for the white flash when hit)
+const BAY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], METAL = ['1', '2', '9', '8', '6'];
+function metalBall(cx, cy, rx, ry, col, rim) {
+  ell(cx, cy, rx + 1, ry + 1, '0');
+  for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) {
+    const u = dx / (rx + 0.5), v = dy / (ry + 0.5), d = u * u + v * v; if (d > 1) continue;
+    const nz = Math.sqrt(1 - d), lit = Math.max(0, -0.55 * u - 0.62 * v + 0.56 * nz), x = cx + dx, y = cy + dy;
+    const g1 = (u + 0.38) * (u + 0.38) + (v + 0.46) * (v + 0.46);
+    let c;
+    if (g1 < 0.035) c = '7';
+    else if (g1 < 0.09) c = '6';
+    else if (v > 0.12 && v < 0.34 && d < 0.9) c = (v < 0.17 || v > 0.3) && BAY4[(y & 3) * 4 + (x & 3)] < 8 ? '9' : '2';   // the mirrored horizon
+    else if (v > 0.55 && d > 0.55) c = BAY4[(y & 3) * 4 + (x & 3)] < (d > 0.8 ? 12 : 5) ? (rim || 'u') : '2';   // light from the sky below
+    else { const t = Math.min(0.999, 0.12 + lit * 0.95) * (METAL.length - 1), i = t | 0; c = METAL[i + ((t - i) * 16 > BAY4[(y & 3) * 4 + (x & 3)] ? 1 : 0)] || '6'; }
+    if (d > 0.82 && v > -0.3 && c !== (rim || 'u') && c !== '7') c = c === '6' ? '8' : c === '8' ? '9' : c === '9' ? '2' : '1';   // the edge turns away
+    D.px(x, y, col(c));
+  }
+}
 
 Object.assign(G, {
   startBoss() {
@@ -119,7 +140,7 @@ Object.assign(G, {
   // 少ない時に効き過ぎ（ACモードも）」「弱くなりすぎてる」): a ship that has lost its guns there should still be in a real fight
   rkMul(a) { return 1 + (a[this.pRank()] - 1) * (this.loopN() >= 2 ? 0.4 : 1); },
   pBite(road) { return this.rkMul(road ? [1, 1.1, 1.45] : [1, 1.15, 1.7]); },
-  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (this.loopN() >= 2 ? 0.85 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * this.rkMul([1, 1.05, 1.12]) * [1, 1.04, 1.08][this.arcEase()] * (S.gm === 'arcade' && !S.tut && S.round === 1 ? [1.25, 1.1, 1.1, 1.1, 1.1][S.stage] : 1) / BB.rk(S, 0.07); },   // ARCADE's 1st round: a little less (こあ2 2026-12-15「全体的にもう少し球数を抑えて」)
+  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (this.loopN() >= 2 ? 0.85 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * this.rkMul([1, 1.05, 1.12]) * [1, 1.04, 1.08][this.arcEase()] * (S.gm === 'arcade' && !S.tut && S.round === 1 ? [1.18, 1.06, 1.06, 1.06, 1.06][S.stage] : 1) / BB.rk(S, 0.07); },   // ARCADE's 1st round: a little less (こあ2 2026-12-15「全体的にもう少し球数を抑えて」; 12-16「もうちょっとだけ引き締める」: was 1.25/1.1)
   shootAt(x, y, k, spd) { this.aimed(x, y, k, spd); },
 
   /* ======================= 1 THUNDERHEAD: the armoured cruiser ======================= */
@@ -576,12 +597,19 @@ Object.assign(G, {
       const p = this.part(id), px = x + 330, py = y + dy;
       line(px - 20, py - dy * 0.4, px, py, '0', 3);
       if (p.dead) { disc(px, py, 5, '1'); if ((f >> 2) & 1) D.px(px, py - 3, 'o'); continue; }
-      ell(px, py, 10, 6, '0'); ell(px, py, 9, 5, this.pc(p, '9')); ell(px - 2, py - 2, 5, 2, this.pc(p, '8'));
+      metalBall(px, py, 9, 5, c => this.pc(p, c));
       const b = (f >> 1) & 1; line(px + 12, py - 14 + b * 4, px + 12, py + 14 - b * 4, '6'); line(px + 13, py - 12 + b * 4, px + 13, py + 12 - b * 4, '8');
     }
     for (let k = 0; k < 20; k++) { D.rect(x + 340 + k * 0.5, y - 26 - k, 16 - k * 0.7, 1, C(k === 10 ? 'm' : 'r')); D.rect(x + 340 + k * 0.5, y + 26 + k, 16 - k * 0.7, 1, C(k === 10 ? 'm' : 'r')); }
     // the battery: gun blisters along the keel
-    ['p1', 'p2', 'p3', 'p4'].forEach((id) => { const p = this.part(id), px = p.x - this.S.cam, py = p.y; if (p.dead) { disc(px, py, 4, '1'); return; } ell(px, py, 7, 5, '0'); ell(px, py, 6, 4, this.pc(p, '9')); line(px, py + 2, px - 4, py + 9, '0', 3); line(px, py + 2, px - 4, py + 8, this.pc(p, '8')); D.px(px + 2, py - 1, this.pc(p, 'p')); });
+    // each a polished gunmetal dome on a riveted ring, its barrel following the ship below (down and ahead), a red sight lamp
+    ['p1', 'p2', 'p3', 'p4'].forEach((id) => { const p = this.part(id), px = p.x - this.S.cam, py = p.y, pc = c => this.pc(p, c); if (p.dead) { disc(px, py, 4, '1'); D.px(px - 1, py - 1, '9'); return; }
+      const P = this.S.P, a = Math.max(Math.PI * 0.3, Math.min(Math.PI * 0.95, Math.atan2(P.y - py, P.x - px))), ca = Math.cos(a), sa = Math.sin(a);
+      const bx = px + ca * 3, by = py + 1 + sa * 3, ex = px + ca * 11, ey = py + 1 + sa * 11;
+      line(bx, by, ex, ey, '0', 4); line(bx, by, ex, ey, pc('9'), 2); line(bx - sa * 0.6, by + ca * 0.6 - 0.6, ex - sa * 0.6, ey + ca * 0.6 - 0.6, pc('6'));   // the barrel, with its lit edge
+      disc(ex, ey, 2, '0'); D.px(ex - 1, ey - 1, pc('8')); D.px(ex + ca, ey + sa, '0');   // the muzzle ring and bore
+      D.rect(px - 8, py - 4, 17, 3, '0'); D.rect(px - 7, py - 3, 15, 1, pc('9')); for (let k = -6; k <= 6; k += 3) D.px(px + k, py - 3, pc(k < 0 ? '6' : '8'));   // the riveted ring at the keel
+      metalBall(px, py, 6, 4, pc); D.px(px + 3, py + 1, pc((f >> 3) & 1 ? 'p' : 'q')); });
     // the bow ram-cannon (left end): a long iron prow with a muzzle that glows when it aims
     const ram = this.part('ram');
     for (let k = 0; k < 30; k++) D.rect(x - 110 - k, y - 10 + k * 0.3, 4, 20 - k * 0.6, C(k < 4 ? '9' : k % 8 === 6 ? 'm' : k % 8 === 7 ? 'F' : k & 1 ? '8' : '6'));
