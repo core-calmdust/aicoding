@@ -246,6 +246,38 @@ function foundry(x, by, v) {
   // a pipe from the hall up over the rim
   D.rect(x0 + w, by + 6, 10, 4, '1'); D.rect(x0 + w + 8, by - 40, 4, 50, '1'); D.rect(x0 + w + 9, by - 40, 1, 50, 'd'); for (let y = by - 36; y < by + 8; y += 10) D.rect(x0 + w + 7, y, 6, 2, '9');
 }
+// aerial perspective (こあ2 2026-12-16「3面の背景、遠景はすこしぼんやり、手前は明瞭に描き分けて立体感を」): a far layer is drawn as
+// before, then worked once into a copy pulled toward the dust colour `hz` — k0 of the way at its top, k1 at its foot (the
+// haze lies thickest along the canyon floor) — with its darkest lines lifted so nothing far away keeps a hard black edge.
+// The colours stay the palette's: each pixel goes to the nearest of the scene's colours (as this round paints them), or
+// between the two nearest in the 4×4 ordered dither. The near layers (pipeline, floor, the rocks in front) keep full contrast.
+const CY_COLS = ['0', '1', '9', '8', 'f', 'e', 'd', 'c', 'b', 'a', 'G', 'n', 'm', 'l', 'o', 'q', 'r'];
+function hazed(key, src, hz, k0, k1, lift) {
+  return strip(key + '-hz', src.width, src.height, g => {
+    const w = src.width, h = src.height, sd = src.getContext('2d').getImageData(0, 0, w, h), d = sd.data;
+    const cols = [...new Set(CY_COLS.map(c => BB.RGB[c].join(',')))].map(v => v.split(',').map(Number)), H = BB.RGB[hz], memo = new Map();
+    for (let y = 0; y < h; y++) {
+      const k = k0 + (k1 - k0) * y / Math.max(1, h - 1);
+      for (let x = 0; x < w; x++) {
+        const o = (y * w + x) * 4; if (d[o + 3] === 0) continue;
+        let r = d[o], gg = d[o + 1], b = d[o + 2];
+        const lum = (r + gg + b) / 3; if (lum < 70) { const up = (70 - lum) * lift; r += up; gg += up; b += up; }
+        r += (H[0] - r) * k; gg += (H[1] - gg) * k; b += (H[2] - b) * k;
+        // the two nearest colours and how far along from the first to the second this pixel lies
+        const mk = ((r >> 2) << 12) | ((gg >> 2) << 6) | (b >> 2); let m = memo.get(mk);
+        if (!m) {
+          let i1 = 0, i2 = 0, d1 = 1e9, d2 = 1e9;
+          for (let i = 0; i < cols.length; i++) { const c = cols[i], e = (c[0] - r) ** 2 + (c[1] - gg) ** 2 + (c[2] - b) ** 2; if (e < d1) { d2 = d1; i2 = i1; d1 = e; i1 = i; } else if (e < d2) { d2 = e; i2 = i; } }
+          const a = cols[i1], c2 = cols[i2], vx = c2[0] - a[0], vy = c2[1] - a[1], vz = c2[2] - a[2], L = vx * vx + vy * vy + vz * vz || 1;
+          m = [a, c2, clamp(((r - a[0]) * vx + (gg - a[1]) * vy + (b - a[2]) * vz) / L, 0, 1)]; memo.set(mk, m);
+        }
+        const c = m[2] * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5 ? m[1] : m[0];
+        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2];
+      }
+    }
+    g.putImageData(sd, 0, 0);
+  });
+}
 function canyonBack(cam, f, S, t) {
   const g = D.g;
   g.drawImage(skyAt(['e', 'd', 'c', 'n', 'G'], [0, 0.2, 0.45, 0.68, 0.85], [0, 0.3, 0.56, 0.8, 0.94], t), 0, 0);
@@ -258,11 +290,11 @@ function canyonBack(cam, f, S, t) {
     for (let i = 0; i < 14; i++) { const x = hsh(i, 81) * 640, y = 4 + hsh(i, 82) * 36, w = 40 + hsh(i, 83) * 110; for (let k = 0; k < w; k++) { const a = k / w, th = Math.sin(a * Math.PI); if (dith(x + k, y, th * 0.9)) D.px(x + k, y, 'c'); if (th > 0.5 && dith(x + k, y + 1, (th - 0.5) * 1.6)) D.px(x + k, y + 1, 'G'); } }
   }), cam * 0.03, 14);
   // the farthest buttes, faint in the dust
-  tile(strip('cy-far0', 1000, 60, () => {
+  tile(hazed('cy-far0', strip('cy-far0', 1000, 60, () => {
     for (let i = 0; i < 10; i++) { const x = i * 100 + hsh(i, 31) * 50, w = 30 + hsh(i, 32) * 60, h = 14 + hsh(i, 33) * 26; for (let y = 0; y < h; y++) { const ww = w + (y > h * 0.3 ? (y - h * 0.3) * 1.4 : 0); for (let k = 0; k < ww; k++) if (dith(x - ww / 2 + k, 60 - h + y, 0.55 + y / h * 0.3)) D.px(x - ww / 2 + k, 60 - h + y, 'c'); } }
-  }), cam * 0.03, 70);
+  }), 'n', 0.35, 0.5, 0), cam * 0.03, 70);
   // far mesas and hoodoos: lit left faces, shadowed right faces, crevices, flat lit tops
-  tile(strip('cy-far', 900, 96, () => {
+  tile(hazed('cy-far', strip('cy-far', 900, 96, () => {
     for (let i = 0; i < 8; i++) {
       const cx = i * 112 + hsh(i, 41) * 40, w = 46 + hsh(i, 42) * 60, h = 30 + hsh(i, 43) * 38;
       for (let y = 0; y < h; y++) { const ww = w + (y > h * 0.22 ? (y - h * 0.22) * 1.1 : 0) + (hsh(y >> 2, i) - 0.5) * 3, xa = cx - ww / 2; for (let k = 0; k < ww; k++) { const u = k / ww; D.px(xa + k, 96 - h + y, y < 2 ? 'b' : u < 0.12 ? 'c' : u > 0.7 ? (dith(xa + k, y, (u - 0.7) * 2.5) ? 'e' : 'd') : ((y + Math.round(u * 6)) % 9 === 0 ? 'e' : 'd')); } }
@@ -270,7 +302,7 @@ function canyonBack(cam, f, S, t) {
       // a hoodoo beside it: a pillar with a cap rock
       const hx = cx + w * 0.75, hh = 16 + hsh(i, 47) * 18; D.rect(hx - 2, 96 - hh, 5, hh, 'd'); D.rect(hx - 2, 96 - hh, 1, hh, 'c'); D.rect(hx + 2, 96 - hh, 1, hh, 'e'); D.rect(hx - 4, 96 - hh - 3, 9, 3, 'e'); D.rect(hx - 4, 96 - hh - 3, 9, 1, 'c');
     }
-  }), cam * 0.07, 78);
+  }), 'c', 0.42, 0.62, 0.5), cam * 0.07, 78);
   // the canyon walls with the foundries
   const mid = imgStrip('cy-mid', 1024, PH, P => {
     for (let x = 0; x < 1024; x++) {
@@ -283,7 +315,7 @@ function canyonBack(cam, f, S, t) {
     // cracks down the faces, lit on one lip
     for (let i = 0; i < 26; i++) { let cx = hsh(i, 46) * 1024; const y0 = 126 + hsh(i, 47) * 14, len = 20 + hsh(i, 48) * 50; for (let y = y0; y < y0 + len; y++) { cx += (hsh(i * 97 + y, 49) - 0.5) * 1.4; P(cx, y, 'f'); P(cx + 1, y, 'c'); } }
   }, () => { for (const [x, v] of [[120, 0.2], [330, 0.8], [560, 0.5], [780, 0.1], [930, 0.6]]) foundry(x, 118, v); });
-  tile(mid, cam * 0.22, 0);
+  tile(hazed('cy-mid', mid, 'c', 0.24, 0.46, 0.5), cam * 0.22, 0);
   // smoke from the stacks, drifting back
   for (const [x, v] of [[120, 0.2], [330, 0.8], [560, 0.5], [780, 0.1], [930, 0.6]]) {
     const w = 56 + Math.round(v * 14), x0 = x - w / 2;
@@ -291,11 +323,11 @@ function canyonBack(cam, f, S, t) {
       const sx = ((x0 + 8 + k * 14 + 3 - cam * 0.22) % 1024 + 1024) % 1024, top = 118 - 40 - k * 8 - Math.round(v * 6) - 3;
       if (sx < -60 || sx > W + 20) continue;
       const ps = [];
-      for (let j = 0; j < 14; j++) ps.push((f * 0.4 + j * 9 + k * 5) % 126);
+      for (let j = 0; j < 21; j++) ps.push((f * 0.4 + j * 6 + k * 5) % 126);   // (close together: one soft plume, not a string of beads)
       ps.sort((p, q) => q - p);   // the oldest (highest) first, the fresh smoke over it
       for (const a of ps) {
         const r = 2.5 + a / 12, y = top - a * 0.7, xx = sx - a * 0.5 + Math.sin(a / 9 + k) * 3;
-        puff(xx, y, r, a < 50 ? '1' : '9', a < 50 ? '9' : '8', a < 70 ? 0 : (a - 70) / 56);
+        puff(xx, y, r, a < 45 ? 'e' : 'd', a < 45 ? 'd' : 'c', a < 60 ? 0.17 : 0.17 + (a - 60) / 76);   // (in the haze: soot-brown, no black smoke this far off)
       }
     }
   }
@@ -738,7 +770,7 @@ function archArt() {
 }
 function archMark(cam, f) {
   const sx = at(149, 0.42, 300, cam); if (sx == null) return;
-  const sy = 64; D.g.drawImage(archArt(), sx, sy);
+  const sy = 64; D.g.drawImage(hazed('lm-arch', archArt(), 'c', 0.1, 0.22, 0.3), sx, sy);   // (a little nearer than the walls: a lighter haze)
   // the ore train runs over it, out of one tunnel and into the other
   const g = D.g; g.save(); g.beginPath(); g.rect(sx + 40, 0, 220, PH); g.clip();
   const tx = sx + ((f * 0.55) % 560) - 120, ty = sy + 10;
@@ -817,7 +849,7 @@ function damArt() {
 function damMark(cam, f) {
   const sx = at(1752, 0.4, 340, cam); if (sx == null) return;
   const sy = GROUND - 90;
-  D.g.drawImage(damArt(), sx, sy);
+  D.g.drawImage(hazed('lm-dam', damArt(), 'c', 0.1, 0.22, 0.3), sx, sy);
   // three spillways pour, the water striped down the face catching the sunset, spray at the foot
   // (the water of all three first, in one stamp; the spray of each falls well clear of the next spillway)
   const wb = pix('spill', W, PH);
