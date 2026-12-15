@@ -152,6 +152,7 @@ function draw(g, V) {
   const spr = V.spr || [];
   const list = [];
   for (const s of spr) {
+    if (!s.s) continue;
     const rx = s.x - C.x, ry = s.y - C.y, dep = rx * ca + ry * sa; if (dep < 0.25 || dep > DMAX) continue;
     const lat = -rx * sa + ry * ca; if (Math.abs(lat) > dep * 1.2 + 3) continue;
     list.push({ s, dep, lat });
@@ -191,14 +192,14 @@ function visible(x, y, dep) {
 }
 function pick(sp, s) { let lv = sp; for (const m of sp.m) { if (m.u >= s) lv = m; else break; } return lv; }
 function blit(o, dep, lat, hor, eye) {
-  const sp = o.s.s, sc = (o.s.sc || 1), s = F / dep * sc, lv = pick(sp, s), k = s / lv.u;
-  const x = SW / 2 + lat * F / dep, y = hor + (eye - (o.s.z || 0)) * F / dep;
+  const sp = o.s, sc = (o.sc || 1), s = F / dep * sc, lv = pick(sp, s), k = s / lv.u;
+  const x = SW / 2 + lat * F / dep, y = hor + (eye - (o.z || 0)) * F / dep;
   const d = lv.d, w = lv.w, h = lv.h;
   const x0 = x - lv.ax * k, y0 = y - lv.ay * k, x1 = x0 + w * k, y1 = y0 + h * k;
   const xa = Math.max(0, Math.ceil(x0 - 0.5)), xb = Math.min(SW - 1, Math.ceil(x1 - 0.5) - 1);
   const ya0 = Math.max(0, Math.ceil(y0 - 0.5)), yb = Math.min(SH - 1, Math.ceil(y1 - 0.5) - 1);
   if (xa > xb || ya0 > yb) return;
-  const fa = fogLUT[Math.min(FOGN - 1, (dep * 10) | 0)], add = o.s.add, flip = o.s.flip, ik = 1 / k, alpha = o.s.a == null ? 1 : o.s.a;
+  const fa = fogLUT[Math.min(FOGN - 1, (dep * 10) | 0)], add = o.add, flip = o.flip, ik = 1 / k, alpha = o.a == null ? 1 : o.a;
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], thr = alpha * 16;
   for (let xx = xa; xx <= xb; xx++) {
     let sx = ((xx + 0.5 - x0) * ik) | 0; if (sx < 0 || sx >= w) continue; if (flip) sx = w - 1 - sx;

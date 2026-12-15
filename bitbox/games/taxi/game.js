@@ -19,6 +19,8 @@ const K = () => window.BBCard;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrapA = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const rnd = S => BB.rng(S);
+// the palette's colours as BBCard fills (it looks colours up by key: the hex is its own key)
+for (const h of Object.values(TP)) if (typeof h === 'string' && h[0] === '#' && !BB.RGB[h]) BB.RGB[h] = A.hex(h);
 
 /* ---------------- tuning (claude/bitbox-taxi-spec.md §2) ---------------- */
 const T = {
@@ -27,7 +29,7 @@ const T = {
   R: 0.26, CRASH_V: 0.045,                                                         // the cab's radius; a bump harder than this is a crash
   SP_COST: 34, DASH: 72, SP_DRIFT: 0.22, SP_NEAR: 9,                                // the spirit meter
   STOP_R: 1.15, STOP_V: 0.024, PERFECT_R: 0.42,                                     // stopping for a fare
-  CAM_BACK: 1.75, EYE: 0.95, HOR: 196,
+  CAM_BACK: 2.15, EYE: 1.0, HOR: 192,
   BOARD: 48, ALIGHT: 50,
 };
 const MODES = {
@@ -107,9 +109,15 @@ const G = {
   level(force) {
     const S = this.S, key = (S.tut ? 'T' : '') + (S.si || 0);
     if (this.lv && this.lv.key === key) return this.lv;
-    const Tn = TW.build(S.si || 0, !!S.tut);
-    this.lv = { key, T: Tn, W: TX.forTown(Tn), G: TX.ground(Tn), sky: SK.get(Tn.st.sky), map: null };
-    return this.lv;
+    // a few towns are kept (the title's, the demo's and the one being played), the oldest let go
+    const C = this.lvs || (this.lvs = []);
+    let lv = C.find(l => l.key === key);
+    if (!lv) {
+      const Tn = TW.build(S.si || 0, !!S.tut);
+      lv = { key, T: Tn, W: TX.forTown(Tn), G: TX.ground(Tn), sky: SK.get(Tn.st.sky), map: null };
+      C.push(lv); if (C.length > 3) C.shift();
+    }
+    return this.lv = lv;
   },
 
   /* ================= step ================= */
@@ -583,7 +591,8 @@ const G = {
   /* ---------------- attract: title → demo drive → the cast → the board ---------------- */
   stepAttract() {
     const S = this.S, len = { title: 640, demo: 1500, cast: 760, scores: 560 }[S.mode];
-    if (S.mode === 'demo' && S.inner) {
+    if (S.mode === 'title' && !S.inner) S.inner = this.demoState(3);
+    if ((S.mode === 'demo' || S.mode === 'title') && S.inner) {
       const keep = this.S, mute = { play: Chip.play, sfx: Chip.sfx, stop: Chip.stop }, sv = BB.save;
       Chip.play = Chip.sfx = Chip.stop = () => {}; BB.save = () => {};
       try { this.S = S.inner; this.S.t++; if (this.S.mode === 'intro') this.S.mode = 'play'; if (this.S.mode === 'play') { this.S.stT++; this.world(false); this.S.time = 3600; } else if (this.S.mode === 'clear') { this.S.mode = 'play'; } }
@@ -591,7 +600,7 @@ const G = {
     }
     if (S.t > len) {
       const nx = { title: 'demo', demo: 'cast', cast: 'scores', scores: 'title' }[S.mode];
-      S.mode = nx; S.t = 0; S.inner = null;
+      S.mode = nx; S.t = 0; S.inner = null; S.dn = S.dn || 0;
       if (nx === 'demo') S.inner = this.demoState((S.dn = ((S.dn || 0) + 1)) % 3);
       if (nx === 'scores') S.board = ['normal', 'easy', 'hard'][(S.bt = (S.bt || 0) + 1) % 3];
     }
@@ -600,7 +609,7 @@ const G = {
     const keep = this.S, mute = { play: Chip.play, sfx: Chip.sfx, stop: Chip.stop }; Chip.play = Chip.sfx = Chip.stop = () => {};
     const sv = BB.save; BB.save = () => {};
     try {
-      this.S = { mode: 'intro', t: 0, gm: 'normal', si: [0, 2, 4][k] || 0, score: 0, cont: 0, conts: 0, seed: 7 + k, time: 0, demo: 1, nextExt: 1 };
+      this.S = { mode: 'intro', t: 0, gm: 'normal', si: [0, 2, 4, 0][k] || 0, score: 0, cont: 0, conts: 0, seed: 7 + k, time: 0, demo: 1, nextExt: 1 };
       this.lv = null; this.startStage(false); this.S.mode = 'play'; this.S.time = 3600;
       return this.S;
     } finally { this.S = keep; Object.assign(Chip, mute); BB.save = sv; }
@@ -667,7 +676,7 @@ const G = {
     } finally { D.use(prev); }
   },
   // the town in 3D, the cab, the effects, the HUD
-  drawWorld(ctx, demo) {
+  drawWorld(ctx, demo, bare) {
     const S = this.S, P = S.P, lv = this.level(), Tn = lv.T, C = S.cam, t = S.t;
     const spr = [], glow = [];
     const ca = Math.cos(C.a), sa = Math.sin(C.a);
@@ -736,7 +745,7 @@ const G = {
     this.drawCab(ctx);
     this.drawFx(ctx);
     if (Tn.st.key === 'hill') this.drawMist(ctx);
-    this.drawHud(ctx, demo);
+    if (!bare) this.drawHud(ctx, demo);
   },
   // the cab: painted at its angle to the camera, where it stands on the screen
   drawCab(ctx) {
@@ -794,6 +803,8 @@ const G = {
   drawHud(ctx, demo) {
     const S = this.S, P = S.P, Tn = this.level().T, t = S.t;
     if (!P) return;
+    // a shade along the top so the numbers read over the bright fronts
+    ctx.save(); const gr = ctx.createLinearGradient(0, 0, 0, 78); gr.addColorStop(0, 'rgba(9,6,14,0.72)'); gr.addColorStop(0.7, 'rgba(9,6,14,0.35)'); gr.addColorStop(1, 'rgba(9,6,14,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, SW, 78); ctx.restore();
     D.text('SCORE', 16, 12, TP.gd2, { sh: TP.ink });
     D.text(String(S.score).padStart(8, '0'), 16, 24, TP.white, { s: 2, sh: TP.ink });
     D.text('HI ' + String(this.hiScore()).padStart(8, '0'), 16, 46, TP.st5, { sh: TP.ink });
@@ -854,7 +865,7 @@ const G = {
   },
   drawFare(ctx, demo) {
     const S = this.S, Tn = this.level().T, t = S.t;
-    const x = 214, y = 404, w = 212, h = 64;
+    const x = 12, y = 64, w = 212, h = 64;
     if (!S.ride && !S.board) {
       if (S.alight || demo) return;
       if ((t >> 5) % 4 === 3) return;
@@ -876,8 +887,8 @@ const G = {
     D.rect(bx, by, Math.round(bw * f), 8, col); D.rect(bx, by, Math.round(bw * f), 2, TP.white);
     for (const tf of [TIER[0].f, TIER[1].f]) D.rect(bx + Math.round(bw * tf), by - 2, 1, 12, TP.ink);
     const fx = bx + Math.round(bw * f); if (f > 0) { D.rect(fx - 1, by - 7 + ((t >> 2) & 1), 3, 5, TP.lp3); D.rect(fx, by - 9, 1, 3, TP.lp5); }
-    D.text(f >= TIER[0].f ? 'TIP ×2' : f >= TIER[1].f ? 'TIP ×1.5' : f > 0 ? 'TIP' : 'LATE!', bx + bw, by + 12, col, { a: 'r', sh: TP.ink });
-    if (R0.fear) D.text('SPOOKED ×' + R0.fear, bx, by + 12, TP.rd4, { sh: TP.ink });
+    D.text(f >= TIER[0].f ? 'TIP X2' : f >= TIER[1].f ? 'TIP X1.5' : f > 0 ? 'TIP' : 'LATE!', bx + bw, by + 12, col, { a: 'r', sh: TP.ink });
+    if (R0.fear) D.text('SPOOKED X' + R0.fear, bx, by + 12, TP.rd4, { sh: TP.ink });
   },
   // the map in the corner: the streets turned with the cab (up = ahead), the fares and the door
   drawMap(ctx) {
