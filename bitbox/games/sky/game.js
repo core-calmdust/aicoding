@@ -68,7 +68,7 @@ const G = {
   hiScore() { const S = this.S; return Math.max((this.scores(S && S.gm || 'normal')[0] || { s: 0 }).s, (S && S.score) || 0); },
 
   /* ---------------- a new run ---------------- */
-  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, sel: Math.max(0, ['easy', 'normal', 'hard'].indexOf(g)) }; if (this.S.sel < 0) this.S.sel = 1; },
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; const i = ['easy', 'normal', 'hard'].indexOf(g); this.S = { mode: 'select', t: 0, sel: i < 0 ? 1 : i }; },
   newGame(gm) {
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
     const M = MODES[gm];
