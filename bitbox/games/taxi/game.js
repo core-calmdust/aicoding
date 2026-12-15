@@ -58,6 +58,7 @@ const G = {
     return touch ? [['◀ ▶', 'txSteer'], ['A', 'txDash'], ['B', 'txBrake']]
       : [['← → / A D', 'txSteer'], ['Z / Space', 'txDash'], ['X / Shift / ↓', 'txBrake']];
   },
+  get cab() { return window.TAXI_CAB || null; },   // cab/cabinet.js loads after this file
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0 }; },
   playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores', 'demo', 'howto'].includes(m); },
