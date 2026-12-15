@@ -6,8 +6,9 @@
 //    frames per move: paddle left / none / right × on / none / hold back, and a hop) and must run the whole river to the
 //    finish without a rock, a jam or the low ceiling touching the raft. Enemies are not ridden here: only the river.
 // 3. Time (the flood clock, こあ2 2026-12-13): the ride is run again with the starting raft (four logs) and timed from
-//    bell to bell (def.cps). Each stretch's time (def.tl, seconds) must give that ride at least TL_MIN of room: the
-//    autopilot meets no enemies and never misses, a player does. Without def.tl it prints the times to write in.
+//    bell to bell (def.cps). Each stretch's time (def.tl, seconds) must give that ride between TL_MIN and TL_MAX of room:
+//    the autopilot meets no enemies and never misses, a player does; but a clock looser than that never bites (time left
+//    over carries on to the next stretch). Without def.tl it prints the times to write in.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const sb = { window: {}, console, Math };
 sb.window = sb; vm.createContext(sb);
@@ -15,7 +16,7 @@ for (const f of ['bitbox/games/rapid/river.js', 'bitbox/games/rapid/stages.js'])
 const Rv = sb.RapidRiver, STAGES = sb.RapidStages, TUT = sb.RapidTutorial;
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const which = args.find(a => !a.startsWith('--') && !/^\d+$/.test(a) || /^[1-5]$/.test(a)) || 'all';
-const TL_MIN = 1.3, TL_SUGGEST = 1.45;
+const TL_MIN = 1.2, TL_MAX = 1.45, TL_SUGGEST = 1.27;   // (こあ2 2026-12-15: at ×1.65 the clock was too loose; past TL_MAX is NG too)
 const LOGS = +(opt('--logs') || 6), EASY = args.includes('--easy'), TRACE = args.includes('--trace');
 
 function widthCheck(def, L) {
@@ -105,8 +106,8 @@ for (const [name, def] of list) {
     else {
       const ends = r4.cx.concat([r4.frames]), seg = ends.map((e, i) => (e - (i ? ends[i - 1] : 0)) / 60);
       const tl = def.tl, row = seg.map((x, i) => `${x.toFixed(1)}s` + (tl ? `/${tl[i]}s ×${(tl[i] / x).toFixed(2)}` : ''));
-      if (tl) seg.forEach((x, i) => { if (!(tl[i] >= x * TL_MIN)) okT = false; });
-      console.log(`    time ${tl ? (okT ? 'ok' : 'NG') : '(no tl)'}  4-log ride by stretch: ${row.join('  ')}${tl ? '' : '  → tl: [' + seg.map(x => Math.ceil(x * TL_SUGGEST + 2)).join(', ') + ']'}`);
+      if (tl) seg.forEach((x, i) => { if (!(tl[i] >= x * TL_MIN && tl[i] <= x * TL_MAX)) okT = false; });
+      console.log(`    time ${tl ? (okT ? 'ok' : 'NG') : '(no tl)'}  4-log ride by stretch: ${row.join('  ')}${tl ? '' : '  → tl: [' + seg.map((x, i) => Math.round(x * TL_SUGGEST) + (i ? 0 : 1)).join(', ') + ']'}`);
     }
   }
   if (!okW || !r.ok || !okT) bad++;

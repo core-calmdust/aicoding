@@ -25,9 +25,9 @@ const CX = 44, CW = 184, BIG = 46, SMALL = 24, GAP = 6, CY0 = 146;
 const RXC = 22;                                            // the raft's x (its middle)
 
 const ROWS = g => [
-  { key: 'easy', board: 'easy', name: 'EASY', l1: 'CONTINUE x 2', l2: 'GENTLE WATER', lv: 1 },
+  { key: 'easy', board: 'easy', name: 'EASY', l1: 'CONTINUE x 3', l2: 'GENTLE WATER', lv: 1 },
   { key: 'normal', board: 'normal', name: 'NORMAL', l1: 'CONTINUE x ' + g.contStock(), l2: 'THE REAL RIVER', lv: 2 },
-  { key: 'arcade', board: 'arcade', name: 'ARCADE', l1: 'NO CONTINUE', l2: 'FASTER WATER', lv: 3 },
+  { key: 'arcade', board: 'arcade', name: 'ARCADE', l1: 'CONTINUE x ' + g.contStock(), l2: 'FASTER FLOOD', lv: 3 },
   { key: 'train', name: 'TRAINING', l1: 'LEARN THE RIVER', l2: SL.tutCount(g) + ' LESSONS', lv: 0 },
 ];
 const rowY = (i, sel) => CY0 + i * (SMALL + GAP) + (i > sel ? BIG - SMALL : 0);

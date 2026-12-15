@@ -3,8 +3,9 @@
    Rio the river guide and Kiki the parrot ride a log raft down the jungle rapids after the great catfish that swallowed
    the golden idol. The river scrolls up the screen; the lever paddles (heavy: the raft follows the water and the paddle
    only adds to it), A swings the oar (crocodiles, piranhas, barrels, coconuts back at the monkeys), B hops the raft (low
-   rocks, log jams, a waterfall's lip for the big air). The logs are the raft's life and its width: a rock knocks the outer
-   one loose (it floats on: take it back), one more hit on the last log is a miss.
+   rocks, log jams, a waterfall's lip for the big air). The logs are the raft's life and its width: a rock snaps the outer
+   one (it is gone), a hit on the last log wrecks the raft. There are no spare rafts (こあ2 2026-12-15「残機制にしなくても
+   良いかも」): the raft is the run, and a wreck or the flood goes to CONTINUE? (or GAME OVER).
    river.js keeps the water and the raft (shared with tools/bitbox-rapid-check.js), view.js draws the river, bosses.js the
    two bosses. Game state S is plain JSON (seeded RNG in S.seed). */
 (function () {
@@ -112,6 +113,7 @@ const G = {
   saveLabel(S) { return 'RIVER ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
   get cab() { return window.RAPID_CAB || null; },
   padLabels: { a: 'rHop', b: 'rOar' },
+  arcadeCont: true,   // ARCADE continues as NORMAL does (no spare rafts: こあ2 2026-12-15; the test mode's warning, service.js)
   howKeys(touch) {
     return touch ? [['✚', 'rkMove'], ['A', 'rkHop'], ['B', 'rkOar'], ['TIME', 'rkTime']]
       : [['← → / A D', 'rkMove'], ['↑ ↓ / W S', 'rkSpeed'], ['Z / Space', 'rkHop'], ['X / Shift', 'rkOar'], ['TIME', 'rkTime']];
@@ -123,7 +125,7 @@ const G = {
   boot() { this.S = this.attractState(); },
   // the flood clock (こあ2 2026-12-13「強めのタイムアタック」): the time for stretch i (from the start, then from each
   // village bell), in frames. EASY gives more, ARCADE less. The clock runs in play only, never in a lesson or a boss fight.
-  segT(i) { const S = this.S, tl = this.def().tl; if (!tl) return 0; return Math.round(tl[Math.min(i, tl.length - 1)] * 60 * (S.tut ? 1 : S.gm === 'easy' ? 1.3 : S.gm === 'arcade' ? 0.9 : 1)); },
+  segT(i) { const S = this.S, tl = this.def().tl; if (!tl) return 0; return Math.round(tl[Math.min(i, tl.length - 1)] * 60 * (S.tut ? 1 : S.gm === 'easy' ? 1.3 : S.gm === 'arcade' ? 0.95 : 1)); },
   timed() { const S = this.S; return !S.boss && !!this.def().tl; },   // a lesson has a clock only in training 7
   stepClock() {
     const S = this.S, R = S.R, cps = this.def().cps || [];
@@ -148,21 +150,26 @@ const G = {
   boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
   scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'RIO', s: 60000 }, { n: 'KKI', s: 50000 }, { n: 'RAF', s: 40000 }, { n: 'WHK', s: 30000 }, { n: 'SNP', s: 25000 }, { n: 'OAR', s: 20000 }, { n: 'LOG', s: 15000 }, { n: 'GEM', s: 10000 }, { n: 'BIT', s: 5000 }, { n: 'BOX', s: 2000 }]; },
   hi(gm) { return this.scores(gm)[0].s; },
-  contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },
+  contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(3, 2 + Math.floor(n / 3)); },   // (no spare rafts: one more than before, 2026-12-15)
   selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, sel: fresh ? 3 : g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, idols: [0, 0, 0, 0, 0], logs: LOGS_START }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'easy' ? 3 : this.contStock(), conts: 0, idols: [0, 0, 0, 0, 0] }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
+    this.S.logs0 = this.S.logs = this.startLogs(gm);
     this.loadStage(); this.S.mode = 'opening'; Chip.stop(); Chip.play('story');
   },
+  // no spare rafts: the logs a raft starts with (on each river and after a continue) are the run's life. SW1's LIVES
+  // row is START LOGS here (dipLivesV); EASY gives one more
+  dipLives: 'START LOGS', dipLivesV: [3, 4, 5, 6], dipExt: 'BONUS LOG',
+  startLogs(gm) { const d = BB.dip ? BB.dip(this.id) : null, n = d ? this.dipLivesV[d.lives] || LOGS_START : LOGS_START; return Math.min(LOGS_MAX, n + (gm === 'easy' ? 1 : 0)); },
   hard() { const S = this.S; return (S.gm === 'easy' ? 0.8 : Math.min(1.6, 1 + (S.round - 1) * 0.2)) * BB.rk(S, 0.08); },   // (× the DIP rank, core.js BB.rk)
   level() { return Rv.makeLevel(this.def(), { easy: this.S.gm === 'easy', speed: (this.S.gm === 'easy' ? 0.88 : 1 + (this.S.round - 1) * 0.06) * BB.rk(this.S, 0.04) }); },
   loadStage() {
     const S = this.S, def = this.def();
     this.L = this.level();
     this.V = V.make(this.L, def.theme);
-    const logs = def.logs || (S.tut ? LOGS_START : Math.max(LOGS_START, S.logs || LOGS_START));
+    const logs = def.logs || (S.tut ? LOGS_START : Math.max(S.logs0 || LOGS_START, S.logs || LOGS_START));   // the dock mends the raft to at least its start
     S.R = Rv.newRaft(def.start[0], def.start[1], logs); S.R.vy = 0.6;
     S.cam = 0; S.ix = 0; S.en = []; S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.time = 0; S.surf = 0; S.warned = {}; S.kiki = { x: def.start[0] + 10, y: def.start[1] - 8, z: 6, st: 'perch', t: 0 }; S.boss = null; S.frame = 0; S.shake = 0; S.flash = 0; S.taken = {};
     S.seg = 0; S.rung = []; S.ringT = 0; S.why = null; S.left = this.segT(0);
@@ -172,7 +179,15 @@ const G = {
   },
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === 20000 ? 30000 : S.nextLife === 50000 ? 50000 : 100000; Chip.sfx('oneup'); S.pops.push({ x: SW / 2, y: S.cam + 160, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.nextLife += S.nextLife === 20000 ? 30000 : S.nextLife === 50000 ? 50000 : 100000; this.extraLog(); }
+  },
+  // the score extend (20000, 50000, then every 100000; no spare rafts to give): a log for the raft. In the clear tally
+  // it goes to the raft for the river ahead; with the raft full it is worth what a log is then (500)
+  extraLog() {
+    const S = this.S, R = S.R; Chip.sfx('oneup');
+    if (S.mode === 'clear') { S.logs = Math.min(LOGS_MAX, (S.logs || LOGS_START) + 1); S.pops.push({ x: SW / 2, y: S.cam + 160, t: 80, n: 'EXTRA LOG!', c: 'm' }); }
+    else if (R && R.logs < LOGS_MAX) { R.logs++; S.pops.push({ x: R.x, y: R.y + 30, t: 80, n: 'EXTRA LOG!', c: 'm' }); if (S.kiki) { S.kiki.st = 'fly'; S.kiki.t = 0; } }
+    else this.addScore(PTS.log, R ? R.x : SW / 2, R ? R.y + 30 : S.cam + 160, 'm');
   },
   sy(y) { return OY + PH - (y - this.S.cam); },
 
@@ -280,10 +295,8 @@ const G = {
     if (S.t > 150) {
       S.wreck = null;
       if (S.tut) { this.respawn(); S.mode = 'play'; Chip.play(this.bgm()); return; }
-      S.lives--;
-      if (S.lives <= 0) { if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.stop(); Chip.play('cont'); } else { S.mode = 'gameover'; S.t = 0; Chip.play('over'); } return; }
-      if (S.why === 'flood') S.left = this.segT(S.seg); else S.left = Math.max(S.left, 600); S.why = null;   // a new raft: the stretch's time again after the flood, else at least 10 s
-      this.respawn(); S.mode = 'ready'; S.t = 20; S.reBgm = 1;   // die() stopped the music: back on (the boss's own tune in a boss fight)
+      // no spare rafts: a wreck or the flood is the end of the run, unless it continues
+      if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.stop(); Chip.play('cont'); } else { S.mode = 'gameover'; S.t = 0; Chip.play('over'); }
     }
   },
   // a new raft where the old one broke: the middle of the channel a little downstream, clear of rocks
@@ -300,7 +313,7 @@ const G = {
       if (best) break;
     }
     if (!best) best = [S.R.x, y0];
-    const logs = S.tut ? (this.def().logs || LOGS_START) : LOGS_START;
+    const logs = S.tut ? (this.def().logs || LOGS_START) : (S.logs0 || LOGS_START);
     S.R = Rv.newRaft(best[0], best[1], logs); S.R.inv = 150; S.R.vy = 0.5;
     S.en = S.en.filter(e => !['pir', 'coco', 'drip'].includes(e.k) || e.st === 'wait');
     if (S.boss && this.bossRespawn) this.bossRespawn();
@@ -392,7 +405,6 @@ const G = {
         if (e.t > 14 && this.raftTouch(e.x, e.y, 4, 4) && R.z < 8) {
           this.take(e);
           if (e.what === 'log') { if (R.logs < LOGS_MAX) { R.logs++; S.pops.push({ x: R.x, y: R.y + 26, t: 50, n: '+LOG', c: 'g' }); } else this.addScore(PTS.log, e.x, e.y + 12, 'm'); Chip.sfx('log'); }
-          else if (e.what === 'oneup') { S.lives++; Chip.sfx('oneup'); S.pops.push({ x: e.x, y: e.y + 14, t: 70, n: '1UP!', c: 'm' }); }
           else if (e.what === 'gem') { this.addScore(PTS.gem, e.x, e.y + 12, 'p'); Chip.sfx('gem'); }
           else { this.addScore(PTS.coin * 4, e.x, e.y + 12, 'm'); Chip.sfx('coin4'); }
         }
@@ -599,7 +611,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coinin'); if (S.why === 'flood' || S.left < 600) S.left = this.segT(S.seg); S.why = null; this.respawn(); S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coinin'); if (S.why === 'flood' || S.left < 600) S.left = this.segT(S.seg); S.why = null; this.respawn(); S.mode = 'ready'; S.t = 0; return; }   // a new raft: the stretch's time again after the flood, else at least 10 s
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -656,7 +668,7 @@ const G = {
 
   /* ---- the tutorial ---- */
   startTutorial() {
-    this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, idols: [0, 0, 0, 0, 0], tut: { i: 0, ok: 0, n: 0 } };
+    this.S = { mode: 'ready', t: 0, stage: 0, round: 1, score: 0, nextLife: 1e9, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm: 'normal', cont: 0, conts: 0, idols: [0, 0, 0, 0, 0], tut: { i: 0, ok: 0, n: 0 } };
     this.loadStage(); Chip.hold(this.def().music, () => this.S.tut);
   },
   tutInfo() { const S = this.S; return S && S.tut ? { key: TUT[S.tut.i].key, n: S.tut.i + 1, of: TUT.length, ok: !!S.tut.ok } : null; },
@@ -924,7 +936,6 @@ const G = {
     const z = e.z || 0, yy = Y - z;
     if (e.what === 'log') blitRot(logCanvas(false), e.x, yy, 0.4);
     else if (e.what === 'gem') D.spr('gem', e.x - 3, yy - 3);
-    else if (e.what === 'oneup') { D.spr('kiki1', e.x - 5, yy - 4); D.text('1UP', e.x, yy - 14, 'm', { a: 'c' }); }
     else { D.spr('coin0', e.x - 5, yy - 3); D.spr('coin0', e.x, yy - 1); D.spr('coin1', e.x - 2, yy - 5); }
   },
   drawEntHigh(e, sy) {
@@ -998,11 +1009,12 @@ const G = {
     D.text('HI', 132, 4, 'q'); D.text(D.num(Math.max(S.score, this.hi())), 152, 4, '7');
     D.rect(0, OY + PH, SW, SH - OY - PH, '0');
     const by = OY + PH + 3;
-    // RAFT: one mark per log
-    D.text('RAFT', 3, by, '8', { sh: false });
-    for (let i = 0; i < LOGS_MAX; i++) { const x = 38 + i * 5, on = R && i < R.logs; D.rect(x, by - 1, 4, 8, on ? 'd' : '1'); if (on) { D.rect(x, by - 1, 4, 1, 'b'); D.rect(x + 1, by, 1, 7, 'c'); } }
-    for (let i = 0; i < Math.min(4, (S.lives || 1) - 1); i++) { const x = 74 + i * 8; D.rect(x, by, 6, 6, '1'); D.rect(x + 1, by + 1, 4, 2, 'E'); D.rect(x, by + 3, 6, 1, 'q'); D.rect(x + 1, by + 4, 4, 2, 'p'); }
-    if (!S.tut) D.text('RIVER ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 150, by, 'x', { a: 'c', sh: false });
+    // RAFT: one mark per log — the raft's whole life (no spare rafts). On the last log the gauge blinks red: LAST LOG
+    const last = R && R.logs === 1 && !S.tut && ['play', 'ready'].includes(S.mode), blink = last && (S.frame >> 3) & 1;
+    D.text('RAFT', 3, by, blink ? 'p' : '8', { sh: false });
+    for (let i = 0; i < LOGS_MAX; i++) { const x = 38 + i * 5, on = R && i < R.logs; D.rect(x, by - 1, 4, 8, on ? (blink ? 'p' : 'd') : '1'); if (on && !blink) { D.rect(x, by - 1, 4, 1, 'b'); D.rect(x + 1, by, 1, 7, 'c'); } }
+    if (last) D.text('LAST LOG', 150, by, blink ? 'p' : '7', { a: 'c', sh: false });   // (in the river's name's place)
+    else if (!S.tut) D.text('RIVER ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 150, by, 'x', { a: 'c', sh: false });
     // SPEED: one chevron per log (more logs, a faster raft); gold past the four the raft starts with
     if (R) { D.text('SPD', 196, by, '8', { sh: false }); for (let i = 0; i < LOGS_MAX; i++) { const x = 214 + i * 4, on = i < R.logs, c = !on ? '1' : i >= LOGS_START ? 'm' : 'x'; for (let k = 0; k < 3; k++) { D.px(x + k, by + k, c); D.px(x + k, by + 6 - k, c); } } }
     // the flood clock, big at the top of the river; red and blinking in the last ten seconds
