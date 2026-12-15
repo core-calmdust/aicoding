@@ -19,7 +19,7 @@ const ACTIONS = [
   ['up', ['ArrowUp'], 'move'], ['down', ['ArrowDown'], 'move'], ['left', ['ArrowLeft'], 'move'], ['right', ['ArrowRight'], 'move'],
   ['upX', ['Shift+ArrowUp'], 'move'], ['downX', ['Shift+ArrowDown'], 'move'], ['leftX', ['Shift+ArrowLeft'], 'move'], ['rightX', ['Shift+ArrowRight'], 'move'],
   ['zoomXIn', ['Mod+ArrowRight'], 'view'], ['zoomXOut', ['Mod+ArrowLeft'], 'view'], ['zoomYIn', ['Mod+ArrowUp'], 'view'], ['zoomYOut', ['Mod+ArrowDown'], 'view'],
-  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'],
+  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'], ['autoView', ['F3'], 'view'],
   ['ring', ['Tab'], 'tool'],
   ['tool_select', ['KeyV'], 'tool'], ['tool_draw', ['KeyB'], 'tool'], ['tool_erase', ['KeyE'], 'tool'], ['tool_scissors', ['KeyC'], 'tool'],
   ['tool_glue', ['KeyJ'], 'tool'], ['tool_curve', ['KeyU'], 'tool'], ['tool_velocity', ['KeyY'], 'tool'], ['tool_zoom', ['KeyZ'], 'tool'],
@@ -55,5 +55,7 @@ function set(a, list) {
 }
 function owner(c) { if (!map) build(); return map[c] || null; }
 function reset() { user = {}; save(); }
-G.StudioKeys = { ACTIONS: ACTIONS.map(a => a[0]), GROUP, find, combo, label, keysOf, set, owner, reset, MAC, changed: a => !!user[a] };
+// a Mac's Control-click (the browser may call it the right button): here it is a left press with Control held
+const ctrlClick = e => MAC && e.ctrlKey && e.button === 2;
+G.StudioKeys = { ctrlClick, ACTIONS: ACTIONS.map(a => a[0]), GROUP, find, combo, label, keysOf, set, owner, reset, MAC, changed: a => !!user[a] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -568,6 +568,14 @@ class App {
     document.querySelectorAll('#countSel option').forEach(o => { const n = +o.value; o.textContent = n ? T('countN', { n }) : T('countNone'); });
     document.querySelectorAll('[data-i18n-title]').forEach(e => { e.title = T(e.dataset.i18nTitle); e.setAttribute('aria-label', T(e.dataset.i18nTitle)); });
   }
+  // F3: the automation shown or put away at once, in the lane under the roll and on the arrangement's tracks (shown
+  // again as it was: the last line each showed, else volume)
+  autoToggle() {
+    const S = this.S, ar = this.arr, on = S.laneMode !== 'vel' || !!(ar && ar.ak);
+    if (on) { if (S.laneMode !== 'vel') this.autoLast = S.laneMode; if (ar && ar.ak) this.arrLast = ar.ak; this.setLane('vel'); if (ar) ar.setAk(null); }
+    else { this.setLane(this.autoLast || 'vol'); if (ar) ar.setAk(this.arrLast || this.autoLast || 'vol'); }
+    this.toast(T(on ? 'autoOff' : 'autoOn'), 1200);
+  }
   setLane(m) { if (!LANES.includes(m)) return; this.S.laneMode = m; try { localStorage.setItem('chipstudio-lane', m); } catch (e) {} this.roll.ae.hover = null; this.roll.ae.sel.clear(); this.ui(); this.roll.dirty = true; }
   // the lane's picker, and under it the settings of the line it shows: modulation speed / depth, bend range / steps
   laneUI() {
@@ -1267,6 +1275,7 @@ class App {
       case 'zoomYOut': return this.zoomBy('v', -1);
       case 'viewArr': this.arrFold(!S.arrOpen); return;
       case 'viewTrk': this.setView(S.view === 'tracker' ? 'roll' : 'tracker'); return;
+      case 'autoView': this.autoToggle(); return;
       case 'viewMix': this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer'); return;
       case 'ring': { const p = this.mouseAt || [innerWidth / 2, innerHeight / 2]; this.ring.show(p[0], p[1]); return; }
     }

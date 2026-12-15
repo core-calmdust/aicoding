@@ -53,9 +53,10 @@ class Arrange {
   /* ---------- automation on the tracks ---------- */
   autoPicker() {
     const s = document.createElement('select'); s.className = 'arrauto';
-    s.onchange = () => { this.ak = s.value || null; try { localStorage.setItem('chipstudio-arrauto', this.ak || ''); } catch (e) {} this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true; };
+    s.onchange = () => this.setAk(s.value || null);
     s.onpointerdown = e => e.stopPropagation(); return s;
   }
+  setAk(k) { this.ak = CS.AUTO[k] ? k : null; try { localStorage.setItem('chipstudio-arrauto', this.ak || ''); } catch (e) {} this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true; }
   pickerUI() {
     const s = this.akSel; if (!s) return; const lang = T.lang();
     if (s.dataset.lang !== lang) { s.innerHTML = ''; for (const k of ['', ...CS.AUTO_KEYS]) { const o = document.createElement('option'); o.value = k; o.textContent = k ? 'A: ' + T('lane' + k[0].toUpperCase() + k.slice(1)) : 'A: ' + T('arrAutoOff'); s.append(o); } s.dataset.lang = lang; }
@@ -345,6 +346,8 @@ class Arrange {
       else { g.fillRect(tx0 + 4, y + 4, 4, 6); g.fillText('END', tx0 + 10, y + 7.5); }
     }
     g.restore();
+    // the flag being dragged: where it is (bar.beat)
+    if (D && D.type === 'flag') { const f = this.flags().find(q => q.k === D.k); if (f) this.tip(g, this.app.fmtPos(f.t), f.x, y + SECT + TEMPO + 16, W); }
   }
   // a flag dragged: to the nearest bar (Alt: beat); the loop stays before the end, the end a bar at least
   flagTo(D, x, alt) {
@@ -353,6 +356,8 @@ class Arrange {
     else { const lo = Math.max(q, s.loop >= 0 ? Math.floor(tm.step(s.loop) / q + 1e-9) * q + q : q); s.len = Math.max(tm.at(lo), tm.at(Math.max(st, lo))); }
     A.touched(); A.roll.dirty = true; A.posUI();
   }
+  // a small label (bar.beat while something is dragged) at x, its baseline at y
+  tip(g, tx, x, y, W) { g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tw = g.measureText(tx).width, lx = Math.max(HEAD + 4, Math.min(W - tw - 8, x + 6)); g.fillStyle = 'rgba(10,13,18,.9)'; g.fillRect(lx - 4, y - 15, tw + 8, 17); g.fillStyle = '#fff'; g.fillText(tx, lx, y); }
   /* ---------- the tempo timeline ---------- */
   // the tempo's steps: { k (0: the song's own, then song.tempo's), at (16th), t (frame), bpm, groove }
   tSegs() {
@@ -389,6 +394,7 @@ class Arrange {
       const x0 = Math.max(HEAD, xs[i]), x1 = i + 1 < L.length ? xs[i + 1] : W, on = hk === c.k || act === c.k;
       const txt = (c.groove ? '≈' : '') + (c.bpm >= 100 ? c.bpm.toFixed(1) : c.bpm.toFixed(2)), tw = g.measureText(txt).width;
       if (x1 - x0 > tw + 12 || on) { const ly = Math.max(y + 8, Math.min(y + TEMPO - 8, ys[i] + (ys[i] > y + TEMPO / 2 ? -7 : 7))); g.fillStyle = 'rgba(11,15,20,.8)'; g.fillRect(x0 + 5, ly - 6, tw + 4, 12); g.fillStyle = on ? '#fff' : '#e9d9a8'; g.fillText(txt, x0 + 7, ly + .5); }
+      if (c.k && act === c.k && D.kind === 'at' && D.moved) { g.restore(); this.tip(g, A.fmtPos(c.t), xs[i], y + TEMPO + 16, W); g.save(); g.beginPath(); g.rect(HEAD, y, W - HEAD, TEMPO); g.clip(); }
       if (c.k) { const x = Math.round(xs[i]); g.fillStyle = on ? '#fff' : AC; g.beginPath(); g.moveTo(x, ys[i] - 4.5); g.lineTo(x + 4.5, ys[i]); g.lineTo(x, ys[i] + 4.5); g.lineTo(x - 4.5, ys[i]); g.closePath(); g.fill(); }
     });
     g.restore();
@@ -449,7 +455,7 @@ class Arrange {
     // automation on the tracks: the pen, eraser and curve work the line; the select tool takes a point or a segment
     // near the pointer (elsewhere it works the regions as usual); a point is dragged with any tool
     const AT = this.autoAt(x, y);
-    if (AT && e.button === 0) {
+    if (AT && (e.button === 0 || (window.StudioKeys.ctrlClick(e) && this.ae.hit(AT.V, x, y)))) {
       const tool = A.S.toolL;
       if (['draw', 'erase', 'curve'].includes(tool) || (tool === 'select' && AT.near) || this.ae.hit(AT.V, x, y)) { if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); this.ae.down(AT.V, e, tool, x, y); this.drag = { type: 'auto' }; A.roll.dirty = true; return; }
     }

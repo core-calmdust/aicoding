@@ -253,6 +253,18 @@ class Roll {
     // the drawing in progress
     const D = this.drag;
     if (D && D.type === 'rubber') { const x0 = Math.min(D.x0, D.x1), y0 = Math.min(D.y0, D.y1); g.fillStyle = 'rgba(94,224,192,.12)'; g.strokeStyle = 'rgba(94,224,192,.8)'; g.fillRect(x0, y0, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.strokeRect(x0 + .5, y0 + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); }
+    // while a note is moved, drawn or stretched: where it is in the song (bar.beat.16th, as Logic shows it) and its pitch
+    if (D && ['move', 'create', 'resize', 'lresize'].includes(D.type)) {
+      const n = D.type === 'create' ? D.n : D.type === 'resize' ? (D.base[0] && D.base[0][0]) : D.lead;
+      if (n) {
+        const A = this.app, end = D.type === 'resize', R = this.rows(), nm = R.n === 128 ? CS.noteName(n.p) : '';
+        const tx = end ? '→ ' + A.fmtPos(n.t + n.d) : A.fmtPos(n.t) + (nm ? '  ' + nm : '');
+        g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tw = g.measureText(tx).width;
+        const x = end ? this.tx(n.t + n.d) + 6 : this.tx(n.t), y = this.ry(R0row(this, n));
+        const lx = Math.max(KEYW + 4, Math.min(W - tw - 8, x)), ly = y - 4 < RULER + 18 ? y + this.zy + 18 : y - 4;
+        g.fillStyle = 'rgba(10,13,18,.88)'; g.fillRect(lx - 4, ly - 15, tw + 8, 17); g.fillStyle = '#fff'; g.fillText(tx, lx, ly);
+      }
+    }
     // hover cursor (pen)
     if (this.hover && !D && S.toolL === 'scissors' && this.hover.n) { const h = this.hover, x = Math.round(this.tx(h.t)) + .5, y = this.ry(R0row(this, h.n)); g.strokeStyle = '#fff'; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(x, y - 3); g.lineTo(x, y + this.zy + 3); g.stroke(); g.setLineDash([]); }
     if (D && D.type === 'zoom') { const x0 = Math.min(D.x0, D.x1), y0 = Math.min(D.y0, D.y1); g.strokeStyle = '#ffd166'; g.setLineDash([5, 4]); g.strokeRect(x0 + .5, y0 + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.setLineDash([]); }
@@ -417,7 +429,7 @@ class Roll {
   }
   autoDown(e) {
     const x = e.offsetX, y = e.offsetY, S = this.S; if (x < KEYW) return;
-    let tool = e.button === 0 ? S.toolL : null; if (!tool) return; if (!['select', 'draw', 'erase', 'curve'].includes(tool)) tool = 'select';
+    let tool = e.button === 0 || window.StudioKeys.ctrlClick(e) ? S.toolL : null; if (!tool) return; if (!['select', 'draw', 'erase', 'curve'].includes(tool)) tool = 'select';
     this.lane.setPointerCapture(e.pointerId); this.ae.down(this.laneV(), e, tool, x, y); this.dirty = true;
   }
   autoMove(e) {
