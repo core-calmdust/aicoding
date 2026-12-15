@@ -84,6 +84,7 @@ T.add('id', {
 "dtEndPos": "Akhir",
 "dtLenL": "Panjang",
 "dtRegion": "Panjang region",
+"nsfAscii": "NSF hanya menyimpan ASCII pada judul, pembuat, dan hak cipta (karakter lain menjadi ?). Pilih NSFe untuk mempertahankannya (juga menyimpan nama tiap lagu).",
 "dtPitch": "Nada",
 "dtDelta": "Selisih",
 "dtVal": "Nilai",

@@ -135,6 +135,15 @@ CS.normalize = normalize;
 // a channel's own name in a song (track.name, e.g. "Lead Synth"); none: the channel's short name (PU1 …)
 CS.NAME_MAX = 24;
 CS.setTrackName = (tr, s) => { s = typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, CS.NAME_MAX) : ''; if (s) tr.name = s; else delete tr.name; };
+/* a song's name as shown and written into NSFe, MIDI, FamiTracker, ROM: song.title (any characters, Japanese too) or
+   else song.name. song.name stays the song's id (letters, digits, _ and -): the key a BITBOX game plays it by */
+CS.TITLE_MAX = 40;
+CS.songTitle = s => (s && (s.title || s.name)) || '';
+// a name typed for a song: an id-like one becomes its name (no title); anything else is its title, the id kept
+CS.setSongTitle = (s, v) => {
+  v = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, CS.TITLE_MAX) : ''; if (!v) return;
+  if (/^[\w-]{1,20}$/.test(v)) { s.name = v; delete s.title; } else s.title = v;
+};
 CS.trackName = (song, c) => { const tr = song && song.tracks[c.id]; return (tr && tr.name) || c.short; };
 
 /* Linked patterns: places in one channel that hold the same phrase (as a tracker's frames that use one pattern number).

@@ -659,7 +659,7 @@ class App {
   }
   refreshSongs() {
     const sel = $('#songSel'); sel.innerHTML = '';
-    this.P.songs.forEach((s, k) => { const o = h('option', '', s.name); o.value = k; sel.append(o); });
+    this.P.songs.forEach((s, k) => { const o = h('option', '', CS.songTitle(s)); o.value = k; sel.append(o); });
     const o = h('option', '', '＋ ' + T('addSong')); o.value = '+'; sel.append(o); sel.value = this.S.song;
   }
   refreshAll() { this.refreshSongs(); this.refreshTracks(); this.panel.refresh(); this.ui(); this.roll.clampScroll(); this.roll.dirty = true; this.sendSong(); }
@@ -999,7 +999,7 @@ class App {
     }, true]]);
   }
   midiExport() {
-    const s = this.song(), bin = CS.smf.write(this.P, s); this.download(this.safeName(s.name) + '.mid', bin, 'audio/midi'); this.toast(T('exported'), 2500);
+    const s = this.song(), bin = CS.smf.write(this.P, s); this.download(this.safeName(CS.songTitle(s)) + '.mid', bin, 'audio/midi'); this.toast(T('exported'), 2500);
   }
   ftExport() {
     const r = CS.ft.exportText(this.P); this.download(this.safeName(this.P.title) + '.txt', r.text, 'text/plain');
@@ -1009,7 +1009,7 @@ class App {
     const s = this.song(), body = h('div', 'form'), tm0 = CS.TM(s);
     const row = (lab, el, tip) => { const r = h('label', 'fr'); const sp = h('span', '', lab); r.append(sp, el); if (tip) { const q = h('i', 'hq', '?'); q.title = tip; sp.append(q); } body.append(r); return el; };
     const inp = (v, type) => { const i = h('input'); i.type = type || 'text'; i.value = v; return i; };
-    const nm = row(T('name'), inp(s.name)); const t16 = row(T('t16'), inp(s.t16, 'number')); t16.min = 1; t16.max = 30;
+    const nm = row(T('name'), inp(CS.songTitle(s))); nm.maxLength = CS.TITLE_MAX; const t16 = row(T('t16'), inp(s.t16, 'number')); t16.min = 1; t16.max = 30;
     const bpm = h('em', 'note'); const upd = () => { bpm.textContent = T('bpm') + ' ≈ ' + (CS.FPS * 60 / (4 * (+t16.value || 6))).toFixed(1); }; upd(); t16.oninput = upd; body.append(bpm);
     // a groove: frames per 16th taking turns (7 5 = a swing); a tempo change list: from a bar and 16th on
     const grv = row(T('groove'), inp((s.groove || []).join(' ')), T('grooveH')); grv.placeholder = '7 5';
@@ -1032,13 +1032,13 @@ class App {
     const lp = row(T('loop'), inp(+lpB.toFixed(2), 'number')); lp.step = 0.25; lp.min = 1;
     const nl = h('label', 'ck'); const nli = h('input'); nli.type = 'checkbox'; nli.checked = s.loop < 0; nl.append(nli, h('span', '', T('noLoop'))); body.append(nl);
     const acts = h('div', 'nacts');
-    const dup = h('button', 'tb', T('dupSong')); dup.onclick = () => { $('#dlg').hidden = true; this.editProj(() => { const c = CS.clone(s); c.name = s.name + '2'; this.P.songs.splice(this.S.song + 1, 0, c); this.S.song++; }); this.refreshAll(); };
+    const dup = h('button', 'tb', T('dupSong')); dup.onclick = () => { $('#dlg').hidden = true; this.editProj(() => { const c = CS.clone(s); c.name = s.name + '2'; if (c.title) c.title = (s.title + ' 2').slice(0, CS.TITLE_MAX); this.P.songs.splice(this.S.song + 1, 0, c); this.S.song++; }); this.refreshAll(); };
     const del = h('button', 'tb warn', T('delSong')); del.disabled = this.P.songs.length < 2; del.onclick = () => { if (!confirm(T('confirmDel'))) return; $('#dlg').hidden = true; this.editProj(() => { this.P.songs.splice(this.S.song, 1); this.S.song = Math.max(0, this.S.song - 1); }); this.refreshAll(); };
     acts.append(dup, del); body.append(acts);
     const nums = str => String(str || '').split(/[\s,]+/).map(x => Math.round(+x)).filter(x => x >= 1 && x <= 60).slice(0, 16);
     this.dialog(T('songSet'), body, [[T('cancel')], [T('ok'), () => {
       this.begin();
-      s.name = nm.value.trim().replace(/[^\w-]/g, '_').slice(0, 20) || s.name;
+      CS.setSongTitle(s, nm.value);
       // the notes keep their place in the beat (their 16th) when the tempo map changes, unless asked not to
       const old = CS.TM(s), pos = mvi.checked ? [] : null;
       if (pos) for (const id in s.tracks) for (const n of s.tracks[id].notes) pos.push([n, old.step(n.t), old.step(n.t + n.d)]);
@@ -1152,8 +1152,10 @@ class App {
     fmt.value = this.P.nsfFormat || 'nsf';
     const row = (lab, v) => { const r = h('label', 'fr'); const i = h('input'); i.value = v || ''; r.append(h('span', '', lab), i); body.append(r); return i; };
     const ti = row(T('nsfTitle'), this.P.title), au = row(T('author'), this.P.author), co = row(T('copyright'), this.P.copyright);
-    const lim = () => { const e = fmt.value === 'nsfe'; for (const i of [ti, au, co]) i.maxLength = e ? 255 : 31; }; lim(); fmt.onchange = lim;
-    const list = h('div', 'songs'); const cks = this.P.songs.map((s, k) => { const l = h('label', 'ck'); const c = h('input'); c.type = 'checkbox'; c.checked = true; l.append(c, h('span', '', (k + 1) + '. ' + s.name)); list.append(l); return c; });
+    // NSF keeps only ASCII in its header: Japanese there says so (NSFe keeps it)
+    const warn = h('p', 'nsfw'); warn.textContent = T('nsfAscii'); body.append(warn);
+    const lim = () => { const e = fmt.value === 'nsfe'; for (const i of [ti, au, co]) i.maxLength = e ? 255 : 31; warn.hidden = e || [ti, au, co].every(i => /^[\x20-\x7E]*$/.test(i.value.normalize('NFKC'))); }; lim(); fmt.onchange = lim; for (const i of [ti, au, co]) i.oninput = lim;
+    const list = h('div', 'songs'); const cks = this.P.songs.map((s, k) => { const l = h('label', 'ck'); const c = h('input'); c.type = 'checkbox'; c.checked = true; l.append(c, h('span', '', (k + 1) + '. ' + CS.songTitle(s))); list.append(l); return c; });
     body.append(list);
     this.dialog(T('exportNsf'), body, [[T('cancel')], [T('exportNsf'), () => {
       this.P.title = ti.value; this.P.author = au.value; this.P.copyright = co.value; this.save();
@@ -1168,7 +1170,7 @@ class App {
     const body = h('div', 'form');
     const row = (lab, v) => { const r = h('label', 'fr'); const i = h('input'); i.value = v || ''; i.maxLength = 28; r.append(h('span', '', lab), i); body.append(r); return i; };
     const ti = row(T('nsfTitle'), this.P.title), au = row(T('author'), this.P.author), co = row(T('copyright'), this.P.copyright);
-    const list = h('div', 'songs'); const cks = this.P.songs.map((s, k) => { const l = h('label', 'ck'); const c = h('input'); c.type = 'checkbox'; c.checked = true; l.append(c, h('span', '', (k + 1) + '. ' + s.name)); list.append(l); return c; });
+    const list = h('div', 'songs'); const cks = this.P.songs.map((s, k) => { const l = h('label', 'ck'); const c = h('input'); c.type = 'checkbox'; c.checked = true; l.append(c, h('span', '', (k + 1) + '. ' + CS.songTitle(s))); list.append(l); return c; });
     body.append(list);
     const st = h('span', 'romst'), q = h('i', 'hq', '?'); q.title = T('romHelp'); const sr = h('p', 'romrow'); sr.append(st, q); body.append(sr);
     const songs = () => cks.map((c, k) => c.checked ? k : -1).filter(k => k >= 0);
@@ -1198,7 +1200,7 @@ class App {
     const body = h('div', 'form'), self = this;
     const sel = (lab, opts, v) => { const r = h('label', 'fr'), s = h('select'); for (const [val, txt] of opts) { const o = h('option', '', txt); o.value = val; s.append(o); } s.value = v; r.append(h('span', '', lab), s); body.append(r); return s; };
     const pref = JSON.parse(localStorage.getItem('chipstudio-video') || '{}');
-    const song = sel(T('vidSong'), this.P.songs.map((s, k) => [k, (k + 1) + '. ' + s.name]), this.S.song);
+    const song = sel(T('vidSong'), this.P.songs.map((s, k) => [k, (k + 1) + '. ' + CS.songTitle(s)]), this.S.song);
     const fmt = sel(T('vidFmt'), [['mp4', 'MP4'], ['webm', 'WebM']], pref.fmt || 'mp4');
     const size = sel(T('vidSize'), [['1080', '1920×1080'], ['720', '1280×720']], pref.h || '1080');
     const fps = sel(T('vidFps'), [['60', '60 fps'], ['30', '30 fps']], pref.fps || '60');
@@ -1229,7 +1231,7 @@ class App {
         onp: (ph, p) => { const w = W8[ph]; fill.style.width = ((w[0] + (w[1] - w[0]) * p) * 100).toFixed(1) + '%'; st.className = 'romst'; st.textContent = T('vidPh')[ph] + '　' + Math.round(p * 100) + '%'; } });
       const s = this.P.songs[+song.value];
       (live ? CS.video.record(this.P, s, o) : CS.video.make(this.P, s, o)).then(r => {
-        self.download(self.safeName(s.name) + '.' + r.ext, r.parts, r.mime); let n = 0; for (const x of r.parts) n += x.size || x.length || 0;
+        self.download(self.safeName(CS.songTitle(s)) + '.' + r.ext, r.parts, r.mime); let n = 0; for (const x of r.parts) n += x.size || x.length || 0;
         self.toast(T('exported') + ' (' + (n / 1048576).toFixed(1) + ' MB)', 3000); $('#dlg').hidden = true;
       }).catch(e => {
         if (String(e && e.message) === 'cancel') { $('#dlg').hidden = true; return; }

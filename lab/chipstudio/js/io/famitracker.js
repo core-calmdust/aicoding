@@ -520,7 +520,7 @@ function exportText(proj) {
     if (grooves.length > 32) warn.add('grooves');
   }
   for (const S of songsOut) {
-    out.push('# track HEADER block', `TRACK ${String(S.PL).padStart(3)} ${String(Math.min(31, S.speed)).padStart(3)} 150 ${q(S.s.name)}`, 'COLUMNS : ' + S.fxCols.join(' '), '', '# track FRAMES block');
+    out.push('# track HEADER block', `TRACK ${String(S.PL).padStart(3)} ${String(Math.min(31, S.speed)).padStart(3)} 150 ${q(CS.songTitle(S.s))}`, 'COLUMNS : ' + S.fxCols.join(' '), '', '# track FRAMES block');
     S.order.forEach((o, k) => out.push(`ORDER ${hex(k, 2)} : ${o.map(x => hex(x, 2)).join(' ')}`));
     out.push('', '# track PATTERNS block');
     const maxP = Math.max(...S.pats.map(m => m.size));
