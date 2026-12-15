@@ -193,31 +193,31 @@ function cobblesBand(g, a, b, rnd, th) {
 const STAGES = [
   { key: 'harbor', name: 'HARBOR LIGHTS', snow: 0, moon: [470, 70, 44], sky: ['sky0', 'sky1', 'sky2', 'sky3', 'glow1'],
     th: { roof: ['rf0', 'rf1', 'tl1', 'rf2'], cob: ['st2', 'st3', 'st1'], walls: ['wm2', 'wm3', 'st3', 'wm1', 'st4', 'tl2'], trim: 'cream' },
-    time: 62, deliveries: 6, skyline: 'harbor',
+    time: 41, deliveries: 6, skyline: 'harbor', extra: ['washing', 'crows', 'washing'],
     route: [[70, 0, 0, 'canal', 'start'], [180, 0.5, 0, 'canal', 'rings'], [150, -0.7, 0, 'street', 'deliver'], [160, 0, 0, 'harbor', 'harbor'],
       [180, 0.9, 0, 'harbor', 'deliver'], [140, -0.4, 0, 'street', 'lines'], [170, 0.6, 0, 'canal', 'bridges'], [160, -0.8, 0, 'street', 'deliver'],
       [150, 0, 0, 'harbor', 'rings'], [120, 0, 0, 'harbor', 'goal']] },
   { key: 'market', name: 'LANTERN MARKET', snow: 0, moon: [180, 80, 40], sky: ['sky0', 'sky1', 'sky3', 'sky4', 'glow2'],
     th: { roof: ['rf0', 'tl1', 'rf1', 'tl2'], cob: ['wm1', 'wm2', 'st2'], walls: ['wm3', 'wm4', 'tl3', 'scf0', 'wm2', 'gd1'], trim: 'cream' },
-    time: 60, deliveries: 7, skyline: 'market',
+    time: 43, deliveries: 7, skyline: 'market', extra: ['lanterns', 'balloon', 'washing'],
     route: [[70, 0, 0, 'market', 'start'], [170, -0.6, 0, 'market', 'lanterns'], [160, 0.8, 2, 'market', 'deliver'], [150, 0, -2, 'street', 'balloons'],
       [170, -1.0, 0, 'market', 'deliver'], [150, 0.7, 0, 'canal', 'bridges'], [170, 0, 0, 'market', 'lanterns'], [170, -0.6, 0, 'market', 'deliver'],
       [140, 0.4, 0, 'street', 'rings'], [120, 0, 0, 'market', 'goal']] },
   { key: 'clock', name: 'CLOCKWORK SQUARE', snow: 0, moon: [300, 60, 52], sky: ['sky0', 'sky1', 'sky2', 'sky4', 'glow1'],
     th: { roof: ['rf0', 'rf1', 'rf2', 'rf3'], cob: ['st1', 'st2', 'st3'], walls: ['st3', 'st4', 'wm2', 'st2', 'wm3', 'wd3'], trim: 'st6' },
-    time: 60, deliveries: 8, skyline: 'clock',
+    time: 49, deliveries: 8, skyline: 'clock', extra: ['crows', 'washing', 'crows'],
     route: [[70, 0, 0, 'street', 'start'], [160, 1.0, 4, 'street', 'crows'], [160, -1.1, 4, 'street', 'deliver'], [150, 0, 0, 'plaza', 'bells'],
       [170, 0.9, -3, 'street', 'deliver'], [150, -0.9, -3, 'canal', 'bridges'], [160, 1.2, 0, 'street', 'crows'], [160, 0, 0, 'plaza', 'deliver'],
       [170, -0.8, 2, 'street', 'deliver'], [130, 0, 0, 'plaza', 'goal']] },
   { key: 'snow', name: 'SNOWY HILLS', snow: 1, moon: [520, 74, 46], sky: ['sky0', 'sky1', 'sky2', 'sky3', 'sky5'],
     th: { roof: ['sn1', 'sn2', 'sn1', 'sn3'], cob: ['sn1', 'sn2', 'sn0'], walls: ['wd2', 'wd3', 'wm2', 'st3', 'wd1', 'tl2'], trim: 'sn3' },
-    time: 64, deliveries: 7, skyline: 'snow',
+    time: 44, deliveries: 7, skyline: 'snow', extra: ['pine', 'gust', 'crows', 'pine'],
     route: [[70, 0, 0, 'snow', 'start'], [180, 0.7, 8, 'meadow', 'gusts'], [170, -0.9, -6, 'snow', 'deliver'], [170, 0.5, 10, 'meadow', 'rings'],
       [180, -0.6, -12, 'snow', 'deliver'], [160, 1.0, 6, 'meadow', 'gusts'], [170, -0.8, -6, 'snow', 'deliver'], [160, 0.3, 4, 'meadow', 'pines'],
       [150, 0, -4, 'snow', 'deliver'], [120, 0, 0, 'snow', 'goal']] },
   { key: 'castle', name: 'MOONLIT CASTLE', snow: 0, moon: [330, 90, 64], sky: ['sky0', 'sky0', 'sky1', 'sky2', 'hat1'],
     th: { roof: ['rf0', 'rf1', 'rf2', 'st1'], cob: ['st1', 'st2', 'st3'], walls: ['st3', 'st4', 'st2', 'st5', 'wm2', 'st3'], trim: 'gd2' },
-    time: 58, deliveries: 8, skyline: 'castle',
+    time: 45, deliveries: 8, skyline: 'castle', extra: ['firework', 'crows', 'firework'],
     route: [[70, 0, 0, 'street', 'start'], [170, -0.7, 2, 'street', 'deliver'], [160, 0.9, 0, 'castle', 'fireworks'], [170, 0, 3, 'castle', 'gates'],
       [170, -1.0, 0, 'street', 'deliver'], [160, 0.8, 4, 'castle', 'fireworks'], [170, -0.5, 0, 'castle', 'gates'], [160, 0.6, 3, 'street', 'deliver'],
       [160, 0, 2, 'castle', 'finale'], [140, 0, 0, 'castle', 'goal']] },
@@ -309,6 +309,19 @@ function build(si, train) {
       for (let j = i - 3; j <= i + 3; j++) if (OBJ[j]) OBJ[j] = OBJ[j].filter(o => !(o.k === 'house' && !o.tgt && !o.back && Math.sign(o.x) === sd));
     };
     const line = (i0, n0, x0, x1, y0, y1, gap, gold) => { for (let j = 0; j < n0; j++) ring(i0 + j * gap, x0 + (x1 - x0) * j / Math.max(1, n0 - 1), y0 + (y1 - y0) * j / Math.max(1, n0 - 1), gold && j === n0 - 1); };
+    // extra obstacles between the rings and the houses (こあ 2026-12-15「障害物が少ない」): what the district has,
+    // where the street allows it; never on a house (the targets clear 8 either side) nor on a ring line
+    const H = {
+      washing: i => { if (!/street|canal|market/.test(KIND[i])) return H.crows(i); const hh = 2.4 + rnd() * 2.2; put(i, { k: 'washing', x: 0, y: hh, w: bw + 2.4 }); tk.haz.push({ i, k: 'washing', y: hh, w: bw + 2.4 }); },
+      lanterns: i => { const hh = 3.2 + rnd() * 1.6, gap = Math.round((rnd() * 2 - 1) * (bw - 1.6) * 2) / 2; put(i, { k: 'lanterns', x: 0, y: hh, w: bw + 2.4, gap }); tk.haz.push({ i, k: 'lanterns', y: hh, w: bw + 2.4, gap }); },
+      crows: i => tk.haz.push({ i, k: 'crows', x: (rnd() * 2 - 1) * bw * 0.5, y: 2.2 + rnd() * 3.6, n: 4 + ((rnd() * 3) | 0) }),
+      balloon: i => tk.haz.push({ i, k: 'balloon', x: (rnd() * 2 - 1) * bw * 0.6, y: 1 + rnd() * 4.4, v: (rnd() * 3) | 0 }),
+      pine: i => { const x = (rnd() * 2 - 1) * Math.min(bw - 1, 7); put(i, { k: 'pine', x, y: 0, v: (rnd() * 3) | 0, big: 1 }); tk.haz.push({ i, k: 'pine', x }); },
+      firework: i => tk.haz.push({ i, k: 'firework', x: (rnd() * 2 - 1) * Math.min(bw - 1, 5), y: 4 }),
+      gust: i => tk.haz.push({ i, k: 'gust', dir: rnd() < 0.5 ? 1 : -1, len: 34 }),
+    };
+    const near = i => tk.tgts.some(T0 => Math.abs(T0.i - i) < 9) || tk.rings.some(r => Math.abs(r.i - i) < 3);
+    const extras = (spots) => { const kinds = st.extra || ['crows']; spots.forEach(i => { if (i < a + 8 || i > b - 8 || near(i)) return; H[kinds[(rnd() * kinds.length) | 0]](i); }); };
     if (ev === 'start') { put(a + 30, { k: 'banner', x: 0, y: 0, txt: st.name }); return; }
     if (ev === 'goal') { put(a + 20, { k: 'gate', x: 0, y: 0 }); tk.goal = a + 20; return; }
     if (ev === 'free') return;
@@ -318,6 +331,7 @@ function build(si, train) {
       line(a + 20, 6, -bw * 0.6, bw * 0.6, 2, 2, 7);
       line(a + 75, 5, bw * 0.5, -bw * 0.3, 1.2, 6.5, 8, true);
       if (ev === 'harbor') { put(a + 60, { k: 'boat', x: -7, y: 0 }); put(a + 120, { k: 'boat', x: -12, y: 0, v: 1 }); put(a + 140, { k: 'lighthouse', x: -22, y: 0 }); line(a + 125, 4, -3, -6, 3, 1.2, 7); }
+      extras(ev === 'harbor' ? [a + 64, a + 116] : [a + 64, a + 118, a + 140]);
       return;
     }
     if (ev === 'deliver') {
@@ -332,6 +346,7 @@ function build(si, train) {
         // a few rings leading to the right side and height
         line(i - 34, 3, 0, sd * bw * 0.55, 2.5, 4.4, 8);
       });
+      extras([a + 12, a + Math.round(n * 0.36), a + Math.round(n * 0.64), b - 12]);
       return;
     }
     if (ev === 'lines') {   // washing lines across the street: over or under

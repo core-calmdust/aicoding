@@ -9,7 +9,7 @@ const G = window.BroomGame, { D } = BB, A = window.BroomArt, { BP } = A;
 const K = () => window.BBCard;
 const TUT = [
   { key: 'brT1', goal: 'ring', n: 3 },
-  { key: 'brT2', goal: 'boost', n: 90 },
+  { key: 'brT2', goal: 'boost', n: 2 },
   { key: 'brT3', goal: 'deliver', n: 1 },
   { key: 'brT4', goal: 'low', n: 120 },
   { key: 'brT5', goal: 'line', n: 2 },
@@ -25,7 +25,7 @@ Object.assign(G, {
     if (this.onTut) this.onTut();
   },
   lesson(i) {
-    const S = this.S, tu = S.tut; tu.i = i; tu.cnt = 0; tu.ok = 0; tu.okT = 0; tu.hits = S.hits; tu.rings = S.ringN;
+    const S = this.S, tu = S.tut; tu.i = i; tu.cnt = 0; tu.ok = 0; tu.okT = 0; tu.hits = S.hits; tu.rings = S.ringN; tu.dash0 = (S.P && S.P.dashN) || 0; if (TUT[i].goal === 'boost' && S.P) S.P.mp = 100;
     S.parcels = Math.max(S.parcels, 9);
     if (TUT[i].goal === 'deliver' || TUT[i].goal === 'perfect') S.tdone = [];   // the houses come back: earlier deliveries don't count
     if (this.onTut) this.onTut();
@@ -37,7 +37,7 @@ Object.assign(G, {
     // what the lesson counts
     if (!tu.ok) {
       if (L.goal === 'ring') tu.cnt = S.ringN - tu.rings;
-      else if (L.goal === 'boost') { if (P.boost > 0.5) tu.cnt++; }
+      else if (L.goal === 'boost') { tu.cnt = (P.dashN || 0) - (tu.dash0 || 0); }
       else if (L.goal === 'low') { if (P.lowT > 0) tu.cnt++; }
       else if (L.goal === 'deliver' || L.goal === 'perfect') { let n = 0; S.tdone.forEach(d => { if (d && d.g !== 'M' && (L.goal === 'deliver' || d.g === 'P')) n++; }); tu.cnt = n; }
       else if (L.goal === 'line') {
@@ -79,7 +79,7 @@ Object.assign(G, {
     P.l.forEach((s, i) => this.line(P, s, 320, y + 22 + i * lh, tu.ok ? BP.gd3 : BP.cream, { a: 'c' }));
     // the count: a bar for the timed ones, n / m for the others
     const by = y + h - 14;
-    if (L.goal === 'boost' || L.goal === 'low') { const f = Math.min(1, tu.cnt / L.n); g.fillStyle = BP.ink2; g.fillRect(x + 140, by, 280, 6); g.fillStyle = tu.ok ? BP.gd2 : BP.mg1; g.fillRect(x + 140, by, Math.round(280 * f), 6); }
+    if (L.goal === 'low') { const f = Math.min(1, tu.cnt / L.n); g.fillStyle = BP.ink2; g.fillRect(x + 140, by, 280, 6); g.fillStyle = tu.ok ? BP.gd2 : BP.mg1; g.fillRect(x + 140, by, Math.round(280 * f), 6); }
     else D.text(Math.min(tu.cnt, L.n) + ' / ' + L.n, 320, by - 2, tu.ok ? BP.gd3 : BP.st6, { a: 'c', sh: BP.ink });
     if (tu.ok) K().big('OK!', 320, y + h + 10, { s: 4, fill: [BP.gd3, BP.gd2, BP.gd1], ol: BP.ink, ow: 2, sh: BP.ink, sd: 2, a: 'c', fx: () => ({ dy: -Math.round(Math.max(0, 8 - tu.okT) * 2) }) });
   },
