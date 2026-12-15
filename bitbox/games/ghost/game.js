@@ -168,6 +168,7 @@ const THEMES = {
   tunnel: { sky: ['0', '0', '1', '1'], ground: ['1', '0'], post: ['1', '2'], rail: ['8', '7', '9'], tie: '1', far: '1', mid: '0' },
   carousel: { sky: ['0', '1', '1', 'A'], ground: ['k', '1'], post: ['1', 'f'], rail: ['m', 'l', 'n'], tie: 'f', far: 'k', mid: '1' },
   lake: { sky: ['0', '1', '1', '2'], ground: ['A', 'z'], post: ['1', 'f'], rail: ['8', '7', '9'], tie: 'f', far: '1', mid: '0' },
+  storm: { sky: ['0', '1', '1', '2'], ground: ['1', '0'], post: ['2', '1'], rail: ['8', '7', '9'], tie: '1', far: '2', mid: '1' },
   pier: { sky: ['0', '1', 'A', 'z'], ground: ['A', '1'], post: ['f', '1'], rail: ['8', '7', '9'], tie: 'f', far: '1', mid: 'f' },
   stars: { sky: ['0', '0', '1', 'I'], ground: ['3', '2'], post: ['3', '2'], rail: ['8', '7', '9'], tie: '2', far: '3', mid: '4' },
   ferris: { sky: ['0', '1', 'H', 'v'], ground: ['1', '0'], post: ['2', '1'], rail: ['8', '7', '9'], tie: '1', far: '1', mid: 'H' },
@@ -199,6 +200,10 @@ function bakeTheme(th) {
     skyBands(sg, 138, ['0', '1', '1', '2']); stars(sg, 130, 150, 21); moon(sg, 226, 44, 14);
     R(sg, 0, 138, 320, 102, '1'); dither(sg, 0, 138, 320, 6, '2', 0); for (let y = 144; y < 240; y += 1) { const k = (y - 144) / 96; if (hsh(y, 5) < 0.5 - k * 0.3) { const x = Math.floor(hsh(y, 9) * 320), w = 6 + Math.floor(hsh(9, y) * 30); R(sg, x, y, w, 1, '2'); } }
     for (let y = 140; y < 240; y++) { const k = (y - 140) / 100, w = Math.round(6 + k * 26 + Math.sin(y * 1.7) * 3); for (let x = -w; x < w; x += 1) if (((x + y) & 1) === 0 || Math.abs(x) < w * 0.4) { if (hsh(x + 400, y) < 0.32 - k * 0.2) R(sg, 226 + x, y, 1, 1, Math.abs(x) < w * 0.3 ? '5' : '3'); } }
+  }
+  if (th === 'storm') { // a storm high up: low heavy cloud, no stars, a sick moon glow behind the cloud
+    for (let k = 3; k >= 1; k--) { fill(sg, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -40; dy <= 40; dy++) for (let dx = -40; dx <= 40; dx++) { const d = Math.hypot(dx, dy); if (d < 12 + k * 9 && ((dx + dy) & 1) === 0 && (k === 3 || ((dx >> 1) + dy) & 1)) sg.fillRect(250 + dx, 40 + dy, 1, 1); } }
+    for (let i = 0; i < 9; i++) { const y = 10 + i * 16, x0 = (i * 71) % 320; for (let k = -1; k < 6; k++) { const cx0 = x0 + k * 64, r = 14 + ((i + k) % 3) * 5; disc(sg, cx0, y + 6, r, i < 4 ? '1' : '2'); disc(sg, cx0 - 4, y + 2, r - 4, i < 4 ? '2' : '3'); } }
   }
   if (th === 'pier') { // the seaside at night: a deep blue sky going teal at the horizon, the sea below it
     skyBands(sg, 150, ['0', '1', 'A', 'z']); stars(sg, 110, 90, 101);
@@ -314,6 +319,16 @@ function bakeTheme(th) {
     for (const [x, y, w] of [[90, 214, 8], [104, 220, 6], [240, 210, 9], [256, 218, 5], [370, 222, 7], [500, 212, 8], [520, 219, 6]]) { lily(x, y, w); if ((x >> 2) & 1) { R(mg, x - 2, y - 4, 5, 3, 'D'); R(mg, x - 1, y - 5, 3, 1, '7'); R(mg, x, y - 3, 1, 1, 'm'); } }
     { const sx = 470; poly(mg, [[sx - 20, 240], [sx - 14, 220], [sx + 12, 218], [sx + 22, 240]], '1'); R(mg, sx - 6, 196, 12, 4, '2'); R(mg, sx - 4, 200, 8, 8, '1'); R(mg, sx - 3, 201, 6, 5, 'n'); R(mg, sx - 2, 202, 4, 2, 'l'); poly(mg, [[sx - 10, 196], [sx, 186], [sx + 10, 196]], '2'); R(mg, sx - 3, 208, 6, 10, '2'); R(mg, sx - 7, 216, 14, 3, '2'); dither(mg, sx - 9, 194, 18, 18, 'f', 0); }
     for (const x of [60, 340, 560]) { R(mg, x, 196, 4, 44, '1'); R(mg, x + 1, 196, 1, 44, 'f'); R(mg, x - 1, 194, 6, 3, '1'); line(mg, x + 4, 204, x + 30, 214, '9'); }
+  } else if (th === 'storm') {
+    // far: towers of cloud with dark bellies; mid: torn scud racing by, a broken weather vane and a lightning rod mast
+    // each billow: a dark belly, its body, and a rim on top lit by the glow behind the storm (brightest on the crowns)
+    const billow = (g, X, Y, r, hi) => { disc(g, X + 2, Y + 4, r, '1'); disc(g, X, Y, r, hi ? '3' : '2'); disc(g, X - Math.round(r * 0.25), Y - Math.round(r * 0.25), Math.round(r * 0.7), hi ? '4' : '3');
+      fill(g, hi ? '6' : '4'); for (let a2 = 0; a2 < r * 3; a2++) { const t = Math.PI * (1.1 + a2 / (r * 3) * 0.7); g.fillRect(Math.round(X + Math.cos(t) * (r - 1)), Math.round(Y + Math.sin(t) * (r - 1)), 1, 1); if (hi && a2 % 2) g.fillRect(Math.round(X + Math.cos(t) * (r - 2)), Math.round(Y + Math.sin(t) * (r - 2)), 1, 1); }
+      fill(g, '1'); for (let yy = Math.round(r * 0.45); yy < r; yy++) for (let xx = -r; xx <= r; xx++) if (xx * xx + yy * yy < r * r && ((xx + yy) & 1) === 0) g.fillRect(X + xx, Y + yy, 1, 1); };
+    for (let i = 0; i < 9; i++) { const x = i * 72 + 20, top = 110 + (i * 37) % 40; for (let k = 5; k >= 0; k--) { const r = 18 + ((i + k) * 7) % 12; for (const ox of [0, 640]) billow(fg, x + ox + (k % 2 ? 10 : -10), top + k * 18, r, k < 2); } }
+    R(fg, 0, 200, 640, 40, '2'); dither(fg, 0, 196, 640, 4, '2', 0);
+    for (let i = 0; i < 14; i++) { const x = (i * 47) % 640, y = 140 + (i * 29) % 70, w = 40 + (i * 13) % 50; for (const ox of [0, 640]) { R(mg, x + ox, y, w, 3, '1'); R(mg, x + ox + 6, y - 2, w - 18, 2, '1'); dither(mg, x + ox - 6, y + 3, w + 10, 2, '1', 0); } }
+    for (const mx of [150, 470]) { R(mg, mx, 120, 2, 120, '0'); line(mg, mx + 1, 120, mx - 20, 240, '0'); line(mg, mx + 1, 120, mx + 22, 240, '0'); R(mg, mx - 6, 118, 14, 2, '0'); R(mg, mx, 104, 1, 14, '9'); R(mg, mx - 1, 102, 3, 2, '9'); }
   } else if (th === 'pier') {
     // far: the headland across the bay with a lighthouse, the town's lights along the shore, moored boats
     for (let x = 0; x < 640; x++) { const y = 160 - Math.round(Math.max(0, Math.sin(x / 640 * Math.PI * 2 + 0.6)) * 22 + Math.sin(x / 29) * 2); if (y < 162) R(fg, x, y, 1, 164 - y, '1'); }
@@ -667,17 +682,19 @@ const G = {
   /* ---------------- bosses ---------------- */
   bossStart() {
     const S = this.S, L = this.L;
-    S.boss = L.boss === 'clock'
+    S.boss = L.boss === 'storm'
+      ? { k: 'storm', st: 'enter', t: 0, hp: this.easy() ? 220 : 300, max: this.easy() ? 220 : 300, sx: 380, sy: 20, lap: true, hit: 0, cyc: 0, strikes: [] }
+      : L.boss === 'clock'
       ? { k: 'clock', st: 'enter', t: 0, hp: this.easy() ? 260 : 360, max: this.easy() ? 260 : 360, sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
       : L.boss === 'ring'
       ? { k: 'ring', st: 'enter', t: 0, hp: this.easy() ? 100 : 115, max: this.easy() ? 100 : 115, sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
       : { k: 'manor', st: 'chase', t: 0, hp: 3, max: 3, core: 90, coreMax: 90, wx: S.cam.x - 180, sx: -180, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, dist: 0 };
     Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
-    S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : L.boss === 'clock' ? 'KING CUCKOO!' : 'THE MANOR AWAKES!', c: 'p' });
+    S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : L.boss === 'clock' ? 'KING CUCKOO!' : L.boss === 'storm' ? 'THUNDERHEAD!' : 'THE MANOR AWAKES!', c: 'p' });
   },
   bossReset() {
     const B = this.S.boss;
-    if (B.k === 'ring' || B.k === 'clock') { B.st = 'enter'; B.t = 0; B.sx = 360; }
+    if (B.k === 'ring' || B.k === 'clock' || B.k === 'storm') { B.st = 'enter'; B.t = 0; B.sx = 360; B.strikes = []; }
     else if (B.st === 'chase') { B.t = 0; B.wx = this.S.cam.x - 180; }
     else { B.st = B.hp > 0 ? 'win' : 'door'; B.t = 0; B.sx = 360; }
     B.waitLap = true;
@@ -690,6 +707,7 @@ const G = {
     if (B.dead) { B.t2 = (B.t2 || 0) + 1; return; }
     if (B.k === 'ring') return this.stepRing(B);
     if (B.k === 'clock') return this.stepClock(B);
+    if (B.k === 'storm') return this.stepStorm(B);
     return this.stepManor(B);
   },
   stepRing(B) {
@@ -736,6 +754,66 @@ const G = {
       if (B.hp <= 0) return this.bossDie(B, wx, wy + 18);
       if (B.t > (this.easy() ? 110 : fast ? 80 : 92)) { B.st = 'closed'; B.t = 0; B.cyc++; }
     }
+  },
+  /* THUNDERHEAD (the 3F boss, stage 12 of the 16-stage run): a storm cloud with a face that rides the sky over the
+     track. It strikes the rail ahead with lightning: a spot on the rail is marked (a ring of sparks and a dotted line
+     from the cloud) and counts down; when the bolt falls the cart must not be on it. Jumping is no use: the bolt is a
+     column. Speed up (→) to be past it, or brake (←) to arrive after it. A strike is only called when either way
+     gets clear of it even for a player who reacts REACT frames late, with no broken rail near the spot or on the way.
+     Its weak point: while it charges a strike, its heart glows through a rent in the cloud: light it then. */
+  stormHeart(B) { return { x: this.S.cam.x + B.sx, y: this.S.cam.y + B.sy + 30 }; },
+  stepStorm(B) {
+    const S = this.S, C = S.C, csy = C.y - S.cam.y, fast = B.hp < B.max / 2, hard = !this.easy();
+    if (S.flash > 0) S.flash--;
+    const tx = 188, ty = Math.max(16, csy - 112) + Math.sin(B.t / 37) * 5;
+    for (const k of B.strikes) { k.t--; if (k.t === 0) { k.bolt = 10; S.flash = 6; S.shake = 6; Chip.sfx('thud'); } if (k.bolt > 0) { k.bolt--; if (!C.inv && S.mode === 'play' && Math.abs(C.x - k.x) < 13) { this.die('ghost'); return; } } }
+    B.strikes = B.strikes.filter(k => k.t > 0 || k.bolt > 0);
+    if (B.st === 'enter') { B.sx += (tx - B.sx) * 0.04; B.sy = ty; if (B.t > 90) { B.st = 'drift'; B.t = 0; } return; }
+    B.sx += (tx + Math.sin(B.t / 90) * 22 - B.sx) * 0.04; B.sy += (ty - B.sy) * 0.06;
+    if (B.st === 'drift') {
+      if (B.t > (fast ? 45 : 70)) { B.st = 'charge'; B.t = 0; B.n = fast && hard ? 4 : 3; B.callT = -99; Chip.sfx('hat'); }
+    } else if (B.st === 'charge') {
+      // the heart glows through the cloud: light it
+      const h = this.stormHeart(B);
+      if (this.inBeam(h.x, h.y, 10)) { B.hp -= this.easy() ? 1.4 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(h.x + (rng(S) * 14 - 7), h.y, 2, 'l'); }
+      if (B.hp <= 0) { B.strikes = []; return this.bossDie(B, h.x, h.y); }
+      // call the strikes, one at a time, each when it can be dodged fairly
+      // (the next may be called while one is still to fall, once that one is close: its bolt is kept off the way out
+      // of the new one). When angry, every other call may be a pair: one bolt where speeding up would take the cart
+      // and one where braking would, so the way through is to hold the pace.
+      if (B.n > 0 && B.t > 20 && B.t - B.callT > 50 && !B.strikes.some(k => k.t > 45)) {
+        const ks = this.stormCall(fast && B.n % 2 === 0 && !B.strikes.length);
+        if (ks) { B.strikes.push(...ks); B.n--; B.callT = B.t; Chip.sfx('spit'); }
+      }
+      if (B.t > 150 && !B.strikes.length && (B.n === 0 || B.t > 340)) { B.st = 'drift'; B.t = 0; B.cyc++; }
+    }
+  },
+  // where to strike: the spot where the cart would be T frames on at its present pace, so it has to change pace; only
+  // if speeding up or braking (starting REACT frames late) gets it CLR px clear of the spot at T on whole rail, and the
+  // rail round the spot and on all three ways there is whole
+  stormCall(pair) {
+    const S = this.S, L = this.L, REACT = 22, CLR = 26, gaps = L.marks.filter(m => m.k === 'gap');
+    const run = (inp, n) => { const C = Object.assign({}, S.C), out = []; for (let i = 0; i <= n; i++) { out.push({ x: C.x, air: C.rail < 0 }); Ph.step(C, i < REACT ? {} : inp, L); } return out; };
+    const bad = (p, a, b) => { for (let k = a; k <= b; k++) { const q = p[k]; if (!q || q.air || gaps.some(m => m.x + m.w > q.x - 30 && m.x < q.x + 30)) return true; } return false; };
+    // a way that runs into a bolt already called (while it falls, with room to spare) is no way out
+    const hit = p => B0.some(k => { for (let i = Math.max(0, k.t - 2); i <= k.t + 12 && i < p.length; i++) if (Math.abs(p[i].x - k.x) < 20) return true; return false; });
+    const B0 = S.boss.strikes;
+    for (const T of [110, 100, 120, 90, 130, 140, 150]) {
+      const n = run({}, T + 14), f = run({ r: 1 }, T + 14), sl = run({ l: 1 }, T + 14), x = n[T].x;
+      if (bad(n, 10, T + 14)) continue;
+      const spot = sx => !gaps.some(m => m.x + m.w > sx - 40 && m.x < sx + 40) && Ph.railBelow(L, sx, S.cam.y - 60);
+      if (pair) {
+        // the pair: where speeding up and where braking would take the cart, holding the pace keeps clear of both
+        const fx = f[T].x, bx = sl[T].x; if (fx - x < CLR + 6 || x - bx < CLR + 6) continue;
+        const a = spot(fx), b = spot(bx); if (!a || !b || !spot(x)) continue;
+        return [{ x: fx, y: a.y, t: T, T, bolt: 0 }, { x: bx, y: b.y, t: T, T, bolt: 0 }];
+      }
+      const fOk = f[T].x - x > CLR && !bad(f, 10, T + 14) && !hit(f), sOk = x - sl[T].x > CLR && !bad(sl, 10, T + 14) && !hit(sl);
+      if (!fOk && !sOk) continue;
+      const rb = spot(x); if (!rb) continue;
+      return [{ x, y: rb.y, t: T, T, bolt: 0 }];
+    }
+    return null;
   },
   /* KING CUCKOO (the 2F boss, stage 8 of the 16-stage run): a haunted cuckoo clock that floats over the track. Its
      weak point is the brass bob of its pendulum, swinging in a wide arc under it: keep the light on the bob as it
@@ -839,9 +917,9 @@ const G = {
   manorWin(i) { return [{ x: 20, y: 34 }, { x: 76, y: 34 }, { x: 48, y: 14 }][i]; },
   bossDie(B, x, y) {
     const S = this.S; B.dead = 1; B.t2 = 0; S.shots = []; for (const g of S.gh) { if (g.st !== 'caught') { g.st = 'caught'; g.ct = 0; } }
-    this.addScore(B.k === 'ring' ? 10000 : B.k === 'clock' ? 15000 : 20000, x, y - 20, 'm'); Chip.stop(); Chip.sfx('bossdie'); S.shake = 30;
+    this.addScore(B.k === 'ring' ? 10000 : B.k === 'clock' ? 15000 : B.k === 'storm' ? 18000 : 20000, x, y - 20, 'm'); Chip.stop(); Chip.sfx('bossdie'); S.shake = 30;
     for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; S.fx.push({ k: 'conf', x, y, vx: Math.cos(a) * (1 + (i % 4) * 0.6), vy: Math.sin(a) * (1 + (i % 3) * 0.7) - 1, t: 60 + (i % 5) * 10, c: 'pmxCls'[i % 6] }); }
-    S.pops.push({ x, y: y - 40, t: 120, n: B.k === 'ring' ? 'BRAVO!' : B.k === 'clock' ? "TIME'S UP!" : 'THE MANOR FALLS!', c: 'm' });
+    S.pops.push({ x, y: y - 40, t: 120, n: B.k === 'ring' ? 'BRAVO!' : B.k === 'clock' ? "TIME'S UP!" : B.k === 'storm' ? 'CLEAR SKIES!' : 'THE MANOR FALLS!', c: 'm' });
     // skip ahead to the last lap so the station comes soon (everything moves together: nothing seen jumps)
     const L = this.L, lapN = Math.floor((S.C.x - L.bossX) / L.lap), jump = Math.max(0, 5 - lapN) * L.lap;
     if (jump) this.shiftWorld(jump);
@@ -1103,6 +1181,7 @@ const G = {
     // particles, pops
     for (const f of S.fx) { const x = f.x - cx, y = f.y - cy; if (f.k === 'conf') R(g, x, y, (f.t >> 2) & 1 ? 2 : 1, (f.t >> 2) & 1 ? 1 : 2, f.c); else R(g, x, y, 1, 1, f.t > 8 ? f.c : '7'); }
     if (dark) this.drawDark(g);
+    if (S.flash > 0) { g.globalAlpha = S.flash / 10; R(g, 0, 0, SW, PH, '7'); g.globalAlpha = 1; }
     // the beam goes on top of the dark
     if (S.lit && (S.mode === 'play')) this.drawBeam(g);
     for (const p of S.pops) D.text(p.n, p.x - cx, p.y - cy - 8, p.c, { a: 'c' });
@@ -1301,6 +1380,11 @@ const G = {
     }
     if (th === 'midway') { // string lights swinging over the midway
       for (let k = 0; k < 6; k++) { const x0 = ((k * 90 - cx * 0.5) % 540 + 540) % 540 - 60; for (let i = 0; i < 9; i++) { const x = x0 + i * 10, y = 30 + Math.round(Math.sin(i / 8 * Math.PI) * 10); R(g, x, y, 1, 1, '1'); if (i % 2 === 0) R(g, x - 1, y + 1, 3, 3, ((i + k + (f >> 4)) % 4 === 0) ? 'l' : 'pmxC'[(i + k) % 4]); } }
+    } else if (th === 'storm') {
+      // rain across the whole sky, slanting; lightning flickers deep in the far clouds
+      const ln = (f % 211), lx = 40 + ((f / 211 | 0) * 113) % 240;
+      if (ln < 10 && ln % 4 < 2) { g.globalAlpha = 0.35; R(g, 0, 0, SW, 120, '4'); g.globalAlpha = 1; let bx = lx, by = 0; for (let k = 0; k < 8; k++) { const nx = bx + ((k * 13 + lx) % 11) - 5, ny = by + 12; line(g, bx, by, nx, ny, '6'); bx = nx; by = ny; } }
+      fill(g, '4'); for (let i = 0; i < 70; i++) { const rx = (i * 53 + f * 3 - (cx * 0.6 | 0)) % 340, ry = (i * 97 + f * 7) % 230; g.fillRect(((rx % 340) + 340) % 340 - 10 - (ry >> 2), ry, 1, 5); }
     } else if (th === 'pier') {
       // fireworks over the bay (a rocket's trail, a burst that blooms and droops), each mirrored in the sea below
       const sy = -Math.round(S.cam.y * 0.05);
@@ -1584,7 +1668,19 @@ const G = {
     if (B.waitLap) return;
     if (B.dead && B.t2 > 90) return;
     const fl = B.hit && (S.frame & 2);
-    if (B.k === 'clock') {
+    if (B.k === 'storm') {
+      if (B.dead) g.globalAlpha = Math.max(0, 1 - B.t2 / 90);
+      this.drawThunder(g, Math.round(B.sx), Math.round(B.sy), B, fl);
+      g.globalAlpha = 1;
+      if (!B.dead && !B.hit && B.st === 'charge' && (S.frame >> 3) & 1 && S.mode === 'play') {
+        const h = this.stormHeart(B), tx = Math.round(h.x - S.cam.x) - 16, ty = Math.round(h.y - S.cam.y);
+        fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
+        fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
+        R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm');
+        if (B.cyc === 0) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
+      }
+      if (!B.dead) this.bossBar('THUNDERHEAD', B.hp / B.max);
+    } else if (B.k === 'clock') {
       if (B.dead) g.globalAlpha = Math.max(0, 1 - B.t2 / 90);
       this.drawCuckoo(g, Math.round(B.sx), Math.round(B.sy), B, fl);
       g.globalAlpha = 1;
@@ -1652,6 +1748,52 @@ const G = {
         else if (B.st === 'door') this.bossBar('THE MANOR', B.core / B.coreMax);
         else this.bossBar('THE MANOR', B.hp / B.max);
       }
+    }
+  },
+  // THUNDERHEAD: a great storm cloud with a scowling face, dark underneath, rain sheeting from it; when it charges its
+  // heart glows yellow through a rent and sparks crawl over it. The strikes: a marked spot on the rail counting down, a
+  // dotted line of charge down to it, then the bolt.
+  drawThunder(g, x, y, B, fl) {
+    const S = this.S, f = S.frame, ch = B.st === 'charge', cxo = S.cam.x, cyo = S.cam.y;
+    // rain
+    fill(g, '3'); for (let i = 0; i < 40; i++) { const rx = x - 60 + ((i * 37 + f * 2) % 120), ry = y + 30 + ((i * 53 + f * 5) % 120); g.fillRect(rx - ((ry - y) >> 3), ry, 1, 4); }
+    // the cloud
+    const puffs = [[-44, 18, 18], [-24, 8, 22], [2, 2, 26], [28, 8, 22], [48, 18, 17], [-30, 26, 18], [0, 28, 22], [30, 26, 18]];
+    for (const [dx, dy, r] of puffs) disc(g, x + dx, y + dy + 3, r + 1, '1');
+    for (const [dx, dy, r] of puffs) disc(g, x + dx, y + dy, r, fl ? '5' : ch ? '3' : '2');
+    for (const [dx, dy, r] of puffs.slice(0, 5)) disc(g, x + dx - Math.round(r * 0.3), y + dy - Math.round(r * 0.3), Math.round(r * 0.55), fl ? '6' : ch ? '4' : '3');
+    // a rim of light along its crowns, and while it charges, lightning flickering inside it
+    fill(g, fl ? '7' : ch ? '6' : '4'); for (const [dx, dy, r] of puffs.slice(0, 5)) for (let a2 = 0; a2 < 24; a2++) { const t = Math.PI * (1.08 + a2 / 24 * 0.8); g.fillRect(Math.round(x + dx + Math.cos(t) * (r - 1)), Math.round(y + dy + Math.sin(t) * (r - 1)), 1, 1); }
+    if (ch && (f % 23 < 3 || f % 37 < 2)) { const k0 = (f / 23 | 0) % 5, [dx, dy, r] = puffs[k0]; let bx = x + dx - 8, by = y + dy - 6; for (let k = 0; k < 4; k++) { const nx = bx + 5, ny = by + ((k * 7 + f) % 7) - 3; line(g, bx, by, nx, ny, '7'); bx = nx; by = ny; } }
+    R(g, x - 60, y + 38, 120, 8, '1'); dither(g, x - 58, y + 34, 116, 4, '1', 0);
+    // the face: heavy brows, eyes, a jagged frown
+    const ey = y + 12, eye = ch ? 'l' : 'x';
+    poly(g, [[x - 26, ey - 7], [x - 8, ey - 2], [x - 9, ey + 1], [x - 26, ey - 3]], '1'); poly(g, [[x + 26, ey - 7], [x + 8, ey - 2], [x + 9, ey + 1], [x + 26, ey - 3]], '1');
+    R(g, x - 22, ey, 10, 5, '1'); R(g, x - 21, ey + 1, 8, 3, eye); R(g, x + 12, ey, 10, 5, '1'); R(g, x + 13, ey + 1, 8, 3, eye); R(g, x - 18, ey + 1, 2, 2, '1'); R(g, x + 16, ey + 1, 2, 2, '1');
+    for (let i = 0; i < 6; i++) R(g, x - 15 + i * 5, y + 22 + (i & 1) * 2, 6, 2, '1');
+    // the heart in a rent of the cloud while it charges
+    if (ch || B.dead) { const hx = x, hy = y + 30, k = (f >> 2) & 1; disc(g, hx, hy, 10, '1'); disc(g, hx, hy, 9, fl ? '7' : k ? 'l' : 'm'); disc(g, hx - 2, hy - 2, 4, '7'); for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57; line(g, hx + Math.cos(a) * 11, hy + Math.sin(a) * 11, hx + Math.cos(a + 0.4) * 17, hy + Math.sin(a + 0.4) * 17, 'l'); } }
+    // the strikes
+    for (const k of B.strikes) {
+      const sx = Math.round(k.x - cxo), sy = Math.round(k.y - cyo);
+      if (k.bolt > 0) {
+        // the bolt: a jagged white-hot core in a yellow glow, a fork or two, and a burst of sparks where it hits
+        const pts = [], by = y + 40, hot = k.bolt > 5; let bx = x;
+        for (let yy = by; yy < sy; yy += 8) { const nx = Math.round(sx + (x - sx) * (1 - (yy + 8 - by) / Math.max(1, sy - by)) + (yy + 8 < sy ? ((yy * 7 + f * 3) % 11) - 5 : 0)); pts.push([bx, yy, nx, Math.min(sy, yy + 8)]); bx = nx; }
+        g.globalAlpha = hot ? 0.45 : 0.25; for (const [a, b, c, d] of pts) line(g, a, b, c, d, 'l', 7); g.globalAlpha = 1;
+        for (const [a, b, c, d] of pts) line(g, a, b, c, d, 'l', hot ? 4 : 3);
+        for (const [a, b, c, d] of pts) line(g, a, b, c, d, '7', hot ? 2 : 1);
+        for (let j = 2; j < pts.length - 1; j += 3) { const [a, b] = pts[j], dir = (j + (k.x | 0)) & 1 ? 1 : -1; let fx = a, fy = b; for (let m = 0; m < 3; m++) { const nx = fx + dir * (5 + m * 2), ny = fy + 6; line(g, fx, fy, nx, ny, hot ? '7' : 'l'); fx = nx; fy = ny; } }
+        disc(g, sx, sy - 2, hot ? 9 : 6, 'l'); disc(g, sx, sy - 2, hot ? 5 : 3, '7');
+        for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI - Math.PI, rr = 10 + (10 - k.bolt) * 2; R(g, Math.round(sx + Math.cos(a) * rr), Math.round(sy - 3 + Math.sin(a) * rr * 0.6), 2, 2, i & 1 ? 'l' : '7'); }
+        continue; }
+      const u = 1 - k.t / k.T, on = (f >> (u > 0.7 ? 1 : 2)) & 1;
+      // the air over the spot starts to crackle: a faint column of light that thickens as the bolt nears
+      if (u > 0.45) { fill(g, u > 0.75 && on ? 'l' : 'n'); const w = u > 0.75 ? 4 : 2; for (let yy = y + 46; yy < sy - 4; yy += 2) if (((yy >> 1) + (f >> 1)) % (u > 0.75 ? 2 : 4) === 0) g.fillRect(sx - w + ((yy * 5 + f) % (w * 2 + 1)), yy, 1, 1); }
+      for (let yy = y + 44; yy < sy - 6; yy += 6) { const t2 = (yy - y) / Math.max(1, sy - y), px = Math.round(x + (sx - x) * t2); if (((yy >> 1) + (f >> 1)) % 3 === 0) R(g, px, yy, 1, 2, u > 0.6 ? 'l' : '5'); }
+      const rr = 12 - Math.round(u * 4); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + f / 10; R(g, Math.round(sx + Math.cos(a) * rr), Math.round(sy - 3 + Math.sin(a) * rr * 0.4), 1, 1, on ? 'l' : 'n'); }
+      R(g, sx - 1, sy - 22, 3, 12, on ? 'l' : 'n'); R(g, sx - 1, sy - 8, 3, 3, on ? 'l' : 'n');
+      if (B.cyc === 0 && B.n >= 1) { D.text('← SLOW   FAST →', sx, sy - 40, 'l', { a: 'c' }); }
     }
   },
   // KING CUCKOO: a carved cuckoo clock house (gabled roof with leaves and a bird, a door for the cuckoo, a dial with

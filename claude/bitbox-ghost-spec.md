@@ -133,7 +133,7 @@ BITBOX ARCADE の1本。共通の決まり（画面・色・フォント・音�
 ## 16. 16面構成とマナーマップ（2026-12-15〜、制作中）
 
 - ユーザー指示（2026-12-15）：「もっとステージ数が多い方が良い、16面くらいの構成で」「ビジュアルは1〜5面と同等レベルで」「ステージマップ（屋敷を模した物）を見せるのもいいかも」。
-- 構成：MOONLIGHT MANOR の4階×4部屋。1F：MOONLIT MIDWAY・CAROUSEL CIRCLE・HALL OF MIRRORS・BIG TOP（ボス ミスター・ミッドナイト）。2F：SWAN LAKE・TUNNEL OF TERROR・CLOCKWORK HALL・THE BELFRY（ボス KING CUCKOO）。3F：FERRIS WHEEL・STAR COASTER・FIREWORK PIER・4面目ボス。4F：GRAVEYARD GARDEN・MANOR HALLS・THE ATTIC・HAUNTED MANOR（ボス、作り直し予定）。新しい場所はそれぞれ専用の背景を1〜5面と同じ水準で描く。
+- 構成：MOONLIGHT MANOR の4階×4部屋。1F：MOONLIT MIDWAY・CAROUSEL CIRCLE・HALL OF MIRRORS・BIG TOP（ボス ミスター・ミッドナイト）。2F：SWAN LAKE・TUNNEL OF TERROR・CLOCKWORK HALL・THE BELFRY（ボス KING CUCKOO）。3F：FERRIS WHEEL・STAR COASTER・FIREWORK PIER・STORM CLOUDS（ボス THUNDERHEAD）。4F：GRAVEYARD GARDEN・MANOR HALLS・THE ATTIC・HAUNTED MANOR（ボス、作り直し予定）。新しい場所はそれぞれ専用の背景を1〜5面と同じ水準で描く。
 - 制作中は `?gt16` を付けたときだけ16面（stages.js DEFS16 / MAP16）。まだ描いていない面は既存のコースと背景で仮に置く。
 - マナーマップ（game.js drawMap / bakeMap）：面クリアの集計のあと、次の面の前に出る（mode 'map'、A/START で飛ばせる、最長330フレーム）。屋敷の正面に4階×4つの窓＝16面。線路は各階のひさしの上を走り（1F 左→右、2F 右→左、3F 左→右、4F 右→左）、階の間は側面の線路の階段で上がる。クリアした窓は暖かい明かりとカーテン、中におばけ。今クリアした面のおばけが下から窓へ飛び込み（〜40フレーム）、窓が光り、トロッコが次の窓へ走る（70〜150）。次の窓は紫に点滅しておばけの目がのぞく。ボスの窓は赤い枠と星の紋章。下に「2F STAGE 6 名前」。窓の右に面番号の札。
 - 新しい面の作り（1面ずつ）：THEMES に1行、bakeTheme で空・遠景（far 0.15）・近景（mid 0.35）を焼き、動く大物は drawWorld で空のすぐ後に描く。夜の暗さが基本で、明るいのは灯り・電球・真鍮だけ（1面の水準）。コースは stages.js の新しい関数、届き検査は `node tools/bitbox-ghost-reach.js --16`。
@@ -145,4 +145,6 @@ BITBOX ARCADE の1本。共通の決まり（画面・色・フォント・音�
 - 9面 FERRIS WHEEL（c10、theme 'ferris'、par 70）：遊園地の上空。紫の夜空と三日月、眼下の遊園地（小さなテント・光の粒・電球の綱）。巨大な観覧車（drawBigWheel、視差0.2、二重の輪と64個の追いかけ電球、16のゴンドラは水平を保って回り、いくつかにおばけ）と、その手前を流れる雲。コースは高い架台の長い上りと急降下、切れ目は夜空の上、風船おばけが多い。
 - 10面 STAR COASTER（c11、theme 'stars'、par 65、2段）：雲の上を走るコースター。天の川と濃い星空、雲の海から昇る大きな月、流れ星、星座の線が順に光る。雲の海は月に照らされた綿雲（puffs）が2層。星の看板。分かれ道は星の中を行く高い道（長い切れ目と切符）と雲すれすれの低い道。
 - 11面 FIREWORK PIER（c12、theme 'pier'、par 65、2段）：夜の海の桟橋。湾の上に花火（打ち上げの尾・開く・しだれて消える、海に映る）、向こう岸の灯台と町の灯・小舟、近景は縞の日よけの屋台と提灯の綱。コースは板の抜けた桟橋の短い切れ目の連続、分かれ道は海の上の低い桟橋（切れ目と切符）と屋台の屋根。
+- 12面 STORM CLOUDS（c13、theme 'storm'、par 80、曲 st4）：雲の上の嵐。空は重い雲の帯と雲の向こうの病んだ月明かり、遠景は縁が光る雲の塔（下は暗い腹）、近景はちぎれ雲と避雷針の柱。斜めの雨と遠い稲光。ボスの周回は1460px（切れ目2つ、長い平地）。
+- ボス THUNDERHEAD（stepStorm / drawThunder / stormCall）：顔のある雷雲が線路の上に浮かぶ。drift（70f、怒ると45f）→ charge：雲の裂け目に心臓が光る（半径10、照らすと1/f、EASY 1.4。HP 300、EASY 220）。charge 中に雷を3回（怒ってEASYでなければ4回）呼ぶ：今の速さのままだと T フレーム後（90〜150）にいる地点に印（火花の輪・「！」・雲からの点線、半分を過ぎると光の柱がちらつく）、T で落雷（10f、|x差|<13 でミス、ジャンプでは避けられない柱）。→で先へ抜けるか←で手前で待つ。stormCall は「22フレーム遅れて→か←を押しても26px以上離れられ、その道に切れ目もジャンプもない、地点の前後40pxに切れ目がない」時だけ呼ぶ。次の雷は前のが落ちる45f前から呼べる（前の雷の落ちる所を逃げ道が通らない時だけ）。怒ると1回おきに2本落とし（→で行く地点と←で行く地点の両方、速さを保てば間を抜ける）。最初の回は「← SLOW   FAST →」の案内。落雷で画面が白く光る（S.flash は stepStorm で減らす）。撃破 18000点「CLEAR SKIES!」。検査：人間役 /tmp の stormprobe（反応遅れ20〜40fでミス0、撃破約20秒）、`GT16=1 GT_ST=11 node tools/bitbox-ghost-boss.js`（5通りとも駅まで）。
 - 面の名前は HUD に収まる長さ（15字前後まで）。動く大物の止まった部分（光のもや・天幕）は this.baked で一度だけ描いて使う（1フレーム約2msに収める）。

@@ -27,7 +27,7 @@ const BASE = process.env.GT_BASE || 'http://localhost:8765', LIMIT = 450;
             if (jumpAt === 0) { IN.down('a', 1); hold = 60; jumpAt = -1; } else if (jumpAt > 0) jumpAt--;
             if (hold > 0) { hold--; IN.held.a = 1; }
             const B = S.boss; let t = null;
-            if (B && !B.dead) { if (B.k === 'ring' && B.st === 'open') t = { x: S.cam.x + B.sx, y: S.cam.y + B.sy + 18 }; if (B.k === 'manor' && B.st === 'win' && B.wo >= 0) { const w = G.manorWin(B.wo); t = { x: S.cam.x + B.sx + w.x, y: S.cam.y + G.manorY() + w.y }; } if (B.k === 'manor' && B.st === 'door') t = { x: S.cam.x + B.sx + 48, y: S.cam.y + G.manorY() + 70 }; if (B.k === 'clock' && B.st === 'swing') t = G.clockBob(B); if (fast) IN.held.r = 1; }
+            if (B && !B.dead) { if (B.k === 'ring' && B.st === 'open') t = { x: S.cam.x + B.sx, y: S.cam.y + B.sy + 18 }; if (B.k === 'manor' && B.st === 'win' && B.wo >= 0) { const w = G.manorWin(B.wo); t = { x: S.cam.x + B.sx + w.x, y: S.cam.y + G.manorY() + w.y }; } if (B.k === 'manor' && B.st === 'door') t = { x: S.cam.x + B.sx + 48, y: S.cam.y + G.manorY() + 70 }; if (B.k === 'clock' && B.st === 'swing') t = G.clockBob(B); if (B.k === 'storm' && B.st === 'charge') t = G.stormHeart(B); if (fast) IN.held.r = 1; }
             if (t && Math.hypot(t.x - S.C.x, t.y - S.C.y + 18) < G.beamLen() + 6) { IN.held.b = 1; const a = Math.atan2(t.y - (S.C.y - 18), t.x - S.C.x); if (a < -0.45) IN.held.u = 1; else if (a > 0.1) IN.held.d = 1; }
           } else if (S.mode === 'continue' || (S.mode === 'clear' && S.t > 400)) IN.down('a', 1);
           const pm = S.mode; G.step();
