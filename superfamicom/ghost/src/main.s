@@ -21,3 +21,4 @@
 .include "flow.s"
 .include "hud.s"
 .include "things.s"
+.include "card.s"

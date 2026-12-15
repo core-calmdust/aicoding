@@ -52,6 +52,7 @@ async function captureIntro(page, o) {
     K.k = (t, a, b) => (a === 0 && b === 18) || (a === 26 && b === 42) ? 1 : (a === 94 + E && b === 110 + E) ? 0 : (o.plate && a === 0 && b === 16) ? 1 : k0(t, a, b);
     K.swing = () => 0;
     const frames = {}; for (const n of NAMES) frames[n] = [];
+    let q = null; const text0 = D.text; D.text = function (str) { if (groupOf() === 'caption') q = String(str); return text0.apply(this, arguments); };
     const box = {}; for (const n of NAMES) box[n] = [1e9, 1e9, -1, -1];
     const raw = [];
     try {
@@ -64,7 +65,7 @@ async function captureIntro(page, o) {
           for (let y = 0; y < 240; y++) for (let x = 0; x < 320; x++) if (d[(y * 320 + x) * 4 + 3]) { const b = box[n]; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } }
         raw.push(fr);
       }
-    } finally { K.k = k0; K.swing = sw0; }
+    } finally { K.k = k0; K.swing = sw0; D.text = text0; }
     // the motions: py (board), tx (ticket) at each t, and their rest values
     const def = G.def(), lit = { s: 3, bulb: 2.8 };
     const head = 'STAGE ' + K.num(S), tw = K.w(head, lit), pw = tw + 40, ph = 44;
@@ -76,7 +77,7 @@ async function captureIntro(page, o) {
       const k = K.back(K.k(t, 26, 42)), tx = Math.round(160 - (tw2 >> 1) + (1 - k) * 260 - out * 300);
       mot.push([py - 62, tx - Math.round(160 - (tw2 >> 1))]);
     }
-    const res = { T, E, mot, groups: {} };
+    const res = { T, E, mot, q, groups: {} };
     for (const n of NAMES) {
       const b = box[n]; if (b[2] < 0) continue;
       const x0 = b[0], y0 = b[1], w = b[2] - b[0] + 1, h = b[3] - b[1] + 1;

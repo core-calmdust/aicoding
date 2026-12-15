@@ -24,6 +24,7 @@ vq_n: .res 2          ; VRAM queue: number of entries
 vq_bytes: .res 2      ; bytes queued this frame
 hd_set: .res 2        ; HDMA table set being built (0 / HDMA_SZ)
 hd_show: .res 2       ; the set handed to NMI
+hd6_show: .res 2      ; its channel 6: 0 = COLDATA, 1 = BG2's scroll (a stage card's caption)
 
 .segment "BSS"
 oam: .res 544         ; OAM shadow (512 + 32)

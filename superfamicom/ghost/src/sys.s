@@ -115,6 +115,8 @@ WaitFrame:
   AI16
   lda hd_set
   sta hd_show
+  lda hd6_want
+  sta hd6_show
   lda #1
   sta frame_ready
   lda nmi_count

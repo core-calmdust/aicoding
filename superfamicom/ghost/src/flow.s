@@ -34,6 +34,10 @@ GameStart:
   jsl VideoInit
   jsl HdmaInit
   stz stage
+.ifdef STAGE_TEST
+  lda #STAGE_TEST           ; (a test build: start at this stage)
+  sta stage
+.endif
   lda #1
   sta round
   lda #3
@@ -44,9 +48,9 @@ GameStart:
   sta hi_score
   lda #$0005
   sta hi_score+2
-  lda #$0000                 ; first extra life at 20000 (BCD)
+  lda #$0000                 ; first extra life at 50000, then every 200000 (BCD; bitbox-ghost-spec §7)
   sta next_life
-  lda #$0002
+  lda #$0005
   sta next_life+2
 @stage:
   jsl StageBegin
@@ -61,21 +65,32 @@ GameStart:
   asl
   tax
   jsr (.loword(MODES),x)
+  jsl CardStep
   ; the picture
   jsr PopStep
   jsr FxStep
   jsl StageScroll
   jsl OamBegin
+  jsl CardDraw               ; (first: in front of all)
   jsr HudSprites
+  lda card_on                ; a card borrows the pops' font and the ghosts' tiles and palettes
+  bne :+
   jsr PopDraw
-  jsr FxDraw
+: jsr FxDraw
   jsl DrawCart
   jsl BeamBuild
+  jsl CardHdma
+  lda card_on
+  bne :+
   jsl GhostDraw
-  jsr ItemsDraw
+: jsr ItemsDraw
+  lda card_on
+  and card_fresh             ; (a stage's first card borrows the checkpoint's tiles too)
+  bne :+
   jsr CpDraw
-  jsl HudUpdate
+: jsl HudUpdate
   jsl OamEnd
+  jsl CardTick
   inc frame
   jsl WaitFrame
   lda mode
@@ -86,9 +101,10 @@ GameStart:
   bcc :+
   jml GameStart
 : lda next_st
-  beq @loop
-  stz next_st
-  bra @stage
+  bne :+
+  jmp @loop
+: stz next_st
+  jmp @stage
 MODES: .word .loword(StepIntro), .loword(StepPlay), .loword(StepDying), .loword(StepClear), .loword(StepOver)
 
 .segment "BSS"
@@ -134,6 +150,10 @@ StageBegin:
   stz mode
   stz mt
   jsl StageScrollNow
+  jsl ObjBackup
+  lda stage
+  asl
+  jsl CardStart
   jsl ScreenOn
   rtl
 
@@ -193,7 +213,7 @@ StepIntro:
   stz lit
   jsl CamStep
   lda mt
-  cmp #130
+  cmp intro_len
   bcc :+
   lda #M_PLAY
   sta mode
@@ -482,11 +502,18 @@ StepDying:
   sta mode
   stz mt
   rts
-: jsr SpawnAt
+: jsl ScreenOff
+  jsr SpawnAt
   lda #M_INTRO
   sta mode
   lda #60
   sta mt
+  jsl StageScrollNow
+  lda stage
+  asl
+  ora #1
+  jsl CardStart              ; the card again (TRY AGAIN!), from its frame 60
+  jsl ScreenOn
 @d: rts
 
 ; ---- the station (stepClear): the cart rolls on; the tally comes later ----

@@ -79,7 +79,7 @@ for (const s of list) {
   rom.sym(P + 'PAL', H.pal = rom.put(cg));
   // --- backdrop colours, one per sky row (240)
   // as HDMA data for the backdrop (CGADD 0, 0, colour): black, the HUD's separator ('2'), then the 240 sky rows
-  const gb = Buffer.alloc(8 + 240 * 4); gb.writeUInt16LE(C.c15(...SP.PAL['2']), 6); sky.grad.forEach((c, i) => gb.writeUInt16LE(c, 8 + i * 4 + 2));
+  const gb = Buffer.alloc(8 + 240 * 4 + 4); gb.writeUInt16LE(C.c15(...SP.PAL['2']), 6); gb.writeUInt16LE(C.c15(...SP.PAL['1']), 8 + 240 * 4 + 2);  // + the stage card's caption band ('1') sky.grad.forEach((c, i) => gb.writeUInt16LE(c, 8 + i * 4 + 2));
   rom.sym(P + 'GRAD', H.grad = rom.put(gb));
   // --- the course
   const co = course(st, b => rom.put(b));
@@ -173,6 +173,20 @@ rom.sym('TAB_SIN', rom.put(sn));
 { const e = Buffer.alloc(BM.NAIM * BM.NBAT * 6); for (let ai = 0; ai < BM.NAIM; ai++) for (let bl = 0; bl < BM.NBAT; bl++) { const a = BM.A0 + ai * BM.DA, bat = bl * 4, h = (10 + bat * 0.08) * Math.PI / 180, o = (ai * BM.NBAT + bl) * 6;
   e.writeInt8(Math.round(Math.cos(a - h) * 127), o); e.writeInt8(Math.round(Math.sin(a - h) * 127), o + 1); e.writeInt8(Math.round(Math.cos(a + h) * 127), o + 2); e.writeInt8(Math.round(Math.sin(a + h) * 127), o + 3); e.writeUInt16LE(Math.round(40 + bat * 0.9), o + 4); }
   rom.sym('TAB_EDGE', rom.put(e)); }
+// the stage cards (tools/extract-cards.js → build/cards, tools/cards.js): a movie per stage, fresh and after a miss
+// (that one from the card's frame 60, as the game does), and their pieces (128 bytes each, piece n at bank + n / 256)
+{ const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(16 * 2 * 3);
+  let nm = 0;
+  for (const s of list) for (const again of [0, 1]) {
+    const f = path.join(B, 'cards', `intro${s}_${again}.bin`); if (!fs.existsSync(f)) continue;
+    const cap = v8.deserialize(fs.readFileSync(f)); delete cap.groups.plate;
+    const m = CD.buildIntro(cap, store, { slots: again ? 98 : 106, budget: 18, pre: true, t0: again ? 60 : 0 });
+    m.capT = m.cap && cap.q ? CD.captionTiles(cap.q) : null;
+    tab.writeUIntLE(rom.put(CD.encode(m)), (s * 2 + again) * 3, 3); nm++;
+  }
+  rom.sym('CARD_INTRO', rom.put(tab));
+  rom.sym('CARD_BLK', store.blocks.length ? rom.putBig(Buffer.concat(store.blocks)) : 0);
+  console.log('cards', nm, 'movies,', store.blocks.length, 'pieces'); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1));

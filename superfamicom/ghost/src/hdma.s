@@ -88,6 +88,19 @@ HdmaSwap:
   adc #.loword(hd_win2)
   sta $4372
   A8
-  lda hdma_on
+  lda hd6_show                ; channel 6: the flashlight's colour, or BG2's scroll (a stage card's caption)
+  beq :+
+  lda #$03
+  sta $4360
+  lda #<BG2HOFS
+  sta $4361
+  lda #$E0
+  sta COLDATA
+  bra :++
+: lda #$02
+  sta $4360
+  lda #<COLDATA
+  sta $4361
+: lda hdma_on
   sta HDMAEN
   rts

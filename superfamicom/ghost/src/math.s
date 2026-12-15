@@ -101,6 +101,22 @@ MulU16:
   sta m_r+2
   rts
 
+; MulU8: A × X (both 0-255) → A
+MulU8:
+  .a16
+  .i16
+  A8
+  sta WRMPYA
+  txa
+  sta WRMPYB
+  nop
+  nop
+  nop
+  nop
+  A16
+  lda RDMPYL
+  rtl
+
 ; Div16: A / X (unsigned, X ≤ 255) → A quotient, X remainder (the CPU's divider, 16 cycles)
 DivU8:
   .a16

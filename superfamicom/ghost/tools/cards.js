@@ -76,4 +76,143 @@ function lineProgram(rows) {
 // P4's index of entry e on row y (absolute, at rest)
 function p4At(prog, y) { const pal = prog.init.slice(); for (const s of prog.swaps) if (s.row <= y) pal[s.idx] = s.key; return pal; }
 
-module.exports = { keyFrames, animClasses, lineProgram, p4At };
+
+// ---- a card → a movie ----
+const SX = -32, SY = -6;               // browser screen → SFC screen
+const WORLD_Y0 = 16, WORLD_Y1 = 215;   // the lines sprites show on
+// 4bpp tiles of a 16×16 piece (TL, TR, BL, BR) from a cell's palette indices (16×16 array)
+function pieceBytes(ix) {
+  const b = Buffer.alloc(128);
+  for (let q = 0; q < 4; q++) { const x0 = (q & 1) * 8, y0 = (q >> 1) * 8, o = q * 32;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const c = ix[(y0 + y) * 16 + x0 + x]; for (let bp = 0; bp < 4; bp++) if (c >> bp & 1) b[o + (bp >> 1) * 16 + y * 2 + (bp & 1)] |= 0x80 >> x; } }
+  return b;
+}
+const c15k = k => C.c15(...SP.PAL[k]);
+
+// cap: tools/cardcap.js captureIntro's result. store: { map: Map(hex → id), blocks: [Buffer] } shared by all movies.
+// opts: { slots (VRAM pieces the movie may use), budget (uploads a frame), pre (frame 0 has no upload limit) }
+function buildIntro(cap, store, opts) {
+  const t0 = opts.t0 || 0, T = cap.T - t0, G = cap.groups, kf = {};
+  for (const n in G) kf[n] = keyFrames(G[n]).slice(t0);
+  // the bulbs: animated P4 entries
+  const B = G.board, cls = animClasses(kf.board, B.w, B.h, 12), inCls = new Map();
+  if (cls.length > 8) throw new Error('too many animated classes: ' + cls.length);
+  cls.forEach((c, i) => c.px.forEach(p => inCls.set(p, '#' + i)));
+  // P4's line program over the board's and the ticket's rows (all frames)
+  const rows = new Map(), addRow = (y, e) => { let s = rows.get(y); if (!s) rows.set(y, s = new Set()); s.add(e); };
+  for (const n of ['board', 'ticket']) { const g = G[n]; if (!g) continue; for (const f of kf[n]) for (let i = 0; i < g.w * g.h; i++) if (f[i]) addRow(g.y + (i / g.w | 0), n === 'board' && inCls.has(i) ? inCls.get(i) : f[i]); }
+  const ys = [...rows.keys()], R = []; for (let y = Math.min(...ys); y <= Math.max(...ys); y++) R.push({ y, set: rows.get(y) || new Set() });
+  const prog = lineProgram(R);
+  const p4rows = new Map(); for (const r of R) p4rows.set(r.y, p4At(prog, r.y));
+  // P5: the small groups
+  const p5 = new Set(); for (const n of ['chain', 'peek', 'cond']) if (kf[n]) for (const f of kf[n]) for (const k of f) if (k) p5.add(k);
+  if (p5.size > 15) throw new Error('P5 over 15: ' + [...p5].join(''));
+  const P5 = [null, ...p5];
+  // the groups as sprites: ticket and conductor move with the ticket (dx), all with the board (dy)
+  const GN = ['chain', 'board', 'peek', 'ticket', 'cond'].filter(n => G[n]);
+  const grp = GN.map(n => { const g = G[n]; return { n, g, x: g.x + SX, y: g.y + SY, cols: Math.ceil(g.w / 16), rows: Math.ceil(g.h / 16), dxOn: n === 'ticket' || n === 'cond' ? 1 : 0, pal: n === 'board' || n === 'ticket' ? 4 : 5 }; });
+  for (const q of grp) if (q.cols * q.rows > 255) throw new Error('group too big ' + q.n);
+  const mot = cap.mot.slice(t0);   // [dy, dx] per frame
+  // each frame: the pieces each cell shows (content hex), those on screen
+  const need = [];        // per frame: Map(cellKey → hex)
+  for (let t = 0; t < T; t++) {
+    const m = new Map();
+    for (let gi = 0; gi < grp.length; gi++) { const q = grp[gi], g = q.g, f = kf[q.n][t], [dy, dx] = mot[t];
+      for (let by = 0; by < q.rows; by++) for (let bx = 0; bx < q.cols; bx++) {
+        const sx = q.x + bx * 16 + (q.dxOn ? dx : 0), sy = q.y + by * 16 + dy;
+        if (sx + 16 <= 0 || sx >= 256 || sy + 16 <= WORLD_Y0 || sy >= WORLD_Y1) continue;
+        const ix = new Array(256).fill(0); let any = false;
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const X = bx * 16 + x, Y = by * 16 + y; if (X >= g.w || Y >= g.h) continue; const i = Y * g.w + X, k = f[i]; if (!k) continue; any = true;
+          let v; if (q.pal === 5) v = P5.indexOf(k); else if (q.n === 'board' && inCls.has(i)) v = prog.init.indexOf(inCls.get(i)); else v = p4rows.get(g.y + Y).indexOf(k);
+          if (v < 1) throw new Error('no entry for ' + k + ' in ' + q.n); ix[y * 16 + x] = v; }
+        if (any) m.set(gi + ':' + (by * q.cols + bx), pieceBytes(ix).toString('hex'));
+      } }
+    need.push(m);
+  }
+  // VRAM: slots for the pieces; uploads at most `budget` a frame (frame 0: any number if pre), fetched ahead when needed
+  const NS = opts.slots, slotOf = new Map(), free = []; for (let i = NS - 1; i >= 0; i--) free.push(i);
+  const nextUse = (hex, t) => { for (let u = t; u < T; u++) for (const h of need[u].values()) if (h === hex) return u; return 1e9; };
+  const frames = []; let maxRes = 0, maxUp = 0;
+  const cellVal = new Map();   // cellKey → val now
+  for (let t = 0; t < T; t++) {
+    const want = new Set(need[t].values());
+    // free the slots no longer wanted now or within the look-ahead
+    for (const [h, sl] of [...slotOf]) if (!want.has(h) && nextUse(h, t) > t + 24) { slotOf.delete(h); free.push(sl); }
+    const ups = []; const cap0 = t === 0 && opts.pre ? 1e9 : opts.budget;
+    const evict = () => { let best = null, bu = -1; for (const [h, sl] of slotOf) { if (want.has(h)) continue; const u = nextUse(h, t); if (u > bu) { bu = u; best = h; } } if (best == null) return false; free.push(slotOf.get(best)); slotOf.delete(best); return true; };
+    for (const h of want) if (!slotOf.has(h)) { if (!free.length && !evict()) throw new Error('out of VRAM slots at t=' + t + ' (' + want.size + ' wanted)'); const sl = free.pop(); slotOf.set(h, sl); ups.push([sl, h]); }
+    if (ups.length > cap0) throw new Error('uploads over budget at t=' + t + ': ' + ups.length);
+    // fetch ahead: the next frames' new pieces while the budget and free slots last
+    for (let u = t + 1; u < Math.min(T, t + 24) && ups.length < cap0; u++) for (const h of need[u].values()) {
+      if (ups.length >= cap0 || free.length <= 2) break; if (slotOf.has(h)) continue; const sl = free.pop(); slotOf.set(h, sl); ups.push([sl, h]); }
+    maxRes = Math.max(maxRes, slotOf.size); maxUp = Math.max(maxUp, ups.length);
+    // the cells' changes
+    const ch = []; const seen = new Set();
+    for (const [ck, h] of need[t]) { seen.add(ck); const v = slotOf.get(h) + 1; if (cellVal.get(ck) !== v) { cellVal.set(ck, v); ch.push([ck, v]); } }
+    for (const ck of [...cellVal.keys()]) if (!seen.has(ck) && cellVal.get(ck)) { cellVal.set(ck, 0); ch.push([ck, 0]); }
+    const up = ups.map(([sl, h]) => { let id = store.map.get(h); if (id == null) { id = store.blocks.length; store.map.set(h, id); store.blocks.push(Buffer.from(h, 'hex')); } return [sl, id]; });
+    frames.push({ up, ch: ch.map(([ck, v]) => { const [gi, ci] = ck.split(':').map(Number); return [gi, ci, v ? v | (grp[gi].pal === 5 ? 0x80 : 0) : 0]; }) });
+  }
+  // the animated colours per frame
+  const clsCol = cls.map(c => [...c.s].map(k => k === '.' ? 0 : c15k(k)));
+  // the caption: its band and its text ('m' pixels), drawn on BG2 rows 30-31
+  let cap2 = null;
+  if (G.caption) { const g = G.caption, kc = kf.caption; let tt = -1; for (let t = 0; t < T; t++) if (kc[t].some(k => k === 'm')) { tt = t; break; }
+    if (tt >= 0) { let on = T, off = 0; for (let t = 0; t < T; t++) if (kc[t].some(k => k)) { on = Math.min(on, t); off = Math.max(off, t + 1); }
+      const f = kc[tt]; let ty0 = 1e9, ty1 = -1; for (let i = 0; i < g.w * g.h; i++) if (f[i] === 'm') { const y = i / g.w | 0; ty0 = Math.min(ty0, y); ty1 = Math.max(ty1, y); }
+      cap2 = { on, off, bandY: g.y + SY, bandH: g.h, textY: g.y + SY + ty0, textH: ty1 - ty0 + 1, x: g.x + SX, w: g.w, px: f.map((k, i) => k === 'm' && (i / g.w | 0) >= ty0 && (i / g.w | 0) <= ty1 ? 1 : 0), ty0 };
+    } }
+  return { T, t0, grp, mot, prog, P5, cls, clsCol, frames, cap: cap2, maxRes, maxUp };
+}
+
+
+// ---- the caption on BG2 rows 30 (and 31): the text in the arcade font, gold ('m', palette 7 index 1), centred; two
+// lines when it is wider than the screen allows
+const CORE = fs.readFileSync(path.join(__dirname, '../../../bitbox/js/core.js'), 'utf8');
+const G7 = JSON.parse(CORE.match(/const G7 = (\{.*?\});/)[1]);
+function captionTiles(q) {
+  const words = q.split(' '), fit = s => s.length * 8 - 1 <= 240;
+  let lines = [q];
+  if (!fit(q)) { let best = null; for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '); const w = Math.max(a.length, b.length); if (fit(a) && fit(b) && (!best || w < best.w)) best = { a, b, w }; } if (!best) throw new Error('caption too long: ' + q); lines = [best.a, best.b]; }
+  const tiles = [], tmap = new Map(), maps = [];
+  for (const ln of lines) {
+    const bm = new Uint8Array(256 * 8), x0 = 128 - ((ln.length * 8 - 1) >> 1);
+    [...ln].forEach((ch, i) => { const g = G7[ch]; if (ch === ' ') return; if (!g) throw new Error('no glyph ' + ch); for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if (g[y * 7 + x] === '#') bm[y * 256 + x0 + i * 8 + x] = 1; });
+    const row = Buffer.alloc(32);
+    for (let c = 0; c < 32; c++) { const t = Buffer.alloc(32); let any = false; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (bm[y * 256 + c * 8 + x]) { t[y * 2] |= 0x80 >> x; any = true; }
+      if (!any) continue; const h = t.toString('hex'); let id = tmap.get(h); if (id == null) { id = tiles.length; tmap.set(h, id); tiles.push(t); } row[c] = id + 1; }
+    maps.push(row);
+  }
+  return { lines: lines.length, tiles, maps };
+}
+
+// ---- a movie as bytes (src/card.s reads it). All offsets from the movie's start.
+//   0 T  1 groups  2 classes  3 swaps  4 caption on  5 caption off  6 lines  7 tiles
+//   8 P5 (15 words)  38 P4 init (15 words: colour, or $8000 + class)  68 offsets: mot, cls, frames, caption tiles, maps (5 words)
+//   78 the caption band's first line, 79 its text's first line (the second line's 10 below)
+//   80 the caption blinks until this frame (the browser's t < 52; an again card starts at 60, so 0)
+//   81 the band's height
+//   82 groups × 6: x, y (words, the rest place on the SFC screen), cols, dx (1 = moves with the ticket)
+//   then swaps × 5: row (word, at rest), index, colour (word);  mot: T × (dy byte, dx word);  cls: T × classes words;
+//   frames: T word offsets, then each: n, n × (slot, block word), m, m × (group, cell, value: slot + 1 | $80 palette 5)
+//   caption: tiles (32 bytes each, 4bpp, palette index 1), maps (32 bytes a line: tile + 1, 0 none)
+function encode(m) {
+  const parts = [], at = () => parts.reduce((a, b) => a + b.length, 0);
+  const H = Buffer.alloc(82); parts.push(H);
+  H[0] = m.T; H[1] = m.grp.length; H[2] = m.cls.length; H[3] = m.prog.swaps.length;
+  const cap = m.capT; H[4] = cap ? m.cap.on : 255; H[5] = cap ? m.cap.off : 0; H[6] = cap ? cap.lines : 0; H[7] = cap ? cap.tiles.length : 0;
+  H[78] = cap ? m.cap.bandY : 0; H[79] = cap ? m.cap.textY : 0; H[80] = Math.max(0, 52 - (m.t0 || 0)); H[81] = cap ? m.cap.bandH : 0;
+  for (let i = 1; i < 16; i++) H.writeUInt16LE(m.P5[i] ? c15k(m.P5[i]) : 0, 8 + (i - 1) * 2);
+  for (let i = 1; i < 16; i++) { const e = m.prog.init[i]; H.writeUInt16LE(e == null ? 0 : e[0] === '#' ? 0x8000 | +e.slice(1) : c15k(e), 38 + (i - 1) * 2); }
+  const G = Buffer.alloc(m.grp.length * 6); m.grp.forEach((q, i) => { G.writeInt16LE(q.x, i * 6); G.writeInt16LE(q.y, i * 6 + 2); G[i * 6 + 4] = q.cols; G[i * 6 + 5] = q.dxOn; }); parts.push(G);
+  const S = Buffer.alloc(m.prog.swaps.length * 5); m.prog.swaps.forEach((w, i) => { S.writeInt16LE(w.row + SY, i * 5); S[i * 5 + 2] = w.idx; S.writeUInt16LE(c15k(w.key), i * 5 + 3); }); parts.push(S);
+  H.writeUInt16LE(at(), 68); const M = Buffer.alloc(m.T * 3); m.mot.forEach(([dy, dx], t) => { M.writeInt8(dy, t * 3); M.writeInt16LE(dx, t * 3 + 1); }); parts.push(M);
+  H.writeUInt16LE(at(), 70); const CL = Buffer.alloc(m.T * m.cls.length * 2); for (let t = 0; t < m.T; t++) m.clsCol.forEach((c, j) => CL.writeUInt16LE(c[t], (t * m.cls.length + j) * 2)); parts.push(CL);
+  H.writeUInt16LE(at(), 72); const FO = Buffer.alloc(m.T * 2); parts.push(FO);
+  m.frames.forEach((f, t) => { FO.writeUInt16LE(at(), t * 2); const b = Buffer.alloc(2 + f.up.length * 3 + f.ch.length * 3); let o = 0; b[o++] = f.up.length; for (const [sl, id] of f.up) { b[o++] = sl; b.writeUInt16LE(id, o); o += 2; } b[o++] = f.ch.length; for (const [g, c, v] of f.ch) { b[o++] = g; b[o++] = c; b[o++] = v; } parts.push(b); });
+  H.writeUInt16LE(at(), 74); if (cap) parts.push(...cap.tiles.map(t => { const b = Buffer.alloc(32); t.copy(b); return b; }));
+  H.writeUInt16LE(at(), 76); if (cap) parts.push(...cap.maps);
+  const out = Buffer.concat(parts); if (out.length > 0x8000) throw new Error('movie over 32 KB'); return out;
+}
+
+module.exports = { keyFrames, animClasses, lineProgram, p4At, buildIntro, captionTiles, encode, SX, SY };

@@ -993,11 +993,11 @@ LifeCheck:
   cmp next_life
   bcc @r
 @y: inc lives
-  lda #$0010
+  lda #$0020                 ; 200000, 400000 …
   ldy next_life+2
-  cpy #$0002
+  cpy #$0005
   bne :+
-  lda #$0008
+  lda #$0015                 ; 50000 → 200000
 : sed
   clc
   adc next_life+2
