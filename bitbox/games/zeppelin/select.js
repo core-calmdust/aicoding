@@ -11,15 +11,15 @@ const { D } = BB, K = BBCard, SL = BBSel;
 const G = BB.GAMES.find(g => g.id === 'zeppelin'); if (!G) return;
 const W = 320, H = 240;
 const VX = 8, VY = 28, VW = 148, VH = 98;            // the bridge window
-const TX = 82, TY = 216, TR = 64;                      // the telegraph (half dial, centre at the bottom)
+const TX = 82, TY = 228, TR = 64;                      // the telegraph (half dial, centre at the bottom)
 const PX = 164, PW = 150, PH = 42, PG = 4, PY0 = 30;   // the order plates
 const ANG = [Math.PI * 1.125, Math.PI * 1.375, Math.PI * 1.625, Math.PI * 1.875];   // the four sectors (up is 1.5π)
 
 let TUTN = 0;
 const ROWS = g => [
-  { key: 'easy', board: 'easy', name: 'EASY', tag: 'EASY', ic: 'heart', l1: 'CONTINUE x 2', l2: 'CALM SKIES 1 ROUND', lv: 1 },
-  { key: 'normal', board: 'normal', name: 'NORMAL', tag: 'NORMAL', ic: 'heart', l1: 'CONTINUE x ' + g.contStock(), l2: 'CONTINUES GROW TO 2', lv: 2 },
-  { key: 'arcade', board: 'arcade', name: 'ARCADE', tag: 'ARCADE', ic: 'skull', l1: 'CONTINUE x ' + g.contStock(), l2: '2ND ROUND FIRE', lv: 3 },
+  { key: 'easy', board: 'easy', name: 'EASY', tag: 'EASY', ic: 'heart', l1: 'CALM SKIES', l2: 'ONE ROUND ONLY', lv: 1, cont: 2 },
+  { key: 'normal', board: 'normal', name: 'NORMAL', tag: 'NORMAL', ic: 'heart', l1: 'THE FULL GAME', l2: 'ROUNDS GET HARDER', lv: 2, cont: g.contStock() },
+  { key: 'arcade', board: 'arcade', name: 'ARCADE', tag: 'ARCADE', ic: 'skull', l1: '2ND ROUND FIRE', l2: 'FOR EXPERTS', lv: 3, cont: g.contStock() },
   { key: 'tut', name: 'TRAINING', tag: 'TRAIN', ic: 'book', l1: (TUTN || (TUTN = SL.tutCount(g))) + ' LESSONS', l2: 'LEARN BY PLAYING', lv: 0 },
 ];
 
@@ -158,9 +158,12 @@ SL.install(G, {
     {
       const r = rows[st.sel], y = VY + VH + 8, ek = K.k(t, 18, 26);
       if (ek >= 1) {
-        D.rect(VX, y, VW, 13, '1'); D.frame(VX, y, VW, 13, 'd');
-        if (r.board) { SL.icon('crown', VX + 6, y + 3, 'm', 'n'); D.text('BEST ' + SL.num(st.best(st.sel)), VX + 16, y + 3, 'm', { sh: false }); }
-        else D.text(st.done ? 'TRAINING CLEARED' : 'NEW RECRUIT!', VX + VW / 2, y + 3, st.done ? 'g' : ((t >> 4) & 1 ? 'l' : 'm'), { a: 'c', sh: false });
+        // the best, and under it the continues (こあ2 2026-12-15「コンティニュー回数は別のところに書いて、各種難易度のところは別の情報を」, as ぺったんたん！ #6479)
+        const ph = r.board ? 23 : 13; D.rect(VX, y, VW, ph, '1'); D.frame(VX, y, VW, ph, 'd');
+        if (r.board) {
+          SL.icon('crown', VX + 6, y + 3, 'm', 'n'); D.text('BEST ' + SL.num(st.best(st.sel)), VX + 16, y + 3, 'm', { sh: false });
+          SL.icon('heart', VX + 6, y + 12, 'q', 's'); D.text('CONTINUE x ' + r.cont, VX + 16, y + 12, 'D', { sh: false });   // (the DIP's CONTINUE: as the mode here)
+        } else D.text(st.done ? 'TRAINING CLEARED' : 'NEW RECRUIT!', VX + VW / 2, y + 3, st.done ? 'g' : ((t >> 4) & 1 ? 'l' : 'm'), { a: 'c', sh: false });
       }
     }
     if (!go) SL.hint(PX + PW / 2, H - 14 + 2, 'E', t, 'A / START = GO', '0');
