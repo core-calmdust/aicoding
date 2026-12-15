@@ -928,7 +928,7 @@ const G = {
     if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }
     if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
     if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
-    if (S.t > 3600) this.commitEntry();
+    if (BBSel.entryTick(S)) this.commitEntry();   // 20 s, then the name as it stands (js/modesel.js)
   },
   commitEntry() {
     const S = this.S, r = BB.load(); r.scores = r.scores || {};
@@ -1703,6 +1703,7 @@ const G = {
     for (let i = 0; i < 3; i++) { const x = 136 + i * 20, on = i === S.ni; D.text(S.name[i], x, 116, on && (t >> 3) & 1 ? 'm' : '7', { s: 2 }); D.rect(x, 134, 14, 2, on ? 'm' : '9'); }
     D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, '8', { a: 'c' }); D.text('START = DONE', 160, 176, '8', { a: 'c' });
     D.spr('life', 153, 196);
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
   /* ---- story ---- */
   drawStory() {

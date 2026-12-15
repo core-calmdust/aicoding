@@ -238,3 +238,4 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - 何も保存しない（チュートリアルの CLEARED、帳簿、スコア）。DEMO SOUND OFF なら曲も効果音も鳴らさない（snd_mute）。ミスしたら（記録にはない）その場でキャストへ。
 - 再現：各レッスンは load_stage の先頭（game.c の `#ifdef NG_DIP` の ht_lesson）で seed を `0x50594E00+レッスン`、frame を 0 にし、入力はゲームのフレームごとに1歩（処理落ちがあってもずれない）。入力は `data/howto.txt`（「lesson N」の下に「フレーム数 ボタン」、U D L R・J＝ジャンプ・F＝うちわ）→ `tools/howto.js`（build.sh が実行）→ `data/htpad.c`（128バイト）。
 - 入力の作り方：`HTREC=1 OUT=/tmp/rec.neo sh build.sh` の試験版は1レッスンだけを RAM（ht_buf）の入力で動かす。`node tools/howto-rec.js /tmp/rec.neo build/rom.elf [レッスン "入力"]`（V=1 で位置を表示）。引数なしで howto.txt の全レッスンが時間内に OK になるかを確かめる。ゲームの動き・レッスンの形を変えたら、これで全部 OK か確かめて直す。
+- ネーム入力（src/screens.c）：20秒の時限制（こあ 2026-12-16、アーケードの BBSel.entryTick と同じ）。時計はモード選択の ms_clock（select.c）を共用、残り5秒で SFX_TICK、0で今の名前のまま確定。見出し m_entry（ngart3.js）は時計と重ならないよう y 38。

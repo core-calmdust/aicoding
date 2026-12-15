@@ -134,6 +134,7 @@ Object.assign(G, {
     for (let i = 0; i < 3; i++) { const x = 92 + i * 22, on = i === S.ni; D.text(S.name[i], x, 140, on && (t >> 3) & 1 ? 'm' : '7', { s: 2 }); D.rect(x, 158, 14, 2, on ? 'm' : '9'); }
     D.text('↑↓ SELECT  A NEXT  B BACK', 120, 196, '8', { a: 'c' }); D.text('START = DONE', 120, 210, '8', { a: 'c' });
     drawRot('rig', 120, 260, 0);
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
 
   /* ---------------- the story ---------------- */

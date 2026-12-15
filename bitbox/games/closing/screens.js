@@ -113,6 +113,7 @@ Object.assign(G, {
     D.text('SIGN HERE', 160, 104, '#8a7a68', { a: 'c', sh: false });
     S.name.forEach((ch, i) => { const x = 124 + i * 36, on = S.ni === i; D.rect(x - 12, 116, 24, 30, on ? '#ffe8c0' : '#efe4cc'); D.frame(x - 12, 116, 24, 30, on && (S.t >> 3) % 2 ? '#c0303a' : '#8a7a68'); D.text(ch, x, 124, on ? '#c0303a' : INK, { a: 'c', s: 2, sh: false }); });
     D.text('↑↓ LETTER  A NEXT  B BACK', 160, 206, CREAM, { a: 'c' });
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
   drawSelect() {
     const S = this.S, t = S.t;
