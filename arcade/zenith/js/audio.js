@@ -1,7 +1,7 @@
-/* ZENITH — sound (claude/zenith-spec.md §8): all made with Web Audio, nothing to download.
+/* BLOOMLINE — sound (claude/zenith-spec.md §8): all made with Web Audio, nothing to download.
    The engine is two detuned saws and a sub through a filter that opens with speed; the boost adds a roar and a whine;
    running on living ground adds a low swell of wind; nothing that lasts sits in the 1-3 kHz band, where it grates. The music is a synthwave score played by a small sequencer (bass, arp,
-   lead, pad, drums), 128 bpm in A minor for the race, slower and wide for the title. */
+   lead, pad, drums) for the grid and the results; the title and the race play a recorded track (snd/bloom.mp3). */
 let ctx = null, master, sfxBus, musBus, engBus, noiseBuf = null, comp;
 export const AU = { on: true, ready: false };
 try { AU.on = localStorage.getItem('zenith-snd') !== '0'; } catch (e) {}
@@ -23,7 +23,7 @@ export function audioInit() {
   AU.ready = true;
 }
 export function setSound(on) { AU.on = on; try { localStorage.setItem('zenith-snd', on ? '1' : '0'); } catch (e) {} if (master) master.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.02); }
-export function audioPause(p) { if (!ctx) return; if (p) ctx.suspend(); else ctx.resume(); }
+export function audioPause(p) { if (!ctx) return; if (p) { ctx.suspend(); if (T) T.el.pause(); } else { ctx.resume(); if (T) { const q = T.el.play(); if (q && q.catch) q.catch(() => {}); } } }
 const now = () => ctx.currentTime;
 function env(g, t, a, peak, d, end) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(end || 0.0001, t + a + d); }
 function osc(type, f, t, dur, out, gain, a, slideTo) {
@@ -119,11 +119,33 @@ const SONGS = {
   results: { bpm: 110, chords: [[48, 'a9'], [55, 'M'], [57, 'm9'], [53, 'M7']], lead: [[0, 0, 79, 4], [0, 4, 81, 4], [0, 8, 84, 8], [1, 0, 83, 8], [1, 8, 79, 8], [2, 0, 76, 4], [2, 4, 79, 4], [2, 8, 81, 8], [3, 0, 77, 16]], drums: 1, arp: 1 },
 };
 let M = null;
+// recorded tracks (snd/): the title and the race play the provisional BGM from the user (2026-12-15); the grid and the
+// results stay on the sequencer. Streamed through an <audio> element (not decoded whole), straight to the master
+// without the echo, and looped; its own gain because it is mastered much louder than the synth.
+const FILES = { title: 'snd/bloom.mp3?v=1', race: 'snd/bloom.mp3?v=1' }, FILE_GAIN = 0.34;
+let T = null; AU.track = () => T;   // for tests
+function trackStop() {
+  if (!T) return; const old = T; T = null;
+  old.g.gain.setTargetAtTime(0.0001, now(), 0.2);
+  setTimeout(() => { old.el.pause(); try { old.src.disconnect(); old.g.disconnect(); } catch (e) {} }, 900);
+}
+function trackPlay(name) {
+  const el = new Audio(FILES[name]); el.loop = true; el.preload = 'auto';
+  const src = ctx.createMediaElementSource(el), g = ctx.createGain(); g.gain.value = 0.0001; src.connect(g).connect(master);
+  g.gain.setTargetAtTime(FILE_GAIN, now(), 0.15);
+  T = { name, el, src, g };
+  const p = el.play(); if (p && p.catch) p.catch(() => {});
+}
 export function music(name) {
   if (!ctx) return;
   if (M && M.name === name) return;
+  if (T && T.name === name && !M) return;
   if (M) { M.gain.gain.setTargetAtTime(0.0001, now(), 0.15); const old = M; setTimeout(() => old.gain.disconnect(), 800); clearInterval(old.iv); }
-  M = null; if (!name) return;
+  M = null;
+  // the title and the race share one file: going from one to the other starts it again from the top
+  trackStop();
+  if (!name) return;
+  if (FILES[name]) { trackPlay(name); return; }
   const song = SONGS[name], g = ctx.createGain(); g.gain.value = 1; g.connect(musBus);
   M = { name, song, gain: g, step: 0, t: now() + 0.08, iv: 0, tempo: 1 };
   M.iv = setInterval(() => schedule(M), 25);
