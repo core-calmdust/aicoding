@@ -443,7 +443,7 @@ const G = {
       if (b.t <= 0) continue;   // still in the juggler's hand: not thrown yet, cannot hit
       if (b.k === 'cell') { b.sx -= 0.55; b.x = S.cam.x + b.sx + 2 * Math.sin(b.t / 12); b.y = Math.min(b.y + b.vy, S.C.y - 18); if (Math.abs(b.x - S.C.x) < 16 && b.y > S.C.y - 34 && b.y < S.C.y + 4) { b.gone = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: b.x, y: b.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(b.x, b.y, 10, 'h'); } if (b.sx < -20) b.gone = 1; continue; }
       if (on && this.inBeam(b.x, b.y, b.k === 'ball' ? 12 : 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (b.k === 'ball' ? (this.easy() ? 2 : 4) : 4)) { b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
-      b.x += b.vx; b.y += b.vy; b.vy += b.g || 0;
+      b.x += b.vx + (b.ride ? S.C.vx : 0); b.y += b.vy; b.vy += b.g || 0;   // (ride: drifts at its own pace across the screen, carried along with the house and the cart)
       if (!S.C.inv && S.mode === 'play' && this.hitsCart(b.x, b.y, 3)) { this.die('ghost'); return; }
       if (b.y > S.cam.y + PH + 30 || b.x < S.cam.x - 30 || b.x > S.cam.x + 360) b.gone = 1;
     }
@@ -528,7 +528,12 @@ const G = {
       const sp = 1.72 * (this.easy() ? 0.94 : 1) + (B.t > 600 ? 0.1 : 0);
       B.wx += sp; B.wx = Math.max(B.wx, S.cam.x - 72);
       B.sx = B.wx - S.cam.x; B.sy = 0;
-      if (B.t % 150 === 75) { for (let i = 0; i < 2; i++) S.shots.push({ k: 'orb', x: B.wx + 40, y: C.y - 100, vx: 2.2 + i * 0.6, vy: -1.2, g: 0.05, t: 0 }); Chip.sfx('spit'); }
+      // (こあ 2026-12-15「5ボスはジャンプと絡むと回避がほぼ不可能な攻撃が出てくる」) every attack of the manor waits
+      // until the cart has whole rail ahead for as long as the attack takes to arrive: dodging or lighting it never
+      // has to share a jump (as Mr. Midnight's balls, stepRing)
+      if (B.t % 150 === 75) B.pend = 1;
+      if (B.pend && B.t % 150 < 140 && this.clearAhead(110, { r: 1 })) { B.pend = 0; for (let i = 0; i < 2; i++) S.shots.push({ k: 'orb', x: B.wx + 40, y: C.y - 100, vx: 2.2 + i * 0.6, vy: -1.2, g: 0.05, t: 0 }); Chip.sfx('spit'); }
+      if (B.t % 150 === 140) B.pend = 0;
       if (B.t % 40 === 0) Chip.sfx('chomp');
       if (!C.inv && B.wx + 84 > C.x - 14 && S.mode === 'play') { this.die('ghost'); return; }
       if (B.t > (this.easy() ? 780 : 960)) { B.st = 'leap'; B.t = 0; B.lx = B.sx; Chip.sfx('roar'); }
@@ -536,7 +541,7 @@ const G = {
       const k = Math.min(1, B.t / 70); B.sx = B.lx + (142 - B.lx) * k; B.sy = -Math.sin(k * Math.PI) * 90; B.wx = S.cam.x + B.sx;
       if (B.t >= 70) { B.st = 'win'; B.t = 0; S.shake = 14; Chip.sfx('thud'); }
     } else if (B.st === 'win' || B.st === 'door') {
-      B.sx += (142 + Math.sin(B.t / 50) * 8 - B.sx) * 0.05; B.sy = Math.sin(B.t / 23) * 3; B.wx = S.cam.x + B.sx;
+      B.sx += ((B.st === 'door' ? 124 : 142) + Math.sin(B.t / 50) * (B.st === 'door' ? 4 : 8) - B.sx) * 0.05;   // (the eye comes within reach of a weak light) B.sy = Math.sin(B.t / 23) * 3; B.wx = S.cam.x + B.sx;
       const hx = S.cam.x + B.sx, hy = S.cam.y + this.manorY();
       if (B.st === 'win') {
         // the windows open one at a time: light the ghost face in an open one until it shatters
@@ -544,16 +549,25 @@ const G = {
         if (B.wo >= 0) {
           B.open++;
           const w = this.manorWin(B.wo), wx = hx + w.x, wy = hy + w.y;
-          if (B.open > 12 && this.inBeam(wx, wy, 8)) { B.wcap[B.wo] += this.easy() ? 1.4 : 1; B.hit = 3; if (S.frame % 6 === 0) Chip.sfx('bosshit'); }
+          if (B.open > 12 && this.inBeam(wx, wy, 10)) { B.wcap[B.wo] += this.easy() ? 1.4 : 1; B.hit = 3; if (S.frame % 6 === 0) Chip.sfx('bosshit'); }
           if (B.wcap[B.wo] >= 40) { B.win[B.wo] = 0; this.sparks(wx, wy, 16, '6'); Chip.sfx('glass'); this.addScore(2000, wx, wy - 10, 'm'); B.wo = -1; B.hp--; S.shake = 8; if (B.hp <= 0) { B.st = 'door'; B.t = 0; Chip.sfx('roar'); } }
-          else if (B.open === 40 || B.open === 80) { S.gh.push({ k: 'sheet', x: wx, y: wy, by: wy, t: 0, ph: 0, cap: 0, sp: this.spd() * 1.4 }); Chip.sfx('spit'); }
+          else if ((B.open === 40 || B.open === 80) && this.clearAhead(90)) { S.gh.push({ k: 'sheet', x: wx, y: wy, by: wy, t: 0, ph: 0, cap: 0, sp: this.spd() * 1.4 }); Chip.sfx('spit'); }
           else if (B.open > 120) { B.wo = -1; }
         }
       } else {
         // the door: a great eye at the heart of the house
         const open = B.t > 40;
-        if (open && B.t % 90 === 60) { for (let i = -1; i <= 1; i++) { const a = Math.PI + i * 0.35; S.shots.push({ k: 'orb', x: hx + 48, y: hy + 70, vx: Math.cos(a) * 2, vy: Math.sin(a) * 2 - 0.4, g: 0.02, t: 0 }); } Chip.sfx('spit'); }
-        if (open && this.inBeam(hx + 48, hy + 70, 12)) { B.core -= this.easy() ? 1.4 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(hx + 48 + rng(S) * 16 - 8, hy + 70, 2, 'l'); }
+        // the eye blinks red for DWIND frames, then spits three orbs one after another, slowly, straight at the lamp:
+        // a light kept on the eye burns them on the way (the spread of three used to wall off the cart)
+        const DWIND = 24;
+        if (open && B.t % 100 === 60) B.pend = 1;
+        if (B.pend && !B.dwind && !B.dq && this.clearAhead(DWIND + 130)) { B.pend = 0; B.dwind = DWIND; Chip.sfx('hat'); }
+        if (B.dwind > 0 && --B.dwind === 0) { B.dq = 3; B.dqt = 0; }
+        if (B.dq > 0 && B.dqt++ % 18 === 0) {   // (one at a time, from the eye as it is now: the house rolls on with the cart)
+          const o = this.lamp(), ex = hx + 48, ey = hy + 70, d = Math.hypot(o.x - ex, o.y - ey) || 1;
+          S.shots.push({ k: 'orb', x: ex, y: ey, vx: (o.x - ex) / d * 1.1, vy: (o.y - ey) / d * 1.1, g: 0, t: 0, ride: 1 }); B.dq--; Chip.sfx('spit');
+        }
+        if (open && this.inBeam(hx + 48, hy + 70, 15)) { B.core -= this.easy() ? 1.4 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(hx + 48 + rng(S) * 16 - 8, hy + 70, 2, 'l'); }
         if (B.core <= 0) return this.bossDie(B, hx + 48, hy + 60);
       }
     }
@@ -1158,7 +1172,7 @@ const G = {
       // the door: a mouth with teeth in the chase, an eye in the end
       const dx = x + 38, dy = y + 54;
       R(g, dx - 2, dy - 2, 24, 40, '1');
-      if (B.st === 'door' && B.t > 40) { R(g, dx, dy, 20, 36, '0'); const r = 9; disc(g, dx + 10, dy + 16, r, '7'); disc(g, dx + 10 + Math.sign(S.C.x - (S.cam.x + dx)) * 2, dy + 17, 5, fl ? 'l' : 'q'); disc(g, dx + 10 + Math.sign(S.C.x - (S.cam.x + dx)) * 2, dy + 17, 2, '0'); }
+      if (B.st === 'door' && B.t > 40) { R(g, dx, dy, 20, 36, '0'); const r = 9; if (B.dwind > 0 && (S.frame >> 2) & 1) disc(g, dx + 10, dy + 16, r + 2, 'p'); disc(g, dx + 10, dy + 16, r, '7'); disc(g, dx + 10 + Math.sign(S.C.x - (S.cam.x + dx)) * 2, dy + 17, 5, fl ? 'l' : 'q'); disc(g, dx + 10 + Math.sign(S.C.x - (S.cam.x + dx)) * 2, dy + 17, 2, '0'); }
       else {
         const m = B.st === 'chase' ? Math.abs(Math.sin(S.frame / 9)) * 12 : 2;
         R(g, dx, dy, 20, 36, 'e'); R(g, dx, dy + 14 - m / 2, 20, m + 4, '0');
@@ -1168,6 +1182,19 @@ const G = {
       // wheels
       for (const wx of [x + 18, x + 78]) { const a = S.frame / 5; disc(g, wx, y + h - 6, 9, '1'); disc(g, wx, y + h - 6, 7, '9'); for (let k = 0; k < 4; k++) line(g, wx, y + h - 6, wx + Math.cos(a + k * 1.57) * 6, y + h - 6 + Math.sin(a + k * 1.57) * 6, '8'); }
       g.globalAlpha = 1;
+      // where to shine (こあ 2026-12-15「奥の部屋にどうやって攻撃すればいいのかわからない」): a blinking arrow and LIGHT IT!
+      // at the open window or the eye in the door, while it is not being lit
+      if (!B.dead && !B.hit && (S.frame >> 3) & 1 && S.mode === 'play') {
+        let tx = null, ty = 0;
+        if (B.st === 'win' && B.wo >= 0 && B.open > 12) { const w = this.manorWin(B.wo); tx = x + w.x - 12; ty = y + w.y; }
+        if (B.st === 'door' && B.t > 40) { tx = dx - 4; ty = dy + 16; }
+        if (tx != null) {
+          fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
+          fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
+          R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm');
+          D.text('LIGHT IT!', tx - 12, ty - 18, 'm', { a: 'c' });
+        }
+      }
       if (!B.dead) {
         if (B.st === 'chase') { const k = 1 - Math.min(1, B.t / (this.easy() ? 780 : 960)); this.bossBar('RUN!', k, 'p'); if ((S.frame >> 4) & 1) D.text('→→ SPEED UP', 250, 30, 'p', { a: 'c' }); }
         else if (B.st === 'door') this.bossBar('THE MANOR', B.core / B.coreMax);
@@ -1177,12 +1204,14 @@ const G = {
   },
   ringOpen(B) { return B.st === 'open' ? B.t : 0; },
   // where the cart will be over the next n frames if the player lets it ride (the real physics on a copy of the cart)
-  cartPath(n) { const C = Object.assign({}, this.S.C), out = [{ x: C.x, y: C.y, air: C.rail < 0 }]; for (let i = 0; i < n; i++) { Ph.step(C, {}, this.L); out.push({ x: C.x, y: C.y, air: C.rail < 0 }); } return out; },
-  // no broken rail and no jump in the cart's next 120 frames (the popcorn's flight and a little more)
-  popClear() {
-    const path = this.cartPath(120), gaps = this.L.marks.filter(m => m.k === 'gap');
-    return path.length >= 120 && path.every((q, k) => k < 10 || (!q.air && !gaps.some(m => m.x + m.w > q.x - 28 && m.x < q.x + 28)));
+  cartPath(n, inp) { const C = Object.assign({}, this.S.C), out = [{ x: C.x, y: C.y, air: C.rail < 0 }]; for (let i = 0; i < n; i++) { Ph.step(C, inp || {}, this.L); out.push({ x: C.x, y: C.y, air: C.rail < 0 }); } return out; },
+  // no broken rail and no jump in the cart's next n frames (inp: how the player is riding, e.g. { r: 1 } running from the manor)
+  clearAhead(n, inp) {
+    const path = this.cartPath(n, inp), gaps = this.L.marks.filter(m => m.k === 'gap');
+    return path.every((q, k) => k < 10 || (!q.air && !gaps.some(m => m.x + m.w > q.x - 28 && m.x < q.x + 28)));
   },
+  // no broken rail and no jump in the cart's next 120 frames (the popcorn's flight and a little more)
+  popClear() { return this.clearAhead(120); },
   // a flight time near tt (frames) for a ball thrown after `wait` frames, such that the cart is on whole rail from 30
   // frames before it comes down until 12 after, with no broken rail anywhere near. 0 if there is none.
   ringFlight(tt, wait, path) {
