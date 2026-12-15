@@ -109,6 +109,7 @@ const G = {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '#fff6c0' });
     if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += 50000; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, y: S.P.y - 54, t: 80, n: '1UP!', c: '#7ef0a0' }); }
   },
+  live(p) { return !!p && p.t > 0 && this.S.pops.indexOf(p) >= 0; },   // a popup still on screen (one kept across a saved game is a copy, so not)
   pop(x, y, n, c, t) { this.S.pops.push({ x, y, t: t || 50, n, c: c || '#fff6c0' }); },
   fx(k, x, y, o) { this.S.fx.push(Object.assign({ k, x, y, t: 0, vx: 0, vy: 0 }, o || {})); },
 
@@ -287,6 +288,7 @@ const G = {
       if (c.st === 'land' || c.st === 'down') {   // falling back to the floor, a bounce, a slide
         if (c.z > 0 || c.vz) { c.vz -= 0.18; c.z += c.vz; c.x = clamp(c.x + c.vx, OUTX + 6, RIGHTX); if (c.z <= 0) { c.z = 0; c.vz = 0; c.vx *= 0.5; Chip.sfx('thud'); this.fx('dust', c.x, c.y); } }
         else { c.x = clamp(c.x + c.vx, OUTX + 6, RIGHTX); c.vx *= 0.85; }
+        if (c.x <= OUTX + 6 && c.vx < -0.8 && c.k !== 'lug') { this.goOut(c, 'door'); continue; }   // skidded out of the door
         if (c.st === 'land' && c.z === 0 && c.t > 12) { c.st = 'idle'; c.t = 0; }
         if (c.st === 'down' && c.t > 50 && c.z === 0) { c.st = 'dazed'; c.t = 0; }
         continue;
@@ -368,23 +370,28 @@ const G = {
     }
     c.x += c.vx; c.vz -= 0.075; c.z += c.vz;
     // bowling: anyone in the lane goes too
-    for (const o of S.cu) {
-      if (o === c || !this.touchable(o) && o.st !== 'enter') continue;
+    // (only a body still going at speed knocks anyone, and nobody is knocked twice by one throw: no endless pile-up)
+    if (Math.abs(c.vx) >= 2) for (const o of S.cu) {
+      if (o === c || o.g === c.g || !this.touchable(o) && o.st !== 'enter') continue;
       if (Math.abs(o.x - c.x) < 13 && Math.abs(o.y - c.y) < LANE + 1 && c.z < 52) {
-        if (o.k === 'lug' && c.k !== 'lug') {   // the big lug stops a flying body dead (and is dazed by it)
-          o.st = 'dazed'; o.t = 0; o.stun = KIND.lug.hp; c.vx *= -0.3; this.fx('bang', o.x, o.y - 30); Chip.sfx('thump'); this.pop(o.x, o.y - 56, 'OOF', '#ffb03a', 30);
-          continue;
+        if (o.k === 'lug' && c.k !== 'lug' && o.st !== 'dazed') {   // the big lug stops a flying body dead (and is dazed by it); the body drops back
+          o.st = 'dazed'; o.t = 0; o.stun = KIND.lug.hp; c.vx = -Math.sign(c.vx) * 1.2; c.vz = Math.min(c.vz, 0); this.fx('bang', o.x, o.y - 30); Chip.sfx('thump'); this.pop(o.x, o.y - 56, 'OOF', '#ffb03a', 30);
+          break;
         }
-        o.st = 'fly'; o.g = c.g; o.t = 0; o.z = 14; o.vz = 1.8; o.vx = c.vx * (c.k === 'lug' ? 0.95 : 0.85); o.dir = Math.sign(c.vx); o.win = 0;
-        if (c.k !== 'lug') c.vx *= 0.9;
+        // bowled: he goes with the body at its speed, so a chain carries on to the door
+        o.st = 'fly'; o.g = c.g; o.t = 0; o.z = 14; o.vz = 1.8; o.vx = c.vx; o.dir = Math.sign(c.vx); o.win = 0;
         this.fx('bang', (o.x + c.x) / 2, o.y - 26); Chip.sfx('bowl'); S.shake = 3;
-        S.grp[c.g].hits = (S.grp[c.g].hits || 0) + 1;
-        this.addScore(50, o.x, o.y - 50, '#c8e0ff');
+        const gr = S.grp[c.g] || (S.grp[c.g] = { n: 0 });
+        gr.hits = (gr.hits || 0) + 1;
+        // one running "+N" for the whole throw instead of a "50" per body
+        this.addScore(50);
+        if (this.live(gr.bp)) { gr.bp.n = '+' + gr.hits * 50; gr.bp.x = o.x; gr.bp.y = o.y - 50; gr.bp.t = 50; }
+        else { gr.bp = { x: o.x, y: o.y - 50, t: 50, n: '+50', c: '#c8e0ff' }; S.pops.push(gr.bp); }
       }
     }
     for (const tb of S.tables) {
       if (!tb.b && Math.abs(tb.x - c.x) < 18 && Math.abs(tb.y - c.y) < 12 && c.z < 26) {
-        tb.b = 1; c.vx *= 0.8; Chip.sfx('crash'); this.addScore(100, tb.x, tb.y - 30, '#ffd23f');
+        tb.b = 1; c.vx *= 0.9; Chip.sfx('crash'); this.addScore(100, tb.x, tb.y - 30, '#ffd23f');
         for (let i = 0; i < 6; i++) this.fx('splinter', tb.x, tb.y - 12, { vx: (this.R() - 0.5) * 4 + c.vx * 0.3, vy: -1.5 - this.R() * 2, z: 1, r: i });
       }
     }
@@ -406,9 +413,18 @@ const G = {
     const pts = KIND[c.k].pts * g.n * mul;
     const y = how === 'win' ? WY + WH / 2 : c.y - 40;
     const x = how === 'win' ? WX + WW / 2 : 30;
-    this.addScore(pts, x, y + 12);
-    this.pop(x, y - 4, how === 'win' ? 'WINDOW!' : 'OUT!', how === 'win' ? '#5af0e0' : '#ff5a9a', 60);
-    if (g.n > 1) this.pop(x + 4, y - 16, 'X' + g.n + ' CHAIN', '#ffd23f', 70);
+    this.addScore(pts);
+    // one set of popups per throw: a chain updates its own total and count instead of stacking new ones
+    g.pts = (g.pts || 0) + pts;
+    if (this.live(g.op) && this.live(g.ow)) { g.op.n = String(g.pts); g.op.t = 50; g.ow.t = 60; }
+    else {
+      g.op = { x, y: y + 12, t: 50, n: String(g.pts), c: '#fff6c0' }; S.pops.push(g.op);
+      g.ow = { x, y: y - 4, t: 60, n: how === 'win' ? 'WINDOW!' : 'OUT!', c: how === 'win' ? '#5af0e0' : '#ff5a9a' }; S.pops.push(g.ow);
+    }
+    if (g.n > 1) {
+      if (this.live(g.cp)) { g.cp.n = 'X' + g.n + ' CHAIN'; g.cp.t = 70; }
+      else { g.cp = { x: g.op.x + 4, y: g.ow.y - 12, t: 70, n: 'X' + g.n + ' CHAIN', c: '#ffd23f' }; S.pops.push(g.cp); }
+    }
     if (how !== 'win') { S.doorT = 30; this.fx('dust', 10, c.y); Chip.sfx('out'); }
     S.moCheer = 50;
   },
