@@ -128,7 +128,9 @@ SL.install(G, {
     {
       const ek = K.out(K.k(t, 8, 24)), base = ANG[0] + (ANG[1] - ANG[0]) * st.cur;
       let a = base + (st.since < 16 ? K.swing(st.since, 14, 6) * 0.06 : 0);
-      if (go) { const f = st.gf; a = f < 8 ? ANG[st.sel] - (f / 8) * 0.5 : f < 14 ? ANG[st.sel] : f < 20 ? ANG[st.sel] - 0.5 : ANG[st.sel]; }
+      // rung: two smooth pulls of the handle within its own order (こあ2 2026-12-16「選択すると左側のメーターがビクッと2〜3に振れる」:
+      // it was thrown half a sector back and snapped, so it looked as if another order had been rung)
+      if (go) { const f = st.gf; a = ANG[st.sel] - (f < 24 ? 0.13 * Math.abs(Math.sin(f / 12 * Math.PI)) : 0); }
       gg.save(); gg.translate(0, Math.round((1 - ek) * 120));
       telegraph(a, t, st.sel, go && st.gf < 32);
       gg.restore();
