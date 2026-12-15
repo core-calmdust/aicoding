@@ -40,6 +40,14 @@ ll_attrB: .res LL_N*2
 ll_colsB: .res LL_N*2
 ll_ntiles: .res LL_N*2
 ll_vmax: .res 2            ; upload budget left this frame (bytes)
+; the world's (layer 0) rows when it is taller than the map (32 rows): only the rows w_wt .. w_wt+31 are in the map
+; (row r at map row r & 31); as the camera moves up and down a row leaves and the next comes in (RowWin)
+w_on: .res 2
+w_wt: .res 2
+w_nsrc: .res 2
+w_out: .res 2
+w_in: .res 2
+w_c: .res 2
 
 .segment "ZEROPAGE"
 ll: .res 2                 ; current layer × 2
@@ -119,8 +127,9 @@ LayerInit:
   ldy #16
   lda [p0],y
   sta ll_ntiles,x
-  ; clear the lut
+  ; clear the lut (a layer may have no tiles at all)
   tay
+  beq @cz
   lda ll_lut,x
   tax
 @cl: lda #0
@@ -129,6 +138,7 @@ LayerInit:
   inx
   dey
   bne @cl
+@cz:
   ; clear the counts (slots t0 .. t0+t1-1)
   ldx ll
   lda t0
@@ -136,13 +146,14 @@ LayerInit:
   adc ll_ref,x
   tax
   ldy t1
+  beq @cd
 @cr: lda #0
   sta f:$7F0000,x
   inx
   inx
   dey
   bne @cr
-  ldx ll
+@cd: ldx ll
   lda #1
   sta ll_fresh,x
   rtl
@@ -356,72 +367,13 @@ ColIn:
   ldy #1
   lda [cp],y
   sta ci_cell
-  and #$0FFF
-  sta ci_id
   lda cp
   clc
   adc #3
   sta cp
-  lda ci_id
-  asl
-  ldx ll
-  adc ll_lut,x
-  tax
-  lda f:$7F0000,x
-  bne @have
-  ; a new slot from the free stacks
-  phx
-  ldx ll
-  ldy ll_s1,x
-  lda st_n,y
-  bne @pop
-  ldy ll_s2,x
-  lda st_n,y
-  bne @pop
-  plx
-  lda #0                     ; (no slot left: a blank cell; the pools are sized so this does not happen)
-  bra @put
-@pop: dec a
-  sta st_n,y
-  asl
-  adc st_free,y
-  tax
-  lda f:$7F0000,x
-  plx
-  sta f:$7F0000,x            ; lut[id] = slot
-  sta ci_slot
-  jsr TileUp
-  lda ci_slot
-@have:
-  sta ci_slot
-  asl
-  ldx ll
-  adc ll_ref,x
-  tax
-  lda f:$7F0000,x
-  inc a
-  sta f:$7F0000,x
-  ; the entry: slot | attr <<8 | flips
-  ldx ll
-  lda ll_attr,x
-  clc
-  adc ci_id
-  sta p2
-  lda ll_attrB,x
-  adc #0
-  sta p2+2
-  lda ci_slot
-  sec
-  sbc ll_base,x
-  sta ci_slot
-  lda [p2]
-  and #$FF
-  xba
-  ora ci_slot
-  sta ci_slot
-  lda ci_cell
-  and #$C000
-  ora ci_slot
+  jsr InWin
+  bcs @cell
+  jsr CellIn
 @put:
   pha
   lda ci_row
@@ -475,6 +427,90 @@ ColIn:
   rts
 @nob:
   sec
+  rts
+
+; InWin: carry set = row ci_row of layer ll is outside the world's row window (only layer 0 has one)
+InWin:
+  .a16
+  .i16
+  lda ll
+  bne @in
+  lda w_on
+  beq @in
+  lda ci_row
+  sec
+  sbc w_wt
+  cmp #32
+  rts                        ; (carry set when outside)
+@in: clc
+  rts
+
+; CellIn: the cell ci_cell (tile id | flips) of layer ll gets a slot (its tile uploaded if new): A = its map entry
+CellIn:
+  .a16
+  .i16
+  lda ci_cell
+  and #$0FFF
+  sta ci_id
+  asl
+  ldx ll
+  adc ll_lut,x
+  tax
+  lda f:$7F0000,x
+  bne @have
+  ; a new slot from the free stacks
+  phx
+  ldx ll
+  ldy ll_s1,x
+  lda st_n,y
+  bne @pop
+  ldy ll_s2,x
+  lda st_n,y
+  bne @pop
+  plx
+  lda #0                     ; (no slot left: a blank cell; the pools are sized so this does not happen)
+  rts
+@pop: dec a
+  sta st_n,y
+  asl
+  adc st_free,y
+  tax
+  lda f:$7F0000,x
+  plx
+  sta f:$7F0000,x            ; lut[id] = slot
+  sta ci_slot
+  jsr TileUp
+  lda ci_slot
+@have:
+  sta ci_slot
+  asl
+  ldx ll
+  adc ll_ref,x
+  tax
+  lda f:$7F0000,x
+  inc a
+  sta f:$7F0000,x
+  ; the entry: slot | attr <<8 | flips
+  ldx ll
+  lda ll_attr,x
+  clc
+  adc ci_id
+  sta p2
+  lda ll_attrB,x
+  adc #0
+  sta p2+2
+  lda ci_slot
+  sec
+  sbc ll_base,x
+  sta ci_slot
+  lda [p2]
+  and #$FF
+  xba
+  ora ci_slot
+  sta ci_slot
+  lda ci_cell
+  and #$C000
+  ora ci_slot
   rts
 
 ; TileUp: upload tile ci_id into slot ci_slot of layer ll
@@ -545,8 +581,27 @@ ColOut:
   lda cn
   beq @done
   dec cn
+  lda [cp]
+  and #$FF
+  sta ci_row
+  jsr InWin
+  bcs @next
   ldy #1
   lda [cp],y
+  jsr CellOut
+@next:
+  lda cp
+  clc
+  adc #3
+  sta cp
+  bra @cell
+@done:
+  rts
+
+; CellOut: A = a cell (tile id | flips) of layer ll: its slot's count down, the slot freed at 0
+CellOut:
+  .a16
+  .i16
   and #$0FFF
   asl
   ldx ll
@@ -554,7 +609,7 @@ ColOut:
   sta t2                     ; &lut[id]
   tax
   lda f:$7F0000,x
-  beq @next
+  beq @r
   sta t0
   asl
   ldx ll
@@ -563,7 +618,7 @@ ColOut:
   lda f:$7F0000,x
   dec a
   sta f:$7F0000,x
-  bne @next
+  bne @r
   ldx t2
   lda #0
   sta f:$7F0000,x
@@ -581,14 +636,148 @@ ColOut:
   sta f:$7F0000,x
   tyx
   inc st_n,x
-@next:
-  lda cp
+@r: rts
+
+; ---- RowWin: A = the world's scroll y (the row on the screen's first world line). Keeps the world's row window
+; around it: a row a frame when it moves; all at once (the columns dropped and brought back) when it jumps.
+RowWin:
+  AI16
+  stz ll
+  ldx w_on
+  bne :+
+  rtl
+: lsr
+  lsr
+  lsr
+  sec
+  sbc #3
+  bpl :+
+  lda #0
+: cmp w_nsrc
+  bcc :+
+  lda w_nsrc
+: sta t3                     ; the wanted top
+  lda ll_fresh
+  beq :+
+  lda t3                     ; (nothing in yet)
+  sta w_wt
+  rtl
+: lda t3
+  sec
+  sbc w_wt
+  beq @r
+  bpl :+
+  eor #$FFFF
+  inc a
+: cmp #3
+  bcc @step
+  ; a jump: out with every column, the new window, in again (LayerScroll brings them)
+@drop: lda ll_cr
+  sec
+  sbc ll_cl
+  bmi :+
+  lda ll_cl
+  jsr ColOut
+  inc ll_cl
+  bra @drop
+: lda #1
+  sta ll_fresh
+  lda t3
+  sta w_wt
+@r: rtl
+@step:
+  lda t3
+  cmp w_wt
+  bcc @up
+  lda w_wt                   ; down: row wt out, wt+32 in
+  sta w_out
+  clc
+  adc #32
+  sta w_in
+  inc w_wt
+  bra @go
+@up: lda w_wt                ; up: row wt+31 out, wt-1 in
+  clc
+  adc #31
+  sta w_out
+  lda w_wt
+  dec a
+  sta w_in
+  dec w_wt
+@go: ; the row buffer: blank, then each column's cell on the new row
+  ldx #0
+  lda #0
+: sta f:rowbuf,x
+  inx
+  inx
+  cpx #128
+  bne :-
+  lda ll_cl
+  sta w_c
+@col: lda w_c
+  sec
+  sbc ll_cr
+  beq :+
+  bpl @wr
+: lda w_c
+  jsr ColFind
+@cell: lda cn
+  beq @nc
+  dec cn
+  lda [cp]
+  and #$FF
+  cmp w_out
+  bne :+
+  ldy #1
+  lda [cp],y
+  jsr CellOut
+  bra @nx
+: cmp w_in
+  bne @nx
+  sta ci_row
+  ldy #1
+  lda [cp],y
+  sta ci_cell
+  jsr CellIn
+  pha
+  lda w_c
+  and #63
+  asl
+  tax
+  pla
+  sta f:rowbuf,x
+@nx: lda cp
   clc
   adc #3
   sta cp
   bra @cell
-@done:
-  rts
+@nc: inc w_c
+  bra @col
+@wr: ; the map row (two 32-entry halves)
+  lda #^rowbuf
+  sta t7
+  lda #$80
+  sta t6
+  lda w_in
+  and #31
+  asl
+  asl
+  asl
+  asl
+  asl
+  clc
+  adc #VR_MAP1
+  pha
+  ldx #.loword(rowbuf)
+  ldy #64
+  jsl VqPush
+  pla
+  clc
+  adc #$400
+  ldx #.loword(rowbuf)+64
+  ldy #64
+  jsl VqPush
+  rtl
 
 ; VqFlush: run the VRAM queue now (forced blank, loading)
 VqFlush:

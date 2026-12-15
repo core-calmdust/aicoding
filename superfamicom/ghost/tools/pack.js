@@ -37,7 +37,10 @@ for (const s of list) {
   const world = L.cutLayer(L.readImg('world' + s, st.world.w, st.world.h), { bpp: 4, npal: 1, ncol: 15 });
   const H = {}; H.world = putLayer(P + 'WORLD', world, 4, () => 2 << 2);
   // --- mid (BG2): palettes 3-7
-  const mid = L.cutLayer(L.readImg(th + '-mid', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
+  // a theme with no mid strip shows its far strip on BG2 instead (4bpp: the hall's mirrors, the big top's stands)
+  let mid = L.cutLayer(L.readImg(th + '-mid', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
+  const farMid = mid.tiles.tiles.length === 0;
+  if (farMid) mid = L.cutLayer(L.readImg(th + '-far', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
   H.mid = putLayer(P + 'MID', mid, 4, (p) => (3 + p) << 2);
   // --- sky + far (BG3, 2bpp): the backdrop takes the sky's bands; the top of the sky stays put, the far strip scrolls
   const sky = L.splitSky(L.readImg(th + '-sky', 320, 240));
@@ -46,7 +49,7 @@ for (const s of list) {
   const comp = { w: 640, h: 240, data: Buffer.alloc(640 * 240 * 4) };
   for (let y = 0; y < 240; y++) for (let x = 0; x < 640; x++) {
     const o = (y * 640 + x) * 4;
-    if (far.data[o + 3] >= 128) { far.data.copy(comp.data, o, o, o + 4); continue; }
+    if (!farMid && far.data[o + 3] >= 128) { far.data.copy(comp.data, o, o, o + 4); continue; }
     const sy = y - 14; if (sy < 0 || sy >= 240) continue;
     const so = (sy * 320 + (x % 320)) * 4; if (sky.rest.data[so + 3] >= 128) sky.rest.data.copy(comp.data, o, so, so + 4);
   }
@@ -59,6 +62,11 @@ for (const s of list) {
   for (let y = 0; y < farCut.h; y++) farCut.data.copy(both.data, y * both.w * 4, y * 640 * 4, (y + 1) * 640 * 4);
   for (let y = 0; y < skyTop.h; y++) skyTop.data.copy(both.data, (y * both.w + 640) * 4, y * 256 * 4, (y + 1) * 256 * 4);
   const bg3 = L.cutLayer(both, { bpp: 2, npal: 6, ncol: 3 });
+  // far and sky share BG3's slots 1-415 (416-511 are the HUD's): the sky stays in whole, the far strip a window of
+  // 34 columns at a time; a theme with too many tiles (clouds, stars) has its most alike tiles merged
+  const BG3_SLOTS = 415, winMax = (cols, w, cyc) => { let m = 0; const n = cols.length; for (let c = 0; c < (cyc ? n : Math.max(1, n - w)); c++) { const u = new Set(); for (let k = 0; k < w; k++) { const cc = cyc ? (c + k) % n : c + k; if (cc < n) for (const e of cols[cc]) u.add(e[1]); } m = Math.max(m, u.size); } return m; };
+  const bg3Fits = (cols) => { const sk = new Set(); for (const c of cols.slice(80, 112)) for (const e of c) sk.add(e[1]); const fw = winMax(cols.slice(0, 80), 34, true); let both = 0; for (let c = 0; c < 80; c++) { const u = new Set(sk); for (let k = 0; k < 34; k++) for (const e of cols[(c + k) % 80]) u.add(e[1]); both = Math.max(both, u.size); } return both <= BG3_SLOTS; };
+  const nm = L.reduceTiles(bg3, bg3Fits, 2); if (nm) console.log('  bg3: merged', nm, 'tiles to fit');
   const farL = Object.assign({}, bg3, { cols: bg3.cols.slice(0, 80) });
   const skyL = Object.assign({}, bg3, { cols: bg3.cols.slice(80, 112) });
   // one tile set for both: descriptors point at the same tiles (the sky's 32 columns are a second descriptor)
@@ -79,7 +87,8 @@ for (const s of list) {
   rom.sym(P + 'PAL', H.pal = rom.put(cg));
   // --- backdrop colours, one per sky row (240)
   // as HDMA data for the backdrop (CGADD 0, 0, colour): black, the HUD's separator ('2'), then the 240 sky rows
-  const gb = Buffer.alloc(8 + 240 * 4 + 4); gb.writeUInt16LE(C.c15(...SP.PAL['2']), 6); gb.writeUInt16LE(C.c15(...SP.PAL['1']), 8 + 240 * 4 + 2);  // + the stage card's caption band ('1') sky.grad.forEach((c, i) => gb.writeUInt16LE(c, 8 + i * 4 + 2));
+  const gb = Buffer.alloc(8 + 240 * 4 + 4); gb.writeUInt16LE(C.c15(...SP.PAL['2']), 6); gb.writeUInt16LE(C.c15(...SP.PAL['1']), 8 + 240 * 4 + 2);  // + the stage card's caption band ('1')
+  sky.grad.forEach((c, i) => gb.writeUInt16LE(c, 8 + i * 4 + 2));
   rom.sym(P + 'GRAD', H.grad = rom.put(gb));
   // --- the course
   const co = course(st, b => rom.put(b));
@@ -93,12 +102,14 @@ for (const s of list) {
   const KM = require('./course').KINDS; let km = 0; for (const w of st.waves) if (KM[w[1]] < 9) km |= 1 << KM[w[1]];
   n16(km, 55);
   { const nb = Buffer.from(st.name + '\0', 'latin1'); hd.writeUIntLE(rom.put(nb), 57, 3); } n16(st.par || 0, 60);
-  n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
+  n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0) | (farMid ? 4 : 0), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
   stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
   rom.sym(P + 'WORLDTILES', world.tiles.tiles.length);
   rom.sym(P + 'MIDTILES', mid.tiles.tiles.length);
   rom.sym(P + 'BG3TILES', bg3.tiles.tiles.length);
+  const skyU = new Set(); for (const c of skyL.cols) for (const e of c) skyU.add(e[1]);
+  console.log('  window: world', winMax(world.cols, 34, false), 'mid', winMax(mid.cols, 34, true), 'far', winMax(farL.cols, 34, true), 'sky', skyU.size);
   console.log('stage', s, th, 'world', world.tiles.tiles.length, 'mid', mid.tiles.tiles.length, 'bg3', bg3.tiles.tiles.length, 'pal', world.pals.length, mid.pals.length, bg3.pals.length);
 }
 // the stage table

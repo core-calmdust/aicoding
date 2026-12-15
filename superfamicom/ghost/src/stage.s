@@ -19,7 +19,7 @@ st_cruise: .res 2         ; 8.8
 st_fast: .res 2
 st_slow: .res 2
 st_total: .res 2
-st_flags: .res 2          ; 1 dark, 2 boss
+st_flags: .res 2          ; 1 dark, 2 boss, 4 the far strip is on BG2 (no mid strip)
 st_bossx: .res 2
 st_lap: .res 2
 st_par: .res 2             ; par (s)
@@ -162,7 +162,7 @@ StageLoad:
   sta $4347                  ; the backdrop HDMA's data bank
   A16
   ; the free-slot stacks: 0 = BG1's own slots 1-255, 1 = BG1's or BG2's 257-511, 640-703 and 768-1023 (512-639 is
-  ; BG2's map; 256 is BG2's tile 0, blank), 2 = far 1-255, 3 = sky 256-415 (416-511: the HUD's)
+  ; BG2's map; 256 is BG2's tile 0, blank), 2 = BG3's far and sky 1-415 (416-511: the HUD's), 3 unused
   ldx #0
 @st: stz st_n,x
   lda STK_ADDR,x
@@ -187,13 +187,9 @@ StageLoad:
   lda #257
   ldy #255
   jsl StackFill
-  ldx #4
+  ldx #4                     ; BG3: far and sky share slots 1-415 (one tile set, one lut)
   lda #1
-  ldy #255
-  jsl StackFill
-  ldx #6
-  lda #256
-  ldy #160
+  ldy #415
   jsl StackFill
   ; layer 0: world (BG1), slots from stack 0 then 1
   ldx #0
@@ -224,7 +220,19 @@ StageLoad:
   lda #0
   ldy #1024
   jsl LayerInit
-  ; layer 1: mid (BG2), slots from stack 1
+  ; a world taller than the map keeps a window of 32 rows (RowWin)
+  stz w_on
+  stz w_wt
+  ldy #2
+  lda [p0],y
+  sec
+  sbc #32
+  beq :+
+  bmi :+
+  sta w_nsrc
+  lda #1
+  sta w_on
+: ; layer 1: mid (BG2), slots from stack 1
   ldx #2
   lda #VR_MAP2
   sta ll_map,x
@@ -282,7 +290,7 @@ StageLoad:
   ldy #6
   jsr HdrPtr
   lda #1
-  ldy #255
+  ldy #415
   jsl LayerInit
   ; layer 3: sky top (BG3 rows 0-11, columns 0-31), slots 256-447
   ldx #6
@@ -298,11 +306,11 @@ StageLoad:
   lda #12
   sta ll_nrows,x
   stz ll_cyc,x
-  lda #LUT3
+  lda #LUT2                  ; (the far strip's: they share BG3's tiles)
   sta ll_lut,x
   lda #REF0+$1000
   sta ll_ref,x
-  lda #6
+  lda #4
   sta ll_s1,x
   sta ll_s2,x
   stz ll_split,x
@@ -310,7 +318,7 @@ StageLoad:
   ldy #9
   jsr HdrPtr
   lda #256
-  ldy #160
+  ldy #0                     ; (the counts were cleared with the far strip's)
   jsl LayerInit
   ldy #33
   lda [hdr],y

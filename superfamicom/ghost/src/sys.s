@@ -181,13 +181,8 @@ NmiFast:
   plb
   lda RDNMI
   A16
-  lda frame_ready
-  beq @skip
-  stz frame_ready
-  jsr NmiUploads
-@skip:
-  ; the top HUD's colours: HDMA rewrites CGRAM 25-30 for the bottom row every frame, so they are put back every
-  ; frame too (a slow frame uploads nothing else)
+  ; the top HUD's colours first (HDMA rewrites CGRAM 25-30 for the bottom row every frame, so they are put back every
+  ; frame; first, because a CGRAM DMA still running when the frame starts would be broken by the HDMA's CGADD writes)
   A8
   lda hdma_on
   and #1 << HD_HUD
@@ -206,6 +201,13 @@ NmiFast:
   lda #1
   sta MDMAEN
 : A16
+  lda frame_ready
+  beq @skip
+  stz frame_ready
+  jsr NmiUploads
+@skip:
+  A8
+: A16
   inc nmi_count
   AI16
   pld
@@ -222,6 +224,34 @@ NmiUploads:
   sta INIDISP
   ; the HDMA tables first: they must be set before line 0 however long the uploads take
   jsr HdmaSwap
+  ; palettes next: a CGRAM DMA still running when the frame starts would be broken by the HDMA's CGADD writes
+  lda #<CGDATA
+  sta BBAD0
+  lda #$00
+  sta DMAP0
+  ldy #0
+@cg: cpy cg_n
+  bcs @cgd
+  A16
+  tya
+  asl
+  tax
+  A8
+  lda cg_start,x
+  sta CGADD
+  A16
+  lda cg_src,x
+  sta A1T0L
+  lda cg_len,x
+  sta DAS0L
+  A8
+  lda cg_bank,x
+  sta A1B0
+  lda #1
+  sta MDMAEN
+  iny
+  bra @cg
+@cgd:
   ; OAM
   stz OAMADDL
   stz OAMADDH
@@ -264,34 +294,6 @@ NmiUploads:
   iny
   bra @vq
 @vqd:
-  ; palettes
-  lda #<CGDATA
-  sta BBAD0
-  lda #$00
-  sta DMAP0
-  ldy #0
-@cg: cpy cg_n
-  bcs @cgd
-  A16
-  tya
-  asl
-  tax
-  A8
-  lda cg_start,x
-  sta CGADD
-  A16
-  lda cg_src,x
-  sta A1T0L
-  lda cg_len,x
-  sta DAS0L
-  A8
-  lda cg_bank,x
-  sta A1B0
-  lda #1
-  sta MDMAEN
-  iny
-  bra @cg
-@cgd:
   ; BG1 and BG2 scroll (BG3's comes from HDMA)
   lda sh_bg2h
   sta BG2HOFS

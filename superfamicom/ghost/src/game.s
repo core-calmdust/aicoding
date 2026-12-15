@@ -89,13 +89,21 @@ LayerScrollX:
   lda #0                    ; sky: fixed
   jml LayerScroll
 @world:
+  lda cam_y+2
+  jsl RowWin
+  ldx #0
   lda cam_x+2
   sec
   sbc world_x0
   jml LayerScroll
 @mid:
-  lda cam_x+2               ; × 0.35 ≈ 90/256
+  lda cam_x+2               ; × 0.35 ≈ 90/256 (the far strip's 0.15 when it is on BG2)
   ldy #90
+  lda st_flags
+  and #4
+  beq :+
+  ldy #38
+: lda cam_x+2
   jsr MulF
   jml LayerScroll
 @far:
@@ -121,8 +129,12 @@ MulF:
 ; per frame: stream the layers, set BG1 scroll, build the HDMA tables
 StageScroll:
   AI16
-  lda #3000
-  sta ll_vmax
+  lda #3000                  ; (less what this frame queued already: a stage card's pieces)
+  sec
+  sbc vq_bytes
+  bcs :+
+  lda #0
+: sta ll_vmax
   ldx #0
 @l: phx
   jsl LayerScrollX
@@ -162,12 +174,21 @@ HdmaBuild:
   clc
   adc #(96 - (16 + 80 - 14))
   sta hv_far
+  lda st_flags
+  and #4
+  bne :+
   lda cam_y+2
   ldy #90
   jsr MulF
   sec
   sbc #4
-  sta hv_mid
+  bra :++
+: lda cam_y+2                ; (the far strip on BG2: × 0.15, two lines higher)
+  ldy #38
+  jsr MulF
+  sec
+  sbc #6
+: sta hv_mid
   ; --- BG3: HUD top 16 lines, sky to the split, far to line 215, HUD bottom
   ldx hd_set
   A8
@@ -225,8 +246,12 @@ HdmaBuild:
   sta f:hd_bg3+25,x
   A16
   ; --- BG2: mid strip, HOFS cam×0.35, VOFS: strip row y on line 16 + y - 12 → VOFS = -4 (set at NMI)
-  lda cam_x+2
   ldy #90
+  lda st_flags
+  and #4
+  beq :+
+  ldy #38
+: lda cam_x+2
   jsr MulF
   sta sh_bg2h
   lda hv_mid
