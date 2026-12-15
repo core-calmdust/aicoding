@@ -383,12 +383,16 @@ const SCR = {
     if (t > 24) for (let j = Math.max(0, ((t - 24) / 22 | 0) - 4); j * 22 + 24 <= t; j++) this.firework(j, t - 24 - j * 22);
     // the moon and its halo
     K.disc(160, 92, 66, '2'); K.disc(160, 92, 60, '3'); K.disc(160, 92, 54, 'E'); K.disc(158, 90, 52, 'D'); K.disc(150, 80, 10, 'E'); K.disc(184, 106, 7, 'E'); K.disc(176, 70, 5, 'E');
-    // golden clouds (こあ2 2026-12-15「金の雲の形を以前テコ入れしたようなリアルな感じの雲に」): the banks of GAME OVER's night
-    // (MochiScenery.nightCloud) lit gold by the moon, a far row behind the pounding and a near row in front of its feet
-    this.goldClouds(t, 0);
     // Tsukimi pounding mochi on the moon, the King turning it between the blows (こあ2 2026-12-15「もっと餅つきしてる感じに」)
     this.pound(t);
-    this.goldClouds(t, 1);
+    // golden clouds drifting across the moon's foot (こあ2 2026-12-15: the round ones, as before — the nightCloud banks
+    // looked like bread — with the dark gap under the two raised middle puffs filled in)
+    for (let i = 0; i < 4; i++) {
+      const x = ((i * 97 + t * 0.25) % 400) - 40, y = 130 + (i & 1) * 12;
+      D.rect(x - 2, y - 4, 40, 8, 'n');
+      for (let k = 0; k < 4; k++) { K.disc(x + k * 12, y - (k === 1 || k === 2 ? 4 : 0), 7, 'n'); K.disc(x + k * 12 - 1, y - 2 - (k === 1 || k === 2 ? 4 : 0), 5, 'm'); }
+      D.rect(x - 6, y + 3, 48, 3, 'n');
+    }
     // the cast walks by on the clouds: the yokai who paid, Kurobane flying over them with his ledger closed
     const CAST = [['tanuki0', 'tanuki1'], ['wisp0', 'wisp1'], ['daruma0', 'daruma_side'], ['kasa0', 'kasa1'], ['crow0', 'crow1'], ['oni0', 'oni1']];
     const span = 320 + CAST.length * 30 + 60, base = (t * 0.5) % span - CAST.length * 30 - 30;
@@ -411,17 +415,6 @@ const SCR = {
       if (t > 80) this.sealRound(x1 - 22, y0 + 23, 12, ['END'], K.k(t, 80, 86), -0.2);
       g.restore(); this.scrollRollers(x0, x1, y0, y1);
     }
-  },
-  // the golden cloud banks: layer 0 far (slow, higher, dimmer), layer 1 near (lower, brighter); each wraps round the screen
-  goldClouds(t, layer) {
-    const SC = window.MochiScenery;
-    const L = layer ? [[0, 72, 16, 5], [130, 64, 15, 17], [250, 76, 17, 29]] : [[20, 88, 22, 41], [170, 96, 24, 53], [310, 84, 21, 67]];
-    const pal = layer ? ['F', 'm', 'l', 'D'] : ['3', 'F', 'E', 'l'], v = layer ? 0.3 : 0.15, y0 = layer ? 152 : 142;
-    L.forEach(([x, w, h, seed], i) => {
-      const cv = SC.nightCloud(w, h, seed, pal, i & 1 ? -1 : 1), span = 320 + w + 40;
-      const xx = ((x + t * v) % span + span) % span - w - 20;
-      SC.cloudRows(D.g, cv, xx, y0 - h + (i & 1) * 3, t, i * 1.7 + layer);
-    });
   },
   /* the mochi pounding (こあ2 2026-12-15「ENDの餅つきをもっと餅つきしてる感じに」): a real yokogine — a log head on a handle at a
      right angle — swung by Tsukimi over her shoulder and down flat onto the mochi in the usu; the mochi squashes, clings to
