@@ -359,8 +359,9 @@ G.drawClear = function () {
     const st = F.stamp(word, BP.red, 190, 60);
     g.save(); g.translate(x + w - 110, y + 150); g.rotate(-0.22); g.scale(s, s); g.globalAlpha = Math.min(1, k * 2); g.drawImage(st, -95, -30); g.restore();
   }
-  // the clock carried over
-  if (t > 120) D.text('TIME LEFT ' + Math.max(0, Math.ceil((S.time || 0) / 60)) + ' SEC  >  NEXT DISTRICT', 320, 438, BP.st6, { a: 'c', sh: BP.ink });
+  // where the night goes next (the clock is not carried over: it was paid as the TIME LEFT bonus)
+  const nx = !S.tut && window.BroomWorld.STAGES[(S.si || 0) + 1];
+  if (t > 120 && nx) D.text('NEXT: ' + nx.name, 320, 438, BP.st6, { a: 'c', sh: BP.ink });
   if (t > 150 && blink(t)) D.text('PUSH A', 320, 456, BP.gd2, { a: 'c', sh: BP.ink });
 };
 
