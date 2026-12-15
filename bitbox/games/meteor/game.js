@@ -20,11 +20,11 @@ const smooth = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
 
 /* ---------------- the feel (claude/bitbox-meteor-spec.md §2 keeps the values and why) ---------------- */
 const G = 0.0019;            // gravity, units/frame² (the pipe's radius is 1)
-const CARVE = 0.00125;       // the lever's push along the wall, with the swing
-const BRAKE = 0.0008;        // against it
+const CARVE = 0.0022;        // the lever's push along the wall, with the swing (2026-12-15: 0.00125 → 0.0022, こあ「わかりづらい」: holding one way now climbs to the lip in about a second)
+const BRAKE = 0.0005;        // against it (0.0008 → 0.0005)
 const FRICT = 0.9965;        // the swing's loss a frame
 const DZ = 1.08;             // the camera rides this far behind Nova
-const SPIN = 0.17, SPINA = 0.028, FLIP = 0.135, FLIPA = 0.022;   // spin / flip rates (rad/frame) and how fast they come up
+const SPIN = 0.17, SPINA = 0.028, FLIP = 0.16, FLIPA = 0.03;   // spin / flip rates (rad/frame) and how fast they come up (2026-12-15: flip 0.135/0.022 → 0.16/0.03)
 const YTOL = 0.52, PTOL = 0.75, PERF = 0.2;   // landing: how far off square the board may be (spin, flip), and "perfect"
 const HOPV = 0.042;          // A on the wall: a hop off it
 const COMBO_T = 200;         // frames a combo waits for the next trick
@@ -195,8 +195,11 @@ const Gm = {
     P.top = Math.max(P.top, 1 - r);
     const easy = S.gm === 'easy' ? 1 : 0;
     // spin (← →) and flip (↑ ↓); let go and the board turns to the nearest square
-    if (lr) P.yv += (lr * SPIN - P.yv) * SPINA * 3; else { const tgt = Math.round(P.yaw / Math.PI) * Math.PI; P.yv += ((tgt - P.yaw) * (0.07 + easy * 0.04) - P.yv) * 0.25; }
-    if (ud) P.pv += (ud * FLIP - P.pv) * FLIPA * 3; else { const tgt = Math.round(P.pit / TAU) * TAU; P.pv += ((tgt - P.pit) * (0.06 + easy * 0.04) - P.pv) * 0.25; }
+    // let go past a third of the way to the next half turn (spin) or whole turn (flip) and it carries on round to it
+    // (2026-12-15, こあ「わかりづらい」: before, it rounded to the nearest, so a short flip fell back to none)
+    const commit = (v, unit, vel, k) => { const u = v / unit, d = sgn(vel); return (Math.abs(vel) < 0.02 ? Math.round(u) : d > 0 ? Math.ceil(u - k) : Math.floor(u + k)) * unit; };
+    if (lr) P.yv += (lr * SPIN - P.yv) * SPINA * 3; else { const tgt = commit(P.yaw, Math.PI, P.yv, 0.3); P.yv += ((tgt - P.yaw) * (0.09 + easy * 0.04) - P.yv) * 0.25; }
+    if (ud) P.pv += (ud * FLIP - P.pv) * FLIPA * 3; else { const tgt = commit(P.pit, TAU, P.pv, 0.25); P.pv += ((tgt - P.pit) * (0.08 + easy * 0.04) - P.pv) * 0.25; }
     P.yaw += P.yv; P.pit += P.pv;
     // A held: the grab
     if (I.a && !P.hop) { P.grab = Math.min(1, P.grab + 0.18); P.grabT++; if (P.grabT === 6) this.sfx('grab'); } else P.grab = Math.max(0, P.grab - 0.2);
@@ -265,7 +268,7 @@ const Gm = {
   wipeOut(why) {
     const S = this.S, P = S.P;
     if (P.inv > 0 && why !== 'crooked') return;
-    P.wipe = 70; P.air = 0; P.grab = 0; P.yv = 0; P.pv = 0;
+    P.wipe = 70; P.why = why; P.air = 0; P.grab = 0; P.yv = 0; P.pv = 0;
     const an = Math.atan2(P.x || Math.sin(P.a), -(P.y || -Math.cos(P.a))); P.a = P.a - wrapA(P.a) + an;
     P.w *= 0.3;
     S.combo.n = 0; S.combo.pts = 0; S.combo.list = []; S.trick = { name: 'WIPEOUT!', pts: 0, wipe: 1, t: 0 };
@@ -547,6 +550,7 @@ const Gm = {
     if (goal === 'boost') ok = Tt.smash >= 1;
     if (goal === 'gates') ok = Tt.gates >= 2;
     if (S.combo.n > Tt.combo) Tt.combo = S.combo.n;
+    if (goal === 'boost' && !(S.P.boostT > 0)) S.gauge = 100;   // the boost lesson: the gauge refills until a rock is smashed
     if (Tt.fin && !ok) { Tt.miss = (Tt.miss || 0) + 1; this.sfx('nope'); this.tutLesson(); return; }   // to the end without it: once more
     if (!Tt.ok && ok) { Tt.ok = 1; Tt.okT = 0; this.sfx('perfect'); this.pop(S.P, 'OK!', '#7ef6ff', 70); if (this.onTut) this.onTut(); }
     if (Tt.ok && ++Tt.okT > 90) {
