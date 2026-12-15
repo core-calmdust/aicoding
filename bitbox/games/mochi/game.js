@@ -673,7 +673,8 @@ const G = {
     S.dar = S.dar.filter(d => !d.dead);
     if (S.onibi) { const o = S.onibi; o.t++; const ang = Math.atan2(P.y - 8 - o.y, P.x - o.x); const sp = 0.42 * spd; o.x += Math.cos(ang) * sp; o.y += Math.sin(ang) * sp; if (o.stun > 0) { o.stun--; o.x -= Math.cos(ang) * sp; o.y -= Math.sin(ang) * sp; } }
     // a hot daruma (blown back by the fan) knocks out what it hits
-    for (const d of S.dar) if (d.hot) for (const e of S.en) if (e.st !== 'kicked' && e.st !== 'wait' && e.st !== 'spawn' && Math.abs(Ph.wdx(e.x, d.x)) < 12 && Math.abs(e.y - d.y) < 12) { if (e.type === 'oni') { if (e.st !== 'stun' && e.st !== 'fall') this.stun(e, 170); d.vx = -d.vx; } else this.kickOff(e); }
+    // the oni and the kasa-obake can't be beaten (こあ2 2026-12-15「からかさおばけもアオベエと同じく倒せない敵に」): a hot daruma only stuns them and bounces off
+    for (const d of S.dar) if (d.hot) for (const e of S.en) if (e.st !== 'kicked' && e.st !== 'wait' && e.st !== 'spawn' && Math.abs(Ph.wdx(e.x, d.x)) < 12 && Math.abs(e.y - d.y) < 12) { if (e.type === 'oni' || e.type === 'kasa') { if (e.st !== 'stun' && e.st !== 'fall') this.stun(e, e.type === 'oni' ? 170 : 200); d.vx = -d.vx; } else this.kickOff(e); }
     // jump-over scoring
     if (P.st === 'air') {
       let n = 0;
@@ -698,7 +699,7 @@ const G = {
         continue;
       }
       if (!hit(e, 6.5)) continue;
-      if (e.st === 'stun') { this.kickOff(e); continue; }
+      if (e.st === 'stun') { if (e.type !== 'kasa') this.kickOff(e); continue; }   // a stunned kasa-obake is harmless but can't be kicked, like the oni
       if (e.hot) { this.kickOff(e); continue; }   // a daruma Pyon blew back is hers: touching it kicks it away (it used to kill her)
       return this.die();
     }

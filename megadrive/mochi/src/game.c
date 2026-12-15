@@ -414,7 +414,7 @@ static void step_enemies(s32 ox) {
   for (e = S.dar, end = S.dar + MAX_DAR; e < end; e++) { Actor *d = e, *f, *fe; if (!d->used || !d->hot) continue;
     for (f = S.en, fe = S.en + S.nen; f < fe; f++) {
       if (f->st == ES_KICKED || f->st == ES_WAIT || f->st == ES_SPAWN) continue;
-      if (ABS(wdx(f->x, d->x)) < FX(12) && ABS(f->y - d->y) < FX(12)) { if (f->type == EN_ONI) { if (f->st != ES_STUN && f->st != ES_FALL) stun(f, 170); d->vx = -d->vx; } else kick_off(f); }
+      if (ABS(wdx(f->x, d->x)) < FX(12) && ABS(f->y - d->y) < FX(12)) { if (f->type == EN_ONI || f->type == EN_KASA) { if (f->st != ES_STUN && f->st != ES_FALL) stun(f, f->type == EN_ONI ? 170 : 200); d->vx = -d->vx; } else kick_off(f); }   /* neither can be beaten */
     } }
   /* jump-over scoring, rel (where each was from her, for the next frame's jump-over) and the contact, in one pass */
   { u8 air = P->st == ST_AIR, hit = !S.inv; s32 px = P->x, py = P->y;
@@ -438,7 +438,7 @@ static void step_enemies(s32 ox) {
         continue;
       }
       if (!(ab < 1664 && ABS(e->y - py) < 1920)) continue;
-      if (st == ES_STUN || e->hot) { kick_off(e); continue; }
+      if (st == ES_STUN || e->hot) { if (e->type != EN_KASA) kick_off(e); continue; }   /* a stunned kasa-obake is harmless but can't be kicked, like the oni */
       die(); died = 1; hit = 0;
     }
     if (n) { add_score(n == 1 ? 100 : n == 2 ? 300 : 600, P->x, P->y - FX(24), 3); snd_sfx(SFX_ITEM); }
