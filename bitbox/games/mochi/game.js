@@ -961,12 +961,12 @@ const G = {
   },
   /* ---- the sounds of the scenes between stages (こあ2 2026-12-13「PAIDのスタンプを押すときなどに効果音が欲しい」), on the frames
      screens.js / drawIntro animate them; the Mega Drive and NEOGEO (megadrive/mochi/src/game.c bt_sfx) play the same */
-  // the stage card: Kurobane swoops in and pulls the notice open, the King's seal slams down (T 44..50), it rolls up, he flies off
+  // the stage card: Kurobane swoops in and pulls the notice open, it rolls up, he flies off. The King's seal (T 44..50) lands
+  // silently: the stamp sound is the PAID seal's alone (こあ2 2026-12-15「Paidで鳴らすハンコの音がステージ開始時にもなるのが気になる」)
   introSfx(t) {
     if (this.S.tut) return;
     if (t === 2 || t === 140) Chip.sfx('whoosh');
     else if (t === 20 || t === 132) Chip.sfx('scroll');
-    else if (t === 66) Chip.sfx('stamp');
   },
   // the avalanche (u: frames since PAY UP!): the alarm, the bills pouring down, the PAST DUE notice landing on top
   crushSfx(u) {

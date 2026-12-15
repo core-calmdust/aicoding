@@ -1114,13 +1114,11 @@ intro_step:
   jsr card_qnum
 @nd:
   jsr card_sprites
-  ; the sounds (as the arcade's introSfx): the paper unrolling, the King's seal slammed down (card.py: 32 x 32 → 24 x 24 at 47), rolling up
+  ; the sounds (as the arcade's introSfx): the paper unrolling, rolling up (the King's seal at 47 lands silently: the stamp
+  ; sound is the PAID seal's alone, こあ2 2026-12-15)
   lda g_t+1
   bne @ns
   lda g_t
-  ldx #SFX_STAMP
-  cmp #47
-  beq @s
   ldx #SFX_SCROLL
   cmp #2
   beq @s
