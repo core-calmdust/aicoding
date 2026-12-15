@@ -269,14 +269,33 @@ function banner(txt) {
     for (let k = 0; k < 18; k++) { const x = 0.7 + k * 0.72; H.poly(g, [x - 0.24, 1.95 + Math.sin(k / 17 * Math.PI) * 0.45, x + 0.24, 1.95 + Math.sin(k / 17 * Math.PI) * 0.45, x, 2.5 + Math.sin(k / 17 * Math.PI) * 0.45], ['gd2', 'scf2', 'pk2', 'cream'][k % 4]); }
   });
 }
-function gate() {
-  // the district's end: a great hoop of stars over the way, CHECK POINT (lettering drawn live by render)
-  return SP(16, 13, 8, 13, 10, g => {
+// a few capitals, 5×7 dots, for the gates' signboards
+const FONT5 = { C: '01110100011000010000100000100001110', H: '10001100011000111111100011000110001', E: '11111100001000011110100001000011111', K: '10001100101010011000101001001010001',
+  P: '11110100011000111110100001000010000', O: '01110100011000110001100011000101110', I: '01110001000010000100001000010001110', N: '10001110011010110011100011000110001',
+  T: '11111001000010000100001000010000100', G: '01110100011000010111100011000101111', A: '01110100011000111111100011000110001', L: '10000100001000010000100001000011111' };
+function letters(g, txt, cx, y, d, c) {
+  const w = txt.length * 6 * d - d; let x = cx - w / 2;
+  for (const ch of txt) { const f = FONT5[ch]; if (f) for (let k = 0; k < 35; k++) if (f[k] === '1') H.rect(g, x + (k % 5) * d, y + ((k / 5) | 0) * d, d, d, c); x += 6 * d; }
+}
+function gate(txt) {
+  // a great hoop of stars over the way on two lamp posts, its signboard lettered: CHECK POINT on the way, GOAL at the end
+  return SP(16, 13, 8, 13, 20, g => {
     for (const x of [1.2, 14.8]) { H.rect(g, x - 0.5, 3, 1.0, 10, 'st3'); H.rect(g, x - 0.5, 3, 0.3, 10, 'st5'); H.rect(g, x - 0.8, 12.4, 1.6, 0.6, 'st2'); H.ell(g, x, 2.6, 0.7, 0.8, 'lamp'); }
     g.lineWidth = 0.7; g.strokeStyle = BP.gd1; g.beginPath(); g.arc(8, 8.5, 6.8, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
     g.lineWidth = 0.35; g.strokeStyle = BP.gd2; g.beginPath(); g.arc(8, 8.5, 6.8, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
     for (let k = 0; k <= 10; k++) { const a = Math.PI * (1.08 + k * 0.084); H.star(g, 8 + Math.cos(a) * 6.8, 8.5 + Math.sin(a) * 6.8, 0.45, 'gd3', 5); }
-    H.rect(g, 3.2, 3.1, 9.6, 1.6, 'tl1'); H.rect(g, 3.3, 3.2, 9.4, 1.4, 'tl2'); H.rect(g, 3.3, 3.2, 9.4, 0.2, 'tl3');
+    // the signboard hanging from the hoop on two chains
+    for (const x of [4.2, 11.8]) H.rect(g, x - 0.05, 2.0, 0.1, 1.2, 'st5');
+    H.rect(g, 3.0, 3.0, 10, 1.7, 'gd1'); H.rect(g, 3.15, 3.15, 9.7, 1.4, txt === 'GOAL' ? 'hat1' : 'tl1'); H.rect(g, 3.15, 3.15, 9.7, 0.15, txt === 'GOAL' ? 'hat2' : 'tl2');
+    letters(g, txt, 8, 3.5, 0.1, 'gd3');
+    if (txt === 'GOAL') for (const x of [4.2, 11.8]) H.star(g, x, 3.85, 0.42, 'gd2', 5);
+  });
+}
+function mstar() {
+  // a magic star: a fat five-pointed star of light with a face of sparkle (MAGIC back), turning slowly in the air
+  return SP(1.4, 1.4, 0.7, 0.7, 40, g => {
+    H.star(g, 0.7, 0.74, 0.66, 'mg1', 5, 0.5); H.star(g, 0.7, 0.72, 0.54, 'mg2', 5, 0.5); H.star(g, 0.66, 0.66, 0.3, 'pk2', 5, 0.5);
+    H.ell(g, 0.58, 0.56, 0.08, 0.1, 'white');
   });
 }
 function balloon(v) {
@@ -429,7 +448,7 @@ function forStage(st, si) {
   const rnd = rndOf(300 + si * 131), snow = !!st.snow;
   const S = { house: [], lamp: lamp(), torch: torch(), pine: [0, 1, 2].map(v => pine(v, snow || st.key === 'train')), ring: ring(0), gring: ring(1),
     stall: stall(), boat: [boat(0), boat(1)], lighthouse: lighthouse(), tower: tower(), belframe: belframe(), bell: bell(), keep: keep(),
-    banner: banner(st.name), gate: gate(), balloon: [0, 1, 2].map(balloon), crow: [crow(0), crow(1)], sigil: sigil(), parcel: parcel(), firework: firework(),
+    banner: banner(st.name), gate: gate('GOAL'), cpgate: gate('CHECK POINT'), mstar: mstar(), balloon: [0, 1, 2].map(balloon), crow: [crow(0), crow(1)], sigil: sigil(), parcel: parcel(), firework: firework(),
     resident: [0, 1, 2, 3].map(resident), span: {},
     barrel: barrel(), crates: crates(), planter: [planter(0), planter(1)], bench: bench(), fountain: fountain(), buoy: buoy(), snowman: snowman(), post: post(),
     woodpile: woodpile(), flagpole: [flagpole(0), flagpole(1)], statue: statue(), floatlamp: [0, 1, 2].map(floatlamp) };

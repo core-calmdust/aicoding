@@ -206,31 +206,31 @@ function cobblesBand(g, a, b, rnd, th) {
 const STAGES = [
   { key: 'harbor', name: 'HARBOR LIGHTS', snow: 0, moon: [470, 70, 44], sky: ['sky0', 'sky1', 'sky2', 'sky3', 'glow1'],
     th: { roof: ['rf0', 'rf1', 'tl1', 'rf2'], cob: ['st2', 'st3', 'st1'], walls: ['wm2', 'wm3', 'st3', 'wm1', 'st4', 'tl2'], trim: 'cream' },
-    time: 41, deliveries: 6, skyline: 'harbor', extra: ['washing', 'crows', 'washing'],
+    pace: 0.92, deliveries: 6, skyline: 'harbor', extra: ['washing', 'crows', 'washing'],
     route: [[70, 0, 0, 'canal', 'start'], [180, 0.5, 0, 'canal', 'rings'], [150, -0.7, 0, 'street', 'deliver'], [160, 0, 0, 'harbor', 'harbor'],
       [180, 0.9, 0, 'harbor', 'deliver'], [140, -0.4, 0, 'street', 'lines'], [170, 0.6, 0, 'canal', 'bridges'], [160, -0.8, 0, 'street', 'deliver'],
       [150, 0, 0, 'harbor', 'rings'], [120, 0, 0, 'harbor', 'goal']] },
   { key: 'market', name: 'LANTERN MARKET', snow: 0, moon: [180, 80, 40], sky: ['sky0', 'sky1', 'sky3', 'sky4', 'glow2'],
     th: { roof: ['rf0', 'tl1', 'rf1', 'tl2'], cob: ['wm1', 'wm2', 'st2'], walls: ['wm3', 'wm4', 'tl3', 'scf0', 'wm2', 'gd1'], trim: 'cream' },
-    time: 43, deliveries: 7, skyline: 'market', extra: ['lanterns', 'balloon', 'washing'],
+    pace: 0.85, deliveries: 7, skyline: 'market', extra: ['lanterns', 'balloon', 'washing'],
     route: [[70, 0, 0, 'market', 'start'], [170, -0.6, 0, 'market', 'lanterns'], [160, 0.8, 2, 'market', 'deliver'], [150, 0, -2, 'street', 'balloons'],
       [170, -1.0, 0, 'market', 'deliver'], [150, 0.7, 0, 'canal', 'bridges'], [170, 0, 0, 'market', 'lanterns'], [170, -0.6, 0, 'market', 'deliver'],
       [140, 0.4, 0, 'street', 'rings'], [120, 0, 0, 'market', 'goal']] },
   { key: 'clock', name: 'CLOCKWORK SQUARE', snow: 0, moon: [300, 60, 52], sky: ['sky0', 'sky1', 'sky2', 'sky4', 'glow1'],
     th: { roof: ['rf0', 'rf1', 'rf2', 'rf3'], cob: ['st1', 'st2', 'st3'], walls: ['st3', 'st4', 'wm2', 'st2', 'wm3', 'wd3'], trim: 'st6' },
-    time: 49, deliveries: 8, skyline: 'clock', extra: ['crows', 'washing', 'crows'],
+    pace: 0.87, deliveries: 8, skyline: 'clock', extra: ['crows', 'washing', 'crows'],
     route: [[70, 0, 0, 'street', 'start'], [160, 1.0, 4, 'street', 'crows'], [160, -1.1, 4, 'street', 'deliver'], [150, 0, 0, 'plaza', 'bells'],
       [170, 0.9, -3, 'street', 'deliver'], [150, -0.9, -3, 'canal', 'bridges'], [160, 1.2, 0, 'street', 'crows'], [160, 0, 0, 'plaza', 'deliver'],
       [170, -0.8, 2, 'street', 'deliver'], [130, 0, 0, 'plaza', 'goal']] },
   { key: 'snow', name: 'SNOWY HILLS', snow: 1, moon: [520, 74, 46], sky: ['sky0', 'sky1', 'sky2', 'sky3', 'sky5'],
     th: { roof: ['sn1', 'sn2', 'sn1', 'sn3'], cob: ['sn1', 'sn2', 'sn0'], walls: ['wd2', 'wd3', 'wm2', 'st3', 'wd1', 'tl2'], trim: 'sn3' },
-    time: 44, deliveries: 7, skyline: 'snow', extra: ['pine', 'gust', 'crows', 'pine'],
+    pace: 0.85, deliveries: 7, skyline: 'snow', extra: ['pine', 'gust', 'crows', 'pine'],
     route: [[70, 0, 0, 'snow', 'start'], [180, 0.7, 8, 'meadow', 'gusts'], [170, -0.9, -6, 'snow', 'deliver'], [170, 0.5, 10, 'meadow', 'rings'],
       [180, -0.6, -12, 'snow', 'deliver'], [160, 1.0, 6, 'meadow', 'gusts'], [170, -0.8, -6, 'snow', 'deliver'], [160, 0.3, 4, 'meadow', 'pines'],
       [150, 0, -4, 'snow', 'deliver'], [120, 0, 0, 'snow', 'goal']] },
   { key: 'castle', name: 'MOONLIT CASTLE', snow: 0, moon: [330, 90, 64], sky: ['sky0', 'sky0', 'sky1', 'sky2', 'hat1'],
     th: { roof: ['rf0', 'rf1', 'rf2', 'st1'], cob: ['st1', 'st2', 'st3'], walls: ['st3', 'st4', 'st2', 'st5', 'wm2', 'st3'], trim: 'gd2' },
-    time: 45, deliveries: 8, skyline: 'castle', extra: ['firework', 'crows', 'firework'],
+    pace: 0.83, deliveries: 8, skyline: 'castle', extra: ['firework', 'crows', 'firework'],
     route: [[70, 0, 0, 'street', 'start'], [170, -0.7, 2, 'street', 'deliver'], [160, 0.9, 0, 'castle', 'fireworks'], [170, 0, 3, 'castle', 'gates'],
       [170, -1.0, 0, 'street', 'deliver'], [160, 0.8, 4, 'castle', 'fireworks'], [170, -0.5, 0, 'castle', 'gates'], [160, 0.6, 3, 'street', 'deliver'],
       [160, 0, 2, 'castle', 'finale'], [140, 0, 0, 'castle', 'goal']] },
@@ -238,7 +238,7 @@ const STAGES = [
 // the training glade (the tutorial): a short loop of lanes over a snowy meadow
 const TRAIN = { key: 'train', name: 'PRACTICE MEADOW', snow: 0, moon: [400, 70, 50], sky: ['sky0', 'sky1', 'sky2', 'sky3', 'glow1'],
   th: { roof: ['rf0', 'rf1', 'tl1', 'rf2'], cob: ['st2', 'st3', 'st1'], walls: ['wm2', 'wm3', 'st3', 'wm1', 'st4', 'tl2'], trim: 'cream' },
-  time: 99, deliveries: 2, skyline: 'harbor', loop: true,
+  deliveries: 2, skyline: 'harbor', loop: true,
   // one lap of the practice meadow (the lessons go round it): rings, a house, washing lines, rings, a house, lines;
   // the turns add up to a full circle so the lap closes
   route: [[200, 0, 0, 'meadow', 'rings'], [150, 1.2, 0, 'street', 'deliver'], [200, 0, 0, 'street', 'lines'], [150, 1.2, 0, 'street', 'free'],
@@ -275,7 +275,7 @@ function build(si, train) {
   // smooth the bound across a change of kind (no wall appears out of nowhere)
   for (let pass = 0; pass < 2; pass++) for (let i = 1; i < N; i++) { if (BW[i] > BW[i - 1] + 0.25) BW[i] = BW[i - 1] + 0.25; }
   for (let i = N - 2; i >= 0; i--) { if (BW[i] > BW[i + 1] + 0.25) BW[i] = BW[i + 1] + 0.25; }
-  const tk = { si, st, N, C, HD, Y, KIND, SEC, BW, OBJ, kinds, rings: [], tgts: [], haz: [], loop: !!st.loop, goal: N - 60 };
+  const tk = { si, st, N, C, HD, Y, KIND, SEC, BW, OBJ, kinds, rings: [], lines: [], tgts: [], haz: [], stars: [], cps: [], loop: !!st.loop, goal: N - 60 };
   const put = (i, o) => { if (i < 0 || i >= N) return; (OBJ[i] || (OBJ[i] = [])).push(o); return o; };
   tk.put = put;
   // ---- along every section: the houses, lamps, the second row behind ----
@@ -332,7 +332,7 @@ function build(si, train) {
   secs.forEach(([n, , , kind, ev], k) => {
     const a = at, b = at + n; at = b;
     const bw = BOUND[kind];
-    const ring = (i, x, yy, gold) => { const o = put(i, { k: 'ring', x, y: yy, id: tk.rings.length, gold: gold ? 1 : 0 }); tk.rings.push({ i, x, y: yy, gold: gold ? 1 : 0 }); return o; };
+    const ring = (i, x, yy, gold, ln) => { const o = put(i, { k: 'ring', x, y: yy, id: tk.rings.length, gold: gold ? 1 : 0 }); tk.rings.push({ i, x, y: yy, gold: gold ? 1 : 0, ln: ln == null ? -1 : ln }); return o; };
     const tgt = (i, sd, hy, kind2) => {
       const x = sd * (HOUSE_AT[KIND[i]] || 7.4);
       // the house itself, lit up, and the place to throw to (its chimney or a balcony)
@@ -342,7 +342,8 @@ function build(si, train) {
       // clear the ordinary houses right there
       for (let j = i - 3; j <= i + 3; j++) if (OBJ[j]) OBJ[j] = OBJ[j].filter(o => !(o.k === 'house' && !o.tgt && !o.back && Math.sign(o.x) === sd));
     };
-    const line = (i0, n0, x0, x1, y0, y1, gap, gold) => { for (let j = 0; j < n0; j++) ring(i0 + j * gap, x0 + (x1 - x0) * j / Math.max(1, n0 - 1), y0 + (y1 - y0) * j / Math.max(1, n0 - 1), gold && j === n0 - 1); };
+    // a line of rings; its stretch is kept (tk.lines) so that nothing is put on the way from one ring to the next
+    const line = (i0, n0, x0, x1, y0, y1, gap, gold) => { const ln = tk.lines.length; tk.lines.push({ i0, i1: i0 + (n0 - 1) * gap }); for (let j = 0; j < n0; j++) ring(i0 + j * gap, x0 + (x1 - x0) * j / Math.max(1, n0 - 1), y0 + (y1 - y0) * j / Math.max(1, n0 - 1), gold && j === n0 - 1, ln); };
     // extra obstacles between the rings and the houses (こあ 2026-12-15「障害物が少ない」): what the district has,
     // where the street allows it; never on a house (the targets clear 8 either side) nor on a ring line
     const H = {
@@ -354,8 +355,11 @@ function build(si, train) {
       firework: i => tk.haz.push({ i, k: 'firework', x: (rnd() * 2 - 1) * Math.min(bw - 1, 5), y: 4 }),
       gust: i => tk.haz.push({ i, k: 'gust', dir: rnd() < 0.5 ? 1 : -1, len: 34 }),
     };
-    const near = i => tk.tgts.some(T0 => Math.abs(T0.i - i) < 9) || tk.rings.some(r => Math.abs(r.i - i) < 3);
-    const extras = (spots) => { const kinds = st.extra || ['crows']; spots.forEach(i => { if (i < a + 8 || i > b - 8 || near(i)) return; H[kinds[(rnd() * kinds.length) | 0]](i); }); };
+    // (こあ 2026-12-15「リングの進行方向に障害物を置くと理不尽」): they are offered often, and once every ring is placed
+    // those that would stand on the way to or from a ring are taken away again (clearOfRings below)
+    const near = i => tk.tgts.some(T0 => Math.abs(T0.i - i) < 9) || tk.rings.some(r => Math.abs(r.i - i) < 2);
+    const extras = (spots) => { const kinds = st.extra || ['crows']; spots.forEach(i => { if (i < a + 8 || i > b - 8 || near(i)) return; const n0 = tk.haz.length, o0 = OBJ[i] ? OBJ[i].length : 0; H[kinds[(rnd() * kinds.length) | 0]](i); for (let q = n0; q < tk.haz.length; q++) { tk.haz[q].ex = 1; if (OBJ[i] && OBJ[i].length > o0) tk.haz[q].obj = OBJ[i][OBJ[i].length - 1]; } }); };
+    const every = (i0, i1, d) => { const o = []; for (let i = i0; i <= i1; i += d) o.push(i); return o; };
     if (ev === 'start') { put(a + 30, { k: 'banner', x: 0, y: 0, txt: st.name }); return; }
     if (ev === 'goal') { put(a + 20, { k: 'gate', x: 0, y: 0 }); tk.goal = a + 20; return; }
     if (ev === 'free') return;
@@ -365,7 +369,7 @@ function build(si, train) {
       line(a + 20, 6, -bw * 0.6, bw * 0.6, 2, 2, 7);
       line(a + 75, 5, bw * 0.5, -bw * 0.3, 1.2, 6.5, 8, true);
       if (ev === 'harbor') { put(a + 60, { k: 'boat', x: -7, y: 0 }); put(a + 120, { k: 'boat', x: -12, y: 0, v: 1 }); put(a + 140, { k: 'lighthouse', x: -22, y: 0 }); line(a + 125, 4, -3, -6, 3, 1.2, 7); }
-      extras(ev === 'harbor' ? [a + 64, a + 116] : [a + 64, a + 118, a + 140]);
+      extras(every(a + 12, b - 12, 17));
       return;
     }
     if (ev === 'deliver') {
@@ -380,11 +384,11 @@ function build(si, train) {
         // a few rings leading to the right side and height
         line(i - 34, 3, 0, sd * bw * 0.55, 2.5, 4.4, 8);
       });
-      extras([a + 12, a + Math.round(n * 0.36), a + Math.round(n * 0.64), b - 12]);
+      extras(every(a + 12, b - 12, 19));
       return;
     }
     if (ev === 'lines') {   // washing lines across the street: over or under
-      for (let j = 0; j < 4; j++) { const i = a + 25 + j * 30, hh = 2.6 + (j & 1) * 1.6; put(i, { k: 'washing', x: 0, y: hh, w: bw + 2.4 }); tk.haz.push({ i, k: 'washing', y: hh, w: bw + 2.4 }); ring(i, (j & 1 ? -1 : 1) * bw * 0.4, hh + (j & 1 ? -1.6 : 1.6)); }
+      for (let j = 0; j < 4; j++) { const i = a + 25 + j * 30, hh = 2.6 + (j & 1) * 1.6; put(i, { k: 'washing', x: 0, y: hh, w: bw + 2.4 }); tk.haz.push({ i, k: 'washing', y: hh, w: bw + 2.4 }); ring(i, (j & 1 ? -1 : 1) * bw * 0.4, hh + (j & 1 ? -2.0 : 1.6)); }   // (under: far enough below that the ring's top is clear of the line)
       return;
     }
     if (ev === 'lanterns') {   // strings of paper lanterns, a gap to slip through
@@ -397,16 +401,18 @@ function build(si, train) {
       for (let j = 0; j < 3; j++) { const i = a + 30 + j * 45; put(i, { k: 'bridge', x: 0, y: 0, w: bw + 1.6 }); tk.haz.push({ i, k: 'bridge', w: bw + 1.6 }); ring(i, 0, 1.4, j === 2); }
       return;
     }
-    if (ev === 'crows') { for (let j = 0; j < 4; j++) { const i = a + 30 + j * 32; tk.haz.push({ i, k: 'crows', x: ((j * 29) % 5 - 2) * 1.4, y: 3 + (j % 2) * 2.5, n: 5 }); } line(a + 20, 6, bw * 0.5, -bw * 0.5, 1.5, 1.5, 22); return; }
+    // the crows wheel overhead: the rings run low under them (crows low enough to touch the ring line were unfair)
+    if (ev === 'crows') { for (let j = 0; j < 4; j++) { const i = a + 30 + j * 32; tk.haz.push({ i, k: 'crows', x: ((j * 29) % 5 - 2) * 1.4, y: 4.0 + (j % 2) * 2.0, n: 5 }); } line(a + 20, 6, bw * 0.5, -bw * 0.5, 1.5, 1.5, 22); return; }
     if (ev === 'bells') {   // the bell towers on the square, their bells swinging over the way
       put(a + 60, { k: 'tower', x: -10, y: 0 }); put(a + 110, { k: 'tower', x: 11, y: 0 });
       for (let j = 0; j < 3; j++) { const i = a + 40 + j * 38; tk.haz.push({ i, k: 'bell', x: (j - 1) * 3.4, y: 5.4 }); put(i, { k: 'belframe', x: (j - 1) * 3.4, y: 5.4 }); }
-      line(a + 30, 5, -6, 6, 2, 2, 24, true);
+      line(a + 24, 5, -6, 6, 1.7, 1.7, 24, true);   // between the bells, not under them
       return;
     }
     if (ev === 'gusts') { for (let j = 0; j < 3; j++) tk.haz.push({ i: a + 30 + j * 50, k: 'gust', dir: j & 1 ? 1 : -1, len: 40 }); line(a + 20, 8, -4, 4, 2.5, 5, 18); return; }
-    if (ev === 'pines') { for (let j = 0; j < 10; j++) put(a + 10 + j * 14, { k: 'pine', x: ((j * 41) % 9 - 4) * 2.2, y: 0, v: j % 3, big: 1 }); for (let j = 0; j < 10; j++) tk.haz.push({ i: a + 10 + j * 14, k: 'pine', x: ((j * 41) % 9 - 4) * 2.2 }); line(a + 15, 6, 0, 0, 7.2, 7.2, 20, true); return; }
-    if (ev === 'fireworks') { for (let j = 0; j < 4; j++) tk.haz.push({ i: a + 30 + j * 32, k: 'firework', x: ((j * 3) % 5 - 2) * 2.4, y: 4 }); line(a + 20, 7, -5, 5, 4, 2, 20); return; }
+    // a wood of tall pines; the ring line runs down the middle, so no pine stands on it
+    if (ev === 'pines') { const px = j => { const x = ((j * 41) % 9 - 4) * 2.2; return Math.abs(x) < 2.6 ? (j & 1 ? 1 : -1) * 3.3 : x; }; for (let j = 0; j < 10; j++) { put(a + 10 + j * 14, { k: 'pine', x: px(j), y: 0, v: j % 3, big: 1 }); tk.haz.push({ i: a + 10 + j * 14, k: 'pine', x: px(j) }); } line(a + 15, 6, 0, 0, 7.2, 7.2, 20, true); return; }
+    if (ev === 'fireworks') { for (let j = 0; j < 4; j++) tk.haz.push({ i: a + 30 + j * 32, k: 'firework', x: ((j * 3) % 5 - 2) * 2.4, y: 4 }); line(a + 20, 7, -5, 5, 2.2, 1.6, 20); return; }   // the rings run under the bursts
     if (ev === 'gates') { for (let j = 0; j < 3; j++) { const i = a + 30 + j * 46; put(i, { k: 'archgate', x: 0, y: 0, w: bw + 2 }); tk.haz.push({ i, k: 'archgate', w: bw + 2 }); ring(i, (j - 1) * 2, 2.6); } return; }
     if (ev === 'finale') {   // the princess's tower: one big delivery to its balcony
       put(a + 90, { k: 'keep', x: 9, y: 0 });
@@ -415,8 +421,70 @@ function build(si, train) {
       return;
     }
   });
+  clearOfRings(tk);
+  if (!tk.loop) {
+    // ---- the checkpoints (こあ 2026-12-15「一定の区間でタイムエクステンドするレースゲー方式」): a gate at the start of the
+    // 4th and the 7th section, and the goal; passing one adds the next stretch's time to the clock and fills the magic.
+    // Nothing stands in the way at a gate.
+    const starts = []; let s0 = 0; for (const sc of secs) { starts.push(s0); s0 += sc[0]; }
+    const cpAt = (st.cps || [3, 6]).map(k => starts[k] + 4);
+    const SPAN = ['washing', 'lanterns', 'bridge', 'archgate', 'belframe'];
+    for (const c of cpAt) {
+      tk.haz = tk.haz.filter(h => Math.abs(h.i - c) > 10);
+      for (let j = c - 10; j <= c + 10; j++) if (OBJ[j]) OBJ[j] = OBJ[j].filter(o => !SPAN.includes(o.k) && !(o.k === 'pine' && o.big));
+      put(c, { k: 'gate', x: 0, y: 0, cp: 1 });
+    }
+    tk.cps = cpAt.concat([tk.goal]);
+    // ---- the magic stars: a little trail of three low over the way in each stretch of road between the events, where
+    // nothing else is (MAGIC back: こあ 2026-12-15「MAGIC回復の手段が欲しい」); flying low for them is worth it
+    const r3 = rndOf(9000 + si * 17);
+    const free = i => !tk.haz.some(h => h.k !== 'gust' && Math.abs(h.i - i) < 8) && !tk.rings.some(r => Math.abs(r.i - i) < 5) && !tk.tgts.some(T0 => Math.abs(T0.i - i) < 7)
+      && !tk.lines.some(l => i > l.i0 - 4 && i < l.i1 + 4) && !tk.cps.some(c => Math.abs(c - i) < 6);
+    secs.forEach(([n, , , , ev], k) => {
+      if (ev === 'start' || ev === 'goal' || ev === 'free') return;
+      const a = starts[k], spots = [];
+      for (let i = a + 12; i < a + n - 18; i++) if (free(i) && free(i + 3) && free(i + 6)) spots.push(i);
+      if (!spots.length) return;
+      const picks = [spots[(r3() * spots.length) | 0]];
+      for (const i0 of picks) {
+        const bw = Math.min(BW[i0], 6) - 1.4, x0 = (r3() * 2 - 1) * bw, dx = (r3() < 0.5 ? -1 : 1) * 0.6;
+        for (let j = 0; j < 3; j++) { const i = i0 + j * 3, x = Math.max(-bw, Math.min(bw, x0 + dx * j)), id = tk.stars.length; tk.stars.push({ i, x, y: 1.1 }); put(i, { k: 'mstar', x, y: 1.1, id }); }
+      }
+    });
+  }
   // the goal: past the gate the route runs on a little (the stage-clear flight)
   return tk;
+}
+
+// the ways a player takes for the rings: each line from 10 segments before its first ring to 12 after its last, a ring
+// alone 8 before to 8 after; an extra obstacle that reaches into one (with half a unit to spare round the middle of
+// the ring) is taken away (spec §3).
+function ringWays(tk) {
+  const ways = [], by = {};
+  tk.rings.forEach(r => { if (r.ln < 0) ways.push([{ i: r.i - 8, x: r.x, y: r.y }, { i: r.i + 8, x: r.x, y: r.y }]); else (by[r.ln] = by[r.ln] || []).push(r); });
+  for (const k in by) { const L = by[k], f = L[0], l = L[L.length - 1]; ways.push([{ i: f.i - 10, x: f.x, y: f.y }].concat(L.map(r => ({ i: r.i, x: r.x, y: r.y })), [{ i: l.i + 12, x: l.x, y: l.y }])); }
+  return ways;
+}
+function wayAt(w, z) { for (let q = 0; q < w.length - 1; q++) { const A0 = w[q], B0 = w[q + 1]; if (z >= A0.i && z <= B0.i) { const u = B0.i > A0.i ? (z - A0.i) / (B0.i - A0.i) : 0; return { x: A0.x + (B0.x - A0.x) * u, y: A0.y + (B0.y - A0.y) * u }; } } return null; }
+function blocks(h, p, dz) {
+  const m = 0.6;
+  switch (h.k) {
+    case 'washing': return Math.abs(dz) < 0.6 && p.y > h.y - 1.15 - m && p.y < h.y + 0.3 + m;
+    case 'lanterns': return Math.abs(dz) < 0.6 && p.y > h.y - 0.75 - m && p.y < h.y + 0.35 + m && Math.abs(p.x - h.gap) > 1.15 - m;
+    case 'crows': return Math.abs(dz) < 2.4 && Math.abs(p.x - h.x) < 4.2 && Math.abs(p.y - h.y) < 2.3;
+    case 'pine': return Math.abs(dz) < 0.8 && Math.abs(p.x - h.x) < 1.4 + m;
+    case 'firework': return Math.abs(dz) < 0.8 && Math.hypot(p.x - h.x, p.y - 6) < 2.4 + m;
+  }
+  return false;
+}
+function clearOfRings(tk) {
+  const ways = ringWays(tk);
+  tk.haz = tk.haz.filter(h => {
+    if (!h.ex) return true;
+    for (const w of ways) { if (h.i < w[0].i - 3 || h.i > w[w.length - 1].i + 3) continue; for (let z = h.i - 2.5; z <= h.i + 2.5; z += 0.25) { const p = wayAt(w, z); if (p && blocks(h, p, z - h.i)) { if (h.obj) { const L = tk.OBJ[h.i]; if (L) tk.OBJ[h.i] = L.filter(o => o !== h.obj); } return false; } } }
+    return true;
+  });
+  for (const h of tk.haz) { delete h.ex; delete h.obj; }
 }
 
 /* ---------------- ground textures for a district (made when it starts) ---------------- */
