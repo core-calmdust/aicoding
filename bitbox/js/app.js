@@ -123,7 +123,7 @@ for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) do
 // the text loupe / callout even with user-select:none, and the double-tap guard above only acts once the finger lifts.
 // Refusing touchstart is what stops it on every browser; the stick, A/B, the screen and the 3D hall all work on pointer
 // events, which still arrive, and need no click (the move / jump halves of the screen as well). Menus, the list and the overlays keep their native taps and scrolling
-const noLoupe = el => el && el.closest && el.closest('#pad, #scr, #gl, #mzone, #jzone');   // (the touch halves too)
+const noLoupe = el => el && el.closest && el.closest('#pad, #scr, #gl, #mzone, #jzone, #azone');   // (the touch halves too)
 addEventListener('touchstart', e => { if (noLoupe(e.target)) e.preventDefault(); }, { passive: false, capture: true });
 document.addEventListener('selectstart', e => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!(el && el.closest && el.closest('input,textarea,select,[contenteditable]'))) e.preventDefault(); });
 document.addEventListener('contextmenu', e => { if (noLoupe(e.target)) e.preventDefault(); });
@@ -750,15 +750,17 @@ document.querySelectorAll('.pb').forEach(b => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); IN.last = 'touch'; b.setPointerCapture(e.pointerId); IN.down(k, 4); b.classList.add('on'); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { IN.up(k, 4); b.classList.remove('on'); });
 });
-// the aim stick of a twin-stick game (game.twinTouch(), IRON ZEPPELIN — こあ2 2026-12-13「スマホ→ツインスティックに」): it stands
-// in place of B while the game says so, and gives the way from its centre to the finger as IN.aim2 (an angle; null in
-// the middle or when let go). Unlike the move stick it is absolute — a touch at its rim aims that way at once — and the
-// grab is wide, so the thumb can stray off it while it is held (captured until it lifts)
-const apad = $('apad'); let apId = null, apC = [0, 0], apW = 150;
-// a tap on the stick does not aim (こあ2 2026-12-15「右レバーダブルタップでブロードサイド、その際にブレが起きないよう対策」): a
-// touch aims only once it has slid a little (a tenth of the stick) or been held 130 ms; one let go before that is a tap.
-// A second touch within 300 ms of a tap fires the broadside, and that touch does not aim either until it slides or
-// is held the same way. So a double tap leaves the guns where they were
+// the aim stick of a twin-stick game (game.twinTouch(), IRON ZEPPELIN — こあ2 2026-12-13「スマホ→ツインスティックに」): it
+// gives the way the guns should face as IN.aim2 (an angle; null when let go). Since こあ2 2026-12-15「右側も相対移動右半分で」
+// it is the right half of the screen (#azone), relative like the left: where the finger lands is the middle, the way it
+// slides from there is the aim (the middle trails the finger past the reach, so turning back answers at once). Both
+// sticks are drawn (levAt): see-through in their places at rest, and under the finger, held, wherever it lands
+// (こあ2「左右ともにレバー表示はないとわかりづらい…指を置き直した位置にレバーが表示される感じに」)
+const apad = $('apad'), az = $('azone'); let apId = null, apC = [0, 0], apW = 150;
+// a tap does not aim (こあ2 2026-12-15「右レバーダブルタップでブロードサイド、その際にブレが起きないよう対策」): a touch aims
+// only once it has slid a little (a tenth of the stick) or been held 130 ms; one let go before that is a tap. A second
+// touch within 300 ms of a tap, near it, fires the broadside, and that touch does not aim either until it slides or is
+// held the same way. So a double tap leaves the guns where they were
 const AP_HOLD = 130, AP_GAP = 300;
 let apPend = false, apT0 = 0, apP0 = [0, 0], apLast = [0, 0], apTapAt = -1e9, apTapP = [0, 0], apFireUp = 0;
 function apSet(x, y) {
@@ -768,30 +770,40 @@ function apSet(x, y) {
     if (Math.hypot(x - apP0[0], y - apP0[1]) < apW * 0.1 && performance.now() - apT0 < AP_HOLD) return;
     apPend = false;
   }
-  let dx = x - apC[0], dy = y - apC[1]; const d = Math.hypot(dx, dy), reach = apW * 0.36;
-  // calmer (こあ2 2026-12-14「右側がクイックすぎて操作しづらい」): a wider middle that does nothing, entered and left at
-  // different radii so a thumb resting at its edge does not flicker; back inside it the last way is kept (a small slip
-  // of the thumb does not swing the guns), and how far it is pushed past it goes as IN.aim2m (0..1, the turn speed)
-  const dead = apW * (IN.aim2 == null ? 0.17 : 0.12);
-  if (d >= dead) { IN.aim2 = Math.atan2(dy, dx); IN.aim2m = Math.min(1, (d - apW * 0.12) / (reach - apW * 0.12)); }
+  let dx = x - apC[0], dy = y - apC[1], d = Math.hypot(dx, dy); const reach = apW * 0.36;
+  if (d > reach) { apC = [x - dx / d * reach, y - dy / d * reach]; dx = x - apC[0]; dy = y - apC[1]; d = reach; }
+  // calm (こあ2 2026-12-14「右側がクイックすぎて操作しづらい」): a middle that does nothing, entered and left at different
+  // radii so a thumb resting at its edge does not flicker; back inside it the last way is kept (a small slip of the
+  // thumb does not swing the guns), and how far it is pushed past it goes as IN.aim2m (0..1, the turn speed)
+  const dead = apW * (IN.aim2 == null ? 0.12 : 0.08);
+  if (d >= dead) { IN.aim2 = Math.atan2(dy, dx); IN.aim2m = Math.min(1, (d - apW * 0.08) / (reach - apW * 0.08)); }
   else if (IN.aim2 != null) IN.aim2m = 0;
-  const k = Math.min(1, d / reach) * apW * 0.2;
-  apad.querySelector('b').style.transform = d ? `translate(calc(-50% + ${(dx / d * k).toFixed(1)}px), calc(-50% + ${(dy / d * k).toFixed(1)}px))` : '';
+  levKnob(apad, dx, dy, d, reach);
 }
-function apClear() { apId = null; IN.aim2 = null; IN.aim2m = 0; apad.querySelector('b').style.transform = ''; apad.classList.remove('act'); }
-apad.addEventListener('pointerdown', e => {
+function apClear() { apId = null; apPend = false; IN.aim2 = null; IN.aim2m = 0; apad.classList.remove('fire'); levHome(apad); az.classList.remove('act'); }
+// a drawn stick (the move lever or the aim stick of a twin game) brought under the finger while it is held, and home
+function levAt(el, cx, cy) {
+  el.style.transform = ''; const r = el.getBoundingClientRect(), [hx, hy] = toL(r.left + r.width / 2, r.top + r.height / 2), [fx, fy] = toL(cx, cy);
+  el.style.transform = `translate(${(fx - hx).toFixed(1)}px, ${(fy - hy).toFixed(1)}px)`; el.classList.add('act', 'held');
+}
+function levHome(el) { el.style.transform = ''; el.classList.remove('act', 'held'); levKnob(el, 0, 0, 0, 1); }
+function levKnob(el, dx, dy, d, reach) {
+  const k = Math.min(1, d / reach) * (el.offsetWidth || 150) * 0.2;
+  el.querySelector('b').style.transform = d ? `translate(calc(-50% + ${(dx / d * k).toFixed(1)}px), calc(-50% + ${(dy / d * k).toFixed(1)}px))` : '';
+}
+az.addEventListener('pointerdown', e => {
   e.preventDefault(); if (apId !== null) return; IN.last = 'touch'; apId = e.pointerId;
-  const r = apad.getBoundingClientRect(); apW = apad.offsetWidth || 150; apC = toL(r.left + r.width / 2, r.top + r.height / 2);
-  apPend = true; apT0 = performance.now(); apP0 = toL(e.clientX, e.clientY);
+  apW = apad.offsetWidth || 150; apC = apP0 = toL(e.clientX, e.clientY); apPend = true; apT0 = performance.now();
+  levAt(apad, e.clientX, e.clientY); az.classList.add('act');
   // the second tap: the broadside, at once (A is pressed for this step and let go the frame after, twinCheck)
   if (apT0 - apTapAt < AP_GAP && Math.hypot(apP0[0] - apTapP[0], apP0[1] - apTapP[1]) < apW * 0.45) { apTapAt = -1e9; IN.down('a', 4); apFireUp = 2; apad.classList.add('fire'); }
-  apad.classList.add('act'); apad.setPointerCapture(e.pointerId); apSet(e.clientX, e.clientY);
+  az.setPointerCapture(e.pointerId); apSet(e.clientX, e.clientY);
 });
-apad.addEventListener('pointermove', e => { if (e.pointerId === apId) apSet(e.clientX, e.clientY); });
-for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) apad.addEventListener(ev, e => {
+az.addEventListener('pointermove', e => { if (e.pointerId === apId) apSet(e.clientX, e.clientY); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) az.addEventListener(ev, e => {
   if (e.pointerId !== apId) return;
   if (ev === 'pointerup' && apPend && !apFireUp && !apad.classList.contains('fire')) { apTapAt = performance.now(); apTapP = apP0; }   // a tap: the first of a double tap?
-  apPend = false; apad.classList.remove('fire'); apClear();
+  apClear();
 });
 // the left half of the screen moves the ship (こあ2 2026-12-15「画面左半分（レバーなし）相対移動」): no lever is drawn; where a finger
 // lands is the middle, the way it slides from there is the direction (as the stick, dpSet), with a faint ring under it
@@ -839,11 +851,12 @@ function mzSet(x, y) {
     if (m === 0 || m === 1 || m === 7) want.r = 1; if (m === 3 || m === 4 || m === 5) want.l = 1; if (m === 1 || m === 2 || m === 3) want.d = 1; if (m === 5 || m === 6 || m === 7) want.u = 1; }
   for (const k in want) { if (want[k]) IN.down(k, 4); else IN.up(k, 4); }
   if (halfOn) guideSet(want);
+  else if (twinOn) { for (const k in want) dpad.querySelector('i.' + k).classList.toggle('on', !!want[k]); levKnob(dpad, dx, dy, d, MZ_REACH); }
   const ring = mz.querySelector('i'), dot = mz.querySelector('b');
   ring.style.transform = `translate(${mzO[0].toFixed(1)}px, ${mzO[1].toFixed(1)}px)`;
   dot.style.transform = `translate(${(mzO[0] + (d ? dx / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px, ${(mzO[1] + (d ? dy / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px)`;
 }
-function mzClear() { mzId = null; mzAx = 0; mzL = mzAy = mzAh = mzP = null; for (const k of ['l', 'r', 'u', 'd']) IN.up(k, 4); mz.classList.remove('act'); guideSet(null); }
+function mzClear() { mzId = null; mzAx = 0; mzL = mzAy = mzAh = mzP = null; for (const k of ['l', 'r', 'u', 'd']) IN.up(k, 4); mz.classList.remove('act'); guideSet(null); levHome(dpad); }
 // the drawn lever of a half-touch game (twinCheck): the arrows of the way held lit, the knob leaning that way; null: at rest
 function guideSet(want) {
   for (const k of ['l', 'r', 'u', 'd']) dpad.querySelector('i.' + k).classList.toggle('on', !!(want && want[k]));
@@ -851,7 +864,7 @@ function guideSet(want) {
   dpad.querySelector('b').style.transform = n ? `translate(calc(-50% + ${(x / n * k).toFixed(1)}px), calc(-50% + ${(y / n * k).toFixed(1)}px))` : '';
   dpad.classList.toggle('act', !!want);
 }
-mz.addEventListener('pointerdown', e => { e.preventDefault(); if (mzId !== null) return; IN.last = 'touch'; mzId = e.pointerId; mzO = toL(e.clientX, e.clientY); mz.classList.add('act'); mz.setPointerCapture(e.pointerId); mzSet(e.clientX, e.clientY); });
+mz.addEventListener('pointerdown', e => { e.preventDefault(); if (mzId !== null) return; IN.last = 'touch'; mzId = e.pointerId; mzO = toL(e.clientX, e.clientY); mz.classList.add('act'); if (twinOn) levAt(dpad, e.clientX, e.clientY); mz.setPointerCapture(e.pointerId); mzSet(e.clientX, e.clientY); });
 mz.addEventListener('pointermove', e => { if (e.pointerId === mzId) mzSet(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) mz.addEventListener(ev, e => { if (e.pointerId === mzId) mzClear(); });
 // the right half of a half-touch game (game.halfTouch(), ぺったんたん！ — こあ2 2026-12-15「右側どこでもタップでジャンプ、うちわだけボタン」):
@@ -881,14 +894,16 @@ function twinCheck() {
   const showA = half && !!(game.halfA && game.halfA());
   if (on === twinOn && half === halfOn && showA === halfAOn) return;
   halfAOn = showA;
-  // twin: the lever and A give way to the left half (mzone) and the aim stick (B's place; a double tap is A).
-  // half: the lever and A give way to the left half (mzone) and the right half (jzone, a tap anywhere there is A); B stays
+  // twin: A and B give way to the left half (mzone, moves) and the right half (azone, aims; a double tap is A).
+  // half: A gives way to the left half (mzone) and the right half (jzone, a tap anywhere there is A); B stays
   twinOn = on; halfOn = half; const mzOn = on || half, pd = $('pad'), pB = pd.querySelector('.pbB'), pA = pd.querySelector('.pbA');
   apad.hidden = !on; mz.hidden = !mzOn; jz.hidden = !half;
   // half: the lever is still drawn in its place, see-through and not to be held (a finger anywhere on the left half is the
   // lever), its arrows and knob showing the way held, so a first-timer sees there is a lever (こあ2 2026-12-15「ゲーム開始時に
   // 操作レバーが無いのが初見の人からすると違和感ありあり」; guideSet). The twin's left half stays bare (こあ2「レバーなし」)
-  pB.hidden = on; $('dpad').hidden = on; dpad.classList.toggle('guide', half); if (!half) guideSet(null); pA.hidden = mzOn && !showA; pd.classList.toggle('twin', on); pd.classList.toggle('half', half);
+  // twin: both sticks drawn (see-through at rest, under the finger while held: levAt), the right half aims (azone)
+  pB.hidden = on; $('dpad').hidden = false; dpad.classList.toggle('guide', half || on); apad.classList.toggle('guide', on); az.hidden = !on; mz.classList.toggle('lev', on);
+  if (!half) guideSet(null); pA.hidden = mzOn && !showA; pd.classList.toggle('twin', on); pd.classList.toggle('half', half);
   if (!on) apClear(); if (!mzOn) mzClear(); if (!half) jzClear();
   if (mzOn && dpId !== null) { dpId = null; dpClear(); }
   if (pA.hidden) { IN.up('a', 4); pA.classList.remove('on'); }
