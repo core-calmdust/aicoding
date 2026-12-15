@@ -5,9 +5,9 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--ui);font-weight:500;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #pad,#pad *,#scr,#scr *,#mzone,#jzone,#azone{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* no loupe / callout on the controls, see app.js noLoupe */
 #top{position:fixed;left:0;right:0;top:0;height:var(--hdr);display:flex;align-items:center;gap:6px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));z-index:20;background:linear-gradient(180deg,rgba(7,5,15,.92),rgba(7,5,15,.55));border-bottom:1px solid var(--line)}
-#top .home,#top .hb{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:2px solid #1d140c;background:#ffffff;color:#1d140c;box-shadow:0 2.5px 0 #1d140c;cursor:pointer;padding:0;transition:transform .1s,box-shadow .1s,background .12s}   /* the logo's cream and ink (こあ2 2026-12-16) */
+#top .home,#top .hb{width:31px;height:31px;margin-top:-2px;display:grid;place-items:center;border-radius:10px;border:2px solid #1d140c;background:#ffffff;color:#1d140c;box-shadow:0 2.5px 0 #1d140c;cursor:pointer;padding:0;transition:transform .1s,box-shadow .1s,background .12s}   /* the logo's cream and ink (こあ2 2026-12-16) */
 #top .home:active,#top .hb:active{transform:translateY(2px);box-shadow:0 .5px 0 #1d140c}
-#top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#top svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #top .hb:hover,#top .home:hover{background:#ffe9a8}
 .brand{display:flex;align-items:baseline;gap:6px;margin-left:4px;white-space:nowrap}
 .brand{align-items:center}.brand img{height:32px;width:auto;display:block;}
@@ -120,7 +120,7 @@ body.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
 body.lsp #top{bottom:0;height:auto;padding:0;background:none;border:0;pointer-events:none}
 body.lsp #top>*{pointer-events:auto}
 body.lsp #top .brand,body.lsp #top .sp{display:none}
-body.lsp #top .home,body.lsp #top .hb{position:absolute;width:36px;height:36px;background:rgba(10,6,25,.74);color:#ffffff;border-color:rgba(255,255,255,.4);box-shadow:none}   /* no backdrop blur: over the live screen it was redone every frame (heat) */
+body.lsp #top .home,body.lsp #top .hb{position:absolute;width:36px;height:36px;margin-top:0;background:rgba(10,6,25,.74);color:#ffffff;border-color:rgba(255,255,255,.4);box-shadow:none}   /* no backdrop blur: over the live screen it was redone every frame (heat) */
 body.lsp #top #btnRot,body.lsp #top #btnHow{left:calc(var(--sl) + 8px)}
 body.lsp #top #btnGames,body.lsp #top #btnPause,body.lsp #top #btnOpt,body.lsp #top .home{right:calc(var(--sr) + 8px)}
 body.lsp .pop{top:8px;right:calc(var(--sr) + 52px);max-height:calc(100% - 16px);overflow:auto}
