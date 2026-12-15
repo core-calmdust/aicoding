@@ -53,7 +53,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     this.loadStage(true); this.S.mode = 'opening'; this.S.t = 0; Chip.stop(); Chip.play('story');
   },
   // the building of the current stage (or lesson)
@@ -96,12 +96,12 @@ const G = {
     else { const P = S.P; Object.assign(P, { vx: 0, vy: 0, st: 'air', M: 0, wind: 0, sw: 0, lad: 0 }); P.helm = 1; P.inv = 120; }
     S.fx = []; S.pops = []; S.deb = []; S.shots = []; S.crum = []; S.shake = 0; S.chain = 0; S.chainT = 0;
   },
-  spd() { const S = this.S; return (S.gm === 'easy' ? 0.8 : 1) * Math.min(1.6, 1 + (S.round - 1) * 0.2); },
-  colSpd() { const S = this.S, d = this.def(); return (d.col || 0) * (S.gm === 'easy' ? 0.75 : S.gm === 'arcade' ? 1.15 : 1) * Math.min(1.5, 1 + (S.round - 1) * 0.15); },
+  spd() { const S = this.S; return (S.gm === 'easy' ? 0.8 : 1) * Math.min(1.6, 1 + (S.round - 1) * 0.2) * BB.rk(S, 0.08); },   // (× the DIP rank, core.js BB.rk)
+  colSpd() { const S = this.S, d = this.def(); return (d.col || 0) * (S.gm === 'easy' ? 0.75 : S.gm === 'arcade' ? 1.15 : 1) * Math.min(1.5, 1 + (S.round - 1) * 0.15) * BB.rk(S, 0.07); },
   flLabel(fi) { const L = this.L; if (!L) return ''; fi = Math.min(fi, L.n - 1); const d = this.def(); const bossPit = d.boss && fi === L.n - 1; return bossPit ? 'B1' : (fi === 0 ? 'RF' : (L.n - fi - (d.boss ? 1 : 0)) + 'F'); },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife && !S.tut) { S.lives++; S.nextLife += S.nextLife === 30000 ? 50000 : 80000; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, y: S.P.y - 30, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S) && !S.tut) { S.lives++; S.nextLife += S.nextLife === 30000 ? 50000 : 80000; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, y: S.P.y - 30, t: 80, n: '1UP!', c: 'm' }); }
   },
   setTile(c, r, k) { const i = r * W + c; if (this.L.g[i] === k) return; this.L.g[i] = k; this.S.mods.push([i, k]); },
   tile(c, r) { return Ph.tileAt(this.L, c, r); },
@@ -668,7 +668,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 30000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.mode = 'ready'; S.t = 0; Chip.play(this.resumeSong(S)); return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = 30000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.mode = 'ready'; S.t = 0; Chip.play(this.resumeSong(S)); return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -1013,7 +1013,7 @@ const G = {
     const yes = S.cs !== 1;
     D.text('YES', 80, 270, yes ? 'l' : '9', { a: 'c', s: 2 }); D.text('NO', 160, 270, !yes ? 'l' : '9', { a: 'c', s: 2 });
     D.text('▶', (yes ? 80 : 160) - 34, 274, 'p');
-    D.text('CREDIT ' + S.cont, 120, 300, '7', { a: 'c' });
+    D.text('CREDIT ' + BB.contN(S), 120, 300, '7', { a: 'c' });
   },
   /* ---- the story of CONTINUE? / GAME OVER (こあ 2026-12-12「幕間は物語に沿った動きのある演出に」) ---- */
   // Mr. Krush behind the detonator, both hands on the T-handle at hy; he chuckles on every push
@@ -1128,8 +1128,9 @@ const G = {
     if (S.mode === 'title') {
       this.drawBackdropTitle(t);
       this.logo(120, 70);
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 120, 140, '7', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 120, 140, '7', { a: 'c' });
       D.text('© 2026 CALMDUST', 120, 300, '6', { a: 'c' });
+      D.text(BB.coinTxt(), 236, 310, '9', { a: 'r', sh: false });
       // a little demo: Hanna dropping through the tower's floors
       const k = (t % 240) / 240, hy = 150 + Math.round(k * 150);
       D.spr(k * 8 % 1 < 0.5 ? 'h_pound' : 'h_fall', 112, hy - 20); D.spr('ham_down', 116, hy - 4);

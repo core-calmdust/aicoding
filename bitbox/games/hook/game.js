@@ -163,7 +163,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 100000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0, savedAll: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 100000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0, savedAll: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     Chip.stop(); Chip.play('story');
   },
   def() { return this.S.tut ? TRAIN : STAGES[this.S.stage]; },
@@ -171,7 +171,7 @@ const G = {
   roofY() { return STREET + this.floors() * FH; },
   floorOf(y) { return clamp(Math.floor((y - STREET) / FH) + 1, 1, this.floors()); },
   // the pace of the fire: the mode, the round, the stage
-  rate() { const S = this.S; return S.tut ? 0 : this.def().rate * (S.gm === 'easy' ? 0.7 : S.gm === 'arcade' ? 1.2 : 1) * (1 + 0.25 * ((S.round || 1) - 1)); },
+  rate() { const S = this.S; return S.tut ? 0 : this.def().rate * (S.gm === 'easy' ? 0.7 : S.gm === 'arcade' ? 1.2 : 1) * (1 + 0.25 * ((S.round || 1) - 1)) * BB.rk(S, 0.08); },   // (× the DIP rank, core.js BB.rk)
   // build the stage from its rows (stages.js)
   loadStage() {
     const S = this.S, def = this.def(), rows = def.rows, N = rows.length + 1;
@@ -224,7 +224,7 @@ const G = {
   tune() { const S = this.S, B = S.boss; return !B || S.bossDone ? this.def().music : B.k === 'inferno' ? 'final' : 'boss'; },
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife && (S.exts || 0) < 3) { S.exts = (S.exts || 0) + 1; S.nextLife = S.exts < 3 ? S.nextLife + 200000 : Infinity; if (S.lives >= LIVES_MAX) return; S.lives++; Chip.sfx('oneup'); S.pops.push({ x: 120, y: S.P.y + 40, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S) && (S.exts || 0) < 3) { S.exts = (S.exts || 0) + 1; S.nextLife = S.exts < 3 ? S.nextLife + 200000 : Infinity; if (S.lives >= LIVES_MAX) return; S.lives++; Chip.sfx('oneup'); S.pops.push({ x: 120, y: S.P.y + 40, t: 80, n: '1UP!', c: 'm' }); }
   },
   pop(n, x, y, c, t) { this.S.pops.push({ x, y, t: t || 60, n, c: c || '7' }); },
 
@@ -690,7 +690,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = (S.exts || 0) < 3 ? 100000 + 200000 * (S.exts || 0) : Infinity; S.cs = null; Chip.sfx('coin'); this.respawn(); S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = (S.exts || 0) < 3 ? 100000 + 200000 * (S.exts || 0) : Infinity; S.cs = null; Chip.sfx('coin'); this.respawn(); S.mode = 'ready'; S.t = 0; return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }

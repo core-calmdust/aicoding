@@ -148,13 +148,13 @@ const G = {
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
     const fresh = !((r.seen || {})[RECKEY]);
     this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm,
-      cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, fz: 0, signsOn: fresh };
+      cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, fz: 0, signsOn: fresh }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     Chip.stop(); Chip.play('story');
   },
   maxHp() { return this.S.gm === 'easy' ? 5 : 3; },
   // later rounds: quicker bots, more bullets
-  spd() { const S = this.S; return (S.gm === 'easy' ? 0.85 : 1) * Math.min(1.6, 1 + (S.round - 1) * 0.2) * (S.gm === 'arcade' ? 1.1 : 1); },
-  fireMul() { const S = this.S; return (S.gm === 'easy' ? 1.45 : S.gm === 'arcade' ? 0.8 : 1) / Math.min(1.7, 1 + (S.round - 1) * 0.25); },
+  spd() { const S = this.S; return (S.gm === 'easy' ? 0.85 : 1) * Math.min(1.6, 1 + (S.round - 1) * 0.2) * (S.gm === 'arcade' ? 1.1 : 1) * BB.rk(S, 0.08); },   // (× the DIP rank, core.js BB.rk)
+  fireMul() { const S = this.S; return (S.gm === 'easy' ? 1.45 : S.gm === 'arcade' ? 0.8 : 1) / Math.min(1.7, 1 + (S.round - 1) * 0.25) / BB.rk(S, 0.1); },
   loadStage(fresh) {
     const S = this.S, def = this.def();
     this.L = Ph.makeLevel(def);
@@ -186,7 +186,7 @@ const G = {
   },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += 50000; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, y: S.P.y - 40, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += 50000; Chip.sfx('oneup'); S.pops.push({ x: S.P.x, y: S.P.y - 40, t: 80, n: '1UP!', c: 'm' }); }
   },
 
   /* ================= step ================= */
@@ -518,7 +518,7 @@ const G = {
     const S = this.S, n = 9 - Math.floor(S.t / 60);
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 30000; Chip.sfx('coin'); this.respawn(); S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = 30000; Chip.sfx('coin'); this.respawn(); S.mode = 'ready'; S.t = 0; return; }
       S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -1491,7 +1491,7 @@ const G = {
     }
     g.restore();
     this.caption(X0 - 8, Y0 - 9, 'TO BE CONTINUED...?');
-    this.caption(X1 - 66, Y0 - 9, 'CREDIT ' + S.cont, '0', 'D');
+    this.caption(X1 - 66, Y0 - 9, 'CREDIT ' + BB.contN(S), '0', 'D');
     // the balloons
     [['YES!', X0 + 64, 'l'], ['NO...', X0 + 140, 'l']].forEach(([w, x, tl], i) => {
       const on = cs === i, y = Y1 - 56 - (on ? 2 + Math.round(Math.sin(t / 5)) : 0);
@@ -1736,10 +1736,10 @@ const G = {
       D.spr((t >> 4) & 1 ? 'pip_shake' : 'pip_stand', 120, 104, { s: 2 }); D.spr((t >> 4) & 1 ? 'can_hot' : 'can', 136 + ((t >> 4) & 1) * 2, 124 - ((t >> 4) & 1) * 12, { s: 2 });
       D.spr('walker' + ((t >> 3) & 1), 200, 128, { s: 2, flip: true });
       if ((t >> 4) & 1) for (let i = 0; i < 6; i++) D.px(150 + i * 4, 118 - (i % 3) * 4, 'x');
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 178, 'C', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 178, 'C', { a: 'c' });
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 196, 'x', { a: 'c' });
       D.text('© 2026 CALMDUST', 160, 222, '8', { a: 'c' });
-      D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
+      D.text(BB.coinTxt(), 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'C', { a: 'c', s: 2 });
       CAST.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 28; const big = r[0].startsWith('tank'); D.spr(r[0], big ? 36 : 40, y - (r[0].startsWith('pip') ? 8 : big ? 4 : 0), { flip: false }); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); });

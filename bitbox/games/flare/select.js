@@ -92,7 +92,7 @@ function rockFrame() {
   for (let y = BY - 6; y < BY + BH + 6; y += 4) { const a = Math.floor(r() * 5), b = Math.floor(r() * 5); D.rect(BX - 6, y, 6 + a - 2, 4, '2'); D.rect(BX + BW - b + 2, y, b + 4, 4, '2'); }
 }
 
-SL.install(G, {
+SL.install(G, { clockAt: 'l', 
   goLen: 56, rec: 'flare',
   rows: ROWS,
   pick(g, i) { if (i === g.MODES.length) { g.startTutorial(); if (g.onStart) g.onStart(); return; } g.newGame(g.MODES[i]); if (g.onStart) g.onStart(); },

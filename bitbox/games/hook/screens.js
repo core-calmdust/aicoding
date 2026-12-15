@@ -239,7 +239,7 @@ Object.assign(G, {
       g.restore();
       if (on && (t >> 3) & 1) D.text('>', x - 32, ry + 27, 'l', { sh: '0' });
     });
-    D.text('CREDIT ' + S.cont, 120, 284, 'm', { a: 'c', sh: '0' });
+    D.text('CREDIT ' + BB.contN(S), 120, 284, 'm', { a: 'c', sh: '0' });
     g.restore();
   },
 
