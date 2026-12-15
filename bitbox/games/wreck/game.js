@@ -689,7 +689,7 @@ const G = {
     if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }
     if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
     if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
-    if (S.t > 3600) this.commitEntry();
+    if (BBSel.entryTick(S)) this.commitEntry();   // 20 s, then the name as it stands (js/modesel.js)
   },
   commitEntry() {
     const S = this.S, r = BB.load(); r.scores = r.scores || {};
@@ -1157,6 +1157,7 @@ const G = {
     D.text('SCORE ' + D.num(S.score, 7), 120, 80, '7', { a: 'c' });
     S.name.forEach((ch, i) => { const x = 84 + i * 36, on = S.ni === i; D.rect(x - 12, 120, 24, 30, on ? '1' : '0'); D.frame(x - 12, 120, 24, 30, on && (S.t >> 3) % 2 ? 'm' : '9'); D.text(ch, x, 128, on ? 'l' : '7', { a: 'c', s: 2 }); });
     D.text('↑↓ LETTER  A NEXT  B BACK', 120, 180, '8', { a: 'c' });
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
   drawStory() {
     const S = this.S, list = S.mode === 'opening' ? STORY_OPEN : STORY_END, pn = list[Math.min(S.sp, list.length - 1)], t = S.t;
