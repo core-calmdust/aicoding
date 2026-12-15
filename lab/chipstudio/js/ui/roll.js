@@ -146,8 +146,10 @@ class Roll {
   /* ---------- drawing ---------- */
   draw() {
     const A = this.app, v = A.S.view;
+    if (A.tagBegin) A.tagBegin();
     if (v === 'tracker' && A.trk) A.trk.draw(); else if (v === 'roll') { this.drawRoll(); this.drawLane(); }
     if (A.arr) A.arr.draw();
+    if (A.tagEnd) A.tagEnd();
   }
   drawRoll() {
     if (![this.sx, this.zx, this.sy, this.zy].every(v => isFinite(v))) this.clampScroll();
@@ -258,16 +260,22 @@ class Roll {
     // the drawing in progress
     const D = this.drag;
     if (D && D.type === 'rubber') { const x0 = Math.min(D.x0, D.x1), y0 = Math.min(D.y0, D.y1); g.fillStyle = 'rgba(94,224,192,.12)'; g.strokeStyle = 'rgba(94,224,192,.8)'; g.fillRect(x0, y0, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.strokeRect(x0 + .5, y0 + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); }
-    // while a note is moved, drawn or stretched: where it is in the song (bar.beat.16th, as Logic shows it) and its pitch
+    // while a note is moved, drawn or stretched: the help tag (what is done, where the note is, its pitch and length, how
+    // far it went)
     if (D && ['move', 'create', 'resize', 'lresize'].includes(D.type)) {
-      const n = D.type === 'create' ? D.n : D.type === 'resize' ? (D.base[0] && D.base[0][0]) : D.lead;
-      if (n) {
-        const A = this.app, end = D.type === 'resize', R = this.rows(), nm = R.n === 128 ? CS.noteName(n.p) : '';
-        const tx = end ? '→ ' + A.fmtPos(n.t + n.d) : A.fmtPos(n.t) + (nm ? '  ' + nm : '');
-        g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tw = g.measureText(tx).width;
-        const x = end ? this.tx(n.t + n.d) + 6 : this.tx(n.t), y = this.ry(R0row(this, n));
-        const lx = Math.max(KEYW + 4, Math.min(W - tw - 8, x)), ly = y - 4 < RULER + 18 ? y + this.zy + 18 : y - 4;
-        g.fillStyle = 'rgba(10,13,18,.88)'; g.fillRect(lx - 4, ly - 15, tw + 8, 17); g.fillStyle = '#fff'; g.fillText(tx, lx, ly);
+      const lead = D.type === 'create' ? D.n : D.type === 'resize' ? (D.base[0] && D.base[0][0]) : D.lead;
+      if (lead) {
+        const A = this.app, R = this.rows(), pn = p => R.n === 128 ? CS.noteName(p) : (R.label(R.row(p)) || CS.noteName(p)), rows = [];
+        const b = D.base && D.base.find(q => q[0] === lead), n = D.base ? D.base.length : 1;
+        let title, end = false;
+        if (D.type === 'move') {
+          title = T(D.copy ? 'dtCopy' : 'dtMove') + (n > 1 ? ' ×' + n : '');
+          rows.push([T('dtPos'), A.fmtPos(lead.t)], [T('dtPitch'), pn(lead.p)]);
+          if (b) { const dp = lead.p - b[2]; rows.push([T('dtDelta'), (lead.t < b[1] ? '−' : '+') + A.fmtLen(Math.min(lead.t, b[1]), Math.abs(lead.t - b[1])) + (dp ? '  ' + (dp > 0 ? '+' : '−') + Math.abs(dp) + ' ' + T('dtSemi') : ''), true]); }
+        } else if (D.type === 'create') { title = T('dtNew'); rows.push([T('dtPos'), A.fmtPos(lead.t)], [T('dtPitch'), pn(lead.p)], [T('dtLenL'), A.fmtLen(lead.t, lead.d)]); }
+        else { end = D.type === 'resize'; title = T(end ? 'dtLen' : 'dtStart') + (n > 1 ? ' ×' + n : ''); rows.push(end ? [T('dtEndPos'), A.fmtPos(lead.t + lead.d)] : [T('dtPos'), A.fmtPos(lead.t)], [T('dtLenL'), A.fmtLen(lead.t, lead.d), true], [T('dtPitch'), pn(lead.p)]); }
+        const x = end ? this.tx(lead.t + lead.d) : this.tx(lead.t), y = this.ry(R0row(this, lead)) + this.zy;
+        A.tag({ title, color: (A.P.insts[lead.i] && A.P.insts[lead.i].color) || '#5ee0c0', rows, cv: this.cv, x: Math.max(KEYW, Math.min(W, x)), y });
       }
     }
     // hover cursor (pen)
