@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 const { D, IN, rng } = BB;
-const STAGES = window.ZepStages, TRAIN = window.ZepTrain, SC = window.ZepScenery, MD = window.ZepModels, MDW = {};
+const STAGES = window.ZepStages, TRAIN = window.ZepTrain, SC = window.ZepScenery;
 const SW = 320, SH = 240, OY = 16, PH = 212;
 const RECKEY = 'zeppelin';
 
@@ -179,8 +179,6 @@ const JA = {
    enemies. e: x (world), y, vx, vy, hp, t, face, flash, k. E[k]: hp, pts, hit half-size
    ===================================================================================================== */
 const E = {
-  // hw/hh: the half sizes hit by shells. The machines are drawn bigger now (models.js) but these stay as they were, so the
-  // difficulty settled on 2026-12-12 holds (bigger boxes made the road about a fifth easier)
   gnat: { hp: 1, pts: 100, hw: 8, hh: 4 },
   hornet: { hp: 3, pts: 200, hw: 10, hh: 5 },
   gyro: { hp: 7, pts: 300, hw: 9, hh: 7 },
@@ -981,7 +979,7 @@ const G = {
 
   /* ================= draw ================= */
   draw(ctx) {
-    const S = this.S; D.use(ctx); MD.tick();
+    const S = this.S; D.use(ctx);
     if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores' || S.mode === 'howplay') return this.drawAttract();
     if (S.mode === 'entry') return this.drawEntry();
     if (S.mode === 'select') return this.drawSelect();
@@ -1019,9 +1017,6 @@ const G = {
     if (this.warmK !== def || this.warmR !== SC.round) { this.warmK = def; this.warmR = SC.round; this.warmQ = []; for (let c = 0; c <= def.len + 40; c += 24) this.warmQ.push(c); }
     // the fireball frames too, a few a frame, once for the whole run (they would otherwise be made in the middle of a battle)
     if (FB_WARM < 16 * FB_N * FB_SEEDS) for (let n = 0; n < 9 && FB_WARM < 16 * FB_N * FB_SEEDS; n++, FB_WARM++) fireball(3 + (FB_WARM / (FB_N * FB_SEEDS) | 0), (FB_WARM / FB_SEEDS | 0) % FB_N, FB_WARM % FB_SEEDS);
-    // the enemies' usual poses, baked ahead (models.js; the rest bake as they are first seen, a few milliseconds a frame)
-    if (!MDW.done) { if (!MDW.list) { MDW.list = []; for (const roll of [0, 0.5, -0.5]) for (const nm of ['gnat', 'hornet']) for (const flip of [true, false]) for (let k = -5; k <= 5; k++) MDW.list.push([nm, { th: k / 32 * Math.PI * 2, roll, flip }]); MDW.list.push(['gyro', { flip: true }], ['gyro', { flip: true, th: 0.13 }], ['gyro', { flip: true, th: -0.13 }], ['gnat', { flip: true, roll: 0.5 }], ['gnat', { flip: false, roll: 0.5 }], ['hornet', { flip: true, roll: 0.5 }], ['hornet', { flip: false, roll: 0.5 }], ['gyro', { flip: false }], ['kite', { flip: true }], ['mine', {}], ['mine', { v: 1 }], ['rock', { flip: true }], ['rock', { flip: false }], ['corv', { flip: true }], ['corv', { flip: true, v: 1 }], ['corv', { flip: true, v: 2 }], ['carr', { flip: true }]); for (let v = 0; v < 24; v++) MDW.list.push(['flak', { v }]); }
-      const t0 = performance.now(); while (MDW.list.length && performance.now() - t0 < 7) { const [n, o] = MDW.list.shift(); MD.get(n, o, true); MD.over(n, o, true); } MDW.done = !MDW.list.length; }
     if (!this.warmQ.length) return;
     if (!this.warmC) { this.warmC = BB.cv(SW, PH); }
     const prev = D.use(this.warmC.getContext('2d'));
@@ -1128,41 +1123,130 @@ const G = {
   },
   drawEnemy(e, tnt) {
     const S = this.S, x = Math.round(e.x - S.cam), y = Math.round(e.y), f = S.frame;
-    if (x < -70 || x > SW + 70) return;
-    const fl = !!e.flash;
-    // the Black Squall's machines are little solid models baked into pixel art (models.js, こあ2 2026-12-15「敵キャラはもっと
-    // 大幅にテコ入れ、AAAクオリティを目指して」): they turn along their path with the light kept on top, bank as they climb
-    // and dive, and their propellers and rotors turn
+    if (x < -60 || x > SW + 60) return;
+    const tint = e.flash ? '7' : null;
     switch (e.k) {
-      case 'gnat': case 'hornet': {
-        const loop = e.k === 'gnat' && e.lp === 1, left = !loop && e.vx <= 0, vx = e.vx || (left ? -1 : 1), vy = e.vy || 0;
-        const th = left ? Math.atan2(-vy, -vx) : Math.atan2(-vy, vx), roll = (vy < -0.7 ? 0.5 : vy > 0.7 ? -0.5 : 0) * (left ? -1 : 1);
-        MD.draw(e.k, x, y, { th, roll, flip: left, of: f + e.id, flash: fl });
+      case 'gnat': case 'hornet': case 'rock': {
+        const nm = e.k === 'gnat' ? 'gnat' + ((f >> 1) & 1) : e.k === 'hornet' ? 'hornet' : 'rocket', sp = BB.SPR[nm];
+        let rot = 0; const fl = e.vx > 0;
+        if (e.k !== 'rock' && (e.vx || e.vy)) rot = fl ? Math.atan2(e.vy, e.vx) : Math.atan2(e.vy, e.vx) - Math.PI;
+        if (e.k === 'gnat' && e.lp === 1) rot = Math.atan2(e.vy, e.vx) - Math.PI;
+        D.spr(nm, x - (sp.w >> 1), y - (sp.h >> 1), { flip: fl && !(e.k === 'gnat' && e.lp === 1), tint, rot: Math.abs(rot) > 0.02 ? rot : 0 });
+        if (e.k === 'rock') { D.rect(x + 3, y + 6, 2, 2 + ((f >> 1) & 1) * 2, 'm'); D.px(x + 3, y + 9 + ((f >> 1) & 1) * 2, 'l'); }
         break;
       }
-      case 'rock': MD.draw('rock', x, y, { flip: e.vx < 0, of: (f >> 1) + e.id, flash: fl }); break;
-      case 'gyro': MD.draw('gyro', x, y + 1, { th: clamp((e.vx || 0) * 0.12, -0.15, 0.15), flip: true, of: f, flash: fl }); break;
+      case 'gyro': {
+        D.spr('gyro', x - 11, y - 8, { tint });
+        const r = 13, a = e.rot || 0; for (let k = -r; k <= r; k++) { const w = Math.abs(Math.cos(a)); D.px(x + k * w, y - 8 - Math.abs(k) * 0.05, k % 3 ? '8' : '9'); }
+        D.rect(x - 1, y - 9, 2, 2, '1');
+        break;
+      }
       case 'kite': {
-        // the cable runs down into the cloud sea; the mine hangs on it, its arming light blinking
-        for (let yy = y + 10; yy < PH; yy += 2) D.px(x + Math.sin((yy + f) / 30) * 1.5, yy, '1');
-        MD.draw('kite', x, y, { flip: true, flash: fl }); MD.draw('mine', x, y + 22, { v: (f >> 4) & 1, flash: fl });
+        // the cable runs down into the cloud sea; the mine hangs on it
+        for (let yy = y + 6; yy < PH; yy += 2) D.px(x + Math.sin((yy + f) / 30) * 1.5, yy, '1');
+        D.spr('kite', x - 11, y - 7, { tint }); D.spr('mine', x - 4, y + 18, { tint: tint || ((f >> 4) & 1 ? null : { q: 'p' }) });
         break;
       }
       case 'flak': {
-        // a gun in a ring of sandbags: the barrel turns to its aim and kicks back when it fires
-        const a = e.aim || -1.2, rc = e.recoil > 0 ? e.recoil-- : 0;
-        MD.draw('flak', x, y + 2, { v: ((Math.round(-a / (Math.PI * 2) * 24) % 24) + 24) % 24, of: rc > 3 ? 2 : rc > 0 ? 1 : 0, flash: fl });
+        // a squall tank (こあ2 2026-12-15「地上砲台はチープすぎるので戦車っぽい感じに」): tracks on five road wheels and a
+        // sprocket, a sloped navy hull with its red stripe, rivets, track guards and a spare link, a domed turret with the
+        // commander's cupola and a whip aerial; the long gun with its muzzle brake turns to its aim and kicks back when it fires.
+        // Hull and turret are each one stamp; the barrel goes between them
+        const a = e.aim || -1.2, rc = e.recoil > 0 ? e.recoil-- : 0, L = 13 - rc * 0.6, ca = Math.cos(a), sa = Math.sin(a), px = x - 1, py = y - 3;
+        D.g.drawImage(this.body('tankH', tint, 32, 12, 16, 3, (C, x, y) => {
+          // the tracks: the run of links on top, the wheels inside, the sprocket at the front, the idler at the back
+          D.rect(x - 14, y, 29, 6, '1'); D.rect(x - 15, y + 1, 31, 4, '1');
+          D.rect(x - 13, y + 1, 27, 4, C('2'));
+          for (let k = -13; k < 14; k += 2) { D.px(x + k, y, C('9')); D.px(x + k + 1, y + 5, C('9')); }
+          for (const wx of [-10, -5, 0, 5, 10]) { D.rect(wx + x - 2, y + 2, 4, 3, '1'); D.rect(wx + x - 1, y + 2, 2, 2, C('8')); D.px(wx + x - 1, y + 2, C('6')); D.px(wx + x, y + 3, C('9')); }
+          D.rect(x - 15, y + 2, 3, 3, '1'); D.px(x - 14, y + 3, C('9')); D.rect(x + 13, y + 2, 3, 3, '1'); D.px(x + 14, y + 3, C('8'));
+          // the hull: glacis sloping to the front, the track guard over the tracks, the side plates, the red stripe
+          D.rect(x - 12, y - 3, 25, 3, '1'); D.rect(x - 14, y - 1, 29, 2, '1');
+          D.rect(x - 11, y - 2, 23, 1, C('4')); D.rect(x - 13, y - 1, 27, 1, C('3')); D.px(x - 13, y - 1, C('4')); D.px(x - 12, y - 2, C('5'));
+          D.rect(x - 11, y - 3, 22, 1, '1');
+          for (let k = -10; k <= 10; k += 4) D.px(x + k, y - 1, C('5'));
+          D.rect(x - 8, y - 2, 16, 1, C('q')); D.px(x - 8, y - 2, C('p'));
+          D.rect(x + 6, y - 4, 5, 1, '1'); D.rect(x + 7, y - 4, 3, 1, C('9'));   // the spare link
+          D.rect(x + 12, y - 4, 2, 2, '1'); D.px(x + 12, y - 4, C('8'));          // the exhaust
+        }), x - 16, y + 1);
+        // the gun (between hull and turret): a dark barrel with a lit top edge, a band, the muzzle brake
+        line(px, py, px + ca * L, py + sa * L, '1', 3); line(px, py, px + ca * (L - 1), py + sa * (L - 1), tint || '9');
+        line(px - sa * 0.6, py + ca * 0.6 - 0.6, px + ca * (L - 2) - sa * 0.6, py + sa * (L - 2) + ca * 0.6 - 0.6, tint || '8');
+        line(px + ca * 6, py + sa * 6, px + ca * 7, py + sa * 7, '1');
+        D.rect(px + ca * L - 2, py + sa * L - 2, 4, 4, '1'); D.rect(px + ca * L - 1, py + sa * L - 1, 2, 2, tint || '8'); D.px(px + ca * L - 1, py + sa * L - 1, tint || '6');
+        // the turret: a dome lit from the top left, the mantlet, the cupola with its open hatch, the squall's mark, the aerial
+        D.g.drawImage(this.body('tankT', tint, 16, 10, 8, 6, (C, x, y) => {
+          ell(x, y, 7, 4, '1'); D.rect(x - 7, y + 1, 15, 3, '1');
+          ell(x, y, 6, 3, C('3')); D.rect(x - 6, y + 1, 13, 2, C('2'));
+          ell(x - 1, y - 1, 4, 1.5, C('4')); D.rect(x - 3, y - 2, 3, 1, C('5')); D.px(x - 3, y - 2, C('6'));
+          D.rect(x - 6, y + 2, 13, 1, C('1')); for (let k = -5; k <= 5; k += 3) D.px(x + k, y + 1, C('3'));
+          disc(x + 1, y + 1, 1.5, C('7')); D.px(x + 1, y + 1, C('1'));
+          D.rect(x + 1, y - 5, 4, 2, '1'); D.rect(x + 2, y - 5, 2, 1, C('4')); D.rect(x + 4, y - 6, 2, 1, C('9'));
+        }), x - 8, y - 7);
+        line(x + 4, y - 5, x + 6 + Math.round(Math.sin(f / 9 + e.x) * 1.2), y - 15, '1');
         break;
       }
-      case 'corv': this.paintCorvette(x, y, f, fl, e); break;
-      case 'carr': this.paintCarrier(x, y, f, fl, e); break;
+      case 'corv': this.paintCorvette(x, y, f, tint, e); break;
+      case 'carr': this.paintCarrier(x, y, f, tint, e); break;
     }
   },
-  paintCorvette(x, y, f, fl, e) { MD.draw('corv', x, y, { flip: true, v: (f >> 4) % 3, of: f >> 1, flash: fl }); },
-  paintCarrier(x, y, f, fl, e) {
-    MD.draw('carr', x, y - 4, { flip: true, of: f >> 1, flash: fl });
-    // the letter painted on the crate
-    D.text(e.item === 'R' ? 'R' : 'P', x - 3, y + 11, fl ? '1' : e.item === 'R' ? 'g' : 'm', { sh: false });
+  // the still parts of the bigger enemies (こあ2 2026-12-15「敵機もディティールが甘い」): drawn once into a little canvas per tint
+  // (none, or the white of a hit) and stamped, so the plating, rivets and rigging cost one drawImage a frame
+  body(key, tint, w, h, ox, oy, fn) {
+    const k = key + (tint || ''), B = this._bodies || (this._bodies = {});
+    if (!B[k]) { const cv = BB.cv(w, h), prev = D.use(cv.getContext('2d')); fn(c => tint || c, ox, oy); D.use(prev); B[k] = cv; }
+    return B[k];
+  },
+  // the Black Squall's corvette: a black hull plated and riveted, a red stripe, a lit row of ports, a conning tower with its
+  // mast and pennant, red tail fins with a white chevron, a gondola with three gun blisters under the keel
+  paintCorvette(x, y, f, tint, e) {
+    const cv = this.body('corv', tint, 80, 46, 40, 24, (C, x, y) => {
+      ell(x, y, 31, 11, '1'); ell(x, y, 30, 10, C('2')); ell(x + 2, y - 3, 26, 6, C('3')); ell(x + 4, y - 6, 18, 2, C('4')); ell(x + 6, y - 7, 8, 1, C('5'));
+      // the plating: frames down the hull, a seam along it, rivets on every frame
+      for (let k = -22; k <= 22; k += 7) { const hh = Math.round(10 * Math.sqrt(1 - (k / 31) ** 2)); D.rect(x + k, y - hh + 2, 1, hh - 1, C('2')); D.rect(x + k, y + 3, 1, hh - 4, C('1')); for (let r = -hh + 3; r < 0; r += 3) D.px(x + k + 1, y + r, C('5')); }
+      for (let k = -26; k <= 26; k++) if (k & 1) D.px(x + k, y - 5 + Math.round((k / 26) ** 2 * 3), C('1'));
+      // the stripe and the lit ports along it
+      D.rect(x - 28, y + 1, 58, 2, C('q')); D.rect(x - 28, y + 1, 58, 1, C('p'));
+      for (let k = -20; k <= 20; k += 6) { D.rect(x + k, y - 2, 2, 1, C('1')); D.px(x + k, y - 2, C('n')); }
+      // the nose cap: a steel dome, banded, with its own rivets
+      ell(x - 29, y, 4, 7, '1'); ell(x - 29, y, 3, 6, C('9')); ell(x - 30, y - 2, 1, 3, C('8')); D.px(x - 30, y - 3, C('6')); for (let r = -4; r <= 4; r += 2) D.px(x - 26, y + r, C('1'));
+      // the tail: top and bottom fins in red with a white chevron, the stern fin edge-on
+      for (const sg of [-1, 1]) { for (let i = 0; i < 9; i++) D.rect(x + 22 + i * 0.6, y + sg * (8 + i), 10 - i * 0.6, 1, '1'); for (let i = 0; i < 8; i++) D.rect(x + 23 + i * 0.6, y + sg * (8 + i), 8 - i * 0.6, 1, C(i === 3 || i === 4 ? '7' : 'r')); D.px(x + 24, y + sg * 9, C('q')); }
+      D.rect(x + 26, y - 4, 7, 8, '1'); D.rect(x + 27, y - 3, 5, 6, C('r')); D.rect(x + 27, y - 3, 5, 1, C('q')); D.rect(x + 22, y - 1, 12, 3, '1');
+      // the gondola: a long cabin with a window band, and three gun blisters with their barrels
+      D.rect(x - 18, y + 9, 36, 6, '1'); D.rect(x - 17, y + 10, 34, 4, C('2')); D.rect(x - 17, y + 10, 34, 1, C('3')); D.rect(x - 17, y + 13, 34, 1, C('1'));
+      for (let k = -16; k <= 16; k += 8) D.px(x + k, y + 12, C('9'));
+      for (let k = 0; k < 3; k++) { const gx = x - 16 + k * 14; ell(gx, y + 16, 3, 2, '1'); ell(gx, y + 16, 2, 1, C('9')); D.px(gx - 1, y + 15, C('8')); line(gx, y + 16, gx - 5, y + 19, '1'); D.px(gx - 5, y + 19, C('9')); }
+      // the conning tower: plated, a window, a railing, the mast with the squadron's pennant
+      D.rect(x - 5, y - 17, 9, 8, '1'); D.rect(x - 4, y - 16, 7, 7, C('2')); D.rect(x - 4, y - 16, 7, 1, C('4')); D.rect(x - 3, y - 14, 5, 1, C('n')); D.rect(x - 3, y - 14, 1, 1, C('l'));
+      for (let k = -7; k <= 6; k += 2) D.px(x + k, y - 10, C('9')); D.rect(x - 7, y - 9, 14, 1, '1');
+      D.rect(x - 2, y - 23, 1, 7, '1'); D.rect(x - 1, y - 23, 4, 1, C('q')); D.rect(x - 1, y - 22, 3, 1, C('r')); D.px(x + 2, y - 22, C('q'));
+    });
+    D.g.drawImage(cv, x - 40, y - 24);
+    // the lit cabin windows, the props at the stern
+    for (let k = 0; k < 5; k++) D.px(x - 14 + k * 7, y + 11, tint || ((f >> 4) + k & 1 ? 'n' : 'o'));
+    const p = (f >> 1) & 1; line(x + 35, y - 6 + p * 2, x + 35, y + 6 - p * 2, '8'); D.px(x + 34, y, '1');
+  },
+  // a supply carrier: a fat grey gasbag with its gores, a banded nose cap, striped fins, the crate slung under it in a net
+  paintCarrier(x, y, f, tint, e) {
+    const cv = this.body('carr' + (e.item === 'R' ? 'R' : 'P'), tint, 60, 42, 30, 14, (C, x, y) => {
+      ell(x, y, 23, 10, '1'); ell(x, y, 22, 9, C('8')); ell(x, y + 3, 21, 6, C('9')); ell(x, y, 21, 7, C('8')); ell(x - 1, y - 3, 18, 5, C('6')); ell(x - 3, y - 6, 9, 1, C('7')); D.px(x - 12, y - 4, C('7'));
+      // the gores: seams that bow with the envelope, a rivet where each meets the band
+      for (let k = -16; k <= 16; k += 8) for (let dy = -8; dy <= 8; dy++) { const hw = 9 * Math.sqrt(Math.max(0, 1 - k * k / 600)); if (Math.abs(dy) < hw) D.px(x + k + Math.round(k / 16 * (1 - (dy / 9) ** 2) * 2), y + dy, C('9')); }
+      for (let k = -18; k <= 18; k++) D.px(x + k, y + 4 + Math.round((k / 22) ** 2 * 3), C(k & 1 ? '9' : '1'));
+      // the nose cap and the fins (red and white)
+      ell(x - 21, y, 2, 5, '1'); ell(x - 21, y, 1, 4, C('E')); D.px(x - 22, y - 1, C('D'));
+      D.rect(x + 20, y - 10, 6, 20, '1'); D.rect(x + 21, y - 9, 4, 18, C('9')); D.rect(x + 21, y - 9, 4, 3, C('q')); D.rect(x + 21, y + 6, 4, 3, C('q')); D.rect(x + 21, y - 1, 4, 2, C('7'));
+      // the net and the crate: planks, iron corners, the letter
+      line(x - 10, y + 8, x - 6, y + 14, '1'); line(x + 10, y + 8, x + 6, y + 14, '1'); line(x - 3, y + 9, x - 3, y + 14, '1'); line(x + 3, y + 9, x + 3, y + 14, '1');
+      const R = e.item === 'R';
+      D.rect(x - 8, y + 14, 16, 11, '1'); D.rect(x - 7, y + 15, 14, 9, C(R ? 'j' : 'r')); D.rect(x - 7, y + 15, 14, 1, C(R ? 'i' : 'q'));
+      for (let k = 0; k < 3; k++) D.rect(x - 7, y + 18 + k * 3, 14, 1, C(R ? 'k' : 'f'));
+      for (const [cx, cy] of [[-7, 15], [6, 15], [-7, 23], [6, 23]]) D.px(x + cx, y + cy, C('m'));
+      D.text(R ? 'R' : 'P', x - 3, y + 16, tint || (R ? '7' : 'm'), { sh: false });
+    });
+    D.g.drawImage(cv, x - 30, y - 14);
+    if ((f >> 4) & 1) D.px(x - 23, y, 'p');
   },
   drawMan(m) {
     const S = this.S, x = Math.round(m.x - S.cam), y = Math.round(m.y);
@@ -1204,18 +1288,8 @@ const G = {
       case 'muzB': disc(x + Math.cos(fx.a) * 3, y + Math.sin(fx.a) * 3, fx.t > 3 ? 4 : 2, fx.t > 3 ? '7' : 'l'); ring(x, y, 8 - fx.t, 'n', 2); break;
       case 'puff': ring(x, y, 5 - fx.t / 3, '8', 2); break;
       case 'spark': D.px(x, y, 'l'); D.px(x + 1, y - 1, '7'); D.px(x - 1, y + 1, 'm'); break;
-      case 'fall': {   // shot down: the model tumbles nose over tail, rolling, trailing smoke and fire
-        const k = (50 - fx.t), nm = fx.spr === 'gnat0' ? 'gnat' : fx.spr, sp = MD.get(nm, { flip: !fx.flip, roll: k & 8 ? 0.5 : 0 }), g = D.g;
-        g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(k * 0.12 * (fx.flip ? 1 : -1)); g.drawImage(sp.cv, -sp.ox, -sp.oy); g.restore();
-        if (k & 1) { D.px(x - 2 + Math.random() * 4, y - 3 + Math.random() * 4, 'n'); D.px(x + Math.random() * 3, y - Math.random() * 3, 'l'); }
-        break;
-      }
-      case 'wreck': {   // the corvette goes down by the bow, burning along its back
-        const s = MD.get('corv', { flip: true, v: 0 }), g = D.g, k = 120 - fx.t;
-        g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(-Math.min(0.5, k * 0.006)); g.drawImage(s.cv, -s.ox, -s.oy); g.restore();
-        for (let i = 0; i < 7; i++) { const px = x - 26 + i * 9 + Math.random() * 4, py = y - 9 + i * Math.min(0.5, k * 0.006) * -9 + Math.random() * 6; D.px(px, py, (i + (k >> 1)) & 1 ? 'n' : 'l'); D.px(px, py - 1, 'm'); }
-        break;
-      }
+      case 'fall': D.spr(fx.spr, x - 10, y - 6, { rot: (50 - fx.t) * 0.12 * (fx.flip ? 1 : -1), flip: fx.flip, tint: { q: 'r', p: 'r', i: 'j', E: '9' } }); break;
+      case 'wreck': { this.paintCorvette(x, y, this.S.frame, null, {}); for (let i = 0; i < 4; i++) D.px(x - 20 + i * 12 + Math.random() * 4, y - 6 + Math.random() * 10, 'n'); break; }
     }
   },
 
@@ -1436,8 +1510,8 @@ const G = {
     // from 3 a dive bomber noses down at her
     const kk = C.clamp(1 - (n - (1 - f)) / 9, 0, 1), shx = 48, shy = 168 + kk * 26;
     this.zepWreck(shx, shy, t, 0.12 + kk * 0.18);
-    for (let i = 0; i < 9; i++) { const at = 20 + i * 60; if (t < at) continue; const a = C.out(C.k(t, at, at + 50)), q = this.gnatRing(i, t, shx, shy, kk); MD.draw('gnat', q[0] + (1 - a) * 300, q[1] - (1 - a) * 60, { flip: !q[2], of: t + i }); }
-    if (n <= 3) { const k3 = C.k(t, 400, 470), hx = 160 + (1 - k3) * 200 - 120 * k3, hy = 30 + k3 * 60; MD.draw('hornet', hx, hy, { flip: true, th: -0.5, of: t }); }
+    for (let i = 0; i < 9; i++) { const at = 20 + i * 60; if (t < at) continue; const a = C.out(C.k(t, at, at + 50)), q = this.gnatRing(i, t, shx, shy, kk); D.spr((t >> 2) + i & 1 ? 'gnat1' : 'gnat0', q[0] + (1 - a) * 300 - 12, q[1] - (1 - a) * 60 - 7, { flip: q[2] }); }
+    if (n <= 3) { const k3 = C.k(t, 400, 470), hx = 160 + (1 - k3) * 200 - 120 * k3, hy = 30 + k3 * 60; D.spr('hornet', hx - 11, hy - 6, { rot: 0.5 }); }
     for (let i = 0; i < 6; i++) D.rect(0, 216 + (i & 1) * 2, SW, 1, '3');
     for (let i = 0; i < 6; i++) { const x = ((i * 70 - t * 0.3) % 400 + 400) % 400 - 40; C.disc(x, 216 + (i & 1) * 6, 22, '3'); C.disc(x + 18, 220, 16, '4'); }
     const up = C.out(C.k(t, 0, 16)), dy = Math.round((1 - up) * 160), cx = 172, cy = 82 + dy, R = 54;
@@ -1504,7 +1578,7 @@ const G = {
       const x = x0 - 18 - (a - 14) * 0.18 + Math.sin(a / 22 + i) * 8, y = Math.min(198, y0 + 6 + (a - 14) * 0.25);
       D.spr('chute', x - 7, y - 12); if (i === 4) { D.rect(x - 1, y - 20, 1, 6, '1'); D.rect(x, y - 20, 5, 3, (t >> 3) & 1 ? 'q' : 'p'); }
     }
-    for (let i = 0; i < 5; i++) { const a = t / 30 + i * 1.25, gx = t < 120 ? 170 + Math.cos(a) * 100 : 170 + Math.cos(a) * 100 + (t - 120) * 3, gy = 160 + Math.sin(a) * 30 - Math.max(0, t - 120) * 1.2; MD.draw('gnat', gx, gy, { flip: !(Math.sin(a) > 0), of: t + i }); }
+    for (let i = 0; i < 5; i++) { const a = t / 30 + i * 1.25, gx = t < 120 ? 170 + Math.cos(a) * 100 : 170 + Math.cos(a) * 100 + (t - 120) * 3, gy = 160 + Math.sin(a) * 30 - Math.max(0, t - 120) * 1.2; D.spr((t >> 2) + i & 1 ? 'gnat1' : 'gnat0', gx - 12, gy - 7, { flip: Math.sin(a) > 0 }); }
     // the plate on its chains
     const drop = C.bounce(C.k(t, 14, 40)), pw = 232, ph = 56, px = 160 - pw / 2, py = Math.round(28 - (1 - drop) * 80), sw = t > 40 ? C.swing(t - 40, 60, 80) * 0.03 : 0;
     for (const cx of [px + 24, px + pw - 25]) for (let y = py - 2; y > OY - 8; y -= 4) { D.rect(cx - 1, y - 3, 3, 3, '9'); D.px(cx, y - 2, '1'); }
@@ -1623,7 +1697,7 @@ const G = {
         const t0 = 90 + i * 8; if (t < t0) continue;
         const q = C.inn(Math.min(1, (t - t0) / 70)), a = t / 18 + i * 0.8, tx = mx + Math.cos(a) * (30 + (i % 3) * 8), ty = my + Math.sin(a) * 18 - 6;
         const x = 290 + (tx - 290) * q, y = 50 + i * 8 + (ty - 50 - i * 8) * q;
-        MD.draw('gnat', x, y, { flip: !(q < 1 ? true : Math.sin(a) > 0), of: t + i });
+        D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', x - 12, y - 7, { flip: q < 1 ? true : Math.sin(a) > 0 });
         if (q >= 1 && t < 175 && ((t + i * 3) % 12) < 2) line(x, y, mx, my, 'l', 1);
       }
       if (t > 100 && t < 170) C.alpha(C.fa(t, 100, 170, 10) * C.pulse(t, 10, 0.55), () => D.text('RAT-TAT-TAT', mx + Math.sin(t * 1.1), my - 26, 'l', { a: 'c', sh: '0' }));
@@ -1662,7 +1736,7 @@ const G = {
       // the squadron ahead (from 150), shot down by the salvo at 206–240
       for (let i = 0; i < 4; i++) {
         const gx = 340 - Math.max(0, t - 150) * 1.1 + i * 14, gy = 34 + i * 10, kill = 206 + i * 6;
-        if (t < kill) { if (t > 150) MD.draw('gnat', gx, gy, { of: t + i }); }
+        if (t < kill) { if (t > 150) D.spr((t >> 1) + i & 1 ? 'gnat1' : 'gnat0', gx - 12, gy - 7, { flip: true }); }
         else if (t < kill + 60) { const a = t - kill; if (a < 10) disc(gx, gy, 3 + a, a < 5 ? 'l' : 'n'); for (let j = 0; j < 3; j++) disc(gx - a * 0.4 + j * 3, gy + a * 0.6 + a * a * 0.01 - j * 4, 1.5 + j * 0.5, j ? '9' : 'o'); }
       }
       const firing = t > 196 && t < 240;
@@ -1753,7 +1827,7 @@ const G = {
     if (S.mode === 'title') {
       SC.back(STAGES[0], f * 0.5, f, S, 1);
       // the ALBATROSS rides through, a squadron of GNATs crosses behind
-      for (let k = 0; k < 5; k++) { const dx = ((t * 1.1 + k * 30) % 520) - 80; MD.draw('gnat', 342 - dx, 127 + k * 8 + Math.round(Math.sin((t + k * 20) / 14) * 3), { flip: true, of: f + k }); }
+      for (let k = 0; k < 5; k++) { const dx = ((t * 1.1 + k * 30) % 520) - 80; D.spr('gnat' + ((f >> 1) & 1), 330 - dx, 120 + k * 8 + Math.round(Math.sin((t + k * 20) / 14) * 3)); }
       this.paintShip(108, 132 + Math.round(Math.sin(t / 30) * 2), { aim: -0.5 + Math.sin(t / 70) * 0.3, prop: f % 8, f });
       SC.front(STAGES[0], f * 0.5, f, null, 1);
       D.rect(0, 0, SW, 14, '0');
@@ -1773,7 +1847,7 @@ const G = {
         const aim = k < 60 ? 0 : k < 90 ? -(k - 60) / 30 * Math.PI : k < 180 ? Math.PI : k < 210 ? Math.PI - (k - 180) / 30 * Math.PI * 0.85 : Math.PI * 0.15;
         D.g.save(); D.g.beginPath(); D.g.rect(17, 33, 286, 134); D.g.clip();
         this.paintShip(sx, sy, { aim, prop: f % 8, f, fire: (t % 10) });
-        for (let i = 0; i < 3; i++) { const ex = k < 60 ? -10 : 20 + (k - 60) * 0.9 - i * 18, ey = 70 + i * 22, dead = k > 120 + i * 14 && k < 300; if (!dead && ex > 18 && k < 170) MD.draw('gnat', ex + 12, ey + 7, { of: k + i }); if (k > 120 + i * 14 && k < 140 + i * 14) disc(ex, ey + 4, 5, 'l'); }
+        for (let i = 0; i < 3; i++) { const ex = k < 60 ? -10 : 20 + (k - 60) * 0.9 - i * 18, ey = 70 + i * 22, dead = k > 120 + i * 14 && k < 300; if (!dead && ex > 18 && k < 170) D.spr('gnat0', ex, ey, { flip: true }); if (k > 120 + i * 14 && k < 140 + i * 14) disc(ex, ey + 4, 5, 'l'); }
         if (k > 60 && k < 170) for (let r = 22; r < 90; r += 6) if (((r / 6) + (f >> 2)) & 1) D.px(sx + Math.cos(aim) * r, sy + Math.sin(aim) * r, 'l');
         if (k >= 220) { const p = (k - 220) / 40; for (let i = 0; i < 9; i++) { const a = aim + (i / 8 - 0.5) * 1.7, r = Math.min(1, p) * 120; if (p < 1) D.rect(sx + Math.cos(a) * r - 1, sy + Math.sin(a) * r - 1, 3, 3, 'l'); else if (p < 1.4) disc(sx + Math.cos(a) * 120, sy + Math.sin(a) * 120, 6, (f >> 1) & 1 ? 'l' : 'n'); } }
         D.g.restore();
@@ -1786,9 +1860,8 @@ const G = {
       const rows = [['gnat0', 'GNAT', 'BIPLANE SQUADRONS', 100], ['hornet', 'HORNET', 'DIVE BOMBER', 200], ['gyro', 'WHIRLIGIG', 'AUTOGYRO GUNSHIP', 300], ['kite', 'KITE MINE', 'BARRAGE BALLOON', 150], ['rocket', 'ROCKETEER', 'JET TROOPER', 250], ['corv', 'CORVETTE', 'ARMOURED AIRSHIP', 1500], ['chute', 'AIRMAN', 'CATCH HIM: CREW +1', 500]];
       rows.forEach((r, i) => {
         if (t < 16 + i * 24) return; const y = 32 + i * 26;
-        if (r[0] === 'corv') { D.g.save(); D.g.translate(52, y + 6); D.g.scale(0.6, 0.6); this.paintCorvette(0, 0, f, false, {}); D.g.restore(); }
-        else if (r[0] === 'chute') { const sp = BB.SPR[r[0]]; D.spr(r[0], 52 - (sp.w >> 1), y + 6 - (sp.h >> 1)); }
-        else { D.g.save(); D.g.translate(52, y + 6); D.g.scale(0.8, 0.8); MD.draw(r[0] === 'gnat0' ? 'gnat' : r[0] === 'rocket' ? 'rock' : r[0], 0, 0, { flip: true, of: f }); D.g.restore(); }
+        if (r[0] === 'corv') { D.g.save(); D.g.translate(52, y + 6); D.g.scale(0.6, 0.6); TURNED++; this.paintCorvette(0, 0, f, null, {}); TURNED--; D.g.restore(); }
+        else { const sp = BB.SPR[r[0]]; D.spr(r[0], 52 - (sp.w >> 1), y + 6 - (sp.h >> 1)); }
         D.text(r[1], 84, y, r[0] === 'chute' ? 'x' : 'n'); D.text(r[2], 84, y + 9, '8'); D.text(String(r[3]), 300, y + 4, '7', { a: 'r' });
       });
     } else {
