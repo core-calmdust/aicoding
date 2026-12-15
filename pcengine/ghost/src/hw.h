@@ -1,0 +1,28 @@
+/* GHOST TRAIN (PC Engine): the hardware registers and small helpers. */
+#pragma once
+#include <stdint.h>
+typedef uint8_t u8; typedef int8_t s8; typedef uint16_t u16; typedef int16_t s16; typedef uint32_t u32; typedef int32_t s32;
+#define VDC_AR   (*(volatile u8 *)0x0000)
+#define VDC_ST   (*(volatile u8 *)0x0000)
+#define VDC_LO   (*(volatile u8 *)0x0002)
+#define VDC_HI   (*(volatile u8 *)0x0003)
+#define VCE_CTRL (*(volatile u8 *)0x0400)
+#define VCE_ALO  (*(volatile u8 *)0x0402)
+#define VCE_AHI  (*(volatile u8 *)0x0403)
+#define VCE_DLO  (*(volatile u8 *)0x0404)
+#define VCE_DHI  (*(volatile u8 *)0x0405)
+#define PAD      (*(volatile u8 *)0x1000)
+#define IRQ_DIS  (*(volatile u8 *)0x1402)
+extern volatile u8 vdc_ar;               /* the register the main code selected (the IRQ puts it back) */
+static inline void vsel(u8 r) { vdc_ar = r; VDC_AR = r; }
+static inline void vw(u16 v) { VDC_LO = (u8)v; VDC_HI = (u8)(v >> 8); }
+static inline void vreg(u8 r, u16 v) { vsel(r); vw(v); }
+static inline void vaddr(u16 a) { vreg(0, a); vsel(2); }
+/* arrays stay out of the zero page: the linker's zero-page allocation makes a pointer into a zero-page array with a high
+   byte of 0 (not 0x20), so code that takes their address writes into the I/O page */
+#define NOZP __attribute__((section(".bss.nozp")))
+extern u16 vdc_cr;
+static inline void vinc(u16 inc) { vreg(5, (vdc_cr & 0x07FF) | inc); }
+/* mapping the ROM's data banks into 0x4000-0x7FFF (MPR2, MPR3) */
+static inline void map2(u8 bank) { __asm__ volatile("tam #4" : : "a"(bank)); }
+static inline void map3(u8 bank) { __asm__ volatile("tam #8" : : "a"(bank)); }

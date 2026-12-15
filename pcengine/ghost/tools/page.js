@@ -1,0 +1,28 @@
+// GHOST TRAIN (PC Engine): open the browser version in headless Chromium and hand back the page, so the tools can run
+// the game's own drawing code (the same canvases the browser bakes) and read its stages. Files are served straight from
+// the repository (http://t.local/...). game.js is served with THEMES exposed as window.GhostTHEMES.
+'use strict';
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '../../..');
+let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'))); }
+const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+async function open() {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext();
+  await ctx.route('http://t.local/**', (r) => {
+    const u = new URL(r.request().url()); let p = path.join(ROOT, decodeURIComponent(u.pathname));
+    if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
+    if (!fs.existsSync(p)) return r.fulfill({ status: 404, body: '' });
+    let body = fs.readFileSync(p);
+    if (p.endsWith(path.join('ghost', 'game.js'))) body = Buffer.from(body.toString().replace('const THEMES = {', 'const THEMES = window.GhostTHEMES = {'));
+    r.fulfill({ status: 200, body, headers: { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' } });
+  });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', (e) => console.error('page error:', e.message));
+  await pg.goto('http://t.local/bitbox/index.html'); await pg.waitForTimeout(1200);
+  await pg.evaluate(() => BBX.goGame('ghost', 0)); await pg.waitForTimeout(2000);
+  return { browser, pg, close: () => browser.close() };
+}
+// a data: URL to a Buffer
+const png = (url) => Buffer.from(url.split(',')[1], 'base64');
+module.exports = { open, png, ROOT };

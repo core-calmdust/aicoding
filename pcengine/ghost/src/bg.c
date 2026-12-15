@@ -1,0 +1,247 @@
+/* GHOST TRAIN (PC Engine): the world background.
+   The PC Engine has one background layer and the track covers the scenery everywhere, so the scenery is laid into the
+   world at the track's rate (tools/world.py) and the track is drawn into its tiles here, as the camera brings them in.
+   VRAM: the BAT is 64×64 at 0 (world row r = BAT row r, r < 39; the HUD in rows 60-63). Each cell of the world's
+   columns on screen (all its rows: the camera can go up and down freely) has its own tile slot: column % NCOL ·
+   rows + row from tile SLOT0. A column coming in is streamed whole.
+   Drawing the track: build_recipe() lists, for a column, what crosses it (rail runs, posts, trestle panels, stubs)
+   from the stage's track data; exec_recipe() draws a list into the overlay (draw.s), for any window of rows. */
+#include "hw.h"
+#include "bg.h"
+#include "../build/data.h"
+
+#define TRK ((const u8 *)0x4000)                       /* MPR2+3: the stage's track (16 KB) */
+#define WMAP ((const u16 *)(0x8000 + D_WMAP_OFS))       /* MPR4: the world map (columns of `rows` words) */
+
+u8 bg_rows; s16 bg_gy; u16 bg_H;
+static s16 colL, colR;             /* the world columns in VRAM */
+
+/* ---- the overlay (draw.s writes it, fast.s reads it) ---- */
+#define OVH 256
+u8 om[OVH] __attribute__((section(".bss.om")));
+u8 o0[OVH] __attribute__((section(".bss.o0")));
+u8 o1[OVH] __attribute__((section(".bss.o1")));
+u8 o2[OVH] __attribute__((section(".bss.o2")));
+u8 rowhit[32] __attribute__((section(".bss.rowhit")));
+extern u8 fx_y, fx_pm, fx_p0; extern const u8 *fx_src;
+void tile_copy(void); void tile_comp(void); void tile_post(void); void post_merge(void);
+extern u8 pf_i0, pf_i1, pf_bb, pf_b15;
+extern u8 lv[3], lva[3], lvb[3], ldy[3], ldya[3], ldyb[3], lbit, ln, lodd, lkmax, llimL, llimB; extern s16 lbase;
+extern const u8 *rc_ys; extern u8 rc_n, rc_bit, rc_lim, rc_base;
+void post_fill(void); void ledger_col(void); void rail_col(void);
+
+/* ---- recipes ---- */
+typedef struct { s16 x0, x1; u16 yofs, pofs, npost; s16 ex, ey, sx, sy; } Rail;
+enum { R_END, R_RAIL, R_POST, R_PANEL, R_PLOT };
+#define RECSZ 64
+static u8 rec[NCOL][RECSZ] __attribute__((section(".bss.rec")));
+u8 rec_max;
+static const u8 BIT[8] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
+static s16 cX;
+static inline u8 xbit(s16 x) { u16 d = (u16)(x - cX); return d < 8 ? BIT[d] : 0; }
+
+static u8 *rp;
+static inline void put8(u8 v) { *rp++ = v; }   /* (RECSZ: rec_max, the most a column used, is checked over every stage) */
+static void put16(u16 v) { put8((u8)v); put8((u8)(v >> 8)); }
+static void plot_cmd(s16 y, u8 bits, u8 en) { if (!bits) return; put8(R_PLOT); put16((u16)y); put8(bits); put8(en); }
+
+static void build_recipe(s16 X, u8 *out) {
+  const u8 *T = TRK;
+  const Rail *R = (const Rail *)(T + 6);
+  s16 X1 = X + 8;
+  cX = X; rp = out;
+  /* the rails that can draw in this 64 px block */
+  const u8 *bl = T + *(const u16 *)(T + *(const u16 *)(T + 4) + ((u16)X >> 6) * 2);
+  for (u8 nl = *bl++; nl; nl--) {
+    const Rail *r = &R[*bl++];
+    if (r->x1 + 4 < X || r->x0 - 34 > X1) continue;
+    /* the posts are every 32 px from the first: only the one or two whose panel reaches this column */
+    if (r->npost) {
+      const u8 *p0 = T + r->pofs; s16 w0 = *(const s16 *)p0;
+      s16 ja = (s16)((u16)(X - 31 - w0 + 1024) >> 5) - 32, jb = (s16)((u16)(X1 + 1 - w0 + 1024) >> 5) - 32;
+      if (ja < 0) ja = 0; if (jb >= (s16)r->npost) jb = (s16)r->npost - 1;
+      const u8 *pp = p0 + ja * 5;
+      /* the posts first (no panel reaches a post: a rail's posts can go under the rest of the column) */
+      for (s16 j = ja; j <= jb; j++, pp += 5) {
+        s16 wx = *(const s16 *)pp;
+        u16 y8 = *(const u16 *)(pp + 2);
+        /* the post: x-1 entry 14, x and x+1 entry 15, rows round(y + 3) .. the ground */
+        u8 b14 = xbit(wx - 1), b15 = xbit(wx) | xbit(wx + 1);
+        if (b14 | b15) {
+          s16 top = (s16)((y8 + 128) >> 8) + 3, bot = bg_gy - (s16)((y8 + 127) >> 8) + (s16)((y8 + 128) >> 8);
+          if (top < bot) { put8(R_POST); put8(b14 | b15); put8(b15); put16((u16)top); put16((u16)bot); }
+        }
+      }
+      pp = p0 + ja * 5;
+      for (s16 j = ja; j <= jb; j++, pp += 5) {
+        s16 wx = *(const s16 *)pp;
+        if (wx - 1 >= X1 || wx + 31 < X) continue;
+        u16 y8 = *(const u16 *)(pp + 2);
+        if (!pp[4]) continue;
+        u16 y8n = *(const u16 *)(pp + 7);
+        s16 i0 = X - wx, i1 = X1 - wx; if (i0 < 2) i0 = 2; if (i1 > 31) i1 = 31;
+        if (i0 >= i1) continue;
+        u16 m8 = y8 < y8n ? y8 : y8n;
+        /* the ledgers: k < kmax, those with min(y, y2) + 12 + 28k <= gy - 4 */
+        u8 kmax = 0; { s16 room = bg_gy - 16 - (s16)((m8 + 255) >> 8); while (room >= 0) { kmax++; room -= 28; } }
+        if (!kmax) continue;
+        s16 dY = (s16)(y8n - y8);
+        s32 v = ((s32)y8 << 5) + 4096, d = dY; for (u8 i = (u8)i0; i; i >>= 1, d <<= 1) if (i & 1) v += d;   /* v += dY · i0 */
+        put8(R_PANEL); put8((u8)v); put8((u8)(v >> 8)); put8((u8)(v >> 16)); put16((u16)dY); put8((u8)i0); put8((u8)(i1 - i0)); put8((u8)(wx + i0 - X)); put8(kmax);
+      }
+    }
+    s16 a = r->x0 > X ? r->x0 : X, b = r->x1 < X1 ? r->x1 : X1;
+    if (a < b) { put8(R_RAIL); put16((u16)(T + r->yofs + (a - r->x0))); put8((u8)(b - a)); put8((u8)(a - X)); }
+    if (r->ex != -1) { s16 x = r->ex, y = r->ey; u8 b2 = xbit(x) | xbit(x + 1), b3 = xbit(x + 1) | xbit(x + 2); plot_cmd(y - 3, b2, 13); plot_cmd(y - 2, b2, 13); plot_cmd(y - 4, b3, 11); }
+    if (r->sx != -1) { s16 x = r->sx, y = r->sy; u8 b2 = xbit(x - 2) | xbit(x - 1); plot_cmd(y - 2, b2, 11); plot_cmd(y - 1, b2, 11); plot_cmd(y, b2, 11); }
+  }
+  *rp = R_END;
+  { u8 used = (u8)(rp - out); if (used > rec_max) rec_max = used; }
+}
+
+static const u32 D6[32] = { 0, 6144, 12288, 18432, 24576, 30720, 36864, 43008, 49152, 55296, 61440, 67584, 73728, 79872,
+  86016, 92160, 98304, 104448, 110592, 116736, 122880, 129024, 135168, 141312, 147456, 153600, 159744, 165888, 172032,
+  178176, 184320, 190464 };   /* 6144 · i */
+static void put24(u8 *d, s32 v) { d[0] = (u8)v; d[1] = (u8)(v >> 8); d[2] = (u8)(v >> 16); }
+static s16 wyb; static u8 wlim;    /* the overlay's window: world y of row 0, rows */
+
+/* one pixel group set to an entry (stubs: rare) */
+static void plot_slow(s16 y, u8 bits, u8 en) {
+  u16 d = (u16)(y - wyb); if (d >= wlim) return;
+  u8 i = (u8)d, nb = ~bits;
+  om[i] |= bits;
+  o0[i] = en & 1 ? o0[i] | bits : o0[i] & nb; o1[i] = en & 2 ? o1[i] | bits : o1[i] & nb;
+  o2[i] = en & 4 ? o2[i] | bits : o2[i] & nb;
+  rowhit[i >> 3] = 1;
+}
+
+static u8 ex_drawn;                     /* something other than posts drawn in the column */
+static u8 ps_n; static u8 ps_bb[4] NOZP, ps_b15[4] NOZP, ps_t[4] NOZP, ps_b[4] NOZP;   /* the posts kept as spans: pixels, entry-15 pixels, rows */
+static void exec_recipe(const u8 *p) {
+  ex_drawn = 0; ps_n = 0;
+  for (;;) {
+    u8 cmd = *p++;
+    if (cmd == R_END) return;
+    if (cmd == R_RAIL) {
+      rc_ys = *(const u8 * const *)p; rc_n = p[2]; rc_bit = p[3]; p += 4;
+      if (wyb <= 250) { rc_lim = wlim; rc_base = (u8)(wyb + 2); rail_col(); ex_drawn = 1; }   /* (the rails' y < 248) */
+    } else if (cmd == R_POST) {
+      s16 top = *(const s16 *)(p + 2) - wyb, bot = *(const s16 *)(p + 4) - wyb;
+      if (top < 0) top = 0; if (bot > wlim) bot = wlim;
+      if (top < bot) {
+        /* a post before anything else in the column: kept as a span, laid in as the tiles are made (under the rest);
+           one after something else (another rail's): drawn over it now */
+        if (!ex_drawn && ps_n < 4) { ps_bb[ps_n] = p[0]; ps_b15[ps_n] = p[1]; ps_t[ps_n] = (u8)top; ps_b[ps_n] = (u8)bot; ps_n++; }
+        else { pf_bb = p[0]; pf_b15 = p[1]; pf_i0 = (u8)top; pf_i1 = (u8)bot; post_fill(); }
+      }
+      p += 6;
+    } else if (cmd == R_PANEL) {
+      /* p: v (24 bits: y·8192 + 4096 + dY·i0), dY, i0, n, bit, kmax */
+      u8 i0 = p[5];
+      ln = p[6]; lbit = p[7]; lkmax = p[8]; lodd = i0 & 1; lbase = -wyb;
+      s16 l = bg_gy - wyb; llimL = l <= 0 ? 0 : l < wlim ? (u8)l : wlim; l--; llimB = l <= 0 ? 0 : l < wlim ? (u8)l : wlim;
+      s32 v = (s32)p[0] | ((s32)p[1] << 8) | ((s32)(s8)p[2] << 16); s16 dY = *(const s16 *)(p + 3);
+      s32 d6 = (s32)D6[i0];
+      put24(lv, v); put24(lva, v + d6); put24(lvb, v - d6);
+      put24(ldy, dY); put24(ldya, (s32)dY + 6144); put24(ldyb, (s32)dY - 6144);
+      ledger_col(); ex_drawn = 1;
+      p += 9;
+    } else {   /* R_PLOT */
+      plot_slow(*(const s16 *)p, p[2], p[3]); p += 4; ex_drawn = 1;
+    }
+  }
+}
+
+/* ---- streaming ---- */
+static u8 slL;                         /* the slot of column colL */
+/* (not inlined: the compiler would otherwise fold the slot's arithmetic into the array indexing as multiplications) */
+static __attribute__((noinline)) u8 slot_of(s16 c) { u8 s = (u8)(c - colL) + slL; return s >= NCOL ? s - NCOL : s; }
+static u16 colbase[NCOL] NOZP;         /* each column slot's first tile */
+static u8 ovr0;                        /* the first world row the track can reach (the overlay's row 0 is ovr0 · 8) */
+static u8 ovlim;                       /* the overlay's rows */
+
+u16 mcol[40] __attribute__((section(".bss.mcol")));
+u8 gpm[32] NOZP, gp0[32] NOZP, gfull[32] NOZP;
+extern u8 cl_r, cl_end, cl_ovr0; extern u16 cl_base; void cells(void); void bat_col(void);
+extern const u8 *blk_src; extern u8 *blk_dst; extern u16 blk_len; void blk_copy(void);
+static u16 mcoff[80] NOZP;             /* the map's offset of world column c % 80 (c % 80 · rows) */
+/* the posts of row group g laid into the overlay under what is there (cells: a group with posts and more) */
+void merge_group(u8 g) {
+  u8 y0 = g << 3, y1 = y0 + 8;
+  for (u8 j = 0; j < ps_n; j++) {
+    u8 t = ps_t[j], b = ps_b[j];
+    if ((u8)(b - 1) < y0 || (y1 && t >= y1)) continue;
+    pf_bb = ps_bb[j]; pf_b15 = ps_b15[j]; pf_i0 = t > y0 ? t : y0;
+    pf_i1 = (y1 && b > y1) ? y1 : b;
+    post_merge();
+  }
+}
+
+/* a whole column: every world row has its slot (the world is at most 38 rows: 43 · 38 tiles). In steps (one a frame,
+   see bg_update): 0 the track into the overlay, 1 and 2 the tiles (half the rows each) and the BAT */
+static s16 job_c; static u8 job_sc, job_step;    /* job_step 3: none */
+#define JOB_NONE 3
+static void col_step(void) {
+  u8 sc = job_sc; s16 c = job_c;
+  if (job_step == 0) {
+    __asm__ volatile("tam #16" : : "a"((u8)D_WMAP_BANK));
+    blk_src = (const u8 *)(WMAP + mcoff[(u16)c % 80u]); blk_dst = (u8 *)mcol; blk_len = (u16)bg_rows * 2; blk_copy();
+    build_recipe(c * 8, rec[sc]);
+    wyb = (s16)ovr0 * 8; wlim = ovlim;
+    exec_recipe(rec[sc]);
+    /* the posts kept as spans, by overlay row group */
+    for (u8 g = 0; g < 32; g++) { gpm[g] = 0; gp0[g] = 0; gfull[g] = 1; }
+    for (u8 j = 0; j < ps_n; j++) {
+      u8 t = ps_t[j], b = ps_b[j], g0 = t >> 3, g1 = (u8)(b - 1) >> 3;
+      for (u8 g = g0; g <= g1; g++) {
+        gpm[g] |= ps_bb[j]; gp0[g] |= ps_b15[j];
+        if ((g == g0 && (t & 7)) || (g == g1 && (b & 7))) gfull[g] = 0;
+      }
+    }
+    job_step = 1;
+    return;
+  }
+  /* the tiles, down the column's slots (consecutive) */
+  u8 half = bg_rows >> 1;
+  u8 r0 = job_step == 1 ? 0 : half;
+  vaddr((colbase[sc] + r0) << 4);
+  cl_r = r0; cl_end = job_step == 1 ? half : bg_rows; cl_ovr0 = ovr0;
+  cells();
+  if (job_step == 1) { job_step = 2; return; }
+  vinc(0x1000);                                   /* +64 a write: down the column */
+  vaddr((u16)c & 63);
+  cl_base = colbase[sc]; cl_end = bg_rows; bat_col();
+  vinc(0);
+  job_step = JOB_NONE;
+}
+static void job_finish(void) { while (job_step != JOB_NONE) col_step(); }
+static void stream_col(s16 c) { job_finish(); job_c = c; job_sc = slot_of(c); job_step = 0; }
+
+void bg_init(u16 camx, u16 camy) {
+  (void)camy;
+  map2(D_TRACK_BANK); map3(D_TRACK_BANK + 1);
+  const u8 *T = TRK;
+  bg_H = ((const u16 *)T)[1]; bg_gy = (s16)bg_H; bg_rows = (u8)((bg_H + 7) >> 3);
+  /* the overlay: from the row group above the highest rail (its stubs reach y - 4) to the ground (< 256 rows) */
+  u8 ymin = 255; u16 n = *(const u16 *)T; const Rail *R = (const Rail *)(T + 6);
+  for (u16 ri = 0; ri < n; ri++) { const u8 *y = T + R[ri].yofs; for (s16 x = R[ri].x0; x < R[ri].x1; x++, y++) if (*y < ymin) ymin = *y; }
+  ovr0 = (u8)((ymin - 6) >> 3);
+  { s16 l = bg_gy - (s16)ovr0 * 8; ovlim = l > 255 ? 255 : (u8)l; }
+  for (u8 i = 0; i < NCOL; i++) colbase[i] = SLOT0 + (u16)i * bg_rows;
+  for (u8 i = 0; i < 80; i++) mcoff[i] = (u16)i * bg_rows;
+  colL = (s16)(camx >> 3) - 1; if (colL < 0) colL = 0; colR = colL + NCOL - 1; slL = (u8)((u16)colL % NCOL);
+  job_step = JOB_NONE;
+  for (s16 c = colL; c <= colR; c++) { stream_col(c); job_finish(); }
+}
+
+/* keep the VRAM up with the camera: colL..colR = the screen's columns and one each side (the screen shows the last
+   frame's camera while this one streams). A new column is streamed a step a call; when the camera needs another
+   before it is done, it is finished at once. */
+void bg_update(u16 camx, u16 camy) {
+  (void)camy;
+  map2(D_TRACK_BANK); map3(D_TRACK_BANK + 1);
+  s16 l = (s16)(camx >> 3) - 1; if (l < 0) l = 0;
+  if (l > colL) { colL++; colR++; if (++slL == NCOL) slL = 0; stream_col(colR); }
+  else if (l < colL) { colL--; colR--; slL = slL ? slL - 1 : NCOL - 1; stream_col(colL); job_finish(); }
+  if (job_step != JOB_NONE) col_step();
+}
